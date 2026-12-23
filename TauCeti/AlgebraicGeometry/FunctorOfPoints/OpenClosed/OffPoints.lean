@@ -5,27 +5,43 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
+public import TauCeti.CategoryTheory.Subfunctor.Basic
+import TauCeti.Algebra.Category.CommAlgCat.Quotient
 
 /-!
 # The complement of a set of rational points
 
 Let `F` be a presheaf on the affine site of a commutative ring `k`, and let `s ⊆ F(k)` be a set of
 rational points. The subfunctor `TauCeti.FunctorOfPoints.offPoints s` of `F` consists of the points
-none of whose values in fields comes from a point of `s`. If `F` is separated and `s` is finite, it
-is the open complement of `s`.
+none of whose values in fields comes from a point of `s`. Cohomology of `F` relative to
+`offPoints s` is cohomology with support in `s`; this is the support condition for the classes of
+rational points, and openness of `offPoints s` is what allows excision and Mayer–Vietoris to be
+applied to it.
+
+Here `F` is *separated* (`CategoryTheory.Functor.IsSeparated`, on commutative `k`-algebras) if it
+has closed diagonal: for two points `x, y ∈ F(A)`, the maps `φ : A ⟶ B` with `F(φ) x = F(φ) y` are
+those that kill a fixed ideal of `A`. This is not the sheaf-theoretic notion of a separated
+presheaf. If `F` is separated and `s` is finite, `offPoints s` is open: the points coming from one
+rational point form a closed subfunctor, and the fieldwise complement of a closed subfunctor is
+open (`TauCeti.FunctorOfPoints.IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`).
 
 ## Main definitions
 
 * `TauCeti.FunctorOfPoints.constPt z A`: the image in `F(A)` of `z ∈ F(k)` under `k → A`.
 * `TauCeti.FunctorOfPoints.ComesFromPoints s A x`: the point `x ∈ F(A)` is the image of a point
   of `s`.
+* `TauCeti.FunctorOfPoints.fromPoints s`: the subfunctor of the points that come from `s`.
 * `TauCeti.FunctorOfPoints.offPoints s`: the points none of whose values in fields comes from `s`.
 
 ## Main results
 
+* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`: the points none of
+  whose values in fields lies in a closed subfunctor form an open subfunctor.
+* `TauCeti.FunctorOfPoints.isClosedSubfunctor_fromPoints_singleton`: for `F` separated, the points
+  coming from one rational point form a closed subfunctor.
 * `TauCeti.FunctorOfPoints.isOpenSubfunctor_offPoints`: for `F` separated and `s` finite,
   `offPoints s` is open.
 * `TauCeti.FunctorOfPoints.mem_offPoints_iff_of_isField`: for `F` separated, a point with values in
@@ -59,6 +75,11 @@ variable {k : Type u} [CommRing k] {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type 
 def constPt (z : F.obj (op (op (of k k)))) (A : CommAlgCat.{u} k) : F.obj (op (op A)) :=
   F.map (ofHom (Algebra.ofId k A)).op.op z
 
+/-- The defining formula of `TauCeti.FunctorOfPoints.constPt`. -/
+lemma constPt_def (z : F.obj (op (op (of k k)))) (A : CommAlgCat.{u} k) :
+    constPt z A = F.map (ofHom (Algebra.ofId k A)).op.op z :=
+  (rfl)
+
 /-- Maps of `k`-algebras carry constant points to constant points. -/
 @[simp]
 lemma map_constPt (z : F.obj (op (op (of k k)))) {A B : CommAlgCat.{u} k} (φ : A ⟶ B) :
@@ -75,6 +96,7 @@ lemma constPt_self (z : F.obj (op (op (of k k)))) : constPt z (of k k) = z := by
   rw [constPt, h, op_id, op_id, Functor.map_id_apply]
 
 /-- Morphisms of presheaves carry constant points to constant points. -/
+@[simp]
 lemma app_constPt {G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} (p : F ⟶ G)
     (z : F.obj (op (op (of k k)))) (A : CommAlgCat.{u} k) :
     p.app _ (constPt z A) = constPt (p.app _ z) A :=
@@ -91,11 +113,46 @@ lemma comesFromPoints_iff {s : Set (F.obj (op (op (of k k))))} {A : CommAlgCat.{
     {x : F.obj (op (op A))} : ComesFromPoints s A x ↔ ∃ z ∈ s, constPt z A = x :=
   Iff.rfl
 
+/-- A point that comes from `s` still does after any map of `k`-algebras. -/
+lemma ComesFromPoints.map {s : Set (F.obj (op (op (of k k))))} {A B : CommAlgCat.{u} k}
+    {x : F.obj (op (op A))} (h : ComesFromPoints s A x) (φ : A ⟶ B) :
+    ComesFromPoints s B (F.map φ.op.op x) := by
+  obtain ⟨z, hz, rfl⟩ := h
+  exact ⟨z, hz, (map_constPt z φ).symm⟩
+
 /-- A point comes from `{z}` if and only if it is the constant point given by `z`. -/
 @[simp]
 lemma comesFromPoints_singleton_iff {z : F.obj (op (op (of k k)))} {A : CommAlgCat.{u} k}
     {x : F.obj (op (op A))} : ComesFromPoints {z} A x ↔ constPt z A = x := by
   simp [comesFromPoints_iff]
+
+/-- The subfunctor of the points of `F` that come from the set `s` of rational points. -/
+def fromPoints (s : Set (F.obj (op (op (of k k))))) : Subfunctor F where
+  obj A := {x | ComesFromPoints s A.unop.unop x}
+  map f _ hx := hx.map f.unop.unop
+
+/-- Membership in `fromPoints s`. -/
+@[simp]
+lemma mem_fromPoints_iff {s : Set (F.obj (op (op (of k k))))} {A : CommAlgCat.{u} k}
+    {x : F.obj (op (op A))} : x ∈ (fromPoints s).obj (op (op A)) ↔ ComesFromPoints s A x :=
+  Iff.rfl
+
+/-- Let `G` be a closed subfunctor of `F`, and let `H` consist of the points none of whose values in
+fields lies in `G`. Then `H` is open: for a point `x ∈ F(A)` and the ideal `J` of `A` cutting out
+where `x` lies in `G`, a map `A ⟶ B` lands in `H` exactly when no map from `B` to a field kills `J`,
+that is, when `J` generates the unit ideal of `B`. -/
+theorem IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff {G H : Subfunctor F}
+    (hG : IsClosedSubfunctor G)
+    (hH : ∀ (A : CommAlgCat.{u} k) (x : F.obj (op (op A))), x ∈ H.obj (op (op A)) ↔
+      ∀ (K : CommAlgCat.{u} k) (φ : A ⟶ K), IsField K → F.map φ.op.op x ∉ G.obj (op (op K))) :
+    IsOpenSubfunctor H := by
+  refine (isOpenSubfunctor_iff _).2 fun A x ↦ ?_
+  obtain ⟨J, hJ⟩ := (isClosedSubfunctor_iff _).1 hG A x
+  refine ⟨J, fun B φ ↦ ?_⟩
+  rw [Ideal.map_eq_top_iff_forall_isField_not_le_ker, hH]
+  refine forall₃_congr fun K ψ _ ↦ not_congr ?_
+  rw [← Functor.map_comp_apply, ← op_comp, ← op_comp, hJ]
+  exact ⟨fun h a ha ↦ RingHom.mem_ker.2 (h a ha), fun h a ha ↦ RingHom.mem_ker.1 (h ha)⟩
 
 /-- The subfunctor of the points of `F` none of whose values in fields comes from the set `s` of
 rational points. -/
@@ -106,6 +163,7 @@ def offPoints (s : Set (F.obj (op (op (of k k))))) : Subfunctor F where
     simpa [op_comp, Functor.map_comp] using hx K (f.unop.unop ≫ φ) hK
 
 /-- Membership in `offPoints s`. -/
+@[simp]
 lemma mem_offPoints_iff {s : Set (F.obj (op (op (of k k))))} {A : CommAlgCat.{u} k}
     {x : F.obj (op (op A))} :
     x ∈ (offPoints s).obj (op (op A)) ↔ ∀ (K : CommAlgCat.{u} k) (φ : A ⟶ K), IsField K →
@@ -125,7 +183,7 @@ lemma whiskerLeft_offPoints (s : Set (F.obj (op (op (of k k))))) :
 @[simp]
 lemma offPoints_empty : offPoints (∅ : Set (F.obj (op (op (of k k))))) = ⊤ := by
   ext ⟨⟨A⟩⟩ x
-  simp [mem_offPoints_iff, comesFromPoints_iff]
+  simp [comesFromPoints_iff]
 
 /-- A point avoids `s ∪ t` if and only if it avoids `s` and `t`. -/
 lemma offPoints_union (s t : Set (F.obj (op (op (of k k))))) :
@@ -150,47 +208,40 @@ variable (hF : (opOp (CommAlgCat.{u} k) ⋙ F).IsSeparated
   (forget₂ (CommAlgCat.{u} k) CommRingCat))
 include hF
 
-/-- For a separated presheaf `F` and `x, y ∈ F(A)`, the maps `φ : A ⟶ B` that make `x` and `y`
-equal are those that kill a fixed ideal of `A`. -/
-private lemma exists_ideal_map_eq_iff {A : CommAlgCat.{u} k} (x y : F.obj (op (op A))) :
-    ∃ J : Ideal A, ∀ ⦃B : CommAlgCat.{u} k⦄ (φ : A ⟶ B),
-      F.map φ.op.op x = F.map φ.op.op y ↔ J ≤ RingHom.ker (φ.hom : A →+* B) := by
-  obtain ⟨J, hJ⟩ := Functor.isSeparated_iff.1 hF x y
-  simp only [Functor.comp_map, opOp_map, CommAlgCat.forget₂_commRingCat_map,
-    CommRingCat.hom_ofHom] at hJ
-  exact ⟨J, hJ⟩
+/-- For a separated `F`, the points coming from one rational point `z` form a closed subfunctor:
+`F(φ) x` is the constant point given by `z` exactly when `φ` kills the ideal where `x` and the
+constant point agree. -/
+theorem isClosedSubfunctor_fromPoints_singleton (z : F.obj (op (op (of k k)))) :
+    IsClosedSubfunctor (fromPoints {z}) := (isClosedSubfunctor_iff _).2 fun A x ↦ by
+  obtain ⟨J, hJ⟩ := Functor.isSeparated_iff.1 hF (constPt z A) x
+  refine ⟨J, fun B φ ↦ ?_⟩
+  rw [mem_fromPoints_iff, comesFromPoints_singleton_iff, ← map_constPt z φ]
+  exact (hJ φ).trans
+    ⟨fun h a ha ↦ RingHom.mem_ker.1 (h ha), fun h a ha ↦ RingHom.mem_ker.2 (h a ha)⟩
 
-/-- In a separated presheaf the complement of finitely many rational points is open. -/
+/-- For a separated `F` (`CategoryTheory.Functor.IsSeparated`, closed diagonal), the complement of
+finitely many rational points is open. -/
 theorem isOpenSubfunctor_offPoints {s : Set (F.obj (op (op (of k k))))} (hs : s.Finite) :
     IsOpenSubfunctor (offPoints s) := by
   induction s, hs using Set.Finite.induction_on with
   | empty => exact offPoints_empty (F := F) ▸ isOpenSubfunctor_top
   | @insert z s _ _ ih =>
     rw [Set.insert_eq, offPoints_union]
-    refine IsOpenSubfunctor.inf ((isOpenSubfunctor_iff _).2 fun A x ↦ ?_) ih
-    obtain ⟨J, hJ⟩ := exists_ideal_map_eq_iff hF (constPt z A) x
-    refine ⟨J, fun B φ ↦ ?_⟩
-    rw [Ideal.map_eq_top_iff_forall_isField_not_le_ker, mem_offPoints_iff]
-    refine forall₃_congr fun K ψ _ ↦ not_congr ?_
-    rw [comesFromPoints_singleton_iff, ← Functor.map_comp_apply, ← op_comp, ← op_comp, ← hJ,
-      map_constPt]
+    exact ((isClosedSubfunctor_fromPoints_singleton hF z).isOpenSubfunctor_of_mem_iff
+      fun _ _ ↦ mem_offPoints_iff).inf ih
 
-/-- In a separated presheaf, a point with values in a field avoids `s` if and only if it does not
-come from `s`. -/
+/-- For a separated `F`, a point with values in a field avoids `s` if and only if it does not come
+from `s`. -/
 lemma mem_offPoints_iff_of_isField {s : Set (F.obj (op (op (of k k))))} {K : CommAlgCat.{u} k}
     (hK : IsField K) {x : F.obj (op (op K))} :
     x ∈ (offPoints s).obj (op (op K)) ↔ ¬ ComesFromPoints s K x := by
   refine ⟨not_comesFromPoints_of_mem_offPoints hK, fun h L φ hL ⟨z, hz, hzx⟩ ↦ h ⟨z, hz, ?_⟩⟩
-  -- The ideal of the field `K` where `x` and `z` agree dies in `L`, so it is zero.
+  -- `φ` is injective, as `K` is a field and `L` is nontrivial, so `F.map φ` is injective.
   let : Field K := hK.toField
   have : Nontrivial L := hL.nontrivial
-  obtain ⟨J, hJ⟩ := exists_ideal_map_eq_iff hF (constPt z K) x
-  have hJφ : J ≤ RingHom.ker (φ.hom : K →+* L) := (hJ φ).1 (by rw [map_constPt, hzx])
-  have hJ0 : J = ⊥ := le_bot_iff.1 (hJφ.trans
-    ((RingHom.injective_iff_ker_eq_bot _).1 (φ.hom : K →+* L).injective).le)
-  simpa using (hJ (𝟙 K)).2 (hJ0 ▸ bot_le)
+  exact hF.map_injective_of_injective φ (φ.hom : K →+* L).injective ((map_constPt z φ).trans hzx)
 
-/-- Over a field `k`, a rational point of a separated presheaf avoids `s` if and only if it is not
+/-- Over a field `k` and for a separated `F`, a rational point avoids `s` if and only if it is not
 in `s`. -/
 lemma mem_offPoints_self_iff (hk : IsField k) {s : Set (F.obj (op (op (of k k))))}
     {z : F.obj (op (op (of k k)))} : z ∈ (offPoints s).obj (op (op (of k k))) ↔ z ∉ s := by
