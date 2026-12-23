@@ -41,9 +41,9 @@ The case `t = 1` uses the prime ideal `(t - 1)` instead.
 
 ## Main results
 
-* `TauCeti.Macdonald.difference_self_schurPoly`: at `t = q` every `D_N^r` multiplies `s_μ` by
+* `TauCeti.Macdonald.difference_q_q_schurPoly`: at `t = q` every `D_N^r` multiplies `s_μ` by
   `e_r(q^{μ_i + N - 1 - i} : i < N)`.
-* `TauCeti.Macdonald.difference_one_msymm`: at `t = 1` every `D_N^r` multiplies `m_μ` by
+* `TauCeti.Macdonald.difference_t_one_msymm`: at `t = 1` every `D_N^r` multiplies `m_μ` by
   `e_r(q^{μ_i} : i < N)`.
 * `TauCeti.Macdonald.exists_map_eq_and_map_eq_of_difference_eq`: regularity. Monic
   dominance-triangular eigenvectors of `D_N^r` for the parameters `φ q, φ t` and `ψ q, ψ t` are the
@@ -87,20 +87,11 @@ section Eigenpolynomials
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
-omit [IsDomain R] in
-/-- The sum of the `q`-rescalings of the sets of `r` variables multiplies the alternant `a_α` by
-`e_r(q^{α_j})`. -/
-private theorem sum_rescale_alternant (q : R) (r : ℕ) (α : Fin N → ℕ) :
-    ∑ I ∈ (univ : Finset (Fin N)).powersetCard r,
-        rescale (fun k ↦ if k ∈ I then q else 1) (alternant (Fin N) R α) =
-      ((univ : Finset (Fin N)).val.map fun j ↦ q ^ α j).esymm r • alternant (Fin N) R α := by
-  simpa using sum_rescale_alternant_mul_rescale 1 q r α {()} (fun _ ↦ 0) (fun _ ↦ (1 : R)) (by simp)
-
 /-- **Schur polynomials are joint eigenpolynomials at `t = q`**: Macdonald's difference operator
 `D_N^r` with both parameters equal to `q` multiplies the Schur polynomial `s_μ` in `N` variables by
 `e_r(q^{μ_i + N - 1 - i} : i < N)`, where `μ_i` is the `i`-th largest part of `μ` (zero for `i`
 beyond the number of parts). -/
-theorem difference_self_schurPoly (q : R) (r : ℕ) (μ : n.Partition) :
+theorem difference_q_q_schurPoly (q : R) (r : ℕ) (μ : n.Partition) :
     difference q q r (schurPoly (Fin N) R μ) =
       algebraMap R _ (((univ : Finset (Fin N)).val.map fun i : Fin N ↦
         q ^ ((ofPartition μ).rowLen i + (N - 1 - (i : ℕ)))).esymm r) *
@@ -124,12 +115,12 @@ theorem difference_self_schurPoly (q : R) (r : ℕ) (μ : n.Partition) :
 difference operator `D_N^r` with parameters `q` and `1` multiplies the monomial symmetric polynomial
 `m_μ` in `N` variables by `e_r(q^{μ_i} : i < N)`, where `μ_i` is the `i`-th largest part of `μ`
 (zero for `i` beyond the number of parts). -/
-theorem difference_one_msymm (q : R) (r : ℕ) (μ : n.Partition) :
+theorem difference_t_one_msymm (q : R) (r : ℕ) (μ : n.Partition) :
     difference q 1 r (msymm (Fin N) R μ) =
       algebraMap R _ (((univ : Finset (Fin N)).val.map fun i : Fin N ↦
         q ^ (ofPartition μ).rowLen i).esymm r) *
           algebraMap (MvPolynomial (Fin N) R) _ (msymm (Fin N) R μ) := by
-  rw [difference_one_eq_sum_shift, IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R)
+  rw [difference_t_one_eq_sum_shift, IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R)
     (FractionRing _), ← map_mul, algebraMap_eq]
   simp only [shift_eq_algebraMap, ← map_sum]
   refine congrArg _ (MvPolynomial.ext _ _ fun d ↦ ?_)
@@ -329,7 +320,7 @@ theorem exists_map_eq_and_map_eq_schurPoly (φ : A →+* B) (ψ : A →+* k) [Is
   refine exists_map_eq_and_map_eq_of_difference_eq φ ψ (fun ν hμν hν ↦ ?_) hP hPe
     ⟨fun ν ↦ (kostkaNumber μ ν : k), by simp, fun ν h ↦ dominates_of_kostkaNumber_ne_zero
       fun h0 ↦ h (by simp [h0]), schurPoly_eq_sum_kostkaNumber_smul_msymm k μ⟩
-    ⟨_, by rw [hqt]; exact difference_self_schurPoly (ψ q) 1 μ⟩
+    ⟨_, by rw [hqt]; exact difference_q_q_schurPoly (ψ q) 1 μ⟩
   have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
   exact isUnit_esymm_one_sub ψ hμν fun h ↦ eq_of_sum_pow_betaNumber_eq hq
     ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
@@ -352,7 +343,7 @@ theorem exists_map_eq_and_map_eq_msymm [CharZero S] (φ : A →+* B) (ψ : A →
   classical
   refine exists_map_eq_and_map_eq_of_difference_eq φ ψ (fun ν hμν hν ↦ ?_) hP hPe
     ⟨Pi.single μ 1, by simp, fun ν h ↦ ?_, by simp [Pi.single_apply]⟩
-    ⟨_, by rw [ht]; exact difference_one_msymm (ψ q) 1 μ⟩
+    ⟨_, by rw [ht]; exact difference_t_one_msymm (ψ q) 1 μ⟩
   · have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
     exact isUnit_esymm_one_sub ψ hμν fun h ↦ eq_of_sum_pow_rowLen_eq hq
       ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
