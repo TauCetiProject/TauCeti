@@ -21,9 +21,9 @@ over `R` is the whole automorphism group of the rank-two module `R ⊗ L`. For t
 `plane 1` this holds over every `R`, that is, `GSp₂ = GL₂`.
 
 Two examples delimit these statements. Over a ring in which `d = 0` the form of `plane d` vanishes,
-so every unit is a multiplier of every automorphism: the multiplier is not determined by the
-automorphism over a ring which is not flat over `ℤ`. In rank four the automorphism
-`diag(2, 1, 1, 1)` is not a similitude for any multiplier.
+so every unit is a multiplier of every automorphism: the multiplier need not be determined by the
+automorphism over a ring which is not flat over `ℤ`. On the sum of two principal planes, over `ℚ`,
+the automorphism `diag(2, 1, 1, 1)` is not a similitude for any multiplier.
 
 ## Main declarations
 
@@ -39,8 +39,8 @@ automorphism over a ring which is not flat over `ℤ`. In rank four the automorp
   determinant one.
 * `SymplecticOLattice.similitudePoints_plane_eq_top`: over a ring in which `d = 0`, every pair is a
   similitude of `plane d`.
-* `SymplecticOLattice.exists_forall_notMem_similitudePoints_plane_one_prod`: an automorphism of a
-  lattice of rank four which is not a similitude.
+* `SymplecticOLattice.exists_forall_notMem_similitudePoints_plane_one_prod`: an automorphism, over
+  `ℚ`, of a lattice of rank four which is not a similitude.
 
 ## References
 
@@ -224,8 +224,8 @@ theorem exists_ne_mem_similitudePoints_plane_five :
 
 /-! ### An automorphism in rank four which is not a similitude -/
 
-/-- **In rank four an automorphism need not be a similitude**: on the sum of two principal planes
-`diag(2, 1, 1, 1)` scales `⟨e₁, f₁⟩` by `2` and `⟨e₂, f₂⟩` by `1`. -/
+/-- **In rank four an automorphism need not be a similitude**: on the sum of two principal planes,
+over `ℚ`, `diag(2, 1, 1, 1)` scales `⟨e₁, f₁⟩` by `2` and `⟨e₂, f₂⟩` by `1`. -/
 theorem exists_forall_notMem_similitudePoints_plane_one_prod :
     ∃ g, ∀ r : ℚˣ,
       (g, r) ∉ ((plane 1 one_ne_zero).prod (plane 1 one_ne_zero)).similitudePoints ℚ := by
