@@ -19,6 +19,11 @@ when its restriction along compression is projective over `R`.
 This comparison also applies to polynomial coefficient rings cut out by constant central
 idempotents. It allows projectivity of a summand supported on one central block to be
 expressed over that block's own coefficient ring.
+
+Independently of centrality, the corner `eAe` of an algebra that is projective over a scalar
+ring is projective over it (`IsIdempotentElem.projective_corner`), being a retract of `A`.
+For right modules, projectivity over `R` through compression gives projectivity over the corner
+(`IsIdempotentElem.projective_op_corner_of_projective_compHom`).
 -/
 
 public section
@@ -61,5 +66,31 @@ theorem projective_corner_iff (M : Type*) [AddCommMonoid M] [Module he.Corner M]
   · intro _
     let _ := he.projective_compHom_corner hc
     exact Module.Projective.trans R he.Corner M
+
+/-- Right-module form of `IsIdempotentElem.projective_corner_iff`: a right module over a central
+corner `eRe` is projective over it as soon as it is projective as a right `R`-module, `R`
+acting through compression. -/
+theorem projective_op_corner_of_projective_compHom (M : Type*) [AddCommMonoid M]
+    [Module he.Cornerᵐᵒᵖ M]
+    (h : letI := Module.compHom M (he.compressAlgHom ℕ hc).toRingHom.op
+      Module.Projective Rᵐᵒᵖ M) :
+    Module.Projective he.Cornerᵐᵒᵖ M := by
+  let f := (he.compressAlgHom ℕ hc).toRingHom.op
+  let _ : Module Rᵐᵒᵖ he.Cornerᵐᵒᵖ := Module.compHom _ f
+  let _ : Module Rᵐᵒᵖ M := Module.compHom _ f
+  have : IsScalarTower Rᵐᵒᵖ he.Cornerᵐᵒᵖ he.Cornerᵐᵒᵖ := ⟨fun z x y => mul_assoc (f z) x y⟩
+  have : IsScalarTower Rᵐᵒᵖ he.Cornerᵐᵒᵖ M := ⟨fun z x y => mul_smul (f z) x y⟩
+  refine .of_surjective_smul (R := Rᵐᵒᵖ) fun s => ⟨MulOpposite.op s.unop.val, ?_⟩
+  beta_reduce
+  rw [MulAction.compHom_smul_def, smul_eq_mul, mul_one]
+  exact MulOpposite.unop_injective (he.compressAlgHom_val ℕ hc s.unop)
+
+/-- **The corner of a projective algebra is projective**: `eAe` is a direct summand of `A` as an
+`R`-module, the compression `x ↦ e * x * e` retracting the inclusion. Neither centrality of `e`
+nor a unit of `A` is needed. -/
+instance projective_corner {A : Type*} [NonUnitalSemiring A] {e : A} (he : IsIdempotentElem e)
+    {R : Type*} [Semiring R] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+    [Module.Projective R A] : Module.Projective R he.Corner :=
+  .of_split he.cornerValLinearMap he.compressLinearMap he.compressLinearMap_comp_cornerValLinearMap
 
 end IsIdempotentElem
