@@ -19,8 +19,11 @@ signs and the dot actions of the two groups.
 
 The dot action of the datum is defined on the weight lattice `X` by `sᵢ ∘ μ = sᵢ μ - αᵢ`. For the
 root pairing, `w ∘ μ` is written without `ρ` as `w μ - ∑ β`, the sum over the positive roots `β`
-with `w⁻¹ β < 0`; this is the form used by `RootPairing.weylCharacter`. The two agree, because both
-are `w (μ + ρ) - ρ` after doubling.
+with `w⁻¹ β < 0`; formulas for the coefficients of `RootPairing.weylCharacter` have this form. The
+two agree, because both are `w (μ + ρ) - ρ` after doubling. With the equality of signs, this turns
+an alternating sum over the Weyl group of the datum, such as the character formula of a quantized
+enveloping algebra, into the sum over the Weyl group of the root pairing for the classical Weyl
+character.
 
 ## Main results
 
