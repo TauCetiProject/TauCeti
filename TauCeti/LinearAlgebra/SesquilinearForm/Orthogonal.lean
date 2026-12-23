@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Injective
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
-
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Orthogonal families and orthogonal complements
@@ -51,6 +51,9 @@ complement of `S`.
   of `S`.
 * `Submodule.injective_quotientPairing`, `Submodule.injective_flip_quotientPairing`: criteria for
   the induced pairing to be injective in each variable.
+* `Submodule.isPerfPair_quotientPairing`: over a self-injective commutative ring, a perfect
+  pairing induces a perfect pairing between `M ⧸ S` and the orthogonal complement of `S`, if `S`
+  contains its double orthogonal complement.
 * `Submodule.orthogonalBilin_compr₂_of_injective`: composing a pairing with an injective
   linear map preserves orthogonal complements.
 * `Submodule.map_comap_orthogonalBilin_of_isometry` and
@@ -192,12 +195,14 @@ end Adjoint
 
 section Quotient
 
-variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N]
-  [Module R N] [AddCommGroup P] [Module R P]
+variable {R R₁ R₂ M N P : Type*} [CommRing R] [CommRing R₁] [CommSemiring R₂]
+  [AddCommGroup M] [Module R₁ M] [AddCommMonoid N] [Module R₂ N] [AddCommGroup P] [Module R P]
+  {I₁ : R₁ →+* R} {I₂ : R₂ →+* R}
 
-/-- The pairing between `M ⧸ S` and the orthogonal complement of `S` that is induced by `B`. -/
-def quotientPairing (S : Submodule R M) (B : M →ₗ[R] N →ₗ[R] P) :
-    M ⧸ S →ₗ[R] S.orthogonalBilin B →ₗ[R] P :=
+/-- The pairing between `M ⧸ S` and the orthogonal complement of `S` that is induced by the
+sesquilinear map `B`. -/
+def quotientPairing (S : Submodule R₁ M) (B : M →ₛₗ[I₁] N →ₛₗ[I₂] P) :
+    M ⧸ S →ₛₗ[I₁] S.orthogonalBilin B →ₛₗ[I₂] P :=
   S.liftQ (B.compl₂ (S.orthogonalBilin B).subtype) fun x hx ↦ by
     rw [LinearMap.mem_ker]
     ext y
@@ -205,30 +210,50 @@ def quotientPairing (S : Submodule R M) (B : M →ₗ[R] N →ₗ[R] P) :
 
 /-- The induced pairing takes the class of `x` and an orthogonal `y` to `B x y`. -/
 @[simp]
-theorem quotientPairing_mk_apply (S : Submodule R M) (B : M →ₗ[R] N →ₗ[R] P) (x : M)
+theorem quotientPairing_mk_apply (S : Submodule R₁ M) (B : M →ₛₗ[I₁] N →ₛₗ[I₂] P) (x : M)
     (y : S.orthogonalBilin B) : S.quotientPairing B (Quotient.mk x) y = B x y := by
   simp [quotientPairing]
 
 /-- The induced pairing is injective in the quotient variable if the double orthogonal complement
 of `S` is contained in `S`. -/
-theorem injective_quotientPairing (S : Submodule R M) {B : M →ₗ[R] N →ₗ[R] P}
+theorem injective_quotientPairing (S : Submodule R₁ M) {B : M →ₛₗ[I₁] N →ₛₗ[I₂] P}
     (h : (S.orthogonalBilin B).orthogonalBilin B.flip ≤ S) :
     Function.Injective (S.quotientPairing B) := by
-  rw [injective_iff_map_eq_zero]
-  intro q hq
-  induction q using Submodule.Quotient.induction_on with | H x => ?_
-  rw [Quotient.mk_eq_zero]
-  refine h fun y hy ↦ ?_
-  simpa using LinearMap.congr_fun hq ⟨y, hy⟩
+  refine LinearMap.ker_eq_bot.mp (S.ker_liftQ_eq_bot _ _ fun x hx ↦ h ?_)
+  rw [mem_orthogonalBilin_iff_le_ker_flip, LinearMap.flip_flip,
+    LinearMap.le_ker_iff_comp_subtype_eq_zero]
+  exact LinearMap.mem_ker.mp hx
 
 /-- The induced pairing is injective in the orthogonal variable if `B.flip` is injective. -/
-theorem injective_flip_quotientPairing (S : Submodule R M) {B : M →ₗ[R] N →ₗ[R] P}
+theorem injective_flip_quotientPairing (S : Submodule R₁ M) {B : M →ₛₗ[I₁] N →ₛₗ[I₂] P}
     (h : Function.Injective B.flip) : Function.Injective (S.quotientPairing B).flip := by
   intro y z hyz
   apply Subtype.ext
   apply h
   ext x
   simpa using LinearMap.congr_fun hyz (Quotient.mk x)
+
+/-- Over a commutative ring that is injective as a module over itself, a perfect pairing `B`
+induces a perfect pairing between `M ⧸ S` and the orthogonal complement of `S`, if the double
+orthogonal complement of `S` is contained in `S`. -/
+theorem isPerfPair_quotientPairing {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (hR : Module.Baer R R) (S : Submodule R M)
+    {B : M →ₗ[R] N →ₗ[R] R} [B.IsPerfPair]
+    (h : (S.orthogonalBilin B).orthogonalBilin B.flip ≤ S) : (S.quotientPairing B).IsPerfPair := by
+  have hB := LinearMap.IsPerfPair.bijective_right B
+  refine ⟨⟨S.injective_quotientPairing h, fun g ↦ ?_⟩,
+    ⟨S.injective_flip_quotientPairing hB.injective, fun g ↦ ?_⟩⟩
+  · obtain ⟨g', hg⟩ := hR.extension_property _ (S.orthogonalBilin B).injective_subtype g
+    obtain ⟨x, rfl⟩ := (LinearMap.IsPerfPair.bijective_left B).surjective g'
+    refine ⟨Quotient.mk x, ?_⟩
+    ext y
+    simpa using LinearMap.congr_fun hg y
+  · obtain ⟨y, hy⟩ := hB.surjective (g ∘ₗ S.mkQ)
+    have hy' (x : M) : B x y = g (Quotient.mk x) := LinearMap.congr_fun hy x
+    refine ⟨⟨y, fun x hx ↦ ?_⟩, ?_⟩
+    · rw [hy', (Quotient.mk_eq_zero S).mpr hx, map_zero]
+    · ext x
+      simpa using hy' x
 
 end Quotient
 

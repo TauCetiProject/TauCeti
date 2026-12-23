@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.Algebra.Module.ZMod.Annihilator
+import TauCeti.Algebra.Module.ZMod.Injective
 
 /-!
 # Orthogonal complements in finite pairings over `ℤ/n`
@@ -20,7 +20,8 @@ For a perfect pairing of finite modules, taking orthogonal complements twice rec
 original submodule, with the flipped pairing on the second step. For two such pairings and
 adjoint maps, the orthogonal complement of a preimage is the image of the orthogonal
 complement (`Submodule.orthogonalBilin_comap_eq_map_orthogonalBilin_zmod`). The pairing
-induced between `M ⧸ S` and `S⊥` is perfect (`Submodule.isPerfPair_quotientPairing_zmod`).
+induced between `M ⧸ S` and `S⊥` is perfect (`Submodule.isPerfPair_quotientPairing_zmod`),
+since `ℤ/n` is injective as a module over itself.
 
 These cardinality criteria apply to local duality pairings, where orthogonality of
 local conditions and their orders are established separately. No freeness or
@@ -135,25 +136,13 @@ theorem orthogonalBilin_comap_eq_map_orthogonalBilin_zmod {M' N' : Type*} [AddCo
   have : Finite N := B.finite_of_bijective_flip_zmod (LinearMap.IsPerfPair.bijective_right B)
   exact orthogonalBilin_comap_eq_map_orthogonalBilin h G
     (G.orthogonalBilin_flip_orthogonalBilin_zmod C)
-    (((G.orthogonalBilin C).map ι).orthogonalBilin_flip_orthogonalBilin_zmod B.flip)
+    (by simpa only [LinearMap.flip_flip] using
+      ((G.orthogonalBilin C).map ι).orthogonalBilin_flip_orthogonalBilin_zmod B.flip)
 
 /-- A perfect pairing of `ℤ/n`-modules with finite left module induces a perfect pairing
 between `M ⧸ S` and the orthogonal complement of `S`. -/
-instance isPerfPair_quotientPairing_zmod [B.IsPerfPair] : (S.quotientPairing B).IsPerfPair := by
-  have hB := LinearMap.IsPerfPair.bijective_right B
-  have : Finite N := B.finite_of_bijective_flip_zmod hB
-  have hl := S.injective_quotientPairing (S.orthogonalBilin_flip_orthogonalBilin_zmod B).le
-  have hr := S.injective_flip_quotientPairing hB.injective
-  have hcard := S.natCard_orthogonalBilin_zmod B hB
-  have : Finite (S.orthogonalBilin B →ₗ[ZMod n] ZMod n) :=
-    Finite.of_injective _ DFunLike.coe_injective
-  have : Finite (M ⧸ S) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective S)
-  have : Finite (M ⧸ S →ₗ[ZMod n] ZMod n) :=
-    Finite.of_injective _ DFunLike.coe_injective
-  constructor
-  · refine (Nat.bijective_iff_injective_and_card _).2 ⟨hl, ?_⟩
-    rw [(AddEquiv.refl (ZMod n)).natCard_linearMap_zmod, hcard]
-  · refine (Nat.bijective_iff_injective_and_card _).2 ⟨hr, ?_⟩
-    rw [(AddEquiv.refl (ZMod n)).natCard_linearMap_zmod, hcard]
+instance isPerfPair_quotientPairing_zmod [B.IsPerfPair] : (S.quotientPairing B).IsPerfPair :=
+  S.isPerfPair_quotientPairing (Module.Baer.zmod_self n)
+    (S.orthogonalBilin_flip_orthogonalBilin_zmod B).le
 
 end Submodule
