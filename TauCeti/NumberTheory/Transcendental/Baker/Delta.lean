@@ -265,12 +265,10 @@ theorem lcm_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast
       (Finset.dvd_lcm (f := id) hj)) l m x
 
 /-- **Baker's denominator bound at rational points.** If `d x` is an integer for a natural number
-`d`, then for all `k, l, m`,
-
-`k! ^ l d ^ (k l) Δ(x; k, l, m) = k! ^ l d ^ (k l) (1 / m!) (d / dx) ^ m (Δ(x; k) ^ l)`
-
-is an integer. Indeed `k! ^ l Δ(X; k) ^ l` is an integer polynomial of degree `k l`, and so are
-its Hasse derivatives. -/
+`d`, then for all `k, l, m`, the number `k! ^ l d ^ (k l) Δ(x; k, l, m)` is an integer, where
+`Δ(x; k, l, m)` is the value at `x` of the `m`-th Hasse derivative of `Δ(X; k) ^ l`. The factor
+`k! ^ l` clears the denominators of the coefficients, and `d ^ (k l)` those of the powers of `x`
+up to the degree `k l` of `Δ(X; k) ^ l`. -/
 theorem factorial_pow_mul_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast
     (k l m : ℕ) {d : ℕ} {x : ℚ} (hx : (d : ℚ) * x ∈ Set.range (Int.cast : ℤ → ℚ)) :
     (k ! : ℚ) ^ l * (d : ℚ) ^ (k * l) *
@@ -295,12 +293,14 @@ theorem factorial_pow_mul_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_
     rw [← eval_map, ← hasseDeriv_map, hQ, ← smul_eq_C_mul, LinearMap.map_smul, eval_smul,
       smul_eq_mul]
   -- Clearing the denominator of `x` in `R(x)` with `scaleRoots`.
-  have hscale := scaleRoots_eval₂_mul (p := R) (Int.castRingHom ℚ) x (d : ℤ)
-  simp only [eq_intCast, Int.cast_natCast, hn.symm] at hscale
-  refine ⟨(d : ℤ) ^ (k * l - R.natDegree) * eval (n : ℤ) (scaleRoots R d), ?_⟩
-  rw [mul_comm ((k ! : ℚ) ^ l), mul_assoc, hRx, Int.cast_mul, Int.cast_pow, Int.cast_natCast,
-    ← eq_intCast (Int.castRingHom ℚ), ← eval₂_hom, eq_intCast, hscale, ← mul_assoc, ← pow_add,
-    Nat.sub_add_cancel hR]
+  have hscale : ((eval n (scaleRoots R d) : ℤ) : ℚ) =
+      (d : ℚ) ^ R.natDegree * eval₂ (Int.castRingHom ℚ) x R := by
+    simpa [← hn, eval₂_at_intCast] using
+      scaleRoots_eval₂_mul (p := R) (Int.castRingHom ℚ) x (d : ℤ)
+  refine ⟨(d : ℤ) ^ (k * l - R.natDegree) * eval n (scaleRoots R d), ?_⟩
+  rw [mul_comm ((k ! : ℚ) ^ l), mul_assoc, hRx, Int.cast_mul, hscale, ← mul_assoc]
+  push_cast
+  rw [← pow_add, Nat.sub_add_cancel hR]
 
 /-- **Baker's denominator bound at points of a scaled lattice.** Let `K` be a field of
 characteristic zero, `q` an integer and `x ∈ K` with `q x` an integer, and let `L` be an integer

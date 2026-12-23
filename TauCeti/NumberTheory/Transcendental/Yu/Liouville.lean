@@ -43,8 +43,8 @@ and combines the two.
   `log ‖φ(s; τ₀, τ)‖ ≥ -ρ ([F : ℚ] log (D ∑_λ |p(λ)| |Λ_λ|) + s N ∑ j, L_j h(β_j))`
   (`TauCeti.Yu.neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp`).
 
-For `K` the completion of `F` at `w`, `ρ = 1`; for `K` a finite extension of `ℚ_p` with the norm
-extending that of `ℚ_p`, `ρ = 1 / (e f)`, where `e` and `f` are the ramification index and residue
+For `K` a finite extension of `ℚ_p` with the norm extending that of `ℚ_p`, and `σ` inducing the
+place `w`, one can take `ρ = 1 / (e f)`, where `e` and `f` are the ramification index and residue
 degree of `w` over `p`.
 
 Comparing with the analytic upper bound gives the extrapolation step
@@ -140,14 +140,15 @@ private theorem exists_intCast_eq_mul_eval_mul_prod_eval (k : ℕ) {e E : ℕ} (
         ∏ j, (Ring.multichoose (X + 1 : ℚ[X]) (τ j)).eval ((w j : ℤ) : ℚ)) := by
   obtain ⟨z, hz⟩ :=
     factorial_pow_mul_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast k e τ₀ hx
-  -- `Δ(n; k)` is the integer `multichoose (n + 1) k` at integers `n`.
-  have hmc (n : ℤ) (k : ℕ) : (Ring.multichoose (X + 1 : ℚ[X]) k).eval (n : ℚ) =
-      ((Ring.multichoose (n + 1) k : ℤ) : ℚ) := by
-    rw [← coe_evalRingHom, Ring.map_multichoose, map_add, map_one, coe_evalRingHom, eval_X]
-    simpa using (Ring.map_multichoose (Int.castRingHom ℚ) (n + 1) k).symm
+  -- `Δ(w_j; τ_j)` is an integer, by the denominator bound with `l = 1` and `m = 0`.
+  have hcj (j : ι) : ∃ c : ℤ, (c : ℚ) = (Ring.multichoose (X + 1 : ℚ[X]) (τ j)).eval (w j : ℚ) := by
+    obtain ⟨c, hc⟩ := lcm_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast
+      (τ j) 1 0 (w j)
+    exact ⟨c, by simpa using hc⟩
+  choose cj hcj using hcj
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le he
-  refine ⟨((k ! ^ c * d ^ (k * c) : ℕ) : ℤ) * z * ∏ j, Ring.multichoose (w j + 1) (τ j), ?_⟩
-  simp only [Int.cast_mul, Int.cast_prod, hz, hmc, Nat.cast_mul, Nat.cast_pow, mul_add, pow_add]
+  refine ⟨((k ! ^ c * d ^ (k * c) : ℕ) : ℤ) * z * ∏ j, cj j, ?_⟩
+  simp only [Int.cast_mul, Int.cast_prod, hz, hcj, Nat.cast_mul, Nat.cast_pow, mul_add, pow_add]
   push_cast
   ring
 
@@ -183,9 +184,13 @@ private theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_map [CompleteSpace K] {F : T
     rw [map_prod]
     refine prod_congr rfl fun j _ ↦ ?_
     rw [← map_intCast (algebraMap ℚ ℚ_[p]), aeval_algebraMap_apply_eq_algebraMap_eval]
-  rw [hexp, hx i hi, ← eq_ratCast (algebraMap ℚ ℚ_[p]) (x i),
-    aeval_algebraMap_apply_eq_algebraMap_eval, hprod, ← map_mul, eq_ratCast, map_ratCast,
-    map_mul, map_mul, map_intCast, map_ratCast]
+  have hΔ : aeval (x i : ℚ_[p]) (hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)) =
+      algebraMap ℚ ℚ_[p] ((hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)).eval
+        (x i)) := by
+    rw [← eq_ratCast (algebraMap ℚ ℚ_[p]), aeval_algebraMap_apply_eq_algebraMap_eval]
+  -- Both sides are `a_i Λ_i ∏ j, σ(γ_j) ^ (l_{i j} s)`, with `Λ_i` cast along `ℚ → ℚ_[p] → K`.
+  rw [hexp, hx i hi, hΔ, hprod, ← map_mul, eq_ratCast, map_ratCast]
+  simp only [map_mul, map_intCast, map_ratCast]
 
 /-- **Yu's arithmetic lower bound** (Yu 1990, Lemma 1.3 in the proof of Lemma 2.3). Let `F`
 be a number field with a finite place `w`, and `σ : F →+* K` an embedding into the `p`-adic field
@@ -299,7 +304,7 @@ with `D = (L₁ + 1)! ^ E d ^ ((L₁ + 1) E)` and
 
 This is how each step of Yu's Lemma 2.3 enlarges the set of zeros of `φ_{J,t}` (Yu 1990,
 §2.4, the proof of Lemma 2.3). -/
-theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Algebra ℚ K] [CompleteSpace K]
+theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [CompleteSpace K]
     {F : Type*} [Field F] [NumberField F] (σ : F →+* K) (w : FinitePlace F) {ρ : ℝ}
     (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) {t : Finset κ} {β : Option ι → F} {ζ : F} (hζ : IsOfFinOrder ζ)
     {N : ℕ} {r : Option ι → ℕ} (hα : ∀ j, ‖σ (β j) ^ N * σ ζ ^ r j - 1‖ < amiceRadius p 0)
@@ -345,6 +350,8 @@ theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Algebra ℚ K] [Complete
             (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) *
         exp ((s : K) * ∑ j, (l i j : K) * log (σ (β j) ^ N * σ ζ ^ r j)) = 0 := by
   by_contra hne
+  -- The analytic bound is stated over a `ℚ`-algebra; any `ℚ`-algebra structure on `K` will do.
+  let : Algebra ℚ K := ((algebraMap ℚ_[p] K).comp (algebraMap ℚ ℚ_[p])).toAlgebra
   have hup := norm_sum_mul_aeval_hasseDeriv_mul_exp_le_max_norm_factorial_pow
     (σ.toMonoidHom.isOfFinOrder hζ) hα hb hb_le hc hγ hΞ hℓ hC ha hu he hq hzero hτ (s : ℤ_[p])
   simp only [PadicInt.coe_natCast, map_natCast] at hup
