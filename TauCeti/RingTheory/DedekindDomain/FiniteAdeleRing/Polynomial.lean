@@ -22,10 +22,10 @@ a polynomial at a matrix.
 * `IsDedekindDomain.FiniteAdeleRing.polynomial_ext`: polynomials over `𝔸ᶠ` are determined by
   their components.
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_indicatorOne_smul`,
-  `IsDedekindDomain.FiniteAdeleRing.map_proj_one_add_indicatorOne_smul`: the components of
-  `1_S • p` and of `1 + 1_S • (X - 1)`.
-* `IsDedekindDomain.FiniteAdeleRing.indicatorOne_smul_eq_iff`: two polynomials agree after
-  multiplication by `1_S` exactly when their components agree on `S`.
+  `IsDedekindDomain.FiniteAdeleRing.map_proj_one_add_indicatorOne_smul_X_sub_one`: the
+  components of `1_S • p` and of `1 + 1_S • (X - 1)`.
+* `IsDedekindDomain.FiniteAdeleRing.polynomial_indicatorOne_smul_eq_iff`: two polynomials agree
+  after multiplication by `1_S` exactly when their components agree on `S`.
 * `IsDedekindDomain.FiniteAdeleRing.mapMatrix_proj_aeval`: the component of `q(B)` at `v` is the
   value of the component of `q` at the component of `B`.
 -/
@@ -60,7 +60,7 @@ theorem map_proj_indicatorOne_smul (S : Set (HeightOneSpectrum R)) (p : 𝔸ᶠ[
 
 open Classical in
 /-- At a place `v`, `1 + 1_S • (X - 1)` is `X` when `v ∈ S` and `1` otherwise. -/
-theorem map_proj_one_add_indicatorOne_smul (S : Set (HeightOneSpectrum R))
+theorem map_proj_one_add_indicatorOne_smul_X_sub_one (S : Set (HeightOneSpectrum R))
     (v : HeightOneSpectrum R) :
     (1 + indicatorOne (K := K) S • (X - 1 : 𝔸ᶠ[R, K][X])).map (proj K v).toRingHom =
       if v ∈ S then X else 1 := by
@@ -69,7 +69,8 @@ theorem map_proj_one_add_indicatorOne_smul (S : Set (HeightOneSpectrum R))
 
 /-- Two polynomials over the finite adeles satisfy `indicatorOne S • p = indicatorOne S • q`
 exactly when they have the same image at every place of `S`. -/
-theorem indicatorOne_smul_eq_iff {S : Set (HeightOneSpectrum R)} {p q : 𝔸ᶠ[R, K][X]} :
+theorem polynomial_indicatorOne_smul_eq_iff {S : Set (HeightOneSpectrum R)}
+    {p q : 𝔸ᶠ[R, K][X]} :
     indicatorOne (K := K) S • p = indicatorOne (K := K) S • q ↔
       ∀ v ∈ S, p.map (proj K v).toRingHom = q.map (proj K v).toRingHom := by
   classical

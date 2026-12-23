@@ -116,6 +116,13 @@ theorem mem_placesAboveConj_iff {S : Set (HeightOneSpectrum (𝓞 E))}
     u ∈ placesAboveConj E E' S ↔ u.under (𝓞 E) ∈ S ∨ (u.under (𝓞 E)).conjPlace ∈ S := by
   rw [placesAboveConj, mem_primesAbove_iff, Set.mem_union, Set.mem_preimage]
 
+/-- The places above `T` and its conjugate are the places above `T` and their conjugates. -/
+theorem placesAboveConj_eq_union_preimage (T : Set (HeightOneSpectrum (𝓞 E))) :
+    placesAboveConj E E' T =
+      primesAbove (𝓞 E) (𝓞 E') T ∪ conjPlace ⁻¹' primesAbove (𝓞 E) (𝓞 E') T := by
+  ext u
+  simp [mem_placesAboveConj_iff]
+
 variable {n : Type*} [Fintype n] [DecidableEq n] {V : Type*} [Zero V]
 
 /-- `f` on `G_f(E)` and `φ` on `G_f(E')` form a **matching pair above** `S` at level `K`, for `σ`
@@ -183,7 +190,7 @@ theorem map_proj_twistedNorm_eq_one (σ : E' ≃ₐ[E] E') {T : Set (HeightOneSp
   have hmemH {q : (𝔸ᶠ[E'])[X]} : q ∈ H ↔
       FiniteAdeleRing.indicatorOne (K := E') (primesAbove (𝓞 E) (𝓞 E') Tᶜ) • q =
         FiniteAdeleRing.indicatorOne (K := E') (primesAbove (𝓞 E) (𝓞 E') Tᶜ) • 1 := by
-    rw [FiniteAdeleRing.indicatorOne_smul_eq_iff]
+    rw [FiniteAdeleRing.polynomial_indicatorOne_smul_eq_iff]
     simp only [H, Submonoid.mem_mk, Subsemigroup.mem_mk, Set.mem_ofPred_eq, mem_primesAbove_iff,
       Set.mem_compl_iff, Polynomial.map_one]
   have hstab : ∀ q ∈ H, (mapRingHom ρ : (𝔸ᶠ[E'])[X] →* (𝔸ᶠ[E'])[X]) q ∈ H := by
@@ -279,7 +286,7 @@ private theorem isRootQuotient_twistedNorm_of_one_side (σ : E' ≃ₐ[E] E')
     rw [hmemTA, under_conjPlace_eq_conjPlace_under]
   have hpa {u : HeightOneSpectrum (𝓞 E')} :
       u ∈ placesAboveConj E E' T ↔ u ∈ TA ∨ u.conjPlace ∈ TA := by
-    rw [mem_placesAboveConj_iff, hmemTA, hconjTA]
+    rw [placesAboveConj_eq_union_preimage, ← hTA, Set.mem_union, Set.mem_preimage]
   set N := MonoidHom.twistedNorm (mapRingHom (finiteAdeleEquiv E' E' σ.toRingEquiv :
     𝔸ᶠ[E'] →+* 𝔸ᶠ[E']) : (𝔸ᶠ[E'])[X] →* (𝔸ᶠ[E'])[X]) p z
   have h_norm : aeval (γ : Matrix n n 𝔸ᶠ[E']) N =
@@ -331,7 +338,7 @@ private theorem map_proj_eq_aeval_of_isRootQuotient_of_one_side {T : Set (Height
   -- `z(γ)` is `1` off the places above `T`, so its star is `1` off their conjugates
   have hzf : FiniteAdeleRing.indicatorOne (primesAbove (𝓞 E) (𝓞 E') T)ᶜ • z =
       FiniteAdeleRing.indicatorOne (primesAbove (𝓞 E) (𝓞 E') T)ᶜ • 1 :=
-    FiniteAdeleRing.indicatorOne_smul_eq_iff.2 fun v hv ↦ by
+    FiniteAdeleRing.polynomial_indicatorOne_smul_eq_iff.2 fun v hv ↦ by
       rw [hz v (by simpa using hv), Polynomial.map_one]
   have hY := congrArg (fun Y ↦ (FiniteAdeleRing.proj E' u).toRingHom.mapMatrix (star Y))
     (show _ • aeval γ z = _ • 1 by rw [← map_smul, hzf, map_smul, map_one])
@@ -401,7 +408,7 @@ theorem IsStep.isNormRoot_of_one_side {μ : (𝔸ᶠ[E])ˣ →* M} [IsStep E E' 
   refine ⟨Matrix.isNormRoot_iff.2 ⟨?_, fun γ hγ ↦ ⟨fun k B hB ↦ ?_, ?_⟩⟩,
     fun γ a ha u hu ↦ map_proj_eq_aeval_of_isRootQuotient_of_one_side hT hz ha hu⟩
   · -- off the places above `T` and their conjugates, `z` is `1`
-    rw [FiniteAdeleRing.one_sub_indicatorOne, FiniteAdeleRing.indicatorOne_smul_eq_iff]
+    rw [FiniteAdeleRing.one_sub_indicatorOne, FiniteAdeleRing.polynomial_indicatorOne_smul_eq_iff]
     intro u hu
     rw [Set.mem_compl_iff, mem_placesAboveConj_iff, not_or] at hu
     rw [hz u hu.1, Polynomial.map_one]

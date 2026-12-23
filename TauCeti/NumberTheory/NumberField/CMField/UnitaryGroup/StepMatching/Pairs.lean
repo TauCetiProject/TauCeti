@@ -94,13 +94,6 @@ theorem exists_places_above_one_side {S : Set (HeightOneSpectrum (𝓞 E))}
   rw [hinv.image_eq_preimage_symm] at h
   simpa only [mem_placesAboveConj_iff, Set.mem_union, Set.mem_preimage] using h
 
-/-- The places above `T` and its conjugate are the places above `T` and their conjugates. -/
-theorem placesAboveConj_eq_union_preimage (T : Set (HeightOneSpectrum (𝓞 E))) :
-    placesAboveConj E E' T =
-      primesAbove (𝓞 E) (𝓞 E') T ∪ conjPlace ⁻¹' primesAbove (𝓞 E) (𝓞 E') T := by
-  ext u
-  simp [mem_placesAboveConj_iff]
-
 variable (E) in
 /-- The places of `E'` outside `V` above the same place of `E` as a place of `V`. -/
 def otherPlacesAbove (V : Set (HeightOneSpectrum (𝓞 E'))) : Set (HeightOneSpectrum (𝓞 E')) :=
@@ -218,7 +211,7 @@ private theorem map_proj_twistedNorm_one_add_indicatorOne_smul [IsGalois E E'] {
   rw [MonoidHom.twistedNorm_eq_prod_iterate, Polynomial.map_prod,
     ← AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hgen]
   simp only [MonoidHom.coe_ofClass, iterate_map_one_add_indicatorOne_smul,
-    FiniteAdeleRing.map_proj_one_add_indicatorOne_smul, Set.mem_ofPred_eq]
+    FiniteAdeleRing.map_proj_one_add_indicatorOne_smul_X_sub_one, Set.mem_ofPred_eq]
   -- exactly one factor, the one carrying a place of `V` to `u`, is `X`; the others are `1`
   obtain ⟨i₀, hi₀, hmem⟩ := exists_inv_pow_smul_mem (A := 𝓞 E) hgen hu
   rw [Finset.prod_eq_single_of_mem i₀ (Finset.mem_range.2 hi₀) fun j hj hne ↦ ?_]
@@ -310,13 +303,13 @@ private theorem mem_integralOn_of_forall_mapMatrix_proj_eq_aeval
   refine ⟨mem_integralOn_iff.2 fun u hu ↦ ?_, mem_integralOn_iff.2 fun u hu ↦ ?_⟩
   · obtain ⟨hu₁, hu₂⟩ := mem_otherPlacesAbove_iff.1 hu
     have h := h_at u hu₁
-    simp only [FiniteAdeleRing.map_proj_one_add_indicatorOne_smul, hu₂, ↓reduceIte, aeval_one,
-      ← coe_proj_eq_mapMatrix] at h
+    simp only [FiniteAdeleRing.map_proj_one_add_indicatorOne_smul_X_sub_one, hu₂, ↓reduceIte,
+      aeval_one, ← coe_proj_eq_mapMatrix] at h
     rw [show proj E' ι u a = 1 from Units.ext h]
     exact one_mem _
   · have h := h_at u ⟨u, hu, rfl⟩
-    simp only [FiniteAdeleRing.map_proj_one_add_indicatorOne_smul, hu, ↓reduceIte, aeval_X,
-      ← coe_proj_eq_mapMatrix] at h
+    simp only [FiniteAdeleRing.map_proj_one_add_indicatorOne_smul_X_sub_one, hu, ↓reduceIte,
+      aeval_X, ← coe_proj_eq_mapMatrix] at h
     rw [map_mul, map_inv, show proj E' ι u a = proj E' ι u γ from Units.ext h,
       inv_mul_cancel]
     exact one_mem _
@@ -348,7 +341,7 @@ theorem IsStep.isMatchingPairAbove_of_mem_biInvariantPairs (μ : (𝔸ᶠ[E])ˣ 
   have h_one (u : HeightOneSpectrum (𝓞 E')) (hu : u.under (𝓞 E) ∉ under (𝓞 E) '' V) :
       (1 + FiniteAdeleRing.indicatorOne (K := E') V • (X - 1 : (𝔸ᶠ[E'])[X])).map
         (FiniteAdeleRing.proj E' u).toRingHom = 1 := by
-    simp only [FiniteAdeleRing.map_proj_one_add_indicatorOne_smul,
+    simp only [FiniteAdeleRing.map_proj_one_add_indicatorOne_smul_X_sub_one,
       show u ∉ V from fun h ↦ hu ⟨u, h, rfl⟩,
       ↓reduceIte]
   refine (isMatchingPairAbove_iff.trans Matrix.isMatchingPair_iff).2 ⟨?_, fun P _ _ ↦

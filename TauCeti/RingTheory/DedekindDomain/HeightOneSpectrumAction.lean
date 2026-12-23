@@ -184,10 +184,9 @@ theorem exists_inv_pow_smul_mem [Finite G] [SMulCommClass G A R] [Algebra.IsInva
   obtain ⟨v, hv, hvu⟩ := hu
   obtain ⟨τ, hτ⟩ :=
     MulAction.mem_orbit_iff.1 ((mem_orbit_iff_under_eq (A := A) (G := G)).2 hvu.symm)
-  obtain ⟨i, hi⟩ : τ ∈ Submonoid.powers σ := mem_powers_iff_mem_zpowers.2 (hgen τ)
+  obtain ⟨i, hi⟩ := (Submonoid.mem_powers_iff _ _).1 (mem_powers_iff_mem_zpowers.2 (hgen τ))
   refine ⟨i % orderOf σ, Nat.mod_lt _ (orderOf_pos σ), ?_⟩
-  have hi' : σ ^ i = τ := hi
-  rw [pow_mod_orderOf, hi', ← hτ, inv_smul_smul]
+  rw [pow_mod_orderOf, hi, ← hτ, inv_smul_smul]
   exact hv
 
 end IsDomain
