@@ -43,6 +43,21 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+section Measure
+
+variable {G : Type*} [MeasurableSpace G] {ι : Type*} [Fintype ι] {H : ι → Type*}
+  [∀ i, MeasurableSpace (H i)] {μ : Measure G} {ν : ∀ i, Measure (H i)} [∀ i, SigmaFinite (ν i)]
+  {t : ℝ≥0∞}
+
+/-- **Volume of a product.** For a measurable embedding `e : G → ∏ᵢ Hᵢ` with
+`μ.map e = t • Measure.pi ν`, `μ(e⁻¹(∏ Yᵢ)) = t ∏ᵢ νᵢ(Yᵢ)`. -/
+theorem measure_preimage_pi_eq {e : G → ∀ i, H i} (he : MeasurableEmbedding e)
+    (ht : μ.map e = t • Measure.pi ν) (Y : ∀ i, Set (H i)) :
+    μ (e ⁻¹' Set.univ.pi Y) = t * ∏ i, ν i (Y i) := by
+  rw [← he.map_apply, ht, smul_apply, Measure.pi_pi, smul_eq_mul]
+
+end Measure
+
 variable {G : Type*} [Group G] [MeasurableSpace G] {ι : Type*} [Fintype ι]
   {H : ι → Type*} [∀ i, Group (H i)] [∀ i, MeasurableSpace (H i)]
   {e : G ≃* ∀ i, H i} {μ : Measure G} {ν : ∀ i, Measure (H i)} [∀ i, SigmaFinite (ν i)]
@@ -68,11 +83,6 @@ theorem setIntegral_preimage_pi_conj_eq (he : MeasurableEmbedding e)
   rw [h1, ht, Measure.restrict_smul, integral_smul_measure, Measure.restrict_pi_pi]
   congr 1
   exact integral_fintype_prod_eq_prod (fun i w ↦ g i (w * e x i * w⁻¹))
-
-/-- **Volume of a product.** `μ(e⁻¹(∏ Yᵢ)) = t ∏ᵢ νᵢ(Yᵢ)`. -/
-theorem measure_preimage_pi_eq (he : MeasurableEmbedding e) (ht : μ.map e = t • Measure.pi ν)
-    (Y : ∀ i, Set (H i)) : μ (e ⁻¹' Set.univ.pi Y) = t * ∏ i, ν i (Y i) := by
-  rw [← he.map_apply, ht, smul_apply, Measure.pi_pi, smul_eq_mul]
 
 /-- **Mass integral of a product.** With `Z = e⁻¹(∏ Yᵢ)`, the mass integral of `Z` is `|t|² t`
 times the product of the mass integrals of the `Yᵢ`. -/
