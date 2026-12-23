@@ -23,9 +23,9 @@ represented by the identity of `H_A`.
 The identification `TauCeti.factorialRootChart.algHomEquivFactorialRootsOfUnity` is natural in
 `B`, and it turns the precomposition of a point with the antipode `S_A` into inversion of coherent
 systems. For the bialgebra structure `TauCeti.factorialRootChart.bialgebra` of `H_A`, it is an
-isomorphism `TauCeti.factorialRootChart.convMulEquivFactorialRootsOfUnity` from the convolution
-monoid of `B`-points of `lim μ_n` onto the group of coherent systems, so convolution multiplies
-root values. Nothing is assumed of `A` or `B`: zero rings, torsion and nilpotents are allowed.
+isomorphism `TauCeti.factorialRootChart.pointsMulEquiv` from the convolution monoid of `B`-points
+of `lim μ_n` onto the group of coherent systems, so convolution multiplies root values. Nothing is
+assumed of `A` or `B`: zero rings, torsion and nilpotents are allowed.
 
 ## Main definitions
 
@@ -33,8 +33,8 @@ root values. Nothing is assumed of `A` or `B`: zero rings, torsion and nilpotent
   roots of unity in `H_A`.
 * `TauCeti.factorialRootChart.algHomEquivFactorialRootsOfUnity`: the bijection between
   `A`-algebra maps `H_A → B` and coherent systems of factorial roots of unity in `B`.
-* `TauCeti.factorialRootChart.convMulEquivFactorialRootsOfUnity`: the same bijection on the
-  convolution monoid of points, as an isomorphism of monoids.
+* `TauCeti.factorialRootChart.pointsMulEquiv`: the same bijection on the convolution monoid of
+  points, as an isomorphism of monoids.
 
 ## Main results
 
@@ -49,8 +49,8 @@ root values. Nothing is assumed of `A` or `B`: zero rings, torsion and nilpotent
 * `TauCeti.factorialRootChart.algHomEquivFactorialRootsOfUnity_comp_antipode`,
   `TauCeti.factorialRootChart.algHomEquivFactorialRootsOfUnity_symm_inv`: precomposing with the
   antipode inverts the coherent system.
-* `TauCeti.factorialRootChart.convMulEquivFactorialRootsOfUnity_mapValue`: the isomorphism of
-  convolution monoids is natural in `B`.
+* `TauCeti.factorialRootChart.pointsMulEquiv_mapValue`: the isomorphism of convolution monoids is
+  natural in `B`.
 
 ## References
 
@@ -167,8 +167,8 @@ theorem algHomEquivFactorialRootsOfUnity_comp_antipode
   refine Subtype.ext <| funext fun i => Units.ext ?_
   rw [coe_algHomEquivFactorialRootsOfUnity_apply, AlgHom.comp_apply, antipode_root, map_pow,
     ← coe_algHomEquivFactorialRootsOfUnity_apply, ← Units.val_pow_eq_pow_val,
-    factorialRootsOfUnity.pow_succ_factorial_sub_one_eq_inv (Subtype.prop _)]
-  rfl
+    factorialRootsOfUnity.pow_succ_factorial_sub_one_eq_inv (Subtype.prop _), Subgroup.coe_inv,
+    Pi.inv_apply]
 
 /-- The point of the inverse of a coherent system `σ` is the point of `σ` composed with the
 antipode `S_A`. -/
@@ -184,7 +184,7 @@ variable (A B) in
 convolution monoid of `A`-algebra maps `H_A → B` onto the group of coherent systems of factorial
 roots of unity in `B`: the convolution product of two points multiplies their root values, and the
 convolution identity is the trivial system. -/
-noncomputable def convMulEquivFactorialRootsOfUnity :
+noncomputable def pointsMulEquiv :
     letI := bialgebra A
     WithConv (factorialRootChart A (1 : A) →ₐ[A] B) ≃* factorialRootsOfUnity B :=
   letI := bialgebra A
@@ -194,30 +194,29 @@ noncomputable def convMulEquivFactorialRootsOfUnity :
 /-- The isomorphism of convolution monoids is the bijection of points on underlying
 `A`-algebra maps. -/
 @[simp]
-theorem convMulEquivFactorialRootsOfUnity_apply
-    (p : WithConv (factorialRootChart A (1 : A) →ₐ[A] B)) :
-    convMulEquivFactorialRootsOfUnity A B p = algHomEquivFactorialRootsOfUnity A B p.ofConv :=
+theorem pointsMulEquiv_apply (p : WithConv (factorialRootChart A (1 : A) →ₐ[A] B)) :
+    pointsMulEquiv A B p = algHomEquivFactorialRootsOfUnity A B p.ofConv :=
   (rfl)
 
 /-- The inverse of the isomorphism of convolution monoids sends a coherent system to its point. -/
 @[simp]
-theorem convMulEquivFactorialRootsOfUnity_symm_apply (σ : factorialRootsOfUnity B) :
+theorem pointsMulEquiv_symm_apply (σ : factorialRootsOfUnity B) :
     letI := bialgebra A
-    (convMulEquivFactorialRootsOfUnity A B).symm σ =
+    (pointsMulEquiv A B).symm σ =
       toConv ((algHomEquivFactorialRootsOfUnity A B).symm σ) :=
   (rfl)
 
 /-- **Naturality** of the isomorphism of convolution monoids: for an `A`-algebra map `k : B → C`,
 the coherent system of the image of a point under `k` is the image under `k` of its coherent
 system. -/
-theorem convMulEquivFactorialRootsOfUnity_mapValue {C : Type*} [CommRing C] [Algebra A C]
+theorem pointsMulEquiv_mapValue {C : Type*} [CommRing C] [Algebra A C]
     (k : B →ₐ[A] C) (p : WithConv (factorialRootChart A (1 : A) →ₐ[A] B)) :
     letI := bialgebra A
-    convMulEquivFactorialRootsOfUnity A C (AlgHom.mapValue k p) =
-      restrictFactorialRootsOfUnity k (convMulEquivFactorialRootsOfUnity A B p) := by
+    pointsMulEquiv A C (AlgHom.mapValue k p) =
+      restrictFactorialRootsOfUnity k (pointsMulEquiv A B p) := by
   let := bialgebra A
-  rw [convMulEquivFactorialRootsOfUnity_apply, AlgHom.mapValue_apply, ofConv_toConv,
-    algHomEquivFactorialRootsOfUnity_comp, convMulEquivFactorialRootsOfUnity_apply]
+  rw [pointsMulEquiv_apply, AlgHom.mapValue_apply, ofConv_toConv,
+    algHomEquivFactorialRootsOfUnity_comp, pointsMulEquiv_apply]
 
 end factorialRootChart
 
