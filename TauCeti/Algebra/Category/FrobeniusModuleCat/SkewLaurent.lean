@@ -219,6 +219,9 @@ def equivariantInverseObjEquiv (X : EquivariantModuleCat.{u} R (Multiplicative �
     ((equivariantEquivalence R).inverse.obj X).carrier ≃ₗ[R] X :=
   LinearEquiv.refl R X
 
+-- Both comparisons are definitionally `LinearEquiv.refl`, so the action, map, unit and
+-- counit formulas below reduce to the corresponding statements on the original carriers.
+
 /-- Under the forward comparison, the action is by integer powers of Frobenius. -/
 @[simp] theorem equivariantObjEquiv_smul (M : Diff) (j : Multiplicative ℤ)
     (x : (equivariantEquivalence R).functor.obj M) :
@@ -254,7 +257,7 @@ the linearization sends `a ⊗ x` to `a` times the action of that generator on `
     equivariantInverseObjEquiv Y (((equivariantEquivalence R).inverse.map f).hom.f x) =
       f.hom (equivariantInverseObjEquiv X x) := by
   simp only [equivariantEquivalence, ofEquivariant, homMkOfFrobenius_hom_f]
-  rfl
+  exact ModuleCat.ofHom_apply f.hom x
 
 variable (R) in
 /-- Passing to the integer action commutes with forgetting to `R`-modules. -/
