@@ -26,6 +26,8 @@ restriction of `χ` and of `χ`, to the projection that kills the generators out
 * `TauCeti.freePairing_lift_ι_comp`: the projection is adjoint to the embedding.
 * `TauCeti.lift_ι_comp_mem_halfRadical_iff`: an element of the free algebra on `I` is in the radical
   exactly when its image is.
+* `TauCeti.lift_comp_eq_zero_of_mem_halfRadical`: a family that satisfies the relations of `χ`
+  satisfies those of the restriction after composition with the injection.
 * `TauCeti.halfRename_injective`, `TauCeti.halfPairing_halfRename`: the map of half algebras
   is injective and preserves the forms.
 
@@ -95,6 +97,18 @@ theorem lift_ι_comp_mem_halfRadical_iff (hf : Function.Injective f) {x : FreeAl
     exact mem_halfRadical.1 hx _
   · rw [freePairing_lift_ι_comp χ hf]
     exact mem_halfRadical.1 hx _
+
+variable {χ} in
+/-- If a family `a` in an algebra satisfies the relations of `χ`, then `a ∘ f` satisfies the
+relations of the restriction `ψ` of `χ` along the injection `f`. The matrix `ψ` need only be equal
+to the restriction, since for the matrices of Cartan data this is a theorem and not a definition. -/
+theorem lift_comp_eq_zero_of_mem_halfRadical {A : Type*} [Semiring A] [Algebra R A]
+    (hf : Function.Injective f) {ψ : I → I → R} (hψ : ψ = fun a b => χ (f a) (f b)) {a : L → A}
+    (ha : ∀ x ∈ halfRadical χ, lift R a x = 0) {x : FreeAlgebra R I} (hx : x ∈ halfRadical ψ) :
+    lift R (a ∘ f) x = 0 := by
+  subst hψ
+  have h := ha _ ((lift_ι_comp_mem_halfRadical_iff hf).2 hx)
+  rwa [hom_map_lift, ← Function.comp_assoc, ι_comp_lift] at h
 
 end Semiring
 

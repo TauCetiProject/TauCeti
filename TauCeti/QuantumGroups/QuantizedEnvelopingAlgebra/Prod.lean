@@ -44,29 +44,16 @@ variable {ι κ X Y X' Y' K : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommG
   (D : CartanDatum ι X Y) (D' : CartanDatum κ X' Y') (q : K)
 
 omit [DecidableEq ι] [DecidableEq κ] in
-private theorem cartanBraiding_prod_inl :
-    (fun i j => cartanBraiding (D.prod D') q (.inl i) (.inl j)) = cartanBraiding D q := by
+private theorem cartanBraiding_prod_inl : cartanBraiding D q =
+    fun i j => cartanBraiding (D.prod D') q (.inl i) (.inl j) := by
   ext i j
   simp
 
 omit [DecidableEq ι] [DecidableEq κ] in
-private theorem cartanBraiding_prod_inr :
-    (fun i j => cartanBraiding (D.prod D') q (.inr i) (.inr j)) = cartanBraiding D' q := by
+private theorem cartanBraiding_prod_inr : cartanBraiding D' q =
+    fun i j => cartanBraiding (D.prod D') q (.inr i) (.inr j) := by
   ext i j
   simp
-
-/-- If a family satisfies the relations of `χ`, then its composition with an injection `g` satisfies
-the relations of the restriction of `χ` along `g`. -/
-private theorem lift_comp_eq_zero_of_mem_halfRadical {I J A : Type*} [DecidableEq I]
-    [DecidableEq J] [Ring A] [Algebra K A] {g : I → J} (hg : Function.Injective g)
-    {χ : J → J → K} {ψ : I → I → K} (h : (fun i j => χ (g i) (g j)) = ψ) {a : J → A}
-    (ha : ∀ x ∈ halfRadical χ, FreeAlgebra.lift K a x = 0) {x : FreeAlgebra K I}
-    (hx : x ∈ halfRadical ψ) : FreeAlgebra.lift K (fun i => a (g i)) x = 0 := by
-  subst h
-  have hcomp : FreeAlgebra.lift K (fun i => a (g i)) =
-      (FreeAlgebra.lift K a).comp (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ g)) := by
-    simp [FreeAlgebra.comp_lift, Function.comp_def]
-  rw [hcomp, AlgHom.comp_apply, ha _ ((lift_ι_comp_mem_halfRadical_iff hg).2 hx)]
 
 /-! ### The maps from the two factors -/
 
@@ -154,12 +141,12 @@ private theorem lift_sumElim_tmul_eq_zero {A B : Type*} [Ring A] [Algebra K A] [
     (cartanBraiding_symm _ q) (cartanBraiding_inl_inr D D' q) (fun i j => ?_) (fun y hy => ?_)
     (fun y hy => ?_) hx
   · simp [Commute, SemiconjBy]
-  · rw [cartanBraiding_prod_inl] at hy
+  · rw [← cartanBraiding_prod_inl] at hy
     have h : FreeAlgebra.lift K (fun i => a i ⊗ₜ[K] (1 : B)) =
         Algebra.TensorProduct.includeLeft.comp (FreeAlgebra.lift K a) := by
       simp [FreeAlgebra.comp_lift, Function.comp_def]
     rw [h, AlgHom.comp_apply, ha y hy, map_zero]
-  · rw [cartanBraiding_prod_inr] at hy
+  · rw [← cartanBraiding_prod_inr] at hy
     have h : FreeAlgebra.lift K (fun j => (1 : A) ⊗ₜ[K] b j) =
         Algebra.TensorProduct.includeRight.comp (FreeAlgebra.lift K b) := by
       simp [FreeAlgebra.comp_lift, Function.comp_def]
