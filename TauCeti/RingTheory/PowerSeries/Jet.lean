@@ -34,6 +34,9 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.aevalOfPowEqZero`: evaluation of a power series at an element `x` of a possibly
   noncommutative algebra with `x ^ n = 0`, through the `n`-jet;
   `PowerSeries.aevalOfPowEqZero_subst` evaluates a substitution `f.subst a`.
+* `PowerSeries.tprodOneSubCMulXPow` is the infinite Euler denominator product
+  `∏_{d ≥ 1} (1 - a_d X ^ d)`, which agrees with the finite one up to `N` through degree `N`
+  (`PowerSeries.jet_tprodOneSubCMulXPow`).
 
 ## Main results
 
@@ -47,13 +50,19 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
   nilpotent constant coefficient.
 * `PowerSeries.algHomOfDvd_jet`: jets are compatible with truncation.
 * `PowerSeries.eq_of_forall_jet_eq` and `PowerSeries.exists_forall_jet_eq`: `R⟦X⟧` is the inverse
-  limit of the rings `R[X]/(X ^ N)`.
+  limit of the rings `R[X]/(X ^ N)`; `PowerSeries.eq_of_forall_jet_succ_eq` uses only the positive
+  jets.
 * `PowerSeries.map_jet`: jets are natural in the coefficient ring.
 * `PowerSeries.jetConstantCoeff` takes the constant coefficient of a positive jet, and
   `PowerSeries.jetOneUnits` is the subgroup of units with constant coefficient one.
 * `PowerSeries.exists_prodOneSubCMulXPow` represents a constant-one series through degree `N`
   as a finite Euler denominator product, using `PowerSeries.coeff_prodOneSubCMulXPow`
-  from the finite product API.
+  from the finite product API; by `PowerSeries.jet_prodOneSubCMulXPow_of_le`, factors of index
+  above `N` do not change such a product through degree `N`, and by
+  `PowerSeries.jet_prodOneSubCMulXPow_eq_jet_iff` this representation is unique.
+* `PowerSeries.exists_tprodOneSubCMulXPow` and `PowerSeries.tprodOneSubCMulXPow_eq_iff`: every
+  constant-one series is an infinite Euler denominator product, whose coordinates are unique at
+  the positive indices; `PowerSeries.map_tprodOneSubCMulXPow` is its naturality.
 
 ## References
 
@@ -236,6 +245,61 @@ theorem jet_eq_zero_iff {f : R⟦X⟧} : jet R N f = 0 ↔ X ^ N ∣ f := by
 theorem jet_X_pow_eq_zero_of_le {m : ℕ} (hm : N ≤ m) :
     jet R N (X ^ m) = 0 := jet_eq_zero_iff.mpr (pow_dvd_pow X hm)
 
+/-- Euler denominators of index above `M` do not change an Euler denominator product modulo
+`X ^ (M + 1)`. -/
+theorem jet_prodOneSubCMulXPow_of_le {M N : ℕ} (h : M ≤ N) (a : ℕ → R) :
+    jet R (M + 1) (prodOneSubCMulXPow N a) = jet R (M + 1) (prodOneSubCMulXPow M a) := by
+  induction N, h using Nat.le_induction with
+  | base => rfl
+  | succ N hMN ih =>
+    rw [prodOneSubCMulXPow_succ, map_mul, ih, map_sub, map_one, map_mul,
+      jet_X_pow_eq_zero_of_le (by lia), mul_zero, sub_zero, one_mul]
+
+/-- **Uniqueness of the finite Euler factorization.** Two Euler denominator products up to `N`
+agree modulo `X ^ (N + 1)` exactly when their coordinates agree at the indices `1, …, N`. -/
+theorem jet_prodOneSubCMulXPow_eq_jet_iff {N : ℕ} {a b : ℕ → R} :
+    jet R (N + 1) (prodOneSubCMulXPow N a) = jet R (N + 1) (prodOneSubCMulXPow N b) ↔
+      ∀ d, 0 < d → d ≤ N → a d = b d := by
+  refine ⟨fun h d ↦ ?_, fun h ↦ by
+    rw [prodOneSubCMulXPow_congr N fun d hd ↦ h d (Finset.mem_Ioc.mp hd).1
+      (Finset.mem_Ioc.mp hd).2]⟩
+  induction d using Nat.strong_induction_on with
+  | ind n ih =>
+    intro h₀ hN
+    have hc := jet_eq_jet_iff.mp h n (Nat.lt_succ_of_le hN)
+    rw [coeff_prodOneSubCMulXPow _ n h₀ hN, coeff_prodOneSubCMulXPow _ n h₀ hN,
+      prodOneSubCMulXPow_congr (n - 1) fun d hd ↦ by
+        have := Finset.mem_Ioc.mp hd
+        exact ih d (by lia) this.1 (by lia)] at hc
+    exact sub_right_inj.mp hc
+
+/-- The infinite Euler denominator product `∏_{d ≥ 1} (1 - a_d X ^ d)`: its coefficient of degree
+`n` is that of the finite product `prodOneSubCMulXPow n a`, which the factors of index above `n`
+do not change (`PowerSeries.jet_prodOneSubCMulXPow_of_le`). -/
+noncomputable def tprodOneSubCMulXPow (a : ℕ → R) : R⟦X⟧ :=
+  mk fun n ↦ coeff n (prodOneSubCMulXPow n a)
+
+/-- The coefficient of degree `n` of the infinite Euler denominator product is that of the finite
+product up to `n`. -/
+@[simp] theorem coeff_tprodOneSubCMulXPow (n : ℕ) (a : ℕ → R) :
+    coeff n (tprodOneSubCMulXPow a) = coeff n (prodOneSubCMulXPow n a) :=
+  coeff_mk _ _
+
+/-- Modulo `X ^ (N + 1)`, the infinite Euler denominator product is the finite product up to
+`N`. -/
+@[simp] theorem jet_tprodOneSubCMulXPow (N : ℕ) (a : ℕ → R) :
+    jet R (N + 1) (tprodOneSubCMulXPow a) = jet R (N + 1) (prodOneSubCMulXPow N a) :=
+  jet_eq_jet_iff.mpr fun d hd ↦ by
+    rw [coeff_tprodOneSubCMulXPow]
+    exact (jet_eq_jet_iff.mp (jet_prodOneSubCMulXPow_of_le (Nat.lt_succ_iff.mp hd) a) d
+      d.lt_succ_self).symm
+
+/-- The infinite Euler denominator product has constant coefficient one. -/
+@[simp] theorem constantCoeff_tprodOneSubCMulXPow (a : ℕ → R) :
+    constantCoeff (tprodOneSubCMulXPow a) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_tprodOneSubCMulXPow,
+    coeff_zero_eq_constantCoeff_apply, constantCoeff_prodOneSubCMulXPow]
+
 /-- A positive jet lies in the ideal generated by the root exactly when its constant
 coefficient vanishes. -/
 theorem jet_mem_span_root_iff {f : R⟦X⟧} (hN : N ≠ 0) :
@@ -293,6 +357,12 @@ theorem eq_of_forall_jet_eq {f g : R⟦X⟧} (h : ∀ N, jet R N f = jet R N g) 
   ext d
   exact jet_eq_jet_iff.1 (h (d + 1)) d d.lt_succ_self
 
+/-- A power series is determined by its positive jets. -/
+theorem eq_of_forall_jet_succ_eq {f g : R⟦X⟧} (h : ∀ N, jet R (N + 1) f = jet R (N + 1) g) :
+    f = g := by
+  ext d
+  exact jet_eq_jet_iff.1 (h d) d d.lt_succ_self
+
 /-- **Every compatible sequence of jets comes from a power series.** If `y N ∈ R[X]/(X ^ N)` is
 the image of `y (N + 1)` for every `N`, then there is a power series whose `N`-jet is `y N` for
 every `N`. Together with `eq_of_forall_jet_eq`, `R⟦X⟧` is the inverse limit of the
@@ -337,6 +407,39 @@ theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
     AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp) (jet R N f) =
       jet S N (map φ f) := by
   rw [jet_apply, AdjoinRoot.map_mk, jet_apply, trunc_map]
+
+/-- **Uniqueness of the infinite Euler factorization.** Two infinite Euler denominator products
+agree exactly when their coordinates agree at every positive index. -/
+theorem tprodOneSubCMulXPow_eq_iff {a b : ℕ → R} :
+    tprodOneSubCMulXPow a = tprodOneSubCMulXPow b ↔ ∀ d, 0 < d → a d = b d := by
+  refine ⟨fun h d hd ↦ ?_, fun h ↦ eq_of_forall_jet_succ_eq fun N ↦ ?_⟩
+  · have hj : jet R (d + 1) (prodOneSubCMulXPow d a) = jet R (d + 1) (prodOneSubCMulXPow d b) := by
+      rw [← jet_tprodOneSubCMulXPow, ← jet_tprodOneSubCMulXPow, h]
+    exact jet_prodOneSubCMulXPow_eq_jet_iff.mp hj d hd le_rfl
+  · rw [jet_tprodOneSubCMulXPow, jet_tprodOneSubCMulXPow,
+      jet_prodOneSubCMulXPow_eq_jet_iff.mpr fun d hd _ ↦ h d hd]
+
+/-- **Existence of the infinite Euler factorization.** Every power series with constant
+coefficient one is an infinite Euler denominator product `∏_{d ≥ 1} (1 - a_d X ^ d)`. -/
+theorem exists_tprodOneSubCMulXPow (f : R⟦X⟧) (hf : constantCoeff f = 1) :
+    ∃ a : ℕ → R, tprodOneSubCMulXPow a = f := by
+  choose a ha using fun N ↦ exists_prodOneSubCMulXPow N f hf
+  -- the finite factorizations agree wherever both are defined
+  have hcompat {n N : ℕ} (hn : 0 < n) (hN : n ≤ N) : a N n = a n n :=
+    jet_prodOneSubCMulXPow_eq_jet_iff.mp (by
+      rw [← jet_prodOneSubCMulXPow_of_le hN, ha n, ← algHomOfDvd_jet (Nat.succ_le_succ hN) f,
+        ← ha N, algHomOfDvd_jet (Nat.succ_le_succ hN)]) n hn le_rfl
+  refine ⟨fun n ↦ a n n, eq_of_forall_jet_succ_eq fun N ↦ ?_⟩
+  rw [jet_tprodOneSubCMulXPow, ← ha N,
+    jet_prodOneSubCMulXPow_eq_jet_iff.mpr fun d hd hdN ↦ (hcompat hd hdN).symm]
+
+/-- **The infinite Euler denominator product is natural in the coefficient ring.** -/
+@[simp] theorem map_tprodOneSubCMulXPow {S : Type*} [CommRing S] (φ : R →+* S) (a : ℕ → R) :
+    map φ (tprodOneSubCMulXPow a) = tprodOneSubCMulXPow (φ ∘ a) := by
+  ext n
+  rw [coeff_map, coeff_tprodOneSubCMulXPow, coeff_tprodOneSubCMulXPow, ← coeff_map,
+    prodOneSubCMulXPow_eq_prod, prodOneSubCMulXPow_eq_prod, map_prod]
+  simp
 
 section Evaluation
 

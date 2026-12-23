@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 
 /-!
 # The Minkowski form
@@ -45,6 +46,8 @@ Minkowski form is its underlying bilinear form.
 * `Prod.isTimelike_minkowskiForm_and_fst_pos_iff` and
   `Prod.isCausal_minkowskiForm_and_fst_pos_iff`: the open and closed future cones
   `‖x‖ < t` and `‖x‖ ≤ t`, `v ≠ 0`.
+* `TauCeti.timeCone_minkowskiForm_of_pos`: for `t > 0`, the time cone of `(t, 0)` is the open
+  future cone `‖x‖ < t`.
 * `Prod.isSpacelike_minkowskiForm_iff`: the zero vector and the vectors whose spatial
   norm exceeds the absolute time coordinate are spacelike.
 
@@ -185,6 +188,15 @@ theorem _root_.Prod.isTimelike_minkowskiForm_and_fst_pos_iff (v : ℝ × E) :
   rw [Prod.isTimelike_minkowskiForm_iff]
   refine ⟨fun ⟨h, h1⟩ ↦ (pow_lt_pow_iff_left₀ (norm_nonneg _) h1.le two_ne_zero).mp h,
     fun h ↦ ⟨pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero, (norm_nonneg _).trans_lt h⟩⟩
+
+/-- For `t > 0`, the time cone of `(t, 0)` for `minkowskiForm` is the open future cone
+`{q | ‖q.2‖ < q.1}`. -/
+theorem timeCone_minkowskiForm_of_pos {t : ℝ} (ht : 0 < t) :
+    (minkowskiForm E).timeCone (t, (0 : E)) = {q : ℝ × E | ‖q.2‖ < q.1} := by
+  ext q
+  rw [LinearMap.BilinForm.mem_timeCone, Set.mem_ofPred_eq,
+    ← Prod.isTimelike_minkowskiForm_and_fst_pos_iff, minkowskiForm_apply, inner_zero_left,
+    add_zero, neg_lt_zero, mul_pos_iff_of_pos_left ht]
 
 /-- A vector is causal for `minkowskiForm` with positive time coordinate exactly when it is
 nonzero and its spatial norm is at most its time coordinate: the closed future cone

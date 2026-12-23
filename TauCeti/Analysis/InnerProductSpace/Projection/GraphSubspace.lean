@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+import Mathlib.Tactic.Abel
 
 /-!
 # Angular operators and graph subspaces
@@ -42,8 +43,13 @@ The graph subspace is closed when `U` is complete, since `u ↦ u + X u` does no
 
 * `Submodule.IsAngularOperator.mem_graphSubspace_iff`: `y` lies in the graph subspace exactly when
   `P_{Uᗮ} y = X y`.
+* `Submodule.IsAngularOperator.rank_graphSubspace`: the graph subspace has the same rank as `U`.
 * `Submodule.IsAngularOperator.projectionGap_graphSubspace`: the exact gap
   `‖P_U - P_graph‖ = ‖X‖ / √(1 + ‖X‖²)`.
+* `Submodule.IsAngularOperator.projectionGap_graphSubspace_le_norm`: the gap is at most `‖X‖`.
+* `Submodule.IsAngularOperator.norm_starProjection_orthogonal_graphSubspace_sub_le`:
+  the distance to a translated graph subspace is bounded by the residual from projecting
+  onto `U` and lifting that point to the graph.
 * `Submodule.IsAngularOperator.starProjection_graphSubspace`: the projection formula
   `P_graph = A (1 + X†X)⁻¹ A†`.
 
@@ -127,6 +133,11 @@ theorem apply_eq_zero_of_mem_orthogonal {x : E} (hx : x ∈ Uᗮ) : X x = 0 := b
 theorem apply_apply_eq_zero (x : E) : X (X x) = 0 :=
   hX.apply_eq_zero_of_mem_orthogonal (hX.apply_mem_orthogonal x)
 
+/-- The operator `1 + X` is injective, with left inverse `x ↦ x - X x`. -/
+theorem injective_one_add : Function.Injective (1 + X : E →L[𝕜] E) := by
+  refine Function.LeftInverse.injective (g := fun x ↦ x - X x) fun x ↦ ?_
+  simp [hX.apply_apply_eq_zero]
+
 theorem starProjection_add_apply {u : E} (hu : u ∈ U) : U.starProjection (u + X u) = u := by
   rw [map_add, hX.starProjection_apply_eq_zero, add_zero, starProjection_eq_self_iff.mpr hu]
 
@@ -155,6 +166,27 @@ theorem mem_graphSubspace_iff {y : E} : y ∈ U.graphSubspace X ↔ Uᗮ.starPro
   · intro h
     refine mem_graphSubspace.2 ⟨U.starProjection y, U.starProjection_apply_mem y, ?_⟩
     rw [hX.apply_starProjection, ← h, starProjection_add_starProjection_orthogonal]
+
+/-- The graph subspace has the same rank as its base subspace. -/
+theorem rank_graphSubspace : Module.rank 𝕜 (U.graphSubspace X) = Module.rank 𝕜 U := by
+  rw [graphSubspace]
+  exact rank_map_eq hX.injective_one_add U
+
+/-- The distance from `x` to the graph subspace translated by `b` is bounded by the distance
+to its point over the projection of `x` onto `U`. When `b ∈ Uᗮ`, this residual is normal to
+`U`. -/
+theorem norm_starProjection_orthogonal_graphSubspace_sub_le
+    [(U.graphSubspace X).HasOrthogonalProjection] (b x : E) :
+    ‖(U.graphSubspace X)ᗮ.starProjection (x - b)‖ ≤ ‖Uᗮ.starProjection x - b - X x‖ := by
+  have hg : U.starProjection x + X x ∈ U.graphSubspace X := by
+    rw [← hX.apply_starProjection x]
+    exact add_apply_mem_graphSubspace (U.starProjection_apply_mem x)
+  have he : x - b - (U.starProjection x + X x) = Uᗮ.starProjection x - b - X x := by
+    nth_rw 1 [← U.starProjection_add_starProjection_orthogonal x]
+    abel
+  rw [(U.graphSubspace X)ᗮ.norm_starProjection_eq_infDist,
+    (U.graphSubspace X).orthogonal_orthogonal]
+  exact (Metric.infDist_le_dist_of_mem hg).trans_eq (by rw [dist_eq_norm, he])
 
 /-- The graph subspace over a complete subspace is complete: `u ↦ u + X u` does not decrease
 norms on `U`. -/
@@ -312,6 +344,12 @@ theorem projectionGap_graphSubspace [(U.graphSubspace X).HasOrthogonalProjection
     projectionGap U (U.graphSubspace X) = ‖X‖ / √(1 + ‖X‖ ^ 2) := by
   rw [projectionGap_eq_max, hX.directedProjectionGap_graphSubspace_left]
   exact max_eq_right hX.directedProjectionGap_graphSubspace_right_le
+
+/-- The gap between a subspace and its graph is at most the norm of the angular operator. -/
+theorem projectionGap_graphSubspace_le_norm [(U.graphSubspace X).HasOrthogonalProjection] :
+    projectionGap U (U.graphSubspace X) ≤ ‖X‖ := by
+  rw [hX.projectionGap_graphSubspace]
+  exact div_le_self (norm_nonneg _) (Real.one_le_sqrt.mpr (le_add_of_nonneg_right (sq_nonneg _)))
 
 /-- The gap between `U` and a graph subspace over it is less than `1`. -/
 theorem projectionGap_graphSubspace_lt_one [(U.graphSubspace X).HasOrthogonalProjection] :
