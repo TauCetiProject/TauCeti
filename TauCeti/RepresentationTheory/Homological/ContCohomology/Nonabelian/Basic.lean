@@ -75,6 +75,8 @@ restriction. Inflation, the other named instance, is in
 * `TauCeti.NonabelianH1.map_one`, `TauCeti.NonabelianH1.map_id` and
   `TauCeti.NonabelianH1.map_map`: the induced maps are maps of pointed sets, and the construction
   is functorial.
+* `TauCeti.NonabelianH1.map_leftInverse`: a left inverse of a compatible pair induces a left
+  inverse on classes.
 
 ## References
 
@@ -409,6 +411,17 @@ theorem map_map {G'' A'' : Type*} [Group G''] [TopologicalSpace G''] [Group A'']
       map (ψ.comp ψ') (φ'.comp φ) (fun g a ↦ by simp [h, h']) c := by
   induction c using induction_on
   simpa only [map_mk] using congrArg mk (Cocycle.map_map _ ψ φ h ψ' φ' h')
+
+/-- If `ψ ∘ ψ'` and `φ' ∘ φ` are identities, then the map induced by `(ψ', φ')` is a left inverse
+of the map induced by `(ψ, φ)`. -/
+theorem map_leftInverse {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
+    (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a) {ψ' : G →ₜ* G'} {φ' : A' →ₜ* A}
+    (h' : ∀ (g : G) (a : A'), φ' (ψ' g • a) = g • φ' a) (hψ : Function.LeftInverse ψ ψ')
+    (hφ : Function.LeftInverse φ' φ) :
+    Function.LeftInverse (map ψ' φ' h') (map ψ φ h) := fun x ↦ by
+  induction x using induction_on with | mk f =>
+  simp only [map_mk]
+  exact congrArg mk (Cocycle.ext fun g ↦ by simp [hψ g, hφ (f g)])
 
 /-- The bijection `H¹(G, A) ≃ H¹(G', A')` induced by a bijection of cocycles that preserves and
 reflects the cohomology relation. -/
