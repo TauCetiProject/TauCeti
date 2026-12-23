@@ -40,6 +40,7 @@ induces a bijection on `(p)`-adic completions.
   coordinate with scalar multiplication in a tower `W₀ → W(R) → R`.
 * `WittVector.constantCoeffLinearMap`, `WittVector.constantCoeffLinearMap_apply`:
   zeroth Witt coordinate as an `R`-linear map `W(A) →ₗ[R] A`.
+* `WittVector.constantCoeffLinearMap_exact`: its kernel is `p • W(A)`.
 * `WittVector.lTensor_constantCoeff_surjective`,
   `WittVector.lTensor_constantCoeff_exact`,
   `WittVector.rTensor_constantCoeff_bijective`: exactness and bijectivity of tensoring
@@ -109,15 +110,21 @@ theorem lTensor_constantCoeff_surjective (M : Type*) [AddCommGroup M] [Module R 
 variable [CharP A p] (hfrob : Function.Surjective (_root_.frobenius A p))
 
 include hfrob in
+/-- For `A` of characteristic `p` with surjective Frobenius, the kernel of the `R`-linear zeroth
+Witt coordinate `W(A) →ₗ[R] A` is `p • W(A)`. -/
+theorem constantCoeffLinearMap_exact :
+    Function.Exact (fun x : WittVector p A ↦ p • x) (constantCoeffLinearMap p h) :=
+  fun x ↦ by simpa using exact_nsmul_constantCoeff p hfrob x
+
+include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius,
 `ker (id_M ⊗ constantCoeff) = p • (M ⊗[R] W(A))`. -/
 theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     Function.Exact (fun x : M ⊗[R] WittVector p A ↦ p • x)
       ((constantCoeffLinearMap p h).lTensor M) := by
   have hexact : Function.Exact ((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A)
-      (constantCoeffLinearMap p h) := fun x ↦ by
-    simpa [dvd_iff_exists_eq_mul_right, eq_comm, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using
-      coeff_zero_eq_zero_iff_p_dvd p hfrob x
+      (constantCoeffLinearMap p h) := by
+    simpa [Function.Exact, Nat.cast_smul_eq_nsmul] using constantCoeffLinearMap_exact p h hfrob
   have heq : ⇑(LinearMap.lTensor M ((p : R) • (LinearMap.id : WittVector p A →ₗ[R] _))) =
       fun z : M ⊗[R] WittVector p A ↦ p • z := by
     rw [LinearMap.lTensor_smul, LinearMap.lTensor_id]
