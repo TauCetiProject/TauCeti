@@ -289,8 +289,8 @@ private theorem transform_factorsThrough
     {K : Subgroup G} (θ' : K →* ℂ)
     {φ : Representation.coindV (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n μ e))}
-    (hφ : φ ∈ (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n μ e) K θ')
-    (h_fix : ∀ d : K, padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (d : G) = 1 → θ' d = 1)
+    (h_fix : ∀ d : K, padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (d : G) = 1 →
+      (∀ g : G, φ (g * (d : G)) = φ g) ∧ θ' d = 1)
     (c : G)
     (y : (∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) × ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) :
     Function.FactorsThrough (fun u : K ↦
@@ -299,7 +299,6 @@ private theorem transform_factorsThrough
           (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) F)) *ᵥ
         ((j.toMonoidHom.comp θ') u⁻¹ • Φ.splitValues μ e j.toRingHom P φ (c * (u : G)))) y)
       (fun u : K ↦ padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (c * (u : G))⁻¹) := by
-  have hlevel := ((X).mem_algebraicModularFormsOfLevel_iff _).1 hφ
   intro u u' huu'
   have huu : padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (c * (u : G))⁻¹ =
       padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (c * (u' : G))⁻¹ := huu'
@@ -309,7 +308,7 @@ private theorem transform_factorsThrough
     have : (d : G) = (c * (u : G))⁻¹ * ((c * (u' : G))⁻¹)⁻¹ := by
       simp [d, mul_assoc]
     rw [this, map_mul, huu, ← map_mul, mul_inv_cancel, map_one]
-  have hθd := h_fix d hd
+  obtain ⟨hφd, hθd⟩ := h_fix d hd
   clear_value d
   subst hu'
   have h₁ : Φ.padicWeightRepOn μ e p j.toRingHom P (c * ((u * d : K) : G))⁻¹ =
@@ -323,13 +322,13 @@ private theorem transform_factorsThrough
   have h₃ : Φ.splitValues μ e j.toRingHom P φ (c * ((u * d : K) : G)) =
       Φ.splitValues μ e j.toRingHom P φ (c * (u : G)) := by
     funext x
-    rw [splitValues_apply, splitValues_apply, Subgroup.coe_mul, ← mul_assoc, hlevel.2 d, hθd,
-      one_smul]
+    rw [splitValues_apply, splitValues_apply, Subgroup.coe_mul, ← mul_assoc, hφd]
   simp only [h₁, h₂, h₃, MonoidHom.comp_apply]
 
 /-- **First-factor transforms are limits of free matrix coefficients.** Let `φ` be a form of
-weight `(μ, e)` and level `(K, θ')`, where `θ'` is trivial on an open subgroup `U ≤ K` and on the
-elements of `K` whose components at the places with `P` are `1`. For every point `c`, coordinate
+weight `(μ, e)`. Let `θ'` be trivial on an open subgroup `U ≤ K`. Assume that elements of `K` whose
+components at the places with `P` are `1` fix `φ` by right translation and have trivial `θ'`.
+For every point `c`, coordinate
 `y` and bound `B`, the transform `u ↦ ((ρ_P (c u)⁻¹ ⊗ 1) (j (θ' u⁻¹) • φ' (c u))) y` of the `p`-adic
 values `φ'` of `φ` is a uniform limit on `K` of linear combinations of matrix coefficients
 `u ↦ β ⬝ᵥ ρ_ν (c u)⁻¹ ξ` of the `p`-adic weights at the places with `P` of diagrams `ν` free up to
@@ -339,8 +338,9 @@ theorem ofFun_transform_mem_closure_span [IsUltrametricDist F] [IsAlgClosed F]
     (hUK : ∀ u ∈ U, u ∈ K) (hθ' : ∀ u : K, (u : G) ∈ U → θ' u = 1)
     {φ : Representation.coindV (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n μ e))}
-    (hφ : φ ∈ (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n μ e) K θ')
-    (h_fix : ∀ d : K, padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (d : G) = 1 → θ' d = 1)
+    (hφ : φ ∈ (X).algebraicModularForms (Φ.schurWeightRep n μ e))
+    (h_fix : ∀ d : K, padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (d : G) = 1 →
+      (∀ g : G, φ (g * (d : G)) = φ g) ∧ θ' d = 1)
     (B : ℕ) (c : G)
     (y : (∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) × ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) :
     UniformFun.ofFun (fun u : K ↦
@@ -354,7 +354,6 @@ theorem ofFun_transform_mem_closure_span [IsUltrametricDist F] [IsAlgClosed F]
           ψ = fun u : K ↦ β ⬝ᵥ ((Φ.padicSubRep p j.toRingHom P a.val (fun τ ↦ e τ)
             (c * (u : G))⁻¹).val *ᵥ ξ)} : Set (K → F))) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK.isCompact
-  have hlevel := ((X).mem_algebraicModularFormsOfLevel_iff _).1 hφ
   have hcu : Continuous fun u : K ↦ (c * (u : G))⁻¹ :=
     (continuous_const.mul continuous_subtypeVal).inv
   -- continuity of the three factors
@@ -366,7 +365,7 @@ theorem ofFun_transform_mem_closure_span [IsUltrametricDist F] [IsAlgClosed F]
     exact (continuous_val_prodSchurRep _ _).comp ((continuous_padicComponents p _).comp hcu)
   have hf (x) : Continuous fun u : K ↦ Φ.splitValues μ e j.toRingHom P φ (c * (u : G)) x := by
     simp only [splitValues_apply]
-    exact (((X).isLocallyConstant_val_of_mem_algebraicModularForms _ hlevel.1).comp_continuous
+    exact (((X).isLocallyConstant_val_of_mem_algebraicModularForms _ hφ).comp_continuous
       (continuous_const.mul continuous_subtypeVal)).comp
         (fun v ↦ j (v.coords ((Equiv.piEquivPiSubtypeProd P _).symm x))) |>.continuous
   have hcont : Continuous fun u : K ↦
@@ -382,7 +381,7 @@ theorem ofFun_transform_mem_closure_span [IsUltrametricDist F] [IsAlgClosed F]
   let z : C(K, {τ // P τ} → GL (Fin n) F) :=
     ⟨fun u ↦ padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (c * (u : G))⁻¹,
       (continuous_padicComponents p _).comp hcu⟩
-  have hfac := Φ.transform_factorsThrough p j P μ e θ' hφ h_fix c y
+  have hfac := Φ.transform_factorsThrough p j P μ e θ' h_fix c y
   -- the entries lie in a finite extension of `ℚ_[p]`
   have := finiteDimensional_iSup_adjoin_range p (fun τ : {τ // P τ} ↦ σ τ)
   have hD := ContinuousMap.mem_topologicalClosure_span_prodSchurRep_of_isAlgClosed z _
@@ -418,9 +417,10 @@ local notation "σ" =>
 local notation "ρ₁" => Φ.padicSubRep p j.toRingHom P (fun τ ↦ μ τ) (fun τ ↦ e τ)
 local notation "ρ₂" => Φ.padicSubRep p j.toRingHom (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ)
 
-/-- **Density of free weights.** Let `φ` be a form of weight `(μ, e)` and level `(K, θ')` for a
-unitary level `K`, where `θ'` is trivial on an open subgroup `U ≤ K` and on the elements of `K`
-whose components at the places with `P` are `1`. Suppose the span of `D` contains the twisted
+/-- **Density of free weights.** Let `φ` be a form of weight `(μ, e)` and let `K` be a unitary
+level with a character `θ'` trivial on an open subgroup `U ≤ K`. Assume that elements of `K`
+whose components at the places with `P` are `1` fix `φ` by right translation and lie in the
+kernel of `θ'`. Suppose the span of `D` contains the twisted
 models of all forms of level `(K, θ')` whose weight is `μ` off `P` and a diagram `ν` free up to `B`
 on `P`, through coordinate maps `M` intertwining the `p`-adic weights on the points acting
 trivially at `P`. Then the twisted model of the `p`-adic values of `φ` is a uniform limit from the
@@ -430,8 +430,9 @@ theorem ofFun_twistedModel_splitValues_mem_closure_span [IsUltrametricDist F] [I
     (hUK : ∀ u ∈ U, u ∈ K) (hθ' : ∀ u : K, (u : G) ∈ U → θ' u = 1)
     {φ : Representation.coindV (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n μ e))}
-    (hφ : φ ∈ (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n μ e) K θ')
-    (h_fix : ∀ d : K, padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (d : G) = 1 → θ' d = 1)
+    (hφ : φ ∈ (X).algebraicModularForms (Φ.schurWeightRep n μ e))
+    (h_fix : ∀ d : K, padicComponents p (fun τ : {τ // P τ} ↦ σ τ) (d : G) = 1 →
+      (∀ g : G, φ (g * (d : G)) = φ g) ∧ θ' d = 1)
     (B : ℕ) {D : Set (G × ((∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) ×
       ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)}
     (hD : ∀ ν : {τ // P τ} → YoungDiagram, (∀ τ, (ν τ).IsFree B n) →
