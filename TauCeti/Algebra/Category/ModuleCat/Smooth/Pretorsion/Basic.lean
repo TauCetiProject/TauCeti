@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.FiniteLimits
 
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 
 /-!
@@ -50,8 +51,8 @@ The results other than `TauCeti.isHereditaryPretorsionClass_smoothModules` are i
 * `smoothModules_quotientIdeals`: a hereditary pretorsion class `P` is the class of smooth modules
   for `P.quotientIdeals`.
 * `TauCeti.isHereditaryPretorsionClass_smoothModules`: the converse.
-* `prop_of_smoothModules_quotientIdeals`: a module that is smooth for `P.quotientIdeals` is in `P`,
-  for any `P` closed under quotients and direct sums.
+* `prop_of_smoothModules_quotientIdeals`: a module `M` that is smooth for `P.quotientIdeals` is
+  in `P`, for any `P` closed under quotients and under direct sums indexed by `M`.
 * `le_pretorsionPart_iff`: a submodule lies in `P.pretorsionPart M` exactly when it is in `P`.
 * `mem_pretorsionPart_iff`: a vector lies in `P.pretorsionPart M` exactly when it is killed by a
   left ideal `I` with `A ⧸ I` in `P`.
@@ -80,19 +81,6 @@ class IsHereditaryPretorsionClass (P : ObjectProperty (ModuleCat.{v} A)) : Prop 
   isClosedUnderCoproducts (P) (κ : Type v) : P.IsClosedUnderColimitsOfShape (Discrete κ)
 
 attribute [instance] IsHereditaryPretorsionClass.isClosedUnderCoproducts
-
-/-- If `P` is closed under quotients and direct sums, a module spanned by the images of linear maps
-out of modules in `P` lies in `P`. -/
-theorem prop_of_iSup_range_eq_top {P : ObjectProperty (ModuleCat.{v} A)} [P.IsClosedUnderQuotients]
-    {κ : Type v} [P.IsClosedUnderColimitsOfShape (Discrete κ)] {M : κ → ModuleCat.{v} A}
-    {N : ModuleCat.{v} A} (f : ∀ i, M i ⟶ N) (hf : ⨆ i, LinearMap.range (f i).hom = ⊤)
-    (hM : ∀ i, P (M i)) : P N := by
-  have : Epi (Sigma.desc f) := by
-    rw [ModuleCat.epi_iff_range_eq_top, ← top_le_iff, ← hf]
-    refine iSup_le fun i => ?_
-    rintro _ ⟨m, rfl⟩
-    exact ⟨Sigma.ι M i m, by rw [← ModuleCat.comp_apply, Sigma.ι_comp_desc]⟩
-  exact P.prop_of_epi (Sigma.desc f) (P.prop_colimit _ fun i => hM i.as)
 
 instance (P : ObjectProperty (ModuleCat.{v} A)) [IsHereditaryPretorsionClass P] :
     P.IsClosedUnderFiniteCoproducts :=
@@ -194,10 +182,10 @@ theorem mem_pretorsionPart_iff [P.IsClosedUnderSubobjects] [P.IsClosedUnderFinit
     simpa only [ULift.smul_down, ULift.zero_down] using congrArg ULift.down ha
   exact (Submodule.Quotient.mk_eq_zero I.val).1 hab
 
-/-- Let `P` be closed under quotients and direct sums. If every vector of `M` is killed by a left
-ideal `I` with `A ⧸ I` in `P`, then `M` is in `P`. -/
-theorem prop_of_smoothModules_quotientIdeals [P.IsClosedUnderQuotients]
-    [∀ κ : Type (max u w), P.IsClosedUnderColimitsOfShape (Discrete κ)] {M : ModuleCat.{max u w} A}
+/-- Let `P` be closed under quotients and under direct sums indexed by the set `M`. If every vector
+of `M` is killed by a left ideal `I` with `A ⧸ I` in `P`, then `M` is in `P`. -/
+theorem prop_of_smoothModules_quotientIdeals {M : ModuleCat.{max u w} A}
+    [P.IsClosedUnderQuotients] [P.IsClosedUnderColimitsOfShape (Discrete M)]
     (hM : smoothModules (Subtype.val : quotientIdeals.{w} P → Submodule A A) M) : P M := by
   rw [smoothModules_iff] at hM
   -- `M` is spanned by the images of the modules `A ⧸ I m`, where `I m` kills `m`.
