@@ -75,7 +75,9 @@ Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ
 * `RootPairing.isWeylInvariant_weylCharacter`: `χ(λ)` is Weyl invariant.
 * `RootPairing.weylCharacter_add_of_mem_corootKer`: `χ(λ + z) = e^z χ(λ)` for a weight `z` killed by
   every coroot.
-* `RootPairing.weylCharacter_mul_weightOrbitSum`: `χ(λ) m_x = ∑_{ν ∈ W x} χ(λ + ν)`, where
+* `TauCeti.IsWeylInvariant.weylCharacter_mul_eq_sum`: **the Brauer–Klimyk formula**
+  `χ(λ) f = ∑_ν [e^ν] f · χ(λ + ν)` for Weyl-invariant `f`, and its case
+  `RootPairing.weylCharacter_mul_weightOrbitSum`: `χ(λ) m_x = ∑_{ν ∈ W x} χ(λ + ν)`, where
   `m_x = ∑_{ν ∈ W x} e^ν` is the orbit sum of a weight `x` (`RootPairing.weightOrbitSum`).
 
 ## References
@@ -84,6 +86,8 @@ Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ
   Norm. Sup. (4) 7 (1974), §2.
 * J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., Part II, §14.
 * S. Kumar, *Kac–Moody Groups, their Flag Varieties and Representation Theory*, §8.2.
+* N. Bourbaki, *Lie Groups and Lie Algebras*, Chapters 7–9, Ch. VIII, §9, Exercise 2 (the
+  Brauer–Klimyk formula).
 -/
 
 public section
@@ -271,18 +275,37 @@ theorem weylCharacter_add_of_mem_corootKer {z : M} (hz : z ∈ P.corootKer) (lam
   rw [mul_left_comm, weylDenominator_mul_weylCharacter,
     ← dotAlternatization_mul_of_isWeylInvariant P b hinv, single_mul_single, one_mul, add_comm]
 
+variable {P b} in
+omit [Fintype P.weylGroup] in
+/-- **The Brauer–Klimyk formula**: if `f` is Weyl invariant, then `χ(λ) f = ∑_ν [e^ν] f · χ(λ + ν)`,
+the sum over the weights `ν` in the support of `f`. Neither `λ` nor the weights `λ + ν` need be
+dominant. -/
+theorem _root_.TauCeti.IsWeylInvariant.weylCharacter_mul_eq_sum {f : AddMonoidAlgebra ℤ M}
+    (hf : IsWeylInvariant P f) (lam : M) :
+    weylCharacter P b lam * f = ∑ ν ∈ f.coeff.support, f.coeff ν • weylCharacter P b (lam + ν) := by
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  have hsum : f * single lam 1 = ∑ ν ∈ f.coeff.support, f.coeff ν • single (lam + ν) 1 := by
+    conv_lhs => rw [← sum_coeff_single f, Finsupp.sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun ν _ ↦ by simp [single_mul_single, add_comm]
+  refine (isRegular_weylDenominator P b).left ?_
+  simp only
+  rw [← mul_assoc, weylDenominator_mul_weylCharacter, mul_comm,
+    ← dotAlternatization_mul_of_isWeylInvariant P b hf, hsum, map_sum, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun ν _ ↦ by
+    rw [map_zsmul, mul_smul_comm, weylDenominator_mul_weylCharacter]
+
 omit [Fintype P.weylGroup] in
 /-- The product of a Weyl character and an orbit sum: `χ(λ) m_x = ∑_{ν ∈ W x} χ(λ + ν)`, for
 arbitrary weights `λ` and `x`. -/
 theorem weylCharacter_mul_weightOrbitSum [Finite P.weylGroup] (lam x : M) :
     weylCharacter P b lam * P.weightOrbitSum x =
       ∑ ν ∈ P.weylWeightOrbit x, weylCharacter P b (lam + ν) := by
-  let _ := Fintype.ofFinite P.weylGroup
-  refine (isRegular_weylDenominator P b).left ?_
-  simp only
-  rw [← mul_assoc, weylDenominator_mul_weylCharacter, mul_comm,
-    ← dotAlternatization_mul_of_isWeylInvariant P b (isWeylInvariant_weightOrbitSum (P := P) x),
-    weightOrbitSum_def, Finset.sum_mul, map_sum, Finset.mul_sum]
-  simp only [single_mul_single, mul_one, add_comm lam, weylDenominator_mul_weylCharacter]
+  classical
+  have hsupp : (P.weightOrbitSum x).coeff.support = P.weylWeightOrbit x := by
+    ext ν
+    rw [Finsupp.mem_support_iff, coeff_weightOrbitSum, ite_ne_right_iff, and_iff_left one_ne_zero]
+  rw [(isWeylInvariant_weightOrbitSum x).weylCharacter_mul_eq_sum, hsupp]
+  exact Finset.sum_congr rfl fun ν hν ↦ by rw [coeff_weightOrbitSum_of_mem hν, one_smul]
 
 end RootPairing

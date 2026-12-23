@@ -97,10 +97,6 @@ noncomputable def weylWeightOrbit (x : M) : Finset M :=
 noncomputable def weightOrbitSum (x : M) : AddMonoidAlgebra ℤ M :=
   ∑ y ∈ P.weylWeightOrbit x, AddMonoidAlgebra.single y 1
 
-/-- The defining formula of `RootPairing.weightOrbitSum`. -/
-theorem weightOrbitSum_def (x : M) :
-    P.weightOrbitSum x = ∑ y ∈ P.weylWeightOrbit x, AddMonoidAlgebra.single y 1 := (rfl)
-
 variable {P}
 
 /-- A weight lies in the Weyl orbit of `x` exactly when it is a Weyl translate of `x`. -/
