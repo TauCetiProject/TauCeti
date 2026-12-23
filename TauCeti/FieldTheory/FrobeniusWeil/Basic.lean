@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.FrobeniusWeil.PartialFrobenius
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.GroupTheory.NoncommPiCoprod
@@ -333,21 +334,19 @@ variable (k F κ Q Ω) in
 /-- **The inclusion of the geometric Galois group**: an automorphism of `Ω` over `Q` belongs to the
 Frobenius–Weil group. For an algebraic closure `κ` of `k`, the field `Q` contains all constants, so
 that the automorphism group of an algebraic closure `Ω` over `Q` is the geometric Galois group. -/
-def ofGeometric : (Ω ≃ₐ[Q] Ω) →* frobeniusWeilGroup k F κ Q Ω where
-  toFun σ := ⟨σ.restrictScalars κ, HasPartialFrobeniusDegree.mem_frobeniusWeilGroup
-    (hasPartialFrobeniusDegree_one_iff.2 fun y ↦ by rw [AlgEquiv.restrictScalars_apply,
-      AlgEquiv.commutes])⟩
-  map_one' := Subtype.ext <| AlgEquiv.ext fun x ↦ by simp
-  map_mul' σ τ := Subtype.ext <| AlgEquiv.ext fun x ↦ by simp
+def ofGeometric : (Ω ≃ₐ[Q] Ω) →* frobeniusWeilGroup k F κ Q Ω :=
+  (AlgEquiv.restrictScalarsHom κ).codRestrict (frobeniusWeilGroup k F κ Q Ω) fun σ ↦
+    HasPartialFrobeniusDegree.mem_frobeniusWeilGroup <|
+      hasPartialFrobeniusDegree_one_iff.2 fun y ↦ by simp
 
 @[simp]
 theorem coe_ofGeometric (σ : Ω ≃ₐ[Q] Ω) :
-    (ofGeometric k F κ Q Ω σ : Ω ≃ₐ[κ] Ω) = σ.restrictScalars κ := (rfl)
+    (ofGeometric k F κ Q Ω σ : Ω ≃ₐ[κ] Ω) = σ.restrictScalars κ := by
+  simp only [ofGeometric, MonoidHom.codRestrict_apply, AlgEquiv.restrictScalarsHom_apply]
 
 variable (k F κ Q Ω) in
 theorem ofGeometric_injective : Function.Injective (ofGeometric k F κ Q Ω) :=
-  fun _ _ h ↦ AlgEquiv.restrictScalars_injective κ <| by
-    simpa only [coe_ofGeometric] using congr_arg Subtype.val h
+  (MonoidHom.injective_codRestrict _ _ _).2 (AlgEquiv.restrictScalarsHom_injective κ)
 
 variable [∀ i, Infinite (F i)]
 
@@ -364,9 +363,9 @@ theorem range_ofGeometric : (ofGeometric k F κ Q Ω).range = (degree k F κ Q �
   · rintro _ ⟨σ, rfl⟩
     exact MonoidHom.mem_ker.2 (degree_ofGeometric σ)
   · have h := hasPartialFrobeniusDegree_one_iff.1 (degree_eq_iff.1 (MonoidHom.mem_ker.1 hσ))
-    exact ⟨.ofCommutes (σ : Ω ≃ₐ[κ] Ω).toRingEquiv (by simpa using h), Subtype.ext <|
-      AlgEquiv.ext fun x ↦ by rw [coe_ofGeometric, AlgEquiv.restrictScalars_apply,
-        AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv]⟩
+    obtain ⟨τ, hτ⟩ := (range_restrictScalarsHom_eq_embeddingSubgroup κ Q Ω).ge
+      (mem_embeddingSubgroup_iff.2 h)
+    exact ⟨τ, Subtype.ext <| by rw [coe_ofGeometric, ← AlgEquiv.restrictScalarsHom_apply, hτ]⟩
 
 end frobeniusWeilGroup
 
