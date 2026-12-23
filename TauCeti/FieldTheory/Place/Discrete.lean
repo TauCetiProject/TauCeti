@@ -296,10 +296,12 @@ theorem fieldPlace_eq_fieldPlace_iff {w : Valuation K ℤᵐ⁰} [w.IsNontrivial
   Place.mk_eq_mk.trans (toRealAbsoluteValue_isEquiv_iff u w)
 
 /-- The place of a discrete valuation is nonarchimedean. -/
+@[simp]
 theorem not_isArchimedean_fieldPlace : ¬ u.fieldPlace.IsArchimedean :=
   Place.isArchimedean_mk_iff.not.mpr (not_not.mpr (isNonarchimedean_toRealAbsoluteValue u))
 
 /-- The place of a discrete valuation is discrete. -/
+@[simp]
 theorem isDiscrete_fieldPlace : u.fieldPlace.IsDiscrete :=
   Place.isDiscrete_mk_iff.mpr
     ⟨isNonarchimedean_toRealAbsoluteValue u, isDiscrete_toRealAbsoluteValue u⟩

@@ -109,8 +109,8 @@ theorem toRealAbsoluteValue_lt_one_iff (v : Valuation K ℤᵐ⁰) {x : K} :
 
 /-- The real absolute value of a discrete valuation is nonarchimedean. -/
 theorem isNonarchimedean_toRealAbsoluteValue (v : Valuation K ℤᵐ⁰) :
-    IsNonarchimedean v.toRealAbsoluteValue := fun x y ↦ by
-  simpa only [le_max_iff, toRealAbsoluteValue_le_iff] using v.map_add x y
+    IsNonarchimedean v.toRealAbsoluteValue :=
+  isNonarchimedean_toAbsoluteValue _ _ _ _ _
 
 /-- Passing discrete valuations to real absolute values preserves and reflects equivalence. -/
 @[simp]

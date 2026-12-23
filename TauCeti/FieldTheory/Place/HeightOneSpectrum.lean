@@ -78,10 +78,12 @@ theorem fieldPlace_def : v.fieldPlace K = (v.valuation K).fieldPlace :=
   (rfl)
 
 /-- The place of a height one prime is nonarchimedean. -/
+@[simp]
 theorem not_isArchimedean_fieldPlace : ¬ (v.fieldPlace K).IsArchimedean :=
   (v.valuation K).not_isArchimedean_fieldPlace
 
 /-- The place of a height one prime is discrete. -/
+@[simp]
 theorem isDiscrete_fieldPlace : (v.fieldPlace K).IsDiscrete :=
   (v.valuation K).isDiscrete_fieldPlace
 
@@ -104,13 +106,48 @@ theorem ord_fieldPlace (x : Kˣ) :
     (v.fieldPlace K).ord (v.isDiscrete_fieldPlace K) x = (v.valuation K).ord (x : K) :=
   (v.valuation K).ord_fieldPlace (v.valuation_surjective K) x
 
+variable {K} in
+/-- The place of a height one prime `v` compares two elements as the `v`-adic valuation does. -/
+@[simp]
+theorem rep_fieldPlace_le_iff {x y : K} :
+    (v.fieldPlace K).rep x ≤ (v.fieldPlace K).rep y ↔ v.valuation K x ≤ v.valuation K y :=
+  (v.valuation K).rep_fieldPlace_le_iff
+
+variable {K} in
+/-- The place of a height one prime `v` compares two elements strictly as the `v`-adic valuation
+does. -/
+@[simp]
+theorem rep_fieldPlace_lt_iff {x y : K} :
+    (v.fieldPlace K).rep x < (v.fieldPlace K).rep y ↔ v.valuation K x < v.valuation K y :=
+  (v.valuation K).rep_fieldPlace_lt_iff
+
+variable {K} in
+/-- The place of a height one prime `v` is at most `1` exactly where the `v`-adic valuation is. -/
+@[simp]
+theorem rep_fieldPlace_le_one_iff {x : K} :
+    (v.fieldPlace K).rep x ≤ 1 ↔ v.valuation K x ≤ 1 :=
+  (v.valuation K).rep_fieldPlace_le_one_iff
+
+variable {K} in
+/-- The place of a height one prime `v` is less than `1` exactly where the `v`-adic valuation
+is. -/
+@[simp]
+theorem rep_fieldPlace_lt_one_iff {x : K} :
+    (v.fieldPlace K).rep x < 1 ↔ v.valuation K x < 1 :=
+  (v.valuation K).rep_fieldPlace_lt_one_iff
+
+-- High `simp` priority: this is tried before `rep_fieldPlace_le_one_iff`, which would only restate
+-- the goal in terms of the `v`-adic valuation.
 /-- The place of a height one prime of `A` is at most `1` on `A`. -/
+@[simp high]
 theorem rep_fieldPlace_algebraMap_le_one (a : A) : (v.fieldPlace K).rep (algebraMap A K a) ≤ 1 :=
   (v.valuation K).rep_fieldPlace_le_one_iff.mpr (v.valuation_le_one a)
 
+-- High `simp` priority: this is tried before `rep_fieldPlace_lt_one_iff`, which would only restate
+-- the left-hand side in terms of the `v`-adic valuation.
 /-- The place of a height one prime `v` of `A` is less than `1` at exactly those elements of `A`
 that lie in `v`. -/
-@[simp]
+@[simp high]
 theorem rep_fieldPlace_algebraMap_lt_one_iff {a : A} :
     (v.fieldPlace K).rep (algebraMap A K a) < 1 ↔ a ∈ v.asIdeal :=
   (v.valuation K).rep_fieldPlace_lt_one_iff.trans (v.valuation_lt_one_iff_mem a)
