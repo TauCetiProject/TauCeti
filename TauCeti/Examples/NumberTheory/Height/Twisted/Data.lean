@@ -5,48 +5,77 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.NumberTheory.Height.Twisted.Data
+public import TauCeti.NumberTheory.Height.Twisted.Data
 
 /-!
 # Tests of the normalization of twisted-height data
 
-Over `ℚ` in dimension two, with the coordinate forms at every place, the weights `(a, -a)` at the
-infinite place and `0` at the finite places are normalized exactly when `|a| ≤ 1`: their local sum
-is zero and their only nonzero local maximum is `|a|`. So `a = 1/2` and `a = -1` give normalized
-data and `a = 2` does not. The tests also check the coordinate forms with zero weights, and the
-failure of local independence for a repeated coordinate form.
+Over `ℚ` in dimension two, `cExample a` are the weights `(a, -a)` at the infinite place and
+`0` at the finite places. Their local sums are zero and their local maxima sum to `|a|`, so with
+the coordinate forms they are normalized exactly when `|a| ≤ 1`. So `a = 1/2` and `a = -1` give
+normalized data and `a = 2` does not. The tests also check the coordinate forms with zero weights,
+and the failure of local independence for a repeated coordinate form.
 -/
 
-open TauCeti TauCeti.GlobalNumberFields
+public noncomputable section
+
+open TauCeti TauCeti.GlobalNumberFields NumberField
+
+namespace TauCeti.Examples.TwistedData
+
+open Classical in
+/-- The weights `(a, -a)` at the infinite place of `ℚ` and `0` at the finite places. -/
+def cExample (a : ℝ) : Place ℚ → Fin 2 → ℝ :=
+  Pi.single (M := fun _ : Place ℚ ↦ Fin 2 → ℝ) (Sum.inr Rat.infinitePlace) ![a, -a]
+
+/-- At the infinite place the weights are `(a, -a)`. -/
+@[simp]
+theorem cExample_infinite (a : ℝ) (v : InfinitePlace ℚ) :
+    cExample a (Sum.inr v) = ![a, -a] := by
+  simp [cExample, Subsingleton.elim v Rat.infinitePlace]
+
+/-- At the finite places the weights vanish. -/
+@[simp]
+theorem cExample_finite (a : ℝ) (v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) :
+    cExample a (Sum.inl v) = 0 := by
+  simp [cExample]
+
+/-- At every place the weights sum to zero. -/
+theorem sum_cExample (a : ℝ) (v : Place ℚ) : ∑ i, cExample a v i = 0 := by
+  rcases v with v | v <;> simp
+
+/-- The local maxima of the weights sum to `|a|`. -/
+@[simp]
+theorem finsum_iSup_cExample (a : ℝ) : ∑ᶠ v, ⨆ i, cExample a v i = |a| := by
+  rw [finsum_eq_single _ (Sum.inr Rat.infinitePlace) fun v hv ↦ by
+    simp [cExample, hv]]
+  rw [cExample_infinite, iSup, Matrix.range_cons_cons_empty, sSup_pair]
+  rfl
+
+/-- With the coordinate forms, the example weights are normalized exactly when `|a| ≤ 1`. -/
+theorem isTwistedData_cExample_iff (a : ℝ) :
+    IsTwistedData (coordForms ℚ 2) (cExample a) ↔ |a| ≤ 1 := by
+  have h0 := isTwistedData_coordForms_zero ℚ (le_refl 2)
+  refine ⟨fun h ↦ finsum_iSup_cExample a ▸ h.sum_max_le_one, fun ha ↦
+    ⟨le_rfl, h0.linearIndependent, h0.finite_forms, ?_, sum_cExample a, by simpa⟩⟩
+  refine (Set.finite_singleton (Sum.inr Rat.infinitePlace : Place ℚ)).subset fun v hv ↦ ?_
+  rcases v with v | v
+  · exact absurd (cExample_finite a v) hv
+  · exact congrArg Sum.inr (Subsingleton.elim v _)
 
 /-- The coordinate forms with zero weights in `ℚ²` are normalized data. -/
 example : IsTwistedData (coordForms ℚ 2) 0 :=
   isTwistedData_coordForms_zero ℚ le_rfl
 
-open Classical in
-/-- The weights `(a, -a)` at the infinite place of `ℚ` and `0` at the finite places, with the
-coordinate forms, are normalized exactly when `|a| ≤ 1`. -/
-example (a : ℝ) :
-    IsTwistedData (coordForms ℚ 2)
-      (Pi.single (M := fun _ : Place ℚ ↦ Fin 2 → ℝ) (Sum.inr Rat.infinitePlace) ![a, -a]) ↔
-      |a| ≤ 1 := by
-  have hmax : (⨆ i : Fin 2, ![a, -a] i) = |a| :=
-    le_antisymm (ciSup_le fun i ↦ by fin_cases i <;> simp [le_abs_self, neg_le_abs]) <| by
-      rcases abs_choice a with h | h <;> rw [h]
-      · exact le_ciSup_of_le (Set.finite_range _).bddAbove 0 (by simp)
-      · exact le_ciSup_of_le (Set.finite_range _).bddAbove 1 (by simp)
-  have h0 := isTwistedData_coordForms_zero ℚ (le_refl 2)
-  rw [isTwistedData_single_iff, hmax]
-  simp [h0.linearIndependent, h0.finite_forms]
+/-- At `a = -1` the signs are reversed and the data are normalized. -/
+example : IsTwistedData (coordForms ℚ 2) (cExample (-1)) :=
+  (isTwistedData_cExample_iff _).mpr (by simp)
 
-open Classical in
 /-- The weights `(2, -2)` at the infinite place still sum to zero locally, but their maximum `2`
 exceeds `1`, so they are not normalized. -/
-example : ¬ IsTwistedData (coordForms ℚ 2)
-    (Pi.single (M := fun _ : Place ℚ ↦ Fin 2 → ℝ) (Sum.inr Rat.infinitePlace) ![2, -2]) := by
-  intro h
-  have := h.le_one (Sum.inr Rat.infinitePlace) 0
-  norm_num at this
+example : ¬ IsTwistedData (coordForms ℚ 2) (cExample 2) := by
+  rw [isTwistedData_cExample_iff]
+  norm_num
 
 /-- Repeating the first coordinate form breaks local independence, even with zero weights. -/
 example : ¬ IsTwistedData (fun _ : Place ℚ ↦ ![Pi.single 0 1, Pi.single 0 1]) 0 := by
@@ -54,3 +83,5 @@ example : ¬ IsTwistedData (fun _ : Place ℚ ↦ ![Pi.single 0 1, Pi.single 0 1
   have := (h.linearIndependent (Sum.inr Rat.infinitePlace)).injective.ne
     (show (0 : Fin 2) ≠ 1 by decide)
   simp at this
+
+end TauCeti.Examples.TwistedData
