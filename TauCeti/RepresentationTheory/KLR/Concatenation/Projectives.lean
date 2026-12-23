@@ -309,7 +309,8 @@ def concatShuffleSequenceHom (j : Fin (n + m) → I) :
 open scoped Classical in
 /-- The underlying linear map of the graded shuffle morphism is the ungraded shuffle map
 composed with the finite direct-sum equivalence. -/
-@[simp]
+-- `simp↓`: the left-hand side no longer matches once `simp` has visited its subterms.
+@[simp↓]
 theorem concatShuffleSequenceHom_hom_apply (j : Fin (n + m) → I)
     (x : concatShuffleSequenceSum P j) :
     (concatShuffleSequenceHom P ω hω hprod j).hom x =
@@ -318,17 +319,6 @@ theorem concatShuffleSequenceHom_hom_apply (j : Fin (n + m) → I)
           (QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) _ _) x) := by
   dsimp only [concatShuffleSequenceHom, GradedModuleCat.hom_ofHom]
   exact LinearMap.comp_apply _ _ x
-
-open scoped Classical in
-/-- The value of `TauCeti.KLR.QuiverHeckeAlgebra.concatShuffleSequenceHom`. -/
-@[simp]
-theorem coe_concatShuffleSequenceHom_hom_apply (j : Fin (n + m) → I)
-    (x : concatShuffleSequenceSum P j) :
-    Subtype.val ((concatShuffleSequenceHom P ω hω hprod j).hom x) =
-      ∑ u, concat P n m ↑(x u) * (((ω u).map psi).reverse.prod * e j) := by
-  let := Module.compHom (Ideal.span {e (P := P) j}) (concat P n m).toRingHom
-  rw [concatShuffleSequenceHom_hom_apply]
-  simp only [coe_concatShuffleSequenceMap_apply, DirectSum.linearEquivFunOnFintype_apply]
 
 open scoped Classical in
 /-- `TauCeti.KLR.QuiverHeckeAlgebra.concatShuffleSequenceHom` on the summand of a single
@@ -375,7 +365,8 @@ theorem concatShuffleSequenceIso_hom (j : Fin (n + m) → I) :
 /-- The inverse of `TauCeti.KLR.QuiverHeckeAlgebra.concatShuffleSequenceIso` takes the left
 shuffle coordinates `x_u` of `z ∈ Rₙ₊ₘ e(𝐤)` and multiplies them on the right by
 `e(𝐢_u) ⊗ e(𝐣_u)`. -/
-@[simp]
+-- `simp↓`: the left-hand side no longer matches once `simp` has visited its subterms.
+@[simp↓]
 theorem coe_concatShuffleSequenceIso_inv_hom_apply (j : Fin (n + m) → I)
     (z : Ideal.span {e (P := P) j})
     (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
