@@ -263,38 +263,6 @@ theorem ae_tendsto_norm_sub (h : IsSGD ℱ P f η σ x g) (hc : ConvexOn ℝ uni
 
 /-! ### Steps that do not tend to zero -/
 
-/-- **The oracle on sets known in advance.** If the conditional variance of the oracle `g n` is at
-least `τ ^ 2`, then on every set `s` known at time `n` the second moment of `g n` is at least
-`τ ^ 2` times the measure of `s`, by the bias-variance split. -/
-theorem mul_measureReal_le_setIntegral_norm_oracle_sq {τ : ℝ} (h : IsSGD ℱ P f η σ x g) {n : ℕ}
-    (hvar : (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n]) {s : Set Ω}
-    (hs : MeasurableSet[ℱ n] s) :
-    τ ^ 2 * P.real s ≤ ∫ ω in s, ‖g n ω‖ ^ 2 ∂P := by
-  have hsplit := h.condExp_norm_sub_smul_oracle_sq n aestronglyMeasurable_const
-    (memLp_const (0 : E)) 1
-  simp only [zero_sub, norm_neg, one_smul, one_pow, one_mul] at hsplit
-  have hcond : (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω‖ ^ 2 | ℱ n] := by
-    filter_upwards [hsplit, hvar] with ω h₁ h₂
-    rw [h₁]
-    exact h₂.trans (le_add_of_nonneg_left (sq_nonneg _))
-  rw [← setIntegral_condExp (ℱ.le n) (h.integrable_sq n) hs, mul_comm, ← smul_eq_mul,
-    ← setIntegral_const]
-  exact setIntegral_mono_ae (integrable_const _).integrableOn integrable_condExp.integrableOn hcond
-
-/-- **Chebyshev's inequality for the noise.** The noise `g n - ∇ f (x n)` of stochastic gradient
-descent has norm at least `r > 0` only on a set of measure at most `σ ^ 2 * P(Ω) / r ^ 2`. -/
-theorem measureReal_noise_ge_le (h : IsSGD ℱ P f η σ x g) (n : ℕ) {r : ℝ} (hr : 0 < r) :
-    P.real {ω | r ≤ ‖g n ω - ∇ f (x n ω)‖} ≤ σ ^ 2 * P.real univ / r ^ 2 := by
-  have hset : {ω | r ≤ ‖g n ω - ∇ f (x n ω)‖} = {ω | r ^ 2 ≤ ‖g n ω - ∇ f (x n ω)‖ ^ 2} := by
-    ext ω
-    simp [pow_le_pow_iff_left₀ hr.le (norm_nonneg _) two_ne_zero]
-  have hint : ∫ ω, ‖g n ω - ∇ f (x n ω)‖ ^ 2 ∂P ≤ σ ^ 2 * P.real univ := by
-    rw [← integral_condExp (ℱ.le n), mul_comm, ← smul_eq_mul, ← integral_const]
-    exact integral_mono_ae integrable_condExp (integrable_const _) (h.variance n)
-  rw [hset, le_div_iff₀ (by positivity), mul_comm]
-  exact (mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
-    (h.integrable_noise_sq n) (r ^ 2)).trans hint
-
 /-- Let the noise at the times `φ k` be uniformly integrable in `L²` and the oracles `g (φ k)` tend
 to `0` almost surely. On sets `A k` where `‖∇ f (x (φ k))‖ ≤ R`, the oracles are dominated by the
 noise plus `R`, so by Vitali's convergence theorem their norms there tend to `0` in `L²`. -/
