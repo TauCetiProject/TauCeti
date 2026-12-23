@@ -41,6 +41,9 @@ attraction uses (Kallenberg, Lemma 6.19).
 * `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: the
   truncated second moment is nondecreasing and increases to the second moment `∫⁻ y² dμ`, which
   may be infinite.
+* `TauCeti.tendsto_truncSecondMoment_of_lintegral_ne_top`,
+  `TauCeti.tendsto_truncSecondMoment_atTop`: the truncated second moment tends to the second
+  moment when that is finite, and to `∞` otherwise.
 * `TauCeti.tendsto_tail_div_truncSecondMoment`: if `L₀` is slowly varying, then
   `x^{2-p} ∫_{|y| > x} |y|^p dμ / L₀ x → 0` for every `p < 2`.
 * `TauCeti.isRegularlyVarying_truncSecondMoment_map_sub`: if `μ` is a nondegenerate law with
@@ -147,6 +150,25 @@ theorem tendsto_ofReal_truncSecondMoment [IsFiniteMeasureOnCompacts μ] :
   refine this.congr fun x ↦ ?_
   rw [Function.comp_apply, withDensity_apply _ measurableSet_Icc, ofReal_truncSecondMoment]
 
+/-- With finite second moment, the truncated second moment converges to the second moment. -/
+theorem tendsto_truncSecondMoment_of_lintegral_ne_top
+    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ ≠ ∞) :
+    Tendsto (truncSecondMoment μ) atTop (𝓝 (∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ).toReal) := by
+  have h0 : 0 ≤ᵐ[μ] fun y : ℝ ↦ y ^ 2 := Eventually.of_forall fun y ↦ sq_nonneg y
+  have hi : Integrable (fun y : ℝ ↦ y ^ 2) μ :=
+    ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal h0).2 h2.lt_top⟩
+  have hU : ⋃ x : ℝ, Icc (-x) x = univ :=
+    eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨|y|, abs_le.1 le_rfl⟩
+  have := tendsto_setIntegral_of_monotone (fun _ ↦ measurableSet_Icc)
+    (fun _ _ hab ↦ Icc_subset_Icc (neg_le_neg hab) hab)
+    (hi.integrableOn (s := ⋃ x : ℝ, Icc (-x) x))
+  rwa [hU, Measure.restrict_univ, integral_eq_lintegral_of_nonneg_ae h0 (by fun_prop)] at this
+
+/-- With infinite second moment, the truncated second moment tends to `∞`. -/
+theorem tendsto_truncSecondMoment_atTop [IsFiniteMeasureOnCompacts μ]
+    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞) : Tendsto (truncSecondMoment μ) atTop atTop :=
+  ENNReal.tendsto_ofReal_nhds_top.1 (h2 ▸ tendsto_ofReal_truncSecondMoment)
+
 /-- The truncated second moment of a translate: the image of `μ` under `y ↦ y - c` has truncated
 second moment `∫_{[c - x, c + x]} (y - c)² dμ`. -/
 theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
@@ -168,38 +190,6 @@ private theorem lintegral_shell_eq {a b : ℝ} (hab : a ≤ b)
     ofReal_integral_eq_lintegral_ofReal (hb.mono_set sdiff_subset)
       (Eventually.of_forall fun y ↦ sq_nonneg y)]
 
-/-- A point beyond `x > 0` lies in a dyadic shell `x 2ᵏ < t ≤ x 2ᵏ⁺¹`. -/
-private theorem exists_mul_two_pow_lt_le {x t : ℝ} (hx : 0 < x) (ht : x < t) :
-    ∃ k : ℕ, x * 2 ^ k < t ∧ t ≤ x * 2 ^ (k + 1) := by
-  classical
-  have hex : ∃ n : ℕ, t ≤ x * 2 ^ n := by
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (t / x) one_lt_two
-    exact ⟨n, by rw [div_lt_iff₀ hx] at hn; linarith⟩
-  have hn0 : Nat.find hex ≠ 0 := by
-    intro h0
-    have := Nat.find_spec hex
-    rw [h0, pow_zero, mul_one] at this
-    linarith
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hn0
-  have hspec := Nat.find_spec hex
-  rw [hk] at hspec
-  exact ⟨k, lt_of_not_ge (Nat.find_min hex (by omega)), hspec⟩
-
-/-- Iterating a doubling bound `L (2 y) ≤ r L y`, valid beyond `x₀ > 0`, gives
-`L (x 2ᵏ) ≤ rᵏ L x` for `x ≥ x₀`. -/
-private theorem le_pow_mul_of_le_mul {L : ℝ → ℝ} {r x₀ x : ℝ} (h₀ : 0 < x₀) (hr : 0 ≤ r)
-    (h : ∀ y ≥ x₀, L (y * 2) ≤ r * L y) (hx : x₀ ≤ x) (k : ℕ) :
-    L (x * 2 ^ k) ≤ r ^ k * L x := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hxk : x₀ ≤ x * 2 ^ k :=
-      hx.trans (le_mul_of_one_le_right (h₀.le.trans hx) (one_le_pow₀ one_le_two))
-    calc L (x * 2 ^ (k + 1)) = L (x * 2 ^ k * 2) := by rw [pow_succ, mul_assoc]
-      _ ≤ r * L (x * 2 ^ k) := h _ hxk
-      _ ≤ r * (r ^ k * L x) := mul_le_mul_of_nonneg_left ih hr
-      _ = r ^ (k + 1) * L x := by ring
-
 /-- On the dyadic shell `x 2ᵏ < |y|`, `|y|^p ≤ (2^{p-2})ᵏ x^{p-2} y²` for `p ≤ 2`. -/
 private theorem rpow_abs_le_of_mul_two_pow_lt {p x y : ℝ} {k : ℕ} (hp : p ≤ 2) (hx : 0 < x)
     (hy : x * 2 ^ k < |y|) : |y| ^ p ≤ ((2 : ℝ) ^ (p - 2)) ^ k * x ^ (p - 2) * y ^ 2 := by
@@ -214,22 +204,6 @@ private theorem rpow_abs_le_of_mul_two_pow_lt {p x y : ℝ} {k : ℕ} (hp : p �
         rw [Real.mul_rpow hx.le (by positivity), h2k, Real.rpow_two, sq_abs]
         ring
 
-/-- For a slowly varying `U` and `r > 1`, eventually `U (x 2ᵏ) > 0` and `U (x 2ᵏ) ≤ rᵏ U x` for
-every `k`. -/
-private theorem eventually_le_pow_mul_of_isRegularlyVarying_zero {U : ℝ → ℝ}
-    (hU : IsRegularlyVarying 0 U) {r : ℝ} (hr : 1 < r) :
-    ∀ᶠ x in atTop, (∀ k : ℕ, 0 < U (x * 2 ^ k)) ∧ ∀ k : ℕ, U (x * 2 ^ k) ≤ r ^ k * U x := by
-  obtain ⟨x₀, hx₀⟩ := (hU.eventually_pos.and ((hU.tendsto_div 2 two_pos).eventually
-    (gt_mem_nhds (show (2 : ℝ) ^ (0 : ℝ) < r by rwa [Real.rpow_zero])))).exists_forall_of_atTop
-  have hdouble : ∀ y ≥ max x₀ 1, U (y * 2) ≤ r * U y := fun y hy ↦ by
-    have := hx₀ y ((le_max_left _ _).trans hy)
-    exact ((div_lt_iff₀ this.1).1 this.2).le
-  filter_upwards [eventually_ge_atTop (max x₀ 1)] with x hx
-  refine ⟨fun k ↦ (hx₀ _ ((le_max_left _ _).trans (hx.trans ?_))).1,
-    le_pow_mul_of_le_mul (lt_max_of_lt_right one_pos) (by linarith) hdouble hx⟩
-  exact le_mul_of_one_le_right ((lt_max_of_lt_right one_pos).le.trans hx)
-    (one_le_pow₀ one_le_two)
-
 /-- The dyadic-shell bound
 `x^{2-p} ∫_{|y| > x} |y|^p dμ ≤ ∑ₖ (2^{p-2})ᵏ (L₀ (x 2ᵏ⁺¹) - L₀ (x 2ᵏ))` for `x > 0`, `p ≤ 2`. -/
 private theorem ofReal_rpow_mul_lintegral_tail_le {p x : ℝ} (hp : p ≤ 2) (hx : 0 < x)
@@ -243,9 +217,18 @@ private theorem ofReal_rpow_mul_lintegral_tail_le {p x : ℝ} (hp : p ≤ 2) (hx
     mul_le_mul_of_nonneg_left (pow_le_pow_right₀ one_le_two k.le_succ) hx.le
   have hcover : {y : ℝ | x < |y|} ⊆ ⋃ k : ℕ,
       Icc (-(x * 2 ^ (k + 1))) (x * 2 ^ (k + 1)) \ Icc (-(x * 2 ^ k)) (x * 2 ^ k) := by
-    intro y hy
-    obtain ⟨k, hk1, hk2⟩ := exists_mul_two_pow_lt_le hx hy
-    exact mem_iUnion.2 ⟨k, abs_le.1 hk2, fun h ↦ hk1.not_ge (abs_le.2 h)⟩
+    intro y (hy : x < |y|)
+    obtain ⟨n, hn1, hn2⟩ := exists_mem_Ioc_zpow (div_pos (hx.trans hy) hx) one_lt_two
+    rw [lt_div_iff₀ hx, mul_comm] at hn1
+    rw [div_le_iff₀ hx, mul_comm] at hn2
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k := by
+      refine Int.eq_ofNat_of_zero_le (Int.lt_add_one_iff.1 ?_)
+      by_contra! hn
+      have : (2 : ℝ) ^ (n + 1) ≤ 1 := zpow_le_one_of_nonpos₀ one_le_two hn
+      nlinarith
+    rw [zpow_natCast] at hn1
+    rw [← Nat.cast_succ, zpow_natCast] at hn2
+    exact mem_iUnion.2 ⟨k, abs_le.1 hn2, fun h ↦ hn1.not_ge (abs_le.2 h)⟩
   have hshell (k : ℕ) : ∫⁻ y in Icc (-(x * 2 ^ (k + 1))) (x * 2 ^ (k + 1)) \
         Icc (-(x * 2 ^ k)) (x * 2 ^ k), ENNReal.ofReal (|y| ^ p) ∂μ ≤
       ENNReal.ofReal (q ^ k * x ^ (p - 2)) *
@@ -285,7 +268,7 @@ private theorem tendsto_tsum_ofReal_increment_div
   set f : ℝ → ℕ → ℝ := fun x k ↦ q ^ k * ((L (x * 2 ^ (k + 1)) - L (x * 2 ^ k)) / L x)
   have hfb : ∀ᶠ x in atTop, 0 < L x ∧ ∀ k, 0 ≤ f x k ∧
       f x k ≤ 2 / (1 + q) * (q * (2 / (1 + q))) ^ k := by
-    filter_upwards [eventually_le_pow_mul_of_isRegularlyVarying_zero hL hr1,
+    filter_upwards [hL.eventually_le_pow_mul one_le_two (by rwa [Real.rpow_zero]),
       eventually_ge_atTop 0] with x ⟨hposk, hpow⟩ hx
     have hLx : 0 < L x := by simpa using hposk 0
     refine ⟨hLx, fun k ↦ ⟨?_, ?_⟩⟩
@@ -337,25 +320,11 @@ theorem tendsto_tail_div_truncSecondMoment
     (tendsto_tsum_ofReal_increment_div hL (by positivity)
       (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith : p - 2 < 0)))
     (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [eventually_le_pow_mul_of_isRegularlyVarying_zero hL one_lt_two,
-    eventually_gt_atTop 0] with x hx hx0
+  filter_upwards [hL.eventually_le_pow_mul one_le_two
+      (by rw [Real.rpow_zero]; exact one_lt_two), eventually_gt_atTop 0] with x hx hx0
   exact ENNReal.div_le_div_right (ofReal_rpow_mul_lintegral_tail_le hp.le hx0 hx.1) _
 
 /-! ### Translates -/
-
-/-- A nondegenerate law has positive second moment about every point. -/
-private theorem lintegral_ofReal_sub_sq_ne_zero [IsProbabilityMeasure μ] (hμ : ¬ IsDegenerate μ)
-    (c : ℝ) : ∫⁻ y, ENNReal.ofReal ((y - c) ^ 2) ∂μ ≠ 0 := by
-  intro h
-  rw [lintegral_eq_zero_iff (by fun_prop)] at h
-  have hc : ∀ᵐ y ∂μ, y ∈ (({c} : Finset ℝ) : Set ℝ) := by
-    filter_upwards [h] with y hy
-    have hy : (y - c) ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hy
-    simpa [sub_eq_zero] using (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hy (sq_nonneg _))
-  have h1 : μ {c} = 1 := (prob_compl_eq_zero_iff (measurableSet_singleton c)).1
-    (ae_iff.1 (by simpa using hc))
-  refine hμ (isDegenerate_iff.2 ⟨c, ?_⟩)
-  rw [Measure.ae_mem_finset_iff.1 hc, Finset.sum_singleton, h1, one_smul]
 
 /-- With finite second moment, the truncated second moments of a nondegenerate law and of its
 translate converge to positive limits, so their ratio has a positive limit. -/
@@ -366,9 +335,11 @@ private theorem exists_tendsto_truncSecondMoment_map_sub_div_of_ne_top [IsProbab
   have hB : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂(μ.map (· - c)) =
       ∫⁻ y, ENNReal.ofReal ((y - c) ^ 2) ∂μ :=
     lintegral_map (by fun_prop) (by fun_prop)
-  have hA0 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ ≠ 0 := by
-    simpa using lintegral_ofReal_sub_sq_ne_zero hμ 0
-  have hB0 := hB ▸ lintegral_ofReal_sub_sq_ne_zero hμ c
+  -- A nondegenerate law has positive second moment about every point.
+  have hA0 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ ≠ 0 := fun h ↦
+    hμ (isDegenerate_iff.2 ⟨0, lintegral_ofReal_sub_sq_eq_zero_iff.1 (by simpa using h)⟩)
+  have hB0 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂(μ.map (· - c)) ≠ 0 := fun h ↦
+    hμ (isDegenerate_iff.2 ⟨c, lintegral_ofReal_sub_sq_eq_zero_iff.1 (hB ▸ h)⟩)
   have hBtop : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂(μ.map (· - c)) ≠ ∞ := by
     rw [hB]
     refine ne_top_of_le_ne_top (b := ENNReal.ofReal 2 * ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ +
@@ -378,32 +349,9 @@ private theorem exists_tendsto_truncSecondMoment_map_sub_div_of_ne_top [IsProbab
     refine lintegral_mono fun y ↦ ?_
     rw [← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (by positivity) (by positivity)]
     exact ENNReal.ofReal_le_ofReal (by nlinarith [sq_nonneg (y + c)])
-  have hlim {ν : Measure ℝ} [IsFiniteMeasure ν] (hν : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂ν ≠ ∞) :
-      Tendsto (truncSecondMoment ν) atTop (𝓝 (∫⁻ y, ENNReal.ofReal (y ^ 2) ∂ν).toReal) := by
-    have := (ENNReal.tendsto_toReal hν).comp (tendsto_ofReal_truncSecondMoment (μ := ν))
-    simpa [Function.comp_def, ENNReal.toReal_ofReal (truncSecondMoment_nonneg _ _)] using this
   exact ⟨_, div_pos (ENNReal.toReal_pos hB0 hBtop) (ENNReal.toReal_pos hA0 h2),
-    (hlim hBtop).div (hlim h2) (ENNReal.toReal_pos hA0 h2).ne'⟩
-
-/-- The pointwise bound `|y| ≤ M + y² / M` for `M > 0`. -/
-private theorem abs_le_add_sq_div {M : ℝ} (hM : 0 < M) (y : ℝ) : |y| ≤ M + y ^ 2 / M := by
-  rcases le_or_gt |y| M with h | h
-  · have := div_nonneg (sq_nonneg y) hM.le
-    linarith
-  · have : |y| ≤ y ^ 2 / M := by
-      rw [le_div_iff₀ hM, ← sq_abs]
-      nlinarith [abs_nonneg y]
-    linarith
-
-/-- With infinite second moment, the truncated second moment tends to `∞`. -/
-private theorem tendsto_truncSecondMoment_atTop [IsFiniteMeasureOnCompacts μ]
-    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞) : Tendsto (truncSecondMoment μ) atTop atTop := by
-  refine tendsto_atTop.2 fun M ↦ ?_
-  have hM : ENNReal.ofReal M < ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ := by
-    rw [h2]; exact ENNReal.ofReal_lt_top
-  filter_upwards [(tendsto_ofReal_truncSecondMoment (μ := μ)).eventually (lt_mem_nhds hM)]
-    with x hx
-  exact (ENNReal.ofReal_lt_ofReal_iff'.1 hx).1.le
+    (tendsto_truncSecondMoment_of_lintegral_ne_top hBtop).div
+      (tendsto_truncSecondMoment_of_lintegral_ne_top h2) (ENNReal.toReal_pos hA0 h2).ne'⟩
 
 /-- For a slowly varying truncated second moment `L₀`, the mass of `y²` on the shifted window
 `[c - x, c + x]` is asymptotic to `L₀ x`: the window lies between `[-x / 2, x / 2]` and
@@ -436,7 +384,13 @@ private theorem norm_truncSecondMoment_map_sub_sub_le [IsFiniteMeasure μ] {M : 
   refine (norm_integral_le_of_norm_le ((by fun_prop : Continuous fun y : ℝ ↦
     2 * |c| * M + c ^ 2 + 2 * |c| / M * y ^ 2).integrableOn_Icc)
     (Eventually.of_forall fun y ↦ ?_)).trans ?_
-  · have hy := abs_le_add_sq_div hM y
+  · have hy : |y| ≤ M + y ^ 2 / M := by
+      have : M + y ^ 2 / M - |y| = ((|y| - M) ^ 2 + M * |y|) / M := by
+        rw [← sq_abs y]
+        field_simp
+        ring
+      nlinarith [div_nonneg (add_nonneg (sq_nonneg (|y| - M)) (mul_nonneg hM.le (abs_nonneg y)))
+        hM.le]
     rw [Real.norm_eq_abs, show (y - c) ^ 2 - y ^ 2 = c ^ 2 - 2 * c * y by ring]
     calc |c ^ 2 - 2 * c * y| ≤ c ^ 2 + 2 * |c| * |y| := by
           refine (abs_sub _ _).trans ?_
@@ -444,7 +398,7 @@ private theorem norm_truncSecondMoment_map_sub_sub_le [IsFiniteMeasure μ] {M : 
       _ ≤ c ^ 2 + 2 * |c| * (M + y ^ 2 / M) := by gcongr
       _ = 2 * |c| * M + c ^ 2 + 2 * |c| / M * y ^ 2 := by ring
   · rw [integral_add (integrable_const _) ((integrableOn_sq_Icc _ _).const_mul _),
-      setIntegral_const, integral_const_mul, smul_eq_mul, mul_comm]
+      setIntegral_const, integral_const_mul, smul_eq_mul, mul_comm (μ.real _)]
     gcongr
     exacts [measure_ne_top μ univ, subset_univ _]
 
