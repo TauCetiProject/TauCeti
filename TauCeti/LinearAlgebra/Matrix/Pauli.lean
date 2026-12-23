@@ -213,10 +213,8 @@ theorem mul_pauli_cross_eq_of_intertwine {A : Matrix (Fin 2) (Fin 2) ℂ}
 squared length of the axis vector. -/
 theorem pauli_mul_pauli_mul_pauli_self (x y : Fin 3 → ℝ) :
     pauli x * pauli y * pauli x = pauli ((2 * (x ⬝ᵥ y)) • x - (x ⬝ᵥ x) • y) := by
-  rw [eq_sub_iff_add_eq.mpr (pauli_mul_add_mul_pauli x y), sub_mul, smul_mul_assoc, one_mul,
-    mul_assoc, pauli_mul_self, mul_smul_comm, mul_one, map_sub, map_smul, map_smul,
-    ← Complex.coe_smul (2 * (x ⬝ᵥ y)), ← Complex.coe_smul (x ⬝ᵥ x), Complex.ofReal_mul,
-    Complex.ofReal_ofNat]
+  rw [eq_sub_iff_add_eq.mpr (pauli_mul_add_mul_pauli x y), sub_mul, mul_assoc, pauli_mul_self]
+  simp [← Complex.coe_smul]
 
 /-- The determinant of `pauli x` is `-(x ⬝ᵥ x)`. -/
 theorem det_pauli (x : Fin 3 → ℝ) : (pauli x).det = -((x ⬝ᵥ x : ℝ) : ℂ) := by

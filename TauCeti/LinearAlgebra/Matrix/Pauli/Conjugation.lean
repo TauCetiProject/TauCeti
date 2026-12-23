@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Pauli
 public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Algebra.Star.CHSH
 
 /-!
 # Exchanging the Pauli axes
@@ -36,7 +35,7 @@ theorem pauliHadamard_def : pauliHadamard = (Real.sqrt 2)⁻¹ • pauli ![1, 0,
 /-- The normalized Hadamard matrix is its own inverse. -/
 @[simp]
 theorem pauliHadamard_mul_self : pauliHadamard * pauliHadamard = 1 := by
-  rw [pauliHadamard_def, smul_mul_smul_comm, TsirelsonInequality.sqrt_two_inv_mul_self,
+  rw [pauliHadamard_def, smul_mul_smul_comm, ← mul_inv, Real.mul_self_sqrt zero_le_two,
     pauli_mul_self, Complex.coe_smul, smul_smul]
   norm_num [vec3_dotProduct]
 
@@ -44,8 +43,8 @@ theorem pauliHadamard_mul_self : pauliHadamard * pauliHadamard = 1 := by
 @[simp]
 theorem pauliHadamard_mul_pauli_mul_pauliHadamard (x : Fin 3 → ℝ) :
     pauliHadamard * pauli x * pauliHadamard = pauli ![x 2, -x 1, x 0] := by
-  rw [pauliHadamard_def, smul_mul_assoc, smul_mul_smul_comm,
-    TsirelsonInequality.sqrt_two_inv_mul_self, pauli_mul_pauli_mul_pauli_self, ← map_smul]
+  rw [pauliHadamard_def, smul_mul_assoc, smul_mul_smul_comm, ← mul_inv,
+    Real.mul_self_sqrt zero_le_two, pauli_mul_pauli_mul_pauli_self, ← map_smul]
   congr 1
   ext i
   fin_cases i <;> simp [vecHead, vecTail] <;> ring
