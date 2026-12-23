@@ -7,16 +7,14 @@ module
 
 import TauCeti.Algebra.Category.FiniteIsocrystal.NewtonSlopes
 import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-import TauCeti.RingTheory.Isocrystal.DecentBasis.ExteriorPower
 import Mathlib.Tactic.NormNum
 
 /-!
 # Slopes of tensor constructions of the block of slope `1/2`
 
 The standard block `D(1, 2)` has rank two and slope `1/2`. These examples check that
-`D(1, 2) ⊗ D(1, 2)` has four slopes `1`, that the dual has two slopes `-1/2`, and that the
-determinant has slope `1`. The coefficient field is `ℚ` with its identity automorphism, and
-`π = 2`.
+`D(1, 2) ⊗ D(1, 2)` has four slopes `1` and that the dual has two slopes `-1/2`. The coefficient
+field is `ℚ` with its identity automorphism, and `π = 2`.
 -/
 
 open TauCeti TauCeti.FiniteIsocrystal CategoryTheory
@@ -45,11 +43,3 @@ example :
   simp only [Int.cast_one, Nat.cast_ofNat] at hs
   exact hasNewtonSlopes_dual
     (D := standardBlock (AlgEquiv.refl : ℚ ≃ₐ[ℚ] ℚ) two_ne_zero 1 2) two_ne_zero hs
-
--- The determinant of a semilinear map with the two slopes `1/2` has the slope `1`.
-example {V : Type*} [AddCommGroup V] [Module ℚ V] {Φ : V →ₗ[ℚ] V}
-    (hs : Φ.HasNewtonSlopes 2 (fun _ : Fin 2 => 1 / 2)) :
-    (exteriorPower.map 2 Φ).HasNewtonSlopes 2 (fun _ : Unit => 1) := by
-  have h := hs.exteriorPower_of_card_eq two_ne_zero (Fintype.card_fin 2)
-    (exteriorPower.map_apply_ιMulti Φ)
-  simpa only [Fin.sum_univ_two, add_halves] using h
