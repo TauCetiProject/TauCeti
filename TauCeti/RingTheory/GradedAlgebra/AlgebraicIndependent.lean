@@ -66,9 +66,9 @@ theorem mem_adjoin_image_of_mem_adjoin_range (hg : ∀ j, g j ∈ 𝒜 (e j)) {x
   rw [Algebra.adjoin_range_eq_range_aeval] at hx
   obtain ⟨φ, rfl⟩ := (AlgHom.mem_range _).1 hx
   -- `x` is the evaluation of the weight-`n` component of `φ`, whose variables have weight `≤ n`.
-  have hφ : weightedHomogeneousComponent e n φ ∈ supported R {j | e j ≤ n} := by
-    exact mem_supported.2 fun j hj ↦
-      (weightedHomogeneousComponent_isWeightedHomogeneous n φ).le_of_mem_vars hj
+  have hφ : weightedHomogeneousComponent e n φ ∈ supported R {j | e j ≤ n} :=
+    mem_supported.2 fun j hj ↦
+      (weightedHomogeneousComponent_isWeightedHomogeneous n φ).le_of_mem_vars' hj
   rw [supported_eq_adjoin_X] at hφ
   have hmem : aeval g (weightedHomogeneousComponent e n φ) ∈
       (Algebra.adjoin R (X '' {j | e j ≤ n})).map (aeval g) :=

@@ -74,7 +74,7 @@ private theorem lt_of_mem_vars_coeff_formalGroup {d : Fin 2 →₀ ℕ} (hd : d.
       (fun j : ℕ+ ↦ 2 * (j : ℕ)) (2 * (d.degree - 1)) := by
     rw [← mvPolynomialEquiv_mem_grading_iff, AlgEquiv.apply_symm_apply]
     exact coeff_formalGroup_mem_grading d
-  have hle := hhom.le_of_mem_vars hm
+  have hle := hhom.le_of_mem_vars' hm
   have := m.pos
   exact PNat.coe_lt_coe m n |>.1 (by omega)
 

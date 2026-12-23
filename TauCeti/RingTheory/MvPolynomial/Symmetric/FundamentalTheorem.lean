@@ -126,6 +126,13 @@ theorem esymmAlgHom_X {σ R : Type*} [Fintype σ] [CommSemiring R] {n : ℕ} (i 
     esymmAlgHom σ R n (X i) = TauCeti.symmetricEsymm σ R (i + 1) :=
   Subtype.ext (by simp [esymmAlgHom_apply])
 
+/-- `(esymmAlgEquiv σ R hn).symm` sends `e_{i+1}` to the variable `i`. -/
+@[simp]
+theorem esymmAlgEquiv_symm_symmetricEsymm {σ R : Type*} [Fintype σ] [CommRing R] {n : ℕ}
+    (hn : Fintype.card σ = n) (i : Fin n) :
+    (esymmAlgEquiv σ R hn).symm (TauCeti.symmetricEsymm σ R (i + 1)) = X i := by
+  rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_X]
+
 /-- **Algebra homomorphisms out of the symmetric polynomials in `d` variables are determined by
 their values on the elementary symmetric polynomials** `e₁, …, e_d`. -/
 theorem symmetricSubalgebra_algHom_ext {σ R A : Type*} [Fintype σ] [CommRing R] [Semiring A]
@@ -183,9 +190,7 @@ theorem map_esymmAlgEquiv_powers_X_last {σ R : Type*} [Fintype σ] [CommRing R]
       Submonoid.powers (TauCeti.symmetricEsymm σ R (Fintype.card σ)) := by
   rw [Submonoid.map_powers]
   congr 1
-  apply Subtype.ext
-  rw [esymmAlgEquiv_apply, esymmAlgHom_apply, aeval_X, TauCeti.coe_symmetricEsymm, Fin.val_last,
-    hn]
+  rw [esymmAlgEquiv_apply, esymmAlgHom_X, Fin.val_last, hn]
 
 /-- Symmetric polynomials in finitely many variables over a Noetherian ring form a Noetherian
 ring: by the fundamental theorem they are a polynomial ring in the elementary symmetric

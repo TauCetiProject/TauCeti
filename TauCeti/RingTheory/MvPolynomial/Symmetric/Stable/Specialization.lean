@@ -192,7 +192,7 @@ theorem apply_eq_pow_mul_apply_of_stableEsymm {φ ψ : SymmetricFunction R →�
   have hf := isWeightedHomogeneous_esymmAlgEquiv_symm_of R f
   rw [key φ, key ψ, ← hf.aeval_pow_mul]
   -- only the variables `X r` with `r < n` occur in a polynomial of weighted degree `n`
-  exact eval₂Hom_congr' rfl (fun r hr _ => h r (hf.le_of_mem_vars hr)) rfl
+  exact eval₂Hom_congr' rfl (fun r hr _ => h r (hf.le_of_mem_vars' hr)) rfl
 
 end Lift
 

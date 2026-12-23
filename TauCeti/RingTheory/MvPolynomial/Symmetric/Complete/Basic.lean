@@ -274,6 +274,18 @@ theorem coe_symmetricHsymm (k : ℕ) :
     (symmetricHsymm σ R k : MvPolynomial σ R) = MvPolynomial.hsymm σ R k :=
   (rfl)
 
+/-- `h_0 = 1` in the symmetric subalgebra. -/
+@[simp]
+theorem symmetricHsymm_zero : symmetricHsymm σ R 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- Renaming the variables along a bijection sends `h_k` to `h_k`. -/
+@[simp]
+theorem renameSymmetricSubalgebra_symmetricHsymm {τ : Type*} [Fintype τ] [DecidableEq τ]
+    (e : σ ≃ τ) (k : ℕ) :
+    MvPolynomial.renameSymmetricSubalgebra e (symmetricHsymm σ R k) = symmetricHsymm τ R k :=
+  Subtype.ext (by simp [MvPolynomial.rename_hsymm])
+
 end symmetricHsymm
 
 end TauCeti

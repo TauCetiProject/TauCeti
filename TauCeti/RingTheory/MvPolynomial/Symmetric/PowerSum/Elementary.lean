@@ -246,7 +246,7 @@ theorem isWeightedHomogeneous_esymmPsumPoly (n : ℕ) :
 variable {R} in
 /-- Only the variables `X 0, …, X (n - 1)`, standing for `p₁, …, p_n`, occur in `E_n`. -/
 theorem lt_of_mem_vars_esymmPsumPoly {n r : ℕ} (hr : r ∈ (esymmPsumPoly R n).vars) : r < n :=
-  (isWeightedHomogeneous_esymmPsumPoly R n).le_of_mem_vars hr
+  (isWeightedHomogeneous_esymmPsumPoly R n).le_of_mem_vars' hr
 
 end
 
