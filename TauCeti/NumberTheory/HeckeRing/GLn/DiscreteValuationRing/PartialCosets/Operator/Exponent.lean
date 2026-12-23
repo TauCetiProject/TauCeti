@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCo
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.ParahoricShift
 
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 
 /-!
 # Exponent evaluation on partial minuscule Hecke sums
@@ -80,16 +81,12 @@ theorem IsExponent.pow_smul_map_apply_diagGL_mulSingle_partialMinusculeOperator
   have hπle : (𝒪ᵥ[K]).valuation (π : K) ≤ 1 := by
     rw [← hπ]
     exact (𝒪ᵥ[K]).valuation_le_one ϖ
+  have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   have hπmax (u : K) (hu : (𝒪ᵥ[K]).valuation u < 1) :
       (𝒪ᵥ[K]).valuation u ≤ (𝒪ᵥ[K]).valuation (π : K) := by
-    let a : 𝒪ᵥ[K] := ⟨u, ((𝒪ᵥ[K]).valuation_le_one_iff u).mp hu.le⟩
-    have ha : a ∈ maximalIdeal 𝒪ᵥ[K] := ((𝒪ᵥ[K]).valuation_lt_one_iff a).mpr hu
-    rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] at ha
-    obtain ⟨b, hb⟩ := ha
-    refine ((𝒪ᵥ[K]).valuation_le_iff _ _).mpr ⟨b, ?_⟩
+    apply heq.le_iff_le.mp
     rw [← hπ]
-    change algebraMap 𝒪ᵥ[K] K b * algebraMap 𝒪ᵥ[K] K ϖ = algebraMap 𝒪ᵥ[K] K a
-    rw [← map_mul, mul_comm b ϖ, ← hb]
+    exact Valued.v.map_le_of_maximalIdeal_eq_span hϖ.maximalIdeal_eq (heq.lt_one_iff_lt_one.mpr hu)
   have hs := hψ.map_apply_diagGL_mulSingle_normalizedTorusChar
     (fun g hg _ ↦ hz g hg) hπle hπmax δ θ hξ r hτ
   rw [hs, Finset.filter_lt_eq_Ioi, Fin.card_Ioi, Units.val_mul, Units.val_pow_eq_pow_val,
