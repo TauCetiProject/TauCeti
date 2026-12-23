@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.Algebra.Module.Equiv.AutCongr
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
 public import TauCeti.LinearAlgebra.Basis.MatrixLinearEquiv
+public import TauCeti.LinearAlgebra.FreeModule.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.LinearAlgebra.End.ScalarExtension.Equiv
@@ -47,7 +48,8 @@ are cut out by Hopf ideals of `TauCeti.GeneralLinear.FreeModule.coordinateHopfAl
 * `TauCeti.GeneralLinear.FreeModule.isoOfBasis`: the comparison with `GLₙ` for a basis.
 * `TauCeti.GeneralLinear.FreeModule.congr`: transport along a linear equivalence, which is
   conjugation on points (`autCongr_pointsMulEquiv_comp_congr_hom`) and functorial (`congr_refl`,
-  `congr_trans`, `congr_symm`).
+  `congr_trans`, `congr_symm`), and `TauCeti.GeneralLinear.FreeModule.groupSchemeCongr`: the
+  corresponding isomorphism of group schemes.
 * `TauCeti.GeneralLinear.FreeModule.baseChangeIso` and
   `TauCeti.GeneralLinear.FreeModule.groupSchemeBaseChangeIso`: the base change of `GL(V)` along
   `R → K` is `GL(K ⊗[R] V)`.
@@ -162,17 +164,10 @@ namespace FreeModule
 variable [Module.Free R V] [Module.Finite R V] [Module.Free R V'] [Module.Finite R V']
 
 variable (R V) in
-/-- A basis of a finite free module `V` indexed by `Fin n`. It is only used to define `GL(V)`, which
-does not depend on it. Unlike `Module.finBasis`, it does not need the strong rank condition, so `R`
-may be the zero ring. -/
-private noncomputable def finBasis :
-    Module.Basis (Fin (Fintype.card (Module.Free.ChooseBasisIndex R V))) R V :=
-  (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
-
-variable (R V) in
 /-- **The coordinate Hopf algebra of `GL(V)`**, for a finite free module `V`. Its points over `A`
 are the automorphisms of `A ⊗[R] V` (`pointsMulEquiv`), and it is the coordinate Hopf algebra of
-`GLₙ` through every basis of `V` (`isoOfBasis`). -/
+`GLₙ` through every basis of `V` (`isoOfBasis`). The points are defined through the basis
+`Module.Free.chooseFinBasis`, but do not depend on it. -/
 noncomputable def coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   GeneralLinear.coordinateHopfAlgebra R (Fintype.card (Module.Free.ChooseBasisIndex R V))
 
@@ -188,7 +183,7 @@ variable (R V) in
 noncomputable def pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A] :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A) ≃*
       ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) :=
-  pointsMulEquivOfBasis (finBasis R V) A
+  pointsMulEquivOfBasis (Module.Free.chooseFinBasis R V) A
 
 /-- **The points of `GL(V)` are natural in the value algebra**: the map `A ⊗[R] V → B ⊗[R] V`
 induced by `φ : A →ₐ[R] B` intertwines a point over `A` with its image over `B`. This determines the
@@ -200,7 +195,7 @@ theorem pointsMulEquiv_mapValue_rTensor {A : Type w} [CommRing A] [Algebra R A]
     pointsMulEquiv R V B (AlgHom.mapValue (H := coordinateHopfAlgebra R V) φ p)
         (φ.toLinearMap.rTensor V x) =
       φ.toLinearMap.rTensor V (pointsMulEquiv R V A p x) :=
-  pointsMulEquivOfBasis_mapValue_rTensor (finBasis R V) φ p x
+  pointsMulEquivOfBasis_mapValue_rTensor (Module.Free.chooseFinBasis R V) φ p x
 
 /-- The image of a point of `GL(V)` along `φ : A →ₐ[R] B`, on a vector `v` of `V`. -/
 theorem pointsMulEquiv_mapValue_one_tmul {A : Type w} [CommRing A] [Algebra R A]
@@ -248,7 +243,7 @@ isomorphic to that of `GL(V)`. The isomorphism matches the points with the same 
 `A ⊗[R] V` (`pointsMulEquivOfBasis_comp_isoOfBasis_hom`). -/
 noncomputable def isoOfBasis :
     GeneralLinear.coordinateHopfAlgebra R n ≅ coordinateHopfAlgebra R V :=
-  isoOfLinearEquiv (.refl R V) b (finBasis R V)
+  isoOfLinearEquiv (.refl R V) b (Module.Free.chooseFinBasis R V)
 
 /-- **The comparison with `GLₙ` preserves the action on `A ⊗[R] V`**: a point of `GL(V)` and the
 point of `GLₙ` that it induces through the basis `b` are the same automorphism. -/
@@ -258,7 +253,8 @@ theorem pointsMulEquivOfBasis_comp_isoOfBasis_hom (A : Type w) [CommRing A] [Alg
     pointsMulEquivOfBasis b A (toConv (p.ofConv.comp ((isoOfBasis b).hom.hom :
         GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R V))) =
       pointsMulEquiv R V A p := by
-  have h := autCongr_pointsMulEquivOfBasis_comp_isoOfLinearEquiv (.refl R V) b (finBasis R V) A p
+  have h := autCongr_pointsMulEquivOfBasis_comp_isoOfLinearEquiv (.refl R V) b
+    (Module.Free.chooseFinBasis R V) A p
   rw [LinearEquiv.baseChange_refl, LinearEquiv.autCongr_refl, MulEquiv.refl_apply] at h
   exact h
 
@@ -287,7 +283,7 @@ variable {V'' : Type v''} [AddCommGroup V''] [Module R V''] [Module.Free R V'']
 /-- **Isomorphic modules have isomorphic general linear groups**, on coordinate Hopf algebras. On
 points it is conjugation by the linear equivalence (`autCongr_pointsMulEquiv_comp_congr_hom`). -/
 noncomputable def congr (e : V ≃ₗ[R] V') : coordinateHopfAlgebra R V ≅ coordinateHopfAlgebra R V' :=
-  isoOfLinearEquiv e (finBasis R V) (finBasis R V')
+  isoOfLinearEquiv e (Module.Free.chooseFinBasis R V) (Module.Free.chooseFinBasis R V')
 
 /-- **Transport along a linear equivalence is conjugation on points**: a point of `GL(V')` is the
 conjugate by `e` of the point of `GL(V)` that it induces. -/
@@ -299,7 +295,8 @@ theorem autCongr_pointsMulEquiv_comp_congr_hom (e : V ≃ₗ[R] V') (A : Type w)
       (toConv (p.ofConv.comp ((congr e).hom.hom :
         coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V')))) =
       pointsMulEquiv R V' A p :=
-  autCongr_pointsMulEquivOfBasis_comp_isoOfLinearEquiv e (finBasis R V) (finBasis R V') A p
+  autCongr_pointsMulEquivOfBasis_comp_isoOfLinearEquiv e (Module.Free.chooseFinBasis R V)
+    (Module.Free.chooseFinBasis R V') A p
 
 variable (R V) in
 /-- Transport along the identity is the identity. -/
@@ -328,10 +325,42 @@ theorem congr_trans (e : V ≃ₗ[R] V') (e' : V' ≃ₗ[R] V'') :
       rfl
 
 /-- The inverse of transport along `e` is transport along `e.symm`. -/
+@[simp]
 theorem congr_symm (e : V ≃ₗ[R] V') : (congr e).symm = congr e.symm :=
   Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
     rw [← Iso.trans_hom, ← congr_trans, LinearEquiv.self_trans_symm, congr_refl,
       Iso.refl_hom])).symm
+
+/-- **Isomorphic modules have isomorphic general linear group schemes.** -/
+noncomputable def groupSchemeCongr (e : V ≃ₗ[R] V') : groupScheme R V ≅ groupScheme R V' :=
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (congr e).symm.op
+
+/-- The isomorphism of general linear group schemes is the spectrum of the one of coordinate
+algebras. -/
+theorem groupSchemeCongr_def (e : V ≃ₗ[R] V') :
+    groupSchemeCongr e =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (congr e).symm.op :=
+  (rfl)
+
+variable (R V) in
+/-- Transport of group schemes along the identity is the identity. -/
+@[simp]
+theorem groupSchemeCongr_refl : groupSchemeCongr (.refl R V) = Iso.refl (groupScheme R V) := by
+  rw [groupSchemeCongr_def, congr_refl, Iso.refl_symm, Iso.op_refl, Functor.mapIso_refl]
+
+/-- Transport of group schemes respects composition of linear equivalences. -/
+@[simp]
+theorem groupSchemeCongr_trans (e : V ≃ₗ[R] V') (e' : V' ≃ₗ[R] V'') :
+    groupSchemeCongr (e.trans e') = groupSchemeCongr e ≪≫ groupSchemeCongr e' := by
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, groupSchemeCongr_def, congr_trans,
+    Iso.trans_symm, Iso.op_trans, Functor.mapIso_trans]
+
+/-- The inverse of transport of group schemes along `e` is transport along `e.symm`. -/
+@[simp]
+theorem groupSchemeCongr_symm (e : V ≃ₗ[R] V') :
+    (groupSchemeCongr e).symm = groupSchemeCongr e.symm := by
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, ← congr_symm, ← Functor.mapIso_symm,
+    ← Iso.op_symm]
 
 end Congr
 

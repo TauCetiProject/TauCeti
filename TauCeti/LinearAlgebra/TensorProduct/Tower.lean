@@ -84,6 +84,7 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `Submodule.map_cancelBaseChange_baseChange_baseChange`: along a tower `R → K → A`, cancelling
   the base change carries `(N_K)_A` onto `N_A`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
+* `LinearEquiv.baseChange_refl`: the base change of the identity equivalence is the identity.
 * `TensorProduct.AlgebraTensorModule.lTensor_comp_lTensor_eq_smul_id`,
   `TensorProduct.AlgebraTensorModule.lTensorEquivOfCompEqSmul`: if `S`-linear maps `f`, `g`
   compose to `s • id` in both orders, their base changes along `K` compose to
@@ -115,6 +116,13 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 public section
 
 open TensorProduct
+
+/-- The scalar extension of the identity equivalence is the identity. -/
+@[simp]
+theorem LinearEquiv.baseChange_refl (R A M : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] :
+    (refl R M).baseChange R A M M = refl A (A ⊗[R] M) := by
+  rw [← one_eq_refl, baseChange_one, one_eq_refl]
 
 section DistribBaseChangeTriple
 

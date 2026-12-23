@@ -241,7 +241,9 @@ private theorem map_orthogonalGroup (e : Q₁.IsometryEquiv Q₂) :
     rw [LinearEquiv.autCongr_symm_apply_apply, key', hg, key]
 
 /-- **Conjugation by an isometry preserves and reflects orthogonality**: `e g e⁻¹` is orthogonal
-for `Q₂` exactly when `g` is orthogonal for `Q₁`. -/
+for `Q₂` exactly when `g` is orthogonal for `Q₁`. It is a `simp↓` lemma, so that it applies before
+`TauCeti.QuadraticMap.mem_orthogonalGroup_iff` unfolds the membership on the left. -/
+@[simp↓]
 theorem autCongr_mem_orthogonalGroup_iff (e : Q₁.IsometryEquiv Q₂) {g : M₁ ≃ₗ[R] M₁} :
     LinearEquiv.autCongr e.toLinearEquiv g ∈ orthogonalGroup Q₂ ↔ g ∈ orthogonalGroup Q₁ := by
   have h : Function.Injective

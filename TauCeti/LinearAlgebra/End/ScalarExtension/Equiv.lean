@@ -35,11 +35,6 @@ namespace LinearEquiv
 variable {R A B M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
   [Algebra R B] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
-variable (R A M) in
-/-- The scalar extension of the identity equivalence is the identity. -/
-theorem baseChange_refl : (refl R M).baseChange R A M M = refl A (A ⊗[R] M) := by
-  rw [← one_eq_refl, baseChange_one, one_eq_refl]
-
 /-- **Uniqueness of the extension**: two automorphisms of `B ⊗[R] M` that extend the same
 automorphism of `A ⊗[R] M` along `φ : A →ₐ[R] B` are equal. -/
 theorem eq_of_forall_apply_rTensor {φ : A →ₐ[R] B} {g : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] M)}

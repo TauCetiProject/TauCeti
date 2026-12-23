@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
+import TauCeti.LinearAlgebra.FreeModule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -67,7 +68,7 @@ theorem IsDiscrNondegenerate.scalarExtension {q : QuadraticForm R V} (hq : IsDis
     (A : Type*) [CommRing A] [Algebra R A] : IsDiscrNondegenerate (q.scalarExtension A) := by
   have := hq.free
   have := hq.finite
-  let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
+  let b := Module.Free.chooseFinBasis R V
   have h := hq.baseChange A (q.toQuadraticMap_toBilin b)
   rwa [LinearMap.BilinForm.toQuadraticMap_baseChange, q.toQuadraticMap_toBilin] at h
 

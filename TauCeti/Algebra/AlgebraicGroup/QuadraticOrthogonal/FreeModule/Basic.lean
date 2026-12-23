@@ -45,7 +45,8 @@ to the ideal of `q_K` by scalar extension along `R → K`.
   orthogonal group of `q_A`, naturally in `A` (`pointsMulEquiv_mapValue_rTensor`).
 * `TauCeti.QuadraticOrthogonal.FreeModule.isoOfBasis`: the comparison with the matrix group scheme
   for a basis.
-* `TauCeti.QuadraticOrthogonal.FreeModule.congr`: transport along an isometry.
+* `TauCeti.QuadraticOrthogonal.FreeModule.congr` and
+  `TauCeti.QuadraticOrthogonal.FreeModule.groupSchemeCongr`: transport along an isometry.
 * `TauCeti.QuadraticOrthogonal.FreeModule.baseChangeIso` and
   `TauCeti.QuadraticOrthogonal.FreeModule.groupSchemeBaseChangeIso`: the base change of `O(q)`
   along `R → K` is `O(q_K)`, compatibly with the inclusions into the general linear groups.
@@ -96,7 +97,7 @@ the orthogonal automorphisms (`eq_definingHopfIdeal_of_forall_mem_iff`), so it d
 the basis. -/
 noncomputable def definingHopfIdeal (q : QuadraticForm R V) :
     HopfIdeal R (GeneralLinear.FreeModule.coordinateHopfAlgebra R V) :=
-  let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
+  let b := Module.Free.chooseFinBasis R V
   (QuadraticOrthogonal.definingHopfIdeal R _ (q.basisRepr b)).comapOfSurjective
     (isoOfBasis b).symm.hom.hom (ConcreteCategory.bijective_of_isIso (isoOfBasis b).symm.hom).2
 
@@ -112,7 +113,7 @@ theorem mem_quotientPointsSubgroup_definingHopfIdeal_iff {A : Type w} [CommRing 
         (definingHopfIdeal q) (CommAlgCat.of R A) ↔
       GeneralLinear.FreeModule.pointsMulEquiv R V A p ∈
         QuadraticMap.orthogonalGroup (q.scalarExtension A) := by
-  let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
+  let b := Module.Free.chooseFinBasis R V
   rw [definingHopfIdeal]
   refine (HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_symm_iff
     (isoOfBasis b) _ _ p).trans ?_
@@ -349,6 +350,7 @@ theorem congr_trans (e : q.IsometryEquiv q') (e' : q'.IsometryEquiv q'') :
       rfl
 
 /-- The inverse of transport along `e` is transport along `e.symm`. -/
+@[simp]
 theorem congr_symm (e : q.IsometryEquiv q') : (congr e).symm = congr e.symm := by
   have he : e.trans e.symm = .refl q :=
     DFunLike.ext _ _ fun x ↦ e.toLinearEquiv.symm_apply_apply x
@@ -370,24 +372,21 @@ variable (q) in
 /-- Transport of group schemes along the identity is the identity. -/
 @[simp]
 theorem groupSchemeCongr_refl : groupSchemeCongr (.refl q) = Iso.refl (groupScheme q) := by
-  rw [groupSchemeCongr_def, congr_refl]
-  exact Functor.mapIso_refl _ _
+  rw [groupSchemeCongr_def, congr_refl, Iso.refl_symm, Iso.op_refl, Functor.mapIso_refl]
 
 /-- Transport of group schemes respects composition of isometries. -/
 @[simp]
 theorem groupSchemeCongr_trans (e : q.IsometryEquiv q') (e' : q'.IsometryEquiv q'') :
     groupSchemeCongr (e.trans e') = groupSchemeCongr e ≪≫ groupSchemeCongr e' := by
   rw [groupSchemeCongr_def, groupSchemeCongr_def, groupSchemeCongr_def, congr_trans,
-    ← Functor.mapIso_trans]
-  -- Taking opposites and inverses of isomorphisms respects composition by definition.
-  rfl
+    Iso.trans_symm, Iso.op_trans, Functor.mapIso_trans]
 
 /-- The inverse of transport of group schemes along `e` is transport along `e.symm`. -/
+@[simp]
 theorem groupSchemeCongr_symm (e : q.IsometryEquiv q') :
     (groupSchemeCongr e).symm = groupSchemeCongr e.symm := by
-  rw [groupSchemeCongr_def, groupSchemeCongr_def, ← congr_symm]
-  -- Both sides have the same two underlying morphisms.
-  rfl
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, ← congr_symm, ← Functor.mapIso_symm,
+    ← Iso.op_symm]
 
 end Congr
 
