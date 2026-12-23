@@ -51,17 +51,6 @@ variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [EssentiallySmall.
   [CategoryTheory.Linear K C] [ω.Linear K] [ω.Faithful]
   [MonoidalCategory C] [BraidedCategory C] [ω.Braided] [LeftRigidCategory C]
 
-/-- The comparison of fibre functors `ω.reconstructionFiberIso` is monoidal, with its source read
-as the functor of `ω.reconstructionEquivalence` followed by the forgetful functor. -/
-instance reconstructionFiberIso_hom_isMonoidal :
-    NatTrans.IsMonoidal
-      (F₁ := ω.reconstructionEquivalence.functor ⋙
-        forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K))
-      ω.reconstructionFiberIso.hom :=
-  -- `ω.reconstructionEquivalence.functor` unfolds to `ω.toReconstructionComodule`, for which
-  -- `TauCeti.CategoryTheory.Tannaka.Reconstruction.Bialgebra` gives the instance.
-  inferInstanceAs ω.reconstructionFiberIso.hom.IsMonoidal
-
 /-- **`Spec B` represents `Aut^⊗(ω)`.** For a rigid neutral Tannakian category `C` with fibre
 functor `ω`, the functor of points of the reconstructed Hopf algebra
 `B = ω.ReconstructionCoalgebra`, lifted to the universe of `C`, is isomorphic to the group functor
