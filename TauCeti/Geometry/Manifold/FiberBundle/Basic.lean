@@ -92,7 +92,7 @@ right action is constant on the fibres, because each fibre is a single orbit.
   either the total-space inverse or the fibre-valued inverse followed by `TotalSpace.mk`.
   `TauCeti.contMDiffAt_totalSpaceMk_trivializationAt_symm` is the same statement in Mathlib's
   total-space charts for a normed fibre, with no smoothness assumption on coordinate changes.
-* `Bundle.mdifferentiableAt_comp_proj_iff`: for a normed model fibre, differentiability at
+* `TauCeti.mdifferentiableAt_comp_proj_iff`: for a normed model fibre, differentiability at
   `z.proj` is equivalent to differentiability of the pullback at `z`, even at the boundary.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_comp_proj_iff` and `contMDiffAt_comp_proj_iff`: a
   map out of the base is `C^n` at the base point of `x` exactly when its composite with the
@@ -996,16 +996,17 @@ theorem contMDiffAt_totalSpaceMk_trivializationAt_symm [∀ b, Nonempty (E b)] (
       (mem_baseSet_trivializationAt F E b₀)] with b hb
     rw [Trivialization.apply_mk_symm _ hb]
 
-/-- Pulling a map back by the bundle projection preserves and reflects differentiability at a
-point. Even at the boundary, fixing the fibre coordinate in the preferred trivialization
-gives a local section through `z` that is differentiable at `z.proj`. -/
-@[simp] theorem _root_.Bundle.mdifferentiableAt_comp_proj_iff {g : B → M} {z : TotalSpace F E} :
+/-- For a bundle with normed model fibre, a map on the base is differentiable at `z.proj` if and
+only if its pullback by the projection is differentiable at `z`. This holds even at boundary
+points of the base and requires no smoothness of the bundle's coordinate changes. -/
+@[simp] theorem mdifferentiableAt_comp_proj_iff {g : B → M} {z : TotalSpace F E} :
     MDifferentiableAt (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj) z ↔
       MDifferentiableAt IB IM g z.proj := by
   refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp _ (Bundle.mdifferentiableAt_proj E)⟩
   let e := trivializationAt F E z.proj
   have hz : z.proj ∈ e.baseSet := mem_baseSet_trivializationAt _ _ _
   have := nonempty_fiber_of_nonempty F E
+  -- Fixing the fibre coordinate gives a local section through `z` differentiable at `z.proj`.
   have hs := (contMDiffAt_totalSpaceMk_trivializationAt_symm
     (IB := IB) (E := E) (n := 1) z.proj (e z).2).mdifferentiableAt one_ne_zero
   exact hg.comp_of_eq z.proj hs (congrArg (TotalSpace.mk' F z.proj) (e.symm_proj_apply z hz))
