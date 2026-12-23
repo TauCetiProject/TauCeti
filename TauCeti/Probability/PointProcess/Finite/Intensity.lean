@@ -148,17 +148,14 @@ theorem _root_.MeasureTheory.Integrable.sum_config [NormedAddCommGroup E] {f : S
     (hf : Integrable f (Measure.intensity P fun ω ↦ ∑ u ∈ X ω, Measure.dirac u))
     (hX : Measurable X) :
     Integrable (fun ω ↦ ∑ u ∈ X ω, f u) P := by
-  classical
   -- Almost surely no point of `X` lies where `f` differs from its measurable representative.
-  obtain ⟨A, hfA, hA, hA0⟩ := exists_measurable_superset_of_null (ae_iff.1 hf.1.ae_eq_mk)
-  have hg : Measurable (A.indicator (1 : S → ℝ≥0∞)) := measurable_one.indicator hA
   have hae : ∀ᵐ ω ∂P, ∑ u ∈ X ω, hf.1.mk f u = ∑ u ∈ X ω, f u := by
-    have h0 := (lintegral_sum_config hX hg).trans ((lintegral_indicator_one hA).trans hA0)
-    filter_upwards [(lintegral_eq_zero_iff ((measurable_sum_config hg).comp hX)).1 h0] with ω hω
-    refine Finset.sum_congr rfl fun u hu ↦ ?_
-    by_contra hne
-    have := Finset.sum_eq_zero_iff.1 hω u hu
-    simp [hfA (Ne.symm hne)] at this
+    have h : ∀ᵐ u ∂P.bind fun ω ↦ ∑ u ∈ X ω, Measure.dirac u, f u = hf.1.mk f u := by
+      rw [← Measure.intensity_def]
+      exact hf.1.ae_eq_mk
+    filter_upwards [Measure.ae_ae_of_ae_bind hX.sum_dirac_config.aemeasurable h] with ω hω
+    simp only [ae_finsetSum_measure_iff, ae_dirac_eq, Filter.eventually_pure] at hω
+    exact (Finset.sum_congr rfl hω).symm
   have hm := hf.1.stronglyMeasurable_mk
   refine .congr ⟨(hm.sum_config.comp_measurable hX).aestronglyMeasurable, ?_⟩ hae
   exact hasFiniteIntegral_iff_eNorm.2 <| (lintegral_mono fun ω ↦ eNorm_sum_le _ _).trans_lt <|
