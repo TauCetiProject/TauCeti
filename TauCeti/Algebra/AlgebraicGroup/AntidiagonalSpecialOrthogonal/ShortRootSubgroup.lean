@@ -90,7 +90,7 @@ theorem rev_ne_m : Fin.rev s.i ≠ s.m := fun h =>
 
 /-- An index that is not its own mirror image, and its mirror image, differ from the middle
 index. -/
-theorem ne_m {k : Fin l} (hk : k ≠ k.rev) : k ≠ s.m ∧ k.rev ≠ s.m :=
+theorem ne_m_and_rev_ne_m_of_ne_rev {k : Fin l} (hk : k ≠ k.rev) : k ≠ s.m ∧ k.rev ≠ s.m :=
   ⟨fun h ↦ hk (by rw [h, s.rev_m]), fun h ↦ hk (by rw [h, ← s.rev_m, ← h, Fin.rev_rev])⟩
 
 /-- The middle index is unique: any two short root indices have the same one. -/

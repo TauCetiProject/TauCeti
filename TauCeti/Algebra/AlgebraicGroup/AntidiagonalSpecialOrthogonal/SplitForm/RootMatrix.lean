@@ -40,7 +40,7 @@ differ from those of `SO_l^J` (`TauCeti.AntidiagonalSpecialOrthogonal.shortRootM
   `SplitForm/RootSubgroup/Even.lean`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonal_mul_splitFormRootMatrix_mul_diagonal_inv`: the
   action of the torus.
-* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_splitFormShortRootMatrix` and
+* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_splitFormShortRootMatrix_of_j_eq_i` and
   `TauCeti.AntidiagonalSpecialOrthogonal.splitFormShortRootMatrix_mul_splitFormShortRootMatrix`:
   the commutator relations involving a short root. For two long roots they are
   `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i` and its companions.
@@ -209,19 +209,20 @@ section Commutator
 
 /-- **The commutator of a long and a short root matrix whose roots add to a short root**:
 `x_ij(a) x_j(b) = x_j(b) x_i(ab) x_{i j'}(-ab²) x_ij(a)`. -/
-theorem rootMatrix_mul_splitFormShortRootMatrix (r t : RootSubgroupIndex l) (s u : ShortRootIndex l)
-    (hs : s.i = r.j) (hu : u.i = r.i) (hti : t.i = r.i) (htj : t.j = r.j.rev) (a b : A) :
+theorem rootMatrix_mul_splitFormShortRootMatrix_of_j_eq_i (r t : RootSubgroupIndex l)
+    (s u : ShortRootIndex l) (hs : r.j = s.i) (hu : u.i = r.i) (hti : t.i = r.i)
+    (htj : t.j = r.j.rev) (a b : A) :
     rootMatrix r a * splitFormShortRootMatrix s b =
       splitFormShortRootMatrix s b * (splitFormShortRootMatrix u (a * b) *
         (rootMatrix t (-(a * (b * b))) * rootMatrix r a)) := by
   have h1 := r.ne
   have h2 := r.j_ne_rev_i
-  obtain ⟨h3, h4⟩ := s.ne_m r.i_ne_rev
-  obtain ⟨h5, h6⟩ := s.ne_m r.j_ne_rev
+  obtain ⟨h3, h4⟩ := s.ne_m_and_rev_ne_m_of_ne_rev r.i_ne_rev
+  obtain ⟨h5, h6⟩ := s.ne_m_and_rev_ne_m_of_ne_rev r.j_ne_rev
   refine mulVec_injective (funext fun x ↦ ?_)
   rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
   ext p
-  simp only [rootMatrix_mulVec, splitFormShortRootMatrix_mulVec, hs, hu, hti, htj, s.m_eq u,
+  simp only [rootMatrix_mulVec, splitFormShortRootMatrix_mulVec, ← hs, hu, hti, htj, s.m_eq u,
     Pi.add_apply, Pi.single_apply, Fin.rev_inj, Fin.rev_rev, h1, h2.symm,
     (Fin.rev_ne_iff.mp h2.symm).symm, r.i_ne_rev.symm, r.j_ne_rev.symm, h3.symm, h4, h5, h5.symm,
     h6, h6.symm, ite_true, ite_false]
@@ -232,8 +233,8 @@ the column index of the long root nor the mirror image of its row index. -/
 theorem commute_rootMatrix_splitFormShortRootMatrix (r : RootSubgroupIndex l)
     (s : ShortRootIndex l) (h1 : s.i ≠ r.j) (h2 : s.i ≠ r.i.rev) (a b : A) :
     Commute (rootMatrix r a) (splitFormShortRootMatrix s b) := by
-  obtain ⟨h3, h4⟩ := s.ne_m r.i_ne_rev
-  obtain ⟨h5, h6⟩ := s.ne_m r.j_ne_rev
+  obtain ⟨h3, h4⟩ := s.ne_m_and_rev_ne_m_of_ne_rev r.i_ne_rev
+  obtain ⟨h5, h6⟩ := s.ne_m_and_rev_ne_m_of_ne_rev r.j_ne_rev
   refine mulVec_injective (funext fun x ↦ ?_)
   rw [← mulVec_mulVec, ← mulVec_mulVec]
   ext p
@@ -250,8 +251,8 @@ theorem splitFormShortRootMatrix_mul_splitFormShortRootMatrix (s u : ShortRootIn
       rootMatrix t (-(2 * a * b)) *
         (splitFormShortRootMatrix u b * splitFormShortRootMatrix s a) := by
   have h1 : s.i ≠ u.i.rev := hi ▸ hj ▸ t.ne
-  obtain ⟨h3, h4⟩ := s.ne_m s.i_ne_rev
-  obtain ⟨h5, h6⟩ := s.ne_m u.i_ne_rev
+  obtain ⟨h3, h4⟩ := s.ne_m_and_rev_ne_m_of_ne_rev s.i_ne_rev
+  obtain ⟨h5, h6⟩ := s.ne_m_and_rev_ne_m_of_ne_rev u.i_ne_rev
   refine mulVec_injective (funext fun x ↦ ?_)
   rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
   ext p
