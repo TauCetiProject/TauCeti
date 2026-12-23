@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
-import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
 /-!
@@ -124,8 +124,9 @@ lemma pullbackTransport_id_map {a : U ⟶ X} {b : U ⟶ Y}
     pullbackTransport (𝟙 U) (Category.id_comp a) (Category.id_comp b) φ = φ := by
   apply ObjectProperty.hom_ext
   let φ₀ := eqToHom (pullback_obj_obj a E).symm ≫ φ.hom ≫ eqToHom (pullback_obj_obj b F)
-  have e := Scheme.Modules.modulesPullHom_id φ₀
-  simp only [pullbackTransport, ObjectProperty.homMk_hom]
+  have e := pullHom_id (F := Descent.modulesPseudofunctor) (f₁ := a) (f₂ := b)
+    (M₁ := E.obj) (M₂ := F.obj) φ₀
+  simp only [pullbackTransport, ObjectProperty.homMk_hom, Descent.modulesPullHom_eq_pullHom]
   rw [e]
   simp [φ₀]
 
@@ -143,7 +144,13 @@ lemma pullbackTransport_comp_map {a : U ⟶ X} {b : U ⟶ Y}
         (by rw [Category.assoc, hb, hb']) φ := by
   apply ObjectProperty.hom_ext
   let φ₀ := eqToHom (pullback_obj_obj a E).symm ≫ φ.hom ≫ eqToHom (pullback_obj_obj b F)
-  have e := Scheme.Modules.modulesPullHom_modulesPullHom φ₀ f a' b' g a'' b'' ha hb ha' hb'
+  have e : Descent.modulesPullHom (Descent.modulesPullHom φ₀ f a' b' ha hb)
+      g a'' b'' ha' hb' = Descent.modulesPullHom φ₀ (g ≫ f) a'' b''
+        (by rw [Category.assoc, ha, ha']) (by rw [Category.assoc, hb, hb']) := by
+    rw [Descent.modulesPullHom_eq_pullHom, Descent.modulesPullHom_eq_pullHom,
+      Descent.modulesPullHom_eq_pullHom]
+    exact pullHom_pullHom (F := Descent.modulesPseudofunctor)
+      (M₁ := E.obj) (M₂ := F.obj) φ₀ f a' b' g a'' b'' ha hb ha' hb'
   simp only [pullbackTransport, ObjectProperty.homMk_hom, Category.assoc, eqToHom_trans_assoc,
     eqToHom_trans, eqToHom_refl, Category.id_comp, Category.comp_id]
   rw [e]
