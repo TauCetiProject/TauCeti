@@ -51,10 +51,8 @@ variable {K : Type*} [Field K]
 inducing `v`. -/
 theorem eq_embedding_of_isReal {v : InfinitePlace K} (hv : v.IsReal) {σ : K →+* ℂ}
     (h : mk σ = v) : σ = v.embedding := by
-  have hσ : ComplexEmbedding.IsReal σ := isReal_mk_iff.1 (h ▸ hv)
-  rcases mk_eq_iff.1 (h.trans (mk_embedding v).symm) with h' | h'
-  · exact h'
-  · rwa [ComplexEmbedding.isReal_iff.1 hσ] at h'
+  subst h
+  exact (embedding_mk_eq_of_isReal (isReal_mk_iff.1 hv)).symm
 
 /-- At a real place `v`, at most one complex embedding induces `v`. -/
 theorem subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsReal) :

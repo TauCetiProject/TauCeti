@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Embedding
 public import TauCeti.NumberTheory.NumberField.SpecialLinearGroup.WeightRep
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Sigma
 
@@ -172,10 +173,9 @@ noncomputable def placeWeightRepEquivOfIsReal {v : InfinitePlace F} (hv : v.IsRe
   (.mk (PiTensorProduct.subsingletonEquiv
       (s := fun σ : {σ : F →+* ℂ // mk σ = v} ↦ Sym[ℂ]^(t σ) (Fin 2 → ℂ))
       ⟨v.embedding, mk_embedding v⟩) fun g ↦
-      PiTensorProduct.ext <| MultilinearMap.ext fun w ↦ by
-        simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
-          LinearEquiv.coe_toLinearMap, Representation.piTensorProduct_apply_tprod,
-          PiTensorProduct.subsingletonEquiv_apply_tprod, MonoidHom.comp_apply] :
+      LinearMap.ext fun x ↦ by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, Representation.piTensorProduct_apply]
+        exact PiTensorProduct.subsingletonEquiv_map _ _ x :
     (Representation.piTensorProduct fun σ : {σ : F →+* ℂ // mk σ = v} ↦
       (symPowerRep ℂ 2 (t σ)).comp (completionStdRep v σ)).Equiv
       ((symPowerRep ℂ 2 (t v.embedding)).comp (completionStdRep v v.embedding)))
