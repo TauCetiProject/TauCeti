@@ -82,6 +82,25 @@ theorem besselFrameMatrix_mulVec_apply_besselFrame {K : Type*} [NonAssocSemiring
     (besselFrameMatrix (κ := κ) *ᵥ c) (besselFrame b) = c b := by
   induction b using Fin.lastCases <;> simp [BesselIndex.z]
 
+/-- The entry at `i` of the row vector `m f`, for the frame matrix `f`, is `m (f_i)`. -/
+@[simp] theorem vecMul_besselFrameMatrix_apply {K : Type*} [NonAssocSemiring K] [Fintype κ]
+    (m : BesselIndex ϱ κ → K) (i : Fin (ϱ + 1)) :
+    (m ᵥ* besselFrameMatrix) i = m (besselFrame i) := by
+  simp [vecMul, dotProduct]
+
+/-- A form vanishing on the first `j + 1` frame vectors kills a combination of the frame whose
+coefficients vanish above `j`. -/
+theorem dotProduct_besselFrameMatrix_mulVec_eq_zero {K : Type*} [Semiring K] [Fintype κ]
+    {j : Fin ϱ} {x : Fin (ϱ + 1) → K} (hx : ∀ i, j.castSucc < i → x i = 0)
+    {m : BesselIndex ϱ κ → K} (hm : ∀ i < j.succ, m (besselFrame i) = 0) :
+    m ⬝ᵥ (besselFrameMatrix *ᵥ x) = 0 := by
+  rw [dotProduct_mulVec]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [vecMul_besselFrameMatrix_apply]
+  rcases le_or_gt i j.castSucc with h | h
+  · rw [hm i (h.trans_lt Fin.castSucc_lt_succ), zero_mul]
+  · rw [hx i h, mul_zero]
+
 /-- A vector without `e*`-coordinates and without coordinates in `X₀` is a combination of the
 frame `f = (e₀, …, e_{ϱ-1}, z)`, with its own frame coordinates as coefficients. -/
 theorem besselFrameMatrix_mulVec_comp_besselFrame {K : Type*} [NonAssocSemiring K]

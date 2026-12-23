@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.CellRank
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Discriminant
 public import TauCeti.LinearAlgebra.Span.LeadingPairs
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.RowPad
 
@@ -17,29 +18,28 @@ import TauCeti.LinearAlgebra.Matrix.RowPad
 Let `J` be the split form of `ϱ` hyperbolic planes and the middle block `diag(1_κ, -N)`, with
 frame `f = (e₀, …, e_{ϱ-1}, z)`, and let `γ` preserve `J`. Say that the flags of `f` and `γ f`
 *climb* if every pair of leading coefficients `(a, b)` of a common vector at an index also occurs at
-the next index. Here this is a hypothesis. It holds as soon as, for every relation `f x = γ f y`
-vanishing above an index and every linear form `m` killing the frames up to it, the coefficients
-shifted up by one index pair equally with `m` and `m γ`
-(`TauCeti.besselPairsClimb_of_forall_sum_mul_eq`, a statement over any field);
-`TauCeti.besselPairsClimb_of_addChar` derives that from the agreement of a nontrivial additive
-character at the simple-root sums of unipotent elements.
+the next index. Here this is a hypothesis. Over a field it holds as soon as, for every relation
+`f x = γ f y` vanishing above an index and every linear form `m` killing the frames up to it, the
+coefficients shifted up by one index pair equally with `m` and `m γ`
+(`TauCeti.besselPairsClimb_of_forall_sum_mul_eq`); `TauCeti.besselPairsClimb_of_addChar` derives
+that from the agreement of a nontrivial additive character at the simple-root sums of unipotent
+elements.
 
-Under this hypothesis, and when `diag(1_κ, N)` is anisotropic:
+Under this hypothesis:
 
-* a pair occurring at an index occurs at every later index (`TauCeti.BesselPairsClimb.mono`);
-* the leading coefficients `a, b` of a common vector have equal norms, `a * star a = b * star b`
-  (`TauCeti.mul_star_eq_of_pairOccursInColumnsAt_besselFrame`), as the last frame vector `z` has
-  norm `-N` in both frames;
-* a nonzero common vector `f x = γ f y` has nonzero coordinates `x l` and `y l` in both frames at
-  some index `l` from which norm-one pairs occur
+* a pair occurring at an index occurs at every later index
+  (`TauCeti.BesselPairsClimb.pairOccursInColumnsAt_of_le`);
+* if `N` is left-regular, the leading coefficients `a, b` of a common vector have equal norms,
+  `a * star a = b * star b` (`TauCeti.mul_star_eq_of_pairOccursInColumnsAt_besselFrame`);
+* over a field with `N ≠ 0`, a nonzero common vector `f x = γ f y` has nonzero coordinates `x l`
+  and `y l` in both frames at some index `l` from which norm-one pairs occur
   (`TauCeti.exists_le_and_ne_zero_of_besselFrameMatrix_mulVec_eq`);
-* if `j ≤ ϱ` is the least index from which norm-one pairs occur, the leading minor `δ_j(γ)` of the
-  frame Gram matrix is nonzero (`TauCeti.frameMinor_ne_zero_of_isLeast`), through two facts that
-  need no climbing: a vector `y` without `z`-coefficient whose first `j` rows of `Z y` vanish has
-  `Z y = 0` (`TauCeti.frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom`), and then `γ f y`
-  lies in the span of `f`
-  (`TauCeti.exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero`);
-* if moreover the frame discriminant vanishes, `γ` has a cell rank
+* over a field, when `diag(1_κ, N)` is anisotropic and `j ≤ ϱ` is the least index from which
+  norm-one pairs occur, the leading minor `δ_j(γ)` of the frame Gram matrix is nonzero
+  (`TauCeti.frameMinor_ne_zero_of_isLeast`). One step needs no climbing: a vector `y` without
+  `z`-coefficient whose first `j` rows of `Z y` vanish has `Z y = 0`
+  (`TauCeti.frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom`);
+* if moreover `N` is self-adjoint and the frame discriminant vanishes, `γ` has a cell rank
   (`TauCeti.exists_besselHasCellRank_of_besselFrameDiscriminant_eq_zero`).
 
 ## References
@@ -62,8 +62,11 @@ open Matrix
 
 namespace TauCeti
 
-variable {K : Type*} [Field K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-  {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+section CommRing
+
+variable {K : Type*} [CommRing K] {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
 
 section Pairs
 
@@ -101,10 +104,9 @@ theorem besselPairsClimb_iff : BesselPairsClimb γ ↔
   Iff.rfl
 
 omit [Fintype κ] in
-/-- If the flags of `f` and `γ f` climb, a pair occurring at `j` occurs at every `l ≥ j`
-(`Fin.monotone_iff_le_succ`). -/
-theorem BesselPairsClimb.mono (hclimb : BesselPairsClimb γ) {a b : K} {j l : Fin (ϱ + 1)}
-    (hjl : j ≤ l)
+/-- If the flags of `f` and `γ f` climb, a pair occurring at `j` occurs at every `l ≥ j`. -/
+theorem BesselPairsClimb.pairOccursInColumnsAt_of_le (hclimb : BesselPairsClimb γ) {a b : K}
+    {j l : Fin (ϱ + 1)} (hjl : j ≤ l)
     (h : PairOccursInColumnsAt
       ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame)ᵀ
       (γ.submatrix id besselFrame)ᵀ j a b) :
@@ -127,61 +129,26 @@ theorem pairOccursInColumnsAt_besselFrame_iff {j : Fin (ϱ + 1)} {a b : K} :
   pairOccursInColumnsAt_iff_exists_sum_eq.trans <| exists₂_congr fun x y ↦
     and_congr (sum_smul_besselFrame_eq_iff x y) (by simp only [not_le])
 
-/-- The flags of `f` and `γ f` climb as soon as, for every relation `f x = γ f y` vanishing above
-`j` and every linear form `m` killing `f_i` and `γ f_i` for `i ≤ j`, the coefficients shifted up by
-one index pair equally with `m`: `Σ_a x_a m(f_{a+1}) = Σ_a y_a (m γ)(f_{a+1})`. -/
-theorem besselPairsClimb_of_forall_sum_mul_eq
-    (h : ∀ (j : Fin ϱ) (x y : Fin (ϱ + 1) → K) (m : BesselIndex ϱ κ → K),
-      besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y) →
-      (∀ i, j.castSucc < i → x i = 0) → (∀ i, j.castSucc < i → y i = 0) →
-      (∀ i < j.succ, m (besselFrame i) = 0) → (∀ i < j.succ, (m ᵥ* γ) (besselFrame i) = 0) →
-      ∑ a : Fin ϱ, x a.castSucc * m (besselFrame a.succ) =
-        ∑ a : Fin ϱ, y a.castSucc * (m ᵥ* γ) (besselFrame a.succ)) :
-    BesselPairsClimb γ := by
-  intro a b j hj
-  refine hj.succ_of_forall_dual_apply_shift_eq fun x y hxy hxy₀ ℓ hv hw ↦ ?_
-  -- The linear form `ℓ` is `z ↦ m ⬝ᵥ z` for the row of its values on the standard basis.
-  set m : BesselIndex ϱ κ → K := fun k ↦ ℓ fun k' ↦ if k = k' then 1 else 0
-  have hℓ (z : BesselIndex ϱ κ → K) : ℓ z = m ⬝ᵥ z := by
-    rw [LinearMap.pi_apply_eq_sum_univ ℓ z]
-    simp only [dotProduct, smul_eq_mul, mul_comm, m]
-  have hvm (i : Fin (ϱ + 1)) :
-      ℓ (((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame)ᵀ i) =
-        m (besselFrame i) := by
-    simp [hℓ, dotProduct, Matrix.one_apply]
-  have hwm (i : Fin (ϱ + 1)) : ℓ ((γ.submatrix id besselFrame)ᵀ i) = (m ᵥ* γ) (besselFrame i) := by
-    simp [hℓ, vecMul, dotProduct]
-  simp only [hvm, hwm]
-  exact h j x y m ((sum_smul_besselFrame_eq_iff x y).1 hxy) (fun i hi ↦ (hxy₀ i hi).1)
-    (fun i hi ↦ (hxy₀ i hi).2) (fun i hi ↦ hvm i ▸ hv i hi) fun i hi ↦ hwm i ▸ hw i hi
-
 end Pairs
 
 section Star
 
 variable [StarRing K]
 
-/-- If `f x = γ f y` for an isometry `γ` of `J` and `N ≠ 0`, the `z`-coefficients of the two
-sides have equal norms: `z` has norm `-N` in both frames. -/
-theorem mul_star_last_eq_of_besselFrameMatrix_mulVec_eq (hN : N ≠ 0)
+/-- Let `γ` preserve `J` and let `N` be left-regular. If `f x = γ f y`, the `z`-coefficients of
+the two sides have equal norms. -/
+theorem mul_star_last_eq_of_besselFrameMatrix_mulVec_eq (hN : IsLeftRegular N)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
     {x y : Fin (ϱ + 1) → K} (hxy : besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y)) :
     x (Fin.last ϱ) * star (x (Fin.last ϱ)) = y (Fin.last ϱ) * star (y (Fin.last ϱ)) := by
-  have hform (z : Fin (ϱ + 1) → K) := star_mulVec_dotProduct_splitGram_mulVec_besselFrame
-    (κ := κ) (N := N) z
-  simp only [← besselFrameMatrix_eq_submatrix] at hform
-  have hx := hform x
-  have hγy : star (γ *ᵥ (besselFrameMatrix *ᵥ y)) ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ
-      (γ *ᵥ (besselFrameMatrix *ᵥ y)) =
-        star (besselFrameMatrix (κ := κ) *ᵥ y) ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ
-          (besselFrameMatrix *ᵥ y) := by
-    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ]
-  rw [hxy, hγy, hform, neg_inj] at hx
-  exact mul_left_cancel₀ hN (by linear_combination -hx)
+  have h := star_mul_mul_last_eq_of_besselFrame_mulVec_eq hγ
+    (by simpa only [besselFrameMatrix_eq_submatrix] using hxy)
+  exact hN (show N * (x (Fin.last ϱ) * star (x (Fin.last ϱ))) =
+    N * (y (Fin.last ϱ) * star (y (Fin.last ϱ))) by linear_combination h)
 
-/-- If the flags of `f` and `γ f` climb, a pair `(a, b)` occurring at some index has
-`a * star a = b * star b`: it occurs at the last index, where the coefficients are those of `z`. -/
-theorem mul_star_eq_of_pairOccursInColumnsAt_besselFrame (hN : N ≠ 0)
+/-- Let `γ` preserve `J`, let `N` be left-regular and let the flags of `f` and `γ f` climb. A pair
+`(a, b)` occurring at some index has `a * star a = b * star b`. -/
+theorem mul_star_eq_of_pairOccursInColumnsAt_besselFrame (hN : IsLeftRegular N)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
     (hclimb : BesselPairsClimb γ)
     {j : Fin (ϱ + 1)} {a b : K}
@@ -189,55 +156,21 @@ theorem mul_star_eq_of_pairOccursInColumnsAt_besselFrame (hN : N ≠ 0)
       ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame)ᵀ
       (γ.submatrix id besselFrame)ᵀ j a b) :
     a * star a = b * star b := by
-  obtain ⟨x, y, hxy, rfl, rfl, -⟩ :=
-    pairOccursInColumnsAt_besselFrame_iff.1 (hclimb.mono (Fin.le_last j) h)
+  -- The pair occurs at the last index, where the coefficients are those of `z`.
+  obtain ⟨x, y, hxy, rfl, rfl, -⟩ := pairOccursInColumnsAt_besselFrame_iff.1
+    (hclimb.pairOccursInColumnsAt_of_le (Fin.le_last j) h)
   exact mul_star_last_eq_of_besselFrameMatrix_mulVec_eq hN hγ hxy
-
-/-- If the flags of `f` and `γ f` climb and `j` is the least index from which norm-one pairs
-occur, a common vector `f x = γ f y` with `x ≠ 0` has nonzero coordinates `x l` and `y l` at some
-index `l ≥ j`. -/
-theorem exists_le_and_ne_zero_of_besselFrameMatrix_mulVec_eq (hN : N ≠ 0)
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
-    (hclimb : BesselPairsClimb γ)
-    {j : ℕ} (hj : IsLeast {i | BesselNormOnePairOccursFrom i γ} j) {x y : Fin (ϱ + 1) → K}
-    (hxy : besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y)) (hx : x ≠ 0) :
-    ∃ l : Fin (ϱ + 1), j ≤ l ∧ x l ≠ 0 ∧ y l ≠ 0 := by
-  obtain ⟨l, hne, -, hl⟩ := exists_pairOccursInColumnsAt_of_sum_eq
-    ((sum_smul_besselFrame_eq_iff x y).2 hxy) (.inl hx)
-  have hnorm := mul_star_eq_of_pairOccursInColumnsAt_besselFrame hN hγ hclimb hl
-  have hxl : x l ≠ 0 := fun h0 ↦ by
-    obtain h | h := hne
-    · exact h h0
-    · exact h (by simpa [h0] using hnorm.symm)
-  have hyl : y l ≠ 0 := fun h0 ↦ hxl (by simpa [h0] using hnorm)
-  -- Scaled by `(y l)⁻¹`, the pair at `l` is `(ζ, 1)`; it occurs from `l` on and `ζ * star ζ = 1`.
-  have hζ := hl.mul_left (y l)⁻¹
-  rw [inv_mul_cancel₀ hyl] at hζ
-  refine ⟨l, hj.2 (besselNormOnePairOccursFrom_iff.2 ⟨_, ?_, fun b hb ↦
-    hclimb.mono (Fin.le_iff_val_le_val.2 hb) hζ⟩), hxl, hyl⟩
-  simpa using mul_star_eq_of_pairOccursInColumnsAt_besselFrame hN hγ hclimb hζ
-
-/-- The frame Gram matrix of `γ` is `fᴴ J (γ f)`, for the frame matrix `f`. -/
-theorem frameGram_eq_conjTranspose_besselFrameMatrix_mul (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) :
-    frameGram T γ =
-      (besselFrameMatrix (κ := κ) (K := K))ᴴ * splitGram ϱ T *
-        (γ * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K)) := by
-  rw [besselFrameMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one,
-    ← Matrix.mul_assoc, mul_submatrix_one, Matrix.mul_assoc, one_submatrix_mul, submatrix_submatrix]
-  ext a b
-  simp
 
 /-- Let `γ` preserve `J` and let norm-one pairs occur for `γ` from `j`. If `y` has no
 `z`-coefficient and the rows of `Z y` below `j` vanish, `Z` the frame Gram matrix of `γ`, then
-`Z y = 0`: the row `b ≥ j` is the pairing of `γ f y` with the shared vector at `b`, which is
-`-(star x'_z * N * y_z) = 0`. -/
+`Z y = 0`. -/
 theorem frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) {j : ℕ}
     (hpairs : BesselNormOnePairOccursFrom j γ) {y : Fin (ϱ + 1) → K}
     (hlast : y (Fin.last ϱ) = 0)
     (hlow : ∀ a : Fin (ϱ + 1), (a : ℕ) < j → (frameGram (middleGram N) γ *ᵥ y) a = 0) :
     frameGram (middleGram N) γ *ᵥ y = 0 := by
-  set Z := frameGram (middleGram N) γ
+  set Z := frameGram (middleGram N) γ with hZ
   obtain ⟨c, hc, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hpairs
   suffices h : ∀ n : ℕ, ∀ b : Fin (ϱ + 1), (b : ℕ) < n → (Z *ᵥ y) b = 0 from
     funext fun b ↦ h _ b (Nat.lt_succ_self _)
@@ -248,48 +181,90 @@ theorem frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom
     intro b hb
     by_cases hbj : (b : ℕ) < j
     · exact hlow b hbj
+    -- A shared vector `f x = γ f x'` with `x b = c` and `x' b = 1`, both vanishing above `b`.
     obtain ⟨x, x', hxx', rfl, -, habove⟩ :=
       pairOccursInColumnsAt_besselFrame_iff.1 (hpair b (not_lt.1 hbj))
+    -- Its pairing with `γ f y` is `-(star x_z * N * y_z) = 0`. Since the rows of `Z y` before
+    -- `b` vanish, the pairing is also `star (x b)` times the row `b`.
     have hpairing : star x ⬝ᵥ Z *ᵥ y = 0 := by
-      rw [show Z = _ from frameGram_eq_conjTranspose_besselFrameMatrix_mul (middleGram N),
+      rw [hZ, ← frameColumns_gram, ← besselFrameMatrix_eq_submatrix,
         star_dotProduct_conjTranspose_mul_mul_mulVec, ← mulVec_mulVec, hxx',
         ← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ,
         ← star_dotProduct_conjTranspose_mul_mul_mulVec, besselFrameMatrix_selfGram]
       simp [dotProduct, mulVec, Matrix.single_apply, ite_and, hlast]
-    rw [dotProduct, Fintype.sum_eq_single b fun a hab ↦ ?_] at hpairing
-    · exact (mul_eq_zero.1 hpairing).resolve_left
-        (star_ne_zero.2 (left_ne_zero_of_mul_eq_one hc))
+    rw [dotProduct, Fintype.sum_eq_single b fun a hab ↦ ?_, Pi.star_apply] at hpairing
+    · linear_combination x b * hpairing - (Z *ᵥ y) b * hc
     · obtain hlt | hgt := hab.lt_or_gt
       · rw [ih a (by omega), mul_zero]
       · rw [Pi.star_apply, (habove a hgt).1, star_zero, zero_mul]
 
-/-- Let `diag(1_κ, N)` be anisotropic with `N` self-adjoint and let `γ` preserve `J`. If `Z y = 0`
-for the frame Gram matrix `Z` of `γ`, then `γ f y` is a combination `f x` of the frame: it has no
-`e*`-coordinates, and by the norm identity no coordinates in `X₀`. -/
-theorem exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero (hN : star N = N)
-    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
-    {y : Fin (ϱ + 1) → K} (hZ : frameGram (middleGram N) γ *ᵥ y = 0) :
-    ∃ x, besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y) := by
-  have hZ' : frameGram (middleGram N) γ *ᵥ y = Pi.single (Fin.last ϱ) 0 := by
-    rw [hZ, Pi.single_zero]
-  have hnorm := mul_star_dotProduct_eq_of_frameGram_mulVec_eq_single hN hγ hZ'
-  set w := γ *ᵥ (besselFrameMatrix *ᵥ y)
-  -- `N (⟨w₀, w₀⟩ + N * star y_z * y_z) = 0`, so the anisotropy kills `w₀` (and `y_z`).
-  set w₀ : κ → K := fun i ↦ w (.inr (.inl (.inl i)))
-  have h : star w₀ ⬝ᵥ w₀ + N * (star (y (Fin.last ϱ)) * y (Fin.last ϱ)) = 0 :=
-    isLeftRegular_of_anisotropic_middleGram_neg hpos (by linear_combination hnorm)
-  have hv := hpos (Sum.elim w₀ fun _ ↦ y (Fin.last ϱ)) (by
-    rw [← h]
-    simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply, mul_left_comm])
-  exact ⟨w ∘ besselFrame, besselFrameMatrix_mulVec_comp_besselFrame
-    (apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hZ')
-    fun i ↦ by simpa using congr_fun hv (.inl i)⟩
+end Star
 
-/-- Let the flags of `f` and `γ f` climb, let `diag(1_κ, N)` be anisotropic with `N` self-adjoint,
-and let `j ≤ ϱ` be the least index from which norm-one pairs occur. Then the leading minor
-`δ_j(γ)` of the frame Gram matrix is nonzero. -/
-theorem frameMinor_ne_zero_of_isLeast (hN : star N = N)
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K] {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+
+/-- Over a field, the flags of `f` and `γ f` climb as soon as, for every relation `f x = γ f y`
+vanishing above `j` and every linear form `m` killing `f_i` and `γ f_i` for `i ≤ j`, the
+coefficients shifted up by one index pair equally with `m`:
+`Σ_a x_a m(f_{a+1}) = Σ_a y_a (m γ)(f_{a+1})`. -/
+theorem besselPairsClimb_of_forall_sum_mul_eq
+    (h : ∀ (j : Fin ϱ) (x y : Fin (ϱ + 1) → K) (m : BesselIndex ϱ κ → K),
+      besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y) →
+      (∀ i, j.castSucc < i → x i = 0) → (∀ i, j.castSucc < i → y i = 0) →
+      (∀ i < j.succ, m (besselFrame i) = 0) → (∀ i < j.succ, (m ᵥ* γ) (besselFrame i) = 0) →
+      ∑ a : Fin ϱ, x a.castSucc * m (besselFrame a.succ) =
+        ∑ a : Fin ϱ, y a.castSucc * (m ᵥ* γ) (besselFrame a.succ)) :
+    BesselPairsClimb γ := by
+  intro a b j hj
+  refine hj.succ_of_forall_dual_apply_shift_eq fun x y hxy hxy₀ ℓ hv hw ↦ ?_
+  -- The linear form `ℓ` is `z ↦ m ⬝ᵥ z` for the vector `m` representing it.
+  set m : BesselIndex ϱ κ → K := (dotProductEquiv K _).symm ℓ
+  have hℓ (z : BesselIndex ϱ κ → K) : ℓ z = m ⬝ᵥ z := by
+    rw [← dotProductEquiv_apply_apply, LinearEquiv.apply_symm_apply]
+  have hvm (i : Fin (ϱ + 1)) :
+      ℓ (((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame)ᵀ i) =
+        m (besselFrame i) := by
+    simp [hℓ, dotProduct, Matrix.one_apply]
+  have hwm (i : Fin (ϱ + 1)) : ℓ ((γ.submatrix id besselFrame)ᵀ i) = (m ᵥ* γ) (besselFrame i) := by
+    simp [hℓ, vecMul, dotProduct]
+  simp only [hvm, hwm]
+  exact h j x y m ((sum_smul_besselFrame_eq_iff x y).1 hxy) (fun i hi ↦ (hxy₀ i hi).1)
+    (fun i hi ↦ (hxy₀ i hi).2) (fun i hi ↦ hvm i ▸ hv i hi) fun i hi ↦ hwm i ▸ hw i hi
+
+variable [StarRing K]
+
+/-- Over a field, let `γ` preserve `J`, let `N ≠ 0`, let the flags of `f` and `γ f` climb, and let
+`j` be the least index from which norm-one pairs occur. Then a common vector `f x = γ f y` with
+`x ≠ 0` has nonzero coordinates `x l` and `y l` at some index `l ≥ j`. -/
+theorem exists_le_and_ne_zero_of_besselFrameMatrix_mulVec_eq (hN : N ≠ 0)
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
+    (hclimb : BesselPairsClimb γ)
+    {j : ℕ} (hj : IsLeast {i | BesselNormOnePairOccursFrom i γ} j) {x y : Fin (ϱ + 1) → K}
+    (hxy : besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y)) (hx : x ≠ 0) :
+    ∃ l : Fin (ϱ + 1), j ≤ l ∧ x l ≠ 0 ∧ y l ≠ 0 := by
+  have hreg : IsLeftRegular N := (IsRegular.of_ne_zero hN).left
+  obtain ⟨l, hne, -, hl⟩ := exists_pairOccursInColumnsAt_of_sum_eq
+    ((sum_smul_besselFrame_eq_iff x y).2 hxy) (.inl hx)
+  have hnorm := mul_star_eq_of_pairOccursInColumnsAt_besselFrame hreg hγ hclimb hl
+  have hxl : x l ≠ 0 := fun h0 ↦ by
+    obtain h | h := hne
+    · exact h h0
+    · exact h (by simpa [h0] using hnorm.symm)
+  have hyl : y l ≠ 0 := fun h0 ↦ hxl (by simpa [h0] using hnorm)
+  -- Scaled by `(y l)⁻¹`, the pair at `l` is `(ζ, 1)`; it occurs from `l` on and `ζ * star ζ = 1`.
+  have hζ := hl.mul_left (y l)⁻¹
+  rw [inv_mul_cancel₀ hyl] at hζ
+  refine ⟨l, hj.2 (besselNormOnePairOccursFrom_iff.2 ⟨_, ?_, fun b hb ↦
+    hclimb.pairOccursInColumnsAt_of_le (Fin.le_iff_val_le_val.2 hb) hζ⟩), hxl, hyl⟩
+  simpa using mul_star_eq_of_pairOccursInColumnsAt_besselFrame hreg hγ hclimb hζ
+
+/-- Over a field, let `γ` preserve `J`, let the flags of `f` and `γ f` climb, let `diag(1_κ, N)` be
+anisotropic, and let `j ≤ ϱ` be the least index from which norm-one pairs occur. Then the leading
+minor `δ_j(γ)` of the frame Gram matrix is nonzero. -/
+theorem frameMinor_ne_zero_of_isLeast
     (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
     (hclimb : BesselPairsClimb γ) {j : Fin (ϱ + 2)}
@@ -302,7 +277,7 @@ theorem frameMinor_ne_zero_of_isLeast (hN : star N = N)
   obtain ⟨y, hy0, hy⟩ := exists_mulVec_eq_zero_iff.2 h0
   obtain ⟨hlow, hhigh⟩ := (rowPad_mulVec_eq_iff _ _ _).1 hy
   -- Then `Z y = 0`, so `γ f y = f x` is a common vector, nonzero as `γ` and `f` are injective.
-  obtain ⟨x, hxy⟩ := exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero hN hpos hγ
+  obtain ⟨x, hxy⟩ := exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero hpos hγ
     (frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom hγ hj.1
       (hhigh _ (by simpa using hjϱ)) fun a ha ↦ by simpa using hlow a ha)
   have hx : x ≠ 0 := fun h ↦ hy0 <| funext fun b ↦ by
@@ -315,9 +290,10 @@ theorem frameMinor_ne_zero_of_isLeast (hN : star N = N)
     exists_le_and_ne_zero_of_besselFrameMatrix_mulVec_eq hreg.ne_zero hγ hclimb hj hxy hx
   exact hyl (hhigh l (not_lt.2 hjl))
 
-/-- **Existence of the cell rank.** Let the flags of the frame `f` and of `γ f` climb, let
-`diag(1_κ, N)` be anisotropic with `N` self-adjoint, and let the frame discriminant of `γ` vanish.
-Then `γ` has a cell rank: the least `j` from which norm-one pairs occur. -/
+/-- **Existence of the cell rank.** Over a field, let `γ` preserve `J`, let the flags of the frame
+`f` and of `γ f` climb, let `diag(1_κ, N)` be anisotropic with `N` self-adjoint, and let the frame
+discriminant of `γ` vanish. Then `γ` has a cell rank: the least `j` from which norm-one pairs
+occur. -/
 theorem exists_besselHasCellRank_of_besselFrameDiscriminant_eq_zero (hN : star N = N)
     (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
@@ -344,9 +320,9 @@ theorem exists_besselHasCellRank_of_besselFrameDiscriminant_eq_zero (hN : star N
     exists_le_and_ne_zero_of_besselFrameMatrix_mulVec_eq hN0 hγ hclimb hj hxy.symm hx
   have hjϱ : Nat.find hex ≤ ϱ := hjl.trans (Nat.lt_succ_iff.1 l.isLt)
   refine ⟨⟨Nat.find hex, by omega⟩, ⟨hj.1, ?_, ?_⟩⟩
-  · exact frameMinor_ne_zero_of_isLeast hN hpos hγ hclimb hj hjϱ
+  · exact frameMinor_ne_zero_of_isLeast hpos hγ hclimb hj hjϱ
   · exact iff_of_false (by simpa using hjϱ) (not_not.2 hdisc)
 
-end Star
+end Field
 
 end TauCeti

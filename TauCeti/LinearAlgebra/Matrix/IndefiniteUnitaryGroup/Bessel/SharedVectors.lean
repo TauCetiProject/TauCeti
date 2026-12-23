@@ -216,13 +216,10 @@ theorem apply_last_eq_zero_of_besselFrame_mulVec_eq {γ : G} {x x' : Fin (r + 1)
       (γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame) *ᵥ
         x') :
     x' (Fin.last r) = 0 := by
-  have h := star_dotProduct_besselFrame_selfGram_mulVec (R := ℂ) (ϱ := r) (κ := κ) (N := 1) x
-  have h' := star_dotProduct_besselFrame_selfGram_mulVec (R := ℂ) (ϱ := r) (κ := κ) (N := 1) x'
-  simp only [Equiv.coe_refl] at h h'
-  rw [Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hshare,
-    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
-    unitaryGroupOf.conjTranspose_mul_mul_mul_self, h'] at h
-  simpa [hx] using h
+  have h := star_mul_mul_last_eq_of_besselFrame_mulVec_eq (N := (1 : ℂ)) (x := x) (y := x')
+    (by rw [← star_eq_conjTranspose]; exact mem_unitaryGroupOf_iff.1 γ.property)
+    (by simpa [mulVec_mulVec] using hshare)
+  simpa [hx] using h.symm
 
 /-- **The products of `ω` with a frame `g f`.** Let `y` be an isometry of `J` and let
 `y⁻¹ ω = (1 - J) f c`. Then the products `ωᴴ J g f` of the columns of `ω` with the frame `g f` are

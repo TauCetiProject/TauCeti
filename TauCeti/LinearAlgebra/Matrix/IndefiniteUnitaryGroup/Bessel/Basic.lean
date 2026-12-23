@@ -1016,6 +1016,19 @@ theorem star_mulVec_dotProduct_splitGram_mulVec_besselFrame {N : R} (x : Fin (ϱ
     Pi.smul_single_one, dotProduct_single]
   simp [mul_assoc]
 
+/-- If `γ` preserves the split form `J` of `middleGram N` and `E x = γ E y` for the standard frame
+`E`, the `z`-coefficients of the two combinations have equal norms:
+`star x_z * N * x_z = star y_z * N * y_z`. -/
+theorem star_mul_mul_last_eq_of_besselFrame_mulVec_eq {N : R}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
+    {x y : Fin (ϱ + 1) → R} (hxy : E *ᵥ x = γ *ᵥ (E *ᵥ y)) :
+    star (x (Fin.last ϱ)) * N * x (Fin.last ϱ) = star (y (Fin.last ϱ)) * N * y (Fin.last ϱ) := by
+  have h := star_mulVec_dotProduct_splitGram_mulVec_besselFrame (κ := κ) (N := N) x
+  rw [hxy, ← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ,
+    star_mulVec_dotProduct_splitGram_mulVec_besselFrame, neg_inj] at h
+  exact h.symm
+
 end FrameSelfGram
 
 section InclusionMatrix
