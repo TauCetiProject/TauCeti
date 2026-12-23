@@ -8,9 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
-public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Order.OrderUnit
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Positive linear maps between spaces of continuous functions

@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
 public import TauCeti.Algebra.Order.Module.PositiveLinearMap
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
-public import TauCeti.Topology.ContinuousMap.PositiveLinearMap
+public import Mathlib.Topology.ContinuousMap.Compact
+public import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Topology.ContinuousOn.CompactDomination
 
 /-!
