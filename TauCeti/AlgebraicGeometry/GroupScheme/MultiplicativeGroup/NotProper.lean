@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
-public import TauCeti.Algebra.Polynomial.Laurent.Power
+public import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup
 

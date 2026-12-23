@@ -22,6 +22,8 @@ Mathlib's `exteriorPower.baseChangeEquiv` identifies `A ⊗[R] (⋀[R]^n M)` wit
 exterior-algebra comparison `ExteriorAlgebra.baseChangeEquiv`, and shows that it is natural
 in `M`. No flatness or freeness assumption is needed: the grading splits the inclusion of each
 exterior power into the exterior algebra before scalar extension.
+On the wedges `(1 ⊗ m₁) ∧ ⋯ ∧ (1 ⊗ mₙ)` its inverse is
+`exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul`.
 It also shows that binary antisymmetrization `⋀²M → M ⊗ M` commutes with the comparison.
 
 Over a domain `R`, extending scalars to the fraction field shows that every exterior power of an
@@ -142,6 +144,15 @@ end TauCeti.exteriorPower
 namespace exteriorPower
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The inverse of the base change comparison `S ⊗[R] ⋀ⁿ M ≃ ⋀ⁿ (S ⊗[R] M)` sends
+`(1 ⊗ m₁) ∧ ⋯ ∧ (1 ⊗ mₙ)` to `1 ⊗ (m₁ ∧ ⋯ ∧ mₙ)`. -/
+theorem baseChangeEquiv_symm_ιMulti_one_tmul (S : Type*) [CommRing S] [Algebra R S] {n : ℕ}
+    (m : Fin n → M) :
+    (baseChangeEquiv R M S n).symm (ιMulti S n fun i ↦ (1 : S) ⊗ₜ[R] m i) =
+      (1 : S) ⊗ₜ[R] ιMulti R n m := by
+  simpa only [Finset.prod_const_one] using
+    baseChangeEquiv_symm_ιMulti_tmul (R := R) (S := S) (fun _ : Fin n ↦ (1 : S)) m
 
 /-- Binary antisymmetrization commutes with extension of scalars to a commutative `R`-algebra
 `S`: through Mathlib's comparison `S ⊗[R] ⋀²M ≃ ⋀²(S ⊗[R] M)` and the distribution of `S` over
