@@ -217,8 +217,8 @@ theorem zariskiTopology_eq_bot_of_finite :
     ⟨PointTopology.zariskiTopology_pi_eq_bot fun _ _ h _ ↦ mul_eq_zero.1 h⟩
   exact (PointTopology.isHomeomorph_zariskiTopology_comap e).isEmbedding.discreteTopology.eq_bot
 
-/-- On a finite charted space `X`, both the Gelfand topology and the Zariski topology on
-`𝒪_X(⊤) →ₐ[ℂ] ℂ` coincide with the discrete topology `⊥`. -/
+/-- On the characters of the global holomorphic sections of a finite complex manifold, the
+Gelfand and Zariski topologies coincide. See `zariskiTopology_eq_bot_of_finite` for discreteness. -/
 theorem topology_eq_zariskiTopology_of_finite :
     (PointTopology.topology :
       TopologicalSpace ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ)) =

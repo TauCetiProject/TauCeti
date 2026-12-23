@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.Spectrum.Prime.AlgHom
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.Algebra.Pi
 
 /-!
 # The Zariski topology on algebra homomorphisms and comparison with the point topology
@@ -41,8 +42,6 @@ and `topology = zariskiTopology` when `R` carries a topology in which `{0}` is c
 
 * `TauCeti.PointTopology.basicZariskiOpen`: the nonvanishing locus `{φ : A →ₐ[k] R | φ a ≠ 0}`.
 * `TauCeti.PointTopology.zariskiTopology`: the Zariski topology on `A →ₐ[k] R`.
-* `AlgHom.kerPrimeSpectrum`: for commutative `A` and nontrivial `R` without zero
-  divisors, the map `(A →ₐ[k] R) → PrimeSpectrum A` sending `φ` to `RingHom.ker φ`.
 
 ## Main results
 
@@ -255,6 +254,20 @@ theorem isOpen_zariskiTopology_iff {U : Set (A →ₐ[k] R)} :
     obtain ⟨a, hφa, haU⟩ := h φ hφ
     exact ⟨basicZariskiOpen a, ⟨a, rfl⟩, hφa, haU⟩
 
+/-- A set of characters is Zariski closed exactly when it is a common zero locus. -/
+theorem isClosed_zariskiTopology_iff {F : Set (A →ₐ[k] R)} :
+    IsClosed[zariskiTopology] F ↔ ∃ S : Set A, F = {φ | ∀ a ∈ S, φ a = 0} := by
+  let := zariskiTopology (k := k) (A := A) (R := R)
+  constructor
+  · intro hF
+    refine ⟨{a | ∀ ψ ∈ F, ψ a = 0}, Set.ext fun φ ↦ ⟨fun h a ha ↦ ha φ h, ?_⟩⟩
+    intro h
+    by_contra hφ
+    obtain ⟨a, hφa, ha⟩ := isOpen_zariskiTopology_iff.mp hF.isOpen_compl φ hφ
+    exact hφa (h a fun ψ hψ ↦ not_ne_iff.mp fun hψa ↦ (ha hψa) hψ)
+  · rintro ⟨S, rfl⟩
+    exact isClosed_zariskiTopology_setOf_forall_eq_zero S
+
 end Basis
 
 section PrimeSpectrum
@@ -320,34 +333,38 @@ theorem exists_basicZariskiOpen_pi_eq_singleton [Nontrivial R]
     ∃ f : ι → R, basicZariskiOpen f = {φ} := by
   classical
   have := Fintype.ofFinite ι
-  -- A character not vanishing at the `i`-th coordinate indicator is evaluation at `i`.
-  have key (ψ : (ι → R) →ₐ[R] R) (i : ι) (hi : ψ (Pi.single i 1) ≠ 0) :
-      ψ = Pi.evalAlgHom R (fun _ ↦ R) i := by
-    have hadd : ψ (Pi.single i 1) + ψ (Function.update 1 i 0) = 1 := by
-      rw [← map_add, ← map_one ψ]
-      congr 1
-      ext j
-      obtain rfl | hj := eq_or_ne j i <;> simp [*]
-    have hmul : ψ (Pi.single i 1) * ψ (Function.update 1 i 0) = 0 := by
-      rw [← map_mul, ← map_zero ψ]
-      congr 1
-      ext j
-      obtain rfl | hj := eq_or_ne j i <;> simp [*]
-    have h1 : ψ (Pi.single i 1) = 1 := by
-      simpa [(hR _ _ hmul hadd).resolve_left hi] using hadd
-    ext g
-    have hg : g * Pi.single i 1 = g i • Pi.single i 1 := by
-      ext j
-      obtain rfl | hj := eq_or_ne j i <;> simp [*]
-    simpa [h1] using congrArg ψ hg
-  obtain ⟨i, hi⟩ : ∃ i, φ (Pi.single i 1) ≠ 0 := by
-    by_contra! h
-    have h1 := map_one φ
-    rw [← Finset.univ_sum_single (1 : ι → R), map_sum] at h1
-    simp [h] at h1
-  refine ⟨Pi.single i 1, Set.ext fun ψ ↦ ⟨fun hψ ↦ (key ψ i hψ).trans (key φ i hi).symm, ?_⟩⟩
-  rintro rfl
-  exact hi
+  have heval (ψ : (ι → R) →ₐ[R] R) : ∃ i, ψ = Pi.evalAlgHom R (fun _ ↦ R) i := by
+    have hentries (i : ι) : ψ (Pi.single i 1) = 0 ∨ ψ (Pi.single i 1) = 1 := by
+      have hadd : ψ (Pi.single i 1) + ψ (Function.update 1 i 0) = 1 := by
+        rw [← map_add, ← map_one ψ]
+        congr 1
+        ext j
+        obtain rfl | hj := eq_or_ne j i <;> simp [*]
+      have hmul : ψ (Pi.single i 1) * ψ (Function.update 1 i 0) = 0 := by
+        rw [← map_mul, ← map_zero ψ]
+        congr 1
+        ext j
+        obtain rfl | hj := eq_or_ne j i <;> simp [*]
+      exact (hR _ _ hmul hadd).imp id fun h ↦ by simpa [h] using hadd
+    obtain ⟨u, hu⟩ := (AlgHom.pi fun _ : Unit ↦ ψ).exists_apply_eq_comp_of_entries
+      (fun i _ ↦ hentries i)
+    exact ⟨u (), AlgHom.ext fun s ↦ hu s ()⟩
+  obtain ⟨i, rfl⟩ := heval φ
+  refine ⟨Pi.single i 1, Set.ext fun ψ ↦ ?_⟩
+  obtain ⟨j, rfl⟩ := heval ψ
+  simp only [mem_basicZariskiOpen_iff, Pi.evalAlgHom_apply, mem_singleton_iff]
+  constructor
+  · intro hj
+    have hji : j = i := by
+      by_contra hne
+      exact hj (Pi.single_eq_of_ne hne 1)
+    subst j
+    rfl
+  · intro h
+    have he : (Pi.single i 1 : ι → R) j = 1 := by
+      simpa only [Pi.evalAlgHom_apply, Pi.single_eq_same] using
+        DFunLike.congr_fun h (Pi.single i 1)
+    exact he.trans_ne one_ne_zero
 
 /-- If `1` is not the sum of two nonzero elements with product `0` in the commutative semiring `R`,
 the Zariski topology on the characters `(ι → R) →ₐ[R] R` of a finite power of `R` is the discrete
@@ -367,7 +384,8 @@ theorem zariskiTopology_pi_eq_bot (hR : ∀ e f : R, e * f = 0 → e + f = 1 →
 
 /-- If `1` is not the sum of two nonzero elements with product `0` in the commutative semiring `R`,
 and `{0}` is closed in `R`, then on the characters `(ι → R) →ₐ[R] R` of a finite power of `R` the
-point (Gelfand) topology and the Zariski topology coincide; both are the discrete topology `⊥`. -/
+point (Gelfand) topology and the Zariski topology coincide. See `zariskiTopology_pi_eq_bot` for
+discreteness. -/
 theorem topology_pi_eq_zariskiTopology [TopologicalSpace R] (h₀ : IsClosed ({0} : Set R))
     (hR : ∀ e f : R, e * f = 0 → e + f = 1 → e = 0 ∨ f = 0) :
     (topology : TopologicalSpace ((ι → R) →ₐ[R] R)) = zariskiTopology := by
