@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
+import TauCeti.Algebra.Lie.BaseChange.Basic
 
 /-!
 # Adjoint Hodge components for the Deligne torus
@@ -101,9 +102,13 @@ theorem lie_mem_adjointHodgeComponent {h : H ⟶ CommHopfAlgCat.of ℝ S} {p q r
   rw [mem_adjointHodgeComponent_iff] at hv hw ⊢
   let φ := IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
   -- Extension of scalars along `ℂ → ℂ[ℤ²]` is a homomorphism of Lie rings.
+  have hmap (x : ℂ ⊗[ℝ] 𝔤) : LinearMap.rTensor 𝔤 φ.toLinearMap x =
+      LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤) x := by
+    rw [LieAlgebra.ExtendScalars.map_apply, LinearMap.rTensor_def,
+      show (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤).toLinearMap = LinearMap.id from LinearMap.ext LieHom.id_apply]
   have hφ (x y : ℂ ⊗[ℝ] 𝔤) : LinearMap.rTensor 𝔤 φ.toLinearMap ⁅x, y⁆ =
-      ⁅LinearMap.rTensor 𝔤 φ.toLinearMap x, LinearMap.rTensor 𝔤 φ.toLinearMap y⁆ :=
-    LieHom.map_lie (LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤)) x y
+      ⁅LinearMap.rTensor 𝔤 φ.toLinearMap x, LinearMap.rTensor 𝔤 φ.toLinearMap y⁆ := by
+    simp only [hmap, LieHom.map_lie]
   rw [hφ]
   -- `rw [smul_lie, lie_smul]` does not find the scalar action on an extension of `𝔤`.
   have hsmul (a b : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
@@ -267,37 +272,6 @@ theorem baseChange_centralizerLieSubalgebra (h : H ⟶ CommHopfAlgCat.of ℝ S) 
   rw [centralizerLieSubalgebra_toSubmodule, adjointRealAction_def, adjointHodgeComponent_def]
   exact baseChange_invariants_basePointsRepresentation 𝔤
 
-section Conjugation
-
-variable (g : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ)) (h : H ⟶ CommHopfAlgCat.of ℝ S)
-
-/-- `Ad g` intertwines the actions of the torus through `h` and through its conjugate by `g`. -/
-theorem basePointsAdjointLieEquiv_adjointRealAction (z : WithConv (S →ₐ[ℝ] ℝ)) (X : 𝔤) :
-    Derivation.basePointsAdjointLieEquiv g (adjointRealAction h z X) =
-      adjointRealAction ((H.innerConjugationIso g).hom ≫ h) z
-        (Derivation.basePointsAdjointLieEquiv g X) := by
-  let x : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ) := BialgHom.mapDomain h.hom z
-  have hz : BialgHom.mapDomain ((H.innerConjugationIso g).hom ≫ h).hom z = g * x * g⁻¹ := by
-    rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      BialgHom.mapDomain_apply, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom,
-      HopfAlgebra.comp_pointConjugationAlgHom, Algebra.ofId_self, AlgHom.mapValue_id,
-      MonoidHom.id_apply]
-  rw [adjointRealAction_apply, adjointRealAction_apply, hz, ← LieEquiv.trans_apply,
-    ← LieEquiv.trans_apply, ← Derivation.basePointsAdjointLieEquiv_mul,
-    ← Derivation.basePointsAdjointLieEquiv_mul, inv_mul_cancel_right]
-
-/-- `Ad g` carries the subalgebra centralizing `h` to the one centralizing its conjugate by `g`. -/
-theorem map_centralizerLieSubalgebra_innerConjugationIso :
-    (centralizerLieSubalgebra h).map (Derivation.basePointsAdjointLieEquiv g).toLieHom =
-      centralizerLieSubalgebra ((H.innerConjugationIso g).hom ≫ h) := by
-  ext X
-  obtain ⟨X, rfl⟩ := (Derivation.basePointsAdjointLieEquiv g).surjective X
-  simp only [LieSubalgebra.mem_map, LieEquiv.coe_toLieHom, EmbeddingLike.apply_eq_iff_eq,
-    exists_eq_right, mem_centralizerLieSubalgebra_iff,
-    ← basePointsAdjointLieEquiv_adjointRealAction]
-
-end Conjugation
-
 section Functoriality
 
 variable {K : CommHopfAlgCat ℝ} [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K)]
@@ -367,6 +341,31 @@ theorem dualCotangentMap_mem_centralizerLieSubalgebra (f : K ⟶ H)
     rw [← dualCotangentMap_adjointRealAction, mem_centralizerLieSubalgebra_iff.1 hX z]
 
 end Functoriality
+
+section Conjugation
+
+variable (g : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ)) (h : H ⟶ CommHopfAlgCat.of ℝ S)
+
+/-- `Ad g` intertwines the actions of the torus through `h` and through its conjugate by `g`. -/
+theorem basePointsAdjointLieEquiv_adjointRealAction (z : WithConv (S →ₐ[ℝ] ℝ)) (X : 𝔤) :
+    Derivation.basePointsAdjointLieEquiv g (adjointRealAction h z X) =
+      adjointRealAction ((H.innerConjugationIso g).hom ≫ h) z
+        (Derivation.basePointsAdjointLieEquiv g X) := by
+  simpa only [CommHopfAlgCat.dualCotangentMap_innerConjugationIso, LieHom.coe_toLinearMap,
+    LieEquiv.coe_toLieHom] using
+    dualCotangentMap_adjointRealAction (H.innerConjugationIso g).hom h z X
+
+/-- `Ad g` carries the subalgebra centralizing `h` to the one centralizing its conjugate by `g`. -/
+theorem map_centralizerLieSubalgebra_innerConjugationIso :
+    (centralizerLieSubalgebra h).map (Derivation.basePointsAdjointLieEquiv g).toLieHom =
+      centralizerLieSubalgebra ((H.innerConjugationIso g).hom ≫ h) := by
+  ext X
+  obtain ⟨X, rfl⟩ := (Derivation.basePointsAdjointLieEquiv g).surjective X
+  simp only [LieSubalgebra.mem_map, LieEquiv.coe_toLieHom, EmbeddingLike.apply_eq_iff_eq,
+    exists_eq_right, mem_centralizerLieSubalgebra_iff,
+    ← basePointsAdjointLieEquiv_adjointRealAction]
+
+end Conjugation
 
 /-- For a commutative target group, the entire complexified Lie algebra has type `(0,0)`. -/
 @[simp]

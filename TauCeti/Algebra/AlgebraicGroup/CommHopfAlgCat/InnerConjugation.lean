@@ -64,14 +64,20 @@ noncomputable def innerConjugationIso
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) : H ≅ H :=
   _root_.CommHopfAlgCat.isoMk (HopfAlgebra.pointConjugationBialgEquiv g)
 
+/-- The coordinate Hopf-algebra map of inner conjugation is that of point conjugation. -/
+theorem innerConjugationIso_hom_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (innerConjugationIso H g).hom.hom =
+      (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom := by
+  rw [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
+
 /-- The coordinate algebra map of inner conjugation is the point-conjugation algebra map. -/
 @[simp]
 theorem innerConjugationIso_hom_toAlgHom
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
     (innerConjugationIso H g).hom.hom.toAlgHom =
       HopfAlgebra.pointConjugationAlgHom g := by
-  simp only [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom,
-    _root_.CommHopfAlgCat.hom_ofHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+  rw [innerConjugationIso_hom_hom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
 /-- Conjugation by the identity point is the identity coordinate Hopf-algebra automorphism. -/
 @[simp]

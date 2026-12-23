@@ -38,8 +38,6 @@ and `𝔤 ⧸ 𝔨` is not compared with a tangent space in the sense of differe
 * `TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes.orbitTangentSpaceEquiv`: the comparison with
   `𝔤_ℂ ⧸ F⁰`, which characterizes the complex structure by
   `TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes.eq_complexStructure_iff`.
-* `TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes.lie_mem_F_zero`: `F⁰` is closed under the
-  Lie bracket.
 * `TauCeti.DeligneTorus.orbitTangentMap` and `TauCeti.DeligneTorus.orbitTangentConjEquiv`: the
   maps induced by a homomorphism of groups and by conjugation, with their complex linearity.
 
@@ -111,18 +109,6 @@ namespace HasShimuraAdjointHodgeTypes
 
 variable {h : H ⟶ CommHopfAlgCat.of ℝ S}
 
-/-- Under SV1 the components of types `(-1, 1)`, `(0, 0)` and `(1, -1)` span `𝔤_ℂ`. -/
-theorem sup_eq_top (hh : HasShimuraAdjointHodgeTypes h) :
-    adjointHodgeComponent h (-1) 1 ⊔ adjointHodgeComponent h 0 0 ⊔ adjointHodgeComponent h 1 (-1) =
-      ⊤ := by
-  rw [eq_top_iff, ← hh.isHodgeDecomposition.iSup_eq_top]
-  refine iSup_le fun p ↦ ?_
-  by_cases hp : p < -1 ∨ 1 < p
-  · rw [(hasShimuraAdjointHodgeTypes_iff h).1 hh p (-p) (.inr hp)]
-    exact bot_le
-  · obtain rfl | rfl | rfl : p = -1 ∨ p = 0 ∨ p = 1 := by omega
-    exacts [le_sup_left.trans le_sup_left, le_sup_right.trans le_sup_left, le_sup_right]
-
 /-- Under SV1 a linear map lands in a submodule as soon as it does so on the three possible
 adjoint Hodge components. -/
 private theorem apply_mem_of_forall_mem {W : Type*} [AddCommGroup W] [Module ℂ W]
@@ -174,83 +160,6 @@ theorem complexStructure_mk (hh : HasShimuraAdjointHodgeTypes h) (X : 𝔤) :
     hh.complexStructure (Submodule.Quotient.mk X) =
       Submodule.Quotient.mk (adjointRealAction h eighthRootPoint X) := by
   rw [complexStructure, AlmostComplexStructure.ofLinearMap_apply, Submodule.mapQ_apply]
-
-/-- The real Hodge structure of weight zero on `𝔤` given by the adjoint Hodge components. -/
-noncomputable def hodgeStructure (hh : HasShimuraAdjointHodgeTypes h) :
-    Hodge.HodgeStructureOn (ℂ ⊗[ℝ] 𝔤) (Hodge.complexificationConjugation 𝔤) 0 :=
-  .ofDecomposition hh.isHodgeDecomposition
-
-/-- The pieces of the Hodge structure on `𝔤` are the adjoint Hodge components. -/
-@[simp]
-theorem hodgeStructure_piece (hh : HasShimuraAdjointHodgeTypes h) (p : ℤ) :
-    hh.hodgeStructure.piece p = adjointHodgeComponent h p (-p) :=
-  Hodge.HodgeStructureOn.ofDecomposition_piece _ p
-
-/-- Under SV1, `F⁰` is the sum of the components of types `(0, 0)` and `(1, -1)`. -/
-theorem hodgeStructure_F_zero (hh : HasShimuraAdjointHodgeTypes h) :
-    hh.hodgeStructure.F 0 = adjointHodgeComponent h 0 0 ⊔ adjointHodgeComponent h 1 (-1) := by
-  rw [hodgeStructure, Hodge.HodgeStructureOn.ofDecomposition_F]
-  refine le_antisymm (iSup₂_le fun p hp ↦ ?_)
-    (sup_le (le_iSup₂_of_le 0 le_rfl le_rfl) (le_iSup₂_of_le 1 zero_le_one le_rfl))
-  by_cases hp1 : 1 < p
-  · rw [(hasShimuraAdjointHodgeTypes_iff h).1 hh p (-p) (.inr (.inr hp1))]
-    exact bot_le
-  · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    exacts [le_sup_left, le_sup_right]
-
-/-- Under SV1 the component of type `(-1, 1)` is a complement of `F⁰`. -/
-theorem isCompl_adjointHodgeComponent_F_zero (hh : HasShimuraAdjointHodgeTypes h) :
-    IsCompl (adjointHodgeComponent h (-1) 1) (hh.hodgeStructure.F 0) := by
-  refine ⟨?_, codisjoint_iff.2 ?_⟩
-  · rw [hodgeStructure_F_zero]
-    have := hh.isHodgeDecomposition.iSupIndep (-1)
-    refine this.mono_right (sup_le ?_ ?_)
-    · exact le_iSup₂_of_le 0 (by decide) le_rfl
-    · exact le_iSup₂_of_le 1 (by decide) le_rfl
-  · rw [hodgeStructure_F_zero, ← sup_assoc, hh.sup_eq_top]
-
-/-- Under SV1, `F⁰` is closed under the Lie bracket. -/
-theorem lie_mem_F_zero (hh : HasShimuraAdjointHodgeTypes h) {v w : ℂ ⊗[ℝ] 𝔤}
-    (hv : v ∈ hh.hodgeStructure.F 0) (hw : w ∈ hh.hodgeStructure.F 0) :
-    ⁅v, w⁆ ∈ hh.hodgeStructure.F 0 := by
-  rw [hodgeStructure_F_zero, Submodule.mem_sup] at hv hw
-  obtain ⟨a, ha, b, hb, rfl⟩ := hv
-  obtain ⟨c, hc, d, hd, rfl⟩ := hw
-  have hbd : ⁅b, d⁆ = 0 := by
-    simpa [(hasShimuraAdjointHodgeTypes_iff h).1 hh] using lie_mem_adjointHodgeComponent hb hd
-  rw [hodgeStructure_F_zero, add_lie, lie_add, lie_add, hbd, add_zero, add_assoc]
-  exact Submodule.add_mem_sup (by simpa using lie_mem_adjointHodgeComponent ha hc)
-    (add_mem (by simpa using lie_mem_adjointHodgeComponent ha hd)
-      (by simpa using lie_mem_adjointHodgeComponent hb hc))
-
-/-- Under SV1 the component of type `(-1, 1)` is an abelian subalgebra. -/
-theorem lie_eq_zero_of_mem_neg_one_one (hh : HasShimuraAdjointHodgeTypes h) {v w : ℂ ⊗[ℝ] 𝔤}
-    (hv : v ∈ adjointHodgeComponent h (-1) 1) (hw : w ∈ adjointHodgeComponent h (-1) 1) :
-    ⁅v, w⁆ = 0 := by
-  simpa [(hasShimuraAdjointHodgeTypes_iff h).1 hh] using lie_mem_adjointHodgeComponent hv hw
-
-/-- The real elements of `F⁰` are those of the centralizing subalgebra. -/
-theorem one_tmul_mem_F_zero_iff (hh : HasShimuraAdjointHodgeTypes h) {X : 𝔤} :
-    (1 : ℂ) ⊗ₜ[ℝ] X ∈ hh.hodgeStructure.F 0 ↔ X ∈ centralizerLieSubalgebra h := by
-  have hX := hh.hodgeStructure.mem_piece_iff_of_conj_eq 0 (x := (1 : ℂ) ⊗ₜ[ℝ] X) (by simp)
-  rw [hodgeStructure_piece, neg_zero, sub_zero, and_self] at hX
-  rw [mem_centralizerLieSubalgebra_iff_one_tmul_mem, hX]
-
-/-- Under SV1 every element of `𝔤_ℂ` is congruent to a real one modulo `F⁰`. -/
-theorem exists_one_tmul_sub_mem_F_zero (hh : HasShimuraAdjointHodgeTypes h) (u : ℂ ⊗[ℝ] 𝔤) :
-    ∃ X : 𝔤, (1 : ℂ) ⊗ₜ[ℝ] X - u ∈ hh.hodgeStructure.F 0 := by
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1
-    (hh.isCompl_adjointHodgeComponent_F_zero.sup_eq_top.ge (Submodule.mem_top (x := u)))
-  -- The conjugate of `a` has type `(1, -1)`, so `a` is congruent to the real element `a + conj a`.
-  obtain ⟨X, hX⟩ := (tmulConj_eq_self_iff 𝔤 (a + tmulConj 𝔤 a)).1 (by
-    rw [map_add, tmulConj_tmulConj, add_comm])
-  have hconj : tmulConj 𝔤 a ∈ hh.hodgeStructure.F 0 := by
-    rw [hodgeStructure_F_zero, ← Hodge.complexificationConjugation_toEquiv_apply]
-    exact Submodule.mem_sup_right
-      (map_conj_adjointHodgeComponent h (-1) 1 ▸ Submodule.mem_map_of_mem ha)
-  refine ⟨X, ?_⟩
-  rw [← hX, add_sub_add_left_eq_sub]
-  exact sub_mem hconj hb
 
 /-- The inclusion of `𝔤` in `𝔤_ℂ` induces a real linear isomorphism from `𝔤 ⧸ 𝔨` to `𝔤_ℂ ⧸ F⁰`. -/
 noncomputable def orbitTangentSpaceEquiv (hh : HasShimuraAdjointHodgeTypes h) :
@@ -379,6 +288,16 @@ theorem orbitTangentConjEquiv_mk (X : 𝔤) :
       Submodule.Quotient.mk (Derivation.basePointsAdjointLieEquiv g X) :=
   (rfl)
 
+/-- `orbitTangentConjEquiv` is the map of tangent spaces induced by conjugation by `g`. -/
+theorem orbitTangentConjEquiv_toLinearMap :
+    (orbitTangentConjEquiv g h).toLinearMap = orbitTangentMap (H.innerConjugationIso g).hom h := by
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using Submodule.Quotient.induction_on with
+  | _ X =>
+    rw [LinearEquiv.coe_toLinearMap, orbitTangentConjEquiv_mk, orbitTangentMap_mk,
+      CommHopfAlgCat.dualCotangentMap_innerConjugationIso, LieHom.coe_toLinearMap,
+      LieEquiv.coe_toLieHom]
+
 variable {h}
 
 /-- The complex structures on the tangent spaces are invariant under conjugation by `G(ℝ)`. -/
@@ -387,12 +306,8 @@ theorem HasShimuraAdjointHodgeTypes.isComplexLinearMap_orbitTangentConjEquiv
     IsComplexLinearMap hh.complexStructure
       ((HasShimuraAdjointHodgeTypes.innerConjugationIso_iff g).2 hh).complexStructure
       (orbitTangentConjEquiv g h).toLinearMap := by
-  rw [isComplexLinearMap_iff_apply]
-  intro x
-  induction x using Submodule.Quotient.induction_on with
-  | _ X =>
-    simp only [LinearEquiv.coe_toLinearMap, complexStructure_mk, orbitTangentConjEquiv_mk,
-      basePointsAdjointLieEquiv_adjointRealAction]
+  rw [orbitTangentConjEquiv_toLinearMap]
+  exact hh.isComplexLinearMap_orbitTangentMap _ _
 
 end Conjugation
 

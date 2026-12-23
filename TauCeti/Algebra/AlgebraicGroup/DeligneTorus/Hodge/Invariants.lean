@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Algebra.TensorProduct.Galois
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
@@ -70,25 +72,16 @@ private theorem realCharacter_injective :
       Complex.norm_ofNat] at h2
     have := zpow_right_injective₀ two_pos (by norm_num) h2
     omega
-  by_contra hne
-  have hd : p - p' ≠ 0 := fun hd ↦ hne (Prod.ext (by simp; omega) (by simp; omega))
-  -- Otherwise the point `exp (πi / (2 (p - p')))` of the unit circle separates the characters.
-  let u : ℂˣ := Units.mk0 (Complex.exp (Real.pi * Complex.I / (2 * (p - p' : ℤ))))
-    (Complex.exp_ne_zero _)
-  have hstar : star (u : ℂ) = (u : ℂ)⁻¹ := by
-    simp [u, ← Complex.exp_conj, ← Complex.exp_neg, neg_div, Complex.conj_ofNat]
-  have hu : (u : ℂ) ^ (2 * (p - p')) = -1 := by
-    rw [Units.val_mk0, ← Complex.exp_intCast_mul, ← Complex.exp_pi_mul_I]
-    congr 1
-    have : ((p - p' : ℤ) : ℂ) ≠ 0 := by exact_mod_cast hd
-    push_cast at this ⊢
-    field_simp
-  have hu' : (u : ℂ) ^ (2 * (p - p')) = 1 := by
-    have h := key u
-    rw [hstar, inv_zpow', inv_zpow', ← zpow_add₀ u.ne_zero, ← zpow_add₀ u.ne_zero] at h
-    rw [show 2 * (p - p') = (-p' + - -q') - (-p + - -q) by omega, zpow_sub₀ u.ne_zero, h,
-      div_self (zpow_ne_zero _ u.ne_zero)]
-  norm_num [hu] at hu'
+  -- The unit circle determines `q - p`.
+  have hdiff : q - p = q' - p' := injective_exp_intCast_mul_mul_I <| funext fun θ ↦ by
+    have hθ := key (Units.mk0 (Complex.exp (θ * Complex.I)) (Complex.exp_ne_zero _))
+    have hstar : star (Complex.exp (θ * Complex.I)) = (Complex.exp (θ * Complex.I))⁻¹ := by
+      simp [← Complex.exp_conj, ← Complex.exp_neg]
+    rw [Units.val_mk0, hstar, inv_zpow', inv_zpow', neg_neg, neg_neg,
+      ← zpow_add₀ (Complex.exp_ne_zero _), ← zpow_add₀ (Complex.exp_ne_zero _), neg_add_eq_sub,
+      neg_add_eq_sub] at hθ
+    simpa only [mul_assoc, Complex.exp_intCast_mul] using hθ
+  exact Prod.ext (by dsimp; omega) (by dsimp; omega)
 
 /-- **A real vector is fixed by `S(ℝ)` exactly when it has Hodge type `(0,0)`.** -/
 theorem mem_invariants_basePointsRepresentation_iff {v : V} :
@@ -110,25 +103,17 @@ variable (V) in
 theorem baseChange_invariants_basePointsRepresentation :
     (Representation.invariants (Comodule.basePointsRepresentation (R := ℝ) (H := S) V)).baseChange
       ℂ = hodgeComponent V 0 0 := by
-  refine le_antisymm ?_ fun u hu ↦ ?_
-  · rw [Submodule.baseChange_eq_span, Submodule.span_le]
-    rintro _ ⟨v, hv, rfl⟩
-    exact mem_invariants_basePointsRepresentation_iff.mp hv
-  · obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
-    have hc := conj_mem_hodgeComponent hu
-    rw [Hodge.complexificationConjugation_toEquiv_apply, map_add, tmulConj_tmul, tmulConj_tmul,
-      map_one, Complex.conj_I] at hc
-    have ha : (1 : ℂ) ⊗ₜ[ℝ] a ∈ hodgeComponent V 0 0 := by
-      convert Submodule.smul_mem _ (2⁻¹ : ℂ) (add_mem hu hc) using 1
-      rw [TensorProduct.neg_tmul]
-      module
-    have hb : (1 : ℂ) ⊗ₜ[ℝ] b ∈ hodgeComponent V 0 0 := by
-      convert Submodule.smul_mem _ (-Complex.I) (sub_mem hu ha) using 1
-      simp [TensorProduct.smul_tmul', TensorProduct.neg_tmul]
-    have hI := Submodule.smul_mem _ Complex.I (Submodule.tmul_mem_baseChange_of_mem (A := ℂ) 1
-      (mem_invariants_basePointsRepresentation_iff.mpr hb))
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at hI
-    exact add_mem (Submodule.tmul_mem_baseChange_of_mem 1
-      (mem_invariants_basePointsRepresentation_iff.mpr ha)) hI
+  have hinv : Algebra.IsInvariant ℝ ℂ (ℂ ≃ₐ[ℝ] ℂ) := (IsGaloisGroup.of_isGalois ℝ ℂ).isInvariant
+  have hcomap : Representation.invariants (Comodule.basePointsRepresentation (R := ℝ) (H := S) V) =
+      ((hodgeComponent V 0 0).restrictScalars ℝ).comap (TensorProduct.mk ℝ ℂ V 1) :=
+    Submodule.ext fun _ ↦ mem_invariants_basePointsRepresentation_iff
+  rw [hcomap]
+  refine Submodule.baseChange_comap_eq_of_forall_map_mem _ fun σ u hu ↦ ?_
+  rcases Complex.real_algHom_eq_id_or_conj σ with hσ | hσ
+  · obtain rfl : σ = 1 := AlgEquiv.coe_toAlgHom_injective hσ
+    rwa [AlgEquiv.one_toLinearMap, Module.End.one_eq_id, TensorProduct.map_id, LinearMap.id_apply]
+  · obtain rfl : σ = Complex.conjAe := AlgEquiv.coe_toAlgHom_injective hσ
+    simpa only [Hodge.complexificationConjugation_toEquiv_apply, coe_tmulConj,
+      LinearMap.rTensor_def] using conj_mem_hodgeComponent hu
 
 end TauCeti.DeligneTorus
