@@ -28,15 +28,18 @@ objectwise to a diagram of quasicategories.
   it from `C`; `SSet.localization.isLocalization_ι` is its universal property.
 * `SSet.localization.map`: the induced maps, with `SSet.localization.map_id` and
   `SSet.localization.map_comp`.
-* `SSet.localization.exists_extension_iff`: a map from `C` to a quasicategory extends strictly to
-  the localization exactly when it sends `W` to equivalences.
 * `SSet.localization.isCategoricalEquivalence_map_iff`: the map induced by `f : C ⟶ D` is a
   categorical equivalence exactly when the composite `C ⟶ D ⟶ D.localization V` is a localization
   at `W`.
-* `SSet.localization.isCategoricalEquivalence_ι_iff`: for a quasicategory `C`, the map to the
-  localization is a categorical equivalence exactly when `W` consists of equivalences.
-* `SSet.localizationDiagram`, `SSet.localizationDiagramι`: the objectwise localization of a diagram
-  of simplicial sets, and the natural transformation to it.
+* `CategoryTheory.Functor.localizationDiagram`, `CategoryTheory.Functor.localizationDiagramι`: the
+  objectwise localization of a diagram of simplicial sets, and the natural transformation to it.
+
+The map `SSet.localization.ι W` is a monomorphism, so the results on monomorphic localizations in
+`TauCeti.AlgebraicTopology.Quasicategory.Localization.Uniqueness` apply to it. A map from `C` to a
+quasicategory extends strictly to `C.localization W` exactly when it sends `W` to equivalences
+(`SSet.IsLocalization.exists_extension_iff`), and every other localization of `C` at `W` with a
+quasicategory as target factors strictly through `SSet.localization.ι W`
+(`SSet.IsLocalization.exists_isCategoricalEquivalence_comp_eq`).
 
 ## References
 
@@ -50,7 +53,7 @@ public section
 
 universe v w u
 
-open CategoryTheory Limits Simplicial
+open CategoryTheory Simplicial
 
 namespace SSet
 
@@ -136,54 +139,18 @@ theorem isCategoricalEquivalence_map_iff (f : C ⟶ D) (hf : ∀ w ∈ W, f.app 
     QCat.IsCategoricalEquivalence (X := ⟨C.localization W, inferInstance⟩)
       (Y := ⟨D.localization V, inferInstance⟩) (ObjectProperty.homMk (map f hf)) ↔
     IsLocalization (f ≫ ι V) W := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (isLocalization_ι W).isCategoricalEquivalence_of_comp_eq h
-    (ι_map f hf)⟩
   rw [← ι_map f hf]
-  exact (IsLocalization.comp_iff h).2 (isLocalization_ι W)
+  exact (isLocalization_ι W).isCategoricalEquivalence_iff_isLocalization_comp _
 
 end Map
 
-/-- A map from `C` to a quasicategory extends to the localization of `C` at `W` if and only if it
-sends every edge of `W` to an equivalence. The extension is strict, not only up to equivalence. -/
-theorem exists_extension_iff [Quasicategory E] (f : C ⟶ E) :
-    (∃ g : C.localization W ⟶ E, ι W ≫ g = f) ↔
-      ∀ w ∈ W, ((Edge.mk' w).map f).IsEquivalence := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨g, rfl⟩
-    exact isEquivalence_map_comp W (isLocalization_ι W).isIso_homotopyCategoryHomMk_map g
-  · obtain ⟨g, rfl⟩ := (equivalenceAttachment.exists_extension_iff W f).2 fun w ↦ by
-      simpa only [Edge.map_edge, Edge.mk'_edge] using
-        (Edge.isEquivalence_mk'_edge_iff _).2 (h w w.property)
-    have : HasLiftingProperty (attachmentι W) (terminal.from E) :=
-      innerAnodyneExtensions_attachmentι W _ (mem_innerFibrations (terminal.from E))
-    have sq : CommSq g (attachmentι W) (terminal.from E) (terminal.from _) :=
-      ⟨terminal.hom_ext _ _⟩
-    exact ⟨sq.lift, by rw [ι_eq, Category.assoc, sq.fac_left]⟩
-
-/-- Every localization `f : C ⟶ D` at `W` with a quasicategory as target factors strictly as the
-map to `C.localization W` followed by a categorical equivalence. -/
-theorem exists_isCategoricalEquivalence_ι_comp_eq [Quasicategory D] {f : C ⟶ D}
-    (hf : IsLocalization f W) :
-    ∃ g : C.localization W ⟶ D, ι W ≫ g = f ∧
-      QCat.IsCategoricalEquivalence (X := ⟨C.localization W, inferInstance⟩)
-        (Y := ⟨D, inferInstance⟩) (ObjectProperty.homMk g) := by
-  obtain ⟨g, hg⟩ := (exists_extension_iff W f).2 hf.isEquivalence_map
-  exact ⟨g, hg, (isLocalization_ι W).isCategoricalEquivalence_of_comp_eq hf hg⟩
-
-/-- For a quasicategory `C`, the map from `C` to its localization at `W` is a categorical
-equivalence exactly when every edge of `W` is an equivalence. -/
-theorem isCategoricalEquivalence_ι_iff [Quasicategory C] :
-    QCat.IsCategoricalEquivalence (X := ⟨C, inferInstance⟩)
-      (Y := ⟨C.localization W, inferInstance⟩) (ObjectProperty.homMk (ι W)) ↔
-    ∀ w ∈ W, (Edge.mk' w).IsEquivalence := by
-  refine ⟨fun h w hw ↦ (h.isEquivalence_map_iff _).1 ((isLocalization_ι W).isEquivalence_map w hw),
-    fun h ↦ ?_⟩
-  exact (isLocalization_id W fun w hw ↦ (h w hw).isIso_homotopyCategoryHomMk)
-    |>.isCategoricalEquivalence_of_comp_eq (isLocalization_ι W) (Category.id_comp _)
-
 end localization
 
-section Diagram
+end SSet
+
+namespace CategoryTheory.Functor
+
+open SSet
 
 variable {B : Type w} [Category.{v} B] (Φ : B ⥤ SSet.{u}) (M : ∀ b, Set ((Φ.obj b) _⦋1⦌))
   (hM : ∀ ⦃b b' : B⦄ (k : b ⟶ b'), ∀ e ∈ M b, (Φ.map k).app _ e ∈ M b')
@@ -199,17 +166,15 @@ noncomputable def localizationDiagram : B ⥤ SSet.{u} where
     simp only [Φ.map_comp]
     exact localization.map_comp _ _ (hM k) (hM l)
 
-instance (b : B) : Quasicategory ((localizationDiagram Φ M hM).obj b) :=
+instance (b : B) : Quasicategory ((Φ.localizationDiagram M hM).obj b) :=
   inferInstanceAs (Quasicategory ((Φ.obj b).localization (M b)))
 
 /-- The natural transformation from a diagram of simplicial sets to its objectwise localization. Its
 component at `b` is `localization.ι (M b)`, a localization at `M b` by
 `localization.isLocalization_ι`. -/
 @[expose, simps]
-noncomputable def localizationDiagramι : Φ ⟶ localizationDiagram Φ M hM where
+noncomputable def localizationDiagramι : Φ ⟶ Φ.localizationDiagram M hM where
   app b := localization.ι (M b)
   naturality _ _ k := (localization.ι_map (Φ.map k) (hM k)).symm
 
-end Diagram
-
-end SSet
+end CategoryTheory.Functor
