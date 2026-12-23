@@ -44,6 +44,8 @@ Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of
 * `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain`: the identification is natural
   in the bialgebra of the domain.
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
+* `Derivation.toConv_toLinearMap_mapValue_dualNumberPoint`: a homomorphism `χ : B[ε] →ₐ[R] C`
+  carries `1 + ε x` to `1 + (χ ε) x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
 * `TauCeti.derivationMulEquivKerMapValueFstHom`: `x ↦ 1 + ε x` is a group isomorphism from the
@@ -226,6 +228,21 @@ theorem sndHom_comp_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra
     (sndHom B B).restrictScalars R ∘ₗ x.dualNumberPoint.ofConv.toLinearMap =
       (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ x.toLinearMap := by
   ext a
+  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **Specializing `ε`.** An algebra homomorphism `χ : B[ε] →ₐ[R] C` carries the point `1 + ε x` to
+the point `1 + s x` of `G(C)`, for `s = χ ε`: this is an identity in the convolution algebra of
+linear maps `H → C`, where `x` is read in `C` through the restriction of `χ` to `B`. -/
+theorem toConv_toLinearMap_mapValue_dualNumberPoint {C : Type*} [CommRing C] [Algebra R C]
+    (χ : B[ε] →ₐ[R] C) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    toConv (AlgHom.mapValue χ x.dualNumberPoint).ofConv.toLinearMap =
+      1 + χ ε • ((χ.comp (inlAlgHom R B B)).comp
+        (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom).convPostcomp
+          (toConv (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
+  refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
+  rw [ofConv_toConv, AlgHom.toLinearMap_apply, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply, dualNumberPoint_apply, map_add, inr_eq_smul_eps, ← inl_mul_eq_smul,
+    map_mul, mul_comm (χ _), ← inlAlgHom_apply R B B, AlgHom.commutes, AlgHom.commutes]
   simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
 /-- The point `1 + ε 0` is the identity. -/
