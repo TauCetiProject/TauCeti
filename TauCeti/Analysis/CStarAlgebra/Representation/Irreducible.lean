@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.EssentialSubspace
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentInvariant
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.InvariantSubmodule
 
 /-!
 # Irreducible representations on Hilbert spaces

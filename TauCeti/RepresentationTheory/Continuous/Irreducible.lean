@@ -11,7 +11,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentInvariant
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.InvariantSubmodule
 
 /-!
 # Topologically irreducible representations
