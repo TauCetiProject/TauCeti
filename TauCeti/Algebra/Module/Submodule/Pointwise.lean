@@ -92,6 +92,7 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
   `a` of a division semiring.
 * `Submodule.zpow_smul_le_zpow_smul`: translates of a submodule by powers of such a unit shrink
   as the exponent grows.
+* `Submodule.mem_zpow_smul_of_zpow_smul_mem`: if `c ^ m • x ∈ N`, then `x ∈ aⁿ N` for `n ≤ -m`.
 * `Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff`: translates `s C` and `t C` by ambient
   units agree exactly when `s⁻¹ t` is a unit of `C`.
 * `Submodule.pow_smul_mem_pow_smul`: the ambient-scalar bridge — an element of `M₀` scaled by
@@ -298,6 +299,15 @@ theorem zpow_smul_le_zpow_smul {R A M : Type*} [CommSemiring R] [Semiring A] [Al
   refine pointwise_smul_le_pointwise_smul_iff.2 ?_
   rw [units_smul_eq_smul_of_val_eq (c := c ^ k) (by rw [Units.val_pow_eq_pow_val, h, map_pow])]
   exact N.smul_le_self_of_tower _
+
+/-- If `a` is the image in `Aˣ` of `c : R` and `c ^ m • x` lies in a submodule `N`, then `x` lies in
+the translate `aⁿ N` for every `n ≤ -m`. -/
+theorem mem_zpow_smul_of_zpow_smul_mem {R A M : Type*} [CommSemiring R] [DivisionSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] {a : Aˣ} {c : R}
+    (h : (a : A) = algebraMap R A c) {N : Submodule R M} {x : M} {m n : ℤ}
+    (hx : algebraMap R A c ^ m • x ∈ N) (hmn : m ≤ -n) : x ∈ a ^ n • N :=
+  zpow_smul_le_zpow_smul h (le_neg.mp hmn) N
+    (mem_zpow_smul_iff_zpow_neg_smul_mem.mpr (by rwa [neg_neg, h]))
 
 /-- **The family `rⁿ • M₀` is antitone in `n`.** Raising the exponent multiplies by a further
 `r`, and `Submodule.smul_le_self_of_tower` says that shrinks the submodule. -/

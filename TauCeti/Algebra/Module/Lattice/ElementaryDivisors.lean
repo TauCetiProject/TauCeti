@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -262,29 +263,15 @@ theorem latticeElementaryDivisors_eq_replicate_zero_iff :
   simpa only [Basis.span_range_extendOfIsFullLattice] using
     congrArg (fun v ↦ span R (Set.range v)) hbc.symm
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [L.IsFullLattice K]
-  [M.IsFullLattice K] in
-variable {L M} in
-/-- If `t ^ aⱼ • bⱼ` is a basis of `M` for a basis `b` of `L`, then `bⱼ` lies in `t ^ i M` whenever
-`aⱼ ≤ -i`. -/
-theorem coe_mem_zpow_smul_of_le {ι : Type*} {ϖ : R} {π : Kˣ}
-    (hπ : (π : K) = algebraMap R K ϖ) (b : Basis ι R L) (c : Basis ι R M) (a : ι → ℤ)
-    (h : ∀ j, (c j : V) = algebraMap R K ϖ ^ a j • (b j : V)) {i : ℤ} {j : ι} (hj : a j ≤ -i) :
-    (b j : V) ∈ π ^ i • M := by
-  -- `bⱼ = π ^ (-aⱼ) • cⱼ` lies in `π ^ (-aⱼ) M`, which is contained in `π ^ i M`.
-  have hb : (b j : V) ∈ π ^ (-a j) • M :=
-    mem_pointwise_smul_iff_inv_smul_mem.2 (by simp [Units.smul_def, hπ, ← h])
-  exact zpow_smul_le_zpow_smul hπ (by omega) M hb
-
 variable {L M} in
 /-- The first lattice is contained in `t ^ i M` when every elementary divisor is at most `-i`. -/
 theorem le_zpow_smul_of_forall_le {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
     (hπ : (π : K) = algebraMap R K ϖ) {i : ℤ}
     (h : ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ -i) : L ≤ π ^ i • M := by
   obtain ⟨a, b, c, -, hD, hc⟩ := L.exists_basis_latticeElementaryDivisors M hϖ (K := K)
-  rw [← map_subtype_top L, ← b.span_eq, map_span, span_le]
-  rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-  exact coe_mem_zpow_smul_of_le hπ b c a hc
+  rw [← b.span_range_coe, span_le]
+  rintro _ ⟨j, rfl⟩
+  exact mem_zpow_smul_of_zpow_smul_mem hπ (hc j ▸ (c j).property)
     (h _ (hD ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ_val j)))
 
 /-- Exchanging the lattices negates all elementary divisors. -/

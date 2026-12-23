@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.Algebra.Module.Lattice.TraceFiltration
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Lattices with the same trace filtration
@@ -25,8 +26,9 @@ same trace filtration on the residue space `R² / 𝔪 R²`. On the other hand `
 
 For `R = L⟦t⟧` and `a ∈ L` these lattices are defined over `L`, so in equal characteristic a
 rationality condition does not help. In mixed characteristic, a lattice over `B_dR⁺` stable under
-the Galois group is determined by its filtration (`TauCeti.rationalFiltration_inj`), because the
-Galois group acts nontrivially on `t`.
+the Galois group is determined by its filtration (`TauCeti.rationalFiltration_inj`), because, by the
+theorem of Tate and Sen, the invariant classes of `B_dR` modulo a `B_dR⁺`-submodule come from the
+field of rationality.
 
 ## References
 
@@ -105,11 +107,7 @@ theorem latticeElementaryDivisors_shearedLattice {t : R} (ht : Irreducible t) (a
     simpa using congrFun h 0
   rw [latticeElementaryDivisors_eq_of_linearIndependent hv _ ht ![2, 0]]
   · simp [Multiset.insert_eq_cons, ← Multiset.cons_coe]
-  · rw [shearedLattice]
-    congr 1
-    ext x
-    simp only [Set.mem_range, Fin.exists_fin_two, Set.mem_insert_iff, Set.mem_singleton_iff,
-      eq_comm (a := x)]
+  · rw [shearedLattice, Fin.range_fin_two]
     simp
   · -- Adding a multiple of `e₀` to `e₁` does not change the span of the standard basis.
     rw [← span_range_update_add_smul (zero_ne_one (α := Fin 2)) (Pi.basisFun K (Fin 2)) (a * t)]

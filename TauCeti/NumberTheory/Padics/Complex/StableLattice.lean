@@ -17,22 +17,21 @@ import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 Let `p` be a prime, `Γ` a group with `j : Γ →* Gal(PadicAlgCl p / ℚ_p)` having open image, and `K_Γ`
 the fixed field of its image, a finite extension of `ℚ_p`. Let `R` be a discrete valuation ring with
 fraction field `K` and compatible `Γ`-actions, with a `Γ`-equivariant map `θ : R →+* ℂ_p`, a
-`Γ`-equivariant section `ι : PadicAlgCl p →+* R` of `θ`, and a uniformizer `t` on which `Γ` acts
-through the cyclotomic character, as in `B_dR⁺ ⊂ B_dR`. Let `L ⊆ R` be a field containing `ι(K_Γ)`
-on which `Γ` acts trivially, and `D` an `L`-vector space.
+`Γ`-equivariant section `ι : PadicAlgCl p →+* R` of `θ` over `PadicAlgCl p ⊆ ℂ_p`, and a uniformizer
+`t` on which `Γ` acts through the cyclotomic character, as in `B_dR⁺ ⊂ B_dR`. Let `L ⊆ R` be a field
+containing `ι(K_Γ)` on which `Γ` acts trivially, and `D` an `L`-vector space.
 
 By the theorem of Tate and Sen, the `Γ`-invariant classes of `K` modulo any `R`-submodule come from
-`L`. The general results on stable lattices therefore apply: a `Γ`-stable lattice `Λ` in `K ⊗[L] D`
-is determined by the filtration `F^i = {d | 1 ⊗ d ∈ tⁱ Λ}` it induces on `D`, this filtration is an
-`L`-form of the trace filtration of `Λ`, and its dimensions are given by the position of `Λ`
-relative to the lattice `R ⊗ D`. This is the injectivity of the Białynicki-Birula map on the points,
+`L` (`TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`). The general
+results on stable lattices therefore apply: a `Γ`-stable lattice `Λ` in `K ⊗[L] D` is determined by
+the filtration `F^i = {d | 1 ⊗ d ∈ tⁱ Λ}` it induces on `D`, this filtration is an `L`-form of the
+trace filtration of `Λ`, and its dimensions are given by the position of `Λ` relative to the lattice
+`R ⊗ D`. This is the injectivity of the Białynicki-Birula map on the points,
 with values in a finite extension of `ℚ_p`, of a Schubert cell of the `B_dR⁺`-affine Grassmannian of
 `GL_n`.
 
 ## Main results
 
-* `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`: invariant classes of
-  `K` modulo a submodule come from `L`.
 * `TauCeti.PadicComplex.forall_smul_mem_iff_span_iUnion_rationalFiltration_eq`: a submodule of
   `K ⊗[L] D` is `Γ`-stable exactly when it is recovered from its filtration.
 * `TauCeti.PadicComplex.rationalFiltration_inj`: a stable submodule is determined by its filtration.
@@ -75,16 +74,6 @@ variable {p : ℕ} [Fact p.Prime] {R K Γ : Type*}
 
 include hj hθ_smul hθ_ι hι_smul hL ht ht_smul
 
-/-- **Invariants modulo a submodule.** Modulo every `R`-submodule `S` of `K`, each `Γ`-invariant
-class of `K` comes from `L`, for a field `L ⊆ R` containing the image under `ι` of the fixed field
-of `Γ`. -/
-theorem exists_sub_algebraMap_mem_of_fixedField_subset_range (S : Submodule R K) (x : K)
-    (hx : ∀ g : Γ, g • x - x ∈ S) : ∃ a : L, x - algebraMap L K a ∈ S := by
-  obtain ⟨a, ha, h⟩ := exists_sub_algebraMap_mem_of_smul_sub_mem j hj
-    (fun g r ↦ (algebraMap.smul' g r K).symm) θ hθ_smul ι hθ_ι hι_smul ht ht_smul S hx
-  obtain ⟨l, hl⟩ := hL a ha
-  exact ⟨l, by rwa [IsScalarTower.algebraMap_apply L R K, hl]⟩
-
 variable [SMulCommClass L Γ K] {D : Type*} [AddCommGroup D] [Module L D]
   {ϖ : R} (hϖ : Irreducible ϖ) {Λ Λ' : Submodule R (K ⊗[L] D)}
 
@@ -97,16 +86,16 @@ theorem forall_smul_mem_iff_span_iUnion_rationalFiltration_eq :
       Submodule.span R (⋃ i, (fun d ↦ (algebraMap R K ϖ ^ (-i)) ⊗ₜ[L] d) ''
         (rationalFiltration ϖ Λ i : Set D)) = Λ :=
   TauCeti.forall_smul_mem_iff_span_iUnion_rationalFiltration_eq
-    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj θ hθ_smul ι hθ_ι hι_smul hL ht
-      ht_smul) hϖ
+    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj
+      (fun g r ↦ (algebraMap.smul' g r K).symm) θ hθ_smul ι hθ_ι hι_smul ht ht_smul hL) hϖ
 
 /-- A `Γ`-stable submodule of `K ⊗[L] D` is determined by the filtration it induces on `D`. -/
 theorem rationalFiltration_inj (hΛ : ∀ (g : Γ), ∀ v ∈ Λ, g • v ∈ Λ)
     (hΛ' : ∀ (g : Γ), ∀ v ∈ Λ', g • v ∈ Λ') :
     rationalFiltration ϖ Λ = rationalFiltration ϖ Λ' ↔ Λ = Λ' :=
   TauCeti.rationalFiltration_inj
-    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj θ hθ_smul ι hθ_ι hι_smul hL ht
-      ht_smul) hϖ hΛ hΛ'
+    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj
+      (fun g r ↦ (algebraMap.smul' g r K).symm) θ hθ_smul ι hθ_ι hι_smul ht ht_smul hL) hϖ hΛ hΛ'
 
 /-- The trace filtration of a `Γ`-stable submodule `Λ` of `K ⊗[L] D` is defined over `L`: its `i`-th
 step is spanned by the classes of `1 ⊗ d` for `d` in the `i`-th step of the filtration of `D`
@@ -117,8 +106,8 @@ theorem traceFiltration_standardLattice_eq_span (hΛ : ∀ (g : Γ), ∀ v ∈ �
         ((fun d ↦ Submodule.Quotient.mk (toStandardLattice L R K d)) ''
           (rationalFiltration ϖ Λ i : Set D)) :=
   TauCeti.traceFiltration_standardLattice_eq_span
-    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj θ hθ_smul ι hθ_ι hι_smul hL ht
-      ht_smul) hϖ hΛ i
+    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj
+      (fun g r ↦ (algebraMap.smul' g r K).symm) θ hθ_smul ι hθ_ι hι_smul ht ht_smul hL) hϖ hΛ i
 
 /-- The dimension of the `i`-th step of the filtration of `D` induced by a `Γ`-stable lattice `Λ` is
 the number of elementary divisors of `Λ`, relative to the standard lattice, that are at most
@@ -128,7 +117,7 @@ theorem finrank_rationalFiltration [FiniteDimensional L D] [Λ.IsFullLattice K]
     finrank L (rationalFiltration ϖ Λ i) =
       (((standardLattice L R K D).latticeElementaryDivisors K Λ).filter (· ≤ -i)).card :=
   TauCeti.finrank_rationalFiltration
-    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj θ hθ_smul ι hθ_ι hι_smul hL ht
-      ht_smul) hϖ hΛ i
+    (exists_sub_algebraMap_mem_of_fixedField_subset_range j hj
+      (fun g r ↦ (algebraMap.smul' g r K).symm) θ hθ_smul ι hθ_ι hι_smul ht ht_smul hL) hϖ hΛ i
 
 end TauCeti.PadicComplex

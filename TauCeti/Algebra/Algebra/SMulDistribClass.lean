@@ -37,8 +37,8 @@ on `L`.
   endomorphisms is a semilinear module over itself.
 * `TauCeti.MulSemiringAction.smulDistribClass_of_isScalarTower`: a `B`-semilinear action is
   `A`-semilinear, for scalars `A` acting through `B`.
-* `TauCeti.DistribMulAction.smul_mem_span_of_forall_smul_mem`: the span of a set is stable under a
-  semilinear action if the action maps the set into its span.
+* `TauCeti.DistribMulAction.smul_mem_span_of_forall_smul_mem`: the span of a set is stable under
+  an element acting semilinearly if this element maps the set into its span.
 -/
 
 public section
@@ -103,12 +103,12 @@ theorem toSemilinearMap_apply (g : G) (x : D) : toSemilinearMap L D g x = g • 
   (rfl)
 
 variable {L D} in
-/-- The `L`-span of a set `S` is stable under a semilinear action of `G` if `G` maps `S` into
-it. -/
-theorem smul_mem_span_of_forall_smul_mem {S : Set D}
-    (hS : ∀ (g : G), ∀ v ∈ S, g • v ∈ Submodule.span L S) (g : G) {v : D}
+/-- If `g : G` acts semilinearly and maps a set `S` into its `L`-span, then it maps the whole span
+of `S` into itself. -/
+theorem smul_mem_span_of_forall_smul_mem {S : Set D} {g : G}
+    (hS : ∀ v ∈ S, g • v ∈ Submodule.span L S) {v : D}
     (hv : v ∈ Submodule.span L S) : g • v ∈ Submodule.span L S :=
   (Submodule.span_le (p := (Submodule.span L S).comap (toSemilinearMap L D g))).mpr
-    (fun v hv ↦ by simpa using hS g v hv) hv
+    (fun v hv ↦ by simpa using hS v hv) hv
 
 end TauCeti.DistribMulAction

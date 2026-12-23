@@ -125,12 +125,12 @@ theorem exists_sub_one_tmul_mem_of_forall_smul_sub_mem [MulSemiringAction Γ A]
   have hz' (g : Γ) : g • z - z ∈ N' := Submodule.subset_span ⟨g, rfl⟩
   have hN' (g : Γ) : ∀ v ∈ N', g • v ∈ N' := fun v ↦
     DistribMulAction.smul_mem_span_of_forall_smul_mem (by
-      rintro g _ ⟨h, rfl⟩
+      rintro _ ⟨h, rfl⟩
       have : g • (h • z - z) = ((g * h) • z - z) - (g • z - z) := by
         rw [smul_sub, mul_smul, sub_sub_sub_cancel_right]
       dsimp only
       rw [this]
-      exact sub_mem (hz' _) (hz' g)) g
+      exact sub_mem (hz' _) (hz' g))
   suffices h : ∃ d : D, z - 1 ⊗ₜ[L] d ∈ N' from
     h.imp fun d hd ↦ Submodule.span_le.mpr (by rintro _ ⟨g, rfl⟩; exact hz g) hd
   -- Pull everything back along a surjection onto `D` from a free module.
@@ -164,24 +164,11 @@ theorem smul_mem_span_of_forall_mem_exists_tmul_eq {S : Set (B ⊗[L] D)}
     (hS : ∀ v ∈ S, ∃ (x : B) (d : D), x ⊗ₜ[L] d = v) (g : Γ) {v : B ⊗[L] D}
     (hv : v ∈ Submodule.span A S) : g • v ∈ Submodule.span A S := by
   have := MulSemiringAction.smulDistribClass_of_isScalarTower A B Γ (B ⊗[L] D)
-  refine DistribMulAction.smul_mem_span_of_forall_smul_mem (fun g v hv ↦ ?_) g hv
+  refine DistribMulAction.smul_mem_span_of_forall_smul_mem (fun v hv ↦ ?_) hv
   obtain ⟨x, d, rfl⟩ := hS v hv
   obtain ⟨u, hu⟩ := IsDiscreteValuationRing.exists_smul_eq_units_smul (R := A) g x
   rw [smul_tmul', hu, Units.smul_def, ← smul_tmul']
   exact Submodule.smul_mem _ _ (Submodule.subset_span hv)
-
-omit [Algebra L B] [SMulCommClass L Γ B] [AddCommGroup D] [Module L D] in
-/-- Let `M` be a vector space over `B` on which `Γ` acts semilinearly. For a `Γ`-stable
-`A`-submodule `N` of `M` and a scalar `x` of `B`, the submodule of the `v` with `x • v ∈ N` is
-`Γ`-stable, although `Γ` need not fix `x`. -/
-theorem smul_smul_mem {M : Type*} [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
-    [DistribMulAction Γ M] [SMulDistribClass Γ B M] {N : Submodule A M}
-    (hN : ∀ (g : Γ), ∀ v ∈ N, g • v ∈ N) (g : Γ) (x : B) {v : M} (hv : x • v ∈ N) :
-    x • g • v ∈ N := by
-  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.exists_smul_eq_units_smul (R := A) g x
-  have h := hN g _ hv
-  rw [smul_distrib_smul, hu, Units.smul_def, smul_assoc] at h
-  exact (N.smul_mem_iff_of_isUnit u.isUnit).mp h
 
 end Stability
 
@@ -221,9 +208,11 @@ private theorem mem_span_tmul_of_basis (b : Basis ι L D)
     let N' : Submodule A (B ⊗[L] D) :=
       N.comap ((LinearMap.lsmul B (B ⊗[L] D) x).restrictScalars A)
     have hN' (w : B ⊗[L] D) : w ∈ N' ↔ x • w ∈ N := by simp [N']
+    have hsmul (g : Γ) {w : B ⊗[L] D} (hw : w ∈ N') : g • w ∈ N' :=
+      (hN' _).mpr (IsDiscreteValuationRing.smul_smul_mem_iff.mpr (hN g _ ((hN' w).mp hw)))
     have hxv : x⁻¹ • v ∈ N' := by rwa [hN', smul_inv_smul₀ hx0]
     obtain ⟨d, hds, hd⟩ := exists_sub_one_tmul_mem_of_basis hinv b N'
-      (fun g w hw ↦ smul_smul_mem hN g x hw) s (x⁻¹ • v - 1 ⊗ₜ[L] b k) (fun i hi ↦ by
+      (fun g w hw ↦ hsmul g hw) s (x⁻¹ • v - 1 ⊗ₜ[L] b k) (fun i hi ↦ by
         by_cases hik : i = k
         · subst hik
           simp [← hx, hx0]
@@ -233,7 +222,7 @@ private theorem mem_span_tmul_of_basis (b : Basis ι L D)
         rw [smul_sub, smul_tmul', smul_one]
         abel
       rw [this]
-      exact sub_mem (smul_smul_mem hN g x hxv) hxv
+      exact sub_mem (hsmul g hxv) hxv
     -- Hence `x ⊗ (b k + d)` lies in `N`, and subtracting it removes the `k`-th coordinate of `v`.
     have hsub : v - x ⊗ₜ[L] (b k + d) ∈ N := by
       rw [hN', smul_sub, smul_sub, smul_inv_smul₀ hx0, smul_tmul', smul_tmul', smul_eq_mul,

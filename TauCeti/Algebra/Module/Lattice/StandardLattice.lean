@@ -12,14 +12,16 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The standard lattice of a scalar extension
 
-Let `A → B` be a map of commutative rings, both algebras over a ring `L`, and let `D` be an
+Let `A → B` be a map of commutative algebras over a commutative ring `L`, and let `D` be an
 `L`-module. The *standard lattice* of `B ⊗[L] D` is the `A`-span of the vectors `1 ⊗ d`, that is,
 the image of `A ⊗[L] D`. When `D` is a finite `L`-module and `B` is the fraction ring of `A`, it is
 a full lattice. When `A` embeds in `B` and `D` is flat, the standard lattice is the scalar extension
@@ -29,7 +31,7 @@ this reduction.
 
 ## Main definitions
 
-* `TauCeti.standardLattice`: the lattice `A ⊗ D` in `B ⊗[L] D`.
+* `TauCeti.standardLattice`: the `A`-span of the vectors `1 ⊗ d` in `B ⊗[L] D`.
 * `TauCeti.toStandardLattice`: the map `d ↦ 1 ⊗ d` from `D` to the standard lattice.
 
 ## Main results
@@ -38,6 +40,8 @@ this reduction.
   for `d` in any set spanning `D`.
 * `TauCeti.standardLattice_eq_span_baseChange`: the standard lattice is spanned by the base change
   of any basis of `D`.
+* `TauCeti.smul_mem_standardLattice`: it is stable under a monoid acting compatibly on `A` and `B`
+  and trivially on the image of `L`.
 * `TauCeti.isFullLattice_standardLattice`: over the fraction ring of `A`, it is a full lattice if
   `D` is a finite `L`-module.
 * `TauCeti.tmul_mem_standardLattice_iff`: if `L` is a field and `d ≠ 0`, the tensor `x ⊗ d` lies
@@ -65,8 +69,10 @@ section StandardLattice
 variable (L A B D : Type*) [CommRing L] [CommRing A] [CommRing B] [Algebra L B]
   [Algebra A B] [AddCommGroup D] [Module L D]
 
-/-- The standard lattice of `B ⊗[L] D`: the `A`-span of the vectors `1 ⊗ d`, that is, the image of
-`A ⊗[L] D`. -/
+/-- The standard lattice of `B ⊗[L] D`: the `A`-span of the vectors `1 ⊗ d`. If `A` is an
+`L`-algebra and `A → B` is a map of `L`-algebras, it is the image of `A ⊗[L] D`. If moreover
+`A → B` is injective and `D` is flat, it is isomorphic to `A ⊗[L] D`
+(`TauCeti.isBaseChange_toStandardLattice`). -/
 def standardLattice : Submodule A (B ⊗[L] D) :=
   Submodule.span A (Set.range fun d : D ↦ (1 : B) ⊗ₜ[L] d)
 
@@ -81,6 +87,15 @@ variable {D}
 @[simp]
 theorem one_tmul_mem_standardLattice (d : D) : (1 : B) ⊗ₜ[L] d ∈ standardLattice L A B D :=
   Submodule.subset_span ⟨d, rfl⟩
+
+variable (D) in
+/-- The standard lattice spans `B ⊗[L] D` over `B`. -/
+@[simp]
+theorem span_standardLattice :
+    Submodule.span B (standardLattice L A B D : Set (B ⊗[L] D)) = ⊤ := by
+  rw [standardLattice_eq_span, Submodule.span_span_of_tower, ← Submodule.baseChange_top,
+    ← Submodule.span_univ, Submodule.baseChange_span, Set.image_univ]
+  congr! 2
 
 variable [Algebra L A] [IsScalarTower L A B]
 
@@ -182,6 +197,25 @@ theorem toStandardLattice_mem_smul_top_iff {d : D} :
   simpa using mk_toStandardLattice_mem_span_image_iff (B := B) (J := J) (S := ⊥) (d := d)
 
 end StandardLattice
+
+section Action
+
+variable {L A B D Γ : Type*} [Monoid Γ] [CommRing L] [CommRing A] [CommRing B]
+  [Algebra L B] [Algebra A B] [AddCommGroup D] [Module L D] [MulSemiringAction Γ A]
+  [MulSemiringAction Γ B] [SMulDistribClass Γ A B] [SMulCommClass L Γ B]
+
+/-- The standard lattice is stable under a monoid `Γ` acting compatibly on `A` and `B` and trivially
+on the image of `L`. -/
+theorem smul_mem_standardLattice (g : Γ) {v : B ⊗[L] D} (hv : v ∈ standardLattice L A B D) :
+    g • v ∈ standardLattice L A B D := by
+  rw [standardLattice_eq_span] at hv ⊢
+  have := MulSemiringAction.smulDistribClass_of_isScalarTower A B Γ (B ⊗[L] D)
+  refine DistribMulAction.smul_mem_span_of_forall_smul_mem (fun v hv ↦ ?_) hv
+  obtain ⟨d, rfl⟩ := hv
+  rw [smul_tmul', smul_one]
+  exact Submodule.subset_span ⟨d, rfl⟩
+
+end Action
 
 section Field
 

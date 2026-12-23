@@ -19,7 +19,9 @@ any uniformizer. This is what makes the induced map of spectra a principal open 
 
 A group acting on a discrete valuation ring preserves its uniformizers up to units, so it moves
 each element of the fraction field by a unit of the ring
-(`IsDiscreteValuationRing.exists_smul_eq_units_smul`).
+(`IsDiscreteValuationRing.exists_smul_eq_units_smul`). In a vector space over the fraction field
+with a semilinear action, a scalar and a group element can therefore be exchanged when testing
+membership in a submodule over the ring (`IsDiscreteValuationRing.smul_smul_mem_iff`).
 -/
 
 public section
@@ -71,3 +73,14 @@ theorem IsDiscreteValuationRing.exists_smul_eq_units_smul {G R K : Type*} [Group
   refine ⟨v * u⁻¹ * w ^ n, ?_⟩
   rw [Units.smul_def u, smul_distrib_smul, hϖn, hv, ← Units.smul_def, ← Units.smul_def, smul_smul,
     smul_smul, mul_right_comm, inv_mul_cancel_right]
+
+/-- Let `V` be a vector space over the fraction field `K` of a discrete valuation ring `R`, with a
+semilinear action of a group `G`. An `R`-submodule `N` of `V` contains `x • g • v` exactly when it
+contains `g • x • v`, although `g` need not fix the scalar `x` of `K`. -/
+theorem IsDiscreteValuationRing.smul_smul_mem_iff {G R K V : Type*} [Group G] [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [MulSemiringAction G R] [MulSemiringAction G K] [SMulDistribClass G R K] [AddCommGroup V]
+    [Module R V] [Module K V] [IsScalarTower R K V] [DistribMulAction G V] [SMulDistribClass G K V]
+    {N : Submodule R V} {g : G} {x : K} {v : V} : x • g • v ∈ N ↔ g • x • v ∈ N := by
+  obtain ⟨u, hu⟩ := exists_smul_eq_units_smul (R := R) g x
+  rw [smul_distrib_smul g x v, hu, Units.smul_def, smul_assoc, N.smul_mem_iff_of_isUnit u.isUnit]

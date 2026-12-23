@@ -183,7 +183,7 @@ theorem traceFiltration_eq_span_of_basis [L.IsFullLattice K] {ι : Type*} {ϖ : 
   · rw [span_le]
     rintro _ ⟨j, hj, rfl⟩
     exact (mem_traceFiltration_iff hϖ hπ).2
-      ⟨b j, coe_mem_zpow_smul_of_le hπ b c a h hj, rfl⟩
+      ⟨b j, mem_zpow_smul_of_zpow_smul_mem hπ (h j ▸ (c j).property) hj, rfl⟩
 
 variable [L.IsFullLattice K] [M.IsFullLattice K]
 
