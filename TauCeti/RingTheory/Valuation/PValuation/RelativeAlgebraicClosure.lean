@@ -12,6 +12,7 @@ import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.PValuation.Characterization
 import TauCeti.RingTheory.Valuation.PValuation.Comap
 import TauCeti.RingTheory.Valuation.PValuation.Eisenstein
+import TauCeti.RingTheory.Valuation.PValuation.Invariants
 import TauCeti.RingTheory.Valuation.PValuation.SameRank
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 import TauCeti.RingTheory.Valuation.ValuationSubring

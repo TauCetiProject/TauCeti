@@ -41,8 +41,6 @@ root `π` of `E` with `|π - ϖ| < |ϖ|`, so `π` is again a prime element.
 
 ## Main results
 
-* `TauCeti.IsPValuation.valuation_natCast_eq_pow_ncard`: `|p| = |π| ^ e` for a generator `π` of
-  the maximal ideal of a p-valuation with ramification index `e`.
 * `TauCeti.IsPValuation.exists_span_eq_maximalIdeal_aeval_eq_zero`: if `W` is a henselian
   p-valuation and every element of `W` is congruent modulo the maximal ideal to an element of
   `K`, some prime element of `W` is a root of an Eisenstein polynomial of degree `e` over `K`.
@@ -71,28 +69,9 @@ private theorem exists_valuation_natCast_eq_pow_ncard (hW : IsPValuation p d W) 
     ∃ ϖ : L, ϖ ≠ 0 ∧ W.valuation ϖ < 1 ∧
       (∀ y : L, W.valuation y < 1 → W.valuation y ≤ W.valuation ϖ) ∧
       W.valuation (p : L) = W.valuation ϖ ^ (Set.Ico (W.valuation p) 1).ncard := by
-  have hW' : IsPValuation p d W.valuation.valuationSubring := by
-    rwa [ValuationSubring.valuationSubring_valuation]
-  obtain ⟨ϖ, hϖp, hϖ⟩ := hW'.exists_prime_span_eq_maximalIdeal
-  have hϖ0 : (ϖ : L) ≠ 0 := by exact_mod_cast hϖp.ne_zero
-  have hS : (Set.range W.valuation ∩ Set.Ico (W.valuation (p : L)) 1).Finite := by
-    rw [W.valuation_surjective.range_eq, Set.univ_inter]
-    exact hW.finite_Ico
-  have hpe := W.valuation.map_eq_pow_ncard_range_inter_Ico hϖ.symm hϖ0
-    hW.valuation_natCast_lt_one.le hS
-  rw [W.valuation_surjective.range_eq, Set.univ_inter] at hpe
-  exact ⟨ϖ, hϖ0, W.valuation.map_lt_one_of_maximalIdeal_eq_span hϖ.symm,
-    fun y hy ↦ W.valuation.map_le_of_maximalIdeal_eq_span hϖ.symm hy, hpe⟩
-
-/-- **The value of `p` at a prime element.** If `π` generates the maximal ideal of a p-valuation
-`W`, then `|p| = |π| ^ e`, where the ramification index `e` is the number of values of `W` in
-`[|p|, 1)`. -/
-theorem valuation_natCast_eq_pow_ncard (hW : IsPValuation p d W) {π : W}
-    (hπ : Ideal.span {π} = maximalIdeal W) :
-    W.valuation (p : L) = W.valuation (π : L) ^ (Set.Ico (W.valuation p) 1).ncard := by
-  obtain ⟨ϖ, -, hϖ1, hgap, hpe⟩ := exists_valuation_natCast_eq_pow_ncard hW
-  rwa [le_antisymm (W.valuation_le_of_span_eq_maximalIdeal hπ hϖ1)
-    (hgap _ (W.valuation_lt_one_of_span_eq_maximalIdeal hπ))] at hpe
+  obtain ⟨ϖ, hϖp, hϖ⟩ := hW.exists_prime_span_eq_maximalIdeal
+  exact ⟨ϖ, by exact_mod_cast hϖp.ne_zero, W.valuation_lt_one_of_span_eq_maximalIdeal hϖ,
+    fun _ ↦ W.valuation_le_of_span_eq_maximalIdeal hϖ, hW.valuation_natCast_eq_pow_ncard hϖ⟩
 
 /-- An element of `K` that is zero or of value a power of `|p|` lies in `W`. -/
 private theorem valuation_algebraMap_le_one (hp : W.valuation (p : L) < 1) {b : K}

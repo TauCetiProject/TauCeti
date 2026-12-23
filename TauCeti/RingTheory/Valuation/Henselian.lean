@@ -292,22 +292,20 @@ theorem henselianLocalRing_comap_of_algebraicClosure_eq_bot (W : ValuationSubrin
   have : IsLocalHom (algebraMap V W) := W.isLocalHom_restrict _ rfl
   -- An element of `W` integral over `V` is algebraic over `K`, hence lies in `K`.
   have : IsIntegrallyClosedIn V W := by
-    refine ⟨fun x y h ↦ Subtype.ext <| (algebraMap K L).injective <|
+    refine isIntegrallyClosedIn_iff.mpr ⟨fun x y h ↦ Subtype.ext <| (algebraMap K L).injective <|
         (coe_algebraMap_comap x).symm.trans <|
           (congrArg Subtype.val h).trans (coe_algebraMap_comap y),
-      fun {x} ↦ ⟨fun ⟨q, hq, hqx⟩ ↦ ?_, ?_⟩⟩
-    · have hcomp : (algebraMap K L).comp (algebraMap V K) = W.subtype.comp (algebraMap V W) :=
-        RingHom.ext fun _ ↦ (coe_algebraMap_comap _).symm
-      have hx : (x : L) ∈ algebraicClosure K L := by
-        refine mem_algebraicClosure_iff'.mpr ⟨q.map (algebraMap V K), hq.map _, ?_⟩
-        have h := congrArg W.subtype hqx
-        rwa [hom_eval₂, map_zero, ← hcomp, ← eval₂_map] at h
-      rw [halg, IntermediateField.mem_bot] at hx
-      obtain ⟨c, hc⟩ := hx
-      exact ⟨⟨c, by rw [mem_comap, hc]; exact x.property⟩,
-        Subtype.ext ((coe_algebraMap_comap _).trans hc)⟩
-    · rintro ⟨y, rfl⟩
-      exact isIntegral_algebraMap
+      fun {x} ⟨q, hq, hqx⟩ ↦ ?_⟩
+    have hcomp : (algebraMap K L).comp (algebraMap V K) = W.subtype.comp (algebraMap V W) :=
+      RingHom.ext fun _ ↦ (coe_algebraMap_comap _).symm
+    have hx : (x : L) ∈ algebraicClosure K L := by
+      refine mem_algebraicClosure_iff'.mpr ⟨q.map (algebraMap V K), hq.map _, ?_⟩
+      have h := congrArg W.subtype hqx
+      rwa [hom_eval₂, map_zero, ← hcomp, ← eval₂_map] at h
+    rw [halg, IntermediateField.mem_bot] at hx
+    obtain ⟨c, hc⟩ := hx
+    exact ⟨⟨c, by rw [mem_comap, hc]; exact x.property⟩,
+      Subtype.ext ((coe_algebraMap_comap _).trans hc)⟩
   exact TauCeti.HenselianLocalRing.of_isIntegrallyClosedIn V W
 
 end ValuationSubring
