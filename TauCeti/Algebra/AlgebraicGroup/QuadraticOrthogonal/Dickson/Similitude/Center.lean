@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Similitude
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Similitude.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Similitude
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # Similitudes and the centre of the even Clifford algebra
@@ -44,40 +45,13 @@ local notation "τ" => (Multiplicative.ofAdd 1 : Multiplicative (ZMod 2))
 variable {R : Type u} [CommRing R] {n : ℕ} [NeZero n] {q : QuadraticForm R (Fin (2 * n) → R)}
   (hq : IsFlatLocallySplit q) {A : Type w} [CommRing A] [Algebra R A]
 
-omit [NeZero n] in
-/-- If `(g, c) = (s h, s²)` over `B`, the automorphism of the even Clifford algebra of `(g, c)`
-becomes that of the isometry `h`. -/
-private theorem splitEvenEvenBaseChange_evenEquivOfSimilitude {B : Type*} [CommRing B] [Algebra A B]
-    (G : SplitEvenSpace A n ≃ₗ[A] SplitEvenSpace A n) (c : Aˣ)
-    (hG : ∀ v, splitEvenForm A n (G v) = c * splitEvenForm A n v)
-    (g : QuadraticMap.orthogonalGroup (splitEvenForm B n)) {s : Bˣ}
-    (hs : Units.map (algebraMap A B : A →* B) c = s ^ 2)
-    (hg : ∀ v, splitEvenSpaceBaseChange A B n (G v) =
-      (s : B) • (g : SplitEvenSpace B n ≃ₗ[B] SplitEvenSpace B n)
-        (splitEvenSpaceBaseChange A B n v))
-    (x : CliffordAlgebra.even (splitEvenForm A n)) :
-    splitEvenEvenBaseChange A B n (CliffordAlgebra.evenEquivOfSimilitude G c hG x) =
-      CliffordAlgebra.evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g)
-        (splitEvenEvenBaseChange A B n x) := by
-  have hs' : algebraMap A B ↑c⁻¹ * (s * s) = 1 := by
-    have h := congrArg Units.val hs
-    rw [Units.coe_map, Units.val_pow_eq_pow_val, pow_two] at h
-    rw [← h, MonoidHom.coe_ofClass, ← map_mul, Units.inv_mul, map_one]
-  have hcomm : (splitEvenEvenBaseChange A B n).comp
-        (CliffordAlgebra.evenEquivOfSimilitude G c hG :
-          CliffordAlgebra.even (splitEvenForm A n) →ₐ[A] _) =
-      ((CliffordAlgebra.evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) :
-          CliffordAlgebra.even (splitEvenForm B n) →ₐ[B] _).restrictScalars A).comp
-        (splitEvenEvenBaseChange A B n) := by
-    refine CliffordAlgebra.even.algHom_ext _ (CliffordAlgebra.EvenHom.ext
-      (LinearMap.ext₂ fun v w ↦ ?_))
-    simp only [CliffordAlgebra.EvenHom.compr₂_bilin, LinearMap.compr₂_apply,
-      AlgHom.toLinearMap_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      AlgHom.coe_restrictScalars', CliffordAlgebra.evenEquivOfIsometry_ι,
-      CliffordAlgebra.evenEquivOfSimilitude_ι, splitEvenEvenBaseChange_ι, map_smul,
-      QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv, hg, LinearMap.smul_apply, smul_smul]
-    rw [← algebraMap_smul B, smul_smul, hs', one_smul]
-  exact DFunLike.congr_fun hcomm x
+/-- Conjugation by `P` carries the action of `s H` to `s` times the action of `P H P⁻¹`. -/
+private theorem mulVec_scalar_mul_mulVec {m B : Type*} [Fintype m] [DecidableEq m] [CommRing B]
+    (P H : GL m B) (s : Bˣ) (y : m → B) :
+    (P : Matrix m m B) *ᵥ (((GeneralLinearGroup.scalar m s * H : GL m B) : Matrix m m B) *ᵥ y) =
+      (s : B) • (((P * H * P⁻¹ : GL m B) : Matrix m m B) *ᵥ ((P : Matrix m m B) *ᵥ y)) := by
+  rw [GeneralLinearGroup.coe_scalar_mul, smul_mulVec, mulVec_smul, mulVec_mulVec, mulVec_mulVec,
+    ← Units.val_mul, ← Units.val_mul, inv_mul_cancel_right]
 
 omit [NeZero n] in
 /-- If the similitude `p` becomes `(s h, s²)` over `B`, its action on the split even space over `B`
@@ -90,8 +64,9 @@ private theorem splitEvenSpaceBaseChange_similitude {B : Type*} [CommRing B] [Al
         ((k : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x)))
     {s : Bˣ} (h : HopfAlgebra.points (R := R)
       (H := QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q) (CommAlgCat.of R B))
-    (hk : GeneralLinearGroup.map (algebraMap A B) k = GeneralLinearGroup.scalar (Fin (2 * n)) s *
-      (QuadraticOrthogonal.pointsMulEquiv R (2 * n) q B h : GL (Fin (2 * n)) B))
+    (hk : GeneralLinearGroup.map (IsScalarTower.toAlgHom R A B : A →+* B) k =
+      GeneralLinearGroup.scalar (Fin (2 * n)) s *
+        (QuadraticOrthogonal.pointsMulEquiv R (2 * n) q B h : GL (Fin (2 * n)) B))
     (v : SplitEvenSpace A n) :
     splitEvenSpaceBaseChange A B n (G v) =
       (s : B) • (QuadraticOrthogonal.splitPointsMulEquiv R n B (QuadraticOrthogonal.splitConj
@@ -99,26 +74,19 @@ private theorem splitEvenSpaceBaseChange_similitude {B : Type*} [CommRing B] [Al
           (splitEvenSpaceBaseChange A B n v) := by
   have hmap (M : GL (Fin (2 * n)) A) (x : Fin (2 * n) → A) :
       algebraMap A B ∘ ((M : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x) =
-        ((GeneralLinearGroup.map (algebraMap A B) M : GL (Fin (2 * n)) B) :
-          Matrix (Fin (2 * n)) (Fin (2 * n)) B) *ᵥ (algebraMap A B ∘ x) :=
-    funext fun i ↦ RingHom.map_mulVec (algebraMap A B) _ x i
+        ((GeneralLinearGroup.map (IsScalarTower.toAlgHom R A B : A →+* B) M :
+          GL (Fin (2 * n)) B) : Matrix (Fin (2 * n)) (Fin (2 * n)) B) *ᵥ (algebraMap A B ∘ x) := by
+    rw [IsScalarTower.coe_toAlgHom]
+    exact funext fun i ↦ RingHom.map_mulVec (algebraMap A B) _ x i
   obtain ⟨x, rfl⟩ : ∃ x, splitFormIsometryEquiv A n
       ((P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x) = v :=
     ⟨((P⁻¹ : GL (Fin (2 * n)) A) : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ
       (splitFormIsometryEquiv A n).symm v, by
         rw [mulVec_mulVec, Units.mul_inv, one_mulVec, QuadraticMap.IsometryEquiv.apply_symm_apply]⟩
-  rw [hG, splitEvenSpaceBaseChange_splitFormIsometryEquiv,
-    splitEvenSpaceBaseChange_splitFormIsometryEquiv, hmap, hmap, hmap, hk,
-    QuadraticOrthogonal.splitPointsMulEquiv_apply,
-    QuadraticOrthogonal.coe_pointsMulEquiv_splitConj, QuadraticMap.IsometryEquiv.symm_apply_apply,
-    ← map_smul]
-  refine congrArg _ ?_
-  have hP' : GeneralLinearGroup.map ((IsScalarTower.toAlgHom R A B : A →ₐ[R] B) : A →+* B) P =
-      GeneralLinearGroup.map (algebraMap A B) P := rfl
-  rw [hP', mulVec_mulVec, mulVec_mulVec, ← Units.val_mul, ← Units.val_mul, inv_mul_cancel_right,
-    ← mul_assoc, ← GeneralLinearGroup.scalar_commute, mul_assoc, Units.val_mul _ (_ * _),
-    ← mulVec_mulVec, GeneralLinearGroup.coe_scalar, scalar_apply, ← smul_one_eq_diagonal,
-    smul_mulVec, one_mulVec]
+  simp only [hG, splitEvenSpaceBaseChange_splitFormIsometryEquiv, hmap, hk,
+    mulVec_scalar_mul_mulVec, map_smul]
+  rw [QuadraticOrthogonal.splitPointsMulEquiv_apply,
+    QuadraticOrthogonal.coe_pointsMulEquiv_splitConj, QuadraticMap.IsometryEquiv.symm_apply_apply]
 
 /-- **The Dickson invariant of a similitude is its action on the centre of the even Clifford
 algebra.** Let `P` split `q` over `A`, let `(g, c)` be a similitude of `q_A`, and let `G` be the
@@ -157,18 +125,15 @@ theorem evenEquivOfSimilitude_splitEvenCentralIdempotent {P : GL (Fin (2 * n)) A
   have hP' : IsSplitting q (GeneralLinearGroup.map (ι : A →+* B) P) := hP.map ι
   set g := QuadraticOrthogonal.splitPointsMulEquiv R n B (QuadraticOrthogonal.splitConj hP' h)
   have hd : splitEvenDickson g = ι d := by
-    have hD := congrArg (fun k ↦ k.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ))
-      (mapDomain_dicksonMap_of_eq_scalarMulPoints hq hh)
-    rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, AlgHom.mapValue_apply,
-      ofConv_toConv, AlgHom.comp_apply] at hD
-    rw [← QuadraticOrthogonal.dicksonMap_delta_eq_splitEvenDickson hq hP', ← hD]
-  have hh' := congrArg Subtype.val hh
-  rw [pointsMulEquiv_mapValue, coe_pointsSubgroupMap, coe_scalarMulPoints, Prod.ext_iff] at hh'
-  have hg (v : SplitEvenSpace A n) : splitEvenSpaceBaseChange A B n (G v) =
-      (s : B) • (g : SplitEvenSpace B n ≃ₗ[B] SplitEvenSpace B n)
-        (splitEvenSpaceBaseChange A B n v) :=
-    splitEvenSpaceBaseChange_similitude hP _ G hGp h hh'.1 v
-  have hz := splitEvenEvenBaseChange_evenEquivOfSimilitude G _ hG g hh'.2 hg
+    rw [← QuadraticOrthogonal.dicksonMap_delta_eq_splitEvenDickson hq hP',
+      map_dicksonMap_delta_of_eq_scalarMulPoints hq hh]
+  have hc := map_snd_pointsMulEquiv_of_eq_scalarMulPoints hh
+  rw [← AlgHom.toRingHom_toMonoidHom, IsScalarTower.coe_toAlgHom] at hc
+  have hz := splitEvenEvenBaseChange_evenEquivOfSimilitude G _ hG
+    (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) hc (fun v ↦ by
+      rw [QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv]
+      exact splitEvenSpaceBaseChange_similitude hP _ G hGp h
+        (map_fst_pointsMulEquiv_of_eq_scalarMulPoints hh) v)
     (splitEvenCentralIdempotent A n)
   rw [splitEvenEvenBaseChange_splitEvenCentralIdempotent,
     evenEquivOfIsometry_splitEvenCentralIdempotent, hd, ← hab] at hz

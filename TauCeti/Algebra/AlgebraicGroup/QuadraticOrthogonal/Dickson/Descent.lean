@@ -47,6 +47,8 @@ Nothing is assumed of `2`. The conjugation `g ↦ P g P⁻¹` is
   `D_q`.
 * `TauCeti.QuadraticOrthogonal.dicksonMap_splitForm`: for the split form it is `splitDicksonMap`.
 * `TauCeti.QuadraticOrthogonal.det_eq_one_sub_two_mul_dicksonMap_delta`: `det = (-1)^{D_q}`.
+* `TauCeti.QuadraticOrthogonal.mapDomain_dicksonMap_eq_one_of_eq_scalar`: scalars in `O(q)` have
+  trivial Dickson invariant.
 * `TauCeti.QuadraticOrthogonal.exists_mapDomain_dicksonMap_eq_mapValue`: `D_q` is surjective
   locally for the faithfully flat topology.
 
@@ -366,6 +368,35 @@ theorem mapDomain_dicksonMap_eq_one_iff
     BialgHom.mapDomain (A := A) (dicksonMap hq).hom p = 1 ↔
       p.ofConv ((dicksonMap hq).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) = 0 := by
   rw [ConstantGroup.zmodTwo_point_eq_one_iff, BialgHom.mapDomain_apply_apply]
+
+/-- **Scalars in `O(q)` have trivial Dickson invariant**: a point of `O(q)` whose matrix is a scalar
+lies in the kernel of `D_q`. Such a scalar has square `1`; over a ring in which `2` is not
+invertible there can be more of them than `1` and `-1`. -/
+theorem mapDomain_dicksonMap_eq_one_of_eq_scalar
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) q)
+      (CommAlgCat.of R A)) {s : Aˣ}
+    (hp : (pointsMulEquiv R (2 * n) q A p : GL (Fin (2 * n)) A) =
+      GeneralLinearGroup.scalar (Fin (2 * n)) s) :
+    BialgHom.mapDomain (A := A) (dicksonMap hq).hom p = 1 := by
+  rw [mapDomain_dicksonMap_eq_one_iff]
+  obtain ⟨P, hP⟩ := exists_isSplitting_cover A hq
+  let ι : A →ₐ[R] A ⊗[R] Cover hq := IsScalarTower.toAlgHom R A _
+  have hι : Function.Injective ι := FaithfulSMul.algebraMap_injective A (A ⊗[R] Cover hq)
+  apply hι
+  have h := dicksonMap_delta_eq_splitEvenDickson hq hP
+    (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q) ι p)
+  -- a scalar matrix is its own conjugate by the splitting `P`
+  have hconj : (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) (A ⊗[R] Cover hq)
+      (splitConj hP (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q) ι p)) :
+        GL (Fin (2 * n)) (A ⊗[R] Cover hq)) =
+      GeneralLinearGroup.scalar (Fin (2 * n)) (Units.map (ι : A →+* A ⊗[R] Cover hq) s) := by
+    rw [coe_pointsMulEquiv_splitConj, coe_pointsMulEquiv_mapValue, hp,
+      GeneralLinearGroup.map_scalar, ← GeneralLinearGroup.scalar_commute, mul_assoc,
+      mul_inv_cancel, mul_one]
+  rw [splitEvenDickson_eq_zero_of_eq_smul (s := ι s) _ fun v ↦ by
+    rw [splitPointsMulEquiv_apply, hconj]
+    simp, AlgHom.mapValue_apply] at h
+  exact h.trans (map_zero ι).symm
 
 /-- Over an algebra which splits `q`, every point of `ℤ/2ℤ` is a value of `D_q`. -/
 theorem _root_.QuadraticForm.IsSplitting.mapDomain_dicksonMap_surjective

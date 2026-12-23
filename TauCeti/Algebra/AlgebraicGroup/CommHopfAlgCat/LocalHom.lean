@@ -33,6 +33,10 @@ describes `r` everywhere, and multiplicativity can be checked after faithfully f
 ## References
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, for faithfully flat descent.
+
+The argument generalizes the descent of the Dickson invariant of a flat-locally split quadratic form
+in `TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Descent`, which treats one point at a
+time.
 -/
 
 public section
@@ -168,40 +172,25 @@ theorem exists_forall_mapDomain_eq_of_local
   rw [← toConv_ofConv k₀, ← hf] at hk₀
   have hloc {A : Type u} [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)) :=
     exists_injective_map map hk₀ p
-  let F (A : Type u) [CommRing A] [Algebra R A] :
-      HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A) →*
-        HopfAlgebra.points (R := R) (H := K) (CommAlgCat.of R A) :=
-    MonoidHom.mk' (fun p ↦ toConv (p.ofConv.comp f)) (toConv_mul_comp map unique mul hloc)
-  have hF {A : Type u} [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)) :
-      F A p = toConv (p.ofConv.comp f) := rfl
-  have hFmap {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B)
-      (p : WithConv (H →ₐ[R] A)) :
-      F B (AlgHom.mapValue (H := H) φ p) = AlgHom.mapValue (H := K) φ (F A p) := by
-    rw [hF, hF, AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv,
-      AlgHom.comp_assoc]
-  let α : HopfAlgebra.pointsFunctor.{u, u, u} (R := R) (H := H) ⟶
-      HopfAlgebra.pointsFunctor (R := R) (H := K) :=
-    { app := fun A ↦ GrpCat.ofHom (F A)
-      naturality := fun A B φ ↦ by
-        ext p
-        -- Evaluate categorical composition before rewriting the functor's action on points.
-        change F B ((HopfAlgebra.pointsFunctor.map φ) p) =
-          (HopfAlgebra.pointsFunctor.map φ) (F A p)
-        exact (congrArg (F B) (HopfAlgebra.pointsFunctor_map_eq_mapValue φ p)).trans
-          ((hFmap φ.hom p).trans (HopfAlgebra.pointsFunctor_map_eq_mapValue φ (F A p)).symm) }
-  refine ⟨homOfPointsMap α, fun A _ _ p k hpk ↦ ?_⟩
-  have h : BialgHom.mapDomain (A := A) (homOfPointsMap α).hom p = F A p :=
-    congrArg (fun β ↦ β.app (CommAlgCat.of R A) p) (mapPointsFunctor_homOfPointsMap α)
-  rw [h, hF]
-  obtain ⟨C, _, _, φ, hφ, hC⟩ := hloc p
-  exact AlgHom.mapValue_injective (H := K) hφ (unique hC (map φ hpk))
+  let φ : K →ₐc[R] H := .ofAlgHom f
+    (by
+      -- the counit is the identity point, and composition with `f` is multiplicative on points
+      have h := toConv_mul_comp map unique mul hloc (1 : WithConv (H →ₐ[R] R)) 1
+      rw [mul_one] at h
+      simpa only [Bialgebra.ofConv_one_eq_counitAlgHom, toConv_ofConv] using
+        congrArg ofConv (mul_eq_left.mp h.symm))
+    (AlgHom.map_comp_comulAlgHom_of_mul f (toConv_mul_comp map unique mul hloc))
+  refine ⟨_root_.CommHopfAlgCat.ofHom φ, fun A _ _ p k hpk ↦ ?_⟩
+  obtain ⟨C, _, _, ψ, hψ, hC⟩ := hloc p
+  rw [BialgHom.mapDomain_apply]
+  exact AlgHom.mapValue_injective (H := K) hψ (unique hC (map ψ hpk))
 
 /-- **Uniqueness of a homomorphism given locally**: two homomorphisms `Spec H → Spec K` which agree
 on every point at which `r` is defined are equal, if `r` is defined at the generic point of `Spec H`
-over a faithfully flat `H`-algebra. -/
+over an `H`-algebra into which `H` injects, for instance a faithfully flat one. -/
 theorem eq_of_forall_mapDomain_eq_of_local
     (generic : ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B) (_ : Algebra H B)
-      (_ : IsScalarTower R H B) (_ : Module.FaithfullyFlat H B) (k : WithConv (K →ₐ[R] B)),
+      (_ : IsScalarTower R H B) (_ : FaithfulSMul H B) (k : WithConv (K →ₐ[R] B)),
       r B (toConv (IsScalarTower.toAlgHom R H B)) k)
     {f f' : K ⟶ H}
     (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A))

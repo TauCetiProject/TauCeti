@@ -50,6 +50,7 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 * `TauCeti.isIdempotentElem_splitEvenDickson`: the Dickson invariant is an idempotent.
 * `TauCeti.splitEvenDickson_mul` and `TauCeti.splitEvenDickson_one`: it is a homomorphism to
   `ℤ/2ℤ`, written additively on idempotents.
+* `TauCeti.splitEvenDickson_eq_zero_of_eq_smul`: scalars have Dickson invariant `0`.
 * `TauCeti.splitEvenDickson_of_splitEvenSpaceBaseChange`: compatibility with base change.
 * `TauCeti.splitEvenDickson_splitEvenSwap`: the swap `sⱼ` (`TauCeti.splitEvenSwap`) has Dickson
   invariant `1`.
@@ -206,6 +207,25 @@ theorem splitEvenDickson_mul (g h : QuadraticMap.orthogonalGroup (splitEvenForm 
 theorem splitEvenDickson_one : splitEvenDickson (1 : QuadraticMap.orthogonalGroup q) = 0 := by
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1)
   simp
+
+/-- **Scalars have Dickson invariant `0`**: an orthogonal automorphism of the split form which is
+multiplication by a scalar acts trivially on the even Clifford algebra. The scalar has square `1`;
+where `2` is not invertible it need not be `1` or `-1`, even over a connected base. -/
+theorem splitEvenDickson_eq_zero_of_eq_smul {s : R} (g : QuadraticMap.orthogonalGroup q)
+    (hg : ∀ v, (g : V ≃ₗ[R] V) v = s • v) : splitEvenDickson g = 0 := by
+  -- `g` preserves the value `1` of the form at `(δ₀*, δ₀)`
+  have hs : s * s = 1 := by
+    have h := QuadraticMap.mem_orthogonalGroup_iff.mp g.property
+      (LinearMap.proj (0 : Fin n), Pi.single (0 : Fin n) 1)
+    rw [hg, QuadraticMap.map_smul] at h
+    simpa using h
+  apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1)
+  rw [← evenEquivOfSimilitude_one, evenEquivOfSimilitude_eq_refl (s := ⟨s, s, hs, hs⟩)]
+  · simp
+  · intro v
+    rw [QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
+      QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv, hg]
+  · exact Units.ext (by simp [pow_two, hs])
 
 variable (R n) in
 /-- **The kernel of the Dickson invariant**: the orthogonal automorphisms of the split form with

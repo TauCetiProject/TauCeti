@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Similitude
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Similitude.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal
 
 /-!
@@ -17,8 +17,10 @@ the Dickson invariant of similitudes `GO(q) → ℤ/2ℤ` (`TauCeti.QuadraticSim
 closed normal subgroup scheme of `GO(q)`. Nothing is assumed of `2`.
 
 It contains the scalars, and its intersection with `O(q)` is `SO(q)`. The determinant of a point
-`(g, c)` of `GSO(q)` is `c^n`. Where `2` is not a zero divisor this condition characterizes
-`GSO(q)`; where `2 = 0` every similitude satisfies it.
+`(g, c)` of `GSO(q)` is `c^n`. If `2` is not a zero divisor in an `R`-algebra `A`, this condition
+characterizes the points of `GSO(q)` with values in `A`; if `2 = 0` in `A`, every similitude over
+`A` satisfies it. So `GSO(q)` is the closed subgroup scheme `det g = c^n` of `GO(q)` over the locus
+where `2` is invertible, but not in general.
 
 ## Main definitions
 
@@ -38,13 +40,18 @@ It contains the scalars, and its intersection with `O(q)` is `SO(q)`. The determ
   `GSO(q)` contains the scalars.
 * `TauCeti.QuadraticSimilitude.det_eq_pow_of_mem_quotientPointsSubgroup_dicksonKernelHopfIdeal` and
   `TauCeti.QuadraticSimilitude.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff_det_eq_pow`:
-  the determinant on `GSO(q)`, and the description of `GSO(q)` by the determinant where `2` is not a
-  zero divisor.
+  the determinant on `GSO(q)`, and the description by the determinant of the points of `GSO(q)` with
+  values in an algebra in which `2` is not a zero divisor.
 
 ## References
 
 * B. Conrad, *Reductive group schemes*, Appendix C, §§C.2 and C.3, for the Dickson invariant and
   the special orthogonal group scheme of a nondegenerate quadratic space of even rank.
+
+The construction of the kernel and of its points follows the one of `SO(q)` in
+`TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.SpecialOrthogonal`
+(`TauCeti.QuadraticOrthogonal.dicksonKernelHopfIdeal`,
+`TauCeti.QuadraticOrthogonal.dicksonKernelPointsMulEquiv`), with `O(q)` replaced by `GO(q)`.
 -/
 
 public section
@@ -141,8 +148,9 @@ theorem det_eq_pow_of_mem_quotientPointsSubgroup_dicksonKernelHopfIdeal
   rw [mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff] at hp
   rw [det_eq_pow_mul_one_sub_two_mul_dicksonMap_delta hq, hp, mul_zero, sub_zero, mul_one]
 
-/-- **Where `2` is not a zero divisor, `GSO(q)` is the locus `det g = c^n` in `GO(q)`.** In
-particular this holds over every `R`-algebra in which `2` is invertible. -/
+/-- **The points of `GSO(q)` with values in an algebra in which `2` is not a zero divisor** are the
+similitudes `(g, c)` with `det g = c^n`. In particular this holds for the values in every
+`R`-algebra in which `2` is invertible. -/
 theorem mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff_det_eq_pow
     (h2 : IsLeftRegular (2 : A)) :
     p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) ↔

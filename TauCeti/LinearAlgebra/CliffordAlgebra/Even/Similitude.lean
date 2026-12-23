@@ -5,24 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.BaseChange
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Scaling
 
 /-!
-# The automorphism of the even Clifford algebra of a similitude
+# The isomorphism of even Clifford algebras of a similitude
 
-Let `Q` be a quadratic form on a module `M` over a commutative ring `R`. A similitude of `Q` with
-multiplier `c ∈ Rˣ` is a linear automorphism `g` of `M` with `Q(g v) = c Q(v)`. It need not act on
-the Clifford algebra of `Q`, but it acts on the even Clifford algebra by
+Let `Q₁` and `Q₂` be quadratic forms on modules `M₁` and `M₂` over a commutative ring `R`. A
+similitude from `Q₁` to `Q₂` with multiplier `c ∈ Rˣ` is a linear isomorphism `g : M₁ ≃ M₂` with
+`Q₂(g v) = c Q₁(v)`. It need not induce a map between the Clifford algebras, but it induces an
+isomorphism of the even Clifford algebras by
 
 `v w ↦ c⁻¹ g(v) g(w)`,
 
-since `c⁻¹ g(v) g(v) = c⁻¹ Q(g v) = Q(v)`. This is `CliffordAlgebra.evenEquivOfSimilitude`: the
-composite of the isomorphism `C₀(Q) ≃ C₀(c Q)` (`TauCeti.CliffordAlgebra.evenEquivEvenSMul`) with
-the isomorphism induced by `g`, an isometry from `c Q` to `Q`.
+since `c⁻¹ g(v) g(v) = c⁻¹ Q₂(g v) = Q₁(v)`. This is `CliffordAlgebra.evenEquivOfSimilitude`: the
+composite of the isomorphism `C₀(Q₁) ≃ C₀(c Q₁)` (`TauCeti.CliffordAlgebra.evenEquivEvenSMul`) with
+the isomorphism induced by `g`, an isometry from `c Q₁` to `Q₂`. In particular the similitudes of a
+quadratic form act on its even Clifford algebra.
 
 ## Main definitions
 
-* `CliffordAlgebra.evenEquivOfSimilitude`: the automorphism of `C₀(Q)` attached to a similitude.
+* `CliffordAlgebra.evenEquivOfSimilitude`: the isomorphism `C₀(Q₁) ≃ C₀(Q₂)` attached to a
+  similitude.
 
 ## Main results
 
@@ -32,6 +36,7 @@ the isomorphism induced by `g`, an isometry from `c Q` to `Q`.
 * `CliffordAlgebra.evenEquivOfSimilitude_trans`: compatibility with composition.
 * `CliffordAlgebra.evenEquivOfSimilitude_eq_of_eq_smul` and
   `CliffordAlgebra.evenEquivOfSimilitude_eq_refl`: scalars act trivially.
+* `TauCeti.evenBaseChange_evenEquivOfSimilitude`: compatibility with base change, up to scalars.
 
 ## References
 
@@ -43,64 +48,63 @@ public section
 
 namespace CliffordAlgebra
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
+variable {R M₁ M₂ M₃ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂] [AddCommGroup M₃] [Module R M₃] {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂}
+  {Q₃ : QuadraticForm R M₃}
 
-/-- A similitude of `Q` with multiplier `c` is an isometry from `c Q` to `Q`. -/
-private def similitudeIsometryEquiv (g : M ≃ₗ[R] M) (c : Rˣ) (h : ∀ v, Q (g v) = c * Q v) :
-    ((c : R) • Q).IsometryEquiv Q :=
+/-- A similitude from `Q₁` to `Q₂` with multiplier `c` is an isometry from `c Q₁` to `Q₂`. -/
+private def similitudeIsometryEquiv (g : M₁ ≃ₗ[R] M₂) (c : Rˣ) (h : ∀ v, Q₂ (g v) = c * Q₁ v) :
+    ((c : R) • Q₁).IsometryEquiv Q₂ :=
   { g with map_app' := h }
 
-/-- **The automorphism of the even Clifford algebra attached to a similitude** `g` with multiplier
-`c`: it sends `v w` to `c⁻¹ g(v) g(w)`. -/
-noncomputable def evenEquivOfSimilitude (g : M ≃ₗ[R] M) (c : Rˣ) (h : ∀ v, Q (g v) = c * Q v) :
-    even Q ≃ₐ[R] even Q :=
-  (TauCeti.CliffordAlgebra.evenEquivEvenSMul Q c).trans
-    (evenEquivOfIsometry (similitudeIsometryEquiv g c h))
-
-/-- The automorphism attached to a similitude sends `v w` to `c⁻¹ g(v) g(w)`. -/
-@[simp]
-theorem evenEquivOfSimilitude_ι (g : M ≃ₗ[R] M) (c : Rˣ) (h : ∀ v, Q (g v) = c * Q v) (v w : M) :
-    evenEquivOfSimilitude g c h ((even.ι Q).bilin v w) =
-      (↑c⁻¹ : R) • (even.ι Q).bilin (g v) (g w) := by
-  rw [evenEquivOfSimilitude, AlgEquiv.trans_apply,
-    TauCeti.CliffordAlgebra.evenEquivEvenSMul_ι, map_smul, evenEquivOfIsometry_ι]
+private theorem similitudeIsometryEquiv_apply (g : M₁ ≃ₗ[R] M₂) (c : Rˣ)
+    (h : ∀ v, Q₂ (g v) = c * Q₁ v) (v : M₁) : similitudeIsometryEquiv g c h v = g v :=
   rfl
 
-/-- Two automorphisms of the even Clifford algebra which agree on products of two vectors are
-equal. -/
-private theorem evenEquiv_ext {e e' : even Q ≃ₐ[R] even Q}
-    (h : ∀ v w, e ((even.ι Q).bilin v w) = e' ((even.ι Q).bilin v w)) : e = e' := by
-  have h' : (e : even Q →ₐ[R] even Q) = e' :=
-    even.algHom_ext Q (EvenHom.ext (LinearMap.ext₂ fun v w ↦ h v w))
-  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun h' x
+/-- **The isomorphism of even Clifford algebras attached to a similitude** `g` with multiplier
+`c`: it sends `v w` to `c⁻¹ g(v) g(w)`. -/
+noncomputable def evenEquivOfSimilitude (g : M₁ ≃ₗ[R] M₂) (c : Rˣ)
+    (h : ∀ v, Q₂ (g v) = c * Q₁ v) : even Q₁ ≃ₐ[R] even Q₂ :=
+  (TauCeti.CliffordAlgebra.evenEquivEvenSMul Q₁ c).trans
+    (evenEquivOfIsometry (similitudeIsometryEquiv g c h))
 
-/-- A similitude with multiplier `1` is an isometry, and its automorphism of the even Clifford
-algebra is the one induced by functoriality. -/
-theorem evenEquivOfSimilitude_one (e : Q.IsometryEquiv Q) :
+/-- The isomorphism attached to a similitude sends `v w` to `c⁻¹ g(v) g(w)`. -/
+@[simp]
+theorem evenEquivOfSimilitude_ι (g : M₁ ≃ₗ[R] M₂) (c : Rˣ) (h : ∀ v, Q₂ (g v) = c * Q₁ v)
+    (v w : M₁) :
+    evenEquivOfSimilitude g c h ((even.ι Q₁).bilin v w) =
+      (↑c⁻¹ : R) • (even.ι Q₂).bilin (g v) (g w) := by
+  rw [evenEquivOfSimilitude, AlgEquiv.trans_apply,
+    TauCeti.CliffordAlgebra.evenEquivEvenSMul_ι, map_smul, evenEquivOfIsometry_ι,
+    similitudeIsometryEquiv_apply, similitudeIsometryEquiv_apply]
+
+/-- A similitude with multiplier `1` is an isometry, and its isomorphism of even Clifford algebras
+is the one induced by functoriality. -/
+@[simp]
+theorem evenEquivOfSimilitude_one (e : Q₁.IsometryEquiv Q₂) :
     evenEquivOfSimilitude e.toLinearEquiv 1 (fun v ↦ by simp) = evenEquivOfIsometry e :=
-  evenEquiv_ext fun v w ↦ by
-    rw [evenEquivOfSimilitude_ι, evenEquivOfIsometry_ι, inv_one, Units.val_one, one_smul]
-    rfl
+  even.algEquiv_ext fun v w ↦ by
+    rw [evenEquivOfSimilitude_ι, evenEquivOfIsometry_ι, inv_one, Units.val_one, one_smul,
+      QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
 
-/-- The automorphism attached to a composite of similitudes is the composite of the
-automorphisms. -/
-theorem evenEquivOfSimilitude_trans (g g' : M ≃ₗ[R] M) (c c' : Rˣ) (h : ∀ v, Q (g v) = c * Q v)
-    (h' : ∀ v, Q (g' v) = c' * Q v) :
+/-- The composite of the isomorphisms attached to two similitudes is the isomorphism attached to
+their composite. -/
+@[simp]
+theorem evenEquivOfSimilitude_trans (g : M₁ ≃ₗ[R] M₂) (g' : M₂ ≃ₗ[R] M₃) (c c' : Rˣ)
+    (h : ∀ v, Q₂ (g v) = c * Q₁ v) (h' : ∀ v, Q₃ (g' v) = c' * Q₂ v) :
     (evenEquivOfSimilitude g c h).trans (evenEquivOfSimilitude g' c' h') =
       evenEquivOfSimilitude (g.trans g') (c' * c)
         (fun v ↦ by rw [LinearEquiv.trans_apply, h', h, Units.val_mul, mul_assoc]) :=
-  evenEquiv_ext fun v w ↦ by
-    rw [AlgEquiv.trans_apply, evenEquivOfSimilitude_ι, map_smul, evenEquivOfSimilitude_ι,
-      evenEquivOfSimilitude_ι, smul_smul, mul_inv, Units.val_mul, mul_comm (↑c⁻¹ : R)]
-    simp only [LinearEquiv.trans_apply]
+  even.algEquiv_ext fun v w ↦ by
+    simp [smul_smul, mul_comm]
 
 /-- **Scalars act trivially on the even Clifford algebra**: a similitude `g'` which is `s` times a
-similitude `g` gives the same automorphism as `g`. -/
-theorem evenEquivOfSimilitude_eq_of_eq_smul {g g' : M ≃ₗ[R] M} {c c' s : Rˣ}
-    (hg : ∀ v, g' v = (s : R) • g v) (hc : c' = s ^ 2 * c) (h : ∀ v, Q (g v) = c * Q v)
-    (h' : ∀ v, Q (g' v) = c' * Q v) :
+similitude `g` gives the same isomorphism as `g`. -/
+theorem evenEquivOfSimilitude_eq_of_eq_smul {g g' : M₁ ≃ₗ[R] M₂} {c c' s : Rˣ}
+    (hg : ∀ v, g' v = (s : R) • g v) (hc : c' = s ^ 2 * c) (h : ∀ v, Q₂ (g v) = c * Q₁ v)
+    (h' : ∀ v, Q₂ (g' v) = c' * Q₁ v) :
     evenEquivOfSimilitude g' c' h' = evenEquivOfSimilitude g c h :=
-  evenEquiv_ext fun v w ↦ by
+  even.algEquiv_ext fun v w ↦ by
     have hs : (↑c'⁻¹ : R) * (s * s) = ↑c⁻¹ := by
       rw [← Units.val_mul, ← Units.val_mul, hc]
       congr 1
@@ -109,13 +113,52 @@ theorem evenEquivOfSimilitude_eq_of_eq_smul {g g' : M ≃ₗ[R] M} {c c' s : Rˣ
     rw [hs]
 
 /-- The similitude `v ↦ s v`, with multiplier `s²`, acts trivially on the even Clifford algebra. -/
-theorem evenEquivOfSimilitude_eq_refl {g : M ≃ₗ[R] M} {c s : Rˣ} (hg : ∀ v, g v = (s : R) • v)
-    (hc : c = s ^ 2) (h : ∀ v, Q (g v) = c * Q v) :
-    evenEquivOfSimilitude g c h = AlgEquiv.refl :=
-  evenEquiv_ext fun v w ↦ by
-    have hs : (↑c⁻¹ : R) * (s * s) = 1 := by
-      rw [← Units.val_mul, ← Units.val_mul, hc, pow_two, inv_mul_cancel, Units.val_one]
-    simp only [evenEquivOfSimilitude_ι, hg, map_smul, LinearMap.smul_apply, smul_smul]
-    rw [hs, one_smul, AlgEquiv.coe_refl, id_eq]
+theorem evenEquivOfSimilitude_eq_refl {g : M₁ ≃ₗ[R] M₁} {c s : Rˣ} (hg : ∀ v, g v = (s : R) • v)
+    (hc : c = s ^ 2) (h : ∀ v, Q₁ (g v) = c * Q₁ v) :
+    evenEquivOfSimilitude g c h = AlgEquiv.refl := by
+  rw [evenEquivOfSimilitude_eq_of_eq_smul (g := (QuadraticMap.IsometryEquiv.refl Q₁).toLinearEquiv)
+    (c := 1) hg (by rw [hc, mul_one]) (fun v ↦ by simp) h, evenEquivOfSimilitude_one,
+    evenEquivOfIsometry_refl]
 
 end CliffordAlgebra
+
+namespace TauCeti
+
+open _root_.CliffordAlgebra
+
+variable {R S M₁ M₂ N₁ N₂ : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+  [AddCommGroup N₁] [Module S N₁] [Module R N₁] [IsScalarTower R S N₁]
+  [AddCommGroup N₂] [Module S N₂] [Module R N₂] [IsScalarTower R S N₂]
+  {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂}
+  {P₁ : QuadraticForm S N₁} {P₂ : QuadraticForm S N₂}
+
+/-- **The isomorphism attached to a similitude is compatible with base change, up to scalars.** If
+the similitude `G` over `R`, with multiplier `c`, becomes `s` times the similitude `g` over `S`,
+with multiplier `d`, then the isomorphism of even Clifford algebras attached to `G` becomes the one
+attached to `g`. -/
+theorem evenBaseChange_evenEquivOfSimilitude {f₁ : M₁ →ₗ[R] N₁} {f₂ : M₂ →ₗ[R] N₂}
+    (hf₁ : ∀ m, P₁ (f₁ m) = algebraMap R S (Q₁ m)) (hf₂ : ∀ m, P₂ (f₂ m) = algebraMap R S (Q₂ m))
+    (G : M₁ ≃ₗ[R] M₂) (c : Rˣ) (hG : ∀ v, Q₂ (G v) = c * Q₁ v)
+    (g : N₁ ≃ₗ[S] N₂) (d : Sˣ) (hg : ∀ v, P₂ (g v) = d * P₁ v) {s : Sˣ}
+    (hs : Units.map (algebraMap R S : R →* S) c = s ^ 2 * d)
+    (hGg : ∀ v, f₂ (G v) = (s : S) • g (f₁ v)) (x : even Q₁) :
+    evenBaseChange f₂ hf₂ (evenEquivOfSimilitude G c hG x) =
+      evenEquivOfSimilitude g d hg (evenBaseChange f₁ hf₁ x) := by
+  have hs' : algebraMap R S ↑c⁻¹ * (s * s) = ↑d⁻¹ := by
+    have h : Units.map (algebraMap R S : R →* S) c⁻¹ * (s * s) = d⁻¹ := by
+      rw [map_inv, hs]
+      group
+    simpa using congrArg Units.val h
+  have hcomm : (evenBaseChange f₂ hf₂).comp
+        (evenEquivOfSimilitude G c hG : even Q₁ →ₐ[R] even Q₂) =
+      ((evenEquivOfSimilitude g d hg : even P₁ →ₐ[S] even P₂).restrictScalars R).comp
+        (evenBaseChange f₁ hf₁) := by
+    refine even.algHom_ext _ (EvenHom.ext (LinearMap.ext₂ fun v w ↦ ?_))
+    simp only [EvenHom.compr₂_bilin, LinearMap.compr₂_apply, AlgHom.toLinearMap_apply,
+      AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.coe_restrictScalars',
+      evenEquivOfSimilitude_ι, evenBaseChange_ι, map_smul, hGg, LinearMap.smul_apply, smul_smul]
+    rw [← algebraMap_smul S, smul_smul, hs']
+  exact DFunLike.congr_fun hcomm x
+
+end TauCeti
