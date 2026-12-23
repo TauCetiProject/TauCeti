@@ -11,6 +11,7 @@ import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.ConnectedComponents
@@ -58,6 +59,9 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
 
 * `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition.
 * `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_star_mem`: `𝔤 = 𝔭 ⊕ 𝔨`.
+* `Subgroup.transpose_mem_linearLieSubalgebra_l2_opNorm`,
+  `Subgroup.sub_transpose_mem_linearLieSubalgebra_inf_unitarySubgroup`: for transpose-stable `G` and
+  `X ∈ 𝔤`, the transpose `Xᵀ` lies in `𝔤` and `X - Xᵀ` in the Lie algebra of `K`.
 * `Subgroup.hasCentralRadical_linearLieSubalgebra_l2_opNorm`: `𝔤` is reductive. For a self-adjoint
   linear group, `Subgroup.IsSelfAdjointLinearGroup.isCompl_center_derivedSeries` and
   `Subgroup.IsSelfAdjointLinearGroup.isSemisimple_derivedSeries` give `𝔤 = Z(𝔤) ⊕ [𝔤, 𝔤]` with
@@ -136,6 +140,25 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_star_mem (hG : ∀ g ∈ G, 
     exact Prod.ext (congrArg (fun Y : θ.cartanP ↦ ((Y : G.linearLieSubalgebra) : Matrix m m ℝ)) h1)
       (congrArg (fun Y : θ.toLieHom.fixedSubalgebra.toSubmodule ↦
         ((Y : G.linearLieSubalgebra) : Matrix m m ℝ)) h2)
+
+/-- The Lie algebra of a transpose-stable subgroup of `GL m ℝ` is stable under transposition. For
+the `ℓ∞` operator norm on matrices this is `Subgroup.transpose_mem_linearLieSubalgebra`; here the
+norm is the `ℓ²` operator norm. -/
+theorem transpose_mem_linearLieSubalgebra_l2_opNorm (hG : ∀ g ∈ G, star g ∈ G)
+    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieSubalgebra) : Xᵀ ∈ G.linearLieSubalgebra := by
+  have h := star_mem_linearLieSubalgebra hG hX
+  rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+
+/-- For an element `X` of the Lie algebra of a transpose-stable subgroup `G` of `GL m ℝ`, the skew
+matrix `X - Xᵀ`, which is twice the skew part of `X`, lies in the Lie algebra of `K = G ∩ O(m)`. -/
+theorem sub_transpose_mem_linearLieSubalgebra_inf_unitarySubgroup (hG : ∀ g ∈ G, star g ∈ G)
+    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieSubalgebra) :
+    X - Xᵀ ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra :=
+  mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
+    ⟨mem_linearLieSubalgebra_iff.1
+      (sub_mem hX (transpose_mem_linearLieSubalgebra_l2_opNorm hG hX)), by
+      rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_sub,
+        transpose_transpose, neg_sub]⟩)
 
 /-- **The Lie algebra of a transpose-stable subgroup of `GL m ℝ` is reductive**: its radical
 is its centre. For the `ℓ∞` operator norm on matrices this is
