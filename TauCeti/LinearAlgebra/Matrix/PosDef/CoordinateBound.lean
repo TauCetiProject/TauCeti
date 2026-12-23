@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Data.Matrix.DotProduct
 
@@ -147,7 +148,7 @@ theorem PosDef.intCast_dotProduct_col_self_le_mul_trace_inv {Q : Matrix m m ℤ}
     {P : Matrix m n ℤ} {Q' : Matrix n n ℤ} (hP : Pᵀ * Q * P = Q') (i : n) :
     ((P.col i ⬝ᵥ P.col i : ℤ) : ℚ) ≤ Q' i i * (Q.map (Int.cast : ℤ → ℚ))⁻¹.trace := by
   simpa [dotProduct] using
-    (TauCeti.Matrix.posDef_map_intCast hQ).dotProduct_col_self_le_mul_trace_inv
+    (Matrix.posDef_map_intCast_iff (K := ℚ).2 hQ).dotProduct_col_self_le_mul_trace_inv
       (P := P.map (↑)) (Q' := Q'.map (↑))
       (by rw [← hP, map_mul_intCast, map_mul_intCast, transpose_map]) i
 
@@ -159,7 +160,7 @@ theorem intCast_dotProduct_col_self_le_mul_trace_inv_of_posDef_neg {Q : Matrix m
     ((P.col i ⬝ᵥ P.col i : ℤ) : ℚ) ≤ Q' i i * (Q.map (Int.cast : ℤ → ℚ))⁻¹.trace := by
   have hQ' : (-Q.map (Int.cast : ℤ → ℚ)).PosDef := by
     rw [← Matrix.map_neg _ fun a ↦ Int.cast_neg a]
-    exact TauCeti.Matrix.posDef_map_intCast hQ
+    exact Matrix.posDef_map_intCast_iff.2 hQ
   simpa [dotProduct] using dotProduct_col_self_le_mul_trace_inv_of_posDef_neg hQ'
     (P := P.map (↑)) (Q' := Q'.map (↑))
     (by rw [← hP, map_mul_intCast, map_mul_intCast, transpose_map]) i

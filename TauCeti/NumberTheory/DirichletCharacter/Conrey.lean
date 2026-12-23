@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
-public import TauCeti.Data.ZMod.Divisibility
+public import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.Data.ZMod.OrderOf
 import TauCeti.RingTheory.ZMod.UnitsTwoPow
 

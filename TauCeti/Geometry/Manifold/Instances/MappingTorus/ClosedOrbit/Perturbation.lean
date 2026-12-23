@@ -174,6 +174,29 @@ theorem intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy :
       intTimePeriodHom ψ :=
   AddMonoidHom.ext <| intTimePeriodHom_singularHomologyMap_of_forall_proj_eq _ fun _ ↦ by simp
 
+/-- The class of a closed orbit of period `n` of `ψ`, carried to `H₁(Y_φ; ℤ)` by the inverse of the
+diffeomorphism `Y_φ ≃ Y_ψ` induced by a diffeotopy `Φ` with `ψ ∘ Φ₁ = φ`, has integral time period
+`n`. -/
+theorem intTimePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass {n : ℕ}
+    {x : M} (hx : IsPeriodicPt ψ n x) :
+    intTimePeriodHom φ (ContinuousMap.singularHomologyMap ℤ 1
+      (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
+        (closedOrbitHomologyClass hx)) = n := by
+  rw [← intTimePeriodHom_closedOrbitHomologyClass hx,
+    ← intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy Φ hΦ, AddMonoidHom.comp_apply,
+    LinearMap.toAddMonoidHom_coe]
+
+/-- The class of a closed orbit of period `n` of `ψ`, carried to `H₁(Y_φ; ℤ)` by the inverse of the
+diffeomorphism `Y_φ ≃ Y_ψ` induced by a diffeotopy `Φ` with `ψ ∘ Φ₁ = φ`, has time period `n`. -/
+theorem timePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass {n : ℕ}
+    {x : M} (hx : IsPeriodicPt ψ n x) :
+    timePeriodHom φ (ContinuousMap.singularHomologyMap ℤ 1
+      (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
+        (closedOrbitHomologyClass hx)) = n := by
+  rw [← intCast_intTimePeriodHom,
+    intTimePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ hx,
+    Int.cast_natCast]
+
 variable {ι : Type*} {x : ι → M} {d : ι → ℕ}
   (hfin : ∀ n, 0 < n → (ptsOfPeriod ψ n).Finite) (hxd : ∀ i, IsPeriodicPt ψ (d i) (x i))
   (hd : ∀ i, 0 < d i) (hrep : ∀ y ∈ periodicPts ψ, ∃! i, ∃ j, (⇑ψ)^[j] (x i) = y)

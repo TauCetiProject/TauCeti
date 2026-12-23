@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Tactic.Module
 import TauCeti.MeasureTheory.Function.Lp.CellAverage
 
@@ -189,6 +190,15 @@ theorem dyadicGridIndex_def (b : ℤ → ℝ) (k : ℤ) (x : ℝ) :
     dyadicGridIndex b k x = ⌊(x - b k) * (2 : ℝ) ^ k⌋ :=
   (rfl)
 
+/-- The cell-index map of any shifted dyadic grid is measurable. -/
+@[fun_prop]
+theorem measurable_dyadicGridIndex (b : ℤ → ℝ) (k : ℤ) :
+    Measurable (dyadicGridIndex b k) := by
+  have heq : dyadicGridIndex b k = fun x ↦ ⌊(x - b k) * (2 : ℝ) ^ k⌋ :=
+    funext fun x ↦ dyadicGridIndex_def b k x
+  rw [heq]
+  fun_prop
+
 /-- The index of `x` is at least `i` exactly when `x` is not left of the point `i`. -/
 theorem le_dyadicGridIndex_iff {b : ℤ → ℝ} {k i : ℤ} {x : ℝ} :
     i ≤ dyadicGridIndex b k x ↔ dyadicGridPoint b k i ≤ x := by
@@ -207,6 +217,13 @@ theorem dyadicGridIndex_eq_iff {b : ℤ → ℝ} {k j : ℤ} {x : ℝ} :
     dyadicGridIndex b k x = j ↔ x ∈ dyadicGridCell b k j := by
   rw [mem_dyadicGridCell, ← le_dyadicGridIndex_iff, ← dyadicGridIndex_lt_iff]
   omega
+
+/-- The fibre of the cell-index map is exactly the corresponding grid cell. -/
+@[simp]
+theorem preimage_dyadicGridIndex_singleton (b : ℤ → ℝ) (k j : ℤ) :
+    dyadicGridIndex b k ⁻¹' {j} = dyadicGridCell b k j := by
+  ext x
+  exact dyadicGridIndex_eq_iff
 
 /-- The intervals of one generation are pairwise disjoint. -/
 theorem pairwise_disjoint_dyadicGridCell (b : ℤ → ℝ) (k : ℤ) :

@@ -102,6 +102,12 @@ def finiteEulerInverse (R : Type*) [CommRing R]
     PowerSeries.expand (m + 1) m.succ_ne_zero
       (↑(PowerSeries.invOneSubPow R 1 ^ (b (m + 1) : ℤ)) : PowerSeries R)
 
+/-- The finite Euler inverse as a product of expanded geometric series. -/
+theorem finiteEulerInverse_def (R : Type*) [CommRing R] (b : ℕ → ℕ) (N : ℕ) :
+    finiteEulerInverse R b N = ∏ m ∈ Finset.range N,
+      PowerSeries.expand (m + 1) m.succ_ne_zero
+        (↑(PowerSeries.invOneSubPow R 1 ^ (b (m + 1) : ℤ)) : PowerSeries R) := (rfl)
+
 /-- Changing coefficients commutes with the finite Euler denominator. -/
 @[simp]
 theorem map_finiteEulerDenominator {R S : Type*} [CommRing R] [CommRing S]

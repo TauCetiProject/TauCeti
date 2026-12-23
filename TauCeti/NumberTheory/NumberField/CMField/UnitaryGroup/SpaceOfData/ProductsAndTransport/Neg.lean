@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Ba
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier.Neg
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -42,6 +41,8 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 
 * `TauCeti.WeilData.negSource_realEquiv_apply`, `TauCeti.WeilData.negSource_finEquiv_apply`,
   `TauCeti.WeilData.negSource_equiv_apply`: `φ(x) = (x_∞, u⁻¹ x_f)`.
+* `TauCeti.WeilData.negSource_realMap_polyVector`: `D_∞ v_P = v_{conj P}`, where `D_∞` is the
+  transport of Fock vectors and `conj P` has the conjugate coefficients.
 * `TauCeti.WeilData.pairWeilRep_negSource`:
   `ω_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(g⁻, h) D(f) = D(ω_{a,b}(g, h) f)`.
 
@@ -50,7 +51,8 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 Adapted from `New.negSource` and `New.pairWeil_negSource` in
 `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean
 (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
-Copyright 2026 Anthropic, PBC).
+Copyright 2026 Anthropic, PBC). `negSource_realMap_polyVector` is adapted from the step `h_real` of
+`New.map_negSource_modDatum` in `grh/src/Lib/Weil/DualPair/KernelLaws.lean` of the same revision.
 -/
 
 public section
@@ -134,6 +136,17 @@ theorem negSource_equiv_apply (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸�
   simp only [negSource_realEquiv_apply, negSource_finEquiv_apply, coordEquiv_apply, finCoord_apply,
     smul_comm u⁻¹ W.α]
 
+/-- The real part of the negation of the source carries the polynomial vector `v_P` of the signs
+`s` to the polynomial vector `v_{conj P}` of the signs `t = -s`, where `conj P` has the conjugate
+coefficients. -/
+@[simp]
+theorem negSource_realMap_polyVector (P : MvPolynomial (InfinitePlace E × ι) ℂ) :
+    (W.negSource hu ht).realMap (Fock.polyVector _ P) =
+      Fock.polyVector _ (MvPolynomial.map (starRingEnd ℂ) P) := by
+  refine ReproducingModel.ext fun y ↦ ?_
+  rw [CoordChange.realMap_apply, negSource_realEquiv_apply, Fock.conj_polyVector_apply, ht,
+    Fock.blockSign_neg]
+
 end NegSource
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {u : (integralAdeles (𝓞 E) E)ˣ}
@@ -178,13 +191,10 @@ theorem pairWeilRep_negSource (g : adelicUnitaryGroup E s) (h : adelicUnitaryGro
       conj (pairCharacter s s' a b (g, h) : ℂ) * (W.υ (adelicUnitaryGroup.det E (pairSigns s' (-s))
         (adelicUnitaryGroup.onHom E (-s) s' (adelicUnitaryGroup.negEquiv E s g, h)) :
           IdeleGroup (𝓞 E) E) : ℂ) := by
-    simp only [pairCharacter_apply, adelicUnitaryGroup.det_onHom,
-      adelicUnitaryGroup.det_negEquiv, Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv,
-      map_inv₀, conj_val_apply_normOneAutomorphicCharacters, Subgroup.coe_mul,
-      InvMemClass.coe_inv, SubgroupClass.coe_pow, _root_.mul_apply, _root_.inv_apply,
-      _root_.pow_apply, normOneAutomorphicRestriction_apply, QuotientGroup.mk_mul,
-      QuotientGroup.mk_pow, QuotientGroup.mk_inv, map_pow, Units.val_pow_eq_pow_val]
-    ring
+    have h_pc : pairCharacter (-s) s' a b (adelicUnitaryGroup.negEquiv E s g, h) =
+        pairCharacter s s' a b (g, h) := by
+      simp only [pairCharacter_apply, adelicUnitaryGroup.det_negEquiv]
+    rw [coe_pairCharacter_inv_mul_pow, h_pc, Complex.inv_eq_conj (norm_pairCharacter a b _)]
   rw [pairWeilRep_apply, pairWeilRep_apply, map_smulₛₗ, hω, smul_smul, h_char]
 
 end WeilData

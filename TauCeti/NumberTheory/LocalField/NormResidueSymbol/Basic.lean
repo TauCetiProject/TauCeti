@@ -66,16 +66,8 @@ private theorem symbolRoot_pow (b : Kˣ) :
 private def symbolCharacter (b : Kˣ) :
     Gal(AlgebraicClosure K/K) →* rootsOfUnity n K :=
   (symbolRootsEquiv K n).symm.toMonoidHom.comp
-    { toFun σ := rootsOfUnity.mkOfPowEq (σ (symbolRoot K n b) / symbolRoot K n b)
-        (by
-          rw [div_pow, ← map_pow, symbolRoot_pow, AlgEquiv.commutes, div_self (by simp)])
-      map_one' := by
-        ext
-        simp [ne_zero_of_pow_eq_algebraMap (symbolRoot_pow K n b)]
-      map_mul' σ τ := by
-        ext
-        simp only [rootsOfUnity.coe_mkOfPowEq, Subgroup.coe_mul, Units.val_mul]
-        exact σ.mul_apply_div_self_of_pow_eq τ (symbolRoot_pow K n b) }
+    (kummerCharacterOfPowEq (ne_zero_of_pow_eq_algebraMap (symbolRoot_pow K n b))
+      (symbolRoot_pow K n b))
 
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem algebraMap_symbolCharacter (b : Kˣ) (σ : Gal(AlgebraicClosure K/K)) :

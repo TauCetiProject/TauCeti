@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
+public import TauCeti.Algebra.MonoidAlgebra.Supported
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
+public import TauCeti.Geometry.Toric.Algebraic.DenseTorus
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -121,6 +126,74 @@ theorem mapDomain_faceAffineChartRingMap (hτσ : τ.IsFaceOf σ) (x : affineCha
     apply AddMonoidAlgebra.ringHom_ext <;> simp
   simpa using RingHom.congr_fun h x
 
+/-- The canonical `R`-algebra inclusion `R[P_σ] →ₐ[R] R[M]` of a toric chart ring into the
+coordinate ring of the dense torus. -/
+noncomputable def chartToTorus (σ : PointedCone ℝ V) :
+    affineChartRing R hi σ →ₐ[R] AddMonoidAlgebra R (N →+ ℤ) :=
+  AddMonoidAlgebra.mapDomainAlgHom R R (dualSemigroup hi σ).subtype
+
+theorem chartToTorus_toRingHom (σ : PointedCone ℝ V) :
+    (chartToTorus R hi σ).toRingHom =
+      AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup hi σ).subtype := (rfl)
+
+/-- The algebra of the dense torus over a chart ring, induced by the chart inclusion. -/
+noncomputable abbrev chartToTorusAlgebra (σ : PointedCone ℝ V) :
+    Algebra (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
+  (chartToTorus R hi σ).toRingHom.toAlgebra
+
+/-- Under the chart-to-torus algebra structure, its structure map is the chart inclusion. -/
+@[simp] theorem algebraMap_eq_chartToTorus (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
+      (chartToTorus R hi σ).toRingHom :=
+  RingHom.algebraMap_toAlgebra _
+
+/-- The chart inclusion gives a scalar tower from the base ring through the chart to the torus. -/
+theorem chartToTorus_isScalarTower (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
+  IsScalarTower.of_algHom (chartToTorus R hi σ)
+
+/-- The chart-to-torus inclusion is the induced algebra homomorphism in the scalar tower. -/
+theorem isScalarTower_toAlgHom_eq_chartToTorus (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    haveI := chartToTorus_isScalarTower R hi σ
+    IsScalarTower.toAlgHom R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
+      chartToTorus R hi σ := by
+  apply AlgHom.ext
+  intro x
+  rw [IsScalarTower.toAlgHom_apply, algebraMap_eq_chartToTorus]
+  exact congrFun (AlgHom.coe_toRingHom (chartToTorus R hi σ)) x
+
+/-- A torus Laurent polynomial comes from the chart exactly when its support is in the dual
+semigroup. -/
+theorem mem_range_chartToTorus_iff (σ : PointedCone ℝ V) {c : AddMonoidAlgebra R (N →+ ℤ)} :
+    c ∈ Set.range (chartToTorus R hi σ) ↔
+      c ∈ AddMonoidAlgebra.supported R R (dualSemigroup hi σ : Set (N →+ ℤ)) := by
+  rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, chartToTorus_toRingHom]
+  exact AddSubmonoid.mem_range_mapDomainRingHom_subtype _
+
+variable {R hi}
+@[simp] theorem chartToTorus_single (σ : PointedCone ℝ V) (m : dualSemigroup hi σ) (r : R) :
+    chartToTorus R hi σ (single m r) = single (m : N →+ ℤ) r := by simp [chartToTorus]
+
+/-- The inclusion of an affine chart ring into the torus ring is injective. -/
+theorem chartToTorus_injective (σ : PointedCone ℝ V) : Function.Injective (chartToTorus R hi σ) :=
+  AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
+@[simp] theorem chartToTorus_comp_faceAffineChartRingMap {σ τ : PointedCone ℝ V}
+    (hτσ : τ.IsFaceOf σ) :
+    (chartToTorus R hi τ).comp (faceAffineChartRingMap R hi hτσ) = chartToTorus R hi σ :=
+  AlgHom.ext (mapDomain_faceAffineChartRingMap R hi hτσ)
+
+variable (R hi)
+
+/-- The zero-cone inclusion is the algebra equivalence induced by the dual lattice. -/
+theorem chartToTorus_bot_eq :
+    chartToTorus R hi ⊥ = (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)).toAlgHom := by
+  rw [chartToTorus, AddMonoidAlgebra.domCongr_toAlgHom]
+  congr 1
+  exact AddMonoidHom.ext fun m ↦ (denseTorusDualEquiv_apply hi m).symm
+
 /-- Restriction to a cone viewed as its own face is the identity. -/
 @[simp]
 theorem faceAffineChartRingMap_id :
@@ -198,6 +271,11 @@ noncomputable abbrev rayToBotAlgebra (v : N) :
       (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
   (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v)).toRingHom.toAlgebra
 
+@[simp] theorem algebraMap_rayToBotAlgebra {v : N} (x : affineChartRing R hi (rayCone i v)) :
+    letI := rayToBotAlgebra R hi v
+    algebraMap _ (affineChartRing R hi (⊥ : PointedCone ℝ V)) x =
+      faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x := (rfl)
+
 private theorem rayCone_inf_ker_eq_bot {v : N} {e : N →+ ℤ} (he : e v = 1) :
     rayCone i v ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter e)) = ⊥ := by
   refine le_antisymm (fun x hx ↦ ?_) bot_le
@@ -269,6 +347,54 @@ theorem surjective_tensorProduct_lift_faceAffineChartRingMap (hi : IsIntegralLat
       single_mul_single, mul_one]
     congr 1
     exact Subtype.ext hm
+
+variable {v : N}
+
+/-- On the zero cone a monomial retains the underlying lattice character. -/
+theorem faceAffineChartRingMap_bot_single (h : (⊥ : PointedCone ℝ V).IsFaceOf σ)
+    (a : dualSemigroup hi σ) (r : R) :
+    faceAffineChartRingMap R hi h (single a r) = single ⟨a.val, by simp⟩ r := by
+  rw [faceAffineChartRingMap_single]
+  exact congrArg (single · r) (Subtype.ext (AddSubmonoid.coe_inclusion ..))
+
+/-- The ray monomial restricts to its character on the torus. -/
+@[simp↓] theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
+    faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) (rayMonomial R hi e he) =
+      single ⟨e, by simp⟩ (1 : R) := by
+  rw [rayMonomial, faceAffineChartRingMap_single]
+  exact congrArg (single · (1 : R)) (Subtype.ext (rayCharacter_val ..))
+
+/-- Torus ring maps agreeing on scalars and characters vanishing on `v` agree everywhere
+if the images of the opposite splitting monomials multiply to one. -/
+theorem ringHom_ext_bot_of_map_single_mul_map_single_neg
+    {B : Type*} [Semiring B] {e : N →+ ℤ} (he : e v = 1)
+    {β₀ β₁ : affineChartRing R hi ⊥ →+* B}
+    (hR : ∀ r : R, β₀ (algebraMap R _ r) = β₁ (algebraMap R _ r))
+    (hcommon : ∀ (a₀ : N →+ ℤ), a₀ v = 0 →
+      β₀ (single ⟨a₀, by simp⟩ 1) = β₁ (single ⟨a₀, by simp⟩ 1))
+    (hinv : β₀ (single ⟨e, by simp⟩ 1) * β₁ (single ⟨-e, by simp⟩ 1) = 1) :
+    β₀ = β₁ := by
+  have hneg (β : affineChartRing R hi ⊥ →+* B) :
+      β (single ⟨-e, by simp⟩ (1 : R)) * β (single ⟨e, by simp⟩ (1 : R)) = 1 := by
+    exact AddMonoidAlgebra.map_single_one_mul_map_single_one_eq_one β (by ext x; simp)
+  have heq_e := (left_inv_eq_right_inv hinv (hneg β₁)).symm
+  let := rayToBotAlgebra R hi v
+  let := instIsLocalizationAwayRayMonomial R hi e he
+  apply IsLocalization.ringHom_ext (Submonoid.powers (rayMonomial R hi e he))
+  refine AddMonoidAlgebra.ringHom_ext (fun r ↦ ?_) (fun a ↦ ?_)
+  · simp only [RingHom.comp_apply, algebraMap_rayToBotAlgebra, faceAffineChartRingMap_bot_single]
+    have hs := hR r
+    simp only [AddMonoidAlgebra.coe_algebraMap] at hs
+    exact hs
+  simp only [RingHom.comp_apply, algebraMap_rayToBotAlgebra, faceAffineChartRingMap_bot_single]
+  have h := (mem_dualSemigroup_rayCone_iff hi v _).mp a.property
+  let k := (a.val v).toNat
+  have hsp : single (⟨a.val, by simp⟩ : dualSemigroup hi ⊥) (1 : R) =
+      single ⟨a.val - k • e, by simp⟩ 1 * (single ⟨e, by simp⟩ 1) ^ k := by
+    rw [single_pow, one_pow, single_mul_single, one_mul]; congr 1; ext x; simp
+  rw [hsp, map_mul, map_mul, map_pow, map_pow,
+    hcommon _ (by simp [k, he, Int.toNat_of_nonneg h]),
+    heq_e]
 
 end Ring
 
@@ -405,6 +531,23 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
   refine IsPullback.of_right ?_ (faceAffineChartMap_comp_specAlgebraMap_affineChartRing R hi S hτσ)
     (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi σ)).flip
   simpa using (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi τ)).flip
+
+/-- Pullback along a face chart inclusion precomposes with its map of coordinate rings. -/
+@[simp↓] theorem comp_faceAffineChartMap_specHomRingHom {σ τ : PointedCone ℝ V}
+    (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi τ) :
+    (f ≫ faceAffineChartMap R hi h).specHomRingHom =
+      f.specHomRingHom.comp (faceAffineChartRingMap R hi h).toRingHom := by
+  rw [faceAffineChartMap_def, Scheme.Hom.comp_SpecMap_specHomRingHom]
+
+/-- A lift of the coordinate map to a face gives a factorization through its affine chart. -/
+theorem eq_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
+    (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi σ)
+    (β : affineChartRing R hi τ →+* Γ(P, ⊤))
+    (hβ : ∀ x, β (faceAffineChartRingMap R hi h x) = f.specHomRingHom x) :
+    f = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫ faceAffineChartMap R hi h := by
+  rw [faceAffineChartMap_def, ← Spec.map_comp]
+  rw [Scheme.Hom.specHomRingHom_def] at hβ
+  exact (Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.hom_ext (RingHom.ext hβ))).symm
 
 end Scheme
 
