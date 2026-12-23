@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Exact.Retract
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Split
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Separation
 import Mathlib.Order.Preorder.Finite
 
 /-!
@@ -69,10 +68,8 @@ private theorem stable_maximal (s t : Finset I) (ht : ∀ i ∈ t, Maximal (· �
   refine E.isStableUnderRetracts_hasFiniteFlag_of_split _ ?_ ?_
   · rintro _ ⟨i, -, rfl⟩
     exact hl i
-  · rintro @⟨A, M, B, a, b, w⟩ h ⟨i, hi, rfl⟩ hA
-    refine hA.nonempty_splitting ?_ h
-    rintro X Y f g v hv ⟨j, hj, rfl⟩
-    exact hs i j (fun hij ↦ hij.not_ge ((ht i hi).2 (ht j hj).1 hij.le)) hv
+  · rintro @⟨A, M, B, a, b, w⟩ h ⟨i, hi, rfl⟩ ⟨j, hj, rfl⟩
+    exact hs i j (fun hij ↦ hij.not_ge ((ht i hi).2 (ht j hj).1 hij.le)) h
 
 include hl ho hs in
 private theorem stable_factorsIn (s : Finset I) :

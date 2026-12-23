@@ -234,8 +234,9 @@ open Category
 
 variable {C : Type*} [Category* C] [Preadditive C]
 
-/-- A split epimorphism over a common target induces a pushout on kernels. For the lower
-row it suffices to have a monomorphism killed by the map to the common target. -/
+/-- Let `p : B ⟶ Y` be a split epimorphism over `D`, let `i` be a weak kernel of `B ⟶ D`,
+and let `j` be a monomorphism killed by `Y ⟶ D`. Then any commutative square
+`i ≫ p = a ≫ j` is a pushout. -/
 theorem of_isWeakLimit_kernelFork_of_isSplitEpi
     {A B D X Y : C} {i : A ⟶ B} {g : B ⟶ D} {w : i ≫ g = 0}
     (hi : IsWeakLimit (KernelFork.ofι i w)) {j : X ⟶ Y} [Mono j] {q : Y ⟶ D}

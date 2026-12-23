@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Separation
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
 /-!
 # Finite flags with split steps
 
-If extending a filtered object by an allowed factor always gives a split conflation,
+If every conflation between two allowed factors splits,
 the filtered objects are precisely finite biproducts of allowed factors up to isomorphism.
 When idempotents split and the factors have local endomorphism rings, this description
 also gives closure under retracts.
@@ -39,11 +39,11 @@ theorem hasFiniteFlag_of_iso_biproduct {ι : Type*} [Finite ι] {Y : ι → C}
     ((E.hasFiniteFlag P).prop_of_isColimit_cofan (biproduct.isColimit Y)
       fun i ↦ E.le_hasFiniteFlag P _ (hY i))
 
-/-- If every conflation with filtered first term and an allowed last factor splits, having a flag
+/-- If every conflation between two allowed factors splits, having a flag
 is equivalent to being a finite biproduct of allowed factors up to isomorphism. -/
 theorem hasFiniteFlag_iff_exists_iso_biproduct_of_split
     (hsplit : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₃ →
-      E.hasFiniteFlag P S.X₁ → Nonempty S.Splitting) (X : C) :
+      P S.X₁ → Nonempty S.Splitting) (X : C) :
     E.hasFiniteFlag P X ↔ ∃ (ι : Type) (_ : Finite ι) (Y : ι → C),
       (∀ i, P (Y i)) ∧ Nonempty (X ≅ ⨁ Y) := by
   constructor
@@ -54,7 +54,8 @@ theorem hasFiniteFlag_iff_exists_iso_biproduct_of_split
       exact ⟨Empty, inferInstance, Empty.elim, fun i ↦ i.elim,
         ⟨hZ.iso (isZero_biproduct_of_isEmpty _)⟩⟩
     · rintro S hS ⟨ι, _, Y, hY, ⟨e⟩⟩ h₃
-      obtain ⟨s⟩ := hsplit hS h₃ (E.hasFiniteFlag_of_iso_biproduct P e hY)
+      have h₁ := E.hasFiniteFlag_of_iso_biproduct P e hY
+      obtain ⟨s⟩ := h₁.nonempty_splitting (fun h ↦ hsplit h h₃) hS
       let Z : Option ι → C := fun j ↦ j.elim S.X₃ Y
       refine ⟨Option ι, inferInstance, Z, ?_, ⟨s.isoBinaryBiproduct ≪≫
         biprod.braiding _ _ ≪≫ biprod.mapIso (Iso.refl _) e ≪≫
@@ -66,11 +67,11 @@ theorem hasFiniteFlag_iff_exists_iso_biproduct_of_split
     exact E.hasFiniteFlag_of_iso_biproduct P e hY
 
 /-- If idempotents split, flags by factors with local endomorphism rings are closed
-under retracts whenever each step splits. -/
+under retracts whenever every conflation between two allowed factors splits. -/
 theorem isStableUnderRetracts_hasFiniteFlag_of_split [IsIdempotentComplete C]
     (hlocal : ∀ X, P X → IsLocalRing (End X))
     (hsplit : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₃ →
-      E.hasFiniteFlag P S.X₁ → Nonempty S.Splitting) :
+      P S.X₁ → Nonempty S.Splitting) :
     (E.hasFiniteFlag P).IsStableUnderRetracts where
   of_retract {X Y} r hY := by
     obtain ⟨ι, _, Z, hZ, ⟨e⟩⟩ :=

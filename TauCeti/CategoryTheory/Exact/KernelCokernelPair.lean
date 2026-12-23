@@ -41,6 +41,11 @@ category with homology the notion coincides with Mathlib's
 
 ## Main results
 
+* `TauCeti.IsKernelCokernelPair.existsUnique_hom_of_comp_eq_zero`: a map of middle terms
+  preserving the kernels extends uniquely to a morphism of kernel–cokernel pairs.
+* `TauCeti.IsKernelCokernelPair.exists_retract`: in an idempotent complete category, a
+  retraction of the middle term whose projector preserves the kernel extends to a retraction
+  of short complexes.
 * `CategoryTheory.ShortComplex.ShortExact.of_map`: a functor reflecting the relevant
   (co)limits reflects short exactness.
 * `TauCeti.IsKernelCokernelPair.of_iso` and `TauCeti.isKernelCokernelPair_iff_of_iso`: the
@@ -197,8 +202,9 @@ theorem existsUnique_hom_of_comp_eq_zero {T : ShortComplex C}
   · exact hT.eq_lift _ _ _ (by rw [ψ.comm₁₂, hψ])
   · exact hS.eq_desc _ _ _ (by rw [← ψ.comm₂₃, hψ])
 
-/-- Split the idempotents at both ends of a kernel–cokernel pair induced by a projector
-on the middle term. The resulting retraction of complexes extends the given retraction. -/
+/-- In an idempotent complete category, let `X` be a retract of the middle term of a
+kernel–cokernel pair `S`. If the corresponding projector preserves the kernel, then `X` is the
+middle term of a short complex that is a retract of `S` via the given retraction on middle terms. -/
 theorem exists_retract [IsIdempotentComplete C] (h : IsKernelCokernelPair S)
     {X : C} (r : Retract X S.X₂) (hw : S.f ≫ r.r ≫ r.i ≫ S.g = 0) :
     ∃ (A B : C) (i : A ⟶ X) (p : X ⟶ B) (w : i ≫ p = 0)

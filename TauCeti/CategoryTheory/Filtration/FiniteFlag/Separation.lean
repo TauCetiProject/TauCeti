@@ -79,8 +79,9 @@ theorem hasFiniteFlag.hom_eq_zero_of_factors (hX : E.hasFiniteFlag P X)
   have pair' := E.isKernelCokernelPair _ hT
   rw [← pair'.lift_f k (ho h₃ h₃' _), ih' (pair'.lift k (ho h₃ h₃' _)), zero_comp]
 
-/-- Separate two classes of factors by a single conflation. Only extensions of a
-`P` quotient by a `Q` kernel need to split. -/
+/-- If every conflation with quotient in `P` and kernel in `Q` splits, an object filtered
+by `P ⊔ Q` is the middle term of a conflation with a `P`-filtered kernel and a
+`Q`-filtered quotient. -/
 theorem hasFiniteFlag.exists_conflation_of_sup (hX : E.hasFiniteFlag (P ⊔ Q) X)
     (hs : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₃ → Q S.X₁ → Nonempty S.Splitting) :
     ∃ (A B : C) (i : A ⟶ X) (p : X ⟶ B) (w : i ≫ p = 0),
