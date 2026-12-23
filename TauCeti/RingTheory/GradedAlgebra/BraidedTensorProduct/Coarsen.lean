@@ -16,6 +16,11 @@ their braided tensor product for `χ'`, where both algebras are graded by `H` th
 graded homomorphism to the first, such as a braided coproduct, gives one to the second. The
 isomorphism is defined for two homomorphisms `φ` and `ψ`, one for each factor.
 
+The construction of `coarsen` follows that of
+`TauCeti.BraidedTensorProduct.equivGradedTensorProduct`, the comparison with Mathlib's graded tensor
+product: the identity of the underlying tensor product is multiplicative because it agrees with the
+homomorphism given by the universal property of the braided tensor product.
+
 ## Main definitions
 
 * `TauCeti.BraidedTensorProduct.coarsen`: the comparison isomorphism `a ⊗ b ↦ a ⊗ b`.
@@ -40,7 +45,7 @@ variable {R G₁ G₂ H₁ H₂ A B : Type*} [CommSemiring R] [AddMonoid G₁] [
 
 include hχ in
 /-- The linear isomorphism `a ⊗ b ↦ a ⊗ b` respects multiplication, as it is given by the universal
-property of the braided tensor product. -/
+property of the braided tensor product. The proof follows that of `equivGradedTensorProduct`. -/
 private theorem coarsen_mul (x y : BraidedTensorProduct R 𝒜 ℬ χ) :
     ((ofLinearEquiv 𝒜 ℬ χ).symm.trans
         (ofLinearEquiv (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ')) (x * y) =
@@ -78,6 +83,13 @@ def coarsen : BraidedTensorProduct R 𝒜 ℬ χ ≃ₐ[R]
 theorem toTensorProduct_coarsen (x : BraidedTensorProduct R 𝒜 ℬ χ) :
     (coarsen 𝒜 ℬ hχ x).toTensorProduct = x.toTensorProduct := by
   simp [coarsen]
+
+/-- The inverse of the comparison isomorphism is the identity on the underlying tensor product. -/
+@[simp]
+theorem toTensorProduct_coarsen_symm
+    (x : BraidedTensorProduct R (coarsenGrading 𝒜 φ) (coarsenGrading ℬ ψ) χ') :
+    ((coarsen 𝒜 ℬ hχ).symm x).toTensorProduct = x.toTensorProduct := by
+  rw [← toTensorProduct_coarsen 𝒜 ℬ hχ, AlgEquiv.apply_symm_apply]
 
 @[simp]
 theorem coarsen_tmul (a : A) (b : B) : coarsen 𝒜 ℬ hχ (tmul 𝒜 ℬ χ a b) =
