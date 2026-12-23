@@ -423,6 +423,27 @@ lemma transportComp_inv_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶
             ((L.jointMap g).obj ((L.fiberEquivalence p).inverse.obj X)))) := by
   simp [transportComp, transport]
 
+/-- The composition isomorphism of transport along `g` and `h` is compatible with that of the joint
+functors through the units of the fiber comparisons: transporting `Y` along `g ≫ h` in one step
+or in two steps gives the same comparison `F_h (F_g Y) ⟶ E_h (E_g Y)` on prescribed fibers. -/
+lemma map_unit_comp_transportComp_inv_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
+    (hgh : g ≫ h = gh) (Y : L.jointFiber p) :
+    (L.fiberEquivalence r).functor.map ((L.jointMapComp g h gh hgh).inv.app Y) ≫
+      (L.fiberEquivalence r).functor.map ((L.jointMap gh).map ((L.fiberEquivalence p).unit.app Y)) ≫
+        (L.transportComp g h gh hgh).inv.app ((L.fiberEquivalence p).functor.obj Y) =
+    (L.fiberEquivalence r).functor.map ((L.jointMap h).map
+        ((L.fiberEquivalence q).unit.app ((L.jointMap g).obj Y))) ≫
+      (L.transport h).map ((L.fiberEquivalence q).functor.map
+        ((L.jointMap g).map ((L.fiberEquivalence p).unit.app Y))) := by
+  have h₁ := (L.jointMapComp g h gh hgh).hom.naturality ((L.fiberEquivalence p).unit.app Y)
+  have h₂ := (L.fiberEquivalence q).unit_naturality
+    ((L.jointMap g).map ((L.fiberEquivalence p).unit.app Y))
+  dsimp only [Functor.comp_map] at h₁
+  rw [transportComp_inv_app, transport_map]
+  dsimp only [Functor.id_obj, Functor.comp_obj, transport_obj] at h₁ h₂ ⊢
+  simp only [← Functor.map_comp]
+  rw [reassoc_of% h₁, Iso.inv_hom_id_app_assoc, ← Functor.map_comp, h₂]
+
 /-- Left unitality of the composition comparisons of the joint pseudofunctor along `Γ`. -/
 @[reassoc]
 lemma jointMapComp_id_comp_inv_app {p q : Γ} (g : p ⟶ q) (Y : L.jointFiber p) :

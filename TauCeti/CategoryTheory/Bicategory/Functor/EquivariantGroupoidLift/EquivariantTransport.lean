@@ -357,6 +357,14 @@ lemma equivariantTransportEquivalence_counit {p q : Γ} (g : p ≅ q) :
   -- Projecting the underlying object of a locally discrete object is definitional.
   rfl
 
+/-- Transport along an isomorphism of `Γ` is an equivalence of categories, so that
+`N.transportStrongTrans g` is an equivariant equivalence. -/
+instance isEquivalence_transportStrongTrans_app {p q : Γ} (g : p ⟶ q) [IsIso g]
+    (a : LocallyDiscrete (SingleObj H)) :
+    ((N.transportStrongTrans g).app a).toFunctor.IsEquivalence :=
+  (N.transportPseudofunctor.mapEquivalence
+    (asIso g).toLocEquivalence).toEquivalence.isEquivalence_functor
+
 -- Evaluate the two isomorphism formulas at `a` and `X`. Composition of modifications
 -- is pointwise, and `(actions p).obj a` is definitionally the prescribed fiber at `p`
 -- since `SingleObj H` has just one object.
