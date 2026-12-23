@@ -27,29 +27,33 @@ For an elementary abelian `2`-group the outer exponent `1` is smaller than the e
 
 ## Main definitions
 
-* `Monoid.IsConjPowModulus M e`: powers of the conjugacy classes of `M` by numbers prime to the
+* `TauCeti.IsConjPowModulus M e`: powers of the conjugacy classes of `M` by numbers prime to the
   exponent depend only on the residue of the power modulo `e`.
-* `Monoid.outerExponent M`: the least positive divisor of `Monoid.exponent M` with this property.
+* `TauCeti.outerExponent M`: the least positive divisor of `Monoid.exponent M` with this property.
 
 ## Main statements
 
-* `Monoid.isConjPowModulus_exponent`: the exponent itself is a modulus.
-* `Monoid.IsConjPowModulus.gcd`: the moduli are closed under `gcd`. The proof lifts a residue
+* `TauCeti.isConjPowModulus_iff` and `TauCeti.IsConjPowModulus.pow_eq_pow`: the definition
+  unfolded, and its use on a class.
+* `TauCeti.isConjPowModulus_exponent`: the exponent itself is a modulus.
+* `TauCeti.IsConjPowModulus.of_exponent_eq_zero`: when the exponent is `0`, every `e` is a
+  modulus, so the outer exponent is `1` (`TauCeti.outerExponent_eq_one_of_exponent_eq_zero`).
+* `TauCeti.IsConjPowModulus.gcd`: the moduli are closed under `gcd`. The proof lifts a residue
   class prime to a divisor of `d` to a number prime to `d`
   (`Nat.Coprime.exists_coprime_modEq`).
-* `Monoid.outerExponent_dvd_iff`: the moduli are exactly the multiples of the outer exponent. In
-  particular the outer exponent is a modulus (`Monoid.isConjPowModulus_outerExponent`), divides
-  the exponent (`Monoid.outerExponent_dvd_exponent`) and is at most every positive modulus
-  (`Monoid.outerExponent_le`).
+* `TauCeti.outerExponent_dvd_iff`: the moduli are exactly the multiples of the outer exponent. In
+  particular the outer exponent is a modulus (`TauCeti.isConjPowModulus_outerExponent`), divides
+  the exponent (`TauCeti.outerExponent_dvd_exponent`) and is at most every positive modulus
+  (`TauCeti.outerExponent_le`).
 * `ConjClasses.pow_eq_pow_of_modEq_outerExponent`: powers by numbers prime to the exponent that are
   congruent modulo the outer exponent agree on every class.
-* `Monoid.isConjPowModulus_iff_pow_eq_self`: `e` is a modulus exactly when every power `a` prime
-  to the exponent with `a ≡ 1 [MOD e]` fixes every class, that is, when the action factors through
-  `(ℤ/e)ˣ`.
-* `Monoid.outerExponent_eq_of_mulEquiv`: isomorphic monoids have the same outer exponent.
-* `Monoid.isConjPowModulus_iff_pow_eq_pow`: in a commutative monoid the moduli are read on
+* `TauCeti.isConjPowModulus_iff_pow_eq_self`: `e` is a modulus exactly when every power `a` prime
+  to the exponent with `a ≡ 1 [MOD e]` fixes every class. For `e` dividing the exponent, this says
+  that the action factors through the reduction `(ℤ/d)ˣ → (ℤ/e)ˣ`.
+* `TauCeti.outerExponent_eq_of_mulEquiv`: isomorphic monoids have the same outer exponent.
+* `TauCeti.isConjPowModulus_iff_pow_eq_pow`: in a commutative monoid the moduli are read on
   elements rather than classes.
-* `Monoid.outerExponent_eq_one_of_exponent_dvd_two`: the outer exponent is `1` when the exponent
+* `TauCeti.outerExponent_eq_one_of_exponent_dvd_two`: the outer exponent is `1` when the exponent
   divides `2`.
 
 ## Implementation notes
@@ -67,14 +71,17 @@ finiteness hypothesis.
 
 public section
 
-namespace Monoid
+open Monoid
+
+namespace TauCeti
 
 variable (M : Type*) [Monoid M]
 
 /-- `e` is a **modulus for the powering of conjugacy classes** of `M`: for natural numbers `a`
 and `b` prime to the exponent of `M` with `a ≡ b [MOD e]`, every conjugacy class `C` has
-`C ^ a = C ^ b`. Equivalently, the action of `(ℤ/d)ˣ`, `d` the exponent, on the conjugacy classes
-by powering factors through `(ℤ/e)ˣ` (`Monoid.isConjPowModulus_iff_pow_eq_self`). -/
+`C ^ a = C ^ b`. For `e` dividing the exponent `d`, this says that the action of `(ℤ/d)ˣ` on the
+conjugacy classes by powering factors through the reduction `(ℤ/d)ˣ → (ℤ/e)ˣ`
+(`TauCeti.isConjPowModulus_iff_pow_eq_self`). -/
 def IsConjPowModulus (e : ℕ) : Prop :=
   ∀ ⦃a b : ℕ⦄, a.Coprime (exponent M) → b.Coprime (exponent M) → a ≡ b [MOD e] →
     ∀ C : ConjClasses M, C ^ a = C ^ b
@@ -88,6 +95,20 @@ noncomputable def outerExponent : ℕ :=
 
 variable {M}
 
+/-- Unfolding `TauCeti.IsConjPowModulus`. -/
+theorem isConjPowModulus_iff {e : ℕ} :
+    IsConjPowModulus M e ↔
+      ∀ ⦃a b : ℕ⦄, a.Coprime (exponent M) → b.Coprime (exponent M) → a ≡ b [MOD e] →
+        ∀ C : ConjClasses M, C ^ a = C ^ b :=
+  Iff.rfl
+
+/-- Powers by numbers prime to the exponent that are congruent modulo a modulus `e` agree on every
+conjugacy class. -/
+theorem IsConjPowModulus.pow_eq_pow {e : ℕ} (h : IsConjPowModulus M e) (C : ConjClasses M)
+    {a b : ℕ} (ha : a.Coprime (exponent M)) (hb : b.Coprime (exponent M)) (hab : a ≡ b [MOD e]) :
+    C ^ a = C ^ b :=
+  h ha hb hab C
+
 /-- A multiple of a modulus for the powering of conjugacy classes is again one. -/
 theorem IsConjPowModulus.of_dvd {e e' : ℕ} (h : IsConjPowModulus M e) (he : e ∣ e') :
     IsConjPowModulus M e' :=
@@ -95,11 +116,12 @@ theorem IsConjPowModulus.of_dvd {e e' : ℕ} (h : IsConjPowModulus M e) (he : e 
 
 variable (M) in
 /-- The exponent is a modulus for the powering of conjugacy classes. -/
+@[simp]
 theorem isConjPowModulus_exponent : IsConjPowModulus M (exponent M) :=
   fun _ _ _ _ hab C ↦ C.pow_eq_pow_of_modEq hab
 
 /-- When the exponent is `0`, only `1` is prime to it, so every `e` is a modulus. -/
-private theorem isConjPowModulus_of_exponent_eq_zero (hd : exponent M = 0) (e : ℕ) :
+theorem IsConjPowModulus.of_exponent_eq_zero (hd : exponent M = 0) (e : ℕ) :
     IsConjPowModulus M e := by
   intro a b ha hb _ _
   rw [hd, Nat.coprime_zero_right] at ha hb
@@ -143,7 +165,7 @@ private theorem IsConjPowModulus.gcd_of_dvd {e₁ e₂ : ℕ} (h₁ : IsConjPowM
 theorem IsConjPowModulus.gcd {e₁ e₂ : ℕ} (h₁ : IsConjPowModulus M e₁)
     (h₂ : IsConjPowModulus M e₂) : IsConjPowModulus M (e₁.gcd e₂) := by
   rcases eq_or_ne (exponent M) 0 with hd | hd
-  · exact isConjPowModulus_of_exponent_eq_zero hd _
+  · exact IsConjPowModulus.of_exponent_eq_zero hd _
   refine (h₁.gcd_exponent.gcd_of_dvd h₂.gcd_exponent (Nat.gcd_dvd_right _ _)
     (Nat.gcd_dvd_right _ _) hd).of_dvd ?_
   exact Nat.dvd_gcd ((Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _))
@@ -164,7 +186,7 @@ private theorem outerExponent_mem :
   rw [outerExponent]
   refine Nat.sInf_mem (s := {e : ℕ | 0 < e ∧ e ∣ exponent M ∧ IsConjPowModulus M e}) ?_
   rcases eq_or_ne (exponent M) 0 with hd | hd
-  · exact ⟨1, Nat.one_pos, one_dvd _, isConjPowModulus_of_exponent_eq_zero hd 1⟩
+  · exact ⟨1, Nat.one_pos, one_dvd _, IsConjPowModulus.of_exponent_eq_zero hd 1⟩
   · exact ⟨exponent M, Nat.pos_of_ne_zero hd, dvd_rfl, isConjPowModulus_exponent M⟩
 
 variable (M) in
@@ -174,11 +196,13 @@ theorem outerExponent_pos : 0 < outerExponent M :=
 
 variable (M) in
 /-- **The outer exponent divides the exponent.** -/
+@[simp]
 theorem outerExponent_dvd_exponent : outerExponent M ∣ exponent M :=
   outerExponent_mem.2.1
 
 variable (M) in
 /-- **The outer exponent is a modulus for the powering of conjugacy classes.** -/
+@[simp]
 theorem isConjPowModulus_outerExponent : IsConjPowModulus M (outerExponent M) :=
   outerExponent_mem.2.2
 
@@ -207,8 +231,14 @@ classes, that is, when every power prime to the exponent fixes every conjugacy c
 theorem outerExponent_eq_one_iff : outerExponent M = 1 ↔ IsConjPowModulus M 1 := by
   rw [← outerExponent_dvd_iff, Nat.dvd_one]
 
-/-- **Powering through `(ℤ/e)ˣ`.** `e` is a modulus for the powering of conjugacy classes exactly
-when every power `a` prime to the exponent with `a ≡ 1 [MOD e]` fixes every conjugacy class. -/
+/-- The outer exponent is `1` when the exponent is `0`. -/
+theorem outerExponent_eq_one_of_exponent_eq_zero (h : exponent M = 0) : outerExponent M = 1 :=
+  outerExponent_eq_one_iff.mpr (.of_exponent_eq_zero h 1)
+
+/-- **Moduli through the classes fixed by powering.** `e` is a modulus for the powering of
+conjugacy classes exactly when every power `a` prime to the exponent with `a ≡ 1 [MOD e]` fixes
+every conjugacy class. For `e` dividing the exponent `d`, this says that the action of `(ℤ/d)ˣ`
+factors through the reduction `(ℤ/d)ˣ → (ℤ/e)ˣ`. -/
 theorem isConjPowModulus_iff_pow_eq_self {e : ℕ} :
     IsConjPowModulus M e ↔
       ∀ ⦃a : ℕ⦄, a.Coprime (exponent M) → a ≡ 1 [MOD e] → ∀ C : ConjClasses M, C ^ a = C := by
@@ -276,7 +306,7 @@ theorem outerExponent_eq_of_mulEquiv {N : Type*} [Monoid N] (f : M ≃* N) :
     (outerExponent_dvd_iff.mpr ((isConjPowModulus_iff_of_mulEquiv f).mp
       (isConjPowModulus_outerExponent M)))
 
-end Monoid
+end TauCeti
 
 namespace ConjClasses
 
@@ -286,7 +316,7 @@ variable {M : Type*} [Monoid M]
 that are congruent modulo the outer exponent agree on every conjugacy class. -/
 theorem pow_eq_pow_of_modEq_outerExponent (C : ConjClasses M) {a b : ℕ}
     (ha : a.Coprime (Monoid.exponent M)) (hb : b.Coprime (Monoid.exponent M))
-    (h : a ≡ b [MOD Monoid.outerExponent M]) : C ^ a = C ^ b :=
-  Monoid.isConjPowModulus_outerExponent M ha hb h C
+    (h : a ≡ b [MOD TauCeti.outerExponent M]) : C ^ a = C ^ b :=
+  (TauCeti.isConjPowModulus_outerExponent M).pow_eq_pow C ha hb h
 
 end ConjClasses

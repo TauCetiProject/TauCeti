@@ -25,19 +25,16 @@ computed from the definition.
   only on the element orders.
 -/
 
-open Monoid
+open Monoid TauCeti
 
 -- `C₂`: the exponent divides `2`.
 example : outerExponent (Multiplicative (ZMod 2)) = 1 :=
-  outerExponent_eq_one_of_exponent_dvd_two (by
-    rw [IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, Fintype.card_multiplicative,
-      ZMod.card])
+  outerExponent_eq_one_of_exponent_dvd_two (by rw [exponent_multiplicative, ZMod.exponent])
 
 -- `C₄`: the outer exponent is the exponent `4`, since `g ^ 3 ≠ g` for a generator `g`.
 example : outerExponent (Multiplicative (ZMod 4)) = 4 := by
   have exponent_multiplicative_zmod : exponent (Multiplicative (ZMod 4)) = 4 := by
-    rw [IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, Fintype.card_multiplicative,
-      ZMod.card]
+    rw [exponent_multiplicative, ZMod.exponent]
   have hd := outerExponent_dvd_exponent (Multiplicative (ZMod 4))
   rw [exponent_multiplicative_zmod] at hd
   have h2 : ¬ outerExponent (Multiplicative (ZMod 4)) ∣ 2 := by
@@ -51,8 +48,7 @@ example : outerExponent (Multiplicative (ZMod 4)) = 4 := by
 -- `C₆`: the outer exponent `3` is neither `1` nor the exponent `6`.
 example : outerExponent (Multiplicative (ZMod 6)) = 3 := by
   have exponent_multiplicative_zmod : exponent (Multiplicative (ZMod 6)) = 6 := by
-    rw [IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, Fintype.card_multiplicative,
-      ZMod.card]
+    rw [exponent_multiplicative, ZMod.exponent]
   have h3 : outerExponent (Multiplicative (ZMod 6)) ∣ 3 := by
     rw [outerExponent_dvd_iff, isConjPowModulus_iff_pow_eq_pow, exponent_multiplicative_zmod]
     intro a b ha hb hab g

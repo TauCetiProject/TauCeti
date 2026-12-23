@@ -348,7 +348,7 @@ theorem Nat.Coprime.exists_coprime_modEq {c l : ℕ} (hc : c.Coprime l) (hd : d 
     ∃ c' : ℕ, c'.Coprime d ∧ c' ≡ c [MOD l] := by
   rcases eq_or_ne l 0 with rfl | hl
   · rw [Nat.coprime_zero_right] at hc
-    exact ⟨1, Nat.coprime_one_left d, hc ▸ rfl⟩
+    exact ⟨1, Nat.coprime_one_left d, by rw [hc]⟩
   have : NeZero (l * d) := ⟨mul_ne_zero hl hd⟩
   obtain ⟨v, hv⟩ := ZMod.unitsMap_surjective (Nat.dvd_mul_right l d) (ZMod.unitOfCoprime c hc)
   obtain ⟨m, hm, rfl⟩ := ZMod.exists_unitOfCoprime_eq v
