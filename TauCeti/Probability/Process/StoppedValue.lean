@@ -51,6 +51,12 @@ random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
 or Borel state-space assumption.
 
+For a strongly progressive process on a second-countable linear order, the stopped value at any
+stopping time is strongly measurable for the σ-algebra of that stopping time
+(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). Two processes which are
+almost everywhere equal at each time have almost everywhere equal values at a random time with
+countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`).
+
 For a random time with countable time set and measurable level sets, the integral of a stopped
 value over the part of a measurable set `A` where the time is finite is the sum of the integrals
 over the pieces `A ∩ {τ = j}` (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum`), and Markov's
@@ -182,6 +188,14 @@ private theorem stoppedValue_eq_partition (ω : Ω) :
     stoppedValue u τ ω = u ((stoppedValuePartition τ).index ω).val.untopA ω := by
   have h := Set.mem_ofPred_eq.mp ((stoppedValuePartition τ).mem_index ω)
   simp only [stoppedValue, h]
+
+/-- If two processes are almost everywhere equal at each time, then so are their values at a random
+time with countable range. No measurability is needed. -/
+theorem stoppedValue_ae_eq_of_countable_range {μ : Measure Ω} {v : ι → Ω → β}
+    (h : ∀ i, u i =ᵐ[μ] v i) (hc : (Set.range τ).Countable) :
+    stoppedValue u τ =ᵐ[μ] stoppedValue v τ := by
+  filter_upwards [(ae_ball_iff hc).2 fun i _ ↦ h i.untopA] with ω hω using
+    hω (τ ω) (Set.mem_range_self ω)
 
 variable [MeasurableSpace β]
 
@@ -359,6 +373,29 @@ theorem stronglyMeasurable_stoppedValue_of_continuous {ι Ω E : Type*}
     StronglyMeasurable (stoppedValue X τ) :=
   (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable hc hX).comp_measurable
     (hτ.untopA.prodMk measurable_id)
+
+/-- The value of a strongly progressive process at a stopping time, possibly infinite, is strongly
+measurable for the σ-algebra of the stopping time. This is Mathlib's
+`MeasureTheory.measurable_stoppedValue` together with separability of the range. -/
+theorem IsStronglyProgressive.stronglyMeasurable_stoppedValue {ι Ω E : Type*}
+    [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {m : MeasurableSpace Ω} {ℱ : Filtration ι m}
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} (hX : IsStronglyProgressive ℱ X)
+    (hτ : IsStoppingTime ℱ τ) : StronglyMeasurable[hτ.measurableSpace] (stoppedValue X τ) := by
+  borelize E
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨measurable_stoppedValue hX hτ, ?_⟩
+  obtain ⟨s, hs⟩ := (atTop : Filter ι).exists_seq_tendsto
+  refine ((TopologicalSpace.IsSeparable.iUnion fun n ↦ (stronglyMeasurable_stoppedValue_of_le hX
+    (hτ.min_const (s n)) fun _ ↦ min_le_right _ _).isSeparable_range).union
+      (hX.stronglyAdapted (⊤ : WithTop ι).untopA).isSeparable_range).mono ?_
+  rintro _ ⟨ω, rfl⟩
+  cases h : τ ω with
+  | top => exact .inr ⟨ω, by rw [stoppedValue, h]⟩
+  | coe i =>
+    obtain ⟨n, hn⟩ := (hs.eventually_ge_atTop i).exists
+    exact .inl (Set.mem_iUnion.2
+      ⟨n, ω, by simp only [stoppedValue, h, min_eq_left (WithTop.coe_le_coe.2 hn)]⟩)
 
 section CountableTimeLIntegral
 
