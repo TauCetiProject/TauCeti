@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.Inf
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
@@ -139,33 +140,26 @@ theorem discreteCentralCharacterModules_iff (M : ModuleCat.{v} A) :
   Iff.rfl
 
 /-- Discrete strict-character modules are closed under subobjects. -/
-instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderSubobjects where
-  prop_of_mono f _ h := ⟨(discreteModules A).prop_of_mono f h.1,
-    (centralCharacterModules χ).prop_of_mono f h.2⟩
+instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderSubobjects :=
+  inferInstanceAs ((discreteModules A ⊓ centralCharacterModules.{v} χ).IsClosedUnderSubobjects)
 
 /-- Discrete strict-character modules are closed under quotients. -/
-instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderQuotients where
-  prop_of_epi f _ h := ⟨(discreteModules A).prop_of_epi f h.1,
-    (centralCharacterModules χ).prop_of_epi f h.2⟩
+instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderQuotients :=
+  inferInstanceAs ((discreteModules A ⊓ centralCharacterModules.{v} χ).IsClosedUnderQuotients)
 
 /-- Discrete strict-character modules contain zero. -/
 instance : (discreteCentralCharacterModules.{v} χ).ContainsZero :=
   inferInstanceAs ((discreteModules A ⊓ centralCharacterModules.{v} χ).ContainsZero)
 
 /-- Finite limits in a discrete strict-character fiber are computed in all modules. -/
-instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderFiniteLimits where
-  isClosedUnderLimitsOfShape J _ _ := ⟨by
-    rintro M ⟨p⟩
-    exact ⟨(discreteModules A).prop_of_isLimit p.isLimit (fun j => (p.prop_diag_obj j).1),
-      (centralCharacterModules χ).prop_of_isLimit p.isLimit (fun j => (p.prop_diag_obj j).2)⟩⟩
+instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderFiniteLimits :=
+  inferInstanceAs ((discreteModules A ⊓ centralCharacterModules.{v} χ).IsClosedUnderFiniteLimits)
 
 /-- Arbitrary colimits in a discrete strict-character fiber are computed in all modules. -/
 instance (J : Type*) [Category* J] :
-    (discreteCentralCharacterModules.{v} χ).IsClosedUnderColimitsOfShape J where
-  colimitsOfShape_le := by
-    rintro M ⟨p⟩
-    exact ⟨(discreteModules A).prop_of_isColimit p.isColimit (fun j => (p.prop_diag_obj j).1),
-      (centralCharacterModules χ).prop_of_isColimit p.isColimit (fun j => (p.prop_diag_obj j).2)⟩
+    (discreteCentralCharacterModules.{v} χ).IsClosedUnderColimitsOfShape J :=
+  inferInstanceAs
+    ((discreteModules A ⊓ centralCharacterModules.{v} χ).IsClosedUnderColimitsOfShape J)
 
 end Discrete
 

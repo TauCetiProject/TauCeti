@@ -492,4 +492,27 @@ lemma moduleCatBaseChangePseudofunctor_mapComp_inv_toNatTrans_app
       (moduleCatBaseChangeComp Λ f.as g.as (f.as ≫ g.as) rfl).inv.app N :=
   rfl
 
+/-- The unit comparison of `moduleCatBaseChangePseudofunctor k Λ` at an arrow `f = 𝟙 R`, which need
+not be syntactically `𝟙 R`, sends `r ⊗ n` to `r • n`. -/
+lemma moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul
+    {R : LocallyDiscrete (CommAlgCat.{u} k)} (f : R ⟶ R) (hf : f = 𝟙 R)
+    (N : ModuleCat.{u} (R.as ⊗[k] Λ)) (r : R.as) (n : N) :
+    (((moduleCatBaseChangePseudofunctor k Λ).mapId' f hf).hom.toNatTrans.app N).hom
+      (moduleCatBaseChangeTmul Λ f.as r n) = r • n := by
+  subst hf
+  rw [Pseudofunctor.mapId'_eq_mapId]
+  exact moduleCatBaseChangeId_hom_app_hom_tmul Λ R.as N r n
+
+/-- The composition comparison of `moduleCatBaseChangePseudofunctor k Λ` at a factorization
+`f ≫ g = fg` is `moduleCatBaseChangeComp`. The composite `fg` need not be syntactically
+`f ≫ g`. -/
+lemma moduleCatBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app
+    {R S T : LocallyDiscrete (CommAlgCat.{u} k)} (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T)
+    (h : f ≫ g = fg) (N : ModuleCat.{u} (R.as ⊗[k] Λ)) :
+    ((moduleCatBaseChangePseudofunctor k Λ).mapComp' f g fg h).hom.toNatTrans.app N =
+      (moduleCatBaseChangeComp Λ f.as g.as fg.as (congrArg Discrete.as h)).hom.app N := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  rfl
+
 end CommAlgCat
