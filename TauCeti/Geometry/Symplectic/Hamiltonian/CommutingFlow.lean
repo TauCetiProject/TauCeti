@@ -59,11 +59,14 @@ needs `{g, f}` to vanish on an open set containing the trajectory of `φ` throug
 (`IsSymplectic.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen`). Where `{g, f}` vanishes
 near a point, so does `[X_f, X_g] = -X_{{f, g}}`, and the flows of fields with vanishing Lie
 bracket commute (`TauCeti.flowOf_flowOf_comm_of_forall_mlieBracket_eq_zero`). So
-**Poisson-commuting Hamiltonian flows commute wherever their composites are defined**: if
-`φₛ (ψᵤ x)` is defined for every time `u` between `0` and `t`, where `ψ` is the maximal flow of
-`g`, then `ψₜ (φₛ x)` is defined and equals `φₛ (ψₜ x)`
-(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm`). Only the points `φᵥ (ψᵤ x)` with `v`
-between `0` and `s` matter: it suffices that `{g, f}` vanish on an open set containing them
+**Poisson-commuting Hamiltonian flows commute when `φₛ` is defined along a whole trajectory
+segment of the other flow**: if `φₛ (ψᵤ x)` is defined for every time `u` between `0` and `t`,
+where `ψ` is the maximal flow of `g`, then `ψₜ (φₛ x)` is defined and equals `φₛ (ψₜ x)`
+(`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm`). Definedness of the two composites
+`φₛ (ψₜ x)` and `ψₜ (φₛ x)` alone does not suffice: for the momentum coordinates on the cotangent
+bundle of the universal cover of a punctured plane, they can lie on different sheets. Only the
+points `φᵥ (ψᵤ x)` with `v` between `0` and `s` matter: it suffices that `{g, f}` vanish on an open
+set containing them
 (`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm_of_isOpen`). For complete Hamiltonian
 vector fields this says that the time maps of the two flows commute
 (`TauCeti.SmoothTwoForm.IsSymplectic.commute_globalFlowDiffeomorph`).
@@ -172,7 +175,8 @@ connected regular fibre with a torus.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Section 18 (Hamiltonian vector fields and integrable systems).
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
-  Springer, 2013, Theorem 9.44 (commuting flows, on the times where the composites are defined).
+  Springer, 2013, Theorem 9.44 (commuting flows, on rectangles of times where the flows are
+  defined).
 -/
 
 public section
