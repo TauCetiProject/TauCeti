@@ -87,11 +87,6 @@ def gauge (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) : ℂ :=
 def HasMonodromy (F : ℍ → (ι → ℂ)) : Prop :=
   ∀ τ : ℍ, F (D.width +ᵥ τ) = D.monodromy (F τ)
 
-/-- A literal exponential bound on the standard period strip. -/
-def IsExpBoundedOnStrip (f : ℍ → ℂ) (C : ℝ) : Prop :=
-  ∃ A Y : ℝ, 0 ≤ A ∧ ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Ico 0 D.width →
-    ‖f τ‖ ≤ A * Real.exp (C * τ.im)
-
 /-- A uniform exponential bound for every transformed component on one standard period strip. -/
 def AreComponentsExpBoundedOnStrip (F : ℍ → (ι → ℂ)) (C : ℝ) : Prop :=
   ∃ A Y : ℝ, 0 ≤ A ∧ ∀ (j : ι) (τ : ℍ), Y ≤ τ.im → τ.re ∈ Ico 0 D.width →
@@ -111,12 +106,6 @@ theorem gauge_apply (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) :
 theorem hasMonodromy_iff {F : ℍ → (ι → ℂ)} :
     D.HasMonodromy F ↔ ∀ τ : ℍ, F (D.width +ᵥ τ) = D.monodromy (F τ) := Iff.rfl
 
-/-- The strip bound is the literal exponential estimate on one period strip. -/
-theorem isExpBoundedOnStrip_iff {f : ℍ → ℂ} {C : ℝ} :
-    D.IsExpBoundedOnStrip f C ↔
-      ∃ A Y : ℝ, 0 ≤ A ∧ ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Ico 0 D.width →
-        ‖f τ‖ ≤ A * Real.exp (C * τ.im) := Iff.rfl
-
 /-- A uniform component strip bound consists of one common constant and starting height. -/
 theorem areComponentsExpBoundedOnStrip_iff {F : ℍ → (ι → ℂ)} {C : ℝ} :
     D.AreComponentsExpBoundedOnStrip F C ↔
@@ -128,12 +117,12 @@ are retained: their real parts alter the height rate and their imaginary parts c
 bounded factor because `0 ≤ Re τ < width`. -/
 theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → (ι → ℂ)} {C : ℝ}
     (j : ι)
-    (hbound : D.IsExpBoundedOnStrip (D.component F j) C) :
-    D.IsExpBoundedOnStrip (D.gauge F j)
+    (hbound : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
+    UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j)
       (C + 2 * Real.pi * (D.shift j).re / D.width) := by
-  rcases hbound with ⟨A, Y, hA, hbound⟩
-  refine ⟨A * Real.exp (2 * Real.pi * |(D.shift j).im|), Y,
-    mul_nonneg hA (Real.exp_pos _).le, fun τ hY hτ ↦ ?_⟩
+  obtain ⟨A, Y, hbound⟩ := UpperHalfPlane.isExpBoundedOnStrip_iff.mp hbound
+  refine UpperHalfPlane.isExpBoundedOnStrip_iff.mpr
+    ⟨|A| * Real.exp (2 * Real.pi * |(D.shift j).im|), Y, fun τ hY hτ ↦ ?_⟩
   have hx0 : 0 ≤ τ.re := hτ.1
   have hx1 : τ.re / D.width ≤ 1 := (div_le_one D.width_pos).2 hτ.2.le
   have hxdiv : 0 ≤ τ.re / D.width := div_nonneg hx0 D.width_pos.le
@@ -156,53 +145,22 @@ theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → (ι → ℂ)} {C : �
     Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
         (D.shift j).im * (τ.re / D.width))) * ‖D.component F j τ‖ ≤
         Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
-          |(D.shift j).im|)) * (A * Real.exp (C * τ.im)) := by
+          |(D.shift j).im|)) * (|A| * Real.exp (C * τ.im)) := by
       gcongr
-      exact hbound τ hY hτ
-    _ = A * Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
+      exact (hbound τ hY hτ).trans
+        (mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le)
+    _ = |A| * Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
         |(D.shift j).im|) + C * τ.im) := by
       rw [Real.exp_add]
       ring
-    _ = A * Real.exp (2 * Real.pi * |(D.shift j).im| +
+    _ = |A| * Real.exp (2 * Real.pi * |(D.shift j).im| +
         (C + 2 * Real.pi * (D.shift j).re / D.width) * τ.im) := by
       congr 2
       ring
-    _ = (A * Real.exp (2 * Real.pi * |(D.shift j).im|)) *
+    _ = (|A| * Real.exp (2 * Real.pi * |(D.shift j).im|)) *
         Real.exp ((C + 2 * Real.pi * (D.shift j).re / D.width) * τ.im) := by
       rw [Real.exp_add]
       ring
-
-/-- For a periodic function, an exponential bound on one period strip is the corresponding
-global bound at `i∞`.  This is the explicit strip-reindexing step used below. -/
-theorem isBigO_exp_of_isExpBoundedOnStrip {f : ℍ → ℂ}
-    (hper : Periodic (f ∘ ofComplex) D.width) {C : ℝ}
-    (hbound : D.IsExpBoundedOnStrip f C) :
-    f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  rcases hbound with ⟨A, Y, _, hbound⟩
-  refine IsBigO.of_bound A ((atImInfty_mem _).mpr ⟨Y, fun τ hτ ↦ ?_⟩)
-  let φ : ℝ → ℂ := fun x ↦ f (ofComplex ((x : ℂ) + τ.im * Complex.I))
-  have hφ : Periodic φ D.width := by
-    intro x
-    simp only [φ]
-    rw [show (((x + D.width : ℝ) : ℂ) + τ.im * Complex.I) =
-      ((x : ℂ) + τ.im * Complex.I) + D.width by push_cast; ring]
-    exact hper ((x : ℂ) + τ.im * Complex.I)
-  obtain ⟨x, hx, hxval⟩ := hφ.exists_mem_Ico₀ D.width_pos τ.re
-  have hzpos : 0 < (((x : ℂ) + τ.im * Complex.I).im) := by simpa using τ.im_pos
-  let τ' : ℍ := ⟨(x : ℂ) + τ.im * Complex.I, hzpos⟩
-  have hre : τ'.re = x := by simp [τ']
-  have him : τ'.im = τ.im := by simp [τ']
-  have hself : ofComplex ((τ.re : ℂ) + τ.im * Complex.I) = τ := by
-    rw [ofComplex_apply_of_im_pos (by simpa using τ.im_pos)]
-    apply UpperHalfPlane.ext
-    apply Complex.ext <;> simp
-  have hrep : ofComplex ((x : ℂ) + τ.im * Complex.I) = τ' := by
-    rw [ofComplex_apply_of_im_pos hzpos]
-  have heq : f τ = f τ' := by
-    simpa only [φ, hself, hrep] using hxval
-  simp only [Set.mem_ofPred_eq]
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), heq]
-  exact (hbound τ' (by simpa [him] using hτ) (by simpa [hre] using hx)).trans_eq (by rw [him])
 
 /-- Cancellation of the semisimple monodromy makes every exponential gauge periodic. -/
 theorem gauge_periodic {F : ℍ → (ι → ℂ)} (hF : D.HasMonodromy F) (j : ι) :
@@ -241,10 +199,11 @@ gauge; no global growth hypothesis is needed. -/
 theorem meromorphicAt_cuspFunction_gauge_of_strip {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : D.IsExpBoundedOnStrip (D.gauge F j) C) :
+    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j) C) :
     MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0 :=
   D.meromorphicAt_cuspFunction_gauge hmon j hhol
-    (D.isBigO_exp_of_isExpBoundedOnStrip (D.gauge_periodic hmon j) hgrowth)
+    (UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
+      (D.gauge_periodic hmon j) hgrowth)
 
 /-- Native Laurent coefficients of the periodic gauge.  Their definition is independent of any
 particular exponential growth bound. -/
@@ -288,21 +247,21 @@ theorem eventually_hasSum_component {F : ℍ → (ι → ℂ)} (hmon : D.HasMono
 theorem eventually_hasSum_component_of_strip {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
-    (hgrowth : ∃ C : ℝ, D.IsExpBoundedOnStrip (D.gauge F j) C) :
+    (hgrowth : ∃ C : ℝ, UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j) C) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
       (D.component F j τ) := by
   obtain ⟨C, hC⟩ := hgrowth
   exact D.eventually_hasSum_component hmon j hhol
-    ⟨C, D.isBigO_exp_of_isExpBoundedOnStrip
+    ⟨C, UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
       (D.gauge_periodic hmon j) hC⟩
 
 /-- The shifted component expansion follows from its exponential bound on one period strip. -/
 theorem eventually_hasSum_component_of_isExpBoundedOnStrip {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : D.IsExpBoundedOnStrip (D.component F j) C) :
+    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
