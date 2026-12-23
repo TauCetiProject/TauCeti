@@ -24,6 +24,8 @@ singleton.
 
 ## Main results
 
+* `MeasurableEquiv.invariantProbabilities_symm`, `Homeomorph.invariantProbabilities_symm` — an
+  automorphism and its inverse have the same invariant probabilities.
 * `TauCeti.isClosed_invariantProbabilities` — for continuous `T` on a space with
   `HasOuterApproxClosed` (for instance a pseudometrizable space), the invariant probabilities form
   a closed set.
@@ -71,6 +73,12 @@ theorem invariantProbabilities_eq_setOf_map_eq (hT : Measurable T) :
     invariantProbabilities T = {ν | ν.map T = ν} :=
   ext fun _ ↦ mem_invariantProbabilities_iff_map_eq hT
 
+/-- A measurable automorphism and its inverse have the same invariant probabilities. -/
+@[simp]
+theorem _root_.MeasurableEquiv.invariantProbabilities_symm (e : X ≃ᵐ X) :
+    invariantProbabilities e.symm = invariantProbabilities e :=
+  ext fun _ ↦ ⟨fun h ↦ h.symm e.symm, fun h ↦ h.symm e⟩
+
 /-- `T` is *uniquely ergodic* if it has exactly one invariant probability measure. -/
 def UniquelyErgodic (T : X → X) : Prop :=
   ∃ ν, invariantProbabilities T = {ν}
@@ -115,6 +123,13 @@ theorem convex_setOf_measurePreserving :
 section Topology
 
 variable [TopologicalSpace X] [BorelSpace X]
+
+/-- A homeomorphism and its inverse have the same invariant probabilities. -/
+@[simp]
+theorem _root_.Homeomorph.invariantProbabilities_symm (h : X ≃ₜ X) :
+    invariantProbabilities h.symm = invariantProbabilities h := by
+  simpa only [Homeomorph.toMeasurableEquiv_coe, Homeomorph.toMeasurableEquiv_symm_coe] using
+    h.toMeasurableEquiv.invariantProbabilities_symm
 
 /-- For a continuous map of a space with `HasOuterApproxClosed` (for instance a pseudometrizable
 space), the invariant probability measures form a closed set. -/
