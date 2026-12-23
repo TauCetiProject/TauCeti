@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
-
-import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 
 /-!
 # Restriction of torsors is a symmetric monoidal functor
@@ -22,13 +20,8 @@ commutativity and the unit isomorphisms of the contracted product, the latter th
 `Torsor.restrictTrivialIso`, so it makes `Torsor.restrictFunctor J u G` a braided monoidal functor
 for the symmetric monoidal structures of the contracted product.
 
-For a sheaf of groups `G` on `(C, J)` with commutative groups of sections and `a : V ⟶ U`, the
-pullback `Torsor.overMapPullback a` of the pseudofunctor of torsors
-`CategoryTheory.Sheaf.torsorPseudofunctor G` is by definition the restriction of torsors along
-`Over.map a`, so it is a braided monoidal functor, and the isomorphisms
-`Torsor.overMapPullbackId` and `Torsor.overMapPullbackCompSymm` of the pseudofunctor are monoidal.
-This is what makes the contracted product of torsors compatible with the pullbacks of the stack of
-torsors, as needed for the action of a torsor on the stack of torsors by contracted product.
+The pullbacks of the stack of torsors are treated in
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.MonoidalOver`.
 
 ## Main declarations
 
@@ -40,9 +33,6 @@ torsors, as needed for the action of a torsor on the stack of torsors by contrac
 * The instances `Functor.Monoidal (Torsor.restrictFunctor J u G)` and
   `Functor.Braided (Torsor.restrictFunctor J u G)`, with `Torsor.restrictFunctor_μ`,
   `Torsor.restrictFunctor_ε`, `Torsor.restrictFunctor_δ` and `Torsor.restrictFunctor_η`.
-* The instances `Functor.Braided (Torsor.overMapPullback a)`,
-  `NatTrans.IsMonoidal (Torsor.overMapPullbackId G U).hom` and
-  `NatTrans.IsMonoidal (Torsor.overMapPullbackCompSymm G a b ab h).hom`.
 
 ## References
 
@@ -59,8 +49,6 @@ open CategoryTheory Opposite MonoidalCategory
 universe w v₁ v₂ u₁ u₂
 
 namespace CategoryTheory.Sheaf.Torsor
-
-section Restrict
 
 variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
@@ -300,87 +288,5 @@ symmetric, monoidal functor: `Torsor.restrictMulIso` is compatible with the comm
 isomorphisms `Torsor.mulCommIso`. -/
 instance : (restrictFunctor J u G).Braided where
   braided _ _ := restrictMulIso_inv_mulCommIso J u
-
-end Restrict
-
-section Over
-
-variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
-  {G : Sheaf J GrpCat.{w}} [∀ U, IsMulCommutative (G.obj.obj U)] {U V W : C}
-  [HasWeakSheafify (J.over U) (Type w)] [(J.over U).WEqualsLocallyBijective (Type w)]
-  [HasWeakSheafify (J.over V) (Type w)] [(J.over V).WEqualsLocallyBijective (Type w)]
-  [HasWeakSheafify (J.over W) (Type w)] [(J.over W).WEqualsLocallyBijective (Type w)]
-
-/-- The pullback of torsors along `a : V ⟶ U` is a braided monoidal functor for the contracted
-product: it is the restriction of torsors along `Over.map a`. -/
-instance (a : V ⟶ U) : (overMapPullback (G := G) a).Braided :=
-  inferInstanceAs (restrictFunctor (J.over V) (Over.map a) (G.over U)).Braided
-
-/-- The tensorator of the pullback of torsors along `a` is the inverse of `Torsor.restrictMulIso`
-for `Over.map a`. -/
-@[simp]
-lemma overMapPullback_μ (a : V ⟶ U) (P Q : Torsor (G.over U)) :
-    Functor.LaxMonoidal.μ (overMapPullback a) P Q =
-      (restrictMulIso (J.over V) (Over.map a) P Q).inv :=
-  (rfl)
-
-/-- The unit morphism of the pullback of torsors along `a` is the inverse of
-`Torsor.restrictTrivialIso` for `Over.map a`. -/
-@[simp]
-lemma overMapPullback_ε (a : V ⟶ U) :
-    Functor.LaxMonoidal.ε (overMapPullback (G := G) a) =
-      (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv :=
-  (rfl)
-
-/-- The inverse of the tensorator of the pullback of torsors along `a` is
-`Torsor.restrictMulIso` for `Over.map a`. -/
-@[simp]
-lemma overMapPullback_δ (a : V ⟶ U) (P Q : Torsor (G.over U)) :
-    Functor.OplaxMonoidal.δ (overMapPullback a) P Q =
-      (restrictMulIso (J.over V) (Over.map a) P Q).hom :=
-  (rfl)
-
-/-- The inverse of the unit morphism of the pullback of torsors along `a` is
-`Torsor.restrictTrivialIso` for `Over.map a`. -/
-@[simp]
-lemma overMapPullback_η (a : V ⟶ U) :
-    Functor.OplaxMonoidal.η (overMapPullback (G := G) a) =
-      (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom :=
-  (rfl)
-
--- In the coherence proofs, evaluate compositions before rewriting the structure maps: their
--- sources and targets are only definitionally the corresponding contracted or trivial torsors.
--- Compatibility with the units follows from compatibility with the tensorators, by
--- `NatTrans.IsMonoidal.of_tensor`.
-variable (G) in
-/-- The identification of the pullback of torsors along an identity with the identity functor is
-monoidal. -/
-instance : NatTrans.IsMonoidal (overMapPullbackId G U).hom :=
-  .of_tensor _ fun P Q ↦ mul_hom_ext fun X p q ↦ by
-    simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, Functor.LaxMonoidal.id_μ, tensorHom_eq_mulMap,
-      id_hom, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
-    simp only [overMapPullback_μ]
-    -- Both sides restrict [p, q] along Over.mapId.
-    erw [restrictMulIso_inv_hom_hom_app_mulMk,
-      overMapPullbackId_hom_app_hom_hom_app, map_mulMk, mulMap_hom_app_mulMk,
-      overMapPullbackId_hom_app_hom_hom_app, overMapPullbackId_hom_app_hom_hom_app]
-
-variable (G) in
-/-- The identification of the pullback of torsors along a composite with the composite of the
-pullbacks is monoidal. -/
-instance (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) :
-    NatTrans.IsMonoidal (overMapPullbackCompSymm G a b ab h).hom :=
-  .of_tensor _ fun P Q ↦ mul_hom_ext fun X p q ↦ by
-    simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, Functor.LaxMonoidal.comp_μ, tensorHom_eq_mulMap]
-    simp only [overMapPullback_μ]
-    -- Both sides restrict [p, q] along the identification of the composite and iterated images.
-    erw [restrictMulIso_inv_hom_hom_app_mulMk, mulMap_hom_app_mulMk,
-      restrictMulIso_inv_hom_hom_app_mulMk, overMapPullbackCompSymm_hom_app_hom_hom_app,
-      map_mulMk, restrictMap_hom_hom_app, restrictMulIso_inv_hom_hom_app_mulMk,
-      overMapPullbackCompSymm_hom_app_hom_hom_app, overMapPullbackCompSymm_hom_app_hom_hom_app]
-
-end Over
 
 end CategoryTheory.Sheaf.Torsor
