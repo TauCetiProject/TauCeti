@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.BigOperators
 public import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.ModEq
 import Mathlib.Tactic.LinearCombination
 public import Mathlib.Data.ZMod.Basic
@@ -87,9 +88,7 @@ theorem sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : 
     (fun i _ ↦ Int.mul_ediv_add_emod (s + i * a) (m : ℤ)))
   simp only [sum_add_distrib, ← mul_sum, hr, ← sum_mul, sum_const, card_range, nsmul_eq_mul] at hm
   have ht : 2 * ∑ i ∈ range m, (i : ℤ) = m * (m - 1 : ℤ) := by
-    have h := congrArg (Nat.cast : ℕ → ℤ) (Finset.sum_range_id_mul_two m)
-    push_cast [Nat.cast_sub (NeZero.one_le : 1 ≤ m)] at h
-    rwa [mul_comm]
+    rw [mul_comm, Finset.sum_range_natCast_mul_two]
   have he : 2 * ((∑ i ∈ range m, (s + i * a) / (m : ℤ)) - s) = (a - 1) * (m - 1 : ℤ) := by
     apply mul_left_cancel₀ (Int.natCast_ne_zero.mpr (NeZero.ne m))
     linear_combination hm + (a - 1) * ht

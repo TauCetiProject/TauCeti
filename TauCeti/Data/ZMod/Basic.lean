@@ -77,10 +77,9 @@ theorem sign_addRight_of_isUnit {m : ℕ} [NeZero m] {a : ZMod m} (ha : IsUnit a
     Equiv.Perm.sign (Equiv.addRight a) = (-1) ^ (m - 1) := by
   have he : ha.unit.mulRight.permCongr (Equiv.addRight 1) = Equiv.addRight a := by
     ext i
-    simp only [Equiv.permCongr_eq_mul, Equiv.Perm.coe_mul, Units.mulRight_apply,
-      IsUnit.unit_spec, Equiv.coe_addRight, Equiv.Perm.coe_inv, Units.mulRight_symm,
-      Function.comp_apply, add_mul, one_mul, add_left_inj]
-    exact Units.inv_mul_cancel_right i ha.unit
+    obtain ⟨j, rfl⟩ := ha.unit.mulRight.surjective i
+    rw [Equiv.permCongr_apply, Equiv.symm_apply_apply]
+    simp [add_mul]
   rw [← he, Equiv.Perm.sign_permCongr, ZMod.sign_addRight_one]
 
 /-- `(n - 1) • i = -i` in `ZMod n` for `n ≠ 0`: negation is the `(n - 1)`-st multiple. -/
