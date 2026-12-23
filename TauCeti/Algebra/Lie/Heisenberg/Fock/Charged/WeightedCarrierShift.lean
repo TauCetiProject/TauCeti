@@ -52,7 +52,7 @@ theorem weightedCarrierShift_apply (χ : L → L → R) (lam : L) (x : ChargeCar
     Finsupp.lsum_apply]
   apply Finsupp.sum_congr
   intro mu _
-  rfl
+  exact LinearMap.smul_apply ..
 
 /-- A weighted shift acts on the entire oscillator state in a pure charge sector. -/
 @[simp↓]

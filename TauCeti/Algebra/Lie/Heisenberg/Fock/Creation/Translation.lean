@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Derivative
 
 Translation shifts each creation generator to the next mode. Applied coefficientwise to the
 full creation exponent, it gives the formal derivative with its constant generator removed.
-The coefficientwise expression uses `PowerSeries.mk`; no derivation on series is introduced.
+The coefficientwise action is packaged by `Derivation.mapCoeffsPowerSeries`.
 -/
 
 public section

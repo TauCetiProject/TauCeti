@@ -96,32 +96,6 @@ theorem chargedExponentialField_vacuum (B : LinearMap.BilinForm R H) (h : H)
           (chargeSector mu)) := by
   rw [chargedExponentialField_chargeSector, map_one (positiveExponentialLaurent B h), mul_one]
 
-open Classical in
-omit [Algebra ℚ R] in
-/-- Every linear map of a mixed state is the finite sum of its charge-sector values. -/
-theorem map_eq_sum_chargeSector {M : Type*} [AddCommMonoid M] [Module R M]
-    (f : ChargeCarrier R H L →ₗ[R] M) (x : ChargeCarrier R H L) :
-    f x = (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
-      (fun mu p => f (chargeSector mu p)) := by
-  symm
-  classical
-  rw [← map_finsuppSum]
-  congr 1
-  let e : ChargeCarrier R H L ≃ₗ[R] (L →₀ HeisenbergFockSpace R H) :=
-    TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L
-  -- Use the local name e for the canonical tensor-coordinate equivalence.
-  change (e x).sum (fun mu p => chargeSector mu p) = x
-  calc
-    (e x).sum (fun mu p => chargeSector mu p) =
-        (e x).sum (fun mu p => e.symm (Finsupp.single mu p)) := by
-      apply Finsupp.sum_congr
-      intro mu _
-      simp only [e, chargeSector_apply, TensorProduct.finsuppScalarRight_symm_apply_single]
-    _ = e.symm ((e x).sum (fun mu p => Finsupp.single mu p)) :=
-      (map_finsuppSum e.symm _ _).symm
-    _ = x := by rw [Finsupp.sum_single, e.symm_apply_apply]
-
-
 open scoped VertexOperator in
 open Classical in
 /-- On every mixed carrier state, all normalized coefficients are a finite charge-sector sum. -/

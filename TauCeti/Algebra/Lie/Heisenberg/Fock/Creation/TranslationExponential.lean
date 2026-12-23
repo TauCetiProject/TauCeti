@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Translation
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
-public import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Coefficientwise translation of the full creation exponential

@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.Derivation.MapCoeffs
 # Oscillator translation of the full positive factor
 
 The inverse variable is `X = z⁻¹`, so differentiation in `z` is `-X²` times differentiation
-in `X`. Coefficientwise oscillator translation satisfies this identity on every Fock state.
-A separate generator multiplication identity records the boundary from a zero creation mode.
+in `X`. The commutator with oscillator translation acts as this derivative on every Fock
+state.
 -/
 
 public section
@@ -24,7 +24,7 @@ open Polynomial _root_.SymmetricAlgebra
 
 variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
-/-- Oscillator translation of the full positive factor equals its inverse-variable derivative. -/
+/-- The commutator of oscillator translation with the positive factor is `-X² d/dX`. -/
 theorem positiveExponential_translation (B : LinearMap.BilinForm R H) (h : H)
     (p : HeisenbergFockSpace R H) :
     translation.mapCoeffsToPolynomial (positiveExponential B h p) -
@@ -67,29 +67,6 @@ theorem positiveExponential_translation (B : LinearMap.BilinForm R H) (h : H)
   change D (positiveExponential B h p) - positiveExponential B h (translation p) = _
   rw [hp]
   ring
-
-/-- A zero creation generator contributes the boundary pairing times the inverse variable. -/
-theorem positiveExponential_zero_creation_boundary (B : LinearMap.BilinForm R H)
-    (h v : H) (p : HeisenbergFockSpace R H) :
-    C (ι R (ℕ →₀ H) (Finsupp.single 0 v)) * positiveExponential B h p -
-        positiveExponential B h (ι R (ℕ →₀ H) (Finsupp.single 0 v) * p) =
-      C (algebraMap R (HeisenbergFockSpace R H) (B h v)) * X * positiveExponential B h p := by
-  rw [map_mul, positiveExponential_ι_single]
-  simp only [zero_add, pow_one]
-  ring
-
-/-- Coefficient translation and zero creation multiplication give the inverse-variable derivative
-with the boundary pairing times the inverse variable. -/
-theorem positiveExponential_translation_zero_creation (B : LinearMap.BilinForm R H)
-    (h v : H) (p : HeisenbergFockSpace R H) :
-    translation.mapCoeffsToPolynomial (positiveExponential B h p) +
-        C (ι R (ℕ →₀ H) (Finsupp.single 0 v)) * positiveExponential B h p -
-        positiveExponential B h (translation p + ι R (ℕ →₀ H) (Finsupp.single 0 v) * p) =
-      -X ^ 2 * derivative (positiveExponential B h p) +
-        C (algebraMap R (HeisenbergFockSpace R H) (B h v)) * X * positiveExponential B h p := by
-  rw [map_add]
-  linear_combination positiveExponential_translation B h p +
-    positiveExponential_zero_creation_boundary B h v p
 
 /-- Every inverse-variable coefficient satisfies translation, including the two lower boundaries. -/
 theorem positiveExponential_translation_coeff (B : LinearMap.BilinForm R H)

@@ -293,7 +293,7 @@ theorem support_mapCoeffsHahnSeries_subset (D : Derivation R A M) (f : HahnSerie
     ((HahnModule.of A).symm (D.mapCoeffsHahnSeries (Γ := Γ) f)).support ⊆ f.support :=
   HahnSeries.support_map_subset f (⟨D, map_zero D⟩ : ZeroHom A M)
 
-/-- Specialize module-valued coefficient differentiation to the original self-valued case. -/
+/-- The coefficient derivation on Hahn series induced by a derivation of the coefficient ring. -/
 abbrev mapCoeffsHahnSeriesSelf (D : Derivation R A A) :
     Derivation R (HahnSeries Γ A) (HahnSeries Γ A) :=
   D.mapCoeffsHahnSeries (Γ := Γ)

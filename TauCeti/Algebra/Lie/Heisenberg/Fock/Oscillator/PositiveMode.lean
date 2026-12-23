@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.NatCast
-
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Translation
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
+public import TauCeti.RingTheory.HahnSeries.Derivation
+public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
@@ -59,8 +60,7 @@ theorem annihilation_positiveExponentialLaurent (B : LinearMap.BilinForm R H)
     (positiveExponentialLaurent B h p).map (annihilation B n u).toLinearMap =
       positiveExponentialLaurent B h (annihilation B n u p) := by
   ext k
-  -- Expose HahnSeries.map coefficients before rewriting the inverse-variable coefficient formula.
-  change annihilation B n u ((positiveExponentialLaurent B h p).coeff k) = _
+  simp only [HahnSeries.map_coeff, Derivation.coeFn_coe]
   rw [positiveExponentialLaurent_coeff, positiveExponentialLaurent_coeff]
   split_ifs with hk
   · have he := congrArg (fun f : Polynomial (HeisenbergFockSpace R H) ↦ f.coeff (-k).toNat)
@@ -110,13 +110,7 @@ private theorem annihilation_creation_laurent (B : LinearMap.BilinForm R H)
         HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h) := by
   rw [Derivation.ofPowerSeries_mapCoeffsPowerSeries, annihilation_creationExponential, map_mul]
   congr 1
-  have he : PowerSeries.monomial (n + 1)
-        (algebraMap R (HeisenbergFockSpace R H) (B u h)) =
-      PowerSeries.C (algebraMap R (HeisenbergFockSpace R H) (B u h)) *
-        PowerSeries.X ^ (n + 1) := by
-    rw [PowerSeries.X_pow_eq, ← PowerSeries.monomial_zero_eq_C_apply,
-      PowerSeries.monomial_mul_monomial, zero_add, mul_one]
-  rw [he, map_mul, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X_pow,
+  rw [PowerSeries.monomial_eq_C_mul_X_pow, map_mul, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X_pow,
     HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
 
 /-- Every strictly positive mode has its scalar positive monomial on the full oscillator factor. -/

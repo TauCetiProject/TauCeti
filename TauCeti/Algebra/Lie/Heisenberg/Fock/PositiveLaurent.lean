@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.PositiveExponential
-public import Mathlib.RingTheory.HahnSeries.PowerSeries
+public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
+public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # The positive oscillator factor in the inverse Laurent variable
@@ -24,25 +25,52 @@ variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 /-- Interpret the full annihilation polynomial at the inverse Laurent variable. -/
 def positiveExponentialLaurent (B : LinearMap.BilinForm R H) (h : H) :
     HeisenbergFockSpace R H →ₐ[R] HahnSeries ℤ (HeisenbergFockSpace R H) :=
-  (Polynomial.eval₂AlgHom
-    ({ toRingHom := HahnSeries.C
-       commutes' := fun _ => rfl } :
-      HeisenbergFockSpace R H →ₐ[R] HahnSeries ℤ (HeisenbergFockSpace R H))
-    (HahnSeries.single (-1) 1) (fun _ => Commute.all _ _)).comp
-    (positiveExponential B h)
+  (LaurentPolynomial.toLaurentSeriesAlgHom R).comp
+    ((LaurentPolynomial.invert.restrictScalars R).toAlgHom.comp
+      ((Polynomial.toLaurentAlg.restrictScalars R).comp (positiveExponential B h)))
 
 /-- The full positive Laurent factor evaluates its polynomial at the inverse monomial. -/
 theorem positiveExponentialLaurent_apply (B : LinearMap.BilinForm R H) (h : H)
     (p : HeisenbergFockSpace R H) :
     positiveExponentialLaurent B h p =
       (positiveExponential B h p).eval₂ HahnSeries.C (HahnSeries.single (-1) 1) := by
-  rfl
+  simpa only [positiveExponentialLaurent, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+    AlgEquiv.restrictScalars_apply, AlgHom.restrictScalars_apply, Polynomial.toLaurentAlg_apply,
+    LaurentPolynomial.coe_toLaurentSeriesAlgHom] using
+      LaurentPolynomial.toLaurentSeries_invert_toLaurent (positiveExponential B h p)
 
 /-- Zero Heisenberg parameter leaves the annihilation factor as a constant Laurent series. -/
 @[simp]
 theorem positiveExponentialLaurent_zero (B : LinearMap.BilinForm R H)
     (p : HeisenbergFockSpace R H) :
     positiveExponentialLaurent B 0 p = HahnSeries.C p := by
-  simp [positiveExponentialLaurent]
+  simp [positiveExponentialLaurent_apply]
+
+/-- Every Laurent coefficient is the corresponding inverse-variable polynomial coefficient. -/
+theorem positiveExponentialLaurent_coeff (B : LinearMap.BilinForm R H) (h : H)
+    (p : HeisenbergFockSpace R H) (n : ℤ) :
+    (positiveExponentialLaurent B h p).coeff n =
+      if n ≤ 0 then (positiveExponential B h p).coeff (-n).toNat else 0 := by
+  rw [positiveExponentialLaurent_apply, ← LaurentPolynomial.toLaurentSeries_invert_toLaurent,
+    LaurentPolynomial.coeff_toLaurentSeries, LaurentPolynomial.invert_apply]
+  by_cases hn : n ≤ 0
+  · rw [ite_eq_left hn]
+    simpa only [Int.toNat_of_nonneg (neg_nonneg.mpr hn)] using
+      LaurentPolynomial.coeff_toLaurent_natCast (positiveExponential B h p) (-n).toNat
+  · rw [ite_eq_right hn, LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg _ (by omega)]
+
+/-- Every state has a finite interval of possibly nonzero Laurent coefficients. -/
+theorem positiveExponentialLaurent_finite_interval (B : LinearMap.BilinForm R H)
+    (h : H) (p : HeisenbergFockSpace R H) :
+    ∃ N : ℕ, ∀ n : ℤ, n < -(N : ℤ) ∨ 0 < n →
+      (positiveExponentialLaurent B h p).coeff n = 0 := by
+  obtain ⟨N, hN⟩ := positiveExponential_coeff_eq_zero B h p
+  refine ⟨N, fun n hn ↦ ?_⟩
+  rw [positiveExponentialLaurent_coeff]
+  by_cases h0 : n ≤ 0
+  · rw [ite_eq_left h0]
+    apply hN
+    omega
+  · exact ite_eq_right h0
 
 end TauCeti.HeisenbergFockSpace

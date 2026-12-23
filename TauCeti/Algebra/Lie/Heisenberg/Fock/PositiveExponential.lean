@@ -66,15 +66,12 @@ def positiveExponential (B : LinearMap.BilinForm R H) (h : H) :
     ((Polynomial.CAlgHom (R := R) (A := HeisenbergFockSpace R H)).toLinearMap.comp
       (SymmetricAlgebra.ι R (ℕ →₀ H)) - positiveExponentialContraction B h)
 
-/-- The full finite sum formula for a general generator vector. -/
+/-- The positive factor on a generator subtracts its full finite-support contraction. -/
 theorem positiveExponential_ι (B : LinearMap.BilinForm R H) (h : H) (v : ℕ →₀ H) :
     positiveExponential B h (SymmetricAlgebra.ι R (ℕ →₀ H) v) =
       Polynomial.C (SymmetricAlgebra.ι R (ℕ →₀ H) v) -
-        v.sum (fun j k =>
-          Polynomial.C (algebraMap R (HeisenbergFockSpace R H) (B h k)) *
-            Polynomial.X ^ (j + 1)) := by
-  simp [positiveExponential, positiveExponentialContraction, Finsupp.lsum_apply,
-    LinearMap.comp_apply, Function.comp_def]
+        positiveExponentialContraction B h v := by
+  simp [positiveExponential]
 
 /-- The generator formula with the source's negative sign. -/
 @[simp]
@@ -83,7 +80,16 @@ theorem positiveExponential_ι_single (B : LinearMap.BilinForm R H) (h v : H) (j
       Polynomial.C (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j v)) -
         Polynomial.C (algebraMap R (HeisenbergFockSpace R H) (B h v)) *
           Polynomial.X ^ (j + 1) := by
-  simp [positiveExponential]
+  rw [positiveExponential_ι, positiveExponentialContraction_single]
+
+/-- Multiplication by a generator has the full finite-support contraction as its commutator. -/
+theorem positiveExponential_creation (B : LinearMap.BilinForm R H) (h : H)
+    (v : ℕ →₀ H) (p : HeisenbergFockSpace R H) :
+    Polynomial.C (SymmetricAlgebra.ι R (ℕ →₀ H) v) * positiveExponential B h p -
+        positiveExponential B h (SymmetricAlgebra.ι R (ℕ →₀ H) v * p) =
+      positiveExponentialContraction B h v * positiveExponential B h p := by
+  rw [map_mul, positiveExponential_ι, sub_mul]
+  ring
 
 /-- Every positive factor fixes the vacuum. -/
 @[simp]

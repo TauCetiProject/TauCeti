@@ -208,6 +208,24 @@ end Algebra
 
 end Semiring
 
+section Inversion
+
+variable {R : Type*} [CommSemiring R]
+
+/-- Inverting the variable of an embedded polynomial evaluates it at the inverse Laurent monomial. -/
+theorem toLaurentSeries_invert_toLaurent (p : R[X]) :
+    toLaurentSeries (invert (Polynomial.toLaurent p)) =
+      p.eval₂ HahnSeries.C (HahnSeries.single (-1) 1) := by
+  have h : (toLaurentSeries (R := R)).comp (invert.toRingHom.comp Polynomial.toLaurent) =
+      Polynomial.eval₂RingHom HahnSeries.C (HahnSeries.single (-1) 1) := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simp [Polynomial.toLaurent_C]
+    · simp [Polynomial.toLaurent_X]
+  exact DFunLike.congr_fun h p
+
+end Inversion
+
 section Ring
 
 variable {R : Type*} [Ring R]

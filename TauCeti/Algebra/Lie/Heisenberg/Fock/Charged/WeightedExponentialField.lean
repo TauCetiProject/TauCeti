@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.ExponentialField
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.WeightedCarrierShift
 
 /-!
@@ -80,6 +81,18 @@ theorem ncoeff_weightedChargedExponentialField_chargeSector (χ : L → L → R)
           positiveExponentialLaurent B h p).coeff (-n - 1)) := by
   rw [ncoeff_weightedChargedExponentialField, LinearMap.comp_apply,
     ncoeff_chargedExponentialField_chargeSector, weightedCarrierShift_chargeSector]
+
+open scoped VertexOperator in
+/-- The coefficient in a pure charge sector is a weighted oscillator coefficient. -/
+theorem ncoeff_weightedChargedExponentialField_chargeSector_oscillator (χ : L → L → R)
+    (B : LinearMap.BilinForm R H) (h : H) (w : L → ℤ) (lam mu : L)
+    (p : HeisenbergFockSpace R H) (n : ℤ) :
+    ((weightedChargedExponentialField χ B h w lam)[[n]]) (chargeSector mu p) =
+      χ lam mu • chargeSector (lam + mu)
+        ((oscillatorExponentialField B h p).coeff (-n - 1 - w mu)) := by
+  rw [ncoeff_weightedChargedExponentialField_chargeSector, mul_assoc,
+    HahnSeries.coeff_single_mul, one_mul]
+  rw [oscillatorExponentialField_apply]
 
 open scoped VertexOperator in
 open Classical in

@@ -38,4 +38,23 @@ theorem oscillatorExponentialField_apply (B : LinearMap.BilinForm R H) (h : H)
   simp only [oscillatorExponentialField, LinearMap.comp_apply, LinearMap.mulLeft_apply,
     AlgHom.toLinearMap_apply]
 
+/-- Every state gives a lower Laurent bound for the complete oscillator factor. -/
+theorem oscillatorExponentialField_lower_bound (B : LinearMap.BilinForm R H) (h : H)
+    (p : HeisenbergFockSpace R H) :
+    ∃ N : ℕ, ∀ n : ℤ, n < -(N : ℤ) → (oscillatorExponentialField B h p).coeff n = 0 := by
+  obtain ⟨N, hN⟩ := positiveExponentialLaurent_finite_interval B h p
+  refine ⟨N, fun n hn ↦ ?_⟩
+  simp only [oscillatorExponentialField_apply, HahnSeries.coeff_mul]
+  apply Finset.sum_eq_zero
+  intro ij hij
+  have hi := (Finset.mem_antidiagonal.mp hij).2.2
+  by_cases hneg : ij.1 < 0
+  · have hc :
+        (HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h)).coeff
+          ij.1 = 0 := by
+      exact (PowerSeries.coeff_coe (creationExponential h) ij.1).trans (ite_eq_left hneg)
+    rw [hc, zero_mul]
+  · have hj : ij.2 < -(N : ℤ) := by omega
+    rw [hN ij.2 (Or.inl hj), mul_zero]
+
 end TauCeti.HeisenbergFockSpace

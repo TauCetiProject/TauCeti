@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Charged.WeightedExponentialField
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Translation
 
 /-!
 # Explicit mixed-state bounds for weighted charged fields
@@ -33,14 +32,8 @@ theorem weightedChargedExponentialField_chargeSector_eq_zero_of_bound
     (hN : ∀ k : ℤ, k < -(N : ℤ) → (oscillatorExponentialField B h p).coeff k = 0)
     (n : ℤ) (hn : (N : ℤ) - w mu ≤ n) :
     ((weightedChargedExponentialField χ B h w lam)[[n]]) (chargeSector mu p) = 0 := by
-  rw [ncoeff_weightedChargedExponentialField_chargeSector, mul_assoc,
-    HahnSeries.coeff_single_mul, one_mul]
-  have hk : -n - 1 - w mu < -(N : ℤ) := by omega
-  have he :
-  (HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h) *
-    positiveExponentialLaurent B h p).coeff (-n - 1 - w mu) = 0 := by
-    simpa only [oscillatorExponentialField_apply] using hN (-n - 1 - w mu) hk
-  rw [he, map_zero, smul_zero]
+  rw [ncoeff_weightedChargedExponentialField_chargeSector_oscillator,
+    hN _ (by omega), map_zero, smul_zero]
 
 open Classical in
 /-- The supremum of the actual charge-support bounds kills all high modes on a mixed state. -/
@@ -56,12 +49,7 @@ theorem weightedChargedExponentialField_mixed_bound
       (fun mu ↦ ((N mu : ℤ) - w mu).toNat) : ℕ) : ℤ) ≤ n) :
     ((weightedChargedExponentialField χ B h w lam)[[n]]) x = 0 := by
   classical
-  rw [map_eq_sum_chargeSector]
-  -- Expand the Finsupp sum as a Finset sum over the actual charge support.
-  change (∑ mu ∈ (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).support,
-    ((weightedChargedExponentialField χ B h w lam)[[n]])
-      (chargeSector mu
-        (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x mu))) = 0
+  rw [map_eq_sum_chargeSector, Finsupp.sum]
   apply Finset.sum_eq_zero
   intro mu hmu
   have hle := Finset.le_sup (f := fun mu ↦ ((N mu : ℤ) - w mu).toNat) hmu

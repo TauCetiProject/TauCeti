@@ -31,7 +31,8 @@ noncomputable def creationExponent (h : H) : PowerSeries (HeisenbergFockSpace R 
   PowerSeries.mk fun j ↦ if j = 0 then 0 else
     algebraMap ℚ R (1 / (j : ℚ)) • ι R (ℕ →₀ H) (Finsupp.single (j - 1) h)
 
-/-- Every positive coefficient of the exponent is the corresponding negative-mode generator. -/
+/-- The constant coefficient is zero. For `j > 0`, the coefficient at `j` is `1/j` times
+the creation generator `ι (single (j - 1) h)`. -/
 @[simp]
 theorem coeff_creationExponent (h : H) (j : ℕ) :
     PowerSeries.coeff j (creationExponent (R := R) h) =

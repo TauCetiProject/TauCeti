@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Translation
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
 
 /-!
 # Creation commutators of the complete oscillator factor
@@ -44,18 +44,11 @@ theorem positiveExponentialLaurent_creation (B : LinearMap.BilinForm R H)
         positiveExponentialLaurent B h (ι R (ℕ →₀ H) v * p) =
       (positiveExponentialContraction B h v).eval₂ HahnSeries.C
           (HahnSeries.single (-1) 1) * positiveExponentialLaurent B h p := by
-  have hi := positiveExponential_ι B h v
-  have hc : v.sum (fun j k ↦ C (algebraMap R (HeisenbergFockSpace R H) (B h k)) *
-      X ^ (j + 1)) = positiveExponentialContraction B h v := by
-    exact (positiveExponentialContraction_apply B h v).symm
-  rw [hc] at hi
   have he := congrArg
     (fun f : Polynomial (HeisenbergFockSpace R H) ↦
-      f.eval₂ HahnSeries.C (HahnSeries.single (-1) 1)) hi
-  rw [← positiveExponentialLaurent_apply] at he
-  simp only [eval₂_sub, eval₂_C] at he
-  rw [map_mul, he, sub_mul]
-  ring
+      f.eval₂ HahnSeries.C (HahnSeries.single (-1) 1))
+    (positiveExponential_creation B h v p)
+  simpa only [eval₂_sub, eval₂_mul, eval₂_C, ← positiveExponentialLaurent_apply] using he
 
 variable [Algebra ℚ R]
 
