@@ -9,10 +9,11 @@ public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Probability.MarkovChain.Period
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.Group.Submonoid.Pointwise
 import TauCeti.MeasureTheory.Group.Convolution.Countable
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.MarkovChain.Equilibrium
 
 /-!
@@ -39,7 +40,7 @@ The masses of convolution powers are described by words in the support: on a cou
   `φ : G → ℤ/d` is a homomorphism, and `Σ` lies in the coset `φ⁻¹(1)` of its proper normal kernel;
 * if `μ^{*t}` is carried by a coset of a proper subgroup, then `‖μ^{*t} − U‖ ≥ 1/2`, because such a
   coset has uniform mass at most `1/2`
-  (`MeasureTheory.Measure.one_le_tvDist_uniformOfFinset_univ_of_ae_mem_smul`).
+  (`MeasureTheory.one_le_tvDist_uniformOfFinset_univ_of_ae_mem_smul`).
 
 The convergence theorem for irreducible aperiodic chains
 (`ProbabilityTheory.Kernel.Invariant.tendsto_tvDist_pow_comp`), applied to the stationary law `U`,
@@ -157,37 +158,6 @@ section Fintype
 
 variable [Fintype G]
 
-/-- A probability measure carried by a coset `c • K` of a proper subgroup `K` of a finite group is
-at total variation distance at least `1` from the uniform law: `‖ν − U‖ ≥ 1/2` for the normalized
-distance. -/
-theorem one_le_tvDist_uniformOfFinset_univ_of_ae_mem_smul (ν : Measure G)
-    [IsProbabilityMeasure ν] {K : Subgroup G} (hK : K ≠ ⊤) {c : G}
-    (hν : ∀ᵐ x ∂ν, x ∈ c • (K : Set G)) :
-    1 ≤ tvDist ν (uniformOfFinset Finset.univ) := by
-  set U := uniformOfFinset (Finset.univ : Finset G)
-  obtain ⟨y, hy⟩ : ∃ y, y ∉ K := by
-    by_contra! h
-    exact hK (Subgroup.eq_top_iff' K |>.2 h)
-  -- The cosets `c • K` and `(c * y) • K` are disjoint and have the same uniform mass.
-  have hdisj : Disjoint (c • (K : Set G)) ((c * y) • (K : Set G)) := by
-    refine Set.disjoint_left.2 fun x hx hx' ↦ hy ?_
-    rw [mem_leftCoset_iff] at hx hx'
-    simpa [mul_assoc] using K.mul_mem hx (K.inv_mem hx')
-  have hU : 2 * U.real (c • (K : Set G)) ≤ 1 := by
-    have hsm : U.real ((c * y) • (K : Set G)) = U.real (c • (K : Set G)) := by
-      simp only [measureReal_def, measure_smul]
-    rw [two_mul]
-    nth_rw 2 [← hsm]
-    rw [← measureReal_union hdisj .of_discrete]
-    exact measureReal_le_one
-  have hν1 : ν.real (c • (K : Set G)) = 1 := by
-    rw [measureReal_def, (ae_mem_iff_measure_eq MeasurableSet.of_discrete.nullMeasurableSet).1 hν,
-      measure_univ, ENNReal.toReal_one]
-  have h := abs_measureReal_sub_le_tvDist_div_two (by simp [U])
-    (μ := ν) (ν := U) (c • (K : Set G))
-  rw [hν1] at h
-  linarith [le_abs_self (1 - U.real (c • (K : Set G)))]
-
 /-- **Convergence of a random walk on a finite group to the uniform law.** For a probability
 measure `μ` on a finite group, the convolution powers `μ^{*t}` converge to the uniform law in total
 variation exactly when the points charged by `μ` generate the group and lie in no coset of a proper
@@ -215,17 +185,7 @@ theorem tendsto_tvDist_mconvolutionPower_iff (μ : Measure G) [IsProbabilityMeas
     · by_contra hH
       exact hfar hH (c := 1) fun t ↦ by
         simp [Subgroup.pow_subset (n := t) Subgroup.subset_closure]
-    · induction t with
-      | zero => simp
-      | succ t ih =>
-        rw [pow_succ, pow_succ]
-        rintro _ ⟨x, hx, y, hy, rfl⟩
-        have hx := ih hx
-        have hy := hg hy
-        rw [mem_leftCoset_iff, SetLike.mem_coe] at hx hy ⊢
-        convert N.mul_mem (hN.conj_mem _ hx g⁻¹) hy using 1
-        beta_reduce
-        group
+    · exact hN.pow_subset_pow_smul_of_subset_smul hg t
   · rintro ⟨hgen, hcoset⟩
     have := (isIrreducible_count_multiplicativeWalk_iff μ).2 hgen
     have hlim := (invariant_multiplicativeWalk_of_isMulRightInvariant μ U).tendsto_tvDist_pow_comp

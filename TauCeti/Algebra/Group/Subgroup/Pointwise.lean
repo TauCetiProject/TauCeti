@@ -58,6 +58,9 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
   versions `TauCeti.neg_add_mem_of_mem_vadd_set` and `TauCeti.sub_mem_of_mem_vadd_set`): two
   elements in the same left coset `g • (H : Set G)` satisfy `x⁻¹ * y ∈ H`, and `x / y ∈ H` in a
   commutative group.
+* `Subgroup.Normal.pow_subset_pow_smul_of_subset_smul` (with additive version
+  `AddSubgroup.Normal.nsmul_subset_nsmul_vadd_of_subset_vadd`): if `S` lies in the coset `g • N` of
+  a normal subgroup `N`, then `S ^ t` lies in the coset `g ^ t • N`.
 -/
 
 public section
@@ -186,6 +189,23 @@ theorem mem_smul_set_iff_exists_smul_mem {α : Type*} [MulAction G α] {t : Set 
     exact ⟨g⁻¹, H.inv_mem hg, by rwa [inv_smul_smul]⟩
   · rintro ⟨g, hg, hx⟩
     exact ⟨g⁻¹, H.inv_mem hg, g • x, hx, inv_smul_smul g x⟩
+
+/-- If a set `S` lies in the left coset `g • N` of a normal subgroup `N`, then every product of `t`
+elements of `S` lies in the coset `g ^ t • N`. -/
+@[to_additive /-- If a set `S` lies in the left coset `g +ᵥ N` of a normal additive subgroup `N`,
+then every sum of `t` elements of `S` lies in the coset `t • g +ᵥ N`. -/]
+theorem Normal.pow_subset_pow_smul_of_subset_smul {N : Subgroup G} (hN : N.Normal) {S : Set G}
+    {g : G} (h : S ⊆ g • (N : Set G)) (t : ℕ) : S ^ t ⊆ g ^ t • (N : Set G) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [pow_succ, pow_succ]
+    rintro _ ⟨x, hx, y, hy, rfl⟩
+    obtain ⟨n, hn, rfl⟩ := Set.mem_smul_set.1 (ih hx)
+    obtain ⟨m, hm, rfl⟩ := Set.mem_smul_set.1 (h hy)
+    -- `g ^ t * n * (g * m) = g ^ t * g * (g⁻¹ * n * g * m)`, and `g⁻¹ * n * g ∈ N` by normality.
+    refine Set.mem_smul_set.2 ⟨_, N.mul_mem (hN.conj_mem n hn g⁻¹) hm, ?_⟩
+    simp only [smul_eq_mul, inv_inv, mul_assoc, mul_inv_cancel_left]
 
 /-- Subgroups `X, Y ≤ L` whose versions in `L` are conjugate by `y ∈ L` are conjugate by `y` in
 `G`. -/
