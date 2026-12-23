@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
-import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -20,7 +20,8 @@ In a normed ring with summable geometric series, the units form an open subspace
 inversion (`NormedRing.instIsOpenUnits`), so the results of
 `TauCeti.Topology.Algebra.IsOpenUnits` and `TauCeti.Topology.Algebra.Ring.MaximalIdeals` apply:
 `Ring.inverse` is continuous wherever the nonunits form an open set, and the Jacobson radical is
-closed.
+closed. In a seminormed ring that need not be complete the units need not be open, but inversion is
+still continuous along units (`IsUnit.tendsto_ringInverse`).
 
 The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ - 1 + (1 - ‖x‖)⁻¹` when
 `‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
@@ -301,6 +302,30 @@ theorem norm_commutator_sub_one_le_half {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 1 
   linarith only [mul_le_mul_of_nonneg_right hg.le (norm_nonneg ((h : R) - 1))]
 
 end Units
+
+namespace IsUnit
+
+open Filter Topology
+open scoped Ring
+
+/-- **Inversion is continuous on the units of a seminormed ring**, complete or not. For operators
+this is `ContinuousAt.clm_inverse_of_eventually_isInvertible`; in a complete ring the units are open
+and `NormedRing.inverse_continuousAt` applies. -/
+theorem tendsto_ringInverse {ι A : Type*} [SeminormedRing A] {l : Filter ι} {x : ι → A} {y : A}
+    (hy : IsUnit y) (hx : ∀ᶠ i in l, IsUnit (x i)) (h : Tendsto x l (𝓝 y)) :
+    Tendsto (fun i ↦ (x i)⁻¹ʳ) l (𝓝 y⁻¹ʳ) := by
+  -- Inversion is continuous at the image of `y` in the completion of the ring.
+  let f : A →+* UniformSpace.Completion A := UniformSpace.Completion.coeRingHom
+  have hf : IsInducing f := (UniformSpace.Completion.isUniformInducing_coe A).isInducing
+  obtain ⟨z, hz⟩ := hy.map f
+  have hinv : Tendsto (fun i ↦ (f (x i))⁻¹ʳ) l (𝓝 (f y)⁻¹ʳ) := by
+    have hlim := hf.tendsto_nhds_iff.1 h
+    rw [← hz] at hlim ⊢
+    exact (NormedRing.inverse_continuousAt z).tendsto.comp hlim
+  rw [hf.tendsto_nhds_iff, hy.map_ringInverse f]
+  exact hinv.congr' (hx.mono fun i hi ↦ (hi.map_ringInverse f).symm)
+
+end IsUnit
 
 namespace TauCeti
 

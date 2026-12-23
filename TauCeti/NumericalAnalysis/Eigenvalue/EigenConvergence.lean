@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.Eigenvalue.DiscreteEigenbasis
 public import TauCeti.Analysis.Normed.Module.Submodule.DistanceGap
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Gap.SinThetaSq
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Resolvent
@@ -25,10 +24,10 @@ Hilbert basis of `H` formed by variational eigenvectors with eigenvalues `λ₀ 
 `Lᵢ` of `V` take ordered eigenbases `wᵢ`, `μᵢ` of the discrete eigenproblem
 (`TauCeti.CompactFormPair.IsDiscreteEigenbasis`). The approximation *converges*
 (`TauCeti.CompactFormPair.EigenConverges`) if at every cluster boundary `λ_{N-1} < λ_N` eventually
-`N ≤ dim Lᵢ`, the first `N` discrete eigenvalues converge to `λ₀, …, λ_{N-1}`, and the spans in `H`
-of the first `N` discrete eigenvectors converge in the gap to the span of `j u₀, …, j u_{N-1}`. Only
-cluster boundaries are tested because the individual eigenvectors of a multiple eigenvalue need not
-converge.
+`N ≤ finrank 𝕜 (L i)`, the first `N` discrete eigenvalues converge to `λ₀, …, λ_{N-1}`, and the
+spans in `H` of the first `N` discrete eigenvectors converge in the gap to the span of
+`j u₀, …, j u_{N-1}`. Only cluster boundaries are tested because the individual eigenvectors of a
+multiple eigenvalue need not converge.
 
 For a real pair and finite-dimensional `Lᵢ`, this is equivalent to the norm convergence
 `‖T - Tᵢ‖ → 0` of the solution operators `T = j ∘ S₀` and `Tᵢ = j ∘ Sᵢ` on `H`, whenever the
@@ -44,7 +43,7 @@ assumed, and `V` need not be complete.
   is equivalent to `EigenConverges`.
 * A shift `a + ω ⟪j ·, j ·⟫` of the form does not affect `EigenConverges`, and replaces `T` by
   `T (1 + ω T)⁻¹` (`TauCeti.CompactFormPair.IsSolutionMap.shift`), which does not affect norm
-  convergence (`TauCeti.tendsto_mul_inverse_one_add_smul_iff`). So the form may be assumed coercive.
+  convergence (`IsUnit.tendsto_mul_inverse_one_add_smul_iff`). So the form may be assumed coercive.
 * If `‖T - Tᵢ‖ → 0`, the Galerkin approximations `Sᵢ (λₖ j uₖ)` of the eigenvectors converge in `V`,
   so `dist(uₖ, Lᵢ) → 0` and the Ritz values `μₖ` of `Lᵢ` converge to `λₖ`.
 * Conversely, `⟪bₖ, T bₖ⟫ = 1 / λₖ` for `bₖ = j uₖ`, and `⟪f, Tᵢ f⟫ = ∑ₘ ⟪f, j wₘ⟫² / μₘ`. Summing
@@ -98,12 +97,39 @@ theorem spanFirst_def (P : CompactFormPair 𝕜 V H) (w : ℕ → V) (N : ℕ) :
     P.spanFirst w N = span 𝕜 (Set.range fun k : Fin N ↦ P.inclusion (w k)) :=
   (rfl)
 
+/-- The members of `TauCeti.CompactFormPair.spanFirst` are the linear combinations of the images of
+the first `N` vectors. -/
+theorem mem_spanFirst_iff {w : ℕ → V} {N : ℕ} {x : H} :
+    x ∈ P.spanFirst w N ↔ ∃ c : Fin N → 𝕜, ∑ k, c k • P.inclusion (w k) = x := by
+  rw [spanFirst_def, mem_span_range_iff_exists_fun]
+
+/-- A subspace contains `TauCeti.CompactFormPair.spanFirst` if and only if it contains the images of
+the first `N` vectors. -/
+theorem spanFirst_le_iff {w : ℕ → V} {N : ℕ} {K : Submodule 𝕜 H} :
+    P.spanFirst w N ≤ K ↔ ∀ k < N, P.inclusion (w k) ∈ K := by
+  rw [spanFirst_def, span_le, Set.range_subset_iff, Fin.forall_iff]
+  simp only [SetLike.mem_coe]
+
+/-- The images of the first `N` vectors lie in `TauCeti.CompactFormPair.spanFirst`. -/
+@[simp]
+theorem inclusion_mem_spanFirst (P : CompactFormPair 𝕜 V H) (w : ℕ → V) {N k : ℕ} (hk : k < N) :
+    P.inclusion (w k) ∈ P.spanFirst w N :=
+  spanFirst_le_iff.1 le_rfl k hk
+
+/-- A shift of the form does not change the spans in `H`. -/
+@[simp]
+theorem spanFirst_shift (P : CompactFormPair 𝕜 V H) (ω : ℝ) (w : ℕ → V) (N : ℕ) :
+    (P.shift ω).spanFirst w N = P.spanFirst w N := by
+  simp only [spanFirst_def, shift_inclusion]
+
 /-- **Convergence of a spectral approximation.** Let `λ₀ ≤ λ₁ ≤ ⋯` be the eigenvalues of `P`, with
 eigenvectors `u₀, u₁, …`, and let `μᵢ` and `wᵢ` be the discrete eigenvalues and eigenvectors on the
 subspaces `Lᵢ`. The approximation converges along `l` if for every cluster boundary `N ≥ 1`, that
 is `λ_{N-1} < λ_N`, eventually `N ≤ dim Lᵢ`, the first `N` discrete eigenvalues converge to
 `λ₀, …, λ_{N-1}`, and the gap in `H` between the spans of the first `N` eigenvectors and of the
-first `N` discrete eigenvectors tends to zero. -/
+first `N` discrete eigenvectors tends to zero. Here `dim Lᵢ` is `finrank 𝕜 (L i)`, which is `0` for
+an infinite-dimensional `Lᵢ`; so if there is a cluster boundary, then `Lᵢ` is eventually
+finite-dimensional. -/
 def EigenConverges (P : CompactFormPair 𝕜 V H) (u : ℕ → V) (lam : ℕ → ℝ) {ι : Type*}
     (L : ι → Submodule 𝕜 V) (w : ι → ℕ → V) (μ : ι → ℕ → ℝ) (l : Filter ι) : Prop :=
   ∀ N, 0 < N → lam (N - 1) < lam N →
@@ -122,14 +148,14 @@ theorem eigenConverges_def :
         Tendsto (fun i ↦ gap (P.spanFirst u N) (P.spanFirst (w i) N)) l (𝓝 0) :=
   Iff.rfl
 
-/-- Every index lies below a cluster boundary: a nondecreasing sequence tending to `+∞` has some
-`N > k` with `λ_{N-1} < λ_N`. -/
-private theorem exists_lt_and_apply_pred_lt (hlam : Monotone lam) (htop : Tendsto lam atTop atTop)
-    (k : ℕ) : ∃ N, k < N ∧ lam (N - 1) < lam N := by
-  classical
-  have hex : ∃ N, lam k < lam N := (htop.eventually_gt_atTop (lam k)).exists
-  have hk : k < Nat.find hex := hlam.reflect_lt (Nat.find_spec hex)
-  exact ⟨_, hk, (not_lt.1 (Nat.find_min hex (by omega))).trans_lt (Nat.find_spec hex)⟩
+/-- **Convergence is invariant under shifts.** If the form is shifted by `ω`, and with it the
+eigenvalues and the discrete eigenvalues, the convergence of the spectral approximation does not
+change. -/
+@[simp]
+theorem eigenConverges_shift_iff (P : CompactFormPair 𝕜 V H) (ω : ℝ) :
+    (P.shift ω).EigenConverges u (fun k ↦ lam k + ω) L w (fun i k ↦ μ i k + ω) l ↔
+      P.EigenConverges u lam L w μ l := by
+  simp only [eigenConverges_def, spanFirst_shift, add_lt_add_iff_right, tendsto_add_const_iff]
 
 /-- The eigenvalues of an eigenbasis indexed by `ℕ` tend to `+∞`. -/
 private theorem tendsto_eigenvalue_atTop (b : HilbertBasis ℕ 𝕜 H)
@@ -139,7 +165,7 @@ private theorem tendsto_eigenvalue_atTop (b : HilbertBasis ℕ 𝕜 H)
     (linearIndependent_of_orthonormal_inclusion (orthonormal_inclusion_of_hilbertBasis b hb)) heq
 
 /-- **The gap of the first `N` eigenvectors is controlled by the first `N` eigenvalues.** For a
-discrete eigenbasis on a subspace of dimension at least `N`,
+discrete eigenbasis on a subspace `L` and `N ≤ finrank 𝕜 L`,
 `(λ_N - λ_{N-1}) gap² ≤ ∑_{k < N} (μₖ - λₖ)`. The bound is informative at a cluster boundary,
 `λ_{N-1} < λ_N`. -/
 theorem IsDiscreteEigenbasis.sub_mul_gap_sq_le {L : Submodule 𝕜 V} {w : ℕ → V} {μ : ℕ → ℝ}
@@ -154,30 +180,31 @@ theorem IsDiscreteEigenbasis.sub_mul_gap_sq_le {L : Submodule 𝕜 V} {w : ℕ �
     simp only [spanFirst_def, hb, Function.comp_def]
   calc _ ≤ (lam N - lam (N - 1)) * sinThetaSq hu hw := by
         rw [hspan]
-        exact mul_le_mul_of_nonneg_left (gap_span_range_sq_le_sinThetaSq hu hw)
+        exact mul_le_mul_of_nonneg_left (hu.gap_span_range_sq_le_sinThetaSq hw)
           (sub_nonneg.2 (hlam (Nat.sub_le _ _)))
     _ ≤ ∑ k : Fin N, P.energy (w k) - ∑ k : Fin N, lam k :=
-        sub_mul_sinThetaSq_le_sum_energy_sub b hb (fun _ hk ↦ hlam hk)
+        P.sub_mul_sinThetaSq_le_sum_energy_sub b hb (fun _ hk ↦ hlam hk)
           (fun k hk ↦ hlam (by omega)) heq hw
     _ = _ := by
         rw [Finset.sum_sub_distrib]
         simp only [fun k : Fin N ↦ h.energy_eq (k.isLt.trans_le hN)]
 
 /-- **Convergence of the eigenvalues suffices.** A spectral approximation converges in the sense of
-`TauCeti.CompactFormPair.EigenConverges` if and only if for every `k` eventually `k < dim Lᵢ` and
-the `k`-th discrete eigenvalues converge to `λₖ`. The spans of the discrete eigenvectors then
-converge automatically. -/
-theorem eigenConverges_iff_tendsto_eigenvalue (b : HilbertBasis ℕ 𝕜 H)
+`TauCeti.CompactFormPair.EigenConverges` if and only if for every `k` eventually
+`k < finrank 𝕜 (L i)` and the `k`-th discrete eigenvalues converge to `λₖ`. The spans
+of the discrete eigenvectors then converge automatically. -/
+theorem eigenConverges_iff_tendsto_eigenvalue (P : CompactFormPair 𝕜 V H) (b : HilbertBasis ℕ 𝕜 H)
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
     (hw : ∀ i, P.IsDiscreteEigenbasis (L i) (w i) (μ i)) :
     P.EigenConverges u lam L w μ l ↔
       ∀ k, (∀ᶠ i in l, k < finrank 𝕜 (L i)) ∧ Tendsto (fun i ↦ μ i k) l (𝓝 (lam k)) := by
   refine ⟨fun h k ↦ ?_, fun h N hN hgap ↦ ?_⟩
-  · obtain ⟨N, hkN, hN⟩ :=
-      exists_lt_and_apply_pred_lt hlam (tendsto_eigenvalue_atTop b hb heq) k
-    obtain ⟨hdim, hval, -⟩ := h N (by omega) hN
-    exact ⟨hdim.mono fun _ hi ↦ hkN.trans_le hi, hval k hkN⟩
+  · -- Some `m ≥ k` is followed by a cluster boundary, `λₘ ≤ λₖ < λ_{m+1}`.
+    obtain ⟨m, hkm, hle, hlt⟩ :=
+      (tendsto_eigenvalue_atTop b hb heq).exists_le_lt_succ (a := k) le_rfl
+    obtain ⟨hdim, hval, -⟩ := h (m + 1) m.succ_pos (hle.trans_lt hlt)
+    exact ⟨hdim.mono fun _ hi ↦ by omega, hval k (by omega)⟩
   · have hdim : ∀ᶠ i in l, N ≤ finrank 𝕜 (L i) := (h (N - 1)).1.mono fun _ hi ↦ by omega
     refine ⟨hdim, fun k _ ↦ (h k).2, ?_⟩
     -- The squared gap is at most `∑_{k < N} (μₖ - λₖ) / (λ_N - λ_{N-1})`.
@@ -202,34 +229,9 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedA
 private theorem eigenvalue_pos {α : ℝ} (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u)
     (b : HilbertBasis ℕ ℝ H) (hb : ∀ k, P.inclusion (u k) = b k)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (k : ℕ) : 0 < lam k := by
-  have hnorm : ‖P.inclusion (u k)‖ = 1 := by rw [hb]; exact b.orthonormal.1 k
-  have hu : u k ≠ 0 := fun h0 ↦ by simp [h0] at hnorm
-  have h := hcoer (u k)
-  rw [energy_eq_of_mem_formEigenspace (heq k), hnorm] at h
-  have : 0 < α * ‖u k‖ ^ 2 := by positivity
-  linarith
-
-/-- For an eigenvector `bₖ` of the basis, `⟪bₖ, j (S₀ bₖ)⟫ = 1 / λₖ`: test `S₀ bₖ` with `uₖ`. -/
-private theorem inner_inclusion_solutionMap_apply_self (b : HilbertBasis ℕ ℝ H)
-    (hb : ∀ k, P.inclusion (u k) = b k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
-    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) (k : ℕ) :
-    ⟪b k, P.inclusion (S₀ (b k))⟫_ℝ = (lam k)⁻¹ := by
-  have h := h₀.form_apply (b k) (mem_top (x := u k))
-  rw [P.hermitian, star_trivial, mem_formEigenspace.1 (heq k), hb, real_inner_self_eq_norm_sq,
-    b.orthonormal.1 k, one_pow] at h
-  exact eq_inv_of_mul_eq_one_right h
-
-/-- The first `N` terms of the spectral sum of the discrete solution operator, for positive discrete
-eigenvalues: `∑_{m < N} μₘ⁻¹ ⟪f, j wₘ⟫² ≤ ⟪f, j (S f)⟫`. -/
-private theorem sum_inv_mul_inner_sq_le {L : Submodule ℝ V} [FiniteDimensional ℝ L]
-    {S : H →L[ℝ] V} (hS : P.IsSolutionMap L S) {w : ℕ → V} {μ : ℕ → ℝ}
-    (h : P.IsDiscreteEigenbasis L w μ) (hμ : ∀ m < finrank ℝ L, 0 < μ m) {N : ℕ}
-    (hN : N ≤ finrank ℝ L) (f : H) :
-    ∑ m : Fin N, (μ m)⁻¹ * ‖⟪f, P.inclusion (w m)⟫_ℝ‖ ^ 2 ≤ ⟪f, P.inclusion (S f)⟫_ℝ := by
-  rw [h.inner_inclusion_solutionMap_apply_eq_sum hS]
-  calc _ = ∑ m ∈ Finset.univ.map (Fin.castLEEmb hN), ⟪f, P.inclusion (w m)⟫_ℝ ^ 2 / μ m := by
-        simp [div_eq_inv_mul]
-    _ ≤ _ := Finset.sum_le_univ_sum_of_nonneg fun m ↦ div_nonneg (sq_nonneg _) (hμ m m.isLt).le
+  have hu : u k ≠ 0 := fun h0 ↦ b.orthonormal.ne_zero k (by rw [← hb, h0, map_zero])
+  simpa using neg_lt_of_formEigenspace_ne_bot (ω := 0) hα (by simpa using hcoer)
+    ((Submodule.ne_bot_iff _).2 ⟨u k, heq k, hu⟩)
 
 /-- **The trace estimate.** The total energy of the errors `S₀ bₖ - S bₖ` for `k < N` is at most
 `∑_{k < N} (1 / λₖ - 1 / μₖ) + (N / λ₀) gap²`, where the gap is taken between the spans of the first
@@ -258,15 +260,18 @@ private theorem sum_energy_solutionMap_sub_le {α : ℝ} (hα : 0 < α)
     rw [hw.1 m, one_pow] at this
     exact sub_nonneg.2 this
   have hsin : ∑ m, (1 - t m) ≤ N * gap (P.spanFirst u N) (P.spanFirst w N) ^ 2 := by
-    have := sinThetaSq_le_card_mul_gap_sq hu hw
+    have := hu.sinThetaSq_le_card_mul_gap_sq hw
     rw [sinThetaSq_eq_card_sub_sum_norm_inner_sq] at this
     simpa [t, spanFirst_def, hb, Function.comp_def] using this
   have henergy (k : ℕ) : P.energy (S₀ (b k) - S (b k)) ≤
       (lam k)⁻¹ - ∑ m : Fin N, (μ m)⁻¹ * ‖⟪b k, P.inclusion (w m)⟫_ℝ‖ ^ 2 := by
-    rw [P.energy_solutionMap_sub_eq_inner h₀ hS, map_sub, inner_sub_right,
-      inner_inclusion_solutionMap_apply_self b hb heq h₀]
-    exact sub_le_sub_left
-      (sum_inv_mul_inner_sq_le hS h (fun m hm ↦ (hpos 0).trans_le (hμ m hm)) hN _) _
+    have hdiag : ⟪b k, P.inclusion (S₀ (b k))⟫_ℝ = (lam k)⁻¹ := by
+      simpa [hb, b.orthonormal.1 k] using
+        h₀.inner_inclusion_apply_inclusion_of_mem_formEigenspace (heq k)
+    rw [P.energy_solutionMap_sub_eq_inner h₀ hS, map_sub, inner_sub_right, hdiag]
+    have hsum := h.sum_inner_sq_div_le_inner_inclusion_solutionMap hS
+      (fun m hm ↦ (hpos 0).le.trans (hμ m hm)) hN (b k)
+    simpa only [div_eq_inv_mul, Real.norm_eq_abs, sq_abs] using sub_le_sub_left hsum _
   calc _ ≤ ∑ k : Fin N, ((lam k)⁻¹ - ∑ m : Fin N, (μ m)⁻¹ * ‖⟪b k, P.inclusion (w m)⟫_ℝ‖ ^ 2) :=
         Finset.sum_le_sum fun k _ ↦ henergy k
     _ = ∑ k : Fin N, ((lam k)⁻¹ - (μ k)⁻¹) + ∑ m : Fin N, (μ m)⁻¹ * (1 - t m) := by
@@ -290,8 +295,11 @@ private theorem EigenConverges.tendsto_solutionMap_apply {α : ℝ} (hα : 0 < �
     (hS : ∀ i, P.IsSolutionMap (L i) (S i))
     (hw : ∀ i, P.IsDiscreteEigenbasis (L i) (w i) (μ i)) (h : P.EigenConverges u lam L w μ l)
     (k : ℕ) : Tendsto (fun i ↦ S i (b k)) l (𝓝 (S₀ (b k))) := by
-  obtain ⟨N, hkN, hN⟩ := exists_lt_and_apply_pred_lt hlam
-    (tendsto_eigenvalue_atTop b hb heq) k
+  -- Take the first `N > k` eigenvectors, up to a cluster boundary.
+  obtain ⟨N, hkN, hN⟩ : ∃ N, k < N ∧ lam (N - 1) < lam N := by
+    obtain ⟨m, hkm, hle, hlt⟩ :=
+      (tendsto_eigenvalue_atTop b hb heq).exists_le_lt_succ (a := k) le_rfl
+    exact ⟨m + 1, by omega, hle.trans_lt hlt⟩
   obtain ⟨hdim, hval, hgap⟩ := eigenConverges_def.1 h N (by omega) hN
   have hpos := eigenvalue_pos hα hcoer b hb heq
   -- The right-hand side of the trace estimate tends to zero.
@@ -329,7 +337,7 @@ private theorem tendsto_eigenvalue_of_tendsto_norm {α : ℝ} (hα : 0 < α)
       S₀).comp (P.tendsto_solutionMap_of_tendsto_norm hα hcoer h₀ hS h)
     rwa [ContinuousLinearMap.apply_apply,
       h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer (heq m)] at this
-  -- For large `i` they are linearly independent, so that `k < dim Lᵢ`.
+  -- For large `i` they are linearly independent, so that `k < finrank ℝ (L i)`.
   have hdim : ∀ᶠ i in l, k < finrank ℝ (L i) := by
     have hli : LinearIndependent ℝ fun m : Fin (k + 1) ↦ u m :=
       (linearIndependent_of_orthonormal_inclusion
@@ -357,7 +365,7 @@ private theorem eigenConverges_iff_tendsto_norm_of_coercive {α : ℝ} (hα : 0 
     (hw : ∀ i, P.IsDiscreteEigenbasis (L i) (w i) (μ i)) :
     P.EigenConverges u lam L w μ l ↔
       Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (eigenConverges_iff_tendsto_eigenvalue b hb hlam heq hw).2
+  refine ⟨fun h ↦ ?_, fun h ↦ (P.eigenConverges_iff_tendsto_eigenvalue b hb hlam heq hw).2
     (tendsto_eigenvalue_of_tendsto_norm hα hcoer b hb hlam heq h₀ hS hw h)⟩
   have hpos (v : V) : 0 ≤ P.energy v := (by positivity : 0 ≤ α * ‖v‖ ^ 2).trans (hcoer v)
   -- `0 ≤ Tᵢ ≤ T`, so the `Tᵢ` are uniformly bounded.
@@ -381,22 +389,15 @@ private theorem eigenConverges_iff_tendsto_norm_of_coercive {α : ℝ} (hα : 0 
   | add f g _ _ hf hg => simpa only [map_add] using hf.add hg
   | smul c f _ hf => simpa only [map_smul] using hf.const_smul c
 
-/-- A shift of the form does not change the convergence of a spectral approximation. -/
-private theorem eigenConverges_shift_iff (ω : ℝ) :
-    (P.shift ω).EigenConverges u (fun k ↦ lam k + ω) L w (fun i k ↦ μ i k + ω) l ↔
-      P.EigenConverges u lam L w μ l := by
-  simp only [eigenConverges_def, spanFirst_def, shift_inclusion, add_lt_add_iff_right,
-    tendsto_add_const_iff]
-
 /-- **Convergence is norm convergence** (Boffi, Proposition 7.4). Let `P` be a real compact form
 pair, let `j u₀, j u₁, …` be a Hilbert basis of `H` formed by variational eigenvectors with
 eigenvalues `λ₀ ≤ λ₁ ≤ ⋯`, and let `wᵢ`, `μᵢ` be discrete eigenbases on finite-dimensional subspaces
 `Lᵢ` of `V`. Suppose that the solution maps `S₀` on `V` and `Sᵢ` on `Lᵢ` exist, as they do for a
-coercive form. Then the spectral approximation converges in the sense of
+coercive form if `V` is complete. Then the spectral approximation converges in the sense of
 `TauCeti.CompactFormPair.EigenConverges` if and only if the solution operators converge in norm,
 `‖T - Tᵢ‖ → 0`, where `T = j ∘ S₀` and `Tᵢ = j ∘ Sᵢ`. The subspaces need not be nested, and their
 density is not assumed. -/
-theorem eigenConverges_iff_tendsto_norm (b : HilbertBasis ℕ ℝ H)
+theorem eigenConverges_iff_tendsto_norm (P : CompactFormPair ℝ V H) (b : HilbertBasis ℕ ℝ H)
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) [∀ i, FiniteDimensional ℝ (L i)]
     {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
@@ -407,8 +408,8 @@ theorem eigenConverges_iff_tendsto_norm (b : HilbertBasis ℕ ℝ H)
   have : CompleteSpace H := b.completeSpace
   -- Shift the form to a coercive one. The solution operators become `T (1 + ω T)⁻¹`.
   obtain ⟨α, hα, ω, hcoer⟩ := P.exists_mul_norm_sq_le_energy_add
-  have hu₀ := h₀.isUnit_one_add_smul hα fun v _ ↦ hcoer v
-  have hu (i : ι) := (hS i).isUnit_one_add_smul hα fun v _ ↦ hcoer v
+  have hu₀ := h₀.isUnit_one_add_smul_of_coercive hα fun v _ ↦ hcoer v
+  have hu (i : ι) := (hS i).isUnit_one_add_smul_of_coercive hα fun v _ ↦ hcoer v
   have key := eigenConverges_iff_tendsto_norm_of_coercive (P := P.shift ω) (l := l) hα
     (fun v ↦ by simpa only [shift_energy] using hcoer v) b
     (by simpa only [shift_inclusion] using hb) (hlam.add_const ω)
@@ -420,8 +421,8 @@ theorem eigenConverges_iff_tendsto_norm (b : HilbertBasis ℕ ℝ H)
     simp only [norm_sub_rev A]
     exact tendsto_iff_norm_sub_tendsto_zero.symm
   rw [key, hiff, hiff]
-  simp only [shift_inclusion, ← ContinuousLinearMap.comp_assoc]
-  exact tendsto_mul_inverse_one_add_smul_iff hu₀ (.of_forall hu)
+  simpa only [shift_inclusion, ← ContinuousLinearMap.comp_assoc,
+    ← ContinuousLinearMap.mul_def] using hu₀.tendsto_mul_inverse_one_add_smul_iff (.of_forall hu)
 
 end SolutionOperator
 

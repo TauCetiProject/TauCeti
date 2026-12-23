@@ -276,9 +276,9 @@ theorem energy_le_mul_norm_sq_of_mem_span {u : ℕ → V} {lam : ℕ → ℝ} {n
 /-- **The lower half of Courant–Fischer, with defect.** Let `j u₀, j u₁, …` be a Hilbert basis of
 `H` formed by variational eigenvectors, with eigenvalues `λₖ ≥ λₙ` for `k ≥ n`. Every `v` satisfies
 `λₙ ‖j v‖² - ∑_{k < n} (λₙ - λₖ) |⟪j uₖ, j v⟫|² ≤ q(v)`. -/
-theorem mul_norm_sq_sub_sum_le_energy (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ}
-    (hb : ∀ k, P.inclusion (u k) = b k) (hlam : ∀ k, n ≤ k → lam n ≤ lam k)
-    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (v : V) :
+theorem mul_norm_sq_sub_sum_le_energy (P : CompactFormPair 𝕜 V H) (b : HilbertBasis ℕ 𝕜 H)
+    {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} (hb : ∀ k, P.inclusion (u k) = b k)
+    (hlam : ∀ k, n ≤ k → lam n ≤ lam k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (v : V) :
     lam n * ‖P.inclusion v‖ ^ 2 -
       ∑ k ∈ Finset.range n, (lam n - lam k) * ‖⟪b k, P.inclusion v⟫_𝕜‖ ^ 2 ≤ P.energy v := by
   obtain ⟨c, hc, ω, hω⟩ := P.exists_mul_norm_sq_le_energy_add
@@ -307,7 +307,7 @@ theorem mul_norm_sq_le_energy_of_forall_inner_eq_zero (b : HilbertBasis ℕ 𝕜
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {v : V}
     (hv : ∀ k < n, ⟪b k, P.inclusion v⟫_𝕜 = 0) :
     lam n * ‖P.inclusion v‖ ^ 2 ≤ P.energy v := by
-  have h := mul_norm_sq_sub_sum_le_energy b hb hlam heq v
+  have h := P.mul_norm_sq_sub_sum_le_energy b hb hlam heq v
   rwa [Finset.sum_eq_zero fun k hk ↦ by simp [hv k (Finset.mem_range.1 hk)], sub_zero] at h
 
 /-- **The obstacle estimate.** In the setting of

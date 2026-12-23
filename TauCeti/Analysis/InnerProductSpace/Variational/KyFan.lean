@@ -44,16 +44,17 @@ namespace TauCeti
 namespace CompactFormPair
 
 variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {P : CompactFormPair 𝕜 V H}
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 /-- **Ky Fan's minimum principle with a spectral gap.** Let `j u₀, j u₁, …` be a Hilbert basis of
 `H` formed by variational eigenvectors, with eigenvalues `λₖ ≥ λ_N` for `k ≥ N` and `λᵢ ≤ c` for
 `i < N`. For every family `w₀, …, w_{N-1}` in `V` with orthonormal images, the excess
 `∑ₖ q(wₖ) - ∑_{i < N} λᵢ` is at least `(λ_N - c) sin²_F Θ`, with `Θ` the principal angles between
 the spans of `j u₀, …, j u_{N-1}` and of the images `j wₖ`. -/
-theorem sub_mul_sinThetaSq_le_sum_energy_sub (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → V} {lam : ℕ → ℝ}
-    {N : ℕ} {c : ℝ} (hb : ∀ k, P.inclusion (u k) = b k) (hlam : ∀ k, N ≤ k → lam N ≤ lam k)
-    (hc : ∀ i < N, lam i ≤ c) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {w : Fin N → V}
+theorem sub_mul_sinThetaSq_le_sum_energy_sub (P : CompactFormPair 𝕜 V H) (b : HilbertBasis ℕ 𝕜 H)
+    {u : ℕ → V} {lam : ℕ → ℝ} {N : ℕ} {c : ℝ} (hb : ∀ k, P.inclusion (u k) = b k)
+    (hlam : ∀ k, N ≤ k → lam N ≤ lam k) (hc : ∀ i < N, lam i ≤ c)
+    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {w : Fin N → V}
     (hw : Orthonormal 𝕜 fun k ↦ P.inclusion (w k)) :
     (lam N - c) * sinThetaSq (b.orthonormal.comp _ (Fin.val_injective (n := N))) hw ≤
       ∑ k, P.energy (w k) - ∑ i : Fin N, lam i := by
@@ -71,7 +72,7 @@ theorem sub_mul_sinThetaSq_le_sum_energy_sub (b : HilbertBasis ℕ 𝕜 H) {u : 
           simp only [hw.1, t, Finset.mul_sum, Finset.sum_range, Finset.sum_sub_distrib]
           rw [Finset.sum_comm]
           simp
-      _ ≤ _ := Finset.sum_le_sum fun k _ ↦ mul_norm_sq_sub_sum_le_energy b hb hlam heq (w k)
+      _ ≤ _ := Finset.sum_le_sum fun k _ ↦ P.mul_norm_sq_sub_sum_le_energy b hb hlam heq (w k)
   have hgap : ∑ i : Fin N, (lam N - c) * (1 - t i) ≤ ∑ i : Fin N, (lam N - lam i) * (1 - t i) :=
     Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (by linarith [hc i i.isLt])
       (sub_nonneg.2 (ht i))
