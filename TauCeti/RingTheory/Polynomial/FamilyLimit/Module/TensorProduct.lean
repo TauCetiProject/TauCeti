@@ -130,18 +130,18 @@ theorem ofTensorProduct_surjective [Module.Finite R M] :
     (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.symm (map g (LinearMap.proj j) y)
   have ha (j : Fin n) : a j • of g _ (single R 0 (m j)) =
       map g ((LinearMap.toSpanSingleton R[X] _ (single R 0 (m j))).comp (LinearMap.proj j)) y := by
-    have h : map g (LinearMap.proj j) y = a j • of g _ 1 :=
-      (LinearEquiv.apply_symm_apply _ _).symm.trans
-        (LinearEquiv.polyFamilyLimitModuleEquiv_apply _ _)
+    have h : map g (LinearMap.proj j) y = a j • of g _ 1 := by
+      rw [← LinearEquiv.refl_apply (R := R[X]) (1 : R[X]),
+        ← LinearEquiv.polyFamilyLimitModuleEquiv_apply, LinearEquiv.apply_symm_apply]
     rw [map_comp, LinearMap.comp_apply, h, _root_.map_smul, map_of, LinearMap.toSpanSingleton_apply,
       one_smul]
   refine ⟨∑ j, a j ⊗ₜ m j, ?_⟩
   simp only [map_sum, ofTensorProduct_tmul, ha]
   refine ext fun i ↦ ?_
   obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ (proj i y)
-  simp only [map_sum, proj_map, ← hv, Submodule.mapQ_apply]
-  rw [Fintype.linearCombination_apply]
-  exact (map_sum (Submodule.mkQ _) _ _).symm
+  simp only [map_sum, proj_map, ← hv, Submodule.mapQ_apply, LinearMap.comp_apply,
+    LinearMap.proj_apply, LinearMap.toSpanSingleton_apply, Fintype.linearCombination_apply]
+  simp only [← Submodule.mkQ_apply, map_sum]
 
 /-- **The image of the tensor comparison** consists of the elements that come from the limit for
 some finitely generated submodule of `M`, if the family is directed for divisibility and has a

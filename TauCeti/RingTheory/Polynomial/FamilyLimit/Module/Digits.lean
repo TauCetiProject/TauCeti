@@ -397,7 +397,7 @@ theorem mem_range_map_subtype_iff {P : Submodule R M}
     x ∈ LinearMap.range (map g (mapLinear P.subtype)) ↔ ∀ n k, digitsEquiv M hp x n k ∈ P := by
   constructor
   · rintro ⟨y, rfl⟩ n k
-    rw [digitsEquiv_map]
+    rw [digitsEquiv_map, Submodule.subtype_apply]
     exact (digitsEquiv P hp y n k).property
   · intro h
     refine ⟨(digitsEquiv P hp).symm fun n k ↦ ⟨_, h n k⟩, (digitsEquiv M hp).injective ?_⟩

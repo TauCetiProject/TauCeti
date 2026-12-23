@@ -60,13 +60,16 @@ theorem _root_.Submodule.FG.exists_le_zmultiples_inv_natCast {P : Submodule ℤ 
     ∃ D : ℕ, 0 < D ∧ P ≤ (AddSubgroup.zmultiples (D : ℚ)⁻¹).toIntSubmodule := by
   obtain ⟨s, rfl⟩ := hP
   obtain ⟨D, hD, hs⟩ := exists_forall_mem_zmultiples_inv_natCast fun q : s ↦ (q : ℚ)
-  exact ⟨D, hD, Submodule.span_le.2 fun q hq ↦ hs ⟨q, hq⟩⟩
+  refine ⟨D, hD, Submodule.span_le.2 ?_⟩
+  rw [AddSubgroup.coe_toIntSubmodule]
+  exact fun q hq ↦ hs ⟨q, hq⟩
 
 /-- No finitely generated subgroup of `ℚ` contains `1 / n!` for every `n`. -/
 theorem not_exists_fg_forall_inv_factorial_mem :
     ¬ ∃ P : Submodule ℤ ℚ, P.FG ∧ ∀ n : ℕ, (n ! : ℚ)⁻¹ ∈ P := by
   rintro ⟨P, hP, h⟩
   obtain ⟨D, hD, hle⟩ := hP.exists_le_zmultiples_inv_natCast
+  rw [← SetLike.coe_subset_coe, AddSubgroup.coe_toIntSubmodule] at hle
   -- The denominator `(D + 1)!` of `1 / (D + 1)!` would divide `D`.
   have hdvd := (mem_zmultiples_inv_natCast_iff hD.ne').1 (hle (h (D + 1)))
   rw [inv_natCast_den_of_pos (Nat.factorial_pos _)] at hdvd
