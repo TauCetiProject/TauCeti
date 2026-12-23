@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.Tree
-import Mathlib.Data.Set.Finite.List
 
 /-!
 # Bodies of descriptive trees, strict extension and the tree representation of analytic sets
@@ -36,12 +35,11 @@ of the body of a tree on `Bool × ℕ`.
 * `Descriptive.Tree.isWellFounded_iff_body_eq_empty` and
   `Descriptive.Tree.wellFounded_strictExt_iff`: a tree is well-founded iff its body is empty iff
   strict extension is well-founded on its nodes.
-* `Descriptive.Tree.isClosed_body` and `Descriptive.Tree.body_initialSegmentTree`: bodies are
-  closed, and the body of the tree of initial segments of a set is its closure.
-* `Descriptive.Tree.finite_iff_exists_forall_length_notMem` and
-  `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`: over a finite alphabet, a tree is
-  finite iff some level is empty, and an antitone sequence of infinite trees has a common infinite
-  branch.
+* `Descriptive.Tree.isClosed_setOf_initialSegment_mem`, `Descriptive.Tree.isClosed_body` and
+  `Descriptive.Tree.body_initialSegmentTree`: level sets and bodies are closed, and the body of the
+  tree of initial segments of a set is its closure.
+* `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`: over a finite alphabet, an antitone
+  sequence of infinite trees has a common infinite branch.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -139,31 +137,18 @@ theorem body_eq_iInter (T : tree A) : body T = ⋂ n, {x | initialSegment x n �
   ext x
   simp
 
+/-- Over a discrete alphabet, the set of sequences whose length-`n` initial segment lies in `T` is
+closed. -/
+theorem isClosed_setOf_initialSegment_mem [TopologicalSpace A] [DiscreteTopology A]
+    (T : tree A) (n : ℕ) : IsClosed {x : ℕ → A | initialSegment x n ∈ T} :=
+  (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T}).preimage
+    (f := fun (x : ℕ → A) (i : Fin n) => x i)
+    (continuous_pi fun i : Fin n => continuous_apply (i : ℕ))
+
 /-- Over a discrete alphabet the body of a tree is closed. -/
 theorem isClosed_body [TopologicalSpace A] [DiscreteTopology A] (T : tree A) :
-    IsClosed (body T) := by
-  rw [body_eq_iInter]
-  refine isClosed_iInter fun n => ?_
-  have hc : Continuous fun (x : ℕ → A) (i : Fin n) => x i :=
-    continuous_pi fun i => continuous_apply (i : ℕ)
-  exact (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T}).preimage hc
-
-/-- Over a finite alphabet, a descriptive tree is finite if and only if some level contains no
-nodes of the tree. -/
-theorem finite_iff_exists_forall_length_notMem [Finite A] (T : tree A) :
-    (T : Set (List A)).Finite ↔ ∃ m : ℕ, ∀ w : List A, w.length = m → w ∉ T := by
-  constructor
-  · intro hfin
-    obtain ⟨m, hm⟩ := (hfin.image List.length).bddAbove
-    exact ⟨m + 1, fun w hlen hw => by
-      have := hm ⟨w, hw, rfl⟩
-      omega⟩
-  · rintro ⟨m, hm⟩
-    refine (List.finite_length_lt A m).subset fun w hw => ?_
-    rw [Set.mem_ofPred_eq]
-    by_contra hle
-    push Not at hle
-    exact hm (w.take m) (List.length_take_of_le hle) (mem_of_prefix (w.take_prefix m) hw)
+    IsClosed (body T) :=
+  body_eq_iInter T ▸ isClosed_iInter (isClosed_setOf_initialSegment_mem T)
 
 /-- **Compactness for antitone sequences of infinite trees over a finite alphabet.** Over a finite
 alphabet, any decreasing sequence of infinite descriptive trees shares a common infinite branch. -/
@@ -194,10 +179,7 @@ theorem nonempty_iInter_body_of_antitone_infinite [Finite A] {T : ℕ → tree A
     have hx : x ∈ K n := by simp [K, hseg, hw]
     rw [hemp] at hx
     exact hx
-  have hK_closed : ∀ n, IsClosed (K n) := fun n =>
-    (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T n}).preimage
-      (f := fun (x : ℕ → A) (i : Fin n) => x i)
-      (continuous_pi fun i : Fin n => continuous_apply (i : ℕ))
+  have hK_closed : ∀ n, IsClosed (K n) := fun n => isClosed_setOf_initialSegment_mem (T n) n
   obtain ⟨f, hf⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
     K hK_anti hK_ne (hK_closed 0).isCompact hK_closed
   refine ⟨f, Set.mem_iInter.2 fun e => mem_body.2 fun n => ?_⟩
