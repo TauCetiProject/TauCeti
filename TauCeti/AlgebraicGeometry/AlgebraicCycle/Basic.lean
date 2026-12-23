@@ -115,6 +115,7 @@ lemma locallyFinite_support_map {ι : Type*} (c : ι → AlgebraicCycle X R)
   exact ⟨x, left_ne_zero_of_mul hx, hzU⟩
 
 /-- The pushforward of cycles is additive. -/
+@[simp]
 lemma map_add (c d : AlgebraicCycle X R) :
     map f wx wy (c + d) = map f wx wy c + map f wx wy d := by
   ext y
@@ -140,21 +141,25 @@ lemma coe_mapAddMonoidHom : ⇑(mapAddMonoidHom (R := R) f wx wy) = map f wx wy 
   (rfl)
 
 /-- The pushforward of cycles commutes with natural multiples. -/
+@[simp]
 lemma map_nsmul (n : ℕ) (c : AlgebraicCycle X R) :
     map f wx wy (n • c) = n • map f wx wy c :=
   _root_.map_nsmul (mapAddMonoidHom f wx wy) n c
 
 /-- The pushforward of cycles commutes with negation. -/
+@[simp]
 lemma map_neg {R : Type*} [Ring R] (c : AlgebraicCycle X R) :
     map f wx wy (-c) = -map f wx wy c :=
   _root_.map_neg (mapAddMonoidHom f wx wy) c
 
 /-- The pushforward of cycles commutes with subtraction. -/
+@[simp]
 lemma map_sub {R : Type*} [Ring R] (c d : AlgebraicCycle X R) :
     map f wx wy (c - d) = map f wx wy c - map f wx wy d :=
   _root_.map_sub (mapAddMonoidHom f wx wy) c d
 
 /-- The pushforward of cycles commutes with integer multiples. -/
+@[simp]
 lemma map_zsmul {R : Type*} [Ring R] (n : ℤ) (c : AlgebraicCycle X R) :
     map f wx wy (n • c) = n • map f wx wy c :=
   _root_.map_zsmul (mapAddMonoidHom f wx wy) n c

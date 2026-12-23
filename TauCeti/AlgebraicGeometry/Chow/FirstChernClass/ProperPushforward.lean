@@ -21,10 +21,11 @@ bundle on `Y`. For a cycle `α` on `X`, this file proves the projection formula
 
 It holds already for cycles, once Cartier divisors are chosen compatibly. Choose a Cartier divisor
 `E_w` on the reduced closure of every point `w` of `Y`. For a point `v` of `X`, the morphism `f`
-restricts to a proper dominant morphism `g_v` from the closure of `v` to the closure of `f v`. The
-divisors `g_v^* E_{f v}` satisfy `f_* [g_v^* E_{f v}] = [κ(v) : κ(f v)] • [E_{f v}]`, and summing
-over `v` gives `f_* (Σ_v α(v) [g_v^* E_{f v}]) = Σ_w (f_* α)(w) [E_w]`. If `E_w` represents the
-restriction of `L`, then `g_v^* E_{f v}` represents the restriction of `f^* L`.
+restricts to a proper dominant morphism `g_v = f.closureMap v` from the closure of `v` to the
+closure of `f v`. The divisors `g_v^* E_{f v}` satisfy
+`f_* [g_v^* E_{f v}] = [κ(v) : κ(f v)] • [E_{f v}]`, and summing over `v` gives
+`f_* (Σ_v α(v) [g_v^* E_{f v}]) = Σ_w (f_* α)(w) [E_w]`. If `E_w` represents the restriction of
+`L`, then `g_v^* E_{f v}` represents the restriction of `f^* L`.
 
 ## Main declarations
 
@@ -49,35 +50,23 @@ namespace TauCeti.AlgebraicGeometry.Chow
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
-/-- The morphism from the reduced closure of `v` to the reduced closure of `f v` induced by `f`. -/
-private noncomputable abbrev closureMap (v : X) :
-    (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ⟶
-      (vanishingIdeal ⟨closure {f v}, isClosed_closure⟩).subscheme :=
-  subschemeMap _ _ f <| vanishingIdeal_le_map_vanishingIdeal f <|
-    (Set.mapsTo_singleton.mpr (Set.mem_singleton (f v))).closure f.continuous
-
-private instance (v : X) : IsDominant (closureMap f v) :=
-  isDominant_subschemeMap_vanishingIdeal_closure_singleton f rfl _
-
 /-- The pullback along `f : X ⟶ Y` of a family `E` of Cartier divisors on the reduced closures of
 the points of `Y`: on the closure of `v`, it is the pullback of `E (f v)` along the dominant
-morphism to the closure of `f v` induced by `f`. -/
+morphism `f.closureMap v` to the closure of `f v`. -/
 noncomputable def pullbackCartierFamily (E : ∀ w : Y,
       Scheme.CartierDivisor (vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subscheme) (v : X) :
     Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme :=
-  (E (f v)).pullback (closureMap f v)
+  (E (f v)).pullback (f.closureMap v)
     (Scheme.CartierDivisor.isLocalEquationAt_one_of_isDominant _ _)
 
 variable (E : ∀ w : Y,
   Scheme.CartierDivisor (vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subscheme)
 
 /-- The value of the pulled-back family at `v` is the pullback of `E (f v)` along the morphism
-`subschemeMap` from the closure of `v` to the closure of `f v`. -/
-theorem pullbackCartierFamily_apply (v : X)
-    (hle : vanishingIdeal ⟨closure {f v}, isClosed_closure⟩ ≤
-      (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).map f)
-    (h : (E (f v)).IsLocalEquationAt (subschemeMap _ _ f hle (genericPoint _)) 1) :
-    pullbackCartierFamily f E v = (E (f v)).pullback (subschemeMap _ _ f hle) h :=
+`f.closureMap v` from the closure of `v` to the closure of `f v`. -/
+theorem pullbackCartierFamily_apply (v : X) :
+    pullbackCartierFamily f E v = (E (f v)).pullback (f.closureMap v)
+      (Scheme.CartierDivisor.isLocalEquationAt_one_of_isDominant _ _) :=
   (rfl)
 
 /-- If `E (f v)` represents the restriction of `L` to the closure of `f v`, then the pulled-back
@@ -89,7 +78,7 @@ theorem toLineBundleClass_pullbackCartierFamily {a : LineBundleClass Y} {v : X}
       LineBundleClass.pullback (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
         (LineBundleClass.pullback f a) := by
   rw [pullbackCartierFamily, Scheme.CartierDivisor.toLineBundleClass_pullback, h,
-    LineBundleClass.pullback_comp, LineBundleClass.pullback_comp, subschemeMap_subschemeι]
+    LineBundleClass.pullback_comp, LineBundleClass.pullback_comp, Scheme.Hom.closureMap_subschemeι]
 
 variable [IsLocallyNoetherian X] [IsLocallyNoetherian Y] (κ : Type u) [Field κ]
   [X.Over (Spec (.of κ))] [Y.Over (Spec (.of κ))]
@@ -110,8 +99,8 @@ private lemma map_height_pullbackCartierFamily (v : X) :
           height height (E (f v)).toAlgebraicCycle := by
   let i := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
   let j := (vanishingIdeal ⟨closure {f v}, isClosed_closure⟩).subschemeι
-  let g := closureMap f v
-  have hg : g ≫ j = i ≫ f := subschemeMap_subschemeι _ _ _ _
+  let g := f.closureMap v
+  have hg : g ≫ j = i ≫ f := f.closureMap_subschemeι v
   have : IsProper (g ≫ j) := hg ▸ inferInstance
   have : IsProper g := .of_comp _ j
   let _ : (vanishingIdeal ⟨closure {f v}, isClosed_closure⟩).subscheme.Over (Spec (.of κ)) :=
