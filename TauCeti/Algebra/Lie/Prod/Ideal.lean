@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Algebra.Lie.Ideal
 public import Mathlib.Algebra.Lie.Semisimple.Defs
+import TauCeti.Algebra.Lie.Ideal
 import TauCeti.Algebra.Lie.SimpleIdeal
 
 /-!
@@ -21,6 +22,8 @@ For Lie algebras `L` and `L'`, this file records some facts about the ideals of 
   then a simple ideal `I` of `L` gives the simple ideal `f⁻¹(I) ⊓ ker g` of `M`.
 * `LieIdeal.isAtom_comap_fst_inf_ker_snd`, `LieIdeal.isAtom_comap_snd_inf_ker_fst`: a simple
   ideal `I` of `L` gives the simple ideal `I × 0` of `L × L'`, and likewise `0 × I'`.
+* `LieIdeal.isAtom_prod_iff`: for semisimple `L`, `L'` and `L × L'`, these are all the simple ideals
+  of `L × L'`.
 * `LieIdeal.comap_fst_inf_comap_snd_le_iff`: the product ideal `I × I'` lies in an ideal `X` of
   `L × L'` exactly when `I × 0` and `0 × I'` do.
 * `LieIdeal.comap_fst_inf_comap_snd_sup_eq_top`: if `A ⊔ B = ⊤` in `L` and `A' ⊔ B' = ⊤` in `L'`,
@@ -89,6 +92,44 @@ theorem comap_fst_inf_comap_snd_le_iff {X : LieIdeal R (L × L')} {I : LieIdeal 
       ⟨LieIdeal.mem_comap.mpr I.zero_mem, LieIdeal.mem_comap.mpr hx⟩)
   obtain ⟨hp₁, hp₂⟩ := (LieSubmodule.mem_inf ..).mp hp
   simpa using X.add_mem (h (LieIdeal.mem_comap.mp hp₁)) (h' (LieIdeal.mem_comap.mp hp₂))
+
+/-- The simple ideals of a product of semisimple Lie algebras are the ideals `I × 0` and `0 × I'`, for
+simple ideals `I` of `L` and `I'` of `L'`. -/
+theorem isAtom_prod_iff [LieAlgebra.IsSemisimple R L] [LieAlgebra.IsSemisimple R L']
+    [LieAlgebra.IsSemisimple R (L × L')] {K : LieIdeal R (L × L')} :
+    IsAtom K ↔
+      (∃ I : LieIdeal R L, IsAtom I ∧ I.comap (LieHom.fst R L L') ⊓ (LieHom.snd R L L').ker = K) ∨
+      ∃ I' : LieIdeal R L', IsAtom I' ∧
+        I'.comap (LieHom.snd R L L') ⊓ (LieHom.fst R L L').ker = K := by
+  constructor
+  · intro hK
+    -- The ideals on the right are simple, and together they generate `L × L'`.
+    let S : Set (LieIdeal R (L × L')) := {K |
+      (∃ I : LieIdeal R L, IsAtom I ∧ I.comap (LieHom.fst R L L') ⊓ (LieHom.snd R L L').ker = K) ∨
+      ∃ I' : LieIdeal R L', IsAtom I' ∧
+        I'.comap (LieHom.snd R L L') ⊓ (LieHom.fst R L L').ker = K}
+    refine LieAlgebra.IsSemisimple.mem_of_isAtom_of_sSup_eq_top (S := S) ?_ ?_ hK
+    · rintro _ (⟨I, hI, rfl⟩ | ⟨I', hI', rfl⟩)
+      · exact isAtom_comap_fst_inf_ker_snd hI
+      · exact isAtom_comap_snd_inf_ker_fst hI'
+    · have h : (⊤ : LieIdeal R L).comap (LieHom.fst R L L') ⊓
+          (⊤ : LieIdeal R L').comap (LieHom.snd R L L') ≤ sSup S := by
+        refine comap_fst_inf_comap_snd_le_iff.mpr ⟨?_, ?_⟩
+        · rw [← LieAlgebra.IsSemisimple.sSup_atoms_eq_top (R := R) (L := L)]
+          exact sSup_le fun I hI x hx ↦ LieIdeal.mem_comap.mpr <|
+            le_sSup (show _ ∈ S from .inl ⟨I, hI, rfl⟩)
+              ((LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hx, LieHom.mem_ker.mpr rfl⟩)
+        · rw [← LieAlgebra.IsSemisimple.sSup_atoms_eq_top (R := R) (L := L')]
+          exact sSup_le fun I hI x hx ↦ LieIdeal.mem_comap.mpr <|
+            le_sSup (show _ ∈ S from .inr ⟨I, hI, rfl⟩)
+              ((LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hx, LieHom.mem_ker.mpr rfl⟩)
+      refine eq_top_iff.mpr (le_trans (fun p _ ↦ ?_) h)
+      exact (LieSubmodule.mem_inf ..).mpr
+        ⟨LieIdeal.mem_comap.mpr (LieSubmodule.mem_top _),
+          LieIdeal.mem_comap.mpr (LieSubmodule.mem_top _)⟩
+  · rintro (⟨I, hI, rfl⟩ | ⟨I', hI', rfl⟩)
+    · exact isAtom_comap_fst_inf_ker_snd hI
+    · exact isAtom_comap_snd_inf_ker_fst hI'
 
 /-- If `A ⊔ B = ⊤` in `L` and `A' ⊔ B' = ⊤` in `L'`, then the product ideals `A × A'` and `B × B'`
 of `L × L'` also have supremum `⊤`. -/

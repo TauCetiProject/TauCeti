@@ -11,11 +11,13 @@ public import Mathlib.Algebra.Lie.Semisimple.Defs
 /-!
 # Lie ideals that are simple Lie algebras
 
-For an ideal `I` of a Lie algebra `M` that is itself a simple Lie algebra, this file records how a
-morphism `f : M → L` behaves on `I`.
+For an ideal `I` of a Lie algebra `M` that is itself a simple Lie algebra, this file shows that `I`
+is a minimal nonzero ideal, and records how a morphism `f : M → L` behaves on `I`.
 
 ## Main results
 
+* `LieIdeal.isAtom_of_isSimple`: `I` is an atom of the lattice of ideals of `M`. For a semisimple
+  `M` the converse is Mathlib's `LieAlgebra.IsSemisimple.isSimple_of_isAtom`.
 * `LieIdeal.eq_zero_of_not_le_ker`: if `I` does not lie in `ker f`, then `f` is injective on `I`.
 * `LieIdeal.nonempty_equiv_of_surjective`: if moreover `f` is surjective and `L` is simple, then
   `f` restricts to an isomorphism `I ≃ L`.
@@ -26,6 +28,19 @@ public section
 namespace LieIdeal
 
 variable {R M L : Type*} [CommRing R] [LieRing M] [LieAlgebra R M] [LieRing L] [LieAlgebra R L]
+
+/-- An ideal that is a simple Lie algebra is a minimal nonzero ideal. -/
+theorem isAtom_of_isSimple (I : LieIdeal R M) [LieAlgebra.IsSimple R I] : IsAtom I := by
+  refine ⟨?_, fun J hJ ↦ ?_⟩
+  · rintro rfl
+    exact LieAlgebra.IsSimple.non_abelian R (L := (⊥ : LieIdeal R M)) inferInstance
+  · rcases LieAlgebra.IsSimple.eq_bot_or_eq_top (J.comap I.incl) with h | h
+    · refine (LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ ?_
+      have hx' : (⟨x, hJ.le hx⟩ : I) ∈ J.comap I.incl := LieIdeal.mem_comap.mpr hx
+      rw [h, LieSubmodule.mem_bot] at hx'
+      exact congrArg Subtype.val hx'
+    · exact absurd (fun x hx ↦ LieIdeal.mem_comap.mp (h ▸ LieSubmodule.mem_top (⟨x, hx⟩ : I)))
+        hJ.not_ge
 
 /-- An ideal `I` of `M` that is a simple Lie algebra and does not lie in `ker f` meets it in
 zero. -/
