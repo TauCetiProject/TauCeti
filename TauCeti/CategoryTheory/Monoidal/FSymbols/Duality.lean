@@ -34,7 +34,7 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 * `TauCeti.FusionBasis.zigzag_right` and `TauCeti.FusionBasis.zigzag_left`: the zigzag scalars.
 * `TauCeti.FusionBasis.fSymbols_F_unit_eq_Finv_unit`: the two scalars are equal.
 * `TauCeti.FusionBasis.N_left_unit_eq_one` and `TauCeti.FusionBasis.N_right_unit_eq_one`: the
-  multiplicity of the unit in the products of a dual pair is one.
+  multiplicity of the unit in the products of a dual pair is one, over a nontrivial ring.
 * `TauCeti.FusionBasis.nonempty_exactPairing_iff`: the criterion for a split simple family.
 * `TauCeti.FSymbols.nonempty_exactPairing_simple_iff`: the criterion for the simple objects of the
   model of F-symbols.
@@ -97,7 +97,8 @@ variable [MonoidalPreadditive C] [MonoidalLinear R C]
 
 include φ in
 omit [HasFiniteBiproducts C] in
-/-- If `S b` is a right dual of `S a`, then the unit occurs exactly once in `S b ⊗ S a`. -/
+/-- Over a nontrivial ring, if `S b` is a right dual of `S a`, then the unit occurs exactly once in
+`S b ⊗ S a`. -/
 theorem N_left_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a) (S b)] :
     N.N b a N.unit = 1 := by
   -- `Hom(S b ⊗ S a, S u) ≃ Hom(S b ⊗ S a, 𝟙) ≃ Hom(S a, S a ⊗ 𝟙) ≃ Hom(S a ⊗ S u, S a)`
@@ -107,7 +108,8 @@ theorem N_left_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a
   rw [← φ.finrank_hom (R := R), e.finrank_eq, φ.finrank_hom, N.N_unit_right_self]
 
 include φ hS in
-/-- If `S b` is a right dual of `S a`, then the unit occurs exactly once in `S a ⊗ S b`. -/
+/-- Over a nontrivial ring, if `S b` is a right dual of `S a`, then the unit occurs exactly once in
+`S a ⊗ S b`. -/
 theorem N_right_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a) (S b)] :
     N.N a b N.unit = 1 := by
   obtain ⟨c, -⟩ := hS.exists_homToDual N.unit (S a ⊗ S b) (φ.basis a b N.unit)
