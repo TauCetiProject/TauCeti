@@ -8,9 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.AdjointWeight
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
-import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 
 /-!
 # Absolute roots and the absolute Weyl group of a torus, with their Galois action
@@ -49,23 +48,12 @@ datum.
 public section
 
 open CategoryTheory
-open scoped TensorProduct
 
 namespace TauCeti
 
 universe u
 
 variable {k : Type u} [Field k]
-
-/-- The coordinate algebra of a torus over an algebraic closure is spanned by the characters. -/
-theorem torusCommHopfAlgProperty.span_groupLike_algebraicClosure_eq_top
-    {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
-    Submodule.span (AlgebraicClosure k) (Set.range (GroupLike.val (R := AlgebraicClosure k)
-      (A := AlgebraicClosure k ⊗[k] T.obj))) = ⊤ :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp <|
-    (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp <|
-      splitTorusCommHopfAlgProperty.groupLikeSpanned _ _ <|
-        (splitTorusCommHopfAlgProperty_iff _ _).mpr ((torusCommHopfAlgProperty_iff k T).mp hT)
 
 namespace HopfIdeal
 

@@ -42,6 +42,8 @@ absolute Weyl group.
 
 * `BialgHom.groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff`: the nontrivial adjoint
   weights are unchanged by an extension of the splitting field.
+* `BialgHom.mem_nontrivialAdjointWeights_iff_of_val_eq_map`: the same for an embedding of splitting
+  fields.
 * `BialgHom.smul_mem_nontrivialAdjointWeights_iff`: the automorphisms of the splitting field permute
   the nontrivial adjoint weights.
 * `BialgHom.conj_toMulAut_mem_weylGroup`: they normalize the Weyl group.
@@ -97,15 +99,8 @@ variable {f} in
 /-- If `T → G` is a closed immersion, then so is `D(X) = T_K → G_K`. -/
 theorem characterRestriction_surjective (hf : Function.Surjective f) :
     Function.Surjective (f.characterRestriction hK) := by
-  have h : Function.Surjective (Bialgebra.TensorProduct.map (BialgHom.id K K) f) := by
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz =>
-      obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := hy, hz
-      exact ⟨a + b, map_add _ _ _⟩
-    | tmul a b =>
-      obtain ⟨b, rfl⟩ := hf b
-      exact ⟨a ⊗ₜ b, by simp⟩
+  have h : Function.Surjective (Bialgebra.TensorProduct.map (BialgHom.id K K) f) :=
+    Algebra.TensorProduct.map_surjective (AlgHom.id K K) f.toAlgHom Function.surjective_id hf
   intro y
   obtain ⟨x, hx⟩ := h (MonoidAlgebra.liftGroupLikeBialgHom y)
   exact ⟨x, (characterRestriction_eq_iff f hK).mpr hx⟩
@@ -175,23 +170,36 @@ theorem groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff
     Derivation.mem_nontrivialAdjointWeights, Derivation.mem_nontrivialAdjointWeights, hspace]
   exact and_congr_left' (not_congr e.map_eq_one_iff)
 
+omit [Algebra K L] [IsScalarTower k K L] in
+/-- **The nontrivial adjoint weights are unchanged by an embedding of splitting fields**: if the
+`k`-embedding `φ : K → L` carries the character `χ` of `T_K` to the character `ψ` of `T_L`, then one
+is a nontrivial adjoint weight exactly when the other is. Here `L` need not be given as an
+extension of `K`, so this applies to an automorphism of `K`. -/
+theorem mem_nontrivialAdjointWeights_iff_of_val_eq_map (φ : K →ₐ[k] L)
+    {χ : GroupLike K (K ⊗[k] A)} {ψ : GroupLike L (L ⊗[k] A)}
+    (h : ψ.val = Algebra.TensorProduct.map φ (AlgHom.id k A) χ.val) :
+    ψ ∈ Derivation.nontrivialAdjointWeights (f.characterRestriction hL) ↔
+      χ ∈ Derivation.nontrivialAdjointWeights (f.characterRestriction hK) := by
+  let _ : Algebra K L := φ.toRingHom.toAlgebra
+  have : IsScalarTower k K L := .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  -- The structure map of the algebra structure just defined is `φ`.
+  have hφ : IsScalarTower.toAlgHom k K L = φ := AlgHom.ext fun _ ↦ rfl
+  obtain rfl : ψ = groupLikeScalarTowerEquiv hK χ :=
+    GroupLike.val_injective (by rw [h, val_groupLikeScalarTowerEquiv, hφ])
+  exact groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff f hK hL χ
+
 end Tower
 
 /-- **The automorphisms of the splitting field permute the nontrivial adjoint weights.** -/
 theorem smul_mem_nontrivialAdjointWeights_iff [Algebra.FiniteType k H] (σ : K ≃ₐ[k] K)
     (χ : GroupLike K (K ⊗[k] A)) :
     σ • χ ∈ Derivation.nontrivialAdjointWeights (f.characterRestriction hK) ↔
-      χ ∈ Derivation.nontrivialAdjointWeights (f.characterRestriction hK) := by
-  -- This is the invariance under extension of the splitting field, for `σ : K → K`.
-  let i : Algebra K K := σ.toAlgHom.toRingHom.toAlgebra
-  have hi : @IsScalarTower k K K _ i.toSMul _ :=
-    @IsScalarTower.of_algebraMap_eq k K K _ _ _ _ i _ fun a ↦ (σ.commutes a).symm
-  have h := @groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff k _ H A _ _ _ _ f K _ _ hK
-    K _ _ i hi hK _ χ
-  convert h using 2
-  apply GroupLike.val_injective
-  rw [ScalarAut.val_smul, ← ScalarAut.tensorProductMap_eq_smul]
-  exact (@val_groupLikeScalarTowerEquiv k K K A _ _ _ _ _ i hi _ _ _ _ _ hK χ).symm
+      χ ∈ Derivation.nontrivialAdjointWeights (f.characterRestriction hK) :=
+  mem_nontrivialAdjointWeights_iff_of_val_eq_map f hK hK σ.toAlgHom <| by
+    rw [ScalarAut.val_smul]
+    induction χ.val using TensorProduct.inductionOn with
+    | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
+    | tmul a b => simp
 
 section Weyl
 
@@ -247,8 +255,10 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
   obtain ⟨g, u, hu, hg⟩ := hw
   refine ⟨CommHopfAlgCat.scalarConjGroundPoint (H := CommHopfAlgCat.of k H) σ g, u.scalarConj σ,
     fun χ ↦ ?_, fun x ↦ ?_⟩
-  · rw [scalarConj_apply, ← ScalarAut.val_smul, hu, ← ScalarAut.val_smul, ← map_inv]
-    rfl
+  · rw [scalarConj_apply, ← ScalarAut.val_smul, hu, ← ScalarAut.val_smul, ← map_inv,
+      MulAut.mul_apply, MulAut.mul_apply, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+      MulDistribMulAction.toMulEquiv_apply]
   · let F := CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.ofHom f)
     -- Apply `σ` to the normalization equation for `g`; the restriction map is defined over `k`.
     have hcomp : F.hom.comp ((CommHopfAlgCat.baseChange (K := K)

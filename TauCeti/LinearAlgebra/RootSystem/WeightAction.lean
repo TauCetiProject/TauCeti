@@ -101,10 +101,8 @@ theorem mem_range_weightHom_iff {g : M ≃ₗ[R] M} :
     choose e hroot hcoroot using h
     have he : Function.Injective e := fun i j hij ↦
       P.root.injective (g.injective (by rw [hroot, hroot, hij]))
-    refine ⟨Equiv.ofWeightEquiv P P g (_root_.Equiv.ofBijective e he.bijective_of_finite)
-      hroot hcoroot, ?_⟩
-    ext x
-    rfl
+    exact ⟨Equiv.ofWeightEquiv P P g (_root_.Equiv.ofBijective e he.bijective_of_finite)
+      hroot hcoroot, by rw [Equiv.weightHom_apply, Equiv.weightEquiv_ofWeightEquiv]⟩
 
 /-- A linear automorphism of the weight space comes from an automorphism of the root pairing exactly
 when it carries each root to a root and conjugates the reflection in the one to the reflection in

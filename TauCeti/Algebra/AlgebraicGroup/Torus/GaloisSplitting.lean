@@ -25,8 +25,6 @@ character lattice factors through a finite quotient.
 
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`: a torus splits over a finite Galois
   extension.
-* `TauCeti.GroupLike.smul_eq_self_of_span_eq_top`: a scalar automorphism fixing a field over which
-  the group-like elements span fixes all group-like elements.
 * `TauCeti.CommHopfAlgCat.smul_eq_self_of_split`: an absolute Galois automorphism fixing a splitting
   field of a torus fixes its geometric characters.
 
@@ -57,20 +55,6 @@ theorem torusCommHopfAlgProperty.exists_finiteGalois_split {k : Type u} [Field k
     hTE.geometricallyConnected.connectedSpace
   exact ⟨E, .of_groupLikeSetSpan_eq_top _
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hE)⟩
-
-/-- **Characters defined over `K` are fixed by the automorphisms fixing `K`.** Let `L / K / k` be a
-tower for which the group-like elements of `K ⊗[k] A` span it. Then a `k`-automorphism of `L` fixing
-`K` fixes every group-like element of `L ⊗[k] A`. -/
-theorem GroupLike.smul_eq_self_of_span_eq_top {k K L A : Type*} [CommRing k] [CommRing K]
-    [Algebra k K] [CommRing L] [Algebra k L] [Algebra K L] [IsScalarTower k K L] [CommRing A]
-    [Bialgebra k A] [IsDomain K] [ConnectedSpace (PrimeSpectrum L)]
-    [Module.IsTorsionFree K (K ⊗[k] A)]
-    (hspan : Submodule.span K
-      (Set.range (_root_.GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤)
-    {σ : L ≃ₐ[k] L} (hσ : ∀ a, σ (algebraMap K L a) = algebraMap K L a)
-    (χ : _root_.GroupLike L (L ⊗[k] A)) : σ • χ = χ := by
-  obtain ⟨χ, rfl⟩ := (groupLikeScalarTowerEquiv (K := L) hspan).surjective χ
-  rw [← groupLikeScalarTowerEquiv_smul hspan σ 1 (by simpa using hσ), one_smul]
 
 /-- **The geometric characters of a torus are fixed by the absolute Galois automorphisms fixing a
 splitting field.** -/
