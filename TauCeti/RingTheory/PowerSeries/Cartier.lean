@@ -16,18 +16,20 @@ import TauCeti.RingTheory.PowerSeries.Expand
 
 The Cartier operator of modulus `q` and index `r` selects coefficients at the indices
 `q * n + r`. It is linear in the series. For an actual residue `r < q`, it commutes with
-multiplication by an expanded series, and the expanded Cartier components reconstruct the
-original series; the residue-zero component undoes the expansion. The Cartier components of a
-product are sums of products of components whose residues add up to the given residue, shifted
-by `X` when the residues carry; for modulus `2` this is the product formula for even and odd
-parts. A Cartier component of a product vanishes when no two exponents with nonzero coefficients
-add up to an index it selects (`cartier_mul_eq_zero_of_forall`). Rescaling the variable by `a`
-rescales each Cartier component, so the odd part of `F(-X) F(X)` vanishes. Over a finite field,
-expansion by its cardinality is the Frobenius power, so these identities give the usual Cartier
-identities used in residue averaging. Since the `j`-th iterate of that expansion is the
-`q ^ j`-th power map (`FiniteField.PowerSeries.expand_card_pow_apply`), for a set `T` of series
-stable under the Cartier operators of modulus `q = |K|`, the powers `h ^ q ^ j` with `h ∈ T` lie
-in the `K[X]`-span of the powers `g ^ q ^ m` with `g ∈ T` whenever `j ≤ m`; this is the
+multiplication by an expanded series, so without zero divisors a nonzero expanded factor can be
+cancelled from a vanishing component (`cartier_expand_mul_eq_zero_iff`). The expanded Cartier
+components reconstruct the original series; the residue-zero component undoes the expansion.
+The Cartier components of a product are sums of products of components whose residues add up
+to the given residue, shifted by `X` when the residues carry; for modulus `2` this is the product
+formula for even and odd parts. A Cartier component of a product vanishes when no two exponents
+with nonzero coefficients add up to an index it selects (`cartier_mul_eq_zero_of_forall`).
+Rescaling the variable by `a` rescales each Cartier component, so the odd part of `F(-X) F(X)`
+vanishes. Over a finite field, expansion by its cardinality is the Frobenius power, so these
+identities give the usual Cartier identities used in residue averaging. Since the `j`-th
+iterate of that expansion is the `q ^ j`-th power map
+(`FiniteField.PowerSeries.expand_card_pow_apply`), for a set `T` of series stable under the
+Cartier operators of modulus `q = |K|`, the powers `h ^ q ^ j` with `h ∈ T` lie in the
+`K[X]`-span of the powers `g ^ q ^ m` with `g ∈ T` whenever `j ≤ m`; this is the
 linear-algebra step of the proof of Christol's theorem.
 A series whose coefficients vanish away from the multiples of the modulus is the expansion of
 its residue-zero Cartier component; in prime characteristic this applies to a series with zero
@@ -280,6 +282,13 @@ theorem cartier_expand_mul (q r : ℕ) (hq : q ≠ 0) (hr : r < q)
     · exact Prod.ext hi.symm hj.symm
   · intro ij _ _
     simp [coeff_cartier]
+
+/-- Without zero divisors, a nonzero expanded factor can be cancelled from a Cartier component at
+an actual residue: that component of `expand q F * G` vanishes exactly when that of `G` does. -/
+theorem cartier_expand_mul_eq_zero_iff [NoZeroDivisors R] {q r : ℕ} (hq : q ≠ 0) (hr : r < q)
+    {F : PowerSeries R} (hF : F ≠ 0) (G : PowerSeries R) :
+    cartier R q r (expand q hq F * G) = 0 ↔ cartier R q r G = 0 := by
+  rw [cartier_expand_mul q r hq hr, mul_eq_zero, or_iff_right hF]
 
 /-- The residue-zero Cartier operator is a left inverse of the expansion `X ↦ X ^ q`: selecting
 the coefficients at the multiples of `q` undoes spreading them out to those multiples. -/

@@ -711,21 +711,3 @@ lemma basepointChangeNormalizerQuotientEquiv_mk_coe (γ : Path x₀ x₁)
     Subgroup.normalizerQuotientCongr_mk]
 
 end FundamentalGroup
-
-namespace ContinuousMap
-
-open _root_.FundamentalGroup
-
-/-- Surjectivity on fundamental groups at the end of a path implies surjectivity at its start. -/
-lemma fundamentalGroupMap_surjective_of_path
-    {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x y : X}
-    (f : C(X, Y)) (p : Path x y) (h : Function.Surjective (FundamentalGroup.map f y)) :
-    Function.Surjective (FundamentalGroup.map f x) := by
-  intro g
-  obtain ⟨k, hk⟩ := h (fundamentalGroupMulEquivOfPath (p.map f.continuous) g)
-  refine ⟨(fundamentalGroupMulEquivOfPath p).symm k, ?_⟩
-  apply (fundamentalGroupMulEquivOfPath (p.map f.continuous)).injective
-  rw [← _root_.FundamentalGroup.map_fundamentalGroupMulEquivOfPath, MulEquiv.apply_symm_apply]
-  exact hk
-
-end ContinuousMap

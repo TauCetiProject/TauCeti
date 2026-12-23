@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.Topology.Sheaves.Abelian
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.Topology.Sheaves.Stalks
@@ -25,6 +25,8 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
   surjectivity of epimorphisms on stalks;
 * an exact sequence of `𝒪_X`-modules is exact on stalks
   (`AlgebraicGeometry.Scheme.Modules.exact_stalkₗ_of_exact`);
+* `Hom.cokernelStalkLinearEquiv` identifies a cokernel stalk with the quotient by the image
+  of the map on stalks, over the original local ring;
 * a module vanishes exactly when all its stalks do
   (`AlgebraicGeometry.Scheme.Modules.isZero_iff_forall_subsingleton_stalk`), and a biproduct has
   zero stalk where both summands do (`AlgebraicGeometry.Scheme.Modules.subsingleton_stalk_biprod`);
@@ -33,10 +35,10 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
 * a morphism bijective on sections over every open inside `R`, for instance one restricting to an
   isomorphism over an open subscheme, is bijective on stalks at the points of `R`.
 
-Exactness and injectivity on stalks are Mathlib's results for the underlying abelian sheaves
-(`TopCat.Sheaf.exact_iff_stalkFunctor_map_exact`, `TopCat.Presheaf.stalk_mono_of_mono`); the
-remaining proofs work with germs, since stalks of sheaves of modules on the small Zariski site are
-filtered colimits of sections.
+Exactness and injectivity on stalks are the results for sheaves of modules on a ringed space
+(`SheafOfModules.exact_stalkMapCommRing_of_exact`,
+`SheafOfModules.mono_iff_forall_injective_stalkMapCommRing`); the remaining proofs work with germs,
+since stalks of sheaves of modules on the small Zariski site are filtered colimits of sections.
 -/
 
 public section
@@ -52,10 +54,8 @@ variable {X : Scheme.{u}} {M N : X.Modules}
 /-- A monomorphism of `𝒪_X`-modules is injective on every stalk. -/
 theorem Hom.stalkₗ_injective_of_mono (φ : M ⟶ N) [Mono φ] (x : X) :
     Function.Injective (φ.stalkₗ x) := by
-  have h := TopCat.Presheaf.stalk_mono_of_mono
-    ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map φ) x
-  rw [Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom]
-  exact (AddCommGrpCat.mono_iff_injective _).mp h
+  rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  exact (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing φ).mp ‹Mono φ› x
 
 /-- The support of the source of a monomorphism of `𝒪_X`-modules is contained in the support
 of its target. -/
@@ -85,12 +85,33 @@ theorem isZero_iff_forall_subsingleton_stalk (M : X.Modules) :
 stalks at every point. -/
 theorem exact_stalkₗ_of_exact {K : ShortComplex X.Modules} (hK : K.Exact) (x : X) :
     Function.Exact (K.f.stalkₗ x) (K.g.stalkₗ x) := by
-  have h := (TopCat.Sheaf.exact_iff_stalkFunctor_map_exact _).mp
-    (hK.map (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)) x
-  rw [ShortComplex.ab_exact_iff_function_exact] at h
-  rw [Hom.coe_stalkₗ, Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom,
-    ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom]
-  exact h
+  rw [Hom.stalkₗ_eq_stalkMapCommRing, Hom.stalkₗ_eq_stalkMapCommRing]
+  exact SheafOfModules.exact_stalkMapCommRing_of_exact hK x
+
+/-- The stalk of a cokernel is the quotient of the target stalk by the image of the stalk map.
+This equivalence is linear over the scheme's original local ring. -/
+noncomputable def Hom.cokernelStalkLinearEquiv (φ : M ⟶ N) (x : X) :
+    (N.presheaf.stalk x ⧸ LinearMap.range (φ.stalkₗ x)) ≃ₗ[X.presheaf.stalk x]
+      (cokernel φ).presheaf.stalk x :=
+  (Submodule.quotEquivOfEq _ _
+    (exact_stalkₗ_of_exact (ShortComplex.exact_cokernel φ) x).linearMap_ker_eq.symm).trans
+    (LinearMap.quotKerEquivOfSurjective _ ((cokernel.π φ).stalkₗ_surjective_of_epi x))
+
+/-- The stalk cokernel equivalence sends the class of a germ to its image under the cokernel
+projection on stalks. -/
+@[simp]
+theorem Hom.cokernelStalkLinearEquiv_mk (φ : M ⟶ N) (x : X) (m : N.presheaf.stalk x) :
+    φ.cokernelStalkLinearEquiv x (Submodule.Quotient.mk m) = (cokernel.π φ).stalkₗ x m := by
+  simp [Hom.cokernelStalkLinearEquiv]
+
+/-- The inverse stalk cokernel equivalence sends the cokernel projection of a stalk element to
+its class modulo the image. -/
+@[simp]
+theorem Hom.cokernelStalkLinearEquiv_symm_stalkₗ (φ : M ⟶ N) (x : X)
+    (m : N.presheaf.stalk x) :
+    (φ.cokernelStalkLinearEquiv x).symm ((cokernel.π φ).stalkₗ x m) =
+      Submodule.Quotient.mk m := by
+  rw [← Hom.cokernelStalkLinearEquiv_mk, LinearEquiv.symm_apply_apply]
 
 /-- The kernel of a morphism of `𝒪_X`-modules that is injective on the stalk at `y` has zero stalk
 at `y`. -/

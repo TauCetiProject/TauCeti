@@ -94,6 +94,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 * `TauCeti.Toric.isSmoothVertex_iff_linearIndepOn`: a smooth vertex is a point whose active
   normals are linearly independent and generate the lattice.
 * `TauCeti.Toric.IsSmoothVertex.ncard_activeSet`: exactly `rank N` facets meet at a smooth vertex.
+* `TauCeti.Toric.IsSmoothVertex.length_eq_finrank`: a list enumerating the facets through a smooth
+  vertex once each has length `rank N`.
 * `TauCeti.Toric.IsSmoothVertex.exists_ne_mem_activeSet`: in rank at least two, every facet is
   distinct from some facet through a smooth vertex.
 * `TauCeti.Toric.IsSmoothVertex.activeSet_eq_pair`,
@@ -184,9 +186,6 @@ structure IsDelzant : Prop where
   irredundant : ∀ j, ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {j}
 
 variable {i u c}
-
-theorem facetPolyhedron_def : facetPolyhedron i u c = polyhedron (facetPairing i u) c :=
-  (rfl)
 
 @[simp]
 theorem mem_facetPolyhedron {x : StrongDual ℝ V} :
@@ -321,6 +320,16 @@ theorem IsSmoothVertex.ncard_activeSet {x : StrongDual ℝ V} (hx : IsSmoothVert
     (activeSet (facetPairing i u) c x).ncard = Module.finrank ℤ N := by
   obtain ⟨b, -⟩ := hx
   rw [Module.finrank_eq_nat_card_basis b, Nat.card_coe_set_eq]
+
+/-- A list enumerating the facets through a smooth vertex once each has length `rank N`. -/
+theorem IsSmoothVertex.length_eq_finrank {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
+    {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ activeSet (facetPairing i u) c x) (hnd : l.Nodup) :
+    l.length = Module.finrank ℤ N := by
+  classical
+  rw [← hx.ncard_activeSet, ← List.toFinset_card_of_nodup hnd, ← ncard_coe_finset]
+  congr 1
+  ext j
+  simp [hl]
 
 /-- In a lattice of rank at least two, every facet `j` is distinct from some facet through a smooth
 vertex `x`. -/

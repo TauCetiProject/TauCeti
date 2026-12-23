@@ -143,13 +143,13 @@ theorem spectralRadius_restrict_le {E : Type*} [NormedAddCommGroup E] [NormedSpa
   have : CompleteSpace F := hF.completeSpace_coe
   refine (spectralRadius_le_liminf_pow_eNorm_rPow_one_div ℂ (T.restrict hT)).trans ?_
   have hle (n : ℕ) :
-      ‖T.restrict hT ^ n‖ₑ ^ (1 / n : ℝ) ≤ (‖T ^ n‖₊ : ENNReal) ^ (1 / n : ℝ) := by
-    rw [T.pow_restrict n hT, eNorm_eq_nnNorm]
+      ‖T.restrict hT ^ n‖ₑ ^ (1 / n : ℝ) ≤ ‖T ^ n‖ₑ ^ (1 / n : ℝ) := by
+    rw [T.pow_restrict n hT, eNorm_eq_nnNorm, eNorm_eq_nnNorm]
     gcongr
     rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
     exact (T ^ n).opNorm_restrict_le _
   refine (Filter.liminf_le_liminf (Filter.Eventually.of_forall hle)).trans ?_
-  rw [(spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius T).liminf_eq]
+  rw [(pow_eNorm_pow_one_div_tendsto_nhds_spectralRadius T).liminf_eq]
 
 /-- If the spectrum of a bounded operator `T` on a complex Banach space lies in the closed unit
 disc and `F` is a closed `T`-invariant subspace, then so does the spectrum of the restriction of

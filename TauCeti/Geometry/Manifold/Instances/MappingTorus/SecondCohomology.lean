@@ -27,8 +27,8 @@ This is `TauCeti.MappingTorus.isOfFinAddOrder_of_evalFundamentalClass_eq_zero` f
 mapping torus `T_(φ⁻¹)` of the inverse, carried to `Y_φ` by the homeomorphism
 `TauCeti.SmoothMappingTorus.homeomorphMappingTorus`, which sends the fibre inclusion of `Y_φ` to
 that of `T_(φ⁻¹)`. Its hypotheses hold for `φ⁻¹`: it preserves the fundamental class of `M`, as
-every orientation-preserving diffeomorphism does
-(`Diffeomorph.mapFundamentalClass_toHomologicalOrientation`), and `det (1 - (φ⁻¹)_*) ≠ 0`
+the inverse of every orientation-preserving diffeomorphism does
+(`Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation`), and `det (1 - (φ⁻¹)_*) ≠ 0`
 (`TauCeti.MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff`).
 
 **The fibre class.** Dually, every class of `H₂(Y_φ; ℤ)` is an integer multiple of the fibre class
@@ -116,9 +116,7 @@ theorem isOfFinAddOrder_of_evalFundamentalClass_fiberInclusion_eq_zero {N : Modu
   set h := homeomorphMappingTorus φ
   -- The topological mapping torus `T_(φ⁻¹)` homeomorphic to `Y_φ` has monodromy `φ⁻¹`, which
   -- preserves the fundamental class of `M` and has `det (1 - (φ⁻¹)_*) ≠ 0`.
-  have hψ := φ.symm.mapFundamentalClass_toHomologicalOrientation hX hX o o (by simp)
-    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
-  rw [Diffeomorph.symm_toHomeomorph] at hψ
+  have hψ := φ.mapFundamentalClass_symm_toHomologicalOrientation hX hX o o (by simp) hφ
   have hdet' := (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
     φ.toHomeomorph 1).2 hdet
   -- The pullback of `w` to `T_(φ⁻¹)` pairs to zero with the fibre class there, so it has finite
@@ -161,9 +159,7 @@ theorem exists_eq_zsmul_singularHomologyMap_fiberInclusion_intFundamentalClass
     ∃ d : ℤ, a = d • ContinuousMap.singularHomologyMap ℤ 2 (fiberInclusion φ)
       ((o.toHomologicalOrientation hX).intFundamentalClass hX) := by
   set h := homeomorphMappingTorus φ
-  have hψ := φ.symm.mapFundamentalClass_toHomologicalOrientation hX hX o o (by simp)
-    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
-  rw [Diffeomorph.symm_toHomeomorph] at hψ
+  have hψ := φ.mapFundamentalClass_symm_toHomologicalOrientation hX hX o o (by simp) hφ
   have hdet' := (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
     φ.toHomeomorph 1).2 hdet
   have hinj := MappingTorus.injective_id_sub_homologyMap_monodromyChainMap_ulift

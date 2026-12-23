@@ -49,7 +49,7 @@ private theorem exists_expCircle_eq (ht : IsAddTorsion (G ⧸ H)) (hq : ∀ x : 
   refine mem_range_expCircle_iff.mpr ⟨n * n, (Nat.mul_pos hn hn).ne', ?_⟩
   rw [← h0, hq, hq, ← exp_natCast_mul]
   congr 1
-  simp only [map_nsmul, AddMonoidHom.nsmul_apply, nsmul_eq_mul]
+  simp only [map_nsmul, smul_apply, nsmul_eq_mul]
   push_cast
   ring
 
@@ -66,7 +66,7 @@ theorem expCircle_polar {Q : G ⧸ H → AddCircle (1 : ℚ)} (hq : ∀ x : G, q
     simp only [hQ]
   simp only [hdiv, hq, ← exp_sub]
   congr 1
-  simp only [map_add, AddMonoidHom.add_apply]
+  simp only [map_add, add_apply]
   ring
 
 /-- **The exponential of a biadditive form on a torsion quotient comes from a quadratic map.** If
@@ -84,7 +84,7 @@ theorem exists_quadraticMap_expCircle_eq (ht : IsAddTorsion (G ⧸ H))
     rw [← QuotientAddGroup.mk_zsmul, AddChar.map_zsmul_eq_zpow]
     simp only [hQ, hq, ← exp_intCast_mul]
     congr 1
-    simp only [map_zsmul, AddMonoidHom.zsmul_apply, zsmul_eq_mul, Int.cast_mul]
+    simp only [map_zsmul, smul_apply, zsmul_eq_mul, Int.cast_mul]
     ring
   · induction x using QuotientAddGroup.induction_on with | H x =>
     induction x' using QuotientAddGroup.induction_on with | H x' =>
@@ -93,7 +93,7 @@ theorem exists_quadraticMap_expCircle_eq (ht : IsAddTorsion (G ⧸ H))
     rw [← QuotientAddGroup.mk_add, AddChar.map_add_eq_mul]
     simp only [hpolar, ← exp_add]
     congr 1
-    simp only [map_add, AddMonoidHom.add_apply]
+    simp only [map_add, add_apply]
     ring
   · induction x using QuotientAddGroup.induction_on with | H x =>
     induction y using QuotientAddGroup.induction_on with | H y =>
@@ -101,7 +101,7 @@ theorem exists_quadraticMap_expCircle_eq (ht : IsAddTorsion (G ⧸ H))
     rw [← QuotientAddGroup.mk_zsmul, AddChar.map_zsmul_eq_zpow]
     simp only [hpolar, ← exp_intCast_mul]
     congr 1
-    simp only [map_zsmul, AddMonoidHom.zsmul_apply, zsmul_eq_mul]
+    simp only [map_zsmul, smul_apply, zsmul_eq_mul]
     ring
 
 end TauCeti

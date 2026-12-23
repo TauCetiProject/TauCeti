@@ -45,6 +45,11 @@ The flow also preserves the time form and every fiber form, `Φ_s^* dt = dt` and
 `TauCeti.Geometry.Manifold.DifferentialForm.MappingTorus`), so the linearized return map preserves
 the restriction of `σ_v` to `V`. No compactness of `M` is needed.
 
+## Main definitions
+
+* `TauCeti.SmoothMappingTorus.fiberSubspace`: the family of subspaces of the tangent spaces of
+  `Y_φ` induced along the fibres by a family of subspaces of the tangent spaces of `M`.
+
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.mfderiv_uncurry_mk_apply`: `dq (b, v) = b T + d(ι_t) v`.
@@ -65,6 +70,12 @@ the restriction of `σ_v` to `V`. No compactness of `M` is needed.
 * `TauCeti.SmoothMappingTorus.isNondegenerateFixedPt_iterate_iff_mfderiv_flow`: the closed orbit
   through a periodic point `x` of period `d` has a vertical linearized return map without
   eigenvalue `1` exactly when `x` is a nondegenerate fixed point of `φ^d`.
+* `TauCeti.SmoothMappingTorus.fiberSubspace_mk`: for a family `P` invariant under `dφ`, the induced
+  subspace at `[t, x]` is `d(ι_t) (P x)`.
+* `TauCeti.SmoothMappingTorus.map_mfderiv_flow_fiberSubspace`: the linearized flow preserves the
+  family induced by an invariant family.
+* `TauCeti.SmoothMappingTorus.isCompl_fiberSubspace`: complementary invariant families on `M`
+  induce, with the line of `T`, a splitting of the tangent spaces of `Y_φ`.
 
 ## References
 
@@ -236,6 +247,101 @@ theorem isNondegenerateFixedPt_iterate_iff_mfderiv_flow (t : ℝ) {d : ℕ} {x :
     rw [h v (hinj hfix), map_zero]
   · refine (h _ ⟨v, rfl⟩ ?_).trans (map_zero _).symm
     rw [ContinuousLinearMap.coe_coe, hflow, hv]
+
+/-! ### Invariant families of subspaces of the fibres -/
+
+/-- The image of the subspace `P x` of `T_xM` under the differential of the fibre inclusion
+`x ↦ [t, x]`, as a subspace of the model space `ℝ × E` of the mapping torus. -/
+private noncomputable def fiberImage (P : ∀ x : M, Submodule ℝ (TangentSpace I x)) (t : ℝ) (x : M) :
+    Submodule ℝ (ℝ × E) :=
+  (P x).map (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x).toLinearMap
+
+/-- For a family `P` with `Dφ(P x) = P (φ x)`, moving the height by an integer `k` moves the base
+point by `φᵏ`. -/
+private theorem fiberImage_add_intCast {P : ∀ x : M, Submodule ℝ (TangentSpace I x)}
+    (hP : ∀ x, (P x).map (mfderiv I I φ x).toLinearMap = P (φ x)) (k : ℤ) (t : ℝ) (x : M) :
+    fiberImage φ P (t + k) x = fiberImage φ P t ((φ ^ k) x) := by
+  -- One step of the seam identity.
+  have hone (t : ℝ) (x : M) : fiberImage φ P (t + 1) x = fiberImage φ P t (φ x) := by
+    rw [fiberImage, fiberImage, ← hP x]
+    refine Eq.trans ?_ (Submodule.map_comp _ _ _)
+    congr 1
+    exact LinearMap.ext (mfderiv_mk_add_one φ (by simp) t x)
+  induction k using Int.induction_on generalizing x with
+  | zero => simp
+  | succ k ih =>
+    rw [zpow_add_one, Diffeomorph.mul_apply, ← ih, ← hone]
+    push_cast
+    rw [add_assoc]
+  | pred k ih =>
+    rw [zpow_sub_one, Diffeomorph.mul_apply, ← ih]
+    have h := hone (t + (-(k : ℝ) - 1)) (φ⁻¹ x)
+    rw [Diffeomorph.inv_apply, φ.apply_symm_apply] at h
+    push_cast
+    rw [← h]
+    congr 1
+    ring
+
+/-- The family of subspaces of the tangent spaces of the mapping torus induced along the fibres by a
+family `P` of subspaces of the tangent spaces of `M`: at `[t, x]` it is the image of `P x` under the
+differential of `x ↦ [t, x]`, for a chosen representative `(t, x)`. For an invariant family the
+choice does not matter (`fiberSubspace_mk`). -/
+noncomputable def fiberSubspace (P : ∀ x : M, Submodule ℝ (TangentSpace I x))
+    (y : SmoothMappingTorus φ) : Submodule ℝ (TangentSpace (𝓘(ℝ).prod I) y) :=
+  fiberImage φ P (uncurry_mk_surjective φ y).choose.1 (uncurry_mk_surjective φ y).choose.2
+
+/-- At `[t, x]` the subspace induced by an invariant family `P` is the image of `P x` under the
+differential of the fibre inclusion `x ↦ [t, x]`. -/
+theorem fiberSubspace_mk {P : ∀ x : M, Submodule ℝ (TangentSpace I x)}
+    (hP : ∀ x, (P x).map (mfderiv I I φ x).toLinearMap = P (φ x)) (t : ℝ) (x : M) :
+    fiberSubspace φ P (mk φ t x) =
+      (P x).map (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x).toLinearMap := by
+  obtain ⟨k, hk, hk'⟩ :=
+    (mk_eq_mk_iff φ).1 (uncurry_mk_surjective φ (mk φ t x)).choose_spec
+  rw [fiberSubspace, hk, hk', fiberImage_add_intCast φ hP, ← Diffeomorph.mul_apply, ← zpow_add,
+    add_neg_cancel, zpow_zero, Diffeomorph.one_apply]
+  -- `fiberImage φ P t x` is the right-hand side, read as a subspace of the model space `ℝ × E`.
+  rfl
+
+/-- The linearized suspension flow preserves the family of subspaces of the mapping torus induced
+by an invariant family. -/
+theorem map_mfderiv_flow_fiberSubspace {P : ∀ x : M, Submodule ℝ (TangentSpace I x)}
+    (hP : ∀ x, (P x).map (mfderiv I I φ x).toLinearMap = P (φ x)) (y : SmoothMappingTorus φ)
+    (s : ℝ) :
+    (fiberSubspace φ P y).map
+        (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flow φ s) y).toLinearMap =
+      fiberSubspace φ P (flow φ s y) := by
+  obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ y
+  rw [uncurry_apply_pair, flow_mk, fiberSubspace_mk φ hP, fiberSubspace_mk φ hP,
+    ← Submodule.map_comp]
+  congr 1
+  exact LinearMap.ext (mfderiv_flow_mfderiv_mk φ s t x)
+
+/-- Complementary invariant families `P`, `Q` of subspaces of the tangent spaces of `M` give, with
+the line of `∂_t`, a splitting of the tangent spaces of the mapping torus into three subspaces. -/
+theorem isCompl_fiberSubspace {P Q : ∀ x : M, Submodule ℝ (TangentSpace I x)}
+    (hP : ∀ x, (P x).map (mfderiv I I φ x).toLinearMap = P (φ x))
+    (hQ : ∀ x, (Q x).map (mfderiv I I φ x).toLinearMap = Q (φ x))
+    (hPQ : ∀ x, IsCompl (P x) (Q x)) (y : SmoothMappingTorus φ) :
+    Disjoint (fiberSubspace φ P y) (ℝ ∙ timeVectorField φ y) ∧
+      IsCompl (fiberSubspace φ P y ⊔ ℝ ∙ timeVectorField φ y) (fiberSubspace φ Q y) := by
+  have hsplit := isCompl_span_timeVectorField_ker_mfderiv_proj φ y
+  obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ y
+  rw [uncurry_apply_pair] at hsplit ⊢
+  have hsup : fiberSubspace φ P (mk φ t x) ⊔ fiberSubspace φ Q (mk φ t x) =
+      (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) (mk φ t x)).ker := by
+    rw [fiberSubspace_mk φ hP, fiberSubspace_mk φ hQ, ← Submodule.map_sup, (hPQ x).sup_eq_top,
+      Submodule.map_top, ← range_mfderiv_mk]
+  have hdisj : Disjoint (fiberSubspace φ P (mk φ t x)) (fiberSubspace φ Q (mk φ t x)) := by
+    rw [fiberSubspace_mk φ hP, fiberSubspace_mk φ hQ]
+    exact Submodule.disjoint_map (injective_mfderiv_mk φ (by simp) t x) (hPQ x).disjoint
+  rw [← hsup] at hsplit
+  refine ⟨hsplit.symm.disjoint.mono_left le_sup_left, ?_, ?_⟩
+  · refine (Disjoint.disjoint_sup_right_of_disjoint_sup_left hdisj.symm ?_).symm
+    rw [sup_comm]
+    exact hsplit.symm.disjoint
+  · rw [codisjoint_iff, sup_right_comm]
+    exact hsplit.symm.sup_eq_top
 
 end SmoothMappingTorus
 

@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Clifford
 /-!
 # The `Spinᶜ` connection on the half-spinor bundles is Clifford compatible
 
+Clifford multiplication is also shown to be a smooth bundle map.
+
 Let `E → X` be a smooth Riemannian vector bundle of rank four with a smooth `Spinᶜ` structure `s`,
 whose principal `Spinᶜ(4)`-bundle `P` carries a smooth frame map to the orthonormal frames of `E`.
 A metric connection `∇` on `E`, such as the Levi-Civita connection of a Riemannian four-manifold
@@ -24,6 +26,12 @@ Clifford multiplication `c(v) : W^ε → W^{-ε}` of the vectors of `E`
 `∇^ω_X (c(Y) ψ) = c(∇_X Y) ψ + c(Y) ∇^ω_X ψ`
 
 (`TauCeti.SpinCStructure.covariantDerivative_cliffordMul_connectionForm`).
+
+The same identification of the vectors of `E` with `P ×_{Spinᶜ(4)} ℝ⁴`, which is smooth through the
+frame map (`TauCeti.SpinCStructure.contMDiff_totalSpace_equivOfEquivariant_symm`), shows that
+Clifford multiplication `x ↦ c_x` is a smooth section of `Hom(E, Hom(W^ε, W^{-ε}))`
+(`TauCeti.SpinCStructure.contMDiff_cliffordMulL`). This is the smoothness of the symbol that the
+calculus of the Dirac operator `∑ᵢ c(eᵢ) ∇^ω_{eᵢ}` asks of Clifford multiplication.
 
 This is the rank-four case of the Clifford compatibility of `Spinᶜ` connections in every rank,
 `TauCeti.SpinCStructure.covariantDerivative_bilinearMap_connectionForm`, which is stated for vectors
@@ -43,6 +51,8 @@ of `v` in `P ×_{Spinᶜ(4)} ℝ⁴`.
 * `TauCeti.SpinCStructure.covariantDerivative_cliffordMul_connectionForm`: the `Spinᶜ` connection
   on the half-spinor bundles satisfies the Leibniz rule for Clifford multiplication by the vectors
   of `E` and the metric connection on `E`.
+* `TauCeti.SpinCStructure.contMDiff_cliffordMulL`: Clifford multiplication is a smooth section of
+  `Hom(E, Hom(W^ε, W^{-ε}))`.
 
 ## References
 
@@ -232,6 +242,40 @@ theorem covariantDerivative_cliffordMul_connectionForm (hcov : cov.IsMetricCompa
     (cliffordMulCoord o hQ b ρ hρ hε) (cliffordMulCoord_smul_smul hε) hY hψ X
   rw [← cliffordMul_eq_bilinearMap, ← cliffordMul_eq_bilinearMap] at h
   rwa [funext fun y ↦ cliffordMul_eq_bilinearMap s hε (Y y) (ψ y)]
+
+
+omit [SigmaCompactSpace B] in
+include hs in
+/-- **Clifford multiplication is a smooth bundle map.** For a smooth `Spinᶜ` structure on the
+smooth Riemannian bundle `E`, Clifford multiplication `x ↦ c_x`, `c_x(v) ψ = c(v) ψ` for `v ∈ E x`
+and `ψ ∈ W^ε_x` (`TauCeti.SpinCStructure.cliffordMulL`), is a smooth section of the bundle
+`Hom(E, Hom(W^ε, W^{ε'}))`, `ε' = -ε`. -/
+theorem contMDiff_cliffordMulL (hε : ε' = -ε) :
+    ContMDiff IB
+      (IB.prod 𝓘(ℝ, F →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun x ↦ TotalSpace.mk'
+        (F →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε')
+        (E := fun y ↦ E y →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε y →L[ℝ]
+          s.halfSpinorBundle o hQ b ρ hρ ε' y) x (s.cliffordMulL o hQ b ρ hρ hε x)) := by
+  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
+    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
+  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
+    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε')
+  rw [TauCeti.Manifold.contMDiff_hom_iff]
+  intro Y hY
+  -- `c(Y) = β(Ψ Y, -)` for the descent of model Clifford multiplication `β` in coordinates, and
+  -- `Ψ Y` is a smooth section of `P ×_{Spinᶜ(4)} ℝ⁴`.
+  have hΨ : ContMDiff IB (IB.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) ∞
+      (fun y ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin 4)) y
+        ((AssociatedBundle.equivOfEquivariant rot s.frameFiber s.frameFiber_op_smul
+          (fun _ _ ↦ rfl) y).symm
+          ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm (Y y)))) :=
+    (contMDiff_totalSpace_equivOfEquivariant_symm s hs (fun _ _ ↦ rfl)).comp hY
+  refine (hΨ.associatedBundleBilinearMapLeft (cliffordMulCoord o hQ b ρ hρ hε)
+    (cliffordMulCoord_smul_smul hε)).congr fun y ↦ ?_
+  congr 1
+  ext φ
+  rw [cliffordMulL_apply_apply, cliffordMul_eq_bilinearMap]
 
 end Connection
 

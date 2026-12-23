@@ -37,6 +37,8 @@ for the composite identification, the connection that `ω` induces on vectors is
 `∇^ω_X (Ψ Y) = Ψ (∇_X Y)`
 
 (`TauCeti.SpinCStructure.covariantDerivative_connectionForm_orthonormalFrameConnectionForm`).
+The identification `Ψ` is smooth as a map of total spaces, since the frame map is
+(`TauCeti.SpinCStructure.contMDiff_totalSpace_equivOfEquivariant_symm`).
 
 **Clifford compatibility.** Let `β : ℝⁿ × S → S` be a `Spinᶜ(n)`-equivariant bilinear map, such as
 Clifford multiplication of vectors on spinors, and `c(Y) ψ = β(Ψ Y, ψ)` the Clifford multiplication
@@ -57,6 +59,8 @@ enters, acts trivially on vectors.
 * `TauCeti.SpinCStructure.covariantDerivative_equivOfEquivariant_connectionForm`: the `Spinᶜ`
   connection and the frame connection induce the same covariant derivative on representations of
   `O(n)`.
+* `TauCeti.SpinCStructure.contMDiff_totalSpace_equivOfEquivariant_symm`: the identification of
+  `E` with `P ×_{Spinᶜ(n)} ℝⁿ` is smooth.
 * `TauCeti.SpinCStructure.covariantDerivative_connectionForm_orthonormalFrameConnectionForm`: for
   the connection form of a metric connection `∇`, the `Spinᶜ` connection induces `∇` on vectors.
 * `TauCeti.SpinCStructure.covariantDerivative_bilinearMap_connectionForm`: the `Spinᶜ` connection
@@ -242,15 +246,16 @@ omit [IsManifold IB ∞ B] [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactS
     (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
     (EuclideanSpace ℝ (Fin n))] in
 include hs in
-/-- A section `Y` of `E` differentiable at `x` gives the section `Ψ Y` of `P ×_{Spinᶜ(n)} ℝⁿ`
-differentiable at `x`, where `Ψ` identifies `E` with `Fr(E) ×_{O(n)} ℝⁿ` and then with
-`P ×_{Spinᶜ(n)} ℝⁿ` through the frame map. -/
-private theorem mdifferentiableAt_equivOfEquivariant_symm {Y : ∀ y, E y} {x : B}
-    (hY : MDiffAt (T% Y) x) :
-    MDifferentiableAt IB (IB.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n)))
-      (fun y ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin n)) y
-        ((AssociatedBundle.equivOfEquivariant rot(n) s.frameFiber s.frameFiber_op_smul hV y).symm
-          ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin n)) y).symm (Y y)))) x := by
+/-- **The vectors as a smooth bundle map.** The identification `Ψ_y : E y ≃ P ×_{Spinᶜ(n)} ℝⁿ`,
+through `Fr(E) ×_{O(n)} ℝⁿ` and the frame map, is smooth as a map of total spaces
+`v ↦ Ψ_{π v} v`. -/
+theorem contMDiff_totalSpace_equivOfEquivariant_symm :
+    ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) ∞
+      (fun v : TotalSpace F E ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin n)) v.proj
+        ((AssociatedBundle.equivOfEquivariant rot(n) s.frameFiber s.frameFiber_op_smul hV
+          v.proj).symm
+          ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin n)) v.proj).symm
+            v.snd))) := by
   have hs' : ContMDiff (IB.prod IC(n)) (IB.prod IO(n)) ∞
       (fun x ↦ ManifoldTotalSpace.homeomorph EuclideanOrthogonal(n)
         (Fiber ℝ F E (EuclideanSpace ℝ (Fin n)))
@@ -262,20 +267,37 @@ private theorem mdifferentiableAt_equivOfEquivariant_symm {Y : ∀ y, E y} {x : 
     exact hs
   -- Along `E ≃ Fr(E) ×_{O(n)} ℝⁿ`, then across to the charts through the fibre, then along the
   -- inverse of the smooth comparison `P ×_{Spinᶜ(n)} ℝⁿ ≃ Fr(E) ×_{O(n)} ℝⁿ`, and back.
-  have h := ((ManifoldTotalSpace.contMDiff_homeomorph_symm ∞ (EuclideanSpace ℝ (Fin n)) _
-    IB).mdifferentiableAt (by simp)).comp x
-    ((((AssociatedBundle.diffeomorphOfEquivariant (IF := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) rot(n)
-      s.frameFiber s.frameFiber_op_smul hs' hV).symm.contMDiff).mdifferentiableAt
-        (by simp)).comp x
-      (((ManifoldTotalSpace.contMDiff_homeomorph ∞ (EuclideanSpace ℝ (Fin n)) _
-        IB).mdifferentiableAt (by simp)).comp x
-        (((associatedBundleDiffeomorph ∞ IB F E (EuclideanSpace ℝ (Fin n))).symm.contMDiff
-          ).mdifferentiableAt (by simp) |>.comp x hY)))
-  refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
+  have h := (ManifoldTotalSpace.contMDiff_homeomorph_symm ∞ (EuclideanSpace ℝ (Fin n)) _ IB).comp
+    ((AssociatedBundle.diffeomorphOfEquivariant (IF := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) rot(n)
+      s.frameFiber s.frameFiber_op_smul hs' hV).symm.contMDiff.comp
+      ((ManifoldTotalSpace.contMDiff_homeomorph ∞ (EuclideanSpace ℝ (Fin n)) _ IB).comp
+        (associatedBundleDiffeomorph ∞ IB F E (EuclideanSpace ℝ (Fin n))).symm.contMDiff))
+  refine h.congr fun v ↦ ?_
   simp only [Function.comp_apply, associatedBundleDiffeomorph_symm_apply,
     AssociatedBundle.homeomorph_symm_diffeomorphOfEquivariant_symm_apply]
   -- The base point occurs in the type of the fibre component, so `simp` cannot rewrite it.
   rw [Homeomorph.symm_apply_apply]
+
+omit [IsManifold IB ∞ B] [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0)
+    (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) s.P IB IC(n)]
+  [SMulCommClass (spinCGroup (realCliffordForm n 0)
+    (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) ℝ
+    (EuclideanSpace ℝ (Fin n))]
+  [ContMDiffSMul IC(n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 (spinCGroup (realCliffordForm n 0)
+    (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
+    (EuclideanSpace ℝ (Fin n))] in
+include hs in
+/-- A section `Y` of `E` differentiable at `x` gives the section `Ψ Y` of `P ×_{Spinᶜ(n)} ℝⁿ`
+differentiable at `x`, where `Ψ` identifies `E` with `Fr(E) ×_{O(n)} ℝⁿ` and then with
+`P ×_{Spinᶜ(n)} ℝⁿ` through the frame map. -/
+private theorem mdifferentiableAt_equivOfEquivariant_symm {Y : ∀ y, E y} {x : B}
+    (hY : MDiffAt (T% Y) x) :
+    MDifferentiableAt IB (IB.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n)))
+      (fun y ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin n)) y
+        ((AssociatedBundle.equivOfEquivariant rot(n) s.frameFiber s.frameFiber_op_smul hV y).symm
+          ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin n)) y).symm (Y y)))) x :=
+  ((contMDiff_totalSpace_equivOfEquivariant_symm s hs hV).mdifferentiableAt (by simp)).comp x hY
 
 variable (cov : CovariantDerivative IB F E) [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 

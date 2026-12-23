@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.Convex.Basic
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 
 /-!
@@ -74,8 +75,7 @@ theorem IsStrictlyPositive.add_nonneg_of_cfc {a b : A} (ha : IsStrictlyPositive 
   have hs : IsStrictlyPositive (CFC.sqrt a) := ha.sqrt
   let u : Aˣ := hs.isUnit.unit
   have hu_sa : IsSelfAdjoint (u : A) := hs.isSelfAdjoint
-  have hu' : IsSelfAdjoint u := Units.ext hu_sa.star_eq
-  have hinv_sa : IsSelfAdjoint (↑u⁻¹ : A) := congrArg Units.val hu'.inv.star_eq
+  have hinv_sa : IsSelfAdjoint (↑u⁻¹ : A) := Units.isSelfAdjoint_coe_inv hu_sa
   let q : A := (↑u⁻¹ : A) * b * star (↑u⁻¹ : A)
   have hq0 : 0 ≤ q := star_right_conjugate_nonneg hb (↑u⁻¹ : A)
   have h1q : IsStrictlyPositive (1 + q) := by

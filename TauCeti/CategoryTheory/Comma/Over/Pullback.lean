@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -68,7 +68,9 @@ base change is its composite with the first pullback projection
 `Over.map g ⊣ Over.pullback g` is an isomorphism
 (`CategoryTheory.Over.isIso_mapPullbackAdj_unit_app`). Base change along `f` is bijective on
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
-at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`).
+at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`), and two
+morphisms agree after base change along `f` exactly when they agree after precomposition with this
+counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`).
 
 When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` followed by the
 forgetful functor is a left adjoint
@@ -86,6 +88,11 @@ the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i
 The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
 with the new base as the first factor. `CategoryTheory.Over.pullbackLeftMapIso` specializes
 this comparison to an isomorphism over the base.
+
+An arrow over `S` induces a natural transformation between the functors that pull back along the
+two structure maps and then map back to `Over S` (`CategoryTheory.Over.pullbackCompMapNatTrans`).
+Its components commute with the counit projections onto the original object
+(`CategoryTheory.Over.pullbackCompMapNatTrans_counit`).
 -/
 
 public section
@@ -99,6 +106,36 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+section PullbackCompMap
+
+variable [HasPullbacks C] {S X Y : C} {r : X ⟶ S} {s : Y ⟶ S}
+
+/-- A map over `S` induces a map between base changes, viewed again in `Over S`. -/
+noncomputable def pullbackCompMapNatTrans (f : X ⟶ Y) (h : f ≫ s = r) :
+    Over.pullback r ⋙ Over.map r ⟶ Over.pullback s ⋙ Over.map s where
+  app U := Over.homMk (pullback.map U.hom r U.hom s (𝟙 _) f (𝟙 _)
+    (by simp) (by simpa using h.symm)) (by simp [Category.assoc, h])
+  naturality _ _ g := by
+    ext
+    apply pullback.hom_ext <;> simp [Category.assoc]
+
+/-- On underlying objects, the comparison is the pullback map over the unchanged factor. -/
+@[simp]
+lemma pullbackCompMapNatTrans_app_left (f : X ⟶ Y) (h : f ≫ s = r) (U : Over S) :
+    ((pullbackCompMapNatTrans f h).app U).left =
+      pullback.map U.hom r U.hom s (𝟙 _) f (𝟙 _) (by simp) (by simpa using h.symm) :=
+  by simp [pullbackCompMapNatTrans]
+
+/-- The comparison between base changes commutes with projection onto the original object. -/
+@[reassoc (attr := simp↓)]
+lemma pullbackCompMapNatTrans_counit (f : X ⟶ Y) (h : f ≫ s = r) (U : Over S) :
+    (pullbackCompMapNatTrans f h).app U ≫ (Over.mapPullbackAdj s).counit.app U =
+      (Over.mapPullbackAdj r).counit.app U := by
+  ext
+  simp
+
+end PullbackCompMap
 
 section MonoidalClosed
 
@@ -603,6 +640,17 @@ theorem bijective_pullback_map_iff_bijective_counit_comp {X Y : C} (f : X ⟶ Y)
     rw [Function.comp_apply, Adjunction.homEquiv_counit]
     exact ((mapPullbackAdj f).counit.naturality u).symm
   rw [key, (Equiv.bijective _).of_comp_iff']
+
+/-- Two morphisms `A ⟶ B` agree after base change along `f` exactly when they agree after
+precomposition with the counit `(Over.map f).obj ((Over.pullback f).obj A) ⟶ A` of
+`Over.map f ⊣ Over.pullback f`. -/
+theorem pullback_map_eq_map_iff_counit_comp_eq {X Y : C} (f : X ⟶ Y) [HasPullbacksAlong f]
+    {A B : Over Y} (u v : A ⟶ B) :
+    (pullback f).map u = (pullback f).map v ↔
+      (mapPullbackAdj f).counit.app A ≫ u = (mapPullbackAdj f).counit.app A ≫ v := by
+  -- Both sides are the transposes of the two base changes under the adjunction bijection.
+  rw [← ((mapPullbackAdj f).homEquiv _ _).symm.injective.eq_iff, Adjunction.homEquiv_counit,
+    Adjunction.homEquiv_counit, Adjunction.counit_naturality, Adjunction.counit_naturality]
 
 section HasBinaryProducts
 

@@ -46,6 +46,9 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
 * `Orthonormal.summable_norm_apply_sq` — Bessel's inequality for a functional: the squared values
   of a continuous linear functional on an orthonormal family are summable.
 * `Orthonormal.inner_eq_of_hasSum` — the coefficients of a convergent orthonormal expansion.
+* `TauCeti.sum_norm_sq_le_of_forall_sum_norm_inner_sq_le` — if the square function
+  `z ↦ ∑ⱼ ‖⟪z, uⱼ⟫‖²` of a finite family is dominated by that of another, so is its square sum
+  `∑ⱼ ‖uⱼ‖²`.
 -/
 
 public section
@@ -153,6 +156,29 @@ theorem _root_.OrthonormalBasis.sum_sum_inner_comp_eq_of_inner_eq [Fintype ι] {
     bE.sum_inner_comp_eq_of_inner_eq bF hfg hg (M.flip (bF c)) (N.flip (bF c))
   simp_rw [houter]
   exact Finset.sum_comm
+
+/-- If the scalar square function `∑ⱼ ‖⟪z, uⱼ⟫‖²` of a finite family `u` in an inner product space
+is dominated by that of `w` at every vector `z`, then `∑ⱼ ‖uⱼ‖² ≤ ∑ᵢ ‖wᵢ‖²`. -/
+theorem sum_norm_sq_le_of_forall_sum_norm_inner_sq_le {κ : Type*} [Fintype ι] [Fintype κ]
+    (w : ι → E) (u : κ → E)
+    (h : ∀ z : E, ∑ j, ‖inner 𝕜 z (u j)‖ ^ 2 ≤ ∑ i, ‖inner 𝕜 z (w i)‖ ^ 2) :
+    ∑ j, ‖u j‖ ^ 2 ≤ ∑ i, ‖w i‖ ^ 2 := by
+  set K := Submodule.span 𝕜 (Set.range u)
+  have : FiniteDimensional 𝕜 K := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range u)
+  set b := stdOrthonormalBasis 𝕜 K
+  have hb : Orthonormal 𝕜 fun k ↦ (b k : E) := b.orthonormal.comp_linearIsometry K.subtypeₗᵢ
+  have hu (j : κ) : ‖u j‖ ^ 2 = ∑ k, ‖inner 𝕜 (b k : E) (u j)‖ ^ 2 := by
+    have hmem : u j ∈ K := Submodule.subset_span ⟨j, rfl⟩
+    have := b.sum_sq_norm_inner_right ⟨u j, hmem⟩
+    rw [← Submodule.norm_coe] at this
+    simpa only [Submodule.coe_inner] using this.symm
+  calc ∑ j, ‖u j‖ ^ 2 = ∑ k, ∑ j, ‖inner 𝕜 (b k : E) (u j)‖ ^ 2 := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun j _ ↦ hu j
+    _ ≤ ∑ k, ∑ i, ‖inner 𝕜 (b k : E) (w i)‖ ^ 2 := Finset.sum_le_sum fun k _ ↦ h _
+    _ = ∑ i, ∑ k, ‖inner 𝕜 (b k : E) (w i)‖ ^ 2 := Finset.sum_comm
+    _ ≤ ∑ i, ‖w i‖ ^ 2 :=
+        Finset.sum_le_sum fun i _ ↦ Orthonormal.sum_inner_products_le (w i) hb
 
 end Normed
 

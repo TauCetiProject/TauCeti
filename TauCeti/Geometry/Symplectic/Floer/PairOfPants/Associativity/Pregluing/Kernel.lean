@@ -57,7 +57,8 @@ configuration at `τ`:
   (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`), whose end
   Hamiltonian in the positive end chart is `H'(t, y) = -Hout(-t, y)`.
 
-The target is a symplectic vector space. The input ends of the family are not treated here.
+The target is a symplectic vector space. The input ends of the family are treated in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.InputEnd.Kernel`.
 
 ## References
 

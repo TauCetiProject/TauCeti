@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
 public import TauCeti.Analysis.Fourier.Multiplier.Integral
 public import Mathlib.MeasureTheory.Group.Circle
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Topology.Order.IsLUB
 
 /-!
 # Interval localization of operator-valued Fourier symbols
@@ -29,6 +30,10 @@ used when expressing piecewise smooth frequency cutoffs through sharp interval p
 A shared affine localization estimate combines endpoint and derivative-projection bounds for
 randomized sums with any phase law, including at the infinite exponent.
 
+For symbols continuous only on the open interval, the same bound holds with a uniform
+symbol bound in place of the endpoint norm. The derivative need only be integrable there.
+Thus values and jumps at the band endpoints do not affect the estimate.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -37,7 +42,7 @@ randomized sums with any phase law, including at the infinite exponent.
 
 public noncomputable section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
@@ -100,11 +105,7 @@ theorem FourierMultiplierBound.localized_operator
     FourierMultiplierBound p ((Ioo a b).indicator m)
       ((‖m b‖₊ + ⟨∫ t in Icc a b, ‖deriv m t‖,
         integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) := by
-  apply localized_operator_aux (C := C) ?_ hp hs hm hd hi
-  intro t ht A
-  convert (A.fourierMultiplierBound_const (V := ℝ)).comp (hI t ht) using 1
-  ext ξ
-  by_cases hξ : a < ξ ∧ ξ < t <;> simp [intervalProjectionSymbol_apply, hξ]
+  exact localized_operator_aux (fun t ht A ↦ (hI t ht).indicator_Ioo_const A) hp hs hm hd hi
 
 /-- Interval projections on the output space give the same operator-valued localization
 estimate. This needs no interval-projection bound on the input space. -/
@@ -116,13 +117,8 @@ theorem FourierMultiplierBound.localized_operator_of_codomain
     FourierMultiplierBound p ((Ioo a b).indicator m)
       ((‖m b‖₊ + ⟨∫ t in Icc a b, ‖deriv m t‖,
         integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) := by
-  apply localized_operator_aux (C := C) ?_ hp hs hm hd hi
-  intro t ht A
-  have h := (hI t ht).comp (A.fourierMultiplierBound_const (V := ℝ))
-  rw [mul_comm] at h
-  convert h using 1
-  ext ξ
-  by_cases hξ : a < ξ ∧ ξ < t <;> simp [intervalProjectionSymbol_apply, hξ]
+  exact localized_operator_aux
+    (fun t ht A ↦ (hI t ht).indicator_Ioo_const_of_codomain A) hp hs hm hd hi
 
 /-- Bounds on both spaces give the smaller interval-projection constant in the localized
 operator-valued multiplier estimate. -/
@@ -141,11 +137,29 @@ theorem FourierMultiplierBound.localized_operator_min {CX CY : ℝ≥0}
   · rw [min_eq_right h]
     exact FourierMultiplierBound.localized_operator_of_codomain hY hp hs hm hd hi
 
+private theorem localized_operator_deriv_le_aux {M K : ℝ≥0}
+    (h : IntegrableOn (deriv m) (Ioo a b) →
+      FourierMultiplierBound p ((Ioo a b).indicator m)
+        ((M + ⟨∫ t in Ioo a b, ‖deriv m t‖,
+          integral_nonneg fun _ ↦ norm_nonneg _⟩) * C))
+    (hab : a ≤ b) (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖deriv m t‖ ≤ K) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) := by
+  have hi : IntegrableOn (deriv m) (Ioo a b) :=
+    Integrable.of_bound (aestronglyMeasurable_deriv m _) K hK
+  apply (h hi).mono
+  apply mul_le_mul_of_nonneg_right _ (by positivity)
+  apply add_le_add le_rfl
+  have hbound : (∫ t in Ioo a b, ‖deriv m t‖) ≤ (b - a) * K := by
+    simpa [Real.volume_real_Ioo, hab] using
+      integral_mono_ae hi.norm (integrableOn_const (C := (K : ℝ))) hK
+  exact_mod_cast hbound
+
 /-- A bounded operator-valued derivative on an interval gives its length times that bound.
 Hilbert multiplier bounds on the two spaces enter through their minimum. The symbol may
 have countably many nondifferentiability points, and the derivative bound is only
 almost everywhere. -/
-theorem FourierMultiplierBound.localized_operator_of_hilbert {CX CY M K : ℝ≥0}
+theorem FourierMultiplierBound.localized_operator_min_of_hilbert {CX CY M K : ℝ≥0}
     (hX : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) CX)
     (hY : FourierMultiplierBound p
@@ -155,17 +169,224 @@ theorem FourierMultiplierBound.localized_operator_of_hilbert {CX CY M K : ℝ≥
     (hM : ‖m b‖ ≤ M) (hK : ∀ᵐ t ∂volume.restrict (Icc a b), ‖deriv m t‖ ≤ K) :
     FourierMultiplierBound p ((Ioo a b).indicator m)
       ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * min CX CY) := by
-  have hi : IntegrableOn (deriv m) (Icc a b) :=
-    Integrable.of_bound (aestronglyMeasurable_deriv m _) K hK
-  apply (FourierMultiplierBound.localized_operator_min
+  apply localized_operator_deriv_le_aux (C := min CX CY) ?_ hab
+    (ae_restrict_of_ae_restrict_of_subset Ioo_subset_Icc_self hK)
+  intro hi
+  have h := FourierMultiplierBound.localized_operator_min
     (fun t _ ↦ hX.intervalProjection_of_hilbert hp a t)
-    (fun t _ ↦ hY.intervalProjection_of_hilbert hp a t) hp hs hm hd hi).mono
+    (fun t _ ↦ hY.intervalProjection_of_hilbert hp a t) hp hs hm hd
+    ((integrableOn_Icc_iff_integrableOn_Ioo (f := deriv m)).mpr hi)
+  simp only [integral_Icc_eq_integral_Ioo] at h
+  apply h.mono
   apply mul_le_mul_of_nonneg_right _ (by positivity)
-  apply add_le_add (by exact_mod_cast hM)
-  have hbound : (∫ t in Icc a b, ‖deriv m t‖) ≤ (b - a) * K := by
-    simpa [Real.volume_real_Icc_of_le hab] using
-      integral_mono_ae hi.norm (integrableOn_const (C := (K : ℝ))) hK
-  exact_mod_cast hbound
+  exact add_le_add (by exact_mod_cast hM) le_rfl
+
+private theorem localized_operator_inner {M : ℝ≥0}
+    (hI : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b, ∀ A : X →L[ℂ] Y,
+      FourierMultiplierBound p ((Ioo u t).indicator (fun _ ↦ A)) (‖A‖₊ * C))
+    (hp : 1 ≤ p) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hi : IntegrableOn (deriv m) (Ioo a b)) (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M)
+    {u v : ℝ} (hu : a < u) (hv : v < b) (huv : u ≤ v) :
+    FourierMultiplierBound p ((Ioo u v).indicator m)
+      ((M + ⟨∫ t in Ioo a b, ‖deriv m t‖,
+        integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) := by
+  have hsub : Icc u v ⊆ Ioo a b := fun t ht ↦ ⟨hu.trans_le ht.1, ht.2.trans_lt hv⟩
+  apply (localized_operator_aux
+    (fun t ht ↦ hI u (hsub ⟨le_rfl, huv⟩) t (hsub ht)) hp hs (hm.mono hsub)
+    (fun t ht ↦ hd t ⟨hsub (mem_Icc_of_Ioo ht.1), ht.2⟩)
+    (hi.mono_set hsub)).mono
+  apply mul_le_mul_of_nonneg_right _ (by positivity)
+  apply add_le_add (by exact_mod_cast hM v (hsub ⟨huv, le_rfl⟩))
+  exact_mod_cast setIntegral_mono_set hi.norm
+    (ae_of_all _ fun _ ↦ norm_nonneg _) (ae_of_all _ fun _ ht ↦ hsub ht)
+
+private theorem localized_operator_open_aux {M : ℝ≥0}
+    (hI : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b, ∀ A : X →L[ℂ] Y,
+      FourierMultiplierBound p ((Ioo u t).indicator (fun _ ↦ A)) (‖A‖₊ * C))
+    (hp : 1 ≤ p) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hi : IntegrableOn (deriv m) (Ioo a b)) (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨∫ t in Ioo a b, ‖deriv m t‖,
+        integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) := by
+  by_cases hab : a < b
+  swap
+  · simpa only [Ioo_eq_empty_of_le (le_of_not_gt hab), indicator_empty, ← Pi.zero_def] using
+      (fourierMultiplierBound_zero (p := p) (V := ℝ) (X := X) (Y := Y))
+  obtain ⟨c, hac, hcb⟩ := exists_between hab
+  obtain ⟨u, -, hu, hlimu⟩ := exists_seq_strictAnti_tendsto' hac
+  obtain ⟨v, -, hv, hlimv⟩ := exists_seq_strictMono_tendsto' hcb
+  have hsub (n : ℕ) : Icc (u n) (v n) ⊆ Ioo a b := fun t ht ↦
+    ⟨(hu n).1.trans_le ht.1, ht.2.trans_lt (hv n).2⟩
+  apply FourierMultiplierBound.of_ae_tendsto (zero_lt_one.trans_le hp).ne'
+    (M := fun n ↦ (Ioo (u n) (v n)).indicator m)
+  · intro n
+    exact (aestronglyMeasurable_indicator_iff measurableSet_Ioo).2
+      ((hm.mono fun t ht ↦ hsub n (mem_Icc_of_Ioo ht)).aestronglyMeasurable
+        measurableSet_Ioo)
+  · intro n
+    exact localized_operator_inner hI hp hs hm hd hi hM (hu n).1 (hv n).2
+      ((hu n).2.trans (hv n).1).le
+  · apply ae_of_all
+    intro ξ x
+    by_cases hξ : ξ ∈ Ioo a b
+    · apply tendsto_const_nhds.congr'
+      filter_upwards [hlimu.eventually (gt_mem_nhds hξ.1),
+        hlimv.eventually (lt_mem_nhds hξ.2)] with n hn hn'
+      have hmem : ξ ∈ Ioo (u n) (v n) := ⟨hn, hn'⟩
+      simp [indicator_of_mem hξ, indicator_of_mem hmem]
+    · have hnot (n : ℕ) : ξ ∉ Ioo (u n) (v n) := fun h ↦ hξ (hsub n (mem_Icc_of_Ioo h))
+      simpa only [indicator_of_notMem hξ, indicator_of_notMem (hnot _)] using
+        (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ (0 : X →L[ℂ] Y) x) atTop
+          (𝓝 ((0 : X →L[ℂ] Y) x)))
+
+/-- Interval projections on the input fibre bound a symbol continuous and bounded by `M`
+on the open band by `(M + ∫_(a,b) ‖m′‖) * C`. No endpoint values or regularity are assumed.
+The derivative may fail to exist on a countable set and need only be integrable on the band. -/
+theorem FourierMultiplierBound.localized_operator_open {M : ℝ≥0}
+    (hI : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol X u t) C)
+    (hp : 1 ≤ p) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hi : IntegrableOn (deriv m) (Ioo a b)) (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨∫ t in Ioo a b, ‖deriv m t‖,
+        integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) := by
+  exact localized_operator_open_aux
+    (fun u hu t ht A ↦ (hI u hu t ht).indicator_Ioo_const A) hp hs hm hd hi hM
+
+/-- Interval projections on the output fibre give the open-band estimate
+`(M + ∫_(a,b) ‖m′‖) * C` for a symbol bounded by `M`. No projection bound on the input fibre
+is needed, and no values or regularity at the endpoints are assumed. -/
+theorem FourierMultiplierBound.localized_operator_open_of_codomain {M : ℝ≥0}
+    (hI : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol Y u t) C)
+    (hp : 1 ≤ p) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hi : IntegrableOn (deriv m) (Ioo a b)) (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨∫ t in Ioo a b, ‖deriv m t‖,
+        integral_nonneg fun _ ↦ norm_nonneg _⟩) * C) := by
+  exact localized_operator_open_aux
+    (fun u hu t ht A ↦ (hI u hu t ht).indicator_Ioo_const_of_codomain A) hp hs hm hd hi hM
+
+/-- Bounds on both fibres give the open-band localization bound
+`(M + ∫_(a,b) ‖m′‖) * min CX CY` for a symbol bounded by `M`.
+No endpoint values or regularity are assumed. -/
+theorem FourierMultiplierBound.localized_operator_open_min {CX CY M : ℝ≥0}
+    (hX : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol X u t) CX)
+    (hY : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol Y u t) CY)
+    (hp : 1 ≤ p) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hi : IntegrableOn (deriv m) (Ioo a b)) (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨∫ t in Ioo a b, ‖deriv m t‖,
+        integral_nonneg fun _ ↦ norm_nonneg _⟩) * min CX CY) := by
+  rcases le_total CX CY with h | h
+  · rw [min_eq_left h]
+    exact FourierMultiplierBound.localized_operator_open hX hp hs hm hd hi hM
+  · rw [min_eq_right h]
+    exact FourierMultiplierBound.localized_operator_open_of_codomain hY hp hs hm hd hi hM
+
+/-- Interval projections on the input fibre give the open-band bound
+`(M + (b - a) K) * C` for a symbol bounded by `M` with derivative essentially bounded by `K`.
+No endpoint regularity is assumed; countably many derivative exceptions and `p = ∞` are allowed. -/
+theorem FourierMultiplierBound.localized_operator_open_of_deriv_le {M K : ℝ≥0}
+    (hI : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol X u t) C)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M)
+    (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖deriv m t‖ ≤ K) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) := by
+  exact localized_operator_deriv_le_aux
+    (fun hi ↦ FourierMultiplierBound.localized_operator_open hI hp hs hm hd hi hM) hab hK
+
+/-- Interval projections on the output fibre give the open-band bound
+`(M + (b - a) K) * C` for a symbol bounded by `M` with derivative essentially bounded by `K`.
+No endpoint regularity is assumed; countably many derivative exceptions and `p = ∞` are allowed. -/
+theorem FourierMultiplierBound.localized_operator_open_of_deriv_le_of_codomain {M K : ℝ≥0}
+    (hI : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol Y u t) C)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M)
+    (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖deriv m t‖ ≤ K) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) := by
+  exact localized_operator_deriv_le_aux
+    (fun hi ↦ FourierMultiplierBound.localized_operator_open_of_codomain hI hp hs hm hd hi hM)
+    hab hK
+
+/-- Projection bounds on both fibres give the open-band bound
+`(M + (b - a) K) * min CX CY` for a symbol bounded by `M` with derivative essentially bounded
+by `K`. No endpoint regularity is assumed. -/
+theorem FourierMultiplierBound.localized_operator_open_min_of_deriv_le {CX CY M K : ℝ≥0}
+    (hX : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol X u t) CX)
+    (hY : ∀ u ∈ Ioo a b, ∀ t ∈ Ioo a b,
+      FourierMultiplierBound p (intervalProjectionSymbol Y u t) CY)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M)
+    (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖deriv m t‖ ≤ K) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * min CX CY) := by
+  exact localized_operator_deriv_le_aux
+    (fun hi ↦ FourierMultiplierBound.localized_operator_open_min hX hY hp hs hm hd hi hM) hab hK
+
+/-- A Hilbert multiplier bound on the input fibre gives the open-band bound
+`(M + (b - a) K) * C` for a symbol bounded by `M` with derivative essentially bounded by `K`.
+Only interior continuity and differentiability outside a countable set are required. -/
+theorem FourierMultiplierBound.localized_operator_open_of_hilbert {M K : ℝ≥0}
+    (hI : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M)
+    (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖deriv m t‖ ≤ K) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) := by
+  exact FourierMultiplierBound.localized_operator_open_of_deriv_le
+    (fun u _ t _ ↦ hI.intervalProjection_of_hilbert hp u t) hp hab hs hm hd hM hK
+
+/-- A Hilbert multiplier bound on the output fibre gives the open-band bound
+`(M + (b - a) K) * C` for a symbol bounded by `M` with derivative essentially bounded by `K`.
+Only interior continuity and differentiability outside a countable set are required. -/
+theorem FourierMultiplierBound.localized_operator_open_of_hilbert_of_codomain {M K : ℝ≥0}
+    (hI : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M)
+    (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖deriv m t‖ ≤ K) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * C) := by
+  exact FourierMultiplierBound.localized_operator_open_of_deriv_le_of_codomain
+    (fun u _ t _ ↦ hI.intervalProjection_of_hilbert hp u t) hp hab hs hm hd hM hK
+
+/-- Hilbert multiplier bounds on the two fibres give the open-band localization bound
+`(M + (b - a) K) * min CX CY` for a symbol bounded by `M` with derivative essentially bounded
+by `K`. Continuity and derivative bounds are needed only inside the band, with countably many
+interior derivative exceptions allowed. -/
+theorem FourierMultiplierBound.localized_operator_open_min_of_hilbert {CX CY M K : ℝ≥0}
+    (hX : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) CX)
+    (hY : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) CY)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hm : ContinuousOn m (Ioo a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ m t)
+    (hM : ∀ t ∈ Ioo a b, ‖m t‖ ≤ M)
+    (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖deriv m t‖ ≤ K) :
+    FourierMultiplierBound p ((Ioo a b).indicator m)
+      ((M + ⟨b - a, sub_nonneg.mpr hab⟩ * K) * min CX CY) := by
+  exact FourierMultiplierBound.localized_operator_open_min_of_deriv_le
+    (fun u _ t _ ↦ hX.intervalProjection_of_hilbert hp u t)
+    (fun u _ t _ ↦ hY.intervalProjection_of_hilbert hp u t) hp hab hs hm hd hM hK
 
 omit [CompleteSpace X] in
 private theorem fourierInv_affine_operator_cutoff_eq
@@ -202,9 +423,8 @@ private theorem fourierInv_affine_operator_cutoff_eq
           ((hm.mono Ioo_subset_Icc_self).aestronglyMeasurable
             measurableSet_Ioo)).apply_continuousLinearMap x
   have hq : QuasiMeasurePreserving (fun ξ : ℝ ↦ c * ξ + d) volume volume := by
-    simpa only [Function.comp_def, smul_eq_mul] using
-      (measurePreserving_add_right (volume : Measure ℝ) d).quasiMeasurePreserving.comp
-        (Measure.quasiMeasurePreserving_smul volume hc)
+    simpa only [smul_eq_mul, add_comm] using
+      Measure.quasiMeasurePreserving_add_smul volume d hc
   have hlocal := (hsym.comp_quasiMeasurePreserving hq).integrable_apply hg
   simp only [Function.comp_def] at hlocal
   have hproj : Integrable (fun ξ ↦ m b (intervalProjectionSymbol X a b (c * ξ + d) (g ξ))) := by

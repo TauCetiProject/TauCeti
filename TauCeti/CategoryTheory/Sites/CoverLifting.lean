@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Triple
 public import Mathlib.CategoryTheory.Sites.CoverLifting
+public import Mathlib.CategoryTheory.Sites.Pullback
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 
@@ -47,6 +49,21 @@ are not available.
   (`whiskerRight_op_comp_opCompSheafifyIso_hom`), the identity for the identity functor
   (`opCompSheafifyIso_id_hom`), and compatible with composition of functors
   (`whiskerLeft_opCompSheafifyIso_hom_comp_opCompSheafifyIso_hom`).
+* `CategoryTheory.Functor.isIso_sheafAdjunctionContinuous_unit`: for `G` moreover fully faithful,
+  the unit `F ⟶ (G^* G^s F)` of the adjunction between the inverse image `G.sheafPullback` and
+  restriction along `G` is an isomorphism, so the inverse image is fully faithful. Restriction
+  along `G` then has the right adjoint `G.sheafPushforwardCocontinuous` given by right Kan
+  extension along the fully faithful `G.op`, whose counit is an isomorphism, and the units and
+  counits of an adjoint triple are invertible together (Mathlib's
+  `CategoryTheory.Adjunction.Triple.isIso_unit_iff_isIso_counit`). Examples are the forgetful
+  functor `Over.forget U` for a subterminal object `U`, where the inverse image is extension by
+  zero, and the inclusion of the small étale site of a scheme into its big étale site.
+
+## References
+
+* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé III, §2 (continuous and cocontinuous
+  functors).
+* R. Hartshorne, *Algebraic Geometry*, II, Exercise 1.19 (extension by zero).
 -/
 
 public section
@@ -221,3 +238,30 @@ theorem whiskerLeft_opCompSheafifyIso_hom_comp_opCompSheafifyIso_hom
 end Functor
 
 end CategoryTheory
+
+namespace CategoryTheory.Functor
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] (G : C ⥤ D) [G.Full] [G.Faithful]
+  (A : Type*) [Category* A] (J : GrothendieckTopology C) (K : GrothendieckTopology D)
+  [G.IsContinuous J K] [G.IsCocontinuous J K] [(G.sheafPushforwardContinuous A J K).IsRightAdjoint]
+  [∀ F : Cᵒᵖ ⥤ A, G.op.HasPointwiseRightKanExtension F]
+
+/-- **The inverse image along a fully faithful continuous and cocontinuous functor is fully
+faithful.** The unit `F ⟶ G^* G^s F` of the adjunction between `G.sheafPullback` and restriction
+along `G` is an isomorphism. -/
+instance isIso_sheafAdjunctionContinuous_unit :
+    IsIso (G.sheafAdjunctionContinuous A J K).unit := by
+  refine (Adjunction.Triple.isIso_unit_iff_isIso_counit
+    ⟨G.sheafAdjunctionContinuous A J K, G.sheafAdjunctionCocontinuous A J K⟩).2 ?_
+  -- the counit of the right adjunction is the counit of the right Kan extension along the fully
+  -- faithful functor `G.op`
+  rw [NatTrans.isIso_iff_isIso_app]
+  intro F
+  have h : IsIso ((G.sheafAdjunctionCocontinuous A J K).counit.app F).hom := by
+    rw [sheafAdjunctionCocontinuous_counit_app_hom]
+    exact inferInstanceAs (IsIso ((G.op.ranAdjunction A).counit.app F.obj))
+  -- `sheafToPresheaf` sends a morphism of sheaves to its underlying morphism of presheaves
+  have : IsIso ((sheafToPresheaf J A).map ((G.sheafAdjunctionCocontinuous A J K).counit.app F)) := h
+  exact isIso_of_reflects_iso _ (sheafToPresheaf J A)
+
+end CategoryTheory.Functor

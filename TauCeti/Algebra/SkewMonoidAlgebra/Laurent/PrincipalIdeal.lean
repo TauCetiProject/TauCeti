@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.LinearAlgebra.Quotient.Defs
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.LinearAlgebra.Quotient.SpanSingleton
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Principal ideal property of skew Laurent operators over a division ring
@@ -67,5 +70,39 @@ instance instIsPrincipalIdealRingLaurent : IsPrincipalIdealRing D where
     obtain ⟨Q, hQmin⟩ := exists_minimalFor_of_wellFoundedLT (fun Q : D ↦ Q ∈ I ∧ Q ≠ 0)
       degWidth (Submodule.exists_mem_ne_zero_of_ne_bot hI)
     exact ⟨⟨Q, eq_span_singleton_of_minimalFor_degWidth hQmin⟩⟩
+
+/-- For nonzero operators with nonunit target, a cyclic quotient equivalence sends the
+class of one to a nonzero representative of smaller width than the target operator.
+Multiplication on the left by the source operator gives a nonzero left multiple of the target. -/
+theorem exists_reduced_image_of_quotientEquiv
+    {P Q : D} (hQ : Q ≠ 0) (hnu : ¬ IsUnit Q)
+    (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {Q})) :
+    ∃ A B : D, A ≠ 0 ∧ B ≠ 0 ∧ A.degWidth < Q.degWidth ∧ P * A = B * Q ∧
+      φ (Submodule.Quotient.mk 1) = Submodule.Quotient.mk A := by
+  have hP : P ≠ 0 := by
+    rintro rfl
+    exact hQ φ.eq_zero_of_quotient_span_singleton_zero_equiv
+  obtain ⟨A₀, hA₀⟩ := Submodule.Quotient.mk_surjective _ (φ (Submodule.Quotient.mk 1))
+  obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ
+  obtain ⟨q, A, hqA, hAwin⟩ :=
+    exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hwin h₀.isUnit A₀
+  have hφ1 : φ (Submodule.Quotient.mk 1) = Submodule.Quotient.mk A := by
+    rw [← hA₀, Submodule.Quotient.eq, hqA, add_sub_cancel_right]
+    exact Ideal.mem_span_singleton'.mpr ⟨q * (u : D), mul_assoc _ _ _⟩
+  have hA0 : A ≠ 0 := by
+    intro hz; rw [hz, Submodule.Quotient.mk_zero] at hφ1
+    have h1P : (Submodule.Quotient.mk 1 : D ⧸ Ideal.span {P}) = 0 :=
+      φ.injective (by simpa using hφ1)
+    have : Subsingleton (D ⧸ Ideal.span {P}) := Submodule.Quotient.subsingleton_iff.mpr
+      (Ideal.eq_top_of_isUnit_mem _ ((Submodule.Quotient.mk_eq_zero _).mp h1P) isUnit_one)
+    exact hnu (Submodule.subsingleton_quotient_span_singleton_iff.mp φ.symm.toEquiv.subsingleton)
+  have hPAmem : P * A ∈ Ideal.span {Q} := by
+    rw [← Submodule.Quotient.mk_eq_zero]
+    rw [← TauCeti.map_quotient_mk_eq_mk_mul φ hφ1 P,
+      (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton_self P), map_zero]
+  obtain ⟨B, hBQ⟩ := Ideal.mem_span_singleton'.mp hPAmem
+  have hB0 := left_ne_zero_of_mul (hBQ.trans_ne (mul_ne_zero hP hA0))
+  exact ⟨A, B, hA0, hB0, (eq_zero_or_degWidth_lt_of_window_zero hAwin).resolve_left hA0,
+    hBQ.symm, hφ1⟩
 
 end SkewMonoidAlgebra

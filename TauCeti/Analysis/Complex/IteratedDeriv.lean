@@ -50,11 +50,6 @@ derivatives (`TendstoLocallyUniformlyOn.iteratedDeriv`), and hence of all real i
 formulas for differentiating holomorphic series (`Complex.hasDerivAt_tsum_of_summable_norm`,
 `Complex.hasSum_iteratedDeriv_of_summable_norm`).
 
-An entire solution of `z w'' + b w' + c z w = 0` vanishing at `0` vanishes identically when `b` is
-not a nonpositive integer (`Complex.eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul`): differentiating
-the equation `n` times and setting `z = 0` gives `(b + n) w⁽ⁿ⁺¹⁾(0) + c n w⁽ⁿ⁻¹⁾(0) = 0`, so every
-Taylor coefficient of `w` at `0` vanishes.
-
 For a family `f t` of maps holomorphic on `U`, depending on a real variable `t` with derivative
 `f' t` in `t`, Weierstrass's theorem applied to the difference quotients
 `(t - x)⁻¹ (f t - f x)`, which are holomorphic on `U` (`TauCeti.eventually_differentiableOn_slope`),
@@ -267,55 +262,6 @@ theorem hasSum_iteratedDeriv_of_summable_norm {ι : Type*} {F : ι → ℂ → E
   refine ((hc.iteratedDeriv (Filter.Eventually.of_forall fun s =>
     DifferentiableOn.fun_sum fun i _ => hF i) hU k).tendsto_at hz).congr fun s => ?_
   exact iteratedDeriv_fun_sum fun i _ => ((hF i).analyticOnNhd hU z hz).contDiffAt
-
-/-- An entire solution of `z w'' + b w' + c z w = 0` that vanishes at `0` vanishes identically,
-when `b` is not a nonpositive integer. The derivatives are given as `w'` and `w''`. -/
-theorem eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul {w w' w'' : ℂ → ℂ} {b c : ℂ}
-    (hb : ∀ n : ℕ, b + n ≠ 0) (hw : ∀ z, HasDerivAt w (w' z) z)
-    (hw' : ∀ z, HasDerivAt w' (w'' z) z) (hode : ∀ z, z * w'' z + b * w' z + c * z * w z = 0)
-    (h0 : w 0 = 0) : w = 0 := by
-  have hd : Differentiable ℂ w := fun z => (hw z).differentiableAt
-  have hD (n : ℕ) (z : ℂ) :
-      HasDerivAt (iteratedDeriv n w) (iteratedDeriv (n + 1) w z) z := by
-    rw [iteratedDeriv_succ]
-    exact (hd.iteratedDeriv n z).hasDerivAt
-  have hD1 : iteratedDeriv 1 w = w' := by
-    rw [iteratedDeriv_one]
-    exact funext fun z => (hw z).deriv
-  have hD2 : iteratedDeriv 2 w = w'' := by
-    rw [iteratedDeriv_succ, hD1]
-    exact funext fun z => (hw' z).deriv
-  -- The equation differentiated `n` times.
-  have hE (n : ℕ) (z : ℂ) : z * iteratedDeriv (n + 2) w z + (b + n) * iteratedDeriv (n + 1) w z +
-      c * z * iteratedDeriv n w z + c * n * iteratedDeriv (n - 1) w z = 0 := by
-    induction n generalizing z with
-    | zero => simpa [hD1, hD2] using hode z
-    | succ n ih =>
-      have h := ((((hasDerivAt_id' z).mul (hD (n + 2) z)).add
-        ((hD (n + 1) z).const_mul (b + n))).add
-          (((hasDerivAt_id' z).const_mul c).mul (hD n z))).add ((hD (n - 1) z).const_mul (c * n))
-      have h0 := h.unique ((hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq
-        (Filter.Eventually.of_forall ih))
-      have hn : (n : ℂ) * iteratedDeriv (n - 1 + 1) w z = n * iteratedDeriv n w z := by
-        rcases n with _ | n <;> simp
-      rw [Nat.add_sub_cancel]
-      push_cast
-      linear_combination h0 - c * hn
-  have hzero (n : ℕ) : iteratedDeriv n w 0 = 0 ∧ iteratedDeriv (n + 1) w 0 = 0 := by
-    induction n with
-    | zero =>
-      refine ⟨by simpa using h0, ?_⟩
-      have h := hE 0 0
-      simp only [zero_mul, Nat.cast_zero, add_zero, mul_zero, zero_add] at h
-      exact (mul_eq_zero.mp h).resolve_left (by simpa using hb 0)
-    | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      have h := hE (n + 1) 0
-      simp only [zero_mul, Nat.add_sub_cancel, ih.1, mul_zero, add_zero, zero_add] at h
-      exact (mul_eq_zero.mp h).resolve_left (hb (n + 1))
-  funext z
-  rw [Pi.zero_apply, ← taylorSeries_eq_of_entire' 0 z hd]
-  simp [fun n => (hzero n).1]
 
 end Complex
 

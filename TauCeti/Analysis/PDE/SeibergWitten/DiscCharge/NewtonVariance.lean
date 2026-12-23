@@ -65,8 +65,9 @@ to such a model
   Newton variance of a slice of bounded total variation is bounded by its mass.
 * `TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_le`:
   the compact moment lemma for slices `L¹`-close to model slices of small Newton variance.
-* `TauCeti.SeibergWitten.integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDensity_prodMk`:
-  on a tube, the Newton variance of the normal slice is that of the slice of `Θ / 2π`.
+* `TauCeti.SeibergWitten.integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDensity_prodMk`
+  states that, on a tube, the Newton variance of the normal slice is that of the slice of
+  `Θ / 2π`.
 
 ## References
 

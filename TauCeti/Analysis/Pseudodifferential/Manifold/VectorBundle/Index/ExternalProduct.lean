@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Index
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Basic
 
 /-!
 # The index of a quantized cut-off external product
 
 Let `M₁` and `M₂` be compact manifolds, charted on `ℝⁿ¹⁺ⁿ²` by products of charts
 (`TauCeti.prodEuclideanChartedSpace`), with complex vector bundles `E₀`, `E₁` over `M₁` and
-`F₀`, `F₁` over `M₂`. For normalized factors, `a' a = a a' = q₁` and `b' b = b b' = q₂`, the
-cut-off external product
+`F₀`, `F₁` over `M₂`. For normalized factors, `a' a = a a' = s₁` and `b' b = b b' = s₂` at nonzero
+covectors, with `s₁`, `s₂` positive there, the cut-off external product
 
 `A_χ = [[c₁ a ⊗ 1, -c₂ 1 ⊗ b'], [c₂ 1 ⊗ b, c₁ a' ⊗ 1]]`,
 `c₁ = χ(q₁ / (q₁ + q₂))`, `c₂ = χ(q₂ / (q₁ + q₂))`,
@@ -23,10 +23,10 @@ cut-off external product
 operator from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`
 (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol`). This
 file shows that the index of such an operator does not depend on the choices made in `A_χ`: neither
-on the conic cutoff `χ`, nor on the functions `q₁`, `q₂` that its cutoffs are read with, nor on a
-rescaling of the factors by positive functions, such as the change of normalization that comes
-with a change of the Riemannian metrics on `M₁` and `M₂` (the covector lengths), the bundle
-metrics being fixed
+on the conic cutoff `χ`, nor on the functions `q₁`, `q₂` that its cutoffs are read with (which need
+not be the normalizations `s₁`, `s₂`), nor on a rescaling of the factors by positive functions,
+such as the change of normalization that comes with a change of the Riemannian metrics on `M₁`
+and `M₂` (the covector lengths), the bundle metrics being fixed
 (`TauCeti.index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangentSymbol`).
 The two principal symbols are joined by the straight segment, whose points are bijective at nonzero
 covectors (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`), and the index
@@ -113,9 +113,10 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
 
 /-- **The index of a quantized cut-off external product does not depend on the cutoff or on the
 normalization.** On compact `M₁` and `M₂`, let `q₁`, `q₂` and `q₁'`, `q₂'` vanish at the zero
-covector and be positive at nonzero covectors, and let `a' a = a a' = q₁` and `b' b = b b' = q₂` at
-nonzero covectors. Let `c = r₁ a`, `c' = r₁ a'`, `d = r₂ b` and `d' = r₂ b'` at nonzero covectors,
-for functions `r₁`, `r₂` positive there. If classical pseudodifferential operators `P` and `R` of
+covector and be positive at nonzero covectors, and let `a' a = a a' = s₁` and `b' b = b b' = s₂` at
+nonzero covectors, for functions `s₁`, `s₂` positive there, which need not be `q₁`, `q₂`. Let
+`c = r₁ a`, `c' = r₁ a'`, `d = r₂ b` and `d' = r₂ b'` at nonzero covectors, for functions `r₁`,
+`r₂` positive there. If classical pseudodifferential operators `P` and `R` of
 order `m` from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` have principal symbols
 `A_χ(a, a', b, b')`, with cutoffs read with `q₁`, `q₂`, and `A_χ'(c, c', d, d')`, with cutoffs read
 with `q₁'`, `q₂'`, then their extensions to `H^s → H^{s - m}` have the same index, for every `s`. -/
@@ -127,14 +128,17 @@ theorem index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangent
     (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
     (hq₁'0 : ∀ x, q₁' x 0 = 0) (hq₂'0 : ∀ y, q₂' y 0 = 0)
     (hq₁'pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁' x ξ) (hq₂'pos : ∀ y η, η ≠ 0 → 0 < q₂' y η)
+    {s₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {s₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hs₁ : ∀ x ξ, ξ ≠ 0 → 0 < s₁ x ξ) (hs₂ : ∀ y η, η ≠ 0 → 0 < s₂ y η)
     {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
     {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
     {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
     {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
-    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
-    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
-    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id)
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (s₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (s₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (s₂ y η : ℂ) • LinearMap.id)
     {c : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
     {c' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
     {d : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
@@ -166,7 +170,8 @@ theorem index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangent
   index_sectionChartSobolevExtension_eq_of_segment hP hR (fun _ hτ p ζ hζ ↦ by
     rw [hPA p ζ hζ, hRA p ζ hζ]
     exact bijective_smul_add_smul_sectionExternalProductCotangentSymbol χ q₁ q₂ χ' q₁' q₂' hq₁0
-      hq₂0 hq₁pos hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos ha ha' hb hb' hr₁ hr₂ hc hc' hd hd' hτ hζ)
+      hq₂0 hq₁pos hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos hs₁ hs₂ ha ha' hb hb' hr₁ hr₂ hc hc' hd hd' hτ
+      hζ)
     hψ hρψ hφ hθφ s
 
 end TauCeti

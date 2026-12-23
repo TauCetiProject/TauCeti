@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Fiber
+public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Cohomology of fibres under arbitrary base change
@@ -26,6 +27,13 @@ of a field `K`, the fibre at the unique point has the same finrank as the cohomo
 family itself over `K`. Over `Spec R`, the fibre at a prime `p` has the same finrank as the
 cohomology of the pullback along `Spec κ(p) ⟶ Spec R`. This is the form used by the affine
 semicontinuity theorems.
+
+`Scheme.Hom.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField`
+compares cohomology vanishing on the fibre over `hU.fromSpec p` with vanishing on the pullback
+of `f⁻¹ U ⟶ Spec Γ(S, U)` along `Spec κ(p)`. The chart vanishing predicate
+`Scheme.Hom.SubsingletonCohomologyAtChartClosedPoints` expresses vanishing over the maximal
+ideals of the chart ring; its characteristic equivalence identifies this condition with
+vanishing over every point closed in the affine open.
 
 ## References
 
@@ -163,6 +171,24 @@ theorem subsingleton_cohomology_fiber_baseChange_iff (H : IsPullback g' f' f g)
   rw [← (fiberCohomologyBaseChangeLinearEquiv H M n s').toEquiv.subsingleton_congr]
   exact Module.FaithfullyFlat.subsingleton_tensorProduct_iff_right _ _
 
+/-- Vanishing of fibre cohomology is independent of the chosen pullback presentation of
+the scheme-theoretic fibre along the residue-field point. -/
+theorem subsingleton_cohomology_fiber_iff {s : S}
+    {p : X' ⟶ X} {q : X' ⟶ Spec (S.residueField s)}
+    (H : IsPullback p q f (S.fromSpecResidueField s)) (M : X.Modules) (n : ℕ) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n) ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback p).obj M) n) := by
+  let e : X' ≅ f.fiber s :=
+    H.isoIsPullback _ _ (IsPullback.of_hasPullback f (S.fromSpecResidueField s))
+  let : (f.fiber s).Over (Spec (S.residueField s)) := f.fiberOverSpecResidueField s
+  let : X'.Over (Spec (S.residueField s)) := ⟨e.hom ≫ f.fiberToSpecResidueField s⟩
+  let : e.hom.IsOver (Spec (S.residueField s)) := ⟨rfl⟩
+  let A := (Scheme.Modules.pullback (f.fiberι s)).obj M
+  let eA := e.hom.cohomologyPullbackBaseLinearEquivOfIsIso (S.residueField s) A n
+  exact eA.toEquiv.subsingleton_congr.symm.trans <|
+    subsingleton_cohomology_congr ((pullbackComp _ _).app M ≪≫
+      (pullbackCongr (H.isoIsPullback_hom_fst _ _ _)).app M) n
+
 end CategoryTheory.IsPullback
 
 namespace AlgebraicGeometry.Scheme.Modules
@@ -187,12 +213,11 @@ private lemma isPullback_fiberι_of_field [Algebra K ((Spec (.of K)).residueFiel
   rw [he]
   exact IsPullback.of_hasPullback _ _
 
-variable [CompactSpace Y] [QuasiSeparatedSpace Y] [N.IsQuasicoherent]
-
 /-- **Fibre cohomology over a field.** For a quasi-compact quasi-separated scheme `Y` over a field
 `K`, the fibre cohomology finrank of `Y ⟶ Spec K` at the point of `Spec K` is the dimension of
 `Hⁿ(Y, N)` over `K`. -/
-theorem fiberCohomologyFinrank_eq_finrank_cohomology (n : ℕ) :
+theorem fiberCohomologyFinrank_eq_finrank_cohomology [CompactSpace Y] [QuasiSeparatedSpace Y]
+    [N.IsQuasicoherent] (n : ℕ) :
     fiberCohomologyFinrank N (Y ↘ Spec (.of K)) n s = Module.finrank K (Cohomology N n) := by
   let := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
   obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
@@ -200,14 +225,16 @@ theorem fiberCohomologyFinrank_eq_finrank_cohomology (n : ℕ) :
   exact finrank_cohomology_pullback_eq_of_isPullback (isPullback_fiberι_of_field s he) N n
 
 /-- **Fibre cohomology over a field vanishes exactly when `Hⁿ(Y, N)` does.** For a
-quasi-compact quasi-separated scheme `Y` over a field `K`, the cohomology of `N` on the fibre of
+scheme `Y` over a field `K`, the cohomology of `N` on the fibre of
 `Y ⟶ Spec K` at the point of `Spec K` vanishes if and only if `Hⁿ(Y, N)` vanishes. -/
 theorem subsingleton_cohomology_fiber_iff_of_field (n : ℕ) :
     Subsingleton (Cohomology ((Scheme.Modules.pullback ((Y ↘ Spec (.of K)).fiberι s)).obj N) n) ↔
       Subsingleton (Cohomology N n) := by
-  let := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
-  obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
-  exact subsingleton_cohomology_pullback_iff_of_isPullback (isPullback_fiberι_of_field s he) N n
+  let g := (Spec (.of K)).fromSpecResidueField s
+  have H : IsPullback (𝟙 Y) ((Y ↘ Spec (.of K)) ≫ inv g) (Y ↘ Spec (.of K)) g :=
+    IsPullback.of_horiz_isIso ⟨by simp [g]⟩
+  exact (H.subsingleton_cohomology_fiber_iff N n).trans
+    (subsingleton_cohomology_congr ((pullbackId Y).app N) n)
 
 end Field
 
@@ -244,8 +271,10 @@ theorem fiberCohomologyFinrank_eq_finrank_cohomology_pullback (n : ℕ) :
   rw [← h]
   exact fiberCohomologyFinrank_eq_finrank_cohomology _ _ n
 
+omit [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
+  [M.IsQuasicoherent] in
 /-- **Fibre cohomology over a prime vanishes exactly when that of the concrete fibre does.** For
-a quasi-compact quasi-separated scheme `X` over `Spec R` and a prime `p` of `R`, the cohomology of
+a scheme `X` over `Spec R` and a prime `p` of `R`, the cohomology of
 `M` on the fibre of `X ⟶ Spec R` at `p` vanishes if and only if the cohomology of the base change
 of `M` along `Spec κ(p) ⟶ Spec R` does. -/
 theorem subsingleton_cohomology_fiber_iff_cohomology_pullback (n : ℕ) :
@@ -253,15 +282,100 @@ theorem subsingleton_cohomology_fiber_iff_cohomology_pullback (n : ℕ) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (Limits.pullback.fst (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n) := by
   let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-  obtain ⟨_, _⟩ := compactSpace_quasiSeparatedSpace_pullback (X := X) p
-  have h := IsPullback.subsingleton_cohomology_fiber_baseChange_iff
-    (IsPullback.of_hasPullback (X ↘ Spec (.of R)) ξ) M n
-    (IsLocalRing.closedPoint p.asIdeal.ResidueField)
-  rw [Spec.map_algebraMap_residueField_closedPoint p] at h
-  exact h.symm.trans (subsingleton_cohomology_fiber_iff_of_field (K := p.asIdeal.ResidueField)
-    ((Scheme.Modules.pullback (Limits.pullback.fst (X ↘ Spec (.of R)) ξ)).obj M)
-    (IsLocalRing.closedPoint p.asIdeal.ResidueField) n)
+  let e := Scheme.Spec.mapIso (Scheme.Spec.residueFieldIso (.of R) p).symm.op
+  have H := (IsPullback.of_hasPullback (X ↘ Spec (.of R)) ξ).of_iso
+    (Iso.refl _) (Iso.refl _) e.symm (Iso.refl _)
+    (fst' := Limits.pullback.fst (X ↘ Spec (.of R)) ξ)
+    (snd' := Limits.pullback.snd (X ↘ Spec (.of R)) ξ ≫ e.inv)
+    (g' := (Spec (.of R)).fromSpecResidueField p)
+    (f' := X ↘ Spec (.of R))
+    (by simp) (by simp) (by simp) (by
+      -- Unfold the inverse of the mapped residue-field isomorphism in the square's bottom edge.
+      change ξ = e.inv ≫ (Spec (.of R)).fromSpecResidueField p
+      calc
+        ξ = e.inv ≫ (e.hom ≫ ξ) := by simp
+        _ = _ := congrArg (e.inv ≫ ·)
+          (Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField (.of R) p))
+  exact H.subsingleton_cohomology_fiber_iff M n
+
+omit [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
+  [M.IsQuasicoherent] in
+/-- If zeroth cohomology of `M` commutes with every base change `Spec A ⟶ Spec R`, and `M` has
+nonzero zeroth cohomology on the residue fibre at `p`, then some global section of `M` is nonzero
+on that fibre. -/
+theorem exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChange_zero
+    (hp : 0 < fiberCohomologyFinrank M (X ↘ Spec (.of R)) 0 p)
+    (h : ∀ {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
+      {j : Y ⟶ X} (H : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)),
+      Function.Surjective (cohomologyBaseChange H.toCommSq M 0)) :
+    ∃ s : Γ(M, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections M ⊤ s ≠ 0 := by
+  let y : Spec (.of R) := p
+  let π := X ↘ Spec (.of R)
+  let K := (Spec (.of R)).residueField y
+  let _ := π.fiberOverSpecResidueField y
+  let _ : Algebra R K := (Spec.preimage ((Spec (.of R)).fromSpecResidueField y)).hom.toAlgebra
+  have hmap : Spec.algebraMap R K = (Spec (.of R)).fromSpecResidueField y :=
+    Spec.map_preimage _
+  have H : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) := by
+    rw [hmap]
+    exact IsPullback.of_hasPullback _ _
+  have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj M) 0) :=
+    Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def M π 0 y) ▸ hp)
+  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero H.toCommSq M (h H)
 
 end Spec
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Cohomology vanishes on a scheme-theoretic fibre exactly when it vanishes on the
+pullback of the restriction over an affine open to the corresponding residue field. -/
+theorem subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
+    (f : X ⟶ S) (M : X.Modules) {U : S.Opens}
+    (hU : IsAffineOpen U) (n : ℕ) (I : Ideal Γ(S, U)) [I.IsPrime] :
+    let := f.preimageOverAffineOpen hU
+    let a := Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) I.ResidueField))
+    Subsingleton (Cohomology
+      ((Scheme.Modules.pullback (f.fiberι (hU.fromSpec ⟨I, inferInstance⟩))).obj M) n) ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback
+        (Limits.pullback.fst ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) a)).obj
+        ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M)) n) := by
+  intro _ a
+  let p : PrimeSpectrum Γ(S, U) := ⟨I, inferInstance⟩
+  rw [f.preimageOverAffineOpen_over hU]
+  have H := f.isPullback_pullback_fst_comp_ι_fromSpecResidueField hU p
+  exact (H.subsingleton_cohomology_fiber_iff M n).trans
+    (subsingleton_cohomology_congr ((pullbackComp _ _).app M).symm n)
+
+/-- Degree-`n` cohomology vanishes on the scheme-theoretic fibres over the closed
+points of the affine open. -/
+abbrev SubsingletonCohomologyAtChartClosedPoints (f : X ⟶ S) (M : X.Modules)
+    {U : S.Opens} (hU : IsAffineOpen U)
+    (n : ℕ) : Prop :=
+  ∀ (I : Ideal Γ(S, U)) [I.IsMaximal],
+    Subsingleton (Cohomology ((Scheme.Modules.pullback
+      (f.fiberι (hU.fromSpec ⟨I, inferInstance⟩))).obj M) n)
+
+/-- The affine vanishing test is equivalent to vanishing over all points closed in the open. -/
+theorem subsingletonCohomologyAtChartClosedPoints_iff (f : X ⟶ S) (M : X.Modules)
+    {U : S.Opens} (hU : IsAffineOpen U)
+    (n : ℕ) :
+    f.SubsingletonCohomologyAtChartClosedPoints M hU n ↔
+      ∀ x : U, IsClosed ({x} : Set U) →
+        Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι x.val)).obj M) n) := by
+  constructor
+  · intro h x hx
+    let p := hU.primeIdealOf x
+    have : p.asIdeal.IsMaximal := (hU.isClosed_singleton_iff_primeIdealOf_isMaximal x).mp hx
+    have he : hU.fromSpec ⟨p.asIdeal, inferInstance⟩ = x.val := hU.fromSpec_primeIdealOf x
+    have hv := h p.asIdeal
+    rw [he] at hv
+    exact hv
+  · intro h I hI
+    let p : PrimeSpectrum Γ(S, U) := ⟨I, inferInstance⟩
+    let x : U := ⟨hU.fromSpec p, hU.fromSpec_mem p⟩
+    refine h x ((hU.isClosed_singleton_iff_primeIdealOf_isMaximal x).mpr ?_)
+    simpa only [x, hU.primeIdealOf_fromSpec] using hI
+
+end AlgebraicGeometry.Scheme.Hom

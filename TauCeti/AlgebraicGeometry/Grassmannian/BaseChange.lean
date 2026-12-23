@@ -220,12 +220,8 @@ theorem grassmannianSchemeHom_comp :
       ← IsScalarTower.algebraMap_eq R' R'' A]
     exact RingHom.algebraMap_toAlgebra _
   rw [toSchemeHom_comp_grassmannianSchemeHom_assoc, toSchemeHom_comp_grassmannianSchemeHom,
-    toSchemeHom_comp_grassmannianSchemeHom]
-  congr 1
-  ext : 1
-  rw [toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv,
-    ← Submodule.map_comp, ← LinearEquiv.coe_trans,
-    cancelBaseChange_trans_cancelBaseChange hf hg (hf.comp hg) A A]
+    toSchemeHom_comp_grassmannianSchemeHom,
+    hf.grassmannianEquiv_grassmannianEquiv hg (hf.comp hg) rfl N]
 
 end Comp
 

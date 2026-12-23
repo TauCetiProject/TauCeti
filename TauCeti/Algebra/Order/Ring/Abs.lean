@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Absolute values of products in linearly ordered rings
@@ -38,8 +39,10 @@ diagonal entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
 `(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
 since it is its diagonal part plus `b` times the swap of the two coordinates. For any two elements
 `a, b` of a commutative strictly ordered ring,
-`(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²` (`TauCeti.sq_mul_abs_add_mul_abs_le`). Everything else
-is stated for any linearly ordered ring, commutative or not.
+`(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²` (`TauCeti.sq_mul_abs_add_mul_abs_le`). Also in a
+commutative ring, a comparison bound `|x - y| ≤ δ (|a| + |b|) E` with `δ ≥ 0` survives scaling `x`,
+`y`, `a` and `b` by `c ≥ 0` and enlarging `E` (`TauCeti.abs_mul_sub_mul_le_of_abs_sub_le`).
+Everything else is stated for any linearly ordered ring, commutative or not.
 -/
 
 public section
@@ -220,5 +223,16 @@ theorem sq_mul_abs_add_mul_abs_le {R : Type*} [CommRing R] [LinearOrder R] [IsSt
   · rw [abs_of_nonpos ha, abs_of_nonpos hb]
     nlinarith [mul_nonneg_of_nonpos_of_nonpos ha hb, mul_nonneg
       (mul_nonneg_of_nonpos_of_nonpos ha hb) (add_nonneg (sq_nonneg a) (sq_nonneg b))]
+
+/-- A comparison bound `|x - y| ≤ δ (|a| + |b|) E` survives scaling `x`, `y`, `a` and `b` by
+`c ≥ 0` and enlarging `E`: `|c x - c y| ≤ δ (|c a| + |c b|) E'` whenever `E ≤ E'`. -/
+theorem abs_mul_sub_mul_le_of_abs_sub_le {α : Type*} [CommRing α] [LinearOrder α]
+    [IsOrderedRing α] {c x y δ a b E E' : α} (hc : 0 ≤ c) (hδ : 0 ≤ δ) (hE : E ≤ E')
+    (h : |x - y| ≤ δ * (|a| + |b|) * E) : |c * x - c * y| ≤ δ * (|c * a| + |c * b|) * E' := by
+  rw [← mul_sub, abs_mul, abs_mul, abs_mul, abs_of_nonneg hc]
+  calc c * |x - y| ≤ c * (δ * (|a| + |b|) * E') := by
+        gcongr
+        exact h.trans (by gcongr)
+    _ = δ * (c * |a| + c * |b|) * E' := by ring
 
 end TauCeti

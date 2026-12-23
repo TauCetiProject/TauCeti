@@ -54,6 +54,8 @@ well-founded, monotone and stable strict order.
   no variable, and its result has only function symbols of the rewritten term or of a rule.
 * `TauCeti.Rewrites.rel`: a rewrite step decreases in every monotone and stable
   relation in which the rules decrease.
+* `TauCeti.wellFounded_rewrites_of_wellFounded`: rules decreasing in a well-founded,
+  monotone and stable relation terminate, without requiring transitivity.
 * `TauCeti.wellFounded_rewrites_iff`: a set of rules terminates if and only if its
   rules decrease in some well-founded, monotone and stable strict order.
 
@@ -309,6 +311,13 @@ theorem Rewrites.rel (hmono : IsMonotoneTermRel r) (hstab : IsStableTermRel r)
   | root σ h => exact hstab _ _ σ (hR _ _ h)
   | arg f ts i _ ih => exact hmono f ts i _ ih
 
+/-- A set of rules terminates if every rule decreases in a well-founded, monotone and stable
+relation. The relation need not be transitive. -/
+theorem wellFounded_rewrites_of_wellFounded (hwf : WellFounded r)
+    (hmono : IsMonotoneTermRel r) (hstab : IsStableTermRel r)
+    (hR : ∀ l r', R l r' → r r' l) : WellFounded (flip (Rewrites R)) :=
+  Subrelation.wf (fun h => h.rel hmono hstab hR) hwf
+
 /-- A set of rules terminates exactly when its rules decrease in some reduction order: a
 well-founded strict order on terms that is monotone and stable. -/
 theorem wellFounded_rewrites_iff (R : L.Term α → L.Term α → Prop) :
@@ -324,6 +333,6 @@ theorem wellFounded_rewrites_iff (R : L.Term α → L.Term α → Prop) :
     -- `flip (Rewrites R) r' l` is `Rewrites R l r'`, and a rule is its instance by `var`.
     exact (by simpa only [subst_var] using Rewrites.root var h : Rewrites R l r')
   · rintro ⟨r, -, hwf, hmono, hstab, hR⟩
-    exact Subrelation.wf (fun h => h.rel hmono hstab hR) hwf
+    exact wellFounded_rewrites_of_wellFounded hwf hmono hstab hR
 
 end TauCeti

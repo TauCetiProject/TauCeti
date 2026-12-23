@@ -22,7 +22,7 @@ finitely many of them in each fibre over a Noetherian open. For a morphism over 
 pure relative dimension `n`, between schemes locally of finite type over `k`, the closure of such
 a point has dimension that of the closure of its image plus `n`
 (`TauCeti.AlgebraicGeometry.height_eq_height_add_of_isFiberGenericPoint`). These are the uses in
-`TauCeti.AlgebraicGeometry.Fibers.Dimension` and
+`TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic` and
 `TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback`.
 
 ## Main declarations

@@ -634,6 +634,20 @@ theorem rescale_rescale (c d : Aˣ) (p : A[T;T⁻¹]) :
 theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
   (laurentEval_unique _ _ (by simp)).symm
 
+/-- Rescaling is a monoid homomorphism from `Aˣ` to the algebra automorphisms of
+`A[T;T⁻¹]`. At `c` its forward map is `rescale A c` and its inverse is `rescale A c⁻¹`. -/
+noncomputable def rescaleEquiv : Aˣ →* (A[T;T⁻¹] ≃ₐ[A] A[T;T⁻¹]) where
+  toFun c := AlgEquiv.ofAlgHom (rescale A c) (rescale A c⁻¹)
+    (AlgHom.ext fun p ↦ by simp) (AlgHom.ext fun p ↦ by simp)
+  map_one' := AlgEquiv.ext fun p ↦ DFunLike.congr_fun (rescale_one (A := A)) p
+  map_mul' c d := AlgEquiv.ext fun p ↦ (rescale_rescale c d p).symm
+
+@[simp] theorem rescaleEquiv_apply (c : Aˣ) (p : A[T;T⁻¹]) :
+    rescaleEquiv c p = rescale A c p := by rfl
+
+@[simp] theorem rescaleEquiv_symm_apply (c : Aˣ) (p : A[T;T⁻¹]) :
+    (rescaleEquiv c).symm p = rescale A c⁻¹ p := by rfl
+
 /-- Rescaling by `c` multiplies the coefficient of `Tⁿ` by `cⁿ`. -/
 @[simp]
 theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :

@@ -62,6 +62,36 @@ lemma extendHomologyIso_inv_homologyπ_moduleCatCyclesMk {j : ι} {j' : ι'} (hj
   rw [← ModuleCat.comp_apply, extendCyclesIso_inv_iCycles, ModuleCat.comp_apply,
     iCycles_moduleCatCyclesMk, iCycles_moduleCatCyclesMk]
 
+/-- A kernel representative in a complex, regarded as a kernel representative in its extension
+by zero. -/
+noncomputable def extendKerCycle {j : ι} {j' : ι'} (hj : e.f j = j') {k : ι} {k' : ι'}
+    (hk : c.next j = k) (z : LinearMap.ker (K.d j k).hom) :
+    LinearMap.ker ((K.extend e).d j' k').hom :=
+  (K.extend e).moduleCatCyclesToKer j' k'
+    ((K.extendCyclesIso e hj).inv (K.moduleCatCyclesMk z.val k hk
+      (LinearMap.mem_ker.mp z.property)))
+
+/-- The transported cycle has the original value under the extension identification. -/
+@[simp]
+lemma extendKerCycle_val {j : ι} {j' : ι'} (hj : e.f j = j') {k : ι} {k' : ι'}
+    (hk : c.next j = k) (z : LinearMap.ker (K.d j k).hom) :
+    (K.extendKerCycle (k' := k') e hj hk z).val = (K.extendXIso e hj).inv z.val := by
+  rw [extendKerCycle, coe_moduleCatCyclesToKer, ← ModuleCat.comp_apply,
+    extendCyclesIso_inv_iCycles, ModuleCat.comp_apply,
+    iCycles_moduleCatCyclesMk]
+
+/-- The kernel representative transported along extension by zero represents the transported
+homology class. -/
+lemma extendHomologyIso_inv_moduleCatKerHomologyClass {j : ι} {j' : ι'} (hj : e.f j = j')
+    {k : ι} {k' : ι'} (hk : c.next j = k) (hk' : c'.next j' = k')
+    (z : LinearMap.ker (K.d j k).hom) :
+    (K.extendHomologyIso e hj).inv (K.moduleCatKerHomologyClass hk z) =
+      (K.extend e).moduleCatKerHomologyClass hk' (K.extendKerCycle e hj hk z) := by
+  have hz := LinearMap.mem_ker.mp (K.extendKerCycle (k' := k') e hj hk z).property
+  rw [extendKerCycle_val] at hz
+  simpa only [moduleCatKerHomologyClass_apply, extendKerCycle_val] using
+    K.extendHomologyIso_inv_homologyπ_moduleCatCyclesMk e hj z.val _ hk z.property _ hk' hz
+
 end HomologicalComplex
 
 namespace TauCeti

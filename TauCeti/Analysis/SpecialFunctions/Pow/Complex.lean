@@ -80,6 +80,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   exponential of `(c log n) s`.
 * `TauCeti.natCast_cpow_ofReal` -- at a real exponent `x`, the power `n ^ x` of a natural number
   is the real power `(n : ℝ) ^ x`.
+* `TauCeti.exists_cpow_neg_eq_of_ne_zero` -- for `0 < q ≠ 1`, every `u ≠ 0` is some `q ^ (-s)`.
 * `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc` -- raising an inverse principal power recovers its
   base on a suitable sector.
 * `TauCeti.exists_analyticAt_pow_eq` -- near a nonzero point, a prescribed `k`-th root
@@ -110,6 +111,7 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(0, ∞)`, on `[0, ∞)`, and everywhere when `0 < s.re`.
 * `TauCeti.ofReal_cpow_mul_inv_mul_inv_cpow` -- for `a > 0` and `w` off the negative real axis,
   `a ^ s * (a⁻¹ * w⁻¹) ^ s = w ^ (-s)`.
+* `Complex.arg_cpow_nat_inv` -- the argument of the principal natural root.
 * `Complex.cpow_neg_mul_div_ofReal_cpow_add` -- cancel a principal power against a shifted
   power scaled by a nonnegative real, including at zero when the shift is nonzero.
 * `Complex.normSq_rpow` -- `normSq z ^ σ = ‖z‖ ^ (2 σ)`.
@@ -327,6 +329,15 @@ theorem natCast_cpow_ofReal_mul {n : ℕ} (hn : n ≠ 0) (c : ℝ) (s : ℂ) :
 `(n : ℝ) ^ x`, regarded as a complex number. -/
 theorem natCast_cpow_ofReal (n : ℕ) (x : ℝ) : (n : ℂ) ^ (x : ℂ) = (((n : ℝ) ^ x : ℝ) : ℂ) := by
   rw [ofReal_cpow n.cast_nonneg, ofReal_natCast]
+
+/-- For `0 < q` with `q ≠ 1`, every nonzero complex number `u` is `q ^ (-s)` for some `s` with
+real part `-log ‖u‖ / log q`. -/
+theorem exists_cpow_neg_eq_of_ne_zero {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) {u : ℂ} (hu : u ≠ 0) :
+    ∃ s : ℂ, (q : ℂ) ^ (-s) = u ∧ s.re = -Real.log ‖u‖ / Real.log q := by
+  refine ⟨-log u / (Real.log q : ℂ), ?_, ?_⟩
+  · rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 hq₀.ne'), ← ofReal_log hq₀.le, neg_div, neg_neg,
+      mul_div_cancel₀ _ (ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one hq₀ hq₁)), exp_log hu]
+  · rw [div_ofReal_re, neg_re, log_re]
 
 /-- The principal power `u ^ (r⁻¹ : ℝ)` raised to the real power `r` is again `u`, for a
 positive `r` and a base whose argument lies in the sector `(-(r * π), r * π]`.  The intermediate
@@ -733,6 +744,29 @@ theorem norm_natCast_add_two_cpow_neg_sub_sub_le {z : ℂ} (hz : 0 ≤ z.re) {k 
 end TauCeti
 
 namespace Complex
+
+/-- For a positive real scale `r`, multiplying `(rz)^s` by `r^{-2s}` gives `(z/r)^s`
+with principal powers, even on the branch cut. -/
+theorem ofReal_mul_cpow_mul_ofReal_cpow_neg_two_mul (z s : ℂ) {r : ℝ} (hr : 0 < r) :
+    (r * z) ^ s * (r : ℂ) ^ (-(2 * s)) = (z / r) ^ s := by
+  rw [ofReal_mul_cpow hr.le, TauCeti.div_ofReal_cpow hr.le, div_eq_mul_inv, ← cpow_neg,
+    mul_right_comm, ← cpow_add _ _ (ofReal_ne_zero.2 hr.ne')]
+  ring_nf
+
+/-- Taking a principal natural root divides the argument by the index, including on the
+negative real axis. For index zero both sides are zero. -/
+@[simp] theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :
+    (z ^ ((n : ℂ)⁻¹)).arg = z.arg / n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have h : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
+  have hpos := lt_of_lt_of_le zero_lt_one h
+  have hπ := le_mul_of_one_le_right Real.pi_pos.le h
+  have hphase : z.arg * (n : ℝ)⁻¹ ∈ Set.Ioc (-Real.pi) Real.pi := by
+    rw [← div_eq_mul_inv, Set.mem_Ioc, lt_div_iff₀ hpos, div_le_iff₀ hpos, neg_mul]
+    exact ⟨(neg_le_neg hπ).trans_lt (neg_pi_lt_arg z), (arg_le_pi z).trans hπ⟩
+  simpa only [ofReal_inv, ofReal_natCast, div_eq_mul_inv] using
+    TauCeti.arg_cpow_of_arg_mul_mem_Ioc hphase
 
 /-- Cancellation of a principal power against a shifted power scaled by a nonnegative real:
 `z^{−s} (z/r)^{s+t} = z^t/r^{s+t}`. At zero this holds when `t ≠ 0`. -/

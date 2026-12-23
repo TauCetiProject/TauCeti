@@ -24,7 +24,8 @@ The key step is `IsCompact.exists_mem_applyₗ_eq`: a continuous functional `φ`
 that is bounded by one on the polar of a nonempty compact absolutely convex set `K ⊆ E` is
 evaluation at a point of `K`. Indeed the image of `K` in the strong bidual is compact, hence
 closed, for the weak-star topology `σ(E'', E')`, and it is absolutely convex, so by the bipolar
-theorem for this pairing (`LinearMap.IsWeak.flip_polar_polar`) it contains `φ`.
+theorem for this pairing
+(`LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`) it contains `φ`.
 
 In a Montel space every continuous functional on the strong dual is bounded on the polar of some
 von Neumann bounded set `S`, whose closed absolutely convex hull is compact by the Heine–Borel
@@ -92,7 +93,8 @@ theorem exists_mem_applyₗ_eq {K : Set E} (hK : IsCompact K) (hKa : AbsConvex �
     simp only [LinearMap.flip_apply, P, WeakDual.pairing_apply_apply, StrongDual.toWeakDual_apply]
     refine hφ f ((StrongDual.mem_polar_iff _ _).2 fun x hx ↦ ?_)
     simpa only [hPι] using hf (ι x) ⟨x, hx, rfl⟩
-  obtain ⟨x, hx, hxφ⟩ := hιK ((LinearMap.IsWeak.flip_polar_polar P (ι '' K)).subset hmem)
+  obtain ⟨x, hx, hxφ⟩ := hιK
+    ((LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero P (ι '' K)).subset hmem)
   refine ⟨x, hx, ContinuousLinearMap.ext fun f ↦ ?_⟩
   simpa [ι] using DFunLike.congr_fun hxφ f
 

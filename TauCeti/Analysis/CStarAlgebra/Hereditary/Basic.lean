@@ -184,7 +184,7 @@ theorem isHereditary_topologicalClosure_starMulMul (a : A) :
     IsHereditary (starMulMul (R := ℂ) a).topologicalClosure := by
   have := isClosed_topologicalClosure (starMulMul (R := ℂ) a)
   refine isHereditary_of_star_mul_mul_mem _ fun b hb x ↦ ?_
-  rw [← SetLike.mem_coe, topologicalClosure_coe, coe_starMulMul] at hb ⊢
+  rw [← SetLike.mem_coe, coe_topologicalClosure, coe_starMulMul] at hb ⊢
   refine map_mem_closure (f := fun b ↦ star b * x * b) (by fun_prop) hb ?_
   rintro _ ⟨y, rfl⟩
   exact ⟨star y * a * x * star a * y, by simp only [star_mul, star_star]; noncomm_ring⟩
@@ -234,7 +234,7 @@ def hereditarySubalgebra (a : A) (ha : IsSelfAdjoint a := by cfc_tac) :
 @[simp]
 theorem coe_hereditarySubalgebra (a : A) (ha : IsSelfAdjoint a := by cfc_tac) :
     (hereditarySubalgebra a ha : Set A) = closure (Set.range fun x : A => a * x * a) := by
-  rw [hereditarySubalgebra, NonUnitalStarSubalgebra.topologicalClosure_coe]
+  rw [hereditarySubalgebra, NonUnitalStarSubalgebra.coe_topologicalClosure]
   rfl
 
 theorem mem_hereditarySubalgebra {a y : A} {ha : IsSelfAdjoint a} :

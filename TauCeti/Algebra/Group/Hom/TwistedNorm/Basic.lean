@@ -29,6 +29,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
+* `MonoidHom.twistedNorm_one`: every twisted norm of `1` is `1`.
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
 * `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
   that is equivariant along `τ`.
@@ -86,6 +87,13 @@ theorem twistedNorm_zero (τ : M →* M) (δ : M) : twistedNorm τ 0 δ = 1 :=
 theorem twistedNorm_succ (τ : M →* M) (p : ℕ) (δ : M) :
     twistedNorm τ (p + 1) δ = δ * τ (twistedNorm τ p δ) :=
   (rfl)
+
+/-- Every twisted norm of `1` is `1`. -/
+@[simp]
+theorem twistedNorm_one (τ : M →* M) (p : ℕ) : twistedNorm τ p 1 = 1 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => rw [twistedNorm_succ, ih, map_one, one_mul]
 
 /-- If a submonoid `H` is stable under the endomorphism `τ`, then every twisted norm
 `twistedNorm τ p δ` of an element `δ ∈ H` lies in `H`. -/

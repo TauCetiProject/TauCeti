@@ -48,7 +48,12 @@ in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirec
 coefficient ring whose only unit is `1`, such as `ZMod 2`, for continuation and cell chain systems
 representing fundamental classes, when the DG Morse complex with coefficients in the loop chains
 is a Brown model (the hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Over
-general rings, with orientations, it remains open.
+any ring it holds under a condition on the augmentations of the chains at the minima
+(`IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_augment_eq`).
+Since the only nonempty continuation space from a minimum `p` is the point `N(p, p)`, the
+condition at `p` relates the augmentations of `T(p, p)` and of the chains of the Latour cells of
+`p`; for chains of integral fundamental classes it says that the signs of the points they
+represent are compatible.
 
 The same holds for the cochain pullback `id^* : C^*(M; 𝓕) → C^*(M; g^* 𝓕)` of DG Morse cochain
 complexes (`TauCeti.IsAdaptedPseudoGradient.dgMorseCochainPullbackHom`), the map from which the
@@ -64,7 +69,9 @@ group ring, since both factors have these properties
 reversal acts on the group ring as the antipode, which keeps units
 (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`,
 `TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`). So in DG Morse cohomology `id^*` is an
-isomorphism; that it is the identity map is again not proved here.
+isomorphism. That it is the identity map is proved, under the hypotheses of the identity law of
+`id_*` above, in
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_id`.
 
 ## Main results
 

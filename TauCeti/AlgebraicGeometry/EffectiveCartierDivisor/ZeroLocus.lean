@@ -176,34 +176,27 @@ theorem exists_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCarti
 
 variable [IsIntegral X]
 
-/-- On an integral scheme, evaluation at a nonzero section `s` embeds the dual line bundle in the
-structure sheaf, with image the zero ideal sheaf of `s`. -/
-private theorem exists_mono_imageIdealSheaf_eq_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
-    ∃ φ : (dual L).obj ⟶ 𝟙_ X.Modules, Mono φ ∧ φ.imageIdealSheaf = L.zeroIdealSheaf s := by
-  have := L.mono_evaluationEquiv hs
-  let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
-  exact ⟨e.hom ≫ L.evaluationEquiv s, mono_comp _ _,
-    (Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e).trans (L.zeroIdealSheaf_def s).symm⟩
-
 /-- On an integral scheme, the zero scheme of a nonzero section of a line bundle is an effective
 Cartier divisor. -/
 theorem isEffectiveCartier_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     (L.zeroIdealSheaf s).IsEffectiveCartier := by
-  obtain ⟨φ, _, h⟩ := L.exists_mono_imageIdealSheaf_eq_zeroIdealSheaf hs
-  exact h ▸ (dual L).isEffectiveCartier_imageIdealSheaf φ
+  have := L.mono_sectionFunctional hs
+  simpa only [L.imageIdealSheaf_sectionFunctional] using
+    L.dual.isEffectiveCartier_imageIdealSheaf (L.sectionFunctional s)
 
 /-- On an integral scheme, the ideal sheaf of the zero divisor `Z(s)` of a nonzero section `s` of
 `L` has the class of `L⁻¹`: that is, `𝒪_X(Z(s)) ≅ L`. -/
 theorem mk_toInvertibleSheaf_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     LineBundleClass.mk (L.isEffectiveCartier_zeroIdealSheaf hs).toInvertibleSheaf =
       (LineBundleClass.mk L)⁻¹ := by
-  obtain ⟨φ, _, h⟩ := L.exists_mono_imageIdealSheaf_eq_zeroIdealSheaf hs
+  have := L.mono_sectionFunctional hs
+  let φ := L.sectionFunctional s
   -- The class of an effective Cartier divisor depends only on its ideal sheaf.
   have key : ∀ (J : X.IdealSheafData) (hJ : J.IsEffectiveCartier), φ.imageIdealSheaf = J →
       LineBundleClass.mk hJ.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
     rintro _ _ rfl
     rw [mk_toInvertibleSheaf_imageIdealSheaf, LineBundleClass.inv_mk]
-  exact key _ _ h
+  exact key _ _ (L.imageIdealSheaf_sectionFunctional s)
 
 /-- A nonzero section of a line bundle on an integral scheme gives an effective Cartier
 ideal whose associated line-bundle class is the inverse of the original class. -/
