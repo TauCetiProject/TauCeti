@@ -10,8 +10,11 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
+public import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.LinearAlgebra.BilinearForm.SumSelf
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # The coweight lattice and the coroot lattice of a root datum
@@ -70,7 +73,9 @@ the lattice of translations of the extended affine Weyl group `P∨ ⋊ W`.
 Over a linearly ordered ring the coroot lattice of a crystallographic pairing with finitely many
 roots contains no nonzero minuscule element, no nonzero `v` at which every root takes one of the
 values `-1`, `0` and `1` (`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`).
-This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves.
+This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves. If every root is at
+most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for every `t` in
+the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
 
 ## Main definitions
 
@@ -102,6 +107,8 @@ This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves.
   coweight lattice and moves each of its points by an element of the coroot lattice.
 * `RootPairing.corootSpan_map_toDualRootSpan_eq_top`: if the roots and the coroots both span, the
   coroot lattice is the whole coweight lattice.
+* `RootPairing.abs_two_mul_corootForm_le`: `|2 (t, x)| ≤ (t, t)` for `t` in the coroot lattice, if
+  every root is at most `1` in absolute value at `x`.
 * `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`: a minuscule element of the
   coroot lattice is zero.
 
@@ -150,17 +157,14 @@ theorem corootSpan_map_toDualRootSpan :
 torsion. -/
 theorem toDualRootSpan_injective (hM : IsTorsion R (M ⧸ P.rootSpan R)) :
     Function.Injective P.toDualRootSpan := by
-  refine (injective_iff_map_eq_zero _).2 fun y hy ↦
-    (injective_iff_map_eq_zero _).1 (LinearMap.IsPerfPair.bijective_right P.toLinearMap).1 y ?_
-  -- A coweight vanishing on the roots vanishes on a multiple of each `x`, hence on `x`.
-  ext x
+  rw [toDualRootSpan, ← Submodule.dualRestrict_def, LinearMap.coe_comp]
+  refine Function.Injective.comp
+    ((P.rootSpan R).dualRestrict_injective_of_forall_exists_smul_mem ?_)
+    (LinearMap.IsPerfPair.bijective_right P.toLinearMap).1
+  intro x
   obtain ⟨a, ha⟩ := @hM (Submodule.Quotient.mk x)
-  have hax : a • x ∈ P.rootSpan R :=
-    (Submodule.Quotient.mk_eq_zero _).1 (by rwa [Submodule.Quotient.mk_smul])
-  have := congr($hy ⟨_, hax⟩)
-  simp only [toDualRootSpan_apply, Submonoid.smul_def, map_smul, LinearMap.smul_apply,
-    smul_eq_mul, LinearMap.zero_apply] at this
-  simpa using (mul_left_mem_nonZeroDivisors_eq_zero_iff a.prop).1 this
+  refine ⟨a.val, (isRegular_iff_mem_nonZeroDivisors.mpr a.property).left, ?_⟩
+  exact (Submodule.Quotient.mk_eq_zero _).1 (by rwa [Submodule.Quotient.mk_smul])
 
 /-- **The coroot lattice has torsion cokernel in the dual of the root span**, when `M` is finitely
 generated and the roots and the coroots span `M` and `N` up to torsion. -/
@@ -375,89 +379,50 @@ lemma apply_mem_of_mem_closure_range_coreflection {Y : Submodule ℤ N}
     (hw : w ∈ Subgroup.closure (Set.range P.coreflection)) {y : N} (hy : y ∈ Y) : w y ∈ Y := by
   simpa using add_mem (hQ (P.sub_mem_corootSpan_of_mem_closure_range_coreflection hw (hP hy))) hy
 
-/-- The coroot form `B` computes a root functional:
-`2 B(αₖ^∨, v) = B(αₖ^∨, αₖ^∨) ⟨αₖ, v⟩`. -/
-lemma two_mul_corootForm_coroot_apply [Fintype ι] (k : ι) (v : N) :
-    2 * P.CorootForm (P.coroot k) v =
-      P.CorootForm (P.coroot k) (P.coroot k) * P.root' k v := by
-  have := congr(P.toLinearMap $(P.corootForm_self_smul_root k) v)
-  rw [map_smul, map_nsmul, toLinearMap_apply_CoPolarization] at this
-  simpa [two_mul, mul_comm] using this.symm
-
 /-! ### Minuscule elements of the coroot lattice -/
 
 section Minuscule
 
-variable [LinearOrder R] [IsStrictOrderedRing R]
+variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic]
 
-/-- A combination `v = ∑ⱼ cⱼ αⱼ^∨` with `cⱼ ⟨αⱼ, v⟩ ≤ 0` for all `j` is zero: the coroot form `B`
-satisfies `2 B(v, v) = ∑ⱼ cⱼ B(αⱼ^∨, αⱼ^∨) ⟨αⱼ, v⟩ ≤ 0`, and it is positive semidefinite and
-anisotropic on the coroot lattice. `P.CorootForm` is `P.flip.RootForm` by definition, so Mathlib's
-root-form facts for `P.flip` apply to it. -/
-private lemma sum_zsmul_coroot_eq_zero_of_forall_mul_root'_nonpos [Fintype ι] (c : ι → ℤ)
-    (h : ∀ k, (c k : R) * P.root' k (∑ j, c j • P.coroot j) ≤ 0) :
-    ∑ j, c j • P.coroot j = 0 := by
-  set v := ∑ j, c j • P.coroot j with hv
-  have hB : 2 * P.CorootForm v v ≤ 0 := by
-    conv_lhs => enter [2, 1]; rw [hv]
-    simp only [map_sum, map_zsmul, LinearMap.sum_apply, LinearMap.smul_apply, zsmul_eq_mul,
-      Finset.mul_sum, mul_left_comm (2 : R), two_mul_corootForm_coroot_apply]
-    refine Finset.sum_nonpos fun k _ ↦ ?_
-    have hkk : 0 ≤ P.CorootForm (P.coroot k) (P.coroot k) := P.flip.zero_le_rootForm _
-    nlinarith [h k]
-  have h0 : P.CorootForm v v = 0 := le_antisymm (by linarith) (P.flip.zero_le_rootForm v)
-  exact P.flip.eq_zero_of_mem_rootSpan_of_rootForm_self_eq_zero
-    (Submodule.sum_mem _ fun k _ ↦ Submodule.smul_of_tower_mem _ _ (subset_span ⟨k, rfl⟩)) h0
-
-variable [P.IsCrystallographic]
-
-/-- The induction behind `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`, on
-the size `∑ⱼ |cⱼ|` of the coefficients of `v = ∑ⱼ cⱼ αⱼ^∨`. If `cⱼ ⟨αⱼ, v⟩ > 0` for some `j`,
-then `⟨αⱼ, v⟩ = ±1` has the sign of `cⱼ`, and the reflection `s_{αⱼ} v = v - ⟨αⱼ, v⟩ αⱼ^∨`, which
-is again minuscule, has a smaller combination. Otherwise `v = 0` by
-`RootPairing.sum_zsmul_coroot_eq_zero_of_forall_mul_root'_nonpos`. -/
-private lemma sum_zsmul_coroot_eq_zero [Fintype ι] (n : ℕ) (c : ι → ℤ)
-    (hn : ∑ j, (c j).natAbs = n) (h : ∀ j, |P.root' j (∑ k, c k • P.coroot k)| < 2) :
-    ∑ k, c k • P.coroot k = 0 := by
-  induction n using Nat.strong_induction_on generalizing c with
-  | _ n ih =>
+/-- **`|2 (t, x)| ≤ (t, t)` for `t` in the coroot lattice**, in the coroot form, if every root is at
+most `1` in absolute value at `x`. If `x` is itself in the coroot lattice, then `t = x` gives
+`x = 0`; see `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`. -/
+theorem abs_two_mul_corootForm_le [Fintype ι] {x t : N} (hx : ∀ i, |P.root' i x| ≤ 1)
+    (ht : t ∈ P.corootSpan ℤ) : |2 * P.CorootForm t x| ≤ P.CorootForm t t := by
   classical
-  set v := ∑ k, c k • P.coroot k with hv
-  have hvQ : v ∈ P.corootSpan ℤ :=
-    Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
-  choose z hz using P.mem_coweightLattice.1 (P.corootSpan_le_coweightLattice hvQ)
-  by_cases hpos : ∃ j, 0 < c j * z j
-  · -- Reflecting in a coroot `αⱼ^∨` with `cⱼ ⟨αⱼ, v⟩ > 0` removes one copy of `αⱼ^∨`.
-    obtain ⟨j, hj⟩ := hpos
-    have hzj : |z j| < 2 := by exact_mod_cast hz j ▸ h j
-    set c' := c - Pi.single j (z j)
-    have hc' : ∑ k, (c' k).natAbs < n := by
-      rw [← hn, ← Finset.add_sum_erase _ _ (Finset.mem_univ j),
-        ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
-      have herase : ∑ k ∈ Finset.univ.erase j, (c' k).natAbs =
-          ∑ k ∈ Finset.univ.erase j, (c k).natAbs :=
-        Finset.sum_congr rfl fun k hk ↦ by simp [c', Finset.ne_of_mem_erase hk]
-      rw [herase, add_lt_add_iff_right]
-      simp only [c', Pi.sub_apply, Pi.single_eq_same]
-      have hz0 : z j ≠ 0 := by
-        rintro h0
-        simp [h0] at hj
-      rw [abs_lt] at hzj
-      rcases (by omega : z j = 1 ∨ z j = -1) with h1 | h1 <;> rw [h1] at hj ⊢ <;> omega
-    have hu : ∑ k, c' k • P.coroot k = P.coreflection j v := by
-      simp [c', sub_smul, Finset.sum_sub_distrib, coreflection_apply, ← hv, hz j,
-        Int.cast_smul_eq_zsmul, Pi.single_apply, ite_smul]
-    have h0 := ih _ hc' c' rfl fun k ↦ by
-      rw [hu, root'_coreflection]
-      exact h _
-    rw [hu, map_eq_zero_iff _ (P.coreflection j).injective] at h0
-    have := hz j
-    rw [h0, map_zero, eq_comm, Int.cast_eq_zero] at this
-    simp [this] at hj
-  · simp only [not_exists, not_lt] at hpos
-    refine P.sum_zsmul_coroot_eq_zero_of_forall_mul_root'_nonpos c fun k ↦ ?_
-    rw [← hv, hz k]
-    exact_mod_cast hpos k
+  -- Write `t` as a sum of as few coroots as possible. Two of these coroots never make an obtuse
+  -- angle, because their sum would be a coroot or zero. So `(t, t)` is at least the sum of the
+  -- `(γ, γ)` over the coroots `γ` in the sum, and `(γ, γ) ≥ |2 (γ, x)|`.
+  have hex : ∃ n, ∃ s : Multiset N, s.card = n ∧ (∀ c ∈ s, c ∈ Set.range P.coroot) ∧ s.sum = t := by
+    rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure,
+      ← AddSubgroup.mem_toAddSubmonoid, AddSubgroup.closure_toAddSubmonoid] at ht
+    obtain ⟨s, hs, hst⟩ := AddSubmonoid.exists_multiset_of_mem_closure ht
+    exact ⟨_, s, rfl, fun c hc ↦ by
+      simpa [-Set.mem_range, P.neg_mem_range_coroot_iff] using hs c hc, hst⟩
+  obtain ⟨s, hcard, hs, rfl⟩ := Nat.find_spec hex
+  have hmin (s' : Multiset N) (h1 : ∀ c ∈ s', c ∈ Set.range P.coroot) (h2 : s'.sum = s.sum) :
+      s.card ≤ s'.card := hcard ▸ Nat.find_min' hex ⟨s', rfl, h1, h2⟩
+  refine le_trans ?_ (LinearMap.BilinForm.sum_map_apply_self_le P.CorootForm s fun c d hcd ↦ ?_)
+  · -- Each coroot `γ` contributes `|2 (γ, x)| = (γ, γ) |⟨γ^∨, x⟩| ≤ (γ, γ)`.
+    refine (Multiset.le_sum_of_subadditive (fun c ↦ |2 * P.CorootForm c x|) (by simp)
+      (fun c d ↦ ?_) s).trans (Multiset.sum_map_le_sum_map _ _ fun c hc ↦ ?_)
+    · simpa only [map_add, LinearMap.add_apply, mul_add] using abs_add_le _ _
+    · obtain ⟨i, rfl⟩ := hs c hc
+      rw [P.two_mul_corootForm_coroot_apply, abs_mul, abs_of_nonneg (P.zero_le_corootForm _)]
+      exact mul_le_of_le_one_right (P.zero_le_corootForm _) (hx i)
+  · -- Two coroots at an obtuse angle could be replaced by their sum.
+    by_contra! hneg
+    obtain ⟨s', rfl⟩ := Multiset.le_iff_exists_add.mp hcd
+    have hmem {e : N} (he : e ∈ s') : e ∈ Set.range P.coroot :=
+      hs e (Multiset.mem_add.mpr (.inr he))
+    rcases P.coroot_add_coroot_mem_or_eq_zero (hs c (by simp)) (hs d (by simp)) hneg with h | h
+    · have := hmin ((c + d) ::ₘ s') (fun e he ↦ by
+        rcases Multiset.mem_cons.mp he with rfl | he
+        exacts [h, hmem he]) (by simp [add_assoc])
+      simp at this
+    · have := hmin s' (fun e he ↦ hmem he) (by simp [← add_assoc, h])
+      simp at this
 
 /-- **A minuscule element of the coroot lattice is zero.** If every root takes a value of absolute
 value less than `2` at a point `v` of the coroot lattice `Q∨`, then `v = 0`. These values are
@@ -469,8 +434,17 @@ in `Q∨`. -/
 theorem eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two [Finite ι] {v : N}
     (hv : v ∈ P.corootSpan ℤ) (h : ∀ j, |P.root' j v| < 2) : v = 0 := by
   have := Fintype.ofFinite ι
-  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).1 hv
-  exact P.sum_zsmul_coroot_eq_zero _ c rfl h
+  -- The values are integers, so they are at most `1` in absolute value, and `2 (v, v) ≤ (v, v)`.
+  have h1 (j : ι) : |P.root' j v| ≤ 1 := by
+    obtain ⟨z, hz⟩ := P.mem_coweightLattice.1 (P.corootSpan_le_coweightLattice hv) j
+    have hj := h j
+    rw [hz] at hj ⊢
+    have hz2 : |z| < 2 := by exact_mod_cast hj
+    exact_mod_cast Int.lt_add_one_iff.mp hz2
+  have h2 := (le_abs_self _).trans (P.abs_two_mul_corootForm_le h1 hv)
+  have h0 : P.CorootForm v v = 0 := le_antisymm (by linarith) (P.zero_le_corootForm v)
+  exact P.flip.eq_zero_of_mem_rootSpan_of_rootForm_self_eq_zero
+    (Submodule.span_subset_span ℤ R _ hv) h0
 
 end Minuscule
 

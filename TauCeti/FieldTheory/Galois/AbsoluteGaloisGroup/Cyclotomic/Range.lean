@@ -36,6 +36,8 @@ subgroups of `ℤ₂ˣ`, determine the image of `χ` in each branch of the marke
 
 ## Main results
 
+* `IsPrimitiveRoot.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal`: an automorphism
+  fixes a primitive `p ^ n`-th root of unity if and only if its character is in `U^(n)`.
 * `TauCeti.localCyclotomicCharacter_mem_unitsPrincipal`: if `μ_{p ^ n} ⊆ K`, every value of the
   cyclotomic character lies in `U^(n)`;
   `TauCeti.abelianizedLocalCyclotomicCharacter_mem_unitsPrincipal` is the same statement on the
@@ -58,6 +60,41 @@ public section
 
 open IntermediateField Polynomial
 
+namespace IsPrimitiveRoot
+
+open TauCeti
+
+variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K]
+
+/-- An automorphism fixes a primitive `p ^ n`-th root of unity exactly when its local cyclotomic
+character is a principal unit of depth `n`. -/
+theorem apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal
+    {n : ℕ} {ζ : AlgebraicClosure K}
+    (hζ : IsPrimitiveRoot ζ (p ^ n)) (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) :
+    σ ζ = ζ ↔ localCyclotomicCharacter p K σ ∈ unitsPrincipal p n := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · have hζ1 : ζ = 1 := by simpa using hζ.pow_eq_one
+    simp [hζ1, unitsPrincipal_zero]
+  have : NeZero (p : K) := ⟨fun h ↦ hζ.neZero'.out (by
+    rw [Nat.cast_pow, ← map_natCast (algebraMap K (AlgebraicClosure K)), h, map_zero,
+      zero_pow hn.ne'])⟩
+  have : NeZero (p : AlgebraicClosure K) := NeZero.nat_of_injective (algebraMap K _).injective
+  have hmod : 1 < p ^ n := Nat.one_lt_pow hn.ne' hp.out.one_lt
+  let : Fact (1 < p ^ n) := ⟨hmod⟩
+  let : NeZero (p ^ n) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
+  have haction := cyclotomicCharacter.spec p σ.toRingEquiv ζ hζ.pow_eq_one
+  rw [AlgEquiv.coe_toRingEquiv] at haction
+  rw [mem_unitsPrincipal_iff_toZModPow, localCyclotomicCharacter_apply p K σ, haction]
+  constructor
+  · intro h
+    apply ZMod.val_injective
+    rw [ZMod.val_one]
+    exact hζ.pow_inj (ZMod.val_lt _) hmod (h.trans (pow_one _).symm)
+  · intro h
+    rw [h, ZMod.val_one, pow_one]
+
+end IsPrimitiveRoot
+
 namespace TauCeti
 
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K]
@@ -67,25 +104,10 @@ of `K` is a principal unit `≡ 1 mod p ^ n`. -/
 theorem localCyclotomicCharacter_mem_unitsPrincipal {n : ℕ}
     (hmu : ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n)) (σ : Field.absoluteGaloisGroup K) :
     localCyclotomicCharacter p K σ ∈ unitsPrincipal p n := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · rw [unitsPrincipal_zero]
-    exact Subgroup.mem_top _
   obtain ⟨ζ, hζ⟩ := hmu
-  -- Every automorphism fixes `ζ`, so it acts on the `p ^ n`-th roots of unity by the exponent `1`.
-  -- A primitive `p ^ n`-th root of unity in `K` with `n > 0` forces `p ≠ 0` in `K`, so the
-  -- algebraic closure has all `p`-power roots of unity and the defining equation applies.
-  have : NeZero (p : K) := ⟨fun h ↦ hζ.neZero'.out (by rw [Nat.cast_pow, h, zero_pow hn.ne'])⟩
   have hξ : IsPrimitiveRoot (algebraMap K (AlgebraicClosure K) ζ) (p ^ n) :=
     hζ.map_of_injective (algebraMap K (AlgebraicClosure K)).injective
-  have hspec := cyclotomicCharacter.spec p (n := n) σ.toRingEquiv
-    (algebraMap K (AlgebraicClosure K) ζ) hξ.pow_eq_one
-  have hmod := ((hξ.isOfFinOrder (pow_ne_zero n hp.out.ne_zero)).pow_eq_pow_iff_modEq).mp
-    (((pow_one _).trans (σ.commutes ζ).symm).trans hspec)
-  rw [← hξ.eq_orderOf] at hmod
-  rw [mem_unitsPrincipal_iff_toZModPow, localCyclotomicCharacter_apply]
-  set c := PadicInt.toZModPow n (cyclotomicCharacter (AlgebraicClosure K) p σ.toRingEquiv : ℤ_[p])
-  rw [← ZMod.natCast_zmod_val c, ← Nat.cast_one (R := ZMod (p ^ n)), ZMod.natCast_eq_natCast_iff]
-  exact hmod.symm
+  exact (hξ.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal σ).mp (σ.commutes ζ)
 
 /-- If `K` contains a primitive `p ^ n`-th root of unity, the image of the cyclotomic character of
 `K` lies in the principal unit group `U^(n) = 1 + p ^ n ℤ_p`. -/
@@ -113,12 +135,8 @@ theorem range_localCyclotomicCharacter_le_unitsPrincipal_iff [NeZero (p : K)] (n
   -- Every automorphism acts on a primitive `p ^ n`-th root of unity `ξ` of the algebraic closure
   -- by the exponent `1`, so it fixes `ξ`.
   obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) (p ^ n)
-  have hfix (σ : Field.absoluteGaloisGroup K) : σ.toRingEquiv ξ = ξ := by
-    have hσ := h ⟨σ, rfl⟩
-    rw [mem_unitsPrincipal_iff_toZModPow, localCyclotomicCharacter_apply] at hσ
-    have hspec := cyclotomicCharacter.spec p σ.toRingEquiv ξ hξ.pow_eq_one
-    rw [hσ, ZMod.val_one_eq_one_mod, hξ.eq_orderOf, pow_mod_orderOf, pow_one] at hspec
-    exact hspec
+  have hfix (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) : σ ξ = ξ :=
+    (hξ.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal σ).mpr (h ⟨σ, rfl⟩)
   -- `ξ` is fixed by every automorphism, so it is purely inseparable over `K`; it is also
   -- separable, as a root of `X ^ p ^ n - 1`, hence it lies in `K`.
   have hperf : ξ ∈ perfectClosure K (AlgebraicClosure K) :=
@@ -218,8 +236,7 @@ private theorem natDegree_minpoly_le_ncard_range [CharZero K]
       (fun a : ℤ_[p]ˣ ↦ ξ ^ (PadicInt.toZModPow n (a : ℤ_[p])).val) ''
         (localCyclotomicCharacter p K).range := by
     intro y hy
-    obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root'
-      (Algebra.IsIntegral.isIntegral (R := K) ξ).isAlgebraic (mem_rootSet.mp hy).2
+    obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root' (K := K) (mem_rootSet.mp hy).2
     let τ : Field.absoluteGaloisGroup K := σ
     refine ⟨localCyclotomicCharacter p K τ, ⟨τ, rfl⟩, ?_⟩
     beta_reduce

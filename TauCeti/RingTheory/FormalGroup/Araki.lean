@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.Typical.Expansion
-import Mathlib.RingTheory.PowerSeries.Expand
 
 /-!
 # Araki coefficients of the p-series
@@ -113,37 +112,9 @@ of the logarithm and `a_i` for the Araki coefficients, this is
 theorem natCast_mul_coeff_log_eq_sum_arakiCoeff [Algebra ℚ R] (hF : F.IsPTypical p) (n : ℕ) :
     (p : R) * coeff (p ^ n) F.log =
       ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log * F.arakiCoeff hp j ^ (p ^ (n - j)) := by
-  let L : F.Curve →+ PowerSeries R := Curve.additiveToPowerSeriesHom.comp F.logHom.mapCurve
-  have hL (γ : F.Curve) : L γ = PowerSeries.subst γ.toPowerSeries F.log := by
-    rw [AddMonoidHom.comp_apply, Curve.additiveToPowerSeriesHom_apply,
-      TauCeti.FormalGroupHom.toPowerSeries_mapCurve, logHom_toPowerSeries]
-  let t := p • F.tautologicalCurve
-  let m (j : ℕ) := F.monomialCurve (p ^ j) (pow_ne_zero j hp.ne_zero) (F.arakiCoeff hp j)
-  have ht : t.toPowerSeries = F.nsmulSeries p := by
-    rw [Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst]
-  have hunit (q : ℕ) (hq : q.Prime) (_ : q ≠ p) : IsUnit (q : R) := by
-    have hu : IsUnit (q : ℚ) := isUnit_iff_ne_zero.mpr (by exact_mod_cast hq.ne_zero)
-    simpa only [map_natCast] using hu.map (algebraMap ℚ R)
-  have h : coeff (p ^ n) (L t) = coeff (p ^ n) (L (∑ j ∈ range (n + 1), m j)) := by
-    simp only [L, AddMonoidHom.comp_apply, Curve.additiveToPowerSeriesHom_apply]
-    apply TauCeti.FormalGroupHom.coeff_mapCurve_congr
-    intro i hi
-    rw [ht]
-    exact F.coeff_nsmulSeries_eq_sum_arakiCoeff hp hF hunit
-      (hi.trans_lt (Nat.pow_lt_pow_right hp.one_lt (Nat.lt_succ_self n)))
-  rw [hL, ht, subst_nsmulSeries_log, map_nsmul, nsmul_eq_mul, map_sum, map_sum] at h
-  refine h.trans (sum_congr rfl fun j hj ↦ ?_)
-  have hjn : j ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hj)
-  have hjp : p ^ j ≠ 0 := pow_ne_zero _ hp.ne_zero
-  have hs : (PowerSeries.expand (p ^ j) hjp
-      (PowerSeries.rescale (F.arakiCoeff hp j) F.log)) =
-      PowerSeries.subst (m j).toPowerSeries F.log := by
-    simp only [PowerSeries.expand_apply, PowerSeries.rescale_eq_subst,
-      PowerSeries.subst_comp_subst_apply (.smul_X' _) (.X_pow hjp), m, toPowerSeries_monomialCurve,
-      PowerSeries.subst_smul (.X_pow hjp), PowerSeries.subst_X (.X_pow hjp)]
-  have hpow : p ^ n = p ^ j * p ^ (n - j) := by rw [← pow_add, Nat.add_sub_of_le hjn]
-  rw [hL, ← hs, hpow, PowerSeries.coeff_expand_mul, PowerSeries.coeff_rescale, mul_comm]
-
+  simpa only [arakiCoeff_eq_pTypicalCoeff, TauCeti.FormalGroupHom.nsmulHom_mapCurve,
+    nsmulHom_toPowerSeries, coeff_one_nsmulSeries] using
+    (F.nsmulHom p).coeff_one_mul_coeff_log_eq_sum_pTypicalCoeff hp.ne_zero hF hF n
 
 /-- **The Araki coefficients are triangular in the logarithm.** Let `F` and `G` be `p`-typical laws
 over a `ℚ`-algebra whose logarithms agree in the degrees `p ^ k` for `k < n`. Then

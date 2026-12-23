@@ -42,6 +42,9 @@ for `Fin n`.
 
 ## Main results
 
+* `Matrix.IsUpperHessenberg.pow_apply_eq_zero`, `Matrix.IsUpperHessenberg.pow_apply_zero`: the
+  entries of `H ^ k` below the `k`-th subdiagonal vanish, and the entry `(k, 0)` is the product of
+  the first `k` subdiagonal entries of `H`.
 * `Matrix.IsUpperTriangular.mul_isUpperHessenberg`,
   `Matrix.IsUpperHessenberg.mul_isUpperTriangular`: products of an upper triangular and an upper
   Hessenberg matrix are upper Hessenberg.
@@ -193,6 +196,49 @@ theorem IsUpperHessenberg.mul_apply_succ {M T : Matrix m m R} (hM : M.IsUpperHes
 
 end Order
 
+section Powers
+
+variable {n : ℕ}
+
+/-- The entries of the `k`-th power of an upper Hessenberg matrix below the `k`-th subdiagonal
+vanish. -/
+theorem IsUpperHessenberg.pow_apply_eq_zero [Semiring R] {H : Matrix (Fin n) (Fin n) R}
+    (hH : H.IsUpperHessenberg) {k : ℕ} {i j : Fin n} (h : (j : ℕ) + k < i) :
+    (H ^ k) i j = 0 := by
+  induction k generalizing i with
+  | zero => rw [pow_zero, one_apply_ne (Fin.ne_of_gt h)]
+  | succ k ih =>
+    rw [pow_succ', Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun a _ ↦ ?_
+    rcases lt_or_ge ((j : ℕ) + k) a with ha | ha
+    · rw [ih ha, mul_zero]
+    · rw [isUpperHessenberg_fin_iff.1 hH i a (by omega), zero_mul]
+
+/-- For an upper Hessenberg matrix `H`, the entry `(j, 0)` of `H ^ j` is the product
+`h₁₀ h₂₁ ⋯ h_(j, j-1)` of the first `j` subdiagonal entries. -/
+theorem IsUpperHessenberg.pow_apply_zero [CommSemiring R]
+    {H : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hH : H.IsUpperHessenberg) (j : Fin (n + 1)) :
+    (H ^ (j : ℕ)) j 0 = ∏ i : Fin (n + 1) with i.val < j.val, H (i + 1) i := by
+  induction j using Fin.induction with
+  | zero => simp
+  | succ k ih =>
+    have hfilter : Finset.univ.filter (fun i : Fin (n + 1) ↦ i.val < k.succ.val) =
+        insert k.castSucc (Finset.univ.filter fun i : Fin (n + 1) ↦ i.val < k.castSucc.val) := by
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff,
+        Fin.val_succ, Fin.val_castSucc]
+      omega
+    rw [hfilter, Finset.prod_insert (by simp), ← ih]
+    simp only [Fin.coeSucc_eq_succ, Fin.val_succ, Fin.val_castSucc]
+    rw [pow_succ', Matrix.mul_apply]
+    refine Finset.sum_eq_single_of_mem _ (Finset.mem_univ _) fun a _ ha ↦ ?_
+    -- only the index `a = k` contributes: `H` vanishes for `a < k`, and `H ^ k` for `a > k`
+    rcases lt_or_gt_of_ne (fun h ↦ ha (Fin.ext h) : a.val ≠ k.castSucc.val) with h | h
+    · rw [isUpperHessenberg_fin_iff.1 hH _ a (by simpa using h), zero_mul]
+    · rw [hH.pow_apply_eq_zero (by simpa using h), mul_zero]
+
+end Powers
+
 /-! ### Unreduced Hessenberg matrices -/
 
 section Unreduced
@@ -328,7 +374,7 @@ theorem IsUnreducedHessenberg.le_rank_add_one {n : ℕ} {M : Matrix (Fin n) (Fin
   cases n with
   | zero => simp
   | succ n =>
-    have h := rank_submatrix_le M Fin.succ Fin.castSucc
+    have h := rank_submatrix_le_of_finite_width M Fin.succ Fin.castSucc
     rw [rank_of_det_ne_zero hM.det_submatrix_succ_castSucc_ne_zero, Fintype.card_fin] at h
     omega
 

@@ -15,6 +15,9 @@ For a finite index type `ι`, the tangent space of the probability simplex on `�
 of the coordinate sum, with the Euclidean structure induced from the coordinate space. Its
 vectors are those of `TauCeti.singleParityCheckCode ℝ ι`. A permutation `σ` of `ι` permutes the
 coordinates of this space by a linear isometry equivalence (`TauCeti.permSimplexTangent σ`).
+
+The open simplex, read in the tangent space by subtracting a vector `c`, is an intersection of open
+half-spaces, so it is convex (`TauCeti.simplexTangent.convex_setOf_forall_add_pos`).
 -/
 
 public noncomputable section
@@ -59,6 +62,11 @@ theorem finrank_simplexTangent :
     finrank_singleParityCheckCode]
 
 variable {ι} in
+/-- With at most one coordinate, the simplex tangent space is trivial. -/
+theorem subsingleton_simplexTangent (h : Fintype.card ι ≤ 1) : Subsingleton (simplexTangent ι) :=
+  finrank_zero_iff.1 (by rw [finrank_simplexTangent]; omega)
+
+variable {ι} in
 /-- With at least three coordinates, the simplex tangent hyperplane has dimension at least two. -/
 theorem two_le_finrank_simplexTangent (h : 3 ≤ Fintype.card ι) :
     2 ≤ finrank ℝ (simplexTangent ι) := by
@@ -66,6 +74,19 @@ theorem two_le_finrank_simplexTangent (h : 3 ≤ Fintype.card ι) :
   omega
 
 variable {ι}
+
+/-- The vectors of the simplex tangent space whose translate by `c` has positive coordinates form a
+convex set. -/
+theorem simplexTangent.convex_setOf_forall_add_pos (c : EuclideanSpace ℝ ι) :
+    Convex ℝ {t : simplexTangent ι | ∀ i, 0 < (t.val + c) i} := by
+  -- The set is an intersection of open half-spaces.
+  let f (i : ι) : simplexTangent ι →ₗ[ℝ] ℝ :=
+    (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).toLinearMap ∘ₗ (simplexTangent ι).subtype
+  have h : {t : simplexTangent ι | ∀ i, 0 < (t.val + c) i} = ⋂ i, {t | -c i < f i t} := by
+    ext t
+    simp [f, neg_lt_iff_pos_add]
+  rw [h]
+  exact convex_iInter fun i => convex_halfSpace_gt (f i).isLinear (-c i)
 
 /-- The permutation of coordinates `z ↦ z ∘ σ⁻¹` by a permutation `σ` of the labels, as a linear
 isometry equivalence of the simplex tangent space `simplexTangent ι`: Mathlib's coordinate

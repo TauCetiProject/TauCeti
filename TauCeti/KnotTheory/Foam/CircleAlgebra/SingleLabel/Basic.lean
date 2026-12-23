@@ -142,6 +142,23 @@ theorem singleLabelPolynomial_coeff (i : ℕ) (hi : i ≤ N) :
       (chernPolynomial (X : Fin N → MvPolynomial (Fin N) R)).coeff (N - i) :=
   partialPolynomial_coeff R N N i hi
 
+/-- The circle polynomial has leading coefficient `1` in degree `N`. -/
+@[simp] theorem singleLabelPolynomial_coeff_self : (singleLabelPolynomial R N).coeff N = 1 := by
+  simp [singleLabelPolynomial_coeff R N N le_rfl]
+
+/-- The coefficient of `x^(N-k)` in the circle polynomial is `(-1)^k e_k`, for `1 ≤ k ≤ N`;
+the variable `i : Fin N` is `e_(i+1)`. -/
+theorem singleLabelPolynomial_coeff_sub_succ (i : Fin N) :
+    (singleLabelPolynomial R N).coeff (N - (i.val + 1)) = (-1) ^ (i.val + 1) * X i := by
+  rw [singleLabelPolynomial_coeff R N _ (Nat.sub_le _ _),
+    Nat.sub_sub_self (Nat.succ_le_of_lt i.isLt), chernPolynomial_coeff_succ]
+
+/-- The circle polynomial has no coefficients above degree `N`. -/
+theorem singleLabelPolynomial_coeff_eq_zero {i : ℕ} (hi : N < i) :
+    (singleLabelPolynomial R N).coeff i = 0 := by
+  nontriviality R
+  exact Polynomial.coeff_eq_zero_of_natDegree_lt (by simpa using hi)
+
 private theorem unique_decorationRelation (hN : 0 < N) :
     uniqueAlgEquiv (MvPolynomial (Fin N) R) (Fin 1) (decorationRelation R N 1 0) =
       Polynomial.C ((-1) ^ (N + 1)) * singleLabelPolynomial R N := by

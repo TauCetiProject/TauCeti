@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriali
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
 import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DimensionShift
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 

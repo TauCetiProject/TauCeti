@@ -117,6 +117,13 @@ noncomputable instance instGradedAlgebraCyclesDeg (h : IsDGAlgebra 𝒜 d) :
     GradedAlgebra h.cyclesDeg :=
   Subalgebra.gradedAlgebra h.isHomogeneous_cycles
 
+/-- The same grading of the cycles, written as `Subalgebra.grading`: the form in which
+`TauCeti.IsDGAlgebra.restrict` grades the cycles of one differential when they are stable under
+another, making them a sub-DG algebra. -/
+noncomputable instance instGradedAlgebraCyclesGrading (h : IsDGAlgebra 𝒜 d) :
+    GradedAlgebra (h.cycles.grading 𝒜) :=
+  Subalgebra.gradedAlgebra h.isHomogeneous_cycles
+
 /-- Every cycle is a sum of homogeneous cycles: the homogeneous components of a cycle are cycles,
 and they add up to it. -/
 theorem iSup_cyclesDeg_eq_top (h : IsDGAlgebra 𝒜 d) : ⨆ p : ℤ, h.cyclesDeg p = ⊤ :=
@@ -207,6 +214,13 @@ of the quotient map onto the cohomology algebra is the ideal of boundaries. -/
 theorem quotientMk_eq_zero_iff (h : IsDGAlgebra 𝒜 d) {z : h.cycles} :
     Ideal.Quotient.mk h.boundaries.asIdeal z = 0 ↔ z ∈ h.boundaries :=
   Ideal.Quotient.eq_zero_iff_mem.trans TwoSidedIdeal.mem_asIdeal
+
+/-- A scalar represents the class of `z` precisely when their difference is a boundary. -/
+theorem algebraMap_eq_quotientMk_iff (h : IsDGAlgebra 𝒜 d) (r : R) (z : h.cycles) :
+    algebraMap R h.Cohomology r = Ideal.Quotient.mk h.boundaries.asIdeal z ↔
+      algebraMap R A r - (z : A) ∈ LinearMap.range d := by
+  rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal,
+    h.mem_boundaries, AddSubgroupClass.coe_sub, Subalgebra.coe_algebraMap]
 
 /-- The class of a differential vanishes in cohomology. -/
 @[simp]
@@ -371,7 +385,7 @@ theorem cohomologyEnd_mul (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d
 theorem cohomologyEnd_zero (h : IsDGAlgebra 𝒜 d) :
     h.cohomologyEnd 0 (fun _ ↦ by simp) = 0 :=
   Ideal.Quotient.addMonoidHom_ext fun z ↦ by
-    simp only [h.cohomologyEnd_mk, AddMonoidHom.zero_apply, ← map_zero (Ideal.Quotient.mk _)]
+    simp only [h.cohomologyEnd_mk, _root_.zero_apply, ← map_zero (Ideal.Quotient.mk _)]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
 /-- `h.cohomologyEnd` is additive in the endomorphism. -/
@@ -380,14 +394,14 @@ theorem cohomologyEnd_add (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
     h.cohomologyEnd (f + g) (fun a ↦ by simp [hf a, hg a]) =
       h.cohomologyEnd f hf + h.cohomologyEnd g hg :=
   Ideal.Quotient.addMonoidHom_ext fun z ↦ by
-    simp only [h.cohomologyEnd_mk, AddMonoidHom.add_apply, ← map_add]
+    simp only [h.cohomologyEnd_mk, _root_.add_apply, ← map_add]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
 /-- `h.cohomologyEnd` respects negation of the endomorphism. -/
 theorem cohomologyEnd_neg (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a)) :
     h.cohomologyEnd (-f) (fun a ↦ by simp [hf a]) = -h.cohomologyEnd f hf :=
   Ideal.Quotient.addMonoidHom_ext fun z ↦ by
-    simp only [h.cohomologyEnd_mk, AddMonoidHom.neg_apply, ← map_neg (Ideal.Quotient.mk _)]
+    simp only [h.cohomologyEnd_mk, neg_apply, ← map_neg (Ideal.Quotient.mk _)]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
 /-- `h.cohomologyEnd` respects subtraction of endomorphisms. -/
@@ -396,7 +410,7 @@ theorem cohomologyEnd_sub (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
     h.cohomologyEnd (f - g) (fun a ↦ by simp [hf a, hg a]) =
       h.cohomologyEnd f hf - h.cohomologyEnd g hg :=
   Ideal.Quotient.addMonoidHom_ext fun z ↦ by
-    simp only [h.cohomologyEnd_mk, AddMonoidHom.sub_apply, ← map_sub (Ideal.Quotient.mk _)]
+    simp only [h.cohomologyEnd_mk, _root_.sub_apply, ← map_sub (Ideal.Quotient.mk _)]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
 /-- `h.cohomologyEnd` maps the identity endomorphism to the identity. -/

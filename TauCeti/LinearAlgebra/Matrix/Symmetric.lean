@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Algebra.Star.Pi
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Data.Sym.Card
 import Mathlib.Tactic.Linarith
@@ -112,6 +113,9 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
   parametrized by the functions on `Sym2 n`.
 * `Matrix.dotProduct_mulVec_star_mulVec`: a star-invariant congruence `Jᵀ * G * J = H` with `H`
   symmetric preserves the star-bilinear pairing.
+* `Matrix.exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq`: for a
+  congruence `Jᵀ * G' * J = G` with `G'` symmetric, pairing with `v` through `G' * J` is the
+  Hermitian product with a vector of the same norm.
 -/
 
 public section
@@ -626,5 +630,37 @@ theorem dotProduct_mulVec_star_mulVec {m n R : Type*} [Fintype m] [Fintype n]
     _ = star v ⬝ᵥ H *ᵥ v := by
       rw [hG]
       exact hH.dotProduct_mulVec_comm ..
+
+/-- For a congruence `Jᵀ * G' * J = G` with `G'` symmetric and a ring homomorphism `φ : R →+* S`
+into a commutative star semiring with `star (φ x) = φ x`, every `v` admits `v'` with
+`star v' ⬝ᵥ G'.map φ *ᵥ v' = star v ⬝ᵥ G.map φ *ᵥ v` and
+`u ⬝ᵥ (G' * J).map φ *ᵥ v = star v' ⬝ᵥ G'.map φ *ᵥ u` for all `u`: pairing with `v` through `J` is
+the Hermitian product with a vector of the same norm. Adapted from the Hermitian step of
+`New.exists_isDualPairing_of_isHCParam` in `src/Lib/GLn/Dual.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean). -/
+theorem exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq
+    {ι κ R S : Type*} [Fintype ι] [Fintype κ] [CommSemiring R] [CommSemiring S] [StarRing S]
+    (φ : R →+* S) (hφ : ∀ x, star (φ x) = φ x) {G' : Matrix κ κ R} {G : Matrix ι ι R}
+    (hG' : G'.IsSymm) {J : Matrix κ ι R} (hG : Jᵀ * G' * J = G) (v : ι → S) :
+    ∃ v' : κ → S,
+      star v' ⬝ᵥ G'.map φ *ᵥ v' = star v ⬝ᵥ G.map φ *ᵥ v ∧
+      ∀ u : κ → S, u ⬝ᵥ (G' * J).map φ *ᵥ v = star v' ⬝ᵥ G'.map φ *ᵥ u := by
+  have hJstar : (J.map φ).map star = J.map φ := by ext i j; simp [hφ]
+  have hGS : (J.map φ)ᵀ * G'.map φ * J.map φ = G.map φ := by
+    rw [← hG, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map]
+  have hGsymm : G.IsSymm := hG ▸ by simpa only [transpose_transpose] using hG'.mul_mul_transpose Jᵀ
+  refine ⟨star (J.map φ *ᵥ v), ?_, fun u ↦ ?_⟩
+  · rw [star_star]
+    exact dotProduct_mulVec_star_mulVec hJstar hGS (hGsymm.map φ) v
+  · rw [star_star, Matrix.map_mul, ← Matrix.mulVec_mulVec]
+    exact (hG'.map φ).dotProduct_mulVec_comm ..
+
+/-- A symmetric matrix gives the same weighted sum after transposing the entries it weights. -/
+theorem IsSymm.sum_mul_swap {ι R : Type*} [AddCommMonoid R] [Mul R]
+    {A : Matrix ι ι R} (hA : A.IsSymm) (s : Finset ι) (F : ι → ι → R) :
+    (∑ k ∈ s, ∑ l ∈ s, A k l * F l k) = ∑ k ∈ s, ∑ l ∈ s, A k l * F k l := by
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by rw [hA.apply]
 
 end Matrix

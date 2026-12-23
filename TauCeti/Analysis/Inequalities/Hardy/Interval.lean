@@ -33,7 +33,9 @@ Unlike `TauCeti.hardy_deriv_le` on `(0, ∞)`, only absolute continuity on the c
 
 ## Main results
 
-* `TauCeti.hardy_deriv_Ioc_le`: Hardy's inequality on `(0, a]`, in `ℝ≥0∞`.
+* `TauCeti.hardy_deriv_Ioc_le`: Hardy's inequality on `(0, a]`, in `ℝ≥0∞`;
+  `TauCeti.hardy_deriv_Ioc_sub_le` is the same on `(b, a]` with `b ≥ 0` for the increment
+  `F(x) - F(b)`.
 * `TauCeti.hardy_integrableOn_Ioc_div_sq` and `TauCeti.hardy_setIntegral_Ioc_div_sq_le`: for
   real `f` with `f'²` integrable on `(0, a]`, the function `(f(x) / x)²` is integrable there and
   `∫₀^a (f(x) / x)² dx ≤ 4 ∫₀^a f'(x)² dx`.
@@ -72,6 +74,35 @@ section Deriv
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
+/-- **Hardy's inequality on a bounded interval for an increment** (Hardy–Littlewood–Pólya,
+Theorem 327): for `p > 1`, `b ≥ 0` and `F` absolutely continuous on `[b, a]`,
+`∫_b^a (‖F(x) - F(b)‖ / x)^p dx ≤ (p / (p - 1))^p ∫_b^a ‖F'(x)‖^p dx`. -/
+theorem hardy_deriv_Ioc_sub_le {p : ℝ} (hp : 1 < p) {a b : ℝ} (hb : 0 ≤ b) {F : ℝ → E}
+    (hF : AbsolutelyContinuousOnInterval F b a) :
+    ∫⁻ x in Ioc b a, (‖F x - F b‖ₑ / ENNReal.ofReal x) ^ p ≤
+      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioc b a, ‖deriv F x‖ₑ ^ p := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  -- Hardy's inequality on `(0, ∞)` for `‖F'‖` cut off outside `(b, a]`.
+  set g : ℝ → ℝ≥0∞ := (Ioc b a).indicator fun t ↦ ‖deriv F t‖ₑ with hg
+  have h := hardy_le hp (f := g)
+    ((aestronglyMeasurable_deriv F _).eNorm.indicator measurableSet_Ioc)
+  have hgp : (fun x ↦ g x ^ p) = (Ioc b a).indicator fun x ↦ ‖deriv F x‖ₑ ^ p := by
+    ext x
+    by_cases hx : x ∈ Ioc b a <;> simp [hg, hx, ENNReal.zero_rpow_of_pos hp0]
+  have hsub : Ioc b a ⊆ Ioi 0 := Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi hb)
+  rw [hgp, setLIntegral_indicator measurableSet_Ioc, inter_eq_left.2 hsub] at h
+  refine le_trans ?_ ((lintegral_mono_set hsub).trans h)
+  refine setLIntegral_mono' measurableSet_Ioc fun x hx ↦ ?_
+  -- On `(b, a]`, `‖F x - F b‖ ≤ ∫_b^x ‖F'‖`, and `∫_b^x ‖F'‖ = ∫_b^x g ≤ ∫_0^x g`.
+  have hFx : ‖F x - F b‖ₑ ≤ ∫⁻ t in Ioc 0 x, g t := by
+    have h' := (hF.mono (uIcc_subset_uIcc_left (Ioc_subset_Icc_self.trans Icc_subset_uIcc
+      hx))).eNorm_sub_le_lintegral_deriv
+    rw [uIcc_of_le hx.1.le, ← restrict_Ioc_eq_restrict_Icc] at h'
+    refine h'.trans (le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_)
+      (lintegral_mono_set (Ioc_subset_Ioc_left hb)))
+    rw [hg, indicator_of_mem (Ioc_subset_Ioc_right hx.2 ht)]
+  gcongr
+
 /-- **Hardy's inequality on a bounded interval** (Hardy–Littlewood–Pólya, Theorem 327): for
 `p > 1` and `F` absolutely continuous on `[0, a]` with `F(0) = 0`,
 `∫₀^a (‖F(x)‖ / x)^p dx ≤ (p / (p - 1))^p ∫₀^a ‖F'(x)‖^p dx`. -/
@@ -79,27 +110,7 @@ theorem hardy_deriv_Ioc_le {p : ℝ} (hp : 1 < p) {a : ℝ} {F : ℝ → E}
     (hF : AbsolutelyContinuousOnInterval F 0 a) (hF0 : F 0 = 0) :
     ∫⁻ x in Ioc 0 a, (‖F x‖ₑ / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioc 0 a, ‖deriv F x‖ₑ ^ p := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  -- Hardy's inequality on `(0, ∞)` for `‖F'‖` cut off outside `(0, a]`.
-  set g : ℝ → ℝ≥0∞ := (Ioc 0 a).indicator fun t ↦ ‖deriv F t‖ₑ with hg
-  have h := hardy_le hp (f := g)
-    ((aestronglyMeasurable_deriv F _).eNorm.indicator measurableSet_Ioc)
-  have hgp : (fun x ↦ g x ^ p) = (Ioc 0 a).indicator fun x ↦ ‖deriv F x‖ₑ ^ p := by
-    ext x
-    by_cases hx : x ∈ Ioc 0 a <;> simp [hg, hx, ENNReal.zero_rpow_of_pos hp0]
-  rw [hgp, setLIntegral_indicator measurableSet_Ioc,
-    inter_eq_left.2 Ioc_subset_Ioi_self] at h
-  refine le_trans ?_ ((lintegral_mono_set fun x (hx : x ∈ Ioc 0 a) ↦ hx.1).trans h)
-  refine setLIntegral_mono' measurableSet_Ioc fun x hx ↦ ?_
-  -- On `(0, a]`, `‖F x‖ ≤ ∫₀ˣ ‖F'‖`, and `∫₀ˣ ‖F'‖ = ∫₀ˣ g`.
-  have hFx : ‖F x‖ₑ ≤ ∫⁻ t in Ioc 0 x, g t := by
-    have hsub : uIcc 0 x ⊆ uIcc 0 a := uIcc_subset_uIcc_left (Ioc_subset_Icc_self.trans
-      Icc_subset_uIcc hx)
-    have h' := (hF.mono hsub).eNorm_sub_le_lintegral_deriv
-    rw [hF0, sub_zero, uIcc_of_le hx.1.le, ← restrict_Ioc_eq_restrict_Icc] at h'
-    refine h'.trans_eq (setLIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_)
-    rw [hg, indicator_of_mem (Ioc_subset_Ioc_right hx.2 ht)]
-  gcongr
+  simpa only [hF0, sub_zero] using hardy_deriv_Ioc_sub_le hp le_rfl hF
 
 end Deriv
 

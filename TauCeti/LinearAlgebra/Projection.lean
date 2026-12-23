@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Projections onto the summands of an internal direct sum
@@ -37,6 +39,8 @@ remains injective.
 
 * `TauCeti.internalProjection`: the projection of `M` onto the summand `Q i` of an internal direct
   sum decomposition, as a linear map `M →ₗ[A] Q i`.
+* `LinearMap.IsProj.fixedSubmoduleLcompEquiv`: for a projection `p` onto `N`, the linear maps `f`
+  with `f ∘ₗ p = f` are the linear maps on `N`.
 
 ## Main results
 
@@ -55,12 +59,16 @@ remains injective.
   summands commutes with the projections.
 * `Submodule.apply_eq_sum_repr_projectionOnto`: a linear map vanishing on `F₀` is determined by
   its values on a basis of a complement of `F₀`.
+* `LinearMap.isCompl_span_singleton_ker`: if `f v = 1`, then `R ∙ v` and `ker f` are
+  complementary.
 * `Submodule.projection_ker_span_singleton_apply`: the projection onto the kernel of a linear
   form `f` along a vector `v` with `f v = 1` is `w ↦ w - f w • v`.
 * `Submodule.exists_projection_eq_smul`: projecting onto a line `R ∙ r` along the kernel of a
   linear form `f` gives `c • r` with `f w = c * f r`.
 * `Submodule.comap_subtype_le_map_projectionOnto`: the part of a submodule `N` lying in `F₀` lies
   in the projection of `N` onto `F₀`.
+* `LinearMap.apply_linearProjOfIsCompl`: composed with the injection `i`, the projection
+  `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
 
@@ -72,6 +80,21 @@ here needs; `DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top` conve
 -/
 
 public section
+
+section
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- If a linear functional `f` takes the value one at `v`, then the line `R ∙ v` and the kernel
+of `f` are complementary submodules: every vector `x` is `f x • v` plus a vector of the kernel. -/
+theorem LinearMap.isCompl_span_singleton_ker {f : M →ₗ[R] R} {v : M} (hf : f v = 1) :
+    IsCompl (R ∙ v) (LinearMap.ker f) := by
+  rw [← LinearMap.range_toSpanSingleton]
+  apply LinearMap.isCompl_range_ker_of_leftInverse
+  intro r
+  simp [hf]
+
+end
 
 namespace TauCeti
 
@@ -276,3 +299,69 @@ theorem comap_subtype_le_map_projectionOnto {S : Type*} [Semiring S] [Module S R
   fun z hz ↦ ⟨z, hz, by simp⟩
 
 end Submodule
+
+/-- A functional normalized at a generator of a kernel splits off the kernel whenever
+subtracting the corresponding multiple sends each vector of `S` into `P`. -/
+theorem Submodule.isCompl_comap_ker_of_sub_smul_mem
+    {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
+    {S : Submodule R M} (f : S →ₗ[R] N) {v : M} (hv : v ∈ S)
+    (hz : ∀ x : S, f x = 0 ↔ (x : M) ∈ R ∙ v)
+    (P : Submodule R M) (φ : M →ₗ[R] R) (hφ : φ v = 1)
+    (hker : P ≤ LinearMap.ker φ) (hproj : ∀ u : S, (u : M) - φ u • v ∈ P) :
+    IsCompl (P.comap S.subtype) (LinearMap.ker f) := by
+  refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
+  · obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp ((hz x).mp (LinearMap.mem_ker.mp hx0))
+    have h0 : φ (x : M) = 0 := LinearMap.mem_ker.mp (hker (by simpa using hx))
+    rw [← hk, map_smul, smul_eq_mul, hφ, mul_one] at h0
+    rw [h0, zero_smul] at hk
+    exact Subtype.ext hk.symm
+  · refine eq_top_iff.mpr fun u _ ↦ Submodule.mem_sup.mpr
+      ⟨u - φ u • ⟨v, hv⟩, by simpa using hproj u, φ u • ⟨v, hv⟩, ?_, sub_add_cancel _ _⟩
+    exact LinearMap.mem_ker.mpr ((hz _).mpr (Submodule.mem_span_singleton.mpr ⟨φ u, by simp⟩))
+
+namespace LinearMap.IsProj
+
+variable {A M D : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M] [AddCommMonoid D]
+  [Module A D] {N : Submodule A M} {p : M →ₗ[A] M}
+
+/-- Let `p` be a projection onto a submodule `N`. Restriction to `N` identifies the linear maps `f`
+on `M` with `f ∘ₗ p = f` with the linear maps on `N`. -/
+def fixedSubmoduleLcompEquiv (hp : IsProj N p) :
+    (LinearMap.lcomp A D p).fixedSubmodule ≃ₗ[A] (N →ₗ[A] D) where
+  toFun f := f.val ∘ₗ N.subtype
+  invFun l := ⟨l ∘ₗ hp.codRestrict, LinearMap.mem_fixedSubmodule_iff.2 <| LinearMap.ext fun x ↦
+    congrArg l (Subtype.ext (hp.map_id (p x) (hp.map_mem x)))⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv f := Subtype.ext <| LinearMap.ext fun x ↦
+    LinearMap.congr_fun (LinearMap.mem_fixedSubmodule_iff.1 f.property) x
+  right_inv l := LinearMap.ext fun x ↦ congrArg l (hp.codRestrict_apply_cod x)
+
+/-- The equivalence restricts a map to `N`. -/
+@[simp]
+theorem fixedSubmoduleLcompEquiv_apply (hp : IsProj N p)
+    (f : (LinearMap.lcomp A D p).fixedSubmodule) (x : N) :
+    hp.fixedSubmoduleLcompEquiv f x = f.val x :=
+  (rfl)
+
+/-- The inverse equivalence composes a map on `N` with the projection. -/
+@[simp]
+theorem coe_fixedSubmoduleLcompEquiv_symm_apply (hp : IsProj N p) (l : N →ₗ[A] D) :
+    (hp.fixedSubmoduleLcompEquiv.symm l : M →ₗ[A] D) = l ∘ₗ hp.codRestrict :=
+  (rfl)
+
+end LinearMap.IsProj
+
+namespace LinearMap
+
+variable {R : Type u} {V : Type v} {F : Type w} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup F] [Module R F]
+
+/-- Composed with the injection `i`, the projection `linearProjOfIsCompl q i` onto the domain of
+`i` along `q` is the projection onto the range of `i` along `q`. -/
+theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : Function.Injective i)
+    (h : IsCompl (range i) q) (x : V) :
+    i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x :=
+  congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
+
+end LinearMap

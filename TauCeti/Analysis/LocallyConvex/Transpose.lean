@@ -10,10 +10,9 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import Mathlib.Analysis.LocallyConvex.HahnBanach
-import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Topology.Algebra.Group.Baire
-import TauCeti.Topology.Algebra.OpenMapping.Henkel
+import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Ranges of strong transposes
@@ -22,12 +21,16 @@ The strong transpose of a continuous linear map is given by precomposition. Its 
 annihilates the kernel of the original map. Under completeness and first-countability hypotheses
 and with a Hausdorff polynormable codomain, a closed range gives equality with the annihilator
 by open mapping and Hahn–Banach. This gives the forward direction of closed-range transposition.
-A dense range gives injectivity of the transpose.
+A dense range gives injectivity of the transpose, and a right inverse `j` of `T` separates the
+range of the transpose from every span of functionals vanishing on the image of `j`.
 
 ## Main declarations
 
+* `ContinuousLinearMap.coe_range_precomp`
 * `ContinuousLinearMap.range_precomp_le_orthogonalBilin_ker`
+* `ContinuousLinearMap.range_precomp_le_ker_precomp`
 * `ContinuousLinearMap.injective_precomp_of_denseRange`
+* `ContinuousLinearMap.disjoint_range_precomp_span`
 * `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`
 -/
 
@@ -44,6 +47,13 @@ section Algebraic
 variable [NormedField 𝕜] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
   [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
 
+/-- The range of the transpose `precomp 𝕜 T` on strong duals, as a set, consists of the
+compositions `b ∘ T`. -/
+theorem coe_range_precomp (T : E →L[𝕜] F) :
+    ((precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range : Set (StrongDual 𝕜 E)) =
+      range fun b : StrongDual 𝕜 F ↦ b.comp T :=
+  (rfl)
+
 /-- The range of the adjoint annihilates the kernel. -/
 theorem range_precomp_le_orthogonalBilin_ker (T : E →L[𝕜] F) :
     (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range ≤
@@ -51,11 +61,39 @@ theorem range_precomp_le_orthogonalBilin_ker (T : E →L[𝕜] F) :
   rintro _ ⟨g, rfl⟩ x hx
   simp_all
 
+/-- The transpose of a complex is a complex: if `T ∘ S = 0`, then every functional `b ∘ T`
+vanishes on the range of `S`. -/
+theorem range_precomp_le_ker_precomp {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+    [Module 𝕜 G] {S : G →L[𝕜] E} {T : E →L[𝕜] F} (h : T.comp S = 0) :
+    LinearMap.range (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).toLinearMap ≤
+      LinearMap.ker (precomp 𝕜 S : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 G).toLinearMap := by
+  rintro _ ⟨b, rfl⟩
+  simp [comp_assoc, h]
+
 /-- If `T` has dense range, then its transpose `precomp 𝕜 T` on strong duals is injective. -/
 theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T) :
     Injective (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) :=
   fun f g hfg ↦ DFunLike.coe_injective <|
     hT.equalizer f.continuous g.continuous (funext fun x ↦ DFunLike.congr_fun hfg x)
+
+/-- If `j : F → E` is a right inverse of `T`, the range of the transpose `precomp 𝕜 T` meets the
+span of any set `s` of functionals vanishing on the image of `j` trivially: every element of the
+span vanishes on the image of `j`, and `b ∘ T` vanishes there only for `b = 0`. -/
+theorem disjoint_range_precomp_span {T : E →L[𝕜] F} {j : F → E} (hj : ∀ y, T (j y) = y)
+    {s : Set (StrongDual 𝕜 E)} (hs : ∀ ψ ∈ s, ∀ y, ψ (j y) = 0) :
+    Disjoint (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range (Submodule.span 𝕜 s) := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨b, rfl⟩ hb
+  have hv (y : F) : ∀ ψ ∈ Submodule.span 𝕜 s, ψ (j y) = 0 := by
+    intro ψ hψ
+    induction hψ using Submodule.span_induction with
+    | mem x hx => exact hs x hx y
+    | zero => simp
+    | add x y _ _ hx hy => simp [hx, hy]
+    | smul c x _ hx => simp [hx]
+  have hb0 : b = 0 := ContinuousLinearMap.ext fun y ↦ by
+    simpa [hj] using hv y _ hb
+  simp [hb0]
 
 end Algebraic
 
@@ -77,19 +115,13 @@ theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
   refine le_antisymm T.range_precomp_le_orthogonalBilin_ker fun φ hφ ↦ ?_
   let M := LinearMap.range T.toLinearMap
   have : CompleteSpace M := hT.completeSpace_coe
-  have : IsUniformAddGroup M :=
-    isUniformEmbedding_subtypeVal.isUniformInducing.isUniformAddGroup M.subtype
   have : (𝓝 (0 : M)).IsCountablyGenerated := by
     rw [nhds_induced]
     exact Filter.comap.isCountablyGenerated _ _
-  have : BaireSpace M := TauCeti.baireSpace_of_complete_isUniformAddGroup
   have := TauCeti.NormedRing.IsTate.of_nontriviallyNormedField 𝕜
   let T₀ : E →L[𝕜] M := T.rangeRestrict
   have hT₀_surj : Function.Surjective T₀ := T.toLinearMap.surjective_rangeRestrict
-  have hT₀_quot : IsQuotientMap T₀ :=
-    TauCeti.HasZeroSequenceOfUnits.isQuotientMap T₀ hT₀_surj
-      T₀.continuous.continuousAt fun x ↦
-        (continuous_smul.comp (continuous_id.prodMk continuous_const)).continuousAt
+  have hT₀_quot : IsQuotientMap T₀ := T₀.isQuotientMap_of_hasZeroSequenceOfUnits hT₀_surj
   -- Factor `φ` through the surjective map `T₀` and extend from `M` to `F` by Hahn–Banach.
   have hker : LinearMap.ker T₀.toLinearMap ≤ LinearMap.ker φ.toLinearMap := by
     intro x hx

@@ -29,7 +29,9 @@ every orientation is that of one of its bases (`Orientation.exists_basis_orienta
 (`Module.Basis.orientation_eq_units_smul_singleton_iff`). Moving the vector at position `i` of a
 basis indexed by `Fin (n + 1)` to the front, or the first vector to position `i`, multiplies its
 orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
-`Module.Basis.orientation_reindex_cycleRange_symm`).
+`Module.Basis.orientation_reindex_cycleRange_symm`). A basis read in its own coordinates carries its
+orientation to that of the standard basis of the coordinate space
+(`Module.Basis.orientation_map_equivFun`).
 -/
 
 public section
@@ -106,6 +108,16 @@ theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) R
   rw [Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
     Fin.sign_cycleRange]
   simp
+
+/-- A basis, read in its own coordinates, carries its orientation to the orientation of the
+standard basis of the coordinate space. -/
+theorem orientation_map_equivFun (b : Basis ι R E) :
+    b.orientation.map ι b.equivFun = (Pi.basisFun R ι).orientation := by
+  rw [← b.orientation_map]
+  congr 1
+  refine Basis.eq_of_apply_eq fun i ↦ ?_
+  ext j
+  simp [Pi.single_apply, eq_comm]
 
 end Module.Basis
 

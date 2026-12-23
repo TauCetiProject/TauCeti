@@ -45,28 +45,19 @@ private theorem exists_sign_mul_eq_of_isAcyclic (hs : ∀ i, 0 < s i)
     ∃ ε : K → ℤˣ, ∀ ⦃i j : K⦄, i ≠ j → B i j ≠ 0 →
       (ε i : ℤ) * (ε j : ℤ) = if 0 < A i j then -1 else 1 := by
   let G := diagramGraph B.cartanCompanion
-  let σ : G.Dart → ℤˣ := fun d ↦ if 0 < A d.fst d.snd then -1 else 1
-  have hσ : σ ∈ G.oneCochains ℤˣ := SimpleGraph.mem_oneCochains_iff.mpr fun d ↦ by
-    have hpos : 0 < A d.snd d.fst ↔ 0 < A d.fst d.snd := by
-      rw [← Int.sign_eq_one_iff_pos, ← Int.sign_eq_one_iff_pos, hA.sign_symm hs]
-    simp [σ, hpos]
-  obtain ⟨ε, hε⟩ := SimpleGraph.FirstCohomology.mk_eq_one_iff.mp
-    (hacyc.firstCohomology_mk_eq_one ⟨σ, hσ⟩)
-  refine ⟨ε, fun i j hij hBij ↦ ?_⟩
+  have hsymm : ∀ ⦃i j⦄, G.Adj i j → (¬ 0 < A i j ↔ ¬ 0 < A j i) := by
+    intro i j _
+    rw [← Int.sign_eq_one_iff_pos, ← Int.sign_eq_one_iff_pos, hA.sign_symm hs]
+  obtain ⟨c, hc⟩ := hacyc.exists_bool_eq_iff_of_adj (fun i j ↦ ¬ 0 < A i j) hsymm
+  refine ⟨fun i ↦ if c i then 1 else -1, fun i j hij hBij ↦ ?_⟩
   have hBji : B j i ≠ 0 :=
     (hA.apply_eq_zero_iff hij.symm).not.mp <|
       (hA.apply_eq_zero_iff_symm hs).not.mp <|
         (hA.apply_eq_zero_iff hij).not.mpr hBij
   have hadj : G.Adj i j := by
     simp [G, diagramGraph_adj, hij, hBij, hBji]
-  have hval : ε j / ε i = σ ⟨(i, j), hadj⟩ := by
-    simpa only [SimpleGraph.coboundary_apply] using
-      congrArg (fun c : G.oneCochains ℤˣ ↦ (c : G.Dart → ℤˣ) ⟨(i, j), hadj⟩) hε
-  have hmul : ε i * ε j = σ ⟨(i, j), hadj⟩ := by
-    rwa [div_eq_mul_inv, Int.units_inv_eq_self, mul_comm] at hval
-  rw [← Units.val_mul, hmul]
-  dsimp only [σ]
-  split_ifs <;> simp only [Units.val_neg, Units.val_one]
+  have hcij : 0 < A i j ↔ c i ≠ c j := by rw [ne_eq, hc i j hadj, not_not]
+  cases hi : c i <;> cases hj : c j <;> simp [hcij, hi, hj]
 
 /-- When the diagram of `B` is acyclic, every quasi-Cartan companion `A` of `B` with respect to
 positive weights `s` is entrywise diagonally sign-conjugate to `B.cartanCompanion`. -/

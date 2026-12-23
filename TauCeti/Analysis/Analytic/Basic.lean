@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Analytic.IteratedFDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Analytic.ConvergenceRadius
-import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 
 /-!
 # Basic properties of formal power series on balls and at points
@@ -31,7 +31,10 @@ limits pass to its Taylor terms.
 This file also provides radius exhaustion: if `0 < r` and `f` admits a fixed formal multilinear
 series `p` at `x` on every strictly smaller ball of positive radius `r' < r`, then `f` admits `p`
 on the full ball `eball x r` (`TauCeti.hasFPowerSeriesWithinOnBall_of_forall_lt`,
-`TauCeti.hasFPowerSeriesOnBall_of_forall_lt`).
+`TauCeti.hasFPowerSeriesOnBall_of_forall_lt`). In one variable, over a densely normed field, a
+series `∑ zⁿ • aₙ` that converges to `f (x + z)` at every point `z` of a ball about `0` is a power
+series of `f` on that ball about `x`, with no separate hypothesis on its radius of convergence
+(`TauCeti.hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum`).
 -/
 
 public section
@@ -115,5 +118,18 @@ theorem hasFPowerSeriesOnBall_of_forall_lt {r : ℝ≥0∞} (hr : 0 < r)
   rw [← hasFPowerSeriesWithinOnBall_univ]
   exact hasFPowerSeriesWithinOnBall_of_forall_lt hr fun r' hr' hlt ↦
     (h r' hr' hlt).hasFPowerSeriesWithinOnBall
+
+/-- Over a densely normed field, if `∑ zⁿ • aₙ` converges to `f (x + z)` for every `z` in the ball
+of radius `R > 0` about `0`, then `f` has the power series with coefficients `aₙ` on the ball of
+radius `R` about `x`: pointwise convergence on the ball already bounds the radius of convergence
+from below by `R`. -/
+theorem hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum {𝕜 E : Type*} [DenselyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {a : ℕ → E} {x : 𝕜} {R : ℝ≥0∞}
+    (hR : 0 < R) (h : ∀ z ∈ eball (0 : 𝕜) R, HasSum (fun n ↦ z ^ n • a n) (f (x + z))) :
+    HasFPowerSeriesOnBall f (mkPiRingSeries 𝕜 a) x R where
+  r_le := le_radius_mkPiRingSeries_of_summable a fun z _ hz ↦
+    (h z (mem_eball_zero_iff.2 hz)).summable
+  r_pos := hR
+  hasSum {z} hz := by simpa only [mkPiRingSeries_apply] using h z hz
 
 end TauCeti

@@ -154,7 +154,7 @@ theorem integral_abs_sub_rpow_stableMeasure (hα : α ∈ Ioc 0 2) (hq : 0 < q) 
         rw [hν, probReal_univ,
           charFun_stableMeasure_zero_skew_zero_location_re hα,
           abs_of_pos (mul_pos hspos ht)]
-      _ = _ := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hspos hq hqα
+      _ = _ := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hspos.le hq hqα
   have hbridge := integral_rpow_mul_sub_re_charFun (μ := ν) hq (hqα.trans_le hα.2)
     ((integrable_abs_rpow_stableMeasure_iff hα hβ hq).2 (Or.inr (Or.inr hqα)))
   rw [hdeficit] at hbridge

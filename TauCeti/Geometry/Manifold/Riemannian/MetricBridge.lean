@@ -65,6 +65,8 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
 * `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` and
   `TauCeti.Manifold.locallyLipschitzOn_extChartAt`: forward model-coordinate bounds for
   the induced extended Riemannian distance, including boundary and corner points.
+* `TauCeti.Manifold.locallyLipschitzOn_extChartAt_symm`: the inverse of an extended chart is locally
+  Lipschitz on the chart target, including at boundary and corner points.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -521,6 +523,32 @@ theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianMani
   · rw [lintegral_const, Measure.restrict_apply MeasurableSet.univ]
     simp only [univ_inter, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
     rw [map_sub, ← eDist_eq_eNorm_sub, edist_comm]
+
+/-- The inverse of an extended chart is locally Lipschitz on the chart target, from the norm
+distance of the model space to the extended Riemannian distance. As for the chart itself
+(`TauCeti.Manifold.locallyLipschitzOn_extChartAt`), this holds for any model with corners, including
+at boundary and corner points of the manifold. -/
+theorem locallyLipschitzOn_extChartAt_symm [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (x : M) :
+    LocallyLipschitzOn (extChartAt I x).target (extChartAt I x).symm := by
+  intro z hz
+  let q := (extChartAt I x).symm z
+  -- Near `q` the distance is controlled by the coordinates at `q`, which are a `C¹` function of
+  -- those at `x`.
+  obtain ⟨U, hU, hqU, h⟩ :=
+    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) q one_lt_two
+  let T := (trivializationAt E (fun w : M ↦ TangentSpace I w) q).symmL ℝ q
+  have he : ContDiffWithinAt ℝ 1 (extChartAt I q ∘ (extChartAt I x).symm) (range I) z :=
+    contDiffWithinAt_ext_coord_change q x (by
+      rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
+      exact ⟨hz, mem_extChartAt_source q⟩)
+  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith I.convex_range
+  refine ⟨2 * (‖T‖₊ * L), (extChartAt I x).symm ⁻¹' U ∩ W,
+    inter_mem ((continuousOn_extChartAt_symm x z hz) (hU.mem_nhds hqU))
+      (nhdsWithin_mono z (extChartAt_target_subset_range x) hW), fun a ha b hb ↦ ?_⟩
+  refine (h _ ha.1 _ hb.1).trans ?_
+  rw [ENNReal.coe_mul, mul_assoc]
+  exact mul_le_mul_right (T.lipschitzWith.comp_lipschitzOnWith hL ha.2 hb.2) _
 
 /-- For every `r > 1`, on an open neighborhood of the chart center inside the chart source, the
 chart taking values in the tangent space at the center is `r`-Lipschitz, and it has a left inverse

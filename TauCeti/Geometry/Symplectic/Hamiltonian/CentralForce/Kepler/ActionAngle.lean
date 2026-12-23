@@ -18,15 +18,16 @@ A particle of mass `m > 0` in a plane `V`, with orthonormal basis `b`, moving in
 Kepler potential `-κ / r`, `κ > 0`, has the energy `H(q, p) = ‖p‖² / (2m) - κ / ‖q‖` and the
 angular momentum `L(q, p) = q₁p₂ - q₂p₁`. Over every open set `U` of regular bound values
 `(E, ℓ)`, `ℓ ≠ 0` and `-m κ² / (2 ℓ²) < E < 0`, the map `F = (H, L)` is a regular Lagrangian torus
-fibration (`TauCeti.isLagrangianTorusFibration_centralForceEnergyMomentum_kepler`), and its period
-lattice is spanned by `2π dI_r` and `2π dℓ` (`TauCeti.periodLattice_kepler_eq_closure_fderiv`),
-where `I_r = κ √(m / (-2E)) - |ℓ|` is the radial action and `I_θ = ℓ` the signed angular action.
+fibration (`TauCeti.isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler`), and its
+period lattice is spanned by `2π dI_r` and `2π dℓ`
+(`TauCeti.periodLattice_kepler_eq_closure_fderiv`), where `I_r = κ √(m / (-2E)) - |ℓ|` is the
+radial action and `I_θ = ℓ` the signed angular action.
 
 This file shows that these actions are the actions of **global action–angle coordinates**: there
 is an injective local diffeomorphism `Φ` from the states over `U` into the cotangent bundle
 `T*T²` of the torus `T² = (ℝ / 2πℤ)²` which pulls the canonical symplectic form back to the
 standard symplectic form, and whose actions are `(I_r, I_θ)`
-(`TauCeti.exists_injective_actionAngle_centralForceEnergyMomentum_kepler`). This holds over the
+(`TauCeti.exists_injective_actionAngle_centralForceEnergyMomentumMap_kepler`). This holds over the
 whole set of regular bound values, across both of its components `ℓ > 0` and `ℓ < 0`, and in
 particular over each of them.
 
@@ -42,7 +43,7 @@ checked as follows.
 * **A Lagrangian section.** The *pericentre state* (`TauCeti.keplerPeriapsisState`)
   `s(E, ℓ) = (r₋ b₀, (ℓ / r₋) b₁)`, for the pericentre radius `r₋` of `(E, ℓ)`
   (`TauCeti.keplerPeriapsisRadius`), has energy `E` and angular momentum `ℓ`
-  (`TauCeti.centralForceEnergyMomentum_keplerPeriapsisState`). Its position stays on the line of
+  (`TauCeti.centralForceEnergyMomentumMap_keplerPeriapsisState`). Its position stays on the line of
   `b₀` and its momentum on the line of `b₁`, and these lines are orthogonal, so the standard
   symplectic form `⟪q, p'⟫ - ⟪p, q'⟫` vanishes on any two of its tangent vectors: `s` is a smooth
   Lagrangian section of `F` over `U`, so the Lagrangian class of the fibration vanishes.
@@ -54,15 +55,15 @@ checked as follows.
 
 ## Main results
 
-* `TauCeti.centralForceEnergyMomentum_keplerPeriapsisState`: the pericentre state has the
+* `TauCeti.centralForceEnergyMomentumMap_keplerPeriapsisState`: the pericentre state has the
   prescribed energy and angular momentum.
 * `TauCeti.contDiffAt_keplerPeriapsisState`,
   `TauCeti.stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero`: on the regular bound values the
   pericentre state is smooth, and everywhere the standard symplectic form vanishes on its tangent
   vectors.
-* `TauCeti.exists_lagrangian_section_centralForceEnergyMomentum_kepler`: the pericentre states form
-  a smooth Lagrangian section of the bound Kepler fibration.
-* `TauCeti.exists_injective_actionAngle_centralForceEnergyMomentum_kepler`: global action–angle
+* `TauCeti.exists_lagrangian_section_centralForceEnergyMomentumMap_kepler`: the pericentre states
+  form a smooth Lagrangian section of the bound Kepler fibration.
+* `TauCeti.exists_injective_actionAngle_centralForceEnergyMomentumMap_kepler`: global action–angle
   coordinates of the bound Kepler problem, with actions `(I_r, I_θ)`.
 
 ## References
@@ -92,7 +93,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 `c = (E, ℓ)`: the state `(r₋ b₀, (ℓ / r₋) b₁)` at the pericentre radius
 `r₋ = TauCeti.keplerPeriapsisRadius m κ ℓ E`, with position along `b₀` and momentum along `b₁`.
 For a bound value it has energy `E` and angular momentum `ℓ`
-(`TauCeti.centralForceEnergyMomentum_keplerPeriapsisState`). -/
+(`TauCeti.centralForceEnergyMomentumMap_keplerPeriapsisState`). -/
 def keplerPeriapsisState (m κ : ℝ) (c : Fin 2 → ℝ) : V × V :=
   (keplerPeriapsisRadius m κ (c 1) (c 0) • b 0,
     (c 1 / keplerPeriapsisRadius m κ (c 1) (c 0)) • b 1)
@@ -121,9 +122,9 @@ value `c = (E, ℓ)` with `ℓ ≠ 0` and `-m κ² / (2 ℓ²) ≤ E < 0`, the s
 `(r₋ b₀, (ℓ / r₋) b₁)` has energy `E` and angular momentum `ℓ`: its angular momentum is
 `r₋ (ℓ / r₋) = ℓ`, and its energy is the effective potential `ℓ² / (2 m r₋²) - κ / r₋`, which
 takes the value `E` at the turning radius `r₋`. -/
-theorem centralForceEnergyMomentum_keplerPeriapsisState (hm : 0 < m) (hκ : 0 < κ)
+theorem centralForceEnergyMomentumMap_keplerPeriapsisState (hm : 0 < m) (hκ : 0 < κ)
     {c : Fin 2 → ℝ} (hℓ : c 1 ≠ 0) (hmin : -(m * κ ^ 2) / (2 * c 1 ^ 2) ≤ c 0) (hE : c 0 < 0) :
-    centralForceEnergyMomentum b m (fun r ↦ -κ / r) (keplerPeriapsisState b m κ c) = c := by
+    centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) (keplerPeriapsisState b m κ c) = c := by
   set r := keplerPeriapsisRadius m κ (c 1) (c 0) with hr
   have hr0 : 0 < r := (kepler_turningRadii_pos_le hm hκ hℓ hmin hE).1
   have hV : effectivePotential m (c 1) (fun r ↦ -κ / r) r = c 0 :=
@@ -133,7 +134,7 @@ theorem centralForceEnergyMomentum_keplerPeriapsisState (hm : 0 < m) (hκ : 0 < 
   fin_cases i
   · -- The energy is the effective potential at the radius `r₋`.
     rw [effectivePotential_apply] at hV
-    simp only [Fin.zero_eta, Fin.isValue, centralForceEnergyMomentum_zero,
+    simp only [Fin.zero_eta, Fin.isValue, centralForceEnergyMomentumMap_zero,
       centralForceHamiltonian_apply, keplerPeriapsisState_fst, keplerPeriapsisState_snd, ← hr,
       norm_smul, OrthonormalBasis.norm_eq_one, mul_one, norm_div, Real.norm_eq_abs, abs_of_pos hr0]
     rw [← hV, div_pow, sq_abs]
@@ -202,26 +203,26 @@ set of regular bound values. The pericentre states `c ↦ (r₋ b₀, (ℓ / r�
 `s` of the energy–momentum map `(H, L)` over `U`, from `U` to the states off the collision set lying
 over `U`, along which the standard symplectic form pulls back to zero. So the Lagrangian class of
 the Lagrangian torus fibration `(H, L)` over `U` vanishes. -/
-theorem exists_lagrangian_section_centralForceEnergyMomentum_kepler (hm : 0 < m) (hκ : 0 < κ)
+theorem exists_lagrangian_section_centralForceEnergyMomentumMap_kepler (hm : 0 < m) (hκ : 0 < κ)
     {U : Opens (Fin 2 → ℝ)} (hU : U ≤ keplerBoundRegularValues m κ) :
-    ∃ (s : U → U.comap ⟨centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+    ∃ (s : U → U.comap ⟨centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
           (Subtype.val : puncturedPhaseSpace V → V × V),
-          (isIntegrableSystem_centralForceEnergyMomentum b hm.ne'
+          (isIntegrableSystem_centralForceEnergyMomentumMap b hm.ne'
             (contDiffOn_kepler_potential κ)).contMDiff.continuous⟩)
       (hs : ContMDiff 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, V × V) ∞ s),
-      (∀ c, centralForceEnergyMomentum b m (fun r ↦ -κ / r)
+      (∀ c, centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)
           ((s c : puncturedPhaseSpace V) : V × V) = c) ∧
         SmoothForm.mpullback s hs (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
           (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
             (stdSymplecticForm (V := V)).constSmooth)) = 0 := by
   have hval (c : U) := mem_keplerBoundRegularValues.1 (hU c.property)
-  have hF (c : U) : centralForceEnergyMomentum b m (fun r ↦ -κ / r)
+  have hF (c : U) : centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)
       (keplerPeriapsisState b m κ c) = c :=
-    centralForceEnergyMomentum_keplerPeriapsisState b hm hκ (hval c).1 (hval c).2.1.le
+    centralForceEnergyMomentumMap_keplerPeriapsisState b hm hκ (hval c).1 (hval c).2.1.le
       (hval c).2.2
-  set s : U → U.comap ⟨centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+  set s : U → U.comap ⟨centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
       (Subtype.val : puncturedPhaseSpace V → V × V),
-      (isIntegrableSystem_centralForceEnergyMomentum b hm.ne'
+      (isIntegrableSystem_centralForceEnergyMomentumMap b hm.ne'
         (contDiffOn_kepler_potential κ)).contMDiff.continuous⟩ := fun c ↦
     ⟨⟨keplerPeriapsisState b m κ c, mem_puncturedPhaseSpace.2 <|
       keplerPeriapsisState_fst_ne_zero b hm hκ (hval c).1 (hval c).2.1.le (hval c).2.2⟩,
@@ -334,11 +335,11 @@ diffeomorphism `Φ` into the cotangent bundle of the torus `(ℝ / 2πℤ)²` wh
 symplectic form back to the standard symplectic form, and whose actions are the radial action
 `I_r = κ √(m / (-2H)) - |L|` (`TauCeti.keplerRadialAction`) and the signed angular action
 `I_θ = L`. -/
-theorem exists_injective_actionAngle_centralForceEnergyMomentum_kepler (hm : 0 < m) (hκ : 0 < κ)
+theorem exists_injective_actionAngle_centralForceEnergyMomentumMap_kepler (hm : 0 < m) (hκ : 0 < κ)
     {U : Opens (Fin 2 → ℝ)} (hU : U ≤ keplerBoundRegularValues m κ) :
-    ∃ (Φ : U.comap ⟨centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
+    ∃ (Φ : U.comap ⟨centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) ∘
           (Subtype.val : puncturedPhaseSpace V → V × V),
-          (isIntegrableSystem_centralForceEnergyMomentum b hm.ne'
+          (isIntegrableSystem_centralForceEnergyMomentumMap b hm.ne'
             (contDiffOn_kepler_potential κ)).contMDiff.continuous⟩ →
         CotangentBundle (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (Fin 2 → AddCircle (2 * π)))
       (hΦ : IsLocalDiffeomorph 𝓘(ℝ, V × V)
@@ -353,10 +354,10 @@ theorem exists_injective_actionAngle_centralForceEnergyMomentum_kepler (hm : 0 <
         ∀ y, CotangentBundle.torusActions (2 * π) (Φ y) =
           ![keplerRadialAction b m κ ((y : puncturedPhaseSpace V) : V × V),
             angularMomentum (b 0) (b 1) ((y : puncturedPhaseSpace V) : V × V)] := by
-  set h := isLagrangianTorusFibration_centralForceEnergyMomentum_kepler b hm hκ hU
+  set h := isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU
   have hσc := (((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
     ).mpullback_subtype_val (puncturedPhaseSpace V)).mpullback_subtype_val
-    (U.comap ⟨_, (isIntegrableSystem_centralForceEnergyMomentum b hm.ne'
+    (U.comap ⟨_, (isIntegrableSystem_centralForceEnergyMomentumMap b hm.ne'
       (contDiffOn_kepler_potential κ)).contMDiff.continuous⟩)).isClosed
   have ha : ContMDiff 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) ∞ (keplerActionMap m κ ∘ Subtype.val :
       U → Fin 2 → ℝ) := fun c ↦
@@ -372,7 +373,7 @@ theorem exists_injective_actionAngle_centralForceEnergyMomentum_kepler (hm : 0 <
     rw [periodLattice_kepler_eq_closure_fderiv b hm hκ hU c,
       smul_proj_comp_mfderiv_keplerActionMap hm.ne' hU c, Matrix.range_cons_cons_empty]
   obtain ⟨s, hsm, hs, hsσ⟩ :=
-    exists_lagrangian_section_centralForceEnergyMomentum_kepler b hm hκ hU
+    exists_lagrangian_section_centralForceEnergyMomentumMap_kepler b hm hκ hU
   obtain ⟨Φ, hΦ, hΦi, hΦσ, hΦa⟩ := (h.exists_injective_actionAngle_iff (2 * π) hσc
     (a := keplerActionMap m κ ∘ Subtype.val) (by simp)).2
       ⟨ha, hinj, hΛ, s, hsm, fun c ↦ Subtype.ext (hs c), hsσ⟩

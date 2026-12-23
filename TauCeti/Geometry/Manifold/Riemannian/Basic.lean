@@ -40,6 +40,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   regularity after packaging recovers the bundle's metric.
 * `Bundle.ContMDiffRiemannianMetric.inner_riemannianBundle`: conversely, installing a metric as the
   `RiemannianBundle` instance makes its inner product the fiber inner product.
+* `Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_eq`: installing a metric as the
+  `RiemannianBundle` instance and packaging it back recovers the metric.
 * `Bundle.IsContinuousRiemannianBundle.toIsContMDiffZero`: view a continuous Riemannian bundle as
   a `C^0` Riemannian bundle.
 * `IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle`: conversely, view a `C^n`
@@ -175,6 +177,15 @@ theorem inner_riemannianBundle (g : ContMDiffRiemannianMetric IB n F V) (x : B) 
     letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
     Inner.inner ℝ v w = g.inner x v w := by
   rfl
+
+/-- Installing a `C^n` Riemannian metric `g` as the `RiemannianBundle` instance and packaging the
+metric of the bundle back as a `C^n` Riemannian metric gives `g`. -/
+theorem ofIsContMDiffRiemannianBundle_eq (g : ContMDiffRiemannianMetric IB n F V) :
+    letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+    ofIsContMDiffRiemannianBundle (IB := IB) (n := n) (F := F) (V := V) = g :=
+  letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+  ext fun x v w ↦
+    (ofIsContMDiffRiemannianBundle_inner x v w).trans (inner_riemannianBundle g x v w)
 
 end Bundle.ContMDiffRiemannianMetric
 

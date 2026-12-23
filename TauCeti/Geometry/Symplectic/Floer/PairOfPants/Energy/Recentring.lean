@@ -859,7 +859,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 variable {K₁ K₀ : ℂ → M → ℂ →L[ℝ] ℝ}
 
-variable [IsManifold I ⊤ M] {ω : SmoothTwoForm I M}
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
 
 /-- **Pulling back along `Φ_c` multiplies the energy density by the Jacobian.** Let `K₁` be a
 datum which is `C¹` over `S` and whose pullback along `Φ_c` is `K₀`, as in

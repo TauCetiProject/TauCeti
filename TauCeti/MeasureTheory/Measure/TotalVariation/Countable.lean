@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
 /-!
 # Total variation distance and event excess on countable spaces
@@ -45,6 +46,8 @@ probability measures is at most two, not one.
   of every singleton mass gives convergence in total variation;
 * `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_true`: on `Bool`, for measures of equal total
   mass, the distance is twice the difference of the masses at `true`;
+* `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_const_true`: the same on the maps from a type
+  with one element to `Bool`, at the constant map `true`;
 * `MeasureTheory.iSup_measure_sub_eq_tsum_singleton`,
   `MeasureTheory.measure_setOf_lt_sub_eq_tsum_singleton`: event excess on countable spaces and
   its attainment on `{x | ν {x} < μ {x}}`;
@@ -162,6 +165,22 @@ theorem tvDist_eq_two_mul_abs_measureReal_true {μ ν : Measure Bool} [IsFiniteM
     show ν.real Set.univ - μ.real {true} - (ν.real Set.univ - ν.real {true}) =
       -(μ.real {true} - ν.real {true}) by ring,
     abs_neg, two_mul]
+
+/-- On the maps from a type with one element to `Bool`, the total variation distance between two
+finite measures of the same total mass (e.g. two probability measures) is twice the absolute
+difference of their masses at the constant map `true`. -/
+theorem tvDist_eq_two_mul_abs_measureReal_const_true {ι : Type*} [Unique ι]
+    {μ ν : Measure (ι → Bool)} [IsFiniteMeasure μ] (h : μ Set.univ = ν Set.univ) :
+    tvDist μ ν = 2 * |μ.real {fun _ ↦ true} - ν.real {fun _ ↦ true}| := by
+  let e := MeasurableEquiv.funUnique ι Bool
+  have hsingle (ρ : Measure (ι → Bool)) : (ρ.map e).real {true} = ρ.real {fun _ ↦ true} := by
+    rw [map_measureReal_apply e.measurable (measurableSet_singleton _)]
+    congr 1
+    ext v
+    simp [e, funext_iff, Unique.forall_iff]
+  have hmap : μ.map e Set.univ = ν.map e Set.univ := by
+    simp only [e.map_apply, Set.preimage_univ, h]
+  rw [← e.tvDist_map, tvDist_eq_two_mul_abs_measureReal_true hmap, hsingle, hsingle]
 
 section Excess
 

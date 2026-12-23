@@ -81,7 +81,9 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   `TauCeti.InternalGrading.koszulTwist_one_eq_negOnePow_smul`, and
   `TauCeti.InternalGrading.koszulTwist_one_smul_eq_negOnePow_smul`: the twist acts by the Koszul
   scalar (or unit sign on an additive group or module action) on each homogeneous piece.
-* `TauCeti.InternalGrading.koszulTwist_comp`: twists compose by adding the twist parameters.
+* `TauCeti.InternalGrading.koszulTwist_comp` and
+  `TauCeti.InternalGrading.koszulTwist_koszulTwist_add`: twists compose by adding the twist
+  parameters.
 * `TauCeti.InternalGrading.koszulTwist_ofDecomposition_mul` and
   `TauCeti.InternalGrading.koszulTwist_ofDecomposition_one`: the Koszul twist of a graded algebra
   is multiplicative and fixes the unit, so it may be applied factorwise to products.
@@ -1041,6 +1043,12 @@ theorem InternalGrading.koszulTwist_comp (G : InternalGrading R M ℤ) (q q' : �
     rw [← Int.cast_mul, ← Units.val_mul, ← Int.negOnePow_add, add_mul, add_comm]
   simpa [LinearMap.comp_apply] using this
 
+/-- Koszul twists compose by adding their parameters, pointwise.  This is not a `simp` lemma: for
+equal parameters the normal form is `TauCeti.InternalGrading.koszulTwist_koszulTwist`. -/
+theorem InternalGrading.koszulTwist_koszulTwist_add (G : InternalGrading R M ℤ) (q q' : ℤ)
+    (x : M) : koszulTwist G q (koszulTwist G q' x) = koszulTwist G (q + q') x := by
+  rw [← LinearMap.comp_apply, koszulTwist_comp]
+
 /-- The Koszul twist of an even parameter is the identity. -/
 @[simp]
 theorem InternalGrading.koszulTwist_two_mul (G : InternalGrading R M ℤ) (q : ℤ) :
@@ -1297,6 +1305,12 @@ def quadraticExponent (p : ℤ) : ℤ := Ring.choose p 2
 @[simp]
 theorem quadraticExponent_zero : quadraticExponent 0 = 0 := by
   norm_num [quadraticExponent]
+
+/-- The quadratic exponent vanishes in degree one. -/
+@[simp]
+theorem quadraticExponent_one : quadraticExponent 1 = 0 := by
+  rw [quadraticExponent, show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, Ring.choose_natCast]
+  simp
 
 /-- The quadratic exponent turns addition into addition plus the bilinear cross term. -/
 theorem quadraticExponent_add (p q : ℤ) :

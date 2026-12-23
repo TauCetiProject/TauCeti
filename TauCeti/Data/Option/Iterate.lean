@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
+public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Option.Basic
 
@@ -14,7 +16,9 @@ public import Mathlib.Data.Option.Basic
 Iterating a map `α → Option α` returns `none` as soon as one application is undefined.
 The bind composition law and the two successor equations support both recursive proofs
 and concatenation of partial trajectories. This supplies the common iteration used by
-crystal strings and path root operators.
+crystal strings and path root operators. A function lowered by one along each step measures the
+lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
+undefined (`Option.isSome_iterate_iff_forall`).
 -/
 
 public section
@@ -53,5 +57,41 @@ theorem iterate_succ' (f : α → Option α) (n : ℕ) (x : α) :
     iterate f (n + 1) x = (iterate f n x).bind f := by
   have hfun : iterate f 1 = f := funext (iterate_one f)
   simpa only [hfun] using iterate_add f n 1 x
+
+/-- For a partial self-map `g` lowering a function `s` by one along each step, `s` measures the
+length of the `g`-trajectories (`iterate g n x` is defined exactly when `n ≤ s x`) exactly when it
+is nonnegative and vanishes exactly where `g` is undefined. -/
+theorem isSome_iterate_iff_forall {g : α → Option α} {s : α → WithBot ℤ}
+    (hs : ∀ {x y}, g x = some y → s y + 1 = s x) :
+    (∀ n x, (iterate g n x).isSome ↔ (n : WithBot ℤ) ≤ s x) ↔
+      ∀ x, 0 ≤ s x ∧ (g x = none ↔ s x = 0) := by
+  constructor
+  · intro h x
+    have h0 : 0 ≤ s x := by simpa using h 0 x
+    have h1 := h 1 x
+    rw [iterate_one, Nat.cast_one] at h1
+    refine ⟨h0, ?_⟩
+    rw [← Option.not_isSome_iff_eq_none, h1]
+    generalize s x = a at h0 ⊢
+    induction a using WithBot.recBotCoe <;> simp_all
+    omega
+  · intro h n
+    induction n with
+    | zero => simpa using fun x => (h x).1
+    | succ n ih =>
+      intro x
+      rw [iterate_succ]
+      cases hg : g x with
+      | none =>
+        have h0 := (h x).2.1 hg
+        simp only [Option.bind_none, Option.isSome_none, Bool.false_eq_true, false_iff, not_le, h0]
+        exact WithBot.coe_lt_coe.2 (by omega)
+      | some y =>
+        rw [Option.bind_some, ih, ← hs hg]
+        obtain ⟨a, ha⟩ :=
+          WithBot.ne_bot_iff_exists.1 (ne_bot_of_le_ne_bot WithBot.zero_ne_bot (h y).1)
+        rw [← ha]
+        norm_cast
+        omega
 
 end Option

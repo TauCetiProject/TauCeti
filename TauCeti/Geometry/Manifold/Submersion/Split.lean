@@ -375,6 +375,22 @@ theorem _root_.Manifold.IsSubmersion.diffeomorph_comp {E' H' M' : Type*} [Normed
     ContinuousLinearMap.coe_comp, ← Φ.mfderivToContinuousLinearEquiv_coe hn0]
   exact (Φ.mfderivToContinuousLinearEquiv hn0 _).surjective.comp (hf.surjective_mfderiv hn0 x)
 
+omit [FiniteDimensional 𝕜 F] in
+/-- **A local diffeomorphism is a submersion.** A `C^n` local diffeomorphism (`1 ≤ n`) from a
+finite-dimensional manifold with boundaryless model is a submersion: each of its differentials is
+a linear isomorphism. The two manifolds may have different models. -/
+theorem _root_.IsLocalDiffeomorph.isSubmersion (hf : IsLocalDiffeomorph I J n f) (hn : 1 ≤ n) :
+    IsSubmersion I J n f := by
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  obtain _ | ⟨⟨x⟩⟩ := isEmpty_or_nonempty M
+  · exact (isSubmersionOfComplement_iff (F := PUnit.{1}).2 fun x ↦ isEmptyElim x).isSubmersion
+  -- The target model is finite-dimensional, being isomorphic to `E` through a differential.
+  have : FiniteDimensional 𝕜 F :=
+    (hf.mfderivToContinuousLinearEquiv hn0 x).toLinearEquiv.finiteDimensional
+  refine (hf.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv hn fun y ↦ ?_).isSubmersion
+  rw [← hf.mfderivToContinuousLinearEquiv_coe hn0 y]
+  exact (hf.mfderivToContinuousLinearEquiv hn0 y).surjective
+
 omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
 /-- A composite of `C^n` submersions (`1 ≤ n`) is a submersion: each differential of the composite
 is the composite of two split-surjective differentials. The source and final target are
@@ -404,7 +420,7 @@ open neighbourhood of `x` and has surjective derivative at `x` has the submersio
 theorem _root_.ContDiffOn.isSubmersionAt_of_surjective_fderiv {U : Set E}
     (hf : ContDiffOn 𝕜 n f U) (hU : IsOpen U) (hxU : x ∈ U) (hn : 1 ≤ n)
     (hs : Surjective (fderiv 𝕜 f x)) : IsSubmersionAt 𝓘(𝕜, E) 𝓘(𝕜, F) n f x := by
-  have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective (fderiv 𝕜 f x : E →ₗ[𝕜] F) hs
+  have : FiniteDimensional 𝕜 F := (isRegularPoint_iff_surjective_fderiv.2 hs).finiteDimensional
   exact (ContMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv
     (contMDiffOn_iff_contDiffOn.2 hf) hU hxU hn
     (isRegularPoint_iff.1 (isRegularPoint_iff_surjective_fderiv.2 hs))).isSubmersionAt

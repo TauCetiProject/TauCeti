@@ -66,11 +66,14 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 
 * `TauCeti.mem_steinbergIndexedRels_iff`: membership characterization of `steinbergIndexedRels`.
 * `TauCeti.IndexedSteinbergGroup.x_add`, `TauCeti.IndexedSteinbergGroup.x_zero`,
-  `TauCeti.IndexedSteinbergGroup.x_inv`, `TauCeti.IndexedSteinbergGroup.commute_x`,
+  `TauCeti.IndexedSteinbergGroup.x_inv`, `TauCeti.IndexedSteinbergGroup.x_pow`,
+  `TauCeti.IndexedSteinbergGroup.x_zpow`, `TauCeti.IndexedSteinbergGroup.commute_x`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x_reverse`: the Steinberg relations and their
   consequences.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
+* `TauCeti.IndexedSteinbergGroup.exists_list_prod_map_x_eq`: every element of `St_ι(ℤ)` is a
+  product of signed unit roots `x_{ij}(±1)`.
 * `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
   when it commutes with every generator `x_{ij}(a)`.
 * `TauCeti.IndexedSteinbergGroup.isPerfect_of_three_le_card`,
@@ -87,6 +90,8 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 * `TauCeti.SteinbergGroup.exists_ofFin_of_mem_iSup_map`: for subgroups of the `Stₙ(R)` that the
   stabilization maps carry into each other, an element of the union of their images in `St(R)`
   comes from one of them, in arbitrarily large rank.
+* `TauCeti.SteinbergGroup.exists_ofFin_of_toStableGL_eq_one`: an element of the kernel of
+  `toStableGL R` comes from the kernel of `Stₙ(R) →* GLₙ(R)`, in arbitrarily large rank.
 * `TauCeti.SteinbergGroup.range_toStableGL`: the image of `toStableGL R` in `GL_∞(R)` is
   `TauCeti.StableGeneralLinearGroup.elementarySubgroup R`.
 * `TauCeti.SteinbergGroup.exists_toStableGL_eq_of`: an elementary matrix lifts to `St(R)`.
@@ -216,6 +221,16 @@ theorem xHom_apply {i j : ι} (hij : i ≠ j) (a : Multiplicative R) :
     xHom hij a = x hij a.toAdd :=
   (rfl)
 
+/-- Powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
+@[simp]
+theorem x_pow {i j : ι} (hij : i ≠ j) (a : R) (m : ℕ) : x hij a ^ m = x hij (m • a) := by
+  simpa using (map_pow (xHom hij) (Multiplicative.ofAdd a) m).symm
+
+/-- Integer powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
+@[simp]
+theorem x_zpow {i j : ι} (hij : i ≠ j) (a : R) (m : ℤ) : x hij a ^ m = x hij (m • a) := by
+  simpa using (map_zpow (xHom hij) (Multiplicative.ofAdd a) m).symm
+
 /-- Steinberg generators at non-chaining index pairs (`j ≠ k` and `l ≠ i`) commute. -/
 theorem commute_x {i j k l : ι} (hij : i ≠ j) (hkl : k ≠ l) (hjk : j ≠ k) (hli : l ≠ i)
     (a b : R) : Commute (x hij a) (x hkl b) := by
@@ -286,6 +301,24 @@ theorem hom_ext {G : Type*} [MulOneClass G] {φ ψ : IndexedSteinbergGroup ι R 
   | one => rw [map_one, map_one]
   | x hij a => exact h hij a
   | mul a b ha hb => rw [map_mul, map_mul, ha, hb]
+
+/-- **Every element of `St_ι(ℤ)` is a product of signed unit roots** `x_{ij}(ε)`, `ε = ±1`. -/
+theorem exists_list_prod_map_x_eq (z : IndexedSteinbergGroup ι ℤ) :
+    ∃ l : List ({p : ι × ι // p.1 ≠ p.2} × ℤˣ),
+      (l.map fun q ↦ x q.1.property (q.2 : ℤ)).prod = z := by
+  induction z using IndexedSteinbergGroup.induction_on with
+  | one => exact ⟨[], rfl⟩
+  | @x i j hij a =>
+    -- `x_{ij}(±m)` is the `m`-th power of `x_{ij}(±1)`.
+    obtain ⟨m, ε, rfl⟩ : ∃ (m : ℕ) (ε : ℤˣ), a = m • (ε : ℤ) := by
+      obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg a
+      · exact ⟨m, 1, by simp⟩
+      · exact ⟨m, -1, by simp⟩
+    exact ⟨List.replicate m (⟨(i, j), hij⟩, ε), by simp⟩
+  | mul a b ha hb =>
+    obtain ⟨l₁, rfl⟩ := ha
+    obtain ⟨l₂, rfl⟩ := hb
+    exact ⟨l₁ ++ l₂, by rw [List.map_append, List.prod_append]⟩
 
 /-- A subgroup of `IndexedSteinbergGroup ι R` is the whole group if and only if it contains every
 Steinberg generator `x hij a`. -/
@@ -1011,6 +1044,16 @@ theorem toStableGL_ofFin (n : ℕ) (u : IndexedSteinbergGroup (Fin n) R) :
     toStableGL R (ofFin R n u) =
       StableGeneralLinearGroup.of R n (IndexedSteinbergGroup.toGL u) :=
   DFunLike.congr_fun (toStableGL_comp_ofFin n) u
+
+/-- **Lifting kernel elements to finite rank.** Every element of `St(R)` with trivial image in
+`GL_∞(R)` is the image of an element of `Stₙ(R)` with trivial image in `GLₙ(R)`, for some `n` above
+any given bound `N`. -/
+theorem exists_ofFin_of_toStableGL_eq_one {z : SteinbergGroup R} (hz : toStableGL R z = 1)
+    (N : ℕ) : ∃ n, N ≤ n ∧ ∃ u, IndexedSteinbergGroup.toGL u = 1 ∧ ofFin R n u = z := by
+  obtain ⟨m, u, rfl⟩ := exists_ofFin z
+  refine ⟨m + N, by omega, stabilize (by omega) u, ?_, ofFin_stabilize _ u⟩
+  apply StableGeneralLinearGroup.of_injective (m + N)
+  rw [← toStableGL_ofFin, ofFin_stabilize, hz, map_one]
 
 /-- The image of `toStableGL R` in `GL_∞(R)` is the stable elementary subgroup `E_∞(R)`. -/
 theorem range_toStableGL :

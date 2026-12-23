@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralObject.ColumnEdge
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Degeneration
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.SpectralSequence
 
 /-!
@@ -40,6 +41,8 @@ the five-term exact sequence of the Leray spectral sequence.
 * `CategoryTheory.Sheaf.H.lerayColumnEdge_naturality`: naturality in `F`.
 * `CategoryTheory.Sheaf.H.exact_lerayEdge_lerayColumnEdge`: exactness of
   `Hⁿ(C, f_* F) ⟶ Hⁿ(D, F) ⟶ H⁰(C, Rⁿ f_* F)` under the vanishing of the terms in between.
+* `CategoryTheory.Sheaf.H.lerayColumnEdge_injective`: under the same vanishing, the edge map onto
+  the column `p = 0` is injective when `Hⁿ(C, f_* F)` vanishes.
 
 ## References
 
@@ -77,20 +80,6 @@ private lemma isZero_leraySpectralObject_H (F : Sheaf K AddCommGrpCat.{v}) {m q 
     IsZero (((pf.leraySpectralObject F).H m).obj
       (mk₁ (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤)))) :=
   isZero₂_of_isFirstQuadrant _ _ _ _ _ (WithBotTop.coe_lt_coe.2 (by lia))
-
-omit [HasExt.{w} (Sheaf K AddCommGrpCat.{v})] in
-/-- The term `E₂^{p,q}` of the Leray spectral sequence vanishes when `Hᵖ(C, Rᵠ f_* F)` does. -/
-private lemma isZero_leraySpectralSequence_page_two_X (F : Sheaf K AddCommGrpCat.{v}) {n : ℕ}
-    {s : ℤ} (hs : 0 ≤ s) (hs' : s ≤ n)
-    (h : Subsingleton (H ((pf.rightDerived s.toNat).obj F) (n - s.toNat))) :
-    IsZero ((((pf.leraySpectralObject F).spectralSequence coreE₂Cohomological).page 2).X
-      ((n : ℤ) - s, s)) := by
-  obtain ⟨q, rfl⟩ : ∃ q : ℕ, s = q := ⟨s.toNat, by lia⟩
-  rw [Int.toNat_natCast] at h
-  rw [← Int.natCast_sub (by lia : q ≤ n)]
-  exact (AddCommGrpCat.isZero_of_subsingleton
-    (AddCommGrpCat.of (H ((pf.rightDerived q).obj F) (n - q)))).of_iso
-    (pf.leraySpectralSequenceSecondPageXIso F (n - q) q)
 
 /-- **The edge map of the Leray spectral sequence onto the column `p = 0`.** In total degree `n`,
 the map `Hⁿ(D, F) ⟶ H⁰(C, Rⁿ f_* F)`: the identification of `Hⁿ(D, F)` with the abutment of the
@@ -154,9 +143,11 @@ theorem exact_lerayEdge_lerayColumnEdge [pb.Additive] [PreservesFiniteColimits p
       (TStructure.t.isZero_mapHomologicalFunctor_spectralObject_H_obj _ _ (a := 0) _ _ le_rfl)
   -- the generic exactness, since `E₂^{n-q,q} = H^{n-q}(C, R^q f_* F)` vanishes for `0 < q < n`
   have hgen := (pf.leraySpectralObject F).EInftyToAbutment_abutmentToFirstPageX_exact
-    (((0 : ℕ) : ℤ), ((n : ℕ) : ℤ)) n (by simp) h₀ h₁ ((0 : ℕ) : ℤ) hF₀ hn'
-    fun s hs hs' ↦ isZero_leraySpectralSequence_page_two_X F (by lia) (by lia)
-      (hF s.toNat (by lia) (by lia))
+    (((0 : ℕ) : ℤ), ((n : ℕ) : ℤ)) n (by simp) h₀ h₁ ((0 : ℕ) : ℤ) hF₀ hn' fun s hs hs' ↦ by
+      lift s to ℕ using (by lia) with q
+      rw [← Int.natCast_sub (by lia : q ≤ n)]
+      exact pf.isZero_leraySpectralSequence_page_two_X F _ q
+        (@AddCommGrpCat.isZero_of_subsingleton _ (hF q (by lia) (by lia)))
   -- the bottom edge map is `τ₁ : Hⁿ(C, f_* F) ⟶ E₂^{n,0} ↠ E_∞^{n,0}`, followed by the embedding
   -- of `E_∞^{n,0}` into the abutment and the identification of the abutment (`ofHom_lerayEdge`)
   let τ₁ : (Sheaf.functorH J n).obj (pf.obj F) ⟶
@@ -191,9 +182,27 @@ theorem exact_lerayEdge_lerayColumnEdge [pb.Additive] [PreservesFiniteColimits p
   have : Mono ψ.τ₃ := inferInstanceAs (Mono (Iso.inv _))
   have hS := (ShortComplex.ab_exact_iff_function_exact _).1
     ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).2 hgen)
-  have hB' : ⇑(lerayEdge adj c.hom F n) = ⇑(ConcreteCategory.hom B) :=
-    funext (ConcreteCategory.congr_hom hB)
-  rw [hB']
-  exact hS
+  rwa [show ⇑(lerayEdge adj c.hom F n) = ⇑(ConcreteCategory.hom B) from
+    funext (ConcreteCategory.congr_hom hB)]
+
+/-- **The edge map onto the column `p = 0` is injective when `Hⁿ(C, f_* F)` vanishes.** If
+`H^{n-q}(C, R^q f_* F)` vanishes for `0 < q < n` and `Hⁿ(C, f_* F) = 0`, then the edge map
+`Hⁿ(D, F) ⟶ H⁰(C, Rⁿ f_* F)` is injective. In degrees `n ≤ 1` only the vanishing of
+`Hⁿ(C, f_* F)` is needed. -/
+theorem lerayColumnEdge_injective (F : Sheaf K AddCommGrpCat.{v}) {n : ℕ}
+    (hF : ∀ q : ℕ, 0 < q → q < n → Subsingleton (H ((pf.rightDerived q).obj F) (n - q)))
+    (h : Subsingleton (H (pf.obj F) n)) :
+    Function.Injective (lerayColumnEdge adj c F n).hom := by
+  have := pb.additive_of_preserves_binary_products
+  have := adj.leftAdjoint_preservesColimits
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · -- in degree zero the edge map `H⁰(C, f_* F) ⟶ H⁰(D, F)` is bijective, so `H⁰(D, F) = 0`
+    have : Subsingleton ((functorH K 0).obj F) :=
+      (lerayEdge_zero_bijective adj c.hom F).2.subsingleton
+    exact Function.injective_of_subsingleton _
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    obtain ⟨y, rfl⟩ := (exact_lerayEdge_lerayColumnEdge adj c F hn hF x).1 hx
+    rw [Subsingleton.elim y 0]
+    exact map_zero _
 
 end CategoryTheory.Sheaf.H

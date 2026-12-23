@@ -40,14 +40,14 @@ open Riemannian.Tensor in
 /-- The squared gradient of a locally `C¹` scalar is jointly continuous wherever the metric
 family is jointly continuous. The parameter space needs only a topology. -/
 theorem continuousOn_norm_sq_mgradient_family
-    {U : Set M} (hg : ContinuousOn
+    {s : Set P} {U : Set M} (hg : ContinuousOn
       (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        p.2 ((g p.1).inner p.2)) (univ ×ˢ U))
+        p.2 ((g p.1).inner p.2)) (s ×ˢ U))
     (hU : IsOpen U) {f : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ) 1 f U) :
     ContinuousOn (fun p : P × M ↦
       let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
-      ‖mgradient I f p.2‖ ^ 2) (univ ×ˢ U) := by
+      ‖mgradient I f p.2‖ ^ 2) (s ×ˢ U) := by
   have : IsManifold I (0 + 1) M := by
     simpa only [zero_add] using (inferInstance : IsManifold I 1 M)
   intro p hp
@@ -55,7 +55,7 @@ theorem continuousOn_norm_sq_mgradient_family
   have hV : IsOpen V := hU.inter (trivializationAt E (TangentSpace I) p.2).open_baseSet
   have hD (i : Fin (Module.finrank ℝ E)) :
       ContinuousOn (fun q : P × M ↦ mvfderiv I f q.2
-        (chartLocalFrame (I := I) p.2 i q.2)) (univ ×ˢ V) :=
+        (chartLocalFrame (I := I) p.2 i q.2)) (s ×ˢ V) :=
     (((hf.mono inter_subset_left).contMDiffOn_mvfderiv_apply hV
       ((contMDiffOn_chartLocalFrame (I := I) (n := 0) p.2 i).mono inter_subset_right)
       (by norm_num)).continuousOn).comp continuousOn_snd (fun _ hq ↦ hq.2)
@@ -66,7 +66,7 @@ theorem continuousOn_norm_sq_mgradient_family
     continuousOn_finsetSum Finset.univ fun j _ ↦ ((hInv i j).mul (hD i)).mul (hD j)
   have heq : ContinuousOn (fun q : P × M ↦
       let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g q.1).toRiemannianMetric⟩
-      ‖mgradient I f q.2‖ ^ 2) (univ ×ˢ V) := hsum.congr (fun q hq ↦ by
+      ‖mgradient I f q.2‖ ^ 2) (s ×ˢ V) := hsum.congr (fun q hq ↦ by
     let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g q.1).toRiemannianMetric⟩
     have hx : q.2 ∈ (chartAt H p.2).source := by
       simpa only [TangentBundle.trivializationAt_baseSet] using hq.2.2
@@ -83,7 +83,8 @@ theorem continuousOn_norm_sq_mgradient_family
     apply Finset.sum_congr rfl
     intro j _
     ring)
-  exact (heq.continuousAt ((isOpen_univ.prod hV).mem_nhds
-    ⟨mem_univ _, hp.2, mem_baseSet_trivializationAt E (TangentSpace I) p.2⟩)).continuousWithinAt
+  have hpV : p.2 ∈ V := ⟨hp.2, mem_baseSet_trivializationAt E (TangentSpace I) p.2⟩
+  exact (heq p ⟨hp.1, hpV⟩).mono_of_mem_nhdsWithin
+    (nhdsWithin_prod self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (hV.mem_nhds hpV)))
 
 end TauCeti.Manifold

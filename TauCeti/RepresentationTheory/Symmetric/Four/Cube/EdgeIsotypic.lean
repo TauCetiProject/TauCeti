@@ -15,10 +15,11 @@ import TauCeti.RingTheory.SimpleModule.Isotypic
 
 The permutation representation `k[Y]` of `S₄` on the twelve edges of the cube has character
 `1 + χ_E + 2 χ_{V₄} + χ_{sgn ⊗ V₄}` (`TauCeti.char_cubeEdgeRepresentation`), where `V₄` is the
-standard representation of `S₄` on the sum-zero vectors of `k[Fin 4]` and `E` the two-dimensional
-representation pulled back from `S₃`. Character pairings give these multiplicities, but not the
-copies. This file writes down an intertwiner into `k[Y]` from each constituent, two for `V₄`, and
-proves that together they decompose `k[Y]`.
+standard representation of `S₄` on the sum-zero vectors of `k[Fin 4]` and `E` the pullback of the
+standard representation of `S₃`. This trace identity holds over any commutative ring. Over
+a field of characteristic zero, character pairings give the multiplicities, but not the copies.
+This file writes down an intertwiner into `k[Y]` from each constituent, two for `V₄`, and proves
+that together they decompose `k[Y]` when `2` and `3` are units.
 
 Every intertwiner sends a vector to a function on the edges built from the four body diagonals of
 the cube, labelled as in `TauCeti.cubeBodyDiagonal`. Write `i` and `j` for the diagonals through

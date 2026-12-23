@@ -358,7 +358,7 @@ def circlePeriodHom :
   map_one' := by
     refine congrArg Multiplicative.ofAdd (AddMonoidHom.ext fun c ↦ ?_)
     refine Complex.intCast_mul_two_pi_I_injective ?_
-    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.zero_apply, Int.cast_zero,
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, zero_apply, Int.cast_zero,
       zero_mul, ← homologyPeriodHom_mlogDeriv_eq_circlePeriod, ContMDiffMap.coe_one, Pi.one_apply,
       Circle.coe_one, mlogDeriv_const, homologyPeriodHom_zero]
   map_mul' u v := by
@@ -367,7 +367,7 @@ def circlePeriodHom :
     have hs (w : C^∞⟮I, M; 𝓡 1, Circle⟯) : IsSmoothForm I 1 (mlogDeriv I fun x ↦ (w x : ℂ)) :=
       w.isSmoothForm_mlogDeriv_coe.of_le (by simp)
     simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, toAdd_ofAdd,
-      AddMonoidHom.add_apply, Int.cast_add, add_mul,
+      add_apply, Int.cast_add, add_mul,
       ← homologyPeriodHom_mlogDeriv_eq_circlePeriod, ContMDiffMap.mlogDeriv_coe_mul,
       homologyPeriodHom_add (hs u) u.mextDeriv_mlogDeriv_coe (hs v) v.mextDeriv_mlogDeriv_coe]
 
@@ -594,11 +594,11 @@ def circlePeriodLattice : AddSubgroup (deRhamCohomology I M 1) where
   add_mem' {c d} hc hd z := by
     obtain ⟨m, hm⟩ := hc z
     obtain ⟨n, hn⟩ := hd z
-    exact ⟨m + n, by rw [map_add, AddMonoidHom.add_apply, hm, hn]; push_cast; ring⟩
+    exact ⟨m + n, by rw [map_add, add_apply, hm, hn]; push_cast; ring⟩
   zero_mem' z := ⟨0, by simp⟩
   neg_mem' {c} hc z := by
     obtain ⟨n, hn⟩ := hc z
-    exact ⟨-n, by rw [map_neg, AddMonoidHom.neg_apply, hn]; push_cast; ring⟩
+    exact ⟨-n, by rw [map_neg, neg_apply, hn]; push_cast; ring⟩
 
 @[simp]
 theorem mem_circlePeriodLattice_iff {c : deRhamCohomology I M 1} :

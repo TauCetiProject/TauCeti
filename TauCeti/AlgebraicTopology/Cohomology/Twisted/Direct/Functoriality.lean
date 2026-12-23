@@ -48,7 +48,8 @@ groups are compared with the cohomology of the cells.
 * `TopPair.directCohomologyMap`: the induced map `Hⁿ(Y, B; L) ⟶ Hⁿ(X, A; f*L)`.
 * `TopPair.directCohomologyπ_naturality`, `TopPair.directCohomologyδ_naturality`: naturality of
   the long exact sequence of a pair.
-* `TopPair.directCohomologyMap_id`, `TopPair.directCohomologyMap_comp`: functoriality.
+* `TopPair.directCohomologyMap_id`, `TopPair.directCohomologyMap_comp`: functoriality, and
+  `TopPair.directCohomologyMap_congr` for two maps with the same ambient component.
 * `TopPair.isIso_directCohomologyMap_of_isIso`: the five lemma.
 
 ## References
@@ -119,6 +120,14 @@ lemma directCochainComplexMap_comp_directCochainComplexι :
     directCochainComplexMap f L ≫ P.directCochainComplexι _ =
       Q.directCochainComplexι L ≫ cochainComplexPullback (Hom.fst f) L :=
   (KernelFork.IsLimit.lift' (P.isLimitKernelForkDirectCochainComplexι _) _ _).property
+
+/-- In each degree, inclusion into ambient cochains commutes with pullback along a map of pairs. -/
+@[reassoc, elementwise (attr := simp)]
+lemma directCochainComplexMap_f_comp_directCochainComplexι_f (n : ℕ) :
+    (directCochainComplexMap f L).f n ≫
+        (P.directCochainComplexι ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L)).f n =
+      (Q.directCochainComplexι L).f n ≫ (cochainComplexPullback (Hom.fst f) L).f n :=
+  HomologicalComplex.congr_hom (directCochainComplexMap_comp_directCochainComplexι f L) n
 
 /-- The morphism between the cochain sequences of two pairs induced by a map of pairs. -/
 def directCochainComplexShortComplexMap :
@@ -268,6 +277,19 @@ lemma directCohomologyMap_comp (n : ℕ) :
   rw [directCohomologyMap, directCochainComplexMap_comp, HomologicalComplex.homologyMap_comp,
     HomologicalComplex.homologyMap_comp]
 
+variable {f} in
+/-- Two maps of pairs with the same ambient component induce the same map on relative cohomology
+with values in a local system, after the canonical identification of their pulled-back systems.
+This is the cohomological counterpart of `TopPair.twistedHomologyMap_congr`. -/
+lemma directCohomologyMap_congr {f' : P ⟶ Q} (h : Hom.fst f = Hom.fst f') (n : ℕ) :
+    directCohomologyMap f L n =
+      directCohomologyMap f' L n ≫
+        P.directCohomologyCoefficientMap
+          (eqToHom (congrArg (fun g : P.fst ⟶ Q.fst ↦
+            (LocalCoefficientSystem.pullback g.hom).obj L) h.symm)) n := by
+  obtain rfl : f = f' := hom_ext_of_fst f h
+  rw [eqToHom_refl, directCohomologyCoefficientMap_id, Category.comp_id]
+
 /-- **Five lemma for relative cochains with values in a local system.** A map of pairs whose
 pullbacks of cochains of the ambient spaces and of the subspaces are quasi-isomorphisms induces a
 quasi-isomorphism of relative cochains. -/
@@ -291,12 +313,8 @@ lemma isIso_directCohomologyMap_of_isIso
     (h₁ : ∀ n, IsIso (cohomologyPullback (Hom.fst f) L n))
     (h₂ : ∀ n, IsIso (cohomologyPullback (Hom.snd f) (Q.subspaceSystem L) n)) (n : ℕ) :
     IsIso (directCohomologyMap f L n) := by
-  have : QuasiIso (cochainComplexPullback (Hom.fst f) L) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2
-      (cohomologyPullback_eq (Hom.fst f) L n ▸ h₁ n)
-  have : QuasiIso (cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L)) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2
-      (cohomologyPullback_eq (Hom.snd f) (Q.subspaceSystem L) n ▸ h₂ n)
+  have := quasiIso_cochainComplexPullback_of_isIso _ _ h₁
+  have := quasiIso_cochainComplexPullback_of_isIso _ _ h₂
   have := quasiIso_directCochainComplexMap_of_quasiIso f L
   infer_instance
 

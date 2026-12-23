@@ -47,7 +47,7 @@ theorem mem_invariants_ofGL {ψ : H →* GL n A} {v : n → A} :
 /-- **The invariants are everything exactly when the representation is trivial.** -/
 theorem invariants_ofGL_eq_top_iff {ψ : H →* GL n A} : (ofGL ψ).invariants = ⊤ ↔ ψ = 1 := by
   refine ⟨fun h ↦ MonoidHom.ext fun g ↦ ?_, fun h ↦ eq_top_iff.2 fun v _ ↦ by simp [h]⟩
-  rw [MonoidHom.one_apply, Units.ext_iff, Units.val_one]
+  rw [one_apply, Units.ext_iff, Units.val_one]
   exact Matrix.ext_iff_mulVec.2 fun v ↦ by
     simpa using mem_invariants_ofGL.1 (h ▸ Submodule.mem_top) g
 

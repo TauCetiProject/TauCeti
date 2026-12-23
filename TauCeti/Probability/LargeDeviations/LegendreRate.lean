@@ -9,14 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Basic
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Probability.LargeDeviations.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Cover
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Topology.Instances.EReal.Lemmas
 
@@ -34,7 +34,9 @@ The law of the mean of `n + 1` independent observations from `ν` is `ν.sampleM
 The Legendre transform of any `Λ` is lower semicontinuous with a convex epigraph, and in finite
 dimension it is a good rate function as soon as `Λ` is finite near `0`; `ν.logMGF` has a convex
 epigraph by Hölder's inequality. For an integrable probability law the transform of `ν.logMGF`
-vanishes at the mean, by Jensen's inequality.
+vanishes at the mean, by Jensen's inequality. A bound on `⟪t, v⟫` throughout the effective
+domain of `Λ` controls how much its transform can increase under translation by `v`,
+subject to the truncation at zero.
 
 ## Main definitions
 
@@ -51,6 +53,9 @@ vanishes at the mean, by Jensen's inequality.
 * `TauCeti.Probability.legendreRate_le_iff`, `TauCeti.Probability.coe_legendreRate_le_iff`,
   `TauCeti.Probability.legendreRate_eq_zero_iff`: upper bounds on the Legendre transform, and its
   zeros, through the terms `⟪t, x⟫ - Λ t`.
+* `TauCeti.Probability.coe_legendreRate_add_le_of_forall_inner_le`: if `⟪t, v⟫ ≤ r` whenever
+  `Λ t ≠ ⊤`, then `legendreRate Λ y + r` bounds the rate at `y + v` whenever the bound is
+  nonnegative.
 * `TauCeti.Probability.isGoodRateFunction_legendreRate`: in finite dimension, if `0` is an
   interior point of `{t | Λ t < ⊤}`, then `legendreRate Λ` is a good rate function.
 * `MeasureTheory.Measure.convex_epigraph_logMGF`: `ν.logMGF` has a convex epigraph.
@@ -131,6 +136,17 @@ theorem coe_legendreRate_le_iff {Λ : E → EReal} {x : E} {a : EReal} :
 theorem sub_le_coe_legendreRate (Λ : E → EReal) (t x : E) :
     (⟪t, x⟫ : EReal) - Λ t ≤ legendreRate Λ x :=
   (coe_legendreRate_le_iff.1 le_rfl).2 t
+
+/-- If `⟪t, v⟫ ≤ r` throughout the effective domain of `Λ`, then `legendreRate Λ y + r`
+bounds the rate at `y + v` whenever this bound is nonnegative. -/
+theorem coe_legendreRate_add_le_of_forall_inner_le {Λ : E → EReal} {v : E} {r : ℝ} (y : E)
+    (hr : 0 ≤ (legendreRate Λ y : EReal) + r) (h : ∀ t, Λ t ≠ ⊤ → ⟪t, v⟫ ≤ r) :
+    (legendreRate Λ (y + v) : EReal) ≤ (legendreRate Λ y : EReal) + r := by
+  refine coe_legendreRate_le_iff.2 ⟨hr, fun t ↦ ?_⟩
+  by_cases ht : Λ t = ⊤
+  · simp [ht]
+  rw [inner_add_right, EReal.coe_add, sub_eq_add_neg, add_right_comm, ← sub_eq_add_neg]
+  exact add_le_add (sub_le_coe_legendreRate Λ t y) (EReal.coe_le_coe_iff.2 (h t ht))
 
 /-- An extended nonnegative real `α` bounds the Legendre transform at `x` exactly when it
 bounds `⟪t, x⟫ - Λ t` for every `t`. -/
@@ -289,13 +305,10 @@ theorem convex_epigraph_logMGF :
       ENNReal.ofReal (Real.exp c) ^ a = ENNReal.ofReal (Real.exp (a * c)) := by
     rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos c).le ha, ← Real.exp_mul, mul_comm]
   calc ∫⁻ x, ENNReal.ofReal (Real.exp ⟪a • t + b • s, x⟫) ∂ν
-      = ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ^ a * ENNReal.ofReal (Real.exp ⟪s, x⟫) ^ b ∂ν := by
-        refine lintegral_congr fun x ↦ ?_
-        rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
-          inner_add_left, real_inner_smul_left, real_inner_smul_left]
-    _ ≤ (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ a *
-          (∫⁻ x, ENNReal.ofReal (Real.exp ⟪s, x⟫) ∂ν) ^ b :=
-        ENNReal.lintegral_mul_norm_pow_le (by fun_prop) (by fun_prop) ha hb hab
+      ≤ (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ a *
+          (∫⁻ x, ENNReal.ofReal (Real.exp ⟪s, x⟫) ∂ν) ^ b := by
+        simpa only [inner_add_left, real_inner_smul_left] using
+          TauCeti.lintegral_ofReal_exp_mul_add_mul_le (by fun_prop) (by fun_prop) ha hb hab
     _ ≤ ENNReal.ofReal (Real.exp r) ^ a * ENNReal.ofReal (Real.exp u) ^ b := by gcongr
     _ = ENNReal.ofReal (Real.exp (a * r + b * u)) := by
         rw [hpow _ ha, hpow _ hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]

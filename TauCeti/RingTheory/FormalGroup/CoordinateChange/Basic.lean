@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.FormalGroup.Basic
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.FormalGroup.AddInv
 import TauCeti.RingTheory.FormalGroup.Basic
@@ -415,9 +415,8 @@ theorem nsmulSeries_smul_eq_zero_iff (φ : FormalCoordinate R) (F : FormalGroup 
 `[n](X) = 0` for the formal group law `φ • 𝔾ₐ = φ(φ⁻¹(X) + φ⁻¹(Y))`. This is a converse of
 `FormalGroup.natCast_eq_zero_of_nsmulSeries_eq_zero`. -/
 theorem nsmulSeries_smul_𝔾ₐ_eq_zero (φ : FormalCoordinate R) {n : ℕ} (hn : (n : R) = 0) :
-    (φ • (𝔾ₐ : FormalGroup R)).nsmulSeries n = 0 := by
-  rw [nsmulSeries_smul_eq_zero_iff, nsmulSeries_𝔾ₐ, ← map_natCast PowerSeries.C, hn, map_zero,
-    zero_mul]
+    (φ • (𝔾ₐ : FormalGroup R)).nsmulSeries n = 0 :=
+  (nsmulSeries_smul_eq_zero_iff φ _).mpr (nsmulSeries_𝔾ₐ_eq_zero hn)
 
 /-- If `e² = 0`, transporting the additive formal group law along `X + e X^(n + 1)` gives
 `X + Y + e ((X + Y)^(n + 1) - X^(n + 1) - Y^(n + 1))`. For instance, over the dual numbers this is
@@ -449,7 +448,8 @@ theorem ofStrictCoeffs_single_smul_𝔾ₐ_toPowerSeries (n : ℕ+) {e : R} (he 
         MvPowerSeries (Fin 2) R) =
       X 0 + X 1 + C (-e) * (X 0 ^ ((n : ℕ) + 1) + X 1 ^ ((n : ℕ) + 1)) := by
     ring
-  rw [hsum, mul_add_mul_pow_of_mul_eq_zero hC, map_neg]
+  rw [hsum, (Commute.all _ _).mul_add_pow_of_mul_eq_zero (by rw [← mul_assoc, hC, zero_mul]),
+    map_neg]
   ring
 
 /-- If `e² = 0`, multiplication by `k` on the additive formal group law transported along
@@ -482,7 +482,7 @@ theorem nsmulSeries_ofStrictCoeffs_single_smul_𝔾ₐ (n : ℕ+) {e : R} (he : 
       PowerSeries.C (-e) * (PowerSeries.C (k : R) * PowerSeries.X ^ ((n : ℕ) + 1)) := by
     simp only [ψ]
     ring
-  rw [hkψ, mul_add_mul_pow_of_mul_eq_zero hC]
+  rw [hkψ, (Commute.all _ _).mul_add_pow_of_mul_eq_zero (by rw [← mul_assoc, hC, zero_mul])]
   simp only [map_neg, map_mul, map_sub, map_pow]
   ring
 

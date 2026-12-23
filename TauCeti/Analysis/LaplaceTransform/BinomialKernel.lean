@@ -69,8 +69,7 @@ private theorem norm_exp_neg_mul_cpow_mul_remainder_le {a c w : ℂ} {N : ℕ} {
   have h := hbound (w * t) (by rwa [arg_mul_ofReal w ht])
   rw [hnorm] at h
   have hone : 1 + ‖w‖ * t ≤ R * (1 + t) := by nlinarith
-  rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-    norm_cpow_eq_rpow_re_of_pos ht, sub_re, one_re,
+  rw [norm_mul, norm_exp_neg_mul_cpow a ht,
     show a.re + N - 1 = a.re - 1 + N by ring, Real.rpow_add_natCast ht.ne']
   calc Real.exp (-t) * t ^ (a.re - 1) * _
       ≤ Real.exp (-t) * t ^ (a.re - 1) *

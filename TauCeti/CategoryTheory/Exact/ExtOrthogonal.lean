@@ -274,6 +274,26 @@ theorem positiveExtLeftOrthogonal_antitone :
     Antitone (positiveExtLeftOrthogonal.{w} (C := C)) :=
   gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual.monotone_l
 
+/-- The order on right perpendiculars is the reverse of the order on their left
+perpendiculars. In particular this compares tilting classes via their resolving classes. -/
+theorem positiveExtRightOrthogonal_le_positiveExtRightOrthogonal_iff (Q : ObjectProperty C) :
+    P.positiveExtRightOrthogonal.{w} ≤ Q.positiveExtRightOrthogonal ↔
+      Q.positiveExtRightOrthogonal.positiveExtLeftOrthogonal ≤
+        P.positiveExtRightOrthogonal.positiveExtLeftOrthogonal := by
+  refine ⟨fun h ↦ positiveExtLeftOrthogonal_antitone h, fun h ↦ ?_⟩
+  exact (le_positiveExtRightOrthogonal_iff _ _).2
+    (Q.le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.trans h)
+
+/-- Inclusion of left perpendiculars is equivalent to reverse inclusion of their right
+perpendiculars, as in the cotilting correspondence. -/
+theorem positiveExtLeftOrthogonal_le_positiveExtLeftOrthogonal_iff (Q : ObjectProperty C) :
+    P.positiveExtLeftOrthogonal.{w} ≤ Q.positiveExtLeftOrthogonal ↔
+      Q.positiveExtLeftOrthogonal.positiveExtRightOrthogonal ≤
+        P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal := by
+  refine ⟨fun h ↦ positiveExtRightOrthogonal_antitone h, fun h ↦ ?_⟩
+  exact (le_positiveExtRightOrthogonal_iff _ _).1
+    (Q.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.trans h)
+
 /-- Degree-one right orthogonality implies vanishing in all positive degrees if every
 higher extension of an object satisfying `P` pulls back to zero along an epimorphism
 whose kernel satisfies `P`. -/

@@ -7,8 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
--- Private: the exterior algebra basis is used only inside the proof of
--- `Set.powersetCard.sign_mul_sign_compl`.
+-- The exterior algebra basis is used in the proofs of the signs for disjoint products.
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -53,6 +52,26 @@ theorem wedge_ιMulti (u : Fin k → M) (v : Fin l → M) :
     wedge R M k l (ιMulti R k u) (ιMulti R l v) = ιMulti R (k + l) (Fin.append u v) := by
   apply Subtype.ext
   simp only [coe_wedge, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti]
+
+/-- The wedge of two disjoint exterior basis vectors is the basis vector of their union after
+multiplying the first vector by the shuffle sign. The result is viewed in the exterior algebra to
+allow any degree indexing the union. -/
+theorem coe_wedge_signed_basis_of_disjoint {ι : Type*} [LinearOrder ι]
+    (b : Module.Basis ι R M) {n : ℕ} (I : Set.powersetCard ι n)
+    (K : Set.powersetCard ι k) (J : Set.powersetCard ι l) (hdisj : Disjoint K.val J.val)
+    (hunion : K.val ∪ J.val = I.val) :
+    (wedge R M k l (((Set.powersetCard.permOfDisjoint hdisj).sign : ℤ) • b.exteriorPower k K)
+      (b.exteriorPower l J) : ExteriorAlgebra R M) =
+      (b.exteriorPower n I : ExteriorAlgebra R M) := by
+  let ε := (Set.powersetCard.permOfDisjoint hdisj).sign
+  have hmul : (b.ExteriorAlgebra K.val : ExteriorAlgebra R M) * b.ExteriorAlgebra J.val =
+      (ε : ℤ) • b.ExteriorAlgebra I.val := by
+    have h := ExteriorAlgebra.basis_mul_of_disjoint b K J hdisj
+    rw [Set.powersetCard.coe_disjUnion, Finset.disjUnion_eq_union, hunion] at h
+    simpa [ε, Units.smul_def] using h
+  rw [coe_wedge, Submodule.coe_smul_of_tower, ← ExteriorAlgebra.basis_eq_coe_basis b K,
+    ← ExteriorAlgebra.basis_eq_coe_basis b J, ← ExteriorAlgebra.basis_eq_coe_basis b I,
+    smul_mul_assoc, hmul, smul_smul, Int.units_coe_mul_self ε, one_smul]
 
 /-- **Laplace expansion along the last vector**: the pairing of `g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` is
 `∑ⱼ (-1) ^ (n + j) gⱼ(v) ⟨g₀ ∧ ⋯ ∧ ĝⱼ ∧ ⋯ ∧ gₙ, θ⟩`. -/
@@ -178,20 +197,42 @@ theorem
   rw [htop]
   simp only [LinearMap.smul_apply, map_smul, LinearMap.id_apply, smul_eq_mul]
 
+/-- The top exterior product of a linearly ordered basis is the wedge of its basis vectors
+in the order given by the order isomorphism from `Fin (Module.finrank R M)`. -/
+theorem _root_.Module.Basis.topVector_eq_ιMulti_orderIso [Nontrivial R] {ι : Type*}
+    [LinearOrder ι] [Fintype ι]
+    (b : Module.Basis ι R M) (e : Fin (Module.finrank R M) ≃o ι) :
+    b.topVector = exteriorPower.ιMulti R (Module.finrank R M) (b ∘ e) := by
+  set s : Set.powersetCard ι (Module.finrank R M) :=
+    ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩
+  have he : Set.powersetCard.ofFinEmbEquiv.symm s = e.toOrderEmbedding := by
+    refine OrderEmbedding.eq_of_range_eq ?_
+    ext i
+    simpa [s] using
+      (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).2 (Finset.mem_univ i)
+  rw [← b.topVector_eq_exteriorPower s, exteriorPower.basis_apply, exteriorPower.ιMulti_family, he,
+    OrderIso.coe_toOrderEmbedding]
+
 /-- The top exterior product of a basis indexed by `Fin n` is the wedge of the basis vectors in
 their given order, read in the degree `finrank R M = n`. -/
 theorem _root_.Module.Basis.topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
     (h : Module.finrank R M = n) (b : Module.Basis (Fin n) R M) :
     b.topVector = ιMulti R _ (b ∘ finCongr h) := by
-  -- The increasing enumeration of `Finset.univ` is the unique order embedding into `Fin n`.
-  set s : Set.powersetCard (Fin n) (Module.finrank R M) :=
-    ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩
-  have he : Set.powersetCard.ofFinEmbEquiv.symm s = (Fin.castOrderIso h).toOrderEmbedding := by
-    refine OrderEmbedding.eq_of_range_eq ?_
-    ext i
-    simpa using (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).2 (Finset.mem_univ i)
-  rw [← b.topVector_eq_exteriorPower s, basis_apply, ιMulti_family, he]
-  simp [Function.comp_def]
+  have he : (Fin.castOrderIso h : Fin _ → Fin n) = finCongr h := by
+    funext i
+    simp
+  rw [b.topVector_eq_ιMulti_orderIso (Fin.castOrderIso h), he]
+
+/-- The top vector of a basis indexed by `Fin n` is the ordered product of its vectors
+in the exterior algebra. -/
+theorem _root_.Module.Basis.coe_topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
+    (b : Module.Basis (Fin n) R M) (h : Module.finrank R M = n) :
+    (b.topVector : ExteriorAlgebra R M) = ExteriorAlgebra.ιMulti R n b := by
+  rw [b.topVector_eq_ιMulti h, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply,
+    ExteriorAlgebra.ιMulti_apply]
+  simp only [Function.comp_apply]
+  rw [List.ofFn_congr h]
+  simp
 
 /-- The top-degree trivialisation induced by a finite linearly ordered basis sends `b.topVector`
 to `1`. -/

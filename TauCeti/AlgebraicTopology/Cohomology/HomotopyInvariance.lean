@@ -37,6 +37,9 @@ below are `Mathlib/AlgebraicTopology/SingularHomology/HomotopyInvariance.lean`
   the slices through two points joined by a path agree.
 * `TopPair.isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopy`: enlarging the subspace of a
   pair to a neighbourhood which deforms back into it does not change relative cohomology.
+* `TopPair.isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopyEquiv`: enlarging the subspace of
+  a pair along homotopy equivalences from a common space that agree in the ambient space does not
+  change relative cohomology.
 * `TopPair.isIso_singularCohomologyMap_ofInclusionMap_inclusion_of_homotopyRel`: a strong
   deformation retraction of the ambient space onto an intermediate subset does not change relative
   cohomology.
@@ -235,6 +238,36 @@ lemma isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopy {X : TopCat.{w}} {B
     simpa only [Category.id_comp] using (ofSubsetHomotopy H hB).symm
   · rw [← ofSubsetMap_comp _ _ hρ hBN (hBN.comp hρ), ← ofSubsetMap_id (B := N) fun _ hx ↦ hx]
     simpa only [Category.comp_id] using (ofSubsetHomotopy H hN).symm
+
+/-- **Enlarging the subspace along compatible homotopy equivalences.** Let `B ⊆ B'` be subsets of
+`X`, and let `e₁ : Z ≃ₕ B` and `e₂ : Z ≃ₕ B'` be homotopy equivalences that agree as maps into `X`.
+Then the inclusion `(X, B) ⟶ (X, B')` induces isomorphisms on relative singular cohomology: it is
+the identity on `X`, and on the subspaces `e₂` is `e₁` followed by the inclusion. -/
+lemma isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopyEquiv {X : TopCat.{w}} {B B' : Set X}
+    (hBB' : Set.MapsTo (𝟙 X) B B') {Z : Type w} [TopologicalSpace Z]
+    (e₁ : ContinuousMap.HomotopyEquiv Z B) (e₂ : ContinuousMap.HomotopyEquiv Z B')
+    (he : ∀ z, (e₁ z : X) = e₂ z) (R : C) (k : Type*) [Ring k] [Linear k C] (M : C) (n : ℕ) :
+    IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (ofSubsetMap (𝟙 X) hBB') n) := by
+  set f := ofSubsetMap (𝟙 X) hBB'
+  refine isIso_singularCohomologyMap_of_forall_isIso f (fun m ↦ ?_) (fun m ↦ ?_) n
+  · -- The ambient map is the identity of `X`.
+    have : IsIso (Hom.fst f) := by
+      rw [show Hom.fst f = 𝟙 X from ofSubsetMap_fst _ _]
+      exact IsIso.id X
+    exact (TauCeti.singularCohomologyFunctor R k M m).map_isIso (Hom.fst f).op
+  · -- The inclusion `B ⟶ B'` composed after `e₁` is `e₂`, and both are homotopy equivalences.
+    let g₁ : TopCat.of Z ⟶ (ofSubset B).snd := TopCat.ofHom e₁.toFun
+    have hfac : g₁ ≫ Hom.snd f = TopCat.ofHom e₂.toFun := by
+      ext z
+      exact Subtype.ext <| (ofSubsetMap_snd_apply _ _ _).trans (he z)
+    have : IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) g₁ m) :=
+      e₁.isIso_singularCohomologyMap R k M m
+    have : IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (Hom.snd f) m ≫
+        TopCat.singularCohomologyMap g₁ m) := by
+      rw [← TopCat.singularCohomologyMap_comp, hfac]
+      exact e₂.isIso_singularCohomologyMap R k M m
+    exact IsIso.of_isIso_comp_right _ (TopCat.singularCohomologyMap g₁ m)
 
 /-- **A strong deformation retraction of the ambient space induces isomorphisms on relative
 singular cohomology.** If `s ⊆ c ⊆ t` and `t` deformation retracts onto `c` relative to `c`, the

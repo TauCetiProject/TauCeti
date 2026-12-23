@@ -277,32 +277,29 @@ theorem exists_algEquiv_map_z_eq_teichmuller_pow_mul {f : ℕ}
   have : IsGalois K (PadicAlgCl p) := IsGalois.mk
   have : CompactSpace (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :=
     (InfiniteGalois.continuousMulEquivToLimit K (PadicAlgCl p)).toHomeomorph.symm.compactSpace
-  have hlift : ∀ (n : ℕ) (y : ℂ_[p]),
-      y ^ (p ^ n * 1) = ((algebraMap K (PadicAlgCl p) (π : K) : PadicAlgCl p) : ℂ_[p]) →
-      ∃ x : PadicAlgCl p, x ^ (p ^ n * 1) = algebraMap K (PadicAlgCl p) (π : K) ∧
-        ((x : PadicAlgCl p) : ℂ_[p]) = y := fun n y hy ↦ by
-    simpa only [mul_one] using PadicComplex.exists_coe_eq_of_pow_eq_coe
-      (pow_ne_zero n hp.out.ne_zero) (by simpa only [mul_one] using hy)
   obtain ⟨g, -, hg⟩ :=
-    TauCeti.WittVector.exists_mem_map_teichmuller_eq_pow_mul_of_untilt_eq_one
-      isCompact_univ (𝓞_ℂ_[p]).subtype Subtype.val_injective
-      (fun a : PadicAlgCl p ↦ (a : ℂ_[p]))
+    isCompact_univ.exists_mem_wittVector_map_teichmuller_eq_pow_mul_of_untilt_eq_one
+      (u := c.uniformizer) (e := 1) (π := algebraMap K (PadicAlgCl p) (π : K))
+      (Function.Embedding.subtype (· ∈ 𝓞_ℂ_[p])) (fun a : PadicAlgCl p ↦ (a : ℂ_[p]))
       (fun g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦ (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
       (fun g ↦ g)
-      (fun g _ a b hab ↦ (UniformSpace.Completion.algEquiv_smul_coe g a).symm.trans
-        ((congrArg (g • ·) hab).trans (galoisEquiv_apply_coe g b).symm))
-      (by rw [pow_one, ← c.fontaineTheta_z]; exact hθ) hlift
-      (fun n {_ _} hx hy ↦
-        let ⟨g, hg⟩ := TauCeti.exists_algEquiv_apply_eq_of_pow_eq_uniformizer hπ
-          (pow_ne_zero n hp.out.ne_zero)
-          (by rw [mul_one] at hx; exact hx) (by rw [mul_one] at hx hy; exact hy.trans hx)
-        ⟨g, Set.mem_univ g, hg⟩)
-      (fun a y ↦ by
-        rw [Set.univ_inter]
-        have hset : {g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p | ((g a : PadicAlgCl p) : ℂ_[p]) = y} =
-            {g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p | g • ((a : PadicAlgCl p) : ℂ_[p]) = y} := by
-          ext g; simp only [Set.mem_ofPred_eq, UniformSpace.Completion.algEquiv_smul_coe]
-        exact hset ▸ isClosed_eq (continuous_smul.comp (continuous_id.prodMk continuous_const))
+      (fun g _ a b hab ↦ by
+        simp only [Function.Embedding.subtype_apply] at hab ⊢
+        rw [← UniformSpace.Completion.algEquiv_smul_coe, hab, RingHom.coe_coe,
+          galoisEquiv_apply_coe])
+      (fun n y hy ↦ by
+        rw [mul_one, pow_one] at hy
+        rw [mul_one, Function.Embedding.subtype_apply]
+        apply PadicComplex.exists_coe_eq_of_pow_eq_coe (pow_ne_zero n hp.out.ne_zero)
+        rw [← SubmonoidClass.coe_pow, hy, ← c.fontaineTheta_z]
+        exact hθ)
+      (fun n {a b} ha hb ↦ by
+        rw [mul_one] at ha hb
+        obtain ⟨g, hg⟩ := TauCeti.exists_algEquiv_apply_eq_of_pow_eq_uniformizer hπ
+          (pow_ne_zero n hp.out.ne_zero) ha hb
+        refine ⟨?_, ⟨g, Set.mem_univ g⟩, congrArg (fun x : PadicAlgCl p ↦ (x : ℂ_[p])) hg⟩
+        simp only [← UniformSpace.Completion.algEquiv_smul_coe]
+        exact isClosed_eq (continuous_smul.comp (continuous_subtypeVal.prodMk continuous_const))
           continuous_const)
       hε l
   exact ⟨g, by simpa only [c.z_def] using hg⟩

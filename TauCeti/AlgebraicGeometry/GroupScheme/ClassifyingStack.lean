@@ -9,9 +9,13 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Sheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
+public import TauCeti.AlgebraicGeometry.Stack.StackInGroupoids
+public import TauCeti.CategoryTheory.Sites.Descent.SigmaOver
+public import TauCeti.CategoryTheory.Sites.Descent.Transport
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack
 
 /-!
-# The fibres of the stack of torsors under a group scheme
+# The classifying stack of an affine group scheme
 
 Let `G` be a group scheme over `S`, that is a group object of `Over S`, and let `h_G` be its sheaf
 of points on the big fppf site `Over S`. The stack of torsors under `h_G`
@@ -40,6 +44,15 @@ The comparison is natural in `T`: for `g : T' ⟶ T` over `S`, the pullback func
 torsors corresponds to the restriction of torsors along `Over.map g.left`, on which the sheaf of
 points of `G_T` restricts to that of `G_{T'}` (`TauCeti.GroupScheme.uliftYonedaGrpOverMapIso`).
 
+Transporting the stack of torsors under the sheaf of points of `G` along these equivalences gives
+the stack of `G_T`-torsors on `Over S`, with values in `Cat.{u, u + 1}`
+(`TauCeti.GroupScheme.torsorPseudofunctor`, a stack by
+`CategoryTheory.Pseudofunctor.isStack_transport_iff`), and its extension to all schemes
+(`CategoryTheory.Pseudofunctor.sigmaOver`, a stack by
+`CategoryTheory.Pseudofunctor.isStack_sigmaOver`) is the classifying stack `BG`
+(`TauCeti.GroupScheme.classifyingStack`), a stack in groupoids on the big fppf site of all
+schemes. No descent argument beyond that for torsors under a sheaf of groups is needed.
+
 ## Main declarations
 
 * `TauCeti.GroupScheme.torsorOverPointsEquivalence`: the fibre over `T` of the stack of torsors is
@@ -48,6 +61,10 @@ points of `G_T` restricts to that of `G_{T'}` (`TauCeti.GroupScheme.uliftYonedaG
   stack of torsors is equivalent to the groupoid of `G_T`-torsors.
 * `TauCeti.GroupScheme.torsorOverPointsEquivalenceFunctorIso` and
   `TauCeti.GroupScheme.torsorOverEquivalenceFunctorIso`: their naturality in `T`.
+* `TauCeti.GroupScheme.torsorPseudofunctor`: the stack of `G_T`-torsors on the big fppf site of
+  `S`, for `G` affine over `S`.
+* `TauCeti.GroupScheme.classifyingStack`: the classifying stack `BG`, whose fibre over a scheme `T`
+  is the groupoid of pairs of a morphism `T ⟶ S` and a `G_T`-torsor.
 
 ## References
 
@@ -244,5 +261,91 @@ lemma torsorOverEquivalenceFunctorIso_inv_app {T' : Over S} (g : T' ⟶ T)
         (torsorOverEquivalenceFunctorCompIso G T').inv.app
           ((Sheaf.Torsor.overMapPullback g).obj P) := by
   simp [torsorOverEquivalenceFunctorIso]
+
+/-! ### The classifying stack -/
+
+section ClassifyingStack
+
+open Bicategory
+
+/-- **The stack of `G_T`-torsors on the big fppf site of `S`.** For a group scheme `G` affine over
+`S`, the pseudofunctor on `Over S` whose fibre over `T` is the groupoid of torsors under the base
+change `G_T = G ×_S T`, with values in `Cat.{u, u + 1}`. It is the stack of torsors under the sheaf
+of points of `G` (`CategoryTheory.Sheaf.torsorPseudofunctor`), taken with values in
+`Type (u + 1)` so that the torsors under it form a stack, and thus with values in
+`Cat.{u + 1, u + 2}`, transported along the equivalences `torsorOverEquivalence` of its fibres. -/
+-- The body is exposed so that the fibre over `T` is, by definition, the category of `G_T`-torsors,
+-- as the statements of `torsorPseudofunctor_map_toFunctor` and its siblings need.
+@[expose]
+noncomputable def torsorPseudofunctor : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
+  (Sheaf.torsorPseudofunctor ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)).transport
+    fun T ↦ torsorOverEquivalence.{u + 1} G T.unop
+
+/-- The fibre of `torsorPseudofunctor G` over `T` is the category of torsors under the base change
+`G_T` for the fppf topology of `T`. -/
+@[simp]
+lemma torsorPseudofunctor_obj (T : Over S) :
+    (torsorPseudofunctor G).obj (.mk (op T)) =
+      Cat.of ((Scheme.fppfTopology.over T.left).torsorProperty
+        ((Over.pullback T.hom).mapGrp.obj G)).FullSubcategory :=
+  rfl
+
+/-- The pullback functors of `torsorPseudofunctor G` are those of the stack of torsors under the
+sheaf of points of `G`, conjugated by the equivalences `torsorOverEquivalence`. -/
+@[simp]
+lemma torsorPseudofunctor_map_toFunctor {T T' : LocallyDiscrete (Over S)ᵒᵖ} (f : T ⟶ T') :
+    ((torsorPseudofunctor G).map f).toFunctor =
+      (torsorOverEquivalence.{u + 1} G T.as.unop).inverse ⋙
+        ((Sheaf.torsorPseudofunctor
+          ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)).map f).toFunctor ⋙
+          (torsorOverEquivalence.{u + 1} G T'.as.unop).functor :=
+  rfl
+
+/-- The unit isomorphisms of `torsorPseudofunctor G` are those of the stack of torsors under the
+sheaf of points of `G`, conjugated by the equivalences `torsorOverEquivalence`, followed by the
+counit. -/
+@[simp]
+lemma torsorPseudofunctor_mapId_hom_toNatTrans_app (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (x : (torsorPseudofunctor G).obj T) :
+    ((torsorPseudofunctor G).mapId T).hom.toNatTrans.app x =
+      (torsorOverEquivalence.{u + 1} G T.as.unop).functor.map
+        (((Sheaf.torsorPseudofunctor
+          ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)).mapId T).hom.toNatTrans.app
+            ((torsorOverEquivalence.{u + 1} G T.as.unop).inverse.obj x)) ≫
+        (torsorOverEquivalence.{u + 1} G T.as.unop).counit.app x :=
+  Pseudofunctor.transport_mapId_hom_toNatTrans_app T x
+
+/-- The fibres of `torsorPseudofunctor G` are groupoids. -/
+instance (T : LocallyDiscrete (Over S)ᵒᵖ) : IsGroupoid ((torsorPseudofunctor G).obj T) where
+  all_isIso f := isIso_of_fully_faithful (torsorOverEquivalence.{u + 1} G T.as.unop).inverse f
+
+/-- The pseudofunctor of `G_T`-torsors is a stack for the fppf topology on `Over S`: it is the
+stack of torsors under the sheaf of points of `G`
+(`CategoryTheory.Sheaf.isStack_torsorPseudofunctor`) transported along equivalences of fibres. -/
+instance isStack_torsorPseudofunctor :
+    (torsorPseudofunctor G).IsStack (Scheme.fppfTopology.over S) :=
+  (Pseudofunctor.isStack_transport_iff _ _).2 (Sheaf.isStack_torsorPseudofunctor.{0} _)
+
+/-- **The classifying stack `BG` of a group scheme `G` affine over `S`.** The stack in groupoids
+on the big fppf site of all schemes whose fibre over a scheme `T` is the groupoid of pairs of a
+morphism `a : T ⟶ S` and a torsor under the base change `G_T` of `G` along `a`. It is the
+extension `Pseudofunctor.sigmaOver` of the stack of `G_T`-torsors on `Over S`
+(`torsorPseudofunctor G`) to all schemes, a stack by `Pseudofunctor.isStack_sigmaOver` since the
+fppf topology is subcanonical. -/
+noncomputable def classifyingStack : AlgebraicGeometry.StackInGroupoids.{u} where
+  toSchPseudofunctor := Pseudofunctor.sigmaOver (torsorPseudofunctor G)
+  isGroupoid _ := inferInstanceAs (IsGroupoid (Pseudofunctor.sigmaOver.Obj _ _))
+  isStack := Pseudofunctor.isStack_sigmaOver.{u, u + 1} _
+    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
+
+/-- The pseudofunctor of the classifying stack `BG` is the extension to all schemes of the stack
+of `G_T`-torsors on `Over S`: its fibre over a scheme `T` consists of pairs of a morphism
+`a : T ⟶ S` and a torsor under the base change of `G` along `a`. -/
+@[simp]
+lemma classifyingStack_toSchPseudofunctor :
+    (classifyingStack G).toSchPseudofunctor = Pseudofunctor.sigmaOver (torsorPseudofunctor G) :=
+  (rfl)
+
+end ClassifyingStack
 
 end TauCeti.GroupScheme

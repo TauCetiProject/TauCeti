@@ -22,9 +22,11 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Integrability of the applied derivative and of derivative energy densities
@@ -53,7 +55,9 @@ every continuous function of its derivative is integrable on the open ball, for 
 on compact sets, since the derivative extends continuously to the closed ball.
 
 On a Euclidean product `ℝ × V`, the derivative of such a function in a fixed direction is also
-integrable on the product of a half-line with `V`.
+integrable on the product of a half-line with `V`. On any product `X × Y`, the derivatives in the
+first variable of the slices of a compactly supported `C¹` function, applied to a fixed vector,
+have integrable squared norm for any measure finite on compact sets.
 
 ## Main results
 
@@ -84,6 +88,8 @@ integrable on the product of a half-line with `V`.
   `‖fderiv u‖ ^ 2`.
 * `TauCeti.integrable_fderiv_apply_prod`: the directional derivative of a compactly supported
   `C¹` function on `ℝ × V` is integrable on the product of `Ioi a` with `V`.
+* `TauCeti.integrable_norm_fderiv_slice_left_apply_sq`: the derivatives of the first-variable
+  slices of a compactly supported `C¹` function on a product have integrable squared norm.
 -/
 
 public section
@@ -375,6 +381,23 @@ theorem integrable_fderiv_apply_prod {g : WithLp 2 (ℝ × V) → ℝ} (hg : Con
     (WithLp.volume_preserving_toLp ℝ V).integrable_comp h.aestronglyMeasurable |>.mpr h
   rw [Measure.restrict_prod_eq_prod_univ]
   exact hprod.integrableOn
+
+/-- The derivatives in the first variable of the slices `x ↦ Ξ (x, y)` of a compactly supported
+`C¹` function `Ξ` on a product, applied to a fixed vector `d`, have integrable squared norm for any
+measure finite on compact sets: they are the values of the continuous compactly supported function
+`p ↦ dΞ p (d, 0)`. -/
+theorem integrable_norm_fderiv_slice_left_apply_sq {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [MeasurableSpace X]
+    [MeasurableSpace Y] [OpensMeasurableSpace (X × Y)] {ρ : Measure (X × Y)}
+    [IsFiniteMeasureOnCompacts ρ] {Ξ : X × Y → F} (hΞ : ContDiff 𝕜 1 Ξ)
+    (hΞc : HasCompactSupport Ξ) (d : X) :
+    Integrable (fun p : X × Y ↦ ‖fderiv 𝕜 (fun x ↦ Ξ (x, p.2)) p.1 d‖ ^ 2) ρ := by
+  have h (p : X × Y) : fderiv 𝕜 (fun x ↦ Ξ (x, p.2)) p.1 d = fderiv 𝕜 Ξ p (d, 0) := by
+    rw [fderiv_slice_left ((hΞ.differentiable one_ne_zero) (p.1, p.2))]
+    simp
+  simp_rw [h]
+  exact ((hΞ.continuous_fderiv one_ne_zero).clm_apply
+    continuous_const).integrable_norm_sq_of_hasCompactSupport (hΞc.fderiv_apply 𝕜 (d, 0))
 
 end Prod
 

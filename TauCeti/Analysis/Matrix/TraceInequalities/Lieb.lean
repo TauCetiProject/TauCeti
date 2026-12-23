@@ -7,15 +7,17 @@ module
 
 public import TauCeti.Analysis.Matrix.Kronecker
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow
 import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Rpow
 import TauCeti.Analysis.Matrix.WeightedGeometricMean
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Lieb's concavity theorem, tensor form
+# Lieb's concavity theorem, tensor and trace forms
 
 For `p, q ≥ 0` with `p + q ≤ 1`, the map `(A, B) ↦ A ^ p ⊗ₖ B ^ q` is jointly concave on pairs of
 positive semidefinite matrices, in the Loewner order: for `t ∈ [0, 1]`,
@@ -23,12 +25,13 @@ positive semidefinite matrices, in the Loewner order: for `t ∈ [0, 1]`,
 `(1 - t) • (A₀ ^ p ⊗ₖ B₀ ^ q) + t • (A₁ ^ p ⊗ₖ B₁ ^ q) ≤ Aₜ ^ p ⊗ₖ Bₜ ^ q`,
 
 where `Aₜ = (1 - t) • A₀ + t • A₁` and `Bₜ = (1 - t) • B₀ + t • B₁`. Powers are real powers
-`cfc (fun x : ℝ ↦ x ^ p)`. This is the tensor form of Lieb's concavity theorem; its trace forms
-`Tr (Kᴴ A ^ p K B ^ q)` follow from it through `vec K`.
+`cfc (fun x : ℝ ↦ x ^ p)`. This is the tensor form of Lieb's concavity theorem. Its trace form,
+for a rectangular matrix `K`, is the joint concavity of `(A, B) ↦ re Tr (Kᴴ A ^ p K B ^ q)`.
 
 ## Main results
 
-* `TauCeti.kronecker_rpow_jointly_concave`: Lieb's concavity theorem in tensor form.
+* `TauCeti.kronecker_rpow_jointly_concave`: Lieb's concavity theorem in tensor form;
+* `TauCeti.re_trace_lieb_jointly_concave`: Lieb's concavity theorem in trace form.
 
 ## Implementation notes
 
@@ -46,12 +49,18 @@ give the claim (Bhatia's hint to Exercise IX.6.4). For `p = q = 0`
 both sides are `1`. Positive semidefinite arguments are the limits of `A + ε • 1` and `B + ε • 1`
 as `ε → 0⁺`, and the real powers with nonnegative exponent are continuous on Hermitian matrices.
 
+The trace form follows from the tensor form applied to `(Bᵀ, A)`: with the vectorization `vec K`,
+`Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩` (`Matrix.star_vec_dotProduct_kronecker_mulVec_vec`),
+transposition preserves positive semidefiniteness and commutes with the functional calculus
+(`Matrix.cfc_transpose`), and a Loewner inequality pairs with `vec K` to an inequality of real
+parts.
+
 ## References
 
-* R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer, 1997, Theorem IX.6.3,
-  p. 273, and Exercise IX.6.4, p. 274.
+* R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer, 1997, Theorem IX.6.1,
+  p. 271, Theorem IX.6.3, p. 273, and Exercise IX.6.4, p. 274.
 * B. Simon, *Loewner's Theorem on Monotone Matrix Functions*, Grundlehren der mathematischen
-  Wissenschaften 354, Springer, 2019, Theorem 38.3, p. 388.
+  Wissenschaften 354, Springer, 2019, Theorem 38.2, p. 387, Theorem 38.3 and (38.17), p. 388.
 * J. A. Tropp, *An Introduction to Matrix Concentration Inequalities*, Foundations and Trends in
   Machine Learning 8, 2015, Definition 8.6.1 and (8.6.1), p. 194.
 -/
@@ -113,7 +122,7 @@ private theorem kronecker_rpow_jointly_concave_of_posDef {p q : ℝ} (hp : 0 ≤
   have hBt := hB₀.one_sub_smul_add_smul hB₁ ht
   rcases (add_nonneg hp hq).eq_or_lt with hr | hr
   · -- `p = q = 0`: every power is `1`, and both sides are `1`.
-    obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg hp hq).1 hr.symm
+    obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg_left hp hq).1 hr.symm
     simp only [Real.rpow_zero, cfc_const_one ℝ _ hA₀.isHermitian.isSelfAdjoint,
       cfc_const_one ℝ _ hA₁.isHermitian.isSelfAdjoint,
       cfc_const_one ℝ _ hB₀.isHermitian.isSelfAdjoint,
@@ -205,5 +214,31 @@ theorem kronecker_rpow_jointly_concave {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
   rw [← hAε, ← hBε]
   exact kronecker_rpow_jointly_concave_of_posDef hp hq hpq (PosDef.posSemidef_add hA₀ hι)
     (PosDef.posSemidef_add hA₁ hι) (PosDef.posSemidef_add hB₀ hκ) (PosDef.posSemidef_add hB₁ hκ) ht
+
+/-- **Lieb's concavity theorem, trace form.** For `p, q ≥ 0` with `p + q ≤ 1` and a rectangular
+matrix `K`, the map `(A, B) ↦ re Tr (Kᴴ A ^ p K B ^ q)` is jointly concave on pairs of positive
+semidefinite matrices: for `t ∈ [0, 1]`,
+`(1 - t) re Tr (Kᴴ A₀ ^ p K B₀ ^ q) + t re Tr (Kᴴ A₁ ^ p K B₁ ^ q) ≤ re Tr (Kᴴ Aₜ ^ p K Bₜ ^ q)`,
+where `Aₜ = (1 - t) • A₀ + t • A₁` and `Bₜ = (1 - t) • B₀ + t • B₁`. -/
+theorem re_trace_lieb_jointly_concave {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (hpq : p + q ≤ 1)
+    (K : Matrix ι κ ℂ) {A₀ A₁ : Matrix ι ι ℂ} {B₀ B₁ : Matrix κ κ ℂ} (hA₀ : A₀.PosSemidef)
+    (hA₁ : A₁.PosSemidef) (hB₀ : B₀.PosSemidef) (hB₁ : B₁.PosSemidef) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) :
+    (1 - t) * (Kᴴ * cfc (fun x : ℝ ↦ x ^ p) A₀ * K * cfc (fun x : ℝ ↦ x ^ q) B₀).trace.re +
+        t * (Kᴴ * cfc (fun x : ℝ ↦ x ^ p) A₁ * K * cfc (fun x : ℝ ↦ x ^ q) B₁).trace.re ≤
+      (Kᴴ * cfc (fun x : ℝ ↦ x ^ p) ((1 - t) • A₀ + t • A₁) * K *
+        cfc (fun x : ℝ ↦ x ^ q) ((1 - t) • B₀ + t • B₁)).trace.re := by
+  -- `Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩`
+  have hvec (X : Matrix ι ι ℂ) (Y : Matrix κ κ ℂ) :
+      (Kᴴ * X * K * Y).trace = star (vec K) ⬝ᵥ ((Yᵀ ⊗ₖ X) *ᵥ vec K) := by
+    rw [star_vec_dotProduct_kronecker_mulVec_vec, transpose_transpose]
+  have h := kronecker_rpow_jointly_concave hq hp (by linarith) hB₀.transpose hB₁.transpose hA₀ hA₁
+    ht
+  simp only [← transpose_smul, ← transpose_add, cfc_transpose] at h
+  have h' := (Complex.le_def.1 ((Matrix.le_iff.1 h).dotProduct_mulVec_nonneg (vec K))).1
+  simp only [hvec, sub_mulVec, add_mulVec, smul_mulVec, dotProduct_sub, dotProduct_add,
+    dotProduct_smul, Complex.sub_re, Complex.add_re, Complex.smul_re, smul_eq_mul,
+    Complex.zero_re] at h' ⊢
+  linarith
 
 end TauCeti

@@ -37,6 +37,9 @@ the base change `K ⊗[k] A` that restrict to the norm of `K`:
   pointwise convergence. If the values of a family of seminorms `y` at each `a : A` vary
   continuously, so do the values of their extensions at each `t : K ⊗[k] A`, and conversely for
   restrictions.
+* `MulRingSeminorm.includeRightResidueFieldEquiv`: the completed residue fields agree. For a
+  seminorm `z` on `K ⊗[k] A` restricting to the norm of `K` and to `y` on `A`, the map
+  `a ↦ 1 ⊗ₜ a` induces an isometric isomorphism `ℋ(y) ≃+* ℋ(z)`.
 * `MulRingSeminorm.residueFieldBaseChangeEquiv`: the case `K = ℋ(p)` of a multiplicative seminorm
   `p` on `k`, for the seminorms `y` on `A` with `y (algebraMap k A c) = p c`. Its statement uses the
   `k`-algebra structure on `ℋ(p)` scoped to `MulRingSeminorm` (`open scoped MulRingSeminorm`).
@@ -323,6 +326,87 @@ theorem continuous_baseChangeEquiv_symm_apply {Z : Type*} [TopologicalSpace Z]
     (hg : ∀ t, Continuous fun w ↦ (g w : MulRingSeminorm (K ⊗[k] A)) t) (a : A) :
     Continuous fun w ↦ ((baseChangeEquiv hK).symm (g w) : MulRingSeminorm A) a := by
   simpa only [baseChangeEquiv_symm_apply] using hg (1 ⊗ₜ a)
+
+/-! ### Completed residue fields along base change -/
+
+omit [CompleteSpace K] in
+include hK in
+/-- The isometric embedding `ℋ(y) → ℋ(z)` induced by `a ↦ 1 ⊗ₜ a` is onto. Its range is a closed
+subfield containing the values of `1 ⊗ₜ a` for `a : A`, and those of `h ⊗ₜ 1` for `h : K` because
+the quotients of the image of `k` are dense in `K`. So it contains the values of all elements of
+`K ⊗[k] A` and their quotients, which are dense in `ℋ(z)`. -/
+private theorem surjective_residueFieldMap_includeRight (y : MulRingSeminorm A)
+    (z : MulRingSeminorm (K ⊗[k] A)) (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖)
+    (hzy : ∀ a, z (1 ⊗ₜ a) = y a) :
+    Function.Surjective (residueFieldMap (q := z)
+      (Algebra.TensorProduct.includeRight (R := k) (A := K) (B := A)).toRingHom hzy) := by
+  set ι := residueFieldMap (q := z)
+    (Algebra.TensorProduct.includeRight (R := k) (A := K) (B := A)).toRingHom hzy
+  have hclosed : IsClosed (ι.fieldRange : Set z.ResidueField) := by
+    rw [RingHom.coe_fieldRange]
+    exact (isometry_residueFieldMap _ _).isClosedEmbedding.isClosed_range
+  have hright (a : A) : z.residueMap (1 ⊗ₜ a) ∈ ι.fieldRange :=
+    ⟨_, residueFieldMap_residueMap _ _ a⟩
+  -- `h ↦ h ⊗ₜ 1` followed by evaluation at `z` is an isometric ring homomorphism on `K`.
+  set ψ := z.residueMap.comp (Algebra.TensorProduct.includeLeftRingHom (R := k) (A := K) (B := A))
+  have hψ : Continuous ψ :=
+    (AddMonoidHomClass.isometry_of_norm ψ fun h ↦ by simpa [ψ] using hz h).continuous
+  have hleft (h : K) : ψ h ∈ ι.fieldRange := by
+    have hsub : Set.range (fun c : k × k ↦ algebraMap k K c.1 / algebraMap k K c.2) ⊆
+        ψ ⁻¹' ι.fieldRange := by
+      rintro _ ⟨⟨b, c⟩, rfl⟩
+      have hb (b : k) : ψ (algebraMap k K b) = z.residueMap (1 ⊗ₜ algebraMap k A b) := by
+        simp [ψ, Algebra.TensorProduct.tmul_one_eq_one_tmul]
+      simpa only [Set.mem_preimage, map_div₀, hb, SetLike.mem_coe] using
+        div_mem (hright _) (hright _)
+    have := closure_minimal hsub (hclosed.preimage hψ)
+    rw [DenseRange.closure_range hK] at this
+    exact this (Set.mem_univ h)
+  have hmem (t : K ⊗[k] A) : z.residueMap t ∈ ι.fieldRange := by
+    induction t using TensorProduct.inductionOn with
+    | tmul h a =>
+      have hmul : h ⊗ₜ[k] a = (h ⊗ₜ 1) * (1 ⊗ₜ a) := by simp
+      rw [hmul, map_mul]
+      exact mul_mem (hleft h) (hright a)
+    | add t t' ht ht' => simpa only [map_add] using add_mem ht ht'
+  have hsub : Set.range (fun c : _ × _ ↦ z.residueMap c.1 / z.residueMap c.2) ⊆ ι.fieldRange := by
+    rintro _ ⟨⟨t, t'⟩, rfl⟩
+    exact div_mem (hmem t) (hmem t')
+  have := closure_minimal hsub hclosed
+  rw [z.denseRange_residueMap_div.closure_range] at this
+  exact fun w ↦ RingHom.mem_fieldRange.mp (this (Set.mem_univ w))
+
+omit [CompleteSpace K] in
+/-- **Completed residue fields along base change.** Let `K` be a normed `k`-algebra in which the
+quotients of the image of `k` are dense, and `z` a multiplicative seminorm on `K ⊗[k] A`
+restricting to the norm of `K` and to `y` along `a ↦ 1 ⊗ₜ a`. Then `a ↦ 1 ⊗ₜ a` induces an
+isometric (`MulRingSeminorm.norm_includeRightResidueFieldEquiv`) isomorphism `ℋ(y) ≃+* ℋ(z)` of
+completed residue fields. For instance `z` is the extension `MulRingSeminorm.baseChangeEquiv` of
+`y`. -/
+noncomputable def includeRightResidueFieldEquiv (y : MulRingSeminorm A)
+    (z : MulRingSeminorm (K ⊗[k] A)) (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖)
+    (hzy : ∀ a, z (1 ⊗ₜ a) = y a) : y.ResidueField ≃+* z.ResidueField :=
+  RingEquiv.ofBijective _
+    ⟨RingHom.injective _, surjective_residueFieldMap_includeRight hK y z hz hzy⟩
+
+omit [CompleteSpace K] in
+/-- The identification of completed residue fields sends the value of `a` at `y` to the value
+of `1 ⊗ₜ a` at `z`. -/
+@[simp]
+theorem includeRightResidueFieldEquiv_residueMap (y : MulRingSeminorm A)
+    (z : MulRingSeminorm (K ⊗[k] A)) (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖)
+    (hzy : ∀ a, z (1 ⊗ₜ a) = y a) (a : A) :
+    includeRightResidueFieldEquiv hK y z hz hzy (y.residueMap a) = z.residueMap (1 ⊗ₜ a) :=
+  residueFieldMap_residueMap _ _ a
+
+omit [CompleteSpace K] in
+/-- The identification of completed residue fields along base change is isometric. -/
+@[simp]
+theorem norm_includeRightResidueFieldEquiv (y : MulRingSeminorm A)
+    (z : MulRingSeminorm (K ⊗[k] A)) (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖)
+    (hzy : ∀ a, z (1 ⊗ₜ a) = y a) (w : y.ResidueField) :
+    ‖includeRightResidueFieldEquiv hK y z hz hzy w‖ = ‖w‖ :=
+  norm_residueFieldMap _ _ w
 
 /-! ### Base change to the completed residue field -/
 
