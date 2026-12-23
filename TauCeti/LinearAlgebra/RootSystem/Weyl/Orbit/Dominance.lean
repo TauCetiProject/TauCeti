@@ -20,13 +20,13 @@ Weyl orbits of weights by inclusion of convex hulls (`RootPairing.weylOrbitLE`):
 
 `W x ≤ W y` when the convex hull of `W x` is contained in the convex hull of `W y`.
 
-This relation is reflexive and transitive, and its definition involves no base. Now let `P` be a
+This relation is reflexive and transitive, and its definition involves no base. Over a linearly
+ordered field it is antisymmetric when `W` is finite (`RootPairing.weylOrbitLE_antisymm`). Now let `P` be a
 finite, reduced and crystallographic root pairing over a linearly ordered field. For a base `b`,
 every Weyl orbit contains exactly one dominant weight, and `W x ≤ W y` exactly when the dominant
 representatives are comparable in cone dominance `RootPairing.rootConeLE`: their difference is a
 nonnegative combination of the simple roots (`RootPairing.weylOrbitLE_iff_rootConeLE`). In
-particular cone dominance of the dominant representatives does not depend on `b`, and under these
-hypotheses the relation is antisymmetric if `P` has a base.
+particular cone dominance of the dominant representatives does not depend on `b`.
 
 The definition by convex hulls makes it evident that the relation is transported by every
 equivalence of root pairings (`RootPairing.Equiv.weylOrbitLE_weylOrbitEquiv_iff`), in particular by
@@ -47,8 +47,8 @@ order is equality.
 * `RootPairing.weylOrbitLE_iff_rootConeLE`: for a finite, reduced and crystallographic root pairing
   over a linearly ordered field and every base, **the order is cone dominance of the dominant
   representatives.**
-* `RootPairing.weylOrbitLE_antisymm`: under the same hypotheses, the relation is antisymmetric when
-  `P` has a base.
+* `RootPairing.weylOrbitLE_antisymm`: over a linearly ordered field, the relation is antisymmetric
+  when the Weyl group is finite.
 * `RootPairing.Equiv.weylOrbitLE_weylOrbitEquiv_iff`: equivalences of root pairings preserve the
   order.
 * `RootPairing.mk_rootSpan_eq_of_weylOrbitLE`: comparable orbits agree modulo the span of the roots.
@@ -156,13 +156,29 @@ theorem weylOrbitLE_iff_eq_of_isEmpty [IsEmpty ι] {ω ω' : orbitRel.Quotient P
 
 end OrderedRing
 
-/-! ### Comparison with cone dominance -/
+/-! ### Antisymmetry over a linearly ordered field -/
 
 section Field
 
 variable {ι 𝕜 M N : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup M]
-  [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N] {P : RootPairing ι 𝕜 M N} [Finite ι]
-  [P.IsCrystallographic] [P.IsReduced]
+  [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N] {P : RootPairing ι 𝕜 M N}
+
+/-- **The dominance order on Weyl orbits is antisymmetric** over a linearly ordered field when the
+Weyl group is finite: an orbit consists of the extreme points of its convex hull. -/
+theorem weylOrbitLE_antisymm [Finite P.weylGroup] {ω ω' : orbitRel.Quotient P.weylGroup M}
+    (h : P.weylOrbitLE ω ω') (h' : P.weylOrbitLE ω' ω) : ω = ω' := by
+  induction ω using Quotient.inductionOn with | h x
+  induction ω' using Quotient.inductionOn with | h y
+  have hhull := (weylOrbitLE_iff_convexHull_subset.mp h).antisymm
+    (weylOrbitLE_iff_convexHull_subset.mp h')
+  refine orbitRel.Quotient.orbit_injective ?_
+  rw [orbitRel.Quotient.orbit_mk, orbitRel.Quotient.orbit_mk] at hhull ⊢
+  rw [← extremePoints_convexHull_orbit (𝕜 := 𝕜) (Set.finite_range _), hhull,
+    extremePoints_convexHull_orbit (Set.finite_range _)]
+
+/-! ### Comparison with cone dominance -/
+
+variable [Finite ι] [P.IsCrystallographic] [P.IsReduced]
 
 /-- **The dominance order on Weyl orbits is cone dominance of the dominant representatives**, for
 every choice of a base of a finite, reduced and crystallographic root pairing over a linearly
@@ -177,15 +193,6 @@ theorem weylOrbitLE_iff_rootConeLE (b : P.Base) {ω ω' : orbitRel.Quotient P.we
     weylOrbitEquivDominantChamber_symm_apply]
   exact weylOrbitLE_mk_iff.trans
     (P.mem_convexHull_orbit_weylGroup_iff_rootConeLE b y.property x.property)
-
-/-- **The dominance order on Weyl orbits is antisymmetric** for a finite, reduced and
-crystallographic root pairing over a linearly ordered field which has a base. The base is used only
-in the proof. -/
-theorem weylOrbitLE_antisymm (b : P.Base) {ω ω' : orbitRel.Quotient P.weylGroup M}
-    (h : P.weylOrbitLE ω ω') (h' : P.weylOrbitLE ω' ω) : ω = ω' := by
-  rw [weylOrbitLE_iff_rootConeLE b] at h h'
-  exact (P.weylOrbitEquivDominantChamber b).injective
-    (Subtype.ext (P.rootConeLE_antisymm b h h'))
 
 end Field
 

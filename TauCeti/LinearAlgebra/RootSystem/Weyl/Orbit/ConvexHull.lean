@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Extreme
+public import Mathlib.Analysis.Convex.Hull
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.Analysis.Convex.Orbit
-import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
@@ -29,8 +28,8 @@ combination of the simple roots.
   `w ν ≤ χ` for all `w ∈ W` lies in it
   (`RootPairing.mem_convexHull_orbit_weylGroup_of_forall_rootConeLE`); for a dominant `χ` these
   two conditions characterize the convex hull, and its dominant points are the dominant `μ ≤ χ`.
-* The convex hull of `W χ` has exactly the points of `W χ` as extreme points
-  (`RootPairing.extremePoints_convexHull_orbit_weylGroup`).
+* The convex hull of `W χ` has exactly the points of `W χ` as extreme points. This holds for every
+  finite orbit of a group acting linearly (`MulAction.extremePoints_convexHull_orbit`).
 
 The coefficients are any linearly ordered field, for instance `ℚ`, where the statements compare
 rational cocharacters. The roots need not span the weight space. For a root pairing of a reductive
@@ -51,8 +50,6 @@ This is unlike `RootPairing.zero_mem_convexHull_orbit_weylGroup`, which needs th
   `RootPairing.mem_convexHull_orbit_weylGroup_iff_rootConeLE`: for a dominant `χ`, a weight lies in
   the convex hull of `W χ` exactly when all its Weyl translates lie below `χ`, and a dominant
   weight exactly when it lies below `χ`.
-* `RootPairing.extremePoints_convexHull_orbit_weylGroup`: **the extreme points of the convex hull
-  of a Weyl orbit are the points of the orbit.**
 
 ## The argument
 
@@ -64,9 +61,6 @@ when every linear form takes at it a value at most the greatest value on the set
 some Weyl translate `c'` of `c` is nonnegative on the simple roots: it lies in the dominant chamber
 of the flipped root pairing. If `c'` corresponds to `w ∈ W`, then
 `⟨μ, c⟩ = ⟨w μ, c'⟩ ≤ ⟨μ, c'⟩ ≤ ⟨χ, c'⟩ = ⟨w⁻¹ χ, c⟩`, by monotonicity of `c'` for cone dominance.
-A dominant weight strictly maximizes over its orbit the pairing with a coweight positive on the
-simple roots (`RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`), which makes it an
-extreme point; the Weyl group permutes the orbit and carries this to every point.
 
 ## References
 
@@ -118,37 +112,12 @@ theorem convexHull_orbit_weylGroup_subset_setOf_rootConeLE {x : M}
 
 end OrderedRing
 
-/-! ### Extreme points -/
-
 section LinearOrderedField
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Module 𝕜 M] [Module 𝕜 N]
   (P : RootPairing ι 𝕜 M N)
 
 variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
-
-include b in
-/-- **The extreme points of the convex hull of a Weyl orbit are the points of the orbit.** No
-dominance or spanning hypothesis is needed. -/
-theorem extremePoints_convexHull_orbit_weylGroup (x : M) :
-    (convexHull 𝕜 (MulAction.orbit P.weylGroup x)).extremePoints 𝕜 =
-      MulAction.orbit P.weylGroup x := by
-  refine Subset.antisymm extremePoints_convexHull_subset ?_
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
-  obtain ⟨c, hc⟩ := b.exists_forall_root'_eq (fun _ ↦ (1 : 𝕜))
-  -- replace `x` by the dominant weight `d` of its orbit
-  generalize hd : u • x = d at hu
-  rw [← MulAction.orbit_smul u x, hd]
-  rintro _ ⟨w, rfl⟩
-  refine mem_extremePoints_convexHull_of_strict_max (MulAction.mem_orbit _ w)
-    (P.toLinearMap.flip c ∘ₗ DistribSMul.toLinearMap 𝕜 M w⁻¹) ?_
-  rintro _ ⟨v, rfl⟩ hne
-  simp only [LinearMap.coe_comp, Function.comp_apply, DistribSMul.toLinearMap_apply,
-    LinearMap.flip_apply, smul_smul, inv_mul_cancel, one_smul]
-  refine toLinearMap_smul_apply_lt_of_mem_dominantChamber P b hu (fun h ↦ hne ?_)
-    fun i hi ↦ (hc i hi).symm ▸ one_pos
-  rwa [← smul_smul, inv_smul_eq_iff] at h
 
 /-! ### Dominant weights below `χ` lie in the convex hull of `W χ` -/
 

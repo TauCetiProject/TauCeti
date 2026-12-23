@@ -75,8 +75,8 @@ can be written on `κ → S` without tensor products, see
   roots, and preserves reducedness, with no flatness hypothesis.
 * `RootPairing.rootSpan_baseChange` and `RootPairing.corootSpan_baseChange`: the root and coroot
   spans of the extension are the extensions of the root and coroot spans.
-* `RootPairing.ker_baseChange_mkQ_rootSpan` and `RootPairing.ker_baseChange_mkQ_corootSpan`: the
-  quotients by the root span and by the coroot span commute with extension of scalars.
+* `RootPairing.ker_baseChange_mkQ_rootSpan`: the quotient by the root span commutes with extension of
+  scalars.
 
 ## References
 
@@ -327,13 +327,6 @@ theorem corootSpan_baseChange :
     (P.baseChange S).corootSpan S = (P.corootSpan R).baseChange S := by
   rw [Submodule.baseChange_span, ← range_comp]
   exact congrArg (fun f ↦ span S (range f)) (funext (P.baseChange_coroot S)).symm
-
-/-- **The quotient by the coroots commutes with extension of scalars**: the kernel of the extension
-of the projection `N → N ⧸ RΦ^∨` is the coroot span of the extension. -/
-theorem ker_baseChange_mkQ_corootSpan :
-    LinearMap.ker ((P.corootSpan R).mkQ.baseChange S) = (P.baseChange S).corootSpan S := by
-  rw [LinearMap.ker_baseChange_of_surjective _ _ (Submodule.mkQ_surjective _), Submodule.ker_mkQ,
-    corootSpan_baseChange]
 
 /-- The extension of a root system is a root system. -/
 instance isRootSystem_baseChange [P.IsRootSystem] : (P.baseChange S).IsRootSystem where

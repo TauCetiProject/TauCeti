@@ -283,7 +283,7 @@ theorem indexEquiv_dualBaseChange (e : P.Equiv Q) :
     Hom.flip_indexEquiv, _root_.Equiv.symm_symm]
 
 /-- The action of `RootPairing.Equiv.dualBaseChange` on coweights. -/
-theorem dualBaseChange_weightEquiv (e : P.Equiv Q) (x : S ⊗[R] N) :
+theorem weightEquiv_dualBaseChange (e : P.Equiv Q) (x : S ⊗[R] N) :
     (e.dualBaseChange S).weightEquiv x =
       (e.coweightEquiv.symm : N →ₗ[R] N₂).baseChange S x := by
   rw [weightEquiv_apply, weightMap_dualBaseChange]
@@ -293,9 +293,18 @@ theorem dualBaseChange_comp_aut (e : P.Equiv Q) (w : Q.Aut) :
     (Equiv.comp w e).dualBaseChange S =
       Equiv.comp (baseChangeHom Q.flip S (autFlip Q w)) (e.dualBaseChange S) := by
   rw [dualBaseChange_def, flip_comp, symm_comp, baseChange_comp, dualBaseChange_def, autFlip_apply,
-    baseChangeHom_apply, flip_inv]
-  -- The inverse in the automorphism group is the inverse equivalence by definition.
-  rfl
+    baseChangeHom_apply, flip_inv, inv_eq_symm]
+
+/-- **Automorphisms which correspond up to the Weyl group still do so on the dual pairings over
+`S`**: if `g'` and the conjugate `e g e⁻¹` differ by the Weyl group of `Q`, then the extensions of
+`autFlip Q g'` and `autFlip P g` correspond under `e.dualBaseChange S` up to the Weyl group. -/
+theorem baseChangeHom_autFlip_mul_inv_mem_weylGroup (e : P.Equiv Q) {g : P.Aut} {g' : Q.Aut}
+    (h : g' * (e.autCongr g)⁻¹ ∈ Q.weylGroup) :
+    baseChangeHom Q.flip S (autFlip Q g') *
+      ((e.dualBaseChange S).autCongr (baseChangeHom P.flip S (autFlip P g)))⁻¹ ∈
+        (Q.flip.baseChange S).weylGroup := by
+  rw [dualBaseChange_def, ← baseChangeHom_autCongr, ← map_inv, ← map_mul]
+  exact baseChangeHom_mem_weylGroup S (autFlip_mul_inv_mem_weylGroup e h)
 
 end Equiv
 

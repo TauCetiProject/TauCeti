@@ -153,12 +153,14 @@ theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
   (rfl)
 
+/-- The inverse in the automorphism group is the inverse equivalence. -/
+theorem inv_eq_symm (g : Aut P) : g⁻¹ = RootPairing.Equiv.symm P P g :=
+  (rfl)
+
 /-- For an automorphism `f` of `Q`, conjugation by `f` as an equivalence is conjugation in the
 automorphism group. -/
 theorem autCongr_eq_mul_mul_inv (f g : Aut Q) : autCongr f g = f * g * f⁻¹ := by
-  rw [autCongr_apply, mul_assoc, mul_eq_comp, mul_eq_comp]
-  -- The inverse in `Q.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
-  rfl
+  rw [autCongr_apply, mul_assoc, mul_eq_comp, mul_eq_comp, inv_eq_symm]
 
 theorem autCongr_symm_apply (e : P.Equiv Q) (h : Aut Q) :
     e.autCongr.symm h = .comp (.symm P Q e) (.comp h e) :=

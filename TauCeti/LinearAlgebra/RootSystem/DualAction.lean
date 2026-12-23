@@ -283,15 +283,4 @@ theorem dualGaloisAction_autCongr (e : P.Equiv Q) :
       (Equiv.symm Q.flip P.flip e.flip).autCongr.toMonoidHom.comp (dualGaloisAction μ) :=
   MonoidHom.ext fun σ ↦ Equiv.autFlip_autCongr e (μ σ)
 
-/-- **Dualizing preserves equality up to the Weyl group**: if the action `ν` on `Q` and the action
-`μ` on `P` transported along `e : P ≃ Q` differ at `σ` by the Weyl group, then so do the dual
-actions. -/
-theorem dualGaloisAction_mul_inv_mem_weylGroup (e : P.Equiv Q) {ν : Γ →* Q.Aut} {σ : Γ}
-    (h : ν σ * (e.autCongr (μ σ))⁻¹ ∈ Q.weylGroup) :
-    dualGaloisAction ν σ * ((Equiv.symm Q.flip P.flip e.flip).autCongr (dualGaloisAction μ σ))⁻¹ ∈
-      Q.flip.weylGroup := by
-  rw [dualGaloisAction_apply, dualGaloisAction_apply, ← Equiv.autFlip_autCongr, ← map_inv,
-    ← map_mul]
-  exact Equiv.autFlip_mem_weylGroup h
-
 end RootPairing

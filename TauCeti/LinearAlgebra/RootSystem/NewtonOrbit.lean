@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Dominance
 public import TauCeti.RingTheory.Flat.TorsionFree
-import TauCeti.LinearAlgebra.RootSystem.Base.Integral
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Newton orbits and rational dominance
@@ -24,7 +24,7 @@ this file concerns the combinatorial set and its order.
 
 The Newton orbits are preordered by **dominance**, defined without a choice of base as the dominance
 order on Weyl orbits (`RootPairing.weylOrbitLE`): the convex hull of `ν` is contained in that of
-`ν'`. When the root datum is finite and reduced, this is a partial order. In that case every Newton
+`ν'`. When the root datum is finite, this is a partial order. When it is also reduced, every Newton
 orbit has, for each base `b` of `P`, a unique dominant representative, and `ν ≤ ν'` exactly when
 the dominant representative of `ν'` minus that of `ν` is a nonnegative rational combination of the
 simple coroots.
@@ -51,7 +51,7 @@ of `P.flip.baseChange ℚ` and `b.flip.baseChange ℚ`. As in
 ## Main definitions
 
 * `RootPairing.NewtonOrbit μ`: the Weyl orbits of rational cocharacters fixed by `Γ`, preordered by
-  dominance; for a finite reduced root datum this is a partial order.
+  dominance; for a finite root datum this is a partial order.
 * `RootPairing.NewtonOrbit.ofCocharacter` and `RootPairing.NewtonOrbit.ofTrivialAction`: the Newton
   orbit of a rational cocharacter which `Γ` carries into its Weyl orbit, and of an arbitrary one
   when `Γ` acts trivially.
@@ -179,9 +179,10 @@ theorem ofCocharacter_eq_iff {x y : ℚ ⊗[ℤ] N}
 /-! ### The dominance order -/
 
 /-- **The dominance order on Newton orbits**: `ν ≤ ν'` when the convex hull of the Weyl orbit `ν` is
-contained in that of `ν'`. In general this is a preorder. For a finite reduced root datum it is a
-partial order, and for every base `b` of `P` it says that the difference of the dominant
-representatives is a nonnegative rational combination of the simple coroots
+contained in that of `ν'`. In general this is a preorder, and for a finite root datum it is a
+partial order. When the root datum is also reduced, it says, for every base `b` of `P`, that the
+difference of the dominant representatives is a nonnegative rational combination of the simple
+coroots
 (`RootPairing.NewtonOrbit.le_iff_exists_nonneg`). -/
 instance : Preorder (NewtonOrbit μ) where
   le ν ν' := (P.flip.baseChange ℚ).weylOrbitLE ν.orbit ν'.orbit
@@ -221,22 +222,23 @@ theorem ofCocharacter_le_iff_eq_of_isEmpty [IsEmpty ι] {x y : ℚ ⊗[ℤ] N}
   refine ⟨fun ⟨w, hw⟩ ↦ hw.symm.trans ?_, fun h ↦ h ▸ mem_orbit_self _⟩
   exact weylGroup_smul_eq_self_of_mem_corootKer (mem_corootKer.mpr isEmptyElim) w
 
+/-- Dominance of Newton orbits of a root datum with finitely many roots is antisymmetric. -/
+protected theorem le_antisymm [Finite ι] {ν ν' : NewtonOrbit μ} (h : ν ≤ ν') (h' : ν' ≤ ν) :
+    ν = ν' := by
+  cases nonempty_fintype ι
+  have := (P.flip.baseChange ℚ).finite_weylGroup_of_isAnisotropic
+  exact NewtonOrbit.ext
+    (weylOrbitLE_antisymm (le_iff_weylOrbitLE.mp h) (le_iff_weylOrbitLE.mp h'))
+
+/-- Dominance of Newton orbits of a root datum with finitely many roots is a partial order. -/
+instance [Finite ι] : PartialOrder (NewtonOrbit μ) where
+  le_antisymm _ _ := NewtonOrbit.le_antisymm
+
 /-! ### The dominant representative -/
 
 section Dominant
 
 variable [Finite ι] [P.flip.IsReduced] (b : P.Base)
-
-/-- Dominance of Newton orbits is antisymmetric. No base is mentioned: one exists, since `P` is a
-finite reduced integral root datum. -/
-protected theorem le_antisymm {ν ν' : NewtonOrbit μ} (h : ν ≤ ν') (h' : ν' ≤ ν) : ν = ν' :=
-  P.flip.nonempty_base_int.elim fun b ↦
-    NewtonOrbit.ext (weylOrbitLE_antisymm (b.baseChange ℚ) (le_iff_weylOrbitLE.mp h)
-      (le_iff_weylOrbitLE.mp h'))
-
-/-- Dominance of Newton orbits of a finite reduced root datum is a partial order. -/
-instance : PartialOrder (NewtonOrbit μ) where
-  le_antisymm _ _ := NewtonOrbit.le_antisymm
 
 /-- **The dominant representative** of a Newton orbit, for the chamber of a base `b`: the unique
 dominant rational cocharacter in the orbit. -/
@@ -352,9 +354,9 @@ fundamental group: the common class of the cocharacters of the orbit. It is fixe
 noncomputable def fundamentalGroupClass (ν : NewtonOrbit μ) : ℚ ⊗[ℤ] (N ⧸ P.corootSpan ℤ) :=
   MulAction.orbitRelQuotientLift ((P.corootSpan ℤ).mkQ.baseChange ℚ)
     (fun w x ↦
-      -- The coroot span of `P` is the root span of `P.flip` by definition.
-      show (P.corootSpan ℤ).mkQ.baseChange ℚ (w • x) = (P.corootSpan ℤ).mkQ.baseChange ℚ x from
-        (baseChange_mkQ_rootSpan_eq_iff (P := P.flip) ℚ).mpr (weylGroup.mk_rootSpan_smul w x))
+      by
+        rw [← rootSpan_flip]
+        exact (baseChange_mkQ_rootSpan_eq_iff ℚ).mpr (weylGroup.mk_rootSpan_smul w x))
     ν.orbit
 
 /-- The image of the orbit of `x` in `ℚ ⊗ π₁` is the class of `x`. -/
@@ -372,9 +374,8 @@ theorem fundamentalGroupClass_eq_of_le {ν ν' : NewtonOrbit μ} (h : ν ≤ ν'
   obtain ⟨x, hx, rfl⟩ := ν.exists_ofCocharacter_eq
   obtain ⟨y, hy, rfl⟩ := ν'.exists_ofCocharacter_eq
   rw [le_iff_weylOrbitLE, orbit_ofCocharacter, orbit_ofCocharacter] at h
-  rw [fundamentalGroupClass_ofCocharacter, fundamentalGroupClass_ofCocharacter]
-  -- The coroot span of `P` is the root span of `P.flip` by definition.
-  exact (baseChange_mkQ_rootSpan_eq_iff (P := P.flip) ℚ).mpr (mk_rootSpan_eq_of_weylOrbitLE h)
+  rw [fundamentalGroupClass_ofCocharacter, fundamentalGroupClass_ofCocharacter, ← rootSpan_flip]
+  exact (baseChange_mkQ_rootSpan_eq_iff ℚ).mpr (mk_rootSpan_eq_of_weylOrbitLE h)
 
 /-- The image in `ℚ ⊗ π₁` is the class of the dominant representative. -/
 @[simp]
@@ -392,9 +393,8 @@ theorem fundamentalGroupClass_mem_invariants {Γ : Type*} [Group Γ] {μ : Γ �
   obtain ⟨w, hw⟩ := hx σ
   have h := IntertwiningMap.isIntertwining _ _ ((P.fundamentalGroupMk μ).baseChange ℚ) σ x
   rw [IntertwiningMap.coe_baseChange, toLinearMap_fundamentalGroupMk] at h
-  rw [fundamentalGroupClass_ofCocharacter, ← h, ← hw]
-  -- The coroot span of `P` is the root span of `P.flip` by definition.
-  exact (baseChange_mkQ_rootSpan_eq_iff (P := P.flip) ℚ).mpr (weylGroup.mk_rootSpan_smul w x)
+  rw [fundamentalGroupClass_ofCocharacter, ← h, ← hw, ← rootSpan_flip]
+  exact (baseChange_mkQ_rootSpan_eq_iff ℚ).mpr (weylGroup.mk_rootSpan_smul w x)
 
 /-! ### Inner twisting -/
 
@@ -409,11 +409,11 @@ datum `Q` is finite and reduced and `ν` preserves a base of it, the right-hand 
 `RootPairing.NewtonOrbit.equivDominantInvariants`. -/
 noncomputable def twist : NewtonOrbit μ ≃o NewtonOrbit ν where
   toFun x := ⟨(e.dualBaseChange ℚ).weylOrbitEquiv x.orbit, fun σ ↦ by
-    rw [Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _ (e.dualBaseChange_mul_inv_mem ℚ (h σ)),
+    rw [Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _ (e.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup ℚ (h σ)),
       x.smul_orbit]⟩
   invFun y := ⟨(e.dualBaseChange ℚ).weylOrbitEquiv.symm y.orbit, fun σ ↦ by
     rw [Equiv.eq_symm_apply,
-      ← Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _ (e.dualBaseChange_mul_inv_mem ℚ (h σ)),
+      ← Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _ (e.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup ℚ (h σ)),
       Equiv.apply_symm_apply, y.smul_orbit]⟩
   left_inv x := NewtonOrbit.ext (Equiv.symm_apply_apply _ _)
   right_inv y := NewtonOrbit.ext (Equiv.apply_symm_apply _ _)
@@ -457,7 +457,7 @@ theorem fundamentalGroupClass_twist (x : NewtonOrbit μ) :
   simp only [LinearMap.baseChange_comp, LinearMap.comp_apply] at hbase
   rw [fundamentalGroupClass_ofCocharacter, hbase, fundamentalGroupClass, orbit_twist,
     orbit_ofCocharacter, Equiv.weylOrbitEquiv_mk, MulAction.orbitRelQuotientLift_mk,
-    Equiv.dualBaseChange_weightEquiv]
+    Equiv.weightEquiv_dualBaseChange]
 
 end Twist
 

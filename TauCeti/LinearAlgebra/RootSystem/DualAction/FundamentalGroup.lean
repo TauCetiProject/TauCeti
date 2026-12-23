@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # The action on the algebraic fundamental group of a root datum
@@ -191,11 +192,11 @@ theorem fundamentalGroupEquiv_fundamentalGroupRepresentation (e : P.Equiv Q) {μ
   -- The action of `ν σ` on cocharacters is that of `μ σ`, transported along `e`, followed by an
   -- element of the Weyl group.
   have hy := (Equiv.symm Q.flip P.flip e.flip).autCongr_smul (dualGaloisAction μ σ) y
-  have hw := dualGaloisAction_mul_inv_mem_weylGroup μ e h
+  have hw := e.autFlip_mul_inv_mem_weylGroup h
+  rw [← dualGaloisAction_apply, ← dualGaloisAction_apply] at hw
   rw [weightEquiv_symm_flip] at hy
   rw [← hy, ← inv_mul_cancel_right (dualGaloisAction ν σ)
-    ((Equiv.symm Q.flip P.flip e.flip).autCongr (dualGaloisAction μ σ)), mul_smul]
-  -- The coroot span of `Q` is the root span of `Q.flip` by definition.
+    ((Equiv.symm Q.flip P.flip e.flip).autCongr (dualGaloisAction μ σ)), mul_smul, ← rootSpan_flip]
   exact (weylGroup.mk_rootSpan_smul (P := Q.flip) ⟨_, hw⟩ _).symm
 
 end Equiv
