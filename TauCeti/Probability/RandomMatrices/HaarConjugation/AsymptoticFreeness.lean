@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.Matrix.Trace.Normalized
-import TauCeti.Analysis.Matrix.UnitaryGroup.Trace
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Haar.InfinitePi
 import TauCeti.Probability.FreeProbability.Distribution.AsymptoticFreeness
@@ -29,12 +29,14 @@ import TauCeti.Topology.Algebra.UnitaryGroup
 # Asymptotic freeness of Haar conjugated matrices
 
 Conjugating deterministic matrices by independent Haar distributed unitary matrices puts them in
-generic position, and generic position is asymptotically free position. Let `B N i`, for `i` in a
-countable set, be `n N × n N` matrices of uniformly bounded operator norm whose normalized trace
-moments converge as `N → ∞`, and let `U N i` be independent Haar distributed unitary matrices. Then
-almost surely the matrices `U N i * B N i * star (U N i)` converge in moments, under the normalized
-traces, to a freely independent family. The same holds for a pair `(A N, U N * B N * star (U N))`
-in which the first matrix is not conjugated.
+generic position, and generic position is asymptotically free position. Let `s i`, for `i` in a
+countable set, be a given freely independent family in an algebra with a unital functional `ψ`, let
+`B N i` be `n N × n N` matrices, bounded in operator norm uniformly in `N`, whose normalized trace
+moments converge to the moments of `s i` as `N → ∞`, and let `U N i` be independent Haar distributed
+unitary matrices. Then almost surely the matrices `U N i * B N i * star (U N i)` converge in
+moments, under the normalized traces, to the family `s`. The same holds for a pair
+`(A N, U N * B N * star (U N))` in which the first matrix is not conjugated, and a given freely
+independent pair `s`.
 
 Convergence in moments (`TauCeti.TendstoInMoments`) concerns words in the matrices themselves, not
 in their adjoints; for Hermitian matrices these are all the star-moments. The matrices need not be
@@ -46,8 +48,8 @@ The sizes `card (n N)` are arbitrary as long as `∑ (card (n N))⁻²` is finit
 
 By `TauCeti.IsFreelyIndependentElements.tendstoInMoments` it is enough that the normalized trace of
 every alternating product of centred powers of the conjugates tends to zero. Its mean square is
-`O((card (n N))⁻²)` by `TauCeti.exists_integral_norm_sq_trace_conjWord_le`. This is summable, so the
-Borel–Cantelli lemma applies, and there are countably many such products.
+`O((card (n N))⁻²)` by `TauCeti.exists_integral_norm_sq_normalized_trace_conjWord_le`. This is
+summable, so the Borel–Cantelli lemma applies, and there are countably many such products.
 
 ## Main results
 
@@ -206,7 +208,7 @@ theorem ae_tendstoInMoments_haar_conj_of_iIndepFun
   refine ae_tendstoInMoments_conj_of_integral_le hdim (fun m D ↦ ?_)
     (fun N ↦ (hindep N).hasLaw_infinitePi (hU N) (.of_eval fun i ↦ (hU N i).aemeasurable))
     hB hfree hψ hlim
-  obtain ⟨K, hK⟩ := exists_integral_norm_sq_trace_conjWord_le (ι := ι) m D
+  obtain ⟨K, hK⟩ := exists_integral_norm_sq_normalized_trace_conjWord_le (ι := ι) m D
   exact ⟨K, fun N ↦ hK _⟩
 
 /-- The trace of a word in `(1, U)` has the same mean square as that of the word in two independent
@@ -225,6 +227,9 @@ private theorem integral_norm_sq_trace_conjWord_vecCons_one {n : Type*} [Fintype
     fin_cases i <;> simp
   rw [integral_map (by fun_prop) hcont.aestronglyMeasurable,
     ← ((measurePreserving_finTwoArrow μ).symm _).integral_comp']
+  -- The inverse of `finTwoArrow` sends `p` to `![p.1, p.2]`.
+  simp only [MeasurableEquiv.finTwoArrow_symm_apply, Matrix.empty_eq finZeroElim,
+    Matrix.Fin.cons_vecEmpty, Matrix.Fin.cons_vecCons]
   refine Eq.trans ?_ ((measurePreserving_prod_mul μ μ).hasLaw.integral_comp
     (f := fun p ↦ ‖c * (conjWord ![p.1, p.2] w).trace‖ ^ 2)
     (hcont.comp (by fun_prop)).aestronglyMeasurable)
@@ -249,7 +254,7 @@ theorem ae_tendstoInMoments_haar_conj
     [∀ N, (μ N).IsMulLeftInvariant]
     {U : ∀ N, Ω → unitaryGroup (n N) ℂ} (hU : ∀ N, HasLaw (U N) (μ N) P)
     {A B : ∀ N, Matrix (n N) (n N) ℂ} {D : ℝ} (hA : ∀ N, ‖A N‖ ≤ D) (hB : ∀ N, ‖B N‖ ≤ D)
-    {s : Fin 2 → C} (hfree : IsFreelyIndependentElements ψ s) (hψ : ψ 1 = 1)
+    {s : Fin 2 → C} (hfree : IsFreelyIndependentElements ψ s)
     (hlimA : ∀ k, Tendsto (fun N ↦ (Fintype.card (n N) : ℂ)⁻¹ * (A N ^ k).trace) atTop
       (𝓝 (ψ (s 0 ^ k))))
     (hlimB : ∀ k, Tendsto (fun N ↦ (Fintype.card (n N) : ℂ)⁻¹ * (B N ^ k).trace) atTop
@@ -258,6 +263,10 @@ theorem ae_tendstoInMoments_haar_conj
       (fun N ↦ (Fintype.card (n N) : ℂ)⁻¹ • traceLinearMap (n N) ℂ ℂ)
       (fun N ↦ ![A N, (U N ω : Matrix (n N) (n N) ℂ) * B N * star (U N ω : Matrix (n N) (n N) ℂ)])
       atTop ψ s := by
+  -- The zeroth moment of `A N` is `1`, so `ψ` is unital.
+  have hψ : ψ 1 = 1 := by
+    rw [← pow_zero (s 0)]
+    exact tendsto_nhds_unique (hlimA 0) (by simp)
   have hmeas (N : ℕ) : Measurable fun U : unitaryGroup (n N) ℂ ↦ ![1, U] := by fun_prop
   have h := ae_tendstoInMoments_conj_of_integral_le (P := P)
     (μ := fun N ↦ (μ N).map fun U ↦ ![1, U])
@@ -267,7 +276,7 @@ theorem ae_tendstoInMoments_haar_conj
   · filter_upwards [h] with ω hω
     convert hω using 4 with N i
     fin_cases i <;> simp
-  · obtain ⟨K, hK⟩ := exists_integral_norm_sq_trace_conjWord_le (ι := Fin 2) m D
+  · obtain ⟨K, hK⟩ := exists_integral_norm_sq_normalized_trace_conjWord_le (ι := Fin 2) m D
     refine ⟨K, fun N w hne hlen hw htrace hnorm ↦ ?_⟩
     rw [integral_norm_sq_trace_conjWord_vecCons_one]
     exact hK _ w hne hlen hw htrace hnorm

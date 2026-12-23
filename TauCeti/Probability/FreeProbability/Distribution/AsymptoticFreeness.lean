@@ -17,8 +17,9 @@ Let `a t i`, `i : ι`, be families in algebras `A t` with linear functionals `φ
 freely independent family in an algebra with a unital functional `ψ`. The joint moments of `b` are
 determined by the moments of its members through the vanishing of `ψ` on alternating products of
 centred elements. This file proves the corresponding criterion for limits: the family `a t`
-converges in moments to `b` if the moments of each `a t i` converge to those of `b i` and `φ t`
-tends to zero on every alternating product of the centred powers `a t i ^ k - φ t (a t i ^ k)`.
+converges in moments to `b` if `φ t 1` tends to `1`, the moments of each `a t i` converge to those
+of `b i`, and `φ t` tends to zero on every alternating product of the centred powers
+`a t i ^ k - φ t (a t i ^ k)`.
 
 For an alternating word of powers, uncentring the factors one at a time changes the value by words
 with fewer factors, so convergence follows by induction on the number of factors. In a word which is
@@ -57,9 +58,8 @@ private def centredWord {A : Type*} [Ring A] [Algebra R A] (φ : A →ₗ[R] R) 
 private theorem powerWord_eq_prod_map_flatMap {A : Type*} [Monoid A] (a : ι → A)
     (w : List (ι × ℕ)) :
     powerWord a w = ((w.flatMap fun x ↦ List.replicate x.2 x.1).map a).prod := by
-  induction w with
-  | nil => rfl
-  | cons x w ih => simpa [powerWord] using congr(a x.1 ^ x.2 * $ih)
+  simp only [powerWord, List.flatMap_def, List.map_flatten, List.prod_flatten, List.map_map,
+    Function.comp_def, List.map_replicate, List.prod_replicate]
 
 variable {A : T → Type*} {B : Type*} [∀ t, Ring (A t)] [∀ t, Algebra R (A t)] [Ring B] [Algebra R B]
   {φ : (t : T) → A t →ₗ[R] R} {a : (t : T) → ι → A t} {l : Filter T}

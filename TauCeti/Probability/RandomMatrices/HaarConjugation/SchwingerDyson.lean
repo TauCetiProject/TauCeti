@@ -5,21 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Probability.RandomMatrices.HaarConjugation.Word
-import Mathlib.Analysis.CStarAlgebra.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.Analysis.CStarAlgebra.Exponential
+import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Data.Matrix.Basis
-import TauCeti.MeasureTheory.Group.LeftTranslationDeriv
+import TauCeti.MeasureTheory.Group.TranslationDeriv
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -65,7 +65,7 @@ variable {n ι : Type*} [Fintype n] [DecidableEq n] [DecidableEq ι]
 
 /-- The derivative of `conjWord U w` when the unitary of label `i` is moved in the direction `Z` of
 the Lie algebra: every letter of label `i` contributes the commutator of `Z` with it. -/
-private def wordDeriv (i : ι) (U : ι → unitaryGroup n ℂ) (w : List (ι × Matrix n n ℂ))
+private noncomputable def wordDeriv (i : ι) (U : ι → unitaryGroup n ℂ) (w : List (ι × Matrix n n ℂ))
     (Z : Matrix n n ℂ) : Matrix n n ℂ :=
   ∑ k ∈ range w.length, if (w.map Prod.fst)[k]? = some i then
     conjWord U (w.take k) * Z * conjWord U (w.drop k) -
@@ -97,13 +97,6 @@ private theorem hasDerivAt_conjWord (i : ι) (H : selfAdjoint (Matrix n n ℂ))
   | cons x w ih =>
     simp only [conjWord_cons]
     rw [wordDeriv_cons]
-    have hexp : HasDerivAt (fun t : ℝ ↦ ((selfAdjoint.expUnitary (t • H) : unitary _) :
-        Matrix n n ℂ)) (Complex.I • (H : Matrix n n ℂ)) 0 := by
-      have h := hasDerivAt_exp_smul_const (𝕂 := ℝ) (Complex.I • (H : Matrix n n ℂ)) (0 : ℝ)
-      rw [zero_smul, NormedSpace.exp_zero, one_mul] at h
-      refine h.congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
-      simp only [selfAdjoint.expUnitary_coe, selfAdjoint.val_smul, smul_comm t]
-    have hstar := HasDerivAt.star hexp
     have hx : HasDerivAt (fun t : ℝ ↦ Unitary.conjStarAlgAut ℂ _
         ((Pi.mulSingle i (selfAdjoint.expUnitary (t • H)) * U : ι → unitaryGroup n ℂ) x.1) x.2)
         (if x.1 = i then (Complex.I • (H : Matrix n n ℂ)) *
@@ -111,20 +104,14 @@ private theorem hasDerivAt_conjWord (i : ι) (H : selfAdjoint (Matrix n n ℂ))
           Unitary.conjStarAlgAut ℂ _ (U x.1) x.2 * (Complex.I • (H : Matrix n n ℂ)) else 0) 0 := by
       by_cases h : x.1 = i
       · subst h
-        set Y := Unitary.conjStarAlgAut ℂ _ (U x.1) x.2
-        have hconj : (fun t : ℝ ↦ Unitary.conjStarAlgAut ℂ _
-            ((Pi.mulSingle x.1 (selfAdjoint.expUnitary (t • H)) * U : ι → unitaryGroup n ℂ) x.1)
-              x.2) = fun t ↦ (selfAdjoint.expUnitary (t • H) : Matrix n n ℂ) * Y *
-            star (selfAdjoint.expUnitary (t • H) : Matrix n n ℂ) := by
-          funext t
-          rw [Pi.mul_apply, Pi.mulSingle_eq_same, Unitary.conjStarAlgAut_mul_apply,
-            Unitary.conjStarAlgAut_apply]
-        have hskew : star (Complex.I • (H : Matrix n n ℂ)) = -(Complex.I • (H : Matrix n n ℂ)) := by
-          rw [star_smul, selfAdjoint.star_val_eq, Complex.star_def, Complex.conj_I, neg_smul]
-        have h := (hexp.mul_const Y).fun_mul hstar
-        simp only [zero_smul, selfAdjoint.expUnitary_zero, OneMemClass.coe_one, one_mul, star_one,
-          mul_one, hskew, mul_neg, ← sub_eq_add_neg] at h
-        rwa [hconj, ite_eq_left rfl]
+        rw [ite_eq_left rfl]
+        refine (hasDerivAt_exp_mul_const_mul_exp_neg (Complex.I • (H : Matrix n n ℂ))
+          _).congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+        beta_reduce
+        rw [Pi.mul_apply, Pi.mulSingle_eq_same, Unitary.conjStarAlgAut_mul_apply,
+          Unitary.conjStarAlgAut_apply, ← Unitary.coe_star, selfAdjoint.star_expUnitary]
+        simp only [selfAdjoint.expUnitary_coe, NegMemClass.coe_neg, selfAdjoint.val_smul, smul_neg,
+          smul_comm t]
       · simpa [h] using hasDerivAt_const (0 : ℝ) (Unitary.conjStarAlgAut ℂ _ (U x.1) x.2)
     simpa only [zero_smul, selfAdjoint.expUnitary_zero, Pi.mulSingle_one, one_mul] using
       HasDerivAt.fun_mul hx ih

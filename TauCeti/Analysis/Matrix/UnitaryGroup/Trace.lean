@@ -5,40 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
-# Traces and unitary matrices
+# The trace of a unitary matrix
 
 The entries of a unitary matrix `U` over `ℝ` or `ℂ` have norm at most one
 (`entry_norm_bound_of_unitary`), so `‖tr (U - 1)‖ ≤ 2 · card n`. The trace also detects the
 identity: `‖U - 1‖² = re tr ((U - 1)(U - 1)ᴴ) = 2 · card n - 2 · re tr U` for the Frobenius norm,
 so `U = 1` as soon as `re tr U = card n`.
 
-Conjugation by a unitary matrix, in the bundled form `Unitary.conjStarAlgAut`, preserves the trace.
-This holds over any commutative star semiring.
-
 ## Main results
 
 * `Matrix.norm_trace_sub_one_le_of_mem_unitaryGroup`: `‖tr (U - 1)‖ ≤ 2 · card n`.
 * `Matrix.eq_one_of_re_trace_eq_card`: a unitary matrix whose trace has real part `card n` is
   the identity.
-* `Matrix.trace_conjStarAlgAut`: `tr (U * X * star U) = tr X` for a unitary matrix `U`.
 -/
 
 public section
 
 namespace Matrix
-
-/-- Conjugation by a unitary matrix preserves the trace. -/
-theorem trace_conjStarAlgAut {S R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
-    [DecidableEq n] [SMul S (Matrix n n R)] [IsScalarTower S (Matrix n n R) (Matrix n n R)]
-    [SMulCommClass S (Matrix n n R) (Matrix n n R)] (U : unitary (Matrix n n R))
-    (X : Matrix n n R) : (Unitary.conjStarAlgAut S _ U X).trace = X.trace := by
-  rw [Unitary.conjStarAlgAut_apply, trace_mul_mul_of_mul_eq_one (Unitary.coe_star_mul_self U)]
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 

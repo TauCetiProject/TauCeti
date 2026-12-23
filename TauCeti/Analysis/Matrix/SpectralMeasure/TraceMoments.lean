@@ -21,13 +21,14 @@ normalized trace moments.
 
 ## Main results
 
-* `TauCeti.tendsto_trace_pow_of_tendsto_spectralMeasure`,
+* `TauCeti.tendsto_normalized_trace_pow_of_tendsto_spectralMeasure`,
   `TauCeti.ae_norm_le_of_tendsto_spectralMeasure`,
   `TauCeti.isCompact_support_of_tendsto_spectralMeasure`: if the operator norms are uniformly
-  bounded, weak convergence implies convergence of all trace moments, and the bound passes to the
-  weak limit, which therefore has compact support.
-* `TauCeti.tendsto_spectralMeasure_of_tendsto_trace_pow`: convergence of all trace moments to those
-  of a compactly supported probability measure implies weak convergence, with no bound on the norms.
+  bounded, weak convergence implies convergence of all normalized trace moments, and the bound
+  passes to the weak limit, which therefore has compact support.
+* `TauCeti.tendsto_spectralMeasure_of_tendsto_normalized_trace_pow`: convergence of all normalized
+  trace moments to those of a compactly supported probability measure implies weak convergence,
+  with no bound on the norms.
 * `TauCeti.ae_nonneg_of_tendsto_spectralMeasure`: weak limits of empirical spectral measures of
   positive-semidefinite matrices are concentrated on `[0, ∞)`.
 
@@ -76,7 +77,8 @@ theorem ae_nonneg_of_tendsto_spectralMeasure [l.NeBot] (hpos : ∀ᶠ t in l, (A
 /-- **Trace moments along weak spectral limits.** If the empirical spectral measures of Hermitian
 matrices of uniformly bounded operator norm converge weakly to `μ`, then the normalized trace of
 every power converges to the corresponding moment of `μ`. -/
-theorem tendsto_trace_pow_of_tendsto_spectralMeasure {D : ℝ} (hD : ∀ᶠ t in l, ‖A t‖ ≤ D)
+theorem tendsto_normalized_trace_pow_of_tendsto_spectralMeasure {D : ℝ}
+    (hD : ∀ᶠ t in l, ‖A t‖ ≤ D)
     (h : Tendsto (fun t ↦ (A t).spectralMeasure (hA t)) l (𝓝 μ)) (k : ℕ) :
     Tendsto (fun t ↦ (Fintype.card (n t) : 𝕜)⁻¹ * (A t ^ k).trace) l
       (𝓝 ((∫ x, x ^ k ∂(μ : Measure ℝ) : ℝ) : 𝕜)) := by
@@ -89,7 +91,7 @@ theorem tendsto_trace_pow_of_tendsto_spectralMeasure {D : ℝ} (hD : ∀ᶠ t in
 /-- **The method of moments for empirical spectral measures.** If the normalized trace of every
 power of a family of Hermitian matrices converges to the corresponding moment of a compactly
 supported probability measure `μ`, then the empirical spectral measures converge weakly to `μ`. -/
-theorem tendsto_spectralMeasure_of_tendsto_trace_pow {K : Set ℝ} (hK : IsCompact K)
+theorem tendsto_spectralMeasure_of_tendsto_normalized_trace_pow {K : Set ℝ} (hK : IsCompact K)
     (hμK : (μ : Measure ℝ) Kᶜ = 0)
     (h : ∀ k : ℕ, Tendsto (fun t ↦ (Fintype.card (n t) : 𝕜)⁻¹ * (A t ^ k).trace) l
       (𝓝 ((∫ x, x ^ k ∂(μ : Measure ℝ) : ℝ) : 𝕜))) :

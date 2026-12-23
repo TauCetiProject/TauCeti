@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Coordinate action and diagonal stabilizers of unitary matrices
@@ -58,6 +59,9 @@ matrix with the same columns as `A` away from `j`
 the Hermitian dot product `star x ⬝ᵥ y`. A product of matrices `M` with `Mᴴ * M = 1` is unitary
 (`Matrix.list_prod_mem_unitaryGroup`). A matrix `Q` with `Qᴴ (c • 1) Q = c • 1` for a nonzero
 scalar `c` is unitary (`Matrix.mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul`).
+Conjugation by a unitary matrix preserves the characteristic polynomial
+(`Matrix.charpoly_unitary_conj`) and, in the bundled form `Unitary.conjStarAlgAut` and over any
+commutative star semiring, the trace (`Matrix.trace_conjStarAlgAut`).
 
 For a diagonal with distinct entries, two unitary frames give the same conjugate exactly
 when their relative frame is diagonal. This is the sign ambiguity for orthogonal frames
@@ -320,6 +324,13 @@ theorem charpoly_unitary_conj {n R : Type*} [Fintype n] [DecidableEq n]
     (star U.val * A * U.val).charpoly = A.charpoly := by
   rw [charpoly_mul_comm (star U.val * A) U.val, ← Matrix.mul_assoc,
     Unitary.mul_star_self_of_mem U.property, Matrix.one_mul]
+
+/-- Conjugation by a unitary matrix preserves the trace. -/
+theorem trace_conjStarAlgAut {S R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
+    [DecidableEq n] [SMul S (Matrix n n R)] [IsScalarTower S (Matrix n n R) (Matrix n n R)]
+    [SMulCommClass S (Matrix n n R) (Matrix n n R)] (U : unitary (Matrix n n R))
+    (X : Matrix n n R) : (Unitary.conjStarAlgAut S _ U X).trace = X.trace := by
+  rw [Unitary.conjStarAlgAut_apply, trace_mul_mul_of_mul_eq_one (Unitary.coe_star_mul_self U)]
 
 namespace UnitaryGroup
 

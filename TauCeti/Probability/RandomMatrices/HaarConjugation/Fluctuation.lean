@@ -9,7 +9,7 @@ public import TauCeti.Probability.RandomMatrices.HaarConjugation.SchwingerDyson
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Trace.Normalized
-import TauCeti.Analysis.Matrix.UnitaryGroup.Trace
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -23,7 +23,7 @@ labels are different and every matrix `X` has trace zero, evaluated as the produ
 `U i * X * star (U i)` (`TauCeti.conjWord`). This file proves that the normalized trace of such an
 alternating centred word has mean square `O(n⁻²)`, with a constant depending only on a bound for the
 length of the word and for the operator norms of the letters
-(`TauCeti.exists_integral_norm_sq_trace_conjWord_le`).
+(`TauCeti.exists_integral_norm_sq_normalized_trace_conjWord_le`).
 
 The proof is by induction on the length, and uses neither concentration of measure on the unitary
 group nor a formula for the integrals of products of entries. If the first and last letters have
@@ -35,7 +35,7 @@ alternating and centred, and by an error `O(n⁻²)`.
 
 ## Main results
 
-* `TauCeti.exists_integral_norm_sq_trace_conjWord_le`: the uniform `O(n⁻²)` bound.
+* `TauCeti.exists_integral_norm_sq_normalized_trace_conjWord_le`: the uniform `O(n⁻²)` bound.
 
 ## References
 
@@ -74,7 +74,7 @@ private theorem conj_wordTrace (U : ι → unitaryGroup n ℂ) (w : List (ι × 
 /-- The normalized trace of a word whose single letter has trace zero vanishes. -/
 private theorem wordTrace_singleton_of_trace_eq_zero (U : ι → unitaryGroup n ℂ)
     {x : ι × Matrix n n ℂ} (hx : x.2.trace = 0) : wordTrace U [x] = 0 := by
-  rw [wordTrace, conjWord_singleton, trace_conjStarAlgAut, hx, mul_zero]
+  rw [wordTrace, conjWord_cons, conjWord_nil, mul_one, trace_conjStarAlgAut, hx, mul_zero]
 
 private theorem wordTrace_nil [Nonempty n] (U : ι → unitaryGroup n ℂ) :
     wordTrace U ([] : List (ι × Matrix n n ℂ)) = 1 := by
@@ -464,7 +464,8 @@ length `m` and every `D` there is a constant `K` such that, for `n × n` unitary
 a left-invariant joint law, for instance independent Haar distributed ones, every nonempty word of
 at most `m` letters `(i, X)` with consecutive labels different, `tr X = 0` and `‖X‖ ≤ D` satisfies
 `E |n⁻¹ tr (∏ U i * X * star (U i))|² ≤ K / n²`. The constant does not depend on `n`. -/
-theorem exists_integral_norm_sq_trace_conjWord_le {ι : Type u} [Countable ι] (m : ℕ) (D : ℝ) :
+theorem exists_integral_norm_sq_normalized_trace_conjWord_le {ι : Type u} [Countable ι] (m : ℕ)
+    (D : ℝ) :
     ∃ K : ℝ, ∀ {n : Type v} [Fintype n] [DecidableEq n] (μ : Measure (ι → unitaryGroup n ℂ))
       [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] (w : List (ι × Matrix n n ℂ)),
       w ≠ [] → w.length ≤ m → (w.map Prod.fst).IsChain (· ≠ ·) → (∀ x ∈ w, x.2.trace = 0) →

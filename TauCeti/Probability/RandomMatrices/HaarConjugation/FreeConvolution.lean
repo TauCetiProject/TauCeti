@@ -21,9 +21,9 @@ empirical spectral measures converge weakly to `α` and `β`, and let `U N` be H
 unitary matrices. The matrix `U N * B N * star (U N)` has the spectrum of `B N` and eigenvectors in
 generic position with respect to those of `A N`. The empirical spectral measure of the sum
 `A N + U N * B N * star (U N)` then converges weakly, almost surely, to the free additive
-convolution `α ⊞ β`. Similarly, if `(C N)ᴴ * C N` has limiting spectral measure `α`, then the
-product `C N * (U N * B N * star (U N)) * (C N)ᴴ` has the free multiplicative convolution `α ⊠ β` as
-almost sure limiting spectral measure.
+convolution `α ⊞ β`. Similarly, if the matrices `(C N)ᴴ * C N` have uniformly bounded operator norm
+and limiting spectral measure `α`, then the product `C N * (U N * B N * star (U N)) * (C N)ᴴ` has
+the free multiplicative convolution `α ⊠ β` as almost sure limiting spectral measure.
 
 The sizes `card (n N)` are arbitrary as long as `∑ (card (n N))⁻²` is finite; this includes
 `n N = Fin (N + 1)`.
@@ -81,12 +81,14 @@ private theorem exists_ae_tendstoInMoments_haar_conj
   have h0 : φ.law (s 0) = α := hlaw 0
   have h1 : φ.law (s 1) = β := hlaw 1
   refine ⟨C, _, _, _, φ, s, hφ, hs, hfree, h0, h1, hspec 0, ?_⟩
-  have hmom0 (k : ℕ) := tendsto_trace_pow_of_tendsto_spectralMeasure (.of_forall hAD) hα k
-  have hmom1 (k : ℕ) := tendsto_trace_pow_of_tendsto_spectralMeasure (.of_forall hBD) hβ k
+  have hmom0 (k : ℕ) :=
+    tendsto_normalized_trace_pow_of_tendsto_spectralMeasure (.of_forall hAD) hα k
+  have hmom1 (k : ℕ) :=
+    tendsto_normalized_trace_pow_of_tendsto_spectralMeasure (.of_forall hBD) hβ k
   rw [← h0] at hmom0
   rw [← h1] at hmom1
   simp only [RCLike.ofReal_eq_complex_ofReal, φ.ofReal_integral_pow_law (hs _)] at hmom0 hmom1
-  exact ae_tendstoInMoments_haar_conj hdim hU hAD hBD hfree (by simpa using hφ) hmom0 hmom1
+  exact ae_tendstoInMoments_haar_conj hdim hU hAD hBD hfree hmom0 hmom1
 
 /-- **The free additive convolution as a spectral limit** (Anderson–Guionnet–Zeitouni,
 Corollary 5.4.11 (ii)). Let `A N`, `B N` be deterministic Hermitian matrices of uniformly bounded
@@ -109,7 +111,7 @@ theorem ae_tendsto_spectralMeasure_add_haar_conj
   obtain ⟨C, _, _, _, φ, s, hφ, hs, hfree, h0, h1, -, h⟩ :=
     exists_ae_tendstoInMoments_haar_conj hdim hU hA hB hAD hBD hα hβ
   filter_upwards [h] with ω hω
-  refine tendsto_spectralMeasure_of_law_eq (φ := φ) ((hs 0).add (hs 1)) ?_ fun k ↦ ?_
+  refine ((hs 0).add (hs 1)).tendsto_spectralMeasure_of_law_eq (φ := φ) ?_ fun k ↦ ?_
   · rw [hfree.law_add hφ (by decide) (hs 0) (hs 1), h0, h1, ProbabilityMeasure.coe_mk]
   · have hk := hω.tendsto_jointDistribution ((FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) ^ k)
     simp only [jointDistribution_apply, map_pow, map_add, FreeAlgebra.lift_ι_apply] at hk
@@ -146,7 +148,7 @@ theorem ae_tendsto_spectralMeasure_mul_haar_conj_mul_conjTranspose
     (ae_nonneg_of_tendsto_spectralMeasure
       (.of_forall fun N ↦ posSemidef_conjTranspose_mul_self (C N)) hα)
   filter_upwards [h] with ω hω
-  refine tendsto_spectralMeasure_of_tendsto_trace_pow (𝕜 := ℂ)
+  refine tendsto_spectralMeasure_of_tendsto_normalized_trace_pow (𝕜 := ℂ)
     (Measure.isCompact_support_freeMulConv α β) Measure.measure_compl_support fun k ↦ ?_
   rw [ProbabilityMeasure.coe_mk, ← h0, ← h1, RCLike.ofReal_eq_complex_ofReal,
     hfree.ofReal_integral_pow_freeMulConv_law hφ (by decide) hpos (hs 1)]
