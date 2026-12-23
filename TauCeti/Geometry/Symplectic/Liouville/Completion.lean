@@ -63,6 +63,8 @@ point-set description of the end; the identification of the primitive on it with
   Liouville domain under the Liouville flow are Liouville domains.
 * `TauCeti.IsLiouvilleCompletion.existsUnique_flowOf_eq`: the cylindrical end of a completion,
   each point outside `W` lies on exactly one outgoing Liouville trajectory from `∂W`.
+* `TauCeti.IsLiouvilleCompletion.injOn_flowOf_prod_frontier`: the Liouville flow map
+  `(t, y) ↦ ψₜ(y)` of a completion is injective on `ℝ × ∂W`.
 * `TauCeti.IsLiouvilleCompletion.bijOn_flowOf_Ioi_prod_frontier`,
   `TauCeti.IsLiouvilleCompletion.bijOn_flowOf_Ici_prod_frontier`: the Liouville flow map of a
   completion is a bijection from `(0, ∞) × ∂W` onto `M \ W`, and from `[0, ∞) × ∂W` onto
@@ -376,8 +378,9 @@ theorem exists_mem_frontier_flowOf_eq (h : IsLiouvilleCompletion ω α W)
     exact ⟨y, hy, s, hs.le, hyx⟩
 
 omit [FiniteDimensional ℝ E] in
-/-- The Liouville flow map of a completion is injective on `ℝ × ∂W`. -/
-private theorem injOn_flowOf_prod_frontier (h : IsLiouvilleCompletion ω α W)
+/-- **The Liouville trajectories through the boundary of a completion are disjoint**: the map
+`(t, y) ↦ ψₜ(y)` is injective on `s × ∂W` for every set of times `s`. -/
+theorem injOn_flowOf_prod_frontier (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {s : Set ℝ} :
     InjOn (fun p : ℝ × M ↦ flowOf Z p.1 p.2) (s ×ˢ frontier W) := by
   intro p hp q hq hpq
