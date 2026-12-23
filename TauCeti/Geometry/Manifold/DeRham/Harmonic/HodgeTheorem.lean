@@ -20,13 +20,12 @@ import TauCeti.Topology.LocallyConstant.ConnectedComponents
 /-!
 # The Hodge theorem for de Rham cohomology
 
-Let `M` be a compact oriented Riemannian manifold without boundary, with a smooth metric, of
-dimension `m`. This file proves the **Hodge theorem**: every de Rham class of `M`, in every degree
-`k ≤ m`, has exactly one harmonic representative, and the de Rham cohomology of `M` is
-finite-dimensional in every degree `k ≤ m`. The intermediate results below (the Poisson equation,
-the Hodge decomposition, `TauCeti.harmonicFormsEquivDeRhamCohomology` and finiteness) are proved
-for `M` modelled on `ℝⁿ`; the final statement `TauCeti.hodge_theorem_deRham` is then deduced for
-`M` modelled on an arbitrary finite-dimensional real normed space, through any model with corners.
+Let `M` be a compact oriented Riemannian manifold without boundary, modelled on `ℝⁿ`, with a
+smooth metric, of dimension `m`. This file proves the **Hodge theorem**: every de Rham class of
+`M`, in every degree `k ≤ m`, has exactly one harmonic representative, and the de Rham cohomology
+of `M` is finite-dimensional in every degree `k ≤ m`. The final statement
+`TauCeti.hodge_theorem_deRham` extends this, in the positive degrees `k + 1 ≤ m`, to `M` modelled
+on any finite-dimensional real normed space through any model with corners.
 
 The analytic input is the **Poisson equation** in the intermediate degrees `0 < k + 1 < m`: for
 a smooth `(k + 1)`-form `φ` with harmonic projection `H φ` (`TauCeti.harmonicProjection`), there

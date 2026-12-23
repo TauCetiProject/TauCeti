@@ -36,8 +36,7 @@ derivative is simply followed by the linear equivalence
 Mathlib's `ContinuousLinearEquiv.toTransContinuousLinearEquiv` supplies the identity comparison
 diffeomorphism on any charted manifold, with underlying map `id` in both directions.
 A linear change of model coordinates also keeps a boundaryless manifold boundaryless
-(`ModelWithCorners.instBoundarylessManifoldTransContinuousLinearEquiv`); unlike transport along
-Mathlib's `Diffeomorph.boundarylessManifold`, this needs no `IsManifold` structure.
+(`ModelWithCorners.instBoundarylessManifoldTransContinuousLinearEquiv`).
 
 ## References
 
