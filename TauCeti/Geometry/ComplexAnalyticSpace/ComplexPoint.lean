@@ -51,6 +51,8 @@ property, and this map is the inverse over the chart.
 
 ## Main results
 
+* `TauCeti.ComplexAnalyticSpace.range_base_subset_closedPoints`: `φ` takes values in the closed
+  points of `X`.
 * `TauCeti.ComplexAnalyticSpace.continuous_complexPoint`: `complexPoint φ` is continuous.
 * `TauCeti.ComplexAnalyticSpace.complexPoint_bijective`: the points of an analytification are the
   complex points.
@@ -197,6 +199,17 @@ theorem complexPoint_map (φ : A.obj ⟶ Over.mk f.toLRSHom) (j : X ⟶ Y) (hj :
     Over.comp_left, Over.comp_left, hψ]
   exact (Category.assoc _ _ _).symm
 
+/-- A morphism from a complex analytic space to a scheme `X` over `Spec ℂ` takes values in the
+closed points of `X`. The scheme `X` is arbitrary. -/
+theorem range_base_subset_closedPoints (φ : A.obj ⟶ Over.mk f.toLRSHom) :
+    Set.range φ.left.base ⊆ (closedPoints X : Set X) := by
+  rintro _ ⟨a, rfl⟩
+  have := isClosedImmersion_of_comp_eq_id f (complexPoint φ a).val
+    ((complexPoint φ a).property.trans (Spec.algebraMap_self _))
+  rw [← complexPoint_val_closedPoint]
+  exact mem_closedPoints_iff.mpr <| Set.image_singleton ▸
+    (complexPoint φ a).val.isClosedEmbedding.isClosedMap _ (isClosed_discrete _)
+
 /-- **Continuity for the classical topology.** A morphism from a complex analytic space to a scheme
 `X` over `Spec ℂ` induces a continuous map to the complex points of `X`. The scheme `X` is
 arbitrary. -/
@@ -336,19 +349,13 @@ include hφ in
 scheme is the set of closed points. -/
 theorem range_base_eq_closedPoints :
     Set.range φ.left.base = (closedPoints X : Set X) := by
-  ext x
-  constructor
-  · rintro ⟨b, rfl⟩
-    have h := (pointEquivClosedPoint f ⟨(complexPoint φ b).val,
-      (complexPoint φ b).property.trans (Spec.algebraMap_self _)⟩).property
-    rwa [pointEquivClosedPoint_apply_coe, complexPoint_val_closedPoint] at h
-  · intro hx
-    obtain ⟨b, hb⟩ := (complexPoint_bijective φ hφ).surjective
-      ⟨pointOfClosedPoint f x hx,
-        (pointOfClosedPoint_comp f x hx).trans (Spec.algebraMap_self _).symm⟩
-    refine ⟨b, ?_⟩
-    rw [← complexPoint_val_closedPoint, hb]
-    exact pointOfClosedPoint_apply f x hx _
+  refine (range_base_subset_closedPoints φ).antisymm fun x hx ↦ ?_
+  obtain ⟨b, hb⟩ := (complexPoint_bijective φ hφ).surjective
+    ⟨pointOfClosedPoint f x hx,
+      (pointOfClosedPoint_comp f x hx).trans (Spec.algebraMap_self _).symm⟩
+  refine ⟨b, ?_⟩
+  rw [← complexPoint_val_closedPoint, hb]
+  exact pointOfClosedPoint_apply f x hx _
 
 end Analytification
 
