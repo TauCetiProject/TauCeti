@@ -26,8 +26,11 @@ For `G` differentiable at `0`, dividing by `sin² t` instead of `t²` changes `G
 On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, since the divided difference of
 `sin` at `0` is continuous there with value `cos 0 = 1`.
 
+The function `x sin (1 / x)`, with value `0` at `0`, is continuous on `ℝ`.
+
 ## Main results
 
+* `Real.continuous_mul_sin_inv`: continuity of `x sin (1 / x)`, also at `0`.
 * `Real.tendsto_cos_div_pow_of_le_mul`: `cos (x / l) ^ m l → 1` when `m l = O(l)`.
 * `DifferentiableAt.isBigO_div_sin_sq_sub`: `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0` for `G`
   differentiable at `0`.
@@ -39,6 +42,15 @@ public section
 open Filter Topology Asymptotics
 
 namespace Real
+
+/-- The function `x sin x⁻¹` is continuous on `ℝ`; at `0` its value is `0`. -/
+theorem continuous_mul_sin_inv : Continuous fun x : ℝ ↦ x * Real.sin x⁻¹ := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  rcases eq_or_ne x 0 with rfl | hx
+  · have : Tendsto (fun x : ℝ ↦ x * Real.sin x⁻¹) (𝓝 0) (𝓝 0) :=
+      tendsto_id.zero_mul_isBoundedUnder_le (isBoundedUnder_of ⟨1, fun x ↦ Real.abs_sin_le_one _⟩)
+    simpa [ContinuousAt] using this
+  · exact continuousAt_id.mul (Real.continuous_sin.continuousAt.comp (continuousAt_inv₀ hx))
 
 /-- Powers of `cos (x / l)` with exponents `m l = O(l)` tend to `1`, by Bernoulli's
 inequality and `1 - θ² / 2 ≤ cos θ`. -/

@@ -17,8 +17,10 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 `TauCeti.Cadlag.tendsto_iff_tendstoLocallyUniformly` identifies J1 convergence to a continuous
 limit with locally uniform convergence, even when the approximating paths jump. In particular
 the inclusion of continuous paths with the compact-open topology is a closed embedding
-(`TauCeti.Cadlag.isClosedEmbedding_ofContinuous`). This lets one transfer convergence in law
-of continuous processes to the space of càdlàg paths.
+(`TauCeti.Cadlag.isClosedEmbedding_ofContinuous`), so continuous paths depending jointly
+continuously on a parameter depend J1-continuously on it (`Continuous.cadlag_ofContinuous`). The
+closed embedding lets one transfer convergence in law of continuous processes to the space of càdlàg
+paths.
 
 For the compact-interval analogue see P. Billingsley, *Convergence of Probability Measures*,
 second edition, §12, p. 124. A related statement for compact intervals is
@@ -105,5 +107,13 @@ theorem isClosedEmbedding_ofContinuous : IsClosedEmbedding (ofContinuous (E := E
       (tendsto_id : Tendsto id (𝓝 y) (𝓝 y))
     exact hr.continuous (hy.mono fun z hz ↦
       (mem_range_ofContinuous.1 hz).comp (r z).continuous)
+
+/-- Continuous paths `f a` depending jointly continuously on the parameter `a` and on time depend
+J1-continuously on `a`. -/
+theorem _root_.Continuous.cadlag_ofContinuous {X : Type*} [TopologicalSpace X] {f : X → ℝ≥0 → E}
+    (hf : Continuous (Function.uncurry f)) :
+    Continuous fun a ↦ ofContinuous ⟨f a, hf.uncurry_left a⟩ :=
+  isClosedEmbedding_ofContinuous.continuous.comp
+    (ContinuousMap.continuous_of_continuous_uncurry _ hf)
 
 end TauCeti.Cadlag

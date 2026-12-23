@@ -11,6 +11,7 @@ import Mathlib.Topology.Separation.PerfectlyNormal
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
+import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.Cadlag
@@ -59,7 +60,8 @@ of the first measure.
   a finite law.
 * `TauCeti.Cadlag.isPiSystem_eval`, `TauCeti.Cadlag.generateFrom_eval`: the separating π-system of
   finite-dimensional cylinders and its generation theorem.
-* `TauCeti.Cadlag.measurable_iff_eval`: a map into path space is measurable iff every evaluation is.
+* `TauCeti.Cadlag.measurable_iff_eval`, `TauCeti.Cadlag.aemeasurable_iff_eval`: a map into path
+  space is measurable, or almost everywhere measurable, iff every evaluation is.
 
 ## Implementation notes
 
@@ -377,6 +379,18 @@ theorem measurable_iff_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
     (f := fun t : ℝ≥0 ↦ fun x : Cadlag E ↦ x t)
   simpa only [Set.mem_univ, iSup_true] using
     (measurableSpace_eq_iSup_comap_eval (E := E) dense_univ)
+
+/-- A map into path space is almost everywhere measurable exactly when every evaluation is. The
+exceptional null sets of the evaluations may depend on the time. -/
+theorem aemeasurable_iff_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : Ω → Cadlag E} : AEMeasurable f μ ↔ ∀ t, AEMeasurable (fun ω ↦ f ω t) μ := by
+  refine ⟨fun hf t ↦ (measurable_eval t).comp_aemeasurable hf, fun hf ↦ ?_⟩
+  -- By definition, `NullMeasurable f μ` is measurability of `f` for the `μ`-completed σ-algebra
+  -- carried by `NullMeasurableSpace Ω μ`, and this can be tested on the evaluations.
+  have hnull : NullMeasurable f μ :=
+    (measurable_iff_eval (Ω := NullMeasurableSpace Ω μ)).2 fun t ↦ (hf t).nullMeasurable
+  exact hnull.aemeasurable
 
 end EvalGeneration
 

@@ -10,7 +10,6 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 
 /-!
@@ -54,6 +53,8 @@ continuous function of the random variables.
 * `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along a
   countably generated filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
   measurable for the laws of the `Xᵢ` and continuous at almost every point for the law of `Z`.
+* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousWithinAt` — the mapping theorem for
+  random variables with values in a set `D` within which `g` is continuous at almost every point.
 * `MeasureTheory.TendstoInDistribution.tendsto_measure_preimage_of_null_frontier` — the
   portmanteau theorem: `μᵢ {Xᵢ ∈ s} → μ' {Z ∈ s}` when `Z` almost surely avoids the frontier of
   `s`.
@@ -238,6 +239,35 @@ theorem tendstoInDistribution_iff_forall_seq_tendsto {l : Filter ι} [l.IsCounta
       aemeasurable_limit := hZ
       tendsto := tendsto_iff_seq_tendsto.2 fun u hu ↦ (h u hu).tendsto }
 
+/-- **The mapping theorem on a set carrying the laws.** Along a countably generated filter, let
+`X i` converge in distribution to `Z`, with each `X i` eventually almost surely in a set `D`. If `g`
+is almost surely continuous within `D` at `Z`, then `g ∘ X i` converges in distribution to `g ∘ Z`,
+provided that these maps are almost everywhere measurable. For `D = univ` this is
+`MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt`. For maps varying with the index see
+`TauCeti.TendstoInOuterDistribution.comp_of_tendsto`, which is about sequences and assumes a
+separable set carrying the limit. -/
+theorem TendstoInDistribution.comp_of_ae_continuousWithinAt [HasOuterApproxClosed E] {F : Type*}
+    [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {l : Filter ι} [l.IsCountablyGenerated]
+    {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F} {D : Set E}
+    (h : TendstoInDistribution X l Z μ μ') (hD : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, X i ω ∈ D)
+    (hmeas : ∀ i, AEMeasurable (g ∘ X i) (μ i)) (hmeasZ : AEMeasurable (g ∘ Z) μ')
+    (hcont : ∀ᵐ ω ∂μ', ContinuousWithinAt g D (Z ω)) :
+    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' := by
+  refine ⟨hmeas, hmeasZ, tendsto_of_forall_isClosed_limsup_le' fun C hC ↦ ?_⟩
+  simp only [Measure.coe_toProbabilityMeasure,
+    Measure.map_apply_of_aemeasurable (hmeas _) hC.measurableSet,
+    Measure.map_apply_of_aemeasurable hmeasZ hC.measurableSet]
+  have hcl := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h.tendsto
+    (isClosed_closure (s := g ⁻¹' C ∩ D))
+  simp only [Measure.coe_toProbabilityMeasure,
+    Measure.map_apply_of_aemeasurable (h.forall_aemeasurable _) isClosed_closure.measurableSet,
+    Measure.map_apply_of_aemeasurable h.aemeasurable_limit isClosed_closure.measurableSet] at hcl
+  refine ((limsup_le_limsup (hD.mono fun i hi ↦ measure_mono_ae ?_)).trans hcl).trans
+    (measure_mono_ae ?_)
+  · exact hi.mono fun ω hωD hωC ↦ subset_closure ⟨hωC, hωD⟩
+  · exact hcont.mono fun ω hω hωC ↦ hC.closure_subset <|
+      (hω.mono Set.inter_subset_right).mem_closure hωC fun _ hy ↦ hy.1
+
 /-- **The mapping theorem for convergence in distribution.** Along a countably generated filter, if
 `X i` converges in distribution to `Z` and `g` is almost everywhere measurable for the law of every
 `X i` and continuous at almost every point for the law of `Z`, then `g ∘ X i` converges in
@@ -252,13 +282,10 @@ theorem TendstoInDistribution.comp_of_ae_continuousAt [HasOuterApproxClosed E] {
     (hcont : ∀ᵐ x ∂μ'.map Z, ContinuousAt g x) :
     TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' := by
   have hmeasZ : AEMeasurable g (μ'.map Z) := TauCeti.aemeasurable_of_ae_continuousAt hcont
-  refine ⟨fun i ↦ (hmeas i).comp_aemeasurable (h.forall_aemeasurable i),
-    hmeasZ.comp_aemeasurable h.aemeasurable_limit, ?_⟩
-  have hlim := ProbabilityMeasure.tendsto_map_of_ae_continuousAt h.tendsto
-    (fun i ↦ by simpa using hmeas i) (by simpa using hcont)
-  rw [Measure.toProbabilityMeasure_map_map hmeasZ h.aemeasurable_limit] at hlim
-  exact hlim.congr fun i ↦
-    Measure.toProbabilityMeasure_map_map (hmeas i) (h.forall_aemeasurable i)
+  exact h.comp_of_ae_continuousWithinAt (D := Set.univ) (by simp)
+    (fun i ↦ (hmeas i).comp_aemeasurable (h.forall_aemeasurable i))
+    (hmeasZ.comp_aemeasurable h.aemeasurable_limit)
+    (by simpa only [continuousWithinAt_univ] using ae_of_ae_map h.aemeasurable_limit hcont)
 
 /-- **The portmanteau theorem for convergence in distribution.** If `X i` converges in distribution
 to `Z` and the limit almost surely avoids the frontier of a set `s`, then the probability that
