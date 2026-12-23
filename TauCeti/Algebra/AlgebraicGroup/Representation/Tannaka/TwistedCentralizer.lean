@@ -17,14 +17,15 @@ Let `H` be a bialgebra over `R`, let `σ` be an endomorphism of a commutative `R
 let `θ` be a tensor automorphism of scalar extension `M ↦ A ⊗[R] M` on the finite `H`-comodules.
 Every `A ⊗[R] M` then has the `σ`-semilinear operator `θ_M ∘ (σ ⊗ id)`, here
 `TauCeti.Tannaka.twistedFrobenius σ θ M`. These operators are natural in `M` and compatible with
-tensor products and the unit, so they define a tensor functor from the finite comodules to modules
-with a semilinear operator. When `θ` is the action of a point `b` of an affine group `G`, the
+tensor products and the unit. When `θ` is the action of a point `b` of an affine group `G`, the
 operator is `b σ`; for `A` the completed maximal unramified extension of a local field and `σ` its
-Frobenius, the tensor functor is the `G`-isocrystal defined by `b`.
+Frobenius, these are the operators of the `G`-isocrystal defined by `b`. This file works with the
+family of operators: it does not construct a tensor functor to modules with a semilinear operator
+or to isocrystals.
 
 The tensor automorphisms `η` of scalar extension that commute with all the operators form the
-subgroup `TauCeti.Tannaka.frobeniusTensorAut σ θ`: the tensor automorphisms of the functor with its
-operators. The main result identifies it, for `θ` the action of `b`, with the twisted centralizer
+subgroup `TauCeti.Tannaka.frobeniusTensorAut σ θ`. For `H` a flat Hopf algebra over a noetherian
+ring and `θ` the action of `b`, the main result identifies this group with the twisted centralizer
 `{g | g * b = b * σ(g)}` of `b` in the group of points.
 
 ## Main definitions
@@ -33,12 +34,14 @@ operators. The main result identifies it, for `θ` the action of `b`, with the t
 * `TauCeti.Tannaka.frobeniusTensorAut σ θ`: the group of the tensor automorphisms that commute with
   the operators.
 * `TauCeti.Tannaka.twistedCentralizerEquivFrobeniusTensorAut σ b`: the isomorphism from the twisted
-  centralizer of `b` to the tensor automorphisms that commute with `b σ`.
+  centralizer of `b` to the tensor automorphisms that commute with `b σ`, for `H` a flat Hopf
+  algebra over a noetherian ring.
 
 ## Main results
 
 * `TauCeti.Tannaka.twistedFrobenius_natural`, `TauCeti.Tannaka.twistedFrobenius_tensor` and
-  `TauCeti.Tannaka.twistedFrobenius_tensorUnit`: the operators form a tensor functor.
+  `TauCeti.Tannaka.twistedFrobenius_tensorUnit`: the operators are natural and compatible with
+  tensor products and the unit.
 * `TauCeti.Tannaka.mem_frobeniusTensorAut_iff_mul_eq`: `η` commutes with the operators exactly when
   `η * θ = θ * σ(η)` for the base change `σ(η)` of `η` along `σ`.
 
@@ -74,14 +77,8 @@ noncomputable def twistedFrobenius (M : FGComoduleCat.{u, v, u} R H) :
 theorem twistedFrobenius_apply (M : FGComoduleCat.{u, v, u} R H) (x : A ⊗[R] M) :
     twistedFrobenius σ θ M x =
       scalarExtensionComponent R H A θ M (LinearMap.rTensor M σ.toLinearMap x) := by
-  rw [twistedFrobenius, LinearMap.comp_apply]
-  congr 1
-  induction x with
-  | tmul a m =>
-    rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
-    exact LinearMap.baseChangeₛₗ_tmul (τ := (σ : A →+* A)) LinearMap.id
-      (fun r ↦ σ.commutes r) a m
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  exact congrArg (scalarExtensionComponent R H A θ M)
+    (congrFun (LinearMap.coe_baseChangeₛₗ_id σ) x)
 
 /-- On a pure tensor, the operator is `a ⊗ m ↦ σ(a) • θ_M (1 ⊗ m)`. -/
 @[simp]
@@ -95,15 +92,11 @@ theorem twistedFrobenius_natural {M N : FGComoduleCat.{u, v, u} R H} (f : M ⟶ 
     (x : A ⊗[R] M) :
     f.hom.toLinearMap.baseChange A (twistedFrobenius σ θ M x) =
       twistedFrobenius σ θ N (f.hom.toLinearMap.baseChange A x) := by
-  induction x with
-  | tmul a m =>
-    rw [twistedFrobenius_tmul, map_smul, LinearMap.baseChange_tmul, twistedFrobenius_tmul,
-      ← LinearMap.baseChange_tmul]
-    exact congrArg (σ a • ·)
-      (LinearMap.congr_fun (scalarExtensionComponent_natural R H A θ f) (1 ⊗ₜ m))
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [twistedFrobenius_apply, twistedFrobenius_apply, LinearMap.rTensor_baseChange]
+  exact LinearMap.congr_fun (scalarExtensionComponent_natural R H A θ f) _
 
 /-- The operator of a tensor product is the tensor product of the operators. -/
+@[simp]
 theorem twistedFrobenius_tensor (M N : FGComoduleCat.{u, v, u} R H) (x : A ⊗[R] M)
     (y : A ⊗[R] N) :
     twistedFrobenius σ θ (M ⊗ N : FGComoduleCat R H)
@@ -111,31 +104,16 @@ theorem twistedFrobenius_tensor (M N : FGComoduleCat.{u, v, u} R H) (x : A ⊗[R
       (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm
         (twistedFrobenius σ θ M x ⊗ₜ[A] twistedFrobenius σ θ N y) := by
   rw [twistedFrobenius_apply, twistedFrobenius_apply, twistedFrobenius_apply,
-    ← scalarExtensionComponent_tensor]
-  congr 1
-  induction x with
-  | tmul a m =>
-    induction y with
-    | tmul c n => simp
-    | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
-  | add x z hx hz => simp only [TensorProduct.add_tmul, map_add, hx, hz]
+    ← scalarExtensionComponent_tensor, AlgHom.distribBaseChange_symm_rTensor_tmul]
+  -- The two sides differ only in the spelling of the module under `M ⊗ N`.
+  rfl
 
 /-- On the unit comodule the operator is `σ` on the coefficients. -/
+@[simp]
 theorem twistedFrobenius_tensorUnit (x : A ⊗[R] (𝟙_ (FGComoduleCat.{u, v, u} R H))) :
     twistedFrobenius σ θ (𝟙_ (FGComoduleCat R H)) x =
       LinearMap.rTensor (𝟙_ (FGComoduleCat.{u, v, u} R H)) σ.toLinearMap x := by
   rw [twistedFrobenius_apply, scalarExtensionComponent_tensorUnit, LinearMap.id_apply]
-
-/-- Two linear maps out of `A ⊗[R] M` agree when they agree after `σ ⊗ id`, whose image contains
-the generators `1 ⊗ m`. -/
-private theorem ext_of_comp_rTensor {M : Type*} [AddCommMonoid M] [Module R M]
-    {f g : A ⊗[R] M →ₗ[A] A ⊗[R] M}
-    (h : ∀ x, f (LinearMap.rTensor M σ.toLinearMap x) = g (LinearMap.rTensor M σ.toLinearMap x)) :
-    f = g := by
-  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-  have hm := h (1 ⊗ₜ m)
-  rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at hm
-  rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul, hm]
 
 /-- A tensor automorphism `η` commutes with the operators `θ_M ∘ (σ ⊗ id)` on all finite comodules
 exactly when `η * θ = θ * σ(η)`, where `σ(η)` is the base change of `η` along `σ`. -/
@@ -152,7 +130,7 @@ theorem forall_scalarExtensionComponent_twistedFrobenius_iff
         LinearMap.rTensor M σ.toLinearMap (scalarExtensionComponent R H A η M x) :=
     LinearMap.congr_fun (scalarExtensionComponent_tensorAutMapValue_comp_rTensor R H A A σ η M) x
   refine ⟨fun h ↦ scalarExtensionComponent_ext R H A _ _ fun M ↦
-    ext_of_comp_rTensor σ fun x ↦ ?_, fun h M x ↦ ?_⟩
+    LinearMap.ext_of_comp_rTensor σ fun x ↦ ?_, fun h M x ↦ ?_⟩
   · rw [scalarExtensionComponent_mul, scalarExtensionComponent_mul, LinearMap.comp_apply,
       LinearMap.comp_apply, hσ, ← twistedFrobenius_apply, ← twistedFrobenius_apply, h]
   · rw [twistedFrobenius_apply, twistedFrobenius_apply, ← hσ, ← LinearMap.comp_apply,
@@ -169,9 +147,9 @@ noncomputable def frobeniusTensorAut :
 /-- A tensor automorphism `η` commutes with the operators exactly when `η * θ = θ * σ(η)`. -/
 theorem mem_frobeniusTensorAut_iff_mul_eq
     {η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)} :
-    η ∈ frobeniusTensorAut σ θ ↔ η * θ = θ * tensorAutMapValue R H A A σ η := by
-  rw [frobeniusTensorAut, mem_fixedSubgroup, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-    MulAut.conj_apply, tensorAutMapValueHom_apply, mul_inv_eq_iff_eq_mul, eq_comm]
+    η ∈ frobeniusTensorAut σ θ ↔ η * θ = θ * tensorAutMapValue R H A A σ η :=
+  (MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq _ θ η).trans
+    (by rw [tensorAutMapValueHom_apply])
 
 /-- The elements of `TauCeti.Tannaka.frobeniusTensorAut` are the tensor automorphisms whose
 components commute with the semilinear operators. -/
@@ -184,13 +162,29 @@ theorem mem_frobeniusTensorAut_iff
   (mem_frobeniusTensorAut_iff_mul_eq σ θ).trans
     (forall_scalarExtensionComponent_twistedFrobenius_iff σ θ).symm
 
+/-- For `θ = 1`, the group consists of the tensor automorphisms fixed by the base change along
+`σ`. -/
+theorem frobeniusTensorAut_one :
+    frobeniusTensorAut σ (1 : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) =
+      fixedSubgroup (tensorAutMapValueHom R H A A σ) := by
+  ext η
+  rw [mem_frobeniusTensorAut_iff_mul_eq, mul_one, one_mul, mem_fixedSubgroup,
+    tensorAutMapValueHom_apply, eq_comm]
+
+/-- For the identity endomorphism, the group is the centralizer of `θ`. -/
+theorem frobeniusTensorAut_id :
+    frobeniusTensorAut (AlgHom.id R A) θ = Subgroup.centralizer {θ} := by
+  ext η
+  rw [mem_frobeniusTensorAut_iff_mul_eq, tensorAutMapValue_id,
+    Subgroup.mem_centralizer_singleton_iff, commute_iff_eq]
+
 /-- For the identity endomorphism and `θ = 1`, every tensor automorphism commutes with the
 operators. -/
 theorem frobeniusTensorAut_id_one :
     frobeniusTensorAut (AlgHom.id R A)
       (1 : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) = ⊤ := by
-  refine (Subgroup.eq_top_iff' _).mpr fun η ↦ ?_
-  rw [mem_frobeniusTensorAut_iff_mul_eq, tensorAutMapValue_id, mul_one, one_mul]
+  rw [frobeniusTensorAut_id, Subgroup.centralizer_eq_top_iff_subset, Set.singleton_subset_iff]
+  exact one_mem _
 
 end Frobenius
 

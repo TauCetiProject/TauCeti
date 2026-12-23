@@ -37,6 +37,8 @@ morphism of value algebras; the two are compatible in
 
 * `TauCeti.rTensor_lcoeff_one_X_smul`: extracting the coefficient of `X` inverts multiplying
   the comparison map `A ⊗[R] M → A[X] ⊗[R] M` by `X`.
+* `LinearMap.ext_of_comp_rTensor`: linear maps out of a scalar extension agree if they agree
+  after the comparison map.
 * `Module.End.mapValue`: the transported endomorphism.
 * `Module.End.mapValue_comp_rTensor`: the defining transport square.
 * `Module.End.eq_mapValue`: the transport square characterizes the transport.
@@ -119,6 +121,20 @@ theorem mapValue_rTensor_apply (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] 
       LinearMap.rTensor M f.toLinearMap (φ z) :=
   LinearMap.congr_fun (mapValue_comp_rTensor f φ) z
 
+/-- Two `B`-linear maps out of `B ⊗[R] M` agree when they agree after `f ⊗ id` for an algebra map
+`f : A →ₐ[R] B`, whose image contains the generators `1 ⊗ m`. -/
+theorem _root_.LinearMap.ext_of_comp_rTensor {P : Type*} [AddCommMonoid P] [Module B P]
+    (f : A →ₐ[R] B) {g h : B ⊗[R] M →ₗ[B] P}
+    (hgh : ∀ x, g (LinearMap.rTensor M f.toLinearMap x) =
+      h (LinearMap.rTensor M f.toLinearMap x)) :
+    g = h := by
+  let : Module R P := Module.compHom P (algebraMap R B)
+  have : IsScalarTower R B P := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  apply (LinearMap.liftBaseChangeEquiv B).symm.injective
+  refine LinearMap.ext fun m ↦ ?_
+  simpa only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one] using hgh (1 ⊗ₜ m)
+
 /-- The transport square characterizes base change of an endomorphism: the comparison map
 generates `B ⊗[R] M` over `B`. -/
 theorem eq_mapValue (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M))
@@ -126,12 +142,8 @@ theorem eq_mapValue (f : A →ₐ[R] B) (φ : Module.End A (A ⊗[R] M))
     (h : ψ.restrictScalars R ∘ₗ LinearMap.rTensor M f.toLinearMap =
       LinearMap.rTensor M f.toLinearMap ∘ₗ φ.restrictScalars R) :
     ψ = mapValue f φ := by
-  apply (LinearMap.liftBaseChangeEquiv B).symm.injective
-  refine LinearMap.ext fun m ↦ ?_
-  have hm := LinearMap.congr_fun h (1 ⊗ₜ[R] m)
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at hm
-  simpa only [LinearMap.liftBaseChangeEquiv_symm_apply, mapValue_tmul, one_smul] using hm
+  refine LinearMap.ext_of_comp_rTensor f fun x ↦ ?_
+  exact (LinearMap.congr_fun h x).trans (LinearMap.congr_fun (mapValue_comp_rTensor f φ) x).symm
 
 /-- Base change preserves the identity endomorphism. -/
 @[simp]

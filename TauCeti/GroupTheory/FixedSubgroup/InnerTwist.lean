@@ -45,7 +45,8 @@ holds for an endomorphism one of whose positive powers is such a Frobenius.
   homomorphisms.
 
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
-  when `x * F g * x⁻¹ = g`.
+  when `x * F g * x⁻¹ = g`, and `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq` states this as
+  `g * x = x * F g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
   is the fixed subgroup of the inner twist of `F` by `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
@@ -80,6 +81,11 @@ theorem mem_fixedSubgroup_conj_comp_iff (F : G →* G) (x g : G) :
     g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ↔ x * F g * x⁻¹ = g := by
   rw [mem_fixedSubgroup, coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply]
+
+/-- An element `g` is fixed by the inner twist of `F` by `x` when `g * x = x * F g`. -/
+theorem mem_fixedSubgroup_conj_comp_iff_mul_eq (F : G →* G) (x g : G) :
+    g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ↔ g * x = x * F g := by
+  rw [mem_fixedSubgroup_conj_comp_iff, mul_inv_eq_iff_eq_mul, eq_comm]
 
 /-- The stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹` is the fixed
 subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. -/

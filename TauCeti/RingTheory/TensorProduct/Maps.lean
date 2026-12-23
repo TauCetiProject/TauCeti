@@ -124,6 +124,9 @@ ones, so the public `LinearMap.baseChange` API applies.
   `1 ⊗ b` to `algebraMap B S b`, producing a `B`-algebra equivalence `B ⊗[A] T ≃ₐ[B] S`.
 * `AlgEquiv.ofCommRight_comp_lTensor`: compatibility of `AlgEquiv.ofCommRight` with
   towers `A → B → C` via `Algebra.TensorProduct.cancelBaseChange`.
+
+The unit isomorphism `R ⊗[R] L ≃ L` is natural in `L`
+(`Algebra.TensorProduct.lid_comp_map_id`).
 -/
 
 public section
@@ -688,6 +691,14 @@ theorem coe_rid (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] 
   induction x using TensorProduct.inductionOn with
   | tmul a r => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- The unit isomorphism `R ⊗[R] L ≃ L` intertwines `id ⊗ f` and `f`. -/
+theorem lid_comp_map_id {R L L' : Type*} [CommSemiring R] [Semiring L] [Algebra R L]
+    [Semiring L'] [Algebra R L'] (f : L →ₐ[R] L') :
+    (Algebra.TensorProduct.lid R L' : R ⊗[R] L' →ₐ[R] L').comp
+        (Algebra.TensorProduct.map (AlgHom.id R R) f) =
+      f.comp (Algebra.TensorProduct.lid R L : R ⊗[R] L →ₐ[R] L) :=
+  Algebra.TensorProduct.ext' fun r x ↦ by simp
 
 end Algebra.TensorProduct
 
