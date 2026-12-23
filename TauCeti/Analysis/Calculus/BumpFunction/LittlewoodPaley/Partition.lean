@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
+public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.InnerProductSpace.Defs
-public import Mathlib.Analysis.Normed.Group.RadialFunction
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.Support
 import Mathlib.Analysis.Normed.Module.RCLike.Real
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Algebra.InfiniteSum.Order
-import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
+import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.SumSqBounds
 
 /-!
 # Smooth nonnegative dyadic partitions of unity
@@ -33,9 +32,10 @@ cutoff at scale `k` the three cutoffs at scales `k - 1, k, k + 1` sum to `1`. Th
 companion cutoff used for duality arguments:
 `ψ (2 ^ (-k) • ξ) * ∑ l ∈ [k - 1, k + 1], ψ (2 ^ (-l) • ξ) = ψ (2 ^ (-k) • ξ)`.
 
-Such partitions exist on every real inner product space: subtracting from the radial low-pass
-cutoff `φ ξ = s (4/3 - ‖ξ‖² / 3)`, with `s = Real.smoothTransition`, its dilate `φ (2 ξ)` gives a
-radial, hence even, smooth dyadic partition.
+Such partitions exist on every real normed space with smooth bump functions: subtracting from a
+bump function `φ` equal to `1` on the unit ball and supported in the ball of radius `2` its dilate
+`φ (2 ξ)` gives an even smooth dyadic partition, the Littlewood–Paley cutoff
+`ContDiffBump.littlewoodPaley φ 0`.
 
 ## Main declarations
 
@@ -51,8 +51,8 @@ radial, hence even, smooth dyadic partition.
   the scales of the nonzero cutoffs at `ξ ≠ 0` gives the sum `1`.
 * `TauCeti.IsSmoothDyadicPartition.apply_two_zpow_smul_mul_sum_Icc_eq`: the companion cutoff is
   `1` on the support of each cutoff.
-* `TauCeti.exists_isSmoothDyadicPartition_and_isRadial`: existence of a radial smooth dyadic
-  partition on every real inner product space.
+* `TauCeti.exists_isSmoothDyadicPartition_and_even`: existence of an even smooth dyadic partition
+  on every real normed space with smooth bump functions.
 
 ## References
 
@@ -122,7 +122,7 @@ theorem lt_norm_and_norm_lt_of_ne_zero {ξ : E} (h : ψ ξ ≠ 0) : 1 / 2 < ‖�
 theorem apply_zero : ψ 0 = 0 :=
   hψ.apply_eq_zero_of_norm_le (by norm_num)
 
-/-- A smooth dyadic partition takes values in `[0, 1]`. -/
+/-- A smooth dyadic partition is at most `1`; it is nonnegative by the field `nonneg`. -/
 theorem apply_le_one (ξ : E) : ψ ξ ≤ 1 := by
   rcases eq_or_ne ξ 0 with rfl | hξ
   · rw [hψ.apply_zero]
@@ -168,18 +168,14 @@ scales `k - 1`, `k` and `k + 1` sum to `1`. -/
 theorem apply_two_zpow_smul_mul_sum_Icc_eq (k : ℤ) (ξ : E) :
     ψ ((2 : ℝ) ^ (-k) • ξ) * ∑ l ∈ Finset.Icc (k - 1) (k + 1), ψ ((2 : ℝ) ^ (-l) • ξ) =
       ψ ((2 : ℝ) ^ (-k) • ξ) := by
-  by_cases hk : ψ ((2 : ℝ) ^ (-k) • ξ) = 0
-  · rw [hk, zero_mul]
-  have hξ : ξ ≠ 0 := by
-    rintro rfl
-    exact hk (by rw [smul_zero, hψ.apply_zero])
-  rw [hψ.sum_apply_two_zpow_smul_eq_one hξ fun l hl ↦ ?_, mul_one]
-  have hkl : 2 ≤ |k - l| := by
-    rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hl
-    rw [le_abs']
-    omega
-  exact (mul_eq_zero.1 (hψ.apply_two_zpow_smul_mul_apply_two_zpow_smul_eq_zero hkl ξ)).resolve_left
-    hk
+  rw [mul_comm]
+  refine sum_mul_eq_right_of_mul_eq_zero (f := fun l ↦ ψ ((2 : ℝ) ^ (-l) • ξ)) (e := id) (L := 2)
+    (fun i l h ↦ hψ.apply_two_zpow_smul_mul_apply_two_zpow_smul_eq_zero (by
+      rw [le_abs']; push_cast [id] at h; omega) ξ)
+    (fun h ↦ hψ.hasSum fun h0 ↦ h (by rw [h0, smul_zero, hψ.apply_zero])) fun l hl ↦ ?_
+  rw [id, id, abs_sub_lt_iff] at hl
+  rw [Finset.mem_Icc]
+  omega
 
 /-- On a proper space, a smooth dyadic partition has compact support. -/
 theorem hasCompactSupport [ProperSpace E] : HasCompactSupport ψ :=
@@ -190,93 +186,24 @@ end IsSmoothDyadicPartition
 
 section Existence
 
-/-- The radial low-pass cutoff `ξ ↦ s (4/3 - ‖ξ‖² / 3)`, equal to `1` on the unit ball and `0`
-outside the ball of radius `2`. -/
-private noncomputable def lowPass (ξ : E) : ℝ :=
-  Real.smoothTransition (4 / 3 + (-1 / 3) * ‖ξ - 0‖ ^ 2)
-
-omit [NormedSpace ℝ E] in
-private theorem lowPass_eq_one {ξ : E} (hξ : ‖ξ‖ ≤ 1) : lowPass ξ = 1 := by
-  refine Real.smoothTransition.one_of_one_le ?_
-  rw [sub_zero]
-  nlinarith [norm_nonneg ξ]
-
-omit [NormedSpace ℝ E] in
-private theorem lowPass_eq_zero {ξ : E} (hξ : 2 ≤ ‖ξ‖) : lowPass ξ = 0 := by
-  refine Real.smoothTransition.zero_of_nonpos ?_
-  rw [sub_zero]
-  nlinarith [norm_nonneg ξ]
-
-omit [NormedSpace ℝ E] in
-private theorem lowPass_le_lowPass {ξ η : E} (h : ‖ξ‖ ≤ ‖η‖) : lowPass η ≤ lowPass ξ := by
-  refine Real.smoothTransition.monotone ?_
-  rw [sub_zero, sub_zero]
-  nlinarith [norm_nonneg ξ, mul_le_mul h h (norm_nonneg ξ) (norm_nonneg η)]
-
-/-- The low-pass cutoff at the dilated point `2 ^ (-k) • ξ`, as a function of the scale `k`, is
-`1` at large scales and `0` at small scales. -/
-private theorem exists_lowPass_two_zpow_smul {ξ : E} (hξ : ξ ≠ 0) :
-    ∃ a b : ℤ, a ≤ b ∧ (∀ k ≤ a, lowPass ((2 : ℝ) ^ (-k) • ξ) = 0) ∧
-      ∀ k, b ≤ k → lowPass ((2 : ℝ) ^ (-k) • ξ) = 1 := by
-  have hpos : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
-  have hnorm (k : ℤ) : ‖(2 : ℝ) ^ (-k) • ξ‖ = ‖ξ‖ / 2 ^ k := by
-    rw [norm_smul, Real.norm_of_nonneg (zpow_nonneg zero_le_two _), zpow_neg, inv_mul_eq_div]
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt ‖ξ‖ one_lt_two
-  obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt (2 / ‖ξ‖) one_lt_two
-  refine ⟨-M, N, by omega, fun k hk ↦ lowPass_eq_zero ?_, fun k hk ↦ lowPass_eq_one ?_⟩
-  · rw [hnorm, le_div_iff₀ (zpow_pos two_pos _)]
-    calc 2 * 2 ^ k ≤ 2 * 2 ^ (-(M : ℤ)) :=
-          mul_le_mul_of_nonneg_left (zpow_le_zpow_right₀ one_le_two hk) zero_le_two
-      _ ≤ ‖ξ‖ := by
-          rw [zpow_neg, zpow_natCast, ← div_eq_mul_inv, div_le_iff₀ (pow_pos two_pos _)]
-          rw [div_lt_iff₀ hpos] at hM
-          linarith
-  · rw [hnorm, div_le_one (zpow_pos two_pos _)]
-    calc ‖ξ‖ ≤ 2 ^ (N : ℤ) := by rw [zpow_natCast]; exact hN.le
-      _ ≤ 2 ^ k := zpow_le_zpow_right₀ one_le_two hk
-
-/-- The dyadic dilates of `lowPass - lowPass (2 •)` telescope to `1` at every `ξ ≠ 0`. -/
-private theorem hasSum_lowPass_sub {ξ : E} (hξ : ξ ≠ 0) :
-    HasSum (fun k : ℤ ↦
-      lowPass ((2 : ℝ) ^ (-k) • ξ) - lowPass ((2 : ℝ) • (2 : ℝ) ^ (-k) • ξ)) 1 := by
-  set f : ℤ → ℝ := fun k ↦ lowPass ((2 : ℝ) ^ (-k) • ξ)
-  have hshift (k : ℤ) : lowPass ((2 : ℝ) • (2 : ℝ) ^ (-k) • ξ) = f (k - 1) := by
-    simp only [f, smul_smul]
-    rw [show -(k - 1) = 1 + -k by ring, zpow_add₀ two_ne_zero, zpow_one]
-  simp only [hshift]
-  obtain ⟨a, b, hab, ha, hb⟩ := exists_lowPass_two_zpow_smul hξ
-  have hfin : ∀ k ∉ Finset.Ioc a b, f k - f (k - 1) = 0 := fun k hk ↦ by
-    rw [Finset.mem_Ioc, not_and_or, not_lt, not_le] at hk
-    rcases hk with hk | hk
-    · rw [show f k = 0 from ha k hk, show f (k - 1) = 0 from ha (k - 1) (by omega), sub_self]
-    · rw [show f k = 1 from hb k hk.le, show f (k - 1) = 1 from hb (k - 1) (by omega), sub_self]
-  have h : HasSum (fun k ↦ f k - f (k - 1)) _ := hasSum_sum_of_ne_finset_zero hfin
-  rwa [Finset.sum_Ioc_sub_sub_one f hab, show f b = 1 from hb b le_rfl,
-    show f a = 0 from ha a le_rfl, sub_zero] at h
-
-/-- **Existence of smooth dyadic partitions.** Every real inner product space carries a radial,
-hence even, smooth dyadic partition. -/
-theorem exists_isSmoothDyadicPartition_and_isRadial (F : Type*) [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] :
-    ∃ ψ : F → ℝ, IsSmoothDyadicPartition ψ ∧ ψ.IsRadial := by
-  refine ⟨fun ξ ↦ lowPass ξ - lowPass ((2 : ℝ) • ξ), ⟨?_, fun ξ ↦ ?_, fun {ξ} hξ ↦ ?_,
-    fun hξ ↦ hasSum_lowPass_sub hξ⟩, ?_⟩
-  · have h := Real.smoothTransition.contDiff_add_mul_norm_sub_sq (n := ⊤) (0 : F) (4 / 3) (-1 / 3)
-    exact h.sub (h.comp (contDiff_const_smul 2))
-  · refine sub_nonneg.2 (lowPass_le_lowPass ?_)
-    rw [norm_smul, Real.norm_two]
-    linarith [norm_nonneg ξ]
-  · have h2 : ‖(2 : ℝ) • ξ‖ = 2 * ‖ξ‖ := by rw [norm_smul, Real.norm_two]
-    constructor
-    · by_contra h
-      rw [lowPass_eq_one (by linarith), lowPass_eq_one (by rw [h2]; linarith), sub_self] at hξ
-      exact hξ rfl
-    · by_contra h
-      rw [lowPass_eq_zero (by linarith), lowPass_eq_zero (by rw [h2]; linarith), sub_self] at hξ
-      exact hξ rfl
-  · rw [Function.isRadial_def]
-    intro ξ η h
-    simp only [lowPass, sub_zero, norm_smul, h]
+/-- **Existence of smooth dyadic partitions.** Every real normed space with smooth bump functions,
+such as a real inner product space or a finite-dimensional space, carries an even smooth dyadic
+partition: the Littlewood–Paley cutoff `ξ ↦ φ ξ - φ (2 • ξ)` of a bump function `φ` equal to `1`
+on the unit ball and supported in the ball of radius `2` (`ContDiffBump.littlewoodPaley`). -/
+theorem exists_isSmoothDyadicPartition_and_even (F : Type*) [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [HasContDiffBump F] :
+    ∃ ψ : F → ℝ, IsSmoothDyadicPartition ψ ∧ ψ.Even := by
+  let φ : ContDiffBump (0 : F) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hφ : φ.rOut ≤ 2 * φ.rIn := by norm_num [φ]
+  refine ⟨φ.littlewoodPaley 0, ⟨φ.contDiff_littlewoodPaley (n := ⊤) 0,
+    φ.littlewoodPaley_nonneg hφ 0, fun {ξ} hξ ↦ ⟨?_, ?_⟩, fun hξ ↦ ?_⟩, fun ξ ↦ ?_⟩
+  · by_contra h
+    exact hξ (φ.littlewoodPaley_eq_zero_of_norm_le (by norm_num [φ] at h ⊢; linarith))
+  · by_contra h
+    exact hξ (φ.littlewoodPaley_eq_zero_of_le_norm (by norm_num [φ] at h ⊢; linarith))
+  · convert φ.hasSum_littlewoodPaley hξ using 2 with k
+    rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply k, zpow_neg]
+  · simp only [ContDiffBump.littlewoodPaley_apply, smul_neg, φ.neg]
 
 end Existence
 

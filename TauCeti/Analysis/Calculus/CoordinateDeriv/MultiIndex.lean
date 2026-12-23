@@ -15,9 +15,9 @@ A word `r : Fin k → Fin n` of indices is a permutation of the ordered word
 `TauCeti.multiIndexWord (TauCeti.wordMultiIndex r)` of its multi-index
 (`TauCeti.ofFn_perm_ofFn_multiIndexWord`), so at a point where a function is `C^k`, its coordinate
 derivative along `r` is the partial derivative `∂^γ` for the multi-index `γ` of `r`
-(`TauCeti.coordinateDeriv_ofFn_eq_coordinateDeriv_multiIndexWord`). Both follow from the
-invariance of coordinate derivatives of a `C^k` function under reordering a word of length `k`
-(`List.Perm.coordinateDeriv_eq_of_contDiffAt`).
+(`TauCeti.coordinateDeriv_ofFn_eq_coordinateDeriv_multiIndexWord`). The latter is
+`TauCeti.ofFn_perm_ofFn_multiIndexWord` combined with the invariance of coordinate derivatives of a
+`C^k` function under reordering a word of length `k` (`List.Perm.coordinateDeriv_eq_of_contDiffAt`).
 -/
 
 public section
@@ -25,15 +25,6 @@ public section
 namespace TauCeti
 
 variable {n k : ℕ}
-
-/-- At a point where `f` is `C^k`, the coordinate derivatives of `f` along two words of length `k`
-that are permutations of each other agree. -/
-theorem _root_.List.Perm.coordinateDeriv_eq_of_contDiffAt {A : Type*} [NormedAddCommGroup A]
-    [NormedSpace ℝ A] {α β : List (Fin n)} (h : α.Perm β) {f : CoordinateSpace n → A}
-    {x : CoordinateSpace n} (hf : ContDiffAt ℝ α.length f x) :
-    coordinateDeriv α f x = coordinateDeriv β f x := by
-  rw [coordinateDeriv_eq_iteratedFDerivAlong, coordinateDeriv_eq_iteratedFDerivAlong]
-  exact (h.map _).iteratedFDerivAlong_eq_of_contDiffAt hf (by simp)
 
 /-- At a point where `f` is `C^k`, a coordinate derivative along a word of length `k` depends only
 on the multi-index of the word. -/
