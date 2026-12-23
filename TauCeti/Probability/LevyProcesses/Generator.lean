@@ -12,7 +12,7 @@ public import TauCeti.Probability.LevyProcesses.Triplet
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
-import TauCeti.Analysis.Distribution.SchwartzSpace.FourierDeriv
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Multiplier.Measure
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 import TauCeti.Probability.InfinitelyDivisible.Existence
