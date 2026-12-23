@@ -99,14 +99,15 @@ theorem pointGauge_operGaugeZeroOne :
     operTangent_def]
 
 omit [Algebra ℚ R] in
-/-- **An oper is not determined by its connection.** If `2` is invertible in `R ≠ 0`, the regular
+/-- **An oper is not determined by its connection.** If `2 ≠ 0` in `R`, the regular
 `PGL₂`-opers with coordinates `0` and `1` are not isomorphic: no upper triangular gauge
 transformation carries one to the other. Over a `ℚ`-algebra their connections are nevertheless
 isomorphic (`TauCeti.ProjectiveGeneralLinear.pointGauge_operGaugeZeroOne`). -/
-theorem pointGauge_operTangent_zero_ne_operTangent_one [Invertible (2 : R)] [Nontrivial R]
+theorem pointGauge_operTangent_zero_ne_operTangent_one (h2 : (2 : R) ≠ 0)
     {g : GL (Fin 2) R⟦X⟧} (hg : g ∈ GL2Borel R⟦X⟧) :
     (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).pointGauge (pointOfMatrix 2 g) (operTangent R 0) ≠
       operTangent R 1 :=
-  pointGauge_operTangent_ne _ hg zero_ne_one
+  pointGauge_operTangent_ne _ hg fun h ↦ h2 <| by
+    simpa [map_ofNat] using congrArg constantCoeff h.symm
 
 end TauCeti.ProjectiveGeneralLinear
