@@ -23,9 +23,11 @@ Modulo `T`, the diagonal elements satisfy the following relations:
 * `h_{ij}(v u) ≡ h_{ij}(u) h_{ij}(v)`, so `h_{ij}` is multiplicative up to the order of the
   factors;
 * `h_{ji}(u) ≡ h_{ij}(u⁻¹)`;
-* `h_{mb}(u) ≡ h_{ab}(u) h_{ma}(u)` for pairwise distinct `m, a, b`, by conjugating with a Weyl
-  element;
 * `h_{ij}(u)` and `h_{ij}(v)` commute, so `h_{ij}` is a homomorphism.
+
+The proof of the last relation uses the identity `h_{kj}(u) h_{ik}(u) = h_{ij}(u)`, for pairwise
+distinct `i, j, k`, which holds in `St_ι(R)` itself
+(`TauCeti.IndexedSteinbergGroup.h_mul_h_of_ne`).
 
 None of this needs the units of `R` to commute. Fix a pivot index `k₀`. Then any two of the
 homomorphisms `u ↦ h_{k k₀}(u)` have commuting images modulo `T`, and

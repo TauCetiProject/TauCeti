@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 
-import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # The Dennis–Stein presentation group of a commutative ring
@@ -29,8 +29,8 @@ convention where `⟨r, s⟩` is defined when `1 - r * s` (rather than `1 + r * 
 `K₂(A)`, which is an isomorphism for fields and for commutative local rings.
 
 In D2 the third pair is admissible because
-`1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)`, and in D3 all three pairs are
-admissible together since `A` is commutative.
+`1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)` (`Commute.one_sub_mul_add_sub`), and in
+D3 all three pairs are admissible together since `A` is commutative.
 
 To avoid carrying admissibility proofs around, `TauCeti.DennisSteinGroup.symbol r s` is defined
 for every pair and is `0` when `(r, s)` is not admissible. With this convention D1 and D3 hold
@@ -49,8 +49,6 @@ without hypotheses.
 
 * `TauCeti.DennisSteinGroup.symbol_add_symbol_swap`, `TauCeti.DennisSteinGroup.symbol_add_symbol`
   and `TauCeti.DennisSteinGroup.symbol_mul_right`: the relations D1–D3.
-* `Commute.one_sub_mul_add_sub`: the identity that makes the third pair in D2 admissible, for
-  elements of any ring.
 * `TauCeti.DennisSteinGroup.symbol_zero_left`, `TauCeti.DennisSteinGroup.symbol_zero_right`,
   `TauCeti.DennisSteinGroup.symbol_one_left` and `TauCeti.DennisSteinGroup.symbol_one_right`:
   symbols with an entry `0` or `1` vanish.
@@ -67,16 +65,6 @@ without hypotheses.
 -/
 
 public section
-
-/-- The identity behind the Dennis–Stein relation D2: if `r` and `s` commute, then
-`1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)`. So if `(r, s)` and `(r, t)` are
-admissible, then so is `(r, s + t - r * s * t)`. -/
-theorem Commute.one_sub_mul_add_sub {R : Type*} [Ring R] {r s : R} (hrs : Commute r s) (t : R) :
-    1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t) := by
-  have h : r * s * (r * t) = r * (r * s * t) := by
-    rw [← mul_assoc, mul_assoc r s r, ← hrs.eq, mul_assoc r]
-  rw [mul_sub, mul_add, sub_mul, one_mul, mul_sub, mul_one, h]
-  abel
 
 namespace TauCeti
 
