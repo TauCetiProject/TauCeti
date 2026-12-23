@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Analytic.Germ
 import TauCeti.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Ideal.Maximal
+import TauCeti.Algebra.Prime.Basic
 
 /-!
 # Graph divisors of analytic germs
