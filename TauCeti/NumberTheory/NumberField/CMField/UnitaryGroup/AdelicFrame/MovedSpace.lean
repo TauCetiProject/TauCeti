@@ -10,12 +10,13 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 
 /-!
-# Frame coordinates of a moved space
+# Frame coordinates and rational vectors of a moved space
 
 Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame of signs `s`
 (`TauCeti.FramedHermitianSpace`) and `g ∈ G(s)`. The moved space `V · g = (J, x g)` has frame
 `x g`, so the adelic vector with frame coordinates `w` in `V · g` is `(x g)⁻¹ w = g⁻¹ (x⁻¹ w)`,
 for the action of `G(s)` on `𝔸^ι = E_∞^ι × 𝔸_f^ι` (`TauCeti.adelicUnitaryGroup.smul_def`).
+In particular the rational vectors of `V · g` are `g⁻¹ • Λ_V`.
 A rational point `x⁻¹ γ x` of `V` acts in frame coordinates by the matrix `γ`.
 
 ## Main results
