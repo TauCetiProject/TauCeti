@@ -27,7 +27,8 @@ generators without inverses, so no further letters are needed.
 
 * `TauCeti.Sporadic.closure_range_co3Gen`: the generators generate the presented group.
 * `TauCeti.Sporadic.prod_map_co3Gen_eq_one`: each relator word has product one.
-* `TauCeti.Sporadic.co3Gen_mul_self`: each generator is its own inverse.
+* `TauCeti.Sporadic.co3Gen_mul_self`, `TauCeti.Sporadic.co3Gen_inv`: each generator is its own
+  inverse.
 
 ## References
 
@@ -83,7 +84,13 @@ theorem prod_map_co3Gen_eq_one : ∀ w ∈ co3RelatorWords, (w.map co3Gen).prod 
 
 /-- Each generator of the presented group of `Co₃` is its own inverse, by the relators
 `a², …, g²`. -/
+@[simp]
 theorem co3Gen_mul_self (i : Fin 7) : co3Gen i * co3Gen i = 1 := by
   simpa using prod_map_co3Gen_eq_one [i, i] (by fin_cases i <;> decide)
+
+/-- Each generator of the presented group of `Co₃` is its own inverse. -/
+@[simp]
+theorem co3Gen_inv (i : Fin 7) : (co3Gen i)⁻¹ = co3Gen i :=
+  inv_eq_of_mul_eq_one_right (co3Gen_mul_self i)
 
 end TauCeti.Sporadic
