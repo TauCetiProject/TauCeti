@@ -60,8 +60,8 @@ calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
 * `PowerSeries.expand_invOneSubPow_zpow_neg_natCast`,
   `PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow`: the factor
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.
-* `PowerSeries.map_expand_invOneSubPow_zpow_natCast`: for `k : ℕ` the image of the factor
-  `(1 - X ^ r) ^ (-k)` under a ring homomorphism is `invOfUnit (1 - X ^ r) 1 ^ k`.
+* `PowerSeries.expand_invOneSubPow_zpow_natCast`: for `k : ℕ` the factor `(1 - X ^ r) ^ (-k)` is
+  `invOfUnit (1 - X ^ r) 1 ^ k`.
 * `PowerSeries.X_pow_dvd_expand_invOneSubPow_zpow_sub`: `(1 - X ^ r) ^ (-k) = 1 + k X ^ r` modulo
   `X ^ (r + 1)`.
 * `PowerSeries.hasProd_expand_invOneSubPow_one` and
@@ -127,15 +127,11 @@ theorem expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (r : ℕ) (hr : r
   rw [← expand_invOneSubPow_zpow_neg_natCast r hr k, ← map_mul, ← Units.val_mul, ← zpow_add,
     add_neg_cancel, zpow_zero, Units.val_one, map_one]
 
-/-- The image of the integral Euler factor `(1 - X ^ r) ^ (-k)`, `k : ℕ`, under a ring
-homomorphism is the `k`-th power of the inverse `invOfUnit (1 - X ^ r) 1`. -/
-theorem map_expand_invOneSubPow_zpow_natCast {S : Type*} [CommRing S] (φ : R →+* S) (r : ℕ)
-    (hr : r ≠ 0) (k : ℕ) :
-    map φ (expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧)) =
-      invOfUnit (1 - X ^ r : S⟦X⟧) 1 ^ k := by
-  have h₁ := congrArg (map φ) (expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow r hr k)
-  simp only [map_mul, map_pow, map_sub, map_one, map_X] at h₁
-  refine left_inv_eq_right_inv h₁ ?_
+/-- The Euler factor `(1 - X ^ r) ^ (-k)`, `k : ℕ`, is the `k`-th power of the inverse
+`invOfUnit (1 - X ^ r) 1`. -/
+theorem expand_invOneSubPow_zpow_natCast (r : ℕ) (hr : r ≠ 0) (k : ℕ) :
+    expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) = invOfUnit (1 - X ^ r : R⟦X⟧) 1 ^ k := by
+  refine left_inv_eq_right_inv (expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow r hr k) ?_
   rw [← mul_pow, mul_invOfUnit _ _ (by simp [hr]), one_pow]
 
 /-- `(1 - X ^ r) ^ (-k)` is `1` modulo `X ^ r`. -/

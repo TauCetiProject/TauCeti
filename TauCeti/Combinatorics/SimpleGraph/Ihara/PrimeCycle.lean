@@ -40,6 +40,8 @@ of `G`.
   `m ≥ 1`, the number of cyclically reduced sequences of length `m` is `∑_{d ∣ m} P_d`, and
   `m ∣ P_m`. Every sequence is the repetition of a primitive one whose length is its least period,
   and the rotations act freely on the primitive sequences.
+* `SimpleGraph.sum_divisors_mul_primitiveCount_div`: `∑_{d ∣ m} d (P_d / d) = N_m` for `m ≠ 0`,
+  with `N_m` the number of closed non-backtracking walks of length `m`.
 
 ## Implementation notes
 
@@ -276,5 +278,17 @@ theorem cyclicallyReducedCount_eq_sum_primitiveCount [Finite V] {m : ℕ} (hm : 
     exact primitiveCount_eq_natCard.symm
   · rw [primitiveCount_eq_natCard]
     exact dvd_natCard_setOfPred_minimalPeriod_eq hm.ne'
+
+/-- On a finite vertex type, `∑_{d ∣ m} d (P_d / d) = N_m` for `m ≠ 0`: the number of prime
+cycles of length `d` is `P_d / d`, and every closed non-backtracking walk of length `m` winds a
+prime cycle of length `d ∣ m`, starting at one of its `d` positions. -/
+theorem sum_divisors_mul_primitiveCount_div [Finite V] {m : ℕ} (hm : m ≠ 0) :
+    ∑ d ∈ m.divisors, (d : ℤ) * ((G.primitiveCount d / d : ℕ) : ℤ) =
+      (G.closedNonBacktrackingCount m : ℤ) := by
+  rw [← G.cyclicallyReducedCount_eq (Nat.pos_of_ne_zero hm),
+    (G.cyclicallyReducedCount_eq_sum_primitiveCount (Nat.pos_of_ne_zero hm)).1, Nat.cast_sum]
+  refine sum_congr rfl fun d hd ↦ ?_
+  rw [← Nat.cast_mul, Nat.mul_div_cancel'
+    (G.cyclicallyReducedCount_eq_sum_primitiveCount (Nat.pos_of_mem_divisors hd)).2]
 
 end SimpleGraph
