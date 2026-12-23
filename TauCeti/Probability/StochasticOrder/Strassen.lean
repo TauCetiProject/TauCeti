@@ -354,51 +354,46 @@ private lemma exists_positive_linearMap_marginals [MeasurableSpace E] [BorelSpac
 /-- If the integrals of `martingaleTerm g ℓ` against `σK ⊗ₘ DK` vanish for all continuous `g`
 and `ℓ ∈ E⋆`, then `DK x` has barycentre `x` for `σK`-a.e. `x`. -/
 private lemma ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompactSpace K]
+    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    [CompactSpace K]
     {σK : Measure K} [IsProbabilityMeasure σK] {DK : Kernel K K} [IsMarkovKernel DK]
     (hvanish : ∀ (g : C(K, ℝ)) (ℓ : StrongDual ℝ E),
       ∫ p : K × K, martingaleTerm g ℓ p ∂(σK ⊗ₘ DK) = 0) :
     ∀ᵐ x ∂σK, ∫ y : K, (y : E) ∂DK x = (x : E) := by
-  have hdual (ℓ : StrongDual ℝ E) :
-      ∀ᵐ x ∂σK, ℓ (∫ y : K, (y : E) ∂DK x) = ℓ (x : E) := by
+  have hdiff : (fun x : K ↦ (∫ y : K, (y : E) ∂DK x) - (x : E)) =ᵐ[σK] 0 := by
+    refine ae_eq_zero_of_forall_dual ℝ fun ℓ ↦ ?_
     have hℓ_cont : Continuous fun y : K ↦ ℓ (y : E) := ℓ.continuous.comp continuous_subtypeVal
     let f : K → ℝ := fun x ↦ (∫ y : K, ℓ (y : E) ∂DK x) - ℓ (x : E)
-    have hf_meas : AEStronglyMeasurable f σK :=
-      ((hℓ_cont.stronglyMeasurable.comp_snd).integral_kernel_prod_right'.sub
-        hℓ_cont.stronglyMeasurable).aestronglyMeasurable
+    have hinner (g : C(K, ℝ)) (x : K) :
+        ∫ y : K, martingaleTerm g ℓ (x, y) ∂DK x = g x * f x := by
+      simp only [martingaleTerm, ContinuousMap.coe_mk, f]
+      rw [integral_const_mul,
+        integral_sub (hℓ_cont.integrable_of_compactSpace (μ := DK x)) (integrable_const _),
+        integral_const, probReal_univ, one_smul]
     have hf_int : Integrable f σK := by
-      obtain ⟨C, hC⟩ := (isCompact_univ : IsCompact (univ : Set K)).exists_bound_of_continuousOn
-        hℓ_cont.continuousOn
-      refine Integrable.of_bound hf_meas (2 * C) (ae_of_all _ fun x ↦ ?_)
-      have h1 : ‖∫ y : K, ℓ (y : E) ∂DK x‖ ≤ C := by
-        simpa using norm_integral_le_of_norm_le_const (μ := DK x)
-          (ae_of_all _ fun y ↦ hC y (mem_univ y))
-      linarith [norm_sub_le (∫ y : K, ℓ (y : E) ∂DK x) (ℓ (x : E)), hC x (mem_univ x)]
+      have h1 : Integrable (martingaleTerm 1 ℓ) (σK ⊗ₘ DK) :=
+        (martingaleTerm 1 ℓ).continuous.integrable_of_compactSpace
+      rw [Measure.compProd] at h1
+      simpa only [Kernel.const_apply, Kernel.prodMkLeft_apply, hinner 1, one_apply,
+        one_mul] using h1.integral_compProd
     have hf_zero : f =ᵐ[σK] 0 := hf_int.ae_eq_zero_of_forall_integral_smul_eq_zero fun g ↦ by
       have hmt : Integrable (martingaleTerm g.toContinuousMap ℓ) (σK ⊗ₘ DK) :=
         (martingaleTerm g.toContinuousMap ℓ).continuous.integrable_of_compactSpace
-      have hinner (x : K) :
-          ∫ y : K, martingaleTerm g.toContinuousMap ℓ (x, y) ∂DK x = g x * f x := by
-        simp only [martingaleTerm, ContinuousMap.coe_mk,
-          BoundedContinuousFunction.coe_toContinuousMap, f]
-        rw [integral_const_mul,
-          integral_sub (hℓ_cont.integrable_of_compactSpace (μ := DK x)) (integrable_const _),
-          integral_const, probReal_univ, one_smul]
       calc ∫ x : K, g x • f x ∂σK
           = ∫ x : K, ∫ y : K, martingaleTerm g.toContinuousMap ℓ (x, y) ∂DK x ∂σK :=
               integral_congr_ae (ae_of_all _ fun x ↦ by
-                simpa only [smul_eq_mul] using (hinner x).symm)
+                simpa only [smul_eq_mul, BoundedContinuousFunction.coe_toContinuousMap] using
+                  (hinner g.toContinuousMap x).symm)
         _ = ∫ p : K × K, martingaleTerm g.toContinuousMap ℓ p ∂(σK ⊗ₘ DK) :=
               (Measure.integral_compProd hmt).symm
         _ = 0 := hvanish g.toContinuousMap ℓ
     filter_upwards [hf_zero] with x hx
-    rw [← ℓ.integral_comp_comm
+    rw [map_sub, ← ℓ.integral_comp_comm
       ((continuous_subtypeVal : Continuous (Subtype.val : K → E)).integrable_of_compactSpace
         (μ := DK x))]
-    exact sub_eq_zero.1 hx
-  let b := Module.finBasis ℝ E
-  filter_upwards [ae_all_iff.2 fun i ↦ hdual (b.coord i).toContinuousLinearMap] with x hx
-  exact b.ext_elem fun i ↦ hx i
+    simpa only [f] using hx
+  filter_upwards [hdiff] with x hx
+  simpa only [Pi.zero_apply, sub_eq_zero] using hx
 
 /-- On a compact subset `K` of a finite-dimensional real normed space, probability measures `σK`
 and `τK` satisfying the convex order are linked by a Markov kernel `DK : Kernel K K` with
@@ -445,18 +440,13 @@ private lemma exists_dilation_of_convexOrder_compact [FiniteDimensional ℝ E]
 `D : Kernel E E` concentrated on `K` along a measurable retraction onto `K`. -/
 private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E] [OpensMeasurableSpace E]
     [SecondCountableTopology E]
-    (hKm : MeasurableSet K) {σ τ : Measure E} (hσ : σ Kᶜ = 0)
+    (hKm : MeasurableSet K) (hKne : K.Nonempty) {σ τ : Measure E} (hσ : σ Kᶜ = 0)
     {σK τK : Measure K} (hσ_map : σK.map Subtype.val = σ) (hτ_map : τK.map Subtype.val = τ)
-    {k₀ : E} (hk₀ : k₀ ∈ K) (DK : Kernel K K) [IsMarkovKernel DK] (hτK : τK = DK ∘ₘ σK)
+    (DK : Kernel K K) [IsMarkovKernel DK] (hτK : τK = DK ∘ₘ σK)
     (hbar : ∀ᵐ x ∂σK, ∫ y : K, (y : E) ∂DK x = (x : E)) :
     ∃ D : Kernel E E, IsMarkovKernel D ∧ τ = D ∘ₘ σ ∧
       (∀ s, D s Kᶜ = 0) ∧ ∀ᵐ s ∂σ, ∫ x, x ∂D s = s := by
-  classical
-  let r : E → K := fun s ↦ if hs : s ∈ K then ⟨s, hs⟩ else ⟨k₀, hk₀⟩
-  have hr : Measurable r := by
-    have hval : (fun s : E ↦ (r s : E)) = fun s ↦ if s ∈ K then s else k₀ := by
-      ext s; by_cases hs : s ∈ K <;> simp [r, hs]
-    exact (hval ▸ Measurable.ite hKm measurable_id measurable_const).subtype_mk
+  obtain ⟨r, hr, hfix⟩ := hKm.exists_measurable_proj hKne
   let D : Kernel E E := (DK.map Subtype.val).comap r hr
   have : IsMarkovKernel (DK.map Subtype.val) := Kernel.IsMarkovKernel.map DK measurable_subtypeVal
   have hD_apply (s : E) : D s = (DK (r s)).map Subtype.val := by
@@ -465,26 +455,22 @@ private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E] [OpensMeas
     rw [← hσ_map, Measure.map_map hr measurable_subtypeVal]
     convert Measure.map_id (μ := σK) using 2
     ext x
-    simp [r]
-  have hcomap : D ∘ₘ σ = (DK.map Subtype.val) ∘ₘ (σ.map r) := by
-    ext s hs
-    rw [Measure.bind_apply hs (Kernel.aemeasurable _),
-      Measure.bind_apply hs (Kernel.aemeasurable _),
-      lintegral_map (Kernel.measurable_coe _ hs) hr]
-    simp_rw [D, Kernel.comap_apply']
+    simp only [Function.comp_apply, id_eq, hfix]
   refine ⟨D, inferInstance, ?_, ?_, ?_⟩
   · calc τ = τK.map Subtype.val := hτ_map.symm
       _ = (DK ∘ₘ σK).map Subtype.val := by rw [hτK]
       _ = (DK.map Subtype.val) ∘ₘ σK := Measure.map_comp σK DK measurable_subtypeVal
       _ = (DK.map Subtype.val) ∘ₘ (σ.map r) := by rw [hσ_r]
-      _ = D ∘ₘ σ := hcomap.symm
+      _ = D ∘ₘ σ := by
+        simpa only [D, Kernel.coe_comap, Function.comp_def] using
+          Measure.bind_map hr.aemeasurable (Kernel.aemeasurable (DK.map Subtype.val))
   · intro s
     rw [hD_apply, Measure.map_apply measurable_subtypeVal hKm.compl]
     simp [show (Subtype.val : K → E) ⁻¹' Kᶜ = ∅ by ext x; simp]
   · filter_upwards [ae_of_ae_map hr.aemeasurable (hσ_r.symm ▸ hbar), mem_ae_iff.2 hσ] with s hs hsK
     rw [hD_apply, integral_map (f := fun x : E ↦ x) measurable_subtypeVal.aemeasurable
       aestronglyMeasurable_id, hs]
-    simp [r, hsK]
+    simpa only [Subtype.coe_mk] using congrArg Subtype.val (hfix ⟨s, hsK⟩)
 
 end StrassenHelpers
 
@@ -501,7 +487,7 @@ theorem exists_dilation_of_convexOrder {E : Type*} [NormedAddCommGroup E] [Norme
     ∃ D : Kernel E E, IsMarkovKernel D ∧ τ = D ∘ₘ σ ∧
       (∀ s, D s Kᶜ = 0) ∧ ∀ᵐ s ∂σ, ∫ x, x ∂D s = s := by
   have hKm : MeasurableSet K := hK.isClosed.measurableSet
-  obtain ⟨k₀, hk₀⟩ : K.Nonempty := by
+  have hKne : K.Nonempty := by
     by_contra h; rw [not_nonempty_iff_eq_empty] at h; simp [h] at hσ
   let σK : Measure K := σ.comap Subtype.val
   let τK : Measure K := τ.comap Subtype.val
@@ -518,6 +504,6 @@ theorem exists_dilation_of_convexOrder {E : Type*} [NormedAddCommGroup E] [Norme
       rw [← integral_map measurable_subtypeVal.aemeasurable hψc.aestronglyMeasurable, hσ_map,
         ← integral_map measurable_subtypeVal.aemeasurable hψc.aestronglyMeasurable, hτ_map]
       exact horder ψ hψ hψc
-  exact exists_dilation_of_subtype_dilation hKm hσ hσ_map hτ_map hk₀ DK hτK hbar
+  exact exists_dilation_of_subtype_dilation hKm hKne hσ hσ_map hτ_map DK hτK hbar
 
 end TauCeti
