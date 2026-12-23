@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Basic.Real.Basic
 
@@ -49,6 +50,7 @@ function alone, which is what the random walk and the voltage problem depend on.
   connected, network with at least two vertices every weight is positive.
 * `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
   network of `G` is `G`, and the weight of a vertex is its degree.
+* `SimpleGraph.totalWeight_unitNetwork`: the total weight is twice the number of edges.
 
 ## References
 
@@ -339,10 +341,19 @@ theorem induce_unitNetwork (S : Set V) :
 
 variable [Fintype V]
 
+-- Keep the degree-sum import’s sum_boole rule out of the vertex-weight calculation.
+attribute [-simp] Finset.sum_boole in
 /-- The weight of a vertex in the unit network of `G` is its degree in `G`. -/
 @[simp]
 theorem weight_unitNetwork (x : V) : G.unitNetwork.weight x = G.degree x := by
   simp [TauCeti.ElectricalNetwork.weight_def, sum_ite, sum_const,
     ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+
+/-- The total weight of the unit network of a finite simple graph is twice its number of edges. -/
+@[simp]
+theorem totalWeight_unitNetwork :
+    G.unitNetwork.totalWeight = 2 * (G.edgeFinset.card : ℝ) := by
+  simp [TauCeti.ElectricalNetwork.totalWeight_def, ← Nat.cast_sum,
+    G.sum_degrees_eq_twice_card_edges]
 
 end SimpleGraph
