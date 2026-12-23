@@ -17,8 +17,8 @@ and in the group of integral isometries when its data are integral.
 
 ## Main results
 
-* `TauCeti.scaledEichler_mem_floorFixingSubgroup`: if the coordinates of `u`, `z` and `e` of floor
-  below `ϱ` vanish, the scaled Eichler map fixes the basis vectors of floor below `ϱ`.
+* `TauCeti.scaledEichler_mem_floorFixingSubgroup`: for `l ≤ ϱ`, if the coordinates of `u`, `z` and
+  `e` of floor below `l` vanish, the scaled Eichler map fixes the basis vectors of floor below `l`.
 * `TauCeti.scaledEichler_mem_besselCongruenceSubgroup`: over a star-stable subring that contains
   the entries of the invertible Gram matrix, the data and the inverse of `h(u, e)`, the scaled
   Eichler map lies in `TauCeti.besselCongruenceSubgroup ϱ T 𝒪 1`.
@@ -42,17 +42,17 @@ namespace TauCeti
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- If the coordinates of `u`, `z` and `e` of floor below `ϱ` vanish, the scaled Eichler map fixes
-the basis vectors of floor below `ϱ`. -/
+/-- For `l ≤ ϱ`, if the coordinates of `u`, `z` and `e` of floor below `l` vanish, the scaled
+Eichler map fixes the basis vectors of floor below `l`. -/
 theorem scaledEichler_mem_floorFixingSubgroup {u z e : BesselIndex ϱ κ → R} {τ : R}
     (hJ : (splitGram ϱ T).IsHermitian) (hJu : IsUnit (splitGram ϱ T))
     (hu : star u ⬝ᵥ splitGram ϱ T *ᵥ u = 0) (huz : star u ⬝ᵥ splitGram ϱ T *ᵥ z = 1)
-    (hτ : τ + star τ = 1) (hu0 : ∀ i, besselFloor i < ϱ → u i = 0)
-    (hz0 : ∀ i, besselFloor i < ϱ → z i = 0) (he0 : ∀ i, besselFloor i < ϱ → e i = 0) :
-    unitaryGroupOf.scaledEichler hJ hJu hu huz hτ e ∈ floorFixingSubgroup ϱ T ϱ := by
-  have h_row {w : BesselIndex ϱ κ → R} (hw : ∀ i, besselFloor i < ϱ → w i = 0)
-      (j : BesselIndex ϱ κ) (hj : besselFloor j < ϱ) : (star w ᵥ* splitGram ϱ T) j = 0 :=
-    vecMul_splitGram_apply_eq_zero_of_besselFloor_le T hj
+    (hτ : τ + star τ = 1) {l : ℕ} (hl : l ≤ ϱ) (hu0 : ∀ i, besselFloor i < l → u i = 0)
+    (hz0 : ∀ i, besselFloor i < l → z i = 0) (he0 : ∀ i, besselFloor i < l → e i = 0) :
+    unitaryGroupOf.scaledEichler hJ hJu hu huz hτ e ∈ floorFixingSubgroup ϱ T l := by
+  have h_row {w : BesselIndex ϱ κ → R} (hw : ∀ i, besselFloor i < l → w i = 0)
+      (j : BesselIndex ϱ κ) (hj : besselFloor j < l) : (star w ᵥ* splitGram ϱ T) j = 0 :=
+    vecMul_splitGram_apply_eq_zero_of_besselFloor_le T (hj.trans_le hl)
       (fun i hi ↦ by rw [Pi.star_apply, hw i (hi.trans_lt hj), star_zero]) le_rfl
   refine (mem_floorFixingSubgroup ϱ T).2 fun i j hj ↦ ?_
   rw [unitaryGroupOf.val_scaledEichler, scaledEichlerMatrix_def, Matrix.add_apply,

@@ -90,7 +90,7 @@ omit [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
 private theorem topFloorIsometry_mem_floorFixingSubgroup
     (p : A × (FloorPairs ϱ ϱ m ⊕ ι ⊕ FloorPairs ϱ ϱ m → A) × skewAdjoint A) :
     topFloorIsometry P hT B hz hJu p ∈ floorFixingSubgroup ϱ T ϱ := by
-  refine scaledEichler_mem_floorFixingSubgroup _ _ _ _ _ ?_ ?_ ?_
+  refine scaledEichler_mem_floorFixingSubgroup _ _ _ _ _ le_rfl ?_ ?_ ?_
   · rintro (a | (i | i) | a) hi <;> simp_all
   · rintro (a | (i | i) | a) hi <;> simp_all [BesselIndex.z]
   · exact fun i hi ↦ B.floorBasis_mulVec_apply_eq_zero le_rfl _
@@ -123,13 +123,9 @@ private theorem topFloorIsometry_mem_besselCongruenceSubgroup (hP : P.IsFinitePl
     (ha : (a : A) ∈ O) : topFloorIsometry P hT B hz hJu (((t : O) : A), w, a) ∈
       besselCongruenceSubgroup ϱ T O 1 := by
   have ht_inv : Ring.inverse ((t : O) : A) ∈ O := by
-    -- `t` as a unit of `A`, with inverse `t⁻¹`
-    let u : Aˣ := ⟨(t : O), (↑t⁻¹ : O), by rw [← Subring.coe_mul, Units.mul_inv, Subring.coe_one],
-      by rw [← Subring.coe_mul, Units.inv_mul, Subring.coe_one]⟩
-    have h := Ring.inverse_unit u
-    rw [Units.val_mk, Units.inv_mk] at h
-    rw [h]
-    exact (↑t⁻¹ : O).property
+    have h : Ring.inverse ((t : O) : A) = ((↑t⁻¹ : O) : A) := by
+      simpa using Ring.inverse_unit (Units.map (O.subtype : O →* A) t)
+    exact h ▸ (↑t⁻¹ : O).property
   have hβ : (P.frameSkew hT (Fin.last ϱ) : A) ∈ O := by
     rw [P.coe_frameSkew hT (Fin.last ϱ)]
     exact O.mul_mem hP.δ_mem (Subring.mem_matrix.1 hJ _ _)

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congrue
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Lattice.TopFloor
 import TauCeti.MeasureTheory.Measure.Haar.ClosedSubgroup
+import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -214,7 +215,7 @@ theorem HyperbolicBasis.exists_isLatticeDatum (hP : P.IsFinitePlace O) (hT : T.I
     ∃ F : PlaceData P ϱ hT ι m, F.toHyperbolicBasis = B ∧ F.level = g ∧ F.IsLatticeDatum O := by
   have hT_mem : T ∈ O.matrix := Subring.mem_matrix.2 fun i j ↦ by
     simpa using Subring.mem_matrix.1 hJ (.inr (.inl i)) (.inr (.inl j))
-  obtain ⟨u, hu, hu_mem, hu_inv⟩ := B.exists_det_eq_and_mem hP.star_mem hB hT_mem
+  obtain ⟨u, hu⟩ := B.exists_det_eq hP.star_mem hB hT_mem
   have hK := isOpen_besselCongruenceSubgroup (ϱ := ϱ) (T := T) (g := 1) hP.isOpen
   have hKc := isCompact_besselCongruenceSubgroup (ϱ := ϱ) (T := T) (g := 1) hP.isCompact
   obtain ⟨θ, hθ_fin, hθ_mem, hθ_map, hθ_box⟩ :=
@@ -223,7 +224,8 @@ theorem HyperbolicBasis.exists_isLatticeDatum (hP : P.IsFinitePlace O) (hT : T.I
     exists_measure_map_mul_right_eq_of_isCompact (isClosed_floorFixingSubgroup T (ϱ + 1)) hK hKc
   let F : PlaceData P ϱ hT ι m :=
     { B with
-      exists_det_eq := ⟨u, hu, hP.distribHaarChar_eq_one hu_mem hu_inv⟩
+      exists_det_eq := ⟨Units.map (O.subtype : O →* A) u, by simp [hu],
+        distribHaarChar_unitsMap_subtype hP.isCompact hP.isOpen u⟩
       topFloorMeasure := θ
       sFinite_topFloorMeasure := hθ_fin
       ae_topFloorMeasure_mem_floorFixingSubgroup := hθ_mem
