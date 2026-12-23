@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Stalk
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
 # Germs of pulled-back sections and stalk algebras over a specified image
@@ -30,6 +31,10 @@ The germ and stalk-algebra declarations above are adapted from the
 
 The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
 (`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`).
+
+Whether the maximal ideal of `𝒪_{Y, f x}` generates that of `𝒪_{X, x}` can be checked on the
+localized map of sections over affine opens around `x` and `f x`
+(`map_maximalIdeal_stalkMap_eq_of_appLE`).
 -/
 
 public section
@@ -145,5 +150,30 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_congr {A B C D : Scheme.{u}}
   simpa only [algebraMap_stalkAlgebraOfApplyEq, TopCat.Presheaf.stalkCongr_hom,
     Category.assoc, CommRingCat.hom_comp, RingHom.comp_assoc] using
       congrArg CommRingCat.Hom.hom (stalkMap_comp_congr f₁ g₁ f₂ g₂ hcomm hb hc hd₁ hd₂)
+
+/-- The image of the maximal ideal of `𝒪_{Y, f x}` under the stalk map of a morphism `f` generates
+the maximal ideal of `𝒪_{X, x}` as soon as the image of the source maximal ideal generates the
+target maximal ideal for the localized map of sections over affine opens `V ∋ x` and `U ∋ f x`
+with `V ≤ f⁻¹ U`, at the primes of `x` and `f x`. -/
+theorem map_maximalIdeal_stalkMap_eq_of_appLE (f : X ⟶ Y) {U : Y.Opens}
+    (hU : IsAffineOpen U) {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U) {x : X}
+    (hx : x ∈ V)
+    (h : (IsLocalRing.maximalIdeal
+        (Localization.AtPrime (hU.primeIdealOf ⟨f x, hVU hx⟩).asIdeal)).map
+        (Localization.localRingHom _ (hV.primeIdealOf ⟨x, hx⟩).asIdeal (f.appLE U V hVU).hom
+          congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).asIdeal).symm) =
+      IsLocalRing.maximalIdeal (Localization.AtPrime (hV.primeIdealOf ⟨x, hx⟩).asIdeal)) :
+    (IsLocalRing.maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
+  let e := IsAffineOpen.arrowStalkMapIso f U hU V hV hVU hx
+  let eL : Y.presheaf.stalk (f x) ≃+*
+      Localization.AtPrime (hU.primeIdealOf ⟨f x, hVU hx⟩).asIdeal :=
+    (Arrow.leftFunc.mapIso e).commRingCatIsoToRingEquiv
+  let eR : X.presheaf.stalk x ≃+* Localization.AtPrime (hV.primeIdealOf ⟨x, hx⟩).asIdeal :=
+    (Arrow.rightFunc.mapIso e).commRingCatIsoToRingEquiv
+  refine RingHom.map_maximalIdeal_eq_of_comm _ _ eL eR ?_ h
+  have hw := CommRingCat.hom_ext_iff.mp e.hom.w
+  simp only [Arrow.mk_hom, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hw
+  exact hw.symm
 
 end AlgebraicGeometry.Scheme.Hom
