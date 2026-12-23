@@ -138,12 +138,13 @@ def lineActionπIso {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t 
   (Stack.quotient.toObjFunctorSmulIso (Scheme.fppfTopology.over X) (actionGroupoidLineAction F A)
     (U := T) a).app ⟨t⟩
 
-/-- The forward morphism of `lineActionπIso` is given by `Stack.quotient.smulUnitIso`, whose arrows
-are identity arrows. -/
+/-- The forward morphism of `lineActionπIso` is given by
+`Stack.quotient.toObjFunctorSmulIsoApp`, whose arrows are identity arrows. -/
 @[simp]
 lemma lineActionπIso_hom {T : Over X} (a : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X) (t : T ⟶ 𝐒(A)) :
-    (lineActionπIso F A a t).hom = (Stack.quotient.smulUnitIso (Scheme.fppfTopology.over X)
-      (actionGroupoidLineAction F A) (U := T) a ⟨t⟩).hom :=
+    (lineActionπIso F A a t).hom =
+      (Stack.quotient.toObjFunctorSmulIsoApp (Scheme.fppfTopology.over X)
+        (actionGroupoidLineAction F A) (U := T) a ⟨t⟩).hom :=
   Stack.quotient.toObjFunctorSmulIso_hom_app _ _ _ _
 
 variable [IsIso A.obj.toMon.one]
@@ -196,12 +197,12 @@ def lineActionZeroIso (T : Over X) :
   Stack.quotient.contractIso _ (actionGroupoidLineAction F A) (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)
     ⟨toUnit T ≫ gradedRelativeSpecVertex A⟩ (zero_smulX F A T) (zero_smulR F A T)
 
-/-- The components of `lineActionZeroIso` are given by `Stack.quotient.smulIsoUnit`, whose arrows
+/-- The components of `lineActionZeroIso` are given by `Stack.quotient.contractIsoApp`, whose arrows
 are identity arrows. -/
 @[simp]
 lemma lineActionZeroIso_hom_app (T : Over X) (B : (coneQuotient F A).obj (.mk (op T))) :
     -- the contraction conditions are tactic blocks because their proofs are private
-    (lineActionZeroIso F A T).hom.app B = (Stack.quotient.smulIsoUnit _
+    (lineActionZeroIso F A T).hom.app B = (Stack.quotient.contractIsoApp _
       (actionGroupoidLineAction F A) (0 : T ⟶ 𝔸(PUnit.{u + 1}; X).asOver X)
       ⟨toUnit T ≫ gradedRelativeSpecVertex A⟩ (by exact zero_smulX F A T)
       (by exact zero_smulR F A T) B).hom :=
