@@ -34,15 +34,15 @@ Theorem 4.5): if `K` is a number field with an embedding `σ : K →+* ℂ`, `(b
 The trace form of `K` turns this into an application of the homogeneous corollaries of the
 Schneider–Lang criterion. The `ℚ`-linear map `φ(η) = ∑ᵢ Tr(η bᵢ) ℓᵢ` takes values in `𝓛`, and
 `φ(η) = ∑_τ τ(η) y_τ` with `y_τ = ∑ᵢ τ(bᵢ) ℓᵢ`, the sum running over the embeddings
-`τ : K →+* ℂ`. Let `S` be the set of embeddings with `y_τ ≠ 0`. The points
-`x_i = (τ(bᵢ))_{τ ∈ S}` of `ℂ^S` have algebraic coordinates and are linearly independent over
-`ℚ`, and the points `w_μ = (τ(μ) y_τ)_{τ ∈ S}`, `μ ∈ K`, span `ℂ^S` by Dedekind's independence of
-characters. Since `x_i · w_μ = φ(bᵢ μ) ∈ 𝓛`, every `exp (x_i · w_μ)` is algebraic. Now
-`y_σ = ∑ᵢ σ(bᵢ) ℓᵢ` is algebraic by assumption. If it vanishes, then `#S < d` and the
-corollary for `d₀ = 0` gives a contradiction unless `S` is empty; if it does not, the first
-coordinates `σ(μ) y_σ` of the `w_μ` are algebraic and the corollary for `d₀ = 1` gives a
-contradiction. Hence `y = 0`, and since the conjugate vectors `(τ(bᵢ))_τ` of the basis are linearly
-independent over `ℂ`, also `ℓ = 0`.
+`τ : K →+* ℂ`. Suppose that `y ≠ 0`, and let `S` be the nonempty set of embeddings with
+`y_τ ≠ 0`. The points `x_i = (τ(bᵢ))_{τ ∈ S}` of `ℂ^S` have algebraic coordinates and are linearly
+independent over `ℚ`, and the points `w_μ = (y_τ τ(μ))_{τ ∈ S}`, `μ ∈ K`, span `ℂ^S` by Dedekind's
+independence of characters. Since `x_i · w_μ = φ(bᵢ μ) ∈ 𝓛`, every `exp (x_i · w_μ)` is
+algebraic. Now `y_σ = ∑ᵢ σ(bᵢ) ℓᵢ` is algebraic by assumption. If it vanishes, then `#S < d` and
+the corollary for `d₀ = 0` gives a contradiction; if it does not, the first coordinates
+`y_σ σ(μ)` of the `w_μ` are algebraic and the corollary for `d₀ = 1` gives a contradiction.
+Hence `y = 0`, and since the conjugate vectors `(τ(bᵢ))_τ` of the basis are linearly independent
+over `ℂ`, also `ℓ = 0`.
 
 ## Main results
 
@@ -68,84 +68,18 @@ open Module
 
 namespace TauCeti.Baker
 
-/-- The vectors `(τ_v(bᵢ))_v` of images of a `ℚ`-basis under `m ≠ 0` ring homomorphisms
-`τ_v : K →+* ℂ` are linearly independent over `ℚ`. -/
-private theorem linearIndependent_embeddings_basis {K ι : Type*} [Field K] [CharZero K] {m : ℕ}
-    [NeZero m]
-    (τ : Fin m → K →+* ℂ) (b : Basis ι ℚ K) :
-    LinearIndependent ℚ fun i v ↦ τ v (b i) := by
-  let f : K →ₗ[ℚ] Fin m → ℂ := LinearMap.pi fun v ↦ (τ v).toRatAlgHom.toLinearMap
-  have hf : Function.Injective f := fun a a' h ↦ (τ 0).injective (congrFun h 0)
-  exact b.linearIndependent.map' f (LinearMap.ker_eq_bot.2 hf)
-
-section NumberField
-
-variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
-
-/-- The linear form `η ↦ ∑ᵢ Tr(η bᵢ) ℓᵢ`, written through the embeddings of `K`. -/
-private theorem sum_trace_mul_mul_eq (b : ι → K) (l : ι → ℂ) (η : K) :
-    ∑ i, (Algebra.trace ℚ K (η * b i) : ℂ) * l i =
-      ∑ τ : K →+* ℂ, τ η * ∑ i, τ (b i) * l i := by
-  simp_rw [← eq_ratCast (algebraMap ℚ ℂ), NumberField.algebraMap_trace_eq_sum_embeddings,
-    Finset.sum_mul, Finset.mul_sum, map_mul, mul_assoc]
-  exact Finset.sum_comm
-
-/-- A rational combination of elements of `𝓛`, with coefficients cast to `ℂ`, lies in `𝓛`. -/
-private theorem sum_ratCast_mul_mem_algebraicLogs (q : ι → ℚ) {l : ι → ℂ}
-    (hl : ∀ i, l i ∈ algebraicLogs) : ∑ i, (q i : ℂ) * l i ∈ algebraicLogs :=
-  Submodule.sum_mem _ fun i _ ↦ by
-    rw [← Rat.smul_def]
-    exact Submodule.smul_mem _ _ (hl i)
-
-omit [NumberField K] in
-/-- For an enumeration `e` of the embeddings `τ` with `y τ ≠ 0`, the vectors `(τ_v(μ) y(τ_v))_v`
-for `μ ∈ K` span `ℂ^m`, by Dedekind's independence of characters. -/
-private theorem span_range_equiv_mul_eq_top {y : (K →+* ℂ) → ℂ} {m : ℕ}
-    (e : Fin m ≃ {τ // y τ ≠ 0}) :
-    Submodule.span ℂ (Set.range fun (μ : K) v ↦ (e v : K →+* ℂ) μ * y (e v)) = ⊤ := by
-  have := span_range_mul_monoidHom_apply_eq_top (f := fun v ↦ (e v : K →+* ℂ).toMonoidHom)
-    (fun v w h ↦ e.injective (Subtype.val_injective (RingHom.toMonoidHom_injective h)))
-    fun v ↦ (e v).property
-  simpa [mul_comm] using this
-
-/-- If `∑ᵢ τ(bᵢ) ℓᵢ = 0` for every embedding `τ` of `K`, then `ℓ = 0`: the conjugate vectors of a
-basis are linearly independent over `ℂ`. -/
-private theorem eq_zero_of_forall_sum_embeddings_mul_eq_zero (b : Basis ι ℚ K) {l : ι → ℂ}
-    (h : ∀ τ : K →+* ℂ, ∑ i, τ (b i) * l i = 0) : l = 0 := by
-  ext j
-  refine Fintype.linearIndependent_iff.1
-    (NumberField.linearIndependent_canonicalEmbedding_comp_iff.2 b.linearIndependent) l
-    (funext fun τ ↦ ?_) j
-  simpa [NumberField.canonicalEmbedding.apply_at, mul_comm] using h τ
-
-omit [NumberField K] in
-/-- Summing `f a * y a` over an enumeration of the `a` with `y a ≠ 0` is summing over all `a`. -/
-private theorem sum_equiv_mul_eq_sum {α : Type*} [Fintype α] {y : α → ℂ} (f : α → ℂ) {m : ℕ}
-    (e : Fin m ≃ {a // y a ≠ 0}) : ∑ v, f (e v) * y (e v) = ∑ a, f a * y a := by
+/-- The heart of Waldschmidt's Theorem 4.5. Let `y_τ` be complex numbers indexed by the
+embeddings `τ : K →+* ℂ` of a number field with a `ℚ`-basis `b`. If `∑_τ τ(η) y_τ ∈ 𝓛` for every
+`η ∈ K` and `y_σ` is algebraic, then `y = 0`. Otherwise one of the corollaries of the
+Schneider–Lang criterion applies on the support `S` of `y`. -/
+private theorem eq_zero_of_forall_sum_mul_mem_algebraicLogs {K ι : Type*} [Field K]
+    [NumberField K] (b : Basis ι ℚ K) {σ : K →+* ℂ} {y : (K →+* ℂ) → ℂ}
+    (hφ : ∀ η : K, ∑ τ, τ η * y τ ∈ algebraicLogs) (h : IsAlgebraic ℚ (y σ)) : y = 0 := by
   classical
-  rw [e.sum_comp (fun t ↦ f t * y t),
-    ← Finset.sum_filter_of_ne (p := fun a ↦ y a ≠ 0) fun a _ ha ↦ right_ne_zero_of_mul ha]
-  exact (Finset.sum_subtype _ (fun a ↦ by simp) (fun a ↦ f a * y a)).symm
-
-end NumberField
-
-/-- **Waldschmidt's Theorem 4.5.** Let `K` be a number field, given as a field of characteristic
-zero with a finite basis `b` over `ℚ`, let `σ : K →+* ℂ` be an embedding, and let `ℓᵢ ∈ 𝓛` be
-logarithms of algebraic numbers. If `∑ᵢ σ(bᵢ) ℓᵢ` is algebraic, then every `ℓᵢ` vanishes. -/
-theorem eq_zero_of_isAlgebraic_sum_mul {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
-    (σ : K →+* ℂ) (b : Basis ι ℚ K) {l : ι → ℂ} (hl : ∀ i, l i ∈ algebraicLogs)
-    (h : IsAlgebraic ℚ (∑ i, σ (b i) * l i)) : l = 0 := by
-  classical
-  have : FiniteDimensional ℚ K := b.finiteDimensional_of_finite
-  have : NumberField K := ⟨⟩
-  -- `y τ = ∑ᵢ τ(bᵢ) ℓᵢ`, so that `∑ᵢ Tr(η bᵢ) ℓᵢ = ∑_τ τ(η) y_τ`.
-  set y : (K →+* ℂ) → ℂ := fun τ ↦ ∑ i, τ (b i) * l i with hy
-  have hφ (η : K) : ∑ τ, τ η * y τ ∈ algebraicLogs := by
-    rw [hy, ← sum_trace_mul_mul_eq]
-    exact sum_ratCast_mul_mem_algebraicLogs _ hl
-  -- It suffices to show `y = 0`, since the conjugate vectors of `b` are independent over `ℂ`.
-  refine eq_zero_of_forall_sum_embeddings_mul_eq_zero b fun τ ↦ ?_
-  by_contra hτ₀
+  have : Finite ι := Module.Finite.finite_basis b
+  have := Fintype.ofFinite ι
+  by_contra hy
+  obtain ⟨τ₀, hτ₀⟩ := Function.ne_iff.1 hy
   -- The embeddings with `y τ ≠ 0` index the coordinates of `ℂ^S`.
   let S := {τ : K →+* ℂ // y τ ≠ 0}
   have hcard : Fintype.card (K →+* ℂ) = Fintype.card ι := by
@@ -153,32 +87,61 @@ theorem eq_zero_of_isAlgebraic_sum_mul {K ι : Type*} [Field K] [CharZero K] [Fi
   have hS : Fintype.card S ≤ Fintype.card ι := hcard ▸ Fintype.card_subtype_le _
   have halg (τ : K →+* ℂ) (a : K) : IsAlgebraic ℚ (τ a) :=
     (Algebra.IsAlgebraic.isAlgebraic a).algHom τ.toRatAlgHom
-  -- `x_i · w_μ = ∑_τ τ(bᵢ μ) y_τ` lies in `𝓛`, so its exponential is algebraic.
+  have : NeZero (Fintype.card S) := ⟨(Fintype.card_pos_iff.2 ⟨⟨τ₀, hτ₀⟩⟩).ne'⟩
+  -- For an enumeration `e` of `S`, the points `x_i = (τ(bᵢ))_{τ ∈ S}` are `ℚ`-independent, the
+  -- points `w_μ = (y_τ τ(μ))_{τ ∈ S}` span `ℂ^S` by Dedekind's independence of characters, and
+  -- `x_i · w_μ = ∑_τ τ(bᵢ μ) y_τ` lies in `𝓛`.
+  have hx {m : ℕ} [NeZero m] (e : Fin m ≃ S) :
+      LinearIndependent ℚ fun i v ↦ (e v : K →+* ℂ) (b i) :=
+    b.linearIndependent.map' (RingHom.pi fun v ↦ (e v : K →+* ℂ)).toRatAlgHom.toLinearMap <|
+      LinearMap.ker_eq_bot.2 <| RingHom.pi_injective _ fun v ↦ (e v : K →+* ℂ).injective
+  have hw {m : ℕ} (e : Fin m ≃ S) :
+      Submodule.span ℂ (Set.range fun (μ : K) v ↦ y (e v) * (e v : K →+* ℂ) μ) = ⊤ :=
+    span_range_mul_monoidHom_apply_eq_top (f := fun v ↦ (e v : K →+* ℂ).toMonoidHom)
+      (fun v w h ↦ e.injective <| Subtype.val_injective <| RingHom.toMonoidHom_injective h)
+      fun v ↦ (e v).property
   have hexp {m : ℕ} (e : Fin m ≃ S) (i : ι) (μ : K) : IsAlgebraic ℚ
-      (Complex.exp (∑ v, (e v : K →+* ℂ) (b i) * ((e v : K →+* ℂ) μ * y (e v)))) := by
-    simp_rw [← mul_assoc, ← map_mul, sum_equiv_mul_eq_sum (fun τ : K →+* ℂ ↦ τ (b i * μ)) e,
+      (Complex.exp (∑ v, (e v : K →+* ℂ) (b i) * (y (e v) * (e v : K →+* ℂ) μ))) := by
+    rw [e.sum_comp fun t : S ↦ (t : K →+* ℂ) (b i) * (y t * (t : K →+* ℂ) μ),
+      ← Finset.sum_subtype {τ | y τ ≠ 0} (fun τ ↦ by simp) fun τ ↦ τ (b i) * (y τ * τ μ),
+      Finset.sum_filter_of_ne fun τ _ h ↦ left_ne_zero_of_mul (right_ne_zero_of_mul h),
       ← mem_algebraicLogs]
-    exact hφ _
-  have : NeZero (Fintype.card S) := ⟨(Fintype.card_pos_iff.2 ⟨⟨τ, hτ₀⟩⟩).ne'⟩
+    simpa only [map_mul, mul_comm, mul_left_comm, mul_assoc] using hφ (b i * μ)
   by_cases hσ : y σ = 0
   · -- `σ ∉ S`, so `#S < [K : ℚ]`: the corollary for `d₀ = 0` applies.
     have hlt : Fintype.card S < Fintype.card ι :=
       hcard ▸ Fintype.card_subtype_lt (x := σ) (by simpa using hσ)
     let e := (Fintype.equivFin S).symm
     obtain ⟨i, μ, ht⟩ := SchneiderLang.exists_transcendental_exp_of_span_eq_top hlt _
-      (fun i v ↦ halg _ _) (linearIndependent_embeddings_basis _ b) _
-      (span_range_equiv_mul_eq_top e)
+      (fun i v ↦ halg _ _) (hx e) _ (hw e)
     exact ht (hexp e i μ)
-  · -- `σ ∈ S`: enumerate `S` starting from `σ`, whose coordinates `σ(μ) y_σ` are algebraic, and
+  · -- `σ ∈ S`: enumerate `S` starting from `σ`, whose coordinates `y_σ σ(μ)` are algebraic, and
     -- apply the corollary for `d₀ = 1`.
     let e₁ := (Fintype.equivFin S).symm
     let e := (Equiv.swap 0 (e₁.symm ⟨σ, hσ⟩)).trans e₁
     have he : (e 0 : K →+* ℂ) = σ := by simp [e]
     obtain ⟨i, μ, ht⟩ := SchneiderLang.exists_transcendental_exp_of_isAlgebraic_coord hS _
-      (fun i v ↦ halg _ _) (linearIndependent_embeddings_basis _ b) _
-      (span_range_equiv_mul_eq_top e)
-      (fun μ ↦ by rw [he]; exact (halg σ μ).mul h)
+      (fun i v ↦ halg _ _) (hx e) _ (hw e) (fun μ ↦ by rw [he]; exact h.mul (halg σ μ))
     exact ht (hexp e i μ)
+
+/-- **Waldschmidt's Theorem 4.5.** Let `K` be a number field, given as a field of characteristic
+zero with a finite basis `b` over `ℚ`, let `σ : K →+* ℂ` be an embedding, and let `ℓᵢ ∈ 𝓛` be
+logarithms of algebraic numbers. If `∑ᵢ σ(bᵢ) ℓᵢ` is algebraic, then every `ℓᵢ` vanishes. -/
+theorem eq_zero_of_isAlgebraic_sum_mul {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
+    {σ : K →+* ℂ} {b : Basis ι ℚ K} {l : ι → ℂ} (hl : ∀ i, l i ∈ algebraicLogs)
+    (h : IsAlgebraic ℚ (∑ i, σ (b i) * l i)) : l = 0 := by
+  have : FiniteDimensional ℚ K := b.finiteDimensional_of_finite
+  have : NumberField K := ⟨⟩
+  -- `y_τ = ∑ᵢ τ(bᵢ) ℓᵢ` vanishes, since `∑_τ τ(η) y_τ = ∑ᵢ Tr(η bᵢ) ℓᵢ ∈ 𝓛` for every `η`.
+  have hy := eq_zero_of_forall_sum_mul_mem_algebraicLogs b
+    (fun η ↦ NumberField.sum_trace_mul_mul_eq_sum_embeddings Finset.univ b l η ▸
+      sum_ratCast_mul_mem_algebraicLogs _ fun i _ ↦ hl i) h
+  -- The conjugate vectors of `b` are linearly independent over `ℂ`, so `ℓ = 0`.
+  ext j
+  refine Fintype.linearIndependent_iff.1
+    (NumberField.linearIndependent_canonicalEmbedding_comp_iff.2 b.linearIndependent) l
+    (funext fun τ ↦ ?_) j
+  simpa [NumberField.canonicalEmbedding.apply_at, mul_comm] using congrFun hy τ
 
 /-- **Baker's theorem**, transcendence form. If `λ₁, …, λₙ ∈ 𝓛` are linearly independent over
 `ℚ` and `β₁, …, βₙ` are algebraic, not all zero, then `β₁λ₁ + ⋯ + βₙλₙ` is transcendental. -/
@@ -196,9 +159,7 @@ theorem transcendental_sum_mul_of_linearIndependent {ι : Type*} [Fintype ι] {l
   let a (i : ι) : F := ⟨β i, IntermediateField.subset_adjoin ℚ _ ⟨i, rfl⟩⟩
   let b := Module.finBasis ℚ F
   have hab (i : ι) : β i = ∑ k, (b.repr (a i) k : ℂ) * (b k : ℂ) := by
-    rw [show β i = ((a i : F) : ℂ) from rfl]
-    conv_lhs => rw [← b.sum_repr (a i)]
-    simp [Rat.smul_def]
+    simpa [a, Rat.smul_def] using congrArg (fun x : F ↦ (x : ℂ)) (b.sum_repr (a i)).symm
   -- Then `∑ᵢ βᵢ λᵢ = ∑ₖ bₖ ℓₖ` with `ℓₖ = ∑ᵢ cᵢₖ λᵢ ∈ 𝓛`, so every `ℓₖ` vanishes.
   have hsum : ∑ k, algebraMap F ℂ (b k) * ∑ i, (b.repr (a i) k : ℂ) * l i =
       ∑ i, β i * l i := by
@@ -207,8 +168,8 @@ theorem transcendental_sum_mul_of_linearIndependent {ι : Type*} [Fintype ι] {l
     refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [IntermediateField.algebraMap_apply]
     ring
-  have hℓ := eq_zero_of_isAlgebraic_sum_mul (algebraMap F ℂ) b
-    (fun k ↦ sum_ratCast_mul_mem_algebraicLogs _ hl) (hsum ▸ halg)
+  have hℓ := eq_zero_of_isAlgebraic_sum_mul (σ := algebraMap F ℂ) (b := b)
+    (fun k ↦ sum_ratCast_mul_mem_algebraicLogs _ fun i _ ↦ hl i) (hsum ▸ halg)
   -- By the independence of the `λᵢ`, every `cᵢₖ` vanishes.
   have hc (i : ι) (k) : b.repr (a i) k = 0 := by
     refine Fintype.linearIndependent_iff.1 hind (fun i ↦ b.repr (a i) k) ?_ i

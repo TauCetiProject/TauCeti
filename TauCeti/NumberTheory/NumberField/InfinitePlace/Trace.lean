@@ -33,6 +33,8 @@ embeddings `τ_w`.
 
 * `TauCeti.NumberField.algebraMap_trace_eq_sum_embeddings`: `Tr_{K/ℚ} x = ∑_φ φ x` over the complex
   embeddings `φ`.
+* `TauCeti.NumberField.sum_trace_mul_mul_eq_sum_embeddings`: the linear form
+  `η ↦ ∑ᵢ Tr_{K/ℚ}(η bᵢ) ℓᵢ` is `η ↦ ∑_φ φ η * ∑ᵢ φ bᵢ * ℓᵢ`.
 * `TauCeti.NumberField.sum_re_embeddings_eq_trace`: `∑_σ Re (σ x) = Tr_{K/ℚ} x`, over the complex
   embeddings `σ`.
 * `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
@@ -66,6 +68,15 @@ theorem algebraMap_trace_eq_sum_embeddings (x : K) :
     algebraMap ℚ ℂ (Algebra.trace ℚ K x) = ∑ φ : K →+* ℂ, φ x := by
   rw [trace_eq_sum_embeddings (E := ℂ)]
   exact (Fintype.sum_equiv (RingHom.equivRatAlgHom K ℂ) _ _ fun _ ↦ rfl).symm
+
+/-- The linear form `η ↦ ∑ᵢ Tr_{K/ℚ}(η bᵢ) ℓᵢ`, for a family `b` in `K` and complex
+coefficients `ℓ`, written through the complex embeddings: it is `∑_φ φ η * ∑ᵢ φ bᵢ * ℓᵢ`. -/
+theorem sum_trace_mul_mul_eq_sum_embeddings {ι : Type*} (s : Finset ι) (b : ι → K) (l : ι → ℂ)
+    (η : K) : ∑ i ∈ s, (Algebra.trace ℚ K (η * b i) : ℂ) * l i =
+      ∑ φ : K →+* ℂ, φ η * ∑ i ∈ s, φ (b i) * l i := by
+  simp_rw [← eq_ratCast (algebraMap ℚ ℂ), algebraMap_trace_eq_sum_embeddings, sum_mul, mul_sum,
+    map_mul, mul_assoc]
+  exact sum_comm
 
 /-- **The trace as a sum over the complex embeddings**: `∑_σ Re (σ x)` is the trace `Tr_{K/ℚ} x`,
 the real part of `algebraMap_trace_eq_sum_embeddings`. -/
