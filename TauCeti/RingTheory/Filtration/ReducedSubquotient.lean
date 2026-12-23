@@ -41,36 +41,22 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
 * `Ideal.Filtration.reducedSubquotientCongr`: an isomorphism of modules that carries two steps of
   one filtration onto two steps of another identifies their reduced subquotients.
 * `Ideal.Filtration.reducedSubquotientBaseChangeEquiv`: the reduced subquotients of the filtration
-  by the base-changed steps, over a quotient `A' ⧸ J` that is an algebra over `A ⧸ I`, such as
-  `A' ⧸ I A'`, are the base changes of the reduced subquotients.
+  by the base-changed steps are base changes, if `A' ⊗[A] N a → A' ⊗[A] M` is injective.
 * `Ideal.Filtration.HasFiniteProjectiveGradedPieces`: the graded pieces are finite projective over
   `A ⧸ I`.
 
 ## Main results
 
-* `Ideal.Filtration.reducedSubquotientBaseChangeEquiv_self`,
-  `Ideal.Filtration.reducedSubquotientBaseChangeEquiv_trans`: base change along the identity and
-  along a tower of algebras.
-* `Ideal.Filtration.reducedSubquotientInclusion_baseChange`,
-  `Ideal.Filtration.reducedSubquotientProjection_baseChange`,
-  `Ideal.Filtration.reducedSubquotientCongr_baseChange`: base change commutes with the inclusions,
-  the projections and `reducedSubquotientCongr`.
-* `Ideal.Filtration.reducedSubquotientInclusion_comp`,
-  `Ideal.Filtration.reducedSubquotientProjection_comp`,
-  `Ideal.Filtration.reducedSubquotientProjection_comp_inclusion`: composites of the inclusions and
-  the projections.
-* `Ideal.Filtration.reducedSubquotientCongr_refl`, `Ideal.Filtration.reducedSubquotientCongr_symm`,
-  `Ideal.Filtration.reducedSubquotientCongr_trans`: `reducedSubquotientCongr` is functorial.
 * `Ideal.Filtration.exact_reducedSubquotientInclusion_projection`,
   `Ideal.Filtration.reducedSubquotientInclusion_injective`,
   `Ideal.Filtration.reducedSubquotientProjection_surjective`: the short exact sequence
   `0 → N b / N c → N a / N c → N a / N b → 0` over `A ⧸ I`, when `I • N a ≤ N c`.
 * `Ideal.Filtration.finite_reducedSubquotient`, `Ideal.Filtration.projective_reducedSubquotient`:
   the reduction of `N a / N b` modulo `I` is finite, and it is projective when `I • N a ≤ N b`.
-* `Ideal.Filtration.HasFiniteProjectiveGradedPieces.of_refinement`: a filtration refined by one with
-  finite projective graded pieces has finite projective graded pieces.
-* `Ideal.Filtration.HasFiniteProjectiveGradedPieces.baseChange`: so does the filtration by the
-  base-changed steps, if `A' ⊗[A] N i → A' ⊗[A] M` is injective for all `i`.
+* `Ideal.Filtration.HasFiniteProjectiveGradedPieces.of_refinement`,
+  `Ideal.Filtration.HasFiniteProjectiveGradedPieces.baseChange`: finite projective graded pieces
+  pass to filtrations by some of the steps, and to the filtration by the base-changed steps if
+  `A' ⊗[A] N i → A' ⊗[A] M` is injective for all `i`.
 -/
 
 public section

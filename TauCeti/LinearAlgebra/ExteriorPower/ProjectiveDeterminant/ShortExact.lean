@@ -30,15 +30,9 @@ of `N`, and `y` is any lift of `b` to the exterior algebra of `N`
 The product `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`: the elements
 with image `0` are the sums of products `f(m) ∧ b`, and `f(a) ∧ f(m) ∧ b = f(a ∧ m) ∧ b` vanishes,
 since over the locus where `M` has rank `n` the element `a` lies in `⋀ⁿ M` and `⋀ⁿ⁺¹ M = 0`. The
-isomorphism is therefore independent of
-the splitting `N ≃ M × P` used to construct it from the direct sum
-`TauCeti.projectiveDeterminantProdEquiv`. For the same reason it is natural in the sequence and
-compatible with base change.
-
-Over modules of constant ranks `n` and `r` the formula is that of
-`TauCeti.exteriorPower.shortExactEquivOfProjective`, whose ranks are part of the data
-(`TauCeti.projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul`). Here no rank appears, so the
-isomorphism can be iterated along a filtration.
+isomorphism is therefore independent of the splitting `N ≃ M × P` used to construct it from the
+direct sum `TauCeti.projectiveDeterminantProdEquiv`, natural in the sequence, and compatible with
+base change. No rank appears in it, so it can be iterated along a filtration.
 
 ## Main definitions
 
@@ -52,9 +46,7 @@ isomorphism can be iterated along a filtration.
 * `TauCeti.projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul`: in constant ranks it is
   `TauCeti.exteriorPower.shortExactEquivOfProjective`.
 * `TauCeti.projectiveDeterminantMap_projectiveDeterminantShortExactEquiv`: naturality for maps of
-  short exact sequences whose submodules and quotients have equal local ranks;
-  `TauCeti.projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv` is the case of
-  isomorphisms.
+  short exact sequences whose submodules and quotients have equal local ranks.
 * `TauCeti.projectiveDeterminantShortExactEquiv_baseChange`: compatibility with base change.
 
 ## References
@@ -226,8 +218,8 @@ theorem projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv
     β.projectiveDeterminantCongr (projectiveDeterminantShortExactEquiv hf he hq t) =
       projectiveDeterminantShortExactEquiv hf' he' hq'
         (TensorProduct.congr α.projectiveDeterminantCongr γ.projectiveDeterminantCongr t) := by
-  simpa only [← LinearEquiv.projectiveDeterminantCongr_toLinearMap, ← TensorProduct.toLinearMap_congr,
-    LinearEquiv.coe_toLinearMap] using
+  simpa only [← LinearEquiv.projectiveDeterminantCongr_toLinearMap,
+    ← TensorProduct.toLinearMap_congr, LinearEquiv.coe_toLinearMap] using
     projectiveDeterminantMap_projectiveDeterminantShortExactEquiv hf he hq hf' he' hq' α.toLinearMap
       β.toLinearMap γ.toLinearMap hα hγ (rankAtStalk_eq_of_equiv α) (rankAtStalk_eq_of_equiv γ) t
 

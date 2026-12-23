@@ -37,24 +37,18 @@ is finite projective, and by multiplicativity of determinants in short exact seq
   of the filtration (`Ideal.Filtration.detLineEquivDetSubquotient`,
   `Ideal.Filtration.detLineEquivOfSmulLe`).
 
-If `I` does not kill `N 0 / N h`, this quotient has no determinant over `A ⧸ I`, and the line has to
-be computed from the filtration.
-
 Base change of the determinant line and of these isomorphisms is in
 `TauCeti.RingTheory.Filtration.DeterminantLine.BaseChange`.
 
 ## Implementation notes
 
 The subquotients `N a / N b` are taken over `A ⧸ I` through `Ideal.Filtration.ReducedSubquotient`.
-
-Two orders of the factors occur. In `Ideal.Filtration.detSubquotientEquiv` the determinant of the
-submodule `N b / N c` comes before that of the quotient `N a / N b`, following
-`TauCeti.projectiveDeterminantShortExactEquiv`. The determinant line lists the graded pieces in the
-order of the filtration, starting with the quotient `N 0 / N 1`, so in
-`Ideal.Filtration.detLineSuccEquiv`, `Ideal.Filtration.detLineExtend` and
+In `Ideal.Filtration.detSubquotientEquiv` the determinant of the submodule `N b / N c` comes before
+that of the quotient `N a / N b`, as in `TauCeti.projectiveDeterminantShortExactEquiv`. The
+determinant line lists the graded pieces in the order of the filtration, starting with the quotient
+`N 0 / N 1`, so in `Ideal.Filtration.detLineSuccEquiv`, `Ideal.Filtration.detLineExtend` and
 `Ideal.Filtration.detLineRefine` the factor of the quotient comes first. The construction of
-`Ideal.Filtration.detLineExtend` passes from one order to the other by `TensorProduct.comm`, without
-a sign.
+`detLineExtend` exchanges the factors by `TensorProduct.comm`, without a sign.
 
 ## Main definitions
 
@@ -64,8 +58,7 @@ a sign.
 * `Ideal.Filtration.detLineExtend`: the line of `b` steps from that of `a` steps.
 * `Ideal.Filtration.detLineEquivDetSubquotient`: the line of `h` steps is the determinant of
   `N 0 / N h` when `I • N 0 ≤ N h`.
-* `Ideal.Filtration.detLineEquivOfLe`: steps in which the filtration is constant do not change the
-  line.
+* `Ideal.Filtration.detLineEquivOfLe`: constant steps of the filtration do not change the line.
 * `Ideal.Filtration.detLineCongr`: transport along an isomorphism of modules.
 * `Ideal.Filtration.detLineRefine`, `Ideal.Filtration.detLineRefineOfEqZero`: invariance under
   refinement.
@@ -73,25 +66,14 @@ a sign.
 
 ## Main results
 
-* `Ideal.Filtration.coe_detSubquotientEquiv_tmul`: the formula `u ⊗ v ↦ u ∧ y`, for any lift `y`
-  of `v`, for the multiplicativity of determinants of subquotients.
 * `Ideal.Filtration.detSubquotientEquiv_assoc_tmul`,
-  `Ideal.Filtration.projectiveDeterminantCongr_detSubquotientEquiv_tmul`: this multiplicativity is
-  associative, and natural for isomorphisms of modules.
-* `Ideal.Filtration.detLineExtend_self_tmul`, `Ideal.Filtration.detLineExtend_succ_tmul`: the
-  recursion that computes `Ideal.Filtration.detLineExtend`.
-* `Ideal.Filtration.detLineExtend_trans_tmul`, `Ideal.Filtration.detLineEquivOfLe_trans`: extending
-  the line from `a` to `b` and then to `c` steps is extending it from `a` to `c` steps.
-* `Ideal.Filtration.detLineEquivDetSubquotient_detLineSuccEquiv_tmul`,
-  `Ideal.Filtration.detLineEquivDetSubquotient_one_tprod`: the recursion that computes
-  `Ideal.Filtration.detLineEquivDetSubquotient`, and its value for one step.
-* `Ideal.Filtration.detLineRefine_zero_tmul`, `Ideal.Filtration.detLineRefine_succ_tmul`: the
-  recursion that computes `Ideal.Filtration.detLineRefine`.
+  `Ideal.Filtration.projectiveDeterminantCongr_detSubquotientEquiv_tmul`: multiplicativity of the
+  determinants of subquotients is associative, and natural for isomorphisms of modules.
+* `Ideal.Filtration.detLineExtend_trans_tmul`: extending the line from `a` to `b` and then to `c`
+  steps is extending it from `a` to `c` steps.
 * `Ideal.Filtration.detLineRefineOfEqZero_eq_detLineEquivOfSmulLe`: when `I • N 0 ≤ N h`, invariance
   under refinement is the comparison of filtrations with the same ends.
-* `Ideal.Filtration.detLineEquivOfSmulLe_refl`, `Ideal.Filtration.detLineEquivOfSmulLe_symm`,
-  `Ideal.Filtration.detLineEquivOfSmulLe_trans`: the comparisons of the lines of filtrations with
-  the same ends satisfy the cocycle condition.
+* `Ideal.Filtration.detLineEquivOfSmulLe_trans`: these comparisons satisfy the cocycle condition.
 
 ## References
 
@@ -329,6 +311,20 @@ theorem detLineExtend_succ_tmul (hab : a ≤ b) (h : I • F.N a ≤ F.N (b + 1)
       F.detLineSuccEquiv b (detLineExtend hab (h.trans (F.mono b)) (x ⊗ₜ v) ⊗ₜ u) := by
   rw [detLineExtend, Nat.leRec_succ _ _ hab]
   simp [detLineExtend]
+
+/-- Extending the line by the determinant of one graded piece appends this factor. -/
+@[simp]
+theorem detLineExtend_succ_self (a : ℕ) :
+    detLineExtend a.le_succ (F.smul_le a) = F.detLineSuccEquiv a := by
+  refine LinearEquiv.toLinearMap_injective (TensorProduct.ext' fun x u ↦ ?_)
+  -- Write `u` as its product with the generator of the determinant of `N a / N a = 0`.
+  have hu : u = detSubquotientEquiv le_rfl a.le_succ (F.smul_le a) (u ⊗ₜ
+      (projectiveDeterminantEquivOfSubsingleton (A ⧸ I) (F.ReducedSubquotient a a)).symm 1) := by
+    simp
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
+  conv_lhs => rw [hu]
+  rw [detLineExtend_succ_tmul le_rfl, detLineExtend_self_tmul, LinearEquiv.apply_symm_apply,
+    one_smul]
 
 /-- **Extending the line in two steps**: for `a ≤ b ≤ c`, extending `x` by the determinant of
 `N a / N c` is extending it first by the determinant of `N a / N b` and then by that of

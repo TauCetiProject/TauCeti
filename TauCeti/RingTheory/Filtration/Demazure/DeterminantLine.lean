@@ -38,34 +38,22 @@ graded pieces of the quotient `W(R)ⁿ ⧸ Λ`; the opposite convention, which m
 
 ## Main definitions
 
-* `Ideal.DemazureFiltration.detLine`: the determinant line. It is an invertible module by
-  instance search.
-* `Ideal.DemazureFiltration.detLineEquivOfForallLe`: it can be computed with any bound on the parts
-  of the type.
-* `Ideal.DemazureFiltration.detLineEquivOfForallEqZero`: the line of the zero type is trivial.
-* `Ideal.DemazureFiltration.detLineEquivOfForallLeOne`: if the parts are at most `1`, the line is
-  the determinant of the only graded piece.
-* `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot`: independence of the filtration when
-  `I • M = 0`.
+* `Ideal.DemazureFiltration.detLine`: the determinant line, an invertible module.
+* `Ideal.DemazureFiltration.detLineEquivOfForallLe`: any bound on the parts of `μ` computes it.
+* `Ideal.DemazureFiltration.detLineEquivOfForallEqZero`,
+  `Ideal.DemazureFiltration.detLineEquivOfForallLeOne`: the line of the zero type is trivial, and if
+  the parts are at most `1`, it is the determinant of the only graded piece.
+* `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot`: independence of `N` when `I • M = 0`.
 * `Ideal.DemazureFiltration.detLineCongr`: transport along an isomorphism of modules.
 * `Ideal.DemazureFiltration.detLineBaseChangeEquiv`: base change of the determinant line.
-* `Ideal.DemazureFiltration.detLineMapEquiv`: base change of the determinant line of a filtration of
-  `A' ⊗[A] M` along an algebra map `A' → B`.
+* `Ideal.DemazureFiltration.detLineMapEquiv`: its base change along an algebra map `A' → B`.
 
 ## Main results
 
-* `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_refl`,
-  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_symm`,
-  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_trans`: the comparisons of determinant lines
-  where `I • M = 0` satisfy the cocycle condition.
-* `Ideal.DemazureFiltration.detLineMapEquiv_self`, `Ideal.DemazureFiltration.detLineMapEquiv_trans`,
-  `Ideal.DemazureFiltration.detLineMapEquiv_detLineBaseChangeEquiv`: functoriality of base change of
-  the determinant line, over `Ideal.DemazureFiltration.map_id`,
-  `Ideal.DemazureFiltration.map_comp` and `Ideal.DemazureFiltration.map_baseChange`.
-* `Ideal.DemazureFiltration.detLineEquivOfForallLe_baseChange`,
-  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_baseChange`,
-  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_detLineMapEquiv`: the isomorphisms
-  `detLineEquivOfForallLe` and `detLineEquivOfSmulTopEqBot` commute with base change.
+* `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_trans`,
+  `Ideal.DemazureFiltration.detLineEquivOfSmulTopEqBot_baseChange`: where `I • M = 0`, the
+  comparisons of determinant lines satisfy the cocycle condition and commute with base change.
+* `Ideal.DemazureFiltration.detLineMapEquiv_trans`: base change along a composite of algebra maps.
 
 ## References
 

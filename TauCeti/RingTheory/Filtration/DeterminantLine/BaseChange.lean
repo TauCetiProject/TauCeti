@@ -29,19 +29,10 @@ isomorphisms, defined one ring at a time, are natural in the ring.
 
 * `Ideal.Filtration.detLineBaseChangeEquiv_self`, `Ideal.Filtration.detLineBaseChangeEquiv_trans`:
   base change of the determinant line along the identity and along a tower of algebras.
-* `Ideal.Filtration.detSubquotientEquiv_baseChange`, `Ideal.Filtration.detLineSuccEquiv_baseChange`,
-  `Ideal.Filtration.detLineExtend_baseChange`: base change commutes with multiplicativity of
-  determinants and with extending the line.
-* `Ideal.Filtration.projectiveDeterminantCongr_detSubquotientBaseChangeEquiv`: base change of the
-  determinants of subquotients is natural for isomorphisms of modules.
-* `Ideal.Filtration.detLineEquivDetSubquotient_baseChange`,
-  `Ideal.Filtration.detLineEquivOfLe_baseChange`: base change commutes with the identification of
-  the line with the determinant of `N 0 / N h`, and with adding constant steps.
-* `Ideal.Filtration.detLineCongr_baseChange`: base change commutes with transport along isomorphisms
-  of modules.
-* `Ideal.Filtration.detLineRefine_baseChange`, `Ideal.Filtration.detLineRefineOfEqZero_baseChange`,
-  `Ideal.Filtration.detLineEquivOfSmulLe_baseChange`: base change commutes with refinement and with
-  the comparison of filtrations with the same ends.
+* `Ideal.Filtration.detLineExtend_baseChange`, `Ideal.Filtration.detLineCongr_baseChange`,
+  `Ideal.Filtration.detLineRefine_baseChange`, `Ideal.Filtration.detLineEquivOfSmulLe_baseChange`:
+  base change commutes with extending the line, with transport along isomorphisms of modules, with
+  refinement, and with the comparison of filtrations with the same ends.
 -/
 
 public section
