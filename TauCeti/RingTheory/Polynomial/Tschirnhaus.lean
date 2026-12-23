@@ -46,6 +46,9 @@ recomputed at the transform, whose roots are in bijection with those of `f`.
   transform is `∏ (X - T(α))` over the roots `α` of `f`.
 * `Polynomial.tschirnhausPolynomial_eq_C_mul_prod_roots`: the corresponding formula for
   any splitting polynomial over a domain, including its leading coefficient factor.
+* `Polynomial.tschirnhausPolynomial_multiset_prod_X_sub_C`,
+  `Polynomial.splits_tschirnhausPolynomial`: over any commutative ring, the transform of
+  `∏ (X - a)` is `∏ (X - T(a))`, and the transform of a polynomial that splits also splits.
 * `Polynomial.ne_zero_tschirnhausPolynomial_field`: the transform of any nonzero field
   polynomial is nonzero.
 * `Polynomial.monic_tschirnhausPolynomial`, `Polynomial.natDegree_tschirnhausPolynomial`: the
@@ -194,13 +197,49 @@ theorem isRoot_tschirnhausPolynomial [IsDomain R] {f : R[X]} (hf : f ≠ 0) {a :
   rw [IsRoot, ← hφ.eq_iff, map_zero, ← eval_map_apply]
   exact (mem_roots'.1 hmem).2
 
-/-- The Tschirnhaus transform splits in every domain in which `f` splits. -/
-theorem splits_tschirnhausPolynomial [IsDomain R] {f : R[X]} (hs : f.Splits)
-    (T : R[X]) : (tschirnhausPolynomial f T).Splits := by
-  rw [tschirnhausPolynomial_eq_C_mul_prod_roots hs T]
-  refine Splits.C_mul (.multisetProd fun g hg ↦ ?_) _
-  obtain ⟨b, -, rfl⟩ := Multiset.mem_map.1 hg
-  exact Splits.X_sub_C b
+/-- **The product formula over a commutative ring.** The Tschirnhaus transform by `T` of the product
+of `X - a` over a multiset is the product of `X - T(a)`. -/
+theorem tschirnhausPolynomial_multiset_prod_X_sub_C (m : Multiset R) (T : R[X]) :
+    tschirnhausPolynomial (m.map fun a ↦ X - C a).prod T =
+      (m.map fun a ↦ X - C (T.eval a)).prod := by
+  nontriviality R
+  rw [tschirnhausPolynomial_eq_resultant (monic_multisetProd_X_sub_C m) T le_rfl,
+    natDegree_multiset_prod_X_sub_C_eq_card]
+  induction m using Multiset.induction with
+  | empty => simp
+  | cons a s ih =>
+    have hs : ((s.map fun a ↦ X - C a).prod.map C : R[X][X]).natDegree ≤ s.card :=
+      natDegree_map_le.trans (natDegree_multiset_prod_X_sub_C_eq_card s).le
+    have ha : ((X - C a).map C : R[X][X]).natDegree ≤ 1 :=
+      natDegree_map_le.trans (natDegree_X_sub_C_le a)
+    rw [Multiset.map_cons, Multiset.prod_cons, Polynomial.map_mul, Multiset.card_cons,
+      add_comm s.card 1, resultant_mul_left_of_natDegree_le ha hs (natDegree_C_X_sub_map_C_le T),
+      ih, Polynomial.map_sub, map_X, map_C,
+      resultant_X_sub_C_left _ _ _ (natDegree_C_X_sub_map_C_le T), Multiset.map_cons,
+      Multiset.prod_cons]
+    simp [eval_map]
+
+/-- The Tschirnhaus transform of a polynomial that splits also splits, over any commutative
+ring. -/
+theorem splits_tschirnhausPolynomial {f : R[X]} (hs : f.Splits) (T : R[X]) :
+    (tschirnhausPolynomial f T).Splits := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · rcases eq_or_ne (C X - T.map C : R[X][X]).natDegree 0 with h | h <;>
+      simp [tschirnhausPolynomial_def, h]
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.1 hs
+  -- the constant factor does not change the degree, because the other factor is monic
+  have hdeg : (C (C f.leadingCoeff) * (m.map fun a ↦ X - C a).prod.map C : R[X][X]).natDegree =
+      ((m.map fun a ↦ X - C a).prod.map C : R[X][X]).natDegree :=
+    natDegree_C_mul_of_mul_ne_zero (by
+      simpa [((monic_multisetProd_X_sub_C m).map C).leadingCoeff] using hf)
+  have key : tschirnhausPolynomial f T =
+      C f.leadingCoeff ^ (C X - T.map C : R[X][X]).natDegree *
+        tschirnhausPolynomial (m.map fun a ↦ X - C a).prod T := by
+    conv_lhs => rw [hm]
+    rw [tschirnhausPolynomial_def, Polynomial.map_mul, map_C, hdeg, resultant_C_mul_left,
+      tschirnhausPolynomial_def]
+  rw [key, tschirnhausPolynomial_multiset_prod_X_sub_C, ← C_pow]
+  exact Splits.C_mul (.multisetProd <| Multiset.forall_mem_map_iff.2 fun a _ ↦ .X_sub_C _) _
 
 private theorem monic_and_natDegree_tschirnhausPolynomial {f : R[X]} (hf : f.Monic) (T : R[X]) :
     (tschirnhausPolynomial f T).Monic ∧ (tschirnhausPolynomial f T).natDegree = f.natDegree := by
@@ -315,6 +354,7 @@ theorem Monic.tschirnhausRootMap_surjective {f : K[X]} (hf : f.Monic)
   rw [rootSet_tschirnhausPolynomial hf hs]
   exact Set.surjOn_image _ _
 
+omit [IsDomain L] in
 /-- If a monic polynomial splits after a base change, then its Tschirnhaus transform splits
 after the same base change. -/
 theorem splits_map_tschirnhausPolynomial {f : K[X]} (hf : f.Monic)

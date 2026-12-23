@@ -237,25 +237,8 @@ variable {K : Type*} [CommRing K] [Algebra R K]
 /-- If `P` splits over a commutative ring `K`, so does its `r`-th Weil power. -/
 theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
     ((weilPower hP r).map (algebraMap R K)).Splits := by
-  -- Weil powers are multiplicative, and the Weil power of a linear factor is linear.
-  have key (m : Multiset K) : ∀ {Q : K[X]} (hQ : Q.Monic),
-      Q = (m.map fun a ↦ X - C a).prod → (weilPower hQ r).Splits := by
-    induction m using Multiset.induction_on with
-    | empty =>
-      rintro Q hQ rfl
-      exact .of_natDegree_le_one_of_monic (by simp) (monic_weilPower hQ r)
-    | cons a m ih =>
-      intro Q hQ h
-      rw [Multiset.map_cons, Multiset.prod_cons] at h
-      subst h
-      rw [weilPower_mul (monic_X_sub_C a) (monic_multisetProd_X_sub_C m)]
-      exact .mul (.of_natDegree_le_one_of_monic
-        ((natDegree_weilPower _ r).trans_le (natDegree_X_sub_C_le a)) (monic_weilPower _ r))
-        (ih _ rfl)
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.1 hs
-  rw [(hP.map _).leadingCoeff, C_1, one_mul] at hm
-  rw [map_weilPower]
-  exact key m _ hm
+  rw [weilPower_eq_tschirnhausPolynomial]
+  exact splits_map_tschirnhausPolynomial hP hs _
 
 /-- If `P` splits over an integral domain `K`, the set of roots in `K` of the `r`-th Weil power of
 `P` is the set of the `r`-th powers of the roots of `P`. -/
