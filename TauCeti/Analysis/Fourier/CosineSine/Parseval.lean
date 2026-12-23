@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Fourier.CosineSine
 public import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
 /-!
@@ -29,12 +32,22 @@ extensions respectively.
 
 public section
 
-open MeasureTheory Set Complex
+open MeasureTheory Set Complex TauCeti
 open scoped FourierTransform ComplexConjugate ComplexInnerProductSpace
 
-namespace TauCeti
+namespace MeasureTheory.IntegrableOn
 
 variable {f g : ℝ → ℂ}
+
+private theorem integral_Ioi_eq_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {F G : ℝ → E} (heven : Function.Even F) (h : ∫ x, F x = ∫ x, G |x|) :
+    ∫ x in Ioi (0 : ℝ), F x = ∫ x in Ioi (0 : ℝ), G x := by
+  have hfold := setIntegral_setOf_nonneg_of_even (μ := volume) (.of_forall heven)
+    (g := id) measurable_id.aemeasurable (.of_forall fun _ ↦ rfl)
+    (measure_singleton (0 : ℝ))
+  change ∫ x in Ici (0 : ℝ), F x = _ at hfold
+  rwa [integral_Ici_eq_integral_Ioi, h, integral_comp_abs_eq_two_smul,
+    inv_smul_smul₀ two_ne_zero] at hfold
 
 /-- The Fourier cosine transform of a function in `L¹ ∩ L²` on `(0, ∞)` is square integrable
 on the real line. -/
@@ -64,13 +77,7 @@ theorem integral_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
     (hg₂.comp_abs (measure_singleton 0)) (MeasureTheory.integrable_comp_abs hf)
     (hf₂.comp_abs (measure_singleton 0))
   simp only [RCLike.inner_apply, ← fourierCos_eq_fourier hf, ← fourierCos_eq_fourier hg] at h
-  have he (ξ : ℝ) : fourierCos f |ξ| * conj (fourierCos g |ξ|) =
-      fourierCos f ξ * conj (fourierCos g ξ) := by
-    rcases le_or_gt 0 ξ with hξ | hξ <;> simp [abs_of_nonneg, abs_of_neg, hξ]
-  have hfold := integral_comp_abs_eq_two_smul (f := fun ξ ↦ fourierCos f ξ * conj (fourierCos g ξ))
-  simp only [he] at hfold
-  rw [hfold, integral_comp_abs_eq_two_smul (f := fun x ↦ f x * conj (g x))] at h
-  exact (smul_right_injective _ (by norm_num : (2 : ℝ) ≠ 0)) h
+  exact integral_Ioi_eq_of_even (fun ξ ↦ by simp) h
 
 /-- **Parseval's identity for the Fourier sine transform** on `L¹ ∩ L²` of the positive
 half-line. -/
@@ -91,25 +98,20 @@ theorem integral_fourierSin_mul_conj (hf : IntegrableOn f (Ioi 0))
         𝓕 (fun x : ℝ ↦ (Real.sign x : ℂ) * f |x|) ξ⟫ := by
     apply integral_congr_ae
     filter_upwards with ξ
-    rw [fourierSin_eq_fourier hf, fourierSin_eq_fourier hg, RCLike.inner_apply, map_mul, conj_I]
-    ring_nf
-    simp [I_sq]
+    rw [fourierSin_eq_fourier hf, fourierSin_eq_fourier hg]
+    simpa only [RCLike.inner_apply, smul_eq_mul] using
+      inner_smul_smul_of_norm_eq_one Complex.norm_I
+        (𝓕 (fun x : ℝ ↦ (Real.sign x : ℂ) * g |x|) ξ)
+        (𝓕 (fun x : ℝ ↦ (Real.sign x : ℂ) * f |x|) ξ)
   have hright : (∫ x, ⟪(Real.sign x : ℂ) * g |x|, (Real.sign x : ℂ) * f |x|⟫) =
       ∫ x, f |x| * conj (g |x|) := by
     apply integral_congr_ae
-    filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with x hx
-    have hx' : x ≠ 0 := by simpa using hx
-    rcases hx'.lt_or_gt with hx' | hx' <;>
-      simp [RCLike.inner_apply, Real.sign_of_neg, Real.sign_of_pos, hx']
-  have hfold := integral_comp_abs_eq_two_smul (f := fun ξ ↦ fourierSin f ξ * conj (fourierSin g ξ))
-  have hpar (ξ : ℝ) : fourierSin f |ξ| * conj (fourierSin g |ξ|) =
-      fourierSin f ξ * conj (fourierSin g ξ) := by
-    rcases le_or_gt 0 ξ with hξ | hξ
-    · rw [abs_of_nonneg hξ]
-    · simp [abs_of_neg hξ]
-  simp only [hpar] at hfold
-  rw [← hleft, hfold, hright,
-    integral_comp_abs_eq_two_smul (f := fun x ↦ f x * conj (g x))] at h
-  exact (smul_right_injective _ (by norm_num : (2 : ℝ) ≠ 0)) h
+    filter_upwards [volume.ae_ne (0 : ℝ)] with x hx
+    have hnorm : ‖(Real.sign x : ℂ)‖ = 1 := by
+      rw [Complex.norm_real, Real.norm_eq_abs, Real.abs_sign_of_ne_zero hx]
+    simpa only [RCLike.inner_apply, smul_eq_mul] using
+      inner_smul_smul_of_norm_eq_one hnorm (g |x|) (f |x|)
+  rw [← hleft, hright] at h
+  exact integral_Ioi_eq_of_even (fun ξ ↦ by simp) h
 
-end TauCeti
+end MeasureTheory.IntegrableOn

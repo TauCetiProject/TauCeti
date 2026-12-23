@@ -61,7 +61,7 @@ end TauCeti
 open scoped ENNReal in
 /-- The odd extension of an `Lᵖ` function on the positive half-line is in `Lᵖ` for any
 reflection-invariant measure. -/
-theorem MeasureTheory.MemLp.sign_smul_comp_abs {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem MeasureTheory.MemLp.sign_smul_comp_abs {E : Type*} [NormedAddCommGroup E] [Module ℝ E]
     {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E} {p : ℝ≥0∞}
     (hf : MemLp f p (μ.restrict (Ioi 0))) :
     MemLp (fun x ↦ Real.sign x • f |x|) p μ := by
@@ -77,6 +77,6 @@ theorem MeasureTheory.MemLp.sign_smul_comp_abs {E : Type*} [NormedAddCommGroup E
 half-line is integrable on the whole real line, for any reflection-invariant measure. The value
 at `0` is `0`, so an atom at the origin does no harm. -/
 theorem MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
+    [NormedAddCommGroup E] [Module ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
     (hf : IntegrableOn f (Ioi 0) μ) : Integrable (fun x : ℝ ↦ Real.sign x • f |x|) μ := by
   exact memLp_one_iff_integrable.mp (memLp_one_iff_integrable.mpr hf).sign_smul_comp_abs
