@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Completion.OneEntry
 import TauCeti.Analysis.Matrix.DiagonallyDominant
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Combinatorics.SimpleGraph.Chordal.AddEdge
+import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Logic.Function.Extend
 import TauCeti.Topology.MetricSpace.DiscreteEnergy.Basic
@@ -38,7 +39,7 @@ sufficient for every partial matrix exactly when `G` is chordal
   banded pattern has a positive definite completion
   (`SimpleGraph.IsPartiallyPosDef.exists_posDef_completion_band`).
 * *Necessity*
-  (`SimpleGraph.exists_isPartiallyPosDef_not_exists_posDef_completion_of_not_isChordal`).
+  (`SimpleGraph.exists_isPartiallyPosDef_not_exists_posSemidef_completion_of_not_isChordal`).
   A graph that is not chordal has an induced cycle `0, 1, …, n - 1` with `n ≥ 4`. Put `1` on the
   diagonal, `c = 1 - 2 / n²` on the edges `{a, a + 1}`, `-c` on the edge `{0, n - 1}`, and the
   entries of the identity matrix elsewhere. On a clique, which meets the cycle in at most one
@@ -58,9 +59,9 @@ The completion theorems hold over any partially ordered star field in which addi
   chordal patterns have positive definite completions.
 * `SimpleGraph.IsPartiallyPosDef.exists_posDef_completion_band`: every partially positive definite
   matrix on a banded pattern has a positive definite completion.
-* `SimpleGraph.exists_isPartiallyPosDef_not_exists_posDef_completion_of_not_isChordal`: on a
-  pattern that is not chordal, some partially positive definite matrix has no positive definite
-  completion.
+* `SimpleGraph.exists_isPartiallyPosDef_not_exists_posSemidef_completion_of_not_isChordal`: on a
+  pattern that is not chordal, some partially positive definite matrix has no positive
+  semidefinite, and in particular no positive definite, completion.
 * `SimpleGraph.isChordal_iff_forall_exists_posDef_completion`: the Grone–Johnson–Sá–Wolkowicz
   theorem.
 
@@ -94,7 +95,7 @@ private theorem IsPartiallyPosDef.exists_posDef_completion_isClique_sup_edge {G 
       ((A.submatrix Subtype.val Subtype.val).submatrix (Subtype.val : {i // i ≠ w} → s)
         Subtype.val).PosDef :=
     hA.posDef_submatrix (f := fun i : {i // i ≠ w} ↦ i.val.val)
-      (fun a b h ↦ Subtype.ext (Subtype.ext h)) <| hw.subset <| by
+      (Subtype.val_injective.comp Subtype.val_injective) <| hw.subset <| by
         rintro _ ⟨i, rfl⟩
         exact ⟨i.val.property, fun h ↦ i.property (Subtype.ext h)⟩
   obtain ⟨N, hN, hNM⟩ := exists_posDef_completion_of_posDef_submatrix_ne
@@ -145,7 +146,7 @@ theorem IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge {G : SimpleGraph V}
       simp only [submatrix_apply, A', of_apply, Function.curry_apply]
       exact hinj.extend_apply _ _ (⟨i, hts i⟩, ⟨j, hts j⟩)
     rw [this]
-    exact hN.submatrix fun a b h ↦ Subtype.ext (congrArg Subtype.val h :)
+    exact hN.submatrix (Subtype.coind_injective hts Subtype.val_injective)
   · -- any other clique is a clique of `G`, where `A'` is `A`
     have : A'.submatrix (Subtype.val : t → V) Subtype.val =
         A.submatrix Subtype.val (Subtype.val : t → V) := by
@@ -229,15 +230,15 @@ private theorem star_cycleData (n : ℕ) (a b : Fin n) :
   simp only [cycleData, of_apply, Fin.ext_iff]
   split_ifs <;> first | omega | simp
 
-private theorem norm_cycleData_le {n : ℕ} (hn : 2 ≤ n) {a b : Fin n} (hab : a ≠ b) :
+private theorem norm_cycleData_le {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
     ‖cycleData (𝕜 := 𝕜) n a b‖ ≤ cycleWeight n := by
-  have := cycleWeight_nonneg hn
+  have := cycleWeight_nonneg (n := n) (by have := Fin.val_ne_of_ne hab; omega)
   simp only [cycleData, of_apply, hab, ite_false]
   split_ifs <;> simp [abs_of_nonneg this, this]
 
-private theorem cycleGraph_adj_of_cycleData_ne_zero {n : ℕ} (hn : 4 ≤ n) {a b : Fin n}
+private theorem cycleGraph_adj_of_cycleData_ne_zero {n : ℕ} {a b : Fin n}
     (hab : a ≠ b) (h : cycleData (𝕜 := 𝕜) n a b ≠ 0) : (cycleGraph n).Adj a b := by
-  rw [TauCeti.cycleGraph_adj_iff_val (by omega)]
+  rw [TauCeti.cycleGraph_adj_iff_val (by have := Fin.val_ne_of_ne hab; omega)]
   simp only [cycleData, of_apply, hab, ite_false] at h
   split_ifs at h with h₁ h₂
   · exact h₁.elim Or.inl (Or.inr ∘ Or.inl)
@@ -300,45 +301,38 @@ private theorem not_posSemidef_of_cycleData {n : ℕ} (hn : 4 ≤ n) {B : Matrix
   field_simp at hsq
   nlinarith
 
-/-- The cycle data `cycleData n` on an induced cycle `f` of `G`, extended by the identity. -/
+/-- The cycle data `cycleData n` on an induced cycle `f` of `G`: its off-diagonal entries are
+those of `cycleData n` on the edges of the cycle, extended by zero, and its diagonal is `1`. -/
 private noncomputable def cycleExtension [DecidableEq V] {G : SimpleGraph V} {n : ℕ}
     (f : cycleGraph n ↪g G) : Matrix V V 𝕜 :=
-  of <| Function.curry <| Function.extend (Prod.map f f) (Function.uncurry (cycleData n))
-    fun p ↦ if p.1 = p.2 then 1 else 0
+  of fun i j ↦ if i = j then 1 else f.toCopy.extendByZero (cycleData n) i j
 
 section CycleExtension
 
 variable [DecidableEq V] {G : SimpleGraph V} {n : ℕ} (f : cycleGraph n ↪g G)
 
+private theorem cycleExtension_self (i : V) : cycleExtension (𝕜 := 𝕜) f i i = 1 := by
+  simp [cycleExtension]
+
+private theorem cycleExtension_of_ne {i j : V} (hij : i ≠ j) :
+    cycleExtension (𝕜 := 𝕜) f i j = f.toCopy.extendByZero (cycleData n) i j := by
+  simp [cycleExtension, hij]
+
 private theorem cycleExtension_apply_apply (a b : Fin n) :
     cycleExtension (𝕜 := 𝕜) f (f a) (f b) = cycleData n a b := by
-  rw [cycleExtension, of_apply, Function.curry_apply]
-  exact (f.injective.prodMap f.injective).extend_apply _ _ (a, b)
-
-/-- Off the square of the range of `f`, the cycle extension is the identity matrix. -/
-private theorem cycleExtension_of_not_mem {i j : V} (h : ¬(i ∈ Set.range f ∧ j ∈ Set.range f)) :
-    cycleExtension (𝕜 := 𝕜) f i j = if i = j then 1 else 0 := by
-  rw [cycleExtension, of_apply, Function.curry_apply]
-  refine Function.extend_apply' _ _ (i, j) fun hij ↦ h ?_
-  rwa [← Set.mem_range, Set.range_prodMap, Set.mem_prod] at hij
-
-private theorem cycleExtension_of_ne {i j : V} (h : ¬(i ∈ Set.range f ∧ j ∈ Set.range f))
-    (hij : i ≠ j) : cycleExtension (𝕜 := 𝕜) f i j = 0 := by
-  simp [cycleExtension_of_not_mem f h, hij]
-
-private theorem cycleExtension_self (i : V) : cycleExtension (𝕜 := 𝕜) f i i = 1 := by
-  by_cases hi : i ∈ Set.range f
-  · obtain ⟨a, rfl⟩ := hi
-    rw [cycleExtension_apply_apply, cycleData_self]
-  · simp [cycleExtension_of_not_mem f fun h ↦ hi h.1]
+  rcases eq_or_ne a b with rfl | hab
+  · rw [cycleExtension_self, cycleData_self]
+  rw [cycleExtension_of_ne f (f.injective.ne hab)]
+  by_cases hadj : (cycleGraph n).Adj a b
+  · exact f.toCopy.extendByZero_apply_apply_of_adj (cycleData (𝕜 := 𝕜) n) hadj
+  · exact (f.toCopy.extendByZero_apply_apply_of_not_adj (cycleData (𝕜 := 𝕜) n) hadj).trans
+      (not_not.1 (mt (cycleGraph_adj_of_cycleData_ne_zero hab) hadj)).symm
 
 private theorem exists_of_cycleExtension_ne_zero {i j : V} (hij : i ≠ j)
     (h : cycleExtension (𝕜 := 𝕜) f i j ≠ 0) :
-    ∃ a b, f a = i ∧ f b = j ∧ cycleData (𝕜 := 𝕜) n a b ≠ 0 := by
-  by_cases h' : i ∈ Set.range f ∧ j ∈ Set.range f
-  · obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := h'
-    exact ⟨a, b, rfl, rfl, cycleExtension_apply_apply (𝕜 := 𝕜) f a b ▸ h⟩
-  · exact absurd (cycleExtension_of_ne (𝕜 := 𝕜) f h' hij) h
+    ∃ a b, f a = i ∧ f b = j ∧ (cycleGraph n).Adj a b ∧ cycleData (𝕜 := 𝕜) n a b ≠ 0 :=
+  (f.toCopy.extendByZero_ne_zero_iff (cycleData (𝕜 := 𝕜) n)).1
+    (cycleExtension_of_ne (𝕜 := 𝕜) f hij ▸ h)
 
 private theorem star_cycleExtension (i j : V) :
     star (cycleExtension (𝕜 := 𝕜) f j i) = cycleExtension f i j := by
@@ -347,16 +341,22 @@ private theorem star_cycleExtension (i j : V) :
     rw [cycleExtension_apply_apply, cycleExtension_apply_apply, star_cycleData]
   · rcases eq_or_ne i j with rfl | hij
     · rw [cycleExtension_self, star_one]
-    · have h'' : ¬(j ∈ Set.range f ∧ i ∈ Set.range f) := fun h ↦ h' h.symm
-      rw [cycleExtension_of_ne f h' hij, cycleExtension_of_ne f h'' hij.symm, star_zero]
+    · rw [cycleExtension_of_ne f hij, cycleExtension_of_ne f hij.symm]
+      rcases not_and_or.1 h' with hi | hj
+      · rw [f.toCopy.extendByZero_eq_zero_of_notMem_range_right (cycleData (𝕜 := 𝕜) n) _ hi,
+          f.toCopy.extendByZero_eq_zero_of_notMem_range_left (cycleData (𝕜 := 𝕜) n) hi,
+          star_zero]
+      · rw [f.toCopy.extendByZero_eq_zero_of_notMem_range_left (cycleData (𝕜 := 𝕜) n) hj,
+          f.toCopy.extendByZero_eq_zero_of_notMem_range_right (cycleData (𝕜 := 𝕜) n) _ hj,
+          star_zero]
 
 private theorem norm_cycleExtension_le (hn : 2 ≤ n) {i j : V} (hij : i ≠ j) :
     ‖cycleExtension (𝕜 := 𝕜) f i j‖ ≤ cycleWeight n := by
   by_cases h : cycleExtension (𝕜 := 𝕜) f i j = 0
   · simpa [h] using cycleWeight_nonneg hn
-  obtain ⟨a, b, rfl, rfl, -⟩ := exists_of_cycleExtension_ne_zero f hij h
+  obtain ⟨a, b, rfl, rfl, -, -⟩ := exists_of_cycleExtension_ne_zero f hij h
   rw [cycleExtension_apply_apply]
-  exact norm_cycleData_le hn fun h ↦ hij (h ▸ rfl)
+  exact norm_cycleData_le fun h ↦ hij (h ▸ rfl)
 
 /-- On a clique of `G`, a row of the cycle extension has at most one nonzero entry off the
 diagonal, since a vertex of the cycle has no two adjacent neighbours. -/
@@ -365,13 +365,9 @@ private theorem eq_of_cycleExtension_ne_zero (hn : 4 ≤ n) {t : Set V} (ht : G.
     (hA₁ : cycleExtension (𝕜 := 𝕜) f k j₁ ≠ 0) (hA₂ : cycleExtension (𝕜 := 𝕜) f k j₂ ≠ 0) :
     j₁ = j₂ := by
   by_contra h₁₂
-  obtain ⟨a, b₁, ha, hb₁, hc₁⟩ := exists_of_cycleExtension_ne_zero f h₁.symm hA₁
-  obtain ⟨a', b₂, ha', hb₂, hc₂⟩ := exists_of_cycleExtension_ne_zero f h₂.symm hA₂
-  rw [show a' = a from f.injective (ha'.trans ha.symm)] at hc₂
-  have hadj₁ := cycleGraph_adj_of_cycleData_ne_zero hn
-    (fun h ↦ h₁.symm (by rw [← ha, ← hb₁, h])) hc₁
-  have hadj₂ := cycleGraph_adj_of_cycleData_ne_zero hn
-    (fun h ↦ h₂.symm (by rw [← ha, ← hb₂, h])) hc₂
+  obtain ⟨a, b₁, ha, hb₁, hadj₁, -⟩ := exists_of_cycleExtension_ne_zero f h₁.symm hA₁
+  obtain ⟨a', b₂, ha', hb₂, hadj₂, -⟩ := exists_of_cycleExtension_ne_zero f h₂.symm hA₂
+  rw [show a' = a from f.injective (ha'.trans ha.symm)] at hadj₂
   have hadj : (cycleGraph n).Adj b₁ b₂ := by
     rw [← f.map_adj_iff, hb₁, hb₂]
     exact ht hj₁ hj₂ h₁₂
@@ -403,18 +399,19 @@ private theorem isPartiallyPosDef_cycleExtension (hn : 4 ≤ n) :
 end CycleExtension
 
 /-- **Non-chordal patterns are not completable.** If `G` is not chordal, then some partially
-positive definite matrix with pattern `G` has no positive definite completion. -/
-theorem exists_isPartiallyPosDef_not_exists_posDef_completion_of_not_isChordal
+positive definite matrix with pattern `G` has no positive semidefinite completion, and so no
+positive definite one. -/
+theorem exists_isPartiallyPosDef_not_exists_posSemidef_completion_of_not_isChordal
     {G : SimpleGraph V} (hG : ¬G.IsChordal) :
     ∃ A : Matrix V V 𝕜, G.IsPartiallyPosDef A ∧
-      ¬∃ B : Matrix V V 𝕜, B.PosDef ∧ G.IsPatternCompletion A B := by
+      ¬∃ B : Matrix V V 𝕜, B.PosSemidef ∧ G.IsPatternCompletion A B := by
   classical
   obtain ⟨n, hn, ⟨f⟩⟩ : ∃ n, 4 ≤ n ∧ cycleGraph n ⊴ G := by
     simpa [isChordal_def] using hG
   refine ⟨cycleExtension f, isPartiallyPosDef_cycleExtension f hn, ?_⟩
   rintro ⟨B, hB, hBA⟩
   refine not_posSemidef_of_cycleData hn (B := B.submatrix f f) (fun a b hab ↦ ?_)
-    (hB.posSemidef.submatrix f)
+    (hB.submatrix f)
   rw [submatrix_apply, hBA.apply_eq (hab.imp (congrArg f) f.map_adj_iff.2),
     cycleExtension_apply_apply]
 
@@ -425,9 +422,10 @@ theorem isChordal_iff_forall_exists_posDef_completion [Finite V]
     G.IsChordal ↔ ∀ A : Matrix V V 𝕜, G.IsPartiallyPosDef A →
       ∃ B, B.PosDef ∧ G.IsPatternCompletion A B := by
   refine ⟨fun hG A hA ↦ hG.exists_posDef_completion hA, fun h ↦ by_contra fun hG ↦ ?_⟩
-  obtain ⟨A, hA, hno⟩ := exists_isPartiallyPosDef_not_exists_posDef_completion_of_not_isChordal
+  obtain ⟨A, hA, hno⟩ := exists_isPartiallyPosDef_not_exists_posSemidef_completion_of_not_isChordal
     (𝕜 := 𝕜) hG
-  exact hno (h A hA)
+  obtain ⟨B, hB, hBA⟩ := h A hA
+  exact hno ⟨B, hB.posSemidef, hBA⟩
 
 end RCLike
 

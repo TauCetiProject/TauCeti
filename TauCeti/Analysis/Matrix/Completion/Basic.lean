@@ -163,8 +163,9 @@ theorem IsPatternCompletion.isPartiallyPosDef (h : G.IsPatternCompletion A B) (h
 /-- For the complete pattern, partial positive definiteness is positive definiteness. -/
 @[simp]
 theorem isPartiallyPosDef_top_iff : (⊤ : SimpleGraph V).IsPartiallyPosDef A ↔ A.PosDef :=
-  ⟨fun hA ↦ posDef_iff_submatrix_finset.2 fun s ↦
-    hA s ((isClique_univ.2 rfl).subset (Set.subset_univ _)), fun hA ↦ hA.isPartiallyPosDef ⊤⟩
+  ⟨fun hA : (⊤ : SimpleGraph V).IsPartiallyPosDef A ↦ by
+    simpa using hA.posDef_submatrix Function.injective_id
+      ((isClique_univ.2 rfl).subset (Set.subset_univ _)), fun hA ↦ hA.isPartiallyPosDef ⊤⟩
 
 /-- For the empty pattern over a nontrivial star-ordered ring without zero divisors, partial
 positive definiteness is positivity of the diagonal. -/

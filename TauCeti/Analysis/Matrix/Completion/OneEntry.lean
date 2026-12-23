@@ -68,7 +68,7 @@ private theorem posDef_submatrix_of_apply_eq {R : Type*} [Ring R] [PartialOrder 
     have : w ∈ s(k a, k b) := h ▸ by rcases hw with rfl | rfl <;> simp
     rcases Sym2.mem_iff.1 this with h' | h' <;> exact hkw _ h'.symm
   rw [this]
-  exact hMw.submatrix fun a b h ↦ hk (congrArg Subtype.val h :)
+  exact hMw.submatrix (Subtype.coind_injective (p := (· ≠ w)) hkw hk)
 
 /-- **Positive definite completion of one entry.** Let `M` be a matrix with finite index type over
 a partially ordered star field with `AddLeftMono`. If the principal submatrices of `M` avoiding
@@ -89,7 +89,7 @@ theorem exists_posDef_completion_of_posDef_submatrix_ne {K : Type*} [Field K] [P
   let C : Matrix {i // ¬p i} {i // ¬p i} K := M.submatrix Subtype.val Subtype.val
   have hC : C.PosDef := hu.submatrix
     (e := fun s : {i // ¬p i} ↦ (⟨s.val, fun h ↦ s.property (Or.inl h)⟩ : {i // i ≠ u}))
-    fun a b h ↦ Subtype.ext (congrArg Subtype.val h :)
+    (Subtype.coind_injective _ Subtype.val_injective)
   let B : Matrix {i // p i} {i // ¬p i} K := M.submatrix Subtype.val Subtype.val
   let X : Matrix {i // p i} {i // p i} K := B * C⁻¹ * Bᴴ
   -- Complete the entry `(u, v)` by `X u v`, which makes the Schur complement of `C` diagonal.
