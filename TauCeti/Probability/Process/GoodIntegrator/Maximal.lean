@@ -24,9 +24,10 @@ finitely many at which the norm is at least `C` gives a simple process, still bo
 elementary integral at time `T` is the value of `V ●[B] X` at that time. No martingale property is
 involved, and nothing is lost in the constant.
 
-Consequently the elementary integrals of an adapted right-continuous good integrator are bounded
-in probability uniformly on `[⊥, t]`, and a good integrator stopped at any random time, not
-necessarily a stopping time, is a good integrator.
+Consequently the elementary integrals of the simple processes bounded by `1` against an adapted,
+almost surely right-continuous good integrator are bounded in probability uniformly on `[⊥, t]`, and
+such a process stopped at any random time, not necessarily a stopping time, is again a good
+integrator.
 
 ## Main statements
 
@@ -35,9 +36,10 @@ necessarily a stopping time, is a good integrator.
 * `TauCeti.measure_lt_iSup_enorm_integral_le`: the maximal inequality over `[⊥, T]`, for almost
   surely right-continuous paths.
 * `TauCeti.IsGoodIntegrator.exists_measure_lt_iSup_enorm_integral_le`: the elementary integrals
-  of a good integrator are bounded in probability, uniformly on `[⊥, t]`.
-* `TauCeti.IsGoodIntegrator.stoppedProcess`: an adapted right-continuous good integrator stopped at
-  any random time is a good integrator.
+  of the simple processes bounded by `1` against an adapted, almost surely right-continuous good
+  integrator are bounded in probability, uniformly on `[⊥, t]`.
+* `TauCeti.IsGoodIntegrator.stoppedProcess`: an adapted, almost surely right-continuous good
+  integrator stopped at any random time is a good integrator.
 
 ## References
 
