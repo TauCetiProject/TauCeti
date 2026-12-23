@@ -18,7 +18,9 @@ indices and their weights. The corresponding diagonal matrix intertwines the mat
 and its transpose, and the matrix is self-adjoint for the pairing weighted by them. When the rows
 sum to zero, the weights form a stationary row vector. Detailed balance for given weights is
 preserved by sums, differences, scalar multiples, powers and the matrix inverse, and every diagonal
-matrix has it.
+matrix has it. Along a walk of states, detailed balance relates the product of the entries to the
+product along the reversed walk, so along a closed walk whose starting weight is nonzero the two
+products agree: this is the easy direction of Kolmogorov's criterion.
 -/
 
 public section
@@ -143,6 +145,28 @@ theorem HasDetailedBalance.vecMul_eq_zero_of_mulVec_one_eq_zero [Fintype n] [Non
     simpa only [mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] using congrFun hQ j
   simp only [vecMul, dotProduct, Pi.zero_apply]
   rw [Finset.sum_congr rfl fun i _ ↦ (hasDetailedBalance_iff.mp h i j), ← mul_sum, hsum, mul_zero]
+
+/-- Detailed balance propagates along a walk: for a sequence of states `c` and a length `m`, the
+weight of the first state times the product of the entries along the first `m` steps equals the
+weight of the last state times the product of the entries along the same steps reversed. -/
+theorem HasDetailedBalance.mul_prod_range_eq [CommMonoid R] {Q : Matrix n n R} {π : n → R}
+    (h : Q.HasDetailedBalance π) (c : ℕ → n) (m : ℕ) :
+    π (c 0) * ∏ k ∈ range m, Q (c k) (c (k + 1)) =
+      π (c m) * ∏ k ∈ range m, Q (c (k + 1)) (c k) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [prod_range_succ, prod_range_succ, ← mul_assoc, ih, mul_right_comm,
+      hasDetailedBalance_iff.mp h (c m) (c (m + 1)), mul_assoc, mul_comm (Q _ _)]
+
+/-- **Kolmogorov's criterion, easy direction.** If a matrix has detailed balance for weights `π`
+and the weight at the start of a closed walk is nonzero, then the product of the entries along the
+walk equals the product of the entries along the reversed walk. -/
+theorem HasDetailedBalance.prod_range_eq_of_closed [CommMonoidWithZero R]
+    [IsLeftCancelMulZero R] {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π)
+    {c : ℕ → n} {m : ℕ} (hc : c m = c 0) (hπ : π (c 0) ≠ 0) :
+    ∏ k ∈ range m, Q (c k) (c (k + 1)) = ∏ k ∈ range m, Q (c (k + 1)) (c k) :=
+  mul_left_cancel₀ hπ (by rw [h.mul_prod_range_eq, hc])
 
 /-- A matrix with detailed balance for the weights `π` is self-adjoint for the weighted pairing
 `⟨f, g⟩_π = Σ_i f i * g i * π i`, that is, `⟨Q f, g⟩_π = ⟨f, Q g⟩_π`. -/
