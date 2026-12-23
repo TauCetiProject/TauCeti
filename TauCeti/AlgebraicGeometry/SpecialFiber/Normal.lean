@@ -119,7 +119,7 @@ theorem isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
   have := isClosedImmersion_specialFiberι R toBase
   have := isOpenImmersion_genericFiberι R K toBase
   have : IsReduced (specialFiberι R toBase).ker.subscheme :=
-    inferInstanceAs (IsReduced (specialFiberι R toBase).image)
+    (specialFiberι R toBase).isReduced_image
   refine (isEffectiveCartier_ker_specialFiberι_of_isDiscreteValuationRing
     toBase).isNormalScheme_of_isReduced_subscheme fun x hx ↦ ?_
   -- A point outside the special fibre lies on the generic fibre, which is open in `X`.

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Curves.Node.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.SpecialFiber.Normal
 import TauCeti.RingTheory.Node.Reduced
-import TauCeti.RingTheory.Smooth.Regular
+import TauCeti.RingTheory.RegularLocalRing.Node.Basic
 
 /-!
 # Normality of the smoothings of a node
@@ -56,14 +56,9 @@ theorem isNormalScheme_Spec {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteVa
   let k := IsLocalRing.ResidueField R
   let f := Spec.map (CommRingCat.ofHom (algebraMap R (NodeAlgebra R a)))
   have : IsNoetherianRing (NodeAlgebra R a) := Algebra.FiniteType.isNoetherianRing R _
-  -- The generic fibre `xy = a` over `K` is smooth, hence regular.
-  have : Algebra.IsStandardSmooth K (NodeAlgebra K (algebraMap R K a)) :=
-    (isStandardSmoothOfRelativeDimension_of_isUnit _
-      (isUnit_iff_ne_zero.mpr (by simpa using ha))).isStandardSmooth
+  -- The generic fibre `xy = a` over `K` is regular, since `a` is a unit of `K`.
   have : IsRegularRing (NodeAlgebra K (algebraMap R K a)) :=
-    TauCeti.IsRegularRing.of_smooth (R := K)
-  have : IsRegular (Spec (.of (NodeAlgebra K (algebraMap R K a)))) :=
-    (isRegular_Spec_iff _).mpr this
+    isRegularRing_of_isUnit (isUnit_iff_ne_zero.mpr (by simpa using ha))
   have : IsNormalScheme (genericFiber R K f).left := .of_isOpenImmersion (baseChangeIso a K).hom
   -- The special fibre `xy = a` over the residue field is reduced.
   have : IsReduced (specialFiber R f).left :=
