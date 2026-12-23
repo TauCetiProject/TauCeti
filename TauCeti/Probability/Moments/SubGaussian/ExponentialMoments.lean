@@ -22,8 +22,8 @@ import TauCeti.Probability.Moments.SubGaussian.Vector
 
 We develop squared-variable exponential moment bounds for
 `ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`, `integral_exp_mul_sq_le`,
-`mgf_sq_sub_integral_le`), the fourth-moment bound `E X⁴ ≤ 32 √2 c²` they imply
-(`integral_pow_four_le`), complex directional sub-Gaussianity, and
+`integrable_exp_mul_add_sq`, `mgf_sq_sub_integral_le`), the fourth-moment bound
+`E X⁴ ≤ 32 √2 c²` they imply (`integral_pow_four_le`), complex directional sub-Gaussianity, and
 Gaussianization and decoupled bilinear MGF bounds for jointly sub-Gaussian vectors
 (`TauCeti.integral_exp_half_mul_sum_mulVec_sq_le`,
 `TauCeti.mgf_dotProduct_mulVec_prod_le`; Vershynin 2018, §2.5–2.7, §6.2; Rudelson–Vershynin 2013).
@@ -110,6 +110,36 @@ theorem integral_exp_mul_sq_le (h : HasSubgaussianMGF X c μ) {s : ℝ}
     ofReal_integral_eq_lintegral_ofReal (h.integrable_exp_mul_sq hs)
       (.of_forall fun _ ↦ (exp_pos _).le)]
   exact h.lintegral_ofReal_exp_mul_sq_le hs0 hs
+
+/-- For `c`-sub-Gaussian `X` and every shift `m`, `exp (s * (X + m) ^ 2)` is integrable whenever
+`2 * c * s < 1`, as for `X` itself (`ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_sq`):
+for `s < s'`, `s (x + m)² ≤ s' x² + s s' m² / (s' - s)`, so the shift costs a constant factor
+and a slightly larger exponent. -/
+theorem integrable_exp_mul_add_sq (h : HasSubgaussianMGF X c μ) (m : ℝ) {s : ℝ}
+    (hs : 2 * (c : ℝ) * s < 1) :
+    Integrable (fun ω ↦ exp (s * (X ω + m) ^ 2)) μ := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  have haesm : AEStronglyMeasurable (fun ω ↦ exp (s * (X ω + m) ^ 2)) μ :=
+    (Real.measurable_exp.comp_aemeasurable
+      (((h.aemeasurable.add_const m).pow_const 2).const_mul s)).aestronglyMeasurable
+  -- A slightly larger exponent `s'` with `2 c s' < 1` absorbs the cross term.
+  set s' : ℝ := s + (1 - 2 * c * s) / (2 * (2 * c + 1)) with hs'_def
+  have hc : (0 : ℝ) ≤ c := c.coe_nonneg
+  have hd : 0 < s' - s := by
+    rw [hs'_def, add_sub_cancel_left]
+    exact div_pos (by linarith) (by positivity)
+  have hs' : 2 * (c : ℝ) * s' < 1 := by
+    have h2 : 2 * (c : ℝ) * ((1 - 2 * c * s) / (2 * (2 * c + 1))) < 1 - 2 * c * s := by
+      rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+      nlinarith
+    rw [hs'_def, mul_add]
+    linarith
+  set K : ℝ := s * s' * m ^ 2 / (s' - s)
+  have hK : K * (s' - s) = s * s' * m ^ 2 := div_mul_cancel₀ _ hd.ne'
+  refine ((h.integrable_exp_mul_sq hs').const_mul (exp K)).mono' haesm (.of_forall fun ω ↦ ?_)
+  rw [Real.norm_of_nonneg (exp_pos _).le, ← exp_add, exp_le_exp]
+  refine le_of_mul_le_mul_right ?_ hd
+  nlinarith [sq_nonneg ((s' - s) * X ω - s * m)]
 
 /-- **Fourth moment of a sub-Gaussian variable.** For `c`-sub-Gaussian `X`,
 `E X⁴ ≤ 32 √2 c²`. -/
