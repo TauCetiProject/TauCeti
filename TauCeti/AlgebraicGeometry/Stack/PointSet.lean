@@ -344,6 +344,16 @@ theorem pointSetMap_pointOfObject {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
   rw [StrongTrans.moduliFunctorMap_app_moduliClass, pointOfObject_moduliClass,
     pointOfObject_moduliClass, pointSetMap_toPoint]
 
+/-- A field-valued object in the essential image over its own field represents a point
+in the image of the induced map on point sets. -/
+theorem toPoint_mem_range_pointSetMap_of_essImage (f : X ⟶ Y) (y : Y.FieldValuedObject)
+    (hy : (f.app (.mk (op (Spec (.of y.K))))).toFunctor.essImage y.obj) :
+    y.toPoint ∈ Set.range (pointSetMap f) := by
+  obtain ⟨x, ⟨e⟩⟩ := hy
+  refine ⟨X.pointOfObject y.K (X.moduliClass x), ?_⟩
+  rw [pointSetMap_pointOfObject, StrongTrans.moduliFunctorMap_app_moduliClass,
+    Y.moduliClass_eq_iff.mpr ⟨e⟩, pointOfObject_moduliClass]
+
 /-- **The image.** A point of `X` is the image of an isomorphism class of objects over `Spec k`
 exactly when it has a field-valued representative whose field of definition is isomorphic to
 `k`. -/
