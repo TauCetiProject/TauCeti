@@ -146,8 +146,7 @@ theorem coroot_typeA2HighestRootIndex :
 theorem height_flip_typeA2HighestRootIndex :
     (typeASimplyConnectedBase 2).flip.height typeA2HighestRootIndex = 2 := by
   rw [(typeASimplyConnectedBase 2).flip.height_add coroot_typeA2HighestRootIndex]
-  rw [height_flip_typeASimpleIndex, height_flip_typeASimpleIndex]
-  norm_num
+  simp
 
 attribute [simp↓] pairing_typeA2HighestRootIndex height_flip_typeA2HighestRootIndex
 
@@ -173,19 +172,15 @@ theorem prod_shiftedCorootPairing_typeA_two (a b : ℤ) :
             (typeASimplyConnectedBase 2).flip.height i) =
       (a + 1) * (b + 1) * (a + b + 2) := by
   rw [prod_posRootsFinset_typeA_two]
-  rw [toLinearMap_coroot_typeASimpleIndex, toLinearMap_coroot_typeASimpleIndex,
-    pairing_typeA2HighestRootIndex, height_flip_typeASimpleIndex,
-    height_flip_typeASimpleIndex, height_flip_typeA2HighestRootIndex]
-  simp
+  simp [↓toLinearMap_coroot_typeASimpleIndex]
 
 /-- The denominator in the `A₂` Weyl dimension formula is `2`: its factors are `1`, `1`, and
 `2`, the heights of the three positive coroots. -/
 theorem prod_positiveCorootHeight_typeA_two :
     ∏ i ∈ posRootsFinset (typeASimplyConnectedRootDatum 2) (typeASimplyConnectedBase 2),
       (typeASimplyConnectedBase 2).flip.height i = 2 := by
-  rw [prod_posRootsFinset_typeA_two, height_flip_typeASimpleIndex,
-    height_flip_typeASimpleIndex, height_flip_typeA2HighestRootIndex]
-  norm_num
+  rw [prod_posRootsFinset_typeA_two]
+  simp
 
 /-- **The Weyl dimension product for type `A₂`.** At the weight with fundamental-weight
 coordinates `(a, b)`, the quotient of the shifted coroot-pairing product by the positive-coroot
