@@ -66,6 +66,7 @@ over the orbits of marked triples, for any weight `ω` with `tr ξ(y⁻¹) = ∑
 public section
 noncomputable section
 
+open HeckeCosetModule (toFunction)
 open DoubleCoset IsDedekindDomain Matrix NumberField Polynomial Representation
 open scoped HeckeCosetModule NumberField.AdeleRing
 
@@ -164,7 +165,7 @@ theorem definiteForms.toFun_smul
     (ψ : definiteForms Φ φ₀ 𝔑 ξ) (x : GL n 𝔸ᶠ[E]) :
     definiteForms.toFun Φ φ₀ 𝔑 ξ (f • ψ) x =
       ∑ᶠ q : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑,
-        f.toFunction q.out •
+        toFunction f q.out •
           definiteForms.toFun Φ φ₀ 𝔑 ξ ψ (x * q.out) := by
   rw [toFun_apply, Submodule.coe_smul, HeckeCosetModule.coe_smul_invariants_coind_apply]
   simp only [toFun_apply]
@@ -237,7 +238,7 @@ theorem trace_definiteForms_eq_finsum
     (f : 𝕋 (unitarySimilitudesPlus E n) (similitudePrincipalLevel E n 𝔑) A) :
     LinearMap.trace A (definiteForms Φ φ₀ 𝔑 ξ) (Algebra.lsmul A A _ f) =
       ∑ᶠ (c : DefiniteClass Φ φ₀ n 𝔑) (z : GL n E),
-        f.toFunction (c.val.out⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out) *
+        toFunction f (c.val.out⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out) *
           LinearMap.trace A W (ξ z) := by
   -- the group structure is stated through `A`: it is not found through the Hecke ring
   let _ : AddCommGroup (definiteForms Φ φ₀ 𝔑 ξ) := Module.addCommMonoidToAddCommGroup A
@@ -276,10 +277,10 @@ variable {R : Type*} [Semiring R]
 open Classical in
 /-- The definite count term of the orbit of `(x K(𝔑), y, μ)`. -/
 private theorem countTerm_one_mk (x : GL n 𝔸ᶠ[E]) (y : GL n E) (μ : n) :
-    countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1) f.toFunction ω
+    countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1) (toFunction f) ω
       ⟦⟨(x : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), y, μ⟩⟧ =
       if IsSignedFrame Φ φ₀ x 1 then
-        f.toFunction (x⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y)⁻¹ * x) *
+        toFunction f (x⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y)⁻¹ * x) *
           ω (y : Matrix n n E).charpoly μ
       else 0 :=
   countTerm_mk (similitudePrincipalLevel_le 𝔑) (fun _ _ _ ↦ (smul_one _).symm)
@@ -290,9 +291,9 @@ private theorem countTerm_one_mk (x : GL n 𝔸ᶠ[E]) (y : GL n E) (μ : n) :
 
 /-- The definite count term of the orbit of `(x_c K(𝔑), z⁻¹, μ)`. -/
 private theorem countTerm_definiteOrbit (c : DefiniteClass Φ φ₀ n 𝔑) (z : GL n E) (μ : n) :
-    countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1) f.toFunction ω
+    countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1) (toFunction f) ω
       (definiteOrbit (c, z, μ)) =
-      f.toFunction
+      toFunction f
         (c.val.out⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out) *
           ω ((z⁻¹ : GL n E) : Matrix n n E).charpoly μ := by
   rw [definiteOrbit, countTerm_one_mk, ite_eq_left (not_not.1 c.property), map_inv, inv_inv]
@@ -300,7 +301,7 @@ private theorem countTerm_definiteOrbit (c : DefiniteClass Φ φ₀ n 𝔑) (z :
 /-- An orbit with a nonzero definite count term is the orbit of some `(x_c K(𝔑), z⁻¹, μ)`. -/
 private theorem support_countTerm_one_subset :
     Function.support (countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1)
-      f.toFunction ω) ⊆ Set.range (definiteOrbit (Φ := Φ) (φ₀ := φ₀) (n := n) (𝔑 := 𝔑)) := by
+      (toFunction f) ω) ⊆ Set.range (definiteOrbit (Φ := Φ) (φ₀ := φ₀) (n := n) (𝔑 := 𝔑)) := by
   intro c hc
   induction c using Quotient.inductionOn with | _ t
   obtain ⟨q, y, μ⟩ := t
@@ -349,15 +350,15 @@ private theorem definiteOrbit_injective :
 level. -/
 theorem finite_support_countTerm_one :
     (Function.support (countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1)
-      f.toFunction ω)).Finite := by
+      (toFunction f) ω)).Finite := by
   have := finite_definiteClass (Φ := Φ) (φ₀ := φ₀) (n := n) (isNeatLevel_iff.1 h𝔑).1
   have h_fin : (Function.support fun q : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑 ↦
-      f.toFunction q.out).Finite := by
+      toFunction f q.out).Finite := by
     simpa only [← HeckeCosetModule.toFunction_apply] using
       HeckeCosetModule.finite_support_sum_mul_indicator_doubleCoset_on_quotient f
         fun _ _ ↦ inferInstance
   -- for each class `c` the cosets `x_c⁻¹ ι(z) x_c K` are distinct
-  have h_fibre (c : DefiniteClass Φ φ₀ n 𝔑) : {z : GL n E | f.toFunction
+  have h_fibre (c : DefiniteClass Φ φ₀ n 𝔑) : {z : GL n E | toFunction f
       (c.val.out⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out) ≠ 0}.Finite := by
     refine Set.Finite.of_finite_image (f := fun z ↦ ((c.val.out⁻¹ *
       GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out : GL n 𝔸ᶠ[E]) :
@@ -386,20 +387,20 @@ theorem trace_definiteForms_eq_finsum_countTerm {A W : Type*} [Field A] [AddComm
       LinearMap.trace A W (ξ y⁻¹) = ∑ μ, ω (y : Matrix n n E).charpoly μ) :
     LinearMap.trace A (definiteForms Φ φ₀ 𝔑 ξ) (Algebra.lsmul A A _ f) =
       ∑ᶠ o, countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1)
-        f.toFunction ω o := by
+        (toFunction f) ω o := by
   have h_orbits : ∑ᶠ o, countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1)
-      f.toFunction ω o = ∑ᶠ (c : DefiniteClass Φ φ₀ n 𝔑) (z : GL n E) (μ : n),
-        countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1) f.toFunction ω
+      (toFunction f) ω o = ∑ᶠ (c : DefiniteClass Φ φ₀ n 𝔑) (z : GL n E) (μ : n),
+        countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1) (toFunction f) ω
           (definiteOrbit (c, z, μ)) := by
     rw [← finsum_curry₃ (fun p ↦ countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑) (fun _ _ ↦ 1)
-        f.toFunction ω (definiteOrbit p))
+        (toFunction f) ω (definiteOrbit p))
         ((h𝔑.finite_support_countTerm_one f ω).preimage h𝔑.definiteOrbit_injective.injOn),
       ← finsum_mem_range h𝔑.definiteOrbit_injective, finsum_mem_def,
       Set.indicator_eq_self.2 (support_countTerm_one_subset f ω)]
   rw [h𝔑.trace_definiteForms_eq_finsum, h_orbits]
   refine finsum_congr fun c ↦ finsum_congr fun z ↦ ?_
   simp only [countTerm_definiteOrbit, finsum_eq_sum_of_fintype, ← Finset.mul_sum]
-  by_cases h : f.toFunction
+  by_cases h : toFunction f
       (c.val.out⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * c.val.out) = 0
   · simp only [h, zero_mul]
   · -- `f` is regular, so the characteristic polynomial of `z⁻¹` is separable

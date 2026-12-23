@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
@@ -37,6 +38,8 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
   `ℂ` at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
   with prescribed complex matrices at the infinite places has those images.
+* `Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq`: invertible complex matrices,
+  one for each infinite place, are the images of an invertible matrix over `K_∞`.
 -/
 
 public section
@@ -167,6 +170,24 @@ theorem _root_.Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_sy
       (infiniteAdeleToComplex K w) = M w := by
   ext i j
   simp
+
+/-- A family of invertible complex matrices, one for each infinite place, is the family of
+components of an invertible matrix over `K_∞`. -/
+theorem _root_.Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq
+    {n : Type*} [Fintype n] [DecidableEq n] (a : InfinitePlace K → GL n ℂ) :
+    ∃ g : GL n (InfiniteAdeleRing K),
+      ∀ w, (g : Matrix n n (InfiniteAdeleRing K)).map (infiniteAdeleToComplex K w) = a w := by
+  -- the matrix over `K_∞` with component `b w` at `w`
+  let A (b : InfinitePlace K → Matrix n n ℂ) : Matrix n n (InfiniteAdeleRing K) :=
+    of fun i j ↦ (infiniteAdeleHomeomorphPi K).symm fun w ↦ b w i j
+  have hA (b : InfinitePlace K → Matrix n n ℂ) (w : InfinitePlace K) :
+      (A b).map (infiniteAdeleToComplex K w) = b w :=
+    Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm b w
+  have hinv (b c : InfinitePlace K → Matrix n n ℂ) (h : ∀ w, b w * c w = 1) : A b * A c = 1 :=
+    Matrix.ext_map_infiniteAdeleToComplex fun w ↦ by
+      rw [Matrix.map_mul, hA, hA, h, Matrix.map_one _ (map_zero _) (map_one _)]
+  exact ⟨⟨A fun w ↦ a w, A fun w ↦ ((a w)⁻¹ : GL n ℂ), hinv _ _ fun w ↦ (a w).mul_inv,
+    hinv _ _ fun w ↦ (a w).inv_mul⟩, fun w ↦ hA _ w⟩
 
 end TotallyComplex
 

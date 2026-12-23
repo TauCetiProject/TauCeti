@@ -9,7 +9,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude
 public import Mathlib.GroupTheory.DoubleCoset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.Analysis.Matrix.Hermitian.Congruence
+import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Components
+import TauCeti.NumberTheory.NumberField.Global.Adeles.ZhatUnits
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MaxCompact
@@ -66,23 +69,6 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n]
 
-/-- A family of invertible complex matrices, one for each infinite place, is the family of
-components of an invertible matrix over `E_∞`. -/
-private theorem exists_map_infiniteAdeleToComplex_eq (a : InfinitePlace E → GL n ℂ) :
-    ∃ g : GL n (InfiniteAdeleRing E),
-      ∀ w, (g : Matrix n n (InfiniteAdeleRing E)).map (infiniteAdeleToComplex E w) = a w := by
-  -- the matrix over `E_∞` with component `b w` at `w`
-  let A (b : InfinitePlace E → Matrix n n ℂ) : Matrix n n (InfiniteAdeleRing E) :=
-    of fun i j ↦ (infiniteAdeleHomeomorphPi E).symm fun w ↦ b w i j
-  have hA (b : InfinitePlace E → Matrix n n ℂ) (w : InfinitePlace E) :
-      (A b).map (infiniteAdeleToComplex E w) = b w :=
-    Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm b w
-  have hinv (b c : InfinitePlace E → Matrix n n ℂ) (h : ∀ w, b w * c w = 1) : A b * A c = 1 :=
-    Matrix.ext_map_infiniteAdeleToComplex fun w ↦ by
-      rw [Matrix.map_mul, hA, hA, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  exact ⟨⟨A fun w ↦ a w, A fun w ↦ ((a w)⁻¹ : GL n ℂ), hinv _ _ fun w ↦ (a w).mul_inv,
-    hinv _ _ fun w ↦ (a w).inv_mul⟩, fun w ↦ hA _ w⟩
-
 /-- An invertible hermitian matrix over `E` is congruent over `E_∞` to a unitary matrix. -/
 private theorem exists_star_mul_map_mul_mem_unitarySubgroup {β : GL n E}
     (hβ : (β : Matrix n n E).IsHermitian) :
@@ -95,7 +81,7 @@ private theorem exists_star_mul_map_mul_mem_unitarySubgroup {β : GL n E}
     IsHermitian.exists_star_mul_mul_mem_unitaryGroup (hβ.map _ fun x ↦ by
       simp [complexEmbedding_complexConj])
   choose a ha using hw
-  obtain ⟨g, hg⟩ := exists_map_infiniteAdeleToComplex_eq a
+  obtain ⟨g, hg⟩ := GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq a
   refine ⟨g, ?_⟩
   rw [mem_unitarySubgroup_iff, mem_unitary_units_iff]
   refine Matrix.mem_unitaryGroup_iff'.2
@@ -113,25 +99,6 @@ private theorem exists_star_mul_map_mul_mem_unitarySubgroup {β : GL n E}
   rw [show (fun a : InfiniteAdeleRing E ↦ InfinitePlace.Completion.extensionEmbedding w (a w)) =
     infiniteAdeleToComplex E w from funext fun a ↦ (infiniteAdeleToComplex_apply w a).symm]
   exact this
-
-variable (E n) in
-omit [IsCMField E] in
-/-- There is a compact subset of `GL_n(𝔸_f)` containing the scalar matrices of `Ô_ℚ^×`. -/
-private theorem exists_isCompact_forall_scalar_zhatUnitsMap_mem :
-    ∃ T : Set (GL n 𝔸ᶠ[E]), IsCompact T ∧
-      ∀ ε, GeneralLinearGroup.scalar n (zhatUnitsMap E ε) ∈ T := by
-  refine ⟨((integralGL E n (R := 𝓞 E)).range : Set (GL n 𝔸ᶠ[E])), by
-    simpa using isCompact_principalLevel E n (⊤ : Ideal (𝓞 E)),
-    fun ε ↦ mem_range_integralGL_iff.2 ⟨fun i j ↦ ?_,
-    fun i j ↦ ?_⟩⟩
-  · rcases eq_or_ne i j with rfl | h
-    · simpa [-coe_zhatUnitsMap, -mem_integralAdeles] using zhatUnitsMap_mem_integralAdeles ε
-    · simp [h, zero_mem, -mem_integralAdeles]
-  · rw [← map_inv, ← map_inv]
-    rcases eq_or_ne i j with rfl | h
-    · simpa [-coe_zhatUnitsMap, -map_inv, -mem_integralAdeles] using
-        zhatUnitsMap_mem_integralAdeles (E := E) ε⁻¹
-    · simp [h, zero_mem, -map_inv, -mem_integralAdeles]
 
 /-- The Gram matrix `Y* β Y` over `R`, for a basis `Y = a A δ` over `R` with `δ` hermitian. -/
 private theorem map_star_mul_mul_eq {R : Type*} [CommRing R] [StarRing R] [Algebra E R]
@@ -255,7 +222,9 @@ theorem exists_finite_isCompact_forall_exists_isFrameFor (E n : Type*) [Field E]
           ∃ (z : GL n E), ∃ γ ∈ F, ∃ y ∈ C, IsFrameFor E γ y ∧
             x = GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * y := by
   obtain ⟨M₁, M₂, hM₁, hM₂, h_basis⟩ := GeneralLinearGroup.exists_isCompact_forall_exists_map_eq E n
-  obtain ⟨T, hT, hεT⟩ := exists_isCompact_forall_scalar_zhatUnitsMap_mem E n
+  -- the compact subgroup `T = GL_n(Ô_E)` contains the scalar matrices of `Ô_ℚ^×`
+  let T : Set (GL n 𝔸ᶠ[E]) := (integralGL E n (R := 𝓞 E)).range
+  have hT : IsCompact T := by simpa [T] using isCompact_principalLevel E n (⊤ : Ideal (𝓞 E))
   -- the Gram matrices, scaled by the profile
   have hG₁ := (hM₁.prod (isCompact_unitarySubgroup_GL_infiniteAdeleRing (ι := n) E)).image
     (f := fun q ↦ star q.1 * q.2 * q.1) (by fun_prop)
@@ -280,15 +249,15 @@ theorem exists_finite_isCompact_forall_exists_isFrameFor (E n : Type*) [Field E]
   have hG₂' := map_star_mul_mul_eq (β := β) (star_one _) (h₂.trans (mul_one _).symm)
   rw [one_mul, mul_one, hε'] at hG₂'
   have hmem₂ := hG₂' ▸ Set.mem_image_of_mem (fun q : GL n 𝔸ᶠ[E] × GL n 𝔸ᶠ[E] ↦
-    star q.1 * q.2 * q.1) (Set.mk_mem_prod hA₂ (hεT ε))
+    star q.1 * q.2 * q.1) (Set.mk_mem_prod hA₂ (scalar_zhatUnitsMap_mem_range_integralGL ε))
   have hmem₁ := Set.mem_image_of_mem (fun q : GL n (InfiniteAdeleRing E) ×
     GL n (InfiniteAdeleRing E) ↦ star q.1 * q.2 * q.1) (Set.mk_mem_prod hA₁ ha)
   -- `γ = G⁻¹`, for the frame `y = Z x` with `Z = Y* β`
   refine ⟨(star Y * β)⁻¹, _, ⟨star Y * β * Y, e, fun i ↦ hd _ e _ hmem₁ hG₁' hmem₂ i
     (star_mul_mul_apply_self_ne_zero hφ Y i), ⟨_, hmem₁, hG₁'⟩, hmem₂, rfl⟩,
     GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (star Y * β) * x,
-    ⟨(A₂, _), ⟨hA₂, hεT ε⟩, ?_⟩, isFrameFor_map_mul_iff.2 ?_, by
-      rw [map_inv, inv_mul_cancel_left]⟩
+    ⟨(A₂, _), ⟨hA₂, scalar_zhatUnitsMap_mem_range_integralGL ε⟩, ?_⟩,
+    isFrameFor_map_mul_iff.2 ?_, by rw [map_inv, inv_mul_cancel_left]⟩
   · rw [← hε', map_mul, ← GeneralLinearGroup.star_map fun _ ↦ algebraMap_star_comm _, h₂]
     simp only [star_mul, mul_assoc]
   · have h : star (star Y * β) * (star Y * β * Y)⁻¹ * (star Y * β) = β := by

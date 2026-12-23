@@ -7,6 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
+public import Mathlib.Data.Matrix.Basic
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
+import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Local compactness of adeles
@@ -23,6 +27,8 @@ space, and the finite part is second countable when there are countably many fin
 * `NumberField.InfiniteAdeleRing.instSecondCountableTopology`,
   `NumberField.AdeleRing.instSecondCountableTopology`: the infinite and full adele rings are second
   countable, hence σ-compact.
+* `TauCeti.isCompact_matrix_univ_pi_closedBall`: the matrices over the infinite adele ring with
+  entries in closed balls form a compact set.
 
 ## References
 
@@ -58,3 +64,18 @@ instance AdeleRing.instSecondCountableTopology [Countable (HeightOneSpectrum R)]
   inferInstanceAs <| SecondCountableTopology (InfiniteAdeleRing K × FiniteAdeleRing R K)
 
 end NumberField
+
+namespace TauCeti
+
+open NumberField
+
+/-- The matrices over `K_∞` whose entries have absolute value at most `r` at every infinite place
+form a compact set. -/
+theorem isCompact_matrix_univ_pi_closedBall (K p : Type*) [Field K] (r : ℝ) :
+    IsCompact ((Set.univ.pi fun w : InfinitePlace K ↦
+      Metric.closedBall (0 : w.Completion) r).matrix : Set (Matrix p p (InfiniteAdeleRing K))) :=
+  (isCompact_univ_pi fun w ↦ by
+    have : ProperSpace w.Completion := ProperSpace.of_locallyCompactSpace w.Completion
+    exact isCompact_closedBall _ _).matrix
+
+end TauCeti
