@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Reflection
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # The Rogers dilogarithm
@@ -204,11 +205,8 @@ theorem strictMonoOn_rogers : StrictMonoOn rogers (Icc 0 1) := by
   linarith
 
 /-- The Rogers dilogarithm maps `[0, 1]` into `[0, π² / 6]`. -/
-theorem mapsTo_rogers : MapsTo rogers (Icc 0 1) (Icc 0 (π ^ 2 / 6)) := fun x hx ↦ by
-  have hmono := strictMonoOn_rogers.monotoneOn
-  refine ⟨?_, ?_⟩
-  · simpa using hmono (left_mem_Icc.2 zero_le_one) hx hx.1
-  · simpa using hmono hx (right_mem_Icc.2 zero_le_one) hx.2
+theorem mapsTo_rogers : MapsTo rogers (Icc 0 1) (Icc 0 (π ^ 2 / 6)) := by
+  simpa using strictMonoOn_rogers.monotoneOn.mapsTo_Icc
 
 /-- **The Rogers dilogarithm at `1/2`.** `R(1/2) = π² / 12`. -/
 theorem rogers_half : rogers (1 / 2) = π ^ 2 / 12 := by
@@ -313,26 +311,17 @@ theorem rogers_pentagon {x y : ℝ} (hx : x ∈ Ioo 0 1) (hy : y ∈ Ioo 0 1) :
 private theorem inv_goldenRatio_mem_Ioo : φ⁻¹ ∈ Ioo 0 1 :=
   ⟨inv_pos.2 goldenRatio_pos, inv_lt_one_of_one_lt₀ one_lt_goldenRatio⟩
 
-/-- `ρ = φ⁻¹` satisfies `1 - ρ = ρ²`. -/
-private theorem one_sub_inv_goldenRatio : 1 - φ⁻¹ = φ⁻¹ ^ 2 := by
-  rw [inv_goldenRatio, neg_sq, goldenConj_sq]
-  ring
-
-/-- `ρ = φ⁻¹` satisfies `1 - ρ² = ρ`. -/
-private theorem one_sub_inv_goldenRatio_sq : 1 - φ⁻¹ ^ 2 = φ⁻¹ := by
-  linarith [one_sub_inv_goldenRatio]
-
 /-- At `x = y = ρ = φ⁻¹` the pentagon relation reads `2 R(ρ) = 3 R(ρ²)`, and reflection reads
 `R(ρ) + R(ρ²) = π² / 6`. -/
 private theorem rogers_inv_goldenRatio_and_sq :
     rogers φ⁻¹ = π ^ 2 / 10 ∧ rogers (φ⁻¹ ^ 2) = π ^ 2 / 15 := by
   have hP := rogers_pentagon inv_goldenRatio_mem_Ioo inv_goldenRatio_mem_Ioo
   have hq : φ⁻¹ * (1 - φ⁻¹) / (1 - φ⁻¹ * φ⁻¹) = φ⁻¹ ^ 2 := by
-    rw [← sq, one_sub_inv_goldenRatio_sq, one_sub_inv_goldenRatio,
+    rw [← sq, TauCeti.inv_goldenRatio_sq, sub_sub_cancel,
       mul_div_cancel_left₀ _ (inv_ne_zero goldenRatio_ne_zero)]
   rw [hq, ← sq] at hP
   have hR := rogers_add_rogers_one_sub φ⁻¹
-  rw [one_sub_inv_goldenRatio] at hR
+  rw [← TauCeti.inv_goldenRatio_sq] at hR
   constructor <;> linarith
 
 /-- **The Rogers dilogarithm at the inverse golden ratio.** For `ρ = φ⁻¹ = (√5 - 1) / 2`,
@@ -349,7 +338,7 @@ theorem rogers_inv_goldenRatio_sq : rogers (φ⁻¹ ^ 2) = π ^ 2 / 15 :=
 theorem polylog_two_inv_goldenRatio :
     polylog 2 (φ : ℂ)⁻¹ = (π : ℂ) ^ 2 / 10 - (Real.log φ : ℂ) ^ 2 := by
   have h := ofReal_rogers (inv_goldenRatio_mem_Ioo.2.le)
-  rw [rogers_inv_goldenRatio, one_sub_inv_goldenRatio, Real.log_pow, Real.log_inv,
+  rw [rogers_inv_goldenRatio, ← TauCeti.inv_goldenRatio_sq, Real.log_pow, Real.log_inv,
     Complex.ofReal_inv] at h
   rw [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_mul, Complex.ofReal_neg,
     Complex.ofReal_natCast, Complex.ofReal_ofNat, Nat.cast_ofNat] at h
@@ -361,7 +350,9 @@ theorem polylog_two_inv_goldenRatio_sq :
     polylog 2 ((φ : ℂ)⁻¹ ^ 2) = (π : ℂ) ^ 2 / 15 - (Real.log φ : ℂ) ^ 2 := by
   have h := ofReal_rogers (x := φ⁻¹ ^ 2) (by nlinarith [inv_goldenRatio_mem_Ioo.1,
     inv_goldenRatio_mem_Ioo.2])
-  rw [rogers_inv_goldenRatio_sq, one_sub_inv_goldenRatio_sq, Real.log_pow, Real.log_inv,
+  rw [rogers_inv_goldenRatio_sq,
+    (by rw [TauCeti.inv_goldenRatio_sq, sub_sub_cancel] : (1 : ℝ) - φ⁻¹ ^ 2 = φ⁻¹),
+    Real.log_pow, Real.log_inv,
     Complex.ofReal_pow, Complex.ofReal_inv] at h
   rw [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_mul, Complex.ofReal_neg,
     Complex.ofReal_natCast, Complex.ofReal_ofNat, Nat.cast_ofNat] at h
