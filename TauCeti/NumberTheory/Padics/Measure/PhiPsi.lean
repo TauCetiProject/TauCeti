@@ -206,18 +206,6 @@ theorem psiMeasure_phiMeasure (μ : D(ℤ_[p], R)) : psiMeasure (phiMeasure μ) 
   ext x
   simp [pMultiplesIndicator_eq_one (dvd_mul_right (p : ℤ_[p]) x)]
 
-/-- `φ ψ` is the restriction to `pℤ_p`. -/
-@[simp]
-theorem phiMeasure_psiMeasure (μ : D(ℤ_[p], R)) :
-    phiMeasure (psiMeasure μ) = restrictMultiples μ := by
-  ext f
-  rw [phiMeasure_apply, psiMeasure_apply, restrictMultiples_apply]
-  congr 1
-  ext x
-  by_cases hx : (p : ℤ_[p]) ∣ x
-  · simp [hx, PadicInt.mul_divideByP p hx]
-  · simp [hx]
-
 /-- `φ` carries restriction to `pⁿℤ_p` after `ψ` to restriction to `p^(n + 1)ℤ_p`. -/
 private theorem phiMeasure_restrictResidue_zero_psiMeasure (n : ℕ) (μ : D(ℤ_[p], R)) :
     phiMeasure (restrictResidue n 0 (psiMeasure μ)) = restrictResidue (n + 1) 0 μ := by
@@ -247,6 +235,12 @@ theorem phiMeasure_pow_psiMeasure_pow (n : ℕ) (μ : D(ℤ_[p], R)) :
   | succ n ih =>
     rw [pow_succ' phiMeasure, pow_succ psiMeasure, mul_apply_eq_comp, mul_apply_eq_comp, ih,
       phiMeasure_restrictResidue_zero_psiMeasure]
+
+/-- `φ ψ` is the restriction to `pℤ_p`. -/
+@[simp]
+theorem phiMeasure_psiMeasure (μ : D(ℤ_[p], R)) :
+    phiMeasure (psiMeasure μ) = restrictMultiples μ := by
+  rw [← restrictResidue_one_zero, ← phiMeasure_pow_psiMeasure_pow, pow_one, pow_one]
 
 /-- `ψ ∘ φ` is the identity. -/
 theorem psiMeasure_comp_phiMeasure :

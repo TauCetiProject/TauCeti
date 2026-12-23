@@ -123,7 +123,7 @@ theorem psiMeasure_comp_affineRep (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
 variable (p R) in
 /-- Measures on `ℤ_p`, with the affine pushforward action of `P(ℤ_p)` and the operator `ψ`, form
 a `(P(ℤ_p), ψ)`-module. -/
-def mirabolicPsiModule : MirabolicPsiModule p R D(ℤ_[p], R) where
+@[expose] def mirabolicPsiModule : MirabolicPsiModule p R D(ℤ_[p], R) where
   ρ := affineRep p R
   ψ := psiMeasure
   ψ_comp_ρ := psiMeasure_comp_affineRep
@@ -154,17 +154,18 @@ theorem phiMeasure_comp_affineRep (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
 `pℤ_p` is supported on `b + pℤ_p`, which does not meet `pℤ_p`. -/
 theorem psiMeasure_comp_affineRep_comp_phiMeasure_of_isUnit (b : ℤ_[p]ˣ) :
     psiMeasure ∘ₗ affineRep p R ⟨.ofAdd (b : ℤ_[p]), 1⟩ ∘ₗ phiMeasure = 0 := by
-  refine LinearMap.ext fun μ ↦ toCLMEquiv.injective (ContinuousLinearMap.ext fun f ↦ ?_)
-  have htest : ((pMultiplesIndicator p R * f.comp (PadicInt.divideByP p)).comp
-      (AffineGroup.toContinuousMap ⟨.ofAdd (b : ℤ_[p]), 1⟩)).comp
-        (ContinuousMap.mulLeft (p : ℤ_[p])) = 0 := by
+  ext μ : 1
+  -- The pullback of the indicator of `pℤ_p` along `x ↦ b + p x` vanishes.
+  have hind : (pMultiplesIndicator p R).comp
+      ((AffineGroup.toContinuousMap ⟨.ofAdd (b : ℤ_[p]), 1⟩).comp
+        (ContinuousMap.mulLeft (p : ℤ_[p]))) = 0 := by
     ext x
     have hx : ¬(p : ℤ_[p]) ∣ (b : ℤ_[p]) + (p : ℤ_[p]) * x := fun h ↦
       PadicInt.not_isUnit_iff_dvd.mpr ((dvd_add_left (dvd_mul_right _ _)).mp h) b.isUnit
     simp [AffineGroup.toContinuousMap_apply, AffineGroup.smul_def, pMultiplesIndicator_eq_zero hx]
-  rw [LinearMap.zero_apply, map_zero, _root_.zero_apply, coe_toCLMEquiv]
-  simp only [LinearMap.comp_apply, psiMeasure_apply, affineRep_apply, map_apply,
-    phiMeasure_apply, htest, map_zero]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.zero_apply,
+    psiMeasure_eq_zero_iff_restrictMultiples_eq_zero, affineRep_apply, phiMeasure_eq_map, map_map,
+    restrictMultiples_eq_weight, ← map_weight, hind, weight_zero, map_zero]
 
 /-- The unipotent element `u(a)` acts on measures by pushforward along `x ↦ x + a`. -/
 private theorem affineRep_ofAdd_one (a : ℤ_[p]) (μ : D(ℤ_[p], R)) :
@@ -202,8 +203,10 @@ theorem sum_affineRep_comp_phiMeasure_comp_psiMeasure_comp_affineRep :
 
 variable (p R) in
 /-- Measures on `ℤ_p`, with the affine pushforward action of `P(ℤ_p)` and the operators `φ` and
-`ψ`, form a `(P(ℤ_p), φ, ψ)`-module. -/
-def mirabolicPhiPsiModule : MirabolicPhiPsiModule p R D(ℤ_[p], R) where
+`ψ`, form a `(P(ℤ_p), φ, ψ)`-module. It is exposed so that its parent
+`(P(ℤ_p), ψ)`-module is definitionally `AbstractMeasure.mirabolicPsiModule` in importing modules,
+where `AbstractMeasure.diracQp` lives. -/
+@[expose] def mirabolicPhiPsiModule : MirabolicPhiPsiModule p R D(ℤ_[p], R) where
   toMirabolicPsiModule := mirabolicPsiModule p R
   φ := phiMeasure
   φ_comp_ρ := phiMeasure_comp_affineRep

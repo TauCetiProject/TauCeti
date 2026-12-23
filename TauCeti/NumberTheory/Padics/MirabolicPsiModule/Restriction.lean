@@ -233,25 +233,6 @@ theorem resBall_comp_resBall_of_le {m n : ℕ} (hmn : m ≤ n) (a b : ℤ_[p]) :
       LinearMap.zero_apply]
     rwa [neg_add_eq_sub, ← PadicInt.toZModPow_eq_iff_dvd_sub]
 
-/-- **`Res_U Res_V = Res_{U ∩ V}` for residue balls, the larger one applied first**: for
-`m ≤ n`, `Res_{b + pⁿℤ_p} Res_{a + p^mℤ_p}` is `Res_{b + pⁿℤ_p}` if `b + pⁿℤ_p ⊆ a + p^mℤ_p`,
-and `0` otherwise. -/
-theorem resBall_comp_resBall_of_ge {m n : ℕ} (hmn : m ≤ n) (a b : ℤ_[p]) :
-    D.resBall n b ∘ₗ D.resBall m a =
-      if PadicInt.toZModPow m a = PadicInt.toZModPow m b then D.resBall n b else 0 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hmn
-  split_ifs with h
-  · rw [D.resBall_eq_resBall h]
-    ext z
-    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, neg_add_cancel,
-      ρ_zero_apply, pow_add D.ψ, mul_apply_eq_comp (D.ψ ^ k), ψ_pow_φ_pow_apply,
-      ← mul_apply_eq_comp (D.ψ ^ k), ← pow_add, resBall_apply]
-  · ext z
-    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, pow_add D.ψ,
-      mul_apply_eq_comp (D.ψ ^ k), ψ_pow_ρ_φ_pow_apply_of_not_dvd, map_zero, map_zero, map_zero,
-      LinearMap.zero_apply]
-    rwa [neg_add_eq_sub, ← PadicInt.toZModPow_eq_iff_dvd_sub, eq_comm]
-
 /-- Restrictions to residue balls of the same depth are orthogonal idempotents. -/
 theorem resBall_comp_resBall (n : ℕ) (a b : ℤ_[p]) :
     D.resBall n a ∘ₗ D.resBall n b =
@@ -304,6 +285,29 @@ theorem resBall_eq_sum (m n : ℕ) (a : ℤ_[p]) :
     push_cast
     ring
 
+/-- Restrictions to residue balls of the same depth commute. -/
+theorem resBall_comp_resBall_comm (n : ℕ) (a b : ℤ_[p]) :
+    D.resBall n a ∘ₗ D.resBall n b = D.resBall n b ∘ₗ D.resBall n a := by
+  rw [resBall_comp_resBall, resBall_comp_resBall]
+  split_ifs with h h' h'
+  · exact D.resBall_eq_resBall h
+  · exact absurd h.symm h'
+  · exact absurd h'.symm h
+  · rfl
+
+/-- **`Res_U Res_V = Res_{U ∩ V}` for residue balls, the larger one applied first**: for
+`m ≤ n`, `Res_{b + pⁿℤ_p} Res_{a + p^mℤ_p}` is `Res_{b + pⁿℤ_p}` if `b + pⁿℤ_p ⊆ a + p^mℤ_p`,
+and `0` otherwise. -/
+theorem resBall_comp_resBall_of_ge {m n : ℕ} (hmn : m ≤ n) (a b : ℤ_[p]) :
+    D.resBall n b ∘ₗ D.resBall m a =
+      if PadicInt.toZModPow m a = PadicInt.toZModPow m b then D.resBall n b else 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  -- Subdivide `a + p^mℤ_p` into balls of depth `m + k`, which commute with `b + p^(m + k)ℤ_p`.
+  rw [← resBall_comp_resBall_of_le D hmn]
+  ext z
+  simp only [LinearMap.comp_apply, D.resBall_eq_sum m k a, LinearMap.sum_apply, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ LinearMap.congr_fun (D.resBall_comp_resBall_comm _ _ _) z
+
 /-- **The residue balls of depth `n` partition the identity**: `∑_{i < pⁿ} Res_{i + pⁿℤ_p} = id`. -/
 theorem sum_resBall (n : ℕ) :
     ∑ i ∈ Finset.range (p ^ n), D.resBall n (i : ℤ_[p]) = LinearMap.id := by
@@ -329,6 +333,26 @@ theorem ρ_resBall_apply (g : AffineGroup ℤ_[p]) (n : ℕ) (c : ℤ_[p]) (z : 
   simp only [mul_zero] at hφ hψ
   rw [resBall_apply, resBall_apply, h₁, ← hφ, ← hψ, h₂]
 
+/-- **The image of `Res_{ℤ_pˣ}` is the kernel of `ψ`**: `Res_{ℤ_pˣ}`, the sum of the
+restrictions to the nonzero residue classes modulo `p`, is orthogonal to `Res_{pℤ_p} = φ ψ`, and
+together with it partitions the identity. -/
+theorem range_sum_Ico_resBall_one :
+    LinearMap.range (∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p])) = LinearMap.ker D.ψ := by
+  have hpart (z : M) : D.φ (D.ψ z) + (∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p])) z = z := by
+    simpa [Finset.sum_range_eq_add_Ico _ (Fact.out : p.Prime).pos, resBall_one_zero] using
+      LinearMap.congr_fun (D.sum_resBall 1) z
+  refine le_antisymm ?_ fun z hz ↦ ⟨z, by simpa [LinearMap.mem_ker.mp hz] using hpart z⟩
+  rintro _ ⟨y, rfl⟩
+  refine LinearMap.mem_ker.mpr (D.φ_injective ?_)
+  rw [map_zero, ← LinearMap.comp_apply D.φ D.ψ, ← resBall_one_zero, LinearMap.sum_apply, map_sum]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  have hi0 : PadicInt.toZModPow 1 (0 : ℤ_[p]) ≠ PadicInt.toZModPow 1 (i : ℤ_[p]) := by
+    obtain ⟨hi1, hip⟩ := Finset.mem_Ico.mp hi
+    rw [map_zero, map_natCast, ne_comm, Ne, ZMod.natCast_eq_zero_iff, pow_one]
+    exact fun h ↦ (Nat.eq_zero_of_dvd_of_lt h hip ▸ hi1 : 1 ≤ 0).not_gt Nat.one_pos
+  rw [← LinearMap.comp_apply, resBall_comp_resBall]
+  simp only [hi0, ↓reduceIte, LinearMap.zero_apply]
+
 section AddCommGroup
 
 variable {M : Type*} [AddCommGroup M] [Module R M] (D : MirabolicPhiPsiModule p R M)
@@ -341,12 +365,6 @@ theorem sum_Ico_resBall_one :
   rw [pow_one, Finset.sum_range_eq_add_Ico _ (Fact.out : p.Prime).pos, Nat.cast_zero,
     resBall_one_zero] at h
   rw [← h, add_sub_cancel_left]
-
-/-- **The image of `Res_{ℤ_pˣ} = id - φ ψ` is the kernel of `ψ`.** -/
-theorem range_sum_Ico_resBall_one :
-    LinearMap.range (∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p])) = LinearMap.ker D.ψ := by
-  rw [sum_Ico_resBall_one]
-  exact (LinearMap.ker_eq_range_of_comp_eq_id D.ψ_comp_φ).symm
 
 end AddCommGroup
 
@@ -390,7 +408,8 @@ theorem range_toBoxtimesQp : LinearMap.range D.toBoxtimesQp = D.boxtimesZp :=
 /-- An element of `M ⊠ ℚ_p` lies in `M ⊠ ℤ_p` exactly when its coordinates are `xₙ = φⁿ x₀`. -/
 theorem mem_boxtimesZp_iff {x : D.boxtimesQp} :
     x ∈ D.boxtimesZp ↔ ∀ n, (x : ℕ → M) n = (D.φ ^ n) ((x : ℕ → M) 0) := by
-  refine ⟨?_, fun h ↦ ⟨(x : ℕ → M) 0, Subtype.ext (funext fun n ↦ (h n).symm)⟩⟩
+  refine ⟨?_, fun h ↦ ⟨(x : ℕ → M) 0, Subtype.ext (funext fun n ↦ by
+    simpa only [coe_toBoxtimesQp_apply] using (h n).symm)⟩⟩
   rintro ⟨z, rfl⟩ n
   simp
 
@@ -426,14 +445,6 @@ theorem resZp_comp_resZp : D.resZp ∘ₗ D.resZp = D.resZp :=
 @[simp]
 theorem resZp_resZp_apply (x : D.boxtimesQp) : D.resZp (D.resZp x) = D.resZp x :=
   LinearMap.congr_fun D.resZp_comp_resZp x
-
-/-- **The image of `Res_{ℤ_p}` is `M ⊠ ℤ_p`.** -/
-theorem range_resZp : LinearMap.range D.resZp = D.boxtimesZp :=
-  D.isProj_resZp.range
-
-/-- `Res_{ℤ_p}` fixes exactly the elements of `M ⊠ ℤ_p`. -/
-theorem resZp_eq_self_iff {x : D.boxtimesQp} : D.resZp x = x ↔ x ∈ D.boxtimesZp :=
-  D.isProj_resZp.mem_iff_map_id.symm
 
 /-- `Res_{ℤ_p}` commutes with `P(ℤ_p)`. -/
 theorem resZp_boxtimesRep_map (h : AffineGroup ℤ_[p]) (x : D.boxtimesQp) :
