@@ -23,28 +23,26 @@ namespace TauCeti.Examples.ContourMap
 
 open Equiv PlaneTree CombinatorialMap
 
-/-- The map on two darts with rotation `σ` and one edge. -/
-def oneEdge (σ : Perm (Fin 2)) : CombinatorialMap (Fin (2 * 1)) where
-  σ := σ
-  α := swap 0 1
-  α_involutive := by unfold Function.Involutive; decide
-  α_free := by decide
-
-/-- The contour map of the plane tree with one edge is the single edge. -/
-theorem isContourMap_oneEdge : (node () [leaf ()]).IsContourMap (oneEdge 1) where
+/-- The single edge is the contour map of the plane tree with one edge. -/
+theorem isContourMap_singleEdge : (node () [leaf ()]).IsContourMap
+    (ofFacePerm (finRotate (2 * 1))
+      (swap 0 1) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)) where
   size_eq := by simp
-  facePerm_eq := by ext i; fin_cases i <;> simp [oneEdge]
-  contourAddr_α i := by fin_cases i <;> simp [oneEdge, contourAddr_def]
+  facePerm_eq := by rw [facePerm_ofFacePerm]
+  contourAddr_α i := by
+    rw [ofFacePerm_α]
+    fin_cases i <;> simp [contourAddr_def]
 
-example : (oneEdge 1).IsTree := isContourMap_oneEdge.isTree one_ne_zero
+/-- The single edge is a tree. -/
+example : (ofFacePerm (finRotate (2 * 1))
+    (swap 0 1) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)).IsTree :=
+  isContourMap_singleEdge.isTree one_ne_zero
 
 /-- The loop has two faces, so it is not a tree. -/
-example : ¬ (oneEdge (swap 0 1)).IsTree := by
+example : ¬ (ofFacePerm (1 : Perm (Fin 2))
+    (swap 0 1) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)).IsTree := by
   intro h
-  have hface : (oneEdge (swap 0 1)).facePerm = 1 := by
-    ext i
-    fin_cases i <;> simp [oneEdge]
-  simpa [faceCount_def, hface, orbitCount_one] using h.faceCount_eq_one
+  simpa [faceCount_def, orbitCount_one] using h.faceCount_eq_one
 
 /-- The path with two edges, rooted at one end. -/
 def path : CombinatorialMap (Fin (2 * 2)) :=

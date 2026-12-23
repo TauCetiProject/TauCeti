@@ -61,8 +61,8 @@ a ribbon graph to the cartographic group of a map.
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
   `TauCeti.CombinatorialMap.eulerChar_le_two_mul_card_connectedComponent`.
 * `TauCeti.CombinatorialMap.isConnected_of_faceCount_eq_one`: a map with one face is connected.
-* `TauCeti.CombinatorialMap.IsConnected.vertexCount_le_edgeCount_add_one`: a connected map has
-  `V ≤ E + 1`.
+* `TauCeti.CombinatorialMap.IsConnected.vertexCount_le_edgeCount_add_one`: a connected map on
+  finitely many darts has `V ≤ E + 1`.
 * `TauCeti.CombinatorialMap.isPlanar_iff_genus_eq_zero`: a map is planar iff it is connected of
   genus `0`.
 
@@ -246,13 +246,7 @@ variable {M}
 theorem IsConnected.eulerChar_le_two (hM : M.IsConnected) : M.eulerChar ≤ 2 :=
   ((M.isConnected_toPermutationTriple_iff _).2 hM).eulerChar_le_two
 
-variable (M) in
-/-- A map with at least one dart has at least one face. -/
-theorem faceCount_pos [Nonempty D] : 0 < M.faceCount := by
-  rw [faceCount_def]
-  exact M.facePerm.orbitCount_pos
-
-/-- A connected map has at most one vertex more than edges. -/
+/-- A connected map on finitely many darts has at most one vertex more than edges. -/
 theorem IsConnected.vertexCount_le_edgeCount_add_one (hM : M.IsConnected) :
     M.vertexCount ≤ M.edgeCount + 1 := by
   have hχ := hM.eulerChar_le_two

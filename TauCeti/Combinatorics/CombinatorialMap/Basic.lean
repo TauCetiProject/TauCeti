@@ -298,6 +298,12 @@ infinite. -/
 theorem natCard_face : Nat.card M.Face = M.faceCount := by
   rw [faceCount_def, orbitCount_def]
 
+/-- A map with at least one dart and finitely many faces has at least one face. -/
+theorem faceCount_pos [Nonempty D] [Finite M.Face] : 0 < M.faceCount := by
+  have : Nonempty M.Face := .map M.faceOf inferInstance
+  rw [← M.natCard_face]
+  exact Nat.card_pos
+
 /-- **Every edge has two darts.** If `D` is infinite, then both sides are `0`. -/
 theorem two_mul_edgeCount : 2 * M.edgeCount = Nat.card D := by
   rw [edgeCount_def]

@@ -20,14 +20,14 @@ edge once in each direction. Take these steps as darts: the dart `i : Fin (2 * n
 address `t.contourAddr i` to the address `t.contourAddr (i + 1)`. The edge involution sends a step
 to the step that crosses the same edge in the opposite direction, and the face permutation sends a
 step to the next one, cyclically. This is the *contour map* of `t`: it is `t` drawn in the plane,
-with the walk following the boundary of its single face. For `n ≠ 0`, the dart `0` is the step from
-the root to its first child.
+and for `n ≠ 0` the walk follows the boundary of its single face, starting with the dart `0`, the
+step from the root to its first child.
 
-For `n ≠ 0` the contour map is a tree. Its vertices are those of `t`: two darts start at the same
-vertex of the map iff they start at the same address. An unlabelled plane tree is determined by its
-contour map, and the contour maps are exactly the trees on `Fin (2 * n)` whose face permutation is
-`finRotate (2 * n)`. The plane tree with one vertex has the map with no dart as contour map, which
-is not a tree since it has no face.
+An unlabelled plane tree is determined by its contour map. For `n ≠ 0` the contour map is a tree,
+and its vertices are those of `t`: two darts start at the same vertex of the map iff they start at
+the same address. Still for `n ≠ 0`, the contour maps are exactly the trees on `Fin (2 * n)` whose
+face permutation is `finRotate (2 * n)`. The plane tree with one vertex has the map with no dart as
+contour map, which is not a tree since it has no face.
 
 The edge involution is the planar matching of the closed tree walk of `t`
 (`TauCeti.PlaneTree.IsContourMap.α_eq_toPlanarMatching`).
@@ -42,15 +42,15 @@ The edge involution is the planar matching of the closed tree walk of `t`
 ## Main statements
 
 * `TauCeti.PlaneTree.existsUnique_isContourMap`: a plane tree has exactly one contour map.
-* `TauCeti.PlaneTree.IsContourMap.isTree`: this map is a tree.
+* `TauCeti.PlaneTree.IsContourMap.isTree`: for `n ≠ 0`, this map is a tree.
 * `TauCeti.PlaneTree.IsContourMap.vertexOf_eq_vertexOf_iff`,
-  `TauCeti.PlaneTree.IsContourMap.vertexDegree_eq`: its vertices are the vertices of the plane tree,
-  with their numbers of neighbours as degrees.
+  `TauCeti.PlaneTree.IsContourMap.vertexDegree_eq`: for `n ≠ 0`, its vertices are the vertices of
+  the plane tree, with their numbers of neighbours as degrees.
 * `TauCeti.PlaneTree.IsContourMap.left_unique`: a contour map determines the unlabelled plane tree.
 * `TauCeti.CombinatorialMap.IsTree.exists_isContourMap`: a tree with face permutation
   `finRotate (2 * n)` is a contour map.
-* `TauCeti.CombinatorialMap.natCard_isTree_and_facePerm_eq_finRotate`: there are `catalan n` such
-  trees.
+* `TauCeti.CombinatorialMap.natCard_isTree_and_facePerm_eq_finRotate`: for `n ≠ 0`, there are
+  `catalan n` such trees.
 
 ## References
 
@@ -156,8 +156,9 @@ theorem isTree (h : t.IsContourMap T) (hn : n ≠ 0) : T.IsTree :=
     (by rw [h.ncard_range hn]; omega)
 
 /-- **The vertices of the contour map are the vertices of the plane tree**: two darts start at the
-same vertex of the map iff they start at the same address. Every vertex of the plane tree is the
-address of a dart by `TauCeti.PlaneTree.range_contourAddr`. -/
+same vertex of the map iff they start at the same address. For `n ≠ 0`, every vertex of the plane
+tree is the address of a dart by `TauCeti.PlaneTree.range_contourAddr`. For `n = 0` the map has no
+dart, so it has no vertex, while the plane tree has one. -/
 theorem vertexOf_eq_vertexOf_iff (h : t.IsContourMap T) {i j : Fin (2 * n)} :
     T.vertexOf i = T.vertexOf j ↔ t.contourAddr i = t.contourAddr j := by
   have hn : n ≠ 0 := by have := i.isLt; omega

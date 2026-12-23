@@ -10,9 +10,9 @@ public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 /-!
 # Trees among combinatorial maps
 
-A combinatorial map is a *tree* when it is planar with one face. Euler's inequality says that a
-connected map has at most one vertex more than edges. It is a tree exactly when it has one vertex
-more than edges.
+All maps in this file have finitely many darts. Such a combinatorial map is a *tree* when it is
+planar with one face. Euler's inequality says that a connected map has at most one vertex more than
+edges. It is a tree exactly when it has one vertex more than edges.
 
 This gives a criterion to recognize a tree: a connected map with `n` edges is a tree if some
 function on its darts is invariant under the rotation and takes at least `n + 1` values. It applies
@@ -42,13 +42,14 @@ namespace CombinatorialMap
 variable {D : Type*} [Finite D] {M : CombinatorialMap D}
 
 variable (M) in
-/-- A combinatorial map is a *tree* when it is planar with one face. -/
+/-- A combinatorial map on finitely many darts is a *tree* when it is planar with one face. -/
 def IsTree : Prop := M.IsPlanar ∧ M.faceCount = 1
 
 /-- A map is a tree iff it is planar with one face. -/
 theorem isTree_iff : M.IsTree ↔ M.IsPlanar ∧ M.faceCount = 1 := Iff.rfl
 
-/-- A map is a tree iff it is connected and has one vertex more than edges. -/
+/-- A map on finitely many darts is a tree iff it is connected and has one vertex more than edges.
+-/
 theorem isTree_iff_vertexCount_eq :
     M.IsTree ↔ M.IsConnected ∧ M.vertexCount = M.edgeCount + 1 := by
   rw [isTree_iff, isPlanar_iff, and_assoc]
@@ -69,8 +70,9 @@ theorem IsTree.faceCount_eq_one (h : M.IsTree) : M.faceCount = 1 := h.2
 theorem IsTree.vertexCount_eq (h : M.IsTree) : M.vertexCount = M.edgeCount + 1 :=
   (isTree_iff_vertexCount_eq.1 h).2
 
-/-- **Recognizing a tree.** If a function on the darts of a connected map is invariant under the
-rotation and has more values than the map has edges, then the map is a tree. -/
+/-- **Recognizing a tree.** If a function on the darts of a connected map with finitely many darts
+is invariant under the rotation and has more values than the map has edges, then the map is a tree.
+-/
 theorem isTree_of_edgeCount_lt_ncard_range {X : Type*} {f : D → X} (h : M.IsConnected)
     (hf : ∀ d, f (M.σ d) = f d) (hcard : M.edgeCount < (Set.range f).ncard) : M.IsTree :=
   isTree_iff_vertexCount_eq.2 ⟨h, le_antisymm h.vertexCount_le_edgeCount_add_one
