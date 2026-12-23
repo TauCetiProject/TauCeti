@@ -114,7 +114,8 @@ theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn
       ∀ (R' : Type u) [CommRing R'] [Algebra R R'] (Y : Scheme.{u}) [Y.Over (Spec (.of R'))]
         (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
-        Function.Bijective (cohomologyBaseChange H.toCommSq (sectionDivisorLineBundle hs n).obj 0) := by
+        Function.Bijective
+          (cohomologyBaseChange H.toCommSq (sectionDivisorLineBundle hs n).obj 0) := by
   set L := sectionDivisorLineBundle hs n
   have hvan (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))

@@ -255,7 +255,8 @@ theorem exists_basis_lifting_cohomology_closedFiber {ι : Type*}
         b.map e.symm i := congr_fun hv i
     rw [TensorProduct.mk_apply, Module.Basis.map_apply, LinearEquiv.eq_symm_apply, he,
       LinearEquiv.ofBijective_apply] at h'
-    exact ((one_smul _ _).symm.trans (cohomologyBaseChange_tmul H.toCommSq M 0 1 (v i)).symm).trans h'
+    exact ((one_smul _ _).symm.trans
+      (cohomologyBaseChange_tmul H.toCommSq M 0 1 (v i)).symm).trans h'
   obtain ⟨b', hb⟩ := exists_basis_of_cohomology_closedFiber H M h v b hp
   exact ⟨b', fun i ↦ hb i ▸ hp i⟩
 

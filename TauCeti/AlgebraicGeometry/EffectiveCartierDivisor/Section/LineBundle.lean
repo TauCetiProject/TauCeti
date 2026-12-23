@@ -157,7 +157,8 @@ theorem exists_section_nonvanishingLocus_pullback_sectionDivisorLineBundle
   set L := (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1) with hLdef
   have hL : LineBundleClass.mk hD'.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
     rw [hLdef, ← LineBundleClass.pullback_mk, mk_sectionDivisorLineBundle_eq_inv_pow, pow_one,
-      LineBundleClass.pullback_inv, inv_inv, hD.isEffectiveCartier.pullback_mk_toInvertibleSheaf hD']
+      LineBundleClass.pullback_inv, inv_inv,
+      hD.isEffectiveCartier.pullback_mk_toInvertibleSheaf hD']
   -- The canonical section: its zero ideal is the pulled-back ideal of the image of `s`.
   obtain ⟨z, hz⟩ := L.exists_zeroIdealSheaf_eq hD' hL
   have hlocus : L.obj.nonvanishingLocus z = g ⁻¹ᵁ s.ker.support.compl := by
