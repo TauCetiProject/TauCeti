@@ -34,6 +34,9 @@ upper half-plane `ℂ₊` with
   of a sequence passes to its pointwise limit.
 * `TauCeti.MemUpperHalfPlaneHardy.rpow_norm_le`: the **point bound**
   `|F(z)|^p ≤ 2 ‖F‖_p^p / (π Im z)` for `F ∈ H^p(ℂ₊)`, `0 < p < ∞` and `z ∈ ℂ₊`.
+* `TauCeti.MemUpperHalfPlaneHardy.differentiableOn_add_mul_I`,
+  `TauCeti.MemUpperHalfPlaneHardy.norm_add_mul_I_le`: a positive vertical translate of an `H^p`
+  function is holomorphic and bounded on the closed upper half-plane.
 * `TauCeti.not_memUpperHalfPlaneHardy_const`: a nonzero constant is in no `H^p(ℂ₊)`, `0 < p < ∞`.
 
 The point bound: for `0 < r < Im z`, the sub-mean-value inequality for `|F|^p` on the disc
@@ -246,6 +249,30 @@ theorem MemUpperHalfPlaneHardy.rpow_norm_le {p : ℝ} (hp : 0 < p)
   refine ge_of_tendsto hlim ?_
   filter_upwards [Ioo_mem_nhdsLT hz] with r hr
   exact rpow_norm_le_of_lt hp hF hr.1 hr.2
+
+/-- A positive vertical translate of a Hardy function is holomorphic on the closed upper
+half-plane. -/
+theorem MemUpperHalfPlaneHardy.differentiableOn_add_mul_I (hF : MemUpperHalfPlaneHardy p F) {s : ℝ}
+    (hs : 0 < s) : DifferentiableOn ℂ (fun w ↦ F (w + s * I)) {w | 0 ≤ w.im} :=
+  hF.differentiableOn.comp (differentiableOn_id.add_const _) fun w (hw : 0 ≤ w.im) ↦ by
+    simpa [upperHalfPlaneSet] using add_pos_of_nonneg_of_pos hw hs
+
+/-- A positive vertical translate of a Hardy function is bounded on the closed upper half-plane:
+`|F(w + is)| ≤ (2 ‖F‖_p^p / (π s))^{1/p}` for `0 < p < ∞`. -/
+theorem MemUpperHalfPlaneHardy.norm_add_mul_I_le (hF : MemUpperHalfPlaneHardy p F) (hp : 0 < p)
+    (hp_top : p ≠ ∞) {s : ℝ} (hs : 0 < s) {w : ℂ} (hw : 0 ≤ w.im) :
+    ‖F (w + s * I)‖ ≤
+      (2 * (upperHalfPlaneHardyNorm p F).toReal ^ p.toReal / (π * s)) ^ p.toReal⁻¹ := by
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp.ne' hp_top
+  have him : (w + s * I).im = w.im + s := by simp
+  have hb := MemUpperHalfPlaneHardy.rpow_norm_le (p := p.toReal) hr
+    (by rwa [ENNReal.ofReal_toReal hp_top]) (z := w + s * I) (by rw [him]; positivity)
+  rw [ENNReal.ofReal_toReal hp_top, him] at hb
+  rw [← Real.rpow_le_rpow_iff (norm_nonneg _) (by positivity) hr,
+    Real.rpow_inv_rpow (by positivity) hr.ne']
+  refine hb.trans (div_le_div_of_nonneg_left (by positivity) (by positivity) ?_)
+  gcongr
+  exact le_add_of_nonneg_left hw
 
 /-! ### Checks -/
 

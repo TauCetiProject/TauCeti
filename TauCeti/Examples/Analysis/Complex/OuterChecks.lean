@@ -344,9 +344,8 @@ theorem integral_log_one_add_sq_div_one_add_sq :
 `FG = -i/(z + i)` lies in `H²(ℂ₊)`. -/
 theorem memUpperHalfPlaneHardy_two_inv_sq_mul_upperHalfPlaneOuter :
     MemUpperHalfPlaneHardy 2 (fun z ↦ ((z + I) ^ 2)⁻¹ * upperHalfPlaneOuter logNormAddI z) := by
-  have hF : MemUpperHalfPlaneHardy 2 fun z : ℂ ↦ (z + I)⁻¹ := by
-    simpa using memUpperHalfPlaneHardy_two_inv_sub (a := -I) (by simp)
-  refine (memUpperHalfPlaneHardy_congr fun z hz ↦ ?_).2 (hF.const_smul (-I))
+  refine (memUpperHalfPlaneHardy_congr fun z hz ↦ ?_).2
+    (TauCeti.memUpperHalfPlaneHardy_two_inv_add_I.const_smul (-I))
   have hz0 : z + I ≠ 0 := add_I_ne_zero_of_im_nonneg hz.le
   simp only [upperHalfPlaneOuter_logNormAddI hz, Pi.smul_apply, smul_eq_mul]
   field_simp

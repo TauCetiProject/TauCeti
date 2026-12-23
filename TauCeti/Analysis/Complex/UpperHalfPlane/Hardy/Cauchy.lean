@@ -39,6 +39,8 @@ holomorphic function on `ℂ₊` that is `O(1 / |z - a|)` is in `H²(ℂ₊)`.
 
 ## Main results
 
+* `TauCeti.memUpperHalfPlaneHardy_two_inv_sub`: the Cauchy kernel `z ↦ 1 / (z - w)` is in `H²(ℂ₊)`
+  for `w` in the lower half-plane.
 * `TauCeti.norm_integral_div_ofReal_sub_le`: `|∫ f(x) / (x - w) dx| ≤ √(π / |Im w|) ‖f‖₂`.
 * `TauCeti.differentiableOn_integral_div_ofReal_sub`: the Cauchy integral of `f ∈ L²` is
   holomorphic off the real axis.
@@ -48,8 +50,6 @@ holomorphic function on `ℂ₊` that is `O(1 / |z - a|)` is in `H²(ℂ₊)`.
   `TauCeti.MemUpperHalfPlaneHardy.integral_div_ofReal_sub_conj_eq_zero`: the Cauchy formula
   for `H²(ℂ₊)`.
 * `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`: `|F(z)|² ≤ ‖F‖² / (4π Im z)` for `F ∈ H²(ℂ₊)`.
-* `TauCeti.memUpperHalfPlaneHardy_two_inv_sub`: the Cauchy kernel of a point of the lower half-plane
-  is in `H²(ℂ₊)`.
 * `TauCeti.MemUpperHalfPlaneHardy.of_norm_mul_sub_le`: a holomorphic function on `ℂ₊` that is
   `O(1 / |z - a|)`, for some `a` in the lower half-plane, is in `H²(ℂ₊)`.
 
@@ -68,6 +68,28 @@ namespace TauCeti
 open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
 variable {f : ℝ → ℂ} {F : ℂ → ℂ} {w z : ℂ}
+
+/-! ### The Cauchy kernel -/
+
+/-- **The Cauchy kernel is in `H²(ℂ₊)`**: for `w` in the lower half-plane, `z ↦ 1 / (z - w)` is
+square integrable on horizontal lines, uniformly in the height. -/
+theorem memUpperHalfPlaneHardy_two_inv_sub (hw : w.im < 0) :
+    MemUpperHalfPlaneHardy 2 fun z ↦ (z - w)⁻¹ := by
+  refine .of_eLpNorm_le (C := ENNReal.ofReal √(π / |w.im|)) (fun z (hz : 0 < z.im) ↦ ?_)
+    ENNReal.ofReal_lt_top fun y hy ↦ ?_
+  · have hzw : z - w ≠ 0 := sub_ne_zero.2 fun h ↦ (hw.trans hz).ne (congrArg im h).symm
+    exact ((differentiableAt_id.sub_const w).inv hzw).differentiableWithinAt
+  · have him : (w - y * I).im = w.im - y := by simp
+    have h := eLpNorm_inv_ofReal_sub (w := w - y * I) (by rw [him]; linarith)
+    simp_rw [sub_sub_eq_add_sub] at h
+    rw [h, him, abs_of_neg hw, abs_of_neg (by linarith)]
+    gcongr
+    · exact neg_pos.2 hw
+    · exact sub_le_self _ hy.le
+
+/-- The function `z ↦ 1 / (z + i)` is in `H²(ℂ₊)`. -/
+theorem memUpperHalfPlaneHardy_two_inv_add_I : MemUpperHalfPlaneHardy 2 fun z ↦ (z + I)⁻¹ := by
+  simpa using memUpperHalfPlaneHardy_two_inv_sub (w := -I) (by simp)
 
 /-! ### Cauchy integrals of square-integrable functions -/
 
@@ -271,21 +293,7 @@ theorem norm_sq_le (hF : MemUpperHalfPlaneHardy 2 F) (hz : 0 < z.im) :
 
 end MemUpperHalfPlaneHardy
 
-/-! ### The Cauchy kernel in `H²(ℂ₊)` -/
-
-/-- For `a` in the lower half-plane, the Cauchy kernel `z ↦ 1 / (z - a)` is in `H²(ℂ₊)`. -/
-theorem memUpperHalfPlaneHardy_two_inv_sub {a : ℂ} (ha : a.im < 0) :
-    MemUpperHalfPlaneHardy 2 fun z ↦ (z - a)⁻¹ := by
-  refine .of_eLpNorm_le (C := ENNReal.ofReal √(π / |a.im|)) (fun z hz ↦ ?_)
-    ENNReal.ofReal_lt_top fun y hy ↦ ?_
-  · have : z - a ≠ 0 := sub_ne_zero.2 fun h ↦ (ha.trans hz).ne (congrArg im h.symm)
-    exact ((differentiableAt_id.sub_const a).inv this).differentiableWithinAt
-  · have him : (a - y * I).im = a.im - y := by simp
-    have h := eLpNorm_inv_ofReal_sub (w := a - y * I) (by rw [him]; linarith)
-    simp_rw [sub_sub_eq_add_sub] at h
-    rw [h, him, abs_of_neg ha, abs_of_neg (by linarith)]
-    refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
-    exact div_le_div_of_nonneg_left Real.pi_pos.le (by linarith) (by linarith)
+/-! ### A decay criterion for `H²(ℂ₊)` -/
 
 /-- **A decay criterion for `H²(ℂ₊)`**: a function `F` holomorphic on `ℂ₊` with `|F(z) (z - a)| ≤ C`
 there, for some `a` in the lower half-plane, is in `H²(ℂ₊)`. -/
