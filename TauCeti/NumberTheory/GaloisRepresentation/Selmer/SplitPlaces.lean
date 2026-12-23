@@ -80,17 +80,18 @@ variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGrou
 /-- The chosen places `A_v` above the finite places `v ∣ N`, as places carrying a local
 condition. -/
 def levelSelmerPlaces : Set (SelmerPlace K Ω (levelPlaces N T)) :=
-  {i | ∃ v : levelPlaces N T, (N : 𝓞 K) ∈ v.val.asIdeal ∧ i = .ofMem v}
+  SelmerPlace.ofMem '' {v : levelPlaces N T | (N : 𝓞 K) ∈ v.val.asIdeal}
 
-/-- The complex conjugations, as places carrying a local condition. -/
-def conjSelmerPlaces : Set (SelmerPlace K Ω (levelPlaces N T)) :=
+/-- The complex conjugations, as places carrying a local condition, for any set `S` of finite
+places. -/
+def conjSelmerPlaces {S : Set (HeightOneSpectrum (𝓞 K))} : Set (SelmerPlace K Ω S) :=
   {i | ∃ c hc, i = .ofConj c hc}
 
 theorem mem_levelSelmerPlaces_iff {i : SelmerPlace K Ω (levelPlaces N T)} :
-    i ∈ levelSelmerPlaces ↔ ∃ v : levelPlaces N T, (N : 𝓞 K) ∈ v.val.asIdeal ∧ i = .ofMem v :=
-  Iff.rfl
+    i ∈ levelSelmerPlaces ↔ ∃ v : levelPlaces N T, (N : 𝓞 K) ∈ v.val.asIdeal ∧ i = .ofMem v := by
+  simp only [levelSelmerPlaces, Set.mem_image, Set.mem_ofPred_eq, eq_comm]
 
-theorem mem_conjSelmerPlaces_iff {i : SelmerPlace K Ω (levelPlaces N T)} :
+theorem mem_conjSelmerPlaces_iff {S : Set (HeightOneSpectrum (𝓞 K))} {i : SelmerPlace K Ω S} :
     i ∈ conjSelmerPlaces ↔ ∃ c hc, i = .ofConj c hc :=
   Iff.rfl
 
@@ -112,6 +113,20 @@ def splitDualSelmerStructure :
       fun _ ↦ M :=
   (unramifiedSelmerStructure M A fun _ ↦ ⊥).relaxedAt (levelSelmerPlaces ∪ conjSelmerPlaces)
 
+/-- `F_ι` is `𝓛` (unramified outside `S`, everything at `S`) made strict at the places `A_v` with
+`v ∣ N`. -/
+theorem splitSelmerStructure_def :
+    splitSelmerStructure M N T A =
+      (unramifiedSelmerStructure M A fun _ ↦ ⊤).strictAt levelSelmerPlaces :=
+  (rfl)
+
+/-- `F_ι^⊥` is `𝓛` (unramified outside `S`, `0` at `S`) relaxed at the places `A_v` with `v ∣ N`
+and at the complex conjugations. -/
+theorem splitDualSelmerStructure_def :
+    splitDualSelmerStructure M N T A =
+      (unramifiedSelmerStructure M A fun _ ↦ ⊥).relaxedAt (levelSelmerPlaces ∪ conjSelmerPlaces) :=
+  (rfl)
+
 variable {M A}
 
 /-- The place `A_v` lies in `levelSelmerPlaces` exactly when `v ∣ N`. -/
@@ -119,12 +134,26 @@ variable {M A}
 theorem ofMem_mem_levelSelmerPlaces_iff {v : levelPlaces N T} :
     (.ofMem v : SelmerPlace K Ω (levelPlaces N T)) ∈ levelSelmerPlaces ↔
       (N : 𝓞 K) ∈ v.val.asIdeal := by
-  refine ⟨?_, fun hv ↦ ⟨v, hv, rfl⟩⟩
-  rintro ⟨w, hw, h⟩
-  cases h
-  exact hw
+  -- `SelmerPlace.ofMem` is injective, so `A_v` is in the image exactly when `v` is in the set
+  exact Function.Injective.mem_set_image (f := SelmerPlace.ofMem) fun _ _ h ↦
+    SelmerPlace.ofMem.inj h
 
 /-! ### The local conditions of `F_ι` -/
+
+/-- The group homomorphisms of `F_ι` are the inclusions of the local groups. -/
+@[simp]
+theorem splitSelmerStructure_groupHom (i : SelmerPlace K Ω (levelPlaces N T)) :
+    (splitSelmerStructure M N T A).groupHom i =
+      ContinuousMonoidHom.subgroupSubtype (i.localSubgroup A) := by
+  rw [splitSelmerStructure_def, SelmerStructure.strictAt_groupHom,
+    unramifiedSelmerStructure_groupHom]
+
+/-- The coefficient homomorphisms of `F_ι` are the identity of `M`. -/
+@[simp]
+theorem splitSelmerStructure_coeffHom (i : SelmerPlace K Ω (levelPlaces N T)) :
+    (splitSelmerStructure M N T A).coeffHom i = AddMonoidHom.id M := by
+  rw [splitSelmerStructure_def, SelmerStructure.strictAt_coeffHom,
+    unramifiedSelmerStructure_coeffHom]
 
 /-- The localisation maps of `F_ι` are the restrictions to the local groups. -/
 @[simp]
@@ -187,16 +216,26 @@ theorem mem_selmerGroup_splitSelmerStructure_iff {x : H1 (Ω ≃ₐ[K] Ω) M} :
   rw [splitSelmerStructure, SelmerStructure.mem_selmerGroup_strictAt_iff,
     ← selmerStructure_empty, mem_selmerGroup_selmerStructure_iff]
   simp only [selmerStructure_localization, AddSubgroup.mem_top, implies_true,
-    Set.mem_empty_iff_false, not_false_eq_true, forall_const, true_and]
-  refine ⟨fun ⟨⟨hB, hc⟩, hN⟩ ↦ ⟨fun v hv ↦ ?_, hB, hc⟩, fun ⟨hN, hB, hc⟩ ↦ ⟨⟨hB, hc⟩, ?_⟩⟩
-  · have h₁ := hN (.ofMem v) (ofMem_mem_levelSelmerPlaces_iff.2 hv)
-    dsimp only [SelmerPlace.localSubgroup_ofMem] at h₁
-    exact h₁
-  · rintro _ ⟨v, hv, rfl⟩
-    dsimp only [SelmerPlace.localSubgroup_ofMem]
-    exact hN v hv
+    Set.mem_empty_iff_false, not_false_eq_true, forall_const, true_and, levelSelmerPlaces,
+    Set.forall_mem_image, Set.mem_ofPred_eq, SelmerPlace.localSubgroup_ofMem]
+  exact and_comm
 
 /-! ### The local conditions of `F_ι^⊥` -/
+
+/-- The group homomorphisms of `F_ι^⊥` are the inclusions of the local groups. -/
+@[simp]
+theorem splitDualSelmerStructure_groupHom (i : SelmerPlace K Ω (levelPlaces N T)) :
+    (splitDualSelmerStructure M N T A).groupHom i =
+      ContinuousMonoidHom.subgroupSubtype (i.localSubgroup A) := by
+  rw [splitDualSelmerStructure_def, SelmerStructure.relaxedAt_groupHom,
+    unramifiedSelmerStructure_groupHom]
+
+/-- The coefficient homomorphisms of `F_ι^⊥` are the identity of `M`. -/
+@[simp]
+theorem splitDualSelmerStructure_coeffHom (i : SelmerPlace K Ω (levelPlaces N T)) :
+    (splitDualSelmerStructure M N T A).coeffHom i = AddMonoidHom.id M := by
+  rw [splitDualSelmerStructure_def, SelmerStructure.relaxedAt_coeffHom,
+    unramifiedSelmerStructure_coeffHom]
 
 /-- The localisation maps of `F_ι^⊥` are the restrictions to the local groups. -/
 @[simp]
