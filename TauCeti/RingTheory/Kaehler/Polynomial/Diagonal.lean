@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.PolynomialAlgebra
+import TauCeti.RingTheory.Kaehler.Diagonal
 
 /-!
 # The diagonal ideal of a polynomial algebra
@@ -82,14 +83,9 @@ ideal `(X)` of `R[X][X]`. -/
 theorem map_kaehlerIdeal_polynomialTensorTaylorEquiv :
     (KaehlerDifferential.ideal R R[X]).map (polynomialTensorTaylorEquiv R :
       R[X] ⊗[R] R[X] →+* R[X][X]) = Ideal.span {(X : R[X][X])} := by
-  apply le_antisymm
-  · rw [Ideal.map_le_iff_le_comap]
-    intro z hz
-    rw [Ideal.mem_comap, Ideal.mem_span_singleton, X_dvd_iff, RingHom.coe_coe,
-      coeff_zero_polynomialTensorTaylorEquiv]
-    exact RingHom.mem_ker.1 hz
-  · rw [Ideal.span_singleton_le_iff_mem, ← polynomialTensorTaylorEquiv_diag_X R]
-    exact Ideal.mem_map_of_mem _ (KaehlerDifferential.one_smul_sub_smul_one_mem_ideal R X)
+  rw [KaehlerDifferential.ideal_eq_span_of_adjoin_eq_top adjoin_X, Set.image_singleton,
+    Ideal.map_span, Set.image_singleton, ← Ideal.span_singleton_neg, ← map_neg, neg_sub,
+    RingHom.coe_coe, polynomialTensorTaylorEquiv_diag_X]
 
 theorem map_kaehlerIdeal_pow_polynomialTensorTaylorEquiv (m : ℕ) :
     ((KaehlerDifferential.ideal R R[X]) ^ (m + 1)).map (polynomialTensorTaylorEquiv R :

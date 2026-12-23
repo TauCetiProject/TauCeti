@@ -412,6 +412,16 @@ theorem liftEquiv_symm_apply {m : ℕ} (D : differentialOperators R A M N m) :
     (liftEquiv R A M N m).symm D = lift D :=
   (rfl)
 
+@[simp]
+theorem liftEquiv_lift {m : ℕ} (D : differentialOperators R A M N m) :
+    liftEquiv R A M N m (lift D) = D :=
+  (liftEquiv R A M N m).apply_symm_apply D
+
+@[simp]
+theorem lift_liftEquiv {m : ℕ} (f : PrincipalParts R A M m →ₗ[A] N) :
+    lift (liftEquiv R A M N m f) = f :=
+  (liftEquiv R A M N m).symm_apply_apply f
+
 /-- Uniqueness of the `A`-linear factorization of a differential operator through `jet`. -/
 theorem eq_lift_of_comp_jet {m : ℕ} {f : PrincipalParts R A M m →ₗ[A] N}
     (D : differentialOperators R A M N m)
@@ -456,10 +466,12 @@ theorem mapAlgebra_jet (fM : M →ₗ[A] M_B) (m : ℕ) (x : M) :
 
 /-- Functoriality of `mapAlgebra` along a composite `A → B → C` of algebra maps. -/
 theorem mapAlgebra_comp {C M_C : Type*} [CommRing C] [Algebra R C] [Algebra A C] [Algebra B C]
-    [IsScalarTower R A C] [IsScalarTower R B C] [IsScalarTower A B C]
+    [IsScalarTower R B C] [IsScalarTower A B C]
     [AddCommMonoid M_C] [Module R M_C] [Module A M_C] [Module B M_C] [Module C M_C]
-    [IsScalarTower A B M_C] [IsScalarTower A C M_C] [IsScalarTower B C M_C]
-    [IsScalarTower R C M_C] (gM : M_B →ₗ[B] M_C) (fM : M →ₗ[A] M_B) (m : ℕ) :
+    [IsScalarTower A C M_C] [IsScalarTower B C M_C] [IsScalarTower R C M_C]
+    (gM : M_B →ₗ[B] M_C) (fM : M →ₗ[A] M_B) (m : ℕ) :
+    haveI := IsScalarTower.to₁₂₄ R A B C
+    haveI := IsScalarTower.to₁₂₄ A B C M_C
     mapAlgebra R C (gM.restrictScalars A ∘ₗ fM) m =
       (mapAlgebra R C gM m).restrictScalars A ∘ₗ mapAlgebra R B fM m := by
   ext x
@@ -474,6 +486,11 @@ def map (φ : M →ₗ[A] M') (m : ℕ) : PrincipalParts R A M m →ₗ[A] Princ
   mapAlgebra R A φ m
 
 variable {R}
+
+/-- For `B = A`, functoriality along the algebra map is functoriality in the module. -/
+@[simp]
+theorem mapAlgebra_eq_map (φ : M →ₗ[A] M') (m : ℕ) : mapAlgebra R A φ m = map R φ m :=
+  (rfl)
 
 @[simp]
 theorem map_jet (φ : M →ₗ[A] M') (m : ℕ) (x : M) :
@@ -788,15 +805,13 @@ theorem lift_comp {N O : Type*} [AddCommGroup N] [Module R N] [Module A N] [IsSc
   ext x
   simp
 
-/-- Additive splitting of `comul` on the increment `jet (m + n) (a • x) - a • jet (m + n) x`: its
-image under `comul` is the sum of the inner increment `jet m (jet n (a • x) - a • jet n x)` and the
-outer increment `smulCommutator R a (jet m) (jet n x)`. For `M = A` and `x = 1` this splits the
-infinitesimal coordinate increment `jet (m + n) a - a • jet (m + n) 1`. -/
-theorem comul_jet_smul_sub_smul_jet (m n : ℕ) (a : A) (x : M) :
-    comul R A M m n (jet R A M (m + n) (a • x) - a • jet R A M (m + n) x) =
-      jet R A (PrincipalParts R A M n) m (jet R A M n (a • x) - a • jet R A M n x) +
-        smulCommutator R a (jet R A (PrincipalParts R A M n) m) (jet R A M n x) := by
-  simp [smulCommutator_apply_apply]
+-- For `M = A`, `comul` sends the coordinate increment `t = jet a - a • jet 1` to `t₁ + t₂`, the sum
+-- of the increments of the outer and of the inner jet.
+example (m n : ℕ) (a : A) :
+    comul R A A m n (jet R A A (m + n) a - a • jet R A A (m + n) 1) =
+      (jet R A _ m (a • jet R A A n 1) - a • jet R A _ m (jet R A A n 1)) +
+        jet R A _ m (jet R A A n a - a • jet R A A n 1) := by
+  simp
 
 end Comul
 
