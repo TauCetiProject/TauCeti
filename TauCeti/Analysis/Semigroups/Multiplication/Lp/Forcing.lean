@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.CauchyProblem.Inhomogeneous
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Basic
 public import TauCeti.Analysis.ODE.ScalarLinear.Forcing
+public import TauCeti.MeasureTheory.Function.Lp.SequenceValued.Truncation
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued.Integral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SequenceValued
@@ -142,8 +143,9 @@ private theorem scalar_lintegral_energy_le_of_memLp {T : ℝ}
     (spectralMode_lintegral_energy_le_of_memLp (a := 0) (c := 0)
       (lambda i).coe_nonneg (hF.eval_lp i))
 
-private theorem responseCoeff_eq_zero_of_ae_support
-    {T t : ℝ} {F : ℝ → ℓ²(iota, ℝ)} {s : Set iota}
+/-- The scalar response vanishes outside the almost everywhere support of the forcing. -/
+theorem responseCoeff_eq_zero_of_ae_support {p : ℝ≥0∞}
+    {T t : ℝ} {F : ℝ → lp (fun _ : iota ↦ ℝ) p} {s : Set iota}
     (hsupp : ∀ᵐ r ∂volume.restrict (Ioc 0 T), ∀ i ∉ s, F r i = 0)
     (lambda : iota → NNReal) (ht : t ∈ Icc (0 : ℝ) T) {i : iota} (hi : i ∉ s) :
     responseCoeff lambda F t i = 0 := by
@@ -408,6 +410,20 @@ theorem DiagonalHeat.responseCoeff_eq_duhamel_apply {p : ℝ≥0∞} [Fact (1 �
         F t) i := by
   rw [responseCoeff_def, spectralMode_eq_exp_mul_add_integral, mul_zero, zero_add,
     ContractionSemigroup.ofLpMultiplication_duhamel_apply hp m ht hF]
+
+/-- The response to a forcing supported on a finite coordinate set vanishes outside that
+set at every interval time. -/
+theorem DiagonalHeat.duhamel_apply_eq_zero_of_coordinateTruncation_eq_self [DecidableEq iota]
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : p ≠ ∞) {T : ℝ}
+    (m : iota → ℝ≥0) (s : Finset iota) (F : Lp ℓ^p(iota, ℝ) q (volume.restrict (Ioc 0 T)))
+    (hF : Lp.coordinateTruncation s F = F) {t : ℝ} (ht : t ∈ Icc 0 T) {i : iota} (hi : i ∉ s) :
+    ((ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup.duhamel F t) i =
+      0 := by
+  have hint : IntegrableOn F (Ioc 0 T) := (Lp.memLp F).integrable Fact.out
+  rw [← DiagonalHeat.responseCoeff_eq_duhamel_apply hp m ht.1
+    (hint.mono_set (Ioc_subset_Ioc le_rfl ht.2)) i]
+  exact DiagonalHeat.responseCoeff_eq_zero_of_ae_support
+    ((Lp.coordinateTruncation_eq_self_iff s F).mp hF) m ht hi
 
 private theorem responseState_eq_duhamel (m : iota → ℝ≥0)
     {T : ℝ} {F : ℝ → ℓ²(iota, ℝ)} (hF : MemLp F 2 (volume.restrict (Ioc 0 T))) :

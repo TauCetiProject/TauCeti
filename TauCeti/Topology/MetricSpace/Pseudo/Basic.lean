@@ -15,6 +15,9 @@ import TauCeti.Topology.EMetricSpace.Basic
 /-!
 # Convergence, Cauchy and separation criteria from distance bounds
 
+Convergence of a net to a point transfers to another net when each error of the first net
+eventually bounds the errors of the second (`TauCeti.tendsto_atTop_of_dist_le`).
+
 A family of functions into a pseudometric space whose distance to a limit function on `s` is
 eventually bounded by a quantity tending to `0` converges uniformly on `s`
 (`TauCeti.tendstoUniformlyOn_of_dist_le`). Likewise, an eventually vanishing uniform bound on the
@@ -48,6 +51,17 @@ open scoped Uniformity
 
 variable {ι α β : Type*} [PseudoMetricSpace β] {l : Filter ι} {F : ι → α → β} {f : α → β}
   {s : Set α} {u : ι → ℝ}
+
+/-- If `g` tends to `x` and each error `dist (g i) x` bounds the errors of `f` from index
+`c i` onward, then `f` also tends to `x`. The nets may have different index types. -/
+theorem tendsto_atTop_of_dist_le {I J E : Type*} [Preorder I] [Preorder J]
+    [IsDirectedOrder I] [Nonempty I] [PseudoMetricSpace E]
+    (f : J → E) (g : I → E) (x : E) (c : I → J)
+    (hg : Tendsto g atTop (𝓝 x)) (h : ∀ i j, c i ≤ j → dist (f j) x ≤ dist (g i) x) :
+    Tendsto f atTop (𝓝 x) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨i, hi⟩ := eventually_atTop.mp (Metric.tendsto_nhds.1 hg ε hε)
+  exact (eventually_ge_atTop (c i)).mono fun j hj ↦ (h i j hj).trans_lt (hi i le_rfl)
 
 /-- A family dominated in pairwise distance by a Cauchy family is Cauchy along the same filter. -/
 theorem _root_.Cauchy.map_of_dist_le {γ : Type*} [PseudoMetricSpace γ] {f : ι → β} {g : ι → γ}
