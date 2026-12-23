@@ -90,7 +90,11 @@ structure ReductiveCartanDatum (I : ModelWithCorners ℝ E H) (G : Type*) [Topol
   form_apply_self_pos_of_mem_cartanP {X : LeftInvariantDerivation I G}
     (hX : X ∈ toCartanInvolution.differential.cartanP) (h0 : X ≠ 0) : 0 < form X X
 
-attribute [simp] ReductiveCartanDatum.form_Ad ReductiveCartanDatum.form_differential
+-- High priority, so that `simp` tries these before the formulas for the form of a particular datum,
+-- such as `ReductiveCartanDatum.form_ofTraceForm_apply`. The second is used before simplifying
+-- subterms, since for a particular datum `simp` rewrites the `toCartanInvolution` in `dθ`.
+attribute [simp high] ReductiveCartanDatum.form_Ad
+attribute [simp↓ high] ReductiveCartanDatum.form_differential
 
 namespace ReductiveCartanDatum
 
@@ -152,9 +156,10 @@ theorem innerForm_Ad_of_mem_fixedSubgroup {k : G} (hk : k ∈ D.fixedSubgroup)
   LieEquiv.twistedForm_map_map_of_commute (D.form_Ad k) (fun Z ↦ by
     rw [ContinuousMulEquiv.lieEquiv_Ad, D.mem_fixedSubgroup.1 hk]) X Y
 
--- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`.
+-- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`, and
+-- before simplifying subterms, as for `ReductiveCartanDatum.form_differential`.
 /-- `B_θ` is invariant under `dθ`. -/
-@[simp high]
+@[simp↓ high]
 theorem innerForm_differential (X Y : LeftInvariantDerivation I G) :
     D.innerForm (D.differential X) (D.differential Y) = D.innerForm X Y :=
   LieEquiv.twistedForm_map_map D.form_differential X Y

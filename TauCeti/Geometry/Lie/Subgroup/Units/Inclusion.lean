@@ -14,9 +14,10 @@ Let `R` be a finite-dimensional real normed algebra and `G` a subgroup of `Rˣ` 
 for its subspace topology, for example a closed subgroup with the Lie group structure of the
 closed-subgroup theorem. The differential of the inclusion `G → Rˣ` is a homomorphism of Lie
 algebras `Subgroup.lieInclusion` from the Lie algebra of `G` to `R`, characterized by
-`exp (dι X) = exp X` (`Subgroup.exp_lieInclusion`). It is injective, and its image is
-`Subgroup.linearLieSubalgebra`, the set of `x : R` with `exp (t x) ∈ G` for all real `t`, so it
-identifies the intrinsic Lie algebra of `G` with this Lie algebra of elements of `R`
+`exp (dι X) = exp X` (`Subgroup.coe_lieExp`, and
+`ContinuousMonoidHom.unitsLieMap_apply_eq_of_lieExp` for uniqueness). It is injective, and its
+image is `Subgroup.linearLieSubalgebra`, the set of `x : R` with `exp (t x) ∈ G` for all real `t`,
+so it identifies the intrinsic Lie algebra of `G` with this Lie algebra of elements of `R`
 (`Subgroup.linearLieEquiv`). Under this identification `Ad g` is conjugation by `g`
 (`Subgroup.lieInclusion_Ad`).
 
@@ -68,10 +69,12 @@ theorem lieInclusion_apply (X : LeftInvariantDerivation I G) :
       (ContinuousMonoidHom.lieMap (ContinuousMonoidHom.subgroupSubtype G) X) :=
   ContinuousMonoidHom.unitsLieMap_apply _ X
 
-/-- `exp (dι X) = exp X`, for the exponential of `R` on the left and that of `G` on the right. -/
-theorem exp_lieInclusion (X : LeftInvariantDerivation I G) :
-    NormedSpace.exp (G.lieInclusion I X) = ((lieExp X : G) : Rˣ) :=
-  ContinuousMonoidHom.exp_unitsLieMap _ X
+/-- **The exponential of `G` in `R` is the exponential of `R`**: `exp X = exp (dι X)`, for the
+exponential of `G` on the left and that of `R` on the right. -/
+@[simp]
+theorem coe_lieExp (X : LeftInvariantDerivation I G) :
+    (((lieExp X : G) : Rˣ) : R) = NormedSpace.exp (G.lieInclusion I X) :=
+  (ContinuousMonoidHom.exp_unitsLieMap (ContinuousMonoidHom.subgroupSubtype G) X).symm
 
 /-- `exp (t dι X) = exp (t X)`. -/
 theorem exp_smul_lieInclusion (t : ℝ) (X : LeftInvariantDerivation I G) :

@@ -70,6 +70,7 @@ end ContMDiffMonoidMorphism
 
 /-- **Naturality of the adjoint action.** For a continuous homomorphism `f : G → K` of Lie groups,
 `df (Ad g X) = Ad (f g) (df X)`. -/
+@[simp]
 theorem ContinuousMonoidHom.lieMap_Ad (f : G →ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
     lieMap (I := I) (I' := I') f (Ad (I := I) g X) =
       Ad (I := I') (f g) (lieMap (I := I) (I' := I') f X) := by
@@ -84,6 +85,7 @@ theorem ContinuousMonoidHom.lieMap_Ad (f : G →ₜ* K) (g : G) (X : LeftInvaria
 
 /-- For an automorphism `θ` of a Lie group, `dθ (Ad g X) = Ad (θ g) (dθ X)`; more generally for an
 isomorphism of Lie groups. -/
+@[simp]
 theorem ContinuousMulEquiv.lieEquiv_Ad (e : G ≃ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
     e.lieEquiv I I' (Ad (I := I) g X) = Ad (I := I') (e g) (e.lieEquiv I I' X) := by
   rw [lieEquiv_apply, lieEquiv_apply]

@@ -26,16 +26,15 @@ scalars, includes empty matrices, and permits repeated diagonal entries.
 
 The Lie algebra is read in matrices through the differential of the inclusion
 (`Subgroup.lieInclusion`), whose range is the set of upper-triangular matrices with real diagonal.
+The native exponential becomes the matrix exponential under the inclusion (`Subgroup.coe_lieExp`).
 
 The inclusion formulas allow arbitrary finite linearly ordered indices; the recursive global
 coordinates use `Fin n`.
 
 ## Main results
 
-* `unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff` and
-  `mem_linearLieSubalgebra_posUpperTriangularGroup_iff`: the Lie algebra of the group consists of
+* `mem_linearLieSubalgebra_posUpperTriangularGroup_iff`: the Lie algebra of the group consists of
   the upper-triangular matrices with real diagonal.
-* `coe_lieExp_posUpperTriangular`: comparison of native and matrix exponentials.
 * `posUpperTriangularLog` and `lieInclusion_posUpperTriangularLog`:
   the native logarithm and its matrix coordinates.
 * `lieExp_posUpperTriangularLog`, `posUpperTriangularLog_lieExp` and
@@ -73,17 +72,13 @@ variable (ι : Type*) [Fintype ι] [LinearOrder ι] {𝕜 : Type*} [RCLike 𝕜]
 
 local notation "Mat" => Matrix ι ι 𝕜
 local notation "AN" => posUpperTriangularGroup ι 𝕜
-local notation "Model" => LieSubalgebra.toSubmodule
-  (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Mat)) AN)
-local notation "Alg" => LeftInvariantDerivation 𝓘(ℝ, Model) AN
-local notation "matrixEquiv" => unitsLieAlgebraLieEquiv (R := Mat)
 
-/-- In unit matrix coordinates, the Lie algebra of the positive triangular subgroup consists
-exactly of upper-triangular matrices with real diagonal. -/
-theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff (A : Mat) :
-    (matrixEquiv).symm A ∈ lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Mat)) AN ↔
-      A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff]
+/-- The Lie algebra of the positive triangular group in matrices consists exactly of the
+upper-triangular matrices with real diagonal. -/
+@[simp]
+theorem mem_linearLieSubalgebra_posUpperTriangularGroup_iff (A : Mat) :
+    A ∈ Subgroup.linearLieSubalgebra AN ↔ A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 := by
+  rw [Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem]
   constructor
   · intro h
     have hc (t : ℝ) := PosUpperTriangularGroup.mem_iff.mp (h t)
@@ -108,20 +103,6 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangu
       (blockTriangularSubalgebra ℝ 𝕜 id).smul_mem hA t
     refine ⟨ht.exp, fun i ↦ ht.exp_apply_diag_pos i ?_⟩
     simp only [Matrix.smul_apply, RCLike.smul_im, hreal, mul_zero]
-
-/-- The Lie algebra of the positive triangular group in matrices consists exactly of the
-upper-triangular matrices with real diagonal. -/
-@[simp]
-theorem mem_linearLieSubalgebra_posUpperTriangularGroup_iff (A : Mat) :
-    A ∈ Subgroup.linearLieSubalgebra AN ↔ A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 :=
-  Subgroup.mem_linearLieSubalgebra.trans
-    (unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff ι A)
-
-/-- The native Lie exponential becomes the ordinary matrix exponential under inclusion. -/
-@[simp]
-theorem coe_lieExp_posUpperTriangular (X : Alg) :
-    (((lieExp X : AN) : GL ι 𝕜) : Mat) = exp (Subgroup.lieInclusion 𝓘(ℝ, Model) AN X) :=
-  (Subgroup.exp_lieInclusion X).symm
 
 end Inclusion
 
@@ -159,7 +140,7 @@ theorem lieExp_posUpperTriangular_injective : Function.Injective (lieExp : Alg �
   intro X Y h
   apply Subgroup.lieInclusion_injective
   have he : exp (inclusionMap X) = exp (inclusionMap Y) := by
-    rw [← coe_lieExp_posUpperTriangular, ← coe_lieExp_posUpperTriangular, h]
+    rw [← Subgroup.coe_lieExp, ← Subgroup.coe_lieExp, h]
   exact (Matrix.bijOn_exp_upperTriangular_realDiagonal n).injOn
     ((mem_linearLieSubalgebra_posUpperTriangularGroup_iff (Fin n) _).mp
       (Subgroup.lieInclusion_mem_linearLieSubalgebra X))
@@ -171,7 +152,7 @@ theorem lieExp_posUpperTriangular_injective : Function.Injective (lieExp : Alg �
 theorem lieExp_posUpperTriangularLog (g : AN) : lieExp (posUpperTriangularLog n g) = g := by
   apply Subtype.ext
   apply Units.ext
-  rw [coe_lieExp_posUpperTriangular, lieInclusion_posUpperTriangularLog]
+  rw [Subgroup.coe_lieExp, lieInclusion_posUpperTriangularLog]
   have hg := PosUpperTriangularGroup.mem_iff.mp g.property
   exact Matrix.exp_triangularLog hg.1 (fun i ↦ (RCLike.pos_iff.mp (hg.2 i)).2)
     (fun i ↦ (RCLike.pos_iff.mp (hg.2 i)).1)

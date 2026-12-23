@@ -65,7 +65,9 @@ theorem traceForm_apply (f : G →ₜ* GL m ℝ) (X Y : LeftInvariantDerivation 
 theorem isSymm_traceForm (f : G →ₜ* GL m ℝ) : (f.traceForm I).IsSymm :=
   (traceBilinForm_isSymm ℝ m).compl₁₂ _
 
+-- High priority, so that `simp` tries this before unfolding the form with `traceForm_apply`.
 /-- The trace form is invariant under the adjoint action of `G`. -/
+@[simp high]
 theorem traceForm_Ad (f : G →ₜ* GL m ℝ) (g : G) (X Y : LeftInvariantDerivation I G) :
     f.traceForm I (Ad (I := I) g X) (Ad (I := I) g Y) = f.traceForm I X Y := by
   rw [traceForm_apply, traceForm_apply, unitsLieMap_Ad, unitsLieMap_Ad,

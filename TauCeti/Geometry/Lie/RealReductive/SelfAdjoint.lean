@@ -182,7 +182,7 @@ private theorem cartanHomeomorphOfIsClosed_symm_eq (g : G) :
   rw [Homeomorph.symm_apply_eq]
   refine Subtype.ext (Units.ext ?_)
   rw [val_cartanHomeomorphOfIsClosed_apply, coe_unitarySubgroupSubgroupOfEquiv_apply,
-    exp_lieInclusion, ← Units.val_mul, ← coe_mul,
+    ← coe_lieExp, ← Units.val_mul, ← coe_mul,
     ← CartanInvolution.cartanHomeomorph_apply, hp, Homeomorph.apply_symm_apply]
 
 /-- **The two polar decompositions agree, compact factor**: the `K`-coordinate of `g` in the Cartan

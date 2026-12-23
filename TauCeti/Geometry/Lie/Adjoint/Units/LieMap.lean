@@ -30,6 +30,10 @@ No smoothness of `f` is assumed, since continuous homomorphisms of Lie groups ar
 ## Main results
 
 * `ContinuousMonoidHom.exp_unitsLieMap`: `exp (df X) = f (exp X)`.
+* `ContinuousMonoidHom.unitsLieMap_apply_eq_of_lieExp`: `df` is the only real-linear map with this
+  property.
+* `ContinuousMonoidHom.unitsLieMap_comp`: `d(f ∘ h) = df ∘ dh` for a continuous homomorphism `h` of
+  Lie groups.
 * `ContinuousMonoidHom.unitsLieMap_Ad`: `df (Ad g X) = f g * df X * (f g)⁻¹`.
 * `ContinuousMonoidHom.unitsLieMap_eq_apply_of_forall_eq`: `df' = φ ∘ df` if `f' = φ ∘ f` for a
   homomorphism of algebras `φ`.
@@ -88,6 +92,27 @@ theorem exp_smul_unitsLieMap [T2Space G] (f : G →ₜ* Rˣ) (t : ℝ)
     (X : LeftInvariantDerivation I G) :
     NormedSpace.exp (t • f.unitsLieMap I X) = (f (lieExp (t • X)) : R) := by
   rw [← exp_unitsLieMap, map_smul]
+
+/-- **The differential of `f : G → Rˣ` is determined by the exponential.** A real-linear map
+`φ : 𝔤 → R` with `exp (φ X) = f (exp X)` for every `X` is the differential of `f`. -/
+theorem unitsLieMap_apply_eq_of_lieExp [T2Space G] (f : G →ₜ* Rˣ)
+    (φ : LeftInvariantDerivation I G →ₗ[ℝ] R)
+    (h : ∀ X, NormedSpace.exp (φ X) = (f (lieExp X) : R)) (X : LeftInvariantDerivation I G) :
+    f.unitsLieMap I X = φ X := by
+  rw [unitsLieMap_apply, ← LinearEquiv.eq_symm_apply]
+  refine lieMap_apply_eq_of_lieExp f (unitsLieAlgebraEquiv.symm.toLinearMap ∘ₗ φ) (fun Y ↦ ?_) X
+  refine Units.ext ?_
+  rw [lieExp_eq_expUnit, expUnit_coe, ← h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply]
+
+/-- **Functoriality in the group.** The differential of `f ∘ h`, for a continuous homomorphism
+`h : G' → G` of Lie groups, is `df ∘ dh`. -/
+theorem unitsLieMap_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [FiniteDimensional ℝ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+    (f : G →ₜ* Rˣ) (h : G' →ₜ* G) (X : LeftInvariantDerivation I' G') :
+    (f.comp h).unitsLieMap I' X = f.unitsLieMap I (lieMap (I := I') (I' := I) h X) := by
+  rw [unitsLieMap_apply, unitsLieMap_apply, lieMap_comp (I' := I), LieHom.comp_apply]
 
 /-- **The differential of `f : G → Rˣ` carries `Ad g` to conjugation by `f g`.** -/
 @[simp]
