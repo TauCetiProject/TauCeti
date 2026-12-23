@@ -53,8 +53,8 @@ open MvPolynomial
 
 variable {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 
-/-- The Dunkl pairing `[p, q]_k = (p(D) q)(0)`: the constant coefficient of `p`, evaluated at the
-Dunkl operators of multiplicity `k`, applied to `q`. -/
+/-- The Dunkl pairing `[p, q]_k = (p(D) q)(0)`: evaluate `p` at the Dunkl operators of
+multiplicity `k`, apply the resulting operator to `q`, and take the constant coefficient. -/
 noncomputable def dunklPairing (k : R) : LinearMap.BilinForm R (MvPolynomial σ R) :=
   LinearMap.mk₂ R (fun p q ↦ constantCoeff (aevalDunkl k p q))
     (fun p p' q ↦ by simp) (fun c p q ↦ by simp)

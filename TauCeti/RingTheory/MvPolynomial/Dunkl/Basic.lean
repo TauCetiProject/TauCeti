@@ -348,7 +348,7 @@ theorem dunkl_mul_of_rename_eq (k : R) (i : σ) {g : MvPolynomial σ R}
   ring
 
 /-- A Dunkl operator maps homogeneous polynomials of degree `n` to homogeneous polynomials of
-degree `n - 1`; it kills constants. -/
+degree `n - 1`. (That it kills constants is `dunkl_C`.) -/
 theorem dunkl_isHomogeneous (k : R) (i : σ) {n : ℕ} {f : MvPolynomial σ R}
     (hf : f.IsHomogeneous n) : (dunkl k i f).IsHomogeneous (n - 1) := by
   cases n with
