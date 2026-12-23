@@ -31,6 +31,7 @@ four-point condition satisfied by real trees.
 
 ## Main results
 
+* `IsometryEquiv.isRealTree_iff`: being a real tree is invariant under isometric equivalence.
 * `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every metric
   space, an isometry `f : [0, d(a, b)] → T` from `a` to `b` sends `s` to the point of
   `treeSegment a b` at distance `s` from `a`.
@@ -52,6 +53,8 @@ four-point condition satisfied by real trees.
   `d(a, b) = d(ρ, a) + d(ρ, b) - 2 d(ρ, c)`.
 * `TauCeti.fourPointCondition_iff_gromovProduct`: the four-point condition says
   `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for Gromov products.
+* `TauCeti.FourPointCondition.of_isometry`: the four-point condition passes to isometrically
+  embedded spaces.
 * `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
   condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
@@ -108,6 +111,39 @@ structure IsRealTree (T : Type*) [MetricSpace T] : Prop where
     (f : Icc (0 : ℝ) (dist a b) → T) (hf : Isometry f)
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) : range q = range f
+
+/-- A metric space isometric to a real tree is a real tree. -/
+theorem IsRealTree.of_isometryEquiv {X : Type*} [MetricSpace X] (hT : IsRealTree T)
+    (e : T ≃ᵢ X) : IsRealTree X where
+  nonempty := hT.nonempty.map e
+  existsUnique_isometry a b := by
+    -- the interval `[0, d(a, b)]` is only propositionally that of the preimages of `a` and `b`
+    have key (d : ℝ) (h0 : 0 ≤ d) (hd : dist (e.symm a) (e.symm b) = d) :
+        ∃! f : Icc (0 : ℝ) d → T, Isometry f ∧ f ⟨0, left_mem_Icc.2 h0⟩ = e.symm a ∧
+          f ⟨d, right_mem_Icc.2 h0⟩ = e.symm b := by
+      subst hd
+      exact hT.existsUnique_isometry _ _
+    obtain ⟨f, ⟨hf, hf0, hf1⟩, huniq⟩ := key _ dist_nonneg (e.symm.dist_eq a b)
+    refine ⟨e ∘ f, ⟨e.isometry.comp hf, by simp [hf0], by simp [hf1]⟩, fun g ⟨hg, hg0, hg1⟩ => ?_⟩
+    rw [← huniq (e.symm ∘ g) ⟨e.symm.isometry.comp hg, by simp [hg0], by simp [hg1]⟩]
+    ext s
+    simp
+  range_eq_of_injective a b q hq f hf hf0 hf1 := by
+    have key (d : ℝ) (h0 : 0 ≤ d) (hd : dist (e.symm a) (e.symm b) = d) (g : Icc (0 : ℝ) d → T)
+        (hg : Isometry g) (hg0 : g ⟨0, left_mem_Icc.2 h0⟩ = e.symm a)
+        (hg1 : g ⟨d, right_mem_Icc.2 h0⟩ = e.symm b) :
+        range (q.map e.symm.continuous) = range g := by
+      subst hd
+      exact hT.range_eq_of_injective _ _ _ (e.symm.injective.comp hq) g hg hg0 hg1
+    have h := key _ dist_nonneg (e.symm.dist_eq a b) (e.symm ∘ f) (e.symm.isometry.comp hf)
+      (by simp [hf0]) (by simp [hf1])
+    rw [Path.map_coe, range_comp, range_comp] at h
+    exact e.symm.injective.image_injective h
+
+/-- Being a real tree is invariant under isometric equivalence. -/
+theorem _root_.IsometryEquiv.isRealTree_iff {X : Type*} [MetricSpace X] (e : T ≃ᵢ X) :
+    IsRealTree T ↔ IsRealTree X :=
+  ⟨fun h => h.of_isometryEquiv e, fun h => h.of_isometryEquiv e.symm⟩
 
 /-- The points between `a` and `b`, those `x` with `d(a, x) + d(x, b) = d(a, b)`; in a real tree
 this is the segment `[[a, b]]`. -/
@@ -266,6 +302,13 @@ theorem fourPointCondition_iff_gromovProduct {X : Type*} [PseudoMetricSpace X] :
     · left; linarith
 
 namespace FourPointCondition
+
+/-- The four-point condition passes to a space that embeds isometrically, in particular to every
+subspace. -/
+theorem of_isometry {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    (h : FourPointCondition Y) {f : X → Y} (hf : Isometry f) : FourPointCondition X where
+  dist_add_dist_le_max x y z w := by
+    simpa only [hf.dist_eq] using h.dist_add_dist_le_max (f x) (f y) (f z) (f w)
 
 variable (h : FourPointCondition T)
 include h
