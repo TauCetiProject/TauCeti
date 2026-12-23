@@ -191,10 +191,11 @@ variable {l m n R : Type*} [CommSemiring R]
 
 /-- The entrywise formal derivative of a matrix of power series. -/
 noncomputable def formalDeriv (T : Matrix m n R⟦X⟧) : Matrix m n R⟦X⟧ :=
-  T.map fun f ↦ d⁄dX f
+  T.map d⁄dX
 
 /-- The derivative is taken entry by entry. -/
-theorem formalDeriv_def (T : Matrix m n R⟦X⟧) : T.formalDeriv = T.map fun f ↦ d⁄dX f :=
+theorem formalDeriv_eq_map_derivative (T : Matrix m n R⟦X⟧) :
+    T.formalDeriv = T.map d⁄dX :=
   (rfl)
 
 /-- The entries of the derivative are the derivatives of the entries. -/
@@ -241,11 +242,6 @@ theorem formalDeriv_smul (f : R⟦X⟧) (T : Matrix m n R⟦X⟧) :
 theorem formalDeriv_mul [Fintype m] (T : Matrix l m R⟦X⟧) (U : Matrix m n R⟦X⟧) :
     (T * U).formalDeriv = T.formalDeriv * U + T * U.formalDeriv :=
   Derivation.map_matrix_mul d⁄dX T U
-
-/-- The coefficient matrices of the derivative: `(T′)ₖ = (k + 1) Tₖ₊₁`. -/
-theorem map_coeff_formalDeriv (T : Matrix m n R⟦X⟧) (k : ℕ) :
-    T.formalDeriv.map (coeff k) = (k + 1) • T.map (coeff (k + 1)) :=
-  map_coeff_map_derivative T k
 
 end CommSemiring
 

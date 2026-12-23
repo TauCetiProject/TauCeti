@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 
 /-!
 # Block matrix identities
@@ -376,6 +377,49 @@ public theorem toBlock_mul_of_mul_eq_zero {n p : Type*} [Fintype n] [AddCommMono
   exact (Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
     (fun j hj ↦ h i j k i.property (fun hq ↦ hj ⟨⟨j, hq⟩, rfl⟩) k.property)
     (fun _ ↦ rfl)).symm
+
+section BlockProducts
+
+variable {n o κ : Type*} [Fintype n] {p : n → κ}
+
+/-- If `M` is block diagonal for the partition `p`, the block of `M * Λ` with rows labelled `a`
+and columns selected by `q` is the diagonal block `a` of `M` times that block of `Λ`. -/
+public theorem toBlock_mul_of_forall_ne_apply_eq_zero_left [NonUnitalNonAssocSemiring R]
+    [DecidableEq κ] {M : Matrix n n R} {Λ : Matrix n o R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (a : κ) (q : o → Prop) :
+    (M * Λ).toBlock (p · = a) q = M.toSquareBlock p a * Λ.toBlock (p · = a) q := by
+  refine toBlock_mul_of_mul_eq_zero M Λ _ (p · = a) q fun i j _ hi hj _ ↦ ?_
+  rw [hM i j (hi.trans_ne (Ne.symm hj)), zero_mul]
+
+/-- If `M` is block diagonal for the partition `p`, the block of `Λ * M` with rows selected by `q`
+and columns labelled `b` is the corresponding block of `Λ` times the diagonal block `b` of `M`. -/
+public theorem toBlock_mul_of_forall_ne_apply_eq_zero_right [NonUnitalNonAssocSemiring R]
+    [DecidableEq κ] {M : Matrix n n R} {Λ : Matrix o n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (q : o → Prop) (b : κ) :
+    (Λ * M).toBlock q (p · = b) = Λ.toBlock q (p · = b) * M.toSquareBlock p b := by
+  refine toBlock_mul_of_mul_eq_zero Λ M q (p · = b) _ fun _ i j _ hi hj ↦ ?_
+  rw [hM i j (fun h ↦ hi (h.trans hj)), mul_zero]
+
+/-- If `M` is block diagonal and `Λ` vanishes on the diagonal blocks of the partition `p`, then
+so does the commutator `M * Λ - Λ * M`. -/
+public theorem mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero [NonUnitalNonAssocRing R]
+    {M Λ : Matrix n n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (hΛ : ∀ i j, p i = p j → Λ i j = 0) {i j : n} (hij : p i = p j) : (M * Λ - Λ * M) i j = 0 := by
+  classical
+  have hM' := blockDiagonalPart_eq_self hM
+  have hΛ' : Λ.blockDiagonalPart p = 0 := by
+    ext a b
+    by_cases hab : p a = p b
+    · simp [hab, hΛ a b hab]
+    · simp [hab]
+  have h₁ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_left hM' Λ
+  have h₂ := blockDiagonalPart_mul_of_blockDiagonalPart_eq_right hM' Λ
+  rw [hΛ', Matrix.mul_zero] at h₁
+  rw [hΛ', Matrix.zero_mul] at h₂
+  rw [Matrix.sub_apply, sub_eq_zero]
+  simpa [hij] using Matrix.ext_iff.mpr (h₁.trans h₂.symm) i j
+
+end BlockProducts
 
 /-- Multiplication on both sides by matrices supported on the diagonal blocks restricts to
 multiplication by their respective diagonal blocks. -/

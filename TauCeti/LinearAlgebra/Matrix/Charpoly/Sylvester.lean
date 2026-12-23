@@ -14,6 +14,8 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Bilinear
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
@@ -43,8 +45,6 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
 * `Matrix.isUnit_mulLeft_sub_mulRight_of_isCoprime`,
   `Matrix.existsUnique_mul_sub_mul_eq_of_isCoprime`: Sylvester's theorem for matrices with
   coprime characteristic polynomials, the second for rectangular solutions.
-* `Matrix.aeval_mulLeftLinearMap`, `Matrix.aeval_mulRightLinearMap`: polynomials in left and right
-  multiplication by a square matrix on rectangular matrices.
 * `Matrix.existsUnique_mul_sub_mul_eq_of_isAlgClosed`: the same over an algebraically closed
   field, for matrices without a common eigenvalue.
 * `Matrix.existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero`: Sylvester's theorem for the
@@ -70,28 +70,6 @@ public section
 open Polynomial
 
 namespace Matrix
-
-section Bilinear
-
-variable {R l m : Type*} [CommSemiring R]
-
-/-- Evaluating a polynomial at left multiplication by a square matrix `Y` on `l × m` matrices
-gives left multiplication by its value at `Y`. -/
-@[simp]
-theorem aeval_mulLeftLinearMap [Fintype l] [DecidableEq l] (Y : Matrix l l R) (p : R[X]) :
-    aeval (mulLeftLinearMap m R Y) p = mulLeftLinearMap m R (aeval Y p) := by
-  ext Λ : 1
-  simp [aeval_eq_sum_range, Matrix.sum_mul]
-
-/-- Evaluating a polynomial at right multiplication by a square matrix `X` on `l × m` matrices
-gives right multiplication by its value at `X`. -/
-@[simp]
-theorem aeval_mulRightLinearMap [Fintype m] [DecidableEq m] (X : Matrix m m R) (p : R[X]) :
-    aeval (mulRightLinearMap l R X) p = mulRightLinearMap l R (aeval X p) := by
-  ext Λ : 1
-  simp [aeval_eq_sum_range, Matrix.mul_sum]
-
-end Bilinear
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
@@ -153,47 +131,6 @@ theorem existsUnique_mul_sub_mul_eq_of_isAlgClosed {K : Type*} [Field K] [IsAlgC
 
 end Rectangular
 
-section BlockProducts
-
-variable {R n o κ : Type*} [Fintype n] {p : n → κ}
-
-/-- If `M` is block diagonal for the partition `p`, the block of `M * Λ` with rows labelled `a`
-and columns selected by `q` is the diagonal block `a` of `M` times that block of `Λ`. -/
-theorem toBlock_mul_of_forall_ne_apply_eq_zero_left [NonUnitalNonAssocSemiring R]
-    [DecidableEq κ] {M : Matrix n n R} {Λ : Matrix n o R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
-    (a : κ) (q : o → Prop) :
-    (M * Λ).toBlock (p · = a) q = M.toSquareBlock p a * Λ.toBlock (p · = a) q := by
-  refine toBlock_mul_of_mul_eq_zero M Λ _ (p · = a) q fun i j _ hi hj _ ↦ ?_
-  rw [hM i j (hi.trans_ne (Ne.symm hj)), zero_mul]
-
-/-- If `M` is block diagonal for the partition `p`, the block of `Λ * M` with rows selected by `q`
-and columns labelled `b` is the corresponding block of `Λ` times the diagonal block `b` of `M`. -/
-theorem toBlock_mul_of_forall_ne_apply_eq_zero_right [NonUnitalNonAssocSemiring R]
-    [DecidableEq κ] {M : Matrix n n R} {Λ : Matrix o n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
-    (q : o → Prop) (b : κ) :
-    (Λ * M).toBlock q (p · = b) = Λ.toBlock q (p · = b) * M.toSquareBlock p b := by
-  refine toBlock_mul_of_mul_eq_zero Λ M q (p · = b) _ fun _ i j _ hi hj ↦ ?_
-  rw [hM i j (fun h ↦ hi (h.trans hj)), mul_zero]
-
-/-- If `M` is block diagonal and `Λ` vanishes on the diagonal blocks of the partition `p`, then
-so does the commutator `M * Λ - Λ * M`. -/
-theorem mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero [NonUnitalNonAssocRing R]
-    {M Λ : Matrix n n R} (hM : ∀ i j, p i ≠ p j → M i j = 0)
-    (hΛ : ∀ i j, p i = p j → Λ i j = 0) {i j : n} (hij : p i = p j) : (M * Λ - Λ * M) i j = 0 := by
-  have h₁ : (M * Λ) i j = 0 := by
-    refine (Matrix.mul_apply ..).trans (Finset.sum_eq_zero fun l _ ↦ ?_)
-    by_cases hl : p i = p l
-    · rw [hΛ l j (hl ▸ hij), mul_zero]
-    · rw [hM i l hl, zero_mul]
-  have h₂ : (Λ * M) i j = 0 := by
-    refine (Matrix.mul_apply ..).trans (Finset.sum_eq_zero fun l _ ↦ ?_)
-    by_cases hl : p l = p j
-    · rw [hΛ i l (hij.trans hl.symm), zero_mul]
-    · rw [hM l j hl, mul_zero]
-  rw [Matrix.sub_apply, h₁, h₂, sub_zero]
-
-end BlockProducts
-
 section Blocks
 
 variable {κ : Type*} {p : n → κ} {M : Matrix n n R}
@@ -211,9 +148,8 @@ theorem existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero [DecidableEq κ]
   have hblock (Λ : Matrix n n R) (a b : κ) : (M * Λ - Λ * M).toBlock (p · = a) (p · = b) =
       M.toSquareBlock p a * Λ.toBlock (p · = a) (p · = b) -
         Λ.toBlock (p · = a) (p · = b) * M.toSquareBlock p b := by
-    rw [← toBlock_mul_of_forall_ne_apply_eq_zero_left hM,
-      ← toBlock_mul_of_forall_ne_apply_eq_zero_right hM]
-    rfl
+    rw [toBlock_sub, toBlock_mul_of_forall_ne_apply_eq_zero_left hM,
+      toBlock_mul_of_forall_ne_apply_eq_zero_right hM]
   choose S hS hSu using fun a b (hab : a ≠ b) ↦
     existsUnique_mul_sub_mul_eq_of_isCoprime (hc b a hab.symm) (Z.toBlock (p · = a) (p · = b))
   set Λ₀ : Matrix n n R :=

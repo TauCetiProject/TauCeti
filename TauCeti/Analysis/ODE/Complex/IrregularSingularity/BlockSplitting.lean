@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
 
 /-!
@@ -146,8 +148,8 @@ private theorem map_coeff_limit_sub (S : ℕ → Matrix ι ι R⟦X⟧)
     (h : ∀ j k, j ≤ k → (S k - S j).map (coeff j) = 0) (k j : ℕ) (hj : j ≤ k) :
     (of (fun a b ↦ mk fun n ↦ coeff n (S n a b)) - S k).map (coeff j) = 0 := by
   ext a b
-  have heq := Matrix.ext_iff.mpr (h j k hj) a b
-  simp [sub_eq_zero] at heq
+  have heq : coeff j (S k a b) = coeff j (S j a b) := by
+    simpa [sub_eq_zero] using Matrix.ext_iff.mpr (h j k hj) a b
   simp [heq]
 
 variable [Fintype ι]
@@ -272,9 +274,9 @@ private theorem IsSplittingMod.exists_succ {r k : ℕ} (hr : 1 ≤ r) {A : Matri
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · exact ⟨_, _, isSplittingMod_one hM⟩
   set Q := (A * T - T * B - (X ^ (r + 1) : R⟦X⟧) • T.formalDeriv).map (coeff k)
+  set E := Q.blockDiagonalPart p
   obtain ⟨D, ⟨hD, hDQ⟩, -⟩ := existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero hM hc
-    (Z := of fun i j ↦ if p i = p j then 0 else -Q i j) fun i j hij ↦ by simp [hij]
-  set E : Matrix ι ι R := of fun i j ↦ if p i = p j then Q i j else 0
+    (Z := E - Q) fun i j hij ↦ by simp [E, hij]
   -- The correction `Xᵏ D` of `T` and `Xᵏ E` of `B` only changes the coefficients of order `k`.
   have hTd (j : ℕ) : (T + (X ^ k : R⟦X⟧) • D.map C - T).map (coeff j) = if j = k then D else 0 := by
     rw [add_sub_cancel_left, map_coeff_X_pow_smul_map_C]
@@ -301,8 +303,7 @@ private theorem IsSplittingMod.exists_succ {r k : ℕ} (hr : 1 ≤ r) {A : Matri
     · simp [h.coeff_residual_eq_zero j hjk, hjk.ne]
     · simp only [↓reduceIte]
       rw [hB₀, h.constantCoeff_eq_one, Matrix.one_mul, hDQ]
-      ext i j
-      by_cases hij : p i = p j <;> simp [E, Q, hij]
+      abel
 
 /-- **Existence of the formal block splitting**, as the limit of the solutions modulo the powers
 of `X`. -/
