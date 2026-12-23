@@ -36,6 +36,9 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`). This is the identification of
   the `t`-cohomology objects of `X` with its cohomology, which computes the first page of the
   spectral sequence of the truncations of `X`.
+* For a property `P` of objects of `C` invariant under isomorphism, an object `Y` is isomorphic to
+  an object with `P` placed in degree `q` exactly when its cohomology vanishes outside degree `q`
+  and `Hᵠ(Y)` has `P` (`DerivedCategory.exists_iso_singleFunctor_iff`).
 
 ## References
 
@@ -181,6 +184,25 @@ lemma isoSingleFunctorHomology_hom_naturality {Y' : DerivedCategory C} [Y'.IsGE 
     homologyFunctor_map_isoSingleFunctorHomology_hom, Category.comp_id]
 
 end Heart
+
+/-- An object `Y` of the derived category is isomorphic to an object of `C` with a property `P`
+invariant under isomorphism, placed in degree `q`, exactly when its cohomology vanishes outside
+degree `q` and `Hᵠ(Y)` has `P`. -/
+lemma exists_iso_singleFunctor_iff (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    (Y : DerivedCategory C) (q : ℤ) :
+    (∃ B, P B ∧ Nonempty (Y ≅ (singleFunctor C q).obj B)) ↔
+      (∀ n : ℤ, n ≠ q → IsZero ((homologyFunctor C n).obj Y)) ∧
+        P ((homologyFunctor C q).obj Y) := by
+  refine ⟨fun ⟨B, hB, ⟨e⟩⟩ ↦ ⟨fun n hn ↦ ?_, ?_⟩, fun ⟨h, hP⟩ ↦ ⟨_, hP, ?_⟩⟩
+  · refine IsZero.of_iso ?_ ((homologyFunctor C n).mapIso e)
+    rcases lt_or_gt_of_ne hn with hn | hn
+    · exact isZero_of_isGE _ q n hn
+    · exact isZero_of_isLE _ q n hn
+  · exact P.prop_of_iso ((homologyFunctor C q).mapIso e ≪≫
+      (singleFunctorCompHomologyFunctorIso C q).app B).symm hB
+  · have : Y.IsGE q := (isGE_iff Y q).2 fun n hn ↦ h n hn.ne
+    have : Y.IsLE q := (isLE_iff Y q).2 fun n hn ↦ h n hn.ne'
+    exact ⟨isoSingleFunctorHomology Y q⟩
 
 /-- Two morphisms from an object `Y` which is `≤ q` to an object placed in degree `q` agree when
 they agree on `Hᵠ`: both factor through `Y ⟶ τ_{≥q} Y`, which induces an isomorphism on `Hᵠ`, and
