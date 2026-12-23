@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.NumberTheory.ModularForms.VectorValued.Slash
 import TauCeti.Geometry.Manifold.MFDeriv.Det
 
 /-!
@@ -68,26 +69,18 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) ∣[∑ t, (k + 2 * c t)] γ =
       fun τ ↦ A.det * (of fun i t ↦ serreIter k (c t) (F i) τ).det := by
   ext τ
-  have hd : denom γ τ ≠ 0 := denom_ne_zero γ τ
-  set M : Matrix ι ι ℂ := of fun i t ↦ serreIter k (c t) (F i) τ with hM
-  -- Column `t` of the matrix at `γ • τ` is `denom γ τ ^ (k + 2 c t)` times column `t` of `A * M`.
-  have hcol : (of fun i t ↦ serreIter k (c t) (F i) (γ • τ)) =
-      of fun i t ↦ denom γ τ ^ (k + 2 * c t) * (A * M) i t := by
+  let G (t : ι) (z : ℍ) (i : ι) := serreIter k (c t) (F i) z
+  have hG (t i : ι) :
+      ((fun z ↦ G t z i) ∣[k + 2 * c t] γ) τ = (A *ᵥ G t τ) i := by
+    simpa only [G, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct] using
+      congrFun (serreIter_slash_eq_sum hF hA (c t) i) τ
+  have hframe (z : ℍ) : frameMatrix G z = of (fun i t ↦ serreIter k (c t) (F i) z) := by
     ext i t
-    have h := congrFun (serreIter_slash_eq_sum hF hA (c t) i) τ
-    rw [ModularForm.SL_slash_apply, _root_.zpow_neg] at h
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h
-    simp only [of_apply, Matrix.mul_apply, hM]
-    rw [← h]
-    field_simp
-  have hprod : ∀ s : Finset ι,
-      ∏ t ∈ s, denom γ τ ^ (k + 2 * c t) = denom γ τ ^ ∑ t ∈ s, (k + 2 * c t) := by
-    intro s
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, ih, ← zpow_add₀ hd]
-  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul, hprod, _root_.zpow_neg]
-  field_simp
+    simp only [frameMatrix_apply, of_apply, G]
+  have hdet := det_frameMatrix_smul G (fun t ↦ k + 2 * c t) τ hG
+  simp only [hframe] at hdet
+  rw [ModularForm.SL_slash_apply, hdet, _root_.zpow_neg]
+  field_simp [denom_ne_zero γ τ]
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
 whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j] (F i)`. -/

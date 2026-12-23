@@ -6,23 +6,22 @@ Authors: The Tau Ceti contributors
 
 module
 
-public import TauCeti.NumberTheory.ModularForms.VectorValued.WeakForm
+public import TauCeti.NumberTheory.ModularForms.VectorValued.Slash
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 import TauCeti.Geometry.Manifold.MFDeriv.Det
 
 /-!
 # Weak frames at a prescribed weight
 
-Given `d` weak vector-valued modular forms for one representation, of weights `k + 2j`,
-with determinant not identically zero, multiply their columns by `E₄ᵃ E₆ᵇ Δ⁻ᵐ` to get a
-frame of any common weight congruent to `k` modulo two. Here a frame is a square family of
-columns with determinant not identically zero. Its determinant may vanish at individual
-points of the upper half-plane.
+Given a square family of weak vector-valued columns for one representation, with weights
+of the same parity and determinant not identically zero, multiply the columns by
+`E₄ᵃ E₆ᵇ Δ⁻ᵐ` to get a frame of any prescribed weight of that parity. The determinant
+of the frame may vanish at individual points of the upper half-plane.
 
 `weakFrameScalar` is the scalar factor and `weakFrameColumn` applies it to a column.
 `exists_weakFrameColumn_of_det_ne_zero` constructs the new columns with the prescribed
-weight and nonzero determinant. `det_frameMatrix_smul` gives the determinant multiplier
-of a family of columns of a common weight.
+weight and nonzero determinant.
 -/
 
 public section
@@ -34,26 +33,29 @@ open scoped BigOperators Manifold MatrixGroups Pointwise
 
 namespace TauCeti
 
-/-- If `w - k` is even, there is one `m` such that for every `j < d`, the gap
-`w + 12*m - (k + 2*j)` is at least four and has the form `4*a + 6*b` with `a, b ∈ ℕ`. -/
-theorem exists_compatible_weight_adjustment (d : ℕ) {k w : ℤ} (hpar : Even (w - k)) :
-    ∃ m : ℕ, ∃ a b : Fin d → ℕ, ∀ j : Fin d,
-      w + 12 * (m : ℤ) - (k + 2 * (j : ℤ)) = 4 * (a j : ℤ) + 6 * (b j : ℤ) ∧
-        4 ≤ w + 12 * (m : ℤ) - (k + 2 * (j : ℤ)) := by
-  let m := (k - w).toNat + d + 1
-  have hgap (j : Fin d) : 4 ≤ w + 12 * (m : ℤ) - (k + 2 * (j : ℤ)) := by
-    have hle := Int.self_le_toNat (k - w)
-    have hj : (j : ℕ) < d := j.isLt
+/-- A common inverse discriminant power makes each even gap at least four, so the gap
+is a nonnegative combination of the two Eisenstein weights. -/
+private theorem exists_add_twelve_mul_sub_eq_four_mul_add_six_mul {ι : Type*} [Finite ι]
+    {k : ι → ℤ} {w : ℤ} (hpar : ∀ j, Even (w - k j)) :
+    ∃ m : ℕ, ∃ a b : ι → ℕ, ∀ j,
+      w + 12 * (m : ℤ) - k j = 4 * (a j : ℤ) + 6 * (b j : ℤ) ∧
+        4 ≤ w + 12 * (m : ℤ) - k j := by
+  let _ := Fintype.ofFinite ι
+  let m := (∑ j, (k j - w).toNat) + 1
+  have hgap (j : ι) : 4 ≤ w + 12 * (m : ℤ) - k j := by
+    have hle := Int.self_le_toNat (k j - w)
+    have hsum : (k j - w).toNat ≤ ∑ i, (k i - w).toNat :=
+      Finset.single_le_sum (fun i _ ↦ Nat.zero_le ((k i - w).toNat)) (Finset.mem_univ j)
     dsimp [m]
     omega
-  -- An even integer `n ≥ 4` is `4 * (n / 4 - n % 4 / 2) + 6 * (n % 4 / 2)`.
-  have hrepr (j : Fin d) : ∃ a b : ℕ,
-      w + 12 * (m : ℤ) - (k + 2 * (j : ℤ)) = 4 * (a : ℤ) + 6 * (b : ℤ) := by
-    obtain ⟨t, ht⟩ := hpar
-    have := hgap j
-    exact ⟨((w + 12 * (m : ℤ) - (k + 2 * (j : ℤ))) / 4 -
-      (w + 12 * (m : ℤ) - (k + 2 * (j : ℤ))) % 4 / 2).toNat,
-      ((w + 12 * (m : ℤ) - (k + 2 * (j : ℤ))) % 4 / 2).toNat, by omega⟩
+  have hrepr (j : ι) : ∃ a b : ℕ,
+      w + 12 * (m : ℤ) - k j = 4 * (a : ℤ) + 6 * (b : ℤ) := by
+    obtain ⟨t, ht⟩ := hpar j
+    have hj := hgap j
+    have hhalf : 2 ≤ ((w + 12 * (m : ℤ) - k j) / 2).toNat := by omega
+    obtain ⟨a, b, hab⟩ := Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le 2 3
+      _ (by simp) hhalf
+    exact ⟨a, b, by omega⟩
   choose a b hab using hrepr
   exact ⟨m, a, b, fun j ↦ ⟨hab j, hgap j⟩⟩
 
@@ -80,12 +82,14 @@ lemma isWeakForm_weakFrameScalar (a b m : ℕ) :
 
 /-- The Eisenstein-discriminant scaling factor is nonzero as a function. -/
 lemma weakFrameScalar_ne_zero (a b m : ℕ) : weakFrameScalar a b m ≠ 0 := by
-  have h4 : ⇑ModularForm.E₄ ≠ 0 := fun h ↦
-    EisensteinSeries.E_ne_zero (by omega : 3 ≤ 4) ⟨2, rfl⟩ (ModularForm.ext (congrFun h))
-  have h6 : ⇑ModularForm.E₆ ≠ 0 := fun h ↦
-    EisensteinSeries.E_ne_zero (by omega : 3 ≤ 6) ⟨3, rfl⟩ (ModularForm.ext (congrFun h))
-  have hΔ : ModularForm.discriminant⁻¹ ≠ 0 := fun h ↦
-    inv_ne_zero (ModularForm.discriminant_ne_zero UpperHalfPlane.I) (congrFun h UpperHalfPlane.I)
+  have h4 : ⇑ModularForm.E₄ ≠ 0 :=
+    FunLike.coe_zero_iff.not.mpr (EisensteinSeries.E_ne_zero (by omega : 3 ≤ 4) ⟨2, rfl⟩)
+  have h6 : ⇑ModularForm.E₆ ≠ 0 :=
+    FunLike.coe_zero_iff.not.mpr (EisensteinSeries.E_ne_zero (by omega : 3 ≤ 6) ⟨3, rfl⟩)
+  have hΔ : ModularForm.discriminant⁻¹ ≠ 0 := by
+    intro h
+    apply inv_ne_zero (ModularForm.discriminant_ne_zero UpperHalfPlane.I)
+    simpa only [Pi.inv_apply, Pi.zero_apply] using congrFun h UpperHalfPlane.I
   have hmd4 := (ModularForm.E₄.isWeakForm_top).mdifferentiable
   have hmd6 := (ModularForm.E₆.isWeakForm_top).mdifferentiable
   have hmdΔ := isWeakForm_inv_discriminant.mdifferentiable
@@ -97,19 +101,6 @@ lemma weakFrameScalar_ne_zero (a b m : ℕ) : weakFrameScalar a b m ≠ 0 := by
   · exact pow_ne_zero b h6 h
   · exact pow_ne_zero m hΔ h
 
-/-- The matrix whose columns are the supplied vector-valued functions evaluated at `τ`. -/
-def frameMatrix {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (τ : ℍ) : Matrix ι κ ℂ :=
-  Matrix.of fun i j ↦ J j τ i
-
-@[simp]
-theorem frameMatrix_apply {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (τ : ℍ) (i : ι) (j : κ) :
-    frameMatrix J τ i j = J j τ i := (rfl)
-
-private theorem frameMatrix_col {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (τ : ℍ) (j : κ) :
-    (frameMatrix J τ).col j = J j τ := by
-  funext i
-  simp only [Matrix.col_apply, frameMatrix_apply]
-
 /-- Scale each vector-valued column by its Eisenstein-discriminant factor. -/
 def weakFrameColumn {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (a b : κ → ℕ) (m : ℕ)
     (j : κ) (τ : ℍ) : ι → ℂ :=
@@ -119,6 +110,30 @@ def weakFrameColumn {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (a b : κ �
 theorem weakFrameColumn_apply {ι κ : Type*} (J : κ → ℍ → ι → ℂ) (a b : κ → ℕ) (m : ℕ)
     (j : κ) (τ : ℍ) (i : ι) :
     weakFrameColumn J a b m j τ i = weakFrameScalar (a j) (b j) m τ * J j τ i := (rfl)
+
+/-- Scaling a weak component adds the weight of the scalar factor. -/
+theorem isWeakForm_weakFrameColumn {ι κ : Type*} {J : κ → ℍ → ι → ℂ}
+    (a b : κ → ℕ) (m : ℕ) {j : κ} {i : ι} {l : ℤ} {Γ : Subgroup SL(2, ℤ)}
+    (hJ : IsWeakForm Γ l (fun τ ↦ J j τ i)) :
+    IsWeakForm Γ (4 * (a j : ℤ) + 6 * (b j : ℤ) - 12 * (m : ℤ) + l)
+      (fun τ ↦ weakFrameColumn J a b m j τ i) := by
+  have hcolumn : (fun τ ↦ weakFrameColumn J a b m j τ i) =
+      weakFrameScalar (a j) (b j) m * (fun τ ↦ J j τ i) := by
+    funext τ
+    rw [weakFrameColumn_apply, Pi.mul_apply]
+  rw [hcolumn]
+  exact ((isWeakForm_weakFrameScalar (a j) (b j) m).mono le_top).mul hJ
+
+/-- The scalar adjustment preserves the slash matrix and adds its weight to the column weight. -/
+theorem weakFrameColumn_slash_eq_mulVec {ι κ : Type*} [Fintype ι] {J : κ → ℍ → ι → ℂ}
+    (a b : κ → ℕ) (m : ℕ) {j : κ} {l : ℤ} {γ : SL(2, ℤ)} (τ : ℍ)
+    {A : Matrix ι ι ℂ}
+    (hJ : ∀ i, ((fun z ↦ J j z i) ∣[l] γ) τ = (A *ᵥ J j τ) i) (i : ι) :
+    ((fun z ↦ weakFrameColumn J a b m j z i) ∣[4 * (a j : ℤ) + 6 * (b j : ℤ) -
+        12 * (m : ℤ) + l] γ) τ = (A *ᵥ weakFrameColumn J a b m j τ) i := by
+  have hs := (isWeakForm_weakFrameScalar (a j) (b j) m).slash_eq γ (Subgroup.mem_top γ)
+  simpa only [weakFrameColumn, Pi.smul_apply] using
+    VectorValuedModularForm.smul_slash_eq_mulVec τ (congrFun hs τ) hJ i
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -163,66 +178,40 @@ theorem det_weakFrameColumn_ne_zero (J : ι → ℍ → ι → ℂ)
     (MDifferentiable.prod fun j _ ↦ hscalar j) hhol]
   exact fun h ↦ h.elim hprod hdet
 
-/-- From weak vector-valued columns of weights `k + 2j` with nonzero determinant as a function,
-obtain scaled columns of common weight `w` and the same representation whenever `w - k`
-is even. The determinant factors into the original determinant and the scalar adjustments
-and is still nonzero as a function. -/
-theorem exists_weakFrameColumn_of_det_ne_zero {d : ℕ} (ρ : SL(2, ℤ) →* GL (Fin d) ℂ)
-    {k w : ℤ} (hpar : Even (w - k)) (J : Fin d → ℍ → Fin d → ℂ)
-    (hJ : ∀ j i : Fin d, IsWeakForm ⊥ (k + 2 * (j : ℤ)) (fun τ ↦ J j τ i))
-    (hslash : ∀ (j : Fin d) (γ : SL(2, ℤ)) (τ : ℍ) (i : Fin d),
-      ((fun z ↦ J j z i) ∣[k + 2 * (j : ℤ)] γ) τ = ((ρ γ).val *ᵥ J j τ) i)
+/-- Scale weak vector-valued columns to a common weight `w` whenever every input weight
+has the parity of `w`. The scaled columns retain the representation, and the determinant
+factors into the original determinant and the scalar adjustments and is still nonzero
+as a function. -/
+theorem exists_weakFrameColumn_of_det_ne_zero (ρ : SL(2, ℤ) →* GL ι ℂ)
+    {k : ι → ℤ} {w : ℤ} (hpar : ∀ j, Even (w - k j)) (J : ι → ℍ → ι → ℂ)
+    (hJ : ∀ j i, IsWeakForm ⊥ (k j) (fun τ ↦ J j τ i))
+    (hslash : ∀ j (γ : SL(2, ℤ)) (τ : ℍ) i,
+      ((fun z ↦ J j z i) ∣[k j] γ) τ = ((ρ γ).val *ᵥ J j τ) i)
     (hdet : (fun τ ↦ (frameMatrix J τ).det) ≠ 0) :
-    ∃ m : ℕ, ∃ a b : Fin d → ℕ,
-      (∀ j : Fin d, w + 12 * (m : ℤ) - (k + 2 * (j : ℤ)) =
-        4 * (a j : ℤ) + 6 * (b j : ℤ) ∧
-        4 ≤ w + 12 * (m : ℤ) - (k + 2 * (j : ℤ))) ∧
+    ∃ m : ℕ, ∃ a b : ι → ℕ,
+      (∀ j, w + 12 * (m : ℤ) - k j = 4 * (a j : ℤ) + 6 * (b j : ℤ) ∧
+        4 ≤ w + 12 * (m : ℤ) - k j) ∧
       (∀ j i, IsWeakForm ⊥ w fun τ ↦ weakFrameColumn J a b m j τ i) ∧
       (∀ j (γ : SL(2, ℤ)) (τ : ℍ) i,
         ((fun z ↦ weakFrameColumn J a b m j z i) ∣[w] γ) τ =
           ((ρ γ).val *ᵥ weakFrameColumn J a b m j τ) i) ∧
       (∀ τ, (frameMatrix (weakFrameColumn J a b m) τ).det =
-        (discriminant τ)⁻¹ ^ (m * d) *
+        (discriminant τ)⁻¹ ^ (m * Fintype.card ι) *
           (∏ j, E₄ τ ^ a j * E₆ τ ^ b j) * (frameMatrix J τ).det) ∧
       (fun τ ↦ (frameMatrix (weakFrameColumn J a b m) τ).det) ≠ 0 := by
-  obtain ⟨m, a, b, hab⟩ := exists_compatible_weight_adjustment d hpar
-  have hweight (j : Fin d) :
-      4 * (a j : ℤ) + 6 * (b j : ℤ) - 12 * (m : ℤ) + (k + 2 * (j : ℤ)) = w := by
+  obtain ⟨m, a, b, hab⟩ := exists_add_twelve_mul_sub_eq_four_mul_add_six_mul hpar
+  have hweight (j : ι) : 4 * (a j : ℤ) + 6 * (b j : ℤ) - 12 * (m : ℤ) + k j = w := by
     linarith [(hab j).1]
   have hhol : MDiff fun τ ↦ (frameMatrix J τ).det :=
     MDifferentiable.matrix_det fun i j ↦ by
       simpa only [frameMatrix_apply] using (hJ j i).mdifferentiable
-  refine ⟨m, a, b, hab, ?_, ?_, ?_, det_weakFrameColumn_ne_zero J hhol hdet a b m⟩
+  refine ⟨m, a, b, hab, ?_, ?_, det_weakFrameColumn J a b m,
+    det_weakFrameColumn_ne_zero J hhol hdet a b m⟩
   · intro j i
     rw [← hweight j]
-    have hcolumn : (fun τ ↦ weakFrameColumn J a b m j τ i) =
-        weakFrameScalar (a j) (b j) m * (fun τ ↦ J j τ i) := by
-      funext τ
-      rw [weakFrameColumn_apply, Pi.mul_apply]
-    rw [hcolumn]
-    exact ((isWeakForm_weakFrameScalar (a j) (b j) m).mono bot_le).mul (hJ j i)
+    exact isWeakForm_weakFrameColumn a b m (hJ j i)
   · intro j γ τ i
     rw [← hweight j]
-    have hs := (isWeakForm_weakFrameScalar (a j) (b j) m).slash_eq γ (Subgroup.mem_top γ)
-    simpa only [weakFrameColumn, Pi.smul_apply] using
-      VectorValuedModularForm.smul_slash_eq_mulVec τ (congrFun hs τ) (hslash j γ τ) i
-  · intro τ
-    simpa only [Fintype.card_fin] using det_weakFrameColumn J a b m τ
-
-/-- At a point where every column satisfies the weight-`w` slash law with matrix `A`,
-the column determinant transforms with weight `card ι * w` and multiplier `A.det`. -/
-theorem det_frameMatrix_smul (G : ι → ℍ → ι → ℂ) {w : ℤ} {γ : SL(2, ℤ)} (τ : ℍ)
-    {A : Matrix ι ι ℂ}
-    (hG : ∀ j i, ((fun z ↦ G j z i) ∣[w] γ) τ = (A *ᵥ G j τ) i) :
-    (frameMatrix G (γ • τ)).det =
-      denom γ τ ^ (Fintype.card ι * w) * A.det * (frameMatrix G τ).det := by
-  have hmat : frameMatrix G (γ • τ) =
-      (denom γ τ ^ w) • (A * frameMatrix G τ) := by
-    refine Matrix.ext_col fun j ↦ ?_
-    rw [Matrix.col_smul, Pi.smul_apply, Matrix.col_mul_eq_mulVec_col, frameMatrix_col,
-      frameMatrix_col]
-    exact (VectorValuedModularForm.slash_apply_eq_mulVec_iff τ).mp (hG j)
-  rw [hmat, Matrix.det_smul, Matrix.det_mul, ← zpow_natCast, ← _root_.zpow_mul, mul_comm w,
-    mul_assoc]
+    exact weakFrameColumn_slash_eq_mulVec a b m τ (hslash j γ τ) i
 
 end TauCeti

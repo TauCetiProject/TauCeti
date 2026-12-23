@@ -54,16 +54,26 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n : Type*} [Fintype n] [DecidableEq n]
 
 open scoped Matrix.Norms.Operator in
+/-- The determinant is manifold-differentiable at a point if all its entries are. -/
+theorem _root_.MDifferentiableAt.matrix_det {A : M → Matrix n n 𝕜} {x : M}
+    (hA : ∀ i j, MDifferentiableAt I 𝓘(𝕜) (fun y ↦ A y i j) x) :
+    MDifferentiableAt I 𝓘(𝕜) (fun y ↦ (A y).det) x := by
+  have hentries : MDifferentiableAt I 𝓘(𝕜, n → n → 𝕜) (fun y i j ↦ A y i j) x :=
+    mdifferentiableAt_pi_space.2 fun i ↦ mdifferentiableAt_pi_space.2 (hA i)
+  have hmatrix := (Matrix.ofContinuousLinearEquiv 𝕜).differentiable.comp_mdifferentiableAt hentries
+  rw [Matrix.coe_ofContinuousLinearEquiv] at hmatrix
+  have hof (y : M) : Matrix.of (fun i j ↦ A y i j) = A y := by
+    ext i j
+    simp only [Matrix.of_apply]
+  simpa only [Function.comp_def, hof] using
+    Matrix.differentiable_det.comp_mdifferentiableAt hmatrix
+
 /-- The determinant of a matrix of manifold-differentiable scalar functions is
 manifold-differentiable. -/
 theorem _root_.MDifferentiable.matrix_det {A : M → Matrix n n 𝕜}
     (hA : ∀ i j, MDifferentiable I 𝓘(𝕜) (fun x ↦ A x i j)) :
-    MDifferentiable I 𝓘(𝕜) (fun x ↦ (A x).det) := by
-  have hentries : MDifferentiable I 𝓘(𝕜, n → n → 𝕜) (fun x i j ↦ A x i j) :=
-    mdifferentiable_pi_space_iff.2 fun i ↦ mdifferentiable_pi_space_iff.2 (hA i)
-  have hmatrix := (Matrix.ofContinuousLinearEquiv 𝕜).differentiable.comp_mdifferentiable hentries
-  rw [Matrix.coe_ofContinuousLinearEquiv] at hmatrix
-  exact Matrix.differentiable_det.comp_mdifferentiable hmatrix
+    MDifferentiable I 𝓘(𝕜) (fun x ↦ (A x).det) :=
+  fun x ↦ MDifferentiableAt.matrix_det fun i j ↦ hA i j x
 
 open scoped Matrix.Norms.Operator in
 /-- **Jacobi's formula on a manifold.** If the entries of a matrix-valued function `A` are

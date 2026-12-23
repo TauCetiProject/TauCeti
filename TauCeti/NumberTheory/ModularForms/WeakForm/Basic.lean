@@ -126,7 +126,7 @@ theorem mono (hf : IsWeakForm Γ k f) (h : Γ' ≤ Γ) : IsWeakForm Γ' k f :=
   ⟨hf.mdifferentiable, fun γ hγ ↦ hf.slash_eq γ (h hγ), hf.exists_isBigO_exp⟩
 
 /-- A scalar weak form satisfies the pointwise weight transformation law on its subgroup. -/
-theorem transform (hf : IsWeakForm Γ k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (τ : ℍ) :
+theorem apply_smul (hf : IsWeakForm Γ k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (τ : ℍ) :
     f (γ • τ) = denom γ τ ^ k * f τ := by
   simpa [denom] using
     (ModularForm.slash_action_eq'_iff k f γ τ).mp (congrFun (hf.slash_eq γ hγ) τ)
