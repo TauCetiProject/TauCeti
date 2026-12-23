@@ -288,7 +288,7 @@ theorem invDepthWeight_of_not_isFloorNear (h : ¬IsFloorNear F.box j z) :
     F.invDepthWeight j x z = 0 :=
   Set.indicator_of_notMem (s := {z | IsFloorNear F.box j z}) h _
 
-/-- The inverse depth weight of length `0` is the indicator function of a set of points. -/
+/-- The inverse depth weight of length `0` is at most `1`. -/
 theorem invDepthWeight_zero_le_one : F.invDepthWeight 0 x z ≤ 1 := by
   by_cases h : IsFloorNear F.box 0 z
   · rw [F.invDepthWeight_of_isFloorNear h, depthWeight_zero, inv_one]

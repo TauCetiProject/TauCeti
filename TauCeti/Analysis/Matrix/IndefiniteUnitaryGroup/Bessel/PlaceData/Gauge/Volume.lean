@@ -15,9 +15,10 @@ import TauCeti.MeasureTheory.Measure.HermitianPlace.SolvedQuadric
 /-!
 # Volumes on the floors of a gauge
 
-Let `F` be a place datum with a gauge `Γ` of loss `Λ`. The middle space of the split form has, for
-every floor `b`, a basis of size `1` (`TauCeti.HyperbolicBasis.floorBasis`) that contains the
-orthonormal vectors of the hyperbolic basis of `F`. A measure `ρ` on the vectors is **solved on
+Let `F` be a place datum with a gauge `Γ` of loss `Λ`. For every floor `b ≤ ϱ`, the space `V_b` of
+the vectors orthogonal to the first `b` hyperbolic pairs has a basis of size `1`
+(`TauCeti.HyperbolicBasis.floorBasis`), made of the hyperbolic basis of `F` on the middle block and
+the pairs `e_a`, `e*_a` with `b ≤ a`. A measure `ρ` on the vectors is **solved on
 floor `b`** if in these coordinates it can be solved for any block of `p` orthonormal coordinates,
 `p = hyperbolicBlockRank m`, by kernels whose measures give mass at most `Λ^{p (j + 1)}` to the
 vectors of size `j`. The volume of the vectors orthogonal to the first `b` pairs and the measures of
@@ -27,7 +28,8 @@ the free vectors, and the Fourier transform is bounded in `L²`.
 
 ## Main definitions
 
-* `TauCeti.PlaceData.Gauge.IsSolvedOnFloor`: a measure that is solved on floor `b`.
+* `TauCeti.PlaceData.Gauge.IsSolvedOnFloor`: a measure that is solved on floor `b`
+  (`TauCeti.PlaceData.Gauge.isSolvedOnFloor_iff`).
 
 ## Main results
 
@@ -76,17 +78,6 @@ private theorem core_injective : Function.Injective (core b) := fun i i' h ↦ b
 
 namespace Gauge
 
-/-- The vectors of size `j` are the product of the sets of numbers of size `j`. -/
-theorem vecsOfSize_eq_pi {n : Type*} (j : ℕ) :
-    (Γ.vecsOfSize j : Set (n → A)) = Set.univ.pi fun _ ↦ Γ.ofSize j := by
-  ext v
-  simp [Γ.mem_vecsOfSize]
-
-/-- The vectors of size `j` form a measurable set. -/
-theorem measurableSet_vecsOfSize [T2Space A] [SecondCountableTopology A] [BorelSpace A]
-    {n : Type*} [Finite n] (j : ℕ) : MeasurableSet (Γ.vecsOfSize j : Set (n → A)) :=
-  (Γ.isCompact_vecsOfSize j).isClosed.measurableSet
-
 /-- The basis of floor `b` has size `1`. -/
 theorem floorBasis_mem_matsOfSize (b : ℕ) : F.floorBasis ϱ b ∈ Γ.matsOfSize 1 := by
   have h_mid (k) : F.middleVector (ϱ := ϱ) k ∈ Γ.vecsOfSize 1 := by
@@ -124,28 +115,6 @@ theorem mem_vecsOfSize_of_floorBasis_mulVec
   · simpa [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply, Subsingleton.elim i 0]
       using h_pair (.inl i)
 
-include Γ in
-/-- There are two disjoint blocks of `p = hyperbolicBlockRank m` orthonormal vectors that contain no
-free vector. -/
-theorem exists_injective_blocks :
-    ∃ blk₁ blk₂ : Fin (hyperbolicBlockRank m) → ι,
-      Function.Injective (Sum.elim (freeIndexEmbedding ι m) (Sum.elim blk₁ blk₂)) := by
-  classical
-  have h_room := Γ.two_mul_hyperbolicBlockRank_le
-  have h_inj := (freeIndexEmbedding ι m).injective
-  have h_card : Fintype.card (Fin (hyperbolicBlockRank m) ⊕ Fin (hyperbolicBlockRank m)) ≤
-      Fintype.card {i // i ∉ Set.range (freeIndexEmbedding ι m)} := by
-    have := Set.card_range_of_injective h_inj
-    rw [Fintype.card_subtype_compl]
-    simp only [Fintype.card_sum, Fintype.card_fin] at this ⊢
-    simp only [Set.coe_eq_subtype] at this
-    omega
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h_card
-  refine ⟨fun i ↦ (e (.inl i)).val, fun i ↦ (e (.inr i)).val, ?_⟩
-  convert h_inj.sumElim (Subtype.val_injective.comp e.injective)
-    (fun k s h ↦ (e s).property ⟨k, h⟩) using 2
-  ext (i | i) <;> simp
-
 /-- A measure `ρ` on the vectors is **solved on floor `b`** if it is the image, under the basis of
 floor `b`, of a measure on the coordinates that for each block of `p = hyperbolicBlockRank m`
 distinct orthonormal coordinates disintegrates over the other coordinates into measures giving mass
@@ -156,6 +125,16 @@ def IsSolvedOnFloor (b : ℕ) (ρ : Measure (BesselIndex ϱ κ → A)) : Prop :=
       ∀ blk : Fin (hyperbolicBlockRank m) → ι, Function.Injective blk → ∀ j : ℕ,
         IsSolvedIn ((core b) ∘ blk) ρ₀ (Γ.ofSize j)
           ((Γ.loss : ℝ≥0∞) ^ (hyperbolicBlockRank m * (j + 1)))
+
+/-- Unfolding `TauCeti.PlaceData.Gauge.IsSolvedOnFloor`. -/
+theorem isSolvedOnFloor_iff {b : ℕ} {ρ : Measure (BesselIndex ϱ κ → A)} :
+    Γ.IsSolvedOnFloor b ρ ↔
+      ∃ ρ₀ : Measure (SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A),
+        ρ = ρ₀.map (F.floorBasis ϱ b *ᵥ ·) ∧
+          ∀ blk : Fin (hyperbolicBlockRank m) → ι, Function.Injective blk → ∀ j : ℕ,
+            IsSolvedIn ((core b) ∘ blk) ρ₀ (Γ.ofSize j)
+              ((Γ.loss : ℝ≥0∞) ^ (hyperbolicBlockRank m * (j + 1))) :=
+  Iff.rfl
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
@@ -168,16 +147,16 @@ theorem isSolvedOnFloor_floorVolume (hb : b ≤ ϱ) :
   refine isSolvedIn_volume (core_injective.comp h_inj) ?_
   grw [Γ.volume_ofSize_le, ← pow_mul, Fintype.card_fin, mul_comm]
 
-/-- The measure of the quadric `h(v, v) = β` on floor `b` is solved: one block of orthonormal
-coordinates absorbs the equation, by the kernel of the gauge. -/
+/-- The measure of the quadric `h(v, v) = β` on floor `b` is solved on floor `b`. -/
 theorem isSolvedOnFloor_floorQuadricMeasure (b : ℕ) (β : skewAdjoint A) :
     Γ.IsSolvedOnFloor b (F.floorQuadricMeasure P ϱ b β) := by
+  -- one block of orthonormal coordinates absorbs the equation, by the kernel of the gauge
   obtain ⟨l, hl_finite, hl, h_mass⟩ := Γ.exists_blockKernel
   refine ⟨_, F.floorQuadricMeasure_def P ϱ b β, fun blk h_inj j ↦ ?_⟩
   refine P.isSolvedIn_quadricMeasure (l := l)
     (blk := fun i ↦ (.inr (.inl (blk i)) : FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m))
     (fun f hf ↦ by simpa using hl.lintegral_eq f hf)
-    (fun β ↦ by simpa [vecsOfSize_eq_pi] using h_mass β j)
+    (fun β ↦ by simpa [GramSize.vecsOfSize_eq_pi] using h_mass β j)
     (isHermitian_hyperbolicGram isHermitian_one) (fun i i' h ↦ h_inj (by simpa using h)) ?_ β
   rintro i (k | k | k) <;> simp [Matrix.one_apply]
 
@@ -185,7 +164,7 @@ omit [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
 /-- The volume of the numbers of size `j`, to the number of coordinates that are neither free nor in
 a given block, times the mass `Λ^{p (j + 1)}` of the block, is at most
 `Λ^{99 (ϱ + 1) (j + 2)}`. -/
-theorem volume_ofSize_pow_mul_le (b j : ℕ) :
+private theorem volume_ofSize_pow_mul_le (b j : ℕ) :
     volume (Γ.ofSize j) ^
         (Fintype.card (SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m)) -
           Fintype.card (FreeIndex ι m) - Fintype.card (Fin (hyperbolicBlockRank m))) *
@@ -223,27 +202,6 @@ theorem setLIntegral_map_floorBasis_le
   exact (lintegral_map_le _ hB.aemeasurable).trans
     (lintegral_mono_set fun x hx ↦ Γ.mem_vecsOfSize_of_floorBasis_mulVec hx)
 
-omit Γ [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
-/-- The products of the free vectors with a vector are its coordinates at the free vectors in the
-basis of floor `b`. -/
-theorem conjTranspose_freeVectors_mulVec_floorBasis_mulVec
-    (x : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A) :
-    (F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ F.floorBasis ϱ b *ᵥ x =
-      x ∘ (core b) ∘ freeIndexEmbedding ι m := by
-  have h_cols : F.freeVectors ϱ =
-      (F.floorBasis ϱ b).submatrix id ((core b) ∘ freeIndexEmbedding ι m) := by
-    ext i k
-    exact (congrFun ((F.col_freeVectors ϱ k).trans
-      (F.col_floorBasis_core b (freeIndexEmbedding ι m k)).symm) i)
-  have h := congrArg (· *ᵥ x) (F.gram_floorBasis (ϱ := ϱ) (b := b))
-  simp only [← mulVec_mulVec] at h
-  funext k
-  have hk := congrFun h (.inr (.inl (.inr (.inl (freeIndexEmbedding ι m k)))))
-  rw [h_cols]
-  refine Eq.trans ?_ (hk.trans ?_)
-  · rfl
-  · simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
-
 variable {Γ} in
 /-- **Integrals of functions of the free products.** Let `ρ` be solved on floor `b`. The integral
 over the vectors `y` of size `j` of a function `φ` of the products of the free vectors with `y` is
@@ -254,7 +212,7 @@ theorem IsSolvedOnFloor.setLIntegral_le {ρ : Measure (BesselIndex ϱ κ → A)}
       (Γ.loss : ℝ≥0∞) ^ (99 * (ϱ + 1) * (j + 6)) * ∫⁻ w in Γ.vecsOfSize (j + 4), φ w := by
   have := P.sigmaFinite_volume
   obtain ⟨ρ₀, rfl, h_solved⟩ := hρ
-  obtain ⟨blk₁, blk₂, h_inj⟩ := Γ.exists_injective_blocks
+  obtain ⟨blk₁, blk₂, h_inj⟩ := exists_injective_blocks Γ.two_mul_hyperbolicBlockRank_le
   have h_blk : Function.Injective blk₂ := h_inj.comp (Sum.inr_injective.comp Sum.inr_injective)
   have h_disj : Function.Injective
       (Sum.elim ((core b) ∘ freeIndexEmbedding ι m) ((core b) ∘ blk₂)) := by
@@ -263,7 +221,8 @@ theorem IsSolvedOnFloor.setLIntegral_le {ρ : Measure (BesselIndex ϱ κ → A)}
     have := h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, Sum.inr_injective⟩)
     simpa only [Sum.elim_comp_map, Function.comp_id, Sum.elim_comp_inr] using this
   refine (Γ.setLIntegral_map_floorBasis_le _).trans ?_
-  simp only [conjTranspose_freeVectors_mulVec_floorBasis_mulVec, vecsOfSize_eq_pi]
+  simp only [HyperbolicBasis.conjTranspose_freeVectors_mulVec_floorBasis_mulVec,
+    GramSize.vecsOfSize_eq_pi]
   refine ((h_solved blk₂ h_blk (j + 4)).setLIntegral_le
     (Γ.isCompact_ofSize _).isClosed.measurableSet h_disj hφ).trans ?_
   gcongr
@@ -283,7 +242,7 @@ theorem IsSolvedOnFloor.fourierSqNormLe {ρ ρ' : Measure (BesselIndex ϱ κ →
   have := P.isAddHaarMeasure_volume
   obtain ⟨ρ₀, rfl, h⟩ := hρ
   obtain ⟨ρ₀', rfl, h'⟩ := hρ'
-  obtain ⟨blk₁, blk₂, h_inj⟩ := Γ.exists_injective_blocks
+  obtain ⟨blk₁, blk₂, h_inj⟩ := exists_injective_blocks Γ.two_mul_hyperbolicBlockRank_le
   have h_inj₁ : Function.Injective blk₁ := h_inj.comp (Sum.inr_injective.comp Sum.inl_injective)
   have h_inj₂ : Function.Injective blk₂ := h_inj.comp (Sum.inr_injective.comp Sum.inr_injective)
   refine HermitianPlace.FourierSqNormLe.map (P := P) (Γ.measurableSet_vecsOfSize i) ?_

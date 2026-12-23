@@ -85,13 +85,17 @@ private theorem lintegral_depth_pow_le (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.
     have hn' := (mem_floorUnipotent.1 hn).1
     refine (hφ.depth_le (fun _ hw ↦ (F.mem_commonVectors.1 hw).2) fun w hw b hb ↦ ?_).trans_eq
       (congrArg φ ?_)
-    · have h_row := congrFun (F.mem_commonVectors.1 hw).1 b
+    · -- the rows of `v` are the rows `.inl b` of `ν X`
+      have h_row : (((⟪ν⟫ * F.freeVectors ϱ).submatrix Sum.inl (Equiv.refl _)) *ᵥ w) b = 0 :=
+        congrFun (F.mem_commonVectors.1 hw).1 b
+      rw [submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id,
+        Function.comp_apply] at h_row
       have h_split : (⟪ν⟫ *ᵥ F.freeVectors ϱ *ᵥ w) (.inl b) = 0 := by
         rw [mulVec_mulVec]
         exact h_row
       rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec,
-        splitWeylElement_mulVec_eStar (l := a + 1) _ (Nat.lt_succ_of_lt hb), Subgroup.coe_mul,
-        Units.val_mul, ← mulVec_mulVec, mulVec_inl_of_mem_floorFixingSubgroup hn' hb, h_split,
+        splitWeylElement_mulVec_apply_eStar (l := a + 1) _ (Nat.lt_succ_of_lt hb), Subgroup.coe_mul,
+        Units.val_mul, ← mulVec_mulVec, mulVec_apply_inl_of_mem_floorFixingSubgroup hn' hb, h_split,
         mul_zero]
     · have h_point := frameOrbitPoint_splitWeylElement_mul (T := T) (fun b : Fin ϱ ↦ p b)
         (Nat.lt_succ_self a) (n * ν)
@@ -99,7 +103,8 @@ private theorem lintegral_depth_pow_le (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.
       rw [h_point, floorSectionPoint_mul]
       refine F.conjTranspose_freeVectors_mulVec_congr fun i ↦ ?_
       exact mulVec_apply_of_mem_unipotentBelow (inv_mem hν)
-        (fun c hc ↦ floorSectionPoint_apply_of_splitFloor_lt _ hn' (by simpa using hc)) (by simp)
+        (fun c hc ↦ floorSectionPoint_apply_eq_zero_of_splitFloor_lt _ hn' (by simpa using hc))
+        (by simp)
   have h_mod : floorModulus ϱ κ a (star (p a))⁻¹ = floorModulus ϱ κ a (p a)⁻¹ := by
     rw [← star_inv, floorModulus_apply, floorModulus_apply, distribHaarChar_star]
   have h_one : (1 : ℝ≥0∞) ≤ Γ.loss := by exact_mod_cast Γ.one_le_loss
@@ -217,9 +222,8 @@ theorem lintegral_invDepthWeight_le (hj : j ≤ ϱ) (hp : Γ.IsHead j p) (hx : x
     _ = ∫⁻ ν, F.invDepthWeight j x (w * (ν * γ * (n * g)))
         ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
       -- conjugation by `γ` preserves the measure
-      have hf : Measurable fun ν ↦ F.invDepthWeight j x (w * (ν * (n * g))) := by fun_prop
-      rw [← lintegral_dirac_mconv γ hf.aemeasurable, ← lintegral_mconv_dirac hf γ,
-        P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT F.isUnit_gram j hγ]
+      exact P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_comm hT F.isUnit_gram j hγ
+        (f := fun z ↦ F.invDepthWeight j x (w * (z * (n * g)))) (by fun_prop)
     _ = ∫⁻ ν, F.invDepthWeight j x (w * (ν * (γ * n * g)))
         ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by simp only [mul_assoc]
     _ ≤ _ := Γ.lintegral_invDepthWeight_le_of_mem_box hj hp hx h_box
@@ -230,15 +234,15 @@ theorem lintegral_invDepthWeight_le (hj : j ≤ ϱ) (hp : Γ.IsHead j p) (hx : x
 
 /-- **Integration of the inverse depth weight along the lower floors.** Let `Φ` be a measurable
 function that is invariant under left translation by `𝒩_{<j}` and vanishes off the points near the
-box at some `b ≥ j`. Integrating `Φ g` times the inverse depth weight at `w_p g` against the
+box at `j`. Integrating `Φ g` times the inverse depth weight at `w_p g` against the
 convolution of the measure of `𝒩_{<j}` with an s-finite measure `ρ` gives at most the integral of
 `Φ` against `ρ`, times the product of the moduli of the `p_a⁻¹`, `a < j`, and `Λ^{10⁶ (ϱ + 1)³}`.
 Here `p` is a head of length `j ≤ ϱ` and `x` a position. -/
-theorem lintegral_mul_invDepthWeight_le {b : ℕ} {Φ : unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞}
+theorem lintegral_mul_invDepthWeight_le {Φ : unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞}
     {ρ : Measure (unitaryGroupOf (splitGram ϱ T))} [SFinite ρ] (hj : j ≤ ϱ) (hp : Γ.IsHead j p)
-    (hx : x ∈ F.positions) (hjb : j ≤ b) (hΦ : Measurable Φ)
+    (hx : x ∈ F.positions) (hΦ : Measurable Φ)
     (hΦ_inv : ∀ ν ∈ unipotentBelow ϱ T j, ∀ g, Φ (ν * g) = Φ g)
-    (hΦ_near : ∀ g, Φ g ≠ 0 → IsFloorNear F.box b g) :
+    (hΦ_near : ∀ g, Φ g ≠ 0 → IsFloorNear F.box j g) :
     ∫⁻ g, Φ g * F.invDepthWeight j x (splitWeylElement j (fun b : Fin ϱ ↦ p b) T * g)
         ∂(ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ ρ) ≤
       (∏ a ∈ Finset.range j, (floorModulus ϱ κ a (p a)⁻¹ : ℝ≥0∞)) *
@@ -255,7 +259,7 @@ theorem lintegral_mul_invDepthWeight_le {b : ℕ} {Φ : unitaryGroupOf (splitGra
   by_cases h : Φ y = 0
   · simp [h]
   · gcongr
-    exact Γ.lintegral_invDepthWeight_le hj hp hx ((hΦ_near y h).anti hjb)
+    exact Γ.lintegral_invDepthWeight_le hj hp hx (hΦ_near y h)
 
 end Gauge
 

@@ -47,7 +47,7 @@ decomposition of `G_T` rests on.
   `e_c` to `p_c e*_c` for `c < l`.
 * `TauCeti.det_submatrix_mul_splitWeylElement`: for `s ∈ Q_j` and `a < j`, the minor of `s w_p`
   on the rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` is `p₀ ⋯ p_a s_{i, e*_a}`.
-* `TauCeti.splitWeylElement_mulVec_eStar`: the coordinate of `w_p v` at `e*_a`, `a < l`.
+* `TauCeti.splitWeylElement_mulVec_apply_eStar`: the coordinate of `w_p v` at `e*_a`, `a < l`.
 
 ## References
 
@@ -465,7 +465,7 @@ theorem splitWeylElement_mul_apply_inl {l : ℕ} (p : Fin ϱ → Rˣ)
     · simp [hdc]
 
 /-- The coordinate of `w_p v` at `e*_a`, `a < l`, is `p_a` times that of `v` at `e_a`. -/
-theorem splitWeylElement_mulVec_eStar {l : ℕ} (p : Fin ϱ → Rˣ) {a : Fin ϱ} (ha : (a : ℕ) < l)
+theorem splitWeylElement_mulVec_apply_eStar {l : ℕ} (p : Fin ϱ → Rˣ) {a : Fin ϱ} (ha : (a : ℕ) < l)
     (v : BesselIndex ϱ κ → R) :
     (((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ v) (.inr (.inr a)) = p a * v (.inl a) := by

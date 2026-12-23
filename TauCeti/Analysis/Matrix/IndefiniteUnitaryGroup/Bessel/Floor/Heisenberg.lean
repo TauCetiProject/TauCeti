@@ -117,6 +117,7 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
 * `TauCeti.HermitianPlace.ae_ascConv_floorHeisenbergMeasureAt_mem_unipotentBelow`,
   `TauCeti.HermitianPlace.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary`,
   `TauCeti.HermitianPlace.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm`,
+  `TauCeti.HermitianPlace.lintegral_ascConv_floorHeisenbergMeasureAt_mul_comm`,
   `TauCeti.HermitianPlace.ascConv_floorHeisenbergMeasureAt_succ_comm`,
   `TauCeti.HermitianPlace.ascConv_floorHeisenbergMeasureAt_mconv_dirac`,
   `TauCeti.HermitianPlace.dirac_mconv_ascConv_floorHeisenbergMeasureAt`: support on `𝒩_{<j}`,
@@ -672,6 +673,17 @@ theorem dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm [ContinuousStar A] [Po
       ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ dirac s :=
   P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm_of_det_mem_unitary hT j hs
     (det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property)
+
+/-- For invertible Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_j`, the integrals of `f (s ν)` and of
+`f (ν s)` for the ascending convolution `η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}` agree. -/
+theorem lintegral_ascConv_floorHeisenbergMeasureAt_mul_comm [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (hT : T.IsHermitian) (hTu : IsUnit T) (j : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T j)
+    {f : unitaryGroupOf (splitGram ϱ T) → ENNReal} (hf : Measurable f) :
+    ∫⁻ ν, f (s * ν) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j =
+      ∫⁻ ν, f (ν * s) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
+  rw [← lintegral_dirac_mconv s hf.aemeasurable, ← lintegral_mconv_dirac hf s,
+    P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT hTu j hs]
 
 /-- The last factor `η_j` of the ascending convolution
 `ascConv (P.floorHeisenbergMeasureAt ϱ hT) (j + 1)` commutes to the front. -/

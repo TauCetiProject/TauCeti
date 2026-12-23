@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -164,14 +165,11 @@ theorem FourierSqNormLe.map {ι' : Type*} [Fintype ι'] {J : Matrix ι ι A}
     (continuous_const.matrix_mulVec continuous_id).measurable
   rw [fourierSqNormLe_iff] at h ⊢
   intro φ hφ hφ_int hφS
-  have h_form (v y : ι' → A) :
-      star (B *ᵥ v) ⬝ᵥ J *ᵥ B *ᵥ y = star v ⬝ᵥ (Bᴴ * J * B) *ᵥ y := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
   have h_int (v : ι' → A) :
       ∫ y, (P.ψ (ξ * (star (B *ᵥ v) ⬝ᵥ J *ᵥ y)) : ℂ) * φ y ∂ρ.map (B *ᵥ ·) =
         ∫ y, (P.ψ (ξ * (star v ⬝ᵥ (Bᴴ * J * B) *ᵥ y)) : ℂ) * φ (B *ᵥ y) ∂ρ := by
     rw [integral_map hB.aemeasurable]
-    · simp only [h_form]
+    · simp only [Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec]
     · have h_cont : Continuous fun y : ι → A ↦
           (P.ψ (ξ * (star (B *ᵥ v) ⬝ᵥ J *ᵥ y)) : ℂ) :=
         continuous_subtypeVal.comp <| P.continuous_ψ.comp <| continuous_const.mul <|

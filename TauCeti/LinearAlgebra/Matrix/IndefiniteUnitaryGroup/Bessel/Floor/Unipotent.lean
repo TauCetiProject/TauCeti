@@ -15,8 +15,8 @@ has collapsed level at most that of the row, so outside the rows `e_c` with `c <
 vector vanishing at `e*_c` for `c < l` (`TauCeti.mulVec_apply_of_mem_unipotentBelow`).
 
 An element of `H_l = TauCeti.floorFixingSubgroup ϱ T l` does not change the coordinates of a vector
-at `e_a` and `e*_a` for `a < l` (`TauCeti.mulVec_inl_of_mem_floorFixingSubgroup`,
-`TauCeti.mulVec_eStar_of_mem_floorFixingSubgroup`), and `H_l` normalises `𝒩_{<l}`
+at `e_a` and `e*_a` for `a < l` (`TauCeti.mulVec_apply_inl_of_mem_floorFixingSubgroup`,
+`TauCeti.mulVec_apply_eStar_of_mem_floorFixingSubgroup`), and `H_l` normalises `𝒩_{<l}`
 (`TauCeti.conj_mem_unipotentBelow_of_mem_floorFixingSubgroup`).
 
 ## Attribution
@@ -69,7 +69,7 @@ theorem mulVec_apply_of_mem_unipotentBelow {l : ℕ} {ν : unitaryGroupOf (split
     _ = w i := by simp [Matrix.one_apply]
 
 /-- An element of `H_l` does not change the coordinate at `e_a`, `a < l`, of a vector. -/
-theorem mulVec_inl_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
+theorem mulVec_apply_inl_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ floorFixingSubgroup ϱ T l) {a : Fin ϱ} (ha : (a : ℕ) < l) (v : BesselIndex ϱ κ → R) :
     (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ v) (.inl a) =
       v (.inl a) := by
@@ -77,7 +77,7 @@ theorem mulVec_inl_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (spl
   exact congrFun (one_mulVec v) _
 
 /-- An element of `H_l` does not change the coordinate at `e*_a`, `a < l`, of a vector. -/
-theorem mulVec_eStar_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
+theorem mulVec_apply_eStar_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ floorFixingSubgroup ϱ T l) {a : Fin ϱ} (ha : (a : ℕ) < l) (v : BesselIndex ϱ κ → R) :
     (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ v)
       (.inr (.inr a)) = v (.inr (.inr a)) := by

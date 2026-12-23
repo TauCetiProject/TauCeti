@@ -75,8 +75,11 @@ theorem floorMassLe_of_frameOrbitPoint {f : unitaryGroupOf (splitGram ϱ T) → 
   let Φ := {z | IsFloorNear F.box (b + 1) z}.indicator f
   have hΦ : Measurable Φ := hf.indicator h_near_meas
   refine (lintegral_indicator (measurable_mul_const g h_near_meas) _).ge.trans ?_
-  -- both sides are the integral of `Φ (σ g)`
-  change ∫⁻ σ, Φ (σ * g) ∂F.floorMeasure b ≤ C
+  have h_ind (σ : unitaryGroupOf (splitGram ϱ T)) :
+      ((· * g) ⁻¹' {z | IsFloorNear F.box (b + 1) z}).indicator (fun σ ↦ f (σ * g)) σ =
+        Φ (σ * g) :=
+    Set.indicator_comp_right (· * g)
+  refine (lintegral_congr h_ind).trans_le ?_
   by_cases h : IsFloorNear F.box b g
   swap
   · have h_zero : ∀ᵐ σ ∂F.floorMeasure b, Φ (σ * g) = 0 :=
@@ -143,7 +146,7 @@ theorem floorMassLe_one : F.FloorMassLe b 1
   refine ((Γ.isSolvedOnFloor_floorQuadricMeasure b _).setLIntegral_le (φ := 1)
     measurable_one).trans_eq ?_
   have := P.sigmaFinite_volume
-  simp [vecsOfSize_eq_pi, Measure.restrict_apply, volume_pi_pi]
+  simp [GramSize.vecsOfSize_eq_pi, Measure.restrict_apply, volume_pi_pi]
 
 /-- **Deep vectors are rare.** For a position `x`, the mass on floor `a` of the power `s` of the
 depth of `e_a` at `g` and `g x` is at most `Λ^{10⁴ (ϱ + 1)}`, for `s = volumeExponent ϱ ι m`. -/
@@ -167,7 +170,7 @@ theorem floorMassLe_depth_pow {x : unitaryGroupOf (splitGram ϱ T)} (hx : x ∈ 
     gcongr
     rw [frameOrbitPoint_def, besselFrame_castSucc]
     refine hφ.depth_le (fun _ hw ↦ (F.mem_commonVectors.1 hw).2) fun w _ c hc ↦ ?_
-    rw [mulVec_eStar_of_mem_floorFixingSubgroup hσ hc, F.freeVectors_mulVec_inr_inr]
+    rw [mulVec_apply_eStar_of_mem_floorFixingSubgroup hσ hc, F.freeVectors_mulVec_inr_inr]
 
 end Gauge
 

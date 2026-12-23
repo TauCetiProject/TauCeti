@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
@@ -41,9 +42,9 @@ orthogonal below `l` and lets only the second vector `ω'` vary within the class
 * `TauCeti.IsStableBelow.inv_mulVec`, `TauCeti.stableProducts_mul_left`: an isometry `h` of the
   form with `h e_b - e_b ∈ ⟨e_c : c < b⟩` for `b ≤ a` (in particular one fixing `e₀, …, e_a`)
   moves the stable vectors at `h g, h g'` to those at `g, g'`, so that `𝔡_a(h x, y) = 𝔡_a(x, y)`.
-* `TauCeti.stableProducts_subset_of_mulVec_sub_mem_span`: moving the second point by an element that
-  changes the vectors orthogonal below `a` only by the span of the `e_b`, `b < a`, keeps the stable
-  products.
+* `TauCeti.stableProducts_subset_of_mulVec_sub_mem_span`: if the `e_b`, `b < a`, span a totally
+  isotropic subspace, moving the second point by an element that changes the vectors orthogonal
+  below `a` only by the span of the `e_b`, `b < a`, keeps the stable products.
 
 ## Provenance
 
@@ -176,9 +177,9 @@ theorem stableProducts_mul_left {a : ℕ} {h : GL ι A} (hh : h ∈ unitaryGroup
     rw [mulVec_sub, GeneralLinearGroup.inv_mulVec_mulVec] at h3
     simpa only [neg_sub] using neg_mem h3
 
-/-- Let `e_b`, `b < a`, be mutually orthogonal and let `u` move every vector orthogonal to them by
-an element of their span. Then `𝔡_a(x, x⁻¹ y) ⊆ 𝔡_a(x, x⁻¹ u y)`: the lift `ω'` of a stable
-vector at `y` is replaced by `u ω'`. -/
+/-- Let the `e_b`, `b < a`, be isotropic and mutually orthogonal (they span a totally isotropic
+subspace), and let `u` move every vector orthogonal to them by an element of their span. Then
+`𝔡_a(x, x⁻¹ y) ⊆ 𝔡_a(x, x⁻¹ u y)`. -/
 theorem stableProducts_subset_of_mulVec_sub_mem_span {a : ℕ} {u : GL ι A}
     (he : ∀ b < a, ∀ c < a, star (e b) ⬝ᵥ J *ᵥ e c = 0)
     (hu : ∀ ω : ι → A, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ω = 0) →
@@ -187,18 +188,12 @@ theorem stableProducts_subset_of_mulVec_sub_mem_span {a : ℕ} {u : GL ι A}
   rintro c hc
   obtain ⟨ω, hs, hc⟩ := mem_stableProducts_iff.1 hc
   obtain ⟨hω, ω', h_span, h_close⟩ := isStableBelow_iff.1 hs
-  have h_span_orth (b : ℕ) (hb : b < a) (d : ι → A)
-      (hd : d ∈ Submodule.span A (e '' Set.Iio a)) : star (e b) ⬝ᵥ J *ᵥ d = 0 := by
-    induction hd using Submodule.span_induction with
-    | mem d hd =>
-      obtain ⟨c, hc, rfl⟩ := hd
-      exact he b hb c hc
-    | zero => simp
-    | add d d' _ _ hd hd' => simp [mulVec_add, hd, hd']
-    | smul r d _ hd => simp [mulVec_smul, hd]
   have hω' (b : ℕ) (hb : b < a) : star (e b) ⬝ᵥ J *ᵥ ω' = 0 := by
-    have h := h_span_orth b hb _ h_span
+    have h : star (e b) ⬝ᵥ J *ᵥ (ω - ω') = 0 :=
+      Matrix.dotProduct_mulVec_eq_zero_of_mem_span (by rintro _ ⟨c, hc, rfl⟩; exact he b hb c hc)
+        h_span
     rwa [mulVec_sub, dotProduct_sub, hω b hb, zero_sub, neg_eq_zero] at h
+  -- the lift `ω'` of the stable vector `ω` at `y` is replaced by `u ω'`
   refine mem_stableProducts_iff.2 ⟨ω, isStableBelow_iff.2
     ⟨hω, (u : Matrix ι ι A) *ᵥ ω', ?_, ?_⟩, hc⟩
   · convert Submodule.sub_mem _ h_span (hu ω' hω') using 1

@@ -83,12 +83,10 @@ theorem ν_le_of_sub_mem_ofSize [ContinuousStar A] [T2Space A] [SecondCountableT
     convert Γ.add_mem h₁ h₂ using 1
     simp only [HermitianPlace.skewSplitEquiv_apply, Prod.mk_sub_mk, AddSubgroupClass.coe_sub]
     ring
-  have h_inv : distribHaarChar A u⁻¹ = (distribHaarChar A u)⁻¹ :=
-    eq_inv_of_mul_eq_one_left (by rw [← map_mul]; simp)
   refine (ENNReal.pow_le_pow_left_iff two_ne_zero).1
     ((P.ν_sq_le_of_sub_mem u⁻¹ (β₀, β₀) h_sub).trans ?_)
-  rw [h_inv, ENNReal.coe_inv distribHaarChar_pos.ne', inv_inv, mul_pow, ← ENNReal.rpow_mul_natCast,
-    ← pow_mul]
+  rw [map_inv, ENNReal.coe_inv distribHaarChar_pos.ne', inv_inv, mul_pow,
+    ← ENNReal.rpow_mul_natCast, ← pow_mul]
   grw [Γ.volume_ofSize_le]
   norm_num
   gcongr
@@ -166,7 +164,7 @@ theorem floorSectionPoint_mem_vecsOfSize_of_isFloorNear {p : ℕ → Aˣ} (hp : 
     (Γ.mem_matsOfSize_of_mem_box (by rwa [inv_mul_cancel_left])) (a := a) (Nat.lt_succ_self _)
   have h_vanish {i : BesselIndex ϱ κ} (hi : splitFloor i < a) :
       floorSectionPoint a (star (p a : A)) n i = 0 :=
-    floorSectionPoint_apply_of_splitFloor_lt _ (mem_floorUnipotent.1 hn).1 hi
+    floorSectionPoint_apply_eq_zero_of_splitFloor_lt _ (mem_floorUnipotent.1 hn).1 hi
   refine Γ.mem_vecsOfSize.2 fun i ↦ ?_
   by_cases hi : ∃ c : Fin ϱ, (c : ℕ) < a ∧ i = .inl c
   · obtain ⟨c, hc, rfl⟩ := hi
@@ -237,15 +235,11 @@ theorem lintegral_floorHeisenbergMeasure_le {Φ : unitaryGroupOf (splitGram ϱ T
   have h_card : Fintype.card {i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} = r := by
     rw [card_subtype_le_splitFloor a.is_lt]
     simp [r]
-  have h_scale : (volume : Measure ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A)).map
-      (u • ·) = (distribHaarChar A u ^ r)⁻¹ • volume := by
-    rw [Measure.map_smul_eq_inv_distribHaarChar_smul, distribHaarChar_pi, Finset.prod_const,
-      Finset.card_univ, h_card]
   have h_pos : distribHaarChar A u ^ r ≠ 0 := pow_ne_zero _ distribHaarChar_pos.ne'
   have h_subst (f : ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A) → ℝ≥0∞) :
       ∫⁻ ω, f ω = (distribHaarChar A u : ℝ≥0∞) ^ r * ∫⁻ v, f (u • v) := by
-    rw [← (measurableEmbedding_const_smul u).lintegral_map, h_scale, lintegral_smul_measure,
-      ENNReal.smul_def, ENNReal.coe_inv h_pos, smul_eq_mul, ← mul_assoc, ENNReal.coe_pow,
+    rw [lintegral_comp_smul_eq_inv_distribHaarChar_mul volume f u, distribHaarChar_pi,
+      Finset.prod_const, Finset.card_univ, h_card, ← mul_assoc, ENNReal.coe_pow,
       ENNReal.mul_inv_cancel (by simpa using h_pos) (by simp), one_mul]
   have h_ind : Measurable ((Γ.vecsOfSize j).indicator Ψ) :=
     hΨ.indicator (Γ.measurableSet_vecsOfSize j)
@@ -284,12 +278,8 @@ theorem lintegral_indicator_floorSectionPoint_le {φ : (FreeIndex ι m → A) �
         (floorSectionPoint a (c : A) n) ∂P.floorHeisenbergMeasure hT a ≤
       floorModulus ϱ κ a c⁻¹ * (Γ.loss : ℝ≥0∞) ^ (j + 3) *
         ((Γ.loss : ℝ≥0∞) ^ (99 * (ϱ + 1) * (j + 7)) * ∫⁻ w in Γ.vecsOfSize (j + 5), φ w) := by
-  have h_neg : distribHaarChar A (-1 : Aˣ) = 1 := by
-    have h : distribHaarChar A (-1 : Aˣ) ^ 2 = 1 := by rw [← map_pow]; simp
-    exact (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).1 h
   have h_mod : floorModulus ϱ κ a (-c)⁻¹ = floorModulus ϱ κ a c⁻¹ := by
-    rw [floorModulus_apply, floorModulus_apply, ← neg_one_mul c, _root_.mul_inv_rev, map_mul,
-      inv_neg_one, h_neg, mul_one]
+    rw [floorModulus_apply, floorModulus_apply, inv_neg, distribHaarChar_neg]
   have h_meas : Measurable fun y : BesselIndex ϱ κ → A ↦
       φ ((F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ y) :=
     hφ.comp (continuous_const.matrix_mulVec

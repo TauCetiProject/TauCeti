@@ -33,6 +33,9 @@ If `#ι < 2 p` there is no free vector, and `X'` is `0`.
 * `TauCeti.HyperbolicBasis.gram_freeVectors`: the free vectors are orthonormal.
 * `TauCeti.HyperbolicBasis.star_freeVectors_mulVec_dotProduct_splitGram_mulVec_freeVectors_mulVec`:
   the embedding of `X'` is isometric from the standard form to the split form.
+* `TauCeti.HyperbolicBasis.conjTranspose_freeVectors_mulVec_floorBasis_mulVec`: the products of the
+  free vectors with a vector are its coordinates at the free vectors in the basis of floor `b`.
+* `TauCeti.exists_injective_blocks`: two blocks of `p` indices disjoint from the free ones.
 
 ## Attribution
 
@@ -40,8 +43,9 @@ Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apach
 descended from https://github.com/lsernau/grh-lean), file
 `src/New/Spanning/Frames/Levels.lean`, declarations `New.Floors.PlaceData.blockRank`,
 `New.Floors.PlaceData.FreeIndex`, `New.Floors.PlaceData.freeIndex` and
-`New.Floors.PlaceData.orthonormalPart`. There they belong to a place datum; here they depend only
-on the hyperbolic basis.
+`New.Floors.PlaceData.orthonormalPart`, and file `src/New/Spanning/Frames/QuadricVolumes.lean`
+(`New.Floors.exists_blocks` and a step of `New.Floors.setLIntegral_orthonormalPart_le`). There they
+belong to a place datum; here they depend only on the hyperbolic basis.
 -/
 
 public section
@@ -65,6 +69,27 @@ abbrev FreeIndex (ι : Type*) [Fintype ι] (m : ℕ) : Type :=
 `p = hyperbolicBlockRank m`. -/
 noncomputable def freeIndexEmbedding (ι : Type*) [Fintype ι] (m : ℕ) : FreeIndex ι m ↪ ι :=
   (Fin.castLEEmb (Nat.sub_le _ _)).trans (Fintype.equivFin ι).symm.toEmbedding
+
+/-- If `2 p ≤ #ι` for `p = hyperbolicBlockRank m`, there are two disjoint blocks of `p` indices in
+`ι` that contain no free index. -/
+theorem exists_injective_blocks {ι : Type*} [Fintype ι] {m : ℕ}
+    (h : 2 * hyperbolicBlockRank m ≤ Fintype.card ι) :
+    ∃ blk₁ blk₂ : Fin (hyperbolicBlockRank m) → ι,
+      Function.Injective (Sum.elim (freeIndexEmbedding ι m) (Sum.elim blk₁ blk₂)) := by
+  classical
+  have h_inj := (freeIndexEmbedding ι m).injective
+  have h_card : Fintype.card (Fin (hyperbolicBlockRank m) ⊕ Fin (hyperbolicBlockRank m)) ≤
+      Fintype.card {i // i ∉ Set.range (freeIndexEmbedding ι m)} := by
+    have := Set.card_range_of_injective h_inj
+    rw [Fintype.card_subtype_compl]
+    simp only [Fintype.card_sum, Fintype.card_fin] at this ⊢
+    simp only [Set.coe_eq_subtype] at this
+    omega
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h_card
+  refine ⟨fun i ↦ (e (.inl i)).val, fun i ↦ (e (.inr i)).val, ?_⟩
+  convert h_inj.sumElim (Subtype.val_injective.comp e.injective)
+    (fun k s h ↦ (e s).property ⟨k, h⟩) using 2
+  ext (i | i) <;> simp
 
 namespace HyperbolicBasis
 
@@ -130,6 +155,32 @@ theorem conjTranspose_freeVectors_mulVec_congr {v w : SplitIndex ϱ μ → A}
     (F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ v = (F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ w := by
   ext k
   simp [mulVec, dotProduct, Fintype.sum_sum_type, h]
+
+variable [DecidableEq μ] in
+/-- The products of the free vectors with a vector are its coordinates at the free vectors in the
+basis of floor `b`. -/
+theorem conjTranspose_freeVectors_mulVec_floorBasis_mulVec {b : ℕ}
+    (x : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A) :
+    (F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ F.floorBasis ϱ b *ᵥ x =
+      x ∘ (fun i ↦ Sum.inr (Sum.inl (Sum.inr (Sum.inl i))) :
+        ι → SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m)) ∘
+        freeIndexEmbedding ι m := by
+  set c := (fun i ↦ Sum.inr (Sum.inl (Sum.inr (Sum.inl i))) :
+      ι → SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m)) ∘
+    freeIndexEmbedding ι m
+  -- the free vectors are the columns `c` of the basis of floor `b`
+  have h_cols : F.freeVectors ϱ = (F.floorBasis ϱ b).submatrix id c := by
+    ext i k
+    exact (congrFun ((F.col_freeVectors ϱ k).trans
+      (F.col_floorBasis_core b (freeIndexEmbedding ι m k)).symm) i)
+  have h := congrArg (· *ᵥ x) (F.gram_floorBasis (ϱ := ϱ) (b := b))
+  simp only [← mulVec_mulVec] at h
+  funext k
+  rw [h_cols, conjTranspose_submatrix,
+    show (F.floorBasis ϱ b)ᴴ.submatrix c id = (F.floorBasis ϱ b)ᴴ.submatrix c (Equiv.refl _) from
+      rfl, submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id,
+    Function.comp_apply, congrFun h (c k)]
+  simp [c, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
 end HyperbolicBasis
 

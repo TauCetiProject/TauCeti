@@ -32,8 +32,8 @@ points describe the orbit of `e_a` under the elements `w_a(c)⁻¹ n`.
 * `TauCeti.frameOrbitPoint_floorWeylElement_inv_mul`: `(w_a(c)⁻¹ n)⁻¹ e_a = c n⁻¹ e*_a`.
 * `TauCeti.frameOrbitPoint_splitWeylElement_mul`: `(w_p σ)⁻¹ e_a = (star p_a) σ⁻¹ e*_a` for the
   Weyl element `w_p` of the first `l > a` pairs.
-* `TauCeti.floorSectionPoint_apply_of_splitFloor_lt`: the points `c n⁻¹ e*_a` with `n ∈ H_a` vanish
-  on the floors below `a`.
+* `TauCeti.floorSectionPoint_apply_eq_zero_of_splitFloor_lt`: the points `c n⁻¹ e*_a` with
+  `n ∈ H_a` vanish on the floors below `a`.
 
 ## Attribution
 
@@ -127,7 +127,7 @@ section Bessel
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
 /-- A point `c n⁻¹ e*_a` with `n ∈ H_a` vanishes on the floors below `a`. -/
-theorem floorSectionPoint_apply_of_splitFloor_lt {a : Fin ϱ} (c : R)
+theorem floorSectionPoint_apply_eq_zero_of_splitFloor_lt {a : Fin ϱ} (c : R)
     {n : unitaryGroupOf (splitGram ϱ T)} (hn : n ∈ floorFixingSubgroup ϱ T a)
     {i : BesselIndex ϱ κ} (hi : splitFloor i < a) : floorSectionPoint a c n i = 0 := by
   rw [floorSectionPoint_def, mulVec_single_one, Pi.smul_apply, col_apply,

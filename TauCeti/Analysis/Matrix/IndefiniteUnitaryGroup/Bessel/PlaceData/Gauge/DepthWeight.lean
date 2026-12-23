@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.DepthWeight
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge.Heisenberg
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 import TauCeti.MeasureTheory.Constructions.Polish.Units
@@ -30,8 +31,8 @@ in the Heisenberg group of floor `a`, then `n` is small modulo the level, and a 
 
 ## Main results
 
-* `TauCeti.PlaceData.Gauge.inv_level_smul_sub_one_mem_matsOfSize`: the quotient of two points close
-  to a point of the box is `1` modulo the level, up to size `14`.
+* `TauCeti.PlaceData.Gauge.inv_level_smul_mul_inv_sub_one_mem_matsOfSize_of_mem_closePositions`: the
+  quotient of two points close to a point of the box is `1` modulo the level, up to size `14`.
 * `TauCeti.PlaceData.Gauge.lintegral_floorHeisenbergMeasure_inv_depth_le`: the integral of the
   inverse depth over one Heisenberg group.
 * `TauCeti.PlaceData.Gauge.lintegral_depthWeight_le`: the integral of the depth weight.
@@ -83,8 +84,8 @@ theorem mem_closeBelow : z ∈ Γ.closeBelow l g ↔
 
 /-- **Two close positions.** For `g` in the box and close positions `x` and `y`, the quotient
 `(g x) (g y)⁻¹` differs from `1` by the level times a matrix of size `14`. -/
-theorem inv_level_smul_sub_one_mem_matsOfSize (hg : g ∈ F.box) (hx : x ∈ Γ.closePositions)
-    (hy : y ∈ Γ.closePositions) :
+theorem inv_level_smul_mul_inv_sub_one_mem_matsOfSize_of_mem_closePositions (hg : g ∈ F.box)
+    (hx : x ∈ Γ.closePositions) (hy : y ∈ Γ.closePositions) :
     ((F.level⁻¹ : Aˣ) : A) • (⟪g * x * (g * y)⁻¹⟫ - 1) ∈ Γ.matsOfSize 14 := by
   have hx' := (Γ.mem_closePositions.1 hx).2
   have hy' := (Γ.mem_closePositions.1 hy).2
@@ -127,22 +128,23 @@ theorem exists_sub_mem_span_of_mem_closeBelow (hg : g ∈ F.box)
   have h_quot : g * (g⁻¹ * y) * (g * (g⁻¹ * (ν * (n * y))))⁻¹ = μ * n⁻¹ := by
     rw [hμ_def]
     group
-  have h_size := Γ.inv_level_smul_sub_one_mem_matsOfSize hg hy h_pos
+  have h_size :=
+    Γ.inv_level_smul_mul_inv_sub_one_mem_matsOfSize_of_mem_closePositions hg hy h_pos
   rw [h_quot] at h_size
   have h_point : floorSectionPoint a 1 n = ⟪n⁻¹⟫ *ᵥ Pi.single (.inr (.inr a)) 1 := by
     rw [floorSectionPoint_def, one_smul]
   refine ⟨(⟪μ * n⁻¹⟫ - 1) *ᵥ Pi.single (.inr (.inr a)) 1, ?_, ?_⟩
   · have h_span := GramSize.mulVec_sub_mem_span_splitFrameVec_of_mem_unipotentBelow hμ
       (ω := floorSectionPoint a 1 n) fun b hb ↦
-        floorSectionPoint_apply_of_splitFloor_lt 1 hn' (by simpa using hb)
+        floorSectionPoint_apply_eq_zero_of_splitFloor_lt 1 hn' (by simpa using hb)
     convert Submodule.neg_mem _ h_span using 1
     rw [sub_mulVec, one_mulVec, Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h_point]
     abel
   · rw [← smul_mulVec, mulVec_single_one]
     exact Γ.mem_vecsOfSize.2 fun i ↦ Γ.mem_matsOfSize.1 h_size i _
 
-/-- Let `ζ` be orthogonal to the `e_b`, `b < a`, let `ζ'` be congruent to `ζ` modulo them, and let
-`o` have no coordinates at the `e*_b`. For `n = ν_a(ω, β)` the products `⟨ζ, o⟩` and `⟨n⁻¹ ζ', o⟩`
+/-- Let `ζ'` be congruent to `ζ` modulo the `e_b`, `b < a`, and let `o` have no coordinates at the
+`e*_b`. For `n = ν_a(ω, β)` the products `⟨ζ, o⟩` and `⟨n⁻¹ ζ', o⟩`
 differ by the coordinate of `ζ` at `e*_a` times `⟨ω, o⟩`. -/
 private theorem star_dotProduct_sub_eq {ζ ζ' o : BesselIndex ϱ κ → A}
     (h_span : ζ - ζ' ∈ Submodule.span A (GramSize.splitFrameVec A ϱ κ '' Set.Iio (a : ℕ)))
@@ -164,21 +166,11 @@ private theorem star_dotProduct_sub_eq {ζ ζ' o : BesselIndex ϱ κ → A}
   -- a vector orthogonal to the `e_b`, `b < a`, has the same product with `ζ` and `ζ'`
   have h_lift (v : BesselIndex ϱ κ → A) (hv : ∀ b : Fin ϱ, (b : ℕ) < a → v (.inr (.inr b)) = 0) :
       star ζ' ⬝ᵥ splitGram ϱ T *ᵥ v = star ζ ⬝ᵥ splitGram ϱ T *ᵥ v := by
-    have h_zero : ∀ d ∈ Submodule.span A (GramSize.splitFrameVec A ϱ κ '' Set.Iio (a : ℕ)),
-        star d ⬝ᵥ splitGram ϱ T *ᵥ v = 0 := by
-      intro d hd
-      induction hd using Submodule.span_induction with
-      | mem d hd =>
-        obtain ⟨b, hb, rfl⟩ := hd
-        have hbϱ := lt_trans hb a.is_lt
-        rw [GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec hbϱ]
-        exact hv ⟨b, hbϱ⟩ hb
-      | zero => simp
-      | add d d' _ _ hd hd' => simp [add_dotProduct, hd, hd']
-      | smul c d _ hd => simp [smul_dotProduct, hd]
-    have := h_zero _ h_span
-    rw [star_sub, sub_dotProduct, sub_eq_zero] at this
-    exact this.symm
+    refine (Matrix.star_dotProduct_eq_of_sub_mem_span ?_ h_span).symm
+    rintro _ ⟨b, hb, rfl⟩
+    have hbϱ := lt_trans hb a.is_lt
+    rw [GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec hbϱ]
+    exact hv ⟨b, hbϱ⟩ hb
   have h_frame : star ζ ⬝ᵥ splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = star (ζ (.inr (.inr a))) := by
     rw [← (isHermitian_hyperbolicGram hT).star_dotProduct_mulVec_comm]
     have := GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec (T := T) a.is_lt ζ
@@ -225,8 +217,8 @@ private theorem inv_depth_le {φ : (FreeIndex ι m → A) → ℝ≥0∞}
         (star (ζ (.inr (.inr a))) * (star ω ⬝ᵥ splitGram ϱ T *ᵥ o)) := by
     have h_adj : star ((F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ ω) ⬝ᵥ u =
         star ω ⬝ᵥ splitGram ϱ T *ᵥ o := by
-      rw [star_mulVec, conjTranspose_conjTranspose, ← dotProduct_mulVec, star_mulVec,
-        (isHermitian_hyperbolicGram hT).eq, ← dotProduct_mulVec]
+      rw [Matrix.star_mulVec_dotProduct, conjTranspose_conjTranspose, Matrix.star_mulVec_dotProduct,
+        (isHermitian_hyperbolicGram hT).eq]
     rw [mulVec_smul, mulVec_smul, smul_smul, star_smul, smul_dotProduct, h_adj, star_mul',
       h_level, smul_eq_mul]
     ring
@@ -383,9 +375,8 @@ theorem lintegral_depthWeight_le (hj : j ≤ ϱ) (hg : IsFloorNear F.box j g)
       group
     _ = ∫⁻ ν, f (g⁻¹ * n⁻¹ * γ⁻¹ * (ν * γ * y)) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
       -- conjugation by `γ` preserves the measure
-      have hf' : Measurable fun ν ↦ f (g⁻¹ * n⁻¹ * γ⁻¹ * (ν * y)) := hf.comp (by fun_prop)
-      rw [← lintegral_dirac_mconv γ hf'.aemeasurable, ← lintegral_mconv_dirac hf' γ,
-        P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT F.isUnit_gram j hγ]
+      exact P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_comm hT F.isUnit_gram j hγ
+        (f := fun z ↦ f (g⁻¹ * n⁻¹ * γ⁻¹ * (z * y))) (hf.comp (by fun_prop))
     _ = ∫⁻ ν, Γ.closePositions.indicator (F.depthWeight j (γ * n * g))
           ((γ * n * g)⁻¹ * (ν * (γ * y))) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
       rw [h_weight]
