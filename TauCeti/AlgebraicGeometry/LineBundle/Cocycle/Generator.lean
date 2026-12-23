@@ -57,20 +57,6 @@ private theorem modulesPullHom_inv_hom {Y : Scheme.{u}} (q : Y ⟶ S) {i₁ i₂
 
 end Inv
 
--- Restrictions of values of two morphisms of modules differing by a function after restriction.
-private theorem bigSectionsRestrictLE_app_of_modulesPullHom_eq {U₁ U₂ Y : Scheme.{u}}
-    {g₁ : U₁ ⟶ S} {g₂ : U₂ ⟶ S} {M N : S.Modules} (ψ₁ : (pullback g₁).obj N ⟶ (pullback g₁).obj M)
-    (ψ₂ : (pullback g₂).obj N ⟶ (pullback g₂).obj M) {q : Y ⟶ S} (a₁ : Y ⟶ U₁) (a₂ : Y ⟶ U₂)
-    (h₁ : a₁ ≫ g₁ = q) (h₂ : a₂ ≫ g₂ = q) (r : Γ(Y, ⊤))
-    (h : modulesPullHom ψ₁ a₁ q q h₁ h₁ =
-      globalSectionsSmul _ r ≫ modulesPullHom ψ₂ a₂ q q h₂ h₂) (s : Γ(N, ⊤)) :
-    M.bigSectionsRestrictLE a₁ h₁ ⊤ ⊤ a₁.preimage_top.ge
-        (ψ₁.app ⊤ (g₁.pullbackSectionsLE N ⊤ ⊤ g₁.preimage_top.ge s)) =
-      r • M.bigSectionsRestrictLE a₂ h₂ ⊤ ⊤ a₂.preimage_top.ge
-        (ψ₂.app ⊤ (g₂.pullbackSectionsLE N ⊤ ⊤ g₂.preimage_top.ge s)) := by
-  rw [bigSectionsRestrictLE_app_pullbackSectionsLE, bigSectionsRestrictLE_app_pullbackSectionsLE,
-    h, Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app_top_apply, Hom.app_smul]
-
 variable {M : QuasicoherentSheaf S}
   (e : (qcohPseudofunctor.toDescentData f).obj M ≅
     c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S))))
@@ -87,14 +73,14 @@ def generator (i : ι) : Γ((pullback (f i)).obj M.obj, ⊤) :=
 theorem isIso_unitHomEquivTop_symm_generator (i : ι) :
     IsIso (C := (X i).Modules)
       (((pullback (f i)).obj M.obj).unitHomEquivTop.symm (generator e i)) := by
-  have := isIso_unitHomEquivTop_symm_pullbackSectionsLE (f i) (M := 𝟙_ S.Modules) _
-    (hs := isIso_unitHomEquivTop_symm_one)
   let φ : (pullback (f i)).obj (𝟙_ S.Modules) ⟶ (pullback (f i)).obj M.obj := (e.inv.hom i).hom
   have : IsIso φ := by
     dsimp only [φ]
     rw [← DescentData.isoApp_inv]
     exact ((CategoryTheory.ObjectProperty.ι _).mapIso (DescentData.isoApp e i)).isIso_inv
   exact isIso_unitHomEquivTop_symm_app φ _
+    (isIso_unitHomEquivTop_symm_pullbackSectionsLE (f i) (M := 𝟙_ S.Modules) _
+      isIso_unitHomEquivTop_symm_one)
 
 /-- **The transition formula.** Over a scheme `Y` with maps `a₁ : Y ⟶ X i₁` and `a₂ : Y ⟶ X i₂`
 agreeing over `S`, the restrictions of the generators satisfy `s i₁ = c(a₁, a₂) s i₂`. -/

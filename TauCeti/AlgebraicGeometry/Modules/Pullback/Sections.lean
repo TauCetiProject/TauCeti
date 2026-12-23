@@ -466,12 +466,12 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.unitHomEquivTop_symm_pullbackSecti
 /-- The pullback of a free generator is a free generator of the pullback. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE
     {M : X.Modules} (s : Γ(M, ⊤))
-    [hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)] :
+    (hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)) :
     IsIso (C := Y.Modules)
       (((pullback g).obj M).unitHomEquivTop.symm
         (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s)) := by
   let p : unit X ⟶ M := M.unitHomEquivTop.symm s
-  have : IsIso p := ‹_›
+  have : IsIso p := hs
   rw [pullbackSectionsLE_top, unitHomEquivTop_symm_pullbackSections]
   exact inferInstanceAs (IsIso ((pullbackObjUnitIso g).inv ≫ (pullback g).map p))
 

@@ -694,10 +694,10 @@ variable {M} in
 /-- Morphisms out of a module are determined by their value on a global section `s` that generates
 it, in particular on a free generator. -/
 theorem hom_ext_of_epi_unitHomEquivTop_symm {N : X.Modules} (s : Γ(M, ⊤))
-    [Epi (C := X.Modules) (M.unitHomEquivTop.symm s)] {φ ψ : M ⟶ N}
+    (hs : Epi (C := X.Modules) (M.unitHomEquivTop.symm s)) {φ ψ : M ⟶ N}
     (h : φ.app ⊤ s = ψ.app ⊤ s) : φ = ψ := by
   let p : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M := M.unitHomEquivTop.symm s
-  have : Epi p := ‹_›
+  have : Epi p := hs
   have hp : M.unitHomEquivTop p = s := M.unitHomEquivTop.apply_symm_apply s
   refine (cancel_epi p).mp (N.unitHomEquivTop.injective ?_)
   refine (unitHomEquivTop_comp M p φ).trans (Eq.trans ?_ (unitHomEquivTop_comp M p ψ).symm)
@@ -706,7 +706,7 @@ theorem hom_ext_of_epi_unitHomEquivTop_symm {N : X.Modules} (s : Γ(M, ⊤))
 variable {M} in
 /-- An isomorphism carries free generators to free generators. -/
 theorem isIso_unitHomEquivTop_symm_app {N : X.Modules} (φ : M ⟶ N) [IsIso φ] (s : Γ(M, ⊤))
-    [hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)] :
+    (hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)) :
     IsIso (C := X.Modules) (N.unitHomEquivTop.symm (φ.app ⊤ s)) := by
   have h : N.unitHomEquivTop.symm (φ.app ⊤ s) = M.unitHomEquivTop.symm s ≫ φ := by
     rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply]

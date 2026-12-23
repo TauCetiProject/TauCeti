@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Big.Module
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.HomGluing
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
 
 /-!
 # Gluing along free generators
@@ -77,14 +78,11 @@ theorem existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
     exact IsIso.hom_inv_id_assoc (C := (U i).Modules) _ _
   obtain ⟨θ, hθ, huniq⟩ := existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology (M := M)
     (N := N) g hg φ fun i j ↦ by
-      have := hs i
-      have := isIso_unitHomEquivTop_symm_pullbackSectionsLE (pullback.fst (g i) (g j)) (s i)
-      have := IsIso.epi_of_iso (C := (pullback (g i) (g j)).Modules)
-        (Equiv.symm (unitHomEquivTop _) ((pullback.fst (g i) (g j)).pullbackSectionsLE _ ⊤ ⊤
-          (Scheme.Hom.preimage_top _).ge (s i)))
+      have := isIso_unitHomEquivTop_symm_pullbackSectionsLE (pullback.fst (g i) (g j)) (s i) (hs i)
       refine hom_ext_of_epi_unitHomEquivTop_symm
         ((pullback.fst (g i) (g j)).pullbackSectionsLE _ ⊤ ⊤
-          (Scheme.Hom.preimage_top _).ge (s i)) ?_
+          (Scheme.Hom.preimage_top _).ge (s i))
+        (IsIso.epi_of_iso (C := (pullback (g i) (g j)).Modules) _) ?_
       obtain ⟨r, hr, hr'⟩ := h i j
       have hs' := pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE_eq_smul
         pullback.condition M (s i) (s j) r hr
@@ -95,8 +93,8 @@ theorem existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
         Scheme.Hom.pullbackSectionsLE_naturality, hφ, hφ, ht']
   refine ⟨θ, fun i ↦ by rw [hθ, hφ], fun θ' hθ' ↦ huniq θ' fun i ↦ ?_⟩
   have := hs i
-  have := IsIso.epi_of_iso (C := (U i).Modules) (Equiv.symm (unitHomEquivTop _) (s i))
-  exact hom_ext_of_epi_unitHomEquivTop_symm (s i) ((hθ' i).trans (hφ i).symm)
+  exact hom_ext_of_epi_unitHomEquivTop_symm (s i) (IsIso.epi_of_iso (C := (U i).Modules) _)
+    ((hθ' i).trans (hφ i).symm)
 
 /-- **Isomorphisms glue along free generators.** Let `gᵢ : Uᵢ ⟶ X` be an fpqc covering family, and
 let `sᵢ` and `tᵢ` be free generators of `gᵢ^* M` and `gᵢ^* N`. If on every fibre product
@@ -120,21 +118,15 @@ theorem existsUnique_iso_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
           (Scheme.Hom.preimage_top _).ge (t j)) :
     ∃! θ : M ≅ N, ∀ i, ((Scheme.Modules.pullback (g i)).map θ.hom).app ⊤ (s i) = t i := by
   obtain ⟨θ, hθ, huniq⟩ := existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology g hg s t hs h
-  obtain ⟨θ', hθ', -⟩ := existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology g hg t s ht
-    fun i j ↦ (h i j).imp fun _ hr ↦ hr.symm
-  -- An endomorphism fixing all the generators is the identity.
-  have hid {L : X.Modules} [L.IsQuasicoherent]
-      (x : ∀ i, Γ((Scheme.Modules.pullback (g i)).obj L, ⊤))
-      (hx : ∀ i, IsIso (C := (U i).Modules) (Equiv.symm (unitHomEquivTop _) (x i))) (χ : L ⟶ L)
-      (hχ : ∀ i, ((Scheme.Modules.pullback (g i)).map χ).app ⊤ (x i) = x i) : χ = 𝟙 L :=
-    pullback_hom_ext_of_mem_fpqcTopology (M := ⟨L, inferInstance⟩) (N := ⟨L, inferInstance⟩) g hg
-      fun i ↦ by
-        have := hx i
-        have := IsIso.epi_of_iso (C := (U i).Modules) (Equiv.symm (unitHomEquivTop _) (x i))
-        exact hom_ext_of_epi_unitHomEquivTop_symm (x i) (by simp [hχ i])
-  refine ⟨⟨θ, θ', hid s hs _ fun i ↦ ?_, hid t ht _ fun i ↦ ?_⟩, hθ,
-    fun χ hχ ↦ Iso.ext (huniq _ hχ)⟩
-  · rw [Functor.map_comp, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, hθ, hθ']
-  · rw [Functor.map_comp, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, hθ', hθ]
+  have : IsIso θ := Hom.isIso_of_fpqc θ g hg fun i ↦ by
+    have := hs i
+    have h : Equiv.symm (unitHomEquivTop _) (s i) ≫ (Scheme.Modules.pullback (g i)).map θ =
+        Equiv.symm (unitHomEquivTop _) (t i) := by
+      rw [Equiv.eq_symm_apply, unitHomEquivTop_comp, Equiv.apply_symm_apply, hθ]
+    have : IsIso (C := (U i).Modules)
+        (Equiv.symm (unitHomEquivTop _) (s i) ≫ (Scheme.Modules.pullback (g i)).map θ) :=
+      h ▸ ht i
+    exact IsIso.of_isIso_comp_left (C := (U i).Modules) (Equiv.symm (unitHomEquivTop _) (s i)) _
+  exact ⟨asIso θ, hθ, fun χ hχ ↦ Iso.ext (huniq _ hχ)⟩
 
 end TauCeti.AlgebraicGeometry.Descent

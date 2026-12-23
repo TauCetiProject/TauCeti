@@ -93,7 +93,7 @@ private theorem isIso_unitHomEquivTop_symm_pulledDifferential (i : BaseChangeCha
     IsIso (C := i.chart.base.Modules) (((Scheme.Modules.pullback (i.chart.baseMap ≫ f)).obj
       E.invariantDifferentialLine.obj).unitHomEquivTop.symm (pulledDifferential i)) :=
   isIso_unitHomEquivTop_symm_bigSectionsRestrictLE _ _ _
-    (hs := E.isIso_unitHomEquivTop_symm_chartDifferential i.source)
+    (E.isIso_unitHomEquivTop_symm_chartDifferential i.source)
 
 -- The pullbacks of the invariant differentials have the transition functions of the charts of `E'`.
 private theorem bigSectionsRestrictLE_pulledDifferential (i j : BaseChangeChart hg) {Y : Scheme.{u}}
@@ -139,7 +139,7 @@ private theorem existsUnique_iso (h0 : E'.zero ≫ g = f ≫ E.zero) :
     refine (existsUnique_congr fun θ ↦ forall_congr' fun i ↦ ?_).mp key
     rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, ← baseChangeHom_comp,
       Category.id_comp]
-  · exact isIso_unitHomEquivTop_symm_app _ _ (hs := isIso_unitHomEquivTop_symm_pulledDifferential i)
+  · exact isIso_unitHomEquivTop_symm_app _ _ (isIso_unitHomEquivTop_symm_pulledDifferential i)
   · rw [bigSectionsRestrictLE_baseChangeHom_app, bigSectionsRestrictLE_baseChangeHom_app,
       bigSectionsRestrictLE_pulledDifferential i j _ _ pullback.condition rfl,
       Scheme.Modules.Hom.app_smul]
@@ -188,9 +188,8 @@ theorem hom_ext_pullback_invariantDifferentialLine {N : S'.Modules}
   refine (jointlyFaithful_pullback_of_isOpenCover_opensRange (fun s ↦ (k s).baseMap)
     hcov).map_injective fun s ↦ ?_
   have := isIso_unitHomEquivTop_symm_pulledDifferential ⟨k s, c s, h s, H s⟩
-  have := IsIso.epi_of_iso (C := (k s).base.Modules)
-    (Equiv.symm (unitHomEquivTop _) (pulledDifferential ⟨k s, c s, h s, H s⟩))
-  have h := hom_ext_of_epi_unitHomEquivTop_symm (pulledDifferential ⟨k s, c s, h s, H s⟩) (hφ s)
+  have h := hom_ext_of_epi_unitHomEquivTop_symm (pulledDifferential ⟨k s, c s, h s, H s⟩)
+    (IsIso.epi_of_iso (C := (k s).base.Modules) _) (hφ s)
   rwa [baseChangeHom_def, baseChangeHom_def, cancel_epi] at h
 
 /-- **Uniqueness of the base change isomorphism.** A morphism `f^* ω_{E/S} ⟶ ω_{E'/S'}` which,
