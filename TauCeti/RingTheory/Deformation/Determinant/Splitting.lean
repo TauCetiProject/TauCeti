@@ -156,7 +156,7 @@ theorem fixedDetStrictClassTwistEquiv_apply
   (rfl)
 
 /-- The character coordinate is the principal root of the determinant ratio. -/
-theorem fixedDetLiftTwistEquiv_symm_snd_pow (ρ : Lift ρbar A) (g : G) :
+@[simp] theorem fixedDetLiftTwistEquiv_symm_snd_pow (ρ : Lift ρbar A) (g : G) :
     ((fixedDetLiftTwistEquiv hn hχ hred).symm ρ).2.val g ^ Fintype.card n =
       GeneralLinearGroup.det (ρ g) / Units.map (algebraMap Λ A.obj.left) (χ g) := by
   obtain ⟨x, rfl⟩ := (fixedDetLiftTwistEquiv hn hχ hred).surjective ρ
