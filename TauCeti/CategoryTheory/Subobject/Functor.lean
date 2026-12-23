@@ -24,7 +24,7 @@ equivalences; see `CategoryTheory.Equivalence.subobjectOrderIso`.
 
 ## Main results
 
-* `CategoryTheory.Functor.subobject_mk_map_arrow_strictMono`: a functor that preserves monomorphisms
+* `CategoryTheory.Functor.subobjectMk_map_arrow_strictMono`: a functor that preserves monomorphisms
   and reflects isomorphisms is strictly monotone on subobjects.
 * `CategoryTheory.Functor.isNoetherianObject_of_obj` and
   `CategoryTheory.Functor.isArtinianObject_of_obj`: such a functor reflects Noetherian and Artinian
@@ -40,26 +40,22 @@ variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.PreservesMon
 
 /-- A functor that preserves monomorphisms and reflects isomorphisms is strictly monotone on
 subobjects. -/
-theorem subobject_mk_map_arrow_strictMono :
+theorem subobjectMk_map_arrow_strictMono :
     StrictMono fun B : Subobject X ↦ Subobject.mk (F.map B.arrow) := by
   intro B B' h
   have hcomp : F.map (Subobject.ofLE B B' h.le) ≫ F.map B'.arrow = F.map B.arrow := by
     rw [← F.map_comp, Subobject.ofLE_arrow]
-  refine lt_of_le_of_ne (Subobject.mk_le_mk_of_comm _ hcomp) fun heq ↦ h.not_ge ?_
-  -- If the images agree, `F` maps the inclusion `B ⟶ B'` to an isomorphism, so it is one.
-  have hiso : F.map (Subobject.ofLE B B' h.le) = (Subobject.isoOfMkEqMk _ _ heq).hom := by
-    rw [← cancel_mono (F.map B'.arrow), hcomp]
-    simp
-  have : IsIso (F.map (Subobject.ofLE B B' h.le)) := hiso ▸ inferInstance
+  refine Subobject.mk_lt_mk_of_comm _ hcomp fun _ ↦ h.not_ge ?_
+  -- `F` maps the inclusion `B ⟶ B'` to an isomorphism, so it is one.
   have := isIso_of_reflects_iso (Subobject.ofLE B B' h.le) F
   exact Subobject.le_of_comm (CategoryTheory.inv (Subobject.ofLE B B' h.le)) (by simp)
 
 /-- A functor that preserves monomorphisms and reflects isomorphisms reflects Noetherian objects. -/
 theorem isNoetherianObject_of_obj [IsNoetherianObject (F.obj X)] : IsNoetherianObject X :=
-  ⟨(F.subobject_mk_map_arrow_strictMono X).wellFoundedGT⟩
+  ⟨(F.subobjectMk_map_arrow_strictMono X).wellFoundedGT⟩
 
 /-- A functor that preserves monomorphisms and reflects isomorphisms reflects Artinian objects. -/
 theorem isArtinianObject_of_obj [IsArtinianObject (F.obj X)] : IsArtinianObject X :=
-  ⟨(F.subobject_mk_map_arrow_strictMono X).wellFoundedLT⟩
+  ⟨(F.subobjectMk_map_arrow_strictMono X).wellFoundedLT⟩
 
 end CategoryTheory.Functor
