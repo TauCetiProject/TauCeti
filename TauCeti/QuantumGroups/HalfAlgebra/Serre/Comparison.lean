@@ -25,7 +25,8 @@ it to be primitive, so the antipode square fixes it. The Cartan weight bounds on
 make this impossible. The argument works over fields of arbitrary characteristic.
 
 The resulting algebra isomorphism intertwines the braided coproduct of the Serre presentation
-with the braided coproduct of Lusztig's half.
+with the braided coproduct of Lusztig's half. The comparison map preserves the multidegree
+(`TauCeti.halfSerreToHalf_mem_halfGradedPiece`).
 
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 and Theorem 33.1.3, for the radical
 construction and the Serre presentation over the rational function field.
@@ -50,6 +51,12 @@ local notation "G" => halfSerreGradedPiece D q
 local notation "p" => halfSerreToHalf D q hfac
 local notation "S" => halfSerreAntipode D q
 local notation "𝒢" => InternalGrading.ofDecomposition G
+
+/-- The comparison map from the Serre presentation to Lusztig's half preserves the multidegree. -/
+theorem halfSerreToHalf_mem_halfGradedPiece {ν : I →₀ ℕ} {x : H} (hx : x ∈ G ν) :
+    p x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν :=
+  GradedAlgebra.map_mem_of_mem_wordSpan p (AddMonoidHom.id _)
+    (fun i => by simpa using halfGenerator_mem_halfGradedPiece _ (cartanBraiding_symm D q) i) hx
 
 private theorem halfSerreCoalgebra_comul_mem (hq : q ≠ 0) {ν : I →₀ ℕ} {x : H}
     (hx : x ∈ G ν) :

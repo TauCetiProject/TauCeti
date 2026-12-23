@@ -10,7 +10,6 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Hopf
 import TauCeti.QuantumGroups.HalfAlgebra.Grading
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Comparison
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
-import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 
 /-!
 # Degrees of primitive elements of the Serre half algebra
@@ -62,24 +61,6 @@ variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidabl
 
 local notation "E" => D.toSymmetrizableDatum.braidedAntipodeSquareExponent
 
-/-- A simple generator is orthogonal to the image in `f` of every degree other than its own. -/
-private theorem halfPairing_generator_halfSerreToHalf_eq_zero
-    (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
-    {i : I} {ν : I →₀ ℕ}
-    (hi : ν ≠ Finsupp.single i 1) {x : HalfSerre D q} (hx : x ∈ halfSerreGradedPiece D q ν) :
-    halfPairing _ (cartanBraiding_symm D q) (halfGenerator _ _ i) (halfSerreToHalf D q hfac x) =
-      0 := by
-  induction hx using GradedAlgebra.wordSpan_induction with
-  | word w hw =>
-    have h := halfPairing_list_prod_map_halfGenerator _ (cartanBraiding_symm D q) [i] w
-    rw [freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne _
-      (by simpa [hw] using hi.symm)] at h
-    rw [map_list_prod, List.map_map]
-    simpa [Function.comp_def] using h
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul a x _ hx => simp [hx]
-
 /-- **For generic `q`, the degree of a nonzero homogeneous primitive element of the Serre half
 algebra is a simple root.** -/
 theorem exists_eq_single_of_isSkewPrimitiveElem
@@ -105,7 +86,8 @@ theorem exists_eq_single_of_isSkewPrimitiveElem
     obtain ⟨y, rfl⟩ := halfSerreToHalf_surjective D q hfac y
     rw [← halfPairing_generator_mul_left, ← halfSerreToHalf_generator D q hfac, ← map_mul,
       halfPairing_halfSerreToHalf_mul D q hq hfac, hx.comul_eq_tmul_add_tmul]
-    simp [halfPairing_generator_halfSerreToHalf_eq_zero hfac (hi i) hν]
+    simp [halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne _ _ (hi i).symm
+      (halfGenerator_mem_halfGradedPiece _ _ i) (halfSerreToHalf_mem_halfGradedPiece D q hfac hν)]
   apply hx0
   apply halfSerreToHalf_injective D q hfac fun i => hgen.pow (D.symmetrizer_pos i)
   rw [(forall_halfRemove_eq_zero_iff _ _ _).1 hrem, halfAugmentation_halfSerreToHalf, hε, map_zero,
