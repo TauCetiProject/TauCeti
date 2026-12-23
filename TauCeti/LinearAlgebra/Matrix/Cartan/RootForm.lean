@@ -33,6 +33,12 @@ variable {I : Type*} (A : SymmetrizableDatum I)
 
 local notation "B" => A.symmetrizedMatrix.finsuppBilinForm
 
+/-- The square norm of `n αᵢ` is `2 dᵢ n²`. -/
+theorem finsuppBilinForm_symmetrizedMatrix_single_self (i : I) (n : ℤ) :
+    B (Finsupp.single i n) (Finsupp.single i n) = 2 * A.symmetrizer i * n ^ 2 := by
+  rw [Matrix.finsuppBilinForm_single_single, A.symmetrizedMatrix_apply_self]
+  ring
+
 /-- The square norm of every root-lattice element is even. -/
 theorem two_dvd_finsuppBilinForm_symmetrizedMatrix_self (ν : I →₀ ℤ) : 2 ∣ B ν ν := by
   induction ν using Finsupp.induction_linear with
@@ -45,9 +51,18 @@ theorem two_dvd_finsuppBilinForm_symmetrizedMatrix_self (ν : I →₀ ℤ) : 2 
     simp only [map_add, LinearMap.add_apply, ← hsymm.eq μ ν, hm, hn]
     omega
   | single i n =>
-    refine ⟨n * n * A.symmetrizer i, ?_⟩
-    rw [Matrix.finsuppBilinForm_single_single, A.symmetrizedMatrix_apply_self]
-    ring
+    rw [A.finsuppBilinForm_symmetrizedMatrix_single_self, mul_assoc]
+    exact dvd_mul_right _ _
+
+/-- Half the square norm of `αᵢ + ν`: `(αᵢ + ν, αᵢ + ν) / 2 = dᵢ + (αᵢ, ν) + (ν, ν) / 2`. -/
+theorem finsuppBilinForm_symmetrizedMatrix_single_add_self_div_two (i : I) (ν : I →₀ ℤ) :
+    B (Finsupp.single i 1 + ν) (Finsupp.single i 1 + ν) / 2 =
+      A.symmetrizer i + B (Finsupp.single i 1) ν + B ν ν / 2 := by
+  have hii : B (Finsupp.single i 1) (Finsupp.single i 1) = 2 * A.symmetrizer i := by
+    rw [A.finsuppBilinForm_symmetrizedMatrix_single_self, one_pow, mul_one]
+  have hsymm := A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq (Finsupp.single i 1) ν
+  simp only [map_add, LinearMap.add_apply, hii, ← hsymm]
+  omega
 
 local notation "toRootLattice" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 
