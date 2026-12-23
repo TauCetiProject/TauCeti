@@ -420,7 +420,7 @@ theorem mem_newtonConeMonoid {m : K →₀ ℤ} :
 Newton height `h(m) ≤ s`. Its monoid algebra is the Rees algebra `⨁_s F_s t^s` of the Newton
 filtration, the pair `(m, s)` standing for `x^m t^s`. It is closed under addition because the
 Newton height is subadditive on the cone. -/
-@[expose] noncomputable def newtonReesMonoid : AddSubmonoid ((K →₀ ℤ) × ℝ) where
+noncomputable def newtonReesMonoid : AddSubmonoid ((K →₀ ℤ) × ℝ) where
   carrier := {p | p.1 ∈ newtonConeMonoid φ ∧ gauge (newtonPolytope φ) (latticePoint p.1) ≤ p.2}
   add_mem' {p q} hp hq := by
     refine ⟨add_mem hp.1 hq.1, ?_⟩

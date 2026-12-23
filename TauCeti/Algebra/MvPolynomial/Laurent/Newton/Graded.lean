@@ -134,7 +134,7 @@ private theorem add_mem_strict (d p : newtonReesMonoid φ) (hp : p ∈ strict φ
   simp only [strict, Set.mem_ofPred_eq, AddMemClass.coe_add, Prod.fst_add, Prod.snd_add,
     map_add] at hp ⊢
   exact (gauge_add_le_of_mem_hull (convex_newtonPolytope φ) (mem_newtonConeMonoid.1 hd.1)
-    (mem_newtonConeMonoid.1 p.property.1)).trans_lt
+    (mem_newtonConeMonoid.1 (mem_newtonReesMonoid.1 p.property).1)).trans_lt
     (add_lt_add_of_le_of_lt hd.2 hp)
 
 /-- The quotient map from the Rees algebra. -/
@@ -149,14 +149,15 @@ private theorem mk_single_of_lt (p : newtonReesMonoid φ)
 
 /-- The exponent `(m, h(m))` of the Rees algebra, standing for `x^m t^{h(m)}`. -/
 private noncomputable def diag (m : newtonConeMonoid φ) : newtonReesMonoid φ :=
-  ⟨(m, gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ))), m.property, le_rfl⟩
+  ⟨(m, gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ))),
+    mem_newtonReesMonoid.2 ⟨m.property, le_rfl⟩⟩
 
 /-- The exponents of the Rees monoid off the ideal of positive excess are the `(m, h(m))`. -/
 private noncomputable def complStrictEquiv : ↥(strict φ)ᶜ ≃ newtonConeMonoid φ where
-  toFun p := ⟨p.val.val.1, p.val.property.1⟩
+  toFun p := ⟨p.val.val.1, (mem_newtonReesMonoid.1 p.val.property).1⟩
   invFun m := ⟨diag m, by simp [strict, diag]⟩
   left_inv p := Subtype.ext <| Subtype.ext <| Prod.ext rfl
-    (le_antisymm p.val.property.2 (not_lt.1 p.property))
+    (le_antisymm (mem_newtonReesMonoid.1 p.val.property).2 (not_lt.1 p.property))
   right_inv _ := rfl
 
 variable (φ) in
@@ -174,11 +175,12 @@ private theorem basis_eq_mk (m : newtonConeMonoid φ) : basis φ m = mk (single 
 /-- Every monomial of the Rees algebra is, in `gr`, either a multiple of a basis vector or zero. -/
 private theorem mk_single_eq (p : newtonReesMonoid φ) (r : R) :
     mk (single p r) = if gauge (newtonPolytope φ) (latticePoint p.val.1) = p.val.2 then
-      r • basis φ ⟨p.val.1, p.property.1⟩ else 0 := by
+      r • basis φ ⟨p.val.1, (mem_newtonReesMonoid.1 p.property).1⟩ else 0 := by
   split_ifs with h
-  · have hp : p = diag ⟨p.val.1, p.property.1⟩ := Subtype.ext (Prod.ext rfl h.symm)
+  · have hp : p = diag ⟨p.val.1, (mem_newtonReesMonoid.1 p.property).1⟩ :=
+      Subtype.ext (Prod.ext rfl h.symm)
     rw [basis_eq_mk, ← map_smul, smul_single, smul_eq_mul, mul_one, ← hp]
-  · exact mk_single_of_lt p (lt_of_le_of_ne p.property.2 h) r
+  · exact mk_single_of_lt p (lt_of_le_of_ne (mem_newtonReesMonoid.1 p.property).2 h) r
 
 /-- The monomial basis vector of the origin is the unit of `gr`. -/
 @[simp]
@@ -221,6 +223,16 @@ theorem NewtonGraded.basis_mem_newtonGradedPiece (m : newtonConeMonoid φ) :
     basis φ m ∈ newtonGradedPiece φ (gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ))) :=
   Submodule.subset_span ⟨m, rfl, rfl⟩
 
+variable {φ} in
+/-- An element of `gr` lies in the degree-`a` part exactly when every basis vector `x^m` in its
+support has Newton height `h(m) = a`. -/
+theorem mem_newtonGradedPiece_iff {a : ℝ} {x : NewtonGraded φ} :
+    x ∈ newtonGradedPiece φ a ↔
+      ∀ m, (basis φ).repr x m ≠ 0 → gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a := by
+  rw [newtonGradedPiece, Module.Basis.mem_span_image]
+  exact ⟨fun h m hm ↦ h (Finsupp.mem_support_iff.2 hm),
+    fun h m hm ↦ h m (Finsupp.mem_support_iff.1 hm)⟩
+
 /-- The associated graded ring of the Newton filtration is the internal direct sum of its
 homogeneous parts. -/
 theorem isInternal_newtonGradedPiece : DirectSum.IsInternal (newtonGradedPiece φ) :=
@@ -256,6 +268,16 @@ private theorem symbolAux_single (a : ℝ) (m : K →₀ ℤ) (r : R) :
     coeff_single, Finsupp.linearCombination_single]
   split_ifs <;> simp
 
+/-- On a monomial whose exponent lies in the cone, the symbol keeps it exactly when its height is
+`a`. -/
+private theorem symbolAux_single_of_mem (a : ℝ) {m : K →₀ ℤ} (hm : m ∈ newtonConeMonoid φ)
+    (r : R) : symbolAux φ a (single m r) =
+      if gauge (newtonPolytope φ) (latticePoint m) = a then r • basis φ ⟨m, hm⟩ else 0 := by
+  rw [symbolAux_single]
+  by_cases ha : gauge (newtonPolytope φ) (latticePoint m) = a
+  · rw [dite_eq_left ⟨hm, ha⟩, ite_eq_left ha]
+  · rw [dite_eq_right fun h ↦ ha h.2, ite_eq_right ha]
+
 private theorem basis_repr_symbolAux (a : ℝ) (f : LaurentRing R K) (m : newtonConeMonoid φ) :
     (basis φ).repr (symbolAux φ a f) m =
       if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then f.coeff m else 0 := by
@@ -289,10 +311,7 @@ theorem newtonSymbol_single {a : ℝ} {m : K →₀ ℤ} (hm : m ∈ newtonConeM
     (ha : gauge (newtonPolytope φ) (latticePoint m) ≤ a) (r : R) :
     newtonSymbol φ a ⟨single m r, single_mem_newtonFiltration r (mem_newtonConeMonoid.1 hm) ha⟩ =
       if gauge (newtonPolytope φ) (latticePoint m) = a then r • basis φ ⟨m, hm⟩ else 0 := by
-  rw [newtonSymbol_apply, symbolAux_single]
-  by_cases ha' : gauge (newtonPolytope φ) (latticePoint m) = a
-  · rw [dite_eq_left ⟨hm, ha'⟩, ite_eq_left ha']
-  · rw [dite_eq_right fun h ↦ ha' h.2, ite_eq_right ha']
+  rw [newtonSymbol_apply, symbolAux_single_of_mem a hm]
 
 /-- The symbols of two monomials multiply as the monomials do. -/
 private theorem symbolAux_single_mul_single {a b : ℝ} {m m' : K →₀ ℤ}
@@ -303,27 +322,20 @@ private theorem symbolAux_single_mul_single {a b : ℝ} {m m' : K →₀ ℤ}
   have hle := gauge_add_le_of_mem_hull (convex_newtonPolytope φ) (mem_newtonConeMonoid.1 hm)
     (mem_newtonConeMonoid.1 hm')
   rw [← map_add] at hle
-  rw [single_mul_single, mul_one, symbolAux_single, symbolAux_single, symbolAux_single]
+  rw [single_mul_single, mul_one, symbolAux_single_of_mem _ (add_mem hm hm'),
+    symbolAux_single_of_mem _ hm, symbolAux_single_of_mem _ hm']
   by_cases hab : gauge (newtonPolytope φ) (latticePoint m) = a ∧
       gauge (newtonPolytope φ) (latticePoint m') = b
   · -- both monomials have the exact degree, so their symbols multiply as basis vectors
     obtain ⟨rfl, rfl⟩ := hab
-    rw [dite_eq_left (c := m ∈ newtonConeMonoid φ ∧ _) ⟨hm, rfl⟩,
-      dite_eq_left (c := m' ∈ newtonConeMonoid φ ∧ _) ⟨hm', rfl⟩, one_smul, one_smul, basis_mul,
+    rw [ite_eq_left rfl, ite_eq_left rfl, one_smul, one_smul, one_smul, basis_mul,
       AddMemClass.mk_add_mk]
-    simp only [one_smul]
-    by_cases he : gauge (newtonPolytope φ) (latticePoint (m + m')) =
-        gauge (newtonPolytope φ) (latticePoint m) + gauge (newtonPolytope φ) (latticePoint m')
-    · rw [dite_eq_left ⟨add_mem hm hm', he⟩, ite_eq_left he]
-    · rw [dite_eq_right fun h ↦ he h.2, ite_eq_right he]
   · -- one symbol vanishes, and the product has height less than `a + b`
     rcases not_and_or.1 hab with h | h
-    · rw [dite_eq_right (c := m ∈ newtonConeMonoid φ ∧ _) fun h' ↦ h h'.2, zero_mul,
-        dite_eq_right fun h' ↦ (hle.trans_lt
-          (add_lt_add_of_lt_of_le (lt_of_le_of_ne ha h) hb)).ne h'.2]
-    · rw [dite_eq_right (c := m' ∈ newtonConeMonoid φ ∧ _) fun h' ↦ h h'.2, mul_zero,
-        dite_eq_right fun h' ↦ (hle.trans_lt
-          (add_lt_add_of_le_of_lt ha (lt_of_le_of_ne hb h))).ne h'.2]
+    · rw [ite_eq_right h, zero_mul, ite_eq_right (hle.trans_lt
+        (add_lt_add_of_lt_of_le (lt_of_le_of_ne ha h) hb)).ne]
+    · rw [ite_eq_right h, mul_zero, ite_eq_right (hle.trans_lt
+        (add_lt_add_of_le_of_lt ha (lt_of_le_of_ne hb h))).ne]
 
 /-- **Symbols are multiplicative**: for `f ∈ F_a` and `g ∈ F_b`,
 `σ_{a+b}(f g) = σ_a(f) σ_b(g)`. This is what makes `gr` the associated graded ring of the Newton
@@ -368,15 +380,14 @@ theorem ker_newtonSymbol (a : ℝ) :
 basis vectors `x^m` with `h(m) = a`. -/
 theorem range_newtonSymbol (a : ℝ) :
     LinearMap.range (newtonSymbol φ a) = newtonGradedPiece φ a := by
-  rw [newtonGradedPiece]
-  refine le_antisymm ?_ (Submodule.span_le.2 ?_)
+  refine le_antisymm ?_ ?_
   · rintro _ ⟨f, rfl⟩
-    rw [Module.Basis.mem_span_image]
-    intro m hm
-    rw [Finset.mem_coe, Finsupp.mem_support_iff, basis_repr_newtonSymbol] at hm
+    refine mem_newtonGradedPiece_iff.2 fun m hm ↦ ?_
+    rw [basis_repr_newtonSymbol] at hm
     by_contra h
     exact hm (ite_eq_right h)
-  · rintro _ ⟨m, hm, rfl⟩
+  · rw [newtonGradedPiece, Submodule.span_le]
+    rintro _ ⟨m, hm, rfl⟩
     have hm : gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a := hm
     refine ⟨⟨single m 1, single_mem_newtonFiltration 1 (mem_newtonConeMonoid.1 m.property)
       (le_of_eq hm)⟩, ?_⟩
