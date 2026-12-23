@@ -22,7 +22,7 @@ simple roots is strictly increasing along it
 member does not become another by adding a positive root (`RootPairing.exists_forall_ne_add_root`).
 Two weights have a common upper bound exactly when their difference lies in the root lattice
 (`RootPairing.exists_rootLE_and_rootLE_iff`).
-Only finitely many multiples of a positive root lie below a given weight
+Only finitely many natural multiples of a positive root lie below a given weight
 (`RootPairing.bddAbove_setOf_nsmul_root_rootLE`).
 
 The relation is defined on the whole weight module, with no spanning assumption, so central
@@ -242,7 +242,8 @@ theorem rootLE_flip_iff_forall_nonneg_of_sub_eq {x y : N} {c : b.support → ℤ
     (h : y - x = ∑ i, c i • P.coroot i) : P.flip.rootLE b.flip x y ↔ ∀ i, 0 ≤ c i :=
   P.flip.rootLE_iff_forall_nonneg_of_sub_eq b.flip h
 
-/-- **Only finitely many multiples of a positive root lie below a given weight.** -/
+/-- **Only finitely many natural multiples `n α` of a positive root `α` lie below a given
+weight.** -/
 theorem bddAbove_setOf_nsmul_root_rootLE {i : ι} (hi : i ∈ posRoots P b) (x : M) :
     BddAbove {n : ℕ | P.rootLE b (n • P.root i) x} := by
   obtain hempty | ⟨m, hm⟩ := {n : ℕ | P.rootLE b (n • P.root i) x}.eq_empty_or_nonempty

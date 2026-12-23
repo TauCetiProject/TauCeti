@@ -86,7 +86,7 @@ theorem saturatedSet_mono (h : P.rootLE b μ ν) : P.saturatedSet b μ ⊆ P.sat
   fun _ hx w ↦ P.rootLE_trans b (hx w) h
 
 /-- **The saturated set is convex along root strings**: if `x` and `x - n α` are members, so is
-`x - m α` for every `m ≤ n`. -/
+`x - m α` for every natural number `m ≤ n`. -/
 theorem sub_nsmul_root_mem_saturatedSet_of_le {m n : ℕ} (hmn : m ≤ n)
     (hx : x ∈ P.saturatedSet b μ) (hn : x - n • P.root i ∈ P.saturatedSet b μ) :
     x - m • P.root i ∈ P.saturatedSet b μ := by

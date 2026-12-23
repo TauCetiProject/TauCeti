@@ -26,8 +26,8 @@ The reflection in `α` reverses the string through `x`, which gives `k_α = ⟨x
 
 ## Main results
 
-* `RootPairing.sub_nsmul_root_mem_saturatedSet_iff`: for a member `x` of the saturated set,
-  `x - n α_i` is a member exactly when `n` is at most the string length.
+* `RootPairing.sub_nsmul_root_mem_saturatedSet_iff`: for a member `x` of the saturated set
+  and a natural number `n`, `x - n α_i` is a member exactly when `n` is at most the string length.
 * `RootPairing.dominantRepresentative_sub_nsmul_root_rootLE_iff`: the string length is the largest
   `n` for which the dominant representative of `x - n α_i` lies below `μ`.
 * `RootPairing.saturatedStringLength_eq_add_reflectionPerm_self`: the identity
@@ -73,7 +73,8 @@ theorem saturatedStringLength_weylGroup_smul (w : P.weylGroup) :
 
 variable [CharZero R]
 
-/-- Only finitely many members of a root string lie in the saturated set. -/
+/-- Only finitely many of the weights `x - n α_i` with `n` a natural number lie in the saturated
+set. -/
 theorem bddAbove_setOf_sub_nsmul_root_mem_saturatedSet (μ x : M) (i : ι) :
     BddAbove {n : ℕ | x - n • P.root i ∈ P.saturatedSet b μ} := by
   obtain hpos | hneg := mem_posRoots_or_mem_negRoots P b i
@@ -97,8 +98,8 @@ theorem le_saturatedStringLength {n : ℕ} (hn : x - n • P.root i ∈ P.satura
     n ≤ P.saturatedStringLength b μ x i :=
   le_csSup (bddAbove_setOf_sub_nsmul_root_mem_saturatedSet μ x i) hn
 
-/-- **The string through a member `x` of the saturated set stays inside it exactly up to the string
-length.** -/
+/-- **The string `x, x - α_i, x - 2 α_i, …` from a member `x` of the saturated set stays inside it
+exactly up to the string length.** -/
 theorem sub_nsmul_root_mem_saturatedSet_iff (hx : x ∈ P.saturatedSet b μ) {n : ℕ} :
     x - n • P.root i ∈ P.saturatedSet b μ ↔ n ≤ P.saturatedStringLength b μ x i := by
   refine ⟨le_saturatedStringLength, fun h ↦ sub_nsmul_root_mem_saturatedSet_of_le h hx ?_⟩

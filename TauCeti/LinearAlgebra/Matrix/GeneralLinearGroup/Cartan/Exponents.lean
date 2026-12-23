@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
-import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity

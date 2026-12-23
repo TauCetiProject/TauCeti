@@ -14,13 +14,13 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 
 Let `R → K` be a homomorphism of commutative rings and let `ϖ ∈ R` have a unit `π ∈ Kˣ` as its
 image. For an integer vector `a` write `π^a` for the diagonal matrix with entries `π^(aᵢ)`. This
-file finds the double coset of `π^a · xᵢⱼ(π^(-m) c)` for the subgroup `GLₙ(R)` of `GLₙ(K)`.
+file finds the double coset of `π^a · xᵢⱼ(π^(-m) c)` for the image of `GLₙ(R)` in `GLₙ(K)`.
 
 * If `m ≤ aᵢ - aⱼ`, the transvection can be moved to the left of `π^a` as an element of `GLₙ(R)`,
   so the double coset is that of `π^a`.
-* If `m ≥ aᵢ - aⱼ` and `c` is a unit of `R`, the double coset is that of `π^(a - m(eᵢ - eⱼ))`. This
-  comes from the factorization of a transvection with unit parameter in the Bruhat cell of the
-  transposition `(i j)`.
+* If `m ≥ 0`, `m ≥ aᵢ - aⱼ` and `c` is a unit of `R`, the double coset is that of
+  `π^(a - m(eᵢ - eⱼ))`. This comes from the factorization of a transvection with unit parameter in
+  the Bruhat cell of the transposition `(i j)`.
 
 With `R = k[[t]]`, `K = k((t))` and `π = t`, this is the relative position of the points of the
 affine root curve `c ↦ t^a xᵢⱼ(t^(-m) c)` in the affine Grassmannian of `GLₙ`.
@@ -30,7 +30,7 @@ affine root curve `c ↦ t^a xᵢⱼ(t^(-m) c)` in the affine Grassmannian of `G
 * `Matrix.GeneralLinearGroup.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self`: the case
   `m ≤ aᵢ - aⱼ`.
 * `Matrix.GeneralLinearGroup.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub`: the case
-  `m ≥ aᵢ - aⱼ`.
+  `m ≥ 0`, `m ≥ aᵢ - aⱼ` with a unit parameter.
 
 ## References
 
@@ -96,7 +96,7 @@ private theorem diagGL_mulSingle_mul_diagGL_zpow (hij : i ≠ j) {a : ι → ℤ
   · have hbl : b l = a l := by simp [hb, hli, hlj]
     simp [hli, hlj, Equiv.swap_apply_of_ne_of_ne hli hlj, hbl]
 
-/-- If `m ≥ aᵢ - aⱼ`, then `π^a · xᵢⱼ(π^(-m) u)` lies in the double coset of
+/-- If `m ≥ 0` and `m ≥ aᵢ - aⱼ`, then `π^a · xᵢⱼ(π^(-m) u)` lies in the double coset of
 `π^(a - m(eᵢ - eⱼ))`, for every unit `u` of the base ring. -/
 theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub (hπ : algebraMap R K ϖ = π)
     (hij : i ≠ j) {a : ι → ℤ} {m : ℕ} (hm : a i - a j ≤ m) (u : Rˣ) :
