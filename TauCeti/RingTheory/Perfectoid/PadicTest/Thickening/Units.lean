@@ -21,6 +21,8 @@ sequence of functors on `p`-adic tests:
 
 * `TauCeti.PadicTest.thickeningRingFunctor`: the functor `S ↦ B_S` to commutative rings, and
   `thickeningProjNatTrans`, the projection `B_S → T`.
+* `TauCeti.PadicTest.oneAddThickeningιNatTrans`: the map `t ↦ 1 + ι t`, which at each test is
+  `TauCeti.SquareZeroExtension.oneAddHom` for `thickeningSquareZero`.
 * `TauCeti.PadicTest.thickeningUnitsShortComplex`: the short complex
   `T → Additive B_Sˣ → Additive Tˣ` of functors to abelian groups.
 * `TauCeti.PadicTest.thickeningUnitsShortComplex_shortExact`: it is short exact.
@@ -74,48 +76,23 @@ variable [Perfectoid.IsIntegralPerfectoid p R] {ξ τ : WittVector p (PreTilt R 
   (hker : RingHom.ker (fontaineTheta R p) = Ideal.span {ξ})
   (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ)))
 
-/-- The unit `1 + ι t` of `B_S`, for `ι = thickeningι hker hτ`; its inverse is `1 - ι t`. -/
-@[expose]
-noncomputable def oneAddThickeningι (c : PadicTest p R) (t : c.GenericRing) : c.Thickeningˣ where
-  val := 1 + c.thickeningι hker hτ t
-  inv := 1 - c.thickeningι hker hτ t
-  val_inv := by linear_combination -(c.thickeningι_mul_thickeningι hker hτ t t)
-  inv_val := by linear_combination -(c.thickeningι_mul_thickeningι hker hτ t t)
-
-/-- The value of `oneAddThickeningι` is `1 + ι t`. -/
-@[simp]
-theorem val_oneAddThickeningι (c : PadicTest p R) (t : c.GenericRing) :
-    (oneAddThickeningι hker hτ c t : c.Thickening) = 1 + c.thickeningι hker hτ t :=
+/-- The value of `SquareZeroExtension.oneAddHom` for `thickeningSquareZero` is `1 + ι t`, for
+`ι = thickeningι hker hτ`. -/
+private theorem val_oneAddHom_thickeningSquareZero (c : PadicTest p R) (t : c.GenericRing) :
+    (Additive.toMul ((c.thickeningSquareZero hker hτ).oneAddHom t)).val =
+      (1 + c.thickeningι hker hτ t : c.Thickening) := by
+  rw [SquareZeroExtension.oneAddHom_apply, toMul_ofMul, SquareZeroExtension.val_oneAdd,
+    thickeningSquareZero_ι_apply]
   rfl
-
-/-- The map `t ↦ 1 + ι t` from `T = S[1/p]` to the units of `B_S`, written additively. -/
-@[expose]
-noncomputable def oneAddThickeningιHom (c : PadicTest p R) :
-    (genericAddCommGrp p R).obj c →+
-      CommRingCat.additiveUnits.obj (thickeningRingFunctor.obj c) where
-  toFun t := Additive.ofMul (oneAddThickeningι hker hτ c t)
-  map_zero' := by
-    have h : oneAddThickeningι hker hτ c 0 = 1 := Units.ext (by simp)
-    exact congrArg Additive.ofMul h
-  map_add' s t := by
-    have h : oneAddThickeningι hker hτ c (s + t) =
-        oneAddThickeningι hker hτ c s * oneAddThickeningι hker hτ c t := by
-      refine Units.ext ?_
-      have hst (a b : c.GenericRing) : (1 + c.thickeningι hker hτ (a + b) : c.Thickening) =
-          (1 + c.thickeningι hker hτ a) * (1 + c.thickeningι hker hτ b) := by
-        rw [map_add]
-        linear_combination -(c.thickeningι_mul_thickeningι hker hτ a b)
-      exact hst s t
-    exact congrArg Additive.ofMul h
 
 /-- The map `t ↦ 1 + ι t` from `T = S[1/p]` to the units of `B_S`, written additively, where
 `ι = thickeningι hker hτ` is the inclusion of the square-zero extension
-`0 → T → B_S → T → 0`. -/
+`0 → T → B_S → T → 0`. At each test it is `SquareZeroExtension.oneAddHom`. -/
 @[expose]
 noncomputable def oneAddThickeningιNatTrans :
     genericAddCommGrp p R ⟶ (thickeningRingFunctor : PadicTest p R ⥤ _) ⋙
       CommRingCat.additiveUnits where
-  app c := AddCommGrpCat.ofHom (oneAddThickeningιHom hker hτ c)
+  app c := AddCommGrpCat.ofHom (c.thickeningSquareZero hker hτ).oneAddHom
   naturality c d f := by
     ext t
     refine Additive.toMul.injective (Units.ext ?_)
@@ -123,7 +100,21 @@ noncomputable def oneAddThickeningιNatTrans :
         (1 + d.thickeningι hker hτ (genericRingMap (c := c) f x) : d.Thickening) =
           thickeningMap f (1 + c.thickeningι hker hτ x) := by
       rw [map_add, map_one, thickeningMap_thickeningι]
-    exact h t
+    exact (val_oneAddHom_thickeningSquareZero hker hτ d _).trans ((h t).trans
+      (congrArg (thickeningMap f) (val_oneAddHom_thickeningSquareZero hker hτ c t).symm))
+
+/-- The value of `oneAddThickeningιNatTrans` at a test `c` is `t ↦ 1 + ι t`. -/
+theorem val_oneAddThickeningιNatTrans_app (c : PadicTest p R) (t : c.GenericRing) :
+    (Additive.toMul (((oneAddThickeningιNatTrans hker hτ).app c).hom t)).val =
+      (1 + c.thickeningι hker hτ t : c.Thickening) :=
+  val_oneAddHom_thickeningSquareZero hker hτ c t
+
+/-- On units, the projection of `thickeningSquareZero` is `thickeningProj`. -/
+private theorem unitsMap_thickeningProj (c : PadicTest p R) (u : c.Thickeningˣ) :
+    Units.map (c.thickeningProj : c.Thickening →* c.GenericRing) u =
+      Units.map ((c.thickeningSquareZero hker hτ).π :
+        (c.thickeningSquareZero hker hτ).Ring →* c.GenericRing) u :=
+  Units.ext (c.thickeningSquareZero_π_apply hker hτ u.val).symm
 
 /-- The short complex `0 → T → Additive B_Sˣ → Additive Tˣ → 0` of functors on `p`-adic tests,
 with first map `t ↦ 1 + ι t` and second map induced by the projection `B_S → T`. -/
@@ -137,44 +128,20 @@ noncomputable def thickeningUnitsShortComplex :
   g := Functor.whiskerRight (thickeningProjNatTrans (p := p) (R := R)) CommRingCat.additiveUnits
   zero := by
     ext c t
-    refine Additive.toMul.injective (Units.ext ?_)
-    have h (x : c.GenericRing) :
-        c.thickeningProj (1 + c.thickeningι hker hτ x) = 1 := by
-      rw [map_add, map_one, thickeningProj_thickeningι, add_zero]
-    exact h t
+    exact (congrArg Additive.ofMul (unitsMap_thickeningProj hker hτ c _)).trans
+      (DFunLike.congr_fun (c.thickeningSquareZero hker hτ).unitsMap_comp_oneAddHom t)
 
 /-- **The units sequence of the thickening.** On `p`-adic tests,
 `0 → T → Additive B_Sˣ → Additive Tˣ → 0` is short exact. -/
 theorem thickeningUnitsShortComplex_shortExact :
     (thickeningUnitsShortComplex hker hτ).ShortExact := by
   refine ShortComplex.shortExact_of_forall_evaluation _ fun c ↦ ?_
-  have hmono : Function.Injective fun t : c.GenericRing ↦ oneAddThickeningι hker hτ c t :=
-    fun s t h ↦ c.thickeningι_injective hker hτ
-      (add_left_cancel (congrArg Units.val h : (1 + c.thickeningι hker hτ s : c.Thickening) = _))
-  have hepi :
-      Function.Surjective (Units.map (c.thickeningProj : c.Thickening →* c.GenericRing)) := by
-    intro u
-    obtain ⟨v, hv⟩ := (c.thickeningSquareZero hker hτ).unitsMap_surjective u
-    refine ⟨v, Units.ext ?_⟩
-    rw [← hv]
-    exact (c.thickeningSquareZero_π_apply hker hτ v.val).symm
-  have hexact (w : c.Thickeningˣ)
-      (hw : Units.map (c.thickeningProj : c.Thickening →* c.GenericRing) w = 1) :
-      ∃ t : c.GenericRing, oneAddThickeningι hker hτ c t = w := by
-    have h0 : c.thickeningProj (w.val - 1) = 0 := by
-      rw [map_sub, map_one, sub_eq_zero]
-      exact congrArg Units.val hw
-    obtain ⟨t, ht⟩ := (c.exact_thickeningι_thickeningProj hker hτ (w.val - 1)).mp h0
-    exact ⟨t, Units.ext (by rw [val_oneAddThickeningι, ht, add_sub_cancel])⟩
-  refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
-  · rw [ShortComplex.ab_exact_iff]
-    intro x hx
-    obtain ⟨t, ht⟩ := hexact (Additive.toMul x) (congrArg Additive.toMul hx)
-    exact ⟨t, congrArg Additive.ofMul ht⟩
-  · exact (AddCommGrpCat.mono_iff_injective _).mpr fun s t h ↦
-      hmono (congrArg Additive.toMul h)
-  · exact (AddCommGrpCat.epi_iff_surjective _).mpr fun u ↦
-      let ⟨v, hv⟩ := hepi (Additive.toMul u)
-      ⟨Additive.ofMul v, congrArg Additive.ofMul hv⟩
+  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
+    (S₁ := (c.thickeningSquareZero hker hτ).unitsShortComplex)
+    (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_)
+    (c.thickeningSquareZero hker hτ).unitsShortComplex_shortExact
+  · rfl
+  · ext u
+    exact congrArg Additive.ofMul (unitsMap_thickeningProj hker hτ c (Additive.toMul u))
 
 end TauCeti.PadicTest
