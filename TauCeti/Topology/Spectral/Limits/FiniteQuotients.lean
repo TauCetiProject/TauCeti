@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Presentation
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
 public import Mathlib.Order.Sublattice
 public import Mathlib.Order.SupClosed
@@ -18,6 +19,9 @@ T₀) spaces, the spectra of the finite bounded sublattices of its lattice of qu
 sets, with surjective projections.
 
 ## Main definitions
+
+* `TauCeti.SpectralSpaceCat.asProLimit`: the chosen presentation of a spectral space as a
+  cofiltered limit of finite T₀ spaces, constant for a finite space.
 
 * `TauCeti.BddDistLat.finiteSublattices`: the diagram of finite bounded sublattices of a bounded
   distributive lattice, indexed by the finite subsets which generate them.
@@ -235,6 +239,73 @@ theorem finiteQuotientsCone_π_app_surjective (s : (Finset (compactOpensFunctor.
   (LatticeSpectrum.comap_surjective_of_injective
     (BddDistLat.finiteSublatticesCocone_ι_app_injective _ s.unop)).comp
       (LatticeSpectrum.ofPointHomeomorph X).surjective
+
+/-- The index order of `asProLimit`: the finite sets of quasi-compact open sets of `X`, where for
+finite `X` only the set of all of them is kept. -/
+abbrev AsProLimitIndex : Type u :=
+  {s : Finset (compactOpensFunctor.obj X).unop // Finite X → ∀ U, U ∈ s}
+
+/-- For a finite space there is only one index. -/
+instance [Finite X] : Subsingleton (AsProLimitIndex X) :=
+  ⟨fun s t ↦ Subtype.ext <| Finset.ext fun U ↦
+    iff_of_true (s.property inferInstance U) (t.property inferInstance U)⟩
+
+noncomputable instance : SemilatticeSup (AsProLimitIndex X) := by
+  classical
+  exact Subtype.semilatticeSup fun _ _ hs _ h U ↦ Finset.mem_union_left _ (hs h U)
+
+instance : Nonempty (AsProLimitIndex X) := by
+  by_cases h : Finite X
+  · have : Finite (CompactOpens X) :=
+      Finite.of_injective (fun U : CompactOpens X ↦ (U : Set X)) SetLike.coe_injective
+    have : Finite (compactOpensFunctor.obj X).unop := inferInstanceAs (Finite (CompactOpens X))
+    have := Fintype.ofFinite (compactOpensFunctor.obj X).unop
+    exact ⟨⟨Finset.univ, fun _ ↦ Finset.mem_univ⟩⟩
+  · exact ⟨⟨∅, fun hX ↦ absurd hX h⟩⟩
+
+/-- **The chosen presentation of a spectral space as a cofiltered limit of finite T₀ spaces.** For
+a finite space it is the constant diagram on `X` over the category with one object. For an infinite
+space it is the diagram `finiteQuotients X` of its finite quotients. -/
+noncomputable def asProLimit : LimitPresentation (AsProLimitIndex X)ᵒᵖ X := by
+  classical
+  exact if h : Finite X then
+    { diag := (Functor.const _).obj X
+      π := 𝟙 _
+      isLimit := isLimitConstCone _ _ }
+  else
+    let e : AsProLimitIndex X ≃o Finset (compactOpensFunctor.obj X).unop :=
+      { Equiv.subtypeUnivEquiv fun _ hX ↦ absurd hX h with map_rel_iff' := Iff.rfl }
+    { diag := e.equivalence.op.functor ⋙ finiteQuotients X
+      π := Functor.whiskerLeft e.equivalence.op.functor (finiteQuotientsπ X)
+      isLimit := (isLimitFiniteQuotientsCone X).whiskerEquivalence e.equivalence.op }
+
+/-- For a finite space, the chosen diagram is the constant diagram on the space. -/
+theorem asProLimit_diag_of_finite [Finite X] : (asProLimit X).diag = (Functor.const _).obj X := by
+  rw [asProLimit, dite_eq_left ‹Finite X›]
+
+/-- For an infinite space, the chosen diagram consists of the finite quotients. -/
+theorem asProLimit_diag_obj_of_infinite [Infinite X] (s : (AsProLimitIndex X)ᵒᵖ) :
+    (asProLimit X).diag.obj s = (finiteQuotients X).obj (op s.unop.val) := by
+  rw [asProLimit, dite_eq_right (not_finite_iff_infinite.2 ‹Infinite X›)]
+  rfl
+
+/-- The spaces in the chosen diagram are finite. -/
+instance (s : (AsProLimitIndex X)ᵒᵖ) : Finite ((asProLimit X).diag.obj s) := by
+  by_cases h : Finite X
+  · rw [asProLimit_diag_of_finite]
+    exact h
+  · have := not_finite_iff_infinite.1 h
+    rw [asProLimit_diag_obj_of_infinite]
+    infer_instance
+
+/-- The projections of the chosen presentation are surjective. -/
+theorem asProLimit_π_app_surjective (s : (AsProLimitIndex X)ᵒᵖ) :
+    Function.Surjective ((asProLimit X).π.app s) := by
+  by_cases h : Finite X
+  · rw [asProLimit, dite_eq_left h]
+    exact Function.surjective_id
+  · rw [asProLimit, dite_eq_right h]
+    exact finiteQuotientsCone_π_app_surjective X _
 
 end SpectralSpaceCat
 
