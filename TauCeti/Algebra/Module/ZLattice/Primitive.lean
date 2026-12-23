@@ -21,8 +21,8 @@ infinite cyclic summand. In particular, to lift a dual vector of the section to 
 the original subgroup, only one additional pairing needs to be integral.
 
 `inf_orthogonal_sup_span_singleton_of_inner_eq_one` gives the sum equality.
-For disjointness, apply `Disjoint.mono_left inf_le_right` to
-`TauCeti.disjoint_orthogonal_span_singleton_of_inner_ne_zero` for the nonzero pairing.
+`TauCeti.disjoint_inf_orthogonal_span_singleton_of_inner_ne_zero` gives disjointness
+of the two summands whenever the pairing is nonzero.
 Neither discreteness nor a spanning assumption is needed.
 -/
 
