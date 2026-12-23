@@ -98,8 +98,7 @@ theorem totalInfluence_conjunction : totalInfluence conjunction = 1 := by
 /-- The noise stability of the conjunction is `1/4 + ρ/2 + ρ²/4 = ((1 + ρ) / 2) ^ 2`. -/
 theorem noiseStability_conjunction (ρ : ℝ) :
     noiseStability ρ conjunction = 1 / 4 + ρ / 2 + ρ ^ 2 / 4 := by
-  rw [conjunction_eq_subcubeSign, noiseStability_subcubeSign]
-  norm_num
+  rw [conjunction_eq_subcubeSign, noiseStability_subcubeSign, card_univ, Fintype.card_fin]
   ring
 
 /-- The cubes of the Walsh coefficients of the conjunction sum to `1/4`. -/
@@ -107,8 +106,7 @@ theorem sum_walshCoeff_conjunction_pow_three : ∑ S, walshCoeff conjunction S ^
   simp_rw [walshCoeff_conjunction]
   rw [← powerset_univ,
     sum_powerset_apply_card (fun k ↦ (if k = 2 then -1 / 2 else 1 / 2 : ℝ) ^ 3)]
-  simp [sum_range_succ]
-  norm_num
+  norm_num [sum_range_succ]
 
 /-- The Blum–Luby–Rubinfeld linearity test rejects the conjunction on `3/8` of the pairs. -/
 theorem dens_mul_ne_add_conjunction :
@@ -124,8 +122,9 @@ theorem dens_ne_walsh_empty_conjunction :
   have h : ({x | conjunction x ≠ walsh ∅ x} : Finset (Fin 2 → ZMod 2)) =
       ({x | subcubeSign univ 1 x = -1} : Finset (Fin 2 → ZMod 2)) := by
     ext x
-    rcases subcubeSign_eq_one_or_eq_neg_one univ 1 x with h | h <;>
-      simp [conjunction_eq_subcubeSign, h, -subcubeSign_eq_neg_one_iff] <;> norm_num
+    simp only [mem_filter, mem_univ, true_and, conjunction_eq_subcubeSign, walsh_empty,
+      Pi.one_apply]
+    rcases subcubeSign_eq_one_or_eq_neg_one univ 1 x with h | h <;> rw [h] <;> norm_num
   rw [h, dens_subcubeSign_eq_neg_one]
   norm_num
 

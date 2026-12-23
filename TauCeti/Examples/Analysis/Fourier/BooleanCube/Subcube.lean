@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
-import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -55,6 +54,20 @@ noncomputable def subcubeIndicator (T : Finset ι) (u x : ι → ZMod 2) : ℝ :
 lemma subcubeIndicator_def (T : Finset ι) (u x : ι → ZMod 2) :
     subcubeIndicator T u x = if ∀ i ∈ T, x i = u i then 1 else 0 := (rfl)
 
+@[simp] lemma subcubeIndicator_eq_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
+    subcubeIndicator T u x = 1 ↔ ∀ i ∈ T, x i = u i := by
+  rw [subcubeIndicator_def]
+  split_ifs with h
+  · exact iff_of_true rfl h
+  · exact iff_of_false zero_ne_one h
+
+@[simp] lemma subcubeIndicator_eq_zero_iff {T : Finset ι} {u x : ι → ZMod 2} :
+    subcubeIndicator T u x = 0 ↔ ¬∀ i ∈ T, x i = u i := by
+  rw [subcubeIndicator_def]
+  split_ifs with h
+  · exact iff_of_false one_ne_zero (not_not_intro h)
+  · exact iff_of_true rfl h
+
 lemma subcubeIndicator_eq_zero_or_eq_one (T : Finset ι) (u x : ι → ZMod 2) :
     subcubeIndicator T u x = 0 ∨ subcubeIndicator T u x = 1 := by
   rw [subcubeIndicator_def]
@@ -93,6 +106,13 @@ lemma subcubeSign_eq_one_or_eq_neg_one (T : Finset ι) (u x : ι → ZMod 2) :
   · exact iff_of_true rfl h
   · exact iff_of_false (by norm_num) h
 
+@[simp] lemma subcubeSign_eq_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
+    subcubeSign T u x = 1 ↔ ¬∀ i ∈ T, x i = u i := by
+  unfold subcubeSign
+  split_ifs with h
+  · exact iff_of_false (by norm_num) (not_not_intro h)
+  · exact iff_of_true rfl h
+
 /-- Two points have the same sign exactly when both or neither lie in the subcube. -/
 @[simp] lemma subcubeSign_eq_subcubeSign_iff {T : Finset ι} {u x y : ι → ZMod 2} :
     subcubeSign T u x = subcubeSign T u y ↔ ((∀ i ∈ T, x i = u i) ↔ ∀ i ∈ T, y i = u i) := by
@@ -107,7 +127,9 @@ theorem subcubeSign_eq_one_sub (T : Finset ι) (u : ι → ZMod 2) :
   simp only [subcubeSign, subcubeIndicator, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> norm_num
 
-/-- The Walsh expansion of the indicator of a subcube: it is the product over `i ∈ T` of
+/-- The Walsh expansion of the indicator of a subcube of codimension `k = #T`: it is
+`∑ S ⊆ T, 2⁻ᵏ walsh S u • walsh S x`, so its coefficients are `2⁻ᵏ walsh S u` on the subsets
+of `T`. It comes from expanding the product over `i ∈ T` of
 `(1 + walsh {i} u * walsh {i} x) / 2`. -/
 theorem subcubeIndicator_eq_sum_walsh_smul (T : Finset ι) (u x : ι → ZMod 2) :
     subcubeIndicator T u x = ∑ S ∈ T.powerset, walsh S x • ((2 ^ #T)⁻¹ * walsh S u) := by
@@ -175,7 +197,9 @@ theorem dens_subcubeSign_eq_neg_one (T : Finset ι) (u : ι → ZMod 2) :
     (({x | subcubeSign T u x = -1} : Finset (ι → ZMod 2)).dens : ℝ) = (2 ^ #T)⁻¹ := by
   rw [← expect_indicator_one, ← expect_subcubeIndicator T u]
   refine expect_congr rfl fun x _ ↦ ?_
-  simp [Set.indicator_apply, subcubeIndicator_def]
+  by_cases hx : ∀ i ∈ T, x i = u i
+  · rw [subcubeIndicator_eq_one_iff.2 hx, Set.indicator_of_mem (by simpa using hx), Pi.one_apply]
+  · rw [subcubeIndicator_eq_zero_iff.2 hx, Set.indicator_of_notMem (by simpa using hx)]
 
 /-- The variance of the sign function of a subcube of codimension `k = #T` is
 `4 * 2⁻ᵏ * (1 - 2⁻ᵏ)`. -/
@@ -252,13 +276,12 @@ theorem noiseStability_subcubeSign (ρ : ℝ) (T : Finset ι) (u : ι → ZMod 2
   have hS (S : Finset ι) : ρ ^ #S * walshCoeff (subcubeSign T u) S ^ 2 =
       (if S = ∅ then 1 - 4 * (2 ^ #T)⁻¹ else 0) +
         4 * (ρ ^ #S * walshCoeff (subcubeIndicator T u) S ^ 2) := by
-    rw [subcubeSign_eq_one_sub, walshCoeff_sub, walshCoeff_const, walshCoeff_smul, smul_eq_mul]
-    split_ifs with h
-    · subst h
-      rw [walshCoeff_subcubeIndicator]
-      simp
+    rw [walshCoeff_subcubeSign, walshCoeff_subcubeIndicator]
+    split_ifs with h hT
+    · rw [h, walsh_empty, Pi.one_apply, card_empty, pow_zero]
       ring
-    · ring
+    · exact absurd (h ▸ empty_subset T) hT
+    all_goals ring
   simp_rw [hS, sum_add_distrib, sum_ite_eq', mem_univ, ite_true]
 
 end TauCeti.Examples.BooleanCube

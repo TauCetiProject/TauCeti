@@ -99,8 +99,7 @@ theorem variance_majority : variance majority = 1 := by
 coefficient are the singleton and the whole set. -/
 theorem influence_majority (i : Fin 3) : influence i majority = 1 / 2 := by
   rw [influence_eq_sum_sq_walshCoeff, sum_eq_add {i} univ]
-  · simp [walshCoeff_majority]
-    norm_num
+  · norm_num [walshCoeff_majority]
   · intro h
     simpa using congrArg card h
   · intro S hS hne
@@ -119,8 +118,7 @@ theorem totalInfluence_majority : totalInfluence majority = 3 / 2 := by
   simp_rw [walshCoeff_majority]
   rw [← powerset_univ, sum_powerset_apply_card
     (fun k ↦ (k : ℝ) * (if k = 1 then 1 / 2 else if k = 3 then -1 / 2 else 0) ^ 2)]
-  simp [sum_range_succ]
-  norm_num
+  norm_num [sum_range_succ]
 
 /-- The noise stability of majority is `(3/4) ρ + (1/4) ρ³`. -/
 theorem noiseStability_majority (ρ : ℝ) :
@@ -129,8 +127,9 @@ theorem noiseStability_majority (ρ : ℝ) :
   simp_rw [walshCoeff_majority]
   rw [← powerset_univ, sum_powerset_apply_card
     (fun k ↦ ρ ^ k * (if k = 1 then 1 / 2 else if k = 3 then -1 / 2 else 0) ^ 2)]
-  simp [sum_range_succ]
-  norm_num
+  -- `norm_num` evaluates the binomial coefficients and the cases, leaving the polynomial identity
+  -- `3 * (ρ * (1 / 4)) + ρ ^ 3 * (1 / 4) = 3 / 4 * ρ + 1 / 4 * ρ ^ 3` for `ring`.
+  norm_num [sum_range_succ]
   ring
 
 /-- For `0 < ρ < 1`, majority is strictly less stable than a coordinate function, whose noise
@@ -151,8 +150,7 @@ theorem nine_div_sq_mul_rpow_neg_majority :
 
 /-- The weight of majority on the singletons is `3/4`. -/
 theorem sum_sq_walshCoeff_singleton_majority : ∑ i, walshCoeff majority {i} ^ 2 = 3 / 4 := by
-  simp [walshCoeff_majority]
-  norm_num
+  norm_num [walshCoeff_majority]
 
 /-- **Kalai's formula for majority.** The majority rule gives a rational outcome on `17/18` of
 the profiles of three voters. -/
