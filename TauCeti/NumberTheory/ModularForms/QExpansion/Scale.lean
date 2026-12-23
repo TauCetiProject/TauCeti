@@ -11,8 +11,8 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 /-!
 # Laurent expansions of level raises
 
-Let `f` have period `h` and be meromorphic at infinity. If `d * h' = e * h`, the expansion of
-`τ ↦ f (d τ)` at period `h'` is that of `f` at period `h` with `q` replaced by `q ^ e`. At the
+Let `f` have positive period `h` and be meromorphic at infinity. If `d * h' = e * h`, the expansion
+of `τ ↦ f (d τ)` at period `h'` is that of `f` at period `h` with `q` replaced by `q ^ e`. At the
 period `h` itself the Fourier exponents are multiplied by `d`. When the argument and the period
 are both multiplied by `d`, they are multiplied by `d²`. This includes the negative exponents of
 a pole at infinity.
@@ -58,8 +58,9 @@ theorem meromorphicAt_cuspFunction_scaleGL_of_mul_eq
     meromorphicAt_cuspFunction_pos_real_smul (by positivity) ⟨(d : ℕ), by positivity⟩
       (meromorphicAt_cuspFunction_pnat_mul hh hfper hf e)
 
-/-- If `d * h' = e * h`, the expansion of `τ ↦ f (d τ)` at period `h'` is obtained from the
-expansion of `f` at period `h` by the substitution `X ↦ X ^ e`. -/
+/-- Let `f` have positive period `h` and be meromorphic at infinity. If `d * h' = e * h`, the
+expansion of `τ ↦ f (d τ)` at period `h'` is obtained from the expansion of `f` at period `h` by
+the substitution `X ↦ X ^ e`. -/
 theorem laurentQExpansion_scaleGL_of_mul_eq (hh : 0 < h)
     (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0)
     (hd : (d : ℕ) * h' = (e : ℕ) * h) :
@@ -70,8 +71,9 @@ theorem laurentQExpansion_scaleGL_of_mul_eq (hh : 0 < h)
     laurentQExpansion_pos_real_smul (by positivity) ⟨(d : ℕ), by positivity⟩
       (meromorphicAt_cuspFunction_pnat_mul hh hfper hf e)
 
-/-- At period `d h`, the expansion of `τ ↦ f (d τ)` is obtained from the expansion of `f`
-at period `h` by the substitution `X ↦ X ^ (d ^ 2)`. -/
+/-- Let `f` have positive period `h` and be meromorphic at infinity. At period `d h`, the expansion
+of `τ ↦ f (d τ)` is obtained from the expansion of `f` at period `h` by the substitution
+`X ↦ X ^ (d ^ 2)`. -/
 theorem laurentQExpansion_scaleGL (hh : 0 < h)
     (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) (d : ℕ+) :
     laurentQExpansion ((d : ℕ) * h) (fun τ ↦ f (scaleGL (d : ℕ) • τ)) =

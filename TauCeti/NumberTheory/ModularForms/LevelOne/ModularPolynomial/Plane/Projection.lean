@@ -18,14 +18,15 @@ import TauCeti.RingTheory.KrullDimension.Integral
 # The plane modular equation over the source $j$-line
 
 The modular polynomial $Φ_n(U, V)$ is monic in $V$ of degree $ψ(n)$. Over every coefficient ring
-`K`, projection of the plane curve $Φ_n = 0$ to the source coordinate is therefore a finite free
-cover of the affine line of rank $ψ(n)$. When `K` is a field, the curve has dimension one. At level
-one the equation is $V - U$, so the projection identifies the curve with the affine line.
+`K`, projection of the plane curve $Φ_n = 0$ to the source coordinate is therefore finite and free
+over the affine line, and its rank is $ψ(n)$ when `K` is nontrivial. When `K` is a field, the curve
+has dimension one. At level one the equation is $V - U$, so the projection identifies the curve
+with the affine line.
 
 ## Main declarations
 
-* `TauCeti.ModularForm.finrank_modularPolynomialCoordinateRing`: the coordinate ring is free of rank
-  $ψ(n)$ over `K[X]`.
+* `TauCeti.ModularForm.finrank_modularPolynomialCoordinateRing`: the coordinate ring has rank $ψ(n)$
+  over `K[X]`, for nontrivial `K`.
 * `TauCeti.ModularForm.modularPolynomialPlaneToSourceLine`: projection to the source $j$-line, a
   finite flat morphism.
 * `TauCeti.ModularForm.topologicalKrullDim_modularPolynomialPlane`: the curve has dimension one.
@@ -57,7 +58,8 @@ instance : Module.Finite K[X] (ModularPolynomialCoordinateRing n K) :=
 instance : Module.Free K[X] (ModularPolynomialCoordinateRing n K) :=
   ((monic_modularPolynomial n).map (mapRingHom (Int.castRingHom K))).free_quotient
 
-/-- The coordinate ring is free of rank $ψ(n)$ over the source $j$-line. -/
+/-- Over a nontrivial coefficient ring, the coordinate ring has rank $ψ(n)$ over the source
+$j$-line. -/
 theorem finrank_modularPolynomialCoordinateRing [Nontrivial K] :
     (Module.finrank K[X] (ModularPolynomialCoordinateRing n K) : ℤ) =
       ArithmeticFunction.dedekindPsi n := by
