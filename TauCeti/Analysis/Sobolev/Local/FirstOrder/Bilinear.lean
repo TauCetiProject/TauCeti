@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Products of a bounded map and a `W^{1,r}_loc` map
@@ -66,12 +67,15 @@ variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddH
 
 /-- **The weak Leibniz rule with a locally bounded factor.** Let `f` be locally bounded with weak
 derivative `Df ∈ Lˢ_loc(Ω)`, and let `g ∈ Lᵗ_loc(Ω)` have weak derivative `Dg ∈ Lʳ_loc(Ω)`, where
-`1/s + 1/t = 1/r` and `1 < r`. Then `B(f, g)` has weak derivative `B(Df, g) + B(f, Dg)` on `Ω`. -/
+`1/s + 1/t = 1/r` and `1 < r`. Then `B(f, g)` has weak derivative `B(Df, g) + B(f, Dg)` on `Ω`.
+For `s = r` and `t = ∞` both factors are locally bounded and both derivatives are in `Lʳ_loc`. -/
 theorem HasWeakFDerivOn.bilin_of_holderTriple (B : F →L[ℝ] G →L[ℝ] H) (hr : 1 < r)
     (hf : HasWeakFDerivOn μ Ω f Df) (hg : HasWeakFDerivOn μ Ω g Dg) (hfi : MemLpLoc ∞ Ω f μ)
     (hDf : MemLpLoc s Ω Df μ) (hgt : MemLpLoc t Ω g μ) (hDg : MemLpLoc r Ω Dg μ) :
     HasWeakFDerivOn μ Ω (fun x => B (f x) (g x))
       (fun x => B.precompL E (Df x) (g x) + B.precompR E (f x) (Dg x)) := by
+  -- Adapted from the proof of `TauCeti.HasWeakFDerivOn.bilin_of_memLp_top` (Tau Ceti #15242), the
+  -- case `s = r`, `t = ∞`, which this theorem subsumes; here `s` and `t` are lowered as well.
   -- The exponents are lowered to finite ones: `Dg` to `r₀ = min r 2`, `f` to the conjugate
   -- exponent `a ≥ 2` of `r₀`, and `Df`, `g` to `min s a`, `min t a`.
   set r₀ := min r 2
@@ -82,35 +86,26 @@ theorem HasWeakFDerivOn.bilin_of_holderTriple (B : F →L[ℝ] G →L[ℝ] H) (h
   have ha : a ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one a r₀).2 hr₀1.ne'
   have ha1 : 1 ≤ a := ENNReal.HolderConjugate.one_le a r₀
   have : Fact (1 ≤ a) := ⟨ha1⟩
+  have : Fact (1 ≤ min s a) := ⟨le_min (hr.le.trans (ENNReal.HolderTriple.le s t r)) ha1⟩
+  have : Fact (1 ≤ min t a) := ⟨le_min (hr.le.trans (ENNReal.HolderTriple.le t s r)) ha1⟩
   have har₀ : a⁻¹ + r₀⁻¹ = 1 := ENNReal.HolderConjugate.inv_add_inv_eq_one a r₀
-  have ha2 : a⁻¹ ≤ 2⁻¹ := by
-    rw [← ENNReal.HolderConjugate.one_sub_inv r₀ a, ← ENNReal.one_sub_inv_two]
-    exact tsub_le_tsub_left (ENNReal.inv_le_inv.2 (min_le_right r 2)) 1
-  have hst : s⁻¹ + t⁻¹ = r⁻¹ := ENNReal.HolderTriple.inv_add_inv_eq_inv s t r
-  have hsr : s⁻¹ ≤ r₀⁻¹ :=
-    (le_self_add.trans hst.le).trans (ENNReal.inv_le_inv.2 (min_le_left r 2))
-  have htr : t⁻¹ ≤ r₀⁻¹ :=
-    (le_add_self.trans hst.le).trans (ENNReal.inv_le_inv.2 (min_le_left r 2))
-  have hs1 : 1 ≤ s := (ENNReal.inv_le_inv.1 (le_self_add.trans hst.le)).trans' hr.le
-  have ht1 : 1 ≤ t := (ENNReal.inv_le_inv.1 (le_add_self.trans hst.le)).trans' hr.le
-  have : Fact (1 ≤ min s a) := ⟨le_min hs1 ha1⟩
-  have : Fact (1 ≤ min t a) := ⟨le_min ht1 ha1⟩
+  have ha2 : a⁻¹ ≤ 2⁻¹ :=
+    ENNReal.inv_le_inv.2 (ENNReal.two_le_conjExponent (min_le_right r 2))
+  have hrr₀ : r⁻¹ ≤ r₀⁻¹ := ENNReal.inv_le_inv.2 (min_le_left r 2)
   have haa : a⁻¹ + a⁻¹ ≤ 1 := (add_le_add ha2 ha2).trans ENNReal.inv_two_add_inv_two.le
-  have hat : a⁻¹ + t⁻¹ ≤ 1 := (add_le_add le_rfl htr).trans har₀.le
-  have hsa : s⁻¹ + a⁻¹ ≤ 1 := (add_comm _ _).trans_le ((add_le_add le_rfl hsr).trans har₀.le)
-  have hst1 : s⁻¹ + t⁻¹ ≤ 1 := hst.trans_le (ENNReal.inv_le_one.2 hr.le)
-  have hfin {K : Set E} (hK : IsCompact K) : IsFiniteMeasure (μ.restrict K) :=
-    isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+  have hat : a⁻¹ + t⁻¹ ≤ 1 :=
+    (add_le_add le_rfl ((ENNReal.HolderTriple.inv_le_inv t s r).trans hrr₀)).trans har₀.le
+  have hsa : s⁻¹ + a⁻¹ ≤ 1 := (add_comm _ _).trans_le <|
+    (add_le_add le_rfl ((ENNReal.HolderTriple.inv_le_inv s t r).trans hrr₀)).trans har₀.le
+  have hst : s⁻¹ + t⁻¹ ≤ 1 :=
+    (ENNReal.HolderTriple.inv_add_inv_eq_inv s t r).trans_le (ENNReal.inv_le_one.2 hr.le)
   refine hf.bilin_of_memLp B (p := a) (p' := min s a) (q := min t a) (q' := r₀) ha
     (ne_top_of_le_ne_top ha (min_le_right _ _)) (ne_top_of_le_ne_top ha (min_le_right _ _)) hr₀
     ?_ ?_ har₀.le hg
-    (fun K hK hKΩ => have := hfin hK; (memLpLoc_iff.1 hfi K hKΩ hK).mono_exponent le_top)
-    (fun K hK hKΩ => have := hfin hK;
-      (memLpLoc_iff.1 hDf K hKΩ hK).mono_exponent (min_le_left _ _))
-    (fun K hK hKΩ => have := hfin hK;
-      (memLpLoc_iff.1 hgt K hKΩ hK).mono_exponent (min_le_left _ _))
-    (fun K hK hKΩ => have := hfin hK;
-      (memLpLoc_iff.1 hDg K hKΩ hK).mono_exponent (min_le_left _ _))
+    (fun K hK hKΩ => memLpLoc_iff.1 (hfi.mono_exponent le_top) K hKΩ hK)
+    (fun K hK hKΩ => memLpLoc_iff.1 (hDf.mono_exponent (min_le_left _ _)) K hKΩ hK)
+    (fun K hK hKΩ => memLpLoc_iff.1 (hgt.mono_exponent (min_le_left _ _)) K hKΩ hK)
+    (fun K hK hKΩ => memLpLoc_iff.1 (hDg.mono_exponent (min_le_left _ _)) K hKΩ hK)
   · rcases min_choice t a with h | h <;> rw [h] <;> assumption
   · rcases min_choice s a with h | h <;> rcases min_choice t a with h' | h' <;> rw [h, h'] <;>
       assumption
@@ -123,12 +118,12 @@ theorem MemW1pLoc.bilin_of_holderTriple (B : F →L[ℝ] G →L[ℝ] H) (hr : 1 
     (hg : MemW1pLoc r Ω g μ) (hgt : MemLpLoc t Ω g μ) :
     MemW1pLoc r Ω (fun x => B (f x) (g x)) μ := by
   obtain ⟨Dg, hDg, hDgr⟩ := hg.exists_hasWeakFDerivOn
-  refine memW1pLoc_iff.2 ⟨memLpLoc_iff.2 fun K hKΩ hK => ?_, _,
-    hf.bilin_of_holderTriple B hr hDg hfi hDf hgt hDgr, memLpLoc_iff.2 fun K hKΩ hK => ?_⟩
-  · exact B.memLp_of_bilin r (memLpLoc_iff.1 hfi K hKΩ hK) (memLpLoc_iff.1 hg.memLpLoc K hKΩ hK)
-  · exact ((B.precompL E).memLp_of_bilin r (memLpLoc_iff.1 hDf K hKΩ hK)
-      (memLpLoc_iff.1 hgt K hKΩ hK)).add ((B.precompR E).memLp_of_bilin r
-        (memLpLoc_iff.1 hfi K hKΩ hK) (memLpLoc_iff.1 hDgr K hKΩ hK))
+  have hl : MemLpLoc r Ω (fun x => B.precompL E (Df x) (g x)) μ :=
+    (hDf.clm_comp (B.precompL E)).clm_apply hgt
+  have hr' : MemLpLoc r Ω (fun x => B.precompR E (f x) (Dg x)) μ :=
+    (hfi.clm_comp (B.precompR E)).clm_apply hDgr
+  exact memW1pLoc_iff.2 ⟨(hfi.clm_comp B).clm_apply hg.memLpLoc, _,
+    hf.bilin_of_holderTriple B hr hDg hfi hDf hgt hDgr, hl.add hr'⟩
 
 end NormedSpace
 

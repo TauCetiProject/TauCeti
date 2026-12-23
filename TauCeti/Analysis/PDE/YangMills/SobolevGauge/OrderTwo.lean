@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
+import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.Analysis.PDE.YangMills.LieAlgebraValued
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.Topology.Sets.Opens
 
@@ -120,12 +121,14 @@ theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p
   rw [hinv]
   refine G.matrixLieAlgebra.toSubmodule.isClosed_of_finiteDimensional.mem_of_tendsto hlim
     (.of_forall fun j => ?_)
-  obtain ⟨g', hg', hgx⟩ := hG (a (b j)) x hxy
-  have hmem := fderiv_apply_mem_matrixTangentSpace (g := ⟨g', hg'⟩)
-    (eventually_of_mem ((U y).isOpen.mem_nhds hxy) (hG (a (b j)))) hgx.symm v
-  rw [mem_matrixTangentSpace_iff_mul_star] at hmem
-  rw [hfx, ← hgx]
-  exact hmem
+  obtain ⟨g', -, hgx⟩ := hG (a (b j)) x hxy
+  -- The smooth result is stated for the operator norm; `fderiv` depends only on the topology.
+  have hmem : fderiv ℝ (O' (a (b j))) x v * star (O' (a (b j)) x) ∈ G.matrixLieAlgebra := by
+    open scoped Matrix.Norms.Operator in
+    have h := TauCeti.rightMaurerCartan_mem_matrixLieAlgebra
+      (eventually_of_mem ((U y).isOpen.mem_nhds hxy) (hG (a (b j)))) v
+    rwa [TauCeti.rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx] at h
+  rwa [hfx]
 
 /-! ### Products with maps of class `W^{1,d/2}_loc` -/
 
