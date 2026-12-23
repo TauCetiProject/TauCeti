@@ -77,7 +77,7 @@ theorem injective_inducedFunctor_obj_of_isLinearlyReductive
     Injective ((inducedFunctor f).obj V) := by
   let : AddCommGroup D := Module.addCommMonoidToAddCommGroup k
   have := injective_of_isLinearlyReductive hD V
-  exact f.injective_inducedFunctor_obj V
+  exact (inducedFunctor f).injective_obj V
 
 end Induced
 

@@ -80,13 +80,10 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
     dsimp only [w]
     rw [mulVec_mulVec, mulVec_mulVec, hmul]
     exact congrFun hker i
-  have hgram : Fᴴ * J * F = single (Fin.last r) (Fin.last r) (-1 : ℂ) :=
-    besselFrame_selfGram
   have hform : star w ⬝ᵥ (J *ᵥ w) = -(star (x (Fin.last r)) * x (Fin.last r)) := by
     dsimp only [w]
-    rw [mem_unitaryGroupOf_iff_forall_dotProduct.mp (y⁻¹).property,
-      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hgram]
-    simp [Matrix.single_mulVec_eq, dotProduct_smul, mul_comm]
+    rw [mem_unitaryGroupOf_iff_forall_dotProduct.mp (y⁻¹).property]
+    simpa using star_mulVec_dotProduct_splitGram_mulVec_besselFrame (R := ℂ) (κ := κ) (N := 1) x
   have hw : w = 0 := by
     by_contra hw
     have hp := dotProduct_star_self_pos_iff.mpr hw
@@ -105,6 +102,14 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
     rw [conjTranspose_submatrix, conjTranspose_one]
     exact Matrix.submatrix_one_mul_submatrix_one ⟨besselFrame, hinj⟩
   simpa [mulVec_mulVec, hFF] using congrArg (Fᴴ *ᵥ ·) hFx
+
+/-- The matrix `fᴴ (1 - J) y⁻¹ f` of the products of the frame `f` with the vectors
+`(1 - J) y⁻¹ f`, whose determinant gives the projection volume, is invertible. -/
+theorem isUnit_det_submatrix_one_sub_mul (y : G) :
+    IsUnit (((1 - J) * y⁻¹.val.val).submatrix besselFrame besselFrame).det := by
+  have hvol := besselFrameVolume_pos y
+  rw [besselFrameVolume_def, norm_pos_iff] at hvol
+  exact hvol.isUnit
 
 /-- Moving the negative space by an isometry fixing each frame vector does not change the
 projection volume. -/

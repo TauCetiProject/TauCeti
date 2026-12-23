@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Circle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Associated.Extension
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
+import TauCeti.Analysis.Complex.Inner
 
 /-!
 # The first Chern classes of the lines of characters
@@ -27,6 +28,10 @@ Euler class is `+` or `-` the corresponding sum of coordinate classes depends on
 for the action of the torus on `ETₙ`; nothing in this file depends on that convention. For the
 finite models `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` of Tau Ceti these classes are computed in
 `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character`.
+
+The line of a character is also a real inner product plane, with the inner product of `ℂ`, on
+which `G` acts by isometries (`TauCeti.CharacterLine.instIsIsometricSMul`) and multiplication by
+`i` is skew-adjoint (`TauCeti.CharacterLine.real_inner_I_smul_left`): the data of a Hermitian line.
 
 This file shows that the first Chern class of the line of a character is additive in the
 character:
@@ -57,6 +62,9 @@ For a principal `U(1)`-bundle `P`, the identity character gives back the line of
 
 **Naturality.** The class of the line of a character is natural under pullback,
 `c₁(f^* P ×_χ ℂ) = f^* c₁(P ×_χ ℂ)` (`TauCeti.PrincipalBundle.characterFirstChernClass_pullback`).
+For the identity character of a principal `U(1)`-bundle `Q` this is the naturality of the first
+Chern class of its line, `c₁(f^* Q) = f^* c₁(Q)`
+(`TauCeti.PrincipalBundle.lineFirstChernClass_pullback`).
 A continuous fibrewise map `φ : P → Q` to a principal `H`-bundle over the same base with
 `φ (p · g) = φ p · ρ g`, for a continuous homomorphism `ρ : G → H`, identifies `P ×_ρ H` with `Q`.
 So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same class
@@ -73,6 +81,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
 
 ## Main results
 
+* `TauCeti.CharacterLine.real_inner_I_smul_left`: multiplication by `i` on the line of a character
+  is skew-adjoint.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_extend`: the line of `χ` is the line of the
   extension of `P` along `χ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
@@ -84,6 +94,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
   `U(1)`-bundle has `k` times the first Chern class of its line.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_pullback`: the class of the line of a character
   is natural under pullback.
+* `TauCeti.PrincipalBundle.lineFirstChernClass_pullback`: the first Chern class of the line of a
+  principal `U(1)`-bundle is natural under pullback.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`,
   `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`: lines of characters along
   equivariant maps of principal bundles.
@@ -139,6 +151,11 @@ variable {χ} in
 theorem smul_def (g : G) (w : CharacterLine χ) : g • w = (χ g : ℂ) • w :=
   (rfl)
 
+variable {χ} in
+/-- `g` acts on the line of `χ` as the unit complex number `χ g` does. -/
+theorem smul_eq_circle_smul (g : G) (w : CharacterLine χ) : g • w = χ g • w := by
+  rw [smul_def, Circle.smul_def]
+
 instance instSMulCommClass : SMulCommClass G ℂ (CharacterLine χ) where
   smul_comm g c w := by rw [smul_def, smul_def, smul_comm]
 
@@ -161,6 +178,28 @@ theorem toComplex_smul (g : G) (w : CharacterLine χ) :
 /-- The line of a character has complex dimension one. -/
 theorem finrank_eq_one : finrank ℂ (CharacterLine χ) = 1 :=
   finrank_self ℂ
+
+/-- The line of a character is a real plane. -/
+theorem finrank_real_eq_two : finrank ℝ (CharacterLine χ) = 2 :=
+  Complex.finrank_real_complex
+
+/-- The real inner product of the line of a character is that of `ℂ`, `⟪w, w'⟫ = Re (conj w w')`. -/
+instance instInnerProductSpaceReal : InnerProductSpace ℝ (CharacterLine χ) :=
+  inferInstanceAs (InnerProductSpace ℝ ℂ)
+
+variable {χ} in
+/-- Multiplication by `i` on the line of a character is skew-adjoint for its real inner product. -/
+theorem real_inner_I_smul_left (w w' : CharacterLine χ) :
+    inner ℝ (Complex.I • w) w' = -inner ℝ w (Complex.I • w') :=
+  Complex.real_inner_I_mul_left w w'
+
+instance instSMulCommClassReal : SMulCommClass G ℝ (CharacterLine χ) where
+  smul_comm g c w := by rw [smul_def, smul_def, smul_comm]
+
+/-- `G` acts on the line of a character by isometries, through the unit circle. -/
+instance instIsIsometricSMul : IsIsometricSMul G (CharacterLine χ) where
+  isometry_smul g := by
+    simpa only [← smul_eq_circle_smul] using isometry_smul (CharacterLine χ) (χ g)
 
 end CharacterLine
 
@@ -347,6 +386,21 @@ theorem characterFirstChernClass_pullback [∀ b, Nonempty (P b)] {B' : Type} [T
   rw [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply]
   exact (Pullback.lift_mk (F := CharacterLine χ) _ _ _).trans (congrArg (TotalSpace.mk _)
     (AssociatedBundle.pullbackContinuousLinearEquiv_apply f v.proj v.snd).symm)
+
+/-- **Naturality of the first Chern class of a circle bundle**: for a continuous map `f : B' → B`
+and a principal `U(1)`-bundle `Q` over `B`, the line of the pullback `f *ᵖ Q` has first Chern class
+`c₁(f^* Q) = f^* c₁(Q)`. The fibre bundle structure of `f *ᵖ Q` uses the nonemptiness of the
+fibres of `Q`, derived from the structure group (`TauCeti.nonempty_fiber_of_nonempty`). -/
+theorem lineFirstChernClass_pullback (Q : B → Type) [TopologicalSpace (TotalSpace Circle Q)]
+    [∀ b, TopologicalSpace (Q b)] [FiberBundle Circle Q] [∀ b, MulAction Circleᵐᵒᵖ (Q b)]
+    [PrincipalBundle Circle Q] {B' : Type} [TopologicalSpace B'] (f : C(B', B)) :
+    letI (b : B) := nonempty_fiber_of_nonempty Circle Q b
+    lineFirstChernClass ℂ (AssociatedBundle Circle ((f : B' → B) *ᵖ Q) ℂ) (finrank_self ℂ) =
+      TopCat.singularCohomologyMap (TopCat.ofHom f) 2
+        (lineFirstChernClass ℂ (AssociatedBundle Circle Q ℂ) (finrank_self ℂ)) := by
+  let (b : B) := nonempty_fiber_of_nonempty Circle Q b
+  rw [← characterFirstChernClass_id, ← characterFirstChernClass_id,
+    characterFirstChernClass_pullback]
 
 end Naturality
 

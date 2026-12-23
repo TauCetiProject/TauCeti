@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 public import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
@@ -28,6 +29,7 @@ are sub-DG algebras of this kind.
   subalgebra containing `s` and `d s`, for `s` homogeneous.
 * `TauCeti.IsDGAlgebra.restrict`: a homogeneous subalgebra stable under `d` is a differential
   graded algebra under the restriction of `d`.
+* `TauCeti.IsDGAlgebra.mem_cycles_restrict_iff`: its cycles are the elements killed by `d`.
 * `TauCeti.DGAlgHom.subalgebraVal`: its inclusion is a morphism of differential graded algebras.
 * `TauCeti.DGAlgHom.codRestrict`: a morphism of differential graded algebras whose image lies in
   such a subalgebra restricts its codomain to it.
@@ -78,6 +80,13 @@ theorem restrict (hA : IsDGAlgebra 𝒜 d) {T : Subalgebra R A} [GradedAlgebra (
   map_mem ha := (mem_grading_iff T 𝒜).2 (hA.map_mem ((mem_grading_iff T 𝒜).1 ha))
   sq_zero a := Subtype.ext (hA.sq_zero a)
   leibniz ha b := Subtype.ext (hA.leibniz ((mem_grading_iff T 𝒜).1 ha) b)
+
+/-- An element of a homogeneous subalgebra stable under `d` is a cycle of the restricted
+differential exactly when `d` kills it in the ambient algebra. -/
+theorem mem_cycles_restrict_iff (hA : IsDGAlgebra 𝒜 d) {T : Subalgebra R A}
+    [GradedAlgebra (T.grading 𝒜)] (hT : ∀ a ∈ T, d a ∈ T) (t : T) :
+    t ∈ (hA.restrict hT).cycles ↔ d t = 0 := by
+  rw [mem_cycles, ← Subtype.coe_inj, coe_linearMapRestrict_apply, ZeroMemClass.coe_zero]
 
 end IsDGAlgebra
 

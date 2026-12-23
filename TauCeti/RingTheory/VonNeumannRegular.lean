@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Jacobson.Radical
-import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 import TauCeti.CategoryTheory.Preadditive.Radical.SingleObj
 import TauCeti.CategoryTheory.SingleObj

@@ -58,6 +58,7 @@ topology whose ideal of definition contains `p`.
   injective.
 * `TauCeti.associated_root_sub_cyclotomicTransition_root_pow_totient`: `c ^ φ(p ^ (k + 1))` is
   associated to `p`.
+* `TauCeti.root_sub_cyclotomicTransition_root_mem_radical`: `c` lies in the radical of `(p)`.
 * `TauCeti.isTopologicallyNilpotent_root_sub_cyclotomicTransition_root`: `c` is topologically
   nilpotent in every adic topology whose ideal of definition contains `p`.
 
@@ -284,6 +285,15 @@ theorem associated_root_sub_cyclotomicTransition_root_pow_totient (hp : p.Prime)
   simpa using (associated_root_sub_cyclotomicTransition_root_pow_totient_int hp m).map
     (map (Int.castRingHom B) (cyclotomic (p * m) ℤ) (cyclotomic (p * m) B)
       (map_cyclotomic _ _).symm.dvd)
+
+/-- The root difference `ζ_n - ζ_m` of a prime edge `n = p * m` lies in the radical of `(p)`. -/
+theorem root_sub_cyclotomicTransition_root_mem_radical (hp : p.Prime) (h : n = p * m) :
+    root (cyclotomic n B) -
+        cyclotomicTransition B (Dvd.intro_left p h.symm) (root (cyclotomic m B)) ∈
+      (Ideal.span {(p : AdjoinRoot (cyclotomic n B))}).radical := by
+  subst h
+  exact ⟨_, Ideal.mem_span_singleton.mpr
+    (associated_root_sub_cyclotomicTransition_root_pow_totient B hp m).symm.dvd⟩
 
 /-- The root difference `ζ_{p m} - ζ_m` of a prime edge is topologically nilpotent for every adic
 topology on `B[X]/Φ_{p m}` whose ideal of definition contains `p`. -/

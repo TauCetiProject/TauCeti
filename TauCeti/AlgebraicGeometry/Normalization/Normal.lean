@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Normalization
+public import TauCeti.AlgebraicGeometry.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Normalization.Integral
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Localization.Reduced
@@ -32,6 +35,14 @@ Conversely, a normal integral scheme is its own normalization in its function fi
 (`AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint`), since the
 normalization is an isomorphism over each affine open with integrally closed ring of sections.
 
+A dominant generic section of a morphism with reduced source identifies its normalization
+with the normal integral target (`Hom.isIso_fromNormalization_of_isDominant_section`).
+A normal scheme is its own normalization along a dominant quasi-compact open immersion
+(`Hom.isIso_fromNormalization_of_isOpenImmersion`). More generally, if `W` maps to a normal scheme
+`T` by a dominant open immersion and `T` is integral over `Y`, then `T` is the relative
+normalization of `Y` in `W` when the composite is quasi-compact
+(`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
+
 ## References
 
 * The Stacks Project, Definition 29.54.3 (035H), relative normalization.
@@ -40,11 +51,13 @@ normalization is an isomorphism over each affine open with integrally closed rin
 * `AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint` adapts
   `QPainleve/AlgebraicGeometry/Normalization/Lift.lean` of
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
+* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_isDominant_section` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/Modification/IsoLocus.lean` (Apache-2.0).
 -/
 
 public section
 
-open CategoryTheory TauCeti TauCeti.AlgebraicGeometry
+open CategoryTheory Limits TauCeti TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -106,5 +119,66 @@ instance isIso_fromNormalization_fromSpecStalk_genericPoint
     exact isIso_normalizationDesc_fromSpecStalk_genericPoint
       IsNormalScheme.isIntegrallyClosed_stalk (𝟙 Y)
   exact iso f (Category.comp_id f).symm
+
+/-- A dominant generic section over a normal integral scheme identifies the relative
+normalization with the target when the source is reduced. -/
+theorem Hom.isIso_fromNormalization_of_isDominant_section {X Y : Scheme.{u}}
+    [IsReduced X] [IsIntegral Y] [IsNormalScheme Y] (f : X ⟶ Y)
+    [QuasiCompact f] [QuasiSeparated f] (s : Spec Y.functionField ⟶ X)
+    (hs : s ≫ f = Y.fromSpecStalk (genericPoint Y)) [IsDominant s] :
+    IsIso f.fromNormalization := by
+  let g := Y.fromSpecStalk (genericPoint Y)
+  -- The generic section `s` induces `m` from the normalization of `Y` in its function field,
+  -- which is `Y` itself, to the normalization of `Y` in `X`; it is a section with dense range.
+  let m := g.normalizationMap f s hs
+  have : IsDominant (g.toNormalization ≫ m) :=
+    (g.toNormalization_normalizationMap f s hs).symm ▸
+      inferInstanceAs (IsDominant (s ≫ f.toNormalization))
+  have : IsDominant m := IsDominant.of_comp g.toNormalization m
+  have : IsDominant (inv g.fromNormalization ≫ m) := inferInstance
+  exact isIso_of_isDominant_of_comp_eq_id (s := inv g.fromNormalization ≫ m)
+    (by rw [Category.assoc, g.normalizationMap_fromNormalization, IsIso.inv_hom_id])
+
+/-- A nonempty quasi-compact open immersion into a normal integral scheme has trivial
+relative normalization. -/
+private theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z]
+    [IsNormalScheme Z] (f : W ⟶ Z) [IsOpenImmersion f] [QuasiCompact f]
+    (hW : Nonempty W) : IsIso f.fromNormalization := by
+  have : IsIntegral W := isIntegral_of_isOpenImmersion f
+  have : IsDominant f.fromBaseFunctionField := by
+    rw [f.fromBaseFunctionField_def, fromSpecFunctionField_def]
+    infer_instance
+  exact f.isIso_fromNormalization_of_isDominant_section f.fromBaseFunctionField
+    (by rw [f.fromBaseFunctionField_comp, fromSpecFunctionField_def])
+
+/-- A normal scheme agrees with its normalization along any dominant quasi-compact
+open immersion. -/
+theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}} [IsNormalScheme Y]
+    (f : X ⟶ Y) [IsOpenImmersion f] [QuasiCompact f] [IsDominant f] :
+    IsIso f.fromNormalization := by
+  have : IsSchemeTheoreticallyDominant f := .of_isDominant _
+  apply Hom.isIso_of_isIso_pullback_fromSpecStalk _ f.fromNormalization.isClosedMap
+  intro y
+  have := IsNormalScheme.isDomain_stalk y
+  have : IsNormalScheme (Spec (Y.presheaf.stalk y)) :=
+    (isNormalScheme_Spec_iff _).mpr (IsNormalScheme.isIntegrallyClosed_stalk y)
+  let g := Y.fromSpecStalk y
+  have hn : Nonempty (Limits.pullback f g : Scheme.{u}) := (pullback.snd f g).denseRange.nonempty
+  have := (pullback.snd f g).isIso_fromNormalization_of_nonempty hn
+  exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
+
+/-- If `a : W ⟶ T` is a dominant open immersion, `T` is normal, `h : T ⟶ Y` is integral, and
+`a ≫ h` is quasi-compact, then `T` realizes the relative normalization of `Y` in `W`. -/
+theorem Hom.isIso_normalizationDesc_of_isOpenImmersion {W T Y : Scheme.{u}}
+    (a : W ⟶ T) [IsOpenImmersion a] [IsDominant a] [IsNormalScheme T]
+    (h : T ⟶ Y) [IsIntegralHom h] (b : W ⟶ Y) [QuasiCompact b] (hb : b = a ≫ h) :
+    haveI : QuasiSeparated b := by rw [hb]; infer_instance
+    IsIso (b.normalizationDesc a h hb) := by
+  subst b
+  have : QuasiCompact a := QuasiCompact.of_comp a h
+  have := a.isIso_fromNormalization_of_isOpenImmersion
+  rw [← Hom.normalizationCompIntegralInv_fromNormalization,
+    ← Hom.normalizationCompIntegralIso_inv]
+  infer_instance
 
 end AlgebraicGeometry.Scheme

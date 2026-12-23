@@ -29,7 +29,9 @@ The coordinate changes are identified by
 the scalar-restricted operator-valued transition function with the continuous linear
 map `ContinuousLinearMap.restrictScalarsL`. Correspondingly, `ContMDiffSection.restrictScalars`
 regards a `C^n` section over `𝕜'` as a `C^n` section over `𝕜`; for instance, a holomorphic
-section is smooth.
+section is smooth. That a section of a holomorphic bundle which is merely holomorphic, rather than
+`C^n` over `ℂ`, is still `C^n` for every `n` as a section of the underlying real bundle is
+`MDifferentiable.contMDiff_section_real`, in `TauCeti.Geometry.Manifold.Complex.Analytic`.
 For a vector-bundle core whose transitions are `C^n` over the smaller field, the scalar-restricted
 bundle `VectorBundleCore.vectorBundleRestrictScalars` is a `C^n` vector bundle
 (`VectorBundleCore.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange`).

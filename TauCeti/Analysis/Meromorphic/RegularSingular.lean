@@ -122,6 +122,19 @@ theorem isRegularSingular_toFrobeniusModule_iff
     (ofConstant q C).matrix = GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C :=
   (rfl)
 
+/-- A gauge equivalence to a constant system gives the corresponding matrix equation. -/
+theorem map_mul_mul_inv_eq_of_gauge_eq_ofConstant {q : ℂˣ} {n : ℕ}
+    {B G : GL (Fin n) (meromorphicGerms ℂ 0)} {C : GL (Fin n) ℂ}
+    (h : (MatrixDifferenceSystem.mk (σ := (meromorphicGerms.rescale q).toRingEquiv.toRingHom)
+      n B).gauge G = MatrixDifferenceSystem.ofConstant q C) :
+    GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom G * B * G⁻¹ =
+      GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C := by
+  have hm := (MatrixDifferenceSystem.ext_iff.mp h).2
+  simp only [MatrixDifferenceSystem.gauge_matrix, MatrixDifferenceSystem.ofConstant_matrix] at hm
+  -- `gauge_matrix` uses `Units.map`, and the two systems both have size `n` by definition.
+  rw [GeneralLinearGroup.map_eq_unitsMap (meromorphicGerms.rescale q).toRingEquiv.toRingHom]
+  exact eq_of_heq hm
+
 /-- Every constant `q`-difference system is regular singular at zero. -/
 theorem isRegularSingular_ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
     (ofConstant q C).toFrobeniusModule.IsRegularSingular := by

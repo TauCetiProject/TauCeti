@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+public import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
@@ -20,6 +22,11 @@ For a cartesian square of families, the square over residue fields is the pullba
 `AlgebraicGeometry.isPullback_fiberToSpecResidueField_of_isPullback`.
 For an affine scalar extension, the fibre at a prime of the extended base can also be
 read directly as scalar extension of the original scheme to that prime's residue field.
+
+Over an affine open `U` of the base and a prime `p` of `Γ(S, U)`, pulling back the
+restricted family along `Spec κ(p)` gives the scheme-theoretic fibre over `hU.fromSpec p`.
+`Scheme.Hom.isPullback_pullback_fst_comp_ι_fromSpecResidueField` describes the square with the
+original family.
 
 ## Main declarations
 
@@ -38,6 +45,27 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+section AffineOpen
+
+variable {X S : Scheme.{u}} (f : X ⟶ S) {U : S.Opens} (hU : IsAffineOpen U)
+
+/-- The fibre over a prime of the affine open `U` forms a Cartesian square with `f` and
+the residue-field point of `S` corresponding to that prime. The projections use the
+inclusion of the preimage of `U` into `X` and the residue-field comparison isomorphism. -/
+theorem isPullback_pullback_fst_comp_ι_fromSpecResidueField (p : PrimeSpectrum Γ(S, U)) :
+    let r := f ∣_ U ≫ hU.isoSpec.hom
+    let a := Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))
+    IsPullback (pullback.fst r a ≫ (f ⁻¹ᵁ U).ι)
+      (pullback.snd r a ≫ (hU.specResidueFieldIso p).inv) f
+      (S.fromSpecResidueField (hU.fromSpec p)) := by
+  intro r a
+  exact ((IsPullback.of_hasPullback r a).paste_horiz
+    (hU.isPullback_morphismRestrict_isoSpec f)).of_iso
+    (Iso.refl _) (Iso.refl _) (hU.specResidueFieldIso p).symm (Iso.refl _)
+    (by simp) (by simp) (by simp) (hU.specResidueFieldIso_inv_comp_fromSpecResidueField p).symm
+
+end AffineOpen
 
 variable {X Y S : Scheme.{u}}
 

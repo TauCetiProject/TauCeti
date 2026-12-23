@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Girth
 
 /-!
 # Generalized polygons
@@ -32,6 +33,9 @@ the distance-`2` graph of `G`.
 
 * `SimpleGraph.IsGeneralizedPolygon.dist_le`: the distances in a generalized `m`-gon are at most
   `m`.
+* `SimpleGraph.IsGeneralizedPolygon.two_mul_lt_egirth`: the extended girth exceeds `2n` for `n < m`.
+* `SimpleGraph.IsGeneralizedPolygon.exists_dist_eq`: every vertex of a generalized `m`-gon has a
+  vertex at distance `m`.
 
 ## References
 
@@ -153,6 +157,24 @@ theorem ediam_ne_top (hP : G.IsGeneralizedPolygon m) : G.ediam ≠ ⊤ :=
 /-- The distance between two vertices of a generalized `m`-gon is at most `m`. -/
 theorem dist_le (hP : G.IsGeneralizedPolygon m) (u v : V) : G.dist u v ≤ m :=
   hP.diam_eq ▸ dist_le_diam hP.ediam_ne_top
+
+/-- The extended girth of a generalized `m`-gon exceeds twice every number less than `m`. -/
+theorem two_mul_lt_egirth (hP : G.IsGeneralizedPolygon m) {n : ℕ} (hn : n < m) :
+    2 * (n : ℕ∞) < G.egirth := by
+  rw [hP.egirth_eq]
+  exact_mod_cast (by omega : 2 * n < 2 * m)
+
+/-- Every vertex of a generalized `m`-gon has an opposite vertex, that is, a vertex at
+distance `m`. -/
+theorem exists_dist_eq (hP : G.IsGeneralizedPolygon m) (x : V) : ∃ y, G.dist x y = m := by
+  have hcyc : ¬G.IsAcyclic := by
+    rw [← egirth_eq_top, hP.egirth_eq]
+    exact ENat.natCast_ne_top _
+  obtain ⟨y, hy⟩ := hP.connected.preconnected.exists_egirth_le_two_mul_dist_add_one hcyc x
+  rw [hP.egirth_eq] at hy
+  have : 2 * m ≤ 2 * G.dist x y + 1 := by exact_mod_cast hy
+  have := hP.dist_le x y
+  exact ⟨y, by omega⟩
 
 end IsGeneralizedPolygon
 

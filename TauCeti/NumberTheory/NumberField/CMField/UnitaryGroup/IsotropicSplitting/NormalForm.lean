@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDia
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.SchurComplement
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Parabolic normal form for a complete isotropic splitting
@@ -160,13 +161,10 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
       (K := E) (ι := p)
   let e := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
   let leviM : GL p 𝔸[E] → adelicUnitaryGroup E s := fun m ↦ D.adelicLevi (e m, 1)
-  have he_cont : Continuous e :=
-    ((Continuous.generalLinearGroup_map (f := RingHom.fst _ _) continuous_fst).prodMk
-      (Continuous.generalLinearGroup_map (f := RingHom.snd _ _) continuous_snd)).congr
-      fun m ↦ (GeneralLinearGroup.prodEquiv_apply p (InfiniteAdeleRing E) 𝔸ᶠ[E] m).symm
   refine ⟨N ×ˢ ((adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) * leviM '' M)⁻¹,
     hN.prod ((adelicUnitaryGroup.isCompact_maxCompact s).mul
-      (hM.image (D.continuous_adelicLevi.comp (he_cont.prodMk continuous_const)))).inv,
+      (hM.image (D.continuous_adelicLevi.comp
+        (GeneralLinearGroup.continuous_prodEquiv.prodMk continuous_const)))).inv,
     fun g γ ↦ ?_⟩
   -- Iwasawa decomposition of `γ⁻¹ g`, `GL_p` reduction of `a`, and additive shift of `y⁻¹ z (y⁻¹)ᴴ`
   obtain ⟨κ, hκ, a, -, -, c, z, g₀, h_iwa⟩ :=
@@ -209,23 +207,22 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
 
 /-- The determinant of the block matrix of `det_fromBlocks_levi_eq`, as a function of `g`, `κ` and
 the two blocks `b` and `a` that stand for the inverses of elements of `GL_p`. -/
-private def leviBlockDet {R : Type*} [CommRing R] [StarRing R] {n n₀ n₀' p r : Type*} [Fintype n]
-    [Fintype n₀] [DecidableEq n₀] [Fintype n₀'] [DecidableEq n₀'] [Fintype p] [DecidableEq p]
-    [Fintype r] [DecidableEq r] {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} {A₀' : Matrix n₀' n₀' R}
-    (S : IsotropicSplitting A A₀ p) (S' : IsotropicSplitting A A₀' r) (Z : Matrix r n R)
-    (g κ : Matrix n n R) (b a : Matrix p p R) : R :=
-  (Matrix.fromBlocks (Z * g * (S.l * aᴴ * S.lCoord + S.ι * S.ιCoord) * κ * S'.k)
-    (Z * g * S.k) (-S.kCoord * κ * S'.k) b).det
+private def leviBlockDet {R : Type*} [CommRing R] [StarRing R] {n n₀ p r : Type*} [Fintype n]
+    [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] [Fintype r] [DecidableEq r]
+    {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (S : IsotropicSplitting A A₀ p) (k' : Matrix n r R)
+    (Z : Matrix r n R) (g κ : Matrix n n R) (b a : Matrix p p R) : R :=
+  (Matrix.fromBlocks (Z * g * (S.l * aᴴ * S.lCoord + S.ι * S.ιCoord) * κ * k')
+    (Z * g * S.k) (-S.kCoord * κ * k') b).det
 
 /-- `leviBlockDet` is continuous in the four matrices. -/
 private theorem continuous_leviBlockDet {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R]
-    [IsTopologicalRing R] [ContinuousStar R] {n n₀ n₀' p r : Type*} [Fintype n] [Fintype n₀]
-    [DecidableEq n₀] [Fintype n₀'] [DecidableEq n₀'] [Fintype p] [DecidableEq p] [Fintype r]
-    [DecidableEq r] {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} {A₀' : Matrix n₀' n₀' R}
-    (S : IsotropicSplitting A A₀ p) (S' : IsotropicSplitting A A₀' r) (Z : Matrix r n R)
+    [IsTopologicalRing R] [ContinuousStar R] {n n₀ p r : Type*} [Fintype n] [Fintype n₀]
+    [DecidableEq n₀] [Fintype p] [DecidableEq p] [Fintype r] [DecidableEq r]
+    {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (S : IsotropicSplitting A A₀ p) (k' : Matrix n r R)
+    (Z : Matrix r n R)
     {Y : Type*} [TopologicalSpace Y] {g κ : Y → Matrix n n R} {b a : Y → Matrix p p R}
     (hg : Continuous g) (hκ : Continuous κ) (hb : Continuous b) (ha : Continuous a) :
-    Continuous fun y ↦ leviBlockDet S S' Z (g y) (κ y) (b y) (a y) := by
+    Continuous fun y ↦ leviBlockDet S k' Z (g y) (κ y) (b y) (a y) := by
   unfold leviBlockDet
   fun_prop
 
@@ -264,9 +261,9 @@ private theorem exists_isCompact_inv_det_mul_det_mem
   -- Continuous block determinant whose value at `(g, κ, δ(u)⁻¹, δ(x)⁻¹)` is `det(δ(u))⁻¹ det(m)`.
   let blockDet (q : adelicUnitaryGroup E s × adelicUnitaryGroup E s ×
       Matrix p p 𝔸[E] × Matrix p p 𝔸[E]) : 𝔸[E] :=
-    (leviBlockDet D.infiniteSplitting D'.infiniteSplitting Z (g₁ q.1) (g₁ q.2.1)
+    (leviBlockDet D.infiniteSplitting D'.infiniteSplitting.k Z (g₁ q.1) (g₁ q.2.1)
         (q.2.2.1.map (RingHom.fst _ _)) (q.2.2.2.map (RingHom.fst _ _)),
-      leviBlockDet D.finiteSplitting D'.finiteSplitting D'.finiteSplitting.kCoord (g₂ q.1)
+      leviBlockDet D.finiteSplitting D'.finiteSplitting.k D'.finiteSplitting.kCoord (g₂ q.1)
         (g₂ q.2.1) (q.2.2.1.map (RingHom.snd _ _)) (q.2.2.2.map (RingHom.snd _ _)))
   have hcont : Continuous blockDet := by
     have hg₁ : Continuous g₁ :=
@@ -288,7 +285,7 @@ private theorem exists_isCompact_inv_det_mul_det_mem
       GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix x⟩, Prod.ext ?_ ?_⟩⟩
   · dsimp only [blockDet, g₁, leviBlockDet]
     rw [← coe_inv_dyadicDiagonal_fst, ← coe_inv_dyadicDiagonal_fst,
-      det_fromBlocks_levi_eq D.infiniteSplitting D'.infiniteSplitting hZ _ _
+      det_fromBlocks_levi_eq D.infiniteSplitting hZ _ _
       (m := m.1) (by simpa only [Subgroup.coe_mul, Prod.fst_mul, Units.val_mul, D.adelicLevi_fst,
         map_one] using hm₁) hu, dyadicDiagonal_def,
       GeneralLinearGroup.prodEquiv_apply, GeneralLinearGroup.map_det, Units.coe_map_inv,
@@ -297,7 +294,7 @@ private theorem exists_isCompact_inv_det_mul_det_mem
     simp
   · dsimp only [blockDet, g₂, leviBlockDet]
     rw [← coe_inv_dyadicDiagonal_snd, ← coe_inv_dyadicDiagonal_snd,
-      det_fromBlocks_levi_eq D.finiteSplitting D'.finiteSplitting
+      det_fromBlocks_levi_eq D.finiteSplitting
       D'.finiteSplitting.kCoord_mul_k _ _ (m := m.2) (by simpa only [Subgroup.coe_mul,
         Prod.snd_mul, Units.val_mul, D.adelicLevi_snd, map_one] using hm₂)
         (by simp only [dyadicDiagonal_snd]), dyadicDiagonal_def,

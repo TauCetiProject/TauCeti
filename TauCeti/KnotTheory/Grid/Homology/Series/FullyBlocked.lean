@@ -76,6 +76,9 @@ bidegree. In particular the two series have the same class modulo `W`-stabilizat
   odd number of components, comparison with the `(O-Maslov, Alexander)` series of `GH~`.
 * `TauCeti.GridDiagram.IsKnot.bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow`: the case of
   a knot, in the `(O-Maslov, Alexander)` bidegrees.
+* `TauCeti.GridDiagram.IsKnot.bigradedSimplyBlockedHomologyPoincareSeries_eq_of_fullyBlocked`: a
+  symmetry of the series of `GH~` of knot grids, up to the shift by `(1 - n, 1 - n)`, descends to
+  the series of `G-hat`.
 
 ## References
 
@@ -294,5 +297,35 @@ theorem bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow (i : Fin n) :
     G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries_eq_mul_W_pow _
       (Finset.subset_univ {i}),
     Finset.card_univ, Fintype.card_fin, Finset.card_singleton]
+
+/-- **Symmetries of `GH~` descend to `G-hat`.** Let `G` and `G'` be knot grids of size `n` and `φ`
+a multiplicative map of series that shifts `W ^ (n - 1)` by `(n - 1, n - 1)`. If the
+`(O-Maslov, Alexander)` Poincaré series of `GH~(G')` is `φ` of that of `GH~(G)` shifted by
+`(1 - n, 1 - n)`, then the series of `G-hat(G')` is `φ` of that of `G-hat(G)`: the shift cancels
+against `GH~ ≅ G-hat ⊗ W ^ (n - 1)`. -/
+theorem bigradedSimplyBlockedHomologyPoincareSeries_eq_of_fullyBlocked {G' : GridDiagram n}
+    (hG' : G'.IsKnot) {𝓕 : Type*} [FunLike 𝓕 Bigraded.Series Bigraded.Series]
+    [MulHomClass 𝓕 Bigraded.Series Bigraded.Series] (φ : 𝓕)
+    (hφ : φ (Bigraded.W ^ (n - 1)) =
+      AddMonoidAlgebra.single (((n - 1 : ℕ) : ℤ), ((n - 1 : ℕ) : ℤ)) 1 * Bigraded.W ^ (n - 1))
+    (h : hG'.toOddComponentGridDiagram.bigradedFullyBlockedHomologyPoincareSeries =
+      AddMonoidAlgebra.single (1 - (n : ℤ), 1 - (n : ℤ)) 1 *
+        φ hG.toOddComponentGridDiagram.bigradedFullyBlockedHomologyPoincareSeries)
+    (i : Fin n) :
+    hG'.bigradedSimplyBlockedHomologyPoincareSeries F i =
+      φ (hG.bigradedSimplyBlockedHomologyPoincareSeries F i) := by
+  have hn : (((n - 1 : ℕ) : ℤ)) = (n : ℤ) - 1 := by
+    have := i.pos
+    omega
+  have hshift : (AddMonoidAlgebra.single (1 - (n : ℤ), 1 - (n : ℤ)) 1 : Bigraded.Series) *
+      AddMonoidAlgebra.single (((n - 1 : ℕ) : ℤ), ((n - 1 : ℕ) : ℤ)) 1 = 1 := by
+    rw [AddMonoidAlgebra.single_mul_single, mul_one, hn, AddMonoidAlgebra.one_def]
+    congr 1
+    ext <;> simp
+  refine mul_left_injective₀ (pow_ne_zero (n - 1) Bigraded.W_ne_zero) ?_
+  simp only
+  rw [← hG'.bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow i, h,
+    hG.bigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow i, map_mul, hφ, mul_left_comm,
+    ← mul_assoc (AddMonoidAlgebra.single (1 - (n : ℤ), 1 - (n : ℤ)) 1), hshift, one_mul]
 
 end TauCeti.GridDiagram.IsKnot

@@ -29,6 +29,8 @@ this functor to coordinate rings of tori is the character-lattice functor used i
 * `TauCeti.CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange`: that map extends the map on
   characters defined over the ground field.
 * `TauCeti.CommHopfAlgCat.additiveCharacterMap`: its integral-linear additive form.
+* `TauCeti.CommHopfAlgCat.additiveCharacterLinearEquiv`: the integral-linear equivalence induced by
+  an isomorphism of Hopf algebras.
 * `TauCeti.CommHopfAlgCat.geometricCharacterRepresentation`: the absolute-Galois representation
   on geometric characters.
 * `TauCeti.CommHopfAlgCat.geometricCharacterFunctor`: functoriality of that representation.
@@ -167,6 +169,30 @@ theorem additiveCharacterMap_comp {H K L : _root_.CommHopfAlgCat.{u} k}
   apply Additive.toMul.injective
   rw [toMul_additiveCharacterMap, LinearMap.comp_apply, toMul_additiveCharacterMap,
     toMul_additiveCharacterMap, geometricCharacterMap_comp, MonoidHom.comp_apply]
+
+/-- An isomorphism of commutative Hopf algebras induces an integral-linear equivalence of their
+additive geometric character groups. -/
+noncomputable def additiveCharacterLinearEquiv {H K : _root_.CommHopfAlgCat.{u} k} (e : H ≅ K) :
+    additiveCharacterGroup H ≃ₗ[ℤ] additiveCharacterGroup K :=
+  LinearEquiv.ofLinearMap (additiveCharacterMap e.hom) (additiveCharacterMap e.inv)
+    (by rw [← additiveCharacterMap_comp, e.inv_hom_id, additiveCharacterMap_id])
+    (by rw [← additiveCharacterMap_comp, e.hom_inv_id, additiveCharacterMap_id])
+
+/-- The forward map of `additiveCharacterLinearEquiv e` is the additive character map of
+`e.hom`. -/
+@[simp]
+theorem additiveCharacterLinearEquiv_apply {H K : _root_.CommHopfAlgCat.{u} k} (e : H ≅ K)
+    (x : additiveCharacterGroup H) :
+    additiveCharacterLinearEquiv e x = additiveCharacterMap e.hom x := by
+  rw [additiveCharacterLinearEquiv, LinearEquiv.coe_ofLinearMap]
+
+/-- The inverse map of `additiveCharacterLinearEquiv e` is the additive character map of
+`e.inv`. -/
+@[simp]
+theorem additiveCharacterLinearEquiv_symm_apply {H K : _root_.CommHopfAlgCat.{u} k} (e : H ≅ K)
+    (x : additiveCharacterGroup K) :
+    (additiveCharacterLinearEquiv e).symm x = additiveCharacterMap e.inv x := by
+  rw [additiveCharacterLinearEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap]
 
 /-- The geometric character group as an integral representation of the absolute Galois group. -/
 noncomputable abbrev geometricCharacterRepresentation (H : _root_.CommHopfAlgCat.{u} k) :

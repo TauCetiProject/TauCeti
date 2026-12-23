@@ -132,6 +132,16 @@ lemma shortExact_cokernelSequence_map_cechTotalComplexFunctor
   shortExact_map_cechTotalComplexFunctor U _ fun _ _ ↦
     (TauCeti.cokernelSequence_shortExact α).map_of_exact _
 
+/-- The total Čech complexes of the sequence `Q/P ⟶ R/P ⟶ R/Q` of a composable pair
+`P ⟶ Q ⟶ R` of presheaves of complexes are short exact when `Q ⟶ R` is a monomorphism. For the
+consecutive pieces of a filtration, this is the sequence of graded pieces whose connecting map is
+the first differential of its spectral sequence. -/
+lemma shortExact_cokernelCompSequence_map_cechTotalComplexFunctor
+    {P Q R : Cᵒᵖ ⥤ CochainComplex A ℤ} (a : P ⟶ Q) (b : Q ⟶ R) [Mono b] :
+    ((TauCeti.cokernelCompSequence a b).map (cechTotalComplexFunctor U)).ShortExact :=
+  shortExact_map_cechTotalComplexFunctor U _ fun _ _ ↦
+    (TauCeti.cokernelCompSequence_shortExact a b).map_of_exact _
+
 /-- Total Čech complexes preserve monomorphisms of presheaves of complexes. -/
 instance mono_cechTotalComplexFunctor_map {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
     Mono ((cechTotalComplexFunctor U).map α) :=

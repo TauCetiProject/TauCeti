@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Algebra.Order.Field.Power
+import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -19,12 +21,17 @@ It also bounds how many natural powers of a base `0 ≤ a < 1` exceed a level `c
 `c = ε²` this bounds the dimensions `d` in which a product of `d` factors at most `a` can exceed
 `ε²`.
 
+Two integer powers of `-1` that differ by a positive factor have the same parity,
+and the factor is `1`.
+
 ## Main results
 
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
   `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
 * `TauCeti.natCast_le_inv_one_sub_mul_inv_of_lt_pow`: for `0 ≤ a < 1` and `c > 0`, `c < a ^ d`
   gives `d ≤ (1 - a)⁻¹ c⁻¹`.
+* `TauCeti.eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul`: a positive factor between
+  integer powers of `-1` is `1`, and the exponents differ by an even integer.
 -/
 
 public section
@@ -61,5 +68,19 @@ theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {𝕜 : Type*} [Field 𝕜] [Li
       _ ≤ 1 := hprod
   rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hc)]
   nlinarith
+
+/-- If two integer powers of `-1` differ by a positive factor, the factor is `1` and the
+exponents differ by an even integer. -/
+theorem eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul
+    {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {a b : ℤ} {r : R} (hr : 0 < r)
+    (heq : (-1 : R) ^ a = r * (-1 : R) ^ b) : r = 1 ∧ ∃ k : ℤ, a = b + 2 * k := by
+  have hr₁ : r = 1 := by
+    have h := congrArg abs heq
+    simpa only [abs_neg_one_zpow, abs_mul, abs_of_pos hr, mul_one] using h.symm
+  have hparity : Even a ↔ Even b := by
+    rw [hr₁, one_mul, neg_one_zpow_eq_ite, neg_one_zpow_eq_ite] at heq
+    by_cases ha : Even a <;> by_cases hb : Even b <;> simp [ha, hb] at heq ⊢ <;> linarith
+  obtain ⟨k, hk⟩ := even_iff_two_dvd.mp (Int.even_sub.mpr hparity)
+  exact ⟨hr₁, k, by omega⟩
 
 end TauCeti
