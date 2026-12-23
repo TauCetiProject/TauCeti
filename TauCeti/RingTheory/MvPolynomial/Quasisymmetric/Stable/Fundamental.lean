@@ -37,6 +37,7 @@ refines (`TauCeti.stableFundamentalQuasisymmetricBasis_repr_apply`).
 
 * `TauCeti.stableFundamentalQuasisymmetric_eq_sum_stableMonomialQuasisymmetric`: `F_α = ∑ M_β`
   over the `β` refining `α`.
+* `TauCeti.stableFundamentalQuasisymmetric_ones`: `F_(1, …, 1) = M_(1, …, 1)`.
 * `TauCeti.stableMonomialQuasisymmetric_eq_sum_stableFundamentalQuasisymmetric`:
   `M_α = ∑ (-1)^(ℓ(β) - ℓ(α)) F_β` over the `β` refining `α`.
 * `TauCeti.stableSymmetricToQuasisymmetric_stableHsymm`,
@@ -112,6 +113,14 @@ theorem stableSymmetricToQuasisymmetric_stableEsymm :
     stableSymmetricToQuasisymmetric R n (stableEsymm R n) =
       stableFundamentalQuasisymmetric R (Composition.ones n) :=
   stableQuasisymmetricSubmodule_ext fun d => by simp
+
+variable (R n) in
+/-- **`F_(1, …, 1)` is `M_(1, …, 1)`**: only `(1, …, 1)` refines `(1, …, 1)`. -/
+@[simp]
+theorem stableFundamentalQuasisymmetric_ones :
+    stableFundamentalQuasisymmetric R (Composition.ones n) =
+      stableMonomialQuasisymmetric R (Composition.ones n) := by
+  simp [stableFundamentalQuasisymmetric_eq_sum_stableMonomialQuasisymmetric, Finset.filter_eq']
 
 end CommSemiring
 

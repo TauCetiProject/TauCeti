@@ -26,6 +26,7 @@ coaction has a unique lift to `N ⊗ C`.
 * `TauCeti.Subcomodule.subtype`: the inclusion as a comodule morphism, which is injective by
   `TauCeti.Subcomodule.subtype_injective`.
 * `TauCeti.Subcomodule.inclusion`: the comodule morphism between nested subcomodules.
+* `TauCeti.Subcomodule.coe_inclusion`: inclusion preserves the ambient element.
 * `TauCeti.Comodule.Hom.codRestrict`: a comodule morphism corestricted to a
   subcomodule containing its image.
 
@@ -141,6 +142,12 @@ theorem subtype_injective : Function.Injective (Subcomodule.subtype N) := by
   rw [subtype_apply, subtype_apply] at h
   exact Subtype.ext h
 
+/-- The range of the subcomodule inclusion is the subcomodule. -/
+@[simp]
+theorem range_subtype : Set.range (Subcomodule.subtype N) = (N : Set M) := by
+  ext x
+  exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ n.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+
 /-- The range of the subcomodule inclusion is its underlying submodule. -/
 theorem range_subtype_toLinearMap : LinearMap.range N.subtype.toLinearMap = N.toSubmodule := by
   rw [subtype_toLinearMap]
@@ -242,8 +249,29 @@ theorem inclusion_apply (h : N ≤ P) (n : N) :
     inclusion h n = Submodule.inclusion h n :=
   DFunLike.congr_fun (inclusion_toLinearMap h) n
 
-/-- Following an inclusion of subcomodules by the ambient subtype gives the original subtype. -/
+/-- A subcomodule inclusion preserves the ambient element. -/
+theorem coe_inclusion (h : N ≤ P) (m : N) :
+    (inclusion h m : M) = m :=
+  congrArg Subtype.val (Subcomodule.inclusion_apply h m)
+
+/-- Following an inclusion by the ambient comodule morphism recovers the original subtype. -/
+-- Not `@[simp]`: the simpNF linter rewrites the left-hand side with `ComoduleCat.ofHom_comp`.
 theorem subtype_comp_inclusion (h : N ≤ P) :
+    P.subtype.comp (inclusion h) = N.subtype := by
+  apply Comodule.Hom.ext
+  intro m
+  exact (P.subtype_apply _).trans ((coe_inclusion h m).trans (N.subtype_apply m).symm)
+
+/-- The inclusion of one subcomodule in another is injective. -/
+theorem inclusion_injective (h : N ≤ P) : Function.Injective (inclusion h) := by
+  intro a b hab
+  apply Subtype.ext
+  simpa only [coe_inclusion] using congrArg (fun m : P ↦ (m : M)) hab
+
+
+/-- On underlying linear maps, following an inclusion of subcomodules by the ambient subtype gives
+the original subtype. -/
+theorem subtype_comp_inclusion_toLinearMap (h : N ≤ P) :
     (SMulMemClass.subtype P).comp (inclusion h).toLinearMap = SMulMemClass.subtype N := by
   rw [inclusion_toLinearMap]
   exact Submodule.subtype_comp_inclusion N.toSubmodule P.toSubmodule h

@@ -95,7 +95,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- For `s` within a factor two of `t`, the time derivative `∂ₛK_s = ΔK_s` of the heat kernel is
 dominated by a fixed multiple of `K_{4t}`. -/
-private theorem exists_abs_laplacian_heatKernel_le (ht : 0 < t) :
+theorem exists_abs_laplacian_heatKernel_le (ht : 0 < t) :
     ∃ B, 0 ≤ B ∧ ∀ s, t / 2 < s → s ≤ 2 * t → ∀ y : E,
       |Δ (heatKernel s : E → ℝ) y| ≤ B * heatKernel (4 * t) y := by
   obtain ⟨C, hC₀, hC⟩ :=

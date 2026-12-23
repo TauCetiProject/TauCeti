@@ -16,6 +16,9 @@ exact sequence from the cokernel of its second map in the preceding degree to th
 the current degree, through the homology of its first vertex. The sequence is natural in the
 triangle. If the preceding second map is epi or the current one is mono, the middle term is
 canonically isomorphic to the kernel or cokernel, respectively.
+
+`CategoryTheory.Functor.homologySequence_shortExact_iff` says when the maps of the triangle give
+a short exact sequence in one degree: exactly when the two adjacent connecting maps are zero.
 -/
 
 public section
@@ -152,3 +155,23 @@ lemma isZero_homology_obj₁
     (h₃.eq_of_src _ _) (h₂.eq_of_tgt _ _)
 
 end CategoryTheory.Pretriangulated.Triangle
+
+namespace CategoryTheory.Functor
+
+variable {D A : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
+  [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] [Category* A] [Abelian A]
+
+/-- For a distinguished triangle `T` and a homological functor `F`, the sequence
+`0 ⟶ Hⁿ(T.obj₁) ⟶ Hⁿ(T.obj₂) ⟶ Hⁿ(T.obj₃) ⟶ 0` is short exact if and only if the connecting maps
+that enter `Hⁿ(T.obj₁)` and leave `Hⁿ(T.obj₃)` are zero. -/
+theorem homologySequence_shortExact_iff (F : D ⥤ A) [F.IsHomological] [F.ShiftSequence ℤ]
+    (T : Triangle D) (hT : T ∈ distTriang D) (n₀ n₁ n₂ : ℤ) (h₀₁ : n₀ + 1 = n₁)
+    (h₁₂ : n₁ + 1 = n₂) :
+    (ShortComplex.mk _ _ (F.homologySequence_comp T hT n₁)).ShortExact ↔
+      F.homologySequenceδ T n₀ n₁ h₀₁ = 0 ∧ F.homologySequenceδ T n₁ n₂ h₁₂ = 0 := by
+  rw [← F.homologySequence_mono_shift_map_mor₁_iff T hT,
+    ← F.homologySequence_epi_shift_map_mor₂_iff T hT]
+  exact ⟨fun h ↦ ⟨h.mono_f, h.epi_g⟩, fun h ↦
+    { exact := F.homologySequence_exact₂ T hT n₁, mono_f := h.1, epi_g := h.2 }⟩
+
+end CategoryTheory.Functor
