@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.NeuralNetwork.Conv2d.Circular
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Worked examples: circular convolution layers and their spectrum
@@ -46,13 +47,19 @@ section Shift
 def shiftKernel : Fin 1 → Fin 1 → ZMod 3 → ZMod 1 → ℝ :=
   fun _ _ p _ => if p = 1 then 1 else 0
 
+/-- The entries of `δ₁`: `1` at the spatial offset `1`, `0` elsewhere. -/
+@[simp]
+theorem shiftKernel_apply (o c : Fin 1) (p : ZMod 3) (t : ZMod 1) :
+    shiftKernel o c p t = if p = 1 then 1 else 0 :=
+  (rfl)
+
 /-- The circular convolution with `δ₁` is the cyclic shift `x ↦ (r ↦ x (r + 1))`. -/
 theorem circularConvMatrix_shiftKernel_mulVec (x : Fin 1 × (ZMod 3 × ZMod 1) → ℝ) (o : Fin 1)
     (r : ZMod 3) (t : ZMod 1) :
     (circularConvMatrix shiftKernel *ᵥ x) (o, (r, t)) = x (0, (r + 1, t)) := by
   simp only [circularConvMatrix_mulVec, Fintype.sum_subsingleton _ (0 : ZMod 1),
     Subsingleton.elim t 0]
-  simp [shiftKernel]
+  simp
 
 /-- The character `r ↦ e(u r / 3)` is an eigenvector of the shift, with eigenvalue `e(u / 3)`. -/
 theorem circularConvMatrix_shiftKernel_mulVec_stdAddChar (u : ZMod 3) :
@@ -62,13 +69,13 @@ theorem circularConvMatrix_shiftKernel_mulVec_stdAddChar (u : ZMod 3) :
   ext ⟨o, r, t⟩
   simp only [map_circularConvMatrix, circularConvMatrix_mulVec,
     Fintype.sum_subsingleton _ (0 : ZMod 1)]
-  simp [shiftKernel, mul_add, AddChar.map_add_eq_mul, apply_ite, ite_mul, mul_comm]
+  simp [mul_add, AddChar.map_add_eq_mul, apply_ite, ite_mul, mul_comm]
 
 /-- The symbol of `δ₁` at the frequency `(u, v)` is `e(u / 3)`. -/
 theorem convSymbol_shiftKernel (u : ZMod 3) (v : ZMod 1) (o c : Fin 1) :
     convSymbol shiftKernel u v o c = ZMod.stdAddChar u := by
   simp only [convSymbol_apply, Fintype.sum_subsingleton _ (0 : ZMod 1)]
-  simp [shiftKernel, apply_ite, ite_mul]
+  simp [apply_ite, ite_mul]
 
 /-- **The sign of the exponent in the symbol matters.** With the conjugate symbols
 `conj P(u, v) = e(-u / 3)` in place of `P(u, v) = e(u / 3)`, the block diagonalization of
@@ -102,27 +109,33 @@ section TwoTap
 def twoTapKernel (a : ZMod 2 → ℝ) : Fin 1 → Fin 1 → ZMod 2 → ZMod 1 → ℝ :=
   fun _ _ p _ => a p
 
+/-- The entry of `(a 0, a 1)` at the spatial offset `p` is `a p`. -/
+@[simp]
+theorem twoTapKernel_apply (a : ZMod 2 → ℝ) (o c : Fin 1) (p : ZMod 2) (t : ZMod 1) :
+    twoTapKernel a o c p t = a p :=
+  (rfl)
+
 /-- On `ZMod 2` the circular convolution matrix of `(a 0, a 1)` is symmetric, since `-1 = 1`
 there: its rows are `(a 0, a 1)` and `(a 1, a 0)`. -/
 theorem transpose_circularConvMatrix_twoTapKernel (a : ZMod 2 → ℝ) :
     (circularConvMatrix (twoTapKernel a))ᵀ = circularConvMatrix (twoTapKernel a) := by
   ext ⟨o, r, t⟩ ⟨c, r', t'⟩
-  simp only [transpose_apply, circularConvMatrix_apply, twoTapKernel]
+  simp only [transpose_apply, circularConvMatrix_apply, twoTapKernel_apply]
   congr 1
   rw [← neg_sub, ZMod.neg_eq_self_mod_two]
 
 /-- The symbol of `(a 0, a 1)` at the frequency `0` is `a 0 + a 1`. -/
 theorem convSymbol_twoTapKernel_zero (a : ZMod 2 → ℝ) (v : ZMod 1) (o c : Fin 1) :
     convSymbol (twoTapKernel a) 0 v o c = a 0 + a 1 := by
-  rw [convSymbol_apply, show ∀ f : ZMod 2 → ℂ, ∑ p, f p = f 0 + f 1 from Fin.sum_univ_two]
-  simp [twoTapKernel, Subsingleton.elim v 0]
+  rw [convSymbol_apply, ZMod.sum_univ_two]
+  simp [Subsingleton.elim v 0]
 
 /-- The symbol of `(a 0, a 1)` at the frequency `1` is `a 0 - a 1`. -/
 theorem convSymbol_twoTapKernel_one (a : ZMod 2 → ℝ) (v : ZMod 1) (o c : Fin 1) :
     convSymbol (twoTapKernel a) 1 v o c = a 0 - a 1 := by
   have h₁ : ZMod.stdAddChar (1 : ZMod 2) = -1 := by simpa using ZMod.stdAddChar_natCast_self 1
-  rw [convSymbol_apply, show ∀ f : ZMod 2 → ℂ, ∑ p, f p = f 0 + f 1 from Fin.sum_univ_two]
-  simp [twoTapKernel, Subsingleton.elim v 0, h₁, sub_eq_add_neg]
+  rw [convSymbol_apply, ZMod.sum_univ_two]
+  simp [Subsingleton.elim v 0, h₁, sub_eq_add_neg]
 
 end TwoTap
 
@@ -135,20 +148,27 @@ channel is `δ₀` and whose second is `δ₁`. -/
 def pairKernel : Fin 1 → Fin 2 → ZMod 2 → ZMod 1 → ℝ :=
   fun _ c p _ => if p = c.val then 1 else 0
 
+/-- The entries of `pairKernel`: on the input channel `c` it is `1` at the spatial offset `c`
+and `0` elsewhere. -/
+@[simp]
+theorem pairKernel_apply (o : Fin 1) (c : Fin 2) (p : ZMod 2) (t : ZMod 1) :
+    pairKernel o c p t = if p = c.val then 1 else 0 :=
+  (rfl)
+
 /-- The circular convolution with `pairKernel` is `x ↦ (r ↦ x₀ r + x₁ (r + 1))`. -/
 theorem circularConvMatrix_pairKernel_mulVec (x : Fin 2 × (ZMod 2 × ZMod 1) → ℝ) (o : Fin 1)
     (r : ZMod 2) (t : ZMod 1) :
     (circularConvMatrix pairKernel *ᵥ x) (o, (r, t)) = x (0, (r, t)) + x (1, (r + 1, t)) := by
   simp only [circularConvMatrix_mulVec, Fintype.sum_subsingleton _ (0 : ZMod 1),
     Subsingleton.elim t 0]
-  simp [pairKernel, Fin.sum_univ_two]
+  simp [Fin.sum_univ_two]
 
 /-- The symbol of `pairKernel` at the frequency `(u, v)` is the row `(1, e(u / 2))`. -/
 theorem convSymbol_pairKernel (u : ZMod 2) (v : ZMod 1) :
     convSymbol pairKernel u v = replicateRow (Fin 1) ![1, ZMod.stdAddChar u] := by
   ext o c
   fin_cases c <;>
-    simp [pairKernel, Subsingleton.elim v 0, apply_ite, ite_mul]
+    simp [Subsingleton.elim v 0, apply_ite, ite_mul]
 
 /-- Each `PᴴP` for a symbol `P` of `pairKernel` has characteristic polynomial `X (X - 2)`. -/
 theorem charpoly_conjTranspose_mul_convSymbol_pairKernel (u : ZMod 2) (v : ZMod 1) :
