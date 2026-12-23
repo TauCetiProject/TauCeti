@@ -21,8 +21,9 @@ import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 A partial matrix with pattern a graph `G` can only have a positive definite completion if it is
 partially positive definite, that is, if its principal submatrices on the cliques of `G` are
-positive definite. The theorem of Grone, Johnson, Sá and Wolkowicz says that this necessary
-condition is also sufficient for every partial matrix exactly when `G` is chordal
+positive definite. The theorem of Grone, Johnson, Sá and Wolkowicz says that, for a finite
+pattern `G` and partial matrices over an `RCLike` field, this necessary condition is also
+sufficient for every partial matrix exactly when `G` is chordal
 (`SimpleGraph.isChordal_iff_forall_exists_posDef_completion`).
 
 * *Sufficiency* (`SimpleGraph.IsChordal.exists_posDef_completion`). A finite chordal graph that is
@@ -32,7 +33,8 @@ condition is also sufficient for every partial matrix exactly when `G` is chorda
   `Matrix.exists_posDef_completion_of_posDef_submatrix_ne`, keeps the matrix partially positive
   definite (`SimpleGraph.IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge`). Adding edges one
   at a time ends at the complete graph, where partial positive definiteness is positive
-  definiteness. Banded patterns are chordal, so their partial matrices are completable
+  definiteness. Banded patterns are chordal, so every partially positive definite matrix on a
+  banded pattern has a positive definite completion
   (`SimpleGraph.IsPartiallyPosDef.exists_posDef_completion_band`).
 * *Necessity*
   (`SimpleGraph.exists_isPartiallyPosDef_not_exists_posDef_completion_of_not_isChordal`).
@@ -44,15 +46,17 @@ condition is also sufficient for every partial matrix exactly when `G` is chorda
   `‖wₐ - wₐ₊₁‖ = 2 / n` and `‖w₀ - w_{n-1}‖² = 4 - 4 / n²`, which contradicts the triangle
   inequality along the path.
 
-The completion theorems hold over any star-ordered field, the counterexample over `ℝ` or `ℂ`.
+The completion theorems hold over any partially ordered star field in which addition is monotone
+(`AddLeftMono`), the counterexample over `ℝ` or `ℂ`.
 
 ## Main results
 
 * `SimpleGraph.IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge`: specifying the entry at a
-  nonedge `uv` whose cliques lie in one clique.
+  pair `uv` whose cliques in `G ⊔ edge u v` lie in one finite clique.
 * `SimpleGraph.IsChordal.exists_posDef_completion`: partial positive definite matrices on finite
   chordal patterns have positive definite completions.
-* `SimpleGraph.IsPartiallyPosDef.exists_posDef_completion_band`: the same for banded patterns.
+* `SimpleGraph.IsPartiallyPosDef.exists_posDef_completion_band`: every partially positive definite
+  matrix on a banded pattern has a positive definite completion.
 * `SimpleGraph.exists_isPartiallyPosDef_not_exists_posDef_completion_of_not_isChordal`: on a
   pattern that is not chordal, some partially positive definite matrix has no positive definite
   completion.
@@ -74,51 +78,66 @@ open Matrix
 
 namespace SimpleGraph
 
-variable {V K : Type*} [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K]
+variable {V K : Type*} [Field K] [PartialOrder K] [StarRing K] [AddLeftMono K]
 
-/-- **Specifying one more entry.** Let `u ≠ v` be nonadjacent in `G`, and let `C` be a finite clique
-of `G ⊔ edge u v` that contains every clique of `G ⊔ edge u v` through `u` and `v`. Then the entry
-of a partially positive definite matrix with pattern `G` at `(u, v)` can be chosen so that it
-becomes partially positive definite with pattern `G ⊔ edge u v`. -/
-theorem IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge {G : SimpleGraph V}
+/-- Let `u ≠ v` be nonadjacent in `G`. On a finite clique `s` of `G ⊔ edge u v` through `u` and
+`v`, the principal submatrix of a partially positive definite matrix with pattern `G` has a
+positive definite completion at `(u, v)`. -/
+private theorem IsPartiallyPosDef.exists_posDef_completion_isClique_sup_edge {G : SimpleGraph V}
     {A : Matrix V V K} (hA : G.IsPartiallyPosDef A) {u v : V} (huv : u ≠ v) (hnadj : ¬G.Adj u v)
+    {s : Finset V} (hs : (G ⊔ edge u v).IsClique (s : Set V)) (hus : u ∈ s) (hvs : v ∈ s) :
+    ∃ N : Matrix s s K, N.PosDef ∧ ∀ i j : s, s(i.val, j.val) ≠ s(u, v) → N i j = A i j := by
+  -- the principal submatrices on `s` avoiding `u` or `v` are on cliques of `G`
+  have hM (w : s) (hw : w.val = u ∨ w.val = v) :
+      ((A.submatrix Subtype.val Subtype.val).submatrix (Subtype.val : {i // i ≠ w} → s)
+        Subtype.val).PosDef := by
+    refine hA.posDef_submatrix (f := fun i : {i // i ≠ w} ↦ i.val.val)
+      (fun a b h ↦ Subtype.ext (Subtype.ext h)) (not_not.1 fun h' ↦ ?_)
+    obtain ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ := ((hs.subset (by rintro _ ⟨i, rfl⟩; exact i.val.property)
+      ).not_isClique_iff_of_sup_edge huv hnadj).1 h'
+    rcases hw with hw | hw
+    · exact i.property (Subtype.ext (hi.trans hw.symm))
+    · exact j.property (Subtype.ext (hj.trans hw.symm))
+  obtain ⟨N, hN, hNM⟩ := exists_posDef_completion_of_posDef_submatrix_ne
+    (u := (⟨u, hus⟩ : s)) (v := ⟨v, hvs⟩) (fun h ↦ huv (congrArg Subtype.val h))
+    (hM _ (Or.inl rfl)) (hM _ (Or.inr rfl))
+  refine ⟨N, hN, fun i j hij ↦ hNM i j fun h ↦ hij ?_⟩
+  simpa using congrArg (Sym2.map Subtype.val) h
+
+/-- **Specifying one more entry.** Let `C` be a finite clique of `G ⊔ edge u v` that contains
+every clique of `G ⊔ edge u v` through `u` and `v`. Then the entry of a partially positive definite
+matrix with pattern `G` at `(u, v)` can be chosen so that it becomes partially positive definite
+with pattern `G ⊔ edge u v`. (If `u = v` or `u` and `v` are adjacent, the pattern does not change
+and the matrix itself works.) -/
+theorem IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge {G : SimpleGraph V}
+    {A : Matrix V V K} (hA : G.IsPartiallyPosDef A) {u v : V}
     {C : Set V} (hCf : C.Finite) (hC : (G ⊔ edge u v).IsClique C)
     (hmax : ∀ t, (G ⊔ edge u v).IsClique t → u ∈ t → v ∈ t → t ⊆ C) :
     ∃ A' : Matrix V V K, (G ⊔ edge u v).IsPartiallyPosDef A' ∧
       ∀ i j, s(i, j) ≠ s(u, v) → A' i j = A i j := by
   classical
-  -- `u` and `v` lie in `C`; the cliques of `G ⊔ edge u v` missing one of them are cliques of `G`
+  by_cases hle : edge u v ≤ G
+  · exact ⟨A, by rwa [sup_eq_left.2 hle], fun _ _ _ ↦ rfl⟩
+  obtain ⟨huv, hnadj⟩ := not_or.1 (mt (edge_le_iff (G := G)).2 hle)
+  -- complete the principal submatrix on `C`, which contains `u` and `v`, at `(u, v)`
   have huvC : ({u, v} : Set V) ⊆ C :=
     hmax {u, v} (isClique_pair.2 fun _ ↦ by simp [sup_adj, edge_adj, huv]) (by simp) (by simp)
-  have hclique {t : Set V} (ht : (G ⊔ edge u v).IsClique t) (h : ¬(u ∈ t ∧ v ∈ t)) :
-      G.IsClique t :=
-    not_not.1 fun h' ↦ h ((ht.not_isClique_iff_of_sup_edge huv hnadj).1 h')
-  -- complete the principal submatrix on `C` by choosing its entry at `(u, v)`
   let s : Finset V := hCf.toFinset
-  have hus : u ∈ s := hCf.mem_toFinset.2 (huvC (by simp))
-  have hvs : v ∈ s := hCf.mem_toFinset.2 (huvC (by simp))
-  have hM (w : s) (hw : w.val = u ∨ w.val = v) :
-      ((A.submatrix Subtype.val Subtype.val).submatrix (Subtype.val : {i // i ≠ w} → s)
-        Subtype.val).PosDef := by
-    refine hA.posDef_submatrix (f := fun i : {i // i ≠ w} ↦ i.val.val)
-      (fun a b h ↦ Subtype.ext (Subtype.ext h)) (hclique ?_ ?_)
-    · exact hC.subset (by rintro _ ⟨i, rfl⟩; exact hCf.mem_toFinset.1 i.val.property)
-    · rintro ⟨⟨i, hi⟩, ⟨j, hj⟩⟩
-      rcases hw with hw | hw
-      · exact i.property (Subtype.ext (hi.trans hw.symm))
-      · exact j.property (Subtype.ext (hj.trans hw.symm))
-  obtain ⟨N, hN, hNM⟩ := exists_posDef_completion_of_posDef_submatrix_ne
-    (u := (⟨u, hus⟩ : s)) (v := ⟨v, hvs⟩) (fun h ↦ huv (congrArg Subtype.val h))
-    (hM _ (Or.inl rfl)) (hM _ (Or.inr rfl))
+  obtain ⟨N, hN, hNM⟩ := hA.exists_posDef_completion_isClique_sup_edge huv hnadj (s := s)
+    (by simpa [s] using hC) (hCf.mem_toFinset.2 (huvC (by simp)))
+    (hCf.mem_toFinset.2 (huvC (by simp)))
   -- put the completed block `N` in place
-  let A' : Matrix V V K := of fun i j ↦
-    if h : i ∈ s ∧ j ∈ s then N ⟨i, h.1⟩ ⟨j, h.2⟩ else A i j
+  have hinj : Function.Injective (Prod.map Subtype.val Subtype.val : s × s → V × V) :=
+    Subtype.val_injective.prodMap Subtype.val_injective
+  let A' : Matrix V V K := of <| Function.curry <|
+    Function.extend (Prod.map Subtype.val Subtype.val) (Function.uncurry N) (Function.uncurry A)
   have hA'A {i j : V} (hij : s(i, j) ≠ s(u, v)) : A' i j = A i j := by
-    simp only [A', of_apply]
-    split_ifs with h
-    · refine hNM _ _ fun h' ↦ hij ?_
-      simpa using congrArg (Sym2.map Subtype.val) h'
-    · rfl
+    simp only [A', of_apply, Function.curry_apply]
+    by_cases h : ∃ a : s × s, Prod.map Subtype.val Subtype.val a = (i, j)
+    · obtain ⟨⟨a, b⟩, hab⟩ := h
+      obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hab
+      exact (hinj.extend_apply _ _ (a, b)).trans (hNM a b hij)
+    · exact Function.extend_apply' _ _ (i, j) h
   refine ⟨A', isPartiallyPosDef_iff.2 fun t ht ↦ ?_, fun i j ↦ hA'A⟩
   by_cases htuv : u ∈ (t : Set V) ∧ v ∈ (t : Set V)
   · -- a clique through `u` and `v` lies in `C`, where `A'` is `N`
@@ -126,7 +145,8 @@ theorem IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge {G : SimpleGraph V}
     have : A'.submatrix (Subtype.val : t → V) Subtype.val =
         N.submatrix (fun i ↦ ⟨i.val, hts i⟩) (fun i ↦ ⟨i.val, hts i⟩) := by
       ext i j
-      simp [A', hts i, hts j]
+      simp only [submatrix_apply, A', of_apply, Function.curry_apply]
+      exact hinj.extend_apply _ _ (⟨i, hts i⟩, ⟨j, hts j⟩)
     rw [this]
     exact hN.submatrix fun a b h ↦ Subtype.ext (congrArg Subtype.val h :)
   · -- any other clique is a clique of `G`, where `A'` is `A`
@@ -138,7 +158,8 @@ theorem IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge {G : SimpleGraph V}
       · exact ⟨hi ▸ i.property, hj ▸ j.property⟩
       · exact ⟨hj ▸ j.property, hi ▸ i.property⟩
     rw [this]
-    exact isPartiallyPosDef_iff.1 hA t (hclique ht htuv)
+    exact isPartiallyPosDef_iff.1 hA t
+      (not_not.1 fun h ↦ htuv ((ht.not_isClique_iff_of_sup_edge huv hnadj).1 h))
 
 /-- **Chordal patterns are completable.** On a finite chordal pattern `G`, every partially
 positive definite matrix has a positive definite completion. -/
@@ -152,12 +173,8 @@ theorem IsChordal.exists_posDef_completion [Finite V] {G : SimpleGraph V}
   · subst htop
     exact ⟨A, isPartiallyPosDef_top_iff.1 hA, .refl _ _⟩
   obtain ⟨u, v, huv, hnadj, hc, C, hC, hmax⟩ := hG.exists_isChordal_sup_edge htop
-  have hGlt : G < G ⊔ edge u v := by
-    refine lt_of_le_of_ne le_sup_left fun h ↦ hnadj ?_
-    rw [h]
-    simp [sup_adj, edge_adj, huv]
-  obtain ⟨A', hA', hA'A⟩ := hA.exists_isPartiallyPosDef_sup_edge huv hnadj C.toFinite hC hmax
-  obtain ⟨B, hB, hBA'⟩ := ih _ hGlt hc hA'
+  obtain ⟨A', hA', hA'A⟩ := hA.exists_isPartiallyPosDef_sup_edge C.toFinite hC hmax
+  obtain ⟨B, hB, hBA'⟩ := ih _ (G.lt_sup_edge u v huv hnadj) hc hA'
   refine ⟨B, hB, isPatternCompletion_iff.2 fun i j hij ↦
     (hBA'.apply_eq (hij.imp_right fun h ↦ Or.inl h)).trans (hA'A i j ?_)⟩
   intro h
@@ -288,35 +305,37 @@ private theorem not_posSemidef_of_cycleData {n : ℕ} (hn : 4 ≤ n) {B : Matrix
   nlinarith
 
 /-- The cycle data `cycleData n` on an induced cycle `f` of `G`, extended by the identity. -/
-private noncomputable def cycleExtension {G : SimpleGraph V} {n : ℕ} (f : cycleGraph n ↪g G) :
-    Matrix V V 𝕜 := by
-  classical
-  exact of fun i j ↦
-    if h : i ∈ Set.range f ∧ j ∈ Set.range f then
-      cycleData n (Set.rangeSplitting f ⟨i, h.1⟩) (Set.rangeSplitting f ⟨j, h.2⟩)
-    else if i = j then 1 else 0
+private noncomputable def cycleExtension [DecidableEq V] {G : SimpleGraph V} {n : ℕ}
+    (f : cycleGraph n ↪g G) : Matrix V V 𝕜 :=
+  of <| Function.curry <| Function.extend (Prod.map f f) (Function.uncurry (cycleData n))
+    fun p ↦ if p.1 = p.2 then 1 else 0
 
 section CycleExtension
 
-variable {G : SimpleGraph V} {n : ℕ} (f : cycleGraph n ↪g G)
+variable [DecidableEq V] {G : SimpleGraph V} {n : ℕ} (f : cycleGraph n ↪g G)
 
 private theorem cycleExtension_apply_apply (a b : Fin n) :
     cycleExtension (𝕜 := 𝕜) f (f a) (f b) = cycleData n a b := by
-  have hsplit (a : Fin n) : Set.rangeSplitting f ⟨f a, Set.mem_range_self a⟩ = a :=
-    f.injective (Set.apply_rangeSplitting f _)
-  simp [cycleExtension, hsplit]
+  rw [cycleExtension, of_apply, Function.curry_apply]
+  exact (f.injective.prodMap f.injective).extend_apply _ _ (a, b)
+
+/-- Off the square of the range of `f`, the cycle extension is the identity matrix. -/
+private theorem cycleExtension_of_not_mem {i j : V} (h : ¬(i ∈ Set.range f ∧ j ∈ Set.range f)) :
+    cycleExtension (𝕜 := 𝕜) f i j = if i = j then 1 else 0 := by
+  rw [cycleExtension, of_apply, Function.curry_apply]
+  refine Function.extend_apply' _ _ (i, j) ?_
+  rintro ⟨⟨a, b⟩, hab⟩
+  exact h ⟨⟨a, congrArg Prod.fst hab⟩, ⟨b, congrArg Prod.snd hab⟩⟩
 
 private theorem cycleExtension_of_ne {i j : V} (h : ¬(i ∈ Set.range f ∧ j ∈ Set.range f))
     (hij : i ≠ j) : cycleExtension (𝕜 := 𝕜) f i j = 0 := by
-  simp only [cycleExtension, of_apply]
-  rw [dite_eq_right h]
-  simp [hij]
+  simp [cycleExtension_of_not_mem f h, hij]
 
 private theorem cycleExtension_self (i : V) : cycleExtension (𝕜 := 𝕜) f i i = 1 := by
   by_cases hi : i ∈ Set.range f
   · obtain ⟨a, rfl⟩ := hi
     rw [cycleExtension_apply_apply, cycleData_self]
-  · simp [cycleExtension, hi]
+  · simp [cycleExtension_of_not_mem f fun h ↦ hi h.1]
 
 private theorem exists_of_cycleExtension_ne_zero {i j : V} (hij : i ≠ j)
     (h : cycleExtension (𝕜 := 𝕜) f i j ≠ 0) :
@@ -394,6 +413,7 @@ theorem exists_isPartiallyPosDef_not_exists_posDef_completion_of_not_isChordal
     {G : SimpleGraph V} (hG : ¬G.IsChordal) :
     ∃ A : Matrix V V 𝕜, G.IsPartiallyPosDef A ∧
       ¬∃ B : Matrix V V 𝕜, B.PosDef ∧ G.IsPatternCompletion A B := by
+  classical
   obtain ⟨n, hn, ⟨f⟩⟩ : ∃ n, 4 ≤ n ∧ cycleGraph n ⊴ G := by
     simpa [isChordal_def] using hG
   refine ⟨cycleExtension f, isPartiallyPosDef_cycleExtension f hn, ?_⟩

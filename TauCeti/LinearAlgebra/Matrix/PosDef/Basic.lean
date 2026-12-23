@@ -75,6 +75,8 @@ The file also records structural criteria for `Matrix.PosDef`:
   positive definite is positive definite exactly when its Schur complement is.
 * `Matrix.PosDef.schur_complement₂₂`: the Schur complement `A - B * D⁻¹ * Bᴴ` of a positive
   definite block matrix `fromBlocks A B Bᴴ D` is positive definite.
+* `Matrix.PosDef.schur_complement₂₂_submatrix`: a principal submatrix of that Schur complement is
+  positive definite when the corresponding principal submatrix of `fromBlocks A B Bᴴ D` is.
 * `Matrix.posDef_blockDiagonal'_iff`, `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix
   (with blocks of varying or uniform sizes) is positive definite exactly when its blocks are.
 * `Matrix.posDef_iff_forall_fiber`: a matrix vanishing between distinct fibres of a map is positive
@@ -298,16 +300,28 @@ theorem posDef_fromBlocks₂₂_iff {m n R : Type*} [Fintype n] [DecidableEq n]
 
 /-- **The Schur complement of a positive definite block matrix is positive definite**: if
 `fromBlocks A B Bᴴ D` is positive definite, then so is `A - B * D⁻¹ * Bᴴ`. -/
-theorem PosDef.schur_complement₂₂ {m n K : Type*} [Fintype n] [DecidableEq n] [Field K]
-    [PartialOrder K] [StarRing K] [AddLeftMono K] {A : Matrix m m K} {B : Matrix m n K}
-    {D : Matrix n n K} (h : (fromBlocks A B Bᴴ D).PosDef) : (A - B * D⁻¹ * Bᴴ).PosDef := by
-  have hD : D.PosDef := by
-    have hsub : (fromBlocks A B Bᴴ D).submatrix Sum.inr Sum.inr = D := by
-      ext
-      simp
-    exact hsub ▸ h.submatrix Sum.inr_injective
-  have := hD.isUnit.invertible
-  exact (posDef_fromBlocks₂₂_iff A B hD).1 h
+theorem PosDef.schur_complement₂₂ {m n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [PartialOrder R] [StarRing R] [AddLeftMono R] {A : Matrix m m R} {B : Matrix m n R}
+    {D : Matrix n n R} (h : (fromBlocks A B Bᴴ D).PosDef) : (A - B * D⁻¹ * Bᴴ).PosDef := by
+  by_cases hD : IsUnit D.det
+  · have := invertibleOfIsUnitDet D hD
+    exact (posDef_fromBlocks₂₂_iff A B (D := D) (h.submatrix Sum.inr_injective)).1 h
+  -- otherwise `D⁻¹ = 0`, and the Schur complement is the principal block `A`
+  rw [nonsing_inv_apply_not_isUnit D hD, Matrix.mul_zero, Matrix.zero_mul, sub_zero]
+  exact h.submatrix Sum.inl_injective
+
+/-- The principal submatrix along `f` of the Schur complement `A - B * D⁻¹ * Bᴴ` is the Schur
+complement of `D` in the principal submatrix of `fromBlocks A B Bᴴ D` along `Sum.map f id`, so it
+is positive definite when that principal submatrix is. -/
+theorem PosDef.schur_complement₂₂_submatrix {l m n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [PartialOrder R] [StarRing R] [AddLeftMono R] {A : Matrix m m R}
+    {B : Matrix m n R} {D : Matrix n n R} {f : l → m}
+    (h : ((fromBlocks A B Bᴴ D).submatrix (Sum.map f id) (Sum.map f id)).PosDef) :
+    ((A - B * D⁻¹ * Bᴴ).submatrix f f).PosDef := by
+  rw [fromBlocks_submatrix_sumMap, submatrix_id_id, ← conjTranspose_submatrix] at h
+  rw [submatrix_sub, Pi.sub_apply, Pi.sub_apply, submatrix_mul _ _ _ id _ Function.bijective_id,
+    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, ← conjTranspose_submatrix]
+  exact h.schur_complement₂₂
 
 /-- The finite case of `Matrix.posDef_blockDiagonal'_iff`, where the quadratic form of a
 block-diagonal matrix is the sum of the quadratic forms of its blocks. -/

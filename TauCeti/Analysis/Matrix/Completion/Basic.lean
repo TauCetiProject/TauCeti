@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 
 /-!
 # Partial matrices on a graph pattern and their completions
@@ -25,7 +25,8 @@ matrix `A : Matrix V V R` whose entries off the pattern are ignored.
   of `G`, so `B` completes the partial matrix `A`.
 
 Whether partial positive definiteness is also sufficient depends on the pattern: by the theorem of
-Grone, Johnson, Sá and Wolkowicz it is exactly when `G` is chordal.
+Grone, Johnson, Sá and Wolkowicz, for a finite pattern `G` and matrices over an `RCLike` field it
+is sufficient for every partial matrix exactly when `G` is chordal.
 
 ## Main results
 
@@ -36,6 +37,9 @@ Grone, Johnson, Sá and Wolkowicz it is exactly when `G` is chordal.
 * `SimpleGraph.isPartiallyPosDef_top_iff`: for the complete pattern, partial positive definiteness
   is positive definiteness.
 * `SimpleGraph.isPartiallyPosDef_bot_iff`: for the empty pattern, it is positivity of the diagonal.
+* `SimpleGraph.isPatternCompletion_top_iff`, `SimpleGraph.isPatternCompletion_bot_iff`: for the
+  complete pattern a completion is the matrix itself, and for the empty pattern it is any matrix
+  with the same diagonal.
 
 ## References
 
@@ -82,7 +86,7 @@ theorem apply_eq (h : G.IsPatternCompletion A B) {i j : V} (hij : i = j ∨ G.Ad
     B i j = A i j :=
   h i j hij
 
-@[refl]
+@[refl, simp]
 theorem refl (G : SimpleGraph V) (A : Matrix V V α) : G.IsPatternCompletion A A :=
   fun _ _ _ ↦ rfl
 
@@ -109,6 +113,12 @@ theorem isPatternCompletion_top_iff {α : Type*} {A B : Matrix V V α} :
   rw [top_adj]
   exact eq_or_ne i j
 
+/-- A completion with respect to the empty pattern is any matrix with the same diagonal. -/
+@[simp]
+theorem isPatternCompletion_bot_iff {α : Type*} {A B : Matrix V V α} :
+    (⊥ : SimpleGraph V).IsPatternCompletion A B ↔ ∀ i, B i i = A i i := by
+  simp [isPatternCompletion_iff]
+
 namespace IsPartiallyPosDef
 
 /-- **The principal submatrices on cliques are positive definite**: if `A` is partially positive
@@ -119,11 +129,8 @@ theorem posDef_submatrix (hA : G.IsPartiallyPosDef A) {ι : Type*} {f : ι → V
   classical
   -- every finite principal submatrix of `A.submatrix f f` is one of `A` on a clique
   refine posDef_iff_submatrix_finset.2 fun t ↦ ?_
-  let s : Finset V := t.map ⟨f, hf⟩
-  have hs (k : t) : f k ∈ s := Finset.mem_map_of_mem _ k.property
-  have hsA := hA s (hc.subset (by simp [s]))
-  exact hsA.submatrix (e := fun k : t ↦ (⟨f k, hs k⟩ : s))
-    fun a b h ↦ Subtype.ext (hf (congrArg Subtype.val h :))
+  have hsA := hA (t.map ⟨f, hf⟩) (hc.subset (by simp))
+  exact hsA.submatrix (t.equivMap ⟨f, hf⟩).injective
 
 /-- Partial positive definiteness with respect to a pattern implies it for every smaller one. -/
 theorem anti (hGH : G ≤ H) (hA : H.IsPartiallyPosDef A) : G.IsPartiallyPosDef A :=
@@ -159,17 +166,15 @@ theorem isPartiallyPosDef_top_iff : (⊤ : SimpleGraph V).IsPartiallyPosDef A �
     hA s ((isClique_univ.2 rfl).subset (Set.subset_univ _)), fun hA ↦ hA.isPartiallyPosDef ⊤⟩
 
 /-- For the empty pattern, partial positive definiteness is positivity of the diagonal. -/
+@[simp]
 theorem isPartiallyPosDef_bot_iff [StarOrderedRing R] [NoZeroDivisors R] [Nontrivial R] :
     (⊥ : SimpleGraph V).IsPartiallyPosDef A ↔ ∀ i, 0 < A i i := by
   classical
   refine ⟨fun hA i ↦ (hA {i} (by simp)).diag_pos (i := ⟨i, Finset.mem_singleton_self i⟩),
     fun hA s hs ↦ ?_⟩
-  have hsub : (s : Set V).Subsingleton := isClique_bot_iff.1 hs
-  have hdiag : A.submatrix (Subtype.val : s → V) Subtype.val =
-      diagonal fun k : s ↦ A k k := by
-    ext k l
-    obtain rfl : k = l := Subtype.ext (hsub k.property l.property)
-    simp
+  have : Subsingleton s := (isClique_bot_iff.1 hs).coe_sort
+  have hdiag : A.submatrix (Subtype.val : s → V) Subtype.val = diagonal fun k : s ↦ A k k :=
+    (isDiag_of_subsingleton _).diagonal_diag.symm
   rw [hdiag, posDef_diagonal_iff]
   exact fun k ↦ hA k
 
