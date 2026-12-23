@@ -33,7 +33,9 @@ shift fields of `TauCeti.Geometry.Manifold.Flow.Transverse.Shift` form a smooth 
 (`TauCeti.exists_contDiff_flowOf_add_apply_eq`). It is transplanted through `φ` as
 `W x = (dφ_x)⁻¹ ∘ Z (φ x)` (`PartialDiffeomorph.exists_contMDiff_mfderiv_apply_apply_eq`), whose
 time-`σ` maps are `φ⁻¹ z ↦ φ⁻¹ (z + σ • u + P w)`
-(`TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`).
+(`TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`). The transplantation step
+also works with a supplied `C^n` chart on a boundaryless `C¹` manifold, giving `C^m` vector fields
+for `1 ≤ m` and `m + 1 ≤ n`.
 
 The support of `W` avoids the rest of the trajectory, `{Φ_t(p) : σ ≤ t ≤ T₀}`: this is where the
 absence of returns to `p` enters, since the trajectory then meets each point of the axis segment
@@ -62,9 +64,9 @@ linearized return map, so they do not move the time-`T₀` image of `p`.
 
 ## Main results
 
-* `TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`: in a chart straightening `v`, a smooth
-  compactly supported linear family `W` of vector fields whose time-`σ` maps translate by
-  `w - ℓ w • u` across the flow box.
+* `TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`: in a `C^n` chart straightening `v`, a
+  compactly supported linear family of `C^m` perturbations for `1 ≤ m` and `m + 1 ≤ n`.
+  The perturbed time-`σ` maps translate by `w - ℓ w • u` transversely across the flow box.
 * `TauCeti.exists_linearMap_flowOf_add_eq_flowOf_add_sub`: a smooth compactly supported linear
   family `W` of vector fields near `p` such that the time-`T₀` map of `v + W · w` near `p` is the
   time-`T₀` map of `v` after the translation by `w - ℓ w • u` in a chart straightening `v`.
@@ -91,29 +93,29 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [I.Boundaryless] [IsManifold I ∞ M]
+  [T2Space M]
 
-omit [I.Boundaryless] in
-/-- **Flow-box shifts on a boundaryless manifold.** Let a smooth partial diffeomorphism `φ` onto an
-open subset of the model space carry a `C¹` vector field `v` to the constant field `u`. Suppose
+/-- **Flow-box shifts on a boundaryless C¹ manifold.** Let a `C^n` partial diffeomorphism `φ` onto
+an open subset of the model space carry a `C¹` vector field `v` to the constant field `u`. Suppose
 `ℓ u = 1`, `σ > 0`, and the open sets `U ⊆ φ.target` and `V` contain the axis segments `[0, σ] • u`
-and `(0, σ) • u`, respectively. There is a family `W x : E →L[ℝ] T_x M` such that
-every `x ↦ W x w` is a smooth vector field, `W` vanishes outside a compact subset of
-`φ⁻¹ (U ∩ V)`, and for all small `w` and `z` the time-`σ` map of `v + W · w` carries `φ⁻¹ z` to
-`φ⁻¹ (z + σ • u + (w - ℓ w • u))`. -/
-theorem exists_linearMap_flowOf_add_symm_eq_symm_add [BoundarylessManifold I M]
+and `(0, σ) • u`, respectively. For `1 ≤ m` and `m + 1 ≤ n`, there is a family
+`W x : E →L[ℝ] T_x M` such that every `x ↦ W x w` is a `C^m` vector field and `W` vanishes
+outside a compact subset of `φ⁻¹ (U ∩ V)`. For all small `w` and `z` the time-`σ` map of
+`v + W · w` carries `φ⁻¹ z` to `φ⁻¹ (z + σ • u + (w - ℓ w • u))`. Taking `m = n = ∞`
+gives smooth perturbations in a smooth chart. -/
+theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M] [BoundarylessManifold I M]
+    {m : ℕ∞} {n : ℕ∞ω} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) + 1 ≤ n)
     {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (T% v))
-    (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) {u : E}
+    (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {u : E}
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
     {σ : ℝ} (hσ : 0 < σ) {U V : Set E} (hU : IsOpen U) (hUφ : U ⊆ φ.target)
     (hσU : ∀ τ ∈ Icc 0 σ, τ • u ∈ U) (hV : IsOpen V) (hσV : ∀ τ ∈ Ioo 0 σ, τ • u ∈ V) :
     ∃ W : (x : M) → E →L[ℝ] TangentSpace I x,
-      (∀ w : E, ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
+      (∀ w : E, ContMDiff I I.tangent m (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
       (∃ K ⊆ φ.symm '' (U ∩ V), IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
       ∃ δ > 0, ∀ w z : E, ‖w‖ < δ → ‖z‖ < δ →
         (σ, φ.symm z) ∈ flowDomain (fun x ↦ v x + W x w) ∧
           flowOf (fun x ↦ v x + W x w) σ (φ.symm z) = φ.symm (z + σ • u + (w - ℓ w • u)) := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   -- The cut-off shift family `Z` in the flow box lives in `U'`, which away from the two ends of the
   -- axis segment, where `Z` vanishes anyway, lies in `V`.
   set U' : Set E := U ∩ ({z | ℓ z < σ / 4} ∪ {z | 3 * σ / 4 < ℓ z} ∪ V)
@@ -140,7 +142,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [BoundarylessManifold I M]
   have hZt : tsupport Z ⊆ φ.target := fun z hz ↦ hUφ (hZUV hz).1
   -- The family `Z` transplanted through `φ`.
   obtain ⟨W, hW, hWφ, hW0⟩ :=
-    φ.exists_contMDiff_mfderiv_apply_apply_eq (m := ∞) (by simp) hZ hZc hZt
+    φ.exists_contMDiff_mfderiv_apply_apply_eq hmn (hZ.of_le (by simp)) hZc hZt
   refine ⟨W, hW, ⟨φ.symm '' tsupport Z, image_mono hZUV,
     hZc.isCompact.image_of_continuousOn (φ.symm.contMDiffOn.continuousOn.mono hZt), hW0⟩, δ, hδ,
     fun w z hw hz ↦ ?_⟩
@@ -152,8 +154,9 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [BoundarylessManifold I M]
   have hF : CMDiff 1 (fun x : E ↦ (⟨x, u + Z x w⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.2
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
-  obtain ⟨hdom, heq⟩ := φ.flowOf_eq_symm_flowOf (by simp) (X := fun x ↦ v x + W x w)
-    (hv.add_section ((hW w).of_le (by simp))) hF (fun x hx ↦ by
+  have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
+  obtain ⟨hdom, heq⟩ := φ.flowOf_eq_symm_flowOf hn (X := fun x ↦ v x + W x w)
+    (hv.add_section ((hW w).of_le (by exact_mod_cast hm))) hF (fun x hx ↦ by
       rw [map_add, hφv x hx, hWφ x hx w]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
@@ -161,6 +164,8 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [BoundarylessManifold I M]
       rw [φ.right_inv hzt]
       exact hUt (hE_traj s (by rwa [uIcc_of_le hσ.le] at hs))
   exact ⟨hdom, by rwa [φ.right_inv hzt, hE_eq] at heq⟩
+
+variable [I.Boundaryless] [IsManifold I ∞ M]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The flow box away from the rest of the trajectory.** In a chart `φ` in which the trajectory
@@ -272,8 +277,8 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
     (fun τ hτ ↦ (hrO (hball τ (Ioo_subset_Icc_self hτ))).1)
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
-    exists_linearMap_flowOf_add_symm_eq_symm_add hv1 φ hφv hℓ hσ isOpen_ball
-      (fun z hz ↦ (hrO hz).1) hball hV hσV
+    exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) (by simp) hv1 φ
+      hφv hℓ hσ isOpen_ball (fun z hz ↦ (hrO hz).1) hball hV hσV
   obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv1 φ hK.isClosed
     hσ.le hσT.le hP (fun z hz ↦ (hrO hz).1) hball (hv_axis σ ⟨hσ.le, le_rfl⟩).2
     fun t ht hK' ↦ by
