@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
@@ -398,28 +399,32 @@ theorem latticeMap_comp (h : IsUniformization e) (h' : IsUniformization e')
   LinearMap.ext fun x ↦ Subtype.ext (by simp [h.linearLift_comp h' h'' g g'])
 
 /-- The linear lift of a product of homomorphisms is the sum of the linear lifts. -/
+@[simp]
 theorem linearLift_mul (h : IsUniformization e) (h' : IsUniformization e') (g₁ g₂ : A ⟶ B)
     [IsMonHom g₁] [IsMonHom g₂] [IsMonHom (g₁ * g₂)] :
     h.linearLift h' (g₁ * g₂) = h.linearLift h' g₁ + h.linearLift h' g₂ :=
   (h.eq_linearLift h' (g₁ * g₂) fun v ↦ by simp).symm
 
 /-- The linear lift of the `n`-th power of a homomorphism is `n` times the linear lift. -/
+@[simp]
 theorem linearLift_zpow (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B) (n : ℤ)
     [IsMonHom g] [IsMonHom (g ^ n)] :
     h.linearLift h' (g ^ n) = n • h.linearLift h' g :=
   (h.eq_linearLift h' (g ^ n) fun v ↦ by simp).symm
 
 /-- A product of homomorphisms induces the sum of the maps of kernels. -/
+@[simp]
 theorem latticeMap_mul (h : IsUniformization e) (h' : IsUniformization e') (g₁ g₂ : A ⟶ B)
     [IsMonHom g₁] [IsMonHom g₂] [IsMonHom (g₁ * g₂)] :
     h.latticeMap h' (g₁ * g₂) = h.latticeMap h' g₁ + h.latticeMap h' g₂ :=
-  LinearMap.ext fun x ↦ Subtype.ext (by simp [h.linearLift_mul h' g₁ g₂])
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
 /-- The `n`-th power of a homomorphism induces `n` times its map of kernels. -/
+@[simp]
 theorem latticeMap_zpow (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B) (n : ℤ)
     [IsMonHom g] [IsMonHom (g ^ n)] :
     h.latticeMap h' (g ^ n) = n • h.latticeMap h' g :=
-  LinearMap.ext fun x ↦ Subtype.ext (by simp [h.linearLift_zpow h' g n])
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
 /-- **The map of kernels determines the action on points**: two homomorphisms of uniformised group
 schemes induce the same map of kernels exactly when they agree on `R`-points. -/
@@ -462,16 +467,14 @@ noncomputable def quotientKerEquiv [FiniteDimensional ℂ V]
   have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
     inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
   let E := QuotientAddGroup.quotientKerEquivOfSurjective e h.surjective
-  have hE : Continuous E := h.continuous_of_complex.quotient_lift _
-  { E with
-    continuous_toFun := hE
-    continuous_invFun := hE.continuous_symm_of_equiv_compact_to_t2 (f := E.toEquiv) }
+  .ofBijectiveOfCompact E (h.continuous_of_complex.quotient_lift _) E.bijective
 
 /-- The isomorphism `V / ker e ≃ A(ℂ)` sends the class of `v` to `e v`. -/
 @[simp]
 theorem quotientKerEquiv_mk [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
-    (h : IsUniformization e) (v : V) : h.quotientKerEquiv (QuotientAddGroup.mk v) = e v :=
-  (rfl)
+    (h : IsUniformization e) (v : V) : h.quotientKerEquiv (QuotientAddGroup.mk v) = e v := by
+  rw [quotientKerEquiv, ContinuousAddEquiv.coe_ofBijectiveOfCompact]
+  exact QuotientAddGroup.kerLift_mk e v
 
 /-- **The torsion count of a uniformised group.** If `e` uniformises a commutative group scheme
 `A` by a finite-dimensional space `V`, then for every integer `m` the `Nat.card` of the points of

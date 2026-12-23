@@ -48,7 +48,8 @@ first homology group of `A(ℂ)` are not proved here.
   for `g = 0`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_injective`: a homomorphism is
   determined by its map of period lattices.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.latticeMap_mulBy`: multiplication by `n`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_mulBy`: multiplication by `n`
+  on `A` acts on the period lattice as multiplication by `n`.
 
 ## References
 
@@ -180,13 +181,15 @@ theorem periodLatticeMap_injective :
 variable (A) in
 /-- **Multiplication by `n` on an abelian scheme is multiplication by `n` on its period
 lattice.** -/
-theorem latticeMap_mulBy (n : ℤ) :
+@[simp]
+theorem periodLatticeMap_mulBy (n : ℤ) :
     haveI : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
-    A.isUniformization_uniformization.latticeMap A.isUniformization_uniformization (A.mulBy n) =
+    periodLatticeMap ((homEquivIsMonHom A A).symm ⟨A.mulBy n, inferInstance⟩) =
       n • LinearMap.id := by
   have : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
   have : IsMonHom (𝟙 A.toOver ^ n) := A.mulBy_eq_zpow n ▸ A.isMonHom_mulBy n
-  simp only [mulBy_eq_zpow, IsUniformization.latticeMap_zpow, IsUniformization.latticeMap_id]
+  simp only [periodLatticeMap_def, toOverHom_homEquivIsMonHom_symm_apply, mulBy_eq_zpow,
+    IsUniformization.latticeMap_zpow, IsUniformization.latticeMap_id]
 
 /-- **The period lattice functor**, from abelian schemes over `Spec ℂ` to abelian groups. -/
 @[expose, simps]
