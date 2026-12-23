@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
@@ -47,10 +46,7 @@ theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z
         (w / (w - 1))) {w | 1 - w ∈ slitPlane} := by
     intro w hw
     have hne : w - 1 ≠ 0 := sub_ne_zero.mpr (Ne.symm (sub_ne_zero.mp (slitPlane_ne_zero hw)))
-    have hw' : 1 - w / (w - 1) ∈ slitPlane := by
-      rw [← neg_sub 1 w, div_neg, sub_neg_eq_add,
-        TauCeti.one_add_div_one_sub (slitPlane_ne_zero hw), inv_mem_slitPlane_iff]
-      exact hw
+    have hw' : 1 - w / (w - 1) ∈ slitPlane := one_sub_div_sub_one_mem_slitPlane hw
     exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw).mul
       ((analyticOnNhd_regularizedGaussHypergeometric a (c - b) c _ hw').comp
         (f := fun v : ℂ => v / (v - 1))
@@ -66,11 +62,14 @@ theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z
       (norm_div_sub_one_lt_one_of_re_lt_half hre)]
   exact regularizedGaussHGFun_pfaff_of_re_lt_half a b c hnorm' hre
 
-/-- Euler's transformation (DLMF 15.8.1) for the regularized Gauss function on the principal cut
-plane, for all complex parameters. -/
-theorem regularizedGaussHypergeometric_euler (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+/-- Euler's transformation (DLMF 15.8.1) for the regularized Gauss function, for all complex
+parameters. Off the principal cut plane, both sides vanish by definition. -/
+theorem regularizedGaussHypergeometric_euler (a b c z : ℂ) :
     regularizedGaussHypergeometric a b c z =
       (1 - z) ^ (c - a - b) * regularizedGaussHypergeometric (c - a) (c - b) c z := by
+  by_cases hz : 1 - z ∉ slitPlane
+  · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz, mul_zero]
+  rw [not_not] at hz
   refine eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
     (g := fun w => (1 - w) ^ (c - a - b) * regularizedGaussHypergeometric (c - a) (c - b) c w)
     (analyticOnNhd_regularizedGaussHypergeometric a b c)

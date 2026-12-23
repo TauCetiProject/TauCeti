@@ -33,6 +33,7 @@ The slit plane is invariant under complex conjugation and under inversion `z ↦
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
 `x / (1 - y)` lies in the open unit disc, hence `1 - x / (1 - y)` lies in the slit plane.
+The Möbius map `z ↦ z / (z - 1)` preserves the principal cut plane.
 The maps `z ↦ −4z/(1 − z)²` on the unit disc and `z ↦ −27z/(4(1 − z)³)` on the disc
 `‖z‖ < 1/2` take values in the principal cut plane `{w | 1 - w ∈ slitPlane}`.
 
@@ -90,6 +91,7 @@ star-convex about every negative real, hence connected.
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
   `IsCompact.exists_le_norm_one_sub_ofReal_mul`
 * `Complex.one_sub_mem_slitPlane_iff`, `Complex.one_sub_mem_slitPlane_of_norm_lt_one`
+* `Complex.one_sub_div_sub_one_mem_slitPlane`
 * `Complex.norm_div_one_sub_lt_one`
 * `Complex.one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane`,
   `Complex.one_sub_neg_twenty_seven_mul_div_mem_slitPlane`
@@ -639,6 +641,15 @@ theorem _root_.IsCompact.exists_le_norm_one_sub_ofReal_mul {K : Set ℂ} (hK : I
 /-- The principal cut plane `{z : ℂ | 1 - z ∈ slitPlane}` contains the open unit disc. -/
 theorem one_sub_mem_slitPlane_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : 1 - z ∈ slitPlane := by
   simpa [sub_eq_add_neg] using mem_slitPlane_of_norm_lt_one (z := -z) (by simpa using hz)
+
+/-- The Möbius map `z ↦ z / (z - 1)` preserves the principal cut plane
+`{z : ℂ | 1 - z ∈ slitPlane}`. -/
+theorem one_sub_div_sub_one_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    1 - z / (z - 1) ∈ slitPlane := by
+  have hne : z - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp (slitPlane_ne_zero hz)).symm
+  rw [one_sub_div hne, sub_sub_cancel_left, neg_div, ← div_neg, neg_sub, one_div,
+    inv_mem_slitPlane_iff]
+  exact hz
 
 /-- If `‖x‖ + ‖y‖ < 1`, then `x / (1 - y)` lies in the open unit disc. -/
 theorem norm_div_one_sub_lt_one {x y : ℂ} (hxy : ‖x‖ + ‖y‖ < 1) :
