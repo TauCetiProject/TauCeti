@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Lattice
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Images of lattices under isomorphisms
 
 An isomorphism `e : G ≃ₜ* G'` of topological groups carries lattices of `G` to lattices of `G'`,
-for the image of the Haar measure. When `G'` is second countable and locally compact, lattices do
-not depend on the Haar measure, so `Γ` is a lattice exactly when `e(Γ)` is one, for any two Haar
-measures. In particular automorphisms of `G` preserve lattices.
+for the image of the Haar measure. When `G` is second countable and locally compact, so is `G'`, and
+lattices do not depend on the Haar measure, so `Γ` is a lattice exactly when `e(Γ)` is one, for any
+two Haar measures. In particular automorphisms of `G` preserve lattices. The same holds for uniform
+lattices.
 
 ## Main results
 
@@ -21,6 +23,7 @@ measures. In particular automorphisms of `G` preserve lattices.
 * `Subgroup.IsUniformLattice.map`: the same for uniform lattices.
 * `ContinuousMulEquiv.isLattice_map_iff`: `e(Γ)` is a lattice exactly when `Γ` is, for arbitrary
   Haar measures on the two groups.
+* `ContinuousMulEquiv.isUniformLattice_map_iff`: the same for uniform lattices.
 -/
 
 public section
@@ -44,13 +47,8 @@ theorem Subgroup.IsLattice.map (h : Γ.IsLattice μ) (e : G ≃ₜ* G') :
   have hsymm : MeasurePreserving e.symm (μ.map e) μ :=
     MeasurePreserving.symm e.toHomeomorph.toMeasurableEquiv
       ⟨he, rfl⟩
-  refine ⟨e.isHaarMeasure_map μ, ⟨fun g ↦ ?_⟩, ?_, e.symm ⁻¹' s, ?_, ?_⟩
-  · rw [Measure.map_map (measurable_mul_const g) he]
-    have hcomp : (· * g) ∘ e = e ∘ (· * e.symm g) := by
-      ext x
-      simp
-    rw [hcomp, ← Measure.map_map he (measurable_mul_const _),
-      map_mul_right_eq_self]
+  refine ⟨e.isHaarMeasure_map μ,
+    Measure.isMulRightInvariant_map e.toMulEquiv.toMulHom he e.surjective, ?_, e.symm ⁻¹' s, ?_, ?_⟩
   · exact (e.toHomeomorph.image (Γ : Set G)).discreteTopology
   · let f : Γ ≃* Γ.map (e : G →* G') := Γ.equivMapOfInjective _ e.injective
     refine hs.preimage_of_equiv hsymm.quasiMeasurePreserving
@@ -73,15 +71,28 @@ namespace ContinuousMulEquiv
 
 /-- **An isomorphism of topological groups preserves and reflects lattices.** The Haar measures on
 the two groups are arbitrary. -/
-theorem isLattice_map_iff [LocallyCompactSpace G] [SecondCountableTopology G]
-    [LocallyCompactSpace G'] [SecondCountableTopology G'] (e : G ≃ₜ* G') [μ.IsHaarMeasure]
-    {ν : Measure G'} [ν.IsHaarMeasure] :
+theorem isLattice_map_iff [LocallyCompactSpace G] [SecondCountableTopology G] (e : G ≃ₜ* G')
+    [μ.IsHaarMeasure] {ν : Measure G'} [ν.IsHaarMeasure] :
     (Γ.map (e : G →* G')).IsLattice ν ↔ Γ.IsLattice μ := by
+  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
   refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
   have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
-  rw [Subgroup.map_map] at h'
-  convert h'
-  ext g
-  simp
+  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
+    (Subgroup.map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
+  rwa [he] at h'
+
+/-- **An isomorphism of topological groups preserves and reflects uniform lattices.** The Haar
+measures on the two groups are arbitrary. -/
+theorem isUniformLattice_map_iff [LocallyCompactSpace G] [SecondCountableTopology G] (e : G ≃ₜ* G')
+    [μ.IsHaarMeasure] {ν : Measure G'} [ν.IsHaarMeasure] :
+    (Γ.map (e : G →* G')).IsUniformLattice ν ↔ Γ.IsUniformLattice μ := by
+  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
+  refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
+  have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
+  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
+    (Subgroup.map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
+  rwa [he] at h'
 
 end ContinuousMulEquiv

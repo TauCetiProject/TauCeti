@@ -10,11 +10,9 @@ public import TauCeti.MeasureTheory.Group.Lattice
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic.RealPoints
 import TauCeti.MeasureTheory.Group.Lattice.Commensurable
 import TauCeti.MeasureTheory.Group.Lattice.Map
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
-import TauCeti.Topology.Algebra.Group.DiscreteSubgroup.Map
 import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
@@ -25,8 +23,9 @@ Let `G` be a real Lie group with finitely many connected components, with identi
 A lattice `Γ` in `G` is *arithmetic* when there are a connected semisimple group `𝐇` over `ℚ`, a
 continuous surjective homomorphism `p : 𝐇(ℝ)⁰ → G⁰` with compact kernel, and an arithmetic subgroup
 `Λ` of `𝐇(ℚ)` such that `p(Λ ∩ 𝐇(ℝ)⁰)` is commensurable with `Γ ∩ G⁰`. The kernel of `p` cannot be
-required to be trivial: compact factors of `𝐇(ℝ)` are needed for the arithmetic lattices defined
-over number fields larger than `ℚ`.
+required to be trivial: some arithmetic lattices need compact factors of `𝐇(ℝ)`, for example those
+obtained from a group over a number field larger than `ℚ` by restriction of scalars and projection
+away from the compact archimedean factors.
 
 The pair `(𝐇, p)` is `TauCeti.RationalSemisimpleCover G`, and `p(Λ ∩ 𝐇(ℝ)⁰)` is
 `TauCeti.RationalSemisimpleCover.image`. The definition only uses the topological group structure
@@ -149,27 +148,26 @@ theorem exists_isSArithmetic :
   let ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := ℤ) (K := ℚ) (H := C.coord) ∅
   ⟨_, M.isSArithmetic_globalPoints subset_rfl⟩
 
-/-- The homomorphism `𝐇(ℝ)⁰ → G⁰` of a rational semisimple cover of a locally compact Hausdorff
-group is proper: it is open by the open mapping theorem, and its kernel is compact. -/
-theorem isProperMap_hom [T2Space G] [LocallyCompactSpace G] : IsProperMap C.hom := by
-  have : LocallyCompactSpace (connectedComponentOfOne G) :=
-    Subgroup.isClosed_connectedComponentOfOne.locallyCompactSpace
-  have : LocallyCompactSpace (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :=
-    Subgroup.isClosed_connectedComponentOfOne.locallyCompactSpace
+/-- The homomorphism `𝐇(ℝ)⁰ → G⁰` of a rational semisimple cover is proper when `G` is Hausdorff and
+`G⁰` is a Baire space, for instance when `G` is locally compact: it is open by the open mapping
+theorem, and its kernel is compact. -/
+theorem isProperMap_hom [T2Space G] [BaireSpace (connectedComponentOfOne G)] :
+    IsProperMap C.hom := by
   have : SecondCountableTopology (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :=
     Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have : SigmaCompactSpace (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :=
     sigmaCompactSpace_of_locallyCompact_secondCountable
-  have h : Topology.IsStrictMap C.hom.toMonoidHom :=
-    MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range C.hom.continuous
-      (by simp [C.surjective_hom.range_eq])
-  exact MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker.2 ⟨h, C.isCompact_ker_hom⟩
+  have h : IsOpenMap C.hom.toMonoidHom :=
+    C.hom.toMonoidHom.isOpenMap_of_sigmaCompact C.surjective_hom C.hom.continuous
+  exact MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker.2
+    ⟨h.isStrictMap C.hom.continuous, C.isCompact_ker_hom⟩
 
-/-- **The image of an arithmetic subgroup is discrete.** -/
-theorem discreteTopology_image [T2Space G] [LocallyCompactSpace G]
+/-- **The image of an arithmetic subgroup is discrete**, when `G` is Hausdorff and `G⁰` is a Baire
+space, for instance when `G` is locally compact. -/
+theorem discreteTopology_image [T2Space G] [BaireSpace (connectedComponentOfOne G)]
     (h : IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ) : DiscreteTopology (C.image Λ) := by
   have := h.discreteTopology_map_rationalToReal
-  exact Subgroup.discreteTopology_map_of_isClosedMap C.isProperMap_hom.isClosedMap
+  exact C.isProperMap_hom.isClosedMap.discreteTopology_subgroup_map
 
 /-- A continuous surjective homomorphism `f : 𝐇(ℝ) → G` with compact kernel, for a connected
 semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, is a rational semisimple cover of `G`. -/
@@ -202,6 +200,16 @@ theorem ofSurjective_coord (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (ofSurjective H hH f hf hk).coord = H :=
   (rfl)
 
+/-- The homomorphism of the cover given by a surjection `f` from the real points acts as `f`. -/
+@[simp]
+theorem coe_ofSurjective_hom_apply (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
+    (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
+    (f : WithConv (H →ₐ[ℚ] ℝ) →ₜ* G) (hf : Function.Surjective f)
+    (hk : IsCompact (f.toMonoidHom.ker : Set (WithConv (H →ₐ[ℚ] ℝ))))
+    (x : connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))) :
+    ((ofSurjective H hH f hf hk).hom x : G) = f x :=
+  (rfl)
+
 /-- In the cover given by `f : 𝐇(ℝ) → G`, the image of `Λ` is `f(Λ)`. -/
 theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
@@ -225,13 +233,21 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
   hom := (ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp C.hom
   surjective_hom := e.connectedComponentOfOneCongr.surjective.comp C.surjective_hom
   isCompact_ker_hom := by
-    convert C.isCompact_ker_hom using 1
-    ext x
-    simp
+    have h : ((ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp
+        C.hom).toMonoidHom.ker = C.hom.toMonoidHom.ker :=
+      MonoidHom.ker_mulEquiv_comp C.hom.toMonoidHom e.connectedComponentOfOneCongr.toMulEquiv
+    exact h ▸ C.isCompact_ker_hom
 
 /-- The coordinate Hopf algebra of a transported cover is unchanged. -/
 @[simp]
 theorem map_coord (e : G ≃ₜ* G') : (C.map e).coord = C.coord :=
+  (rfl)
+
+/-- The homomorphism of a transported cover is the original one followed by the isomorphism of
+identity components. -/
+@[simp]
+theorem map_hom_apply (e : G ≃ₜ* G') (x : connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :
+    (C.map e).hom x = e.connectedComponentOfOneCongr (C.hom x) :=
   (rfl)
 
 /-- Images in a transported cover are the transported images. -/
@@ -341,30 +357,34 @@ theorem IsArithmeticLattice.map (h : Γ.IsArithmeticLattice μ) (e : G ≃ₜ* G
   rw [C.image_map, ← e.map_connectedComponentOfOneCongr_subgroupOf]
   exact hC.map _
 
-variable [LocallyCompactSpace G] [SecondCountableTopology G] [LocallyCompactSpace G']
-  [SecondCountableTopology G']
-
-/-- **An isomorphism of topological groups preserves and reflects arithmetic lattices.** The Haar
-measures on the two groups are arbitrary, so for `G' = G` this says that arithmetic lattices are
-stable under the automorphisms of `G`. -/
-theorem _root_.ContinuousMulEquiv.isArithmeticLattice_map_iff (e : G ≃ₜ* G') [μ.IsHaarMeasure]
-    {ν : Measure G'} [ν.IsHaarMeasure] :
-    (Γ.map (e : G →* G')).IsArithmeticLattice ν ↔ Γ.IsArithmeticLattice μ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
-  have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
-  rw [map_map] at h'
-  convert h'
-  ext g
-  simp
-
 /-- A conjugate of an arithmetic lattice is an arithmetic lattice. -/
 theorem IsArithmeticLattice.map_conj (h : Γ.IsArithmeticLattice μ) (g : G) :
     (Γ.map (MulAut.conj g : G →* G)).IsArithmeticLattice μ := by
   have := h.isHaarMeasure
+  have := h.isMulRightInvariant
   have hg : (MulAut.conj g : G →* G) = (ContinuousAut.conj g : G →* G) :=
     MonoidHom.ext fun x ↦ (ContinuousAut.conj_apply g x).symm
-  rw [hg]
-  exact (ContinuousAut.conj g).isArithmeticLattice_map_iff (μ := μ) (ν := μ) |>.2 h
+  -- Conjugation is a left translation followed by a right translation, so it preserves `μ`.
+  have hμ : μ.map (ContinuousAut.conj g) = μ := by
+    rw [show ⇑(ContinuousAut.conj g) = (· * g⁻¹) ∘ (g * ·) from
+      funext (ContinuousAut.conj_apply g)]
+    exact ((measurePreserving_mul_right μ g⁻¹).comp (measurePreserving_mul_left μ g)).map_eq
+  simpa only [hg, hμ] using h.map (ContinuousAut.conj g)
+
+/-- **An isomorphism of topological groups preserves and reflects arithmetic lattices.** The Haar
+measures on the two groups are arbitrary, so for `G' = G` this says that arithmetic lattices are
+stable under the automorphisms of `G`. -/
+theorem _root_.ContinuousMulEquiv.isArithmeticLattice_map_iff [LocallyCompactSpace G]
+    [SecondCountableTopology G] (e : G ≃ₜ* G') [μ.IsHaarMeasure] {ν : Measure G'}
+    [ν.IsHaarMeasure] :
+    (Γ.map (e : G →* G')).IsArithmeticLattice ν ↔ Γ.IsArithmeticLattice μ := by
+  have : LocallyCompactSpace G' := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  have : SecondCountableTopology G' := e.symm.toHomeomorph.secondCountableTopology
+  refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
+  have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
+  have he : (Γ.map (e : G →* G')).map (e.symm : G' →* G) = Γ :=
+    (map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
+  rwa [he] at h'
 
 end Map
 

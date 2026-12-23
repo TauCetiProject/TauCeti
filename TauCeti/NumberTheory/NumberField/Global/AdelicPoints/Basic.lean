@@ -62,6 +62,7 @@ its infinite coordinate is the identity point, not zero.
   `TauCeti.AdelicPoints.InfinitePoints`, `TauCeti.AdelicPoints.LocalPoints`.
 * `TauCeti.AdelicPoints.diagonal`, `TauCeti.AdelicPoints.finiteDiagonal`,
   `TauCeti.AdelicPoints.infiniteDiagonal`: the rational diagonals.
+* `TauCeti.AdelicPoints.rationalToReal`: the map `G(K) → G(ℝ)`, for a field `K` embedded in `ℝ`.
 * `TauCeti.AdelicPoints.diagonal_injective`: for a number field the rational diagonal into the
   adelic points is injective.
 * `TauCeti.AdelicPoints.finiteDiagonal_injective`: when `R` is not a field the rational diagonal
@@ -138,6 +139,11 @@ noncomputable def finiteDiagonal : WithConv (H →ₐ[K] K) →* FiniteAdelicPoi
 /-- The rational diagonal `G(K) → G(K_∞)` into the infinite points. -/
 noncomputable def infiniteDiagonal : WithConv (H →ₐ[K] K) →* InfinitePoints K H :=
   AlgHom.mapValue (Algebra.ofId K _)
+
+/-- The inclusion `G(K) → G(ℝ)` of the rational points of `G = Spec H` over a field `K` embedded
+in `ℝ`. -/
+noncomputable abbrev rationalToReal [Algebra K ℝ] : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] ℝ) :=
+  AlgHom.mapValue (Algebra.ofId K ℝ)
 
 /-- The rational diagonal is change of coefficients along the diagonal embedding `K → 𝔸_K`. -/
 theorem diagonal_def : diagonal R K H = AlgHom.mapValue (Algebra.ofId K (AdeleRing R K)) := (rfl)

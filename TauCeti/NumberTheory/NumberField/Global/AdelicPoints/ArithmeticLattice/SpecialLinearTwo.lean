@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Projective
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ArithmeticLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SpecialLinear
-import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
 /-!
@@ -26,8 +24,8 @@ it every subgroup of `PSL(2, ℝ)` commensurable with it, is an arithmetic latti
 
 * `Matrix.ProjectiveSpecialLinearGroup.isArithmeticLattice_range_psl2zToPSL2R`: `PSL(2, ℤ)` is an
   arithmetic lattice in `PSL(2, ℝ)`.
-* `Matrix.ProjectiveSpecialLinearGroup.isArithmeticLattice_of_commensurable_range_psl2zToPSL2R`:
-  so is every subgroup commensurable with it.
+* `Subgroup.Commensurable.isArithmeticLattice_of_range_psl2zToPSL2R`: so is every subgroup
+  commensurable with it.
 
 ## References
 
@@ -63,7 +61,7 @@ private instance connectedSpace_realPointsSL2 : ConnectedSpace (WithConv (coordS
 
 /-- The projection `SL(2, ℝ) → PSL(2, ℝ)` from the real points of `SL₂`. -/
 private noncomputable def realPointsToPSL2 : WithConv (coordSL2 →ₐ[ℚ] ℝ) →ₜ* PSL(2, ℝ) :=
-  (⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩ : SL(2, ℝ) →ₜ* PSL(2, ℝ)).comp
+  (QuotientTopGroup.mk (Subgroup.center SL(2, ℝ))).comp
     (ContinuousMonoidHom.ofClass realPointsSL2)
 
 private theorem surjective_realPointsToPSL2 : Function.Surjective realPointsToPSL2 :=
@@ -71,14 +69,12 @@ private theorem surjective_realPointsToPSL2 : Function.Surjective realPointsToPS
 
 private theorem isCompact_ker_realPointsToPSL2 :
     IsCompact (realPointsToPSL2.toMonoidHom.ker : Set (WithConv (coordSL2 →ₐ[ℚ] ℝ))) := by
-  convert (Matrix.SpecialLinearGroup.isCompact_center (n := Fin 2) (R := ℝ)).image
-    realPointsSL2.symm.continuous using 1
-  ext x
-  constructor
-  · exact fun hx ↦ ⟨realPointsSL2 x, (QuotientGroup.eq_one_iff _).1 hx,
-      realPointsSL2.symm_apply_apply x⟩
-  · rintro ⟨g, hg, rfl⟩
-    exact (QuotientGroup.eq_one_iff _).2 ((realPointsSL2.apply_symm_apply g).symm ▸ hg)
+  have h : realPointsToPSL2.toMonoidHom.ker =
+      (Subgroup.center SL(2, ℝ)).map (realPointsSL2.symm.toMulEquiv : SL(2, ℝ) →* _) :=
+    (MonoidHom.ker_comp_mulEquiv (QuotientGroup.mk' (Subgroup.center SL(2, ℝ)))
+      realPointsSL2.toMulEquiv).trans (congrArg _ (QuotientGroup.ker_mk' _))
+  rw [h, Subgroup.coe_map]
+  exact Matrix.SpecialLinearGroup.isCompact_center.image realPointsSL2.symm.continuous
 
 /-- The rational points of `SL₂`, as the group `SL(2, ℚ)`. -/
 private noncomputable def rationalPointsSL2 : WithConv (coordSL2 →ₐ[ℚ] ℚ) ≃* SL(2, ℚ) :=
@@ -141,8 +137,8 @@ theorem isArithmeticLattice_range_psl2zToPSL2R :
   rw [RationalSemisimpleCover.map_subtype_image_ofSurjective, map_globalPointsSL2_realPointsToPSL2]
 
 /-- Every subgroup of `PSL(2, ℝ)` commensurable with `PSL(2, ℤ)` is an arithmetic lattice. -/
-theorem isArithmeticLattice_of_commensurable_range_psl2zToPSL2R {Γ : Subgroup PSL(2, ℝ)}
-    (h : Γ.Commensurable psl2zToPSL2R.range) :
+theorem _root_.Subgroup.Commensurable.isArithmeticLattice_of_range_psl2zToPSL2R
+    {Γ : Subgroup PSL(2, ℝ)} (h : Γ.Commensurable psl2zToPSL2R.range) :
     Γ.IsArithmeticLattice (volume : Measure PSL(2, ℝ)) :=
   isArithmeticLattice_range_psl2zToPSL2R.of_commensurable h.symm
 

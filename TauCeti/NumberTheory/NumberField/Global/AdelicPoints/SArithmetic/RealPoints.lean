@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic
-public import TauCeti.Topology.Algebra.Group.IdentityComponent
+public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
@@ -23,7 +23,6 @@ coordinates are integers. The identity component `G(ℝ)⁰` has finite index in
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.rationalToReal`: the inclusion `G(K) → G(ℝ)`.
 * `TauCeti.AdelicPoints.IsSArithmetic.inf_comap_connectedComponentOfOne`: the elements of an
   `S`-arithmetic subgroup lying in the identity component of the real points form an
   `S`-arithmetic subgroup.
@@ -45,17 +44,6 @@ namespace TauCeti.AdelicPoints
 open PointTopology
 
 universe u
-
-section RationalToReal
-
-variable (K H : Type*) [Field K] [Algebra K ℝ] [CommRing H] [HopfAlgebra K H]
-
-/-- The inclusion `G(K) → G(ℝ)` of the rational points of an affine group `G = Spec H` over a
-field `K` embedded in `ℝ`. -/
-noncomputable abbrev rationalToReal : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] ℝ) :=
-  AlgHom.mapValue (Algebra.ofId K ℝ)
-
-end RationalToReal
 
 /-- **Restriction to the identity component of the real points.** Let `Γ ⊆ G(K)` be
 `S`-arithmetic, and embed `K` in `ℝ`. The elements of `Γ` lying in `G(ℝ)⁰` form an `S`-arithmetic
@@ -84,16 +72,16 @@ private theorem discreteTopology_map_globalPoints
   have := M.finitePresentation
   let A := (∅ : Set (HeightOneSpectrum ℤ)).integer ℚ
   let B := Set.integerSubalgebra ℚ (subset_rfl : (∅ : Set (HeightOneSpectrum ℤ)) ⊆ ∅)
-  -- Restricting a real point to the coordinate ring of `M` is continuous and injective.
-  let e : ℚ ⊗[A] M.coord ≃ₐ[ℚ] H := M.genericFiberEquiv
-  let i : M.coord →ₐ[A] H := (e.toAlgHom.restrictScalars A).comp Algebra.TensorProduct.includeRight
-  let c (x : WithConv (H →ₐ[ℚ] ℝ)) : M.coord →ₐ[A] ℝ := (x.ofConv.restrictScalars A).comp i
-  have hc : Continuous c :=
-    continuous_iff.2 fun a ↦ continuous_eval_ofConv (i a)
-  have hci : Function.Injective c := fun x y hxy ↦ by
-    have h : x.ofConv.comp e.toAlgHom = y.ofConv.comp e.toAlgHom :=
-      Algebra.TensorProduct.ext (Subsingleton.elim _ _) hxy
-    exact WithConv.ofConv_injective ((AlgHom.cancel_right e.surjective).1 h)
+  -- Restricting real points to the coordinate ring of `M` is a homeomorphism.
+  let c := (M.genericFiberEquiv.mapDomainContinuousMulEquiv (R := ℝ)).toHomeomorph.trans
+    (baseChangeConvHomeomorph A ℚ M.coord ℝ)
+  have hc (y : WithConv (H →ₐ[ℚ] ℝ)) (a : M.coord) :
+      (c y).ofConv a = y.ofConv (M.genericFiberEquiv (1 ⊗ₜ a)) := by
+    refine (baseChangeConvHomeomorph_apply _ a).trans ((congrArg
+      (fun z : WithConv (ℚ ⊗[A] M.coord →ₐ[ℚ] ℝ) ↦ z.ofConv (1 ⊗ₜ a))
+      (M.genericFiberEquiv.mapDomainContinuousMulEquiv_apply y)).trans ?_)
+    rw [BialgHom.mapDomain_apply]
+    rfl
   -- The integral points restrict to points with values in `ℤ`, and those form a discrete set.
   let ψ : B →ₐ[A] ℝ := (IsScalarTower.toAlgHom A ℚ ℝ).comp B.val
   have hψ : Function.Injective ψ :=
@@ -104,16 +92,16 @@ private theorem discreteTopology_map_globalPoints
     exact ⟨m, by simp [ψ, ← hm]⟩
   have hd : IsDiscrete (Set.range ψ) :=
     Int.isClosedEmbedding_coe_real.isInducing.isDiscrete_range.mono hψr
-  have h := ((isDiscrete_range_map_codomain (A := M.coord) ψ hψ hd).preimage
-    hc.continuousOn hci)
+  have h := (AlgHom.isDiscrete_range_mapValue (H := M.coord) hψ hd).preimage
+    c.continuous.continuousOn c.injective
   rw [← SetLike.isDiscrete_iff_discreteTopology]
   refine h.mono ?_
   rintro _ ⟨g, hg, rfl⟩
   obtain ⟨x, hx⟩ := (M.globalPointsMulEquiv subset_rfl).surjective ⟨g, hg⟩
-  refine ⟨x.ofConv, AlgHom.ext fun a ↦ ?_⟩
+  refine ⟨x, WithConv.ofConv_injective (AlgHom.ext fun a ↦ ?_)⟩
   have h₁ := M.globalPointsMulEquiv_apply_one_tmul subset_rfl x a
   rw [hx] at h₁
-  rw [AlgHom.mapValue_apply]
+  rw [hc, AlgHom.mapValue_apply, AlgHom.mapValue_apply]
   exact congrArg (algebraMap ℚ ℝ) h₁.symm
 
 /-- **Arithmetic subgroups are discrete in the real points.** If `Γ` is an arithmetic subgroup of
