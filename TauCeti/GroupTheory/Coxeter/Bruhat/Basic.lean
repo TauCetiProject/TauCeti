@@ -53,6 +53,7 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   monotone along the order, and strictly monotone below the top.
 * `CoxeterSystem.BruhatLE.antisymm`: **the Bruhat order is antisymmetric**, so together with
   reflexivity and transitivity it is a partial order.
+* `CoxeterSystem.bruhatPartialOrder_wellFoundedLT`: the Bruhat order is well-founded.
 * `CoxeterSystem.one_bruhatLE` and `CoxeterSystem.bruhatLE_one_iff`: the identity is the least
   element.
 * `CoxeterSystem.bruhatLE_inv_iff`: the order is invariant under inversion.
@@ -317,6 +318,13 @@ theorem bruhatPartialOrder_length_strictMono :
   intro u v h
   obtain ⟨huv, hne⟩ := cs.bruhatPartialOrder_lt.mp h
   exact huv.length_lt_of_ne hne
+
+/-- The Bruhat partial order is well-founded, because length is strictly increasing for it. -/
+theorem bruhatPartialOrder_wellFoundedLT :
+    letI := cs.bruhatPartialOrder
+    WellFoundedLT W :=
+  letI := cs.bruhatPartialOrder
+  cs.bruhatPartialOrder_length_strictMono.wellFoundedLT
 
 /-! ### The subword description -/
 
