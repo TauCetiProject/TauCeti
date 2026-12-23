@@ -102,7 +102,7 @@ namespace TauCeti
 /-- If `f'` is the function of left values of `f` on `(a, b]`, then `f'`, extended by zero, is
 left-continuous. -/
 theorem isLeftContinuous_indicator_Ioc_of_tendsto_atTop_Iio {X Y : Type*} [LinearOrder X]
-    [TopologicalSpace X] [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] [Zero Y]
+    [TopologicalSpace X] [ClosedIicTopology X] [TopologicalSpace Y] [RegularSpace Y] [Zero Y]
     {f f' : X → Y} {a b : X}
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
     IsLeftContinuous ((Ioc a b).indicator f') := by

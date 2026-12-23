@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.SetToL1.ChangeMeasure
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import Mathlib.Topology.EMetricSpace.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Naturality, homogeneity and uniform approximation of vector-measure integrals
@@ -234,16 +235,14 @@ theorem tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub
   have hbound : Tendsto (fun i ↦ C * ‖B‖ * (μ i - ν).variation.real s) l (𝓝 0) := by
     simpa [Measure.real] using
       ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).const_mul (C * ‖B‖)
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  filter_upwards [hμ, hbound.eventually (gt_mem_nhds hε),
-    hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hsmall hfin t hts
-  rw [dist_comm, dist_eq_norm]
+  refine TauCeti.tendstoUniformlyOn_of_dist_le hbound ?_
+  filter_upwards [hμ, hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hfin t hts
+  rw [dist_eq_norm]
   have hCt (x : X) (hx : x ∈ t) : ‖f x‖ ≤ C := hC _ (Set.mem_image_of_mem f (hts hx))
   calc
     _ ≤ C * ‖B‖ * (μ i - ν).variation.real t := norm_setIntegral_sub_setIntegral_le
       (hi.mono hs hts) (hν.mono hs hts) (measure_ne_top_of_subset hts hfin.ne) hCt
     _ ≤ C * ‖B‖ * (μ i - ν).variation.real s :=
       mul_le_mul_of_nonneg_left (measureReal_mono hts hfin.ne) (by positivity)
-    _ < ε := hsmall
 
 end MeasureTheory.VectorMeasure

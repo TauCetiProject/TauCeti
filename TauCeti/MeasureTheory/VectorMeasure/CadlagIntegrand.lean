@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.FineGrid
@@ -110,13 +112,6 @@ private theorem norm_leftStepSum_le [SeminormedAddCommGroup E] {f : X → E} {C 
   rw [heq]
   exact hC _ ⟨hτ i.zero_le, hτ hi.le⟩
 
-/-- The left values of a function on `(a, b]` satisfy every bound of the function on `[a, b]`. -/
-private theorem norm_leftValue_le [SeminormedAddCommGroup E] {f f' : X → E}
-    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) {C : ℝ}
-    (hC : ∀ s ∈ Icc a b, ‖f s‖ ≤ C) (hs : s ∈ Ioc a b) : ‖f' s‖ ≤ C :=
-  mem_closedBall_zero_iff.1 <| Metric.isClosed_closedBall.mem_of_tendsto_atTop_Iio hs.1 (hf' s hs)
-    fun x hx ↦ mem_closedBall_zero_iff.2 (hC x ⟨hx.1, hx.2.le.trans hs.2⟩)
-
 private theorem stronglyMeasurable_leftStepSum [TopologicalSpace X] [OrderClosedTopology X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [SeminormedAddCommGroup E] (f : X → E)
     (τ : ℕ → X) (n : ℕ) : StronglyMeasurable (leftStepSum f τ n) :=
@@ -156,21 +151,17 @@ private theorem tendsto_lintegral_leftStepSum_sub [TopologicalSpace X] [OrderTop
       (by simpa [Set.Nonempty] using hfine)
   replace hfine' : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l', ∃ i, τ k i ∈ Ico c d := by
     simpa [Set.Nonempty] using hfine'
-  have hfin : ∫⁻ _, ENNReal.ofReal (C + C) ∂m ≠ ∞ := by
-    simpa using ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top m univ)
-  have hdom := tendsto_lintegral_filter_of_dominated_convergence' (l := l') (μ := m)
-    (F := fun k s ↦ ‖leftStepSum f (τ k) (n k) s - f' s‖ₑ) (f := fun _ ↦ 0)
-    (fun _ ↦ ENNReal.ofReal (C + C))
-    (.of_forall fun k ↦
-      ((stronglyMeasurable_leftStepSum f (τ k) (n k)).aestronglyMeasurable.sub hf'm).eNorm)
-    (.of_forall fun k ↦ ?_) hfin ?_
-  · simpa using hdom.mono_left hl
+  have hmeas (k : κ) : AEStronglyMeasurable (leftStepSum f (τ k) (n k)) m :=
+    (stronglyMeasurable_leftStepSum f (τ k) (n k)).aestronglyMeasurable
+  have hL1 := TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le (l := l') (q := 1)
+    ENNReal.one_ne_top (.of_forall hmeas)
+    (memLp_const_eNorm (c := ENNReal.ofReal C) (by simp)) (.of_forall fun k ↦ ?_)
+    (hm.mono fun s hs ↦ tendsto_leftStepSum hτ h₀ hn hfine' hs (hf' s hs))
+  · refine (hL1.mono_left hl).congr fun k ↦ ?_
+    simp only [eLpNorm_one_eq_lintegral_eNorm ((hmeas k).sub hf'm), Pi.sub_apply]
   · filter_upwards [hm] with s hs
     rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal ((norm_sub_le _ _).trans
-      (add_le_add (norm_leftStepSum_le hC (hτ k) (h₀ k) (hn k) hs) (norm_leftValue_le hf' hC hs)))
-  · filter_upwards [hm] with s hs
-    simpa using ((tendsto_leftStepSum hτ h₀ hn hfine' hs (hf' s hs)).sub_const (f' s)).eNorm
+    exact ENNReal.ofReal_le_ofReal (norm_leftStepSum_le hC (hτ k) (h₀ k) (hn k) hs)
 
 end Step
 
@@ -194,7 +185,8 @@ theorem integrableOn_Ioc_of_tendsto_atTop_Iio [SecondCountableTopology X]
   rw [variation_restrict measurableSet_Ioc]
   exact MeasureTheory.IntegrableOn.of_bound hμ.lt_top hmeas C <|
     (ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦
-      norm_leftValue_le hf' (fun x hx ↦ hC _ (mem_image_of_mem f hx)) hs
+      TauCeti.norm_le_of_tendsto_atTop_Iio hs.1 (hf' s hs)
+        fun x hx ↦ hC _ (mem_image_of_mem f ⟨hx.1, hx.2.le.trans hs.2⟩)
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   {B : E →L[ℝ] F →L[ℝ] G}
@@ -328,8 +320,8 @@ theorem tendstoUniformlyOn_setIntegral_leftLim_of_tendsto_eVariationOn
     (.of_forall fun k ↦ ((hg k).integrable_leftLim_vectorMeasureIcc hab hy).integrableOn)
     (hh.integrable_leftLim_vectorMeasureIcc hab hy).integrableOn
     (isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_image.2 fun s hs ↦
-      norm_leftValue_le (fun s _ ↦ hy.tendsto_atTop_Iio_leftLim (.of_dense s))
-        (fun x hx ↦ hC _ (mem_image_of_mem y hx)) hs⟩)
+      TauCeti.norm_le_of_tendsto_atTop_Iio hs.1 (hy.tendsto_atTop_Iio_leftLim (.of_dense s))
+        fun x hx ↦ hC _ (mem_image_of_mem y ⟨hx.1, hx.2.le.trans hs.2⟩)⟩)
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) fun k ↦ ?_)
   rw [← (hg k).vectorMeasureIcc_sub hh hab]

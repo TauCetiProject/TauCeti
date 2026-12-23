@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Bounded sets and functions at infinity in a seminormed group
@@ -18,7 +19,9 @@ there, recorded with a constant in `ℝ≥0`, the form in which Lipschitz and H�
 their bounds (`Bornology.IsBounded.exists_nnreal_forall_norm_le`). A function has bounded range
 exactly when its norms are bounded above (`TauCeti.isBounded_range_iff_bddAbove_norm`). An
 unbounded set stays unbounded after removing `{w | ‖w - c‖ ≤ ρ}`
-(`TauCeti.not_isBounded_inter_lt_norm_sub`).
+(`TauCeti.not_isBounded_inter_lt_norm_sub`). The left value at `s` of a function on a linear order,
+its limit along `atTop` on `Iio s`, satisfies every norm bound that the function satisfies on some
+`[a, s)` with `a < s` (`TauCeti.norm_le_of_tendsto_atTop_Iio`).
 
 On a linear order with compact closed intervals, a function continuous on `[a, ∞)` with a limit at
 `+∞` is bounded on `[a, ∞)` (`ContinuousOn.exists_forall_ge_norm_le_of_tendsto`), and a continuous
@@ -75,6 +78,18 @@ theorem not_isBounded_inter_lt_norm_sub {E : Type*} [SeminormedAddGroup E] {s : 
   by_cases hw' : ρ < ‖w - c‖
   · exact Or.inl ⟨hw, hw'⟩
   · exact Or.inr (not_lt.mp hw')
+
+/-- The left value of a function at `s` satisfies every norm bound that the function satisfies on
+some `[a, s)` with `a < s`. -/
+@[to_additive norm_le_of_tendsto_atTop_Iio
+  /-- The left value of a function at `s` satisfies every norm bound that the function satisfies on
+  some `[a, s)` with `a < s`. -/]
+theorem norm_le_of_tendsto_atTop_Iio' {X E : Type*} [LinearOrder X] [SeminormedGroup E]
+    {f : X → E} {a s : X} {y : E} {C : ℝ} (has : a < s)
+    (hf : Tendsto (fun x : Set.Iio s ↦ f x) atTop (𝓝 y)) (hC : ∀ x ∈ Set.Ico a s, ‖f x‖ ≤ C) :
+    ‖y‖ ≤ C :=
+  mem_closedBall_one_iff.1 <| Metric.isClosed_closedBall.mem_of_tendsto_atTop_Iio has hf
+    fun x hx ↦ mem_closedBall_one_iff.2 (hC x hx)
 
 /-- A function on a linear order with compact closed intervals into a seminormed group, continuous
 on `[a, ∞)` and with a limit at `+∞`, is bounded on `[a, ∞)`. -/
