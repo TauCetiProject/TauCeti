@@ -53,10 +53,16 @@ makes a place from the remaining data.
 * `TauCeti.HermitianPlace.IsFinitePlace.ν_setOf_mem`,
   `TauCeti.HermitianPlace.IsFinitePlace.ν_setOf_mul_mem`: the measures of the skew elements of `O`
   and of `u⁻¹O`, for a self-adjoint unit `u`.
+* `TauCeti.HermitianPlace.IsFinitePlace.ν_setOf_inv_mul_sub_mem`: the measure of the skew elements
+  of `t + uO` is inverse to that of the skew elements of `u⁻¹O`.
+* `TauCeti.HermitianPlace.IsFinitePlace.forall_ψ_eq_one_iff`: duality on the skew elements.
 * `TauCeti.HermitianPlace.IsFinitePlace.volume_setOf_mul_mem`: the volume of `u⁻¹O`.
 * `TauCeti.HermitianPlace.IsFinitePlace.integral_indicator_mul_ψ`: the indicator function of `O` is
   its own transform.
 * `TauCeti.HermitianPlace.isFinitePlace_ofIntegers`: `ofIntegers` is a finite place.
+* `TauCeti.HermitianPlace.exists_isFinitePlace`: under the same conditions on `O`, `τ`, `δ`, the
+  character and the units of `A`, there is a finite place with these data, without a given measure
+  on the skew elements.
 
 ## References
 
@@ -64,7 +70,8 @@ makes a place from the remaining data.
   Cassels–Fröhlich, *Algebraic Number Theory* (1967), §2.2: self-dual measures and the integers at
   a finite place.
 
-The definition and the measures of the skew elements follow `New.Floors.IntegralPlace`,
+The definition, the measures of the skew elements and the duality on them follow
+`New.Floors.IntegralPlace`, `New.Floors.IntegralPlace.psi_skew_eq_one_iff`,
 `New.Floors.IntegralPlace.volume_setOf_mul_mem` and
 `New.Floors.IntegralPlace.skewMeasure_setOf_mul_mem` in
 `src/Lib/SiegelWeil/OneVector/FinitePlaceDensity.lean` of
@@ -139,6 +146,41 @@ theorem integral_indicator_mul_ψ [MeasurableAdd A] [OpensMeasurableSpace A]
     h.forall_ψ_mul_eq_one_iff]
   simp [Measure.real, h.volume_eq_one, Pi.one_def]
 
+/-- **Duality on the skew elements.** At a finite place with integers `O`, let `ψ` be trivial on the
+traces `x + star x`, let `u` be a self-adjoint unit of `A` and `β` skew. The character
+`b ↦ ψ(τ b δ⁻¹β)` is trivial on the skew `b` with `u b ∈ O` if and only if `u⁻¹β ∈ O`. -/
+theorem forall_ψ_eq_one_iff (hψ : ∀ x, P.ψ (x + star x) = 1) {u : Aˣ}
+    (hu : IsSelfAdjoint (u : A)) (β : skewAdjoint A) :
+    (∀ b : skewAdjoint A, (u : A) * b ∈ O → P.ψ (P.τ * b * (↑P.δ⁻¹ * β)) = 1) ↔
+      (↑u⁻¹ : A) * β ∈ O := by
+  have hu' : star (↑u⁻¹ : A) = ↑u⁻¹ := (Units.isSelfAdjoint_coe_inv hu).star_eq
+  have hβ : star (β : A) = -β := skewAdjoint.mem_iff.1 β.property
+  refine ⟨fun hall ↦ (h.forall_ψ_mul_eq_one_iff _).1 fun r hr ↦ ?_, fun hv b hb ↦ ?_⟩
+  · -- Take `b = u⁻¹ δ (r + star r)`; then `r u⁻¹β` is `τ b δ⁻¹β` plus a trace.
+    have hb : (↑u⁻¹ : A) * (P.δ * (r + star r)) ∈ skewAdjoint A := by
+      rw [skewAdjoint.mem_iff, star_mul', star_mul', hu', P.star_δ, star_add, star_star]
+      ring
+    have hbO : (u : A) * (↑u⁻¹ * (P.δ * (r + star r))) ∈ O := by
+      rw [u.mul_inv_cancel_left]
+      exact O.mul_mem h.δ_mem (O.add_mem hr (h.star_mem r hr))
+    have hsplit : r * (↑u⁻¹ * β) =
+        P.τ * (↑u⁻¹ * (P.δ * (r + star r))) * (↑P.δ⁻¹ * β) +
+          (star P.τ * r * (↑u⁻¹ * β) + star (star P.τ * r * (↑u⁻¹ * β))) := by
+      simp only [star_mul', star_star, hu', hβ]
+      linear_combination (-(r * ↑u⁻¹ * β)) * P.τ_add_star -
+        P.τ * ↑u⁻¹ * (r + star r) * β * P.δ.mul_inv
+    rw [hsplit, P.ψ.map_add_eq_mul, hall ⟨_, hb⟩ hbO, hψ, one_mul]
+  · have hsplit : P.τ * b * (↑P.δ⁻¹ * β) = P.τ * ↑P.δ⁻¹ * (u * b) * (↑u⁻¹ * β) := by
+      linear_combination (-(P.τ * b * ↑P.δ⁻¹ * β)) * u.mul_inv
+    rw [hsplit]
+    exact (h.forall_ψ_mul_eq_one_iff _).2 hv _
+      (O.mul_mem (O.mul_mem h.τ_mem h.δ_inv_mem) hb)
+
+/-- The skew elements `b` with `a b` integral form a measurable set. -/
+theorem measurableSet_setOf_mul_mem [BorelSpace A] (a : A) :
+    MeasurableSet {b : skewAdjoint A | a * b ∈ O} :=
+  (h.isOpen.preimage (continuous_const.mul continuous_subtypeVal)).measurableSet
+
 variable [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
 
 /-- At a finite place, the integral skew elements have measure one. -/
@@ -167,6 +209,33 @@ theorem ν_setOf_mul_mem (u : Aˣ) (hu : IsSelfAdjoint (u : A)) :
   have hmap := congrArg (· {b : skewAdjoint A | (b : A) ∈ O}) (P.map_mul_ν u hu)
   rw [Measure.map_apply hu.measurable_mulSkewAdjoint hS] at hmap
   simpa [h.ν_setOf_mem] using hmap
+
+/-- For a self-adjoint unit `u`, the skew `b` with `u b ∈ O` have positive measure. -/
+theorem ν_setOf_mul_mem_ne_zero {u : Aˣ} (hu : IsSelfAdjoint (u : A)) :
+    P.ν {b : skewAdjoint A | (u : A) * b ∈ O} ≠ 0 := by
+  rw [h.ν_setOf_mul_mem _ hu]
+  simp [ENNReal.rpow_eq_zero_iff, distribHaarChar_pos.ne']
+
+/-- For a self-adjoint unit `u`, the skew `b` with `u b ∈ O` have finite measure. -/
+theorem ν_setOf_mul_mem_ne_top {u : Aˣ} (hu : IsSelfAdjoint (u : A)) :
+    P.ν {b : skewAdjoint A | (u : A) * b ∈ O} ≠ ∞ := by
+  rw [h.ν_setOf_mul_mem _ hu]
+  simp [ENNReal.rpow_eq_top_iff, distribHaarChar_pos.ne']
+
+/-- For a self-adjoint unit `u`, the measure of the skew elements in `t + uO` is inverse to the
+measure of the skew `b` with `u b ∈ O`. -/
+theorem ν_setOf_inv_mul_sub_mem {u : Aˣ} (hu : IsSelfAdjoint (u : A))
+    (t : skewAdjoint A) :
+    P.ν {β : skewAdjoint A | (↑u⁻¹ : A) * ↑(β - t) ∈ O} =
+      (P.ν {b : skewAdjoint A | (u : A) * b ∈ O})⁻¹ := by
+  -- `t + uO` has the measure of `uO`.
+  have htrans : P.ν {β : skewAdjoint A | (↑u⁻¹ : A) * ↑(β - t) ∈ O} =
+      P.ν {b : skewAdjoint A | (↑u⁻¹ : A) * b ∈ O} := by
+    have := measure_preimage_add_right P.ν (-t) {b : skewAdjoint A | (↑u⁻¹ : A) * b ∈ O}
+    simp only [sub_eq_add_neg]
+    exact this
+  rw [htrans, h.ν_setOf_mul_mem _ (Units.isSelfAdjoint_coe_inv hu),
+    h.ν_setOf_mul_mem _ hu, map_inv, ENNReal.coe_inv distribHaarChar_pos.ne', ENNReal.inv_rpow]
 
 end IsFinitePlace
 
@@ -241,6 +310,34 @@ theorem isFinitePlace_ofIntegers
   plancherelConst_eq_one := ofIntegers_plancherelConst ..
 
 end OfIntegers
+
+section Exists
+
+variable [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
+  [(volume : Measure A).IsAddHaarMeasure]
+
+/-- **A finite place from its integers.** Let `O` be a compact open subring of volume one that is
+stable under the involution, is a valuation pair in `A` and is self-dual for the character `ψ`.
+Suppose that `O` contains an element `τ` of trace one, a skew unit `δ` and its inverse, a
+topologically nilpotent unit of `A`, an element of norm `-1` and a skew square root of `-1`, and
+that `A` satisfies the two conditions of a place on its units. Then some place with this character,
+this `τ` and this `δ` is a finite place with integers `O`. -/
+theorem exists_isFinitePlace {O : Subring A} (hO : IsOpen (O : Set A))
+    (hOc : IsCompact (O : Set A)) (hvol : volume (O : Set A) = 1) (hstar : ∀ a ∈ O, star a ∈ O)
+    (hOv : O.IsValuationPair) {τ : A} (hτ : τ + star τ = 1) (hτO : τ ∈ O) {δ : Aˣ}
+    (hδ : star (δ : A) = -δ) (hδO : (δ : A) ∈ O) (hδO' : (↑δ⁻¹ : A) ∈ O)
+    {ψ : AddChar A Circle} (hψ : ∀ a, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O)
+    (hunit : ∀ᵐ x ∂(volume : Measure A), IsUnit x)
+    (hint : ∃ g : A → ℝ, LocallyIntegrable g ∧ ∀ u : Aˣ, (distribHaarChar A u)⁻¹ ≤ ‖g u‖₊ ^ 2)
+    (hϖ : ∃ ϖ : Aˣ, (ϖ : A) ∈ O ∧ IsTopologicallyNilpotent (ϖ : A))
+    (hc : ∃ c ∈ O, star c * c = -1) (hi : ∃ i ∈ O, star i = -i ∧ i * i = -1) :
+    ∃ P : HermitianPlace A, P.IsFinitePlace O ∧ P.ψ = ψ ∧ P.τ = τ ∧ P.δ = δ := by
+  obtain ⟨ν, _, hν⟩ := exists_isAddHaarMeasure_map_prod_eq_volume hτ hδ
+  exact ⟨ofIntegers O hO hOc hvol hstar hOv τ hτ δ hδ ν hν ψ hψ hunit hint,
+    isFinitePlace_ofIntegers O hO hOc hvol hstar hOv τ hτ δ hδ ν hν ψ hψ hunit hint hϖ hc hi hτO
+      hδO hδO', ofIntegers_ψ .., ofIntegers_τ .., ofIntegers_δ ..⟩
+
+end Exists
 
 end HermitianPlace
 

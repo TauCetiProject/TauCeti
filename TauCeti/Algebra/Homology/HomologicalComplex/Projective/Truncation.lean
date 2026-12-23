@@ -16,7 +16,7 @@ import TauCeti.Algebra.Homology.Embedding.Regrade
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.Embedding.TruncLE
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
+import TauCeti.Algebra.Homology.Split
 
 /-!
 # Cutting off a split exact end of a complex
@@ -82,25 +82,16 @@ variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ)
 `> n` and has projective terms in degrees `> n`, then its cycles in degrees `> n` are
 projective. -/
 theorem projective_cycles_of_isLE (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
-    (hP : ∀ i, n < i → Projective (K.X i)) {i : ℤ} (hi : n < i) : Projective (K.cycles i) := by
-  -- Descending induction along the sequences `0 ⟶ Zʲ ⟶ Kʲ ⟶ Zʲ⁺¹ ⟶ 0`, starting above `b`,
-  -- where the cycles vanish and so have every projective dimension.
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, i + k = max i (b + 1) := ⟨(max i (b + 1) - i).toNat, by lia⟩
-  have hZ : IsZero (K.cycles (i + k)) :=
-    (K.isZero_of_isStrictlyLE b (i + k) (by lia)).of_mono (K.iCycles _)
-  have := hZ.hasProjectiveDimensionLT_zero
-  rw [projective_iff_hasProjectiveDimensionLT_one]
-  exact hasProjectiveDimensionLT_cycles_of_add i k (fun l _ ↦ hP _ (by lia))
-    (fun l _ ↦ K.exactAt_of_isLE n _ (by lia)) 0 (hasProjectiveDimensionLT_of_ge _ 0 _ (by lia))
+    (hP : ∀ i, n < i → Projective (K.X i)) {i : ℤ} (hi : n < i) : Projective (K.cycles i) :=
+  K.projective_cycles_of_projective_homology_gt b i (fun j hj ↦ hP j (by lia))
+    (fun j hj ↦ (K.exactAt_of_isLE n j (by lia)).isZero_homology.projective)
 
 /-- If `K` is strictly bounded above, exact in degrees `> n` and has projective terms in degrees
 `> n`, then the cycles in degree `n` split off `Kⁿ`. -/
 theorem isSplitMono_iCycles_of_isLE (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
     (hP : ∀ i, n < i → Projective (K.X i)) : IsSplitMono (K.iCycles n) :=
-  -- The sequence `0 ⟶ Zⁿ ⟶ Kⁿ ⟶ Zⁿ⁺¹ ⟶ 0` splits since `Zⁿ⁺¹` is projective.
-  have := K.projective_cycles_of_isLE n b hP (lt_add_one n)
-  (K.shortExact_mk_iCycles_toCycles n (n + 1) rfl
-    (K.exactAt_of_isLE n (n + 1))).splittingOfProjective.isSplitMono_f
+  K.isSplitMono_iCycles_of_projective_homology_gt b n hP
+    (fun j hj ↦ (K.exactAt_of_isLE n j hj).isZero_homology.projective)
 
 /-- If the cycles in degree `n` split off `Kⁿ`, each term of the canonical truncation `K.truncLE n`
 is a retract of the corresponding term of `K`. -/
