@@ -18,8 +18,9 @@ Let `B` be a `δ`-ring, `K` and `J` ideals of `B`, and `d ∈ B`. This file cons
 * `C` has no `d`-torsion;
 * `d` divides the image of every element of `J` in `C`.
 
-For `K = (p, d)`, with `d` distinguished and contained in `J`, this is the ring of the general
-prismatic envelope of `(B, J)`.
+For `d = 1` the last two conditions are empty, and `C` is the universal derived `K`-complete
+`δ`-algebra over `B`. For `K = (p, d)`, with `d` distinguished and contained in `J`, it is the ring
+of the general prismatic envelope of `(B, J)`.
 
 Each of these conditions says that certain operations are defined on `C` and satisfy equations, or
 equations with an equation as hypothesis. Derived `K`-completeness says that for `f ∈ K` the
@@ -42,8 +43,9 @@ universe, with no bound on the cardinality of a target.
 * `TauCeti.CompleteEnvelope.isDerivedComplete`,
   `TauCeti.CompleteEnvelope.eq_zero_of_algebraMap_mul_eq_zero` and
   `TauCeti.CompleteEnvelope.algebraMap_dvd`: the three conditions hold.
-* `TauCeti.CompleteEnvelope.algHom_ext`: two maps of `δ`-algebras to a derived `K`-complete
-  `δ`-algebra without `d`-torsion agree.
+* `TauCeti.CompleteEnvelope.algHom_ext`: two maps of `δ`-algebras to a `δ`-algebra without
+  `d`-torsion on which the telescope maps of the elements of `K` are injective, for example a
+  derived `K`-complete one, agree.
 -/
 
 public section
@@ -373,9 +375,11 @@ section Lift
 
 variable {T : Type v} [CommRing T] [DeltaRing p T] [Algebra B T]
 
-/-- Two maps of `δ`-algebras over `B` out of the universal algebra agree, if the target is derived
-`K`-complete and has no `d`-torsion. -/
-theorem algHom_ext (hT : IsDerivedComplete K T) (hd : ∀ x : T, algebraMap B T d * x = 0 → x = 0)
+/-- Two maps of `δ`-algebras over `B` out of the universal algebra agree, if the target has no
+`d`-torsion and the telescope map of every element of `K` is injective on it. The second condition
+holds if the target is derived `K`-complete (`TauCeti.IsDerivedComplete.bijective`). -/
+theorem algHom_ext (hT : ∀ f ∈ K, Function.Injective (telescope T f))
+    (hd : ∀ x : T, algebraMap B T d * x = 0 → x = 0)
     {g g' : CompleteEnvelope p K d J →ₐ[B] T}
     (hg : IsDeltaMap p (g : CompleteEnvelope p K d J →+* T))
     (hg' : IsDeltaMap p (g' : CompleteEnvelope p K d J →+* T)) : g = g' := by
@@ -400,8 +404,7 @@ theorem algHom_ext (hT : IsDerivedComplete K T) (hd : ∀ x : T, algebraMap B T 
       funext fun n ↦ by
         rw [telescope_apply, ← map_smul, ← map_sub, ← ofTerm_telescope,
           ofTerm_eq (.telescope_tel f s n)]
-    exact congrFun ((hT.bijective f.property).injective
-      ((h g).trans ((funext hs).trans (h g').symm))) n
+    exact congrFun (hT f f.property ((h g).trans ((funext hs).trans (h g').symm))) n
 
 variable (p) in
 /-- The value of a term in a `δ`-algebra `T` over `B` that is derived `K`-complete and in which `d`

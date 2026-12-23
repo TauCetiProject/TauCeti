@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.Envelope.Construction
+public import TauCeti.RingTheory.DeltaRing.CompleteEnvelope
 public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.Orientation
 import TauCeti.RingTheory.Prismatic.ULift
@@ -323,10 +323,11 @@ theorem map_id (h : IsEnvelope.{_, v, v} J Q) (hJ : (p : B) ∈ J ⊔ J.map (fro
 say that `(C, K)` is an envelope for targets in the universes of `C'` and of `C''`. -/
 theorem map_comp (h : IsEnvelope.{_, v, v'} J Q) (k : IsEnvelope.{_, v, v''} J Q)
     (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) (h' : IsEnvelope.{_, v', v''} J' Q')
-    (hJ' : (p : B') ∈ J' ⊔ J'.map (frobenius p B')) (h'' : IsEnvelope.{_, v'', w} J'' Q'')
+    (h'' : IsEnvelope.{_, v'', w} J'' Q'')
     {f : B →+* B'} (hf : IsDeltaMap p f) (hfJ : J.map f ≤ J') {g : B' →+* B''}
     (hg : IsDeltaMap p g) (hgJ : J'.map g ≤ J'') :
-    (h'.map hJ' h'' g hg hgJ).comp (h.map hJ h' f hf hfJ) =
+    (h'.map (sup_le_sup hfJ (Ideal.map_mono hfJ) (hf.natCast_mem_map_sup hJ)) h'' g hg
+        hgJ).comp (h.map hJ h' f hf hfJ) =
       k.map hJ h'' (g.comp f) (hg.comp hf)
         (by rw [← Ideal.map_map]; exact (Ideal.map_mono hfJ).trans hgJ) :=
   k.hom_ext (by
@@ -456,7 +457,8 @@ theorem isEnvelope_envelope (hdJ : d ∈ J) : IsEnvelope.{u, u, w} J (envelope h
     refine ⟨CompleteEnvelope.lift hT hreg hdiv hf,
       ⟨CompleteEnvelope.isDeltaMap_lift hT hreg hdiv hf, AlgHom.comp_algebraMap _⟩, ?_⟩
     rintro g ⟨hg, hgf⟩
-    exact congrArg AlgHom.toRingHom (CompleteEnvelope.algHom_ext hT hreg
+    exact congrArg AlgHom.toRingHom (CompleteEnvelope.algHom_ext
+      (fun _ hk ↦ (hT.bijective hk).injective) hreg
       (g := { g with commutes' := RingHom.congr_fun hgf }) hg
       (CompleteEnvelope.isDeltaMap_lift hT hreg hdiv hf))
 
