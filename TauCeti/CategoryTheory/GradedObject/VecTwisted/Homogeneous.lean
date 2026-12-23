@@ -17,13 +17,13 @@ elements, `VecTwisted.tmul`, and the action on it of tensor products of morphism
 associator, which multiplies `(x ⊗ y) ⊗ z` by `ω(i, j, k)` in degrees `i`, `j`, `k`, and of the left
 unitor.
 
-A morphism `f : X ⊗ Y ⟶ 𝟙_` is then the same as a family of bilinear forms
+A morphism `f : X ⊗ Y ⟶ 𝟙_` is then determined by a family of bilinear forms
 `VecTwisted.homForm f : X i × Y j → R` for `i + j = 0`. The evaluation of a dual is such a morphism.
 The file computes the bilinear form of the evaluation of a tensor product pairing
 (`VecTwisted.homForm_tensor_evaluation`), where the two associators contribute
 `ω(k, l, i + j) ω(l, i, j)⁻¹`, and that of the right dual of `Vec^ω_G`
-(`VecTwisted.homForm_rightDual_evaluation`), which is perfect in each degree
-(`VecTwisted.exists_homForm_rightDual_evaluation_eq`).
+(`VecTwisted.homForm_rightDual_evaluation`): every linear functional on `X j` is represented by an
+element of `Xᘁ` in degree `-j` (`VecTwisted.exists_homForm_rightDual_evaluation_eq`).
 
 ## Main declarations
 
@@ -142,7 +142,8 @@ theorem isZero_tensorUnit_obj {n : Additive G} (hn : n ≠ 0) :
 /-- The inverse left unitor of `Vec^ω_G` tensors with the unit element on the left. -/
 theorem leftUnitor_inv_hom_apply (X : VecTwisted R G c) {n : Additive G} (x : X.obj n) :
     ((λ_ X).inv.hom n).hom x = tmul (𝟙_ _) X (zero_add n) (unitCoeff.symm 1) x :=
-  (rfl)
+  -- The unitor of `Vec^ω_G` is that of graded modules, whose inverse Mathlib computes.
+  congr(($(GradedObject.Monoidal.leftUnitor_inv_apply X.obj n)).hom x)
 
 /-- The left unitor of `Vec^ω_G` multiplies by the scalar of the unit factor. -/
 theorem leftUnitor_hom_hom_tmul (X : VecTwisted R G c) {n : Additive G}
@@ -150,9 +151,10 @@ theorem leftUnitor_hom_hom_tmul (X : VecTwisted R G c) {n : Additive G}
     ((λ_ X).hom.hom n).hom (tmul (𝟙_ _) X (zero_add n) r x) = unitCoeff r • x := by
   have hr : r = unitCoeff r • (unitCoeff (c := c)).symm 1 := by
     rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
-  have h := congr((($((λ_ X).inv_hom_id)).hom n).hom x)
-  conv_lhs => rw [hr, map_smul, LinearMap.smul_apply, map_smul]
-  exact congrArg _ h
+  have h : ((λ_ X).hom.hom n).hom (((λ_ X).inv.hom n).hom x) = x :=
+    congr((($((λ_ X).inv_hom_id)).hom n).hom x)
+  rw [leftUnitor_inv_hom_apply] at h
+  conv_lhs => rw [hr, map_smul, LinearMap.smul_apply, map_smul, h]
 
 /-- The bilinear form on the components of `X` and `Y` in opposite degrees given by a morphism
 `X ⊗ Y ⟶ 𝟙_` of `Vec^ω_G`: the scalar of the image of `x ⊗ y`. -/
@@ -193,6 +195,27 @@ section Tensor
 
 variable {X₁ X₂ Y₁ Y₂ : VecTwisted R G c} [ExactPairing X₁ Y₁] [ExactPairing X₂ Y₂]
 
+/-- The evaluation of the tensor product pairing of `(X₁, Y₁)` and `(X₂, Y₂)` on homogeneous
+elements of arbitrary degrees: the two associators contribute their scalars, after which `ψ ⊗ x` is
+evaluated in degree `m = l + i`. -/
+private theorem homForm_tensor_evaluation_eq_leftUnitor {i j k l m n p q : Additive G}
+    (hkl : k + l = p) (hij : i + j = q) (h : p + q = 0) (hli : l + i = m) (hmj : m + j = n)
+    (hkn : k + n = 0) (φ : Y₂.obj k) (ψ : Y₁.obj l) (x : X₁.obj i) (y : X₂.obj j) :
+    homForm (ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)) h (tmul Y₂ Y₁ hkl φ ψ) (tmul X₁ X₂ hij x y) =
+      ((c.ω k l q * (c.ω l i j)⁻¹ : Rˣ) : R) *
+        homForm (ε_ X₂ Y₂) hkn φ (((λ_ X₂).hom.hom n).hom (tmul (𝟙_ _) X₂ hmj
+          (((ε_ X₁ Y₁).hom m).hom (tmul Y₁ X₁ hli ψ x)) y)) := by
+  have hlq : l + q = n := by rw [← hij, ← add_assoc, hli, hmj]
+  rw [ExactPairing.tensor_evaluation_eq_comp, homForm_apply]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [associator_hom_hom_tmul _ _ _ hkl h hlq hkn]
+  simp only [map_smul]
+  rw [whiskerLeft_hom_tmul, associator_inv_hom_tmul _ _ _ hli hmj hij hlq]
+  simp only [map_smul, whiskerLeft_hom_tmul, whiskerRight_hom_tmul, smul_eq_mul, homForm_apply,
+    Units.val_mul]
+  ring
+
 /-- The evaluation of the tensor product pairing of `(X₁, Y₁)` and `(X₂, Y₂)` sends
 `(φ ⊗ ψ) ⊗ (x ⊗ y)`, of degrees `k`, `l`, `i`, `j` with `l + i = 0` and `k + j = 0`, to
 `ω(k, l, i + j) ω(l, i, j)⁻¹ ψ(x) φ(y)`. -/
@@ -202,32 +225,16 @@ theorem homForm_tensor_evaluation {i j k l p q : Additive G} (hkl : k + l = p) (
     homForm (ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)) h (tmul Y₂ Y₁ hkl φ ψ) (tmul X₁ X₂ hij x y) =
       ((c.ω k l q * (c.ω l i j)⁻¹ : Rˣ) : R) *
         (homForm (ε_ X₁ Y₁) hli ψ x * homForm (ε_ X₂ Y₂) hkj φ y) := by
-  have hlq : l + q = j := by rw [← hij, ← add_assoc, hli, zero_add]
-  rw [ExactPairing.tensor_evaluation_eq_comp, homForm_apply]
-  simp only [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
-    ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [associator_hom_hom_tmul _ _ _ hkl h hlq hkj]
-  simp only [map_smul]
-  rw [whiskerLeft_hom_tmul, associator_inv_hom_tmul _ _ _ hli (zero_add j) hij hlq]
-  simp only [map_smul]
-  rw [whiskerLeft_hom_tmul, whiskerRight_hom_tmul, whiskerLeft_hom_tmul, leftUnitor_hom_hom_tmul]
-  simp only [map_smul, smul_eq_mul, homForm_apply, Units.val_mul]
-  ring
+  rw [homForm_tensor_evaluation_eq_leftUnitor hkl hij h hli (zero_add j) hkj,
+    leftUnitor_hom_hom_tmul, map_smul, smul_eq_mul, ← homForm_apply]
 
 /-- The evaluation of a tensor product pairing vanishes on factors whose degrees do not match. -/
 theorem homForm_tensor_evaluation_of_ne {i j k l p q : Additive G} (hkl : k + l = p)
     (hij : i + j = q) (h : p + q = 0) (hli : l + i ≠ 0) (φ : Y₂.obj k) (ψ : Y₁.obj l)
     (x : X₁.obj i) (y : X₂.obj j) :
     homForm (ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)) h (tmul Y₂ Y₁ hkl φ ψ) (tmul X₁ X₂ hij x y) = 0 := by
-  have hk : k + (l + q) = 0 := by rw [← add_assoc, hkl, h]
-  rw [ExactPairing.tensor_evaluation_eq_comp, homForm_apply]
-  simp only [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
-    ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [associator_hom_hom_tmul _ _ _ hkl h rfl hk]
-  simp only [map_smul]
-  rw [whiskerLeft_hom_tmul, associator_inv_hom_tmul _ _ _ rfl (by rw [add_assoc, hij]) hij rfl]
-  simp only [map_smul]
-  rw [whiskerLeft_hom_tmul, whiskerRight_hom_tmul,
+  have hkn : k + (l + i + j) = 0 := by rw [add_assoc l, hij, ← add_assoc, hkl, h]
+  rw [homForm_tensor_evaluation_eq_leftUnitor hkl hij h rfl rfl hkn,
     (isZero_tensorUnit_obj hli).eq_of_tgt ((ε_ X₁ Y₁).hom (l + i)) 0]
   simp
 
@@ -250,8 +257,8 @@ theorem homForm_rightDual_evaluation (X : VecTwisted R G c) {i j : Additive G} (
   rw [← rightDual_evaluation_hom] at h₁
   exact (congrArg unitCoeff h₁).trans (unitCoeff.apply_symm_apply _)
 
-/-- The evaluation of the right dual is perfect: every linear functional on the component of `X`
-in degree `j` is evaluation against an element of the right dual of degree `-j`. -/
+/-- Every linear functional on the component of `X` in degree `j` is evaluation against an element
+of the right dual of degree `-j`. -/
 theorem exists_homForm_rightDual_evaluation_eq (X : VecTwisted R G c) (j : Additive G)
     (f : X.obj j →ₗ[R] R) :
     ∃ φ : (rightDual X).obj (-j), ∀ x, homForm (ε_ X (Xᘁ)) (neg_add_cancel j) φ x = f x := by

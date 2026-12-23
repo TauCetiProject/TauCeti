@@ -25,7 +25,7 @@ exactly when `u` satisfies the identity
 
 By the cocycle identity the function `u(g) = ω(g, g⁻¹, g)` is a solution, over every commutative
 ring and for every group. This is the canonical pivotal structure of `Vec^ω_G`. All others are its
-twists by the characters `G →* Rˣ`.
+twists by the characters `G →* Rˣ` (`VecTwisted.existsUnique_character_smul_eq`).
 
 Monoidality is checked on elements: a morphism into `Xᘁᘁ` is determined by the bilinear forms
 `VecTwisted.homForm` obtained by pairing it with `Xᘁ`, and both sides of the monoidality equation
@@ -38,9 +38,8 @@ pair with `φ ⊗ ψ` in `Yᘁ ⊗ Xᘁ` to a multiple of `ψ(x) φ(y)`.
   characterized by `TauCeti.VecTwisted.homForm_doubleRightDualIso_hom`.
 * `TauCeti.VecTwisted.isMonoidal_doubleRightDualNatIso_iff`: the criterion for it to be monoidal.
 * `TauCeti.VecTwisted.canonicalPivotalCategory`: the canonical pivotal structure.
-* `TauCeti.VecTwisted.existsUnique_character_smul_canonicalPivotalCategory_eq`: every pivotal
-  structure is the twist of the canonical one by a unique character, with components computed by
-  `TauCeti.VecTwisted.characterMonoidalAut_smul_canonicalPivotalCategory_pivotalIso`.
+* `TauCeti.VecTwisted.characterMonoidalAut_smul_canonicalPivotalCategory_pivotalIso`: the
+  components of the twist of the canonical structure by a character.
 
 ## References
 
@@ -99,6 +98,12 @@ def doubleRightDualIso (u : Additive G → Rˣ) (X : VecTwisted R G c) : X ≅ (
       hom_inv_id := by simp [Linear.comp_smul, smul_smul, ← Units.val_mul]
       inv_hom_id := by simp [Linear.comp_smul, smul_smul, ← Units.val_mul] }
 
+private theorem doubleRightDualIso_hom_hom (u : Additive G → Rˣ) (X : VecTwisted R G c)
+    (n : Additive G) :
+    (doubleRightDualIso u X).hom.hom n = (u n : R) • (bidualIsoApp X n).hom :=
+  -- Both `ObjectProperty.isoMk` and `GradedObject.isoMk` keep the given components by definition.
+  (rfl)
+
 /-- The scaled comparison with the double dual turns the pairing of `Xᘁ` with `Xᘁᘁ` into the
 pairing of `X` with `Xᘁ`: on `x` of degree `i`, evaluation at `φ` is `u i * φ(x)`. -/
 theorem homForm_doubleRightDualIso_hom (u : Additive G → Rˣ) (X : VecTwisted R G c)
@@ -106,8 +111,8 @@ theorem homForm_doubleRightDualIso_hom (u : Additive G → Rˣ) (X : VecTwisted 
     homForm (ε_ (Xᘁ) ((Xᘁ)ᘁ)) h (((doubleRightDualIso u X).hom.hom i).hom x) φ =
       u i * homForm (ε_ X (Xᘁ)) h' φ x := by
   obtain rfl : j = -i := eq_neg_of_add_eq_zero_right h
-  have hu : (doubleRightDualIso u X).hom.hom i = (u i : R) • (bidualIsoApp X i).hom := rfl
-  rw [hu, ModuleCat.hom_smul, LinearMap.smul_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [doubleRightDualIso_hom_hom, ModuleCat.hom_smul, LinearMap.smul_apply, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
   refine congrArg _ ((homForm_rightDual_evaluation (Xᘁ) h _ φ).trans
     ((bidualIsoApp_evaluation X i x φ).trans ?_))
   rw [homForm_rightDual_evaluation]
@@ -118,9 +123,7 @@ theorem doubleRightDualIso_mul_hom_hom (u v : Additive G → Rˣ) (X : VecTwiste
     (n : Additive G) :
     (doubleRightDualIso (fun i ↦ u i * v i) X).hom.hom n =
       (u n : R) • (doubleRightDualIso v X).hom.hom n := by
-  have h (w : Additive G → Rˣ) :
-      (doubleRightDualIso w X).hom.hom n = (w n : R) • (bidualIsoApp X n).hom := rfl
-  rw [h, h, smul_smul, Units.val_mul]
+  rw [doubleRightDualIso_hom_hom, doubleRightDualIso_hom_hom, smul_smul, Units.val_mul]
 
 /-- The scaled comparison with the double dual is natural. -/
 theorem doubleRightDualIso_hom_naturality (u : Additive G → Rˣ) {X Y : VecTwisted R G c}
@@ -173,33 +176,25 @@ private theorem homForm_doubleRightDualIso_tensor {p q : Additive G} (h : p + q 
   rw [homForm_doubleRightDualIso_hom u (X ⊗ Y) h h', ← homForm_whiskerRight_comp,
     rightDualTensorIso_inv_whiskerRight_evaluation]
 
-/-- The tensor comparison `Xᘁᘁ ⊗ Yᘁᘁ ⟶ (X ⊗ Y)ᘁᘁ` of the double right dual functor, with its
-source and target written as iterated duals. -/
-private def doubleRightDualTensor : (Xᘁ)ᘁ ⊗ (Yᘁ)ᘁ ⟶ ((X ⊗ Y)ᘁ)ᘁ :=
-  (rightDualTensorIso Yᘁ Xᘁ).inv ≫ ((rightDualTensorIso X Y).hom)ᘁ
-
-private theorem doubleRightDualFunctor_μ_eq :
-    Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y =
-      doubleRightDualTensor X Y :=
-  doubleRightDualFunctor_μ _ X Y
-
 /-- The tensor comparison of the double dual, evaluated through `(X ⊗ Y)ᘁ ≅ Yᘁ ⊗ Xᘁ`, is the
 tensor product pairing of the double duals. -/
-private theorem homForm_doubleRightDualTensor {p q : Additive G} (h : p + q = 0)
+private theorem homForm_doubleRightDualFunctor_μ {p q : Additive G} (h : p + q = 0)
     (z : ((Xᘁ)ᘁ ⊗ (Yᘁ)ᘁ : VecTwisted R G c).obj p) (w : (Yᘁ ⊗ Xᘁ).obj q) :
     homForm (ε_ ((X ⊗ Y)ᘁ) (((X ⊗ Y)ᘁ)ᘁ)) h
-        (((doubleRightDualTensor X Y).hom p).hom z)
+        (((Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y).hom p).hom z)
         (((rightDualTensorIso X Y).inv.hom q).hom w) =
       homForm (ε_ (Yᘁ ⊗ Xᘁ) ((Xᘁ)ᘁ ⊗ (Yᘁ)ᘁ)) h z w := by
-  have hμ : doubleRightDualTensor X Y ▷ (X ⊗ Y)ᘁ ≫
+  have hμ : Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y ▷ (X ⊗ Y)ᘁ ≫
       ε_ ((X ⊗ Y)ᘁ) (((X ⊗ Y)ᘁ)ᘁ) =
         ((Xᘁ)ᘁ ⊗ (Yᘁ)ᘁ) ◁ (rightDualTensorIso X Y).hom ≫
           ε_ (Yᘁ ⊗ Xᘁ) ((Xᘁ)ᘁ ⊗ (Yᘁ)ᘁ) := by
-    rw [doubleRightDualTensor, comp_whiskerRight, Category.assoc,
-      rightAdjointMate_comp_evaluation, ← whisker_exchange_assoc,
-      rightDualTensorIso_inv_whiskerRight_evaluation]
+    -- The type of `f` presents the objects of the double dual functor as iterated duals.
+    refine (congrArg (fun f : (Xᘁ)ᘁ ⊗ (Yᘁ)ᘁ ⟶ ((X ⊗ Y)ᘁ)ᘁ ↦ f ▷ (X ⊗ Y)ᘁ ≫ ε_ _ _)
+      (doubleRightDualFunctor_μ _ X Y)).trans ?_
+    rw [comp_whiskerRight, Category.assoc, rightAdjointMate_comp_evaluation,
+      ← whisker_exchange_assoc, rightDualTensorIso_inv_whiskerRight_evaluation]
   refine (homForm_whiskerRight_comp _ _ h z _).symm.trans ?_
-  rw [hμ]
+  refine (congrArg (fun f ↦ homForm f h z (((rightDualTensorIso X Y).inv.hom q).hom w)) hμ).trans ?_
   refine (homForm_whiskerLeft_comp _ _ h z w).symm.trans ?_
   rw [← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id, Category.id_comp]
 
@@ -227,14 +222,14 @@ variable {X Y} in
 private theorem homForm_tensorHom_matching {i j : Additive G} (x : X.obj i) (y : Y.obj j)
     (φ : (Yᘁ).obj (-j)) (ψ : (Xᘁ).obj (-i)) (h : (i + j) + (-j + -i) = 0) :
     homForm (ε_ ((X ⊗ Y)ᘁ) (((X ⊗ Y)ᘁ)ᘁ)) h
-        (((doubleRightDualTensor X Y).hom (i + j)).hom
-          (tmul (Xᘁ)ᘁ (Yᘁ)ᘁ rfl (((doubleRightDualIso u X).hom.hom i).hom x)
+        (((Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y).hom
+          (i + j)).hom (tmul (Xᘁ)ᘁ (Yᘁ)ᘁ rfl (((doubleRightDualIso u X).hom.hom i).hom x)
             (((doubleRightDualIso u Y).hom.hom j).hom y)))
         (((rightDualTensorIso X Y).inv.hom (-j + -i)).hom (tmul Yᘁ Xᘁ rfl φ ψ)) =
       ((u i * u j * (c.ω i j (-j + -i) * (c.ω j (-j) (-i))⁻¹) : Rˣ) : R) *
         (homForm (ε_ X Xᘁ) (neg_add_cancel i) ψ x *
           homForm (ε_ Y Yᘁ) (neg_add_cancel j) φ y) := by
-  rw [homForm_doubleRightDualTensor X Y h, homForm_tensor_evaluation rfl rfl h
+  rw [homForm_doubleRightDualFunctor_μ X Y h, homForm_tensor_evaluation rfl rfl h
       (add_neg_cancel j) (add_neg_cancel i),
     homForm_doubleRightDualIso_hom u X (add_neg_cancel i) (neg_add_cancel i),
     homForm_doubleRightDualIso_hom u Y (add_neg_cancel j) (neg_add_cancel j)]
@@ -244,11 +239,13 @@ private theorem homForm_tensorHom_matching {i j : Additive G} (x : X.obj i) (y :
 private theorem tensorHom_comp_apply_tmul {i j p : Additive G} (hij : i + j = p) (x : X.obj i)
     (y : Y.obj j) :
     ((((doubleRightDualIso u X).hom ⊗ₘ (doubleRightDualIso u Y).hom) ≫
-        doubleRightDualTensor X Y).hom p).hom (tmul X Y hij x y) =
-      ((doubleRightDualTensor X Y).hom p).hom
+        Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y).hom p).hom
+          (tmul X Y hij x y) =
+      ((Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y).hom p).hom
         (tmul (Xᘁ)ᘁ (Yᘁ)ᘁ hij (((doubleRightDualIso u X).hom.hom i).hom x)
           (((doubleRightDualIso u Y).hom.hom j).hom y)) :=
-  congrArg ((doubleRightDualTensor X Y).hom p).hom (tensorHom_hom_tmul _ _ hij x y)
+  congrArg ((Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y).hom p).hom
+    (tensorHom_hom_tmul _ _ hij x y)
 
 /-- Two morphisms into `(X ⊗ Y)ᘁᘁ` agree as soon as their pairings with tensor products of
 homogeneous elements of `Yᘁ` and `Xᘁ` do. -/
@@ -282,9 +279,11 @@ private theorem doubleRightDualIso_tensor_hom
         u i * u j * (c.ω i j (-j + -i) * (c.ω j (-j) (-i))⁻¹)) :
     (doubleRightDualIso u (X ⊗ Y)).hom =
       ((doubleRightDualIso u X).hom ⊗ₘ (doubleRightDualIso u Y).hom) ≫
-        doubleRightDualTensor X Y := by
+        Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y := by
   refine hom_ext_tensor X Y fun i j k l p q hij hkl h x y φ ψ ↦ ?_
-  rw [tensorHom_comp_apply_tmul u X Y hij x y]
+  refine Eq.trans ?_ (congrArg (fun w ↦ homForm (ε_ ((X ⊗ Y)ᘁ) (((X ⊗ Y)ᘁ)ᘁ)) h w
+    (((rightDualTensorIso X Y).inv.hom q).hom (tmul Yᘁ Xᘁ hkl φ ψ)))
+    (tensorHom_comp_apply_tmul u X Y hij x y).symm)
   have hsum : k + (l + i) + j = 0 := by
     rw [← add_assoc, hkl, add_assoc, hij, eq_neg_of_add_eq_zero_right h, neg_add_cancel]
   by_cases hli : l + i = 0
@@ -296,7 +295,7 @@ private theorem doubleRightDualIso_tensor_hom
       rw [eq_neg_of_add_eq_zero_right h₀, add_assoc, neg_add_eq_zero] at hsum
       exact add_eq_right.1 hsum.symm
     have h' : q + p = 0 := by rw [eq_neg_of_add_eq_zero_right h, neg_add_cancel]
-    rw [homForm_doubleRightDualIso_tensor u X Y h h', homForm_doubleRightDualTensor X Y h,
+    rw [homForm_doubleRightDualIso_tensor u X Y h h', homForm_doubleRightDualFunctor_μ X Y h,
       homForm_tensor_evaluation_of_ne hkl hij h' hli, homForm_tensor_evaluation_of_ne hij hkl h hjk,
       mul_zero]
 
@@ -311,8 +310,7 @@ theorem isMonoidal_doubleRightDualNatIso_iff :
         u (i + j) * (c.ω (-j) (-i) (i + j) * (c.ω (-i) i j)⁻¹) =
           u i * u j * (c.ω i j (-j + -i) * (c.ω j (-j) (-i))⁻¹) := by
   refine ⟨fun hm i j ↦ ?_, fun hu ↦ NatTrans.IsMonoidal.of_tensor _ fun X Y ↦
-    (Category.id_comp _).trans ((doubleRightDualIso_tensor_hom u X Y hu).trans
-      (congrArg (_ ≫ ·) (doubleRightDualFunctor_μ_eq X Y).symm))⟩
+    (Category.id_comp _).trans (doubleRightDualIso_tensor_hom u X Y hu)⟩
   -- Evaluate monoidality at `δ_i ⊗ δ_j` on the elements corresponding to `1` and dual functionals.
   let X : VecTwisted R G c := delta i.toMul
   let Y : VecTwisted R G c := delta j.toMul
@@ -327,14 +325,16 @@ theorem isMonoidal_doubleRightDualNatIso_iff :
   have h : (i + j) + (-j + -i) = 0 := by rw [← neg_add_rev, add_neg_cancel]
   have hXY : (doubleRightDualIso u (X ⊗ Y)).hom =
       ((doubleRightDualIso u X).hom ⊗ₘ (doubleRightDualIso u Y).hom) ≫
-        doubleRightDualTensor X Y :=
-    (Category.id_comp _).symm.trans ((hm.tensor X Y).trans
-      (congrArg (_ ≫ ·) (doubleRightDualFunctor_μ_eq X Y)))
+        Functor.LaxMonoidal.μ (doubleRightDualFunctor (VecTwisted R G c)) X Y :=
+    (Category.id_comp _).symm.trans (hm.tensor X Y)
   have h₁ := homForm_tensor_matching u (eX.inv.hom 1) (eY.inv.hom 1) φ ψ h
   have h₂ := homForm_tensorHom_matching u (eX.inv.hom 1) (eY.inv.hom 1) φ ψ h
-  rw [hXY, tensorHom_comp_apply_tmul] at h₁
   rw [hψ₁, hφ₁, mul_one, mul_one] at h₁ h₂
-  exact Units.ext (h₁.symm.trans h₂)
+  refine Units.ext (h₁.symm.trans (Eq.trans ?_ h₂))
+  rw [hXY]
+  exact congrArg (fun w ↦ homForm (ε_ ((X ⊗ Y)ᘁ) (((X ⊗ Y)ᘁ)ᘁ)) h w
+    (((rightDualTensorIso X Y).inv.hom (-j + -i)).hom (tmul Yᘁ Xᘁ rfl φ ψ)))
+    (tensorHom_comp_apply_tmul u X Y rfl _ _)
 
 end Tensor
 
@@ -368,12 +368,5 @@ theorem characterMonoidalAut_smul_canonicalPivotalCategory_pivotalIso (χ : G �
   refine ObjectProperty.hom_ext _ (CategoryTheory.GradedObject.hom_ext _ _ fun n ↦ ?_)
   exact (characterMonoidalAut_smul_pivotalIso_hom_app_hom χ _ X n).trans
     (doubleRightDualIso_mul_hom_hom (fun i ↦ χ i.toMul) (fun i ↦ c.ω i (-i) i) X n).symm
-
-/-- The pivotal structures on `Vec^ω_G` are the twists of the canonical one by the characters of
-`G`. -/
-theorem existsUnique_character_smul_canonicalPivotalCategory_eq
-    (P : PivotalCategory (VecTwisted R G c)) :
-    ∃! χ : G →* Rˣ, characterMonoidalAut (c := c) χ • canonicalPivotalCategory c = P :=
-  existsUnique_character_smul_eq _ P
 
 end TauCeti.VecTwisted

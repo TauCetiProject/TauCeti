@@ -116,11 +116,12 @@ lemma inv_ω_mul_inv_ω_neg (i : I) :
     Units.val_one]
 
 /-- For a normalized `3`-cocycle on a group, the scalars `ω(i, -i, i)` satisfy the cochain identity
-that makes them a pivotal structure on graded objects with associator twisted by `ω`. It combines
-the cocycle identities at `(j, -j, -i, i + j)`, `(i, j, -j - i, i + j)` and `(i, -i, i, j)`. -/
+that makes them a pivotal structure on graded objects with associator twisted by `ω`. -/
 lemma ω_add_neg_add_mul {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i j : I) :
     c.ω (i + j) (-(i + j)) (i + j) * (c.ω (-j) (-i) (i + j) * (c.ω (-i) i j)⁻¹) =
       c.ω i (-i) i * c.ω j (-j) j * (c.ω i j (-j + -i) * (c.ω j (-j) (-i))⁻¹) := by
+  -- Combine the cocycle identities at `(j, -j, -i, i + j)`, `(i, j, -j - i, i + j)` and
+  -- `(i, -i, i, j)`.
   have h₁ := c.cocycle j (-j) (-i) (i + j)
   have h₂ := c.cocycle i j (-j + -i) (i + j)
   have h₃ := c.cocycle i (-i) i j
