@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.BrauerCharacter.ProjectivePairing
+public import TauCeti.RepresentationTheory.BrauerCharacter.Projective.Pairing
 import TauCeti.RepresentationTheory.AsModule.Projective.Character
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.RootsOfUnity.Henselian

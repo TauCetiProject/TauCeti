@@ -19,9 +19,9 @@ in the representation; for example, this applies to representations on finite pr
 modules.
 -/
 
-/- The constructions below use Mathlib's `Representation.dual`, `LinearMap.dualMap`,
-and `Representation.dualDualEquiv` for the contragredient action, transpose, and double-dual
-evaluation. -/
+/- The constructions below use Mathlib's `Representation.dual` and `LinearMap.dualMap` for the
+contragredient action and the transpose, and `Representation.dualDualEquiv`, built from Mathlib's
+`Module.evalEquiv`, for double-dual evaluation. -/
 
 public section
 

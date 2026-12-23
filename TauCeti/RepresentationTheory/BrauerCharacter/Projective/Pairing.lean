@@ -32,9 +32,10 @@ import TauCeti.RingTheory.RootsOfUnity.Transfer
 # The pairing of projective characters with Brauer characters
 
 Let `O` be a complete discrete valuation ring of characteristic zero with fraction field `K` and
-residue field `k` of characteristic `p`. Let `G` be a finite group, `P` a finitely generated
-projective `k[G]`-module and `U` a finite-dimensional `k[G]`-module, with Brauer characters `Φ_P`
-and `φ_U`, both zero at the `p`-singular elements. Then
+residue field `k` of characteristic `p`. Let `G` be a finite group, and suppose that `k` contains a
+primitive `m`-th root of unity for some `m` divisible by the order of every `p`-regular element of
+`G`. Let `P` be a finitely generated projective `k[G]`-module and `U` a finite-dimensional
+`k[G]`-module, with Brauer characters `Φ_P` and `φ_U`, both zero at the `p`-singular elements. Then
 
 `∑_g Φ_P(g⁻¹) φ_U(g) = |G| dim_k Hom_{k[G]}(P, U)`
 
@@ -119,26 +120,7 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [HasEnoughRootsOfUnity (ResidueField O) m] {G : Type*} [Group G] [Fintype G] (p : ℕ)
   [Fact p.Prime] [CharP (ResidueField O) p]
 
-omit [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O] [CharP (ResidueField O) p]
-  [HasEnoughRootsOfUnity (ResidueField O) m] [Fact p.Prime] [NeZero m] in
-/-- The average of the character of a lattice `δ` over a domain of characteristic zero is the
-dimension of the space of `G`-invariant functionals on the generic fibre. -/
-private theorem sum_trace_inv_eq_card_mul_finrank {X : Type*} [AddCommGroup X] [Module O X]
-    [Module.Free O X] [Module.Finite O X] (δ : Representation O G X) :
-    ∑ g, LinearMap.trace O X (δ g⁻¹) = Nat.card G * finrank (FractionRing O) (IntertwiningMap
-      (baseChange (FractionRing O) δ) (baseChange (FractionRing O) (trivial O G O))) := by
-  let K := FractionRing O
-  have : Invertible (Nat.card G : K) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  apply FaithfulSMul.algebraMap_injective O K
-  have h := card_inv_mul_sum_char_mul_char_eq_finrank (baseChange K δ)
-    (baseChange K (trivial O G O))
-  rw [inv_mul_eq_iff_eq_mul₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')] at h
-  have htriv (g : G) : LinearMap.trace O O (trivial O G O g) = 1 := by
-    rw [show trivial O G O g = LinearMap.id from LinearMap.ext fun x ↦ trivial_apply (k := O) g x,
-      LinearMap.trace_id, finrank_self, Nat.cast_one]
-  simpa [character_baseChange, character, LinearMap.trace_baseChange, htriv] using h
-
+omit [CharZero O] in
 /-- The pairing formula for Brauer characters with values in `O`, where the `m`-th roots of unity of
 the residue field are identified with their lifts to `O`: then the Brauer characters of projective
 representations are ordinary characters of lifts. -/
@@ -170,7 +152,8 @@ private theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_aux [HasEnoughRoo
       (TauCeti.Representation.ofModule'AsModuleEquiv D.asModule)
   -- The Brauer character of `D` is the ordinary character of `δ`.
   have hδ (g : G) : ρ.brauerCharacter p τ g⁻¹ * σ.brauerCharacter p τ g =
-      LinearMap.trace O X (δ g⁻¹) := by
+      (trivial O G O).character g * δ.character g⁻¹ := by
+    rw [char_trivial, finrank_self, Nat.cast_one, one_mul, character]
     have h := δ.brauerCharacter_baseChange_eq_character_of_projective (k := k) p τ hp
       (RingHom.id O) hτ hm g⁻¹
     rw [e'.brauerCharacter_eq, brauerCharacter_dual, inv_inv] at h
@@ -181,7 +164,8 @@ private theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_aux [HasEnoughRoo
   -- `Hom_G(D, k)` has the dimension of `Hom_G(K ⊗ δ, K)`, the average of the character of `δ`.
   let triv : (trivial k G k).Equiv (baseChange k (trivial O G O)) :=
     .mk (TensorProduct.AlgebraTensorModule.rid O k k).symm fun g ↦ by ext; simp
-  rw [Finset.sum_congr rfl fun g _ ↦ hδ g, sum_trace_inv_eq_card_mul_finrank,
+  rw [Finset.sum_congr rfl fun g _ ↦ hδ g,
+    sum_character_mul_character_inv_eq_card_mul_finrank_baseChange (FractionRing O),
     ← finrank_intertwiningMap_baseChange_eq_of_projective k _ δ (trivial O G O),
     (Equiv.intertwiningMapCongr e' triv.symm).finrank_eq, finrank_intertwiningMap_dual_linHom]
 
@@ -193,10 +177,12 @@ include hm
 
 /-- **The pairing of projective characters with Brauer characters** (Webb, Proposition 10.2.1). Let
 `O` be a complete discrete valuation ring of characteristic zero with residue field `k` of
-characteristic `p`, let `ρ` be a finite-dimensional representation of the finite group `G` over `k`
-whose `k[G]`-module is projective, and let `σ` be any finite-dimensional representation of `G` over
-`k`. Then `∑_g Φ_ρ(g⁻¹) φ_σ(g) = |G| dim_k Hom_G(ρ, σ)`, for the Brauer characters `Φ_ρ` and `φ_σ`
-with values in any domain, for instance `ℂ`; they vanish at the `p`-singular elements. -/
+characteristic `p`, and let `G` be a finite group. Suppose that `k` contains a primitive `m`-th root
+of unity, where `m` is divisible by the order of every `p`-regular element of `G`. Let `ρ` be a
+finite-dimensional representation of `G` over `k` whose `k[G]`-module is projective, and let `σ` be
+any finite-dimensional representation of `G` over `k`. Then
+`∑_g Φ_ρ(g⁻¹) φ_σ(g) = |G| dim_k Hom_G(ρ, σ)`, for the Brauer characters `Φ_ρ` and `φ_σ` with values
+in any domain, for instance `ℂ`; they vanish at the `p`-singular elements. -/
 theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq {V W : Type*} [AddCommGroup V]
     [Module (ResidueField O) V] [FiniteDimensional (ResidueField O) V] [AddCommGroup W]
     [Module (ResidueField O) W] [FiniteDimensional (ResidueField O) W]
@@ -233,7 +219,9 @@ variable {P S T : Type*} [AddCommGroup P] [Module (ResidueField O) P]
   [IsScalarTower (ResidueField O) (ResidueField O)[G] T] [FiniteDimensional (ResidueField O) T]
 
 /-- **The pairing formula for modules.** For a finite-dimensional projective `k[G]`-module `P` and
-any finite-dimensional `k[G]`-module `T`, `∑_g Φ_P(g⁻¹) φ_T(g) = |G| dim_k Hom_{k[G]}(P, T)`. -/
+any finite-dimensional `k[G]`-module `T`, `∑_g Φ_P(g⁻¹) φ_T(g) = |G| dim_k Hom_{k[G]}(P, T)`. The
+hypotheses on `O`, `k` and `m`, including the roots of unity in `k`, are those of
+`Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`. -/
 theorem sum_brauerCharacter_ofModule'_inv_mul_eq [Module.Projective (ResidueField O)[G] P] :
     ∑ g, (ofModule' (k := ResidueField O) (G := G) P).brauerCharacter p τ g⁻¹ *
         (ofModule' (k := ResidueField O) (G := G) T).brauerCharacter p τ g =
@@ -250,7 +238,8 @@ theorem sum_brauerCharacter_ofModule'_inv_mul_eq [Module.Projective (ResidueFiel
 
 /-- **Projective and irreducible Brauer characters are dual: the diagonal.** The pairing of the
 character of a projective cover of a simple module `T` with endomorphism ring `k` and the Brauer
-character of `T` is `|G|`. -/
+character of `T` is `|G|`. The hypotheses on `O`, `k` and `m`, including the roots of unity in `k`,
+are those of `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`. -/
 theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_card {f : P →ₗ[(ResidueField O)[G]] T}
     (hf : TauCeti.IsProjectiveCover f) [IsSimpleModule (ResidueField O)[G] T]
     (hend : finrank (ResidueField O) (End (ResidueField O)[G] T) = 1) :
@@ -262,7 +251,8 @@ theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_card {f : P →ₗ[(Resid
 
 /-- **Projective and irreducible Brauer characters are dual: off the diagonal.** The pairing of the
 character of a projective cover of a simple module `S` and the Brauer character of a simple module
-not isomorphic to `S` is `0`. -/
+not isomorphic to `S` is `0`. The hypotheses on `O`, `k` and `m`, including the roots of unity in
+`k`, are those of `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`. -/
 theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_zero {f : P →ₗ[(ResidueField O)[G]] S}
     (hf : TauCeti.IsProjectiveCover f) [IsSimpleModule (ResidueField O)[G] S]
     [IsSimpleModule (ResidueField O)[G] T] (he : IsEmpty (T ≃ₗ[(ResidueField O)[G]] S)) :
@@ -277,7 +267,9 @@ end Module
 /-- **Duality relations between projective and irreducible Brauer characters.** Let `P i` be
 projective covers of pairwise non-isomorphic simple `k[G]`-modules `S i` with endomorphism ring `k`.
 Then `∑_g Φ_{P i}(g⁻¹) φ_{S j}(g)` is `|G|` for `i = j` and `0` otherwise: the pairing matrix of the
-projective covers and their simple heads is `|G|` times the identity. -/
+projective covers and their simple heads is `|G|` times the identity. The hypotheses on `O`, `k` and
+`m`, including the roots of unity in `k`, are those of
+`Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`. -/
 theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_ite {ι : Type*} [DecidableEq ι]
     (P S : ι → Type*) [∀ i, AddCommGroup (P i)] [∀ i, Module (ResidueField O) (P i)]
     [∀ i, Module (ResidueField O)[G] (P i)]
