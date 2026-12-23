@@ -137,9 +137,13 @@ theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     Function.Exact (fun x : M ⊗[R] WittVector p A ↦ p • x)
       ((constantCoeffLinearMap p h).lTensor M) := by
   have hexact : Function.Exact ((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A)
-      (constantCoeffLinearMap p h) := fun x ↦ by
-    simpa [dvd_iff_exists_eq_mul_right, eq_comm, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using
-      coeff_zero_eq_zero_iff_p_dvd p hfrob x
+      (constantCoeffLinearMap p h) := by
+    have hp : ⇑((p : R) • LinearMap.id : WittVector p A →ₗ[R] WittVector p A) = (p • ·) :=
+      funext fun x ↦ Nat.cast_smul_eq_nsmul R p x
+    have hcoeff : ⇑(constantCoeffLinearMap p h) = (constantCoeff : WittVector p A →+* A) :=
+      funext fun x ↦ by rw [constantCoeffLinearMap_apply, constantCoeff_apply]
+    rw [hp, hcoeff]
+    exact exact_nsmul_constantCoeff p hfrob
   have heq : ⇑(LinearMap.lTensor M ((p : R) • (LinearMap.id : WittVector p A →ₗ[R] _))) =
       fun z : M ⊗[R] WittVector p A ↦ p • z := by
     rw [LinearMap.lTensor_smul, LinearMap.lTensor_id]
