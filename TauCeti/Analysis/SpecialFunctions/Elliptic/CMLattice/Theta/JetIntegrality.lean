@@ -11,28 +11,28 @@ public import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.IntegralParameter
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Multiplier
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.LogDeriv
-import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Integrality of the jets of products of CM theta series
 
 Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair.IsCMLattice`), and let
-`ι : ℂ →+* K` be a ring homomorphism into an ultrametric normed field `K` (a `ℚ`-algebra for the
-results on `Θ`), with closed unit ball `𝒪 = Subring.unitClosedBall K`. Write `Θ` and `Y` for the
-Taylor series at `0` of `θ = L.translatedTheta t` and `y = L.translatedY t a₁`, with coefficients
-read through `ι`, and `𝒪⟦y⟧` for `PowerSeries.substSubring 𝒪 Y`.
+`ι : ℂ →+* K` be a ring homomorphism into an ultrametric normed field `K`, with closed unit ball
+`𝒪 = Subring.unitClosedBall K`. Write `Θ` and `Y` for the Taylor series at `0` of
+`θ = L.translatedTheta t` and `y = L.translatedY t a₁`, with coefficients read through `ι`, and
+`𝒪⟦y⟧` for `PowerSeries.substSubring 𝒪 Y`.
 
-* `PeriodPair.IsCMLattice.smul_derivative_logDeriv_mem_substSubring`: the derivative of the
-  logarithmic derivative of `Θ`, multiplied by `d`, lies in `𝒪⟦y⟧`. Equivalently `d g'' ∈ 𝒪⟦y⟧`
-  for `g = -log θ`, since `g'' = -(log Θ)''`.
+* `PeriodPair.IsCMLattice.smul_derivative_logDeriv_mem_substSubring`: for `K` a `ℚ`-algebra, the
+  derivative of the logarithmic derivative `(log Θ)'` of `Θ`, multiplied by `d`, lies in `𝒪⟦y⟧`.
+  Equivalently `d g'' ∈ 𝒪⟦y⟧` for `g = -log Θ`, since `g'' = -(log Θ)''`.
 * `PeriodPair.IsCMLattice.norm_jetPairing_prod_pow_mul_subst_le_one`: for linear forms
   `μ j = d ν j` with coefficients `ν j i ∈ 𝒪`, natural numbers `m j` and `N`, a series `H` over `𝒪`
   and a polynomial `Q` over `𝒪`, the jet `Q(∂) F (0)` of
   `F = (∏ⱼ Θ(μ j z) ^ m j) ^ N · H(Y(μ z))` lies in `𝒪`.
 
-The second result applies `TauCeti.jetPairing_map_prod_pow_mul_subst_mem`, whose hypothesis
-`d • g' ∈ 𝒪⟦y⟧` for the logarithmic derivative `g` of `Θ` is the first result. Its proof writes
-`g' = -(℘(t) + s₂) - x`
+The second result applies `TauCeti.jetPairing_map_prod_pow_mul_subst_mem` to `Θ` and its
+logarithmic derivative `(log Θ)' = -g'`; the hypothesis `d • (log Θ)'' ∈ 𝒪⟦y⟧` of that lemma is the
+first result, that is `-d g'' ∈ 𝒪⟦y⟧`. Its proof writes `g'' = ℘(t) + s₂ + x`
 (`PeriodPair.derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta`): the series `x`
 lies in `𝒪⟦y⟧`, and `d (℘(t) + s₂) = -2 √-d · (√-d (℘(t) + s₂) / 2)` is integral because `√-d`,
 a square root of the integer `-d`, is integral, and `√-d (℘(t) + s₂) / 2` is integral
@@ -57,13 +57,12 @@ open scoped ComplexConjugate Pointwise
 namespace PeriodPair.IsCMLattice
 
 variable {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} {K : Type*} [NormedField K] [IsUltrametricDist K]
-  [Algebra ℚ K]
 
 /-- **`d g''` is an integral series in `y`.** For a CM lattice `L` (squarefree `d ≡ 7 mod 8`), the
-derivative of the logarithmic derivative of the Taylor series of `θ`, read through `ι` and
-multiplied by `d`, lies in `𝒪⟦y⟧`. -/
-theorem smul_derivative_logDeriv_mem_substSubring (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
-    (hsq : Squarefree d) (ι : ℂ →+* K) :
+derivative of the logarithmic derivative of the Taylor series `Θ` of `θ`, read through `ι` and
+multiplied by `d`, lies in `𝒪⟦y⟧`. This series is `-d g''` for `g = -log Θ`. -/
+theorem smul_derivative_logDeriv_mem_substSubring [Algebra ℚ K] (h : L.IsCMLattice d t a₁)
+    (hd : d % 8 = 7) (hsq : Squarefree d) (ι : ℂ →+* K) :
     (d : K) • derivative (logDeriv ((taylorSeries (L.translatedTheta t) 0).map ι)) ∈
       substSubring (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
         (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
@@ -107,6 +106,9 @@ theorem norm_jetPairing_prod_pow_mul_subst_le_one (h : L.IsCMLattice d t a₁) (
           (∑ i, ((d : K) * ν j i) • MvPowerSeries.X (R := K) i) ^ m j) ^ N *
         MvPowerSeries.subst (fun j ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst
           (∑ i, ((d : K) * ν j i) • MvPowerSeries.X (R := K) i)) H)‖ ≤ 1 := by
+  -- `K` is a `ℚ`-algebra, as `ι` makes it of characteristic zero.
+  have : CharZero K := (RingHom.charZero_iff ι.injective).1 inferInstance
+  let : Algebra ℚ K := DivisionRing.toRatAlgebra
   set Θ := (taylorSeries (L.translatedTheta t) 0).map ι
   set Y := (taylorSeries (L.translatedY t a₁) 0).map ι
   set b : σ → MvPowerSeries τ K := fun j ↦ ∑ i, ((d : K) * ν j i) • MvPowerSeries.X i
@@ -142,8 +144,6 @@ theorem norm_jetPairing_prod_pow_mul_subst_le_one (h : L.IsCMLattice d t a₁) (
     (fun j ↦ by rw [constantCoeff_subst_of_constantCoeff_zero (hb₀ j), hg₀]; exact zero_mem _)
     Q H
   simp only [pow_mul, Finset.prod_pow] at hmem
-  obtain ⟨r, hr⟩ := Algebra.mem_bot.1 hmem
-  rw [← hr, Algebra.algebraMap_ofSubring, Subring.subtype_apply]
-  exact Subring.mem_unitClosedBall.1 r.property
+  exact Subring.mem_unitClosedBall.1 (Subalgebra.mem_bot_subring.1 hmem)
 
 end PeriodPair.IsCMLattice
