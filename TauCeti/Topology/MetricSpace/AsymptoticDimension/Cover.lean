@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Data.Set.Card.Arithmetic
+import TauCeti.Data.Fin.StrictAnti
 
 /-!
 # Covers of bounded multiplicity at large scales
@@ -39,8 +40,8 @@ namespace Metric
 
 variable {X : Type*} [PseudoMetricSpace X] {𝒰 : Set (Set X)} {m : ℕ} {r D : ℝ≥0}
 
-/-- A closed ball of radius `r` meets at most one patch of each colour if distinct
-patches of a colour are separated by more than `2 * r`. -/
+/-- If distinct patches of the same colour are separated by more than `2 * r`, each
+closed ball of radius `r` meets at most `Fintype.card ι` patches across all colours. -/
 theorem encard_inter_closedBall_le_of_pairwise_lt_dist {ι : Type*} [Fintype ι]
     {𝒱 : ι → Set (Set X)}
     (hsep : ∀ i, (𝒱 i).Pairwise fun U V ↦ ∀ x ∈ U, ∀ y ∈ V, (r : ℝ) + r < dist x y)
@@ -60,8 +61,9 @@ theorem encard_inter_closedBall_le_of_pairwise_lt_dist {ι : Type*} [Fintype ι]
     _ ≤ ∑ _i : ι, (1 : ℕ∞) := Finset.sum_le_sum fun i _ ↦ hcard i
     _ = _ := by simp
 
-/-- Enlarging each patch by closed balls converts a bound on ball multiplicity to a
-bound on point multiplicity, increasing the diameter bound by at most twice the radius. -/
+/-- If each closed ball of radius `r` meets at most `m` members of a cover with diameter
+bound `D`, there is a cover with point multiplicity at most `m` and diameter bound `D + 2 * r`
+such that every closed ball of radius `r` lies in a member. -/
 theorem exists_closedBall_subset_cover_of_encard_inter_le
     (hcov : ⋃₀ 𝒰 = univ)
     (hdiam : ∀ U ∈ 𝒰, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D)
@@ -77,8 +79,7 @@ theorem exists_closedBall_subset_cover_of_encard_inter_le
       (add_le_add (hdiam U hU a ha b hb) (add_le_add hax hby))
   · intro x
     refine le_trans (encard_mono ?_) ((encard_image_le enlarge _).trans (hm x))
-    rintro _ ⟨⟨U, hU, rfl⟩, hx⟩
-    exact ⟨U, ⟨hU, hx⟩, rfl⟩
+    exact (Set.image_inter_preimage enlarge 𝒰 {V | x ∈ V}).ge
   · intro x
     obtain ⟨U, hU, hx⟩ := mem_sUnion.mp (hcov.symm ▸ mem_univ x : x ∈ ⋃₀ 𝒰)
     exact ⟨_, mem_image_of_mem enlarge hU, fun y hy ↦ ⟨x, hx, mem_closedBall_comm.mp hy⟩⟩
@@ -106,16 +107,13 @@ private theorem exists_eq_carriers_succ {x : X}
     exact ⟨i, hlast.mono (anti i.isLt.le), hi⟩
   by_contra! hne
   -- A strict drop at every step would exhaust the initial record.
-  have drop (k : ℕ) (hk : k ≤ m) : (F k).ncard + k ≤ m := by
-    induction k with
-    | zero => exact hle
-    | succ k ih =>
-      have hlt : (F (k + 1)).ncard < (F k).ncard := ncard_lt_ncard
-        (ssubset_of_subset_of_ne (anti k.le_succ) (hne ⟨k, hk⟩).symm) (finite k)
-      specialize ih (Nat.le_of_succ_le hk)
-      omega
+  have hanti : StrictAnti (fun i : Fin (m + 1) ↦ (F i.val).ncard) := by
+    refine Fin.strictAnti_iff_succ_lt.mpr fun i ↦ ?_
+    exact ncard_lt_ncard
+      (ssubset_of_subset_of_ne (anti i.val.le_succ) (hne i).symm) (finite i)
+  have drop : (F m).ncard + m ≤ (F 0).ncard := by
+    simpa using hanti.add_sub_le_nat (Fin.zero_le (Fin.last m))
   have hpos : 0 < (F m).ncard := hlast.ncard_pos (finite m)
-  specialize drop m le_rfl
   omega
 
 /-- If at most `m` members contain any point and every closed ball of radius `m * r`
