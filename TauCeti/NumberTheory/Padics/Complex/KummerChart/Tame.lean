@@ -28,7 +28,7 @@ with an element `ϖ` of `PadicAlgCl p` with `ϖ ^ e = p` and `θ(z) = ϖ`, and a
 mapping into inertia with `s(z) = ξ z` for a constant `ξ ∈ Λ = W(𝔽_{p^f}) ⊆ W(𝓞_ℂ_[p]♭)` whose
 reduction is a primitive `e`-th root of unity. Then `e` divides `p ^ f - 1`, so it is prime to
 `p`, and the subgroup `Γ′` of the chart is the preimage of
-`TauCeti.PadicAlgCl.tameSubgroup f ϖ`, hence normal. Elements of this subgroup come from inertia
+`PadicAlgCl.tameSubgroup f ϖ`, hence normal. Elements of this subgroup come from inertia
 on towers in the tilt (`K = ℚ_[p]`, `π = p` in
 `TauCeti.PadicComplexInt.exists_mem_inertiaGroup_preTiltMap_eq_of_pow_eq_uniformizer`).
 
