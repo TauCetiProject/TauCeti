@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import Mathlib.RingTheory.WittVector.Compare
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -47,7 +48,8 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
 * `TauCeti.WittVector.isHausdorff_span_p`, `TauCeti.WittVector.isHausdorff_ker_constantCoeff`:
   `W(k)` is separated for `(p)` and for the ideal `V(W(k))` of Witt vectors with vanishing `0`-th
   coordinate, as `V(W(k)) ^ (n + 1) ⊆ (p ^ n)`
-  (`TauCeti.WittVector.ker_constantCoeff_pow_succ_le`).
+  (`TauCeti.WittVector.ker_constantCoeff_pow_succ_le`). So the primes of `W(k)` containing `p` come
+  from primes of `k` (`TauCeti.WittVector.zeroLocus_p_subset_range_comap_constantCoeff`).
 * `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
@@ -171,6 +173,17 @@ theorem ker_constantCoeff_pow_succ_le (n : ℕ) :
         _ ≤ Ideal.span {(p : 𝕎 k)} ^ (n + 1) * I := by
             rw [mul_assoc, pow_succ, mul_assoc]; exact Ideal.mul_mono_right hI
   exact hpow.trans (Ideal.mul_le_left.trans (Ideal.span_singleton_pow _ _).le)
+
+omit [CharP k p] in
+/-- Every prime of `W(k)` containing `p` is the preimage of a prime of `k` under the zeroth
+coordinate `W(k) → k`, for any commutative ring `k`. -/
+theorem zeroLocus_p_subset_range_comap_constantCoeff :
+    PrimeSpectrum.zeroLocus {(p : 𝕎 k)} ⊆
+      Set.range (PrimeSpectrum.comap (constantCoeff : 𝕎 k →+* k)) := by
+  intro P hP
+  rw [range_comap_of_surjective _ _ (constantCoeff_surjective p)]
+  refine P.isPrime.le_of_pow_le ((ker_constantCoeff_pow_succ_le 1).trans ?_)
+  rwa [pow_one, Ideal.span_le]
 
 variable (p k) in
 /-- In characteristic `p`, the `0`-th coordinate of `p : 𝕎 k` vanishes. -/

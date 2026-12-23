@@ -11,11 +11,11 @@ public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
-import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.ExactType
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.TensorProduct
 
 /-!
 # The bounded pieces of the functor of Witt vector lattices
@@ -83,8 +83,8 @@ field, since `V[t] = p [t ^ (1 / p)]` there.
 * `TauCeti.AffineGrassmannian.mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration`:
   over a perfect ring, `Λ` lies in `Gr_μ` exactly when the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` is a
   Demazure filtration of type `μ`.
-* `TauCeti.AffineGrassmannian.N_eq_pow_smul_top_of_mem_schubertCell`: over `Gr_μ`, every Demazure
-  filtration of type `μ` is the `p`-adic one.
+* `TauCeti.AffineGrassmannian.N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor`: over
+  `Gr_μ`, every Demazure filtration of type `μ` is the `p`-adic one.
 
 ## References
 
@@ -181,10 +181,7 @@ theorem hasQuotientTypeLE_awayNatCastBaseChange_of_demazureFiltration {μ : ι �
   obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_relQuotient_standard (Submonoid.powers (p : 𝕎 K))
     (Λ.awayNatCastBaseChange (WittVector.map ψ))
   -- `W(K)` has no `p`-torsion, so the filtration base changes to `W(K)`.
-  have hreg : IsSMulRegular (𝕎 K) (p : 𝕎 A) := fun x y hxy ↦
-    mul_left_cancel₀ (WittVector.p_ne_zero p K) (by simpa [Algebra.smul_def] using hxy)
-  have F' := F.baseChange (𝕎 K) ((LinearMap.lTensor_inj_iff_rTensor_inj _ _).mpr
-    hreg.span_singleton_subtype_rTensor_injective)
+  have F' := F.baseChange (𝕎 K) WittVector.lTensor_subtype_span_p_injective_of_isReduced
   have hI : (Ideal.span {(p : 𝕎 A)}).map (algebraMap (𝕎 A) (𝕎 K)) = maximalIdeal (𝕎 K) := by
     rw [Ideal.map_span, Set.image_singleton, map_natCast,
       (WittVector.irreducible p).maximalIdeal_eq]
@@ -501,7 +498,8 @@ theorem schubertCellWittLatticeSubfunctor_le (μ : Fin n → ℕ) :
 
 /-- For `Λ` in `Gr_μ` and a map `φ` from `A` to a perfect field `K`, the base change of `W(A)ⁿ ⧸ Λ`
 along `W(φ)` is `∏ i, W(K) ⧸ p ^ μ i`. -/
-private theorem nonempty_linearEquiv_of_mem_schubertCell {Λ : (wittLatticeFunctor p n).obj A}
+private theorem nonempty_linearEquiv_of_mem_schubertCellWittLatticeSubfunctor
+    {Λ : (wittLatticeFunctor p n).obj A}
     (h : Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A) {K : Type u} [Field K] [CharP K p]
     [PerfectRing K p] (φ : A.obj →+* K) :
     letI := (WittVector.map (p := p) φ).toAlgebra
@@ -515,7 +513,8 @@ private theorem nonempty_linearEquiv_of_mem_schubertCell {Λ : (wittLatticeFunct
 
 /-- **The filtration over `Gr_μ` is the `p`-adic one.** If `Λ` lies in `Gr_μ`, then every Demazure
 filtration of type `μ` of `W(A)ⁿ ⧸ Λ` is its `p`-adic filtration. -/
-theorem N_eq_pow_smul_top_of_mem_schubertCell {Λ : (wittLatticeFunctor p n).obj A}
+theorem N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor
+    {Λ : (wittLatticeFunctor p n).obj A}
     (h : Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A)
     (F : (Ideal.span {(p : 𝕎 A.obj)}).DemazureFiltration μ
       (RelQuotient (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ)) (i : ℕ) :
@@ -529,7 +528,7 @@ theorem N_eq_pow_smul_top_of_mem_schubertCell {Λ : (wittLatticeFunctor p n).obj
   · rw [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, ← RingHom.ker_eq_comap_bot, hφ]
   · rw [← (WittVector.irreducible p).maximalIdeal_eq,
       Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff]
-    exact nonempty_linearEquiv_of_mem_schubertCell h (φ q)
+    exact nonempty_linearEquiv_of_mem_schubertCellWittLatticeSubfunctor h (φ q)
 
 /-- **Exact type over a perfect ring.** Over a perfect ring `A`, a lattice `Λ ⊆ W(A)ⁿ` lies in
 `Gr_μ` exactly when the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` is a Demazure filtration of type `μ`. In
@@ -558,7 +557,8 @@ theorem mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration [Per
     q.asIdeal.exists_ringHom_perfectField_ker_eq hA
   let (q : PrimeSpectrum A.obj) := (WittVector.map (p := p) (φ q)).toAlgebra
   exact (WittVector.exists_forall_N_eq_pow_smul_top_iff_forall_nonempty_linearEquiv φ
-    (fun _ ↦ rfl) fun q ↦ ⟨q, hφ q⟩).mpr fun q ↦ nonempty_linearEquiv_of_mem_schubertCell h (φ q)
+    (fun _ ↦ rfl) fun q ↦ ⟨q, hφ q⟩).mpr fun q ↦
+      nonempty_linearEquiv_of_mem_schubertCellWittLatticeSubfunctor h (φ q)
 
 /-- The points of `Gr_μ` over a perfect field `k` are the lattices `Λ ⊆ W(k)ⁿ` whose quotient has
 type `μ`. -/

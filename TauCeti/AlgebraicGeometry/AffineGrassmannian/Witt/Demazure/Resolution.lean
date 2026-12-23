@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -31,8 +32,10 @@ field, so `Gr_{≤μ}` is its image in the sense of points: a lattice over a per
 `Gr_{≤μ}` exactly when it lifts to `D_μ` at every map to a perfect field. Over the open locus
 `Gr_μ` of exact type the filtration must be the `p`-adic one, so the chain is
 `L i = p ^ i W(A)ⁿ + Λ`, and on perfect rings the map is an isomorphism there. Over a reduced ring
-that is not perfect it is still injective there, but it need not be surjective, because the graded
-pieces of the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` need not be projective.
+that is not perfect it is still injective there
+(`TauCeti.AffineGrassmannian.eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor`), but
+it need not be surjective, because the graded pieces of the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` need
+not be projective.
 
 The points of `D_μ` over a fixed lattice `Λ` are the Demazure filtrations of `W(A)ⁿ ⧸ Λ`
 (`TauCeti.ProjectiveLattice.DemazureSublattice.fiberEquiv`). For a fixed module `Q` over the Witt
@@ -52,12 +55,15 @@ This file does not show that `D_μ` is representable, nor that the map to `Gr_{�
 
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionToSchubert_app_surjective`: the map to `Gr_{≤μ}`
   is surjective over perfect fields.
-* `TauCeti.AffineGrassmannian.mem_schubertWittLatticeSubfunctor_iff_forall_mem_range`: the image of
-  the resolution is `Gr_{≤μ}`.
-* `TauCeti.AffineGrassmannian.lattice_mem_schubertCell_iff_forall_step_eq`: a point lies over `Gr_μ`
-  exactly when its chain is `p ^ i W(A)ⁿ + Λ`.
-* `TauCeti.AffineGrassmannian.isIso_whiskerLeft_fromPreimage_schubertCell`: on perfect rings, the
-  map is an isomorphism over `Gr_μ`.
+* `TauCeti.AffineGrassmannian.mem_schubertWittLatticeSubfunctor_iff_forall_mem_range`: over a
+  perfect ring, a lattice lies in `Gr_{≤μ}` exactly when it lifts to the resolution at every map to
+  a perfect field.
+* `TauCeti.AffineGrassmannian.lattice_mem_schubertCellWittLatticeSubfunctor_iff_forall_step_eq`: a
+  point lies over `Gr_μ` exactly when its chain is `p ^ i W(A)ⁿ + Λ`.
+* `TauCeti.AffineGrassmannian.eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor`: the map is
+  injective over `Gr_μ`, for every reduced ring `A` with `p = 0`.
+* `TauCeti.AffineGrassmannian.isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor`: on
+  perfect rings, the map is an isomorphism over `Gr_μ`.
 
 ## References
 
@@ -91,17 +97,19 @@ noncomputable abbrev wittDemazureResolution (μ : Fin n → ℕ) :
     (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n))
   map f := ↾(DemazureSublattice.awayNatCastBaseChange (WittVector.map f.hom.hom)
     (awayNatCastBaseChange_standard _))
+  -- Identities and composites of the category are those of the underlying ring maps by definition.
   map_id A := by
     apply ConcreteCategory.hom_ext
     intro x
-    ext1 i
-    simp [WittVector.map_id]
+    refine Eq.trans ?_ x.awayNatCastBaseChange_id
+    exact congr(DemazureSublattice.awayNatCastBaseChange $(WittVector.map_id A.obj) _ x)
   map_comp f g := by
     apply ConcreteCategory.hom_ext
     intro x
-    ext1 i
-    simpa [WittVector.map_comp] using Localization.span_compLeft_awayNatCastMap_comp_image p
-      (WittVector.map f.hom.hom) (WittVector.map g.hom.hom) (Fin n) (SetLike.coe (x.step i))
+    refine Eq.trans ?_ (x.awayNatCastBaseChange_comp _ (awayNatCastBaseChange_standard _) _
+      (awayNatCastBaseChange_standard _))
+    exact congr(DemazureSublattice.awayNatCastBaseChange
+      $(WittVector.map_comp f.hom.hom g.hom.hom) _ x)
 
 variable {p n} {μ : Fin n → ℕ} {A A' : (isReducedFpAlgebra.{u} p).FullSubcategory}
 
@@ -142,6 +150,7 @@ noncomputable def wittDemazureResolutionToSchubert :
     wittDemazureResolution.{u} p n μ ⟶ (schubertWittLatticeSubfunctor p n μ).toFunctor :=
   Subfunctor.lift (wittDemazureResolutionToLattice p n μ) <| by
     rintro A _ ⟨x, rfl⟩
+    rw [wittDemazureResolutionToLattice_app_apply]
     exact lattice_mem_schubertWittLatticeSubfunctor x
 
 @[simp]
@@ -156,11 +165,11 @@ theorem wittDemazureResolutionToSchubert_app_surjective {k : Type u} [Field k] [
     Function.Surjective ((wittDemazureResolutionToSchubert p n μ).app ⟨CommRingCat.of k, hk⟩) := by
   rintro ⟨Λ, hΛ⟩
   obtain ⟨hle, ⟨F⟩⟩ := (mem_schubertWittLatticeSubfunctor_iff_nonempty_demazureFiltration hk).mp hΛ
-  exact ⟨⟨Λ, hle, F⟩, rfl⟩
+  exact ⟨⟨Λ, hle, F⟩, Subtype.ext (coe_wittDemazureResolutionToSchubert_app_apply _)⟩
 
-/-- **The image of the Demazure resolution is `Gr_{≤μ}`.** Over a perfect ring `A`, a lattice lies
-in `Gr_{≤μ}` exactly when its base change to every perfect field over `A` lifts to the Demazure
-resolution. -/
+/-- **`Gr_{≤μ}` is the image of the Demazure resolution on perfect field points.** Over a perfect
+ring `A`, a lattice lies in `Gr_{≤μ}` exactly when its base change to every perfect field over `A`
+lifts to the Demazure resolution. -/
 theorem mem_schubertWittLatticeSubfunctor_iff_forall_mem_range [PerfectRing A.obj p]
     {Λ : (wittLatticeFunctor p n).obj A} :
     Λ ∈ (schubertWittLatticeSubfunctor p n μ).obj A ↔
@@ -174,48 +183,67 @@ theorem mem_schubertWittLatticeSubfunctor_iff_forall_mem_range [PerfectRing A.ob
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨x, hx⟩ := wittDemazureResolutionToSchubert_app_surjective isReducedFpAlgebra_of_charP
       ⟨_, h⟩
-    exact ⟨x, congrArg Subtype.val hx⟩
+    exact ⟨x, (wittDemazureResolutionToLattice_app_apply x).trans
+      ((coe_wittDemazureResolutionToSchubert_app_apply x).symm.trans (congrArg Subtype.val hx))⟩
   · rintro ⟨x, hx⟩
-    exact hx ▸ lattice_mem_schubertWittLatticeSubfunctor x
+    rw [← hx, wittDemazureResolutionToLattice_app_apply]
+    exact lattice_mem_schubertWittLatticeSubfunctor x
 
 /-- **The filtration over the exact type is the `p`-adic one.** A point of the Demazure resolution
 lies over the locus `Gr_μ` of exact type exactly when its chain is `L i = p ^ i W(A)ⁿ + Λ`. -/
-theorem lattice_mem_schubertCell_iff_forall_step_eq {x : (wittDemazureResolution p n μ).obj A} :
+theorem lattice_mem_schubertCellWittLatticeSubfunctor_iff_forall_step_eq
+    {x : (wittDemazureResolution p n μ).obj A} :
     x.lattice ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A ↔
       ∀ i, x.step i = Ideal.span {(p : 𝕎 A.obj)} ^ i •
         (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)).toSubmodule ⊔
           x.lattice.toSubmodule := by
   simp only [x.step_eq_pow_smul_sup_iff]
-  exact ⟨fun h ↦ N_eq_pow_smul_top_of_mem_schubertCell h x.filtration, fun h ↦
+  exact ⟨fun h ↦ N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor h x.filtration, fun h ↦
     mem_schubertCellWittLatticeSubfunctor.mpr ⟨x.lattice_le, fun _ _ _ _ φ ↦
       hasQuotientType_awayNatCastBaseChange_of_demazureFiltration x.lattice_le
         ⟨x.filtration, h⟩ φ⟩⟩
 
-/-- **Uniqueness over the exact type.** Over a perfect ring `A`, every lattice in the locus `Gr_μ`
+/-- **Injectivity over the exact type.** Over every reduced ring `A` with `p = 0`, perfect or not,
+two points of the Demazure resolution with the same underlying lattice agree if this lattice lies in
+the locus `Gr_μ` of exact type. -/
+theorem eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor
+    {x y : (wittDemazureResolution p n μ).obj A} (h : x.lattice = y.lattice)
+    (hx : x.lattice ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A) : x = y :=
+  (DemazureSublattice.existsUnique_lattice_eq x.lattice_le x.filtration
+    (N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor hx x.filtration)).unique rfl h.symm
+
+/-- **Unique lifts over the exact type.** Over a perfect ring `A`, every lattice in the locus `Gr_μ`
 of exact type underlies exactly one point of the Demazure resolution. -/
-theorem existsUnique_lattice_eq_of_mem_schubertCell [PerfectRing A.obj p]
+theorem existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor [PerfectRing A.obj p]
     {Λ : (wittLatticeFunctor p n).obj A}
     (hΛ : Λ ∈ (schubertCellWittLatticeSubfunctor p n μ).obj A) :
     ∃! x : (wittDemazureResolution p n μ).obj A, x.lattice = Λ := by
-  obtain ⟨hle, F, hF⟩ :=
+  obtain ⟨hle, F, -⟩ :=
     mem_schubertCellWittLatticeSubfunctor_iff_exists_demazureFiltration.mp hΛ
-  exact DemazureSublattice.existsUnique_lattice_eq hle F hF
+  exact ⟨⟨Λ, hle, F⟩, rfl, fun y hy ↦
+    eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor hy (hy ▸ hΛ)⟩
 
 variable (μ) in
 /-- **The Demazure resolution is an isomorphism over the exact type.** On perfect rings, the natural
 map from the preimage of `Gr_μ` in the Demazure resolution to `Gr_μ` is an isomorphism. The
 restriction to perfect rings is expressed by precomposing with an arbitrary functor `F` whose values
 are perfect rings. -/
-theorem isIso_whiskerLeft_fromPreimage_schubertCell {C : Type*} [Category* C]
+theorem isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor {C : Type*} [Category* C]
     (F : C ⥤ (isReducedFpAlgebra.{u} p).FullSubcategory) [∀ X, PerfectRing (F.obj X).obj p] :
     IsIso (Functor.whiskerLeft F ((schubertCellWittLatticeSubfunctor p n μ).fromPreimage
       (wittDemazureResolutionToLattice p n μ))) := by
   rw [NatTrans.isIso_iff_isIso_app]
-  refine fun X ↦ (isIso_iff_bijective _).mpr
-    ⟨fun x y hxy ↦ Subtype.ext ?_, fun ⟨Λ, hΛ⟩ ↦ ?_⟩
-  · exact (existsUnique_lattice_eq_of_mem_schubertCell x.property).unique rfl
-      (congrArg Subtype.val hxy).symm
-  · obtain ⟨x, rfl, -⟩ := existsUnique_lattice_eq_of_mem_schubertCell hΛ
-    exact ⟨⟨x, hΛ⟩, rfl⟩
+  intro X
+  -- The map sends a point to its lattice.
+  have key (x) : (((schubertCellWittLatticeSubfunctor p n μ).fromPreimage
+      (wittDemazureResolutionToLattice p n μ)).app (F.obj X) x).val = x.val.lattice :=
+    (Subfunctor.coe_fromPreimage_app_apply _ _ x).trans
+      (wittDemazureResolutionToLattice_app_apply x.val)
+  rw [Functor.whiskerLeft_app, isIso_iff_bijective]
+  refine ⟨fun x y hxy ↦ Subtype.ext ?_, fun ⟨Λ, hΛ⟩ ↦ ?_⟩
+  · exact eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor
+      ((key x).symm.trans ((congrArg Subtype.val hxy).trans (key y))) x.property
+  · obtain ⟨x, rfl, -⟩ := existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor hΛ
+    exact ⟨⟨x, hΛ⟩, Subtype.ext (key ⟨x, hΛ⟩)⟩
 
 end TauCeti.AffineGrassmannian

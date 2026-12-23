@@ -11,6 +11,7 @@ import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.ExactType
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.PadicConstants
 import TauCeti.RingTheory.WittVector.TensorProduct
 import TauCeti.RingTheory.WittVector.Units
 
@@ -91,9 +92,9 @@ private theorem map_span_p {S : Type*} [CommRing S] [Algebra (𝕎 R) (𝕎 S)] 
     (Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R) (𝕎 S)) = Ideal.span {(p : 𝕎 S)} := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
-/-- A prime of `W(R)` containing `p` contains `V x` for every `x`, since `(V x) ^ 2 = p V (x ^ 2)`.
-So it is the preimage of a prime of `R`, and if the family `φ x : R → S x` is jointly surjective on
-spectra, then it is the preimage of a prime of some `W(S x)`. -/
+/-- A prime of `W(R)` containing `p` is the preimage of a prime of `R`. So if the family
+`φ x : R → S x` is jointly surjective on spectra, then it is the preimage of a prime of some
+`W(S x)`. -/
 private theorem zeroLocus_p_subset_iUnion_range_comap {X : Type*} {S : X → Type*}
     [∀ x, CommRing (S x)] [∀ x, Algebra (𝕎 R) (𝕎 (S x))]
     (φ : ∀ x, R →+* S x) (halg : ∀ x, algebraMap (𝕎 R) (𝕎 (S x)) = map (φ x))
@@ -101,14 +102,8 @@ private theorem zeroLocus_p_subset_iUnion_range_comap {X : Type*} {S : X → Typ
     PrimeSpectrum.zeroLocus (Ideal.span {(p : 𝕎 R)} : Set (𝕎 R)) ⊆
       ⋃ x, Set.range (PrimeSpectrum.comap (algebraMap (𝕎 R) (𝕎 (S x)))) := by
   intro P hP
-  obtain ⟨q, rfl⟩ : P ∈ Set.range (PrimeSpectrum.comap (constantCoeff (p := p) (R := R))) := by
-    rw [range_comap_of_surjective _ _ (constantCoeff_surjective p)]
-    intro x hx
-    have hx' : x = verschiebung (x.shift 1) := eq_iterate_verschiebung (n := 1) (by simpa using hx)
-    refine P.isPrime.mem_of_pow_mem 2 ?_
-    rw [hx', pow_two, ← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc,
-      ← nsmul_eq_mul', map_nsmul, nsmul_eq_mul]
-    exact P.asIdeal.mul_mem_right _ (hP (Ideal.mem_span_singleton_self _))
+  rw [PrimeSpectrum.zeroLocus_span] at hP
+  obtain ⟨q, rfl⟩ := zeroLocus_p_subset_range_comap_constantCoeff hP
   obtain ⟨x, q', rfl⟩ := Set.mem_iUnion.1 (hφ.symm ▸ Set.mem_univ q)
   refine Set.mem_iUnion.2 ⟨x, q'.comap constantCoeff, ?_⟩
   have hcomp : (constantCoeff (p := p)).comp (map (φ x)) = (φ x).comp constantCoeff :=

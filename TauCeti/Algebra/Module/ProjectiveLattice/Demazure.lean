@@ -111,15 +111,6 @@ private theorem subquotientEquiv_mk (w : N.comap (Submodule.mkQ _)) :
   (congrArg _ (LinearMap.mapSubquotientEquivOfInjective_apply _ _ _ _ w)).trans
     (LinearMap.comapSubquotientEquivOfSurjective_apply _ _ _ _ w)
 
-/-- A submodule `P` with `Λ ⊆ P ⊆ Λ₀` is the preimage in `Λ₀` of its image in `Λ₀ ⧸ Λ`. -/
-private theorem map_comap_mkQ_map_comap {P : Submodule B V} (h : Λ.toSubmodule ≤ P)
-    (h' : P ≤ Λ₀.toSubmodule) :
-    (((P.comap Λ₀.toSubmodule.subtype).map
-      (Submodule.mkQ (Λ.toSubmodule.comap Λ₀.toSubmodule.subtype))).comap (Submodule.mkQ _)).map
-        Λ₀.toSubmodule.subtype = P := by
-  rw [Submodule.comap_map_mkQ, sup_eq_right.mpr (Submodule.comap_mono h),
-    Submodule.map_comap_subtype, inf_eq_right.mpr h']
-
 end Subquotient
 
 section Step
@@ -264,7 +255,8 @@ noncomputable def ofSteps : DemazureSublattice I μ Λ₀ :=
   let N i : Submodule B (RelQuotient Λ₀ Λ) :=
     ((L i).comap Λ₀.toSubmodule.subtype).map (Submodule.mkQ _)
   have hN i : ((N i).comap (Submodule.mkQ _)).map Λ₀.toSubmodule.subtype = L i :=
-    map_comap_mkQ_map_comap (toSubmodule_le_of_steps hL hΛ i) (steps_le h₀ hL i)
+    Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype (toSubmodule_le_of_steps hL hΛ i)
+      (steps_le h₀ hL i)
   have e i : (B ⧸ I) ⊗[B] (↥(L i) ⧸ (L (i + 1)).comap (L i).subtype) ≃ₗ[B ⧸ I]
       (B ⧸ I) ⊗[B] (↥(N i) ⧸ (N (i + 1)).comap (N i).subtype) :=
     ((Submodule.subquotientEquivOfEq _ _ _ _ (hN (i + 1)).symm (hN i).symm).trans
@@ -294,7 +286,8 @@ theorem lattice_ofSteps : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).lattice
 /-- The chain of the point defined by a chain is the given one. -/
 @[simp]
 theorem step_ofSteps (i : ℕ) : (ofSteps L Λ h₀ hL hI hΛ hfin hproj hrank).step i = L i :=
-  map_comap_mkQ_map_comap (toSubmodule_le_of_steps hL hΛ i) (steps_le h₀ hL i)
+  Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype (toSubmodule_le_of_steps hL hΛ i)
+    (steps_le h₀ hL i)
 
 end OfSteps
 
@@ -343,18 +336,6 @@ variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} 
   {Λ₀ : ProjectiveLattice B (Localization.Away (n : B)) (κ → Localization.Away (n : B))}
   {Λ₀' : ProjectiveLattice B' (Localization.Away (n : B')) (κ → Localization.Away (n : B'))}
 
-/-- If `B'` embeds in `B'[1/n]`, then `B' ⊗[B] (n) → B' ⊗[B] B` is injective for every algebra
-structure of `B'` over `B`. -/
-private theorem lTensor_subtype_span_natCast_injective [Algebra B B'] :
-    Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B') := by
-  refine (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2
-    (IsSMulRegular.span_singleton_subtype_rTensor_injective ?_)
-  refine .of_right_eq_zero_of_smul fun b hb ↦
-    FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B')) ?_
-  rw [Algebra.smul_def, map_natCast] at hb
-  rw [map_zero, ← (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (n : B'))
-    (n : B')).mul_right_eq_zero, ← map_mul, hb, map_zero]
-
 /-- **Base change of lattices with a Demazure filtration.** Let `f : B →+* B'` be a ring map such
 that `n` is a nonzerodivisor of `B'`, and let `Λ₀'` be the base change of `Λ₀` along `f`. A lattice
 `Λ ⊆ Λ₀` with a Demazure filtration of `Λ₀ ⧸ Λ` for `(n)` goes to its base change, with the base
@@ -370,7 +351,11 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
     letI := f.toAlgebra
     Ideal.DemazureFiltration.congr (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
       (relQuotientAwayNatCastBaseChangeEquiv f x.lattice_le)
-      (x.filtration.baseChange B' lTensor_subtype_span_natCast_injective)
+      (x.filtration.baseChange B' (Ideal.span_singleton_subtype_lTensor_injective (by
+        rw [map_natCast]
+        exact mem_nonZeroDivisors_of_injective
+          (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B')))
+          (IsLocalization.Away.algebraMap_isUnit (n : B')).mem_nonZeroDivisors)))
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
   (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀)
@@ -408,8 +393,8 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
     have hle' : S ≤ (Λ₀.awayNatCastBaseChange f).toSubmodule := by
       rw [toSubmodule_awayNatCastBaseChange, ← coe_toSubmodule]
       exact Submodule.span_mono (Set.image_mono (x.step_le i))
-    rw [← map_comap_mkQ_map_comap hle hle', step, hN, Submodule.baseChange_eq_span,
-      Submodule.map_span]
+    rw [← Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype hle hle', step, hN,
+      Submodule.baseChange_eq_span, Submodule.map_span]
     refine Submodule.map_mono (Submodule.comap_mono (Submodule.span_le.mpr ?_))
     rintro _ ⟨_, ⟨m, hm, rfl⟩, rfl⟩
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ m
