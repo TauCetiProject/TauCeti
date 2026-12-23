@@ -14,8 +14,7 @@ import TauCeti.Algebra.BigOperators.Finset.Involution
 A perfect matching of a linearly ordered type has its arcs indexed by their smaller ends. A function
 on the points is the same as a choice, for each arc, of a pair of values
 (`TauCeti.PerfectMatching.bijective_apply_arcs`), and a product over the points is a product over
-the arcs (`TauCeti.PerfectMatching.prod_eq_prod_arcs`). There are half as many arcs as points
-(`TauCeti.PerfectMatching.card_arcs`). In terms of the weight of a matching: if the
+the arcs (`TauCeti.PerfectMatching.prod_eq_prod_arcs`). In terms of the weight of a matching: if the
 weight of a pair is the product of the weights of its two points, the weight of the matching is the
 product over all points (`TauCeti.PerfectMatching.weight_apply_mul_apply`).
 -/
@@ -40,17 +39,7 @@ theorem bijective_apply_arcs {β γ : Type*} [LinearOrder β] (D : PerfectMatchi
     funext ⟨x, hx⟩
     simp [hx, D.apply_apply, hx.not_gt]
 
-variable {α R : Type*} [Fintype α] [LinearOrder α]
-
-/-- A perfect matching has half as many arcs as points. -/
-theorem card_arcs (D : PerfectMatching α) :
-    Fintype.card {x // x < D.val x} = Fintype.card α / 2 := by
-  -- Read the weight with one factor for each arc in the multiplicative monoid of `ℕ`.
-  have h := D.weight_const (Multiplicative.ofAdd 1)
-  rw [weight_def, ← prod_filter, prod_const, ← Fintype.card_subtype] at h
-  simpa [← ofAdd_nsmul] using h
-
-variable [CommMonoid R]
+variable {α R : Type*} [Fintype α] [LinearOrder α] [CommMonoid R]
 
 /-- If the weight of a pair is the product of the weights of its two points, the weight of a
 perfect matching is the product of the weights of all points. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.DyckWord
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching.OpeningWord
 public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
 public import TauCeti.Combinatorics.PlanarMatching.Basic
 import TauCeti.Data.List.OfFn
@@ -26,13 +27,11 @@ This gives the Dyck-word model of planar matchings,
 planar matchings. In the Temperley–Lieb picture the word records, from left to right along the
 cyclic boundary of a diagram, which points are the left feet of their arcs.
 
-The same information is available with values in `Bool` and for all perfect matchings, planar or
-not: `TauCeti.PerfectMatching.openingWord` is `true` at the points where an arc opens.
+For all perfect matchings, planar or not, the same information with values in `Bool` is
+`TauCeti.PerfectMatching.openingWord`.
 
 ## Main definitions
 
-* `TauCeti.PerfectMatching.openingWord`: the points at which the arcs of a perfect matching open,
-  as a function to `Bool`.
 * `TauCeti.PlanarMatching.dyckStep x a`: the step `U` if the arc of `x` at `a` opens at `a`, and
   `D` if it closes there.
 * `TauCeti.PlanarMatching.toDyckWord x`: the Dyck word `dyckStep x 0, …, dyckStep x (k - 1)`.
@@ -42,8 +41,8 @@ not: `TauCeti.PerfectMatching.openingWord` is `true` at the points where an arc 
 ## Main results
 
 * `TauCeti.PlanarMatching.dyckStep_injective`: a planar matching is determined by the points at
-  which its arcs open. `TauCeti.PlanarMatching.openingWord_injective` states this for the function
-  to `Bool`.
+  which its arcs open. `TauCeti.PlanarMatching.openingWord_injective` states this for the opening
+  word.
 * `TauCeti.PlanarMatching.card_planarMatching`: there are `catalan n` planar matchings of `2 * n`
   points.
 * `TauCeti.PlanarMatching.toList_toDyckWord_nested`: the fully nested matching is the word
@@ -64,28 +63,6 @@ inverse of `dyckWordEquiv` is the computable search `Fintype.bijInv`.
 public section
 
 open DyckStep Finset
-
-namespace TauCeti.PerfectMatching
-
-variable {α : Type*} [LinearOrder α]
-
-/-- The opening word of a perfect matching: `true` at the points where an arc opens and `false` at
-the points where an arc closes. -/
-def openingWord (σ : PerfectMatching α) (a : α) : Bool := decide (a < σ.val a)
-
-/-- The opening word of a perfect matching is `true` exactly where an arc opens. -/
-@[simp]
-theorem openingWord_eq_true_iff {σ : PerfectMatching α} {a : α} :
-    σ.openingWord a = true ↔ a < σ.val a := decide_eq_true_iff
-
-/-- The opening word of a perfect matching is `false` exactly where an arc closes. -/
-@[simp]
-theorem openingWord_eq_false_iff {σ : PerfectMatching α} {a : α} :
-    σ.openingWord a = false ↔ σ.val a < a := by
-  rw [← Bool.not_eq_true, openingWord_eq_true_iff, not_lt]
-  exact ⟨fun h ↦ h.lt_of_ne (σ.apply_ne a), le_of_lt⟩
-
-end TauCeti.PerfectMatching
 
 namespace TauCeti.PlanarMatching
 
