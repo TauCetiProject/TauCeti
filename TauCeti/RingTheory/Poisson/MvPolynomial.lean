@@ -29,7 +29,7 @@ identity is automatic, so every polynomial `h` gives a Poisson bracket with `{X�
 * `TauCeti.PoissonBracket.apply_apply_eq_sum_vars_pderiv`: the formula
   `{f, g} = ∑ᵢⱼ ∂ᵢf ∂ⱼg {Xᵢ, Xⱼ}`, summed over the variables of `f` and of `g`. In finitely many
   variables, `TauCeti.PoissonBracket.apply_apply_eq_sum_pderiv` sums over all of them.
-* `TauCeti.PoissonBracket.mvPolynomial_ext`: a Poisson bracket on a polynomial algebra is
+* `TauCeti.PoissonBracket.ext_mvPolynomial`: a Poisson bracket on a polynomial algebra is
   determined by its values on the variables.
 * `TauCeti.PoissonBracket.plane_apply`: `{f, g} = h (∂₀f ∂₁g - ∂₁f ∂₀g)` for `plane h`.
 * `TauCeti.PoissonBracket.eq_plane`: every Poisson bracket in two variables is of this form.
@@ -44,7 +44,7 @@ namespace TauCeti.PoissonBracket
 variable {R σ : Type*} [CommRing R]
 
 /-- Poisson brackets on a polynomial algebra that agree on the variables are equal. -/
-theorem mvPolynomial_ext {π ρ : PoissonBracket R (MvPolynomial σ R)}
+theorem ext_mvPolynomial {π ρ : PoissonBracket R (MvPolynomial σ R)}
     (h : ∀ i j, π (X i) (X j) = ρ (X i) (X j)) : π = ρ :=
   ext_of_adjoin_eq_top adjoin_range_X (by simpa using h)
 
@@ -133,7 +133,7 @@ theorem plane_apply (f g : MvPolynomial (Fin 2) R) :
 
 /-- Every Poisson bracket in two variables is determined by `{X₀, X₁}`. -/
 theorem eq_plane (π : PoissonBracket R (MvPolynomial (Fin 2) R)) : π = plane (π (X 0) (X 1)) :=
-  mvPolynomial_ext (by simp [Fin.forall_fin_two, π.apply_skew])
+  ext_mvPolynomial (by simp [Fin.forall_fin_two, π.apply_skew])
 
 end Plane
 

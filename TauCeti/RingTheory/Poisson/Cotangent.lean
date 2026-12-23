@@ -189,8 +189,8 @@ theorem koszulBracket_D_left (a : A) (β : Ω[A⁄R]) :
     map_neg]
   abel
 
--- With low priority, `simp` first uses the rules for `[da, db]` and `[a α, β]`, which keep the order
--- of the arguments.
+-- With low priority, `simp` first uses the rules for `[da, db]` and `[a α, β]`, which keep the
+-- order of the arguments.
 /-- The bracket with an exact differential `db` on the right is minus the Lie derivative along
 `{b, ·}`. -/
 @[simp low]
