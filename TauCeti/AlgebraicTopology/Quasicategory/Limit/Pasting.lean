@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Rectangle
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
+import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Faces
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
@@ -32,6 +33,7 @@ preserve and reflect colimit cocones. The pullback proof uses reversal of both c
 * `SSet.rectangle.isPushoutSquare_paste_horiz_iff` and
   `SSet.rectangle.isPullbackSquare_paste_horiz_iff`.
 * `SSet.rectangle.exists_of_squares` fills the coherent rectangle from adjacent squares.
+* `SSet.square.isPushoutSquare_snd_comp`: a square which is constant in one direction is a pushout.
 
 ## References
 
@@ -432,5 +434,46 @@ theorem exists_of_squares {C : SSet.{u}} [Quasicategory C] (σ τ : Δ[1] ⊗ Δ
     exact sq.inr_desc _ _ _
 
 end rectangle
+
+namespace square
+
+/-- **A square in a quasicategory which is constant in the first direction is a pushout square.** -/
+theorem isPushoutSquare_snd_comp {C : SSet.{u}} [Quasicategory C] (g : Δ[1] ⟶ C) :
+    IsPushoutSquare (snd Δ[1] Δ[1] ≫ g) := by
+  let j : (Λ[2, 0] : SSet.{u}) ⟶ C := span (snd Δ[1] Δ[1] ≫ g)
+  let x : C _⦋0⦌ := g.app _ (stdSimplex.const 1 0 _)
+  have h₁ : yonedaEquiv.symm (Edge.id x).edge = horn₂₀.ι₀₁ ≫ j := by
+    rw [ι_two_comp_span, lift_snd_assoc, const_comp, Edge.id_edge, σ_zero_eq_yonedaEquiv_const,
+      Equiv.symm_apply_apply]
+  -- The first edge of the span is degenerate, so restricting cocones to the second edge is a
+  -- trivial fibration.
+  have h₂ := (Edge.isEquivalence_iff_rlp_coslice_map (Edge.id x)).1 (Edge.isEquivalence_id x)
+  have hq : (monomorphisms SSet.{u}).rlp
+      (coslice.map horn₂₀.ι₀₂ (𝟙 C) (by simp) : coslice j ⟶ coslice (horn₂₀.ι₀₂ ≫ j)) := by
+    refine (monomorphisms SSet.{u}).rlp.of_isPullback (coslice.isPullback_horn₂₀ j) ?_
+    convert h₂ using 2 <;> rw [h₁]
+  rw [isPushoutSquare_iff, coslice.isColimit_iff,
+    ← isInitialVertex_app_iff_of_rlp_monomorphisms hq, ← coslice.isColimit_iff,
+    (stdSimplex.isTerminalVertex_last 1).isColimit_iff_isEquivalence_edge]
+  -- The edge of the cocone at `(0, 1)` is the image under `g` of an edge of `Δ[1]` out of the last
+  -- vertex, which is degenerate.
+  let t : (Δ[1] : SSet.{u}) _⦋0⦌ := stdSimplex.obj₀Equiv.symm (Fin.last 1)
+  let e := coslice.edge (cocone (snd Δ[1] Δ[1])) (horn₂₀.ι₀₂.app _ t)
+  have ht : (span (snd Δ[1] Δ[1])).app _ (horn₂₀.ι₀₂.app _ t) = t := by
+    rw [← NatTrans.comp_app_apply, ι_one_comp_span, lift_snd]
+    rfl
+  have he : e.edge = (Edge.id t).edge := by
+    have h : e.edge 0 = Fin.last 1 := congr($(e.src_eq.trans ht) 0)
+    refine stdSimplex.ext _ _ fun j ↦ le_antisymm (Fin.le_last _) ?_
+    exact h.ge.trans (stdSimplex.monotone_apply e.edge (Fin.zero_le j))
+  refine (Edge.isEquivalence_iff_of_edge_eq (e' := (Edge.id t).map g) ?_).2 ?_
+  · rw [coslice.edge_map_app, Edge.map_edge, ← he, coslice.edge_edge, coslice.edge_edge,
+      objEquiv_cocone, objEquiv_cocone, ← yonedaEquiv_comp, Category.assoc, Category.assoc,
+      Category.assoc]
+    rfl
+  · rw [Edge.map_id]
+    exact Edge.isEquivalence_id _
+
+end square
 
 end SSet

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
@@ -17,7 +18,8 @@ functorially on edges, and the three vertices of the `2`-simplex underlying a co
 are `x₀`, `x₁` and `x₂`. A composition triangle together with its first and long edges is
 determined by its `2`-simplex. Identity edges and inverse structures restrict to subcomplexes when
 the required simplices belong to them. Edges and composition triangles of a product `X ⊗ Y` are
-formed componentwise.
+formed componentwise. Three edges forming a triangle glue to a map `∂Δ[2] ⟶ X`, and composition
+triangles are its extensions to `Δ[2]`.
 
 ## Main results
 
@@ -38,6 +40,9 @@ formed componentwise.
 * `SSet.Edge.tensor`, `SSet.Edge.CompStruct.tensor`: the external products of edges and of
   composition triangles, valued in `X ⊗ Y`. They mirror Mathlib's `SSet.Truncated.Edge.tensor`
   and `SSet.Truncated.Edge.CompStruct.tensor` for `2`-truncated simplicial sets.
+* `SSet.Edge.boundaryTriangle`: the map `∂Δ[2] ⟶ X` given by a triangle of edges.
+* `SSet.Edge.nonempty_compStruct_iff_exists_extension`: a composition triangle is an extension of
+  this map to `Δ[2]`.
 -/
 
 public section
@@ -212,5 +217,84 @@ lemma CompStruct.tensor_simplex
     (hy : CompStruct e'₀₁ e'₁₂ e'₀₂) :
     (hx.tensor hy).simplex = ((hx.simplex, hy.simplex) : (X ⊗ Y) _⦋2⦌) :=
   rfl
+
+end SSet.Edge
+
+namespace SSet.Edge
+
+variable {X Y : SSet.{u}} {x₀ x₁ x₂ : X _⦋0⦌} (e₀₁ : Edge x₀ x₁) (e₁₂ : Edge x₁ x₂)
+  (e₀₂ : Edge x₀ x₂)
+
+/-- The edges of a triangle are compatible faces of `∂Δ[2]`. -/
+private lemma isCompatible_triangle : boundary.IsCompatible
+    (fun j ↦ yonedaEquiv.symm ((![e₁₂.edge, e₀₂.edge, e₀₁.edge] : Fin 3 → X _⦋1⦌) j)) := by
+  rw [boundary.isCompatible_iff]
+  intro j k hjk
+  apply yonedaEquiv.injective
+  simp only [stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
+  fin_cases j <;> fin_cases k <;> simp at hjk
+  · exact e₁₂.tgt_eq.trans e₀₂.tgt_eq.symm
+  · exact e₁₂.src_eq.trans e₀₁.tgt_eq.symm
+  · exact e₀₂.src_eq.trans e₀₁.src_eq.symm
+
+/-- The map `∂Δ[2] ⟶ X` given by the edges `e₀₁ : x₀ ⟶ x₁`, `e₁₂ : x₁ ⟶ x₂` and `e₀₂ : x₀ ⟶ x₂` of
+a triangle. -/
+noncomputable def boundaryTriangle : (∂Δ[2] : SSet) ⟶ X :=
+  (isCompatible_triangle e₀₁ e₁₂ e₀₂).desc
+
+/-- The face of `SSet.Edge.boundaryTriangle` opposite to the vertex `0` is `e₁₂`. -/
+@[reassoc (attr := simp)]
+lemma ι_zero_comp_boundaryTriangle :
+    boundary.ι 0 ≫ boundaryTriangle e₀₁ e₁₂ e₀₂ = yonedaEquiv.symm e₁₂.edge :=
+  (isCompatible_triangle e₀₁ e₁₂ e₀₂).ι_desc 0
+
+/-- The face of `SSet.Edge.boundaryTriangle` opposite to the vertex `1` is `e₀₂`. -/
+@[reassoc (attr := simp)]
+lemma ι_one_comp_boundaryTriangle :
+    boundary.ι 1 ≫ boundaryTriangle e₀₁ e₁₂ e₀₂ = yonedaEquiv.symm e₀₂.edge :=
+  (isCompatible_triangle e₀₁ e₁₂ e₀₂).ι_desc 1
+
+/-- The face of `SSet.Edge.boundaryTriangle` opposite to the vertex `2` is `e₀₁`. -/
+@[reassoc (attr := simp)]
+lemma ι_two_comp_boundaryTriangle :
+    boundary.ι 2 ≫ boundaryTriangle e₀₁ e₁₂ e₀₂ = yonedaEquiv.symm e₀₁.edge :=
+  (isCompatible_triangle e₀₁ e₁₂ e₀₂).ι_desc 2
+
+/-- The vertices of `SSet.Edge.boundaryTriangle` are `x₀`, `x₁` and `x₂`. -/
+lemma boundaryTriangle_app_vertex (i : Fin 3) :
+    (boundaryTriangle e₀₁ e₁₂ e₀₂).app _ (boundary.vertex 1 i) = ![x₀, x₁, x₂] i := by
+  have h (l : Fin 3) (p : Fin 2) :
+      (boundaryTriangle e₀₁ e₁₂ e₀₂).app _ (boundary.vertex 1 (l.succAbove p)) =
+        X.map (SimplexCategory.const ⦋0⦌ ⦋1⦌ p).op
+          (yonedaEquiv (boundary.ι l ≫ boundaryTriangle e₀₁ e₁₂ e₀₂)) := by
+    rw [← boundary.map_const_yonedaEquiv_ι, NatTrans.naturality_apply, ← yonedaEquiv_comp]
+  fin_cases i
+  · refine (h 1 0).trans ?_
+    rw [ι_one_comp_boundaryTriangle, Equiv.apply_symm_apply, ← SimplexCategory.δ_one_eq_const]
+    exact e₀₂.src_eq
+  · refine (h 0 0).trans ?_
+    rw [ι_zero_comp_boundaryTriangle, Equiv.apply_symm_apply, ← SimplexCategory.δ_one_eq_const]
+    exact e₁₂.src_eq
+  · refine (h 0 1).trans ?_
+    rw [ι_zero_comp_boundaryTriangle, Equiv.apply_symm_apply, ← SimplexCategory.δ_zero_eq_const]
+    exact e₁₂.tgt_eq
+
+/-- The image of a triangle of edges under a map `q` is the triangle of the image edges. -/
+lemma boundaryTriangle_comp (q : X ⟶ Y) : boundaryTriangle e₀₁ e₁₂ e₀₂ ≫ q =
+    boundaryTriangle (e₀₁.map q) (e₁₂.map q) (e₀₂.map q) := by
+  refine boundary.hom_ext fun j ↦ ?_
+  fin_cases j <;> simp [yonedaEquiv_symm_comp]
+
+variable {e₀₁ e₁₂ e₀₂} in
+/-- A triangle of edges is filled by a composition triangle exactly when the map
+`∂Δ[2] ⟶ X` it defines extends to `Δ[2]`. -/
+lemma nonempty_compStruct_iff_exists_extension : Nonempty (CompStruct e₀₁ e₁₂ e₀₂) ↔
+    ∃ σ : Δ[2] ⟶ X, ∂Δ[2].ι ≫ σ = boundaryTriangle e₀₁ e₁₂ e₀₂ := by
+  refine ⟨fun ⟨c⟩ ↦ ⟨yonedaEquiv.symm c.simplex, ?_⟩, fun ⟨σ, hσ⟩ ↦ ?_⟩
+  · refine ((boundary.eq_ι_comp_iff _ _).2 fun j ↦ ?_).symm
+    fin_cases j <;> simp
+  · have h := (boundary.eq_ι_comp_iff _ _).1 hσ.symm
+    exact ⟨.mk (yonedaEquiv σ) (by simpa using (h 2).symm) (by simpa using (h 0).symm)
+      (by simpa using (h 1).symm)⟩
 
 end SSet.Edge

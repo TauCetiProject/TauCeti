@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
+import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 
 /-!
 # The components of a homotopy
@@ -153,25 +154,16 @@ of `e` under `g`. -/
 @[reassoc]
 lemma homMk_map_comp_homMk_component (H : Homotopy f g) {v w : K _⦋0⦌} (e : K.Edge v w) :
     homMk (e.map f) ≫ homMk (H.component w) = homMk (H.component v) ≫ homMk (e.map g) := by
-  let t : (Δ[1] : SSet.{u}).Edge (stdSimplex.obj₀Equiv.symm 0) (stdSimplex.obj₀Equiv.symm 1) :=
-    Edge.mk (stdSimplex.edge 1 0 1 (by decide)) (by ext i; fin_cases i; rfl)
-      (by ext i; fin_cases i; rfl)
-  have h₀ : ((e.tensor (.id (stdSimplex.obj₀Equiv.{u}.symm (0 : Fin 2)))).map H.h).edge =
-      (e.map f).edge :=
-    congr($(H.h₀).app _ e.edge)
-  have h₁ : ((e.tensor (.id (stdSimplex.obj₀Equiv.{u}.symm (1 : Fin 2)))).map H.h).edge =
-      (e.map g).edge :=
-    congr($(H.h₁).app _ e.edge)
-  have hc (w : K _⦋0⦌) : (((Edge.id w).tensor t).map H.h).edge = (H.component w).edge := by
-    rw [component_edge_eq_app, Edge.map_edge]
-    exact congrArg _ (Prod.ext (verticalEdge_fst w).symm (verticalEdge_snd w).symm)
-  let d : C.Edge (f.app _ v) (g.app _ w) := ((e.tensor t).map H.h).ofEq
-    congr($(H.h₀).app _ v) congr($(H.h₁).app _ w)
-  exact (homMk_comp_homMk
-      ((((Edge.CompStruct.compId e).tensor (.idComp t)).map H.h).ofEq h₀ (hc w) rfl :
-        Edge.CompStruct _ _ d)).trans
-    (homMk_comp_homMk
-      ((((Edge.CompStruct.idComp e).tensor (.compId t)).map H.h).ofEq (hc v) h₁ rfl)).symm
+  have hc (v : K _⦋0⦌) :
+      H.component v = Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v := by
+    refine Edge.ext ?_
+    rw [component_edge_eq_app, Edge.ofSimplicialObjectHomotopy_edge,
+      toSimplicialObjectHomotopy_h_apply]
+    refine congrArg (H.h.app _) (Prod.ext (verticalEdge_fst v) ((verticalEdge_snd v).trans ?_))
+    ext i
+    fin_cases i <;> rfl
+  rw [hc, hc, homMk_comp_homMk (Edge.CompStruct.ofSimplicialObjectHomotopy _ e),
+    homMk_comp_homMk (Edge.CompStruct.ofSimplicialObjectHomotopy' _ e)]
 
 /-! ### The morphism defined by a homotopy -/
 

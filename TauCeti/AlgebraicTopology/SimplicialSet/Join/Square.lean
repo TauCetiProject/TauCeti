@@ -30,6 +30,7 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
 * `SSet.square.coconeIso`: the isomorphism `Λ[2, 0] ⋆ Δ[0] ≅ Δ[1] ⊗ Δ[1]`.
 * `SSet.square.spanIso`, `SSet.square.cospanIso`: the isomorphisms `Δ[0] ⋆ ∂Δ[1] ≅ Λ[2, 0]` and
   `∂Δ[1] ⋆ Δ[0] ≅ Λ[2, 2]`.
+* `SSet.square.point`: the point `(a, b)` of `Δ[1] ⊗ Δ[1]`.
 
 ## Main results
 
@@ -46,6 +47,7 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
   associator of the join.
 * `SSet.square.inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom`: under these descriptions, `∂Δ[1]`
   consists of the vertices `(1, 0)` and `(0, 1)`.
+* `SSet.square.app_point`: the vertex `(a, b)` of a square is its value at the point `(a, b)`.
 * `SSet.square.vertex_flip`, `SSet.square.edgeFst_flip_edge`, `SSet.square.edgeSnd_flip_edge`:
   transposing a square interchanges the coordinates of its vertices and its edges in the two
   directions.
@@ -690,6 +692,50 @@ noncomputable def vertex (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) : C _⦋0⦌
 lemma vertex_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) : vertex τ a b =
     yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ a.rev) (stdSimplex.δ b.rev) ≫ τ) :=
   (rfl)
+
+/-- The point `(a, b)` of the square `Δ[1] ⊗ Δ[1]`. -/
+noncomputable def point (a b : Fin 2) : (Δ[1] ⊗ Δ[1] : SSet.{u}) _⦋0⦌ :=
+  (stdSimplex.obj₀Equiv.symm a, stdSimplex.obj₀Equiv.symm b)
+
+/-- The point `(a, b)` is the pair of the vertices `a` and `b` of `Δ[1]`. -/
+lemma point_def (a b : Fin 2) : point.{u} a b =
+    ((stdSimplex.obj₀Equiv.symm a, stdSimplex.obj₀Equiv.symm b) :
+      (Δ[1] ⊗ Δ[1] : SSet.{u}) _⦋0⦌) :=
+  (rfl)
+
+/-- The face of `Δ[1]` opposite to the vertex `a.rev` is the vertex `a`. -/
+lemma yonedaEquiv_δ_rev (a : Fin 2) :
+    yonedaEquiv (stdSimplex.δ.{u} a.rev) = stdSimplex.obj₀Equiv.symm a := by
+  ext i
+  fin_cases i
+  fin_cases a <;> rfl
+
+/-- The vertex `(a, b)` of a square is its value at the point `(a, b)`. -/
+lemma app_point (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) :
+    τ.app _ (point a b) = vertex τ a b := by
+  rw [vertex_def, yonedaEquiv_comp]
+  exact congrArg (τ.app _) (Prod.ext (yonedaEquiv_δ_rev a).symm (yonedaEquiv_δ_rev b).symm)
+
+/-- The point `(a, b)` is the pair of the faces of `Δ[1]` opposite to the other vertices. -/
+lemma yonedaEquiv_lift_δ_rev (a b : Fin 2) :
+    yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ.{u} a.rev) (stdSimplex.δ b.rev)) =
+      point a b := by
+  have h := (vertex_def (𝟙 (Δ[1] ⊗ Δ[1] : SSet.{u})) a b).symm.trans (app_point (𝟙 _) a b).symm
+  rwa [Category.comp_id, NatTrans.id_app, ConcreteCategory.id_apply] at h
+
+/-- The point `(a, b)` lies on the side of the square with second coordinate `b`. -/
+lemma lift_id_const_app_vertex (a b : Fin 2) :
+    (CartesianMonoidalCategory.lift (𝟙 Δ[1]) (const (stdSimplex.const.{u} 1 b _))).app _
+      (stdSimplex.obj₀Equiv.symm a) = point a b :=
+  Prod.ext rfl (stdSimplex.ext _ _ fun j ↦ stdSimplex.const_app_apply b
+    (stdSimplex.obj₀Equiv.{u}.symm a) j)
+
+/-- The point `(a, b)` lies on the side of the square with first coordinate `a`. -/
+lemma lift_const_id_app_vertex (a b : Fin 2) :
+    (CartesianMonoidalCategory.lift (const (stdSimplex.const.{u} 1 a _)) (𝟙 Δ[1])).app _
+      (stdSimplex.obj₀Equiv.symm b) = point a b :=
+  Prod.ext (stdSimplex.ext _ _ fun j ↦ stdSimplex.const_app_apply a
+    (stdSimplex.obj₀Equiv.{u}.symm b) j) rfl
 
 /-- Transposing a square interchanges its two vertex coordinates. -/
 @[simp]

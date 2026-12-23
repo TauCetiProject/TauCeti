@@ -36,7 +36,10 @@ target is joined by an equivalence to a vertex of the image
 
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
-(`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), and the induced functors of
+(`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`,
+`SSet.HomotopyCategory.homMk_ofEq`), a degenerate edge has the class of an identity
+(`SSet.HomotopyCategory.homMk_eq_eqToHom`), an equality of classes lifts along a map which lifts
+triangles (`SSet.HomotopyCategory.homMk_eq_of_lift`), and the induced functors of
 homotopy categories preserve identities and composition
 (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
 has invertible class (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
@@ -236,7 +239,6 @@ end SSet.Edge
 
 namespace SSet.HomotopyCategory
 
-
 variable {Q Q' T : SSet.{u}}
 
 /-- For a map `q : Q ⟶ T` and an edge `η` of `Q`, the class of `q η` in the homotopy category of
@@ -251,6 +253,21 @@ lemma edgeClass_eq_homMk (q : Q ⟶ T) {a b : Q _⦋0⦌} (η : Q.Edge a b) {z z
     (h : q.app _ a = z) (h' : q.app _ b = z') :
     edgeClass q η h h' = homMk ((η.map q).ofEq h h') :=
   (rfl)
+
+/-- Changing the names of the endpoints of an edge transports its class along the equalities of the
+endpoints. -/
+lemma homMk_ofEq {a b a' b' : T _⦋0⦌} (e : T.Edge a b) (ha : a = a') (hb : b = b') :
+    homMk (e.ofEq ha hb) =
+      eqToHom (congrArg mk ha.symm) ≫ homMk e ≫ eqToHom (congrArg mk hb) := by
+  subst ha hb
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- An edge with a degenerate underlying `1`-simplex has the class of an identity, up to the
+equality of its endpoints. -/
+lemma homMk_eq_eqToHom {a b : T _⦋0⦌} {e : T.Edge a b} (h : a = b)
+    (he : e.edge = (Edge.id a).edge) : homMk e = eqToHom (congrArg mk h) := by
+  subst h
+  rw [Edge.ext he, homMk_id, eqToHom_refl]
 
 /-- `SSet.HomotopyCategory.edgeClass q η` depends only on the edge `q η`. -/
 lemma edgeClass_congr {q : Q ⟶ T} {q' : Q' ⟶ T} {a b : Q _⦋0⦌} {a' b' : Q' _⦋0⦌}
@@ -311,6 +328,22 @@ lemma homMk_eq_homMk_iff (e e' : X.Edge x y) :
       ((congrArg (Truncated.HomotopyCategory₂.toHomotopyCategory ((truncation 2).obj X)).map
         (Truncated.HomotopyCategory₂.homMk_eq_iff_homotopicR.2 ⟨h.toTruncated⟩)).trans
         (toHomotopyCategory_map_homMk_toTruncated e'))
+
+/-- Two edges `α` and `β` of `W` with the same class in the homotopy category of a quasicategory `X`
+have the same class in the homotopy category of `W`, as soon as every triangle of `W` with their
+endpoints lifts along `q : W ⟶ X`. -/
+lemma homMk_eq_of_lift {W : SSet.{u}} (q : W ⟶ X) {a b : W _⦋0⦌}
+    (hq : ∀ (t : (∂Δ[2] : SSet) ⟶ W) (s : Δ[2] ⟶ X), t ≫ q = ∂Δ[2].ι ≫ s →
+      t.app _ (boundary.vertex 1 0) = a → t.app _ (boundary.vertex 1 2) = b →
+        ∃ l : Δ[2] ⟶ W, ∂Δ[2].ι ≫ l = t ∧ l ≫ q = s)
+    {α β : W.Edge a b} (h : homMk (α.map q) = homMk (β.map q)) : homMk α = homMk β := by
+  rw [homMk_eq_homMk_iff, ← Edge.map_id, Edge.nonempty_compStruct_iff_exists_extension] at h
+  obtain ⟨s, hs⟩ := h
+  obtain ⟨l, hl, -⟩ := hq (Edge.boundaryTriangle (.id a) α β) s
+    ((Edge.boundaryTriangle_comp _ _ _ q).trans hs.symm)
+    (Edge.boundaryTriangle_app_vertex _ _ _ 0) (Edge.boundaryTriangle_app_vertex _ _ _ 2)
+  obtain ⟨c⟩ := Edge.nonempty_compStruct_iff_exists_extension.2 ⟨l, hl⟩
+  simpa using homMk_comp_homMk c
 
 /-- In a quasicategory, the class of an edge `g` is the composite of the classes of `e` and `f`
 exactly when a `2`-simplex exhibits `g` as a composite of `e` and `f`. -/

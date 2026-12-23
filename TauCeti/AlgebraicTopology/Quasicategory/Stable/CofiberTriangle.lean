@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Triangulated.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.NaturalTransformation
-import TauCeti.AlgebraicTopology.Quasicategory.Limit.Pasting
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.SquareHomotopy
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 
@@ -22,10 +21,12 @@ edge from `cofib f` to the cofibre of `y ⟶ cofib f`, followed by the identific
 with the suspension of `x`. This identification is given by the outer square of a rectangle on two
 successive cofibre squares.
 
-The construction is functorial for natural transformations of cofibre squares. Since natural
-transformations of edges extend to cofibre squares, and commutative squares in the homotopy category
-are given by natural transformations of edges, a commutative square between the classes of two
-edges extends to a morphism between their triangles.
+A natural transformation of cofibre squares gives a morphism of their triangles, whose components
+are the classes of its components (`SSet.IsCofiberSquare.triangleMap`). Commutative squares in the
+homotopy category are given by natural transformations of edges, and these extend to cofibre
+squares. Hence every commutative square between the classes of two edges can be completed to a
+morphism between their triangles (`SSet.Edge.exists_cofiberTriangle_hom`). In general the completion
+is not unique.
 
 ## Main definitions
 
@@ -48,8 +49,8 @@ edges extends to a morphism between their triangles.
   triangles.
 * `SSet.Edge.cofiberTriangle_mor₃`: the connecting map of the cofibre triangle, computed with
   `SSet.Edge.suspensionIsoCofiberToCofiber`.
-* `SSet.Edge.isZeroVertex_cofiber_id` and `SSet.Edge.isZero_cofiberTriangle_id_obj₃`: the cofibre of
-  a degenerate edge is zero.
+* `SSet.Edge.isZero_cofiberTriangle_id_obj₃`: the third object of the cofibre triangle of a
+  degenerate edge is zero.
 
 ## References
 
@@ -69,14 +70,6 @@ open HomotopyCategory square
 
 variable {C : SSet.{u}} [Quasicategory C] [IsStable C] {x y x' y' o : C _⦋0⦌}
   {f : C.Edge x y} {f' : C.Edge x' y'} {σ σ' τ : Δ[1] ⊗ Δ[1] ⟶ C}
-
-/-- An edge whose class is an identity up to the names of its endpoints has the class of the
-identity. -/
-private lemma homMk_ofEq_eq_id {C : SSet.{u}} {a b c : C _⦋0⦌} (e : C.Edge a b) (ha : a = c)
-    (hb : b = c) (h : ∀ h' : a = b, homMk e = eqToHom (congrArg HomotopyCategory.mk h')) :
-    homMk (e.ofEq ha hb) = 𝟙 (HomotopyCategory.mk c) := by
-  subst ha hb
-  exact h rfl
 
 namespace IsCofiberSquare
 
@@ -152,9 +145,10 @@ theorem toSuspension_eq (hs : IsCofiberSquare f σ) (ho : C.IsZeroVertex o)
     (hs.exists_rectangle (hs.toCofiber.isCofiberSquare_cofiberSquare ho)).choose_spec.1
     (hs.exists_rectangle (hs.toCofiber.isCofiberSquare_cofiberSquare ho)).choose_spec.2 H
   rw [show H.vertexComponent 1 1 = .id _ from Edge.ext (hH 1 1), homMk_id, Category.id_comp,
-    homMk_ofEq_eq_id _ _ _ fun h ↦ ?_, CategoryTheory.Functor.map_id, Category.comp_id] at key
-  · exact key
-  · rw [show H.vertexComponent 0 0 = .id _ from Edge.ext (hH 0 0), homMk_id, eqToHom_refl]
+    homMk_ofEq, show H.vertexComponent 0 0 = .id _ from Edge.ext (hH 0 0), homMk_id,
+    Category.id_comp, eqToHom_trans, eqToHom_refl, CategoryTheory.Functor.map_id,
+    Category.comp_id] at key
+  exact key
 
 /-- **The map to the suspension is natural**: for a natural transformation `H` between cofibre
 squares with the same zero vertex, the class of the component of `H` at the cofibre and the
@@ -218,7 +212,6 @@ noncomputable def triangle (hs : IsCofiberSquare f σ) (h₀ : vertex σ 0 1 = I
 
 /-- The morphism of triangles given by a natural transformation of cofibre squares. Its components
 are the classes of the components of `H` at the vertices `(0, 0)`, `(1, 0)` and `(1, 1)`. -/
-@[expose, simps!]
 noncomputable def triangleMap (hs : IsCofiberSquare f σ) (hs' : IsCofiberSquare f' σ')
     (h₀ : vertex σ 0 1 = IsStable.zeroVertex C) (h₀' : vertex σ' 0 1 = IsStable.zeroVertex C)
     (H : Homotopy σ σ') : hs.triangle h₀ ⟶ hs'.triangle h₀' :=
@@ -231,6 +224,32 @@ noncomputable def triangleMap (hs : IsCofiberSquare f σ) (hs' : IsCofiberSquare
     ((homMk_comp_homMk_eq_iff_of_edge_eq hs.toCofiber_edge.symm rfl rfl hs'.toCofiber_edge.symm).1
       (H.homMk_edgeSnd_comp_homMk_vertexComponent 1))
     (hs.connectingHom_comp_shift_map hs' h₀ h₀' H)
+
+section
+
+variable (hs : IsCofiberSquare f σ) (hs' : IsCofiberSquare f' σ')
+  (h₀ : vertex σ 0 1 = IsStable.zeroVertex C) (h₀' : vertex σ' 0 1 = IsStable.zeroVertex C)
+  (H : Homotopy σ σ')
+
+/-- The first component of `triangleMap` is the class of the component of `H` at `(0, 0)`. -/
+@[simp]
+lemma triangleMap_hom₁ : (hs.triangleMap hs' h₀ h₀' H).hom₁ =
+    homMk ((H.vertexComponent 0 0).ofEq hs.vertex_zero_zero hs'.vertex_zero_zero) :=
+  (rfl)
+
+/-- The second component of `triangleMap` is the class of the component of `H` at `(1, 0)`. -/
+@[simp]
+lemma triangleMap_hom₂ : (hs.triangleMap hs' h₀ h₀' H).hom₂ =
+    homMk ((H.vertexComponent 1 0).ofEq hs.vertex_one_zero hs'.vertex_one_zero) :=
+  (rfl)
+
+/-- The third component of `triangleMap` is the class of the component of `H` at `(1, 1)`. -/
+@[simp]
+lemma triangleMap_hom₃ :
+    (hs.triangleMap hs' h₀ h₀' H).hom₃ = homMk (H.vertexComponent 1 1) :=
+  (rfl)
+
+end
 
 /-- **Maps of edges extend to maps of triangles**: if `a` and `b` form a commutative square with the
 classes of `f` and `f'`, then they are the first two components of a morphism between the triangles
@@ -248,9 +267,10 @@ theorem exists_triangle_hom (hs : IsCofiberSquare f σ) (hs' : IsCofiberSquare f
       (K.component (yonedaEquiv (stdSimplex.δ i.rev))).edge := by
     rw [H.vertexComponent_edge, yonedaEquiv_δ_rev]
     exact H.component_edge_eq_of_whiskerRight_comp K _ hH (lift_id_const_app_vertex i 0)
-  exact ⟨hs.triangleMap hs' h₀ h₀' H,
-    congrArg homMk (Edge.ext ((key 0).trans (K.component_edge_of_whiskerRight_comp _ hK₀))),
-    congrArg homMk (Edge.ext ((key 1).trans (K.component_edge_of_whiskerRight_comp _ hK₁)))⟩
+  refine ⟨hs.triangleMap hs' h₀ h₀' H, (hs.triangleMap_hom₁ ..).trans ?_,
+    (hs.triangleMap_hom₂ ..).trans ?_⟩
+  · exact congrArg homMk (Edge.ext ((key 0).trans (K.component_edge_of_whiskerRight_comp _ hK₀)))
+  · exact congrArg homMk (Edge.ext ((key 1).trans (K.component_edge_of_whiskerRight_comp _ hK₁)))
 
 /-- **The triangle of an edge does not depend on the cofibre square**: two cofibre squares of `f`
 have triangles which are isomorphic by an isomorphism whose first two components are
@@ -262,10 +282,16 @@ theorem exists_triangle_iso (hs : IsCofiberSquare f σ) (hs' : IsCofiberSquare f
     (hs.edgeFst_zero_edge.trans hs'.edgeFst_zero_edge.symm) (h₀.trans h₀'.symm)
     hs.isZeroVertex.isTerminalVertex
   let φ := hs.triangleMap hs' h₀ h₀' H
-  have h₁ : φ.hom₁ = 𝟙 _ := homMk_ofEq_eq_id _ _ _ (hH 0)
-  have h₂ : φ.hom₂ = 𝟙 _ := homMk_ofEq_eq_id _ _ _ (hH 1)
+  have h₁ : φ.hom₁ = 𝟙 _ := by
+    rw [triangleMap_hom₁, homMk_ofEq, hH 0 (hs.vertex_zero_zero.trans hs'.vertex_zero_zero.symm),
+      eqToHom_trans, eqToHom_trans, eqToHom_refl]
+    rfl
+  have h₂ : φ.hom₂ = 𝟙 _ := by
+    rw [triangleMap_hom₂, homMk_ofEq, hH 1 (hs.vertex_one_zero.trans hs'.vertex_one_zero.symm),
+      eqToHom_trans, eqToHom_trans, eqToHom_refl]
+    rfl
   have : IsIso φ := Triangle.isIso_of_isIsos φ (by rw [h₁]; exact IsIso.id _)
-    (by rw [h₂]; exact IsIso.id _) hi
+    (by rw [h₂]; exact IsIso.id _) (by rw [triangleMap_hom₃]; exact hi)
   exact ⟨asIso φ, h₁, h₂⟩
 
 end IsCofiberSquare
@@ -282,6 +308,7 @@ noncomputable def cofiberTriangle (f : C.Edge x y) : Triangle C.HomotopyCategory
     (f.vertex_cofiberSquare_zero_one _)
 
 /-- The third object of the cofibre triangle is the class of the cofibre. -/
+@[simp]
 lemma cofiberTriangle_obj₃ (f : C.Edge x y) : f.cofiberTriangle.obj₃ =
     HomotopyCategory.mk (f.cofiber (IsStable.isZeroVertex_zeroVertex C)) := by
   rw [f.cofiber_def]
@@ -325,67 +352,15 @@ theorem cofiberTriangle_mor₃ (f : C.Edge x y) (p : Δ[2] ⊗ Δ[1] ⟶ C)
     Category.assoc, Category.assoc]
   rfl
 
-/-- **Functoriality of the cofibre triangle up to choice**: a commutative square in the homotopy
-category between the classes of `f` and `f'` extends to a morphism of cofibre triangles. -/
+/-- **Commutative squares extend to morphisms of cofibre triangles**: if `a` and `b` form a
+commutative square in the homotopy category with the classes of `f` and `f'`, there is a morphism
+from the cofibre triangle of `f` to that of `f'` whose first two components are `a` and `b`. -/
 theorem exists_cofiberTriangle_hom {a : HomotopyCategory.mk x ⟶ HomotopyCategory.mk x'}
     {b : HomotopyCategory.mk y ⟶ HomotopyCategory.mk y'} (h : homMk f ≫ b = a ≫ homMk f') :
     ∃ φ : f.cofiberTriangle ⟶ f'.cofiberTriangle, φ.hom₁ = a ∧ φ.hom₂ = b :=
   IsCofiberSquare.exists_triangle_hom _ _ _ _ h
 
-end Edge
-
-/-! ### The cofibre of a degenerate edge -/
-
-/-- In a stable quasicategory, a square which is constant in the first direction is a pushout
-square. -/
-private lemma isPushoutSquare_snd_comp (g : C.Edge x y) :
-    IsPushoutSquare (snd Δ[1] Δ[1] ≫ yonedaEquiv.symm g.edge) := by
-  obtain ⟨τ, hτ, -⟩ := g.exists_isFiberSquare (IsStable.isZeroVertex_zeroVertex C)
-  have hτ' := (IsStable.isPullbackSquare_iff_isPushoutSquare τ).1 hτ.isPullbackSquare
-  let p : Δ[2] ⊗ Δ[1] ⟶ C := stdSimplex.σ 1 ▷ Δ[1] ≫ τ
-  have hp (i : Fin 3) (hi : stdSimplex.δ i ≫ stdSimplex.σ 1 = 𝟙 (Δ[1] : SSet.{u})) :
-      rectangle.face i ≫ p = τ := by
-    rw [rectangle.face_def, tensorHom_id, ← comp_whiskerRight_assoc, hi, id_whiskerRight,
-      Category.id_comp]
-  have hp₀ : rectangle.face 0 ≫ p = snd Δ[1] Δ[1] ≫ yonedaEquiv.symm g.edge := by
-    have hσ : stdSimplex.δ 0 ≫ stdSimplex.σ 1 = stdSimplex.σ 0 ≫ stdSimplex.{u}.δ (0 : Fin 2) :=
-      stdSimplex.δ_comp_σ_of_le (i := (0 : Fin 2)) (j := 0) le_rfl
-    rw [← hτ.edgeSnd_one_edge, edgeSnd_edge, Equiv.symm_apply_apply, rectangle.face_def,
-      tensorHom_id, ← comp_whiskerRight_assoc, hσ, comp_whiskerRight_assoc, ← tensorHom_id _ Δ[1],
-      ← tensorHom_id _ Δ[1]]
-    refine (congrArg (_ ≫ · ≫ τ) (δ_rev_tensorHom_id 1)).trans ?_
-    rw [tensorHom_id, Category.assoc, whiskerRight_snd_assoc]
-  have hp₁ := hp 1 (stdSimplex.δ_comp_σ_self (i := (1 : Fin 2)))
-  have hp₂ := hp 2 (stdSimplex.δ_comp_σ_succ (i := (1 : Fin 2)))
-  rw [← hp₀]
-  exact (rectangle.isPushoutSquare_paste_horiz_iff p (hp₂.symm ▸ hτ')).2 (hp₁.symm ▸ hτ')
-
-/-- **The cofibre of a degenerate edge is zero**: for every cofibre square of the degenerate edge at
-`x`, the vertex `(1, 1)` is a zero vertex. -/
-theorem IsCofiberSquare.isZeroVertex_of_id (hs : IsCofiberSquare (Edge.id x) σ) :
-    C.IsZeroVertex (vertex σ 1 1) := by
-  obtain ⟨g⟩ := hs.isZeroVertex.isTerminalVertex.nonempty_edge x
-  let σ₀ := snd Δ[1] Δ[1] ≫ yonedaEquiv.symm g.edge
-  have hv (a : Fin 2) : vertex σ₀ a 1 = vertex σ 0 1 := by
-    rw [← app_point]
-    refine Eq.trans ?_ g.yonedaEquiv_symm_edge_app_one
-    rw [NatTrans.comp_app_apply, point_def]
-    rfl
-  have hs₀ : IsCofiberSquare (Edge.id x) σ₀ := by
-    refine ⟨?_, (hv 0).symm ▸ hs.isZeroVertex, isPushoutSquare_snd_comp g⟩
-    rw [edgeFst_edge, lift_snd_assoc, const_comp, Edge.id_edge, σ_zero_eq_yonedaEquiv_const]
-    exact congrArg (yonedaEquiv <| const ·) g.yonedaEquiv_symm_edge_app_zero
-  obtain ⟨i, -⟩ := hs₀.exists_iso hs (hv 0)
-  obtain ⟨e, he⟩ := nonempty_iso_mk_iff.1 ⟨i⟩
-  exact (isZeroVertex_iff_of_isEquivalence e he).1 ((hv 1).symm ▸ hs.isZeroVertex)
-
-namespace Edge
-
-/-- The cofibre of the degenerate edge at `x` is a zero vertex. -/
-theorem isZeroVertex_cofiber_id (x : C _⦋0⦌) (ho : C.IsZeroVertex o) :
-    C.IsZeroVertex ((Edge.id x).cofiber ho) := by
-  rw [cofiber_def]
-  exact ((Edge.id x).isCofiberSquare_cofiberSquare ho).isZeroVertex_of_id
+/-! ### The cofibre triangle of a degenerate edge -/
 
 /-- The third object of the cofibre triangle of a degenerate edge is a zero object. -/
 theorem isZero_cofiberTriangle_id_obj₃ (x : C _⦋0⦌) : IsZero (Edge.id x).cofiberTriangle.obj₃ := by

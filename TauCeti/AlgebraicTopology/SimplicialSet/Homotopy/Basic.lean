@@ -34,6 +34,8 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
 
 * `SSet.Homotopy.mk'`: the homotopy given by a morphism on the cylinder with prescribed ends.
 * `SSet.Homotopy.precomp`, `SSet.Homotopy.postcomp`: composition of a homotopy with a map.
+* `SSet.Homotopy.exists_of_isPushout`: homotopies on the two pieces of a pushout which agree on the
+  common part glue to a homotopy on the pushout.
 * `SSet.Homotopy.curry`, `SSet.Homotopy.uncurry`: homotopies correspond under the tensor-hom
   adjunction.
 * `SSet.Homotopy.op`: opposite reverses a simplicial homotopy.
@@ -92,6 +94,16 @@ after the projection `X ⊗ Δ[0] ⟶ X`. -/
 lemma whiskerLeft_stdSimplex_δ_zero (X : SSet.{w}) :
     X ◁ stdSimplex.δ (0 : Fin 2) = fst X Δ[0] ≫ ι₁ := by
   ext : 1 <;> simp [ι₁, stdSimplex.δ_zero_eq_const]
+
+/-- The end `{0}` of the cylinder on a point is the face of `Δ[1]` omitting the vertex `1`. -/
+@[reassoc]
+lemma ι₀_comp_snd_eq_δ : (ι₀ : Δ[0] ⟶ Δ[0] ⊗ Δ[1]) ≫ snd _ _ = stdSimplex.{w}.δ 1 := by
+  simp [ι₀, stdSimplex.δ_one_eq_const]
+
+/-- The end `{1}` of the cylinder on a point is the face of `Δ[1]` omitting the vertex `0`. -/
+@[reassoc]
+lemma ι₁_comp_snd_eq_δ : (ι₁ : Δ[0] ⟶ Δ[0] ⊗ Δ[1]) ≫ snd _ _ = stdSimplex.{w}.δ 0 := by
+  simp [ι₁, stdSimplex.δ_zero_eq_const]
 
 /-- The end `X ⊗ {0}` of the cylinder is the face `X ⊗ Δ[0] ⟶ X ⊗ Δ[1]` omitting the vertex `1`,
 after the isomorphism `X ≅ X ⊗ Δ[0]`. -/
@@ -566,6 +578,24 @@ lemma map_mkOfLe_toSimplicialObjectHomotopy_h_zero (H : SSet.Homotopy f g) {n : 
     fin_cases k <;> rfl
   · ext k : 1
     fin_cases k <;> rfl
+
+/-- **Homotopies glue along a pushout**: let `W` be the pushout of `Z₁` and `Z₂` along `Z₀`.
+Homotopies between the restrictions to `Z₁` and to `Z₂` of two maps `a b : W ⟶ Y`, which agree on
+`Z₀`, are the restrictions of a homotopy from `a` to `b`. -/
+lemma exists_of_isPushout {Z₀ Z₁ Z₂ W : SSet.{w}} {i₁ : Z₀ ⟶ Z₁} {i₂ : Z₀ ⟶ Z₂} {j₁ : Z₁ ⟶ W}
+    {j₂ : Z₂ ⟶ W} (sq : IsPushout i₁ i₂ j₁ j₂) {a b : W ⟶ Y} {a₁ b₁ : Z₁ ⟶ Y} {a₂ b₂ : Z₂ ⟶ Y}
+    (H₁ : SSet.Homotopy a₁ b₁) (H₂ : SSet.Homotopy a₂ b₂) (ha₁ : j₁ ≫ a = a₁) (hb₁ : j₁ ≫ b = b₁)
+    (ha₂ : j₂ ≫ a = a₂) (hb₂ : j₂ ≫ b = b₂) (h : i₁ ▷ Δ[1] ≫ H₁.h = i₂ ▷ Δ[1] ≫ H₂.h) :
+    ∃ H : SSet.Homotopy a b, j₁ ▷ Δ[1] ≫ H.h = H₁.h ∧ j₂ ▷ Δ[1] ≫ H.h = H₂.h := by
+  have sq' : IsPushout (i₁ ▷ Δ[1]) (i₂ ▷ Δ[1]) (j₁ ▷ Δ[1]) (j₂ ▷ Δ[1]) :=
+    sq.map (tensorRight (Δ[1] : SSet.{w}))
+  have h₁ : j₁ ▷ Δ[1] ≫ sq'.desc H₁.h H₂.h h = H₁.h := sq'.inl_desc _ _ _
+  have h₂ : j₂ ▷ Δ[1] ≫ sq'.desc H₁.h H₂.h h = H₂.h := sq'.inr_desc _ _ _
+  refine ⟨mk' (sq'.desc H₁.h H₂.h h) (sq.hom_ext ?_ ?_) (sq.hom_ext ?_ ?_), h₁, h₂⟩
+  · rw [← ι₀_comp_assoc, h₁, H₁.h₀, ha₁]
+  · rw [← ι₀_comp_assoc, h₂, H₂.h₀, ha₂]
+  · rw [← ι₁_comp_assoc, h₁, H₁.h₁, hb₁]
+  · rw [← ι₁_comp_assoc, h₂, H₂.h₁, hb₂]
 
 /-- Opposite reverses the direction of a simplicial homotopy. -/
 noncomputable def op (H : SSet.Homotopy f g) :

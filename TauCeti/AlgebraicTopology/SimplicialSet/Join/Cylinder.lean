@@ -20,7 +20,8 @@ The cylinder on `X ⋆ Y` is the pushout of `(X ⊗ Δ[1]) ⋆ Y` and `X ⋆ (Y 
 copy of `X ⋆ Y` maps to the cylinder by the graph of the join projection
 (`SSet.join.isPushout_cylinder`). The gluing lemma `SSet.join.exists_homotopy_of_cylinders`
 combines compatible maps on these pieces into a homotopy. This gives the cone lifting
-construction in `Quasicategory/Limit/NaturalTransformation.lean`.
+construction in `Quasicategory/Limit/NaturalTransformation.lean`, and the projection of the cylinder
+on a cone `Δ[0] ⋆ K` to `Δ[1] ⋆ K` (`SSet.join.exists_tensor_projection`).
 
 ## References
 
@@ -344,6 +345,20 @@ theorem exists_homotopy_of_cylinders {C : SSet.{u}}
   · rw [← map_ι₁_id_leftCylinder X Y, Category.assoc, ha]
   · rw [Homotopy.mk'_h, ← inl_leftCylinder X Y, Category.assoc, ha]
   · rw [Homotopy.mk'_h, ← inr_rightCylinder X Y, Category.assoc, hb]
+
+/-- The projection `(Δ[0] ⋆ K) ⊗ Δ[1] ⟶ Δ[1] ⋆ K` of a cylinder, which moves the cone point along
+`Δ[1]` and is constant on `K`. -/
+lemma exists_tensor_projection (K : SSet.{u}) :
+    ∃ q : join Δ[0] K ⊗ Δ[1] ⟶ join Δ[1] K, ι₀ ≫ q = map (stdSimplex.δ 1) (𝟙 K) ∧
+      ι₁ ≫ q = map (stdSimplex.δ 0) (𝟙 K) ∧
+      inl _ _ ▷ Δ[1] ≫ q = snd _ _ ≫ inl _ _ ∧
+      inr _ _ ▷ Δ[1] ≫ q = fst _ _ ≫ inr _ _ := by
+  obtain ⟨H, hl, hr⟩ := exists_homotopy_of_cylinders
+    (map (snd Δ[0] Δ[1]) (𝟙 K)) (map (stdSimplex.δ 1) (fst K Δ[1]))
+    (by simp only [← map_comp, ι₀_comp_snd_eq_δ]; simp)
+  refine ⟨H.h, H.h₀.trans ?_, H.h₁.trans ?_, hl.trans (inl_map _ _), hr.trans (inr_map _ _)⟩
+  · simp [← map_comp]
+  · rw [← map_comp, ι₁_comp_snd_eq_δ, Category.comp_id]
 
 end join
 

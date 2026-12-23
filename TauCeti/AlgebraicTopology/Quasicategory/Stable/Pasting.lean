@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Pasting
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Suspension
+import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 
 /-!
 # Pasting cofibre squares in stable quasicategories
@@ -16,11 +17,17 @@ pasting law for pushouts, the outer square of this rectangle is a pushout with t
 In a stable quasicategory it therefore exhibits the second cofibre as the suspension of the
 source of the first edge.
 
+The cofibre of a degenerate edge `x ⟶ x` is zero: a square which is constant in the direction of
+this edge is a cofibre square of it, and its vertex `(1, 1)` is its zero vertex. This holds in every
+quasicategory.
+
 ## Main results
 
 * `SSet.IsCofiberSquare.exists_rectangle` and `SSet.Edge.exists_cofiberRectangle` fill the
   rectangle on two successive cofibre squares.
 * `SSet.IsCofiberSquare.isPushoutSquare_outer`: its outer square is a pushout.
+* `SSet.IsCofiberSquare.isZeroVertex_of_id` and `SSet.Edge.isZeroVertex_cofiber_id`: the cofibre
+  of a degenerate edge is zero.
 * `SSet.IsCofiberSquare.suspensionIsoOfAdjacentCofiberSquares` and
   `SSet.Edge.suspensionIsoCofiberToCofiber` identify the second cofibre with suspension. They are
   computed from the outer square by
@@ -36,7 +43,7 @@ public section
 
 universe u
 
-open CategoryTheory MonoidalCategory Simplicial
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory Simplicial
 
 namespace SSet
 
@@ -68,6 +75,25 @@ lemma vertex_outer_zero_zero (hs : IsCofiberSquare f σ) {p : Δ[2] ⊗ Δ[1] �
     (hp₁ : rectangle.face 2 ≫ p = σ) : square.vertex (rectangle.face 1 ≫ p) 0 0 = x := by
   have h : (1 : Fin 3).succAbove 0 = (2 : Fin 3).succAbove 0 := by decide
   rw [← hs.vertex_zero_zero, ← hp₁, rectangle.vertex_face, rectangle.vertex_face, h]
+
+/-- **The cofibre of a degenerate edge is zero**: for every cofibre square of the degenerate edge at
+`x`, the vertex `(1, 1)` is a zero vertex. -/
+theorem isZeroVertex_of_id [Quasicategory C] {σ : Δ[1] ⊗ Δ[1] ⟶ C}
+    (hs : IsCofiberSquare (Edge.id x) σ) : C.IsZeroVertex (square.vertex σ 1 1) := by
+  obtain ⟨g⟩ := hs.isZeroVertex.isTerminalVertex.nonempty_edge x
+  let σ₀ := snd Δ[1] Δ[1] ≫ yonedaEquiv.symm g.edge
+  have hv (a : Fin 2) : square.vertex σ₀ a 1 = square.vertex σ 0 1 := by
+    rw [← square.app_point]
+    refine Eq.trans ?_ g.yonedaEquiv_symm_edge_app_one
+    rw [NatTrans.comp_app_apply, square.point_def]
+    rfl
+  have hs₀ : IsCofiberSquare (Edge.id x) σ₀ := by
+    refine ⟨?_, (hv 0).symm ▸ hs.isZeroVertex, square.isPushoutSquare_snd_comp _⟩
+    rw [square.edgeFst_edge, lift_snd_assoc, const_comp, Edge.id_edge, σ_zero_eq_yonedaEquiv_const]
+    exact congrArg (yonedaEquiv <| const ·) g.yonedaEquiv_symm_edge_app_zero
+  obtain ⟨i, -⟩ := hs₀.exists_iso hs (hv 0)
+  obtain ⟨e, he⟩ := HomotopyCategory.nonempty_iso_mk_iff.1 ⟨i⟩
+  exact (isZeroVertex_iff_of_isEquivalence e he).1 ((hv 1).symm ▸ hs.isZeroVertex)
 
 variable [Quasicategory C] [IsStable C]
 
@@ -148,6 +174,12 @@ lemma suspensionIsoCofiberToCofiber_def (f : C.Edge x y) (ho : C.IsZeroVertex o)
         ((f.toCofiber ho).vertex_cofiberSquare_zero_one ho) p hp₁ hp₂ ≪≫
           eqToIso (by rw [(f.toCofiber ho).cofiber_def]) :=
   (rfl)
+
+/-- The cofibre of the degenerate edge at `x` is a zero vertex. -/
+theorem isZeroVertex_cofiber_id (x : C _⦋0⦌) (ho : C.IsZeroVertex o) :
+    C.IsZeroVertex ((Edge.id x).cofiber ho) := by
+  rw [cofiber_def]
+  exact ((Edge.id x).isCofiberSquare_cofiberSquare ho).isZeroVertex_of_id
 
 end Edge
 

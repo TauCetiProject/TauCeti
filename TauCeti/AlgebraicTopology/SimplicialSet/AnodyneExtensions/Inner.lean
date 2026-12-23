@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.PushoutProduct
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 
 /-!
 # Inner anodyne extensions: factorization and restriction
@@ -21,6 +23,7 @@ Such a replacement does not change the functor quasicategories into a quasicateg
 pullback-hom of `i` and `p` is a trivial fibration. For a quasicategory `E` over the point this
 says that restriction `Fun(B, E) ⟶ Fun(A, E)` is a trivial fibration. These are the inner
 analogues of `SSet.rlp_monomorphisms_pullbackObjObjπ` and `SSet.rlp_monomorphisms_pre_app`.
+Consequently a homotopy between the restrictions of two maps `B ⟶ E` extends to `B`.
 
 ## Main results
 
@@ -31,6 +34,8 @@ analogues of `SSet.rlp_monomorphisms_pullbackObjObjπ` and `SSet.rlp_monomorphis
   anodyne extension and an inner fibration is a trivial fibration.
 * `SSet.innerAnodyneExtensions.rlp_monomorphisms_pre_app`: restriction of functors to a
   quasicategory along an inner anodyne extension is a trivial fibration.
+* `SSet.innerAnodyneExtensions.exists_homotopy`: homotopies of maps to a quasicategory extend along
+  inner anodyne extensions.
 
 ## References
 
@@ -42,7 +47,7 @@ public section
 
 universe u
 
-open CategoryTheory MonoidalCategory MonoidalClosed Limits MorphismProperty
+open CategoryTheory MonoidalCategory MonoidalClosed Limits MorphismProperty Simplicial
 
 namespace SSet
 
@@ -79,6 +84,23 @@ lemma rlp_monomorphisms_pre_app (hi : innerAnodyneExtensions i) (E : SSet.{u})
     [Quasicategory E] : (monomorphisms SSet.{u}).rlp ((pre i).app E) :=
   hi.rlp_monomorphisms_pullbackObjObjπ
     (Functor.PullbackObjObj.ofIsTerminal internalHom i (terminal.from E) terminalIsTerminal)
+
+/-- Natural transformations of diagrams in a quasicategory extend along inner anodyne
+extensions, between any two given extensions of the diagrams. -/
+theorem exists_homotopy (hi : innerAnodyneExtensions i) {C : SSet.{u}} [Quasicategory C]
+    {f g : B ⟶ C} (K : Homotopy (i ≫ f) (i ≫ g)) :
+    ∃ H : Homotopy f g, i ▷ Δ[1] ≫ H.h = K.h := by
+  have h (f : B ⟶ C) : (ihomObj₀Equiv A C).symm (i ≫ f) =
+      ((pre i).app C).app _ ((ihomObj₀Equiv B C).symm f) :=
+    (pre_app_app_ihomObj₀Equiv_symm i f).symm
+  obtain ⟨e, he⟩ := exists_edge_map_eq_of_rlp_monomorphisms (hi.rlp_monomorphisms_pre_app C)
+    (((ihomEdgeEquiv _ _).symm K).ofEq (h f) (h g))
+  refine ⟨ihomEdgeEquiv f g e, ?_⟩
+  have he' : ((pre i).app C).app _ e.edge = yonedaEquiv (curry K.h) :=
+    (congrArg Edge.edge he).trans (ihomEdgeEquiv_symm_apply_edge _ _ K)
+  rw [ihomEdgeEquiv_apply_h, ← uncurry_pre_app]
+  refine (congrArg uncurry (yonedaEquiv.injective ?_)).trans (uncurry_curry K.h)
+  rw [yonedaEquiv_comp, Equiv.apply_symm_apply, he']
 
 end innerAnodyneExtensions
 

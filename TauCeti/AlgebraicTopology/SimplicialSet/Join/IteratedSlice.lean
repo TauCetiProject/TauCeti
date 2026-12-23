@@ -50,6 +50,9 @@ maps `A ⋆ K ⋆ B ⟶ C` (`SSet.slice.under.exchange`).
 * `SSet.coslice.map_map_comp_iteratedIso_hom`, `SSet.slice.map_map_comp_iteratedIso_hom`: they are
   natural in `K`, `L` and `C`.
 
+* `SSet.slice.under.objEquiv_map_app_coe`, `SSet.slice.under.objEquiv_π_app_coe`: the cocones given
+  by the simplices of a restriction and of the projection `SSet.slice.under.π`.
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, §1.2.9, §2.1.2 and the proof of Proposition 4.2.3.4.
@@ -451,6 +454,22 @@ lemma under.homEquiv_comp_π_coe {F : A ⟶ slice p} (u : B ⟶ under F) :
     (coslice.homEquiv (u ≫ under.π F)).val =
       join.map (join.inr A K) (𝟙 B) ≫ (coslice.homEquiv u).val := by
   rw [under.π, coslice.homEquiv_comp_map_coe, Category.comp_id]
+
+/-- The cocone given by a simplex of the restriction of `under f` along `θ` is the restriction along
+`θ ⋆ K` of the cocone given by the simplex. -/
+lemma under.objEquiv_map_app_coe (θ : A' ⟶ A) {f : A ⟶ slice p} {f' : A' ⟶ slice p}
+    (h : θ ≫ f = f') {n : SimplexCategory} (s : (under f).obj (Opposite.op n)) :
+    (coslice.objEquiv ((under.map θ h).app _ s)).val =
+      join.map (join.map θ (𝟙 K)) (𝟙 _) ≫ (coslice.objEquiv s).val := by
+  rw [under.map_def, coslice.objEquiv_map_app_coe, Category.comp_id]
+
+/-- The cocone under `p` underlying a simplex of `under f` is the restriction to `K` of the cocone
+given by the simplex. -/
+lemma under.objEquiv_π_app_coe (f : A ⟶ slice p) {n : SimplexCategory}
+    (s : (under f).obj (Opposite.op n)) :
+    (coslice.objEquiv ((under.π f).app _ s)).val =
+      join.map (join.inr _ _) (𝟙 _) ≫ (coslice.objEquiv s).val := by
+  rw [under.π, coslice.objEquiv_map_app_coe, Category.comp_id]
 
 /-- **Cocones under cones are cones over cocones.** For `F : A ⟶ C_{/p}` and `G : B ⟶ C_{p/}`,
 maps `B ⟶ under F` over `G` and maps `A ⟶ over G` over `F` are both maps `A ⋆ K ⋆ B ⟶ C`

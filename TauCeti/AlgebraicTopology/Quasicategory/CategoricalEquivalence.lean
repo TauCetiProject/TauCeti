@@ -56,8 +56,11 @@ the full faithfulness of `f`.
   categorical equivalence `X ⟶ Y` is a categorical equivalence.
 * `SSet.QCat.IsCategoricalEquivalence.of_rlp_monomorphisms`: a trivial fibration between
   quasicategories is a categorical equivalence.
-* `SSet.HomotopyCategory.nonempty_iso_mk_of_rlp_monomorphisms`: vertices with the same image under a
-  trivial fibration are isomorphic in the homotopy category.
+* `SSet.HomotopyCategory.exists_edge_isIso_homMk_of_rlp_monomorphisms`: vertices with the same image
+  under a trivial fibration are joined by an edge which is invertible in the homotopy category and
+  lies over a degenerate edge.
+* `SSet.HomotopyCategory.nonempty_iso_mk_of_rlp_monomorphisms`: in particular they are isomorphic in
+  the homotopy category.
 * `SSet.QCat.IsCategoricalEquivalence.isEquivalence_mapHomotopyCategory`: a categorical
   equivalence induces an equivalence of homotopy categories.
 * `SSet.QCat.IsCategoricalEquivalence.exists_isEquivalence`: a categorical equivalence is
@@ -518,11 +521,13 @@ end nerve
 
 namespace SSet.HomotopyCategory
 
-/-- Vertices of a simplicial set with the same image under a trivial fibration are isomorphic in the
-homotopy category. -/
-lemma nonempty_iso_mk_of_rlp_monomorphisms {X Y : SSet.{u}} {q : X ⟶ Y}
+/-- **Vertices with the same image under a trivial fibration `q` are joined by an invertible edge
+over a degenerate edge**: the edge is invertible in the homotopy category, and its image under `q`
+is degenerate. -/
+lemma exists_edge_isIso_homMk_of_rlp_monomorphisms {X Y : SSet.{u}} {q : X ⟶ Y}
     (hq : (MorphismProperty.monomorphisms SSet.{u}).rlp q) {a b : X _⦋0⦌}
-    (h : q.app _ a = q.app _ b) : Nonempty (mk a ≅ mk b) := by
+    (h : q.app _ a = q.app _ b) :
+    ∃ e : X.Edge a b, (e.map q).edge = (Edge.id (q.app _ a)).edge ∧ IsIso (homMk e) := by
   -- The vertices lie in a fiber of `q`, which is trivially fibrant over a point.
   let T := Subcomplex.ofSimplex (q.app _ b)
   have : Quasicategory T := quasicategory_of_isTerminal (Subcomplex.isTerminalOfSimplex _)
@@ -541,8 +546,26 @@ lemma nonempty_iso_mk_of_rlp_monomorphisms {X Y : SSet.{u}} {q : X ⟶ Y}
     ⟨a, by simpa [T, h] using Subcomplex.mem_ofSimplex_obj (q.app _ b)⟩
   let b' : ((T.preimage q : X.Subcomplex) : SSet.{u}) _⦋0⦌ :=
     ⟨b, Subcomplex.mem_ofSimplex_obj (q.app _ b)⟩
-  have e : r.app _ a' = r.app _ b' := Subtype.ext h
-  exact ⟨(mapHomotopyCategory (T.preimage q).ι).mapIso
-    ((mapHomotopyCategory r).preimageIso (X := mk a') (Y := mk b') (eqToIso (congrArg mk e)))⟩
+  have hab : r.app _ a' = r.app _ b' := Subtype.ext h
+  obtain ⟨e, he⟩ := exists_edge_map_eq_of_rlp_monomorphisms hr ((Edge.id (r.app _ a')).ofEq rfl hab)
+  have he' : (e.map r).edge = (Edge.id (r.app _ a')).edge := congrArg Edge.edge he
+  have hi : IsIso ((mapHomotopyCategory r).map (homMk e)) := by
+    rw [mapHomotopyCategory_map_homMk, homMk_eq_eqToHom hab he']
+    exact (eqToIso (congrArg mk hab)).isIso_hom
+  have : IsIso (homMk e) := isIso_of_reflects_iso _ (mapHomotopyCategory r)
+  refine ⟨e.map (T.preimage q).ι, ?_, ?_⟩
+  · have hr' : (T.preimage q).ι ≫ q = r ≫ T.ι := rfl
+    refine (Edge.map_map_edge_of_comp_eq e hr').trans ?_
+    rw [Edge.map_comp, Edge.map_edge, he', ← Edge.map_edge, Edge.map_id]
+    rfl
+  · exact ((mapHomotopyCategory (T.preimage q).ι).mapIso (asIso (homMk e))).isIso_hom
+
+/-- Vertices of a simplicial set with the same image under a trivial fibration are isomorphic in the
+homotopy category. -/
+lemma nonempty_iso_mk_of_rlp_monomorphisms {X Y : SSet.{u}} {q : X ⟶ Y}
+    (hq : (MorphismProperty.monomorphisms SSet.{u}).rlp q) {a b : X _⦋0⦌}
+    (h : q.app _ a = q.app _ b) : Nonempty (mk a ≅ mk b) :=
+  let ⟨e, _, _⟩ := exists_edge_isIso_homMk_of_rlp_monomorphisms hq h
+  ⟨asIso (homMk e)⟩
 
 end SSet.HomotopyCategory
