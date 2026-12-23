@@ -16,10 +16,10 @@ whose Laurent expansion at infinity, in `q = exp(2πiτ/N)`, has coefficients in
 are precisely `K(j, f_a : a ≠ 0)`. In particular the
 arithmetic modular function field is `F_N = ℚ(ζ_N)(j, f_a : a ≠ 0)`.
 
-The complex generation theorem and linear disjointness from the constants descend the
-construction to `K`. This adapts the rank comparison in
-`TauCeti.rank_adjoin_modularFunctionJ_le`, comparing ranks over the full Fricke generator
-field rather than over `K(j)`. The resulting arithmetic action is constructed in
+The complex generation theorem descends to `K` by
+`Subgroup.CompactifiedQuotient.adjoin_eq_coeffIntermediateField_of_adjoin_eq_top`, an instance of
+the general descent `IntermediateField.LinearDisjoint.adjoin_eq_of_adjoin_eq_top` for linearly
+disjoint extensions of constants. The resulting arithmetic action is constructed in
 `TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Action`.
 
 ## References

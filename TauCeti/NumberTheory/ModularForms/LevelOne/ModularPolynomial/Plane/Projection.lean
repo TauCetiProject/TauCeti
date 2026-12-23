@@ -26,7 +26,7 @@ one the equation is $V - U$, so the projection identifies the curve with the aff
 
 * `TauCeti.ModularForm.finrank_modularPolynomialCoordinateRing`: the coordinate ring is free of rank
   $ψ(n)$ over `K[X]`.
-* `TauCeti.ModularForm.modularPolynomialPlaneSource`: projection to the source $j$-line, a finite
+* `TauCeti.ModularForm.modularPolynomialPlaneToSourceLine`: projection to the source $j$-line, a finite
   flat morphism.
 * `TauCeti.ModularForm.topologicalKrullDim_modularPolynomialPlane`: the curve has dimension one.
 * `TauCeti.ModularForm.modularPolynomialCoordinateRingOneEquiv`: the coordinate ring at level one is
@@ -68,16 +68,16 @@ theorem finrank_modularPolynomialCoordinateRing [Nontrivial K] :
   simp [h, natDegree_modularPolynomial, FixedDetMatrices.card_primitiveReps]
 
 /-- Projection of the plane modular equation to the source $j$-line. -/
-abbrev modularPolynomialPlaneSource : modularPolynomialPlane n K ⟶ Spec (.of K[X]) :=
+abbrev modularPolynomialPlaneToSourceLine : modularPolynomialPlane n K ⟶ Spec (.of K[X]) :=
   Spec.algebraMap K[X] (ModularPolynomialCoordinateRing n K)
 
 /-- The plane modular equation is finite over the source $j$-line. -/
-instance : IsFinite (modularPolynomialPlaneSource n K) :=
+instance : IsFinite (modularPolynomialPlaneToSourceLine n K) :=
   (IsFinite.SpecMap_iff _).mpr <| (RingHom.finite_algebraMap (A := K[X])
     (B := ModularPolynomialCoordinateRing n K)).mpr inferInstance
 
 /-- The plane modular equation is flat over the source $j$-line. -/
-instance : Flat (modularPolynomialPlaneSource n K) :=
+instance : Flat (modularPolynomialPlaneToSourceLine n K) :=
   Flat.SpecMap_iff.mpr <| (RingHom.flat_algebraMap_iff (R := K[X])
     (S := ModularPolynomialCoordinateRing n K)).mpr inferInstance
 
