@@ -43,7 +43,8 @@ theorem isUnit_coe_X_sub_C_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson
 
 /-- For a parameter in the Jacobson radical, the inverse has pole order at most n
 exactly when the nth power of the parameter vanishes. -/
-theorem neg_le_order_inv_X_sub_C_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson R) {y : R⸨X⸩}
+theorem neg_le_order_iff_pow_eq_zero_of_mem_jacobson_of_X_sub_C_mul_eq_one
+    {a : R} (ha : a ∈ Ring.jacobson R) {y : R⸨X⸩}
     (hy : ((X - C a : R⟦X⟧) : R⸨X⸩) * y = 1) (n : ℕ) :
     -(n : ℤ) ≤ y.order ↔ a ^ n = 0 := by
   rw [neg_le_order_iff_dvd_X_pow_of_mul_eq_one hy, X_sub_C_dvd_X_pow_iff_of_mem_jacobson ha]
