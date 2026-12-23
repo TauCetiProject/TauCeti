@@ -75,6 +75,13 @@ isotropic points.
   Heisenberg multiplication law, explicit right inverse `S(u, -w, -c - ε B(w, w))`, and commutator
   identity `τ_{u, ε (B(w₂, w₁) - B(w₁, w₂))}`.
 * `Matrix.mul_siegelTransvection`: the conjugation law `g S(u, w, c) = S(g u, g w, c) g`.
+* `Matrix.mul_siegelTransvection_mul`: if `B C = 1`, then `C S(u, w, c) B` is the Siegel
+  transformation of the Gram matrix `σ(B)ᵀ Q B` along `C u` and `C w`.
+* `Matrix.map_siegelTransvection`: the image under a ring homomorphism intertwining the
+  endomorphisms is the Siegel transformation of the image data.
+* `Matrix.siegelTransvection_smul_mul`: for `σ(a) = a`, `S(u, a w, a c) = 1 + a (S(u, w, c) - 1)`.
+* `Matrix.siegelTransvection_apply_mem`: over a `σ`-stable subring containing the entries of `Q`,
+  `u`, `w` and the scalars `ε`, `c`, the entries of `S(u, w, c)` lie in the subring.
 * `Matrix.transpose_map_siegelTransvection_mul`,
   `Matrix.transpose_map_siegelTransvection_mul_mul`, and
   `Matrix.transpose_map_siegelTransvection_mul_mul_self`: `σ(S(u, w, c))ᵀ Q` and, when
@@ -310,6 +317,53 @@ theorem transpose_map_siegelTransvection_mul_mul_self (hσ : Function.Involutive
     (hc : c + ε * σ c + ε * ((σ ∘ w) ⬝ᵥ (Q *ᵥ w)) = 0) :
     ((Q.siegelTransvection σ ε u w c).map σ)ᵀ * Q * Q.siegelTransvection σ ε u w c = Q := by
   rw [transpose_map_siegelTransvection_mul_mul hσ hQ hu huw, hc, zero_smul, add_zero]
+
+/-- **Change of Gram matrix.** If `B C = 1` and `Q' = σ(B)ᵀ Q B` is the Gram matrix of the form
+in the basis given by the columns of `B`, then `C S(u, w, c) B` is the Siegel transformation of
+`Q'` along the coordinates `C u` and `C w`. -/
+theorem mul_siegelTransvection_mul {B C Q' : Matrix n n R} (hBC : B * C = 1)
+    (hQ' : (B.map σ)ᵀ * Q * B = Q') (w : n → R) (c : R) :
+    C * Q.siegelTransvection σ ε u w c * B =
+      Q'.siegelTransvection σ ε (C *ᵥ u) (C *ᵥ w) c := by
+  have key (v : n → R) : (σ ∘ v) ᵥ* Q ᵥ* B = (σ ∘ (C *ᵥ v)) ᵥ* Q' := by
+    rw [← hQ', ← comp_mulVec_vecMul_vecMul_eq, mulVec_mulVec, hBC, one_mulVec]
+  simp [siegelTransvection_def, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
+    mul_vecMulVec, vecMulVec_mul, mulVec_add, mulVec_smul, key, mul_eq_one_comm.1 hBC]
+
+/-- **The image of a Siegel transformation under a ring homomorphism.** If `f` intertwines `σ`
+and `τ`, the entrywise image of `S(u, w, c)` is the Siegel transformation of the image data. -/
+theorem map_siegelTransvection {S : Type*} [CommRing S] (f : R →+* S) {τ : S →+* S}
+    (hστ : ∀ x, f (σ x) = τ (f x)) (Q : Matrix n n R) (ε : R) (u w : n → R) (c : R) :
+    (Q.siegelTransvection σ ε u w c).map f =
+      (Q.map f).siegelTransvection τ (f ε) (f ∘ u) (f ∘ w) (f c) := by
+  ext i j
+  simp [siegelTransvection_apply, Matrix.one_apply, apply_ite f, vecMul, dotProduct, map_sum, hστ]
+
+/-- Scaling `w` by a scalar `a` fixed by `σ`, and `c` by `a`, scales `S(u, w, c) - 1` by `a`. -/
+theorem siegelTransvection_smul_mul {a : R} (ha : σ a = a) (w : n → R) (c : R) :
+    Q.siegelTransvection σ ε u (a • w) (a * c) =
+      1 + a • (Q.siegelTransvection σ ε u w c - 1) := by
+  ext i j
+  rw [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, siegelTransvection_apply,
+    siegelTransvection_apply, TauCeti.map_comp_smul, ha, smul_vecMul]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- **Integrality of a Siegel transformation.** Over a subring `𝒪` stable under `σ`, if `Q`,
+`ε`, `u`, `w` and `c` have entries in `𝒪`, so does `S(u, w, c)`. -/
+theorem siegelTransvection_apply_mem {𝒪 : Subring R} (hσ : ∀ r ∈ 𝒪, σ r ∈ 𝒪)
+    (hQ : ∀ i j, Q i j ∈ 𝒪) (hε : ε ∈ 𝒪) (hu : ∀ i, u i ∈ 𝒪) {w : n → R} (hw : ∀ i, w i ∈ 𝒪)
+    {c : R} (hc : c ∈ 𝒪) (i j : n) :
+    Q.siegelTransvection σ ε u w c i j ∈ 𝒪 := by
+  have hv {x : n → R} (hx : ∀ i, x i ∈ 𝒪) (j : n) : ((σ ∘ x) ᵥ* Q) j ∈ 𝒪 :=
+    Subring.sum_mem _ fun k _ ↦ mul_mem (hσ _ (hx k)) (hQ k j)
+  have h1 : (1 : Matrix n n R) i j ∈ 𝒪 := by
+    rw [Matrix.one_apply]
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  rw [siegelTransvection_apply]
+  exact sub_mem (add_mem h1 (mul_mem (add_mem (hw i) (mul_mem hc (hu i))) (hv hu j)))
+    (mul_mem hε (mul_mem (hu i) (hv hw j)))
 
 section Field
 
