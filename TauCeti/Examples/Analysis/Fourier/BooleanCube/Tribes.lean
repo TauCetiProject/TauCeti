@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Influence
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Data.Fintype.Pi
 
 /-!
 # The tribes functions
@@ -120,25 +121,19 @@ private lemma card_filter_forall_ne_eq_one (j : κ) :
   simp only [apply_ite card, card_univ, card_singleton, ZMod.card]
   simp [prod_ite_eq']
 
-/-- The number of points of the cube whose block `b` lies in `S b` for every `b`. -/
-private lemma card_filter_forall_mem (S : β → Finset (κ → ZMod 2)) :
-    #({x | ∀ b, (fun j ↦ x (b, j)) ∈ S b} : Finset (β × κ → ZMod 2)) = ∏ b, #(S b) := by
-  rw [← Fintype.card_piFinset]
-  exact card_equiv (Equiv.curry β κ (ZMod 2)) fun x ↦ by simp [Fintype.mem_piFinset]; rfl
-
 /-- `tribes` takes the value `1`, meaning that no block is all ones, on a fraction
 `(1 - 2⁻ʷ) ^ m` of the cube. -/
 theorem dens_tribes_eq_one :
     (({x | tribes x = 1} : Finset (β × κ → ZMod 2)).dens : ℝ) =
       (1 - (2 ^ Fintype.card κ : ℝ)⁻¹) ^ Fintype.card β := by
   have h : ({x | tribes x = 1} : Finset (β × κ → ZMod 2)) =
-      ({x | ∀ b, (fun j ↦ x (b, j)) ∈ ({y | ∃ j, y j ≠ 1} : Finset (κ → ZMod 2))} :
+      ({x | ∀ b, Function.curry x b ∈ ({y | ∃ j, y j ≠ 1} : Finset (κ → ZMod 2))} :
         Finset (β × κ → ZMod 2)) := by
     ext x
     simp
   have h1 : 1 ≤ 2 ^ Fintype.card κ := Nat.one_le_two_pow
-  rw [nnratCast_dens, h, card_filter_forall_mem, prod_const, card_univ, card_filter_exists_ne_one,
-    card_cube, Nat.cast_pow, Nat.cast_sub h1, pow_mul']
+  rw [nnratCast_dens, h, Fintype.card_filter_forall_curry_mem, prod_const, card_univ,
+    card_filter_exists_ne_one, card_cube, Nat.cast_pow, Nat.cast_sub h1, pow_mul']
   push_cast
   rw [← div_pow, sub_div, div_self (by positivity), one_div]
 
@@ -237,7 +232,7 @@ private lemma card_filter_tribes_ne (b : β) (j : κ) :
     if b' = b then ({y | ∀ j', j' ≠ j → y j' = 1} : Finset (κ → ZMod 2))
     else ({y | ∃ j', y j' ≠ 1} : Finset (κ → ZMod 2))
   have h : ({x | tribes x ≠ tribes (x + Pi.single (b, j) 1)} : Finset (β × κ → ZMod 2)) =
-      ({x | ∀ b', (fun j' ↦ x (b', j')) ∈ T b'} : Finset (β × κ → ZMod 2)) := by
+      ({x | ∀ b', Function.curry x b' ∈ T b'} : Finset (β × κ → ZMod 2)) := by
     ext x
     simp only [mem_filter, mem_univ, true_and, tribes_ne_tribes_add_single_iff, T]
     refine ⟨fun ⟨h₁, h₂⟩ b' ↦ ?_,
@@ -249,7 +244,7 @@ private lemma card_filter_tribes_ne (b : β) (j : κ) :
   have hT (b' : β) (hb' : b' ∈ ({b}ᶜ : Finset β)) :
       T b' = ({y | ∃ j', y j' ≠ 1} : Finset (κ → ZMod 2)) := by
     simp_all [T]
-  rw [h, card_filter_forall_mem, Fintype.prod_eq_mul_prod_compl b,
+  rw [h, Fintype.card_filter_forall_curry_mem, Fintype.prod_eq_mul_prod_compl b,
     prod_congr rfl fun b' hb' ↦ congrArg card (hT b' hb'), prod_const, card_compl,
     card_singleton, card_filter_exists_ne_one]
   simp [T, card_filter_forall_ne_eq_one]
