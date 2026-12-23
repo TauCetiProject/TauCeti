@@ -211,13 +211,10 @@ theorem IsGaltonWatson.cond_extinct_poissonMeasure {c : ℝ≥0}
   have hdual : poissonMeasure (c * q.toNNReal) = (poissonMeasure c).tilted fun k => t * k := by
     rw [poissonMeasure_tilted_mul, hfix]
   refine h.cond_extinct hq fun k => ?_
-  -- the scalar identity `q ^ k / q = q ^ (k - 1)`
-  have hpow : q ^ k / q = q ^ ((k : ℤ) - 1) := by
-    rw [zpow_sub_one₀ hq.ne', zpow_natCast, div_eq_mul_inv]
   -- the mass of `k` under the tilted law
   have hmass : (poissonMeasure (c * q.toNNReal)) {k} =
       ENNReal.ofReal (q ^ ((k : ℤ) - 1)) * poissonMeasure c {k} := by
-    rw [hdual, TauCeti.tilted_singleton, hZ, hexp, hpow]
+    rw [hdual, TauCeti.tilted_singleton, hZ, hexp, ← zpow_natCast_sub_one₀ hq.ne' k]
   rw [measureReal_def, hmass, ENNReal.toReal_mul, ENNReal.toReal_ofReal (zpow_nonneg hq.le _),
     ← measureReal_def]
 
