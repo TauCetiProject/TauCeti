@@ -61,8 +61,8 @@ continuous on the closure, which reduces the problem to convex data.
 
 ## Formalization provenance
 
-The finite-atomic-data argument using the maximal subsolution and gauge cones adapts
-G. Chazareix's SexionDasso formalization at revision `6b54877`:
+The finite-atomic-data argument adapts the maximal subsolution, gauge cones, and saturation
+by raising a supporting plane from G. Chazareix's SexionDasso formalization at revision `6b54877`:
 `RP3/Regularity/DirichletAtomicSubsolution.lean`, `RP3/Regularity/DirichletAtomicMaximal.lean`,
 and `RP3/Regularity/DirichletExistence.lean`. The source treats zero boundary values.
 
