@@ -29,12 +29,12 @@ family, subject to:
 
 A **new auxiliary prime** for the index `i` (`TauCeti.GaloisRep.IsNewAuxiliaryPrime`) is a prime `P`
 of prime norm, outside `J ∪ S₀` together with its conjugate and not containing the norm of `P₀`,
-with auxiliary prime data `(Q', φ', γ', χ')` relative to every set of places inside
-`(J ∖ {P₀}) ∪ {w ∣ ℓ}`, such that `χ' φ' = 0`, `χ v φ'` is `1` for `v = P₀` and `0` for the other
-`v ∈ J`, and `U i` holds at `φ'` and `(c φ')⁻¹`.
+with auxiliary prime data `(Q', φ', γ', χ')` relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}`, and so relative to
+every set of places inside it (`TauCeti.GaloisRep.IsAuxPrimeData.anti`), such that `χ' φ' = 0`,
+`χ v φ'` is `1` for `v = P₀` and `0` for the other `v ∈ J`, and `U i` holds at `φ'` and `(c φ')⁻¹`.
 
-The elements `φ v`, `γ v` and slopes `s v i` of a set of tied primes are the input of the tie
-relations `TauCeti.tieRelations`, which cut the tied Selmer modules out of
+For each index `i`, the elements `φ v`, `γ v` and the slopes `s v i` of a set of tied primes are the
+input of the tie relations `TauCeti.tieRelations`, which cut the tied Selmer modules out of
 `TauCeti.cocycleSelmerModule`.
 
 ## Main definitions
@@ -104,31 +104,29 @@ structure IsTiedPrimes [Zero O] (ℓ : ℕ) (S₀ : Set (HeightOneSpectrum (𝓞
   /-- The first prime has slope `0` for every index. -/
   slope_first : s P₀ = 0
   /-- No place of `S₀` and no prime of `J` other than `P₀` contains the norm of `P₀`. -/
-  natCard_notMem (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ S₀ ∨ v ∈ J ∧ v ≠ P₀) :
+  card_first_notMem (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ S₀ ∨ v ∈ J ∧ v ≠ P₀) :
     ((Nat.card (𝓞 E ⧸ P₀.asIdeal) : ℕ) : 𝓞 E) ∉ v.asIdeal
   /-- Where the slope of the index `i` at `v` is not zero, `U i` holds at `φ v` and at
   `(c (φ v))⁻¹`. -/
   U_of_slope_ne_zero (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) (i : ι) (hs : s v i ≠ 0) :
     U i (φ v) ∧ U i (c (φ v))⁻¹
 
-/-- A **new auxiliary prime** for the index `i` and the tied primes `J` with first prime `P₀`
-(their data `φ v` and `χ v`): a prime `P` of prime norm with auxiliary prime data
-`(Q', φ', γ', χ')` for `ℓ ^ N` relative to every set of places inside `(J ∖ {P₀}) ∪ {w ∣ ℓ}`, such
-that `P` and its conjugate lie outside `J ∪ S₀`, `P` does not contain the norm of `P₀`,
-`χ' φ' = 0`, `χ v φ'` is `1` for `v = P₀` and `0` for the other `v ∈ J`, and `U i` holds at `φ'`
-and at `(c φ')⁻¹`. -/
+/-- A **new auxiliary prime** for the index `i` and the tied primes `J` with first prime `P₀` and
+characters `χ v`: a prime `P` of prime norm with auxiliary prime data `(Q', φ', γ', χ')` for
+`ℓ ^ N` relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}`, such that `P` and its conjugate lie outside `J ∪ S₀`,
+`P` does not contain the norm of `P₀`, `χ' φ' = 0`, `χ v φ'` is `1` for `v = P₀` and `0` for the
+other `v ∈ J`, and `U i` holds at `φ'` and at `(c φ')⁻¹`. -/
 structure IsNewAuxiliaryPrime (ℓ : ℕ) (S₀ : Set (HeightOneSpectrum (𝓞 E)))
     (c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E)
     (U : ι → Field.absoluteGaloisGroup E → Prop) (N : ℕ) (P₀ : HeightOneSpectrum (𝓞 E))
     (J : Finset (HeightOneSpectrum (𝓞 E)))
-    (φ : HeightOneSpectrum (𝓞 E) → Field.absoluteGaloisGroup E)
     (χ : HeightOneSpectrum (𝓞 E) → Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N)))
     (i : ι) (P : HeightOneSpectrum (𝓞 E))
     (Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) [Q'.IsPrime]
     (φ' γ' : Field.absoluteGaloisGroup E)
     (χ' : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))) : Prop where
   /-- `P` has prime norm. -/
-  prime_natCard : (Nat.card (𝓞 E ⧸ P.asIdeal)).Prime
+  prime_card : (Nat.card (𝓞 E ⧸ P.asIdeal)).Prime
   /-- `P` is not in `J`. -/
   notMem : P ∉ J
   /-- The conjugate of `P` is not in `J`. -/
@@ -138,12 +136,10 @@ structure IsNewAuxiliaryPrime (ℓ : ℕ) (S₀ : Set (HeightOneSpectrum (𝓞 E
   /-- The conjugate of `P` is not in `S₀`. -/
   conjPlace_notMem_left : P.conjPlace ∉ S₀
   /-- `P` does not contain the norm of `P₀`. -/
-  natCard_notMem : ((Nat.card (𝓞 E ⧸ P₀.asIdeal) : ℕ) : 𝓞 E) ∉ P.asIdeal
-  /-- `(Q', φ', γ', χ')` are auxiliary prime data at `P` relative to every set of places inside
-  `(J ∖ {P₀}) ∪ {w ∣ ℓ}`. -/
-  isAuxPrimeData (T : Set (HeightOneSpectrum (𝓞 E)))
-    (hT : T ⊆ (↑J \ {P₀}) ∪ {w | (ℓ : 𝓞 E) ∈ w.asIdeal}) :
-    IsAuxPrimeData T P (ℓ ^ N) Q' φ' γ' χ'
+  card_first_notMem : ((Nat.card (𝓞 E ⧸ P₀.asIdeal) : ℕ) : 𝓞 E) ∉ P.asIdeal
+  /-- `(Q', φ', γ', χ')` are auxiliary prime data at `P` relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}`. -/
+  isAuxPrimeData :
+    IsAuxPrimeData ((↑J \ {P₀}) ∪ {w | (ℓ : 𝓞 E) ∈ w.asIdeal}) P (ℓ ^ N) Q' φ' γ' χ'
   /-- The character of `P` vanishes at its Frobenius element. -/
   apply_φ' : χ' φ' = 1
   /-- The character of `P₀` takes the value `1 ∈ ℤ/ℓ^N` at `φ'`. -/
@@ -170,26 +166,28 @@ theorem ne_first_of_slope_ne_zero (hJ : IsTiedPrimes ℓ S₀ c U W N P₀ J Q �
   rintro rfl
   exact hs (by rw [hJ.slope_first, Pi.zero_apply])
 
-/-- **A first tied prime.** A prime `P₀` with auxiliary prime data `(Q, φ, γ, χ)` for `ℓ ^ N`
-relative to the places above `ℓ`, forming an auxiliary set `{P₀}` for `S₀`, with `φ ∈ W` and with
-no place of `S₀` containing its norm, is a set of tied primes `{P₀}` with slope `0`. -/
-theorem singleton {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
-    {φ γ : Field.absoluteGaloisGroup E}
-    {χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))}
-    (hJ : IsAuxiliarySet S₀ {P₀})
-    (hdata : IsAuxPrimeData {w | (ℓ : 𝓞 E) ∈ w.asIdeal} P₀ (ℓ ^ N) Q φ γ χ) (hφ : φ ∈ W)
+/-- **A first tied prime.** Let `P₀` be a prime with auxiliary prime data `(Q P₀, φ P₀, γ P₀, χ P₀)`
+for `ℓ ^ N` relative to the places above `ℓ` and with slope `0`, forming an auxiliary set `{P₀}` for
+`S₀`, with `φ P₀ ∈ W` and with no place of `S₀` containing its norm. Then `{P₀}` is a set of tied
+primes. -/
+theorem singleton (hJ : IsAuxiliarySet S₀ {P₀})
+    (hdata : IsAuxPrimeData {w | (ℓ : 𝓞 E) ∈ w.asIdeal} P₀ (ℓ ^ N) (Q P₀) (φ P₀) (γ P₀) (χ P₀))
+    (hφ : φ P₀ ∈ W) (hs : s P₀ = 0)
     (hS₀ : ∀ v ∈ S₀, ((Nat.card (𝓞 E ⧸ P₀.asIdeal) : ℕ) : 𝓞 E) ∉ v.asIdeal) :
-    IsTiedPrimes ℓ S₀ c U W N P₀ {P₀} (fun _ ↦ Q) (fun _ ↦ φ) (fun _ ↦ γ) (fun _ ↦ χ)
-      (0 : HeightOneSpectrum (𝓞 E) → ι → O) where
+    IsTiedPrimes ℓ S₀ c U W N P₀ {P₀} Q φ γ χ s where
   isAuxiliarySet := hJ
   first_mem := Finset.mem_singleton_self P₀
-  isAuxPrimeData v hv := by rwa [Finset.mem_singleton.1 hv]
+  isAuxPrimeData v hv := by
+    obtain rfl := Finset.mem_singleton.1 hv
+    exact hdata
   apply_first v hv hne := absurd (Finset.mem_singleton.1 hv) hne
   apply_of_ne_first v hv hne := absurd (Finset.mem_singleton.1 hv) hne
   φ_first_mem := hφ
-  slope_first := rfl
-  natCard_notMem v hv := hv.elim (hS₀ v) fun h ↦ absurd (Finset.mem_singleton.1 h.1) h.2
-  U_of_slope_ne_zero _ _ _ hs := absurd rfl hs
+  slope_first := hs
+  card_first_notMem v hv := hv.elim (hS₀ v) fun h ↦ absurd (Finset.mem_singleton.1 h.1) h.2
+  U_of_slope_ne_zero v hv i hsv := by
+    obtain rfl := Finset.mem_singleton.1 hv
+    exact absurd (congrFun hs i) hsv
 
 /-- **Adding a new auxiliary prime to a set of tied primes.** Let `P` be a new auxiliary prime for
 the index `i`, with data `(Q', φ', γ', χ')`. Adding `P` with slopes `s'` that vanish away from `i`
@@ -199,56 +197,56 @@ theorem insert_of_isNewAuxiliaryPrime [DecidableEq (HeightOneSpectrum (𝓞 E))]
     {P : HeightOneSpectrum (𝓞 E)} {Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
     [Q'.IsPrime] {φ' γ' : Field.absoluteGaloisGroup E}
     {χ' : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))}
-    (hl : IsNewAuxiliaryPrime ℓ S₀ c U N P₀ J φ χ i P Q' φ' γ' χ')
+    (hl : IsNewAuxiliaryPrime ℓ S₀ c U N P₀ J χ i P Q' φ' γ' χ')
     (s' : ι → O) (hs' : ∀ j, s' j ≠ 0 → j = i) :
     IsTiedPrimes ℓ S₀ c U W N P₀ (insert P J) (Function.update Q P Q') (Function.update φ P φ')
       (Function.update γ P γ') (Function.update χ P χ') (Function.update s P s') := by
-  have hdata := hl.isAuxPrimeData {w | (ℓ : 𝓞 E) ∈ w.asIdeal} Set.subset_union_right
-  -- `χ'` comes from `U(1)` for `{v}`, so it is trivial on the decomposition group at `Q v`, which
-  -- contains the Frobenius element `φ v`
+  have hdata := hl.isAuxPrimeData.anti Set.subset_union_right
+  -- `χ'` comes from `U(1)` for a set containing `v`, so it is trivial on the decomposition group at
+  -- `Q v`, which contains the Frobenius element `φ v`
   have hχ (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) (hvP₀ : v ≠ P₀) : χ' (φ v) = 1 := by
     have hd := hp.isAuxPrimeData v hv
     have := hd.liesOver
-    have hT : {v} ⊆ (↑J \ {P₀}) ∪ {w | (ℓ : 𝓞 E) ∈ w.asIdeal} := fun w hw ↦ by
-      rw [Set.mem_singleton_iff.1 hw]
-      exact .inl ⟨hv, hvP₀⟩
-    exact (hl.isAuxPrimeData {v} hT).toIsFromU1.apply_eq_one_of_mem_decompositionGroup (.inl rfl)
-      hd.isArithFrob.mem_stabilizer
+    exact hl.isAuxPrimeData.toIsFromU1.apply_eq_one_of_mem_decompositionGroup
+      (.inl (.inl ⟨hv, hvP₀⟩)) hd.isArithFrob.mem_stabilizer
   have hP₀ : P₀ ≠ P := ne_of_mem_of_not_mem hp.first_mem hl.notMem
-  have hmem {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ insert P J) (hvP : v ≠ P) : v ∈ J := by
-    simpa [hvP] using hv
-  refine ⟨hp.isAuxiliarySet.insert hl.notMem_left hl.prime_natCard hl.conjPlace_notMem_left
+  refine ⟨hp.isAuxiliarySet.insert hl.notMem_left hl.prime_card hl.conjPlace_notMem_left
     hdata.conjPlace_ne hl.conjPlace_notMem, Finset.mem_insert_of_mem hp.first_mem,
     fun v hv ↦ ?_, fun v hv hvP₀ ↦ ?_, fun v hv hvP₀ w hw hwP₀ ↦ ?_, ?_, ?_,
     fun v hv ↦ ?_, fun v hv j hs ↦ ?_⟩
   · by_cases hvP : v = P
     · subst hvP; simpa using hdata
-    · simpa [Function.update_of_ne hvP] using hp.isAuxPrimeData v (hmem hv hvP)
+    · simpa [Function.update_of_ne hvP] using
+        hp.isAuxPrimeData v (Finset.mem_of_mem_insert_of_ne hv hvP)
   · rw [Function.update_of_ne hP₀]
     by_cases hvP : v = P
     · subst hvP; simpa using hl.apply_first
-    · simpa [Function.update_of_ne hvP] using hp.apply_first v (hmem hv hvP) hvP₀
+    · simpa [Function.update_of_ne hvP] using
+        hp.apply_first v (Finset.mem_of_mem_insert_of_ne hv hvP) hvP₀
   · by_cases hvP : v = P <;> by_cases hwP : w = P
     · subst hvP hwP; simpa using hl.apply_φ'
     · subst hvP
-      simpa [Function.update_of_ne hwP] using hl.apply_of_ne_first w (hmem hw hwP) hwP₀
-    · subst hwP; simpa [Function.update_of_ne hvP] using hχ v (hmem hv hvP) hvP₀
+      simpa [Function.update_of_ne hwP] using
+        hl.apply_of_ne_first w (Finset.mem_of_mem_insert_of_ne hw hwP) hwP₀
+    · subst hwP
+      simpa [Function.update_of_ne hvP] using hχ v (Finset.mem_of_mem_insert_of_ne hv hvP) hvP₀
     · simpa [Function.update_of_ne hvP, Function.update_of_ne hwP] using
-        hp.apply_of_ne_first v (hmem hv hvP) hvP₀ w (hmem hw hwP) hwP₀
+        hp.apply_of_ne_first v (Finset.mem_of_mem_insert_of_ne hv hvP) hvP₀ w
+          (Finset.mem_of_mem_insert_of_ne hw hwP) hwP₀
   · simpa [Function.update_of_ne hP₀] using hp.φ_first_mem
   · simpa [Function.update_of_ne hP₀] using hp.slope_first
   · by_cases hvP : v = P
-    · subst hvP; exact hl.natCard_notMem
-    · refine hp.natCard_notMem v ?_
+    · subst hvP; exact hl.card_first_notMem
+    · refine hp.card_first_notMem v ?_
       rcases hv with hv | ⟨hv, hv₀⟩
-      exacts [.inl hv, .inr ⟨hmem hv hvP, hv₀⟩]
+      exacts [.inl hv, .inr ⟨Finset.mem_of_mem_insert_of_ne hv hvP, hv₀⟩]
   · by_cases hvP : v = P
     · subst hvP
       simp only [Function.update_self] at hs ⊢
       obtain rfl := hs' j hs
       exact hl.U_φ'
     · simp only [Function.update_of_ne hvP] at hs ⊢
-      exact hp.U_of_slope_ne_zero v (hmem hv hvP) j hs
+      exact hp.U_of_slope_ne_zero v (Finset.mem_of_mem_insert_of_ne hv hvP) j hs
 
 end IsTiedPrimes
 

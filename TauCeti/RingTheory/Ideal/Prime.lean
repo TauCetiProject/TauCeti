@@ -22,9 +22,7 @@ namespace Ideal
 /-- Updating a family of prime ideals at one point by a prime ideal gives prime ideals. -/
 instance isPrime_update {V R : Type*} [Semiring R] [DecidableEq V] (Q : V → Ideal R)
     [∀ v, (Q v).IsPrime] (P : V) (Q' : Ideal R) [Q'.IsPrime] (v : V) :
-    (Function.update Q P Q' v).IsPrime := by
-  by_cases h : v = P
-  · rw [h, Function.update_self]; infer_instance
-  · rw [Function.update_of_ne h]; infer_instance
+    (Function.update Q P Q' v).IsPrime :=
+  (Function.forall_update_iff Q fun _ I ↦ I.IsPrime).2 ⟨inferInstance, fun _ _ ↦ inferInstance⟩ v
 
 end Ideal

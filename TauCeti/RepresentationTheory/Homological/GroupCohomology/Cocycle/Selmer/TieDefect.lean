@@ -34,9 +34,9 @@ coefficients `(O ⧸ (a)) ^ n` and `T i` given by square matrices `M i`, combini
 `Matrix.length_ker_le_addVal_det` bounds this colength by `∑ i, addVal O (M i).det`.
 
 For a group `G` with an endomorphism `c` (conjugation by a complex conjugation in the arithmetic
-application), families `γ, φ : I → G` and slopes `s : I → ι → O`, the **tie relations**
-`TauCeti.tieRelations A c J' γ φ s i` of the index `i` at a finite set `J' ⊆ I` are the relations
-`z (γ v) = s v i • z (φ v)` and `z (c (γ v))⁻¹ = s v i • z (c (φ v))⁻¹` for `v ∈ J'`.
+application), families `γ, φ : I → G` and slopes `s : I → O`, the **tie relations**
+`TauCeti.tieRelations A c J' γ φ s` at a finite set `J' ⊆ I` are the relations
+`z (γ v) = s v • z (φ v)` and `z (c (γ v))⁻¹ = s v • z (c (φ v))⁻¹` for `v ∈ J'`.
 
 ## Main definitions
 
@@ -150,75 +150,75 @@ end SelmerMembership
 
 section TieRelations
 
-variable {ι G I O : Type*} [Group G] [CommSemiring O]
+variable {G I O : Type*} [Group G] [CommSemiring O]
 
-/-- The **tie relations** of the index `i` at the members of `J'`: for `v ∈ J'` the relations
-`z (γ v) = s v i • z (φ v)` and `z (c (γ v))⁻¹ = s v i • z (c (φ v))⁻¹` on cocycles `z`, as
+/-- The **tie relations** at the members of `J'`: for `v ∈ J'` the relations
+`z (γ v) = s v • z (φ v)` and `z (c (γ v))⁻¹ = s v • z (c (φ v))⁻¹` on cocycles `z`, as
 `TauCeti.cocycleTieRelation`s with coefficients in `A`. -/
 def tieRelations (A : Type*) [Ring A] [Algebra O A] (c : G →* G) (J' : Finset I) (γ φ : I → G)
-    (s : I → ι → O) (i : ι) : Set (G →₀ A) :=
-  {R | ∃ v ∈ J', R = cocycleTieRelation A (γ v) (φ v) (s v i) ∨
-    R = cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i)}
+    (s : I → O) : Set (G →₀ A) :=
+  {R | ∃ v ∈ J', R = cocycleTieRelation A (γ v) (φ v) (s v) ∨
+    R = cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v)}
 
 variable {A : Type*} [Ring A] [Algebra O A] {c : G →* G} {J' : Finset I} {γ φ : I → G}
-  {s : I → ι → O} {i : ι}
+  {s : I → O}
 
 /-- Membership in the tie relations: a tie relation at `v ∈ J'` or at its conjugate. -/
 theorem mem_tieRelations_iff {R : G →₀ A} :
-    R ∈ tieRelations A c J' γ φ s i ↔ ∃ v ∈ J', R = cocycleTieRelation A (γ v) (φ v) (s v i) ∨
-      R = cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i) :=
+    R ∈ tieRelations A c J' γ φ s ↔ ∃ v ∈ J', R = cocycleTieRelation A (γ v) (φ v) (s v) ∨
+      R = cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v) :=
   Iff.rfl
 
 /-- The tie relation at `v ∈ J'` is a tie relation. -/
 theorem cocycleTieRelation_mem_tieRelations {v : I} (hv : v ∈ J') :
-    cocycleTieRelation A (γ v) (φ v) (s v i) ∈ tieRelations A c J' γ φ s i :=
+    cocycleTieRelation A (γ v) (φ v) (s v) ∈ tieRelations A c J' γ φ s :=
   ⟨v, hv, .inl rfl⟩
 
 /-- The tie relation at the conjugate of `v ∈ J'` is a tie relation. -/
 theorem cocycleTieRelation_inv_mem_tieRelations {v : I} (hv : v ∈ J') :
-    cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i) ∈ tieRelations A c J' γ φ s i :=
+    cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v) ∈ tieRelations A c J' γ φ s :=
   ⟨v, hv, .inr rfl⟩
 
 /-- The tie relations grow with the set of indices. -/
 theorem tieRelations_mono {J'' : Finset I} (h : J' ⊆ J'') :
-    tieRelations A c J' γ φ s i ⊆ tieRelations A c J'' γ φ s i :=
+    tieRelations A c J' γ φ s ⊆ tieRelations A c J'' γ φ s :=
   fun _ ⟨v, hv, hR⟩ ↦ ⟨v, h hv, hR⟩
 
 /-- There are no tie relations at the empty set. -/
 @[simp]
-theorem tieRelations_empty : tieRelations A c ∅ γ φ s i = ∅ := by
+theorem tieRelations_empty : tieRelations A c ∅ γ φ s = ∅ := by
   ext R
   simp [mem_tieRelations_iff]
 
 /-- The tie relations at `insert v J'` are the two relations at `v` and those at `J'`. -/
 theorem tieRelations_insert [DecidableEq I] (v : I) :
-    tieRelations A c (insert v J') γ φ s i =
-      {cocycleTieRelation A (γ v) (φ v) (s v i),
-        cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i)} ∪ tieRelations A c J' γ φ s i := by
+    tieRelations A c (insert v J') γ φ s =
+      {cocycleTieRelation A (γ v) (φ v) (s v),
+        cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v)} ∪ tieRelations A c J' γ φ s := by
   ext R
   simp [mem_tieRelations_iff]
 
-/-- The tie relations at `J'` depend only on the elements and the slopes of the index `i` at the
-members of `J'`. -/
-theorem tieRelations_congr {γ' φ' : I → G} {s' : I → ι → O} (hγ : ∀ v ∈ J', γ v = γ' v)
-    (hφ : ∀ v ∈ J', φ v = φ' v) (hs : ∀ v ∈ J', s v i = s' v i) :
-    tieRelations A c J' γ φ s i = tieRelations A c J' γ' φ' s' i := by
+/-- The tie relations at `J'` depend only on the elements and the slopes at the members of
+`J'`. -/
+theorem tieRelations_congr {γ' φ' : I → G} {s' : I → O} (hγ : ∀ v ∈ J', γ v = γ' v)
+    (hφ : ∀ v ∈ J', φ v = φ' v) (hs : ∀ v ∈ J', s v = s' v) :
+    tieRelations A c J' γ φ s = tieRelations A c J' γ' φ' s' := by
   ext R
   simp only [mem_tieRelations_iff]
   exact exists_congr fun v ↦ and_congr_right fun hv ↦ by rw [hγ v hv, hφ v hv, hs v hv]
 
 /-- A function `z : G → V` lies in the cocycle Selmer module with the tie relations at `J'` adjoined
 if and only if it lies in the original cocycle Selmer module and satisfies
-`z (γ v) = s v i • z (φ v)` and `z (c (γ v))⁻¹ = s v i • z (c (φ v))⁻¹` for every `v ∈ J'`. -/
+`z (γ v) = s v • z (φ v)` and `z (c (γ v))⁻¹ = s v • z (c (φ v))⁻¹` for every `v ∈ J'`. -/
 theorem mem_cocycleSelmerModule_union_tieRelations_iff {V : Type*} [TopologicalSpace G]
     [AddCommMonoid V] [Module O V] [Module A V] [IsScalarTower O A V] {ρ : G → A} {X : Set G}
     {L : Set (G →₀ A)} {z : G → V} :
-    z ∈ cocycleSelmerModule O V ρ X (L ∪ tieRelations A c J' γ φ s i) ↔
-      z ∈ cocycleSelmerModule O V ρ X L ∧ ∀ v ∈ J', z (γ v) = s v i • z (φ v) ∧
-        z (c (γ v))⁻¹ = s v i • z (c (φ v))⁻¹ := by
-  have h : tieRelations A c J' γ φ s i =
-      (Set.range fun v : J' ↦ cocycleTieRelation A (γ v) (φ v) (s v i)) ∪
-        Set.range fun v : J' ↦ cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v i) := by
+    z ∈ cocycleSelmerModule O V ρ X (L ∪ tieRelations A c J' γ φ s) ↔
+      z ∈ cocycleSelmerModule O V ρ X L ∧ ∀ v ∈ J', z (γ v) = s v • z (φ v) ∧
+        z (c (γ v))⁻¹ = s v • z (c (φ v))⁻¹ := by
+  have h : tieRelations A c J' γ φ s =
+      (Set.range fun v : J' ↦ cocycleTieRelation A (γ v) (φ v) (s v)) ∪
+        Set.range fun v : J' ↦ cocycleTieRelation A (c (γ v))⁻¹ (c (φ v))⁻¹ (s v) := by
     ext R
     simp [mem_tieRelations_iff, and_or_left, exists_or, eq_comm]
   rw [h, ← Set.union_assoc, mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff,
