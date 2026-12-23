@@ -34,7 +34,12 @@ the empty set is the whole space by its universal definition.
 * `PointedCone.recessionCone_coe`: the recession cone of a pointed cone is itself.
 * `PointedCone.mem_iff_forall_linear_nonpos`: a cone cut out by affine inequalities is cut out by
   their linear parts.
+* `Convex.mem_recessionCone_iff_forall_add_mem`: for a convex set, preservation under the single
+  translation by `v` is enough.
 * `Set.isClosed_recessionCone`: closed sets have closed recession cones.
+* `Set.mem_asymptoticCone_of_forall_add_smul_mem`: the direction of a ray in a set is asymptotic.
+* `Convex.mem_recessionCone_iff_of_mem`: for a closed convex set, one ray in the direction `v` is
+  enough.
 * `Convex.recessionCone_eq_asymptoticCone`: agreement with asymptotic directions for
   nonempty closed convex sets.
 * `AffineMap.eventually_mem_atBot_iff`: the backward-ray eventual-membership criterion.
@@ -170,6 +175,29 @@ theorem recessionCone_setOf_forall_eq (g : ι → (V →ᵃ[R] R))
 
 end Inequalities
 
+section Archimedean
+
+variable {R V : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Archimedean R]
+  [AddCommGroup V] [Module R V]
+
+/-- A vector is a recession direction of a convex set as soon as the translation by that vector
+preserves the set. No closedness assumption is needed. -/
+theorem _root_.Convex.mem_recessionCone_iff_forall_add_mem {P : Set V} (hP : Convex R P) {v : V} :
+    v ∈ recessionCone R P ↔ ∀ x ∈ P, x + v ∈ P := by
+  refine ⟨fun h x hx ↦ by simpa using mem_recessionCone.1 h x hx 1 zero_le_one, fun h ↦ ?_⟩
+  refine mem_recessionCone.2 fun x hx t ht ↦ ?_
+  have hn (n : ℕ) : x + (n : R) • v ∈ P := by
+    induction n with
+    | zero => simpa using hx
+    | succ n ih => simpa [add_smul, ← add_assoc] using h _ ih
+  -- The point `x + t • v` lies on the segment from `x` to `x + n • v` for a natural `n > t`.
+  obtain ⟨n, hn'⟩ := exists_nat_gt t
+  have hn₀ : (0 : R) < n := ht.trans_lt hn'
+  have h' := hP.add_smul_mem hx (hn n) ⟨div_nonneg ht hn₀.le, (div_le_one hn₀).2 hn'.le⟩
+  rwa [smul_smul, div_mul_cancel₀ t hn₀.ne'] at h'
+
+end Archimedean
+
 section Topology
 
 variable {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
@@ -197,6 +225,15 @@ open Filter
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
 
+/-- A set containing a ray in the direction `v` has `v` as an asymptotic direction. -/
+theorem mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
+    (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P := by
+  rw [mem_asymptoticCone_iff]
+  refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
+    |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  simpa [vadd_eq_add, add_comm] using h t ht
+
 /-- For a nonempty closed convex set, recession and asymptotic directions coincide. -/
 theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
     (hconvex : Convex ℝ P) (hclosed : IsClosed P) (hne : P.Nonempty) :
@@ -205,16 +242,21 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
   constructor
   · intro hv
     obtain ⟨p, hp⟩ := hne
-    rw [mem_asymptoticCone_iff]
-    refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
-      |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    simpa [vadd_eq_add, add_comm] using (mem_recessionCone.mp hv) p hp t ht
+    exact mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.mp hv p hp)
   · intro hv
     rw [SetLike.mem_coe, mem_recessionCone]
     intro p hp t ht
     simpa [vadd_eq_add, add_comm] using
       hconvex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hclosed ht hv hp
+
+/-- A vector is a recession direction of a closed convex set as soon as the set contains one ray in
+the direction of that vector. -/
+theorem _root_.Convex.mem_recessionCone_iff_of_mem {P : Set V} (hconvex : Convex ℝ P)
+    (hclosed : IsClosed P) {p v : V} (hp : p ∈ P) :
+    v ∈ recessionCone ℝ P ↔ ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P := by
+  refine ⟨fun h ↦ mem_recessionCone.1 h p hp, fun h ↦ ?_⟩
+  rw [← SetLike.mem_coe, hconvex.recessionCone_eq_asymptoticCone hclosed ⟨p, hp⟩]
+  exact mem_asymptoticCone_of_forall_add_smul_mem h
 
 end Asymptotic
 
