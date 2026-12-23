@@ -76,10 +76,10 @@ namespace LinearMap
 variable {L N : Type*} [Field L] [AddCommGroup N] [Module L N] {σ : L →+* L} {Φ : N →ₛₗ[σ] N}
   {v : Valuation L ℤᵐ⁰} {π : L} {n : ℕ} {ν : Fin n → ℚ}
 
-/-- **A flag in general position to all stable subspaces.** Let `Φ` have Newton slopes, and
-for every `m` let some element of `L` have `m` distinct iterates under `σ`. Then `N` has a basis `f`
-such that the `k`-dimensional member of the flag of `f` meets every `Φ`-stable subspace `W` with
-`k + dim W ≤ n` only in zero. -/
+/-- **A flag in general position to all stable subspaces.** Let `Φ` have Newton slopes
+with respect to some `π ≠ 0`, and for every `m` let some element of `L` have `m` distinct iterates
+under `σ`. Then `N` has a basis `f` such that the `k`-dimensional member of the flag of `f` meets
+every `Φ`-stable subspace `W` with `k + dim W ≤ n` only in zero. -/
 theorem HasNewtonSlopes.exists_basis_forall_disjoint_flag (hπ : π ≠ 0)
     (hσ : ∀ m, ∃ c, Set.InjOn (fun j ↦ σ^[j] c) (Set.Iio m)) (h : Φ.HasNewtonSlopes π ν) :
     ∃ f : Basis (Fin n) L N, ∀ W : Submodule L N, (∀ x ∈ W, Φ x ∈ W) →
@@ -103,8 +103,9 @@ section
 
 variable [FiniteDimensional L N]
 
-/-- The Newton number of a stable subspace of dimension `r` is at least the sum of the `r` smallest
-Newton slopes. -/
+/-- Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect
+to an element `π` of additive valuation `1`. Then the Newton number of a `Φ`-stable subspace of
+dimension `r` is at least the sum of the `r` smallest slopes. -/
 theorem HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π = WithZero.exp (-1)) (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν)
     {W : Submodule L N} (hW : ∀ x ∈ W, Φ x ∈ W) :
@@ -118,7 +119,8 @@ theorem HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict (hv : ∀ x, 
     ← sum_add_sum_compl s.toFinset ν, ← sum_subtype s.toFinset (fun _ ↦ Set.mem_toFinset) ν]
   exact add_le_add_right (hν.sum_le_prefixSum _) _
 
-/-- **The part of small slopes.** Let the Newton slopes `ν` of `Φ` drop strictly at `m`, that is,
+/-- **The part of small slopes.** Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes
+`ν` with respect to an element `π` of additive valuation `1`. Let `ν` drop strictly at `m`, that is,
 `ν j < ν i` for all `i < m ≤ j`. Then `N` has a `Φ`-stable subspace of dimension `n - m`
 whose Newton number is the sum of the slopes `ν j` with `m ≤ j`. -/
 theorem HasNewtonSlopes.exists_submodule_newtonNumber_restrict_eq (hv : ∀ x, v (σ x) = v x)
@@ -129,7 +131,7 @@ theorem HasNewtonSlopes.exists_submodule_newtonNumber_restrict_eq (hv : ∀ x, v
   classical
   have hπ : π ≠ 0 := v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)
   have hvπ1 : v π ≠ 1 := by simp [hvπ, ← WithZero.exp_zero]
-  obtain ⟨W, hW, hs⟩ := h.exists_restrict hv hπ hvπ1 (s := {j | m ≤ j.val})
+  obtain ⟨W, hW, hs⟩ := h.exists_submodule_restrict hv hπ hvπ1 (s := {j | m ≤ j.val})
     fun i hi j hj ↦ (hm i j (not_le.1 hi) hj).ne'
   obtain ⟨b, -⟩ := hasNewtonSlopes_iff.1 hs
   refine ⟨W, hW, ?_, ?_⟩
@@ -141,9 +143,9 @@ theorem HasNewtonSlopes.exists_submodule_newtonNumber_restrict_eq (hv : ∀ x, v
 
 variable {K : Type*} [Field K] [Algebra L K] {w : Fin n → ℤ}
 
-/-- **Necessity.** Let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect to an element `π` of
-additive valuation `1`. If a filtration of type `w₀ ≥ ⋯ ≥ wₙ₋₁` is weakly admissible,
-then `ν ≼ w`. -/
+/-- **Necessity.** Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes
+`ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect to an element `π` of additive valuation `1`. If a filtration of type
+`w₀ ≥ ⋯ ≥ wₙ₋₁` is weakly admissible, then `ν ≼ w`. -/
 theorem IsWeaklyAdmissible.dominates (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π = WithZero.exp (-1)) (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν)
     (hw : Antitone w) {Fil : ℤ → Submodule K (K ⊗[L] N)} (hFil : HasFiltrationType Fil w)
@@ -156,12 +158,15 @@ theorem IsWeaklyAdmissible.dominates (hv : ∀ x, v (σ x) = v x)
   obtain ⟨W, hW, hdim, ht⟩ := h.exists_submodule_newtonNumber_restrict_eq hv hvπ hm
   have hinj : Injective (W.subtype.baseChange K) :=
     (baseChange_injective_iff L W).2 W.injective_subtype
+  have hlen : prefixSum (n - finrank K (K ⊗[L] W)) w = prefixSum m w := by
+    rw [finrank_baseChange, hdim, Nat.sub_sub_eq_min, min_comm, prefixSum_min]
   have hle := (hFil.sum_sub_prefixSum_le_hodgeNumber_comap hw hinj).trans
     (hadm.hodgeNumber_comap_le W hW)
-  have hcast : ((prefixSum m w : ℤ) : ℚ) = prefixSum m fun i ↦ (w i : ℚ) :=
-    map_prefixSum (Int.castRingHom ℚ) m w
-  rwa [← Int.cast_le (R := ℚ), ht, finrank_baseChange, hdim, Nat.sub_sub_eq_min, min_comm,
-    prefixSum_min, Int.cast_sub, Int.cast_sum, hsum, hcast, sub_le_sub_iff_left] at hle
+  rw [hlen] at hle
+  have hle' : ∑ i, (w i : ℚ) - prefixSum m (fun i ↦ (w i : ℚ)) ≤
+      (Φ.restrict hW).newtonNumber v := by
+    exact_mod_cast hle
+  linarith
 
 /-- **Sufficiency.** The filtration consists of members of one flag of `N` in general position to
 all `Φ`-stable subspaces. -/
@@ -191,14 +196,14 @@ private theorem HasNewtonSlopes.exists_isWeaklyAdmissible (hv : ∀ x, v (σ x) 
         finrank_eq_card_basis f, Fintype.card_fin]
     · rw [← Submodule.baseChange, f.flag_baseChange K k, disjoint_iff,
         ← Submodule.baseChange_inf_of_flat, (hf W hW k hk.le).eq_bot, Submodule.baseChange_bot]
-  have hcast : ((prefixSum (n - finrank L W) w : ℤ) : ℚ) =
-      prefixSum (n - finrank L W) fun i ↦ (w i : ℚ) :=
-    map_prefixSum (Int.castRingHom ℚ) _ w
+  have hle : ∑ i, (w i : ℚ) - prefixSum (n - finrank L W) (fun i ↦ (w i : ℚ)) ≤
+      (Φ.restrict hW).newtonNumber v := by
+    rw [hsum]
+    exact (sub_le_sub_left (hdom _) _).trans
+      (h.sum_sub_prefixSum_le_newtonNumber_restrict hv hvπ hν hW)
   rw [hFil.hodgeNumber_comap_eq hw hinj hcompl fun i ↦
-      (le_total _ _).imp (fun h ↦ g.flag_mono h) fun h ↦ g.flag_mono h,
-    ← Int.cast_le (R := ℚ), finrank_baseChange, Int.cast_sub, Int.cast_sum, hsum, hcast]
-  exact (sub_le_sub_left (hdom _) _).trans
-    (h.sum_sub_prefixSum_le_newtonNumber_restrict hv hvπ hν hW)
+    (le_total _ _).imp (fun h ↦ g.flag_mono h) fun h ↦ g.flag_mono h, finrank_baseChange]
+  exact_mod_cast hle
 
 /-- **Existence of weakly admissible filtrations.** Let `σ` be an endomorphism of the field `L`
 preserving a discrete valuation `v`, let `π` have additive valuation `1`, and for every `m` let some

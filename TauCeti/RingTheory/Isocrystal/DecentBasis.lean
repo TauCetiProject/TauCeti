@@ -149,9 +149,8 @@ theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
 /-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
-`Φ ^ r x = d • x`, where
-`v d = v π ^ c`, has no coordinate at a basis vector `e i` on which `Φ ^ r` acts by a power
-`π ^ a i` with `a i ≠ c`. -/
+`Φ ^ r x = d • x`, where `v d = v π ^ c`, has no coordinate at a basis vector `e i` on which
+`Φ ^ r` acts by a power `π ^ a i` with `a i ≠ c`. -/
 theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {d : L}
     (hd : v d = v π ^ c) {x : V} (hx : Φ^[r] x = d • x) {i : ι} (hi : a i ≠ c) :

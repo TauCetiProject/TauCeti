@@ -50,8 +50,8 @@ sequence `0 → N' → N → N ⧸ N' → 0` to a short exact sequence of `ℚ_{
   basis whose coordinate functionals are coordinates of `e`.
 * `LinearMap.HasNewtonSlopes.exists_set_restrict`: the Newton slopes of a `Φ`-stable subspace are
   a subfamily of those of `N`.
-* `LinearMap.HasNewtonSlopes.exists_restrict`: conversely, a subfamily with no slope in common with
-  its complement is the family of Newton slopes of a `Φ`-stable subspace.
+* `LinearMap.HasNewtonSlopes.exists_submodule_restrict`: conversely, a subfamily with no
+  slope in common with its complement is the family of Newton slopes of a `Φ`-stable subspace.
 * `LinearMap.HasNewtonSlopes.exists_basis_forall_isDefinedOver`: in the coordinates of one basis,
   all subspaces stable under a certain `Φ ^ r` are defined over the fixed field of `σ ^ r`.
 * `LinearMap.span_inf_decentFiber_eq`: a subspace stable under `Φ ^ r` is the `L`-span of its
@@ -162,7 +162,7 @@ theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ 
 /-- **Stable subspaces with prescribed slopes.** Let `π ≠ 0`, let `σ` preserve a valuation `v` with
 `v π ≠ 1`, and let `Φ` have Newton slopes `t`. If no slope `t i` with `i ∉ s` equals a slope `t j`
 with `j ∈ s`, then some `Φ`-stable subspace has Newton slopes `t j` for `j ∈ s`. -/
-theorem HasNewtonSlopes.exists_restrict {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+theorem HasNewtonSlopes.exists_submodule_restrict {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
     {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) {t : ι → ℚ}
     (h : Φ.HasNewtonSlopes π t) {s : Set ι} (hs : ∀ i ∉ s, ∀ j ∈ s, t i ≠ t j) :
     ∃ (W : Submodule L N) (hW : ∀ x ∈ W, Φ x ∈ W),

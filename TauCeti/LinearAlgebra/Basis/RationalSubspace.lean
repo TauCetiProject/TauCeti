@@ -108,7 +108,10 @@ theorem exists_basis_forall_disjoint_flag (e : Basis (Fin n) L N) {x : L}
     rw [Matrix.det_transpose, isUnit_iff_ne_zero]
     simpa [A] using Matrix.det_of_pow_mul_map_ne_zero hx
       (B := (1 : Matrix (Fin n) (Fin n) F)) (g := id) (by simp)
-  refine ⟨e.map (Matrix.toLinearEquiv e Aᵀ hA), fun W hW k hk ↦ ?_⟩
+  let f := e.map (Matrix.toLinearEquiv e Aᵀ hA)
+  have hf (b l : Fin n) : e.repr (f b) l = x ^ ((l : ℕ) * n ^ (b : ℕ)) := by
+    simp [f, A, Matrix.toLinearEquiv_apply, Matrix.toLin_self, Finsupp.single_apply]
+  refine ⟨f, fun W hW k hk ↦ ?_⟩
   obtain ⟨B, g, hB, hBW⟩ := e.exists_matrix_forall_sum_mul_repr_eq_zero hW hk
   have hdet := Matrix.det_of_pow_mul_map_ne_zero (hli k.is_le) (B := B) (g := g) (by simp [hB])
   rw [Submodule.disjoint_def]
@@ -118,13 +121,13 @@ theorem exists_basis_forall_disjoint_flag (e : Basis (Fin n) L N) {x : L}
   -- The forms cutting out `W` give a linear system for the coefficients `d`, which is regular.
   have hd : d = 0 := by
     refine Matrix.eq_zero_of_vecMul_eq_zero hdet (funext fun i ↦ ?_)
+    have hrepr (l : Fin n) : e.repr (∑ b, d b • f (Fin.castLE k.is_le b)) l =
+        ∑ b, d b * x ^ ((l : ℕ) * n ^ (b : ℕ)) := by
+      simp [hf]
     rw [Pi.zero_apply, ← hBW _ hyW i]
-    simp only [Matrix.vecMul, dotProduct, Matrix.mul_apply, Matrix.of_apply, Matrix.map_apply,
-      map_apply, Matrix.toLinearEquiv_apply, Matrix.toLin_self, Matrix.transpose_apply, map_sum,
-      map_smul, sum_apply, smul_apply, smul_eq_mul, e.repr_self_apply, mul_ite,
-      mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.mul_sum,
-      Finset.sum_mul, A]
-    exact Finset.sum_comm.trans (by simp [mul_assoc])
+    simp_rw [hrepr, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    simp [Matrix.vecMul, dotProduct, Matrix.mul_apply, Finset.mul_sum, mul_assoc]
   simp [hd]
 
 end Module.Basis

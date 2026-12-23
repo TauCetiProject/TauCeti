@@ -78,19 +78,19 @@ noncomputable def newtonNumber (Φ : N →ₛₗ[σ] N) : ℤ :=
 variable {v} (hv : ∀ x, v (σ x) = v x)
 include hv
 
-/-- The Newton number can be computed in every basis. -/
+/-- If `σ` preserves the valuation `v`, the Newton number can be computed in every basis. -/
 theorem newtonNumber_eq_neg_log {ι : Type*} [Fintype ι] [DecidableEq ι] (Φ : N →ₛₗ[σ] N)
     (e : Basis ι L N) :
     Φ.newtonNumber v = -WithZero.log (v (e.toMatrix (Φ ∘ e)).det) := by
   rw [newtonNumber, v.map_det_toMatrix_eq hv _ e (.refl L N) fun _ ↦ rfl]
 
-/-- Isomorphic semilinear maps have the same Newton number. -/
+/-- If `σ` preserves the valuation `v`, isomorphic semilinear maps have the same Newton number. -/
 theorem newtonNumber_congr {Φ : N →ₛₗ[σ] N} {Ψ : N' →ₛₗ[σ] N'} (g : N ≃ₗ[L] N')
     (hg : ∀ x, g (Φ x) = Ψ (g x)) : Φ.newtonNumber v = Ψ.newtonNumber v := by
   rw [newtonNumber, newtonNumber, v.map_det_toMatrix_eq hv _ (finBasis L N') g hg]
 
-/-- **The Newton number is the sum of the Newton slopes.** Here `π` is an element of `L` with
-additive valuation `1`. -/
+/-- **The Newton number is the sum of the Newton slopes.** Here `σ` preserves the valuation `v`, and
+the slopes are taken with respect to an element `π` of `L` with additive valuation `1`. -/
 theorem HasNewtonSlopes.newtonNumber_eq_sum {π : L} (hvπ : v π = WithZero.exp (-1)) {ι : Type*}
     [Fintype ι] {Φ : N →ₛₗ[σ] N} {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) :
     (Φ.newtonNumber v : ℚ) = ∑ i, s i := by
@@ -128,7 +128,8 @@ structure IsWeaklyAdmissible (Φ : N →ₛₗ[σ] N) (Fil : ℤ → Submodule K
 
 variable [FiniteDimensional L N'] {v}
 
-/-- Weak admissibility is preserved by isomorphisms of semilinear maps. -/
+/-- If `σ` preserves the valuation `v`, weak admissibility is preserved by isomorphisms of
+semilinear maps. -/
 theorem IsWeaklyAdmissible.comap_linearEquiv (hv : ∀ x, v (σ x) = v x) {Φ : N →ₛₗ[σ] N}
     {Ψ : N' →ₛₗ[σ] N'} {Fil : ℤ → Submodule K (K ⊗[L] N')} (h : Ψ.IsWeaklyAdmissible v Fil)
     (g : N ≃ₗ[L] N') (hg : ∀ x, g (Φ x) = Ψ (g x)) :
