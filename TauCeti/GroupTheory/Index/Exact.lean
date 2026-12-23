@@ -46,11 +46,8 @@ homomorphisms of any type, in the form in which a long exact cohomology sequence
   cohomology sequence cut off by a vanishing `H³`.
 * `MonoidHom.card_mul_card_mul_card_of_exact`: the six-term alternating identity
   `|A₀| * |A₂| * |A₄| = |A₁| * |A₃| * |A₅|`, the nine-term one padded with trivial groups.
-* `MonoidHom.natCard_eq_natCard_ker_mul_natCard_mul_natCard_range`:
+* `MonoidHom.card_eq_card_ker_mul_card_mul_card_range`:
   `|T| = |ker p| * |D| * |range r|` for `r : T → J` and a surjection `p : ker r → D`.
-* `MonoidHom.natCard_pow_succ_eq_natCard_mul_natCard_range_mul_natCard_ker`:
-  `|A| ^ (|ι| + 1) = |H| * |range d| * |ker j|` for `d : A → B` and a surjection
-  `j : (ι → A) × ker d → H`.
 -/
 
 public section
@@ -130,26 +127,13 @@ theorem card_mul_card_mul_card_of_exact (f₀ : A₀ →* A₁) (f₁ : A₁ →
 
 /-- **Orders along a map and a surjection from its kernel**: for `r : T →* J` and a surjection
 `p : ker r →* D`, `|T| = |ker p| * |D| * |range r|`. -/
-@[to_additive natCard_eq_natCard_ker_mul_natCard_mul_natCard_range
+@[to_additive card_eq_card_ker_mul_card_mul_card_range
 /-- **Orders along a map and a surjection from its kernel**: for `r : T →+ J` and a surjection
 `p : ker r →+ D`, `|T| = |ker p| * |D| * |range r|`. -/]
-theorem natCard_eq_natCard_ker_mul_natCard_mul_natCard_range {T J D : Type*} [Group T] [Group J]
+theorem card_eq_card_ker_mul_card_mul_card_range {T J D : Type*} [Group T] [Group J]
     [Group D] (r : T →* J) (p : r.ker →* D) (hp : Function.Surjective p) :
     Nat.card T = Nat.card p.ker * Nat.card D * Nat.card r.range := by
   rw [← Subgroup.card_ker_mul_card_range r, ← Subgroup.card_ker_mul_card_of_surjective hp]
-
-/-- **Orders along a surjection from `(ι → A) × ker d`**: for `d : A →* B` and a surjection
-`j : (ι → A) × ker d →* H`, `|A| ^ (|ι| + 1) = |H| * |range d| * |ker j|`. -/
-@[to_additive natCard_pow_succ_eq_natCard_mul_natCard_range_mul_natCard_ker
-/-- **Orders along a surjection from `(ι → A) × ker d`**: for `d : A →+ B` and a surjection
-`j : (ι → A) × ker d →+ H`, `|A| ^ (|ι| + 1) = |H| * |range d| * |ker j|`. -/]
-theorem natCard_pow_succ_eq_natCard_mul_natCard_range_mul_natCard_ker {ι A B H : Type*}
-    [Fintype ι] [Group A] [Group B] [Group H] (d : A →* B) (j : (ι → A) × d.ker →* H)
-    (hj : Function.Surjective j) :
-    Nat.card A ^ (Fintype.card ι + 1) = Nat.card H * Nat.card d.range * Nat.card j.ker := by
-  rw [pow_succ, ← Nat.card_eq_fintype_card, ← Nat.card_fun,
-    ← Subgroup.card_ker_mul_card_range d, ← mul_assoc, ← Nat.card_prod,
-    ← Subgroup.card_ker_mul_card_of_surjective hj, mul_rotate]
 
 end MonoidHom
 

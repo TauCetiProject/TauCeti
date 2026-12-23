@@ -130,9 +130,11 @@ theorem AddMonoidHom.exists_linearMap_comp_eq_of_ker_le {V : Type*} [AddCommGrou
     h y (by simpa [AddMonoidHom.mem_ker, Subtype.ext_iff] using hy)
   let v₀ : β.range →+ V :=
     β.rangeRestrict.liftOfSurjective β.rangeRestrict_surjective ⟨f, h_vanish⟩
-  obtain ⟨v, hv⟩ :=
-    LinearMap.exists_extend (K := ZMod p) (p := β.range.toZModSubmodule p) (v₀.toZModLinearMap p)
-  refine ⟨v, fun y ↦ ?_⟩
-  -- `v` extends `v₀` from the range of `β`
-  rw [show v (β y) = v₀ (β.rangeRestrict y) from LinearMap.congr_fun hv (β.rangeRestrict y)]
+  -- extend `v₀` from the range of `β` to `B`
+  obtain ⟨v, hv⟩ := AddMonoidHom.exists_comp_eq_of_injective (p := p)
+    (ZModModule.char_nsmul_eq_zero p) β.range.subtype_injective v₀
+  refine ⟨v.toZModLinearMap p, fun y ↦ ?_⟩
+  have hy : v (β y) = v₀ (β.rangeRestrict y) := by
+    simpa using DFunLike.congr_fun hv (β.rangeRestrict y)
+  rw [AddMonoidHom.coe_toZModLinearMap, hy]
   exact β.rangeRestrict.liftOfRightInverse_comp_apply _ _ _ y
