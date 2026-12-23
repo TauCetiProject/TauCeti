@@ -18,6 +18,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
@@ -733,6 +734,12 @@ theorem characterExtension_one :
     characterExtension (1 : Γ →ₜ* Multiplicative A) = trivial Γ A (A × A) :=
   ext fun g x => by simp
 
+/-- The first coordinate axis is invariant under every shear. -/
+theorem characterExtension_stable_ker_snd (ψ : Γ →ₜ* Multiplicative A) :
+    ∀ g, ∀ x ∈ LinearMap.ker (LinearMap.snd A A A),
+      characterExtension ψ g x ∈ LinearMap.ker (LinearMap.snd A A A) := by
+  simp
+
 end characterExtension
 
 section BaseChange
@@ -783,9 +790,7 @@ theorem baseChange_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem baseChange_apply_of_forall_apply_eq_smul (ρ : ContinuousRep Γ A M) {g : Γ} {c : A}
     (h : ∀ x, ρ g x = c • x) (y : B ⊗[A] M) : ρ.baseChange B g y = algebraMap A B c • y := by
   rw [baseChange_apply]
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => rw [map_add, hy, hz, smul_add]
-  | tmul b x => rw [LinearMap.baseChange_tmul, h, TensorProduct.tmul_smul, algebraMap_smul]
+  exact Submodule.baseChange_apply_eq_smul (P := ⊤) c (fun x _ => h x) (by simp)
 
 section Iso
 
@@ -862,18 +867,17 @@ extending to `C`, through `TensorProduct.AlgebraTensorModule.cancelBaseChange`, 
 `c ⊗ (b ⊗ x)` to `(b • c) ⊗ x`. -/
 def baseChangeTransIso (ρ : ContinuousRep Γ A M) :
     Iso ((ρ.baseChange B).baseChange C) (ρ.baseChange C) :=
-  .ofEquiv (.mk (TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M) fun g => by
-    ext; simp)
+  .ofEquiv (ρ.toRepresentation.baseChangeTowerEquiv (A := B) (B := C))
 
 @[simp]
 theorem baseChangeTransIso_tmul (ρ : ContinuousRep Γ A M) (c : C) (b : B) (x : M) :
     ρ.baseChangeTransIso B C (c ⊗ₜ (b ⊗ₜ x)) = (b • c) ⊗ₜ x :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul A B C c x b
+  ρ.toRepresentation.baseChangeTowerEquiv_tmul c b x
 
 @[simp]
 theorem baseChangeTransIso_symm_tmul (ρ : ContinuousRep Γ A M) (c : C) (x : M) :
     (ρ.baseChangeTransIso B C).symm (c ⊗ₜ x) = c ⊗ₜ (1 ⊗ₜ x) :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul A B C c x
+  ρ.toRepresentation.baseChangeTowerEquiv_symm_tmul c x
 
 end BaseChangeTrans
 
@@ -1035,6 +1039,19 @@ theorem dual_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem dual_apply_apply (ρ : ContinuousRep Γ A M) (g : Γ) (ψ : Module.Dual A M) (x : M) :
     ρ.dual g ψ x = ψ (ρ g⁻¹ x) :=
   (rfl)
+
+variable [TopologicalSpace (Module.Dual A (A × A))] [IsModuleTopology A (Module.Dual A (A × A))] in
+/-- In dual coordinates the lower left entry is the negative of the original upper
+right entry. -/
+theorem dual_characterExtension_apply_basis_pair (ψ : Γ →ₜ* Multiplicative A) (g : Γ)
+    (φ : Module.Dual A (A × A)) :
+    let f := (characterExtension ψ).dual g φ
+    (f (1, 0), f (0, 1)) = (φ (1, 0), φ (0, 1) - (ψ g).toAdd * φ (1, 0)) := by
+  have he : (-(ψ g).toAdd, (1 : A)) = (0, 1) - (ψ g).toAdd • ((1, 0) : A × A) := by
+    ext <;> simp
+  simp only [dual_apply_apply, characterExtension_apply,
+    map_inv, toAdd_inv, mul_zero, add_zero, mul_one, zero_add, he, map_sub,
+    map_smul, smul_eq_mul]
 
 end Dual
 

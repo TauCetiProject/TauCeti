@@ -30,6 +30,12 @@ in the coefficients too (`TauCeti.CategoryTheory.cechTotalComplexMapHomotopy_hom
 The construction allows unbounded coefficient complexes;
 no convergence or derived comparison is asserted for them.
 
+The row `q` of the zero-extended Čech bicomplex is the zero-extended Čech complex of the presheaf
+of degree `q` terms (`TauCeti.CategoryTheory.extendedCechRowIso`). This identification is natural
+in the coefficients (`TauCeti.CategoryTheory.extendedCechRowIso_hom_naturality`) and carries the
+internal differential to the map of Čech complexes induced by the differential of the coefficients
+(`TauCeti.CategoryTheory.flip_d_extendedCechRowIso_hom`).
+
 ## References
 
 * The Stacks Project, Cohomology of Sheaves, §20.25, equation (20.25.0.2) and the computation
@@ -125,6 +131,49 @@ lemma extendedCechRowIso_hom_comp_cechComplexMap
     apply (HomologicalComplex.eval A (ComplexShape.up ℤ) q).map_isZero
     exact ((cechComplexFunctor V).obj P).isZero_extend_X ComplexShape.embeddingUpNat p
       fun n hn ↦ hp ⟨n, hn⟩
+
+/-- The row comparison is natural in the coefficients: a morphism of presheaves of complexes acts
+on a row of the zero-extended Čech bicomplex as the map of Čech complexes induced by its
+components in that internal degree. -/
+@[reassoc]
+lemma extendedCechRowIso_hom_naturality {Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) (q : ℤ) :
+    ((flipFunctor A (ComplexShape.up ℤ) (ComplexShape.up ℤ)).map
+      (HomologicalComplex.extendMap ((cechComplexFunctor U).map α)
+        ComplexShape.embeddingUpNat)).f q ≫ (extendedCechRowIso U Q q).hom =
+      (extendedCechRowIso U P q).hom ≫ HomologicalComplex.extendMap
+        ((cechComplexFunctor U).map
+          (Functor.whiskerRight α (HomologicalComplex.eval A (ComplexShape.up ℤ) q)))
+          ComplexShape.embeddingUpNat := by
+  simp only [extendedCechRowIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    cechComplexFunctorMapIso_hom, ComplexShape.Embedding.extendFunctor_map]
+  -- the column `q` of the flipped bicomplex, the row `q` of the bicomplex, is the image of the
+  -- bicomplex under evaluation of its columns in degree `q`
+  -- (`HomologicalComplex₂.flip` and `Functor.mapHomologicalComplex` have the same fields)
+  refine (HomologicalComplex.mapExtendIso_hom_naturality_assoc
+    (HomologicalComplex.eval A (ComplexShape.up ℤ) q) _ _ _).trans ?_
+  rw [Category.assoc, ← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp]
+  exact congrArg (_ ≫ HomologicalComplex.extendMap · _) ((cechComplexFunctorMap U _).naturality α)
+
+/-- The row comparison carries the differential of the flipped bicomplex from its column `q` to its
+column `q'` (the rows `q` and `q'` of the zero-extended Čech bicomplex), that is, the internal
+differential of the coefficients, to the map of Čech complexes induced by the differential
+`P^q ⟶ P^{q'}` of the presheaf of complexes. -/
+@[reassoc]
+lemma flip_d_extendedCechRowIso_hom (q q' : ℤ) :
+    (HomologicalComplex₂.flip (((cechComplexFunctor U).obj P).extend
+      ComplexShape.embeddingUpNat)).d q q' ≫ (extendedCechRowIso U P q').hom =
+      (extendedCechRowIso U P q).hom ≫ HomologicalComplex.extendMap
+        ((cechComplexFunctor U).map
+          (Functor.whiskerLeft P (HomologicalComplex.dNatTrans A (ComplexShape.up ℤ) q q')))
+          ComplexShape.embeddingUpNat := by
+  simp only [extendedCechRowIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    cechComplexFunctorMapIso_hom, ComplexShape.Embedding.extendFunctor_map]
+  -- the differential of the flipped bicomplex is the differential of the columns applied
+  -- termwise, that is, `NatTrans.mapHomologicalComplex` of `HomologicalComplex.dNatTrans`
+  refine (HomologicalComplex.mapExtendIso_hom_natTrans_assoc _ _ _
+    (HomologicalComplex.dNatTrans A (ComplexShape.up ℤ) q q') _).trans ?_
+  rw [Category.assoc, ← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp]
+  exact congrArg (_ ≫ HomologicalComplex.extendMap · _) (cechComplexFunctorMap_app_natTrans U _ _ P)
 
 variable [HasCoproducts.{0} A]
 

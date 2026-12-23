@@ -91,6 +91,8 @@ has no integral hypersurfaces.
   `TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal`,
   `TauCeti.IsContactDistribution.comp_subtypeVal`: the restriction of a contact structure
   to an open subset, its pullback along the inclusion, is a contact structure.
+* `TauCeti.isContactDistribution_restrict`: a smooth hyperplane field which near every point of an
+  open set is the kernel of a contact form restricts to a contact structure on that open set.
 * `TauCeti.SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution`: a smooth one-form
   is a contact form exactly when its kernel is a contact structure.
 * `TauCeti.IsContactDistribution.even_finrank` and `TauCeti.IsContactDistribution.odd_finrank`:
@@ -359,6 +361,26 @@ line. -/
 theorem IsContactDistribution.comp_subtypeVal (hD : IsContactDistribution I n D) (hn : 1 ≤ n)
     (U : TopologicalSpace.Opens M) : IsContactDistribution I n (fun x : U ↦ D x) := by
   simpa only [Submodule.comap_mfderiv_subtype_val] using hD.comap_mfderiv_subtypeVal hn U
+
+/-- **Restricting a hyperplane field locally defined by contact forms to an open set.** If near
+every point of an open set `W` the smooth hyperplane field `D` is the kernel of a smooth one-form on
+`M` which is contact there, then the restriction `x ↦ D x` of `D` to `W` is a smooth contact
+structure on `W`. -/
+theorem isContactDistribution_restrict [IsManifold I ∞ M]
+    (hD : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) D) {W : TopologicalSpace.Opens M}
+    (h : ∀ y ∈ W, ∃ U : Set M, IsOpen U ∧ y ∈ U ∧ ∃ β : SmoothForm I M ℝ 1,
+      ∀ z ∈ U, IsContactFormAt β.val z ∧ β.kerDistribution z = D z) :
+    IsContactDistribution I ∞ (fun y : W ↦ D y) := by
+  refine (isContactDistribution_iff_forall_exists_isContactFormAt (n := ∞)
+    (by simpa only [Submodule.comap_mfderiv_subtype_val] using hD.comap_mfderiv_subtypeVal W)
+    (by simp)).2 fun y ↦ ?_
+  obtain ⟨U, hU, hyU, β, hβ⟩ := h y y.property
+  set β' := SmoothForm.mpullback (Subtype.val : W → M) contMDiff_subtypeVal β
+  refine ⟨β'.val, β'.mdifferentiableAt y, ?_,
+    (SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ y).2 (hβ y hyU).1⟩
+  filter_upwards [(hU.preimage continuous_subtypeVal).mem_nhds hyU] with z hz
+  rw [← SmoothForm.kerDistribution_eq_ker, SmoothForm.kerDistribution_mpullback,
+    Submodule.comap_mfderiv_subtype_val, (hβ z hz).2]
 
 end LocalDiffeomorph
 

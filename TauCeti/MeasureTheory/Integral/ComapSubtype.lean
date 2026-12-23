@@ -35,6 +35,8 @@ This file completes that bridge in three directions:
   restriction-to-subtype equivalences.
 * `MeasureTheory.setIntegral_subtype`: the Bochner integral over a set of the subtype is the
   integral over its image.
+* `MeasurableEmbedding.setLIntegral_comap_of_subset_range`: the set lower Lebesgue integral
+  against `μ.comap e` over a preimage, for any measurable embedding `e`.
 * `MeasureTheory.aestronglyMeasurable_iff_comap_subtypeVal_of_ae_eq_zero`,
   `MeasureTheory.lintegral_eq_subtype_comap_of_ae_eq_zero`,
   `MeasureTheory.eLpNorm_eq_comap_subtypeVal_of_ae_eq_zero`,
@@ -104,6 +106,16 @@ theorem setIntegral_subtype {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   rw [map_comap_subtypeVal hs, Measure.restrict_restrict_of_subset (Subtype.coe_image_subset s t),
     Set.preimage_image_eq t Subtype.val_injective] at h
   exact h.symm
+
+/-- The set lower Lebesgue integral over the preimage of `s ⊆ Set.range e` along a measurable
+embedding `e`, against `μ.comap e`, is the integral over `s` against `μ`. This generalises
+Mathlib's `setLIntegral_subtype` from `Subtype.val` to any measurable embedding. -/
+theorem _root_.MeasurableEmbedding.setLIntegral_comap_of_subset_range {β : Type*}
+    [MeasurableSpace β] {e : β → α} (he : MeasurableEmbedding e) (hs : s ⊆ Set.range e)
+    (f : α → ℝ≥0∞) :
+    ∫⁻ x in e ⁻¹' s, f (e x) ∂(μ.comap e) = ∫⁻ x in s, f x ∂μ := by
+  rw [← Measure.restrict_restrict_of_subset hs, ← he.map_comap, he.restrict_map,
+    he.lintegral_map]
 
 end RestrictBridge
 

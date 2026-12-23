@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Lo
 import TauCeti.Geometry.Manifold.Morse.Gluing.FixedTime
 import TauCeti.Data.Set.Card
 import Mathlib.Geometry.Manifold.Metrizable
+import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Topology.Neighborhoods
 
 /-!
 # Gluing metric flow trees along a long internal edge
@@ -72,8 +74,14 @@ very negative signed length as many as the trees broken along the internal edge 
 (`eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseLeftBrokenTreeSet`). The numbers of
 these broken trees are the coefficients of `a ∪ (b ∪ c)` and of `(a ∪ b) ∪ c` respectively. This is
 the gluing half of the identification of the ends at infinite length of the one-dimensional tree
-slice with the broken trees. The parity count of all the ends of the tree slice, which also involves
-the trees broken at the root and at the leaves, is not treated here.
+slice with the broken trees. Near each broken tree the trees of large lengths form the graph of a
+continuous function of the length, so for all large `T` the trees of length `T` and `-T` are
+endpoints of the tree slice truncated at lengths in `[-T, T]`: each has a neighbourhood there
+homeomorphic to a half-open interval
+(`eventually_exists_homeomorph_Ico_of_mk_mem_morseTreeSlice` and
+`eventually_exists_homeomorph_Ico_of_neg_mk_mem_morseTreeSlice`). The parity count of all the ends
+of the tree slice, which also involves the trees broken at the root and at the leaves, is
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Ends`.
 
 ## Main results
 
@@ -95,6 +103,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `exists_tendsto_eventually_eq_singleton_of_mem_morseLeftBrokenTreeSet`: every tree broken along
   its internal edge is a limit of trees of the tree slice, which near it form one point of each
   large signed length, depending continuously on that length.
+* `eventually_exists_homeomorph_Ico_of_mk_mem_morseTreeSlice` and
+  `eventually_exists_homeomorph_Ico_of_neg_mk_mem_morseTreeSlice`: for all large `T`, the trees of
+  length `T` and `-T` are endpoints of the tree slice truncated at lengths in `[-T, T]`.
 
 ## References
 
@@ -362,14 +373,11 @@ theorem eventually_encard_setOf_mk_mem_morseTreeSlice_eq_encard_morseLeftBrokenT
   -- The first shape is a tree with root leaf `X₃` and internal edge `Y` of length `-t`.
   have h := hYₗ.swap.eventually_encard_setOf_flow_mem_eq_encard_morseRightBrokenTreeSet
     (p := p) (q := s) (r := q) (s := r) hYₗ' h₀ h₃ h₁ h₂ hYs hf₀ hf₃ hf₁ hf₂ hg (by omega)
-  have hset : morseRightBrokenTreeSet f₀ f₃ f₁ f₂ g (hX₀.morseYSlice hX₃ hY)
-      (hY.morseYSlice hX₁ hX₂) p s q r = morseLeftBrokenTreeSet f₀ f₁ f₂ f₃ g
-        (hX₀.morseYSlice hY hX₃) (hY.morseYSlice hX₁ hX₂) p q r s := by
-    ext x
-    rw [mem_morseRightBrokenTreeSet, mem_morseLeftBrokenTreeSet, hX₀.morseYSlice_comm hY hX₃]
-    exact and_congr (by omega) Iff.rfl
+  have hS : hX₀.morseYSlice hX₃ hY = fun a e b ↦ hX₀.morseYSlice hY hX₃ a b e :=
+    funext₃ fun a e b ↦ hX₀.morseYSlice_comm hY hX₃ a b e
+  rw [hS, morseRightBrokenTreeSet_eq_morseLeftBrokenTreeSet] at h
   filter_upwards [tendsto_neg_atBot_atTop.eventually h, eventually_le_atBot 0] with t ht ht₀
-  rw [← hset, ← ht]
+  rw [← ht]
   congr 1
   ext v
   exact hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht₀
@@ -445,6 +453,99 @@ theorem exists_tendsto_eventually_eq_singleton_of_mem_morseLeftBrokenTreeSet
   simp only [mem_ofPred_eq, mem_inter_iff,
     hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht₀]
   tauto
+
+/-! ### Half-open charts at the trees of a large length -/
+
+/-- **The ends of the truncated tree slice at length `T`.** For all large `T`, every tree of
+length `T` has a half-open chart in the trees of lengths in `[-T, T]`: near it, the trees of a large
+length form the graph of a continuous function of the length, glued at a tree broken along the
+internal edge of the second shape. -/
+theorem eventually_exists_homeomorph_Ico_of_mk_mem_morseTreeSlice
+    (hR : IsMorseSmaleTriple hX₀ hX₁ hY') (hR' : IsMorseSmaleTriple hY' hX₂ hX₃)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+    (h₃ : hX₃.IsMorseSmale) (hY's : hY'.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
+    (hg' : IsMorse 𝓘(ℝ, E) g') {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E) f₁}
+    {r : criticalPoints 𝓘(ℝ, E) f₂} {s : criticalPoints 𝓘(ℝ, E) f₃}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
+    ∀ᶠ T in atTop, ∀ v, (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+      ∃ (N : Set (ℝ × M)) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+        (e ⟨0, left_mem_Ico.2 hδ⟩ : ℝ × M) = (T, v) ∧
+        N ⊆ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | |y.1| ≤ T} ∧
+        N ∈ 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | |y.1| ≤ T}] (T, v) := by
+  refine eventually_forall_exists_homeomorph_Ico_inter_abs_fst_le (Φ := hY'.flow)
+    (B := morseRightBrokenTreeSet f₀ f₁ f₂ f₃ g' (hX₀.morseYSlice hX₁ hY')
+      (hY'.morseYSlice hX₂ hX₃) p q r s)
+    (finite_morseRightBrokenTreeSet hg' p q r s
+      (fun e he ↦ hR.finite_morseYSlice h₀ h₁ hY's hf₀ hf₁ hg' he.le)
+      (fun e he ↦ hR'.finite_morseYSlice hY's h₂ h₃ hg' hf₂ hf₃ he.le))
+    hY'.contMDiff_flow_uncurry.continuous (fun b ↦ b.2) (fun b hb ↦ ?_) fun W hW ↦ ?_
+  · obtain ⟨u, hu, hu', hcont, Nv, hNv, Nw, hNw, hsing⟩ :=
+      exists_tendsto_eventually_eq_singleton_of_mem_morseRightBrokenTreeSet (hY := hY) hR hR'
+        hf₀ hg' hb
+    obtain ⟨Ov, Ow, hOv, hOw, hvw, hev⟩ :=
+      exists_isOpen_eventually_eq_of_eventually_eq_singleton hu hu' hNv hNw hsing
+    exact ⟨u, Ov, Ow, hOv, hOw, hvw, hcont.and hev⟩
+  · filter_upwards [hR.eventually_forall_exists_mem_morseRightBrokenTreeSet hR' h₀ h₁ h₂ h₃ hY's
+      hf₀ hf₁ hf₂ hf₃ hg' hind hW, eventually_ge_atTop 0] with T hT hT₀ v hv
+    exact hT v ((hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' hT₀).1 hv)
+
+/-- **The ends of the truncated tree slice at length `-T`.** For all large `T`, every tree of
+length `-T` has a half-open chart in the trees of lengths in `[-T, T]`: near it, the trees of a very
+negative length form the graph of a continuous function of the length, glued at a tree broken
+along the internal edge of the first shape. -/
+theorem eventually_exists_homeomorph_Ico_of_neg_mk_mem_morseTreeSlice
+    (hL : IsMorseSmaleTriple hX₀ hY hX₃) (hL' : IsMorseSmaleTriple hY hX₁ hX₂)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+    (h₃ : hX₃.IsMorseSmale) (hYs : hY.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
+    (hg : IsMorse 𝓘(ℝ, E) g) {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E) f₁}
+    {r : criticalPoints 𝓘(ℝ, E) f₂} {s : criticalPoints 𝓘(ℝ, E) f₃}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
+    ∀ᶠ T in atTop, ∀ v, (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+      ∃ (N : Set (ℝ × M)) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+        (e ⟨0, left_mem_Ico.2 hδ⟩ : ℝ × M) = (-T, v) ∧
+        N ⊆ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | |y.1| ≤ T} ∧
+        N ∈ 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | |y.1| ≤ T}] (-T, v) := by
+  set S := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s
+  -- Reflect the lengths: the trees of length `-t` are the points of `S'` of length `t`.
+  set S' : Set (ℝ × M) := {y | (-y.1, y.2) ∈ S}
+  have hS : hX₀.morseYSlice hX₃ hY = fun a e b ↦ hX₀.morseYSlice hY hX₃ a b e :=
+    funext₃ fun a e b ↦ hX₀.morseYSlice_comm hY hX₃ a b e
+  have h' : ∀ᶠ T in atTop, ∀ v, (T, v) ∈ S' → ∃ (N : Set (ℝ × M)) (δ : ℝ) (hδ : 0 < δ)
+      (e : Ico (0 : ℝ) δ ≃ₜ N), (e ⟨0, left_mem_Ico.2 hδ⟩ : ℝ × M) = (T, v) ∧
+        N ⊆ S' ∩ {y | |y.1| ≤ T} ∧ N ∈ 𝓝[S' ∩ {y | |y.1| ≤ T}] (T, v) := by
+    refine eventually_forall_exists_homeomorph_Ico_inter_abs_fst_le (Φ := hY.flow)
+      (B := morseLeftBrokenTreeSet f₀ f₁ f₂ f₃ g (hX₀.morseYSlice hY hX₃)
+        (hY.morseYSlice hX₁ hX₂) p q r s)
+      (finite_morseLeftBrokenTreeSet hg p q r s
+        (fun e he ↦ hL.finite_morseYSlice h₀ hYs h₃ hf₀ hg hf₃ he.le)
+        (fun e he ↦ hL'.finite_morseYSlice hYs h₁ h₂ hg hf₁ hf₂ he.le))
+      hY.contMDiff_flow_uncurry.continuous (fun b ↦ b.2) (fun b hb ↦ ?_) fun W hW ↦ ?_
+    · obtain ⟨u, hu, hu', hcont, Nv, hNv, Nw, hNw, hsing⟩ :=
+        exists_tendsto_eventually_eq_singleton_of_mem_morseLeftBrokenTreeSet (hY' := hY') hL hL'
+          hf₀ hg hb
+      obtain ⟨Ov, Ow, hOv, hOw, hvw, hev⟩ :=
+        exists_isOpen_eventually_eq_of_eventually_eq_singleton hu hu' hNv hNw hsing
+      refine ⟨fun t ↦ u (-t), Ov, Ow, hOv, hOw, hvw, ?_⟩
+      filter_upwards [tendsto_neg_atTop_atBot.eventually (hcont.and hev)] with t ⟨hct, ht⟩
+      simp only [neg_neg] at ht
+      exact ⟨hct.comp (f := Neg.neg) continuous_neg.continuousAt, ht⟩
+    · -- The first shape is a tree with root leaf `X₃` and internal edge `Y`.
+      filter_upwards [hL.swap.eventually_forall_exists_mem_morseRightBrokenTreeSet (p := p) (q := s)
+        (r := q) (s := r) hL' h₀ h₃ h₁ h₂ hYs hf₀ hf₃ hf₁ hf₂ hg (by omega)
+        (fun b hb ↦ hW b (by rwa [hS, morseRightBrokenTreeSet_eq_morseLeftBrokenTreeSet] at hb)),
+        eventually_ge_atTop 0] with T hT hT₀ v hv
+      have hv' := (hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY'
+        (neg_nonpos.2 hT₀)).1 hv
+      rw [neg_neg] at hv'
+      obtain ⟨b, hb, hbW⟩ := hT v hv'
+      exact ⟨b, by rwa [hS, morseRightBrokenTreeSet_eq_morseLeftBrokenTreeSet] at hb, hbW⟩
+  -- Reflect back.
+  filter_upwards [h'] with T hT v hv
+  exact exists_homeomorph_Ico_inter_abs_fst_le_neg (hT v hv)
 
 end IsAdaptedPseudoGradient
 

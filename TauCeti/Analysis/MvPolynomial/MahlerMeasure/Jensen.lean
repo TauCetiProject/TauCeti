@@ -154,10 +154,12 @@ theorem logMahlerMeasure_leadingCoeff_le (P : MvPolynomial (Option τ) ℂ) :
     logMahlerMeasure (optionEquivLeft ℂ τ P).leadingCoeff ≤ logMahlerMeasure P := by
   rcases eq_or_ne P 0 with rfl | hP
   · simp
-  have h := logMahlerMeasure_coeff_optionEquivLeft_le (j := (optionEquivLeft ℂ τ P).natDegree)
-    (Polynomial.leadingCoeff_ne_zero.mpr
-      ((map_ne_zero_iff _ (optionEquivLeft ℂ τ).injective).mpr hP))
-  rwa [natDegree_optionEquivLeft, Nat.choose_self, Nat.cast_one, Real.log_one, zero_add,
-    ← natDegree_optionEquivLeft, Polynomial.coeff_natDegree] at h
+  have h := logMahlerMeasure_coeff_optionEquivLeft_le (P := P)
+    (j := (optionEquivLeft ℂ τ P).natDegree) (by
+      rw [Polynomial.coeff_natDegree]
+      exact Polynomial.leadingCoeff_ne_zero.mpr
+        ((map_ne_zero_iff _ (optionEquivLeft ℂ τ).injective).mpr hP))
+  rw [Polynomial.coeff_natDegree] at h
+  simpa [natDegree_optionEquivLeft] using h
 
 end MvPolynomial

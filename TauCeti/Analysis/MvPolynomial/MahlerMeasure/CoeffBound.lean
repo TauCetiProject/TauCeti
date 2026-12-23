@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.MvPolynomial.Support
 import TauCeti.Analysis.MvPolynomial.MahlerMeasure.ChangeOfVariables
 import TauCeti.Analysis.MvPolynomial.MahlerMeasure.Jensen
 import TauCeti.Analysis.MvPolynomial.MahlerMeasure.Landau
@@ -81,8 +82,8 @@ theorem norm_coeff_le_prod_choose_mul_mahlerMeasure (P : MvPolynomial σ ℂ) (�
       Equiv.symm_symm, e.apply_symm_apply]
   · -- With no variables, `P` is a constant.
     intro P ν
-    rw [P.eq_C_of_isEmpty, mahlerMeasure_C, univ_eq_empty, prod_empty, one_mul,
-      Subsingleton.elim ν 0, coeff_zero_C]
+    rw [P.eq_C_of_isEmpty, Subsingleton.elim ν 0]
+    simp
   · -- With the variables `Option α`, apply the hypothesis to the coefficient of `x_none ^ ν_none`.
     intro α _ ih P ν
     set Q := (optionEquivLeft ℂ α P).coeff (ν none)
@@ -96,22 +97,6 @@ theorem norm_coeff_le_prod_choose_mul_mahlerMeasure (P : MvPolynomial σ ℂ) (�
             exact Nat.choose_le_choose _ (degreeOf_coeff_optionEquivLeft_le P _ i)
           · exact mahlerMeasure_coeff_optionEquivLeft_le P _
       _ = _ := by rw [Fintype.prod_option]; ring
-
-/-- The binomial factors of the coefficient bound sum to at most `2 ^ (∑ᵢ dᵢ)` over the support. -/
-private theorem sum_support_prod_choose_le {R : Type*} [CommSemiring R] (P : MvPolynomial σ R) :
-    ∑ ν ∈ P.support, ∏ i, (P.degreeOf i).choose (ν i) ≤ 2 ^ ∑ i, P.degreeOf i := by
-  classical
-  calc ∑ ν ∈ P.support, ∏ i, (P.degreeOf i).choose (ν i)
-      = ∑ f ∈ P.support.image fun ν : σ →₀ ℕ ↦ (ν : σ → ℕ), ∏ i, (P.degreeOf i).choose (f i) := by
-        rw [sum_image DFunLike.coe_injective.injOn]
-    _ ≤ ∑ f ∈ Fintype.piFinset fun i ↦ range (P.degreeOf i + 1),
-          ∏ i, (P.degreeOf i).choose (f i) := by
-        refine sum_le_sum_of_subset (image_subset_iff.2 fun ν hν ↦
-          Fintype.mem_piFinset.2 fun i ↦ ?_)
-        exact mem_range_succ_iff.2 (degreeOf_le_iff.1 le_rfl ν hν)
-    _ = 2 ^ ∑ i, P.degreeOf i := by
-        rw [← prod_univ_sum, ← prod_pow_eq_pow_sum]
-        exact prod_congr rfl fun i _ ↦ Nat.sum_range_choose _
 
 /-- **Mahler's comparison with the length** (Brunault–Zudilin, Proposition 3.2, p. 32):
 `M(P) ≤ L(P) ≤ 2^(∑ᵢ dᵢ) M(P)`, `L(P)` the sum of the absolute values of the coefficients and `dᵢ`

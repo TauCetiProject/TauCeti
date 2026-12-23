@@ -33,7 +33,10 @@ restricted to the subspace, and with changes of coefficients
 (`TopPair.directCohomologyCoefficientMap_comp_sectionCohomologyMap`). Both forms are natural in the
 target (`TopPair.directCohomologyMap_comp_sectionCohomologyMap`), and in the source, the cosection
 being pulled back (`TopPair.sectionCohomologyMap_comp_singularCohomologyMap`), and similarly for
-the absolute form.
+the absolute form. Followed by the map induced by a section `g` of the map of pairs, it is a change
+of values of ordinary relative cohomology when the cosection, read along `g` and precomposed with a
+morphism from a constant system to `K`, is constant
+(`TopPair.sectionCohomologyMap_comp_singularCohomologyMap_of_comp_eq_id`).
 
 This is the cohomological counterpart of `TauCeti.LocalCoefficientSystem.sectionHomologyMap`,
 which pushes ordinary homology forward along a flat section of `Hom(M, f*K)`. For a Serre
@@ -242,6 +245,40 @@ lemma sectionCohomologyMap_comp_singularCohomologyMap (n : ℕ) :
   simp only [Category.assoc, ← directCohomologyCoefficientMap_comp_assoc, Iso.inv_hom_id_assoc]
 
 end Pullback
+
+/-- **Pulling back along a flat section, then along a section of the map of pairs.** Let
+`g : Q ⟶ P` satisfy `g ≫ f = 𝟙 Q`, and let `ι` be a morphism to `K` from the constant system `N`
+on `Q`. If `ι` followed by the cosection `s`, at the image under `g` of a point `x` of `Q`, is the
+same map `c : N ⟶ M` at every `x`, then the change of coefficients along `ι`, followed by the
+pullback along `s` and the map induced by `g`, is the change of values of ordinary relative
+cohomology along `c`. -/
+lemma sectionCohomologyMap_comp_singularCohomologyMap_of_comp_eq_id (g : Q ⟶ P)
+    (hgf : g ≫ f = 𝟙 Q) {N : ModuleCat.{u} R} (ι : (constantFunctor Q.fst).obj N ⟶ K)
+    (c : N ⟶ M)
+    (hc : ∀ x, ι.app ((FundamentalGroupoid.map (Hom.fst f).hom).obj
+        ((FundamentalGroupoid.map (Hom.fst g).hom).obj x)) ≫
+      s.app ((FundamentalGroupoid.map (Hom.fst g).hom).obj x) = c) (n : ℕ) :
+    (Q.directCohomologyConstantIso N n).inv ≫ Q.directCohomologyCoefficientMap ι n ≫
+        sectionCohomologyMap f K s n ≫ TopPair.singularCohomologyMap g n =
+      HomologicalComplex.homologyMap
+        ((Q.singularChainComplex (ModuleCat.of R R)).linearYonedaObjMap R c) n := by
+  have hid : TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := R) (M := N) (g ≫ f) n =
+      𝟙 _ := by
+    rw [hgf]
+    exact singularCohomologyMap_id _ _
+  -- The coefficient maps compose to the pullback of the constant system followed by `c`.
+  have hs : (pullback (Hom.fst (g ≫ f)).hom).map ι ≫ pullbackCosection f K s g =
+      (pullbackConstantIso (Hom.fst (g ≫ f)).hom N).hom ≫ (constantFunctor Q.fst).map c := by
+    refine NatTrans.ext (funext fun x ↦ ?_)
+    simp only [NatTrans.comp_app, pullbackCosection_app, LocalCoefficientSystem.pullback_map_app,
+      LocalCoefficientSystem.pullbackConstantIso_hom_app]
+    exact (hc x).trans (Category.id_comp _).symm
+  rw [sectionCohomologyMap_comp_singularCohomologyMap, sectionCohomologyMap_def,
+    directCohomologyMap_naturality_assoc, ← directCohomologyCoefficientMap_comp_assoc, hs,
+    directCohomologyCoefficientMap_comp_assoc,
+    directCohomologyConstantIso_hom_coefficient_naturality,
+    directCohomologyConstantIso_hom_pair_naturality_assoc, Iso.inv_hom_id_assoc, hid,
+    Category.id_comp]
 
 /-- The restriction of a cosection `s` of `f*K` with values in `M`, over `P`, to the subspace of
 `P`: a cosection, with values in `M`, of the pullback along the map of subspaces of the restriction

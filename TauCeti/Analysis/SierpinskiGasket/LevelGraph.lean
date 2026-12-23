@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Sym.Sym2
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Analysis.SierpinskiGasket.Basic
 
 /-!
@@ -26,6 +26,9 @@ The level-`m` graph approximating the gasket is realised by points of the plane:
 Both finite sets are built recursively from the previous level: `V_(m+1)` is the union of the
 images of `V_m` under the three maps (`coe_vertices_succ`), and likewise for the
 edges (`coe_edges_succ`). The levels increase (`monotone_vertices`).
+
+The simple graph `levelGraph m` on these vertices is connected (`connected_levelGraph`), and its
+edges, read as pairs of points, are `edges m` (`map_edgeFinset_levelGraph`).
 
 The main result is `closure_vertexSet`: every attractor `K` of the Sierpiński system is the
 closure of `V_*`. The corners lie in `K` because each is the fixed point of its map, so
@@ -155,6 +158,13 @@ theorem coe_edges_zero :
   ext e
   simp
 
+/-- The three sides `s(pᵢ, pᵢ₊₁)` of the triangle are different edges. -/
+theorem mk_corner_corner_add_one_injective :
+    Function.Injective fun i : Fin 3 ↦ s(corner i, corner (i + 1)) := by
+  intro i j h
+  have hcoord := congrArg (Sym2.map fun x : Plane ↦ x 0) h
+  fin_cases i <;> fin_cases j <;> norm_num [Sym2.eq_iff, corner_apply_zero] at hcoord <;> rfl
+
 theorem mem_edges_succ {m : ℕ} {e : Sym2 Plane} :
     e ∈ edges (m + 1) ↔ ∃ i, ∃ e' ∈ edges m, e'.map (cellMap i) = e := by
   constructor
@@ -179,6 +189,86 @@ theorem mem_vertices_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m
   rcases Sym2.mem_iff.1 hx with rfl | rfl
   · exact mem_vertices.2 ⟨w, i, rfl⟩
   · exact mem_vertices.2 ⟨w, i + 1, rfl⟩
+
+/-- No side of a cell degenerates to a loop. -/
+theorem not_isDiag_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) : ¬e.IsDiag := by
+  induction m generalizing e with
+  | zero =>
+    obtain ⟨i, rfl⟩ := mem_edges_zero.mp he
+    rw [Sym2.mk_isDiag_iff]
+    intro h
+    have h₀ := congrArg (fun x : Plane ↦ x 0) h
+    simp only [corner_apply_zero] at h₀
+    fin_cases i <;> norm_num at h₀
+  | succ m ih =>
+    obtain ⟨i, e, he₀, rfl⟩ := mem_edges_succ.mp he
+    exact fun h ↦ ih he₀ ((Sym2.isDiag_map (cellMap_injective i)).mp h)
+
+/-- A point paired with itself is never a level edge. -/
+@[simp]
+theorem mk_self_notMem_edges (m : ℕ) (x : Plane) : s(x, x) ∉ edges m :=
+  fun h ↦ not_isDiag_of_mem_edges h (Sym2.mk_isDiag_iff.mpr rfl)
+
+/-- The simple graph on the actual vertices of level `m`, with the sides of cells as edges. -/
+def levelGraph (m : ℕ) : SimpleGraph ↥(vertices m) where
+  Adj x y := s(x.val, y.val) ∈ edges m
+  symm := ⟨fun x y h ↦ by rwa [Sym2.eq_swap]⟩
+  loopless := ⟨fun x ↦ mk_self_notMem_edges m x.val⟩
+
+@[simp]
+theorem levelGraph_adj {m : ℕ} {x y : ↥(vertices m)} :
+    (levelGraph m).Adj x y ↔ s(x.val, y.val) ∈ edges m := by rfl
+
+/-- The edges of the level graph, read as unordered pairs of points of the plane, are the edges of
+level `m`. -/
+theorem map_edgeFinset_levelGraph (m : ℕ) [Fintype (levelGraph m).edgeSet] :
+    (levelGraph m).edgeFinset.map (Function.Embedding.subtype (· ∈ vertices m)).sym2Map =
+      edges m := by
+  ext e
+  induction e using Sym2.ind with
+  | _ a b =>
+  simp only [Finset.mem_map, SimpleGraph.mem_edgeFinset]
+  constructor
+  · rintro ⟨e, he, hab⟩
+    induction e using Sym2.ind with
+    | _ x y =>
+    simp only [Function.Embedding.sym2Map_apply, Sym2.map_mk,
+      Function.Embedding.coe_subtype] at hab
+    exact hab ▸ levelGraph_adj.1 ((SimpleGraph.mem_edgeSet _).1 he)
+  · intro he
+    exact ⟨s(⟨a, mem_vertices_of_mem_edges he (Sym2.mem_mk_left a b)⟩,
+      ⟨b, mem_vertices_of_mem_edges he (Sym2.mem_mk_right a b)⟩),
+      (SimpleGraph.mem_edgeSet _).2 (levelGraph_adj.2 he), rfl⟩
+
+private def cellHom (m : ℕ) (i : Fin 3) : levelGraph m →g levelGraph (m + 1) where
+  toFun x := ⟨cellMap i x.val, cellMap_mem_vertices_succ i x.property⟩
+  map_rel' h := levelGraph_adj.mpr (mem_edges_succ.mpr ⟨i, _, levelGraph_adj.mp h, rfl⟩)
+
+/-- The level graph is connected at every scale. -/
+theorem connected_levelGraph (m : ℕ) : (levelGraph m).Connected := by
+  have : Nonempty ↥(vertices m) := ⟨⟨corner 0, corner_mem_vertices m 0⟩⟩
+  constructor
+  clear this
+  induction m with
+  | zero =>
+    rintro ⟨x, hx⟩ ⟨y, hy⟩
+    obtain ⟨i, rfl⟩ := mem_vertices_zero.mp hx
+    obtain ⟨j, rfl⟩ := mem_vertices_zero.mp hy
+    have cases : ∀ i j : Fin 3, i = j ∨ i + 1 = j ∨ j + 1 = i := by decide
+    rcases cases i j with rfl | rfl | rfl
+    · exact .refl _
+    · exact (levelGraph_adj.mpr (mem_edges_zero.mpr ⟨i, rfl⟩)).reachable
+    · exact (levelGraph_adj.mpr (mem_edges_zero.mpr ⟨j, Sym2.eq_swap⟩)).reachable
+  | succ m ih =>
+    rintro ⟨x, hx⟩ ⟨y, hy⟩
+    obtain ⟨i, a, ha, rfl⟩ := mem_vertices_succ.mp hx
+    obtain ⟨j, b, hb, rfl⟩ := mem_vertices_succ.mp hy
+    let p (k : Fin 3) : ↥(vertices m) := ⟨corner k, corner_mem_vertices m k⟩
+    have meet : cellHom m i (p j) = cellHom m j (p i) :=
+      Subtype.ext (cellMap_corner_comm i j)
+    have left := (ih ⟨a, ha⟩ (p j)).map (cellHom m i)
+    rw [meet] at left
+    exact left.trans ((ih (p i) ⟨b, hb⟩).map (cellHom m j))
 
 /-! ### The vertices are dense in the gasket -/
 

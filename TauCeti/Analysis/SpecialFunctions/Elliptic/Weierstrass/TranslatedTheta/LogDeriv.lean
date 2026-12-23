@@ -30,6 +30,8 @@ For any period pair `L : PeriodPair`, non-period translate `t ∉ L.lattice`, an
 At the basepoint `0`:
 * `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`: for any `t` with
   `2 * t ∈ L.lattice`, `(θ' / θ)(0) = 0`, as `θ` is even.
+* `PeriodPair.coeff_one_taylorSeries_translatedTheta_of_two_mul_mem`: for any `t` with
+  `2 * t ∈ L.lattice`, the Taylor series of `θ` at `0` has no linear term, again as `θ` is even.
 * `PeriodPair.derivative_taylorSeries_logDeriv_translatedTheta`: for `t ∉ L.lattice`, the Taylor
   series of `θ' / θ` at `0` satisfies
   `(θ' / θ)' = C (-℘(t) - s₂) - taylorSeries (L.translatedX t) 0`.
@@ -118,6 +120,14 @@ theorem logDeriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ 
     logDeriv (L.translatedTheta t) 0 = 0 := by
   rw [logDeriv_apply, (L.translatedTheta_even h2t).deriv_zero, zero_div]
 
+/-- At a half-period `2 * t ∈ Λ`, the Taylor series of `L.translatedTheta t` at `0` has no linear
+term, since `L.translatedTheta t` is even. -/
+theorem coeff_one_taylorSeries_translatedTheta_of_two_mul_mem {t : ℂ}
+    (h2t : 2 * t ∈ L.lattice) :
+    PowerSeries.coeff 1 (TauCeti.taylorSeries (L.translatedTheta t) 0) = 0 := by
+  rw [((L.differentiable_translatedTheta t).analyticAt 0).coeff_taylorSeries_eq_iteratedDeriv_div,
+    iteratedDeriv_one, (L.translatedTheta_even h2t).deriv_zero, zero_div]
+
 /-- For `t ∉ Λ`, the Taylor series at `0` of `logDeriv (L.translatedTheta t)` satisfies the formal
 differential equation
 `(logDeriv θ)' = C (-℘(t) - s₂) - taylorSeries (L.translatedX t) 0`. -/
@@ -170,10 +180,9 @@ theorem derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta {B : Ty
         (-PowerSeries.logOf ((TauCeti.taylorSeries (L.translatedTheta t) 0).map ι))) =
       PowerSeries.C (ι (℘[L] t + L.sigmaCorrection)) +
         (TauCeti.taylorSeries (L.translatedX t) 0).map ι := by
-  have h₁ : PowerSeries.constantCoeff (TauCeti.taylorSeries (L.translatedTheta t) 0) = 1 := by
-    rw [TauCeti.constantCoeff_taylorSeries, L.translatedTheta_zero ht]
-  rw [← PowerSeries.map_logOf ι h₁, ← map_neg, PowerSeries.derivative_map,
-    PowerSeries.derivative_map, L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht,
+  rw [← PowerSeries.map_logOf ι (L.constantCoeff_taylorSeries_translatedTheta ht), ← map_neg,
+    PowerSeries.derivative_map, PowerSeries.derivative_map,
+    L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht,
     map_add, PowerSeries.map_C]
 
 end PeriodPair

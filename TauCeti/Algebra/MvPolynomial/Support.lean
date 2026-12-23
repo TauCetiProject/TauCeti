@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.Degrees
+public import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Data.Nat.Choose.Sum
 
 /-!
-# Support bounds for sums of monomials and linear forms
+# Support bounds for multivariate polynomials
 
 A finite sum `∑ j ∈ s, monomial (a j) (w j)` of monomials in a multivariate polynomial ring has
 support contained in `s.image a`, so its support has cardinality at most `#s`. Specializing to
@@ -17,6 +19,7 @@ corresponding support inclusion and cardinality bound for finite linear combinat
 
 ## Main results
 
+* `MvPolynomial.sum_support_prod_choose_le` bounds the sum of binomial weights over the support.
 * `MvPolynomial.support_sum_monomial_subset`:
   `(∑ j ∈ s, monomial (a j) (w j)).support ⊆ s.image a`.
 * `MvPolynomial.card_support_sum_monomial_le`:
@@ -71,5 +74,22 @@ its support. -/
 theorem card_support_linearForm_le [Fintype σ] (r : σ → R) :
     #(∑ j, C (r j) * X j : MvPolynomial σ R).support ≤ Fintype.card σ :=
   (card_support_sum_C_mul_X_le univ r id).trans_eq card_univ
+
+/-- The products of binomial coefficients for the variable degrees sum to at most
+`2 ^ (∑ᵢ dᵢ)` over the support, where `dᵢ` is the degree in variable `i`. -/
+theorem sum_support_prod_choose_le [Fintype σ] (P : MvPolynomial σ R) :
+    ∑ ν ∈ P.support, ∏ i, (P.degreeOf i).choose (ν i) ≤ 2 ^ ∑ i, P.degreeOf i := by
+  classical
+  calc ∑ ν ∈ P.support, ∏ i, (P.degreeOf i).choose (ν i)
+      = ∑ f ∈ P.support.image fun ν : σ →₀ ℕ ↦ (ν : σ → ℕ), ∏ i, (P.degreeOf i).choose (f i) := by
+        rw [sum_image DFunLike.coe_injective.injOn]
+    _ ≤ ∑ f ∈ Fintype.piFinset fun i ↦ range (P.degreeOf i + 1),
+          ∏ i, (P.degreeOf i).choose (f i) := by
+        refine sum_le_sum_of_subset (image_subset_iff.2 fun ν hν ↦
+          Fintype.mem_piFinset.2 fun i ↦ ?_)
+        exact mem_range_succ_iff.2 (degreeOf_le_iff.1 le_rfl ν hν)
+    _ = 2 ^ ∑ i, P.degreeOf i := by
+        rw [← prod_univ_sum, ← prod_pow_eq_pow_sum]
+        exact prod_congr rfl fun i _ ↦ Nat.sum_range_choose _
 
 end MvPolynomial

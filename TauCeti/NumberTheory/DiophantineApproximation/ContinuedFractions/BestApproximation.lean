@@ -49,6 +49,8 @@ convergent is a best approximation of the second kind.
   termination, with the signed error `(-1) ^ (n + 1) (q ξ - p) = -a |εₙ| + b |εₙ₊₁|`.
 * `Real.abs_convErr_succ_le_neg_one_pow_mul_sub`: a one-sided version, for `0 < q < qₙ₊₂` and
   a signed error of the sign of `qₙ₊₁ ξ - pₙ₊₁`, by the same expansion.
+* `Real.one_div_partQuot_add_two_lt_mul_abs_mul_sub_round`: for `qₙ ≤ q < qₙ₊₁`, the scaled
+  distance `q |q ξ - round (q ξ)|` exceeds `1 / (aₙ₊₁ + 2)`.
 
 ## References
 
@@ -309,5 +311,38 @@ theorem abs_convErr_succ_le_neg_one_pow_mul_sub {ξ : ℝ} {n q : ℕ} (hq : 0 <
       push_cast
       nlinarith
     omega
+
+/-- **Best approximation with an explicit constant.** If `qₙ ≤ q < qₙ₊₁`, then
+`q |q ξ - round (q ξ)| > 1 / (aₙ₊₁ + 2)`, where `aₙ₊₁ = ξ.partQuot n`. When every partial
+quotient is at most `K`, this gives the uniform constant `1 / (K + 2)`. Once the expansion has
+terminated at `n`, `qₙ₊₁ = qₙ` and there is no such `q`. -/
+theorem one_div_partQuot_add_two_lt_mul_abs_mul_sub_round {ξ : ℝ} {n q : ℕ}
+    (hqn : ξ.convDen n ≤ q) (hq : q < ξ.convDen (n + 1)) :
+    1 / (ξ.partQuot n + 2 : ℝ) < q * |q * ξ - round (q * ξ)| := by
+  have h := not_terminatedAt_of_convDen_lt (hqn.trans_lt hq)
+  have hQ := cast_convDen_pos ξ n
+  have hqn' : (ξ.convDen n : ℝ) ≤ q := mod_cast hqn
+  -- `qₙ ξ` is at least as close to an integer as `q ξ`.
+  have hbest : |ξ.convErr n| ≤ |q * ξ - round (q * ξ)| := by
+    have := abs_den_convergent_mul_sub_num_convergent_le ξ n (q := q)
+      (mod_cast ((convDen_pos ξ n).trans_le hqn).ne')
+      (by simpa only [Int.natAbs_natCast, ← convDen_def] using hq)
+      (round ((q : ℝ) * ξ))
+    simpa only [convErr_def, convDen_def, convNum_def, Int.cast_natCast] using this
+  -- `1 = |εₙ| qₙ₊₁ + |εₙ₊₁| qₙ < |εₙ| (qₙ + qₙ₊₁)`.
+  have hlow : 1 < |ξ.convErr n| * (ξ.convDen n + ξ.convDen (n + 1)) := by
+    have key := abs_convErr_mul_convDen_succ_add_abs_convErr_succ_mul_convDen h
+    have := mul_lt_mul_of_pos_right (abs_convErr_succ_lt h) hQ
+    linarith
+  -- `qₙ₊₁ ≤ (aₙ₊₁ + 1) qₙ`.
+  have hrec : (ξ.convDen (n + 1) : ℝ) ≤ (ξ.partQuot n + 1) * ξ.convDen n := by
+    have := of_den_le_partDen_add_one_mul_den
+      (partDens_get?_eq_some_partQuot_of_not_terminatedAt h)
+    rwa [← den_convergent, ← den_convergent, ← convDen_def, ← convDen_def] at this
+  rw [div_lt_iff₀ (by positivity)]
+  calc 1 < |ξ.convErr n| * (ξ.convDen n + ξ.convDen (n + 1)) := hlow
+    _ ≤ |ξ.convErr n| * ((ξ.partQuot n + 2) * ξ.convDen n) := by gcongr; linarith
+    _ ≤ |q * ξ - round (q * ξ)| * ((ξ.partQuot n + 2) * q) := by gcongr
+    _ = q * |q * ξ - round (q * ξ)| * (ξ.partQuot n + 2) := by ring
 
 end Real

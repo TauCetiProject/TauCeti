@@ -64,7 +64,9 @@ coefficients of the coproduct of a Schur function in the Schur basis:
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.hallInner_skewSchur`: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`.
+* `TauCeti.SymmetricFunction.hallInner_skewSchur`: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`;
+  `Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_apply`: the Schur coordinate of `s_ν f`
+  at `s_λ` is `⟨f, s_(λ/ν)⟩`.
 * `TauCeti.SymmetricFunction.skewSchur_eq_sum`,
   `TauCeti.SymmetricFunction.skewSchur_eq_sum_natCard_lrTableau`: for `n + |μ| = |λ|`,
   `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
@@ -157,6 +159,15 @@ theorem hallInner_skewSchur (inner outer : YoungDiagram) (f : SymmetricFunction 
         (of _ inner.card (stableSchur R (shapePartition inner)) * f) :=
   hallInner_skew _ _ _
 
+/-- **The Schur coordinates of a product `s_ν f` are Hall pairings with skew Schur functions**: the
+coordinate of `s_ν f` at `s_λ` is `⟨f, s_(λ/ν)⟩`, for every symmetric function `f` and partitions
+`ν` and `λ` of any sizes. -/
+theorem _root_.Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_apply {m k : ℕ}
+    (ν : m.Partition) (f : SymmetricFunction R) (lam : k.Partition) :
+    (stableSchurBasis R k).repr ((of _ m (stableSchur R ν) * f : SymmetricFunction R) k) lam =
+      hallInner R f (skewSchur R (ofPartition ν) (ofPartition lam)) := by
+  rw [← hallInner_of_stableSchur_left, ← hallInner_skew, ← skewSchur_ofPartition, hallInner_comm]
+
 /-- **The Schur expansion of a skew Schur function**: if `n + |μ| = |λ|`, then
 `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν`, the sum running over the partitions `ν` of `n`. -/
 theorem skewSchur_eq_sum {inner outer : YoungDiagram} {n : ℕ} (h : n + inner.card = outer.card) :
@@ -247,7 +258,7 @@ theorem skew_comp_mulLeft_eq_sum {inner₁ inner₂ : YoungDiagram} :
     { index := S
       left := schurBasis R
       right := fun τ => skew R (schurBasis R τ) _
-      eq := (comul_eq_sum_tmul_skew _ hS).symm }, Finset.sum_sigma]
+      eq := (comul_eq_sum_tmul_skew hallInner_schurBasis _ hS).symm }, Finset.sum_sigma]
   simp only [hskew]
 
 /-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
@@ -291,7 +302,7 @@ theorem comul_skewSchur (inner outer : YoungDiagram) :
     rw [schurBasis_apply, ← skewSchur_def]
     exact skewSchur_eq_zero_of_not_le fun hle =>
       hτ (Finset.mem_image_of_mem _ (Finset.mem_Iic.mpr hle))
-  rw [skewSchur_def, comul_skew_apply_eq_rTensor, comul_eq_sum_tmul_skew _ hS,
+  rw [skewSchur_def, comul_skew_apply_eq_rTensor, comul_eq_sum_tmul_skew hallInner_schurBasis _ hS,
     Finset.sum_image fun ν _ ν' _ h => by
       simpa only [ofPartition_shapePartition] using
         congrArg (fun α : Σ n : ℕ, n.Partition => ofPartition α.2) h, map_sum]
@@ -479,8 +490,9 @@ theorem comul_of_stableSchur_shapePartition (outer : YoungDiagram) :
         of _ μ.card (stableSchur R (shapePartition μ)) ⊗ₜ[R] skewSchur R μ outer := by
   classical
   -- Index the terms of the expansion of `Δ s_λ` in the Schur basis by the diagrams `μ ≤ λ`.
-  rw [comul_eq_sum_tmul_skew _ (S := (YoungDiagram.finite_Iic outer).toFinset.image
-    fun μ => ⟨μ.card, shapePartition μ⟩) ?_, Finset.sum_image fun μ _ ν _ h => ?_]
+  rw [comul_eq_sum_tmul_skew hallInner_schurBasis _
+    (S := (YoungDiagram.finite_Iic outer).toFinset.image fun μ => ⟨μ.card, shapePartition μ⟩) ?_,
+    Finset.sum_image fun μ _ ν _ h => ?_]
   · simp only [schurBasis_apply, skewSchur_def]
   · simpa only [ofPartition_shapePartition] using
       congrArg (fun α : Σ n : ℕ, n.Partition => YoungDiagram.ofPartition α.2) h

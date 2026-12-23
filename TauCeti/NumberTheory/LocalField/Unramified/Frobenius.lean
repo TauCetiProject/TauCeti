@@ -50,6 +50,8 @@ transcendence degree over both `E` and `E^{ur}`.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_congr`,
   `TauCeti.MaxUnramifiedCompletion.residue_integerFrobenius`: `σ(x) ≡ x^q (mod 𝓂[Breve E])` for
   `x ∈ 𝒪[Breve E]`.
+* `TauCeti.MaxUnramifiedCompletion.exists_residue_integerFrobenius_eq_pow`: `σ` lifts a nontrivial
+  power `x ↦ x^(p^f)` of the Frobenius of `𝓀[Breve E]`.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
@@ -85,14 +87,12 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 /-! ### Galois invariance of the valuation and Frobenius congruence -/
 
 /-- The continuous action of `Gal(E^{ur}/E)` on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem galAction_valuation_eq (τ : Gal(Unramified E/E)) (x : Breve E) :
     valuation (Breve E) (galAction τ x) = valuation (Breve E) x :=
   Completion.valuation_eq_of_continuous (continuous_galAction τ) (fun _ ↦ map_eq_zero _)
     (galAction_coe τ) (fun r ↦ τ.valuation_eq (K := E) r) x
 
 /-- Frobenius on `Breve E` preserves the canonical valuation. -/
-@[simp]
 theorem frobenius_valuation_eq (x : Breve E) :
     valuation (Breve E) (frobenius E x) = valuation (Breve E) x := by
   rw [frobenius_eq_galAction, galAction_valuation_eq]
@@ -220,6 +220,19 @@ theorem residue_integerFrobenius_pow (n : ℕ) (x : 𝒪[Breve E]) :
       IsLocalRing.residue 𝒪[Breve E] x ^ Nat.card 𝓀[E] ^ n :=
   (frobenius E).residue_integerAlgEquivOfMemInteger_pow_of_valuation_sub_pow_lt_one
     frobenius_mem_integer_iff (fun _ hz ↦ frobenius_congr hz) n x
+
+variable (E) in
+/-- The Frobenius of the ring of integers of `Breve E` lifts a nontrivial power of the Frobenius of
+its residue field. -/
+theorem exists_residue_integerFrobenius_eq_pow :
+    ∃ p f : ℕ, p.Prime ∧ CharP 𝓀[Breve E] p ∧ f ≠ 0 ∧
+      ∀ x : 𝒪[Breve E], IsLocalRing.residue 𝒪[Breve E] (integerFrobenius E x) =
+        IsLocalRing.residue 𝒪[Breve E] x ^ p ^ f := by
+  obtain ⟨p, hp⟩ := CharP.exists 𝓀[E]
+  have := Fintype.ofFinite 𝓀[E]
+  obtain ⟨f, hp', hf⟩ := FiniteField.card 𝓀[E] p
+  exact ⟨p, f, hp', charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
+    f.ne_zero, fun x ↦ by simp [Nat.card_eq_fintype_card, hf]⟩
 
 /-- For every `n : ℕ` and `x ∈ 𝒪[Breve E]`, `(σ ^ n)(x) ≡ x^{q^n} (mod 𝓂[Breve E])`. -/
 theorem frobenius_pow_congr (n : ℕ) {x : Breve E} (hx : x ∈ 𝒪[Breve E]) :

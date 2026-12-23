@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Normed.Group.FunctionSeries
@@ -38,6 +39,9 @@ produced by Montel's theorem in several variables.
   holomorphic.
 * `TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace`: on a locally compact
   complex normed space, a locally uniform limit of holomorphic maps on an open set is holomorphic.
+* `Summable.summable_norm_fderiv_of_norm_le`, `Summable.hasFDerivAt_tsum_of_norm_le`: a series of
+  holomorphic maps dominated on an open set by a summable series of constants can be
+  differentiated termwise.
 * `IsOpen.differentiableOn_tsum_pow_smul_of_bound`: a power series with holomorphic coefficients
   and a uniform coefficient bound is jointly holomorphic on a common disc.
 * `IsOpen.exists_differentiableOn_eqOn_add_tsum`: the telescoping step in exhaustion proofs of
@@ -173,6 +177,37 @@ theorem _root_.IsOpen.differentiableOn_tsum_pow_smul_of_bound [CompleteSpace E]
       ((hdiff n).comp differentiable_snd.differentiableOn fun _ hp ↦ hp.2)
   have hd := htend.differentiableOn (Eventually.of_forall hpart) hu
   exact (hd.differentiableAt (hu.mem_nhds ⟨mem_ball_zero_iff.mpr hzr, hs⟩)).differentiableWithinAt
+
+/-- If holomorphic maps `F i` on an open subset `U` of a complex normed space satisfy a summable
+norm bound `‖F i y‖ ≤ u i`, then their Fréchet derivatives are absolutely summable at every point
+of `U`. -/
+theorem _root_.Summable.summable_norm_fderiv_of_norm_le {F : ι → V → E} {U : Set V} {u : ι → ℝ}
+    (hu : Summable u) (hF : ∀ i, DifferentiableOn ℂ (F i) U) (hU : IsOpen U)
+    (hF_le : ∀ i, ∀ y ∈ U, ‖F i y‖ ≤ u i) {x : V} (hx : x ∈ U) :
+    Summable fun i ↦ ‖fderiv ℂ (F i) x‖ := by
+  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp hU x hx
+  exact ((hu.mul_left 2).div_const r).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦
+    norm_fderiv_le_of_forall_mem_ball_norm_le ((hF i).mono hrU) hr fun y hy ↦ hF_le i y (hrU hy)
+
+/-- **Termwise differentiation of dominated series.** If holomorphic maps `F i` on an open subset
+`U` of a complex normed space satisfy a summable norm bound `‖F i y‖ ≤ u i`, then their sum has
+Fréchet derivative `∑' i, fderiv ℂ (F i) x` at every `x ∈ U`. For `V = ℂ` this is
+`Complex.hasDerivAt_tsum_of_summable_norm`. -/
+theorem _root_.Summable.hasFDerivAt_tsum_of_norm_le [CompleteSpace E] {F : ι → V → E} {U : Set V}
+    {u : ι → ℝ} (hu : Summable u) (hF : ∀ i, DifferentiableOn ℂ (F i) U) (hU : IsOpen U)
+    (hF_le : ∀ i, ∀ y ∈ U, ‖F i y‖ ≤ u i) {x : V} (hx : x ∈ U) :
+    HasFDerivAt (fun y ↦ ∑' i, F i y) (∑' i, fderiv ℂ (F i) x) x := by
+  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp hU x hx
+  have hr2 : 0 < r / 2 := half_pos hr
+  have hball {y : V} (hy : y ∈ ball x (r / 2)) : ball y (r / 2) ⊆ U :=
+    (ball_half_subset y hy).trans hrU
+  let _ : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ ℂ V
+  refine hasFDerivAt_tsum_of_isPreconnected ((hu.mul_left 2).div_const (r / 2)) isOpen_ball
+    (convex_ball x (r / 2)).isPreconnected (fun i y hy ↦ ?_) (fun i y hy ↦ ?_)
+    (mem_ball_self hr2) (.of_norm_bounded hu fun i ↦ hF_le i x hx) (mem_ball_self hr2)
+  · exact ((hF i).differentiableAt (hU.mem_nhds (hball hy (mem_ball_self hr2)))).hasFDerivAt
+  · exact norm_fderiv_le_of_forall_mem_ball_norm_le ((hF i).mono (hball hy)) hr2
+      fun w hw ↦ hF_le i w (hball hy hw)
 
 /-- **Telescoping step.** If consecutive differences `h (k + 1) - h k`, from the `m`-th on, are
 holomorphic on an open set `U` of a complex normed space and are approximated within `2⁻ᵏ` on `U`
