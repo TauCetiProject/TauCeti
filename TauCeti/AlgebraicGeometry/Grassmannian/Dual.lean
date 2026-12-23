@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
-public import TauCeti.RingTheory.Grassmannian.Annihilator
+public import TauCeti.RingTheory.Grassmannian.Dual
 
 /-!
 # The dual Grassmannian

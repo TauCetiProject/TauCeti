@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 public import TauCeti.AlgebraicGeometry.Grassmannian.Dual
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
+import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.RingTheory.Grassmannian.Annihilator
 
 /-!
 # Duality of affine-base flag schemes
@@ -25,8 +27,8 @@ with forgetting steps in the reversed order and with arbitrary change of base ri
 comparisons retain the scheme structure,
 including at flags defined over nonreduced algebras.
 
-The construction uses `Module.Grassmannian.schemeDualIso` and the incidence ideal of the
-flag scheme.
+The construction uses `Module.Grassmannian.schemeDualIso`, the reindexing lemma
+`Fan.isLimitOfEquiv` and the incidence ideal of the flag scheme.
 -/
 
 public section
@@ -42,38 +44,13 @@ variable {R : Type u} [CommRing R] {M : Type u} [AddCommGroup M] [Module R M]
   [Module.Finite R M] [Module.Projective R M] {n : ℕ} {q r : Fin n → ℕ}
   (h : ∀ i p, rankAtStalk (R := R) M p = q i.rev + r i)
 
-/-- The comparison to the categorical product, retaining the chosen flag projections. -/
-private noncomputable def productIso (R : Type u) [CommRing R] (M : Type u) [AddCommGroup M]
-    [Module R M] {n : ℕ} (q : Fin n → ℕ) :
-    flagGrassmannianProduct R M q ≅ ∏ᶜ fun i ↦ Over.mk (toSpec R M (q i)) :=
-  (flagGrassmannianProductIsLimit R M q).conePointUniqueUpToIso (productIsProduct _)
-
-@[reassoc]
-private theorem productIso_hom_π {N : Type u} [AddCommGroup N] [Module R N]
-    (s : Fin n → ℕ) (i : Fin n) :
-    (productIso R N s).hom ≫ Pi.π (fun j ↦ Over.mk (toSpec R N (s j))) i =
-      Over.homMk (flagGrassmannianProductπ R N s i) (flagGrassmannianProductπ_toSpec R N s i) :=
-  IsLimit.conePointUniqueUpToIso_hom_comp (flagGrassmannianProductIsLimit R N s)
-    (productIsProduct _) (Discrete.mk i)
-
-@[reassoc]
-private theorem productIso_inv_π {N : Type u} [AddCommGroup N] [Module R N]
-    (s : Fin n → ℕ) (i : Fin n) :
-    (productIso R N s).inv ≫
-      Over.homMk (flagGrassmannianProductπ R N s i) (flagGrassmannianProductπ_toSpec R N s i) =
-        Pi.π (fun j ↦ Over.mk (toSpec R N (s j))) i :=
-  IsLimit.conePointUniqueUpToIso_inv_comp (flagGrassmannianProductIsLimit R N s)
-    (productIsProduct _) (Discrete.mk i)
-
 /-- Annihilators identify the ambient product with the product of Grassmannians in the dual
 module having complementary quotient ranks in reverse order. -/
 noncomputable def flagGrassmannianProductDualIso :
     flagGrassmannianProduct R M q ≅ flagGrassmannianProduct R (Module.Dual R M) r :=
-  productIso R M q ≪≫
-    (Pi.whiskerEquiv (f := fun i ↦ Over.mk (toSpec R (Module.Dual R M) (r i)))
-      (g := fun i ↦ Over.mk (toSpec R M (q i))) Fin.revPerm
-      (fun i ↦ Over.isoMk (schemeDualIso (h i)) (schemeDualIso_hom_toSpec (h i)))).symm ≪≫
-    (productIso R (Module.Dual R M) r).symm
+  (Fan.isLimitOfEquiv _ (flagGrassmannianProductIsLimit R M q) Fin.revPerm
+    (fun i ↦ (Over.isoMk (schemeDualIso (h i)) (schemeDualIso_hom_toSpec (h i))).symm))
+    |>.conePointUniqueUpToIso (flagGrassmannianProductIsLimit R (Module.Dual R M) r)
 
 /-- Each component of product duality is the dual Grassmannian isomorphism of the reversed step. -/
 @[reassoc (attr := simp)]
@@ -81,18 +58,19 @@ theorem flagGrassmannianProductDualIso_hom_π (i : Fin n) :
     (flagGrassmannianProductDualIso h).hom.left ≫
       flagGrassmannianProductπ R (Module.Dual R M) r i =
         flagGrassmannianProductπ R M q i.rev ≫ (schemeDualIso (h i)).hom := by
-  have he : (flagGrassmannianProductDualIso h).hom ≫
-        Over.homMk (flagGrassmannianProductπ R (Module.Dual R M) r i)
-          (flagGrassmannianProductπ_toSpec R (Module.Dual R M) r i) =
-      Over.homMk (flagGrassmannianProductπ R M q i.rev)
-        (flagGrassmannianProductπ_toSpec R M q i.rev) ≫
-        (Over.isoMk (f := Over.mk (toSpec R M (q i.rev)))
-          (g := Over.mk (toSpec R (Module.Dual R M) (r i)))
-          (schemeDualIso (h i)) (schemeDualIso_hom_toSpec (h i))).hom := by
-    simp only [flagGrassmannianProductDualIso, Iso.trans_hom, Iso.symm_hom, Category.assoc,
-      productIso_inv_π, Pi.whiskerEquiv_inv, Pi.map'_comp_π, productIso_hom_π_assoc]
-    rfl
+  have he := IsLimit.conePointUniqueUpToIso_hom_comp
+    (Fan.isLimitOfEquiv _ (flagGrassmannianProductIsLimit R M q) Fin.revPerm
+      (fun i ↦ (Over.isoMk (schemeDualIso (h i)) (schemeDualIso_hom_toSpec (h i))).symm))
+    (flagGrassmannianProductIsLimit R (Module.Dual R M) r) (Discrete.mk i)
   exact congrArg Over.Hom.left he
+
+/-- The inverse product isomorphism recovers each factor by the coannihilator isomorphism. -/
+@[reassoc (attr := simp)]
+theorem flagGrassmannianProductDualIso_inv_π (i : Fin n) :
+    (flagGrassmannianProductDualIso h).inv.left ≫ flagGrassmannianProductπ R M q i.rev =
+      flagGrassmannianProductπ R (Module.Dual R M) r i ≫ (schemeDualIso (h i)).inv := by
+  rw [Iso.eq_comp_inv, Category.assoc, ← flagGrassmannianProductDualIso_hom_π]
+  exact ((Over.forget _).mapIso (flagGrassmannianProductDualIso h)).inv_hom_id_assoc _
 
 /-- The point of the dual product is the family of annihilators in reverse order. -/
 @[simp↓]
@@ -104,8 +82,20 @@ theorem flagGrassmannianProductHomEquiv_comp_dualIso {A : Type u} [CommRing A] [
   rw [← toSchemeHom_comp_schemeDualIso_hom]
   simp
 
+/-- The inverse on ambient points takes the coannihilators in reverse order. -/
+@[simp↓]
+theorem flagGrassmannianProductHomEquiv_comp_dualIso_inv {A : Type u} [CommRing A] [Algebra R A]
+    (g : Over.mk (Spec.algebraMap R A) ⟶ flagGrassmannianProduct R (Module.Dual R M) r)
+    (i : Fin n) :
+    flagGrassmannianProductHomEquiv (g ≫ (flagGrassmannianProductDualIso h).inv) i.rev =
+      (baseChangeDualEquiv A (h i)).symm (flagGrassmannianProductHomEquiv g i) := by
+  apply toSchemeHom_injective
+  rw [← toSchemeHom_comp_schemeDualIso_inv]
+  simp
+
 /-- The closed incidence ideal of the dual flag pulls back to the original incidence ideal
 under product duality. Thus this comparison also preserves all nilpotent incidence conditions. -/
+@[simp]
 theorem comap_flagIncidence_dualIso :
     (flagIncidence R (Module.Dual R M) r).comap (flagGrassmannianProductDualIso h).hom.left =
       flagIncidence R M q := by
@@ -119,13 +109,17 @@ theorem comap_flagIncidence_dualIso :
     comap_flagIncidence, comap_flagIncidence]
   congr 2
   simp only [flagGrassmannianProductHomEquiv_comp_dualIso, incidenceLocus_baseChangeDualEquiv]
-  apply le_antisymm
-  · exact iSup₂_le fun i j ↦ iSup_le fun hij ↦
-      le_iSup₂_of_le j.rev i.rev (le_iSup_of_le (Fin.rev_lt_rev.mpr hij) le_rfl)
-  · refine iSup₂_le fun i j ↦ iSup_le fun hij ↦ ?_
-    obtain ⟨i', rfl⟩ := Fin.rev_surjective i
-    obtain ⟨j', rfl⟩ := Fin.rev_surjective j
-    exact le_iSup₂_of_le j' i' (le_iSup_of_le (Fin.rev_lt_rev.mp hij) le_rfl)
+  let I (i j : Fin n) := (flagGrassmannianProductHomEquiv g i).incidenceLocus
+    (flagGrassmannianProductHomEquiv g j)
+  change (⨆ (i : Fin n) (j : Fin n) (_ : i < j), I j.rev i.rev) =
+    ⨆ (i : Fin n) (j : Fin n) (_ : i < j), I i j
+  rw [iSup_comm]
+  refine Fin.revPerm.iSup_congr (f := fun j ↦ ⨆ (i : Fin n) (_ : i < j), I j.rev i.rev)
+    (g := fun j ↦ ⨆ (i : Fin n) (_ : j < i), I j i) fun j ↦ ?_
+  symm
+  refine Fin.revPerm.iSup_congr (f := fun i ↦ ⨆ (_ : i < j), I j.rev i.rev)
+    (g := fun i ↦ ⨆ (_ : j.rev < i), I j.rev i) fun i ↦ ?_
+  simp only [Fin.revPerm_apply, Fin.rev_lt_rev]
 
 private theorem ker_flagSchemeι_comp_dualIso :
     ((flagSchemeι R M q).left ≫ (flagGrassmannianProductDualIso h).hom.left).ker =
@@ -165,19 +159,18 @@ theorem flagSchemeDualIso_hom_flagSchemeι :
 theorem flagSchemeDualIso_hom_π (i : Fin n) :
     (flagSchemeDualIso h).hom.left ≫ flagSchemeπ R (Module.Dual R M) r i =
       flagSchemeπ R M q i.rev ≫ (schemeDualIso (h i)).hom := by
-  rw [← flagSchemeι_comp_flagGrassmannianProductπ, ← Category.assoc, ← Over.comp_left,
-    flagSchemeDualIso_hom_flagSchemeι, Over.comp_left, Category.assoc,
-    flagGrassmannianProductDualIso_hom_π, ← Category.assoc,
-    flagSchemeι_comp_flagGrassmannianProductπ]
+  simpa only [Over.comp_left, Category.assoc, flagSchemeι_comp_flagGrassmannianProductπ,
+    flagSchemeι_comp_flagGrassmannianProductπ_assoc, flagGrassmannianProductDualIso_hom_π] using
+    congrArg (fun f ↦ f.left ≫ flagGrassmannianProductπ R (Module.Dual R M) r i)
+      (flagSchemeDualIso_hom_flagSchemeι h)
 
 /-- The inverse isomorphism recovers the original steps by taking coannihilators. -/
 @[reassoc (attr := simp)]
 theorem flagSchemeDualIso_inv_π (i : Fin n) :
     (flagSchemeDualIso h).inv.left ≫ flagSchemeπ R M q i.rev =
       flagSchemeπ R (Module.Dual R M) r i ≫ (schemeDualIso (h i)).inv := by
-  rw [← cancel_mono (schemeDualIso (h i)).hom, Category.assoc, ← flagSchemeDualIso_hom_π,
-    ← Category.assoc, ← Over.comp_left, Iso.inv_hom_id, Over.id_left, Category.id_comp]
-  simp
+  rw [Iso.eq_comp_inv, Category.assoc, ← flagSchemeDualIso_hom_π]
+  exact ((Over.forget _).mapIso (flagSchemeDualIso h)).inv_hom_id_assoc _
 
 /-- On points over any test algebra, flag duality takes the annihilators in reverse order. -/
 @[simp↓]

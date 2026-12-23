@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Basic
 
+import TauCeti.LinearAlgebra.Dual.CancelBaseChange
 import TauCeti.LinearAlgebra.Dual.Rank
 import TauCeti.Algebra.Module.Projective.Complement
 
@@ -248,6 +249,47 @@ theorem baseChangeDualEquiv_symm_map (h : ∀ p, rankAtStalk (R := R) M p = k + 
     (f : A →ₐ[R] B) (K : G(l, A ⊗[R] Module.Dual R M; A)) :
     (baseChangeDualEquiv B h).symm (map f K) = map f ((baseChangeDualEquiv A h).symm K) := by
   rw [Equiv.symm_apply_eq, baseChangeDualEquiv_map, Equiv.apply_symm_apply]
+
+variable {k' l' : ℕ}
+
+/-- Annihilators reverse containment of two subbundles, also when their ranks differ. -/
+@[simp]
+theorem baseChangeDualEquiv_le_iff (h : ∀ p, rankAtStalk (R := R) M p = k + l)
+    (h' : ∀ p, rankAtStalk (R := R) M p = k' + l')
+    (N : G(k, A ⊗[R] M; A)) (P : G(k', A ⊗[R] M; A)) :
+    (baseChangeDualEquiv A h' P).toSubmodule ≤ (baseChangeDualEquiv A h N).toSubmodule ↔
+      N.toSubmodule ≤ P.toSubmodule := by
+  constructor
+  · intro hle x hx
+    rw [← (baseChangeDualEquiv A h').symm_apply_apply P, mem_baseChangeDualEquiv_symm_iff]
+    intro ξ hξ
+    exact (mem_baseChangeDualEquiv_iff h N ξ).1 (hle hξ) x hx
+  · intro hle ξ hξ
+    rw [mem_baseChangeDualEquiv_iff]
+    intro x hx
+    exact (mem_baseChangeDualEquiv_iff h' P ξ).1 hξ x (hle hx)
+
+variable {S : Type*} [CommRing S] [Algebra R S] {V : Type*} [AddCommGroup V]
+  [Module S V] [Module R V] [IsScalarTower R S V] [Module.Finite S V] [Module.Projective S V]
+  [Algebra S A] [IsScalarTower R S A] {f : M →ₗ[R] V} (hf : IsBaseChange S f)
+
+/-- The bijection of Grassmannian points along a change of base ring commutes with the
+annihilator bijection, using the dual of the module base change. -/
+theorem _root_.IsBaseChange.grassmannianEquiv_baseChangeDualEquiv
+    (h : ∀ p, rankAtStalk (R := R) M p = k + l)
+    (N : G(k, A ⊗[S] V; A)) :
+    hf.dual_of_finite_projective.grassmannianEquiv A
+        (baseChangeDualEquiv A (fun p ↦ (Module.rankAtStalk_isBaseChange hf p).trans (h _)) N) =
+      baseChangeDualEquiv A h (hf.grassmannianEquiv A N) := by
+  refine eq_of_le ?_
+  rw [IsBaseChange.toSubmodule_grassmannianEquiv]
+  rintro _ ⟨ξ, hξ, rfl⟩
+  rw [mem_baseChangeDualEquiv_iff]
+  intro x hx
+  rw [IsBaseChange.toSubmodule_grassmannianEquiv] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  exact (hf.baseChangeEvaluation_cancelBaseChange hf.dual_of_finite_projective ξ y).trans
+    ((mem_baseChangeDualEquiv_iff _ _ _).mp hξ y hy)
 
 end BaseChange
 
