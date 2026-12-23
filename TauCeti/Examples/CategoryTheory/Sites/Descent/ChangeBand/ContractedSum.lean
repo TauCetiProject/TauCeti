@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.ChangeBand.ContractedSum
-public import TauCeti.CategoryTheory.Sites.Descent.ChangeBand.Inverse
 
 /-!
-# Checks for the contracted sum and the inverse of banded gerbes
+# Checks for the contracted sum of banded gerbes
 
 These checks use the site and fibre universes of a big site of schemes, with objects in
 `Type (u + 1)`, arrows in `Type u` and fibres in `Cat.{u, u + 1}`. They specialise the contracted
 sum of a finite family of gerbes to two gerbes: morphisms out of it are the morphisms out of the
 product that send a pair of band automorphisms of `a` and `a'` to the band automorphism of
-`a + a'`, and it commutes with restriction to a slice in each of its two arguments. The contracted
-sum of the empty family is an `A`-banded gerbe with a morphism from the terminal gerbe, hence with a
-global object.
+`a + a'`, and it commutes with the restriction of both gerbes to a slice when its own restriction to
+the slice is a stack. The contracted sum of the empty family has an object over every `U`.
 -/
 
 public section
@@ -69,24 +67,18 @@ example (U : C) :
       (Stack.pi.overEquivalence (pairFunction F G) U).hom :=
   Stack.pi.bandPreserving_overEquivalence_hom _ _ _
 
-/-- The contracted sum of two gerbes commutes with restriction to a slice. -/
+/-- The contracted sum of two gerbes commutes with restriction to a slice when its restriction is a
+stack. -/
 example (U : C) [((contractedSum (pair bF bG)).over U).IsStack (J.over U)] :
     Bicategory.Equivalence (contractedSum fun j ↦ (pair bF bG j).over U)
       ((contractedSum (pair bF bG)).over U) :=
   contractedSumOverEquivalence (pair bF bG) U
 
-/-- The empty contracted sum receives a morphism from the terminal gerbe. -/
+/-- The empty contracted sum has an object over every `U`: the image of the object of the empty
+product. -/
 example (F : Empty → LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{u, u + 1}) [∀ i, (F i).IsGerbe J]
     (b : ∀ i, (F i).AbelianBanding J A) (U : C) :
     Nonempty ((contractedSum b).obj (.mk (op U))) :=
   ⟨((toContractedSum b).app (.mk (op U))).toFunctor.obj fun i ↦ i.elim⟩
-
-/-- The inverse of a banded gerbe is a gerbe for every topology. -/
-example : bF.inverse.IsGerbe J := inferInstance
-
-example : BandCompatible (-𝟙 A) bF bF.inverseBanding bF.toInverse := inferInstance
-
-example (U : C) : Bicategory.Equivalence (bF.over U).inverse (bF.inverse.over U) :=
-  bF.inverseOverEquivalence U
 
 end TauCeti.Examples.ContractedSum

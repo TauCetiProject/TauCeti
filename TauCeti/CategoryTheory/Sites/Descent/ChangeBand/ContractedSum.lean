@@ -37,9 +37,9 @@ addition:
   induces a modification (`contractedSumMapModification`). This is a functor
   (`contractedSumMapFunctor`), compatible with identities and composites of the `η i` up to the
   isomorphisms `contractedSumMapIdIso` and `contractedSumMapCompIso`.
-* **Slices.** The contracted sum of the restrictions of the `F i` to the slice over `U` is
-  equivalent to the restriction of the contracted sum (`contractedSumOverEquivalence`), by an
-  equivalence that preserves the bands in both directions.
+* **Slices.** When the restriction of the contracted sum to the slice over `U` is a stack for
+  `J.over U`, it is equivalent to the contracted sum of the restrictions of the `F i`
+  (`contractedSumOverEquivalence`), by an equivalence that preserves the bands in both directions.
 
 ## Main declarations
 
@@ -156,23 +156,26 @@ abbrev contractedSumMapFunctor :
 /-- The morphism of contracted sums induced by the identities is the identity, up to the
 isomorphism that extends the isomorphism `piMapId` of products. -/
 def contractedSumMapIdIso : contractedSumMap b b (fun i ↦ 𝟙 (F i)) ≅ 𝟙 (contractedSum b) :=
-  (powerBanding b).changeBandMapModificationIso (additionHom I A) (powerBanding b) (piMapId F) ≪≫
+  (ObjectProperty.ι _).mapIso (((powerBanding b).changeBandMapFunctor (additionHom I A)
+      (powerBanding b)).mapIso (ObjectProperty.isoMk _
+        (X := BandedMorphism.HomCategory.mk (piMap fun i ↦ 𝟙 (F i)))
+        (Y := BandedMorphism.HomCategory.mk (𝟙 _)) (piMapId F))) ≪≫
     (powerBanding b).changeBandMapIdIso (additionHom I A)
 
 @[simp]
 lemma contractedSumMapIdIso_hom :
     (contractedSumMapIdIso b).hom =
       (powerBanding b).changeBandMapModification (additionHom I A) (powerBanding b)
-          (piMapId F).hom ≫ ((powerBanding b).changeBandMapIdIso (additionHom I A)).hom := by
-  rw [contractedSumMapIdIso, Iso.trans_hom, changeBandMapModificationIso_hom]
+          (piMapId F).hom ≫ ((powerBanding b).changeBandMapIdIso (additionHom I A)).hom :=
+  (rfl)
 
 @[simp]
 lemma contractedSumMapIdIso_inv :
     (contractedSumMapIdIso b).inv =
       ((powerBanding b).changeBandMapIdIso (additionHom I A)).inv ≫
         (powerBanding b).changeBandMapModification (additionHom I A) (powerBanding b)
-          (piMapId F).inv := by
-  rw [contractedSumMapIdIso, Iso.trans_inv, changeBandMapModificationIso_inv]
+          (piMapId F).inv :=
+  (rfl)
 
 /-- The morphism of contracted sums induced by the composites `η i ≫ θ i` is the composite of the
 morphisms induced by the `η i` and the `θ i`, up to the isomorphism that extends the isomorphism
@@ -184,8 +187,10 @@ def contractedSumMapCompIso (θ : ∀ i, F' i ⟶ F'' i) [∀ i, BandPreserving 
   haveI (i : I) := BandPreserving.comp (bF := b i) (bH := b'' i) (b' i) (η i) (θ i)
   haveI := BandPreserving.comp (bF := powerBanding b) (bH := powerBanding b'') (powerBanding b')
     (piMap η) (piMap θ)
-  (powerBanding b).changeBandMapModificationIso (additionHom I A) (powerBanding b'')
-      (piMapComp η θ) ≪≫
+  (ObjectProperty.ι _).mapIso (((powerBanding b).changeBandMapFunctor (additionHom I A)
+      (powerBanding b'')).mapIso (ObjectProperty.isoMk _
+        (X := BandedMorphism.HomCategory.mk (piMap fun i ↦ η i ≫ θ i))
+        (Y := BandedMorphism.HomCategory.mk (piMap η ≫ piMap θ)) (piMapComp η θ))) ≪≫
     (powerBanding b).changeBandMapCompIso (additionHom I A) (powerBanding b') (powerBanding b'')
       (piMap η) (piMap θ)
 
@@ -199,8 +204,8 @@ lemma contractedSumMapCompIso_hom (θ : ∀ i, F' i ⟶ F'' i)
       (powerBanding b).changeBandMapModification (additionHom I A) (powerBanding b'')
           (piMapComp η θ).hom ≫
         ((powerBanding b).changeBandMapCompIso (additionHom I A) (powerBanding b')
-          (powerBanding b'') (piMap η) (piMap θ)).hom := by
-  rw [contractedSumMapCompIso, Iso.trans_hom, changeBandMapModificationIso_hom]
+          (powerBanding b'') (piMap η) (piMap θ)).hom :=
+  (rfl)
 
 @[simp]
 lemma contractedSumMapCompIso_inv (θ : ∀ i, F' i ⟶ F'' i)
@@ -212,8 +217,8 @@ lemma contractedSumMapCompIso_inv (θ : ∀ i, F' i ⟶ F'' i)
       ((powerBanding b).changeBandMapCompIso (additionHom I A) (powerBanding b')
           (powerBanding b'') (piMap η) (piMap θ)).inv ≫
         (powerBanding b).changeBandMapModification (additionHom I A) (powerBanding b'')
-          (piMapComp η θ).inv := by
-  rw [contractedSumMapCompIso, Iso.trans_inv, changeBandMapModificationIso_inv]
+          (piMapComp η θ).inv :=
+  (rfl)
 
 end Map
 
@@ -265,9 +270,10 @@ instance isStack_contractedSum_over :
   (isStack_iff_of_isEquivalence _
     (isEquivalence_changeBandDesc_toContractedSumOver_app b U)).2 inferInstance
 
-/-- **The contracted sum commutes with restriction to a slice**: the extension of
-`toContractedSumOver` to the contracted sum of the restrictions of the `F i` is an equivalence with
-the restriction of the contracted sum of the `F i`. -/
+/-- **The contracted sum commutes with restriction to a slice**, provided the restriction
+`(contractedSum b).over U` of the contracted sum of the `F i` is a stack for `J.over U`: the
+extension of `toContractedSumOver` to the contracted sum of the restrictions of the `F i` is then an
+equivalence with this restriction. -/
 def contractedSumOverEquivalence :
     Bicategory.Equivalence (contractedSum fun i ↦ (b i).over U) ((contractedSum b).over U) :=
   BandedMorphism.equivalence (contractedSumBanding fun i ↦ (b i).over U)
