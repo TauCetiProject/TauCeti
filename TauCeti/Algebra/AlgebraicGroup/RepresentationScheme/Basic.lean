@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.WordEvaluation
+import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
 /-!
@@ -142,11 +144,9 @@ theorem forall_map_relation_eq_zero_iff {R : Type*} [CommSemiring R] [Algebra k 
       AlgHom.mapValue f (HopfAlgebra.universalWordPoint k A w) = 1 := by
   rw [WithConv.ext_iff, AlgHom.ext_iff]
   refine forall_congr' fun a ↦ ?_
-  -- `R` is only a semiring, so a difference is killed by `f` through additivity.
   have h (x y : ⨂[k] _ : S, A) : f (x - y) = 0 ↔ f x = f y := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [← sub_add_cancel x y, map_add, h, zero_add]
-    · rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+    simpa only [RingHom.mem_ker, RingHom.coe_coe] using
+      RingHom.sub_mem_ker_iff_eq (f : (⨂[k] _ : S, A) →+* R) (x := x) (y := y)
   rw [relation, h, AlgHom.commutes, AlgHom.convOne_apply]
   simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
 
@@ -231,10 +231,9 @@ noncomputable def ofHom (s : S → Γ) (ρ : Γ →* WithConv (A →ₐ[k] R)) :
       refine Ideal.span_le.mpr ?_
       rintro _ ⟨w, hw, a, rfl⟩
       refine (forall_map_relation_eq_zero_iff _ w).mpr ?_ a
-      have h : FreeGroup.lift (ρ ∘ s) = ρ.comp (FreeGroup.lift s) := by ext; simp
       simp only [HopfAlgebra.mapValue_universalWordPoint, HopfAlgebra.tupleEval_comp_singleAlgHom,
         toConv_ofConv]
-      rw [h, MonoidHom.comp_apply, MonoidHom.mem_ker.mp hw, map_one]
+      rw [← FreeGroup.hom_map_lift, MonoidHom.mem_ker.mp hw, map_one]
     exact hle hx
 
 /-- The homomorphism attached to `ρ` evaluates functions on `G^S` at the images of the
