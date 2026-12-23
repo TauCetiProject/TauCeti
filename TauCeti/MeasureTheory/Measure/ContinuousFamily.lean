@@ -214,8 +214,11 @@ theorem continuous_integral_of_continuous_lintegral {X B : Type*} [TopologicalSp
   have h_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun b ↦ φ (∫ x, f x ∂l b) := by
     let u : C_c(X, ℝ) := ⟨⟨φ ∘ f, φ.continuous.comp hf⟩, hs.comp_left φ.map_zero⟩
     refine ((h_toReal u.nnrealPart).sub (h_toReal (-u).nnrealPart)).congr fun b ↦ ?_
+    have hu (x : X) : φ (f x) = u x := by
+      simp only [u, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk,
+        Function.comp_apply]
     rw [← φ.integral_comp_comm (integrable_of_forall_lintegral_lt_top (h_top · b) hf hs)]
-    change _ = ∫ x, u x ∂l b
+    simp only [hu]
     rw [Pi.sub_apply, integral_eq_lintegral_pos_part_sub_lintegral_neg_part
       (integrable_of_forall_lintegral_lt_top (f := ⇑u) (h_top · b) (map_continuous u)
         u.hasCompactSupport)]
