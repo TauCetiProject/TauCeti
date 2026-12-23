@@ -42,7 +42,7 @@ def incl : Square R (restrictArrows e V) i j →ₗ[R] Square R V (e i) (e j) :=
 def proj : Square R V (e i) (e j) →ₗ[R] Square R (restrictArrows e V) i j where
   toFun := DFinsupp.comapDomain e e.injective
   map_add' := DFinsupp.comapDomain_add e e.injective
-  map_smul' _ _ := by ext x; rfl
+  map_smul' := DFinsupp.comapDomain_smul e e.injective
 
 @[simp]
 theorem proj_apply (t : Square R V (e i) (e j)) (x : κ) :
@@ -127,6 +127,12 @@ theorem ker_proj : LinearMap.ker (proj e V R i j) = excluded e V R i j := by
   · rintro _ ⟨x, hx, a, b, rfl⟩
     exact proj_path_of_notMem e V R i j hx a b
 
+/-- A square is supported on omitted vertices exactly when its projection vanishes. -/
+@[simp]
+theorem mem_excluded_iff (t : Square R V (e i) (e j)) :
+    t ∈ excluded e V R i j ↔ proj e V R i j t = 0 := by
+  rw [← ker_proj, LinearMap.mem_ker]
+
 variable (f : σ ↪ κ) (u v : σ)
 
 theorem incl_trans :
@@ -134,16 +140,15 @@ theorem incl_trans :
       incl e V R (f u) (f v) ∘ₗ incl f (restrictArrows e V) R u v := by
   apply path_ext
   intro x a b
-  rw [incl_path]
-  exact ((congrArg (incl e V R (f u) (f v))
-    (incl_path f (restrictArrows e V) R u v x a b)).trans
-      (incl_path e V R (f u) (f v) (f x) a b)).symm
+  erw [LinearMap.comp_apply, incl_path, incl_path, incl_path]
+  -- The composite embedding acts by function composition.
+  rfl
 
 theorem proj_trans :
     proj (f.trans e) V R u v =
       proj f (restrictArrows e V) R u v ∘ₗ proj e V R (f u) (f v) := by
   ext t x
-  rfl
+  erw [LinearMap.comp_apply, proj_apply, proj_apply, proj_apply]
 
 /-- Taking the inverse image of the relations in two stages gives the same
 submodule as restriction along the composite embedding. -/
@@ -151,7 +156,7 @@ theorem comap_incl_trans (N : Submodule R (Square R V (e (f u)) (e (f v)))) :
     N.comap (incl (f.trans e) V R u v) =
       (N.comap (incl e V R (f u) (f v))).comap (incl f (restrictArrows e V) R u v) := by
   rw [incl_trans]
-  rfl
+  exact Submodule.comap_comp _ _ _
 
 variable {R V} {P : Type*} [AddCommMonoid P] [Module R P]
   (m : ∀ x, V x (e j) →ₗ[R] V (e i) x →ₗ[R] P)

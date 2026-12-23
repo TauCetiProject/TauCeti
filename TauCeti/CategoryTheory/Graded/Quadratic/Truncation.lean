@@ -77,9 +77,7 @@ theorem truncate_trans
       truncate f u v (N.comap (incl e V R (f u) (f v))) (truncate e (f u) (f v) N t) := by
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ t
   rw [truncate_mk, truncate_mk]
-  let h := congrArg orthogonal (comap_incl_trans e V R f u v N)
-  refine (congrArg (Submodule.quotEquivOfEq _ _ h)
-    (truncate_mk (f.trans e) u v N z)).trans ?_
+  erw [truncate_mk (f.trans e) u v N z]
   rw [Submodule.quotEquivOfEq_mk]
   exact congrArg Submodule.Quotient.mk
     (DFunLike.congr_fun (proj_trans e (reverseDual R V) R f v u) z)
@@ -105,7 +103,8 @@ theorem mk_mem_excludedClasses {z : Square R (reverseDual R V) (e j) (e i)}
     Submodule.Quotient.mk z ∈ excludedClasses e i j L :=
   (mem_excludedClasses_iff e i j L _).mpr ⟨z, hz, rfl⟩
 
-/-- The kernel calculation only needs the reverse inclusion for dual relations. -/
+/-- If every restricted dual relation lifts, the kernel of truncation is exactly the
+submodule of excluded classes. -/
 theorem ker_truncate_of_le
     (h : orthogonal (L.comap (incl e V R i j)) ≤
       (orthogonal L).map (proj e (reverseDual R V) R j i)) :
@@ -134,6 +133,14 @@ theorem truncationEquivOfLE_mk (t : Square R (reverseDual R V) (e j) (e i) ⧸ o
     truncationEquivOfLE e i j L h (Submodule.Quotient.mk t) = truncate e i j L t := by
   rw [truncationEquivOfLE, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+/-- The inverse comparison sends a restricted representative to its included class. -/
+@[simp]
+theorem truncationEquivOfLE_symm_mk
+    (w : Square R (reverseDual R (restrictArrows e V)) j i) :
+    (truncationEquivOfLE e i j L h).symm (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (Submodule.Quotient.mk (incl e (reverseDual R V) R j i w)) := by
+  rw [LinearEquiv.symm_apply_eq, truncationEquivOfLE_mk, truncate_mk, proj_incl]
 
 end Lifting
 
@@ -165,6 +172,14 @@ def truncationEquiv :
 theorem truncationEquiv_mk (t : Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) :
     truncationEquiv e i j L hs hf (Submodule.Quotient.mk t) = truncate e i j L t :=
   truncationEquivOfLE_mk e i j L (map_proj_orthogonal e i j hs hf L).ge t
+
+/-- The inverse comparison sends a restricted representative to its included class. -/
+@[simp]
+theorem truncationEquiv_symm_mk
+    (w : Square R (reverseDual R (restrictArrows e V)) j i) :
+    (truncationEquiv e i j L hs hf).symm (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (Submodule.Quotient.mk (incl e (reverseDual R V) R j i w)) :=
+  truncationEquivOfLE_symm_mk e i j L (map_proj_orthogonal e i j hs hf L).ge w
 
 end
 

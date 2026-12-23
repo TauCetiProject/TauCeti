@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Pairing
-import TauCeti.Algebra.Module.Projective.Complement
 
 /-!
 # Dual relations of a full subquiver
@@ -40,37 +39,41 @@ variable
     Module.Finite R (V x (e j)) ∧ Projective R (V x (e j)))
 
 include hs hf in
-/-- It suffices that the cokernel of the restricted map is projective.
-There is no surjectivity assumption on the original map. -/
-theorem map_proj_orthogonal_ker {P : Type*} [AddCommGroup P] [Module R P]
-    (g : Square R V (e i) (e j) →ₗ[R] P)
-    [Projective R (P ⧸ LinearMap.range (g ∘ₗ incl e V R i j))] :
-    (orthogonal (LinearMap.ker g)).map (proj e (reverseDual R V) R j i) =
-      orthogonal (LinearMap.ker (g ∘ₗ incl e V R i j)) := by
-  refine le_antisymm (by rw [LinearMap.ker_comp]; exact map_proj_orthogonal_le e i j _) ?_
-  intro z hz
-  rw [orthogonal_eq_comap_dualAnnihilator, Submodule.mem_comap,
-    ← LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_subtype_range_surjective] at hz
-  · obtain ⟨ψ, hψ⟩ := hz
-    obtain ⟨w, hw, hp⟩ := exists_pairing_eq_proj_eq e i j hs hf (ψ ∘ₗ g) z hψ.symm
-    refine ⟨w, (mem_orthogonal_iff _ _).mpr fun t ht => ?_, hp⟩
-    rw [hw, LinearMap.comp_apply, LinearMap.mem_ker.mp ht, map_zero]
-  · rw [← Submodule.dualRestrict_def]
-    exact Submodule.dualRestrict_surjective_of_projective_quotient
-
-include hs hf in
-/-- Project dual relations for the multiplication of a graded quiver.
-Degree two may contain generators independent of all paths. -/
+/-- Projecting the orthogonal of the relations of `m` gives the orthogonal of the
+relations of the restricted product. This assumes finite support and finite projective
+last arrows for the contributing omitted blocks, and projective cokernel for the
+restricted product. The map `lift m` need not be surjective. -/
 theorem map_proj_orthogonal_relations {P : Type*} [AddCommGroup P] [Module R P]
     (m : ∀ x, V x (e j) →ₗ[R] V (e i) x →ₗ[R] P)
     [Projective R (P ⧸ LinearMap.range (lift (restrictProduct e i j m)))] :
     (orthogonal (relations m)).map (proj e (reverseDual R V) R j i) =
       orthogonal (relations (restrictProduct e i j m)) := by
-  have : Projective R (P ⧸ LinearMap.range (lift m ∘ₗ incl e V R i j)) := by
-    rw [← lift_restrictProduct]
+  refine le_antisymm (by rw [relations_restrictProduct]; exact map_proj_orthogonal_le e i j _) ?_
+  intro z hz
+  rw [orthogonal_relations, Submodule.mem_comap, lift_restrictProduct] at hz
+  obtain ⟨ψ, hψ⟩ := hz
+  obtain ⟨w, hw, hp⟩ := exists_pairing_eq_proj_eq e i j hs hf (ψ ∘ₗ lift m) z hψ.symm
+  refine ⟨w, (mem_orthogonal_iff _ _).mpr fun t ht => ?_, hp⟩
+  rw [hw, LinearMap.comp_apply, (mem_relations_iff m t).mp ht, map_zero]
+
+include hs hf in
+/-- Projection maps the orthogonal of `ker g` onto the orthogonal of the kernel of
+`g ∘ₗ incl e V R i j` when the contributing omitted blocks have finite support and
+finite projective last arrows and the restricted map has projective cokernel.
+No surjectivity of `g` is required. -/
+theorem map_proj_orthogonal_ker {P : Type*} [AddCommGroup P] [Module R P]
+    (g : Square R V (e i) (e j) →ₗ[R] P)
+    [Projective R (P ⧸ LinearMap.range (g ∘ₗ incl e V R i j))] :
+    (orthogonal (LinearMap.ker g)).map (proj e (reverseDual R V) R j i) =
+      orthogonal (LinearMap.ker (g ∘ₗ incl e V R i j)) := by
+  obtain ⟨m, hm⟩ := liftEquiv.surjective g
+  rw [liftEquiv_apply] at hm
+  subst g
+  have : Projective R (P ⧸ LinearMap.range (lift (restrictProduct e i j m))) := by
+    rw [lift_restrictProduct]
     infer_instance
-  rw [relations_eq_ker, relations_eq_ker, lift_restrictProduct]
-  exact map_proj_orthogonal_ker e i j hs hf _
+  simpa only [relations_eq_ker, lift_restrictProduct] using
+    map_proj_orthogonal_relations e i j hs hf m
 
 include hs hf in
 /-- Projection takes the ambient orthogonal onto the orthogonal of the restricted

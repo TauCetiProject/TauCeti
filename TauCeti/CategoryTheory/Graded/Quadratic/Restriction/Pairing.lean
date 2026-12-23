@@ -13,8 +13,8 @@ public import TauCeti.CategoryTheory.Graded.Quadratic.Orthogonal
 
 Projection on dual squares is adjoint to inclusion. A functional represented on the
 retained paths extends to a representing tensor with the prescribed projection if
-the omitted blocks have finite support and their pairings are onto. In particular
-there is no finiteness requirement on the retained blocks.
+only finitely many omitted blocks contribute and the last arrows of these blocks
+are finite projective. There is no finiteness requirement on the retained blocks.
 -/
 
 public section
