@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.LevelSpace
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Space
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -76,9 +76,9 @@ theorem levelMap_mk (h : U' ≤ U) (x : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ �
 
 /-- The change-of-level map from a level to itself is the identity. -/
 @[simp]
-theorem levelMap_self (h : U ≤ U) : levelMap h = id := by
+theorem levelMap_self : levelMap (le_refl U) = id := by
   ext ⟨x⟩
-  exact levelMap_mk h x
+  exact levelMap_mk le_rfl x
 
 /-- Change of level is transitive. -/
 @[simp]
@@ -96,10 +96,6 @@ theorem levelMap_comp_levelMap (h : U' ≤ U) (h' : U'' ≤ U') :
 theorem isOpenQuotientMap_levelMap (h : U' ≤ U) : IsOpenQuotientMap (levelMap h) := by
   rw [← (isOpenQuotientMap_mk_levelSetoid U').of_comp_iff]
   simpa only [Function.comp_def, levelMap_mk] using isOpenQuotientMap_mk_levelSetoid U
-
-/-- The change-of-level map is surjective. -/
-theorem levelMap_surjective (h : U' ≤ U) : Function.Surjective (levelMap h) :=
-  (isOpenQuotientMap_levelMap h).surjective
 
 /-- The change-of-level map is continuous. -/
 @[fun_prop]
@@ -209,8 +205,9 @@ theorem translate_symm_mk (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
 
 /-- Right translation by `h ∈ U` is the identity of `X_U`, up to the equality `h⁻¹Uh = U`. -/
 theorem levelMap_translate_of_mem {h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hh : h ∈ U)
-    (hU : U.map (MulAut.conj h⁻¹ : _ →* _) ≤ U) (x : LevelSpace U) :
-    levelMap hU (translate U h x) = x := by
+    (x : LevelSpace U) :
+    levelMap (Subgroup.mem_normalizer_iff_map_conj_eq.1 (Subgroup.le_normalizer (inv_mem hh))).le
+      (translate U h x) = x := by
   induction x using Quotient.inductionOn with | _ x
   rw [translate_mk, levelMap_mk]
   refine Quotient.sound ((levelSetoid U).symm ?_)
@@ -219,10 +216,11 @@ theorem levelMap_translate_of_mem {h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hh
 /-- Right translation by `h` followed by right translation by `k` is right translation by `hk`, up
 to the equality `k⁻¹(h⁻¹Uh)k = (hk)⁻¹U(hk)`. -/
 theorem levelMap_translate_translate (h k : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
-    (hU : (U.map (MulAut.conj h⁻¹ : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* _)).map
-        (MulAut.conj k⁻¹ : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* _) ≤
-      U.map (MulAut.conj (h * k)⁻¹ : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* _)) (x : LevelSpace U) :
-    levelMap hU (translate _ k (translate U h x)) = translate U (h * k) x := by
+    (x : LevelSpace U) :
+    levelMap (U := U.map (MulAut.conj (h * k)⁻¹ : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* _))
+        (by rw [Subgroup.map_map, _root_.mul_inv_rev, map_mul]; exact le_rfl)
+        (translate _ k (translate U h x)) =
+      translate U (h * k) x := by
   induction x using Quotient.inductionOn with | _ x
   simp [mul_assoc]
 
@@ -231,13 +229,6 @@ theorem levelMap_translate (hU : U' ≤ U) (h : GL (Fin 2) (FiniteAdeleRing ℤ 
     (x : LevelSpace U') :
     levelMap (Subgroup.map_mono hU) (translate U' h x) = translate U h (levelMap hU x) := by
   induction x using Quotient.inductionOn with | _ x
-  simp
-
-/-- Right translation by `h` sends the point of the component of `g` represented by `z` to the point
-of the component of `gh` represented by `z`. -/
-theorem translate_componentMap (g h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (z : ℍ) :
-    translate U h (componentMap U g (Quotient.mk _ z)) =
-      componentMap (U.map (MulAut.conj h⁻¹ : _ →* _)) (g * h) (Quotient.mk _ z) := by
   simp
 
 end AdelicExamples.GL2

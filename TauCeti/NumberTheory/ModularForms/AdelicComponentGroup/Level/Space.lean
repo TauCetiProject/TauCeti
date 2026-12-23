@@ -172,38 +172,27 @@ theorem mk_mem_range_componentMap {g a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
 
 variable {U}
 
-/-- For open `U`, `componentMap U g` is an open map: the pairs equivalent to `(z, g)` for some `z`
-in an open set `V` form the open set `⋃_q qV × q g U`. -/
+/-- For open `U`, `componentMap U g` is an open map: the image of `W` is the image in `X_U` of the
+open set `V × gU`, where `V` is the preimage of `W` in `ℍ`. -/
 theorem isOpenMap_componentMap (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) : IsOpenMap (componentMap U g) := by
   intro W hW
-  let V : Set ℍ := Quotient.mk _ ⁻¹' W
-  have hV : IsOpen V := hW.preimage continuous_quotient_mk'
-  let φ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ ℝ)
-  let ψ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
-  have key : @Quotient.mk' _ (levelSetoid U) ⁻¹' (componentMap U g '' W) =
-      ⋃ q ∈ GLPos (Fin 2) ℚ, ((fun w : ℍ ↦ (φ q)⁻¹ • w) ⁻¹' V) ×ˢ
-        ((fun a ↦ (ψ q * g)⁻¹ * a) ⁻¹' (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) := by
-    ext ⟨w, a⟩
-    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, Set.mem_prod, SetLike.mem_coe,
-      exists_prop]
+  have key : componentMap U g '' W = Quotient.mk (levelSetoid U) ''
+      ((Quotient.mk _ ⁻¹' W) ×ˢ ((g * ·) '' (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))) := by
+    -- The class of `(z, g u)` is that of `(z, g)`.
+    have hmk (z : ℍ) {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) :
+        Quotient.mk (levelSetoid U) (z, g) = Quotient.mk (levelSetoid U) (z, g * u) :=
+      Quotient.sound ((levelSetoid_def U).2 ⟨1, one_mem _, u, hu, by simp, by simp⟩)
+    ext x
     constructor
-    · rintro ⟨x, hx, hxw⟩
-      induction x using Quotient.inductionOn with | _ z
-      obtain ⟨q, hq, u, hu, h₁, h₂⟩ := (levelSetoid_def U).1 (Quotient.exact hxw)
-      dsimp only at h₁ h₂
-      refine ⟨q, hq, ?_, ?_⟩
-      · rw [h₁, inv_smul_smul]
-        exact hx
-      · rwa [h₂, inv_mul_cancel_left]
-    · rintro ⟨q, hq, hw, ha⟩
-      refine ⟨_, hw, Quotient.sound ((levelSetoid_def U).2 ⟨q, hq, _, ha, ?_, ?_⟩)⟩
-      · exact (smul_inv_smul (φ q) w).symm
-      · exact (mul_inv_cancel_left (ψ q * g) a).symm
-  refine isQuotientMap_quotient_mk'.isOpen_preimage.1 ?_
+    · rintro ⟨y, hy, rfl⟩
+      induction y using Quotient.inductionOn with | _ z
+      exact ⟨(z, g * 1), ⟨hy, 1, one_mem U, rfl⟩, (hmk z (one_mem U)).symm⟩
+    · rintro ⟨⟨z, _⟩, ⟨hz, u, hu, rfl⟩, rfl⟩
+      exact ⟨Quotient.mk _ z, hz, hmk z hu⟩
   rw [key]
-  exact isOpen_biUnion fun q _ ↦ (hV.preimage (continuous_const_smul _)).prod
-    (hU.preimage (continuous_const_mul _))
+  exact (isOpenQuotientMap_mk_levelSetoid U).isOpenMap _
+    ((hW.preimage continuous_quotient_mk').prod (isOpenMap_mul_left g _ hU))
 
 /-- **Each component is an open subspace of the level space**: for open `U`, `[z] ↦ [(z, g)]` is an
 open embedding `Γ_{g,U}\ℍ → X_U`. -/

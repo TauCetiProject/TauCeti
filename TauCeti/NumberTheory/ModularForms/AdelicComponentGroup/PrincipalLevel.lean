@@ -12,8 +12,7 @@ public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Units
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceSubgroup
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Adelic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 import TauCeti.RingTheory.Ideal.Span.Basic
@@ -196,19 +195,16 @@ theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     ext γ
     rw [mem_componentGroup_iff, mem_componentGroup_iff, conj_mem_principalLevel_iff, inv_one,
       one_mul, mul_one]
-  rw [h1, componentGroup_one_of_le_range_integralGL
-    ((principalLevel_mono ℚ (Fin 2) le_top).trans (principalLevel_top ℚ (Fin 2)).le)]
-  congr 1
-  ext γ
-  exact map_algebraMap_mem_principalLevel_iff_mem_Gamma γ
+  exact h1.trans <| componentGroup_one_of_le_range_integralGL
+    ((principalLevel_mono ℚ (Fin 2) le_top).trans (principalLevel_top ℚ (Fin 2)).le)
+    map_algebraMap_mem_principalLevel_iff_mem_Gamma
 
 /-- The image in `GL₂(ℝ)` of `Γ_{g,K(N)}`, for `g ∈ GL₂(Ô)`, is that of `Γ(N)`. -/
 theorem componentGroupReal_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     (hg : g ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
     componentGroupReal (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) g =
-      (CongruenceSubgroup.Gamma N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) := by
-  rw [componentGroupReal_def, componentGroup_principalLevel N hg, Subgroup.map_map,
-    SpecialLinearGroup.map_comp_mapGL_int]
+      (CongruenceSubgroup.Gamma N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) :=
+  componentGroupReal_eq_map_mapGL (componentGroup_principalLevel N hg)
 
 end AdelicExamples.GL2
 

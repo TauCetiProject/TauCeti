@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
-import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceSubgroup
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Adelic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -50,7 +50,8 @@ number whose principal finite idele lies in `Ô^×` is a unit of `ℤ`, hence eq
 * `TauCeti.AdelicExamples.GL2.mapGL_mem_componentGroup_iff`: an element of `SL₂(ℤ)` lies in
   `Γ_{g,U}` exactly when its diagonal image lies in `gUg⁻¹`.
 * `TauCeti.AdelicExamples.GL2.componentGroup_one_of_le_range_integralGL`: for `U ≤ GL₂(Ô)`,
-  `Γ_{1,U}` is the image of the subgroup of `SL₂(ℤ)` of elements whose diagonal image lies in `U`.
+  `Γ_{1,U}` is the image of the subgroup `Γ` of `SL₂(ℤ)` of elements whose diagonal image lies in
+  `U`.
 * `TauCeti.AdelicExamples.GL2.map_Gamma_le_componentGroup`: `Γ(M) ⊆ Γ_{g,U}` when
   `K(M) ⊆ gUg⁻¹`.
 * `TauCeti.AdelicExamples.GL2.isCongruenceSubgroup_comap_mapGL_componentGroup`: then, for
@@ -174,16 +175,16 @@ theorem mapGL_mem_componentGroup_iff {U : Subgroup (GL (Fin 2) (FiniteAdeleRing 
     Subgroup.mem_comap, himage]
   exact and_iff_right zero_lt_one
 
-/-- For `U ≤ GL₂(Ô)`, the component group of `1` consists of the elements of `SL₂(ℤ)` whose
-diagonal image lies in `U`. -/
+/-- For `U ≤ GL₂(Ô)`, the component group of `1` is the image in `GL₂(ℚ)` of the subgroup `Γ` of
+`SL₂(ℤ)` of elements whose diagonal image lies in `U`. -/
 theorem componentGroup_one_of_le_range_integralGL
-    {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hU : U ≤ (integralGL ℚ (Fin 2)).range) :
-    componentGroup U 1 =
-      (U.comap ((GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ))).comp
-        SpecialLinearGroup.toGL)).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) := by
-  have key (δ : SL(2, ℤ)) : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U 1 ↔
-      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) δ.toGL ∈ U := by
-    rw [mapGL_mem_componentGroup_iff, map_one, Subgroup.mem_map]
+    {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hU : U ≤ (integralGL ℚ (Fin 2)).range)
+    {Γ : Subgroup SL(2, ℤ)}
+    (hΓ : ∀ γ : SL(2, ℤ),
+      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL ∈ U ↔ γ ∈ Γ) :
+    componentGroup U 1 = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) := by
+  have key (δ : SL(2, ℤ)) : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U 1 ↔ δ ∈ Γ := by
+    rw [mapGL_mem_componentGroup_iff, map_one, Subgroup.mem_map, ← hΓ]
     simp
   refine le_antisymm (fun γ hγ ↦ ?_) ?_
   · have hK : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈

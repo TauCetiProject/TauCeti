@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.LevelMap
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Map
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
-import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceLevel
+import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.Ideal.Span.Basic
@@ -81,23 +81,12 @@ theorem not_injective_levelMap_principalLevel_three :
       (levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))) := by
   intro hinj
   have hq := isOpenQuotientMap_levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))
-  let e := (Equiv.ofBijective _ ⟨hinj, hq.surjective⟩).toHomeomorphOfContinuousOpen
-    hq.continuous hq.isOpenMap
-  have h₁ : ConnectedSpace (LevelSpace (level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))) :=
-    (gamma1Homeomorph 3).surjective.connectedSpace (gamma1Homeomorph 3).continuous
-  have h₂ : ConnectedSpace
-      (LevelSpace (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) :=
-    e.symm.surjective.connectedSpace e.symm.continuous
+  let e := (isHomeomorph_iff_isQuotientMap_injective.2 ⟨hq.isQuotientMap, hinj⟩).homeomorph
   obtain ⟨_, _, _, e', _⟩ := exists_homeomorph_levelSpace_principalLevel 3
-  have h₃ := e'.symm.surjective.connectedSpace e'.symm.continuous
-  have : Nontrivial (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) := by
-    have hcard := card_components_principalLevel_three
-    have := Nat.finite_of_card_ne_zero (hcard.trans_ne two_ne_zero)
-    exact Finite.one_lt_card_iff_nontrivial.1 (one_lt_two.trans_eq hcard.symm)
-  obtain ⟨c, d, hcd⟩ := exists_pair_ne
-    (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)})))
+  have h := ((e'.trans e).trans (gamma1Homeomorph 3).symm).connectedSpace_iff.2 inferInstance
+  obtain ⟨c, d, hcd, -⟩ := Nat.card_eq_two_iff.1 card_components_principalLevel_three
   -- The component of `c` is open and closed, so it is the whole of the connected space.
-  obtain ⟨x, hx⟩ := h₃.isPreconnected_univ.subset_isClopen isClopen_range_sigmaMk
+  obtain ⟨x, hx⟩ := h.isPreconnected_univ.subset_isClopen isClopen_range_sigmaMk
     ⟨⟨c, Quotient.mk _ UpperHalfPlane.I⟩, trivial, _, rfl⟩
     (Set.mem_univ ⟨d, Quotient.mk _ UpperHalfPlane.I⟩)
   exact hcd (congrArg Sigma.fst hx)
