@@ -51,8 +51,10 @@ isomorphism can be iterated along a filtration.
 * `TauCeti.coe_projectiveDeterminantShortExactEquiv_tmul`: the formula `a ⊗ q(y) ↦ f(a) ∧ y`.
 * `TauCeti.projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul`: in constant ranks it is
   `TauCeti.exteriorPower.shortExactEquivOfProjective`.
-* `TauCeti.projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv`: naturality for
-  isomorphisms of short exact sequences.
+* `TauCeti.projectiveDeterminantMap_projectiveDeterminantShortExactEquiv`: naturality for maps of
+  short exact sequences whose submodules and quotients have equal local ranks;
+  `TauCeti.projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv` is the case of
+  isomorphisms.
 * `TauCeti.projectiveDeterminantShortExactEquiv_baseChange`: compatibility with base change.
 
 ## References
@@ -177,35 +179,59 @@ theorem projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul {n r : ℕ}
     rankIdempotent_eq_one_iff.2 hM, rankIdempotent_eq_one_iff.2 hN,
     ExteriorAlgebra.ιMulti_mul_ιMulti]
 
-/-- **Naturality of the determinant of a short exact sequence** for isomorphisms of short exact
-sequences. -/
+section Naturality
+
+variable {M' N' P' : Type*} [AddCommGroup M'] [Module R M'] [Module.Finite R M']
+  [Module.Projective R M'] [AddCommGroup N'] [Module R N'] [Module.Finite R N']
+  [Module.Projective R N'] [AddCommGroup P'] [Module R P'] [Module.Finite R P']
+  [Module.Projective R P'] {f' : M' →ₗ[R] N'} {q' : N' →ₗ[R] P'}
+  (hf' : Function.Injective f') (he' : Function.Exact f' q') (hq' : Function.Surjective q')
+
+/-- **Naturality of the determinant of a short exact sequence** for maps `(α, β, γ)` of short exact
+sequences whose submodules and quotients have equal local ranks. The middle terms then have equal
+local ranks too. -/
+theorem projectiveDeterminantMap_projectiveDeterminantShortExactEquiv
+    (α : M →ₗ[R] M') (β : N →ₗ[R] N') (γ : P →ₗ[R] P') (hα : β ∘ₗ f = f' ∘ₗ α)
+    (hγ : q' ∘ₗ β = γ ∘ₗ q) (hM : rankAtStalk (R := R) M = rankAtStalk M')
+    (hP : rankAtStalk (R := R) P = rankAtStalk P')
+    (t : projectiveDeterminant R M ⊗[R] projectiveDeterminant R P) :
+    β.projectiveDeterminantMap
+        (by rw [he.rankAtStalk_eq_add hf hq, he'.rankAtStalk_eq_add hf' hq', hM, hP])
+        (projectiveDeterminantShortExactEquiv hf he hq t) =
+      projectiveDeterminantShortExactEquiv hf' he' hq'
+        (TensorProduct.map (α.projectiveDeterminantMap hM) (γ.projectiveDeterminantMap hP) t) := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp only [map_add, ht, hu]
+  | tmul a b =>
+    obtain ⟨y, hy⟩ := ExteriorAlgebra.map_surjective_iff.2 hq (b : ExteriorAlgebra R P)
+    have hy' : ExteriorAlgebra.map q' (ExteriorAlgebra.map β y) =
+        (γ.projectiveDeterminantMap hP b : ExteriorAlgebra R P') := by
+      -- By `hγ`, applying `q'` after `β` is applying `γ` after `q`, and `q` sends `y` to `b`.
+      have h := DFunLike.congr_fun (congrArg ExteriorAlgebra.map hγ) y
+      simpa only [← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply, hy,
+        ← LinearMap.coe_projectiveDeterminantMap_apply _ hP] using h
+    refine Subtype.ext ?_
+    rw [TensorProduct.map_tmul, coe_projectiveDeterminantShortExactEquiv_tmul hf' he' hq' _ _ hy']
+    simp only [LinearMap.coe_projectiveDeterminantMap_apply,
+      coe_projectiveDeterminantShortExactEquiv_tmul hf he hq _ _ hy, map_mul, ← AlgHom.comp_apply,
+      ExteriorAlgebra.map_comp_map, hα]
+
+/-- The determinant of a short exact sequence is natural for isomorphisms of short exact sequences.
+This is `TauCeti.projectiveDeterminantMap_projectiveDeterminantShortExactEquiv` for isomorphisms
+`α`, `β` and `γ`. -/
 theorem projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv
-    {M' N' P' : Type*} [AddCommGroup M'] [Module R M'] [Module.Finite R M'] [Module.Projective R M']
-    [AddCommGroup N'] [Module R N'] [Module.Finite R N'] [Module.Projective R N'] [AddCommGroup P']
-    [Module R P'] [Module.Finite R P'] [Module.Projective R P'] {f' : M' →ₗ[R] N'}
-    {q' : N' →ₗ[R] P'}
-    (hf' : Function.Injective f') (he' : Function.Exact f' q') (hq' : Function.Surjective q')
     (α : M ≃ₗ[R] M') (β : N ≃ₗ[R] N') (γ : P ≃ₗ[R] P') (hα : β.toLinearMap ∘ₗ f = f' ∘ₗ α)
     (hγ : q' ∘ₗ β = γ.toLinearMap ∘ₗ q)
     (t : projectiveDeterminant R M ⊗[R] projectiveDeterminant R P) :
     β.projectiveDeterminantCongr (projectiveDeterminantShortExactEquiv hf he hq t) =
       projectiveDeterminantShortExactEquiv hf' he' hq'
         (TensorProduct.congr α.projectiveDeterminantCongr γ.projectiveDeterminantCongr t) := by
-  induction t using TensorProduct.inductionOn with
-  | add t u ht hu => simp only [map_add, ht, hu]
-  | tmul a b =>
-    obtain ⟨y, hy⟩ := ExteriorAlgebra.map_surjective_iff.2 hq (b : ExteriorAlgebra R P)
-    have hy' : ExteriorAlgebra.map q' (ExteriorAlgebra.map β.toLinearMap y) =
-        (γ.projectiveDeterminantCongr b : ExteriorAlgebra R P') := by
-      -- By `hγ`, applying `q'` after `β` is applying `γ` after `q`, and `q` sends `y` to `b`.
-      have h := DFunLike.congr_fun (congrArg ExteriorAlgebra.map hγ) y
-      simpa only [← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply, hy,
-        ← LinearEquiv.coe_projectiveDeterminantCongr_apply] using h
-    refine Subtype.ext ?_
-    rw [TensorProduct.congr_tmul, coe_projectiveDeterminantShortExactEquiv_tmul hf' he' hq' _ _ hy']
-    simp only [LinearEquiv.coe_projectiveDeterminantCongr_apply,
-      coe_projectiveDeterminantShortExactEquiv_tmul hf he hq _ _ hy, map_mul, ← AlgHom.comp_apply,
-      ExteriorAlgebra.map_comp_map, hα]
+  simpa only [← LinearEquiv.projectiveDeterminantCongr_toLinearMap, ← TensorProduct.toLinearMap_congr,
+    LinearEquiv.coe_toLinearMap] using
+    projectiveDeterminantMap_projectiveDeterminantShortExactEquiv hf he hq hf' he' hq' α.toLinearMap
+      β.toLinearMap γ.toLinearMap hα hγ (rankAtStalk_eq_of_equiv α) (rankAtStalk_eq_of_equiv γ) t
+
+end Naturality
 
 /-- **Base change of the determinant of a short exact sequence** along an `R`-algebra `A`: under
 the identifications `A ⊗ det X ≃ det (A ⊗ X)`, the determinant isomorphism of the base-changed

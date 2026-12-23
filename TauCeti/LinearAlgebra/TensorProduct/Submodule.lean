@@ -51,8 +51,9 @@ image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `
 consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 ⊗ v` is surjective
 (`LinearMap.surjective_of_one_tmul_mem_range`).
 
-Along a tower of algebras, a submodule stays embedded after scalar extension if it does so in both
-steps (`Submodule.lTensor_subtype_injective_of_baseChange`).
+For a module `B` over an `R`-algebra `A`, a submodule stays embedded after tensoring with `B` over
+`R` if it does so after extending scalars to `A` and then after tensoring with `B` over `A`
+(`Submodule.lTensor_subtype_injective_of_baseChange`).
 
 Tensor injectivity of a submodule descends along a surjection under a kernel condition.
 Tensor-kernel elements lift through a smaller submodule if the quotient image inclusion
@@ -380,12 +381,14 @@ end EquivOfInjective
 
 section Tower
 
-variable {R A B M M' : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
-  [Algebra A B] [IsScalarTower R A B] [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module A M']
+variable {R A B M M' : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid B]
+  [Module R B] [Module A B] [IsScalarTower R A B] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
+  [Module A M']
 
-/-- **A submodule stays embedded along a tower** `R → A → B`: if `A ⊗[R] N → A ⊗[R] M ≃ M'` is
-injective, and tensoring its image with `B` over `A` is too, then `B ⊗[R] N → B ⊗[R] M` is
-injective. -/
+/-- **A submodule stays embedded after tensoring in two steps**: let `B` be a module over an
+`R`-algebra `A`, for instance an algebra in a tower `R → A → B`. If `A ⊗[R] N → A ⊗[R] M ≃ M'` is
+injective, and tensoring the inclusion of its image with `B` over `A` is too, then
+`B ⊗[R] N → B ⊗[R] M` is injective. -/
 theorem lTensor_subtype_injective_of_baseChange (e : A ⊗[R] M ≃ₗ[A] M') {N : Submodule R M}
     (hN : Function.Injective (N.subtype.lTensor A))
     (hN' : Function.Injective (((N.baseChange A).map e.toLinearMap).subtype.lTensor B)) :
