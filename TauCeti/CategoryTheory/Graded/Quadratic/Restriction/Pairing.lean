@@ -97,13 +97,14 @@ theorem exists_pairing_eq_proj_eq
     rw [Subsingleton.elim t 0, map_zero, LinearMap.zero_apply]
   obtain ⟨y, hy⟩ := mem_range_pairing_of_finite_support (V := V) (i := e i) (j := e j)
     ψ (hs.subset support) (fun x hx => hf x (support hx).1 (support hx).2)
+  -- Use the underlying DFinsupp of the direct sum to retain just the omitted blocks.
   let u : Square R (reverseDual R V) (e j) (e i) := DFinsupp.filter (fun x => x ∉ Set.range e) y
   let w := incl e (reverseDual R V) R j i z + u
   have hp : proj e (reverseDual R V) R j i w = z := by
-    apply DFinsupp.ext
+    apply DirectSum.ext
     intro x
     unfold w u
-    rw [proj_apply, DFinsupp.add_apply, incl_apply,
+    rw [proj_apply, DirectSum.add_apply, incl_apply,
       DFinsupp.filter_apply, ite_eq_right (not_not.mpr (Set.mem_range_self x)), add_zero]
   refine ⟨w, ?_, hp⟩
   apply path_ext

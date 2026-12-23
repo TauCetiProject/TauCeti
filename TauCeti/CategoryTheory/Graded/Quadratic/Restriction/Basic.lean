@@ -46,7 +46,9 @@ def proj : Square R V (e i) (e j) →ₗ[R] Square R (restrictArrows e V) i j wh
 
 @[simp]
 theorem proj_apply (t : Square R V (e i) (e j)) (x : κ) :
-    proj e V R i j t x = t (e x) := by rfl
+    proj e V R i j t x = t (e x) := by
+  -- On the underlying DFinsupp of the direct sum, proj is comapDomain along e.
+  rfl
 
 @[simp]
 theorem incl_path (x : κ) (a : V (e x) (e j)) (b : V (e i) (e x)) :
@@ -59,16 +61,20 @@ theorem incl_path (x : κ) (a : V (e x) (e j)) (b : V (e i) (e x)) :
 theorem proj_path (x : κ) (a : V (e x) (e j)) (b : V (e i) (e x)) :
     proj e V R i j (path R (e x) a b) = path (V := restrictArrows e V) R x a b := by
   classical
-  rw [path_eq_lof, path_eq_lof]
-  exact DFinsupp.comapDomain_single (β := fun y => V y (e j) ⊗[R] V (e i) y)
-    e e.injective x (a ⊗ₜ[R] b)
+  apply DirectSum.ext
+  intro y
+  rw [proj_apply, path_eq_lof, path_eq_lof, lof_eq_of, lof_eq_of]
+  by_cases h : y = x
+  · subst y
+    rw [of_eq_same, of_eq_same]
+  rw [of_eq_of_ne _ _ _ (e.injective.ne h), of_eq_of_ne _ _ _ h]
 
 @[simp]
 theorem proj_path_of_notMem {x : ι} (hx : x ∉ Set.range e)
     (a : V x (e j)) (b : V (e i) x) :
     proj e V R i j (path R x a b) = 0 := by
   classical
-  apply DFinsupp.ext
+  apply DirectSum.ext
   intro y
   rw [proj_apply, path_eq_lof, lof_eq_of, of_eq_of_ne _ _ _ (show e y ≠ x from
     fun h => hx ⟨y, h⟩), DirectSum.zero_apply]
@@ -98,7 +104,7 @@ theorem incl_apply_of_notMem (t : Square R (restrictArrows e V) i j)
   | pair y a b =>
     rw [incl_path, path_eq_lof, lof_eq_of, of_eq_of_ne _ _ _ (show x ≠ e y from
       fun h => hx ⟨y, h.symm⟩)]
-  | add _ _ h₁ h₂ => rw [map_add, DFinsupp.add_apply, h₁, h₂, add_zero]
+  | add _ _ h₁ h₂ => rw [map_add, DirectSum.add_apply, h₁, h₂, add_zero]
 
 theorem incl_injective : Function.Injective (incl e V R i j) :=
   Function.LeftInverse.injective (proj_incl e V R i j)
