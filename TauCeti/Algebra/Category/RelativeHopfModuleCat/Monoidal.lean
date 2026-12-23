@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
-public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.BaseTensor
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Basic
-import TauCeti.Algebra.Category.ModuleCat.Monoidal.Linear
 
 /-!
 # The tensor product of relative Hopf modules
@@ -54,25 +52,21 @@ attribute [local instance] baseTensor isRelativeHopfModule_baseTensor
 variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- The tensor product of two morphisms of relative Hopf modules. Use `f ⊗ₘ g` instead. -/
-noncomputable def tensorMap {X Y X' Y' : RelativeHopfModuleCat.{w} R H A} (f : X ⟶ X')
-    (g : Y ⟶ Y') : of R H A (X ⊗[A] Y) ⟶ of R H A (X' ⊗[A] Y') :=
-  homMk (TensorProduct.map f.hom g.hom) <| by
-    exact (baseTensorMap f.hom g.hom (Hom.toComoduleHom f) (Hom.toComoduleHom g)
-      (Hom.toComoduleHom_toLinearMap f)
-      (Hom.toComoduleHom_toLinearMap g)).coact_apply_of_toLinearMap_eq
-        (baseTensorMap_toLinearMap ..)
-
-@[simp]
-theorem tensorMap_hom {X Y X' Y' : RelativeHopfModuleCat.{w} R H A} (f : X ⟶ X') (g : Y ⟶ Y') :
-    (tensorMap f g).hom = TensorProduct.map f.hom g.hom :=
-  (rfl)
+/-- The tensor product of the linear maps of two morphisms commutes with the diagonal coactions. -/
+private theorem coact_map_apply {X Y X' Y' : RelativeHopfModuleCat.{w} R H A} (f : X ⟶ X')
+    (g : Y ⟶ Y') (z : X ⊗[A] Y) :
+    Comodule.coact (R := R) (C := H) (TensorProduct.map f.hom g.hom z) =
+      ((TensorProduct.map f.hom g.hom).restrictScalars R).rTensor H (Comodule.coact z) :=
+  Comodule.Hom.coact_apply_of_toLinearMap_eq
+    (baseTensorMap f.hom g.hom (Hom.toComoduleHom f) (Hom.toComoduleHom g)
+      (Hom.toComoduleHom_toLinearMap f) (Hom.toComoduleHom_toLinearMap g))
+    (baseTensorMap_toLinearMap ..) z
 
 noncomputable instance : MonoidalCategoryStruct (RelativeHopfModuleCat.{w} R H A) where
   tensorObj X Y := of R H A (X ⊗[A] Y)
-  tensorHom f g := tensorMap f g
-  whiskerLeft X _ _ g := tensorMap (𝟙 X) g
-  whiskerRight f Y := tensorMap f (𝟙 Y)
+  tensorHom f g := homMk (TensorProduct.map f.hom g.hom) (by exact coact_map_apply f g)
+  whiskerLeft X _ _ g := homMk (g.hom.lTensor X) (by exact coact_map_apply (𝟙 X) g)
+  whiskerRight f Y := homMk (f.hom.rTensor Y) (by exact coact_map_apply f (𝟙 Y))
   tensorUnit := of R H A A
   associator X Y Z := isoMk (TensorProduct.assoc A X Y Z) <| by
     exact (baseTensorAssoc R H A X Y Z).coact_apply_of_toLinearMap_eq baseTensorAssoc_toLinearMap
@@ -105,10 +99,6 @@ theorem tensorUnit_coact :
 section Hom
 
 variable {X X' Y Y' Z : RelativeHopfModuleCat.{w} R H A}
-
-/-- The tensor product of morphisms in the monoidal category is `tensorMap`. -/
-theorem tensorHom_eq (f : X ⟶ X') (g : Y ⟶ Y') : f ⊗ₘ g = tensorMap f g :=
-  (rfl)
 
 @[simp]
 theorem tensorHom_hom (f : X ⟶ X') (g : Y ⟶ Y') :
@@ -197,34 +187,29 @@ theorem toModuleCat_η : Functor.OplaxMonoidal.η (toModuleCat.{w} R H A) = 𝟙
 
 end Comparison
 
-instance : MonoidalPreadditive (RelativeHopfModuleCat.{w} R H A) :=
-  monoidalPreadditive_of_faithful (toModuleCat R H A)
-
-open scoped ModuleCat.Algebra in
-instance : MonoidalLinear R (RelativeHopfModuleCat.{w} R H A) :=
-  MonoidalLinear.ofFaithful R (toModuleCat R H A)
-
-/-- The symmetry of the tensor product, `m ⊗ n ↦ n ⊗ m`. -/
-noncomputable def braiding (X Y : RelativeHopfModuleCat.{w} R H A) : X ⊗ Y ≅ Y ⊗ X :=
-  isoMk (TensorProduct.comm A X Y) <| by
-    exact (baseTensorComm R H A X Y).coact_apply_of_toLinearMap_eq baseTensorComm_toLinearMap
-
-private theorem braiding_hom_eq (X Y : RelativeHopfModuleCat.{w} R H A) :
-    (braiding X Y).hom.hom = TensorProduct.comm A X Y :=
-  isoMk_hom_hom ..
+private theorem coact_comm_apply (X Y : RelativeHopfModuleCat.{w} R H A) (z : X ⊗[A] Y) :
+    Comodule.coact (R := R) (C := H) (TensorProduct.comm A X Y z) =
+      ((TensorProduct.comm A X Y).toLinearMap.restrictScalars R).rTensor H (Comodule.coact z) :=
+  (baseTensorComm R H A X Y).coact_apply_of_toLinearMap_eq baseTensorComm_toLinearMap z
 
 -- The comparisons `μ` are identities typed only up to unfolding `toModuleCat`, so a rewrite with
 -- `toModuleCat_μ` and the identity laws does not typecheck. Both sides are compared on pure
 -- tensors.
-private theorem toModuleCat_map_braiding (X Y : RelativeHopfModuleCat.{w} R H A) :
-    Functor.LaxMonoidal.μ (toModuleCat R H A) X Y ≫ (toModuleCat R H A).map (braiding X Y).hom =
+private theorem toModuleCat_map_comm (X Y : RelativeHopfModuleCat.{w} R H A) :
+    Functor.LaxMonoidal.μ (toModuleCat R H A) X Y ≫ (toModuleCat R H A).map
+        (isoMk (X := X ⊗ Y) (Y := Y ⊗ X) (TensorProduct.comm A X Y)
+          (by exact coact_comm_apply X Y)).hom =
       (β_ _ _).hom ≫ Functor.LaxMonoidal.μ (toModuleCat R H A) Y X :=
-  ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ LinearMap.congr_fun (braiding_hom_eq X Y) _)
+  ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ LinearMap.congr_fun
+    (isoMk_hom_hom (X := X ⊗ Y) (Y := Y ⊗ X) (TensorProduct.comm A X Y)
+      (by exact coact_comm_apply X Y)) _)
 
 /-- The category of relative Hopf modules for a commutative bialgebra `H` and a commutative
-comodule algebra `A` is braided. -/
+comodule algebra `A` is braided, with the braiding `m ⊗ n ↦ n ⊗ m`. -/
 noncomputable instance braidedCategory : BraidedCategory (RelativeHopfModuleCat.{w} R H A) :=
-  .ofFaithful (toModuleCat R H A) braiding (by exact toModuleCat_map_braiding)
+  .ofFaithful (toModuleCat R H A)
+    (fun X Y ↦ isoMk (TensorProduct.comm A X Y) (by exact coact_comm_apply X Y))
+    (by exact toModuleCat_map_comm)
 
 @[simp]
 theorem braiding_hom_hom (X Y : RelativeHopfModuleCat.{w} R H A) :
@@ -236,13 +221,9 @@ theorem braiding_inv_hom (X Y : RelativeHopfModuleCat.{w} R H A) :
     (β_ X Y).inv.hom = (TensorProduct.comm A X Y).symm :=
   isoMk_inv_hom ..
 
-/-- The braiding of the monoidal category is `braiding`. -/
-theorem braiding_eq (X Y : RelativeHopfModuleCat.{w} R H A) : β_ X Y = braiding X Y :=
-  (rfl)
-
 /-- The functor that forgets the coaction is braided. -/
 noncomputable instance : (toModuleCat.{w} R H A).Braided where
-  braided X Y := by exact toModuleCat_map_braiding X Y
+  braided X Y := by exact toModuleCat_map_comm X Y
 
 /-- The category of relative Hopf modules for a commutative bialgebra `H` and a commutative
 comodule algebra `A` is symmetric. -/
