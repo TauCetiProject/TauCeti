@@ -123,12 +123,17 @@ private theorem exists_adicLift_of_prime {p f : ℕ} [Fact p.Prime] [Fact (q = p
   refine ⟨fontaineTheta.comp (map ψ), fun x ↦ ?_, fun x b hb n ↦ ?_, fun hφ ↦ ?_⟩
   · rw [AlgHom.comp_apply, mk_fontaineTheta, coeff_map, TwistedPreTilt.mk_coeff_liftOfResidueField]
     simp
-  · have h := Ideal.Quotient.eq.1 (mk_pow_fontaineTheta (map ψ x) n)
-    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, Finset.sum_range_succ, ← sub_sub] at h
-    have h' := (dvd_sub_left (dvd_mul_right _ _)).1 ((pow_dvd_pow _ n.le_succ).trans h)
-    rwa [Finset.sum_congr rfl fun i _ ↦ by
+  · -- The `i`-th term of Fontaine's expansion is the image of `[b i]`.
+    have hterm (i : ℕ) : ((TwistedRamifiedWittVector.ramifiedEquiv.symm (map ψ x) :
+        TwistedRamifiedWittVector π (Polynomial.X ^ q) _).coeff i).coeff i =
+          fontaineTheta (map ψ (teichmuller (b i))) := by
       rw [TwistedRamifiedWittVector.coeff_ramifiedEquiv_symm_of_eq_X_pow rfl, coeff_map, ← hb,
-        hroot, ← hteich, ← AlgHom.comp_apply], ← AlgHom.comp_apply] at h'
+        hroot, hteich]
+    have h := Ideal.Quotient.eq.1 (mk_pow_fontaineTheta (map ψ x) n)
+    simp only [hterm, ← AlgHom.comp_apply] at h
+    -- The expansion modulo `π ^ (n + 1)` has `n + 1` terms; the last is divisible by `π ^ n`.
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, Finset.sum_range_succ, ← sub_sub] at h
+    exact (dvd_sub_left (dvd_mul_right _ _)).1 ((pow_dvd_pow _ n.le_succ).trans h)
   · have : PerfectRing (R ⧸ 𝔭) p := (MulEquiv.ofBijective φ hφ).perfectRing p
     intro r
     obtain ⟨y, hy⟩ := surjective_fontaineTheta (p := p) (f := f) (Q := Polynomial.X ^ q)

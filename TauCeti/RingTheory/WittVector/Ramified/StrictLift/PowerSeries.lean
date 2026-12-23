@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
-public import Mathlib.RingTheory.PowerSeries.Inverse
+-- The instance `finite_residueField` gives `Finite (ResidueField k⟦X⟧)`, needed to state `W_X(A)`.
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # Ramified Witt vectors in equal characteristic
