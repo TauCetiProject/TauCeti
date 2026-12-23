@@ -102,7 +102,7 @@ private theorem exists_isExactPotential_of_fourCycle_base (a₀ : ∀ i, A i)
       have hih := hΦ i his (update a j (a₀ j)) b
       rw [← update_comm hij] at hih
       dsimp only
-      linear_combination (norm := skip) hc - 2 * hih
+      linear_combination (norm := skip) hc - hih - hih
       abel
   let _ := Fintype.ofFinite N
   obtain ⟨Φ, hΦ⟩ := key Finset.univ
