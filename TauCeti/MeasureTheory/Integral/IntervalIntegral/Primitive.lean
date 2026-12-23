@@ -34,7 +34,9 @@ used to identify weak derivatives on an interval with ordinary primitives.
   expected increments between points of the interval.
 * `MeasureTheory.LocallyIntegrableOn.continuousOn_primitive_of_ordConnected`: for an atomless
   measure, local integrability on an interval gives continuity of the primitive there, even
-  at included endpoints and for a base point outside the interval.
+  at included endpoints and for a base point outside the interval. Consequently the image
+  of an interval under a real primitive is an interval
+  (`MeasureTheory.LocallyIntegrableOn.ordConnected_image_primitive`).
 * `TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo`: if `f` is
   integrable on the open interval `(a, b)`, its primitive based at a point of `[a, b]` is
   continuous on the closed interval `[a, b]`.
@@ -66,9 +68,9 @@ used to identify weak derivatives on an interval with ordinary primitives.
   there for any choice of base point.
 * `ContinuousOn.eqOn_zero_or_hasDerivWithinAt_primitive`: for an arbitrary base point, the
   primitive either vanishes throughout the interval or has the expected within derivative.
-* `ContinuousOn.strictMonoOn_primitive`: for a locally finite atomless measure positive on
-  nonempty open sets, a continuous weight positive in the interior gives a strictly increasing
-  primitive based in the interval.
+* `ContinuousOn.strictMonoOn_primitive`: for a locally finite measure positive on nonempty
+  open sets, a continuous weight positive in the interior gives a strictly increasing
+  primitive based in the interval, even in the presence of point masses.
 * `Continuous.contDiff_one_primitive`: the primitive of a continuous function is `C¹`.
 * `TauCeti.intervalIntegral.memLp_primitive`: on a bounded interval `(a, b)`, the primitive based
   at a point of `[a, b]` of a function integrable on `(a, b)` lies in every `Lᵖ(a, b)`, for any
@@ -152,6 +154,14 @@ theorem _root_.MeasureTheory.LocallyIntegrableOn.continuousOn_primitive_of_ordCo
     (by rwa [uIcc_of_le hcd])
   rw [uIcc_of_le hcd] at hc
   exact (hc x hx').mono_of_mem_nhdsWithin hnhds
+
+/-- For an atomless measure, the primitive of a locally integrable real weight on an
+interval has an interval as its image, for any base point. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.ordConnected_image_primitive
+    {μ : Measure ℝ} [NullSingletonClass μ] {s : Set ℝ} {w : ℝ → ℝ}
+    (hw : LocallyIntegrableOn w s μ) (hs : s.OrdConnected) (a : ℝ) :
+    ((fun b ↦ ∫ r in a..b, w r ∂μ) '' s).OrdConnected :=
+  (hs.isPreconnected.image _ (hw.continuousOn_primitive_of_ordConnected hs a)).ordConnected
 
 /-- The primitive `t ↦ ∫ s in t₀..t, f s ∂μ` of a function integrable on the open interval
 `Ioo a b`, based at a point `t₀` of `Icc a b`, is continuous on the closed interval `Icc a b`. -/
@@ -476,28 +486,37 @@ theorem _root_.ContDiffOn.contDiffOn_primitive {n : ℕ∞} (hf : ContDiffOn ℝ
   rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
   exact (hd t ht).hasFDerivWithinAt
 
-variable {μ : Measure ℝ} [IsLocallyFiniteMeasure μ] [NullSingletonClass μ]
+variable {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
 
 /-- For a locally finite atomless measure, a continuous weight on an interval has a
 continuous primitive there, for any base point. -/
-theorem _root_.ContinuousOn.continuousOn_primitive_of_ordConnected (hf : ContinuousOn f s)
-    (hs : s.OrdConnected) (a : ℝ) : ContinuousOn (fun t ↦ ∫ r in a..t, f r ∂μ) s :=
+theorem _root_.ContinuousOn.continuousOn_primitive_of_ordConnected [NullSingletonClass μ]
+    (hf : ContinuousOn f s) (hs : s.OrdConnected) (a : ℝ) :
+    ContinuousOn (fun t ↦ ∫ r in a..t, f r ∂μ) s :=
   (hf.locallyIntegrableOn hs.measurableSet).continuousOn_primitive_of_ordConnected hs a
 
-variable {w : ℝ → ℝ}
-
-/-- For a locally finite atomless measure, the image of an interval under the primitive of
-a continuous weight is an interval. -/
-theorem _root_.ContinuousOn.ordConnected_image_primitive (hw : ContinuousOn w s)
-    (hc : s.OrdConnected) (a : ℝ) : ((fun b ↦ ∫ r in a..b, w r ∂μ) '' s).OrdConnected :=
-  (hc.isPreconnected.image _ (hw.continuousOn_primitive_of_ordConnected hc a)).ordConnected
-
-/-- For a locally finite atomless measure positive on nonempty open sets, the primitive is
-strictly increasing if the continuous weight is positive in the interior. -/
-theorem _root_.ContinuousOn.strictMonoOn_primitive [μ.IsOpenPosMeasure] (hw : ContinuousOn w s)
-    (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
-    StrictMonoOn (fun b ↦ ∫ r in a..b, w r ∂μ) s :=
-  strictMonoOn_primitive_of_pos hpos fun _ ht ↦ (hw.mono (hc.uIcc_subset ha ht)).intervalIntegrable
+/-- For a locally finite measure positive on nonempty open sets, the primitive is strictly
+increasing if the continuous weight is positive in the interior. Point masses are allowed:
+continuity forces nonnegative values at any included endpoints of a nontrivial interval. -/
+theorem _root_.ContinuousOn.strictMonoOn_primitive [μ.IsOpenPosMeasure] {w : ℝ → ℝ}
+    (hw : ContinuousOn w s) (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
+    StrictMonoOn (fun b ↦ ∫ r in a..b, w r ∂μ) s := by
+  refine (strictMonoOn_primitive_iff_integral_pos fun _ ht ↦
+    (hw.mono (hc.uIcc_subset ha ht)).intervalIntegrable).mpr fun u hu v hv huv ↦ ?_
+  have hsub := hc.out hu hv
+  have hcont := hw.mono hsub
+  have hp (t : ℝ) (ht : t ∈ Ioo u v) : 0 < w t :=
+    hpos t (interior_maximal (Ioo_subset_Icc_self.trans hsub) isOpen_Ioo ht)
+  have hn : 0 ≤ᵐ[μ.restrict (Ioc u v)] w := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    refine le_on_closure (fun x hx ↦ (hp x hx).le) continuousOn_const ?_ ?_
+    · rwa [closure_Ioo huv.ne]
+    · rw [closure_Ioo huv.ne]
+      exact Ioc_subset_Icc_self ht
+  rw [_root_.intervalIntegral.integral_of_le huv.le,
+    setIntegral_pos_iff_support_of_nonneg_ae hn (hcont.intervalIntegrable_of_Icc huv.le).1]
+  exact (isOpen_Ioo.measure_pos μ (nonempty_Ioo.mpr huv)).trans_le
+    (measure_mono fun t ht ↦ ⟨(hp t ht).ne', Ioo_subset_Ioc_self ht⟩)
 
 end Regularity
 

@@ -105,8 +105,9 @@ theorem IsSmoothMetricFamilyOn.isOpen_image_volumeNormalizedTime
 theorem IsSmoothMetricFamilyOn.convex_image_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) :
-    Convex ℝ (volumeNormalizedTime g₀ g t₀ '' s) :=
-  ((hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.ordConnected_image_primitive
+    Convex ℝ (volumeNormalizedTime g₀ g t₀ '' s) := by
+  have hw := (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn
+  exact ((hw.locallyIntegrableOn hs.measurableSet).ordConnected_image_primitive
     hconv.ordConnected t₀).convex
 
 /-- Inverse of the normalized time on the image of the original time interval. -/

@@ -105,15 +105,15 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   set u : Set ℝ := τ '' s
   have hinv : LeftInvOn φ τ s := hτmono.injOn.leftInvOn_invFunOn
   have hmaps : MapsTo φ u s := (surjOn_image τ s).mapsTo_invFunOn
+  have hwi := hwcont.locallyIntegrableOn (μ := MeasureTheory.volume) hs.measurableSet
   have hu : IsOpen u :=
-    hτmono.injOn.isOpen_image (hwcont.continuousOn_primitive_of_ordConnected hs' t₀) hs
+    hτmono.injOn.isOpen_image (hwi.continuousOn_primitive_of_ordConnected hs' t₀) hs
   have hφ (y : ℝ) (hy : y ∈ u) : HasDerivAt φ (w (φ y))⁻¹ y :=
     (hwcont.hasDerivWithinAt_invFunOn_primitive hs' hτmono.injOn hy
       (hwpos _).ne').hasDerivAt (hu.mem_nhds hy)
   obtain ⟨hC2, hode⟩ := contDiffOn_two_and_deriv_deriv_add_mul_deriv_sq_eq_zero hf hw
     (fun t _ ↦ hwpos t) hu hmaps hφ
-  refine ⟨φ, u, hu, hwcont.ordConnected_image_primitive hs' t₀,
-    hτmono.invFunOn,
+  refine ⟨φ, u, hu, hwi.ordConnected_image_primitive hs' t₀, hτmono.invFunOn,
     hinv.image_image, hC2, fun y hy ↦ ?_, hode⟩
   rw [(hφ y hy).deriv]
   exact inv_pos.2 (hwpos _)
