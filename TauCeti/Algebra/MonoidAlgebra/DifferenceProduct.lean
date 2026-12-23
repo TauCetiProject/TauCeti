@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.Algebra.Order.Monoid.Defs
-import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
-import Mathlib.Algebra.MonoidAlgebra.Support
+public import TauCeti.Algebra.MonoidAlgebra.Degree
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Monoid.Submonoid
 import TauCeti.Algebra.MonoidAlgebra.Supported
@@ -23,17 +21,13 @@ noncompact roots of `U(p, q)`. Multiplying an elliptic orbital integral of a dis
 coefficient by a power of `D` and by the product over the positive compact roots gives a Laurent
 polynomial.
 
-An additive map `D` from the exponents to an ordered monoid gives the monomial `X ^ γ` the level
-`D γ`. Pairs `(a, P)` such that `X ^ a` is the only monomial of `P` of highest level, with
-coefficient `1`, form a monoid, so products and powers of such Laurent polynomials have the
-product of the leading monomials as their leading monomial. If `D (X_b) < D (X_a)` whenever
-`r a b`, the product of differences has a single monomial of highest level, the product of the
-first terms `X_a`, and its coefficient is `1`.
+For an additive map `D` from the exponents to an ordered monoid with `D (X_b) < D (X_a)` whenever
+`r a b`, the product of differences has a single monomial of highest level for `D`, the product of
+the first terms `X_a`, and its coefficient is `1`: it lies in the monoid
+`TauCeti.leadingMonomials` of `TauCeti.Algebra.MonoidAlgebra.Degree`.
 
 ## Main definitions and results
 
-* `TauCeti.leadingMonomials`: the monoid of pairs `(a, P)` where `X ^ a` is the only monomial of
-  highest level of `P`, with coefficient `1`.
 * `TauCeti.differenceProd`: the product of the differences `X_a - X_b` over the pairs with `r a b`.
 * `TauCeti.differenceProd_mem_leadingMonomials`: its leading monomial.
 * `TauCeti.nonneg_of_coeff_differenceProd_ne_zero`: its exponents are nonnegative.
@@ -45,9 +39,8 @@ first terms `X_a`, and its coefficient is `1`.
 
 ## Provenance
 
-Adapted from `New.Orbital.leadingMonomials`, `New.HCParam.rootProd`,
-`New.Orbital.rootProd_mem_leadingMonomials`, `New.Orbital.torusEval_rootProd_noncompact` and
-`New.Orbital.torusEval_rootProd_noncompact_comp` in
+Adapted from `New.HCParam.rootProd`, `New.Orbital.rootProd_mem_leadingMonomials`,
+`New.Orbital.torusEval_rootProd_noncompact` and `New.Orbital.torusEval_rootProd_noncompact_comp` in
 `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean). There the
@@ -61,76 +54,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-section Leading
-
-variable {R A B : Type*} [AddMonoid A] [IsCancelAdd A] [AddCommMonoid B] [PartialOrder B]
-  [IsOrderedCancelAddMonoid B]
-
-variable (R) in
-/-- The monoid of pairs `(a, P)`, where `P` is a Laurent polynomial with coefficient `1` at `X ^ a`
-and every other exponent `γ` of `P` has a lower level for the additive map `D`: `D γ < D a`. -/
-def leadingMonomials [Semiring R] (D : A →+ B) :
-    Submonoid (Multiplicative A × AddMonoidAlgebra R A) where
-  carrier := {p | p.2.coeff p.1.toAdd = 1 ∧
-    ∀ γ, p.2.coeff γ ≠ 0 → γ = p.1.toAdd ∨ D γ < D p.1.toAdd}
-  mul_mem' {a b} ha hb := by
-    classical
-    -- An exponent of the product is a sum of exponents of the factors. Levels add, so the sum of
-    -- the two top exponents arises in one way only and every other sum has a lower level.
-    have h_supp (γ : A) (hγ : (a.2 * b.2).coeff γ ≠ 0) :
-        ∃ y, a.2.coeff y ≠ 0 ∧ ∃ z, b.2.coeff z ≠ 0 ∧ y + z = γ := by
-      simpa [mem_add] using a.2.support_coeff_mul_subset b.2 (Finsupp.mem_support_iff.2 hγ)
-    have h_unique : UniqueAdd a.2.coeff.support b.2.coeff.support a.1.toAdd b.1.toAdd := by
-      intro y z hy hz hyz
-      have hlevel : D y + D z = D a.1.toAdd + D b.1.toAdd := by rw [← map_add, ← map_add, hyz]
-      rcases ha.2 y (Finsupp.mem_support_iff.1 hy) with rfl | hy'
-      · exact ⟨rfl, add_left_cancel hyz⟩
-      rcases hb.2 z (Finsupp.mem_support_iff.1 hz) with rfl | hz'
-      · exact ⟨add_right_cancel hyz, rfl⟩
-      · exact absurd hlevel (add_lt_add hy' hz').ne
-    refine ⟨?_, fun γ hγ ↦ ?_⟩
-    · exact (AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd h_unique).trans
-        (by rw [ha.1, hb.1, one_mul])
-    · obtain ⟨y, hy, z, hz, rfl⟩ := h_supp γ hγ
-      rw [Prod.fst_mul, toAdd_mul, map_add, map_add]
-      rcases ha.2 y hy with rfl | hy' <;> rcases hb.2 z hz with rfl | hz'
-      · exact .inl rfl
-      · exact .inr (add_lt_add_of_le_of_lt le_rfl hz')
-      · exact .inr (add_lt_add_of_lt_of_le hy' le_rfl)
-      · exact .inr (add_lt_add hy' hz')
-  one_mem' := by
-    classical
-    refine ⟨by simp [AddMonoidAlgebra.one_def], fun γ hγ ↦ .inl ?_⟩
-    by_contra h
-    have h0 : γ ≠ 0 := by simpa using h
-    exact hγ (by simp [AddMonoidAlgebra.one_def, h0])
-
-/-- The defining property of `TauCeti.leadingMonomials`. -/
-theorem mem_leadingMonomials [Semiring R] {D : A →+ B} {a : A} {P : AddMonoidAlgebra R A} :
-    (Multiplicative.ofAdd a, P) ∈ leadingMonomials R D ↔
-      P.coeff a = 1 ∧ ∀ γ, P.coeff γ ≠ 0 → γ = a ∨ D γ < D a :=
-  Iff.rfl
-
-omit [IsCancelAdd A] in
-/-- The only exponents of the binomial `X ^ x - X ^ y` are `x` and `y`. -/
-private theorem eq_or_eq_of_coeff_single_sub_single_ne_zero [Ring R] {x y γ : A}
-    (h : (.single x 1 - .single y 1 : AddMonoidAlgebra R A).coeff γ ≠ 0) : γ = x ∨ γ = y := by
-  contrapose! h
-  simp [h.1.symm, h.2.symm]
-
-/-- If `D y < D x`, then `X ^ x` is the monomial of highest level of the binomial
-`X ^ x - X ^ y`. -/
-theorem single_sub_single_mem_leadingMonomials [Ring R] {D : A →+ B} {x y : A} (h : D y < D x) :
-    (Multiplicative.ofAdd x, (.single x 1 - .single y 1 : AddMonoidAlgebra R A)) ∈
-      leadingMonomials R D := by
-  have hxy : y ≠ x := fun hxy ↦ h.ne (by rw [hxy])
-  refine mem_leadingMonomials.2 ⟨by simp [hxy], fun γ hγ ↦ ?_⟩
-  obtain rfl | rfl := eq_or_eq_of_coeff_single_sub_single_ne_zero hγ
-  · exact .inl rfl
-  · exact .inr h
-
-end Leading
 
 variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
 
