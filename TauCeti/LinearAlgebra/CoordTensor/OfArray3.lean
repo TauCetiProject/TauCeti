@@ -21,10 +21,10 @@ either term gives a determinant identity relating the two output slices.
 
 In this form the parties are easy to permute. Rotating the parties, `(i, j, k) ↦ (j, k, i)`, and
 exchanging the first two, `(i, j, k) ↦ (j, i, k)`, permute the factor matrices, so they keep the
-decompositions and the tensor rank. Relabelling the indices of each party by bijections gives an
-equivalent tensor for restriction. The direct sum places the two arrays in disjoint blocks and
-vanishes on mixed triples. The Kronecker product multiplies their coordinates, its indices read
-as pairs by `Fin.divNat` and `Fin.modNat`.
+decompositions and the tensor rank. Reading the indices of each party through maps gives a
+restriction, and relabelling them by bijections gives an equivalent tensor. The direct sum places
+the two arrays in disjoint blocks and vanishes on mixed triples. The Kronecker product multiplies
+their coordinates, its indices read as pairs by `Fin.divNat` and `Fin.modNat`.
 
 Over a commutative semiring, a degree-`h` approximation of `T` amounts to an exact decomposition
 of a polynomial array with coefficient `T` at degree `h` and zero coefficients below it.
@@ -52,6 +52,8 @@ test for an identity submatrix directly in the array.
   `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_rotate_iff`,
   `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_swap_iff`: the polynomial array
   criterion and invariance under party permutations at fixed degree and number of terms.
+* `TauCeti.CoordTensor.ofArray3_restrictLE_ofArray3`: reading the indices through maps gives a
+  restriction.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_ofArray3`,
   `TauCeti.CoordTensor.tensorRank_ofArray3_equiv`: relabelling the indices by bijections gives an
   equivalent tensor, of the same tensor rank.
@@ -267,6 +269,20 @@ theorem tensorRank_ofArray3_swap (T : Fin a → Fin b → Fin c → F) :
     (ofArray3 F b a c fun j i k => T i j k).tensorRank = (ofArray3 F a b c T).tensorRank := by
   simp only [tensorRank_def, hasDecomposition_ofArray3_swap_iff]
 
+/-- Reading the coordinates of an array through maps of the indices of the three parties gives a
+restriction of it: if `T' i j k = T (f₀ i) (f₁ j) (f₂ k)`, then `ofArray3 F a' b' c' T'` is a
+restriction of `ofArray3 F a b c T`. -/
+theorem ofArray3_restrictLE_ofArray3 {T : Fin a → Fin b → Fin c → F}
+    {T' : Fin a' → Fin b' → Fin c' → F} (f₀ : Fin a' → Fin a) (f₁ : Fin b' → Fin b)
+    (f₂ : Fin c' → Fin c) (h : ∀ i j k, T' i j k = T (f₀ i) (f₁ j) (f₂ k)) :
+    (ofArray3 F a' b' c' T').restrictLE (ofArray3 F a b c T) :=
+  -- As in `hasDecomposition_ofArray3_iff`, the dependent family `Fin.cons f₀ (…)` is `f₀`, `f₁`,
+  -- `f₂` at `0`, `1`, `2` by unfolding `Fin.cons`, so `h` gives the coordinate equation.
+  restrictLE_of_coeff_eq
+    (Fin.cons f₀ (Fin.cons f₁ (Fin.cons f₂ finZeroElim)) :
+      ∀ p : Fin 3, Fin (![a', b', c'] p) → Fin (![a, b, c] p))
+    fun x => h (x 0) (x 1) (x 2)
+
 /-- Relabelling the indices of the three parties of an array by bijections gives an equivalent
 tensor: if `T' i j k = T (e₀ i) (e₁ j) (e₂ k)`, then `ofArray3 F a' b' c' T'` and
 `ofArray3 F a b c T` are restrictions of each other. -/
@@ -274,12 +290,8 @@ theorem antisymmRel_restrictLE_ofArray3 {T : Fin a → Fin b → Fin c → F}
     {T' : Fin a' → Fin b' → Fin c' → F} (e₀ : Fin a' ≃ Fin a) (e₁ : Fin b' ≃ Fin b)
     (e₂ : Fin c' ≃ Fin c) (h : ∀ i j k, T' i j k = T (e₀ i) (e₁ j) (e₂ k)) :
     AntisymmRel restrictLE (ofArray3 F a' b' c' T') (ofArray3 F a b c T) :=
-  -- As in `hasDecomposition_ofArray3_iff`, the dependent family `Fin.cons e₀ (…)` is `e₀`, `e₁`,
-  -- `e₂` at `0`, `1`, `2` by unfolding `Fin.cons`, so `h` gives the coordinate equation.
-  antisymmRel_restrictLE_of_coeff_eq
-    (Fin.cons e₀ (Fin.cons e₁ (Fin.cons e₂ finZeroElim)) :
-      ∀ p : Fin 3, Fin (![a', b', c'] p) ≃ Fin (![a, b, c] p))
-    fun x => h (x 0) (x 1) (x 2)
+  ⟨ofArray3_restrictLE_ofArray3 e₀ e₁ e₂ h,
+    ofArray3_restrictLE_ofArray3 e₀.symm e₁.symm e₂.symm fun i j k => by simp [h]⟩
 
 /-- Relabelling the indices of the three parties of an array by bijections keeps its tensor
 rank. -/

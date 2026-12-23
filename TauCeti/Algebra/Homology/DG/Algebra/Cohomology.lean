@@ -116,6 +116,13 @@ noncomputable instance instGradedAlgebraCyclesDeg (h : IsDGAlgebra 𝒜 d) :
     GradedAlgebra h.cyclesDeg :=
   Subalgebra.gradedAlgebra h.isHomogeneous_cycles
 
+/-- The same grading of the cycles, written as `Subalgebra.grading`: the form in which
+`TauCeti.IsDGAlgebra.restrict` grades the cycles of one differential when they are stable under
+another, making them a sub-DG algebra. -/
+noncomputable instance instGradedAlgebraCyclesGrading (h : IsDGAlgebra 𝒜 d) :
+    GradedAlgebra (h.cycles.grading 𝒜) :=
+  Subalgebra.gradedAlgebra h.isHomogeneous_cycles
+
 /-- Every cycle is a sum of homogeneous cycles: the homogeneous components of a cycle are cycles,
 and they add up to it. -/
 theorem iSup_cyclesDeg_eq_top (h : IsDGAlgebra 𝒜 d) : ⨆ p : ℤ, h.cyclesDeg p = ⊤ :=

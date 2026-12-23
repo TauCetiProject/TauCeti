@@ -1068,6 +1068,19 @@ theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint (hf : AEMeasurab
   refine (lintegral_congr_ae (hfg.mono fun y hy ↦ ?_)).le
   rcases hy with hy | hy <;> simp [hy]
 
+/-- For a.e. disjoint functions whose integrated rearrangements admit affine upper bounds
+with a common slope, the intercepts add. -/
+theorem integratedDecreasingRearrangement_add_le_of_ae_disjoint_of_affine_bound
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (hfg : ∀ᵐ y ∂μ, f y = 0 ∨ g y = 0)
+    {a b ℓ : ℝ≥0∞}
+    (hfa : ∀ r : ℝ, 0 < r → μ.integratedDecreasingRearrangement f r ≤ a + ENNReal.ofReal r * ℓ)
+    (hgb : ∀ r : ℝ, 0 < r → μ.integratedDecreasingRearrangement g r ≤ b + ENNReal.ofReal r * ℓ)
+    (t : ℝ) : μ.integratedDecreasingRearrangement (f + g) t ≤ a + b + ENNReal.ofReal t * ℓ :=
+  (μ.integratedDecreasingRearrangement_add_le_of_ae_disjoint hf hg hfg t ℓ).trans
+    (add_le_add (add_le_add
+      (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hf hfa)
+      (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hg hgb)) le_rfl)
+
 private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (t : ℝ) :

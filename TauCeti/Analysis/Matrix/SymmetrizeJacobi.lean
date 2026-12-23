@@ -137,6 +137,6 @@ theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal_jacobiSymmetrizer (b : ℕ �
 and at `(k + 1, k)` is symmetric. -/
 theorem isSymm_jacobiMatrix_sqrt_mul (a b c : ℕ → ℝ) (n : ℕ) :
     (jacobiMatrix (fun k ↦ √(a k * c (k + 1))) b (fun k ↦ √(a (k - 1) * c k)) n).IsSymm :=
-  (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by simp only [Nat.sub_add_cancel hk]
+  isSymm_jacobiMatrix_shift b (fun k ↦ √(a (k - 1) * c k)) n
 
 end TauCeti

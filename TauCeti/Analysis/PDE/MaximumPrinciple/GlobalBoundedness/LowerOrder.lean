@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
-import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -242,7 +242,6 @@ private theorem exists_ae_value_le_of_drift [Nonempty ι]
     rw [hs] at h₁
     linarith
   set p : ℝ≥0∞ := ENNReal.ofReal δ⁻¹
-  have hp1 : 1 ≤ p := ENNReal.one_le_ofReal.2 ((one_le_inv₀ hδ0).2 (by linarith))
   have hptop : p ≠ ∞ := ENNReal.ofReal_ne_top
   have hps : p⁻¹ + (s : ℝ≥0∞)⁻¹ = 2⁻¹ := by
     refine (ENNReal.toReal_eq_toReal_iff' (by simp [p, s, hδ0, hδ2]) (by simp)).1 ?_
@@ -268,7 +267,7 @@ private theorem exists_ae_value_le_of_drift [Nonempty ι]
   -- So does the drift on them, since `p < ∞`.
   have hT : Tendsto (fun j => S * eLpNorm b p (ν.restrict (T j))) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul
-      (hbp.tendsto_eLpNorm_restrict_of_tendsto_measure hp1 hptop hmeas) (Or.inr ENNReal.coe_ne_top)
+      (hbp.tendsto_eLpNorm_restrict_of_tendsto_measure hptop hmeas) (Or.inr ENNReal.coe_ne_top)
   obtain ⟨j, hj⟩ := (hT.eventually (ge_mem_nhds (ENNReal.ofReal_pos.2 (half_pos hlam))))
     |>.exists_forall_of_atTop
   -- Above the level `l₀ = max k j` the drift is absorbed.

@@ -20,7 +20,8 @@ The real determinant of a real-linear endomorphism of the complex plane is the t
 determinant of its values at `1` and `I` in the basis `(1,I)`.
 
 The real determinant of a complex-linear endomorphism of a complex module is the squared modulus
-of its complex determinant (`LinearMap.det_restrictScalars_eq_normSq`). In particular it is
+of its complex determinant (`LinearMap.det_restrictScalars_eq_normSq`, and
+`LinearMap.abs_det_restrictScalars_eq_normSq` for its absolute value). In particular it is
 nonnegative, and positive for complex-linear automorphisms; this is why complex-linear maps
 preserve real orientations. On a finite-dimensional complex vector space it is positive exactly
 for the injective complex-linear endomorphisms
@@ -74,6 +75,12 @@ determinant. -/
 theorem det_restrictScalars_eq_normSq (f : E →ₗ[ℂ] E) :
     (f.restrictScalars ℝ).det = Complex.normSq f.det := by
   rw [det_restrictScalars, Algebra.norm_complex_apply]
+
+/-- The absolute value of the real determinant of a complex-linear endomorphism is the squared
+modulus of its complex determinant. -/
+theorem abs_det_restrictScalars_eq_normSq (f : E →ₗ[ℂ] E) :
+    |(f.restrictScalars ℝ).det| = Complex.normSq f.det := by
+  rw [det_restrictScalars_eq_normSq, abs_of_nonneg (Complex.normSq_nonneg _)]
 
 /-- The real determinant of a complex-linear endomorphism is nonnegative. -/
 theorem det_restrictScalars_nonneg (f : E →ₗ[ℂ] E) : 0 ≤ (f.restrictScalars ℝ).det := by
