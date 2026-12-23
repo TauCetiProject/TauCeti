@@ -17,13 +17,13 @@ import TauCeti.Topology.Order.MinCoord
 /-!
 # A Bernstein-type inequality for the supremum of a bounded process
 
-Let `x 0, …, x (n - 1)` be independent random vectors indexed by a nonempty finite set `T`, with
-centred components bounded by one in absolute value, and let `Z = maxₛ ∑ᵢ xᵢ(s)` be the largest
-coordinate of their sum. With the expected largest coordinate `Σ² = E maxₛ ∑ᵢ xᵢ(s)²` of the
-sum of the squares and the largest variance `σ² = maxₛ ∑ᵢ E xᵢ(s)²` of a coordinate of the sum,
-`Z - E Z` is sub-gamma on the right with variance factor `2 (Σ² + σ²)` and scale parameter `2`.
-Compared with Bernstein's inequality for one coordinate, the supremum costs the extra term `Σ²`
-in the variance factor.
+Let `(x i)_{i ∈ ι}` be a finite family of independent random vectors indexed by a nonempty finite
+set `T`, with centred components bounded by one in absolute value, and let `Z = maxₛ ∑ᵢ xᵢ(s)` be
+the largest coordinate of their sum. With the expected largest coordinate
+`Σ² = E maxₛ ∑ᵢ xᵢ(s)²` of the sum of the squares and the largest variance
+`σ² = maxₛ ∑ᵢ E xᵢ(s)²` of a coordinate of the sum, `Z - E Z` is sub-gamma on the right with
+variance factor `2 (Σ² + σ²)` and scale parameter `2`. Compared with Bernstein's inequality for
+one coordinate, the supremum costs the extra term `Σ²` in the variance factor.
 
 * `TauCeti.sum_lintegral_maxCoord_sum_sub_update_sq_le`: resampling one vector at a time, the
   sum of the mean squared decreases of `Z` is at most `maxₛ ∑ᵢ xᵢ(s)² + σ²`, for centred
@@ -32,9 +32,9 @@ in the variance factor.
 
 The proof applies the exponential Efron–Stein inequality
 (`TauCeti.log_mgf_le_of_efronStein_of_le`) to `Z`, with the majorant `maxₛ ∑ᵢ xᵢ(s)² + σ²` of the
-resampling proxy. That majorant is self-bounding (`TauCeti.isSelfBounding_maxCoord_sum`), so its
-exponential moments are those of a Poisson variable with mean `Σ²`
-(`TauCeti.IsSelfBounding.cgf_le`).
+resampling proxy. Almost surely `maxₛ ∑ᵢ xᵢ(s)²` equals the self-bounding function
+`maxₛ ∑ᵢ min (xᵢ(s)², 1)` (`TauCeti.isSelfBounding_maxCoord_sum`), so its exponential moments are
+bounded by those of a Poisson variable with mean `Σ²` (`TauCeti.IsSelfBounding.cgf_le`).
 
 ## References
 
@@ -68,27 +68,21 @@ theorem sum_lintegral_maxCoord_sum_sub_update_sq_le [DecidableEq ι]
   have hstep (i : ι) : ∫⁻ y, ENNReal.ofReal
       (max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ^ 2) ∂(Q i) ≤
       ENNReal.ofReal (x i s ^ 2 + ∫ y, y s ^ 2 ∂(Q i)) := by
-    have hI := (hL i s).integrable one_le_two
-    have hsq := (hL i s).integrable_sq
-    have hexp : (fun y : T → ℝ ↦ (x i s - y s) ^ 2) =
-        fun y ↦ x i s ^ 2 + y s ^ 2 - 2 * x i s * y s := by
-      ext y
-      ring
-    have h₁ : Integrable (fun y : T → ℝ ↦ x i s ^ 2 + y s ^ 2) (Q i) :=
-      (integrable_const _).fun_add hsq
-    have h₂ : Integrable (fun y : T → ℝ ↦ 2 * x i s * y s) (Q i) := hI.const_mul _
-    have hint : Integrable (fun y : T → ℝ ↦ (x i s - y s) ^ 2) (Q i) := by
-      rw [hexp]
-      exact h₁.sub h₂
+    have hint : Integrable (fun y : T → ℝ ↦ (x i s - y s) ^ 2) (Q i) :=
+      ((memLp_const (x i s)).sub (hL i s)).integrable_sq
     have hval : ∫ y, (x i s - y s) ^ 2 ∂(Q i) = x i s ^ 2 + ∫ y, y s ^ 2 ∂(Q i) := by
-      rw [hexp, integral_sub h₁ h₂, integral_add (integrable_const _) hsq, integral_const_mul,
-        hmean, integral_const, probReal_univ, one_smul, mul_zero, sub_zero]
+      have h₂ : Integrable (fun y : T → ℝ ↦ 2 * x i s * y s) (Q i) :=
+        ((hL i s).integrable one_le_two).const_mul _
+      simp_rw [sub_sq]
+      rw [integral_add ((integrable_const _).sub' h₂) (hL i s).integrable_sq,
+        integral_sub (integrable_const _) h₂]
+      simp [integral_const_mul, hmean]
     rw [← hval, ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)]
     refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
     have hle : maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
       have h := le_maxCoord (∑ j, Function.update x i y j) s
-      rw [Finset.sum_apply, ← Finset.add_sum_erase _ _ (mem_univ i), Function.update_self,
-        Finset.sum_congr rfl fun j hj ↦ by rw [Function.update_of_ne (ne_of_mem_erase hj)]] at h
+      rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase] at h ⊢
+      rw [Pi.add_apply, Finset.sum_apply] at h
       rw [← hs, Finset.sum_apply, ← Finset.add_sum_erase _ _ (mem_univ i)]
       linarith
     rw [sq_le_sq, abs_of_nonneg (le_max_right _ _)]
