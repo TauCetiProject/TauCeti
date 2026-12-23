@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Cayley.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Algebra.Algebra.NatCast
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
 
 /-!
 # Cayley charts of almost complex structures of finite regularity

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables.Bounds
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
@@ -519,17 +520,13 @@ private theorem exists_forcing_energyFormH1_principal_eq_and_norm_le (m : ℕ) (
     by positivity, fun {a b c F u} w ha hb hc hbB hcB hw hu => ?_⟩
   -- The coordinates of `b` and the mass `c` lie in `W^{m,∞}(Ω)`, with seminorms at most `B'`: a
   -- coordinate projection has norm at most one, so it does not increase derivatives.
-  have hproj (i : ι) : ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ)‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y => by
-      rw [one_mul]
-      exact PiLp.norm_apply_le y i
   choose Bf hBf hBs using fun i : ι => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
     (mu := mu) (Omega := Omega) m (f := fun y => b y i)
     ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).contDiff.comp_contDiffOn hb)
     (R := fun _ => B') (fun _ _ => le_max_right _ _) fun l hl x hx =>
       (((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).norm_iteratedFDeriv_comp_left
         (hb.contDiffAt (Omega.isOpen.mem_nhds hx)) (by exact_mod_cast hl)).trans
-          (mul_le_of_le_one_left (norm_nonneg _) (hproj i))).trans
+          (mul_le_of_le_one_left (norm_nonneg _) (PiLp.norm_proj_le_one i))).trans
         ((hbB l hl x hx).trans (le_max_left _ _))
   obtain ⟨Cf, hCf, hCs⟩ := Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
     (Omega := Omega) m hc (R := fun _ => B') (fun _ _ => le_max_right _ _)

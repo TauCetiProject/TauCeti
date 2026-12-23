@@ -25,9 +25,11 @@ symmetric (`TauCeti.isSymm_innerₗ`) and positive definite
 (`TauCeti.posDef_toQuadraticMap_innerₗ`), and it is the bilinear form of the continuous inner
 product `innerSL ℝ` (`TauCeti.toBilinForm_innerSL`). In finite dimension it is
 moreover a perfect pairing (`TauCeti.bijective_innerₗ`), as Mathlib's `exteriorPower.hodgeStar`
-requires of its bilinear form. Its pullback along an injective linear map, such as the metric
-induced by an immersion, is again nondegenerate (`TauCeti.nondegenerate_inner_comp`), so a vector
-is determined by its pairings with it (`TauCeti.eq_of_forall_inner_comp`).
+requires of its bilinear form, and the vector representing a continuous linear functional `η` has
+inner square `‖η‖²` (`TauCeti.innerₗ_toDual_symm_toDual_symm`). Its pullback along an injective
+linear map, such as the metric induced by an immersion, is again nondegenerate
+(`TauCeti.nondegenerate_inner_comp`), so a vector is determined by its pairings with it
+(`TauCeti.eq_of_forall_inner_comp`).
 
 The dual basis of a basis `b` for the inner product pairs with a vector to give its coordinates
 in `b` (`Module.Basis.inner_dualBasis_left`), and it is obtained from `b` by the inverse of the Gram
@@ -76,6 +78,18 @@ theorem bijective_innerₗ [FiniteDimensional ℝ E] : Function.Bijective (inner
   convert (LinearMap.BilinForm.toDual (innerₗ E) nondegenerate_inner).bijective using 1
   ext v w
   exact (LinearMap.BilinForm.toDual_def nondegenerate_inner).symm
+
+/-- The vector representing a continuous linear functional `η` through the inner product has inner
+square `‖η‖²`. -/
+theorem innerₗ_toDual_symm_toDual_symm [FiniteDimensional ℝ E] (η : E →L[ℝ] ℝ) :
+    innerₗ E ((LinearMap.BilinForm.toDual (innerₗ E) nondegenerate_inner).symm η)
+      ((LinearMap.BilinForm.toDual (innerₗ E) nondegenerate_inner).symm η) = ‖η‖ ^ 2 := by
+  set x := (LinearMap.BilinForm.toDual (innerₗ E) nondegenerate_inner).symm η
+  have hx : η = innerSL ℝ x := by
+    ext y
+    rw [innerSL_apply_apply, ← innerₗ_apply_apply, LinearMap.BilinForm.apply_toDual_symm_apply,
+      ContinuousLinearMap.coe_coe]
+  rw [innerₗ_apply_apply, real_inner_self_eq_norm_sq, hx, innerSL_apply_norm]
 
 /-- The real inner product pulled back along an injective linear map is nondegenerate: a vector
 `v` with `⟪L v, L w⟫ = 0` for every `w` has `⟪L v, L v⟫ = 0`, so `L v = 0`. -/
