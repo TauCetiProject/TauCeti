@@ -75,6 +75,7 @@ theorem algHomOfDvd_jetRescale (h : N ≤ M) (a : R)
     AdjoinRoot.algHomOfDvd R (Polynomial.X ^ M : R[X]) (Polynomial.X ^ N)
       (pow_dvd_pow Polynomial.X h) (jetRescale M a x) = jetRescale N a
       (AdjoinRoot.algHomOfDvd R _ _ (pow_dvd_pow Polynomial.X h) x) := by
+  rw [jetRescale_eq_jetSubstAlgHom, jetRescale_eq_jetSubstAlgHom]
   exact algHomOfDvd_jetSubstAlgHom h (a • X) (by simp) x
 
 /-- Rescaling is natural in the coefficient ring. -/

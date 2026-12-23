@@ -580,6 +580,13 @@ theorem algHomOfDvd_jetSubstAlgHom (h : N ≤ M) (a : R⟦X⟧) (ha : constantCo
   rw [jetSubstAlgHom_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, jetSubstAlgHom_jet]
 
 omit [Algebra R S] in
+private theorem map_subst_of_constantCoeff_zero (φ : R →+* S) {a : R⟦X⟧}
+    (ha : constantCoeff a = 0) (f : R⟦X⟧) :
+    map φ (f.subst a) = (map φ f).subst (map φ a) := by
+  -- PowerSeries.map is MvPowerSeries.map with the variable type specialized to Unit.
+  exact map_subst (.of_constantCoeff_zero' ha) (h := φ) f
+
+omit [Algebra R S] in
 /-- Changing coefficients carries jet substitution to substitution by the image series. -/
 theorem map_jetSubstAlgHom (φ : R →+* S) (a : R⟦X⟧) (ha : constantCoeff a = 0)
     (x : AdjoinRoot (Polynomial.X ^ N : R[X])) :
@@ -589,7 +596,7 @@ theorem map_jetSubstAlgHom (φ : R →+* S) (a : R⟦X⟧) (ha : constantCoeff a
       (AdjoinRoot.map φ _ _ (by simp) x) := by
   obtain ⟨f, rfl⟩ := jet_surjective x
   rw [jetSubstAlgHom_jet, map_jet, map_jet, jetSubstAlgHom_jet]
-  exact congrArg (jet S N) (map_subst (.of_constantCoeff_zero' ha) (h := φ) f)
+  rw [map_subst_of_constantCoeff_zero φ ha]
 
 /-- Extending scalars on jets intertwines substitution by the original and mapped series. -/
 theorem jetSubstAlgHom_tensorXPowAlgEquiv (a : R⟦X⟧) (ha : constantCoeff a = 0)
@@ -605,8 +612,7 @@ theorem jetSubstAlgHom_tensorXPowAlgEquiv (a : R⟦X⟧) (ha : constantCoeff a =
       .of_constantCoeff_zero' (by rw [constantCoeff_map, ha, map_zero])
     simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, jetSubstAlgHom_jet,
       tensorXPowAlgEquiv_jet_tmul, subst_mul hm, subst_C]
-    exact congrArg (fun z ↦ jet S N (C y * z))
-      (map_subst (.of_constantCoeff_zero' ha) (h := algebraMap R S) f).symm
+    rw [map_subst_of_constantCoeff_zero (algebraMap R S) ha, PowerSeries.C_apply]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
 
 end JetBaseChange

@@ -57,11 +57,18 @@ noncomputable def jetSubstAlgEquiv (N : ℕ) (φ : FormalCoordinate R) :
       simpa only [← toPowerSeries_mul, mul_inv_cancel, toPowerSeries_one] using
         jetSubstAlgHom_X (R := R) (N + 1))
 
+/-- The forward action of a coordinate is substitution by its underlying series. -/
+private theorem jetSubstAlgEquiv_apply (N : ℕ) (φ : FormalCoordinate R)
+    (x : AdjoinRoot (Polynomial.X ^ (N + 1) : R[X])) :
+    jetSubstAlgEquiv N φ x =
+      PowerSeries.jetSubstAlgHom (N + 1) φ.toPowerSeries φ.constantCoeff_toPowerSeries x := by
+  simp only [jetSubstAlgEquiv, AlgEquiv.ofAlgHom_apply]
+
 @[simp]
 theorem jetSubstAlgEquiv_jet (N : ℕ) (φ : FormalCoordinate R) (f : R⟦X⟧) :
     jetSubstAlgEquiv N φ (PowerSeries.jet R (N + 1) f) =
       PowerSeries.jet R (N + 1) (f.subst φ.toPowerSeries) := by
-  simp [jetSubstAlgEquiv]
+  rw [jetSubstAlgEquiv_apply, PowerSeries.jetSubstAlgHom_jet]
 
 @[simp]
 theorem jetSubstAlgEquiv_root (N : ℕ) (φ : FormalCoordinate R) :
@@ -160,6 +167,7 @@ theorem substAlgEquivHom_truncate {N M : ℕ} (h : N ≤ M) (x : Jet R M)
         ((substAlgEquivHom M x).unop p) := by
   obtain ⟨φ, rfl⟩ := jet_surjective M x
   rw [truncate_jet, substAlgEquivHom_jet, substAlgEquivHom_jet]
+  simp only [MulOpposite.unop_op, jetSubstAlgEquiv_apply]
   exact (PowerSeries.algHomOfDvd_jetSubstAlgHom (Nat.succ_le_succ h)
     φ.toPowerSeries φ.constantCoeff_toPowerSeries p).symm
 
