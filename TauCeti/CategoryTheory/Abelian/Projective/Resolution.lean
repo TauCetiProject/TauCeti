@@ -157,12 +157,6 @@ theorem ofIso_complex (e : X ≅ Y) : (P.ofIso e).complex = P.complex :=
 theorem ofIso_π_f_zero (e : X ≅ Y) : (P.ofIso e).π.f 0 = P.π.f 0 ≫ e.hom := by
   simp [ofIso]
 
-/-- The first syzygy sequence `0 ⟶ ker ε ⟶ P₀ ⟶ X ⟶ 0` of a projective resolution with
-augmentation `ε = P.π.f 0` is short exact. -/
-theorem shortExact_kernel_ι :
-    (ShortComplex.mk (kernel.ι (P.π.f 0)) (P.π.f 0) (kernel.condition _)).ShortExact where
-  exact := ShortComplex.exact_kernel _
-
 /-- **The syzygy resolution.** Dropping the degree-zero term of a projective resolution `P` of `X`
 gives a projective resolution `⋯ ⟶ P₂ ⟶ P₁` of the first syzygy, the kernel of the augmentation
 `P.π.f 0`, with augmentation the corestriction of `P.complex.d 1 0`. -/

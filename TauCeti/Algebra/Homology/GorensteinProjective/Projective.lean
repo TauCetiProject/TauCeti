@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.GorensteinProjective.Presentation
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Projective
 public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Projective kernels of extensions of Gorenstein-projective modules
@@ -105,8 +106,7 @@ theorem IsGorensteinProjective.not_isUnimodular_of_range_le_jacobson_smul {R : T
   have h1 : g.hom (S.f.hom x) = 1 := by
     rw [← hφ]
     exact congrArg (fun k ↦ k.hom x) hg
-  have hmem := Submodule.smul_top_le_comap_smul_top (Ring.jacobson R) g.hom (hf ⟨x, rfl⟩)
-  rw [Submodule.mem_comap, h1, Ideal.smul_eq_mul, Ideal.mul_top] at hmem
-  exact (Ring.jacobson_lt_top (R := R)).ne ((Ideal.eq_top_iff_one _).2 hmem)
+  exact (Module.isUnimodular_of_apply_eq_one (f := g.hom) h1).notMem_smul_top
+    (Ring.jacobson_lt_top (R := R)).ne (hf ⟨x, rfl⟩)
 
 end TauCeti

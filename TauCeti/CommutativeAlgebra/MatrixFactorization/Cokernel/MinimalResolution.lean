@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Projective.MinimalResolution.Free
 public import TauCeti.Algebra.Category.ModuleCat.Projective.MinimalResolution.Syzygy
 public import TauCeti.Algebra.Homology.Periodic.Minimal
+public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.PeriodicResolution
 public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Reduced
 
@@ -145,7 +146,7 @@ private theorem ringKrullDim_le_depth_kernel (hw : w ∈ nonZeroDivisors S) {p :
     have : Projective (P.complex.X 0) := P.projective 0
     exact (isGorensteinProjective_quotient_iff_ringKrullDim_le_depth hw _).1
       (isGorensteinProjective_of_projective _)
-  have hS := P.shortExact_kernel_ι
+  have hS := kernelSequence_shortExact (P.π.f 0)
   have hK := depth_min_snd_trd_add_one_le_fst_of_exact (kernel.ι (P.π.f 0)).hom (P.π.f 0).hom
     ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hS.exact)
     ((ModuleCat.mono_iff_injective _).1 hS.mono_f) ((ModuleCat.epi_iff_surjective _).1 hS.epi_g)
@@ -176,7 +177,8 @@ theorem exists_isReduced_nonempty_truncate_iterate_iso (hP : P.complex.IsMinimal
     rw [Nat.cast_zero, add_zero] at hK
     have hfree (x : ↑(kernel (P.π.f 0))) : ¬ Module.IsUnimodular (S ⧸ Ideal.span {w}) x :=
       ((isGorensteinProjective_quotient_iff_ringKrullDim_le_depth hw M).2 hM)
-        |>.not_isUnimodular_of_range_le_jacobson_smul P.shortExact_kernel_ι
+        |>.not_isUnimodular_of_range_le_jacobson_smul
+          (kernelSequence_shortExact (P.π.f 0))
           (P.range_kernel_ι_le_jacobson_smul hP) x
     obtain ⟨X, hX, ⟨e⟩⟩ :=
       exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodular
