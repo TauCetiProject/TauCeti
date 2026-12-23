@@ -21,6 +21,8 @@ coefficients of `P`.
 
 ## Main results
 
+* `TauCeti.IsWeilPolynomial.addValuation_coeff_zero`: the constant term has valuation
+  `natDegree P * c / 2`, the height of the endpoint of the Newton polygon of `reverse P`.
 * `TauCeti.IsWeilPolynomial.card_newtonSlopes_reverse`: there are `natDegree P` slopes.
 * `TauCeti.IsWeilPolynomial.map_sub_newtonSlopes_reverse`: the slopes are stable under
   `s ↦ c - s`.
@@ -45,8 +47,9 @@ namespace IsWeilPolynomial
 
 variable {q : ℕ} {P : ℤ[X]} {v : AddValuation ℤ (WithTop ℝ)} {c : ℝ}
 
-/-- The constant term has valuation `natDegree P * c / 2`. -/
-private theorem addValuation_coeff_zero (hP : IsWeilPolynomial q P) (hc : v q = c) :
+/-- **The endpoint of the Newton polygon.** If `v q = c` is finite, the constant term of a Weil
+`q`-polynomial `P` has valuation `natDegree P * c / 2`. -/
+theorem addValuation_coeff_zero (hP : IsWeilPolynomial q P) (hc : v q = c) :
     v (P.coeff 0) = ((P.natDegree * c / 2 : ℝ) : WithTop ℝ) := by
   have h := congrArg v hP.coeff_zero_sq
   rw [v.map_pow, v.map_pow, hc, ← WithTop.coe_nsmul] at h
