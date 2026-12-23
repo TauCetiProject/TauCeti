@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.Padics.Choose.Digit
 
 import Mathlib.Tactic.NormNum
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.Binomial
 
 /-!
 # A module over the toral binomials that does not come from a grading
@@ -31,7 +33,7 @@ namespace TauCeti.ToralBinomialChecks
 example : ∃ φ : Subring.closure (Set.range (Ring.choose (X : ℚ[X]))) →+* ZMod 2, ∀ l : ℤ, ∃ n : ℕ,
     φ ⟨Ring.choose X n, Subring.subset_closure ⟨n, rfl⟩⟩ ≠ (Ring.choose l n : ℤ) := by
   have h3 : IsUnit ((3 : ℕ) : ℤ_[2]) :=
-    PadicInt.isUnit_iff.2 (PadicInt.norm_natCast_eq_one_iff.2 (by decide))
+    PadicInt.isUnit_natCast_of_coprime (by decide)
   obtain ⟨u, hu⟩ := h3
   have hx : 3 * (-(u⁻¹ : ℤ_[2]ˣ) : ℤ_[2]) = -1 := by
     rw [show (3 : ℤ_[2]) = u by rw [hu]; norm_num]
@@ -42,8 +44,7 @@ example : ∃ φ : Subring.closure (Set.range (Ring.choose (X : ℚ[X]))) →+* 
   have hl : (-(u⁻¹ : ℤ_[2]ˣ) : ℤ_[2]) = l := forall_toZMod_choose_pow_eq_iff.1 fun k ↦ by
     have hk := h (2 ^ k)
     rw [RingHom.comp_apply, evalChooseRing_choose] at hk
-    rw [hk, ← map_intCast (toZMod (p := 2))]
-    exact congrArg _ (Ring.map_choose (Int.castRingHom ℤ_[2]) l (2 ^ k))
+    rw [hk, TauCeti.Ring.choose_intCast, map_intCast]
   rw [hl] at hx
   have : 3 * l = -1 := by exact_mod_cast hx
   omega

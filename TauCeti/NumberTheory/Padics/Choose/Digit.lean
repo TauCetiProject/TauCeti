@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.MahlerBasis
 
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Choose.Lucas
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Binomial coefficients of a `p`-adic integer modulo `p`
@@ -52,54 +53,34 @@ position `k`. -/
 theorem toZMod_choose_pow {x : ℤ_[p]} {n k : ℕ}
     (h : x - n ∈ Ideal.span {(p : ℤ_[p]) ^ (k + 1)}) :
     toZMod (Ring.choose x (p ^ k)) = ((n / p ^ k : ℕ) : ZMod p) := by
-  have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
-  -- Approximate `x` by a natural number `m`, using that `binom(-, p ^ k)` is continuous.
-  obtain ⟨δ, hδ, hδx⟩ := Metric.continuous_iff.1 (continuous_choose (p := p) (p ^ k)) x 1 one_pos
-  obtain ⟨m, hm⟩ := denseRange_natCast.exists_dist_lt x
-    (lt_min hδ (zpow_pos hp (-((k + 1 : ℕ) : ℤ))))
-  have hxm : x - m ∈ Ideal.span {(p : ℤ_[p]) ^ (k + 1)} := by
-    rw [← norm_le_pow_iff_mem_span_pow, ← dist_eq_norm]
-    exact (hm.trans_le (min_le_right _ _)).le
-  have hmn : m ≡ n [MOD p ^ (k + 1)] :=
-    (ZMod.natCast_eq_natCast_iff _ _ _).1 (zmod_congr_of_sub_mem_span _ x m n hxm h)
-  have hchoose : toZMod (Ring.choose x (p ^ k)) = toZMod (Ring.choose (m : ℤ_[p]) (p ^ k)) := by
-    rw [← RingHom.sub_mem_ker_iff, ker_toZMod, IsLocalRing.mem_maximalIdeal, mem_nonunits,
-      ← dist_eq_norm, dist_comm]
-    exact hδx _ (by rw [dist_comm]; exact hm.trans_le (min_le_left _ _))
-  have hdiv : m / p ^ k ≡ n / p ^ k [MOD p] := by
+  -- The truncations `x.appr m` converge to `x`, and `binom(-, p ^ k)` is continuous.
+  refine tendsto_nhds_unique_of_eventuallyEq
+    ((continuous_toZMod.comp (continuous_choose (p ^ k))).continuousAt.tendsto.comp
+      (tendsto_appr x))
+    tendsto_const_nhds (Filter.eventually_atTop.2 ⟨k + 1, fun m hm ↦ ?_⟩)
+  have hmn : x.appr m ≡ n [MOD p ^ (k + 1)] := (appr_modEq x hm).trans <|
+    (ZMod.natCast_eq_natCast_iff _ _ _).1 (zmod_congr_of_sub_mem_span _ x _ n (appr_spec _ x) h)
+  have hdiv : x.appr m / p ^ k ≡ n / p ^ k [MOD p] := by
     rw [Nat.ModEq, ← Nat.mod_mul_right_div_self, ← Nat.mod_mul_right_div_self, ← pow_succ, hmn]
-  rw [hchoose, Ring.choose_natCast, map_natCast, ZMod.natCast_eq_natCast_iff]
-  simpa using (Choose.choose_pow_mul_modEq_choose_div_nat m k 1).trans (by simpa using hdiv)
+  simp only [Function.comp_apply]
+  rw [Ring.choose_natCast, map_natCast, ZMod.natCast_eq_natCast_iff]
+  simpa using (Choose.choose_pow_mul_modEq_choose_div_nat _ k 1).trans (by simpa using hdiv)
 
 /-- **A `p`-adic integer `x` is determined by the residues modulo `p` of the binomial coefficients
 `binom(x, p ^ k)`**, which are its digits. -/
 theorem forall_toZMod_choose_pow_eq_iff {x y : ℤ_[p]} :
     (∀ k : ℕ, toZMod (Ring.choose x (p ^ k)) = toZMod (Ring.choose y (p ^ k))) ↔ x = y := by
-  refine ⟨fun h ↦ ?_, by rintro rfl _; rfl⟩
-  have key (k : ℕ) : x - y ∈ Ideal.span {(p : ℤ_[p]) ^ k} := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hx := appr_spec (k + 1) x
-      have hy := appr_spec (k + 1) y
-      set m := appr x (k + 1)
-      set n := appr y (k + 1)
-      have hle : Ideal.span {(p : ℤ_[p]) ^ (k + 1)} ≤ Ideal.span {(p : ℤ_[p]) ^ k} :=
-        Ideal.span_singleton_le_span_singleton.2 (pow_dvd_pow _ k.le_succ)
-      have hlow : m ≡ n [MOD p ^ k] := (ZMod.natCast_eq_natCast_iff _ _ _).1 <|
-        zmod_congr_of_sub_mem_span k x m n (hle hx) (by simpa using add_mem ih (hle hy))
-      have hdigit : m / p ^ k ≡ n / p ^ k [MOD p] := by
-        rw [← ZMod.natCast_eq_natCast_iff, ← toZMod_choose_pow hx, ← toZMod_choose_pow hy, h k]
-      have hmn : m ≡ n [MOD p ^ (k + 1)] := by
-        rw [Nat.ModEq, pow_succ, Nat.mod_mul, Nat.mod_mul, hlow, hdigit]
-      have hsub : (m : ℤ_[p]) - n ∈ Ideal.span {(p : ℤ_[p]) ^ (k + 1)} := by
-        rw [← ker_toZModPow, RingHom.sub_mem_ker_iff, map_natCast, map_natCast]
-        exact (ZMod.natCast_eq_natCast_iff _ _ _).2 hmn
-      have := sub_mem (add_mem hx hsub) hy
-      rwa [show x - m + (m - n) - (y - n) = x - y by ring] at this
-  refine ext_of_toZModPow.1 fun k ↦ ?_
-  rw [← RingHom.sub_mem_ker_iff, ker_toZModPow]
-  exact key k
+  refine ⟨fun h ↦ ext_of_toZModPow.1 fun k ↦ ?_, by rintro rfl _; rfl⟩
+  rw [toZModPow_eq_natCast_appr, toZModPow_eq_natCast_appr, ZMod.natCast_eq_natCast_iff]
+  induction k with
+  | zero => simp [Nat.modEq_one]
+  | succ k ih =>
+    have hlow : x.appr (k + 1) ≡ y.appr (k + 1) [MOD p ^ k] :=
+      (appr_modEq x k.le_succ).trans (ih.trans (appr_modEq y k.le_succ).symm)
+    have hdigit : x.appr (k + 1) / p ^ k ≡ y.appr (k + 1) / p ^ k [MOD p] := by
+      rw [← ZMod.natCast_eq_natCast_iff, ← toZMod_choose_pow (appr_spec (k + 1) x),
+        ← toZMod_choose_pow (appr_spec (k + 1) y), h k]
+    rw [Nat.ModEq, pow_succ, Nat.mod_mul, Nat.mod_mul, hlow, hdigit]
 
 private theorem aeval_choose_X (x : ℤ_[p]) (n : ℕ) :
     aeval (x : ℚ_[p]) (Ring.choose (X : ℚ[X]) n) = (Ring.choose x n : ℤ_[p]) := by
@@ -117,8 +98,7 @@ noncomputable def evalChooseRing (x : ℤ_[p]) :
     rw [SetLike.mem_coe, Subring.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       aeval_choose_X]
     exact (Ring.choose x n).property
-  ((aeval (R := ℚ) (x : ℚ_[p])).toRingHom.comp (Subring.subtype _)).codRestrict (subring p)
-    fun f ↦ h f.property
+  (aeval (R := ℚ) (x : ℚ_[p])).toRingHom.restrict _ (subring p) fun _ hf ↦ h hf
 
 /-- `evalChooseRing x` is evaluation of polynomials at `x`. -/
 @[simp]
