@@ -7,10 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 import Mathlib.MeasureTheory.Measure.Prokhorov
-import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Compactness
-import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling.Distance
 
 /-!
 # Compactness and completeness for the Gromov–Hausdorff–Prokhorov distance
@@ -51,42 +49,10 @@ compact space `Y`, where probability measures are weakly compact.
 
 public section
 
-open Filter GromovHausdorff MeasureTheory Metric Set TopologicalSpace
+open Filter GromovHausdorff MeasureTheory Metric Set
 open scoped ENNReal Topology
 
 namespace TauCeti
-
-section Transfer
-
-variable {X Y : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
-  [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} {δ : ℝ≥0∞}
-
-/-- If every point of `X` is at cross distance less than `δ` from some point of the separable space
-`Y`, such a point can be chosen measurably. -/
-theorem IsMetricCoupling.exists_measurable_forall_lt [OpensMeasurableSpace X] [SeparableSpace Y]
-    (hf : IsMetricCoupling f) (h : ∀ x, ∃ y, f x y < δ) :
-    ∃ T : X → Y, Measurable T ∧ ∀ x, f x (T x) < δ :=
-  exists_measurable_forall_mem_of_isOpen (M := fun x ↦ {y | f x y < δ})
-    (fun x ↦ isOpen_lt (hf.continuous.comp (.prodMk_right x)) continuous_const) h
-    fun y ↦ (isOpen_lt (hf.continuous.comp (.prodMk_left y)) continuous_const).measurableSet
-
-end Transfer
-
-/-- If `X` and `Y` are nonempty compact metric spaces at Gromov–Hausdorff distance less than `δ`,
-and the open sets of `X` are measurable, then one measurable map `X → Y` moves every measure on `X`
-by at most `2 * δ` for the Gromov–Hausdorff–Prokhorov distance. -/
-theorem exists_measurable_forall_ghpEDist_map_le {X Y : Type*} [MetricSpace X] [CompactSpace X]
-    [Nonempty X] [MeasurableSpace X] [OpensMeasurableSpace X] [MetricSpace Y] [CompactSpace Y]
-    [Nonempty Y] [MeasurableSpace Y] {δ : ℝ≥0∞} (h : ENNReal.ofReal (ghDist X Y) < δ) :
-    ∃ T : X → Y, Measurable T ∧ ∀ μ : Measure X, ghpEDist μ (μ.map T) ≤ 2 * δ := by
-  rw [ofReal_ghDist_eq_iInf_hausdorffEDist] at h
-  obtain ⟨f, hf, hlt⟩ := by simpa only [iInf_lt_iff] using h
-  have hC := (isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt hf hlt).1
-  obtain ⟨T, hT, hTlt⟩ := hf.exists_measurable_forall_lt (isCorrespondence_iff.1 hC).1
-  refine ⟨T, hT, fun μ ↦ (ghpEDist_le_ghpCost hf _ _).trans ?_⟩
-  refine (hf.ghpCost_map_le hT.aemeasurable (.of_forall fun x ↦ (hTlt x).le)).trans ?_
-  rw [two_mul]
-  gcongr
 
 section Sequences
 

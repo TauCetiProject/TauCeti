@@ -51,7 +51,8 @@ example :
       exact_mod_cast ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 2)
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv (fun _ ↦ zero_le)
       fun n ↦ (ghpEDist_le_levyProkhorovEDist _ _).trans
-        (Measure.levyProkhorovEDist_smul_add_smul_le _ _ (tsub_add_cancel_of_le (ht n).le))
+        (Measure.levyProkhorovEDist_smul_add_smul_le prob_le_one prob_le_one
+          (tsub_add_cancel_of_le (ht n).le))
   refine ⟨fun n ↦ ⟨hμ n, eq_univ_of_forall fun x ↦ ?_⟩, hlim, fun Y _ _ _ _ ν hν hsupp ↦ ?_⟩
   · rw [Measure.mem_support_iff_measure_singleton_pos (isOpen_discrete _)]
     obtain rfl | rfl : x = o ∨ x = i := x.property.imp Subtype.ext Subtype.ext
