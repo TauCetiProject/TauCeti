@@ -17,7 +17,7 @@ from zero through `t / h`, for positive `h`.
 
 public section
 
-namespace Nat
+namespace PNat
 
 /-- The pairs with `h * m + j = t` are equivalent to the possible first coordinates. -/
 def mulAddFiberEquiv (h : ℕ+) (t : ℕ) :
@@ -40,4 +40,4 @@ def mulAddFiberEquiv (h : ℕ+) (t : ℕ) :
 @[simp] theorem mulAddFiberEquiv_symm_apply (h : ℕ+) (t : ℕ) (m : Fin (t / (h : ℕ) + 1)) :
     ((mulAddFiberEquiv h t).symm m).val = (m.val, t - (h : ℕ) * m) := (rfl)
 
-end Nat
+end PNat

@@ -31,7 +31,7 @@ def shiftedLaurentMode (h : ℕ+) (r : ℂ) (a : ℤ → ℂ) (n : ℤ) (z : ℂ
   a n * exp (2 * Real.pi * I * (((n : ℂ) + r) / (h : ℂ)) * z)
 
 /-- Pointwise evaluation of a shifted Laurent mode. -/
-theorem shiftedLaurentMode_apply (h : ℕ+) (r : ℂ) (a : ℤ → ℂ) (n : ℤ) (z : ℂ) :
+@[simp] theorem shiftedLaurentMode_apply (h : ℕ+) (r : ℂ) (a : ℤ → ℂ) (n : ℤ) (z : ℂ) :
     shiftedLaurentMode h r a n z =
       a n * exp (2 * Real.pi * I * (((n : ℂ) + r) / (h : ℂ)) * z) := (rfl)
 
@@ -40,11 +40,12 @@ def shiftedLaurentTerm (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (j : 
   shiftedLaurentMode h r a (n₀ + j) z
 
 /-- The tail indexing is the arbitrary shifted mode at `n₀ + j`. -/
-theorem shiftedLaurentTerm_eq_mode (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ)
+@[simp] theorem shiftedLaurentTerm_def (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ)
     (j : ℕ) (z : ℂ) :
     shiftedLaurentTerm h r n₀ a j z = shiftedLaurentMode h r a (n₀ + j) z := (rfl)
 
-/-- The actual analytic function represented by a shifted Laurent tail. -/
+/-- The pointwise sum of a shifted Laurent tail. It is holomorphic on any open set where its terms
+have a summable uniform majorant, by `differentiableOn_shiftedLaurentSum_of_summable_norm`. -/
 def shiftedLaurentSum (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (z : ℂ) : ℂ :=
   ∑' j : ℕ, shiftedLaurentTerm h r n₀ a j z
 
@@ -61,12 +62,13 @@ theorem laurentGerm_apply (n₀ : ℤ) (a : ℤ → ℂ) (q : ℂ) :
     laurentGerm n₀ a q = ∑' j : ℕ, a (n₀ + j) * q ^ (n₀ + j : ℤ) := (rfl)
 
 /-- Each shifted exponential is the complex shift times the corresponding integer Laurent mode. -/
-theorem qParam_mul_laurentTerm (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (j : ℕ) (z : ℂ) :
+theorem qParam_mul_mul_qParam_zpow_eq_shiftedLaurentTerm (h : ℕ+) (r : ℂ) (n₀ : ℤ)
+    (a : ℤ → ℂ) (j : ℕ) (z : ℂ) :
     Function.Periodic.qParam (h : ℝ) (r * z) *
         (a (n₀ + j) * Function.Periodic.qParam (h : ℝ) z ^ (n₀ + j : ℤ)) =
       shiftedLaurentTerm h r n₀ a j z := by
   rw [TauCeti.Periodic.qParam_zpow]
-  rw [shiftedLaurentTerm_eq_mode, shiftedLaurentMode_apply]
+  rw [shiftedLaurentTerm_def, shiftedLaurentMode_apply]
   simp only [Function.Periodic.qParam]
   rw [mul_left_comm, ← Complex.exp_add]
   congr 2
@@ -81,7 +83,7 @@ theorem shiftedLaurentSum_eq_complexShiftCuspPullback (h : ℕ+) (r : ℂ) (n₀
       TauCeti.UpperHalfPlane.complexShiftCuspPullback (h : ℝ) r (laurentGerm n₀ a) z := by
   rw [shiftedLaurentSum, TauCeti.UpperHalfPlane.complexShiftCuspPullback_apply, laurentGerm,
     ← tsum_mul_left]
-  exact tsum_congr fun j ↦ (qParam_mul_laurentTerm h r n₀ a j z).symm
+  exact tsum_congr fun j ↦ (qParam_mul_mul_qParam_zpow_eq_shiftedLaurentTerm h r n₀ a j z).symm
 
 /-- The shifted Laurent tail restricted to the upper half-plane. -/
 def shiftedLaurentFunction (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) : ℍ → ℂ :=
@@ -93,20 +95,21 @@ def shiftedLaurentFunction (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) :
     shiftedLaurentFunction h r n₀ a τ = shiftedLaurentSum h r n₀ a τ := (rfl)
 
 /-- Native normalized differentiation of the complex-shift cusp pullback on `ℍ`. -/
-theorem normalizedDerivOfComplex_complexShiftCuspPullback (h : ℕ+) (r : ℂ) {g : ℂ → ℂ} (τ : ℍ)
-    (hg : DifferentiableAt ℂ g (Function.Periodic.qParam (h : ℝ) τ)) :
+theorem normalizedDerivOfComplex_complexShiftCuspPullback (h : ℝ) (r : ℂ) {g : ℂ → ℂ} (τ : ℍ)
+    (hg : DifferentiableAt ℂ g (Function.Periodic.qParam h τ)) :
     Derivative.normalizedDerivOfComplex
-        (fun τ : ℍ ↦ TauCeti.UpperHalfPlane.complexShiftCuspPullback (h : ℝ) r g τ) τ =
-      Function.Periodic.qParam (h : ℝ) (r * τ) *
-        TauCeti.shiftedEulerOp r g (Function.Periodic.qParam (h : ℝ) τ) / (h : ℂ) := by
-  have hcomp : ((fun τ : ℍ ↦ TauCeti.UpperHalfPlane.complexShiftCuspPullback (h : ℝ) r g τ) ∘
+        (fun τ : ℍ ↦ TauCeti.UpperHalfPlane.complexShiftCuspPullback h r g τ) τ =
+      Function.Periodic.qParam h (r * τ) *
+        TauCeti.shiftedEulerOp r g (Function.Periodic.qParam h τ) / (h : ℂ) := by
+  have hcomp : ((fun τ : ℍ ↦ TauCeti.UpperHalfPlane.complexShiftCuspPullback h r g τ) ∘
       UpperHalfPlane.ofComplex) =ᶠ[𝓝 (τ : ℂ)]
-        TauCeti.UpperHalfPlane.complexShiftCuspPullback (h : ℝ) r g :=
+        TauCeti.UpperHalfPlane.complexShiftCuspPullback h r g :=
     (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp _
   rw [Derivative.normalizedDerivOfComplex, hcomp.deriv_eq,
-    (TauCeti.UpperHalfPlane.hasDerivAt_complexShiftCuspPullback (h : ℝ) r hg).deriv]
-  rw [Complex.ofReal_natCast]
-  field_simp [Complex.I_ne_zero, Real.pi_ne_zero, show (h : ℂ) ≠ 0 by positivity]
+    (TauCeti.UpperHalfPlane.hasDerivAt_complexShiftCuspPullback h r hg).deriv]
+  by_cases hh : (h : ℂ) = 0
+  · simp only [hh, div_zero, mul_zero]
+  · field_simp [Complex.I_ne_zero, Real.pi_ne_zero, hh]
 
 /-- The derivative of one shifted Laurent mode has its expected actual exponent. -/
 theorem hasDerivAt_shiftedLaurentTerm (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ)
@@ -119,12 +122,12 @@ theorem hasDerivAt_shiftedLaurentTerm (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ
         (2 * Real.pi * I * ((((n₀ + j : ℤ) : ℂ) + r) / (h : ℂ))))).const_mul
           (a (n₀ + j))) using 1
   · ext w
-    simp only [shiftedLaurentTerm_eq_mode, shiftedLaurentMode_apply, Function.comp_apply]
-  · simp only [shiftedLaurentTerm_eq_mode, shiftedLaurentMode_apply]
+    simp only [shiftedLaurentTerm_def, shiftedLaurentMode_apply, Function.comp_apply]
+  · simp only [shiftedLaurentTerm_def, shiftedLaurentMode_apply]
     ring
 
-/-- A summable uniform majorant on an open set gives normal convergence and differentiability of
-the actual shifted Laurent tail there. -/
+/-- Under a summable uniform majorant on an open set, the shifted Laurent sum is
+complex-differentiable there. -/
 theorem differentiableOn_shiftedLaurentSum_of_summable_norm (h : ℕ+) (r : ℂ) (n₀ : ℤ)
     (a : ℤ → ℂ) {U : Set ℂ} {u : ℕ → ℝ} (hu : Summable u) (hU : IsOpen U)
     (hmaj : ∀ j z, z ∈ U → ‖shiftedLaurentTerm h r n₀ a j z‖ ≤ u j) :
@@ -133,7 +136,8 @@ theorem differentiableOn_shiftedLaurentSum_of_summable_norm (h : ℕ+) (r : ℂ)
   exact fun j z _ ↦
     (hasDerivAt_shiftedLaurentTerm h r n₀ a j z).differentiableAt.differentiableWithinAt
 
-/-- Termwise differentiation of the actual normally convergent shifted Laurent tail. -/
+/-- Termwise differentiation at a point of an open set with a summable uniform majorant
+for the shifted Laurent tail. -/
 theorem hasSum_deriv_shiftedLaurentTerm_of_summable_norm (h : ℕ+) (r : ℂ) (n₀ : ℤ)
     (a : ℤ → ℂ) {U : Set ℂ} {u : ℕ → ℝ} (hu : Summable u) (hU : IsOpen U)
     (hmaj : ∀ j z, z ∈ U → ‖shiftedLaurentTerm h r n₀ a j z‖ ≤ u j) {z : ℂ}
