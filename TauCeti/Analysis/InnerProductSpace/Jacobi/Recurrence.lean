@@ -303,6 +303,30 @@ theorem sum_jacobiExpr_mul_sub (a b : ℕ → ℝ) (γ β : ℕ → ℂ) (n : �
       wronskian_def, wronskian_def]
     ring
 
+/-- The Jacobi expression has real coefficients, so it commutes with complex conjugation:
+`(τ ū)ₙ = conj (τ u)ₙ`. -/
+theorem jacobiExpr_conj_apply (a b : ℕ → ℝ) (u : ℕ → ℂ) (n : ℕ) :
+    jacobiExpr a b (fun k ↦ starRingEnd ℂ (u k)) n = starRingEnd ℂ (jacobiExpr a b u n) := by
+  cases n <;> simp
+
+/-- If `uₖ = 0` for `k > N`, then `(τ u)ₖ = 0` for `k > N + 1`. -/
+theorem jacobiExpr_apply_eq_zero (a b : ℕ → ℝ) {u : ℕ → ℂ} {N : ℕ}
+    (hu : ∀ k, N < k → u k = 0) {k : ℕ} (hk : N + 1 < k) : jacobiExpr a b u k = 0 := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  rw [jacobiExpr_apply, jacobiSeq_succ, hu m (by omega), hu (m + 1) (by omega),
+    hu (m + 2) (by omega)]
+  simp
+
+/-- Formal symmetry of `τ` against a finitely supported sequence: if `γₖ = 0` for `k > N`, then
+`∑_{k ≤ N + 1} (τ γ)ₖ βₖ = ∑_{k ≤ N + 1} γₖ (τ β)ₖ` for every sequence `β`. -/
+theorem sum_jacobiExpr_mul_eq_sum_mul_jacobiExpr (a b : ℕ → ℝ) {γ : ℕ → ℂ} {N : ℕ}
+    (hγ : ∀ k, N < k → γ k = 0) (β : ℕ → ℂ) :
+    ∑ k ∈ range (N + 2), jacobiExpr a b γ k * β k =
+      ∑ k ∈ range (N + 2), γ k * jacobiExpr a b β k := by
+  rw [← sub_eq_zero, ← sum_sub_distrib, sum_jacobiExpr_mul_sub a b γ β (N + 1), wronskian_def,
+    hγ (N + 1 + 1) (by omega), hγ (N + 1) (by omega)]
+  simp
+
 /-- Green's identity for two solutions with respective source terms `c e₀` and `d e₀`.
 The boundary contribution at zero accounts for the constants in the mixed kernels. -/
 theorem wronskian_eq_of_jacobiExpr {a : ℕ → ℝ} {n : ℕ} {b : ℕ → ℝ} {u v : ℕ → ℂ}
