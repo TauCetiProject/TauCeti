@@ -6,13 +6,11 @@ Authors: Claude Code
 module
 
 public import Mathlib.Probability.UniformOn
-public import TauCeti.Probability.MarkovChain.Separation
-public import TauCeti.Probability.MarkovChain.Product.CoordinateKernel
-import Mathlib.Probability.Independence.InfinitePi
+public import TauCeti.Probability.MarkovChain.Product.Coordinate.Refresh
 import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 import TauCeti.Probability.BallsIntoBins.Covering
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.MarkovChain.Product.CoordinateRefresh
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.MarkovChain.Separation.CouponCollector
 
 /-!
@@ -26,9 +24,9 @@ neighbour. The uniform law on the hypercube is stationary for `n ≥ 1`.
 Once every coordinate has been picked, all bits have been replaced by independent fair bits, so the
 first time when this happens is a strong stationary time. It is the time a coupon collector needs
 to see all `n` coupons, which gives the bound `n (1 - 1/n) ^ t` for the separation distance, and
-the upper bound `n log n + n log (1/ε)` for the mixing time. At the vertex opposite to the starting
-point every coordinate has been picked, so the separation distance is equal to the tail of the
-coupon collector's time, which is computed by inclusion and exclusion.
+the upper bound `⌈n log n + n log (1/ε)⌉₊` for the mixing time. At the vertex opposite to the
+starting point every coordinate has been picked, so the separation distance is equal to the tail of
+the coupon collector's time, which is computed by inclusion and exclusion.
 
 ## Main definitions
 
@@ -38,12 +36,15 @@ coupon collector's time, which is computed by inclusion and exclusion.
 
 * `TauCeti.Probability.hypercubeWalk_apply`: one step from `x` sets a uniform coordinate to a
   uniform bit.
+* `TauCeti.Probability.refreshLaw_inv_uniformOn_bool`: the pairs of a coordinate and a bit that
+  drive the walk are uniform, so `TauCeti.Probability.isStrongStationaryTime_coordinateRefresh`
+  applies to independent uniform pairs.
 * `TauCeti.Probability.invariant_hypercubeWalk`: the uniform law is stationary.
 * `TauCeti.Probability.sepDist_hypercubeWalk_eq`: the exact separation distance.
 * `TauCeti.Probability.sepDist_hypercubeWalk_le`: `s_x(t) ≤ n (1 - 1/n) ^ t`.
 * `TauCeti.Probability.tvToStationary_hypercubeWalk_le_exp_neg`: `d(t) ≤ exp (-c)` for
   `t ≥ n log n + c n`.
-* `TauCeti.Probability.mixingTime_hypercubeWalk_le`: `t_mix(ε) ≤ ⌈n log n + n log (1/ε)⌉`.
+* `TauCeti.Probability.mixingTime_hypercubeWalk_le`: `t_mix(ε) ≤ ⌈n log n + n log (1/ε)⌉₊`.
 
 ## References
 
@@ -69,8 +70,9 @@ theorem hypercubeWalk_eq_coordinateKernel (n : ℕ) :
     hypercubeWalk n = Kernel.coordinateKernel (fun _ ↦ (n : ℝ≥0)⁻¹)
       fun _ ↦ Kernel.const Bool (uniformOn (Set.univ : Set Bool)) := (rfl)
 
-/-- The refresh law of the hypercube walk is uniform. -/
-private theorem refreshLaw_eq_uniformOn (n : ℕ) :
+/-- The refresh law of the hypercube walk is the uniform law on the pairs of a coordinate and a
+bit. -/
+theorem refreshLaw_inv_uniformOn_bool (n : ℕ) :
     refreshLaw (fun _ : Fin n ↦ (n : ℝ≥0)⁻¹) (fun _ ↦ uniformOn (Set.univ : Set Bool)) =
       uniformOn (Set.univ : Set (Σ _ : Fin n, Bool)) := by
   refine Measure.ext_of_singleton fun ⟨i, b⟩ ↦ ?_
@@ -80,10 +82,11 @@ private theorem refreshLaw_eq_uniformOn (n : ℕ) :
 
 /-- One step of the hypercube walk from `x` sets the coordinate `j` to the bit `b`, for a uniform
 pair `(j, b)`. -/
+@[simp]
 theorem hypercubeWalk_apply (n : ℕ) (x : Fin n → Bool) :
     hypercubeWalk n x =
       (uniformOn (Set.univ : Set (Fin n × Bool))).map fun jb ↦ update x jb.1 jb.2 := by
-  rw [hypercubeWalk_eq_coordinateKernel, ← map_update_refreshLaw, refreshLaw_eq_uniformOn,
+  rw [hypercubeWalk_eq_coordinateKernel, ← map_update_refreshLaw, refreshLaw_inv_uniformOn_bool,
     ← (Equiv.sigmaEquivProd (Fin n) Bool).symm.map_uniformOn_univ,
     Measure.map_map .of_discrete .of_discrete]
   rfl
@@ -135,26 +138,21 @@ private theorem map_picks_eq_uniformOn (n : ℕ) [NeZero n] (t : ℕ) :
       (fun _ ↦ uniformOn (Set.univ : Set Bool))).map
         (fun (ω : ℕ → Σ _ : Fin n, Bool) (s : Fin t) ↦ (ω (s + 1)).1) =
       uniformOn (Set.univ : Set (Fin t → Fin n)) := by
-  classical
   set ρ := refreshLaw (fun _ : Fin n ↦ (n : ℝ≥0)⁻¹) (fun _ ↦ uniformOn (Set.univ : Set Bool))
-  have : IsProbabilityMeasure ρ := isProbabilityMeasure_refreshLaw (sum_inv_eq_one n)
+  have : IsProbabilityMeasure ρ := isProbabilityMeasure_refreshLaw_iff.2 (sum_inv_eq_one n)
   -- One pick is uniform.
-  have hfst : HasLaw Sigma.fst (uniformOn (Set.univ : Set (Fin n))) ρ := by
-    refine ⟨Measurable.of_discrete.aemeasurable, Measure.ext_of_singleton fun i ↦ ?_⟩
-    rw [Measure.map_apply .of_discrete (measurableSet_singleton i), refreshLaw_preimage_fst,
+  have hfst : ρ.map Sigma.fst = uniformOn (Set.univ : Set (Fin n)) := by
+    classical
+    refine Measure.ext_of_singleton fun i ↦ ?_
+    rw [Measure.map_apply .of_discrete (measurableSet_singleton i), Set.refreshLaw_preimage_fst,
       uniformOn_univ]
     simp [ENNReal.coe_inv, NeZero.ne]
-  have hlaw (s : Fin t) : HasLaw (Sigma.fst ∘ fun ω : ℕ → Σ _ : Fin n, Bool ↦ ω (s + 1))
-      (uniformOn Set.univ) (Measure.infinitePi fun _ ↦ ρ) :=
-    hfst.comp (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ρ) _).hasLaw
-  have hindep : iIndepFun (fun (s : Fin t) (ω : ℕ → Σ _ : Fin n, Bool) ↦ ω (s + 1))
-      (Measure.infinitePi fun _ ↦ ρ) :=
-    (iIndepFun_infinitePi (X := fun _ p ↦ p) fun _ ↦ measurable_id).precomp
-      (g := fun s : Fin t ↦ (s : ℕ) + 1) ((add_left_injective 1).comp Fin.val_injective)
-  rw [uniformOn_univ_pi]
-  exact ((iIndepFun_iff_map_fun_eq_pi_map fun s ↦ (hlaw s).aemeasurable).1
-    (hindep.comp (fun _ ↦ Sigma.fst) fun _ ↦ .of_discrete)).trans
-    (congrArg Measure.pi (funext fun s ↦ (hlaw s).map_eq))
+  -- The picks at the times `1, …, t` are independent and identically distributed.
+  have hpicks := ((Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ρ).precomp
+    (g := fun s : Fin t ↦ (s : ℕ) + 1) ((add_left_injective 1).comp Fin.val_injective)).comp
+    (f := Sigma.fst) .of_discrete
+  rw [uniformOn_univ_pi, ← hfst]
+  exact hpicks.map_pi
 
 /-- **Exact separation distance of the hypercube walk.** For `n ≥ 1` and every starting point, the
 separation distance to the uniform law after `t` steps is the probability that `t` uniform draws
@@ -164,14 +162,13 @@ theorem sepDist_hypercubeWalk_eq (n : ℕ) [NeZero n] (x : Fin n → Bool) (t : 
       1 - ∑ k ∈ Finset.range (n + 1), (-1) ^ k * n.choose k * (1 - k / n : ℝ) ^ t := by
   set ρ := refreshLaw (fun _ : Fin n ↦ (n : ℝ≥0)⁻¹) (fun _ ↦ uniformOn (Set.univ : Set Bool))
     with hρ
-  have : IsProbabilityMeasure ρ := isProbabilityMeasure_refreshLaw (sum_inv_eq_one n)
+  have : IsProbabilityMeasure ρ := isProbabilityMeasure_refreshLaw_iff.2 (sum_inv_eq_one n)
+  have hiid := Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ρ
   -- Realize the walk on the space of sequences of independent refreshes. The vertex opposite to
   -- `x` differs from `x` in every coordinate.
   rw [uniformOn_univ_pi, hypercubeWalk_eq_coordinateKernel, sepDist_coordinateKernel_const_eq
-    (P := Measure.infinitePi fun _ ↦ ρ) (sum_inv_eq_one n)
-    (fun _ ↦ uniformOn_bool_singleton_ne_zero) measurable_pi_apply
-    (iIndepFun_infinitePi (X := fun _ p ↦ p) fun _ ↦ measurable_id)
-    (fun k ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ρ) (k + 1)).hasLaw)
+    (fun _ ↦ uniformOn_bool_singleton_ne_zero) hiid.measurable hiid.iIndepFun
+    (fun k ↦ hiid.hasLaw (k + 1))
     (y := fun i ↦ !x i) (by simp)]
   have hset : {ω : ℕ → Σ _ : Fin n, Bool |
       (t : WithTop ℕ) < Finset.univ.coverTime (fun k ↦ (ω (k + 1)).1) + 1} =

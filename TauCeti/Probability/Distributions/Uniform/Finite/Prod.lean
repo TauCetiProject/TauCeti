@@ -7,40 +7,43 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.UniformOn
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # The uniform law on a rectangle
 
-The uniform law on a product `s ×ˢ t` of subsets of finite types is the product of the uniform laws
-on `s` and `t`. This is the binary counterpart of `ProbabilityTheory.uniformOn_pi`; the case of the
-whole types, without finiteness, is `TauCeti.uniformOn_univ_prod`.
+The uniform law on a product `s ×ˢ t` of two sets is the product of the uniform laws on `s` and `t`.
+This is the binary counterpart of `ProbabilityTheory.uniformOn_pi`; the case of the whole types is
+`TauCeti.Probability.uniformOn_univ_prod`.
 
 ## Main statements
 
-* `ProbabilityTheory.uniformOn_prod`: `uniformOn (s ×ˢ t) = (uniformOn s).prod (uniformOn t)`.
+* `Set.uniformOn_prod`: `uniformOn (s ×ˢ t) = (uniformOn s).prod (uniformOn t)`.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 
-namespace ProbabilityTheory
+namespace Set
 
-variable {α β : Type*} [Finite α] [Finite β] [MeasurableSpace α] [MeasurableSingletonClass α]
-  [MeasurableSpace β] [MeasurableSingletonClass β]
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace β]
+  [MeasurableSingletonClass β]
 
-/-- On finite types, the uniform law on a rectangle is the product of the uniform laws on its
-sides. If a side is empty, both measures are zero. -/
+/-- The uniform law on a rectangle is the product of the uniform laws on its sides. If a side is
+empty or infinite, both measures are zero. -/
 theorem uniformOn_prod (s : Set α) (t : Set β) :
     uniformOn (s ×ˢ t) = (uniformOn s).prod (uniformOn t) := by
-  refine (Measure.prod_eq fun u v _ _ ↦ ?_).symm
-  lift s to Finset α using Set.toFinite s
-  lift t to Finset β using Set.toFinite t
-  lift u to Finset α using Set.toFinite u
-  lift v to Finset β using Set.toFinite v
-  classical
-  rw [← Finset.coe_product, ← Finset.coe_product, uniformOn_apply_finset, uniformOn_apply_finset,
-    uniformOn_apply_finset, Finset.product_inter_product, Finset.card_product, Finset.card_product,
-    Nat.cast_mul, Nat.cast_mul, ENNReal.mul_div_mul_comm] <;> simp
+  -- Transport the uniform law on the product of the types `s` and `t` along the inclusions.
+  have hs : BijOn (Subtype.val : s → α) univ s :=
+    ⟨fun x _ ↦ x.property, Subtype.val_injective.injOn, by simp [SurjOn]⟩
+  have ht : BijOn (Subtype.val : t → β) univ t :=
+    ⟨fun x _ ↦ x.property, Subtype.val_injective.injOn, by simp [SurjOn]⟩
+  have hprod : BijOn (Prod.map (Subtype.val : s → α) (Subtype.val : t → β)) univ (s ×ˢ t) := by
+    rw [← univ_prod_univ]
+    exact hs.prodMap ht
+  rw [← hs.map_uniformOn, ← ht.map_uniformOn,
+    Measure.map_prod_map _ _ measurable_subtypeVal measurable_subtypeVal,
+    ← TauCeti.Probability.uniformOn_univ_prod, hprod.map_uniformOn]
 
-end ProbabilityTheory
+end Set

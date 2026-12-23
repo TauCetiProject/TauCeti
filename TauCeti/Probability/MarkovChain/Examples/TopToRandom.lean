@@ -8,15 +8,14 @@ module
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.MarkovChain.RandomWalk
-public import TauCeti.Probability.MarkovChain.Separation
 public import TauCeti.Probability.MarkovChain.StrongStationaryTime
-import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Probability.ConditionalProbability
+import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Prod
+import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.MarkovChain.CoverTime
 import TauCeti.Probability.MarkovChain.Filtered.Path
-import TauCeti.Probability.MarkovChain.Filtered.Randomized
 import TauCeti.Probability.MarkovChain.Separation.CouponCollector
 import TauCeti.Probability.MarkovChain.StrongStationaryTime.Duality
 
@@ -29,13 +28,15 @@ inserts it at a uniform position `k`, so that the cards at positions `1, …, k`
 formulas, `σ` becomes `σ * Fin.cycleRange k`. This is a random walk on the symmetric group, and the
 uniform law is stationary for `n ≥ 1`.
 
-Follow the card that is at the bottom at time `0`. Cards inserted below it are in uniform random
-order among themselves, whatever has been observed so far, so when that card reaches the top and is
-itself inserted, the whole deck is in uniform random order. The time one step after the original
-bottom card reaches the top is therefore a strong stationary time. When there are `j` cards below
-the original bottom card, the next card is inserted below it with probability `(j + 1) / n`. These
-are the probabilities of finding a new coupon for a collector of `n` coupons, in reverse order, and
-the tail of the strong stationary time has the coupon collector's bound `n (1 - 1/n) ^ t`.
+Follow the card that is at the bottom at time `0`, and record at each time its position and the
+order of the cards above it. Given the history of this record, the cards inserted below that card
+are in uniform random order among themselves. (This is not so given the insertion positions, which
+determine the whole deck.) So when that card reaches the top and is itself inserted, the whole deck
+is in uniform random order. The time one step after the original bottom card reaches the top is
+therefore a strong stationary time. When there are `j` cards below the original bottom card, the
+next card is inserted below it with probability `(j + 1) / n`. These are the probabilities of
+finding a new coupon for a collector of `n` coupons, in reverse order, and the tail of the strong
+stationary time has the coupon collector's bound `n (1 - 1/n) ^ t`.
 
 ## Main definitions
 
@@ -51,7 +52,7 @@ the tail of the strong stationary time has the coupon collector's bound `n (1 - 
 * `TauCeti.Probability.sepDist_topToRandom_le`: `s_σ(t) ≤ n (1 - 1/n) ^ t`.
 * `TauCeti.Probability.tvToStationary_topToRandom_le_exp_neg`: `d(t) ≤ exp (-c)` for
   `t ≥ n log n + c n`.
-* `TauCeti.Probability.mixingTime_topToRandom_le`: `t_mix(ε) ≤ ⌈n log n + n log (1/ε)⌉`.
+* `TauCeti.Probability.mixingTime_topToRandom_le`: `t_mix(ε) ≤ ⌈n log n + n log (1/ε)⌉₊`.
 
 ## References
 
@@ -86,6 +87,7 @@ theorem topToRandom_eq_multiplicativeWalk :
 
 /-- One step of the top-to-random shuffle from `σ` gives `σ * Fin.cycleRange k` for a uniform
 position `k`. -/
+@[simp]
 theorem topToRandom_apply (σ : Perm (Fin n)) :
     topToRandom n σ =
       (uniformOn (Set.univ : Set (Fin n))).map fun k ↦ σ * Fin.cycleRange k := by
@@ -115,23 +117,15 @@ variable {n : ℕ} {r : ℕ} {k p : Fin n}
 /-- The permutations that fix the positions smaller than `r`. -/
 private def fixBelow (n r : ℕ) : Set (Perm (Fin n)) := {g | ∀ i : Fin n, (i : ℕ) < r → g i = i}
 
-private theorem cycleRange_lt_iff (hk : (k : ℕ) < r) (i : Fin n) :
-    (Fin.cycleRange k i : ℕ) < r ↔ (i : ℕ) < r := by
-  have : NeZero n := ⟨(Fin.pos k).ne'⟩
-  rcases lt_trichotomy i k with h | rfl | h
-  · rw [Fin.coe_cycleRange_of_lt h]
-    have := Fin.lt_def.1 h
-    omega
-  · rw [Fin.cycleRange_self]
-    simp only [Fin.val_zero]
-    omega
-  · rw [Fin.cycleRange_of_gt h]
-
-/-- If inserting the top card at position `k` permutes the positions smaller than `r`, then it does
-not change the relative order of the cards at the other positions. -/
-private theorem bijOn_cycleRange_conj (hk : ∀ i, (Fin.cycleRange k i : ℕ) < r ↔ (i : ℕ) < r) :
+/-- Inserting the top card at a position `k` smaller than `r` permutes the positions smaller than
+`r`, so it does not change the relative order of the cards at the other positions. For `r = 0` there
+is no constraint on the orders, and `k` is arbitrary. -/
+private theorem bijOn_cycleRange_conj (hkr : (k : ℕ) < r ∨ r = 0) :
     Set.BijOn (fun q : Perm (Fin n) × Fin n ↦ (Fin.cycleRange k)⁻¹ * q.1 * Fin.cycleRange q.2)
       (fixBelow n r ×ˢ {k}) (fixBelow n r) := by
+  have hk (i : Fin n) : (Fin.cycleRange k i : ℕ) < r ↔ (i : ℕ) < r := by
+    rw [Fin.coe_cycleRange]
+    split_ifs <;> omega
   refine ⟨?_, ?_, fun g hg ↦ ⟨(Fin.cycleRange k * g * (Fin.cycleRange k)⁻¹, k), ⟨?_, rfl⟩, ?_⟩⟩
   · rintro ⟨g, _⟩ ⟨hg, rfl⟩ i hi
     simp only [Perm.mul_apply, hg _ ((hk i).2 hi), Perm.coe_inv, symm_apply_apply]
@@ -344,7 +338,7 @@ private theorem map_deckLink_prod_uniformOn {r r' : ℕ} {B : Set (Fin n)} {ρ :
       deckLink n (r', σ * ρ) := by
   have hprod : (deckLink n (r, σ)).prod (uniformOn B) =
       (uniformOn (fixBelow n r ×ˢ B)).map (Prod.map (σ * ·) id) := by
-    rw [uniformOn_prod, ← Measure.map_prod_map _ _ .of_discrete measurable_id, Measure.map_id,
+    rw [Set.uniformOn_prod, ← Measure.map_prod_map _ _ .of_discrete measurable_id, Measure.map_id,
       deckLink_apply]
   rw [hprod, Measure.map_map .of_discrete .of_discrete, deckLink_apply, ← h.map_uniformOn,
     Measure.map_map .of_discrete .of_discrete]
@@ -363,8 +357,8 @@ private theorem map_prod_deckLink_of_fibres {d : ℕ × Perm (Fin n)} (X : Fin n
   have hcond (j : Fin n) : (uniformOn (Set.univ : Set (Fin n)))[|X ⁻¹' {j}] =
       uniformOn (X ⁻¹' {j}) := by
     rw [uniformOn, cond_cond_eq_cond_inter .univ .of_discrete, Set.univ_inter, uniformOn]
-  refine map_prod_eq_map_compProd_of_eq_sum (h := markStep) (e := e)
-    (f := fun g k ↦ g * Fin.cycleRange k) .of_discrete .of_discrete
+  refine Measure.map_prod_eq_map_compProd_of_eq_sum (ν := deckLink n d) (κ := deckLink n) (e := e)
+    (f := fun q ↦ q.1 * Fin.cycleRange q.2) (fun _ _ ↦ inferInstance) .of_discrete .of_discrete
     (sum_meas_smul_cond_fiber (X := X) .of_discrete (uniformOn Set.univ)).symm
     (fun j _ ↦ ?_) fun j _ ↦ ?_
   · refine Measure.ae_smul_measure ?_ _
@@ -375,7 +369,6 @@ private theorem map_prod_deckLink_of_fibres {d : ℕ × Perm (Fin n)} (X : Fin n
     · have := isProbabilityMeasure_uniformOn (Set.toFinite (X ⁻¹' {X k})) ⟨k, rfl⟩
       rw [hcond, Measure.prod_smul_right, Measure.map_smul _ .of_discrete, smul_apply,
         measure_univ, smul_eq_mul, mul_one, ← hs k]
-      rfl
 
 /-- **The link of the top-to-random shuffle.** Insert the top card of a deck of law `deckLink n d`
 at a uniform position. Given the new record, the new deck has the law of the link at the new
@@ -389,11 +382,11 @@ private theorem map_prod_deckLink (d : ℕ × Perm (Fin n)) :
   · -- The card is inserted above the original bottom card, or all cards are in random order.
     refine map_prod_deckLink_of_fibres id (markStep (r, σ)) (fun _ ↦ rfl) fun k ↦ ?_
     rcases hr with rfl | hr
-    · have h := map_deckLink_prod_uniformOn (r := 0) (bijOn_cycleRange_conj (k := k) (by simp)) σ
+    · have h := map_deckLink_prod_uniformOn (r := 0) (bijOn_cycleRange_conj (k := k) (.inr rfl)) σ
       rw [id, Set.preimage_id, h, deckLink_zero, ← Prod.mk.eta (p := markStep (0, σ) k),
         markStep_zero, deckLink_zero]
     · rw [id, markStep_of_lt (by omega), Set.preimage_id]
-      exact map_deckLink_prod_uniformOn (bijOn_cycleRange_conj (cycleRange_lt_iff (by omega))) σ
+      exact map_deckLink_prod_uniformOn (bijOn_cycleRange_conj (.inl (by omega))) σ
   · obtain ⟨p, rfl⟩ : ∃ p : Fin n, r = p + 1 := ⟨⟨r - 1, by omega⟩, by simp; omega⟩
     refine map_prod_deckLink_of_fibres (min p) (markStep (p + 1, σ)) (fun k ↦ ?_) fun k ↦ ?_
     · rcases le_total p k with h | h
@@ -414,7 +407,7 @@ private theorem map_prod_deckLink (d : ℕ × Perm (Fin n)) :
           · exact h'.symm.trans hj
         rw [hfib, min_eq_right h.le, markStep_of_lt (Nat.succ_lt_succ (Fin.lt_def.1 h))]
         exact map_deckLink_prod_uniformOn
-          (bijOn_cycleRange_conj (cycleRange_lt_iff (Nat.lt_succ_of_lt (Fin.lt_def.1 h)))) σ
+          (bijOn_cycleRange_conj (.inl (Nat.lt_succ_of_lt (Fin.lt_def.1 h)))) σ
 
 end Link
 
@@ -464,9 +457,8 @@ private theorem uniformOn_lt_markStep_le (v : ℕ) (d : ℕ × Perm (Fin n)) :
       simp only [markStep, Set.mem_ofPred_eq] at hk
       simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
       split_ifs at hk <;> omega
-    have hcard : (Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < v).card ≤ v := by
-      simpa using Finset.card_le_card_of_injOn (t := Finset.range v) Fin.val (by simp [Set.MapsTo])
-        Fin.val_injective.injOn
+    have hcard : (Finset.univ.filter fun k : Fin n ↦ (k : ℕ) < v).card ≤ v :=
+      Fin.card_filter_val_lt.trans_le (min_le_right n v)
     refine (measure_mono hsub).trans ?_
     rw [uniformOn_univ, Measure.count_apply_finset, Fintype.card_fin, ENNReal.div_eq_inv_mul]
     simp only [lt_add_one, ite_true, mul_one, lt_irrefl, ite_false, mul_zero, add_zero]
@@ -576,20 +568,16 @@ theorem sepDist_topToRandom_le (n : ℕ) [NeZero n] [MeasurableSpace (Perm (Fin 
     [MeasurableSingletonClass (Perm (Fin n))] (σ : Perm (Fin n)) (t : ℕ) :
     (topToRandom n).sepDist (uniformOn Set.univ) σ t ≤ n * (1 - 1 / (n : ℝ)) ^ t := by
   -- Realize the shuffle on the space of sequences of independent uniform insertion positions.
-  have hU (t : ℕ) : Measurable fun ω : ℕ → Fin n ↦ ω t := measurable_pi_apply t
-  have hindep : iIndepFun (fun t (ω : ℕ → Fin n) ↦ ω t)
-      (Measure.infinitePi fun _ ↦ uniformOn (Set.univ : Set (Fin n))) :=
-    iIndepFun_infinitePi (X := fun _ k ↦ k) fun _ ↦ measurable_id
-  have hlaw (t : ℕ) : HasLaw (fun ω : ℕ → Fin n ↦ ω (t + 1)) (uniformOn Set.univ)
-      (Measure.infinitePi fun _ ↦ uniformOn (Set.univ : Set (Fin n))) :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ uniformOn (Set.univ : Set (Fin n)))
-      (t + 1)).hasLaw
+  have hU := Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+    (uniformOn (Set.univ : Set (Fin n)))
+  have hlaw (t : ℕ) := hU.hasLaw (t + 1)
   have hX := isMarkovChain_randomizedChain (g := fun _ ↦ σ) (f := fun g k ↦ g * Fin.cycleRange k)
-    measurable_const .of_discrete hU hindep hlaw fun σ ↦ (topToRandom_apply n σ).symm
-  exact ((isStrongStationaryTime_topToRandom hU hindep hlaw σ).sepDist_le hX
+    measurable_const .of_discrete hU.measurable hU.iIndepFun hlaw
+    fun σ ↦ (topToRandom_apply n σ).symm
+  exact ((isStrongStationaryTime_topToRandom hU.measurable hU.iIndepFun hlaw σ).sepDist_le hX
     (invariant_topToRandom n) (fun g ↦ by rw [uniformOn_univ]; simp)
     (.of_forall fun ω ↦ by rw [randomizedChain_zero]) t).trans
-    (measureReal_lt_hittingAfter_topToRandom_le hU hindep hlaw σ t)
+    (measureReal_lt_hittingAfter_topToRandom_le hU.measurable hU.iIndepFun hlaw σ t)
 
 /-- For `n ≥ 1` and `t ≥ n log n + c n`, the distance to stationarity of the top-to-random shuffle
 at time `t` is at most `exp (-c)`. -/

@@ -44,8 +44,9 @@ common noise, and the second theorem takes it in that form.
   is `π` is a strong stationary time for `π`.
 * `TauCeti.Probability.isStrongStationaryTime_hittingAfter_randomizedChain`: the same for a record
   and a state driven by common independent noise.
-* `TauCeti.Probability.map_prod_eq_map_compProd_of_eq_sum`: the link condition for noise-driven
-  updates may be checked on finitely many pieces of the noise on which the new record is constant.
+
+For updates driven by noise, `MeasureTheory.Measure.map_prod_eq_map_compProd_of_eq_sum` checks the
+link condition on finitely many pieces of the noise on which the new record is constant.
 
 ## References
 
@@ -150,50 +151,6 @@ section Randomized
 variable {ξ : Type*} [MeasurableSpace ξ] {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
   {h : D → ξ → D} {f : S → ξ → S} {Λ : Kernel D S} [IsMarkovKernel Λ] {A : Set D} {d₀ : D} {x : S}
 
-omit [MeasurableSpace D] [MeasurableSpace S] [MeasurableSpace ξ] in
-/-- Two chains driven by the same noise form the chain of pairs driven by that noise. -/
-private theorem randomizedChain_prodMk (u : ℕ → ξ) (n : ℕ) :
-    randomizedChain (fun _ ↦ (d₀, x)) (fun p v ↦ (h p.1 v, f p.2 v)) u n =
-      (randomizedChain (fun _ ↦ d₀) h u n, randomizedChain (fun _ ↦ x) f u n) := by
-  induction n with
-  | zero => simp only [randomizedChain_zero]
-  | succ n ih => simp only [randomizedChain_succ, ih]
-
-omit [IsMarkovKernel Λ] in
-/-- **Checking the link one piece of noise at a time.** Split the noise law into finitely many
-pieces on each of which the updated record is constant. The link condition at the record `d` holds
-as soon as, on each piece, updating a state of law `Λ d` gives the law `Λ` at the new record. -/
-theorem map_prod_eq_map_compProd_of_eq_sum [SFinite ρ] [IsSFiniteKernel Λ] {J : Type*}
-    {s : Finset J} {η : J → Measure ξ} [∀ j, SFinite (η j)] {e : J → D} {d : D}
-    (hh : Measurable (h d)) (hf : Measurable (uncurry f)) (hρ : ρ = ∑ j ∈ s, η j)
-    (he : ∀ j ∈ s, ∀ᵐ v ∂η j, h d v = e j)
-    (hs : ∀ j ∈ s, ((Λ d).prod (η j)).map (uncurry f) = η j univ • Λ (e j)) :
-    ((Λ d).prod ρ).map (fun p ↦ (h d p.2, f p.1 p.2)) = ρ.map (h d) ⊗ₘ Λ := by
-  classical
-  have hF : Measurable fun p : S × ξ ↦ (h d p.2, f p.1 p.2) :=
-    (hh.comp measurable_snd).prodMk hf
-  -- On one piece the updated record is the constant `e j`.
-  have hpiece (j : J) (hj : j ∈ s) :
-      ((Λ d).prod (η j)).map (fun p ↦ (h d p.2, f p.1 p.2)) = (η j).map (h d) ⊗ₘ Λ := by
-    have hae : (fun p : S × ξ ↦ (h d p.2, f p.1 p.2)) =ᵐ[(Λ d).prod (η j)]
-        Prod.mk (e j) ∘ uncurry f := by
-      filter_upwards [Measure.quasiMeasurePreserving_snd.ae (he j hj)] with p hp
-      rw [hp, comp_apply, uncurry_def]
-    rw [Measure.map_congr hae, ← Measure.map_map measurable_prodMk_left hf, hs j hj,
-      Measure.map_congr (he j hj), Measure.map_const, Measure.compProd_smul_left,
-      Measure.dirac_compProd, Measure.map_smul _ measurable_prodMk_left.aemeasurable]
-  subst hρ
-  clear he hs
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih =>
-    have : SFinite (∑ j ∈ s, η j) :=
-      Finset.sum_induction _ SFinite (fun _ _ _ _ ↦ inferInstance) inferInstance
-        fun _ _ ↦ inferInstance
-    rw [Finset.sum_insert hj, Measure.prod_add, Measure.map_add _ _ hF, Measure.map_add _ _ hh,
-      Measure.compProd_add_left, hpiece j (Finset.mem_insert_self _ _),
-      ih fun i hi ↦ hpiece i (Finset.mem_insert_of_mem hi)]
-
 /-- **Strong stationary duality for chains driven by noise.** A record `D`, started at `d₀` and
 updated by `h`, and a state `X`, started at `x` and updated by `f`, are driven by the same
 independent noises of law `ρ`. Suppose that, for a state of law `Λ d` and an independent noise, the
@@ -232,11 +189,17 @@ theorem isStrongStationaryTime_hittingAfter_randomizedChain (hU : ∀ n, Measura
         ((Λ d).prod ρ).map (Prod.map (Prod.mk d) id) := by
       rw [Measure.dirac_prod, ← Measure.map_prod_map _ _ measurable_prodMk_left measurable_id,
         Measure.map_id]
-    rw [Kernel.comp_apply, Kernel.comp_apply, ← Measure.compProd_eq_comp_prod, hQapp, ← hlink d,
-      Kernel.prod_apply, Kernel.id_apply, ← Measure.map_comp _ _ hF,
-      ← Measure.compProd_eq_comp_prod, Measure.compProd_const, hprod,
-      Measure.map_map hF (by fun_prop)]
-    rfl
+    calc (K ∘ₖ (Kernel.id ×ₖ Λ)) d = K ∘ₘ (Measure.dirac d).prod (Λ d) := by
+          rw [Kernel.comp_apply, Kernel.prod_apply, Kernel.id_apply]
+      _ = (((Measure.dirac d).prod (Λ d)).prod ρ).map
+            (uncurry fun p v ↦ (h p.1 v, f p.2 v)) := by
+          rw [← Measure.map_comp _ _ hF, ← Measure.compProd_eq_comp_prod, Measure.compProd_const]
+      _ = ((Λ d).prod ρ).map fun p ↦ (h d p.2, f p.1 p.2) := by
+          rw [hprod, Measure.map_map hF (by fun_prop)]
+          rfl
+      _ = ρ.map (h d) ⊗ₘ Λ := hlink d
+      _ = ((Kernel.id ×ₖ Λ) ∘ₖ Q) d := by
+          rw [Kernel.comp_apply, ← Measure.compProd_eq_comp_prod, hQapp]
   have hdual := hZ.isStrongStationaryTime_hittingAfter hK ?_ hA hπ
   · simpa only [randomizedChain_prodMk] using hdual
   · simp only [randomizedChain_zero, Measure.map_const, measure_univ, one_smul]

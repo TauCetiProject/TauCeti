@@ -20,7 +20,7 @@ s_x(t) ≤ n (1 - 1/n) ^ t   for every x and t.
 
 This file converts that bound into statements about total variation: the distance to stationarity is
 at most `exp (-c)` once `t ≥ n log n + c n`, and the mixing time is at most
-`⌈n log n + n log (1/ε)⌉`.
+`⌈n log n + n log (1/ε)⌉₊`.
 
 ## Main statements
 
