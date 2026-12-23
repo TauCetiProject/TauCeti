@@ -14,8 +14,9 @@ public import Mathlib.GroupTheory.Index
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.Padics.RingHoms
--- Non-public, used only in the proofs: the Levi embedding of the diagonal matrices used to lift
--- a unit of `K` to an element of the Klingen level.
+-- Non-public, used only in the proofs: products of similitudes acting on vectors, and the Levi
+-- embedding of the diagonal matrices used to lift a unit of `K` to an element of the Klingen level.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 
 /-!
@@ -72,6 +73,8 @@ subgroup `Γ(f)`, and `Π⁺(f)` contains the Siegel-type `Γ₁(f)`.
   diagonal.
 * `TauCeti.GSp.mem_klingenLevel_iff`, `TauCeti.GSp.mem_klingenLevelPlus_iff`: the congruence
   conditions; `TauCeti.GSp.mem_klingenLevel_iff_map_mem` restates the first through the reduction.
+* `TauCeti.GSp.inv_mul_mul_mem_klingenLevel_iff`: the conjugates of `Π(f)` by the similitudes that
+  map `e_{inl i}` to another basis vector.
 * `TauCeti.GSp.klingenLevel_eq_comap_lineCongruenceSubgroup`,
   `TauCeti.GSp.klingenLevel.character_eq_lineChar`: `Π(f)` and its Klingen character are the
   traces on `GSp` of the line congruence subgroup of `GL(l ⊕ l, R)` modulo `ker f` and of its line
@@ -148,27 +151,8 @@ element of the Klingen parabolic vanishes off the diagonal. The orthogonal compl
 similitude stabilising a line stabilises its orthogonal complement. -/
 theorem apply_inr_eq_zero_of_mem_klingenParabolic {i : l} {M : GSp l K}
     (hM : M ∈ klingenParabolic l K i) {b : l ⊕ l} (hb : b ≠ Sum.inr i) :
-    ((M : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inr i) b = 0 := by
-  have : Nonempty l := ⟨i⟩
-  have hii := (klingenCharacter l K i ⟨M, hM⟩).ne_zero
-  rw [coe_klingenCharacter] at hii
-  -- The `inl i`-th row of `Mᵀ J` is `M_{inl i, inl i}` times that of `J`, since the `inl i`-th
-  -- column of `M` vanishes off the diagonal.
-  have hrow (d : l ⊕ l) :
-      (((M : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ * J l K) (Sum.inl i) d =
-      ((M : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inl i) (Sum.inl i) *
-        J l K (Sum.inl i) d := by
-    rw [Matrix.mul_apply, Finset.sum_eq_single (Sum.inl i) (fun k _ hk ↦ by
-      rw [Matrix.transpose_apply, mem_klingenParabolic_iff.1 hM k hk, zero_mul]) (by simp),
-      Matrix.transpose_apply]
-  -- So the `(inl i, b)` entry of `Mᵀ J M = c • J` reads `-M_{inl i, inl i} M_{inr i, b} = 0`.
-  have h := congrFun (congrFun (transpose_mul_J_mul M) (Sum.inl i)) b
-  rw [Matrix.mul_apply] at h
-  simp only [hrow] at h
-  rcases b with y | y
-  · simpa [J, Fintype.sum_sum_type, Matrix.one_apply, hii] using h
-  · have hy : y ≠ i := fun h ↦ hb (h ▸ rfl)
-    simpa [J, Fintype.sum_sum_type, Matrix.one_apply, hii, Ne.symm hy] using h
+    ((M : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inr i) b = 0 :=
+  apply_swap_eq_zero_of_forall_apply_eq_zero (b := Sum.inl i) (mem_klingenParabolic_iff.1 hM) hb
 
 end Parabolic
 
@@ -209,6 +193,41 @@ theorem klingenLevel_eq_comap_lineCongruenceSubgroup (f : R →+* K) (i : l) :
   rw [mem_klingenLevel_iff, Subgroup.mem_comap, Subgroup.coe_subtype,
     mem_lineCongruenceSubgroup_iff]
   simp_rw [RingHom.mem_ker]
+
+/-- If the similitude `x` maps `e_{inl i}` to `e_j`, then `x⁻¹ h x` lies in `Π(f)` exactly when the
+reduction of `h` along `f` stabilises the line of `e_j`. -/
+theorem inv_mul_mul_mem_klingenLevel_iff {f : R →+* K} {i : l} {j : l ⊕ l} {x h : GSp l R}
+    (hx : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl i) 1 =
+      Pi.single j 1) :
+    x⁻¹ * h * x ∈ klingenLevel l f i ↔
+      ∀ d, d ≠ j → f (((h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) d j) = 0 := by
+  have hxd (d : l ⊕ l) : (x : GL (l ⊕ l) R).val d (Sum.inl i) = (Pi.single j 1 : l ⊕ l → R) d := by
+    rw [← hx, mulVec_single_one, col_apply]
+  have hhx (d : l ⊕ l) : ((h * x : GSp l R) : GL (l ⊕ l) R).val d (Sum.inl i) =
+      (h : GL (l ⊕ l) R).val d j := by
+    have h₁ := GeneralLinearGroup.coe_subgroup_mul_mulVec h x (Pi.single (Sum.inl i) 1)
+    rw [hx, mulVec_single_one, mulVec_single_one] at h₁
+    exact congrFun h₁ d
+  rw [klingenLevel_eq_comap_lineCongruenceSubgroup, Subgroup.mem_comap, mul_assoc,
+    Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv,
+    inv_mul_mem_lineCongruenceSubgroup_iff]
+  simp only [hhx, hxd, RingHom.mem_ker]
+  refine ⟨fun ⟨r, hr⟩ d hd ↦ by simpa [hd] using hr d,
+    fun H ↦ ⟨(h : GL (l ⊕ l) R).val j j, fun d ↦ ?_⟩⟩
+  obtain rfl | hd := eq_or_ne d j
+  · simp
+  · simp [hd, H d hd]
+
+/-- The entry of an element of `Π(f)` at `(inr i, inr i)` is a unit, if `f` reflects units: the
+reduction is invertible and its `inr i`-th row vanishes off the diagonal. -/
+theorem isUnit_apply_inr_of_mem_klingenLevel {f : R →+* K} [IsLocalHom f] {i : l} {M : GSp l R}
+    (hM : M ∈ klingenLevel l f i) :
+    IsUnit (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) (Sum.inr i) (Sum.inr i)) := by
+  have hM' : (map l f M : GL (l ⊕ l) K) ∈ hyperplaneStabilizer K (Sum.inr i) :=
+    mem_hyperplaneStabilizer_iff.2 fun _ he ↦
+      apply_inr_eq_zero_of_mem_klingenParabolic (mem_klingenLevel_iff_map_mem.1 hM) he
+  refine (isUnit_iff_ne_zero.2 ?_).of_map f
+  simpa using apply_self_ne_zero_of_mem_hyperplaneStabilizer hM'
 
 namespace klingenLevel
 

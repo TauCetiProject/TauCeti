@@ -78,6 +78,8 @@ if `X ^ n - 1` splits over `K`.
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
   root of order greater than two.
+* `IsPrimitiveRoot.inv_eq_self_iff`: a primitive `n`-th root of unity, `n ≠ 0`, is its own
+  inverse exactly when `n ≤ 2`.
 * `IsPrimitiveRoot.ratCast_ne`: a primitive root of unity of order greater than two in a field of
   characteristic zero is not rational.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
@@ -154,15 +156,20 @@ theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M]
     ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
   rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
 
+/-- **A primitive `n`-th root of unity is its own inverse exactly when `n ≤ 2`.** For `n ≠ 0` the
+root is a unit, so `ζ⁻¹ = ζ` means `ζ ^ 2 = 1`, that is `n ∣ 2`. -/
+theorem _root_.IsPrimitiveRoot.inv_eq_self_iff {G : Type*} [DivisionCommMonoid G] {ζ : G} {n : ℕ}
+    [NeZero n] (hζ : IsPrimitiveRoot ζ n) : ζ⁻¹ = ζ ↔ n ≤ 2 := by
+  rw [← (hζ.isUnit (NeZero.ne n)).mul_eq_one_iff_inv_eq, ← sq, hζ.pow_eq_one_iff_dvd]
+  have := NeZero.pos n
+  exact ⟨Nat.le_of_dvd two_pos, fun h ↦ by interval_cases n <;> norm_num⟩
+
 /-- The two signs give different powers of a primitive root of order greater than two. -/
 theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
     {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :
     Function.Injective (fun s : ℤˣ ↦ r ^ (s : ℤ)) := by
-  have hne : r ≠ r⁻¹ := by
-    intro h
-    apply hr.pow_ne_one_of_pos_of_lt (by decide : (2 : ℕ) ≠ 0) hm
-    have hunit := hr.isUnit (by omega)
-    rwa [pow_two, hunit.mul_eq_one_iff_eq_inv]
+  have : NeZero m := ⟨by omega⟩
+  have hne : r ≠ r⁻¹ := fun h ↦ hm.not_ge (hr.inv_eq_self_iff.1 h.symm)
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]

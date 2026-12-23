@@ -96,7 +96,6 @@ theorem IsRieszColemanProjection.inverse_completedBaseChange (hM : HasPr R M)
     (by
       rw [Polynomial.reverse_map_of_isUnit_leadingCoeff hQ (algebraMap R S),
         aeval_completedBaseChange, completedBaseChangeRingHom_apply])
-    (completedBaseChangeRingHom_apply α E).symm
   simpa only [completedBaseChangeRingHom_apply] using hinv
 
 include hS in
