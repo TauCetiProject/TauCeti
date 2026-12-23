@@ -92,6 +92,9 @@ and it holds at boundary and corner points as well.
 
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005,
   Sections 1.2 and 2.6.
+* [Paul-Lez/HodgeConjecture](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Hodge/HolomorphicPoincare.lean#L146),
+  `chartEvaluation_fixedChartTransition`, describes the related covariance of form evaluation
+  under holomorphic chart transitions.
 -/
 
 public section
