@@ -5,26 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subobject.ArtinianObject
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
-public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 
 /-!
-# Graded composition series of graded modules
+# Chain conditions on graded modules
 
 The graded submodules of a graded module `M` are its subobjects in the abelian category of graded
-modules. They form a modular lattice, so a graded composition series of `M` is a Mathlib
-`CompositionSeries (Subobject M)`: a finite chain of graded submodules, each maximal among the
-graded submodules strictly contained in the next. As in any abelian category, `M` has one from `⊥`
-to `⊤` as soon as its graded submodules satisfy both chain conditions, that is, as soon as `M` is a
-Noetherian and Artinian object of the category of graded modules
-(`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_isArtinianObject`).
+modules. This file shows that they satisfy the ascending (descending) chain condition, that is,
+that `M` is a Noetherian (Artinian) object, as soon as all submodules of the underlying module do,
+over the algebra or over the base ring. In particular both hold for every graded module that is
+finite-dimensional over a base field, whatever the algebra.
 
-The chain conditions on all submodules of the underlying module imply those on graded submodules, so
-that theorem applies to every graded module whose underlying module is Noetherian and Artinian.
-This covers every graded module that is finite-dimensional over a base field, whatever the
-algebra. The descending chain condition on graded submodules is strictly weaker than the one on all
+The descending chain condition on graded submodules is strictly weaker than the one on all
 submodules: for a field `k`, the regular module over `k[x, x⁻¹]` with `x` in degree one is simple as
 a graded module, but its underlying module is not Artinian.
+
+A Noetherian and Artinian object of an abelian category has composition series and Jordan–Hölder
+multiplicities (`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_isArtinianObject`,
+`CategoryTheory.jordanHolderMultiplicity`), so these instances provide them for graded modules.
 
 ## Main results
 

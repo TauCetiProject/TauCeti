@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.CompositionFactors
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.SimplePairing
+public import TauCeti.Algebra.Category.GradedModuleCat.ChainConditions
 
 /-!
 # Composition factors of the graded projectives of primitive idempotents
