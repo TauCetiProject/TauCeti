@@ -33,14 +33,13 @@ open TauCeti
 
 namespace RootPairing.Base
 
-variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
-  {P : RootPairing ι R M N} [Invertible (2 : R)] (b : P.Base)
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] [Finite ι] {P : RootPairing ι R M N} [Invertible (2 : R)] (b : P.Base)
 
-/-- In a finite root pairing over a linearly ordered commutative ring, if `k = ⟨ρ, β^∨⟩ + m` for a
-sum `m` of natural numbers which are values of `β^∨` on dominant integral weights, then `k` is
-`⟨z + ρ, β^∨⟩` for a dominant integral `z`. -/
-theorem exists_dominant_coroot'_add_weylVector_eq_natCast {j : ι} {k m : ℕ}
+/-- In a finite root pairing over a commutative ring of characteristic zero in which `2` is
+invertible, if `k = ⟨ρ, β^∨⟩ + m` for a sum `m` of natural numbers which are values of `β^∨` on
+dominant integral weights, then `k` is `⟨z + ρ, β^∨⟩` for a dominant integral `z`. -/
+theorem exists_dominant_coroot'_add_weylVector_eq_natCast [CharZero R] {j : ι} {k m : ℕ}
     (hk : P.coroot' j (weylVector P b) + m = k)
     (hm : m ∈ AddSubmonoid.closure
       {n : ℕ | ∃ u : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i u = n) ∧ P.coroot' j u = n}) :
@@ -61,7 +60,7 @@ theorem exists_dominant_coroot'_add_weylVector_eq_natCast {j : ι} {k m : ℕ}
       exact ⟨a + c, by rw [map_add, ha, hc, Nat.cast_add]⟩
   exact ⟨z, hz, by rw [map_add, hzj, add_comm, hk]⟩
 
-variable [P.IsCrystallographic] [P.IsReduced]
+variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced]
 
 /-- `⟨ρ, β^∨⟩` is an integer, so a natural number which is at least `⟨ρ, β^∨⟩ + a` is
 `⟨ρ, β^∨⟩ + m` for a natural number `m ≥ a`. -/

@@ -96,6 +96,9 @@ Coxeter generators by the free action of the finite Weyl group on the chambers.
   the fundamental alcove are equal, and the stabilizer of a nonempty fundamental alcove is trivial.
 * `RootPairing.existsUnique_mem_affineWeylGroup_preimage_fundamentalAlcove_eq`: **the affine Weyl
   group acts simply transitively on the alcoves.**
+* `RootPairing.Base.exists_affineSimpleRoot_apply_eq_root'_add`: a map which carries roots to roots
+  plus integers, such as an element of the affine Weyl group, carries the affine simple roots to
+  roots plus integers.
 * `RootPairing.intCast_le_root'_apply_of_mem_affineWeylGroup` and
   `RootPairing.root'_apply_le_intCast_of_mem_affineWeylGroup`: no affine root hyperplane separates
   two points of the image of the closed fundamental alcove under the affine Weyl group.
@@ -223,6 +226,22 @@ lemma list_prod_map_affineSimpleReflection_mem {G : Subgroup (N ≃ᵃ[R] N)}
   G.list_prod_mem fun _ hf ↦ by
     obtain ⟨k, -, rfl⟩ := List.mem_map.mp hf
     exact hG k
+
+/-- **Affine simple roots pull back to affine roots.** Let `f` be a self-map of the coweight space
+of a finite root pairing over a commutative ring of characteristic zero, such that every root
+composed with `f` is a root plus an integer. Then every affine simple root composed with `f` is a
+root plus an integer. This applies to the elements of the affine Weyl group and of the extended
+affine Weyl group. -/
+lemma exists_affineSimpleRoot_apply_eq_root'_add {f : N → N}
+    (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m)
+    (k : Option b.support) :
+    ∃ (j : ι) (n : ℤ), ∀ x, b.affineSimpleRoot k (f x) = P.root' j x + n := by
+  obtain ⟨j, m, hm⟩ := hf (b.affineSimpleRootIndex k)
+  obtain ⟨c, hc⟩ : ∃ c : ℤ, b.affineSimpleRoot k 0 = c := by
+    rcases k with _ | i
+    · exact ⟨1, by simp⟩
+    · exact ⟨0, by simp⟩
+  exact ⟨j, m + c, fun x ↦ by rw [b.affineSimpleRoot_eq_root'_add, hm, hc]; push_cast; ring⟩
 
 end WallReflection
 

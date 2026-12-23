@@ -60,35 +60,30 @@ theorem exists_affineSimpleRoot_eq_root'_apply_sub {f : N ≃ᵃ[R] N} (hf : f �
     by_contra! h
     exact hf1 (inv_eq_one.mp (eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove b hfinv
       hx₀ ((mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos b).mpr h)))
-  obtain ⟨c, hc⟩ : ∃ c : ℤ, b.affineSimpleRoot k 0 = c := by
-    rcases k with _ | i
-    exacts [⟨1, by simp⟩, ⟨0, by simp⟩]
-  obtain ⟨j, m, hjm⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hfinv
-    (b.affineSimpleRootIndex k)
-  have key (y : N) : b.affineSimpleRoot k (f⁻¹ y) = P.root' j y + (m + c : ℤ) := by
-    rw [affineSimpleRoot_eq_root'_add, hjm, hc, Int.cast_add, add_assoc]
-  have hkf (x : N) : b.affineSimpleRoot k x = P.root' j (f x) + (m + c : ℤ) := by
+  obtain ⟨j, m, key⟩ := b.exists_affineSimpleRoot_apply_eq_root'_add
+    (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hfinv) k
+  have hkf (x : N) : b.affineSimpleRoot k x = P.root' j (f x) + m := by
     rw [← key, AffineEquiv.inv_def, AffineEquiv.symm_apply_apply]
-  have h1 : P.root' j x₀ + (m + c : ℤ) ≤ 0 := by
+  have h1 : P.root' j x₀ + m ≤ 0 := by
     rw [← key]
     exact hk
-  have h2 : 0 < P.root' j (f x₀) + (m + c : ℤ) := by
+  have h2 : 0 < P.root' j (f x₀) + m := by
     rw [← hkf]
     exact (mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos b).mp hx₀ k
   by_cases hj : b.IsPos j
   · have h3 := root'_pos_of_isPos ((mem_fundamentalAlcove P b).mp hx₀).1 hj
-    have h4 : m + c < 0 := by
-      have : ((m + c : ℤ) : R) < 0 := by linarith
+    have h4 : m < 0 := by
+      have : (m : R) < 0 := by linarith
       exact_mod_cast this
-    exact ⟨k, j, -(m + c), hj, by omega, fun x ↦ by rw [hkf, Int.cast_neg, sub_neg_eq_add]⟩
+    exact ⟨k, j, -m, hj, by omega, fun x ↦ by rw [hkf, Int.cast_neg, sub_neg_eq_add]⟩
   · -- a negative root has values in `(-1, 0)` at `x₀` and is negative at `f x₀`
     have h3 := neg_one_lt_root'_of_mem_fundamentalAlcove hx₀ j
     have h4 := root'_neg_of_not_isPos hdom hj
-    have h5 : m + c < 1 := by
-      have : ((m + c : ℤ) : R) < 1 := by linarith
+    have h5 : m < 1 := by
+      have : (m : R) < 1 := by linarith
       exact_mod_cast this
-    have h6 : 0 < m + c := by
-      have : 0 < ((m + c : ℤ) : R) := by linarith
+    have h6 : 0 < m := by
+      have : 0 < (m : R) := by linarith
       exact_mod_cast this
     omega
 
