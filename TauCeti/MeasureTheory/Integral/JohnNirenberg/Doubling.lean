@@ -51,7 +51,6 @@ for the John–Nirenberg inequality on spaces of homogeneous type:
   (1999), 215–240.
 -/
 
-
 public section
 
 namespace TauCeti
