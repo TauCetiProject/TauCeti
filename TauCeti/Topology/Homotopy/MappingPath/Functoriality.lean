@@ -146,38 +146,35 @@ theorem map_eq_comp_compPullbackHomeomorph (q : C(E, B)) :
 
 /-- The fibre over `x` of the map `hofib(f ∘ q, k) → hofib(f, k)` induced by `q` is the fibre of
 `q` over the source point of `x`: a point `(e, γ)` of the fibre is determined by `e`, and `γ` is
-the path of `x`. -/
+the path of `x`. This is `compPullbackHomeomorph f k q` restricted to fibres over `x`, followed
+by `Function.Pullback.fstPreimageHomeomorph`. -/
 def mapFiberHomeomorph (q : C(E, B)) (x : MappingPathFiber f k) :
     {y : MappingPathFiber (f.comp q) k //
       map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x} ≃ₜ
-      {e : E // q e = proj f k x} where
-  toFun y := ⟨y.val.val.1, ((congrArg Prod.fst (map_val _ _ _ _ y.val)).symm.trans
-    (congrArg (fun z : MappingPathFiber f k ↦ z.val.1) y.property)).trans (proj_apply f k x).symm⟩
-  invFun e := ⟨⟨(e.val, x.val.2),
-    x.property.1.trans (congrArg f ((proj_apply f k x).symm.trans e.property.symm)),
-    x.property.2⟩, by
-      apply Subtype.ext
-      rw [map_val, ContinuousMap.id_comp]
-      exact Prod.ext (e.property.trans (proj_apply f k x)) rfl⟩
-  left_inv y := Subtype.ext <| Subtype.ext <| Prod.ext rfl <|
-    (congrArg (fun z : MappingPathFiber f k ↦ z.val.2) y.property).symm.trans
-      ((congrArg Prod.snd (map_val _ _ _ _ y.val)).trans (ContinuousMap.id_comp _))
-  right_inv _ := rfl
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
+      {e : E // q e = proj f k x} :=
+  ((compPullbackHomeomorph f k q).subtype
+      (q := fun z : Function.Pullback (proj f k) q ↦ z ∈ Function.Pullback.fst ⁻¹' {x})
+      fun y ↦ by rw [map_eq_comp_compPullbackHomeomorph]; rfl).trans
+    (Function.Pullback.fstPreimageHomeomorph x)
 
 @[simp]
 theorem coe_mapFiberHomeomorph (q : C(E, B)) (x : MappingPathFiber f k)
     (y : {y : MappingPathFiber (f.comp q) k //
       map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x}) :
     (mapFiberHomeomorph q x y : E) = y.val.val.1 :=
-  (rfl)
+  (Function.Pullback.fstPreimageHomeomorph_apply_coe x _).trans
+    (compPullbackHomeomorph_val_snd f k q y.val)
 
 @[simp]
 theorem mapFiberHomeomorph_symm_val (q : C(E, B)) (x : MappingPathFiber f k)
     (e : {e : E // q e = proj f k x}) :
-    ((mapFiberHomeomorph q x).symm e).val.val = (e.val, x.val.2) :=
-  (rfl)
+    ((mapFiberHomeomorph q x).symm e).val.val = (e.val, x.val.2) := by
+  change ((compPullbackHomeomorph f k q).symm
+    ((Function.Pullback.fstPreimageHomeomorph x).symm e).val).val = _
+  rw [compPullbackHomeomorph_symm_val]
+  exact Prod.ext (Function.Pullback.snd_fstPreimageHomeomorph_symm_apply x e)
+    (congrArg (fun z : MappingPathFiber f k ↦ z.val.2)
+      (Function.Pullback.fst_fstPreimageHomeomorph_symm_apply x e))
 
 end Comp
 
