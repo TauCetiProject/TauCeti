@@ -67,9 +67,9 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`).
 * `Set.realSupportFunction_setOf_forall_inner_le`: in a real Hilbert space, a sublinear function
   `N` that is bounded above near `0` is the support function of the set
-  `{x | ∀ u, ⟪x, u⟫ ≤ N u}`, which is nonempty (`Set.nonempty_setOf_forall_inner_le`), convex
-  (`Set.convex_setOf_forall_inner_le`), closed (`Set.isClosed_setOf_forall_inner_le`), and in
-  finite dimension compact (`Set.isCompact_setOf_forall_inner_le`).
+  `{x | ∀ u, ⟪x, u⟫ ≤ N u}`, which is nonempty (`TauCeti.nonempty_setOf_forall_inner_le`), convex
+  (`TauCeti.convex_setOf_forall_inner_le`), closed (`TauCeti.isClosed_setOf_forall_inner_le`), and
+  in finite dimension compact (`TauCeti.isCompact_setOf_forall_inner_le`).
 
 ## References
 
@@ -515,6 +515,12 @@ endpoints with the direction. -/
     realSupportFunction (segment ℝ x y) u = max ⟪x, u⟫ ⟪y, u⟫ := by
   rw [← convexHull_pair, realSupportFunction_convexHull, realSupportFunction_pair]
 
+end Set
+
+namespace TauCeti
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+
 /-! ### The set with a given sublinear support function -/
 
 /-- The set of points whose inner products are bounded by a function `N` is convex. -/
@@ -571,7 +577,7 @@ theorem nonempty_setOf_forall_inner_le (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N 
 /-- **A sublinear function is a support function.** In a real Hilbert space, a subadditive and
 positively homogeneous function `N` that is bounded above near `0` is the support function of the
 closed convex set `{x | ∀ u, ⟪x, u⟫ ≤ N u}`. -/
-theorem realSupportFunction_setOf_forall_inner_le
+theorem _root_.Set.realSupportFunction_setOf_forall_inner_le
     (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N (c • x) = c * N x)
     (N_add : ∀ x y, N (x + y) ≤ N x + N y) {C : ℝ} (hC : ∀ᶠ x in 𝓝 0, N x ≤ C) :
     realSupportFunction {x : H | ∀ u, ⟪x, u⟫ ≤ N u} = N := by
@@ -584,7 +590,7 @@ theorem realSupportFunction_setOf_forall_inner_le
 
 end Hilbert
 
-end Set
+end TauCeti
 
 end
 

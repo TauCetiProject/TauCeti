@@ -10,18 +10,15 @@ public import TauCeti.Probability.PointProcess.Poisson.Hyperplane
 /-!
 # The associated zonoid of a stationary hyperplane process
 
-The associated zonoid `Π` of a stationary hyperplane process with intensity `γ ≥ 0` and
-directional law `φ` is the convex body whose support function is
+In finite-dimensional Euclidean space, the associated zonoid `Π` of a stationary hyperplane
+process with intensity `γ ≥ 0` and directional law `φ` has support function
 
   `h_Π(u) = (γ / 2) ∫ |⟪u, v⟫| φ(dv)`,
 
 half the mean number of hyperplanes that hit the segment from `0` to `u`. It is defined here as
-the set `{x | ∀ u, ⟪x, u⟫ ≤ h_Π(u)}`. The function `h_Π` (`TauCeti.zonoidSupport`) is even,
-positively homogeneous and, for `γ ≥ 0`, subadditive, so the set is a centrally symmetric convex
-body and its support function is `h_Π`.
-
-The support function needs only that the identity is `φ`-integrable, which holds for a directional
-law. For `γ < 0` the set is empty unless `h_Π` vanishes.
+the set `{x | ∀ u, ⟪x, u⟫ ≤ h_Π(u)}`. In a complete real inner product space, if
+`γ ≥ 0` and `Integrable id φ`, then `h_Π` is sublinear and equals the support function of this set.
+For `γ < 0` the set is empty unless `h_Π` vanishes.
 
 ## Main definitions
 
@@ -31,15 +28,15 @@ law. For `γ < 0` the set is empty unless `h_Π` vanishes.
 
 * `TauCeti.zonoidSupport_neg`, `TauCeti.zonoidSupport_smul`, `TauCeti.zonoidSupport_add_le`,
   `TauCeti.abs_zonoidSupport_le`: the function `h_Π` is even, absolutely homogeneous,
-  subadditive for `γ ≥ 0`, and bounded by a multiple of the norm; `TauCeti.zonoidSupport_zero` and
-  `TauCeti.zonoidSupport_nonneg` give its value at `0` and its sign.
+  subadditive for `γ ≥ 0` and bounded by a multiple of the norm when `Integrable id φ`.
+  `TauCeti.zonoidSupport_zero` and `TauCeti.zonoidSupport_nonneg` give its sign and value at 0.
 * `TauCeti.convex_associatedZonoid`, `TauCeti.isClosed_associatedZonoid`,
   `TauCeti.isCompact_associatedZonoid`, `TauCeti.neg_associatedZonoid`,
-  `TauCeti.zero_mem_associatedZonoid`: the associated zonoid is a centrally symmetric convex body
-  that contains the origin.
+  `TauCeti.zero_mem_associatedZonoid`: the associated zonoid is centrally symmetric, convex and
+  closed. It is compact in finite dimension and contains the origin for `γ ≥ 0`.
 * `TauCeti.associatedZonoid_eq_empty`: it is empty if `h_Π` has a negative value.
-* `TauCeti.realSupportFunction_associatedZonoid`: its support function is `h_Π`.
-* `TauCeti.IsDirectionalLaw.integrable_id`: the identity is integrable for a directional law.
+* `TauCeti.realSupportFunction_associatedZonoid`: in a complete space, its support function
+  is `h_Π` when `γ ≥ 0` and `Integrable id φ`.
 * `TauCeti.IsDirectionalLaw.associatedZonoid_subset_closedBall`: for a directional law it lies in
   the ball of radius `|γ| / 2`.
 
@@ -186,13 +183,6 @@ theorem abs_zonoidSupport_le (γ : ℝ) (hφ : Integrable id φ) (u : E) :
   refine mul_le_mul_of_nonneg_left (integral_mono (hφ.const_inner u).abs
     (hφ.norm.mul_const _) fun v ↦ ?_) (by positivity)
   simpa only [id_eq, mul_comm ‖v‖] using abs_real_inner_le_norm u v
-
-omit [InnerProductSpace ℝ E] in
-/-- The identity is integrable for a directional law. -/
-theorem IsDirectionalLaw.integrable_id [SecondCountableTopology E] [OpensMeasurableSpace E]
-    (hφ : IsDirectionalLaw φ) : Integrable id φ := by
-  have := hφ.isProbabilityMeasure
-  exact .of_bound aestronglyMeasurable_id 1 (hφ.ae_norm_eq_one.mono fun _ hv ↦ hv.le)
 
 /-- The associated zonoid is compact in finite dimension, for every measure `φ` and every `γ`. -/
 theorem isCompact_associatedZonoid [FiniteDimensional ℝ E] (γ : ℝ) (φ : Measure E) :

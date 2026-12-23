@@ -39,6 +39,9 @@ probability of a Poisson random measure.
 
 ## Main results
 
+* `TauCeti.IsDirectionalLaw.integrable_id`: the identity is integrable for a directional law
+  in a second-countable space with measurable open sets.
+
 The formulas are for `γ ≥ 0`.
 
 * `TauCeti.hyperplaneIntensity_setOf_inter_nonempty`: the parameters of the hyperplanes hitting a
@@ -114,6 +117,14 @@ theorem IsDirectionalLaw.isProbabilityMeasure {φ : Measure E} (hφ : IsDirectio
 theorem IsDirectionalLaw.ae_norm_eq_one {φ : Measure E} (hφ : IsDirectionalLaw φ) :
     ∀ᵐ v ∂φ, ‖v‖ = 1 :=
   (isDirectionalLaw_iff.mp hφ).2
+
+/-- The identity is integrable for a directional law. -/
+theorem IsDirectionalLaw.integrable_id [SecondCountableTopology E] [OpensMeasurableSpace E]
+    {φ : Measure E} (hφ : IsDirectionalLaw φ) : Integrable id φ := by
+  have := hφ.isProbabilityMeasure
+  refine (integrable_const (1 : ℝ)).congr'_eNorm aestronglyMeasurable_id ?_
+  filter_upwards [hφ.ae_norm_eq_one] with v hv
+  simpa only [eNorm_eq_iff_norm_eq, id_eq, norm_one] using hv.symm
 
 end
 
