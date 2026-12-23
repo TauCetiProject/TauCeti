@@ -51,10 +51,10 @@ theorem MeromorphicAt.cexp_iff {f : ℂ → ℂ} {a : ℂ} (hf : MeromorphicAt f
 /-- The exponential of a simple reciprocal has an essential singularity at zero. -/
 theorem Complex.not_meromorphicAt_exp_one_div :
     ¬ MeromorphicAt (fun z : ℂ ↦ Complex.exp (1 / z)) 0 := by
-  simp only [one_div]
-  change ¬ MeromorphicAt (fun z : ℂ ↦ Complex.exp ((id : ℂ → ℂ)⁻¹ z)) 0
-  rw [analyticAt_id.meromorphicAt.inv.cexp_iff, meromorphicOrderAt_inv, meromorphicOrderAt_id]
-  exact not_le.mpr (WithTop.coe_lt_coe.mpr (show (-1 : ℤ) < 0 by decide))
+  have h := (analyticAt_id.meromorphicAt.inv.cexp_iff (a := (0 : ℂ)))
+  rw [meromorphicOrderAt_inv, meromorphicOrderAt_id] at h
+  simpa only [one_div, Pi.inv_def, id_eq] using mt h.mp
+    (not_le.mpr (WithTop.coe_lt_coe.mpr (show (-1 : ℤ) < 0 by decide)))
 
 namespace TauCeti.meromorphicGerms
 
@@ -74,7 +74,8 @@ theorem meromorphicAt_cexp_rescale_div_iff_order (q : ℂˣ) {f : ℂ → ℂ}
   refine (hq.sub hf).cexp_iff.trans ?_
   rw [← order_mk _ (hq.sub hf), he]
 
-/-- Exactly the exponents fixed by the dilation may occur in the principal part. -/
+/-- The shift ratio `exp (f (q * z)) / exp (f z)` is meromorphic at zero precisely when
+every negative exponent `n` with nonzero Laurent coefficient in `f` satisfies `q ^ n = 1`. -/
 theorem meromorphicAt_cexp_rescale_div_iff (q : ℂˣ) {f : ℂ → ℂ} (hf : MeromorphicAt f 0) :
     MeromorphicAt (fun z ↦ Complex.exp (f (q * z)) / Complex.exp (f z)) 0 ↔
       ∀ n : ℤ, n < 0 → (laurentSeries 0 (mk f hf)).coeff n ≠ 0 → q ^ n = 1 := by

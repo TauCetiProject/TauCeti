@@ -132,7 +132,7 @@ theorem order_rescale_sub_nonneg_iff (q : 𝕜ˣ) (F : meromorphicGerms 𝕜 0) 
   rw [← orderTop_laurentSeries, map_sub, laurentSeries_rescale, HahnSeries.le_orderTop_iff_forall]
   refine forall_congr' fun n ↦ ?_
   rw [HahnSeries.coeff_sub, LaurentSeries.coeff_rescale, ← sub_one_mul,
-    mul_eq_zero, sub_eq_zero, ← Units.val_one (α := 𝕜), Units.val_inj]
+    mul_eq_zero, sub_eq_zero, Units.val_eq_one]
   simp only [WithTop.coe_lt_zero, Ne, imp_iff_or_not, not_not, or_comm]
 
 /-- At infinite order the additive difference detects every pole. -/
