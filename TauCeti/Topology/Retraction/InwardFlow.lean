@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Retraction.Exhaustion
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Homotopy.DeformationRetract
-public import Mathlib.Topology.Homotopy.Equiv
 
 /-!
 # Inward flows and the interior homotopy bridge
 
-The second open-stage bridge of the A3 exhaustion asks for
+The open-stage simple-connectivity bridge of the A3 exhaustion asks for
 `IsSimplyConnected (L n) → IsSimplyConnected (interior (L n))`. This file records the exact
 homotopy data that discharges it: an **inward flow** on a set `L` consists of a continuous push
 `push : C(L, interior L)` together with a homotopy from the identity on `L` to
@@ -21,14 +20,17 @@ data are produced by a boundary collar or by an inward gradient flow of a defini
 compact regular domain.
 
 From inward-flow data we construct a homotopy equivalence `interior L ≃ₕ L`, hence transfer
-simple connectivity by `TauCeti.isSimplyConnected_interior_of_homotopyEquiv`.
+simple connectivity by `IsSimplyConnected.interior_of_homotopyEquiv`.
 
 ## Main results
 
 * `TauCeti.InwardFlowData`: the explicit inward-flow homotopy interface on `L`.
-* `TauCeti.InwardFlowData.homotopyEquiv`: an inward flow gives `interior L ≃ₕ L`.
+* `TauCeti.InwardFlowData.homotopyEquiv`: an inward flow gives `interior L ≃ₕ L`, whose forward
+  map is the inclusion of the interior and whose inverse is `push`.
 * `TauCeti.InwardFlowData.isSimplyConnected_interior`: simple connectivity passes from `L` to
   `interior L` under inward-flow data.
+* `IsSimplyConnected.interior_of_homotopyEquiv`: simple connectivity passes from `L` to
+  `interior L` when `interior L` is homotopy equivalent to `L`.
 -/
 
 public section
@@ -66,22 +68,41 @@ noncomputable def homotopyEquiv : ContinuousMap.HomotopyEquiv (↥(interior L)) 
     (fun p => (h.homotopy p).property)
     (fun x => congrArg Subtype.val (h.homotopy.map_zero_left x))
     (fun x => by
-      have hval := congrArg Subtype.val (h.homotopy.map_one_left x)
-      change (h.homotopy.toFun (1, x) : X) ∈ interior L
-      rw [hval]
+      rw [h.homotopy.apply_one]
       exact (h.push x).property)
     (fun t x hx => h.homotopy_mapsTo x t hx)
 
-/-- The homotopy equivalence as a nonempty existence statement. -/
-theorem nonempty_homotopyEquiv (h : InwardFlowData L) :
-    Nonempty (ContinuousMap.HomotopyEquiv (↥(interior L)) (↥L)) :=
-  ⟨InwardFlowData.homotopyEquiv (h := h)⟩
+/-- The forward map of `homotopyEquiv` is the inclusion of the interior into `L`. -/
+@[simp]
+theorem homotopyEquiv_apply (x : ↥(interior L)) :
+    h.homotopyEquiv x = ContinuousMap.inclusion interior_subset x := by
+  apply Subtype.ext
+  simp only [homotopyEquiv, ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_apply]
+  rfl
+
+/-- The inverse of `homotopyEquiv` is the inward push. -/
+@[simp]
+theorem homotopyEquiv_symm_apply (x : ↥L) : h.homotopyEquiv.symm x = h.push x := by
+  apply Subtype.ext
+  simp only [homotopyEquiv, ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_symm_apply]
+  exact congrArg (fun y : ↥L => (y : X)) (h.homotopy.apply_one x)
 
 /-- Simple connectivity passes from `L` to `interior L` under inward-flow data. -/
 theorem isSimplyConnected_interior (h : InwardFlowData L) (hL : IsSimplyConnected L) :
     IsSimplyConnected (interior L) :=
-  isSimplyConnected_interior_of_homotopyEquiv (nonempty_homotopyEquiv (L := L) h) hL
+  h.homotopyEquiv.simplyConnectedSpace_iff.mpr hL
 
 end InwardFlowData
 
 end TauCeti
+
+/-- Simple connectivity passes from a set `L` to its interior when the interior is homotopy
+equivalent to `L`. This isolates the topological transfer from the geometric task of producing a
+homotopy equivalence `interior L ≃ₕ L` (a collar or inward-flow statement for compact regular
+domains). -/
+theorem IsSimplyConnected.interior_of_homotopyEquiv {X : Type*} [TopologicalSpace X] {L : Set X}
+    (hL : IsSimplyConnected L)
+    (h : Nonempty (ContinuousMap.HomotopyEquiv (↥(interior L)) (↥L))) :
+    IsSimplyConnected (interior L) := by
+  obtain ⟨e⟩ := h
+  exact e.simplyConnectedSpace_iff.mpr hL
