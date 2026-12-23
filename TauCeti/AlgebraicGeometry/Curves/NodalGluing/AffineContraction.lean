@@ -13,8 +13,8 @@ public import Mathlib.AlgebraicGeometry.Scheme
 
 For two augmented algebras `A` and `B` over `R`, the affine pullback of the augmentations
 models the clutching of the two branches. The map to `Spec A` is the identity on the first
-branch and collapses the second through the augmentation. The scheme-theoretic inverse image
-of the augmentation locus is the second branch.
+branch and collapses the second through the augmentation. For commutative rings, the
+scheme-theoretic inverse image of the augmentation locus is the second branch.
 
 ## References
 
@@ -53,7 +53,7 @@ theorem pullbackSnd_branchContractionAlgHom (a : A) :
     εA.pullbackSnd εB (branchContractionAlgHom εA εB a) = algebraMap R B (εA a) := by
   simp [branchContractionAlgHom]
 
-/-- The ideal of the augmentation extends to the defining ideal of the contracted branch. -/
+/-- The coefficient map carries the augmentation ideal onto the kernel of the second projection. -/
 theorem map_ker_branchContractionAlgHom :
     Ideal.map (branchContractionAlgHom εA εB).toRingHom (RingHom.ker εA.toRingHom) =
       RingHom.ker (εA.pullbackSnd εB).toRingHom := by
@@ -84,7 +84,8 @@ variable {R : Type u} {A : Type v} {B : Type w}
   [CommSemiring R] [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B]
   (εA : A →ₐ[R] R) (εB : B →ₐ[R] R)
 
-/-- The inverse image of the augmentation locus is exactly the closed contracted branch. -/
+/-- The inverse image of the augmentation ideal's zero locus is the zero locus of the second
+projection's kernel. -/
 theorem preimage_zeroLocus_branchContraction :
     PrimeSpectrum.comap (branchContractionAlgHom εA εB).toRingHom ⁻¹'
       PrimeSpectrum.zeroLocus (RingHom.ker εA.toRingHom : Set A) =
