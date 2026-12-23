@@ -11,10 +11,8 @@ public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 public import Mathlib.RingTheory.Norm.Transitivity
--- `TauCeti.unitsLeftMulMatrix` and `Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun` are used in
--- proofs.
+-- `TauCeti.unitsLeftMulMatrix` is used in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The transfer on `K₁` along a finite projective ring homomorphism
@@ -202,6 +200,21 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ] (b : Module.Basis κ R S)
 variable (hfin : letI := (RingHom.op (algebraMap R S)).toModule; Module.Finite Rᵐᵒᵖ Sᵐᵒᵖ)
   (hproj : letI := (RingHom.op (algebraMap R S)).toModule; Module.Projective Rᵐᵒᵖ Sᵐᵒᵖ)
 
+/-- **The transfer of a matrix class along an algebra with a basis, by block flattening.** If `S`
+is an algebra over a commutative ring `R` with a basis `b` indexed by `κ`, the transfer sends the
+class of an invertible matrix `u` over `S` to the class of the flattening (`TauCeti.compGL`) of the
+block matrix obtained from `u` by replacing each entry with its matrix of left multiplication in
+`b`. -/
+theorem algebraicK1Transfer_mkOfFintype_eq_compGL (u : GL ι S) :
+    (algebraMap R S).algebraicK1Transfer hfin hproj (AlgebraicK1.mkOfFintype S ι u) =
+      AlgebraicK1.mkOfFintype R (ι × κ)
+        (compGL ι κ R (Units.map (Algebra.leftMulMatrix b).toRingHom.mapMatrix.toMonoidHom u)) := by
+  rw [← toMul_ofMul (AlgebraicK1.mkOfFintype S ι u),
+    ← FiniteProjectiveRight.bassK1Equiv_of_autFreeEquiv, algebraicK1Transfer_toMul_bassK1Equiv_of,
+    ← BassK1.of_conjugate (FiniteProjectiveRight.restrictScalarsFreeIso b ι hfin hproj),
+    ← FiniteProjectiveRight.autFreeEquiv_compGL_unitsMap_mapMatrix,
+    FiniteProjectiveRight.bassK1Equiv_of_autFreeEquiv, toMul_ofMul]
+
 /-- **The transfer of a matrix class along an algebra with a basis.** If `S` is an algebra over a
 commutative ring `R` with a basis `b` indexed by `κ`, the transfer sends the class of an invertible
 matrix `u` over `S` to the class of its restriction matrix `v`, whose `(i, j)` block is the matrix
@@ -211,37 +224,10 @@ theorem algebraicK1Transfer_mkOfFintype_of_basis (u : GL ι S) (v : GL (ι × κ
       Matrix.comp ι ι κ κ R ((u : Matrix ι ι S).map (Algebra.leftMulMatrix b))) :
     (algebraMap R S).algebraicK1Transfer hfin hproj (AlgebraicK1.mkOfFintype S ι u) =
       AlgebraicK1.mkOfFintype R (ι × κ) v := by
-  rw [← toMul_ofMul (AlgebraicK1.mkOfFintype S ι u),
-    ← FiniteProjectiveRight.bassK1Equiv_of_autFreeEquiv, algebraicK1Transfer_toMul_bassK1Equiv_of,
-    BassK1.of_congr (FiniteProjectiveRight.restrictScalarsFreeIso b ι hfin hproj)
-      (b := (FiniteProjectiveRight.autFreeEquiv R _ v).asIso) ?_,
-    FiniteProjectiveRight.bassK1Equiv_of_autFreeEquiv, toMul_ofMul]
-  ext1
-  simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.mapIso_hom,
-    finiteProjectiveModulesRestrictScalars_map_hom,
-    FiniteProjectiveRight.restrictScalarsFreeIso_hom_hom, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_refl, Category.id_comp, cancel_epi]
-  ext w : 2
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.restrictScalars.map_apply,
-    FiniteProjectiveRight.autFreeEquiv_asIso_hom_hom_hom, mulVecBilin_apply, hv,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
-  -- In coordinates, `restrictScalarsFreeLinearEquiv b ι` is `Module.Basis.piEquivFun`.
-  -- `rw` cannot perform these rewrites, since `w` is typed by the carrier of restriction of scalars
-  -- rather than by `ι → S`.
-  exact (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply_eq_piEquivFun b ι _).trans
-    ((Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun b (u : Matrix ι ι S) w).symm.trans
-      (congrArg _ (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply_eq_piEquivFun b ι
-        w).symm))
-
-/-- **The transfer of a matrix class along an algebra with a basis, by block flattening.** The
-transfer sends the class of an invertible matrix `u` over `S` to the class of the flattening
-(`TauCeti.compGL`) of the block matrix obtained from `u` by replacing each entry with its matrix of
-left multiplication in `b`. -/
-theorem algebraicK1Transfer_mkOfFintype_eq_compGL (u : GL ι S) :
-    (algebraMap R S).algebraicK1Transfer hfin hproj (AlgebraicK1.mkOfFintype S ι u) =
-      AlgebraicK1.mkOfFintype R (ι × κ)
-        (compGL ι κ R (Units.map (Algebra.leftMulMatrix b).toRingHom.mapMatrix.toMonoidHom u)) :=
-  algebraicK1Transfer_mkOfFintype_of_basis b hfin hproj u _ (coe_compGL _)
+  obtain rfl : v = compGL ι κ R
+      (Units.map (Algebra.leftMulMatrix b).toRingHom.mapMatrix.toMonoidHom u) :=
+    Units.ext <| by simp [hv]
+  exact algebraicK1Transfer_mkOfFintype_eq_compGL b hfin hproj u
 
 /-- **The transfer on units when `SK₁(R)` is trivial.** For a free `R`-algebra `S` of finite rank
 over a commutative ring with trivial special `K₁`, the transfer of the class of a unit `z` is the

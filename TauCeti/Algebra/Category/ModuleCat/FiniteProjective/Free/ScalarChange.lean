@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Free
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.LinearAlgebra.Basis.Pi
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+-- `Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun` is used in a proof.
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Extension and restriction of scalars of free modules
@@ -39,6 +43,10 @@ in `b` identify with `R^(ι × κ)`.
 
 * `TauCeti.FiniteProjectiveRight.autFreeEquiv_unitsMap_mapMatrix`: under `T_f(R^ι) ≅ S^ι`,
   extension of scalars sends the action of `u` to the action of `f(u)`.
+* `TauCeti.FiniteProjectiveRight.autFreeEquiv_compGL_unitsMap_mapMatrix`: under the restriction
+  isomorphism `restrictScalarsFreeIso b ι hfin hproj`, restriction of scalars sends the action of
+  `u` to the action of its restriction matrix, the block flattening of the matrices in `b` of left
+  multiplication by its entries.
 -/
 
 public noncomputable section
@@ -131,16 +139,10 @@ def restrictScalarsFreeLinearEquiv :
       (ι × κ → R) :=
   { (b.piEquivFun ι).toAddEquiv with
     map_smul' c v := funext fun p ↦ by
-      rw [AddEquiv.toFun_eq_coe, LinearEquiv.coe_toAddEquiv, ModuleCat.restrictScalars.smul_def,
-        RingHom.op_apply_apply, RingHom.id_apply, Pi.smul_apply, MulOpposite.smul_eq_mul_unop]
-      -- Read both sides in coordinates; `Sᵐᵒᵖ` acts on the column `v` coordinatewise. `rw` cannot
-      -- perform these rewrites, since `v` is typed by the carrier of restriction of scalars rather
-      -- than by `ι → S`.
-      refine (b.piEquivFun_apply _ p).trans <| ((congrArg (fun s ↦ b.repr s p.2)
-        (Pi.smul_apply _ (v : ι → S) p.1)).trans ?_).trans
-          (congrArg (· * c.unop) (b.piEquivFun_apply (v : ι → S) p)).symm
-      rw [MulOpposite.smul_eq_mul_unop, unop_op, ← Algebra.commutes, ← Algebra.smul_def, map_smul,
-        smul_apply, smul_eq_mul, mul_comm] }
+      rw [ModuleCat.restrictScalars.smul_def]
+      -- Read `v` as a column over `S`, on which `Sᵐᵒᵖ` acts coordinatewise.
+      change ι → S at v
+      simp [MulOpposite.smul_eq_mul_unop, ← Algebra.commutes, ← Algebra.smul_def, mul_comm] }
 
 /-- `restrictScalarsFreeLinearEquiv b ι` sends a column over `S` to its coordinates
 `Module.Basis.piEquivFun` in `b`. -/
@@ -180,15 +182,58 @@ def restrictScalarsFreeIso :
       (restrictScalarsFreeLinearEquiv b ι).toModuleIso)
 
 /-- The underlying linear map of `restrictScalarsFreeIso b ι hfin hproj` is
-`TauCeti.FiniteProjectiveRight.restrictScalarsFreeLinearEquiv`. -/
+`TauCeti.FiniteProjectiveRight.restrictScalarsFreeLinearEquiv`. The module structure on its
+source is named explicitly, as the one carried by restriction of scalars, so that this is the
+simp-normal form `LinearEquiv.toModuleIso_hom` produces; instance search would instead find the
+unfolded `Module.compHom`. -/
 @[simp]
 theorem restrictScalarsFreeIso_hom_hom :
     (restrictScalarsFreeIso b ι hfin hproj).hom.hom =
       eqToHom ((RingHom.op (algebraMap R S)).finiteProjectiveModulesRestrictScalars_obj_obj
           hfin hproj (free S ι)) ≫
-        (restrictScalarsFreeLinearEquiv b ι).toModuleIso.hom := by
+        (@ModuleCat.ofHom Rᵐᵒᵖ _
+            ((ModuleCat.restrictScalars (RingHom.op (algebraMap R S))).obj (free S ι).obj)
+            (ι × κ → R) (ModuleCat.isAddCommGroup _) (ModuleCat.isModule _) _ _
+            (restrictScalarsFreeLinearEquiv b ι).toLinearMap :
+          (ModuleCat.restrictScalars (RingHom.op (algebraMap R S))).obj (free S ι).obj ⟶
+            (free R (ι × κ)).obj) := by
   simp [restrictScalarsFreeIso]
 
 end RestrictScalars
+
+section RestrictScalarsMatrix
+
+variable {R S : Type u} [CommRing R] [Ring S] [Algebra R S] {κ : Type} [Fintype κ] [DecidableEq κ]
+  (b : Module.Basis κ R S) (ι : Type) [Fintype ι] [DecidableEq ι]
+  (hfin : letI := (RingHom.op (algebraMap R S)).toModule; Module.Finite Rᵐᵒᵖ Sᵐᵒᵖ)
+  (hproj : letI := (RingHom.op (algebraMap R S)).toModule; Module.Projective Rᵐᵒᵖ Sᵐᵒᵖ)
+
+/-- **Restriction of scalars of the action of an invertible matrix.** Under the identification
+`restrictScalarsFreeIso b ι hfin hproj` of `S^ι` with scalars restricted to `R` with `R^(ι × κ)`,
+restriction of scalars sends the action of `u ∈ GL_ι(S)` to the action of its restriction matrix,
+the block flattening (`TauCeti.compGL`) of the matrix whose `(i, j)` block is the matrix in `b` of
+left multiplication by `u i j`. -/
+theorem autFreeEquiv_compGL_unitsMap_mapMatrix (u : GL ι S) :
+    (autFreeEquiv R (ι × κ) (compGL ι κ R
+        (Units.map (Algebra.leftMulMatrix b).toRingHom.mapMatrix.toMonoidHom u))).asIso =
+      (restrictScalarsFreeIso b ι hfin hproj).symm ≪≫
+        ((RingHom.op (algebraMap R S)).finiteProjectiveModulesRestrictScalars hfin hproj).mapIso
+          (autFreeEquiv S ι u).asIso ≪≫
+          restrictScalarsFreeIso b ι hfin hproj := by
+  ext1
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+  rw [Iso.eq_inv_comp]
+  symm
+  ext1
+  simp only [ObjectProperty.FullSubcategory.comp_hom,
+    RingHom.finiteProjectiveModulesRestrictScalars_map_hom, restrictScalarsFreeIso_hom_hom,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, cancel_epi]
+  ext w : 2
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.restrictScalars.map_apply,
+    autFreeEquiv_asIso_hom_hom_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+  rw [restrictScalarsFreeLinearEquiv_apply_eq_piEquivFun, coe_compGL]
+  exact (Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun b (u : Matrix ι ι S) w).symm
+
+end RestrictScalarsMatrix
 
 end TauCeti.FiniteProjectiveRight
