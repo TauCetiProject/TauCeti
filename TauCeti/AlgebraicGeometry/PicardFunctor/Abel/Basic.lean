@@ -155,6 +155,14 @@ theorem pullback_graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimensi
     h.isEffectiveCartier hPull).trans
       (LineBundleClass.mk_toInvertibleSheaf_congr hPull h'.isEffectiveCartier hk.symm)
 
+/-- The class of `𝒪(Γₓ)` for the graph `Γₓ` of a point `x` is the inverse of its graph ideal
+class. -/
+theorem divisorBundleClass_graphDivisor [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) :
+    divisorBundleClass f ((graphDivisor f).app (op T) x) = (graphDivisorIdealClass f x)⁻¹ := by
+  rw [divisorBundleClass_def, graphDivisorIdealClass_def,
+    LineBundleClass.mk_toInvertibleSheaf_congr _ _ (graphDivisor_app_apply_val x)]
+
 /-- The Abel map sends the graph divisor of a point to the inverse of its graph ideal class
 modulo base classes. -/
 lemma abelMap_app_graphDivisor [IsSeparated f] [SmoothOfRelativeDimension 1 f]
@@ -162,18 +170,22 @@ lemma abelMap_app_graphDivisor [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     (abelMap f).app (op T) (ULift.up ((graphDivisor f).app (op T) x)) =
       (QuotientGroup.mk (graphDivisorIdealClass f x)⁻¹ :
         (relativePicardPresheaf f).obj (op T)) := by
-  rw [abelMap_app_apply, divisorBundleClass_def, graphDivisorIdealClass_def,
-    LineBundleClass.mk_toInvertibleSheaf_congr _ _ (graphDivisor_app_apply_val x)]
+  rw [abelMap_app_apply, divisorBundleClass_graphDivisor]
+
+/-- The class of `𝒪(∅)` for the empty divisor is trivial. -/
+theorem divisorBundleClass_top (T : (Over S)ᵒᵖ) :
+    divisorBundleClass f ⟨(⊤ : (pullback T.unop.hom f).IdealSheafData),
+      top_mem_relativeEffectiveCartierSubfunctor_obj f T⟩ = 1 := by
+  rw [divisorBundleClass_def, inv_eq_one]
+  exact LineBundleClass.mk_toInvertibleSheaf_top
 
 /-- The Abel map sends the empty divisor to the identity: `𝒪(∅) = 𝒪`. -/
 lemma abelMap_app_top (T : (Over S)ᵒᵖ) :
     (abelMap f).app T (ULift.up ⟨(⊤ : (pullback T.unop.hom f).IdealSheafData),
       top_mem_relativeEffectiveCartierSubfunctor_obj f T⟩) =
       (1 : (relativePicardPresheaf f).obj T) := by
-  rw [abelMap_app_apply, divisorBundleClass_def, LineBundleClass.mk_eq_one_iff.mpr ?_, inv_one]
-  · exact QuotientGroup.mk_one _
-  · rw [Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj]
-    exact ⟨asIso (⊤ : (pullback T.unop.hom f).IdealSheafData).sheafι⟩
+  rw [abelMap_app_apply, divisorBundleClass_top]
+  exact QuotientGroup.mk_one _
 
 end
 

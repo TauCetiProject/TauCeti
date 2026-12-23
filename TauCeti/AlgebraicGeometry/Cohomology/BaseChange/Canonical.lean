@@ -285,6 +285,18 @@ theorem span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero
     ((ModuleCat.epi_iff_range_eq_top _).mp
       (epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero H M h))
 
+/-- If the degree-zero cohomology comparison along a surjective ring map `R → R'` is surjective,
+then every global section of the pullback of `M` is the pullback of a global section of `M`. -/
+theorem exists_pullbackSections_eq_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules) (h : Function.Surjective (cohomologyBaseChange H M 0))
+    (hR : Function.Surjective (algebraMap R R')) (s : Γ((Scheme.Modules.pullback g).obj M, ⊤)) :
+    ∃ t : Γ(M, ⊤), g.pullbackSections M ⊤ t = s := by
+  obtain ⟨z, hz⟩ := h ((cohomologyZeroEquiv _).symm s)
+  obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective R (Cohomology M 0) R' hR z
+  refine ⟨cohomologyZeroEquiv M x, ?_⟩
+  rw [TensorProduct.mk_apply, cohomologyBaseChange_tmul, one_smul] at hz
+  rw [← g.cohomologyZeroEquiv_cohomologyPullback, hz, AddEquiv.apply_symm_apply]
+
 /-- Under surjective zeroth cohomology base change, some global section has nonzero
 pullback if the base-changed module has nontrivial zeroth cohomology. -/
 theorem exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero

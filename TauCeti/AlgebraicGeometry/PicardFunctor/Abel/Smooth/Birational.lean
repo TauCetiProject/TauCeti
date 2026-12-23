@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.Nonspecial
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
-import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Twist
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Geometry
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
-import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representability
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LinearEquivalence
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
-import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The Abel map is birational in degree the genus
@@ -32,6 +30,9 @@ Abel map is surjective in degree `g`, and `U` is the full preimage of its image.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.nonempty_nonspecialDivisorScheme`: the open `U` is nonempty.
+* `isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree`: the Abel map restricts to an
+  open immersion on `U`.
 * `TauCeti.AlgebraicGeometry.exists_isIso_morphismRestrict_abelMorphismOfDegree_genus`: the Abel map
   is an isomorphism over a dense open with dense preimage.
 * `TauCeti.AlgebraicGeometry.birationalOver_hom_of_representableBy_of_genus_eq`: `Divᵍ` and `Picᵍ`
@@ -69,7 +70,10 @@ variable {d : ℕ} {D P : Over (Spec (.of k))}
   (hd : C.genus k = d)
 
 include hd in
-private theorem nonempty_nonspecialDivisorScheme : Nonempty (nonspecialDivisorScheme rD).left := by
+/-- On a smooth proper geometrically connected curve of genus `g` over a field, the open scheme of
+effective divisors `E` of degree `g` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` is nonempty. No rational
+point is assumed. -/
+theorem nonempty_nonspecialDivisorScheme : Nonempty (nonspecialDivisorScheme rD).left := by
   -- Over a separable closure `K`, some line bundle has `h⁰ = 1` and `h¹ = 0`.
   let K := SeparableClosure k
   let g : Spec (.of K) ⟶ Spec (.of k) := Spec.algebraMap k K
@@ -107,7 +111,9 @@ private theorem bijective_appTop (T : Over (Spec (.of k))) :
   exact (π).appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected T.hom
 
 include hd in
-private theorem isOpenImmersion_nonspecialDivisorSchemeι_comp :
+/-- In degree the genus, the restriction of the Abel map to the open scheme of effective divisors
+`E` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` is an open immersion. -/
+theorem isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree :
     IsOpenImmersion (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left := by
   have := smoothOfRelativeDimension_nonspecialDivisorScheme rD
   have : Smooth (nonspecialDivisorScheme rD).hom := SmoothOfRelativeDimension.smooth d _
@@ -154,7 +160,8 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
   let A := (abelMorphismOfDegree π rD rP).left
   let j := (nonspecialDivisorSchemeι rD).left
   let q := (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left
-  have : IsOpenImmersion q := isOpenImmersion_nonspecialDivisorSchemeι_comp rD rP hd
+  have : IsOpenImmersion q :=
+    isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree rD rP hd
   have hpre : A ⁻¹ᵁ q.opensRange = j.opensRange := by
     refine le_antisymm (fun y hy ↦ mem_range_nonspecialDivisorSchemeι rD rP hy) ?_
     rintro _ ⟨y, rfl⟩
@@ -165,10 +172,8 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
   have := nonempty_nonspecialDivisorScheme rD hd
   have hdense : Dense (j.opensRange : Set D.left) :=
     j.opensRange.isOpen.dense (Set.range_nonempty j)
-  have := QuasiCompact.compactSpace_of_compactSpace π
-  have := quasiSeparatedSpace_of_quasiSeparated π
-  have hsurj : Surjective A := abelMorphismOfDegree_surjective π rD rP fun K _ _ g ↦
-    (finrank_cohomology_trivial_pullback k K g 1).le.trans ((Scheme.genus_def k C).ge.trans hd.le)
+  have hsurj : Surjective A :=
+    abelMorphismOfDegree_surjective_of_field k rD rP ((Scheme.genus_def k C).ge.trans hd.le)
   refine ⟨q.opensRange, ?_, by rwa [hpre], ?_⟩
   · refine (hsurj.surj.denseRange.dense_image A.continuous hdense).mono ?_
     rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
@@ -190,7 +195,8 @@ include hd in
 /-- If the degree-`g` component of the Picard scheme is separated, then the Abel map in degree the
 genus is a modification: proper, and an isomorphism over a dense open with dense preimage. For the
 chosen component `picardComponent` the separatedness follows from
-`isProper_picardComponent_of_field`. -/
+`isProper_picardComponent_of_field` if moreover `Pic⁰` is representable, that is, if the curve has
+`HasPicardComponent` in degree `0`. -/
 theorem isModification_abelMorphismOfDegree_genus [IsSeparated P.hom] :
     IsModification (abelMorphismOfDegree π rD rP).left where
   toIsProper := by

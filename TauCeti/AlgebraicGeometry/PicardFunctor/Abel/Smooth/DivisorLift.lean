@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
-import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.SectionLift
-import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonvanishing
+import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonspecial
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LocalLift
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 
@@ -18,18 +17,22 @@ import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves, `B` a Noetherian ring
 over `S`, and `B ⟶ B₀` a surjection which is bijective on points of the spectra, such as a
 square-zero extension. Let `L` be a line bundle on `X_B` whose first cohomology vanishes on every
-residue fibre. Then every relative effective Cartier divisor `D₀` on `X_{B₀}` with
-`𝒪(D₀) ≅ L|_{X_{B₀}}` lifts to a relative effective Cartier divisor `D` on `X_B` with `𝒪(D) ≅ L`:
-the section of `L|_{X_{B₀}}` cutting out `D₀` lifts to `L`, because `H⁰` commutes with base change.
+residue fibre. Then every relative effective Cartier divisor `D₀` of degree `d` on `X_{B₀}` with
+`𝒪(D₀) ≅ L|_{X_{B₀}}` lifts to a relative effective Cartier divisor `D` on `X_B` with `𝒪(D) ≅ L`.
+Both conditions are equalities of classes in `Pic(X_{B₀})` and `Pic(X_B)`, not only modulo line
+bundles from the base. For the proof, the section of `L|_{X_{B₀}}` cutting out `D₀` lifts to `L`,
+because `H⁰` commutes with base change.
 This is the infinitesimal lifting property of the Abel map on its nonspecial locus.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.eulerDegree_fiber_eq_of_mk_eq_abelMap_app`: a line bundle in the Abel
   class of a divisor of degree `d` has degree `d` on every residue fibre.
-* `TauCeti.AlgebraicGeometry.exists_map_eq_and_abelMap_app_eq_of_zeroIdealSheaf_eq`: a divisor cut
-  out by a section which extends to `X_T` extends to `X_T`.
-* `TauCeti.AlgebraicGeometry.exists_map_eq_and_abelMap_app_eq_of_surjective`: the lifting theorem.
+* `TauCeti.AlgebraicGeometry.exists_map_eq_and_divisorBundleClass_eq_of_zeroIdealSheaf_eq`: a
+  divisor cut out by the restriction of a section of `L` on `X_T` extends to a divisor on `X_T` in
+  the class of `L`.
+* `TauCeti.AlgebraicGeometry.exists_map_eq_and_divisorBundleClass_eq_of_surjective`: the lifting
+  theorem.
 
 ## References
 
@@ -66,19 +69,16 @@ theorem eulerDegree_fiber_eq_of_mk_eq_abelMap_app {T : Over S}
 
 /-- Let `i : T' ⟶ T` be surjective on points, `L` a line bundle on `X_T` and `D₀` a relative
 effective Cartier divisor of degree `d` on `X_{T'}` cut out by the restriction of a section of `L`.
-Then that section cuts out a divisor of degree `d` on `X_T` in the class of `L` restricting to
-`D₀`. -/
-theorem exists_map_eq_and_abelMap_app_eq_of_zeroIdealSheaf_eq {T T' : Over S} (i : T' ⟶ T)
+Then there is a relative effective Cartier divisor `D` of degree `d` on `X_T` which restricts to
+`D₀` and for which `𝒪(D)` has the class of `L` in `Pic(X_T)`. -/
+theorem exists_map_eq_and_divisorBundleClass_eq_of_zeroIdealSheaf_eq {T T' : Over S} (i : T' ⟶ T)
     (hi : Function.Surjective i.left) (L : InvertibleSheaf (pullback T.hom f)) (s : Γ(L.obj, ⊤))
     (D₀ : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op T'))
     (hs : ((InvertibleSheaf.pullback ((Over.pullback f).map i).left).obj L).zeroIdealSheaf
-      (((Over.pullback f).map i).left.pullbackSections L.obj ⊤ s) = D₀.val.val)
-    (hD₀ : (abelMap f).app (op T') (ULift.up D₀.val) =
-      (relativePicardPresheaf f).map i.op (QuotientGroup.mk (LineBundleClass.mk L))) :
+      (((Over.pullback f).map i).left.pullbackSections L.obj ⊤ s) = D₀.val.val) :
     ∃ D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op T),
       (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.map i.op D = D₀ ∧
-      (abelMap f).app (op T) (ULift.up D.val) =
-        (QuotientGroup.mk (LineBundleClass.mk L) : (relativePicardPresheaf f).obj (op T)) := by
+      divisorBundleClass f D.val = LineBundleClass.mk L := by
   let g := ((Over.pullback f).map i).left
   let π := pullback.fst T.hom f
   have H : IsPullback g (pullback.fst T'.hom f) π i.left := Over.isPullback_pullback_map_left f i
@@ -87,8 +87,7 @@ theorem exists_map_eq_and_abelMap_app_eq_of_zeroIdealSheaf_eq {T T' : Over S} (i
   have hrel := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D₀.val.property
   have hmk : (QuotientGroup.mk (LineBundleClass.mk L₀) :
       (relativePicardPresheaf f).obj (op T')) = (abelMap f).app (op T') (ULift.up D₀.val) := by
-    rw [hD₀, relativePicardPresheaf_map_mk, LineBundleClass.pullback_mk]
-    rfl
+    rw [abelMap_app_apply, divisorBundleClass_eq_mk_of_zeroIdealSheaf_eq f L₀ D₀.val hs]
   -- Residue fibres of the two families correspond, so the hypotheses on `s` follow from `D₀`.
   have hne (p : T.left) : (π.fiberι p).pullbackSections L.obj ⊤ s ≠ 0 := by
     obtain ⟨q, rfl⟩ := hi p
@@ -100,18 +99,19 @@ theorem exists_map_eq_and_abelMap_app_eq_of_zeroIdealSheaf_eq {T T' : Over S} (i
     exact (H.eulerDegree_fiber_pullback L q).symm.trans
       (eulerDegree_fiber_eq_of_mk_eq_abelMap_app f D₀ hmk q)
   refine ⟨relativeEffectiveCartierDegreeOfSection f (T := op T) L s d hne hd, ?_,
-    abelMap_app_relativeEffectiveCartierDegreeOfSection f L d s hne hd⟩
+    divisorBundleClass_relativeEffectiveCartierDegreeOfSection f L d s hne hd⟩
   refine (relativeEffectiveCartierDegreeOfSection_map f L s d hne hd i.op).trans ?_
   exact Subtype.ext (Subtype.ext ((relativeEffectiveCartierDegreeOfSection_val ..).trans hs))
 
 /-- **Lifting divisors in a fixed nonspecial line bundle.** Let `B` be a Noetherian ring over `S`
 and `φ : B ⟶ B₀` a surjection which is surjective on spectra. Let `L` be a line bundle on `X_B`
 whose first cohomology vanishes on every residue fibre. Then every relative effective Cartier
-divisor of degree `d` on `X_{B₀}` in the class of the restriction of `L` lifts to one on `X_B` in
-the class of `L`. -/
-theorem exists_map_eq_and_abelMap_app_eq_of_surjective {B B₀ : CommRingCat.{u}} [IsNoetherianRing B]
-    (φ : B ⟶ B₀) (hφ : Function.Surjective φ.hom) (hφ' : Function.Surjective (Spec.map φ))
-    (h : Spec B ⟶ S) (L : InvertibleSheaf (pullback h f))
+divisor `D₀` of degree `d` on `X_{B₀}` for which `𝒪(D₀)` has the class of the restriction of `L` in
+`Pic(X_{B₀})` lifts to a divisor `D` of degree `d` on `X_B` for which `𝒪(D)` has the class of `L` in
+`Pic(X_B)`. -/
+theorem exists_map_eq_and_divisorBundleClass_eq_of_surjective {B B₀ : CommRingCat.{u}}
+    [IsNoetherianRing B] (φ : B ⟶ B₀) (hφ : Function.Surjective φ.hom)
+    (hφ' : Function.Surjective (Spec.map φ)) (h : Spec B ⟶ S) (L : InvertibleSheaf (pullback h f))
     (hL : ∀ p : Spec B, Subsingleton (Cohomology
       ((Scheme.Modules.pullback ((pullback.fst h f).fiberι p)).obj L.obj) 1))
     (D₀ : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj
@@ -122,9 +122,7 @@ theorem exists_map_eq_and_abelMap_app_eq_of_surjective {B B₀ : CommRingCat.{u}
     ∃ D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op (Over.mk h)),
       (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.map
         (Over.homMk (Spec.map φ) : Over.mk (Spec.map φ ≫ h) ⟶ Over.mk h).op D = D₀ ∧
-      (abelMap f).app (op (Over.mk h)) (ULift.up D.val) =
-        (QuotientGroup.mk (LineBundleClass.mk L) :
-          (relativePicardPresheaf f).obj (op (Over.mk h))) := by
+      divisorBundleClass f D.val = LineBundleClass.mk L := by
   let i : Over.mk (Spec.map φ ≫ h) ⟶ Over.mk h := Over.homMk (Spec.map φ)
   let g : pullback (Spec.map φ ≫ h) f ⟶ pullback h f := ((Over.pullback f).map i).left
   let π := pullback.fst h f
@@ -143,9 +141,7 @@ theorem exists_map_eq_and_abelMap_app_eq_of_surjective {B B₀ : CommRingCat.{u}
   have : Flat (pullback h f ↘ Spec (.of B)) := inferInstanceAs (Flat (pullback.fst h f))
   obtain ⟨s, hs⟩ :=
     L.exists_pullbackSections_eq_of_forall_subsingleton_cohomology_one_fiber hL H hφ s₀
-  refine exists_map_eq_and_abelMap_app_eq_of_zeroIdealSheaf_eq f i hφ' L s D₀ ?_ ?_
-  · exact (congrArg _ hs).trans hs₀
-  · rw [abelMap_app_apply, hD₀]
-    exact (relativePicardPresheaf_map_mk f i.op _).symm
+  exact exists_map_eq_and_divisorBundleClass_eq_of_zeroIdealSheaf_eq f i hφ' L s D₀
+    ((congrArg _ hs).trans hs₀)
 
 end TauCeti.AlgebraicGeometry

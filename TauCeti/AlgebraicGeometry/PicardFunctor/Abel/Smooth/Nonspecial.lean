@@ -10,6 +10,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.Fppf
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.NoetherianLifting
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LinearEquivalence
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.DivisorLift
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Local
@@ -21,13 +22,16 @@ import TauCeti.AlgebraicGeometry.PicardFunctor.FpqcLocalKernel
 Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves over a locally
 Noetherian base, preserving global functions after every base change, and let `D` and `P` represent
 the functors `Divᵈ` and `Picᵈ` of `f`. The Abel map `D ⟶ P` sends an effective divisor `E` to the
-class of `𝒪(E)`. We prove that it is smooth on every open subscheme `W` of `D` whose points
-classify divisors `E` with `H¹(𝒪(E)) = 0` on every residue fibre.
+class of `𝒪(E)`. We prove that it is smooth on every open subscheme `W` of `D` that is locally of
+finite type over `S` and whose points classify divisors `E` with `H¹(𝒪(E)) = 0` on every residue
+fibre.
 
 The proof is by infinitesimal lifting. After an fppf base change the universal class on `P` is
-given by a line bundle `L`, and a divisor in the class of `L` over a square-zero thickening is a
-section of `L`, which lifts because `H⁰` commutes with base change where `H¹` vanishes. Smoothness
-descends along the fppf cover. No section of `f` is assumed.
+given by a line bundle `L`. A divisor in the class of `L` in `Pic(X_T) / Pic(T)` is cut out by a
+section of the twist of `L` by a line bundle from `T`. After a further Zariski localization of `T`
+this twist is trivial and the divisor is cut out by a section of `L`, which lifts along square-zero
+extensions because `H⁰` commutes with base change where `H¹` vanishes. Smoothness descends along the
+fppf cover. No section of `f` is assumed.
 
 ## Main definitions
 
@@ -36,8 +40,6 @@ descends along the fppf cover. No section of `f` is assumed.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.abelMap_app_eq_of_comp_abelMorphismOfDegree_eq`: two divisors with the
-  same image in `P` have the same class in `Pic(X_T) / Pic(T)`.
 * `TauCeti.AlgebraicGeometry.IsAbelNonspecial.smooth_comp_abelMorphismOfDegree_left`: the Abel map
   is smooth on the nonspecial open.
 
@@ -70,32 +72,6 @@ variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
   {D P W : Over S} (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
   (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) (j : W ⟶ D)
 
-/-- The represented Abel morphism sends the point classifying a divisor `E` to the image of the
-class of `𝒪(E)` in the Picard sheaf. -/
-private theorem homEquiv_comp_abelMorphismOfDegree_val {T : Over S} (q : T ⟶ D) :
-    (rP.homEquiv (q ≫ abelMorphismOfDegree f rD rP)).val =
-      (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
-        (divisorBundleClass f (rD.homEquiv q).val)) := by
-  rw [homEquiv_comp_abelMorphismOfDegree, ← relativePicardToFppfSheafOfMul_app_mk]
-  exact (abelMapOfDegreeToPicardDegreeFppf_app_val f (rD.homEquiv q)).trans
-    (congrArg _ (abelMap_app_apply f _))
-
-include rP in
-/-- If `f` preserves global functions after every base change, then two divisors with the same image
-under the represented Abel morphism have the same class in `Pic(X_T) / Pic(T)`, and not only in the
-fppf Picard sheaf. No section of `f` is assumed. -/
-theorem abelMap_app_eq_of_comp_abelMorphismOfDegree_eq
-    (hΓ : ∀ T : Over S, Function.Bijective (pullback.fst T.hom f).appTop) {T : Over S}
-    {a b : T ⟶ D} (h : a ≫ abelMorphismOfDegree f rD rP = b ≫ abelMorphismOfDegree f rD rP) :
-    (abelMap f).app (op T) (ULift.up (rD.homEquiv a).val) =
-      (abelMap f).app (op T) (ULift.up (rD.homEquiv b).val) := by
-  rw [abelMap_app_apply, abelMap_app_apply]
-  refine (relativePicardAddPresheafMk_eq_iff f (op T) _ _).mp ?_
-  apply relativePicardToFppfSheaf_app_injective_of_bijective_appTop f (T := T)
-    (fun r ↦ hΓ (Over.mk (r ≫ T.hom)))
-  rw [← homEquiv_comp_abelMorphismOfDegree_val f rD rP,
-    ← homEquiv_comp_abelMorphismOfDegree_val f rD rP, h]
-
 /-- Every line bundle in the Abel class of a divisor classified by a point of `W` has vanishing
 first cohomology on all residue fibres. -/
 def IsAbelNonspecial : Prop :=
@@ -127,9 +103,7 @@ private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
         (Over.homMk (Spec.map φ) : Over.mk (Spec.map φ ≫ h) ⟶ Over.mk h)).left
           (LineBundleClass.mk L)) :
     ∃ l : Over.mk h ⟶ W, (Over.homMk (Spec.map φ) : Over.mk (Spec.map φ ≫ h) ⟶ Over.mk h) ≫ l = b ∧
-      (QuotientGroup.mk (divisorBundleClass f (rD.homEquiv (l ≫ j)).val) :
-        (relativePicardPresheaf f).obj (op (Over.mk h))) =
-          QuotientGroup.mk (LineBundleClass.mk L) := by
+      divisorBundleClass f (rD.homEquiv (l ≫ j)).val = LineBundleClass.mk L := by
   let i : Over.mk (Spec.map φ ≫ h) ⟶ Over.mk h := Over.homMk (Spec.map φ)
   let g := ((Over.pullback f).map i).left
   have H : IsPullback g (pullback.fst (Spec.map φ ≫ h) f) (pullback.fst h f) (Spec.map φ) :=
@@ -141,7 +115,7 @@ private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
     have := hj b ((InvertibleSheaf.pullback g).obj L) ((abelMap_app_apply f _).trans
       (congrArg _ (hb.trans (LineBundleClass.pullback_mk _ _)))) q
     rwa [InvertibleSheaf.pullback_obj_obj] at this
-  obtain ⟨E, hE, hEL⟩ := exists_map_eq_and_abelMap_app_eq_of_surjective f φ hφ hφ' h L hL
+  obtain ⟨E, hE, hEL⟩ := exists_map_eq_and_divisorBundleClass_eq_of_surjective f φ hφ hφ' h L hL
     (rD.homEquiv (b ≫ j)) hb
   -- The lift of the divisor is a point of `D`, which lands in the open `W` since `b` does.
   let e : Over.mk h ⟶ D := rD.homEquiv.symm E
@@ -163,7 +137,7 @@ private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
       ext1
       rw [← cancel_mono j.left, ← Over.comp_left, ← Over.comp_left, Category.assoc, hl, he]
     exact this
-  · rw [hl, Equiv.apply_symm_apply, ← abelMap_app_apply]
+  · rw [hl, Equiv.apply_symm_apply]
     exact hEL
 
 omit [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in
@@ -196,6 +170,28 @@ private theorem mk_divisorBundleClass_eq_of_comp_eq
   apply relativePicardToFppfSheaf_app_injective_of_bijective_appTop f (T := T)
     (fun r ↦ hΓ (Over.mk (r ≫ T.hom)))
   rw [← homEquiv_comp_abelMorphismOfDegree_val f rD rP, h, homEquiv_comp_val_of_eq f rP u hc]
+
+omit [GeometricallyConnected f] in
+/-- If the class of the divisor classified by `q : Y ⟶ D` agrees over `v : V ⟶ Y` with the pullback
+of a line-bundle class `c` along `p : Y ⟶ U`, then it does so over every `a ≫ v`. -/
+private theorem divisorBundleClass_comp_eq_of_pullback_eq {T U V Y : Over S} (a : T ⟶ V) (v : V ⟶ Y)
+    (q : Y ⟶ D) (p : Y ⟶ U) {c : LineBundleClass (pullback U.hom f)}
+    (h : LineBundleClass.pullback ((Over.pullback f).map v).left
+        (divisorBundleClass f (rD.homEquiv q).val) =
+      LineBundleClass.pullback ((Over.pullback f).map v).left
+        (LineBundleClass.pullback ((Over.pullback f).map p).left c)) :
+    divisorBundleClass f (rD.homEquiv ((a ≫ v) ≫ q)).val =
+      LineBundleClass.pullback ((Over.pullback f).map ((a ≫ v) ≫ p)).left c := by
+  let pb {T T' : Over S} (i : T' ⟶ T) := LineBundleClass.pullback ((Over.pullback f).map i).left
+  calc divisorBundleClass f (rD.homEquiv ((a ≫ v) ≫ q)).val
+      = pb (a ≫ v) (divisorBundleClass f (rD.homEquiv q).val) := by
+        rw [rD.homEquiv_comp]
+        exact (pullback_divisorBundleClass f (a ≫ v).op _).symm
+    _ = pb a (pb v (divisorBundleClass f (rD.homEquiv q).val)) :=
+        pullback_overPullback_map_comp f a v _
+    _ = pb a (pb v (pb p c)) := congrArg (pb a) h
+    _ = pb (a ≫ v) (pb p c) := (pullback_overPullback_map_comp f a v _).symm
+    _ = pb ((a ≫ v) ≫ p) c := (pullback_overPullback_map_comp f (a ≫ v) p c).symm
 
 variable {f rD j} in
 /-- The base change of the Abel map on the nonspecial open `W` to a locally Noetherian test scheme
@@ -243,14 +239,12 @@ private theorem IsAbelNonspecial.smooth_pullback_snd [IsOpenImmersion j.left]
     exact hah.symm
   obtain ⟨l, hl, hlL⟩ := hj.exists_lift φ hφ hφ' (h ≫ U.hom)
     ((InvertibleSheaf.pullback ((Over.pullback f).map t).left).obj L) ((a' ≫ v) ≫ p₁) (by
-      rw [Category.assoc, rD.homEquiv_comp, ← LineBundleClass.pullback_mk,
-        ← pullback_overPullback_map_comp, ← hat, pullback_overPullback_map_comp,
-        pullback_overPullback_map_comp, ← hV, ← pullback_overPullback_map_comp]
-      exact (pullback_divisorBundleClass f (a' ≫ v).op _).symm)
+      rw [Category.assoc, divisorBundleClass_comp_eq_of_pullback_eq f rD a' v (p₁ ≫ j) p₂ hV, hat,
+        pullback_overPullback_map_comp, LineBundleClass.pullback_mk])
   have hlt : l ≫ q = t ≫ u := rP.homEquiv.injective <| Subtype.ext <| by
     rw [homEquiv_comp_val_of_eq f rP u hL, ← Category.assoc,
       homEquiv_comp_abelMorphismOfDegree_val, LineBundleClass.pullback_mk]
-    exact congrArg _ ((relativePicardAddPresheafMk_eq_iff f _ _ _).mpr hlL)
+    exact congrArg _ (congrArg _ hlL)
   let m : Over.mk (h ≫ U.hom) ⟶ Y := pullback.lift l t hlt
   have hm₁ : m ≫ p₁ = l := pullback.lift_fst _ _ _
   have hm₂ : m ≫ p₂ = t := pullback.lift_snd _ _ _

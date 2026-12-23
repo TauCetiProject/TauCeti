@@ -480,27 +480,22 @@ theorem exists_isFinite_relativePicardToFppfSheaf_app_eq {k : Type u} [Field k]
         (relativePicardAddPresheafMk f (op (Over.mk (e ≫ g))) a) =
           (relativePicardFppfSheaf f).obj.map
             (Over.homMk e : Over.mk (e ≫ g) ⟶ Over.mk g).op s := by
-  let T : Over S := Over.mk g
-  let ρ := relativePicardToFppfSheaf f
-  have hl : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) ρ := inferInstance
-  have hc := hl.imageSieve_mem s
-  rw [GrothendieckTopology.mem_over_iff] at hc
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hc
-  obtain ⟨R, ⟨hsurj, hfp⟩, hR⟩ := hc
+  obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_relativePicardToFppfSheaf_app_eq_map f s
   obtain ⟨p⟩ : Nonempty (Spec (CommRingCat.of k)) := inferInstance
-  obtain ⟨_, _, hd, x, _⟩ := hsurj p
-  cases hd with
-  | @of U d hd =>
-    have : LocallyOfFinitePresentation d := (hfp hd).2
-    have : Nonempty U := ⟨x⟩
-    obtain ⟨K, _, e, he⟩ := d.exists_finite_extension_point
-    let z := e ≫ d
-    let j : Over.mk (z ≫ g) ⟶ T := Over.homMk z
-    have hj : (Presheaf.imageSieve ρ s) j :=
-      (Sieve.overEquiv_iff (Presheaf.imageSieve ρ s) z).mp
-        (Sieve.downward_closed _ (hR U d hd) e)
-    obtain ⟨c, hc⟩ := hj
-    obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
-    exact ⟨K, inferInstance, z, he, a, hc⟩
+  obtain ⟨i, x, -⟩ := 𝒰.exists_eq p
+  have : LocallyOfFinitePresentation (𝒰.f i) := (𝒰.map_prop i).2
+  have : Nonempty (𝒰.X i) := ⟨x⟩
+  obtain ⟨K, _, e, he⟩ := (𝒰.f i).exists_finite_extension_point
+  obtain ⟨a, ha⟩ := h𝒰 i
+  -- Pull the line bundle on the member of the cover back to the finite point `e` of that member.
+  let U : Over S := Over.mk (𝒰.f i ≫ g)
+  let j : Over.mk ((e ≫ 𝒰.f i) ≫ g) ⟶ U := Over.homMk e (Category.assoc _ _ _).symm
+  refine ⟨K, inferInstance, e ≫ 𝒰.f i, he,
+    LineBundleClass.pullback ((Over.pullback f).map j).left a, ?_⟩
+  refine (relativePicardFppfSheaf_map_toFppfSheaf_mk f j a).symm.trans ?_
+  refine (congrArg ((relativePicardFppfSheaf f).obj.map j.op) ha).trans ?_
+  rw [← Functor.map_comp_apply, ← op_comp]
+  exact congrArg (fun φ : Over.mk ((e ≫ 𝒰.f i) ≫ g) ⟶ Over.mk g ↦
+    (relativePicardFppfSheaf f).obj.map φ.op s) (Over.OverMorphism.ext rfl)
 
 end TauCeti.AlgebraicGeometry

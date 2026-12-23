@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Smooth.Nonspecial
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
-import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Geometry
@@ -19,11 +18,13 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Geometry
 
 Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves of genus `g`. A line
 bundle of degree `d > 2g - 2` on a geometric fibre has vanishing first cohomology by Riemann–Roch
-and Serre duality, so every effective divisor of degree `d ≥ 2g - 1` is nonspecial and the Abel
-map `Divᵈ ⟶ Picᵈ` is smooth everywhere.
+and Serre duality, so every effective divisor of degree `d ≥ 2g - 1` is nonspecial. The Abel map
+`Divᵈ ⟶ Picᵈ` is then smooth everywhere if `S` is locally Noetherian, `f` preserves global functions
+after every base change, and the object representing `Divᵈ` is locally of finite type over `S`.
 
-The scheme of effective divisors of degree `d` on a curve is its `d`-th symmetric power, so over a
-field this is the smoothness of the Abel map of the symmetric power. The statements are for
+Over a field these three conditions hold automatically. The scheme of effective divisors of degree
+`d` on a curve is its `d`-th symmetric power, so this is the smoothness of the Abel map of the
+symmetric power. The statements are for
 arbitrary objects representing `Divᵈ` and `Picᵈ`.
 
 ## Main results
@@ -31,7 +32,7 @@ arbitrary objects representing `Divᵈ` and `Picᵈ`.
 * `TauCeti.AlgebraicGeometry.isAbelNonspecial_of_two_mul_genus_sub_two_lt`: divisors of degree
   larger than `2g - 2` are nonspecial.
 * `TauCeti.AlgebraicGeometry.smooth_abelMorphismOfDegree_left`: smoothness over a locally Noetherian
-  base.
+  base, under the conditions above.
 * `TauCeti.AlgebraicGeometry.smooth_abelMorphismOfDegree_left_of_field`: smoothness for a curve
   over a field.
 
@@ -99,8 +100,9 @@ variable [IsLocallyNoetherian S] [LocallyOfFiniteType D.hom]
 
 /-- **The Abel map is smooth in large degree.** Let `f : X ⟶ S` be a smooth proper family of
 geometrically connected curves over a locally Noetherian base, preserving global functions after
-every base change. If `d > 2g - 2`, equivalently `d ≥ 2g - 1`, for the genus `g` of every geometric
-fibre, then the Abel map `Divᵈ ⟶ Picᵈ` is smooth. No section of `f` is assumed. -/
+every base change, and let `D` be locally of finite type over `S` and represent `Divᵈ`. If
+`d > 2g - 2`, equivalently `d ≥ 2g - 1`, for the genus `g` of every geometric fibre, then the Abel
+map `Divᵈ ⟶ Picᵈ` is smooth. No section of `f` is assumed. -/
 theorem smooth_abelMorphismOfDegree_left
     (hΓ : ∀ T : Over S, Function.Bijective (pullback.fst T.hom f).appTop)
     (hd : ∀ (K : Type u) [Field K] [IsAlgClosed K] (g : Spec (.of K) ⟶ S),
