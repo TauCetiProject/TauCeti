@@ -127,14 +127,6 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section_iff] using h
 
-/-- Pairing two differentiable vector fields with a nondegenerate metric of class `C^k`, `k ≠ 0`,
-is differentiable. This is `mdifferentiableAt_apply` written with the bilinear form of `g`. -/
-theorem mdifferentiableAt_toBilinForm_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
-    (hk : k ≠ 0) ⦃x : M⦄ ⦃Y Z : Π x : M, TangentSpace I x⦄
-    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
-    MDiffAt (fun y ↦ (g y).toBilinForm (Y y) (Z y)) x := by
-  simpa only [ContinuousLinearMap.toBilinForm_apply] using g.mdifferentiableAt_apply hk hY hZ
-
 /-- Pairing two `C^n` vector fields with a metric of class `C^k`, `n ≤ k`, gives a `C^n`
 function. -/
 theorem contMDiffAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {n : ℕ∞ω}
@@ -143,7 +135,7 @@ theorem contMDiffAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     CMDiffAt n (fun y ↦ g y (Y y) (Z y)) x := by
   have h := ContMDiffAt.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) (b := id)
     (g.contMDiff.contMDiffAt.of_le hn) hY hZ
-  exact (contMDiffAt_totalSpace_iff.1 h).2
+  simpa [contMDiffAt_section_iff] using h
 
 /-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
 with a nondegenerate metric of any class `C^k`, continuous metrics included, gives a function

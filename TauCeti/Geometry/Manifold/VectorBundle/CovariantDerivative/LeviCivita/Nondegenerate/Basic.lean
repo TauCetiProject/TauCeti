@@ -236,16 +236,6 @@ theorem IsMetricCompatible.mvfderiv_eq (h : g.IsMetricCompatible cov) (hY : MDif
     mvfderiv I (fun y ↦ g y (Y y) (Z y)) x v = g x (cov Y x v) (Z x) + g x (Y x) (cov Z x v) :=
   h hY hZ v
 
-/-- The product rule for a compatible connection, written with the bilinear form of `g`. This is
-the form taken by results about connections that preserve a field of bilinear forms, such as
-`CovariantDerivative.mvfderiv_mvfderiv_pairing`. -/
-theorem IsMetricCompatible.mvfderiv_toBilinForm_eq (hcov : g.IsMetricCompatible cov) ⦃x : M⦄
-    ⦃σ τ : Π x : M, TangentSpace I x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
-    (v : TangentSpace I x) :
-    mvfderiv I (fun y ↦ (g y).toBilinForm (σ y) (τ y)) x v =
-      (g x).toBilinForm (cov σ x v) (τ x) + (g x).toBilinForm (σ x) (cov τ x v) := by
-  simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hσ hτ v
-
 /-- Compatibility with a nondegenerate metric may be tested along differentiable vector fields
 `X` rather than along arbitrary tangent vectors. -/
 theorem isMetricCompatible_iff :
