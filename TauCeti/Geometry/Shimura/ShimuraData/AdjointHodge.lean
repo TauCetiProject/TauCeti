@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Shimura axiom SV1
@@ -26,8 +27,8 @@ is congruent to a real one modulo it.
 * `TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes`: Shimura's axiom SV1.
 * `TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes.hodgeStructure`: the real Hodge structure of
   weight zero on the Lie algebra.
-* `TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes.lie_mem_F_zero`: `F⁰` is closed under the
-  Lie bracket.
+* `TauCeti.DeligneTorus.HasShimuraAdjointHodgeTypes.lie_mem_F`: the bracket maps `F^p × F^q` into
+  `F^(p + q)`.
 
 See J. S. Milne, *Introduction to Shimura varieties*, Definition 5.5.
 -/
@@ -142,22 +143,22 @@ theorem isCompl_adjointHodgeComponent_F_zero (hh : HasShimuraAdjointHodgeTypes h
   · simpa using hh.hodgeStructure.disjoint_piece_F_of_lt (show (-1 : ℤ) < 0 by decide)
   · rw [hodgeStructure_F_zero, ← sup_assoc, hh.sup_eq_top]
 
-/-- Under SV1, `F⁰` is closed under the Lie bracket. -/
-theorem lie_mem_F_zero (hh : HasShimuraAdjointHodgeTypes h) {v w : ℂ ⊗[ℝ] 𝔤}
-    (hv : v ∈ hh.hodgeStructure.F 0) (hw : w ∈ hh.hodgeStructure.F 0) :
-    ⁅v, w⁆ ∈ hh.hodgeStructure.F 0 := by
-  rw [hodgeStructure_F_zero, Submodule.mem_sup] at hv hw
-  obtain ⟨a, ha, b, hb, rfl⟩ := hv
-  obtain ⟨c, hc, d, hd, rfl⟩ := hw
-  have hbd : ⁅b, d⁆ = 0 := by
-    simpa [(hasShimuraAdjointHodgeTypes_iff h).1 hh] using lie_mem_adjointHodgeComponent hb hd
-  rw [hodgeStructure_F_zero, add_lie, lie_add, lie_add, hbd, add_zero, add_assoc]
-  exact Submodule.add_mem_sup (by simpa using lie_mem_adjointHodgeComponent ha hc)
-    (add_mem (by simpa using lie_mem_adjointHodgeComponent ha hd)
-      (by simpa using lie_mem_adjointHodgeComponent hb hc))
+/-- The Hodge filtration on `𝔤_ℂ` is compatible with the Lie bracket: `[F^p, F^q] ⊆ F^(p + q)`. In
+particular `F⁰` is a subalgebra. -/
+theorem lie_mem_F (hh : HasShimuraAdjointHodgeTypes h) {p q : ℤ} {v w : ℂ ⊗[ℝ] 𝔤}
+    (hv : v ∈ hh.hodgeStructure.F p) (hw : w ∈ hh.hodgeStructure.F q) :
+    ⁅v, w⁆ ∈ hh.hodgeStructure.F (p + q) := by
+  rw [hodgeStructure_F, iSup_subtype'] at hv hw
+  refine lie_mem_of_mem_iSup _ _ _ (fun r s x hx y hy ↦ ?_) hv hw
+  have hxy := lie_mem_adjointHodgeComponent hx hy
+  rw [← neg_add] at hxy
+  rw [hodgeStructure_F]
+  exact Submodule.mem_iSup_of_mem _
+    (Submodule.mem_iSup_of_mem (add_le_add r.property s.property) hxy)
 
 /-- Under SV1 the component of type `(-1, 1)` is an abelian subalgebra. -/
-theorem lie_eq_zero_of_mem_neg_one_one (hh : HasShimuraAdjointHodgeTypes h) {v w : ℂ ⊗[ℝ] 𝔤}
+theorem lie_eq_zero_of_mem_adjointHodgeComponent_neg_one_one
+    (hh : HasShimuraAdjointHodgeTypes h) {v w : ℂ ⊗[ℝ] 𝔤}
     (hv : v ∈ adjointHodgeComponent h (-1) 1) (hw : w ∈ adjointHodgeComponent h (-1) 1) :
     ⁅v, w⁆ = 0 := by
   simpa [(hasShimuraAdjointHodgeTypes_iff h).1 hh] using lie_mem_adjointHodgeComponent hv hw

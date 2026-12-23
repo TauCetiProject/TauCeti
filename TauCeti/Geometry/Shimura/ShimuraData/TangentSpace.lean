@@ -86,7 +86,8 @@ private theorem apply_mem_of_forall_mem {W : Type*} [AddCommGroup W] [Module ℂ
   exact this Submodule.mem_top
 
 /-- Under SV1 the square of `Ad h(e^{πi/4})` is `-1` modulo the centralizing subalgebra. -/
-theorem adjointRealAction_eighthRootPoint_sq_add_mem (hh : HasShimuraAdjointHodgeTypes h) (X : 𝔤) :
+theorem adjointRealAction_eighthRootPoint_apply_apply_add_mem_centralizerLieSubalgebra
+    (hh : HasShimuraAdjointHodgeTypes h) (X : 𝔤) :
     adjointRealAction h eighthRootPoint (adjointRealAction h eighthRootPoint X) + X ∈
       centralizerLieSubalgebra h := by
   let T := (adjointRealAction h eighthRootPoint).baseChange ℂ
@@ -116,7 +117,7 @@ noncomputable def almostComplexStructure (hh : HasShimuraAdjointHodgeTypes h) :
     | _ X =>
       rw [Submodule.mapQ_apply, Submodule.mapQ_apply, eq_neg_iff_add_eq_zero,
         ← Submodule.Quotient.mk_add, Submodule.Quotient.mk_eq_zero]
-      exact hh.adjointRealAction_eighthRootPoint_sq_add_mem X
+      exact hh.adjointRealAction_eighthRootPoint_apply_apply_add_mem_centralizerLieSubalgebra X
 
 /-- The complex structure sends the class of `X` to the class of `Ad h(e^{πi/4}) X`. -/
 @[simp]

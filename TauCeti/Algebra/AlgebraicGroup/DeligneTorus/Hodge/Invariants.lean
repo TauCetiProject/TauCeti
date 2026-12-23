@@ -8,8 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 import TauCeti.Algebra.TensorProduct.Galois
-import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
@@ -50,8 +49,8 @@ theorem baseChange_basePointsRepresentation_of_mem_hodgeComponent
     (z : WithConv (S →ₐ[ℝ] ℝ)) {p q : ℤ} {v : ℂ ⊗[ℝ] V} (hv : v ∈ hodgeComponent V p q) :
     (Comodule.basePointsRepresentation V z).baseChange ℂ v =
       ((realPointsMulEquiv z ^ (-p) * star (realPointsMulEquiv z) ^ (-q) : ℂˣ) : ℂ) • v := by
-  rw [← endOfPoint_real_of_mem_hodgeComponent z hv]
-  rw [← Comodule.endOfPoint_mapValue_algebraOfId, AlgHom.mapValue_apply, ofConv_toConv]
+  rw [← endOfPoint_real_of_mem_hodgeComponent z hv, ← Comodule.endOfPoint_mapValue_algebraOfId,
+    AlgHom.mapValue_apply, ofConv_toConv]
 
 /-- The characters `z ↦ z ^ (-p) * conj z ^ (-q)` of `S(ℝ) = ℂˣ` are pairwise distinct. -/
 private theorem realCharacter_injective :
@@ -61,22 +60,12 @@ private theorem realCharacter_injective :
   have key (u : ℂˣ) : (u : ℂ) ^ (-p) * star (u : ℂ) ^ (-q) =
       (u : ℂ) ^ (-p') * star (u : ℂ) ^ (-q') := by
     simpa using congrFun h (realPointsMulEquiv.symm u)
-  -- The point `2` determines `p + q`.
-  have hsum : p + q = p' + q' := by
-    have h2 := congrArg (‖·‖) (key (Units.mk0 2 two_ne_zero))
-    simp only [Units.val_mk0, star_ofNat, ← zpow_add₀ (two_ne_zero' ℂ), norm_zpow,
-      Complex.norm_ofNat] at h2
-    have := zpow_right_injective₀ two_pos (by norm_num) h2
-    omega
-  -- The unit circle determines `q - p`.
-  have hdiff : q - p = q' - p' := injective_exp_intCast_mul_mul_I <| funext fun θ ↦ by
-    have hz : Complex.exp (θ * Complex.I) ∈ Metric.sphere (0 : ℂ) 1 :=
-      mem_sphere_zero_iff_norm.2 (Complex.norm_exp_ofReal_mul_I θ)
-    have hθ := key (Units.mk0 (Complex.exp (θ * Complex.I)) (Complex.exp_ne_zero _))
-    rw [Units.val_mk0, ← starRingEnd_apply, ← map_zpow₀, ← map_zpow₀,
-      Complex.zpow_mul_conj_zpow_of_mem_sphere hz, Complex.zpow_mul_conj_zpow_of_mem_sphere hz,
-      neg_sub_neg, neg_sub_neg] at hθ
-    simpa only [mul_assoc, Complex.exp_intCast_mul] using hθ
+  have hchar : complexUnitsCharacter ((-p + -q : ℤ) : ℂ) (-p - -q) =
+      complexUnitsCharacter ((-p' + -q' : ℤ) : ℂ) (-p' - -q') :=
+    ContinuousMonoidHom.ext fun u ↦ Units.ext <| by
+      simpa only [coe_complexUnitsCharacter_intCast, starRingEnd_apply] using key u
+  obtain ⟨hsum, hdiff⟩ := complexUnitsCharacter_inj.1 hchar
+  have hsum : -p + -q = -p' + -q' := by exact_mod_cast hsum
   exact Prod.ext (by dsimp; omega) (by dsimp; omega)
 
 /-- **A real vector is fixed by `S(ℝ)` exactly when it has Hodge type `(0,0)`.** -/
@@ -106,7 +95,7 @@ theorem baseChange_invariants_basePointsRepresentation :
   rw [hcomap]
   refine Submodule.baseChange_comap_eq_of_forall_map_mem _ fun σ u hu ↦ ?_
   rcases Complex.real_algHom_eq_id_or_conj σ with hσ | hσ
-  · obtain rfl : σ = 1 := AlgEquiv.coe_toAlgHom_injective hσ
+  · obtain rfl : σ = 1 := AlgEquiv.ext fun x ↦ by simpa using AlgHom.congr_fun hσ x
     rwa [AlgEquiv.one_toLinearMap, Module.End.one_eq_id, TensorProduct.map_id, LinearMap.id_apply]
   · obtain rfl : σ = Complex.conjAe := AlgEquiv.coe_toAlgHom_injective hσ
     simpa only [Hodge.complexificationConjugation_toEquiv_apply, coe_tmulConj,
