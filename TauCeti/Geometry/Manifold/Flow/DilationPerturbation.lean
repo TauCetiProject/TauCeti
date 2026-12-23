@@ -46,9 +46,13 @@ linearized return map for every transverse section is therefore rescaled by `exp
 the one at time `T₀` (`TauCeti.returnDerivative_natCast_mul`), so the `m`-fold cover of the orbit
 of `v + a • W` is nondegenerate when `(exp a • DP)ᵐ` has no eigenvalue `1`, for `DP` the linearized
 return map of `v`. By `Module.End.countable_setOf_exists_hasEigenvalue_one_pow_smul` this fails
-for only countably many `a` (`TauCeti.exists_contMDiff_countable_setOf_hasEigenvalue_one_pow`). The
-resonant case is included: for `DP = -1` the orbit itself is nondegenerate but its double cover is
-not, while the rescalings `exp a • DP` with `a ≠ 0` have no power with the eigenvalue `1`.
+for only countably many `a` (`TauCeti.exists_contMDiff_countable_setOf_hasEigenvalue_one_pow`).
+
+For example, suppose the normal return derivative on a positive-dimensional transverse section
+is `-1`. Then `DP` kills the flow direction and acts by `-1` on the tangent space of the section.
+The orbit is nondegenerate, but its double cover is degenerate since `(DP)²` fixes every
+vector tangent to the section at `p`. For `a ≠ 0`, no positive power of `exp a • DP` has the
+eigenvalue `1`.
 
 ## Main results
 

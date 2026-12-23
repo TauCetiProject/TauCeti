@@ -23,10 +23,12 @@ the Kupka–Smale theorem for nondegenerate closed orbits. It then treats finite
 orbits at once, and all the closed orbits of bounded period through a compact set.
 
 Nondegeneracy of a closed orbit, the absence of the eigenvalue `1` from its linearized return map,
-does not pass to its covers: for the linearized return map `-1`, the orbit is nondegenerate but its
-double cover is not. Neither does making the orbit through `p` nondegenerate control the closed
-orbits near it of period near a multiple of `T₀`, which need not be covers of nearby orbits. The
-argument therefore treats every iterate at once.
+need not pass to its covers. For example, suppose the normal return derivative on a
+positive-dimensional transverse section is `-1`. The orbit is nondegenerate, but its double
+cover is degenerate since the normal return derivative squares to the identity. Making the orbit
+through `p` nondegenerate also need not rule out degenerate closed orbits near `p` of period near
+a multiple of `T₀`. Such orbits need not be covers of nearby orbits. The argument therefore treats
+every iterate at once.
 
 **Returns of a point of least period.** If `p` returns to itself at time `T₀ > 0` and not before,
 its returns to itself at positive times are at the multiples `k T₀`, `k ≠ 0`
