@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Alternating.Basic
 public import TauCeti.Algebra.Quaternion.Discriminant
 -- `QuaternionAlgebra.reducedTrace_eq_of_algEquiv`, used for the invariance under algebra
 -- equivalences.
 import TauCeti.Algebra.Quaternion.AlgEquiv
 -- `Matrix.det_succ_eq_mul_det_submatrix_of_column_zero`, used to expand a determinant.
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+-- `MultilinearMap.map_mem_span_image_pi`, used to pass from a set to its span.
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # The alternating cubic form of a quaternion algebra
@@ -32,12 +35,15 @@ discriminant. Algebra equivalences of quaternion algebras preserve `m` once `2` 
 ## Main definitions
 
 * `QuaternionAlgebra.cubicForm`: the trilinear form `(x, y, z) ↦ trd ((x y - y x) z)`.
+* `QuaternionAlgebra.cubicFormAlternating`: the cubic form as an alternating map on triples.
 
 ## Main results
 
 * `QuaternionAlgebra.cubicForm_self_left`, `QuaternionAlgebra.cubicForm_self_right`: the form is
   alternating, with `QuaternionAlgebra.cubicForm_swap_left` and
-  `QuaternionAlgebra.cubicForm_swap_right` as the corresponding sign changes.
+  `QuaternionAlgebra.cubicForm_swap_right` as the corresponding sign changes, and
+  `QuaternionAlgebra.cubicForm_self_left_right`, `QuaternionAlgebra.cubicForm_swap_left_right` for
+  the first and last arguments.
 * `QuaternionAlgebra.cubicForm_coe_left`, `QuaternionAlgebra.cubicForm_coe_middle`,
   `QuaternionAlgebra.cubicForm_coe_right`: it vanishes on scalars.
 * `QuaternionAlgebra.cubicForm_eq_det`: `m(x, y, z) = -c₃ (c₂² + 4 c₁) det (x, y, z)` in the
@@ -47,8 +53,11 @@ discriminant. Algebra equivalences of quaternion algebras preserve `m` once `2` 
 * `QuaternionAlgebra.cubicForm_sum_smul`: the change of family formula: for a quadruple `v`
   beginning with `1`, the cubic form of combinations of `v` is a determinant times
   `m(v 1, v 2, v 3)`.
+* `QuaternionAlgebra.cubicForm_mem_of_mem_span`: a submodule containing the cubic forms of the
+  triples from a set contains those of the triples from its span.
 * `QuaternionAlgebra.discr_eq_neg_cubicForm_sq`: the discriminant of `1, x, y, z` is
-  `-m(x, y, z)²`.
+  `-m(x, y, z)²`, and `QuaternionAlgebra.cubicForm_eq_or_eq_neg_of_discr_one_cons_eq`: a relation
+  `disc (1, x, y, z) = c² disc (1, u, v, w)` gives `m(x, y, z) = ± c m(u, v, w)`.
 * `QuaternionAlgebra.cubicForm_algEquiv`: algebra equivalences preserve the form.
 
 ## References
@@ -102,6 +111,16 @@ theorem cubicForm_swap_right (x y z : ℍ[R,c₁,c₂,c₃]) :
   simp only [map_add, LinearMap.add_apply, cubicForm_self_right, zero_add, add_zero] at h
   exact eq_neg_of_add_eq_zero_left h
 
+/-- The cubic form vanishes when its first and last arguments agree. -/
+@[simp]
+theorem cubicForm_self_left_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm c₁ c₂ c₃ x y x = 0 := by
+  rw [cubicForm_swap_right, cubicForm_self_left, neg_zero]
+
+/-- Exchanging the first and last arguments of the cubic form changes its sign. -/
+theorem cubicForm_swap_left_right (x y z : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm c₁ c₂ c₃ z y x = -cubicForm c₁ c₂ c₃ x y z := by
+  rw [cubicForm_swap_left, cubicForm_swap_right, cubicForm_swap_left, neg_neg]
+
 /-- The cubic form vanishes when its first argument is a scalar. -/
 @[simp]
 theorem cubicForm_coe_left (r : R) (y z : ℍ[R,c₁,c₂,c₃]) :
@@ -135,6 +154,31 @@ theorem cubicForm_one_middle (x z : ℍ[R,c₁,c₂,c₃]) : cubicForm c₁ c₂
 @[simp]
 theorem cubicForm_one_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm c₁ c₂ c₃ x y 1 = 0 := by
   simpa using cubicForm_coe_right (c₁ := c₁) (c₂ := c₂) (c₃ := c₃) 1 x y
+
+variable (c₁ c₂ c₃) in
+/-- The cubic form as an alternating trilinear map: `QuaternionAlgebra.cubicForm` applied to the
+three entries of a triple. -/
+def cubicFormAlternating : ℍ[R,c₁,c₂,c₃] [⋀^Fin 3]→ₗ[R] R where
+  __ := MultilinearMap.mk' (fun v : Fin 3 → ℍ[R,c₁,c₂,c₃] => cubicForm c₁ c₂ c₃ (v 0) (v 1) (v 2))
+    (fun v i x y => by fin_cases i <;> simp) fun v i c x => by fin_cases i <;> simp
+  map_eq_zero_of_eq' v i j h hij := by fin_cases i <;> fin_cases j <;> simp_all
+
+@[simp]
+theorem cubicFormAlternating_apply (v : Fin 3 → ℍ[R,c₁,c₂,c₃]) :
+    cubicFormAlternating c₁ c₂ c₃ v = cubicForm c₁ c₂ c₃ (v 0) (v 1) (v 2) := (rfl)
+
+/-- The cubic forms of triples from the span of `s` lie in any submodule containing the cubic forms
+of triples from `s`. -/
+theorem cubicForm_mem_of_mem_span {S : Type*} [CommSemiring S] [Algebra S R]
+    {s : Set ℍ[R,c₁,c₂,c₃]} {N : Submodule S R}
+    (h : ∀ x ∈ s, ∀ y ∈ s, ∀ z ∈ s, cubicForm c₁ c₂ c₃ x y z ∈ N) {x y z : ℍ[R,c₁,c₂,c₃]}
+    (hx : x ∈ Submodule.span S s) (hy : y ∈ Submodule.span S s) (hz : z ∈ Submodule.span S s) :
+    cubicForm c₁ c₂ c₃ x y z ∈ N := by
+  refine Submodule.span_le.2 ?_
+    (((cubicFormAlternating c₁ c₂ c₃).toMultilinearMap.restrictScalars S).map_mem_span_image_pi
+      (fun _ => s) (m := ![x, y, z]) fun i => by fin_cases i <;> assumption)
+  rintro _ ⟨v, hv, rfl⟩
+  exact h _ (hv 0 trivial) _ (hv 1 trivial) _ (hv 2 trivial)
 
 /-- **The cubic form is a determinant.** In the coordinates along `i, j, k`,
 `m(x, y, z) = -c₃ (c₂² + 4 c₁) det (x, y, z)`. -/
@@ -200,6 +244,16 @@ theorem discr_eq_neg_cubicForm_sq (v : Fin 4 → ℍ[R,c₁,c₂,c₃]) (h0 : v 
   rw [hv, discr_sum_smul, discr_basisOneIJK, ← hv, cubicForm_eq_det, Algebra.algebraMap_self,
     RingHom.id_apply, hP]
   ring
+
+/-- If `disc (1, x, y, z) = c² disc (1, u, v, w)` in a ring without zero divisors, then
+`m(x, y, z) = ± c m(u, v, w)`. -/
+theorem cubicForm_eq_or_eq_neg_of_discr_one_cons_eq [NoZeroDivisors R] {c : R}
+    {x y z u v w : ℍ[R,c₁,c₂,c₃]} (h : discr ![1, x, y, z] = c ^ 2 * discr ![1, u, v, w]) :
+    cubicForm c₁ c₂ c₃ x y z = c * cubicForm c₁ c₂ c₃ u v w ∨
+      cubicForm c₁ c₂ c₃ x y z = -(c * cubicForm c₁ c₂ c₃ u v w) := by
+  rw [discr_eq_neg_cubicForm_sq _ rfl, discr_eq_neg_cubicForm_sq _ rfl, mul_neg, neg_inj,
+    ← mul_pow] at h
+  exact sq_eq_sq_iff_eq_or_eq_neg.1 h
 
 /-- **Algebra equivalences preserve the cubic form**, once `2` is regular. -/
 theorem cubicForm_algEquiv {d₁ d₂ d₃ : R} (h2 : IsRegular (2 : R))

@@ -61,10 +61,9 @@ private theorem exists_pos_forall_mul_form_coroot (T : D.ToralForm) (β : hD.toR
     refine ⟨d, hd, fun y => ?_⟩
     have hco : hD.toRootPairing.coroot (hD.toRootPairing.reflectionPerm (hD.baseIdx i) β) =
         D.coreflection i (hD.toRootPairing.coroot β) := by
-      rw [RootPairing.coroot_reflectionPerm]
-      simp [RootPairing.coreflection_apply, RootPairing.root', coreflection_apply]
+      rw [RootPairing.coroot_reflectionPerm, hD.toRootPairing_coreflection_baseIdx]
     rw [hco, T.form_coreflection_left, h, RootPairing.root_reflectionPerm]
-    simp [RootPairing.reflection_apply, RootPairing.coroot', coreflection_apply, mul_comm]
+    simp [reflection_apply, coreflection_apply, mul_comm]
 
 /-- **The symmetrizer of a datum of finite type extends to its roots**: there are positive integers
 `d_β`, one for each root, with `d_β ⟨γ, β^∨⟩ = d_γ ⟨β, γ^∨⟩`, whose values at the simple roots `αᵢ`
@@ -90,11 +89,7 @@ theorem exists_isSymmetrizer :
     have h₂ : (d (hD.baseIdx i) : ℤ) * T.form (D.coroot i) (D.coroot i) =
         T.scale * D.pairing (D.root i) (D.coroot i) := by
       simpa using h (hD.baseIdx i) (D.coroot i)
-    have h₀ : T.form (D.coroot i) (D.coroot i) ≠ 0 := by
-      intro h₀
-      rw [h₀, mul_zero, D.pairing_root_coroot_self] at h₁
-      exact mul_ne_zero hN two_ne_zero h₁.symm
-    exact_mod_cast mul_right_cancel₀ h₀ (h₂.trans h₁.symm)
+    exact_mod_cast mul_right_cancel₀ (T.form_coroot_self_ne_zero i) (h₂.trans h₁.symm)
 
 end IsFiniteType
 

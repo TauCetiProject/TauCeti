@@ -38,12 +38,12 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
 
 ## Main results
 
-* `TauCeti.CartanDatum.bichar_degreeTorus_left`, `TauCeti.CartanDatum.bichar_degreeTorus_right`:
-  the values `u^⟨αᵢ, y⟩` of any bicharacter at the `dᵢhᵢ` determine its values at
-  `κ(ν) = Σ νᵢ dᵢhᵢ`.
 * `TauCeti.CartanDatum.ToralForm.symmetrizer_mul_form_coroot`,
   `TauCeti.CartanDatum.ToralForm.symmetrizer_mul_form_coroot_right`:
   `dᵢ B(hᵢ, y) = dᵢ B(y, hᵢ) = N⟨αᵢ, y⟩`.
+* `TauCeti.CartanDatum.bichar_degreeTorus_left`, `TauCeti.CartanDatum.bichar_degreeTorus_right`:
+  the values `u^⟨αᵢ, y⟩` of any bicharacter at the `dᵢhᵢ` determine its values at
+  `κ(ν) = Σ νᵢ dᵢhᵢ`.
 * `TauCeti.CartanDatum.ToralForm.form_coreflection_left`: the simple coreflections are self-adjoint
   for `B`.
 * `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_left`,
@@ -168,6 +168,19 @@ theorem symmetrizer_mul_form_coroot (i : ι) (y : Y) :
 theorem symmetrizer_mul_form_coroot_right (i : ι) (y : Y) :
     (D.symmetrizer i : ℤ) * T.form y (D.coroot i) = T.scale * D.pairing (D.root i) y := by
   rw [← T.isSymm.eq, T.symmetrizer_mul_form_coroot]
+
+/-- The norm of a simple coroot: `dᵢ B(hᵢ, hᵢ) = 2N`. -/
+theorem symmetrizer_mul_form_coroot_self (i : ι) :
+    (D.symmetrizer i : ℤ) * T.form (D.coroot i) (D.coroot i) = 2 * T.scale := by
+  rw [T.symmetrizer_mul_form_coroot, D.pairing_root_coroot_self, mul_comm]
+
+/-- Every simple coroot is non-isotropic for a toral form. -/
+theorem form_coroot_self_ne_zero (i : ι) : T.form (D.coroot i) (D.coroot i) ≠ 0 := by
+  have h := T.symmetrizer_mul_form_coroot_self i
+  have hN := T.scale_pos
+  rintro h0
+  rw [h0, mul_zero] at h
+  omega
 
 /-- The simple coreflections are self-adjoint for a toral form: `B(sᵢ y, z) = B(y, sᵢ z)`. -/
 theorem form_coreflection_left (i : ι) (y z : Y) :
