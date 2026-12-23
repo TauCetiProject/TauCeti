@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.AlgebraicGeometry.Frobenius.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Frobenius-inverted Witt vectors do not see nilpotents
@@ -116,7 +117,7 @@ theorem isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_iff (hX : (p : Γ(
     IsIso (J.subschemeι.frobeniusInvertedWittVectorSheafMap p) ↔
       ∀ U : X.affineOpens, ∃ c : ℕ, ∀ a ∈ J.ideal U, a ^ p ^ c = 0 := by
   refine ⟨fun _ U ↦ ?_, fun h ↦ TopCat.Sheaf.isIso_iff_isIso_basis
-    (B := fun U : X.affineOpens ↦ U.val) (by rw [Subtype.range_coe]; exact X.isBasis_affineOpens)
+    (B := fun U : X.affineOpens ↦ U.val) X.isBasis_range_affineOpens
     fun U ↦ (isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_app_iff p hX J
       ⟨U.val, U.property⟩).2 (h U)⟩
   have : IsIso ((sheafToPresheaf _ _).map (J.subschemeι.frobeniusInvertedWittVectorSheafMap p)) :=

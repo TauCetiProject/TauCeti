@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Bernstein
+public import TauCeti.Analysis.Normed.Operator.SNumbers.IndexLaws
+import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Module.Submodule.FlatVector
 
 /-!
 # Bernstein numbers of the identities between `ℓ₂^N` and `ℓ∞^N`
+
+This file also shows that the Bernstein numbers obey neither index law.
 
 For a finite index type `ι` with `N` elements, over `ℝ` or `ℂ`, the Bernstein numbers of the
 coordinate identities between the Euclidean space `ℓ₂^N = EuclideanSpace 𝕜 ι` and the sup-normed
@@ -26,7 +30,13 @@ for every index `n`. For `n ≥ N` the Bernstein numbers vanish, since no subspa
 
 The two identities compose to the identity of `ℓ₂^N`, whose Bernstein numbers are `1` below `N`.
 The product of the two bounds is `√N / (n + 1)`, which is less than `1` for `N = 3` and `n = 1`.
-These estimates are what show that the Bernstein numbers are neither multiplicative nor additive.
+Hence the Bernstein numbers are not multiplicative: `b₂(S ∘ T) ≤ b₁(S) b₁(T)` fails for
+`T = id : ℓ₂³ → ℓ∞³` and `S = id : ℓ∞³ → ℓ₂³` (`TauCeti.SNumbers.not_isMultiplicative_bernstein`).
+They are not additive either (`TauCeti.SNumbers.not_isAdditive_bernstein`): on `ℓ₂⁷¹ × ℓ∞⁷¹` with
+the maximum norm, `S (x, y) = (0, x)` and `T (x, y) = (y / 9, 0)` have `b₃₅(S) ≤ 1/6` and
+`b₃₅(T) ≤ √71/54 < 1/6` by the two bounds and the ideal inequality, while `S + T` is `1/3` times
+the identity on the `71`-dimensional subspace `{(x, 3x)}`, so `b₇₀(S + T) ≥ 1/3`. So the Bernstein
+numbers form a strict s-number sequence that is neither additive nor multiplicative.
 
 For the first bound, every subspace `M` of dimension `n + 1` contains a vector `x` whose
 coordinates have modulus at most `1`, at least `n + 1` of them exactly `1`
@@ -43,7 +53,7 @@ coordinates have modulus at most `1`, at least `n + 1` of them exactly `1`
   for the failure of additivity and multiplicativity.
 * M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,
   `Examples/IdentityL2Linfty.lean` and its blueprint (proof of Theorem 3.4): an earlier Lean
-  formalization of these two estimates.
+  formalization of these two estimates and of the two counterexamples.
 -/
 
 public section
@@ -169,3 +179,110 @@ theorem bernsteinNumber_id_piLp_top_two_le (n : ℕ) :
   exact (Real.le_sqrt d.coe_nonneg (by positivity)).mpr <| (le_div_iff₀ (by positivity)).mpr hd
 
 end ContinuousLinearMap
+
+/-! ### The Bernstein numbers are neither multiplicative nor additive -/
+
+universe u
+
+namespace TauCeti.SNumbers
+
+open ContinuousLinearMap
+
+variable {𝕜 : Type u} [RCLike 𝕜]
+
+/-- **The Bernstein numbers are not multiplicative.** For `T = id : ℓ₂³ → ℓ∞³` and
+`S = id : ℓ∞³ → ℓ₂³`, the composite `S ∘ T` is the identity of `ℓ₂³`, so `b₂(S ∘ T) = 1`, while
+`b₁(S) b₁(T) ≤ √(3/2) · (1/√2) = √3/2 < 1`. -/
+theorem not_isMultiplicative_bernstein : ¬ IsMultiplicative (bernstein (𝕜 := 𝕜)) := by
+  intro h
+  set T := ((PiLp.continuousLinearEquiv 2 𝕜 (fun _ : Fin 3 ↦ 𝕜)).trans
+    (PiLp.continuousLinearEquiv ∞ 𝕜 (fun _ : Fin 3 ↦ 𝕜)).symm).toContinuousLinearMap
+  set S := ((PiLp.continuousLinearEquiv ∞ 𝕜 (fun _ : Fin 3 ↦ 𝕜)).trans
+    (PiLp.continuousLinearEquiv 2 𝕜 (fun _ : Fin 3 ↦ 𝕜)).symm).toContinuousLinearMap
+  have hST : S ∘L T = ContinuousLinearMap.id 𝕜 (EuclideanSpace 𝕜 (Fin 3)) := by
+    ext x i
+    simp [S, T]
+  have h2 : (S ∘L T).bernsteinNumber 2 = 1 := by
+    rw [hST]
+    refine bernsteinNumber_id ?_
+    rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
+    exact_mod_cast (by norm_num : 2 < 3)
+  have hmul := h.comp_add_le_mul S T 1 1
+  simp only [bernstein_apply, Nat.reduceAdd, h2] at hmul
+  have hS : (S.bernsteinNumber 1 : ℝ) ≤ √3 / √2 :=
+    (bernsteinNumber_id_piLp_top_two_le (𝕜 := 𝕜) (ι := Fin 3) 1).trans_eq (by norm_num)
+  have hT : (T.bernsteinNumber 1 : ℝ) ≤ (√2)⁻¹ :=
+    (bernsteinNumber_id_piLp_two_top_le (𝕜 := 𝕜) (ι := Fin 3) 1).trans_eq (by norm_num)
+  have h1 : (1 : ℝ) ≤ S.bernsteinNumber 1 * T.bernsteinNumber 1 := by exact_mod_cast hmul
+  -- `b₁(S) b₁(T) ≤ √3 / √2 · (√2)⁻¹ = √3 / 2 < 1`.
+  grw [hS, hT] at h1
+  have hval : √3 / √2 * (√2)⁻¹ = √3 / 2 := by
+    rw [div_eq_mul_inv, mul_assoc, ← mul_inv, Real.mul_self_sqrt zero_le_two, div_eq_mul_inv]
+  have h3 : √3 < 2 := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+  linarith
+
+/-- If `K ∘ J = id_E` and `E` has rank `n + 1`, then on `E × F` the operator
+`(x, y) ↦ (K (y / 9), J x)` is `1/3` times the identity on the graph `{(x, 3 J x)}` of `3 J`,
+so its `n`-th Bernstein number is at least `1/3`. -/
+private theorem inv_three_le_bernsteinNumber_add {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] (J : E →L[𝕜] F) (K : F →L[𝕜] E)
+    (hKJ : ∀ x, K (J x) = x) {n : ℕ} (hE : Module.rank 𝕜 E = n + 1) :
+    (3 : ℝ≥0)⁻¹ ≤ (inr 𝕜 E F ∘L J ∘L fst 𝕜 E F +
+      inl 𝕜 E F ∘L K ∘L ((9 : 𝕜)⁻¹ • snd 𝕜 E F)).bernsteinNumber n := by
+  let g := (ContinuousLinearMap.id 𝕜 E).prod ((3 : 𝕜) • J)
+  have hg : Function.Injective g := fun x y hxy ↦ congrArg Prod.fst hxy
+  have hgx (x : E) : (inr 𝕜 E F ∘L J ∘L fst 𝕜 E F +
+      inl 𝕜 E F ∘L K ∘L ((9 : 𝕜)⁻¹ • snd 𝕜 E F)) (g x) = (3 : 𝕜)⁻¹ • g x := by
+    ext
+    · norm_num [g, hKJ, smul_smul]
+    · simp [g, smul_smul]
+  have hrank : Module.rank 𝕜 (LinearMap.range (g : E →ₗ[𝕜] E × F)) = n + 1 := by
+    have h := lift_rank_range_of_injective (g : E →ₗ[𝕜] E × F) hg
+    rw [hE, ← Nat.cast_add_one, Cardinal.lift_natCast, Cardinal.lift_eq_natCast_iff] at h
+    exact_mod_cast h
+  refine le_bernsteinNumber_of_rank_eq _ hrank fun v hv ↦ ?_
+  obtain ⟨x, rfl⟩ := hv
+  rw [coe_coe, hgx, nnNorm_smul]
+  simp
+
+/-- **The Bernstein numbers are not additive.** On `ℓ₂⁷¹ × ℓ∞⁷¹` with the maximum norm, let
+`S (x, y) = (0, x)` and `T (x, y) = (y / 9, 0)`. Then `S + T` is `1/3` times the identity on the
+`71`-dimensional subspace `{(x, 3x)}`, so `b₇₀(S + T) ≥ 1/3`, while `b₃₅(S) ≤ 1/6` and
+`b₃₅(T) ≤ √71/54 < 1/6`. -/
+theorem not_isAdditive_bernstein : ¬ IsAdditive (bernstein (𝕜 := 𝕜)) := by
+  intro h
+  set J := ((PiLp.continuousLinearEquiv 2 𝕜 (fun _ : Fin 71 ↦ 𝕜)).trans
+    (PiLp.continuousLinearEquiv ∞ 𝕜 (fun _ : Fin 71 ↦ 𝕜)).symm).toContinuousLinearMap
+  set K := ((PiLp.continuousLinearEquiv ∞ 𝕜 (fun _ : Fin 71 ↦ 𝕜)).trans
+    (PiLp.continuousLinearEquiv 2 𝕜 (fun _ : Fin 71 ↦ 𝕜)).symm).toContinuousLinearMap
+  set E := EuclideanSpace 𝕜 (Fin 71)
+  set F := PiLp ∞ fun _ : Fin 71 ↦ 𝕜
+  -- `b₇₀(S + T) ≥ 1/3`, while additivity bounds it by `b₃₅(S) + b₃₅(T)`.
+  have hlow := inv_three_le_bernsteinNumber_add J K (fun x ↦ by ext i; simp [J, K]) (n := 70) (by
+    rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
+    norm_num)
+  have hadd := h.add_index_le (inr 𝕜 E F ∘L J ∘L fst 𝕜 E F)
+    (inl 𝕜 E F ∘L K ∘L ((9 : 𝕜)⁻¹ • snd 𝕜 E F)) 35 35
+  simp only [bernstein_apply, Nat.reduceAdd] at hadd
+  -- `b₃₅(S) ≤ b₃₅(J) ≤ 1/6` and `b₃₅(T) ≤ b₃₅(K) / 9 ≤ √71/54`, by the ideal inequality.
+  have h36 : √36 = 6 := by
+    rw [show (36 : ℝ) = 6 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  have hJ : (J.bernsteinNumber 35 : ℝ) ≤ 1 / 6 :=
+    (bernsteinNumber_id_piLp_two_top_le (𝕜 := 𝕜) (ι := Fin 71) 35).trans_eq (by norm_num [h36])
+  have hK : (K.bernsteinNumber 35 : ℝ) ≤ √71 / 6 :=
+    (bernsteinNumber_id_piLp_top_two_le (𝕜 := 𝕜) (ι := Fin 71) 35).trans_eq (by norm_num [h36])
+  have hS := NNReal.coe_le_coe.mpr (bernsteinNumber_comp_comp_le (inr 𝕜 E F) J (fst 𝕜 E F) 35)
+  have hT := NNReal.coe_le_coe.mpr
+    (bernsteinNumber_comp_comp_le (inl 𝕜 E F) K ((9 : 𝕜)⁻¹ • snd 𝕜 E F) 35)
+  push_cast at hS hT
+  have h9 : ‖(9 : 𝕜)⁻¹ • snd 𝕜 E F‖ ≤ 9⁻¹ := (norm_smul_le (9 : 𝕜)⁻¹ (snd 𝕜 E F)).trans <| by
+    rw [norm_inv, RCLike.norm_ofNat]
+    exact mul_le_of_le_one_right (by norm_num) (ContinuousLinearMap.norm_snd_le ..)
+  grw [norm_inr_le_one, ContinuousLinearMap.norm_fst_le, hJ] at hS
+  grw [norm_inl_le_one, h9, hK] at hT
+  have h71 : √71 < 9 := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+  have : ((3 : ℝ≥0)⁻¹ : ℝ) ≤ _ := NNReal.coe_le_coe.mpr (hlow.trans hadd)
+  push_cast at this
+  linarith
+
+end TauCeti.SNumbers

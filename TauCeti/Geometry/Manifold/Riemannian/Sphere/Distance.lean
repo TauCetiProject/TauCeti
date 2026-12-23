@@ -256,6 +256,7 @@ theorem riemannianEDist_sphere (hn : n ≠ 0) (x y : sphere (0 : E) 1) :
 
 /-- **Antipodal points are at distance `π`.** In positive dimension, the round distance from a
 point of the unit sphere to its antipode is `π`. -/
+@[simp]
 theorem riemannianEDist_self_neg_sphere (hn : n ≠ 0) (x : sphere (0 : E) 1) :
     Manifold.riemannianEDist (𝓡 n) x (-x) = ENNReal.ofReal Real.pi := by
   rw [riemannianEDist_sphere hn, coe_neg_sphere,

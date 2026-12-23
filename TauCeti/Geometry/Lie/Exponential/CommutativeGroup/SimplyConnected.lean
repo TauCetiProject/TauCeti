@@ -70,11 +70,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-- The Lie algebra is finite-dimensional; a local instance for the rest of this file. -/
-private noncomputable local instance : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-  finiteDimensional_leftInvariantDerivation
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-
 /-- **The exponential of a connected commutative Lie group is a covering map.** It is an open
 continuous surjective homomorphism, hence a quotient map, and its kernel is discrete. -/
 theorem isCoveringMap_lieExp [PreconnectedSpace G] : IsCoveringMap (lieExp (I := I) (G := G)) := by

@@ -42,7 +42,9 @@ transposition of the only two points of a type forming one cycle on each fibre o
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
-(`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_of_eq_iff`), so that two finite families have the same kernel
+exactly when a permutation of the target carries one to the other
+(`Setoid.ker_eq_ker_iff_exists_perm_comp_eq`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -800,6 +802,19 @@ theorem exists_perm_apply_eq_of_eq_iff {ι β γ : Type*} [Finite ι] (c : β �
   choose τ hτ using hfiber
   refine ⟨Equiv.ofFiberEquiv τ, Equiv.ofFiberEquiv_map τ, fun i => ?_⟩
   exact (hτ (c (a i)) ⟨⟨a i, i, rfl⟩, rfl⟩).trans (hg i)
+
+/-- Two finite families have the same kernel, that is the same pattern of equal entries, exactly
+when some permutation of the target carries one to the other. -/
+theorem _root_.Setoid.ker_eq_ker_iff_exists_perm_comp_eq {ι β : Type*} [Finite ι] {a b : ι → β} :
+    Setoid.ker a = Setoid.ker b ↔ ∃ σ : Equiv.Perm β, σ ∘ a = b := by
+  constructor
+  · intro h
+    obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : β ↦ ()) (a := a) (b := b)
+      (fun i j ↦ by rw [← Setoid.ker_def, h, Setoid.ker_def]) fun _ ↦ rfl
+    exact ⟨σ, funext hσ⟩
+  · rintro ⟨σ, rfl⟩
+    ext i j
+    simp [Setoid.ker_def]
 
 /-- A signed permutation sum vanishes if its summand is invariant under a fixed transposition.
 This pairs each ordering with its translate by that odd involution. -/

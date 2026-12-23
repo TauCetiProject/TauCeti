@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.Cohomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.Homology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.TwistedGroupHomology
+import TauCeti.AlgebraicTopology.Cohomology.Twisted.ConstantNaturality
+import TauCeti.AlgebraicTopology.Cohomology.Twisted.TrivialRepresentation
 
 /-!
 # Local coefficients in a trivial representation
@@ -26,6 +29,11 @@ complex and `V = k` this is `TauCeti.IsAspherical.singularHomologyIsoGroupHomolo
 (`TauCeti.IsAspherical.twistedHomologyIsoGroupHomology_trivial_hom`). So the comparison with local
 coefficients specialises to the comparison with trivial coefficients, as in Hatcher's Example 3H.1:
 homology with coefficients in a trivial module is ordinary homology.
+
+For cohomology with values in `N`, the comparison with group cohomology for the trivial
+representation on `k` takes values in `Hⁿ(G, Homₖ(k, N))`. Evaluation at one identifies this
+with `Hⁿ(G, N)`. Under this identification the twisted comparison agrees with the ordinary
+cohomology comparison in every degree.
 
 The key step is an identity of local systems on `X`: the identification of `L_V` with the pullback
 along `c` of the local system of `V` on Milnor's classifying space
@@ -47,6 +55,11 @@ countable join.
   trivial representation on `V` is the comparison of singular homology with coefficients in `V`.
 * `TauCeti.IsAspherical.twistedHomologyIsoGroupHomology_trivial_hom`: for a Hausdorff CW complex
   and `V = k`, it is `TauCeti.IsAspherical.singularHomologyIsoGroupHomology`.
+* `TauCeti.IsAspherical.twistedCohomologyIsoGroupCohomology_trivial_inv_eq`: the inverse
+  comparison for the trivial representation is computed by pullback from Milnor's model.
+* `TauCeti.IsAspherical.twistedCohomologyIsoGroupCohomology_trivial_inv` and
+  `TauCeti.IsAspherical.twistedCohomologyIsoGroupCohomology_trivial_hom`: on a Hausdorff CW
+  complex both directions agree with the ordinary comparison.
 
 ## References
 
@@ -163,6 +176,8 @@ theorem twistedHomologyIsoGroupHomology_trivial_hom_eq (n : ℕ) :
       ((isQuotientCoveringMap_classifyingSpaceProj G).associatedLocalSystemTrivialIso k V).inv n))
         _).symm
 
+section
+
 variable [T2Space X] [Topology.CWComplex (Set.univ : Set X)]
 
 /-- **The comparison with local coefficients recovers the comparison with trivial coefficients.**
@@ -185,6 +200,79 @@ theorem twistedHomologyIsoGroupHomology_trivial_hom (n : ℕ) :
   -- `singularChains k` is the abbreviation for the singular chain complex functor evaluated at
   -- `ModuleCat.of k k`, so the two maps induced by `c` agree.
   rfl
+
+end
+
+section Cohomology
+
+variable (N : Type u) [AddCommGroup N] [Module k N]
+
+/-- For any pointed comparison map inducing `Ψ`, the inverse comparison for the trivial
+representation on `k`, read in ordinary cohomology with values in `N`, is evaluation at one
+followed by the inverse ordinary comparison on Milnor's model and pullback along the map. -/
+theorem twistedCohomologyIsoGroupCohomology_trivial_inv_eq (n : ℕ) :
+    (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ (Rep.trivial k G k) N n).inv ≫
+        twistedCohomologyCoefficientMap k (ModuleCat.of k N)
+          (ofRepresentationIsoConstantOfIsTrivial (X := TopCat.of X) x
+            ((Rep.trivial k G k).ρ.comp Ψ.toMonoidHom)).inv n ≫
+        (twistedCohomologyConstantIso k (ModuleCat.of k N) (TopCat.of X) (ModuleCat.of k k) n).hom =
+      groupCohomology.map (MonoidHom.id G)
+          (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).hom n ≫
+        (classifyingSpaceSingularCohomologyIsoGroupCohomology k G N n).inv ≫
+        TopCat.singularCohomologyMap (TopCat.ofHom c) n := by
+  rw [twistedCohomologyIsoGroupCohomology_inv,
+    ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_trivial]
+  -- The two identifications of the local system on X cancel.
+  rw [Category.assoc, Category.assoc, ← twistedCohomologyCoefficientMap_comp_assoc,
+    Iso.inv_hom_id_assoc, twistedCohomologyCoefficientMap_comp_assoc]
+  -- Move the remaining change of coefficients across pullback along c.
+  have hmap := twistedCohomologyMap_naturality k (ModuleCat.of k N) (TopCat.ofHom c)
+    (IsQuotientCoveringMap.associatedLocalSystemTrivialIso (E := TopCat.of (universalGSpace G))
+      (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+      (isQuotientCoveringMap_classifyingSpaceProj G) k k).inv n
+  have hconst := twistedCohomologyConstantIso_hom_space_naturality k (ModuleCat.of k N)
+    (TopCat.ofHom (X := TopCat.of X) (Y := TopCat.of (classifyingSpace G)) c) (ModuleCat.of k k) n
+  simp only [TopCat.hom_ofHom] at hmap hconst
+  rw [← reassoc_of% hmap, hconst,
+    classifyingSpaceTwistedCohomologyIsoGroupCohomology_def,
+    classifyingSpaceSingularCohomologyIsoGroupCohomology_def,
+    IsQuotientCoveringMap.twistedCohomologyIsoGroupCohomology_trivial_inv_assoc]
+
+variable [T2Space X] [Topology.CWComplex (Set.univ : Set X)]
+
+/-- For the trivial representation on `k`, the inverse twisted comparison with values in `N`
+agrees with the inverse ordinary comparison after identifying the local system with the
+constant system and evaluating `Homₖ(k, N)` at one. The equality holds for any pointed
+comparison map inducing `Ψ`. -/
+@[reassoc]
+theorem twistedCohomologyIsoGroupCohomology_trivial_inv (n : ℕ) :
+    (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ (Rep.trivial k G k) N n).inv ≫
+        twistedCohomologyCoefficientMap k (ModuleCat.of k N)
+          (ofRepresentationIsoConstantOfIsTrivial (X := TopCat.of X) x
+            ((Rep.trivial k G k).ρ.comp Ψ.toMonoidHom)).inv n ≫
+        (twistedCohomologyConstantIso k (ModuleCat.of k N) (TopCat.of X) (ModuleCat.of k k) n).hom =
+      groupCohomology.map (MonoidHom.id G)
+          (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).hom n ≫
+        (hX.singularCohomologyIsoGroupCohomology Ψ k N n).inv := by
+  rw [twistedCohomologyIsoGroupCohomology_trivial_inv_eq,
+    hX.singularCohomologyIsoGroupCohomology_inv_eq Ψ k N n hc hcΨ]
+
+/-- The twisted comparison for the trivial representation on `k` followed by evaluation at
+one is the comparison with ordinary coefficients in `N` via the constant system. -/
+@[reassoc]
+theorem twistedCohomologyIsoGroupCohomology_trivial_hom (n : ℕ) :
+    (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ (Rep.trivial k G k) N n).hom ≫
+        groupCohomology.map (MonoidHom.id G)
+          (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).hom n =
+      twistedCohomologyCoefficientMap k (ModuleCat.of k N)
+          (ofRepresentationIsoConstantOfIsTrivial (X := TopCat.of X) x
+            ((Rep.trivial k G k).ρ.comp Ψ.toMonoidHom)).inv n ≫
+        (twistedCohomologyConstantIso k (ModuleCat.of k N) (TopCat.of X) (ModuleCat.of k k) n).hom ≫
+        (hX.singularCohomologyIsoGroupCohomology Ψ k N n).hom := by
+  rw [← Category.assoc, ← Iso.comp_inv_eq, Category.assoc, ← Iso.eq_inv_comp]
+  exact (hX.twistedCohomologyIsoGroupCohomology_trivial_inv Ψ hc hcΨ N n).symm
+
+end Cohomology
 
 end IsAspherical
 

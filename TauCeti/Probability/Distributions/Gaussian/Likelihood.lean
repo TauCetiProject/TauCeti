@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.PDF
 
@@ -19,6 +20,10 @@ residual sum of squares `r` of `n` observations it has the unique maximum `v = r
 maximum likelihood estimator of the means and the variance minimizes the residual sum of squares
 first and then takes the mean of the squared residuals as the variance.
 
+For a nonempty sample of size `n` with common mean `u` and fixed variance `v`, the likelihood
+as a function of `u` is proportional to a Gaussian density centred at the sample mean with
+variance `v / n`.
+
 ## Main results
 
 * `TauCeti.Probability.gaussianPDFReal_lt_of_coe_eq_sq`,
@@ -27,6 +32,10 @@ first and then takes the mean of the squared residuals as the variance.
   density of `N(μ, v)` at a point `x ≠ μ` has its maximum at `v = (x - μ) ^ 2`, and only there.
 * `TauCeti.Probability.prod_gaussianPDFReal`, `TauCeti.Probability.prod_gaussianPDFReal_eq_pow`:
   the likelihood in terms of the residual sum of squares, and as the `n`-th power of one density.
+* `TauCeti.Probability.prod_gaussianPDFReal_eq_mul_gaussianPDFReal` gives the explicit
+  factorization of the location likelihood, and
+  `TauCeti.Probability.exists_pos_prod_gaussianPDFReal_eq_mul_gaussianPDFReal` shows that it
+  is a positive multiple of `gaussianPDFReal (finiteMean ℝ x) (v / n) u`.
 * `TauCeti.Probability.prod_gaussianPDFReal_le`,
   `TauCeti.Probability.prod_gaussianPDFReal_eq_iff`: means `m₀` of least positive residual sum of
   squares and the variance `v₀` equal to the mean of the squared residuals maximize the
@@ -94,6 +103,41 @@ theorem prod_gaussianPDFReal (s : Finset ι) (m x : ι → ℝ) (v : ℝ≥0) :
       (√(2 * π * v))⁻¹ ^ #s * rexp (-(∑ i ∈ s, (x i - m i) ^ 2) / (2 * v)) := by
   simp only [gaussianPDFReal_def, prod_mul_distrib, prod_const, ← Real.exp_sum, ← sum_div,
     sum_neg_distrib]
+
+/-- The Gaussian location likelihood factors into a term depending only on the sample and
+a Gaussian density in the location with variance divided by the sample size. -/
+theorem prod_gaussianPDFReal_eq_mul_gaussianPDFReal [Fintype ι] [Nonempty ι]
+    (v : ℝ≥0) (x : ι → ℝ) (u : ℝ) :
+    (∏ i, gaussianPDFReal 0 v (x i - u)) =
+      (√(2 * π * v))⁻¹ ^ Fintype.card ι *
+        rexp (-(∑ i, (x i - finiteMean ℝ x) ^ 2) / (2 * v)) *
+        √(2 * π * ((v : ℝ) / Fintype.card ι)) *
+        gaussianPDFReal (finiteMean ℝ x) (v / Fintype.card ι) u := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [gaussianPDFReal_zero_var]
+  have hsplit :
+      -(∑ i, (x i - u) ^ 2) / (2 * v) =
+        -(∑ i, (x i - finiteMean ℝ x) ^ 2) / (2 * v) +
+          -(u - finiteMean ℝ x) ^ 2 / (2 * ((v : ℝ) / Fintype.card ι)) := by
+    rw [sum_sub_finiteMean_sq x u, sub_sq_comm (finiteMean ℝ x) u]
+    field_simp
+    ring
+  simp only [gaussianPDFReal_sub, zero_add]
+  rw [prod_gaussianPDFReal Finset.univ (fun _ ↦ u) x v, Finset.card_univ,
+    hsplit, Real.exp_add, gaussianPDFReal_def, NNReal.coe_div, NNReal.coe_natCast]
+  field_simp
+
+/-- As a function of location, the likelihood of a Gaussian sample is a positive multiple
+of a Gaussian density centred at the sample mean. At zero variance both sides vanish
+by the convention for `gaussianPDFReal`. -/
+theorem exists_pos_prod_gaussianPDFReal_eq_mul_gaussianPDFReal
+    [Fintype ι] [Nonempty ι]
+    (v : ℝ≥0) (x : ι → ℝ) :
+    ∃ c : ℝ, 0 < c ∧ ∀ u : ℝ, (∏ i, gaussianPDFReal 0 v (x i - u)) =
+      c * gaussianPDFReal (finiteMean ℝ x) (v / Fintype.card ι) u := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · exact ⟨1, one_pos, fun u ↦ by simp [gaussianPDFReal_zero_var]⟩
+  exact ⟨_, by positivity, prod_gaussianPDFReal_eq_mul_gaussianPDFReal v x⟩
 
 /-- The Gaussian likelihood of `n` observations is the `n`-th power of the density of `N(0, v)`
 at the root of the mean of the squared residuals. -/

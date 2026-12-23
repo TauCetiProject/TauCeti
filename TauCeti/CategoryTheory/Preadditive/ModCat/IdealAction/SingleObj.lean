@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Equivalence
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.SingleObj
 
 /-!

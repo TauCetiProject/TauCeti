@@ -361,7 +361,7 @@ theorem activeSet_eq_of_forall_eq {x : EuclideanSpace ℝ ι × EuclideanSpace �
   rw [mem_activeSet, facetPairing_apply, ← hy j, mem_ofPred_eq]
   constructor
   · intro h
-    obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg (x.1 j)) (sq_nonneg (x.2 j))).1
+    obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg (x.1 j)) (sq_nonneg (x.2 j))).1
       (by linarith)
     exact ⟨pow_eq_zero_iff two_ne_zero |>.1 h1, pow_eq_zero_iff two_ne_zero |>.1 h2⟩
   · rintro ⟨h1, h2⟩

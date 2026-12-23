@@ -9,11 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# The sign of the real cotangent on `(0, π)`
+# Sign and monotonicity of the real cotangent on `(0, π)`
 
 On `(0, π)` the sine is positive, so the cotangent `cos x / sin x` has the sign of the cosine: it
 is positive on `(0, π/2)` (`Real.cot_pos_iff_of_mem_Ioo`) and negative on `(π/2, π)`
-(`Real.cot_neg_iff_of_mem_Ioo`). In particular `0 < cot 1 < 1` (`Real.cot_one_pos`,
+(`Real.cot_neg_iff_of_mem_Ioo`). Moreover `Real.cot` is strictly decreasing on `(0, π)`
+(`Real.strictAntiOn_cot`), and `2 ≤ cot u + cot v` for positive `u, v` with `u + v ≤ π / 2`
+(`Real.two_le_cot_add_cot`). In particular `0 < cot 1 < 1` (`Real.cot_one_pos`,
 `Real.cot_one_lt_one`), since `π/4 < 1 < π/2`. At `π/3` the cotangent is `√3/3`
 (`Real.cot_pi_div_three`), the counterpart of Mathlib's `Real.tan_pi_div_three`.
 -/
@@ -54,5 +56,27 @@ theorem cot_one_lt_one : cot 1 < 1 := by
 theorem cot_pi_div_three : cot (π / 3) = √3 / 3 := by
   rw [cot_eq_cos_div_sin, cos_pi_div_three, sin_pi_div_three,
     div_div_div_cancel_right₀ two_ne_zero, sqrt_div_self']
+
+/-- `Real.cot` is strictly antitone on `(0, π)`. -/
+theorem strictAntiOn_cot : StrictAntiOn cot (Ioo 0 π) := fun x hx y hy hxy ↦ by
+  have h := strictMonoOn_tan ⟨by linarith [hy.2], by linarith [hy.1]⟩
+    ⟨by linarith [hx.2], by linarith [hx.1]⟩ (by linarith : π / 2 - y < π / 2 - x)
+  rwa [tan_pi_div_two_sub, tan_pi_div_two_sub, tan_inv_eq_cot, tan_inv_eq_cot] at h
+
+/-- For positive `u, v` with `u + v ≤ π / 2`, we have `2 ≤ cot u + cot v`. -/
+theorem two_le_cot_add_cot {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (huv : u + v ≤ π / 2) :
+    2 ≤ cot u + cot v := by
+  have hsu : 0 < sin u := sin_pos_of_mem_Ioo ⟨hu, by linarith [pi_pos]⟩
+  have hcu : 0 < cos u := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], by linarith⟩
+  -- `cot v ≥ cot (π / 2 - u) = sin u / cos u` and `cot u + sin u / cos u = 2 / sin (2 * u) ≥ 2`.
+  have hv' : sin u / cos u ≤ cot v := by
+    rw [← cos_pi_div_two_sub u, ← sin_pi_div_two_sub u, ← cot_eq_cos_div_sin]
+    exact strictAntiOn_cot.antitoneOn ⟨hv, by linarith [pi_pos]⟩
+      ⟨by linarith, by linarith [pi_pos]⟩ (by linarith)
+  have hsum : 2 ≤ cot u + sin u / cos u := by
+    rw [cot_eq_cos_div_sin, div_add_div _ _ hsu.ne' hcu.ne', ← sq, ← sq, cos_sq_add_sin_sq,
+      le_div_iff₀ (mul_pos hsu hcu)]
+    nlinarith [sin_two_mul u, sin_le_one (2 * u)]
+  linarith
 
 end Real

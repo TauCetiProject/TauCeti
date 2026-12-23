@@ -21,6 +21,8 @@ This file collects facts used to compare power series to a finite order `m`:
 * the `m`-truncations of products, finite products, powers, `inv.aux a φ`, `invOfUnit φ u`, `φ⁻¹`,
   integer powers `u ^ k`, and products `(u ^ k) * d⁄dX u` of a unit `u : R⟦X⟧ˣ` depend only on a
   finite truncation of the input,
+* equality of coefficients through degree `n` is preserved by multiplication and reflected
+  by multiplication by a unit denominator,
 * the coefficients of a finite expansion `∑_{i < m} aᵢ Xⁱ` are the `aᵢ`, read as zero from degree
   `m` on,
 * the coefficients of a polynomial times a power series expand along the polynomial monomials,
@@ -38,6 +40,10 @@ This file collects facts used to compare power series to a finite order `m`:
   from some degree on.
 * `PowerSeries.coeff_mul_coe_eq_zero`: if the coefficients of `φ` vanish from degree `b` on and
   `p` is a polynomial of degree at most `c`, those of `φ * p` vanish from degree `b + c` on.
+* `PowerSeries.coeff_mul_eq_of_coeff_eq`: equality of coefficients through degree `n` implies
+  equality of the product coefficients in degree `n`.
+* `PowerSeries.coeff_eq_of_coeff_mul_eq_of_isUnit`: cancel a unit denominator from equality
+  of product coefficients through degree `n`.
 * `PowerSeries.trunc_mul_eq_of_trunc_eq`, `PowerSeries.trunc_pow_eq_of_trunc_eq`,
   `PowerSeries.trunc_prod_eq_of_trunc_eq`: the `m`-th truncation of a product, power, or finite
   product depends only on `trunc m` of the factors.
@@ -159,6 +165,23 @@ theorem trunc_mul_eq_of_trunc_eq {m : ℕ} {f₁ f₂ g₁ g₂ : R⟦X⟧} (hf 
   rw [Finset.mem_antidiagonal] at hx
   rw [coeff_eq_of_trunc_eq hf ((Nat.le_add_right x.1 x.2).trans_lt (hx ▸ hn)),
     coeff_eq_of_trunc_eq hg ((Nat.le_add_left x.2 x.1).trans_lt (hx ▸ hn))]
+
+/-- Equal coefficients through degree `n` give equal coefficients of products in degree `n`. -/
+theorem coeff_mul_eq_of_coeff_eq
+    {C I D : PowerSeries R} (n : ℕ)
+    (h : ∀ k ≤ n, coeff k C = coeff k I) : coeff n (C * D) = coeff n (I * D) := by
+  exact coeff_eq_of_trunc_eq
+    (trunc_mul_eq_of_trunc_eq
+      (trunc_eq_trunc_iff.mpr fun k hk ↦ h k (Nat.lt_succ_iff.mp hk)) rfl)
+    (Nat.lt_succ_self n)
+
+/-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
+theorem coeff_eq_of_coeff_mul_eq_of_isUnit
+    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D)
+    (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
+  rcases hD with ⟨u, rfl⟩
+  have hc := coeff_mul_eq_of_coeff_eq (D := (↑u⁻¹ : PowerSeries R)) n h
+  simpa only [mul_assoc, u.mul_inv, mul_one] using hc
 
 /-- The `m`-truncation of a power depends only on the `m`-truncation of the base. -/
 theorem trunc_pow_eq_of_trunc_eq {m : ℕ} {f g : R⟦X⟧} (h : trunc m f = trunc m g) (k : ℕ) :

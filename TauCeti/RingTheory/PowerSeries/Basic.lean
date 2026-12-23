@@ -27,6 +27,7 @@ coefficients `map f` acts on the constant coefficient.
 ## Main definitions
 
 * `PowerSeries.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
+* `PowerSeries.lowerConvolution`: the strictly lower part of a Cauchy product coefficient.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
 
 ## Main results
@@ -52,6 +53,10 @@ coefficients `map f` acts on the constant coefficient.
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
+* `PowerSeries.coeff_mul_eq_coeff_zero_mul_add_lowerConvolution`: every product coefficient is
+  its constant first-factor term plus the strictly lower convolution, over any semiring.
+* `PowerSeries.coeff_mul_of_constantCoeff_eq_zero_right`: if `g` has zero constant term, the
+  degree-`n` coefficient of `f * g` uses only coefficients of `f` below degree `n`.
 * `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
@@ -63,6 +68,11 @@ coefficients `map f` acts on the constant coefficient.
   `R`-module.
 * `PowerSeries.algebraMap_polynomial_powerSeries`: `algebraMap R[X] R⟦X⟧` is the canonical
   polynomial-to-power-series coercion.
+* `PowerSeries.algebraMap_X`, `PowerSeries.algebraMap_C`, `PowerSeries.X_smul_eq_X_mul`,
+  `PowerSeries.C_smul_C`: for an `A`-algebra `S`, the values of `algebraMap A⟦X⟧ S⟦X⟧` on the
+  variable and on constants, the action of the variable of `A⟦X⟧` on `S⟦X⟧`, and the action of the
+  constants of `A⟦X⟧` on those of `S⟦X⟧`.
+* `PowerSeries.algHom_X`: homomorphisms of `A⟦X⟧`-algebras between power series rings fix `X`.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
@@ -273,6 +283,52 @@ theorem coeff_succ_mul_eq_add_sum (f g : R⟦X⟧) (n : ℕ) :
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ coeff j f * coeff i g),
     Finset.sum_range_succ, Nat.sub_self, add_comm]
 
+noncomputable section LowerConvolution
+
+/-- The finite part of a Cauchy product whose second coefficient has index strictly below `n`. -/
+def lowerConvolution (a : R⟦X⟧) (c : ℕ → R) (n : ℕ) : R :=
+  ∑ m ∈ Finset.range n, coeff (n - m) a * c m
+
+/-- The range-sum formula defining the strictly lower convolution. -/
+theorem lowerConvolution_eq_sum (a : R⟦X⟧) (c : ℕ → R) (n : ℕ) :
+    lowerConvolution a c n = ∑ m ∈ Finset.range n, coeff (n - m) a * c m := by
+  rfl
+
+/-- The lower convolution depends only on entries of the coefficient sequence below `n`. -/
+theorem lowerConvolution_congr {a : R⟦X⟧} {c d : ℕ → R} {n : ℕ}
+    (h : ∀ m < n, c m = d m) : lowerConvolution a c n = lowerConvolution a d n := by
+  apply Finset.sum_congr rfl
+  intro m hm
+  rw [h m (Finset.mem_range.mp hm)]
+
+/-- The lower convolution at index zero is empty. -/
+@[simp]
+theorem lowerConvolution_zero (a : R⟦X⟧) (c : ℕ → R) : lowerConvolution a c 0 = 0 := by
+  simp [lowerConvolution]
+
+/-- At index one the lower convolution has its single possible term. -/
+@[simp]
+theorem lowerConvolution_one (a : R⟦X⟧) (c : ℕ → R) :
+    lowerConvolution a c 1 = coeff 1 a * c 0 := by
+  simp [lowerConvolution]
+
+/-- Split a product coefficient into its constant first-factor term and strictly lower terms. -/
+theorem coeff_mul_eq_coeff_zero_mul_add_lowerConvolution (a f : R⟦X⟧) (n : ℕ) :
+    coeff n (a * f) = coeff 0 a * coeff n f + lowerConvolution a (fun m ↦ coeff m f) n := by
+  cases n with
+  | zero => simp [lowerConvolution_eq_sum]
+  | succ n => simpa only [lowerConvolution_eq_sum] using coeff_succ_mul_eq_add_sum a f n
+
+end LowerConvolution
+
+/-- If the right factor has zero constant term, the term with `k = n` drops out of the
+Cauchy product. -/
+theorem coeff_mul_of_constantCoeff_eq_zero_right (f : R⟦X⟧) {g : R⟦X⟧}
+    (hg : constantCoeff g = 0) (n : ℕ) :
+    coeff n (f * g) = ∑ k ∈ Finset.range n, coeff k f * coeff (n - k) g := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ]
+  simp [hg]
+
 /-- The coefficients of a product `f * mk g` with `g 0 = 0`, indexed by the exponent `j` of the
 factor `mk g`: the term `j = 0` of the convolution vanishes. -/
 theorem coeff_mul_mk_of_apply_zero {g : ℕ → R} (hg : g 0 = 0) (f : R⟦X⟧) (n : ℕ) :
@@ -324,6 +380,39 @@ end CoeffRing
 theorem algebraMap_polynomial_powerSeries {R : Type*} [CommSemiring R] (p : Polynomial R) :
     algebraMap (Polynomial R) R⟦X⟧ p = (p : R⟦X⟧) := by
   simp [PowerSeries.algebraMap_apply']
+
+section AlgebraMap
+
+variable {A S T : Type*} [CommSemiring A] [CommSemiring S] [CommSemiring T] [Algebra A S]
+  [Algebra A T]
+
+/-- The structure map `A⟦X⟧ → S⟦X⟧` of an `A`-algebra `S` sends the variable to the variable. -/
+@[simp]
+theorem algebraMap_X : algebraMap A⟦X⟧ S⟦X⟧ X = X := by
+  rw [algebraMap_apply'', map_X]
+
+/-- The structure map `A⟦X⟧ → S⟦X⟧` of an `A`-algebra `S` is the structure map of `S` on constant
+series. -/
+@[simp]
+theorem algebraMap_C (a : A) : algebraMap A⟦X⟧ S⟦X⟧ (C a) = C (algebraMap A S a) := by
+  rw [algebraMap_apply'', map_C]
+
+/-- The variable of `A⟦X⟧` acts on `S⟦X⟧` as multiplication by the variable of `S⟦X⟧`. -/
+theorem X_smul_eq_X_mul (f : S⟦X⟧) : (X : A⟦X⟧) • f = X * f := by
+  rw [Algebra.smul_def, algebraMap_X]
+
+/-- A constant series of `A⟦X⟧` acts on the constant series of `S⟦X⟧` through the action of `A` on
+`S`. -/
+@[simp]
+theorem C_smul_C (a : A) (s : S) : (C a : A⟦X⟧) • (C s : S⟦X⟧) = C (a • s) := by
+  rw [Algebra.smul_def, algebraMap_C, ← map_mul, ← Algebra.smul_def]
+
+/-- A homomorphism of `A⟦X⟧`-algebras between power series rings fixes the variable. -/
+@[simp]
+theorem algHom_X (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : f X = X := by
+  simpa using f.commutes X
+
+end AlgebraMap
 
 /-- Over a nontrivial commutative ring `R`, the power series `R⟦X⟧` are not finite as an
 `R`-module: the monomials `X ^ n` are linearly independent. This is the power-series analogue of

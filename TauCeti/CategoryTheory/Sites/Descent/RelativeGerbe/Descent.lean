@@ -6,12 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
+import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe.Composition
 
 /-!
 # Descent of relative gerbes
 
 A strong transformation is a relative gerbe if its base change along a locally essentially
 surjective strong transformation is a relative gerbe.
+
+## Main results
+
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_twoFiberProduct_snd`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_twoFiberProduct_fst`: descent, for
+  the second and for the first projection of the 2-fibre product.
 
 ## References
 
@@ -141,5 +148,14 @@ theorem isRelativeGerbe_of_twoFiberProduct_snd [β.IsLocallyEssSurj J]
     rw [mapPullHom_def] at hc
     rw [← hc]
     simp
+
+/-- Relative gerbes descend along locally essentially surjective strong transformations, stated for
+the first projection of the 2-fibre product. -/
+theorem isRelativeGerbe_of_twoFiberProduct_fst [α.IsLocallyEssSurj J]
+    [h : (twoFiberProduct.fst α β).IsRelativeGerbe J] : β.IsRelativeGerbe J :=
+  have := (isRelativeGerbe_comp_iff_left (twoFiberProduct.swap β α) (twoFiberProduct.fst α β)
+    (J := J) fun _ ↦ inferInstance).2 h
+  have := isRelativeGerbe_of_iso (J := J) (twoFiberProduct.swapCompFst β α)
+  isRelativeGerbe_of_twoFiberProduct_snd β α
 
 end CategoryTheory.Pseudofunctor.StrongTrans

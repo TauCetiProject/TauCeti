@@ -336,33 +336,33 @@ theorem measurableSet_predictable_gt (hτ : IsPredictableTime ℱ τ) :
   simpa only [compl_ofPred, not_le] using hτ.measurableSet_predictable_le.compl
 
 /-- The finite graph of a pointwise predictable time is predictable. -/
-theorem measurableSet_predictable_eq (hτ : IsPredictableTime ℱ τ) :
-    MeasurableSet[ℱ.predictable] {p : ℝ≥0 × Ω | τ p.2 = p.1} := by
-  simpa only [← ofPred_and, ← le_antisymm_iff] using
-    hτ.measurableSet_predictable_le.inter hτ.isStoppingTime.measurableSet_predictable_ge
+theorem measurableSet_predictable_stochGraph (hτ : IsPredictableTime ℱ τ) :
+    MeasurableSet[ℱ.predictable] (stochGraph τ) := by
+  rw [stochGraph_eq_diff, stochIco_top_eq, stochIoo_top_eq]
+  exact hτ.measurableSet_predictable_le.diff hτ.isStoppingTime.measurableSet_predictable_lt
 
 /-- A stochastic closed interval with predictable lower and stopping upper endpoint is
 predictable. -/
-theorem measurableSet_predictable_Icc (hτ : IsPredictableTime ℱ τ)
+theorem measurableSet_predictable_stochIcc (hτ : IsPredictableTime ℱ τ)
     {η : Ω → WithTop ℝ≥0} (hη : IsStoppingTime ℱ η) :
-    MeasurableSet[ℱ.predictable]
-      {p : ℝ≥0 × Ω | τ p.2 ≤ p.1 ∧ (p.1 : WithTop ℝ≥0) ≤ η p.2} :=
-  hτ.measurableSet_predictable_le.inter hη.measurableSet_predictable_ge
+    MeasurableSet[ℱ.predictable] (stochIcc τ η) := by
+  rw [stochIcc_eq_diff, stochIco_top_eq, stochIoo_top_eq]
+  exact hτ.measurableSet_predictable_le.diff hη.measurableSet_predictable_lt
 
 /-- A stochastic right-open interval between two predictable times is predictable. -/
-theorem measurableSet_predictable_Ico (hτ : IsPredictableTime ℱ τ)
+theorem measurableSet_predictable_stochIco (hτ : IsPredictableTime ℱ τ)
     {η : Ω → WithTop ℝ≥0} (hη : IsPredictableTime ℱ η) :
-    MeasurableSet[ℱ.predictable]
-      {p : ℝ≥0 × Ω | τ p.2 ≤ p.1 ∧ (p.1 : WithTop ℝ≥0) < η p.2} :=
-  hτ.measurableSet_predictable_le.inter hη.measurableSet_predictable_gt
+    MeasurableSet[ℱ.predictable] (stochIco τ η) := by
+  rw [stochIco_eq_diff, stochIco_top_eq, stochIco_top_eq]
+  exact hτ.measurableSet_predictable_le.diff hη.measurableSet_predictable_le
 
 end TauCeti.IsPredictableTime
 
 /-- A stochastic open interval with stopping lower and predictable upper endpoint is
 predictable. -/
-theorem MeasureTheory.IsStoppingTime.measurableSet_predictable_Ioo
+theorem MeasureTheory.IsStoppingTime.measurableSet_predictable_stochIoo
     {Ω : Type*} {m : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 m}
     {τ η : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (hη : TauCeti.IsPredictableTime ℱ η) :
-    MeasurableSet[ℱ.predictable]
-      {p : ℝ≥0 × Ω | τ p.2 < p.1 ∧ (p.1 : WithTop ℝ≥0) < η p.2} :=
-  hτ.measurableSet_predictable_lt.inter hη.measurableSet_predictable_gt
+    MeasurableSet[ℱ.predictable] (stochIoo τ η) := by
+  rw [stochIoo_eq_diff, stochIoo_top_eq, stochIco_top_eq]
+  exact hτ.measurableSet_predictable_lt.diff hη.measurableSet_predictable_le

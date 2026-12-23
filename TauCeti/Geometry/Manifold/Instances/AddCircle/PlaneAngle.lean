@@ -25,7 +25,8 @@ it is the argument of `z` read in `ℝ / 2πℤ`. For
 
 The plane angle vanishes exactly on the positive horizontal half-axis
 (`TauCeti.planeAngle_eq_zero_iff`), and it does not change when `v` is multiplied by a positive
-real (`TauCeti.planeAngle_smul`).
+real (`TauCeti.planeAngle_smul`); two nonzero vectors have the same plane angle exactly when
+they are positive multiples of each other (`TauCeti.planeAngle_eq_planeAngle_iff`).
 
 Unlike the argument itself, which jumps along the negative half-axis, the plane angle modulo `T`
 is `C^n` on the whole punctured plane for every `n`, for `T > 0`
@@ -45,6 +46,8 @@ into the plane into `C^n` maps into the circle.
 * `TauCeti.planeAngle_eq_zero_iff`: the plane angle of `v ≠ 0` vanishes exactly when `v` is a
   positive multiple of `(1, 0)`.
 * `TauCeti.planeAngle_smul`: the plane angle is invariant under positive rescaling.
+* `TauCeti.planeAngle_eq_planeAngle_iff`: nonzero vectors have the same plane angle exactly when
+  they are positively proportional.
 * `TauCeti.contMDiffOn_planeAngle`: the plane angle is `C^n` on the punctured plane.
 -/
 
@@ -123,6 +126,31 @@ theorem planeAngle_smul {r : ℝ} (hr : 0 < r) (v : ℝ × ℝ) :
   have h : equivRealProd.symm (r • v) = (r : ℂ) * equivRealProd.symm v := by
     apply Complex.ext <;> simp
   rw [planeAngle_def, planeAngle_def, h, arg_ofReal_mul hr]
+
+/-- **Two nonzero vectors have the same plane angle exactly when they are positively
+proportional**: for `T ≠ 0`, `v ≠ 0` and `w ≠ 0`, the plane angles of `v` and `w` agree exactly
+when `w = r • v` for some `r > 0`. -/
+theorem planeAngle_eq_planeAngle_iff (hT : T ≠ 0) {v w : ℝ × ℝ} (hv : v ≠ 0) (hw : w ≠ 0) :
+    planeAngle T v = planeAngle T w ↔ ∃ r : ℝ, 0 < r ∧ w = r • v := by
+  refine ⟨fun h ↦ ?_, fun ⟨r, hr, hrw⟩ ↦ by rw [hrw, planeAngle_smul hr]⟩
+  have hzv : equivRealProd.symm v ≠ 0 := equivRealProdLm.symm.map_ne_zero_iff.2 hv
+  have hzw : equivRealProd.symm w ≠ 0 := equivRealProdLm.symm.map_ne_zero_iff.2 hw
+  have hnv : (‖equivRealProd.symm v‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hzv)
+  have hnw : (‖equivRealProd.symm w‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hzw)
+  -- Equal angles give equal directions `z / |z|` on the unit circle.
+  have hd : equivRealProd.symm v / (‖equivRealProd.symm v‖ : ℂ) =
+      equivRealProd.symm w / (‖equivRealProd.symm w‖ : ℂ) := by
+    rw [← toCircle_planeAngle hT hv, ← toCircle_planeAngle hT hw, h]
+  refine ⟨‖equivRealProd.symm w‖ / ‖equivRealProd.symm v‖,
+    div_pos (norm_pos_iff.2 hzw) (norm_pos_iff.2 hzv), equivRealProd.symm.injective ?_⟩
+  have hs : equivRealProd.symm ((‖equivRealProd.symm w‖ / ‖equivRealProd.symm v‖) • v) =
+      ((‖equivRealProd.symm w‖ / ‖equivRealProd.symm v‖ : ℝ) : ℂ) * equivRealProd.symm v := by
+    apply Complex.ext <;> simp
+  rw [div_eq_div_iff hnv hnw] at hd
+  rw [hs]
+  push_cast
+  field_simp
+  linear_combination -hd
 
 attribute [local instance] finrank_real_complex_fact'
 

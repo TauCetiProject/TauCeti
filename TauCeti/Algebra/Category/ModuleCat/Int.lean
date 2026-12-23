@@ -43,7 +43,7 @@ theorem ofHom_toIntLinearMap_comp_eq_zero_iff (a : M →+ N) (b : N →+ P) :
   rw [← ModuleCat.ofHom_comp, ← ModuleCat.hom_injective.eq_iff]
   simp only [ModuleCat.hom_ofHom, ModuleCat.hom_zero, LinearMap.ext_iff,
     LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap, LinearMap.zero_apply,
-    AddMonoidHom.ext_iff, AddMonoidHom.comp_apply, AddMonoidHom.zero_apply]
+    AddMonoidHom.ext_iff, AddMonoidHom.comp_apply, zero_apply]
 
 end AddMonoidHom
 

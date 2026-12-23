@@ -103,8 +103,8 @@ def reparam (ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) : Diffeotopy J n M where
   toDiffeomorph :=
     { toFun := fun p ↦ (p.1, Φ (ρ p.1, Φ.symm (ρ 0, p.2)))
       invFun := fun p ↦ (p.1, Φ (ρ 0, Φ.symm (ρ p.1, p.2)))
-      left_inv := fun p ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk]
-      right_inv := fun p ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk]
+      left_inv := fun p ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply]
+      right_inv := fun p ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply]
       contMDiff_toFun := contMDiff_fst.prodMk (Φ.contMDiff.comp
         ((ρ.contMDiff.comp contMDiff_fst).prodMk
           (Φ.symm.contMDiff.comp (contMDiff_const.prodMk contMDiff_snd))))
@@ -112,7 +112,7 @@ def reparam (ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) : Diffeotopy J n M where
         (contMDiff_const.prodMk
           (Φ.symm.contMDiff.comp ((ρ.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)))) }
   fst_apply _ := rfl
-  snd_apply_zero' x := Φ.apply_symm_apply_mk (ρ 0) x
+  snd_apply_zero' x := Φ.apply_mk_symm_apply (ρ 0) x
 
 /-- The reparametrized diffeotopy at `(t, x)` is `φ_{ρ t} (φ_{ρ 0}⁻¹ x)`. -/
 @[simp]
@@ -152,14 +152,14 @@ theorem reparam_id : Φ.reparam ContMDiffMap.id = Φ :=
 theorem reparam_const (c : I) : Φ.reparam (ContMDiffMap.const c) = refl J n M :=
   ext fun p ↦ by
     rw [reparam_apply, refl_apply]
-    exact Φ.apply_symm_apply_mk c p.2
+    exact Φ.apply_mk_symm_apply c p.2
 
 /-- **Reparametrizations compose.** Reparametrizing by `ρ` and then by `ρ'` is reparametrizing by
 `ρ ∘ ρ'`. -/
 theorem reparam_reparam (ρ ρ' : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) :
     (Φ.reparam ρ).reparam ρ' = Φ.reparam (ρ.comp ρ') := by
   refine ext fun p ↦ ?_
-  rw [reparam_apply, reparam_apply, reparam_apply, symm_reparam_apply, symm_apply_apply_mk,
+  rw [reparam_apply, reparam_apply, reparam_apply, symm_reparam_apply, symm_apply_mk_apply,
     ContMDiffMap.comp_apply, ContMDiffMap.comp_apply]
 
 /-- Reparametrizing by a map fixing `0` commutes with pointwise composition. -/
@@ -213,7 +213,7 @@ theorem final_reverse : Φ.reverse.final = Φ.final.symm :=
 @[simp]
 theorem reverse_reverse : Φ.reverse.reverse = Φ :=
   ext fun p ↦ by
-    simp only [reverse_apply, symm_reverse_apply, symm_apply_apply_mk, symm_one, apply_zero,
+    simp only [reverse_apply, symm_reverse_apply, symm_apply_mk_apply, symm_one, apply_zero,
       unitInterval.symm_symm]
 
 /-- The reversal of the constant diffeotopy is constant. -/
@@ -367,8 +367,8 @@ theorem isHomotopy_reparam {ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯} (h₀ : ρ
     ((ρ.contMDiff.comp (contMDiff_snd.comp contMDiff_fst)).convexComb
       (contMDiff_snd.comp contMDiff_fst) contMDiff_snd).prodMk (contMDiff_fst.comp contMDiff_fst)
   refine isHomotopy_iff.2 ⟨Φ.contMDiff.comp hτ, fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_,
-    fun x s ↦ ?_, Φ.symm.contMDiff.comp hτ, fun x t s ↦ symm_apply_apply_mk _ _ _,
-    fun x t s ↦ apply_symm_apply_mk _ _ _⟩
+    fun x s ↦ ?_, Φ.symm.contMDiff.comp hτ, fun x t s ↦ symm_apply_mk_apply _ _ _,
+    fun x t s ↦ apply_mk_symm_apply _ _ _⟩
   · simp only [Set.Icc.convexComb_zero, cylinderMap_apply, reparam_apply_of_map_zero _ h₀]
   · simp only [Set.Icc.convexComb_one, cylinderMap_apply]
   · simp only [h₀, Set.Icc.convexComb_eq, apply_zero]
@@ -430,11 +430,11 @@ theorem isHomotopy_reverse :
     fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_, fun x s ↦ ?_,
     Φ.contMDiff.comp (hb.prodMk (Φ.symm.contMDiff.comp
       (ha.prodMk (contMDiff_fst.comp contMDiff_fst)))),
-    fun x t s ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk],
-    fun x t s ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk]⟩
+    fun x t s ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply],
+    fun x t s ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply]⟩
   · simp only [Set.Icc.convexComb_zero, cylinderMap_apply, reverse_apply]
   · simp only [Set.Icc.convexComb_one, cylinderMap_apply, apply_zero]
-  · simp only [symm_zero, apply_symm_apply_mk]
+  · simp only [symm_zero, apply_mk_symm_apply]
   · simp only [symm_one, Set.Icc.convexComb_eq, apply_zero, final_reverse]
     rw [final_def, symm_timeSlice_apply]
 

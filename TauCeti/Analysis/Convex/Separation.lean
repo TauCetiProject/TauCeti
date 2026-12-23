@@ -78,6 +78,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   (Fan–Glicksberg–Hoffman). If a nonempty convex set of vectors `κ → ℝ`, `κ` finite, contains no
   vector with all coordinates negative, then nonnegative weights, not all zero, have nonnegative
   weighted sum on the set.
+* `Convex.exists_pos_weights_of_isUpperSet`: a closed convex upper set of vectors `ι → ℝ`, `ι`
+  finite, that is bounded below is strictly separated from each point outside it by a functional
+  with positive coefficients.
 
 ## References
 
@@ -439,3 +442,56 @@ theorem Convex.exists_nonneg_weights_of_forall_exists_nonneg {κ : Type*} [Finty
     rw [div_mul_cancel₀ _ hσ.ne', zero_mul, sub_zero, neg_neg] at h
     exact lt_irrefl c h
   exact ⟨w, hw, hσ, fun p hp => hc.trans ((hφ p) ▸ hSφ p hp)⟩
+
+/-- **Separation by positive weights.** A closed convex upper set `U` of vectors `ι → ℝ`, with `ι`
+finite, that is bounded below is strictly separated from every point `p ∉ U` by a functional with
+positive coefficients: some weights `w i > 0` and `c` have `∑ i, w i * p i < c ≤ ∑ i, w i * v i`
+for all `v ∈ U`. -/
+theorem Convex.exists_pos_weights_of_isUpperSet {ι : Type*} [Fintype ι] {U : Set (ι → ℝ)}
+    (hU : Convex ℝ U) (hUc : IsClosed U) (hUu : IsUpperSet U) (hUb : BddBelow U) {p : ι → ℝ}
+    (hp : p ∉ U) :
+    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧ ∃ c : ℝ, ∑ i, w i * p i < c ∧ ∀ v ∈ U, c ≤ ∑ i, w i * v i := by
+  classical
+  rcases U.eq_empty_or_nonempty with rfl | ⟨v₀, hv₀⟩
+  · exact ⟨fun _ ↦ 1, fun _ ↦ one_pos, _, lt_add_one _, by simp⟩
+  obtain ⟨m, hm⟩ := hUb
+  obtain ⟨φ, u, hφp, hφU⟩ := geometric_hahn_banach_point_closed hU hUc hp
+  set l : ι → ℝ := fun i ↦ φ fun j ↦ if i = j then 1 else 0
+  have hφ (v : ι → ℝ) : φ v = ∑ i, l i * v i := by
+    have h := LinearMap.pi_apply_eq_sum_univ φ.toLinearMap v
+    simpa only [smul_eq_mul, ContinuousLinearMap.coe_coe, mul_comm (v _)] using h
+  -- The coefficients are nonnegative since `U` is an upper set.
+  have hl (i : ι) : 0 ≤ l i := by
+    by_contra! hneg
+    set t := (φ v₀ - u) / -l i
+    have ht : 0 ≤ t := div_nonneg (sub_nonneg.2 (hφU v₀ hv₀).le) (neg_nonneg.2 hneg.le)
+    have hmem : v₀ + t • (fun j ↦ if i = j then 1 else 0 : ι → ℝ) ∈ U :=
+      hUu (le_add_of_nonneg_right (smul_nonneg ht fun j ↦ by dsimp only; split_ifs <;> norm_num))
+        hv₀
+    have hlt := hφU _ hmem
+    have htl : t * l i = u - φ v₀ := by
+      simp only [t]
+      field_simp [hneg.ne]
+      ring
+    rw [map_add, map_smul, smul_eq_mul] at hlt
+    linarith
+  -- Perturb the coefficients to make them positive, using the lower bound `m` on `U`.
+  set M := ∑ i, m i
+  set η := (u - φ p) / (|∑ i, p i - M| + 1)
+  have hη : 0 < η := div_pos (sub_pos.2 hφp) (by positivity)
+  have hexp (v : ι → ℝ) : ∑ i, (l i + η) * v i = φ v + η * ∑ i, v i := by
+    rw [hφ, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  refine ⟨fun i ↦ l i + η, fun i ↦ add_pos_of_nonneg_of_pos (hl i) hη, u + η * M, ?_,
+    fun v hv ↦ ?_⟩
+  · have h₁ := hexp p
+    have h₂ : η * (∑ i, p i - M) < u - φ p := by
+      calc η * (∑ i, p i - M) ≤ η * |∑ i, p i - M| :=
+            mul_le_mul_of_nonneg_left (le_abs_self _) hη.le
+        _ < η * (|∑ i, p i - M| + 1) := by gcongr; exact lt_add_one _
+        _ = u - φ p := div_mul_cancel₀ _ (by positivity)
+    linarith
+  · have h₁ := hexp v
+    have h₂ : η * M ≤ η * ∑ i, v i :=
+      mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hm hv i) hη.le
+    linarith [hφU v hv]

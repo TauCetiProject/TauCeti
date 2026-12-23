@@ -8,7 +8,12 @@ module
 public import TauCeti.InformationTheory.FisherInformation.Relative
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Probability.DenoisingDiffusion.Tweedie
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
@@ -35,6 +40,15 @@ the basic cases.
 * `TauCeti.locationFisherInformation_smoothedDensity_eq_lintegral_noisyScore` and
   `TauCeti.locationFisherInformation_smoothedDensity_eq_lintegral_conv`: the score form
   `J(p) = E‖∇ log p(Y)‖²`.
+* `TauCeti.locationFisherInformation_smoothedDensity_ne_top` gives finiteness for every finite
+  input measure at nonzero noise, by `TauCeti.Probability.memLp_noisyScore`.
+* `TauCeti.integrable_norm_gradient_sq_div_smoothedDensity` and
+  `TauCeti.integrable_gradient_smoothedDensity`: the integrand `‖∇p‖² / p` of the Fisher
+  information and the gradient `∇p` are integrable.
+* `TauCeti.integral_gradient_smoothedDensity`: `∫ ∇p = 0`, so the score has mean zero under the
+  law of `Y`.
+* `TauCeti.locationFisherInformation_smoothedDensity_pos`: in positive dimension the Fisher
+  information of a nonzero finite measure at nonzero noise is positive.
 * `TauCeti.locationFisherInformation_smoothedDensity_dirac`: `J(p) = n / s²` for `μ₀ = δ_{x₀}`.
 * `TauCeti.locationFisherInformation_smoothedDensity_multivariateGaussian`:
   `J(p) = trace (S + s² • 1)⁻¹` for `μ₀ = N(m, S)` and `c = 1`.
@@ -51,8 +65,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped ENNReal Gradient
+open MeasureTheory ProbabilityTheory TauCeti.Probability InnerProductSpace
+open scoped ENNReal Gradient RealInnerProductSpace
 
 namespace TauCeti
 
@@ -82,6 +96,33 @@ theorem locationFisherInformation_smoothedDensity_eq_lintegral_conv [IsFiniteMea
   rw [locationFisherInformation_smoothedDensity_eq_lintegral_noisyScore hs,
     bind_multivariateGaussian_eq_withDensity_smoothedDensity hs,
     conv_multivariateGaussian_eq_withDensity_smoothedDensity hs]
+
+/-- At any nonzero noise level, Gaussian smoothing gives finite location Fisher information
+for every finite input measure and signal level, without a moment assumption. -/
+theorem locationFisherInformation_smoothedDensity_ne_top [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
+    locationFisherInformation (smoothedDensity μ₀ c s) ≠ ⊤ := by
+  -- Normalize the measure to realize the observation on a product probability space.
+  let μ : FiniteMeasure (EuclideanSpace ℝ ι) := ⟨μ₀, inferInstance⟩
+  let ν := (μ.normalize : Measure (EuclideanSpace ℝ ι))
+  have hμ : μ₀ = μ.mass • ν := by
+    simpa only [ν, μ, FiniteMeasure.toMeasure_mk, FiniteMeasure.toMeasure_smul,
+      ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using
+      congrArg FiniteMeasure.toMeasure μ.self_eq_mass_smul_normalize
+  have hp : smoothedDensity μ₀ c s = fun y ↦ (μ.mass : ℝ) * smoothedDensity ν c s y := by
+    funext y
+    rw [hμ, smoothedDensity_apply, integral_smul_nnreal_measure, NNReal.smul_def,
+      smul_eq_mul, smoothedDensity_apply]
+  rw [hp, locationFisherInformation_const_mul μ.mass.coe_nonneg]
+  refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
+  have hY := hasLaw_smoothedDensity (μ₀ := ν) (c := c) measurePreserving_fst.hasLaw
+    measurePreserving_snd.hasLaw (indepFun_prod measurable_id measurable_id) hs
+  have hS := memLp_noisyScore (μ₀ := ν) (c := c) measurePreserving_fst.hasLaw
+    measurePreserving_snd.hasLaw (indepFun_prod measurable_id measurable_id)
+    measurable_fst measurable_snd hs
+  rw [locationFisherInformation_smoothedDensity_eq_lintegral_noisyScore hs,
+    bind_multivariateGaussian_eq_withDensity_smoothedDensity hs,
+    ← hY.lintegral_comp (by fun_prop)]
+  exact (hS.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mp hS).ne
 
 /-- **The Fisher information of a smoothed Gaussian law.** For `X ∼ N(m, S)` with `S` positive
 semidefinite and `s ≠ 0`, the observation `X + s • Z` has law `N(m, S + s² • 1)` and Fisher
@@ -150,5 +191,84 @@ theorem locationFisherInformation_smoothedDensity_map_smul (μ₀ : Measure (Euc
   congr 2
   simp only [inv_pow, inv_inv, abs_pow]
   field_simp
+
+/-! ### Integrability of the gradient and positivity -/
+
+/-- The integrand `‖∇p‖² / p` of the Fisher information of the smoothed density of a finite measure
+is integrable, since that Fisher information is finite. -/
+theorem integrable_norm_gradient_sq_div_smoothedDensity [IsFiniteMeasure μ₀] :
+    Integrable fun y ↦ ‖∇ (smoothedDensity μ₀ c s) y‖ ^ 2 / smoothedDensity μ₀ c s y := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp [gradient_smoothedDensity_zero_noise]
+  exact ⟨((measurable_gradient _).norm.pow_const 2 |>.div
+      (measurable_smoothedDensity μ₀ c s)).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦
+      div_nonneg (sq_nonneg _) (smoothedDensity_nonneg μ₀ c s y))).2
+      (by
+        rw [← locationFisherInformation_def]
+        exact lt_top_iff_ne_top.2 (locationFisherInformation_smoothedDensity_ne_top hs))⟩
+
+/-- The gradient of the smoothed density of a finite measure is integrable: by the arithmetic and
+geometric mean inequality `‖∇p‖ ≤ ‖∇p‖² / p + p`, whose right side is integrable because the
+Fisher information is finite. -/
+theorem integrable_gradient_smoothedDensity [IsFiniteMeasure μ₀] :
+    Integrable (∇ (smoothedDensity μ₀ c s)) := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp [gradient_smoothedDensity_zero_noise]
+  rcases eq_or_ne μ₀ 0 with rfl | hμ
+  · simp only [smoothedDensity_zero]
+    exact (integrable_zero _ _ _).congr (.of_forall fun y ↦ by simp [gradient])
+  have := NeZero.mk hμ
+  refine ((integrable_norm_gradient_sq_div_smoothedDensity (μ₀ := μ₀) (c := c) (s := s)).add
+    (integrable_smoothedDensity (μ₀ := μ₀) (c := c) hs)).mono'
+    (measurable_gradient _).aestronglyMeasurable (.of_forall fun y ↦ ?_)
+  have hP : 0 < smoothedDensity μ₀ c s y := smoothedDensity_pos hs y
+  simp only [Pi.add_apply]
+  rw [div_add' _ _ _ hP.ne', le_div_iff₀ hP]
+  nlinarith [sq_nonneg (‖∇ (smoothedDensity μ₀ c s) y‖ - smoothedDensity μ₀ c s y),
+    norm_nonneg (∇ (smoothedDensity μ₀ c s) y)]
+
+/-- **The score has mean zero:** the gradient of the smoothed density of a finite measure
+integrates to `0`. -/
+theorem integral_gradient_smoothedDensity [IsFiniteMeasure μ₀] :
+    ∫ y, ∇ (smoothedDensity μ₀ c s) y = 0 := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp [gradient_smoothedDensity_zero_noise]
+  have hg := integrable_gradient_smoothedDensity (μ₀ := μ₀) (c := c) (s := s)
+  refine ext_inner_right ℝ fun v ↦ ?_
+  rw [inner_zero_left, real_inner_comm, ← integral_inner hg]
+  simp only [inner_gradient_right, conj_trivial]
+  exact integral_fderiv_apply_eq_zero_of_integrable
+    ((contDiff_smoothedDensity hs).differentiable (by simp)) (integrable_smoothedDensity hs)
+    ((hg.inner_const v).congr (.of_forall fun _ ↦ inner_gradient_left))
+
+/-- In positive dimension and at nonzero noise level, the smoothed density of a nonzero finite
+measure has positive Fisher information: a positive density with vanishing gradient would be a
+positive constant, which is not integrable on a space of infinite volume. -/
+theorem locationFisherInformation_smoothedDensity_pos [Nonempty ι] [IsFiniteMeasure μ₀]
+    [NeZero μ₀] (hs : s ≠ 0) :
+    0 < locationFisherInformation (smoothedDensity μ₀ c s) := by
+  have hp := contDiff_smoothedDensity (μ₀ := μ₀) (c := c) hs
+  have hP (y) := smoothedDensity_pos (μ₀ := μ₀) (c := c) hs y
+  have hcont : Continuous fun y ↦ ENNReal.ofReal
+      (‖∇ (smoothedDensity μ₀ c s) y‖ ^ 2 / smoothedDensity μ₀ c s y) :=
+    ENNReal.continuous_ofReal.comp (((hp.continuous_gradient (by simp)).norm.pow 2).div
+      hp.continuous fun y ↦ (hP y).ne')
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  rw [locationFisherInformation_def, lintegral_eq_zero_iff hcont.measurable,
+    Continuous.ae_eq_iff_eq volume hcont (continuous_zero (M := ℝ≥0∞))] at h0
+  -- The gradient vanishes everywhere, so the density is a positive constant.
+  have hgrad (y) : fderiv ℝ (smoothedDensity μ₀ c s) y = 0 := by
+    have hy := congrFun h0 y
+    rw [Pi.zero_apply, ENNReal.ofReal_eq_zero, div_le_iff₀ (hP y), zero_mul] at hy
+    rw [← gradient_eq_zero_iff, ← norm_eq_zero]
+    exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hy (sq_nonneg _))
+  have hint : Integrable fun _ : EuclideanSpace ℝ ι ↦ smoothedDensity μ₀ c s 0 :=
+    (integrable_smoothedDensity hs).congr (.of_forall fun y ↦
+      is_const_of_fderiv_eq_zero (hp.differentiable (by simp)) hgrad y 0)
+  rcases integrable_const_iff.1 hint with h | h
+  · exact (hP 0).ne' h
+  · exact measure_ne_top (volume : Measure (EuclideanSpace ℝ ι)) Set.univ
+      (measure_univ_of_isAddLeftInvariant volume)
 
 end TauCeti

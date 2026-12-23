@@ -41,6 +41,8 @@ linear actions, as needed to build associated bundles `G ×_K (𝔪* × V)`:
 
 * `TauCeti.Lie.contMDiff_adjointModelSubmodule`,
   `TauCeti.Lie.contMDiffSMul_strongDualCoadjointAction`: both actions are smooth.
+* `TauCeti.Lie.adjointModelSubmodule_eq_id`, `TauCeti.Lie.strongDualCoadjointAction_smul_eq_self`:
+  both actions are trivial for a commutative group.
 -/
 
 public section
@@ -147,6 +149,15 @@ theorem adjointModelSubmodule_mul (k l : K) :
     rw [ContinuousLinearMap.comp_apply, adjointModelSubmodule_apply, adjointModelSubmodule_apply,
       adjointModelSubmodule_apply, map_mul, mul_apply_eq_comp, LinearEquiv.apply_symm_apply]
 
+/-- For a commutative group, `Ad_k` is the identity on `𝔪`. -/
+@[simp]
+theorem adjointModelSubmodule_eq_id [IsMulCommutative G] (k : K) :
+    adjointModelSubmodule 𝔪 k = ContinuousLinearMap.id ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) :=
+  ContinuousLinearMap.ext fun ξ ↦ Subtype.ext <| by
+    rw [coe_adjointModelSubmodule_apply, adjointContinuousLinearMap_eq_id]
+    -- Both sides are `ξ`, read in the model space `E`.
+    rfl
+
 /-- The **coadjoint action on the dual of an invariant subspace**: `K` acts on the continuous dual
 of an `Ad(K)`-invariant subspace `𝔪` of the Lie algebra by `k • a = a ∘ Ad_{k⁻¹}`. -/
 @[instance_reducible]
@@ -173,6 +184,16 @@ theorem strongDualCoadjointAction_smul_apply (k : K)
     letI := strongDualCoadjointAction 𝔪
     (k • a) ξ = a (adjointModelSubmodule 𝔪 k⁻¹ ξ) :=
   (rfl)
+
+/-- For a commutative group, the coadjoint action on the dual of `𝔪` is trivial. -/
+@[simp]
+theorem strongDualCoadjointAction_smul_eq_self [IsMulCommutative G] (k : K)
+    (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) :
+    letI := strongDualCoadjointAction 𝔪
+    k • a = a :=
+  ContinuousLinearMap.ext fun ξ ↦ by
+    rw [strongDualCoadjointAction_smul_apply, adjointModelSubmodule_eq_id,
+      ContinuousLinearMap.id_apply]
 
 /-- Read on linear forms on `𝔪` through `TauCeti.Lie.modelSubmoduleEquiv`, the coadjoint action
 of `K` on the continuous dual of `𝔪` is the dual representation of `𝔪`. -/

@@ -25,18 +25,18 @@ trajectory as they enter the box.
   family of dimension `m`, and the point `(g (s, v), v)` determines `(s, v)`. For `m = 0` there
   is a single Lipschitz graph `v ↦ (g v, v)` (`IsMorseSmale.exists_entranceFace_graph`).
 * A point of `W^u(p)` near `q` whose orbit passes near `y₁` lies off `W^u(q)`, and its orbit enters
-  the box on a graph through the entry point of its orbit on the level of `y₁`, since an orbit
-  crosses the entrance face once (`fst_ne_zero_and_splitEntryTime_mem_graph`).
+  the box at the entry point of its point on the level of `y₁`, since an orbit crosses the entrance
+  face once (`fst_ne_zero_and_splitEntryTime_eq_upperLevelPoint`).
 * Conversely, flowing the point of the graph of `s` over `σ v` for the time `-log σ` gives points
   of `W^u(p)` with split coordinates `(σ g (s, σ v), v)`, which tend to `q` as `(σ, s, v)` tends to
   `0`, while their orbits pass through points tending to `y₁`
-  (`exists_tendsto_toChart_symm_graph_prod`, and `exists_tendsto_toChart_symm_graph` for a single
-  graph).
+  (`exists_tendsto_toChart_symm_graph_prod`).
 
 These are the inputs of the local collars of the compactified unstable manifolds of `p` at the
-half-trajectories that run along a trajectory from `p` to `q` and stop at `q`: such a
-half-trajectory is read by the end point of the half-trajectories near it, and the graphs describe
-which end points occur.
+half-trajectories that run along a trajectory from `p` to `q` and stop at `q`: the
+half-trajectories near such a half-trajectory are read by their end point together with the
+parameter `s` of the graph `v ↦ (g (s, v), v)` through which their orbit enters the box, and the
+graphs describe which pairs occur.
 
 ## Main results
 
@@ -46,11 +46,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `y₁` is a family of Lipschitz graphs over the expanding factor, parametrized by `ℝ^m`.
 * `IsMorseSmale.exists_entranceFace_graph`: for `ind p = ind q + 1`, it is a single Lipschitz
   graph.
-* `fst_ne_zero_and_splitEntryTime_mem_graph`: the orbits of nearby points of `W^u(p)` enter the
-  box on a graph through the entry point of the orbit on the level of `y₁`.
-* `exists_tendsto_toChart_symm_graph_prod`, `exists_tendsto_toChart_symm_graph`: points of `W^u(p)`
-  with prescribed split coordinates, approaching `q` along the trajectories near the one through
-  `y₁`.
+* `fst_ne_zero_and_splitEntryTime_eq_upperLevelPoint`: the orbits of nearby points of `W^u(p)`
+  enter the box at the entry point of their points on the level of `y₁`.
+* `exists_tendsto_toChart_symm_graph_prod`: points of `W^u(p)` with prescribed split coordinates,
+  approaching `q` along the trajectories near the one through `y₁`.
 
 ## References
 
@@ -238,14 +237,13 @@ theorem IsMorseSmale.exists_entranceFace_graph (h : hX.IsMorseSmale)
     exact congrArg g (Prod.ext (Subsingleton.elim _ _) rfl)
 
 variable (hX) in
-/-- **The orbit of a point near the centre enters a Morse box on the trace of an unstable
-manifold.** Let `φ` be a Morse chart at `q` in which `X` is linear, and `e` a point of `W^u(p)`,
+/-- **The orbit of a point near the centre enters a Morse box where its point on a higher level
+does.** Let `φ` be a Morse chart at `q` in which `X` is linear, and `e` a point of `W^u(p)`,
 `p ≠ q`, in a small cube around `q` and below the level of a point `y₁` of the entrance face. If
-the point `w₁` of the orbit of `e` on the level of `y₁` lies near the entrance face, where the
-entry points of the orbits of `W^u(p)` lie on the graph of `g`, then `e` lies off the unstable set
-of `q`, and its orbit enters the box on the graph of `g`: the model entry point of `e` and that of
-`w₁` are the point where their common orbit crosses the entrance face. -/
-theorem fst_ne_zero_and_splitEntryTime_mem_graph {p q y₁ e : M} (hpq : p ≠ q)
+the point `w₁` of the orbit of `e` on the level of `y₁` lies near the entrance face, then `e` lies
+off the unstable set of `q`, and the model entry points of `e` and of `w₁` agree: both are the
+point where their common orbit crosses the entrance face. -/
+theorem fst_ne_zero_and_splitEntryTime_eq_upperLevelPoint {p q y₁ e : M} (hpq : p ≠ q)
     (φ : MorseChart E f q)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
@@ -254,7 +252,6 @@ theorem fst_ne_zero_and_splitEntryTime_mem_graph {p q y₁ e : M} (hpq : p ≠ q
     (hθε : 2 * θ ≤ ε) (hθ : Module.finrank ℝ E * (2 * θ) ^ 2 < ε ^ 2) (hrρ : r < ρ)
     (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
       (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
-    {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
     (he : e ∈ hX.flow.unstableSet p) (heφ : e ∈ φ.toChart.source)
     (hef : ‖(φ.splitCoord (φ.coord (φ.toChart e))).fst‖ < r)
     (hes : ‖(φ.splitCoord (φ.coord (φ.toChart e))).snd‖ < r)
@@ -262,24 +259,17 @@ theorem fst_ne_zero_and_splitEntryTime_mem_graph {p q y₁ e : M} (hpq : p ≠ q
     (hw₁ : hX.upperLevelPoint (f y₁) e ∈ φ.toChart.source ∧
       0 < ‖(φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))).fst‖ ∧
       ‖(φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))).fst‖ < 2 * ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))).snd‖ < θ ∧
-      (hX.upperLevelPoint (f y₁) e ∈ hX.flow.unstableSet p →
-        f (hX.upperLevelPoint (f y₁) e) = f y₁ →
-        (splitQuadraticFlow (splitEntryTime ε
-            (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))))
-          (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e))))).fst =
-        g (splitQuadraticFlow (splitEntryTime ε
-            (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))))
-          (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e))))).snd)) :
+      ‖(φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))).snd‖ < θ) :
     (φ.splitCoord (φ.coord (φ.toChart e))).fst ≠ 0 ∧
-      (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).fst =
-      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).snd := by
+      splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
+          (φ.splitCoord (φ.coord (φ.toChart e))) =
+        splitQuadraticFlow (splitEntryTime ε
+            (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))))
+          (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))) := by
   set Φ : M → WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) :=
     fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))
   set w₁ := hX.upperLevelPoint (f y₁) e
-  obtain ⟨hw₁φ, hw₁f0, hw₁f, hw₁s, hgraph⟩ := hw₁
+  obtain ⟨hw₁φ, hw₁f0, hw₁f, hw₁s⟩ := hw₁
   -- Off the unstable set of `q`: `W^u(p)` and `W^u(q)` are disjoint.
   have hcoord : ‖φ.coord (φ.toChart e)‖ < ρ := by
     rw [← φ.max_norm_fst_norm_snd_splitCoord]
@@ -322,15 +312,13 @@ theorem fst_ne_zero_and_splitEntryTime_mem_graph {p q y₁ e : M} (hpq : p ≠ q
     rw [← hE₁, ← hEe, ← Flow.map_add, ← ht₀, ← Flow.map_add]
     congr 1
     ring
-  have heq : E₁ = Ee := hX.eq_of_flow_eq_of_norm_fst_eq φ hφ hε₁
+  refine (hX.eq_of_flow_eq_of_norm_fst_eq φ hφ hε₁
     (norm_fst_splitQuadraticFlow_splitEntryTime hε (norm_pos_iff.1 hw₁f0))
     (hE₁s.trans hθε) (norm_fst_splitQuadraticFlow_splitEntryTime hε hfst) (hEes.trans hrε.le)
     ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hE₁s 2)
       (Nat.cast_nonneg _)).trans_lt hθ)
     ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hEes 2)
-      (Nat.cast_nonneg _)).trans_lt hr) hanti hflow
-  rw [← heq]
-  exact hgraph hw₁u hw₁v
+      (Nat.cast_nonneg _)).trans_lt hr) hanti hflow).symm
 
 
 variable (hX) in
@@ -461,49 +449,6 @@ theorem exists_tendsto_toChart_symm_graph_prod {P : Type*} [NormedAddCommGroup P
     exact ⟨φ.toChart.map_target (htgt s hs),
       φ.splitCoord_coord_toChart_toChart_symm_coord_symm_splitCoord_symm (htgt s hs),
       (hgpts _ (mem_closedBall_zero_iff.2 hs.2.2.1)).1⟩
-
-variable (hX) in
-/-- **Points of an unstable manifold approaching the centre of a Morse box.** Let the orbits of
-`W^u(p)` enter the box of radius `ε` of a Morse chart at `q` along the graph of `g`, continuous
-at `0`, through the point `y₁` of the graph over `0`. For `σ > 0` and `v` small, flowing the
-point of the graph over `σ v` for the time `-log σ` gives the point `e (σ, v)` of `W^u(p)` with
-split coordinates `(σ g (σ v), v)`. As `(σ, v)` tends to `0` with `σ > 0`, these points tend to
-`q`, while their orbits, at the time `log σ`, pass through points tending to `y₁`. -/
-theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε δ : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target) (hδ : 0 < δ)
-    {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
-    (hg : ContinuousWithinAt g (Metric.closedBall 0 δ) 0)
-    (hgpts : ∀ v ∈ Metric.closedBall 0 δ, ‖g v‖ = ε ∧
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) ∈
-        hX.flow.unstableSet p)
-    (hy₁φ : y₁ ∈ φ.toChart.source)
-    (hy₁ : φ.splitCoord (φ.coord (φ.toChart y₁)) = WithLp.toLp 2 (g 0, 0)) :
-    ∃ e : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → M, (∀ s, e s ∈ hX.flow.unstableSet p) ∧
-      Tendsto e (𝓝[{s | 0 < s.1}] 0) (𝓝 q) ∧
-      Tendsto (fun s ↦ hX.flow (Real.log s.1) (e s)) (𝓝[{s | 0 < s.1}] 0) (𝓝 y₁) ∧
-      ∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, e s ∈ φ.toChart.source ∧
-        φ.splitCoord (φ.coord (φ.toChart (e s))) = WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2) ∧
-        ‖g (s.1 • s.2)‖ = ε := by
-  -- The single graph is the family over the one-point parameter space `Unit`.
-  set ι : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → ℝ × (Unit × ({i // ¬φ.weight i = 1} → ℝ)) :=
-    fun s ↦ (s.1, ((), s.2))
-  have hmem (v : Unit × ({i // ¬φ.weight i = 1} → ℝ)) :
-      v ∈ Metric.closedBall 0 δ ↔ v.2 ∈ Metric.closedBall 0 δ := by
-    simp [Prod.norm_def]
-  have hg' : ContinuousWithinAt (fun s : Unit × ({i // ¬φ.weight i = 1} → ℝ) ↦ g s.2)
-      (Metric.closedBall 0 δ) 0 :=
-    ContinuousWithinAt.comp (f := Prod.snd) (x := 0) hg continuous_snd.continuousWithinAt
-      fun v hv ↦ (hmem v).1 hv
-  obtain ⟨e, heu, heq, hey, hes⟩ := hX.exists_tendsto_toChart_symm_graph_prod φ hφ hε hε₁ hδ hg'
-    (fun s hs ↦ hgpts s.2 ((hmem s).1 hs)) hy₁φ hy₁
-  have hι : Tendsto ι (𝓝[{s | 0 < s.1}] 0) (𝓝[{s | 0 < s.1}] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨((continuous_fst.prodMk (continuous_const.prodMk
-      continuous_snd)).tendsto' _ _ rfl).mono_left nhdsWithin_le_nhds,
-      eventually_nhdsWithin_of_forall fun _ hs ↦ hs⟩
-  exact ⟨e ∘ ι, fun s ↦ heu _, heq.comp hι, hey.comp hι, hι.eventually hes⟩
-
 
 end IsAdaptedPseudoGradient
 

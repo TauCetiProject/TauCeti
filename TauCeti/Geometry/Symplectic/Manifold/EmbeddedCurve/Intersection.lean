@@ -69,8 +69,11 @@ global sign fixed by `u`; they are the local intersection numbers themselves for
 compatible with the orientations, either `u` or `-u`
 (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). This is how distinct embedded
 tori on a square-zero homology ray are shown to be disjoint. The positivity of the local
-evaluations, for that Thom class of a normal tube of `C` whose fibres are oriented by `J`, is a
-hypothesis here and is not proved.
+evaluations is a hypothesis here. For the normal tube of `C` and the Thom class of the complex
+orientation of its normal bundle it is proved in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity`, which removes the hypothesis
+(`TauCeti.EmbeddedPseudoholomorphicCurve.`
+`disjoint_range_of_intersectionForm_homologyClass_eq_zero_of_range_ne`).
 
 ## References
 

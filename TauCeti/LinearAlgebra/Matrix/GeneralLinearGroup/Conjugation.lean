@@ -15,6 +15,8 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 -- Non-public: `isNilpotent_sum` is used only in a proof.
 import Mathlib.RingTheory.Nilpotent.Basic
+-- Non-public: `Submodule.span_image_Iio_eq_span_image_Iio` is used only in a proof.
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Conjugation invariants in the general linear group
@@ -42,6 +44,11 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.inv_mulVec_mem_span_of_forall_sub_mem_span`: if `g` is unitriangular
+  on the vectors `e_b`, `b < l`, indexed by a well-founded preorder, then `g⁻¹` maps their span into
+  itself.
+* `Matrix.GeneralLinearGroup.ne_zero_of_mulVec_eq_smul`: `g` acts on a nonzero eigenvector by a
+  nonzero scalar.
 * `Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv`: `g (g⁻¹ X h) h⁻¹ = X` for a
   rectangular matrix `X`.
 * `Matrix.GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: `a ᵥ* g = y` exactly when
@@ -55,6 +62,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.scalar_injective`: for nonempty `n`, the scalar embedding
   `Rˣ → GL n R` is injective.
 * `Matrix.GeneralLinearGroup.scalar_neg`: the scalar embedding commutes with negation.
+* `Matrix.GeneralLinearGroup.isConj_iff_exists_linearEquiv_conj_sub_one`: invertible matrices `u`
+  and `v` are conjugate exactly when the linear maps of `u - 1` and `v - 1` are conjugate.
 * `Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj`: matrices are conjugate under `GL n R`
   exactly when their linear maps are conjugate by a linear automorphism of `n → R`.
 
@@ -113,6 +122,13 @@ theorem mulVec_inv_mulVec [Semiring R] (g : GL n R) (v : n → R) :
     (g : Matrix n n R) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = v := by
   rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
 
+/-- An invertible matrix acts on a nonzero eigenvector by a nonzero scalar. -/
+theorem ne_zero_of_mulVec_eq_smul [Semiring R] {g : GL n R} {v : n → R} {c : R} (hv : v ≠ 0)
+    (hc : (g : Matrix n n R) *ᵥ v = c • v) : c ≠ 0 := by
+  rintro rfl
+  rw [zero_smul, ← mulVec_zero (g : Matrix n n R)] at hc
+  exact hv (mulVec_injective_of_isUnit g.isUnit hc)
+
 omit [DecidableEq n] in
 /-- Conjugating a rectangular matrix by `g⁻¹` and `h` and then by `g` and `h⁻¹` gives it back:
 `g (g⁻¹ X h) h⁻¹ = X`. -/
@@ -128,6 +144,22 @@ theorem inv_mulVec_eq_of_mulVec_eq [Semiring R] {g : GL n R} {v : n → R}
     (hv : (g : Matrix n n R) *ᵥ v = v) : (g⁻¹ : GL n R) *ᵥ v = v := by
   conv_lhs => rw [← hv]
   exact inv_mulVec_mulVec g v
+
+/-- Let the vectors `e_b` be indexed by a well-founded preorder, such as `ℕ`. If `g ∈ GL n R` is
+unitriangular on the `e_b`, `b < l`, that is `g e_b - e_b` lies in the span of the `e_c`, `c < b`,
+then `g⁻¹` maps the span of the `e_b`, `b < l`, into itself. -/
+theorem inv_mulVec_mem_span_of_forall_sub_mem_span [CommRing R] {κ : Type*} [Preorder κ]
+    [WellFoundedLT κ] (e : κ → n → R) {l : κ} {g : GL n R}
+    (hg : ∀ b < l, (g : Matrix n n R) *ᵥ e b - e b ∈ Submodule.span R (e '' Set.Iio b))
+    {v : n → R} (hv : v ∈ Submodule.span R (e '' Set.Iio l)) :
+    (g⁻¹ : GL n R) *ᵥ v ∈ Submodule.span R (e '' Set.Iio l) := by
+  -- The images `g e_b`, `b < l`, span the same submodule as the `e_b`, so `v = g w` for some `w`
+  -- in that span.
+  have h := Submodule.span_image_Iio_eq_span_image_Iio
+    (z := fun b ↦ (g : Matrix n n R).mulVecLin (e b)) l hg
+  rw [← h, ← Set.image_image, Submodule.span_image] at hv
+  obtain ⟨w, hw, rfl⟩ := hv
+  rwa [mulVecLin_apply, inv_mulVec_mulVec]
 
 /-- Right multiplication of row vectors by `g ∈ GL n R` is inverted by `g⁻¹`: solving
 `a ᵥ* g = y` for the row vector `a` gives `y ᵥ* g⁻¹`. -/
@@ -240,5 +272,23 @@ theorem mem_orbit_conjAct_iff_exists_linearEquiv_conj {A B : Matrix n n R} :
     simp [ψ, -map_inv, -LinearEquiv.coe_inv]
   simp only [MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct, ψ.surjective.exists, key, toLin'.injective.eq_iff]
+
+namespace GeneralLinearGroup
+
+variable {S : Type*} [CommRing S]
+
+/-- **Conjugacy of invertible matrices is conjugacy of linear maps.** Two invertible matrices `u`
+and `v` are conjugate exactly when a linear automorphism `e` of `n → S` conjugates the linear map of
+`u - 1` to the linear map of `v - 1`. -/
+theorem isConj_iff_exists_linearEquiv_conj_sub_one {u v : GL n S} :
+    IsConj u v ↔ ∃ e : (n → S) ≃ₗ[S] n → S,
+      e.conj (Matrix.toLin' (u.val - 1)) = Matrix.toLin' (v.val - 1) := by
+  rw [← mem_orbit_conjAct_iff_exists_linearEquiv_conj, MulAction.mem_orbit_iff, isConj_iff,
+    ConjAct.toConjAct.surjective.exists]
+  refine exists_congr fun c ↦ ?_
+  rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_sub, sub_mul, mul_one, Units.mul_inv,
+    sub_left_inj, Units.ext_iff, Units.val_mul, Units.val_mul]
+
+end GeneralLinearGroup
 
 end Matrix

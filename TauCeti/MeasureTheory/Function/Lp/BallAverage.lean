@@ -27,6 +27,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 -- proof of `TauCeti.tendsto_ballAverage_cocompact`.
 import Mathlib.MeasureTheory.Measure.Tight
 import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
 # The ball average of an `Lᵖ` function
@@ -106,6 +108,8 @@ the maximal inequality, so the two developments are kept apart.
 * `TauCeti.eLpNorm_ballAverage_le`: `A_r` is an `Lᵖ` contraction.
 * `TauCeti.ballAverage_comp_add`, `TauCeti.ballAverage_sub_ballAverage`: the ball average
   commutes with translation, and its increment is the ball average of the increment.
+* `TauCeti.ballAverage_comp_add_smul`: on a finite-dimensional real normed space, the ball average
+  commutes with the homotheties `y ↦ c + t • y`, which multiply the radius by `‖t‖`.
 * `TauCeti.enorm_ballAverage_add_sub_ballAverage_le`: the equicontinuity estimate, with modulus
   the `Lᵖ` modulus of continuity of `f` itself.
 * `TauCeti.uniformEquicontinuous_ballAverage`: equicontinuity of the ball averages of a family.
@@ -235,6 +239,30 @@ theorem ballAverage_comp_add (e x : E) :
     (Filter.Eventually.of_forall fun y _ => by rw [add_right_comm])
 
 end Translation
+
+section Homothety
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {mu : Measure E} [mu.IsAddHaarMeasure]
+
+/-- The ball average commutes with the homothety `y ↦ c + t • y`, `t ≠ 0`, which maps the ball of
+radius `r` about `x` onto the ball of radius `‖t‖ * r` about `c + t • x`. -/
+theorem ballAverage_comp_add_smul (f : E → F) (c : E) {t : ℝ} (ht : t ≠ 0) (r : ℝ) (x : E) :
+    ballAverage mu r (fun y ↦ f (c + t • y)) x = ballAverage mu (‖t‖ * r) f (c + t • x) := by
+  -- Dilate by `t`, which rescales `mu` by a constant, then translate by `c`, which preserves it.
+  have htr := setAverage_comp_preimage_of_map_eq_smul
+    (e := MeasurableEquiv.addLeft c) (a := 1) (by simpa using map_add_left_eq_self mu c)
+    one_ne_zero ENNReal.one_ne_top f (ball (c + t • x) (‖t‖ * r))
+  have hdil := setAverage_comp_preimage_of_map_eq_smul
+    (e := MeasurableEquiv.smul₀ t ht) (Measure.map_addHaar_smul mu ht) (by simp [ht])
+    ENNReal.ofReal_ne_top (fun y ↦ f (c + y)) (ball (t • x) (‖t‖ * r))
+  simp only [MeasurableEquiv.coe_addLeft, preimage_add_left_ball, neg_add_cancel_left] at htr
+  simp only [MeasurableEquiv.coe_smul₀, preimage_smul_ball_smul_norm x (norm_pos_iff.2 ht) r]
+    at hdil
+  rw [ballAverage_apply, ballAverage_apply, hdil, htr]
+
+end Homothety
 
 section Estimates
 

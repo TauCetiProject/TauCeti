@@ -9,7 +9,6 @@ public import TauCeti.Analysis.MvPolynomial.LinearForm
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LineRestriction
-import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
 # The Fischer pairing on homogeneous polynomials
@@ -38,11 +37,8 @@ degree gives the factorial of the degree times the value at the defining vector.
 theorem IsHomogeneous.fischerRe_linearForm_pow {p : MvPolynomial ι ℝ} {k : ℕ}
     (hp : p.IsHomogeneous k) (x : EuclideanSpace ℝ ι) :
     fischerRe (linearForm x ^ k) p = k.factorial * eval (fun i ↦ x i) p := by
-  have hc : MvPowerSeries.homogeneousComponentPolynomial k (p : MvPowerSeries ι ℝ) = p := by
-    rw [← coe_inj, MvPowerSeries.coe_homogeneousComponentPolynomial,
-      ← coe_homogeneousComponent, homogeneousComponent_eq_self hp]
   rw [fischerRe_apply, linearForm_def]
   simp only [map_pow, map_sum, map_mul, map_C, map_X, starRingEnd_apply, star_trivial,
-    jetPairing_linearForm_pow, MvPowerSeries.coeff_substLine, hc, RCLike.re_to_real]
+    hp.jetPairing_linearForm_pow, RCLike.re_to_real]
 
 end MvPolynomial

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Octonion.Automorphism
 public import TauCeti.RepresentationTheory.Intertwining.Cancellation
+public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -46,6 +47,8 @@ seven-dimensional representations `v ∘ ρ`.
 * `TauCeti.Octonion.isSemisimpleRepresentation_octonionRep_iff`
 * `TauCeti.Octonion.nonempty_octonionRep_equiv_iff`
 * `TauCeti.Octonion.imaginaryRep_apply_eq_one_iff`: `imaginaryRep ρ` is a faithful image of `ρ`.
+* `TauCeti.Octonion.isInvariantForm_imaginaryRep_polarBilin_restrict`: `imaginaryRep ρ` preserves
+  the polar form of the norm on the imaginary octonions.
 
 ## References
 
@@ -97,6 +100,16 @@ theorem imaginaryRep_apply_eq_one_iff (ρ : Γ →* automorphismGroup R (Octonio
     fun h ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
   · simpa using congrArg Subtype.val (LinearMap.congr_fun h x)
   · simpa using congrArg Subtype.val (LinearEquiv.congr_fun h x)
+
+/-- **`v ∘ ρ` is orthogonal**: the representation `imaginaryRep ρ` preserves the polar form of the
+norm restricted to the imaginary octonions. -/
+theorem isInvariantForm_imaginaryRep_polarBilin_restrict
+    (ρ : Γ →* automorphismGroup R (Octonion R)) :
+    Representation.IsInvariantForm (imaginaryRep ρ)
+      (LinearMap.BilinForm.restrict (QuadraticMap.polarBilin (normQuadraticForm R))
+        (imaginary R)) :=
+  Representation.isInvariantForm_iff.2 fun γ x y => by
+    simp [polar_map_of_mem_automorphismGroup (ρ γ).property]
 
 variable [Invertible (2 : R)]
 

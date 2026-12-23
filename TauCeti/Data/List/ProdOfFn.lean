@@ -203,6 +203,14 @@ theorem prod_ofFn_eq_take_mul_mul_drop_of_eq {M : Type*} [Monoid M] {k : ℕ} (f
       hfg ⟨i'.val + 1 + j, by omega⟩ (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
   rw [ht, hd]
 
+/-- Changing two adjacent entries without changing their product preserves the ordered
+product of the tuple. -/
+theorem prod_ofFn_eq_of_eq_except_adj {M : Type*} [Monoid M] {k : ℕ} {s t : Fin k → M}
+    {i i' : Fin k} (hi : (i : ℕ) + 1 = i') (hrest : ∀ j, j ≠ i → j ≠ i' → s j = t j)
+    (hadj : s i * s i' = t i * t i') : (ofFn s).prod = (ofFn t).prod := by
+  rw [prod_ofFn_eq_take_mul_mul_drop_of_eq s t hi hrest, hadj,
+    ← prod_ofFn_eq_take_mul_mul_drop t hi]
+
 /-- A monoid endomorphism fixing the product of two adjacent letters of a word, and every other
 letter, fixes the product of the word. -/
 theorem map_prod_ofFn_of_adjacent {F M : Type*} [Monoid M] [FunLike F M M] [MonoidHomClass F M M]

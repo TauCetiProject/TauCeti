@@ -559,6 +559,14 @@ end Multiset
 
 namespace Complex
 
+/-- Real arguments approaching `a` from above approach its complex image through a punctured
+neighborhood. -/
+theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
+    Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+      (nhdsWithin a (Set.Ioi a)) (nhdsWithin (a : ℂ) {(a : ℂ)}ᶜ) :=
+  continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
+    fun x hx ↦ by simpa using hx.ne'
+
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
   linear_combination I_sq

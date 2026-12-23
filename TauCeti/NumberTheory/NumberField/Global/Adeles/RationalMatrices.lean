@@ -50,6 +50,8 @@ and `K^ι`:
 * `TauCeti.GlobalNumberFields.mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one`:
   the same self-duality for adelic matrices given by their archimedean and finite components,
   through the trace pairing `TauCeti.GlobalNumberFields.matrixProdTracePairing`.
+* `TauCeti.GlobalNumberFields.trace_map_mul_eq_prodEquiv`: the trace pairing of a rational matrix
+  with an adelic matrix has components `tr(L x_∞)` and `tr(L x_f)`.
 
 The statements follow `New.isCovolOneLattice_ratMatrices`, `New.finite_setOf_map_toAdele_mem`
 (`src/Lib/Adelic/Adeles/AdditiveCharacter.lean`) and `New.isDualFamily_ratMatrices`
@@ -257,6 +259,29 @@ theorem matrixProdTracePairing_apply (R : Matrix n m K)
       ((R.map (algebraMap K _) * x.1).trace, (R.map (algebraMap K _) * x.2).trace) :=
   (rfl)
 
+/-- The pairing with a multiple `c R` of `R`, for `c ∈ K`, is `c` times the pairing with `R`. -/
+theorem matrixProdTracePairing_smul (c : K) (R : Matrix n m K)
+    (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+    matrixProdTracePairing (c • R) x = algebraMap K 𝔸[K] c * matrixProdTracePairing R x := by
+  refine Prod.ext ?_ ?_ <;>
+  simp [AdeleRing.fst_mul, AdeleRing.snd_mul, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def, Matrix.map_smul' _ _ _ (map_mul _), Algebra.smul_def]
+
+/-- The pairing of `R` with `S x`, for a rational matrix `S`, is the pairing of `R S` with `x`. -/
+theorem matrixProdTracePairing_map_mul {l : Type*} [Fintype l] (R : Matrix n m K)
+    (S : Matrix m l K) (x : Matrix l n (InfiniteAdeleRing K) × Matrix l n 𝔸ᶠ[K]) :
+    matrixProdTracePairing R (S.map (algebraMap K _) * x.1, S.map (algebraMap K _) * x.2) =
+      matrixProdTracePairing (R * S) x := by
+  simp only [matrixProdTracePairing_apply, Matrix.map_mul, Matrix.mul_assoc]
+
+/-- The pairing of `R` with `x S`, for a rational matrix `S`, is the pairing of `S R` with `x`. -/
+theorem matrixProdTracePairing_mul_map {l : Type*} [Fintype l] (R : Matrix n m K)
+    (S : Matrix l n K) (x : Matrix m l (InfiniteAdeleRing K) × Matrix m l 𝔸ᶠ[K]) :
+    matrixProdTracePairing R (x.1 * S.map (algebraMap K _), x.2 * S.map (algebraMap K _)) =
+      matrixProdTracePairing (S * R) x := by
+  simp only [matrixProdTracePairing_apply, Matrix.map_mul, Matrix.mul_assoc,
+    Matrix.trace_mul_comm (S.map _)]
+
 /-- The pairing with a fixed rational matrix is continuous. -/
 @[fun_prop]
 theorem continuous_matrixProdTracePairing (R : Matrix n m K) :
@@ -270,7 +295,7 @@ theorem continuous_matrixProdTracePairing (R : Matrix n m K) :
 theorem matrixProdTracePairing_zero : matrixProdTracePairing (0 : Matrix n m K) = 0 := by
   refine AddMonoidHom.ext fun x ↦ ?_
   simp only [matrixProdTracePairing_apply, Matrix.map_zero _ (map_zero _), Matrix.zero_mul,
-    trace_zero, AddMonoidHom.zero_apply, ← Prod.zero_eq_mk]
+    trace_zero, zero_apply, ← Prod.zero_eq_mk]
 
 /-- The pairing is additive in the rational matrix. -/
 theorem matrixProdTracePairing_add (R S : Matrix n m K)
@@ -295,6 +320,15 @@ theorem matrixProdTracePairing_map_algebraMap (R : Matrix n m K) (q : Matrix m n
       algebraMap K 𝔸[K] (R * q).trace := by
   refine Prod.ext ?_ ?_ <;>
     simp [trace, Matrix.mul_apply, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
+
+/-- The pairing with the block diagonal matrix `0 ⊕ R` is the pairing of `R` with the last diagonal
+block. -/
+theorem matrixProdTracePairing_fromBlocks_zero_zero_zero {l k : Type*} [Fintype l] [Fintype k]
+    (R : Matrix n m K)
+    (x : Matrix (l ⊕ m) (k ⊕ n) (InfiniteAdeleRing K) × Matrix (l ⊕ m) (k ⊕ n) 𝔸ᶠ[K]) :
+    matrixProdTracePairing (fromBlocks 0 0 0 R) x =
+      matrixProdTracePairing R (x.1.toBlocks₂₂, x.2.toBlocks₂₂) := by
+  refine Prod.ext ?_ ?_ <;> simp [trace, Matrix.mul_apply, toBlocks₂₂]
 
 /-- **Self-duality by components.** The rational matrices are the adelic matrices, given by their
 archimedean and finite components, on which every trace pairing with a rational matrix is trivial
@@ -323,5 +357,17 @@ theorem mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one
   · simpa [AdeleRing.algebraMap_snd_def, X] using congrArg Prod.snd (hq i j)
 
 end Prod
+
+/-- The trace pairing of a rational `n × m` matrix `L` with an adelic `m × n` matrix `x` has
+archimedean and finite components `tr(L x_∞)` and `tr(L x_f)`. -/
+theorem trace_map_mul_eq_prodEquiv [Fintype m] [Fintype n] (L : Matrix n m K)
+    (x : Matrix m n 𝔸[K]) :
+    (L.map (algebraMap K 𝔸[K]) * x).trace =
+      ((L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).1).trace,
+        (L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).2).trace) :=
+  Prod.ext (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.fst_sum, AdeleRing.fst_mul,
+      AdeleRing.algebraMap_fst_def])
+    (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.snd_sum, AdeleRing.snd_mul,
+      AdeleRing.algebraMap_snd_def])
 
 end TauCeti.GlobalNumberFields

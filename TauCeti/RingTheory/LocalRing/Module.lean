@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.SpanRank
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -17,6 +18,9 @@ public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.LocalRing.Residue
 import Mathlib.Algebra.Module.Shrink
+import Mathlib.Algebra.Module.SpanRankOperations
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
@@ -53,6 +57,8 @@ Splitting off these summands one at a time shows that `M` is free.
 
 ## Main results
 
+* `Submodule.spanFinrank_eq_finrank_linearMap_residueField`: the number of generators of a finitely
+  generated submodule is the dimension of the space of its linear maps to the residue field.
 * `TauCeti.IsLocalRing.exists_mem_span_singleton_eq_top_of_finrank_eq_one`: a free module of
   rank one over a local ring is spanned by one element of any spanning set.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
@@ -448,6 +454,18 @@ theorem Submodule.exists_mem_notMem_maximalIdeal_smul_span {R M : Type*} [CommRi
   by_contra! hall
   exact hne (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg (Submodule.span_le.mpr hall)
     (Ideal.jacobson_bot (R := R) ▸ IsLocalRing.maximalIdeal_le_jacobson ⊥))
+
+/-- The minimal number of generators of a finitely generated submodule `N` over a local ring is the
+dimension of the space of linear maps from `N` to the residue field. -/
+theorem Submodule.spanFinrank_eq_finrank_linearMap_residueField {R M : Type*} [CommRing R]
+    [IsLocalRing R] [AddCommGroup M] [Module R M] {N : Submodule R M} (hN : N.FG) :
+    N.spanFinrank =
+      Module.finrank (IsLocalRing.ResidueField R) (N →ₗ[R] IsLocalRing.ResidueField R) := by
+  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
+  rw [← TensorProduct.spanFinrank_top_eq_of_residueField N hN,
+    ← Module.finrank_eq_spanFinrank_of_free,
+    (LinearMap.liftBaseChangeEquiv (IsLocalRing.ResidueField R)).finrank_eq,
+    Module.finrank_linearMap, Module.finrank_self, mul_one]
 
 /-- Over a local ring, a principal submodule spanned by a set `s` is zero or is spanned by a single
 element of `s`. -/

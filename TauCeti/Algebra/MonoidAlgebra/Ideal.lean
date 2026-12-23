@@ -50,6 +50,9 @@ regular toric chart.
   exponents `(a, 0)` with `a ∈ s`, for `M` canonically ordered.
 * `AddMonoidAlgebra.single_sum_mem_ideal_span_of'_image_pow`: the monomial of a sum of `k`
   elements of `s` lies in the `k`-th power of the monomial ideal of `s`.
+* `AddMonoidAlgebra.ideal_span_of'_image_add` and `AddMonoidAlgebra.ideal_span_of'_image_nsmul`:
+  the monomial ideal of a sum set is the product of the monomial ideals, and that of the `k`-fold
+  sum set `k • A` is the `k`-th power of the monomial ideal of `A`.
 * `AddMonoidAlgebra.map_mapRingHom_ideal_span_of'_image`: changing coefficients extends a monomial
   ideal to the monomial ideal with the same exponents.
 * `AddMonoidAlgebra.quotientSpanOf'ImageBasis`: the basis of the quotient by a translation-stable
@@ -141,6 +144,24 @@ theorem single_sum_mem_ideal_span_of'_image_pow (t : Multiset M) (hts : ∀ g �
     rw [Multiset.sum_cons, Multiset.card_cons, pow_succ', ← mul_one (1 : R), ← single_mul_single]
     exact Ideal.mul_mem_mul (Ideal.subset_span ⟨g, hts g (Multiset.mem_cons_self g t), rfl⟩)
       (ih fun g hg ↦ hts g (Multiset.mem_cons_of_mem hg))
+
+open Pointwise in
+/-- The monomial ideal of the sum set `A + B` is the product of the monomial ideals of `A` and
+`B`. -/
+theorem ideal_span_of'_image_add (A B : Set M) :
+    Ideal.span (of' R M '' (A + B)) = Ideal.span (of' R M '' A) * Ideal.span (of' R M '' B) := by
+  rw [Ideal.span_mul_span, ← Set.image2_add, ← Set.image2_mul,
+    Set.image_image2_distrib (f' := (· * ·)) (g₁ := of' R M) (g₂ := of' R M)
+      fun a b ↦ by simp [of'_apply]]
+
+open Pointwise in
+/-- The monomial ideal of the `k`-fold sum set `k • A` is the `k`-th power of the monomial ideal
+of `A`. -/
+theorem ideal_span_of'_image_nsmul (A : Set M) (k : ℕ) :
+    Ideal.span (of' R M '' (k • A)) = Ideal.span (of' R M '' A) ^ k := by
+  induction k with
+  | zero => simp [of'_apply, ← one_def]
+  | succ k ih => rw [succ_nsmul, ideal_span_of'_image_add, ih, pow_succ]
 
 end CommSemiring
 

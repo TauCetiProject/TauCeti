@@ -48,8 +48,10 @@ the same rank is injective, so the pairing is bijective and so is the component 
 (`TauCeti.Toric.IsDelzant.surjective_facetRingAlgHom_iff`). Conversely, the top-degree part of the
 facet ring is spanned by `pt`, so surjectivity of `φ` forces `φ(pt)` to generate.
 
-What remains of the theorem of Danilov and Jurkiewicz is that `φ(pt)` generates
-`H^{2n}(M_Δ; ℤ)`, that is, that it evaluates to `±1` on the fundamental class of `M_Δ`.
+That `φ(pt)` generates `H^{2n}(M_Δ; ℤ)`, that is, that it evaluates to `±1` on the fundamental
+class of `M_Δ`, is proved in
+`TauCeti.Geometry.Toric.Delzant.Quotient.DanilovJurkiewicz.Isomorphism`, which completes the
+theorem (`TauCeti.Toric.IsDelzant.bijective_facetRingAlgHom`).
 
 ## Main results
 
