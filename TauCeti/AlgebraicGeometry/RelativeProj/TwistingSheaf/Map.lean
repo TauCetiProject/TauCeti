@@ -42,7 +42,7 @@ every point of `Proj_X(A)` lies in some `D₊(φ b)` with `b` of degree one, as 
   the projection to a chart, is the adjoint chart component.
 * `CategoryTheory.CommMon.homEquiv_relativeProjTwistingSheafMap_comp_π`: the morphism
   `𝒪(n) ⟶ f_* 𝒪(n)` adjoint to the glued morphism, followed by the projection to a chart, is the
-  chart component.
+  projection of `𝒪(n)` on `Proj_X(B)` to the corresponding chart followed by the chart component.
 
 ## Implementation notes
 
@@ -154,7 +154,8 @@ private theorem pullbackCompatible_relativeProjTwistingSheafMapChart :
   ⟨CommMon.relativeProjTwistingSheafMapChart_transition φ hφ n⟩
 
 /-- Over the chart of `Proj_X(A)` above an affine open `U` of `X`, the morphism
-`f^* 𝒪(n) ⟶ (ι_U)_* 𝒪(n)` adjoint to the chart component of the morphism of twisting sheaves. -/
+`f^* 𝒪(n) ⟶ (ι_U)_* 𝒪(n)` adjoint to the projection of `𝒪(n)` on `Proj_X(B)` to the chart above `U`
+followed by the chart component of the morphism of twisting sheaves. -/
 def relativeProjTwistingSheafMapComponent (U : X.AffineZariskiSite) :
     (Scheme.Modules.pullback (X := colimit A.relativeProjGluingData.functor)
         (Y := colimit B.relativeProjGluingData.functor) (CommMon.relativeProjMap φ hφ)).obj
@@ -183,7 +184,8 @@ theorem relativeProjTwistingSheafMap_comp_π
   ModulesGlueData.mapPullback_π (pullbackCompatible_relativeProjTwistingSheafMapChart φ hφ n) U
 
 /-- The morphism `𝒪(n) ⟶ f_* 𝒪(n)` adjoint to the glued morphism of twisting sheaves, followed by
-the projection of `𝒪(n)` on `Proj_X(A)` to a chart, is the chart component. -/
+the projection of `𝒪(n)` on `Proj_X(A)` to a chart, is the projection of `𝒪(n)` on `Proj_X(B)` to
+the corresponding chart followed by the chart component. -/
 @[simp]
 theorem homEquiv_relativeProjTwistingSheafMap_comp_π
     (U : X.AffineZariskiSite) :

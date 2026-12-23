@@ -11,12 +11,12 @@ public import TauCeti.AlgebraicGeometry.Modules.Gluing
 # Morphisms from the pullback of a glued module to a glued module
 
 Let `D'` and `D` be gluing data of modules on diagrams `F'` and `F` of schemes with the same index
-category, and `h : colimit F' ⟶ colimit F` a morphism. Morphisms
-`(ιⱼ)_* Mⱼ ⟶ h_* (ι'ⱼ)_* M'ⱼ` compatible with the transition morphisms
-(`TauCeti.ModulesGlueData.PullbackCompatible`) have transposes `h^* D.glued ⟶ (ι'ⱼ)_* M'ⱼ`
-(`TauCeti.ModulesGlueData.mapPullbackComponent`), which glue to a morphism from the pullback along
-`h` of the glued module of `D` to the glued module of `D'`
-(`TauCeti.ModulesGlueData.mapPullback`).
+category, and `h : colimit F' ⟶ colimit F` a morphism. Let `φⱼ : (ιⱼ)_* Mⱼ ⟶ h_* (ι'ⱼ)_* M'ⱼ` be
+morphisms compatible with the transition morphisms (`TauCeti.ModulesGlueData.PullbackCompatible`).
+The composites `D.π j ≫ φⱼ : D.glued ⟶ h_* (ι'ⱼ)_* M'ⱼ` with the projections of the glued module of
+`D` have transposes `h^* D.glued ⟶ (ι'ⱼ)_* M'ⱼ` (`TauCeti.ModulesGlueData.mapPullbackComponent`),
+which glue to a morphism from the pullback along `h` of the glued module of `D` to the glued module
+of `D'` (`TauCeti.ModulesGlueData.mapPullback`).
 
 ## Implementation notes
 
@@ -81,7 +81,8 @@ variable {D' : ModulesGlueData F'} {D : ModulesGlueData F} {h : colimit F' ⟶ c
     (Scheme.Modules.pushforward h).obj
       ((Scheme.Modules.pushforward (colimit.ι F' j)).obj (D'.obj j))}
 
-/-- The transposes of compatible morphisms are compatible with the transition morphisms of `D'`. -/
+/-- For compatible morphisms `φ j`, the transposes of the composites `D.π j ≫ φ j` are compatible
+with the transition morphisms of `D'`. -/
 theorem PullbackCompatible.mapPullbackComponent_comp_transition (hφ : PullbackCompatible D' D h φ)
     {i j : J} (f : i ⟶ j) :
     mapPullbackComponent D' D h φ j ≫ D'.transition f = mapPullbackComponent D' D h φ i := by
@@ -95,7 +96,7 @@ def mapPullback (hφ : PullbackCompatible D' D h φ) :
   D'.lift (mapPullbackComponent D' D h φ) hφ.mapPullbackComponent_comp_transition
 
 /-- The morphism of glued modules induced by compatible morphisms, followed by the projection to
-`(ι'ⱼ)_* M'ⱼ`, is the transpose of the morphism at `j`. -/
+`(ι'ⱼ)_* M'ⱼ`, is the transpose of the composite `D.π j ≫ φ j`. -/
 @[reassoc (attr := simp)]
 theorem mapPullback_π (hφ : PullbackCompatible D' D h φ) (j : J) :
     mapPullback hφ ≫ D'.π j = mapPullbackComponent D' D h φ j :=
