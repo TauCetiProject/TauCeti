@@ -37,6 +37,8 @@ Riemannian isometries `TauCeti.IsLocalRiemannianIsometry`.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
+* `injective_mfderiv_of_apply_mfderiv`: a differential that pulls some metric back to a
+  nondegenerate one is injective.
 * `IsLocalIsometry`: a smooth map with invertible differentials pulling one nondegenerate metric
   back to another.
 * `IsLocalIsometry.mfderiv_apply_mpullback`: the differential cancels the pullback of a vector
@@ -79,6 +81,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+
+/-- If the differential of `f` at `x` pulls a nondegenerate metric on `N` back to a nondegenerate
+metric on `M`, then it is injective. The Riemannian case is
+`TauCeti.injective_mfderiv_of_inner_mfderiv`. -/
+theorem injective_mfderiv_of_apply_mfderiv {k l : ℕ∞ω}
+    {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
+    {g' : ContMDiffNondegenerateMetric (I := J) (M := N) l} {f : M → N} {x : M}
+    (h : ∀ v w : TangentSpace I x, g' (f x) (mfderiv I J f x v) (mfderiv I J f x w) = g x v w) :
+    Function.Injective (mfderiv I J f x) := by
+  refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ (g.nondegenerate x).1 v fun w ↦ ?_
+  rw [ContinuousLinearMap.toBilinForm_apply, ← h, hv, map_zero, zero_apply]
 
 /-- A smooth map `f : M → N` is a *local isometry* from the nondegenerate metric `g` on `M` to the
 nondegenerate metric `g'` on `N` if its differential at every point is invertible and pulls `g'`

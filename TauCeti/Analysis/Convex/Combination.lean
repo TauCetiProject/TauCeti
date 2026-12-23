@@ -16,6 +16,7 @@ import Mathlib.Tactic.Module
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Instances.Sign
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
@@ -372,7 +373,7 @@ theorem eq_zero_of_injOn_convexHull (f : E →ᵃ[𝕜] F) {s : Set E}
     module
   rw [hpt] at hmem
   have heq : ε • v + c = c := hf hmem (t.centroid_mem_convexHull ht) <| by
-    rw [← vadd_eq_add, map_vadd, map_smul, hfv, smul_zero, zero_vadd]
+    rw [add_comm, f.map_add_smul, hfv, smul_zero, add_zero]
   simpa [hε.ne'] using heq
 
 /-- An affine map is injective on the affine span of a set as soon as it is injective on its convex

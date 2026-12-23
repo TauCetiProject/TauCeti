@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.FDeriv.Add
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
@@ -51,12 +52,16 @@ On the real line the condition need only be checked in the direction `1`: a conv
 
 ## Main results
 
+* `TauCeti.SelfConcordantOn.differentiableAt_fderiv_fderiv`: the second derivative of a
+  self-concordant function is differentiable on its domain.
 * `TauCeti.SelfConcordantOn.fderiv_fderiv_self_nonneg`: the second derivative of a
   self-concordant function is nonnegative in every direction;
   `TauCeti.SelfConcordantOn.iteratedFDeriv_two_self_nonneg` is the `iteratedFDeriv` form.
 * `TauCeti.SelfConcordantOn.mono`: self-concordance restricts to open convex subsets.
 * `TauCeti.selfConcordantOn_iff_abs_deriv_deriv_deriv_le`: on the real line, self-concordance is
   `|f'''| ≤ 2 f'' ^ (3 / 2)`.
+* `IsOpen.selfConcordantOn_of_forall_exists_eqOn`: on an open interval, self-concordance is a
+  local property.
 * `TauCeti.selfConcordantOn_of_fderiv_fderiv_fderiv_eq_zero`: a convex `C³` function with
   vanishing third derivative is self-concordant; `ContinuousLinearMap.selfConcordantOn_add_const`
   treats affine functions.
@@ -110,6 +115,12 @@ variable {f : E → ℝ} {U : Set E}
 theorem convex (hf : SelfConcordantOn f U) : Convex ℝ U :=
   hf.convexOn.1
 
+/-- The second derivative of a self-concordant function is differentiable on its domain. -/
+theorem differentiableAt_fderiv_fderiv (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) :
+    DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ f)) x :=
+  (((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).fderiv_right (m := 2)
+    (by norm_num)).hasFDerivAt_fderiv le_rfl).differentiableAt
+
 /-- The second derivative of a self-concordant function is nonnegative in every direction. -/
 theorem fderiv_fderiv_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) (v : E) :
     0 ≤ fderiv ℝ (fderiv ℝ f) x v v :=
@@ -158,6 +169,29 @@ theorem selfConcordantOn_iff_abs_deriv_deriv_deriv_le {f : ℝ → ℝ} {U : Set
   simp only [iteratedDeriv_succ, iteratedDeriv_zero, smul_eq_mul,
     Real.mul_rpow (mul_self_nonneg v) hb, hv, abs_mul]
   nlinarith [h x hx, pow_nonneg (abs_nonneg v) 3]
+
+/-- **Self-concordance on the real line is a local property.** A function `f` on an open interval
+`U` is self-concordant on `U` if every `t₀ ∈ U` lies in a set `D` on which `f` agrees with a
+function that is self-concordant on `D`. -/
+theorem _root_.IsOpen.selfConcordantOn_of_forall_exists_eqOn {f : ℝ → ℝ} {U : Set ℝ}
+    (hU : IsOpen U)
+    (hUc : Convex ℝ U)
+    (h : ∀ t₀ ∈ U, ∃ (G : ℝ → ℝ) (D : Set ℝ), SelfConcordantOn G D ∧ t₀ ∈ D ∧ EqOn f G D) :
+    SelfConcordantOn f U := by
+  -- At each point, `f` is `C³`, and its derivatives are those of the function `G`.
+  have hloc (t₀ : ℝ) (ht₀ : t₀ ∈ U) : ContDiffAt ℝ 3 f t₀ ∧ 0 ≤ deriv (deriv f) t₀ ∧
+      |deriv (deriv (deriv f)) t₀| ≤ 2 * deriv (deriv f) t₀ ^ ((3 : ℝ) / 2) := by
+    obtain ⟨G, D, hG, ht, heq⟩ := h t₀ ht₀
+    have hev : f =ᶠ[𝓝 t₀] G := heq.eventuallyEq_of_mem (hG.isOpen.mem_nhds ht)
+    rw [hev.deriv.deriv_eq, hev.deriv.deriv.deriv_eq]
+    refine ⟨(hG.contDiffOn.contDiffAt (hG.isOpen.mem_nhds ht)).congr_of_eventuallyEq hev, ?_,
+      (selfConcordantOn_iff_abs_deriv_deriv_deriv_le.1 hG).2.2.2 t₀ ht⟩
+    simpa only [fderiv_fderiv_apply_one_one] using hG.fderiv_fderiv_self_nonneg ht 1
+  have hcd : ContDiffOn ℝ 3 f U := fun t ht ↦ (hloc t ht).1.contDiffWithinAt
+  refine selfConcordantOn_iff_abs_deriv_deriv_deriv_le.2 ⟨hU, hcd, ?_, fun t ht ↦ (hloc t ht).2.2⟩
+  exact convexOn_of_deriv2_nonneg' hUc (hcd.differentiableOn (by norm_num))
+    ((ContDiffOn.deriv_of_isOpen hcd hU (m := 2) (by norm_num)).differentiableOn (by norm_num))
+    fun t ht ↦ by simpa using (hloc t ht).2.1
 
 /-- A convex `C³` function with vanishing third derivative on an open set is self-concordant
 there. Affine functions and convex quadratic functions are examples. -/
