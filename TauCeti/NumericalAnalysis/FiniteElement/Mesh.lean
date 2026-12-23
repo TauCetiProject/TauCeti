@@ -394,6 +394,29 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
 
+/-- Two distinct cells meet inside a facet of the first: they cannot have all vertices in common,
+since their open cells are disjoint. -/
+theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (hij : i ≠ j) :
+    ∃ a, (M.cell i).closedInterior ∩ (M.cell j).closedInterior ⊆
+      ((M.cell i).faceOpposite a).closedInterior := by
+  obtain ⟨a, ha⟩ : ∃ a, (M.cell i).points a ∉ range (M.cell j).points := by
+    by_contra! h
+    have hsub : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
+      rw [← Affine.Simplex.convexHull_eq_closedInterior,
+        ← Affine.Simplex.convexHull_eq_closedInterior]
+      exact convexHull_mono (range_subset_iff.2 h)
+    have hne : (interior (M.cell i).closedInterior).Nonempty := by
+      rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)]
+      exact ⟨_, (M.cell i).incenter_mem_interior⟩
+    obtain ⟨x, hx⟩ := hne
+    exact disjoint_left.mp (M.disjoint_interior_closedInterior hij) hx (interior_mono hsub hx)
+  refine ⟨a, ?_⟩
+  rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,
+    Affine.Simplex.range_faceOpposite_points]
+  refine convexHull_mono ?_
+  rintro _ ⟨⟨b, rfl⟩, hb⟩
+  exact mem_image_of_mem _ fun hba ↦ ha (hba ▸ hb)
+
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :
     Pairwise fun i j => AEDisjoint (volume : Measure (EuclideanSpace ℝ (Fin d)))

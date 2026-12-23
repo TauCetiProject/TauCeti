@@ -11,6 +11,7 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 
 /-!
@@ -24,7 +25,9 @@ patches of cells into global estimates.
 * **Bounded overlap** (`TauCeti.SimplicialMesh.ncard_cells_meeting_le`): every point lies in at
   most `⌊(1 + 2σ) ^ d⌋₊` closed cells. The bound depends only on `d` and `σ`, not on the mesh.
 * **Bounded patches** (`TauCeti.SimplicialMesh.ncard_cells_inter_nonempty_le`): every closed cell
-  meets at most `(d + 1) ⌊(1 + 2σ) ^ d⌋₊` closed cells.
+  meets at most `(d + 1) ⌊(1 + 2σ) ^ d⌋₊` closed cells. Hence bounds on each cell by a sum over the
+  cells meeting it give a bound of the `ℓʳ` sums over the mesh
+  (`TauCeti.SimplicialMesh.sum_rpow_le_of_le_sum_inter_nonempty`).
 * **Neighbouring cells** (`TauCeti.SimplicialMesh.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty`):
   if `d ≥ 2` and the mesh has connected stars, any two cells that meet have comparable diameters,
   `h_K ≤ σ ^ (⌊(1 + 2σ) ^ d⌋₊ - 1) h_{K'}`. Two cells sharing a facet share an edge when
@@ -100,6 +103,49 @@ theorem ncard_cells_inter_nonempty_le
     _ ≤ ∑ _a : Fin (d + 1), ⌊(1 + 2 * σ) ^ d⌋₊ :=
         Finset.sum_le_sum fun a _ ↦ M.ncard_cells_meeting_le hσ _
     _ = _ := by simp
+
+open scoped Classical in
+/-- **From patches to the whole mesh.** Let every cell of a mesh of dimension `d ≥ 1` satisfy
+`h_K ≤ σ ρ_K`, let `1 ≤ r`, and let `x, y ≥ 0` be families indexed by the cells. If each `x_K` is at
+most `C` times the sum of the `y_{K'}` over the cells `K'` meeting `K`, then
+`∑_K x_K ^ r ≤ C ^ r N ^ (r - 1) N ∑_K y_K ^ r`, where `N = (d + 1) ⌊(1 + 2σ) ^ d⌋₊` bounds the
+number of cells meeting a cell. -/
+theorem sum_rpow_le_of_le_sum_inter_nonempty
+    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) {C : ℝ} {x y : Fin M.numCells → ℝ}
+    (hx : ∀ i, 0 ≤ x i) (hy : ∀ j, 0 ≤ y j) {r : ℝ} (hr : 1 ≤ r)
+    (h : ∀ i, x i ≤ C * ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+      y j) :
+    ∑ i, x i ^ r ≤ C ^ r * ((((d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ : ℕ) : ℝ) ^ (r - 1) *
+      ((d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ : ℕ)) * ∑ j, y j ^ r := by
+  have hr₀ : r ≠ 0 := by linarith
+  have hsum (i : Fin M.numCells) : 0 ≤ ∑ j with
+      ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, y j :=
+    Finset.sum_nonneg fun j _ ↦ hy j
+  obtain hC | hC := lt_or_ge C 0
+  · -- For negative `C` both families vanish, since every cell meets itself.
+    have hs (i : Fin M.numCells) := le_antisymm
+      (nonpos_of_mul_nonneg_right ((hx i).trans (h i)) hC) (hsum i)
+    have hx₀ (i : Fin M.numCells) : x i = 0 :=
+      le_antisymm ((h i).trans_eq (by rw [hs i, mul_zero])) (hx i)
+    have hy₀ (i : Fin M.numCells) : y i = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hy j).1 (hs i) i (Finset.mem_filter.2
+        ⟨Finset.mem_univ _, by
+          rw [inter_self]; exact ⟨_, (M.cell i).point_mem_closedInterior 0⟩⟩)
+    simp [hx₀, hy₀, Real.zero_rpow hr₀]
+  have hcard (i : Fin M.numCells) : (Finset.univ.filter fun j ↦
+      ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty).card ≤
+        (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ := by
+    simpa [← ncard_coe_finset] using M.ncard_cells_inter_nonempty_le hσ i
+  rw [mul_assoc]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (Real.sum_rpow_sum_filter_le
+    (s := Finset.univ) (t := Finset.univ)
+    (fun i j ↦ ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty)
+    (fun i _ ↦ hcard i) (fun j _ ↦ by simpa only [inter_comm] using hcard j)
+    (fun j _ ↦ hy j) hr) (Real.rpow_nonneg hC r))
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [← Real.mul_rpow hC (hsum i)]
+  exact Real.rpow_le_rpow (hx i) (h i) (by linarith)
 
 /-- In a mesh of dimension `d ≥ 2`, if the cell `i` satisfies `h_K ≤ σ ρ_K` and shares a facet with
 the cell `j`, then `h_{K_i} ≤ σ h_{K_j}`. -/

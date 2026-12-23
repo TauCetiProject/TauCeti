@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
@@ -44,8 +43,10 @@ and the traces of `u` from the two sides agree, so `q_K(a) - q_{K'}(a)` is a mom
 `L_a u - q_{K₀}(a)` for its own cell `K₀`, and walking through the star of `a` across shared facets
 from `K₀` to `K` bounds `L_a u - q_K(a)`. These are the nodal values of `I u - q_K` on `K`.
 
-In dimension one the diameters of neighbouring cells need not be comparable, but there `L_a` is
-evaluation at `a` and may be taken from the cell `K` itself, so no other cell enters.
+In dimension one the diameters of neighbouring cells need not be comparable, but there `L_a` may be
+taken from the cell `K` itself, so no other cell enters. If `a` is an endpoint of `K`, then `L_a u`
+is the value at `a` of the trace of `u`, which is the same from every cell containing `a`. If `a` is
+interior to `K`, then `L_a` is a moment over `K`, the only cell containing `a`.
 
 ## References
 
@@ -86,6 +87,18 @@ private theorem value_restrictL_polyW1p_ae (q : polynomialsDegLE (Fin (n + 1)) k
   have h := M.value_restrictL_ae_cellPolynomial _
     (M.value_lagrangeEquivW1p_ae (p := p) (M.exists_lagrangeSpace_eqOn q).choose) i
   rwa [(M.cellPolynomial_eq_iff k _ i q).2 ((M.exists_lagrangeSpace_eqOn q).choose_spec i)] at h
+
+variable {M} in
+/-- If `X` is represented by `f` on the cell `i`, then `X - q` is represented there by `f - q`. -/
+private theorem value_restrictL_sub_polyW1p_ae {i : Fin M.numCells}
+    {X : W1p volume M.domainOpens p} {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hX : W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) X)
+      =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+    (q : polynomialsDegLE (Fin (n + 1)) k) :
+    W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) (X - M.polyW1p p q)) =ᵐ[
+      volume.restrict ((M.cell i).cellOpen : Set _)] f - q.val := by
+  rw [map_sub]
+  exact (W1p.value_sub_ae _ _).trans (hX.sub (M.value_restrictL_polyW1p_ae q i))
 
 /-- The scaled norm `‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)}` on the cell `i`. -/
 private def cellNorm (i : Fin M.numCells) (u : W1p volume M.domainOpens p) : ℝ :=
@@ -133,14 +146,11 @@ private theorem exists_cellNorm_sub_polyW1p_le (k : ℕ) (σ : ℝ) :
   have hfirst : W1p.restrictL (M.cellOpen_le_domainOpens i) (Wkp.firstOrder s u -
       M.polyW1p p ⟨q, polynomialsDegLE_mono _ hs hq⟩) = Wkp.firstOrder s w := by
     refine W1p.ext_value_ae ?_
-    rw [map_sub]
-    filter_upwards [W1p.value_sub_ae (W1p.restrictL (M.cellOpen_le_domainOpens i)
-        (Wkp.firstOrder s u)) (W1p.restrictL (M.cellOpen_le_domainOpens i)
-        (M.polyW1p p ⟨q, polynomialsDegLE_mono _ hs hq⟩)), hw,
-      M.value_restrictL_polyW1p_ae (p := p) ⟨q, polynomialsDegLE_mono _ hs hq⟩ i,
-      W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) (Wkp.firstOrder s u),
-      Wkp.value_restrictL_ae (M.cellOpen_le_domainOpens i) (s + 1) u] with x h₁ h₂ h₃ h₄ h₅
-    rw [h₁, Pi.sub_apply, h₃, h₄, Wkp.value_firstOrder, Wkp.value_firstOrder, h₂, h₅]
+    filter_upwards [value_restrictL_sub_polyW1p_ae
+        (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) (Wkp.firstOrder s u))
+        ⟨q, polynomialsDegLE_mono _ hs hq⟩, hw,
+      Wkp.value_restrictL_ae (M.cellOpen_le_domainOpens i) (s + 1) u] with x h₁ h₂ h₃
+    rw [h₁, Pi.sub_apply, Wkp.value_firstOrder, Wkp.value_firstOrder, h₂, h₃]
   have h₀ := hwj 0 (Nat.zero_le _)
   have h₁ := hwj 1 (by omega)
   rw [Wkp.seminorm_zero_apply, Nat.sub_zero] at h₀
@@ -178,26 +188,23 @@ private theorem exists_abs_sub_le_of_neighborFacet (hp : p ≠ ⊤) (k : ℕ) (�
     rw [← hrep f hf _ hv, hT]
     exact integral_congr_ae ((M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin
       hp a (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn hv).symm.mul_left
-  let R (w : W1p volume M.domainOpens p) := T (W1p.restrictL (M.cellOpen_le_domainOpens i) w)
   -- The moments of the two errors, taken from the respective cells.
-  have h₁ : |R (u - M.polyW1p p q)| ≤ C * (M.cell i).cellDiam ^ (-((n + 1) * (1 / p).toReal)) *
-      M.cellNorm i (u - M.polyW1p p q) := by
-    rw [show R (u - M.polyW1p p q) = _ from hT _]
+  have h₁ : |T (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - M.polyW1p p q))| ≤
+      C * (M.cell i).cellDiam ^ (-((n + 1) * (1 / p).toReal)) *
+        M.cellNorm i (u - M.polyW1p p q) := by
+    rw [hT]
     exact hmoment _ hi a hx hg hint _
-  have h₂ : |R (u - M.polyW1p p r)| ≤ C * (M.cell j).cellDiam ^ (-((n + 1) * (1 / p).toReal)) *
-      M.cellNorm j (u - M.polyW1p p r) := by
-    rw [show R (u - M.polyW1p p r) = _ from hT _,
-      M.setIntegral_mul_facetTrace_eq_of_neighborFacet hp hab]
+  have h₂ : |T (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - M.polyW1p p r))| ≤
+      C * (M.cell j).cellDiam ^ (-((n + 1) * (1 / p).toReal)) *
+        M.cellNorm j (u - M.polyW1p p r) := by
+    rw [hT, M.setIntegral_mul_facetTrace_eq_of_neighborFacet hp hab]
     exact hmoment _ hj b (hFF ▸ hx) hg (hFF ▸ hint) _
   -- Their difference is the moment of `r - q`.
-  have h₃ : R (u - M.polyW1p p r) - R (u - M.polyW1p p q) = q.val x - r.val x := by
-    rw [← map_sub, ← map_sub, sub_sub_sub_cancel_left, map_sub]
-    refine hrep (q.val - r.val) (sub_mem q.property r.property) _ ?_
-    filter_upwards [W1p.value_sub_ae (W1p.restrictL (M.cellOpen_le_domainOpens i) (M.polyW1p p q))
-      (W1p.restrictL (M.cellOpen_le_domainOpens i) (M.polyW1p p r)),
-      M.value_restrictL_polyW1p_ae (p := p) q i, M.value_restrictL_polyW1p_ae (p := p) r i]
-      with y hy₁ hy₂ hy₃
-    rw [hy₁, Pi.sub_apply, hy₂, hy₃, Pi.sub_apply]
+  have h₃ : T (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - M.polyW1p p r)) -
+      T (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - M.polyW1p p q)) = q.val x - r.val x := by
+    rw [← map_sub, ← map_sub, sub_sub_sub_cancel_left]
+    exact hrep (q.val - r.val) (sub_mem q.property r.property) _
+      (value_restrictL_sub_polyW1p_ae (M.value_restrictL_polyW1p_ae q i) r)
   rw [← h₃]
   refine (abs_sub _ _).trans ((add_le_add h₂ h₁).trans_eq ?_)
   ring
@@ -303,14 +310,9 @@ private theorem exists_cellNorm_lagrange_sub_polyW1p_le (hk : 0 < k) (σ : ℝ) 
   have hae : W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
       ((M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) - M.polyW1p p q)) =ᵐ[
         volume.restrict ((M.cell i).cellOpen : Set _)]
-      (M.cellPolynomial k i v).val - q.val := by
-    rw [map_sub]
-    filter_upwards [W1p.value_sub_ae (W1p.restrictL (M.cellOpen_le_domainOpens i)
-      (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p))
-      (W1p.restrictL (M.cellOpen_le_domainOpens i) (M.polyW1p p q)),
-      M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae (p := p) v) i,
-      M.value_restrictL_polyW1p_ae (p := p) q i] with x h₁ h₂ h₃
-    rw [h₁, Pi.sub_apply, h₂, h₃, Pi.sub_apply]
+      (M.cellPolynomial k i v).val - q.val :=
+    value_restrictL_sub_polyW1p_ae
+      (M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae v) i) q
   have h := hpoly (M.cell i) hi _ (sub_mem (M.cellPolynomial k i v).property q.property) hae
     (B := B) fun α ↦ by
       have hα := (M.cell i).node_mem_closedInterior hk α
@@ -416,11 +418,13 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le
     refine (hcell M hσ hM L hL _ v hv q i).trans ?_
     rw [mul_assoc, Finset.mul_sum (a := C₁)]
     exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ hq j) hC₂
+  have hh := (M.cell i).cellDiam_nonneg
   constructor
-  · refine (le_add_of_nonneg_right (mul_nonneg (M.cell i).cellDiam_nonneg
-      (norm_nonneg _))).trans (hmain.trans (mul_le_mul ?_ (hSsub _)
-        (Finset.sum_nonneg fun j _ ↦ hE j _) (by positivity)))
-    exact le_mul_of_one_le_right (by positivity) hκ
+  · calc ‖W1p.value w‖ ≤ ‖W1p.value w‖ + (M.cell i).cellDiam * ‖W1p.gradient w‖ :=
+          le_add_of_nonneg_right (by positivity)
+      _ ≤ C₂ * C₁ * ∑ j ∈ S, (M.cell j).cellDiam ^ (s + 1) * E j := hmain
+      _ ≤ C₂ * C₁ * κ * _ := mul_le_mul (le_mul_of_one_le_right (by positivity) hκ) (hSsub _)
+          (Finset.sum_nonneg fun j _ ↦ hE j _) (by positivity)
   · -- One diameter is traded for that of the cell `i`.
     have hle : ∑ j ∈ S, (M.cell j).cellDiam ^ (s + 1) * E j ≤
         κ * (M.cell i).cellDiam * ∑ j ∈ S, (M.cell j).cellDiam ^ s * E j := by
@@ -431,37 +435,19 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le
       exact mul_le_mul_of_nonneg_right
         (cellDiam_le_max_mul_cellDiam hσ hM hj (inter_comm _ _ ▸ hij)) (hE j s)
     refine le_of_mul_le_mul_left ?_ (M.cell i).cellDiam_pos
-    refine (le_add_of_nonneg_left (norm_nonneg _)).trans (hmain.trans
-      ((mul_le_mul_of_nonneg_left (hle.trans (mul_le_mul_of_nonneg_left (hSsub s)
-        (mul_nonneg (by positivity) (M.cell i).cellDiam_nonneg))) (by positivity)).trans_eq ?_))
-    ring
+    calc (M.cell i).cellDiam * ‖W1p.gradient w‖
+        ≤ ‖W1p.value w‖ + (M.cell i).cellDiam * ‖W1p.gradient w‖ :=
+          le_add_of_nonneg_left (norm_nonneg _)
+      _ ≤ C₂ * C₁ * ∑ j ∈ S, (M.cell j).cellDiam ^ (s + 1) * E j := hmain
+      _ ≤ C₂ * C₁ * (κ * (M.cell i).cellDiam * ∑ j ∈ S, (M.cell j).cellDiam ^ s * E j) := by
+          gcongr
+      _ ≤ C₂ * C₁ * (κ * (M.cell i).cellDiam *
+            ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+              (M.cell j).cellDiam ^ s * E j) := by
+          grw [hSsub s]
+      _ = _ := by ring
 
 /-! ### The global estimate -/
-
-open scoped Classical in
-/-- Cellwise bounds by patch sums give a bound of the `ℓᵖ` sums, since on a shape-regular mesh each
-cell meets boundedly many others. -/
-private theorem sum_rpow_le_of_le_sum_inter_nonempty {σ C : ℝ} (hC : 0 ≤ C)
-    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) {x y : Fin M.numCells → ℝ}
-    (hx : ∀ i, 0 ≤ x i) (hy : ∀ j, 0 ≤ y j) {r : ℝ} (hr : 1 ≤ r)
-    (h : ∀ i, x i ≤ C * ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
-      y j) :
-    ∑ i, x i ^ r ≤ C ^ r * ((((n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊ : ℕ) : ℝ) ^ (r - 1) *
-      ((n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊ : ℕ)) * ∑ j, y j ^ r := by
-  have hcard (i : Fin M.numCells) : (Finset.univ.filter fun j ↦
-      ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty).card ≤
-        (n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊ := by
-    simpa [← ncard_coe_finset] using M.ncard_cells_inter_nonempty_le hσ i
-  rw [mul_assoc]
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left (Real.sum_rpow_sum_filter_le
-    (s := Finset.univ) (t := Finset.univ)
-    (fun i j ↦ ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty)
-    (fun i _ ↦ hcard i) (fun j _ ↦ by simpa only [inter_comm] using hcard j)
-    (fun j _ ↦ hy j) hr) (Real.rpow_nonneg hC r))
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [← Real.mul_rpow hC (Finset.sum_nonneg fun j _ ↦ hy j)]
-  exact Real.rpow_le_rpow (hx i) (h i) (by linarith)
 
 /-- **Existence and approximation properties of Scott–Zhang interpolation.** Let `1 ≤ p < ∞`,
 `0 < k` and `σ` be given. There is `C ≥ 0` such that every mesh with connected stars whose cells
@@ -508,9 +494,9 @@ theorem exists_scottZhang (hp : p ≠ ⊤) (hk : 0 < k) (σ : ℝ) :
       Wkp.seminorm (s + 1) (s + 1) le_rfl
         (Wkp.restrictL (M.cellOpen_le_domainOpens j) (s + 1) u) :=
     mul_nonneg (pow_nonneg (M.cell j).cellDiam_nonneg _) (apply_nonneg _ _)
-  exact ⟨sum_rpow_le_of_le_sum_inter_nonempty hC hσ (fun _ ↦ norm_nonneg _) (hE _) hr
+  exact ⟨M.sum_rpow_le_of_le_sum_inter_nonempty hσ (fun _ ↦ norm_nonneg _) (hE _) hr
       fun i ↦ (h i).1,
-    sum_rpow_le_of_le_sum_inter_nonempty hC hσ (fun _ ↦ norm_nonneg _) (hE _) hr
+    M.sum_rpow_le_of_le_sum_inter_nonempty hσ (fun _ ↦ norm_nonneg _) (hE _) hr
       fun i ↦ (h i).2⟩
 
 end TauCeti.SimplicialMesh

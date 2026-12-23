@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.TraceEstimate
-import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.L2Space.Integral
@@ -350,67 +349,15 @@ theorem exists_abs_setIntegral_cellOpen_mul_le {d : ℕ} [NeZero d] (k : ℕ) (�
     (w := v) (hμ ▸ Lp.memLp v)
   rwa [← hμ, ← Lp.norm_def] at hm
 
-/-- A polynomial is, on every open simplex, the value of a first-order Sobolev function. -/
-private theorem exists_value_ae_eq_of_mem_polynomialsDegLE {d k : ℕ}
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) {f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : f ∈ polynomialsDegLE (Fin d) k) :
-    ∃ w : W1p volume K.cellOpen p,
-      W1p.value w =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f :=
-  (W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact isOpen_univ
-    (contDiff_of_mem_polynomialsDegLE hf).contDiffOn K.isCompact_closedInterior
-    K.cellOpen_subset_closedInterior (subset_univ _)).imp fun _ h ↦ h.1
-
 namespace SimplicialMesh
-
-/-- **Scott–Zhang functionals as reproducing moments.** A Scott–Zhang nodal functional at a node `a`
-integrates a polynomial weight `g` of degree at most `k`, reproducing evaluation at `a` on such
-polynomials, either against the trace on a facet containing `a`, or, if no facet contains `a`,
-against the function on a cell containing `a`. -/
-theorem IsScottZhangNodeFunctional.exists_moment {k : ℕ} {M : SimplicialMesh (n + 1)} {hp : p ≠ ⊤}
-    {a : M.globalNodes k} {L : StrongDual ℝ (W1p volume M.domainOpens p)}
-    (hL : M.IsScottZhangNodeFunctional hp a L) :
-    (∃ i j, a.val ∈ ((M.cell i).faceOpposite j).closedInterior ∧
-      ∃ g ∈ polynomialsDegLE (Fin (n + 1)) k,
-        (∀ f ∈ polynomialsDegLE (Fin (n + 1)) k,
-          ∫ x in ((M.cell i).faceOpposite j).closedInterior, g x * f x ∂μHE[n] = f a) ∧
-        ∀ u, L u = ∫ x in ((M.cell i).faceOpposite j).closedInterior, g x *
-          (M.cell i).facetTrace finrank_euclideanSpace_fin hp j
-            (W1p.restrictL (M.cellOpen_le_domainOpens i) u) x ∂μHE[n]) ∨
-    ∃ i, a.val ∈ (M.cell i).closedInterior ∧
-      (∀ i' j, a.val ∉ ((M.cell i').faceOpposite j).closedInterior) ∧
-      ∃ g ∈ polynomialsDegLE (Fin (n + 1)) k,
-        (∀ f ∈ polynomialsDegLE (Fin (n + 1)) k,
-          ∫ x in ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-            g x * f x = f a) ∧
-        ∀ u, L u = ∫ x in ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-          g x * W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u) x := by
-  cases hL with
-  | facet i j ha _ g T hT hrep =>
-    have hrep' := (a.val.integral_moment_eq_eval_iff
-      (R := fun (w : W1p volume (M.cell i).cellOpen p) (f : polynomialsDegLE (Fin (n + 1)) k) ↦
-        W1p.value w =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
-      g.val hT
-      (fun _ f hf ↦ (M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
-        (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn hf)
-      (fun f ↦ exists_value_ae_eq_of_mem_polynomialsDegLE (M.cell i) f.property)).mpr hrep
-    exact .inl ⟨i, j, ha, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
-  | cell i ha hface g T hT hrep =>
-    have hrep' := (a.val.integral_moment_eq_eval_iff
-      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
-      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
-          (f : polynomialsDegLE (Fin (n + 1)) k) ↦
-        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
-      g.val hT (fun _ _ h ↦ h) (fun f ↦ by
-        obtain ⟨w, hw⟩ := exists_value_ae_eq_of_mem_polynomialsDegLE (p := p) (M.cell i) f.property
-        exact ⟨W1p.value w, hw⟩)).mpr hrep
-    exact .inr ⟨i, ha, hface, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
 
 /-- **Stability of the Scott–Zhang degrees of freedom.** Let `1 ≤ p < ∞`, `k` and `σ` be given.
 There is `C ≥ 0` such that on every mesh of `ℝⁿ⁺¹`, each Scott–Zhang nodal functional `L`
 at a node `a` admits a cell `K` containing `a` such that, whenever `K` satisfies the shape
 bound, `|L u| ≤ C h_K^(-(n + 1)/p) (‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)})` for every
 `u ∈ W^{1,p}`. In dimension one every cell `K` containing `a` has this property: a facet is a
-point, and the traces of `u` at `a` from the two cells containing it agree. -/
+point, the traces of `u` at `a` from the two cells containing it agree, and a node on no facet lies
+in one cell only. -/
 theorem exists_abs_le_of_isScottZhangNodeFunctional (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 1),
       ∀ {a : M.globalNodes k} {L : StrongDual ℝ (W1p volume M.domainOpens p)},

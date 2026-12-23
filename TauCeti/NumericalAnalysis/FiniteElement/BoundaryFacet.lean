@@ -313,29 +313,6 @@ theorem ae_mem_domainOpens_of_not_isBoundaryFacet {i : Fin M.numCells} {j : Fin 
   exact M.mem_interior_domain_of_shared hi' hF hxj fun l hl ↦
     (hx0 l).lt_of_ne fun h ↦ hx l hl ⟨hxj, h.symm⟩
 
-/-- Two distinct cells meet inside a facet of the first: they cannot have all vertices in common,
-since their open cells are disjoint. -/
-theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (hij : i ≠ j) :
-    ∃ a, (M.cell i).closedInterior ∩ (M.cell j).closedInterior ⊆
-      ((M.cell i).faceOpposite a).closedInterior := by
-  obtain ⟨a, ha⟩ : ∃ a, (M.cell i).points a ∉ range (M.cell j).points := by
-    by_contra! h
-    have hsub : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
-      rw [← Affine.Simplex.convexHull_eq_closedInterior,
-        ← Affine.Simplex.convexHull_eq_closedInterior]
-      exact convexHull_mono (range_subset_iff.2 h)
-    have hne : (interior (M.cell i).closedInterior).Nonempty := by
-      rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)]
-      exact ⟨_, (M.cell i).incenter_mem_interior⟩
-    obtain ⟨x, hx⟩ := hne
-    exact disjoint_left.mp (M.disjoint_interior_closedInterior hij) hx (interior_mono hsub hx)
-  refine ⟨a, ?_⟩
-  rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,
-    Affine.Simplex.range_faceOpposite_points]
-  refine convexHull_mono ?_
-  rintro _ ⟨⟨b, rfl⟩, hb⟩
-  exact mem_image_of_mem _ fun hba ↦ ha (hba ▸ hb)
-
 /-! ### The frontier of the mesh region -/
 
 /-- Every closed boundary facet lies in the frontier of the mesh region. -/

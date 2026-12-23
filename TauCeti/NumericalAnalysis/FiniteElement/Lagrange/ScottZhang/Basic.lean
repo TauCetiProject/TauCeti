@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Facet
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # The averaged Lagrange projection
@@ -16,7 +17,8 @@ continuous linear degree of freedom on the Sobolev space of the mesh domain.
 The degree of freedom is a polynomial moment over an incident cell or, whenever
 possible, an incident facet. Facets lying in the frontier of the mesh region have
 priority. This choice ensures that zero-boundary functions have zero coefficients
-at the nodes on all such facets.
+at the nodes on all such facets. The weight of the moment reproduces the nodal values of
+polynomials (`TauCeti.SimplicialMesh.IsScottZhangNodeFunctional.exists_moment`).
 
 Global Lagrange unisolvence and Sobolev conformity assemble the nodal coefficients
 into a bounded linear projection onto the discrete Sobolev space. Its restriction
@@ -106,6 +108,57 @@ theorem exists_scottZhangNodeFunctional (hk : 0 < k) (hp : p ≠ ⊤)
 
 variable {M} {hp : p ≠ ⊤} {a : M.globalNodes k}
   {L : StrongDual ℝ (W1p volume M.domainOpens p)}
+
+/-- A polynomial is, on every open simplex, the value of a first-order Sobolev function. -/
+private theorem exists_value_ae_eq_of_mem_polynomialsDegLE {d k : ℕ}
+    (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : f ∈ polynomialsDegLE (Fin d) k) :
+    ∃ w : W1p volume K.cellOpen p,
+      W1p.value w =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f :=
+  (W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact isOpen_univ
+    (contDiff_of_mem_polynomialsDegLE hf).contDiffOn K.isCompact_closedInterior
+    K.cellOpen_subset_closedInterior (subset_univ _)).imp fun _ h ↦ h.1
+
+/-- **Scott–Zhang functionals as reproducing moments.** A Scott–Zhang nodal functional at a node `a`
+integrates a polynomial weight `g` of degree at most `k`, reproducing evaluation at `a` on such
+polynomials, either against the trace on a facet containing `a`, or, if no facet contains `a`,
+against the function on a cell containing `a`. -/
+theorem IsScottZhangNodeFunctional.exists_moment (hL : M.IsScottZhangNodeFunctional hp a L) :
+    (∃ i j, a.val ∈ ((M.cell i).faceOpposite j).closedInterior ∧
+      ∃ g ∈ polynomialsDegLE (Fin (n + 1)) k,
+        (∀ f ∈ polynomialsDegLE (Fin (n + 1)) k,
+          ∫ x in ((M.cell i).faceOpposite j).closedInterior, g x * f x ∂μHE[n] = f a) ∧
+        ∀ u, L u = ∫ x in ((M.cell i).faceOpposite j).closedInterior, g x *
+          (M.cell i).facetTrace finrank_euclideanSpace_fin hp j
+            (W1p.restrictL (M.cellOpen_le_domainOpens i) u) x ∂μHE[n]) ∨
+    ∃ i, a.val ∈ (M.cell i).closedInterior ∧
+      (∀ i' j, a.val ∉ ((M.cell i').faceOpposite j).closedInterior) ∧
+      ∃ g ∈ polynomialsDegLE (Fin (n + 1)) k,
+        (∀ f ∈ polynomialsDegLE (Fin (n + 1)) k,
+          ∫ x in ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+            g x * f x = f a) ∧
+        ∀ u, L u = ∫ x in ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          g x * W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u) x := by
+  cases hL with
+  | facet i j ha _ g T hT hrep =>
+    have hrep' := (a.val.integral_moment_eq_eval_iff
+      (R := fun (w : W1p volume (M.cell i).cellOpen p) (f : polynomialsDegLE (Fin (n + 1)) k) ↦
+        W1p.value w =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+      g.val hT
+      (fun _ f hf ↦ (M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
+        (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn hf)
+      (fun f ↦ exists_value_ae_eq_of_mem_polynomialsDegLE (M.cell i) f.property)).mpr hrep
+    exact .inl ⟨i, j, ha, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
+  | cell i ha hface g T hT hrep =>
+    have hrep' := (a.val.integral_moment_eq_eval_iff
+      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
+      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
+          (f : polynomialsDegLE (Fin (n + 1)) k) ↦
+        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+      g.val hT (fun _ _ h ↦ h) (fun f ↦ by
+        obtain ⟨w, hw⟩ := exists_value_ae_eq_of_mem_polynomialsDegLE (p := p) (M.cell i) f.property
+        exact ⟨W1p.value w, hw⟩)).mpr hrep
+    exact .inr ⟨i, ha, hface, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
 
 /-- A Scott–Zhang nodal functional recovers the nodal value of any Sobolev function
 represented by a Lagrange function. -/
