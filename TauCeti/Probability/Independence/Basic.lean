@@ -27,8 +27,9 @@ event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A �
 Two independent random variables almost surely differ when the law of the second one has no
 point masses (`ProbabilityTheory.IndepFun.ae_ne`).
 
-Two independent functions force a finite measure to be zero or a probability measure
-(`ProbabilityTheory.IndepFun.isZeroOrProbabilityMeasure`), and under a measure of infinite total
+Two independent σ-algebras, and in particular two independent functions, force a finite measure to
+be zero or a probability measure (`ProbabilityTheory.Indep.isZeroOrProbabilityMeasure`,
+`ProbabilityTheory.IndepFun.isZeroOrProbabilityMeasure`), and under a measure of infinite total
 mass all their measurable cells and preimages have real mass zero
 (`ProbabilityTheory.IndepFun.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top`,
 `ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`).
@@ -282,15 +283,21 @@ theorem _root_.ProbabilityTheory.iIndepFun.indepFun_zero_succ {Ω : Type*} {β :
     (by fun_prop : Measurable fun z : (i : Ici (1 : ℕ)) → β i ↦
       fun n ↦ z ⟨n + 1, Nat.le_add_left 1 n⟩)
 
-/-- Two independent functions under a finite measure force the measure to be zero or a
-probability measure, since `μ univ = μ univ * μ univ`. -/
-theorem IndepFun.isZeroOrProbabilityMeasure {Ω γ : Type*} {mΩ : MeasurableSpace Ω}
-    [MeasurableSpace γ] {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → β} {g : Ω → γ}
-    (h : IndepFun f g μ) : IsZeroOrProbabilityMeasure μ := by
+/-- A finite measure under which two σ-algebras are independent is zero or a probability measure,
+since `μ univ = μ univ * μ univ`. -/
+theorem Indep.isZeroOrProbabilityMeasure {Ω : Type*} {m₁ m₂ mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) : IsZeroOrProbabilityMeasure μ := by
   have huniv : μ univ = μ univ * μ univ := by
-    simpa using h.measure_inter_preimage_eq_mul univ univ .univ .univ
+    simpa using (Indep_iff _ _ _).1 h univ univ .univ .univ
   refine ⟨(eq_or_ne (μ univ) 0).imp_right fun h0 ↦ ?_⟩
   exact (ENNReal.mul_eq_left h0 (measure_ne_top μ univ)).mp huniv.symm
+
+/-- Two independent functions under a finite measure force the measure to be zero or a
+probability measure, since `μ univ = μ univ * μ univ`. -/
+theorem IndepFun.isZeroOrProbabilityMeasure {Ω γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace γ] {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → β} {g : Ω → γ}
+    (h : IndepFun f g μ) : IsZeroOrProbabilityMeasure μ :=
+  ((IndepFun_iff_Indep _ _ _).1 h).isZeroOrProbabilityMeasure
 
 /-- Under a measure of infinite total mass, two independent functions have cells
 `f ⁻¹' s ∩ g ⁻¹' t` of real mass zero: every measurable preimage under `f` has mass `0` or `∞`. -/

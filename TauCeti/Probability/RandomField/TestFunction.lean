@@ -8,8 +8,12 @@ module
 public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import TauCeti.Probability.Independence.DisjointBlocks
 
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
+import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.CharacteristicFunction
+import TauCeti.Probability.Independence.Limit
 
 /-!
 # Linear random fields, indexed by test functions
@@ -49,6 +53,8 @@ measure.
   in particular along translations, dilations and linear isometries of `ℝ^d`),
   `IsLinearRandomField.neg`, `IsLinearRandomField.const_smul`, `IsLinearRandomField.add` and
   `IsLinearRandomField.fst_add_snd` (the sum of independent fields).
+* `IsLinearRandomField.indep_blockSigma`: if every `T_f`, `f` in a subspace `K`, is independent of a
+  `σ`-algebra `m`, then so is the whole family `(T_f)_(f ∈ K)`.
 * `LinearMap.isLinearRandomField_const`: the deterministic field of a linear functional.
 
 ## References
@@ -291,6 +297,45 @@ theorem fst_add_snd (hT : IsLinearRandomField T P) (hT' : IsLinearRandomField T'
     IsLinearRandomField (fun f (ω : Ω × Ω') ↦ T f ω.1 + T' f ω.2) (P.prod P') :=
   (hT.comp_quasiMeasurePreserving measurable_fst Measure.quasiMeasurePreserving_fst).add
     (hT'.comp_quasiMeasurePreserving measurable_snd Measure.quasiMeasurePreserving_snd)
+
+/-- If each `T f`, `f` in a subspace `K` of test functions, is independent of a `σ`-algebra `m`,
+then `m` is independent of the whole family `(T f)_(f ∈ K)`: up to null sets, a linear functional
+of finitely many of its members is again a member. -/
+theorem indep_blockSigma {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {T : F → Ω → ℝ} [IsFiniteMeasure P]
+    (hT : IsLinearRandomField T P) (hm : m ≤ mΩ) (K : Submodule ℝ F)
+    (h : ∀ f ∈ K, Indep m (.comap (T f) inferInstance) P) :
+    Indep m (Probability.blockSigma T K) P := by
+  classical
+  have := (h 0 K.zero_mem).isZeroOrProbabilityMeasure
+  have hsup : Probability.blockSigma T K =
+      ⨆ I : {I : Finset F // (I : Set F) ⊆ K}, Probability.blockSigma T (I : Set F) := by
+    refine le_antisymm (Probability.blockSigma_le_iff.2 fun f hf ↦ ?_)
+      (iSup_le fun I ↦ Probability.blockSigma_mono I.property)
+    have hf' : ((({f} : Finset F) : Set F)) ⊆ K := by simpa using hf
+    exact (Probability.measurable_blockSigma_of_mem (Finset.mem_coe.2 (Finset.mem_singleton_self f))
+      ).mono (le_iSup (fun I : {I : Finset F // (I : Set F) ⊆ K} ↦
+        Probability.blockSigma T (I : Set F)) ⟨{f}, hf'⟩) le_rfl
+  rw [hsup]
+  refine (indep_iSup_of_directed_le (fun I ↦ Indep.symm ?_)
+    (fun I ↦ Probability.blockSigma_le _ fun f _ ↦ hT.measurable f) hm fun I J ↦
+      ⟨⟨I.val ∪ J.val, by simp [I.property, J.property]⟩, Probability.blockSigma_mono (by simp),
+        Probability.blockSigma_mono (by simp)⟩).symm
+  obtain ⟨I, hI⟩ := I
+  rw [Probability.blockSigma_coe_eq_comap_finset_restrict]
+  refine indep_comap_of_forall_strongDual hm
+    (measurable_pi_iff.2 fun f ↦ hT.measurable _).aemeasurable fun L ↦ ?_
+  -- A linear functional of finitely many values of `T` on `K` is again a value of `T` on `K`.
+  let c (f : I) : ℝ := L fun g ↦ if f = g then 1 else 0
+  have hL := hT.apply_sum_smul Finset.univ c fun f ↦ (f : F)
+  refine indep_comap_of_ae_tendsto hm (fun _ : ℕ ↦ (hT.measurable _).aemeasurable)
+    (L.measurable.comp (measurable_pi_iff.2 fun f ↦ hT.measurable _)).aemeasurable
+    (fun _ ↦ h _ (K.sum_mem (t := Finset.univ) fun f _ ↦ K.smul_mem (c f) (hI f.property))) ?_
+  filter_upwards [hL] with ω hω
+  rw [hω]
+  convert tendsto_const_nhds
+  simpa [mul_comm] using
+    LinearMap.pi_apply_eq_sum_univ (L : (I → ℝ) →ₗ[ℝ] ℝ) (I.restrict fun f ↦ T f ω)
 
 end IsLinearRandomField
 
