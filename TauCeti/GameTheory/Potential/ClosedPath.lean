@@ -23,27 +23,27 @@ pennies over `ℤ` has no exact potential (`TauCeti.not_exists_isExactPotential_
 
 public section
 namespace TauCeti
-
 open Function
 variable {N : Type*} [DecidableEq N] {A : N → Type*} {R : Type*}
 
 /-- The profile reached from `a` by the unilateral deviations of the list `s`, in order;
 a deviation `⟨i, b⟩` sets player `i`'s strategy to `b`. -/
-def deviateAlong (a : ∀ i, A i) (s : List (Σ i, A i)) : ∀ i, A i :=
+@[expose] def deviateAlong (a : ∀ i, A i) (s : List (Σ i, A i)) : ∀ i, A i :=
   s.foldl (fun x d ↦ update x d.1 d.2) a
 
 /-- The total change in the deviators' costs along the deviations of `s` from `a`: each
 deviation contributes the change in the cost of the player who deviates. -/
-def pathCostChange [Sub R] (C : N → (∀ i, A i) → R) : (∀ i, A i) → List (Σ i, A i) → R
+@[expose] def pathCostChange [Zero R] [Add R] [Sub R] (C : N → (∀ i, A i) → R) :
+    (∀ i, A i) → List (Σ i, A i) → R
   | _, [] => 0
   | a, d :: s =>
       (C d.1 (update a d.1 d.2) - C d.1 a) + pathCostChange C (update a d.1 d.2) s
 
 /-- The empty path reaches its starting profile. -/
 @[simp] theorem deviateAlong_nil (a : ∀ i, A i) : deviateAlong a [] = a := rfl
-
 /-- The empty path has cost change zero. -/
-@[simp] theorem pathCostChange_nil [Sub R] (C : N → (∀ i, A i) → R) (a : ∀ i, A i) :
+@[simp] theorem pathCostChange_nil [Zero R] [Add R] [Sub R] (C : N → (∀ i, A i) → R)
+    (a : ∀ i, A i) :
     pathCostChange C a [] = 0 := rfl
 
 variable {C : N → (∀ i, A i) → R}
@@ -63,7 +63,7 @@ private theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (hij : i ≠ j
     (c : A j) :
     deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by
   simp only [deviateAlong, List.foldl_cons, List.foldl_nil]
-  rw [update_comm hij.symm c b, update_idem, update_of_ne hij, update_eq_self, update_eq_self]
+  rw [update_comm hij, update_idem, update_of_ne hij, update_eq_self, update_eq_self]
 
 private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R)
     (a : ∀ i, A i)
@@ -74,8 +74,8 @@ private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i
         (C i (update a j c) - C i (update (update a i b) j c)) +
         (C j a - C j (update a j c)) := by
   have h3 : update (update (update a i b) j c) i (a i) = update a j c := by
-    rw [update_comm hij.symm c b, update_idem, update_of_ne hij, update_eq_self]
-  simp only [pathCostChange, h3, update_eq_self, add_zero, add_assoc]
+    rw [update_comm hij, update_idem, update_of_ne hij, update_eq_self]
+  simp only [pathCostChange, h3, add_assoc]
 
 variable [Finite N] [AddCommGroup R]
 
@@ -102,11 +102,11 @@ private theorem exists_isExactPotential_of_fourCycle_base (a₀ : ∀ i, A i)
       have hih := hΦ i his (update a j (a₀ j)) b
       rw [← update_comm hij] at hih
       dsimp only
-      rw [update_comm hij.symm, hih]
+      rw [hih]
       linear_combination hc
-  letI := Fintype.ofFinite N
+  let _ := Fintype.ofFinite N
   obtain ⟨Φ, hΦ⟩ := key Finset.univ
-  exact ⟨Φ, fun a i b ↦ hΦ i (Finset.mem_univ i) a b⟩
+  exact ⟨Φ, isExactPotential_iff.2 fun a i b ↦ hΦ i (Finset.mem_univ i) a b⟩
 
 /-- With finitely many players, a cost game has an exact potential if and only if every closed
 path of unilateral deviations has cost change zero. -/
@@ -116,7 +116,7 @@ theorem exists_isExactPotential_iff_closedPath :
   refine ⟨fun ⟨Φ, hΦ⟩ a s hs ↦ ?_, fun h ↦ ?_⟩
   · rw [hΦ.pathCostChange_eq_sub, hs, sub_self]
   rcases isEmpty_or_nonempty (∀ i, A i) with hA | ⟨⟨a₀⟩⟩
-  · exact ⟨0, fun a ↦ hA.elim a⟩
+  · exact ⟨0, isExactPotential_iff.2 fun a ↦ hA.elim a⟩
   refine exists_isExactPotential_of_fourCycle_base a₀ fun a i j hij b ↦ ?_
   rw [← pathCostChange_fourCycle C a hij]
   exact h a _ (deviateAlong_fourCycle a hij b _)
@@ -134,7 +134,7 @@ theorem exists_isExactPotential_iff_fourCycle :
   · rw [← pathCostChange_fourCycle C a hij, hΦ.pathCostChange_eq_sub,
       deviateAlong_fourCycle a hij b c, sub_self]
   rcases isEmpty_or_nonempty (∀ i, A i) with hA | ⟨⟨a₀⟩⟩
-  · exact ⟨0, fun a ↦ hA.elim a⟩
+  · exact ⟨0, isExactPotential_iff.2 fun a ↦ hA.elim a⟩
   exact exists_isExactPotential_of_fourCycle_base a₀ fun a i j hij b ↦ h a i j hij b _
 
 /-- Matching pennies over `ℤ` has no exact potential: from the profile where both players play
