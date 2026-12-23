@@ -169,6 +169,17 @@ theorem frobeniusSubOneOfAlgebra_injective_iff_of_iso :
     ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
   exact (kerEquivOfIsoOfAlgebra hσ e).toEquiv.subsingleton_congr
 
+include e in
+/-- Surjectivity of `frobeniusSubOneOfAlgebra` is preserved by horizontal isomorphisms. -/
+theorem frobeniusSubOneOfAlgebra_surjective_iff_of_iso :
+    Function.Surjective (M.frobeniusSubOneOfAlgebra hσ) ↔
+      Function.Surjective (N.frobeniusSubOneOfAlgebra hσ) := by
+  let v : M.carrier ≃ₗ[S] N.carrier := ((forget σ).mapIso e).toLinearEquiv
+  let u := v.restrictScalars k
+  have h : u ∘ M.frobeniusSubOneOfAlgebra hσ = N.frobeniusSubOneOfAlgebra hσ ∘ u :=
+    funext fun x ↦ LinearMap.congr_fun (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom) x
+  rw [← EquivLike.comp_surjective _ u, h, EquivLike.surjective_comp]
+
 end KerIsoOfAlgebra
 
 section IsoOfAlgebra
@@ -203,15 +214,6 @@ theorem cokerEquivOfIsoOfAlgebra_mk (x : M.carrier) :
   rw [LinearEquiv.apply_symm_apply, cokerEquivOfIsoOfAlgebra_mk]
   exact congrArg Submodule.Quotient.mk
     (((forget σ).mapIso e).inv_hom_id_apply x).symm
-
-include e in
-/-- Surjectivity of `frobeniusSubOneOfAlgebra` is preserved by horizontal isomorphisms. -/
-theorem frobeniusSubOneOfAlgebra_surjective_iff_of_iso :
-    Function.Surjective (M.frobeniusSubOneOfAlgebra hσ) ↔
-      Function.Surjective (N.frobeniusSubOneOfAlgebra hσ) := by
-  rw [← LinearMap.range_eq_top, ← LinearMap.range_eq_top,
-    ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff]
-  exact (cokerEquivOfIsoOfAlgebra hσ e).toEquiv.subsingleton_congr
 
 end IsoOfAlgebra
 
