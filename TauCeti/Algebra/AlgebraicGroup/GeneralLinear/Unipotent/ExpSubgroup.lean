@@ -1,0 +1,173 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.OneParameter
+
+/-!
+# The one-parameter subgroup `𝔾ₐ → GLₙ` of a nilpotent matrix
+
+Over a commutative `ℚ`-algebra `R`, a nilpotent matrix `X` defines the homomorphism of affine
+group schemes
+
+`t ↦ exp (t X) : 𝔾ₐ → GLₙ`.
+
+On the `A`-points of `𝔾ₐ`, the additive group of an `R`-algebra `A`, it sends `t` to the value
+at `t` of the polynomial matrix `exp (T X)` of
+`TauCeti.GeneralLinear.nilpotentOneParameterCoordinateMap`. This needs no `ℚ`-algebra structure
+on `A`, since the factorials are inverted in `R`; when `A` carries one, the value is the finite
+exponential `exp (t X)` computed in `A`. The natural family of point maps determines a coordinate
+Hopf-algebra morphism `O(GLₙ) → O(𝔾ₐ)` by full faithfulness of the functor of points, as for the
+root subgroups `TauCeti.GeneralLinear.rootSubgroupCoordinateMap`, where `X` is an elementary
+matrix `Eᵢⱼ` with `i ≠ j`, so that `exp (t Eᵢⱼ) = 1 + t Eᵢⱼ`.
+
+These one-parameter subgroups generate the subgroup schemes of `GLₙ` attached to families of
+nilpotent matrices, such as the group scheme of inner automorphisms of a Lie algebra.
+
+## Main definitions
+
+* `TauCeti.GeneralLinear.nilpotentExpPoints`: the homomorphism on `A`-points, from the additive
+  group of `A` to `GL n A`.
+* `TauCeti.GeneralLinear.nilpotentExpCoordinateMap`: the coordinate Hopf-algebra morphism
+  `O(GLₙ) → O(𝔾ₐ)`.
+
+## Main results
+
+* `TauCeti.GeneralLinear.pointsMulEquiv_nilpotentExpPoints`: over a `ℚ`-algebra `A`, the
+  homomorphism on points is `t ↦ exp (t X)`.
+* `TauCeti.GeneralLinear.mapValue_nilpotentExpPoints`: it is natural in the value algebra.
+* `TauCeti.GeneralLinear.mapDomain_nilpotentExpCoordinateMap`: precomposition by the coordinate
+  morphism is the homomorphism on points.
+
+## References
+
+* J. E. Humphreys, *Linear Algebraic Groups* (1975), §15.3.
+* J. S. Milne, *Algebraic Groups* (2017), §14.c.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open scoped Polynomial
+
+namespace TauCeti.GeneralLinear
+
+universe u w
+
+variable {R : Type u} [CommRing R] [Algebra ℚ R] {n : ℕ} {X : Matrix (Fin n) (Fin n) R}
+
+section Points
+
+variable {A : Type w} [CommRing A] [Algebra R A] {B : Type w} [CommRing B] [Algebra R B]
+
+/-- The homomorphism on `A`-points of the one-parameter subgroup `t ↦ exp (t X)`: it sends the
+`A`-point `t` of `𝔾ₐ` to the value at `t` of the polynomial exponential curve of `X`. -/
+noncomputable def nilpotentExpPoints (hX : IsNilpotent X) :
+    WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A) →*
+      WithConv (coordinateHopfAlgebra R n →ₐ[R] A) where
+  toFun F := toConv ((Polynomial.aeval (Multiplicative.toAdd
+    (AdditiveGroup.gaPointsMulEquiv (R := R) (A := A) F))).comp
+      (nilpotentOneParameterCoordinateMap n hX))
+  map_one' := by
+    -- The exponential formula needs a `ℚ`-algebra structure on `A`; it is induced from `R`.
+    let : Algebra ℚ A := ((algebraMap R A).comp (algebraMap ℚ R)).toAlgebra
+    rw [map_one, toAdd_one, toConv_aeval_comp_nilpotentOneParameterCoordinateMap, ofAdd_zero,
+      map_one, ← pointsMulEquiv_symm_apply, map_one]
+  map_mul' F G := by
+    let : Algebra ℚ A := ((algebraMap R A).comp (algebraMap ℚ R)).toAlgebra
+    simp only [map_mul, toAdd_mul, toConv_aeval_comp_nilpotentOneParameterCoordinateMap,
+      ofAdd_add, ← pointsMulEquiv_symm_apply]
+
+/-- The homomorphism on points evaluates the polynomial exponential curve at the parameter. -/
+theorem nilpotentExpPoints_apply (hX : IsNilpotent X)
+    (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    nilpotentExpPoints hX F =
+      toConv ((Polynomial.aeval (Multiplicative.toAdd
+        (AdditiveGroup.gaPointsMulEquiv (R := R) (A := A) F))).comp
+          (nilpotentOneParameterCoordinateMap n hX)) :=
+  (rfl)
+
+/-- **On `ℚ`-algebra-valued points, the one-parameter subgroup is `t ↦ exp (t X)`.** -/
+theorem pointsMulEquiv_nilpotentExpPoints [Algebra ℚ A] (hX : IsNilpotent X)
+    (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    pointsMulEquiv n (nilpotentExpPoints hX F) =
+      expSMulHom A (hX.map (algebraMap R A).mapMatrix)
+        (AdditiveGroup.gaPointsMulEquiv (R := R) (A := A) F) := by
+  rw [nilpotentExpPoints_apply, toConv_aeval_comp_nilpotentOneParameterCoordinateMap n hX,
+    ofAdd_toAdd, ← pointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
+
+/-- On `R`-valued points, the one-parameter subgroup sends the parameter `t` to `exp (t X)`. -/
+theorem pointsMulEquiv_nilpotentExpPoints_self (hX : IsNilpotent X)
+    (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] R)) :
+    pointsMulEquiv n (nilpotentExpPoints hX F) =
+      expSMulHom R hX (AdditiveGroup.gaPointsMulEquiv (R := R) (A := R) F) := by
+  rw [pointsMulEquiv_nilpotentExpPoints]
+  simp only [Algebra.algebraMap_self, RingHom.mapMatrix_id]
+
+/-- The one-parameter subgroup is natural in the value algebra. -/
+theorem mapValue_nilpotentExpPoints (φ : A →ₐ[R] B) (hX : IsNilpotent X)
+    (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    AlgHom.mapValue (H := coordinateHopfAlgebra R n) φ (nilpotentExpPoints hX F) =
+      nilpotentExpPoints hX (AlgHom.mapValue (H := AdditiveGroup.coordinateHopfAlgebra R) φ F) := by
+  rw [nilpotentExpPoints_apply, nilpotentExpPoints_apply, AlgHom.mapValue_apply,
+    AdditiveGroup.toAdd_gaPointsMulEquiv_mapValue, ofConv_toConv, ← AlgHom.comp_assoc,
+    Polynomial.aeval_algHom]
+
+end Points
+
+section Functor
+
+/-- The natural transformation of group-valued functors whose component at `A` is the
+homomorphism `nilpotentExpPoints` on `A`-points. -/
+noncomputable def nilpotentExpPointsMap (hX : IsNilpotent X) :
+    HopfAlgebra.pointsFunctor (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) ⟶
+      HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R n) where
+  app A := GrpCat.ofHom (nilpotentExpPoints (A := A) hX)
+  naturality _ _ φ := by
+    ext F
+    exact (mapValue_nilpotentExpPoints φ.hom hX F).symm
+
+/-- The component of the natural points map at a value algebra is `nilpotentExpPoints`. -/
+@[simp]
+theorem nilpotentExpPointsMap_app (hX : IsNilpotent X) (A : CommAlgCat.{w} R) :
+    (nilpotentExpPointsMap hX).app A = GrpCat.ofHom (nilpotentExpPoints hX) :=
+  (rfl)
+
+end Functor
+
+section Scheme
+
+/-- **The coordinate morphism of the one-parameter subgroup `t ↦ exp (t X)`**, recovered from its
+natural action on points. Its direction is `O(GLₙ) → O(𝔾ₐ)`, opposite to the represented
+group-scheme morphism `𝔾ₐ → GLₙ`. -/
+noncomputable def nilpotentExpCoordinateMap (hX : IsNilpotent X) :
+    coordinateHopfAlgebra R n ⟶ AdditiveGroup.coordinateHopfAlgebra R :=
+  CommHopfAlgCat.homOfPointsMap (nilpotentExpPointsMap.{u, u} hX)
+
+/-- On every same-universe value algebra, the map induced by the coordinate morphism is the
+homomorphism `nilpotentExpPoints` on points. -/
+@[simp]
+theorem mapPointsFunctor_nilpotentExpCoordinateMap_app (hX : IsNilpotent X)
+    (A : CommAlgCat.{u} R)
+    (F : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
+    (CommHopfAlgCat.Hom.mapPointsFunctor (nilpotentExpCoordinateMap hX)).app A F =
+      nilpotentExpPoints hX F := by
+  rw [nilpotentExpCoordinateMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap,
+    nilpotentExpPointsMap_app]
+  rfl
+
+/-- **Precomposition by the coordinate morphism** sends a point `t` of `𝔾ₐ` to the point
+`nilpotentExpPoints hX t` of `GLₙ`. -/
+theorem mapDomain_nilpotentExpCoordinateMap (hX : IsNilpotent X) {A : Type u} [CommRing A]
+    [Algebra R A] (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    BialgHom.mapDomain (nilpotentExpCoordinateMap hX).hom F = nilpotentExpPoints hX F :=
+  mapPointsFunctor_nilpotentExpCoordinateMap_app hX (CommAlgCat.of R A) F
+
+end Scheme
+
+end TauCeti.GeneralLinear
