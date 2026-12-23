@@ -22,8 +22,9 @@ set `T`, with centred components bounded by one in absolute value, and let `Z = 
 the largest coordinate of their sum. With the expected largest coordinate
 `Σ² = E maxₛ ∑ᵢ xᵢ(s)²` of the sum of the squares and the largest variance
 `σ² = maxₛ ∑ᵢ E xᵢ(s)²` of a coordinate of the sum, `Z - E Z` is sub-gamma on the right with
-variance factor `2 (Σ² + σ²)` and scale parameter `2`. Compared with Bernstein's inequality for
-one coordinate, the supremum costs the extra term `Σ²` in the variance factor.
+variance factor `2 (Σ² + σ²)` and scale parameter `2`. For a single coordinate, Bernstein's
+inequality gives variance factor `σ²` and scale parameter `1/3`; for the supremum the variance
+factor also involves `Σ²`, and both constants are worse.
 
 * `TauCeti.sum_lintegral_maxCoord_sum_sub_update_sq_le`: resampling one vector at a time, the
   sum of the mean squared decreases of `Z` is at most `maxₛ ∑ᵢ xᵢ(s)² + σ²`, for centred
