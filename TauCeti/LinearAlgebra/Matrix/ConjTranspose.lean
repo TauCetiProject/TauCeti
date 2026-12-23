@@ -52,8 +52,6 @@ weights `d` by `d ∘ e`.
   `(Aᴴ * diagonal d * B) i j = ∑ k, star (A k i) * d k * B k j`.
 * `Matrix.conjTranspose_reindex_mul_diagonal_mul_reindex`: reindexing the rows of `A` and `B`
   along `e` carries the pairing through `diagonal d` to the pairing through `diagonal (d ∘ e)`.
-* `Matrix.conjTranspose_mul_single_mul`:
-  `Aᴴ * single i j c * B = vecMulVec (star (A i)) (c • B j)`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
@@ -271,14 +269,6 @@ theorem conjTranspose_reindex_mul_diagonal_mul_reindex {p' q' : Type*} [Fintype 
   simp only [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv]
 
 end DiagonalForm
-
-/-- The pairing of `A` and `B` through a matrix unit: `Aᴴ * single i j c * B` is the outer
-product of the conjugate of the row `i` of `A` with `c` times the row `j` of `B`. -/
-theorem conjTranspose_mul_single_mul {m n o α : Type*} [Fintype m] [DecidableEq m]
-    [Semiring α] [StarRing α] (A : Matrix m n α) (B : Matrix m o α) (i j : m) (c : α) :
-    Aᴴ * single i j c * B = vecMulVec (star (A i)) (c • B j) := by
-  ext a b
-  simp [Matrix.mul_apply, vecMulVec_apply, single_apply, ite_and, mul_assoc]
 
 /-- Selecting columns along `e : q → p` commutes with quadratic form conjugation:
 `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`. -/

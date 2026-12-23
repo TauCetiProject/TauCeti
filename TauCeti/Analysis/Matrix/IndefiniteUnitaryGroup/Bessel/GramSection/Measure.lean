@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Dual.Frame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Isometry
 public import TauCeti.Analysis.Matrix.Hermitian.Gram
@@ -106,7 +105,7 @@ private theorem coe_gram_besselFrame :
 `a` of `Z⁻¹`. -/
 private theorem congrGram_gram_besselFrame (Z : M) :
     congrGram (gramJ E) Z = -vecMulVec (star (Z⁻¹ (last r))) (Z⁻¹ (last r)) := by
-  rw [congrGram, coe_gram_besselFrame, conjTranspose_mul_single_mul]
+  rw [congrGram, coe_gram_besselFrame]
   ext i j
   simp [vecMulVec_apply]
 

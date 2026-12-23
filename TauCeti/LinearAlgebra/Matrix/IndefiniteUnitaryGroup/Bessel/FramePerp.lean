@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The orthogonal complement of two Bessel frames
@@ -58,6 +59,22 @@ theorem besselFrameMatrix_selfGram {R : Type*} [Ring R] [StarRing R] [Fintype κ
       single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
   rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]
 
+section FrameComplement
+
+variable {R : Type*} [NonAssocSemiring R] [StarRing R] [Fintype κ]
+
+local notation "F" => (Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) id
+  (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i))) :
+    Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) R)
+
+/-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
+orthonormal for the standard hermitian form. -/
+theorem conjTranspose_mul_self_submatrix_one_besselComplement : Fᴴ * F = 1 := by
+  rw [conjTranspose_submatrix, conjTranspose_one]
+  exact submatrix_one_mul_submatrix_one ⟨_, by rintro (a | a) (b | b) h <;> simp_all⟩
+
+end FrameComplement
+
 section FrameOrthonormal
 
 variable {R : Type*} [Ring R] [StarRing R] [Fintype κ]
@@ -77,11 +94,6 @@ theorem conjTranspose_mul_self_splitGram_mul_besselFrameMatrix : (J * 𝔼)ᴴ *
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
     simp [Matrix.mul_apply, Matrix.one_apply, Fin.castSucc_ne_last,
       (Fin.castSucc_ne_last _).symm, eq_comm]
-
-/-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
-orthonormal for the standard hermitian form. -/
-theorem conjTranspose_mul_self_submatrix_one_besselComplement : Fᴴ * F = 1 := by
-  ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
 orthogonal to the columns of `J E` for the standard hermitian form. -/
