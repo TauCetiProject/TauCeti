@@ -26,9 +26,10 @@ intertwining operator `s` of the coefficients, this is the twist in a twisted tr
 
 * `Representation.coindTwist_coind_apply`: it turns right translation by `g` into right translation
   by `σ g`.
-* `Representation.coindTwist_mem_weightSpace_one`: it sends functions which are right invariant
-  under `L` to functions which are right invariant under `L'`, if `σ⁻¹ L' ≤ L`.
-* `Representation.heckeOperator_coindTwist_apply`: the values of a Hecke operator on the image.
+* `Representation.coindTwist_mem_weightSpace`: it sends `χ`-eigenfunctions of right translation by
+  `L` to `χ ∘ σ⁻¹`-eigenfunctions of right translation by `L'`, if `σ⁻¹ L' ≤ L`.
+* `Representation.heckeOperator_coind_apply`: the values of a Hecke operator on a coinduced
+  representation.
 
 ## Provenance
 
@@ -63,14 +64,9 @@ theorem comp_comp_symm_mem_coindV {ψ : G → W} (hψ : ψ ∈ coindV e ρ) :
 
 /-- **Transport of coinduced functions**: the linear map `ψ ↦ s ∘ ψ ∘ σ⁻¹` from the functions
 equivariant along `e` to the functions equivariant along `e'`. -/
-def coindTwist : coindV e ρ →ₗ[A] coindV e' ρ' where
-  toFun ψ := ⟨s ∘ ψ.val ∘ σ.symm, comp_comp_symm_mem_coindV σ τ hτ s hs ψ.property⟩
-  map_add' ψ ψ' := by
-    ext g
-    simp
-  map_smul' a ψ := by
-    ext g
-    simp
+def coindTwist : coindV e ρ →ₗ[A] coindV e' ρ' :=
+  ((s.compLeft G').comp (LinearMap.funLeft A W σ.symm)).restrict
+    fun _ hψ ↦ comp_comp_symm_mem_coindV σ τ hτ s hs hψ
 
 /-- The value of `coindTwist` at `g` is `s (ψ (σ⁻¹ g))`. -/
 @[simp]
@@ -84,22 +80,23 @@ theorem coindTwist_coind_apply (g : G) (ψ : coindV e ρ) :
   ext x
   simp
 
-/-- If `σ⁻¹ L' ≤ L`, then `coindTwist` sends functions which are right invariant under `L` to
-functions which are right invariant under `L'`. -/
-theorem coindTwist_mem_weightSpace_one {L : Subgroup G} {L' : Subgroup G'}
-    (hσ : ∀ k ∈ L', σ.symm k ∈ L) {ψ : coindV e ρ}
-    (hψ : ψ ∈ weightSpace ((coind e ρ).comp L.subtype) 1) :
-    coindTwist σ τ hτ s hs ψ ∈ weightSpace ((coind e' ρ').comp L'.subtype) 1 := by
+/-- If `σ⁻¹ L' ≤ L` and the character `χ'` of `L'` is `χ ∘ σ⁻¹`, then `coindTwist` sends the
+`χ`-eigenfunctions of right translation by `L` to the `χ'`-eigenfunctions of right translation by
+`L'`. -/
+theorem coindTwist_mem_weightSpace {L : Subgroup G} {L' : Subgroup G'} {χ : L →* A}
+    {χ' : L' →* A} (hσ : ∀ k ∈ L', σ.symm k ∈ L)
+    (hχ : ∀ k : L', χ' k = χ ⟨σ.symm k, hσ k k.property⟩) {ψ : coindV e ρ}
+    (hψ : ψ ∈ weightSpace ((coind e ρ).comp L.subtype) χ) :
+    coindTwist σ τ hτ s hs ψ ∈ weightSpace ((coind e' ρ').comp L'.subtype) χ' := by
   rw [mem_weightSpace_coind_comp_subtype_iff] at hψ ⊢
   intro k g
-  simpa using congrArg s (hψ ⟨σ.symm k, hσ k k.property⟩ (σ.symm g))
+  simpa [hχ] using congrArg s (hψ ⟨σ.symm k, hσ k k.property⟩ (σ.symm g))
 
-/-- The value at `x` of the Hecke operator of `f` on `s ∘ ψ ∘ σ⁻¹` is
-`∑_{q ∈ G' ⧸ L'} f q · s (ψ (σ⁻¹ (x q)))`. -/
-theorem heckeOperator_coindTwist_apply {L' : Subgroup G'} {f : G' → A}
-    (hf_fin : (support fun q : G' ⧸ L' ↦ f q.out).Finite) (ψ : coindV e ρ) (x : G') :
-    ((coind e' ρ').heckeOperator L' f (coindTwist σ τ hτ s hs ψ)).val x =
-      ∑ᶠ q : G' ⧸ L', f q.out • s (ψ.val (σ.symm (x * q.out))) := by
+/-- The value at `x` of the Hecke operator of `f` on a coinduced function `ψ` is
+`∑_{q ∈ G ⧸ L} f q · ψ (x q)`. -/
+theorem heckeOperator_coind_apply {L : Subgroup G} {f : G → A}
+    (hf_fin : (support fun q : G ⧸ L ↦ f q.out).Finite) (ψ : coindV e ρ) (x : G) :
+    ((coind e ρ).heckeOperator L f ψ).val x = ∑ᶠ q : G ⧸ L, f q.out • ψ.val (x * q.out) := by
   rw [heckeOperator_eq_sum hf_fin, finsum_eq_sum_of_support_subset _ fun q hq ↦
     hf_fin.mem_toFinset.2 (left_ne_zero_of_smul hq)]
   simp

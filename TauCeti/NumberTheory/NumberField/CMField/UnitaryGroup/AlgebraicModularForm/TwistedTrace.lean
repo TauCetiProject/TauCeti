@@ -90,7 +90,7 @@ theorem coindTwist_mem_algebraicModularFormsOfLevel_one
     (hψ : ψ ∈ V.algebraicModularFormsOfLevel ρ L 1) :
     coindTwist σ τ hτ s hs ψ ∈ V.algebraicModularFormsOfLevel ρ L 1 := by
   rw [V.algebraicModularFormsOfLevel_one_of_isOpen ρ hL] at hψ ⊢
-  exact coindTwist_mem_weightSpace_one σ τ hτ s hs hσ hψ
+  exact coindTwist_mem_weightSpace σ τ hτ s hs hσ (fun _ ↦ rfl) hψ
 
 end Twist
 
@@ -149,6 +149,6 @@ theorem isWeightedSampleTotal_trace_algebraicModularFormsOfLevel
       refine ⟨⟨⟨F, hF⟩, ?_⟩, rfl⟩
       rw [V.algebraicModularFormsOfLevel_one_of_isOpen ρ hL, mem_weightSpace_coind_comp_subtype_iff]
       exact fun k g ↦ by simpa using hF_inv g k k.property
-  · simpa [hT] using heckeOperator_coindTwist_apply σ τ hτ s hs hf_fin ψ.val x
+  · simpa [hT] using heckeOperator_coind_apply hf_fin (coindTwist σ τ hτ s hs ψ.val) x
 
 end TauCeti.FramedHermitianSpace
