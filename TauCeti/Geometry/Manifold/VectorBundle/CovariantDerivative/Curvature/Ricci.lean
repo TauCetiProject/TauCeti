@@ -24,7 +24,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 The Ricci tensor of a connection on the tangent bundle is the bilinear form
 `Ric(u,v) = trace (w ↦ R(w,u)v)`. The trace makes this definition independent of a choice
 of basis. Applying it to the Levi-Civita connection gives Riemannian Ricci curvature.
-A general connection need not have symmetric Ricci curvature.
+A general connection need not have symmetric Ricci curvature. The connection is Ricci-flat
+(`CovariantDerivative.IsRicciFlat`) if this tensor vanishes everywhere.
 
 We work with a `RiemannianBundle` on the tangent bundle for the orthonormal-basis formulas.
 The connection need not preserve this metric or be torsion free,
@@ -88,6 +89,15 @@ theorem ricciTensor_apply (x : M) (u v : TangentSpace I x) :
     cov.ricciTensor x u v =
       LinearMap.trace ℝ (TangentSpace I x) (((curvature x).flip u).flip v) :=
   (rfl)
+
+/-- A smooth connection on the tangent bundle is **Ricci-flat** if its Ricci tensor vanishes. No
+metric is involved. -/
+def IsRicciFlat : Prop :=
+  ∀ x, cov.ricciTensor x = 0
+
+/-- Unfolds `CovariantDerivative.IsRicciFlat`. -/
+theorem isRicciFlat_iff : cov.IsRicciFlat ↔ ∀ x, cov.ricciTensor x = 0 :=
+  Iff.rfl
 
 /-- Ricci curvature in an arbitrary basis: sum the diagonal coefficients of
 `w ↦ R(w,u)v`. The basis need not be orthogonal. -/

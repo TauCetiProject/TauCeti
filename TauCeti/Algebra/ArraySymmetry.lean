@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -16,9 +17,9 @@ import Mathlib.Tactic.Ring
 
 For an array skew in the first pair and invariant under swapping pairs, the last pair is
 also skew. Conversely, an array skew in both pairs which satisfies the first Bianchi identity is
-invariant under swapping pairs. The first Bianchi identity expresses an entry as a difference of
-crossed entries. When contracted against a skew two-index array, the crossed entries contribute
-equally.
+invariant under swapping pairs, provided that doubling is injective on the coefficients. The first
+Bianchi identity expresses an entry as a difference of crossed entries. When contracted against a
+skew two-index array, the crossed entries contribute equally.
 
 ## References
 
@@ -41,9 +42,14 @@ theorem antisymm_last_of_antisymm_first_of_swap_pairs {ι A : Type*} [AddCommGro
   rw [hpair a b c d, hfirst c d a b, hpair d c a b]
 
 /-- **Pair interchange.** An array which is skew in its first pair and in its last pair and
-satisfies the first Bianchi identity is unchanged when the two pairs are interchanged. -/
+satisfies the first Bianchi identity is unchanged when the two pairs are interchanged, if doubling
+is injective on the coefficient group.
+
+The argument abstracts that of
+`CovariantDerivative.IsMetricCompatible.inner_curvatureTensor_swap_pairs` for the curvature of a
+Riemannian metric, which is a special case. -/
 theorem swap_pairs_of_antisymm_of_cyclic_eq_zero {ι A : Type*} [AddCommGroup A]
-    [HasUniqueDiv A] (R : ι → ι → ι → ι → A)
+    (h2 : IsSMulRegular A 2) (R : ι → ι → ι → ι → A)
     (hfirst : ∀ a b c d, R a b c d = -R b a c d)
     (hlast : ∀ a b c d, R a b c d = -R a b d c)
     (hbianchi : ∀ a b c d, R a b c d + R b c a d + R c a b d = 0) (a b c d : ι) :
@@ -55,7 +61,7 @@ theorem swap_pairs_of_antisymm_of_cyclic_eq_zero {ι A : Type*} [AddCommGroup A]
   rw [hfirst b a d c, hlast a b d c] at h₂
   rw [hlast d a c b, hfirst d a b c, hlast a c d b, hfirst a c b d] at h₃
   rw [hlast b c d a, hlast c d b a, hlast d b c a] at h₄
-  refine nsmul_right_injective two_ne_zero ?_
+  refine h2 ?_
   dsimp only
   linear_combination (norm := module) h₁ + h₂ - h₃ + h₄
 

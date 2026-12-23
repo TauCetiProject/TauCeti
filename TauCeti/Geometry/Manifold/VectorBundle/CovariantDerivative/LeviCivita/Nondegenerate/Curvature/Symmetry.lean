@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Algebra.ArraySymmetry
-import TauCeti.LinearAlgebra.BilinearForm.Trace
+import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -21,6 +22,20 @@ For a connection compatible with a symmetric nondegenerate metric `g` of any sig
 `g(R(X, Y)σ, τ)` is skew in `(σ, τ)`. If the connection is also torsion free, then
 `g(R(u, v)w, z)` is unchanged when the pairs `(u, v)` and `(w, z)` are interchanged, and the Ricci
 tensor is symmetric. The first statement holds on Banach manifolds and for weak metrics.
+
+The proofs generalize those for Riemannian bundles in Tau Ceti, which are, in the namespace
+`CovariantDerivative`:
+
+* `IsMetricCompatible.mvfderiv_mvfderiv_inner` (`Metric/Basic.lean`), for the second derivative of
+  `g(σ, τ)`;
+* `IsMetricCompatible.inner_curvatureOperator_eq_neg`,
+  `IsMetricCompatible.inner_curvatureTensor_eq_neg` and
+  `IsMetricCompatible.inner_curvatureTensor_self_eq_zero` (`Curvature/Metric.lean`), for skew
+  symmetry in the last pair;
+* `IsMetricCompatible.inner_curvatureTensor_swap_pairs` (`Curvature/Bianchi.lean`), for pair
+  interchange;
+* `IsMetricCompatible.ricciTensor_comm` and `IsMetricCompatible.ricciTensor_isSymm`
+  (`Curvature/Ricci.lean`), for the symmetry of the Ricci tensor.
 -/
 
 public section
@@ -125,8 +140,8 @@ theorem IsMetricCompatible.apply_curvatureTensor_swap_pairs (hcov : g.IsMetricCo
     (hk : 2 ≤ k) (ht : cov.torsion = 0) (x : M) (u v w z : TangentSpace I x) :
     g x (cov.curvatureTensor x u v w) z = g x (cov.curvatureTensor x w z u) v := by
   refine FourTensor.swap_pairs_of_antisymm_of_cyclic_eq_zero
-    (fun a b c d ↦ g x (cov.curvatureTensor x a b c) d) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_)
-    (fun a b c d ↦ ?_) u v w z
+    (nsmul_right_injective two_ne_zero) (fun a b c d ↦ g x (cov.curvatureTensor x a b c) d)
+    (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) u v w z
   · rw [cov.curvatureTensor_antisymm x a b, LinearMap.neg_apply, map_neg, _root_.neg_apply]
   · rw [hcov.apply_curvatureTensor_eq_neg hk, g.apply_comm]
   · rw [← _root_.add_apply, ← _root_.add_apply, ← map_add, ← map_add,
@@ -139,7 +154,8 @@ theorem IsMetricCompatible.ricciTensor_comm (hcov : g.IsMetricCompatible cov)
     cov.ricciTensor x u v = cov.ricciTensor x v u := by
   rw [cov.ricciTensor_apply, cov.ricciTensor_apply]
   -- `w ↦ R(w, u)v` and `w ↦ R(w, v)u` are adjoint with respect to `g`.
-  refine LinearMap.BilinForm.trace_eq_of_isAdjointPair (g.nondegenerate x) fun w z ↦ ?_
+  refine LinearMap.trace_eq_of_charpoly_eq
+    (LinearMap.IsAdjointPair.charpoly_eq (g.nondegenerate x) fun w z ↦ ?_).symm
   simp only [LinearMap.flip_apply, ContinuousLinearMap.toBilinForm_apply]
   rw [hcov.apply_curvatureTensor_swap_pairs hk ht, hcov.apply_curvatureTensor_eq_neg hk,
     cov.curvatureTensor_antisymm x v z, LinearMap.neg_apply, map_neg, neg_neg]

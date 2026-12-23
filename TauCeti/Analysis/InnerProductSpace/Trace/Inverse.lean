@@ -9,15 +9,16 @@ public import TauCeti.LinearAlgebra.BilinearForm.Trace
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Inverse-metric traces of bilinear forms
 
-On a finite-dimensional real inner product space, raising one index with the inverse metric
-identifies the endomorphism trace with the metric trace, so the trace of a form with respect to the
-inner product, viewed as a nondegenerate form, is its metric trace. For a symmetric form, the trace
-of the square of the raised endomorphism is the sum of squared coefficients in any orthonormal
-basis.
+For a continuous nondegenerate bilinear form `g` on a finite-dimensional real vector space, raising
+one index of a bilinear form with the inverse of `g` and taking the endomorphism trace gives its
+trace with respect to `g`. When `g` is the inner product, this is the metric trace. For a symmetric
+form, the trace of the square of the raised endomorphism is the sum of squared coefficients in any
+orthonormal basis.
 
 ## References
 
@@ -74,13 +75,25 @@ theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq
   simpa only [ContinuousLinearMap.comp_assoc, pow_two] using
     g.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul hg B hB B b
 
+/-- Raising one index of a bilinear form `C` with the inverse of a nondegenerate form `g` and taking
+the endomorphism trace gives the trace of `C` with respect to `g`. No symmetry or positivity of `g`
+is assumed. -/
+theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_eq_traceOf {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
+    [FiniteDimensional ℝ V] (g : V →L[ℝ] V →L[ℝ] ℝ) (hg : g.toBilinForm.Nondegenerate)
+    (C : V →L[ℝ] V →L[ℝ] ℝ) :
+    traceCLM ℝ V (g.inverse ∘L C) = g.toBilinForm.traceOf hg C.toBilinForm := by
+  rw [traceCLM_apply]
+  refine (g.toBilinForm.traceOf_eq_trace hg fun v w ↦ ?_).symm
+  simp [(ContinuousLinearMap.isInvertible_of_separatingLeft hg.1).self_apply_inverse]
+
 /-- The trace of a bilinear form with respect to a nondegenerate form which is the inner product is
 its metric trace. -/
-theorem _root_.LinearMap.BilinForm.traceOf_eq_metricTrace {B : LinearMap.BilinForm ℝ F}
+theorem _root_.LinearMap.BilinForm.traceOf_eq_metricTrace (B : LinearMap.BilinForm ℝ F)
     (hB : B.Nondegenerate) (h : ∀ v w, B v w = inner ℝ v w) (C : LinearMap.BilinForm ℝ F) :
-    LinearMap.BilinForm.traceOf hB C = LinearMap.BilinMap.metricTrace C := by
+    B.traceOf hB C = LinearMap.BilinMap.metricTrace C := by
   rw [← LinearMap.BilinForm.trace_bilinFormToEnd]
-  exact LinearMap.BilinForm.traceOf_eq_trace hB fun v w ↦ by
+  exact B.traceOf_eq_trace hB fun v w ↦ by
     rw [h, LinearMap.BilinForm.inner_bilinFormToEnd_left]
 
 end TauCeti

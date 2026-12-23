@@ -107,8 +107,8 @@ theorem IsMetricCompatible.inner_curvatureTensor_swap_pairs
     inner ℝ (cov.curvatureTensor x u v w) z =
       inner ℝ (cov.curvatureTensor x w z u) v := by
   refine TauCeti.FourTensor.swap_pairs_of_antisymm_of_cyclic_eq_zero
-    (fun a b c d ↦ inner ℝ (cov.curvatureTensor x a b c) d) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_)
-    (fun a b c d ↦ ?_) u v w z
+    (nsmul_right_injective two_ne_zero) (fun a b c d ↦ inner ℝ (cov.curvatureTensor x a b c) d)
+    (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) u v w z
   · rw [cov.curvatureTensor_antisymm x a b, LinearMap.neg_apply, inner_neg_left]
   · rw [hcov.inner_curvatureTensor_eq_neg, real_inner_comm]
   · rw [← inner_add_left, ← inner_add_left, cov.curvatureTensor_cyclic_eq_zero ht, inner_zero_left]
