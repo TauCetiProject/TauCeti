@@ -13,34 +13,40 @@ import TauCeti.RingTheory.Semisimple.Burnside
 /-!
 # Tracial functionals on split semisimple algebras
 
-A linear functional `τ` on an algebra is *tracial* when `τ (x * y) = τ (y * x)`. On a product of
-matrix algebras every tracial functional is a combination of the traces of the blocks
-(`LinearMap.exists_apply_eq_sum_mul_trace_of_map_mul_comm`). Hence, if `T i` is a complete finite
-family of pairwise non-isomorphic simple modules of a semisimple algebra `A` over an algebraically
-closed field, all finite-dimensional, every tracial functional on `A` is
-`a ↦ ∑ i, t i * tr(a | T i)` for exactly one vector `t` of scalars, its *trace vector*.
+A linear functional `τ` on an algebra is *tracial* when `τ (x * y) = τ (y * x)`. On a finite product
+of matrix algebras every tracial functional is a combination of the traces of the blocks
+(`LinearMap.exists_apply_eq_sum_mul_trace_of_map_mul_comm`). Let `T i` be a complete finite family
+of pairwise non-isomorphic finite-dimensional simple modules of a semisimple algebra `A` over a
+field `K`, and suppose that `A` is split: it maps onto each `End_K(T i)`, as it always does when `K`
+is algebraically closed. Then `A` is isomorphic to the product of the `End_K(T i)`, so every tracial
+functional on `A` is `a ↦ ∑ i, t i * tr(a | T i)` for exactly one vector `t` of scalars, its *trace
+vector*.
 
 ## Main results
 
-* `IsSemisimpleRing.existsUnique_apply_eq_sum_mul_trace_lsmul`: existence and uniqueness of the
-  trace vector of a tracial functional.
+* `IsSemisimpleRing.existsUnique_apply_eq_sum_mul_trace_lsmul_of_surjective`: existence and
+  uniqueness of the trace vector of a tracial functional on a split semisimple algebra.
+* `IsSemisimpleRing.existsUnique_apply_eq_sum_mul_trace_lsmul`: the case of an algebraically closed
+  field.
 -/
 
 public section
 
 namespace IsSemisimpleRing
 
-variable {K A ι : Type*} [Field K] [IsAlgClosed K] [Ring A] [Algebra K A] [IsSemisimpleRing A]
+variable {K A ι : Type*} [Field K] [Ring A] [Algebra K A] [IsSemisimpleRing A]
   [Fintype ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module K (T i)]
   [∀ i, Module A (T i)] [∀ i, IsScalarTower K A (T i)] [∀ i, IsSimpleModule A (T i)]
   [∀ i, FiniteDimensional K (T i)]
 
-/-- **The trace vector of a tracial functional.** Let `T i` be a complete family of pairwise
-non-isomorphic simple modules of a semisimple algebra `A` over an algebraically closed field. Every
-tracial functional on `A` is `a ↦ ∑ i, t i * tr(a | T i)` for exactly one vector `t`. -/
-theorem existsUnique_apply_eq_sum_mul_trace_lsmul
+/-- **The trace vector of a tracial functional.** Let `T i` be a complete finite family of pairwise
+non-isomorphic finite-dimensional simple modules of a semisimple algebra `A` over a field `K`, such
+that `A` maps onto each `End_K(T i)`. Every tracial functional on `A` is
+`a ↦ ∑ i, t i * tr(a | T i)` for exactly one vector `t`. -/
+theorem existsUnique_apply_eq_sum_mul_trace_lsmul_of_surjective
     (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[A] T j))
     (hT' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] T i))
+    (hs : ∀ i, Function.Surjective (Algebra.lsmul K K (T i) : A →ₐ[K] Module.End K (T i)))
     (τ : A →ₗ[K] K) (hτ : ∀ x y, τ (x * y) = τ (y * x)) :
     ∃! t : ι → K, ∀ a, τ a = ∑ i, t i * LinearMap.trace K (T i) (Algebra.lsmul K K (T i) a) := by
   classical
@@ -55,21 +61,39 @@ theorem existsUnique_apply_eq_sum_mul_trace_lsmul
       simpa [hΦ] using LinearMap.congr_fun (congrFun hx i) (e (Submodule.Quotient.mk 1))
     rwa [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one, Submodule.Quotient.mk_eq_zero] at hz
   have hsurj : Function.Surjective Φ := fun f ↦
-    (IsSemisimpleModule.exists_forall_lsmul_eq hT f).imp fun _ h ↦ funext h
+    (IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective hT hs f).imp fun _ h ↦ funext h
   let e := AlgEquiv.ofBijective Φ ⟨hinj, hsurj⟩
   -- Bases of the `T i` turn `e` into an isomorphism onto a product of matrix algebras.
   let b (i : ι) := Module.finBasis K (T i)
   let e' := e.trans (AlgEquiv.piCongrRight fun i ↦ LinearMap.toMatrixAlgEquiv (b i))
+  have he (a : A) (i : ι) : e a i = Algebra.lsmul K K (T i) a :=
+    (congrFun (AlgEquiv.ofBijective_apply Φ ⟨hinj, hsurj⟩ a) i).trans (hΦ a i)
+  have he' (a : A) (i : ι) :
+      e' a i = LinearMap.toMatrix (b i) (b i) (Algebra.lsmul K K (T i) a) := by
+    ext x y
+    simp only [e', AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply, he,
+      LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   obtain ⟨t, -, ht⟩ := (τ ∘ₗ e'.symm.toLinearMap).exists_apply_eq_sum_mul_trace_of_map_mul_comm
     fun x y ↦ by simp [hτ (e'.symm x)]
   have hsum (a : A) : τ a = ∑ i, t i * LinearMap.trace K (T i) (Algebra.lsmul K K (T i) a) := by
     have h := ht (e' a)
     rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply] at h
-    exact h.trans <| Finset.sum_congr rfl fun i _ ↦
-      congrArg (t i * ·) (LinearMap.trace_eq_matrix_trace K (b i) _).symm
-  refine ⟨t, hsum, fun s hs ↦ funext fun i ↦ sub_eq_zero.mp ?_⟩
-  refine Fintype.linearIndependent_iff.mp (IsSemisimpleModule.linearIndependent_trace_lsmul
-    (k := K) hT) (fun i ↦ s i - t i) (LinearMap.ext fun a ↦ ?_) i
-  simpa [sub_mul, sub_eq_zero] using (hs a).symm.trans (hsum a)
+    exact h.trans <| Finset.sum_congr rfl fun i _ ↦ by
+      rw [he', ← LinearMap.trace_eq_matrix_trace]
+  exact ⟨t, hsum, fun s h ↦
+    IsSemisimpleModule.eq_of_forall_sum_mul_trace_lsmul_eq_of_surjective hT hs fun a ↦
+      (h a).symm.trans (hsum a)⟩
+
+/-- **The trace vector of a tracial functional, over an algebraically closed field.** Let `T i` be a
+complete finite family of pairwise non-isomorphic finite-dimensional simple modules of a semisimple
+algebra `A`. Every tracial functional on `A` is `a ↦ ∑ i, t i * tr(a | T i)` for exactly one vector
+`t`. -/
+theorem existsUnique_apply_eq_sum_mul_trace_lsmul [IsAlgClosed K]
+    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[A] T j))
+    (hT' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] T i))
+    (τ : A →ₗ[K] K) (hτ : ∀ x y, τ (x * y) = τ (y * x)) :
+    ∃! t : ι → K, ∀ a, τ a = ∑ i, t i * LinearMap.trace K (T i) (Algebra.lsmul K K (T i) a) :=
+  existsUnique_apply_eq_sum_mul_trace_lsmul_of_surjective hT hT'
+    (fun _ ↦ IsSimpleModule.lsmul_surjective_of_isAlgClosed K) τ hτ
 
 end IsSemisimpleRing

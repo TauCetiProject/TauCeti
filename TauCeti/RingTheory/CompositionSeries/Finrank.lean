@@ -92,7 +92,7 @@ theorem finrank_eq_sum_jordanHolderMultiplicity_mul {K A M ι : Type*} [Field K]
     FiniteDimensional.finiteDimensional_submodule (P.restrictScalars K)
   have := apply_top_eq_sum_jordanHolderMultiplicity_nsmul hT hT'
     (fun N : Submodule A M ↦ Module.finrank K N) Module.finrank_zero_of_subsingleton
-    (fun i ↦ Module.finrank K (T i)) fun N P h i π hπ hex ↦ ?_
+    (fun i ↦ Module.finrank K (T i)) fun N P h i _ π hπ hex ↦ ?_
   · simpa [((Submodule.topEquiv (R := A) (M := M)).restrictScalars K).finrank_eq] using this
   · have hex' : Function.Exact ((Submodule.inclusion h).restrictScalars K) (π.restrictScalars K) :=
       hex

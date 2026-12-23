@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RingTheory.CompositionSeries.Multiplicity
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.LinearAlgebra.Trace.Exact
 
 /-!
@@ -15,7 +16,8 @@ import TauCeti.LinearAlgebra.Trace.Exact
 Let `M` be a module of finite length over a ring `R`, and let `T i` be a finite family of pairwise
 non-isomorphic modules that contains every composition factor of `M` up to isomorphism. Suppose
 that `F` assigns to every submodule of `M` an element of a commutative monoid, that `F ⊥ = 0`, and
-that `F P = F N + c i` whenever `0 → N → P → T i → 0` is exact. Then `F ⊤ = ∑ i, [M : T i] • c i`.
+that `F P = F N + c i` whenever `0 → N → P → T i → 0` is exact and `T i` is simple. Then
+`F ⊤ = ∑ i, [M : T i] • c i`.
 
 Only the submodules of `M` enter, so there is no universe restriction relating `M`, the family `T`
 and the ring `R`, and `F` may use structure on the submodules of `M` that a general `R`-module does
@@ -26,7 +28,7 @@ class, is `TauCeti.eq_prod_pow_jordanHolderMultiplicity_of_multiplicative`.
 The hypothesis on composition factors is stated as: every simple subquotient `N ⧸ P`, for submodules
 `P ≤ N ≤ M`, is isomorphic to some `T i`. A family containing every simple `R`-module up to
 isomorphism has this property for all `M`, by
-`TauCeti.exists_linearEquiv_of_forall_isMaximal`.
+`TauCeti.exists_linearEquiv_of_forall_isMaximal`, in `TauCeti.RingTheory.SimpleModule.Basic`.
 
 ## Main results
 
@@ -49,28 +51,19 @@ variable {R M G ι : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsNoetherian
   [IsArtinian R M] [AddCommMonoid G] [Fintype ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)]
   [∀ i, Module R (T i)]
 
-omit [IsNoetherian R M] [IsArtinian R M] [Fintype ι] in
-/-- A family of modules containing every quotient of `R` by a maximal left ideal, up to isomorphism,
-contains every simple module. -/
-theorem exists_linearEquiv_of_forall_isMaximal
-    (hT : ∀ I : Ideal R, I.IsMaximal → ∃ i, Nonempty ((R ⧸ I) ≃ₗ[R] T i)) [IsSimpleModule R M] :
-    ∃ i, Nonempty (M ≃ₗ[R] T i) := by
-  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp ‹IsSimpleModule R M›
-  obtain ⟨i, ⟨f⟩⟩ := hT I hI
-  exact ⟨i, ⟨e.trans f⟩⟩
-
 /-- **An additive function is determined by its values on the composition factors.** Let `M` be a
 module of finite length, let `T i` be pairwise non-isomorphic modules containing every simple
 subquotient of `M` up to isomorphism, and let `F` be a function on the submodules of `M` with
 `F ⊥ = 0`. If `F P = F N + c i` for every exact sequence `0 → N → P → T i → 0` with `N ≤ P`
-submodules of `M`, then `F ⊤ = ∑ i, [M : T i] • c i`. -/
+submodules of `M` and `T i` simple, then `F ⊤ = ∑ i, [M : T i] • c i`. -/
 theorem apply_top_eq_sum_jordanHolderMultiplicity_nsmul
     (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[R] T j))
     (hT' : ∀ (N : Submodule R M) (P : Submodule R N), IsSimpleModule R (N ⧸ P) →
       ∃ i, Nonempty ((N ⧸ P) ≃ₗ[R] T i))
     (F : Submodule R M → G) (hF : F ⊥ = 0) (c : ι → G)
-    (hc : ∀ (N P : Submodule R M) (h : N ≤ P) (i : ι) (π : P →ₗ[R] T i), Function.Surjective π →
-      Function.Exact (Submodule.inclusion h) π → F P = F N + c i) :
+    (hc : ∀ (N P : Submodule R M) (h : N ≤ P) (i : ι), IsSimpleModule R (T i) →
+      ∀ π : P →ₗ[R] T i, Function.Surjective π → Function.Exact (Submodule.inclusion h) π →
+        F P = F N + c i) :
     F ⊤ = ∑ i, jordanHolderMultiplicity R M (T i) • c i := by
   classical
   obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R M
@@ -80,20 +73,13 @@ theorem apply_top_eq_sum_jordanHolderMultiplicity_nsmul
   choose σ hσ using hfactor
   have hFσ (t : Fin s.length) : F (s t.succ) = F (s t.castSucc) + c (σ t) := by
     obtain ⟨e⟩ := isCompositionFactorAt_iff.mp (hσ t)
-    refine hc _ _ (s.step t).le _ (e.toLinearMap ∘ₗ Submodule.mkQ _)
-      (e.surjective.comp (Submodule.mkQ_surjective _)) fun x ↦ ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.map_eq_zero_iff, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, by rintro ⟨y, rfl⟩; exact y.property⟩
-  have key (k : Fin (s.length + 1)) : F (s k) = ∑ t with t.castSucc < k, c (σ t) := by
+    exact hc _ _ (s.step t).le _ (hσ t).isSimpleModule (e.toLinearMap ∘ₗ Submodule.mkQ _)
+      (e.surjective.comp (Submodule.mkQ_surjective _)) <| by
+        rw [LinearMap.exact_iff, LinearEquiv.ker_comp, Submodule.ker_mkQ, Submodule.range_inclusion]
+  have key (k : Fin (s.length + 1)) : F (s k) = Fin.partialSum (fun t ↦ c (σ t)) k := by
     induction k using Fin.induction with
-    | zero => simpa [RelSeries.head] using (congrArg F hbot).trans hF
-    | succ k ih =>
-      have : (Finset.univ.filter fun t : Fin s.length ↦ t.castSucc < k.succ) =
-          insert k (Finset.univ.filter fun t : Fin s.length ↦ t.castSucc < k.castSucc) := by
-        ext t
-        simp [Fin.castSucc_lt_succ_iff, le_iff_eq_or_lt]
-      rw [hFσ, ih, this, Finset.sum_insert (by simp), add_comm]
+    | zero => rw [Fin.partialSum_zero, ← hF, ← hbot, RelSeries.head]
+    | succ k ih => rw [hFσ, ih, Fin.partialSum_succ]
   have hmult (i : ι) : jordanHolderMultiplicity R M (T i) = Fintype.card {t // σ t = i} := by
     rw [← compositionMultiplicity_eq_jordanHolderMultiplicity s hbot htop,
       compositionMultiplicity_def, ← Nat.card_eq_fintype_card]
@@ -103,13 +89,8 @@ theorem apply_top_eq_sum_jordanHolderMultiplicity_nsmul
     obtain ⟨f⟩ := isCompositionFactorAt_iff.mp (hσ t)
     by_contra hne
     exact (hT hne).false (f.symm.trans e)
-  have hlast : F ⊤ = ∑ t, c (σ t) := by
-    rw [← htop, RelSeries.last, key]
-    simp [Fin.castSucc_lt_last]
-  rw [hlast, ← Finset.sum_fiberwise Finset.univ σ]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_congr rfl fun t ht ↦ by rw [(Finset.mem_filter.mp ht).2], Finset.sum_const,
-    hmult, Fintype.card_subtype]
+  rw [← htop, RelSeries.last, key, Fin.partialSum_last, ← Fintype.sum_fiberwise' σ c]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [hmult, Finset.sum_const, Finset.card_univ]
 
 end Ring
 
@@ -135,13 +116,17 @@ theorem trace_lsmul_eq_sum_jordanHolderMultiplicity
   have : IsArtinian A M := isArtinian_of_tower K inferInstance
   have hfin (P : Submodule A M) : FiniteDimensional K P :=
     FiniteDimensional.finiteDimensional_submodule (P.restrictScalars K)
+  have htop : ((Submodule.topEquiv (R := A) (M := M)).restrictScalars K).conj
+      (Algebra.lsmul K K (⊤ : Submodule A M) a) = Algebra.lsmul K K M a :=
+    LinearMap.ext fun x ↦ by
+      simp only [LinearEquiv.conj_apply_apply, Algebra.lsmul_coe, LinearEquiv.restrictScalars_apply,
+        map_smul]
+      rw [← LinearEquiv.restrictScalars_apply K, LinearEquiv.apply_symm_apply]
   have := apply_top_eq_sum_jordanHolderMultiplicity_nsmul hT hT'
     (fun N : Submodule A M ↦ LinearMap.trace K N (Algebra.lsmul K K N a))
     (by rw [Subsingleton.elim (Algebra.lsmul K K (⊥ : Submodule A M) a) 0, map_zero])
-    (fun i ↦ LinearMap.trace K (T i) (Algebra.lsmul K K (T i) a)) fun N P h i π hπ hex ↦ ?_
-  · rw [← this,
-      ← LinearMap.trace_conj' _ ((Submodule.topEquiv (R := A) (M := M)).restrictScalars K)]
-    congr 1
+    (fun i ↦ LinearMap.trace K (T i) (Algebra.lsmul K K (T i) a)) fun N P h i _ π hπ hex ↦ ?_
+  · rw [← htop, LinearMap.trace_conj', this]
   · exact LinearMap.trace_eq_add_of_exact (i := (Submodule.inclusion h).restrictScalars K)
       (π := π.restrictScalars K) (Submodule.inclusion_injective h) hπ hex
       (by ext; rfl) (by ext; simp)

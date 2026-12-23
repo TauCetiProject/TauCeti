@@ -11,26 +11,30 @@ public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 import TauCeti.RingTheory.CompositionSeries.AdditiveFunctions
 import TauCeti.RingTheory.CompositionSeries.Finrank
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # The inclusion matrix of a homomorphism of finite-dimensional algebras
 
-Let `φ : A → B` be a homomorphism of algebras over a field `K`, for instance the inclusion
-`S.val` of a subalgebra `S` of `B`. Let `V i` be a family of simple `A`-modules and `W j` a family
-of finite-dimensional simple `B`-modules. The *inclusion matrix* `φ.inclusionMatrix V W` has as its
+Let `φ : A → B` be a homomorphism of algebras over a field `K`, for instance the inclusion `S.val`
+of a subalgebra `S` of `B`. Let `V i` be a family of simple `A`-modules and `W j` a family of
+finite-dimensional simple `B`-modules. The *inclusion matrix* `φ.inclusionMatrix V W` has as its
 `(j, i)` entry the multiplicity of `V i` in the restriction of `W j` to `A` along `φ`. When `A` and
-`B` are semisimple and the two families are complete, it is the matrix of edge multiplicities of
-the Bratteli diagram of the inclusion. Rows are indexed by the simple modules of the larger
-algebra, as for `NonUnitalStarAlgHom.multiplicityMatrix`. That matrix is defined by ranks of
-projections, for `⋆`-homomorphisms between direct sums of complex matrix algebras presented as
-such; its entries are the traces of the images of minimal projections, which is what
-`AlgHom.trace_lsmul_apply_eq_sum_inclusionMatrix` gives for a minimal idempotent here.
+`B` are semisimple and each family contains every simple module exactly once up to isomorphism, it
+is the matrix of edge multiplicities of the Bratteli diagram of `φ`. Rows are indexed by the simple
+modules of the larger algebra, as for `NonUnitalStarAlgHom.multiplicityMatrix`. That matrix is
+defined by ranks of projections, for `⋆`-homomorphisms between direct sums of complex matrix
+algebras presented as such; its entries are the traces of the images of minimal projections, which
+is what `AlgHom.trace_lsmul_apply_eq_sum_inclusionMatrix` gives for a minimal idempotent here.
 
 The entries are Jordan-Hölder multiplicities, so the definition, the dimension equation, the trace
 equation and transitivity hold for arbitrary algebras, and no semisimplicity is assumed.
 
 A family `V` of `A`-modules is taken to be complete when every quotient of `A` by a maximal left
-ideal is isomorphic to some `V i`; these quotients are all the simple `A`-modules.
+ideal is isomorphic to some `V i`; these quotients are all the simple `A`-modules. The equations
+below ask for a complete finite family of pairwise non-isomorphic modules: `V` in the dimension,
+trace and trace-vector equations, and the intermediate family `W` in transitivity. Without
+"pairwise non-isomorphic" a simple module would be counted once for each repetition.
 
 ## Main definitions
 
@@ -38,9 +42,15 @@ ideal is isomorphic to some `V i`; these quotients are all the simple `A`-module
 
 ## Main results
 
-* `AlgHom.inclusionMatrix_id`: the identity has inclusion matrix `1`.
+* `AlgHom.inclusionMatrix_apply_compHom` and `AlgHom.inclusionMatrix_apply`: the entries as
+  Jordan-Hölder multiplicities.
+* `AlgHom.inclusionMatrix_id`: for pairwise non-isomorphic simple modules, the identity has
+  inclusion matrix `1`.
 * `AlgHom.inclusionMatrix_comp`: **transitivity**, the inclusion matrix of a composite `A → B → C`
-  is the product of the inclusion matrices of `B → C` and `A → B`.
+  is the product of the inclusion matrices of `B → C` and `A → B`, for a complete finite family of
+  pairwise non-isomorphic `B`-modules.
+For a complete finite family `V` of pairwise non-isomorphic `A`-modules:
+
 * `AlgHom.inclusionMatrix_mulVec_finrank`: **the dimension equation**, the inclusion matrix sends
   the vector of dimensions of the `V i` to that of the `W j`.
 * `AlgHom.trace_lsmul_apply_eq_sum_inclusionMatrix`: the trace of `φ a` on `W j` in terms of the
@@ -80,6 +90,17 @@ noncomputable def inclusionMatrix : Matrix κ ι ℕ :=
     haveI : IsArtinian A (W j) := isArtinian_of_tower K inferInstance
     jordanHolderMultiplicity A (W j) (V i)
 
+/-- The entries of the inclusion matrix, with `W j` regarded as an `A`-module through `φ`. For
+another `A`-module structure in which `a` acts as `φ a`, use `AlgHom.inclusionMatrix_apply`. -/
+theorem inclusionMatrix_apply_compHom (j : κ) (i : ι) :
+    φ.inclusionMatrix V W j i =
+      letI := Module.compHom (W j) φ.toRingHom
+      haveI := φ.isScalarTower_compHom (M := W j)
+      haveI : IsNoetherian A (W j) := isNoetherian_of_tower K inferInstance
+      haveI : IsArtinian A (W j) := isArtinian_of_tower K inferInstance
+      jordanHolderMultiplicity A (W j) (V i) :=
+  (rfl)
+
 variable {W} in
 /-- The entries of the inclusion matrix, computed with any `A`-module structure on `W j` in which
 `a` acts as `φ a`. For a subalgebra this is the action Mathlib provides, and `h` holds by `rfl`. -/
@@ -106,6 +127,23 @@ theorem inclusionMatrix_apply_eq_zero_of_not_isSimpleModule (j : κ) {i : ι}
   have : IsArtinian A (W j) := isArtinian_of_tower K inferInstance
   rw [inclusionMatrix_apply _ _ _ fun _ _ ↦ rfl]
   exact jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule _ h
+
+/-- Only finite-dimensional modules occur in the inclusion matrix. -/
+theorem inclusionMatrix_apply_eq_zero_of_not_finiteDimensional (j : κ) {i : ι} [Module K (V i)]
+    [IsScalarTower K A (V i)] (h : ¬ FiniteDimensional K (V i)) :
+    φ.inclusionMatrix V W j i = 0 := by
+  let : Module A (W j) := Module.compHom (W j) φ.toRingHom
+  have := φ.isScalarTower_compHom (M := W j)
+  have : IsNoetherian A (W j) := isNoetherian_of_tower K inferInstance
+  have : IsArtinian A (W j) := isArtinian_of_tower K inferInstance
+  rw [inclusionMatrix_apply _ _ _ fun _ _ ↦ rfl]
+  by_contra hne
+  obtain ⟨N, P, -, ⟨e⟩⟩ :=
+    exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero hne
+  have : FiniteDimensional K N :=
+    FiniteDimensional.finiteDimensional_submodule (N.restrictScalars K)
+  have : FiniteDimensional K (N ⧸ P) := .of_surjective (P.mkQ.restrictScalars K) P.mkQ_surjective
+  exact h (.of_surjective (e.toLinearMap.restrictScalars K) e.surjective)
 
 end Definition
 
@@ -167,7 +205,7 @@ theorem inclusionMatrix_comp (hW : Pairwise fun i j ↦ IsEmpty (W i ≃ₗ[B] W
     (fun _ _ _ ↦ exists_linearEquiv_of_forall_isMaximal hW')
     (fun N : Submodule B (X k) ↦ jordanHolderMultiplicity A N (V i))
     (jordanHolderMultiplicity_eq_zero_of_subsingleton _)
-    (fun j ↦ jordanHolderMultiplicity A (W j) (V i)) fun N P h j π hπ hex ↦
+    (fun j ↦ jordanHolderMultiplicity A (W j) (V i)) fun N P h j _ π hπ hex ↦
       jordanHolderMultiplicity_eq_add_of_exact
         ({ Submodule.inclusion h with map_smul' := fun a x ↦ rfl } : N →ₗ[A] P)
         ({ π with map_smul' := fun a x ↦ π.map_smul (φ a) x } : P →ₗ[A] W j)
@@ -190,8 +228,9 @@ variable (φ : A →ₐ[K] B) [Fintype ι]
   (W : κ → Type*) [∀ j, AddCommGroup (W j)] [∀ j, Module K (W j)] [∀ j, Module B (W j)]
   [∀ j, IsScalarTower K B (W j)] [∀ j, FiniteDimensional K (W j)]
 
-/-- **The dimension equation.** The inclusion matrix sends the vector of dimensions of the simple
-`A`-modules to the vector of dimensions of the `W j`. -/
+/-- **The dimension equation.** Let `V` be a complete finite family of pairwise non-isomorphic
+`A`-modules. Then the inclusion matrix sends the vector of dimensions of the `V i` to the vector of
+dimensions of the `W j`. -/
 theorem inclusionMatrix_mulVec_finrank (hV : Pairwise fun i j ↦ IsEmpty (V i ≃ₗ[A] V j))
     (hV' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] V i)) :
     (φ.inclusionMatrix V W).mulVec (fun i ↦ finrank K (V i)) = fun j ↦ finrank K (W j) := by
@@ -204,8 +243,9 @@ theorem inclusionMatrix_mulVec_finrank (hV : Pairwise fun i j ↦ IsEmpty (V i �
     fun _ _ _ ↦ exists_linearEquiv_of_forall_isMaximal hV', Matrix.mulVec, dotProduct]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [inclusionMatrix_apply _ _ _ fun _ _ ↦ rfl]
 
-/-- The trace of `φ a` on `W j` is the combination of the traces of `a` on the simple `A`-modules
-`V i` whose coefficients are the `j`-th row of the inclusion matrix. -/
+/-- Let `V` be a complete finite family of pairwise non-isomorphic `A`-modules. Then the trace of
+`φ a` on `W j` is the combination of the traces of `a` on the `V i` whose coefficients are the
+`j`-th row of the inclusion matrix. -/
 theorem trace_lsmul_apply_eq_sum_inclusionMatrix (hV : Pairwise fun i j ↦ IsEmpty (V i ≃ₗ[A] V j))
     (hV' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] V i)) (j : κ) (a : A) :
     LinearMap.trace K (W j) (Algebra.lsmul K K (W j) (φ a)) =
@@ -219,7 +259,8 @@ theorem trace_lsmul_apply_eq_sum_inclusionMatrix (hV : Pairwise fun i j ↦ IsEm
     fun _ _ _ ↦ exists_linearEquiv_of_forall_isMaximal hV']
   exact Finset.sum_congr rfl fun i _ ↦ by rw [inclusionMatrix_apply _ _ _ fun _ _ ↦ rfl]
 
-/-- **The trace-vector equation.** If `τ b = ∑ j, t j * tr(b | W j)` for all `b : B`, then
+/-- **The trace-vector equation.** Let `V` be a complete finite family of pairwise non-isomorphic
+`A`-modules. If `τ b = ∑ j, t j * tr(b | W j)` for all `b : B`, then
 `τ (φ a) = ∑ i, (t ᵥ* Λ) i * tr(a | V i)` for all `a : A`, where `Λ` is the inclusion matrix. -/
 theorem apply_eq_sum_vecMul_inclusionMatrix_mul_trace [Fintype κ]
     (hV : Pairwise fun i j ↦ IsEmpty (V i ≃ₗ[A] V j))
@@ -227,9 +268,12 @@ theorem apply_eq_sum_vecMul_inclusionMatrix_mul_trace [Fintype κ]
     (hτ : ∀ b, τ b = ∑ j, t j * LinearMap.trace K (W j) (Algebra.lsmul K K (W j) b)) (a : A) :
     τ (φ a) = ∑ i, Matrix.vecMul t ((φ.inclusionMatrix V W).map (↑)) i *
       LinearMap.trace K (V i) (Algebra.lsmul K K (V i) a) := by
-  simp only [hτ, φ.trace_lsmul_apply_eq_sum_inclusionMatrix V W hV hV', Matrix.vecMul, dotProduct,
-    Matrix.map_apply, Finset.mul_sum, Finset.sum_mul, nsmul_eq_mul, mul_assoc]
-  exact Finset.sum_comm
+  rw [hτ]
+  refine Eq.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+    (Matrix.dotProduct_mulVec t ((φ.inclusionMatrix V W).map (↑))
+      fun i ↦ LinearMap.trace K (V i) (Algebra.lsmul K K (V i) a))
+  simp only [φ.trace_lsmul_apply_eq_sum_inclusionMatrix V W hV hV', Matrix.mulVec, dotProduct,
+    Matrix.map_apply, nsmul_eq_mul]
 
 end Dimension
 

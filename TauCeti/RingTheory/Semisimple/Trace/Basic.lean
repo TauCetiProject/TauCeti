@@ -55,6 +55,9 @@ the traces on a spanning set of `A` determine the multiplicities cast into `k`
 * `IsSemisimpleModule.linearIndependent_trace_lsmul_of_surjective`: over any field, the trace
   functionals of pairwise non-isomorphic finite-dimensional simple modules on which `A` acts
   through all `k`-linear endomorphisms are linearly independent.
+* `IsSemisimpleModule.eq_of_forall_sum_mul_trace_lsmul_eq_of_surjective`: under the same
+  hypotheses, a linear combination of finitely many of these functionals determines its
+  coefficients.
 * `IsSemisimpleModule.linearIndependent_trace_lsmul`: over an algebraically closed field, the
   trace functionals of pairwise non-isomorphic finite-dimensional simple modules are linearly
   independent.
@@ -229,6 +232,19 @@ theorem linearIndependent_trace_lsmul_of_surjective
     rw [ha ⟨i, hi⟩, Pi.single_eq_of_ne fun h' => hij (congrArg Subtype.val h'), map_zero,
       smul_zero]] at h
   simpa [ha ⟨j, hj⟩, B, LinearMap.trace_smulRight] using h
+
+/-- **Trace combinations determine their coefficients.** Over any field, if two linear combinations
+of the trace functionals `a ↦ tr(a | T i)` agree on `A`, for finitely many pairwise non-isomorphic
+finite-dimensional simple modules `T i` on each of which `A` acts through all of `End_k(T i)`, then
+their coefficients agree. -/
+theorem eq_of_forall_sum_mul_trace_lsmul_eq_of_surjective [Fintype ι]
+    (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[A] T j))
+    (hs : ∀ i, Function.Surjective (Algebra.lsmul k k (T i) : A →ₐ[k] Module.End k (T i)))
+    {c d : ι → k}
+    (h : ∀ a : A, ∑ i, c i * LinearMap.trace k (T i) (Algebra.lsmul k k (T i) a) =
+      ∑ i, d i * LinearMap.trace k (T i) (Algebra.lsmul k k (T i) a)) : c = d :=
+  (linearIndependent_trace_lsmul_of_surjective hT hs).fintypeLinearCombination_injective <|
+    LinearMap.ext fun a => by simpa [Fintype.linearCombination_apply] using h a
 
 variable [IsAlgClosed k]
 
