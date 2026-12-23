@@ -16,6 +16,7 @@ import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.RingHom.Flat
 import TauCeti.CategoryTheory.Elements
 import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 
 /-!
 # Vanishing of Hodge cohomology below the depth
@@ -60,8 +61,6 @@ variable {k : Type u} [CommRing k] {R : HodgePair.{u} k ⥤ Type u} {c : HodgePa
 private lemma flat_exteriorModuleObj (e : R.CorepresentableBy c) (p : R.Elements)
     (h : (e.homEquiv.symm p.val).alg.hom.toRingHom.Flat) :
     Module.Flat c.baseAlg (exteriorModuleObj e p) :=
-  have : Module.Free p.obj.baseAlg (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) :=
-    .of_basis (Pi.basisFun p.obj.baseAlg p.obj.Index).ExteriorAlgebra
   -- `exteriorModuleObj e p` is this exterior algebra with scalars restricted along the point.
   letI : Module c.baseAlg (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) :=
     (exteriorModuleObj e p).isModule

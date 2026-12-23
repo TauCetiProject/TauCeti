@@ -71,6 +71,9 @@ and it holds at boundary and corner points as well.
 * `TauCeti.SmoothForm.isOfType_one_zero_iff_eigenspace_le_ker`,
   `TauCeti.SmoothForm.isOfType_zero_one_iff_eigenspace_le_ker`: one-forms of type `(1,0)` and
   `(0,1)` through their complex-linear extensions to the complexified tangent spaces.
+* `TauCeti.SmoothForm.isOfType_one_one_iff`,
+  `TauCeti.SmoothForm.isOfType_mapCoeff_ofRealCLM_one_one_iff`: a two-form, or the complexification
+  of a real two-form, has type `(1,1)` exactly when it is invariant under `J`.
 * `TauCeti.SmoothAlmostComplexStructure.mapCoeff_typeProjection_of_map_smul_conj`: conjugation.
 * `TauCeti.SmoothAlmostComplexStructure.mpullback_typeProjection`: pullback along
   pseudoholomorphic maps.
@@ -288,6 +291,20 @@ point. -/
 theorem isOfType_zero_one_iff {α : SmoothForm I M F 1} :
     α.IsOfType J 0 1 ↔ ∀ x v, α.val x ![J x v] = -Complex.I • α.val x ![v] := by
   simp only [isOfType_iff_forall, ContinuousAlternatingMap.isOfType_zero_one_iff, true_and]
+
+/-- A smooth two-form has type `(1,1)` exactly when it is invariant under `J` at every point. -/
+theorem isOfType_one_one_iff {α : SmoothForm I M F 2} :
+    α.IsOfType J 1 1 ↔
+      ∀ x (v w : TangentSpace I x), α.val x ![J x v, J x w] = α.val x ![v, w] :=
+  isOfType_iff_forall.trans <| (and_iff_right rfl).trans <| forall_congr' fun x ↦
+    ContinuousAlternatingMap.isOfType_one_one_iff (J.apply_apply x)
+
+/-- The complexification of a real two-form has type `(1,1)` exactly when the form is invariant
+under `J` at every point. -/
+theorem isOfType_mapCoeff_ofRealCLM_one_one_iff {α : SmoothForm I M ℝ 2} :
+    (α.mapCoeff Complex.ofRealCLM).IsOfType J 1 1 ↔
+      ∀ x (v w : TangentSpace I x), α.val x ![J x v, J x w] = α.val x ![v, w] := by
+  simp [isOfType_one_one_iff]
 
 /-- A smooth one-form has type `(1,0)` exactly when, at every point, its complex-linear extension
 vanishes on the complexified tangent vectors of type `(0,1)`. -/

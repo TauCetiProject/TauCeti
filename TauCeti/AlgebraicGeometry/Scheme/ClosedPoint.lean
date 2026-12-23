@@ -23,8 +23,13 @@ finite type over `κ(f x)`, so the residue degree at a closed point is nonzero.
 This is the finiteness that bounds the jump `dim H⁰(X, 𝒪_X(D + x)) - dim H⁰(X, 𝒪_X(D))` by the
 degree of a closed point `x` of a curve.
 
+In the specialization order, in which the generic points are maximal, the closed points are the
+points of height zero.
+
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.height_eq_zero_iff_isClosed_singleton`: a point has height zero exactly
+  when it is closed;
 * `AlgebraicGeometry.Scheme.finite_Γevaluation_of_isClosed`: the evaluation map
   `Γ(X, ⊤) ⟶ κ(x)` at a closed point is finite;
 * `AlgebraicGeometry.Scheme.Hom.finite_residueFieldMap_of_isClosed`: for `f` locally of finite
@@ -47,6 +52,14 @@ namespace TauCeti
 namespace AlgebraicGeometry
 
 universe u
+
+/-- A point of a scheme has height zero in the specialization order exactly when it is closed. -/
+theorem _root_.AlgebraicGeometry.Scheme.height_eq_zero_iff_isClosed_singleton {X : Scheme.{u}}
+    {x : X} : Order.height x = 0 ↔ IsClosed {x} := by
+  refine ⟨fun h ↦ isClosed_of_closure_subset fun w hw ↦ ?_, Scheme.height_of_isClosed⟩
+  have hwx : w ≤ x := Scheme.le_iff_specializes.mpr (specializes_iff_mem_closure.mpr hw)
+  exact (Scheme.le_iff_specializes.mp (Order.height_eq_zero.mp h hwx)).antisymm
+    (Scheme.le_iff_specializes.mp hwx) |>.eq
 
 /-- At a closed point `x` of a scheme locally of finite type over an affine Jacobson scheme, the
 residue field `κ(x)` is a finite algebra over the global functions via evaluation at `x`. -/
