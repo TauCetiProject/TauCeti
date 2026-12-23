@@ -71,6 +71,8 @@ exponential of its eigenvalue.
 ## Main results
 
 * `Matrix.exp_series_hasSum_exp_apply`: the rational exponential series at a matrix entry.
+* `Matrix.exp_map`: applying a continuous ring homomorphism entrywise commutes with the
+  exponential.
 * `Matrix.IsUpperTriangular.exp_submatrix`: restriction to order-connected index sets.
 * `Matrix.exp_apply_eq_of_forall_pow_apply_eq`: comparison of exponential entries through powers.
 * `Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul`: a rectangular intertwiner also intertwines the
@@ -179,6 +181,21 @@ theorem exp_series_hasSum_exp_apply {l : Type*} [Fintype l] [DecidableEq l]
   have h := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) M).map e.toAddMonoidHom he
   refine h.congr (fun k ↦ ?_)
   simp [e]
+
+/-- Applying a continuous ring homomorphism to the entries of a matrix commutes with the matrix
+exponential. -/
+theorem exp_map {S F l : Type*} [Ring S] [TopologicalSpace S] [IsTopologicalRing S] [T2Space S]
+    [FunLike F R S] [RingHomClass F R S] [Fintype l] [DecidableEq l] (f : F) (hf : Continuous f)
+    (M : Matrix l l R) : exp (M.map f) = (exp M).map f := by
+  -- `S` is a rational algebra because it receives a ring homomorphism from one.
+  let _ : Module ℚ S := .compHom S ((f : R →+* S).comp (algebraMap ℚ R))
+  let _ : Algebra ℚ S := .ofModule smul_mul_assoc mul_smul_comm
+  have h := (exp_series_hasSum_exp' (𝕂 := ℚ) M).map (f : R →+* S).mapMatrix
+    (continuous_id.matrix_map hf)
+  rw [exp_eq_tsum ℚ]
+  refine (h.congr_fun fun k ↦ ?_).tsum_eq
+  rw [Function.comp_apply, map_inv_natCast_smul _ ℚ ℚ, map_pow, RingHom.mapMatrix_apply,
+    RingHom.coe_coe]
 
 /-- Equal entries in every power give equal entries in the matrix exponentials. -/
 theorem exp_apply_eq_of_forall_pow_apply_eq {p q : Type*}
