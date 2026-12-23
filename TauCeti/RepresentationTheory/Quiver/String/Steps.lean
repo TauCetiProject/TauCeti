@@ -117,6 +117,58 @@ theorem _root_.Quiver.Path.HasUniqueSteps.reverse (hw : HasUniqueSteps w) :
   simp only [reverseEquiv_apply, step_reverse_iff]
   exact fun h g => congrArg Quiver.Path.Position.reverse (hw h g)
 
+variable {p : Path i j}
+
+theorem Walk.source (h : Walk p x y) : x.vertex = i := by
+  induction h with
+  | nil hx => exact hx
+  | cons _ _ ih => exact ih
+
+theorem Walk.target (h : Walk p x y) : y.vertex = j := by
+  cases h with
+  | nil hx => exact hx
+  | cons _ he => exact he.target
+
+@[simp]
+theorem walk_nil_iff : Walk (Path.nil : Path i i) x y ↔ x = y ∧ x.vertex = i := by
+  constructor
+  · intro h
+    cases h with
+    | nil hx => exact ⟨rfl, hx⟩
+  · rintro ⟨rfl, hx⟩
+    exact .nil hx
+
+theorem Walk.reverse (h : Walk p x y) : Walk p x.reverse y.reverse := by
+  induction h with
+  | nil hx => exact .nil (by simpa only [reverse_vertex] using hx)
+  | cons _ he ih => exact .cons ih he.reverse
+
+@[simp]
+theorem walk_reverse_iff : Walk p x.reverse y.reverse ↔ Walk p x y := by
+  refine ⟨fun h ↦ ?_, Walk.reverse⟩
+  induction p generalizing y with
+  | nil =>
+    obtain ⟨he, hx⟩ := walk_nil_iff.mp h
+    rw [← reverseEquiv_apply, ← reverseEquiv_apply] at he
+    exact walk_nil_iff.mpr ⟨(reverseEquiv w).injective he, by simpa only [reverse_vertex] using hx⟩
+  | cons p e ih =>
+    cases h with
+    | @cons _ _ _ _ _ u _ hp he =>
+      obtain ⟨v, rfl⟩ := (reverseEquiv w).surjective u
+      simp only [reverseEquiv_apply] at hp he
+      exact .cons (ih hp) (step_reverse_iff.mp he)
+
+/-- Uniqueness for individual steps gives uniqueness for every path. -/
+theorem _root_.Quiver.Path.HasUniqueSteps.walk_eq (hw : HasUniqueSteps w)
+    (h : Walk p x y) (g : Walk p x z) : y = z := by
+  induction h generalizing z with
+  | nil => cases g; rfl
+  | cons _ he ih =>
+    cases g with
+    | cons h' he' =>
+      obtain rfl := ih h'
+      exact hw.eq he he'
+
 variable {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
 private theorem no_cancellation (hw : IsString I w)
@@ -173,8 +225,7 @@ theorem Walk.segment_or_segment_reverse {p : Path i j} (h : Walk p x y) :
       Segment (Symmetrify.of.mapPath p) x.reverse y.reverse := by
   induction h with
   | @nil x hx =>
-    subst i
-    exact Or.inl (segment_iff.mpr ⟨x.left, x.right, x.eq_comp, ext_length rfl, ext_length rfl⟩)
+    exact Or.inl (segment_nil_iff.mpr ⟨rfl, hx⟩)
   | @cons j m p e x y z hp he ih =>
     by_cases h : p.length = 0
     · cases hp with
@@ -186,6 +237,23 @@ theorem Walk.segment_or_segment_reverse {p : Path i j} (h : Walk p x y) :
         · exact Or.inr he.reverse
       | cons => simp at h
     · exact ih.imp (fun g => extend g he h) (fun g => extend g he.reverse h)
+
+private theorem walk_of_segment (h : Segment (Symmetrify.of.mapPath p) x y) : Walk p x y := by
+  induction p generalizing y with
+  | nil =>
+    obtain ⟨rfl, hx⟩ := segment_nil_iff.mp h
+    exact .nil hx
+  | cons p e ih =>
+    rw [Prefunctor.mapPath_cons, ← Path.comp_toPath_eq_cons, segment_comp_iff] at h
+    obtain ⟨_, hp, he⟩ := h
+    exact .cons (ih hp) (Or.inl he)
+
+/-- A directed path can be read between two cuts precisely when it occurs there
+in the word or between the corresponding cuts in the reversed word. -/
+theorem walk_iff : Walk p x y ↔ Segment (Symmetrify.of.mapPath p) x y ∨
+    Segment (Symmetrify.of.mapPath p) x.reverse y.reverse := by
+  refine ⟨Walk.segment_or_segment_reverse, ?_⟩
+  exact Or.rec walk_of_segment (fun h ↦ walk_reverse_iff.mp (walk_of_segment h))
 
 end
 

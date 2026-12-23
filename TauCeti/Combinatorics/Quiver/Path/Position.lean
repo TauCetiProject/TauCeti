@@ -235,6 +235,30 @@ theorem of_reverse [HasInvolutiveReverse V] (h : Segment p.reverse y.reverse x.r
 
 end Segment
 
+/-- Split a segment at the cut between two consecutive subpaths. -/
+theorem segment_comp_iff : Segment (p.comp q) x z ↔ ∃ y, Segment p x y ∧ Segment q y z := by
+  refine ⟨fun h ↦ ?_, fun ⟨_, h, g⟩ ↦ h.comp g⟩
+  obtain ⟨l, r, he, rfl, rfl⟩ := h
+  have hw : (l.comp p).comp (q.comp r) = w := by
+    rw [← Path.comp_assoc, Path.comp_assoc l p q, he]
+  refine ⟨⟨d, l.comp p, q.comp r, hw⟩, ⟨l, q.comp r, hw, ext_length rfl, rfl⟩,
+    l.comp p, r, by rw [Path.comp_assoc, hw], rfl, ?_⟩
+  apply ext_length
+  simp only [Path.comp_assoc]
+
+@[simp]
+theorem segment_nil_iff : Segment (Path.nil : Path c c) x y ↔ x = y ∧ x.vertex = c := by
+  constructor
+  · intro h
+    exact ⟨ext_length (by simpa using h.left_length_eq.symm), h.source⟩
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨x.left, x.right, x.eq_comp, ext_length rfl, ext_length rfl⟩
+
+@[simp]
+theorem segment_reverse_iff [HasInvolutiveReverse V] :
+    Segment p.reverse y.reverse x.reverse ↔ Segment p x y :=
+  ⟨Segment.of_reverse, Segment.reverse⟩
+
 end
 
 end Position
