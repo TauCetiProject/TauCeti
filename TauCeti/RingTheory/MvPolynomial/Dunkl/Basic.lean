@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import TauCeti.RingTheory.MvPolynomial.End
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -27,6 +31,8 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
   receiving the polynomials (for instance their fraction field), with division by `Xᵢ - Xⱼ`.
 * `TauCeti.DunklCondition K k D`: a family of linear endomorphisms whose values map to the Dunkl
   expressions in `K`.
+* `TauCeti.aevalDunkl k`: the algebra map `p ↦ p(D)` evaluating polynomials at the commuting
+  Dunkl operators.
 
 ## Main results
 
@@ -45,6 +51,13 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
   equivariance for any family satisfying the Dunkl condition, when the polynomials embed into `K`.
 * `TauCeti.dunkl_X_self`, `TauCeti.dunkl_X_of_ne`: `Dᵢ Xᵢ = 1 + k (n - 1)` and `Dᵢ Xₗ = -k`
   for `l ≠ i`, where `n` is the number of variables.
+* `TauCeti.dunkl_mul_of_rename_eq`: the product rule `Dᵢ (g f) = (∂ᵢ g) f + g Dᵢ f` for a factor
+  `g` fixed by the transpositions through `i`, in particular for a symmetric factor.
+* `TauCeti.dunkl_isHomogeneous`, `TauCeti.aevalDunkl_isHomogeneous`: Dunkl operators lower the
+  degree of homogeneous polynomials by one, and `p(D)` lowers it by the degree of `p`.
+* `TauCeti.rename_aevalDunkl`: renaming the variables along `e` intertwines `p(D)` with
+  `(rename e p)(D)`; for symmetric `p`, `p(D)` commutes with permutations of the variables and
+  preserves symmetric polynomials (`MvPolynomial.IsSymmetric.aevalDunkl`).
 
 The commutation `Dᵢ Dⱼ = Dⱼ Dᵢ` is proved without any computation with fractions: the
 commutator commutes with multiplication by every variable, by the commutation relations with
@@ -319,5 +332,114 @@ theorem dunkl_X_self (k : R) (i : σ) :
 @[simp]
 theorem dunkl_X_of_ne (k : R) {i l : σ} (hl : l ≠ i) : dunkl k i (X l) = -C k := by
   simpa [smul_eq_C_mul] using dunkl_X_mul_of_ne k hl (1 : MvPolynomial σ R)
+
+/-- **Product rule for an invariant factor**: if `g` is fixed by every transposition through `i`,
+for instance if `g` is symmetric, then `Dᵢ (g f) = (∂ᵢ g) f + g Dᵢ f`. -/
+theorem dunkl_mul_of_rename_eq (k : R) (i : σ) {g : MvPolynomial σ R}
+    (hg : ∀ j, rename (Equiv.swap i j) g = g) (f : MvPolynomial σ R) :
+    dunkl k i (g * f) = pderiv i g * f + g * dunkl k i f := by
+  have hs : ∀ j, (if h : i = j then 0 else demazure R h (g * f)) =
+      g * if h : i = j then 0 else demazure R h f := by
+    intro j
+    split_ifs with h
+    · simp
+    · exact demazure_mul_of_rename_eq h (hg j) f
+  simp only [dunkl_apply, pderiv_mul, hs, ← Finset.mul_sum, smul_eq_C_mul]
+  ring
+
+/-- A Dunkl operator maps homogeneous polynomials of degree `n` to homogeneous polynomials of
+degree `n - 1`; it kills constants. -/
+theorem dunkl_isHomogeneous (k : R) (i : σ) {n : ℕ} {f : MvPolynomial σ R}
+    (hf : f.IsHomogeneous n) : (dunkl k i f).IsHomogeneous (n - 1) := by
+  cases n with
+  | zero =>
+    rw [totalDegree_eq_zero_iff_eq_C.mp ((totalDegree_zero_iff_isHomogeneous σ).mpr hf), dunkl_C]
+    exact isHomogeneous_zero _ _ _
+  | succ d =>
+    rw [dunkl_apply]
+    refine hf.pderiv.add (Submodule.smul_mem (homogeneousSubmodule σ R _) k
+      (IsHomogeneous.sum _ _ _ fun j _ ↦ ?_))
+    split_ifs with h
+    · exact isHomogeneous_zero _ _ _
+    · exact demazure_isHomogeneous h hf
+
+/-- Evaluation of polynomials at the commuting Dunkl operators, `p ↦ p(D)`: the algebra map
+sending `X i` to `dunkl k i`. -/
+noncomputable def aevalDunkl (k : R) : MvPolynomial σ R →ₐ[R] Module.End R (MvPolynomial σ R) :=
+  aevalOfCommute (dunkl k) fun i j ↦ commute_dunkl k i j
+
+/-- The variable `X i` evaluates to the Dunkl operator at `i`. -/
+@[simp]
+theorem aevalDunkl_X (k : R) (i : σ) : aevalDunkl k (X i) = dunkl k i :=
+  aevalOfCommute_X _ _ i
+
+/-- A constant `r` evaluates to multiplication by `r`. -/
+theorem aevalDunkl_C_apply (k r : R) (f : MvPolynomial σ R) : aevalDunkl k (C r) f = r • f := by
+  rw [← algebraMap_eq, AlgHom.commutes, Module.algebraMap_end_apply]
+
+/-- The value of `p(D)` on the constant polynomial `1` is the constant term of `p`. -/
+@[simp]
+theorem aevalDunkl_apply_one (k : R) (p : MvPolynomial σ R) :
+    aevalDunkl k p 1 = C (constantCoeff p) := by
+  induction p using MvPolynomial.induction_on with
+  | C r => simp [smul_eq_C_mul]
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i _ => simp
+
+/-- **Equivariance of `p ↦ p(D)`**: renaming the variables along an equivalence `e : σ ≃ τ`
+intertwines `p(D)` with `(rename e p)(D)`. -/
+theorem rename_aevalDunkl {τ : Type*} [Fintype τ] [DecidableEq τ] (k : R) (e : σ ≃ τ)
+    (p f : MvPolynomial σ R) :
+    rename e (aevalDunkl k p f) = aevalDunkl k (rename e p) (rename e f) := by
+  induction p using MvPolynomial.induction_on generalizing f with
+  | C r => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => simp [hp, rename_dunkl]
+
+/-- For a symmetric polynomial `p`, the operator `p(D)` commutes with every permutation of the
+variables. -/
+theorem rename_aevalDunkl_of_isSymmetric (k : R) {p : MvPolynomial σ R} (hp : p.IsSymmetric)
+    (e : Equiv.Perm σ) (f : MvPolynomial σ R) :
+    rename e (aevalDunkl k p f) = aevalDunkl k p (rename e f) := by
+  rw [rename_aevalDunkl, hp e]
+
+/-- The operator `p(D)` of a homogeneous polynomial `p` of degree `m` maps homogeneous
+polynomials of degree `n` to homogeneous polynomials of degree `n - m`. -/
+theorem aevalDunkl_isHomogeneous (k : R) {m n : ℕ} {p f : MvPolynomial σ R}
+    (hp : p.IsHomogeneous m) (hf : f.IsHomogeneous n) :
+    (aevalDunkl k p f).IsHomogeneous (n - m) := by
+  -- Powers of a single Dunkl operator lower the degree by the exponent.
+  have hpow (i : σ) (b : ℕ) : ∀ (N : ℕ) (g : MvPolynomial σ R), g.IsHomogeneous N →
+      ((dunkl k i ^ b) g).IsHomogeneous (N - b) := by
+    induction b with
+    | zero => simp
+    | succ b ih =>
+      intro N g hg
+      rw [pow_succ, mul_apply_eq_comp]
+      convert ih _ _ (dunkl_isHomogeneous k i hg) using 1
+      omega
+  -- Monomials with coefficient one, by induction on the exponent.
+  have hmon (d : σ →₀ ℕ) : (aevalDunkl k (monomial d (1 : R)) f).IsHomogeneous (n - d.degree) := by
+    induction d using Finsupp.induction with
+    | zero => simpa [monomial_zero'] using hf
+    | single_add a b d _ _ ih =>
+      rw [monomial_single_add, map_mul, map_pow, aevalDunkl_X, mul_apply_eq_comp, map_add,
+        Finsupp.degree_single]
+      convert hpow a b _ _ ih using 1
+      omega
+  rw [p.as_sum, map_sum, LinearMap.sum_apply]
+  refine IsHomogeneous.sum _ _ _ fun d hd ↦ ?_
+  have hdeg : d.degree = m := by
+    by_contra h
+    exact mem_support_iff.mp hd (hp.coeff_eq_zero h)
+  rw [← hdeg, ← mul_one (p.coeff d), ← smul_eq_mul, ← smul_monomial, map_smul,
+    LinearMap.smul_apply]
+  exact Submodule.smul_mem (homogeneousSubmodule σ R _) _ (hmon d)
+
+/-- For a symmetric polynomial `p`, the operator `p(D)` preserves symmetric polynomials. -/
+theorem _root_.MvPolynomial.IsSymmetric.aevalDunkl (k : R) {p f : MvPolynomial σ R}
+    (hp : p.IsSymmetric) (hf : f.IsSymmetric) : (aevalDunkl k p f).IsSymmetric := by
+  intro e
+  rw [rename_aevalDunkl_of_isSymmetric k hp, hf e]
 
 end TauCeti
