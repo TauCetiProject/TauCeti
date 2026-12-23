@@ -354,7 +354,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
 
 /-- The interpretation of a formal morphism, given interpretations of the generating objects
 and coupons. Auxiliary definition for `FreeMonoidal.liftMap`. -/
-@[expose] def liftMapAux :
+def liftMapAux :
     ∀ {X Y : FreeMonoidalCategory S.Obj}, Hom X Y → (projectObj fo X ⟶ projectObj fo Y)
   | _, _, Hom.id _ => 𝟙 _
   | _, _, Hom.α_hom _ _ _ => (α_ _ _ _).hom
@@ -369,8 +369,73 @@ and coupons. Auxiliary definition for `FreeMonoidal.liftMap`. -/
   | _, _, Hom.whiskerRight p X => liftMapAux p ▷ projectObj fo X
   | _, _, Hom.tensor f g => liftMapAux f ⊗ₘ liftMapAux g
 
+/-- `liftMapAux` sends the formal identity to the categorical identity. -/
+@[simp]
+theorem liftMapAux_id (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.id X) = 𝟙 (projectObj fo X) := (rfl)
+
+/-- `liftMapAux` sends the formal forward associator to the forward associator of `D`. -/
+@[simp]
+theorem liftMapAux_α_hom (X Y Z : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.α_hom X Y Z) =
+      (α_ (projectObj fo X) (projectObj fo Y) (projectObj fo Z)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse associator to the inverse associator of `D`. -/
+@[simp]
+theorem liftMapAux_α_inv (X Y Z : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.α_inv X Y Z) =
+      (α_ (projectObj fo X) (projectObj fo Y) (projectObj fo Z)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal forward left unitor to the forward left unitor of `D`. -/
+@[simp]
+theorem liftMapAux_l_hom (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.l_hom X) = (λ_ (projectObj fo X)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse left unitor to the inverse left unitor of `D`. -/
+@[simp]
+theorem liftMapAux_l_inv (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.l_inv X) = (λ_ (projectObj fo X)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal forward right unitor to the forward right unitor of `D`. -/
+@[simp]
+theorem liftMapAux_ρ_hom (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.ρ_hom X) = (ρ_ (projectObj fo X)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse right unitor to the inverse right unitor of `D`. -/
+@[simp]
+theorem liftMapAux_ρ_inv (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.ρ_inv X) = (ρ_ (projectObj fo X)).inv := (rfl)
+
+/-- `liftMapAux` sends a formal coupon `g` to `fc g`. -/
+@[simp]
+theorem liftMapAux_coupon (g : S.Coupon) :
+    liftMapAux fo fc (Hom.coupon g) = fc g := (rfl)
+
+/-- `liftMapAux` preserves formal composition. -/
+@[simp]
+theorem liftMapAux_comp {X Y Z : FreeMonoidalCategory S.Obj} (f : Hom X Y) (g : Hom Y Z) :
+    liftMapAux fo fc (f.comp g) = liftMapAux fo fc f ≫ liftMapAux fo fc g := (rfl)
+
+/-- `liftMapAux` preserves formal left whiskering. -/
+@[simp]
+theorem liftMapAux_whiskerLeft (X : FreeMonoidalCategory S.Obj)
+    {Y₁ Y₂ : FreeMonoidalCategory S.Obj} (f : Hom Y₁ Y₂) :
+    liftMapAux fo fc (f.whiskerLeft X) = projectObj fo X ◁ liftMapAux fo fc f := (rfl)
+
+/-- `liftMapAux` preserves formal right whiskering. -/
+@[simp]
+theorem liftMapAux_whiskerRight {X₁ X₂ : FreeMonoidalCategory S.Obj} (f : Hom X₁ X₂)
+    (Y : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (f.whiskerRight Y) = liftMapAux fo fc f ▷ projectObj fo Y := (rfl)
+
+/-- `liftMapAux` preserves formal tensor products of morphisms. -/
+@[simp]
+theorem liftMapAux_tensor {X₁ Y₁ X₂ Y₂ : FreeMonoidalCategory S.Obj}
+    (f : Hom X₁ Y₁) (g : Hom X₂ Y₂) :
+    liftMapAux fo fc (f.tensor g) = liftMapAux fo fc f ⊗ₘ liftMapAux fo fc g := (rfl)
+
 /-- The interpretation of formal morphisms respects the axioms of a monoidal category. -/
-theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
+private theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
     (h : HomEquiv f g) :
     liftMapAux fo fc f = liftMapAux fo fc g := by
   induction h with
@@ -401,13 +466,10 @@ theorem liftMapAux_sound {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
   | pentagon => exact MonoidalCategory.pentagon _ _ _ _
   | triangle => exact MonoidalCategory.triangle _ _
 
--- The bodies of `liftMap` and `liftMapAux` are exposed so that, also in importing modules,
--- `(lift fo fc).map` of the class of a raw expression reduces by `rfl` to its interpretation.
 /-- The interpretation of morphisms of the free monoidal category on `S`, given the images `fo`
 of the generating objects and `fc` of the coupons. This is the action of `FreeMonoidal.lift` on
 morphisms; use the `lift_map_*` lemmas to compute it. -/
-@[expose] def liftMap {X Y : S.FreeMonoidal} (f : X ⟶ Y) :
-    projectObj fo X.as ⟶ projectObj fo Y.as :=
+def liftMap {X Y : S.FreeMonoidal} (f : X ⟶ Y) : projectObj fo X.as ⟶ projectObj fo Y.as :=
   Quotient.lift (liftMapAux fo fc) (fun _ _ h ↦ liftMapAux_sound fo fc h) f
 
 theorem liftMap_id (X : S.FreeMonoidal) : liftMap fo fc (𝟙 X) = 𝟙 _ := by rfl
@@ -436,6 +498,11 @@ theorem lift_obj_tensor (X Y : S.FreeMonoidal) :
 
 @[simp]
 theorem lift_obj_tensorUnit : (lift fo fc).obj (𝟙_ S.FreeMonoidal) = 𝟙_ D := rfl
+
+/-- `lift fo fc` sends the equivalence class of a formal morphism `f` to `liftMapAux fo fc f`. -/
+@[simp]
+theorem lift_map_homMk {X Y : FreeMonoidalCategory S.Obj} (f : Hom X Y) :
+    (lift fo fc).map (homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) = liftMapAux fo fc f := (rfl)
 
 @[simp]
 theorem lift_map_coupon (g : S.Coupon) : (lift fo fc).map (coupon g) = fc g := by rfl
