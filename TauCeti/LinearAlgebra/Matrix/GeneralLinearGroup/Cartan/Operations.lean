@@ -41,8 +41,7 @@ theorem cartanExponents_inverseTranspose (g : GL (Fin n) K) (i : Fin n) :
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   have hd (d : Fin n → Kˣ) : inverseTranspose (D d) = (D d)⁻¹ := by
-    rw [inverseTranspose_diagGL, ← map_inv]
-    rfl
+    rw [inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
   conv_lhs =>
     rw [hg]
     simp only [map_mul, ← map_inverseTranspose, hd]
@@ -64,7 +63,9 @@ private theorem cartanExponents_pair
   obtain ⟨v, w, hh⟩ := h.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   have he : reindex K e (D fun i ↦ π ^ a i) = D fun j ↦ π ^ (a ∘ e.symm) j := by
     apply Units.ext
-    rw [reindex_apply, Units.coe_map, coe_diagonal_apply, coe_diagonal_apply]
+    rw [reindex_apply, Units.coe_map, coe_diagonal_apply, coe_diagonal_apply,
+      MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, Matrix.coe_reindexRingEquiv,
+      Matrix.reindex_apply]
     exact Matrix.submatrix_diagonal_equiv (fun i ↦ ((π ^ a i : Kˣ) : K)) e.symm
   conv_lhs =>
     rw [hg, hh, ← Prod.mk_mul_mk, ← Prod.mk_mul_mk]
@@ -103,7 +104,7 @@ theorem cartanExponents_kroneckerHom (e : Fin m × Fin n ≃ Fin l)
   intro u
   apply Units.ext
   simp only [coe_kroneckerHom, coe_diagonal_apply]
-  simp_rw [_root_.zpow_add]
+  simp_rw [_root_.zpow_add, Units.val_mul]
   exact Matrix.diagonal_kronecker_diagonal
     (fun i ↦ ((u ^ g.cartanExponents R i : Kˣ) : K))
     (fun i ↦ ((u ^ h.cartanExponents R i : Kˣ) : K))
