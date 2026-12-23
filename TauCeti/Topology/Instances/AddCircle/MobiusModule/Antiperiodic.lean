@@ -92,7 +92,7 @@ instance {𝕜 : Type*} [NormedRing 𝕜] [CompleteSpace 𝕜] : CompleteSpace (
 theorem norm_eq_sSup (v : antiperiodicSections 𝕜) (a : ℝ) :
     ‖v‖ = sSup ((fun t ↦ ‖v.val t‖) '' Set.Icc a (a + 1)) := by
   have hp : Function.Periodic (fun t ↦ ‖v.val t‖) 1 := fun t ↦ by simp
-  rw [← Submodule.norm_coe, hp.image_Icc zero_lt_one]
+  rw [← Submodule.norm_coe, hp.image_Icc zero_lt_one, sSup_range]
   exact BoundedContinuousFunction.norm_eq_iSup_norm v.val
 
 /-- Circle functions act by pointwise multiplication after pullback to the real line. -/
@@ -195,7 +195,8 @@ def mobiusEquiv : antiperiodicSections ℝ ≃ₗ[R] mobiusSections ℝ where
     simp [toSection_apply, mul_left_comm]
   left_inv v := by
     ext t
-    simp [mobiusSectionCoeff_apply, toSection_apply]
+    simp only [ofFun_apply, mobiusSectionCoeff_apply, toSection_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one]
     linear_combination v.val t * cos_sq_add_sin_sq (π * t)
   right_inv w := by
     refine Subtype.ext (funext fun i ↦ AddCircle.continuousMap_ext_coe fun t ↦ ?_)
@@ -222,7 +223,8 @@ theorem mobiusEquiv_symm_apply (w : mobiusSections ℝ) (t : ℝ) :
 theorem pairing_eq_dotProduct (v w : antiperiodicSections ℝ) :
     pairing v w = (mobiusEquiv v).val ⬝ᵥ (mobiusEquiv w).val := by
   refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
-  simp [dotProduct, Fin.sum_univ_two]
+  simp only [pairing_apply, star_trivial, dotProduct, Fin.sum_univ_two, add_apply, mul_apply,
+    mobiusEquiv_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   linear_combination -v.val t * w.val t * cos_sq_add_sin_sq (π * t)
 
 local notation "S" => C(𝕋, ℂ)
@@ -298,8 +300,13 @@ def complexifyEquiv :
 theorem complexifyEquiv_tmul (g : S) (v : antiperiodicSections ℝ) (t : ℝ) :
     (complexifyEquiv (BalancedExtension.tmul ι g v)).val t = g t * ↑(v.val t) := by
   have h := congrArg (fun f : S ↦ f t) star_mobiusComplexFrame_dotProduct_self
-  simp [complexifyEquiv, dotProduct, Fin.sum_univ_two, mobiusComplexFrame_apply_mk,
-    -Complex.ofReal_cos, -Complex.ofReal_sin] at h ⊢
+  simp only [dotProduct, Pi.star_apply, Fin.sum_univ_two, add_apply, mul_apply,
+    ContinuousMap.star_apply, mobiusComplexFrame_apply_mk, Complex.ofReal_mul,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, star_mul',
+    RCLike.star_def, Complex.conj_ofReal, one_apply, complexifyEquiv, LinearEquiv.trans_apply,
+    BalancedExtension.congr_tmul, mobiusSectionsComplexTrivializationEquiv_tmul,
+    LinearIsometryEquiv.coe_toLinearEquiv, map_add, Submodule.coe_add, complexEquiv_apply,
+    RingHom.compLeftContinuous_apply_apply, mobiusEquiv_apply, Complex.coe_algebraMap] at h ⊢
   linear_combination g (t : 𝕋) * ↑(v.val t) * h
 
 /-- The inverse returns to the real projection coordinates after removing the phase. -/
