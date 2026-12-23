@@ -18,7 +18,7 @@ import TauCeti.RingTheory.WittVector.Truncated.Truncation
 
 A fixed basis over a positive truncation first guarantees that the underlying finite
 projective module is free. In any auxiliary basis we can then apply
-`Matrix.exists_etale_lift_fixedBasis`. Equality of the reduced vectors is stated in the
+`Matrix.exists_etale_lift_frobeniusFixedBasis`. Equality of the reduced vectors is stated in the
 common scalar extension, independently of that auxiliary basis.
 -/
 
@@ -70,6 +70,8 @@ theorem exists_etale_lift_fixedBasis {p a m n : ℕ} [hp : Fact p.Prime]
   have : NeZero m := ⟨hm.ne'⟩
   have : Nontrivial (TruncatedWittVector p m R) :=
     CharP.nontrivial_of_char_ne_one (v := p ^ m) (Nat.one_lt_pow hm.ne' hp.out.one_lt).ne'
+  -- The carriers of N and P unfold to tensor products. Use the bases directly
+  -- to keep the dependent module structures aligned throughout scalar extension.
   have : Module.Free (TruncatedWittVector p m R)
       (TruncatedWittVector p m R ⊗[TruncatedWittVector p n R] M.carrier) := .of_basis b₀
   have : Module.Free (TruncatedWittVector p n R) M.carrier :=
@@ -82,10 +84,9 @@ theorem exists_etale_lift_fixedBasis {p a m n : ℕ} [hp : Fact p.Prime]
   let := Fintype.ofFinite ι
   let bm := b.baseChange (TruncatedWittVector p m R)
   obtain ⟨S, _, _, _, _, _, _, Y, hY, hAY, htY⟩ :=
-    Matrix.exists_etale_lift_fixedBasis ha hm h ((M.systemMatrix b)⁻¹).val
+    Matrix.exists_etale_lift_frobeniusFixedBasis ha hm h ((M.systemMatrix b)⁻¹).val
       (bm.toMatrix b₀) (@isUnit_of_invertible _ _ _ (bm.invertibleToMatrix b₀))
-      ((M.forall_extendScalars_frobenius_eq_self_iff b t
-        (τ := map m (iterateFrobenius R p a))
+      ((M.forall_extendScalars_frobenius_eq_self_iff b t (τ := map m (iterateFrobenius R p a))
         (by ext x i; simp [t]) b₀).mp hfix)
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, ?_⟩
@@ -95,20 +96,23 @@ theorem exists_etale_lift_fixedBasis {p a m n : ℕ} [hp : Fact p.Prime]
   let d := b.baseChange (TruncatedWittVector p n S)
   let c := d.map (Y.toLinearEquiv d ((Matrix.isUnit_iff_isUnit_det Y).mp hY))
   have hc : d.toMatrix c = Y := by
-    have he := LinearMap.toMatrix_toLin d d Y
-    rw [LinearMap.toMatrix_eq_basisToMatrix] at he
-    exact he
+    have hcoe : ⇑c = ⇑(Matrix.toLin d d Y) ∘ ⇑d := by
+      funext i
+      simp only [c, Basis.map_apply, Matrix.toLinearEquiv_apply, Function.comp_apply]
+    rw [hcoe, ← LinearMap.toMatrix_eq_basisToMatrix, LinearMap.toMatrix_toLin]
   refine ⟨c, ?_, fun i ↦ ?_⟩
   · apply (M.forall_extendScalars_frobenius_eq_self_iff b f
       (τ := map n (iterateFrobenius S p a))
       (by ext x i; simp [f, iterateFrobenius_def]) c).mpr
     rw [hc]
-    exact hAY
-  · apply (b.baseChange (TruncatedWittVector p m S)).repr.injective
-    refine Finsupp.ext fun k ↦ ?_
+    simpa only [f, RingHom.mapMatrix_apply] using hAY
+  · refine (b.baseChange (TruncatedWittVector p m S)).ext_elem fun k ↦ ?_
+    rw [LinearMap.rTensor_def, LinearMap.rTensor_def]
     refine (b.map_baseChange_repr π.toLinearMap (c i) k).symm.trans
       (Eq.trans ?_ (b.map_baseChange_repr j.toLinearMap (b₀ i) k))
-    rw [← hc] at htY
-    exact Matrix.ext_iff.mpr htY k i
+    rw [← hc, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply] at htY
+    have he := Matrix.ext_iff.mpr htY k i
+    rw [Matrix.map_apply, Matrix.map_apply, Basis.toMatrix_apply, bm.toMatrix_apply b₀ k i] at he
+    simpa only [AlgHom.toLinearMap_apply, π, j, g, AlgHom.coe_mk, bm, d] using he
 
 end TauCeti.FrobeniusModuleCat

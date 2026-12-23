@@ -48,7 +48,7 @@ variable {p a m : ℕ} [hp : Fact p.Prime] {R : Type u} [CommRing R] [CharP R p]
 /-- Solve a finite family of additive Frobenius equations in the last Witt coordinate
 over a common faithfully flat finite étale cover. The solutions vanish under truncation,
 just like the right hand sides. -/
-theorem exists_etale_map_iterateFrobenius_sub_eq_of_truncate_eq_zero
+theorem exists_etale_map_iterateFrobenius_sub_self_eq_of_truncate_eq_zero
     {ι : Type*} [Finite ι] (ha : a ≠ 0) (d : ι → TruncatedWittVector p (m + 1) R)
     (hd : ∀ i, truncate (Nat.le_add_right m 1) (d i) = 0) :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
@@ -69,7 +69,7 @@ theorem exists_etale_map_iterateFrobenius_sub_eq_of_truncate_eq_zero
   simp only [Set.mem_range] at hV
   choose b hb using hV
   obtain ⟨S, _, _, _, _, _, x, hx⟩ :=
-    TauCeti.exists_faithfullyFlat_finite_etale_forall_pow_sub_eq
+    TauCeti.exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq
       (Nat.one_lt_pow ha hp.out.one_lt) (by simp [ha]) (fun i ↦ oneEquiv p R (b i))
   have : CharP S p := charP_of_injective_algebraMap' R p
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
@@ -93,7 +93,7 @@ variable {p a m n : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [CharP R p]
 
 /-- A Frobenius matrix congruent to the identity modulo the last Witt coordinate
 has a fixed basis lifting the standard one after a faithfully flat finite étale extension. -/
-private theorem exists_etale_fixedBasis_of_truncate_eq_one (ha : a ≠ 0) (hm : 0 < m)
+private theorem exists_etale_frobeniusFixedBasis_of_truncate_eq_one (ha : a ≠ 0) (hm : 0 < m)
     (A : Matrix ι ι (TruncatedWittVector p (m + 1) R))
     (hA : (truncate (Nat.le_succ m)).mapMatrix A = 1) :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
@@ -109,7 +109,8 @@ private theorem exists_etale_fixedBasis_of_truncate_eq_one (ha : a ≠ 0) (hm : 
   have hd (i : ι × ι) : truncate (Nat.le_succ m) (D i.1 i.2) = 0 :=
     (Matrix.ext_iff.mpr hD) i.1 i.2
   obtain ⟨S, _, _, _, _, _, _, e, he⟩ :=
-    exists_etale_map_iterateFrobenius_sub_eq_of_truncate_eq_zero ha (fun i : ι × ι ↦ D i.1 i.2) hd
+    exists_etale_map_iterateFrobenius_sub_self_eq_of_truncate_eq_zero ha
+      (fun i : ι × ι ↦ D i.1 i.2) hd
   let f := TruncatedWittVector.map (p := p) (m + 1) (algebraMap R S)
   let τ := TruncatedWittVector.map (p := p) (m + 1) (iterateFrobenius S p a)
   let E : Matrix ι ι (TruncatedWittVector p (m + 1) S) := of fun i j ↦ e (i, j)
@@ -141,9 +142,9 @@ private theorem exists_etale_fixedBasis_of_truncate_eq_one (ha : a ≠ 0) (hm : 
       rw [sub_mul, one_mul, mul_add, mul_one, hzero, add_zero]
     _ = 1 + E := by rw [← herr, add_sub_assoc, sub_sub_cancel]
 
-/-- Lift a fixed basis by one Witt coordinate. The given basis makes the error equation
-entrywise additive, so one finite étale cover suffices for the whole correction. -/
-private theorem exists_etale_lift_fixedBasis_succ (ha : a ≠ 0) (hm : 0 < m)
+/-- After a faithfully flat finite étale extension, there is a Frobenius-fixed basis at
+length `m + 1` truncating to the coefficient extension of `B`. -/
+private theorem exists_etale_lift_frobeniusFixedBasis_succ (ha : a ≠ 0) (hm : 0 < m)
     (A : Matrix ι ι (TruncatedWittVector p (m + 1) R))
     (B : Matrix ι ι (TruncatedWittVector p m R)) (hB : IsUnit B)
     (hfix : (truncate (Nat.le_succ m)).mapMatrix A *
@@ -174,7 +175,7 @@ private theorem exists_etale_lift_fixedBasis_succ (ha : a ≠ 0) (hm : 0 < m)
     unfold C
     rw [map_mul, hfixed, ← map_mul, U.inv_val, map_one]
   obtain ⟨S, _, _, _, _, _, _, Y, hY, hCY, htY⟩ :=
-    exists_etale_fixedBasis_of_truncate_eq_one ha hm C hC
+    exists_etale_frobeniusFixedBasis_of_truncate_eq_one ha hm C hC
   let f := TruncatedWittVector.map (p := p) (m + 1) (algebraMap R S)
   let τ := TruncatedWittVector.map (p := p) (m + 1) (iterateFrobenius S p a)
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
@@ -198,7 +199,7 @@ coefficient extension admits a fixed basis at length `n` reducing to that very b
 
 No invertibility hypothesis on `A` is needed here. It is already forced by the existence
 of the fixed basis at positive length. -/
-theorem exists_etale_lift_fixedBasis (ha : a ≠ 0) (hm : 0 < m) (h : m ≤ n)
+theorem exists_etale_lift_frobeniusFixedBasis (ha : a ≠ 0) (hm : 0 < m) (h : m ≤ n)
     (A : Matrix ι ι (TruncatedWittVector p n R))
     (B : Matrix ι ι (TruncatedWittVector p m R)) (hB : IsUnit B)
     (hfix : (truncate h).mapMatrix A *
@@ -231,7 +232,7 @@ theorem exists_etale_lift_fixedBasis (ha : a ≠ 0) (hm : 0 < m) (h : m ≤ n)
       ext i j k
       simp [f]
     obtain ⟨T, _, _, _, _, _, _, Y, hY, hAY, htY⟩ :=
-      exists_etale_lift_fixedBasis_succ ha (hm.trans_le h) (f.mapMatrix A) X hX
+      exists_etale_lift_frobeniusFixedBasis_succ ha (hm.trans_le h) (f.mapMatrix A) X hX
         (by rw [hf]; exact hAX)
     let : Algebra R T := ((algebraMap S T).comp (algebraMap R S)).toAlgebra
     have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
@@ -250,9 +251,8 @@ theorem exists_etale_lift_fixedBasis (ha : a ≠ 0) (hm : 0 < m) (h : m ≤ n)
 
 /-- **Finite étale trivialization for free Witt modules.** Every invertible Frobenius
 matrix admits an invertible matrix of fixed columns on a faithfully flat finite étale
-cover of the coefficient ring. The cover starts with the algebra of fixed bases of the
-reduction to length one. -/
-theorem exists_etale_fixedBasis {κ : Type v} [Fintype κ] [DecidableEq κ] (ha : a ≠ 0)
+cover of the coefficient ring. -/
+theorem exists_etale_frobeniusFixedBasis {κ : Type v} [Fintype κ] [DecidableEq κ] (ha : a ≠ 0)
     (A : Matrix κ κ (TruncatedWittVector p n R)) (hA : IsUnit A) :
     ∃ (S : Type (max u v)) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Module.Finite R S) (_ : Algebra.Etale R S) (_ : CharP S p),
@@ -291,7 +291,7 @@ theorem exists_etale_fixedBasis {κ : Type v} [Fintype κ] [DecidableEq κ] (ha 
     rw [frobeniusMul_def]
     congr 1 <;> ext i j <;> simp [f, S, A₀, B, oneEquiv_apply, iterateFrobenius_def, U]
   obtain ⟨T, _, _, _, _, _, _, Y, hY, hAY, -⟩ :=
-    exists_etale_lift_fixedBasis ha Nat.one_pos hn (f.mapMatrix A) B
+    exists_etale_lift_frobeniusFixedBasis ha Nat.one_pos hn (f.mapMatrix A) B
       (hU.map (oneEquiv p S).symm.mapMatrix) hfix
   let : Algebra R T := ((algebraMap S T).comp (algebraMap R S)).toAlgebra
   have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
