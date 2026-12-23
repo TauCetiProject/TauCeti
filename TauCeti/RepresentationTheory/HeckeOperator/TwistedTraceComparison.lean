@@ -25,23 +25,23 @@ which does not depend on the groups. Let
 `TauCeti.IsTwistedBaseChange` collects the properties of these maps: compatibility, Galois descent
 for rational and adelic points, and a Hasse principle for rational cocycles of twisted norm one.
 Let `f` and `φ` be functions on `G` and `G'`, with `φ` invariant under twisted conjugation by a
-subgroup `K'` of `G'`. `TauCeti.IsMatchingRoots` states that they match: for the `ν ∈ Γ'` in some
+subgroup `K'` of `G'`. `TauCeti.IsTwistedMatching` states that they match: for the `ν ∈ Γ'` in some
 class, which contains the norms that contribute to the sums, there are `A ν ∈ Γ'` and `B ν ∈ G'`,
-compatible with conjugation, through which the values of `f` at conjugates of `ν` are values of `φ`
-at elements of twisted norm `ν`.
+compatible with conjugation, through which the value of `f` at a conjugate of `ν` is the value of
+`φ` at an element whose twisted norm is that conjugate.
 
 The two sums are given as weighted sample totals (`TauCeti.IsWeightedSampleTotal`). The map
-`(y, γ) ↦ (B (j γ)⁻¹ * bc y, A (j γ)⁻¹)` matches their terms and moves, so that the totals `a` and
-`b`, with marginal constants `c` and `c'`, satisfy `b * c = c' * a`.
+`(y, γ) ↦ ((B (j γ))⁻¹ * bc y, (A (j γ))⁻¹)` matches their terms and moves, so that the totals
+`a` and `b`, with marginal constants `c` and `c'`, satisfy `b * c = c' * a`.
 
 ## Main definitions
 
 * `TauCeti.IsTwistedBaseChange e e' bc j σ ω q`: the properties of the base change maps.
-* `TauCeti.IsMatchingRoots e e' bc j σ ω q K' f φ Good A B`: the matching of `f` and `φ`.
+* `TauCeti.IsTwistedMatching e e' bc j σ ω q K' f φ Good A B`: the matching of `f` and `φ`.
 
 ## Main results
 
-* `TauCeti.IsMatchingRoots.mul_eq_mul_of_isWeightedSampleTotal`: the comparison `b * c = c' * a`.
+* `TauCeti.IsTwistedMatching.mul_eq_mul_of_isWeightedSampleTotal`: the comparison `b * c = c' * a`.
 
 ## References
 
@@ -93,11 +93,11 @@ structure IsTwistedBaseChange (e : Γ →* G) (e' : Γ' →* G') (bc : G →* G'
 
 /-- The functions `f` on `G` and `φ` on `G'` match, through a class `Good` of rational points over
 the larger field and elements `A ν ∈ Γ'`, `B ν ∈ G'` for `ν` in this class. -/
-structure IsMatchingRoots {R : Type*} [Zero R] (e : Γ →* G) (e' : Γ' →* G') (bc : G →* G')
+structure IsTwistedMatching {R : Type*} [Zero R] (e : Γ →* G) (e' : Γ' →* G') (bc : G →* G')
     (j : Γ →* Γ') (σ : G' →* G') (ω : Γ' →* Γ') (q : ℕ) (K' : Subgroup G') (f : G → R) (φ : G' → R)
     (Good : Γ' → Prop) (A : Γ' → Γ') (B : Γ' → G') : Prop where
   /-- `φ` is invariant under twisted conjugation by `K'`. -/
-  apply_inv_mul_mul (k : G') (hk : k ∈ K') (x : G') : φ (k⁻¹ * x * σ k) = φ x
+  apply_inv_mul_mul_apply_of_mem (k : G') (hk : k ∈ K') (x : G') : φ (k⁻¹ * x * σ k) = φ x
   /-- The class contains the `j γ` that contribute to the sum over the smaller field. -/
   good_of_ne_zero (x : G) (γ : Γ) : f (x⁻¹ * e γ * x) ≠ 0 → Good (j γ)
   /-- The class contains the twisted norms that contribute to the twisted sum. -/
@@ -108,8 +108,10 @@ structure IsMatchingRoots {R : Type*} [Zero R] (e : Γ →* G) (e' : Γ' →* G'
   /-- Up to conjugation by `B ν`, the twisted norm of `δ` is `ν` times that of `A ν * δ`. -/
   map_twistedNorm {ν δ : Γ'} : Good ν → SemiconjBy δ (ω ν) ν →
     e' (ω.twistedNorm q δ) = e' ν * ((B ν)⁻¹ * e' (ω.twistedNorm q (A ν * δ)) * B ν)
-  /-- There is an element `r` which differs from `δ` by a twisted conjugate of `A ν * δ`, and whose
-  conjugates give the values of `f` and the support of `φ` at the conjugates of `ν`. -/
+  /-- There is an element `r` which differs from `δ` by a twisted conjugate of `A ν * δ`. For every
+  `y`, if `y⁻¹ * r * y` has twisted norm `y⁻¹ * ν * y`, then `f` at every descent of
+  `y⁻¹ * ν * y` is `φ (y⁻¹ * r * y)`, and every `x` of twisted norm `y⁻¹ * ν * y` with
+  `φ x ≠ 0` lies in the coset `(y⁻¹ * r * y) * K'`. -/
   exists_inv_mul_eq {ν δ : Γ'} : Good ν → SemiconjBy δ (ω ν) ν →
     ∃ r : G', r⁻¹ * e' δ = (B ν)⁻¹ * e' (A ν * δ) * σ (B ν) ∧
       ∀ y : G',
@@ -125,39 +127,32 @@ namespace IsTwistedBaseChange
 variable (H : IsTwistedBaseChange e e' bc j σ ω q)
 include H
 
+/-- The generator has order dividing `q` on rational points. -/
+theorem rational_iterate_eq (δ : Γ') : ω^[q] δ = δ :=
+  H.injective_rational (((show Semiconj e' ω σ from H.rational_apply).iterate_right q δ).trans
+    (H.iterate_eq _))
+
 /-- The twisted norm of a twisted conjugate `x⁻¹ * δ * σ x` of a rational point `δ` is the conjugate
 by `x` of the twisted norm of `δ`. -/
-theorem twistedNorm_conj (x : G') (δ : Γ') :
+theorem twistedNorm_inv_mul_mul_apply (x : G') (δ : Γ') :
     σ.twistedNorm q (x⁻¹ * e' δ * σ x) = x⁻¹ * e' (ω.twistedNorm q δ) * x := by
-  have h := σ.twistedNorm_mul_mul_inv_apply q x⁻¹ (e' δ)
-  rw [map_inv, inv_inv, H.iterate_eq, inv_inv] at h
-  rw [h, MonoidHom.map_twistedNorm e' H.rational_apply]
+  rw [σ.twistedNorm_inv_mul_mul_apply_of_iterate_eq (H.iterate_eq x),
+    MonoidHom.map_twistedNorm e' H.rational_apply]
 
-/-- A rational point `δ` conjugates `ω ν` to `ν`, for its twisted norm `ν`. -/
-theorem semiconjBy_twistedNorm (δ : Γ') :
-    SemiconjBy δ (ω (ω.twistedNorm q δ)) (ω.twistedNorm q δ) := by
-  apply H.injective_rational
-  -- Conjugate the twisted norm of `δ` by `δ` itself.
-  have h := H.twistedNorm_conj (e' δ) δ
-  rw [inv_mul_cancel, one_mul, ← H.rational_apply, ← MonoidHom.map_twistedNorm e' H.rational_apply,
-    ← MonoidHom.map_twistedNorm ω (fun _ ↦ rfl)] at h
-  rw [map_mul, map_mul, h]
-  group
-
-/-- `ω` fixes base changes. -/
-theorem apply_base (γ : Γ) : ω (j γ) = j γ :=
+/-- `ω` fixes base changes of rational points. -/
+theorem rational_apply_base (γ : Γ) : ω (j γ) = j γ :=
   (H.rational_apply_eq_self_iff _).2 ⟨γ, rfl⟩
 
 /-- `σ` fixes base changes. -/
-theorem apply_bc (y : G) : σ (bc y) = bc y :=
+theorem apply_base (y : G) : σ (bc y) = bc y :=
   (H.apply_eq_self_iff _).2 ⟨y, rfl⟩
 
 end IsTwistedBaseChange
 
-namespace IsMatchingRoots
+namespace IsTwistedMatching
 
-variable {R : Type*} [CommSemiring R] {K' : Subgroup G'} {f : G → R} {φ : G' → R} {Good : Γ' → Prop}
-  {A : Γ' → Γ'} {B : Γ' → G'} (M : IsMatchingRoots e e' bc j σ ω q K' f φ Good A B)
+variable {R : Type*} [Zero R] {K' : Subgroup G'} {f : G → R} {φ : G' → R} {Good : Γ' → Prop}
+  {A : Γ' → Γ'} {B : Γ' → G'} (M : IsTwistedMatching e e' bc j σ ω q K' f φ Good A B)
   (H : IsTwistedBaseChange e e' bc j σ ω q)
 
 include M
@@ -170,18 +165,18 @@ include H
 
 private theorem semiconjBy_inv {γ : Γ} (hγ : Good (j γ)) :
     SemiconjBy (A (j γ))⁻¹ (ω (j γ)) (j γ) := by
-  rw [H.apply_base]
+  rw [H.rational_apply_base]
   exact M.commute_inv hγ
 
-/-- The twisted norm of `(A (j γ))⁻¹` is `j γ`. -/
+/-- If `j γ` is in the class `Good`, the twisted norm of `(A (j γ))⁻¹` is `j γ`. -/
 theorem twistedNorm_inv {γ : Γ} (hγ : Good (j γ)) : ω.twistedNorm q (A (j γ))⁻¹ = j γ := by
   apply H.injective_rational
   rw [M.map_twistedNorm hγ (M.semiconjBy_inv H hγ)]
   simp
 
-/-- The value of `f` at `x⁻¹ * γ * x` is the value of `φ` at the twisted conjugate of `(A (j γ))⁻¹`
-by `(B (j γ))⁻¹ * bc x`. -/
-theorem apply_inv_mul_mul_eq (x : G) {γ : Γ} (hγ : Good (j γ)) :
+/-- If `j γ` is in the class `Good`, the value of `f` at `x⁻¹ * γ * x` is the value of `φ` at the
+twisted conjugate of `(A (j γ))⁻¹` by `(B (j γ))⁻¹ * bc x`. -/
+theorem apply_conj_eq_apply_inv_mul_mul_apply (x : G) {γ : Γ} (hγ : Good (j γ)) :
     f (x⁻¹ * e γ * x) =
       φ (((B (j γ))⁻¹ * bc x)⁻¹ * e' (A (j γ))⁻¹ * σ ((B (j γ))⁻¹ * bc x)) := by
   obtain ⟨r, hr, hmatch⟩ := M.exists_inv_mul_eq hγ (M.semiconjBy_inv H hγ)
@@ -191,9 +186,9 @@ theorem apply_inv_mul_mul_eq (x : G) {γ : Γ} (hγ : Good (j γ)) :
   have hr' : r = e' (A (j γ))⁻¹ * (σ (B (j γ)))⁻¹ * B (j γ) := by
     simpa [eq_inv_mul_iff_mul_eq, eq_mul_inv_iff_mul_eq, mul_assoc] using congrArg Inv.inv hr
   have h_eq : y⁻¹ * r * y = y⁻¹ * e' (A (j γ))⁻¹ * σ y := by
-    simp [y, hr', H.apply_bc, mul_assoc]
+    simp [y, hr', H.apply_base, mul_assoc]
   have h_norm : σ.twistedNorm q (y⁻¹ * r * y) = y⁻¹ * e' (j γ) * y := by
-    rw [h_eq, H.twistedNorm_conj, M.twistedNorm_inv H hγ]
+    rw [h_eq, H.twistedNorm_inv_mul_mul_apply, M.twistedNorm_inv H hγ]
   have h_bc : bc (x⁻¹ * e γ * x) = y⁻¹ * e' (j γ) * y := by
     simp [y, ← H.rational_base, hB.left_comm, mul_assoc]
   rw [(hmatch y).1 _ h_bc h_norm, h_eq]
@@ -208,7 +203,7 @@ private theorem exists_descent
     ∃ k ∈ K', ∃ (g : Γ') (y : G) (γ : Γ), ω g = (A (ω.twistedNorm q δ) * δ)⁻¹ * g ∧
       bc y = e' g⁻¹ * B (ω.twistedNorm q δ) * x * k ∧ j γ = g⁻¹ * ω.twistedNorm q δ * g := by
   set ν := ω.twistedNorm q δ
-  have hν : SemiconjBy δ (ω ν) ν := H.semiconjBy_twistedNorm δ
+  have hν : SemiconjBy δ (ω ν) ν := ω.semiconjBy_twistedNorm (H.rational_iterate_eq δ)
   have hgood : Good ν := M.good_twistedNorm x δ hφ
   -- The cocycle `A ν * δ` has twisted norm one.
   have hone : ω.twistedNorm q (A ν * δ) = 1 := by
@@ -224,10 +219,10 @@ private theorem exists_descent
         (B ν * x)⁻¹ * e' (A ν * δ) * σ (B ν * x) :=
       calc _ = x⁻¹ * (r⁻¹ * e' δ) * σ x := by group
         _ = _ := by rw [hr, map_mul σ (B ν) x]; group
-    simpa only [h_eq] using (hmatch x).2 _ (H.twistedNorm_conj x δ) hφ
+    simpa only [h_eq] using (hmatch x).2 _ (H.twistedNorm_inv_mul_mul_apply x δ) hφ
   -- So it splits in `K'`, hence adelically, hence rationally by the Hasse principle.
   obtain ⟨k, hk, hk_eq⟩ := hK' _ hmem <| by
-    rw [H.twistedNorm_conj, hone, map_one, mul_one, inv_mul_cancel]
+    rw [H.twistedNorm_inv_mul_mul_apply, hone, map_one, mul_one, inv_mul_cancel]
   obtain ⟨g, hg⟩ := H.exists_apply_eq_inv_mul (A ν * δ) (B ν * x * k) (by
     rw [map_mul σ (B ν * x) k, hk_eq]
     group) hone
@@ -243,7 +238,8 @@ private theorem exists_descent
 
 /-- **The bijection of moves.** Let `φ (x⁻¹ * δ * σ x) ≠ 0`. There are a pair `z` over the smaller
 field and a map `J` which, for every pair `p`, maps the moves from `p` to `z` bijectively onto the
-moves from `(x, δ)` to `(B (j p.2)⁻¹ * bc p.1, A (j p.2)⁻¹)` if `j p.2` is in the class `Good`, and
+moves from `(x, δ)` to `((B (j p.2))⁻¹ * bc p.1, (A (j p.2))⁻¹)` if `j p.2` is in the class
+`Good`, and
 onto the empty set otherwise. -/
 private theorem exists_bijOn
     (hK' : ∀ s ∈ K', σ.twistedNorm q s = 1 → ∃ t ∈ K', σ t = s⁻¹ * t) {x : G'} {δ : Γ'}
@@ -264,15 +260,14 @@ private theorem exists_bijOn
     refine ⟨⟨?_, ?_⟩, hp⟩
     · simpa only [hB, mul_inv_rev, map_mul, map_inv, H.rational_base, mul_assoc, inv_inv,
         mul_inv_cancel_left, mul_inv_cancel, mul_one, hy] using inv_mem (mul_mem hk ha_mem)
-    · simp [hA, hg, H.apply_base, mul_assoc]
+    · simp [hA, hg, H.rational_apply_base, mul_assoc]
   · simp [H.injective_base.eq_iff]
   · -- `a` twists `(A (j p.2))⁻¹`, of twisted norm `j p.2`, to `δ`, so it conjugates `j p.2` to `ν`.
     -- Then `(a * g)⁻¹` is fixed by the generator and descends to a move.
-    have h_semi : a⁻¹ * j p.2 = ν * a⁻¹ := H.injective_rational <| by
-      have h := H.twistedNorm_conj (e' a) (A (j p.2))⁻¹
-      rw [M.twistedNorm_inv H hp, ← H.rational_apply, ← map_inv, ← map_mul, ← map_mul, ha_conj,
-        ← MonoidHom.map_twistedNorm e' H.rational_apply, ← hν_def] at h
-      rw [map_mul, map_mul, h, map_inv]
+    have h_semi : a⁻¹ * j p.2 = ν * a⁻¹ := by
+      rw [hν_def, ← ha_conj,
+        ω.twistedNorm_inv_mul_mul_apply_of_iterate_eq (H.rational_iterate_eq a),
+        M.twistedNorm_inv H hp]
       group
     obtain ⟨-, hA, hB⟩ := M.good_and_conj _ hp h_semi
     obtain ⟨a', ha'⟩ := (H.rational_apply_eq_self_iff (a * g)⁻¹).1 (by
@@ -281,6 +276,16 @@ private theorem exists_bijOn
     · simpa only [mul_assoc, Subgroup.mem_comap, map_mul, map_inv, hy, hB, inv_inv, mul_inv_rev,
         ← H.rational_base, ha', mul_inv_cancel_left] using inv_mem (mul_mem ha_mem hk)
     · simp [ha', hγ, ← h_semi, mul_assoc]
+
+end IsTwistedMatching
+
+namespace IsTwistedMatching
+
+variable {R : Type*} [CommSemiring R] {K' : Subgroup G'} {f : G → R} {φ : G' → R}
+  {Good : Γ' → Prop} {A : Γ' → Γ'} {B : Γ' → G'}
+  (M : IsTwistedMatching e e' bc j σ ω q K' f φ Good A B) (H : IsTwistedBaseChange e e' bc j σ ω q)
+
+include M H
 
 /-- **Comparison of twisted and untwisted sums under base change.** Let `f` and `φ` match, and let
 every `s ∈ K'` of twisted norm one split in `K'`. Let `t` and `t'` be functions on the rational
@@ -306,8 +311,9 @@ theorem mul_eq_mul_of_isWeightedSampleTotal
   have hterm (p : G × Γ) (hp : Good (j p.2)) (y : G' × Γ') (g : Γ')
       (hg : (m p).1⁻¹ * e' g * y.1 ∈ K' ∧ g⁻¹ * (m p).2 * ω g = y.2) :
       φ (y.1⁻¹ * e' y.2 * σ y.1) * t' y.2 = f (p.1⁻¹ * e p.2 * p.1) * t p.2 := by
-    rw [← hg.2, ht', ht _ _ (M.twistedNorm_inv H hp), M.apply_inv_mul_mul_eq H p.1 hp,
-      ← M.apply_inv_mul_mul _ hg.1 (((B (j p.2))⁻¹ * bc p.1)⁻¹ * _ * _)]
+    rw [← hg.2, ht', ht _ _ (M.twistedNorm_inv H hp),
+      M.apply_conj_eq_apply_inv_mul_mul_apply H p.1 hp,
+      ← M.apply_inv_mul_mul_apply_of_mem _ hg.1 (((B (j p.2))⁻¹ * bc p.1)⁻¹ * _ * _)]
     congr 2
     simp only [m, map_mul, map_inv, H.rational_apply]
     group
@@ -324,6 +330,6 @@ theorem mul_eq_mul_of_isWeightedSampleTotal
     obtain ⟨hmove, hgood⟩ := (hJ p).mapsTo hg
     exact hx ((hterm p hgood (x, δ) (J g) hmove).trans hp)
 
-end IsMatchingRoots
+end IsTwistedMatching
 
 end TauCeti
