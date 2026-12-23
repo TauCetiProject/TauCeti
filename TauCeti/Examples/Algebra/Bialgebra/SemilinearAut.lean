@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 public import TauCeti.Algebra.Bialgebra.SemilinearAut
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 
@@ -55,12 +56,13 @@ private theorem conjLinearEquiv_T (n : ℤ) : conjLinearEquiv (T n) = T n := by
   simpa using conjLinearEquiv_C_mul_T 1 n
 
 private theorem counit_conjLinearEquiv (p : ℂ[T;T⁻¹]) :
-    Coalgebra.counit (R := ℂ) (conjLinearEquiv p) = Complex.conjAe (Coalgebra.counit p) := by
+    Coalgebra.counit (R := ℂ) (conjLinearEquiv p) =
+      Complex.conjAe.toRingEquiv (Coalgebra.counit p) := by
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq => simp only [map_add, hp, hq]
   | C_mul_T n a =>
     rw [conjLinearEquiv_C_mul_T, counit_C_mul_T, counit_C_mul_T, CommSemiring.counit_apply,
-      CommSemiring.counit_apply, Complex.conjAe_coe]
+      CommSemiring.counit_apply, AlgEquiv.coe_toRingEquiv, Complex.conjAe_coe]
 
 private theorem comul_conjLinearEquiv (p : ℂ[T;T⁻¹]) :
     Coalgebra.comul (R := ℂ) (conjLinearEquiv p) =
@@ -74,7 +76,7 @@ private theorem comul_conjLinearEquiv (p : ℂ[T;T⁻¹]) :
       conjLinearEquiv_C_mul_T]
 
 /-- Conjugation of the coefficients of Laurent polynomials. -/
-noncomputable def split : SemilinearAut ℂ[T;T⁻¹] Complex.conjAe where
+noncomputable def split : SemilinearAut ℂ[T;T⁻¹] Complex.conjAe.toRingEquiv where
   toLinearEquiv := conjLinearEquiv
   map_mul' := map_mul (AddMonoidAlgebra.mapRingEquiv ℤ Complex.conjAe.toRingEquiv)
   counit_apply' := counit_conjLinearEquiv
@@ -111,12 +113,11 @@ noncomputable def inversion : ℂ[T;T⁻¹] ≃ₐc[ℂ] ℂ[T;T⁻¹] :=
 @[simp]
 theorem inversion_C_mul_T (a : ℂ) (n : ℤ) : inversion (C a * T n) = C a * T (-n) := by
   rw [← single_eq_C_mul_T, ← single_eq_C_mul_T, inversion,
-    AddMonoidAlgebra.domCongrBialgEquiv, BialgEquiv.ofAlgEquiv_apply]
-  exact AddMonoidAlgebra.domCongr_single ..
+    AddMonoidAlgebra.domCongrBialgEquiv_single, AddEquiv.neg_apply]
 
 /-- Conjugation of the coefficients of Laurent polynomials, composed with `T ↦ T⁻¹`. -/
-noncomputable def circle : SemilinearAut ℂ[T;T⁻¹] Complex.conjAe :=
-  (((SemilinearAut.equivBialgEquiv ℝ).symm inversion).comp split).cast (one_mul _)
+noncomputable def circle : SemilinearAut ℂ[T;T⁻¹] Complex.conjAe.toRingEquiv :=
+  ((SemilinearAut.equivBialgEquiv.symm inversion).comp split).cast (one_mul _)
 
 @[simp]
 theorem circle_C_mul_T (a : ℂ) (n : ℤ) : circle (C a * T n) = C (conj a) * T (-n) := by

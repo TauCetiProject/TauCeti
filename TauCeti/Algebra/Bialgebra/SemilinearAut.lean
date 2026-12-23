@@ -7,14 +7,13 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
-public import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Semilinear automorphisms of bialgebras
 
-Let `K` be a commutative `k`-algebra, `σ` a `k`-algebra automorphism of `K`, and `H` a bialgebra
-over `K`. A **`σ`-semilinear automorphism** of `H` is a ring automorphism `φ` of `H` with
+Let `K` be a commutative semiring, `σ` a ring automorphism of `K`, and `H` a bialgebra over `K`.
+A **`σ`-semilinear automorphism** of `H` is a ring automorphism `φ` of `H` with
 `φ (c • x) = σ c • φ x` which is compatible with the counit and the comultiplication. If `H` is the
 coordinate Hopf algebra of an affine group scheme over a Galois extension `K / k`, these are the
 semilinear automorphisms of the group scheme by which an element of `Gal(K / k)` acts in the theory
@@ -22,7 +21,8 @@ of Galois descent and of Galois gerbs.
 
 Semilinear automorphisms compose over the multiplication of the scalar automorphisms. A
 `σ`-semilinear `φ` induces the automorphism `x ↦ σ ∘ x ∘ φ⁻¹` of the convolution monoid of
-`K`-points `H →ₐ[K] K` (a group when `H` is a Hopf algebra), and this is multiplicative in `φ`.
+`K`-points `H →ₐ[K] K` (a group when `H` is a commutative Hopf algebra), and this is
+multiplicative in `φ`.
 
 No compatibility with the antipode is required in the definition, because it is automatic:
 the antipode is the convolution inverse of the identity (`TauCeti.SemilinearAut.antipode_apply`).
@@ -37,7 +37,8 @@ the antipode is the convolution inverse of the identity (`TauCeti.SemilinearAut.
   `σ = 1`.
 * `TauCeti.SemilinearAut.equivBialgEquiv`: the semilinear automorphisms over `1` are the bialgebra
   automorphisms of `H`.
-* `TauCeti.SemilinearAut.standard`: the action of `σ` on the scalar factor of `K ⊗[k] B`.
+* `TauCeti.SemilinearAut.standard`: the action of a `k`-algebra automorphism `σ` of `K` on the
+  scalar factor of `K ⊗[k] B`.
 * `TauCeti.SemilinearAut.toPointsAut`: the automorphism of the points `H →ₐ[K] K`.
 
 ## References
@@ -58,13 +59,24 @@ namespace TauCeti
 -- register this pair globally.
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
-variable {k K : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
+variable {K : Type*} [CommSemiring K]
+
+-- Mathlib registers no `RingHomCompTriple` instance for products in `RingAut K`. These two give
+-- the composite of semilinear equivalences over `σ` and `τ` and of their inverses. Their priority
+-- is low, so that `RingHomInvPair.triples` gives the composite of `σ` and `σ.symm`.
+local instance (priority := low) (σ τ : K ≃+* K) :
+    RingHomCompTriple (τ : K →+* K) (σ : K →+* K) ((σ * τ : K ≃+* K) : K →+* K) :=
+  ⟨rfl⟩
+
+local instance (priority := low) (σ τ : K ≃+* K) :
+    RingHomCompTriple (σ.symm : K →+* K) (τ.symm : K →+* K) ((σ * τ).symm : K →+* K) :=
+  ⟨rfl⟩
 
 /-- A `σ`-semilinear automorphism of the bialgebra `H` over `K`: a ring automorphism of `H` that is
 semilinear for the scalar automorphism `σ` and commutes with the counit and the
 comultiplication. -/
 structure SemilinearAut (H : Type*) [Semiring H] [Algebra K H] [CoalgebraStruct K H]
-    (σ : K ≃ₐ[k] K) extends H ≃ₛₗ[(σ.toRingEquiv : K →+* K)] H, H ≃* H where
+    (σ : K ≃+* K) extends H ≃ₛₗ[(σ : K →+* K)] H, H ≃* H where
   /-- The counit is carried to its image under `σ`. Use `SemilinearAut.counit_apply`. -/
   counit_apply' (x : H) : counit (R := K) (toFun x) = σ (counit x)
   /-- The comultiplication is preserved. Use `SemilinearAut.comul_apply`. -/
@@ -81,7 +93,7 @@ namespace SemilinearAut
 
 section CoalgebraStruct
 
-variable {H : Type*} [Semiring H] [Algebra K H] [CoalgebraStruct K H] {σ τ υ : K ≃ₐ[k] K}
+variable {H : Type*} [Semiring H] [Algebra K H] [CoalgebraStruct K H] {σ τ υ : K ≃+* K}
 
 instance : EquivLike (SemilinearAut H σ) H H where
   coe φ := φ.toFun
@@ -98,30 +110,29 @@ instance : RingEquivClass (SemilinearAut H σ) H H where
   map_mul φ := φ.map_mul'
   map_add φ := φ.map_add'
 
-instance : SemilinearMapClass (SemilinearAut H σ) (σ.toRingEquiv : K →+* K) H H where
+instance : SemilinearMapClass (SemilinearAut H σ) (σ : K →+* K) H H where
   map_smulₛₗ φ := φ.map_smul'
 
 @[ext]
 theorem ext {φ ψ : SemilinearAut H σ} (h : ∀ x, φ x = ψ x) : φ = ψ :=
   DFunLike.ext φ ψ h
 
+/-- A semilinear automorphism built from its fields has the values of its semilinear
+equivalence. -/
+@[simp]
+theorem coe_mk (e : H ≃ₛₗ[(σ : K →+* K)] H) (h₁ h₂ h₃) :
+    ⇑(⟨e, h₁, h₂, h₃⟩ : SemilinearAut H σ) = e :=
+  (rfl)
+
 /-- The semilinear equivalence underlying `φ` has the same values as `φ`. -/
 @[simp]
 theorem coe_toLinearEquiv (φ : SemilinearAut H σ) : ⇑φ.toLinearEquiv = φ :=
   rfl
 
-/-- The ring automorphism underlying a semilinear automorphism. -/
-def toRingEquiv (φ : SemilinearAut H σ) : H ≃+* H :=
-  { φ.toMulEquiv with map_add' := φ.map_add' }
-
+/-- The multiplicative equivalence underlying `φ` has the same values as `φ`. -/
 @[simp]
-theorem coe_toRingEquiv (φ : SemilinearAut H σ) : ⇑φ.toRingEquiv = φ :=
+theorem coe_toMulEquiv (φ : SemilinearAut H σ) : ⇑φ.toMulEquiv = φ :=
   (rfl)
-
-/-- A semilinear automorphism is determined by its underlying ring automorphism. -/
-theorem toRingEquiv_injective :
-    Function.Injective (toRingEquiv : SemilinearAut H σ → H ≃+* H) := fun φ ψ h ↦
-  ext fun x ↦ by rw [← coe_toRingEquiv, h, coe_toRingEquiv]
 
 /-- A `σ`-semilinear automorphism multiplies scalars through `σ`. -/
 theorem apply_smul (φ : SemilinearAut H σ) (c : K) (x : H) : φ (c • x) = σ c • φ x :=
@@ -156,129 +167,88 @@ theorem coe_cast (h : σ = τ) (φ : SemilinearAut H σ) : ⇑(φ.cast h) = φ :
   subst h
   rfl
 
-private def symmLinearEquiv (φ : SemilinearAut H σ) :
-    H ≃ₛₗ[((σ⁻¹).toRingEquiv : K →+* K)] H :=
-  { φ.toRingEquiv.symm with
-    map_smul' := fun c x ↦ by
-      have hc : σ (σ⁻¹ c) = c := by rw [AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
-      exact (RingEquiv.symm_apply_eq φ.toRingEquiv).2 <| Eq.symm <|
-        (φ.apply_smul (σ⁻¹ c) (φ.toRingEquiv.symm x)).trans <|
-          congrArg₂ (· • ·) hc (φ.toRingEquiv.apply_symm_apply x) }
-
-private theorem symmLinearEquiv_apply (φ : SemilinearAut H σ) (x : H) :
-    φ.symmLinearEquiv x = φ.toRingEquiv.symm x :=
-  rfl
-
-private theorem apply_symmLinearEquiv (φ : SemilinearAut H σ) (x : H) :
-    φ (φ.symmLinearEquiv x) = x := by
-  rw [symmLinearEquiv_apply, ← coe_toRingEquiv, RingEquiv.apply_symm_apply]
-
-private theorem symmLinearEquiv_apply_apply (φ : SemilinearAut H σ) (x : H) :
-    φ.symmLinearEquiv (φ x) = x := by
-  rw [symmLinearEquiv_apply, ← coe_toRingEquiv, RingEquiv.symm_apply_apply]
-
 /-- The inverse of a `σ`-semilinear automorphism, over `σ⁻¹`. -/
 def symm (φ : SemilinearAut H σ) : SemilinearAut H σ⁻¹ where
-  toLinearEquiv := φ.symmLinearEquiv
-  map_mul' := map_mul φ.toRingEquiv.symm
+  toLinearEquiv := φ.toLinearEquiv.symm
+  map_mul' := map_mul (RingEquiv.ofClass φ).symm
   counit_apply' x := by
-    have h : counit (R := K) x = σ (counit (φ.symmLinearEquiv x)) := by
-      rw [← counit_apply, apply_symmLinearEquiv]
-    exact ((AlgEquiv.symm_apply_eq σ).2 h).symm
+    rw [RingAut.inv_apply, RingEquiv.eq_symm_apply, ← counit_apply]
+    exact congrArg counit (φ.toLinearEquiv.apply_symm_apply x)
   comul_apply' x := by
-    have h : comul (R := K) x = TensorProduct.map φ.toLinearEquiv.toLinearMap
-        φ.toLinearEquiv.toLinearMap (comul (φ.symmLinearEquiv x)) := by
-      rw [← comul_apply, apply_symmLinearEquiv]
-    have hL (y : H) : φ.symmLinearEquiv.toLinearMap (φ.toLinearEquiv.toLinearMap y) =
-        (LinearMap.id : H →ₗ[K] H) y := by
-      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
-        symmLinearEquiv_apply_apply, LinearMap.id_apply]
-    have h' : TensorProduct.map φ.symmLinearEquiv.toLinearMap φ.symmLinearEquiv.toLinearMap
-        (comul x) = comul (R := K) (φ.symmLinearEquiv x) := by
-      rw [h, TensorProduct.map_map_eq_map hL hL, TensorProduct.map_id, LinearMap.id_apply]
+    have h := φ.comul_apply (φ.toLinearEquiv.symm x)
+    rw [← coe_toLinearEquiv, LinearEquiv.apply_symm_apply] at h
+    have h' := congrArg (TensorProduct.map φ.toLinearEquiv.symm.toLinearMap
+      φ.toLinearEquiv.symm.toLinearMap) h
+    rw [TensorProduct.map_map, LinearEquiv.symm_comp, TensorProduct.map_id,
+      LinearMap.id_apply] at h'
     exact h'.symm
 
 @[simp]
-theorem toRingEquiv_symm (φ : SemilinearAut H σ) : φ.symm.toRingEquiv = φ.toRingEquiv.symm :=
-  RingEquiv.ext fun _ ↦ (rfl)
-
-@[simp]
 theorem apply_symm_apply (φ : SemilinearAut H σ) (x : H) : φ (φ.symm x) = x :=
-  φ.apply_symmLinearEquiv x
+  φ.toLinearEquiv.apply_symm_apply x
 
 @[simp]
 theorem symm_apply_apply (φ : SemilinearAut H σ) (x : H) : φ.symm (φ x) = x :=
-  EquivLike.injective φ (φ.apply_symm_apply (φ x))
+  φ.toLinearEquiv.symm_apply_apply x
+
+/-- The ring automorphism underlying the inverse is the inverse ring automorphism. -/
+@[simp]
+theorem ofClass_symm (φ : SemilinearAut H σ) :
+    RingEquiv.ofClass φ.symm = (RingEquiv.ofClass φ).symm :=
+  RingEquiv.ext fun x ↦ by
+    rw [RingEquiv.coe_ofClass, RingEquiv.eq_symm_apply, RingEquiv.coe_ofClass, apply_symm_apply]
 
 /-- The inverse of the inverse is the original map, over the scalar automorphism `σ⁻¹⁻¹`. -/
 @[simp]
 theorem coe_symm_symm (φ : SemilinearAut H σ) : ⇑φ.symm.symm = φ :=
   funext fun x ↦ EquivLike.injective φ.symm (by simp)
 
-private def compLinearEquiv (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) :
-    H ≃ₛₗ[((σ * τ).toRingEquiv : K →+* K)] H :=
-  { ψ.toRingEquiv.trans φ.toRingEquiv with
-    map_smul' := fun c x ↦ by simp [apply_smul] }
-
-private theorem compLinearEquiv_apply (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) (x : H) :
-    φ.compLinearEquiv ψ x = φ (ψ x) :=
-  rfl
-
 /-- The composite of a `σ`-semilinear and a `τ`-semilinear automorphism, over `σ * τ`. -/
 def comp (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) : SemilinearAut H (σ * τ) where
-  toLinearEquiv := φ.compLinearEquiv ψ
-  map_mul' := map_mul (ψ.toRingEquiv.trans φ.toRingEquiv)
-  counit_apply' x := (φ.counit_apply (ψ x)).trans (congrArg σ (ψ.counit_apply x))
+  toLinearEquiv := ψ.toLinearEquiv.trans φ.toLinearEquiv
+  map_mul' := map_mul ((RingEquiv.ofClass ψ).trans (RingEquiv.ofClass φ))
+  counit_apply' x := (φ.counit_apply (ψ x)).trans <| by rw [ψ.counit_apply, RingAut.mul_apply]
   comul_apply' x := by
     refine (φ.comul_apply (ψ x)).trans ?_
-    rw [comul_apply ψ]
-    exact TensorProduct.map_map_eq_map (fun y ↦ (φ.compLinearEquiv_apply ψ y).symm)
-      (fun y ↦ (φ.compLinearEquiv_apply ψ y).symm) _
+    rw [comul_apply ψ, TensorProduct.map_map, LinearEquiv.coe_trans]
 
 @[simp]
 theorem comp_apply (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) (x : H) :
     φ.comp ψ x = φ (ψ x) :=
-  φ.compLinearEquiv_apply ψ x
+  (rfl)
 
+/-- The ring automorphism underlying a composite is the composite of the ring automorphisms. -/
 @[simp]
-theorem toRingEquiv_comp (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) :
-    (φ.comp ψ).toRingEquiv = ψ.toRingEquiv.trans φ.toRingEquiv :=
+theorem ofClass_comp (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) :
+    RingEquiv.ofClass (φ.comp ψ) = (RingEquiv.ofClass ψ).trans (RingEquiv.ofClass φ) :=
   RingEquiv.ext fun x ↦ by simp
 
 @[simp]
-theorem comp_symm_apply (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) (x : H) :
+theorem symm_comp_apply (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) (x : H) :
     (φ.comp ψ).symm x = ψ.symm (φ.symm x) :=
   EquivLike.injective (φ.comp ψ) (by simp)
 
-variable (k K H) in
-private def reflLinearEquiv : H ≃ₛₗ[((1 : K ≃ₐ[k] K).toRingEquiv : K →+* K)] H :=
-  { RingEquiv.refl H with map_smul' := fun c x ↦ by simp }
-
-omit [CoalgebraStruct K H] in
-private theorem reflLinearEquiv_apply (x : H) : reflLinearEquiv k K H x = x :=
-  rfl
-
-variable (k K H) in
+variable (K H) in
 /-- The identity, as a semilinear automorphism over the identity of the scalars. -/
-def refl : SemilinearAut H (1 : K ≃ₐ[k] K) where
-  toLinearEquiv := reflLinearEquiv k K H
+def refl : SemilinearAut H (1 : K ≃+* K) where
+  toLinearEquiv := LinearEquiv.refl K H
   map_mul' _ _ := rfl
-  counit_apply' _ := rfl
-  comul_apply' x := by
-    have hL (y : H) : (LinearMap.id : H →ₗ[K] H) ((reflLinearEquiv k K H).toLinearMap y) =
-        (LinearMap.id : H →ₗ[K] H) y := by
-      rw [LinearEquiv.coe_toLinearMap, reflLinearEquiv_apply]
-    have h := TensorProduct.map_map_eq_map hL hL (comul (R := K) x)
-    rw [TensorProduct.map_id, LinearMap.id_apply, LinearMap.id_apply] at h
-    exact h.symm
+  counit_apply' x := (RingAut.one_apply (counit x)).symm
+  comul_apply' x := (LinearMap.congr_fun TensorProduct.map_id (comul x)).symm
 
 @[simp]
-theorem refl_apply (x : H) : refl k K H x = x :=
+theorem refl_apply (x : H) : refl K H x = x :=
   (rfl)
 
+/-- The inverse of the identity is the identity. -/
 @[simp]
-theorem toRingEquiv_refl : (refl k K H).toRingEquiv = RingEquiv.refl H :=
-  RingEquiv.ext fun _ ↦ (rfl)
+theorem refl_symm_apply (x : H) : (refl K H).symm x = x :=
+  EquivLike.injective (refl K H) (by rw [apply_symm_apply, refl_apply])
+
+/-- The ring automorphism underlying the identity is the identity. -/
+@[simp]
+theorem ofClass_refl : RingEquiv.ofClass (refl K H) = RingEquiv.refl H :=
+  RingEquiv.ext fun x ↦ by rw [RingEquiv.coe_ofClass, refl_apply, RingEquiv.refl_apply]
 
 /-- Composition is associative after `cast` along `mul_assoc`. -/
 theorem comp_assoc (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) (χ : SemilinearAut H υ) :
@@ -287,63 +257,53 @@ theorem comp_assoc (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) (χ : Sem
 
 @[simp]
 theorem refl_comp (φ : SemilinearAut H σ) :
-    (refl k K H).comp φ = φ.cast (one_mul σ).symm := by
+    (refl K H).comp φ = φ.cast (one_mul σ).symm := by
   ext; simp
 
 @[simp]
 theorem comp_refl (φ : SemilinearAut H σ) :
-    φ.comp (refl k K H) = φ.cast (mul_one σ).symm := by
+    φ.comp (refl K H) = φ.cast (mul_one σ).symm := by
   ext; simp
 
 @[simp]
 theorem self_comp_symm (φ : SemilinearAut H σ) :
-    φ.comp φ.symm = (refl k K H).cast (mul_inv_cancel σ).symm := by
+    φ.comp φ.symm = (refl K H).cast (mul_inv_cancel σ).symm := by
   ext; simp
 
 @[simp]
 theorem symm_comp_self (φ : SemilinearAut H σ) :
-    φ.symm.comp φ = (refl k K H).cast (inv_mul_cancel σ).symm := by
+    φ.symm.comp φ = (refl K H).cast (inv_mul_cancel σ).symm := by
   ext; simp
 
 end CoalgebraStruct
 
 section Bialgebra
 
-variable {H : Type*} [Semiring H] [Bialgebra K H] {σ τ : K ≃ₐ[k] K}
+variable {H : Type*} [Semiring H] [Bialgebra K H] {σ τ : K ≃+* K}
 
 /-- A `σ`-semilinear automorphism of a bialgebra is linear exactly when `σ` is the identity. -/
 theorem linear_iff (φ : SemilinearAut H σ) :
     (∀ (c : K) (x : H), φ (c • x) = c • φ x) ↔ σ = 1 := by
-  refine ⟨fun h ↦ AlgEquiv.ext fun c ↦ Bialgebra.algebraMap_injective (R := K) (A := H) ?_, ?_⟩
+  refine ⟨fun h ↦ RingEquiv.ext fun c ↦ Bialgebra.algebraMap_injective (R := K) (A := H) ?_, ?_⟩
   · rw [← φ.apply_algebraMap, Algebra.algebraMap_eq_smul_one, h, map_one,
-      ← Algebra.algebraMap_eq_smul_one, AlgEquiv.one_apply]
+      ← Algebra.algebraMap_eq_smul_one, RingAut.one_apply]
   · rintro rfl c x
-    rw [apply_smul, AlgEquiv.one_apply]
+    rw [apply_smul, RingAut.one_apply]
 
 /-- The `K`-algebra automorphism underlying a semilinear automorphism over `1`. -/
-private def algEquivOfOne (φ : SemilinearAut H (1 : K ≃ₐ[k] K)) : H ≃ₐ[K] H :=
-  AlgEquiv.ofCommutes φ.toRingEquiv fun c : K ↦
-    (φ.apply_algebraMap c).trans (congrArg _ (AlgEquiv.one_apply c))
+private def algEquivOfOne (φ : SemilinearAut H (1 : K ≃+* K)) : H ≃ₐ[K] H :=
+  AlgEquiv.ofCommutes (RingEquiv.ofClass φ) fun c : K ↦
+    (φ.apply_algebraMap c).trans (congrArg _ (RingAut.one_apply c))
 
-private theorem algEquivOfOne_apply (φ : SemilinearAut H (1 : K ≃ₐ[k] K)) (x : H) :
+private theorem algEquivOfOne_apply (φ : SemilinearAut H (1 : K ≃+* K)) (x : H) :
     φ.algEquivOfOne x = φ x :=
   rfl
 
-/-- The semilinear equivalence over `1` underlying a bialgebra automorphism. -/
-private def linearEquivOfBialgEquiv (e : H ≃ₐc[K] H) :
-    H ≃ₛₗ[((1 : K ≃ₐ[k] K).toRingEquiv : K →+* K)] H :=
-  { e.toAlgEquiv.toRingEquiv with map_smul' := fun c x ↦ by simp }
-
-private theorem linearEquivOfBialgEquiv_apply (e : H ≃ₐc[K] H) (x : H) :
-    linearEquivOfBialgEquiv (k := k) e x = e x :=
-  rfl
-
-variable (k) in
 /-- The semilinear automorphisms over the identity of the scalars are the bialgebra
 automorphisms. -/
-def equivBialgEquiv : SemilinearAut H (1 : K ≃ₐ[k] K) ≃ (H ≃ₐc[K] H) where
+def equivBialgEquiv : SemilinearAut H (1 : K ≃+* K) ≃ (H ≃ₐc[K] H) where
   toFun φ := .ofAlgEquiv φ.algEquivOfOne
-    (AlgHom.ext fun x ↦ (φ.counit_apply x).trans (AlgEquiv.one_apply _))
+    (AlgHom.ext fun x ↦ (φ.counit_apply x).trans (RingAut.one_apply _))
     (AlgHom.ext fun x ↦ by
       have h (z : H ⊗[K] H) : Algebra.TensorProduct.map φ.algEquivOfOne.toAlgHom
           φ.algEquivOfOne.toAlgHom z =
@@ -356,29 +316,44 @@ def equivBialgEquiv : SemilinearAut H (1 : K ≃ₐ[k] K) ≃ (H ≃ₐc[K] H) w
         | add x y hx hy => simp only [map_add, hx, hy]
       exact (h (comul x)).trans (φ.comul_apply x).symm)
   invFun e :=
-    { toLinearEquiv := linearEquivOfBialgEquiv e
+    { toLinearEquiv := e.toLinearEquiv
       map_mul' := map_mul e
       counit_apply' := fun x ↦ CoalgHomClass.counit_comp_apply e x
-      comul_apply' := fun x ↦ by
-        have hL (y : H) : (LinearMap.id : H →ₗ[K] H)
-            ((linearEquivOfBialgEquiv (k := k) e).toLinearMap y) = e.toAlgEquiv.toLinearMap y := by
-          rw [LinearEquiv.coe_toLinearMap, linearEquivOfBialgEquiv_apply, LinearMap.id_apply,
-            AlgEquiv.toLinearMap_apply, BialgEquiv.coe_toAlgEquiv]
-        have h := TensorProduct.map_map_eq_map hL hL (comul (R := K) x)
-        rw [TensorProduct.map_id, LinearMap.id_apply] at h
-        exact (CoalgHomClass.map_comp_comul_apply e x).symm.trans h.symm }
+      comul_apply' := fun x ↦ (CoalgHomClass.map_comp_comul_apply e x).symm }
   left_inv _ := ext fun _ ↦ rfl
   right_inv _ := BialgEquiv.ext fun _ ↦ rfl
 
 @[simp]
-theorem equivBialgEquiv_apply (φ : SemilinearAut H (1 : K ≃ₐ[k] K)) (x : H) :
-    equivBialgEquiv k φ x = φ x :=
+theorem equivBialgEquiv_apply (φ : SemilinearAut H (1 : K ≃+* K)) (x : H) :
+    equivBialgEquiv φ x = φ x :=
   (rfl)
 
 @[simp]
 theorem equivBialgEquiv_symm_apply (e : H ≃ₐc[K] H) (x : H) :
-    (equivBialgEquiv k).symm e x = e x :=
+    equivBialgEquiv.symm e x = e x :=
   (rfl)
+
+/-- The identity semilinear automorphism is the identity bialgebra automorphism. -/
+@[simp]
+theorem equivBialgEquiv_refl : equivBialgEquiv (refl K H) = BialgEquiv.refl K H :=
+  BialgEquiv.ext fun x ↦ by rw [equivBialgEquiv_apply, refl_apply, BialgEquiv.refl_apply]
+
+/-- The composite of bialgebra automorphisms is the composite of semilinear automorphisms, over
+`1 * 1 = 1`. -/
+theorem equivBialgEquiv_symm_trans (e f : H ≃ₐc[K] H) :
+    equivBialgEquiv.symm (e.trans f) =
+      ((equivBialgEquiv.symm f).comp (equivBialgEquiv.symm e)).cast (one_mul 1) :=
+  ext fun x ↦ by
+    rw [coe_cast, comp_apply, equivBialgEquiv_symm_apply, equivBialgEquiv_symm_apply,
+      equivBialgEquiv_symm_apply, BialgEquiv.trans_apply]
+
+/-- The inverse of a bialgebra automorphism is the inverse semilinear automorphism, over
+`1⁻¹ = 1`. -/
+theorem equivBialgEquiv_symm_symm (e : H ≃ₐc[K] H) :
+    equivBialgEquiv.symm e.symm = (equivBialgEquiv.symm e).symm.cast inv_one :=
+  ext fun x ↦ EquivLike.injective (equivBialgEquiv.symm e) <| by
+    rw [coe_cast, apply_symm_apply, equivBialgEquiv_symm_apply, equivBialgEquiv_symm_apply,
+      BialgEquiv.apply_symm_apply]
 
 /-! ### The automorphism of the points -/
 
@@ -388,7 +363,7 @@ private def pointComp (φ : SemilinearAut H σ) (x : H →ₐ[K] K) : H →ₐ[K
   map_mul' := by simp
   map_zero' := by simp
   map_add' := by simp
-  commutes' c := by simp [AlgEquiv.aut_inv]
+  commutes' c := by simp [RingAut.inv_apply]
 
 private theorem pointComp_apply (φ : SemilinearAut H σ) (x : H →ₐ[K] K) (h : H) :
     φ.pointComp x h = σ (x (φ.symm h)) :=
@@ -411,10 +386,10 @@ def toPointsAut (φ : SemilinearAut H σ) : MulAut (WithConv (H →ₐ[K] K)) wh
   toFun x := toConv (φ.pointComp x.ofConv)
   invFun x := toConv (φ.symm.pointComp x.ofConv)
   left_inv x := WithConv.ext <| AlgHom.ext fun h ↦ by
-    simp only [pointComp_apply, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+    simp only [pointComp_apply, RingAut.inv_apply, RingEquiv.symm_apply_apply]
     exact congrArg x.ofConv (φ.symm.apply_symm_apply h)
   right_inv x := WithConv.ext <| AlgHom.ext fun h ↦ by
-    simp only [pointComp_apply, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+    simp only [pointComp_apply, RingAut.inv_apply, RingEquiv.apply_symm_apply]
     exact congrArg x.ofConv (φ.symm.symm_apply_apply h)
   map_mul' x y := WithConv.ext <| AlgHom.ext fun h ↦ by
     refine Eq.trans ?_ (AlgHom.convMul_apply (toConv (φ.pointComp x.ofConv))
@@ -441,9 +416,8 @@ theorem toPointsAut_cast (h : σ = τ) (φ : SemilinearAut H σ) :
   rfl
 
 @[simp]
-theorem toPointsAut_refl : (refl k K H).toPointsAut = 1 := by
-  refine MulEquiv.ext fun x ↦ WithConv.ext <| AlgHom.ext fun h ↦ ?_
-  simpa using toPointsAut_apply_apply (refl k K H) x h
+theorem toPointsAut_refl : (refl K H).toPointsAut = 1 :=
+  MulEquiv.ext fun x ↦ WithConv.ext <| AlgHom.ext fun h ↦ by simp
 
 /-- The induced automorphism of the points is multiplicative in `φ`. -/
 @[simp]
@@ -453,9 +427,9 @@ theorem toPointsAut_comp (φ : SemilinearAut H σ) (ψ : SemilinearAut H τ) :
 
 /-- The inverse of the automorphism of the points, evaluated on a function. -/
 @[simp]
-theorem toPointsAut_symm_apply (φ : SemilinearAut H σ) (x : WithConv (H →ₐ[K] K)) (h : H) :
+theorem symm_toPointsAut_apply (φ : SemilinearAut H σ) (x : WithConv (H →ₐ[K] K)) (h : H) :
     (φ.toPointsAut.symm x).ofConv h = σ.symm (x.ofConv (φ h)) := by
-  rw [AlgEquiv.eq_symm_apply, ← toPointsAut_apply_apply, MulEquiv.apply_symm_apply]
+  rw [RingEquiv.eq_symm_apply, ← toPointsAut_apply_apply, MulEquiv.apply_symm_apply]
 
 /-- The automorphism of the points induced by the inverse is the inverse automorphism. -/
 @[simp]
@@ -467,7 +441,7 @@ end Bialgebra
 
 section HopfAlgebra
 
-variable {H : Type*} [Semiring H] [HopfAlgebra K H] {σ : K ≃ₐ[k] K}
+variable {H : Type*} [Semiring H] [HopfAlgebra K H] {σ : K ≃+* K}
 
 /-- A semilinear automorphism of a Hopf algebra commutes with the antipode. -/
 @[simp]
@@ -477,9 +451,8 @@ theorem antipode_apply (φ : SemilinearAut H σ) (x : H) :
     { toFun := fun y ↦ φ (HopfAlgebra.antipode K (φ.symm y))
       map_add' := by simp
       map_smul' := fun c y ↦ by
-        dsimp only [RingHom.id_apply]
-        rw [φ.symm.apply_smul, map_smul, φ.apply_smul]
-        exact congrArg (· • φ (HopfAlgebra.antipode K (φ.symm y))) (σ.apply_symm_apply c) }
+        rw [φ.symm.apply_smul, map_smul, φ.apply_smul, RingAut.inv_apply,
+          RingEquiv.apply_symm_apply, RingHom.id_apply] }
   have hS (y : H) : S (φ y) = φ (HopfAlgebra.antipode K y) :=
     congrArg (fun z ↦ φ (HopfAlgebra.antipode K z)) (φ.symm_apply_apply y)
   suffices h : S = HopfAlgebra.antipode K by rw [← hS, h]
@@ -487,9 +460,7 @@ theorem antipode_apply (φ : SemilinearAut H σ) (x : H) :
   obtain ⟨y, rfl⟩ := EquivLike.surjective φ z
   let r := Repr.arbitrary K y
   let r' : Repr K (φ y) _ :=
-    { index := r.index
-      left := fun i ↦ φ (r.left i)
-      right := fun i ↦ φ (r.right i)
+    { index := r.index, left := fun i ↦ φ (r.left i), right := fun i ↦ φ (r.right i)
       eq := by
         rw [comul_apply, ← r.eq, map_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ rfl }
@@ -504,7 +475,7 @@ end HopfAlgebra
 
 section Standard
 
-variable (B : Type*) [Semiring B] [Bialgebra k B]
+variable {k : Type*} [CommSemiring k] [Algebra k K] (B : Type*) [Semiring B] [Bialgebra k B]
 
 private noncomputable def standardLinearEquiv (σ : K ≃ₐ[k] K) :
     K ⊗[k] B ≃ₛₗ[(σ.toRingEquiv : K →+* K)] K ⊗[k] B :=
@@ -521,9 +492,9 @@ private theorem standardLinearEquiv_apply (σ : K ≃ₐ[k] K) (x : K ⊗[k] B) 
     simp
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-/-- The standard `σ`-semilinear automorphism `σ ⊗ id` of the scalar extension `K ⊗[k] B` of a
-bialgebra `B` over `k`. -/
-noncomputable def standard (σ : K ≃ₐ[k] K) : SemilinearAut (K ⊗[k] B) σ where
+/-- The standard semilinear automorphism `σ ⊗ id` of the scalar extension `K ⊗[k] B` of a
+bialgebra `B` over `k`, for a `k`-algebra automorphism `σ` of `K`. -/
+noncomputable def standard (σ : K ≃ₐ[k] K) : SemilinearAut (K ⊗[k] B) σ.toRingEquiv where
   toLinearEquiv := standardLinearEquiv B σ
   map_mul' x y := by
     have h (z : K ⊗[k] B) : standardLinearEquiv B σ z = ScalarAut.toAlgAut (A := B) σ z := by
@@ -544,20 +515,25 @@ noncomputable def standard (σ : K ≃ₐ[k] K) : SemilinearAut (K ⊗[k] B) σ 
 theorem standard_apply (σ : K ≃ₐ[k] K) (x : K ⊗[k] B) : standard B σ x = σ • x :=
   standardLinearEquiv_apply B σ x
 
+/-- The standard semilinear automorphism of the identity is the identity, over
+`1 = (1 : K ≃ₐ[k] K).toRingEquiv`. -/
 @[simp]
-theorem standard_one : standard B (1 : K ≃ₐ[k] K) = refl k K (K ⊗[k] B) :=
-  ext fun x ↦ (standard_apply B 1 x).trans <| (one_smul _ x).trans (refl_apply x).symm
+theorem standard_one :
+    standard B (1 : K ≃ₐ[k] K) = (refl K (K ⊗[k] B)).cast (RingEquiv.ext fun _ ↦ by simp) :=
+  ext fun x ↦ (standard_apply B 1 x).trans <| (one_smul _ x).trans <| by rw [coe_cast, refl_apply]
 
 /-- The standard semilinear automorphism is multiplicative in `σ`. -/
 theorem standard_mul (σ τ : K ≃ₐ[k] K) :
-    standard B (σ * τ) = (standard B σ).comp (standard B τ) :=
+    standard B (σ * τ) =
+      ((standard B σ).comp (standard B τ)).cast (RingEquiv.ext fun _ ↦ by simp) :=
   ext fun x ↦ (standard_apply B (σ * τ) x).trans <| (mul_smul σ τ x).trans <| by
-    rw [comp_apply, standard_apply, standard_apply]
+    rw [coe_cast, comp_apply, standard_apply, standard_apply]
 
 @[simp]
-theorem standard_symm (σ : K ≃ₐ[k] K) : (standard B σ).symm = standard B σ⁻¹ :=
+theorem standard_symm (σ : K ≃ₐ[k] K) :
+    (standard B σ).symm = (standard B σ⁻¹).cast (RingEquiv.ext fun _ ↦ by simp) :=
   ext fun x ↦ EquivLike.injective (standard B σ) <| by
-    rw [apply_symm_apply, standard_apply, standard_apply]
+    rw [apply_symm_apply, coe_cast, standard_apply, standard_apply]
     exact (smul_inv_smul σ x).symm
 
 /-- On the points of a scalar extension, the standard automorphism applies `σ` to the values on the
@@ -565,7 +541,8 @@ original bialgebra. -/
 theorem toPointsAut_standard_one_tmul (σ : K ≃ₐ[k] K)
     (x : WithConv (K ⊗[k] B →ₐ[K] K)) (b : B) :
     ((standard B σ).toPointsAut x).ofConv (1 ⊗ₜ b) = σ (x.ofConv (1 ⊗ₜ b)) := by
-  rw [toPointsAut_apply, standard_symm, standard_apply, ScalarAut.smul_tmul, map_one]
+  rw [toPointsAut_apply, standard_symm, coe_cast, standard_apply, ScalarAut.smul_tmul, map_one,
+    AlgEquiv.coe_toRingEquiv]
 
 end Standard
 
