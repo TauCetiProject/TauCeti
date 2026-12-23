@@ -17,10 +17,11 @@ For a commutative square `φ ∘ j = ι ∘ π` with `j : S →* P` and `π : S 
 sends functions on `M` that are covariant under `R` to functions on `P` that are covariant under
 `S`. This map commutes with right translation by `P`.
 
-If `φ` is surjective and `S` is the fibre product of `P` and `R` over `M`, the map is bijective: a
-function on `P` that is covariant under `S` is constant on the cosets of the kernel of `φ`, so it
-comes from `M`. For a topological quotient map `φ`, a coinduced function on `M` is smooth exactly
-when its composite with `φ` is smooth.
+If `φ` is surjective, the map is injective. If moreover `P` is a group and `S` maps onto the fibre
+product of `P` and `R` over `M`, the map is bijective: a function on `P` that is covariant under `S`
+is constant on the cosets of the kernel of `φ`, so it comes from `M`. For a topological quotient map
+`φ`, and without a condition on `S`, a coinduced function on `M` is smooth exactly when its
+composite with `φ` is smooth.
 
 `TauCeti.RepresentationTheory.Coinduced.Supplement` treats the restriction of coinduction to a
 subgroup, that is, along an injection.
@@ -29,13 +30,15 @@ subgroup, that is, along an injection.
 
 * `Representation.coindCompHom`: composition with `φ`, from the coinduction along `ι`, restricted
   along `φ`, to the coinduction along `j`.
-* `Representation.coindCompEquiv`: this map is an isomorphism when `φ` is surjective and `S` is the
-  fibre product of `P` and `R` over `M`.
+* `Representation.coindCompEquiv`: this map is an isomorphism when `φ` is surjective and `S` maps
+  onto the fibre product of `P` and `R` over `M`.
 
 ## Main results
 
-* `Representation.coindCompHom_bijective`: the bijectivity.
-* `Representation.coindCompEquiv_mem_smoothVectors_iff`: for a quotient map `φ`, a coinduced
+* `Representation.coindCompHom_injective`, `Representation.coindCompHom_bijective`: the injectivity
+  and the bijectivity.
+* `Representation.coindCompHom_mem_smoothVectors_iff`,
+  `Representation.coindCompEquiv_mem_smoothVectors_iff`: for a quotient map `φ`, a coinduced
   function on `M` is smooth exactly when its composite with `φ` is smooth.
 -/
 
@@ -67,17 +70,21 @@ theorem coindCompHom_apply_val (σ : Representation A R V) (h : ∀ s, φ (j s) 
     (f : σ.coindV ι) (p : P) : (coindCompHom σ h f).val p = f.val (φ p) :=
   (rfl)
 
+/-- If `φ` is surjective, then composition with `φ` is injective on the coinduced module. -/
+theorem coindCompHom_injective (σ : Representation A R V) (h : ∀ s, φ (j s) = ι (π s))
+    (hφ : Function.Surjective φ) : Function.Injective (coindCompHom σ h) := fun _ _ hf ↦
+  Subtype.ext (LinearMap.funLeft_injective_of_surjective A V φ hφ (congrArg Subtype.val hf))
+
 end Hom
 
 variable [Group P] {j : S →* P} {φ : P →* M}
 
-/-- If `φ` is surjective and `S` is the fibre product of `P` and `R` over `M`, then composition
-with `φ` is a bijection of the coinduced modules. -/
+/-- If `φ` is surjective and `S` maps onto the fibre product of `P` and `R` over `M`, then
+composition with `φ` is a bijection of the coinduced modules. -/
 theorem coindCompHom_bijective (σ : Representation A R V) (h : ∀ s, φ (j s) = ι (π s))
     (hφ : Function.Surjective φ) (hS : ∀ p r, φ p = ι r → ∃ s, j s = p ∧ π s = r) :
     Function.Bijective (coindCompHom σ h) := by
-  refine ⟨fun f f' hf ↦ Subtype.ext (LinearMap.funLeft_injective_of_surjective A V φ hφ
-    (congrArg Subtype.val hf)), fun f ↦ ?_⟩
+  refine ⟨coindCompHom_injective σ h hφ, fun f ↦ ?_⟩
   -- `f` is constant on the fibres of `φ`, since `p * p'⁻¹` comes from an `s` with `π s = 1`.
   have key : Function.FactorsThrough f.val φ := fun p p' hp ↦ by
     obtain ⟨s, hs, hs'⟩ := hS (p * p'⁻¹) 1 (by
@@ -89,19 +96,23 @@ theorem coindCompHom_bijective (σ : Representation A R V) (h : ∀ s, φ (j s) 
   obtain ⟨s, rfl, rfl⟩ := hS p r hp
   obtain ⟨q, rfl⟩ := hφ m
   rw [← hp, ← map_mul]
-  change (g ∘ φ) (j s * q) = σ (π s) ((g ∘ φ) q)
-  rw [← hg]
-  exact f.property s q
+  simpa only [hg, Function.comp_apply, MonoidHom.comp_apply] using mem_coindV.1 f.property s q
 
 /-- **Coinduction commutes with restriction along a surjection.** If `φ : P →* M` is surjective and
-`S` is the fibre product of `P` and `R` over `M`, then the coinduction from `R` to `M`, restricted
-along `φ`, is the coinduction from `S` to `P` of the restriction to `S`. The isomorphism is
-composition with `φ`. -/
+`S` maps onto the fibre product of `P` and `R` over `M`, then the coinduction from `R` to `M`,
+restricted along `φ`, is the coinduction from `S` to `P` of the restriction to `S`. The isomorphism
+is composition with `φ`. -/
 noncomputable def coindCompEquiv (σ : Representation A R V) (h : ∀ s, φ (j s) = ι (π s))
     (hφ : Function.Surjective φ) (hS : ∀ p r, φ p = ι r → ∃ s, j s = p ∧ π s = r) :
     Equiv ((coind ι σ).comp φ) (coind j (σ.comp π)) :=
   .mk (.ofBijective (coindCompHom σ h).toLinearMap (coindCompHom_bijective σ h hφ hS))
     (coindCompHom σ h).isIntertwining'
+
+/-- The function underlying `coindCompEquiv` is `coindCompHom`. -/
+theorem coe_coindCompEquiv (σ : Representation A R V) (h : ∀ s, φ (j s) = ι (π s))
+    (hφ : Function.Surjective φ) (hS : ∀ p r, φ p = ι r → ∃ s, j s = p ∧ π s = r) :
+    ⇑(coindCompEquiv σ h hφ hS) = ⇑(coindCompHom σ h) :=
+  (rfl)
 
 /-- `coindCompEquiv` is composition with `φ`. -/
 @[simp]
@@ -129,13 +140,21 @@ variable {A V R M S P : Type*} [Semiring A] [AddCommMonoid V] [Module A V]
   {ι : R →* M} {j : S →* P} {φ : P →* M}
 
 /-- For a quotient map `φ`, a coinduced function on `M` is a smooth vector exactly when its
-composite with `φ` is a smooth vector. -/
+composite with `φ` is a smooth vector. Only the commutative square is needed. -/
+theorem coindCompHom_mem_smoothVectors_iff (σ : Representation A R V)
+    (h : ∀ s, φ (j s) = ι (π s)) (hφ : IsQuotientMap φ) {f : σ.coindV ι} :
+    coindCompHom σ h f ∈ (coind j (σ.comp π)).smoothVectors ↔ f ∈ (σ.coind ι).smoothVectors := by
+  rw [(coindCompHom σ h).mem_smoothVectors_apply_iff (coindCompHom_injective σ h hφ.surjective),
+    mem_smoothVectors_iff, mem_smoothVectors_iff, stabilizer_comp, Subgroup.coe_comap,
+    hφ.isOpen_preimage]
+
+/-- For a quotient map `φ`, the isomorphism `coindCompEquiv` preserves and reflects smooth
+vectors. -/
 theorem coindCompEquiv_mem_smoothVectors_iff (σ : Representation A R V)
     (h : ∀ s, φ (j s) = ι (π s)) (hφ : IsQuotientMap φ)
     (hS : ∀ p r, φ p = ι r → ∃ s, j s = p ∧ π s = r) {f : σ.coindV ι} :
     coindCompEquiv σ h hφ.surjective hS f ∈ (coind j (σ.comp π)).smoothVectors ↔
       f ∈ (σ.coind ι).smoothVectors := by
-  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, Equiv.stabilizer_apply, stabilizer_comp,
-    Subgroup.coe_comap, hφ.isOpen_preimage]
+  rw [coe_coindCompEquiv, coindCompHom_mem_smoothVectors_iff σ h hφ]
 
 end Representation

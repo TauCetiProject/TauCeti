@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Coinduced.Surjective
 public import TauCeti.RepresentationTheory.Smooth.Induction.Exact
+public import TauCeti.RepresentationTheory.Smooth.Induction.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
@@ -22,33 +22,34 @@ representation `σ` of `M` to `P` along `φ` and induces it to `G`. Its vectors 
 No modulus character enters, so the functor exists over every coefficient ring. No splitting of
 `φ` is needed.
 
-The functor is exact when `G` is locally profinite and `G ⧸ P` is compact. The functor in the other
-direction, from representations of `G` to representations of a Levi factor, is restriction to `P`
-followed by the unnormalised Jacquet functor `TauCeti.SmoothRep.jacquetFunctor`.
+Over a commutative coefficient ring, the functor is exact when `G` is locally profinite and `G ⧸ P`
+is compact. For a parabolic subgroup `P` with unipotent radical `N`, the unnormalised Jacquet
+functor goes in the other direction. It is restriction from `G` to `P`, followed by the coinvariants
+of `N` as a representation of `P ⧸ N` (`TauCeti.SmoothRep.quotientToCoinvariantsFunctor`) and by
+restriction to the Levi factor.
 
-It is also transitive. Let `Q ≤ P` be the preimage of a subgroup `R` of `M`, and `ψ : R →ₜ* L` a
-continuous homomorphism. If `φ` is a quotient map, then induction from `L` to `M` through `R`,
-followed by induction from `M` to `G` through `P`, is induction from `L` to `G` through `Q`. For
-parabolic subgroups `Q ≤ P`, the group `R` is the image of `Q` in the Levi quotient of `P`, and `L`
-is the Levi quotient of `R` and of `Q`. The proof combines transitivity of smooth induction with
-the fact that inflation along a quotient map commutes with smooth induction
-(`Representation.coindCompEquiv`).
+Over a commutative coefficient ring, parabolic induction is also transitive. Let `Q ≤ P` be the
+preimage of a subgroup `R` of `M`, and `ψ : R →ₜ* L` a continuous homomorphism. If `φ` is a quotient
+map, then induction from `L` to `M` through `R`, followed by induction from `M` to `G` through `P`,
+is induction from `L` to `G` through `Q`. For parabolic subgroups `Q ≤ P`, the group `R` is the
+image of `Q` in the Levi quotient of `P`, and `L` is the Levi quotient of `R` and of `Q`. The proof
+combines transitivity of smooth induction with the fact that inflation along a quotient map commutes
+with smooth induction (`TauCeti.SmoothRep.indCompResIso`).
 
 ## Main definitions
 
-* `TauCeti.SmoothRep.indCompResIso`: smooth induction followed by restriction along a quotient map
-  is restriction followed by smooth induction from the preimage.
 * `TauCeti.SmoothRep.parabolicInd A P φ`: unnormalised parabolic induction
   `SmoothRep A M ⥤ SmoothRep A G`.
-* `TauCeti.SmoothRep.parabolicIndCompIso`: transitivity of unnormalised parabolic induction.
+* `TauCeti.SmoothRep.parabolicIndCompIso`: transitivity of unnormalised parabolic induction over a
+  commutative coefficient ring.
 
 ## Main results
 
 * `TauCeti.SmoothRep.parabolicInd_obj_apply_mul`: the covariance `f (p * g) = σ (φ p) (f g)`.
 * `TauCeti.SmoothRep.additive_parabolicInd`, `TauCeti.SmoothRep.linear_parabolicInd`: unnormalised
   parabolic induction is additive, and linear over a commutative coefficient ring.
-* `TauCeti.SmoothRep.exact_map_parabolicInd`, `TauCeti.SmoothRep.preservesHomology_parabolicInd`:
-  unnormalised parabolic induction is exact when `G ⧸ P` is compact.
+* `TauCeti.SmoothRep.preservesHomology_parabolicInd`: over a commutative coefficient ring,
+  unnormalised parabolic induction is exact when `G` is locally profinite and `G ⧸ P` is compact.
 * `TauCeti.SmoothRep.parabolicIndCompIso_hom_app_hom_hom_apply_val_val`,
   `TauCeti.SmoothRep.parabolicIndCompIso_inv_app_hom_hom_apply_val_val_val_val`: the transitivity
   isomorphism sends `F` to `g ↦ F(g)(1)`, and its inverse sends `f` to `g ↦ (φ p ↦ f(p g))`.
@@ -66,83 +67,6 @@ open CategoryTheory Topology
 namespace TauCeti.SmoothRep
 
 universe u v v' w
-
-section Inflation
-
-variable (A : Type u) [Ring A] {P : Type v} [Group P] [TopologicalSpace P]
-  [SeparatelyContinuousMul P] {M : Type v'} [Group M] [TopologicalSpace M]
-  [SeparatelyContinuousMul M] {S : Subgroup P} {R : Subgroup M}
-
-/-- The component of `indCompResIso` at `W`: composition with `φ` on the smooth vectors of the
-coinduced representations. -/
-private noncomputable def indCompResIsoApp (φ : P →ₜ* M) (hφ : IsQuotientMap φ) (π : S →ₜ* R)
-    (hπ : ∀ s, (π s : M) = φ s) (hS : ∀ p, φ p ∈ R → p ∈ S) (W : SmoothRep.{max v v' w} A R) :
-    (indFunctor.{u, v', max v w} A R ⋙ resFunctor.{max v v' w} A φ).obj W ≅
-      (resFunctor.{max v v' w} A π ⋙ indFunctor.{u, v, max v' w} A S).obj W :=
-  let e := Representation.coindCompEquiv (ι := R.subtype) (j := S.subtype) (φ := (φ : P →* M))
-    (π := (π : S →* R)) W.obj.ρ (fun s ↦ (hπ s).symm) hφ.surjective fun p r hp ↦
-      ⟨⟨p, hS p (hp ▸ r.property)⟩, rfl, Subtype.ext ((hπ _).trans hp)⟩
-  mkIso (e.toLinearEquiv.ofSubmodules (W.obj.ρ.coind R.subtype).smoothVectors.toSubmodule
-    (Representation.coind S.subtype (W.obj.ρ.comp (π : S →* R))).smoothVectors.toSubmodule <| by
-      ext f
-      obtain ⟨f, rfl⟩ := e.toLinearEquiv.surjective f
-      rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
-      exact (Representation.coindCompEquiv_mem_smoothVectors_iff W.obj.ρ _ hφ _).symm)
-    fun p ↦ LinearMap.ext fun f ↦ Subtype.ext (LinearMap.congr_fun (e.isIntertwining' p) f.val)
-
-private theorem indCompResIsoApp_hom_apply (φ : P →ₜ* M) (hφ : IsQuotientMap φ) (π : S →ₜ* R)
-    (hπ : ∀ s, (π s : M) = φ s) (hS : ∀ p, φ p ∈ R → p ∈ S) (W : SmoothRep.{max v v' w} A R)
-    (f : ((indFunctor.{u, v', max v w} A R).obj W).obj) (p : P) :
-    ((indCompResIsoApp.{u, v, v', w} A φ hφ π hπ hS W).hom.hom.hom f).val.val p =
-      f.val.val (φ p) :=
-  Representation.coindCompEquiv_apply_val (ι := R.subtype) (j := S.subtype) (φ := (φ : P →* M))
-    (π := (π : S →* R)) W.obj.ρ (fun s ↦ (hπ s).symm) hφ.surjective
-    (fun p r hp ↦ ⟨⟨p, hS p (hp ▸ r.property)⟩, rfl, Subtype.ext ((hπ _).trans hp)⟩) f.val p
-
-/-- **Smooth induction commutes with inflation.** Let `φ : P →ₜ* M` be a quotient map, `R` a
-subgroup of `M` and `S` its preimage in `P`, with `π : S →ₜ* R` the restriction of `φ`. Then smooth
-induction from `R` to `M` followed by restriction along `φ` is restriction along `π` followed by
-smooth induction from `S` to `P`. The isomorphism is composition with `φ`. -/
-noncomputable def indCompResIso (φ : P →ₜ* M) (hφ : IsQuotientMap φ) (π : S →ₜ* R)
-    (hπ : ∀ s, (π s : M) = φ s) (hS : ∀ p, φ p ∈ R → p ∈ S) :
-    indFunctor.{u, v', max v w} A R ⋙ resFunctor.{max v v' w} A φ ≅
-      resFunctor.{max v v' w} A π ⋙ indFunctor.{u, v, max v' w} A S :=
-  NatIso.ofComponents (indCompResIsoApp.{u, v, v', w} A φ hφ π hπ hS) fun {W W'} f ↦ by
-    apply ObjectProperty.hom_ext
-    apply Rep.hom_ext
-    ext x
-    refine indFunctor_obj_ext.{u, v, max v' w} fun p ↦ ?_
-    -- Both sides send `x` to `p ↦ f (x (φ p))`.
-    let y := (indCompResIsoApp.{u, v, v', w} A φ hφ π hπ hS W).hom.hom.hom x
-    exact (indCompResIsoApp_hom_apply A φ hφ π hπ hS W'
-        (((indFunctor.{u, v', max v w} A R).map f).hom.hom x) p).trans <|
-      (indFunctor_map_hom_hom_apply_val_val.{u, v', max v w} f x (φ p)).trans <|
-      (congrArg f.hom.hom (indCompResIsoApp_hom_apply A φ hφ π hπ hS W x p)).symm.trans
-        (indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w} ((resFunctor A π).map f) y p).symm
-
--- The evaluation lemmas below are not `@[simp]`, as those for `indFunctor`: `simp` first
--- normalizes the functor objects in the types of their left-hand sides.
-
-/-- The isomorphism `indCompResIso` sends `f` to `p ↦ f (φ p)`. -/
-theorem indCompResIso_hom_app_hom_hom_apply_val_val (φ : P →ₜ* M) (hφ : IsQuotientMap φ)
-    (π : S →ₜ* R) (hπ : ∀ s, (π s : M) = φ s) (hS : ∀ p, φ p ∈ R → p ∈ S)
-    (W : SmoothRep.{max v v' w} A R) (f : ((indFunctor.{u, v', max v w} A R).obj W).obj) (p : P) :
-    (((indCompResIso.{u, v, v', w} A φ hφ π hπ hS).hom.app W).hom.hom f).val.val p =
-      f.val.val (φ p) :=
-  indCompResIsoApp_hom_apply A φ hφ π hπ hS W f p
-
-/-- The inverse of `indCompResIso` sends `f` to the function with value `f p` at `φ p`. -/
-theorem indCompResIso_inv_app_hom_hom_apply_val_val (φ : P →ₜ* M) (hφ : IsQuotientMap φ)
-    (π : S →ₜ* R) (hπ : ∀ s, (π s : M) = φ s) (hS : ∀ p, φ p ∈ R → p ∈ S)
-    (W : SmoothRep.{max v v' w} A R)
-    (f : ((indFunctor.{u, v, max v' w} A S).obj ((resFunctor A π).obj W)).obj) (p : P) :
-    (((indCompResIso.{u, v, v', w} A φ hφ π hπ hS).inv.app W).hom.hom f).val.val (φ p) =
-      f.val.val p :=
-  (indCompResIso_hom_app_hom_hom_apply_val_val A φ hφ π hπ hS W _ p).symm.trans <|
-    congrArg (fun x ↦ x.val.val p) <|
-      congrArg (fun ξ ↦ ξ.hom.hom f) ((indCompResIso.{u, v, v', w} A φ hφ π hπ hS).inv_hom_id_app W)
-
-end Inflation
 
 section Functor
 
@@ -174,7 +98,8 @@ instance linear_parabolicInd {A : Type u} [CommRing A] (φ : P →ₜ* M) :
 theorem parabolicInd_obj_apply_mul (φ : P →ₜ* M) (W : SmoothRep.{max v w} A M)
     (f : ((parabolicInd.{u, v, v', w} A P φ).obj W).obj) (p : P) (g : G) :
     f.val.val (p * g) = W.obj.ρ (φ p) (f.val.val g) :=
-  f.val.property p g
+  (Representation.mem_coindV.1 f.val.property p g).trans
+    (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ W p) _)
 
 end Functor
 
@@ -191,12 +116,35 @@ instance preservesHomology_parabolicInd (φ : P →ₜ* M) :
   have := additive_indFunctor.{u, v, w} A P
   Functor.preservesHomology_comp (resFunctor A φ) (indFunctor.{u, v, w} A P)
 
-/-- Unnormalised parabolic induction preserves exact sequences when `G ⧸ P` is compact. -/
-theorem exact_map_parabolicInd (φ : P →ₜ* M) {S : ShortComplex (SmoothRep.{max v w} A M)}
-    (hS : S.Exact) : (S.map (parabolicInd.{u, v, v', w} A P φ)).Exact :=
-  hS.map _
-
 end Exact
+
+section Restriction
+
+variable (A : Type u) [Semiring A] {M H K : Type*} [Group M] [TopologicalSpace M] [Group H]
+  [TopologicalSpace H] [Group K] [TopologicalSpace K]
+
+/-- For an isomorphism `e : K ≃ₜ* H` of topological groups, restriction along `π ∘ e` followed by
+restriction along `e.symm` is restriction along `π`. -/
+private noncomputable def resFunctorCompSymmIso (π : H →ₜ* M) (e : K ≃ₜ* H) :
+    resFunctor.{w} A (π.comp e.toContinuousMonoidHom) ⋙
+        resFunctor.{w} A e.symm.toContinuousMonoidHom ≅ resFunctor.{w} A π :=
+  Functor.isoWhiskerRight (resFunctorCompIso A π e.toContinuousMonoidHom).symm
+      (resFunctor A e.symm.toContinuousMonoidHom) ≪≫
+    Functor.associator _ _ _ ≪≫
+      -- Restriction along `e` and then `e.symm` cancels by the unit of `resEquiv`, which holds the
+      -- identity `e (e.symm h) = h`.
+      Functor.isoWhiskerLeft (resFunctor A π) (resEquiv A e).unitIso.symm ≪≫
+        Functor.rightUnitor _
+
+/-- The isomorphism `resFunctorCompSymmIso` is the identity on the underlying module. -/
+private theorem resFunctorCompSymmIso_hom_app_hom_hom_apply (π : H →ₜ* M) (e : K ≃ₜ* H)
+    (V : SmoothRep.{w} A M) (v : V.obj.V) :
+    ((resFunctorCompSymmIso A π e).hom.app V).hom.hom v = v :=
+  -- The associator and the unitor are identities, and the other two factors have value lemmas.
+  (resEquiv_unitIso_inv_app_hom_hom_apply e ((resFunctor A π).obj V) _).trans
+    (resFunctorCompIso_inv_app_hom_hom_apply A π e.toContinuousMonoidHom V v)
+
+end Restriction
 
 section Transitivity
 
@@ -204,10 +152,11 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {P Q : Subgroup G} {M : Type v'} [Group M] [TopologicalSpace M]
   [SeparatelyContinuousMul M] {R : Subgroup M} {L : Type*} [Group L] [TopologicalSpace L]
 
-/-- **Transitivity of unnormalised parabolic induction.** Let `φ : P →ₜ* M` be a quotient map, `R` a
-subgroup of `M` and `Q ≤ P` its preimage, with `π : Q →ₜ* R` the restriction of `φ`. For
-`ψ : R →ₜ* L`, parabolic induction from `L` to `M` through `R`, followed by parabolic induction from
-`M` to `G` through `P`, is parabolic induction from `L` to `G` through `Q`. -/
+/-- **Transitivity of unnormalised parabolic induction**, over a commutative coefficient ring. Let
+`φ : P →ₜ* M` be a quotient map, `R` a subgroup of `M` and `Q ≤ P` its preimage, with `π : Q →ₜ* R`
+the restriction of `φ`. For `ψ : R →ₜ* L`, parabolic induction from `L` to `M` through `R`, followed
+by parabolic induction from `M` to `G` through `P`, is parabolic induction from `L` to `G` through
+`Q`. -/
 noncomputable def parabolicIndCompIso (h : Q ≤ P) (φ : P →ₜ* M) (hφ : IsQuotientMap φ)
     (π : Q →ₜ* R) (hπ : ∀ q, (π q : M) = φ (Subgroup.inclusion h q))
     (hQ : ∀ p : P, φ p ∈ R → (p : G) ∈ Q) (ψ : R →ₜ* L) :
@@ -222,7 +171,11 @@ noncomputable def parabolicIndCompIso (h : Q ≤ P) (φ : P →ₜ* M) (hφ : Is
     -- Induction in stages from `Q` to `P` to `G`.
     Functor.isoWhiskerLeft (resFunctor A ψ ⋙ resFunctor A θ)
       (indCompIndIso.{u, v, max v' w} A h) ≪≫
-    Functor.isoWhiskerRight (resFunctorCompIso A ψ π) (indFunctor.{u, v, max v' w} A Q)
+    -- Restriction along `ψ`, `π ∘ e` and `e.symm` is restriction along `ψ ∘ π`.
+    Functor.isoWhiskerRight
+      (Functor.isoWhiskerLeft (resFunctor A ψ) (resFunctorCompSymmIso A π e) ≪≫
+        resFunctorCompIso A ψ π)
+      (indFunctor.{u, v, max v' w} A Q)
 
 /-- The transitivity isomorphism `parabolicIndCompIso` sends `F` to `g ↦ F(g)(1)`. -/
 theorem parabolicIndCompIso_hom_app_hom_hom_apply_val_val (h : Q ≤ P) (φ : P →ₜ* M)
@@ -237,11 +190,14 @@ theorem parabolicIndCompIso_hom_app_hom_hom_apply_val_val (h : Q ≤ P) (φ : P 
   let X := (resFunctor.{max v v' w} A ψ).obj W
   let α := (indCompResIso.{u, v, v', w} A φ hφ θ (fun s ↦ hπ (e s)) hQ).hom.app X
   let F' := ((indFunctor.{u, v, max v' w} A P).map α).hom.hom F
-  -- The last factor of the isomorphism does not change values.
-  have h₀ := (indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w}
-    ((resFunctorCompIso A ψ π).hom.app W)
+  -- The last factor of the isomorphism is induced by `γ`, which is the identity on the module `W`.
+  let γ := (resFunctorCompSymmIso A π e).hom.app X ≫ (resFunctorCompIso A ψ π).hom.app W
+  have hγ (x : W.obj.V) : γ.hom.hom x = x :=
+    (resFunctorCompIso_hom_app_hom_hom_apply A ψ π W _).trans
+      (resFunctorCompSymmIso_hom_app_hom_hom_apply A π e X x)
+  have h₀ := (indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w} γ
     (((indCompIndIso.{u, v, max v' w} A h).hom.app ((resFunctor A θ).obj X)).hom.hom F') g).trans
-      (resFunctorCompIso_hom_app_hom_hom_apply A ψ π W _)
+      (hγ _)
   -- The value at `g` is the value at `1` of the image of `F(g)` under `indCompResIso`.
   have h₁ := indCompIndIso_hom_app_hom_hom_apply_val_val.{u, v, max v' w} A h
     ((resFunctor A θ).obj X) F' g
