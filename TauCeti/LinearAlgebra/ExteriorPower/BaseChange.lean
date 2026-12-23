@@ -8,8 +8,11 @@ module
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
+public import TauCeti.LinearAlgebra.ExteriorPower.Square
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Module.Torsion.Localization
 
 /-!
 # Scalar extension of exterior powers
@@ -19,6 +22,14 @@ Mathlib's `exteriorPower.baseChangeEquiv` identifies `A ⊗[R] (⋀[R]^n M)` wit
 exterior-algebra comparison `ExteriorAlgebra.baseChangeEquiv`, and shows that it is natural
 in `M`. No flatness or freeness assumption is needed: the grading splits the inclusion of each
 exterior power into the exterior algebra before scalar extension.
+On the wedges `(1 ⊗ m₁) ∧ ⋯ ∧ (1 ⊗ mₙ)` its inverse is
+`exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul`.
+It also shows that binary antisymmetrization `⋀²M → M ⊗ M` commutes with the comparison.
+
+Over a domain `R`, extending scalars to the fraction field shows that every exterior power of an
+injective map with torsion-free exterior power of the source is injective
+(`TauCeti.exteriorPower.map_injective_of_isDomain`), extending Mathlib's
+`exteriorPower.map_injective_field`.
 
 These comparisons allow exterior powers of algebraic-group representations to be evaluated
 on arbitrary value algebras, and identify scalar extensions of their exterior lines.
@@ -100,4 +111,63 @@ theorem baseChangeEquiv_symm_map (n : ℕ) (f : M →ₗ[R] N) (x : ⋀[A]^n (A 
     LinearMap.comp_apply, subtype_baseChange_baseChangeEquiv_symm]
   exact ExteriorAlgebra.baseChangeEquiv_symm_map A f x
 
+/-- Over a domain, the `n`-th exterior power of an injective linear map `f : M → N` is injective
+when `⋀ⁿM` is torsion-free, for example when `M` is projective. Over the fraction field `K` this is
+`exteriorPower.map_injective_field`; the torsion-free module `⋀ⁿM` embeds into its scalar extension
+to `K`, and `exteriorPower.baseChangeEquiv` identifies the scalar extension of `⋀ⁿf` with
+`⋀ⁿ(K ⊗ f)`. -/
+theorem map_injective_of_isDomain [IsDomain R] {f : M →ₗ[R] N} (hf : Function.Injective f) (n : ℕ)
+    [Module.IsTorsionFree R (⋀[R]^n M)] : Function.Injective (_root_.exteriorPower.map n f) := by
+  let K := FractionRing R
+  have hfK : Function.Injective (f.baseChange K) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap f hf
+  -- The scalar extension of `⋀ⁿf` is `⋀ⁿ(K ⊗ f)` up to the base-change comparisons.
+  have hK : Function.Injective ((_root_.exteriorPower.map n f).baseChange K) := by
+    have h : ⇑((_root_.exteriorPower.map n f).baseChange K) =
+        (_root_.exteriorPower.baseChangeEquiv R N K n).symm ∘
+          _root_.exteriorPower.map n (f.baseChange K) ∘
+            _root_.exteriorPower.baseChangeEquiv R M K n := by
+      ext x
+      simp [baseChangeEquiv_symm_map]
+    rw [h]
+    exact (_root_.exteriorPower.baseChangeEquiv R N K n).symm.injective.comp
+      ((_root_.exteriorPower.map_injective_field hfK).comp
+        (_root_.exteriorPower.baseChangeEquiv R M K n).injective)
+  intro x y hxy
+  apply Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := R) (N := ⋀[R]^n M) K
+  apply hK
+  simp [hxy]
+
 end TauCeti.exteriorPower
+
+namespace exteriorPower
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The inverse of the base change comparison `S ⊗[R] ⋀ⁿ M ≃ ⋀ⁿ (S ⊗[R] M)` sends
+`(1 ⊗ m₁) ∧ ⋯ ∧ (1 ⊗ mₙ)` to `1 ⊗ (m₁ ∧ ⋯ ∧ mₙ)`. -/
+theorem baseChangeEquiv_symm_ιMulti_one_tmul (S : Type*) [CommRing S] [Algebra R S] {n : ℕ}
+    (m : Fin n → M) :
+    (baseChangeEquiv R M S n).symm (ιMulti S n fun i ↦ (1 : S) ⊗ₜ[R] m i) =
+      (1 : S) ⊗ₜ[R] ιMulti R n m := by
+  simpa only [Finset.prod_const_one] using
+    baseChangeEquiv_symm_ιMulti_tmul (R := R) (S := S) (fun _ : Fin n ↦ (1 : S)) m
+
+/-- Binary antisymmetrization commutes with extension of scalars to a commutative `R`-algebra
+`S`: through Mathlib's comparison `S ⊗[R] ⋀²M ≃ ⋀²(S ⊗[R] M)` and the distribution of `S` over
+the tensor square, it is the scalar extension of the antisymmetrization of `M`. -/
+theorem antisymmetrizeTwo_comp_baseChangeEquiv (S : Type*) [CommRing S] [Algebra R S] :
+    antisymmetrizeTwo ∘ₗ (baseChangeEquiv R M S 2).toLinearMap =
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R S M M).toLinearMap ∘ₗ
+        antisymmetrizeTwo.baseChange S := by
+  apply TensorProduct.AlgebraTensorModule.curry_injective
+  apply LinearMap.ext_ring
+  -- The codomain is named so that its instances are known before unification.
+  refine linearMap_ext_ιMulti_two (N := (S ⊗[R] M) ⊗[S] (S ⊗[R] M)) fun u w ↦ ?_
+  have h : (fun i : Fin 2 ↦ (1 : S) ⊗ₜ[R] ![u, w] i) = ![1 ⊗ₜ u, 1 ⊗ₜ w] := by
+    ext i
+    fin_cases i <;> rfl
+  simp [h, TensorProduct.tmul_sub]
+
+end exteriorPower

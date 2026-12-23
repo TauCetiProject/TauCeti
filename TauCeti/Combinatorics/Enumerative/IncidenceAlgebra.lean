@@ -43,6 +43,7 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 
 * `OrderEmbedding.mu_map` — an order embedding `f` with order-connected range satisfies
   `μ(f a, f b) = μ(a, b)`.
+* `OrderIso.mu_map_subtype` — an order isomorphism onto an order-connected subset preserves `μ`.
 * `IncidenceAlgebra.mu_subtype` — on an order-connected subset `s`, `μ_s(a, b) = μ(a, b)`.
 * `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
@@ -71,6 +72,20 @@ public section
 
 open Finset IncidenceAlgebra
 
+namespace IncidenceAlgebra
+
+section Sum
+
+variable {R α : Type*} [LE α]
+
+instance [Zero R] : IsZeroApply (IncidenceAlgebra R α) := {}
+
+instance [AddZeroClass R] : IsAddApply (IncidenceAlgebra R α) := {}
+
+end Sum
+
+end IncidenceAlgebra
+
 namespace OrderEmbedding
 
 variable {𝕜 α β : Type*} [AddCommGroup 𝕜] [One 𝕜]
@@ -96,6 +111,15 @@ theorem mu_map (f : α ↪o β) (hf : (Set.range f).OrdConnected) (a b : α) :
 @[simp]
 theorem _root_.OrderIso.mu_map (e : α ≃o β) (a b : α) : mu 𝕜 (e a) (e b) = mu 𝕜 a b :=
   e.toOrderEmbedding.mu_map (by simpa using Set.ordConnected_univ) a b
+
+/-- The Möbius function is invariant under an order isomorphism onto an order-connected subset. -/
+theorem _root_.OrderIso.mu_map_subtype {s : Set β} [s.OrdConnected] (e : α ≃o s) (a b : α) :
+    mu 𝕜 (e a : β) (e b) = mu 𝕜 a b := by
+  let f : α ↪o β := e.toOrderEmbedding.trans (OrderEmbedding.subtype _)
+  have hrange : Set.range f = s := by
+    ext x
+    exact ⟨fun ⟨y, hy⟩ => hy ▸ (e y).property, fun hx => ⟨e.symm ⟨x, hx⟩, by simp [f]⟩⟩
+  exact f.mu_map (hrange.symm ▸ ‹s.OrdConnected›) a b
 
 end OrderEmbedding
 

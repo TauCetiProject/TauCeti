@@ -86,6 +86,13 @@ def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span 
     (f : R →+* S) : ACris p ξ →+* ACris p η :=
   ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion
 
+/-- The crystalline map is the completion of the map on principal envelopes. -/
+theorem map_def (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
+    (f : R →+* S) :
+    map p hξ hη f =
+      ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion :=
+  (rfl)
+
 @[simp]
 theorem map_algebraMap (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (x : W R) :
@@ -136,6 +143,13 @@ theorem map_comp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S
 def theta (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R)) :
     ACris p ξ →+* R :=
   (θ R).augmentPeriodPDEnvelopeCompletion (theta_eq_zero_of_ker_eq p hξ) hp
+
+/-- The crystalline augmentation is the completed augmentation of the envelope along Fontaine's
+map, for any proof that `θ` kills `ξ`. -/
+theorem theta_eq_augmentPeriodPDEnvelopeCompletion (hξ : RingHom.ker (θ R) = span {ξ})
+    (hp : IsRegular (p : R)) (hξ0 : (θ R) ξ = 0) :
+    theta p hξ hp = (θ R).augmentPeriodPDEnvelopeCompletion hξ0 hp := by
+  rw [theta]
 
 @[simp]
 theorem theta_algebraMap (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R))
@@ -223,6 +237,12 @@ def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span 
     (f : R →+* S) : BCrisPlus p ξ →+* BCrisPlus p η :=
   Localization.awayNatCastMap p (ACris.map p hξ hη f)
 
+/-- The rational map is the localization of the integral crystalline map. -/
+theorem map_def (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
+    (f : R →+* S) :
+    map p hξ hη f = Localization.awayNatCastMap p (ACris.map p hξ hη f) :=
+  (rfl)
+
 @[simp]
 theorem map_algebraMap (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (x : ACris p ξ) :
@@ -241,6 +261,19 @@ theorem map_comp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S
     map p hξ hζ (g.comp f) = (map p hη hζ g).comp (map p hξ hη f) := by
   unfold map
   rw [ACris.map_comp p hξ hη hζ, Localization.awayNatCastMap_comp]
+
+variable {p} in
+/-- The rational crystalline plus map intertwines the localized Witt Frobenius. -/
+theorem map_wittFrobenius (hξ : RingHom.ker (θ R) = span {ξ})
+    (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (a : BCrisPlus p ξ) :
+    map p hξ hη f
+        (Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ)
+          a) =
+      Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt S p) η)
+        (map p hξ hη f a) := by
+  unfold map
+  apply Localization.awayNatCastMap_apply_eq_of_comp_eq
+  exact RingHom.ext (ACris.map_wittFrobenius p hξ hη f)
 
 /-- The rational crystalline plus map fixes the canonical rational scalars. -/
 @[simp]

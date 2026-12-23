@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -68,7 +68,9 @@ base change is its composite with the first pullback projection
 `Over.map g ⊣ Over.pullback g` is an isomorphism
 (`CategoryTheory.Over.isIso_mapPullbackAdj_unit_app`). Base change along `f` is bijective on
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
-at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`).
+at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`), and two
+morphisms agree after base change along `f` exactly when they agree after precomposition with this
+counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`).
 
 When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` followed by the
 forgetful functor is a left adjoint
@@ -84,7 +86,13 @@ the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i
 (`CategoryTheory.IsPullback.of_over_pullback_iso`).
 
 The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
-with the new base as the first factor.
+with the new base as the first factor. `CategoryTheory.Over.pullbackLeftMapIso` specializes
+this comparison to an isomorphism over the base.
+
+An arrow over `S` induces a natural transformation between the functors that pull back along the
+two structure maps and then map back to `Over S` (`CategoryTheory.Over.pullbackCompMapNatTrans`).
+Its components commute with the counit projections onto the original object
+(`CategoryTheory.Over.pullbackCompMapNatTrans_counit`).
 -/
 
 public section
@@ -98,6 +106,36 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+section PullbackCompMap
+
+variable [HasPullbacks C] {S X Y : C} {r : X ⟶ S} {s : Y ⟶ S}
+
+/-- A map over `S` induces a map between base changes, viewed again in `Over S`. -/
+noncomputable def pullbackCompMapNatTrans (f : X ⟶ Y) (h : f ≫ s = r) :
+    Over.pullback r ⋙ Over.map r ⟶ Over.pullback s ⋙ Over.map s where
+  app U := Over.homMk (pullback.map U.hom r U.hom s (𝟙 _) f (𝟙 _)
+    (by simp) (by simpa using h.symm)) (by simp [Category.assoc, h])
+  naturality _ _ g := by
+    ext
+    apply pullback.hom_ext <;> simp [Category.assoc]
+
+/-- On underlying objects, the comparison is the pullback map over the unchanged factor. -/
+@[simp]
+lemma pullbackCompMapNatTrans_app_left (f : X ⟶ Y) (h : f ≫ s = r) (U : Over S) :
+    ((pullbackCompMapNatTrans f h).app U).left =
+      pullback.map U.hom r U.hom s (𝟙 _) f (𝟙 _) (by simp) (by simpa using h.symm) :=
+  by simp [pullbackCompMapNatTrans]
+
+/-- The comparison between base changes commutes with projection onto the original object. -/
+@[reassoc (attr := simp↓)]
+lemma pullbackCompMapNatTrans_counit (f : X ⟶ Y) (h : f ≫ s = r) (U : Over S) :
+    (pullbackCompMapNatTrans f h).app U ≫ (Over.mapPullbackAdj s).counit.app U =
+      (Over.mapPullbackAdj r).counit.app U := by
+  ext
+  simp
+
+end PullbackCompMap
 
 section MonoidalClosed
 
@@ -166,6 +204,13 @@ theorem pullbackMapIso_inv_right :
   simp only [pullbackMapIso, Arrow.isoMk_inv_right]
 
 end
+
+/-- The map on underlying objects of slice base change is the corresponding pullback map. -/
+theorem pullback_map_left_eq_pullback_map {S T : C} (t : T ⟶ S) [HasPullbacksAlong t]
+    {X Y : Over S} (f : X ⟶ Y) :
+    ((Over.pullback t).map f).left =
+      pullback.map X.hom t Y.hom t f.left (𝟙 T) (𝟙 S) (by simp) (by simp) := by
+  apply pullback.hom_ext <;> simp [Over.pullback_map_left]
 
 section LeftOrdered
 
@@ -250,6 +295,58 @@ theorem pullbackRightPullbackFstIso_inv_naturality
     pullbackRightPullbackFstIso_hom_naturality X.hom Y.hom g p h.left h.w
 
 end LeftOrdered
+
+section RightIso
+
+variable {S : C} {Y Z : Over S} (e : Y ≅ Z) (T : Over S)
+  [HasPullback T.hom Y.hom] [HasPullback T.hom Z.hom]
+
+/-- An isomorphism in the over category induces an isomorphism between pullbacks with a
+fixed first leg. -/
+noncomputable def pullbackLeftMapIso :
+    Limits.pullback T.hom Y.hom ≅ Limits.pullback T.hom Z.hom := by
+  letI : IsIso (pullbackLeftMap T.hom e.hom) := by
+    rw [pullbackLeftMap_def]
+    infer_instance
+  exact asIso (pullbackLeftMap T.hom e.hom)
+
+/-- The forward comparison preserves the first pullback projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_hom_fst :
+    (pullbackLeftMapIso e T).hom ≫ pullback.fst T.hom Z.hom = pullback.fst T.hom Y.hom := by
+  simp [pullbackLeftMapIso]
+
+/-- The second projection of the forward comparison uses the given isomorphism. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_hom_snd :
+    (pullbackLeftMapIso e T).hom ≫ pullback.snd T.hom Z.hom =
+      pullback.snd T.hom Y.hom ≫ e.hom.left := by
+  simp [pullbackLeftMapIso]
+
+/-- The inverse comparison preserves the first pullback projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_inv_fst :
+    (pullbackLeftMapIso e T).inv ≫ pullback.fst T.hom Y.hom = pullback.fst T.hom Z.hom := by
+  rw [Iso.inv_comp_eq, pullbackLeftMapIso_hom_fst]
+
+/-- The second projection of the inverse comparison uses the inverse isomorphism. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMapIso_inv_snd :
+    (pullbackLeftMapIso e T).inv ≫ pullback.snd T.hom Y.hom =
+      pullback.snd T.hom Z.hom ≫ e.inv.left := by
+  rw [Iso.inv_comp_eq, pullbackLeftMapIso_hom_snd_assoc, ← Over.comp_left]
+  simp
+
+omit [HasPullback T.hom Y.hom] [HasPullback T.hom Z.hom] in
+/-- The comparison induced by an isomorphism of the second legs is natural in the first leg. -/
+@[reassoc]
+theorem pullbackLeftMapIso_hom_naturality [HasPullbacksAlong Y.hom] [HasPullbacksAlong Z.hom]
+    {T' : Over S} (f : T' ⟶ T) :
+    (pullbackLeftMapIso e T').hom ≫ ((Over.pullback Z.hom).map f).left =
+      ((Over.pullback Y.hom).map f).left ≫ (pullbackLeftMapIso e T).hom := by
+  apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+
+end RightIso
 
 section Coherence
 
@@ -543,6 +640,17 @@ theorem bijective_pullback_map_iff_bijective_counit_comp {X Y : C} (f : X ⟶ Y)
     rw [Function.comp_apply, Adjunction.homEquiv_counit]
     exact ((mapPullbackAdj f).counit.naturality u).symm
   rw [key, (Equiv.bijective _).of_comp_iff']
+
+/-- Two morphisms `A ⟶ B` agree after base change along `f` exactly when they agree after
+precomposition with the counit `(Over.map f).obj ((Over.pullback f).obj A) ⟶ A` of
+`Over.map f ⊣ Over.pullback f`. -/
+theorem pullback_map_eq_map_iff_counit_comp_eq {X Y : C} (f : X ⟶ Y) [HasPullbacksAlong f]
+    {A B : Over Y} (u v : A ⟶ B) :
+    (pullback f).map u = (pullback f).map v ↔
+      (mapPullbackAdj f).counit.app A ≫ u = (mapPullbackAdj f).counit.app A ≫ v := by
+  -- Both sides are the transposes of the two base changes under the adjunction bijection.
+  rw [← ((mapPullbackAdj f).homEquiv _ _).symm.injective.eq_iff, Adjunction.homEquiv_counit,
+    Adjunction.homEquiv_counit, Adjunction.counit_naturality, Adjunction.counit_naturality]
 
 section HasBinaryProducts
 

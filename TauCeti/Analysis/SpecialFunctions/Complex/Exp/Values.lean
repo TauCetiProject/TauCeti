@@ -30,6 +30,7 @@ Weber's equation and its oscillatory form.
   `exp (±π i / 3) = 1/2 ± (√3/2) i`;
 * `Complex.exp_pi_mul_I_div_six`, `Complex.exp_neg_pi_mul_I_div_six`:
   `exp (±π i / 6) = √3/2 ± i/2`;
+* `Complex.exp_pi_mul_I_div_six_pow_four`: `exp (π i / 6) ^ 4 = exp (2 π i / 3)`;
 * `Complex.exp_pi_mul_I_div_six_eq_I_mul_exp_neg_pi_mul_I_div_three`:
   `exp (π i / 6) = i exp (-π i / 3)`;
 * `Complex.neg_exp_two_pi_mul_I_div_three`, `Complex.neg_exp_neg_two_pi_mul_I_div_three`:
@@ -47,6 +48,8 @@ Weber's equation and its oscillatory form.
   = cos ((2k − 1) π / 3)`;
 * `Complex.half_exp_mul_exp_add_add_half_exp_mul_exp_add`: the same weights combine
   `exp (a + w exp (∓2 π i / 3))` into `−exp (a − w / 2) cos (√3 w / 2 + 2 π / 3)`.
+* `Complex.exp_two_pi_mul_I_mul_natCast_div_two`: `exp (2 π i (a / 2)) = (-1) ^ a` for natural
+  `a`.
 -/
 
 public section
@@ -140,6 +143,13 @@ theorem exp_neg_pi_mul_I_div_six : cexp (-(π * I / 6)) = √3 / 2 - 1 / 2 * I :
   rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_div_six, Real.sin_pi_div_six] at h
   convert h using 2 <;> push_cast <;> ring
 
+/-- `(e^{πi/6})⁴ = e^{2πi/3}`. -/
+theorem exp_pi_mul_I_div_six_pow_four : cexp (π * I / 6) ^ 4 = cexp (2 * π * I / 3) := by
+  rw [← exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
+
 /-- `e^{πi/6} = i e^{−πi/3}`. -/
 theorem exp_pi_mul_I_div_six_eq_I_mul_exp_neg_pi_mul_I_div_three :
     cexp (π * I / 6) = I * cexp (-(π * I / 3)) := by
@@ -231,5 +241,13 @@ theorem half_exp_mul_exp_add_add_half_exp_mul_exp_add (a w : ℂ) :
         rw [cos, exp_add, exp_add]
         ring
     _ = _ := by rw [hcos, mul_neg]
+
+/-- At half-integer multiples of `2 π i` the exponential is a sign:
+`exp (2 π i (a / 2)) = (-1) ^ a` for a natural number `a`. -/
+theorem exp_two_pi_mul_I_mul_natCast_div_two (a : ℕ) :
+    cexp (2 * π * I * (a / 2)) = (-1) ^ a := by
+  rw [← exp_pi_mul_I, ← exp_natCast_mul]
+  congr 1
+  ring
 
 end Complex

@@ -44,12 +44,9 @@ The crossings of the three kinds are compatible with these labels because every 
 is. As for every region system, the identification of the labels with the complementary regions
 of actual curves is geometric and is not formalized here.
 
-The domains below are the combinatorial inputs of the triangle map `x ⊗ Θ ↦ x'`:
+The domains below are combinatorial inputs of the triangle map `x ⊗ Θ ↦ x'`; the small triangles
+from `x ⊗ Θ` to `x'` are in `TauCeti.LowDimTopology.Heegaard.Triple.PushOff.SmallTriangle`.
 
-* **The small triangles.** When the generator `x` of `(α, β)` passes through every chosen point
-  `pⱼ`, the sum of the pieces starting at its points is a triangle domain with corners `x`, `Θ`
-  and the generator `x'` of `(α, γ)` at the copies of the points of `x`
-  (`TauCeti.HeegaardRegionSystem.isTriangleDomain_pushOffTriple_pushOffSmallTriangle`).
 * **The two bigons.** The bigon `Sum.inr (Sum.inr (j, 0))` and the thin region to the right of
   `βⱼ`, the sum of all the other pieces along `βⱼ`, are both domains of `(β, γ)` from every
   generator through `θⱼ⁰` to the generator through `θⱼ¹` with the same other points
@@ -74,13 +71,11 @@ In the namespace `TauCeti.HeegaardRegionSystem`:
   families of curves.
 * `pushOffTriple`: the incidence data of the triple.
 * `pushOffTheta`: the generators of `(β, γ)`, one for each choice of `θⱼ⁰` or `θⱼ¹` on every curve.
-* `pushOffSmallTriangle`, `pushOffBigon`, `pushOffStrip`: the small triangles and the two bigons.
+* `pushOffBigon`, `pushOffStrip`: the two bigons.
 
 ## Main results
 
 * `pushOffTheta_bijective`: the generators of `(β, γ)` are exactly the `2ⁿ` choices of points.
-* `isTriangleDomain_pushOffTriple_pushOffSmallTriangle`: the small triangle of a generator through
-  the chosen points is a triangle domain with corners `x`, `Θ`, `x'`.
 * `isBetaGammaDomainBetween_pushOffBigon` and `isBetaGammaDomainBetween_pushOffStrip`: the two
   bigons from `θⱼ⁰` to `θⱼ¹`.
 * `pushOffStrip_sub_pushOffBigon_mem_betaGammaPeriodicDomains`: their difference is periodic.
@@ -649,6 +644,101 @@ theorem pushOffTriple_alphaGamma :
     (H.pushOffTriple p hp).alphaGamma = H.toHeegaardIntersectionSystem :=
   (rfl)
 
+/-- The generators of the diagram `(α, β)` of the push-off triple are those of `H`. -/
+def pushOffAlphaBetaGeneratorEquiv : (H.pushOffTriple p hp).alphaBeta.Generator ≃ H.Generator :=
+  Equiv.refl _
+
+/-- A generator of the diagram `(α, β)` of the push-off triple has the points it has as a
+generator of `H`. -/
+theorem point_pushOffAlphaBetaGeneratorEquiv (x : (H.pushOffTriple p hp).alphaBeta.Generator)
+    (i : Fin n) : H.point (pushOffAlphaBetaGeneratorEquiv x) i =
+      (H.pushOffTriple p hp).alphaBeta.point x i :=
+  (rfl)
+
+/-- A generator of `H`, as a generator of the diagram `(α, β)` of the push-off triple, has the
+points it has in `H`. -/
+theorem point_pushOffAlphaBetaGeneratorEquiv_symm (g : H.Generator) (i : Fin n) :
+    (H.pushOffTriple p hp).alphaBeta.point (pushOffAlphaBetaGeneratorEquiv.symm g) i =
+      H.point g i :=
+  (rfl)
+
+/-- The simp-normal form of `point_pushOffAlphaBetaGeneratorEquiv`, in which `point` is unfolded
+by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
+@[simp]
+theorem coe_pushOffAlphaBetaGeneratorEquiv_snd (x : (H.pushOffTriple p hp).alphaBeta.Generator)
+    (i : Fin n) : ((pushOffAlphaBetaGeneratorEquiv x).2 i : Point) = x.2 i :=
+  (rfl)
+
+/-- The simp-normal form of `point_pushOffAlphaBetaGeneratorEquiv_symm`, in which `point` is
+unfolded by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
+@[simp]
+theorem coe_pushOffAlphaBetaGeneratorEquiv_symm_snd (g : H.Generator) (i : Fin n) :
+    ((pushOffAlphaBetaGeneratorEquiv.symm g : (H.pushOffTriple p hp).alphaBeta.Generator).2 i :
+      Point) = g.2 i :=
+  (rfl)
+
+/-- A generator of the diagram `(α, β)` of the push-off triple has the `0`-chain it has as a
+generator of `H`. -/
+@[simp]
+theorem generatorChain_pushOffAlphaBetaGeneratorEquiv
+    (x : (H.pushOffTriple p hp).alphaBeta.Generator) :
+    H.generatorChain (pushOffAlphaBetaGeneratorEquiv x) =
+      (H.pushOffTriple p hp).alphaBeta.generatorChain x :=
+  (rfl)
+
+/-- The generators of the diagram `(α, γ)` of the push-off triple are those of `H`: the generator
+`x'` at the copies of the points of a generator `x` of `H` is `x` itself. -/
+def pushOffAlphaGammaGeneratorEquiv :
+    (H.pushOffTriple p hp).alphaGamma.Generator ≃ H.Generator :=
+  Equiv.refl _
+
+/-- A generator of the diagram `(α, γ)` of the push-off triple has the points it has as a
+generator of `H`, read at their copies. -/
+theorem point_pushOffAlphaGammaGeneratorEquiv (w : (H.pushOffTriple p hp).alphaGamma.Generator)
+    (i : Fin n) : H.point (pushOffAlphaGammaGeneratorEquiv w) i =
+      (H.pushOffTriple p hp).alphaGamma.point w i :=
+  (rfl)
+
+/-- A generator of `H`, as a generator of the diagram `(α, γ)` of the push-off triple, has the
+copies of the points it has in `H`. -/
+theorem point_pushOffAlphaGammaGeneratorEquiv_symm (g : H.Generator) (i : Fin n) :
+    (H.pushOffTriple p hp).alphaGamma.point (pushOffAlphaGammaGeneratorEquiv.symm g) i =
+      H.point g i :=
+  (rfl)
+
+/-- The copy `x'` of a generator `x` of `(α, β)` of the push-off triple, as a generator of
+`(α, γ)`, has the copies of the points of `x`. -/
+theorem point_pushOffAlphaGammaGeneratorEquiv_symm_pushOffAlphaBetaGeneratorEquiv
+    (x : (H.pushOffTriple p hp).alphaBeta.Generator) :
+    (H.pushOffTriple p hp).alphaGamma.point
+        (pushOffAlphaGammaGeneratorEquiv.symm (pushOffAlphaBetaGeneratorEquiv x)) =
+      (H.pushOffTriple p hp).alphaBeta.point x :=
+  (rfl)
+
+/-- The simp-normal form of `point_pushOffAlphaGammaGeneratorEquiv`, in which `point` is unfolded
+by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
+@[simp]
+theorem coe_pushOffAlphaGammaGeneratorEquiv_snd (w : (H.pushOffTriple p hp).alphaGamma.Generator)
+    (i : Fin n) : ((pushOffAlphaGammaGeneratorEquiv w).2 i : Point) = w.2 i :=
+  (rfl)
+
+/-- The simp-normal form of `point_pushOffAlphaGammaGeneratorEquiv_symm`, in which `point` is
+unfolded by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
+@[simp]
+theorem coe_pushOffAlphaGammaGeneratorEquiv_symm_snd (g : H.Generator) (i : Fin n) :
+    ((pushOffAlphaGammaGeneratorEquiv.symm g : (H.pushOffTriple p hp).alphaGamma.Generator).2 i :
+      Point) = g.2 i :=
+  (rfl)
+
+/-- A generator of the diagram `(α, γ)` of the push-off triple has the `0`-chain it has as a
+generator of `H`. -/
+@[simp]
+theorem generatorChain_pushOffAlphaGammaGeneratorEquiv
+    (w : (H.pushOffTriple p hp).alphaGamma.Generator) :
+    H.generatorChain (pushOffAlphaGammaGeneratorEquiv w) =
+      (H.pushOffTriple p hp).alphaGamma.generatorChain w :=
+  (rfl)
+
 @[simp]
 theorem pushOffTriple_alphaBeta_alpha (q : Point) :
     (H.pushOffTriple p hp).alphaBeta.alpha q = H.alpha q :=
@@ -886,99 +976,11 @@ theorem pushOffTheta_bijective : Function.Bijective (H.pushOffTheta p hp) := by
 
 end Theta
 
-/-! ### The small triangles and the bigons -/
+/-! ### The bigons -/
 
 section Domains
 
 variable {H} {p : Fin n → Point} {hp : ∀ j, H.beta (p j) = j}
-
-/-- The small triangle of a generator `x` of the diagram `(α, β)` of the push-off triple: the sum
-of the pieces of the thin region between `β` and `γ` starting at the points of `x`. When `x` passes
-through the chosen points, it is the domain of the small triangle with corners `x`, `Θ` and the
-copy `x'` of `x`. -/
-noncomputable def pushOffSmallTriangle (x : (H.pushOffTriple p hp).alphaBeta.Generator) :
-    Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ :=
-  Sum.elim 0 (Sum.elim ((H.pushOffTriple p hp).alphaBeta.generatorChain x) 0)
-
-@[simp]
-theorem pushOffSmallTriangle_inl (x : (H.pushOffTriple p hp).alphaBeta.Generator) (r : Region) :
-    H.pushOffSmallTriangle x (.inl r) = 0 :=
-  (rfl)
-
-@[simp]
-theorem pushOffSmallTriangle_inr_inl (x : (H.pushOffTriple p hp).alphaBeta.Generator)
-    (q : Point) :
-    H.pushOffSmallTriangle x (.inr (.inl q)) =
-      (H.pushOffTriple p hp).alphaBeta.generatorChain x q :=
-  (rfl)
-
-@[simp]
-theorem pushOffSmallTriangle_inr_inr (x : (H.pushOffTriple p hp).alphaBeta.Generator)
-    (y : Fin n × Fin 2) : H.pushOffSmallTriangle x (.inr (.inr y)) = 0 :=
-  (rfl)
-
-/-- The `α`-part of the boundary of a domain carried by the pieces of the thin region and vanishing
-on the pieces ending at the points of `α ∩ β`: along every `α`-arc it runs from each point `q` to
-its copy `q'` with the multiplicity of the piece starting at `q`. -/
-private theorem pushOffTriple_alphaArcBoundary_alphaBoundary
-    {D : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ} (hinl : ∀ r, D (.inl r) = 0)
-    (hprev : ∀ q, D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) = 0) :
-    (H.pushOffTriple p hp).alphaArcBoundary ((H.pushOffTriple p hp).alphaBoundary D) =
-      Sum.elim (fun q => -D (.inr (.inl q))) fun q => D (.inr (.inl q)) := by
-  funext y
-  obtain ⟨q, rfl | rfl⟩ := H.exists_eq_pushOffAlphaFirst_or_eq_pushOffAlphaSecond y <;>
-    by_cases hq : H.IsPositiveCrossing q <;>
-    simp [pushOffTriple_alphaLeft_pushOffAlphaFirst_of_isPositiveCrossing,
-      pushOffTriple_alphaRight_pushOffAlphaFirst_of_isPositiveCrossing,
-      pushOffTriple_alphaLeft_pushOffAlphaFirst_of_not_isPositiveCrossing,
-      pushOffTriple_alphaRight_pushOffAlphaFirst_of_not_isPositiveCrossing, hq, hprev, hinl] <;>
-    simp [pushOffAlphaFirst, pushOffAlphaSecond, hq]
-
-/-- **The small triangles of the push-off triple.** Let `x` be a generator of `(α, β)` passing
-through the chosen point `p j` of every `β`-curve, and `x'` the generator of `(α, γ)` at the copies
-of its points. Then the small triangle of `x` is a triangle domain with corners `x`, the top
-generator `Θ` of `(β, γ)` and `x'`. -/
-theorem isTriangleDomain_pushOffTriple_pushOffSmallTriangle
-    (x : (H.pushOffTriple p hp).alphaBeta.Generator)
-    (x' : (H.pushOffTriple p hp).alphaGamma.Generator)
-    (hx' : (H.pushOffTriple p hp).alphaGamma.point x' = (H.pushOffTriple p hp).alphaBeta.point x)
-    (hx : (H.pushOffTriple p hp).alphaBeta.betaPoint x = p) :
-    (H.pushOffTriple p hp).IsTriangleDomain x (H.pushOffTheta p hp 0) x'
-      (H.pushOffSmallTriangle x) := by
-  classical
-  have hgc (q : Point) :
-      (H.pushOffTriple p hp).alphaBeta.generatorChain x q = if p (H.beta q) = q then 1 else 0 := by
-    rw [HeegaardIntersectionSystem.generatorChain_apply,
-      HeegaardIntersectionSystem.point_alpha_eq_iff_betaPoint_beta_eq, hx,
-      pushOffTriple_alphaBeta_beta]
-  have hgc' (q : Point) : (H.pushOffTriple p hp).alphaGamma.generatorChain x' q =
-      (H.pushOffTriple p hp).alphaBeta.generatorChain x q := by
-    simp only [HeegaardIntersectionSystem.generatorChain_apply, hx', pushOffTriple_alphaGamma_alpha,
-      pushOffTriple_alphaBeta_alpha]
-  have hpj (j : Fin n) : (H.pushOffTriple p hp).alphaBeta.generatorChain x (p j) = 1 := by
-    rw [hgc, hp]
-    simp
-  -- The piece ending at a point of `α ∩ β` does not start at a point of `x`.
-  have hprev (q : Point) :
-      H.pushOffSmallTriangle x (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) = 0 := by
-    rcases pushOffBetaNext_symm_inl_eq_or hp q with ⟨h, hne⟩ | ⟨h, -⟩
-    · rw [h, pushOffSmallTriangle_inr_inl, hgc, H.beta_betaNext_symm]
-      simp [hne]
-    · rw [h, pushOffSmallTriangle_inr_inr]
-  refine HeegaardTripleRegionSystem.isTriangleDomain_iff.2
-    ⟨funext fun y => ?_, funext fun y => ?_, funext fun y => ?_⟩
-  · rw [pushOffTriple_alphaArcBoundary_alphaBoundary (fun r => rfl) hprev]
-    rcases y with q | q <;> simp [hgc', -HeegaardIntersectionSystem.generatorChain_apply]
-  · rcases y with q | ⟨j, k⟩
-    · simp [hprev]
-    · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
-        simp [-HeegaardIntersectionSystem.generatorChain_apply, hpj,
-          generatorChain_pushOffTheta]
-  · rcases y with ⟨j, k⟩ | q
-    · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
-        simp [-HeegaardIntersectionSystem.generatorChain_apply, hpj,
-          generatorChain_pushOffTheta]
-    · simp [hprev, hgc', -HeegaardIntersectionSystem.generatorChain_apply]
 
 variable (Point Region) in
 /-- The bigon of the push-off triple between `βⱼ` and the finger of `γⱼ`: the piece starting at

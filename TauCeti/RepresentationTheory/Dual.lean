@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Invariants of the dual representation
@@ -239,34 +240,40 @@ variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V) {p : V →ₗ[k] V} (hp : LinearMap.IsProj ρ.invariants p)
   (hact : ∀ g v, p (ρ g v) = p v) (hdual : ∀ ψ ∈ ρ.dual.invariants, ∀ v, ψ (p v) = ψ v)
 
+include hact hdual in
+/-- The invariant functionals are those that precomposition with the projection fixes. Every
+invariant functional is fixed by `hdual`. A fixed functional is invariant by `hact`. -/
+private theorem _root_.Representation.invariants_dual_eq_fixedSubmodule :
+    ρ.dual.invariants = (LinearMap.lcomp k k p).fixedSubmodule := by
+  ext ψ
+  rw [LinearMap.mem_fixedSubmodule_iff]
+  refine ⟨fun hψ ↦ LinearMap.ext (hdual ψ hψ), fun h ↦ mem_invariants_dual_iff.2 fun g v ↦ ?_⟩
+  have hv (w : V) : ψ (p w) = ψ w := LinearMap.congr_fun h w
+  rw [← hv, hact, hv]
+
 /-- Restriction identifies invariant functionals with the dual of the fixed space given a
 projection onto the fixed space that is unchanged by precomposition with the action and leaves
 every invariant functional unchanged under precomposition. The inverse extends a functional
 by precomposing with the projection. -/
 noncomputable def _root_.Representation.dualInvariantsEquivOfProjection :
-    ρ.dual.invariants ≃ₗ[k] Module.Dual k ρ.invariants where
-  toFun ψ := ρ.invariants.dualRestrict ψ.val
-  invFun χ := ⟨χ.comp hp.codRestrict, mem_invariants_dual_iff.2 fun g v ↦
-    congrArg χ (Subtype.ext (hact g v))⟩
-  left_inv ψ := Subtype.ext <| LinearMap.ext fun v ↦ hdual ψ.val ψ.property v
-  right_inv χ := LinearMap.ext fun v ↦ congrArg χ (hp.codRestrict_apply_cod v)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    ρ.dual.invariants ≃ₗ[k] Module.Dual k ρ.invariants :=
+  (LinearEquiv.ofEq _ _ (ρ.invariants_dual_eq_fixedSubmodule hact hdual)).trans
+    hp.fixedSubmoduleLcompEquiv
 
 /-- The projection equivalence restricts an invariant functional to the fixed space. -/
 @[simp]
 theorem _root_.Representation.dualInvariantsEquivOfProjection_apply (ψ : ρ.dual.invariants)
     (v : ρ.invariants) :
-    ρ.dualInvariantsEquivOfProjection hp hact hdual ψ v = ψ.val v :=
-  (rfl)
+    ρ.dualInvariantsEquivOfProjection hp hact hdual ψ v = ψ.val v := by
+  simp [Representation.dualInvariantsEquivOfProjection]
 
 /-- The inverse projection equivalence extends a functional by precomposing with the
 projection onto the fixed space. -/
 @[simp]
 theorem _root_.Representation.dualInvariantsEquivOfProjection_symm_apply
     (χ : Module.Dual k ρ.invariants) (v : V) :
-    ((ρ.dualInvariantsEquivOfProjection hp hact hdual).symm χ).val v = χ (hp.codRestrict v) :=
-  (rfl)
+    ((ρ.dualInvariantsEquivOfProjection hp hact hdual).symm χ).val v = χ (hp.codRestrict v) := by
+  simp [Representation.dualInvariantsEquivOfProjection]
 
 end Projection
 

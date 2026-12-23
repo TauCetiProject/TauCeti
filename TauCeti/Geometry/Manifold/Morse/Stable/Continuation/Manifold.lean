@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
+import TauCeti.Geometry.Manifold.Morse.PseudoGradient.DimensionZero
 import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold
 import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
 import TauCeti.Geometry.Manifold.TangentCone.Preimage
@@ -34,7 +35,12 @@ space of `W^s_{X₁}(b)` at `φ y`, spans the tangent space of `M'`. For `M' = M
 identity this is the Morse–Smale condition for the pair
 (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_id_iff`), and for a diffeomorphism `σ` it is the
 Morse–Smale condition for the pair `(X₀, σ^* X₁)` on `M`
-(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_diffeomorph_iff`).
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_diffeomorph_iff`). Out of a manifold modelled
+on a zero-dimensional space, `φ` is Morse–Smale exactly when it sends every point into the stable
+manifold of a critical point of index `0`
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_iff_of_subsingleton`), as a map onto critical
+points of index `0` does
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_of_subsingleton_of_forall_mem_criticalPoints`).
 
 For a Morse–Smale map of class `C¹`, the following hold:
 
@@ -101,6 +107,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmaleMap`: the Morse–Smale condition for a map, with `isMorseSmaleMap_iff`, the case
   of the identity `isMorseSmaleMap_id_iff` and of a diffeomorphism
   `isMorseSmaleMap_diffeomorph_iff`.
+* `isMorseSmaleMap_iff_of_subsingleton` and
+  `isMorseSmaleMap_of_subsingleton_of_forall_mem_criticalPoints`: maps out of a zero-dimensional
+  manifold.
 * `IsMorseSmaleMap.exists_isSliceChart_unstableSet_inter_preimage_stableSet`: slice charts.
 * `IsMorseSmaleMap.span_mtangentConeAt_unstableSet_inter_preimage_stableSet` and, in the same
   namespace,
@@ -117,6 +126,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsParametrizedMorseSmalePair.isParametrizedMorseSmaleMap` and
   `IsParametrizedMorseSmaleMap.isParametrizedMorseSmalePair`: a Morse–Smale family of pairs is a
   Morse–Smale homotopy, and conversely when the ends are Morse–Smale maps.
+* `HasTransverseEdges.isMorseSmaleMap`: the edges of a family with transverse edges are
+  Morse–Smale maps.
 * `IsParametrizedMorseSmaleMap.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmaleMap.Ioo_prod_unstableSet_inter_preimage_stableSet_eq_empty`: the index
   rises by at most one.
@@ -220,6 +231,54 @@ theorem isMorseSmaleMap_diffeomorph_iff {N : Type*} [TopologicalSpace N] [Charte
   rw [isMorseSmaleMap_iff, isMorseSmalePair_mpullback_iff hY]
   exact forall₃_congr fun a b y ↦ imp_congr_right fun _ ↦
     σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y
+
+section Subsingleton
+
+variable [Subsingleton E]
+
+/-- **Morse–Smale maps out of a zero-dimensional manifold.** Let `M` be modelled on a
+zero-dimensional space, `X₀` a pseudo-gradient on `M` adapted to `f₀` and `X₁` one on `M'` adapted
+to `f₁`. A map `φ : M → M'` is Morse–Smale for `(X₀, X₁)` exactly when every critical point `b` of
+`f₁` whose stable manifold contains a point `φ y` has index `0`: since the tangent spaces of `M`
+are zero, transversality asks the tangent space of `W^s_{X₁}(b)`, of dimension `n - ind b`, to be
+all of the tangent space of `M'`. -/
+theorem isMorseSmaleMap_iff_of_subsingleton (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) :
+    IsMorseSmaleMap hX₀ hX₁ φ ↔
+      ∀ (y : M) (b : M'), φ y ∈ hX₁.flow.stableSet b → manifoldMorseIndex 𝓘(ℝ, E') f₁ b = 0 := by
+  -- The tangent space of `W^s_{X₁}(b)` at `φ y` is everything exactly when `ind b = 0`.
+  have hspan {y : M} {b : M'} (hy : φ y ∈ hX₁.flow.stableSet b) :
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (φ y)) = ⊤ ↔
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ b = 0 := by
+    have hn := hX₁.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hy
+    refine ⟨fun h ↦ ?_, fun h ↦ Submodule.eq_top_of_finrank_eq (by omega)⟩
+    rw [h, finrank_top] at hn
+    -- The tangent space of `M'` at `φ y` is the model space `E'`.
+    change Module.finrank ℝ E' + _ = Module.finrank ℝ E' at hn
+    omega
+  rw [isMorseSmaleMap_iff]
+  refine ⟨fun h y b hy ↦ (hspan hy).1 (top_unique ?_), fun h a b y hy ↦ ?_⟩
+  · rw [← h ⟨(hX₀.unstableSet_flow_of_subsingleton y).symm ▸ mem_singleton y, hy⟩]
+    refine sup_le (fun z hz ↦ ?_) le_rfl
+    -- The image of the zero tangent space of `M` is zero.
+    obtain ⟨v, -, rfl⟩ := Submodule.mem_map.1 hz
+    rw [show v = 0 from Subsingleton.elim (α := E) v 0]
+    exact (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).map_zero ▸ zero_mem _
+  · rw [(hspan hy.2).2 (h y b hy.2), sup_top_eq]
+
+/-- **The inclusion of minima is Morse–Smale.** Let `M` be modelled on a zero-dimensional space. A
+map `φ : M → M'` sending every point to a critical point of index `0` of `f₁`, such as the
+inclusion of a minimum of `f₁`, is Morse–Smale for every pseudo-gradient `X₀` on `M` and every
+pseudo-gradient `X₁` adapted to `f₁`: a critical point lies only on its own stable manifold. -/
+theorem isMorseSmaleMap_of_subsingleton_of_forall_mem_criticalPoints
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hφ : ∀ y, φ y ∈ criticalPoints 𝓘(ℝ, E') f₁)
+    (hind : ∀ y, manifoldMorseIndex 𝓘(ℝ, E') f₁ (φ y) = 0) : IsMorseSmaleMap hX₀ hX₁ φ :=
+  (isMorseSmaleMap_iff_of_subsingleton hX₀ hX₁).2 fun y _ hy ↦
+    hX₁.eq_of_mem_stableSet_of_mfderiv_eq_zero
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 (hφ y)) hy ▸ hind y
+
+end Subsingleton
 
 namespace IsMorseSmaleMap
 
@@ -418,6 +477,23 @@ theorem IsParametrizedMorseSmalePair.isParametrizedMorseSmaleMap
     (h : IsParametrizedMorseSmalePair hX₀ hX₁ Ψ) : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ :=
   fun _ _ _ hz ↦ h.map_sup_span_mtangentConeAt_eq_top
     (mem_parametrizedPairSlice.2 ⟨Ioo_subset_Icc_self hz.1.1, hz.1.2, hz.2⟩)
+
+/-- **The edges of a family with transverse edges are Morse–Smale maps.** If `Ψ` has transverse
+edges and `(λ, y) ↦ Ψ λ y` is differentiable over the edge `λ = l`, for `l = 0` or `l = 1`, then
+`Ψ l` is a Morse–Smale map: on the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of
+`Ψ l`. -/
+theorem HasTransverseEdges.isMorseSmaleMap {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h : HasTransverseEdges hX₀ hX₁ Ψ) {l : ℝ}
+    (hl : l = 0 ∨ l = 1)
+    (hΨ : ∀ y, MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) (l, y)) :
+    IsMorseSmaleMap hX₀ hX₁ (Ψ l) := by
+  intro a b y hy
+  refine eq_top_iff.2 ((h.map_sup_span_mtangentConeAt_eq_top
+    (mem_parametrizedPairSlice_of_edge hl hy) hl).symm.le.trans (sup_le_sup_right ?_ _))
+  -- On the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of `Ψ l`.
+  rintro _ ⟨⟨μ, v⟩, hv, rfl⟩
+  obtain rfl : μ = 0 := (Submodule.mem_bot ℝ).1 (Submodule.mem_prod.1 hv).1
+  exact ⟨v, (Submodule.mem_prod.1 hv).2, ((hΨ y).mfderiv_uncurry_apply_zero_mk v).symm⟩
 
 namespace IsParametrizedMorseSmaleMap
 

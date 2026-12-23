@@ -37,8 +37,9 @@ inequality, in `TauCeti.Analysis.Fourier.HausdorffYoung`.
 The file also records the Fourier transform of an `L²` derivative: if the tempered distribution
 `f` has a Fourier transform `v ∈ L^q`, `1 ≤ q`, and the derivative `∂_m f` is an `L²` function
 `d`, then `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere; the reflection formula
-`𝓕⁻ f(ξ) = 𝓕 f(-ξ)` for `f ∈ L²`; and the Fourier transform of an `L²` dilation: the `L²` Fourier
-transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
+`𝓕⁻ f(ξ) = 𝓕 f(-ξ)` for `f ∈ L²`, with its consequence `𝓕 (𝓕 f)(ξ) = f(-ξ)`; and the Fourier
+transform of an `L²` dilation: the `L²` Fourier transform turns the normalized dilation `D_r` into
+`D_{r⁻¹}`.
 
 ## Main declarations
 
@@ -57,6 +58,7 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 * `MeasureTheory.Lp.ext_fourier`: two `L²` functions with almost everywhere equal Fourier
   transforms are equal, and `MeasureTheory.Lp.eq_zero_iff_fourier_ae_eq_zero`, its form for `0`.
 * `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
+* `MeasureTheory.Lp.coeFn_fourier_fourier`: `𝓕 (𝓕 f) ξ = f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
   representative of `𝓕 f`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
@@ -222,6 +224,16 @@ theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
     _ = ∫ ξ, φ ξ • 𝓕 f (-ξ) := by
         rw [toTemperedDistribution_apply, ← integral_neg_eq_self]
         simp [ψ, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
+
+/-- Applying the Fourier transform on `L²` twice reflects the variable:
+`𝓕 (𝓕 f) ξ = f (-ξ)` for almost every `ξ`, for `f ∈ L²`. -/
+theorem coeFn_fourier_fourier (f : Lp F 2 (volume : Measure E)) :
+    (𝓕 (𝓕 f : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ f (-ξ) := by
+  have hneg := (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving
+  filter_upwards [hneg.ae (coeFn_fourierInv (𝓕 f : Lp F 2 (volume : Measure E)))] with ξ hξ
+  rw [neg_neg, FourierTransform.fourierInv_fourier_eq] at hξ
+  exact hξ.symm
 
 /-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
 `‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/

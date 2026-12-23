@@ -35,6 +35,7 @@ reindexes as `range (2 n + 1)` shifted by `-n`. In a ring, the partial sums
 `∑_{1 ≤ k ≤ n} (-1) ^ (k + 1)` of the alternating sequence `1, -1, 1, …` are `0` or `1`.
 The sum of squares `∑_{r < n} r ^ 2 = n (n - 1) (2 n - 1) / 6` holds in `ℕ`, and with the
 denominator cleared it holds in any ring, as does Gauss's sum `2 ∑_{r < n} r = n (n - 1)`.
+Shifted by one, `6 ∑_{j < n} (j + 1) ^ 2 = n (n + 1) (2 n + 1)` holds in any semiring.
 Read backwards, `∑_{j < n} (n - j) = n (n + 1) / 2` in `ℕ`.
 Counted with sign, the integers between `0` and any `k : ℤ` sum to `k (k - 1) / 2`, the signed
 form of Gauss's sum; more generally, the signed partial sums of a sequence indexed by `ℤ` form its
@@ -72,6 +73,9 @@ monoid.
 
 * `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
   `U < m ≤ 2 ^ J U`.
+* `Finset.prod_Ioo_eq_prod_Ioc_of_forall_eq_one`, `Finset.sum_Ioo_eq_sum_Ioc_of_forall_eq_zero`: for
+  `m < n`, the product (sum) over `(p, n)` is the one over `(p, m]` if the factors (terms) at
+  `m < i < n` are trivial.
 * `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
 * `Finset.prod_Ioc_eq_prod_range`, `Finset.sum_Ioc_eq_sum_range`: a product or sum over a natural
   interval `(m, n]` as one over `range (n - m)` shifted by `m + 1`.
@@ -104,6 +108,8 @@ monoid.
   windows `[L, L + H)` inside `Fin D`.
 * `Finset.sum_range_natCast_mul_two`, `Finset.sum_range_id_sq_mul_six`, `Finset.sum_range_id_sq`,
   `Finset.sum_range_natCast_sq_mul_six`: Gauss's sum in a ring and the sum of squares below `n`.
+* `Finset.sum_range_natCast_add_one_sq_mul_six`: the sum of the squares of `1, …, n` in a
+  semiring.
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
 * `Finset.sum_range_sub_mul_two`: twice the sum of `r + 1 - j` over `j < e` is `e (2 r + 3 - e)`.
 * `Finset.sum_range_sub_id`: the sum of `n - j` over `j < n` is `n (n + 1) / 2`.
@@ -494,6 +500,15 @@ theorem sum_range_natCast_sq_mul_six {R : Type*} [Ring R] (n : ℕ) :
   push_cast [Nat.cast_sub hn, Nat.cast_sub (by omega : 1 ≤ 2 * n)] at h
   exact h
 
+/-- The sum of the squares of `1, …, n`, cast into a semiring, is `n (n + 1) (2 n + 1)` after
+multiplying by `6`. -/
+theorem sum_range_natCast_add_one_sq_mul_six {R : Type*} [Semiring R] (n : ℕ) :
+    (∑ j ∈ range n, ((j : R) + 1) ^ 2) * 6 = (n : R) * (n + 1) * (2 * n + 1) := by
+  have h := sum_range_id_sq_mul_six (n + 1)
+  rw [sum_range_succ', Nat.add_sub_cancel, show 2 * (n + 1) - 1 = 2 * n + 1 by omega,
+    mul_comm (n + 1) n] at h
+  simpa using congrArg (Nat.cast : ℕ → R) h
+
 /-- Twice the number of pairs `(j, i)` with `j < e` and `i + j ≤ r`, that is, the sum of `r + 1 - j`
 over `j < e`, doubled. -/
 theorem sum_range_sub_mul_two (r e : ℕ) (he : e ≤ r + 1) :
@@ -740,6 +755,17 @@ theorem prod_Ioc_mul_prod_Ioc {α M : Type*} [LinearOrder α] [LocallyFiniteOrde
     (f : α → M) {a b c : α} (hab : a ≤ b) (hbc : b ≤ c) :
     (∏ k ∈ Ioc a b, f k) * ∏ k ∈ Ioc b c, f k = ∏ k ∈ Ioc a c, f k := by
   rw [← prod_union (Ioc_disjoint_Ioc_of_le le_rfl), Ioc_union_Ioc_eq_Ioc hab hbc]
+
+/-- If `m < n` and `f i = 1` for `m < i < n`, the product of `f` over `(p, n)` is its product over
+`(p, m]`. -/
+@[to_additive /-- If `m < n` and `f i = 0` for `m < i < n`, the sum of `f` over `(p, n)` is its
+sum over `(p, m]`. -/]
+theorem prod_Ioo_eq_prod_Ioc_of_forall_eq_one {α M : Type*} [LinearOrder α] [LocallyFiniteOrder α]
+    [CommMonoid M] {f : α → M} {m n : α} (hmn : m < n) (hf : ∀ i, m < i → i < n → f i = 1) (p : α) :
+    ∏ i ∈ Ioo p n, f i = ∏ i ∈ Ioc p m, f i := by
+  refine (prod_subset (Ioc_subset_Ioo_right hmn) fun i hi hi' ↦ ?_).symm
+  simp only [mem_Ioo, mem_Ioc, not_and, not_le] at hi hi'
+  exact hf i (hi' hi.1) hi.2
 
 /-- **Telescoping over an integer interval.** For `a ≤ b`, the backward differences
 `x j - x (j - 1)` over `a < j ≤ b` add up to `x b - x a`. -/

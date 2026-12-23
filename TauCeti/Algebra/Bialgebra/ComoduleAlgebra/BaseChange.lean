@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 
 /-!
 # Base change of Hopf–Galois extensions
@@ -37,6 +38,9 @@ bijective Galois map (`TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijecti
   `B'`-algebra homomorphism.
 * `TauCeti.ComoduleAlgebra.baseChange`: the comodule algebra structure on `B' ⊗[B] A`, selected
   explicitly as a local instance.
+* `TauCeti.ComoduleAlgebra.baseChangeMkHom`: the comodule morphism `a ↦ b' ⊗ a` from `A` to
+  `B' ⊗[B] A`.
+* `TauCeti.ComoduleAlgebra.galoisHom`: the Galois map as a morphism of comodules.
 
 ## Main results
 
@@ -187,6 +191,56 @@ theorem algebraMap_mem_coinvariants_baseChange
   let := baseChange B' hB
   rw [mem_coinvariants, coact_baseChange, AlgHom.commutes,
     Algebra.TensorProduct.algebraMap_apply]
+
+/-- The map `a ↦ b' ⊗ a` from a comodule algebra to its base change, as a comodule morphism. -/
+noncomputable def baseChangeMkHom (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (b' : B') :
+    letI := baseChange B' hB
+    Comodule.Hom R H A (B' ⊗[B] A) :=
+  letI := baseChange B' hB
+  { toLinearMap := (TensorProduct.mk B B' A b').restrictScalars R
+    map_coact := (baseChangeCoact_comp_mk hB b').symm }
+
+@[simp]
+theorem baseChangeMkHom_apply (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (b' : B')
+    (a : A) :
+    letI := baseChange B' hB
+    baseChangeMkHom hB b' a = b' ⊗ₜ a :=
+  (rfl)
+
+section Galois
+
+attribute [local instance] Comodule.cofree
+
+/-- The Galois map `A ⊗[B] A → A ⊗[R] H` as a morphism of comodules. The source is the base change
+of `A` along `B → A`, and the target is the cofree comodule. -/
+noncomputable def galoisHom (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) :
+    letI := baseChange A hB
+    Comodule.Hom R H (A ⊗[B] A) (A ⊗[R] H) :=
+  letI := baseChange A hB
+  Comodule.Hom.cofreeLift (C := H)
+    ((Algebra.TensorProduct.lmul' B (S := A)).restrictScalars R).toLinearMap
+
+@[simp]
+theorem galoisHom_apply (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (t : A ⊗[B] A) :
+    letI := baseChange A hB
+    galoisHom hB t = galoisMap B hB t := by
+  let := baseChange A hB
+  induction t with
+  | add t t' h h' => rw [map_add, map_add, h, h']
+  | tmul a x =>
+    rw [galoisHom, Comodule.Hom.cofreeLift_apply, galoisMap_tmul, coact_baseChange,
+      baseChangeCoact_tmul_eq_rTensor]
+    induction Comodule.coact (R := R) (C := H) x with
+    | add y y' h h' => simp only [map_add, mul_add, h, h']
+    | tmul y h => simp
+
+/-- The function of the comodule morphism `galoisHom` is the Galois map. -/
+theorem coe_galoisHom (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) :
+    letI := baseChange A hB
+    ⇑(galoisHom hB) = galoisMap B hB :=
+  funext (galoisHom_apply hB)
+
+end Galois
 
 variable (B')
 

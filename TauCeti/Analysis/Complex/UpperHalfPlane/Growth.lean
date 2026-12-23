@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.NumberTheory.Modular
 
 /-!
 # Growth bounds on the upper half-plane
@@ -27,6 +28,10 @@ is `O(Im z)` on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isB
 So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a function that is
 `O(exp (-c Im z))` at `i∞`, with `0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
 (`TauCeti.UpperHalfPlane.tendsto_mul_of_isBigO_exp`).
+
+Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so it carries `i∞` to `i∞`
+(`TauCeti.UpperHalfPlane.tendsto_coe_T_zpow_smul`): growth conditions at `i∞` may be checked after
+such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`.
 
 -/
 
@@ -108,5 +113,15 @@ theorem exists_isBigO_exp_div {E : Type*} [Norm E] {l : Filter ℍ} {c w : ℝ} 
     exact Int.le_ceil _
   simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w]
   exact isBigO_exp_mul_im_of_le hc hf
+
+/-- `τ + m → i∞` in `ℂ` as `Im τ → ∞` in `ℍ`, for every integer `m`. -/
+theorem tendsto_coe_T_zpow_smul (m : ℤ) :
+    Tendsto (fun τ : ℍ ↦ ((ModularGroup.T ^ m • τ : ℍ) : ℂ)) atImInfty
+      (comap Complex.im atTop) := by
+  refine tendsto_comap_iff.2 ?_
+  have h : (fun τ : ℍ ↦ ((ModularGroup.T ^ m • τ : ℍ) : ℂ).im) = UpperHalfPlane.im :=
+    funext fun τ ↦ by rw [UpperHalfPlane.coe_im, ModularGroup.im_T_zpow_smul]
+  simp only [Function.comp_def, h]
+  exact tendsto_comap
 
 end TauCeti.UpperHalfPlane

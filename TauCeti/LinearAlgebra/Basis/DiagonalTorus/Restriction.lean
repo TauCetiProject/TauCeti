@@ -104,7 +104,7 @@ theorem weightTorus_mem_range_two_smul_iff (b : Basis ι R M) (wt : ι → κ �
     simp [two_smul, two_mul]
   rw [htwo, b.weightTorus_mem_range_iff wt hwt]
   simp only [torusPointMap_nsmul, torusPointMap_one, MonoidHom.mem_range,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
   constructor
   · rintro ⟨u, rfl⟩ j
     exact ⟨u j, pow_two _⟩

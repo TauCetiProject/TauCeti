@@ -11,11 +11,15 @@ public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Analysis.Polynomial.L1Norm
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Polynomial.Majorant
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Algebra.Polynomial.HasseDeriv
@@ -23,6 +27,7 @@ import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -68,6 +73,8 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
 
 * `TauCeti.degree_multichoose_X_add_one`: `Δ(X; k)` has degree `k`.
 * `TauCeti.multichoose_X_add_one_ne_zero`: Baker's binomial polynomials are nonzero.
+* `TauCeti.factorial_mul_multichoose_X_add_one`: `k! Δ(X; k)` is the rising factorial
+  `(X + 1) ⋯ (X + k)`.
 * `TauCeti.multichoose_X_add_one_comp_C_add_C_mul_X_mem_lifts`: `Δ(a + L X; k)` has integral
   coefficients.
 * `TauCeti.pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast`: Baker's
@@ -81,6 +88,17 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
   `Δ(q x; k) ∈ ℤ`.
 * `TauCeti.bakerDeltaSequence`: for `q ≠ 0`, the polynomials `Δ(q X; k)` over a field of
   characteristic zero form a polynomial sequence.
+* `TauCeti.eval_prod_aeval_X_bakerDeltaSequence` and
+  `TauCeti.prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree`: the values and the total
+  degree of the products `∏ i, Δ(q X i; τ i)` in separate variables.
+* `TauCeti.sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero`: the transfer of vanishing
+  from the system `∑_l d_l ∏ i, Δ(w_{l i}; τ i)` to the system with the extra factors
+  `(∑ i, w_{l i} ℓ i) ^ v`, since the products `∏ i, Δ(X i; τ i)` span the polynomials of
+  bounded total degree.
+* `TauCeti.norm_sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_le`: its approximate form in an
+  ultrametric seminormed ring with `‖1‖ = 1`: if `‖∑_l d_l ∏ i, Δ(w_{l i}; τ i)‖ ≤ ε` for
+  `∑ i, τ i ≤ N` and `‖ℓ i‖ ≤ ϑ`, the system with the factors `(∑ i, w_{l i} ℓ i) ^ v` is bounded
+  by `ϑ ^ v ε` for `∑ i, τ i + v ≤ N`.
 * `TauCeti.l1Norm_taylor_multichoose_X_add_one_le`: the coefficient length of `Δ(X + x; k)` is
   at most `(n + k + 1 choose k)` when `|x| ≤ n`.
 * `TauCeti.abs_eval_hasseDeriv_multichoose_X_add_one_pow_le`: the size bound.
@@ -148,6 +166,13 @@ theorem multichoose_X_add_one_ne_zero (k : ℕ) : Ring.multichoose (X + 1 : ℚ[
 theorem natDegree_multichoose_X_add_one (k : ℕ) :
     (Ring.multichoose (X + 1 : ℚ[X]) k).natDegree = k :=
   natDegree_eq_of_degree_eq_some (degree_multichoose_X_add_one k)
+
+/-- `k! Δ(X; k)` is the rising factorial `(X + 1) (X + 2) ⋯ (X + k)`, a monic polynomial with
+integer coefficients. -/
+theorem factorial_mul_multichoose_X_add_one (k : ℕ) :
+    (k ! : ℚ[X]) * Ring.multichoose (X + 1 : ℚ[X]) k = (ascPochhammer ℚ k).comp (X + 1) := by
+  rw [← nsmul_eq_mul, Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
+    ascPochhammer_smeval_eq_eval, ← ascPochhammer_map (C : ℚ →+* ℚ[X]), eval_map, comp]
 
 /-- Composition with `q` is the binomial-ring specialisation `X ↦ q`: `Δ(q; n)` is
 `Ring.multichoose (q + 1) n`. -/
@@ -313,6 +338,208 @@ theorem bakerDeltaSequence_apply (K : Type*) [Field K] [CharZero K] {q : ℤ} (h
 theorem isUnit_leadingCoeff_bakerDeltaSequence (K : Type*) [Field K] [CharZero K] {q : ℤ}
     (hq : q ≠ 0) (k : ℕ) : IsUnit (bakerDeltaSequence K hq k).leadingCoeff :=
   isUnit_iff_ne_zero.2 (leadingCoeff_ne_zero.2 ((bakerDeltaSequence K hq).ne_zero k))
+
+section Transfer
+
+variable {F K : Type*} [Field F] [CharZero F] [CommRing K] [Algebra F K] {ι κ : Type*}
+  [Fintype ι]
+
+/-- The value at `w` of the product `∏ i, Δ(q X i; τ i)` of Baker's binomial polynomials in
+separate variables is `∏ i, Δ(q w i; τ i)`. -/
+theorem eval_prod_aeval_X_bakerDeltaSequence {q : ℤ} (hq : q ≠ 0) (w : ι → F) (τ : ι → ℕ) :
+    MvPolynomial.eval w (∏ i, Polynomial.aeval (MvPolynomial.X i : MvPolynomial ι F)
+      (bakerDeltaSequence F hq (τ i))) =
+      ∏ i, aeval ((q : F) * w i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i)) := by
+  simp only [map_prod, MvPolynomial.eval_polynomial_aeval, MvPolynomial.eval_X,
+    bakerDeltaSequence_apply, eval_map_algebraMap, aeval_comp, map_mul, aeval_X,
+    map_intCast]
+
+/-- The product `∏ i, Δ(q X i; τ i)` of Baker's binomial polynomials in separate variables has
+total degree at most `∑ i, τ i`. -/
+theorem prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree {q : ℤ} (hq : q ≠ 0)
+    (τ : ι → ℕ) :
+    ∏ i, Polynomial.aeval (MvPolynomial.X i : MvPolynomial ι F) (bakerDeltaSequence F hq (τ i)) ∈
+      MvPolynomial.restrictTotalDegree ι F (∑ i, τ i) := by
+  classical
+  rw [← (bakerDeltaSequence F hq).span_prod_aeval_X_eq_restrictTotalDegree
+    fun k _ ↦ isUnit_leadingCoeff_bakerDeltaSequence F hq k]
+  exact Submodule.subset_span ⟨Finsupp.equivFunOnFinite.symm τ, by simp [Finsupp.degree_eq_sum],
+    by simp⟩
+
+/-- If `∑_l d_l ∏ i, Δ(w_{l i}; τ i)` vanishes for every `τ` of degree at most `N`, then
+`∑_l d_l R(w_l)` vanishes for every polynomial `R` of total degree at most `N`. -/
+private theorem sum_algebraMap_eval_mul_eq_zero {s : Finset κ} {w : κ → ι → F} {d : κ → K}
+    {N : ℕ} (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ∑ l ∈ s,
+      algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l = 0)
+    {R : MvPolynomial ι F} (hR : R ∈ MvPolynomial.restrictTotalDegree ι F N) :
+    ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) * d l = 0 := by
+  classical
+  let ev : MvPolynomial ι F →ₗ[F] K :=
+    ∑ l ∈ s, (MvPolynomial.aeval (w l)).toLinearMap.smulRight (d l)
+  have hev (R : MvPolynomial ι F) :
+      ev R = ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) * d l := by
+    simp [ev, Algebra.smul_def, MvPolynomial.aeval_eq_eval]
+  have key : MvPolynomial.restrictTotalDegree ι F N ≤ LinearMap.ker ev := by
+    rw [← (bakerDeltaSequence F one_ne_zero).span_prod_aeval_X_eq_restrictTotalDegree
+      fun k _ ↦ isUnit_leadingCoeff_bakerDeltaSequence F one_ne_zero k, Submodule.span_le]
+    rintro _ ⟨τ, hτ, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, hev]
+    simp only [eval_prod_aeval_X_bakerDeltaSequence, Int.cast_one, one_mul]
+    exact h τ (by simpa [Finsupp.degree_eq_sum] using hτ)
+  rw [← hev]
+  exact key hR
+
+/-- **Transfer of vanishing to the derivative system.** Let `F` be a field of characteristic zero
+and `K` an `F`-algebra, and for points `w_l ∈ F ^ ι` and `ℓ ∈ K ^ ι` put
+`x_l = ∑ i, w_{l i} ℓ i`. If
+
+`∑_l d_l ∏ i, Δ(w_{l i}; τ i) = 0`
+
+for every `τ` with `∑ i, τ i ≤ N`, where `Δ(X; k) = (X + 1) ⋯ (X + k) / k!` is Baker's binomial
+polynomial, then also
+
+`∑_l d_l ∏ i, Δ(w_{l i}; τ i) x_l ^ v = 0`
+
+whenever `∑ i, τ i + v ≤ N`. The powers `x_l ^ v / v!` are the divided derivatives of
+`exp (x_l z)`, so this passes vanishing of Baker's and Yu's auxiliary systems to the
+`z`-derivatives of the auxiliary functions. -/
+theorem sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero {s : Finset κ}
+    (w : κ → ι → F) (ℓ : ι → K) (d : κ → K) {N : ℕ}
+    (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ∑ l ∈ s,
+      algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l = 0)
+    (τ : ι → ℕ) (v : ℕ) (hτv : ∑ i, τ i + v ≤ N) :
+    ∑ l ∈ s, algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+      (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l = 0 := by
+  classical
+  -- the claim for an arbitrary polynomial `R` of total degree at most `N - v`, by induction on `v`
+  have hpow (v : ℕ) : ∀ R : MvPolynomial ι F, R.totalDegree + v ≤ N →
+      ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) *
+        (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l = 0 := by
+    induction v with
+    | zero =>
+      intro R hR
+      simpa using sum_algebraMap_eval_mul_eq_zero h
+        ((MvPolynomial.mem_restrictTotalDegree _ _ _).2 (by simpa using hR))
+    | succ v ih =>
+      intro R hR
+      have hXR (i : ι) : (MvPolynomial.X i * R).totalDegree + v ≤ N := by
+        have := MvPolynomial.totalDegree_mul (MvPolynomial.X i) R
+        have := MvPolynomial.totalDegree_X (R := F) i
+        omega
+      calc ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) R) *
+            (∑ i, algebraMap F K (w l i) * ℓ i) ^ (v + 1) * d l
+          = ∑ i, ℓ i * ∑ l ∈ s, algebraMap F K (MvPolynomial.eval (w l) (MvPolynomial.X i * R)) *
+              (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l := by
+            simp only [mul_sum, sum_mul, pow_succ]
+            rw [sum_comm]
+            refine sum_congr rfl fun l _ ↦ sum_congr rfl fun i _ ↦ ?_
+            simp only [map_mul, MvPolynomial.eval_X]
+            ring
+        _ = 0 := sum_eq_zero fun i _ ↦ by rw [ih _ (hXR i), mul_zero]
+  have hdeg := (MvPolynomial.mem_restrictTotalDegree _ _ _).1
+    (prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree (F := F) one_ne_zero τ)
+  have h := hpow v _ (by grw [hdeg]; exact hτv)
+  simpa only [eval_prod_aeval_X_bakerDeltaSequence, Int.cast_one, one_mul] using h
+
+end Transfer
+
+section ApproximateTransfer
+
+variable {F K : Type*} [CommRing F] [Algebra ℚ F] [SeminormedCommRing K] [NormOneClass K]
+  [IsUltrametricDist K] [Algebra F K] {ι κ : Type*} [Fintype ι]
+
+/-- Multiplication by `X` raises the order of Baker's binomial polynomial with an integer factor:
+`X Δ(X; k) = (k + 1) (Δ(X; k + 1) - Δ(X; k))`. -/
+private theorem X_mul_multichoose_X_add_one (k : ℕ) :
+    X * Ring.multichoose (X + 1 : ℚ[X]) k = ((k + 1 : ℕ) : ℚ[X]) *
+      (Ring.multichoose (X + 1 : ℚ[X]) (k + 1) - Ring.multichoose (X + 1 : ℚ[X]) k) := by
+  have h := TauCeti.Ring.add_one_nsmul_multichoose_add_one (X + 1 : ℚ[X]) k
+  rw [nsmul_eq_mul] at h
+  push_cast at h ⊢
+  linear_combination -h
+
+/-- The identity `X Δ(X; k) = (k + 1) (Δ(X; k + 1) - Δ(X; k))` in the `i`-th factor of a product
+`∏ j, Δ(w j; τ j)`. -/
+private theorem mul_prod_aeval_multichoose_X_add_one [DecidableEq ι] (w : ι → F) (τ : ι → ℕ)
+    (i : ι) :
+    w i * ∏ j, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j)) = ((τ i + 1 : ℕ) : F) *
+      (∏ j, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (Function.update τ i (τ i + 1) j)) -
+        ∏ j, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) := by
+  have h := congrArg (aeval (w i)) (X_mul_multichoose_X_add_one (τ i))
+  simp only [map_mul, map_sub, aeval_X, map_natCast] at h
+  have he : ∏ j ∈ univ.erase i,
+      aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (Function.update τ i (τ i + 1) j)) =
+        ∏ j ∈ univ.erase i, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j)) :=
+    prod_congr rfl fun j hj ↦ by rw [Function.update_of_ne (ne_of_mem_erase hj)]
+  rw [← mul_prod_erase univ (fun j ↦ aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j)))
+      (mem_univ i), ← mul_prod_erase univ (fun j ↦ aeval (w j)
+        (Ring.multichoose (X + 1 : ℚ[X]) (Function.update τ i (τ i + 1) j))) (mem_univ i), he,
+    Function.update_self]
+  linear_combination
+    (∏ j ∈ univ.erase i, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) * h
+
+/-- **Transfer of approximate vanishing to the derivative system.** Let `K` be an ultrametric
+seminormed commutative ring with `‖1‖ = 1` which is an algebra over a `ℚ`-algebra `F`, and for
+points `w_l ∈ F ^ ι` and `ℓ ∈ K ^ ι` with `‖ℓ i‖ ≤ ϑ` put `x_l = ∑ i, w_{l i} ℓ i`. If
+
+`‖∑_l d_l ∏ i, Δ(w_{l i}; τ i)‖ ≤ ε`
+
+for every `τ` with `∑ i, τ i ≤ N`, where `Δ(X; k) = (X + 1) ⋯ (X + k) / k!` is Baker's binomial
+polynomial, then
+
+`‖∑_l d_l ∏ i, Δ(w_{l i}; τ i) x_l ^ v‖ ≤ ϑ ^ v ε`
+
+whenever `∑ i, τ i + v ≤ N`. This is the approximate form of
+`TauCeti.sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero`. The proof uses
+`w Δ(w; k) = (k + 1) (Δ(w; k + 1) - Δ(w; k))`, whose integer factor has norm at most `1`, so each
+factor `x_l` costs only `ϑ`. The hypothesis `0 ≤ ϑ` is needed only when `ι` is empty. -/
+theorem norm_sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_le {s : Finset κ}
+    (w : κ → ι → F) {ℓ : ι → K} {ϑ : ℝ} (hϑ : 0 ≤ ϑ) (hℓ : ∀ i, ‖ℓ i‖ ≤ ϑ) (d : κ → K)
+    {N : ℕ} {ε : ℝ}
+    (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ‖∑ l ∈ s,
+      algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l‖ ≤ ε)
+    (τ : ι → ℕ) (v : ℕ) (hτv : ∑ i, τ i + v ≤ N) :
+    ‖∑ l ∈ s, algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+      (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l‖ ≤ ϑ ^ v * ε := by
+  classical
+  have hε : 0 ≤ ε := (norm_nonneg _).trans (h 0 (by simp))
+  induction v generalizing τ with
+  | zero => simpa using h τ (by simpa using hτv)
+  | succ v ih =>
+    -- multiplying by `w_{l i}` raises the order `τ i` by one, with an integer factor
+    set S : (ι → ℕ) → K := fun τ ↦ ∑ l ∈ s, algebraMap F K
+      (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+        (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l with hS
+    have hkey : ∑ l ∈ s, algebraMap F K
+        (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+          (∑ i, algebraMap F K (w l i) * ℓ i) ^ (v + 1) * d l =
+        ∑ i, ℓ i * (((τ i + 1 : ℕ) : K) * (S (Function.update τ i (τ i + 1)) - S τ)) := by
+      simp only [hS, pow_succ, mul_sum, sum_mul]
+      rw [sum_comm]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [← sum_sub_distrib, mul_sum, mul_sum]
+      refine sum_congr rfl fun l _ ↦ ?_
+      have hw := congrArg (algebraMap F K) (mul_prod_aeval_multichoose_X_add_one (w l) τ i)
+      simp only [map_mul, map_sub, map_natCast] at hw
+      linear_combination (ℓ i * (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l) * hw
+    have hτ (i : ι) : ∑ j, Function.update τ i (τ i + 1) j = ∑ j, τ j + 1 := by
+      rw [sum_update_of_mem (mem_univ i), ← add_sum_erase univ τ (mem_univ i)]
+      simp only [sdiff_singleton_eq_erase]
+      ring
+    rw [hkey]
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i _ ↦ ?_
+    refine (norm_mul_le _ _).trans ?_
+    rw [pow_succ', mul_assoc]
+    refine mul_le_mul (hℓ i) ((norm_mul_le _ _).trans ?_) (norm_nonneg _) hϑ
+    calc ‖((τ i + 1 : ℕ) : K)‖ * ‖S (Function.update τ i (τ i + 1)) - S τ‖
+        ≤ 1 * max ‖S (Function.update τ i (τ i + 1))‖ ‖S τ‖ :=
+          mul_le_mul (IsUltrametricDist.norm_natCast_le_one K _)
+            (IsUltrametricDist.norm_sub_le_max _ _) (norm_nonneg _) zero_le_one
+      _ ≤ ϑ ^ v * ε := by
+          rw [one_mul]
+          exact max_le (ih _ (by rw [hτ]; omega)) (ih _ (by omega))
+
+end ApproximateTransfer
 
 /-- The coefficient length of the translate `Δ(X + x; k)` is at most `(n + k + 1 choose k)`
 whenever `|x| ≤ n`. -/

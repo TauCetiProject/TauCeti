@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.Instances.Matrix
@@ -30,6 +32,8 @@ that equality to the topology selected here.
 
 The operator uniformity also agrees with the complete product uniformity when the entries are
 complete. Its completeness instance is activated by `Matrix.Norms.Operator`, alongside the norm.
+Hence the invertible matrices over a complete normed ring, not necessarily commutative, are open
+and carry the subspace topology for the entrywise topology.
 Similarly, the entrywise sup norm makes finite matrices over a proper space a proper space; this
 instance is activated by `Matrix.Norms.Elementwise`, alongside the norm.
 
@@ -52,6 +56,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpTopologicalSpace_eq`: that topology is the entrywise topology on matrices.
 * `Matrix.linftyOpContinuousStar`: conjugate transposition is continuous for that topology.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
+* `Matrix.instIsOpenUnitsOfCompleteSpace`: square matrices over a complete normed ring have open
+  units, for the entrywise topology.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
@@ -62,6 +68,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
   curves over geometric function fields*, §3.3, p. 721.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.norm_diagonal_apply_le`: each entry of `diagonal d` in row `i` has norm at most
+  `‖d i‖`.
 * `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
   entrywise maps.
 * `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
@@ -142,6 +150,11 @@ theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintyp
   rw [Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
+
+/-- Each entry of `diagonal d` in row `i` has norm at most `‖d i‖`. -/
+theorem norm_diagonal_apply_le {R n : Type*} [SeminormedAddGroup R] [DecidableEq n]
+    (d : n → R) (i j : n) : ‖diagonal d i j‖ ≤ ‖d i‖ := by
+  rcases eq_or_ne i j with rfl | hij <;> simp [*]
 
 section OperatorNormBounds
 
@@ -255,6 +268,14 @@ protected theorem linftyOpCompleteSpace {R p q : Type*} [NormedAddCommGroup R]
 namespace Norms.Operator
 attribute [scoped instance] Matrix.linftyOpCompleteSpace
 end Norms.Operator
+
+/-- Over a complete normed ring, not necessarily commutative, the invertible matrices are open in
+the space of all matrices, and `GL n A` has the subspace topology, for the entrywise topology. -/
+instance instIsOpenUnitsOfCompleteSpace {n : Type*} [Fintype n] [DecidableEq n] {A : Type*}
+    [NormedRing A] [CompleteSpace A] : IsOpenUnits (Matrix n n A) := by
+  -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`), so
+  -- the statement for the units of a complete normed ring applies as is.
+  open scoped Matrix.Norms.Operator in exact ⟨Units.isOpenEmbedding_val⟩
 
 section
 

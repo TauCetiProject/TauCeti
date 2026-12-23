@@ -7,24 +7,41 @@ module
 
 public import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.Algebra.BigOperators.Finprod
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Group.Submonoid.Membership
 
 /-!
-# Suprema of submonoids as finite products
+# Finite products in submonoids
 
 In a commutative monoid, the supremum of a family of submonoids consists of the finite products of
 elements of the members. This is the finitely indexed multiplicative form of
 `AddSubmonoid.mem_iSup_iff_exists_dfinsupp`, which writes the elements of a supremum of additive
 submonoids as sums of finitely supported dependent functions.
 
+The product of a multiset `s` lies in a submonoid as soon as it contains the power `a ^ s.count a`
+of each `a ∈ s`; the elements `a` themselves need not lie in it.
+
 ## Main results
 
 * `Submonoid.mem_iSup_iff_exists_prod`, `AddSubmonoid.mem_iSup_iff_exists_sum`: the elements of
   the supremum of a family of submonoids are the finite products, or sums, of elements of the
   members.
+* `multiset_prod_mem_of_pow_count_mem`: if `a ^ s.count a ∈ S` for every `a ∈ s`,
+  then `s.prod ∈ S`. The additive form is `multiset_sum_mem_of_count_nsmul_mem`.
 -/
 
 public section
+
+/-- **The product of a multiset lies in a submonoid** if each power `a ^ s.count a` of an element
+of `s` by its multiplicity does. -/
+@[to_additive multiset_sum_mem_of_count_nsmul_mem
+/-- **The sum of a multiset lies in an additive submonoid** if each multiple `s.count a • a`
+of an element of `s` by its multiplicity does. -/]
+theorem multiset_prod_mem_of_pow_count_mem {B M : Type*} [CommMonoid M]
+    [DecidableEq M] [SetLike B M] [SubmonoidClass B M] {S : B} (s : Multiset M)
+    (h : ∀ a ∈ s, a ^ s.count a ∈ S) : s.prod ∈ S := by
+  rw [Finset.prod_multiset_count]
+  exact prod_mem fun a ha => h a (Multiset.mem_toFinset.mp ha)
 
 namespace Submonoid
 

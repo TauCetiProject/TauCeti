@@ -192,14 +192,8 @@ theorem weightComponent_mem
     (fun a ↦ if f4ShortRootWeight a = w then v a else 0) ∈ N := by
   have hchar (a : Fin 26) :
       SplitTorus.weightCharacter (f4ShortRootWeight a) = SplitTorus.weightCharacter w ↔
-        f4ShortRootWeight a = w := by
-    constructor
-    · intro h
-      funext i
-      simpa using congrArg
-        (fun χ : Multiplicative (Fin 4 →₀ ℤ) ↦ Multiplicative.toAdd χ i) h
-    · rintro rfl
-      rfl
+        f4ShortRootWeight a = w :=
+    SplitTorus.weightCharacter_injective.eq_iff
   simpa only [hchar] using Subcomodule.weightComponent_mem_of_corestrict_eq_ofWeights
     (weightTorusCoordinateMap k).hom.toCoalgHom _ (torusCorestrict_eq_ofWeights k)
     N hv (SplitTorus.weightCharacter w)

@@ -29,6 +29,8 @@ norm onto an entire step of the unit filtration.
 
 * `TauCeti.relIndex_normUnits_unitFiltration_sup_eq_index_range_normGradedMap`: the relative
   index is the index of the image of the graded norm.
+* `TauCeti.unitFiltration_le_map_normUnits_sup_of_surjective`: a surjective graded norm at depth
+  `v` makes every unit of depth `v` a norm modulo `U(K,v+1)`.
 * `TauCeti.relIndex_normUnits_unitFiltration_sup_before_break`: the index is `1` before a
   prime-degree break.
 * `TauCeti.relIndex_normUnits_unitFiltration_sup_at_break`: the index at the break is the degree.
@@ -81,6 +83,19 @@ theorem relIndex_normUnits_unitFiltration_sup_eq_index_range_normGradedMap (v : 
     ← Subgroup.subgroupOf_sup (map_normUnits_unitFiltration_psiNat_le K L v)
       (unitFiltration_antitone v.le_succ)]
   rw [Subgroup.relIndex]
+
+/-- If the graded norm is surjective at depth `v`, every unit of depth `v` is, modulo
+`U(K,v+1)`, a norm from `U(L,j)` for any `j ≤ ψℕ(v)`. -/
+theorem unitFiltration_le_map_normUnits_sup_of_surjective (v : ℕ) {j : ℕ}
+    (hj : j ≤ psiNat K L v) (h : Function.Surjective (normGradedMap K L v)) :
+    unitFiltration K v ≤
+      (unitFiltration L j).map (Algebra.normUnits K) ⊔ unitFiltration K (v + 1) := by
+  have hindex : (((unitFiltration L (psiNat K L v)).map (Algebra.normUnits K)) ⊔
+      unitFiltration K (v + 1)).relIndex (unitFiltration K v) = 1 := by
+    rw [relIndex_normUnits_unitFiltration_sup_eq_index_range_normGradedMap,
+      MonoidHom.range_eq_top.2 h, Subgroup.index_top]
+  exact (Subgroup.relIndex_eq_one.1 hindex).trans <|
+    sup_le_sup_right (Subgroup.map_mono (unitFiltration_antitone hj)) _
 
 /-- In prime degree, before an upper break at `t`, every unit of depth `v < t` is congruent,
 modulo `U(K,v+1)`, to a norm from depth `ψℕ(v)`. Equivalently, the relative norm index is `1`.

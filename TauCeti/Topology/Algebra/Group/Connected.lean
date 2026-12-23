@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.ConnectedComponents
 
 import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -37,6 +39,11 @@ and `MonoidHom.range_eq_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
 ## Main results
+
+* `Subgroup.ambientConnectedComponentOfOne_eq_map` identifies the ambient identity
+  component of a subgroup with the image of its identity component under inclusion.
+* `Subgroup.sigmaCompactSpace_ambientConnectedComponentOfOne` gives σ-compactness
+  of this image for a σ-compact subgroup.
 
 * `Subgroup.connectedSpace_of_quotient`: a group with continuous left translations is
   connected when a subgroup and the corresponding coset quotient are preconnected.
@@ -68,6 +75,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   neighbourhood of `1`.
 * `Submonoid.eq_top_of_mem_nhds_one`: in a preconnected topological group a submonoid that is a
   neighbourhood of `1` is the whole group.
+* `Submonoid.eq_top_of_isClosed_of_finite_cover_of_pow_mem` gives a criterion for a closed submonoid
+  in terms of a finite cover by translates. It uses only continuous left translations.
 * `Joined.inv_mul_mem_connectedComponentOfOne`: elements joined by a path differ by an element of
   the identity component.
 * `Subgroup.mem_connectedComponentOfOne_iff_joined`: in a locally path-connected group, the
@@ -200,6 +209,10 @@ viewed as a subgroup of the ambient group. -/]
 def _root_.Subgroup.ambientConnectedComponentOfOne (H : Subgroup G) : Subgroup G :=
   (Subgroup.connectedComponentOfOne H).map H.subtype
 
+/-- Unfold the ambient identity component as the image under the inclusion. -/
+theorem _root_.Subgroup.ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
+    H.ambientConnectedComponentOfOne = (Subgroup.connectedComponentOfOne H).map H.subtype := (rfl)
+
 /-- Membership in the identity component of a subgroup `H`, viewed in the ambient group. -/
 @[to_additive (attr := simp)]
 theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne {H : Subgroup G} {g : G} :
@@ -235,6 +248,15 @@ instance _root_.Subgroup.connectedSpace_ambientConnectedComponentOfOne (H : Subg
     ⟨⟨1, H.ambientConnectedComponentOfOne.one_mem⟩,
       H.isPreconnected_ambientConnectedComponentOfOne⟩
 
+/-- The ambient identity component of a σ-compact subgroup is σ-compact. -/
+instance _root_.Subgroup.sigmaCompactSpace_ambientConnectedComponentOfOne (H : Subgroup G)
+    [SigmaCompactSpace H] : SigmaCompactSpace H.ambientConnectedComponentOfOne := by
+  apply isSigmaCompact_iff_sigmaCompactSpace.mp
+  rw [Subgroup.ambientConnectedComponentOfOne_eq_map, Subgroup.coe_map]
+  exact IsSigmaCompact.image (continuous_subtypeVal : Continuous (Subtype.val : H → G))
+    (isSigmaCompact_iff_sigmaCompactSpace.mpr
+      (Subgroup.isClosed_connectedComponentOfOne (G := H)).sigmaCompactSpace)
+
 @[to_additive]
 instance _root_.Subgroup.connectedSpace_topologicalClosure (U : Subgroup G) [ConnectedSpace U] :
     ConnectedSpace U.topologicalClosure := by
@@ -250,6 +272,18 @@ theorem _root_.Subgroup.le_ambientConnectedComponentOfOne {U H : Subgroup G}
   rw [← SetLike.coe_subset_coe, Subgroup.coe_ambientConnectedComponentOfOne]
   have hU : IsPreconnected (U : Set G) := isPreconnected_iff_preconnectedSpace.mpr inferInstance
   exact hU.subset_connectedComponentIn U.one_mem (SetLike.coe_subset_coe.mpr h)
+
+/-- A continuous map from a preconnected space into a subgroup `H` that takes the value `1` takes
+all its values in the identity component of `H`. -/
+@[to_additive /-- A continuous map from a preconnected space into an additive subgroup `H` that
+takes the value `0` takes all its values in the identity component of `H`. -/]
+theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne_of_continuous {X : Type*}
+    [TopologicalSpace X] [PreconnectedSpace X] {H : Subgroup G} {f : X → G} (hf : Continuous f)
+    (hfH : ∀ x, f x ∈ H) {x₀ : X} (h1 : f x₀ = 1) (x : X) :
+    f x ∈ H.ambientConnectedComponentOfOne := by
+  rw [← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
+  exact (isPreconnected_range hf).subset_connectedComponentIn ⟨x₀, h1⟩
+    (Set.range_subset_iff.2 hfH) ⟨x, rfl⟩
 
 /-- The identity component of a closed subgroup is closed. -/
 @[to_additive]
@@ -406,6 +440,45 @@ theorem _root_.Submonoid.eq_top_of_mem_nhds_one [PreconnectedSpace G] {S : Submo
   · exact hx.1
   · simpa using hx.2
 
+open Filter in
+/-- Let finitely many left translates of a closed submonoid cover a preconnected group.
+If each translating element has a positive power in the submonoid, it is the whole group. -/
+theorem _root_.Submonoid.eq_top_of_isClosed_of_finite_cover_of_pow_mem {K ι : Type*}
+    [Group K] [TopologicalSpace K] [SeparatelyContinuousMul K] [PreconnectedSpace K]
+    {M : Submonoid K} (hc : IsClosed (M : Set K)) [Finite ι] {r : ι → K}
+    (hpow : ∀ i, ∃ m : ℕ, 0 < m ∧ r i ^ m ∈ M)
+    (hcov : ∀ b : K, ∃ i, (r i)⁻¹ * b ∈ M) : M = ⊤ := by
+  have hleft (a : K) : Continuous (fun b : K ↦ a⁻¹ * b) := continuous_const_mul _
+  have hmem (i : ι) (ha : (r i)⁻¹ ∈ M) : r i ∈ M := by
+    obtain ⟨_ | n, hn, hp⟩ := hpow i
+    · exact (lt_irrefl _ hn).elim
+    simpa [pow_succ] using M.mul_mem (M.pow_mem ha n) hp
+  have hnear : ∀ᶠ b in 𝓝 (1 : K), ∀ i, (r i)⁻¹ * b ∈ M → (r i) ∈ M := by
+    apply eventually_all.mpr
+    intro i
+    by_cases hi : (r i) ∈ M
+    · exact Eventually.of_forall fun _ _ ↦ hi
+    have h₁ : (r i)⁻¹ * 1 ∈ (M : Set K)ᶜ := by
+      rw [mul_one]
+      exact fun h ↦ hi (hmem _ h)
+    have he : ∀ᶠ b in 𝓝 (1 : K), (r i)⁻¹ * b ∉ M :=
+      ((hleft (r i)).tendsto 1) (hc.isOpen_compl.mem_nhds h₁)
+    exact he.mono fun _ hb h ↦ (hb h).elim
+  have h₁ : ∀ᶠ b in 𝓝 (1 : K), b ∈ M := by
+    filter_upwards [hnear] with b hb
+    obtain ⟨i, hi⟩ := hcov b
+    simpa only [mul_inv_cancel_left] using M.mul_mem (hb i hi) hi
+  have ho : IsOpen (M : Set K) := by
+    refine isOpen_iff_mem_nhds.mpr fun a ha ↦ ?_
+    have ht : Tendsto (fun b : K ↦ a⁻¹ * b) (𝓝 a) (𝓝 1) := by
+      simpa only [inv_mul_cancel] using (hleft a).tendsto a
+    exact (ht.eventually h₁).mono fun b hb ↦ by
+      have hprod := M.mul_mem ha hb
+      rw [mul_inv_cancel_left] at hprod
+      exact hprod
+  have he := IsClopen.eq_univ ⟨hc, ho⟩ ⟨1, M.one_mem⟩
+  exact SetLike.coe_injective (he.trans Submonoid.coe_top.symm)
+
 /-- In a topological group, an element joined to `y` differs from it by an element of the
 identity component. -/
 theorem _root_.Joined.inv_mul_mem_connectedComponentOfOne {x y : G} (h : Joined x y) :
@@ -439,6 +512,14 @@ theorem _root_.ContinuousMonoidHom.mem_connectedComponentOfOne {M : Type*} [Mono
   rw [Subgroup.mem_connectedComponentOfOne_iff]
   have hone : (1 : G) ∈ Set.range f := ⟨1, map_one f⟩
   exact (isPreconnected_range f.continuous).subset_connectedComponent hone ⟨x, rfl⟩
+
+/-- If a continuous homomorphism from a preconnected monoid takes values in a subgroup,
+its values belong to the identity component of that subgroup. -/
+theorem _root_.ContinuousMonoidHom.mk_mem_connectedComponentOfOne {M : Type*} [Monoid M]
+    [TopologicalSpace M] [PreconnectedSpace M] (f : M →ₜ* G) {H : Subgroup G}
+    (h : ∀ x, f x ∈ H) (x : M) : (⟨f x, h x⟩ : H) ∈ Subgroup.connectedComponentOfOne H := by
+  let φ : M →ₜ* H := ⟨f.toMonoidHom.codRestrict H h, f.continuous.subtype_mk h⟩
+  exact φ.mem_connectedComponentOfOne x
 
 /-- A continuous homomorphism with open range is onto the identity component of its target,
 provided its kernel and the identity component of its source generate the source. The latter

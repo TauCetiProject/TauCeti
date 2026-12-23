@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
 public import TauCeti.MeasureTheory.Function.Morrey
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Topology.MetricSpace.Holder
@@ -41,6 +42,11 @@ agrees almost everywhere with a function `β`-Hölder on `closure Ω` for
 estimate near a single boundary point, which needs a boundary chart there only, and the global
 estimate are proved.
 
+All three estimates also hold in forms normalized by the ellipticity constant `λ`: their
+constants depend on `λ` and `Λ` only through a bound `ratio` for `Λ / λ`, with the
+Hölder constant of `a` bounded by a multiple of `λ` and the data terms `K_G`, `K_f`,
+`‖f‖_{L^q(Ω)}` and `K_h` divided by `λ`.
+
 These are the forms of Morrey's `C^{1,α}` estimate in which zero-order terms with coefficients in
 Morrey spaces enter, such as the term `d u`, `d ∈ L^{1, n + α}`, in Hopf's boundary point lemma for
 weak supersolutions: Rosales applies the estimate up to the boundary of an annulus.
@@ -69,6 +75,10 @@ All in the `TauCeti.PDE` namespace.
   a boundary point of a bounded domain, for zero boundary values.
 * `exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le`: the global estimate on a
   bounded domain with `C^{1,α}` boundary, for zero boundary values.
+* `exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_morreyNormPow_le_of_le_mul`
+  and `exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le_of_le_mul` and
+  `exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le_of_le_mul`: the interior,
+  boundary-point and global estimates normalized by the ellipticity constant.
 
 ## References
 
@@ -367,6 +377,236 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le {E
     (norm_nonneg u)
   refine ⟨g, hg, hghol.mono_const (Real.toNNReal_le_toNNReal ?_), fun y hy =>
     (hgb y hy).trans ?_⟩ <;> push_cast <;> exact hQ
+
+/-! ### Normalizing the ellipticity constants
+
+Dividing the coefficients `a` and the data `f`, `h`, `G` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` by
+`λ > 0` does not change the weak solutions, and turns the ellipticity constants `λ`, `Λ` into `1`,
+`Λ / λ`. The three estimates above therefore hold with constants depending on `λ`
+and `Λ` only through a bound `ratio` for `Λ / λ`, once the Hölder constant of `a` and the data are
+measured relative to `λ`. The Morrey norm is homogeneous
+(`TauCeti.MeasureTheory.morreyNormPow_smul_le`), so the bound on the Morrey norm of the datum is
+divided by `λ` as well. -/
+
+/-- The hypotheses of the estimates up to the boundary with a Morrey datum, for `(a, G, f, h)` with
+ellipticity constants `λ ≤ Λ ≤ ratio · λ` on `closure Ω` and `K_a ≤ M λ`, give those for
+`(λ⁻¹ a, λ⁻¹ G, λ⁻¹ f, λ⁻¹ h)` with constants `1`, `ratio` and `M`, and the data term of the
+normalized equation is that of the original one divided by `λ`. -/
+private theorem normalized_morrey_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M lam Lam : ℝ}
+    {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {u : W1p volume Ω 2}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {f h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Ka KG Kh : ℝ≥0}
+    (hell : UniformlyEllipticOn (closure (Ω : Set _)) a lam Lam) (hratio : Lam ≤ ratio * lam)
+    (hKa : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closure (Ω : Set _)))
+    (hKaM : (Ka : ℝ) ≤ M * lam) (hKG : HolderOnWith KG α G (closure (Ω : Set _)))
+    (hf : MemLp f q (volume.restrict (Ω : Set _)))
+    (hh : AEStronglyMeasurable h (volume.restrict (Ω : Set _)))
+    (hhM : morreyNormPow volume Ω 1 (n + α) h ≤ Kh)
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+        (∫ x in Ω, f x * φ x) + ∫ x in Ω, h x * φ x) :
+    UniformlyEllipticOn (closure (Ω : Set _)) (lam⁻¹ • a) 1 ratio ∧
+      HolderOnWith (Ka * ‖lam⁻¹‖₊) α (fun x => matrixBilinearForm ((lam⁻¹ • a) x))
+        (closure (Ω : Set _)) ∧
+      ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) ≤ M ∧
+      HolderOnWith (KG * ‖lam⁻¹‖₊) α (lam⁻¹ • G) (closure (Ω : Set _)) ∧
+      MemLp (lam⁻¹ • f) q (volume.restrict (Ω : Set _)) ∧
+      AEStronglyMeasurable (lam⁻¹ • h) (volume.restrict (Ω : Set _)) ∧
+      morreyNormPow volume Ω 1 (n + α) (lam⁻¹ • h) ≤ ↑(Kh * ‖lam⁻¹‖₊) ∧
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 (lam⁻¹ • a) 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        (∫ x in Ω, ⟪(lam⁻¹ • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          (∫ x in Ω, (lam⁻¹ • f) x * φ x) + ∫ x in Ω, (lam⁻¹ • h) x * φ x) ∧
+      ((KG * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) + (eLpNorm (lam⁻¹ • f) q (volume.restrict (Ω : Set _))).toReal +
+          ((Kh * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) =
+        (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + Kh) / lam := by
+  have hlam := hell.pos
+  refine ⟨hell.inv_smul_of_le_mul hratio, hKa.matrixBilinearForm_const_smul lam⁻¹,
+    by simpa only [mul_one] using
+      coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by rwa [mul_one]),
+    hKG.smul lam⁻¹, hf.const_smul lam⁻¹, hh.const_smul lam⁻¹,
+    by simpa only [ENNReal.rpow_one, ENNReal.coe_mul, eNorm_eq_nnNorm] using
+      morreyNormPow_smul_le zero_le_one lam⁻¹ hhM,
+    fun φ => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq_add lam⁻¹ (hu φ), ?_⟩
+  rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm]
+  simp only [NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+  ring
+
+/-- **Interior Schauder estimate with a datum in a Morrey space, normalized by the ellipticity
+constant.** Let `0 < α < 1`. There is a constant `C`, depending only on `n`, `α`, a bound `ratio`
+for the ellipticity ratio `Λ / λ` and a bound `M` for `R^α K_a / λ`, such that the following holds.
+Let `Ω ⊆ ℝ^{n+1}` be open and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in
+`Ω`, with `G` locally integrable on `Ω`. Let `S` be a set whose open `R`-thickening lies in `Ω`,
+let `a` be uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ` at the points of `S`, and let `a`
+and `G` be `α`-Hölder on the `R`-thickening of `S` with constants `K_a` and `K_G`, where
+`K_a R^α ≤ M λ`. Let `f` be measurable and compactly supported, with Morrey norm
+`‖f‖_{L^{1, n + α}(ℝ^{n+1})} ≤ K_f`. Then the precise representative of `∇u` is `α`-Hölder on `S`,
+with constant `C ((K_G + K_f) / λ + R^{-(n+1)/2-α} ‖∇u‖_{L²(Ω)})`.
+
+Compare `exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_morreyNormPow_le`,
+whose constant depends on `λ`, `Λ` and a bound for `K_a R^α` separately. -/
+theorem
+    exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_morreyNormPow_le_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {ratio M : ℝ} :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+      {u : W1p volume Omega 2}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Ka KG Kf : ℝ≥0}
+      {S : Set (EuclideanSpace ℝ (Fin (n + 1)))} {R lam Lam : ℝ},
+      UniformlyEllipticOn S a lam Lam → Lam ≤ ratio * lam →
+      HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (thickening R S) →
+      HolderOnWith KG α G (thickening R S) → (Ka : ℝ) * R ^ (α : ℝ) ≤ M * lam →
+      LocallyIntegrableOn G Omega →
+      AEStronglyMeasurable f → HasCompactSupport f → morreyNormPow volume univ 1 (n + α) f ≤ Kf →
+      (∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+        (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Omega, f x * φ x) →
+      0 < R → thickening R S ⊆ Omega →
+        HolderOnWith (C * ((KG + Kf) / lam +
+            R ^ (-(((n : ℝ) + 1) / 2 + α)) * ‖W1p.gradient u‖)).toNNReal
+          α (preciseRepresentative volume
+            (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))))
+          S := by
+  obtain ⟨C, hC, H⟩ :=
+    exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_morreyNormPow_le
+      (n := n) hα hα1 (lam := 1) (Lam := ratio) (M := M)
+  refine ⟨C, hC, fun {Omega u a G f Ka KG Kf S R lam Lam} hell hratio haK hGK hM hGi hfi hfc
+    hfM hu hR hRS => ?_⟩
+  have hlam := hell.pos
+  have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
+  -- The estimate for `(a / λ, G / λ, f / λ)`, whose ellipticity constants are `1` and `ratio`.
+  have h := H (Kf := Kf * ‖lam⁻¹‖₊) (hell.inv_smul_of_le_mul hratio)
+    (haK.matrixBilinearForm_const_smul lam⁻¹) (hGK.smul lam⁻¹)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hM) (hGi.smul lam⁻¹) (hfi.const_smul lam⁻¹)
+    (HasCompactSupport.smul_left (f := fun _ => lam⁻¹) hfc)
+    (by
+      simpa only [ENNReal.rpow_one, ENNReal.coe_mul, eNorm_eq_nnNorm] using
+        morreyNormPow_smul_le zero_le_one lam⁻¹ hfM)
+    (fun φ => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ)) hR hRS
+  have hQ : ((KG * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) + ((Kf * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) = (KG + Kf) / lam := by
+    simp only [NNReal.coe_mul, coe_nnNorm, hnorm]
+    ring
+  rwa [hQ] at h
+
+/-- **The `C^{1,β}` estimate near a boundary point with a datum in a Morrey space, normalized by
+the ellipticity constant.** Let `x` be a frontier point of a bounded open set `Ω ⊆ ℝ^{n+1}`, near
+which `Ω` is, in rigid coordinates centred at `x`, the region above the graph of a `C¹` function
+with `α`-Hölder derivative, `0 < α < 1`. Let `0 < β ≤ α`, `2 ≤ q ≤ ∞` and
+`β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. Then there is a ball `B(x, ρ)` and a constant `κ`,
+depending only on the chart, `n`, `α`, `β`, `q`, `ratio` and `M`, with the following property.
+Let `a` be uniformly elliptic on `closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and `α`-Hölder
+there with constant `K_a ≤ M λ`, let `G` be `α`-Hölder on `closure Ω` with constant `K_G`, let
+`f ∈ L^q(Ω)`, and let `h` be a.e.-strongly measurable on `Ω` with Morrey norm
+`‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then for every weak solution `u ∈ H¹₀(Ω)` of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
+`Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
+`B(x, ρ) ∩ closure Ω`, where `Q = (K_G + ‖f‖_{L^q(Ω)} + K_h) / λ + ‖u‖_{H¹(Ω)}`.
+
+Compare `exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le`, whose
+constant depends on `λ`, `Λ` and a bound for `K_a` separately. -/
+theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le_of_le_mul
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    {x : EuclideanSpace ℝ (Fin (n + 1))}
+    {e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
+    {γ : E → ℝ} {h₀ r₀ : ℝ} {Kγ : ℝ≥0} (hex : e x = 0) (hh₀ : 0 < h₀) (hr₀ : 0 < r₀)
+    (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ 1 γ) (hγK : HolderWith Kγ α (fderiv ℝ γ))
+    (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ γ z.snd < z.fst)) (ratio M : ℝ) :
+    ∃ ρ > 0, ∃ κ : ℝ≥0, ∀ {u : W1p0 volume Ω 2}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Ka KG Kh : ℝ≥0} {lam Lam : ℝ},
+      UniformlyEllipticOn (closure (Ω : Set _)) a lam Lam → Lam ≤ ratio * lam →
+      HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closure (Ω : Set _)) →
+      (Ka : ℝ) ≤ M * lam → HolderOnWith KG α G (closure (Ω : Set _)) →
+      MemLp f q (volume.restrict (Ω : Set _)) →
+      AEStronglyMeasurable h (volume.restrict (Ω : Set _)) →
+      morreyNormPow volume Ω 1 (n + α) h ≤ Kh →
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 (u : W1p volume Ω 2)
+          (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          (∫ x in Ω, f x * φ x) + ∫ x in Ω, h x * φ x) →
+      ∃ g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)),
+        (W1p.gradient (u : W1p volume Ω 2) : EuclideanSpace ℝ (Fin (n + 1)) →
+          EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume.restrict ((Ω : Set _) ∩ ball x ρ)] g ∧
+        HolderOnWith (κ * ((KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + Kh) / lam +
+          ‖u‖).toNNReal) β g (ball x ρ ∩ closure (Ω : Set _)) ∧
+        ∀ y ∈ ball x ρ ∩ closure (Ω : Set _), ‖g y‖ ≤
+          κ * ((KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + Kh) / lam + ‖u‖) := by
+  obtain ⟨ρ, hρ, κ, H⟩ :=
+    exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_morreyNormPow_le hβ hβα hα1 hq
+      hβq hΩ hex hh₀ hr₀ hγ0 hγ hγK hgraph 1 ratio M
+  refine ⟨ρ, hρ, κ, fun {u a G f h Ka KG Kh lam Lam} hell hratio hKa hKaM hKG hf hh hhM hu => ?_⟩
+  -- The estimate for `(a / λ, G / λ, f / λ, h / λ)`, whose ellipticity constants are `1` and
+  -- `ratio`.
+  obtain ⟨hell', hKa', hKaM', hKG', hf', hh', hhM', hu', hQ⟩ :=
+    normalized_morrey_hypotheses hell hratio hKa hKaM hKG hf hh hhM hu
+  obtain ⟨g, hg, hK, hM⟩ := H hell' hKa' hKaM' hKG' hf' hh' hhM' hu'
+  rw [hQ] at hK hM
+  exact ⟨g, hg, hK, hM⟩
+
+/-- **The global Schauder estimate with a datum in a Morrey space, normalized by the ellipticity
+constant.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary, `0 < α < 1`, as in
+`exists_holderOnWith_gradient_closure_of_isBounded`. Let `0 < β ≤ α`, `2 ≤ q ≤ ∞` and
+`β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. There is a constant `C`, depending only on `Ω`,
+its charts, `n`, `α`, `β`, `q`, `ratio` and `M`, with the following property.
+
+Let `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` weakly in `Ω`, where on `closure Ω` the
+coefficient `a` is uniformly elliptic with constants `λ ≤ Λ ≤ ratio · λ` and `α`-Hölder with
+constant `K_a ≤ M λ`, the field `G` is `α`-Hölder with constant `K_G`, `f ∈ L^q(Ω)`, and `h` is
+a.e.-strongly measurable on `Ω` with Morrey norm `‖h‖_{L^{1, n + α}(Ω)} ≤ K_h`. Then `∇u` agrees
+almost everywhere on `Ω` with a function that is `β`-Hölder on `closure Ω` with constant `C Q` and
+bounded there by `C Q`, where `Q = (K_G + ‖f‖_{L^q(Ω)} + K_h) / λ + ‖u‖_{H¹(Ω)}`.
+
+Compare `exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le`, whose constant
+depends on `λ`, `Λ` and a bound for `K_a` separately. -/
+theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le_of_le_mul
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β)
+    (hβα : β ≤ α) (hα1 : α < 1) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ)
+        (Kγ : ℝ≥0), e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 1 γ ∧
+        HolderWith Kγ α (fderiv ℝ γ) ∧
+        ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ γ z.snd < z.fst))
+    (ratio M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : W1p0 volume Ω 2}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Ka KG Kh : ℝ≥0} {lam Lam : ℝ},
+      UniformlyEllipticOn (closure (Ω : Set _)) a lam Lam → Lam ≤ ratio * lam →
+      HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (closure (Ω : Set _)) →
+      (Ka : ℝ) ≤ M * lam → HolderOnWith KG α G (closure (Ω : Set _)) →
+      MemLp f q (volume.restrict (Ω : Set _)) →
+      AEStronglyMeasurable h (volume.restrict (Ω : Set _)) →
+      morreyNormPow volume Ω 1 (n + α) h ≤ Kh →
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 (u : W1p volume Ω 2)
+          (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          (∫ x in Ω, f x * φ x) + ∫ x in Ω, h x * φ x) →
+      ∃ g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)),
+        (W1p.gradient (u : W1p volume Ω 2) : EuclideanSpace ℝ (Fin (n + 1)) →
+          EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume.restrict (Ω : Set _)] g ∧
+        HolderOnWith (C * ((KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + Kh) / lam +
+          ‖u‖)).toNNReal β g (closure (Ω : Set _)) ∧
+        ∀ y ∈ closure (Ω : Set _), ‖g y‖ ≤
+          C * ((KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + Kh) / lam + ‖u‖) := by
+  obtain ⟨C, hC, H⟩ := exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le hβ
+    hβα hα1 hq hβq hΩ hchart 1 ratio M
+  refine ⟨C, hC, fun {u a G f h Ka KG Kh lam Lam} hell hratio hKa hKaM hKG hf hh hhM hu => ?_⟩
+  -- The estimate for `(a / λ, G / λ, f / λ, h / λ)`, whose ellipticity constants are `1` and
+  -- `ratio`.
+  obtain ⟨hell', hKa', hKaM', hKG', hf', hh', hhM', hu', hQ⟩ :=
+    normalized_morrey_hypotheses hell hratio hKa hKaM hKG hf hh hhM hu
+  obtain ⟨g, hg, hK, hM⟩ := H hell' hKa' hKaM' hKG' hf' hh' hhM' hu'
+  rw [hQ] at hK hM
+  exact ⟨g, hg, hK, hM⟩
 
 end PDE
 

@@ -63,7 +63,7 @@ the fibre `G` of the trivial bundle cannot also be a torsor for the right action
   `TauCeti.PrincipalBundle.smul_division` and `TauCeti.PrincipalBundle.division_eq_iff`.
 * `Bundle.Trivialization.coordChange_eq_mul`: transition maps are left multiplications.
 * `Bundle.Trivialization.coordChange_one_mul_coordChange_one`: the transition functions form a
-  cocycle.
+  cocycle, and `Bundle.Trivialization.coordChange_one_inv`: they invert each other.
 * `Continuous.totalSpaceMk_smul` and `Continuous.division`: continuity of the action and of the
   division map.
 * `TauCeti.PrincipalBundle.trivializationOfSection`: the equivariant trivialization determined by a
@@ -150,6 +150,15 @@ theorem coordChange_one_mul_coordChange_one (e₁ e₂ e₃ : Trivialization G (
     (h₃ : b ∈ e₃.baseSet) :
     e₂.coordChange e₃ b 1 * e₁.coordChange e₂ b 1 = e₁.coordChange e₃ b 1 := by
   rw [← e₂.coordChange_eq_mul e₃ h₂ h₃, e₁.coordChange_coordChange e₂ e₃ h₁ h₂]
+
+/-- **Transition functions of equivariant trivializations invert each other.** Over a point of
+both base sets, the transition function from `e'` to `e` is the inverse of the one from `e` to
+`e'`. -/
+theorem coordChange_one_inv (e' : Trivialization G (π G P)) [e'.IsEquivariant]
+    (h : b ∈ e.baseSet) (h' : b ∈ e'.baseSet) :
+    (e.coordChange e' b 1)⁻¹ = e'.coordChange e b 1 :=
+  inv_eq_of_mul_eq_one_left <| by
+    rw [e.coordChange_one_mul_coordChange_one e' e h h' h, e.coordChange_same_apply h]
 
 /-- Equivariance of a trivialization `e` of `P` transferred along an equivariant equivalence
 `h : TotalSpace G P ≃ Z` to an unbundled trivialization `t` of `proj : Z → B` holds iff `t`

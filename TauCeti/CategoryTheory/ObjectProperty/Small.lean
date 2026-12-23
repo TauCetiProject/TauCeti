@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.ObjectProperty.Small
 
 /-!
@@ -16,6 +17,8 @@ This file supplements Mathlib's `Mathlib.CategoryTheory.ObjectProperty.Small`.
 
 * `CategoryTheory.ObjectProperty.essentiallySmall_of_ambient`: every object property in an
   essentially small category is essentially small, so its full subcategory is essentially small.
+* `CategoryTheory.ObjectProperty.essentiallySmall_shiftClosure`: closing an essentially small
+  object property under the shifts by a small monoid keeps it essentially small.
 -/
 
 public section
@@ -31,5 +34,13 @@ the smallness instance for its full subcategory through Mathlib's object-propert
 instance essentiallySmall_of_ambient [CategoryTheory.EssentiallySmall.{w} C] :
     ObjectProperty.EssentiallySmall.{w} P :=
   ObjectProperty.EssentiallySmall.of_le.{w} (Q := (⊤ : ObjectProperty C)) le_top
+
+/-- The closure of an essentially small object property under the shifts by a small monoid is
+essentially small. -/
+instance essentiallySmall_shiftClosure {A : Type*} [AddMonoid A] [HasShift C A] [Small.{w} A]
+    [ObjectProperty.EssentiallySmall.{w} P] :
+    ObjectProperty.EssentiallySmall.{w} (P.shiftClosure A) :=
+  EssentiallySmall.of_le.{w} (Q := ⨆ a : A, P.map (shiftFunctor C a)) fun _ ⟨Y, a, e, hY⟩ ↦
+    (prop_iSup_iff _ _).2 ⟨a, Y, hY, ⟨e.symm⟩⟩
 
 end CategoryTheory.ObjectProperty

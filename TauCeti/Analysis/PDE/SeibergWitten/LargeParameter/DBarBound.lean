@@ -74,6 +74,9 @@ takes the place of the bound `c₁` on `∇P`: the same absorption gives
 
 ## Main results
 
+* `TauCeti.SeibergWitten.integral_norm_sq_le_div_mul_of_diracOperator_eq_zero`: for solutions,
+  when `|∂bar_a α|²` is integrable, the absolute bound
+  `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)` for `φ = P χ`.
 * `TauCeti.SeibergWitten.`
   `integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero`:
   Taubes's `L²` bound on `∂bar_a α` for solutions.
@@ -187,6 +190,20 @@ variable [FiniteDimensional ℂ W] [IsContMDiffRiemannianBundle I ∞ F V]
       mvfderiv I (fun y ↦ ⟪J y (u y), σ y⟫) x w + θ.val x ![w] * ⟪u x, σ x⟫⟩)
   (hDL : ∀ x w, D x w = (L x w + Complex.I * L x (JT x w)) / 2)
 
+omit [FiniteDimensional ℂ W] [TopologicalSpace M] [T2Space M] in
+include hκJ hPu hu₁ in
+/-- If the isometries `κ` carry `J` to multiplication by `i` and `u` is a unit section, the
+projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the canonical line is a symmetric projection
+commuting with `J`: the hypotheses on `P` of the coarse bounds hold. -/
+theorem inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry :
+    (∀ x (a b : V x), ⟪P x a, b⟫ = ⟪a, P x b⟫) ∧ (∀ x s, P x (P x s) = P x s) ∧
+      ∀ x, (P x).comp (J x) = (J x).comp (P x) := by
+  have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)
+  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x)
+  exact ⟨fun x ↦ inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hPu x),
+    fun x ↦ apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x),
+    fun x ↦ comp_eq_comp_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x)⟩
+
 variable [CompactSpace M] [I.Boundaryless] [MeasurableSpace M] [BorelSpace M]
 
 local instance instIsContinuousRiemannianBundleDBarBound :
@@ -253,8 +270,9 @@ private theorem
       64 * ‖L x - D x‖ ^ 2 + 64 * ‖D x‖ ^ 2 + 32 * c₁ ^ 2 * ‖σ x‖ ^ 2 := by
     have h := innerCovariantDerivative_le_of_phaseForm_eq_zero hcov
       ((hJs x).mdifferentiableAt (by simp)) (hJp x)
-      (fun y ↦ inner_apply_eq_neg_inner_apply_of_isometry (κ y) (hκJ y))
-      (apply_apply_eq_neg_of_isometry (κ x) (hκJ x)) ((hu x).mdifferentiableAt (by simp)) hu₁ hPu
+      (fun y ↦ inner_apply_eq_neg_inner_apply_of_isometry (κ y).toLinearIsometry (hκJ y))
+      (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x))
+      ((hu x).mdifferentiableAt (by simp)) hu₁ hPu
       ((hP x).mdifferentiableAt (by simp)) (hphase x) θ ((hσ x).mdifferentiableAt (by simp))
       (hL x)
     have hE : (finrank ℝ E : ℝ) = 4 := mod_cast
@@ -284,13 +302,10 @@ private theorem
 
 include he₀ he₂ hτJ hcan hu₀ hD₀ hDL
 
-/-- **The `L²` bound on `β` controls `∂bar_a α`.** For solutions, with `8 C ≤ r`, if `P` is a
-symmetric projection commuting with `J` and `|∂bar_a α|²` is integrable, then
-`∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)` for `φ = P χ`, from the pointwise bound
-`|∂bar_a α|² ≤ |∇'β|²` and the `L²` bound on `β = χ - P χ`. -/
-private theorem integral_norm_sq_le_div_mul_of_diracOperator_eq_zero
-    (hPadj : ∀ x (a b : V x), ⟪P x a, b⟫ = ⟪a, P x b⟫) (hPP : ∀ x s, P x (P x s) = P x s)
-    (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) {C : ℝ}
+/-- **The `L²` bound on `β` controls `∂bar_a α`.** For solutions, with `8 C ≤ r`, if
+`|∂bar_a α|²` is integrable, then `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)` for `φ = P χ`,
+from the pointwise bound `|∂bar_a α|² ≤ |∇'β|²` and the `L²` bound on `β = χ - P χ`. -/
+theorem integral_norm_sq_le_div_mul_of_diracOperator_eq_zero {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hCr : 8 * C ≤ r)
     (hDi : Integrable (fun x ↦ ‖D x‖ ^ 2) (riemannianVolume I M)) :
     ∫ x, ‖D x‖ ^ 2 ∂riemannianVolume I M ≤
@@ -300,6 +315,8 @@ private theorem integral_norm_sq_le_div_mul_of_diracOperator_eq_zero
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   set μ := riemannianVolume I M
+  obtain ⟨hPadj, hPP, hPJ⟩ :=
+    inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry κ hκJ hu₁ hPu
   have hB := integral_innerCovariantDerivative_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero
     o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ
     hP₁ hP₂ hR hη hD hC hr hCr
@@ -338,7 +355,7 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq
       1024 * C ^ 2 / r * (∫ x, ‖L x - D x‖ ^ 2 ∂riemannianVolume I M +
         (c₁ ^ 2 + 1) * riemannianTotalVolume I M) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   set μ := riemannianVolume I M
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have hCr' : C ^ 2 + 8 * C ≤ r := by nlinarith
@@ -348,19 +365,15 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq
     have := riemannianTotalVolume_nonneg (I := I) (M := M)
     positivity
   -- `P` is a symmetric projection commuting with `J`.
-  have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x)
-  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x) (hκJ x)
-  have hPadj (x : M) := inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hPu x)
-  have hPP (x : M) :=
-    apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x)
-  have hPJ (x : M) := comp_eq_comp_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x)
+  obtain ⟨hPadj, hPP, hPJ⟩ :=
+    inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry κ hκJ hu₁ hPu
   -- `|P χ|² ≤ |χ|² ≤ 2`.
   have hPσ := norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
     hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hCr'
   -- `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`, and `∫ |∇'φ|²` is bounded through `L`.
   have hZ := integral_norm_sq_le_div_mul_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
     hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD he₀ he₂ hτJ hu hu₁ hcan hu₀
-    hphase hD₀ hPu hL hDL hPadj hPP hPJ hC hr (by nlinarith) hDi
+    hphase hD₀ hPu hL hDL hC hr (by nlinarith) hDi
   have hφ :=
     integral_innerCovariantDerivative_le_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero o
       hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη
@@ -388,7 +401,7 @@ theorem sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_diracOperator_eq_zero 
       32 * C / √r * (√(∫ x, ‖L x - D x‖ ^ 2 ∂riemannianVolume I M) +
         √((c₁ ^ 2 + 1) * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have h := integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero o hQ hkl
     hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD he₀ he₂
@@ -499,8 +512,9 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection {C
       funext y
       simp [hPσ y]
     refine norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero hQ he₀ he₂ hρ
-      ((hJs x).mdifferentiableAt (by simp)) (hJ₀ x) (hu x) (hu₁ x) (hcan x) (τ x) (κ x) (hκc x)
-      (hκJ x) (hτJ x) (hu₀ x) (hDu x) (fun s w ↦ hb s x w) (hf x) (hg x)
+      ((hJs x).mdifferentiableAt (by simp)) (hJ₀ x) (hu x) (hu₁ x) (hcan x) (τ x)
+      (κ x).toLinearIsometry (κ x).toLinearIsometry (hκc x) (hκJ x) (hκJ x) (hτJ x) (hu₀ x) (hDu x)
+      (fun s w ↦ hb s x w) (hf x) (hg x)
       ((hβ x).mdifferentiableAt (by simp)) ?_ (hL x) (hDbar x)
     rw [hsplit]
     exact hD x
@@ -535,7 +549,7 @@ theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
             (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   have hC0 := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   -- `∫ |φ|² ≤ 2 Vol M`, from the coarse bound `|χ|² ≤ 1 + (C² + 8 C) / r ≤ 2`.
@@ -587,8 +601,9 @@ private theorem integral_innerCovariantDerivative_le_of_unitSectionConnection {C
   have hpt (x : M) : cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ≤
       16 * ‖L x - Dbar x‖ ^ 2 + 16 * ‖Dbar x‖ ^ 2 + 16 * c₀ ^ 2 := by
     have h := innerCovariantDerivative_smul_add_smul_le ((hJs x).mdifferentiableAt (by simp))
-      (hJ₀ x) (inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x))
-      (apply_apply_eq_neg_of_isometry (κ x) (hκJ x)) (hu x) (hu₁ x) (fun s w ↦ hb s x w)
+      (hJ₀ x) (inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x))
+      (apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x)) (hu x) (hu₁ x)
+      (fun s w ↦ hb s x w)
       (hf x) (hg x) (hL x)
     rw [← hφe] at h
     have hE : (finrank ℝ E : ℝ) = 4 := mod_cast
@@ -635,7 +650,7 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConne
       1024 * C ^ 2 / r * (∫ x, ‖L x - Dbar x‖ ^ 2 ∂riemannianVolume I M +
         (c₀ ^ 2 + 1) * riemannianTotalVolume I M) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   set μ := riemannianVolume I M
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have hCr' : C ^ 2 + 8 * C ≤ r := by nlinarith
@@ -681,7 +696,7 @@ theorem sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_unitSectionConnection 
       32 * C / √r * (√(∫ x, ‖L x - Dbar x‖ ^ 2 ∂riemannianVolume I M) +
         √((c₀ ^ 2 + 1) * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have h := integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConnection o hQ hkl
     hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR

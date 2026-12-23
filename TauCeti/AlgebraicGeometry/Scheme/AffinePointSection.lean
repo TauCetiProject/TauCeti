@@ -57,28 +57,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.appLE_baseChangeSection_baseRingToSt
       (@Scheme.baseRingToStructurePresheaf k _ X ⟨f⟩).app (op U) (p b) := by
   let π := pullback.fst f Specₐ[k,B]
   let q := pullback.snd f Specₐ[k,B]
-  let s := sectionAt[f,p]
-  let : Algebra B k := (p : B →+* k).toAlgebra
+  let s : X ⟶ Limits.pullback f Specₐ[k,B] := sectionAt[f,p]
   let : X.Over (Spec (.of k)) := ⟨f⟩
   let : (Limits.pullback f Specₐ[k,B]).Over (Spec (.of B)) := ⟨q⟩
-  have hg : Specₐ[B,k] ≫ Specₐ[k,B] = 𝟙 _ := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact Spec.map_algHom_comp_map_algebraMap_self p
   have hfst : s ≫ π = 𝟙 X :=
     baseChangeSection_fst _ _ (Spec.map_algHom_comp_map_algebraMap_self p) (Over.mk f)
-  have hsnd : s ≫ q = f ≫ Specₐ[B,k] := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact baseChangeSection_snd _ _ (Spec.map_algHom_comp_map_algebraMap_self p) (Over.mk f)
-  have hs : IsPullback s f q Specₐ[B,k] :=
-    IsPullback.of_right (by rw [hfst, hg]; exact IsPullback.of_id_fst) hsnd
-      (IsPullback.of_hasPullback f Specₐ[k,B])
-  have hw := (preimage_preimage_of_comp_eq_id π hfst U).ge
-  have hb : s.appLE _ U hw
-        (((Limits.pullback f Specₐ[k,B]).baseRingToStructurePresheaf B).app (op (π ⁻¹ᵁ U)) b) =
-      (X.baseRingToStructurePresheaf k).app (op U) (algebraMap B k b) :=
-    ConcreteCategory.congr_hom (baseRingToStructurePresheaf_app_comp_appLE_of_isPullback hs hw) b
-  rw [RingHom.algebraMap_toAlgebra] at hb
-  exact hb
+  have hsnd : s ≫ q = f ≫ Spec.map (CommRingCat.ofHom (p : B →+* k)) :=
+    baseChangeSection_snd _ _ (Spec.map_algHom_comp_map_algebraMap_self p) (Over.mk f)
+  -- The two local structure morphisms are `q` and `f`. The base map is the underlying
+  -- ring homomorphism of `p`.
+  exact Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply
+    (R := B) (S := k) (g := s) (φ := (p : B →+* k)) hsnd
+    (preimage_preimage_of_comp_eq_id π hfst U).ge b
 
 /-- On an affine open of an integral scheme, evaluating a unit at two rational points of a
 localized affine line defined by a split polynomial gives values that differ by a base-field

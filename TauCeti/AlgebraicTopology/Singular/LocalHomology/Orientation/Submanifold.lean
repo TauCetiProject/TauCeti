@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalHomeomorph
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners.Basic
 
 /-!
 # The orientation local system of a codimension-zero submanifold
@@ -72,12 +72,14 @@ private def interiorPullbackIso (hj : IsLocalHomeomorph (j ∘ (Subtype.val : I.
           (localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) U E d) ≅
       localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ))
         (I.interior M) E d :=
-  -- The functor of the interior equivalence is `FundamentalGroupoid.map` of the inclusion, so the
-  -- source is the pullback along `j` and then along the inclusion.
+  -- Composing with the functor of the interior equivalence is pulling back along the inclusion, so
+  -- the source is the pullback along `j` and then along the inclusion. The equality is elaborated
+  -- against the expected type, so that the target of `eqToIso` is the source of the next
+  -- isomorphism as written there.
   eqToIso (by
-    rw [interiorFundamentalGroupoidEquivalence_functor]
-    exact (LocalCoefficientSystem.pullback_obj_comp (X := TopCat.of (I.interior M))
-      (Y := TopCat.of M) (Z := TopCat.of U) (ContinuousMap.subtypeVal _) j _).symm) ≪≫
+    exact (I.interiorFundamentalGroupoidEquivalence_functor_comp M _).trans
+      (LocalCoefficientSystem.pullback_obj_comp (X := TopCat.of (I.interior M))
+        (Y := TopCat.of M) (Z := TopCat.of U) (ContinuousMap.subtypeVal _) j _).symm) ≪≫
     (localHomologySystemIsoOfIsLocalHomeomorph _ E hj d).symm
 
 variable (j) in

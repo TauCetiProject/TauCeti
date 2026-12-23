@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -22,7 +23,8 @@ This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t -
 smooth as `f`, that `t ↦ √(1 + t²)` is smooth with explicit first two derivatives and graph
 curvature, that `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
 profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
-Gaussian normalization `√(4 / π) = 2 / √π`. The elementary square-root bounds, identities and
+Gaussian normalization `√(4 / π) = 2 / √π`, and the chain rule `d√f = (2 √f)⁻¹ df` for every
+real function `f` on a real normed space. The elementary square-root bounds, identities and
 limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt`.
 
 ## Main results
@@ -51,7 +53,9 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
+* `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
+* `TauCeti.fderiv_sqrt_comp`: the chain rule `d√f = (2 √f)⁻¹ df`, for every real function `f`.
 
 ## References
 
@@ -259,6 +263,19 @@ theorem sqrt_mul_rpow (c : ℝ) {b : ℝ} (hb : 0 ≤ b) (y : ℝ) :
     √(c * b ^ y) = √c * b ^ (y / 2) := by
   rw [sqrt_mul' c (rpow_nonneg hb y), sqrt_eq_rpow (b ^ y), ← rpow_mul hb, mul_one_div]
 
+/-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
+theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
+    (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Set.Ioi 0 = Set.Ioi |x| := by
+  ext r
+  constructor
+  · rintro ⟨s, hs, rfl⟩
+    exact lt_sqrt_of_sq_lt (by rw [sq_abs]; exact lt_add_of_pos_left _ (pow_pos hs 2))
+  · intro hr
+    have hx : 0 < r ^ 2 - x ^ 2 := sub_pos.2 (sq_lt_sq.2 (lt_abs.2 (.inl hr)))
+    refine ⟨√(r ^ 2 - x ^ 2), sqrt_pos.2 hx, ?_⟩
+    dsimp only
+    rw [sq_sqrt hx.le, sub_add_cancel, sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
+
 end Real
 
 namespace TauCeti
@@ -268,6 +285,23 @@ bounds of DLMF 7.8.2 to the prefactor `2/√π` of the error function. -/
 theorem sqrt_four_div_pi : √(4 / Real.pi) = 2 / √Real.pi := by
   rw [Real.sqrt_div' _ Real.pi_pos.le,
     (Real.sqrt_eq_iff_mul_self_eq_of_pos two_pos).2 (by norm_num)]
+
+/-- **The chain rule for `√f`, for every real function `f`**: `d√f = (2 √f)⁻¹ df`. Both sides are
+`0` where `f` is not positive (there `√f` has a minimum) and where `f` is positive but not
+differentiable (there `√f` is not differentiable either, since `f = (√f)²` near the point). -/
+theorem fderiv_sqrt_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (f : E → ℝ)
+    (x : E) : fderiv ℝ (fun y ↦ √(f y)) x = (2 * √(f x))⁻¹ • fderiv ℝ f x := by
+  rcases le_or_gt (f x) 0 with hx | hx
+  · have hmin : IsLocalMin (fun y ↦ √(f y)) x :=
+      .of_forall fun y ↦ (Real.sqrt_eq_zero_of_nonpos hx).trans_le (Real.sqrt_nonneg _)
+    rw [hmin.fderiv_eq_zero, Real.sqrt_eq_zero_of_nonpos hx, mul_zero, inv_zero, zero_smul]
+  by_cases hf : DifferentiableAt ℝ f x
+  · rw [fderiv_sqrt hf hx.ne', one_div]
+  have hs : ¬ DifferentiableAt ℝ (fun y ↦ √(f y)) x := fun hd ↦ hf <| by
+    refine (hd.pow 2).congr_of_eventuallyEq ?_
+    filter_upwards [hd.continuousAt.eventually (lt_mem_nhds (Real.sqrt_pos.2 hx))] with y hy
+    simp [Real.sq_sqrt (Real.sqrt_pos.1 hy).le]
+  rw [fderiv_zero_of_not_differentiableAt hs, fderiv_zero_of_not_differentiableAt hf, smul_zero]
 
 end TauCeti
 

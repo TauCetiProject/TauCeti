@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.RCLike
+import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -31,7 +32,9 @@ everywhere positive semidefinite kernel, at almost every pair the two-point kern
 real part `K x x K y y - ‖K x y‖²` (through real parts on the diagonal), and
 `‖K x y‖² ≤ K x x K y y` (`TauCeti.IsAEPSDKernel.ae_re_det_two_point`). The real part of the
 diagonal `x ↦ K x x` of a jointly measurable kernel is measurable
-(`TauCeti.measurable_re_apply_self`).
+(`TauCeti.measurable_re_apply_self`). Almost everywhere positive semidefiniteness passes to
+pointwise limits of countably many kernels on a set carrying `μ`
+(`TauCeti.IsAEPSDKernel.of_tendsto`).
 
 ## References
 
@@ -100,6 +103,22 @@ theorem IsAEPSDKernel.ae_re_det_two_point {K : S → S → 𝕜} {μ : Measure S
     Fin.cons_zero, Fin.cons_one, Matrix.det_fin_two] at hle hdet
   rw [RCLike.normSq_eq_def'] at hle
   exact ⟨by rw [hdet, RCLike.ofReal_re], hle⟩
+
+open Filter Topology in
+/-- **Positive semidefiniteness passes to pointwise limits.** If countably many kernels `Kᵢ` are
+almost everywhere positive semidefinite with respect to `μ` and converge pointwise to `K` on a set
+carrying `μ`, then `K` is almost everywhere positive semidefinite. -/
+theorem IsAEPSDKernel.of_tendsto {K : S → S → 𝕜} {μ : Measure S} {s : Set S} {ι : Type*}
+    [Countable ι] {l : Filter ι} [l.NeBot] {Kᵢ : ι → S → S → 𝕜}
+    (hpsd : ∀ i, IsAEPSDKernel (Kᵢ i) μ) (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hlim : ∀ x ∈ s, ∀ y ∈ s, Tendsto (fun i ↦ Kᵢ i x y) l (𝓝 (K x y))) :
+    IsAEPSDKernel K μ := by
+  refine isAEPSDKernel_iff.2 fun k ↦ ?_
+  filter_upwards [ae_all_iff.2 fun i ↦ isAEPSDKernel_iff.1 (hpsd i) k,
+    Measure.ae_pi_of_ae (μ := fun _ : Fin k ↦ μ) fun _ ↦ hs] with x hx hxs
+  refine isClosed_setOfPred_posSemidef.mem_of_tendsto
+    (b := l) (f := fun i ↦ (Matrix.of (Kᵢ i)).submatrix x x) ?_ (Eventually.of_forall hx)
+  exact tendsto_pi_nhds.2 fun p ↦ tendsto_pi_nhds.2 fun q ↦ hlim _ (hxs p) _ (hxs q)
 
 variable [TopologicalSpace S]
 

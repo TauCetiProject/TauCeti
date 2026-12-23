@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Category.ULift
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
+public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
 /-!
@@ -83,14 +84,13 @@ the objects, as in `Cat.{max v' w, max u' w'}`. -/
       (F.mapComp'_hom_app_comp_map_mapComp'_hom_app f.toLoc g.toLoc h.toLoc fg.toLoc gh.toLoc
         fgh.toLoc (by rw [← Quiver.Hom.comp_toLoc, hfg]) (by rw [← Quiver.Hom.comp_toLoc, hgh])
         (by rw [← Quiver.Hom.comp_toLoc, hfgh])
-        (by rw [← Quiver.Hom.comp_toLoc, Category.comp_eq_of_comp_eq hfg hgh hfgh])
         ((equiv.{w, w'} _).inverse.obj x)))
     (fun f x ↦ congrArg ULift.up
       (F.mapComp'_hom_app_comp_map_mapId'_hom_app (𝟙 _).toLoc rfl f.toLoc
-        (by rw [← Quiver.Hom.comp_toLoc, Category.id_comp]) ((equiv.{w, w'} _).inverse.obj x)))
+        ((equiv.{w, w'} _).inverse.obj x)))
     (fun f x ↦ congrArg ULift.up
       (F.mapComp'_hom_app_comp_mapId'_hom_app (𝟙 _).toLoc rfl f.toLoc
-        (by rw [← Quiver.Hom.comp_toLoc, Category.comp_id]) ((equiv.{w, w'} _).inverse.obj x)))
+        ((equiv.{w, w'} _).inverse.obj x)))
 
 /-- The equivalence `ULiftHomULiftCategory.equiv` between a fibre of `F` and the corresponding
 fibre of `F.ulift`. -/

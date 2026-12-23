@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.RingTheory.Polynomial.Content
+public import TauCeti.Algebra.Polynomial.PseudoDivision
 import TauCeti.Algebra.Polynomial.FieldDivision
 
 /-!
@@ -49,6 +50,10 @@ indices up to `ℓ + 1`. Here `gcd` is the normalized (monic, or `0`) gcd of `F[
   `2 ≤ i ≤ ℓ + 1`, and, if `deg g ≤ deg f`, `deg tᵢ = deg f - deg rᵢ₋₁` for `1 ≤ i ≤ ℓ + 1`.
 * `Polynomial.IsXgcdLength.sum_natDegree_div_add_one`: if `deg g ≤ deg f`, then
   `∑_{1 ≤ i ≤ ℓ} (deg qᵢ + 1) = deg f - deg r_ℓ + ℓ ≤ deg f + deg g + 1`.
+* `Polynomial.IsXgcdLength.exists_pseudoRemSeq_eq`: the pseudo-remainder sequence
+  `Polynomial.pseudoRemSeq f g` is the Euclidean remainder sequence up to nonzero scalars,
+  `pᵢ = cᵢ rᵢ` with `cᵢ ≠ 0` for `i ≤ ℓ + 1`; `Polynomial.IsXgcdLength.exists_map_pseudoRemSeq_eq`
+  is the same statement for the image of a pseudo-remainder sequence over a subring of `F`.
 
 ## References
 
@@ -56,7 +61,8 @@ indices up to `ℓ + 1`. Here `gcd` is the normalized (monic, or `0`) gcd of `F[
   2013, Algorithm 3.6, p. 48, Lemma 3.8, p. 49, p. 51, Lemma 3.10, p. 52.
 
 The definitions and most proofs are adapted from B. Braams, `lean-POLY`,
-`POLY/Division/ExtendedEuclid.lean` (<https://github.com/bjbraams/lean-POLY>).
+`POLY/Division/ExtendedEuclid.lean` (<https://github.com/bjbraams/lean-POLY>). The comparison with
+the pseudo-remainder sequence is not there; it is new, written with AI assistance (Claude).
 -/
 
 public section
@@ -469,5 +475,52 @@ theorem IsXgcdLength.sum_natDegree_div_add_one {f g : F[X]} {ℓ : ℕ} (h : IsX
     rw [Finset.sum_Icc_succ_top (by omega), ih (by omega), Nat.add_sub_cancel,
       natDegree_div _ (h.1 (L + 1) hL)]
     omega
+
+/-! ### The pseudo-remainder sequence -/
+
+/-- Over a field, the pseudo-remainder sequence `pᵢ` of `f` and `g` agrees with the Euclidean
+remainder sequence up to a nonzero scalar at every index `i` such that `r₁, …, rᵢ₋₁` are
+nonzero: by `Polynomial.pseudoRem_eq_C_mul_mod`, the pseudo-remainder of `a p` by `b q` is a
+nonzero multiple of `p % q` for `a, b ≠ 0` and `q ≠ 0`. -/
+theorem exists_pseudoRemSeq_eq_C_mul_xgcdRemainder {f g : F[X]} :
+    ∀ {i : ℕ}, (∀ j, 0 < j → j < i → xgcdRemainder f g j ≠ 0) →
+      ∃ c : F, c ≠ 0 ∧ pseudoRemSeq f g i = C c * xgcdRemainder f g i
+  | 0, _ => ⟨1, one_ne_zero, by simp⟩
+  | 1, _ => ⟨1, one_ne_zero, by simp⟩
+  | i + 2, h => by
+    obtain ⟨a, ha, hpa⟩ :=
+      exists_pseudoRemSeq_eq_C_mul_xgcdRemainder (i := i) fun j hj hji ↦ h j hj (by omega)
+    obtain ⟨b, hb, hpb⟩ :=
+      exists_pseudoRemSeq_eq_C_mul_xgcdRemainder (i := i + 1) fun j hj hji ↦ h j hj (by omega)
+    have hp : pseudoRemSeq f g (i + 1) ≠ 0 := by
+      rw [hpb]
+      exact mul_ne_zero (C_ne_zero.mpr hb) (h (i + 1) (by omega) (by omega))
+    refine ⟨(pseudoRemSeq f g (i + 1)).leadingCoeff ^ ((pseudoRemSeq f g i).natDegree + 1 -
+      (pseudoRemSeq f g (i + 1)).natDegree) * a,
+      mul_ne_zero (pow_ne_zero _ (leadingCoeff_ne_zero.mpr hp)) ha, ?_⟩
+    rw [pseudoRemSeq_add_two, pseudoRem_eq_C_mul_mod, C_mul, mul_assoc, xgcdRemainder_add_two]
+    congr 1
+    rw [hpa, hpb, mod_C_mul hb, C_mul_mod]
+
+/-- **The pseudo-remainder sequence.** Over a field, at a length `ℓ` of the Euclidean remainder
+sequence, the pseudo-remainder sequence is the Euclidean remainder sequence up to nonzero scalars,
+`pᵢ = cᵢ rᵢ` with `cᵢ ≠ 0`, for `i ≤ ℓ + 1`. The bound cannot be raised: `p_{ℓ+2}` is the
+pseudo-remainder by `p_{ℓ+1} = 0`, hence `0`, while `r_{ℓ+2} = r_ℓ % 0 = r_ℓ ≠ 0`. -/
+theorem IsXgcdLength.exists_pseudoRemSeq_eq {f g : F[X]} {ℓ : ℕ} (h : IsXgcdLength f g ℓ)
+    {i : ℕ} (hi : i ≤ ℓ + 1) :
+    ∃ c : F, c ≠ 0 ∧ pseudoRemSeq f g i = C c * xgcdRemainder f g i :=
+  exists_pseudoRemSeq_eq_C_mul_xgcdRemainder fun _ _ hj ↦ h.xgcdRemainder_ne_zero (by omega)
+
+/-- **The pseudo-remainder sequence over a subring of a field.** If `φ : R →+* F` is injective
+(for instance the inclusion of a domain into its fraction field) and `ℓ` is a length of the
+Euclidean remainder sequence of the images of `f` and `g` over `F`, then for `i ≤ ℓ + 1` the image
+of the pseudo-remainder sequence of `f` and `g` over `R` is that Euclidean remainder sequence up to
+nonzero scalars. -/
+theorem IsXgcdLength.exists_map_pseudoRemSeq_eq {R : Type*} [Ring R] {φ : R →+* F}
+    (hφ : Function.Injective φ) {f g : R[X]} {ℓ : ℕ} (h : IsXgcdLength (f.map φ) (g.map φ) ℓ)
+    {i : ℕ} (hi : i ≤ ℓ + 1) :
+    ∃ c : F, c ≠ 0 ∧ (pseudoRemSeq f g i).map φ = C c * xgcdRemainder (f.map φ) (g.map φ) i := by
+  rw [map_pseudoRemSeq φ hφ]
+  exact h.exists_pseudoRemSeq_eq hi
 
 end Polynomial

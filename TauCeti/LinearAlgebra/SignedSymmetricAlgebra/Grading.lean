@@ -10,6 +10,7 @@ public import TauCeti.Algebra.RingQuot
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.TensorAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
+import TauCeti.Algebra.GradedMonoid
 
 /-!
 # The input-degree grading of the signed symmetric algebra
@@ -227,12 +228,7 @@ theorem isHomogeneous_lift_coarsenGrading {κ : Type*} {F : Type*} [AddMonoid κ
     (hf : ∀ (p : ι) {x : V}, x ∈ G.piece p → f x ∈ ℬ (φ p)) :
     LinearMap.IsHomogeneous (lift G f hr).toLinearMap
       (coarsenGrading (signedSymPiece G) φ) ℬ 0 := by
-  have : SetLike.GradedOne (ℬ ∘ φ) :=
-    ⟨by simpa only [Function.comp_apply, map_zero] using SetLike.one_mem_graded ℬ⟩
-  have : SetLike.GradedMul (ℬ ∘ φ) :=
-    ⟨fun i j _ _ (ha : _ ∈ ℬ (φ i)) (hb : _ ∈ ℬ (φ j)) => by
-      simpa only [Function.comp_apply, map_add] using SetLike.mul_mem_graded ha hb⟩
-  have : SetLike.GradedMonoid (ℬ ∘ φ) := {}
+  have := SetLike.GradedMonoid.comp ℬ φ
   have hlift := isHomogeneous_lift G (ℬ ∘ φ) f hr
     (LinearMap.isHomogeneous_def.2 fun p _ hx => by
       simpa only [Function.comp_apply, add_zero] using hf p hx)

@@ -61,6 +61,7 @@ spectral measures of a sample covariance matrix `X * Xᴴ / n` and of its compan
 
 ## Main results
 
+* `Matrix.integrable_spectralMeasure` — every function is integrable against a spectral measure;
 * `Matrix.spectralMeasure_eq_of_charpoly_eq` — Hermitian matrices with the same characteristic
   polynomial have the same spectral measure;
 * `Matrix.spectralMeasure_units_conj`, `Matrix.eigenvalueMeasure_units_conj` — both measures are
@@ -256,6 +257,14 @@ theorem integral_spectralMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace
   rw [spectralMeasure_def, ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype,
     integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+
+/-- Every function is integrable against the spectral measure, a finite average of Dirac
+masses. -/
+theorem integrable_spectralMeasure {E : Type*} [NormedAddCommGroup E] (A : Matrix n n 𝕜)
+    (hA : A.IsHermitian) (f : ℝ → E) : Integrable f (A.spectralMeasure hA : Measure ℝ) := by
+  rw [spectralMeasure_def, ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    toFiniteMeasure_empiricalMeasureOfFintype]
+  exact integrable_empiricalFiniteMeasure f
 
 /-- Integrating against the spectral measure is averaging over the decreasingly sorted
 eigenvalues. -/
