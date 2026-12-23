@@ -48,8 +48,8 @@ diffeomorphism requires; an empty `N` has the empty double as envelope.
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
-  Springer, 2013, Proposition 2.28 (exhaustion functions), Theorem 6.10 (Sard) and Theorem 9.29
-  (doubles).
+  Springer, 2013, Proposition 2.28 (exhaustion functions), Theorem 6.10 (Sard), Theorem 9.29
+  (gluing along boundaries) and Example 9.32 (doubles).
 -/
 
 public section
