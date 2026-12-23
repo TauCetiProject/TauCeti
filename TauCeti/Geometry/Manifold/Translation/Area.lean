@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Translation.Surface
 public import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Integral.NormRpow.Complex
+import TauCeti.MeasureTheory.Integral.Radial.Plane
 
 /-!
 # The flat area of a translation surface
