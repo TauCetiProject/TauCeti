@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
-import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.Bialgebra.TensorProduct
 public import Mathlib.Algebra.Lie.Prod
@@ -34,13 +33,6 @@ arbitrary commutative coefficient algebra; it needs no antipode, finiteness, or 
   factors.
 * `Derivation.tensorProductLieEquiv_symm_apply_tmul`: the inverse evaluated on a
   pure tensor.
-* `Derivation.dualCotangentTensorProductEquiv`: the same decomposition for the dual of the
-  cotangent space, with components the differentials of the two projections.
-* `Derivation.bijective_dualCotangentMap_includeLeft_prod_includeRight`: the differentials of the
-  two projections are jointly bijective.
-* `TauCeti.Bialgebra.surjective_cotangentSpaceMap_includeLeft_coprod_includeRight` and
-  `TauCeti.Bialgebra.finite_cotangentSpace_tensorProduct`: the cotangent spaces of the factors
-  span that of the product, so finiteness of the cotangent space passes to products.
 * `TauCeti.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff`: surjectivity of the
   differential of the pair map is equivalent to joint surjectivity of the two differentials.
 * `Derivation.finrank_tangent_tensorProduct`: for finite-dimensional tangent spaces over a field,
@@ -283,101 +275,9 @@ noncomputable instance
   Module.Finite.equiv
     (tensorProductLieEquiv (R := R) (B := B) (H₁ := H₁) (H₂ := H₂)).toLinearEquiv.symm
 
-section Cotangent
-
-/-- The tangent space of a product, as the dual of the cotangent space, is the product of the
-tangent spaces of the factors. -/
-def dualCotangentTensorProductEquiv :
-    Module.Dual R (Bialgebra.CotangentSpace R (H₁ ⊗[R] H₂)) ≃ₗ[R]
-      Module.Dual R (Bialgebra.CotangentSpace R H₁) ×
-        Module.Dual R (Bialgebra.CotangentSpace R H₂) :=
-  (cotangentLinearEquiv (R := R) (A := H₁ ⊗[R] H₂) (B := R)).trans <|
-    (tensorProductLieEquiv (R := R) (B := R) (H₁ := H₁) (H₂ := H₂)).toLinearEquiv.trans <|
-      (cotangentLinearEquiv (R := R) (A := H₁) (B := R)).symm.prodCongr
-        (cotangentLinearEquiv (R := R) (A := H₂) (B := R)).symm
-
-/-- The components of `dualCotangentTensorProductEquiv` are the differentials of the two
-projections of the product. -/
-@[simp]
-theorem dualCotangentTensorProductEquiv_apply
-    (y : Module.Dual R (Bialgebra.CotangentSpace R (H₁ ⊗[R] H₂))) :
-    dualCotangentTensorProductEquiv y =
-      (dualCotangentMap Bialgebra.TensorProduct.includeLeft y,
-        dualCotangentMap Bialgebra.TensorProduct.includeRight y) := by
-  have h := tensorProductLieEquiv_apply (R := R) (B := R)
-    (cotangentLinearEquiv (R := R) (A := H₁ ⊗[R] H₂) (B := R) y)
-  simp only [← cotangentLinearEquiv_dualCotangentMap] at h
-  simp only [dualCotangentTensorProductEquiv, LinearEquiv.trans_apply,
-    LieEquiv.coe_toLinearEquiv, h, LinearEquiv.prodCongr_apply, LinearEquiv.symm_apply_apply]
-
-/-- The differentials of the two projections of a product are jointly bijective. -/
-theorem bijective_dualCotangentMap_includeLeft_prod_includeRight :
-    Function.Bijective
-      ((dualCotangentMap
-          (Bialgebra.TensorProduct.includeLeft (R := R) (H₁ := H₁) (H₂ := H₂))).prod
-        (dualCotangentMap
-          (Bialgebra.TensorProduct.includeRight (R := R) (H₁ := H₁) (H₂ := H₂)))) := by
-  convert (dualCotangentTensorProductEquiv (R := R) (H₁ := H₁) (H₂ := H₂)).bijective using 1
-  funext y
-  exact (dualCotangentTensorProductEquiv_apply y).symm
-
-/-- The inverse of `dualCotangentTensorProductEquiv` adds the images of the two tangent vectors
-under the differentials of the inclusions of the factors. -/
-@[simp]
-theorem dualCotangentTensorProductEquiv_symm_apply
-    (p : Module.Dual R (Bialgebra.CotangentSpace R H₁) ×
-      Module.Dual R (Bialgebra.CotangentSpace R H₂)) :
-    dualCotangentTensorProductEquiv.symm p =
-      dualCotangentMap Bialgebra.TensorProduct.projectLeft p.1 +
-        dualCotangentMap Bialgebra.TensorProduct.projectRight p.2 := by
-  rw [LinearEquiv.symm_apply_eq]
-  have h := tensorProductLieEquiv_symm_apply (R := R) (B := R)
-    (cotangentLinearEquiv (R := R) (A := H₁) (B := R) p.1,
-      cotangentLinearEquiv (R := R) (A := H₂) (B := R) p.2)
-  simp only [← cotangentLinearEquiv_dualCotangentMap, ← map_add] at h
-  simp only [dualCotangentTensorProductEquiv, LinearEquiv.trans_apply,
-    LieEquiv.coe_toLinearEquiv, ← h, LieEquiv.apply_symm_apply, LinearEquiv.prodCongr_apply,
-    LinearEquiv.symm_apply_apply]
-
-end Cotangent
-
 end
 
 end Derivation
-
-namespace TauCeti.Bialgebra
-
-variable {R H₁ H₂ : Type*} [CommRing R] [CommRing H₁] [CommRing H₂]
-variable [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
-
-/-- The cotangent space of a product is spanned by the images of the cotangent spaces of the two
-factors. -/
-theorem surjective_cotangentSpaceMap_includeLeft_coprod_includeRight :
-    Function.Surjective
-      ((cotangentSpaceMap
-          (TensorProduct.includeLeft (R := R) (H₁ := H₁) (H₂ := H₂))).coprod
-        (cotangentSpaceMap
-          (TensorProduct.includeRight (R := R) (H₁ := H₁) (H₂ := H₂)))) := by
-  intro z
-  obtain ⟨a, rfl⟩ := cotangentMap_surjective R (H₁ ⊗[R] H₂) z
-  induction a with
-  | add a b ha hb =>
-    obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := And.intro ha hb
-    exact ⟨u + v, by rw [map_add, map_add, hu, hv]⟩
-  | tmul x y =>
-    refine ⟨(Coalgebra.counit (R := R) y • cotangentMap R H₁ x,
-      Coalgebra.counit (R := R) x • cotangentMap R H₂ y), ?_⟩
-    have h := cotangentMap_mul R (H₁ ⊗[R] H₂) (x ⊗ₜ 1) (1 ⊗ₜ y)
-    simpa [add_comm] using h.symm
-
-/-- The cotangent space of a product of two groups with finite cotangent spaces is finite. -/
-instance finite_cotangentSpace_tensorProduct
-    [Module.Finite R (CotangentSpace R H₁)]
-    [Module.Finite R (CotangentSpace R H₂)] :
-    Module.Finite R (CotangentSpace R (H₁ ⊗[R] H₂)) :=
-  .of_surjective _ surjective_cotangentSpaceMap_includeLeft_coprod_includeRight
-
-end TauCeti.Bialgebra
 
 namespace Derivation
 

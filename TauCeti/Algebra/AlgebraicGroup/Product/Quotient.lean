@@ -67,9 +67,10 @@ theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRi
   rw [HopfAlgebra.isCentralPoint_iff_commute_includeRight]
   let ψ : H₂ ⊗[k] Q →ₐ[k] H₂ ⊗[k] H₁ :=
     Algebra.TensorProduct.map (AlgHom.id k H₂) ((projectLeft.comp φ : Q →ₐc[k] H₁) : Q →ₐ[k] H₁)
-  have hψ : Function.Injective ψ :=
-    Module.Flat.lTensor_preserves_injective_linearMap
-      ((projectLeft.comp φ : Q →ₐc[k] H₁) : Q →ₗ[k] H₁) hφ
+  have hψ : Function.Injective ψ := by
+    rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
+      TensorProduct.AlgebraTensorModule.map_eq, ← LinearMap.lTensor_def]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
   refine Commute.of_map (AlgHom.mapValue_injective hψ) ?_
   convert (commute_mapDomain_projectLeft_projectRight φ
     (toConv (Algebra.TensorProduct.includeRight (R := k) (A := H₂) (B := H₁)))
@@ -95,25 +96,33 @@ variable {R : Type u} [CommRing R] (H K : _root_.CommHopfAlgCat.{v} R)
 coordinate map is `projectLeft`. -/
 theorem mem_kernelHopfIdeal_includeRight_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeRight H K) ↔ projectLeft x = 0 := by
+  have h : projectLeft x = TensorProduct.rid R H
+      (Algebra.TensorProduct.map (AlgHom.id R H) (Bialgebra.counitAlgHom R K) x) := by
+    induction x with
+    | tmul a b => simp
+    | add a b ha hb => simp only [map_add, ha, hb]
   have hi : ((includeRight H K).hom : K →+* H ⊗[R] K) =
       Algebra.TensorProduct.includeRightRingHom := RingHom.ext fun y ↦ by simp
   rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
     ← Algebra.TensorProduct.lTensor_ker (A := H) (Bialgebra.counitAlgHom R K)
       Bialgebra.counit_surjective,
-    RingHom.mem_ker, ← (TensorProduct.rid R H).map_eq_zero_iff]
-  exact Eq.congr_left (LinearMap.congr_fun projectLeft_toLinearMap x).symm
+    RingHom.mem_ker, h, (TensorProduct.rid R H).map_eq_zero_iff, AlgHom.coe_toRingHom]
 
 /-- The kernel of the projection from a product to its left factor is the right factor, whose
 coordinate map is `projectRight`. -/
 theorem mem_kernelHopfIdeal_includeLeft_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeLeft H K) ↔ projectRight x = 0 := by
+  have h : projectRight x = TensorProduct.lid R K
+      (Algebra.TensorProduct.map (Bialgebra.counitAlgHom R H) (AlgHom.id R K) x) := by
+    induction x with
+    | tmul a b => simp
+    | add a b ha hb => simp only [map_add, ha, hb]
   have hi : ((includeLeft H K).hom : H →+* H ⊗[R] K) =
       Algebra.TensorProduct.includeLeftRingHom := RingHom.ext fun y ↦ by simp
   rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
     ← Algebra.TensorProduct.rTensor_ker (S := R) (C := K) (Bialgebra.counitAlgHom R H)
       Bialgebra.counit_surjective,
-    RingHom.mem_ker, ← (TensorProduct.lid R K).map_eq_zero_iff]
-  exact Eq.congr_left (LinearMap.congr_fun projectRight_toLinearMap x).symm
+    RingHom.mem_ker, h, (TensorProduct.lid R K).map_eq_zero_iff, AlgHom.coe_toRingHom]
 
 end Kernel
 

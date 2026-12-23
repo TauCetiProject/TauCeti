@@ -102,41 +102,9 @@ theorem IsNontrivialOnRationalQuotients.tensorProduct
     ext x
     simp
 
-/-- The Cartan condition at `i` for a homomorphism to the real extension of a product of rational
-groups can be checked on the two components. Applied to the center quotients this gives SV2 for a
-product. -/
-theorem isCartanInvolutionAtI_baseChange_tensorProduct_iff
-    {h : CommHopfAlgCat.baseChange (K := ℝ) (CommHopfAlgCat.of ℚ (A ⊗[ℚ] B)) ⟶ S₀} :
-    DeligneTorus.IsCartanInvolutionAtI h ↔
-      DeligneTorus.IsCartanInvolutionAtI
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A B) ≫ h) ∧
-        DeligneTorus.IsCartanInvolutionAtI
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A B) ≫ h) := by
-  rw [← DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff
-      (e := (CommHopfAlgCat.baseChangeTensorProductIso ℝ A B).symm),
-    DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff, Iso.symm_hom,
-    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
-    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
-
 end
 
 variable {A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ}
-
-/-- SV1 for a homomorphism to the real extension of a product of rational groups can be checked on
-the two components. -/
-theorem hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff
-    {h : CommHopfAlgCat.baseChange (K := ℝ) (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ⟶
-      S₀} :
-    DeligneTorus.HasShimuraAdjointHodgeTypes h ↔
-      DeligneTorus.HasShimuraAdjointHodgeTypes
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h) ∧
-        DeligneTorus.HasShimuraAdjointHodgeTypes
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h) := by
-  rw [← DeligneTorus.HasShimuraAdjointHodgeTypes.iso_hom_comp_iff
-      (CommHopfAlgCat.baseChangeTensorProductIso ℝ A.obj B.obj).symm,
-    DeligneTorus.hasShimuraAdjointHodgeTypes_tensorProduct_iff, Iso.symm_hom,
-    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
-    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
 
 /-- The center-quotient projection commutes with the left projection of a product, after real
 extension and up to the comparison of center quotients. -/
@@ -203,14 +171,14 @@ def prod : PureDatum where
     (CommHopfAlgCat.baseChangeTensorProductIso ℝ D.G.obj.obj E.G.obj.obj).hom
   sv1 h := by
     obtain ⟨h₁, h₂⟩ := (mem_orbit_prodX_iff D E).mp h.property
-    exact hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff.mpr
+    exact DeligneTorus.hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff.mpr
       ⟨D.sv1 ⟨_, h₁⟩, E.sv1 ⟨_, h₂⟩⟩
   sv2 h := by
     obtain ⟨h₁, h₂⟩ := (mem_orbit_prodX_iff D E).mp h.property
     let e := (Fℝ).mapIso (D.G.obj.centerQuotientTensorProductIso E.G.obj)
     refine (DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff (e := e)).mp ?_
     rw [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
-      isCartanInvolutionAtI_baseChange_tensorProduct_iff, includeLeft_comp_centerQuotient,
+      DeligneTorus.isCartanInvolutionAtI_baseChange_tensorProduct_iff, includeLeft_comp_centerQuotient,
       includeRight_comp_centerQuotient]
     exact ⟨D.sv2 ⟨_, h₁⟩, E.sv2 ⟨_, h₂⟩⟩
   sv3 h := by
@@ -271,6 +239,8 @@ theorem prodSnd_comap : (prodSnd D E).comap = CommHopfAlgCat.includeRight D.G.ob
 variable {D E} {F : PureDatum}
 
 /-- Two morphisms to a product of pure Shimura data agree if their components agree. -/
+-- The priority is above that of `hom_ext`, which would pass to coordinate algebras.
+@[ext 1100]
 theorem prod_hom_ext {f g : F ⟶ prod D E} (h₁ : f ≫ prodFst D E = g ≫ prodFst D E)
     (h₂ : f ≫ prodSnd D E = g ≫ prodSnd D E) : f = g := by
   have h₁' := congrArg Hom.comap h₁
@@ -321,6 +291,12 @@ theorem prodLift_prodSnd (f : F ⟶ D) (g : F ⟶ E) : prodLift f g ≫ prodSnd 
   -- The coordinate algebra of `prod D E` reduces to the tensor product.
   exact CommHopfAlgCat.includeRight_tensorProductDesc f.comap g.comap
 
+/-- Composing with a morphism to a product composes with both components. -/
+@[reassoc (attr := simp)]
+theorem comp_prodLift {F' : PureDatum} (k : F' ⟶ F) (f : F ⟶ D) (g : F ⟶ E) :
+    k ≫ prodLift f g = prodLift (k ≫ f) (k ≫ g) := by
+  apply prod_hom_ext <;> simp
+
 /-- A morphism to a product is the lift of its components. -/
 @[simp]
 theorem prodLift_comp_prodFst_prodSnd (f : F ⟶ prod D E) :
@@ -339,6 +315,7 @@ instance : Limits.HasBinaryProducts PureDatum :=
   Limits.hasBinaryProducts_of_hasLimit_pair _
 
 /-- Two points of a product agree if their components agree. -/
+@[ext 1100]
 theorem prod_point_ext {x y : (prod D E).Point}
     (h₁ : (prodFst D E).mapPoint x = (prodFst D E).mapPoint y)
     (h₂ : (prodSnd D E).mapPoint x = (prodSnd D E).mapPoint y) : x = y := by

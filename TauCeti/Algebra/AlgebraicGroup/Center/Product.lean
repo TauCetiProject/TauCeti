@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # The center quotient of a product
@@ -109,11 +110,12 @@ theorem kernelHopfIdeal_map_centerQuotientι :
 /-- The product of the two center-quotient projections is faithfully flat. -/
 theorem faithfullyFlat_map_centerQuotientι :
     (_root_.Bialgebra.TensorProduct.map
-      H.centerQuotientι.hom K.centerQuotientι.hom).toAlgHom.toRingHom.FaithfullyFlat :=
-  (centerQuotientTensorMap H K).faithfullyFlat_of_injective <|
-    _root_.TensorProduct.map_injective_of_flat_flat H.centerQuotientι.hom.toLinearMap
-      K.centerQuotientι.hom.toLinearMap H.faithfullyFlat_centerQuotientι.injective
-      K.faithfullyFlat_centerQuotientι.injective
+      H.centerQuotientι.hom K.centerQuotientι.hom).toAlgHom.toRingHom.FaithfullyFlat := by
+  have h := Algebra.TensorProduct.map_injective_of_flat_flat H.centerQuotientι.hom.toAlgHom
+    K.centerQuotientι.hom.toAlgHom H.faithfullyFlat_centerQuotientι.injective
+    K.faithfullyFlat_centerQuotientι.injective
+  rw [← _root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.coe_toAlgHom] at h
+  exact (centerQuotientTensorMap H K).faithfullyFlat_of_injective h
 
 /-- **The center quotient of a product** is the product of the center quotients. -/
 noncomputable def centerQuotientTensorProductIso :

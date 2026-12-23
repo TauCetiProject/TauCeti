@@ -85,27 +85,20 @@ theorem lift_unique (h : (Fℝ).obj P.torus.obj.obj ⟶ S₀)
 abbrev datum : PureDatum := ofTorus P.torus P.lift
 
 /-- The closed immersion of the torus datum of a special pair into the ambient datum. -/
-def inclusion : P.datum ⟶ D where
-  comap := CommHopfAlgCat.mkQuotient _ P.ideal
-  map_X := by
-    apply (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _
-      (ofTorus.point P.torus P.lift)).mpr
-    rw [coe_point_ofTorus]
-    exact P.baseChangeMap_mkQuotient_comp_lift.symm ▸ P.point.property
+def inclusion : P.datum ⟶ D :=
+  ofTorus.homMk (CommHopfAlgCat.mkQuotient _ P.ideal) P.point P.baseChangeMap_mkQuotient_comp_lift
 
 /-- The comorphism of the inclusion is the quotient by the defining ideal. -/
 @[simp]
 theorem inclusion_comap :
     P.inclusion.comap = CommHopfAlgCat.mkQuotient D.G.obj.obj P.ideal :=
-  (rfl)
+  ofTorus.homMk_comap ..
 
 /-- The unique point of the torus datum maps to the point of the pair. -/
 @[simp]
 theorem inclusion_mapPoint (x : P.datum.Point) :
-    P.inclusion.mapPoint x = P.point := by
-  apply Subtype.ext
-  rw [Hom.coe_mapPoint, inclusion_comap, coe_point_ofTorus]
-  exact P.baseChangeMap_mkQuotient_comp_lift
+    P.inclusion.mapPoint x = P.point :=
+  ofTorus.homMk_mapPoint ..
 
 section
 
@@ -211,7 +204,8 @@ theorem mapTorus_comap (f : D ⟶ E) :
 theorem mapTorus_comp_inclusion (f : D ⟶ E) :
     P.mapTorus f ≫ (P.map f).inclusion = P.inclusion ≫ f := by
   apply hom_ext
-  rw [comp_comap]
+  rw [comp_comap, inclusion_comap, mapTorus_comap]
+  -- The ideal of the image pair reduces to the kernel of the composite coordinate map.
   exact CommHopfAlgCat.mkImage_comp_imageι (P.inclusion ≫ f).comap
 
 /-- The map to the image torus carries the lifted Deligne torus homomorphism to the
@@ -262,8 +256,9 @@ theorem isSpecial_iff (x : D.Point) :
         f.mapPoint (ofTorus.point T h) = x := by
   constructor
   · rintro ⟨P, rfl⟩
-    exact ⟨P.torus, P.lift, P.inclusion, CommHopfAlgCat.mkQuotient_surjective _ P.ideal,
-      P.inclusion_mapPoint _⟩
+    refine ⟨P.torus, P.lift, P.inclusion, ?_, P.inclusion_mapPoint _⟩
+    rw [SpecialPair.inclusion_comap]
+    exact CommHopfAlgCat.mkQuotient_surjective _ P.ideal
   · rintro ⟨T, h, f, -, rfl⟩
     exact ⟨SpecialPair.ofTorusHom f, SpecialPair.ofTorusHom_point f⟩
 

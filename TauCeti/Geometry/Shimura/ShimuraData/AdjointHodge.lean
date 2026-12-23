@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.LinearAlgebra.TensorProduct.Prod
 
@@ -144,6 +145,23 @@ theorem hasShimuraAdjointHodgeTypes_tensorProduct_iff
       Derivation.bijective_dualCotangentMap_includeLeft_prod_includeRight.injective hh.1 hh.2⟩
   · exact Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectLeft) fun x ↦ by simp
   · exact Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectRight) fun x ↦ by simp
+
+/-- SV1 for a homomorphism to the real extension of a product of rational groups can be checked on
+the two components. -/
+theorem hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff
+    {A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ}
+    {h : CommHopfAlgCat.baseChange (K := ℝ) (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ⟶
+      CommHopfAlgCat.of ℝ S} :
+    HasShimuraAdjointHodgeTypes h ↔
+      HasShimuraAdjointHodgeTypes
+          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h) ∧
+        HasShimuraAdjointHodgeTypes
+          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h) := by
+  rw [← HasShimuraAdjointHodgeTypes.iso_hom_comp_iff
+      (CommHopfAlgCat.baseChangeTensorProductIso ℝ A.obj B.obj).symm,
+    hasShimuraAdjointHodgeTypes_tensorProduct_iff, Iso.symm_hom,
+    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
+    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
 
 end TensorProduct
 
