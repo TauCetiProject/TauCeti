@@ -76,7 +76,7 @@ theorem mellinConvergent_iff_mellinWeightedENorm_lt_top {f : ℝ → E}
     MellinConvergent f s ↔ mellinWeightedENorm s.re f < ⊤ := by
   refine ⟨MellinConvergent.mellinWeightedENorm_lt_top, fun h ↦ ?_⟩
   rw [mellinWeightedENorm_eq_lintegral_eNorm] at h
-  exact ⟨aestronglyMeasurable_cpow_smul hf _, h⟩
+  exact ⟨hf.cpow_smul _, h⟩
 
 /-- The Mellin transform is bounded by the weighted norm on its line:
 `‖𝓜f(s)‖ ≤ ‖f‖_{X_{Re s}}`. No convergence hypothesis is needed: off `X_{Re s}` the transform

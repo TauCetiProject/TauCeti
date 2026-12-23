@@ -57,9 +57,8 @@ theorem mellinConvergent_log_smul (hf : ∀ σ ∈ Ioo a b, MellinConvergent f �
   have h₁ := hf (s.re - δ) (hδs (left_mem_Icc.2 (by linarith)))
   have h₂ := hf (s.re + δ) (hδs (right_mem_Icc.2 (by linarith)))
   refine ((h₁.norm.add h₂.norm).const_mul δ⁻¹).mono' ?_ ?_
-  · exact aestronglyMeasurable_cpow_smul
-      ((by fun_prop : Measurable fun x : ℝ ↦ (Real.log x : ℂ)).aestronglyMeasurable.smul
-        h₁.locallyIntegrableOn.aestronglyMeasurable) _
+  · exact ((by fun_prop : Measurable fun x : ℝ ↦ (Real.log x : ℂ)).aestronglyMeasurable.smul
+      h₁.locallyIntegrableOn.aestronglyMeasurable).cpow_smul _
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
   have e (c : ℝ) : x ^ (s.re + c - 1) = x ^ (s.re - 1) * x ^ c := by
     rw [← Real.rpow_add hx]
@@ -104,9 +103,9 @@ theorem hasDerivAt_mellin (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) {s : 
     (bound := fun x : ℝ ↦ ‖(x : ℂ) ^ (((s.re - ε : ℝ) : ℂ) - 1) • ((Real.log x : ℂ) • f x)‖ +
       ‖(x : ℂ) ^ (((s.re + ε : ℝ) : ℂ) - 1) • ((Real.log x : ℂ) • f x)‖)
     (Metric.ball_mem_nhds s hε) (Eventually.of_forall fun _ ↦
-      aestronglyMeasurable_cpow_smul hmeas _) ((hf s.re hs).of_re_eq (ofReal_re _).symm)
-    (aestronglyMeasurable_cpow_smul ((by fun_prop : Measurable fun x : ℝ ↦
-      (Real.log x : ℂ)).aestronglyMeasurable.smul hmeas) _) ?_ (hl₁.norm.add hl₂.norm) ?_
+      hmeas.cpow_smul _) ((hf s.re hs).of_re_eq (ofReal_re _).symm)
+    (((by fun_prop : Measurable fun x : ℝ ↦
+      (Real.log x : ℂ)).aestronglyMeasurable.smul hmeas).cpow_smul _) ?_ (hl₁.norm.add hl₂.norm) ?_
   · exact key.2
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
     have h := (abs_re_le_norm (z - s)).trans (mem_ball_iff_norm.mp hz).le
