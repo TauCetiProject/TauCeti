@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.FinitePresentation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
+import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
@@ -287,7 +288,7 @@ and `B` is of finite type, then `A` is of finite type. -/
 theorem finiteType_of_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
     Algebra.FiniteType k A := by
   obtain ⟨I, _, f, hf⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.1 ‹Group.FG Γ›
-  have := CommAlgCat.hasFiniteCoproducts.{u} k
+  have : Small.{max u v} k := small_max.{u} k
   have : Algebra.FiniteType k (∐ fun _ : I ↦ B : CommAlgCat.{max u v} k) :=
     (coproductIsCoproduct fun _ : I ↦ B).finiteType_pt
   let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
@@ -302,7 +303,7 @@ theorem finitePresentation_of_corepresentableBy [Group.IsFinitelyPresented Γ]
     [Algebra.FinitePresentation k B] : Algebra.FinitePresentation k A := by
   obtain ⟨n, f, hf, rels, hfin, hrels⟩ := Group.IsFinitelyPresented.out (G := Γ)
   have := hfin.to_subtype
-  have := CommAlgCat.hasFiniteCoproducts.{u} k
+  have : Small.{max u v} k := small_max.{u} k
   have : Algebra.FinitePresentation k (∐ fun _ : Fin n ↦ B : CommAlgCat.{max u v} k) :=
     (coproductIsCoproduct fun _ : Fin n ↦ B).finitePresentation_pt
   let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e

@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.RingTheory.FinitePresentation
 public import TauCeti.RingTheory.PiTensorProduct.Map
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 
 /-!
 # Finite coproducts of commutative algebras
@@ -18,8 +19,8 @@ import Mathlib.RingTheory.FiniteStability
 The tensor product of a finite family of commutative algebras is its categorical
 coproduct. The inclusions are the maps inserting a single element among units.
 
-So commutative `R`-algebras in each universe above that of `R` have finite coproducts. The tensor
-product of two algebras is their binary coproduct, and the lifted base ring is initial.
+For algebras in each universe above that of `R`, the tensor product of two algebras is their binary
+coproduct, and the lifted base ring is initial.
 
 A finite coproduct of algebras of finite type is of finite type, and a finite coproduct of finitely
 presented algebras is finitely presented.
@@ -62,16 +63,6 @@ section Finiteness
 
 variable (R)
 
-/-- The category of commutative `R`-algebras in a universe above that of `R` has finite
-coproducts. -/
-theorem hasFiniteCoproducts : HasFiniteCoproducts (CommAlgCat.{max u v} R) := ⟨fun n ↦ by
-  have : HasColimitsOfShape (Discrete (ULift.{u} (Fin n))) (CommAlgCat.{max u v} R) :=
-    ⟨fun F ↦
-      have : HasColimit (Discrete.functor (F.obj ∘ Discrete.mk)) :=
-        ⟨⟨⟨_, isColimitTensorCofan (F.obj ∘ Discrete.mk)⟩⟩⟩
-      hasColimit_of_iso Discrete.natIsoFunctor⟩
-  exact hasColimitsOfShape_of_equivalence (Discrete.equivalence Equiv.ulift)⟩
-
 /-- The base ring, lifted to the universe of the algebras, is an initial commutative algebra. -/
 def isInitialULift : IsInitial (of R (ULift.{u} R)) :=
   .ofUniqueHom
@@ -110,7 +101,7 @@ theorem isClosedUnderFiniteCoproducts (P : ObjectProperty (CommAlgCat.{max u v} 
     rintro X ⟨p⟩
     exact P.prop_of_iso ((isColimitBinaryTensorCofan _ _).coconePointsIsoOfNatIso p.isColimit
       (diagramIsoPair p.diag).symm) (h₂ _ _ (p.prop_diag_obj _) (p.prop_diag_obj _))⟩
-  have := hasFiniteCoproducts.{u} R
+  have : Small.{max u v} R := small_max.{u} R
   exact .mk'
 
 end Finiteness
