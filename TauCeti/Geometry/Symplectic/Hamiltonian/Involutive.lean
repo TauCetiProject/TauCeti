@@ -23,7 +23,9 @@ space of a common level requires regularity and a compatible level-submanifold s
 parametrization satisfying the hypotheses described below:
 
 * if `df_x` vanishes on a coisotropic subspace `W` of `T_x M`, then `X_f(x) ∈ W`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`);
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`).
+  This implication also holds in infinite dimension, where the field vanishes at points with
+  noninvertible flat map;
 * the symplectic complement of `ker dF_x` is the span of the vectors `X_{F_i}(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mfderiv`), at every point where `F` is
   differentiable;
@@ -177,22 +179,26 @@ end MomentumMap
 
 namespace IsNondegenerate
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} {x : M}
 
 include hσ
 
 /-- If the differential of `f` at `x` vanishes on a coisotropic subspace `W` of `T_x M`, then the
-Hamiltonian vector field of `f` at `x` lies in `W`: `σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so
-`X_f ∈ W^σ ⊆ W`. -/
+Hamiltonian vector field of `f` at `x` lies in `W`. If the flat map is invertible, then
+`σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so `X_f ∈ W^σ ⊆ W`. Otherwise `X_f = 0`. -/
 theorem hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero {f : M → ℝ}
     {W : Submodule ℝ (TangentSpace I x)} (hW : (hσ.symplecticFormAt x).IsCoisotropic W)
-    (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W :=
-  hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦ by
-    rw [hσ.eval₂_hamiltonianVectorField]
-    exact hf w hw
+    (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W := by
+  by_cases h : (σ.flat x).IsInvertible
+  · exact hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦
+      (eval₂_hamiltonianVectorField_of_isInvertible h f w).trans (hf w hw)
+  rw [hamiltonianVectorField_eq_zero_of_not_isInvertible_flat h]
+  exact W.zero_mem
+
+variable [FiniteDimensional ℝ E]
 
 /-! ### The symplectic complement of the derivative kernel -/
 

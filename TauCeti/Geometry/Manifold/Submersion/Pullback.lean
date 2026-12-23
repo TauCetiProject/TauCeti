@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Submersion.Basic
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
+
+/-!
+# Vertical derivatives of pullbacks through submersions
+
+The range of the source model with corners in a submersion chart is convex. This
+allows a proof by comparison of segments without requiring a boundaryless manifold or a
+differentiable function on the base.
+-/
+
+public section
+
+open Manifold
+open scoped Manifold
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+variable {M H B H' : Type*}
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+  [TopologicalSpace B] [ChartedSpace H' B]
+
+/-- For a submersion, the differential of an arbitrary pullback annihilates vertical
+vectors, including over points on the boundary. When the pullback is differentiable we
+work in a submersion chart. Otherwise its totalized derivative vanishes. -/
+theorem Manifold.IsSubmersionAt.mvfderiv_comp_eq_zero {π : M → B} {x : M}
+    (h : IsSubmersionAt I J 1 π x) (g : B → G) {v : TangentSpace I x}
+    (hv : mfderiv I J π x v = 0) :
+    mvfderiv I (g ∘ π) x v = 0 := by
+  by_cases hg : MDifferentiableAt I 𝓘(ℝ, G) (g ∘ π) x
+  · let a := h.isSubmersionAtOfComplement_complement
+    let e := a.domChart.extend I
+    have hx : x ∈ e.source := by
+      rw [show e.source = a.domChart.source from a.domChart.extend_source]
+      exact a.mem_domChart_source
+    have hd := mdifferentiableWithinAt_extend_symm a.domChart_mem_maximalAtlas (e.map_source hx)
+    have hg' : MDifferentiableAt I 𝓘(ℝ, G) (g ∘ π) (e.symm (e x)) := by rwa [e.left_inv hx]
+    have hw := hasMFDerivWithinAt_iff_hasFDerivWithinAt.mp
+      (hg'.hasMFDerivAt.comp_hasMFDerivWithinAt _ hd.hasMFDerivWithinAt)
+    let w : E := mfderiv I 𝓘(ℝ, E) e x v
+    have hp : a.projection w = 0 :=
+      (a.projection_apply _).trans
+        ((a.mfderiv_eq_zero_iff one_ne_zero a.mem_domChart_source v).mp hv)
+    have he (y) (hy : y ∈ e.target) (z) (hz : z ∈ e.target) (he : a.projection y = a.projection z) :
+        (g ∘ π ∘ e.symm) y = (g ∘ π ∘ e.symm) z := by
+      apply congrArg g
+      apply (a.apply_eq_iff_equiv_fst_eq
+        (by simpa only [e, OpenPartialHomeomorph.extend_source] using e.map_target hy)
+        (by simpa only [e, OpenPartialHomeomorph.extend_source] using e.map_target hz)).mpr
+      change (a.equiv (e (e.symm y))).1 = (a.equiv (e (e.symm z))).1
+      rwa [e.right_inv hy, e.right_inv hz, ← a.projection_apply, ← a.projection_apply]
+    have hr := hw.apply_eq_zero_of_add_smul_eq (v := w)
+      (I.convex_range.starConvex (a.domChart.extend_target_subset_range (e.map_source hx)))
+      I.nonempty_interior (a.domChart.extend_target_mem_nhdsWithin a.mem_domChart_source)
+      (fun y hy r hr ↦ he _ hr _ hy (by rw [map_add, map_smul, hp, smul_zero, add_zero]))
+    have hid := DFunLike.congr_fun
+      (mfderivWithin_extend_symm_comp_mfderiv_extend' a.domChart_mem_maximalAtlas
+        a.mem_domChart_source) v
+    exact (congrArg (mfderiv I 𝓘(ℝ, G) (g ∘ π) x) hid.symm).trans (by
+      rw [show mfderiv I 𝓘(ℝ, G) (g ∘ π) x = mfderiv I 𝓘(ℝ, G) (g ∘ π) (e.symm (e x)) by
+        rw [e.left_inv hx]]
+      exact hr)
+  · rw [mvfderiv_zero_of_not_mdifferentiableAt hg]
+    rfl
