@@ -11,7 +11,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentInvariant
 
 /-!
 # Topologically irreducible representations
@@ -126,14 +126,9 @@ variable {R G V : Type*} [Ring R] [Monoid G] [AddCommGroup V] [TopologicalSpace 
 `1`: its range is a closed invariant subspace. -/
 theorem IsTopologicallyIrreducible.eq_zero_or_eq_one_of_isIdempotentElem
     (hirr : π.IsTopologicallyIrreducible) {p : V →L[R] V} (hp : IsIdempotentElem p)
-    (hcomm : ∀ g, π g * p = p * π g) : p = 0 ∨ p = 1 := by
-  have hinv (g : G) : ∀ v ∈ p.range, π g v ∈ p.range :=
-    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
-      ((ContinuousLinearMap.IsIdempotentElem.commute_iff hp).1 (hcomm g).symm).1
-  exact ((π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 p.range
-    (ContinuousLinearMap.IsIdempotentElem.isClosed_range hp) hinv).imp
-    (fun h => ContinuousLinearMap.coe_injective (LinearMap.range_eq_bot.1 h))
-    (ContinuousLinearMap.IsIdempotentElem.range_eq_top_iff hp).1
+    (hcomm : ∀ g, π g * p = p * π g) : p = 0 ∨ p = 1 :=
+  ContinuousLinearMap.IsIdempotentElem.eq_zero_or_eq_one_of_forall_commute hp
+    (π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 hcomm
 
 end Idempotent
 

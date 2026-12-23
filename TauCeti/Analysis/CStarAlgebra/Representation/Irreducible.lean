@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.EssentialSubspace
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentInvariant
 
 /-!
 # Irreducible representations on Hilbert spaces
@@ -28,20 +28,20 @@ when its commutant is `ℂ • 1`, and exactly when it generates `H →L[ℂ] H`
 These statements use only that `π` preserves the star, so they hold for representations of any
 star algebra. For a C⋆-algebra, an irreducible representation is nondegenerate.
 
-Irreducibility is also the statement that every nonzero vector is cyclic: the vectors `π a ξ` are
-dense in `H` for each `ξ ≠ 0`.
+A nonzero representation is also irreducible exactly when every nonzero vector is cyclic, that is,
+when the vectors `π a ξ` are dense in `H` for each `ξ ≠ 0`.
 
 ## Main declarations
 
 * `NonUnitalStarAlgHom.IsIrreducible`: irreducibility of a Hilbert-space representation.
-* `NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem`: the orthogonal projection onto
-  an invariant subspace commutes with the representation.
 * `NonUnitalStarAlgHom.IsIrreducible.exists_eq_smul_one`: Schur's lemma, an operator commuting with
   an irreducible representation is a scalar.
 * `NonUnitalStarAlgHom.isIrreducible_iff_centralizer_range`,
   `NonUnitalStarAlgHom.isIrreducible_iff_adjoin_range_eq_top`: a nonzero representation is
   irreducible exactly when its commutant consists of the scalars, and exactly when its double
   commutant is `H →L[ℂ] H`.
+* `NonUnitalStarAlgHom.IsIrreducible.essentialSubspace_range_eq_top`: the operators of an
+  irreducible representation have essential subspace `⊤`.
 * `NonUnitalStarAlgHom.isIrreducible_iff_forall_dense_range_apply`: a nonzero representation is
   irreducible exactly when every nonzero vector is cyclic.
 * `NonUnitalStarAlgHom.IsIrreducible.finrank_eq_one_of_forall_commute`: an irreducible
@@ -96,27 +96,13 @@ theorem not_isIrreducible_of_subsingleton_space [Subsingleton H] (π : D →⋆�
     ¬ π.IsIrreducible :=
   fun hπ => not_subsingleton_iff_nontrivial.2 hπ.nontrivial inferInstance
 
-/-- A subspace invariant under a star representation is reducing: its orthogonal projection
-commutes with every operator of the representation. -/
-theorem commute_starProjection_of_forall_apply_mem {S : Submodule ℂ H}
-    [S.HasOrthogonalProjection] (hS : ∀ a, ∀ ξ ∈ S, π a ξ ∈ S) (a : D) :
-    Commute S.starProjection (π a) := by
-  refine Submodule.isReducing_coe_iff_commute_starProjection.1
-    (ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.2 ⟨hS a, ?_⟩)
-  rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star]
-  exact hS (star a)
-
 /-- An idempotent operator commuting with an irreducible representation is `0` or `1`, because
 its range is a closed invariant subspace. -/
 theorem IsIrreducible.eq_zero_or_eq_one_of_isIdempotentElem (hπ : π.IsIrreducible)
     {p : H →L[ℂ] H} (hp : IsIdempotentElem p) (hcomm : ∀ a, Commute (π a) p) :
-    p = 0 ∨ p = 1 := by
-  have hinv (a : D) : ∀ ξ ∈ p.range, π a ξ ∈ p.range :=
-    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
-      ((ContinuousLinearMap.IsIdempotentElem.commute_iff hp).1 (hcomm a).symm).1
-  exact (hπ.eq_bot_or_eq_top _ (ContinuousLinearMap.IsIdempotentElem.isClosed_range hp) hinv).imp
-    (fun h => ContinuousLinearMap.coe_injective (LinearMap.range_eq_bot.1 h))
-    (ContinuousLinearMap.IsIdempotentElem.range_eq_top_iff hp).1
+    p = 0 ∨ p = 1 :=
+  ContinuousLinearMap.IsIdempotentElem.eq_zero_or_eq_one_of_forall_commute hp
+    hπ.eq_bot_or_eq_top hcomm
 
 /-- A nonzero star representation is irreducible exactly when it generates `H →L[ℂ] H` as a von
 Neumann algebra, that is, when its double commutant is everything. -/
@@ -192,6 +178,16 @@ theorem isIrreducible_of_surjective [Nontrivial H] (hπ : Function.Surjective π
     exact ⟨a, ha ▸ one_ne_zero⟩
   · rw [hπ.range_eq, VonNeumannAlgebra.adjoin_univ]
 
+/-- The operators of an irreducible representation have essential subspace `⊤`: the vectors
+`π a ξ` span a dense subspace of `H`. -/
+theorem IsIrreducible.essentialSubspace_range_eq_top (hπ : π.IsIrreducible) :
+    π.range.essentialSubspace = ⊤ := by
+  refine (hπ.eq_bot_or_eq_top _ π.range.isClosed_essentialSubspace fun a ξ _ =>
+    π.range.apply_mem_essentialSubspace (π.mem_range_self a) ξ).resolve_left fun h => ?_
+  obtain ⟨a, ha⟩ := hπ.exists_apply_ne_zero
+  rw [NonUnitalStarSubalgebra.essentialSubspace_eq_bot_iff] at h
+  exact ha (NonUnitalStarAlgebra.mem_bot.1 (h ▸ π.mem_range_self a))
+
 /-- Every nonzero vector of an irreducible representation is cyclic: the vectors `π a ξ` are dense
 in `H`. -/
 theorem IsIrreducible.dense_range_apply (hπ : π.IsIrreducible) {ξ : H} (hξ : ξ ≠ 0) :
@@ -202,20 +198,11 @@ theorem IsIrreducible.dense_range_apply (hπ : π.IsIrreducible) {ξ : H} (hξ :
   have hK : ∀ a, ∀ η ∈ K.topologicalClosure, π a η ∈ K.topologicalClosure := fun a =>
     Set.MapsTo.closure (by rintro _ ⟨b, rfl⟩; exact ⟨a * b, by simp⟩) (π a).continuous
   rcases hπ.eq_bot_or_eq_top _ K.isClosed_topologicalClosure hK with h | h
-  · -- Here `π a ξ = 0` for all `a`, so the line `ℂ ∙ ξ` is invariant, hence everything; then
-    -- every `π a` vanishes, which is excluded.
-    have hzero : ∀ a, π a ξ = 0 := fun a =>
-      (Submodule.eq_bot_iff _).1 h _ (K.le_topologicalClosure ⟨a, rfl⟩)
-    have hline : ∀ a, ∀ η ∈ ℂ ∙ ξ, π a η ∈ ℂ ∙ ξ := by
-      intro a η hη
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hη
-      simp [hzero a]
-    have htop := (hπ.eq_bot_or_eq_top _ (Submodule.isClosed_of_finiteDimensional _)
-      hline).resolve_left (by simpa using hξ)
-    obtain ⟨a, ha⟩ := hπ.exists_apply_ne_zero
-    refine (ha <| ContinuousLinearMap.ext fun η => ?_).elim
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (htop ▸ Submodule.mem_top : η ∈ ℂ ∙ ξ)
-    simp [hzero a]
+  · -- Here `π a ξ = 0` for all `a`, but no nonzero vector is annihilated by the whole range.
+    refine (hξ (NonUnitalStarSubalgebra.essentialSubspace_eq_top_iff.1
+      hπ.essentialSubspace_range_eq_top ξ ?_)).elim
+    rintro _ ⟨a, rfl⟩
+    exact (Submodule.eq_bot_iff _).1 h _ (K.le_topologicalClosure ⟨a, rfl⟩)
   · exact Submodule.dense_iff_topologicalClosure_eq_top.2 h
 
 /-- A nonzero star representation is irreducible exactly when every nonzero vector is cyclic. -/
@@ -261,15 +248,10 @@ variable {A H : Type*} [NonUnitalCStarAlgebra A]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)}
 
-/-- An irreducible representation of a C⋆-algebra is nondegenerate: its essential subspace is a
-nonzero closed invariant subspace. -/
-theorem IsIrreducible.isNondegenerate (hπ : π.IsIrreducible) : π.IsNondegenerate := by
-  refine isNondegenerate_iff_essentialSubspace_eq_top.2
-    ((hπ.eq_bot_or_eq_top _ π.isClosed_essentialSubspace fun a ξ _ =>
-      apply_mem_essentialSubspace a ξ).resolve_left fun h => ?_)
-  obtain ⟨a, ha⟩ := hπ.exists_apply_ne_zero
-  refine ha (ContinuousLinearMap.ext fun ξ => ?_)
-  simpa [h] using apply_mem_essentialSubspace (π := π) a ξ
+/-- An irreducible representation of a C⋆-algebra is nondegenerate. -/
+theorem IsIrreducible.isNondegenerate (hπ : π.IsIrreducible) : π.IsNondegenerate :=
+  isNondegenerate_iff_essentialSubspace_eq_top.2 <|
+    π.essentialSubspace_def.trans hπ.essentialSubspace_range_eq_top
 
 /-- A nondegenerate representation of a C⋆-algebra on a nonzero Hilbert space is irreducible
 exactly when its commutant consists of the scalar multiples of the identity. -/

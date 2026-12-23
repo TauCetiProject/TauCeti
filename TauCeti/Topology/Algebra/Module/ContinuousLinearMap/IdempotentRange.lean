@@ -42,8 +42,6 @@ A pseudo-inverse `g` of `f`, with `f ∘ g ∘ f = f`, gives the projections `g 
 * `ContinuousLinearMap.IsIdempotentElem.comp_eq_right_iff`,
   `ContinuousLinearMap.IsIdempotentElem.mul_eq_right_iff`: an idempotent fixes a continuous
   linear map on the left iff its range contains the map's range.
-* `ContinuousLinearMap.IsIdempotentElem.range_eq_top_iff`: an idempotent continuous linear
-  endomorphism has range `⊤` iff it is the identity.
 * `ContinuousLinearMap.IsIdempotentElem.apply_coe_range`: an idempotent continuous linear map
   fixes every vector of its range.
 * `ContinuousLinearMap.IsIdempotentElem.completeSpace_range`: the range of an idempotent
@@ -97,13 +95,6 @@ theorem mul_eq_right_iff (hp : IsIdempotentElem p) (a : M →L[R] M) :
     p * a = a ↔ a.range ≤ p.range := by
   rw [ContinuousLinearMap.mul_def]
   exact comp_eq_right_iff hp a
-
-/-- An idempotent continuous linear endomorphism has range `⊤` if and only if it is the
-identity. -/
-theorem range_eq_top_iff (hp : IsIdempotentElem p) : p.range = ⊤ ↔ p = 1 := by
-  refine ⟨fun h => (mul_one p).symm.trans ((mul_eq_right_iff hp 1).2 (le_top.trans h.ge)), ?_⟩
-  rintro rfl
-  exact LinearMap.range_eq_top.2 fun x => ⟨x, rfl⟩
 
 end Semiring
 
