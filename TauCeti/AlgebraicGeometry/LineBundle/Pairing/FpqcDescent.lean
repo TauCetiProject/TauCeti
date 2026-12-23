@@ -27,8 +27,8 @@ change. Let `f : A ⟶ A₁` be a morphism over `S` which is an fpqc cover.
   `A₁` and `y` of `A'` if it holds for the points `x` that come from `A`.
 * `LineBundleClass.pairing_comp_eq_of_pullback_eq`: the case where the identity on `A` holds because
   `c` and `c'` have the same pullback along homomorphisms from one monoid object.
-* `LineBundleClass.pairing_eq_of_pullback_eq`: two classes on a commutative monoid object `G` with
-  the same pullback along a homomorphism `G₀ ⟶ G` that is an fpqc cover have the same pairing, if
+* `LineBundleClass.pairing_eq_of_pullback_eq`: two classes on a monoid object `G` with the same
+  pullback along a homomorphism `G₀ ⟶ G` that is an fpqc cover have the same pairing, if
   rigidified line bundles for `G₀` have trivial automorphisms.
 
 ## References
@@ -133,10 +133,10 @@ theorem pairing_comp_eq_of_pullback_eq {G₀ G G' : Over S} [MonObj G₀] [MonOb
     simpa only [he, hj, pairing_pullback, Category.assoc] using
       congrArg (fun d ↦ pairing d (x ≫ e₀) y) hc) u v
 
-/-- Let `g : G₀ ⟶ G` be a homomorphism of monoid objects over `S`, with `G` commutative, that is an
-fpqc cover, and suppose that rigidified line bundles for `G₀` have trivial automorphisms. Two
-classes on `G` with the same pullback along `g` have the same pairing. -/
-theorem pairing_eq_of_pullback_eq {G₀ G : Over S} [MonObj G₀] [MonObj G] [IsCommMonObj G]
+/-- Let `g : G₀ ⟶ G` be a homomorphism of monoid objects over `S` that is an fpqc cover, and
+suppose that rigidified line bundles for `G₀` have trivial automorphisms. Two classes on `G` with
+the same pullback along `g` have the same pairing. -/
+theorem pairing_eq_of_pullback_eq {G₀ G : Over S} [MonObj G₀] [MonObj G]
     (hG₀ : HasTrivialRigidifiedAutomorphisms G₀.hom η[G₀].left
       (η[G₀].w.trans Over.tensorUnit_hom))
     (g : G₀ ⟶ G) [IsMonHom g] [IsFpqcCover g.left] {c d : LineBundleClass G.left}
@@ -145,13 +145,16 @@ theorem pairing_eq_of_pullback_eq {G₀ G : Over S} [MonObj G₀] [MonObj G] [Is
   -- Rigidified line bundles for `G` also have trivial automorphisms, by descent along `g`.
   have hG : HasTrivialRigidifiedAutomorphisms G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) :=
     hG₀.of_flat_of_surjective g.left (Over.w g) _ _
-  -- Descend along `g` in one variable, exchange the variables, and descend in the other one.
-  have h := pairing_eq_of_isFpqcCover hG g (𝟙 G) (𝟙 G) (𝟙 G) (𝟙 G) (c := c) (c' := d)
-    fun T x y ↦ by
-      simpa only [Category.comp_id, pairing_comm _ (x ≫ g)] using
+  -- The pairings agree when the second point comes from `G₀`, by descent in the first variable.
+  -- Descend in the second variable, which is the first factor of `G × G` here.
+  have h : pairing c (snd G G) (fst G G) = pairing d (snd G G) (fst G G) := by
+    refine eq_of_pullback_whiskerRight_eq hG g ?_ ?_
+    · simpa only [pullback_pairing, whiskerRight_fst, whiskerRight_snd, Category.comp_id] using
         pairing_comp_eq_of_pullback_eq hG₀ g g hcd g (e₀ := 𝟙 G₀) (e := 𝟙 G) (j := 𝟙 G)
-          (by simp) (by simp) y x
-  simpa only [Category.comp_id] using h u v
+          (by simp) (by simp) (snd G₀ G) (fst G₀ G)
+    · simp only [pullback_pairing, lift_snd, pairing_one_left]
+  simpa only [pullback_pairing, lift_fst, lift_snd] using
+    congrArg (pullback (CartesianMonoidalCategory.lift v u).left) h
 
 end LineBundleClass
 

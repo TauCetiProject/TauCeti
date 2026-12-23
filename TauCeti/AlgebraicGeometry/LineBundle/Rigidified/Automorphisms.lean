@@ -33,10 +33,6 @@ and its image consists of the classes of the line bundles whose pullback along `
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.leftInverse_appTop_of_comp_eq_id` and
-  `TauCeti.AlgebraicGeometry.leftInverse_unitsMap_appTop_of_comp_eq_id`: for a section `s` of
-  `p : Y ⟶ T`, pullback of global functions and of global units along `s` is left inverse to
-  pullback along `p`;
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.autSubgroup`: the automorphisms of the
   underlying line bundle respecting the rigidification, identified with the kernel of
   `Γ(Y, 𝒪_Y)ˣ → Γ(T, 𝒪_T)ˣ` by
@@ -85,20 +81,6 @@ universe u
 noncomputable section
 
 variable {T Y : Scheme.{u}} {s : T ⟶ Y}
-
-/-- If `s` is a section of `p : Y ⟶ T`, then pulling a global function on `T` back along `p` and
-then along `s` recovers it. -/
-lemma leftInverse_appTop_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) :
-    Function.LeftInverse s.appTop p.appTop := fun a ↦ by
-  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.id_appTop,
-    CommRingCat.id_apply]
-
-/-- If `s` is a section of `p : Y ⟶ T`, then pulling a global unit of `T` back along `p` and then
-along `s` recovers it. -/
-lemma leftInverse_unitsMap_appTop_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) :
-    Function.LeftInverse (Units.map (s.appTop.hom : Γ(Y, ⊤) →* Γ(T, ⊤)))
-      (Units.map (p.appTop.hom : Γ(T, ⊤) →* Γ(Y, ⊤))) :=
-  fun u ↦ Units.ext (leftInverse_appTop_of_comp_eq_id h u.val)
 
 namespace RigidifiedLineBundle
 
@@ -172,7 +154,7 @@ pulled back from `T`, as when `p_* 𝒪_Y = 𝒪_T`, then a line bundle rigidifi
 automorphisms other than the identity. -/
 lemma autSubgroup_eq_bot_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T)
     (hp : Function.Surjective p.appTop) : P.autSubgroup = ⊥ := by
-  have hsp := leftInverse_appTop_of_comp_eq_id h
+  have hsp := Scheme.Hom.leftInverse_appTop_of_comp_eq_id h
   refine P.autSubgroup_eq_bot_iff.mpr (Units.map_injective fun a b hab ↦ ?_)
   obtain ⟨a, rfl⟩ := hp a
   obtain ⟨b, rfl⟩ := hp b
@@ -355,7 +337,8 @@ lemma toLineBundleClass_injective_iff :
 on classes: every global unit of `T` is the pullback along `s` of its pullback along `p`. -/
 lemma toLineBundleClass_injective_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) :
     Function.Injective (toLineBundleClass : RigidifiedLineBundleClass s → LineBundleClass Y) :=
-  toLineBundleClass_injective_iff.mpr (leftInverse_unitsMap_appTop_of_comp_eq_id h).surjective
+  toLineBundleClass_injective_iff.mpr
+    (Scheme.Hom.leftInverse_unitsMap_appTop_of_comp_eq_id h).surjective
 
 /-- A line-bundle class is the class of a rigidified line bundle exactly when its pullback along
 `s` is trivial. -/
