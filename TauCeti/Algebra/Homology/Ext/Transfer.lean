@@ -126,7 +126,7 @@ lemma mk₀_comp_injective_of_comp_eq_nsmul {Q N' N F : C} {α : N' ⟶ N} {ν :
     funext x
     simp only [Function.comp_apply]
     rw [← TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, h_comp, TotalExt.mk₀_nsmul, map_nsmul,
-      AddMonoidHom.nsmul_apply, ← map_nsmul]
+      smul_apply, ← map_nsmul]
   exact Function.Injective.of_comp (hcomp ▸ hl.comp hn)
 
 end TotalExt

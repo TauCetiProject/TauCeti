@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Data.Matrix.Mul
 import TauCeti.Data.Fin.Tuple.Basic
@@ -25,11 +26,21 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
   `B₁ v₁ + B₂ v₂`, for the two parts `v₁` and `v₂` of `v`.
 * `Matrix.reindex_fromBlocks_mulVec`: the product of a `2 × 2` block matrix with a vector.
+* `Matrix.reindex_fromBlocks_zero_zero_mulVec_append`: a block diagonal matrix acts blockwise on
+  a concatenated vector.
+
+`Matrix.snocCol Y v` appends the single column `v` to the columns of `Y`, indexed by `Fin (n + 1)`.
+
+* `Matrix.reindex_fromCols_replicateCol`: it is `Matrix.fromCols` with a matrix of one column.
+* `Matrix.mul_snocCol`: left multiplication acts on each column.
 
 A `3 × 3` block matrix on `(l ⊕ m) ⊕ n` whose off-diagonal parts are given by `Matrix.fromRows`
 and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along `Equiv.sumAssoc`.
 
 * `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
+
+Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
+variants).
 -/
 
 public section
@@ -70,6 +81,16 @@ theorem reindex_fromBlocks_mulVec [NonUnitalNonAssocSemiring R] {m₁ m₂ n₁ 
     Fin.sumElim_comp_finSumFinEquiv_symm]
   simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
 
+/-- The block diagonal matrix with blocks `A` and `D`, indexed by `Fin (n₁ + n₂)`, sends the
+concatenation of `x` and `y` to the concatenation of `A x` and `D y`. -/
+theorem reindex_fromBlocks_zero_zero_mulVec_append [NonUnitalNonAssocSemiring R] {n₁ n₂ : ℕ}
+    (A : Matrix (Fin n₁) (Fin n₁) R) (D : Matrix (Fin n₂) (Fin n₂) R) (x : Fin n₁ → R)
+    (y : Fin n₂ → R) :
+    reindex finSumFinEquiv finSumFinEquiv (fromBlocks A 0 0 D) *ᵥ Fin.append x y =
+      Fin.append (A *ᵥ x) (D *ᵥ y) := by
+  rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
+  simp only [Function.comp_def, Fin.append_left, Fin.append_right]
+
 /-- Reassociating the row index type `(l ⊕ m) ⊕ n` and the column index type `(l' ⊕ m') ⊕ n'`
 of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)` and `l' ⊕ (m' ⊕ n')` regroups its nine blocks. -/
 theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n l' m' n' : Type*}
@@ -80,5 +101,63 @@ theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n l' m' n' : Type*}
         (Equiv.sumAssoc l m n).symm (Equiv.sumAssoc l' m' n').symm =
       fromBlocks K (fromCols F₁ Fₗ) (fromRows G₁ Gₗ) (fromBlocks N Fₘ Gₘ H) := by
   ext (_ | _ | _) (_ | _ | _) <;> simp
+
+section SnocCol
+
+variable {l m : Type*} {n : ℕ}
+
+/-- The matrix with the columns of `Y` followed by the column `v`. -/
+def snocCol (Y : Matrix m (Fin n) R) (v : m → R) : Matrix m (Fin (n + 1)) R :=
+  of fun i ↦ Fin.snoc (Y i) (v i)
+
+/-- The first columns of `Matrix.snocCol Y v` are those of `Y`. -/
+@[simp] theorem snocCol_apply_castSucc (Y : Matrix m (Fin n) R) (v : m → R) (i : m) (j : Fin n) :
+    snocCol Y v i j.castSucc = Y i j := by
+  simp [snocCol]
+
+/-- The last column of `Matrix.snocCol Y v` is `v`. -/
+@[simp] theorem snocCol_apply_last (Y : Matrix m (Fin n) R) (v : m → R) (i : m) :
+    snocCol Y v i (Fin.last n) = v i := by
+  simp [snocCol]
+
+/-- Appending a column is placing a matrix with a single column after the others. -/
+theorem reindex_fromCols_replicateCol (Y : Matrix m (Fin n) R) (v : m → R) :
+    reindex (Equiv.refl m) finSumFinEquiv (fromCols Y (replicateCol (Fin 1) v)) = snocCol Y v := by
+  ext i j
+  induction j using Fin.lastCases <;> simp
+
+/-- Left multiplication acts on each column of `Matrix.snocCol Y v`. -/
+@[simp] theorem mul_snocCol [Fintype m] [NonUnitalNonAssocSemiring R] (A : Matrix l m R)
+    (Y : Matrix m (Fin n) R) (v : m → R) : A * snocCol Y v = snocCol (A * Y) (A *ᵥ v) := by
+  ext i j
+  induction j using Fin.lastCases <;> simp [Matrix.mul_apply, mulVec, dotProduct]
+
+end SnocCol
+
+section Blocks
+
+variable {S m n m₁ m₂ n₁ n₂ : Type*}
+
+/-- The first columns of `A.map f` are the first columns of `A`, mapped by `f`. -/
+theorem toCols₁_map (A : Matrix m (n₁ ⊕ n₂) R) (f : R → S) :
+    (A.map f).toCols₁ = A.toCols₁.map f := by
+  ext; rfl
+
+/-- The last columns of `A.map f` are the last columns of `A`, mapped by `f`. -/
+theorem toCols₂_map (A : Matrix m (n₁ ⊕ n₂) R) (f : R → S) :
+    (A.map f).toCols₂ = A.toCols₂.map f := by
+  ext; rfl
+
+/-- The first rows of `A.map f` are the first rows of `A`, mapped by `f`. -/
+theorem toRows₁_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
+    (A.map f).toRows₁ = A.toRows₁.map f := by
+  ext; rfl
+
+/-- The last rows of `A.map f` are the last rows of `A`, mapped by `f`. -/
+theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
+    (A.map f).toRows₂ = A.toRows₂.map f := by
+  ext; rfl
+
+end Blocks
 
 end Matrix

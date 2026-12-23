@@ -45,6 +45,12 @@ norm: the constant does not see the `L²` norms. For `H¹` solutions and `2 < p 
 corresponding estimate is
 `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le`.
 
+Dividing `a`, `f` and `G` by `λ` does not change the solutions, so each estimate also holds with `C`
+and `δ` depending on `λ` and `Λ` only through a bound for `Λ / λ`, for VMO modulus at most `λ δ`
+and with `‖G‖_{Lᵖ}` and `‖f‖_{Lᵖ}` divided by `λ`
+(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul` and its three
+companions with the suffix `_of_le_mul`).
+
 ## The argument
 
 The interior estimate is Krylov's whole-space theorem with a zero-order shift
@@ -559,6 +565,200 @@ theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_le_two {p : ℝ≥0∞} (hp
   exact eLpNorm_gradient_le_of_forall_w1p_ball hp2 hball u m hG hf hu
     (ball_subset_ball (by linarith)) (K := fun X => C * (eLpNorm G p (volume.restrict (ball x₀ R)) +
       ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) + ENNReal.ofReal R⁻¹ * X))
+    fun v hGp hfp hv => h hRr subset_rfl v G f m hGp hfp hv
+
+/-! ### Normalizing the ellipticity constants
+
+Dividing the coefficients `a` and the data `f`, `G` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` by `λ > 0` does
+not change the weak solutions. It turns the ellipticity constants `λ`, `Λ` into `1`, `Λ / λ` and
+the VMO modulus `η_a` into `η_a / λ`. So the interior estimates hold with constants and oscillation
+thresholds depending on `λ` and `Λ` only through a bound for `Λ / λ`, once the data and the VMO
+modulus are measured relative to `λ`. -/
+
+/-- Multiplying the coefficients and the data of a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` by
+`c` gives a weak solution of the multiplied equation. -/
+private theorem forall_integral_smul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens E}
+    {u : W1p volume Ω p} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {G : E → E} {f : E → ℝ}
+    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) (c : ℝ) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x in Ω, matrixBilinearForm ((c • a) x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, (c • f) x * φ x) + ∫ x in Ω, ⟪(c • G) x, ∇ φ x⟫_ℝ := by
+  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, smul_eq_mul, real_inner_smul_left,
+    mul_assoc, integral_const_mul, hu φ, mul_add]
+
+/-- **The interior `W^{1,p}` estimate for coefficients of small mean oscillation, `1 < p < ∞`,
+normalized by the ellipticity constant.** Let `1 < p < ∞`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`, with the
+following property. Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic
+with constants `λ ≤ Λ ≤ ratio · λ`, not necessarily symmetric, whose VMO modulus at the radius
+`r₀` is at most `λ δ`. Let `u ∈ W^{1,p}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, and
+let `B(x₀, R) ⊆ Ω` with `R ≤ r₀`, and `f, G ∈ Lᵖ(B(x₀, R))`. Then for every constant `m`
+
+`‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C ((‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))}) / λ +
+  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
+
+Dividing `a`, `f` and `G` by `λ` changes neither the weak solutions nor the two sides of the
+estimate, and normalizes the ellipticity constants to `1` and `Λ / λ`; compare
+`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p`, whose constants depend on
+`λ` and `Λ` separately. -/
+theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ lam Lam : ℝ},
+        AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤
+          ENNReal.ofReal (lam * δ) →
+        ∀ {Ω : Opens E} {x₀ : E} {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set E) →
+        ∀ (u : W1p volume Ω p) (G : E → E) (f : E → ℝ) (m : ℝ),
+          MemLp G p (volume.restrict (ball x₀ R)) → MemLp f p (volume.restrict (ball x₀ R)) →
+          (∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+            (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (R / 2))) ≤
+            C * (ENNReal.ofReal lam⁻¹ * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R))) +
+              ENNReal.ofReal R⁻¹ *
+                eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ,
+    fun {a r₀ lam Lam} ham hell hratio hη {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
+  have hlam := hell.pos
+  have key := h (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
+    (by
+      simp only [Pi.smul_apply, map_smul]
+      exact vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
+    hRr hball u (lam⁻¹ • G) (lam⁻¹ • f) m (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (forall_integral_smul_eq hu lam⁻¹)
+  rwa [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
+    mul_left_comm (ENNReal.ofReal R), ← mul_add] at key
+
+/-- **The interior `W^{1,p}` estimate for coefficients of vanishing mean oscillation,
+`1 < p < ∞`, normalized by the ellipticity constant.** Let `1 < p < ∞`. There is a constant `C`,
+depending only on `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`, with the
+following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
+`λ ≤ Λ ≤ ratio · λ`, not necessarily symmetric, whose operators `a(x)` have vanishing mean
+oscillation. Then there is a radius `r₀ > 0` such that every `u ∈ W^{1,p}(Ω)` solving
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω` satisfies, on every ball `B(x₀, R) ⊆ Ω` with `R ≤ r₀`
+and `f, G ∈ Lᵖ(B(x₀, R))`, and for every constant `m`,
+
+`‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C ((‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))}) / λ +
+  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
+
+The radius depends on `a` only through `λ` and its VMO modulus; see
+`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul`. -/
+theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p_of_le_mul {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ},
+      MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ r₀ : ℝ, 0 < r₀ ∧
+        ∀ {Ω : Opens E} {x₀ : E} {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set E) →
+        ∀ (u : W1p volume Ω p) (G : E → E) (f : E → ℝ) (m : ℝ),
+          MemLp G p (volume.restrict (ball x₀ R)) → MemLp f p (volume.restrict (ball x₀ R)) →
+          (∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+            (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (R / 2))) ≤
+            C * (ENNReal.ofReal lam⁻¹ * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R))) +
+              ENNReal.ofReal R⁻¹ *
+                eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
+  obtain ⟨C, δ, hδ, hmain⟩ :=
+    exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul (n := n) hp hp_top ratio
+  refine ⟨C, fun {a lam Lam} hvmo hell hratio => ?_⟩
+  obtain ⟨hbmo, hη⟩ := memVMO_iff.1 hvmo
+  obtain ⟨r, hr, hηr⟩ := hη _ (ENNReal.ofReal_pos.2 (mul_pos hell.pos hδ))
+  exact ⟨r, hr, hmain
+    (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hbmo.locallyIntegrable.aestronglyMeasurable)
+    hell hratio hηr⟩
+
+/-- **The interior `W^{1,p}` estimate below `p = 2` for `H¹` solutions, for coefficients of small
+mean oscillation, normalized by the ellipticity constant.** Let `1 < p ≤ 2`. There are constants
+`C` and `δ > 0`, depending only on `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`,
+with the following property. Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly
+elliptic with constants `λ ≤ Λ ≤ ratio · λ`, not necessarily symmetric, whose VMO modulus at the
+scale `r₀` is at most `λ δ`. Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, let
+`B(x₀, R) ⊆ Ω` with `R ≤ r₀`, and let `f` and `G` be square integrable on `B(x₀, R)`. Then for
+every constant `m`
+
+`‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C ((‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))}) / λ +
+  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
+
+This is `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul` for the
+restriction of `u` to the ball, which lies in `W^{1,p}`. -/
+theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two_of_le_mul {p : ℝ≥0∞}
+    (hp : 1 < p) (hp2 : p ≤ 2) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ lam Lam : ℝ},
+        AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤
+          ENNReal.ofReal (lam * δ) →
+        ∀ {Ω : Opens E} {x₀ : E} {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set E) →
+        ∀ (u : W1p volume Ω 2) (G : E → E) (f : E → ℝ) (m : ℝ),
+          MemLp G 2 (volume.restrict (ball x₀ R)) → MemLp f 2 (volume.restrict (ball x₀ R)) →
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume + ∫ x in Ω, f x * φ x ∂volume) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (R / 2))) ≤
+            C * (ENNReal.ofReal lam⁻¹ * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R))) +
+              ENNReal.ofReal R⁻¹ *
+                eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C, δ, hδ, hmain⟩ := exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul
+    (n := n) hp (ne_top_of_le_ne_top (by simp) hp2) ratio
+  refine ⟨C, δ, hδ, fun {a r₀ lam Lam} ham hell hratio hη {Ω x₀ R} hRr hball u G f m hG hf hu =>
+    ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
+    exact zero_le
+  exact eLpNorm_gradient_le_of_forall_w1p_ball hp2 hball u m hG hf hu
+    (ball_subset_ball (by linarith)) (K := fun X => C * (ENNReal.ofReal lam⁻¹ *
+      (eLpNorm G p (volume.restrict (ball x₀ R)) +
+        ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R))) + ENNReal.ofReal R⁻¹ * X))
+    fun v hGp hfp hv => hmain ham hell hratio hη hRr subset_rfl v G f m hGp hfp hv
+
+/-- **The interior `W^{1,p}` estimate below `p = 2` for `H¹` solutions, for coefficients of
+vanishing mean oscillation, normalized by the ellipticity constant.** Let `1 < p ≤ 2`. There is a
+constant `C`, depending only on `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`,
+with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
+constants `λ ≤ Λ ≤ ratio · λ`, not necessarily symmetric, whose operators `a(x)` have vanishing
+mean oscillation. Then there is a radius `r₀ > 0` such that, whenever `u ∈ H¹(Ω)` solves
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, `B(x₀, R) ⊆ Ω` with `R ≤ r₀` and `f` and `G` are square
+integrable on `B(x₀, R)`, for every constant `m`
+
+`‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C ((‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))}) / λ +
+  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
+
+This is `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p_of_le_mul` for the
+restriction of `u` to the ball, which lies in `W^{1,p}`. -/
+theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_le_two_of_le_mul {p : ℝ≥0∞} (hp : 1 < p)
+    (hp2 : p ≤ 2) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ},
+      MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam →
+      ∃ r₀ : ℝ, 0 < r₀ ∧
+        ∀ {Ω : Opens E} {x₀ : E} {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set E) →
+        ∀ (u : W1p volume Ω 2) (G : E → E) (f : E → ℝ) (m : ℝ),
+          MemLp G 2 (volume.restrict (ball x₀ R)) → MemLp f 2 (volume.restrict (ball x₀ R)) →
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume + ∫ x in Ω, f x * φ x ∂volume) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (R / 2))) ≤
+            C * (ENNReal.ofReal lam⁻¹ * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R))) +
+              ENNReal.ofReal R⁻¹ *
+                eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C, hmain⟩ := exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p_of_le_mul (n := n) hp
+    (ne_top_of_le_ne_top (by simp) hp2) ratio
+  refine ⟨C, fun {a lam Lam} hvmo hell hratio => ?_⟩
+  obtain ⟨r₀, hr₀, h⟩ := hmain hvmo hell hratio
+  refine ⟨r₀, hr₀, fun {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
+    exact zero_le
+  exact eLpNorm_gradient_le_of_forall_w1p_ball hp2 hball u m hG hf hu
+    (ball_subset_ball (by linarith)) (K := fun X => C * (ENNReal.ofReal lam⁻¹ *
+      (eLpNorm G p (volume.restrict (ball x₀ R)) +
+        ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R))) + ENNReal.ofReal R⁻¹ * X))
     fun v hGp hfp hv => h hRr subset_rfl v G f m hGp hfp hv
 
 end PDE

@@ -18,8 +18,9 @@ dimensions at most `d`.
 A finite relative CW complex `C` over a compact base `D` is compact
 (`Topology.RelCWComplex.isCompact_of_finite`): it is the union of `D` and of its finitely many
 closed cells, each of which is the image of a closed ball. In particular a finite CW complex is
-compact (`Topology.CWComplex.isCompact_of_finite`), and a space carrying a finite CW structure on
-`univ` is a compact space, hence normal when it is Hausdorff.
+compact (`Topology.CWComplex.isCompact_of_finite`), hence a compact space
+(`Topology.CWComplex.compactSpace`), and a space carrying a finite CW structure on `univ` is a
+compact space, hence normal when it is Hausdorff.
 -/
 
 public section
@@ -49,5 +50,9 @@ theorem RelCWComplex.isCompact_of_finite [RelCWComplex C D] [RelCWComplex.Finite
 /-- **A finite CW complex is compact.** -/
 theorem CWComplex.isCompact_of_finite [CWComplex C] [RelCWComplex.Finite C] : IsCompact C :=
   RelCWComplex.isCompact_of_finite isCompact_empty
+
+/-- **A finite CW complex is a compact space.** -/
+instance CWComplex.compactSpace [CWComplex C] [RelCWComplex.Finite C] : CompactSpace C :=
+  isCompact_iff_compactSpace.1 CWComplex.isCompact_of_finite
 
 end Topology

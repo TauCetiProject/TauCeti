@@ -23,6 +23,12 @@ open scoped ComplexOrder nonZeroDivisors NumberField
 
 namespace FractionalIdeal
 
+-- A domain that is module-finite over `ℤ` has finite quotients, as `FractionalIdeal.absNorm`
+-- requires; this mirrors the local instance in `Mathlib.RingTheory.FractionalIdeal.Norm`.
+local instance {R : Type*} [CommRing R] [IsDomain R] [Module.Finite ℤ R] :
+    Ring.HasFiniteQuotients R :=
+  .of_module_finite ℤ R
+
 /-- The trace of a nonzero element of a fractional ideal that is nonnegative at every complex
 embedding is at least the field degree times the corresponding root of the absolute ideal norm. -/
 theorem finrank_mul_absNorm_rpow_le_trace {R K : Type*} [CommRing R] [IsDedekindDomain R]

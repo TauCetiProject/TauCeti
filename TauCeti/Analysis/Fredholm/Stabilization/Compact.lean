@@ -218,8 +218,8 @@ theorem exists_stabilization_hasLocalSubbundleFrames_of_isCompact (hK : IsCompac
   have := hS
   -- Near `K`, the operators stay Fredholm of index `k`.
   have hind : ∀ᶠ x in 𝓝ˢ K, IsFredholm (T x) ∧ (T x).index = k :=
-    eventually_nhdsSet_iff_forall.2 fun x hx ↦ ((hTK x hx).eventually
-      (hfred x hx).eventually_isFredholm_and_index_eq).mono fun _ h ↦ ⟨h.1, h.2.trans (hk x hx)⟩
+    TauCeti.eventually_nhdsSet_isFredholm_and_index (P := (· = k)) hTK fun x hx ↦
+      ⟨hfred x hx, hk x hx⟩
   obtain ⟨U, hU, hKU, hUs⟩ := mem_nhdsSet_iff_exists.1 ((hev.and hind).and (hW.mem_nhdsSet.2 hKW))
   have hUW : U ⊆ W := fun x hx ↦ (hUs hx).2
   have hUP (x : X) (hx : x ∈ U) : IsFredholm (T x) ∧ (T x).index = k ∧

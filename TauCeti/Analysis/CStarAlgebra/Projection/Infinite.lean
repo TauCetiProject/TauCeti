@@ -33,7 +33,10 @@ of every projection `q ≥ p` (`TauCeti.IsInfiniteProjection.exists_mul_mul_eq_s
 `TauCeti.IsProperlyInfiniteProjection.exists_mul_mul_eq_self`), so both notions are the same
 in such a corner. A properly infinite projection splits into a sequence of mutually orthogonal
 subprojections each equivalent to `p` (`TauCeti.IsProperlyInfiniteProjection.exists_seq`): with
-witnesses `v`, `w`, take the ranges of `wⁱ v`.
+witnesses `v`, `w`, take the ranges of `wⁱ v`. Likewise an infinite projection contains a sequence
+of mutually orthogonal subprojections all equivalent to one nonzero projection `q ≤ p`
+(`TauCeti.IsInfiniteProjection.exists_seq`): with a witness `v`, take `q = p - vv⋆` and the ranges
+of `vⁱ q`.
 
 The matrix algebra `M_n(𝕜)` over `𝕜 = ℝ` or `ℂ` has no infinite projection
 (`Matrix.not_isInfiniteProjection`): `p - vv⋆` is positive semidefinite with trace
@@ -208,45 +211,43 @@ theorem IsProperlyInfiniteProjection.exists_mul_mul_eq_self {p q : R}
     (IsStarPartialIsometry.of_star_mul_self_eq hpp hw).mul_mul_eq_self_of_le hq (hw.le.trans hpq)
       (hwp.trans hpq), hv, hw, hvp, hwp, hvw⟩
 
-/-- **Splitting a properly infinite projection**: a properly infinite projection `p` contains a
-sequence of mutually orthogonal subprojections each equivalent to `p`. With witnesses `v`, `w`,
-the `i`-th one is `fᵢ fᵢ⋆` for `fᵢ = wⁱ v`. -/
-theorem IsProperlyInfiniteProjection.exists_seq {p : R} (hp : IsProperlyInfiniteProjection p) :
-    ∃ f : ℕ → R, (∀ i, star (f i) * f i = p) ∧ (∀ i, f i * star (f i) ≤ p) ∧
+/-- **Shifting along a partial isometry.** Let `w⋆w = p` and `ww⋆ ≤ p`, and let `x` satisfy
+`p x = x` and `xx⋆ ≤ p` with `x⋆w = 0`. Then the elements `fᵢ = wⁱ x` all have initial projection
+`x⋆x`, and their final projections lie under `p` and are mutually orthogonal. -/
+private theorem exists_seq_of_star_mul_eq_zero {p w x : R} (hpp : IsStarProjection p)
+    (hw : star w * w = p) (hwp : w * star w ≤ p) (hpx : p * x = x) (hxp : x * star x ≤ p)
+    (hxw : star x * w = 0) :
+    ∃ f : ℕ → R, (∀ i, star (f i) * f i = star x * x) ∧ (∀ i, f i * star (f i) ≤ p) ∧
       Pairwise fun i j ↦ f i * star (f i) * (f j * star (f j)) = 0 := by
-  obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := hp
-  have hvi := IsStarPartialIsometry.of_star_mul_self_eq hpp hv
-  have hwi := IsStarPartialIsometry.of_star_mul_self_eq hpp hw
   obtain ⟨hpw, hwp'⟩ := mul_eq_self_and_mul_eq_self hpp hw hwp
-  set f : ℕ → R := fun i ↦ (w * ·)^[i] v
-  have hzero : f 0 = v := Function.iterate_zero_apply _ _
+  set f : ℕ → R := fun i ↦ (w * ·)^[i] x
+  have hzero : f 0 = x := Function.iterate_zero_apply _ _
   have hsucc (i : ℕ) : f (i + 1) = w * f i := Function.iterate_succ_apply' _ _ _
   have hpf (i : ℕ) : p * f i = f i := by
     cases i with
-    | zero => rw [hzero, (mul_eq_self_and_mul_eq_self hpp hv hvp).1]
+    | zero => rw [hzero, hpx]
     | succ i => rw [hsucc, ← mul_assoc, hpw]
-  have hstar (i : ℕ) : star (f i) * f i = p := by
+  have hstar (i : ℕ) : star (f i) * f i = star x * x := by
     induction i with
-    | zero => rw [hzero, hv]
+    | zero => rw [hzero]
     | succ i ih =>
       calc star (f (i + 1)) * f (i + 1) = star (f i) * (star w * w) * f i := by
             simp only [hsucc, star_mul, mul_assoc]
-        _ = p := by rw [hw, mul_assoc, hpf, ih]
+        _ = star x * x := by rw [hw, mul_assoc, hpf, ih]
   have hle (i : ℕ) : f i * star (f i) ≤ p := by
     induction i with
-    | zero => rw [hzero]; exact hvp
+    | zero => rw [hzero]; exact hxp
     | succ i ih =>
       calc f (i + 1) * star (f (i + 1)) = w * (f i * star (f i)) * star w := by
             simp only [hsucc, star_mul, mul_assoc]
         _ ≤ w * p * star w := star_right_conjugate_le_conjugate ih w
         _ = w * star w := by rw [hwp']
         _ ≤ p := hwp
-  have hvw' : star v * w = 0 := (hvi.star_mul_eq_zero_iff hwi).mpr hvw
   -- `fᵢ⋆ fᵢ₊ₖ₊₁ = 0`, by induction on `i`.
   have horth (i k : ℕ) : star (f i) * f (i + k + 1) = 0 := by
     induction i with
     | zero =>
-      rw [zero_add, hsucc, hzero, ← mul_assoc, hvw', zero_mul]
+      rw [zero_add, hsucc, hzero, ← mul_assoc, hxw, zero_mul]
     | succ i ih =>
       calc star (f (i + 1)) * f (i + 1 + k + 1)
           = star (f i) * (star w * w) * f (i + k + 1) := by
@@ -262,6 +263,45 @@ theorem IsProperlyInfiniteProjection.exists_seq {p : R} (hp : IsProperlyInfinite
   rcases lt_or_gt_of_ne hij with h | h
   · exact key i j h
   · simpa [star_mul, mul_assoc] using congrArg star (key j i h)
+
+/-- **Splitting a properly infinite projection**: a properly infinite projection `p` contains a
+sequence of mutually orthogonal subprojections each equivalent to `p`. With witnesses `v`, `w`,
+the `i`-th one is `fᵢ fᵢ⋆` for `fᵢ = wⁱ v`. -/
+theorem IsProperlyInfiniteProjection.exists_seq {p : R} (hp : IsProperlyInfiniteProjection p) :
+    ∃ f : ℕ → R, (∀ i, star (f i) * f i = p) ∧ (∀ i, f i * star (f i) ≤ p) ∧
+      Pairwise fun i j ↦ f i * star (f i) * (f j * star (f j)) = 0 := by
+  obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := hp
+  have hvw' : star v * w = 0 :=
+    ((IsStarPartialIsometry.of_star_mul_self_eq hpp hv).star_mul_eq_zero_iff
+      (IsStarPartialIsometry.of_star_mul_self_eq hpp hw)).mpr hvw
+  exact (exists_seq_of_star_mul_eq_zero hpp hw hwp (mul_eq_self_and_mul_eq_self hpp hv hvp).1 hvp
+    hvw').imp fun _ hf ↦ ⟨fun i ↦ (hf.1 i).trans hv, hf.2⟩
+
+/-- **An infinite projection contains an infinite orthogonal sequence of equivalent projections**:
+if `p` is infinite, some nonzero star projection `q ≤ p` is the common initial projection of a
+sequence `fᵢ` whose final projections lie under `p` and are mutually orthogonal. With a witness
+`v` of infiniteness, `q = p - vv⋆` and `fᵢ = vⁱ q`. -/
+theorem IsInfiniteProjection.exists_seq {p : R} (hp : IsInfiniteProjection p) :
+    ∃ q : R, IsStarProjection q ∧ q ≠ 0 ∧ q ≤ p ∧ ∃ f : ℕ → R, (∀ i, star (f i) * f i = q) ∧
+      (∀ i, f i * star (f i) ≤ p) ∧
+      Pairwise fun i j ↦ f i * star (f i) * (f j * star (f j)) = 0 := by
+  obtain ⟨hpp, v, hv, hvp, hne⟩ := hp
+  have hvi := IsStarPartialIsometry.of_star_mul_self_eq hpp hv
+  have hpv := (mul_eq_self_and_mul_eq_self hpp hv hvp).1
+  have hq : IsStarProjection (p - v * star v) :=
+    (hvi.isStarProjection_mul_star_self.le_iff_isStarProjection_sub hpp).1 hvp
+  have hqq : star (p - v * star v) * (p - v * star v) = p - v * star v := by
+    rw [hq.isSelfAdjoint.star_eq, hq.isIdempotentElem.eq]
+  have hqp : p - v * star v ≤ p := sub_le_self p (mul_star_self_nonneg v)
+  -- `q = p - vv⋆` is fixed by `p` and orthogonal to the range of `v`.
+  have hpq : p * (p - v * star v) = p - v * star v := by
+    rw [mul_sub, hpp.isIdempotentElem.eq, ← mul_assoc, hpv]
+  have hqv : star (p - v * star v) * v = 0 := by
+    rw [hq.isSelfAdjoint.star_eq, sub_mul, hpv, hvi.mul_star_mul_self, sub_self]
+  refine ⟨p - v * star v, hq, sub_ne_zero.2 (Ne.symm hne), hqp, ?_⟩
+  rw [← hqq]
+  refine exists_seq_of_star_mul_eq_zero hpp hv hvp hpq ?_ hqv
+  rwa [hq.isSelfAdjoint.star_eq, hq.isIdempotentElem.eq]
 
 /-! ### Matrix algebras -/
 

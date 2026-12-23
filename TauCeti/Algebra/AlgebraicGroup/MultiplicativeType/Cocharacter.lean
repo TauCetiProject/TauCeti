@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Points
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.CharacterLattice
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
 /-!
@@ -66,10 +67,8 @@ variable {k : Type u} [Field k]
 /-- The geometric character group, bundled as a finitely generated commutative
 group for use with the diagonalizable coordinate-ring functor. -/
 private noncomputable def geometricCharacterFG (T : MultiplicativeTypeCommHopfAlgCat k) :
-    FGCommGrpCat.{u} := by
-  let _ : Group.FG (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) :=
-    CommHopfAlgCat.geometricCharacterGroup_fg_of_multiplicativeType T.obj T.property
-  exact FGCommGrpCat.of (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)
+    FGCommGrpCat.{u} :=
+  FGCommGrpCat.of (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)
 
 /-- The bundled geometric character group has the intrinsic geometric characters as its
 underlying group. -/
@@ -108,7 +107,7 @@ private theorem geometricCoordinateIso_hom_single (T : MultiplicativeTypeCommHop
         (baseChange_groupLike_span_eq_top T)
           (_root_.MonoidAlgebra.single x 1) = x.val
   rw [TauCeti.GroupLike.evaluationBialgEquiv_apply,
-    MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul]
+    GroupLike.liftGroupLikeBialgHom_single, one_smul]
 
 @[simp]
 private theorem geometricCoordinateIso_hom_single' (T : MultiplicativeTypeCommHopfAlgCat k)
@@ -159,7 +158,7 @@ private theorem coordinateMap_comp_geometricCoordinateIso
               (_root_.MonoidAlgebra.single z 1)
   rw [DiagonalizableGroup.coordinateMap_single, geometricCoordinateIso_hom_single',
     BialgHom.comp_apply, _root_.MonoidAlgebra.mapDomainBialgHom_single,
-    MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul]
+    GroupLike.liftGroupLikeBialgHom_single, one_smul]
   rw [geometricCharacterFGEquiv]
   rfl
 

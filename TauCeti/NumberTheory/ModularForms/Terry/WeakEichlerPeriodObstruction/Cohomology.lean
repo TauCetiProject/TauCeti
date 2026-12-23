@@ -14,6 +14,11 @@ import Mathlib.Analysis.Polynomial.Basic
 
 This file packages the right-slash period cocycle, its polynomiality, and the analytic
 coboundary criterion.
+
+Primary Roadmap: TauCetiRoadmap/ModularFormsPartII/README.md
+Accepted Roadmap PR: https://github.com/TauCetiProject/TauCetiRoadmap/pull/2434
+Accepted PR files packet SHA256: 07af49ecab9ff5439b071c6110b8e71961f2cce15d0c77798e01f11d82065e32
+The accepted PR files packet includes the primary Roadmap path above.
 -/
 
 public noncomputable section
@@ -142,7 +147,7 @@ eventually in the cusp half-plane. -/
 theorem IsWeakForm.exists_eventually_normalizedIteratedPrimitiveAt_slash_vadd_sub
     {Γ : Subgroup SL(2, ℤ)} {r : ℕ} {f : ℍ → ℂ} [Γ.FiniteIndex]
     (hf : IsWeakForm Γ (1 + (r : ℤ)) f) (τ₀ : ℍ) (g : SL(2, ℤ)) :
-    ∃ lower : ℤ, ∃ Q : ℂ[X], Q.degree < r ∧ ∀ᶠ τ : ℍ in atImInfty,
+    ∃ _lower : ℤ, ∃ Q : ℂ[X], Q.degree < r ∧ ∀ᶠ τ : ℍ in atImInfty,
       (normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g) ((Γ.strictLevel : ℝ) +ᵥ τ) -
           (normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g) τ =
         weakEichlerConstantModePrimitive r
@@ -416,9 +421,7 @@ theorem IsWeakForm.exists_isBigO_normalizedIteratedPrimitiveAt_slash_strip
   let K : ℤ := max (-lower) 0
   let C₀ : ℝ := 2 * Real.pi * (K : ℝ) / Γ.strictLevel
   let C : ℝ := C₀ + 1
-  have hC₀ : 0 ≤ C₀ := by
-    dsimp only [C₀, K]
-    positivity
+  have hC₀ : 0 ≤ C₀ := by dsimp [C₀, K]; positivity
   have hC₀C : C₀ ≤ C := by simp [C]
   have hzeroC : 0 ≤ C := hC₀.trans hC₀C
   have honeC : 1 ≤ C := by simp [C, hC₀]
@@ -526,6 +529,6 @@ theorem eq_zero_of_iterate_normalizedDerivOfComplex_eq_zero
   have hc : G ⟨Complex.I, by simp⟩ = 0 :=
     ModularForm.eq_zero_of_eq_const hconstForm (by omega)
   rw [hconst]
-  funext τ
+  funext _τ
   simp [hc]
 end TauCeti

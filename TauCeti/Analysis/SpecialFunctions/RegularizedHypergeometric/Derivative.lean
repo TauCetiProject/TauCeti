@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import Mathlib.Analysis.Complex.TaylorSeries
+import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
 # The lowering relation of the entire regularized hypergeometric series
@@ -32,6 +34,17 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 
 * `Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`: the lowering relation for a
   lower parameter.
+* `Complex.hasFPowerSeriesOnBall_regularizedHGFun`: on its open disk of convergence,
+  `𝐅(𝐚; 𝐛; ·)` has the power series of its coefficients.
+* `Complex.hasSum_mul_deriv_regularizedHGFun`: inside the disk of convergence, `z 𝐅′(𝐚; 𝐛; z)` is
+  the series `∑ₙ n cₙ zⁿ`.
+* `Complex.iteratedDeriv_regularizedHGFun_of_card_le`, `Complex.hasSum_regularizedHGFun_add`: for
+  `𝐚.card ≤ 𝐛.card`, the `n`-th derivative of `𝐅(𝐚; 𝐛; z)` is `∏ (aᵢ)ₙ 𝐅(𝐚 + n; 𝐛 + n; z)`, which
+  gives the Taylor expansion at any centre; `Complex.iteratedDeriv_regularizedHGFun_zero` is the
+  case without upper parameters.
+* `Complex.hasSum_regularizedHGFun_zero_singleton_add`,
+  `Complex.hasSum_neg_pow_mul_regularizedHGFun_zero_singleton`: the Taylor expansion of `₀F₁`,
+  `𝐅(; b; x + y) = ∑ⱼ yʲ / j! 𝐅(; b + j; x)`, and its value `1 / Γ(b)` at `y = -x`.
 
 ## References
 
@@ -42,7 +55,27 @@ public section
 
 noncomputable section
 
+open scoped Nat
+
 namespace Complex
+
+/-- On the open disk of convergence of Mathlib's series, `regularizedHGFun a b` has the power
+series with the coefficients `regularizedHGFunCoeff a b`. -/
+theorem hasFPowerSeriesOnBall_regularizedHGFun {a b : Multiset ℂ}
+    (hr : 0 < (regularizedHGFunSeries a b).radius) :
+    HasFPowerSeriesOnBall (regularizedHGFun a b)
+      (FormalMultilinearSeries.ofScalars ℂ (regularizedHGFunCoeff a b)) 0
+      (regularizedHGFunSeries a b).radius :=
+  TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow hr fun _ hz =>
+    hasSum_regularizedHGFun_of_mem_eball hz
+
+/-- Inside the disk of convergence of Mathlib's series `regularizedHGFun a b`, `z` times its
+derivative is the sum of the series `∑ₙ n cₙ zⁿ`, where `cₙ` are its coefficients. -/
+theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} {z : ℂ}
+    (hz : ‖z‖ₑ < (regularizedHGFunSeries a b).radius) :
+    HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
+      (z * deriv (regularizedHGFun a b) z) :=
+  (hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hz)).hasSum_mul_deriv_ofScalars hz
 
 /-- The lowering relation for a lower parameter `u` of the entire regularized hypergeometric
 series: `(u − 1) 𝐅(𝐚; 𝐛; z) + z 𝐅′(𝐚; 𝐛; z) = 𝐅(𝐚; 𝐛 with u replaced by u − 1; z)`, for all
@@ -53,17 +86,59 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
       regularizedHGFun a ((u - 1) ::ₘ b.erase u) z := by
   have hcard : a.card ≤ ((u - 1) ::ₘ b.erase u).card := by
     rwa [Multiset.card_cons, ← Multiset.card_cons u, Multiset.cons_erase hu]
-  -- `z 𝐅′(z)` is the series `∑ₙ n cₙ zⁿ`
-  have hd : HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
-      (z * deriv (regularizedHGFun a b) z) := by
-    refine (hasSum_nat_add_iff' 1).mp ?_
-    simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
-    refine ((hasSum_deriv_regularizedHGFun h z).mul_left z).congr_fun fun n => ?_
-    push_cast
-    ring
-  refine (((hasSum_regularizedHGFun h z).mul_left (u - 1)).add hd).unique
+  refine (((hasSum_regularizedHGFun h z).mul_left (u - 1)).add
+    (hasSum_mul_deriv_regularizedHGFun (by simp [radius_regularizedHGFunSeries_eq_top h]))).unique
     ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
   rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
   ring
+
+/-- The iterated derivatives of the entire series: for multisets `𝐚`, `𝐛` of complex parameters
+with `𝐚.card ≤ 𝐛.card`, the `n`-th derivative of `𝐅(𝐚; 𝐛; z)` is `∏ᵢ (aᵢ)ₙ 𝐅(𝐚 + n; 𝐛 + n; z)`,
+with every parameter raised by `n` and `(a)ₙ` the rising factorial. -/
+theorem iteratedDeriv_regularizedHGFun_of_card_le {a b : Multiset ℂ} (h : a.card ≤ b.card)
+    (n : ℕ) :
+    iteratedDeriv n (regularizedHGFun a b) = fun z =>
+      (a.map fun u => (ascPochhammer ℂ n).eval u).prod *
+        regularizedHGFun (a.map (· + (n : ℂ))) (b.map (· + (n : ℂ))) z := by
+  induction n with
+  | zero => funext z; simp
+  | succ n ih =>
+    funext z
+    have hcard : (a.map (· + (n : ℂ))).card ≤ (b.map (· + (n : ℂ))).card := by simpa using h
+    rw [iteratedDeriv_succ, ih, ((hasDerivAt_regularizedHGFun
+      (by simp [radius_regularizedHGFunSeries_eq_top hcard])).const_mul _).deriv]
+    simp only [Multiset.map_map, Function.comp_def, Nat.cast_succ, add_assoc,
+      ascPochhammer_succ_eval, Multiset.prod_map_mul, mul_assoc]
+
+/-- The iterated derivatives of `₀F_q`: for every multiset `𝐛` of complex lower parameters, the
+`n`-th derivative of `𝐅(; 𝐛; z)` is `𝐅(; 𝐛 + n; z)`, with every lower parameter raised by `n`. -/
+theorem iteratedDeriv_regularizedHGFun_zero (b : Multiset ℂ) (n : ℕ) :
+    iteratedDeriv n (regularizedHGFun 0 b) = regularizedHGFun 0 (b.map (· + (n : ℂ))) := by
+  simp [iteratedDeriv_regularizedHGFun_of_card_le (a := 0) (b := b) (by simp)]
+
+/-- **Taylor expansion of the entire series**: for multisets `𝐚`, `𝐛` of complex parameters with
+`𝐚.card ≤ 𝐛.card` and all complex `x`, `y`,
+`𝐅(𝐚; 𝐛; x + y) = ∑ₙ yⁿ / n! ∏ᵢ (aᵢ)ₙ 𝐅(𝐚 + n; 𝐛 + n; x)`. -/
+theorem hasSum_regularizedHGFun_add {a b : Multiset ℂ} (h : a.card ≤ b.card) (x y : ℂ) :
+    HasSum (fun n : ℕ => y ^ n / n ! * ((a.map fun u => (ascPochhammer ℂ n).eval u).prod *
+        regularizedHGFun (a.map (· + (n : ℂ))) (b.map (· + (n : ℂ))) x))
+      (regularizedHGFun a b (x + y)) := by
+  refine (hasSum_taylorSeries_of_entire (differentiable_regularizedHGFun_of_card_le h) x
+    (x + y)).congr_fun fun n => ?_
+  rw [iteratedDeriv_regularizedHGFun_of_card_le h, add_sub_cancel_left, smul_eq_mul, smul_eq_mul]
+  ring
+
+/-- **Taylor expansion of `₀F₁`**: for every complex `b`, `x`, `y`, with
+`𝐅(c; w) = ₀F₁(; c; w) / Γ(c)`, `𝐅(b; x + y) = ∑ⱼ yʲ / j! 𝐅(b + j; x)`. -/
+theorem hasSum_regularizedHGFun_zero_singleton_add (b x y : ℂ) :
+    HasSum (fun j : ℕ => y ^ j / j ! * regularizedHGFun 0 {b + j} x)
+      (regularizedHGFun 0 {b} (x + y)) := by
+  simpa using hasSum_regularizedHGFun_add (a := 0) (b := {b}) (by simp) x y
+
+/-- For every complex `b` and `x`, with `𝐅(c; w) = ₀F₁(; c; w) / Γ(c)`,
+`∑ⱼ (-x)ʲ / j! 𝐅(b + j; x) = 1 / Γ(b)`, where `1 / Γ(b)` is `0` at the poles of `Γ`. -/
+theorem hasSum_neg_pow_mul_regularizedHGFun_zero_singleton (b x : ℂ) :
+    HasSum (fun j : ℕ => (-x) ^ j / j ! * regularizedHGFun 0 {b + j} x) (Gamma b)⁻¹ := by
+  simpa using hasSum_regularizedHGFun_zero_singleton_add b x (-x)
 
 end Complex

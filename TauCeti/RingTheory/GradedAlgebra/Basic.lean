@@ -58,6 +58,8 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   where `i + l = d`.
 * `TauCeti.GradedAlgebra.isScalarTower_gradeZero`: the scalars act on a graded algebra through its
   degree-zero part.
+* `TauCeti.GradedAlgebra.gradeSubmodule`: each homogeneous piece as a submodule over the
+  degree-zero semiring.
 * `SetLike.GradeZero.isIdempotentElem_coe`: an element of the degree-zero part is idempotent there
   exactly when it is idempotent in the ambient ring.
 -/
@@ -78,6 +80,17 @@ theorem mul_le_grade_add (i j : ι) : 𝒜 i * 𝒜 j ≤ 𝒜 (i + j) :=
   Submodule.mul_le.mpr fun _ ha _ hb ↦ SetLike.mul_mem_graded ha hb
 
 end Mul
+
+/-- The images of a multiplicative family of submodules under an algebra homomorphism again form
+a multiplicative family. -/
+theorem gradedMonoid_map {ι R A B : Type*} [AddMonoid ι] [CommSemiring R] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] (𝒜 : ι → Submodule R A) [SetLike.GradedMonoid 𝒜]
+    (f : A →ₐ[R] B) : SetLike.GradedMonoid fun i ↦ (𝒜 i).map f.toLinearMap where
+  one_mem := Submodule.mem_map.mpr ⟨1, SetLike.one_mem_graded 𝒜, map_one f⟩
+  mul_mem _ _ _ _ ha hb := by
+    obtain ⟨a, ha', rfl⟩ := Submodule.mem_map.mp ha
+    obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
+    exact Submodule.mem_map.mpr ⟨a * b, SetLike.mul_mem_graded ha' hb', map_mul f a b⟩
 
 section Nonneg
 
@@ -310,6 +323,39 @@ instance isScalarTower_gradeZero : IsScalarTower R (𝒜 0) A :=
       Submodule.coe_smul, smul_mul_assoc]⟩
 
 end GradeZero
+
+section GradeSubmodule
+
+variable {A ι σ : Type*} [AddMonoid ι] [CommSemiring A] [SetLike σ A]
+  [AddSubmonoidClass σ A] (𝒜 : ι → σ) [SetLike.GradedMonoid 𝒜]
+
+/-- The degree-`i` piece as a submodule of the ambient semiring over its degree-zero part.
+The scalar action is multiplication in the ambient semiring. -/
+def gradeSubmodule (i : ι) : Submodule (𝒜 0) A where
+  carrier := 𝒜 i
+  zero_mem' := zero_mem _
+  add_mem' := add_mem
+  smul_mem' a x hx := by
+    simpa only [Algebra.smul_def, SetLike.GradeZero.algebraMap_apply, zero_add,
+      SetLike.mem_coe] using SetLike.mul_mem_graded a.property hx
+
+/-- Passing to the degree-zero scalar action preserves the underlying homogeneous piece. -/
+@[simp]
+theorem mem_gradeSubmodule {i : ι} {x : A} :
+    x ∈ gradeSubmodule 𝒜 i ↔ x ∈ 𝒜 i :=
+  Iff.rfl
+
+/-- The carrier of the degree-zero scalar submodule is the homogeneous piece. -/
+@[simp]
+theorem coe_gradeSubmodule (i : ι) : (gradeSubmodule 𝒜 i : Set A) = 𝒜 i :=
+  (rfl)
+
+/-- The degree-zero scalar action on a piece is multiplication in the ambient semiring. -/
+theorem coe_smul_gradeSubmodule {i : ι} (a : 𝒜 0) (x : gradeSubmodule 𝒜 i) :
+    ((a • x : gradeSubmodule 𝒜 i) : A) = a * x := by
+  rw [Submodule.coe_smul, Algebra.smul_def, SetLike.GradeZero.algebraMap_apply]
+
+end GradeSubmodule
 
 end TauCeti.GradedAlgebra
 

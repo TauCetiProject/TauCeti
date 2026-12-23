@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Normalize
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Divisor sheaves of linearly equivalent divisors
@@ -109,7 +110,7 @@ private theorem meromorphicOrderAt_finitePart_eq {D E : WeilDivisor X}
       ((D x - E x : ℤ) : WithTop ℤ) := by
   rw [← MeromorphicFunction.order_apply,
     ← MeromorphicFunction.coe_coeff_principalDivisor_orderSystem, hf, WeilDivisor.coeff,
-    Finsupp.sub_apply]
+    sub_apply]
 
 /-- If the principal divisor of `f` is `D - E`, multiplication by `f` identifies the divisor
 sheaves `𝒪(D) ≅ 𝒪(E)`. Sections are normalized after multiplication. -/
@@ -287,8 +288,7 @@ theorem finrank_divisorSheaf_globalSections_eq_of_linearlyEquivalent {D E : Weil
     (h : (MeromorphicFunction.orderSystem X).LinearlyEquivalent D E) :
     Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) =
       Module.finrank ℂ ((divisorSheaf E).obj.obj (op ⊤)) :=
-  (((sheafToPresheaf _ _).mapIso (divisorSheafIsoOfLinearlyEquivalent h)).app
-    (op ⊤)).toLinearEquiv.finrank_eq
+  Topology.finrank_obj_top_eq_of_iso (divisorSheafIsoOfLinearlyEquivalent h)
 
 end Sheaf
 
@@ -473,7 +473,7 @@ theorem divisorSheafIsoOfPrincipalDivisorEq_hom_comp_divisorSheafMapOfLE [Compac
     (divisorSheafIsoOfPrincipalDivisorEq f hf).hom ≫ divisorSheafMapOfLE hFE =
       divisorSheafMeromorphicMul (f.toMul : MeromorphicFunction X) (fun x ↦ by
         rw [← MeromorphicFunction.coe_coeff_principalDivisor_orderSystem, hf,
-          WeilDivisor.coeff, Finsupp.sub_apply]
+          WeilDivisor.coeff, sub_apply]
         exact_mod_cast sub_le_sub_left (hFE x) _) := by
   rw [divisorSheafIsoOfPrincipalDivisorEq, divisorSheafGlobalMulIso_hom,
     divisorSheafGlobalMul_comp_divisorSheafMapOfLE, divisorSheafMeromorphicMul_def]

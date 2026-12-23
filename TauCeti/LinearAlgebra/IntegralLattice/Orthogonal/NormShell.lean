@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Pi
+public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minimum
+import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
 
 /-!
 # Norm shells of orthogonal sums
@@ -24,7 +26,10 @@ representation number `r(m)` adds over the summands (`representationNumber_pi_eq
 particular, when every summand is even and positive definite (`m = 2`), every root of the sum has
 a single nonzero coordinate (`exists_eq_single_of_mem_vectorsOfNorm_two_pi`,
 `piVectorsOfNormTwoEquiv`) and the number of roots of the sum is the sum of the numbers of roots
-of the summands (`representationNumber_pi_two`).
+of the summands (`representationNumber_pi_two`). The analogous decomposition and additivity hold for
+binary orthogonal sums `L₁.orthogonalSum L₂` (`orthogonalSumVectorsOfNormEquiv`,
+`representationNumber_orthogonalSum_eq_add`, `orthogonalSumVectorsOfNormTwoEquiv`,
+`representationNumber_orthogonalSum_two`).
 
 ## Main declarations
 
@@ -39,6 +44,12 @@ of the summands (`representationNumber_pi_two`).
   `TauCeti.IntegralLattice.piVectorsOfNormTwoEquiv`, and
   `TauCeti.IntegralLattice.representationNumber_pi_two`: the norm-two shell and root count of an
   orthogonal sum of even positive definite lattices.
+* `TauCeti.IntegralLattice.mem_vectorsOfNorm_orthogonalSum_iff`,
+  `TauCeti.IntegralLattice.orthogonalSumVectorsOfNormEquiv`,
+  `TauCeti.IntegralLattice.representationNumber_orthogonalSum_eq_add`,
+  `TauCeti.IntegralLattice.orthogonalSumVectorsOfNormTwoEquiv`, and
+  `TauCeti.IntegralLattice.representationNumber_orthogonalSum_two`: binary orthogonal-sum
+  counterparts for `L₁.orthogonalSum L₂`.
 
 ## References
 
@@ -183,14 +194,8 @@ theorem representationNumber_pi_eq_sum {m : ℚ} (hm : 0 < m)
     (hmin : ∀ i (v : L i), v ≠ 0 → m ≤ (L i).norm v) :
     (pi L).representationNumber m = ∑ i, (L i).representationNumber m := by
   classical
-  have hfin (i : ι) : Finite ((L i).vectorsOfNorm m) := by
-    have hpos : (L i).integralNorm.PosDef := fun v hv ↦ by
-      have hlt : (0 : ℚ) < (L i).norm v := hm.trans_le (hmin i v hv)
-      rw [← (L i).integralNorm_cast v] at hlt
-      exact_mod_cast hlt
-    exact (hpos.finite_setOf_apply_le ⌊m⌋).subset fun v hv ↦ by
-      simp only [mem_vectorsOfNorm, Set.mem_ofPred_eq] at hv ⊢
-      rw [Int.le_floor, (L i).integralNorm_cast, hv]
+  have hfin (i : ι) : Finite ((L i).vectorsOfNorm m) :=
+    (((L i).isPosDef_of_le_norm hm (hmin i)).finite_vectorsOfNorm m).to_subtype
   rw [representationNumber_def, ← Nat.card_coe_set_eq,
     ← Nat.card_congr (piVectorsOfNormEquiv L hm hmin), Nat.card_sigma]
   exact Finset.sum_congr rfl fun i _ ↦
@@ -241,5 +246,193 @@ the numbers of roots of the summands**: `r_{⊥ L_i}(2) = ∑ i, r_{L_i}(2)`. -/
 theorem representationNumber_pi_two (hp : ∀ i, (L i).IsPosDef) (he : ∀ i, (L i).IsEven) :
     (pi L).representationNumber 2 = ∑ i, (L i).representationNumber 2 :=
   representationNumber_pi_eq_sum L two_pos (fun i _ ↦ (hp i).two_le_norm (he i))
+
+/-! ### Minimal shells and roots of a binary orthogonal sum -/
+
+section Binary
+
+variable {V₁ : Type u} {V₂ : Type v} [AddCommGroup V₁] [Module ℚ V₁]
+  [AddCommGroup V₂] [Module ℚ V₂] (L₁ : IntegralLattice V₁) (L₂ : IntegralLattice V₂)
+
+/-- The left inclusion sends a norm-`m` vector to the norm-`m` shell of the sum. -/
+theorem orthogonalSumInl_mem_vectorsOfNorm {m : ℚ} {a : L₁} (ha : a ∈ L₁.vectorsOfNorm m) :
+    orthogonalSumInl L₁ L₂ a ∈ (L₁.orthogonalSum L₂).vectorsOfNorm m := by
+  simpa [mem_vectorsOfNorm] using ha
+
+/-- The right inclusion sends a norm-`m` vector to the norm-`m` shell of the sum. -/
+theorem orthogonalSumInr_mem_vectorsOfNorm {m : ℚ} {b : L₂} (hb : b ∈ L₂.vectorsOfNorm m) :
+    orthogonalSumInr L₁ L₂ b ∈ (L₁.orthogonalSum L₂).vectorsOfNorm m := by
+  simpa [mem_vectorsOfNorm] using hb
+
+/-- When every nonzero vector in `L₁` and `L₂` has norm at least `m > 0`, a vector of
+`L₁.orthogonalSum L₂` has norm `m` if and only if it is the left or right inclusion of a
+norm-`m` vector of one summand. -/
+theorem mem_vectorsOfNorm_orthogonalSum_iff {m : ℚ} (hm : 0 < m)
+    (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v)
+    (x : L₁.orthogonalSum L₂) :
+    x ∈ (L₁.orthogonalSum L₂).vectorsOfNorm m ↔
+      (∃ a ∈ L₁.vectorsOfNorm m, x = orthogonalSumInl L₁ L₂ a) ∨
+        (∃ b ∈ L₂.vectorsOfNorm m, x = orthogonalSumInr L₁ L₂ b) := by
+  constructor
+  · intro hx
+    have hsum : L₁.norm (orthogonalSumFst L₁ L₂ x) + L₂.norm (orthogonalSumSnd L₁ L₂ x) = m := by
+      simpa [mem_vectorsOfNorm] using hx
+    rcases eq_or_ne (orthogonalSumFst L₁ L₂ x) 0 with hf0 | hf0 <;>
+      rcases eq_or_ne (orthogonalSumSnd L₁ L₂ x) 0 with hs0 | hs0
+    · exfalso
+      exact (ne_of_lt hm) (by simpa only [hf0, hs0, ZeroMemClass.coe_zero, norm_zero,
+        add_zero] using hsum)
+    · refine Or.inr ⟨orthogonalSumSnd L₁ L₂ x, ?_, ?_⟩
+      · rw [mem_vectorsOfNorm]; simp only [hf0, ZeroMemClass.coe_zero, norm_zero, zero_add] at hsum
+        exact hsum
+      · simpa only [hf0, map_zero, zero_add] using
+          (orthogonalSumInl_fst_add_inr_snd_eq L₁ L₂ x).symm
+    · refine Or.inl ⟨orthogonalSumFst L₁ L₂ x, ?_, ?_⟩
+      · rw [mem_vectorsOfNorm]; simp only [hs0, ZeroMemClass.coe_zero, norm_zero, add_zero] at hsum
+        exact hsum
+      · simpa only [hs0, map_zero, add_zero] using
+          (orthogonalSumInl_fst_add_inr_snd_eq L₁ L₂ x).symm
+    · have h1 := hmin₁ _ hf0; have h2 := hmin₂ _ hs0; linarith
+  · rintro (⟨a, ha, rfl⟩ | ⟨b, hb, rfl⟩)
+    · exact orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ ha
+    · exact orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ hb
+
+/-- **Decomposition of a minimal shell of a binary orthogonal sum**: when every nonzero vector in
+`L₁` and `L₂` has norm at least `m > 0`, the norm-`m` shell of `L₁.orthogonalSum L₂` is
+equivalent to `(L₁.vectorsOfNorm m) ⊕ (L₂.vectorsOfNorm m)`. -/
+noncomputable def orthogonalSumVectorsOfNormEquiv {m : ℚ} (hm : 0 < m)
+    (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v) :
+    (L₁.vectorsOfNorm m) ⊕ (L₂.vectorsOfNorm m) ≃ (L₁.orthogonalSum L₂).vectorsOfNorm m :=
+  Equiv.ofBijective
+    (Sum.elim
+      (fun a ↦ ⟨orthogonalSumInl L₁ L₂ a.val, orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ a.property⟩)
+      (fun b ↦ ⟨orthogonalSumInr L₁ L₂ b.val, orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ b.property⟩))
+    ⟨Function.Injective.sumElim
+      (fun _ _ h ↦ Subtype.ext (orthogonalSumInl_injective L₁ L₂ (congrArg Subtype.val h)))
+      (fun _ _ h ↦ Subtype.ext (orthogonalSumInr_injective L₁ L₂ (congrArg Subtype.val h)))
+      fun a _ h ↦ by
+        have hf0 := congrArg (fun p ↦ orthogonalSumFst L₁ L₂ p.val) h
+        simp only [orthogonalSumFst_inl, orthogonalSumFst_inr] at hf0
+        have ha : L₁.norm a.val = m := mem_vectorsOfNorm.mp a.property
+        rw [hf0, ZeroMemClass.coe_zero, norm_zero] at ha
+        exact hm.ne ha,
+    fun x ↦ by
+      rcases (mem_vectorsOfNorm_orthogonalSum_iff L₁ L₂ hm hmin₁ hmin₂ x.val).mp x.property with
+        ⟨a, ha, hx⟩ | ⟨b, hb, hx⟩
+      · exact ⟨Sum.inl ⟨a, ha⟩, Subtype.ext hx.symm⟩
+      · exact ⟨Sum.inr ⟨b, hb⟩, Subtype.ext hx.symm⟩⟩
+
+/-- Evaluating `orthogonalSumVectorsOfNormEquiv` on `Sum.inl` embeds the left summand vector. -/
+@[simp]
+theorem coe_orthogonalSumVectorsOfNormEquiv_inl {m : ℚ} (hm : 0 < m)
+    (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v)
+    (a : L₁.vectorsOfNorm m) :
+    (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂ (Sum.inl a) : L₁.orthogonalSum L₂) =
+      orthogonalSumInl L₁ L₂ a.val :=
+  (rfl)
+
+/-- Evaluating `orthogonalSumVectorsOfNormEquiv` on `Sum.inr` embeds the right summand vector. -/
+@[simp]
+theorem coe_orthogonalSumVectorsOfNormEquiv_inr {m : ℚ} (hm : 0 < m)
+    (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v)
+    (b : L₂.vectorsOfNorm m) :
+    (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂ (Sum.inr b) : L₁.orthogonalSum L₂) =
+      orthogonalSumInr L₁ L₂ b.val :=
+  (rfl)
+
+/-- The inverse of `orthogonalSumVectorsOfNormEquiv` recovers a left summand shell element. -/
+@[simp]
+theorem orthogonalSumVectorsOfNormEquiv_symm_inl {m : ℚ} (hm : 0 < m)
+    (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v)
+    (a : L₁.vectorsOfNorm m) :
+    (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).symm
+      ⟨orthogonalSumInl L₁ L₂ a.val, orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ a.property⟩ =
+      Sum.inl a :=
+  (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).injective
+    (Subtype.ext (Subtype.ext (by simp)))
+
+/-- The inverse of `orthogonalSumVectorsOfNormEquiv` recovers a right summand shell element. -/
+@[simp]
+theorem orthogonalSumVectorsOfNormEquiv_symm_inr {m : ℚ} (hm : 0 < m)
+    (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v)
+    (b : L₂.vectorsOfNorm m) :
+    (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).symm
+      ⟨orthogonalSumInr L₁ L₂ b.val, orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ b.property⟩ =
+      Sum.inr b :=
+  (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).injective
+    (Subtype.ext (Subtype.ext (by simp)))
+
+/-- **Additivity of minimal-shell representation numbers for a binary orthogonal sum**: when every
+nonzero vector in `L₁` and `L₂` has norm at least `m > 0`,
+`r_{L₁ ⊕ L₂}(m) = r_{L₁}(m) + r_{L₂}(m)`. -/
+theorem representationNumber_orthogonalSum_eq_add {m : ℚ} (hm : 0 < m)
+    (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v) :
+    (L₁.orthogonalSum L₂).representationNumber m =
+      L₁.representationNumber m + L₂.representationNumber m := by
+  have : Finite (L₁.vectorsOfNorm m) :=
+    ((L₁.isPosDef_of_le_norm hm hmin₁).finite_vectorsOfNorm m).to_subtype
+  have : Finite (L₂.vectorsOfNorm m) :=
+    ((L₂.isPosDef_of_le_norm hm hmin₂).finite_vectorsOfNorm m).to_subtype
+  rw [representationNumber_def, ← Nat.card_coe_set_eq,
+    ← Nat.card_congr (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂), Nat.card_sum,
+    Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← representationNumber_def,
+    ← representationNumber_def]
+
+/-- **The roots of a binary orthogonal sum of even positive definite lattices** are the disjoint
+union of the roots of the two summands. -/
+noncomputable def orthogonalSumVectorsOfNormTwoEquiv (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) :
+    (L₁.vectorsOfNorm 2) ⊕ (L₂.vectorsOfNorm 2) ≃ (L₁.orthogonalSum L₂).vectorsOfNorm 2 :=
+  orthogonalSumVectorsOfNormEquiv L₁ L₂ two_pos
+    (fun _ ↦ hL₁.two_le_norm he₁) (fun _ ↦ hL₂.two_le_norm he₂)
+
+/-- Evaluating `orthogonalSumVectorsOfNormTwoEquiv` on `Sum.inl` embeds the left summand root. -/
+@[simp]
+theorem coe_orthogonalSumVectorsOfNormTwoEquiv_inl (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) (a : L₁.vectorsOfNorm 2) :
+    (orthogonalSumVectorsOfNormTwoEquiv L₁ L₂ hL₁ hL₂ he₁ he₂ (Sum.inl a) : L₁.orthogonalSum L₂) =
+      orthogonalSumInl L₁ L₂ a.val :=
+  (rfl)
+
+/-- Evaluating `orthogonalSumVectorsOfNormTwoEquiv` on `Sum.inr` embeds the right summand root. -/
+@[simp]
+theorem coe_orthogonalSumVectorsOfNormTwoEquiv_inr (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) (b : L₂.vectorsOfNorm 2) :
+    (orthogonalSumVectorsOfNormTwoEquiv L₁ L₂ hL₁ hL₂ he₁ he₂ (Sum.inr b) : L₁.orthogonalSum L₂) =
+      orthogonalSumInr L₁ L₂ b.val :=
+  (rfl)
+
+/-- The inverse of `orthogonalSumVectorsOfNormTwoEquiv` recovers a left summand root. -/
+@[simp]
+theorem orthogonalSumVectorsOfNormTwoEquiv_symm_inl (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) (a : L₁.vectorsOfNorm 2) :
+    (orthogonalSumVectorsOfNormTwoEquiv L₁ L₂ hL₁ hL₂ he₁ he₂).symm
+      ⟨orthogonalSumInl L₁ L₂ a.val, orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ a.property⟩ =
+      Sum.inl a :=
+  orthogonalSumVectorsOfNormEquiv_symm_inl L₁ L₂ two_pos
+    (fun _ ↦ hL₁.two_le_norm he₁) (fun _ ↦ hL₂.two_le_norm he₂) a
+
+/-- The inverse of `orthogonalSumVectorsOfNormTwoEquiv` recovers a right summand root. -/
+@[simp]
+theorem orthogonalSumVectorsOfNormTwoEquiv_symm_inr (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) (b : L₂.vectorsOfNorm 2) :
+    (orthogonalSumVectorsOfNormTwoEquiv L₁ L₂ hL₁ hL₂ he₁ he₂).symm
+      ⟨orthogonalSumInr L₁ L₂ b.val, orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ b.property⟩ =
+      Sum.inr b :=
+  orthogonalSumVectorsOfNormEquiv_symm_inr L₁ L₂ two_pos
+    (fun _ ↦ hL₁.two_le_norm he₁) (fun _ ↦ hL₂.two_le_norm he₂) b
+
+variable {L₁ L₂}
+
+/-- **The number of roots of a binary orthogonal sum of even positive definite lattices is the sum
+of the numbers of roots of the summands**: `r_{L₁ ⊕ L₂}(2) = r_{L₁}(2) + r_{L₂}(2)`. -/
+theorem representationNumber_orthogonalSum_two (hL₁ : L₁.IsPosDef) (hL₂ : L₂.IsPosDef)
+    (he₁ : L₁.IsEven) (he₂ : L₂.IsEven) :
+    (L₁.orthogonalSum L₂).representationNumber 2 =
+      L₁.representationNumber 2 + L₂.representationNumber 2 :=
+  representationNumber_orthogonalSum_eq_add L₁ L₂ two_pos
+    (fun _ ↦ hL₁.two_le_norm he₁) (fun _ ↦ hL₂.two_le_norm he₂)
+
+end Binary
 
 end TauCeti.IntegralLattice

@@ -382,6 +382,18 @@ def mapLinearMap (f : A →+ B) : TateModule p A →ₗ[ℤ_[p]] TateModule p B 
 theorem mapLinearMap_apply (f : A →+ B) (x : TateModule p A) : mapLinearMap f x = map f x :=
   (rfl)
 
+/-- The identity homomorphism induces the identity linear map on the Tate module. -/
+@[simp]
+theorem mapLinearMap_id : mapLinearMap (p := p) (AddMonoidHom.id A) = LinearMap.id :=
+  LinearMap.ext fun _ ↦ by simp
+
+/-- Composition of additive homomorphisms induces composition of linear maps on Tate modules. -/
+@[simp]
+theorem _root_.AddMonoidHom.tateModuleMapLinearMap_comp {C : Type*} [AddCommGroup C]
+    (g : B →+ C) (f : A →+ B) :
+    mapLinearMap (p := p) (g.comp f) = (mapLinearMap g).comp (mapLinearMap f) :=
+  LinearMap.ext fun _ ↦ by simp
+
 /-- The linear map induced on Tate modules by an injective homomorphism is injective. -/
 theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
     Function.Injective (mapLinearMap (p := p) f) := by

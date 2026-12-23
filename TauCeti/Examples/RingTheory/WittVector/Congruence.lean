@@ -21,7 +21,7 @@ representatives holds for `p = 2` as well.
 
 namespace TauCeti.Examples
 
-open WittVector
+open _root_.WittVector
 
 -- For `p = 2`, `[-1] ≠ -1` already in `W_2(ℤ)`: the ghost components `0, 2` of `[-1] + 1` fail the
 -- congruence `w₁ ≡ w₀` modulo `4`.

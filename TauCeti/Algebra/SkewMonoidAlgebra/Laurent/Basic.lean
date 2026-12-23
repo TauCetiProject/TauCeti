@@ -203,14 +203,14 @@ theorem coeff_sum_monomial_fin {R : Type*} [Semiring R] {n : ℕ} (c : Fin n →
       if hj : j < n then c ⟨j, hj⟩ else 0 := by
   classical
   unfold coeff
-  rw [← SkewMonoidAlgebra.coeffAddEquiv_apply, map_sum, Finset.sum_apply']
+  rw [← SkewMonoidAlgebra.coeffAddEquiv_apply, map_sum, sum_apply]
   simp only [SkewMonoidAlgebra.coeffAddEquiv_apply, monomial_def,
     SkewMonoidAlgebra.coeff_single_apply, ofAdd.injective.eq_iff]
   split_ifs with hj
   · rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin n)]
     · simp
     · intro b _ hb
-      exact ite_eq_right (fun e ↦ hb (Fin.ext e))
+      exact ite_eq_right (fun e ↦ hb (Fin.ext e.symm))
     · simp
   · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by have := i.isLt; omega)
 

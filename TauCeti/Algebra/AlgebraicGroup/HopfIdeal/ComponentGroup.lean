@@ -42,6 +42,9 @@ centralizers, are compared under inclusion, conjugation and homomorphisms.
 * J. S. Milne, *Algebraic Groups* (2017), Proposition 2.37 and Section 5.
 * D. H. Collingwood and W. M. McGovern, *Nilpotent Orbits in Semisimple Lie Algebras*,
   Van Nostrand Reinhold, 1993, §6.1, for component groups of centralizers.
+* `componentGroupConjugationEquiv_mk` and
+  `componentGroupConjugationEquiv_quotient_rationalComponentMap` are adapted from the closed
+  Tau Ceti pull request https://github.com/TauCetiProject/TauCeti/pull/24762.
 -/
 
 public section
@@ -244,6 +247,33 @@ theorem componentGroupConjugationEquiv_rationalComponentMap (I J : HopfIdeal k H
   exact mapComponentGroup_rationalComponentMap_of_mk _ (HopfAlgebra.pointConjugationAlgHom g)
     (fun a ↦ by rw [quotientConjugationIso_hom_apply, quotientConjugationEquiv_mk]) _ _
     (HopfAlgebra.comp_pointConjugationAlgHom_self g _).symm
+
+/-- On a represented component, the conjugation isomorphism of component groups is contraction
+along the coordinate isomorphism of conjugation. -/
+@[simp]
+theorem componentGroupConjugationEquiv_mk (I J : HopfIdeal k H)
+    (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) (hJ : J = I.conjugate g)
+    (p : PrimeSpectrum (quotient H I)) :
+    componentGroupConjugationEquiv I J g hJ (ConnectedComponents.mk p) =
+      ConnectedComponents.mk (PrimeSpectrum.comap
+        ((I.quotientConjugationEquiv J g hJ).toAlgEquiv : H ⧸ J.toIdeal →+* H ⧸ I.toIdeal) p) := by
+  rw [componentGroupConjugationEquiv, mapComponentGroupMulEquiv_apply, mapComponentGroup_mk]
+  congr 2
+  exact RingHom.ext (quotientConjugationIso_hom_apply I J g hJ)
+
+/-- The conjugation isomorphism of component groups sends the component of a rational point
+`y` of `N` to the component of the rational point `gyg⁻¹` of `gNg⁻¹`. In coordinates, that point
+is the composite of `y` with the coordinate isomorphism of conjugation. -/
+theorem componentGroupConjugationEquiv_quotient_rationalComponentMap (I J : HopfIdeal k H)
+    (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) (hJ : J = I.conjugate g)
+    (y : HopfAlgebra.points (R := k) (H := quotient H I) (CommAlgCat.of k k)) :
+    componentGroupConjugationEquiv I J g hJ (FiniteTypeCommHopfAlgCat.rationalComponentMap _ y) =
+      FiniteTypeCommHopfAlgCat.rationalComponentMap _
+        (BialgHom.mapDomain (A := k) (I.quotientConjugationEquiv J g hJ).toBialgHom y) := by
+  rw [componentGroupConjugationEquiv, mapComponentGroupMulEquiv_apply,
+    mapComponentGroup_rationalComponentMap]
+  congr 3
+  exact BialgHom.ext fun x ↦ quotientConjugationIso_hom_apply I J g hJ x
 
 /-- Conjugation by the identity point induces the identity of `π₀(N)`. -/
 @[simp]

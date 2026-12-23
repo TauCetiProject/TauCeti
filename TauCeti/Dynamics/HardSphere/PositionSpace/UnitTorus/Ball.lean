@@ -39,10 +39,10 @@ variable {d : ℕ}
 
 namespace UnitFlatTorus
 
-/-- The covering map of the unit flat torus is injective on the ball `B(0, 1/2)`. -/
-theorem injOn_mk_ball_half :
-    InjOn (LatticeTorus.mk (FlatTorus.lattice d)) (ball (0 : E[d]) (1 / 2)) := by
-  refine LatticeTorus.injOn_mk_ball _ ?_
+/-- The covering map of the unit flat torus is injective on every open ball of radius `1/2`. -/
+theorem injOn_mk_ball_half (c : E[d]) :
+    InjOn (LatticeTorus.mk (FlatTorus.lattice d)) (ball c (1 / 2)) := by
+  refine LatticeTorus.injOn_mk_ball _ c ?_
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · rw [(LatticeTorus.injectivityRadius_eq_top_iff _).2 rfl]
     exact le_top

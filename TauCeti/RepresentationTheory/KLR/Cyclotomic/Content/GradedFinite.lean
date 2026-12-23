@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Content.GradedFinite
+public import TauCeti.RepresentationTheory.KLR.Content.Graded.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 
 /-!

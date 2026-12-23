@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Analysis.Normed.Field.Completion
+public import TauCeti.Topology.Algebra.UniformMulAction
 public import TauCeti.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Algebra.Order.Field.GeomSum
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import Mathlib.Algebra.Polynomial.HasseDeriv
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.FieldTheory.Minpoly.Field
@@ -24,7 +28,6 @@ import TauCeti.Data.Nat.Choose.Factorization
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.IsometricAction
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.UniformMulAction
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Topology.MetricSpace.Ultra.Isometry
 
@@ -78,6 +81,8 @@ finite-dimensional over a complete field, it is closed in `Ê`, and the fixed po
   completion of `E` are the closure of `F`.
 * `TauCeti.fixedPoints_completion_eq_closure_fixedField`: the fixed points of a subgroup `H` of
   `Gal(E/F)` are the closure of the fixed field of `H`.
+* `TauCeti.completionFixedSubalgebraEquiv`: the isometric algebra equivalence between the completed
+  fixed field and the fixed subalgebra in the completed ambient field.
 * `TauCeti.fixedPoints_algEquiv_completion_eq_range`: for `F` finite-dimensional over a complete
   field, the fixed points of `Gal(E/F)` are `F`.
 
@@ -191,7 +196,7 @@ private theorem exists_norm_sub_pow_le_of_lt_natDegree [IsUltrametricDist E] [Ch
   have : IsAlgClosure F E := ⟨inferInstance, inferInstance⟩
   have hr : ∀ β ∈ P.roots, ‖β - α‖ ≤ r := fun β hβ ↦ by
     rw [mem_roots (map_ne_zero (minpoly.ne_zero hαi)), IsRoot, eval_map_algebraMap] at hβ
-    obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' hαi.isAlgebraic hβ
+    obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' hβ
     exact hα σ
   obtain ⟨β, hβ, hle⟩ := hP.exists_isRoot_hasseDeriv_norm_sub_le (IsAlgClosed.splits P) hr
     (hPdeg ▸ hd) (IsAlgClosed.splits _) (Nat.cast_ne_zero.mpr (Nat.choose_pos (hPdeg ▸ hd).le).ne')
@@ -339,7 +344,7 @@ theorem fixedPoints_algEquiv_completion_eq_closure :
       (neg_nonpos.mpr (div_nonneg (Nat.cast_nonneg _) (sq_nonneg _)))
     set δ := ε / (2 * C)
     have hδ : 0 < δ := by positivity
-    obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp (denseRange_coe (α := E)) x δ hδ
+    obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp (denseRange_coe (X := E)) x δ hδ
     have hconj (σ : Gal(E/F)) : ‖σ • y - y‖ ≤ δ := by
       rw [← dist_eq_norm, ← UniformSpace.Completion.dist_eq, UniformSpace.Completion.coe_smul]
       refine ((isometry_smul (UniformSpace.Completion E) σ).dist_apply_le_max x _).trans
@@ -401,6 +406,71 @@ theorem fixedPoints_completion_eq_closure_fixedField (H : Subgroup Gal(E/F)) :
     rwa [← UniformSpace.Completion.algEquiv_restrictScalars_smul (R := F)] at h
 
 end AxSen
+
+section CompletionEquiv
+
+open UniformSpace
+
+variable {F E : Type*} [Field F] [NormedField E] [Algebra F E]
+  [IsUltrametricDist E] [CharZero E] [IsAlgClosed E] [Algebra.IsAlgebraic F E]
+  [IsIsometricSMul Gal(E/F) E]
+
+-- An algebra over a normed field need not come with a norm on its scalar field. Multiplication
+-- by the image of a scalar is uniformly continuous, which induces the canonical completion algebra.
+local instance {A : Type*} [NormedField A] [Algebra F A] : UniformContinuousConstSMul F A :=
+  uniformContinuousConstSMul_of_continuousConstSMul F A
+
+variable {p : ℕ} (hp : p.Prime) (hpE : ‖(p : E)‖ < 1)
+include hp hpE
+
+/-- **The completed fixed field.** Under the Ax–Sen–Tate hypotheses, completion of the fixed field
+of a subgroup gives its fixed subalgebra in the completion of the ambient field. -/
+noncomputable def completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F)) :
+    Completion (IntermediateField.fixedField H) ≃ₐ[F] FixedPoints.subalgebra F (Completion E) H :=
+  let L := IntermediateField.fixedField H
+  let j := L.completionEmbedding
+  have hrange : Set.range j = (FixedPoints.subalgebra F (Completion E) H : Set (Completion E)) := by
+    refine L.range_completionEmbedding.trans
+      ((fixedPoints_completion_eq_closure_fixedField hp hpE H).symm.trans ?_)
+    ext x
+    exact (FixedPoints.mem_subalgebra (A := F) (B' := Completion E) (G := H) (x := x)).symm
+  j.equivOfRangeEq L.isometry_completionEmbedding.injective
+    (SetLike.coe_injective (j.coe_range.trans hrange))
+
+/-- The completed fixed-field equivalence has the canonical completion embedding as its
+underlying map. -/
+@[simp]
+theorem coe_completionFixedSubalgebraEquiv_apply (H : Subgroup Gal(E/F))
+    (x : Completion (IntermediateField.fixedField H)) :
+    ((completionFixedSubalgebraEquiv hp hpE H x : FixedPoints.subalgebra F (Completion E) H) :
+      Completion E) = (IntermediateField.fixedField H).completionEmbedding x := by
+  dsimp only [completionFixedSubalgebraEquiv]
+  exact AlgHom.coe_equivOfRangeEq_apply _ _ _ x
+
+/-- The inverse equivalence gives the unique preimage of a fixed point under the completion
+embedding. -/
+@[simp]
+theorem completionEmbedding_completionFixedSubalgebraEquiv_symm (H : Subgroup Gal(E/F))
+    (x : FixedPoints.subalgebra F (Completion E) H) :
+    (IntermediateField.fixedField H).completionEmbedding
+      ((completionFixedSubalgebraEquiv hp hpE H).symm x) = (x : Completion E) := by
+  rw [← coe_completionFixedSubalgebraEquiv_apply hp hpE H, AlgEquiv.apply_symm_apply]
+
+/-- The completed fixed-field equivalence preserves distances. -/
+theorem isometry_completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F)) :
+    Isometry (completionFixedSubalgebraEquiv hp hpE H) := by
+  intro x y
+  calc
+    edist (completionFixedSubalgebraEquiv hp hpE H x) (completionFixedSubalgebraEquiv hp hpE H y) =
+        edist ((completionFixedSubalgebraEquiv hp hpE H x : FixedPoints.subalgebra F _ H) :
+          Completion E) ((completionFixedSubalgebraEquiv hp hpE H y :
+            FixedPoints.subalgebra F _ H) : Completion E) :=
+      (isometry_subtypeVal.edist_eq _ _).symm
+    _ = edist x y := by
+      rw [coe_completionFixedSubalgebraEquiv_apply, coe_completionFixedSubalgebraEquiv_apply]
+      exact (IntermediateField.fixedField H).isometry_completionEmbedding.edist_eq x y
+
+end CompletionEquiv
 
 section Finite
 

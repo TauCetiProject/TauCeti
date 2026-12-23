@@ -9,7 +9,11 @@ public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
 public import TauCeti.LowDimTopology.Heegaard.StraightDiagram
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Topology.Algebra.Order.Ring
+import TauCeti.Algebra.Order.Ring.Cast
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
+import TauCeti.Topology.Maps.IsOpenMap
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -36,6 +40,13 @@ complement of `α ∪ β` exactly (`TauCeti.iUnion_lensSpaceTorusRegion`). So th
 components (`TauCeti.connectedComponentIn_eq_lensSpaceTorusRegion`), and `k ↦ R_k` is a bijection
 from `ℤ/p` onto the components (`TauCeti.lensSpaceTorusRegionEquiv`).
 
+**The regions are discs.** The affine map `(a, b) ↦ ((a + k + m b) / p, b)` sends the open unit
+square onto the parallelogram of `R_k`, and the quotient map `ℝ² → T²` is injective on that
+parallelogram. So `R_k` is homeomorphic to the open unit square
+(`TauCeti.lensSpaceTorusRegionHomeomorph`): every region of the straight lens space diagram is an
+open disc. This is the topology behind the Euler characteristic one assigned to every region of
+`lensSpace p q r` in `TauCeti.HeegaardRegionSystem.isNice_lensSpace`.
+
 **Incidences.** The region system `lensSpace p q r`, for the unit `q = [m]` of `ℤ/p`, has the
 regions `ℤ/p`, and records to which side of each arc of `α` and `β` each region lies. These labels
 are those of the torus: the points just to the left of the arc of `α` from `x_j = [(j / p, 0)]` to
@@ -58,6 +69,7 @@ system `lensSpace p q r`.
 * `TauCeti.lensSpaceTorusRegion`: the region `R_k` of the straight lens space diagram.
 * `TauCeti.lensSpaceTorusRegionEquiv`: `ℤ/p` is the set of connected components of the complement
   of `α ∪ β`.
+* `TauCeti.lensSpaceTorusRegionHomeomorph`: each region is homeomorphic to the open unit square.
 
 ## Main results
 
@@ -146,14 +158,17 @@ theorem lensSpaceTorusRegion_nonempty [NeZero p] (k : ZMod p) :
   rw [Int.cast_natCast, ZMod.natCast_zmod_val] at h
   exact ⟨_, h⟩
 
-/-- The regions are open: each is the image of an open parallelogram under the open quotient map
-`ℝ² → T²`. -/
-theorem isOpen_lensSpaceTorusRegion (k : ZMod p) : IsOpen (lensSpaceTorusRegion p m k) := by
+/-- The parallelograms are open. -/
+private theorem isOpen_lensSpaceParallelogram (n : ℤ) : IsOpen (lensSpaceParallelogram p m n) := by
   have h₁ : Continuous fun v : Fin 2 → ℝ ↦ v 1 := continuous_apply 1
   have h₂ : Continuous fun v : Fin 2 → ℝ ↦ (p : ℝ) * v 0 - m * v 1 :=
     (continuous_const.mul (continuous_apply 0)).sub (continuous_const.mul h₁)
-  exact UnitAddTorus.isOpenQuotientMap_coe.isOpenMap _
-    ((isOpen_Ioo.preimage h₁).inter (isOpen_Ioo.preimage h₂))
+  exact (isOpen_Ioo.preimage h₁).inter (isOpen_Ioo.preimage h₂)
+
+/-- The regions are open: each is the image of an open parallelogram under the open quotient map
+`ℝ² → T²`. -/
+theorem isOpen_lensSpaceTorusRegion (k : ZMod p) : IsOpen (lensSpaceTorusRegion p m k) :=
+  UnitAddTorus.isOpenQuotientMap_coe.isOpenMap _ (isOpen_lensSpaceParallelogram _)
 
 /-- The open parallelograms are convex. -/
 private theorem convex_lensSpaceParallelogram (n : ℤ) :
@@ -198,15 +213,10 @@ theorem pairwise_disjoint_lensSpaceTorusRegion [NeZero p] :
   simp only [Pi.add_apply] at hw₀ hw₁ hw₂ hw₃
   have hn₁ : n 1 = 0 := eq_zero_of_intCast_mem_Ioo (by linarith) (by linarith)
   rw [hn₁, Int.cast_zero, add_zero] at hw₂ hw₃
-  -- Now `k.val - j.val - p n₀` is an integer strictly between `-1` and `1`, so it is `0`, and
-  -- `k.val - j.val` is a multiple of `p` strictly between `-p` and `p`.
-  have hd : (k.val : ℤ) - j.val - p * n 0 = 0 :=
-    eq_zero_of_intCast_mem_Ioo (by push_cast; linarith) (by push_cast; linarith)
-  have hj' : (j.val : ℤ) < p := by exact_mod_cast ZMod.val_lt j
-  have hk' : (k.val : ℤ) < p := by exact_mod_cast ZMod.val_lt k
-  have hjk' : (k.val : ℤ) - j.val = 0 :=
-    Int.eq_zero_of_abs_lt_dvd (m := p) ⟨n 0, by linarith⟩ (abs_lt.2 ⟨by omega, by omega⟩)
-  exact ZMod.val_injective p (by omega)
+  -- Now `p v₀ - m v₁` lies between `j.val` and `j.val + 1`, and its translate by `p n₀` between
+  -- `k.val` and `k.val + 1`.
+  exact ZMod.val_injective p <| Nat.eq_of_mem_Ioo_of_add_mul_mem_Ioo (ZMod.val_lt j)
+    (ZMod.val_lt k) (n 0) ⟨hv₂, hv₃⟩ ⟨by linarith, by linarith⟩
 
 /-- A point `[v]` of the torus lies on `α`, the straight circle of direction `(1, 0)`, exactly when
 `v₁` is an integer. -/
@@ -305,17 +315,117 @@ theorem lensSpaceTorusRegionEquiv_symm_mk [NeZero p] (hm : IsCoprime m p) {k : Z
     (lensSpaceTorusRegionEquiv hm).symm (.mk x) = k :=
   ConnectedComponents.equivOfIsOpenOfIsConnected_mk _ _ _ _ x hx
 
+/-! ### The regions are discs -/
+
+/-- The affine homeomorphism `(a, b) ↦ ((a + n + m b) / p, b)` of `ℝ²`, which maps the open unit
+square onto the parallelogram `0 < v₁ < 1`, `n < p v₀ - m v₁ < n + 1`. -/
+private def lensSpaceSquareHomeomorph [NeZero p] (n : ℤ) : ℝ × ℝ ≃ₜ (Fin 2 → ℝ) :=
+  have hp : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne p)
+  ({ toFun q := ((q.1 + n + m * q.2) / p, q.2)
+     invFun v := (p * v.1 - m * v.2 - n, v.2)
+     left_inv q := by
+       ext
+       · simp only
+         field_simp
+         ring
+       · rfl
+     right_inv v := by
+       ext
+       · simp only
+         field_simp
+         ring
+       · rfl
+     continuous_toFun := by fun_prop
+     continuous_invFun := by fun_prop } : ℝ × ℝ ≃ₜ ℝ × ℝ).trans Homeomorph.finTwoArrow.symm
+
+/-- The affine homeomorphism in coordinates. -/
+private theorem lensSpaceSquareHomeomorph_apply [NeZero p] (n : ℤ) (q : ℝ × ℝ) :
+    lensSpaceSquareHomeomorph (p := p) (m := m) n q = ![(q.1 + n + m * q.2) / p, q.2] := by
+  ext i
+  fin_cases i <;> simp [lensSpaceSquareHomeomorph, Homeomorph.finTwoArrow_symm_apply]
+
+/-- The affine homeomorphism maps the open unit square onto the parallelogram. -/
+private theorem image_lensSpaceSquareHomeomorph [NeZero p] (n : ℤ) :
+    lensSpaceSquareHomeomorph (p := p) (m := m) n '' Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 =
+      lensSpaceParallelogram p m n := by
+  have hp : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne p)
+  ext v
+  rw [Homeomorph.image_eq_preimage_symm]
+  have hv : (lensSpaceSquareHomeomorph (p := p) (m := m) n).symm v =
+      (p * v 0 - m * v 1 - n, v 1) := by
+    rw [Homeomorph.symm_apply_eq, lensSpaceSquareHomeomorph_apply]
+    ext i
+    fin_cases i
+    · simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
+      field_simp
+      ring
+    · simp
+  simp only [mem_preimage, hv, mem_prod, mem_Ioo, lensSpaceParallelogram, mem_inter_iff]
+  constructor
+  · rintro ⟨⟨h₀, h₁⟩, h₂, h₃⟩
+    exact ⟨⟨h₂, h₃⟩, by linarith, by linarith⟩
+  · rintro ⟨⟨h₂, h₃⟩, h₀, h₁⟩
+    exact ⟨⟨by linarith, by linarith⟩, h₂, h₃⟩
+
+/-- The quotient map `ℝ² → T²` is injective on each open parallelogram: two lifts of a common
+point differ by an integer vector `(n₀, n₁)`, the conditions `0 < v₁ < 1` force `n₁ = 0`, and then
+`p v₀ - m v₁` moves by `p n₀`, which stays between the same consecutive integers only for
+`n₀ = 0`. -/
+private theorem injOn_coe_lensSpaceParallelogram [NeZero p] (n : ℤ) :
+    InjOn (fun v : Fin 2 → ℝ ↦ fun i ↦ (v i : UnitAddCircle)) (lensSpaceParallelogram p m n) := by
+  rintro v ⟨hv₁, hv₂⟩ w ⟨hw₁, hw₂⟩ h
+  obtain ⟨k, rfl⟩ := UnitAddTorus.coe_eq_coe_iff.1 h
+  simp only [mem_preimage, mem_Ioo, Pi.add_apply] at hv₁ hv₂ hw₁ hw₂
+  have hk₁ : k 1 = 0 := eq_zero_of_intCast_mem_Ioo (by linarith) (by linarith)
+  rw [hk₁, Int.cast_zero, add_zero] at hw₂
+  have hk₀ : (p : ℤ) * k 0 = 0 :=
+    eq_zero_of_intCast_mem_Ioo (by push_cast; linarith) (by push_cast; linarith)
+  have hk₀' : k 0 = 0 := (mul_eq_zero.1 hk₀).resolve_left (by exact_mod_cast NeZero.ne p)
+  ext i
+  fin_cases i <;> simp [hk₀', hk₁]
+
+/-- The region `R_k` is the image of its parallelogram in the torus. -/
+private theorem lensSpaceTorusRegion_eq_image (k : ZMod p) :
+    lensSpaceTorusRegion p m k =
+      (fun v : Fin 2 → ℝ ↦ fun i ↦ (v i : UnitAddCircle)) '' lensSpaceParallelogram p m k.val :=
+  rfl
+
+variable (m) in
+/-- **The regions of the straight lens space diagram are discs.** For `p ≥ 1`, each region `R_k`
+is homeomorphic to the open unit square. The inverse sends `(a, b)` to the image of
+`((a + k + m b) / p, b)`, for the representative of `k` in `[0, p)`
+(`TauCeti.coe_lensSpaceTorusRegionHomeomorph_symm_apply`): the parallelogram of `R_k` is the
+image of the square under this affine map, and the quotient map to the torus is injective on it.
+The hypothesis `[NeZero p]` is needed: for `p = 0` the parallelogram, when nonempty, is invariant
+under integer translation in the first coordinate, so the quotient map is not injective on it. -/
+noncomputable def lensSpaceTorusRegionHomeomorph [NeZero p] (k : ZMod p) :
+    lensSpaceTorusRegion p m k ≃ₜ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 :=
+  ((((lensSpaceSquareHomeomorph (p := p) (m := m) k.val).image _).trans
+    (Homeomorph.setCongr (image_lensSpaceSquareHomeomorph _))).trans
+      ((UnitAddTorus.isOpenQuotientMap_coe.isOpenMap.homeomorphImage
+        UnitAddTorus.isOpenQuotientMap_coe.continuous.continuousOn
+        (isOpen_lensSpaceParallelogram _) (injOn_coe_lensSpaceParallelogram _)).trans
+        (Homeomorph.setCongr (lensSpaceTorusRegion_eq_image k).symm))).symm
+
+/-- The inverse of the homeomorphism of `R_k` with the open unit square sends `(a, b)` to the image
+of `((a + k + m b) / p, b)` in the torus, for the representative of `k` in `[0, p)`. -/
+@[simp]
+theorem coe_lensSpaceTorusRegionHomeomorph_symm_apply [NeZero p] (k : ZMod p)
+    (q : Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) :
+    ((lensSpaceTorusRegionHomeomorph m k).symm q : UnitAddTorus (Fin 2)) =
+      ![(((((q : ℝ × ℝ).1 + k.val + m * (q : ℝ × ℝ).2) / p : ℝ)) : UnitAddCircle),
+        ((q : ℝ × ℝ).2 : UnitAddCircle)] := by
+  simp only [lensSpaceTorusRegionHomeomorph, Homeomorph.symm_symm, Homeomorph.trans_apply,
+    Homeomorph.setCongr_apply, IsOpenMap.coe_homeomorphImage_apply, Homeomorph.image_apply_coe,
+    lensSpaceSquareHomeomorph_apply]
+  ext i
+  fin_cases i <;> simp
+
 /-! ### The regions to either side of the arcs -/
 
 namespace HeegaardRegionSystem
 
 variable {p : ℕ} [NeZero p] {q : (ZMod p)ˣ} {r : ZMod p} {m : ℤ}
-
-/-- An affine function of `ε` with value at `0` in an open interval stays in it near `0`. -/
-private theorem eventually_lt_add_mul_and_lt {a b lo hi : ℝ} (h₀ : lo < a) (h₁ : a < hi) :
-    ∀ᶠ ε in 𝓝 (0 : ℝ), lo < a + b * ε ∧ a + b * ε < hi :=
-  ((continuous_const.add (continuous_const.mul continuous_id)).tendsto (0 : ℝ)).eventually
-    (Ioo_mem_nhds (by simpa using h₀) (by simpa using h₁))
 
 /-- The point reached from `x_j` by moving `s` along the straight circle of direction `u` and then
 `ε` along that of direction `w` is the image of `(j / p + u₀ s + w₀ ε, u₁ s + w₁ ε)`. -/
@@ -368,9 +478,10 @@ has the lift coordinates `ε ∈ (-1, 1)` and `p s - m ε ∈ (0, 1)`. -/
 private theorem eventually_alpha_pushoff_mem_Ioo {s : ℝ} (hs₀ : 0 < s) (hs : s < (p : ℝ)⁻¹) :
     ∀ᶠ ε in 𝓝 (0 : ℝ), (-1 < ε ∧ ε < 1) ∧ 0 < p * s - m * ε ∧ p * s - m * ε < 1 := by
   obtain ⟨hps₀, hps₁⟩ := natCast_mul_mem_Ioo hs₀ hs
-  filter_upwards [eventually_lt_add_mul_and_lt (b := 1) (neg_lt_zero.2 one_pos) one_pos,
-    eventually_lt_add_mul_and_lt (b := -m) hps₀ hps₁] with ε h₁ h₂
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+  filter_upwards [eventually_lt_add_mul (b := (1 : ℝ)) (neg_lt_zero.2 one_pos),
+    eventually_add_mul_lt (b := (1 : ℝ)) one_pos, eventually_lt_add_mul (b := -(m : ℝ)) hps₀,
+    eventually_add_mul_lt (b := -(m : ℝ)) hps₁] with ε h₁ h₂ h₃ h₄
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
 
 /-- The squared length `p² + m²` of the direction `(m, p)` of `β` is positive. -/
 private theorem natCast_sq_add_sq_pos : (0 : ℝ) < p ^ 2 + m ^ 2 := by
@@ -384,9 +495,11 @@ private theorem eventually_beta_pushoff_mem_Ioo {s : ℝ} (hs₀ : 0 < s) (hs : 
     ∀ᶠ ε in 𝓝 (0 : ℝ), (-1 < ((p : ℝ) ^ 2 + m ^ 2) * ε ∧ ((p : ℝ) ^ 2 + m ^ 2) * ε < 1) ∧
       0 < p * s + m * ε ∧ p * s + m * ε < 1 := by
   obtain ⟨hps₀, hps₁⟩ := natCast_mul_mem_Ioo hs₀ hs
-  filter_upwards [eventually_lt_add_mul_and_lt (b := p ^ 2 + m ^ 2) (neg_lt_zero.2 one_pos) one_pos,
-    eventually_lt_add_mul_and_lt (b := m) hps₀ hps₁] with ε h₁ h₂
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+  filter_upwards [eventually_lt_add_mul (b := (p : ℝ) ^ 2 + m ^ 2) (neg_lt_zero.2 one_pos),
+    eventually_add_mul_lt (b := (p : ℝ) ^ 2 + m ^ 2) one_pos,
+    eventually_lt_add_mul (b := (m : ℝ)) hps₀, eventually_add_mul_lt (b := (m : ℝ)) hps₁]
+    with ε h₁ h₂ h₃ h₄
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
 
 /-- **The region to the left of an arc of `α`.** The points pushed off the arc of `α` from `x_j` to
 `x_{j+1}` by a small `ε > 0` in its left normal direction `(0, 1)` lie in the region `R_k` of the

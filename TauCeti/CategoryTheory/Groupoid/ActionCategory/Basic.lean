@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Module.PUnit
 public import Mathlib.CategoryTheory.Action
 public import Mathlib.CategoryTheory.Groupoid.VertexGroup
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import TauCeti.CategoryTheory.Category.QuiverTotal
+import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -43,7 +46,8 @@ orbits of the action.
 ## Main declarations
 
 * `CategoryTheory.ActionCategory.totalEquiv`: the arrows of `G ⋉ X` are `G × X`; this holds for
-  any monoid action.
+  any monoid action. In a pullback of `G ⋉ X`, an arrow is determined by its source, its target
+  and its label (`CategoryTheory.ActionCategory.inducedCategory_total_ext`).
 * `CategoryTheory.ActionCategory.stabilizerMulEquivAut`: the stabilizer of `x` is the
   automorphism group of `x`, compatibly with Mathlib's `ActionCategory.stabilizerIsoEnd`
   (`CategoryTheory.ActionCategory.toEnd_stabilizerMulEquivAut`), with transport along arrows
@@ -60,6 +64,10 @@ orbits of the action.
   all of `G`.
 * `CategoryTheory.ActionCategory.orbitQuotientEquivIsomorphismClasses`: orbits are isomorphism
   classes.
+* `CategoryTheory.ActionCategory.finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful`:
+  through a fully faithful functor out of the action category of a monoid `M` acting on `X`,
+  injective on objects, the arrows out of the image of `x` that land in the image of the functor
+  are labelled by `M`, one for each element.
 * `CategoryTheory.ActionCategory.commSq_inl_inr`: for a semidirect product `N ⋊[φ] K`, arrows
   labelled `n` then `k` compose to the same arrow as arrows labelled `k` then `φ k n`.
 
@@ -127,6 +135,26 @@ theorem totalEquiv_symm_apply_hom_hom (p : M × X) :
 theorem eqToHom_hom {a b : ActionCategory M X} (h : a = b) : (eqToHom h).hom = (1 : M) := by
   subst h
   rfl
+
+/-- The label of a composite of total arrows is the product of the labels, the second arrow's
+label on the left. -/
+@[simp]
+theorem comp_hom_hom (a b : Quiver.Total (ActionCategory M X)) (h : a.right = b.left) :
+    (a.comp b h).hom.hom = b.hom.hom * a.hom.hom := by
+  rw [Quiver.Total.comp_def]
+  simp
+
+/-- An arrow of a pullback of `M ⋉ X`, the induced category along a map `F` to the objects, is
+determined by its source, its target and its label. -/
+theorem inducedCategory_total_ext {Y : Type*} {F : Y → ActionCategory M X}
+    {a b : Quiver.Total (InducedCategory (ActionCategory M X) F)} (hl : a.left = b.left)
+    (hr : a.right = b.right) (hh : a.hom.hom.hom = b.hom.hom.hom) : a = b := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨x', y', f'⟩ := b
+  obtain rfl : x = x' := hl
+  obtain rfl : y = y' := hr
+  congr 1
+  exact InducedCategory.hom_ext (Functor.Elements.hom_ext hh)
 
 end Arrows
 
@@ -340,6 +368,48 @@ theorem orbitRel_iff_isIsomorphic_obj_of_full {C : Type*} [Category C]
   rw [← isIsomorphic_iff_orbitRel]
   exact ⟨fun ⟨e⟩ => ⟨F.mapIso e⟩, fun ⟨e⟩ => (Groupoid.isIsomorphic_iff_nonempty_hom).mpr
     ⟨F.preimage e.hom⟩⟩
+
+/-- Let `F` be a fully faithful functor out of the action category of a monoid action,
+injective on objects. The arrows out of the image of `x` whose target lies in the image of `F` are
+the images of the arrows out of `x`, one for each label `m`, with target the image of `m • x`. So a
+sum over the arrows out of the image of `x` of a function of the target that vanishes off the image
+of `F` is a sum over the monoid. For an orbifold chart `G ⋉ U` of a groupoid, this counts the arrows
+from a point of the chart back into the chart: there are `|G|` of them, ineffective isotropy
+included. -/
+theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {M : Type*} [Monoid M]
+    [MulAction M X] {C : Type*} [Category C]
+    (F : ActionCategory M X ⥤ C) [F.Full] [F.Faithful] (hF : Function.Injective F.obj)
+    {R : Type*} [AddCommMonoid R] {φ : C → R} (hφ : ∀ y ∉ Set.range F.obj, φ y = 0) (x : X) :
+    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {F.obj (objEquiv M X x)}, φ a.right =
+      ∑ᶠ m : M, φ (F.obj (objEquiv M X (m • x))) := by
+  -- `F` on arrows is injective, since `F` is faithful and injective on objects.
+  have hFtot : Function.Injective F.toPrefunctor.mapTotal := by
+    rintro ⟨a, b, q⟩ ⟨a', b', q'⟩ h
+    obtain ⟨ha, hb, hq⟩ := Quiver.Total.mk.inj h
+    obtain rfl := hF ha
+    obtain rfl := hF hb
+    exact congrArg (Quiver.Total.mk a b) (F.map_injective (eq_of_heq hq))
+  -- The image under `F` of the arrow labelled `m` out of `x`.
+  let ψ (m : M) : Quiver.Total C := F.toPrefunctor.mapTotal ((totalEquiv M X).symm (m, x))
+  have hbij : Set.BijOn ψ Set.univ (Quiver.Total.left ⁻¹' {F.obj (objEquiv M X x)} ∩
+      Quiver.Total.right ⁻¹' Set.range F.obj) := by
+    refine ⟨fun m _ ↦ ⟨rfl, _, rfl⟩,
+      (hFtot.comp ((totalEquiv M X).symm.injective.comp (Prod.mk_left_injective x))).injOn, ?_⟩
+    -- An arrow between images is the image of its preimage under `F`.
+    rintro ⟨l, r, u⟩ ⟨hl, b, rfl⟩
+    obtain rfl : l = F.obj (objEquiv M X x) := hl
+    exact ⟨_, trivial, (congrArg F.toPrefunctor.mapTotal
+      ((totalEquiv M X).symm_apply_apply ⟨_, b, F.preimage u⟩)).trans
+        (by simp [Prefunctor.mapTotal_mk])⟩
+  rw [← finsum_mem_univ (fun m : M ↦ φ (F.obj (objEquiv M X (m • x)))),
+    finsum_mem_eq_of_bijOn ψ hbij (f := fun m : M ↦ φ (F.obj (objEquiv M X (m • x))))
+      (g := fun a ↦ φ a.right) fun _ _ ↦ rfl]
+  -- Arrows landing outside the image of `F` do not contribute.
+  refine finsum_mem_inter_support_eq _ _ _ ?_
+  ext a
+  refine ⟨fun ⟨h, ha⟩ ↦ ⟨⟨h, ?_⟩, ha⟩, fun ⟨⟨h, _⟩, ha⟩ ↦ ⟨h, ha⟩⟩
+  by_contra hr
+  exact ha (hφ _ hr)
 
 variable (G X)
 

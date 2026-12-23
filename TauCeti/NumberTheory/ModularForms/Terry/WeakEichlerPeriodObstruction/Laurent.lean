@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.SmoothSeries
-public import TauCeti.NumberTheory.ModularForms.Terry.WeakEichlerPeriodObstruction.Core
+public import TauCeti.NumberTheory.ModularForms.Terry.WeakEichlerPeriodObstruction.LaurentModes
 
 /-!
 # Laurent models for weak Eichler primitives
@@ -21,32 +21,6 @@ open Asymptotics Filter Set UpperHalfPlane ModularForm Function Matrix.SpecialLi
 open scoped Manifold MatrixGroups ModularForm Derivative Polynomial
 
 namespace TauCeti
-
-/-- The coefficient obtained by taking an `order`-fold normalized primitive of a nonconstant
-Laurent mode of width `width`.  The zero mode is deliberately removed: its primitive is the
-separate polynomial `weakEichlerConstantModePrimitive`. -/
-def weakEichlerLaurentPrimitiveCoeff (order : ℕ) (width : ℝ) (a : ℤ → ℂ) (n : ℤ) : ℂ :=
-  if n = 0 then 0 else ((width : ℂ) / (n : ℂ)) ^ order * a n
-
-@[simp]
-theorem weakEichlerLaurentPrimitiveCoeff_zero (order : ℕ) (width : ℝ) (a : ℤ → ℂ) :
-    weakEichlerLaurentPrimitiveCoeff order width a 0 = 0 := by
-  simp [weakEichlerLaurentPrimitiveCoeff]
-
-theorem weakEichlerLaurentPrimitiveCoeff_of_ne_zero
-    (order : ℕ) (width : ℝ) (a : ℤ → ℂ) {n : ℤ} (hn : n ≠ 0) :
-    weakEichlerLaurentPrimitiveCoeff order width a n =
-      ((width : ℂ) / (n : ℂ)) ^ order * a n := by
-  simp [weakEichlerLaurentPrimitiveCoeff, hn]
-
-/-- A lower bound on the Laurent support is preserved by normalized integration.  In particular,
-the finitely many negative modes of a weak form remain present rather than being discarded by an
-integral from infinity. -/
-theorem weakEichlerLaurentPrimitiveCoeff_eq_zero_of_lt
-    {order : ℕ} {width : ℝ} {a : ℤ → ℂ} {lower n : ℤ}
-    (ha : ∀ m < lower, a m = 0) (hn : n < lower) :
-    weakEichlerLaurentPrimitiveCoeff order width a n = 0 := by
-  simp [weakEichlerLaurentPrimitiveCoeff, ha n hn]
 
 /-- The polynomial primitive of the constant Laurent coefficient.  It is kept outside the
 `q`-series because it is responsible for the nonperiodic parabolic term. -/
@@ -132,151 +106,6 @@ theorem normalizedDerivOfComplex_weakEichlerConstantModePrimitive_succ
   have hpow : (τ : ℂ) ^ (order - 1) * (τ : ℂ) = (τ : ℂ) ^ order :=
     pow_sub_one_mul horder _
   linear_combination (a₀ * (order : ℂ)) * hpow
-
-private theorem const_mul_qParam_zpow_comp_ofComplex_eventuallyEq
-    (width : ℝ) (c : ℂ) (n : ℤ) (τ : ℍ) :
-    (fun z : ℍ ↦ c * Function.Periodic.qParam width z ^ n) ∘
-        UpperHalfPlane.ofComplex =ᶠ[nhds (τ : ℂ)]
-      fun z : ℂ ↦ c * Function.Periodic.qParam width z ^ n := by
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.coe_im_pos] with z hz
-  simp [UpperHalfPlane.ofComplex_apply_of_im_pos hz]
-
-/-- A normalized derivative multiplies the width-`width` Laurent mode `q^n` by `n / width`. -/
-theorem normalizedDerivOfComplex_const_mul_qParam_zpow
-    {width : ℝ} (hwidth : width ≠ 0) (c : ℂ) (n : ℤ) :
-    Derivative.normalizedDerivOfComplex
-        (fun τ : ℍ ↦ c * Function.Periodic.qParam width τ ^ n) =
-      fun τ : ℍ ↦ ((n : ℂ) / (width : ℂ)) * c *
-        Function.Periodic.qParam width τ ^ n := by
-  funext τ
-  rw [Derivative.normalizedDerivOfComplex]
-  have hq := TauCeti.Periodic.hasDerivAt_qParam width (τ : ℂ)
-  have hpow := (hasDerivAt_zpow n (Function.Periodic.qParam width (τ : ℂ))
-    (Or.inl (Function.Periodic.qParam_ne_zero _))).comp (τ : ℂ) hq
-  have hc := hpow.const_mul c
-  rw [(hc.congr_of_eventuallyEq
-    (const_mul_qParam_zpow_comp_ofComplex_eventuallyEq width c n τ)).deriv]
-  have hw : (width : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hwidth
-  have hq0 : Function.Periodic.qParam width (τ : ℂ) ≠ 0 :=
-    Function.Periodic.qParam_ne_zero _
-  field_simp [Complex.two_pi_I_ne_zero, hw, hq0]
-  have hpowadd : Function.Periodic.qParam width (τ : ℂ) ^ (n - 1) *
-      Function.Periodic.qParam width (τ : ℂ) =
-      Function.Periodic.qParam width (τ : ℂ) ^ n := by
-    rw [← zpow_add_one₀ hq0]
-    congr 1
-    omega
-  linear_combination (c * (n : ℂ)) * hpowadd
-
-/-- Every Laurent mode is holomorphic on the upper half-plane, including negative modes. -/
-theorem mdifferentiable_const_mul_qParam_zpow
-    (width : ℝ) (c : ℂ) (n : ℤ) :
-    MDiff (fun τ : ℍ ↦ c * Function.Periodic.qParam width τ ^ n) := by
-  rw [UpperHalfPlane.mdifferentiable_iff]
-  intro z hz
-  have hq := TauCeti.Periodic.hasDerivAt_qParam width z
-  have hpow := (hasDerivAt_zpow n (Function.Periodic.qParam width z)
-    (Or.inl (Function.Periodic.qParam_ne_zero _))).comp z hq
-  have heq := const_mul_qParam_zpow_comp_ofComplex_eventuallyEq width c n ⟨z, hz⟩
-  exact ((hpow.const_mul c).congr_of_eventuallyEq heq).differentiableAt.differentiableWithinAt
-
-/-- Iterating the normalized derivative multiplies a width-`width` Laurent mode `q^n` by
-`(n / width)^order`.  The statement includes negative and zero modes. -/
-theorem iterate_normalizedDerivOfComplex_const_mul_qParam_zpow
-    {width : ℝ} (hwidth : width ≠ 0) (order : ℕ) (c : ℂ) (n : ℤ) :
-    (Derivative.normalizedDerivOfComplex^[order])
-        (fun τ : ℍ ↦ c * Function.Periodic.qParam width τ ^ n) =
-      fun τ : ℍ ↦ ((n : ℂ) / (width : ℂ)) ^ order * c *
-        Function.Periodic.qParam width τ ^ n := by
-  induction order with
-  | zero => simp
-  | succ order ih =>
-      rw [Function.iterate_succ_apply', ih,
-        normalizedDerivOfComplex_const_mul_qParam_zpow hwidth]
-      funext τ
-      simp only [pow_succ]
-      ring
-
-/-- After `order` normalized derivatives, the integrated coefficient of every nonzero Laurent
-mode recovers the original coefficient. -/
-theorem iterate_normalizedDerivOfComplex_weakEichlerLaurentPrimitiveCoeff
-    {width : ℝ} (hwidth : width ≠ 0) (order : ℕ) (a : ℤ → ℂ) {n : ℤ} (hn : n ≠ 0) :
-    (Derivative.normalizedDerivOfComplex^[order])
-        (fun τ : ℍ ↦ weakEichlerLaurentPrimitiveCoeff order width a n *
-          Function.Periodic.qParam width τ ^ n) =
-      fun τ : ℍ ↦ a n * Function.Periodic.qParam width τ ^ n := by
-  rw [iterate_normalizedDerivOfComplex_const_mul_qParam_zpow hwidth,
-    weakEichlerLaurentPrimitiveCoeff_of_ne_zero order width a hn]
-  funext τ
-  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
-  have hw : (width : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hwidth
-  have hcancel : ((n : ℂ) / (width : ℂ)) ^ order *
-      ((width : ℂ) / (n : ℂ)) ^ order = 1 := by
-    rw [← mul_pow]
-    field_simp [hn', hw]
-    exact one_pow order
-  rw [← mul_assoc, hcancel, one_mul]
-
-/-- One normalized derivative lowers the integration order of every nonzero Laurent mode. -/
-theorem normalizedDerivOfComplex_weakEichlerLaurentPrimitiveCoeff_succ
-    {width : ℝ} (hwidth : width ≠ 0) (order : ℕ) (a : ℤ → ℂ) {n : ℤ} (hn : n ≠ 0) :
-    Derivative.normalizedDerivOfComplex
-        (fun τ : ℍ ↦ weakEichlerLaurentPrimitiveCoeff (order + 1) width a n *
-          Function.Periodic.qParam width τ ^ n) =
-      fun τ : ℍ ↦ weakEichlerLaurentPrimitiveCoeff order width a n *
-        Function.Periodic.qParam width τ ^ n := by
-  rw [normalizedDerivOfComplex_const_mul_qParam_zpow hwidth,
-    weakEichlerLaurentPrimitiveCoeff_of_ne_zero (order + 1) width a hn,
-    weakEichlerLaurentPrimitiveCoeff_of_ne_zero order width a hn]
-  funext τ
-  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
-  have hw : (width : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hwidth
-  simp only [pow_succ]
-  field_simp [hn', hw]
-
-/-- The finite negative-mode part of an integrated Laurent expansion with lower support bound
-`lower`. -/
-def weakEichlerLaurentPrimitivePolarPart
-    (order : ℕ) (width : ℝ) (a : ℤ → ℂ) (lower : ℤ) (τ : ℍ) : ℂ :=
-  ∑ n ∈ Finset.Icc lower (-1), weakEichlerLaurentPrimitiveCoeff order width a n *
-    Function.Periodic.qParam width τ ^ n
-
-/-- One normalized derivative lowers the integration order of the complete finite polar part. -/
-theorem normalizedDerivOfComplex_weakEichlerLaurentPrimitivePolarPart_succ
-    {width : ℝ} (hwidth : width ≠ 0) (order : ℕ) (a : ℤ → ℂ) (lower : ℤ) :
-    Derivative.normalizedDerivOfComplex
-        (weakEichlerLaurentPrimitivePolarPart (order + 1) width a lower) =
-      weakEichlerLaurentPrimitivePolarPart order width a lower := by
-  unfold weakEichlerLaurentPrimitivePolarPart
-  have hsource :
-      (fun τ : ℍ ↦ ∑ n ∈ Finset.Icc lower (-1),
-        weakEichlerLaurentPrimitiveCoeff (order + 1) width a n *
-          Function.Periodic.qParam width τ ^ n) =
-        ∑ n ∈ Finset.Icc lower (-1), fun τ : ℍ ↦
-          weakEichlerLaurentPrimitiveCoeff (order + 1) width a n *
-            Function.Periodic.qParam width τ ^ n := by
-    funext τ
-    simp only [Finset.sum_apply]
-  have htarget :
-      (fun τ : ℍ ↦ ∑ n ∈ Finset.Icc lower (-1),
-        weakEichlerLaurentPrimitiveCoeff order width a n *
-          Function.Periodic.qParam width τ ^ n) =
-        ∑ n ∈ Finset.Icc lower (-1), fun τ : ℍ ↦
-          weakEichlerLaurentPrimitiveCoeff order width a n *
-            Function.Periodic.qParam width τ ^ n := by
-    funext τ
-    simp only [Finset.sum_apply]
-  rw [hsource, htarget]
-  rw [normalizedDerivOfComplex_finset_sum _ _ fun n _ ↦
-    mdifferentiable_const_mul_qParam_zpow width
-      (weakEichlerLaurentPrimitiveCoeff (order + 1) width a n) n]
-  apply Finset.sum_congr rfl
-  intro n hn
-  have hn0 : n ≠ 0 := by
-    have hnle := (Finset.mem_Icc.mp hn).2
-    omega
-  exact normalizedDerivOfComplex_weakEichlerLaurentPrimitiveCoeff_succ
-    hwidth order a hn0
 
 private theorem mdifferentiable_weakEichlerLaurentPrimitivePolarPart
     (order : ℕ) (width : ℝ) (a : ℤ → ℂ) (lower : ℤ) :
@@ -513,11 +342,8 @@ private theorem weakEichlerLaurentPrimitiveTail_eq_polarPart_add_posTail_of_le_n
     Function.Periodic.qParam width τ ^ n
   have ht : Summable t := by simpa only [t] using hs
   have hnat : Summable (fun n : ℕ ↦ t n) := ht.comp_injective Int.ofNat_injective
-  have hneg : Summable (fun n : ℕ ↦ t (-(n + 1))) :=
-    ht.comp_injective (by
-      intro m n h
-      apply Int.ofNat_injective
-      exact add_right_cancel (neg_injective h))
+  have hneg : Summable (fun n : ℕ ↦ t (-(n + 1))) := ht.comp_injective fun m n h ↦
+      Int.ofNat_injective (add_right_cancel (neg_injective h))
   have hnat_eq : (∑' n : ℕ, t n) = weakEichlerLaurentPrimitivePosTail order width a τ := by
     rw [hnat.tsum_eq_zero_add]
     simp [t, weakEichlerLaurentPrimitivePosTail]
@@ -528,10 +354,9 @@ private theorem weakEichlerLaurentPrimitiveTail_eq_polarPart_add_posTail_of_le_n
       refine Finset.sum_bij (fun n _ ↦ -((n : ℤ) + 1)) ?_ ?_ ?_ ?_
       · intro n hn
         have hnlt : n < (-lower).toNat := Finset.mem_range.mp hn
-        have hnonneg : 0 ≤ -lower := by omega
-        have hcast : ((-lower).toNat : ℤ) = -lower := Int.toNat_of_nonneg hnonneg
+        have hcast : ((-lower).toNat : ℤ) = -lower := Int.toNat_of_nonneg (by omega)
         exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-      · intro n₁ hn₁ n₂ hn₂ heq
+      · intro n₁ _hn₁ n₂ _hn₂ heq
         omega
       · intro n hn
         have hnmem := Finset.mem_Icc.mp hn
@@ -544,14 +369,13 @@ private theorem weakEichlerLaurentPrimitiveTail_eq_polarPart_add_posTail_of_le_n
         refine ⟨m, Finset.mem_range.mpr ?_, ?_⟩
         · omega
         · omega
-      · intro n hn
+      · intro n _hn
         rfl
     · intro n hn
       have hnle : (-lower).toNat ≤ n := by
         simp only [Finset.mem_range] at hn
         omega
-      have hnonneg : 0 ≤ -lower := by omega
-      have hcast : ((-lower).toNat : ℤ) = -lower := Int.toNat_of_nonneg hnonneg
+      have hcast : ((-lower).toNat : ℤ) = -lower := Int.toNat_of_nonneg (by omega)
       have hlt : -((n : ℤ) + 1) < lower := by omega
       have hzero : weakEichlerLaurentPrimitiveCoeff order width a (-((n : ℤ) + 1)) = 0 :=
         weakEichlerLaurentPrimitiveCoeff_eq_zero_of_lt ha hlt
@@ -574,7 +398,6 @@ theorem weakEichlerLaurentPrimitiveTail_eq_polarPart_add_posTail
   by_cases hlower : lower ≤ -1
   · exact weakEichlerLaurentPrimitiveTail_eq_polarPart_add_posTail_of_le_neg_one
       hlower ha τ hs
-  have hlower0 : 0 ≤ lower := by omega
   let t : ℤ → ℂ := fun n ↦ weakEichlerLaurentPrimitiveCoeff order width a n *
     Function.Periodic.qParam width τ ^ n
   have ht : Summable t := by simpa only [t] using hs
@@ -620,7 +443,7 @@ theorem weakEichlerLaurentPrimitiveSplitModel_vadd_sub
       weakEichlerLaurentPrimitivePolarPart order width a lower τ := by
     unfold weakEichlerLaurentPrimitivePolarPart
     apply Finset.sum_congr rfl
-    intro n hn
+    intro n _hn
     congr 2
     rw [UpperHalfPlane.coe_vadd, add_comm]
     exact TauCeti.Periodic.periodic_qParam width (τ : ℂ)
@@ -709,10 +532,6 @@ theorem IsWeakForm.exists_hasDerivAt_weakEichlerLaurentPrimitivePosTailComplex
     intro n
     simpa [τ₀, z₀, Nat.cast_add, Nat.cast_one] using hbound₀ n τ₀ hA₀
   refine ⟨A, fun z hz ↦ ?_⟩
-  have hzpos : 0 < z.im := lt_of_le_of_lt (le_max_left 0 (max A₀ A₁)) hz
-  let τ : ℍ := ⟨z, hzpos⟩
-  have hA₁ : A₁ ≤ τ.im := le_trans (le_max_right A₀ A₁)
-    (le_trans (le_max_right 0 (max A₀ A₁)) (le_of_lt hz))
   let U : ℕ → ℝ := fun n ↦ ‖(2 * Real.pi * Complex.I : ℂ)‖ * B₁ n
   have hU : Summable U := hB₁.mul_left _
   have hder := hasDerivAt_tsum_of_isPreconnected
@@ -1088,7 +907,7 @@ private theorem eventuallyEq_normalizedTaylorPolynomial_of_iterate_eq_zero
     | succ d ih =>
         have ih' := ih (Nat.le_trans (Nat.le_succ d) hd)
         apply eqOn_iterate_pred_of_eqOn_succ (τ₀ := τ₀) hd hB0 hBA
-          (by simpa [τ₀, z₀] using lt_add_one B)
+          (by simp [τ₀, z₀])
           (fun z hz ↦ (hA z hz).1)
           (fun j ↦ iterate_normalizedDerivOfComplex_mdifferentiable
             (Polynomial.mdifferentiable_eval_upperHalfPlane p) j) ?_ ih'
@@ -1100,9 +919,11 @@ private theorem eventuallyEq_normalizedTaylorPolynomial_of_iterate_eq_zero
   have hfinal := hEq order (Nat.le_refl order) (show (τ : ℂ) ∈ U by
     simpa [U] using lt_of_lt_of_le (lt_add_one B) hτ)
   have hτOf : UpperHalfPlane.ofComplex (τ : ℂ) = τ := by
-    apply UpperHalfPlane.ext <;> simp only [UpperHalfPlane.ofComplex_apply_of_im_pos τ.coe_im_pos]
+    apply UpperHalfPlane.ext
+    simp only [UpperHalfPlane.ofComplex_apply_of_im_pos τ.coe_im_pos]
   simp only [Nat.sub_self, Function.iterate_zero_apply, Function.comp_apply] at hfinal
-  rw [hτOf] at hfinal <;> simpa only [pfun, p] using hfinal
+  rw [hτOf] at hfinal
+  simpa only [pfun, p] using hfinal
 
 /-- Iterating normalized differentiation on the all-cusp split model recovers its order-zero
 model sufficiently high.  The polynomial ambiguity is differentiated formally at each step. -/
@@ -1285,7 +1106,7 @@ theorem IsWeakForm.isBigO_one_weakEichlerLaurentPrimitivePosTail
   obtain ⟨A, C, hC⟩ := hf.exists_bound_tsum_weakEichlerLaurentPrimitiveTail_pos order g
   refine Asymptotics.IsBigO.of_bound (max C 0)
     ((atImInfty_mem _).mpr ⟨A, fun τ hτ ↦ ?_⟩)
-  show ‖weakEichlerLaurentPrimitivePosTail order Γ.strictLevel
+  change ‖weakEichlerLaurentPrimitivePosTail order Γ.strictLevel
       (weakEichlerCuspCoefficient Γ weight f g) τ‖ ≤
     max C 0 * ‖(1 : ℝ)‖
   simpa only [Real.norm_eq_abs, abs_one, mul_one] using

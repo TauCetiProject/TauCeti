@@ -16,6 +16,8 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 import TauCeti.InformationTheory.CondExpPartitionEntropy.Filtration
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
+import TauCeti.InformationTheory.PartitionEntropy.Mixture
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 
 /-!
@@ -70,7 +72,7 @@ private theorem partitionEntropyRate_le_lintegral_countablePartitionEntropy
   let := Fintype.ofFinite ι
   let law := ρ ⊗ₘ κ
   let U : S × X → S × X := Prod.map id T
-  have hU : MeasurePreserving U law law := measurePreserving_compProd_of_ae hT hκ
+  have hU : MeasurePreserving U law law := (MeasurePreserving.id ρ).compProd hT hκ
   let b (n : ℕ) := finiteGeneratingLabel S n ∘ (Prod.fst : S × X → S)
   have hb (n : ℕ) : Measurable (b n) := (measurable_finiteGeneratingLabel S n).comp measurable_fst
   have hσ (n : ℕ) : MeasurableSpace.comap (b n) inferInstance =
@@ -125,21 +127,15 @@ private theorem tendsto_lintegral_normalized_block_kernel (hT : Measurable T)
     _ ≤ (n * c) / n := ENNReal.div_le_div_right (h.trans (mul_le_mul_right hc _)) _
     _ ≤ c := by rw [mul_div_assoc]; exact ENNReal.mul_div_le
 
-omit [Finite ι] in
+omit [StandardBorelSpace X] [Nonempty X] [Finite ι] in
 private theorem lintegral_normalized_block_kernel_le [Countable ι] (hT : Measurable T)
     {a : X → ι} (ha : Measurable a) (n : ℕ) :
     (∫⁻ s, countablePartitionEntropy (κ s) (iteratedPartitionLabel T a n) / n ∂ρ) ≤
       countablePartitionEntropy (κ ∘ₘ ρ) (iteratedPartitionLabel T a n) / n := by
-  let A := iteratedPartitionLabel T a n
   have hA := measurable_iteratedPartitionLabel hT ha n
-  have h := condExpCountablePartitionEntropy_le (μ := ρ ⊗ₘ κ)
-    (mS.comap Prod.fst) (A ∘ Prod.snd)
-  rw [ρ.condExpCountablePartitionEntropy_comp_snd κ hA,
-    countablePartitionEntropy_comp_of_measurePreserving
-      (IsFactorMap.snd_compProd (T := T)).measurePreserving hA] at h
-  simp only [div_eq_mul_inv, lintegral_mul_const _
-    (κ.measurable_countablePartitionEntropy hA)]
-  exact mul_le_mul_left h _
+  simp only [div_eq_mul_inv, lintegral_mul_const _ (κ.measurable_countablePartitionEntropy hA)]
+  exact mul_le_mul_left (lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp
+    ρ κ hA) _
 
 /-- The rate of a finite label under a measurable mixture of invariant probabilities is the
 integral of its rates in the fibers. -/

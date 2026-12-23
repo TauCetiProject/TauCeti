@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 public import TauCeti.Topology.CategoryTheory.ComposableArrows
 
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic

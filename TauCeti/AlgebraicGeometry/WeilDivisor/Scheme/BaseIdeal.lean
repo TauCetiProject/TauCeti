@@ -176,8 +176,6 @@ theorem support_baseIdeal_movingPart_subset_closedPoints (hne : S.Nonempty)
     ↑(baseIdeal (WeilDivisor.movingPart S hS)
       (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS)).support ⊆ closedPoints X := by
   intro x hx
-  have hdim (y : X) : coheight y ≤ (2 : ℕ) :=
-    WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim y).trans hX)
   -- The point lies on a member of the moving part, an effective Cartier divisor, so it is not the
   -- generic point; it is not a prime divisor either, so its codimension is exactly two.
   obtain ⟨D, hD⟩ := (WeilDivisor.movingPart_nonempty_iff hS).mpr hne
@@ -190,7 +188,7 @@ theorem support_baseIdeal_movingPart_subset_closedPoints (hne : S.Nonempty)
     one_le_iff_pos.mpr (coheight_pos.mpr (hxgen ∘ Scheme.eq_genericPoint_of_isMax))
   have hge₂ : 2 ≤ coheight x :=
     (ENat.add_one_le_iff (by simp : (1 : ℕ∞) ≠ ⊤)).mpr (lt_of_le_of_ne hge₁ (Ne.symm hne₁))
-  exact isClosed_singleton_of_forall_coheight_le_of_coheight_eq hdim (le_antisymm (hdim x) hge₂)
+  exact isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hX hge₂
 
 /-- On a scheme of dimension at most two, the base locus of the moving part of a nonempty system
 is finite. -/

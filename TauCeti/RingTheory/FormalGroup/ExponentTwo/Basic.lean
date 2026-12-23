@@ -100,13 +100,10 @@ can be substituted: `g(F(f₀, f₁)) = g(f₀) + g(f₁)`. -/
 theorem subst_subst_toPowerSeries_exponentTwoLog {σ : Type*} {f₀ f₁ : MvPowerSeries σ R}
     (h₀ : PowerSeries.HasSubst f₀) (h₁ : PowerSeries.HasSubst f₁) :
     PowerSeries.subst (subst ![f₀, f₁] F.toPowerSeries) (F.exponentTwoLog hF) =
-      PowerSeries.subst f₀ (F.exponentTwoLog hF) + PowerSeries.subst f₁ (F.exponentTwoLog hF) := by
-  have hf : HasSubst ![f₀, f₁] := hasSubst_finTwo h₀ h₁
-  have := congrArg (subst ![f₀, f₁]) (F.subst_toPowerSeries_exponentTwoLog hF)
-  rwa [subst_add hf, subst_powerSeriesSubst hf (PowerSeries.HasSubst.X _),
-    subst_powerSeriesSubst hf (PowerSeries.HasSubst.X _),
-    subst_powerSeriesSubst hf (PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff),
-    subst_X hf, subst_X hf] at this
+      PowerSeries.subst f₀ (F.exponentTwoLog hF) + PowerSeries.subst f₁ (F.exponentTwoLog hF) :=
+  powerSeriesSubst_subst_finTwo_eq_add
+    (PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff)
+    (F.subst_toPowerSeries_exponentTwoLog hF) h₀ h₁
 
 /-- A power series `g = X + ⋯` without terms of degree `2ᵏ`, `k ≥ 1`, that is additive along `F`
 is the normalised logarithm. -/

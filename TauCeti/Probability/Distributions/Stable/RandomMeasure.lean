@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Stable.LinearCombination
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import TauCeti.MeasureTheory.Measure.BooleanPartition
-import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 
 /-!
 # Symmetric stable random measures on countably many sets
@@ -39,7 +39,7 @@ each `B i`. By the stability of independent sums
 of this law is stable with the prescribed scale. These one-dimensional laws determine the law
 (`MeasureTheory.Measure.ext_of_charFunDual`), so the laws on finite subfamilies are consistent,
 and the Kolmogorov extension theorem
-(`TauCeti.Measure.exists_isProjectiveLimit_of_countable`) glues them. The resulting law on
+(`TauCeti.Measure.exists_isProjectiveLimit`) glues them. The resulting law on
 `ι → ℝ` is the image of the atomless space under a measurable map
 (`MeasureTheory.Measure.exists_measurePreserving_of_nullSingleton`).
 
@@ -233,7 +233,7 @@ theorem exists_hasLaw_sum_mul_stableMeasure_of_nullSingleton {Ω : Type*} [Measu
           (ENNReal.ofReal α) ν).toNNReal 0) P := by
   classical
   have := isProbabilityMeasure_stableFamily (ν := ν) (B := B) hα
-  obtain ⟨μ, hμ, hlim⟩ := TauCeti.Measure.exists_isProjectiveLimit_of_countable
+  obtain ⟨μ, hμ, hlim⟩ := TauCeti.Measure.exists_isProjectiveLimit
     (X := fun _ : ι ↦ ℝ) (stableFamily α ν B) (isProjectiveMeasureFamily_stableFamily hα hB hfin)
   obtain ⟨T, hT⟩ := exists_measurePreserving_of_nullSingleton P μ
   refine ⟨fun i ω ↦ T ω i, fun i ↦ (measurable_pi_apply i).comp hT.measurable, fun s t ↦ ?_⟩

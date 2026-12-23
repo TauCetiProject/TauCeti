@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
+public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Injective.Envelope
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import Mathlib.CategoryTheory.Preadditive.Schur
 
 /-!
 # Injective envelopes in an abelian category
@@ -30,6 +32,8 @@ generally, a binary biproduct of essential monomorphisms is essential
 
 ## Main results
 
+* `TauCeti.IsEssentialMono.exists_comp_eq_of_mono`: every nonzero subobject of an object
+  with an essential simple socle has the same essential simple socle.
 * `TauCeti.IsEssentialMono.biprod_map_id`: `biprod.map ι (𝟙 K)` is an essential monomorphism
   when `ι` is.
 * `TauCeti.IsEssentialMono.biprod_map`: `biprod.map ι₁ ι₂` is an essential monomorphism when `ι₁`
@@ -57,6 +61,25 @@ open CategoryTheory Limits
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
 namespace IsEssentialMono
+
+/-- An essential embedding of a simple object factors through every nonzero subobject,
+and the induced embedding is again essential. -/
+theorem exists_comp_eq_of_mono {S M X : C} [Simple S] {s : S ⟶ M} (hs : IsEssentialMono s)
+    (g : X ⟶ M) [Mono g] (hg : g ≠ 0) :
+    ∃ p : S ⟶ X, p ≫ g = s ∧ IsEssentialMono p := by
+  have hz : s ≫ cokernel.π g = 0 := by
+    by_contra h
+    exact cokernel_not_mono_of_ne_zero hg (hs.mono_of_mono_comp _ (mono_of_ne_zero_from_simple h))
+  let p := Abelian.monoLift g s hz
+  have hp : p ≫ g = s := Abelian.monoLift_comp g s hz
+  have := hs.mono
+  refine ⟨p, hp, mono_of_mono_fac hp, ?_⟩
+  intro Y f hf
+  have hinl : Mono (pushout.inl g f) := by
+    apply hs.mono_of_mono_comp
+    rw [← hp, Category.assoc, pushout.condition, ← Category.assoc]
+    infer_instance
+  exact mono_of_mono_fac (pushout.condition (f := g) (g := f)).symm
 
 /-- **Adding a summand keeps a monomorphism essential.** If `ι : A ⟶ E` is an essential
 monomorphism, then so is `biprod.map ι (𝟙 K) : A ⊞ K ⟶ E ⊞ K`. -/

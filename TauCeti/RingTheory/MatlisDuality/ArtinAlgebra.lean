@@ -8,6 +8,7 @@ module
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.Module.Dual.ProjectiveInjective
 import TauCeti.Algebra.Module.Opposite
+import TauCeti.Logic.Small.Opposite
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.MatlisDuality.Cogenerator
 public import TauCeti.RingTheory.MatlisDuality.Basic
@@ -107,10 +108,8 @@ theorem IsInjectiveEnvelope.moduleInjective_op_matlisDual_iff_projective [Module
     [IsScalarTower R A N] [Module.Finite A N] (hf : IsInjectiveEnvelope f) :
     Module.Injective Aᵐᵒᵖ (MatlisDual R E N) ↔ Module.Projective A N := by
   have := hf.moduleInjective
-  have : Small.{max w v} Aᵐᵒᵖ :=
-    have : Small.{v} A := Module.Finite.small R A
-    have : Small.{max w v} A := small_lift A
-    small_of_injective MulOpposite.unop_injective
+  have : Small.{v} A := Module.Finite.small R A
+  have : Small.{max w v} A := small_lift A
   have : Module.Finite R N := Module.Finite.trans A N
   have : Module.Finite Aᵐᵒᵖᵐᵒᵖ N := Module.Finite.of_restrictScalars_finite R _ N
   exact ((equivLinearMap R E N).moduleInjective_iff_projective_of_dual_of_bijective (A := Aᵐᵒᵖ)
@@ -148,7 +147,6 @@ theorem IsInjectiveEnvelope.moduleProjective_matlisDual_of_injective_op [Module 
     [IsScalarTower R Aᵐᵒᵖ N] [Module.Finite Aᵐᵒᵖ N] [Module.Injective Aᵐᵒᵖ N]
     (hf : IsInjectiveEnvelope f) : Module.Projective A (MatlisDual R E N) :=
   have := hf.finite_matlisDual_of_finite_op (A := A) (N := N)
-  have : Small.{w} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
   (equivLinearMap R E N).moduleProjective_of_dual_injective_of_bijective smul_apply
     (hf.bijective_applyₗ_quotient_jacobson (isFiniteLength_of_finite R A))
     (hf.bijective_applyₗ_quotient_jacobson
@@ -163,7 +161,6 @@ theorem moduleProjective_op_matlisDual_of_injective [Module.Injective R E]
   have hN := isFiniteLength_of_finite_trans R A N
   have := (isFiniteLength_iff_isNoetherian_isArtinian.mp (MatlisDual.isFiniteLength hE hN)).1
   have : Module.Finite Aᵐᵒᵖ (MatlisDual R E N) := Module.Finite.of_restrictScalars_finite R _ _
-  have : Small.{w} Aᵐᵒᵖᵐᵒᵖ := small_of_surjective (RingEquiv.opOp A).surjective
   have : Module.Injective Aᵐᵒᵖᵐᵒᵖ N :=
     Module.Injective.of_ringEquiv (RingEquiv.opOp A) (opOpSemilinearEquiv (A := A))
   (equivLinearMap R E N).moduleProjective_of_dual_injective_of_bijective (A := Aᵐᵒᵖ)

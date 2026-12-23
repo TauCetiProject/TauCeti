@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 
@@ -33,7 +34,9 @@ nearby target value.
 **Linear forms of independent coordinates.** For independent `Xᵢ` with variance proxies `cᵢ`,
 the linear combination `∑ᵢ aᵢ Xᵢ` has the two-sided tail `2 exp (-t² / (2 ∑ᵢ aᵢ² cᵢ))`; its
 variance proxy is `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_dotProduct` from
-`TauCeti.Probability.Moments.SubGaussian.LinearForms`.
+`TauCeti.Probability.Moments.SubGaussian.LinearForms`. For the `r` rows of a real matrix whose
+rows have squared norm at most `v` and coordinates with a common proxy `c`, the union bound gives
+probability at most `r · 2 exp (-t² / (2cv))` that some row sum is at least `t` in absolute value.
 
 ## Main results
 
@@ -42,6 +45,7 @@ variance proxy is `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_dotProduct` fro
 * `TauCeti.measure_max_abs_gt_le`
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_mul_ge_le_of_iIndepFun`,
   `ProbabilityTheory.iIndepFun.measureReal_abs_sum_mul_ge_le_of_iIndepFun_const`
+* `ProbabilityTheory.iIndepFun.measureReal_exists_abs_sum_mul_ge_le_of_sum_sq_le`
 * `TauCeti.Probability.measureReal_abs_sub_ge_le_of_hasSubgaussianMGF`
 
 ## References
@@ -181,5 +185,31 @@ theorem measureReal_abs_sum_mul_ge_le_of_iIndepFun_const
       2 * Real.exp (-t ^ 2 / (2 * ((c : ℝ) * ∑ i, (a i) ^ 2))) := by
   simpa only [Finset.mul_sum, mul_comm] using
     h_indep.measureReal_abs_sum_mul_ge_le_of_iIndepFun hX a ht
+
+/-- **Union bound for the rows of a linear map** applied to independent sub-Gaussian coordinates:
+if the `Xⱼ` are independent, each with variance proxy `c`, and every row of the real matrix `A`
+has squared Euclidean norm at most `v`, then the probability that some row sum
+`∑ⱼ Aᵢⱼ Xⱼ` is at least `t ≥ 0` in absolute value is at most `r · 2 exp (-t² / (2cv))`, where
+`r` is the number of rows. -/
+theorem measureReal_exists_abs_sum_mul_ge_le_of_sum_sq_le {κ : Type*} [Fintype κ]
+    {μ : Measure Ω} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ) {c : ℝ≥0}
+    (hX : ∀ j, HasSubgaussianMGF (X j) c μ) {A : Matrix κ ι ℝ} {v : ℝ≥0}
+    (hA : ∀ i, ∑ j, A i j ^ 2 ≤ v) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {ω | ∃ i, t ≤ |∑ j, A i j * X j ω|} ≤
+      Fintype.card κ * (2 * Real.exp (-t ^ 2 / (2 * (c * v)))) := by
+  rw [Set.ofPred_exists]
+  refine μ.measureReal_iUnion_fintype_le_card_mul fun i ↦ ?_
+  have hS := h_indep.hasSubgaussianMGF_dotProduct (K := fun _ ↦ c) hX (A i)
+  have hdot : (fun ω ↦ (fun j ↦ X j ω) ⬝ᵥ A i) = fun ω ↦ ∑ j, A i j * X j ω :=
+    funext fun _ ↦ by simp only [dotProduct, mul_comm]
+  -- The proxy `∑ⱼ Aᵢⱼ² c` of row `i` is at most `c v`.
+  have hproxy : ∑ j, ‖A i j‖₊ ^ 2 * c ≤ c * v := by
+    rw [← NNReal.coe_le_coe]
+    simp only [NNReal.coe_sum, NNReal.coe_mul, Real.coe_nnNorm_sq, ← Finset.sum_mul,
+      mul_comm _ (c : ℝ)]
+    gcongr
+    exact hA i
+  rw [hdot] at hS
+  exact_mod_cast (hS.mono hproxy).measureReal_abs_ge_le ht
 
 end ProbabilityTheory.iIndepFun

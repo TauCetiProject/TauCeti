@@ -30,8 +30,10 @@ the paired wedge of their coordinates with the pairing expressed in coordinates
 When the codomain is a fixed space, a fibre alternating map read in the trivialization at `x₀`
 is precomposed with the inverse, at its base point, of the trivialization of the domain bundle at
 `x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). This holds everywhere,
-with no base-set hypothesis. Conversely, on the base set, the inverse chart sends a model map to
-the fibre map whose coordinates it is
+with no base-set hypothesis. On the base set, the inverse chart precomposes a model map with
+the forward trivialization of the domain
+(`FiberBundle.trivializationAt_continuousAlternatingMap_symm_apply`). The resulting fibre map
+has the original model map as its coordinates
 (`FiberBundle.compContinuousLinearMap_symm_continuousLinearEquivAt`).
 
 The coordinate maps are Mathlib's `ContinuousAlternatingMap.inCoordinates` and
@@ -148,6 +150,19 @@ theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
       ω.compContinuousLinearMap ((trivializationAt F₁ V x₀).symmL 𝕜 x) := by
   ext v
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
+
+/-- On the base set, the inverse trivialization of the bundle of alternating maps to a fixed
+space turns a model map into a fibre map by precomposition with the domain trivialization. -/
+theorem trivializationAt_continuousAlternatingMap_symm_apply (x₀ : B) {x : B}
+    (hx : x ∈ (trivializationAt F₁ V x₀).baseSet) (ψ : F₁ [⋀^ι]→L[𝕜] F) :
+    (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀).symm x ψ =
+      ψ.compContinuousLinearMap ((trivializationAt F₁ V x₀).continuousLinearMapAt 𝕜 x) := by
+  rw [trivializationAt_continuousAlternatingMap]
+  -- The induced atlas trivialization has the inverse of its underlying pretrivialization.
+  change (Pretrivialization.continuousAlternatingMap 𝕜 ι (trivializationAt F₁ V x₀)
+    (trivializationAt F (fun _ : B ↦ F) x₀)).symm x ψ = _
+  rw [Pretrivialization.continuousAlternatingMap_symm_apply' ⟨hx, by simp⟩]
+  simp [Trivial.fiberBundle_trivializationAt']
 
 /-- In the trivialization at `x₀` of the bundle of alternating maps from `V` to a fixed space `F`,
 the inverse chart at `x` sends a model map `ψ` to the fibre map whose coordinates are `ψ`: its

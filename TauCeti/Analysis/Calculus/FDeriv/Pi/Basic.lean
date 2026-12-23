@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
@@ -103,10 +104,8 @@ coordinate covector `∑ⱼ L(eⱼ) dzⱼ`. -/
 theorem sum_apply_single_smul_proj [DecidableEq ι] (L : (ι → 𝕜) →L[𝕜] 𝕜) :
     ∑ j, L (Pi.single j 1) • (proj j : (ι → 𝕜) →L[𝕜] 𝕜) = L := by
   ext v
-  rw [sum_smul_proj_apply, ← L.coe_coe, L.toLinearMap.pi_apply_eq_sum_univ v]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [mul_comm, smul_eq_mul, ContinuousLinearMap.coe_coe]
-  exact congrArg (fun w ↦ v j * L w) (funext fun i ↦ by simp [Pi.single_apply, eq_comm])
+  rw [sum_smul_proj_apply, dotProduct, congrFun L.coe_eq_sum_mul_apply_single v]
+  exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
 /-- The derivative of the separated sum `z ↦ ∑ i, φ i (z i)` at `y` is `∑ i, φ i' (y i) • dzᵢ`. -/
 theorem hasFDerivAt_sum_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :

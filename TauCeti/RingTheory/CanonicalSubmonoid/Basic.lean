@@ -40,6 +40,10 @@ multiplication by `g`.
 * `TauCeti.canonicalSubmonoid_eq_of_finite`: the canonical submonoid does not change when `B` is
   replaced by a ring `C` over which `B` is finite. Applied to an open subgroup `H'` of `H`, this
   is the statement that `S` does not depend on replacing `H` by `H'`.
+* `TauCeti.mem_canonicalSubmonoid_of_span_sup_eq_top`: `f` is canonical once finitely many
+  elements together with `A f` span `A` over `B`.
+* `RingHom.map_mem_canonicalSubmonoid`: a surjective ring homomorphism compatible with a map of
+  the scalar rings sends canonical elements to canonical elements.
 
 ## References
 
@@ -109,5 +113,52 @@ theorem canonicalSubmonoid_eq_of_finite (C : Type*) [Ring C] [Module C B] [Modul
   ext f
   rw [mem_canonicalSubmonoid, mem_canonicalSubmonoid]
   exact ⟨fun _ ↦ .of_restrictScalars_finite C B _, fun _ ↦ .trans B _⟩
+
+/-- **Canonical elements from generators.** If finitely many elements of `A` together with `A f`
+span `A` over `B`, then `f` is canonical: their images span `A ⧸ A f`. -/
+theorem mem_canonicalSubmonoid_of_span_sup_eq_top {f : A} {s : Set A} (hs : s.Finite)
+    (h : Submodule.span B s ⊔ (Submodule.span A {f}).restrictScalars B = ⊤) :
+    f ∈ canonicalSubmonoid B A := by
+  let π := (Submodule.span A {f}).mkQ.restrictScalars B
+  refine ⟨Submodule.fg_def.2 ⟨_, hs.image π, eq_top_iff.2 fun q _ ↦ ?_⟩⟩
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (h ▸ Submodule.mem_top : x ∈ _)
+  have hb0 : (Submodule.Quotient.mk b : A ⧸ Submodule.span A {f}) = 0 :=
+    (Submodule.Quotient.mk_eq_zero _).2 hb
+  rw [Submodule.Quotient.mk_add, hb0, add_zero]
+  exact Submodule.apply_mem_span_image_of_mem_span π ha
+
+/-- **Canonical elements map to canonical elements.** Let `ψ : A →+* A'` be a surjective ring
+homomorphism, compatible with a map `σ : B → B'` of the scalar rings in the sense that
+`ψ (b • x) = σ b • ψ x`. If `A ⧸ A f` is finite over `B`, then `A' ⧸ A' ψ(f)` is finite over
+`B'`: it is a quotient of `A ⧸ A f`, and generators over `B` map to generators over `B'`. -/
+theorem _root_.RingHom.map_mem_canonicalSubmonoid {B' A' : Type*} [Ring B'] [Ring A']
+    [Module B' A'] [IsScalarTower B' A' A'] (ψ : A →+* A') (hψ : Function.Surjective ψ) (σ : B → B')
+    (h : ∀ (b : B) (x : A), ψ (b • x) = σ b • ψ x) {f : A} (hf : f ∈ canonicalSubmonoid B A) :
+    ψ f ∈ canonicalSubmonoid B' A' := by
+  rw [mem_canonicalSubmonoid] at hf ⊢
+  obtain ⟨t, ht⟩ := hf.fg_top
+  choose lift hlift using Submodule.Quotient.mk_surjective (Submodule.span A {f})
+  refine ⟨Submodule.fg_def.2 ⟨Set.range fun q : t ↦ Submodule.Quotient.mk (ψ (lift q)),
+    Set.finite_range _, eq_top_iff.2 fun ξ _ ↦ ?_⟩⟩
+  obtain ⟨ξ, rfl⟩ := Submodule.Quotient.mk_surjective _ ξ
+  obtain ⟨x, rfl⟩ := hψ ξ
+  -- Write `x` modulo `A f` as a combination `y` of the lifts of the generators.
+  have hx : (Submodule.Quotient.mk x : A ⧸ Submodule.span A {f}) ∈ Submodule.span B t :=
+    ht ▸ Submodule.mem_top
+  obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.1 hx
+  set y := ∑ q ∈ t, c q • lift q
+  have hy : (Submodule.Quotient.mk y : A ⧸ Submodule.span A {f}) = Submodule.Quotient.mk x := by
+    rw [← hc, ← Submodule.mkQ_apply, map_sum]
+    simp [hlift]
+  obtain ⟨w, hw⟩ := Submodule.mem_span_singleton.1 ((Submodule.Quotient.eq _).1 hy.symm)
+  have hxy : (Submodule.Quotient.mk (ψ x) : A' ⧸ Submodule.span A' {ψ f}) =
+      Submodule.Quotient.mk (ψ y) := by
+    rw [Submodule.Quotient.eq, ← map_sub, ← hw, smul_eq_mul, map_mul]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  rw [hxy, ← Submodule.mkQ_apply]
+  simp only [y, map_sum, h, Submodule.mkQ_apply, Submodule.Quotient.mk_smul]
+  exact Submodule.sum_mem _ fun q hq ↦
+    Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self (⟨q, hq⟩ : t)))
 
 end TauCeti

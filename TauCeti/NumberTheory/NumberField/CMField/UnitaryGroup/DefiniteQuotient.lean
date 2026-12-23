@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 public import TauCeti.Topology.Algebra.Group.FiniteType
 import Mathlib.Topology.Algebra.Group.Units
@@ -38,6 +40,8 @@ basis is bounded independently of `g`
 * `TauCeti.FramedHermitianSpace.compactSpace_quotient_finiteRationalPoints` and
   `TauCeti.FramedHermitianSpace.compactSpace_quotient_rationalPoints`: the coset spaces are
   compact.
+* `TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_definite`: automorphic
+  functions for `V` decay rapidly.
 * `TauCeti.FramedHermitianSpace.hasFiniteType_finiteRationalPoints`: `(Γ_{V,f}, K)` has finite
   type for every compact open `K`, in particular for every level.
 
@@ -56,7 +60,9 @@ leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
 https://github.com/lsernau/grh-lean). For the signs `(1, …, 1)` the short bases come from
 `TauCeti.FramedHermitianSpace.exists_basis_traceCoords_sq_le_discr_relIndex` instead of the
-short bases of the first minimum used there, so compactness holds without a height bound.
+short bases of the first minimum used there, so compactness holds without a height bound. The decay
+of automorphic functions follows `New.Space.IsAutomorphic.mem_rapidFunctions` in
+`src/Lib/Adelic/AutomorphicForms/Basic.lean` of the same repository (commit `bc0e48a9c6`).
 -/
 
 public section
@@ -89,6 +95,29 @@ theorem exists_isCompact_rationalPoints_mul_eq_univ (V : FramedHermitianSpace E 
       (by nlinarith [sq_nonneg ((MulOpposite.op g • V).vectorLength (b j))])
   obtain ⟨γ, hγ, hγg⟩ := hmem g b fun j ↦ ⟨(hb j).1, hlen j⟩
   exact ⟨γ⁻¹, inv_mem hγ, γ * g, hγg, inv_mul_cancel_left _ _⟩
+
+/-- **Automorphic functions on a definite space decay rapidly**: for a space `V` of signs
+`(1, …, 1)`, a continuous function on `G` that is left invariant under `Γ_V` has rapid decay. -/
+theorem IsAutomorphicFunction.hasRapidDecay_of_definite {V : FramedHermitianSpace E (1 : ι → ℤˣ)}
+    {X : Type*} [SeminormedAddCommGroup X] {F : adelicUnitaryGroup E (1 : ι → ℤˣ) → X}
+    (hF : V.IsAutomorphicFunction F) : V.HasRapidDecay F := by
+  refine V.hasRapidDecay_iff.2 fun B ↦ ?_
+  -- `F` and the height are left invariant under `Γ_V` and bounded on a compact set `C` with
+  -- `Γ_V C = G`.
+  obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_rationalPoints_mul_eq_univ
+  obtain ⟨H, hH⟩ := V.exists_height_le_of_isCompact hC
+  obtain ⟨M, hM⟩ := hC.exists_bound_of_continuousOn hF.continuous.continuousOn
+  refine ⟨M * H ^ B, fun g ↦ ?_⟩
+  obtain ⟨_, hγ, c, hc, rfl⟩ := hΓC.ge (Set.mem_univ g)
+  beta_reduce
+  rw [hF.rationalPoint_mul hγ]
+  -- The height is invariant under the image of a rational matrix, so write `γ` as one.
+  rw [SetLike.mem_coe, rationalPoints_def] at hγ
+  obtain ⟨γ, rfl⟩ := hγ
+  rw [height_rationalEmbedding_mul]
+  have hc₀ := (V.height_pos c).le
+  exact mul_le_mul (hM c hc) (pow_le_pow_left₀ hc₀ (hH c hc) B) (pow_nonneg hc₀ B)
+    ((norm_nonneg _).trans (hM c hc))
 
 /-- **Mahler's criterion for definite spaces, finite part.** For a space `V` of signs
 `(1, …, 1)` there is a compact set `C ⊆ G_f` whose left translates by `Γ_{V,f}` cover `G_f`. -/

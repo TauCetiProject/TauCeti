@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Transformation
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Primitive
@@ -262,7 +262,7 @@ theorem normalizedTaylorPolynomial_succ_eval_self (order : ℕ) (τ₀ : ℍ) (F
     Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X, sub_self]
   rw [Finset.sum_eq_single 0]
   · simp
-  · intro j hj hj0
+  · intro j _hj hj0
     simp [hj0]
   · simp
 
@@ -423,7 +423,7 @@ theorem exists_const_of_polynomial_eval_of_eventually_vadd_eq
     linarith [le_max_left A 0]
   have hvadd (n : ℕ) : τn (n + 1) = (w : ℝ) +ᵥ τn n := by
     apply UpperHalfPlane.ext
-    simp only [τn, UpperHalfPlane.coe_mk, UpperHalfPlane.coe_vadd]
+    simp only [τn, UpperHalfPlane.coe_vadd]
     push_cast
     ring
   have hPn (n : ℕ) : P (τn n) = P (τn 0) := by
@@ -471,7 +471,7 @@ theorem iterate_normalizedPolynomialDerivative (p : ℂ[X]) :
         zero_mul, zero_add, Function.iterate_succ_apply', ← mul_assoc, ← Polynomial.C_mul]
       congr 1
       rw [pow_succ]
-      ring
+      ring_nf
 
 theorem iterate_normalizedPolynomialDerivative_eq_zero_of_degree_lt {p : ℂ[X]} {n : ℕ}
     (hp : p.degree < n) : (normalizedPolynomialDerivative^[n]) p = 0 := by
@@ -490,7 +490,7 @@ theorem normalizedTaylorPolynomial_jet {order j : ℕ} (hj : j < order)
   simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_finsetSum,
     eval_iterate_derivative_X_sub_C_pow]
   rw [Finset.sum_eq_single j]
-  · simp only [if_pos]
+  · simp only [ite_eq_left]
     calc
       _ = (2 * Real.pi * Complex.I)⁻¹ ^ j *
           (2 * Real.pi * Complex.I) ^ j *
@@ -498,7 +498,7 @@ theorem normalizedTaylorPolynomial_jet {order j : ℕ} (hj : j < order)
             field_simp [Nat.factorial_ne_zero, Complex.two_pi_I_ne_zero]
       _ = _ := by
         rw [inv_pow, inv_mul_cancel₀ (pow_ne_zero j Complex.two_pi_I_ne_zero), one_mul]
-  · intro l hl hlj
+  · intro l _hl hlj
     simp [hlj]
   · intro hnot
     exact (hnot (Finset.mem_range.mpr hj)).elim
@@ -667,10 +667,9 @@ private theorem bolCoefficient_succ_succ (weight : ℤ) {n j : ℕ} (hj : j < n)
   have hsub : n - j = n - (j + 1) + 1 := by omega
   have hpow : (-1 : ℂ) ^ (n - j) = -(-1 : ℂ) ^ (n - (j + 1)) := by
     rw [hsub, pow_succ]; ring
-  have hchooseNat := Nat.choose_succ_right_eq n j
   have hchoose :
       ((n.choose (j + 1) : ℕ) : ℂ) * (j + 1 : ℕ) =
-        (n.choose j : ℕ) * (n - j : ℕ) := by exact_mod_cast hchooseNat
+        (n.choose j : ℕ) * (n - j : ℕ) := by exact_mod_cast Nat.choose_succ_right_eq n j
   have hprodFirst :
       (∏ t ∈ Finset.range (n - j), ((weight + (j : ℤ) + (t : ℤ) : ℤ) : ℂ)) =
         ((weight + (j : ℤ) : ℤ) : ℂ) * ∏ t ∈ Finset.range (n - (j + 1)),
@@ -680,7 +679,7 @@ private theorem bolCoefficient_succ_succ (weight : ℤ) {n j : ℕ} (hj : j < n)
           ∏ t ∈ Finset.range (n - (j + 1)),
             ((weight + (j : ℤ) + ((t + 1 : ℕ) : ℤ) : ℤ) : ℂ) := by
         rw [hsub, Finset.prod_range_succ']
-        ring
+        ring_nf
       _ = _ := by
         congr 1
         apply Finset.prod_congr rfl
@@ -764,7 +763,7 @@ private theorem bolCoefficient_sum_succ (weight : ℤ) (n : ℕ) (A : ℕ → �
   rw [Finset.sum_sub_distrib, hP, hN, hR, hmiddle, hmiddleSplit,
     bolCoefficient_succ_zero, bolCoefficient_self, bolCoefficient_self]
   push_cast
-  ring
+  ring_nf
 
 private def bolTerm (weight : ℤ) (n j : ℕ) (F : ℍ → ℂ) (γ : SL(2, ℤ)) : ℍ → ℂ :=
   bolCoefficient weight n j •
@@ -820,7 +819,7 @@ private theorem normalizedDerivOfComplex_bolTerm {F : ℍ → ℂ} (hF : MDiff F
   rw [hsub]
   push_cast
   rw [Nat.cast_sub hj]
-  ring
+  ring_nf
 
 /-- The normalized complex derivative commutes with a finite sum of holomorphic functions on the
 upper half-plane. -/
@@ -849,7 +848,7 @@ private theorem iterate_normalizedDerivOfComplex_SL_slash_eq_sum {F : ℍ → �
   | n + 1 => by
       rw [Function.iterate_succ_apply',
         iterate_normalizedDerivOfComplex_SL_slash_eq_sum hF weight γ n]
-      rw [normalizedDerivOfComplex_finset_sum _ _ fun j hj ↦
+      rw [normalizedDerivOfComplex_finset_sum _ _ fun j _hj ↦
         bolTerm_mdifferentiable hF weight n j γ]
       funext τ
       simp only [Finset.sum_apply]

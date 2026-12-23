@@ -9,12 +9,12 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 public import TauCeti.AlgebraicGeometry.Grassmannian.RankOne
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Sections
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 
 /-!
 # The projection of a projective bundle
@@ -97,14 +97,7 @@ def projectionChartIso (hU : IsAffineOpen U) :
   have h := ((gradedSymmetricAlgebra S).obj F).obj.isPullback_relativeProjCover ⟨U, hU⟩
   rw [← projection_def] at h
   refine (isPullback_morphismRestrict (projection S E) U).isoIsPullback _ _ h ≪≫
-    Proj.mapIso (gradedSymmetricAlgebraSectionsGradedHom F hU)
-      (gradedSymmetricAlgebraSectionsGradedHomInv F hU) ?_ ?_
-  · intro x
-    rw [gradedSymmetricAlgebraSectionsGradedHom_apply F hU,
-      gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU, AlgEquiv.apply_symm_apply]
-  · intro x
-    rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU,
-      gradedSymmetricAlgebraSectionsGradedHom_apply F hU, AlgEquiv.symm_apply_apply]
+    (sectionsProjIso F hU).symm
 
 /-- The affine chart identifies the restricted projective-bundle projection with the
 coefficient projection of `Proj (Sym Γ(E, U))`, over `Spec Γ(S, U)`. -/
@@ -114,8 +107,8 @@ theorem projectionChartIso_hom_comp_projToSpec (hU : IsAffineOpen U) :
     (projectionChartIso (E := E) hU).hom ≫ TauCeti.SymmetricAlgebra.projToSpec Γ(S, U)
       ((Scheme.Modules.sectionsFunctor U).obj E) = (projection S E ∣_ U) ≫ hU.isoSpec.hom := by
   rw [projectionChartIso, Iso.trans_hom, Category.assoc, ← Proj.toSpecCoeff_homogeneousSubmodule,
-    Proj.mapIso_hom, Proj.map_toSpecCoeff _ _ _
-      (gradedSymmetricAlgebraSectionsGradedHom_algebraMap _ hU)]
+    Iso.symm_hom, ← sectionsProjIso_hom_toSpecCoeff ⟨E, inferInstance⟩ hU,
+    Iso.inv_hom_id_assoc]
   apply (cancel_mono hU.isoSpec.inv).mp
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
   exact (isPullback_morphismRestrict (projection S E) U).isoIsPullback_hom_fst _ _ _

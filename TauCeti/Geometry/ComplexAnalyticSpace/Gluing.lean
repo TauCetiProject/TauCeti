@@ -56,6 +56,9 @@ each restriction does.
 * `TauCeti.ComplexAnalyticSpace.ofRestrict_glueMorphisms`,
   `TauCeti.ComplexAnalyticSpace.hom_ext_of_ofRestrict`: morphisms out of a complex analytic space
   are determined by, and glued from, their restrictions to the members of an open cover.
+* `TauCeti.ComplexAnalyticSpace.exists_hom_comp_eq_of_forall_exists_isOpenImmersion`: a morphism to
+  a locally ringed space `S` lifts through `φ : B ⟶ S`, for `φ` with unique lifts, as soon as it
+  does so locally on the source.
 
 ## References
 
@@ -260,6 +263,58 @@ theorem hom_ext_of_ofRestrict {a b : X ⟶ Y}
       simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left,
         ofRestrict_hom_left] at hi
       exact hi
+
+/-- **Lifting through a comparison morphism is local on the source.** Let `φ : B ⟶ S` be a
+morphism from a complex analytic space to a locally ringed space over `Spec (ULift ℂ)`, such that
+morphisms of complex analytic spaces into `B` are determined by their composites with `φ`. A
+morphism `f : A ⟶ S` from a complex analytic space factors through `φ` as soon as its restrictions
+along open immersions covering `A` do. -/
+theorem exists_hom_comp_eq_of_forall_exists_isOpenImmersion {A B : ComplexAnalyticSpace.{u}}
+    {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (φ : B.obj ⟶ S)
+    (hφ : ∀ ⦃T : ComplexAnalyticSpace.{u}⦄ (a b : T ⟶ B), a.hom ≫ φ = b.hom ≫ φ → a = b)
+    (f : A.obj ⟶ S)
+    (h : ∀ x : A.obj.left, ∃ (N : ComplexAnalyticSpace.{u}) (m : N ⟶ A) (l : N ⟶ B),
+      LocallyRingedSpace.IsOpenImmersion m.hom.left ∧ x ∈ Set.range m.hom.left.base ∧
+        l.hom ≫ φ = m.hom ≫ f) :
+    ∃ l : A ⟶ B, l.hom ≫ φ = f := by
+  choose N m l hm hx hl using h
+  let U (x : A.obj.left) : TopologicalSpace.Opens A.obj.left :=
+    ⟨Set.range (m x).hom.left.base, (hm x).base_open.isOpen_range⟩
+  have hU : ⨆ x, U x = ⊤ := top_unique fun x _ ↦
+    TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hx x⟩
+  have (x : A.obj.left) : IsIso (restrictLift (V := U x) (m x) subset_rfl) :=
+    isIso_restrictLift (m x) rfl
+  let g (x : A.obj.left) : A.restrict (U x) ⟶ B :=
+    inv (restrictLift (V := U x) (m x) subset_rfl) ≫ l x
+  have hg (x : A.obj.left) : (g x).hom ≫ φ = (A.ofRestrict (U x)).hom ≫ f := by
+    have e : inv (restrictLift (V := U x) (m x) subset_rfl) ≫ m x = A.ofRestrict (U x) := by
+      rw [IsIso.inv_comp_eq, restrictLift_comp_ofRestrict]
+    rw [← e]
+    simp only [g, ObjectProperty.FullSubcategory.comp_hom, Category.assoc, hl]
+  let r {V W : TopologicalSpace.Opens A.obj.left} (i : V ≤ W) : A.restrict V ⟶ A.restrict W :=
+    restrictLift (A.ofRestrict V) ((range_ofRestrict_hom_left_base A V).trans_subset i)
+  have hr {V W : TopologicalSpace.Opens A.obj.left} (i : V ≤ W) :
+      (r i).hom.left = A.obj.left.restrictHomOfLE i := by
+    have h₁ := congrArg (fun k ↦ k.hom.left) (restrictLift_comp_ofRestrict (A.ofRestrict V)
+      ((range_ofRestrict_hom_left_base A V).trans_subset i))
+    refine (cancel_mono (A.ofRestrict W).hom.left).mp (h₁.trans ?_)
+    rw [ofRestrict_hom_left, ofRestrict_hom_left]
+    exact (A.obj.left.restrictHomOfLE_ofRestrict i).symm
+  refine ⟨glueMorphisms U hU g fun x y ↦ ?_, Over.OverMorphism.ext
+    (LocallyRingedSpace.hom_ext_of_ofRestrict U hU fun x ↦ ?_)⟩
+  · have key : r (inf_le_left : U x ⊓ U y ≤ U x) ≫ g x =
+        r (inf_le_right : U x ⊓ U y ≤ U y) ≫ g y := by
+      refine hφ _ _ ?_
+      simp only [ObjectProperty.FullSubcategory.comp_hom, Category.assoc, hg]
+      rw [← ObjectProperty.FullSubcategory.comp_hom_assoc,
+        ← ObjectProperty.FullSubcategory.comp_hom_assoc, restrictLift_comp_ofRestrict,
+        restrictLift_comp_ofRestrict]
+    rw [← hr, ← hr]
+    exact congrArg (fun k ↦ k.hom.left) key
+  · have e := congrArg (fun k ↦ k.left) (hg x)
+    simp only [Over.comp_left, ofRestrict_hom_left] at e
+    rw [Over.comp_left, glueMorphisms_hom_left]
+    exact (LocallyRingedSpace.ofRestrict_glueMorphisms_assoc U hU _ _ x _).trans e
 
 end ComplexAnalyticSpace
 

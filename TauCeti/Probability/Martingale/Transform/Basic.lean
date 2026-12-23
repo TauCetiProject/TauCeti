@@ -108,6 +108,16 @@ theorem scalarTransform_congr_coeff {v w : ℕ → Ω → 𝕜} (f : ℕ → Ω 
   exact Finset.sum_congr rfl fun i hi ↦ by
     rw [h (i + 1) (Nat.succ_le_iff.mpr (Finset.mem_range.mp hi))]
 
+/-- Changing coefficients almost everywhere through the horizon preserves a scalar transform
+almost everywhere. Neither predictability nor measurability of the path is needed. -/
+theorem scalarTransform_congr_coeff_ae {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (f : ℕ → Ω → E) {v w : ℕ → Ω → 𝕜} {n : ℕ}
+    (h : ∀ j ≤ n, v j =ᵐ[μ] w j) : scalarTransform v f n =ᵐ[μ] scalarTransform w f n := by
+  filter_upwards [ae_all_iff.2 fun j : Fin (n + 1) ↦ h j (by omega)] with ω hω
+  simp only [scalarTransform_eq_sum_jumpDiff]
+  exact Finset.sum_congr rfl fun j hj ↦ by
+    rw [hω ⟨j, Finset.mem_range.mp hj⟩]
+
 end ScalarTransform
 
 /-- The scalar transform with all coefficients equal to one recovers the original process. -/
@@ -224,6 +234,21 @@ theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v
     {f : ℕ → Ω → E} {ω : Ω} (hf : ∀ k, f k ω = 0) (n : ℕ) : scalarTransform v f n ω = 0 := by
   simp [scalarTransform_apply, hf]
 
+/-- A scalar transform is a.e. strongly measurable if the coefficients and the process are a.e.
+strongly measurable through the terminal time. -/
+theorem aestronglyMeasurable_scalarTransform_of_coeff [TopologicalSpace E] [AddCommGroup E]
+    [IsTopologicalAddGroup E] [TopologicalSpace 𝕜] [SMul 𝕜 E] [ContinuousSMul 𝕜 E]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} {v : ℕ → Ω → 𝕜} {f : ℕ → Ω → E} {n : ℕ}
+    (hv : ∀ j ≤ n, AEStronglyMeasurable (v j) μ) (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ) :
+    AEStronglyMeasurable (scalarTransform v f n) μ := by
+  have hm : AEStronglyMeasurable (fun ω ↦ v 0 ω • f 0 ω +
+      ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω)) μ :=
+    ((hv 0 (Nat.zero_le n)).smul (hf 0 (Nat.zero_le n))).add <|
+      Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦ by
+        have hjn := Finset.mem_range.mp hj
+        exact (hv (j + 1) (by omega)).smul ((hf (j + 1) (by omega)).sub (hf j (by omega)))
+  exact hm.congr (.of_forall fun ω ↦ (scalarTransform_apply v f n ω).symm)
+
 /-- A deterministic scalar transform is a.e. strongly measurable if the process is a.e.
 strongly measurable through the terminal time. -/
 theorem aestronglyMeasurable_scalarTransform [TopologicalSpace E] [AddCommGroup E]
@@ -231,13 +256,12 @@ theorem aestronglyMeasurable_scalarTransform [TopologicalSpace E] [AddCommGroup 
     {m : MeasurableSpace Ω} {μ : Measure Ω} (c : ℕ → 𝕜) {f : ℕ → Ω → E} {n : ℕ}
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ) :
     AEStronglyMeasurable (scalarTransform (fun j _ ↦ c j) f n) μ := by
-  have hm : AEStronglyMeasurable (fun ω ↦ c 0 • f 0 ω +
-      ∑ j ∈ Finset.range n, c (j + 1) • (f (j + 1) ω - f j ω)) μ :=
-    ((hf 0 (Nat.zero_le n)).const_smul _).add <|
-      Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦ by
-        have hjn := Finset.mem_range.mp hj
-        exact ((hf (j + 1) (by omega)).sub (hf j (by omega))).const_smul _
-  exact hm.congr (.of_forall fun ω ↦ (scalarTransform_apply (fun j _ ↦ c j) f n ω).symm)
+  -- For the discrete topology on the scalars, continuity of each `c • ·` is joint continuity.
+  let _ : TopologicalSpace 𝕜 := ⊥
+  have : DiscreteTopology 𝕜 := ⟨rfl⟩
+  have : ContinuousSMul 𝕜 E :=
+    ⟨continuous_prod_of_discrete_left.2 fun c ↦ continuous_const_smul c⟩
+  exact aestronglyMeasurable_scalarTransform_of_coeff (fun _ _ ↦ aestronglyMeasurable_const) hf
 
 section Lp
 

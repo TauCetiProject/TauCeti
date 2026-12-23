@@ -9,9 +9,11 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.NumberTheory.WeilNumber.Basic
 
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # `l`-Weil numbers
@@ -48,6 +50,8 @@ characteristic `p` are `p`-Weil numbers.
 * `TauCeti.IsPrimeWeilNumber.mul`, `TauCeti.IsPrimeWeilNumber.inv`,
   `TauCeti.IsPrimeWeilNumber.zpow`: weights add under products and are negated by inverses.
 * `TauCeti.isPrimeWeilNumber_of_pow_eq_one`: roots of unity are `l`-Weil numbers of weight `0`.
+* `TauCeti.IsWeilNumber.isPrimeWeilNumber`: an algebraic integer that is a Weil `l`-number is an
+  `l`-Weil number of the same weight.
 * `TauCeti.isPrimeWeilNumber_iff_mem_unit`: in a number field, the unit condition is
   membership in the `S`-units for the primes `S` containing `l`.
 * `TauCeti.isPrimeWeilNumber_natCast`, `TauCeti.not_isPrimeWeilNumber_natCast`: `l` is an
@@ -112,11 +116,10 @@ not depend on the field containing `α`. -/
 @[simp]
 theorem isPrimeWeilNumber_map_iff {F : Type*} [FunLike F K L] [RingHomClass F K L] (f : F) :
     IsPrimeWeilNumber l w (f α) ↔ IsPrimeWeilNumber l w α := by
-  have hint (x : K) : IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
-    isIntegral_algHom_iff (f : K →+* L).toIntAlgHom (f : K →+* L).injective
   have hmul (n : ℕ) (x : K) : (l : L) ^ n * f x = f ((l : K) ^ n * x) := by
     rw [map_mul, map_pow, map_natCast]
-  simp only [isPrimeWeilNumber_iff, isWeilNumber_map_iff, ← map_inv₀, hmul, hint]
+  simp only [isPrimeWeilNumber_iff, isWeilNumber_map_iff, ← map_inv₀, hmul,
+    isIntegral_int_map_iff f (f : K →+* L).injective]
 
 namespace IsPrimeWeilNumber
 
@@ -155,6 +158,43 @@ theorem inv (h : IsPrimeWeilNumber l w α) : IsPrimeWeilNumber l (-w) α⁻¹ :=
   exact ⟨h.isWeilNumber.inv, n, hn', by simpa using hn⟩
 
 end IsPrimeWeilNumber
+
+/-- **An algebraic integer that is a Weil `l`-number is an `l`-Weil number.** For an embedding `σ`
+into `ℂ`, the number `l ^ w / σ α` is the complex conjugate of `σ α`, so it is an algebraic
+integer. Hence `α` is a unit at every finite place not above `l`. -/
+theorem IsWeilNumber.isPrimeWeilNumber (h : IsWeilNumber l w α) (hα : IsIntegral ℤ α) :
+    IsPrimeWeilNumber l w α := by
+  have hαℚ := h.isIntegral
+  -- It is enough to consider the generator of `ℚ⟮α⟯`, which embeds into `ℂ`.
+  let a := IntermediateField.AdjoinSimple.gen ℚ α
+  have ha : IntermediateField.val ℚ⟮α⟯ a = α := IntermediateField.AdjoinSimple.coe_gen ℚ α
+  rw [← ha, isWeilNumber_map_iff] at h
+  rw [← ha, isPrimeWeilNumber_map_iff]
+  have haℤ : IsIntegral ℤ a :=
+    (isIntegral_int_map_iff (IntermediateField.val ℚ⟮α⟯) Subtype.val_injective).1 (ha.symm ▸ hα)
+  have : FiniteDimensional ℚ ℚ⟮α⟯ := IntermediateField.adjoin.finiteDimensional hαℚ
+  -- `convert` identifies the two `ℚ`-algebra structures on `ℚ⟮α⟯`.
+  have : Algebra.IsAlgebraic ℚ ℚ⟮α⟯ := by
+    convert IntermediateField.isAlgebraic_adjoin_simple hαℚ
+    exact Subsingleton.elim _ _
+  let σ : ℚ⟮α⟯ →+* ℂ := (IsAlgClosed.lift : ℚ⟮α⟯ →ₐ[ℚ] ℂ)
+  have hl : (l : ℚ⟮α⟯) ≠ 0 := Nat.cast_ne_zero.2 (by have := h.one_lt; norm_cast at this; omega)
+  -- The element `l ^ w / a` is integral, because its image is the conjugate of `σ a`.
+  have hinv : IsIntegral ℤ ((l : ℚ⟮α⟯) ^ w * a⁻¹) := by
+    rw [← isIntegral_int_map_iff σ σ.injective]
+    simp only [map_mul, map_zpow₀, map_natCast, map_inv₀]
+    rw [← div_eq_mul_inv]
+    have hconj := h.conj_apply σ
+    push_cast at hconj
+    rw [← hconj]
+    exact ((isIntegral_int_map_iff σ σ.injective).2 haℤ).map (starRingEnd ℂ).toIntAlgHom
+  refine ⟨h, w.toNat, ((isIntegral_natCast l).pow _).mul haℤ, ?_⟩
+  have hpow : (l : ℚ⟮α⟯) ^ w.toNat * a⁻¹ = (l : ℚ⟮α⟯) ^ (-w).toNat * ((l : ℚ⟮α⟯) ^ w * a⁻¹) := by
+    rw [← mul_assoc, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hl]
+    congr 2
+    omega
+  rw [hpow]
+  exact ((isIntegral_natCast l).pow _).mul hinv
 
 /-- The inverse `α⁻¹` is an `l`-Weil number of weight `w` if and only if `α` is an `l`-Weil
 number of weight `-w`. -/

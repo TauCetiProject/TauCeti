@@ -44,8 +44,11 @@ transposition in order.
 
 * `RootPairing.typeAWeylGroupEquiv_ofIdx`: it sends the reflection in the simple root labelled `k`
   to the adjacent transposition `(k k+1)`.
-* `RootPairing.ncard_inversions_eq_card_typeAWeylGroupEquiv`: the number of inversions of a Weyl
-  group element is the number of inversions of its permutation.
+* `RootPairing.length_typeAWeylGroupEquiv` and
+  `RootPairing.ncard_inversions_eq_card_typeAWeylGroupEquiv`: the length of a Weyl group element,
+  its number of inversions, is the Coxeter length and the number of inversions of its permutation.
+* `RootPairing.isRightDescent_typeAWeylGroupEquiv_iff`: the marked isomorphism matches right
+  descents.
 * `RootPairing.isPos_weylGroupToPerm_iff_typeAWeylGroupEquiv`: the image of a simple root is
   positive exactly when the permutation preserves the order of the two corresponding letters.
 * `RootPairing.bruhatLE_typeAWeylGroupEquiv_iff`,
@@ -147,6 +150,14 @@ theorem typeAWeylGroupEquiv_symm_swap (k : Fin n) :
       weylGroup.ofIdx P ((e.symm k : b.support) : ι) := by
   rw [MulEquiv.symm_apply_eq, typeAWeylGroupEquiv_ofIdx, Equiv.apply_symm_apply]
 
+/-- **The marked isomorphism preserves length**: the length of a Weyl group element is the Coxeter
+length of its permutation. -/
+@[simp]
+theorem length_typeAWeylGroupEquiv (w : P.weylGroup) :
+    (permCoxeterSystem (n + 1)).length (P.typeAWeylGroupEquiv b e he w) =
+      (weylCoxeterSystem P b).length w := by
+  rw [coe_typeAWeylGroupEquiv, CoxeterSystem.length_parabolicHom]
+
 /-- **The marked isomorphism matches lengths with permutation inversions**: the number of positive
 roots made negative by a Weyl group element is the number of pairs of letters whose order its
 permutation reverses. -/
@@ -156,6 +167,17 @@ theorem ncard_inversions_eq_card_typeAWeylGroupEquiv (w : P.weylGroup) :
   rw [← permCoxeterSystem_length_eq_card_inversion, coe_typeAWeylGroupEquiv,
     CoxeterSystem.length_parabolicHom, length_weylCoxeterSystem_eq]
 
+/-- **The marked isomorphism matches right descents**: the simple root `i` is a right descent of a
+Weyl group element exactly when the transposition of the letters `e i` and `e i + 1` is a right
+descent of its permutation. -/
+theorem isRightDescent_typeAWeylGroupEquiv_iff (w : P.weylGroup) (i : b.support) :
+    (permCoxeterSystem (n + 1)).IsRightDescent (P.typeAWeylGroupEquiv b e he w) (e i) ↔
+      (weylCoxeterSystem P b).IsRightDescent w i := by
+  rw [CoxeterSystem.IsRightDescent, CoxeterSystem.IsRightDescent, coe_typeAWeylGroupEquiv,
+    ← CoxeterSystem.parabolicHom_simple (weylCoxeterSystem P b) (cs' := permCoxeterSystem (n + 1))
+      (coxeterMatrixOfBase_eq_coxeterMatrixA P b e he),
+    ← map_mul, CoxeterSystem.length_parabolicHom, CoxeterSystem.length_parabolicHom]
+
 /-- **The sign of the image of a simple root is read off the permutation**: a Weyl group element
 sends the simple root `i` to a positive root exactly when its permutation keeps the letters `e i`
 and `e i + 1` in order. -/
@@ -163,13 +185,8 @@ theorem isPos_weylGroupToPerm_iff_typeAWeylGroupEquiv (w : P.weylGroup) (i : b.s
     b.IsPos (P.weylGroupToPerm w (i : ι)) ↔
       P.typeAWeylGroupEquiv b e he w (e i).castSucc <
         P.typeAWeylGroupEquiv b e he w (e i).succ := by
-  set σ := P.typeAWeylGroupEquiv b e he w with hσ
-  have hdesc : (permCoxeterSystem (n + 1)).IsRightDescent σ (e i) ↔
-      (weylCoxeterSystem P b).IsRightDescent w i := by
-    rw [CoxeterSystem.IsRightDescent, CoxeterSystem.IsRightDescent, hσ, coe_typeAWeylGroupEquiv,
-      ← CoxeterSystem.parabolicHom_simple (weylCoxeterSystem P b) (cs' := permCoxeterSystem (n + 1))
-        (coxeterMatrixOfBase_eq_coxeterMatrixA P b e he),
-      ← map_mul, CoxeterSystem.length_parabolicHom, CoxeterSystem.length_parabolicHom]
+  have hdesc := P.isRightDescent_typeAWeylGroupEquiv_iff b e he w i
+  set σ := P.typeAWeylGroupEquiv b e he w
   rw [isRightDescent_permCoxeterSystem_iff, isRightDescent_weylCoxeterSystem_iff] at hdesc
   have hne : σ (e i).castSucc ≠ σ (e i).succ := σ.injective.ne Fin.castSucc_lt_succ.ne
   rw [← not_iff_not, ← hdesc, not_lt]

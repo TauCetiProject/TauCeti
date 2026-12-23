@@ -477,7 +477,7 @@ theorem ofEnd_blockTriangular_of_isSemisimple {a : Module.End k V} {b : Module.E
   let eC : C ≃ₗ[k] W := (Submodule.quotientEquivOfIsCompl _ C hKC).symm ≪≫ₗ
     (LinearMap.snd k V W).quotKerEquivOfSurjective LinearMap.snd_surjective
   have heC (c : C) : eC c = (c : V × W).2 := by
-    simp [eC, Submodule.quotientEquivOfIsCompl_symm_apply]
+    simp [eC, Submodule.quotientEquivOfIsCompl_symm_apply, -LinearMap.ker_snd]
   -- `(v, w) ↦ (v, 0) + c(w)`, with `c(w) ∈ C` the element of second coordinate `w`, conjugates
   -- `a ⊕ b` to `g`.
   let φ : Module.End k (V × W) :=

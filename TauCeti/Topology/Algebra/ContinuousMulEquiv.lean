@@ -10,6 +10,7 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
+public import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
 # Topological isomorphisms between type tags
@@ -35,8 +36,13 @@ upgraded to a `ContinuousMulEquiv`; it lets a universal property whose target mu
 universe be applied to a group in a smaller one.
 Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the continuous homomorphisms
 into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
+Inversion on a commutative group with continuous inversion is a topological isomorphism, which is
+`MulEquiv.inv` upgraded to a `ContinuousMulEquiv`.
 A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
 isomorphism, since its inverse is automatically continuous.
+As monoid homomorphisms, the identity topological isomorphism is the identity and a topological
+isomorphism composed with its inverse is the identity, as `MulEquiv.toMonoidHom_refl` and
+`MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies.
 
 ## Main definitions
 
@@ -69,6 +75,9 @@ isomorphism, since its inverse is automatically continuous.
   `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with `N ≃ₜ* N'` (with additive version
   `ContinuousAddEquiv.continuousAddMonoidHomCongrRightEquiv`), with its evaluation lemma
   `continuousMonoidHomCongrRightEquiv_apply_apply`.
+* `ContinuousMulEquiv.inv`: inversion `G ≃ₜ* G` on a commutative topological group (with
+  additive version `ContinuousAddEquiv.neg`), with its evaluation lemmas `inv_apply` and
+  `symm_inv`.
 * `ContinuousMulEquiv.ofBijectiveOfCompact`: a continuous bijective homomorphism from a compact
   space to a Hausdorff space, as a topological isomorphism (with additive version
   `ContinuousAddEquiv.ofBijectiveOfCompact`), with its coercion lemma `coe_ofBijectiveOfCompact`.
@@ -346,6 +355,54 @@ theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N
   (rfl)
 
 end HomCongr
+
+section ToMonoidHom
+
+variable {M N : Type*} [MulOneClass M] [MulOneClass N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- The identity topological isomorphism, as a monoid homomorphism, is the identity. This is
+`MulEquiv.toMonoidHom_refl` for `ContinuousMulEquiv`. -/
+@[to_additive (attr := simp) /-- The identity topological isomorphism, as an additive monoid
+homomorphism, is the identity. This is `AddEquiv.toAddMonoidHom_refl` for
+`ContinuousAddEquiv`. -/]
+theorem _root_.ContinuousMulEquiv.toMonoidHom_refl :
+    ((ContinuousMulEquiv.refl M : M ≃ₜ* M) : M →* M) = MonoidHom.id M := by
+  ext; simp
+
+/-- A topological isomorphism composed with its inverse, as monoid homomorphisms, is the
+identity. This is `MulEquiv.toMonoidHom_comp_toMonoidHom_symm` for `ContinuousMulEquiv`. -/
+@[to_additive (attr := simp) /-- A topological isomorphism composed with its inverse, as additive
+monoid homomorphisms, is the identity. This is `AddEquiv.toAddMonoidHom_comp_toAddMonoidHom_symm`
+for `ContinuousAddEquiv`. -/]
+theorem _root_.ContinuousMulEquiv.toMonoidHom_comp_toMonoidHom_symm (e : M ≃ₜ* N) :
+    (e : M →* N).comp (e.symm : N →* M) = MonoidHom.id N := by
+  ext; simp
+
+end ToMonoidHom
+
+section Inv
+
+variable (G : Type*) [DivisionCommMonoid G] [TopologicalSpace G] [ContinuousInv G]
+
+/-- Inversion on a commutative group with continuous inversion, as a topological isomorphism.
+This is `MulEquiv.inv` as a `ContinuousMulEquiv`. -/
+@[to_additive /-- Negation on a commutative additive group with continuous negation, as a
+topological isomorphism. This is `AddEquiv.neg` as a `ContinuousAddEquiv`. -/]
+def _root_.ContinuousMulEquiv.inv : G ≃ₜ* G where
+  toMulEquiv := MulEquiv.inv G
+  continuous_toFun := continuous_inv
+  continuous_invFun := continuous_inv
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.inv_apply (x : G) : ContinuousMulEquiv.inv G x = x⁻¹ :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.symm_inv :
+    (ContinuousMulEquiv.inv G).symm = ContinuousMulEquiv.inv G :=
+  (rfl)
+
+end Inv
 
 section OfBijective
 

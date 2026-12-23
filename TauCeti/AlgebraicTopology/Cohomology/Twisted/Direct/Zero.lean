@@ -34,7 +34,11 @@ at any one point (`TauCeti.LocalCoefficientSystem.mono_cohomology₀Eval`).
 
 The values at points are natural in the coefficient system
 (`TauCeti.LocalCoefficientSystem.cohomologyCoefficientMap_cohomology₀Eval`) and in the space
-(`TauCeti.LocalCoefficientSystem.cohomologyPullback_cohomology₀Eval`).
+(`TauCeti.LocalCoefficientSystem.cohomologyPullback_cohomology₀Eval`). Since it only sees the
+fundamental groupoid, zeroth cohomology is invariant under pullback along a map that induces an
+equivalence of fundamental groupoids
+(`TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_zero`), such as a weak homotopy
+equivalence; in positive degrees this needs the whole singular complex.
 
 For the local system `b ↦ H^q(p⁻¹(b); M)` of fibre cohomology of a Serre fibration `p : E → B`
 (`TauCeti.TopCat.serreFiberCohomologyLocalSystem`), this describes `H⁰(B; H^q(F; M))`, the
@@ -57,6 +61,8 @@ Serre spectral sequence, as the families of fibre classes that are invariant und
 * `TauCeti.LocalCoefficientSystem.cohomology₀_hom_ext`: a class is determined by its values.
 * `TauCeti.LocalCoefficientSystem.isLimitCohomology₀Cone`: zeroth cohomology is the limit of the
   local system.
+* `TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_zero`: zeroth cohomology is invariant
+  under maps inducing equivalences of fundamental groupoids, such as weak homotopy equivalences.
 
 ## References
 
@@ -292,5 +298,22 @@ instance mono_cohomology₀Eval [PathConnectedSpace X] (x : X) : Mono (cohomolog
 /-- The zeroth cohomology of the empty space vanishes. -/
 lemma isZero_cohomology_zero_of_isEmpty [IsEmpty X] : IsZero (cohomology L 0) :=
   (IsZero.iff_id_eq_zero _).2 (cohomology₀_hom_ext L fun x ↦ isEmptyElim x)
+
+/-- **Zeroth cohomology is invariant under equivalences of fundamental groupoids.** If a continuous
+map `f : Y ⟶ X` induces an equivalence of fundamental groupoids, as a weak homotopy equivalence
+does (`ContinuousMap.IsWeakHomotopyEquivalence.isEquivalence_fundamentalGroupoidMap`), then pulling
+back along `f` is an isomorphism `H⁰(X; L) ≅ H⁰(Y; f^* L)`: the flat sections of `L` are the flat
+sections of its pullback. -/
+theorem isIso_cohomologyPullback_zero {Y : TopCat.{v}} (f : Y ⟶ X)
+    [(FundamentalGroupoid.map f.hom).IsEquivalence] : IsIso (cohomologyPullback f L 0) := by
+  -- Both sides are limits: `H⁰(Y; f^* L)` of `f^* L`, and `H⁰(X; L)` of `L` read along the
+  -- equivalence. Pullback is a morphism between these limit cones.
+  let φ : (cohomology₀Cone L).whisker (FundamentalGroupoid.map f.hom) ⟶
+      cohomology₀Cone ((pullback f.hom).obj L) :=
+    { hom := cohomologyPullback f L 0
+      w y := cohomologyPullback_cohomology₀Eval L f y.as }
+  have : IsIso φ := ((isLimitCohomology₀Cone L).whiskerEquivalence
+    (FundamentalGroupoid.map f.hom).asEquivalence).hom_isIso (isLimitCohomology₀Cone _) φ
+  exact (Cone.forget _).map_isIso φ
 
 end TauCeti.LocalCoefficientSystem

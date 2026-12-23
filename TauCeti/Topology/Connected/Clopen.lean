@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Connected.Clopen
+
+/-!
+# Relatively clopen subsets of a preconnected set
+
+A preconnected set `s` lies in a closed set `t` that it meets, as soon as `t` contains all points
+of `s` near each point of `s ∩ t` (`IsPreconnected.subset_of_mem_nhdsWithin`): then `s ∩ t` is
+open and closed in `s`. Applied to the connected component of a point in a set `s`
+(`IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin`), this turns a property that propagates to
+nearby points of `s` into one that holds on the whole component.
+
+This is the form in which the frontier condition of a decomposition is globalized: if the closure
+of a piece contains every point of another piece near each of their common points, then a
+connected component of the second piece meeting that closure lies in it.
+
+The points of a set `v` in a set `u` form a clopen subset of `v` as soon as the frontier of `u`
+misses `v` (`TauCeti.isClopen_preimage_val_of_disjoint_frontier`), with no openness assumption on
+`u`, unlike Mathlib's `isClopen_preimage_val`.
+-/
+
+public section
+
+open Set Topology
+
+variable {α : Type*} [TopologicalSpace α] {s t : Set α}
+
+/-- A preconnected set `s` meeting a closed set `t` lies in `t` if, at each point of `s ∩ t`, the
+set `t` contains all nearby points of `s`. -/
+theorem IsPreconnected.subset_of_mem_nhdsWithin (hs : IsPreconnected s) (ht : IsClosed t)
+    (h : ∀ x ∈ s ∩ t, t ∈ 𝓝[s] x) (hst : (s ∩ t).Nonempty) : s ⊆ t := by
+  obtain ⟨x, hxs, hxt⟩ := hst
+  -- Membership in `t` propagates along `s`: near a point of `s ∩ t` the set `s` stays in `t`, and
+  -- near a point of `s \ t` it stays outside the closed set `t`.
+  refine fun y hy ↦ hs.induction₂' (fun a b ↦ a ∈ t → b ∈ t) (fun a ha ↦ ?_)
+    (fun _ _ _ _ _ _ h₁ h₂ h ↦ h₂ (h₁ h)) hxs hy hxt
+  by_cases hat : a ∈ t
+  · filter_upwards [h a ⟨ha, hat⟩] with b hb using ⟨fun _ ↦ hb, fun _ ↦ hat⟩
+  · filter_upwards [nhdsWithin_le_nhds (ht.isOpen_compl.mem_nhds hat)] with b hb
+      using ⟨fun h ↦ absurd h hat, fun h ↦ absurd h hb⟩
+
+/-- The connected component of a point `x ∈ t` in a set `s` lies in a closed set `t` if, at each
+point of `s ∩ t`, the set `t` contains all nearby points of `s`. -/
+theorem IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : IsClosed t)
+    (h : ∀ y ∈ s ∩ t, t ∈ 𝓝[s] y) (hx : x ∈ t) : connectedComponentIn s x ⊆ t := by
+  by_cases hxs : x ∈ s
+  · refine (isPreconnected_connectedComponentIn).subset_of_mem_nhdsWithin ht
+      (fun y hy ↦ ?_) ⟨x, mem_connectedComponentIn hxs, hx⟩
+    exact nhdsWithin_mono y (connectedComponentIn_subset s x) (h y ⟨connectedComponentIn_subset
+      s x hy.1, hy.2⟩)
+  · rw [connectedComponentIn_eq_empty hxs]
+    exact empty_subset t
+
+namespace TauCeti
+
+open Set.Notation in
+/-- When the frontier of `u` misses `v`, the points of `v` in `u` are those in the interior of `u`,
+so they form a clopen subset of `v`. This is `isClopen_preimage_val` without the assumption that
+`u` is open. -/
+theorem isClopen_preimage_val_of_disjoint_frontier {u v : Set α} (h : Disjoint (frontier u) v) :
+    IsClopen (v ↓∩ u) := by
+  have hu : v ↓∩ u = v ↓∩ interior u := by
+    ext x
+    refine ⟨fun hx ↦ ?_, fun hx ↦ interior_subset (s := u) hx⟩
+    by_contra hx'
+    exact h.notMem_of_mem_right x.property ⟨subset_closure hx, hx'⟩
+  rw [hu]
+  exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
+
+end TauCeti

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.FieldTheory.Place.Basic
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
+import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Data.Nat.PrimeFin
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 /-!
 # Places of the rational numbers
@@ -61,9 +63,7 @@ theorem isArchimedean_realPlace : realPlace.IsArchimedean :=
 @[simp]
 theorem not_isArchimedean_padicPlace (p : ℕ) [Fact p.Prime] :
     ¬ (padicPlace p).IsArchimedean :=
-  isArchimedean_mk_iff.not.2 <| not_not.2 <|
-    AbsoluteValue.isNonarchimedean_of_forall_natCast_le_one fun n ↦ by
-      exact_mod_cast padic_le_one p n
+  isArchimedean_mk_iff.not.2 <| not_not.2 <| isNonarchimedean_padic p
 
 @[simp]
 theorem realPlace_ne_padicPlace (p : ℕ) [Fact p.Prime] : realPlace ≠ padicPlace p :=

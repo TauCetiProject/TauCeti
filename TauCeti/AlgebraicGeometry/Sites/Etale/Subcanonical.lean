@@ -32,6 +32,7 @@ an effective epimorphism (`AlgebraicGeometry.Scheme.Etale.effectiveEpi_of_surjec
 * `AlgebraicGeometry.Scheme.etaleTopology.Subcanonical`: the big étale topology is subcanonical.
 * `(AlgebraicGeometry.Scheme.Etale.forget S).IsContinuous`: the forgetful functor from the small
   étale site of `S` to `Over S` is continuous.
+* `(AlgebraicGeometry.Scheme.Etale.forget S).IsCocontinuous`: it is also cocontinuous.
 * `(AlgebraicGeometry.Scheme.smallEtaleTopology S).Subcanonical`: the small étale topology is
   subcanonical.
 * `AlgebraicGeometry.Scheme.Etale.effectiveEpi_of_surjective`: surjective morphisms in `S.Etale`
@@ -71,6 +72,18 @@ instance (S : Scheme.{u}) :
     MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   exact @Functor.coverPreserving_restrictedTopology _ _ _ _ (Etale.forget S) _
     (locallyCoverDense_of_le (P := @Etale) (Q := @Etale) S le_rfl) _ _
+
+/-- The forgetful functor from schemes étale over `S` to schemes over `S` is cocontinuous for the
+small étale topology and the étale topology localized at `S`: the small étale topology is the
+topology induced along it. -/
+instance (S : Scheme.{u}) :
+    (Etale.forget S).IsCocontinuous (smallEtaleTopology S) (etaleTopology.over S) := by
+  have : MorphismProperty.IsStableUnderComposition (@Etale : MorphismProperty Scheme.{u}) :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  -- As for continuity, instance search does not unify `@Etale` with the bound variables of the
+  -- generic instances, so the local cover density is passed explicitly.
+  exact @Functor.instIsCocontinuousRestrictedTopology _ _ _ _ (Etale.forget S) _
+    (locallyCoverDense_of_le (P := @Etale) (Q := @Etale) S le_rfl)
 
 /-- Representable presheaves on the small étale site of a scheme are sheaves. -/
 instance (S : Scheme.{u}) : (smallEtaleTopology S).Subcanonical :=

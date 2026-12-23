@@ -164,6 +164,11 @@ noncomputable def completion (e : E ≃SL[σ] F) : Completion E ≃SL[σ] Comple
 theorem completion_apply_coe (e : E ≃SL[σ] F) (x : E) : e.completion x = e x :=
   e.toContinuousLinearMap.completion_apply_coe x
 
+/-- The completed equivalence has the same underlying function as the completed linear map. -/
+theorem coe_completion (e : E ≃SL[σ] F) :
+    (e.completion : Completion E → Completion F) = e.toContinuousLinearMap.completion := by
+  rfl
+
 /-- Completing an equivalence commutes with taking its inverse. -/
 @[simp]
 theorem completion_symm (e : E ≃SL[σ] F) : e.completion.symm = e.symm.completion := by

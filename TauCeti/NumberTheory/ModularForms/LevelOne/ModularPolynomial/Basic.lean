@@ -307,7 +307,7 @@ theorem map_aeval_j_modularPolynomial (τ : ℍ) :
   ext k
   rw [coeff_map, RingHom.coe_coe, modularPolynomial, finsetSum_coeff]
   simp only [coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hk
   · exact (exists_int_poly_aeval_j_eq_coeff_cyclicIsogenyPolynomial n k).choose_spec τ
   · rw [map_zero, eq_comm]
@@ -344,19 +344,17 @@ theorem eq_modularPolynomial_of_map_aeval_j_eq {Φ : ℤ[X][Y]}
 theorem modularPolynomial_one : modularPolynomial 1 = Y - C X := by
   symm
   refine eq_modularPolynomial_of_map_aeval_j_eq fun τ ↦ ?_
-  let I₁ : FixedDetMatrix (Fin 2) ℤ ((1 : ℕ) : ℤ) := ⟨!![1, 0; 0, 1], by simp⟩
-  have hI₁_reps : I₁ ∈ reps ((1 : ℕ) : ℤ) :=
-    ⟨by simp [I₁], by simp [I₁], by simp [I₁], by simp [I₁]⟩
+  let I₁ : FixedDetMatrix (Fin 2) ℤ ((1 : ℕ) : ℤ) := FixedDetMatrix.diagonal 1 1 (one_mul _)
+  have hI₁ : I₁ ∈ primitiveReps ((1 : ℕ) : ℤ) :=
+    diagonal_mem_primitiveReps one_pos one_ne_zero isCoprime_one_left _
+  have hI₁_reps : I₁ ∈ reps ((1 : ℕ) : ℤ) := (mem_primitiveReps.1 hI₁).1
   have hreps : primitiveReps ((1 : ℕ) : ℤ) = {I₁} := by
     ext A
     simp only [Finset.mem_singleton]
-    refine ⟨fun hA ↦ ?_, fun h ↦ ?_⟩
-    · obtain ⟨⟨h10, h00, -, h11⟩, -⟩ := mem_primitiveReps.1 hA
-      exact (reps_one_id A h10 h00 h11).trans
-        (by ext i j; fin_cases i <;> fin_cases j <;> simp [I₁])
-    · subst h
-      exact mem_primitiveReps.2 ⟨hI₁_reps,
-        isPrimitive_def.2 ⟨(entryAddMonoidHom ℤ 0 0).toIntLinearMap, by simp [I₁]⟩⟩
+    refine ⟨fun hA ↦ ?_, fun h ↦ h ▸ hI₁⟩
+    obtain ⟨⟨h10, h00, -, h11⟩, -⟩ := mem_primitiveReps.1 hA
+    exact (reps_one_id A h10 h00 h11).trans
+      (by ext i j; fin_cases i <;> fin_cases j <;> simp [I₁])
   have hsmul : toGLReal (NeZero.ne ((1 : ℕ) : ℤ)) I₁ • τ = τ := by
     rw [toGLReal_smul_eq_vadd_smul one_pos hI₁_reps]
     apply UpperHalfPlane.ext

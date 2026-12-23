@@ -506,4 +506,11 @@ theorem interiorFundamentalGroupoidEquivalence_functor :
       FundamentalGroupoid.map (ContinuousMap.subtypeVal (I.interior M)) :=
   (rfl)
 
+/-- The functor of the interior equivalence sends an interior point to itself, as a point of
+`M`. -/
+theorem interiorFundamentalGroupoidEquivalence_functor_obj_mk (x : I.interior M) :
+    (I.interiorFundamentalGroupoidEquivalence M).functor.obj (FundamentalGroupoid.mk x) =
+      FundamentalGroupoid.mk (x : M) :=
+  (rfl)
+
 end ModelWithCorners
