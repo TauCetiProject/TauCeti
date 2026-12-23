@@ -17,7 +17,8 @@ integer lattice for each nonzero integer `d`. Its dual consists exactly of vecto
 whose coordinates become integral after multiplication by `d`. In particular the
 principal plane is self-dual (`SymplecticOLattice.dual_plane_one`). This also supplies
 nonprincipal examples without requiring the integral pairing to be perfect: the plane of
-weight `d` has rank two, polarization type `(|d|)` and dual index `d²`.
+weight `d` has rank two, polarization type `(|d|)` and dual index `d²`, and its pairing vanishes
+after base change to a ring in which `d = 0` (`SymplecticOLattice.baseChange_plane_eq_zero`).
 -/
 
 public section
@@ -78,6 +79,31 @@ theorem pairing_plane (d : ℤ) (hd : d ≠ 0) : (plane d hd).pairing = planePai
 theorem mem_plane {d : ℤ} {hd : d ≠ 0} {x : ℚ × ℚ} :
     x ∈ (plane d hd).toSubmodule ↔ x.1 ∈ (1 : Submodule ℤ ℚ) ∧
       x.2 ∈ (1 : Submodule ℤ ℚ) := Iff.rfl
+
+/-- The integral pairing of the plane of weight `d` takes values divisible by `d`. -/
+theorem dvd_integralPairing_plane {d : ℤ} (hd : d ≠ 0) (x y : (plane d hd).lattice) :
+    d ∣ (plane d hd).integralPairing x y := by
+  obtain ⟨h₁, h₂⟩ := mem_plane.mp ((plane d hd).mem_lattice.mp x.property)
+  obtain ⟨h₃, h₄⟩ := mem_plane.mp ((plane d hd).mem_lattice.mp y.property)
+  obtain ⟨a, ha⟩ := Submodule.mem_one.mp h₁
+  obtain ⟨b, hb⟩ := Submodule.mem_one.mp h₂
+  obtain ⟨c, hc⟩ := Submodule.mem_one.mp h₃
+  obtain ⟨e, he⟩ := Submodule.mem_one.mp h₄
+  refine ⟨a * e - b * c, Int.cast_injective (α := ℚ) ?_⟩
+  simp [← ha, ← hb, ← hc, ← he]
+
+/-- The pairing of the plane of weight `d` vanishes over a ring in which `d = 0`. -/
+theorem baseChange_plane_eq_zero {R : Type*} [CommRing R] {d : ℤ} (hd : d ≠ 0) (hR : (d : R) = 0) :
+    (plane d hd).baseChange R = 0 := by
+  refine LinearMap.ext₂ fun x y ↦ ?_
+  induction x with
+  | add x x' hx hx' => simp [hx, hx']
+  | tmul r x =>
+    induction y with
+    | add y y' hy hy' => simp [hy, hy']
+    | tmul s y =>
+      obtain ⟨k, hk⟩ := dvd_integralPairing_plane hd x y
+      simp [hk, hR]
 
 /-- In the dual plane, multiplying either coordinate by the weight gives an integer. -/
 @[simp]

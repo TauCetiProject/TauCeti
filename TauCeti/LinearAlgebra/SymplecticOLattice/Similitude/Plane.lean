@@ -184,28 +184,6 @@ end PlaneOne
 
 /-! ### The multiplier over a nonflat ring -/
 
-/-- The pairing of `plane d` vanishes over a ring in which `d = 0`. -/
-theorem baseChange_plane_eq_zero {R : Type*} [CommRing R] {d : ℤ} (hd : d ≠ 0) (hR : (d : R) = 0) :
-    (plane d hd).baseChange R = 0 := by
-  have hdvd (x y : (plane d hd).lattice) : d ∣ (plane d hd).integralPairing x y := by
-    obtain ⟨h₁, h₂⟩ := mem_plane.mp ((plane d hd).mem_lattice.mp x.property)
-    obtain ⟨h₃, h₄⟩ := mem_plane.mp ((plane d hd).mem_lattice.mp y.property)
-    obtain ⟨a, ha⟩ := Submodule.mem_one.mp h₁
-    obtain ⟨b, hb⟩ := Submodule.mem_one.mp h₂
-    obtain ⟨c, hc⟩ := Submodule.mem_one.mp h₃
-    obtain ⟨e, he⟩ := Submodule.mem_one.mp h₄
-    refine ⟨a * e - b * c, Int.cast_injective (α := ℚ) ?_⟩
-    simp [← ha, ← hb, ← hc, ← he]
-  refine LinearMap.ext₂ fun x y ↦ ?_
-  induction x with
-  | add x x' hx hx' => simp [hx, hx']
-  | tmul r x =>
-    induction y with
-    | add y y' hy hy' => simp [hy, hy']
-    | tmul s y =>
-      obtain ⟨k, hk⟩ := hdvd x y
-      simp [hk, hR]
-
 /-- **Over a ring in which `d = 0`, every unit is a multiplier of every automorphism of
 `plane d`.** -/
 theorem similitudePoints_plane_eq_top {R : Type*} [CommRing R] {d : ℤ} (hd : d ≠ 0)
