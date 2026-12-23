@@ -52,8 +52,6 @@ initial value `(1, 0)`, and its second column `(B, D)` the Dirichlet solution, w
   `t ↦ M_q(t, z) v` for every initial value `v` when `q` is locally integrable on `[0, ∞)`.
   In particular, each column solves the system
   (`MeasureTheory.LocallyIntegrableOn.isDiracSolution_diracFundamentalMatrix_col`).
-* `TauCeti.IsDiracSolution.congr` says that any function agreeing with a solution on
-  `[0, ∞)` is also a solution.
 * `TauCeti.IsDiracSolution.eq_diracFundamentalMatrix_mulVec`: every solution is of this form, so
   two solutions with the same initial value agree on `[0, ∞)` (`TauCeti.IsDiracSolution.eqOn`);
   the same holds between `0` and any `t`, of either sign
@@ -61,7 +59,8 @@ initial value `(1, 0)`, and its second column `(B, D)` the Dirichlet solution, w
 * `TauCeti.differentiable_diracFundamentalMatrix_apply`: the entries `A, B, C, D` of `M_q(t, ·)`
   are entire functions of the spectral parameter. For `t ≥ 0` and `q` integrable on `[0, t]`,
   the same holds for any solution family whose initial data are entire in the spectral parameter
-  (`TauCeti.differentiable_of_isDiracSolution`).
+  (`TauCeti.differentiable_of_isDiracSolution`), and likewise for differentiability on a set
+  of spectral parameters (`TauCeti.differentiableOn_of_isDiracSolution`).
 * `TauCeti.det_diracFundamentalMatrix`: `det M_q(t, z) = 1`, by Liouville's formula, since the
   coefficient is trace-free (`TauCeti.trace_diracCoeff`), so a column of `M_q(t, z)` never
   vanishes (`TauCeti.norm_sq_add_norm_sq_diracFundamentalMatrix_pos`) and, for `t > 0`, its
@@ -148,15 +147,6 @@ theorem IsDiracSolution.continuousOn {X : ℝ → Fin 2 → ℂ} (hX : IsDiracSo
 theorem IsDiracSolution.eq_add_integral {X : ℝ → Fin 2 → ℂ} (hX : IsDiracSolution q z X)
     (ht : 0 ≤ t) : X t = X 0 + ∫ s in (0 : ℝ)..t, diracCoeff q z s *ᵥ X s :=
   (isDiracSolution_iff.1 hX).2 t ht
-
-/-- Changing a solution at negative times preserves the Dirac equation on `[0, ∞)`. -/
-theorem IsDiracSolution.congr {X Y : ℝ → Fin 2 → ℂ} (hX : IsDiracSolution q z X)
-    (h : EqOn Y X (Ici 0)) : IsDiracSolution q z Y := by
-  refine isDiracSolution_iff.mpr ⟨hX.continuousOn.congr h, fun t ht ↦ ?_⟩
-  rw [h (mem_Ici.mpr ht), h self_mem_Ici, hX.eq_add_integral ht]
-  refine congrArg (X 0 + ·) (intervalIntegral.integral_congr fun s hs ↦ ?_)
-  rw [uIcc_of_le ht] at hs
-  rw [h (Icc_subset_Ici_self hs)]
 
 /-- The generator `-Ω = [[0, -1], [1, 0]]` multiplying the spectral parameter. -/
 private noncomputable def diracGen : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) :=
@@ -380,17 +370,25 @@ theorem differentiable_diracFundamentalMatrix_apply (hq : IntegrableOn q (uIcc 0
   exact (EuclideanSpace.proj (𝕜 := ℂ) i).differentiable.comp
     (hd.clm_apply (differentiable_const _))
 
+/-- If the initial data of a family of Dirac solutions indexed by `z ∈ U` are differentiable in `z`
+on `U`, so is the solution at each `t ≥ 0` for which the potential is integrable on `[0, t]`. -/
+theorem differentiableOn_of_isDiracSolution {X : ℝ → ℂ → Fin 2 → ℂ} {U : Set ℂ}
+    (hX : ∀ z ∈ U, IsDiracSolution q z fun r ↦ X r z) (h₀ : DifferentiableOn ℂ (X 0) U)
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) : DifferentiableOn ℂ (X t) U := by
+  refine DifferentiableOn.congr (fun z hz ↦ ?_) fun z hz ↦
+    (hX z hz).eq_diracFundamentalMatrix_mulVec hq ht
+  rw [← uIcc_of_le ht] at hq
+  exact differentiableWithinAt_mulVec
+    (fun i j ↦ (differentiable_diracFundamentalMatrix_apply hq i j z).differentiableWithinAt)
+    (h₀ z hz)
+
 /-- If the initial data of a family of Dirac solutions are entire in `z`, so is the solution
 at each `t ≥ 0` for which the potential is integrable on `[0, t]`. -/
 theorem differentiable_of_isDiracSolution {X : ℝ → ℂ → Fin 2 → ℂ}
     (hX : ∀ z, IsDiracSolution q z fun r ↦ X r z) (h₀ : Differentiable ℂ (X 0))
-    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) : Differentiable ℂ (X t) := by
-  have h : X t = fun z ↦ diracFundamentalMatrix q t z *ᵥ X 0 z :=
-    funext fun z ↦ (hX z).eq_diracFundamentalMatrix_mulVec hq ht
-  rw [h]
-  rw [← uIcc_of_le ht] at hq
-  exact fun z ↦ differentiableAt_mulVec
-    (fun i j ↦ differentiable_diracFundamentalMatrix_apply hq i j z) (h₀ z)
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) : Differentiable ℂ (X t) :=
+  differentiableOn_univ.1
+    (differentiableOn_of_isDiracSolution (fun z _ ↦ hX z) h₀.differentiableOn hq ht)
 
 /-- **Liouville's formula for the Dirac system.** The coefficient is trace-free, so
 `det M_q(t, z) = 1` whenever `q` is integrable between `0` and `t`. -/
