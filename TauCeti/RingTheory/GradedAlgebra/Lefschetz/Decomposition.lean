@@ -87,9 +87,10 @@ theorem isInternal_map_primitive_powMul (ht : primitive ℓ r 0 = ⊤) (hn : n �
       (finCongr (show min n (r - n) + 1 = n + 1 by omega)) using 2 with i
     simp [summand_def]
   · obtain ⟨q, rfl⟩ : ∃ q, n = r - q := ⟨r - n, by omega⟩
-    exact (isInternal_map_primitive_powMul_sub ht (by omega)
+    convert (isInternal_map_primitive_powMul_sub ht (by omega)
       fun p hp ↦ hl p (by omega) (by omega)).comp_equiv
-      (finCongr (show min (r - q) (r - (r - q)) + 1 = q + 1 by omega))
+      (finCongr (show min (r - q) (r - (r - q)) + 1 = q + 1 by omega)) using 2 with i
+    simp
 
 variable {ι : ℕ → Type*}
 
