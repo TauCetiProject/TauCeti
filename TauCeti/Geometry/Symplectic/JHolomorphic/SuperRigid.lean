@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ChernNumber
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.FirstChernClass
 public import TauCeti.Geometry.Manifold.MFDeriv.InjectivePoint
-import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
@@ -129,7 +129,7 @@ theorem exists_apply_ne (h : IsSuperRigid G J u) : ∃ x₁ x₂, u x₁ ≠ u x
 /-- The normal operator of a super-rigid curve itself has trivial kernel: the case `φ = id`. -/
 theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u) :
     generalizedNormalKernel h.isPseudoholomorphic h.exists_apply_ne = ⊥ := by
-  have := infinite_of_nontrivial_model (E := ℂ) (X := S)
+  have := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := S)
   let φ : FiniteHolomorphicMap S S :=
     (Diffeomorph.refl 𝓘(ℂ) S ∞).toFiniteHolomorphicMap (by simp)
   have hφ : ⇑φ = id := Diffeomorph.coe_toFiniteHolomorphicMap _ _
@@ -145,7 +145,7 @@ theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u) :
 theorem comp_diffeomorph (h : IsSuperRigid G J u) (ψ : T ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S) :
     IsSuperRigid G J
       (u.comp (realContMDiffMap ψ (ψ.contMDiff.mdifferentiable (by simp)))) := by
-  have := infinite_of_nontrivial_model (E := ℂ) (X := T)
+  have := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := T)
   have hψ := ψ.contMDiff.mdifferentiable (by simp)
   let Ψ : T ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S := ψ.restrictScalarsSelf ℝ
   have hΨ : ⇑(u.comp (realContMDiffMap ψ hψ)) = u ∘ Ψ := funext fun x ↦ by
