@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Invertible matrices over subalgebras
@@ -51,6 +51,14 @@ endomorphisms of algebras over finite fields, including the zero ring.
 * `Matrix.GeneralLinearGroup.range_map_val_equalizer`: the image of the general linear group over
   the equalizer subalgebra is the fixed subgroup of the entrywise endomorphism. A commutative ring
   base ensures that subalgebras carry the ring structure used by the entrywise map.
+* `RingHom.fixedSubgroup_map_eq_range_map`: the fixed subgroup of an entrywise
+  ring endomorphism is the image of `GL n R` when `R` maps injectively onto its fixed elements.
+* `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map`: when the elements of `S` fixed by `σ : G` are
+  exactly those of a subring `R`, the fixed subgroup of `glMapMulAut n S G σ` is the image of
+  `GL n R`.
+* `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when the elements of `S` fixed by `σ : G` are exactly
+  those of a subring `R`, the identification of `GL n R` with the fixed subgroup of
+  `glMapMulAut n S G σ`.
 -/
 
 public section
@@ -188,6 +196,29 @@ theorem forall_map_subtype_mulVec_mem_iff {S : Subring A} (V : Matrix.GeneralLin
 
 end Subring
 
+section FixedSubgroup
+
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+/-- **The invertible matrices fixed by an entrywise ring endomorphism.** If the elements of `S`
+fixed by `φ` are exactly those in the image of an injective ring homomorphism `f : R →+* S`, then
+the fixed subgroup of the entrywise action of `φ` on `GL_n(S)` is the image of `GL_n(R)`. -/
+theorem _root_.RingHom.fixedSubgroup_map_eq_range_map (f : R →+* S)
+    (hf : Function.Injective f) (φ : S →+* S)
+    (h : Set.range f = Function.fixedPoints φ) :
+    fixedSubgroup (Matrix.GeneralLinearGroup.map (n := ι) φ) =
+      (Matrix.GeneralLinearGroup.map (n := ι) f).range := by
+  have hentry (g : Matrix.GeneralLinearGroup ι S) (hg : Matrix.GeneralLinearGroup.map φ g = g)
+      (i j : ι) : (g : Matrix ι ι S) i j ∈ f.range :=
+    h.ge (by simpa [Function.IsFixedPt] using congr($hg i j))
+  ext g
+  rw [mem_fixedSubgroup, mem_range_map_iff_of_injective hf]
+  refine ⟨fun hg ↦ ⟨hentry g hg, hentry g⁻¹ (by rw [map_inv, hg])⟩, fun hg ↦ ?_⟩
+  ext i j
+  simpa [Function.IsFixedPt] using h.le (hg.1 i j)
+
+end FixedSubgroup
+
 section Equalizer
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
@@ -218,13 +249,48 @@ theorem range_map_val_equalizer (φ : A →ₐ[R] A) :
     (Matrix.GeneralLinearGroup.map (n := ι)
         ((AlgHom.equalizer φ (AlgHom.id R A)).val :
           ↥(AlgHom.equalizer φ (AlgHom.id R A)) →+* A)).range =
-      fixedSubgroup (Matrix.GeneralLinearGroup.map (n := ι) (φ : A →+* A)) := by
-  ext g
-  simp only [MonoidHom.mem_range]
-  rw [mem_range_map_val_iff, mem_fixedSubgroup, map_eq_self_iff_mem_equalizer]
-  refine ⟨fun h => h.1, fun h => ⟨h, (map_eq_self_iff_mem_equalizer φ g⁻¹).mp ?_⟩⟩
-  rw [map_inv, (map_eq_self_iff_mem_equalizer φ g).mpr h]
+      fixedSubgroup (Matrix.GeneralLinearGroup.map (n := ι) (φ : A →+* A)) :=
+  (RingHom.fixedSubgroup_map_eq_range_map _ Subtype.val_injective _ (Set.ext fun x ↦ by
+    simp [Function.IsFixedPt])).symm
 
 end Subalgebra
 
 end Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+open Matrix
+
+variable {n G : Type*} [Fintype n] [DecidableEq n] [Group G]
+
+/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the fixed
+subgroup of `glMapMulAut n S G σ` is the range of scalar extension `GL n R → GL n S`. -/
+theorem fixedSubgroup_glMapMulAut_eq_range_map {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
+    fixedSubgroup (glMapMulAut n S G σ).toMonoidHom =
+      (GeneralLinearGroup.map (n := n) (algebraMap R S)).range := by
+  rw [MulEquiv.toMonoidHom_eq_coe, toMonoidHom_glMapMulAut]
+  exact RingHom.fixedSubgroup_map_eq_range_map _
+    (FaithfulSMul.algebraMap_injective R S) _ hσ
+
+/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the map
+`GL n R → GL n S` identifies `GL n R` with the fixed subgroup of `glMapMulAut n S G σ`. -/
+noncomputable def fixedSubgroupGlMapMulAutEquiv {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
+    GL n R ≃* fixedSubgroup (glMapMulAut n S G σ : GL n S →* GL n S) :=
+  (MonoidHom.ofInjective
+      (GeneralLinearGroup.map_injective (FaithfulSMul.algebraMap_injective R S))).trans
+    (MulEquiv.subgroupCongr (fixedSubgroup_glMapMulAut_eq_range_map hσ).symm)
+
+/-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n R`. -/
+@[simp]
+theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) (g : GL n R) :
+    ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n S)) = g.map (algebraMap R S) := by
+  rw [fixedSubgroupGlMapMulAutEquiv, MulEquiv.trans_apply]
+  exact (MulEquiv.subgroupCongr_apply _ _).trans (MonoidHom.ofInjective_apply _)
+
+end TauCeti
