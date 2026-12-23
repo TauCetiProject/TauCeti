@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Additive
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.InvariantDivisibility
 import TauCeti.Algebra.Polynomial.Cubic.TripleRoot
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.QuadraticDoubleRoot
@@ -185,18 +186,9 @@ theorem exists_variableChange_pow_dvd_a₃_a₆ [PerfectField (ResidueField R)]
   have key (x : R) : x ∈ maximalIdeal R ↔ ϖ ∣ x := by
     rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
   -- `b₆ = a₃² + 4 a₆` gives `ϖ² ∣ a₃`; write `a₃ = ϖ² α` and `a₆ = ϖ⁴ β`.
+  obtain ⟨α, hα⟩ : ϖ ^ 2 ∣ W.a₃ := W.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆ (m := 2) h₆
+    ((pow_dvd_pow ϖ (show 4 ≤ 5 by norm_num)).trans hb₆)
   obtain ⟨β, hβ⟩ := h₆
-  have h₃ : ϖ ^ 4 ∣ W.a₃ ^ 2 := by
-    have : W.a₃ ^ 2 = W.b₆ - 4 * W.a₆ := by rw [b₆]; ring
-    rw [this]
-    exact dvd_sub ((pow_dvd_pow ϖ (show 4 ≤ 5 by norm_num)).trans hb₆)
-      (by rw [hβ]; exact ⟨4 * β, by ring⟩)
-  obtain ⟨c, hc⟩ := hp.dvd_of_dvd_pow ((dvd_pow_self ϖ four_ne_zero).trans h₃)
-  rw [hc, mul_pow, show ϖ ^ 4 = ϖ ^ 2 * ϖ ^ 2 by ring,
-    mul_dvd_mul_iff_left (pow_ne_zero 2 hp.ne_zero)] at h₃
-  obtain ⟨α, hα⟩ : ϖ ^ 2 ∣ W.a₃ := by
-    rw [hc, sq ϖ]
-    exact mul_dvd_mul_left ϖ (hp.dvd_of_dvd_pow ((dvd_pow_self ϖ two_ne_zero).trans h₃))
   -- `ϖ ∣ α² + 4 β = b₆ / ϖ⁴`, so `t = ϖ² τ` completes the square modulo `ϖ⁵`.
   have hαβ : ϖ ∣ α ^ 2 + 4 * β := by
     have h : ϖ ^ 4 * ϖ ∣ ϖ ^ 4 * (α ^ 2 + 4 * β) := by

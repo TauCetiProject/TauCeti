@@ -211,14 +211,6 @@ theorem AlgorithmicModifiedSzpiroConjecture.algorithmicSzpiroConjecture
 
 open UniqueFactorizationMonoid
 
-/-- If every prime divisor of `D` divides `N ≠ 0`, then `D ≠ 0`, since `0` has infinitely many prime
-divisors. -/
-private theorem ne_zero_of_forall_prime_dvd {D N : ℕ} (hN : N ≠ 0)
-    (h : ∀ p, p.Prime → p ∣ D → p ∣ N) : D ≠ 0 := by
-  rintro rfl
-  obtain ⟨p, hpN, hp⟩ := Nat.exists_infinite_primes (N + 1)
-  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (h p hp (dvd_zero p))).not_gt hpN
-
 /-- A prime `p ≥ 5` dividing `6 x y z` divides `x`, `y` or `z`. -/
 private theorem dvd_or_dvd_or_dvd_of_dvd_six_mul {p x y z : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
     (h : p ∣ 6 * x * y * z) : p ∣ x ∨ p ∣ y ∨ p ∣ z := by
@@ -238,7 +230,7 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ}
   rcases eq_or_ne (x₄ * x₆ * N) 0 with h0 | h0
   · simp [h0]
   obtain ⟨⟨h₄, h₆⟩, hN⟩ := (mul_ne_zero_iff.1 h0).imp_left mul_ne_zero_iff.1
-  have hD := ne_zero_of_forall_prime_dvd hN hN₁
+  have hD := Nat.ne_zero_of_forall_prime_dvd hN hN₁
   rw [show (432 : ℕ) = 2 ^ 4 * 3 ^ 3 by norm_num]
   refine (Nat.factorization_le_iff_dvd (by positivity) (by positivity)).1 fun p => ?_
   by_cases hp : p.Prime

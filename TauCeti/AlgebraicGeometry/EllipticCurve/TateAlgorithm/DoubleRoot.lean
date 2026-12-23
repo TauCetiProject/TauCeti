@@ -9,11 +9,11 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
 public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.InvariantDivisibility
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.RingTheory.LocalRing.QuadraticDoubleRoot
 
@@ -207,26 +207,6 @@ theorem exists_variableChange_not_sq_dvd_a₂_and_pow_dvd_a₄_a₆ (hϖ : Irred
       simp [variableChange_a₆, hA₂, hA₄, hA₆]; ring
     rw [this, pow_succ]
     exact mul_dvd_mul_left _ e₆
-
-omit [IsDiscreteValuationRing R] in
-/-- If `ϖ^(2m)` divides `a₆` and `b₆`, then `ϖ^m ∣ a₃`, because `a₃² = b₆ − 4 a₆`. -/
-theorem pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆ [IsIntegrallyClosed R]
-    (W : WeierstrassCurve R) {m : ℕ} (h₆ : ϖ ^ (2 * m) ∣ W.a₆) (hb₆ : ϖ ^ (2 * m) ∣ W.b₆) :
-    ϖ ^ m ∣ W.a₃ := by
-  refine (IsIntegrallyClosed.pow_dvd_pow_iff two_ne_zero).1 ?_
-  rw [← pow_mul', show W.a₃ ^ 2 = W.b₆ - 4 * W.a₆ by rw [b₆]; ring]
-  exact dvd_sub hb₆ (h₆.mul_left 4)
-
-omit [IsDiscreteValuationRing R] in
-/-- If `ϖ^(2m)` divides `a₂ a₆` and `discrim a₂ a₄ a₆ = a₄² − 4 a₂ a₆`, then `ϖ^m ∣ a₄`. -/
-theorem pow_dvd_a₄_of_pow_dvd_a₂_mul_a₆_of_pow_dvd_discrim
-    [IsIntegrallyClosed R] (W : WeierstrassCurve R) {m : ℕ}
-    (h : ϖ ^ (2 * m) ∣ W.a₂ * W.a₆) (hd : ϖ ^ (2 * m) ∣ discrim W.a₂ W.a₄ W.a₆) :
-    ϖ ^ m ∣ W.a₄ := by
-  refine (IsIntegrallyClosed.pow_dvd_pow_iff two_ne_zero).1 ?_
-  rw [← pow_mul', show W.a₄ ^ 2 = discrim W.a₂ W.a₄ W.a₆ + 4 * (W.a₂ * W.a₆) by
-    rw [discrim]; ring]
-  exact dvd_add hd (h.mul_left 4)
 
 /-- **Completing the square in `y`.** Over a discrete valuation ring with uniformiser `ϖ` and
 perfect residue field, let `W` be an equation with `ϖ^(2m) ∣ a₆` and `ϖ^(2m+1) ∣ b₆`. Then `ϖ^m ∣

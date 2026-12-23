@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import Mathlib.FieldTheory.Perfect
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.InvariantDivisibility
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.RingTheory.LocalRing.QuadraticDoubleRoot
@@ -127,11 +128,8 @@ theorem exists_variableChange_dvd_a₁_a₂_a₃_a₄_a₆ [PerfectField (Residu
       (a := W.a₁) (b := W.a₂) ((key _).2 (by rwa [b₂] at hb₂))
   rw [key] at hs₁ hs₂
   -- `b₆ = a₃² + 4 a₆` and `ϖ² ∣ a₆` give `ϖ ∣ a₃`; write `a₃ = ϖ α` and `a₆ = ϖ² β`.
-  obtain ⟨α, hα⟩ : ϖ ∣ W.a₃ := hp.dvd_of_dvd_pow (n := 2) <| by
-    have : W.a₃ ^ 2 = W.b₆ - 4 * W.a₆ := by rw [b₆]; ring
-    rw [this]
-    exact dvd_sub ((dvd_pow_self ϖ three_ne_zero).trans hb₆)
-      (((dvd_pow_self ϖ two_ne_zero).trans ha₆).mul_left 4)
+  obtain ⟨α, hα⟩ : ϖ ∣ W.a₃ := pow_one ϖ ▸ W.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆ (m := 1) ha₆
+    ((pow_dvd_pow ϖ (Nat.le_succ 2)).trans hb₆)
   obtain ⟨β, hβ⟩ := ha₆
   -- Second half: `ϖ ∣ α² + 4 β = b₆ / ϖ²`, so `t = ϖ τ` clears `a₃ / ϖ` and `a₆ / ϖ²` modulo `ϖ`.
   have hαβ : ϖ ∣ α ^ 2 + 4 * β := by
