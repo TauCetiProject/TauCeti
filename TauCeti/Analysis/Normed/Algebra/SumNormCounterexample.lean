@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Analysis.Normed.Module.Dual.SumNorm
 
 /-!
 # The sum norm of a Hahn–Banach splitting need not be submultiplicative
 
-In a unital normed algebra `B` with `‖1‖ = 1`, a functional `φ` with `φ 1 = 1` and `‖φ‖ = 1`
-(which Hahn–Banach provides) splits `B` as the scalars plus `ker φ`, and the resulting sum norm
-`‖φ a‖ + ‖a - φ a • 1‖` is equivalent to the original norm
+In a real or complex unital normed algebra `B` with `‖1‖ = 1`, a functional `φ` with `φ 1 = 1`
+and `‖φ‖ = 1` (which Hahn–Banach provides) splits `B` as the scalars plus `ker φ`, and the
+resulting sum norm `‖φ a‖ + ‖a - φ a • 1‖` is equivalent to the original norm
 (`ContinuousLinearMap.sumNormEquiv`). This vector-space renorming need not be an algebra norm.
 
 On `Fin 3 → ℂ` with pointwise multiplication and the sup norm, the coordinate average `average`

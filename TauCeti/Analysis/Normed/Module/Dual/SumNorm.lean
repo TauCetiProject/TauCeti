@@ -16,12 +16,13 @@ Let `e` be a vector of a seminormed space `E` and `φ` a continuous linear funct
 projections being `P a = φ a • e` and `1 - P`. `ContinuousLinearMap.sumNormEquiv` records this
 splitting as a continuous linear equivalence `a ↦ (φ a, a - φ a • e)` with `WithLp 1 (𝕜 × ker φ)`.
 Pulling back the `ℓ¹` norm gives the *sum norm* `‖φ a‖ + ‖a - φ a • e‖`
-(`ContinuousLinearMap.norm_sumNormEquiv`), which is equivalent to the original norm: it is at most
-`‖φ‖ + ‖1 - P‖` times it (`ContinuousLinearMap.norm_sumNormEquiv_le`), hence at most
-`‖P‖ + ‖1 - P‖` times it when `1 ≤ ‖e‖`, and it dominates it when `‖e‖ ≤ 1`
-(`ContinuousLinearMap.norm_le_norm_sumNormEquiv`). Over `ℝ` or `ℂ`, the Hahn–Banach theorem
-provides, for every `e` of nonzero norm, a functional `φ` with `φ e = 1` and `‖φ‖ = ‖e‖⁻¹`
-(`TauCeti.exists_dual_apply_eq_one_norm_eq_inv`, in
+(`ContinuousLinearMap.norm_sumNormEquiv`), which is equivalent to the original norm: it dominates
+it when `‖e‖ ≤ 1` (`ContinuousLinearMap.norm_le_norm_sumNormEquiv`) and, over a nontrivially
+normed field, it is at most `‖φ‖ + ‖1 - P‖` times it (`ContinuousLinearMap.norm_sumNormEquiv_le`),
+hence at most `‖P‖ + ‖1 - P‖` times it when `1 ≤ ‖e‖`
+(`ContinuousLinearMap.norm_sumNormEquiv_le_norm_smulRight_add`). Over `ℝ` or `ℂ`, the
+Hahn–Banach theorem provides, for every `e` of nonzero norm, a functional `φ` with `φ e = 1` and
+`‖φ‖ = ‖e‖⁻¹` (`TauCeti.exists_dual_apply_eq_one_norm_eq_inv`, in
 `TauCeti/Analysis/Normed/Module/HahnBanach/Basic.lean`).
 
 For a unital normed algebra and `e = 1` this splits off the scalars, but the sum norm need not be
