@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
 public import TauCeti.Analysis.Asymptotics.Gevrey.Sector
+import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.Asymptotics.Gevrey.BorelTransform
 import TauCeti.Analysis.LaplaceTransform.Truncated
 import TauCeti.Analysis.SpecificLimits.Normed
@@ -90,8 +91,26 @@ private theorem norm_indicator_tsum_sub_sum_le [CompleteSpace E] {k C B : ℝ} {
   by_cases hsR : s ≤ (2 * B)⁻¹ ^ k
   · rw [indicator_of_mem (show s ∈ Ioc 0 _ from ⟨hs, hsR⟩)]
     have hσ : s ^ k⁻¹ ≤ (2 * B)⁻¹ := hRk ▸ Real.rpow_le_rpow hs.le hsR (by positivity)
-    exact norm_tsum_sub_sum_pow_smul_le_of_geometric_bound hB.le hc (by positivity)
-      ((mul_le_mul_of_nonneg_left hσ h2B.le).trans_eq (mul_inv_cancel₀ h2B.ne')) N
+    have hσ₀ : 0 < s ^ k⁻¹ := by positivity
+    have hcB (n : ℕ) : ‖c n‖ ≤ C * ‖B‖ ^ n := by rw [Real.norm_of_nonneg hB.le]; exact hc n
+    have hz : 2 * ‖B‖ ≤ ‖(s ^ k⁻¹)⁻¹‖ := by
+      rw [Real.norm_of_nonneg hB.le, Real.norm_of_nonneg (by positivity)]
+      exact (le_inv_comm₀ hσ₀ h2B).mp hσ
+    have hterm (n : ℕ) : ‖((s ^ k⁻¹)⁻¹ ^ n)⁻¹ • c n‖ ≤ C * (1 / 2) ^ n := by
+      rw [inv_pow, inv_inv, norm_smul, Real.norm_of_nonneg (by positivity)]
+      calc (s ^ k⁻¹) ^ n * ‖c n‖ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by gcongr; exact hc n
+        _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
+        _ = C * (1 / 2) ^ n := by
+            congr 2
+            field_simp
+    have h := Asymptotics.norm_sub_sum_le_of_hasSum (hB.trans_eq (Real.norm_of_nonneg hB.le).symm)
+      hz hcB (Summable.of_norm_bounded (summable_geometric_two.mul_left C) hterm).hasSum N
+    simp only [inv_pow, inv_inv, Real.norm_of_nonneg hB.le, norm_pow,
+      Real.norm_of_nonneg hσ₀.le] at h
+    have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
+    calc _ ≤ 2 * C * B ^ N * (s ^ k⁻¹) ^ N := h
+      _ = 2 * C * (B * s ^ k⁻¹) ^ N := by ring
+      _ ≤ 2 * C * (2 * B * s ^ k⁻¹) ^ N := by gcongr; linarith
   · rw [indicator_of_notMem (show s ∉ Ioc 0 _ from fun h ↦ hsR h.2), zero_sub, norm_neg]
     have hσ : (2 * B)⁻¹ ≤ s ^ k⁻¹ :=
       hRk ▸ Real.rpow_le_rpow (by positivity) (not_le.1 hsR).le (by positivity)

@@ -331,40 +331,12 @@ section GeometricBounds
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-omit [NormedSpace ℝ E] in
-/-- A bound `‖cₙ‖ ≤ C Bⁿ` forces `C ≥ 0` (take `n = 0`). -/
-private theorem nonneg_of_norm_le_mul_pow {C B : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) :
-    0 ≤ C := by
-  simpa using (norm_nonneg _).trans (hc 0)
-
-/-- If `‖cₙ‖ ≤ C Bⁿ` with `B ≥ 0`, `σ ≥ 0` and `2Bσ ≤ 1`, the tail of `∑ σⁿ cₙ` after `N` terms
-is at most `2C (2Bσ)ᴺ`. -/
-theorem norm_tsum_sub_sum_pow_smul_le_of_geometric_bound
-    {C B σ : ℝ} {c : ℕ → E} [CompleteSpace E] (hB : 0 ≤ B)
-    (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) (hσ₀ : 0 ≤ σ) (hσ : 2 * B * σ ≤ 1) (N : ℕ) :
-    ‖∑' n, σ ^ n • c n - ∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
-  have hC := nonneg_of_norm_le_mul_pow hc
-  have hx₀ : 0 ≤ B * σ := by positivity
-  have : B * σ ≤ 1 / 2 := by linarith
-  have hterm (n : ℕ) : ‖σ ^ n • c n‖ ≤ C * (B * σ) ^ n := by
-    rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow]
-    calc σ ^ n * ‖c n‖ ≤ σ ^ n * (C * B ^ n) := by gcongr; exact hc n
-      _ = C * (B ^ n * σ ^ n) := by ring
-  have hsum : Summable fun n ↦ σ ^ n • c n :=
-    .of_norm_bounded ((summable_geometric_of_lt_one hx₀ (by linarith)).mul_left C) hterm
-  rw [norm_sub_rev]
-  refine (norm_sub_le_of_geometric_bound_of_hasSum (by linarith) hterm hsum.hasSum N).trans ?_
-  rw [div_le_iff₀ (by linarith)]
-  calc C * (B * σ) ^ N ≤ C * (2 * B * σ) ^ N := by gcongr; linarith
-    _ = 2 * C * (2 * B * σ) ^ N * (1 / 2) := by ring
-    _ ≤ 2 * C * (2 * B * σ) ^ N * (1 - B * σ) := by gcongr; linarith
-
 /-- If `‖cₙ‖ ≤ C Bⁿ` and `2Bσ ≥ 1`, the partial sum `∑_{n < N} σⁿ cₙ` is at most `2C (2Bσ)ᴺ`. -/
 theorem norm_sum_pow_smul_le_of_geometric_bound
     {C B σ : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n)
     (hx : 1 ≤ 2 * B * σ) (N : ℕ) :
     ‖∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
-  have hC := nonneg_of_norm_le_mul_pow hc
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
   refine (norm_sum_le _ _).trans ?_
   calc ∑ n ∈ Finset.range N, ‖σ ^ n • c n‖
       ≤ ∑ n ∈ Finset.range N, C * (2 * B * σ) ^ N * (1 / 2) ^ n := by
