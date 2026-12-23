@@ -36,8 +36,8 @@ the abstract construction recovers `expUnit`; see
 * `TauCeti.expUnit_conj_eq` expresses conjugation by an exponential unit in the algebra.
 * `TauCeti.expUnit_units_conj`, `TauCeti.expUnit_units_conj'`, `TauCeti.expUnit_star`: compatibility
   with conjugation by a unit or its inverse, and with a continuous star.
-* `TauCeti.expUnit_smul_mul`: moving `expUnit (t • x)` across a unit `y` replaces `x` by
-  `y⁻¹ * x * y`.
+* `TauCeti.expUnit_smul_mul`, `TauCeti.inv_mul_expUnit_smul`: moving `expUnit (t • x)` across a unit
+  `y` on its right, or `y⁻¹` on its left, replaces `x` by `y⁻¹ * x * y`.
 * `TauCeti.expUnit_natCast_smul`: the exponential of `n • x` is the `n`-th power.
 * `TauCeti.val_list_prod_map_expUnit`: a product of exponential units has value the product of
   the exponentials.
@@ -139,6 +139,12 @@ theorem expUnit_add_smul (x : R) (s t : ℝ) :
 theorem expUnit_smul_mul (y : Rˣ) (x : R) (t : ℝ) :
     expUnit (t • x) * y = y * expUnit (t • ((↑y⁻¹ : R) * x * y)) := by
   rw [← smul_mul_assoc, ← mul_smul_comm, expUnit_units_conj', mul_assoc, mul_inv_cancel_left]
+
+/-- Moving `expUnit (t • x)` across the inverse of a unit `y` on its left replaces `x` by
+`y⁻¹ * x * y`. -/
+theorem inv_mul_expUnit_smul (y : Rˣ) (x : R) (t : ℝ) :
+    y⁻¹ * expUnit (t • x) = expUnit (t • ((↑y⁻¹ : R) * x * y)) * y⁻¹ := by
+  rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← expUnit_smul_mul, mul_inv_cancel_right]
 
 /-- The unit exponential of `n • x`, for a natural number `n` acting as a real scalar, is the
 `n`-th power of the unit exponential of `x`. -/

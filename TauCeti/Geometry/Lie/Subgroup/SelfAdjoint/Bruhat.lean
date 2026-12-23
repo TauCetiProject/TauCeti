@@ -54,8 +54,9 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
 * `inv_mul_mem_orthogonalCentralizer_of_not_disjoint`, `doubleCoset_minimalParabolic_eq_iff`: two of
   them meet, or are equal, only when `k⁻¹ * k' ∈ M`.
 * `existsUnique_dynamicUnipotent_mul_mul_minimalParabolic`: the coordinates `(u, p)` on `P * k * P`.
-* `mem_dynamicParabolic_iff_exists_mem_doubleCoset`: the dynamic parabolic subgroup of `H₀` is the
-  union of the `P * k * P` with `k ∈ N_K(𝔞)` commuting with `H₀`.
+* `mem_dynamicParabolic_iff_exists_mem_doubleCoset`, `dynamicParabolic_eq_iUnion_doubleCoset`: the
+  dynamic parabolic subgroup of `H₀` is the union of the `P * k * P` with `k ∈ N_K(𝔞)` commuting
+  with `H₀`.
 
 ## References
 
@@ -77,36 +78,6 @@ namespace Subgroup
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)} {H₀ : Matrix m m ℝ}
-
-/-- The conjugates of `u ∈ G.dynamicUnipotent X` by `exp (-t X)` tend to `1` in `GL m ℝ`. -/
-private theorem tendsto_expUnit_mul_mul_expUnit {X : Matrix m m ℝ} {u : GL m ℝ}
-    (hu : u ∈ G.dynamicUnipotent X) :
-    Tendsto (fun t : ℝ ↦ TauCeti.expUnit ((-t) • X) * u * TauCeti.expUnit (t • X)) atTop (𝓝 1) := by
-  rw [Units.isOpenEmbedding_val.isEmbedding.tendsto_nhds_iff]
-  refine (mem_dynamicUnipotent.1 hu).2.congr fun t ↦ ?_
-  simp only [Function.comp_apply, Units.val_mul, TauCeti.expUnit_coe]
-
-/-- If the conjugates of `v` by `exp (-t i W)`, with `W = w⁻¹ * X * w`, tend to `1` while
-`t i → ∞`, then `w * v * w⁻¹` lies in the dynamic unipotent subgroup of `X`. -/
-private theorem conj_mem_dynamicUnipotent_of_tendsto {X : Matrix m m ℝ}
-    {ι : Type*} {l : Filter ι} [l.NeBot] {t : ι → ℝ} (ht : Tendsto t l atTop) {v w : GL m ℝ}
-    (hv : v ∈ G) (hw : w ∈ G)
-    (h : Tendsto (fun i ↦
-      (TauCeti.expUnit (t i • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w)))⁻¹ * v *
-        TauCeti.expUnit (t i • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w))) l (𝓝 1)) :
-    w * v * w⁻¹ ∈ G.dynamicUnipotent X := by
-  have hconj (r : ℝ) :
-      w * ((TauCeti.expUnit (r • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w)))⁻¹ * v *
-        TauCeti.expUnit (r • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w))) * w⁻¹ =
-      TauCeti.expUnit ((-r) • X) * (w * v * w⁻¹) * TauCeti.expUnit (r • X) := by
-    rw [← inv_mul_eq_iff_eq_mul.2 (TauCeti.expUnit_smul_mul w X r), neg_smul, TauCeti.expUnit_neg]
-    group
-  refine mem_dynamicUnipotent_of_tendsto (mul_mem (mul_mem hw hv) (inv_mem hw)) ht ?_
-  have h1 := (Units.continuous_val.tendsto _).comp
-    (((tendsto_const_nhds (x := w)).mul h).mul (tendsto_const_nhds (x := w⁻¹)))
-  rw [mul_one, mul_inv_cancel, Units.val_one] at h1
-  refine h1.congr fun i ↦ (congrArg Units.val (hconj (t i))).trans ?_
-  simp only [Units.val_mul, TauCeti.expUnit_coe]
 
 namespace IsMaximalAbelianSymmetric
 
@@ -137,11 +108,8 @@ private theorem exists_mul_mul_eq_of_tendsto (hG : IsClosed (G : Set (GL m ℝ))
       (𝔞.smul_mem r hW) hv
     rwa [one_mul] at h
   have hEE (r : ℝ) : E (-r) = (E r)⁻¹ := by simp only [E, neg_smul, TauCeti.expUnit_neg]
-  have hEw (r : ℝ) : TauCeti.expUnit (r • H₀) * w = w * E r := TauCeti.expUnit_smul_mul w H₀ r
   have hEw' (i : ι) : w⁻¹ * k i * p i = E (-t i) * (w⁻¹ * g) := by
-    have h : w⁻¹ * TauCeti.expUnit ((-t i) • H₀) = E (-t i) * w⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← hEw, mul_inv_cancel_right]
-    rw [mul_assoc, hg, ← mul_assoc, h, mul_assoc]
+    rw [mul_assoc, hg, ← mul_assoc, TauCeti.inv_mul_expUnit_smul, mul_assoc]
   have hnear {U : Set (GL m ℝ)} (hU : U ∈ 𝓝 1) :=
     hk.eventually (h𝔞.eventually_exists_dynamicUnipotent_neg_mul_eq hG hstar hH₀ hwG hU)
   -- One good index gives `g = w * v * q` with `v ∈ N⁻` and `q ∈ P`.
@@ -169,7 +137,7 @@ private theorem exists_mul_mul_eq_of_tendsto (hG : IsClosed (G : Set (GL m ℝ))
     exact hv'U
   -- So those of `w * v * w⁻¹` by `exp (-t i H₀)` do too, and `w * v * w⁻¹ ∈ N`.
   have hu : w * v * w⁻¹ ∈ G.dynamicUnipotent H₀ :=
-    conj_mem_dynamicUnipotent_of_tendsto ht (dynamicUnipotent_le _ _ hv) hwG hlim
+    mul_mul_inv_mem_dynamicUnipotent_of_tendsto ht (dynamicUnipotent_le _ _ hv) hwG hlim
   refine ⟨_, hu, q, hq, ?_, ?_⟩
   · convert hv using 1
     group
@@ -194,8 +162,8 @@ theorem exists_dynamicUnipotent_mul_mul_eq (hG : IsClosed (G : Set (GL m ℝ)))
   obtain ⟨w, hw, hlw⟩ := (isCompact_unitarySubgroup.inter_left hG).ultrafilter_le_nhds
     (l.map k) (by
       rw [le_principal_iff]
-      exact Filter.mem_map.2 (univ_mem' fun n ↦ mem_inf.1 (hk n)))
-  have hkw : Tendsto k l (𝓝 w) := hlw
+      exact Ultrafilter.mem_map.2 (univ_mem' fun n ↦ mem_inf.1 (hk n)))
+  have hkw : Tendsto k l (𝓝 w) := by rwa [Ultrafilter.coe_map] at hlw
   have hs : (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * H₀ * w).IsSymm := by
     simpa only [TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hw.2, transpose_transpose]
       using (h𝔞.isSymm H₀ hH₀.mem).mul_mul_transpose (w : Matrix m m ℝ)ᵀ
@@ -283,22 +251,18 @@ theorem inv_mul_mem_orthogonalCentralizer_of_mul_mul_eq (hG : IsClosed (G : Set 
     group
   -- The same holds for its conjugates by `exp (-t H₀)`, which tend to `1`.
   let y (t : ℝ) : GL m ℝ := TauCeti.expUnit ((-t) • H₀) * x * TauCeti.expUnit (t • H₀)
-  have hy : Tendsto y atTop (𝓝 1) := tendsto_expUnit_mul_mul_expUnit hx
+  have hy : Tendsto y atTop (𝓝 1) := tendsto_expUnit_mul_mul_expUnit_of_mem_dynamicUnipotent hx
   have hyP (t : ℝ) : k⁻¹ * y t * k' ∈ G.minimalParabolic 𝔞 H₀ := by
-    have h1 := TauCeti.expUnit_smul_mul k H₀ (-t)
-    have h2 : k⁻¹ * TauCeti.expUnit ((-t) • H₀) =
-        TauCeti.expUnit ((-t) • (((k⁻¹ : GL m ℝ) : Matrix m m ℝ) * H₀ * k)) * k⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← h1, mul_inv_cancel_right]
-    have h3 := mul_mem (mul_mem
+    have h1 := mul_mem (mul_mem
       (expUnit_mem_minimalParabolic
         (𝔞.smul_mem (-t) (inv_mul_mul_mem_of_mem_orthogonalNormalizer hk hH₀))) hxP)
       (expUnit_mem_minimalParabolic
         (𝔞.smul_mem t (inv_mul_mul_mem_of_mem_orthogonalNormalizer hk' hH₀)))
-    convert h3 using 1
+    convert h1 using 1
     calc k⁻¹ * y t * k'
         = k⁻¹ * TauCeti.expUnit ((-t) • H₀) * x * (TauCeti.expUnit (t • H₀) * k') := by
           simp only [y]; group
-      _ = _ := by rw [h2, TauCeti.expUnit_smul_mul k' H₀ t]; group
+      _ = _ := by rw [TauCeti.inv_mul_expUnit_smul, TauCeti.expUnit_smul_mul k']; group
   have hlim : k⁻¹ * k' ∈ G.minimalParabolic 𝔞 H₀ := by
     have h1 := ((tendsto_const_nhds (x := k⁻¹)).mul hy).mul (tendsto_const_nhds (x := k'))
     rw [mul_one] at h1
@@ -353,7 +317,8 @@ theorem existsUnique_dynamicUnipotent_mul_mul_minimalParabolic
   have hkG := (mem_orthogonalNormalizer.1 hk).1
   -- `exp (-t H₀) * (u * k * p) = k(t) * p(t)` with `k(t) → k`, where
   -- `k(t) = exp (-t H₀) * u * exp (t H₀) * k` and `p(t) = exp (-t (k⁻¹ * H₀ * k)) * p`.
-  have hlim := (tendsto_expUnit_mul_mul_expUnit hu).mul (tendsto_const_nhds (x := k))
+  have hlim := (tendsto_expUnit_mul_mul_expUnit_of_mem_dynamicUnipotent hu).mul
+    (tendsto_const_nhds (x := k))
   rw [one_mul] at hlim
   have hE (t : ℝ) : TauCeti.expUnit (t • H₀) ∈ G := h𝔞.expUnit_mem (𝔞.smul_mem t hH₀.mem)
   obtain ⟨u', hu', q, hq, hv, he⟩ := h𝔞.exists_mul_mul_eq_of_tendsto hG hstar hH₀ tendsto_id
@@ -405,6 +370,20 @@ theorem mem_dynamicParabolic_iff_exists_mem_doubleCoset (hG : IsClosed (G : Set 
     exact Submonoid.mem_of_mem_doubleCoset (Δ := (G.dynamicParabolic H₀).toSubmonoid) hPQ hPQ
       (dynamicLevi_le_dynamicParabolic G H₀
         (mem_dynamicLevi.2 ⟨(mem_orthogonalNormalizer.1 hk).1, hkH⟩)) hg
+
+/-- The dynamic parabolic subgroup of `H₀` is the union of the double cosets `P * k * P` over the
+`k ∈ N_K(𝔞)` commuting with `H₀`, as an equality of sets. -/
+theorem dynamicParabolic_eq_iUnion_doubleCoset (hG : IsClosed (G : Set (GL m ℝ)))
+    (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G)
+    (hH₀ : G.IsRegularElement 𝔞 H₀) :
+    (G.dynamicParabolic H₀ : Set (GL m ℝ)) =
+      ⋃ k ∈ {k | k ∈ G.orthogonalNormalizer 𝔞 ∧ Commute (k : Matrix m m ℝ) H₀},
+        DoubleCoset.doubleCoset k (G.minimalParabolic 𝔞 H₀) (G.minimalParabolic 𝔞 H₀) := by
+  ext g
+  simp only [SetLike.mem_coe, Set.mem_iUnion, Set.mem_ofPred, exists_prop, and_assoc,
+    h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀]
 
 end IsMaximalAbelianSymmetric
 

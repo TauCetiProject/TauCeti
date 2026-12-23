@@ -64,6 +64,8 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
 * `isClosed_minimalParabolic`: `P` is closed.
 * `mem_minimalParabolic_inf_map_inverseTranspose`: `P ∩ θ P = M * exp 𝔞`.
 * `unitarySubgroup_inf_minimalParabolic`: `K ∩ P = M`.
+* `mem_linearLieSubalgebra_minimalParabolic_of_nonneg`: for regular `H₀`, the eigenvectors of
+  `ad H₀` in `𝔤` with nonnegative eigenvalue lie in `Lie P`.
 * `linearLieSubalgebra_le_sup_minimalParabolic`, `exists_mul_eq`: `𝔤 ≤ 𝔨 + Lie P` and `G = K * P`.
 * `linearLieSubalgebra_le_sup_dynamicUnipotent_neg`: `𝔤 ≤ Lie N⁻ + Lie P`, for the opposite
   unipotent group `N⁻ = G.dynamicUnipotent (-H₀)`.
@@ -526,6 +528,25 @@ theorem expUnit_smul_mem_dynamicUnipotent {Z : Matrix m m ℝ} (hZ : Z ∈ G.lin
   exact ((NormedSpace.exp_continuous (𝔸 := Matrix m m ℝ)).tendsto' 0 1
     NormedSpace.exp_zero).comp hlim
 
+/-- The Lie algebra of a transpose-stable `G` is stable under transposition. This is
+`Subgroup.star_mem_linearLieSubalgebra` for real matrices. The existing
+`Subgroup.transpose_mem_linearLieSubalgebra` is stated for another norm on matrices, on which the
+term `G.linearLieSubalgebra` depends. -/
+private theorem transpose_mem_linearLieSubalgebra_of_star_mem (hstar : ∀ g ∈ G, star g ∈ G)
+    {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieSubalgebra) : Zᵀ ∈ G.linearLieSubalgebra := by
+  have h := star_mem_linearLieSubalgebra hstar hZ
+  rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+
+/-- The skew part of an element of the Lie algebra of `G` whose transpose also lies there belongs to
+the Lie algebra of the group of orthogonal elements of `G`. -/
+private theorem sub_transpose_mem_linearLieSubalgebra_inf {Z : Matrix m m ℝ}
+    (hZ : Z ∈ G.linearLieSubalgebra) (hZT : Zᵀ ∈ G.linearLieSubalgebra) :
+    Z - Zᵀ ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra :=
+  mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
+    ⟨mem_linearLieSubalgebra_iff.1 (sub_mem hZ hZT), by
+      rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_sub,
+        transpose_transpose, neg_sub]⟩)
+
 namespace IsMaximalAbelianSymmetric
 
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
@@ -549,7 +570,7 @@ private theorem smul_add_transpose_mem (hH₀ : G.IsRegularElement 𝔞 H₀) {Z
 
 /-- For `H₀` regular, an eigenvector of `ad H₀` in the Lie algebra of `G` with eigenvalue `c ≥ 0`
 lies in the Lie algebra of `P`. -/
-private theorem mem_linearLieSubalgebra_minimalParabolic_of_nonneg (hstar : ∀ g ∈ G, star g ∈ G)
+theorem mem_linearLieSubalgebra_minimalParabolic_of_nonneg (hstar : ∀ g ∈ G, star g ∈ G)
     (hH₀ : G.IsRegularElement 𝔞 H₀) {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieSubalgebra) {c : ℝ}
     (hc : 0 ≤ c) (hZc : H₀ * Z - Z * H₀ = c • Z) :
     Z ∈ (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra := by
@@ -558,15 +579,11 @@ private theorem mem_linearLieSubalgebra_minimalParabolic_of_nonneg (hstar : ∀ 
   · -- `Z` commutes with `H₀`, so with `𝔞`; its symmetric part lies in `𝔞`, and its skew part in the
     -- Lie algebra of `M`.
     rw [zero_smul, sub_eq_zero] at hZc
-    have hZT : Zᵀ ∈ G.linearLieSubalgebra := by
-      have h := star_mem_linearLieSubalgebra hstar hZ
-      rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+    have hZT := transpose_mem_linearLieSubalgebra_of_star_mem hstar hZ
     have hsymm := h𝔞.smul_add_transpose_mem hH₀ hZ hZT hZc.symm
-    have hskew : (2⁻¹ : ℝ) • (Z - Zᵀ) ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieAlgebra := by
-      refine mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
-        ⟨mem_linearLieSubalgebra_iff.1 (SMulMemClass.smul_mem _ (sub_mem hZ hZT)), ?_⟩
-      rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_smul,
-        transpose_sub, transpose_transpose, ← smul_neg, neg_sub]
+    have hskew : (2⁻¹ : ℝ) • (Z - Zᵀ) ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieAlgebra :=
+      mem_linearLieSubalgebra_iff.1
+        (SMulMemClass.smul_mem _ (sub_transpose_mem_linearLieSubalgebra_inf hZ hZT))
     rw [show Z = (2⁻¹ : ℝ) • (Z - Zᵀ) + (2⁻¹ : ℝ) • (Z + Zᵀ) by module]
     refine add_mem ?_ (mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
       expUnit_mem_minimalParabolic (𝔞.smul_mem t hsymm))
@@ -595,19 +612,12 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
   refine h𝔞.linearLieSubalgebra_le_of_forall_eigenvector hH₀.mem fun c Z hZ hZc ↦ ?_
   rcases lt_or_ge c 0 with hc | hc
   · -- `Z = (Z - Zᵀ) + Zᵀ`, and `Zᵀ` is an eigenvector of eigenvalue `-c > 0`.
-    have hZT : Zᵀ ∈ G.linearLieSubalgebra := by
-      have h := star_mem_linearLieSubalgebra hstar hZ
-      rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+    have hZT := transpose_mem_linearLieSubalgebra_of_star_mem hstar hZ
     have hZTc : H₀ * Zᵀ - Zᵀ * H₀ = (-c) • Zᵀ := by
       have h1 := congrArg transpose hZc
       rw [transpose_sub, transpose_mul, transpose_mul, h𝔞.isSymm H₀ hH₀.mem, transpose_smul] at h1
       rw [neg_smul, ← h1, neg_sub]
-    have hskew : Z - Zᵀ ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra :=
-      mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
-        ⟨mem_linearLieSubalgebra_iff.1 (sub_mem hZ hZT), by
-          rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_sub,
-            transpose_transpose, neg_sub]⟩)
-    exact Submodule.mem_sup.2 ⟨Z - Zᵀ, hskew, Zᵀ,
+    exact Submodule.mem_sup.2 ⟨Z - Zᵀ, sub_transpose_mem_linearLieSubalgebra_inf hZ hZT, Zᵀ,
       h𝔞.mem_linearLieSubalgebra_minimalParabolic_of_nonneg hstar hH₀ hZT (neg_nonneg.2 hc.le) hZTc,
       sub_add_cancel _ _⟩
   · exact Submodule.mem_sup_right

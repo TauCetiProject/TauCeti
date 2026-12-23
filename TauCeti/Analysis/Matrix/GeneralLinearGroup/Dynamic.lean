@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.Matrix.L2OpNorm
+public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Matrix.Normed
@@ -89,7 +91,10 @@ is not made here.
 * `Subgroup.isClosed_dynamicLevi`, `Subgroup.isClosed_dynamicParabolic`,
   `Subgroup.isClosed_dynamicUnipotent`: closedness, the last two for symmetric `X`.
 * `Subgroup.mem_dynamicUnipotent_of_tendsto`: membership in the unipotent subgroup can be checked
-  along a sequence of times.
+  along a sequence of times; `Subgroup.mul_mul_inv_mem_dynamicUnipotent_of_tendsto` is the version
+  for a conjugate `w * v * w⁻¹`.
+* `Subgroup.tendsto_expUnit_mul_mul_expUnit_of_mem_dynamicUnipotent`: for `u` in the unipotent
+  subgroup, the conjugates tend to `1` in `GL m ℝ`.
 * `Subgroup.dynamicParabolic_inf_dynamicUnipotent_neg`: the parabolic subgroup of `X` meets the
   unipotent subgroup of `-X` trivially.
 * `Subgroup.dynamicParabolic_inf_map_inverseTranspose`: for symmetric `X` and `θ`-stable `G`, the
@@ -466,6 +471,45 @@ theorem dynamicParabolic_inf_dynamicUnipotent_neg (G : Subgroup (GL m ℝ)) (X :
   exact Units.ext (sub_eq_zero.1 h1)
 
 end Times
+
+section ExpUnit
+
+open scoped Matrix.Norms.L2Operator
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
+
+/-- The conjugates of `u ∈ G.dynamicUnipotent X` by `exp (-t • X)` tend to `1` in `GL m ℝ`, not only
+as matrices. -/
+theorem tendsto_expUnit_mul_mul_expUnit_of_mem_dynamicUnipotent {u : GL m ℝ}
+    (hu : u ∈ G.dynamicUnipotent X) :
+    Tendsto (fun t : ℝ ↦ TauCeti.expUnit ((-t) • X) * u * TauCeti.expUnit (t • X)) atTop (𝓝 1) := by
+  rw [Units.isOpenEmbedding_val.isEmbedding.tendsto_nhds_iff]
+  refine (mem_dynamicUnipotent.1 hu).2.congr fun t ↦ ?_
+  simp only [Function.comp_apply, Units.val_mul, TauCeti.expUnit_coe]
+
+/-- If the conjugates of `v` by `exp (-t i • W)`, with `W = w⁻¹ * X * w`, tend to `1` along some
+filter on which `t i → +∞`, then `w * v * w⁻¹` lies in the dynamic unipotent subgroup of `X`. -/
+theorem mul_mul_inv_mem_dynamicUnipotent_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {t : ι → ℝ} (ht : Tendsto t l atTop) {v w : GL m ℝ} (hv : v ∈ G) (hw : w ∈ G)
+    (h : Tendsto (fun i ↦
+      (TauCeti.expUnit (t i • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w)))⁻¹ * v *
+        TauCeti.expUnit (t i • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w))) l (𝓝 1)) :
+    w * v * w⁻¹ ∈ G.dynamicUnipotent X := by
+  have hconj (r : ℝ) :
+      w * ((TauCeti.expUnit (r • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w)))⁻¹ * v *
+        TauCeti.expUnit (r • (((w⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * w))) * w⁻¹ =
+      TauCeti.expUnit ((-r) • X) * (w * v * w⁻¹) * TauCeti.expUnit (r • X) := by
+    rw [← TauCeti.expUnit_neg, ← neg_smul, mul_assoc w, mul_assoc _ _ w⁻¹,
+      ← TauCeti.inv_mul_expUnit_smul, ← mul_assoc w, ← mul_assoc w, ← TauCeti.expUnit_smul_mul]
+    simp only [mul_assoc]
+  refine mem_dynamicUnipotent_of_tendsto (mul_mem (mul_mem hw hv) (inv_mem hw)) ht ?_
+  have h1 := (Units.continuous_val.tendsto _).comp
+    (((tendsto_const_nhds (x := w)).mul h).mul (tendsto_const_nhds (x := w⁻¹)))
+  rw [mul_one, mul_inv_cancel, Units.val_one] at h1
+  refine h1.congr fun i ↦ (congrArg Units.val (hconj (t i))).trans ?_
+  simp only [Units.val_mul, TauCeti.expUnit_coe]
+
+end ExpUnit
 
 /-! ### Transport by the inverse transpose -/
 

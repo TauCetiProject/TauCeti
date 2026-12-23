@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
-public import TauCeti.Analysis.Matrix.L2OpNorm
-public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Fintype.Sort
 import TauCeti.Geometry.Lie.Exponential.OneParameter
