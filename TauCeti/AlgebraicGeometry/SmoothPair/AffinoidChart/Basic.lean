@@ -125,7 +125,7 @@ theorem complement_eq_iInter (c : AffinoidChart K S I) :
   simp [c.mem_complement_iff]
 
 /-- The stalk ideal is the unit ideal exactly where all boundary coordinates are nonvanishing. -/
-theorem map_globalGerm_eq_top_iff (c : AffinoidChart K S I) (P : PairOfDefinition A)
+theorem ideal_map_globalGerm_eq_top_iff (c : AffinoidChart K S I) (P : PairOfDefinition A)
     (hP : P.ringOfDefinition ≤ S.plus) (v : spa S.plus) :
     I.map (presentationLimitGlobalGerm P S.plus v) = ⊤ ↔ ∀ i, c.boundaryCoord i ∉ v.val.supp := by
   rw [← c.mem_complement_iff, ← mem_spaZeroLocus,

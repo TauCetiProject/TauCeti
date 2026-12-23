@@ -91,7 +91,7 @@ variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
   {S : Pair A} {I : Ideal A}
 
 /-- The ideal in any chart is extended from the coordinate boundary. -/
-@[simp] theorem AffinoidChart.map_modelBoundaryIdeal (c : AffinoidChart K S I) :
+@[simp] theorem AffinoidChart.modelBoundaryIdeal_map_coord (c : AffinoidChart K S I) :
     (modelBoundaryIdeal K c.n c.r c.le).map c.coord.toRingHom = I := by
   rw [modelBoundaryIdeal_def, Ideal.map_span, Set.image_singleton]
   exact c.ideal_eq.symm
@@ -144,9 +144,8 @@ theorem preimage_model_complement_eq_puncturedDisc :
     (Pair.polydisc.closedPolydiscHomeomorph (K := K) 1).symm ⁻¹'
       (spaZeroLocus _ (modelBoundaryIdeal K 1 1 le_rfl))ᶜ = puncturedDisc K := by
   ext x
-  rw [Set.mem_preimage, mem_model_complement_iff, Fin.forall_fin_one, mem_puncturedDisc,
-    mem_supp_iff]
-  rfl
+  simp only [Set.mem_preimage, mem_model_complement_iff, Fin.forall_fin_one, Fin.castLE_rfl,
+    id_eq, mem_puncturedDisc, mem_supp_iff]
 
 /-- The complement of the origin divisor in the completed model is not quasi-compact. -/
 theorem not_isCompact_model_complement :

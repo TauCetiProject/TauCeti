@@ -42,16 +42,6 @@ theorem prime_polydiscVar {R : Type*} [NormedCommRing R] [IsDomain R]
     intro he
     exact (nonZeroDivisors.ne_zero X_mem_nonZeroDivisors) (congrArg Subtype.val he))).mp h
 
-/-- A polydisc variable divides another one precisely when their indices coincide. -/
-@[simp] theorem polydiscVar_dvd_polydiscVar {A : Type*} [CommRing A] [Nontrivial A]
-    [UniformSpace A] [IsUniformAddGroup A] [NonarchimedeanRing A] [CompleteSpace A] [T0Space A]
-    {i j : Fin n} : polydiscVar n A i ∣ polydiscVar n A j ↔ i = j := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ dvd_refl _⟩
-  have hd := map_dvd (toMvPowerSeries n A) h
-  rw [toMvPowerSeries_polydiscVar, toMvPowerSeries_polydiscVar, X_dvd_iff] at hd
-  by_contra hij
-  simpa using hd (Finsupp.single j 1) (Finsupp.single_eq_of_ne hij)
-
 /-- A product of distinct coordinate variables in a completed Tate algebra is squarefree. -/
 theorem squarefree_prod_polydiscVar_of_injective {K ι : Type*} [NormedField K]
     [IsUltrametricDist K] [CompleteSpace K] {f : ι → Fin n} (hf : Function.Injective f)
