@@ -136,8 +136,10 @@ theorem boundaryPairIso_hom_comp_boundaryPairArrow_app (hII' : I ⊆ I') (hI'J' 
     coe_deformationBoundaryMap_apply,
     𝒜.boundaryAtlas.deformationPairArrow_app_fst_apply hII' hI'J' hJ'J hJB _ Y p,
     𝒜.boundaryPairIso_hom_app_fst_apply _ _ _ _]
-  erw [val_deformationBoundaryHomeomorph, val_deformationBoundaryHomeomorph,
-    deformationBoundaryInclusion_deformationMap]
+  refine (congrArg (fun x ↦ 𝒜.deformationMap hII' (hII'.trans hI'J') hJ'J hJB subset_rfl x 0)
+    (val_deformationBoundaryHomeomorph hJB p)).trans ?_
+  exact (deformationBoundaryInclusion_deformationMap p 0).symm.trans
+    (val_deformationBoundaryHomeomorph (hJ'J.trans hJB) _).symm
 
 /-- The comparison of boundary pairs commutes with restriction to a smaller compact set. -/
 @[reassoc]
@@ -190,10 +192,22 @@ theorem boundaryPartialVirtualComplexShiftIso_hom_app (hJB : J ⊆ B)
           (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)).hom.app
             ((𝒜.boundaryPairPresheaf I hJB).obj K) := (rfl)
 
+/-- The inverse comparison undoes the signed reindexing before transporting chains back
+to the deformation pair of the boundary atlas. -/
+theorem boundaryPartialVirtualComplexShiftIso_inv_app (hJB : J ⊆ B)
+    (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).inv.app K =
+      (invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
+        (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)).inv.app
+          ((𝒜.boundaryPairPresheaf I hJB).obj K) ≫
+        (invariantChainsFunctor ρ k B (d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).map
+          (𝒜.boundaryPairIso I hJB K).inv := (rfl)
+
 /-- The shift comparison identifies the chain map from the boundary atlas with the shifted
 inclusion of the chains on the physical boundary, using the same sign on the ambient chains. -/
 @[reassoc]
-theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_inclusion (hJB : J ⊆ B)
+theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComplexInclusion_app
+    (hJB : J ⊆ B)
     (K : (Compacts (TopCat.of X))ᵒᵖ) :
     (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).hom.app K ≫
         ((𝒜.boundaryPartialComplexInclusion k I hJB).app K)⟦(1 : ℤ)⟧' =
@@ -205,26 +219,22 @@ theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_inclusion (hJB : J �
     boundaryPartialVirtualComplexι_app]
   let e := invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
     (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)
+  -- Associativity requires unfolding the boundary complexes at K to invariant chains
+  -- on the two pairs and identifying the reindexing shift -(-1) with 1.
   erw [Category.assoc, ← boundaryPairIso_hom_comp_boundaryPairInclusion_app, Functor.map_comp,
     Category.assoc]
   exact congrArg (_ ≫ ·) (e.hom.naturality ((𝒜.boundaryPairInclusion I hJB).app K)).symm
 
-variable (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
-
-/-- The boundary shift comparison intertwines the weighted interval arrows. -/
+/-- The boundary shift comparison intertwines the unweighted interval maps. -/
 @[reassoc]
-theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_arrow
+theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComplexMap_app
     (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B)
     (K : (Compacts (TopCat.of X))ᵒᵖ) :
     (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).hom.app K ≫
-        ((𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB).app K)⟦(1 : ℤ)⟧' =
-      (𝒜.boundaryAtlas.partialVirtualComplexArrow k hΓ (d - 1) hII' hI'J' hJ'J hJB).app
+        ((𝒜.boundaryPartialComplexMap k hII' hI'J' hJ'J hJB).app K)⟦(1 : ℤ)⟧' =
+      (𝒜.boundaryAtlas.partialVirtualComplexMap k (d - 1) hII' hI'J' hJ'J hJB).app
           (op (Compacts.properPreimage 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal K.unop)) ≫
         (𝒜.boundaryPartialVirtualComplexShiftIso k I' (hJ'J.trans hJB)).hom.app K := by
-  simp only [boundaryPartialComplexArrow_def, partialVirtualComplexArrow_def, NatTrans.app_smul,
-    Functor.map_smul, Linear.comp_smul]
-  erw [Linear.smul_comp]
-  congr 1
   simp only [boundaryPartialVirtualComplexShiftIso_hom_app, boundaryPartialComplexMap_app,
     partialVirtualComplexMap_app]
   let e := invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
@@ -234,6 +244,24 @@ theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_arrow
     ((invariantChainsFunctor ρ k B _).map_commSq (CommSq.mk
       (boundaryPairIso_hom_comp_boundaryPairArrow_app (𝒜 := 𝒜) hII' hI'J' hJ'J hJB K)))
     (CommSq.mk (e.hom.naturality ((𝒜.boundaryPairArrow hII' hI'J' hJ'J hJB).app K)).symm)).w
+
+variable (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
+
+/-- The boundary shift comparison intertwines the weighted interval arrows. -/
+@[reassoc]
+theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComplexArrow_app
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B)
+    (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).hom.app K ≫
+        ((𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB).app K)⟦(1 : ℤ)⟧' =
+      (𝒜.boundaryAtlas.partialVirtualComplexArrow k hΓ (d - 1) hII' hI'J' hJ'J hJB).app
+          (op (Compacts.properPreimage 𝒜.isClosed_baseBoundary.isProperMap_subtypeVal K.unop)) ≫
+        (𝒜.boundaryPartialVirtualComplexShiftIso k I' (hJ'J.trans hJB)).hom.app K := by
+  simp only [boundaryPartialComplexArrow_def, partialVirtualComplexArrow_def, NatTrans.app_smul,
+    Functor.map_smul, Linear.comp_smul,
+    boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComplexMap_app]
+  -- The pushforward at K evaluates the boundary atlas complex at the proper preimage of K.
+  exact (Linear.smul_comp _ _ _ _ _ _).symm
 
 /-! ### The boundary quotient of the absolute complex -/
 
@@ -259,10 +287,11 @@ theorem absolutePartialVirtualComplexToBoundary_app (hJB : J ⊆ B)
 theorem partialVirtualComplexToAbsolute_comp_absolutePartialVirtualComplexToBoundary (hJB : J ⊆ B) :
     𝒜.partialVirtualComplexToAbsolute k I hJB ≫ 𝒜.absolutePartialVirtualComplexToBoundary k I hJB =
       0 := by
-  ext K : 2
-  erw [NatTrans.comp_app, partialVirtualComplexToAbsolute_app,
-    absolutePartialVirtualComplexToBoundary_app, CochainComplex.mappingCone.inr_triangleδ_assoc,
-    NatTrans.app_zero, Limits.zero_comp]
+  let S := NatTrans.mappingConeInrShortComplex (𝒜.boundaryPartialComplexInclusion k I hJB)
+  have hf : 𝒜.partialVirtualComplexToAbsolute k I hJB = S.f :=
+    NatTrans.ext (funext fun K ↦ 𝒜.partialVirtualComplexToAbsolute_app k I hJB K)
+  rw [hf, absolutePartialVirtualComplexToBoundary]
+  exact (S.zero_assoc (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).inv).trans Limits.zero_comp
 
 /-- The relative, absolute and boundary partial complexes form a short exact sequence of
 K-presheaves, without any invertibility condition on the group orders. -/
@@ -272,6 +301,9 @@ theorem shortExact_partialVirtualComplexToAbsolute (I : Finset A) (hJB : J ⊆ B
         (𝒜 := 𝒜) (I := I) k hJB)).ShortExact := by
   refine ShortComplex.shortExact_of_iso ?_
     (NatTrans.shortExact_mappingConeInrShortComplex (𝒜.boundaryPartialComplexInclusion k I hJB))
+  -- The first two objects are the relative complex and its cone by definition.
+  -- Unfolding absolutePartialVirtualComplexToBoundary gives the projection followed by the
+  -- inverse shift comparison, so the second square reduces to identity composition.
   refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _)
     (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).symm
     ?_ (Category.id_comp _)
@@ -280,7 +312,7 @@ theorem shortExact_partialVirtualComplexToAbsolute (I : Finset A) (hJB : J ⊆ B
 
 /-- The map to the boundary atlas is natural for weighted interval arrows. -/
 @[reassoc]
-theorem absolutePartialVirtualComplexArrow_app_comp_toBoundary_app
+theorem absolutePartialVirtualComplexArrow_app_comp_absolutePartialVirtualComplexToBoundary_app
     (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B)
     (K : (Compacts (TopCat.of X))ᵒᵖ) :
     (𝒜.absolutePartialVirtualComplexArrow k hΓ hII' hI'J' hJ'J hJB).app K ≫
@@ -300,7 +332,8 @@ theorem absolutePartialVirtualComplexArrow_app_comp_toBoundary_app
     (CommSq.vert_inv
       (g := (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).app K)
       (h := (𝒜.boundaryPartialVirtualComplexShiftIso k I' (hJ'J.trans hJB)).app K) ?_)).w
-  exact ⟨(boundaryPartialVirtualComplexShiftIso_hom_app_comp_arrow k hΓ hII' hI'J' hJ'J hJB K).symm⟩
+  exact ⟨(boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComplexArrow_app
+    k hΓ hII' hI'J' hJ'J hJB K).symm⟩
 
 variable (𝒜)
 
@@ -309,7 +342,8 @@ def absolutePartialVirtualDiagramToBoundary (B : Finset A) :
     𝒜.absolutePartialVirtualDiagram k hΓ B ⟶ 𝒜.boundaryPartialVirtualDiagram k hΓ B where
   app x := 𝒜.absolutePartialVirtualComplexToBoundary k x.unop.fst.val x.unop.snd.property
   naturality _ _ _ := NatTrans.ext (funext fun K ↦
-    absolutePartialVirtualComplexArrow_app_comp_toBoundary_app k hΓ _ _ _ _ K)
+    absolutePartialVirtualComplexArrow_app_comp_absolutePartialVirtualComplexToBoundary_app
+      k hΓ _ _ _ _ K)
 
 @[simp]
 theorem absolutePartialVirtualDiagramToBoundary_app (B : Finset A)
@@ -337,9 +371,12 @@ theorem shortExact_partialVirtualDiagramToAbsolute (B : Finset A) :
   refine ShortComplex.shortExact_of_forall_evaluation _ fun x ↦ ?_
   refine ShortComplex.shortExact_of_iso ?_
     (shortExact_partialVirtualComplexToAbsolute (𝒜 := 𝒜) k x.unop.fst.val x.unop.snd.property)
+  -- Evaluation at x gives the three interval complexes by definition. The two app lemmas
+  -- identify the evaluated diagram maps with the inclusion and boundary quotient at x.
   refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
   · exact (Category.id_comp _).trans ((partialVirtualDiagramToAbsolute_app hΓ B x).trans
       (Category.comp_id _).symm)
-  · exact (Category.id_comp _).trans (Category.comp_id _).symm
+  · exact (Category.id_comp _).trans ((𝒜.absolutePartialVirtualDiagramToBoundary_app k hΓ B x).trans
+      (Category.comp_id _).symm)
 
 end TauCeti.ImplicitAtlasWithBoundary
