@@ -122,6 +122,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `∑_{i < n} (2 i + 1 - n) aᵢ`.
 * `Finset.sum_range_succ_sum_range_add_one_add_one_add_sum_range`: shifting both indices of a
   triangular double sum over `j < i ≤ n` changes it only by terms with `j = 0` or `i = n + 1`.
+* `Finset.sum_range_succ_sum_range`: split a double sum over `i ≤ p` and `k < p` by the position
+  of `k` relative to `i`, collecting the terms with `k < i` at `i - 1` and the others at `i`.
 * `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
   `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
   `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
@@ -937,6 +939,24 @@ theorem sum_range_succ_sum_range_add_one_add_one_add_sum_range {M : Type*} [AddC
     sum_range_succ' (fun i => ∑ j ∈ range i, G i j),
     sum_congr rfl fun i _ => sum_range_succ' (fun j => G (i + 1) j) i, sum_add_distrib]
   simp only [range_zero, sum_empty, add_zero]
+  abel
+
+/-- **Splitting a double sum by the position of the inner index relative to the outer one.** In
+the double sum of `c j k` over `j ≤ p` and `k < p`, the terms with `k < j` are collected at
+`i = j - 1`, so they appear as `c (i + 1) k` with `k ≤ i`; those with `k ≥ j` are collected at
+`i = j`, as `c i i` and `c i (i + 1 + t)`. -/
+theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ → M) (p : ℕ) :
+    ∑ i ∈ range (p + 1), ∑ k ∈ range p, c i k =
+      ∑ i ∈ range p, (∑ k ∈ range i, c (i + 1) k + c (i + 1) i + c i i +
+        ∑ t ∈ range (p - 1 - i), c i (i + 1 + t)) := by
+  rw [sum_congr rfl fun i hi ↦ sum_range_eq_sum_add_sum_sub (c i) (mem_range_succ_iff.1 hi),
+    sum_add_distrib, sum_range_succ' (fun i ↦ ∑ k ∈ range i, c i k),
+    sum_range_succ (fun i ↦ ∑ t ∈ range (p - i), c i (i + t))]
+  simp only [range_zero, sum_empty, add_zero, Nat.sub_self, ← sum_add_distrib]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [sum_range_succ, show p - i = (p - 1 - i) + 1 by have := mem_range.1 hi; omega,
+    sum_range_succ']
+  simp only [add_zero, add_assoc, add_comm 1]
   abel
 
 end Finset
