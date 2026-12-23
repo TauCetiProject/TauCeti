@@ -17,8 +17,8 @@ Let `p` be a polynomial over a commutative semiring `R` and `S` a localization o
 `p`. For an `R`-algebra `B`, an `R`-algebra map `S →ₐ[R] B` is determined by the image `b` of `X`,
 which can be any element of `B` at which the value of `p` is a unit
 (`IsLocalization.Away.polynomialAlgHomEquiv`). For commutative `B` this says, in the language of
-points, that the `B`-points of the basic open `D(p)` of the affine line over `R` are the `b : B` with
-`p(b)` a unit.
+points, that the `B`-points of the basic open `D(p)` of the affine line over `R` are the `b : B`
+with `p(b)` a unit.
 -/
 
 public section
