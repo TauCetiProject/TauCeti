@@ -50,7 +50,11 @@ Theory*, §1.3.
   Local finiteness is imposed on the supports `|W_j|`, not merely on the principal cycles: an
   infinite family of copies of one subscheme with `r_j = 1` is not allowed.
 * `Chow.ChowGroup X k`: the Chow group `CH_k(X) = Z_k(X) / RatEquiv X k`, with the class map
-  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`.
+  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. For `k = l` the groups
+  `CH_k(X)` and `CH_l(X)` are identified by Mathlib's `AddEquiv.cast`, which compares maps whose
+  dimension shifts agree only propositionally; it sends cycle classes to cycle classes
+  (`Chow.ChowGroup.cast_cycleClass`, the simp normal form reached through Mathlib's
+  `AddEquiv.cast_apply`).
 
 No quasi-compactness or separation is imposed. For `X` locally of finite type over a field the
 dimension formula shows that every sum `Σ_j (i_j)_* div(r_j)` as above is itself a `k`-cycle, so
@@ -480,6 +484,17 @@ lemma lift_cycleClass {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension
 lemma hom_ext {k : ℤ} {A : Type*} [AddMonoid A] {f g : ChowGroup X k →+ A}
     (h : f.comp cycleClass = g.comp cycleClass) : f = g :=
   QuotientAddGroup.addMonoidHom_ext _ h
+
+/-- Transport along an equality `h : k = l` of dimensions sends the class of a cycle in
+`CH_k(X)` to the class of the same cycle in `CH_l(X)`. Together with Mathlib's
+`AddEquiv.cast_apply`, which unfolds `AddEquiv.cast h` to `cast (congrArg (ChowGroup X) h)`, this
+computes the identification `AddEquiv.cast h : CH_k(X) ≃+ CH_l(X)` on cycle classes. Since `h`
+occurs only inside a proof, `simp` leaves `k = l` to its discharger. -/
+@[simp]
+lemma cast_cycleClass {k l : ℤ} (h : k = l) (α : cyclesOfDimension X k) :
+    cast (congrArg (ChowGroup X) h) (cycleClass α) = cycleClass ⟨α, h ▸ α.property⟩ := by
+  subst h
+  rfl
 
 variable (X)
 
