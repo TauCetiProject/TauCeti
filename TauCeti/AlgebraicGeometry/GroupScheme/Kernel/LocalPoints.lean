@@ -49,8 +49,6 @@ theorem kernel_ι_comp_eq_zero_iff_forall_isLocalRing {S : Scheme.{u}} [IsLocall
         (y : Over.mk s ⟶ G.X), y ≫ f.hom.hom = 1 → y ≫ g.hom.hom = 1 := by
   refine ⟨fun h B _ _ s y ↦ (kernel_ι_comp_eq_zero_iff f g).1 h _ y,
     fun h ↦ (kernel_ι_comp_eq_zero_iff f g).2 fun Z x hx ↦ ?_⟩
-  have : LocallyOfFiniteType (kernel f).X.hom :=
-    MorphismProperty.of_isPullback (isPullback_kernel_left f) ‹_›
   have : IsLocallyNoetherian (kernel f).X.left :=
     LocallyOfFiniteType.isLocallyNoetherian (kernel f).X.hom
   -- `g` is trivial on the kernel, because it is so on the spectra of the local rings of the kernel.
