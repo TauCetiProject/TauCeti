@@ -25,8 +25,8 @@ complex structure `J`, this file defines the Chern number `c₁(u) = ⟨c₁(TN,
 
 (`TauCeti.curveUnmarkedVirtualDimension`). The Chern number of a composite `u ∘ φ` with a finite
 holomorphic map `φ` is `deg φ · c₁(u)` (`TauCeti.curveChernNumber_comp_finiteHolomorphicMap`), and
-both numbers are invariant under biholomorphisms of the source and under diffeomorphisms of the
-target intertwining the almost complex structures.
+both numbers are invariant under biholomorphisms of the source and under pseudoholomorphic local
+diffeomorphisms of the target, such as covering maps and diffeomorphisms.
 
 Precomposition of a smooth curve with a holomorphic map `φ` is formed with the underlying real
 smooth map of `φ` (`TauCeti.realContMDiffMap`).
@@ -41,8 +41,8 @@ smooth map of `φ` (`TauCeti.realContMDiffMap`).
 * `TauCeti.curveChernNumber_eq_singularKronecker`: the Chern number as a Kronecker pairing.
 * `TauCeti.curveChernNumber_comp_finiteHolomorphicMap`: `c₁(u ∘ φ) = deg φ · c₁(u)`.
 * `TauCeti.curveUnmarkedVirtualDimension_comp_diffeomorph` and
-  `TauCeti.curveUnmarkedVirtualDimension_diffeomorph_comp`: invariance under source
-  biholomorphisms and target diffeomorphisms.
+  `TauCeti.curveUnmarkedVirtualDimension_comp_left`: invariance under source biholomorphisms and
+  pseudoholomorphic local diffeomorphisms of the target.
 
 ## Implementation notes
 
@@ -118,22 +118,20 @@ theorem curveChernNumber_eq_singularKronecker (u : C^∞⟮𝓘(ℝ, ℂ), S; I,
 
 variable {J}
 
-/-- **Target diffeomorphisms preserve the Chern number.** For a diffeomorphism `Φ` intertwining
-the almost complex structures, `⟨c₁(TN', J'), (Φ ∘ u)_*[S]⟩ = ⟨c₁(TN, J), u_*[S]⟩`. -/
-theorem curveChernNumber_diffeomorph_comp {Φ : N ≃ₘ⟮I, I'⟯ N'} (hΦ : IsPseudoholomorphic J J' Φ)
-    (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
-    curveChernNumber G' J' ((Φ : C^∞⟮I, N; I', N'⟯).comp u) = curveChernNumber G J u := by
-  -- The continuous map underlying `Φ ∘ u` is the composite of those underlying `Φ` and `u`.
-  have h : (⟨(Φ : C^∞⟮I, N; I', N'⟯).comp u,
-      ((Φ : C^∞⟮I, N; I', N'⟯).comp u).contMDiff.continuous⟩ : C(S, N')) =
-      (⟨Φ, Φ.contMDiff.continuous⟩ : C(N, N')).comp ⟨u, u.contMDiff.continuous⟩ :=
+/-- **Local diffeomorphisms of the target preserve the Chern number.** For a pseudoholomorphic
+local diffeomorphism `g`, `⟨c₁(TN', J'), (g ∘ u)_*[S]⟩ = ⟨c₁(TN, J), u_*[S]⟩`. -/
+theorem curveChernNumber_comp_left {g : C^∞⟮I, N; I', N'⟯} (hg : IsPseudoholomorphic J J' g)
+    (hgl : IsLocalDiffeomorph I I' ∞ g) (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
+    curveChernNumber G' J' (g.comp u) = curveChernNumber G J u := by
+  -- The continuous map underlying `g ∘ u` is the composite of those underlying `g` and `u`.
+  have h : (⟨g.comp u, (g.comp u).contMDiff.continuous⟩ : C(S, N')) =
+      (⟨g, g.contMDiff.continuous⟩ : C(N, N')).comp ⟨u, u.contMDiff.continuous⟩ :=
     ContinuousMap.ext fun x ↦ by
-      simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContMDiffMap.comp_apply,
-        Diffeomorph.coe_coe]
+      simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContMDiffMap.comp_apply]
   rw [curveChernNumber_def, curveChernNumber_def, h,
     HomologicalOrientation.evalFundamentalClass_comp,
-    ← hΦ.firstChernClass_eq_singularCohomologyMap_of_isLocalDiffeomorph (ψ := ⟨Φ, _⟩) G G'
-      Φ.isLocalDiffeomorph (by simp) ⊤ ⊤]
+    ← hg.firstChernClass_eq_singularCohomologyMap_of_isLocalDiffeomorph (ψ := ⟨g, _⟩) G G'
+      hgl (by simp) ⊤ ⊤]
 
 /-- The Chern number of a closed curve does not depend on the complex model fibre of `(TN, J)`. -/
 theorem curveChernNumber_eq_of_model (G₁ : Type) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁]
@@ -141,10 +139,13 @@ theorem curveChernNumber_eq_of_model (G₁ : Type) [NormedAddCommGroup G₁] [No
     (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) : curveChernNumber G J u = curveChernNumber G₁ J u := by
   have hu : (Diffeomorph.refl I N ∞ : C^∞⟮I, N; I, N⟯).comp u = u := ContMDiffMap.ext fun x ↦ by
     rw [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.coe_refl, id]
-  have hid : IsPseudoholomorphic J J (Diffeomorph.refl I N ∞) := by
-    rw [Diffeomorph.coe_refl]
+  have hid : IsPseudoholomorphic J J (Diffeomorph.refl I N ∞ : C^∞⟮I, N; I, N⟯) := by
+    rw [Diffeomorph.coe_coe, Diffeomorph.coe_refl]
     exact isPseudoholomorphic_id J
-  rw [← curveChernNumber_diffeomorph_comp G G₁ hid u, hu]
+  have hl : IsLocalDiffeomorph I I ∞ (Diffeomorph.refl I N ∞ : C^∞⟮I, N; I, N⟯) := by
+    rw [Diffeomorph.coe_coe]
+    exact (Diffeomorph.refl I N ∞).isLocalDiffeomorph
+  rw [← curveChernNumber_comp_left G G₁ hid hl u, hu]
 
 variable (J)
 
@@ -211,21 +212,20 @@ theorem curveUnmarkedVirtualDimension_comp_diffeomorph (ψ : T ≃ₘ⟮𝓘(ℂ
 
 variable {J}
 
-/-- **Target diffeomorphisms preserve the virtual dimension**, when they intertwine the almost
-complex structures. -/
-theorem curveUnmarkedVirtualDimension_diffeomorph_comp [Nonempty S] {Φ : N ≃ₘ⟮I, I'⟯ N'}
-    (hΦ : IsPseudoholomorphic J J' Φ) (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
-    curveUnmarkedVirtualDimension G' J' ((Φ : C^∞⟮I, N; I', N'⟯).comp u) =
-      curveUnmarkedVirtualDimension G J u := by
+/-- **Pseudoholomorphic local diffeomorphisms of the target preserve the virtual dimension.** -/
+theorem curveUnmarkedVirtualDimension_comp_left [Nonempty S] {g : C^∞⟮I, N; I', N'⟯}
+    (hg : IsPseudoholomorphic J J' g) (hgl : IsLocalDiffeomorph I I' ∞ g)
+    (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
+    curveUnmarkedVirtualDimension G' J' (g.comp u) = curveUnmarkedVirtualDimension G J u := by
   have hdim : finrank ℂ G' = finrank ℂ G := by
     obtain ⟨x⟩ := ‹Nonempty S›
-    obtain ⟨e, -⟩ := Φ.isInvertible_mfderiv (by simp) (x := u x)
+    obtain ⟨e, -⟩ := (hgl (u x)).isInvertible_mfderiv (by simp)
     have h : finrank ℝ E = finrank ℝ E' := LinearEquiv.finrank_eq e.toLinearEquiv
     have h₁ : finrank ℝ E = 2 * finrank ℂ G := Fact.out
     have h₂ : finrank ℝ E' = 2 * finrank ℂ G' := Fact.out
     omega
   rw [curveUnmarkedVirtualDimension_def, curveUnmarkedVirtualDimension_def,
-    curveChernNumber_diffeomorph_comp G G' hΦ, hdim]
+    curveChernNumber_comp_left G G' hg hgl, hdim]
 
 end ChernNumber
 

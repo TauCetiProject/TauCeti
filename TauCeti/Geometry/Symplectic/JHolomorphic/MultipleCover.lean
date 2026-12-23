@@ -94,7 +94,7 @@ section Nonconstant
 open RiemannSurface
 open scoped ContDiff
 
-variable {S T : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+variable {S T : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [T2Space S] [PreconnectedSpace S]
   [TopologicalSpace T] [ChartedSpace ℂ T] [IsManifold 𝓘(ℂ) ∞ T] [CompactSpace T]
   {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]

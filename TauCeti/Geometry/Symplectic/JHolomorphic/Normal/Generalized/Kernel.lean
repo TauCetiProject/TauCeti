@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Naturality
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The kernel of the normal Cauchy–Riemann operator
@@ -85,56 +86,52 @@ local notation "Q" =>
 /-- The model fibre `ℝ^(dim N - 2)` of the generalized normal bundle. -/
 local notation "R" => Fin (finrank ℝ E - 2) → ℝ
 
-/-- **Solutions of the normal equation through lifts.** -/
-private theorem smooth_and_eq_zero_iff_exists_lift
-    (ν : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+/-- The zero section and the real linear combinations of smooth sections of `N_u` are smooth, and
+`D_u^N` is real linear on smooth sections, as a real Cauchy–Riemann operator. -/
+private theorem isLinear_generalizedNormalCauchyRiemannOperator
+    {ν ν' : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
       letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
       letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-      Π x, (generalizedNormalComplexStructure hJu hne).Fiber x) :
+      Π x, (generalizedNormalComplexStructure hJu hne).Fiber x}
+    (hν : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
+        ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))))
+    (hν' : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
+        ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν' x)))) (c : ℝ) :
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
     letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
     letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    (ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
-        ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))) ∧
-      generalizedNormalCauchyRiemannOperator hJu hne ν = 0) ↔
-    ∀ x, ∃ ξ : Π y, V y,
-      (∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
-        (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y) ∧
-      (∀ᶠ y in 𝓝 x, Submodule.Quotient.mk (ξ y) =
-        (generalizedNormalComplexStructure hJu hne).fiberEquiv y (ν y)) ∧
-      ∀ v : TangentSpace 𝓘(ℝ, ℂ) x,
-        normalizedManifoldCauchyRiemannLinearization u J ξ x v ∈ generalizedTangentSpace I u x := by
+    generalizedNormalCauchyRiemannOperator hJu hne (ν + ν') =
+        generalizedNormalCauchyRiemannOperator hJu hne ν +
+          generalizedNormalCauchyRiemannOperator hJu hne ν' ∧
+      generalizedNormalCauchyRiemannOperator hJu hne (c • ν) =
+        c • generalizedNormalCauchyRiemannOperator hJu hne ν := by
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  -- For a smooth local lift `ξ` of `ν`, the equation at `x` says that `D_u ξ` lies in `T_u`.
-  have key {x : S} {ξ : Π y, V y}
-      (hξ : ∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
-        (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y)
-      (hξν : ∀ᶠ y in 𝓝 x, Submodule.Quotient.mk (ξ y) =
-        (generalizedNormalComplexStructure hJu hne).fiberEquiv y (ν y))
-      (v : TangentSpace 𝓘(ℝ, ℂ) x) :
-      generalizedNormalCauchyRiemannOperator hJu hne ν x v = 0 ↔
-        normalizedManifoldCauchyRiemannLinearization u J ξ x v ∈ generalizedTangentSpace I u x := by
-    rw [← ((generalizedNormalComplexStructure hJu hne).fiberEquiv x).map_eq_zero_iff,
-      fiberEquiv_generalizedNormalCauchyRiemannOperator_apply hJu hne
-        (hξ.mono fun y hy ↦ hy.of_le (by simp)) hξν v]
-    -- `V x` is `T_(u x) N` by definition; see the implementation notes.
-    exact Submodule.Quotient.mk_eq_zero _
-  refine ⟨fun ⟨hν, hD⟩ x ↦ ?_, fun h ↦ ⟨fun x ↦ ?_, ?_⟩⟩
-  · obtain ⟨U, hU, hxU, -, ξ, hξ, hξν⟩ :=
-      exists_contMDiffOn_mk_eq_generalizedNormalPrebundle hJu hne isOpen_univ
-        (hν.contMDiffOn (s := Set.univ)) (Set.mem_univ x)
-    have hξ' := eventually_of_mem (hU.mem_nhds hxU) fun y hy ↦ hξ.contMDiffAt (hU.mem_nhds hy)
-    have hξν' := eventually_of_mem (hU.mem_nhds hxU) hξν
-    exact ⟨ξ, hξ', hξν', fun v ↦ (key hξ' hξν' v).1 (by rw [hD]; rfl)⟩
-  · obtain ⟨ξ, hξ, hξν, -⟩ := h x
-    exact ((contMDiff_totalSpace_mkQ_generalizedNormalPrebundle hJu hne).contMDiffAt.comp x
-      hξ.self_of_nhds).congr_of_eventuallyEq
-        (hξν.mono fun y hy ↦ by simp only [Function.comp_apply, hy])
-  · ext x v
-    obtain ⟨ξ, hξ, hξν, hD⟩ := h x
-    exact (key hξ hξν v).2 (hD v)
+  let K := generalizedNormalComplexStructure hJu hne
+  -- A complex model fibre `ℂ^k` of `(N_u, J_N)`.
+  obtain ⟨k, hk⟩ : ∃ k, 2 * k + 2 = finrank ℝ E :=
+    ⟨_, two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two hJu hne hne.choose⟩
+  have : Fact (finrank ℝ R = 2 * finrank ℂ (Fin k → ℂ)) := ⟨by
+    rw [finrank_fin_fun, finrank_fin_fun]
+    omega⟩
+  have hD := isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne (Fin k → ℂ)
+  have hd {σ : Π x, K.Fiber x}
+      (hσ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞
+        (fun x ↦ TotalSpace.mk' R (E := Q) x (K.fiberEquiv x (σ x)))) (x : S) :
+      MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin k → ℂ))
+        (fun x ↦ TotalSpace.mk' (Fin k → ℂ) (E := K.Fiber) x (σ x)) x :=
+    ((K.contMDiff_section_fiberEquiv_symm (Fin k → ℂ)
+      (contMDiff_generalizedNormalComplexStructure hJu hne) hσ).congr fun x ↦
+        congrArg (TotalSpace.mk' (Fin k → ℂ) x)
+          ((K.fiberEquiv x).symm_apply_apply (σ x)).symm).mdifferentiable (by simp) x
+  exact ⟨funext fun x ↦ hD.add (hd hν x) (hd hν' x), funext fun x ↦ hD.smul_const c (hd hν x)⟩
 
 /-- **The kernel of the normal Cauchy–Riemann operator** `D_u^N`: the smooth sections `ν` of the
 generalized normal bundle `N_u` with `D_u^N ν = 0`, a real subspace of the space of all sections. -/
@@ -149,37 +146,21 @@ def generalizedNormalKernel :
   { carrier := {ν | ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
         ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))) ∧
       generalizedNormalCauchyRiemannOperator hJu hne ν = 0}
-    zero_mem' := (smooth_and_eq_zero_iff_exists_lift hJu hne 0).2 fun x ↦
-      ⟨0, .of_forall fun y ↦ (contMDiff_zeroSection ℝ V).contMDiffAt,
-        .of_forall fun y ↦ ((Submodule.Quotient.mk_zero (generalizedTangentSpace I u y)).trans
-          (map_zero ((generalizedNormalComplexStructure hJu hne).fiberEquiv y)).symm), fun v ↦ by
-          rw [normalizedManifoldCauchyRiemannLinearization_zero]
-          exact Submodule.zero_mem _⟩
-    add_mem' := fun {ν ν'} hν hν' ↦ by
-      refine (smooth_and_eq_zero_iff_exists_lift hJu hne _).2 fun x ↦ ?_
-      obtain ⟨ξ, hξ, hξν, hD⟩ := (smooth_and_eq_zero_iff_exists_lift hJu hne ν).1 hν x
-      obtain ⟨ξ', hξ', hξν', hD'⟩ := (smooth_and_eq_zero_iff_exists_lift hJu hne ν').1 hν' x
-      refine ⟨ξ + ξ', ?_, ?_, fun v ↦ ?_⟩
-      · filter_upwards [hξ, hξ'] with y hy hy' using hy.add_section hy'
-      · filter_upwards [hξν, hξν'] with y hy hy'
-        rw [Pi.add_apply, Pi.add_apply, map_add, ← hy, ← hy']
-        -- `V y` is `T_(u y) N` by definition; see the implementation notes.
-        exact Submodule.Quotient.mk_add _
-      · rw [normalizedManifoldCauchyRiemannLinearization_add u J
-          (hξ.self_of_nhds.mdifferentiableAt (by simp))
-          (hξ'.self_of_nhds.mdifferentiableAt (by simp))]
-        exact Submodule.add_mem _ (hD v) (hD' v)
-    smul_mem' := fun c {ν} hν ↦ by
-      refine (smooth_and_eq_zero_iff_exists_lift hJu hne _).2 fun x ↦ ?_
-      obtain ⟨ξ, hξ, hξν, hD⟩ := (smooth_and_eq_zero_iff_exists_lift hJu hne ν).1 hν x
-      refine ⟨c • ξ, ?_, ?_, fun v ↦ ?_⟩
-      · filter_upwards [hξ] with y hy using contMDiffAt_const.smul_section hy
-      · filter_upwards [hξν] with y hy
-        rw [Pi.smul_apply, Pi.smul_apply, map_smul, ← hy]
-        -- `V y` is `T_(u y) N` by definition; see the implementation notes.
-        exact Submodule.Quotient.mk_smul (M := TangentSpace I (u y)) _ c _
-      · rw [normalizedManifoldCauchyRiemannLinearization_smul]
-        exact Submodule.smul_mem _ c (hD v) }
+    zero_mem' := by
+      have h0 : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
+          ((generalizedNormalComplexStructure hJu hne).fiberEquiv x 0)) :=
+        (contMDiff_zeroSection ℝ Q).congr fun x ↦ congrArg (TotalSpace.mk' R x) (map_zero _)
+      exact ⟨h0, by
+        simpa using (isLinear_generalizedNormalCauchyRiemannOperator hJu hne h0 h0 0).2⟩
+    add_mem' := fun ⟨hν, hD⟩ ⟨hν', hD'⟩ ↦ by
+      have := contMDiffVectorBundle_generalizedNormalPrebundle hJu hne
+      exact ⟨(hν.add_section hν').congr fun x ↦ congrArg (TotalSpace.mk' R x) (map_add _ _ _), by
+        rw [(isLinear_generalizedNormalCauchyRiemannOperator hJu hne hν hν' 0).1, hD, hD',
+          add_zero]⟩
+    smul_mem' := fun c _ ⟨hν, hD⟩ ↦ by
+      have := contMDiffVectorBundle_generalizedNormalPrebundle hJu hne
+      exact ⟨hν.const_smul_section.congr fun x ↦ congrArg (TotalSpace.mk' R x) (map_smul _ c _), by
+        rw [(isLinear_generalizedNormalCauchyRiemannOperator hJu hne hν hν c).2, hD, smul_zero]⟩ }
 
 /-- A section of `N_u` lies in the kernel of the normal operator exactly when it is smooth and
 solves `D_u^N ν = 0`. -/
@@ -214,8 +195,39 @@ theorem mem_generalizedNormalKernel_iff_exists_lift
       (∀ᶠ y in 𝓝 x, Submodule.Quotient.mk (ξ y) =
         (generalizedNormalComplexStructure hJu hne).fiberEquiv y (ν y)) ∧
       ∀ v : TangentSpace 𝓘(ℝ, ℂ) x,
-        normalizedManifoldCauchyRiemannLinearization u J ξ x v ∈ generalizedTangentSpace I u x :=
-  smooth_and_eq_zero_iff_exists_lift hJu hne ν
+        normalizedManifoldCauchyRiemannLinearization u J ξ x v ∈ generalizedTangentSpace I u x := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  -- For a smooth local lift `ξ` of `ν`, the equation at `x` says that `D_u ξ` lies in `T_u`.
+  have key {x : S} {ξ : Π y, V y}
+      (hξ : ∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+        (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y)
+      (hξν : ∀ᶠ y in 𝓝 x, Submodule.Quotient.mk (ξ y) =
+        (generalizedNormalComplexStructure hJu hne).fiberEquiv y (ν y))
+      (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+      generalizedNormalCauchyRiemannOperator hJu hne ν x v = 0 ↔
+        normalizedManifoldCauchyRiemannLinearization u J ξ x v ∈ generalizedTangentSpace I u x := by
+    rw [← ((generalizedNormalComplexStructure hJu hne).fiberEquiv x).map_eq_zero_iff,
+      fiberEquiv_generalizedNormalCauchyRiemannOperator_apply hJu hne
+        (hξ.mono fun y hy ↦ hy.of_le (by simp)) hξν v]
+    -- `V x` is `T_(u x) N` by definition; see the implementation notes.
+    exact Submodule.Quotient.mk_eq_zero _
+  rw [mem_generalizedNormalKernel_iff]
+  refine ⟨fun ⟨hν, hD⟩ x ↦ ?_, fun h ↦ ⟨fun x ↦ ?_, ?_⟩⟩
+  · obtain ⟨U, hU, hxU, -, ξ, hξ, hξν⟩ :=
+      exists_contMDiffOn_mk_eq_generalizedNormalPrebundle hJu hne isOpen_univ
+        (hν.contMDiffOn (s := Set.univ)) (Set.mem_univ x)
+    have hξ' := eventually_of_mem (hU.mem_nhds hxU) fun y hy ↦ hξ.contMDiffAt (hU.mem_nhds hy)
+    have hξν' := eventually_of_mem (hU.mem_nhds hxU) hξν
+    exact ⟨ξ, hξ', hξν', fun v ↦ (key hξ' hξν' v).1 (by rw [hD]; rfl)⟩
+  · obtain ⟨ξ, hξ, hξν, -⟩ := h x
+    exact ((contMDiff_totalSpace_mkQ_generalizedNormalPrebundle hJu hne).contMDiffAt.comp x
+      hξ.self_of_nhds).congr_of_eventuallyEq
+        (hξν.mono fun y hy ↦ by simp only [Function.comp_apply, hy])
+  · ext x v
+    obtain ⟨ξ, hξ, hξν, hD⟩ := h x
+    exact (key hξ hξν v).2 (hD v)
 
 /-! ### Target maps -/
 
@@ -258,13 +270,9 @@ omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
 `T_(g ∘ u)(x)` is the image of `T_u(x)`. -/
 private theorem targetMap_injective (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x)))
     (x : S) : Function.Injective (targetMap hJu hne hinj x) := by
-  refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
-  obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  have hw : mfderiv I I' g (u x) w ∈ generalizedTangentSpace I' (g.comp u) x :=
-    (Submodule.Quotient.mk_eq_zero _).1 ((targetMap_mk hJu hne hinj x w).symm.trans hq)
-  rw [generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)] at hw
-  obtain ⟨w', hw', hww'⟩ := hw
-  exact (Submodule.Quotient.mk_eq_zero _).2 (hinj x hww' ▸ hw')
+  refine (Submodule.mapQ_injective_iff _ _ _ _).2 ?_
+  rw [generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)]
+  exact (Submodule.comap_map_eq_of_injective (hinj x) _).le
 
 /-- **The kernel of the normal operator and target maps.** Let `g` be a pseudoholomorphic map of
 the target whose derivative is injective along `u`. If the normal operator of `g ∘ u` has trivial
