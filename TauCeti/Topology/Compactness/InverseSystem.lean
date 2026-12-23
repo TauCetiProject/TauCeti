@@ -144,13 +144,12 @@ section CompatibleFamilies
 
 open Topology
 
-variable {ι : Type*} [Preorder ι] {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
-  {f : ∀ ⦃i j⦄, i ≤ j → X j → X i}
+variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
 
 /-- The compatible families of a system of Hausdorff spaces with continuous transition maps form a
 closed subset of the product. -/
-theorem isClosed_setOf_forall_map_eq [∀ i, T2Space (X i)]
-    (hf : ∀ ⦃i j⦄ (h : i ≤ j), Continuous (f h)) :
+theorem isClosed_setOf_forall_map_eq [LE ι] [∀ i, T2Space (X i)]
+    {f : ∀ ⦃i j⦄, i ≤ j → X j → X i} (hf : ∀ ⦃i j⦄ (h : i ≤ j), Continuous (f h)) :
     IsClosed {x : ∀ i, X i | ∀ ⦃i j⦄ (h : i ≤ j), f h (x j) = x i} := by
   simp only [Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
@@ -159,8 +158,9 @@ theorem isClosed_setOf_forall_map_eq [∀ i, T2Space (X i)]
 /-- Let `X` be a system of discrete spaces over a directed index and let `Y` have the topology
 induced by a compatible family of maps `p i : Y → X i`, as for the inverse limit. Then the points
 with the same `i`-th projection as `x`, for varying `i`, are a basis of neighbourhoods of `x`. -/
-theorem _root_.Topology.IsInducing.hasBasis_nhds_of_forall_map_eq [IsDirectedOrder ι] [Nonempty ι]
-    [∀ i, DiscreteTopology (X i)] {Y : Type*} [TopologicalSpace Y] {p : ∀ i, Y → X i}
+theorem _root_.Topology.IsInducing.hasBasis_nhds_of_forall_map_eq [Preorder ι]
+    [IsDirectedOrder ι] [Nonempty ι] [∀ i, DiscreteTopology (X i)]
+    {f : ∀ ⦃i j⦄, i ≤ j → X j → X i} {Y : Type*} [TopologicalSpace Y] {p : ∀ i, Y → X i}
     (hp : IsInducing fun y i ↦ p i y) (hf : ∀ ⦃i j⦄ (h : i ≤ j) (y : Y), f h (p j y) = p i y)
     (x : Y) : (𝓝 x).HasBasis (fun _ : ι ↦ True) fun i ↦ {y | p i y = p i x} := by
   refine ⟨fun t ↦ ⟨fun ht ↦ ?_, fun ⟨i, _, hi⟩ ↦ Filter.mem_of_superset ?_ hi⟩⟩

@@ -42,7 +42,7 @@ range over the `n` invertible in `F`, so that `μ_n` is étale and determined by
 * `TauCeti.KalethaGroup.Index`: the pairs `(E, n)`, ordered by inclusion and divisibility.
 * `TauCeti.KalethaGroup.Level`: the finite `Γ`-module `u_{E/F,n}`, an abbreviation for a
   `TauCeti.ContCohomology.CoindQuotient`, with the classes `TauCeti.KalethaGroup.Level.single`
-  that generate it.
+  of the coinduced functions supported on one coset.
 * `TauCeti.KalethaGroup.transition`: the transition maps.
 * `TauCeti.KalethaGroup`: the profinite `Γ`-module `u`, as the group of compatible families.
 * `TauCeti.KalethaGroup.proj`: the projections `u → u_{E/F,n}`, and `TauCeti.KalethaGroup.lift`:

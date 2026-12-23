@@ -14,14 +14,13 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLim
 
 For a nonzero natural number `p`, the coefficient tower `μ₁ ← μ_p ← μ_{p²} ← ⋯`
 has the power maps as transitions, and these are surjective.
-Its degree-zero cohomology groups are finite, so their first derived limit vanishes.
-For `p` invertible in the field, Tate's inverse-limit theorem identifies the first continuous
-cohomology of the compact limit representation with the inverse limit of the finite-level
-cohomology groups.
+Its degree-zero cohomology groups are finite, so their first derived limit vanishes, and
+Tate's inverse-limit theorem identifies the first continuous cohomology of the compact limit
+representation with the inverse limit of the finite-level cohomology groups.
 
-For such `p` the degree-one transitions are also surjective, by finite-level Kummer theory, even
-when the groups themselves are infinite. Consequently the same comparison is bijective in
-degree two. All comparisons use Mathlib's continuous cohomology and send a class to its
+For `p` invertible in the field, the degree-one transitions are also surjective, by finite-level
+Kummer theory, even when the groups themselves are infinite. Consequently the same comparison is
+bijective in degree two. All comparisons use Mathlib's continuous cohomology and send a class to its
 coefficient projections; no finite-generation assumption on the field's units is made.
 
 ## References
@@ -132,13 +131,11 @@ theorem isMittagLeffler_cohomologyTower_kummerCoeffTower_one (hp : IsUnit (p : K
     Functor.comp_map, Functor.ofOpSequence_map_homOfLE_succ]
   exact coeffMap_kummerCoeffTransition_surjective p K hp m
 
-omit [NeZero p] in
 /-- First continuous cohomology commutes with the Kummer coefficient limit. The map
 is induced by the coefficient projections, and the `lim¹ H⁰` term vanishes by finiteness. -/
-def kummerH1CohomologyLimitEquiv (hp : IsUnit (p : K)) :
+def kummerH1CohomologyLimitEquiv :
     continuousCohomology 1 (limit (kummerCoeffTower p K)) ≃+
       (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim := by
-  have : NeZero p := hp.neZero_natCast
   -- Match the limit's coordinatewise module used by the linear equivalence;
   -- the default integer module on its additive group is not definitionally equal.
   letI : Module ℤ (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim :=
@@ -147,29 +144,25 @@ def kummerH1CohomologyLimitEquiv (hp : IsUnit (p : K)) :
     (continuous_kummerCoeffTower_action p K)
     kummerCoeffTower_map_surjective 0).toAddEquiv
 
-omit [NeZero p] in
 /-- The degree-one limit comparison sends a class to its coefficient projections. -/
 @[simp]
-theorem kummerH1CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
+theorem kummerH1CohomologyLimitEquiv_apply (m : ℕ)
     (x : continuousCohomology 1 (limit (kummerCoeffTower p K))) :
-    (kummerH1CohomologyLimitEquiv p K hp x).val m =
+    (kummerH1CohomologyLimitEquiv p K x).val m =
       (continuousCohomologyFunctor _ _ 1).map (limit.π (kummerCoeffTower p K) (op m)) x := by
-  have : NeZero p := hp.neZero_natCast
   exact ContinuousCohomology.cohomologyLimitEquivOfFinite_apply _
     (continuous_kummerCoeffTower_action p K)
     kummerCoeffTower_map_surjective 0 m x
 
-omit [NeZero p] in
 -- `dsimp% only` on the left-hand side: Mathlib's `continuousCohomologyFunctor` is an `abbrev`,
 -- which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- The inverse comparison recovers the class with the specified finite-level projections. -/
 @[simp]
-theorem coeffMap_kummerH1CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : ℕ)
+theorem coeffMap_kummerH1CohomologyLimitEquiv_symm (m : ℕ)
     (x : (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim) :
     (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
       ((continuousCohomologyFunctor.{0, u, u} _ _ 1).map (limit.π (kummerCoeffTower p K) (op m))))
-        ((kummerH1CohomologyLimitEquiv p K hp).symm x) = x.val m := by
-  have : NeZero p := hp.neZero_natCast
+        ((kummerH1CohomologyLimitEquiv p K).symm x) = x.val m := by
   exact ContinuousCohomology.coeffMap_cohomologyLimitEquivOfFinite_symm _
     (continuous_kummerCoeffTower_action p K) kummerCoeffTower_map_surjective 0 m x
 

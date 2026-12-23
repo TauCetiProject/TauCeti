@@ -899,7 +899,7 @@ theorem zmodEquiv_symm_apply (a : A) (x : ZMod n) :
 omit [Module (ZMod n) A] in
 /-- For a cyclic group `M ≃+ ZMod n` and a group `A` killed by `n`, there are as many
 homomorphisms `M → A` as elements of `A`. -/
-theorem natCard_of_addEquiv_zmod_left {M : Type*} [AddCommGroup M] (e : M ≃+ ZMod n)
+theorem natCard_of_addEquiv_zmod_left {M : Type*} [AddMonoid M] (e : M ≃+ ZMod n)
     (hA : ∀ a : A, n • a = 0) : Nat.card (InternalHom G M A) = Nat.card A :=
   let _ : Module (ZMod n) A := AddCommGroup.zmodModule hA
   let forget : InternalHom G M A ≃ (M →+ A) :=
