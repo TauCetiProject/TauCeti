@@ -217,8 +217,15 @@ invariant submodule with the restricted operator. -/
     (galoisDescentEquivalence h hτ).unitIso.hom.app V =
       (descendOfExtendScalarsIso G γ h V hτ).hom := (rfl)
 
+@[simp] theorem galoisDescentEquivalence_unitIso_inv_app (V : FrobeniusModuleCat (σ : K →+* K)) :
+    (galoisDescentEquivalence h hτ).unitIso.inv.app V =
+      (descendOfExtendScalarsIso G γ h V hτ).inv := (rfl)
+
 @[simp] theorem galoisDescentEquivalence_counitIso_hom_app_hom (M : GaloisDescentCat G K γ τ) :
     ((galoisDescentEquivalence h hτ).counitIso.hom.app M).hom = (M.data.descendIso h).hom := (rfl)
+
+@[simp] theorem galoisDescentEquivalence_counitIso_inv_app_hom (M : GaloisDescentCat G K γ τ) :
+    ((galoisDescentEquivalence h hτ).counitIso.inv.app M).hom = (M.data.descendIso h).inv := (rfl)
 
 /-- Galois descent of finite-dimensional difference modules: the restriction of
 `galoisDescentEquivalence`. -/
@@ -257,11 +264,22 @@ invariant submodule with the restricted operator. -/
     ((finiteGaloisDescentEquivalence h hτ).unitIso.hom.app V).hom =
       (descendOfExtendScalarsIso G γ h V.obj hτ).hom := (rfl)
 
+@[simp] theorem finiteGaloisDescentEquivalence_unitIso_inv_app_hom
+    (V : (isFG (σ : K →+* K)).FullSubcategory) :
+    ((finiteGaloisDescentEquivalence h hτ).unitIso.inv.app V).hom =
+      (descendOfExtendScalarsIso G γ h V.obj hτ).inv := (rfl)
+
 @[simp] theorem finiteGaloisDescentEquivalence_counitIso_hom_app_hom_hom
     (M : ((isFG (τ : L →+* L)).inverseImage
       (GaloisDescentCat.forget G K γ τ)).FullSubcategory) :
     ((finiteGaloisDescentEquivalence h hτ).counitIso.hom.app M).hom.hom =
       (M.obj.data.descendIso h).hom := (rfl)
+
+@[simp] theorem finiteGaloisDescentEquivalence_counitIso_inv_app_hom_hom
+    (M : ((isFG (τ : L →+* L)).inverseImage
+      (GaloisDescentCat.forget G K γ τ)).FullSubcategory) :
+    ((finiteGaloisDescentEquivalence h hτ).counitIso.inv.app M).hom.hom =
+      (M.obj.data.descendIso h).inv := (rfl)
 
 end Field
 
