@@ -253,7 +253,9 @@ theorem exists_negativeDisc_homotopy_family (hr : 0 < r)
   let h (p : P) := (N p).polarIsometry
     (ContinuousLinearMap.injective_of_forall_norm_le (M := 1) fun u ↦ by simpa using hN p u)
   have hh (p : P) : ⇑(h p) = (N p).polarFactor := (N p).coe_polarIsometry _
-  refine ⟨h, hh, hPc.congr fun p ↦ DFunLike.coe_injective (hh p).symm,
+  refine ⟨h, hh, hPc.congr fun p ↦ by
+    ext u
+    simp only [LinearIsometry.coe_toContinuousLinearMap, hh],
     min (ρ / 2) (s / (2 * L)), lt_min (by positivity) (by positivity),
     fun δ hδ ↦ ?_⟩
   have hδρ : δ < ρ := hδ.2.trans_lt ((min_le_left _ _).trans_lt (by linarith))

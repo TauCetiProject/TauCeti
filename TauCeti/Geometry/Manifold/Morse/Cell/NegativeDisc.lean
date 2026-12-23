@@ -347,9 +347,14 @@ theorem exists_negativeDisc_homotopy_family_of_charts_euclidean :
   · intro p
     rw [EuclideanSpace.polarFactor_adjoint_comp_comp_piLpExtendByZero]
     funext w
-    exact congrArg e.symm (congrFun (hh p) (e w))
-  · exact (continuous_const (y := e.symm.toContinuousLinearEquiv.toContinuousLinearMap)).clm_comp
-      (hc.clm_comp (continuous_const (y := e.toContinuousLinearEquiv.toContinuousLinearMap)))
+    simp only [LinearIsometryEquiv.trans_apply, LinearIsometry.coe_toLinearIsometryEquiv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.symm_symm, hh, e, S]
+  · exact ((continuous_const (y := e.symm.toContinuousLinearEquiv.toContinuousLinearMap)).clm_comp
+      (hc.clm_comp (continuous_const (y := e.toContinuousLinearEquiv.toContinuousLinearMap)))).congr
+        fun p ↦ by
+          ext w
+          simp
   -- Read the split homotopy through `e`, which preserves norms.
   obtain ⟨G, hG0, hG1, hGf⟩ := hG δ hδ
   have he (w : closedBall (0 : EuclideanSpace ℝ (Fin k)) δ) : e w ∈ closedBall 0 δ := by

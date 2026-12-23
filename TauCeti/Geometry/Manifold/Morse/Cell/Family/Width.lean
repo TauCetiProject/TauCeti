@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
 
@@ -25,12 +23,16 @@ the parameter. `IsCompact.eventually_prod_closedBall_subset` fits the balls unif
   gives homotopies of pairs for every sufficiently small positive width. The
   orthogonal changes of coordinates are prescribed by the transition derivatives
   at zero, independently of the width.
-* `ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor`
-  also isolates the critical value in a compact band using
-  `ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset`.
+
+To isolate the critical value in a compact band at the same width, import
+`TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band` and combine the comparison with
+`ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset` using `Filter.Eventually.and`.
 
 The comparison uses Milnor, *Morse Theory* (1963), §3, Remark 3.3 and Lemma 3.6,
 via `TauCeti.exists_negativeDisc_homotopy_family_of_charts_euclidean`.
+The uniform width statement draws on sqrt-of-2’s closed proposal Tau Ceti #42977
+as a statement reference only. See the pinned commit at
+https://github.com/TauCetiProject/TauCeti/commit/39bd6433136d5b0f9abdd15b1f8af90a91a81781.
 -/
 
 public section
@@ -40,14 +42,11 @@ universe u
 open Filter Set Metric Topology unitInterval
 open LinearIsometry (piLpExtendByZero)
 open OpenPartialHomeomorph (morseCellMap_def)
-open scoped Manifold
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {Iₘ : ModelWithCorners ℝ E H}
-  {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
-  {f : M → ℝ} {c δ : ℝ} {ι P : Type*} [Finite ι] [TopologicalSpace P]
+variable {M : Type u} [TopologicalSpace M] {f : M → ℝ} {c : ℝ}
+  {ι P : Type*} [Finite ι] [TopologicalSpace P]
 
 variable {n : ℕ}
 
@@ -152,55 +151,5 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
       rw [coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply, hG₁, hv, map_smul,
         map_smul, morseCellMap_def])).imp fun _ h ↦ h.2
   exact ⟨hε, hd₀, hd₁, hs₀, hs₁, g, heq, hgc, K, hK⟩
-
-/-- For finitely many cells parametrized by a compact space, choose the common width
-for the homotopies of pairs so that the smaller band is compact and contains no critical
-values other than `c`. Continuity and finiteness of the critical values are needed only
-on the original compact band. -/
-theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
-    (hf : ContinuousOn f (f ⁻¹' Icc (c - δ) (c + δ)))
-    (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
-    (hfin : (f '' (criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - δ) (c + δ))).Finite)
-    (ψ₀ ψ₁ : P → ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
-    (hf₀ : ∀ p i, ∀ y ∈ (ψ₀ p i).source,
-      f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ p i y j ^ 2)
-    (hf₁ : ∀ p i, ∀ y ∈ (ψ₁ p i).source,
-      f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₁ p i y j ^ 2)
-    (hp : ∀ p i, (ψ₀ p i).symm 0 = (ψ₁ p i).symm 0)
-    {U : ι → Set (P × EuclideanSpace ℝ (Fin n))} (hU : ∀ i p, U i ∈ 𝓝 (p, 0))
-    (ht : ∀ i, ∀ q ∈ U i, q.2 ∈ (ψ₀ q.1 i).target ∧ q.2 ∈ (ψ₁ q.1 i).target ∧
-      (ψ₁ q.1 i).symm q.2 ∈ (ψ₀ q.1 i).source)
-    (hinv₀ : ∀ i, ContinuousOn (fun q ↦ (ψ₀ q.1 i).symm q.2) (U i))
-    {D : ι → P → EuclideanSpace ℝ (Fin n) →
-      EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
-    (hT : ∀ i, ∀ q ∈ U i, HasFDerivAt (fun z ↦ ψ₀ q.1 i ((ψ₁ q.1 i).symm z)) (D i q.1 q.2) q.2)
-    (hD : ∀ i, ContinuousOn (Function.uncurry (D i)) (U i)) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ (hε : 0 < ε)
-    (hdisc₀ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ p i).target)
-    (hdisc₁ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ p i).target)
-    (hs₀ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₀ q.1 i).symm q.2)
-      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
-    (hs₁ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₁ q.1 i).symm q.2)
-      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0}))),
-    ε ≤ δ ∧ IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
-    criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c} ∧
-    ∃ g : ∀ i, P → EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)),
-      (∀ i p, ⇑(g i p) = (ContinuousLinearMap.adjoint
-          (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap ∘L D i p 0 ∘L
-            (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor) ∧
-      ∃ (hgc : ∀ i, Continuous fun p ↦ (g i p :
-          EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))))
-        (K : ∀ i, (morseFamilyCharacteristicMap ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i).Homotopy
-          ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i).comp
-            (ContinuousMap.fst.prodMk (diskMapFamily.{u} (g i) (hgc i))))),
-        ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
-          K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
-            {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
-  filter_upwards [hf.eventually_criticalPoints_inter_preimage_Icc_subset hδ hcompact hfin,
-    TauCeti.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
-      ψ₀ ψ₁ k hk hf₀ hf₁ hp hU ht hinv₀ hT hD]
-    with ε ⟨_, hεδ, hband, hcrit⟩ ⟨hε, hd₀, hd₁, hs₀, hs₁, h⟩
-  exact ⟨hε, hd₀, hd₁, hs₀, hs₁, hεδ, hband, hcrit, h⟩
 
 end TauCeti

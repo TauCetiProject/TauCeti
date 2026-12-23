@@ -205,25 +205,15 @@ theorem exists_criticalPoints_inter_preimage_Icc_subset_of_finite_image {c δ : 
   exact ⟨ε, hε, le_of_add_le_add_left hend.2, fun y ⟨hy, hyε⟩ ↦
     hiso (f y) hyε ⟨y, ⟨hy, hsub hyε⟩, rfl⟩⟩
 
-section
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {Iₘ : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {f : M → ℝ} {c δ : ℝ}
-
--- For the uniform width statement see also sqrt-of-2,
--- Tau Ceti #42977 (statement reference), commit
--- https://github.com/TauCetiProject/TauCeti/commit/39bd6433136d5b0f9abdd15b1f8af90a91a81781.
 /-- Suppose `f` is continuous on a compact band containing finitely many critical values.
 For all small positive widths, the smaller band is compact and every critical point in it
 has value `c`. -/
-theorem _root_.ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
+theorem _root_.ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset {c δ : ℝ}
     (hf : ContinuousOn f (f ⁻¹' Icc (c - δ) (c + δ)))
     (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
-    (hfin : (f '' (criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - δ) (c + δ))).Finite) :
+    (hfin : (f '' (criticalPoints I f ∩ f ⁻¹' Icc (c - δ) (c + δ))).Finite) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧ ε ≤ δ ∧ IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
-      criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c} := by
+      criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c} := by
   obtain ⟨a, ha, haδ, hcrit⟩ :=
     exists_criticalPoints_inter_preimage_Icc_subset_of_finite_image hδ hfin
   filter_upwards [Ioc_mem_nhdsGT ha] with ε hε
@@ -234,8 +224,6 @@ theorem _root_.ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
     inter_eq_self_of_subset_right hsub ▸ hcompact.inter_preimage hf isClosed_Icc,
     fun x hx ↦ hcrit ⟨hx.1, Icc_subset_Icc (sub_le_sub_left hε.2 c)
       (add_le_add_right hε.2 c) hx.2⟩⟩
-
-end
 
 /-- **Critical values are isolated in a compact band.** If the band `f⁻¹[c - δ, c + δ]` of a Morse
 function is compact, then for some `0 < ε ≤ δ` the only critical points in the band
