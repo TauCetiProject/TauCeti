@@ -180,6 +180,14 @@ theorem principalSeriesTwist_eq_zpow_weightShift {n : ℕ} (i : Fin n) :
   refine MonoidHom.ext fun x ↦ ?_
   simp [principalSeriesTwist_apply]
 
+variable (p L E) in
+/-- The product of the entries of `η` is `|·|_L ^ (n(n-1)/2)`: the twist `η` restricts to the
+centre `Lˣ` of `GL_n(L)` as `|·|_L ^ (n(n-1)/2)`. -/
+theorem prod_principalSeriesTwist (n : ℕ) :
+    ∏ i, principalSeriesTwist p L E n i = normAbsCharacter p L E ^ n.choose 2 := by
+  simp only [principalSeriesTwist_apply, Finset.prod_pow_eq_pow_sum]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ i) n, Finset.sum_range_id, Nat.choose_two_right]
+
 end Twist
 
 section Characters
