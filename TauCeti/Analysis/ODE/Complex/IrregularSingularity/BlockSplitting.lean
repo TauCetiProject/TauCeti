@@ -225,12 +225,14 @@ private theorem gaugeRHS_update {A : Matrix ι ι R⟦X⟧} {k : ℕ} (hk : k �
       (A.map (coeff 0) * x.1 - x.1 * A.map (coeff 0) - x.2) := by
   rw [← sub_eq_iff_eq_add', gaugeRHS, gaugeRHS, ← sum_sub_distrib,
     sum_eq_add_of_mem (0, k) (k, 0) (by simp) (by simp) (by simp [hk])]
-  · simp [Function.update_of_ne hk.symm, hs]
+  · -- Only the pairs `(0, k)` and `(k, 0)` involve the coefficients of order `k`.
+    simp only [Function.update_self, Function.update_of_ne hk.symm, hs, Prod.fst_zero,
+      Prod.snd_zero, Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_one, Matrix.one_mul]
     abel
   · rintro ⟨i, j⟩ hij ⟨h₁, h₂⟩
     rw [mem_antidiagonal] at hij
-    have hi : i ≠ k := fun hi ↦ h₂ (by simp; omega)
-    have hj : j ≠ k := fun hj ↦ h₁ (by simp; omega)
+    have hi : i ≠ k := fun hi ↦ h₂ (by rw [Prod.mk.injEq]; omega)
+    have hj : j ≠ k := fun hj ↦ h₁ (by rw [Prod.mk.injEq]; omega)
     simp [Function.update_of_ne hi, Function.update_of_ne hj]
 
 /-- Each step of the recursion has exactly one solution, once the earlier steps are solved. -/
@@ -333,10 +335,13 @@ theorem not_exists_formalBlockSplitting_rank_zero [Nontrivial R] :
   have hB₀₁ : B 0 1 = 0 := hB 0 1 zero_ne_one
   -- The equation of order `0` at `(1, 1)` gives `B₀(1, 1) = 0`, and then the equation of order `1`
   -- at `(0, 1)` gives `1 = 0`.
-  have h₀ := congrFun₂ (isFormalGauge_iff_coeff.1 h 0) 1 1
-  have h₁ := congrFun₂ (isFormalGauge_iff_coeff.1 h 1) 0 1
-  simp [Finset.Nat.antidiagonal_succ, Matrix.mul_apply, Fin.sum_univ_two, hT, hB₀₁] at h₀ h₁
-  simp [h₀] at h₁
+  have h₀ : constantCoeff (B 1 1) = 0 := by
+    simpa [Matrix.mul_apply, Fin.sum_univ_two, hT, hB₀₁] using
+      congrFun₂ (isFormalGauge_iff_coeff.1 h 0) 1 1
+  have h₁ : coeff 1 (T 0 1) = coeff 1 (T 0 1) + 1 := by
+    simpa [Finset.Nat.antidiagonal_succ, Matrix.mul_apply, Fin.sum_univ_two, hT, hB₀₁, h₀] using
+      congrFun₂ (isFormalGauge_iff_coeff.1 h 1) 0 1
+  exact one_ne_zero (left_eq_add.1 h₁)
 
 end BlockSplitting
 
