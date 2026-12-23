@@ -18,7 +18,9 @@ import TauCeti.RingTheory.LocalRing.Basic
 
 Let `R` be a commutative local ring with an involution `star`. A hermitian matrix `b` over `R`
 whose determinant is a unit is the Gram matrix of a *unimodular* hermitian form on `R^n`. This
-file diagonalizes hermitian matrices over `R` by congruence, as soon as
+file diagonalizes, by congruence, the unimodular hermitian matrices over `R`, and over a discrete
+valuation ring with an irreducible `ϖ` such that `star ϖ = ϖ` all hermitian matrices with nonzero
+determinant, as soon as
 
 * some trace `s + star s` is a unit (for instance `s = 1` when `2` is a unit), and
 * every unit `u` with `star u = u` is a norm `star y * y`.
