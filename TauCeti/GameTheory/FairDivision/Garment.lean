@@ -82,7 +82,7 @@ private theorem garment_pair (a b l : ℝ) :
   unfold garmentShare
   constructor <;> (simp only [min_def, max_def]; split_ifs <;> linarith)
 
-/-- Some level `l ≥ 0` makes the awards `min (d i / 2) l` add up to `c`, if `0 ≤ c ≤ ∑ i, d i / 2`. -/
+/-- Some `l ≥ 0` makes the awards `min (d i / 2) l` add up to `c`, for `0 ≤ c ≤ ∑ i, d i / 2`. -/
 private theorem exists_sum_min_half_eq {c : ℝ} (hc0 : 0 ≤ c)
     (hc : c ≤ ∑ i, d i / 2) :
     ∃ l, 0 ≤ l ∧ ∑ i, min (d i / 2) l = c := by
