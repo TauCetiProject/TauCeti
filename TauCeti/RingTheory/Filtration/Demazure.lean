@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Grassmannian
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.RingTheory.Filtration.AssociatedGraded
 public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
 import Mathlib.RingTheory.Ideal.Colon
@@ -104,6 +104,8 @@ itself.
   type `μ - 1` on `x.comapMkQ`.
 * `Ideal.DemazureFiltration.equivSigma`: Demazure filtrations of type `μ` as pairs of a
   Grassmannian point and a filtration of type `μ - 1` on its kernel.
+* `Ideal.DemazureFiltration.congr`: transport along an equality of ideals and a linear equivalence
+  of modules.
 * `Ideal.DemazureFiltration.ofStableFiltration`: the `I`-adic filtration of a module of exact type
   `μ` over an arbitrary base, whose `I`-adic graded pieces are finite locally free over `A ⧸ I` of
   the column ranks.
@@ -115,6 +117,8 @@ itself.
 ## Main results
 
 * `Ideal.DemazureFiltration.pow_smul_top_le`: `I ^ i • ⊤ ≤ N i`.
+* `Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`: the graded pieces are finite
+  projective of rank `#{j | i < μ j}` over every `A`-algebra in which `I` becomes zero.
 * `Ideal.DemazureFiltration.toGrassmannian_eq_iff`: the first step is `x` exactly when
   `N 1 = x.comapMkQ`.
 * `Ideal.DemazureFiltration.subsingleton_of_forall_eq_zero`: a filtration of type zero forces
@@ -133,6 +137,9 @@ itself.
   whenever `M ⧸ I ^ i • ⊤` has length `∑ j, min i (μ j)`.
 * `Ideal.DemazureFiltration.N_eq_maximalIdeal_pow_smul_top`: over a discrete valuation ring, every
   Demazure filtration of a module of exact type `μ` is the `𝔪`-adic filtration.
+* `Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff`: over a discrete
+  valuation ring, the `𝔪`-adic filtration of `M` is a Demazure filtration of type `μ` exactly when
+  `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j`.
 * `Ideal.DemazureFiltration.sum_min_le_length_quotient_pow_smul_top`: for maximal `I`,
   `∑ j, min k (μ j)` is at most the length of `M ⧸ I ^ k • ⊤`.
 * `Ideal.DemazureFiltration.nonempty_iff_sum_min_le`: over a discrete valuation ring,
@@ -158,22 +165,6 @@ namespace Ideal
 
 variable {A : Type*} [CommRing A] (I : Ideal A) {ι : Type*} [Fintype ι] (μ : ι → ℕ)
   (M : Type*) [AddCommGroup M] [Module A M]
-
-namespace Filtration
-
-variable {I M}
-
-/-- `I` kills every graded piece `N i ⧸ N (i + 1)` of an `I`-filtration. -/
-theorem smul_top_gr_eq_bot (F : I.Filtration M) (i : ℕ) :
-    I • (⊤ : Submodule A (↥(F.N i) ⧸ (F.N (i + 1)).comap (F.N i).subtype)) = ⊥ := by
-  refine eq_bot_iff.2 (Submodule.smul_le.2 fun r hr x _ ↦ ?_)
-  induction x using Submodule.Quotient.induction_on with
-  | H x =>
-    rw [Submodule.mem_bot, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_comap]
-    exact F.smul_le i (Submodule.smul_mem_smul hr x.property)
-
-end Filtration
 
 /-- A **Demazure filtration of type `μ`** on an `A`-module `M`: an `I`-filtration
 `M = N 0 ⊇ N 1 ⊇ ⋯` that reaches `0` at every index bounding all parts of `μ`, whose graded
@@ -217,6 +208,24 @@ variable (F : I.DemazureFiltration μ M)
 /-- The `I`-adic filtration lies below every Demazure filtration. -/
 theorem pow_smul_top_le (i : ℕ) : I ^ i • (⊤ : Submodule A M) ≤ F.N i := by
   simpa [F.N_zero] using F.pow_smul_le i 0
+
+/-- **The graded pieces over an algebra killed by `I`.** For every commutative `A`-algebra `S` in
+which `I` becomes zero, the base change to `S` of the `i`-th graded piece of a Demazure filtration
+of type `μ` is a finite projective `S`-module of rank `#{j | i < μ j}`. For instance, `A = W(R)`
+and `I = (p)` for a perfect ring `R` of characteristic `p`, and `S = R` through the zeroth Witt
+coefficient, so that `S = A ⧸ I`. -/
+theorem finite_projective_rankAtStalk_gradedPiece (S : Type*) [CommRing S] [Algebra A S]
+    (hS : I ≤ RingHom.ker (algebraMap A S)) (i : ℕ) :
+    Module.Finite S (S ⊗[A] F.GradedPiece i) ∧ Module.Projective S (S ⊗[A] F.GradedPiece i) ∧
+      ∀ q, rankAtStalk (R := S) (S ⊗[A] F.GradedPiece i) q = #{j | i < μ j} := by
+  -- `S` is an algebra over `A ⧸ I`, over which the graded pieces are finite projective.
+  let : Algebra (A ⧸ I) S := (Ideal.Quotient.lift I (algebraMap A S) hS).toAlgebra
+  have : IsScalarTower A (A ⧸ I) S := .of_algebraMap_eq fun x ↦ (Ideal.Quotient.lift_mk I _ hS).symm
+  have := F.finite_gr i
+  have := F.projective_gr i
+  let e := AlgebraTensorModule.cancelBaseChange A (A ⧸ I) S S (F.GradedPiece i)
+  refine ⟨.equiv e, .of_equiv' e, fun q ↦ ?_⟩
+  rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, F.rankAtStalk_gr]
 
 /-- A Demazure filtration of type zero exists only on the zero module. -/
 theorem subsingleton_of_forall_eq_zero (F : I.DemazureFiltration μ M) (hμ : ∀ j, μ j = 0) :
@@ -536,6 +545,68 @@ theorem equivSigma_symm_apply
 
 end Grassmannian
 
+section Congr
+
+variable {J K : Ideal A} {M' M'' : Type*} [AddCommGroup M'] [Module A M'] [AddCommGroup M'']
+  [Module A M'']
+
+/-- The image of a Demazure filtration under a linear equivalence, for an ideal equal to `I`. -/
+private noncomputable def congrAux (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M) :
+    J.DemazureFiltration μ M' :=
+  -- The graded pieces of the image are those of `F`.
+  have hgr i := by
+    have := F.finite_gr i
+    have := F.projective_gr i
+    exact gr_of_linearEquiv (F.rankAtStalk_gr i)
+      ((e.toLinearMap.mapSubquotientEquivOfInjective e.injective (F.N (i + 1)) (F.N i)).baseChange
+        A (A ⧸ I))
+  { N i := (F.N i).map e.toLinearMap
+    mono i := Submodule.map_mono (F.mono i)
+    smul_le i := by
+      rw [← h, ← Submodule.map_smul'']
+      exact Submodule.map_mono (F.smul_le i)
+    N_zero := by rw [F.N_zero, Submodule.map_top, LinearEquiv.range]
+    N_eq_bot_of_forall_le i hi := by rw [F.N_eq_bot_of_forall_le i hi, Submodule.map_bot]
+    finite_gr i := by subst h; exact (hgr i).1
+    projective_gr i := by subst h; exact (hgr i).2.1
+    rankAtStalk_gr i := by subst h; exact (hgr i).2.2 }
+
+/-- **Transport of Demazure filtrations.** An equality `I = J` of ideals and a linear equivalence
+`e : M ≃ₗ[A] M'` identify the Demazure filtrations of type `μ` on `M` for `I` with those on `M'`
+for `J`, by taking images of the steps under `e`. -/
+noncomputable def congr (h : I = J) (e : M ≃ₗ[A] M') :
+    I.DemazureFiltration μ M ≃ J.DemazureFiltration μ M' where
+  toFun := congrAux h e
+  invFun := congrAux h.symm e.symm
+  left_inv F := ext fun i ↦ by simp [congrAux, ← Submodule.map_comp]
+  right_inv F := ext fun i ↦ by simp [congrAux, ← Submodule.map_comp]
+
+/-- The steps of the transported filtration are the images of the steps. -/
+@[simp]
+theorem congr_N (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M) (i : ℕ) :
+    (congr h e F).N i = (F.N i).map e.toLinearMap :=
+  (rfl)
+
+/-- The inverse of transport is transport along the inverse. -/
+@[simp]
+theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
+    (congr h e : I.DemazureFiltration μ M ≃ _).symm = congr h.symm e.symm :=
+  (rfl)
+
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem congr_refl : (congr rfl (.refl A M) : I.DemazureFiltration μ M ≃ _) = .refl _ :=
+  Equiv.ext fun F ↦ ext fun i ↦ by simp
+
+/-- Transport along a composite is the composite of the transports. -/
+theorem congr_trans (h : I = J) (h' : J = K) (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'') :
+    (congr h e : I.DemazureFiltration μ M ≃ _).trans (congr h' e') =
+      congr (h.trans h') (e.trans e') :=
+  Equiv.ext fun F ↦ ext fun i ↦ by
+    simp [← LinearEquiv.comp_coe, Submodule.map_comp]
+
+end Congr
+
 section ExactType
 
 /-- **Rigidity of a step.** If two Demazure filtrations of type `μ` agree at step `i` and
@@ -765,6 +836,17 @@ exactly one Demazure filtration of type `μ`, the `𝔪`-adic one. -/
 noncomputable def uniqueOfLinearEquiv (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) :
     Unique ((maximalIdeal A).DemazureFiltration μ M) :=
   uniqueOfForallNEqPowSmulTop (adic f) (adic_N f)
+
+/-- **The exact type over a discrete valuation ring.** The `𝔪`-adic filtration of `M` is a Demazure
+filtration of type `μ` exactly when `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j`. -/
+theorem exists_forall_N_eq_maximalIdeal_pow_smul_top_iff :
+    (∃ F : (maximalIdeal A).DemazureFiltration μ M, ∀ i, F.N i = maximalIdeal A ^ i • ⊤) ↔
+      Nonempty (M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) := by
+  refine ⟨fun ⟨F, hF⟩ ↦ ?_, fun ⟨f⟩ ↦ ⟨adic f, adic_N f⟩⟩
+  have hM : IsFiniteLength A M :=
+    Module.length_ne_top_iff.1 (F.length_eq_sum.trans_ne (ENat.natCast_ne_top _))
+  exact (TauCeti.IsDiscreteValuationRing.nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq
+    hM).2 fun k ↦ hF k ▸ F.length_quotient_N k
 
 variable {κ : Type*} [Fintype κ] {ν : κ → ℕ}
 
