@@ -214,11 +214,6 @@ variable [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 theorem isUnit_signMatrix : IsUnit (signMatrix ε) :=
   ⟨⟨_, _, signMatrix_mul_signMatrix, signMatrix_mul_signMatrix⟩, rfl⟩
 
-omit [Fintype ι] in
-/-- The sign matrix `diag(ε)` is hermitian, as its entries are real. -/
-theorem isHermitian_signMatrix : (signMatrix ε).IsHermitian :=
-  conjTranspose_signMatrix
-
 theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) := by
   rw [signMatrix_eq_diagonal]
   exact diagonal_intCast_units_mem_unitary ε

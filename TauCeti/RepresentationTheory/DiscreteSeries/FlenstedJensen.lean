@@ -146,7 +146,7 @@ variable {n : ℕ} (ε : Fin n → ℤˣ) [MeasurableSpace (unitaryGroup ε)]
 measure: the sign matrix `diag(ε)` is hermitian and invertible. -/
 instance isHaarMeasure_compactDualMeasure_signMatrix [BorelSpace (unitaryGroup ε)] :
     (unitaryGroupOf.compactDualMeasure (signMatrix ε)).IsHaarMeasure :=
-  unitaryGroupOf.isHaarMeasure_compactDualMeasure isHermitian_signMatrix isUnit_signMatrix
+  unitaryGroupOf.isHaarMeasure_compactDualMeasure conjTranspose_signMatrix isUnit_signMatrix
 
 /-- **The formal degree** `deg_λ = (∫_G |c_λ|² dμ^{cd})⁻¹` of Flensted-Jensen's function, for the
 compact-dual measure `μ^{cd} = μ^c / vol U(n)` on `G = U(ε)`
