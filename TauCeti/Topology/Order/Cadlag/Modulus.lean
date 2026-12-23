@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.Diam
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Order.Interval.Set.Union
 import TauCeti.Topology.Order.Cadlag.Jumps
 
@@ -28,13 +29,20 @@ the Skorokhod space of càdlàg paths.
   partition has oscillation less than `c`.
 * `TauCeti.le_cadlagModulus_iff`: the modulus is at least `c` exactly when every admissible
   partition has oscillation at least `c`.
+* `TauCeti.le_cadlagModulus_of_le_edist`: two jumps at most `δ` apart, the first possibly at time
+  `0`, bound the modulus from below.
 * `TauCeti.monotone_cadlagModulus` and `TauCeti.monotoneOn_cadlagModulus`: the modulus is
   nondecreasing in `δ`, and in `T` on `T > 0`.
 * `TauCeti.tendsto_cadlagModulus_nhdsLT`: the modulus is left-continuous in `T` at every horizon
   where the function has a left limit.
-* `IsCadlag.cadlagModulus_lt_top`: for a càdlàg function and `T > 0` the modulus is finite.
+* `IsCadlag.cadlagModulus_lt_top`: for a càdlàg function into a pseudometric space and `T > 0` the
+  modulus is finite.
 * `IsCadlag.tendsto_cadlagModulus`: for a càdlàg function and `T > 0`, `w'(f, δ, T) → 0` as
-  `δ → 0`; this follows from Billingsley's partition lemma `IsCadlag.exists_partition_dist_lt`.
+  `δ → 0`; this follows from Billingsley's partition lemma `IsCadlag.exists_partition_edist_lt`.
+* `IsCadlag.cadlagModulus_le_of_oscillationExit`: if the `r`-oscillation exit times of a càdlàg
+  function before `T > 0` are each followed by a gap longer than `δ`, then `w'(f, δ, T) ≤ 2 r`. This
+  holds for an arbitrary function with an exit time that is at least `T`
+  (`TauCeti.cadlagModulus_le_of_le_oscillationExit`).
 * `TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero` and
   `TauCeti.isCadlag_iff_forall_tendsto_cadlagModulus`: conversely, when `E` is complete, a function
   whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg.
@@ -99,6 +107,26 @@ theorem le_cadlagModulus
       T ≤ p n → c ≤ ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1)))) :
     c ≤ cadlagModulus f δ T :=
   le_cadlagModulus_iff.2 h
+
+/-- **Two jumps at most `δ` apart bound the modulus from below.** Let `a ≤ b ≤ a + δ` with `a < T`.
+If `f` moves by at least `c` between `a` and `b`, and by at least `c` between `a` and times
+arbitrarily close to `a` on its left, then `w'(f, δ, T) ≥ c`: an interval of an admissible
+partition that contains `a` either starts before `a` or reaches beyond `b`. For `a = 0` the
+condition on the left of `a` is void. -/
+theorem le_cadlagModulus_of_le_edist {a b : ℝ≥0} (haT : a < T) (hab : a ≤ b) (hba : b ≤ a + δ)
+    (hleft : ∀ s < a, ∃ r ∈ Ico s a, c ≤ edist (f r) (f a)) (hright : c ≤ edist (f a) (f b)) :
+    c ≤ cadlagModulus f δ T := by
+  refine le_cadlagModulus fun n p hp0 hgap _ hle ↦ ?_
+  obtain ⟨k, hkn, hk, hk'⟩ := mem_iUnion₂.1 <|
+    Ico_subset_biUnion_Ico n p ⟨hp0 ▸ zero_le, haT.trans_le hle⟩
+  rw [Finset.mem_range] at hkn
+  refine le_iSup₂_of_le (f := fun j (_ : j < n) ↦ ediam (f '' Ico (p j) (p (j + 1)))) k hkn ?_
+  have ha := mem_image_of_mem f (show a ∈ Ico (p k) (p (k + 1)) from ⟨hk, hk'⟩)
+  rcases hk.lt_or_eq with hlt | rfl
+  · obtain ⟨r, hr, hcr⟩ := hleft _ hlt
+    exact hcr.trans (edist_le_ediam_of_mem (mem_image_of_mem f ⟨hr.1, hr.2.trans hk'⟩) ha)
+  · exact hright.trans (edist_le_ediam_of_mem ha
+      (mem_image_of_mem f ⟨hab, hba.trans_lt (hgap k hkn)⟩))
 
 /-- At the horizon `T = 0` no partition is admissible, so the modulus is `∞`. -/
 @[simp] theorem cadlagModulus_zero_right (f : ℝ≥0 → E) (δ : ℝ≥0) : cadlagModulus f δ 0 = ∞ :=
@@ -253,37 +281,14 @@ theorem isCadlag_of_forall_cadlagModulus_zero_eq_zero [CompleteSpace E]
       exact fun u hu ↦ ⟨hu.1.le, hu.2.trans_le hle⟩
     exact edist_lt_of_iSup_ediam_lt hosc (by omega) (hIoo hs) (hIoo hr)
 
-end PseudoEMetric
-
-section PseudoMetric
-
-variable [PseudoMetricSpace E] {f : ℝ≥0 → E} {T : ℝ≥0}
-
-/-- For a càdlàg function and `T > 0` the modulus is finite. -/
-theorem _root_.IsCadlag.cadlagModulus_lt_top (hf : IsCadlag f) (δ : ℝ≥0) (hT : 0 < T) :
-    cadlagModulus f δ T < ∞ := by
-  -- The one-interval partition `0 < T + δ + 1` is admissible.
-  set L := T + δ + 1
-  have hbdd := isBounded_image_of_isCadlag_of_isCompact hf (isCompact_Icc (a := 0) (b := L))
-  refine (cadlagModulus_le (n := 1) (p := fun k ↦ k * L) (by simp) (fun i hi ↦ ?_)
-    (by simpa using hT) (by simp [L, add_assoc])).trans_lt ?_
-  · obtain rfl : i = 0 := by omega
-    simp only [Nat.cast_zero, zero_mul, zero_add, Nat.cast_one, one_mul, L]
-    exact (lt_add_one δ).trans_le (by simp [add_assoc])
-  · refine lt_of_le_of_lt (iSup₂_le fun i hi ↦ ?_) (isBounded_iff_ediam_ne_top.1 hbdd).lt_top
-    obtain rfl : i = 0 := by omega
-    exact ediam_mono (image_mono fun u hu ↦ ⟨zero_le, by simpa using hu.2.le⟩)
-
 /-- **The modulus of a càdlàg function tends to `0`.** For every horizon `T > 0`,
 `w'(f, δ, T) → 0` as `δ → 0`. -/
 theorem _root_.IsCadlag.tendsto_cadlagModulus (hf : IsCadlag f) (hT : 0 < T) :
     Tendsto (fun δ ↦ cadlagModulus f δ T) (𝓝 0) (𝓝 0) := by
-  -- The partition of Billingsley's lemma with oscillation less than `r ≤ ε` is admissible for
-  -- every `δ` below its smallest gap.
+  -- The partition of Billingsley's lemma with oscillation less than `ε` is admissible for every
+  -- `δ` below its smallest gap.
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
-  have hr : 0 < r := ENNReal.ofReal_pos.1 hr0
-  obtain ⟨v, p, hp0, hpT, hmono, hosc⟩ := hf.exists_partition_dist_lt hr T
+  obtain ⟨v, p, hp0, hpT, hmono, hosc⟩ := hf.exists_partition_edist_lt hε T
   -- Index the partition by `ℕ`, constant after `v`.
   set q : ℕ → ℝ≥0 := fun k ↦ p ⟨min k v, by omega⟩
   have hq {k : ℕ} (hk : k ≤ v) : q k = p ⟨k, by omega⟩ := by simp [q, min_eq_left hk]
@@ -303,12 +308,11 @@ theorem _root_.IsCadlag.tendsto_cadlagModulus (hf : IsCadlag f) (hT : 0 < T) :
     exact hmono (Fin.mk_lt_mk.2 (by omega))
   · rw [hq le_rfl, ← hpT]
     exact (congrArg p (Fin.ext (Fin.val_last v).symm)).le
-  · refine ediam_image_le_iff.2 fun s hs r' hr' ↦ ?_
-    rw [hq hi.le, hq hi] at hs hr'
+  · refine ediam_image_le_iff.2 fun s hs r hr ↦ ?_
+    rw [hq hi.le, hq hi] at hs hr
     have hosci := hosc ⟨i, hi⟩
     rw [Fin.castSucc_mk, Fin.succ_mk] at hosci
-    rw [edist_dist]
-    exact (ENNReal.ofReal_le_ofReal (hosci s hs r' hr').le).trans hrε.le
+    exact (hosci s hs r hr).le
 
 /-- **Càdlàg functions are characterised by their modulus.** For complete `E`, a function
 `f : ℝ≥0 → E` is càdlàg iff `w'(f, δ, T) → 0` as `δ ↓ 0` for every `T > 0`. -/
@@ -318,6 +322,103 @@ theorem isCadlag_iff_forall_tendsto_cadlagModulus [CompleteSpace E] :
     fun h ↦ isCadlag_of_forall_cadlagModulus_zero_eq_zero fun T hT ↦ ?_⟩
   exact nonpos_iff_eq_zero.1 <| ge_of_tendsto (h T hT) <|
     Eventually.of_forall fun δ ↦ monotone_cadlagModulus f T zero_le
+
+end PseudoEMetric
+
+section PseudoMetric
+
+variable [PseudoMetricSpace E] {f : ℝ≥0 → E} {δ T : ℝ≥0}
+
+/-- For a càdlàg function into a pseudometric space and `T > 0` the modulus is finite. For extended
+pseudometrics this fails: a jump between two points at infinite distance at time `1` gives
+`w'(f, 1, 2) = ∞`. -/
+theorem _root_.IsCadlag.cadlagModulus_lt_top (hf : IsCadlag f) (δ : ℝ≥0) (hT : 0 < T) :
+    cadlagModulus f δ T < ∞ := by
+  -- The one-interval partition `0 < T + δ + 1` is admissible.
+  set L := T + δ + 1
+  have hbdd := isBounded_image_of_isCadlag_of_isCompact hf (isCompact_Icc (a := 0) (b := L))
+  refine (cadlagModulus_le (n := 1) (p := fun k ↦ k * L) (by simp) (fun i hi ↦ ?_)
+    (by simpa using hT) (by simp [L, add_assoc])).trans_lt ?_
+  · obtain rfl : i = 0 := by omega
+    simp only [Nat.cast_zero, zero_mul, zero_add, Nat.cast_one, one_mul, L]
+    exact (lt_add_one δ).trans_le (by simp [add_assoc])
+  · refine lt_of_le_of_lt (iSup₂_le fun i hi ↦ ?_) (isBounded_iff_ediam_ne_top.1 hbdd).lt_top
+    obtain rfl : i = 0 := by omega
+    exact ediam_mono (image_mono fun u hu ↦ ⟨zero_le, by simpa using hu.2.le⟩)
+
+/-- If the first exit time `0` is followed by a gap, then the threshold `r` is positive: for `r ≤ 0`
+the next exit time would again be `0`. -/
+private theorem pos_of_gap (hT : 0 < T) {r : ℝ}
+    (hgap : ∀ n, oscillationExit f r n < (T : WithTop ℝ≥0) →
+      oscillationExit f r n + (δ : WithTop ℝ≥0) < oscillationExit f r (n + 1)) : 0 < r := by
+  by_contra! hr
+  have hlt := le_self_add.trans_lt
+    (hgap 0 ((oscillationExit_zero f r).trans_lt (WithTop.coe_lt_coe.2 hT)))
+  rw [oscillationExit_succ] at hlt
+  obtain ⟨t, ht₀, ht⟩ := WithTop.lt_iff_exists_coe_btwn.1 hlt
+  exact ht.not_ge (oscillationExitAfter_le_coe_of_le_dist ht₀ (.inl (hr.trans dist_nonneg)))
+
+/-- **Well-spaced oscillation exit times bound the modulus.** If some `r`-oscillation exit time of
+`f` is at least `T`, and every one that is less than `T` is followed by a gap longer than `δ` before
+the next one, then `w'(f, δ, T) ≤ 2 r`. For a càdlàg function the first condition holds
+automatically, see `IsCadlag.cadlagModulus_le_of_oscillationExit`. -/
+theorem cadlagModulus_le_of_le_oscillationExit (hT : 0 < T) {r : ℝ} {k : ℕ}
+    (hk : (T : WithTop ℝ≥0) ≤ oscillationExit f r k)
+    (hgap : ∀ n, oscillationExit f r n < (T : WithTop ℝ≥0) →
+      oscillationExit f r n + (δ : WithTop ℝ≥0) < oscillationExit f r (n + 1)) :
+    cadlagModulus f δ T ≤ ENNReal.ofReal (2 * r) := by
+  have hr : 0 < r := pos_of_gap hT hgap
+  obtain ⟨v, hTv, hmin⟩ : ∃ v, (T : WithTop ℝ≥0) ≤ oscillationExit f r v ∧
+      ∀ n < v, oscillationExit f r n < T := by
+    classical
+    have h : ∃ v, (T : WithTop ℝ≥0) ≤ oscillationExit f r v := ⟨k, hk⟩
+    exact ⟨Nat.find h, Nat.find_spec h, fun n hn ↦ not_le.1 (Nat.find_min h hn)⟩
+  set τ := oscillationExit f r
+  have hτ0 : τ 0 = ((0 : ℝ≥0) : WithTop ℝ≥0) := oscillationExit_zero f r
+  have hv : 0 < v := Nat.pos_of_ne_zero fun hv ↦ by
+    rw [hv, hτ0, WithTop.coe_le_coe] at hTv
+    exact hT.not_ge hTv
+  -- The partition consists of the exit times before `T` and the first one after `T`, which is
+  -- replaced by `T + δ + 1` when it is infinite.
+  let q : ℕ → ℝ≥0 := fun n ↦ (τ n).untopD (T + δ + 1)
+  have hq {n : ℕ} (hn : τ n ≠ ⊤) : (q n : WithTop ℝ≥0) = τ n := by
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hn
+    simp only [q, ← ht, WithTop.untopD_coe]
+  have hq_le (n : ℕ) : (q n : WithTop ℝ≥0) ≤ τ n := by
+    by_cases h : τ n = ⊤
+    · exact h ▸ le_top
+    · exact (hq h).le
+  have hq_lt {n : ℕ} (hn : n < v) : q n < T :=
+    WithTop.coe_lt_coe.1 ((hq_le n).trans_lt (hmin n hn))
+  -- Each interval of the partition lies between two consecutive exit times.
+  have hmem {i : ℕ} (hi : i < v) {s : ℝ≥0} (hs : s ∈ Ico (q i) (q (i + 1))) :
+      (s : WithTop ℝ≥0) ∈ Ico (τ i) (oscillationExitAfter f r (τ i)) :=
+    ⟨(hq (hmin i hi).ne_top).ge.trans (WithTop.coe_le_coe.2 hs.1),
+      ((WithTop.coe_lt_coe.2 hs.2).trans_le (hq_le _)).trans_eq (oscillationExit_succ f r i)⟩
+  refine (cadlagModulus_le (n := v) (p := q) (by simp [q, hτ0]) (fun i hi ↦ ?_)
+    (hq_lt (by omega)) ?_).trans
+      (iSup₂_le fun i hi ↦ ediam_image_le_iff.2 fun s hs t ht ↦ ?_)
+  · by_cases h : τ (i + 1) = ⊤
+    · have hqi : q (i + 1) = T + δ + 1 := by simp [q, h]
+      rw [hqi]
+      exact (add_lt_add_left (hq_lt hi) δ).trans (lt_add_one _)
+    · have hgapi := hgap i (hmin i hi)
+      rwa [← hq (hmin i hi).ne_top, ← hq h, ← WithTop.coe_add, WithTop.coe_lt_coe] at hgapi
+  · by_cases h : τ v = ⊤
+    · simp [q, h, add_assoc]
+    · rwa [← hq h, WithTop.coe_le_coe] at hTv
+  · rw [edist_dist]
+    exact ENNReal.ofReal_le_ofReal
+      (dist_lt_two_mul_of_mem_Ico_oscillationExitAfter hr (hmem hi hs) (hmem hi ht)).le
+
+/-- If every `r`-oscillation exit time of a càdlàg function that is less than `T` is followed by a
+gap longer than `δ` before the next one, then `w'(f, δ, T) ≤ 2 r`. -/
+theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (hT : 0 < T) {r : ℝ}
+    (hgap : ∀ n, oscillationExit f r n < (T : WithTop ℝ≥0) →
+      oscillationExit f r n + (δ : WithTop ℝ≥0) < oscillationExit f r (n + 1)) :
+    cadlagModulus f δ T ≤ ENNReal.ofReal (2 * r) := by
+  obtain ⟨v, hTv, -⟩ := hf.exists_le_oscillationExit_and_forall_lt (pos_of_gap hT hgap) T
+  exact cadlagModulus_le_of_le_oscillationExit hT hTv hgap
 
 end PseudoMetric
 

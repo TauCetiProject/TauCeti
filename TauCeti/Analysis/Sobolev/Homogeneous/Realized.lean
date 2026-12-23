@@ -39,8 +39,8 @@ So `u ↦ |D|^s u` is an injective linear map into `Lᵖ`, the space is a comple
 induced norm, and `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ` is a linear isometry into `Lᵖ`.
 At order `0` the Riesz derivative is the distribution itself
 (`TauCeti.HomogeneousSobolevSpace.toTemperedDistribution_rieszDeriv_eq_toDistr_of_orderZero`),
-and for `p < ∞` on a nontrivial space, where every `Lᵖ` function vanishes at low frequencies,
-`\dot W^{0,p}` is `Lᵖ` (`TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`).
+so `\dot W^{0,p}` consists of the `Lᵖ` functions vanishing at low frequencies
+(`TauCeti.HomogeneousSobolevSpace.ofLp`).
 
 On a single dyadic block the norm is explicit up to constants. Since `|D|^s Pⱼ` is bounded on
 `Lᵖ` with norm `O(2^{js})` (`TemperedDistribution.exists_rieszDerivBlock_eq_and_norm_le`), an
@@ -55,10 +55,13 @@ envelopes in `\dot W^{s,p}` may be formed with either quantity.
   distribution `toDistr` and Riesz derivative `rieszDeriv`.
 * `TauCeti.HomogeneousSobolevSpace.ext`: an element is determined by its distribution.
 * `TauCeti.HomogeneousSobolevSpace.rieszDeriv_injective`: and by its Riesz derivative.
+* `TauCeti.HomogeneousSobolevSpace.rieszDerivBlock_rieszDeriv`: `|D|^r Pⱼ` of the Riesz derivative
+  `|D|^s u` is `|D|^{s+r} Pⱼ u`.
 * `TauCeti.HomogeneousSobolevSpace.toDistrₗ`: the inclusion `\dot W^{s,p} → 𝓢'` as a linear map.
 * `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ`: the Riesz derivative as a linear isometry
   `\dot W^{s,p} → Lᵖ`.
-* `TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`: `\dot W^{0,p} = Lᵖ` for `p < ∞`.
+* `TauCeti.HomogeneousSobolevSpace.ofLp`: an `Lᵖ` function vanishing at low frequencies as an
+  element of `\dot W^{0,p}`.
 * `TauCeti.HomogeneousSobolevSpace.exists_toDistr_eq_and_norm_le` and
   `TauCeti.HomogeneousSobolevSpace.exists_toTemperedDistribution_eq_toDistr_and_norm_le`: on a
   single block `Pₖ v`, the norm of `\dot W^{s,p}` is comparable to `2^{ks} ‖·‖_p`.
@@ -139,6 +142,18 @@ theorem rieszDeriv_injective :
 theorem rieszDeriv_inj {u v : HomogeneousSobolevSpace F φ s p} :
     u.rieszDeriv = v.rieszDeriv ↔ u = v :=
   rieszDeriv_injective.eq_iff
+
+/-- **Riesz derivatives add their orders.** The Riesz derivative of order `r` of the block
+`Pⱼ (|D|^s u)` is that of order `s + r` of `Pⱼ u`. -/
+theorem rieszDerivBlock_rieszDeriv (r : ℝ) (j : ℤ) (u : HomogeneousSobolevSpace F φ s p) :
+    rieszDerivBlock F φ r j (u.rieszDeriv : 𝓢'(E, F)) =
+      rieszDerivBlock F φ (s + r) j u.toDistr := by
+  refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ r j _)
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ (s + r) j _) fun k ↦ ?_
+  rw [← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    u.homogeneousLittlewoodPaleyBlock_rieszDeriv, rieszDerivBlock_rieszDerivBlock]
 
 instance : Zero (HomogeneousSobolevSpace F φ s p) where
   zero := ⟨0, zero_mem _, 0, by simp, fun j ↦ by simp⟩
@@ -265,6 +280,8 @@ def toDistrₗ : HomogeneousSobolevSpace F φ s p →ₗ[ℂ] 𝓢'(E, F) where
 @[simp]
 theorem toDistrₗ_apply (u : HomogeneousSobolevSpace F φ s p) :
     toDistrₗ F φ s p u = u.toDistr := (rfl)
+
+theorem toDistrₗ_injective : Function.Injective (toDistrₗ F φ s p) := fun _ _ ↦ ext
 
 @[simp]
 theorem toDistr_sum {ι : Type*} (t : Finset ι) (u : ι → HomogeneousSobolevSpace F φ s p) :
@@ -414,35 +431,6 @@ theorem toDistr_ofLp (g : Lp F p (volume : Measure E))
 theorem rieszDeriv_ofLp (g : Lp F p (volume : Measure E))
     (hg : (g : 𝓢'(E, F)) ∈ vanishingAtLowFrequencies F φ) :
     (ofLp φ g hg).rieszDeriv = g := (rfl)
-
-variable (F φ p) in
-/-- **`\dot W^{0,p} = Lᵖ` for `p < ∞`.** On a nontrivial space every `Lᵖ` function with `p < ∞`
-vanishes at low frequencies, so the Riesz derivative of order `0` is a linear isometric
-equivalence of `\dot W^{0,p}` with `Lᵖ`, inverse to the inclusion of `Lᵖ` into the tempered
-distributions. -/
-def orderZeroEquivLp [Nontrivial E] (hp : p ≠ ∞) :
-    HomogeneousSobolevSpace F φ 0 p ≃ₗᵢ[ℂ] Lp F p (volume : Measure E) :=
-  LinearIsometryEquiv.ofSurjective (rieszDerivₗᵢ F φ 0 p) fun g ↦
-    ⟨ofLp φ g ((mem_vanishingAtLowFrequencies_iff φ).2
-      (tendsto_fourierMultiplierCLM_two_zpow_atBot φ hp g)), rfl⟩
-
-@[simp]
-theorem orderZeroEquivLp_apply [Nontrivial E] (hp : p ≠ ∞)
-    (u : HomogeneousSobolevSpace F φ 0 p) :
-    orderZeroEquivLp F φ p hp u = u.rieszDeriv := (rfl)
-
-@[simp]
-theorem toDistr_orderZeroEquivLp_symm [Nontrivial E] (hp : p ≠ ∞)
-    (g : Lp F p (volume : Measure E)) :
-    ((orderZeroEquivLp F φ p hp).symm g).toDistr = g := by
-  rw [← toTemperedDistribution_rieszDeriv_eq_toDistr_of_orderZero, ← orderZeroEquivLp_apply hp,
-    LinearIsometryEquiv.apply_symm_apply]
-
-@[simp]
-theorem rieszDeriv_orderZeroEquivLp_symm [Nontrivial E] (hp : p ≠ ∞)
-    (g : Lp F p (volume : Measure E)) :
-    ((orderZeroEquivLp F φ p hp).symm g).rieszDeriv = g := by
-  rw [← orderZeroEquivLp_apply hp, LinearIsometryEquiv.apply_symm_apply]
 
 end HomogeneousSobolevSpace
 

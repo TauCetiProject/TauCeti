@@ -65,6 +65,8 @@ preserving every lattice; these maps respect identities, composition, and monomi
   when `v = 0` or `a ≤ n`.
 * `TauCeti.LaurentSeries.iSup_lattice`, `TauCeti.LaurentSeries.iInf_lattice`: the lattices
   exhaust all series and meet in `0`.
+* `TauCeti.LaurentSeries.iterate_derivative_mem_lattice`: the `i`-th derivative maps `U_a(V)`
+  into `U_{a - i}(V)`, and `TauCeti.LaurentSeries.derivative_mem_lattice` is the case `i = 1`.
 * `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`.
 * `TauCeti.LaurentSeries.mul_mem_lattice`: `U_a U_b ⊆ U_{a + b}`, and
   `TauCeti.LaurentSeries.coeff_mul_of_mem_lattice`: the coefficient of `Xᵃ⁺ᵇ` of such a product.
@@ -189,6 +191,21 @@ theorem mem_lattice_add_one_iff {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lat
   obtain hn | rfl := (Int.lt_add_one_iff.1 hn).lt_or_eq
   · exact hf n hn
   · exact h
+
+/-- The `i`-th derivative maps the lattice `U_a(V)` of `V`-valued Laurent series into
+`U_(a - i)(V)`. -/
+theorem iterate_derivative_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) (i : ℕ) :
+    (_root_.LaurentSeries.derivative R)^[i] f ∈ lattice R V (a - i) := by
+  refine mem_lattice_iff.2 fun n hn ↦ ?_
+  rw [_root_.LaurentSeries.derivative_iterate_coeff,
+    coeff_eq_zero_of_mem_lattice hf (by lia), smul_zero]
+
+/-- The derivative maps the lattice `U_a(V)` of `V`-valued Laurent series into `U_(a - 1)(V)`. -/
+theorem derivative_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) :
+    _root_.LaurentSeries.derivative R f ∈ lattice R V (a - 1) := by
+  simpa using iterate_derivative_mem_lattice hf 1
 
 end Module
 
