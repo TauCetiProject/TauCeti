@@ -370,8 +370,9 @@ namespace LinearMap
 /-- **The kernel of `f ⊗ A` is `ker f ⊗ A` up to torsion**, when `A` modulo torsion is flat, for
 instance over a Dedekind domain: an element of `M ⊗ A` killed by `f ⊗ A` is the sum of an element
 coming from `ker f ⊗ A` and a torsion element.
-Flatness is needed: over `R = k[x, y]` this fails for `f : R² → R`, `(a, b) ↦ a x + b y`, and `A` the ideal `(x, y)`:
-the element `e₁ ⊗ y - e₂ ⊗ x` is killed by `f ⊗ A`, and `R² ⊗ A` is torsion-free. -/
+Flatness is needed: over `R = k[x, y]` this fails for `f : R² → R`, `(a, b) ↦ a x + b y`, and `A`
+the ideal `(x, y)`: the element `e₁ ⊗ y - e₂ ⊗ x` is killed by `f ⊗ A`, and `R² ⊗ A` is
+torsion-free. -/
 theorem ker_rTensor_le_range_sup_torsion {R M N : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) (A : Type*)
     [AddCommGroup A] [Module R A] [Module.Flat R (A ⧸ Submodule.torsion R A)] :
@@ -388,14 +389,12 @@ theorem ker_rTensor_le_range_sup_torsion {R M N : Type*} [CommRing R]
       rw [map_sub, sub_eq_zero, ← hw', ← comp_apply, ← comp_apply, rTensor_comp_lTensor,
         lTensor_comp_rTensor])
   refine Submodule.mem_sup.2 ⟨_, ⟨w, rfl⟩, _, ?_, add_sub_cancel _ _⟩
+  -- the image of `M ⊗ torsion` is torsion
+  obtain ⟨z, rfl⟩ := (TensorProduct.comm R (Submodule.torsion R A) M).surjective z
+  have h : Module.IsTorsion R (Submodule.torsion R A ⊗[R] M) :=
+    Module.IsTorsion'.tensorProduct_left Submodule.torsion_isTorsion
   rw [← hz]
-  clear hz
-  induction z using TensorProduct.inductionOn with
-  | tmul m t =>
-    obtain ⟨r, hr⟩ := t.property
-    rw [Submonoid.smul_def] at hr
-    exact ⟨r, by rw [lTensor_tmul, Submonoid.smul_def, ← TensorProduct.tmul_smul,
-      Submodule.subtype_apply, hr, TensorProduct.tmul_zero]⟩
-  | add z₁ z₂ h₁ h₂ => rw [map_add]; exact add_mem h₁ h₂
+  exact ((Submodule.torsion R A).subtype.lTensor M ∘ₗ (TensorProduct.comm R _ M).toLinearMap)
+    |>.le_comap_torsion ((Submodule.mem_torsion_iff z).2 (@h z))
 
 end LinearMap

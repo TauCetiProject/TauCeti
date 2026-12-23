@@ -221,8 +221,7 @@ theorem degreeMap_mem_of_forall_toK2_single_mem {L : Type*} [Field L] (φ : K �
   | zero => simp
   | add _ _ hα hβ => rw [map_add, map_add]; exact add_mem hα hβ
   | single cd n =>
-    rw [← mul_one n, ← smul_eq_mul, ← Finsupp.smul_single, map_zsmul, map_zsmul,
-      degreeMap_toK2_single]
+    rw [← Finsupp.smul_single_one, map_zsmul, map_zsmul, degreeMap_toK2_single]
     exact zsmul_mem (h cd.1 cd.2) n
 
 /-- **The residue of the class of a candidate is its tame value.** For a place `P` and `t` of
