@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.Algebra.CrossedProduct.BrauerClass
 public import TauCeti.Algebra.CrossedProduct.Cyclic
-import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.FixedField
@@ -275,12 +274,14 @@ private theorem exists_units_algebraMap_eq_zpow_neg
     (mem_fixedField_zpowers_iff _ π).2 (by
       rw [AlgEquiv.coe_pow]
       exact Function.iterate_fixed hσπ r)
-  obtain ⟨b, hb⟩ := τ.exists_units_algebraMap_eq_zpow ((Subgroup.eq_top_iff' _).2 hg)
-    (x := (⟨π, hmem⟩ : fixedField (Subgroup.zpowers (σ ^ r))))
-    (Subtype.ext ((hτ _).trans hσπ)) (fun h ↦ hπ (congrArg Subtype.val h)) (-s)
-  exact ⟨b, by
-    rw [IsScalarTower.algebraMap_apply E (fixedField (Subgroup.zpowers (σ ^ r))) L, hb, map_zpow₀,
-      IntermediateField.algebraMap_apply]⟩
+  have h0 : (⟨π, hmem⟩ : fixedField (Subgroup.zpowers (σ ^ r))) ≠ 0 :=
+    fun h ↦ hπ (congrArg Subtype.val h)
+  obtain ⟨a, ha⟩ := exists_unitsMap_eq_of_smul_eq hg (x := Units.mk0 _ h0)
+    (Units.ext (Subtype.ext ((hτ _).trans hσπ)))
+  have hπa : algebraMap E L (a : E) = π := congrArg
+    (fun y : (fixedField (Subgroup.zpowers (σ ^ r)))ˣ ↦
+      ((y : fixedField (Subgroup.zpowers (σ ^ r))) : L)) ha
+  exact ⟨a ^ (-s), by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, hπa]⟩
 
 include hg ho hτ in
 /-- **The endomorphism algebra of `D(s,r)` is a simple ring**, when the field fixed by `σ^r` is
@@ -298,9 +299,6 @@ and has order `r`. The integers `s` and `r` need not be coprime. -/
 theorem isCentral_end_standardBlock [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))]
     (hσπ : σ π = π) : Algebra.IsCentral E (End (standardBlock σ hπ s r)) := by
   obtain ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow_neg τ hg hτ hπ hσπ s
-  have : Algebra.IsInvariant E (fixedField (Subgroup.zpowers (σ ^ r)))
-      (fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] fixedField (Subgroup.zpowers (σ ^ r))) :=
-    ⟨fun x hx ↦ (InfiniteGalois.mem_range_algebraMap_iff_fixed x).2 hx⟩
   exact .of_algEquiv E _ _ (standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ)
 
 /-! ### Coefficient fields read through an isomorphism -/

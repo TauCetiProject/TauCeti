@@ -149,15 +149,13 @@ theorem unramifiedClass_eq_cyclicClass
 theorem unramifiedClass_apply (a : Kˣ) :
     let _ : IsCyclic (L ≃ₐ[K] L) :=
       ⟨frobeniusAlgEquiv (K := K) (L := L), fun σ ↦
-        Subgroup.mem_zpowers_iff.1 (by
-          rw [zpowers_frobeniusAlgEquiv]
-          exact Subgroup.mem_top σ)⟩
+        Subgroup.mem_zpowers_iff.1 (mem_zpowers_frobeniusAlgEquiv K L σ)⟩
     let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
     unramifiedClass K L (Additive.ofMul a) =
       Rep.FiniteCyclicGroup.groupCohomologyπEven
         (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)
         (frobeniusAlgEquiv (K := K) (L := L))
-        (fun σ => by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top σ) 2 even_two
+        (mem_zpowers_frobeniusAlgEquiv K L) 2 even_two
         ⟨Rep.toAdditive.symm
           (Additive.ofMul (Units.map (algebraMap K L : K →* L) a)), by
             rw [LinearMap.mem_ker]

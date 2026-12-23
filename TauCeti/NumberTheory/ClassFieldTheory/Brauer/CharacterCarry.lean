@@ -71,8 +71,8 @@ variable {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchim
 /-- Arithmetic Frobenius generates `Gal(E/F)`. -/
 private theorem mem_zmultiples_ofMul_frobeniusAlgEquiv (x : Additive Gal(E/F)) :
     x ∈ AddSubgroup.zmultiples (Additive.ofMul (frobeniusAlgEquiv (K := F) (L := E))) := by
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1
-    ((zpowers_frobeniusAlgEquiv (K := F) (L := E)).symm ▸ Subgroup.mem_top x.toMul)
+  obtain ⟨k, hk⟩ :=
+    Subgroup.mem_zpowers_iff.1 (mem_zpowers_frobeniusAlgEquiv F E x.toMul)
   exact AddSubgroup.mem_zmultiples_iff.2 ⟨k, by rw [← ofMul_zpow, hk, ofMul_toMul]⟩
 
 /-- **The invariant of the carry class of a Frobenius character** is `v_F(a) / [E : F]`: for a
@@ -86,10 +86,8 @@ private theorem invMap_characterCarryCocycle_of_apply_frobenius
       (χ₀.comp (AlgEquiv.restrictNormalHom (K₁ := SeparableClosure F) E).toAdditive)
       (E.isOpen_ker_comp_restrictNormalHom χ₀) (baseUnitsEquivInvariants F (.ofMul a)))) =
       (((normalizedValuation F a).toAdd / Module.finrank F E : ℚ) : AddCircle (1 : ℚ)) := by
-  have hφ (σ : Gal(E/F)) : σ ∈ Subgroup.zpowers (frobeniusAlgEquiv (K := F) (L := E)) := by
-    rw [zpowers_frobeniusAlgEquiv]
-    exact Subgroup.mem_top σ
-  rw [← relBrInfl_cyclicClass E hφ hχ₀, invMap_relBrInfl, ← unramifiedClass_eq_cyclicClass]
+  rw [← relBrInfl_cyclicClass E (mem_zpowers_frobeniusAlgEquiv F E) hχ₀, invMap_relBrInfl,
+    ← unramifiedClass_eq_cyclicClass]
   exact unramifiedInv_unramifiedClass a
 
 /-- **The local invariant of the carry class of an unramified character.** For a character `χ` of

@@ -301,8 +301,9 @@ theorem frobeniusAlgEquiv_pow_finrank_apply_eq_self_iff (x : L) :
 /-- The arithmetic Frobenius of a finite unramified Galois extension fixes
 exactly the image of the ground field. -/
 theorem frobeniusAlgEquiv_apply_eq_self_iff (x : L) :
-    frobeniusAlgEquiv (K := K) (L := L) x = x ↔ x ∈ (algebraMap K L).range := by
-  simpa only [finrank_self, pow_one] using frobeniusAlgEquiv_pow_finrank_apply_eq_self_iff K K x
+    frobeniusAlgEquiv (K := K) (L := L) x = x ↔ x ∈ (algebraMap K L).range :=
+  (frobeniusAlgEquiv (K := K) (L := L)).apply_eq_self_iff_mem_range_algebraMap
+    zpowers_frobeniusAlgEquiv x
 
 /-- The field fixed by the `r`-th power of the arithmetic Frobenius of `L/K`, where `r = [L : K]`,
 is isomorphic to `L`, and the isomorphism commutes with arithmetic Frobenius: this power is `1`, and
