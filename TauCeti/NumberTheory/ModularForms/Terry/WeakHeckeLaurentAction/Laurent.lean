@@ -60,9 +60,6 @@ theorem IsWeakForm.meromorphicOrderAt_heckeSlashLevelOne_ge
     (hN : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction (1 : ℝ) f) 0) :
     ((-(n * N) : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt
       (cuspFunction (1 : ℝ) (_root_.TauCeti.heckeSlashLevelOne k n f)) 0 := by
-  have hf1 : IsWeakForm (CongruenceSubgroup.Gamma 1) k f := hf.mono le_top
-  have hfin : MeromorphicAt (cuspFunction (1 : ℝ) f) 0 := by
-    simpa using hf1.meromorphicAt_cuspFunction_level
   have hout := (hf.heckeSlashLevelOne (k := k) (n := n)).mono
     (show CongruenceSubgroup.Gamma 1 ≤ ⊤ from le_top)
   have hmerout := hout.meromorphicAt_cuspFunction_level
@@ -70,11 +67,8 @@ theorem IsWeakForm.meromorphicOrderAt_heckeSlashLevelOne_ge
       (cuspFunction (1 : ℝ) (_root_.TauCeti.heckeSlashLevelOne k n f)) 0 := by
     simpa using hmerout
   have hcoeff : ∀ j < -(N : ℤ),
-      (UpperHalfPlane.laurentQExpansion 1 f).coeff j = 0 := by
-    intro j hj
-    exact HahnSeries.le_orderTop_iff_forall.mp
-      ((UpperHalfPlane.orderTop_laurentQExpansion hfin).symm ▸ hN) j
-        (WithTop.coe_lt_coe.mpr hj)
+      (UpperHalfPlane.laurentQExpansion 1 f).coeff j = 0 :=
+    fun j hj ↦ UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hN hj
   rw [← UpperHalfPlane.orderTop_laurentQExpansion hmerout',
     HahnSeries.le_orderTop_iff_forall]
   intro j hj

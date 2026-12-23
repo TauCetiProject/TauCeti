@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.Data.Nat.Factorization.PrimePowerProd.DivisorTable
 public import TauCeti.Algebra.LinearRecurrence.OrderTwo
+public import TauCeti.Analysis.Complex.Laurent.Expansion
 
 /-!
 # Weak modularity and Laurent coefficients of level-one Hecke operators
@@ -134,23 +135,11 @@ private lemma hasSum_laurentQExpansion_of_mdifferentiable {h : ℝ} {f : ℍ →
       fun z ↦ ?_
     exact eq_cuspFunction z hh.ne' hgper
   have hsum := UpperHalfPlane.hasSum_qExpansion hh hgper hghol hgbdd τ
-  have hq : Periodic.qParam h τ ≠ 0 := Periodic.qParam_ne_zero τ
-  have hsum' : HasSum (fun m : ℕ ↦ (UpperHalfPlane.laurentQExpansion h f).coeff
-      ((m : ℤ) - p) * Periodic.qParam h τ ^ ((m : ℤ) - p)) (f τ) := by
-    convert hsum.mul_left (Periodic.qParam h τ ^ p)⁻¹ using 1
-    · funext m
-      rw [UpperHalfPlane.laurentQExpansion_coeff_natCast_sub hh hf hp,
-        UpperHalfPlane.qExpansion_coeff, zpow_sub₀ hq]
-      simp only [smul_eq_mul, zpow_natCast]
-      field_simp
-    · simp only [g]
-      field_simp
-  have hinj : Injective fun m : ℕ ↦ (m : ℤ) - p := fun a b hab ↦ by simpa using hab
-  refine (hinj.hasSum_iff fun m hm ↦ ?_).mp hsum'
-  have hm' : m < -p := by
-    by_contra! H
-    exact hm ⟨(m + p).toNat, by simp only; omega⟩
-  rw [UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hp hm', zero_mul]
+  apply (hasSum_int_iff_natCast_sub fun j hj ↦ by
+    rw [UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hp hj, zero_mul]).mpr
+  apply (hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero τ) (p : ℤ)).mpr
+  simpa only [UpperHalfPlane.laurentQExpansion_coeff_natCast_sub hh hf hp,
+    UpperHalfPlane.qExpansion_coeff, smul_eq_mul, zpow_natCast, g, mul_comm] using hsum
 
 /-- Genuine level-one weak forms are determined by all of their Laurent coefficients at infinity. -/
 theorem IsWeakForm.eq_of_laurentQExpansion_coeff_eq {k : ℤ} {f g : ℍ → ℂ}
@@ -171,51 +160,6 @@ theorem IsWeakForm.eq_of_laurentQExpansion_coeff_eq {k : ℤ} {f g : ℍ → ℂ
   exact (hasSum_laurentQExpansion_of_mdifferentiable one_pos hgper hg.mdifferentiable
     hgmero z).congr_fun fun r ↦ by
       rw [hcoeff r]
-
-private lemma laurentQExpansion_coeff_unique_of_bound {h : ℝ} {f : ℍ → ℂ}
-    (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0) (p : ℕ)
-    (hp : ((-p : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0)
-    {c : ℤ → ℂ} (hc : ∀ j < -(p : ℤ), c j = 0)
-    (hsum : ∀ z : ℍ, HasSum (fun j : ℤ ↦ c j * Periodic.qParam h z ^ j) (f z)) (j : ℤ) :
-    c j = (UpperHalfPlane.laurentQExpansion h f).coeff j := by
-  by_cases hj : j < -(p : ℤ)
-  · rw [hc j hj, UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hp hj]
-  · let n := (j + p).toNat
-    have hn : (n : ℤ) - p = j := by
-      simp only [n]
-      omega
-    rw [← hn, UpperHalfPlane.laurentQExpansion_coeff_natCast_sub hh hf hp]
-    refine UpperHalfPlane.qExpansion_coeff_unique (c := fun m ↦ c ((m : ℤ) - p)) hh
-      (UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hf hp) ?_ n
-    intro z
-    have hsum' := hsum z
-    have hreindexed := (hasSum_int_iff_natCast_sub fun m hm ↦ by
-      rw [hc m hm, zero_mul]).mp hsum'
-    simpa only [smul_eq_mul, zpow_natCast, mul_comm] using
-      (hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero z) p).mp hreindexed
-
-private lemma laurentQExpansion_coeff_unique_of_support {h : ℝ} {f : ℍ → ℂ}
-    (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0) {c : ℤ → ℂ} (p : ℕ)
-    (hc : ∀ j < -(p : ℤ), c j = 0)
-    (hsum : ∀ z : ℍ, HasSum (fun j : ℤ ↦ c j * Periodic.qParam h z ^ j) (f z)) (j : ℤ) :
-    c j = (UpperHalfPlane.laurentQExpansion h f).coeff j := by
-  obtain ⟨q, hq⟩ : ∃ q : ℕ,
-      ((-q : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0 := by
-    cases meromorphicOrderAt (cuspFunction h f) 0 using WithTop.recTopCoe with
-    | top => exact ⟨0, le_top⟩
-    | coe m => exact ⟨(-m).toNat, WithTop.coe_le_coe.mpr (by omega)⟩
-  let r := max p q
-  apply laurentQExpansion_coeff_unique_of_bound hh hf r
-  · exact hq.trans' (WithTop.coe_le_coe.mpr (by simp [r]))
-  · intro m hm
-    apply hc m
-    omega
-  · exact hsum
-
-private lemma exists_laurentQExpansion_coeff_eq_zero_of_lt {h : ℝ} {f : ℍ → ℂ} :
-    ∃ p : ℕ, ∀ j < -(p : ℤ), (UpperHalfPlane.laurentQExpansion h f).coeff j = 0 := by
-  obtain ⟨p, hp⟩ := UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction h f
-  exact ⟨p, fun j hj ↦ UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hp hj⟩
 
 private lemma sum_qParam_zpow_eq_ite {p : ℕ} (hp : 0 < p) (a q : ℂ) (m : ℤ) :
     (∑ c : Fin p, (p : ℂ)⁻¹ * (a * (q ^ m * Periodic.qParam p (c : ℂ) ^ m))) =
@@ -308,34 +252,6 @@ private lemma hasSum_slash_natDiagGL_d_one_of_hasSum {k : ℤ} {d : ℕ} [NeZero
     rw [qParam_scaleGL_smul (d := d) 1 τ]
     ring_nf
   simpa only [ite_mul, zero_mul, mul_assoc] using hasSum_int_expand hd hs'
-
-private lemma hasSum_laurentQExpansion_scaleGL {k : ℤ} {d : ℕ} [NeZero d]
-    {f : ℍ → ℂ} (hfper : Periodic (f ∘ ofComplex) 1) (hfhol : MDiff f)
-    (hf : MeromorphicAt (cuspFunction 1 f) 0) (τ : ℍ) :
-    HasSum (fun m : ℤ ↦ (if (d : ℤ) ∣ m then (d : ℂ) ^ (k - 1) *
-      (UpperHalfPlane.laurentQExpansion 1 f).coeff (m / d) else 0) *
-      Periodic.qParam 1 τ ^ m)
-      ((d : ℂ) ^ (k - 1) * f (scaleGL d • τ)) := by
-  have hd : 0 < d := Nat.pos_of_ne_zero (NeZero.ne d)
-  have hs := (hasSum_laurentQExpansion_of_mdifferentiable one_pos hfper hfhol hf
-    (scaleGL d • τ)).mul_left ((d : ℂ) ^ (k - 1))
-  have hs' : HasSum (fun j : ℤ ↦ ((d : ℂ) ^ (k - 1) *
-      (UpperHalfPlane.laurentQExpansion 1 f).coeff j) *
-      (Periodic.qParam 1 τ ^ d) ^ j) ((d : ℂ) ^ (k - 1) * f (scaleGL d • τ)) := by
-    convert hs using 1 with j
-    rw [qParam_scaleGL_smul (d := d) 1 τ]
-    ring_nf
-  simpa only [ite_mul, zero_mul, mul_assoc] using hasSum_int_expand hd hs'
-
-private lemma hasSum_laurentQExpansion_slash_natDiagGL_d_one {k : ℤ} {d : ℕ} [NeZero d]
-    {f : ℍ → ℂ} (hfper : Periodic (f ∘ ofComplex) 1) (hfhol : MDiff f)
-    (hf : MeromorphicAt (cuspFunction 1 f) 0) (τ : ℍ) :
-    HasSum (fun m : ℤ ↦ (if (d : ℤ) ∣ m then (d : ℂ) ^ (k - 1) *
-      (UpperHalfPlane.laurentQExpansion 1 f).coeff (m / d) else 0) *
-      Periodic.qParam 1 τ ^ m)
-      ((f ∣[k] (natDiagGL 2 ![d, 1] : GL (Fin 2) ℚ)) τ) := by
-  rw [slash_natDiagGL_d_one_apply]
-  exact hasSum_laurentQExpansion_scaleGL hfper hfhol hf τ
 
 private lemma hasSum_laurentQExpansion_heckeSlashLevelOne_antidiagonal {k : ℤ} {n : ℕ}
     [NeZero n] {f : ℍ → ℂ} (hf : IsWeakForm ⊤ k f) (τ : ℍ) :
@@ -444,18 +360,29 @@ theorem IsWeakForm.laurentQExpansion_coeff_heckeSlashLevelOne_antidiagonal
   have hmero : MeromorphicAt
       (cuspFunction (1 : ℝ) (_root_.TauCeti.heckeSlashLevelOne k n f)) 0 := by
     simpa using hout.meromorphicAt_cuspFunction_level
-  obtain ⟨p, hp⟩ := exists_laurentQExpansion_coeff_eq_zero_of_lt
-    (h := (1 : ℝ)) (f := f)
-  symm
-  refine laurentQExpansion_coeff_unique_of_support (c := fun r ↦
-    ∑ x ∈ n.divisorsAntidiagonal, if (x.1 : ℤ) ∣ r then
-      (x.1 : ℂ) ^ (k - 1) * (UpperHalfPlane.laurentQExpansion 1 f).coeff
-        (x.2 * (r / x.1)) else 0) one_pos hmero (n * p) ?_ ?_ m
-  · intro j hj
-    exact hecke_antidiagonal_coeff_eq_zero_of_lt (k := k) (n := n) (p := p)
-      (a := fun r ↦ (UpperHalfPlane.laurentQExpansion 1 f).coeff r) hp hj
-  · exact hasSum_laurentQExpansion_heckeSlashLevelOne_antidiagonal
-      (k := k) (n := n) (f := f) hf
+  have lift (c : ℤ → ℂ) (hs : ∀ τ : ℍ,
+      HasSum (fun j : ℤ ↦ c j * Periodic.qParam 1 τ ^ j)
+        (_root_.TauCeti.heckeSlashLevelOne k n f τ)) :
+      HasLaurentSeriesOnAnnulus
+        (cuspFunction 1 (_root_.TauCeti.heckeSlashLevelOne k n f)) c 0 0 1 := by
+    refine ⟨le_rfl, by simp, ?_⟩
+    intro q hq
+    have hq0 : q ≠ 0 := by
+      simpa only [Metric.closedBall_zero, Set.mem_singleton_iff] using hq.2
+    have hq1 : ‖q‖ < 1 := by
+      have hq1' := hq.1
+      change edist q 0 < (1 : ENNReal) at hq1'
+      rw [edist_dist, dist_zero_right, ← ENNReal.ofReal_one] at hq1'
+      exact (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mp hq1'
+    obtain ⟨τ, rfl⟩ := (UpperHalfPlane.exists_qParam_eq_iff one_pos).mpr ⟨hq0, hq1⟩
+    simpa only [sub_zero, smul_eq_mul, mul_comm,
+      eq_cuspFunction τ one_ne_zero (by simpa using hout.periodic_level)] using hs τ
+  have hper : Periodic ((_root_.TauCeti.heckeSlashLevelOne k n f) ∘ ofComplex) 1 := by
+    simpa using hout.periodic_level
+  have hcoeff := (lift _ (hasSum_laurentQExpansion_heckeSlashLevelOne_antidiagonal hf)).coeff_unique
+    (lift _ (hasSum_laurentQExpansion_of_mdifferentiable one_pos hper
+      hout.mdifferentiable hmero))
+  exact (congrFun hcoeff m).symm
 
 /-- The Laurent coefficient formula for the level-one Hecke slash sum, indexed by the
 divisors of `gcd (|m|, n)`. This also covers the constant coefficient `m = 0`. -/
