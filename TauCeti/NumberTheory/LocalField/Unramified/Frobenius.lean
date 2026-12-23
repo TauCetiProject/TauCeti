@@ -329,8 +329,7 @@ theorem exists_minimalPeriod_frobenius_eq {n : ℕ} (hn : n ≠ 0) :
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_natCard_pow_sub_one (K := E) (AlgebraicClosure E) hn
   have hadj := unramifiedExtension_eq_adjoin_simple hn hζ
   have hmem : ζ ∈ maximalUnramifiedExtension E (AlgebraicClosure E) :=
-    unramifiedExtension_le_maximalUnramifiedExtension E (AlgebraicClosure E) n
-      (hadj ▸ mem_adjoin_simple_self E ζ)
+    mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one (K := E) hn hζ.pow_eq_one
   let z : Unramified E := ⟨ζ, hmem⟩
   -- `σ^m` fixes `ζ` iff `ζ ∈ E_m`, iff `E_n ≤ E_m`, iff `n ∣ m`.
   have hper (m : ℕ) : Function.IsPeriodicPt (frobenius E) m (z : Breve E) ↔ n ∣ m := by

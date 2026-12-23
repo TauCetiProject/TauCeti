@@ -92,7 +92,8 @@ noncomputable def standardBlockReducedPiIso {π : Breve E} (hπ : π ≠ 0) (hσ
         standardBlock (frobenius E) hπ ((s : ℚ) / r).num ((s : ℚ) / r).den) ≅
       standardBlock (frobenius E) hπ s r :=
   haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
-  standardBlockReducedPiIsoOfMatrix hσπ _ (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.1
+  standardBlockReducedPiIsoOfMatrix hσπ rfl _
+    (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.1
     (exists_isUnit_apply_finRotate_eq E _ _).choose_spec.2
 
 /-- **Tensor products of standard blocks with coprime parameters** over `Breve E`. Let `π ≠ 0` be

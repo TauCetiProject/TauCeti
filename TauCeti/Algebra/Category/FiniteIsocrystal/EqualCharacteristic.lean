@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
-public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Multiple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
@@ -162,7 +161,7 @@ noncomputable def standardBlockReducedPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (h�
         standardBlock σ hπ ((s : ℚ) / r).num ((s : ℚ) / r).den) ≅
       standardBlock σ hπ s r :=
   haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
-  standardBlockReducedPiIsoOfMatrix hσπ _
+  standardBlockReducedPiIsoOfMatrix hσπ rfl _
     (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1
     (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2
 
