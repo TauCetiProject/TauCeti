@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Geometry.Manifold.Boundary.Basic
 import TauCeti.Geometry.Manifold.Flow.Monodromy
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
@@ -17,7 +18,7 @@ import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
 /-!
 # Generic perturbations make closed orbits nondegenerate
 
-Let `v` be a smooth vector field on a smooth manifold `M` with finite-dimensional boundaryless
+Let `v` be a smooth vector field on a smooth boundaryless manifold `M` with finite-dimensional
 model `E`, and let `p` lie on a closed orbit of `v` of least period `T₀ > 0`. This file shows that
 the flow-box translations of `TauCeti.Geometry.Manifold.Flow.ShiftPerturbation` make the closed
 orbits near this one nondegenerate for almost every value of the parameter: this is the density
@@ -114,7 +115,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [I.Boundaryless] [IsManifold I ∞ M] {p : M}
+  [T2Space M] [BoundarylessManifold I M] [IsManifold I ∞ M] {p : M}
 
 section ChartOrbitEquation
 
@@ -143,7 +144,8 @@ private theorem contDiffAt_chartOrbitEquation {w : Λ} {t : ℝ} {x : M}
       (fun z : (ℝ × E) × Λ ↦ (z.2, z.1.1, φ.symm z.1.2)) ((t, φ x), w) :=
     contDiff_snd.contMDiff.contMDiffAt.prodMk (contDiff_fst.fst.contMDiff.contMDiffAt.prodMk
       (((contMDiffOn_extChartAt_symm p).contMDiffAt
-        (extChartAt_target_mem_nhds' (φ.map_source hx))).comp ((t, φ x), w)
+        (ModelWithCorners.extChartAt_target_mem_nhds_of_isInteriorPoint (k := ∞)
+          (by simp) p hx BoundarylessManifold.isInteriorPoint)).comp ((t, φ x), w)
         contDiff_fst.snd.contMDiff.contMDiffAt))
   have hfl := contMDiffAt_flowOf_param (n := ⊤) le_top hV (a₀ := w) (t := t)
     (x := φ.symm (φ x)) (by rwa [hx'])
@@ -172,7 +174,8 @@ private theorem fderiv_chartOrbitEquation_add {w : Λ} {t : ℝ} {x : M}
     (hV.apply_param w).of_le (by simp)
   have hsymm : MDifferentiableAt 𝓘(ℝ, E) I φ.symm (φ x) :=
     ((contMDiffOn_extChartAt_symm (n := 1) p).contMDiffAt
-      (extChartAt_target_mem_nhds' (φ.map_source hx))).mdifferentiableAt (by simp)
+      (ModelWithCorners.extChartAt_target_mem_nhds_of_isInteriorPoint (k := ∞)
+        (by simp) p hx BoundarylessManifold.isInteriorPoint)).mdifferentiableAt (by simp)
   have hG : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) I
       (fun q : ℝ × E ↦ flowOf (V w) q.1 (φ.symm q.2)) (t, φ x) :=
     (mdifferentiableAt_flowOf_prod hVw hdom').comp (t, φ x)
@@ -224,7 +227,9 @@ private theorem not_hasEigenvalue_returnDerivative_of_surjective_fderiv_chartOrb
   have hAB (η : E) : A (B η) = η := by
     have h := DFunLike.congr_fun
       (mfderiv_extChartAt_comp_mfderivWithin_extChartAt_symm' (I := I) hx) η
-    rwa [I.range_eq_univ, mfderivWithin_univ] at h
+    have hφ := ModelWithCorners.extChartAt_target_mem_nhds_of_isInteriorPoint (k := ∞)
+      (by simp) p hx BoundarylessManifold.isInteriorPoint
+    rwa [mfderivWithin_of_mem_nhds (mem_of_superset hφ (extChartAt_target_subset_range p))] at h
   have hA : Injective A := (isInvertible_mfderiv_extChartAt (I := I) hx).injective
   obtain ⟨⟨τ, η⟩, hτη⟩ := hsurj (A u)
   -- `hτη` evaluates the composite with `inl`, and its right side is `A u` in the tangent space of
@@ -423,7 +428,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
 end ChartOrbitEquation
 
 /-- **Generic flow-box perturbations make a closed orbit nondegenerate.** Let `v` be a smooth
-vector field on a smooth manifold with finite-dimensional boundaryless model `E`, and let `p` lie
+vector field on a smooth boundaryless manifold with finite-dimensional model `E`, and let `p` lie
 on a closed orbit of `v` of least period `T₀ > 0`. For every neighbourhood `N` of `p` there is a
 linear family `W` of smooth vector fields, vanishing outside a compact subset of `N`, and a
 neighbourhood `U` of `(0, T₀, p)` in `E × ℝ × M`, such that for almost every `w`, for additive Haar
@@ -443,7 +448,8 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add [MeasurableSpace
         ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (v x + W x w) ≠ 0 →
           ¬(returnDerivative (fun y ↦ v y + W y w) g t x).HasEigenvalue 1 := by
   obtain ⟨W, hW, hK, -, D, hD, hDrange⟩ :=
-    exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top hv hT₀ hP hmin hN
+    exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top (hv.of_le (by simp))
+      hv.contMDiffOn univ_mem hT₀ hP hmin hN
   refine ⟨W, hW, hK, ?_⟩
   -- The perturbed fields form a smooth family indexed by `E`, which is `v` at `0`.
   set V : E → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
@@ -493,7 +499,8 @@ private theorem exists_eventually_surjective_fderiv_chartOrbitEquation_add
         Surjective (fderiv ℝ (chartOrbitEquation (fun (w : E) y ↦ v y + W y w) p)
           ((z.1, extChartAt I p z.2), 0)) := by
   obtain ⟨W, hW, hK, -, D, hD, hDrange⟩ :=
-    exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top hv hT₀ hP hmin hN
+    exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top (hv.of_le (by simp))
+      hv.contMDiffOn univ_mem hT₀ hP hmin hN
   refine ⟨W, hW, hK, ?_⟩
   set V : E → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
   have hVs : ContMDiff (𝓘(ℝ, E).prod I) I.tangent ∞
@@ -573,7 +580,7 @@ private theorem exists_forall_surjective_fderiv_chartOrbitEquation_add
     (hv.add_clm_apply_param hW) _ hzi (by rwa [hV0]) (by rwa [hV0, hzp]) hsurj⟩
 
 /-- **Generic flow-box perturbations make a compact family of closed orbits nondegenerate.** Let
-`v` be a smooth vector field on a smooth manifold with finite-dimensional boundaryless model `E`,
+`v` be a smooth vector field on a smooth boundaryless manifold with finite-dimensional model `E`,
 and let `S` be a compact set of pairs `(T, x)`, each a closed orbit of `v` through `x` of least
 period `T > 0`. For every neighbourhood `N` of the points `x` of `S` there is a linear family `W`
 of smooth vector fields indexed by some `Fin n → E`, vanishing outside a compact subset of `N`,

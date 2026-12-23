@@ -16,8 +16,9 @@ import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 /-!
 # Flow-box translations of a closed orbit on a manifold
 
-Let `v` be a smooth vector field on a smooth manifold `M` with finite-dimensional boundaryless
-model `E`, and let the trajectory of `p` be defined up to a time `T₀ > 0` without returning to `p`
+Let `v` be a `C¹` vector field on a smooth boundaryless manifold `M` with finite-dimensional
+model `E`. Assume `v` is smooth near `p` and its trajectory from `p` exists up to `T₀ > 0` without
+returning to `p`
 in `(0, T₀)`, as for a closed orbit of least period `T₀`. This file perturbs `v` near `p` by a
 linear family of smooth vector fields `w ↦ W · w`, `w ∈ E`, supported in a compact subset of any
 prescribed neighbourhood of `p`, so that the perturbed time-`T₀` map near `p` is the time-`T₀` map
@@ -157,7 +158,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
       exact (hE_traj s (by rwa [uIcc_of_le hσ.le] at hs)).1
   exact ⟨hdom, by rwa [φ.right_inv hzt, hE_eq] at heq⟩
 
-variable [I.Boundaryless] [IsManifold I ∞ M]
+variable [BoundarylessManifold I M] [IsManifold I ∞ M]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The flow box away from the rest of the trajectory.** In a chart `φ` in which the trajectory
@@ -233,8 +234,8 @@ private theorem exists_pos_forall_flowOf_symm_add_smul_mem_compl
   have hyt := h₁ y (mem_ball_zero_iff.2 (hy.trans_le (min_le_right _ _)))
   exact ⟨(hyt _ right_mem_uIcc).1, fun s hs ↦ (hyt s hs).2⟩
 
-/-- **Translating the time-`T₀` map by a flow-box shift.** Let `v` be a smooth vector field on a
-smooth manifold with finite-dimensional boundaryless model, and let the trajectory of `p` be defined
+/-- **Translating the time-`T₀` map by a flow-box shift.** On a finite-dimensional smooth
+boundaryless manifold let `v` be `C¹` and smooth near `p`. Let the trajectory of `p` be defined
 up to time `T₀ > 0` and not return to `p` in `(0, T₀)`, as for a closed orbit of least period `T₀`.
 For every neighbourhood `N` of `p` there are a smooth partial diffeomorphism `φ` centred at `p`
 carrying `v` to a constant field `u`, a functional `ℓ` with `ℓ u = 1`, and a family
@@ -243,7 +244,8 @@ carrying `v` to a constant field `u`, a functional `ℓ` with `ℓ u = 1`, and a
 time-`T₀` map of `v` at the point `φ⁻¹ (z + (w - ℓ w • u))`, translated in the direction
 `w - ℓ w • u` transverse to the field. -/
 theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSpace I x} {p : M}
-    {T₀ : ℝ} (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {T₀ : ℝ} (hv : CMDiff 1 (T% v)) {U : Set M}
+    (hvU : ContMDiffOn I I.tangent ∞ (T% v) U) (hU : U ∈ 𝓝 p)
     (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain v) (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p)
     {N : Set M} (hN : N ∈ 𝓝 p) :
     ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) (u : E) (ℓ : StrongDual ℝ E)
@@ -257,14 +259,13 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
           flowOf (fun x ↦ v x + W x w) T₀ (φ.symm z) =
             flowOf v T₀ (φ.symm (z + (w - ℓ w • u))) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hv1 : CMDiff 1 (T% v) := hv.of_le (by simp)
   -- Straighten the trajectory up to time `σ` in a chart centred at `p`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, -⟩ :=
     exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp)
-      BoundarylessManifold.isInteriorPoint hv.contMDiffOn univ_mem
-      (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
+      BoundarylessManifold.isInteriorPoint hvU hU
+      (hv.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   -- Localize the shift to the ball and away from the rest of the trajectory.
-  obtain ⟨V, hV, hσV, hVR⟩ := exists_isOpen_forall_flowOf_ne_symm hv1 hP hmin φ hσ.le
+  obtain ⟨V, hV, hσV, hVR⟩ := exists_isOpen_forall_flowOf_ne_symm hv hP hmin φ hσ.le
     (fun τ hτ ↦ (hrO (hball τ (Ioo_subset_Icc_self hτ))).1)
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
@@ -272,7 +273,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
       (fun τ hτ ↦ (hrO (hball τ hτ)).1) (V := ball 0 r ∩ V) fun τ hτ ↦ by
         have ht : τ ∈ Ioo 0 σ := ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
         exact (isOpen_ball.inter hV).mem_nhds ⟨hball τ (Ioo_subset_Icc_self ht), hσV τ ht⟩
-  obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv1 φ hK.isClosed
+  obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv φ hK.isClosed
     hσ.le hσT.le hP (fun z hz ↦ (hrO hz).1) hball (hv_axis σ ⟨hσ.le, le_rfl⟩).2
     fun t ht hK' ↦ by
       obtain ⟨z, ⟨-, -, hzV⟩, hzK⟩ := hKUV hK'
@@ -295,20 +296,20 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   -- the perturbed field agrees with `v` along the trajectory.
   obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hφv
     (t := σ) (z := y) (by simpa only [uIcc_of_le hσ.le] using hy_box)
-  obtain ⟨hv_dom', hv_eq'⟩ := flowOf_add hv1 hv_dom (hv_eq ▸ hy_dom)
+  obtain ⟨hv_dom', hv_eq'⟩ := flowOf_add hv hv_dom (hv_eq ▸ hy_dom)
   obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))
     (hz.trans_le (min_le_left _ _))
   rw [show z + σ • u + (w - ℓ w • u) = y + σ • u by simp [hy_def, P, add_right_comm]] at hw_eq
-  obtain ⟨hw_dom', hw_eq', -⟩ := mfderiv_flowOf_add_eq_of_eqOn hv1 (w := fun x ↦ v x + W x w)
-    (hv1.add_section ((hW w).of_le (by simp))) hK.isClosed.isOpen_compl
+  obtain ⟨hw_dom', hw_eq', -⟩ := mfderiv_flowOf_add_eq_of_eqOn hv (w := fun x ↦ v x + W x w)
+    (hv.add_section ((hW w).of_le (by simp))) hK.isClosed.isOpen_compl
     (fun x hx ↦ by dsimp only; rw [hWK x hx, zero_apply, add_zero]) hw_dom hw_eq hy_dom hy_K
   rw [add_sub_cancel] at hv_dom' hv_eq' hw_dom' hw_eq'
   exact ⟨hw_dom', hv_dom',
     hw_eq'.trans ((congrArg (flowOf v (T₀ - σ)) hv_eq).symm.trans hv_eq')⟩
 
-/-- **Flow-box translations move the time-`T₀` image transversally.** Let `v` be a smooth vector
-field on a smooth manifold with finite-dimensional boundaryless model `E`, and let the trajectory of
-`p` be defined up to time `T₀ > 0` and not return to `p` in `(0, T₀)`, as for a closed orbit of
+/-- **Flow-box translations move the time-`T₀` image transversally.** On a smooth boundaryless
+manifold with finite-dimensional model `E`, let `v` be `C¹` and smooth near `p`. Let its trajectory
+from `p` be defined up to time `T₀ > 0` and not return to `p` in `(0, T₀)`, as for a closed orbit of
 least period `T₀`. For every neighbourhood `N` of `p` there is a linear family `W` of smooth vector
 fields, vanishing outside a compact subset of `N`, such that for all small `w` the trajectory of
 `p` under the perturbed field `v + W · w` is defined up to time `T₀`, and the derivative `D` at
@@ -316,7 +317,8 @@ fields, vanishing outside a compact subset of `N`, such that for all small `w` t
 `range D + ℝ ∙ v (Φ^v_{T₀}(p))` is the whole tangent space at `Φ^v_{T₀}(p)`. For a closed orbit,
 `Φ^v_{T₀}(p) = p`, this is `range D + ℝ ∙ v p = T_p M`. -/
 theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top {v : (x : M) → TangentSpace I x}
-    {p : M} {T₀ : ℝ} (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {p : M} {T₀ : ℝ} (hv : CMDiff 1 (T% v)) {U : Set M}
+    (hvU : ContMDiffOn I I.tangent ∞ (T% v) U) (hU : U ∈ 𝓝 p)
     (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain v) (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p)
     {N : Set M} (hN : N ∈ 𝓝 p) :
     ∃ W : (x : M) → E →L[ℝ] TangentSpace I x,
@@ -328,10 +330,9 @@ theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top {v : (x : M) → Ta
         LinearMap.range (D : E →ₗ[ℝ] TangentSpace I (flowOf v T₀ p)) ⊔
           (ℝ ∙ v (flowOf v T₀ p)) = ⊤ := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
   have hn : ((⊤ : ℕ∞) : ℕ∞ω) ≠ 0 := by simp
   obtain ⟨φ, u, ℓ, W, hpφ, hφp, -, hφv, hW, hK, δ, hδ, hmain⟩ :=
-    exists_linearMap_flowOf_add_eq_flowOf_add_sub hv hT₀ hP hmin hN
+    exists_linearMap_flowOf_add_eq_flowOf_add_sub hv hvU hU hT₀ hP hmin hN
   set P : E →L[ℝ] E := 1 - ℓ.smulRight u
   have h0 : (0 : E) ∈ φ.target := hφp ▸ φ.map_source hpφ
   have hp0 : φ.symm 0 = p := by
@@ -352,7 +353,7 @@ theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top {v : (x : M) → Ta
   have hB : HasMFDerivAt I I (flowOf v T₀) (φ.symm (P 0))
       (mfderiv I I (flowOf v T₀) (φ.symm 0)) := by
     rw [map_zero]
-    exact (mdifferentiableAt_flowOf_apply hv1 hP0).hasMFDerivAt
+    exact (mdifferentiableAt_flowOf_apply hv hP0).hasMFDerivAt
   set A := mfderiv I I (flowOf v T₀) (φ.symm 0)
   set B := mfderiv 𝓘(ℝ, E) I φ.symm 0
   refine ⟨W, hW, hK, hev.mono fun w hw ↦ hw.1, A.comp (B.comp P),
@@ -360,10 +361,10 @@ theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top {v : (x : M) → Ta
       (hev.mono fun w hw ↦ hw.2), ?_⟩
   -- `A ∘ B` is onto and carries `u` to `v (Φ^v_{T₀} p)`.
   have hAB : Function.Surjective (A.comp B) :=
-    (bijective_mfderiv_flowOf hv1 hP0).2.comp (φ.symm.isInvertible_mfderiv hn h0).bijective.2
+    (bijective_mfderiv_flowOf hv hP0).2.comp (φ.symm.isInvertible_mfderiv hn h0).bijective.2
   have hu : A (B u) = v (flowOf v T₀ p) := by
     rw [φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn (Y := fun _ ↦ u) hφv h0]
-    exact (mfderiv_flowOf_apply_self hv1 hP0).trans (congrArg (fun q ↦ v (flowOf v T₀ q)) hp0)
+    exact (mfderiv_flowOf_apply_self hv hP0).trans (congrArg (fun q ↦ v (flowOf v T₀ q)) hp0)
   rw [← hu]
   -- `A ∘ B` read as a map out of `E`, the type of the tangent space of `E` at `0`.
   exact ContinuousLinearMap.range_comp_sub_smulRight_sup_span_eq_top
