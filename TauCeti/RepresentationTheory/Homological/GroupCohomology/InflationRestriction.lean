@@ -185,18 +185,13 @@ theorem isZero_of_isZero_res_of_invariants_eq_bot (n : ℕ)
     IsZero (groupCohomology A n) := by
   cases n with
   | zero =>
-    have : Subsingleton A.ρ.invariants := by
-      refine ⟨fun x y => Subtype.ext ?_⟩
-      have h (z : A.ρ.invariants) : (z : A) = 0 := by
-        have hz : (z : A) ∈ Representation.invariants (A.ρ.comp S.subtype) := fun g => z.prop g
-        rwa [hA, Submodule.mem_bot] at hz
-      rw [h x, h y]
+    have : Subsingleton A.ρ.invariants := Submodule.subsingleton_iff_eq_bot.mpr
+      (le_bot_iff.mp ((A.ρ.invariants_le_invariants_comp S.subtype).trans hA.le))
     exact (ModuleCat.isZero_of_subsingleton _).of_iso (H0Iso A)
   | succ n =>
     have := isIso_HInfRes_f A n fun i hi => hS i (Nat.lt_succ_of_le hi)
-    have : Subsingleton (Representation.invariants (A.ρ.comp S.subtype)) := by
-      rw [hA]
-      infer_instance
+    have : Subsingleton (Representation.invariants (A.ρ.comp S.subtype)) :=
+      Submodule.subsingleton_iff_eq_bot.mpr hA
     exact ((groupCohomology.functor k (G ⧸ S) (n + 1)).map_isZero
       ((Rep.isZero_iff _).2 this)).of_iso (asIso (HInfRes A S (n + 1)).f).symm
 
