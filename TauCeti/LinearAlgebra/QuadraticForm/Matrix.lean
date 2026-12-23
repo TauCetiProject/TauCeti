@@ -207,8 +207,8 @@ theorem baseChangeForm_algebraMap_comp (q : QuadraticForm R (ι → R)) (A : Typ
   simp only [baseChangeForm_apply, RingHom.map_dotProduct_mulVec, Algebra.algebraMap_self,
     RingHom.coe_id, Matrix.map_id]
 
-/-- On vectors with coordinates in `R`, the polar form of `q_A` takes the values of the polar form of
-`q`. -/
+/-- On vectors with coordinates in `R`, the polar form of `q_A` takes the values of the polar form
+of `q`. -/
 theorem polar_baseChangeForm_algebraMap_comp (q : QuadraticForm R (ι → R)) (A : Type*)
     [CommRing A] [Algebra R A] (x y : ι → R) :
     QuadraticMap.polar (baseChangeForm q A) (algebraMap R A ∘ x) (algebraMap R A ∘ y) =
