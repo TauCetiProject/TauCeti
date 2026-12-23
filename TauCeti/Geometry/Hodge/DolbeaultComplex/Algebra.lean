@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Filtration
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Real Dolbeault algebras
@@ -37,6 +38,8 @@ complex scalars to be central; the results that need it assume `IsScalarTower �
 * `TauCeti.Hodge.DolbeaultAlgebra.d_mul_of_mem_totalPiece` and
   `TauCeti.Hodge.DolbeaultAlgebra.mul_comm_of_mem_totalPiece`: the Leibniz rule and graded
   commutativity for sums of types of a given total degree.
+* `TauCeti.Hodge.DolbeaultAlgebra.mem_zero_zero_of_mul_eq`: a left multiplicative identity has type
+  `(0, 0)`.
 * `TauCeti.Hodge.DolbeaultAlgebra.conj_eq_of_mul_eq`: a left multiplicative identity of type
   `(0, 0)` is fixed by the conjugation.
 * `TauCeti.Hodge.DolbeaultComplex.mul_mem_totalPiece` and
@@ -152,6 +155,33 @@ any given total degree. -/
 theorem mul_eq_left_of_mul_eq {m : ℤ} {e y : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a)
     (hy : y ∈ DolbeaultComplex.totalPiece 𝒜 m) : y * e = y := by
   simp [X.mul_comm_of_mem_totalPiece (DolbeaultComplex.mem_totalPiece_of_mem he) hy, hl]
+
+include X in
+/-- A left multiplicative identity of a real Dolbeault algebra has type `(0, 0)`. -/
+theorem mem_zero_zero_of_mul_eq [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] {e : A}
+    (hl : ∀ a, e * a = a) : e ∈ 𝒜 (0, 0) := by
+  -- Right multiplication by a homogeneous vector commutes with the projections to the types.
+  have key {j : ℤ × ℤ} {a : A} (ha : a ∈ 𝒜 j) (i : ℤ × ℤ) (x : A) :
+      (DirectSum.decompose 𝒜 (x * a) (i + j) : A) = DirectSum.decompose 𝒜 x i * a :=
+    (DirectSum.map_decompose_shift 𝒜 𝒜 (AddMonoidHom.mulRight a) (· + j)
+      (add_left_injective j) (fun _ _ hx ↦ SetLike.mul_mem_graded hx ha) i x).symm
+  set e₀ : A := (DirectSum.decompose 𝒜 e (0, 0)).val
+  have he₀' : e₀ ∈ 𝒜 (0, 0) := SetLike.coe_mem _
+  -- Hence the component `e₀` of `e` of type `(0, 0)` is a left identity on homogeneous vectors.
+  have hl₀ {j : ℤ × ℤ} {a : A} (ha : a ∈ 𝒜 j) : e₀ * a = a := by
+    have h := key ha (0, 0) e
+    rwa [hl, Prod.mk_zero_zero, zero_add, DirectSum.decompose_of_mem_same 𝒜 ha, eq_comm] at h
+  -- The component `eᵢ` of any other type vanishes: it is `e₀ eᵢ = eᵢ e₀`, a component of `e₀`.
+  have hne (i : ℤ × ℤ) (hi : i ≠ (0, 0)) : (DirectSum.decompose 𝒜 e i : A) = 0 := by
+    have h := key he₀' i e
+    rw [hl, Prod.mk_zero_zero, add_zero, DirectSum.decompose_of_mem_ne 𝒜 he₀' hi.symm] at h
+    rw [← hl₀ (SetLike.coe_mem (DirectSum.decompose 𝒜 e i)),
+      X.mul_comm_of_mem (SetLike.coe_mem _) he₀', ← h, smul_zero]
+  have he : e = e₀ := (DirectSum.decompose 𝒜).injective <| DFinsupp.ext fun i ↦ Subtype.ext <| by
+    by_cases hi : i = (0, 0)
+    · rw [hi, DirectSum.decompose_of_mem_same 𝒜 he₀']
+    · rw [hne i hi, DirectSum.decompose_of_mem_ne 𝒜 he₀' (Ne.symm hi)]
+  exact he ▸ he₀'
 
 /-- A left multiplicative identity of type `(0, 0)` is fixed by the conjugation. -/
 theorem conj_eq_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :
