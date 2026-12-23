@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.RepresentationTheory.Dual
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 
 /-!
 # Galois coinvariants of the cocharacter lattice of a torus
@@ -56,7 +57,7 @@ noncomputable def cocharacterCoinvariantsPairing (T : TorusCommHopfAlgCat k) :
     (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T)) fun σ x f ↦ by
       have hx : Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
           (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ x = σ • x :=
-        Additive.toMul.injective (CommHopfAlgCat.toMul_smul σ x).symm
+        CommHopfAlgCat.geometricCharacterRepresentation_ρ_apply T.obj.obj σ x
       rw [hx]
       exact characterCocharacterPairing_galois_invariant _ σ x f
 

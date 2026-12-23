@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
 import TauCeti.LinearAlgebra.Projection
+import TauCeti.RepresentationTheory.Coinvariants
 
 /-!
 # Invariants of the dual representation
@@ -63,13 +64,17 @@ the tensor product of the duals is the dual of the tensor product, through
 * `Representation.dualAnnihilator_coinvariantsKer`,
   `Representation.finrank_coinvariants_eq_finrank_invariants_dual`: the invariant
   functionals are the annihilator of the coinvariant kernel, so **the coinvariants have as many
-  dimensions as the dual has invariants**, for any group. The equality of ranks holds for finitely
-  generated modules over a principal ideal domain.
+  dimensions as the dual has invariants**, for any group. The equality of ranks holds over a
+  commutative ring if the coinvariants modulo torsion are free, for instance for finitely generated
+  modules over a principal ideal domain.
 * `Representation.coinvariantsPairing`: the pairing of coinvariants with invariants given by an
   invariant pairing of two representations.
 * `Representation.ker_coinvariantsPairing_eq_torsion`,
-  `Representation.coinvariantsPairing_surjective`: for a pairing that identifies `Y` with the dual
-  of `X`, **the coinvariants of `X` modulo torsion are the dual of the invariants of `Y`**.
+  `Representation.coinvariantsPairing_surjective`: let a pairing identify `Y` with the dual of `X`.
+  Over a domain, the coinvariants of `X` modulo torsion embed into the dual of the invariants of `Y`
+  if they are finitely generated. The map onto this dual is surjective if they are reflexive. So
+  **for finitely generated `X` over a principal ideal domain the coinvariants of `X` modulo torsion
+  are the dual of the invariants of `Y`**.
 * `TauCeti.Representation.finrank_invariants_dual`: **the dual of a representation has as many
   invariants as the representation** whenever `|G|` is invertible in `k`.
 * `Representation.dualInvariantsEquivOfProjection`: a projection onto the fixed space identifies
@@ -200,7 +205,7 @@ end Representation
 
 namespace TauCeti
 
-open Module (finrank)
+open _root_.Module (finrank)
 
 namespace Representation
 
@@ -400,16 +405,17 @@ private theorem coinvariantsPairing_eq_dualMap_comp_eval (σ : Representation k 
   refine LinearMap.ext fun c ↦ LinearMap.ext fun y ↦ ?_
   simp
 
-/-- **Coinvariants modulo torsion are dual to the invariants.** Let an invariant pairing identify
-`Y` with the dual of a finitely generated module `X` over a domain `k`. Then the kernel of the map
-from the coinvariants of `X` to the dual of the invariants of `Y` is the torsion of the
-coinvariants. The group `G` is arbitrary. -/
-theorem ker_coinvariantsPairing_eq_torsion [IsDomain k] [Module.Finite k X]
+/-- **Coinvariants modulo torsion embed into the dual of the invariants.** Let an invariant pairing
+identify `Y` with the dual of a module `X` over a domain `k`, and let the coinvariants of `X` modulo
+torsion be finitely generated. Then the kernel of the map from the coinvariants of `X` to the dual
+of the invariants of `Y` is the torsion of the coinvariants. The group `G` is arbitrary. -/
+theorem ker_coinvariantsPairing_eq_torsion [IsDomain k]
     (σ : Representation k G Y) (ρ : Representation k G X)
+    [Module.Finite k (ρ.Coinvariants ⧸ Submodule.torsion k ρ.Coinvariants)]
     (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x) (hb : Function.Bijective B) :
     LinearMap.ker (coinvariantsPairing σ ρ B hB) = Submodule.torsion k ρ.Coinvariants := by
   rw [coinvariantsPairing_eq_dualMap_comp_eval σ ρ hB hb, LinearEquiv.ker_comp,
-    Module.Dual.ker_eval_eq_torsion]
+    TauCeti.Module.Dual.ker_eval_eq_torsion]
 
 /-- Let an invariant pairing identify `Y` with the dual of `X`. If the coinvariants of `X` modulo
 torsion are reflexive, then every functional on the invariants of `Y` is the pairing with a
@@ -422,7 +428,7 @@ theorem coinvariantsPairing_surjective
     Function.Surjective (coinvariantsPairing σ ρ B hB) := by
   rw [coinvariantsPairing_eq_dualMap_comp_eval σ ρ hB hb, LinearMap.coe_comp]
   exact (LinearEquiv.surjective _).comp
-    (Module.Dual.eval_surjective_of_isReflexive_quotient_torsion k ρ.Coinvariants)
+    (TauCeti.Module.Dual.eval_surjective_of_isReflexive_quotient_torsion k ρ.Coinvariants)
 
 /-- The integers with the sign action of `ℤˣ`: the coinvariants are `ℤ/2`, but no nonzero functional
 is invariant. So the pairing with the invariant functionals is not injective, and the torsion in
@@ -439,29 +445,30 @@ example : ¬ Function.Injective
     rw [ofDistribMulAction_apply_apply, Units.neg_smul, one_smul, map_neg] at this
     rw [coinvariantsPairing_mk_apply, map_zero, LinearMap.zero_apply, LinearMap.id_apply]
     lia
-  let f := Coinvariants.lift (ofDistribMulAction ℤ ℤˣ ℤ) (Int.castAddHom (ZMod 2)).toIntLinearMap
-    fun u ↦ by
-      refine LinearMap.ext fun x ↦ ?_
-      rw [LinearMap.comp_apply, ofDistribMulAction_apply_apply]
-      obtain rfl | rfl := Int.units_eq_one_or u
-      · rw [one_smul]
-      · rw [Units.neg_smul, one_smul, map_neg, ZMod.neg_eq_self_mod_two]
-  have h2 := congrArg f h1
-  simp [f] at h2
+  -- the class of `1` is not zero, because the coinvariant kernel of the sign action is `2ℤ`
+  have hneg : ofDistribMulAction ℤ ℤˣ ℤ (-1) = -1 := LinearMap.ext fun x ↦ by
+    rw [ofDistribMulAction_apply_apply, Units.neg_smul, one_smul, LinearMap.neg_apply,
+      one_apply_eq_self]
+  have hsign (u : ℤˣ) : ofDistribMulAction ℤ ℤˣ ℤ u = 1 ∨ ofDistribMulAction ℤ ℤˣ ℤ u = -1 :=
+    (Int.units_eq_one_or u).imp (fun h ↦ by rw [h, map_one]) fun h ↦ by rw [h, hneg]
+  rw [Coinvariants.mk_eq_zero, coinvariantsKer_eq_span_two_smul_top hsign hneg,
+    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at h1
+  obtain ⟨v, -, hv⟩ := h1
+  rw [smul_eq_mul] at hv
+  lia
 
 end Pairing
 
-variable {k G V : Type*} [CommRing k] [IsDomain k] [IsPrincipalIdealRing k] [Group G]
-  [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
 
-/-- **The coinvariants are dual to the invariant functionals.** For a finitely generated module over
-a principal ideal domain, for instance in finite dimensions over a field, the coinvariants
-`V ⧸ ⟨ρ g v - v⟩` have the rank of the module of invariants of the dual representation, for any
-group `G`. -/
-theorem finrank_coinvariants_eq_finrank_invariants_dual [Module.Finite k V]
-    (ρ : Representation k G V) :
+/-- **The coinvariants have the rank of the invariant functionals**, for any group `G`, if the
+coinvariants `V ⧸ ⟨ρ g v - v⟩` modulo their torsion are free. This holds for every representation
+over a field, and for a finitely generated module over a principal ideal domain. -/
+theorem finrank_coinvariants_eq_finrank_invariants_dual (ρ : Representation k G V)
+    [Module.Free k (ρ.Coinvariants ⧸ Submodule.torsion k ρ.Coinvariants)] :
     finrank k ρ.Coinvariants = finrank k ρ.dual.invariants := by
-  rw [← dualAnnihilator_coinvariantsKer, ← Module.finrank_dual_eq_of_finite]
+  rw [← dualAnnihilator_coinvariantsKer,
+    ← TauCeti.Module.finrank_dual_eq_of_free_quotient_torsion]
   -- `ρ.Coinvariants` is by definition the quotient `V ⧸ Coinvariants.ker ρ`.
   exact (Coinvariants.ker ρ).dualQuotEquivDualAnnihilator.finrank_eq
 
