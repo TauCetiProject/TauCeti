@@ -42,6 +42,9 @@ affinities over the support (`TauCeti.hellingerAffinity_infinitePi`), which is
 * `TauCeti.hellingerAffinity_gaussianReal_gaussianReal_same_mean`: its value for equal means.
 * `TauCeti.hellingerAffinity_gaussianReal`, `TauCeti.sqHellinger_gaussianReal`: the affinity and
   the squared Hellinger distance of two normal laws of a common nonzero variance.
+* `TauCeti.hellingerAffinity_gaussianReal_one_le_exp`,
+  `TauCeti.sqHellinger_gaussianReal_zero_one_le`: comparison of `N(b, w)` with a law
+  of unit variance, by the deviation of `w` from `1` and of the means from each other.
 * `TauCeti.hellingerAffinity_infinitePi_gaussianReal_of_variance_ne_zero`,
   `TauCeti.hellingerAffinity_infinitePi_gaussianReal`: the affinity of two Gaussian sequence
   laws whose means differ in finitely many coordinates.
@@ -115,6 +118,63 @@ theorem sqHellinger_gaussianReal (a b : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     sqHellinger (gaussianReal a v) (gaussianReal b v) =
       2 * (1 - Real.exp (-(a - b) ^ 2 / (8 * v))) := by
   rw [sqHellinger_def, hellingerAffinity_gaussianReal a b hv]
+
+/-- The variance factor `√(2√w/(1 + w))` of the affinity of a law of unit variance and a law of
+variance `w` is at most `exp (-(w - 1)² / (4 (1 + w)²))`. -/
+private theorem sqrt_two_mul_sqrt_div_le_exp {w : ℝ} (hw : 0 ≤ w) :
+    √(2 * √w / (1 + w)) ≤ Real.exp (-(w - 1) ^ 2 / (4 * (1 + w) ^ 2)) := by
+  obtain ⟨s, hs, rfl⟩ : ∃ s : ℝ, 0 ≤ s ∧ s ^ 2 = w := ⟨√w, Real.sqrt_nonneg w, Real.sq_sqrt hw⟩
+  rw [Real.sqrt_sq hs, Real.sqrt_le_left (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+  refine le_trans ?_ (Real.add_one_le_exp _)
+  have h : 0 < 1 + s ^ 2 := by positivity
+  rw [Nat.cast_ofNat, show 2 * (-(s ^ 2 - 1) ^ 2 / (4 * (1 + s ^ 2) ^ 2)) + 1 =
+    (2 * (1 + s ^ 2) ^ 2 - (s ^ 2 - 1) ^ 2) / (2 * (1 + s ^ 2) ^ 2) by field_simp; ring,
+    div_le_div_iff₀ h (by positivity)]
+  nlinarith [mul_nonneg h.le (mul_nonneg (sq_nonneg (s - 1)) (sq_nonneg (s - 1)))]
+
+/-- The Hellinger affinity of `N(a, 1)` and `N(b, w)` is at most
+`exp (-(w - 1)² / (4 (1 + w)²))`, whatever the means. -/
+theorem hellingerAffinity_gaussianReal_one_le_exp (a b : ℝ) (w : ℝ≥0) :
+    hellingerAffinity (gaussianReal a 1) (gaussianReal b w) ≤
+      Real.exp (-((w : ℝ) - 1) ^ 2 / (4 * (1 + w) ^ 2)) := by
+  rw [hellingerAffinity_gaussianReal_gaussianReal a b (.inl one_ne_zero), NNReal.coe_one, one_mul]
+  refine (mul_le_of_le_one_right (Real.sqrt_nonneg _) (Real.exp_le_one_iff.2 ?_)).trans
+    (sqrt_two_mul_sqrt_div_le_exp w.coe_nonneg)
+  rw [neg_div]
+  exact neg_nonpos.2 (by positivity)
+
+/-- The squared Hellinger distance of `N(0, 1)` and `N(b, w)` is at most
+`2 (w - 1)² + b² / 2`. -/
+theorem sqHellinger_gaussianReal_zero_one_le (b : ℝ) (w : ℝ≥0) :
+    sqHellinger (gaussianReal 0 1) (gaussianReal b w) ≤ 2 * ((w : ℝ) - 1) ^ 2 + b ^ 2 / 2 := by
+  rw [sqHellinger_def, hellingerAffinity_gaussianReal_gaussianReal 0 b (.inl one_ne_zero),
+    NNReal.coe_one, one_mul, zero_sub, neg_sq]
+  obtain ⟨s, hs, hsw⟩ : ∃ s : ℝ, 0 ≤ s ∧ s ^ 2 = w :=
+    ⟨√w, Real.sqrt_nonneg _, Real.sq_sqrt w.coe_nonneg⟩
+  rw [← hsw, Real.sqrt_sq hs]
+  have h : 0 < 1 + s ^ 2 := by positivity
+  -- Both factors lie in `[0, 1]`, and each is at least `1` minus its contribution to the bound.
+  set u := 2 * s / (1 + s ^ 2)
+  have hu0 : 0 ≤ u := by positivity
+  have hu1 : u ≤ 1 := (div_le_one h).2 (by nlinarith [sq_nonneg (s - 1)])
+  have hu : 1 - (s ^ 2 - 1) ^ 2 ≤ u := by
+    rw [le_div_iff₀ h]
+    have h1 : 1 ≤ (s + 1) ^ 2 * (1 + s ^ 2) :=
+      one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith)) (by nlinarith)
+    nlinarith [mul_nonneg (sq_nonneg (s - 1)) (sub_nonneg.2 h1)]
+  have hsu : u ≤ √u := Real.le_sqrt_of_sq_le (by nlinarith)
+  have hsu1 : √u ≤ 1 := Real.sqrt_le_one.2 hu1
+  have he : 1 - b ^ 2 / 4 ≤ Real.exp (-b ^ 2 / (4 * (1 + s ^ 2))) := by
+    refine le_trans ?_ (Real.add_one_le_exp _)
+    have : b ^ 2 / (4 * (1 + s ^ 2)) ≤ b ^ 2 / 4 := by
+      gcongr
+      nlinarith [sq_nonneg s]
+    rw [neg_div]
+    linarith
+  have he1 : Real.exp (-b ^ 2 / (4 * (1 + s ^ 2))) ≤ 1 := by
+    rw [Real.exp_le_one_iff, neg_div]
+    exact neg_nonpos.2 (by positivity)
+  nlinarith [mul_nonneg (sub_nonneg.2 hsu1) (sub_nonneg.2 he1)]
 
 /-- For a nonzero variance `v`, the Hellinger affinity of two Gaussian sequence laws
 `⊗ⱼ N(θⱼ, v)` and `⊗ⱼ N(θ'ⱼ, v)` whose means differ in finitely many coordinates is
