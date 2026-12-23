@@ -31,7 +31,8 @@ fibre. There is no hypothesis on `O` or `π`: the ring need not be a discrete va
 
 ## The proof
 
-Over a local `O`-algebra `A`, every `F_i` is the kernel of a linear form, given by a row
+For the empty chain, `r = 0`, there are no equations, and the base itself serves as the chart. Let
+`r ≥ 1`. Over a local `O`-algebra `A`, every `F_i` is the kernel of a linear form, given by a row
 `U_i : Fin h → A` with an invertible entry, and compatibility with the `i`th transition says that
 `D_i(k) U_i(k) = c_i U_{i+1}(k)` for all `k` and some `c_i ∈ A`, where `D_i(k)` is `π` if `i` is
 the unique step `s(k)` that rescales the basis vector `e_k`, and `1` otherwise. Following the
