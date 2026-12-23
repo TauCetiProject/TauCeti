@@ -149,17 +149,21 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*}
   {c : C}
 
 /-- **The Cauchy–Riemann equation on the standard frame of the orbit torus.** Let `u = τ ∘ v` be
-a pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v`
-differentiable at `c`, and let `J` have block form `J ∂_s = T` at `u c`. If `dv e = (1, 0)`, then
-`dv (j e) = (0, 1)`. -/
+a pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v`, and let `J`
+have block form `J ∂_s = T` at `u c`. If `dv e = (1, 0)`, which makes `v` differentiable at `c`,
+then `dv (j e) = (0, 1)`. -/
 theorem mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq
-    (hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c) (hτv : orbitTorus φ h ∘ v = u)
-    (hhol : IsPseudoholomorphicAt j J u c)
+    (hτv : orbitTorus φ h ∘ v = u) (hhol : IsPseudoholomorphicAt j J u c)
     (hS : J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
     {e : TangentSpace I' c} (he : mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c e = ((1 : ℝ), (0 : ℝ))) :
     mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c (j c e) = ((0 : ℝ), (1 : ℝ)) := by
   subst hτv
+  -- The derivative of `v` at `c` is nonzero, so `v` is differentiable there.
+  have hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c := by
+    by_contra hv
+    rw [mfderiv_zero_of_not_mdifferentiableAt hv] at he
+    exact zero_ne_one (congrArg Prod.fst he)
   have hτ : orbitTorus φ h = periodicTorus φ h := (periodicTorus_eq_orbitTorus h).symm
   -- The differential of the orbit torus is `dτ (a, b) = a ∂_s + b T`.
   have hdτ (w : ℝ × ℝ) :
@@ -210,8 +214,6 @@ theorem isOrientationPreservingAt_of_orbitTorus_comp_eq
   obtain ⟨L, hL⟩ := hinv
   have hLw (w : TangentSpace I' c) : L w = mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c w := by
     rw [← hL, ContinuousLinearEquiv.coe_coe]
-  have hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c :=
-    mdifferentiableAt_of_mfderiv_injective (hL ▸ L.injective)
   -- The standard frame `((1, 0), (0, 1))` of the torus, which is positive for the product
   -- orientation, pulls back along `dv` to a frame `(e, j e)`.
   let b : Module.Basis (Fin 2) ℝ (TangentSpace I' c) :=
@@ -221,7 +223,7 @@ theorem isOrientationPreservingAt_of_orbitTorus_comp_eq
   have hb : b 1 = j c (b 0) := by
     apply L.injective
     rw [hLb, Module.Basis.finTwoProd_one, hLw]
-    exact (mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq h hv hτv hhol hS
+    exact (mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq h hτv hhol hS
       (by rw [← hLw, hLb, Module.Basis.finTwoProd_zero])).symm
   rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ L hL, ← ho b hb,
     ← Module.Basis.orientation_map, AddCircle.orientationAt_orientation_prod_orientation]
