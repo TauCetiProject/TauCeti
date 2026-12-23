@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RpowWeight
 
 /-!
 # Golitschek's estimate for approximation by powers
@@ -14,9 +15,13 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 For `q ≥ 0` and finitely many distinct exponents `λₖ`, some linear combination of the powers
 `x^λₖ` approximates `x^q` uniformly on `[0, 1]` within `∏ₖ |1 - q/λₖ|`. The estimate is of interest
 for positive exponents: a nonpositive exponent contributes a factor at least `1` (with the
-convention `q / 0 = 0`). When `λₖ → ∞` and `∑ₖ 1/λₖ = ∞` the product tends to `0`, which gives the
-density of the span of `1` and the `x^λₖ` in `C[0, 1]` for such sequences of exponents, one half of
-the Müntz-Szász theorem.
+convention `q / 0 = 0`). When `λₖ → ∞` and `∑ₖ 1/λₖ = ∞`, the product over the first `n`
+exponents tends to `0` as `n → ∞` for each fixed `q > 0`. Since the constant function is already
+in the span, this gives the density of the span of `1` and the `x^λₖ` in `C[0, 1]` for such
+sequences of exponents, one half of the Müntz-Szász theorem.
+
+The two facts about the weighted integral `x^μ ∫ₓ¹ f(t) t^(-1-μ) dt` that drive the induction are
+in `TauCeti.Analysis.SpecialFunctions.Integrals.RpowWeight`.
 
 ## Main statements
 
@@ -36,48 +41,6 @@ open Set Finset
 
 namespace TauCeti
 
-/-- For `x > 0` and `p ≠ μ`, `x^μ ∫ₓ¹ t^p t^(-1-μ) dt = (x^μ - x^p)/(p - μ)`. -/
-private theorem rpow_mul_integral_rpow_mul_rpow {x p μ : ℝ} (hx : 0 < x) (hpμ : p ≠ μ) :
-    x ^ μ * ∫ t in x..1, t ^ p * t ^ (-1 - μ) = (x ^ μ - x ^ p) / (p - μ) := by
-  have h0 : (0 : ℝ) ∉ uIcc x 1 := notMem_uIcc_of_lt hx one_pos
-  have hcongr : ∫ t in x..1, t ^ p * t ^ (-1 - μ) = ∫ t in x..1, t ^ (p - μ - 1) :=
-    intervalIntegral.integral_congr fun t ht ↦ by
-      have ht0 : 0 < t := (lt_min hx one_pos).trans_le ht.1
-      simp only [← Real.rpow_add ht0]
-      ring_nf
-  have hp : p - μ ≠ 0 := sub_ne_zero.2 hpμ
-  rw [hcongr, integral_rpow (Or.inr ⟨fun h ↦ hp (by linarith), h0⟩), sub_add_cancel,
-    Real.one_rpow, ← mul_div_assoc, mul_sub, mul_one, ← Real.rpow_add hx, add_sub_cancel]
-
-/-- If `|Q| ≤ M` on `(0, 1]`, then `|x^μ ∫ₓ¹ Q(t) t^(-1-μ) dt| ≤ M/μ` for `0 < x ≤ 1` and
-`μ > 0`. -/
-private theorem abs_rpow_mul_integral_le {Q : ℝ → ℝ} {M μ x : ℝ}
-    (hQ : ∀ t ∈ Ioc (0 : ℝ) 1, |Q t| ≤ M) (hμ : 0 < μ) (hx : x ∈ Ioc (0 : ℝ) 1) :
-    |x ^ μ * ∫ t in x..1, Q t * t ^ (-1 - μ)| ≤ M / μ := by
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hQ 1 (right_mem_Ioc.2 one_pos))
-  have h0 : (0 : ℝ) ∉ uIcc x 1 := notMem_uIcc_of_lt hx.1 one_pos
-  have hint : ∫ t in x..1, M * t ^ (-1 - μ) = M * ((x ^ (-μ) - 1) / μ) := by
-    rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inr ⟨by linarith, h0⟩),
-      show -1 - μ + 1 = -μ by ring, Real.one_rpow, div_neg, ← neg_div, neg_sub]
-  have hbound : |∫ t in x..1, Q t * t ^ (-1 - μ)| ≤ M * ((x ^ (-μ) - 1) / μ) := by
-    rw [← hint, ← Real.norm_eq_abs]
-    refine intervalIntegral.norm_integral_le_of_norm_le hx.2 (.of_forall fun t ht ↦ ?_)
-      ((intervalIntegral.intervalIntegrable_rpow (Or.inr h0)).const_mul M)
-    have ht0 : 0 < t := hx.1.trans ht.1
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
-    gcongr
-    exact hQ t ⟨ht0, ht.2⟩
-  have hxμ : 0 < x ^ μ := Real.rpow_pos_of_pos hx.1 μ
-  rw [abs_mul, abs_of_pos hxμ]
-  calc x ^ μ * |∫ t in x..1, Q t * t ^ (-1 - μ)|
-      ≤ x ^ μ * (M * ((x ^ (-μ) - 1) / μ)) := by gcongr
-    _ = M * (1 - x ^ μ) / μ := by
-        rw [Real.rpow_neg hx.1.le]
-        field_simp
-    _ ≤ M / μ := by
-        gcongr
-        exact mul_le_of_le_one_right hM (by linarith)
-
 /-- For distinct exponents, `x^μ ∫ₓ¹ Q(t) t^(-1-μ) dt` with `Q(t) = t^q - ∑ₖ cₖ t^λₖ` is a linear
 combination of `x^q`, `x^μ` and the `x^λₖ`. -/
 private theorem rpow_mul_integral_rpow_sub_sum {ι : Type*} {q μ x : ℝ} {lam : ι → ℝ}
@@ -86,11 +49,9 @@ private theorem rpow_mul_integral_rpow_sub_sum {ι : Type*} {q μ x : ℝ} {lam 
       (x ^ μ - x ^ q) / (q - μ) - ∑ k ∈ s, c k * ((x ^ μ - x ^ lam k) / (lam k - μ)) := by
   have hint (p : ℝ) :
       IntervalIntegrable (fun t ↦ t ^ p * t ^ (-1 - μ)) MeasureTheory.volume x 1 := by
-    have h0 (t : ℝ) (ht : t ∈ uIcc x 1) : t ≠ 0 :=
-      ((lt_min hx one_pos).trans_le ht.1).ne'
-    exact (ContinuousOn.mul (fun t ht ↦ (Real.continuousAt_rpow_const t _ (.inl (h0 t ht)))
-      |>.continuousWithinAt) fun t ht ↦ (Real.continuousAt_rpow_const t _ (.inl (h0 t ht)))
-      |>.continuousWithinAt).intervalIntegrable
+    exact (intervalIntegral.intervalIntegrable_rpow (r := p + (-1 - μ))
+      (.inr (notMem_uIcc_of_lt hx one_pos))).congr_uIoo fun t ht ↦
+        Real.rpow_add ((lt_min hx one_pos).trans ht.1) _ _
   have hintsum : IntervalIntegrable (fun t ↦ ∑ k ∈ s, c k * (t ^ lam k * t ^ (-1 - μ)))
       MeasureTheory.volume x 1 := by
     simpa only [Finset.sum_fn] using
