@@ -9,6 +9,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.adjugate_eq_det_smul_of_mul_eq_one` and `Matrix.adjugate_mul_self_eq_one_iff_det_eq_one`.
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+-- `Matrix.GeneralLinearGroup.inverseTranspose` occurs in
+-- `Matrix.GeneralLinearGroup.adjugateTranspose_eq_scalar_mul_inverseTranspose`.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
 /-!
 # The adjugate of an invertible matrix
@@ -52,8 +55,8 @@ homomorphism `φ : (ℤ/Nℤ)² → E` with `φ (1, 0) = P` and `φ (0, 1) = Q` 
 * `Matrix.GeneralLinearGroup.adjugate_eq_scalar_mul_inv`: `adj(g) = (det g · I) * g⁻¹`.
 * `Matrix.GeneralLinearGroup.coe_adjugateTranspose`: the matrix of `adjugateTranspose g` is
   `adj(g)ᵀ`.
-* `Matrix.GeneralLinearGroup.adjugateTranspose_eq_scalar_mul_transpose_inv`:
-  `adj(g)ᵀ = (det g · I) * (g⁻¹)ᵀ`.
+* `Matrix.GeneralLinearGroup.adjugateTranspose_eq_scalar_mul_inverseTranspose`:
+  `adj(g)ᵀ = (det g · I) * (g⁻¹)ᵀ`, with `Matrix.GeneralLinearGroup.inverseTranspose`.
 * `Matrix.GeneralLinearGroup.adjugateTranspose_adjugateTranspose`: in size two the adjugate
   transpose is an involution.
 * `Matrix.GeneralLinearGroup.mapGL_S_mul_adjugateTranspose`: in size two the adjugate transpose
@@ -168,8 +171,8 @@ theorem coe_adjugateTranspose (g : GL n R) :
 /-- **The adjugate transpose is the inverse transpose rescaled by the determinant**:
 `adj(g)ᵀ = (det g · I) * (g⁻¹)ᵀ`, in `GL n R`; the transpose of
 `Matrix.GeneralLinearGroup.adjugate_eq_scalar_mul_inv`. -/
-theorem adjugateTranspose_eq_scalar_mul_transpose_inv (g : GL n R) :
-    adjugateTranspose g = scalar n (GeneralLinearGroup.det g) * (transposeMulEquiv n g⁻¹).unop :=
+theorem adjugateTranspose_eq_scalar_mul_inverseTranspose (g : GL n R) :
+    adjugateTranspose g = scalar n (GeneralLinearGroup.det g) * inverseTranspose g :=
   Units.ext <| by
     simp [adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g), transpose_nonsing_inv,
       Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul]

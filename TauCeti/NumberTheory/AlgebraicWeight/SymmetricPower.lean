@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 public import TauCeti.NumberTheory.AlgebraicWeight.CoefficientModule
+public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.InverseTranspose
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
 import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 
@@ -31,9 +31,9 @@ substitution by `γ` is the substitution of standard vectors by the transpose `�
 
 Since `γ ↦ γᵀ` reverses products, this is a right action. The left action `g ↦ (· ∣ g⁻¹)` involves
 the inverse transpose `(g⁻¹)ᵀ = det(g)⁻¹ S⁻¹ g S` with `S = !![0, -1; 1, 0]`
-(`Matrix.GeneralLinearGroup.mapGL_S_mul_adjugateTranspose`), so composing with `Symⁿ(S)`
+(`TauCeti.symPowerRep_mapGL_S_inverseTranspose`), so composing with `Symⁿ(S)`
 identifies it with `Symⁿ(K²) ⊗ det^{-n-s}`, the twist `Representation.charTwist` of
-`TauCeti.symPowerRep` (`TauCeti.algWeightInvActionEquivSymPowerRep`).
+`TauCeti.symPowerRep` (`TauCeti.algWeightInvActionEquivCharTwistSymPowerRep`).
 
 The single label is any type `ι` with `[Unique ι]`, so that the statements apply to the
 one-embedding case of the several-variable modules.
@@ -44,14 +44,17 @@ one-embedding case of the several-variable modules.
   linear substitution on binary forms of degree `n`.
 * `TauCeti.algWeightSymPowerEquiv K n`: the linear equivalence `L_n(K) ≃ Symⁿ(K²)`,
   `z^m ↦ e₁^m e₂^{n - m}`.
-* `TauCeti.algWeightInvActionEquivSymPowerRep K n s`: the left action `g ↦ (· ∣ g⁻¹)` of the
-  weight-`(n, s)` slash is equivalent to `Symⁿ(K²) ⊗ det^{-n-s}`.
+* `TauCeti.algWeightInvActionEquivCharTwistSymPowerRep K n s`: the left action `g ↦ (· ∣ g⁻¹)`
+  of the weight-`(n, s)` slash is equivalent to `Symⁿ(K²) ⊗ det^{-n-s}`.
 
 ## Main results
 
 * `TauCeti.coe_algWeightMatrixRepEquivLinearSubstRep_monomial`: `z^m ↦ x^m y^{n - m}`.
 * `TauCeti.coe_algWeightMatrixRepEquivLinearSubstRep_symm_apply`: the inverse sets `x = z`,
   `y = 1`.
+* `TauCeti.coe_symPowerRepEquivPolynomialRep_algWeightSymPowerEquiv` and
+  `TauCeti.coe_algWeightSymPowerEquiv_symm_apply`: `TauCeti.algWeightSymPowerEquiv` through binary
+  forms, and its inverse as the dehomogenization `Q(x, y) ↦ Q(z, 1)`.
 * `TauCeti.algWeightSymPowerEquiv_monomial`: `z^m ↦ e₁^m e₂^{n - m}`.
 * `TauCeti.algWeightSymPowerEquiv_algWeightSlash`: the slash by `γ` becomes
   `det(γ)^s · Symⁿ(γᵀ)`.
@@ -186,6 +189,30 @@ noncomputable def algWeightSymPowerEquiv (n : ι → ℕ) :
   (algWeightMatrixRepEquivLinearSubstRep K n).toLinearEquiv.trans
     (symPowerRepEquivPolynomialRep K 2 (n default)).toLinearEquiv.symm
 
+/-- `TauCeti.algWeightSymPowerEquiv`, read as a binary form through
+`TauCeti.symPowerRepEquivPolynomialRep`, is `TauCeti.algWeightMatrixRepEquivLinearSubstRep`. -/
+@[simp]
+theorem coe_symPowerRepEquivPolynomialRep_algWeightSymPowerEquiv {n : ι → ℕ}
+    (P : algWeightModule K n) :
+    (symPowerRepEquivPolynomialRep K 2 (n default) (algWeightSymPowerEquiv K n P) :
+        MvPolynomial (Fin 2) K) =
+      algWeightMatrixRepEquivLinearSubstRep K n P := by
+  simp only [algWeightSymPowerEquiv, LinearEquiv.trans_apply, Representation.Equiv.coe_symm,
+    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
+    Representation.Equiv.apply_symm_apply]
+
+/-- The inverse of `TauCeti.algWeightSymPowerEquiv` dehomogenizes the binary form `Q(x, y)` of a
+symmetric tensor to `Q(z, 1)`. -/
+@[simp]
+theorem coe_algWeightSymPowerEquiv_symm_apply {n : ι → ℕ} (x : Sym[K]^(n default)(Fin 2 → K)) :
+    ((algWeightSymPowerEquiv K n).symm x : MvPolynomial ι K) =
+      aeval ![X default, 1]
+        (symPowerRepEquivPolynomialRep K 2 (n default) x : MvPolynomial (Fin 2) K) := by
+  simp only [algWeightSymPowerEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    Representation.Equiv.coe_symm, Representation.Equiv.toLinearEquiv_apply,
+    Representation.Equiv.coe_toIntertwiningMap,
+    coe_algWeightMatrixRepEquivLinearSubstRep_symm_apply]
+
 /-- `TauCeti.algWeightSymPowerEquiv` sends `z^m` to the symmetric tensor `e₁^m e₂^{n - m}`. -/
 theorem algWeightSymPowerEquiv_monomial {n : ι → ℕ} {m : ι →₀ ℕ} (hm : ∀ i, m i ≤ n i) :
     algWeightSymPowerEquiv K n ⟨monomial m 1, by simp [hm]⟩ =
@@ -197,10 +224,9 @@ theorem algWeightSymPowerEquiv_monomial {n : ι → ℕ} {m : ι →₀ ℕ} (hm
     (Nat.sub_le (n default) (m default))
   rw [Nat.sub_sub_self (hm default), polynomialMonomial_of_le (Nat.sub_le _ _),
     Nat.sub_sub_self (hm default)] at h
-  rw [algWeightSymPowerEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
-    coe_algWeightMatrixRepEquivLinearSubstRep_monomial hm,
-    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap, h]
+  simp only [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
+  rw [coe_symPowerRepEquivPolynomialRep_algWeightSymPowerEquiv,
+    coe_algWeightMatrixRepEquivLinearSubstRep_monomial hm, h]
 
 /-- **The weight-`(n, s)` slash on the symmetric power.** In one variable,
 `TauCeti.algWeightSymPowerEquiv` carries the slash `P ↦ P ∣ γ` to `det(γ)^s · Symⁿ(γᵀ)`. -/
@@ -215,68 +241,51 @@ theorem algWeightSymPowerEquiv_algWeightSlash (n : ι → ℕ) (s : ι → ℤ) 
   congr 1
   apply (symPowerRepEquivPolynomialRep K 2 (n default)).toLinearEquiv.injective
   refine Subtype.ext ?_
-  rw [algWeightSymPowerEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.apply_symm_apply]
-  simp only [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
-  rw [coe_symPowerRepEquivPolynomialRep_symPowerRep, Representation.Equiv.coe_symm,
-    Representation.Equiv.apply_symm_apply,
+  simp only [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
+    coe_symPowerRepEquivPolynomialRep_algWeightSymPowerEquiv,
+    coe_symPowerRepEquivPolynomialRep_symPowerRep,
     coe_algWeightMatrixRepEquivLinearSubstRep_algWeightMatrixRep,
-    GeneralLinearGroup.coe_unop_transposeMulEquiv, polynomialAction_eq_linearSubst_transpose,
-    transpose_transpose, unop_op]
-
-/-- On `Symⁿ(K²)`, `S (g⁻¹)ᵀ = det(g)⁻¹ g S` for `S = !![0, -1; 1, 0]`. -/
-private theorem symPowerRep_S_transpose_inv (d : ℕ) (g : GL (Fin 2) K)
-    (x : Sym[K]^d(Fin 2 → K)) :
-    symPowerRep K 2 d (SpecialLinearGroup.mapGL K ModularGroup.S)
-        (symPowerRep K 2 d (GeneralLinearGroup.transposeMulEquiv (Fin 2) g⁻¹).unop x) =
-      (((GeneralLinearGroup.det g)⁻¹ ^ d : Kˣ) : K) •
-        symPowerRep K 2 d g (symPowerRep K 2 d (SpecialLinearGroup.mapGL K ModularGroup.S) x) := by
-  have h : (GeneralLinearGroup.transposeMulEquiv (Fin 2) g⁻¹).unop =
-      GeneralLinearGroup.scalar (Fin 2) (GeneralLinearGroup.det g)⁻¹ *
-        GeneralLinearGroup.adjugateTranspose g := by
-    rw [GeneralLinearGroup.adjugateTranspose_eq_scalar_mul_transpose_inv, ← mul_assoc, ← map_mul,
-      inv_mul_cancel, map_one, one_mul]
-  rw [h, map_mul, mul_apply_eq_comp, symPowerRep_scalar, map_smul, ← mul_apply_eq_comp,
-    ← map_mul, GeneralLinearGroup.mapGL_S_mul_adjugateTranspose, map_mul, mul_apply_eq_comp,
-    Units.val_pow_eq_pow_val]
+    GeneralLinearGroup.coe_unop_transposeMulEquiv, unop_op]
+  rw [polynomialAction_eq_linearSubst_transpose, transpose_transpose]
 
 variable (K) in
 /-- **The left action of the weight-`(n, s)` slash is `Symⁿ(K²) ⊗ det^{-n-s}`.** In one variable,
 the representation `g ↦ (· ∣ g⁻¹)` of `GL₂(K)` on `L_n(K)` is equivalent to the twist of the
 symmetric power `TauCeti.symPowerRep` by `det^{-n-s}`. The equivalence is
 `TauCeti.algWeightSymPowerEquiv` followed by `Symⁿ(S)` for `S = !![0, -1; 1, 0]`, the image of
-`ModularGroup.S` (`TauCeti.algWeightInvActionEquivSymPowerRep_apply`). -/
-noncomputable def algWeightInvActionEquivSymPowerRep (n : ι → ℕ) (s : ι → ℤ) :
+`ModularGroup.S` (`TauCeti.algWeightInvActionEquivCharTwistSymPowerRep_apply`). -/
+noncomputable def algWeightInvActionEquivCharTwistSymPowerRep (n : ι → ℕ) (s : ι → ℤ) :
     Representation.Equiv
       ((algWeightAction K n s).comp ((MonoidHom.op (Pi.constMonoidHom ι (GL (Fin 2) K))).comp
         (MulEquiv.inv' (GL (Fin 2) K)).toMonoidHom))
       (Representation.charTwist ((zpowGroupHom (-(n default : ℤ) - s default)).comp
         GeneralLinearGroup.det) (symPowerRep K 2 (n default))) :=
-  .mk ((algWeightSymPowerEquiv K n).trans
-      (LinearEquiv.ofLinearMap
-        (symPowerRep K 2 (n default) (SpecialLinearGroup.mapGL K ModularGroup.S))
-        (symPowerRep K 2 (n default) (SpecialLinearGroup.mapGL K ModularGroup.S)⁻¹)
-        (LinearMap.ext <| Representation.self_inv_apply (symPowerRep K 2 (n default)) _)
-        (LinearMap.ext <| Representation.inv_self_apply (symPowerRep K 2 (n default)) _) :
-        Sym[K]^(n default) (Fin 2 → K) ≃ₗ[K] Sym[K]^(n default) (Fin 2 → K))) fun g ↦ by
-    have hg : ((MonoidHom.op (Pi.constMonoidHom ι (GL (Fin 2) K))).comp
-        (MulEquiv.inv' (GL (Fin 2) K)).toMonoidHom) g = op fun _ ↦ g⁻¹ := (rfl)
-    refine LinearMap.ext fun P ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply, hg, algWeightAction_op,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.coe_ofLinearMap,
-      algWeightSymPowerEquiv_algWeightSlash, map_smul, symPowerRep_S_transpose_inv,
-      Representation.charTwist_apply_apply, smul_smul, LinearEquiv.trans_apply,
-      LinearEquiv.coe_ofLinearMap, ← Units.val_mul]
-    congr 2
-    rw [MonoidHom.comp_apply, zpowGroupHom_apply, map_inv]
-    group
+  .mk ((algWeightSymPowerEquiv K n).trans (LinearMap.GeneralLinearGroup.toLinearEquiv
+      ((symPowerRep K 2 (n default)).asGroupHom (SpecialLinearGroup.mapGL K ModularGroup.S))))
+    fun g ↦ LinearMap.ext fun P ↦ by
+      have hg : ((MonoidHom.op (Pi.constMonoidHom ι (GL (Fin 2) K))).comp
+          (MulEquiv.inv' (GL (Fin 2) K)).toMonoidHom) g = op fun _ ↦ g⁻¹ := by
+        simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.inv'_apply,
+          MonoidHom.op_apply_apply, Function.comp_apply, unop_op]
+        exact congrArg op (funext (Pi.constMonoidHom_apply ι _ g⁻¹))
+      rw [MonoidHom.comp_apply, hg, algWeightAction_op]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+        LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Representation.asGroupHom_apply,
+        Representation.charTwist_apply_apply]
+      rw [algWeightSymPowerEquiv_algWeightSlash, map_smul,
+        GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, inv_inv,
+        symPowerRep_mapGL_S_inverseTranspose, smul_smul, ← Units.val_pow_eq_pow_val,
+        ← Units.val_mul]
+      congr 2
+      simp only [MonoidHom.comp_apply, zpowGroupHom_apply, map_inv]
+      group
 
-/-- `TauCeti.algWeightInvActionEquivSymPowerRep` is `TauCeti.algWeightSymPowerEquiv` followed by
-`Symⁿ(S)` for `S = !![0, -1; 1, 0]`. -/
+/-- `TauCeti.algWeightInvActionEquivCharTwistSymPowerRep` is `TauCeti.algWeightSymPowerEquiv`
+followed by `Symⁿ(S)` for `S = !![0, -1; 1, 0]`. -/
 @[simp]
-theorem algWeightInvActionEquivSymPowerRep_apply (n : ι → ℕ) (s : ι → ℤ)
+theorem algWeightInvActionEquivCharTwistSymPowerRep_apply (n : ι → ℕ) (s : ι → ℤ)
     (P : algWeightModule K n) :
-    algWeightInvActionEquivSymPowerRep K n s P =
+    algWeightInvActionEquivCharTwistSymPowerRep K n s P =
       symPowerRep K 2 (n default) (SpecialLinearGroup.mapGL K ModularGroup.S)
         (algWeightSymPowerEquiv K n P) :=
   (rfl)
