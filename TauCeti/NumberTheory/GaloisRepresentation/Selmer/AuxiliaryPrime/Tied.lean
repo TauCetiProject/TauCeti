@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.TieDefect
 
+import TauCeti.NumberTheory.GaloisRepresentation.FromU1.Decomposition
+
 /-!
 # Tied primes and new auxiliary primes
 
@@ -237,18 +239,29 @@ theorem singleton {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q
 
 open scoped Classical in
 /-- **Adding a new auxiliary prime to a set of tied primes.** Let `P` be a new auxiliary prime for
-the index `i`, with data `(Q', φ', γ', χ')`, whose character `χ'` vanishes at the Frobenius
-elements of the primes of `J` other than `P₀`. Adding `P` with slopes `s'` that vanish away from
-`i` gives a set of tied primes `insert P J`. -/
+the index `i`, with data `(Q', φ', γ', χ')`. Adding `P` with slopes `s'` that vanish away from `i`
+gives a set of tied primes `insert P J`. The character `χ'` vanishes at the Frobenius element of
+each prime `v ≠ P₀` of `J`, since it comes from `U(1)` for `{v}` and so is trivial on the
+decomposition group at `v`. -/
 theorem insert_of_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {i : ι}
     {P : HeightOneSpectrum (𝓞 E)} {Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
     [Q'.IsPrime] {φ' γ' : Field.absoluteGaloisGroup E}
     {χ' : Field.absoluteGaloisGroup E →* Multiplicative (ZMod (ℓ ^ N))}
     (hl : IsNewAuxiliaryPrime ℓ S₀ c U N P₀ J φ χ i P Q' φ' γ' χ')
-    (hχ : ∀ v ∈ J, v ≠ P₀ → χ' (φ v) = 1) (s' : ι → O) (hs' : ∀ j, s' j ≠ 0 → j = i) :
+    (s' : ι → O) (hs' : ∀ j, s' j ≠ 0 → j = i) :
     IsTiedPrimes ℓ S₀ c U W N P₀ (insert P J) (Function.update Q P Q') (Function.update φ P φ')
       (Function.update γ P γ') (Function.update χ P χ') (Function.update s P s') := by
   have hdata := hl.isAuxPrimeData {w | (ℓ : 𝓞 E) ∈ w.asIdeal} Set.subset_union_right
+  -- `χ'` comes from `U(1)` for `{v}`, so it is trivial on the decomposition group at `Q v`, which
+  -- contains the Frobenius element `φ v`
+  have hχ (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) (hvP₀ : v ≠ P₀) : χ' (φ v) = 1 := by
+    have hd := hp.isAuxPrimeData v hv
+    have := hd.liesOver
+    have hT : {v} ⊆ (↑J \ {P₀}) ∪ {w | (ℓ : 𝓞 E) ∈ w.asIdeal} := fun w hw ↦ by
+      rw [Set.mem_singleton_iff.1 hw]
+      exact .inl ⟨hv, hvP₀⟩
+    exact (hl.isAuxPrimeData {v} hT).toIsFromU1.apply_eq_one_of_mem_decompositionGroup (.inl rfl)
+      hd.isArithFrob.mem_stabilizer
   have hP₀ : P₀ ≠ P := ne_of_mem_of_not_mem hp.first_mem hl.notMem
   have hmem {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ insert P J) (hvP : v ≠ P) : v ∈ J := by
     simpa [hvP] using hv
