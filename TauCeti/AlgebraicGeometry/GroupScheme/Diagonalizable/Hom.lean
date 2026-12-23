@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable
 import Mathlib.AlgebraicGeometry.Gluing
+import Mathlib.AlgebraicGeometry.Sites.BigZariski
 import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
@@ -14,6 +15,7 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Sites.Hypercover.Zero.IsMonHom
 
 /-!
 # Homomorphisms between diagonalizable group schemes
@@ -45,7 +47,7 @@ constant `g` gives a morphism which is `D(a)` on the preimage in `D_S(M)` of the
 over `a`, since `D_S(M)` is the coproduct of these clopen subschemes
 (`LocallyConstant.isIso_sigmaDesc_fiberClopens`). This morphism is a homomorphism because it is
 one after base change to each fibre of `g`
-(`AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_isMonHom_pullback_map`). The two constructions are
+(`CategoryTheory.Precoverage.ZeroHypercover.isMonHom_of_pullback`). The two constructions are
 inverse, as homomorphisms agreeing on an open cover of `S` are equal. The correspondence commutes
 with base change along any `t : T ⟶ S`: after base change to the fibre of `g ∘ t` over `a`,
 both sides are `D(a)`.
@@ -265,7 +267,7 @@ private instance isMonHom_glueDiagonalizableMap (g : LocallyConstant S (N →+ M
   have (a : 𝒰.I₀) : IsMonHom ((Over.pullback (𝒰.f a)).map (glueDiagonalizableMap g)) :=
     (pullback_map_glueDiagonalizableMap g a).symm ▸ inferInstanceAs
       (IsMonHom ((Over.pullback (𝒰.f a)).map (diagonalizableMap S a).hom.hom))
-  exact 𝒰.isMonHom_of_isMonHom_pullback_map _
+  exact 𝒰.isMonHom_of_pullback _ this
 
 /-- After base change along a morphism `t` on whose image `g` takes the constant value `φ`, the
 glued homomorphism is `D(φ)`. -/
@@ -320,9 +322,9 @@ noncomputable def diagonalizableMapLocallyConstantEquiv :
     choose T t ht hs hφ using fun s ↦
       (localDiagonalizableMap_apply_eq_iff f s (localDiagonalizableMap f s)).mp rfl
     have := ht
-    refine Scheme.OpenCover.grp_hom_ext (Scheme.Cover.mkOfCovers (P := @IsOpenImmersion) S T t
-      fun s ↦ ⟨s, hs s⟩) fun s ↦ ((mapGrp_map_homMk_glueDiagonalizableMap _ (t s)
-        fun x ↦ ?_).trans (hφ s).symm)
+    let 𝒰 := Scheme.Cover.mkOfCovers (P := @IsOpenImmersion) S T t fun s ↦ ⟨s, hs s⟩
+    refine 𝒰.grp_hom_ext fun s ↦ ((mapGrp_map_homMk_glueDiagonalizableMap _ (t s)
+      fun x ↦ ?_).trans (hφ s).symm)
     exact (localDiagonalizableMap_apply_eq_iff f _ _).mpr ⟨T s, t s, ht s, ⟨x, rfl⟩, hφ s⟩
 
 /-- Over a neighbourhood of every point `s`, a homomorphism `f : D_S(M) ⟶ D_S(N)` is `D(φ)` for
@@ -353,8 +355,8 @@ theorem diagonalizableMapLocallyConstantEquiv_comap (g : LocallyConstant S (N �
         (Over.pullback t).mapGrp.map (diagonalizableMapLocallyConstantEquiv S M N g) ≫
           (diagonalizableBaseChangeIso N t).hom := by
   -- Both sides are `D(a)` after base change to the fibre `i` of `g ∘ t` over `a`.
-  refine Scheme.OpenCover.grp_hom_ext (T.openCoverOfIsOpenCover _
-    (.mk (g.comap t.base.hom).iSup_toOpens_fiberClopens)) fun (a : N →+ M) ↦ ?_
+  refine (T.openCoverOfIsOpenCover _
+    (.mk (g.comap t.base.hom).iSup_toOpens_fiberClopens)).grp_hom_ext fun (a : N →+ M) ↦ ?_
   let i := Scheme.Opens.ι ((g.comap t.base.hom).fiberClopens a).toOpens
   have hi' (x) : g.comap t.base.hom (i x) = a := (g.comap t.base.hom).apply_ι_fiberClopens a x
   have hi (x) : g ((i ≫ t) x) = a := by
@@ -423,8 +425,7 @@ theorem diagonalizableMapLocallyConstantEquiv_comp {P : Type u} [AddCommGroup P]
   -- Over the common fibres of `g` and `h`, both sides are `D(g s) ≫ D(h s)`.
   let q : LocallyConstant S ((N →+ M) × (P →+ N)) :=
     ⟨fun s ↦ (g s, h s), g.isLocallyConstant.prodMk h.isLocallyConstant⟩
-  refine Scheme.OpenCover.grp_hom_ext
-    (S.openCoverOfIsOpenCover _ (.mk q.iSup_toOpens_fiberClopens))
+  refine (S.openCoverOfIsOpenCover _ (.mk q.iSup_toOpens_fiberClopens)).grp_hom_ext
     fun (p : (N →+ M) × (P →+ N)) ↦ ?_
   have hq := q.apply_ι_fiberClopens p
   rw [Functor.map_comp, mapGrp_map_diagonalizableMapLocallyConstantEquiv g _ fun x ↦
