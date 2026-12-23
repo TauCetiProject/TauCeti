@@ -56,6 +56,8 @@ envelopes in `\dot W^{s,p}` may be formed with either quantity.
 * `TauCeti.HomogeneousSobolevSpace.ext`: an element is determined by its distribution.
 * `TauCeti.HomogeneousSobolevSpace.rieszDeriv_injective`: and by its Riesz derivative.
 * `TauCeti.HomogeneousSobolevSpace.toDistrₗ`: the inclusion `\dot W^{s,p} → 𝓢'` as a linear map.
+* `TauCeti.HomogeneousSobolevSpace.homogeneousLittlewoodPaleyBlock_toDistr`: the blocks of `u` are
+  recovered from its Riesz derivative, `Pⱼ u = |D|^{-s} Pⱼ (|D|^s u)`.
 * `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ`: the Riesz derivative as a linear isometry
   `\dot W^{s,p} → Lᵖ`.
 * `TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`: `\dot W^{0,p} = Lᵖ` for `p < ∞`.
@@ -350,6 +352,17 @@ theorem exists_toDistr_eq_and_norm_le (s : ℝ) :
   gcongr
   exact le_max_left C 0
 
+/-- The blocks of `u` are recovered from the Riesz derivative: `Pⱼ u = |D|^{-s} Pⱼ (|D|^s u)`. -/
+theorem homogeneousLittlewoodPaleyBlock_toDistr (u : HomogeneousSobolevSpace F φ s p)
+    (j : ℤ) : homogeneousLittlewoodPaleyBlock F φ j u.toDistr =
+      rieszDerivBlock F φ (-s) j (u.rieszDeriv : 𝓢'(E, F)) := by
+  refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
+    (homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies φ j _)
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ (-s) j _) fun i ↦ ?_
+  rw [← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    u.homogeneousLittlewoodPaleyBlock_rieszDeriv, rieszDerivBlock_neg_rieszDerivBlock,
+    homogeneousLittlewoodPaleyBlock_comm φ φ]
+
 /-- **Single blocks of `\dot W^{s,p}` are `Lᵖ` functions.** There is `C`, depending only on `φ` and
 `s`, such that every element `u` of `\dot W^{s,p}`, `1 ≤ p ≤ ∞`, that is a homogeneous block
 `Pₖ v` of a tempered distribution is an `Lᵖ` function with `‖u‖_p ≤ C 2^{-ks} ‖u‖_{\dot W^{s,p}}`.
@@ -377,9 +390,7 @@ theorem exists_toTemperedDistribution_eq_toDistr_and_norm_le (s : ℝ) :
         exact rieszDerivBlock_mem_vanishingAtLowFrequencies φ (-s) j _)
       u.mem_vanishingAtLowFrequencies_toDistr fun i ↦ ?_
     rw [map_sum]
-    simp_rw [← hh, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
-      u.homogeneousLittlewoodPaleyBlock_rieszDeriv, rieszDerivBlock_neg_rieszDerivBlock,
-      homogeneousLittlewoodPaleyBlock_comm φ φ _ i]
+    simp_rw [← hh, ← homogeneousLittlewoodPaleyBlock_toDistr]
     rw [← map_sum, ← husum]
   refine ⟨∑ j ∈ Finset.Ico (k - L) (k + L), h j, heq, ?_⟩
   rw [← norm_rieszDeriv]

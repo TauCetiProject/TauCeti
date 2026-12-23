@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Tempered distributions vanishing at low frequencies
@@ -40,6 +45,11 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
   (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies`).
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_of_tendsto_sum`: a limit of the partial sums
   of the homogeneous blocks of a distribution lies in `𝓢'_h`.
+* `TemperedDistribution.vanishingAtLowFrequencies_eq_of_two_zpow_smul`: `𝓢'_h` is the same for
+  `φ` and `φ (2^k ·)`.
+* `TemperedDistribution.mem_vanishingAtLowFrequencies_of_tendsto_Lp`: if the low-pass truncations
+  tend to `0` in `Lᵖ`, `1 ≤ p ≤ ∞`, then `u` lies in `𝓢'_h` for every bump function. For `p = ∞`
+  this is the convergence that Bahouri, Chemin and Danchin ask for.
 
 ## References
 
@@ -51,9 +61,9 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 
 public section
 
-open Filter Topology
+open Filter Topology MeasureTheory
 open FourierTransform Distribution
-open scoped SchwartzMap
+open scoped SchwartzMap ENNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -147,5 +157,90 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_sum {u v : 𝓢'(E, F)}
     (isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ h)
   rw [mem_vanishingAtLowFrequencies_iff_tendsto_sum]
   simpa only [hb] using h
+
+/-! ### Change of the bump function -/
+
+section ChangeBump
+
+/-- **`𝓢'_h` under dyadic dilations of the bump function.** The bump functions `φ` and
+`φ' = φ (2^k ·)`, `k ∈ ℤ`, have the same low-pass truncations up to a shift of the index, so they
+define the same space `𝓢'_h`. -/
+theorem vanishingAtLowFrequencies_eq_of_two_zpow_smul {φ φ' : ContDiffBump (0 : E)} {k : ℤ}
+    (hφ : ∀ ξ, φ' ξ = φ ((2 : ℝ) ^ k • ξ)) :
+    vanishingAtLowFrequencies F φ' = vanishingAtLowFrequencies F φ := by
+  ext u
+  have h (a : ℤ) : (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) =
+      fun ξ ↦ (φ (((2 : ℝ) ^ (a - k))⁻¹ • ξ) : ℂ) := by
+    funext ξ
+    rw [hφ, smul_smul, zpow_sub₀ two_ne_zero, inv_div, div_eq_mul_inv]
+  simp only [mem_vanishingAtLowFrequencies_iff, h]
+  refine ⟨fun hu ↦ ?_, fun hu ↦ hu.comp (tendsto_atBot_add_const_right _ (-k) tendsto_id)⟩
+  simpa [Function.comp_def] using hu.comp (tendsto_atBot_add_const_right _ k tendsto_id)
+
+/-- On a space with one point, all bump functions define the same space `𝓢'_h`. -/
+theorem vanishingAtLowFrequencies_eq_of_subsingleton [Subsingleton E]
+    (φ φ' : ContDiffBump (0 : E)) :
+    vanishingAtLowFrequencies F φ = vanishingAtLowFrequencies F φ' := by
+  have h (x : E) : φ x = φ' x := by
+    rw [Subsingleton.elim x 0, φ.apply_center, φ'.apply_center]
+  ext u
+  simp only [mem_vanishingAtLowFrequencies_iff, h]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- If `φ'.rOut ≤ 2^L φ.rIn`, then the low-pass symbol `φ (2^{-(a+L)} ·)` is `1` on the support of
+`φ' (2^{-a} ·)`. -/
+private theorem apply_inv_smul_mul_apply_inv_smul_of_rOut_le {φ φ' : ContDiffBump (0 : E)} {L : ℕ}
+    (hL : φ'.rOut ≤ 2 ^ L * φ.rIn) (a : ℤ) (ξ : E) :
+    φ' (((2 : ℝ) ^ a)⁻¹ • ξ) * φ (((2 : ℝ) ^ (a + L))⁻¹ • ξ) = φ' (((2 : ℝ) ^ a)⁻¹ • ξ) := by
+  by_cases hξ : φ' (((2 : ℝ) ^ a)⁻¹ • ξ) = 0
+  · rw [hξ, zero_mul]
+  have hle : ‖((2 : ℝ) ^ a)⁻¹ • ξ‖ ≤ φ'.rOut := by
+    by_contra h
+    exact hξ (φ'.zero_of_le_dist (by rw [dist_zero_right]; exact (not_le.1 h).le))
+  have hscale : ((2 : ℝ) ^ (a + L))⁻¹ • ξ = ((2 : ℝ) ^ L)⁻¹ • ((2 : ℝ) ^ a)⁻¹ • ξ := by
+    rw [smul_smul, zpow_add₀ two_ne_zero, zpow_natCast, mul_inv_rev]
+  have hnorm : ‖((2 : ℝ) ^ (a + L))⁻¹ • ξ‖ ≤ φ.rIn := by
+    calc _ = ((2 : ℝ) ^ L)⁻¹ * ‖((2 : ℝ) ^ a)⁻¹ • ξ‖ := by
+          rw [hscale, norm_smul, Real.norm_of_nonneg (by positivity)]
+      _ ≤ ((2 : ℝ) ^ L)⁻¹ * (2 ^ L * φ.rIn) := by gcongr; exact hle.trans hL
+      _ = φ.rIn := by field_simp
+  rw [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hnorm), mul_one]
+
+/-- **Low-pass truncations tending to `0` in `Lᵖ`.** If the low-pass truncations of `u` built from
+`φ` are `Lᵖ` functions `w a`, `1 ≤ p ≤ ∞`, tending to `0` in `Lᵖ` as `a → -∞`, then `u` lies in the
+space `𝓢'_h` of every bump function `φ'`. -/
+theorem mem_vanishingAtLowFrequencies_of_tendsto_Lp [CompleteSpace F]
+    {φ : ContDiffBump (0 : E)} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
+    {w : ℤ → Lp F p (volume : Measure E)}
+    (hw : ∀ a : ℤ, fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u = w a)
+    (hlim : Tendsto w atBot (𝓝 0)) (φ' : ContDiffBump (0 : E)) :
+    u ∈ vanishingAtLowFrequencies F φ' := by
+  obtain ⟨L, hL⟩ := φ.exists_le_two_pow_mul_rIn φ'.rOut
+  -- The truncation built from `φ'` at frequency `2^a` factors through the one of `φ` at `2^(a+L)`.
+  have hfac (a : ℤ) : fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u =
+      fourierMultiplierCLM F (fun ξ ↦ (φ' (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
+        (w (a + L) : 𝓢'(E, F)) := by
+    rw [← hw, ← φ'.coe_lowPassSchwartz (zpow_ne_zero a two_ne_zero),
+      ← φ.coe_lowPassSchwartz (zpow_ne_zero (a + L) two_ne_zero),
+      fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
+        (SchwartzMap.hasTemperateGrowth _)]
+    congr 2
+    funext ξ
+    have h := congrArg ((↑) : ℝ → ℂ) (apply_inv_smul_mul_apply_inv_smul_of_rOut_le hL a ξ)
+    rw [Complex.ofReal_mul] at h
+    rw [Pi.mul_apply, φ'.coe_lowPassSchwartz, φ.coe_lowPassSchwartz]
+    linear_combination -h
+  choose g hg hgw using fun a : ℤ ↦ exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le φ'
+    (zpow_ne_zero a (two_ne_zero (α := ℝ))) (w (a + L))
+  have hg0 : Tendsto g atBot (𝓝 0) := by
+    refine squeeze_zero_norm hgw ?_
+    simpa using ((hlim.comp (tendsto_atBot_add_const_right _ (L : ℤ) tendsto_id)).norm).const_mul
+      (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ' ξ : ℂ)) x‖)
+  rw [mem_vanishingAtLowFrequencies_iff]
+  simp only [hfac, hg]
+  simpa [Function.comp_def] using
+    ((Lp.toTemperedDistributionCLM F (volume : Measure E) p).continuous.tendsto 0).comp hg0
+
+end ChangeBump
 
 end TemperedDistribution

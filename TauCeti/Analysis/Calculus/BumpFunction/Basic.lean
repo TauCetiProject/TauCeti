@@ -199,6 +199,11 @@ theorem dilate_apply [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump 
     rw [dilate_rIn, mul_inv, mul_comm]
   simp only [ContDiffBump.apply, sub_zero, smul_smul, h₁, h₂]
 
+/-- The dilation of `φ` by `c⁻¹` is `φ` evaluated at `c • ξ`. -/
+theorem dilate_inv_apply [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump (0 : E)) {c : ℝ}
+    (hc : 0 < c) (ξ : E) : φ.dilate (inv_pos.2 hc) ξ = φ (c • ξ) := by
+  rw [dilate_apply, inv_inv]
+
 section Rescale
 
 variable [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump (0 : E))

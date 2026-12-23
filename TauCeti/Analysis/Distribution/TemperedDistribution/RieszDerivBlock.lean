@@ -49,6 +49,8 @@ by its Riesz derivative blocks of any one order
   `|D|^t Pᵢ (|D|^s Pⱼ u) = |D|^{s + t} Pᵢ (Pⱼ u)`.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm`: `|D|^s Pᵢ` commutes
   with the blocks `Pⱼ`.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_rieszDerivBlock_eq`: for two bump
+  functions, `P'ᵢ (|D|^s Pⱼ u) = |D|^s P'ᵢ (Pⱼ u)`.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq`:
   `|D|^s Pᵢ (Pⱼ u) = |D|^s Pⱼ (Pᵢ u)`.
 * `TemperedDistribution.rieszDerivBlock_mem_vanishingAtLowFrequencies`: `|D|^s Pⱼ u ∈ 𝓢'_h`.
@@ -142,6 +144,23 @@ theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm (s : ℝ) (i j : �
       (SchwartzMap.hasTemperateGrowth _),
     fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
       (φ.hasTemperateGrowth_ofReal_littlewoodPaley j), mul_comm]
+
+/-- **Riesz derivatives and blocks of two bump functions.** The Riesz derivative can be moved from
+the block `Pⱼ` of `φ` to the block `P'ᵢ` of `φ'`: `P'ᵢ (|D|^s Pⱼ u) = |D|^s P'ᵢ (Pⱼ u)`. -/
+theorem homogeneousLittlewoodPaleyBlock_rieszDerivBlock_eq (φ' : ContDiffBump (0 : E)) (s : ℝ)
+    (i j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ' i (rieszDerivBlock F φ s j u) =
+      rieszDerivBlock F φ' s i (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  simp only [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
+      (φ'.hasTemperateGrowth_ofReal_littlewoodPaley i),
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)
+      (SchwartzMap.hasTemperateGrowth _)]
+  congr 2
+  funext ξ
+  simp only [Pi.mul_apply, ContDiffBump.coe_littlewoodPaleyPiece, Complex.real_smul]
+  ring
 
 /-- **The block weight can be moved between the indices:**
 `|D|^s Pᵢ (Pⱼ u) = |D|^s Pⱼ (Pᵢ u)`, both being the Fourier multiplier by `(2π‖ξ‖)^s ψᵢ ξ ψⱼ ξ`. -/
