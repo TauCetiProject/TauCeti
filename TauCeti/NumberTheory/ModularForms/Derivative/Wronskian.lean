@@ -38,6 +38,8 @@ whose columns are all iterates up to order `s` with one omitted.
 
 * `TauCeti.det_serreIter_slash`: the slash law of `det (∂_k^[c t] f_i)` with weight
   `∑ₜ (k + 2 c t)` and multiplier `det A`.
+* `TauCeti.mdifferentiable_det_serreIter`: determinants with arbitrary Serre-iterate columns are
+  holomorphic when the underlying family is holomorphic.
 * `TauCeti.modularWronskian_sum_smul`: a constant change of the family by `P` multiplies the
   modular Wronskian by `det P`.
 * `TauCeti.mdifferentiable_modularWronskian`: the modular Wronskian is holomorphic.
@@ -78,15 +80,9 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     {A : Matrix ι ι ℂ} (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (c : ι → ℕ) :
     (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) ∣[∑ t, (k + 2 * c t)] γ =
       fun τ ↦ A.det * (of fun i t ↦ serreIter k (c t) (F i) τ).det := by
-  change (fun τ ↦ Matrix.det
-    ((fun i t ↦ serreIter k (c t) (F i) τ) : Matrix ι ι ℂ)) ∣[∑ t, (k + 2 * c t)] γ =
-      fun τ ↦ A.det * Matrix.det
-        ((fun i t ↦ serreIter k (c t) (F i) τ) : Matrix ι ι ℂ)
   rw [ModularForm.det_slash_columns (fun t ↦ k + 2 * c t)
     (fun i t ↦ serreIter k (c t) (F i)) γ]
   funext τ
-  change (of fun i t ↦ (serreIter k (c t) (F i) ∣[k + 2 * c t] γ) τ).det =
-    A.det * (of fun i t ↦ serreIter k (c t) (F i) τ).det
   have hmatrix :
       (of fun i t ↦ (serreIter k (c t) (F i) ∣[k + 2 * c t] γ) τ) =
         A * of fun i t ↦ serreIter k (c t) (F i) τ := by
@@ -94,6 +90,19 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     have h := congrFun (serreIter_slash_eq_sum hF hA (c t) i) τ
     simpa only [of_apply, Matrix.mul_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using h
   rw [hmatrix, det_mul]
+
+/-- A determinant whose columns are arbitrary Serre iterates of a holomorphic family is
+holomorphic. -/
+theorem mdifferentiable_det_serreIter {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
+    (k : ℤ) (c : ι → ℕ) :
+    MDiff (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) := by
+  rw [show (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) =
+      ∑ σ : Equiv.Perm ι, (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) *
+        ∏ t : ι, serreIter k (c t) (F (σ t)) by
+    funext τ
+    simp [Matrix.det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]]
+  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
+    (MDifferentiable.prod fun t _ ↦ mdifferentiable_serreIter (hF _) k (c t))
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
 whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j] (F i)`. -/
@@ -132,13 +141,7 @@ theorem modularWronskian_sum_smul {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : �
 /-- The modular Wronskian of a holomorphic family is holomorphic. -/
 theorem mdifferentiable_modularWronskian {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
     (k : ℤ) : MDiff (modularWronskian k F) := by
-  have h : modularWronskian k F = ∑ σ : Equiv.Perm (Fin s),
-      (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) * ∏ i : Fin s, serreIter k i (F (σ i)) := by
-    ext τ
-    simp [modularWronskian_apply, det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]
-  rw [h]
-  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
-    (MDifferentiable.prod fun i _ ↦ mdifferentiable_serreIter (hF _) k (i : ℕ))
+  exact mdifferentiable_det_serreIter hF k fun i : Fin s ↦ i
 
 /-- The transformation law of the modular Wronskian. If the weight-`k` slashes of the holomorphic
 family `F = (f₁, …, f_s)` by `γ` are the linear combinations `f_i ∣[k] γ = ∑ₗ A i l • f_l`, then

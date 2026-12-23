@@ -151,15 +151,7 @@ theorem mdifferentiable_cofactorCoeff {s : ℕ} {F : Fin s → ℍ → ℂ}
     (hF : ∀ i, MDiff (F i)) (k : ℤ) (j : Fin (s + 1)) :
     MDiff (cofactorCoeff k F j) := by
   unfold cofactorCoeff
-  apply mdifferentiable_const.mul
-  rw [show (fun τ ↦ Matrix.det
-      (Matrix.of fun i t : Fin s ↦ serreIter k (Fin.succAbove j t).val (F i) τ)) =
-      ∑ σ : Equiv.Perm (Fin s), (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) *
-        ∏ t : Fin s, serreIter k (Fin.succAbove j t).val (F (σ t)) by
-    funext τ
-    simp [Matrix.det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]]
-  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
-    (MDifferentiable.prod fun t _ ↦
-      mdifferentiable_serreIter (hF _) k (Fin.succAbove j t).val)
+  exact mdifferentiable_const.mul <|
+    mdifferentiable_det_serreIter hF k fun t ↦ (Fin.succAbove j t).val
 
 end TauCeti.ModularCovariantDifferentialEquations

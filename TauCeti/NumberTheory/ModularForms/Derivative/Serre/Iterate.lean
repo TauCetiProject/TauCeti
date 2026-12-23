@@ -26,8 +26,10 @@ equivariance for the slash action of `SL(2, ℤ)`. The last includes the compone
 family of functions whose weight-`k` slashes are constant linear combinations of the family, which
 is the transformation law of a vector-valued modular form `F(γτ) = (cτ + d)^k ρ(γ) F(τ)`.
 
-The generic monic-differential API later identifies these coefficients with its canonical
-recurrence and derives the triangular expansion in `Derivative.Serre.Monic`.
+The file also defines the coefficients `serreIterCoeff k j t` of `D^[t] f` in `∂_k^[j] f`, by a
+recursion in `E₂` and its derivatives, and shows they are holomorphic. The expansion and its unit
+triangularity are `TauCeti.serreIter_eq_sum`, `TauCeti.serreIterCoeff_self` and
+`TauCeti.serreIterCoeff_eq_zero_of_lt` in `Derivative.Serre.Monic`.
 
 ## Main definitions
 

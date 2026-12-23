@@ -22,8 +22,10 @@ half-plane.
   generic monic differential iterates.
 * `TauCeti.monicDifferentialCoeff_normalizedDerivation_val` identifies their coefficient
   recurrences.
-* `TauCeti.serreIterCoeff_eq_zero_of_lt` and `TauCeti.serreIterCoeff_self` give triangularity.
-* `TauCeti.serreIter_eq_sum` derives the concrete Serre expansion from the generic monic API.
+* `TauCeti.serreIterCoeff_eq_zero_of_lt` and `TauCeti.serreIterCoeff_self` say that
+  `c_{j,t} = 0` for `t > j` and `c_{j,j} = 1`.
+* `TauCeti.serreIter_eq_sum`: `∂_k^[j] f = ∑_{t ≤ j} c_{j,t} D^[t] f` for holomorphic `f`, with
+  `c_{j,t} = serreIterCoeff k j t`.
 -/
 
 public noncomputable section

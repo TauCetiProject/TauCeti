@@ -135,26 +135,28 @@ theorem monicDifferentialIter_eq_sum (δ : Derivation R A A) (a : ℕ → A) (n 
               rw [add_comm]
 private lemma monicDifferentialCoeff_upper (δ : Derivation R A A) (a : ℕ → A) (s : ℕ) :
     Matrix.IsUpperTriangular
-      (fun i j : Fin s => monicDifferentialCoeff δ a j.val i.val) := by
+      (Matrix.of fun i j : Fin s => monicDifferentialCoeff δ a j.val i.val) := by
   intro i j hij
   exact monicDifferentialCoeff_of_lt δ a hij
 private lemma monicDifferentialCoeff_det (δ : Derivation R A A) (a : ℕ → A) (s : ℕ) :
-    Matrix.det (fun i j : Fin s => monicDifferentialCoeff δ a j.val i.val) = 1 := by
+    Matrix.det (Matrix.of fun i j : Fin s => monicDifferentialCoeff δ a j.val i.val) = 1 := by
   rw [Matrix.det_of_isUpperTriangular (monicDifferentialCoeff_upper δ a s)]
   simp [monicDifferentialCoeff_diag]
 /-- Monic differential iterates have the same Wronskian determinant as plain iterates. -/
 theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
     (s : ℕ) (x : Fin s → A) :
-    Matrix.det (fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) =
+    Matrix.det (Matrix.of fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) =
       δ.wronskian x := by
-  let B : Matrix (Fin s) (Fin s) A := fun i j => (δ^[i.val]) (x j)
+  let B : Matrix (Fin s) (Fin s) A := Matrix.of fun i j => (δ^[i.val]) (x j)
   let U : Matrix (Fin s) (Fin s) A :=
-    fun i j => monicDifferentialCoeff δ a j.val i.val
-  have hmatrix : (fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) = U.transpose * B := by
+    Matrix.of fun i j => monicDifferentialCoeff δ a j.val i.val
+  have hmatrix : (Matrix.of fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) =
+      U.transpose * B := by
     ext i j
+    simp only [Matrix.of_apply]
     rw [monicDifferentialIter_eq_sum]
     simp only [Matrix.mul_apply, Matrix.transpose_apply]
-    simp only [U, B]
+    simp only [U, B, Matrix.of_apply]
     rw [Fin.sum_univ_eq_sum_range
       (fun q : ℕ => monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)) s]
     rw [Finset.sum_subset (Finset.range_mono (Nat.succ_le_iff.mpr i.isLt))]
@@ -162,8 +164,8 @@ theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
     rw [Finset.mem_range] at hqs
     simp only [Finset.mem_range] at hq
     rw [monicDifferentialCoeff_of_lt δ a (by omega), zero_mul]
-  rw [hmatrix, Matrix.det_mul, Matrix.det_transpose, monicDifferentialCoeff_det, one_mul,
-    wronskian_def]
-  congr 1
+  rw [hmatrix, Matrix.det_mul, Matrix.det_transpose]
+  simp only [U, B]
+  rw [monicDifferentialCoeff_det, one_mul, wronskian_def]
 
 end Derivation

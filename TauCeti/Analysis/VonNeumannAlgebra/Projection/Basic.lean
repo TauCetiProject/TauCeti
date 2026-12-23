@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Nonneg.Basic
 public import Mathlib.Order.CompleteSublattice
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
@@ -486,6 +487,48 @@ theorem coe_top : ((⊤ : M.Projection) : H →L[ℂ] H) = 1 := by
   rw [coe_eq_starProjection_closedRange]
   simp only [closedRange_top, ClosedSubmodule.toSubmodule_top, Submodule.starProjection_top']
 
+/-- A projection of `M` as a positive element of `M`, the form in which a normal trace
+`VonNeumannAlgebra.NormalTrace` evaluates it. -/
+def toNonneg (p : M.Projection) : Nonneg M.toStarSubalgebra :=
+  ⟨⟨p, p.coe_mem⟩, p.isStarProjection.nonneg⟩
+
+@[simp]
+theorem coe_toNonneg_val (p : M.Projection) :
+    (p.toNonneg : M.toStarSubalgebra) = ⟨p, p.coe_mem⟩ :=
+  (rfl)
+
+theorem coe_toNonneg (p : M.Projection) :
+    (((p.toNonneg : M.toStarSubalgebra)) : H →L[ℂ] H) = p :=
+  (rfl)
+
+@[simp]
+theorem toNonneg_le_toNonneg_iff {p q : M.Projection} : p.toNonneg ≤ q.toNonneg ↔ p ≤ q :=
+  coe_le_coe
+
+theorem toNonneg_mono : Monotone (toNonneg : M.Projection → Nonneg M.toStarSubalgebra) :=
+  fun _ _ ↦ toNonneg_le_toNonneg_iff.2
+
+@[simp]
+theorem toNonneg_bot : (⊥ : M.Projection).toNonneg = 0 :=
+  Nonneg.ext (Subtype.ext coe_bot)
+
+@[simp]
+theorem toNonneg_top : (⊤ : M.Projection).toNonneg = 1 :=
+  Nonneg.ext (Subtype.ext coe_top)
+
+@[simp]
+theorem toNonneg_inj {p q : M.Projection} : p.toNonneg = q.toNonneg ↔ p = q :=
+  ⟨fun h ↦ le_antisymm (toNonneg_le_toNonneg_iff.1 h.le) (toNonneg_le_toNonneg_iff.1 h.ge),
+    congrArg _⟩
+
+@[simp]
+theorem toNonneg_eq_zero {p : M.Projection} : p.toNonneg = 0 ↔ p = ⊥ := by
+  rw [← toNonneg_bot, toNonneg_inj]
+
+@[simp]
+theorem toNonneg_eq_one {p : M.Projection} : p.toNonneg = 1 ↔ p = ⊤ := by
+  rw [← toNonneg_top, toNonneg_inj]
+
 /-- The meet of two projections in `M` is the orthogonal projection onto the intersection of their
 closed ranges. -/
 theorem coe_inf (p q : M.Projection) :
@@ -619,6 +662,12 @@ theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q
   · simp only [s, add_mul, mul_self, h, zero_add]
   · simp only [s, mul_add, le_iff_mul_eq_right.1 le_sup_left,
       le_iff_mul_eq_right.1 le_sup_right]
+
+/-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum as positive
+elements of `M`. -/
+theorem toNonneg_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
+    (p ⊔ q).toNonneg = p.toNonneg + q.toNonneg :=
+  Nonneg.ext (Subtype.ext (coe_sup_of_mul_eq_zero h))
 
 @[simp]
 theorem compl_bot : (⊥ : M.Projection)ᶜ = ⊤ :=
