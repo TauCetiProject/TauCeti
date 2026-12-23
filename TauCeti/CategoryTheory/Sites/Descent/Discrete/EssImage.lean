@@ -27,7 +27,9 @@ a base change of a monomorphism of stacks along a sheaf is identified with a sub
 The essential image is unchanged by isomorphisms of transformations and by precomposition with
 essentially surjective transformations, it is the image presheaf for the transformation induced
 by a morphism of presheaves, and the essential image of the first projection of the 2-fibre product
-of `ofPresheafMap β` with `q` is the preimage under `β` of that of `q`.
+of `ofPresheafMap β` with `q` is the preimage under `β` of that of `q`. For a base change
+`E ×_Y X ⟶ E` of an arbitrary transformation `f : X ⟶ Y` along `y : ofPresheaf E ⟶ Y`, it consists
+of the elements which `y` sends into the essential image of the component of `f`.
 
 ## Main declarations
 
@@ -42,6 +44,8 @@ of `ofPresheafMap β` with `q` is the preimage under `β` of that of `q`.
   transformation induced by a morphism of presheaves is its image.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essImage_twoFiberProduct_fst`: the essential image of a
   base change of `q` along a morphism of presheaves is a preimage.
+* `CategoryTheory.Pseudofunctor.StrongTrans.mem_essImage_twoFiberProduct_fst_iff`: the elements of
+  the essential image of a base change to a presheaf.
 -/
 
 public section
@@ -184,5 +188,20 @@ lemma essImage_twoFiberProduct_fst {E' : Cᵒᵖ ⥤ Type w} (β : E' ⟶ E)
     rw [← hz]
     exact (ofPresheaf.eq_of_hom (X := U) z.iso.hom).symm
   · exact ⟨⟨⟨⟨e⟩⟩, x, ofPresheaf.isoMk (X := U) hx.symm⟩, rfl⟩
+
+/-- **Elements of the essential image of a base change.** For `y : ofPresheaf E ⟶ Y` and
+`f : X ⟶ Y`, an element `e` of `E` lies in the essential image of the first projection
+`E ×_Y X ⟶ E` of the 2-fibre product exactly when `y e` is isomorphic to a value of `f`. -/
+lemma mem_essImage_twoFiberProduct_fst_iff
+    {Y : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'}}
+    (y : ofPresheaf.{w'} E ⟶ Y) (f : X ⟶ Y) {U : Cᵒᵖ} (e : E.obj U) :
+    e ∈ (essImage (twoFiberProduct.fst y f)).obj U ↔
+      (f.app (.mk U)).toFunctor.essImage
+        ((y.app (.mk U)).toFunctor.obj ((ofPresheaf.objEquiv U).symm e)) := by
+  refine (mem_essImage_iff _ _).trans ⟨fun ⟨z, hz⟩ ↦ ⟨z.snd, ⟨?_⟩⟩, fun ⟨x, ⟨a⟩⟩ ↦
+    ⟨⟨(ofPresheaf.objEquiv.{w'} U).symm e, x, a.symm⟩,
+      (ofPresheaf.objEquiv.{w'} U).apply_symm_apply e⟩⟩
+  have : z.fst = (ofPresheaf.objEquiv.{w'} U).symm e := (Equiv.eq_symm_apply _).2 hz
+  exact z.iso.symm ≪≫ eqToIso (congrArg _ this)
 
 end CategoryTheory.Pseudofunctor.StrongTrans
