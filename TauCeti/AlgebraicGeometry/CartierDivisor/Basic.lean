@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
-public import TauCeti.CategoryTheory.Sites.Units
+public import TauCeti.AlgebraicGeometry.Scheme.RegularUnits
 public import Mathlib.Topology.Sheaves.Abelian
 
 /-!
@@ -24,8 +24,7 @@ unit.
 
 ## Main declarations
 
-* `Scheme.regularUnitSheaf` and `Scheme.rationalUnitSheaf` are the sheaves of units of `𝒪_X` and
-  `𝒦_X`, written additively;
+* `Scheme.rationalUnitSheaf` is the sheaf of units of `𝒦_X`, written additively;
 * `Scheme.toRationalUnitSheaf` is the monomorphism `𝒪_X^× ⟶ 𝒦_X^×`;
 * `Scheme.cartierDivisorSheaf` is its cokernel in sheaves of abelian groups;
 * `Scheme.CartierDivisor` is the additive group of global sections of that cokernel;
@@ -36,7 +35,8 @@ unit.
 * `Scheme.CartierDivisor.exists_restrict_eq_and_restrict_eq_zero` extends a local equation on
   `V` by zero across `W` when `V ⊔ W = X` and the equation is a unit on `V ⊓ W`.
 
-The rational-function sheaf is constructed in
+The sheaf `Scheme.regularUnitSheaf` of units of `𝒪_X` is defined in
+`TauCeti/AlgebraicGeometry/Scheme/RegularUnits.lean`. The rational-function sheaf is constructed in
 `TauCeti/AlgebraicGeometry/Modules/RationalFunctions.lean`; the line bundle `𝒪_X(D)` of a Cartier
 divisor is constructed in `TauCeti/AlgebraicGeometry/CartierDivisor/Sheaf.lean`.
 
@@ -61,10 +61,6 @@ namespace Scheme
 
 variable (X : Scheme.{u}) [IsIntegral X]
 
-/-- The sheaf `𝒪_X^×` of regular units, regarded as a sheaf of additive commutative groups. -/
-noncomputable abbrev regularUnitSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
-  (CategoryTheory.Sheaf.additiveUnitsFunctor (Opens.grothendieckTopology X)).obj X.sheaf
-
 /-- The sheaf `𝒦_X^×` of nonzero rational functions, regarded as a sheaf of additive
 commutative groups. -/
 noncomputable abbrev rationalUnitSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
@@ -72,7 +68,7 @@ noncomputable abbrev rationalUnitSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
     (rationalFunctionsRing X)
 
 /-- The inclusion `𝒪_X^× ⟶ 𝒦_X^×` of regular units into nonzero rational functions. -/
-def toRationalUnitSheaf : regularUnitSheaf X ⟶ rationalUnitSheaf X :=
+def toRationalUnitSheaf : X.regularUnitSheaf ⟶ rationalUnitSheaf X :=
   (CategoryTheory.Sheaf.additiveUnitsFunctor (Opens.grothendieckTopology X)).map
     (toRationalFunctionsRing X)
 

@@ -18,6 +18,7 @@ Mathlib's `ShortComplex.homologyMap_smul`, recorded as a TODO in
 `Mathlib/Algebra/Homology/Linear.lean`. It identifies, for instance, the map induced by
 multiplication by a scalar on a complex of modules with multiplication by that scalar on
 homology, and it makes the homology functor in each degree a linear functor.
+The single-complex functor for any complex shape is also linear over the same scalars.
 -/
 
 public section
@@ -47,5 +48,14 @@ lemma homologyMap_smul (a : R) {K L : HomologicalComplex C c} (φ : K ⟶ L) (i 
 /-- Taking homology in a fixed degree is a linear functor. -/
 instance [CategoryWithHomology C] (i : ι) : (homologyFunctor C c i).Linear R where
   map_smul φ a := homologyMap_smul a φ i
+
+/-- The single-complex functor from a preadditive linear category is linear over any
+semiring of scalars. -/
+instance single_linear (R C : Type*) [Semiring R] [Category* C] [Preadditive C]
+    [Linear R C] [Limits.HasZeroObject C] {ι : Type*} [DecidableEq ι]
+    (c : ComplexShape ι) (j : ι) : (single C c j).Linear R where
+  map_smul f r := by
+    ext
+    simp [HomologicalComplex.single_map_f_self]
 
 end HomologicalComplex

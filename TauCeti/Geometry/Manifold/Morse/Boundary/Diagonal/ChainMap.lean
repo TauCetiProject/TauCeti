@@ -162,10 +162,9 @@ private theorem exists_homeomorph_Ico_of_firstLeaf (h : IsMorseSmaleTriple hX₀
         ∃ t, (hX₁.neg hf₁).flow t v.1 = v.2} =
       {v | v.2 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ f₁ v.1 = f₁ a₂ ∧ ∃ t, hX₁.flow t v.1 = v.2} := by
     ext v
-    simp only [mem_ofPred_eq, mem_inter_iff, hX₀.mem_morseYSlice hX₁ hX₂, hX₁.neg_flow hf₁,
-      Flow.unstableSet_reverse, Flow.reverse_apply, Pi.neg_apply, neg_inj]
-    exact and_congr (by tauto) (and_congr_right fun _ ↦
-      ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩)
+    simp only [mem_ofPred_eq, mem_inter_iff, hX₀.mem_morseYSlice hX₁ hX₂,
+      hX₁.exists_neg_flow_eq_iff hf₁, ← hX₁.stableSet_eq_unstableSet_neg hf₁, Pi.neg_apply, neg_inj]
+    tauto
   rw [hX₁.stableSet_eq_unstableSet_neg hf₁] at htr hyb
   rw [← hset]
   exact (h₁.neg hf₁).exists_homeomorph_Ico_of_isSliceChart hf₁.neg
@@ -466,14 +465,11 @@ theorem closure_yRecords_subset :
     (((continuous_snd.comp continuous_snd).comp continuous_snd).tendsto w).comp hvw
   -- Where the limit lies on the unstable or stable manifolds, its records are the limits.
   have hup (hy : y ∈ hX₀.flow.unstableSet p) : w.1 = hX₀.upperLevelPoint c₀ y :=
-    tendsto_nhds_unique h₁w ((hX₀.continuousOn_upperLevelPoint hc₀ y hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall fun n ↦ (hx' n).1⟩))
+    (hX₀.upperLevelPoint_eq_of_tendsto hc₀ (.of_forall fun n ↦ (hx' n).1) hx h₁w hy).symm
   have hlow₁ (hy : y ∈ hX₁.flow.stableSet q) : w.2.2.1 = hX₁.lowerLevelPoint c₁ y :=
-    tendsto_nhds_unique h₃w ((hX₁.continuousOn_lowerLevelPoint hf₁ hc₁ y hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall fun n ↦ (hx' n).2.1⟩))
+    (hX₁.lowerLevelPoint_eq_of_tendsto hf₁ hc₁ (.of_forall fun n ↦ (hx' n).2.1) hx h₃w hy).symm
   have hlow₂ (hy : y ∈ hX₂.flow.stableSet r) : w.2.2.2 = hX₂.lowerLevelPoint c₂ y :=
-    tendsto_nhds_unique h₄w ((hX₂.continuousOn_lowerLevelPoint hf₂ hc₂ y hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall fun n ↦ (hx' n).2.2⟩))
+    (hX₂.lowerLevelPoint_eq_of_tendsto hf₂ hc₂ (.of_forall fun n ↦ (hx' n).2.2) hx h₄w hy).symm
   rcases h.closure_morseYSlice_subset h₀ h₁ h₂ hf₀ hf₁ hf₂ hind
     (mem_closure_of_tendsto hx (.of_forall hxS)) with ((hy | hy) | hy) | hy
   · obtain ⟨hyp, hyq, hyr⟩ := (hX₀.mem_morseYSlice hX₁ hX₂).1 hy

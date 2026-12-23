@@ -82,6 +82,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.eval_charpoly_adjMatrix_largestEigenvalue`: `χ_A(θ₁) = 0`.
 * `SimpleGraph.eval_charpoly_adjMatrix_nonneg`, `SimpleGraph.eval_charpoly_adjMatrix_pos`:
   `χ_A(x) ≥ 0` for `x ≥ θ₁`, and `χ_A(x) > 0` for `x > θ₁`.
+* `SimpleGraph.abs_le_maxDegree_of_mem_adjSpectrum`: `|θ| ≤ Δ(G)` for every adjacency eigenvalue
+  `θ` (with `SimpleGraph.IsRegularOfDegree.abs_le_of_mem_adjSpectrum` for `k`-regular graphs).
 * `SimpleGraph.Embedding.le_largestEigenvalue_of_mem_adjSpectrum`: every adjacency eigenvalue of
   an induced subgraph is at most `θ₁` of the ambient graph.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
@@ -199,6 +201,16 @@ theorem card_adjSpectrum : Multiset.card G.adjSpectrum = Fintype.card V := by
 theorem adjSpectrum_eq_roots_charpoly : G.adjSpectrum = (G.adjMatrix ℝ).charpoly.roots := by
   simp [(G.isHermitian_adjMatrix ℝ).roots_charpoly_eq_eigenvalues₀, adjSpectrum_def,
     adjEigenvalues_def]
+
+/-- Adding `t` times the identity to the adjacency matrix shifts its spectrum by `t`. -/
+theorem roots_charpoly_adjMatrix_add_smul_one (t : ℝ) :
+    (G.adjMatrix ℝ + t • 1).charpoly.roots = G.adjSpectrum.map (· + t) := by
+  have hA := G.isHermitian_adjMatrix ℝ
+  have hAt : (G.adjMatrix ℝ + t • 1).IsHermitian :=
+    hA.add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [hAt.roots_charpoly_eq_eigenvalues₀, hA.eigenvalues₀_add_smul_one t hAt, adjSpectrum_def,
+    adjEigenvalues_def, Multiset.map_map]
+  exact Multiset.map_congr rfl fun i _ ↦ by simp [Pi.add_apply]
 
 /-- Membership in the adjacency spectrum is membership in the real spectrum of `A`. -/
 theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
@@ -332,6 +344,23 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
     θ ≤ G.largestEigenvalue := by
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
+
+/-- Every element of the adjacency spectrum has absolute value at most the maximum vertex
+degree. -/
+theorem abs_le_maxDegree_of_mem_adjSpectrum {θ : ℝ} (h : θ ∈ G.adjSpectrum) :
+    |θ| ≤ G.maxDegree := by
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
+  exact G.abs_adjEigenvalues_le_maxDegree i
+
+variable {G} in
+/-- In a `k`-regular graph every adjacency eigenvalue has absolute value at most `k`. -/
+theorem IsRegularOfDegree.abs_le_of_mem_adjSpectrum {k : ℕ} (hk : G.IsRegularOfDegree k) {θ : ℝ}
+    (hθ : θ ∈ G.adjSpectrum) : |θ| ≤ k := by
+  have : Nonempty V := by
+    rw [← Fintype.card_pos_iff, ← G.card_adjSpectrum]
+    exact Multiset.card_pos_iff_exists_mem.2 ⟨θ, hθ⟩
+  rw [← hk.maxDegree_eq]
+  exact G.abs_le_maxDegree_of_mem_adjSpectrum hθ
 
 /-- The characteristic polynomial of the adjacency matrix vanishes at the largest adjacency
 eigenvalue. -/

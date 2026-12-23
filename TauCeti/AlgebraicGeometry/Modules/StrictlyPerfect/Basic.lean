@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Retract
+import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -36,9 +38,14 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
   and `prop_shift_iff_of_isStableUnderShift` apply;
 * `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
   strictly perfect (Stacks Tag 08C5);
+* `isStrictlyPerfect_stupidTrunc_embeddingUpIntGE`: the brutal truncation in degrees `≥ m` of a
+  bounded above complex with finite locally free terms in degrees `≥ m` is strictly perfect;
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
 * `exists_restrict_free_of_isStrictlyPerfect`: near each point, a strictly perfect complex has
   finite free terms (Stacks Tag 0BCJ);
+* `CochainComplex.exists_finite_free_pullback_of_isStrictlyPerfect`: over an affine scheme,
+  the neighborhood can
+  be chosen to be a principal localization with all terms free of finite rank;
 * `isStrictlyPerfect_tilde`: the termwise tilde of a bounded complex of finitely generated
   projective modules is strictly perfect;
 * `isStrictlyPerfect_spec_iff` and `isStrictlyPerfect_spec_iff_exists_tilde`: conversely, on
@@ -195,6 +202,20 @@ theorem isStrictlyPerfect_mappingCone {E F : CochainComplex X.Modules ℤ} (f : 
     (isFiniteLocallyFree X).prop_of_iso (homotopyCofiber.XIsoBiprod f i (i + 1) rfl).symm
       ((isFiniteLocallyFree X).prop_biprod_of_isClosedUnderBinaryProducts (hE.2 (i + 1)) (hF.2 i))⟩
 
+/-- The brutal truncation in degrees `≥ m` of a complex which vanishes in degrees `> b` and has
+finite locally free terms in degrees `≥ m` is strictly perfect. -/
+theorem isStrictlyPerfect_stupidTrunc_embeddingUpIntGE {E : CochainComplex X.Modules ℤ} (b : ℤ)
+    [E.IsStrictlyLE b] (m : ℤ) (hE : ∀ i, m ≤ i → isFiniteLocallyFree X (E.X i)) :
+    isStrictlyPerfect X (E.stupidTrunc (ComplexShape.embeddingUpIntGE m)) := by
+  refine (isStrictlyPerfect_iff _).2
+    ⟨(CochainComplex.bounded_iff _ _).2 ⟨m, b, inferInstance, inferInstance⟩, fun i ↦ ?_⟩
+  by_cases hi : m ≤ i
+  · have := E.isIso_ιStupidTrunc_embeddingUpIntGE_f m i hi
+    exact (isFiniteLocallyFree X).prop_of_iso
+      (asIso ((E.ιStupidTrunc (ComplexShape.embeddingUpIntGE m)).f i)).symm (hE i hi)
+  · exact (isFiniteLocallyFree X).prop_of_isZero
+      (E.isZero_stupidTrunc_X _ i fun k hk ↦ by dsimp at hk; omega)
+
 end Closure
 
 section Functoriality
@@ -234,6 +255,37 @@ end Functoriality
 section Affine
 
 variable {A : CommRingCat.{u}}
+
+/-- A strictly perfect complex on an affine scheme becomes termwise free of finite rank on
+a single principal neighborhood of each point. -/
+theorem _root_.CochainComplex.exists_finite_free_pullback_of_isStrictlyPerfect
+    (E : CochainComplex (Spec A).Modules ℤ) (hE : isStrictlyPerfect (Spec A) E)
+    (p : PrimeSpectrum A) :
+    ∃ s ∉ p.asIdeal,
+      let B := CommRingCat.of (Localization.Away s)
+      let f := Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away s)))
+      ∀ i, ∃ n : ℕ, Nonempty ((pullback f).obj (E.X i) ≅ SheafOfModules.free
+        (R := (Spec B).ringCatSheaf) (ULift.{u} (Fin n))) := by
+  obtain ⟨V, hp, hfree⟩ := exists_restrict_free_of_isStrictlyPerfect hE p
+  obtain ⟨_, ⟨_, ⟨s, rfl⟩, rfl⟩, hps, hsV⟩ :=
+    PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open hp V.is_open'
+  let f := Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away s)))
+  have hf : Set.range f ⊆ V := by
+    have heq : f.opensRange = PrimeSpectrum.basicOpen s := Scheme.Hom.opensRange_localizationAway s
+    rw [← Scheme.Hom.coe_opensRange, heq]
+    exact hsV
+  have hfactor : Set.range f ⊆ Set.range V.ι := by simpa using hf
+  let g := IsOpenImmersion.lift V.ι f hfactor
+  have hgf : g ≫ V.ι = f := IsOpenImmersion.lift_fac _ _ _
+  refine ⟨s, (PrimeSpectrum.mem_basicOpen _ _).1 hps, fun i ↦ ?_⟩
+  obtain ⟨I, hI, ⟨e⟩⟩ := hfree i
+  let := Fintype.ofFinite I
+  let b : I ≃ ULift.{u} (Fin (Fintype.card I)) := (Fintype.equivFin I).trans Equiv.ulift.symm
+  exact ⟨Fintype.card I, ⟨(pullbackCongr hgf).symm.app (E.X i) ≪≫
+    (pullbackComp g V.ι).symm.app (E.X i) ≪≫
+    (pullback g).mapIso (((restrictFunctorIsoPullback V.ι).app (E.X i)).symm ≪≫ e) ≪≫
+    SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom I ≪≫
+    SheafOfModules.freeFunctor.mapIso b.toIso⟩⟩
 
 /-- Over an affine scheme `Spec A`, the termwise tilde of a bounded complex of finitely generated
 projective `A`-modules is strictly perfect. -/

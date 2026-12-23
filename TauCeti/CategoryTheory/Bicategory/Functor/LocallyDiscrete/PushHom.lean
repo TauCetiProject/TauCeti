@@ -74,12 +74,10 @@ lemma pushHom_pushHom {a : i ⟶ k} {b : j ⟶ k}
     pushHom (pushHom φ c ac bc hac hbc) d acd bcd hacd hbcd =
       pushHom φ (c ≫ d) acd bcd (by rw [← hacd, ← hac, Category.assoc])
         (by rw [← hbcd, ← hbc, Category.assoc]) := by
-  have hac' : a ≫ c ≫ d = acd := by rw [← hacd, ← hac, Category.assoc]
-  have hbc' : b ≫ c ≫ d = bcd := by rw [← hbcd, ← hbc, Category.assoc]
   dsimp only [pushHom]
   rw [Functor.map_comp_assoc, Functor.map_comp_assoc,
-    F.map_compIso_inv_comp_compIso_inv b c d bc (c ≫ d) bcd hbc rfl hbcd hbc',
-    F.compIso_hom_comp_map_compIso_hom_assoc a c d ac (c ≫ d) acd hac rfl hacd hac',
+    F.map_compIso_inv_comp_compIso_inv b c d bc (c ≫ d) bcd hbc rfl hbcd,
+    F.compIso_hom_comp_map_compIso_hom_assoc a c d ac (c ≫ d) acd hac rfl hacd,
     F.compIso_naturality_2_assoc c d (c ≫ d) rfl φ]
 
 /-- Transport preserves identities. -/

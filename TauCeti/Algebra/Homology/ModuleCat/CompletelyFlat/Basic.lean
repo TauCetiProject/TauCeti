@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.Bifunctor.Single
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 
 /-!
@@ -46,18 +46,22 @@ degree zero.
 * `TauCeti.DerivedDeRham.isCompletelyFlat_iff`,
   `TauCeti.DerivedDeRham.isCompletelyFaithfullyFlat_iff` and
   `TauCeti.DerivedDeRham.hasCompleteTorAmplitude_iff`: the defining conditions.
+* `TauCeti.DerivedDeRham.isCompletelyFlat_iff_homology`,
+  `TauCeti.DerivedDeRham.isCompletelyFaithfullyFlat_iff_homology`: complete (faithful) flatness
+  in terms of the cohomology of the derived reduction.
 * `TauCeti.DerivedDeRham.IsCompletelyFlat.hasCompleteTorAmplitude`: completely flat objects have
   complete Tor-amplitude `[0, 0]`.
 * `ModuleCat.isCompletelyFlat_single`: flat modules are `I`-completely flat.
 * `ModuleCat.isCompletelyFaithfullyFlat_single`: faithfully flat modules are `I`-completely
   faithfully flat.
-* `ModuleCat.isCompletelyFaithfullyFlat_single_iff`: a flat module in degree zero is `I`-completely
-  faithfully flat exactly when it is so as a module
-  (`TauCeti.DerivedDeRham.IsCompletelyFaithfullyFlatModule`).
 
 The derived reduction of a flat module in degree zero is computed by
 `TauCeti.derivedExtendScalarsSingleIso`, and its flatness over `A/I` by
-`ModuleCat.flat_extendScalars` and `ModuleCat.faithfullyFlat_extendScalars`.
+`ModuleCat.flat_extendScalars` and `ModuleCat.faithfullyFlat_extendScalars`. For arbitrary modules
+in degree zero, `ModuleCat.isCompletelyFlat_single_iff` and
+`ModuleCat.isCompletelyFaithfullyFlat_single_iff` in `CompletelyFlat/Tor.lean` compare these
+predicates with `TauCeti.DerivedDeRham.IsCompletelyFlatModule` and
+`TauCeti.DerivedDeRham.IsCompletelyFaithfullyFlatModule`.
 
 ## References
 
@@ -122,6 +126,32 @@ theorem isCompletelyFaithfullyFlat_iff {M : DerivedCategory (ModuleCat.{u} A)} :
     IsCompletelyFaithfullyFlat I M ↔ ∃ F : ModuleCat.{u} (A ⧸ I), Module.FaithfullyFlat (A ⧸ I) F ∧
       Nonempty ((derivedReduction I).obj M ≅ (singleFunctor _ 0).obj F) :=
   Iff.rfl
+
+/-- **Complete flatness by cohomology.** An object `M` of `D(A)` is `I`-completely flat exactly when
+its derived reduction `M ⊗^L_A A/I` has cohomology only in degree zero, and that cohomology is flat
+over `A/I`. -/
+theorem isCompletelyFlat_iff_homology {M : DerivedCategory (ModuleCat.{u} A)} :
+    IsCompletelyFlat I M ↔
+      (∀ n : ℤ, n ≠ 0 → IsZero ((homologyFunctor _ n).obj ((derivedReduction I).obj M))) ∧
+        Module.Flat (A ⧸ I) ((homologyFunctor (ModuleCat.{u} (A ⧸ I)) 0).obj
+          ((derivedReduction I).obj M)) :=
+  let P : ObjectProperty (ModuleCat.{u} (A ⧸ I)) := fun F ↦ Module.Flat (A ⧸ I) F
+  have : P.IsClosedUnderIsomorphisms := ⟨fun e (_ : Module.Flat _ _) ↦
+    Module.Flat.of_linearEquiv e.symm.toLinearEquiv⟩
+  isCompletelyFlat_iff.trans (exists_iso_singleFunctor_iff P _ 0)
+
+/-- **Complete faithful flatness by cohomology.** An object `M` of `D(A)` is `I`-completely
+faithfully flat exactly when its derived reduction `M ⊗^L_A A/I` has cohomology only in degree zero,
+and that cohomology is faithfully flat over `A/I`. -/
+theorem isCompletelyFaithfullyFlat_iff_homology {M : DerivedCategory (ModuleCat.{u} A)} :
+    IsCompletelyFaithfullyFlat I M ↔
+      (∀ n : ℤ, n ≠ 0 → IsZero ((homologyFunctor _ n).obj ((derivedReduction I).obj M))) ∧
+        Module.FaithfullyFlat (A ⧸ I) ((homologyFunctor (ModuleCat.{u} (A ⧸ I)) 0).obj
+          ((derivedReduction I).obj M)) :=
+  let P : ObjectProperty (ModuleCat.{u} (A ⧸ I)) := fun F ↦ Module.FaithfullyFlat (A ⧸ I) F
+  have : P.IsClosedUnderIsomorphisms := ⟨fun e (_ : Module.FaithfullyFlat _ _) ↦
+    Module.FaithfullyFlat.of_linearEquiv _ _ e.symm.toLinearEquiv⟩
+  isCompletelyFaithfullyFlat_iff.trans (exists_iso_singleFunctor_iff P _ 0)
 
 /-- The defining condition of `I`-complete Tor-amplitude in `[a, b]`. -/
 theorem hasCompleteTorAmplitude_iff {a b : ℤ} {M : DerivedCategory (ModuleCat.{u} A)} :
@@ -205,23 +235,5 @@ placed in degree zero is `I`-completely faithfully flat for every ideal `I`. -/
 theorem isCompletelyFaithfullyFlat_single (M : ModuleCat.{u} A) [Module.FaithfullyFlat A M] :
     IsCompletelyFaithfullyFlat I ((singleFunctor _ 0).obj M) :=
   ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M⟩⟩
-
-/-- **Comparison with the module form, for flat modules.** A flat `A`-module `M` placed in degree
-zero is `I`-completely faithfully flat in `D(A)` exactly when it is so as a module, that is, when
-`A/I ⊗_A M` is faithfully flat over `A/I`: its derived reduction is `A/I ⊗_A M` in degree zero. -/
-theorem isCompletelyFaithfullyFlat_single_iff (M : ModuleCat.{u} A) [Module.Flat A M] :
-    IsCompletelyFaithfullyFlat I ((singleFunctor _ 0).obj M) ↔
-      IsCompletelyFaithfullyFlatModule A I M := by
-  rw [isCompletelyFaithfullyFlatModule_iff]
-  -- `Ideal.Quotient.mk I` is `algebraMap A (A ⧸ I)` by definition, so `c` identifies the extension
-  -- of scalars of `M` along it with `(A ⧸ I) ⊗[A] M` and its algebra module structure.
-  let c := extendScalarsAlgebraMapIso (S := A ⧸ I) M
-  refine ⟨fun ⟨F, hF, ⟨e⟩⟩ ↦ ⟨isCompletelyFlatModule_of_flat M, ?_⟩, fun ⟨_, h⟩ ↦
-    ⟨(ModuleCat.extendScalars (Ideal.Quotient.mk I)).obj M,
-      Module.FaithfullyFlat.of_linearEquiv _ _ c.toLinearEquiv,
-      ⟨derivedExtendScalarsSingleIso _ M⟩⟩⟩
-  let e' := (singleFunctor (ModuleCat.{u} (A ⧸ I)) 0).preimageIso
-    (e.symm ≪≫ derivedExtendScalarsSingleIso _ M)
-  exact Module.FaithfullyFlat.of_linearEquiv _ _ (c.symm ≪≫ e'.symm).toLinearEquiv
 
 end ModuleCat

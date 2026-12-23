@@ -51,7 +51,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   isomorphism of bialgebras (`BialgEquiv.cotangentSpaceEquiv_refl`,
   `BialgEquiv.cotangentSpaceEquiv_trans`).
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
-  `φ : A →ₐc[R] A'`. It agrees with precomposition of derivations
+  `φ : A →ₐc[R] A'`. It is the transpose of the cotangent map
+  (`Derivation.dualCotangentMap_eq_dualMap`) and agrees with precomposition of derivations
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
@@ -221,6 +222,13 @@ noncomputable def cotangentSpaceMap (φ : A →ₐc[R] A') :
     show x ∈ (AugmentationIdeal R A').comap (φ : A →ₐ[R] A') from
       (BialgHom.comap_augmentationIdeal φ).ge hx
 
+/-- The cotangent map of `φ` is `Ideal.mapCotangent` along the underlying algebra map of `φ`,
+which sends the augmentation ideal of `A` into that of `A'`. -/
+theorem cotangentSpaceMap_eq_mapCotangent (φ : A →ₐc[R] A') :
+    cotangentSpaceMap φ =
+      Ideal.mapCotangent _ _ (φ : A →ₐ[R] A') φ.comap_augmentationIdeal.ge :=
+  (rfl)
+
 /-- The cotangent map sends the class of an augmentation element to the class of its image. -/
 @[simp]
 lemma cotangentSpaceMap_toCotangent (φ : A →ₐc[R] A') (x : AugmentationIdeal R A) :
@@ -386,11 +394,10 @@ theorem ker_cotangentSpaceMap_of_surjective {ψ : A →ₐc[R] A'} (hψ : Functi
     (sup_eq_right.mpr hker).symm ▸ ψ.comap_augmentationIdeal
   have hmap : LinearMap.ker (cotangentSpaceMap ψ) = (LinearMap.ker (Ideal.mapCotangent _ _
       (Algebra.ofId A A') (le_of_le_of_eq le_sup_right hcomap.symm))).restrictScalars R := by
-    ext x
-    obtain ⟨a, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective x
-    rw [Submodule.restrictScalars_mem, LinearMap.mem_ker, LinearMap.mem_ker,
-      cotangentSpaceMap_toCotangent, Ideal.mapCotangent_toCotangent]
-    simp only [Algebra.ofId_apply, RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
+    -- Both sides are `Ideal.mapCotangent` along `ψ`: the algebra map `A → A'` of
+    -- `ψ.toAlgebra` is `ψ` by definition.
+    rw [cotangentSpaceMap_eq_mapCotangent]
+    rfl
   rw [hmap, Ideal.mapCotangent_ker_of_surjective hψ hcomap, inf_eq_left.mpr hker]
   ext x
   constructor
@@ -563,6 +570,11 @@ noncomputable def dualCotangentMap (φ : A →ₐc[R] A') :
     Module.Dual R (Bialgebra.CotangentSpace R A') →ₗ[R]
       Module.Dual R (Bialgebra.CotangentSpace R A) :=
   (Bialgebra.cotangentSpaceMap φ).dualMap
+
+/-- The differential of `φ` on cotangent duals is the transpose of its cotangent map. -/
+theorem dualCotangentMap_eq_dualMap (φ : A →ₐc[R] A') :
+    dualCotangentMap φ = (Bialgebra.cotangentSpaceMap φ).dualMap :=
+  (rfl)
 
 /-- The differential of `φ` evaluates a functional on the cotangent class of `φ a`. -/
 @[simp]

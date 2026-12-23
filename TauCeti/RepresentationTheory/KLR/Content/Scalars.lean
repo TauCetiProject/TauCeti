@@ -38,15 +38,31 @@ namespace QuiverHeckeAlgebra
 
 open _root_.MvPolynomial
 
-variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
+section
 
-private def extendContentFamily (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommSemiring k] (ν : I →₀ ℕ)
+
+/-- Extend a fixed-content polynomial family by zero to all sequences of the same length. -/
+def extendContentFamily (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
     (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k :=
   Function.extend (fun i : Seq ν => (i : Fin ν.degree → I)) f 0
 
+omit [Fintype I] [DecidableEq I] in
+/-- The underlying function of extension by zero on a fixed-content polynomial family. -/
+theorem extendContentFamily_def (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
+    extendContentFamily ν f =
+      Function.extend (fun i : Seq ν => (i : Fin ν.degree → I)) f 0 := (rfl)
+
+omit [Fintype I] [DecidableEq I] in
+/-- Extension by zero agrees with the original family on sequences of its content. -/
+@[simp]
+theorem extendContentFamily_coe (f : Seq ν → MvPolynomial (Fin ν.degree) k) (i : Seq ν) :
+    extendContentFamily ν f i = f i := by
+  rw [extendContentFamily_def, Seq.coe_injective.extend_apply]
+
 omit [Fintype I] in
-private theorem extendContentFamily_eq (f : Seq ν → MvPolynomial (Fin ν.degree) k)
+/-- Extension by zero evaluates to the given family on its content and to zero elsewhere. -/
+theorem extendContentFamily_eq (f : Seq ν → MvPolynomial (Fin ν.degree) k)
     (i : Fin ν.degree → I) :
     extendContentFamily ν f i = if h : content i = ν then f (Seq.ofContent i h) else 0 := by
   by_cases hi : content i = ν
@@ -60,6 +76,11 @@ private theorem extendContentFamily_eq (f : Seq ν → MvPolynomial (Fin ν.degr
     apply Function.extend_apply'
     rintro ⟨j, rfl⟩
     exact hi (Seq.content_coe j)
+
+end
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
 
 private theorem polynomialFamilyMap_extend_one :
     polynomialFamilyMap P ν.degree (extendContentFamily ν 1) = contentIdempotent ν := by

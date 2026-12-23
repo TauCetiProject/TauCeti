@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
 
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
@@ -16,7 +17,9 @@ import TauCeti.RingTheory.Flat.Pi
 A commutative square whose horizontal maps are isomorphisms transports flatness after
 localizing the targets at corresponding submonoids
 (`RingHom.flat_localization_comp_iff_of_ringEquiv`). Applied at corresponding primes, this lets
-symmetry arguments reduce flatness of a morphism to flatness at one point.
+symmetry arguments reduce flatness of a morphism to flatness at one point. A map out of a
+localization is flat if and only if its restriction to the original ring is
+(`RingHom.flat_comp_algebraMap_iff_of_isLocalization`).
 
 The file also states the equational criterion for flatness for a ring homomorphism
 `g : A →+* B`, without an `Algebra A B` instance
@@ -42,6 +45,13 @@ public section
 namespace RingHom
 
 variable {R S R' S' : Type*} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+
+/-- A ring homomorphism out of a localization `S` of `R` is flat if and only if its restriction to
+`R` is. -/
+theorem flat_comp_algebraMap_iff_of_isLocalization [Algebra R S] (M : Submonoid R)
+    [IsLocalization M S] {g : S →+* R'} : (g.comp (algebraMap R S)).Flat ↔ g.Flat := by
+  algebraize [g, g.comp (algebraMap R S)]
+  exact (Module.flat_iff_of_isLocalization S M R').symm
 
 /-- A commutative square `eS ∘ f = g ∘ eR` whose horizontal maps are ring isomorphisms
 transports flatness after localizing the targets at corresponding submonoids: if `M.map eS = M'`,

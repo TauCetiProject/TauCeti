@@ -12,12 +12,13 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 /-!
 # Pointwise sums over the finite support of a smooth partition of unity
 
-Two facts about the finite set `ρ.finsupport x` of indices whose bump does not vanish at `x`, for a
+Facts about the finite set `ρ.finsupport x` of indices whose bump does not vanish at `x`, for a
 smooth partition of unity `ρ`: every such index `i` has `x ∈ U i` for any cover `U` to which `ρ` is
 subordinate (`SmoothPartitionOfUnity.IsSubordinate.mem_of_mem_finsupport`), and a weighted sum
 `∑ i ∈ ρ.finsupport x, ρ i x • w i` whose summands `w i` all equal `v` is `v`
-(`SmoothPartitionOfUnity.sum_finsupport_smul_eq_of_forall_eq`). Together they collapse the
-partition-of-unity sums that glue local constructions over the members of a cover. Both are
+(`SmoothPartitionOfUnity.sum_finsupport_smul_eq_of_forall_eq`), as is the full sum over a finite
+index type (`SmoothPartitionOfUnity.sum_smul_eq_of_forall_eq`). Together they collapse the
+partition-of-unity sums that glue local constructions over the members of a cover. They are
 derived from their counterparts for the underlying `PartitionOfUnity` in
 `TauCeti.Topology.PartitionOfUnity.Basic`.
 -/
@@ -44,6 +45,13 @@ theorem sum_finsupport_smul_eq_of_forall_eq {A : Type*} [AddCommMonoid A] [Modul
     (hx : x ∈ s) {w : ι → A} {v : A} (hw : ∀ i ∈ ρ.finsupport x, w i = v) :
     ∑ i ∈ ρ.finsupport x, ρ i x • w i = v :=
   ρ.toPartitionOfUnity.sum_finsupport_smul_eq_of_forall_eq hx hw
+
+/-- At a point `x ∈ s`, a weighted sum `∑ i, ρ i x • w i` over a finite index type whose summands
+with `ρ i x ≠ 0` all equal `v` is `v`. -/
+theorem sum_smul_eq_of_forall_eq [Fintype ι] {A : Type*} [AddCommMonoid A] [Module ℝ A]
+    (hx : x ∈ s) {w : ι → A} {v : A} (hw : ∀ i, ρ i x ≠ 0 → w i = v) :
+    ∑ i, ρ i x • w i = v :=
+  ρ.toPartitionOfUnity.sum_smul_eq_of_forall_eq hx hw
 
 end SmoothPartitionOfUnity
 

@@ -227,6 +227,15 @@ theorem toFrobeniusModule_frobenius_apply (E : RationalDifferenceConnection σ)
   (FrobeniusModuleCat.frobenius_apply E.toFrobeniusModule.obj v).trans
     (E.genericLinearization_hom_tmul v)
 
+/-- The semilinear operator `Φ` of `E.toFrobeniusModule` is `A⁻¹ ∘ pullbackGenericSemilinear`. -/
+theorem toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSemilinear
+    (E : RationalDifferenceConnection σ)
+    (v : ((genericFiber X).obj E.bundle).obj) :
+    E.toFrobeniusModule.obj.frobenius v =
+      E.connectionIso.inv.hom (pullbackGenericSemilinear σ.hom E.bundle v) := by
+  -- The tensor is over the function field map of σ.hom in both presentations.
+  rw [toFrobeniusModule_frobenius_apply, pullbackGenericSemilinear_apply]; rfl
+
 /-- A `k(X)`-linear map between generic fibers satisfies the rational horizontal equation
 `(σ^* f) ∘ A_E = A_F ∘ f` if and only if it intertwines the linearizations `A⁻¹ ∘ σ_X`. -/
 theorem comm_iff_linearization_comm (E F : RationalDifferenceConnection σ)
@@ -421,6 +430,94 @@ instance : (toWithRationalHom σ).Faithful where
   map_injective {E F a₁ a₂} h := ObjectProperty.hom_ext _ <| Inserter.hom_ext <|
     (genericFiber X).map_injective <| by
       rw [← toWithRationalHom_map_fiberMap, ← toWithRationalHom_map_fiberMap, h]
+
+/-- A bundle map realizing a rational horizontal map respects the connection. -/
+theorem comm_of_genericFiber_map_eq {E F : RationalDifferenceConnection σ}
+    (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F)
+    {ψ : E.bundle ⟶ F.bundle} (hψ : (genericFiber X).map ψ = WithRationalHom.fiberMap f) :
+    (genericFiber X).map ψ ≫ F.connectionIso.hom =
+      E.connectionIso.hom ≫
+        (genericFiber X).map ((FiniteLocallyFreeSheaf.pullback σ.hom).map ψ) := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom]
+  rw [← pullbackGenericMap_map σ.hom ψ, hψ]
+  exact (WithRationalHom.comm f).symm
+
+/-- The generic-fiber isomorphism induced by a rational isomorphism. -/
+def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle :=
+  (genericFiberFunctor σ ⋙
+    FrobeniusModuleCat.forgetFiniteProjective σ.hom.functionFieldMap.hom).mapIso e
+
+/-- The hom component is the corresponding map on generic fibers. -/
+@[simp] theorem WithRationalHom.fiberIso_hom {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (WithRationalHom.fiberIso e).hom = WithRationalHom.fiberMap e.hom := (rfl)
+
+/-- The inv component is the corresponding map on generic fibers. -/
+@[simp] theorem WithRationalHom.fiberIso_inv {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (WithRationalHom.fiberIso e).inv = WithRationalHom.fiberMap e.inv := (rfl)
+
+/-- Test a rationalized morphism on its generic fiber. -/
+theorem toWithRationalHom_map_eq_iff {E F : RationalDifferenceConnection σ}
+    (φ : E ⟶ F) (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
+    (toWithRationalHom σ).map φ = f ↔
+      (genericFiber X).map φ.hom.hom = WithRationalHom.fiberMap f := by
+  constructor
+  · rintro rfl
+    exact (toWithRationalHom_map_fiberMap φ).symm
+  · intro h
+    apply WithRationalHom.hom_ext
+    rwa [toWithRationalHom_map_fiberMap]
+
+/-- A rational horizontal morphism extends uniquely precisely when its generic-fiber map
+extends uniquely to a bundle morphism. -/
+theorem existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq
+    {E F : RationalDifferenceConnection σ}
+    (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
+      ∃! ψ : E.bundle ⟶ F.bundle, (genericFiber X).map ψ = WithRationalHom.fiberMap f := by
+  rw [(toWithRationalHom σ).map_injective.existsUnique_iff_exists]
+  refine Iff.trans ?_ ((genericFiber X).map_injective
+    (X := E.bundle) (Y := F.bundle)).existsUnique_iff_exists.symm
+  constructor
+  · rintro ⟨φ, hφ⟩
+    have h := (toWithRationalHom_map_eq_iff φ f).mp hφ
+    exact ⟨φ.hom.hom, h⟩
+  rintro ⟨ψ, hψ⟩
+  let φ : E ⟶ F := homMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) f hψ)
+  have hmap : (toWithRationalHom σ).map φ = f := by
+    rw [toWithRationalHom_map_eq_iff, show φ.hom.hom = ψ from homMk_hom_hom _ _]
+    exact hψ
+  exact ⟨φ, hmap⟩
+
+/-- A rational horizontal isomorphism extends uniquely precisely when its generic-fiber
+isomorphism extends uniquely to a bundle isomorphism. -/
+theorem existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq
+    {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
+      ∃! ψ : E.bundle ≅ F.bundle, (genericFiber X).mapIso ψ = WithRationalHom.fiberIso e := by
+  rw [(toWithRationalHom σ).mapIso_injective.existsUnique_iff_exists,
+    (genericFiber X).mapIso_injective.existsUnique_iff_exists]
+  constructor
+  · rintro ⟨φ, hφ⟩
+    have he := congrArg Iso.hom hφ
+    rw [Functor.mapIso_hom, toWithRationalHom_map_eq_iff] at he
+    have h : (genericFiber X).mapIso ((forgetBundle σ).mapIso φ) = WithRationalHom.fiberIso e := by
+      apply Iso.ext
+      rw [Functor.mapIso_hom, Functor.mapIso_hom, forgetBundle_map, WithRationalHom.fiberIso_hom]
+      exact he
+    exact ⟨_, h⟩
+  rintro ⟨ψ, hψ⟩
+  have h1 := (congrArg Iso.hom hψ).trans (WithRationalHom.fiberIso_hom e)
+  let φ : E ≅ F := isoMk ψ (comm_of_genericFiber_map_eq (E := E) (F := F) e.hom h1)
+  have hφ : (toWithRationalHom σ).mapIso φ = e := Iso.ext <| WithRationalHom.hom_ext <| by
+    rw [Functor.mapIso_hom]
+    rw [toWithRationalHom_map_fiberMap, isoMk_hom_hom_hom]; exact h1
+  exact ⟨φ, hφ⟩
 
 end WithRationalHom
 

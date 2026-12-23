@@ -8,12 +8,18 @@ module
 public import TauCeti.NumberTheory.Divisors
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.Algebra.Order.Field.GeomSum
+public import Mathlib.NumberTheory.PrimeCounting
+import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+import Mathlib.NumberTheory.Primorial
 
 /-!
 # Finite Euler products over squarefree integers
 
 These identities evaluate finite divisor sums over powers of squarefree integers.
-The geometric estimates bound them by the corresponding Euler factors.
+The geometric estimates bound them by the corresponding Euler factors. The partial sums of a
+multiplicative function supported on the squarefree integers and nonnegative at the primes are
+bounded by the finite Euler product `∏_{p ≤ N} (1 + f(p))`
+(`ArithmeticFunction.IsMultiplicative.sum_Ioc_le_prod_primesLE_one_add`).
 
 Adapted from Arend Mellendijk's PNT+ SelbergBounds.lean at revision
  e1ed50ef52b80922d0cf26293cdc74b84039b5d6, in
@@ -52,6 +58,26 @@ theorem IsMultiplicative.sum_divisors_pow_eq_prod_primeFactors
       apply Finset.prod_congr rfl
       intro p hp
       rw [coe_mul_zeta_apply, Nat.sum_divisors_prime_pow (prime_of_mem_primeFactors hp)]
+
+/-- A multiplicative function supported on the squarefree integers and nonnegative at the primes
+has partial sums bounded by its finite Euler product: `∑_{0 < n ≤ N} f(n) ≤ ∏_{p ≤ N} (1 + f(p))`,
+since every squarefree `n ≤ N` divides the primorial of `N`. -/
+theorem IsMultiplicative.sum_Ioc_le_prod_primesLE_one_add {R : Type*} [CommSemiring R]
+    [PartialOrder R] [IsOrderedRing R] {f : ArithmeticFunction R} (hf : f.IsMultiplicative)
+    (hf₀ : ∀ p : ℕ, p.Prime → 0 ≤ f p) (hsq : ∀ n, ¬Squarefree n → f n = 0) (N : ℕ) :
+    ∑ n ∈ Ioc 0 N, f n ≤ ∏ p ∈ N.primesLE, (1 + f p) := by
+  rw [← primeFactors_primorial, hf.prodPrimeFactors_one_add_of_squarefree (squarefree_primorial N),
+    ← sum_filter_of_ne (p := Squarefree) fun n _ hn ↦ by_contra fun h ↦ hn (hsq n h)]
+  -- at a squarefree `n`, `f n = ∏_{p ∣ n} f p ≥ 0`
+  have hnonneg (n : ℕ) (hn : Squarefree n) : 0 ≤ f n := by
+    rw [← prod_primeFactors_of_squarefree hn,
+      hf.map_prod_of_prime _ fun p hp ↦ prime_of_mem_primeFactors hp]
+    exact prod_nonneg fun p hp ↦ hf₀ p (prime_of_mem_primeFactors hp)
+  refine sum_le_sum_of_subset_of_nonneg (fun n hn ↦ ?_) fun n hn _ ↦
+    hnonneg n ((squarefree_primorial N).squarefree_of_dvd (Nat.dvd_of_mem_divisors hn))
+  obtain ⟨hn, hsqf⟩ := mem_filter.1 hn
+  exact Nat.mem_divisors.2 ⟨hsqf.dvd_primorial.trans
+    (primorial_dvd_primorial (mem_Ioc.1 hn).2), primorial_ne_zero N⟩
 
 end ArithmeticFunction
 

@@ -37,6 +37,8 @@ of adelic vectors by diagonal dyadic matrices, an input to the reduction theory 
 * `TauCeti.GlobalNumberFields.exists_encard_setOf_twoInf_zpow_mul_mem_le_four_pow`: the bound
   `C * 4 ^ (f * ∑ i, max (x i) 0)`, `f` the number of infinite places; for totally complex `K` it
   is the previous bound.
+* `TauCeti.GlobalNumberFields.exists_forall_lt_eq_zero_of_twoInf_zpow_mul_mem`: for small `e` no
+  nonzero element of `K` lies in `2_∞ ^ e B`.
 
 ## References
 
@@ -45,6 +47,10 @@ of adelic vectors by diagonal dyadic matrices, an input to the reduction theory 
   `src/Lib/Adelic/Reduction/MinkowskiTheorems.lean` (`New.Core.encard_le_of_dyadic_box`); the
   proof here is written independently, through common denominators and the count of algebraic
   integers with bounded conjugates (`NumberField.RingOfIntegers.ncard_le_floor_add_one_pow`).
+* `exists_forall_lt_eq_zero_of_twoInf_zpow_mul_mem` follows
+  `New.Core.exists_eq_zero_of_zpow_mul_mem` in `src/Lib/Adelic/Reduction/MinkowskiTheorems.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+  stated there for CM fields; the proof here goes through the one-coordinate count.
 -/
 
 public section
@@ -123,5 +129,35 @@ theorem exists_encard_setOf_twoInf_zpow_mul_mem_le_four_pow {ι : Type*} [Fintyp
     omega
   rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, ← mul_assoc]
   exact Nat.pow_le_pow_right two_pos (Nat.mul_le_mul_right _ hd)
+
+/-- **A nonzero rational point does not lie in small dyadic dilates of a compact set of adeles.**
+For a compact set `B` of adeles of `K` there is `c ∈ ℤ` such that for `e < c` the only `a ∈ K` with
+`2_∞ ^ (-e) * a ∈ B` is `0`. -/
+theorem exists_forall_lt_eq_zero_of_twoInf_zpow_mul_mem {B : Set 𝔸[K]} (hB : IsCompact B) :
+    ∃ c : ℤ, ∀ e < c, ∀ a : K,
+      ((twoInf K ^ (-e) : 𝔸[K]ˣ) : 𝔸[K]) * algebraMap K 𝔸[K] a ∈ B → a = 0 := by
+  obtain ⟨k, -, hk⟩ :=
+    exists_encard_le_floor_mul_add_one_pow ((hB.image continuous_snd).insert 0)
+  obtain ⟨R, hR⟩ := hB.exists_forall_le_of_finite_continuousOn
+    (f := fun w : InfinitePlace K ↦ fun b ↦ ‖b.1 w‖) (by fun_prop)
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (k * R) one_lt_two
+  refine ⟨-n, fun e he a ha ↦ ?_⟩
+  -- `a` has absolute values at most `R * 2 ^ e`, and the count of such elements is `1`
+  have hsmall : k * (R * 2 ^ e) < 1 := by
+    calc k * (R * 2 ^ e) = k * R * 2 ^ e := by ring
+      _ < 2 ^ n * 2 ^ e := by gcongr
+      _ = 2 ^ ((n : ℤ) + e) := by rw [zpow_add₀ two_ne_zero, zpow_natCast]
+      _ ≤ 1 := (zpow_le_one_iff_right₀ one_lt_two).2 (by omega)
+  have hcard := hk (R * 2 ^ e)
+  rw [Nat.floor_eq_zero.2 hsmall, zero_add, one_pow, Nat.cast_one] at hcard
+  have hw (w : InfinitePlace K) : w a ≤ R * 2 ^ e := by
+    have h := hR _ ha w
+    rwa [norm_fst_twoInf_zpow_mul_algebraMap_apply, zpow_neg, inv_mul_le_iff₀ (by positivity),
+      mul_comm] at h
+  refine Set.encard_le_one_iff.1 hcard a 0 ⟨hw, Set.mem_insert_of_mem _ ⟨_, ha, ?_⟩⟩
+    ⟨fun w ↦ ?_, Set.mem_insert_iff.2 (.inl (map_zero _))⟩
+  · exact (snd_twoInf_zpow_mul _ _).trans (AdeleRing.algebraMap_snd_def _ _ _)
+  · rw [map_zero]
+    exact (apply_nonneg w a).trans (hw w)
 
 end TauCeti.GlobalNumberFields
