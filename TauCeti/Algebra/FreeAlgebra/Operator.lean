@@ -106,7 +106,7 @@ theorem exists_semilinearMap_coe_eq {S Y : Type*} [Semiring S] {σ : S →+* R} 
 
 end Semiring
 
-variable {R I M : Type*} [CommRing R] [Ring M] [Algebra R M] {π : FreeAlgebra R I →ₐ[R] M}
+variable {R I M : Type*} [CommRing R] [Semiring M] [Algebra R M] {π : FreeAlgebra R I →ₐ[R] M}
 
 /-- **Descent of an operator.** Let `F` be an operator on the free algebra whose commutators with
 the left multiplications by the generators are the operators `C i`, and let `M` be the quotient by
@@ -138,6 +138,8 @@ theorem exists_linearMap_apply_eq (hπ : Function.Surjective π) {s : Set (FreeA
       AlgHom.toLinearMap_apply, mul_assoc]
     refine key a _ ?_ (hs z hz b)
     rw [map_mul, (hker z).2 (TwoSidedIdeal.subset_span hz), zero_mul]
+  -- an algebra over a ring has negatives, which the descent of linear maps asks for
+  let : Ring M := Algebra.semiringToRing R
   have hπ' : Function.Surjective π.toLinearMap := by rwa [AlgHom.coe_toLinearMap]
   exact ⟨π.toLinearMap.liftOfSurjective hπ' ⟨_, hle⟩, fun x =>
     LinearMap.equivOfSurjective_apply hπ' hle⟩

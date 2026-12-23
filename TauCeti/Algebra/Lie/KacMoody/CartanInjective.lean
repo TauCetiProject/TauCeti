@@ -82,7 +82,7 @@ theorem exists_highestWeightVector (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i
   -- The left multiplications are the lowering operators, so the weights and coroots change sign.
   obtain ⟨φ, E, hS, hφφ, hφF, hφE, hφ1, hE1⟩ := exists_isSerreSystem_mulLeft (σ := .id K)
     (fun i => -R.root i) μ (fun i => -R.coroot i) hdiag (fun i j => by simp) hneg hzero
-    (Ideal.Quotient.mkₐ_surjective K J) hker
+    (Ideal.Quotient.mkₐ_surjective K J) (fun x => (hker x).1)
     (fun x ⟨i, j, hx⟩ => ⟨i, j, 1, by rw [one_smul, hx]⟩)
     (fun i j _ => by
       rw [← AlgHom.toLieHom_apply, ← AlgHom.toLieHom_apply, ← LieHom.map_ad_pow]
