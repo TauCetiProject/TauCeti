@@ -302,7 +302,7 @@ theorem fittingIdeal_kaehlerDifferential_adjoinRoot {R : Type*} [CommRing R] (f 
   have h := fittingIdeal_kaehlerDifferential_quotient_span_singleton (K := R) f
     (polynomialBasis R)
   simp only [Fintype.card_unit, tsub_self, Ideal.map_span, Module.Basis.coord_apply,
-    polynomialBasis_repr_D, Set.range_const, Set.image_singleton] at h
+    polynomialBasis_repr_apply, Set.range_const, Set.image_singleton] at h
   -- `AdjoinRoot f` is by definition the quotient `R[X] ⧸ (f)`, with quotient map `AdjoinRoot.mk f`.
   exact h
 
