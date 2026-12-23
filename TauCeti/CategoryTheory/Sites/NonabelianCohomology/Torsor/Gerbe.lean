@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.ULift
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.ULift
 
@@ -30,7 +29,8 @@ The general case follows from the case of large universes. Let `G'` be the sheaf
 its values lifted to a larger universe.
 
 * Lifting the sections (`Torsor.ulift`) is an equivalence `Torsor.uliftFunctor G` from the
-  torsors under `G` to those under `G'`.
+  torsors under `G` to those under `G'`, by
+  `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.ULift`.
 * The lift commutes with the restriction of torsors along a continuous and cocontinuous functor
   (`Torsor.uliftRestrictIso`), in particular with the pullbacks between slices
   (`Torsor.uliftOverMapPullbackIso`), and there it is compatible with the unit and composition
@@ -42,7 +42,6 @@ its values lifted to a larger universe.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.Torsor.uliftFunctor`: the lift of torsors, an equivalence of categories.
 * `CategoryTheory.Sheaf.Torsor.uliftOverFunctor`: the lift of torsors over the slice at `U`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorUlift`: the lift of torsors as a strong transformation.
 * `CategoryTheory.Sheaf.torsorPseudofunctor.isGerbe`,
@@ -67,109 +66,44 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 namespace Torsor
 
-section Functor
-
-variable {G : Sheaf J GrpCat.{w}}
-
-/-- Morphisms out of a lifted torsor are determined by their values on the lifts of sections. -/
-lemma ulift_hom_ext {P : Torsor G}
-    {Q : Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G)} {f g : P.ulift.{w'} ⟶ Q}
-    (h : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U),
-      f.hom.hom.app U (P.uliftSectionsEquiv U (ULift.up p)) =
-        g.hom.hom.app U (P.uliftSectionsEquiv U (ULift.up p))) : f = g := by
-  ext U x
-  obtain ⟨⟨p⟩, rfl⟩ := (P.uliftSectionsEquiv U).surjective x
-  exact h U p
-
-/-- A morphism of torsors is determined by its lift. -/
-lemma uliftMap_injective {P Q : Torsor G} :
-    Function.Injective (uliftMap.{w'} : (P ⟶ Q) → (P.ulift.{w'} ⟶ Q.ulift.{w'})) := by
-  intro f g h
-  ext U p
-  have := congrArg (fun k ↦ k.hom.hom.app U (P.uliftSectionsEquiv U (ULift.up p))) h
-  rw [uliftMap_hom_app_uliftSectionsEquiv, uliftMap_hom_app_uliftSectionsEquiv] at this
-  exact ULift.up_injective ((Q.uliftSectionsEquiv U).injective this)
-
-/-- Lifting the isomorphism descended from `e` gives back `e`. -/
-@[simp]
-lemma uliftMap_isoOfUliftIso_hom {P Q : Torsor G} (e : P.ulift.{w'} ≅ Q.ulift.{w'}) :
-    uliftMap.{w'} (isoOfUliftIso e).hom = e.hom :=
-  ulift_hom_ext fun U p ↦ by
-    rw [uliftMap_hom_app_uliftSectionsEquiv, isoOfUliftIso_hom_app]
-    exact (Q.uliftSectionsEquiv U).apply_symm_apply _
-
-variable (G) in
-/-- The lift of torsors `Torsor.ulift` as a functor from the torsors under `G` to the torsors under
-the lift of `G`. It is an equivalence of categories. -/
-@[expose, simps]
-def uliftFunctor : Torsor G ⥤ Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G) where
-  obj P := P.ulift
-  map f := uliftMap f
-
-instance : (uliftFunctor.{w'} G).Faithful where
-  map_injective h := uliftMap_injective h
-
-instance : (uliftFunctor.{w'} G).Full where
-  map_surjective {P Q} (f : P.ulift.{w'} ⟶ Q.ulift.{w'}) :=
-    have : IsIso f := IsGroupoid.all_isIso f
-    ⟨(isoOfUliftIso (asIso f)).hom, uliftMap_isoOfUliftIso_hom _⟩
-
-/-- Every torsor under the lifted group is the lift of a torsor (`exists_iso_ulift`). -/
-instance : (uliftFunctor.{w'} G).EssSurj where
-  mem_essImage P := P.exists_iso_ulift
-
-instance : (uliftFunctor.{w'} G).IsEquivalence where
-
-end Functor
-
 section Restrict
 
 variable {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D} (u : C ⥤ D)
   [u.IsContinuous J K] [u.IsCocontinuous J K] {G : Sheaf K GrpCat.{w}}
 
-/-- The sections over `U` of the lift of a restricted torsor and of the restriction of the lifted
-torsor are both the lifts of the sections of the torsor over `u(U)`. -/
-private def uliftRestrictEquiv (P : Torsor G) (U : Cᵒᵖ) :
-    (P.restrict J u).ulift.{w'}.sheaf.obj.obj U ≃ (P.ulift.{w'}.restrict J u).sheaf.obj.obj U :=
-  ((P.restrict J u).uliftSectionsEquiv U).symm.trans (P.uliftSectionsEquiv (u.op.obj U))
+/-- The isomorphism of sheaves underlying `uliftRestrictIso`: both sheaves are the lift of the
+restriction of `P.sheaf`, by `ulift_sheaf`. -/
+private def uliftRestrictSheafIso (P : Torsor G) :
+    (P.restrict J u).ulift.{w'}.sheaf ≅ (P.ulift.{w'}.restrict J u).sheaf :=
+  eqToIso (ulift_sheaf (P.restrict J u)) ≪≫
+    (u.sheafPushforwardContinuous (Type (max w w')) J K).mapIso (eqToIso (ulift_sheaf P).symm)
 
-private lemma uliftRestrictEquiv_apply (P : Torsor G) (U : Cᵒᵖ)
+private lemma uliftRestrictSheafIso_hom_app (P : Torsor G) (U : Cᵒᵖ)
     (p : (P.restrict J u).sheaf.obj.obj U) :
-    uliftRestrictEquiv.{w'} u P U ((P.restrict J u).uliftSectionsEquiv U (ULift.up p)) =
-      P.uliftSectionsEquiv (u.op.obj U) (ULift.up p) :=
-  congrArg (P.uliftSectionsEquiv (u.op.obj U))
-    (((P.restrict J u).uliftSectionsEquiv U).symm_apply_apply (ULift.up p))
+    (uliftRestrictSheafIso.{w'} u P).hom.hom.app U
+      ((P.restrict J u).uliftSectionsEquiv U (ULift.up p)) =
+      P.uliftSectionsEquiv (u.op.obj U) (ULift.up p) := by
+  rw [uliftSectionsEquiv_eq_eqToHom_hom_app, uliftSectionsEquiv_eq_eqToHom_hom_app]
+  -- The first factor of `uliftRestrictSheafIso` cancels the identification on the left.
+  have h : eqToHom (ulift_sheaf.{w'} (P.restrict J u)).symm ≫ (uliftRestrictSheafIso u P).hom =
+      (u.sheafPushforwardContinuous (Type (max w w')) J K).map (eqToHom (ulift_sheaf P).symm) :=
+    (eqToIso (ulift_sheaf.{w'} (P.restrict J u))).inv_hom_id_assoc _
+  exact congrArg (fun k ↦ k.hom.app U (ULift.up p)) h
 
-private lemma uliftRestrictEquiv_naturality (P : Torsor G) {U V : Cᵒᵖ} (f : U ⟶ V)
-    (x : (P.restrict J u).ulift.{w'}.sheaf.obj.obj U) :
-    uliftRestrictEquiv u P V ((P.restrict J u).ulift.sheaf.obj.map f x) =
-      (P.ulift.restrict J u).sheaf.obj.map f (uliftRestrictEquiv u P U x) := by
-  obtain ⟨⟨p⟩, rfl⟩ := ((P.restrict J u).uliftSectionsEquiv U).surjective x
-  rw [ulift_map_uliftSectionsEquiv]
-  refine (uliftRestrictEquiv_apply u P V _).trans ?_
-  rw [uliftRestrictEquiv_apply]
-  exact (P.ulift_map_uliftSectionsEquiv (u.op.map f) p).symm
-
-private lemma uliftRestrictEquiv_smul (P : Torsor G) (U : Cᵒᵖ)
+private lemma uliftRestrictSheafIso_smul (P : Torsor G) (U : Cᵒᵖ)
     (g : ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj
       ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G)).obj.obj U)
     (x : (P.restrict J u).ulift.{w'}.sheaf.obj.obj U) :
-    uliftRestrictEquiv u P U (g • x) =
+    (uliftRestrictSheafIso u P).hom.hom.app U (g • x) =
       HSMul.hSMul (α := ((u.sheafPushforwardContinuous GrpCat.{max w w'} J K).obj
         ((sheafCompose K GrpCat.uliftFunctor.{w', w}).obj G)).obj.obj U)
-        g (uliftRestrictEquiv u P U x) := by
+        g ((uliftRestrictSheafIso u P).hom.hom.app U x) := by
   obtain ⟨⟨p⟩, rfl⟩ := ((P.restrict J u).uliftSectionsEquiv U).surjective x
-  rw [uliftRestrictEquiv_apply]
-  refine (congrArg (uliftRestrictEquiv u P U) ((P.restrict J u).ulift_smul g p)).trans ?_
-  refine (uliftRestrictEquiv_apply u P U _).trans ?_
+  rw [uliftRestrictSheafIso_hom_app]
+  refine (congrArg ((uliftRestrictSheafIso u P).hom.hom.app U)
+    ((P.restrict J u).ulift_smul g p)).trans ?_
+  refine (uliftRestrictSheafIso_hom_app u P U _).trans ?_
   exact (P.ulift_smul (U := u.op.obj U) g p).symm
-
-/-- The isomorphism of sheaves underlying `uliftRestrictIso`. -/
-private def uliftRestrictSheafIso (P : Torsor G) :
-    (P.restrict J u).ulift.{w'}.sheaf ≅ (P.ulift.{w'}.restrict J u).sheaf :=
-  (fullyFaithfulSheafToPresheaf J _).preimageIso (NatIso.ofComponents
-    (fun U ↦ (uliftRestrictEquiv u P U).toIso)
-    (fun f ↦ by ext x; exact uliftRestrictEquiv_naturality u P f x))
 
 variable (J) in
 /-- The lift of the restriction of a torsor along `u` is the restriction of its lift: over `U` both
@@ -177,7 +111,7 @@ have as sections the lifts of the sections of the torsor over `u(U)`. The two gr
 lift of the restriction of `G` and the restriction of its lift, are definitionally equal. -/
 def uliftRestrictIso (P : Torsor G) :
     (P.restrict J u).ulift.{w'} ≅ P.ulift.{w'}.restrict J u :=
-  isoMk (uliftRestrictSheafIso u P) (uliftRestrictEquiv_smul u P)
+  isoMk (uliftRestrictSheafIso u P) (uliftRestrictSheafIso_smul u P)
 
 -- The lemmas on the values of `uliftRestrictIso` and `uliftOverMapPullbackIso` are not `simp`
 -- lemmas: `restrict_sheaf` and `Functor.comp_obj` simplify the types in their left-hand sides.
@@ -187,11 +121,10 @@ lemma uliftRestrictIso_hom_hom_app (P : Torsor G) {U : Cᵒᵖ}
     (uliftRestrictIso.{w'} J u P).hom.hom.hom.app U
       ((P.restrict J u).uliftSectionsEquiv U (ULift.up p)) =
       P.uliftSectionsEquiv (u.op.obj U) (ULift.up p) :=
-  -- The components of `uliftRestrictSheafIso` are the bijections `uliftRestrictEquiv`.
   (congrArg (fun k : (P.restrict J u).ulift.{w'}.sheaf ⟶ (P.ulift.{w'}.restrict J u).sheaf ↦
     k.hom.app U ((P.restrict J u).uliftSectionsEquiv U (ULift.up p)))
-      (isoMk_hom_hom (uliftRestrictSheafIso u P) (uliftRestrictEquiv_smul u P))).trans
-        (uliftRestrictEquiv_apply u P U p)
+      (isoMk_hom_hom (uliftRestrictSheafIso u P) (uliftRestrictSheafIso_smul u P))).trans
+        (uliftRestrictSheafIso_hom_app u P U p)
 
 /-- The inverse of `uliftRestrictIso` sends the lift of a section over `u(U)` to its lift. -/
 lemma uliftRestrictIso_inv_hom_app (P : Torsor G) {U : Cᵒᵖ}
@@ -243,6 +176,21 @@ def uliftOverMapPullbackIso (a : V ⟶ U) :
     (uliftRestrictIso_hom_naturality (Over.map a))
 
 variable {G}
+
+/-- The components of `uliftOverMapPullbackIso` are the isomorphisms `uliftRestrictIso`. -/
+@[simp]
+lemma uliftOverMapPullbackIso_hom_app (a : V ⟶ U) (P : Torsor (G.over U)) :
+    (uliftOverMapPullbackIso.{w'} G a).hom.app P =
+      (uliftRestrictIso.{w'} (J.over V) (Over.map a) P).hom :=
+  (rfl)
+
+/-- The components of the inverse of `uliftOverMapPullbackIso` are the inverses of the
+isomorphisms `uliftRestrictIso`. -/
+@[simp]
+lemma uliftOverMapPullbackIso_inv_app (a : V ⟶ U) (P : Torsor (G.over U)) :
+    (uliftOverMapPullbackIso.{w'} G a).inv.app P =
+      (uliftRestrictIso.{w'} (J.over V) (Over.map a) P).inv :=
+  (rfl)
 
 /-- The isomorphism `uliftOverMapPullbackIso` sends the lift of a section to its lift. -/
 lemma uliftOverMapPullbackIso_hom_app_hom_app (a : V ⟶ U) (P : Torsor (G.over U)) (X : Over V)
@@ -387,9 +335,10 @@ instance (U : LocallyDiscrete Cᵒᵖ) :
     (Torsor.uliftOverFunctor.{w'} G U.as.unop).asEquivalence).isEquivalence_functor
 
 /-- **Torsors form a gerbe**, for a sheaf of groups `G` with values in any universe: the
-pseudofunctor `U ↦ Torsor (G.over U)` is a stack for `J` whose fibres are groupoids, with objects
-over every `U`, and any two torsors over `U` are locally isomorphic. For values in
-`GrpCat.{max u v w}` this is `isGerbe_torsorPseudofunctor`. -/
+pseudofunctor `U ↦ Torsor (G.over U)` is a stack for `J` whose fibres are groupoids, which is
+locally nonempty and any two of whose objects over `U` are locally isomorphic. Here the fibre over
+every `U` is even nonempty, as it contains the trivial torsor `Torsor.trivial (G.over U)`. For
+values in `GrpCat.{max u v w}` this is `isGerbe_torsorPseudofunctor`. -/
 instance torsorPseudofunctor.isGerbe : (torsorPseudofunctor G).IsGerbe J :=
   have := isGerbe_torsorPseudofunctor.{w}
     ((sheafCompose J GrpCat.uliftFunctor.{max u v, w}).obj G)

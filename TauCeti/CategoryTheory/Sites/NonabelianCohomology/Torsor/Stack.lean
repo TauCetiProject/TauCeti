@@ -42,16 +42,16 @@ The explicit gluing construction uses families indexed by a type in universe `t`
 `Type (max t u v w)`. The stack property, for groups in `Type (max u v w)`, gives descent along
 covering families with any index universe by Mathlib's `Pseudofunctor.isEquivalence_toDescentData`.
 For the big site `Over S` of a scheme `S : Scheme.{u}`, whose objects are in `Type (u + 1)` and
-morphisms in `Type u`, this covers the sheaves of groups with values in `Type (u + 1)`, for which
-an instance is provided.
+morphisms in `Type u`, this covers the sheaves of groups with values in `Type (u + 1)`. The case of
+values in an arbitrary universe, with the instance, is deduced in
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Gerbe`.
 
 ## Main declarations
 
 * `CategoryTheory.Sheaf.torsorPseudofunctor.glueTorsor`: the torsor glued from a descent datum of
   torsors along a covering family.
 * `CategoryTheory.Sheaf.isStack_torsorPseudofunctor`: torsors form a stack.
-* `CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor`: the stack of torsors is a gerbe, with an
-  instance for sheaves of groups with values in `Type (max u v)`.
+* `CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor`: the stack of torsors is a gerbe.
 
 The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`,
 `Pseudofunctor.IsPrestack` and `Pseudofunctor.IsStack`, by Joël Riou and Christian Merten.
@@ -465,12 +465,5 @@ theorem isGerbe_torsorPseudofunctor : (torsorPseudofunctor G).IsGerbe J where
     obtain ⟨eQ⟩ := Torsor.nonempty_trivial_iso_of_isTerminal_of_section
       ((Torsor.overMapPullback a).obj Q') Over.mkIdTerminal (Q'.sheaf.obj.map (c ≫ b₂).op q)
     exact ⟨eP.symm ≪≫ eQ⟩
-
-/-- `isGerbe_torsorPseudofunctor` for sheaves of groups with values in `Type (max u v)`, as an
-instance, which also makes the pseudofunctor of torsors a stack: for the big site of a scheme
-`S : Scheme.{u}`, these are the sheaves of groups with values in `Type (u + 1)`. The universe of
-`isGerbe_torsorPseudofunctor` cannot be inferred from `Type (max u v)` by instance search. -/
-instance (G : Sheaf J GrpCat.{max u v}) : (torsorPseudofunctor G).IsGerbe J :=
-  isGerbe_torsorPseudofunctor.{0} G
 
 end CategoryTheory.Sheaf

@@ -228,6 +228,10 @@ theorem isGerbe_ulift_iff : (F.ulift.{w, w'}).IsGerbe J ↔ F.IsGerbe J where
           IsGerbe.exists_covering_iso (J := J) ((e U).inverse.obj x) ((e U).inverse.obj y)
         exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e V).functor.mapIso⟩ }
 
+/-- The lift `F.ulift` of a gerbe `F` to larger universes is a gerbe (`isGerbe_ulift_iff`). -/
+instance isGerbe_ulift [F.IsGerbe J] : (F.ulift.{w, w'}).IsGerbe J :=
+  (isGerbe_ulift_iff F).2 inferInstance
+
 end ulift
 
 end CategoryTheory.Pseudofunctor

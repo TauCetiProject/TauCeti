@@ -16,7 +16,8 @@ import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
 
 Lifting the universe of a sheaf of groups does not change its torsor classes. A torsor under the
 lifted group can be shrunk objectwise because its sections are either empty or in bijection with
-the sections of the group.
+the sections of the group. So the lift of torsors is an equivalence of categories
+`CategoryTheory.Sheaf.Torsor.uliftFunctor`.
 -/
 
 public noncomputable section
@@ -194,6 +195,62 @@ lemma isoOfUliftIso_inv_app {P Q : Torsor G} (e : P.ulift.{w'} ≅ Q.ulift.{w'})
     (isoOfUliftIso e).inv.hom.hom.app U q = ((P.uliftSectionsEquiv.{w'} U).symm
       (e.inv.hom.hom.app U (Q.uliftSectionsEquiv.{w'} U (ULift.up q)))).down := by
   rw [← Iso.symm_hom (isoOfUliftIso e), isoOfUliftIso_symm, isoOfUliftIso_hom_app, Iso.symm_hom]
+
+/-- Morphisms out of a lifted torsor are determined by their values on the lifts of sections. -/
+lemma ulift_hom_ext {P : Torsor G}
+    {Q : Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G)} {f g : P.ulift.{w'} ⟶ Q}
+    (h : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U),
+      f.hom.hom.app U (P.uliftSectionsEquiv U (ULift.up p)) =
+        g.hom.hom.app U (P.uliftSectionsEquiv U (ULift.up p))) : f = g := by
+  ext U x
+  obtain ⟨⟨p⟩, rfl⟩ := (P.uliftSectionsEquiv U).surjective x
+  exact h U p
+
+/-- A morphism of torsors is determined by its lift. -/
+lemma uliftMap_injective {P Q : Torsor G} :
+    Function.Injective (uliftMap.{w'} : (P ⟶ Q) → (P.ulift.{w'} ⟶ Q.ulift.{w'})) := by
+  intro f g h
+  ext U p
+  have := congrArg (fun k ↦ k.hom.hom.app U (P.uliftSectionsEquiv U (ULift.up p))) h
+  rw [uliftMap_hom_app_uliftSectionsEquiv, uliftMap_hom_app_uliftSectionsEquiv] at this
+  exact ULift.up_injective ((Q.uliftSectionsEquiv U).injective this)
+
+/-- Lifting the isomorphism descended from `e` gives back `e`. -/
+@[simp]
+lemma uliftMap_isoOfUliftIso_hom {P Q : Torsor G} (e : P.ulift.{w'} ≅ Q.ulift.{w'}) :
+    uliftMap.{w'} (isoOfUliftIso e).hom = e.hom :=
+  ulift_hom_ext fun U p ↦ by
+    rw [uliftMap_hom_app_uliftSectionsEquiv, isoOfUliftIso_hom_app]
+    exact (Q.uliftSectionsEquiv U).apply_symm_apply _
+
+/-- Lifting the inverse of the isomorphism descended from `e` gives back the inverse of `e`. -/
+@[simp]
+lemma uliftMap_isoOfUliftIso_inv {P Q : Torsor G} (e : P.ulift.{w'} ≅ Q.ulift.{w'}) :
+    uliftMap.{w'} (isoOfUliftIso e).inv = e.inv := by
+  rw [← Iso.symm_hom (isoOfUliftIso e), isoOfUliftIso_symm, uliftMap_isoOfUliftIso_hom,
+    Iso.symm_hom]
+
+variable (G) in
+/-- The lift of torsors `Torsor.ulift` as a functor from the torsors under `G` to the torsors under
+the lift of `G`. It is an equivalence of categories. -/
+@[expose, simps]
+def uliftFunctor : Torsor G ⥤ Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G) where
+  obj P := P.ulift
+  map f := uliftMap f
+
+instance : (uliftFunctor.{w'} G).Faithful where
+  map_injective h := uliftMap_injective h
+
+instance : (uliftFunctor.{w'} G).Full where
+  map_surjective {P Q} (f : P.ulift.{w'} ⟶ Q.ulift.{w'}) :=
+    have : IsIso f := IsGroupoid.all_isIso f
+    ⟨(isoOfUliftIso (asIso f)).hom, uliftMap_isoOfUliftIso_hom _⟩
+
+/-- Every torsor under the lifted group is the lift of a torsor (`exists_iso_ulift`). -/
+instance : (uliftFunctor.{w'} G).EssSurj where
+  mem_essImage P := P.exists_iso_ulift
+
+instance : (uliftFunctor.{w'} G).IsEquivalence where
 
 variable [∀ U, IsMulCommutative (G.obj.obj U)]
   [HasWeakSheafify J (Type (max w w'))] [J.WEqualsLocallyBijective (Type (max w w'))]
