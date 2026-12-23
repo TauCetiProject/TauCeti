@@ -89,8 +89,8 @@ theorem coe_normResidueOrOne_adicOfIrreducible {q : k[X]} (hq : Irreducible q) (
     ← norm_residue_algebraMap_ofIrreducible hq hqm, ← norm_residue_algebraMap_ofIrreducible hq hqm,
     ← map_mul, hres]
 
-/-- At a monic irreducible polynomial, the residue norm of a polynomial unit is
-the resultant with the defining polynomial of the place. -/
+/-- At the place of a monic irreducible `q`, the residue norm of a polynomial `p`
+not divisible by `q` is the resultant `Res(q, p)`. -/
 theorem coe_normResidueOrOne_adicOfIrreducible_polyUnit {q p : k[X]}
     (hq : Irreducible q) (hqm : q.Monic) (hp : ¬ q ∣ p) :
     ((adicOfIrreducible hq).normResidueOrOne

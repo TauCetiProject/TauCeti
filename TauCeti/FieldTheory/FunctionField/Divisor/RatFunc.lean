@@ -28,7 +28,9 @@ poles.
 
 ## Main results
 
-* `Divisor.principal_prod_polyUnit_X_sub_C_zpow` computes signed products of linear factors.
+* `Divisor.principal_prod_polyUnit_X_sub_C_zpow` gives
+  `div (∏ i ∈ s, (X - t i) ^ x i) = ∑ i ∈ s, x i · P_(X - t i) - (∑ i ∈ s, x i) · P_∞`.
+  The centres may be zero or repeated.
 * `TauCeti.Divisor.principal_irreducible`: `div p = P_(p) - (deg p) · P_∞` for `p` irreducible,
   and its special case `TauCeti.Divisor.principal_X`: `div x = P_(X) - P_∞`.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.degree_principal_irreducible`: the unweighted
@@ -84,8 +86,9 @@ theorem Divisor.principal_irreducible {p : k[X]} (hp : Irreducible p) :
         WeilDivisor.coeff_ofPoint_of_ne fun h ↦
           hqp ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hq hp).mp h), hqp]
 
-/-- Divisor of a product of linear factors with arbitrary signed multiplicities.
-The centres can be zero or repeated. -/
+/-- The principal divisor of `∏ i ∈ s, (X - t i) ^ x i` is
+`∑ i ∈ s, x i · P_(X - t i) - (∑ i ∈ s, x i) · P_∞` for integer multiplicities.
+The centres may be zero or repeated. -/
 theorem Divisor.principal_prod_polyUnit_X_sub_C_zpow {ι : Type*}
     (s : Finset ι) (t : ι → k) (x : ι → ℤ) :
     Divisor.principal (IsFunctionField.ratFunc k)

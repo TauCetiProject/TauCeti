@@ -11,17 +11,18 @@ public import TauCeti.Geometry.Toric.Algebraic.Surface.PeriodMap
 /-!
 # Signed gluing product for the toric period map
 
-The assignment `j` places each centre on a component. Evaluate a rational function
-`f` in the frame `f` at zero and `f / X ^ d` at infinity, where `X` is the component
-coordinate and `d` is the sum of the signed multiplicities on that component.
+The assignment `j` places each centre on a component. For a rational function `f` on
+a component, take the residue norm of `f` itself at zero and of `f / X ^ d` at infinity.
+Here `X` is the component coordinate and `d` is the sum of the signed multiplicities
+on that component.
 
 * `TauCeti.Divisor.prod_normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C`
   multiplies the residue norm ratios along any permutation of the components.
 * `prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap` identifies this product
   with the toric period character on a relation.
 
-These statements assume the divisors and the frames. Identifying them with the
-geometric restriction of a line bundle is a separate step.
+The formula assumes the prescribed principal divisors. Identifying the resulting
+product with the geometric restriction of a line bundle is a separate step.
 
 ## References
 
