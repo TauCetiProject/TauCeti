@@ -22,7 +22,8 @@ normed field, it is at most `‖φ‖ + ‖1 - P‖` times it (`ContinuousLinear
 hence at most `‖P‖ + ‖1 - P‖` times it when `1 ≤ ‖e‖`
 (`ContinuousLinearMap.norm_sumNormEquiv_le_norm_smulRight_add`). Over `ℝ` or `ℂ`, the
 Hahn–Banach theorem provides, for every `e` of nonzero norm, a functional `φ` with `φ e = 1` and
-`‖φ‖ = ‖e‖⁻¹` (`TauCeti.exists_dual_apply_eq_one_norm_eq_inv`, in
+`‖φ‖ = ‖e‖⁻¹`
+(`TauCeti.exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField`, in
 `TauCeti/Analysis/Normed/Module/HahnBanach/Basic.lean`).
 
 For a unital normed algebra and `e = 1` this splits off the scalars, but the sum norm need not be

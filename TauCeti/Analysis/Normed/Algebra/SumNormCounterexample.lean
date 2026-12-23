@@ -19,7 +19,7 @@ On `Fin 3 → ℂ` with pointwise multiplication and the sup norm, the coordinat
 has `average 1 = 1` and `‖average‖ = 1`, so it is such a Hahn–Banach functional. For
 `a = (1, -1, 0)` the sum norm of `a` is `1` while that of `a * a = (1, 1, 0)` is `4 / 3`
 (`norm_averageSplitting_a`, `norm_averageSplitting_a_mul_a`), so the sum norm is not
-submultiplicative (`exists_norm_averageSplitting_mul_lt`).
+submultiplicative (`exists_norm_averageSplitting_mul_gt`).
 
 ## References
 
@@ -92,7 +92,7 @@ theorem norm_averageSplitting_a_mul_a : ‖averageSplitting (a * a)‖ = 4 / 3 :
   norm_num
 
 /-- The sum norm is not submultiplicative: `‖a‖ * ‖a‖ = 1 < 4 / 3 = ‖a * a‖` in the sum norm. -/
-theorem exists_norm_averageSplitting_mul_lt :
+theorem exists_norm_averageSplitting_mul_gt :
     ∃ x y : Fin 3 → ℂ,
       ‖averageSplitting x‖ * ‖averageSplitting y‖ < ‖averageSplitting (x * y)‖ :=
   ⟨a, a, by rw [norm_averageSplitting_a, norm_averageSplitting_a_mul_a]; norm_num⟩

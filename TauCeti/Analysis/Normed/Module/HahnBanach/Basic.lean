@@ -21,7 +21,8 @@ Applying the scalar extension theorem coordinatewise also extends operators into
 `ℓ∞` without increasing their norm. For any `RCLike` seminorm `p`, equipping the space with the
 induced seminormed structure yields a linear functional attaining `p a` and dominated by `p`
 (`Seminorm.exists_dual_apply_eq_and_norm_le`). A vector `e` of nonzero norm is sent to `1` by a
-functional of norm `‖e‖⁻¹` (`TauCeti.exists_dual_apply_eq_one_norm_eq_inv`).
+functional of norm `‖e‖⁻¹`
+(`TauCeti.exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField`).
 -/
 
 public section
@@ -127,7 +128,8 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField �
 
 /-- Hahn–Banach: a vector of nonzero norm is sent to `1` by a functional of norm `‖e‖⁻¹`. This
 extends the functional `c • e ↦ c` on the line through `e` without increasing its norm. -/
-theorem exists_dual_apply_eq_one_norm_eq_inv {e : E} (he : ‖e‖ ≠ 0) :
+theorem exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField {e : E}
+    (he : ‖e‖ ≠ 0) :
     ∃ φ : StrongDual 𝕜 E, φ e = 1 ∧ ‖φ‖ = ‖e‖⁻¹ := by
   let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   obtain ⟨g, hg, hge⟩ := exists_dual_vector 𝕜 e he
