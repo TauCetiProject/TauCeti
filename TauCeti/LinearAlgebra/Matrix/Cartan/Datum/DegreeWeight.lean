@@ -65,10 +65,9 @@ theorem addChar_degreeWeight_eq_zpow {G : Type*} [Group G] {q : G} {μ : X} (χ 
   induction ν using Finsupp.induction_linear with
   | zero => simp
   | add ν ν' hν hν' =>
-    rw [map_add, AddChar.map_add_eq_mul, hν, hν', D.degreeTorus_add, map_add, zpow_add]
+    simp [D.degreeTorus_add, AddChar.map_add_eq_mul, hν, hν', zpow_add]
   | single i n =>
-    rw [D.degreeWeight_single, D.degreeTorus_single, AddChar.map_nsmul_eq_pow, h, map_nsmul,
-      nsmul_eq_mul, mul_comm, zpow_mul, zpow_natCast]
+    simp [D.degreeTorus_single, AddChar.map_nsmul_eq_pow, h, ← zpow_natCast, ← zpow_mul, mul_comm]
 
 end CartanDatum
 

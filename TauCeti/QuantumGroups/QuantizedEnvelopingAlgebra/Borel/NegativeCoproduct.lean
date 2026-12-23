@@ -99,7 +99,7 @@ private theorem negativeTwist_commute ⦃μ ν : ι →₀ ℕ⦄ {a : Half χ' 
   have hb' := negativeHalf_mem_gradedPiece (D := D) (q := q)
     (halfEquivInv_symm_mem_halfGradedPiece _ _ (cartanBraiding_inv_mul_cancel D hq) hb)
   rw [negativeTwist_apply_of_mem D q (halfEquivInv_symm_mem_halfGradedPiece _ _ _ ha), hs,
-    bicharacter_eq_zpow_pairing D q hq ψ hψ]
+    bicharacter_eq_zpow_pairing D q hq ψ hψ, D.degreeWeight_apply]
   simp [Algebra.TensorProduct.tmul_mul_tmul, mul_k_of_mem_gradedPiece _ hb',
     TensorProduct.tmul_smul, zpow_neg]
 

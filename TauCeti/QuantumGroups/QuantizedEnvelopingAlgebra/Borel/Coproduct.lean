@@ -104,7 +104,7 @@ private theorem twist_commute (hq : q ≠ 0) ⦃μ ν : ι →₀ ℕ⦄ {a : Ha
   rw [positiveTwist_apply_of_mem D q hb, Algebra.TensorProduct.tmul_mul_tmul,
     Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
     k_mul_of_mem_gradedPiece _ (positiveHalf_mem_gradedPiece ha),
-    bicharacter_eq_zpow_pairing D q hq ψ hψ]
+    bicharacter_eq_zpow_pairing D q hq ψ hψ, D.degreeWeight_apply]
   exact (TensorProduct.smul_tmul' _ _ _).symm
 
 include hψ in

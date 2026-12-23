@@ -330,7 +330,7 @@ private theorem bichar_degreeTorus_eq_zpow (hq : q ≠ 0) (ν : ι →₀ ℕ) (
         β y (D.degreeTorus ν) = q ^ (-D.pairing (wt ν) y)) := by
   have hu (n : ℤ) : q ^ (-n) = ((Units.mk0 q hq)⁻¹ ^ n : Kˣ) := by
     rw [inv_zpow', Units.val_zpow_eq_zpow_val, Units.val_mk0]
-  simp only [hu]
+  simp only [hu, ← D.degreeWeight_apply]
   exact ⟨fun h => CartanDatum.bichar_degreeTorus_left h ν,
     fun h => CartanDatum.bichar_degreeTorus_right h ν⟩
 
@@ -445,7 +445,7 @@ private theorem mul'_comp_map_extRight_negativeBorelComul (x : H) (y : Y) {n : �
   refine BraidedTensorProduct.linearMap_ext_of_mem ℋ ℋ ψq fun i j a₁ ha₁ a₂ ha₂ => ?_
   have hscalar := AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one (cartanBraiding_symm D q)
     (cartanBraiding_inv_mul_cancel D hq) hψq hψ' i j
-  rw [bicharacter_eq_zpow_pairing D q hq ψq hψq j i] at hscalar
+  rw [bicharacter_eq_zpow_pairing D q hq ψq hψq j i, D.degreeWeight_apply] at hscalar
   have h₁ : k D q (-D.degreeTorus j) * negativeHalf D q a₁ * k D q w =
       q ^ D.pairing (wt i) (D.degreeTorus j) •
         negativeBorelMap D q (a₁ ⊗ₜ AddMonoidAlgebra.single (-D.degreeTorus j + w) 1) := by

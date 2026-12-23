@@ -104,7 +104,8 @@ theorem map_degreeWeight_right (ν : ι →₀ ℕ) (μ : X) :
 
 /-- The bicharacter `(μ, ν) ↦ s^B(μ, ν)`, for a unit `s` with `s^L = q` and a bilinear form `B` on
 `X` with integer values such that `B(αᵢ, μ) = B(μ, αᵢ) = L dᵢ⟨μ, hᵢ⟩`. For instance `B` can be `L`
-times a form on `X` with values in `L⁻¹ℤ` which extends the form `(αᵢ, αⱼ) = dᵢ aᵢⱼ` of `Q`. -/
+times a form `b` on `X` with values in `L⁻¹ℤ` such that `b(αᵢ, μ) = b(μ, αᵢ) = dᵢ⟨μ, hᵢ⟩` for all
+`μ` in `X`. -/
 def ofRoot (s : kˣ) (L : ℤ) (hs : s ^ L = laurentParameterUnit k) (B : X →+ X →+ ℤ)
     (hl : ∀ i μ, B (D.root i) μ = L * D.pairing μ (D.simpleTorus i))
     (hr : ∀ i μ, B μ (D.root i) = L * D.pairing μ (D.simpleTorus i)) :

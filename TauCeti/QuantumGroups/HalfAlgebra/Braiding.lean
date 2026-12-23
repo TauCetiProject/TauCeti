@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 import TauCeti.Algebra.Group.AddChar.Bilinear
@@ -73,8 +74,8 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 /-- On simple multiples, `q^⟨l αⱼ, κ(k αᵢ)⟩ = χ(i, j)^(k l)`. -/
 private theorem zpow_pairing_single_single (i j : ι) (k l : ℕ) :
-    q ^ D.pairing (Finsupp.linearCombination ℤ D.root (castDegree (Finsupp.single j l)))
-      (D.degreeTorus (Finsupp.single i k)) = cartanBraiding D q i j ^ (k * l) := by
+    q ^ D.pairing (D.degreeWeight (Finsupp.single j l)) (D.degreeTorus (Finsupp.single i k)) =
+      cartanBraiding D q i j ^ (k * l) := by
   rw [cartanBraiding_symm]
   simp [cartanBraiding_apply, D.pairing_root_simpleTorus, ← zpow_natCast, ← zpow_mul]
   ring_nf
@@ -85,8 +86,7 @@ theorem bicharacter_eq_zpow_pairing (hq : q ≠ 0)
     (ψ : AddChar (ι →₀ ℕ) (AddChar (ι →₀ ℕ) K))
     (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j)
     (ν μ : ι →₀ ℕ) :
-    ψ ν μ =
-      q ^ D.pairing (Finsupp.linearCombination ℤ D.root (castDegree μ)) (D.degreeTorus ν) := by
+    ψ ν μ = q ^ D.pairing (D.degreeWeight μ) (D.degreeTorus ν) := by
   induction ν using Finsupp.induction_linear with
   | zero => simp [AddChar.map_zero_eq_one]
   | add ν ν' hν hν' =>

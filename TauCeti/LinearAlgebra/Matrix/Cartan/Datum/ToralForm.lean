@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.AddChar.Bilinear
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 
 import TauCeti.LinearAlgebra.BilinearForm.OfPartial
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
@@ -91,24 +91,21 @@ variable {D} {M : Type*} [CommMonoid M] {u : Mˣ}
 `κ(ν) = Σ νᵢ dᵢhᵢ`. -/
 theorem addChar_degreeTorus {χ : AddChar Y M} {y : Y}
     (hχ : ∀ i, χ (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
-    χ (D.degreeTorus ν) = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
+    χ (D.degreeTorus ν) = ↑(u ^ D.pairing (D.degreeWeight ν) y) := by
   induction ν using Finsupp.induction_linear with
   | zero => simp [D.degreeTorus_zero]
   | add μ ν hμ hν =>
-    rw [D.degreeTorus_add, AddChar.map_add_eq_mul, hμ, hν, map_add, map_add, map_add,
-      LinearMap.add_apply, zpow_add, Units.val_mul]
+    simp [D.degreeTorus_add, AddChar.map_add_eq_mul, hμ, hν, zpow_add]
   | single i n =>
     rw [D.degreeTorus_single, AddChar.map_nsmul_eq_pow, hχ, ← Units.val_pow_eq_pow_val]
-    simp [Finsupp.linearCombination_single, ← zpow_natCast, ← zpow_mul, mul_comm]
+    simp [← zpow_natCast, ← zpow_mul, mul_comm]
 
 variable {β : AddChar Y (AddChar Y M)}
 
 /-- If `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` for every `i`, then `β(κ(ν), y) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
 theorem bichar_degreeTorus_left {y : Y}
     (hβ : ∀ i, β (D.simpleTorus i) y = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
-    β (D.degreeTorus ν) y = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
+    β (D.degreeTorus ν) y = ↑(u ^ D.pairing (D.degreeWeight ν) y) := by
   -- `ev χ = χ y`, so `ev ∘ β` is the character `x ↦ β(x, y)`.
   let ev : AddChar Y M →* M := ⟨⟨fun χ => χ y, one_apply y⟩, fun χ χ' =>
     mul_apply χ χ' y⟩
@@ -119,8 +116,7 @@ theorem bichar_degreeTorus_left {y : Y}
 /-- If `β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩` for every `i`, then `β(y, κ(ν)) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
 theorem bichar_degreeTorus_right {y : Y}
     (hβ : ∀ i, β y (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
-    β y (D.degreeTorus ν) = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
+    β y (D.degreeTorus ν) = ↑(u ^ D.pairing (D.degreeWeight ν) y) :=
   addChar_degreeTorus hβ ν
 
 end DegreeTorus
@@ -157,15 +153,14 @@ theorem form_simpleTorus_right (i : ι) (y : Y) :
 /-- The form at `κ(ν) = Σ νᵢ dᵢhᵢ` is `N` times the pairing with `Σ νᵢ αᵢ`. -/
 theorem form_degreeTorus (ν : ι →₀ ℕ) (y : Y) :
     T.form (D.degreeTorus ν) y =
-      T.scale * D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y := by
+      T.scale * D.pairing (D.degreeWeight ν) y := by
   induction ν using Finsupp.induction_linear with
   | zero => simp [D.degreeTorus_zero]
   | add μ ν hμ hν =>
     simp only [D.degreeTorus_add, map_add, LinearMap.add_apply, hμ, hν, mul_add]
   | single i n =>
     rw [D.degreeTorus_single, map_nsmul, LinearMap.smul_apply, T.form_simpleTorus]
-    simp [Finsupp.linearCombination_single, mul_left_comm]
+    simp [mul_left_comm]
 
 variable {M : Type*} [CommMonoid M]
 
@@ -196,8 +191,7 @@ theorem bichar_simpleTorus_right {t u : Mˣ} (ht : t ^ T.scale = u) (i : ι) (y 
 /-- `β(κ(ν), y) = u^⟨Σ νᵢ αᵢ, y⟩` when `tᴺ = u`. -/
 theorem bichar_degreeTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (ν : ι →₀ ℕ) (y : Y) :
     T.bichar t (D.degreeTorus ν) y =
-      ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
+      ↑(u ^ D.pairing (D.degreeWeight ν) y) :=
   CartanDatum.bichar_degreeTorus_left (fun i => T.bichar_simpleTorus_left ht i y) ν
 
 /-- **The radical of the toral bicharacter.** For `t` of infinite order, `β(y, z) = 1` for every
