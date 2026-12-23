@@ -32,8 +32,11 @@ Flatness over `R` is torsion-freeness, which on an affine open `Spec A` says tha
 fibre is the basic open set `D(ϖ)`. So the criterion is the affine statement
 `PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`: in a Noetherian ring `A` with `A / (a)`
 reduced, `a` is a nonzerodivisor exactly when `D(a)` is dense. That the generic fibre of a flat
-scheme is dense holds over every local domain that is not a field, because flat morphisms are
-generalizing (`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`).
+scheme is dense holds over every domain, because flat morphisms are generalizing
+(`AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`). Over a local domain that is
+not a field, the larger set of points not lying over the closed point is therefore dense too
+(`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`); over a discrete valuation
+ring the two sets coincide.
 
 For `R = ℤ_p`, the scheme `Spec ℤ_p[x] / (p x)` has reduced special fibre `Spec 𝔽_p[x]` but its
 generic fibre is not dense, and `Spec ℤ_p[x] / (x², p x)` has a dense generic fibre but a
@@ -43,8 +46,10 @@ spectrum is homeomorphic to `Spec ℤ_p`, but `x₁ ≠ 0` is killed by `p`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`: the generic fibre of a flat
-  scheme over a local domain that is not a field is dense.
+* `AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`: the generic fibre of a flat
+  scheme over a domain is dense.
+* `AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`: over a local domain that is
+  not a field, the points of a flat scheme not lying over the closed point form a dense set.
 * `AlgebraicGeometry.Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint`: a locally Noetherian
   scheme over a discrete valuation ring with reduced special fibre is flat exactly when its
   generic fibre is dense.
@@ -72,19 +77,24 @@ universe u
 
 variable {R : Type u} [CommRing R] [IsDomain R] {X : Scheme.{u}}
 
-/-- **The generic fibre of a flat scheme is dense.** Over a local domain `R` that is not a field,
-the points of a flat scheme over `R` that do not lie over the closed point form a dense set: every
-point generalizes to a point over the generic point of `Spec R`. -/
+/-- **The generic fibre of a flat scheme is dense.** Over a domain `R`, the points of a flat scheme
+over `R` lying over the generic point of `Spec R` form a dense set: every point generalizes to such
+a point, because flat morphisms are generalizing. -/
+theorem dense_preimage_genericPoint_of_flat (toBase : X ⟶ Spec (.of R)) [Flat toBase] :
+    Dense (toBase ⁻¹' {genericPoint (Spec (.of R))}) := by
+  intro x
+  obtain ⟨x', hx'x, hx'⟩ := Flat.generalizingMap toBase (genericPoint_specializes (toBase x))
+  exact closure_mono (Set.singleton_subset_iff.2 hx') (specializes_iff_mem_closure.1 hx'x)
+
+/-- Over a local domain `R` that is not a field, the points of a flat scheme over `R` that do not
+lie over the closed point form a dense set, as they contain the generic fibre
+(`AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`). -/
 theorem dense_setOf_ne_closedPoint_of_flat [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
     (toBase : X ⟶ Spec (.of R)) [Flat toBase] :
     Dense {x : X | toBase x ≠ closedPoint R} := by
-  intro x
-  let η : PrimeSpectrum R := ⟨⊥, Ideal.isPrime_bot⟩
-  obtain ⟨x', hx'x, hx'⟩ := Flat.generalizingMap toBase
-    ((PrimeSpectrum.le_iff_specializes η (toBase x)).1 bot_le)
-  refine closure_mono (Set.singleton_subset_iff.2 ?_) (specializes_iff_mem_closure.1 hx'x)
-  rw [Set.mem_ofPred_eq, hx']
-  exact fun h ↦ hR (congrArg PrimeSpectrum.asIdeal h).symm
+  refine (dense_preimage_genericPoint_of_flat toBase).mono fun x hx h ↦ hR ?_
+  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, h] at hx
+  exact congrArg PrimeSpectrum.asIdeal hx
 
 variable [IsDiscreteValuationRing R]
 
