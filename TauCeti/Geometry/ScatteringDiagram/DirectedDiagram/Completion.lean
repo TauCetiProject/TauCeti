@@ -15,8 +15,8 @@ import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
 Every directed diagram whose walls are full affine hyperplanes has an outgoing completion: a
 consistent extension by outgoing walls. Full hyperplanes are automatically incoming, and only
 finitely many input walls are active at each order, so this is the existence half of the
-consistent completion of an incoming input; `DirectedDiagram.outgoingCompletion_unique` is the
-uniqueness half.
+consistent completion of an input of full affine hyperplanes;
+`DirectedDiagram.outgoingCompletion_unique` is the uniqueness half.
 
 The completion is built order by order. Stage `k` consists of the input together with
 correction batches `0, …, k - 1`, batch `b` having outgoing walls with pure birth logarithms of
@@ -165,12 +165,9 @@ private theorem stageIndex_fst_lt : ∀ k j, (D.stageIndex k j).1 < k
 /-- Distinct corrections of a stage sit at distinct positions among the batches. -/
 private theorem stageIndex_injective : ∀ k, Function.Injective (D.stageIndex k)
   | 0 => fun j => j.elim
-  | k + 1 => by
-    rintro (j | j) (j' | j') hjj'
-    · exact congrArg Sum.inl (stageIndex_injective k hjj')
-    · exact absurd (congrArg Sigma.fst hjj') (D.stageIndex_fst_lt k j).ne
-    · exact absurd (congrArg Sigma.fst hjj').symm (D.stageIndex_fst_lt k j').ne
-    · exact congrArg Sum.inr (eq_of_heq (Sigma.mk.inj hjj').2)
+  | k + 1 =>
+    (stageIndex_injective k).sumElim (sigma_mk_injective (β := fun b => (D.batch b _).1))
+      fun j _ hjj' => (D.stageIndex_fst_lt k j).ne (congrArg Sigma.fst hjj')
 
 /-- Every wall of a batch before `k` is a correction of stage `k`. -/
 private theorem mem_range_stageIndex :
@@ -195,13 +192,9 @@ theorem exists_outgoingCompletion
     ⟨b + 1, (D.ofStages_wall_inr D.batchDiagram _ b j).symm ▸ D.batch_hasPureBirthLog b j⟩⟩
   -- Stage `k` sits inside the union as the indices of the batches before `k`.
   let e : ι ⊕ (D.stage k).1 ↪ stageIndices (η := fun b => (D.batch b (D.stage b)).1) k :=
-    ⟨Sum.elim (fun j => ⟨.inl j, inl_mem_stageIndices k j⟩)
-        fun j => ⟨.inr (D.stageIndex k j),
-          (inr_mem_stageIndices k _).mpr (D.stageIndex_fst_lt k j)⟩, by
-      rintro (j | j) (j' | j') hjj' <;> simp only [Sum.elim_inl, Sum.elim_inr, Subtype.mk.injEq,
-        reduceCtorEq, Sum.inl.injEq, Sum.inr.injEq] at hjj'
-      · exact congrArg Sum.inl hjj'
-      · exact congrArg Sum.inr (D.stageIndex_injective k hjj')⟩
+    .codRestrict _ ((Function.Embedding.refl ι).sumMap ⟨_, D.stageIndex_injective k⟩) <| by
+      rintro (j | j)
+      exacts [inl_mem_stageIndices k j, (inr_mem_stageIndices k _).mpr (D.stageIndex_fst_lt k j)]
   refine ((D.stage_spec hfull k).2.of_embedding e ?_ ?_)
   · rintro (j | j)
     · exact (restrict_wall _ _ _).trans

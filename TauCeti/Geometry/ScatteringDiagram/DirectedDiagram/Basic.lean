@@ -322,6 +322,8 @@ theorem isLevelConsistent_iff_levelPathProduct_eq_one (k : ℕ) :
 because every degree is positive. -/
 @[simp]
 theorem isLevelConsistent_zero : D.IsLevelConsistent 0 := fun _ _ _ _ =>
+  -- The tower object at order zero is the BCH group of the trivial truncation
+  -- (`PositiveDegrees.bchTower_obj`), so its logarithm is injective into a subsingleton.
   (BCHGroup.log (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) 0)).injective
     (Subsingleton.elim _ _)
 
