@@ -260,7 +260,8 @@ theorem isGreatest_finrank_energy_lt (hb : ∀ k, P.inclusion (u k) = b k) (hlam
   have hu := orthonormal_inclusion_of_hilbertBasis b hb
   -- The indices with `λₙ < t` are finitely many and form an initial segment `{n | n < m}`.
   have hfin : {n | lam n < t}.Finite :=
-    (P.finite_setOf_eigenvalue_le hu heq t).subset fun _ (h : _ < t) ↦ (h.le : _ ≤ t)
+    (finite_setOf_eigenvalue_le (linearIndependent_of_orthonormal_inclusion hu) heq t).subset
+      fun _ (h : _ < t) ↦ (h.le : _ ≤ t)
   obtain ⟨m, hset⟩ : ∃ m, {n | lam n < t} = Set.Iio m := by
     obtain ⟨m, hm⟩ : ∃ m, m ∉ {n | lam n < t} := hfin.exists_notMem
     have hex : ∃ m, ¬lam m < t := ⟨m, hm⟩

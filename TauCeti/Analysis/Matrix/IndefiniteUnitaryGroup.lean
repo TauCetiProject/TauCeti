@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
+import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
@@ -21,6 +22,9 @@ import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
+import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -50,7 +54,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
   a unitary matrix and taking adjoints preserve the operator norm. As `1 ≤ ‖g‖ * ‖g⁻¹‖`, every such
   `g` has operator norm at least `1` when the size is positive.
 * The block-diagonal embedding of `U(p) × U(q)` in `U(p, q)` is continuous, so over `ℝ` or `ℂ`
-  its image is compact, being the continuous image of a product of compact unitary groups.
+  its image is compact, being the continuous image of a product of compact unitary groups. The
+  centre of `U(p, q)`, the group of unit scalars, lies in this image and is closed, so it is
+  compact too.
 
 ## Main results
 
@@ -79,9 +85,12 @@ that use the topology or the order of `ℝ` and `ℂ`.
   of `U(p) × U(q)` is continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
   subgroup `U(p) × U(q)` is compact.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_center`: the centre of `U(p, q)` is compact.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
+* `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite`: over
+  `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
 * `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
   `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
   measures.
@@ -404,6 +413,19 @@ theorem isCompact_range_fromBlocksHom {𝕜 : Type*} [RCLike 𝕜] :
   rw [MonoidHom.coe_range]
   exact isCompact_range continuous_fromBlocksHom
 
+/-- **The centre of `U(p, q)` is compact** over `ℝ` or `ℂ`: it is the image of the compact group of
+unit scalars. -/
+theorem isCompact_center {𝕜 : Type*} [RCLike 𝕜] :
+    IsCompact (Subgroup.center (indefiniteUnitaryGroup p q 𝕜) :
+      Set (indefiniteUnitaryGroup p q 𝕜)) := by
+  refine isCompact_range_fromBlocksHom.of_isClosed_subset Subgroup.isClosed_center fun g hg ↦ ?_
+  rw [SetLike.mem_coe] at hg
+  rw [center_eq_range_scalarHom] at hg
+  obtain ⟨u, rfl⟩ := hg
+  rw [SetLike.mem_coe, mem_range_fromBlocksHom_iff]
+  ext i j
+  simp [Matrix.toBlocks₂₁]
+
 /-- `U(p, q)` over `ℝ` or `ℂ` is locally compact, being a closed subset of the matrices
 (`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
 instance instLocallyCompactSpace {𝕜 : Type*} [RCLike 𝕜] :
@@ -418,6 +440,48 @@ instance instSecondCountableTopology {𝕜 : Type*} [RCLike 𝕜] :
     LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).isEmbedding.secondCountableTopology
 
 end indefiniteUnitaryGroup
+
+variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+
+open _root_.Matrix.GeneralLinearGroup in
+/-- Over `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`,
+the subgroup of elements of determinant `1`: it is a continuous image of `U(p, q)`, by dividing
+one column of a matrix by its determinant. -/
+theorem finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite {𝕜 : Type*}
+    [RCLike 𝕜] (h : Finite (ConnectedComponents (indefiniteUnitaryGroup p q 𝕜))) :
+    Finite (ConnectedComponents ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
+      MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ))) := by
+  rcases isEmpty_or_nonempty (p ⊕ q) with _ | ⟨⟨i₀⟩⟩
+  · have : Subsingleton (GL (p ⊕ q) 𝕜) := ⟨fun g h ↦ Units.ext (Subsingleton.elim _ _)⟩
+    infer_instance
+  let D (g : GL (p ⊕ q) 𝕜) : GL (p ⊕ q) 𝕜 :=
+    GeneralLinearGroup.diagonal (Pi.mulSingle i₀ (det g)⁻¹)
+  have hDdet (g) : det (D g) = (det g)⁻¹ := det_diagGL_mulSingle _ _
+  have hD (g) (hg : g ∈ indefiniteUnitaryGroup p q 𝕜) : D g ∈ indefiniteUnitaryGroup p q 𝕜 := by
+    have h1 : ‖(g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det‖ = 1 :=
+      _root_.Matrix.norm_det_eq_one_of_mem_unitaryGroupOf
+        LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal hg
+    have h2 : star (g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det *
+        (g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det = 1 := by
+      rw [RCLike.star_def, RCLike.conj_mul, h1]
+      simp
+    rw [_root_.Matrix.mem_unitaryGroupOf_iff, coe_diagonal_apply,
+      star_diagonal_mul_indefiniteDiagonal_mul_diagonal_eq_iff]
+    intro i
+    rcases eq_or_ne i i₀ with rfl | hi
+    · simp only [Pi.mulSingle_eq_same, Units.val_inv_eq_inv_val, val_det_apply, star_inv₀,
+        ← mul_inv, h2, inv_one]
+    · simp [hi]
+  let f (g : indefiniteUnitaryGroup p q 𝕜) : ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
+      MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ)) :=
+    ⟨g * D g, mul_mem g.property (hD _ g.property),
+      MonoidHom.mem_ker.2 (by rw [map_mul, hDdet, mul_inv_cancel])⟩
+  have hf : Continuous f :=
+    (continuous_subtypeVal.mul (continuous_diagGL.comp ((continuous_mulSingle i₀).comp
+      (GeneralLinearGroup.continuous_det.comp continuous_subtypeVal).inv))).subtype_mk _
+  refine hf.finite_connectedComponents_of_surjective fun g ↦ ⟨⟨g, g.property.1⟩, ?_⟩
+  refine Subtype.ext ?_
+  simp only [f, D, MonoidHom.mem_ker.1 g.property.2, inv_one, Pi.mulSingle_one, map_one, mul_one]
 
 end Matrix
 

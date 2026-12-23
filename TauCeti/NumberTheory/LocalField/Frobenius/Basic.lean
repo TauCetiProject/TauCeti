@@ -34,6 +34,8 @@ requires no choice of valuation on `M`.
   restricts on `L ⊆ L'` to the `f(K'/K)`-th power of the arithmetic Frobenius of `L/K`.
 * `TauCeti.frobeniusAlgEquiv_apply_eq_self_iff`: the fixed elements of arithmetic Frobenius
   are precisely the scalars from the ground field.
+* `TauCeti.exists_fixedField_frobeniusAlgEquiv_pow_algEquiv`: the field fixed by the `[L : K]`-th
+  power of arithmetic Frobenius is `L`, compatibly with arithmetic Frobenius.
 * `TauCeti.frobeniusAlgEquivOver`: the `[M : K]`-th power of arithmetic Frobenius generates
   `Gal(L/M)` and has order `[L : M]`, without any valuation on the intermediate field `M`.
 * `TauCeti.frobeniusAlgEquivOver_eq_frobeniusAlgEquiv`: when the intermediate field
@@ -300,6 +302,24 @@ exactly the image of the ground field. -/
 theorem frobeniusAlgEquiv_apply_eq_self_iff (x : L) :
     frobeniusAlgEquiv (K := K) (L := L) x = x ↔ x ∈ (algebraMap K L).range := by
   simpa only [finrank_self, pow_one] using frobeniusAlgEquiv_pow_finrank_apply_eq_self_iff K K x
+
+/-- The field fixed by the `r`-th power of the arithmetic Frobenius of `L/K`, where `r = [L : K]`,
+is isomorphic to `L`, and the isomorphism commutes with arithmetic Frobenius: this power is `1`, and
+the field it fixes is all of `L`. -/
+theorem exists_fixedField_frobeniusAlgEquiv_pow_algEquiv {r : ℕ} (hr : finrank K L = r) :
+    ∃ e : IntermediateField.fixedField
+        (Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L) ^ r)) ≃ₐ[K] L,
+      ∀ x, (e.symm (frobeniusAlgEquiv (K := K) (L := L) (e x)) : L) =
+        frobeniusAlgEquiv (K := K) (L := L) x := by
+  have hσ : frobeniusAlgEquiv (K := K) (L := L) ^ r = 1 := by
+    rw [← hr, ← IsGalois.card_aut_eq_finrank, pow_card_eq_one']
+  have htop : IntermediateField.fixedField
+      (Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L) ^ r)) = ⊤ := by
+    rw [hσ, Subgroup.zpowers_one_eq_bot, IntermediateField.fixedField_bot]
+  let e := (IntermediateField.equivOfEq htop).trans IntermediateField.topEquiv
+  have he (x) : e x = (x : L) := by simp [e]
+  refine ⟨e, fun x ↦ ?_⟩
+  rw [← he (e.symm _), AlgEquiv.apply_symm_apply, he]
 
 /-- The arithmetic Frobenius of `L/K`, raised to the degree of `M/K` and viewed as
 an automorphism over `M`. This construction needs no valuation on `M`. -/

@@ -87,6 +87,8 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_inf_separableClosure`
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
   with Galois extension above it, without a Galois assumption on the original base
+* `IntermediateField.mem_range_algebraMap_of_apply_eq_self`: if `σ` restricts to a generator of
+  `Gal(F/K)`, an element of `F` fixed by `σ` comes from `K`
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
   in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
   has trivial fixing subgroup.
@@ -105,6 +107,10 @@ the closure of `H`.
   `IntermediateField.finrank_fixedField_of_isOpen` and
   `IntermediateField.finrank_fixedField_stabilizer_of_isOpen`: an open subgroup is the fixing
   subgroup of its fixed field, whose degree is the index, or the orbit size for a stabilizer
+* `IntermediateField.finrank_fixedField_ker_of_isOpen` and
+  `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
+  kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
+  a group with exactly `p` elements killed by `p`
 * `IntermediateField.card_fixingSubgroup_le`
 * `IntermediateField.fixingSubgroup_adjoin_simple`, with
   `IntermediateField.mem_fixedField_stabilizer`,
@@ -138,6 +144,14 @@ the closure of `H`.
   `M ≃ₐ[K] M`
 * `IntermediateField.restrictScalars_fixedField`: the fixed field of a subgroup of `Gal(M/L)`,
   viewed over a smaller base `K`, is the fixed field of its image under restriction of scalars
+
+## Provenance
+
+`IntermediateField.finrank_fixedField_ker_of_isOpen` and
+`IntermediateField.finrank_fixedField_ker_eq_prime` generalise the private `finrank_stepField` in
+`grh/src/Lib/ClassField/Grunwald.lean` of https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), through
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 -/
 
 public section
@@ -154,6 +168,19 @@ theorem mem_fixedField_zpowers_iff (σ : M ≃ₐ[K] M) (x : M) :
     x ∈ fixedField (Subgroup.zpowers σ) ↔ σ x = x := by
   rw [mem_fixedField_iff, Subgroup.forall_mem_zpowers]
   exact (MulAction.mem_fixedBy_zpowers_iff_mem_fixedBy (g := σ) (a := x))
+
+/-- **Descent along a cyclic Galois subextension**: let `F` be an intermediate field of `M / K`,
+Galois over `K`, and let `σ` be an automorphism of `M / K` whose restriction `τ` to `F` generates
+`Gal(F/K)`. Then an element of `F` fixed by `σ` comes from `K`. -/
+theorem mem_range_algebraMap_of_apply_eq_self {F : IntermediateField K M} [IsGalois K F]
+    {σ : M ≃ₐ[K] M} {τ : F ≃ₐ[K] F} (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ)
+    (hτσ : ∀ y : F, (τ y : M) = σ y) {x : M} (hxF : x ∈ F) (hx : σ x = x) :
+    x ∈ Set.range (algebraMap K M) := by
+  have hfixed : (⟨x, hxF⟩ : F) ∈ fixedField (Subgroup.zpowers τ) :=
+    (mem_fixedField_zpowers_iff _ _).2 (Subtype.ext ((hτσ _).trans hx))
+  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun ρ ↦
+    (mem_fixedField_iff _ _).1 hfixed ρ (hτ ρ)
+  exact ⟨a, by rw [IsScalarTower.algebraMap_apply K F M, ha, IntermediateField.algebraMap_apply]⟩
 
 /-- The Galois connection between fixing subgroups and fixed intermediate fields. -/
 theorem fixingSubgroup_fixedField_gc :
@@ -267,6 +294,29 @@ theorem finrank_fixedField_stabilizer_of_isOpen [IsGalois K M] {X : Type*}
     Module.finrank K (fixedField (MulAction.stabilizer (M ≃ₐ[K] M) x)) =
       Nat.card (MulAction.orbit (M ≃ₐ[K] M) x) := by
   rw [finrank_fixedField_of_isOpen hx, MulAction.index_stabilizer, Nat.card_coe_set_eq]
+
+/-- **The degree of the field cut out by a character with open kernel** is the order of its image,
+for a Galois extension `M / K` of any degree. -/
+theorem finrank_fixedField_ker_of_isOpen [IsGalois K M] {C : Type*} [Group C]
+    {ψ : (M ≃ₐ[K] M) →* C} (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) :
+    Module.finrank K (fixedField ψ.ker) = Nat.card ψ.range := by
+  rw [finrank_fixedField_of_isOpen hψ, Subgroup.index_ker]
+
+/-- **The field cut out by a character of prime exponent has prime degree.** Let `p` be a prime
+and `ψ ≠ 1` a character with open kernel of the automorphisms of a Galois extension `M / K`, with
+`ψ^p = 1` and values in a commutative group `C` with exactly `p` elements killed by `p`, such as
+`ℂˣ`. Then the field fixed by the kernel of `ψ` has degree `p` over `K`. -/
+theorem finrank_fixedField_ker_eq_prime [IsGalois K M] {C : Type*} [CommGroup C] {p : ℕ}
+    (hp : p.Prime) (hC : Nat.card (powMonoidHom p : C →* C).ker = p) {ψ : (M ≃ₐ[K] M) →* C}
+    (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) (hψp : ∀ g, ψ g ^ p = 1) (hψ1 : ψ ≠ 1) :
+    Module.finrank K (fixedField ψ.ker) = p := by
+  rw [finrank_fixedField_ker_of_isOpen hψ]
+  -- The image is a subgroup of the `p` elements killed by `p`, and it is not trivial.
+  have hle : ψ.range ≤ (powMonoidHom p : C →* C).ker := by
+    rintro _ ⟨g, rfl⟩
+    exact hψp g
+  refine ((Nat.dvd_prime hp).mp (hC ▸ Subgroup.card_dvd_of_le hle)).resolve_left fun h ↦ hψ1 ?_
+  rwa [Subgroup.card_eq_one, MonoidHom.range_eq_bot_iff] at h
 
 end IntermediateField
 

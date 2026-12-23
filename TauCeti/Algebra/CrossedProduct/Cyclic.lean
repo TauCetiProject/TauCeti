@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cohomology
+public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
 
@@ -105,25 +106,28 @@ theorem cyclic_toFun_pow (b : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < or
 
 /-- An isomorphism `e : L ≃ₐ[K] M` carries the cyclic cocycle of `b` at `g` to the cyclic cocycle
 of `b` at the generator `e g e⁻¹` of `Aut_K(M)`. -/
-theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] [Finite (L ≃ₐ[K] L)]
-    (e : L ≃ₐ[K] M) (hg' : ∀ σ, σ ∈ Subgroup.zpowers (e.autCongr g)) (b : Kˣ)
+theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] (e : L ≃ₐ[K] M) (b : Kˣ)
     (σ τ : L ≃ₐ[K] L) :
-    (cyclic hg' b).toFun (e.autCongr σ) (e.autCongr τ) =
+    (cyclic (Subgroup.mem_zpowers_apply_of_surjective e.autCongr.surjective hg) b).toFun
+        (e.autCongr σ) (e.autCongr τ) =
       Units.map e.toMonoidHom ((cyclic hg b).toFun σ τ) := by
-  classical
-  have hpow (ρ : L ≃ₐ[K] L) : ∃ i < orderOf g, g ^ i = ρ := by
-    obtain ⟨i, hi, h⟩ := Finset.mem_image.1
-      ((isOfFinOrder_of_finite g).mem_zpowers_iff_mem_range_orderOf.1 (hg ρ))
-    exact ⟨i, Finset.mem_range.1 hi, h⟩
-  obtain ⟨i, hi, rfl⟩ := hpow σ
-  obtain ⟨j, hj, rfl⟩ := hpow τ
-  have ho : orderOf (e.autCongr g) = orderOf g := e.autCongr.orderOf_eq g
-  rw [map_pow, map_pow, cyclic_toFun_pow hg' b (by rwa [ho]) (by rwa [ho]),
-    cyclic_toFun_pow hg b hi hj, ho]
-  split_ifs
-  · ext
-    simp
-  · rw [map_one]
+  -- characters with the same value at `g` and at `e g e⁻¹` correspond, so their carries agree
+  have hcarry (χ : Additive (L ≃ₐ[K] L) →+ AddCircle (1 : ℚ))
+      (ψ : Additive (M ≃ₐ[K] M) →+ AddCircle (1 : ℚ))
+      (h : ψ (.ofMul (e.autCongr g)) = χ (.ofMul g)) :
+      characterCarry ψ (e.autCongr σ) (e.autCongr τ) = characterCarry χ σ τ := by
+    have hχ : ψ.comp e.autCongr.toMonoidHom.toAdditive = χ := by
+      refine AddMonoidHom.ext fun ρ ↦ ?_
+      obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (hg ρ.toMul)
+      rw [← ofMul_toMul ρ, ← hn, ofMul_zpow, map_zsmul, map_zsmul]
+      exact congrArg (n • ·) h
+    rw [← hχ]
+    exact (characterCarry_comp ψ e.autCongr.toMonoidHom σ τ).symm
+  simp only [cyclic, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [map_zpow]
+  refine congrArg₂ (· ^ ·) (Units.ext ?_) (hcarry _ _ ?_)
+  · simp
+  · simp [-AlgEquiv.autCongr_apply]
 
 end TwoCocycle
 

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality
 public import TauCeti.CategoryTheory.Galois.Homomorphism
 public import TauCeti.CategoryTheory.Galois.Transport
 import TauCeti.CategoryTheory.Aut.Basic
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 
 /-!
 # Surjectivity, injectivity and image of homomorphisms of étale fundamental groups
@@ -43,6 +45,8 @@ the image criterion in the middle, and surjectivity on the right, which says tha
 
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_surjective_iff`: `mapAutFiber f h` is surjective if and
   only if base change along `f` preserves connectedness.
+* `TauCeti.FiniteEtaleScheme.mapAutFiber_surjective_of_geometricallyConnected`: a universally
+  open geometrically connected morphism to a connected scheme induces a surjection on `π₁`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_injective_iff`: `mapAutFiber f h` is injective if and
   only if every connected finite étale `T`-scheme is a quotient of a subobject of a base change.
 * `TauCeti.FiniteEtaleScheme.mem_range_mapAutFiber_iff`: the elements of `π₁(S, y)` in the image
@@ -143,5 +147,21 @@ theorem mem_range_mapAutFiber_iff (f : T ⟶ S) (x : Spec (.of Ω) ⟶ T) (τ : 
   rw [hτ, mem_range_mapAut_whiskeringLeft_iff]
   simp only [happ]
   simp only [ε]
+
+omit [ConnectedSpace T] in
+/-- **Surjectivity for geometrically connected morphisms.** A universally open geometrically
+connected morphism `f : T ⟶ S` to a connected scheme induces a surjection
+`π₁(T, x) → π₁(S, y)`. -/
+theorem mapAutFiber_surjective_of_geometricallyConnected (f : T ⟶ S) [GeometricallyConnected f]
+    [UniversallyOpen f] {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (h : x ≫ f = y) :
+    Function.Surjective (mapAutFiber f h) := by
+  have : ConnectedSpace T := GeometricallyConnected.connectedSpace f f.isOpenMap
+  refine (mapAutFiber_surjective_iff f h).2 ⟨fun {Y} hY ↦ ?_⟩
+  have := (isConnected_iff_connectedSpace Y).1 hY
+  -- The base change of `Y` is the scheme `Y ×_S T`. `rw [Over.pullback_obj_left]` does not match
+  -- here, since the instance `HasPullbacksAlong f` of the goal is not the synthesized one.
+  rw [isConnected_iff_connectedSpace,
+    (congrArg Over.left (pullback_obj_obj f Y)).trans (Over.pullback_obj_left f Y.obj)]
+  infer_instance
 
 end TauCeti.FiniteEtaleScheme

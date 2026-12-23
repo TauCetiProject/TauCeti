@@ -591,7 +591,9 @@ lemma pullObj_D_hom (q : V ⟶ U) (A : Obj.{w} J F U) ⦃T : C⦄ ⦃i i' : A.ι
     rw [← h, Category.assoc, Category.assoc, pullback.condition]) h h'
 
 /-- The pullback `pullObj q A` is identified with the pullback of `A` along `q`. -/
-def pullbackData (q : V ⟶ U) (A : Obj.{w} J F U) : PullbackData q A (pullObj q A) where
+-- The body is exposed so that local evaluations of transports along `pullbackData`, which mention
+-- its projections `β` and identifications `iso`, can be computed in other files.
+@[expose] def pullbackData (q : V ⟶ U) (A : Obj.{w} J F U) : PullbackData q A (pullObj q A) where
   α i := i
   β i := pullback.fst (A.f i) q
   w _ := pullback.condition

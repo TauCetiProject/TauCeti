@@ -78,8 +78,6 @@ Thus restriction preserves the representing unit and multiplies the invariant by
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.mem_zpowers_frobeniusAlgEquiv`: arithmetic Frobenius generates
-  `Gal(L/K)`.
 * `TauCeti.ClassFieldTheory.unramifiedClass_eq_cyclicClass`: the unramified class is the cyclic
   class `TauCeti.cyclicClass` at arithmetic Frobenius.
 * `TauCeti.ClassFieldTheory.unramifiedClass_apply`: the unramified class is the explicit
@@ -133,12 +131,6 @@ variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L]
 section Invariant
 
 variable [FiniteDimensional K L] [IsGalois K L] [IsUnramified K L]
-
-/-- Arithmetic Frobenius generates the Galois group of an unramified layer. -/
-theorem mem_zpowers_frobeniusAlgEquiv (σ : L ≃ₐ[K] L) :
-    σ ∈ Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L)) := by
-  rw [zpowers_frobeniusAlgEquiv]
-  exact Subgroup.mem_top σ
 
 /-- The class in `H²(Gal(L/K), Lˣ)` of an element `a ∈ Kˣ`: the image of `a`, which is fixed by
 Frobenius, under two-periodicity of the cohomology of the cyclic group `Gal(L/K)` at its

@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 /-!
 # The local invariant of an unramified cyclic algebra
 
-Let `F/K` be a finite unramified Galois extension of nonarchimedean local fields and `b ∈ Kˣ`. The
+Let `F/K` be an unramified extension of nonarchimedean local fields and `b ∈ Kˣ`. The
 crossed product of the cyclic cocycle of `b` at arithmetic Frobenius is, classically, the cyclic
 algebra `(F/K, Frob, b)`: it is generated over `F` by an element `u` with `u x = Frob(x) u` and
 `u ^ [F:K] = b`. This file computes its local invariant, `v(b)/[F:K]`, which fixes the sign of the
@@ -35,16 +35,17 @@ open ValuativeRel
 
 namespace TauCeti.ClassFieldTheory
 
+attribute [local instance] finite_of_valuativeExtension IsUnramified.isGalois
+
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 variable (F : Type) [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] [Algebra K F] [ValuativeExtension K F] [FiniteDimensional K F]
-  [IsGalois K F] [IsUnramified K F]
+  [IsNonarchimedeanLocalField F] [Algebra K F] [ValuativeExtension K F] [IsUnramified K F]
 
-/-- **The invariant of an unramified cyclic algebra.** Let `F/K` be a finite unramified Galois
-extension of nonarchimedean local fields and `b ∈ Kˣ`. The local invariant of the crossed product
-of the cyclic cocycle of `b` at arithmetic Frobenius is `v(b)/[F:K]`, where `v` is the normalized
-valuation of `K`. -/
+/-- **The invariant of an unramified cyclic algebra.** Let `F/K` be an unramified extension of
+nonarchimedean local fields and `b ∈ Kˣ`. The local invariant of the crossed product of the cyclic
+cocycle of `b` at arithmetic Frobenius is `v(b)/[F:K]`, where `v` is the normalized valuation of
+`K`. The extension is finite and Galois because it is unramified. -/
 theorem invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv (b : Kˣ) :
     invMap K (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.crossedProductClass
         (TwoCocycle.cyclic (mem_zpowers_frobeniusAlgEquiv K F) b)))) =
