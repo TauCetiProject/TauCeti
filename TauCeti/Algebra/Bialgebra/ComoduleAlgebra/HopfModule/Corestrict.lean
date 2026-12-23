@@ -14,9 +14,9 @@ import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
 
 Let `A` be an `H`-comodule algebra and let `f : H → K` be a morphism of bialgebras. Corestriction
 along `f` makes `A` a `K`-comodule algebra (`TauCeti.ComoduleAlgebra.Corestrict`), and it makes each
-relative Hopf module over `A` a relative Hopf module for `K`. If `f` is the quotient map to the
-coordinate ring of a closed subgroup `N` of `G = Spec H`, this restricts a `G`-equivariant module on
-`Spec A` to an `N`-equivariant module.
+relative Hopf module over `A` a relative Hopf module for `K`. If `R`, `H`, `K` and `A` are
+commutative rings and `f` is the quotient map to the coordinate ring of a closed subgroup `N` of
+`G = Spec H`, this restricts a `G`-equivariant module on `Spec A` to an `N`-equivariant module.
 
 ## Main results
 

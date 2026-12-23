@@ -6,30 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
-import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
+import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
-# Injectivity of a comodule is tested on finite-dimensional comodules
+# Injectivity of a comodule is tested on finitely generated comodules
 
-Let `C` be a coalgebra over a field `k`. A `C`-comodule `J` is injective as soon as every morphism
-`V → J` extends along every injective morphism `V → W` of finite-dimensional comodules, that is, as
-soon as `Hom(-, J)` is exact on finite-dimensional comodules. This is the analogue of Baer's
+Let `C` be a coalgebra over a commutative Noetherian ring `k`, projective as a `k`-module; over a
+field every coalgebra is projective. A `C`-comodule `J` is injective as soon as every morphism
+`V → J` extends along every injective morphism `V → W` of finitely generated comodules, that is, as
+soon as `Hom(-, J)` is exact on finitely generated comodules. This is the analogue of Baer's
 criterion for comodules.
 
 The proof applies Zorn's lemma to partial extensions. Let `i : X → Y` be injective and let
 `f : X → J` be a morphism. A partial extension is given by its graph, a subcomodule `Γ` of `Y × J`
 that contains the graph of `f` and in which the first coordinate determines the second. Let `Γ` be
-maximal and let `y` be an element of `Y`. By local finiteness `y` lies in a finite-dimensional
-subcomodule `F` of `Y`. The part of `Γ` over `F` is finite-dimensional, so its second projection
+maximal and let `y` be an element of `Y`. By local finiteness `y` lies in a finitely generated
+subcomodule `F` of `Y`. The part of `Γ` over `F` is finitely generated, so its second projection
 extends to `F → J`, and the graph of this extension lies in `Γ` by maximality. So `Γ` is the graph
 of a morphism `Y → J`.
 
 ## Main results
 
-* `TauCeti.ComoduleCat.injective_iff_forall_finite`: a comodule over a field is injective if and
-  only if morphisms to it extend along injective morphisms of finite-dimensional comodules.
+* `TauCeti.ComoduleCat.injective_iff_forall_finite`: over a projective coalgebra over a commutative
+  Noetherian ring, a comodule is injective if and only if morphisms to it extend along injective
+  morphisms of finitely generated comodules.
 
 ## References
 
@@ -47,7 +50,7 @@ namespace TauCeti
 
 universe u v w
 
-variable {k : Type u} [Field k] {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
+variable {k : Type u} [CommRing k] {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
 -- The product coaction is not a global instance; see `Comodule.Prod`.
 attribute [local instance] Comodule.Prod
@@ -65,8 +68,8 @@ private theorem eq_of_fst_eq {Γ : Subcomodule k C (Y × J)} (hΓ : ∀ a, ((0 :
   have h0 : p - q = (0, p.2 - q.2) := Prod.ext (by simp [h]) (by simp)
   exact Prod.ext h (sub_eq_zero.1 (hΓ _ (h0 ▸ hsub)))
 
-variable [Module.Projective k C]
-  -- Morphisms to `J` extend along injective morphisms of finite-dimensional comodules.
+variable [IsNoetherianRing k] [Module.Projective k C]
+  -- Morphisms to `J` extend along injective morphisms of finitely generated comodules.
   (hJ : ∀ (V W : Type w) [AddCommMonoid V] [Module k V] [Comodule k C V] [Module.Finite k V]
     [AddCommMonoid W] [Module k W] [Comodule k C W] [Module.Finite k W]
     (i : Comodule.Hom k C V W), Function.Injective i →
@@ -74,7 +77,7 @@ variable [Module.Projective k C]
 
 include hJ
 
-/-- A partial extension, given by its graph `Γ`, extends to a finite-dimensional subcomodule `F`:
+/-- A partial extension, given by its graph `Γ`, extends to a finitely generated subcomodule `F`:
 there is a morphism `g : F → J` that agrees with `Γ` over `F`. -/
 private theorem exists_hom_of_graph
     {Γ : Subcomodule k C (Y × J)} (hΓ : ∀ a, ((0 : Y), a) ∈ Γ → a = 0)
@@ -87,11 +90,11 @@ private theorem exists_hom_of_graph
   let q : Comodule.Hom k C P Y := (Comodule.prodFst.comp Γ.subtype).comp P.subtype
   have hq (x : P) : q x = (x : Γ).val.1 := by
     simp only [q, Comodule.Hom.comp_apply, Subcomodule.subtype_apply, Comodule.prodFst_apply]
-  let i : Comodule.Hom k C P F := q.codRestrictOfInjective F.subtype F.subtype_injective fun x ↦ by
-    rw [Subcomodule.range_subtype_toLinearMap, hq]
+  let i : Comodule.Hom k C P F := q.codRestrict F fun x ↦ by
+    rw [hq]
     exact (hP x).1 x.property
   have hi (x : P) : (i x : Y) = (x : Γ).val.1 := by
-    rw [← hq, ← Subcomodule.subtype_apply, Comodule.Hom.codRestrictOfInjective_comp_apply]
+    rw [Comodule.Hom.codRestrict_apply, hq]
   have hinj : Function.Injective i := fun x y hxy ↦ Subtype.ext <| Subtype.ext <|
     eq_of_fst_eq hΓ x.val.property y.val.property (by rw [← hi, ← hi, hxy])
   have : Module.Finite k P := Module.Finite.of_injective i.toLinearMap hinj
@@ -147,29 +150,28 @@ private theorem exists_comp_eq_of_forall_finite {X : Type w} [AddCommGroup X] [M
     simp only [q, Comodule.Hom.comp_apply, Subcomodule.subtype_apply, Comodule.prodFst_apply]
   have hqinj : Function.Injective q := fun x y hxy ↦
     Subtype.ext (eq_of_fst_eq hΓ.prop x.property y.property (by rw [← hq, ← hq, hxy]))
-  let s : Comodule.Hom k C Y Γ := (Comodule.Hom.id k C Y).codRestrictOfInjective q hqinj fun y ↦ by
+  have hqbij : Function.Bijective q := ⟨hqinj, fun y ↦ by
     obtain ⟨a, ha⟩ := exists_mem_of_maximal hJ hΓ.prop (fun _ h h' ↦ hΓ.le_of_ge h h') y
-    exact ⟨⟨(y, a), ha⟩, hq _⟩
-  refine ⟨(Comodule.prodSnd.comp Γ.subtype).comp s, Comodule.Hom.ext fun x ↦ ?_⟩
+    exact ⟨⟨(y, a), ha⟩, hq _⟩⟩
+  refine ⟨(Comodule.prodSnd.comp Γ.subtype).comp (q.inverse hqbij), Comodule.Hom.ext fun x ↦ ?_⟩
   have hx : e x ∈ Γ := hΓe (Comodule.Hom.mem_range.2 ⟨x, rfl⟩)
-  have hfst : (e x).1 = i x := by rw [he]
-  have hs : s (i x) = ⟨e x, hx⟩ := hqinj <| by
-    rw [Comodule.Hom.codRestrictOfInjective_comp_apply, Comodule.Hom.id_apply]
-    exact hfst.symm.trans (hq ⟨e x, hx⟩).symm
+  have hqx : q ⟨e x, hx⟩ = i x := (hq _).trans (congrArg Prod.fst (he x))
+  have hs : q.inverse hqbij (i x) = ⟨e x, hx⟩ := by
+    rw [← hqx, Comodule.Hom.inverse_apply_apply]
   simp only [Comodule.Hom.comp_apply, hs, he, Subcomodule.subtype_apply, Comodule.prodSnd_apply]
 
 end Graph
 
 namespace ComoduleCat
 
-/-- **Injectivity is tested on finite-dimensional comodules.** Over a field, a comodule `J` is
-injective if and only if every morphism `V → J` extends along every injective morphism `V → W` of
-finite-dimensional comodules. -/
-theorem injective_iff_forall_finite (J : ComoduleCat.{u, v, w} k C) :
+/-- **Injectivity is tested on finitely generated comodules.** Let `C` be a coalgebra over a
+commutative Noetherian ring `k` that is projective as a `k`-module, for example any coalgebra over a
+field. A `C`-comodule `J` is injective if and only if every morphism `V → J` extends along every
+injective morphism `V → W` of finitely generated comodules. -/
+theorem injective_iff_forall_finite [IsNoetherianRing k] [Module.Projective k C]
+    (J : ComoduleCat.{u, v, w} k C) :
     Injective J ↔ ∀ (V W : ComoduleCat.{u, v, w} k C) [Module.Finite k V] [Module.Finite k W]
       (i : V ⟶ W), Function.Injective i → ∀ f : V ⟶ J, ∃ g : W ⟶ J, i ≫ g = f := by
-  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
-  have : Module.Projective k C := inferInstance
   refine ⟨fun _ V W _ _ i hi f ↦ ?_, fun hJ ↦ ⟨fun {X Y} f i _ ↦ ?_⟩⟩
   · have : Mono i := ConcreteCategory.mono_of_injective i hi
     exact ⟨Injective.factorThru f i, Injective.comp_factorThru f i⟩

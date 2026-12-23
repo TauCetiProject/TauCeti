@@ -12,8 +12,8 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 
 Let `H` be a commutative Hopf algebra over a commutative semiring `R`, and let `A` be a commutative
 `H`-comodule algebra that is faithfully flat over an algebra `B` acting by coinvariants, with a
-bijective Galois map. Geometrically, `X = Spec A` is a torsor over `Spec B` for the affine group
-scheme `G = Spec H`.
+bijective Galois map. If `R` is a commutative ring, this has a geometric meaning: `X = Spec A` is a
+torsor over `Spec B` for the affine group scheme `G = Spec H`.
 
 By `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv` a relative Hopf module `N` is the
 base change of its coinvariants to `A`. Since `A` is faithfully flat over `B`, a surjective

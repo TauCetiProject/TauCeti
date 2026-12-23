@@ -7,22 +7,24 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Corestrict
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Injective
+import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
 # The coordinate ring is injective over a normal subgroup
 
-Let `G = Spec H` be an affine group over a field `k`, let `N` be the closed subgroup cut out by a
-Hopf ideal `I`, and let `B = H^{co H/I}` be the algebra of functions on `G` invariant under right
-translation by `N`. Suppose that `G → Spec B` is an `N`-torsor in the following sense: `H` is
-faithfully flat over `B`, and the canonical map
+Let `G = Spec H` be an affine group over a commutative semisimple ring `k`, for example a field,
+let `N` be the closed subgroup cut out by a Hopf ideal `I`, and let `B = H^{co H/I}` be the algebra
+of functions on `G` invariant under right translation by `N`. Suppose that `G → Spec B` is an
+`N`-torsor in the following sense: `H` is faithfully flat over `B`, and the canonical map
 
 ```text
 H ⊗[B] H → H ⊗[k] (H ⧸ I),    a ⊗ b ↦ (a ⊗ 1) (id ⊗ π)(Δ b)
@@ -32,15 +34,13 @@ is injective, hence bijective. Then `H` is an injective comodule over `H ⧸ I`,
 representations from `G` to `N` preserves injective objects. Both conditions hold for every normal
 closed subgroup `N` of an affine group over a field, of finite type or not, reduced or not.
 
-The canonical map is the Galois map of the action of `N` on `G` by right translation, so the first
-statement is a case of `TauCeti.IsRelativeHopfModule.injective_of_bijective_galoisMap`. For the
-second, an injective representation `V` of `G` is a direct summand of `H ⊗ V`, which is a relative
-Hopf module over `H`.
+The canonical map is the Galois map of the action of `N` on `G` by right translation
+(`TauCeti.HopfIdeal.galoisMap_corestrict_eq_canonicalMap`), so the first statement is a case of
+`TauCeti.IsRelativeHopfModule.injective_of_bijective_galoisMap`. For the second, an injective
+representation `V` of `G` is a direct summand of `H ⊗ V`, which is a relative Hopf module over `H`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.galoisMap_corestrict_eq_canonicalMap`: the Galois map of the action of `N` on
-  `G` is the canonical map.
 * `TauCeti.HopfIdeal.injective_corestrict_of_isRelativeHopfModule`: if `G → Spec B` is an
   `N`-torsor, every relative Hopf module over `H` is injective over `H ⧸ I`.
 * `TauCeti.HopfIdeal.preservesInjectiveObjects_corestrict`: if `G → Spec B` is an `N`-torsor,
@@ -65,54 +65,18 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
-section Galois
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] (I : HopfIdeal R H)
-
-/-- The coaction of `H ⧸ I` on `H` by right translation is the coinvariant coaction of `I`. -/
-theorem corestrict_coact_eq_coinvariantCoaction (h : H) :
-    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    Comodule.coact (R := R) (C := H ⧸ I.toIdeal) h = I.coinvariantCoaction h := by
-  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  rw [coinvariantCoaction_apply]
-  simp only [← ComoduleAlgebra.coactAlgHom_apply, ComoduleAlgebra.corestrict_coactAlgHom,
-    ComoduleAlgebra.coactAlgHom_self, AlgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_toAlgHom,
-    Bialgebra.comulAlgHom_apply]
-
-/-- The coinvariants of the Hopf ideal `I` are coinvariant for the coaction of `H ⧸ I` on `H` by
-right translation. -/
-theorem algebraMap_mem_coinvariants_corestrict (b : I.coinvariants) :
-    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    algebraMap I.coinvariants H b ∈ ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H := by
-  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  exact ComoduleAlgebra.mem_coinvariants.2 <| (I.corestrict_coact_eq_coinvariantCoaction _).trans <|
-    (I.coinvariantCoaction_apply _).trans (mem_coinvariants_iff.1 b.property)
-
-/-- **The Galois map of a closed subgroup is the canonical map.** For the action of `N = V(I)` on
-`G = Spec H` by right translation, the Galois map `H ⊗[B] H → H ⊗[R] (H ⧸ I)` over the invariant
-functions `B` is the canonical map of `I`. -/
-theorem galoisMap_corestrict_eq_canonicalMap :
-    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-    ComoduleAlgebra.galoisMap I.coinvariants I.algebraMap_mem_coinvariants_corestrict =
-      I.canonicalMap := by
-  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  have hcoact (h : H) := (I.corestrict_coact_eq_coinvariantCoaction h).trans
-    (I.coinvariantCoaction_apply h)
-  exact Algebra.TensorProduct.ext' fun a b ↦ by
-    rw [ComoduleAlgebra.galoisMap_tmul, canonicalMap_tmul, hcoact]
-
-end Galois
-
 universe u v w
 
 section Torsor
 
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H] (I : HopfIdeal k H)
+variable {k : Type u} [CommRing k] [IsSemisimpleRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
+  (I : HopfIdeal k H)
 
-/-- **Relative Hopf modules are injective over a subgroup with an affine quotient.** Let `N` be the
-closed subgroup of `G = Spec H` cut out by `I`. If `H` is faithfully flat over the algebra `B` of
-functions invariant under right translation by `N`, and if the canonical map
-`H ⊗[B] H → H ⊗[k] (H ⧸ I)` is injective, then every relative Hopf module over `H` is injective as a
+/-- **Relative Hopf modules are injective over a subgroup with an affine quotient.** Let `k` be
+a commutative semisimple ring, for example a field, and let `N` be the closed subgroup of
+`G = Spec H` cut out by `I`. If `H` is faithfully flat over the algebra `B` of functions invariant
+under right translation by `N`, and if the canonical map `H ⊗[B] H → H ⊗[k] (H ⧸ I)` is injective,
+then every relative Hopf module over `H` is injective as a
 comodule over `H ⧸ I`. -/
 theorem injective_corestrict_of_isRelativeHopfModule
     (hflat : I.coinvariants.val.toRingHom.FaithfullyFlat)
@@ -135,10 +99,34 @@ theorem injective_corestrict_of_isRelativeHopfModule
 
 -- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
 attribute [local instance] Comodule.tensor in
-/-- **Restriction to a subgroup with an affine quotient preserves injectives.** Let `N` be the
-closed subgroup of `G = Spec H` cut out by `I`. If `H` is faithfully flat over the algebra `B` of
-functions invariant under right translation by `N`, and if the canonical map
-`H ⊗[B] H → H ⊗[k] (H ⧸ I)` is injective, then restriction of representations from `G` to `N`
+/-- **An injective representation is a direct summand of `H ⊗ V`.** An injective comodule `V` over
+`H` is a retract of `H ⊗ V` with the diagonal coaction, through the morphism `v ↦ 1 ⊗ v`. -/
+private noncomputable def retractTensor (V : ComoduleCat.{u, v, max v w} k H) [Injective V] :
+    Retract V (.of k H (H ⊗[k] V)) :=
+  let η : Comodule.Hom k H V (H ⊗[k] V) :=
+    { toLinearMap := TensorProduct.mk k H V 1
+      map_coact := LinearMap.ext fun v ↦ by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
+          Comodule.tensor_coact, Comodule.tensorCoact_tmul, ComoduleAlgebra.coact_one,
+          Algebra.TensorProduct.one_def]
+        induction Comodule.coact (R := k) (C := H) v with
+        | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
+        | tmul v h => simp }
+  let ι : V ⟶ .of k H (H ⊗[k] V) := ComoduleCat.ofHom (R := k) (C := H) η
+  have : Mono ι := by
+    have : FaithfulSMul k H :=
+      (faithfulSMul_iff_algebraMap_injective k H).2 (Bialgebra.algebraMap_injective H)
+    have : Module.Projective k V := Module.projective_of_isSemisimpleRing k V
+    exact ConcreteCategory.mono_of_injective ι (Module.Flat.tensorProduct_mk_injective k V H)
+  { i := ι, r := Injective.factorThru (𝟙 V) ι, retract := Injective.comp_factorThru _ _ }
+
+-- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
+attribute [local instance] Comodule.tensor in
+/-- **Restriction to a subgroup with an affine quotient preserves injectives.** Let `k` be a
+commutative semisimple ring, for example a field, and let `N` be the closed subgroup of `G = Spec H`
+cut out by `I`. If `H` is faithfully flat over the algebra `B` of functions invariant under right
+translation by `N`, and if the canonical map `H ⊗[B] H → H ⊗[k] (H ⧸ I)` is injective, then
+restriction of representations from `G` to `N`
 preserves injective objects. -/
 theorem preservesInjectiveObjects_corestrict
     (hflat : I.coinvariants.val.toRingHom.FaithfullyFlat)
@@ -148,25 +136,7 @@ theorem preservesInjectiveObjects_corestrict
   injective_obj {V} _ := by
     have : IsRelativeHopfModule k H H (H ⊗[k] V) := IsRelativeHopfModule.tensor k H H H V
     have := I.injective_corestrict_of_isRelativeHopfModule hflat hcan (H ⊗[k] V)
-    -- An injective `V` is a direct summand of `H ⊗ V` through `v ↦ 1 ⊗ v`.
-    let η : Comodule.Hom k H V (H ⊗[k] V) :=
-      { toLinearMap := TensorProduct.mk k H V 1
-        map_coact := LinearMap.ext fun v ↦ by
-          rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
-            Comodule.tensor_coact, Comodule.tensorCoact_tmul, ComoduleAlgebra.coact_one,
-            Algebra.TensorProduct.one_def]
-          induction Comodule.coact (R := k) (C := H) v with
-          | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-          | tmul v h => simp }
-    have hηv (v : V) : η v = 1 ⊗ₜ[k] v := TensorProduct.mk_apply 1 v
-    have hη : Function.Injective η := Function.LeftInverse.injective
-      (g := fun x ↦ TensorProduct.lid k V ((Coalgebra.counit (R := k) (A := H)).rTensor V x))
-      fun v ↦ by simp [hηv]
-    let ι : V ⟶ .of k H (H ⊗[k] V) := ComoduleCat.ofHom (R := k) (C := H) η
-    have : Mono ι := ConcreteCategory.mono_of_injective ι hη
-    let r : Retract V (.of k H (H ⊗[k] V)) :=
-      { i := ι, r := Injective.factorThru (𝟙 V) ι, retract := Injective.comp_factorThru _ _ }
-    exact (r.map _).injective
+    exact ((retractTensor.{u, v, w} V).map _).injective
 
 end Torsor
 

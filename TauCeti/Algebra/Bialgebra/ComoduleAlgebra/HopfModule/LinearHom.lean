@@ -84,6 +84,9 @@ variable {B : Type*} [CommSemiring B] [Algebra R B] [Algebra B A] [Module B N]
 
 /-- The coinvariants of the relative Hopf module `Hom_R(V, N)` are the linear maps that respect the
 coactions. -/
+-- The rule applies before the subterms are simplified, so that the general description of
+-- coinvariants does not unfold the coaction on `Hom_R(V, N)` first.
+@[simp↓]
 theorem mem_coinvariants_linearHom_iff [IsRelativeHopfModule R H A N]
     (hB : ∀ b : B, algebraMap B A b ∈ ComoduleAlgebra.coinvariants R H A) {q : V →ₗ[R] N} :
     letI := linearHom R H A N V

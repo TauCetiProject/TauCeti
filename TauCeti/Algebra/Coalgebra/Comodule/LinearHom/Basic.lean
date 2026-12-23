@@ -224,9 +224,9 @@ theorem Hom.linearHomPrecomp_toLinearMap (i : Hom R H M M') :
     (i.linearHomPrecomp (N := N)).toLinearMap = LinearMap.lcomp R N i.toLinearMap := by
   rw [Hom.linearHomPrecomp, transportHom_toLinearMap, ← LinearMap.comp_assoc,
     LinearEquiv.comp_toLinearMap_symm_eq, Hom.tensorMap_toLinearMap, Hom.id_toLinearMap,
-    toLinearMap_dualTensorHomEquiv, toLinearMap_dualTensorHomEquiv, Hom.dualMap_toLinearMap]
-  ext φ n m
-  simp
+    toLinearMap_dualTensorHomEquiv, toLinearMap_dualTensorHomEquiv, Hom.dualMap_toLinearMap,
+    ← LinearMap.rTensor_def]
+  exact dualTensorHom_comp_rTensor_dualMap i.toLinearMap
 
 /-- The precomposition morphism acts by ordinary composition. -/
 @[simp]
@@ -235,8 +235,9 @@ theorem Hom.linearHomPrecomp_apply (i : Hom R H M M') (q : M' →ₗ[R] N) :
   rw [← Hom.coe_toLinearMap, Hom.linearHomPrecomp_toLinearMap, LinearMap.lcomp_apply']
 
 /-- Precomposition with the identity is the identity on the linear Hom comodule. -/
--- Keep this untagged, as `Hom.linearHomPostcomp_id`: categorical simplification rewrites the inner
--- `Hom.id` before this identity can apply.
+-- The rule applies before the subterms are simplified: categorical simplification rewrites the
+-- inner `Hom.id`.
+@[simp↓]
 theorem Hom.linearHomPrecomp_id :
     (Hom.id R H M).linearHomPrecomp (N := N) = Hom.id R H (M →ₗ[R] N) := by
   ext q m
