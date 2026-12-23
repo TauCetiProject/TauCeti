@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Isotropic.Basic
-public import TauCeti.Analysis.PositiveDefinite.Wendland.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.PositiveDefinite.Function.Autocorrelation
 
@@ -25,16 +24,12 @@ product weights `w ⊗ w`, `w = (1, -2, 2, -2, 1)`, the quadratic form is
 `196 - 672 (1 - 1 / √2) < 0`. The classes `Φ_d` decrease in `d`, so the planar case excludes
 every `d ≥ 2`.
 
-For `a = 1` the function agrees on `[0, ∞)` with the truncated power `(1 - t)₊`,
-`TauCeti.wendlandTruncatedPower 1`.
-
 ## Main statements
 
 * `TauCeti.isPositiveDefiniteSub_triangular`: `x ↦ (1 - |x| / a)₊` is positive definite on `ℝ`.
 * `TauCeti.triangular_mem_isotropicClass_iff`: for `a > 0`, the triangular function lies in `Φ_d`
   exactly when `d ≤ 1`.
 * `TauCeti.triangular_mem_isotropicClass`: it lies in `Φ_1` and not in `Φ_2`.
-* `TauCeti.wendlandTruncatedPower_one_mem_isotropicClass_iff`: the same for `(1 - t)₊`.
 
 ## References
 
@@ -175,12 +170,5 @@ theorem triangular_mem_isotropicClass {a : ℝ} (ha : 0 < a) :
     (fun t ↦ max (1 - |t| / a) 0) ∈ isotropicClass 1 ∧
       (fun t ↦ max (1 - |t| / a) 0) ∉ isotropicClass 2 := by
   simp [triangular_mem_isotropicClass_iff ha]
-
-/-- The truncated power `t ↦ (1 - t)₊` of exponent `1` lies in `Φ_d` if and only if `d ≤ 1`. -/
-theorem wendlandTruncatedPower_one_mem_isotropicClass_iff {d : ℕ} :
-    wendlandTruncatedPower 1 ∈ isotropicClass d ↔ d ≤ 1 := by
-  rw [← triangular_mem_isotropicClass_iff one_pos]
-  refine mem_isotropicClass_congr fun t ht ↦ ?_
-  simp [wendlandTruncatedPower_def, abs_of_nonneg (mem_Ici.1 ht)]
 
 end TauCeti
