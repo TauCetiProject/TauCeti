@@ -55,7 +55,7 @@ variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
 
 /-- **Zhu's algebra** `A(V) = V / O(V)`: the quotient of the state space by the span of the circle
 products, with the product descended from Zhu's product `*`. -/
-@[expose] def ZhuAlgebra : Type _ :=
+def ZhuAlgebra : Type _ :=
   V ⧸ A.zhuCircleSpan
 
 namespace ZhuAlgebra
@@ -89,6 +89,11 @@ theorem mk_eq_mk_iff {u v : V} : mk A u = mk A v ↔ u - v ∈ A.zhuCircleSpan :
 @[simp]
 theorem mk_eq_zero_iff {u : V} : mk A u = 0 ↔ u ∈ A.zhuCircleSpan :=
   Submodule.Quotient.mk_eq_zero _
+
+/-- The circle product `u ∘ v` has class zero in Zhu's algebra. -/
+@[simp]
+theorem mk_zhuCircle (u v : V) : mk A (A.zhuCircle u v) = 0 :=
+  mk_eq_zero_iff.mpr (A.zhuCircle_mem_zhuCircleSpan u v)
 
 /-- The kernel of the quotient map is `O(V)`. -/
 @[simp]

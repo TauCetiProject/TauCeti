@@ -134,7 +134,7 @@ theorem grading_eq_eigenspace_L_zero (d : ℤ) :
 
 /-- A linear map sends every state into a submodule `p` once it sends every homogeneous state
 into `p`. -/
-theorem apply_mem_of_forall_mem_grading {W : Type*} [AddCommGroup W] [Module K W]
+theorem apply_mem_of_forall_mem_grading {W : Type*} [AddCommMonoid W] [Module K W]
     {p : Submodule K W} (f : V →ₗ[K] W)
     (h : ∀ d u, u ∈ A.grading d → f u ∈ p) (u : V) : f u ∈ p := by
   have hle : (⨆ d, A.grading d) ≤ p.comap f := iSup_le fun d u hu ↦ h d u hu
