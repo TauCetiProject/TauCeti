@@ -67,6 +67,7 @@ noncomputable def partner (h : ENat.card X ≤ 2) (x : Padded X) : Padded X :=
   ((Nat.card_eq_two_iff' x).mp (card_padded h)).choose
 
 /-- A position is never paired with itself. -/
+@[simp]
 theorem partner_ne (h : ENat.card X ≤ 2) (x : Padded X) : partner h x ≠ x :=
   ((Nat.card_eq_two_iff' x).mp (card_padded h)).choose_spec.1
 
@@ -76,7 +77,12 @@ theorem partner_eq_iff (h : ENat.card X ≤ 2) {x y : Padded X} : partner h x = 
     ((Nat.card_eq_two_iff' x).mp (card_padded h)).unique (partner_ne h x) hy⟩
 
 /-- Pairing the positions over one vertex gives an involution. -/
+@[simp]
 theorem partner_involutive (h : ENat.card X ≤ 2) : Function.Involutive (partner h) :=
   fun x => (partner_eq_iff h).mpr (partner_ne h x).symm
+
+@[simp]
+theorem partner_partner (h : ENat.card X ≤ 2) (x : Padded X) : partner h (partner h x) = x :=
+  partner_involutive h x
 
 end TauCeti.Incidence

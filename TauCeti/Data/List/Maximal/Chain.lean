@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.Chain
+public import TauCeti.Data.List.Chain
 import Mathlib.Data.Nat.Find
 
 /-!
@@ -25,8 +25,18 @@ namespace List
 variable {α : Type*} {R : α → α → Prop}
 
 /-- A nonempty chain that admits no one-step extension at either end. -/
-@[expose] def IsMaximalChain (R : α → α → Prop) (l : List α) : Prop :=
+def IsMaximalChain (R : α → α → Prop) (l : List α) : Prop :=
   l ≠ [] ∧ l.IsChain R ∧ (∀ a, ¬ (a :: l).IsChain R) ∧ (∀ a, ¬ (l ++ [a]).IsChain R)
+
+theorem isMaximalChain_iff {l : List α} : IsMaximalChain R l ↔
+    l ≠ [] ∧ l.IsChain R ∧ (∀ a, ¬ (a :: l).IsChain R) ∧ (∀ a, ¬ (l ++ [a]).IsChain R) :=
+  Iff.rfl
+
+theorem IsMaximalChain.isChain {l : List α} (h : IsMaximalChain R l) : l.IsChain R := h.2.1
+
+theorem IsChain.isMaximalChain {l : List α} (h : l.IsChain R) (hne : l ≠ [])
+    (hl : ∀ a, ¬ (a :: l).IsChain R) (hr : ∀ a, ¬ (l ++ [a]).IsChain R) :
+    IsMaximalChain R l := ⟨hne, h, hl, hr⟩
 
 /-- The last element of a maximal chain has no successor. -/
 theorem maximal_end {l : List α} {a : α} (h : IsMaximalChain R (l ++ [a])) :
@@ -56,23 +66,6 @@ private theorem exists_split (bound : ∃ n : ℕ, ∀ l : List α, l.IsChain R 
     simp only [List.length_append, List.length_cons, List.length_nil] at hm
     omega
 
-private theorem suffix_eq (succ : ∀ a b c, R a b → R a c → b = c)
-    {a : α} {l r : List α} (hl : (a :: l).IsChain R) (hr : (a :: r).IsChain R)
-    (el : ∀ b, ¬ (a :: l ++ [b]).IsChain R) (er : ∀ b, ¬ (a :: r ++ [b]).IsChain R) :
-    l = r := by
-  induction l generalizing a r with
-  | nil =>
-    cases r with
-    | nil => rfl
-    | cons b r => exact (el b (List.isChain_pair.mpr hr.rel)).elim
-  | cons b l ih =>
-    cases r with
-    | nil => exact (er b (List.isChain_pair.mpr hl.rel)).elim
-    | cons c r =>
-      obtain rfl := succ a b c hl.rel hr.rel
-      exact congrArg (b :: ·) (ih hl.tail hr.tail
-        (fun d hd => el d (.cons_cons hl.rel hd)) (fun d hd => er d (.cons_cons hr.rel hd)))
-
 private theorem split_right {a : α} {l r : List α} (h : IsMaximalChain R (l ++ a :: r)) :
     ∀ b, ¬ (a :: r ++ [b]).IsChain R := by
   intro b hb
@@ -100,11 +93,12 @@ theorem existsUnique_split (bound : ∃ n : ℕ, ∀ l : List α, l.IsChain R �
   obtain ⟨p, hp⟩ := exists_split bound a
   refine ⟨p, hp, fun q hq => Prod.ext ?_ ?_⟩
   · apply List.reverse_injective
-    exact suffix_eq (R := fun x y => R y x) pred
+    exact tail_eq_of_isChain_of_no_successor (R := fun x y => R y x) pred
       (List.isChain_split.mp (reverse_split hq).2.1).2
       (List.isChain_split.mp (reverse_split hp).2.1).2
       (split_right (reverse_split hq)) (split_right (reverse_split hp))
-  · exact suffix_eq succ (List.isChain_split.mp hq.2.1).2 (List.isChain_split.mp hp.2.1).2
+  · exact tail_eq_of_isChain_of_no_successor succ
+      (List.isChain_split.mp hq.2.1).2 (List.isChain_split.mp hp.2.1).2
       (split_right hq) (split_right hp)
 
 end List

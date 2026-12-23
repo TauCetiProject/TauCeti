@@ -29,6 +29,24 @@ namespace List
 
 variable {α : Type*} {R : α → α → Prop}
 
+/-- Terminal chains with the same first element have equal tails if successors are unique. -/
+theorem tail_eq_of_isChain_of_no_successor (succ : ∀ a b c, R a b → R a c → b = c)
+    {a : α} {l r : List α} (hl : (a :: l).IsChain R) (hr : (a :: r).IsChain R)
+    (el : ∀ b, ¬ (a :: l ++ [b]).IsChain R) (er : ∀ b, ¬ (a :: r ++ [b]).IsChain R) :
+    l = r := by
+  induction l generalizing a r with
+  | nil =>
+    cases r with
+    | nil => rfl
+    | cons b r => exact (el b (List.isChain_pair.mpr hr.rel)).elim
+  | cons b l ih =>
+    cases r with
+    | nil => exact (er b (List.isChain_pair.mpr hl.rel)).elim
+    | cons c r =>
+      obtain rfl := succ a b c hl.rel hr.rel
+      exact congrArg (b :: ·) (ih hl.tail hr.tail
+        (fun d hd => el d (.cons_cons hl.rel hd)) (fun d hd => er d (.cons_cons hr.rel hd)))
+
 /-- The chain relation holds on every pair occurring consecutively in the list. -/
 theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}
     (hl : l.IsChain R) (he : (a, b) ∈ l.consecutivePairs) : R a b := by
