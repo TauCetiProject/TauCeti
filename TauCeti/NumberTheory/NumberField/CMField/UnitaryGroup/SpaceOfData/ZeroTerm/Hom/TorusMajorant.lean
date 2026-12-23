@@ -121,10 +121,14 @@ private theorem exists_isCompact_forall_mem_of_mul_dyadicDiagonal_mem
         (dyadicDiagonal E (-fun i ↦ (x i : ℤ))).1 = 1 := by
       rw [← Prod.fst_mul, ← dyadicDiagonal_add, add_neg_cancel, dyadicDiagonal_zero, Prod.fst_one]
     simp only [F, AddEquiv.symm_apply_apply]
-    rw [Matrix.mul_assoc, Matrix.mul_assoc _ _ (Units.val (dyadicDiagonal E _).1), ← Units.val_mul,
-      h_inv, Units.val_one, Matrix.mul_one, ← Matrix.mul_assoc, Units.inv_mul,
-      ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul, Matrix.one_mul,
-      ← Matrix.prodHomeomorph_apply, Homeomorph.symm_apply_apply]
+    have h_inf : ((t.1⁻¹ : GL n' _) : Matrix n' n' _) *
+        ((t.1 : Matrix n' n' _) * M.map Prod.fst) = M.map Prod.fst := by
+      rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+    have h_fin : ((t.2⁻¹ : GL n' _) : Matrix n' n' _) *
+        ((t.2 : Matrix n' n' _) * M.map Prod.snd) = M.map Prod.snd := by
+      rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+    simp only [Matrix.mul_assoc, ← Units.val_mul, h_inv, Units.val_one, Matrix.mul_one]
+    rw [h_inf, h_fin, ← Matrix.prodHomeomorph_apply, Homeomorph.symm_apply_apply]
 
 omit [Fintype p] [DecidableEq p] in
 /-- The components of `(x_T h)⁻¹ ξ` are `h_∞⁻¹ x_∞⁻¹ ξ` and `h_f⁻¹ x_f⁻¹ ξ`. -/
@@ -206,19 +210,18 @@ private theorem enorm_apply_homSlice_pairWeilRep_dyadicDiagonal [IsEmpty n₀]
   have h_levi := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hθ₀
     (a * (normOneAutomorphicRestriction W.υ ^ Fintype.card p)⁻¹) b
     (dyadicDiagonal E fun i ↦ (x i : ℤ)) 1 h X f
-  rw [inv_mul_cancel_right] at h_levi
-  rw [h_levi, h_det, h_norm, pairWeilRep_of_isEmpty, dyadicDiagonal_snd, Units.val_one,
-    Matrix.mul_one, map_smul, map_smul, smul_smul, eNorm_smul]
+  rw [inv_mul_cancel_right, h_det, h_norm] at h_levi
+  simp only [h_levi, pairWeilRep_of_isEmpty, dyadicDiagonal_snd, Units.val_one,
+    Matrix.mul_one, map_smul, smul_smul, eNorm_smul]
   congr 1
   rw [← ofReal_norm]
   -- The characters are unitary.
   have h_char (u v : IdeleGroup (𝓞 E) E) :
       ‖((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card n') (u * v) : ℂ)‖ = 1 := by
     simp [_root_.mul_apply, norm_pow, norm_inv, W.isSplitting.norm_apply]
-  rw [norm_mul, norm_mul, norm_inv, h_char, norm_pairCharacter, inv_one, one_mul, mul_one,
-    norm_pow, Complex.norm_real, Real.norm_of_nonneg (by positivity), ← pow_mul,
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
-  congr 1
+  simp only [norm_mul, norm_inv, h_char, norm_pairCharacter, norm_pow, Complex.norm_real,
+    Real.norm_ofNat, inv_one, one_mul, mul_one, ← pow_mul]
+  rw [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
   ring
 
 include hθ h₄ h₇ in
@@ -366,9 +369,7 @@ theorem exists_lintegral_ne_top_enorm_apply_splitWeilRep_normalizedTorus_le
     have h_prod : (P.dyadicLevi fun i ↦ (x i : ℤ), h) =
         ((1, h) * (P.dyadicLevi fun i ↦ (x i : ℤ), 1) :
           adelicUnitaryGroup E s × adelicUnitaryGroup E s') := by simp
-    rw [h_prod, map_mul]
-    -- the product in the group of operators is composition
-    rfl
+    rw [h_prod, map_mul, mul_apply_eq_comp]
   have h_two : ‖((2 : ℂ) ^ (Fintype.card (InfinitePlace E) * Fintype.card n' * ∑ i, x i))⁻¹‖ₑ *
       2 ^ (Fintype.card (InfinitePlace E) * Fintype.card n' * ∑ i, x i) = 1 := by
     rw [eNorm_inv (by positivity), eNorm_pow, show ‖(2 : ℂ)‖ₑ = 2 by simp [← ofReal_norm]]
