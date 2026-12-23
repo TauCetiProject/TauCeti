@@ -100,7 +100,7 @@ def tensorPowerEquiv (n : ℕ) : cochain (R := R) S R n ≃ₗ[R] (⨂[R] _ : Fi
 
 /-- The tensor power equivalence is the indexed tensor equivalence followed by the right
 unitor. -/
-theorem tensorPowerEquiv_eq (n : ℕ) :
+theorem tensorPowerEquiv_def (n : ℕ) :
     tensorPowerEquiv (R := R) S n = (indexedTensorEquiv (R := R) S R n).trans
       (TensorProduct.rid R _) := by
   rw [tensorPowerEquiv]

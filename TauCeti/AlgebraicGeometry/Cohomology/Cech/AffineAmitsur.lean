@@ -89,7 +89,7 @@ theorem singletonGaCechAmitsurIso_hom_f (n : ℕ) :
     Iso.trans_inv, ← Category.assoc]
   congr 1
   ext x
-  simp [tensorPowerEquiv_eq]
+  simp [tensorPowerEquiv_def]
 
 /-- In degree `n`, the inverse comparison reads the tensor coordinates of a Čech cochain
 and then interprets them as an Amitsur cochain. -/
@@ -102,7 +102,7 @@ theorem singletonGaCechAmitsurIso_inv_f (n : ℕ) :
     Iso.trans_hom, Category.assoc]
   congr 1
   ext x
-  simp [tensorPowerEquiv_eq]
+  simp [tensorPowerEquiv_def]
 
 /-- For a faithfully flat affine cover, the singleton Čech complex of the additive
 structure sheaf is exact in every positive degree. -/
