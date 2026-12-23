@@ -51,7 +51,6 @@ and in weight one the combination is `Re Li₁ = -log |1 - z|`.
 
 ## Main results
 
-* `TauCeti.Polylog.polylogBranch_zero_re`: on every branch, `Re Log z = log |z|`.
 * `TauCeti.Polylog.singleValued_proj_eq_polylogBranch`: branch independence on the universal cover,
   `Lₙ(proj p) = πₙ(∑_{k < n} cₖ Li_{n - k}^[p] log^k |proj p|)` for every point `p`.
 * `TauCeti.Polylog.singleValued_eq_of_isAnalyticContinuationAlong`: branch independence along
@@ -72,32 +71,6 @@ public section
 namespace TauCeti.Polylog
 
 open Filter Finset Set ThricePuncturedSphere Topology unitInterval
-
-/-- On every branch of the polylogarithm tower, the real part of the continued logarithm is
-`log |z|`: the branches of `Log` differ only by multiples of `2πi`. -/
-@[simp]
-theorem polylogBranch_zero_re (N : ℕ) (p : UniversalCover basePt) :
-    (polylogBranch N p 0).re = Real.log ‖(p.proj : ℂ)‖ := by
-  rw [← exp_polylogBranch_zero N p, Complex.norm_exp, Real.log_exp]
-
-/-- Zagier's parity projection `πₙ`: the real part in odd weight, the imaginary part in even
-weight. -/
-private def parityProj (n : ℕ) (w : ℂ) : ℝ :=
-  if Odd n then w.re else w.im
-
-private theorem parityProj_add (n : ℕ) (v w : ℂ) :
-    parityProj n (v + w) = parityProj n v + parityProj n w := by
-  unfold parityProj
-  split_ifs <;> simp
-
-private theorem continuous_parityProj (n : ℕ) : Continuous (parityProj n) := by
-  unfold parityProj
-  split_ifs <;> fun_prop
-
-private theorem singleValued_eq_parityProj (n : ℕ) (z : ℂ) :
-    singleValued n z = parityProj n (∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
-      polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k) := by
-  rw [singleValued_def, parityProj]
 
 /-- Zagier's Bernoulli combination `∑_{k < n} cₖ Li_{n - k}^[p] log^k |proj p|`, formed from the
 branch values of the tower at a point `p` of the universal cover. -/
@@ -133,7 +106,7 @@ private theorem parityProj_branchSum_periph1_smul (n : ℕ) (p : UniversalCover 
     ring
   have hdefect := ite_odd_re_im_sum_bernoulliCoeff_mul_pow_div_factorial_eq_zero n L
   dsimp only at hdefect
-  rw [key, parityProj_add, add_eq_left]
+  rw [key, parityProj_add, add_eq_left, parityProj_def]
   exact hdefect
 
 /-- The projected combination is invariant under the whole fundamental group, which `periph0` and
@@ -178,10 +151,11 @@ private theorem parityProj_branchSum_of_one_sub_mem_slitPlane (n : ℕ)
   conv_lhs => rw [← hg, parityProj_branchSum_smul]
   rw [singleValued_eq_parityProj]
   congr 1
+  rw [branchSum, bernoulliSum_def]
   refine sum_congr rfl fun k hk ↦ ?_
   have hk := mem_range.mp hk
-  rw [polylogBranch_eq_polylog_of_one_sub_mem_slitPlane n γ (fun t ↦ (hJ.somePath_mem t).2)
-    (by simp only; omega), Nat.cast_sub hk.le]
+  rw [polylogBranch_eq_polylog_of_one_sub_mem_slitPlane n γ
+    (fun t ↦ by simpa [γ] using (hJ.somePath_mem t).2) (by simp only; omega), Nat.cast_sub hk.le]
 
 /-- `Lₙ` is continuous at every point `z ≠ 0, 1` from the closed lower half-plane, since every
 principal `Liⱼ` is. -/
@@ -190,9 +164,9 @@ private theorem continuousWithinAt_singleValued_im_nonpos (n : ℕ) {z : ℂ} (h
   have hlog : ContinuousAt (fun w : ℂ ↦ (Real.log ‖w‖ : ℂ)) z :=
     Complex.continuous_ofReal.continuousAt.comp
       ((Real.continuousAt_log (norm_ne_zero_iff.mpr hz0)).comp continuous_norm.continuousAt)
-  have hsum : ContinuousWithinAt (fun w ↦ ∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
-      polylog ((n : ℤ) - k) w * (Real.log ‖w‖ : ℂ) ^ k) {w : ℂ | w.im ≤ 0} z :=
-    tendsto_finsetSum _ fun k _ ↦
+  have hsum : ContinuousWithinAt (bernoulliSum n) {w : ℂ | w.im ≤ 0} z := by
+    rw [funext (bernoulliSum_def n)]
+    exact tendsto_finsetSum _ fun k _ ↦
       (continuousWithinAt_const.mul (continuousWithinAt_polylog_im_nonpos _ (Or.inl hz1))).mul
         (hlog.continuousWithinAt.pow k)
   rw [funext (singleValued_eq_parityProj n)]
@@ -246,8 +220,8 @@ theorem singleValued_proj_eq_polylogBranch (n : ℕ) (p : UniversalCover basePt)
     singleValued n p.proj =
       let w : ℂ := ∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
         polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩ * (Real.log ‖(p.proj : ℂ)‖ : ℂ) ^ k
-      if Odd n then w.re else w.im :=
-  (parityProj_branchSum n p).symm
+      if Odd n then w.re else w.im := by
+  rw [← parityProj_branchSum, parityProj_def, branchSum]
 
 /-- **Branch independence of `Lₙ` along paths.** For every path `c` in `ℂ ∖ {0, 1}` from `1 / 2`
 and every analytic continuation `f` of the tower `polylogTower n = (Log, Li₁, …, Liₙ)` along `c`,
@@ -265,7 +239,8 @@ theorem singleValued_eq_of_isAnalyticContinuationAlong (n : ℕ)
       continuous_toFun := (continuousOn_univ.mp hf.continuousOn).subtype_mk _
       source' := Subtype.ext (hc0.trans coe_basePt.symm)
       target' := rfl }
-  have hval := polylogBranch_eq_of_isAnalyticContinuationAlong n (γ := γ) hf h0
+  have hγ : (fun t ↦ (γ t : ℂ)) = c := by ext t; simp [γ]
+  have hval := polylogBranch_eq_of_isAnalyticContinuationAlong n (γ := γ) (by rwa [hγ]) h0
   rw [← hval]
   exact singleValued_proj_eq_polylogBranch n ⟨⟨c 1, hcX 1⟩, Path.Homotopic.Quotient.mk γ⟩
 

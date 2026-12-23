@@ -69,6 +69,9 @@ zero the sum is empty.
 
 * `TauCeti.Polylog.singleValued`: Zagier's single-valued polylogarithm `Lₙ : ℂ → ℝ`.
 * `TauCeti.Polylog.singleValuedSphere`: its extension to `OnePoint ℂ` by `Lₙ(∞) = 0`.
+* `TauCeti.Polylog.parityProj`, `TauCeti.Polylog.bernoulliSum`: the parity projection `πₙ` and the
+  Bernoulli sum, with `Lₙ = πₙ ∘ (∑_{k < n} cₖ Li_{n - k} log^k |·|)`
+  (`TauCeti.Polylog.singleValued_eq_parityProj`).
 
 ## Main results
 
@@ -129,6 +132,43 @@ theorem singleValued_def (n : ℕ) (z : ℂ) :
       let w : ℂ := ∑ k ∈ range n,
         (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
       if Odd n then w.re else w.im :=
+  (rfl)
+
+/-- Zagier's parity projection `πₙ : ℂ → ℝ`: the real part in odd weight `n`, the imaginary part
+in even weight `n`. -/
+def parityProj (n : ℕ) (w : ℂ) : ℝ :=
+  if Odd n then w.re else w.im
+
+/-- Unfolding the parity projection. -/
+theorem parityProj_def (n : ℕ) (w : ℂ) : parityProj n w = if Odd n then w.re else w.im :=
+  (rfl)
+
+/-- The parity projection is additive. -/
+theorem parityProj_add (n : ℕ) (v w : ℂ) :
+    parityProj n (v + w) = parityProj n v + parityProj n w := by
+  rw [parityProj_def, parityProj_def, parityProj_def]
+  split_ifs <;> simp
+
+/-- The parity projection is continuous. -/
+@[fun_prop]
+theorem continuous_parityProj (n : ℕ) : Continuous (parityProj n) := by
+  unfold parityProj
+  split_ifs <;> fun_prop
+
+/-- The complex Bernoulli sum `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|` of the principal
+polylogarithms, whose parity projection is `Lₙ(z)` (`singleValued_eq_parityProj`). -/
+noncomputable def bernoulliSum (n : ℕ) (z : ℂ) : ℂ :=
+  ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
+
+/-- Unfolding the Bernoulli sum. -/
+theorem bernoulliSum_def (n : ℕ) (z : ℂ) :
+    bernoulliSum n z =
+      ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k :=
+  (rfl)
+
+/-- `Lₙ(z)` is the parity projection `πₙ` of the Bernoulli sum. -/
+theorem singleValued_eq_parityProj (n : ℕ) (z : ℂ) :
+    singleValued n z = parityProj n (bernoulliSum n z) :=
   (rfl)
 
 /-- In odd weight, `Lₙ(z)` is the real part of the Bernoulli sum. -/
@@ -272,15 +312,6 @@ theorem singleValued_two_eq_blochWigner (z : ℂ) : singleValued 2 z = blochWign
 
 /-! ### Conjugation, inversion and distribution -/
 
-/-- The complex Bernoulli sum `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|` whose parity projection is
-`Lₙ(z)`. -/
-private noncomputable def bernoulliSum (n : ℕ) (z : ℂ) : ℂ :=
-  ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
-
-private theorem singleValued_eq_bernoulliSum (n : ℕ) (z : ℂ) :
-    singleValued n z = if Odd n then (bernoulliSum n z).re else (bernoulliSum n z).im :=
-  (rfl)
-
 /-- **Conjugation parity**: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z ∈ ℂ` and every weight
 `n`, including the cut `(1, ∞)`. -/
 @[simp]
@@ -291,7 +322,8 @@ theorem singleValued_conj (n : ℕ) (z : ℂ) :
   · have hS : bernoulliSum n (conj z) = conj (bernoulliSum n z) := by
       simp only [bernoulliSum, map_sum, map_mul, map_pow, Complex.conj_ofReal, map_ratCast,
         Complex.norm_conj, polylog_conj _ (Or.inr hz)]
-    rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum, hS]
+    rw [singleValued_eq_parityProj, singleValued_eq_parityProj, hS, parityProj_def,
+      parityProj_def]
     obtain _ | n := n
     · simp [bernoulliSum]
     rcases Nat.even_or_odd n with hn | hn
@@ -333,7 +365,7 @@ private theorem singleValued_add_neg_one_pow_mul_inv_of_not_mem {n : ℕ} (hn : 
   dsimp only at hv
   rw [← key] at hv
   have hreal : (-1 : ℂ) ^ n = (((-1 : ℝ) ^ n : ℝ) : ℂ) := by norm_num
-  rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum]
+  rw [singleValued_eq_parityProj, singleValued_eq_parityProj, parityProj_def, parityProj_def]
   rw [hreal] at hv
   split_ifs at hv ⊢
   · rwa [Complex.add_re, Complex.re_ofReal_mul] at hv
@@ -429,7 +461,7 @@ theorem singleValued_distribution_of_isPrimitiveRoot {n : ℕ} (hn : n ≠ 1) {m
         mul_sum, sum_mul]
       refine sum_congr rfl fun j _ ↦ ?_
       ring
-  simp only [singleValued_eq_bernoulliSum, key]
+  simp only [singleValued_eq_parityProj, parityProj_def, key]
   split_ifs
   · rw [Complex.re_ofReal_mul, Complex.re_sum]
   · rw [Complex.im_ofReal_mul, Complex.im_sum]
