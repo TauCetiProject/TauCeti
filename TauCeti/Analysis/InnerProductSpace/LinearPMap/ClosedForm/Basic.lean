@@ -39,7 +39,10 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   Lax--Milgram solution operator `S_α` (`InnerProductSpace.formSolutionOperator`) inverts `A + α I`
   on `H`, placing `-α` in the resolvent set of `A` with `A.resolvent (-α) = -S_α` and making `A`
   closed (even without completeness of `H`), densely defined (when `H` is complete), and of compact
-  resolvent whenever `j` is a compact operator (all without assuming `q` is Hermitian);
+  resolvent whenever `j` is a compact operator (all without assuming `q` is Hermitian); the
+  inversion and resolvent statements hold more generally for any scalar shift `z : 𝕜` whose form
+  `q + ⟪z • j ·, j ·⟫_𝕜` (`ContinuousLinearMap.scalarShiftedForm`) has invertible Fréchet--Riesz
+  operator, placing `-z` in the resolvent set of `A`;
 * when `q` is Hermitian (`∀ u v, q u v = star (q v u)`), `A` is symmetric and `A + α I` is
   surjective, so the real-shift self-adjointness criterion
   (`LinearPMap.IsFormalAdjoint.isSelfAdjoint_of_surjective_add_smul`) makes `A` self-adjoint, and
@@ -62,17 +65,33 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.ker_closedFormOperator_eq_bot_of_coercive`: symmetry and maximal-symmetry
   uniqueness for Hermitian forms, semibounded lower bounds and nonnegativity, and injectivity for
   forms without nonzero isotropic vectors, such as coercive forms.
+* `ContinuousLinearMap.scalarShiftedForm`: the shift `q + ⟪z • j ·, j ·⟫_𝕜` by a scalar `z : 𝕜`,
+  with `ContinuousLinearMap.scalarShiftedForm_zero`,
+  `ContinuousLinearMap.scalarShiftedForm_scalarShiftedForm`,
+  `ContinuousLinearMap.closedFormDomain_scalarShiftedForm`, and
+  `ContinuousLinearMap.closedFormOperator_scalarShiftedForm` (the shifted form represents `A + z`).
 * `ContinuousLinearMap.shiftedForm`: the shifted sesquilinear form `q + α ⟪j ·, j ·⟫_𝕜`, with
   `ContinuousLinearMap.shiftedForm_zero`, `ContinuousLinearMap.shiftedForm_shiftedForm`,
   `ContinuousLinearMap.shiftedForm_sub_shiftedForm`,
   `ContinuousLinearMap.mul_norm_sq_le_re_shiftedForm_self`,
   `ContinuousLinearMap.shiftedForm_eq_star`,
   `ContinuousLinearMap.closedFormDomain_shiftedForm`, and
-  `ContinuousLinearMap.closedFormOperator_shiftedForm`.
+  `ContinuousLinearMap.closedFormOperator_shiftedForm`; it is the real case of
+  `ContinuousLinearMap.scalarShiftedForm` (`ContinuousLinearMap.scalarShiftedForm_ofReal`).
 * `ContinuousLinearMap.closedFormOperator_smul_id_smul_innerSL`: along `j = a • id`, the scalar
   form `b ⟪·, ·⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm`: shifted coercivity gives
   invertibility of the Fréchet--Riesz operator of `shiftedForm j q α` for all `α ≥ ω`.
+* `ContinuousLinearMap.range_formSolutionOperator_scalarShiftedForm`,
+  `ContinuousLinearMap.formSolutionOperator_scalarShiftedForm_mem_domain`,
+  `ContinuousLinearMap.closedFormOperator_formSolutionOperator_scalarShiftedForm`,
+  `ContinuousLinearMap.formSolutionOperator_scalarShiftedForm_apply_add_smul`,
+  `ContinuousLinearMap.isResolventAt_closedFormOperator_neg`,
+  `ContinuousLinearMap.neg_mem_continuousResolventSet_closedFormOperator`,
+  `ContinuousLinearMap.resolvent_closedFormOperator_neg`, and
+  `ContinuousLinearMap.norm_resolvent_closedFormOperator_neg_le`: range, domain/action/left-inverse
+  normal forms, and resolvent of `closedFormOperator` at `-z` for any scalar shift `z : 𝕜` whose
+  shifted form `scalarShiftedForm j q z` has invertible Fréchet--Riesz operator.
 * `ContinuousLinearMap.range_formSolutionOperator_shiftedForm`,
   `ContinuousLinearMap.formSolutionOperator_shiftedForm_mem_domain`,
   `ContinuousLinearMap.closedFormOperator_formSolutionOperator_shiftedForm`,
@@ -84,8 +103,9 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.isClosed_closedFormOperator`,
   `ContinuousLinearMap.dense_domain_closedFormOperator`, and
   `ContinuousLinearMap.hasCompactResolvent_closedFormOperator`: range, domain/action/left-inverse
-  normal forms, resolvent, closedness, density, and compact resolvent of `closedFormOperator` for
-  any invertible real shift without assuming `q` is Hermitian.
+  normal forms (the real cases of the scalar-shift lemmas), resolvent, closedness, density, and
+  compact resolvent of `closedFormOperator` for any invertible real shift without assuming `q` is
+  Hermitian.
 * `ContinuousLinearMap.isSelfAdjoint_closedFormOperator` and
   `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`: self-adjointness and unique
   operator representation for Hermitian closed forms.
@@ -336,6 +356,78 @@ theorem ker_closedFormOperator_eq_bot_of_coercive (j : V →L[𝕜] H) (hj : Fun
 
 end Coercive
 
+/-! ### Scalar shift of a sesquilinear form -/
+
+section ScalarShiftedForm
+
+variable {𝕜 V H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- The shift `q_z(u, v) = q u v + ⟪z • j u, j v⟫_𝕜` of a sesquilinear form `q` by a scalar
+`z : 𝕜`. When `j` is injective with dense range, it is the form of `A + z` for the operator `A`
+represented by `q` (`closedFormOperator_scalarShiftedForm`). At real `z` it is `shiftedForm`
+(`scalarShiftedForm_ofReal`). -/
+def scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) :
+    V →L⋆[𝕜] V →L[𝕜] 𝕜 :=
+  q + (innerSL 𝕜).bilinearComp (z • j) j
+
+/-- Pointwise evaluation of `scalarShiftedForm`. -/
+@[simp]
+theorem scalarShiftedForm_apply (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) (u v : V) :
+    scalarShiftedForm j q z u v = q u v + ⟪z • j u, j v⟫_𝕜 := by
+  simp only [scalarShiftedForm, add_apply, bilinearComp_apply, smul_apply, innerSL_apply_apply]
+
+/-- Shifting `q` by `0` leaves `q` unchanged. -/
+@[simp]
+theorem scalarShiftedForm_zero (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) :
+    scalarShiftedForm j q 0 = q := by
+  ext u v
+  simp
+
+/-- Successive scalar shifts of `q` add their shift parameters. -/
+@[simp]
+theorem scalarShiftedForm_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z w : 𝕜) :
+    scalarShiftedForm j (scalarShiftedForm j q z) w = scalarShiftedForm j q (z + w) := by
+  ext u v
+  simp [add_smul, inner_add_left, add_assoc]
+
+end ScalarShiftedForm
+
+section ScalarShiftedOperator
+
+variable {𝕜 V H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- Shifting `q` by a scalar multiple of `⟪j ·, j ·⟫_𝕜` leaves `closedFormDomain` unchanged. -/
+@[simp]
+theorem closedFormDomain_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) :
+    closedFormDomain j (scalarShiftedForm j q z) = closedFormDomain j q := by
+  ext x
+  simp only [mem_closedFormDomain_iff, scalarShiftedForm_apply]
+  refine exists_congr fun u => and_congr_right fun _ => ⟨?_, ?_⟩
+  · rintro ⟨h, hh⟩
+    exact ⟨h - z • j u, fun v => by rw [inner_sub_left, ← hh v, add_sub_cancel_right]⟩
+  · rintro ⟨h, hh⟩
+    exact ⟨h + z • j u, fun v => by rw [inner_add_left, hh v]⟩
+
+/-- **The operator of a scalar shift.** Shifting `q` by `z` shifts the operator `A` represented
+by `q` to `A + z`, that is, `LinearPMap.subScalar A (-z)`. -/
+theorem closedFormOperator_scalarShiftedForm (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) :
+    closedFormOperator j hj hdense (scalarShiftedForm j q z) =
+      LinearPMap.subScalar (closedFormOperator j hj hdense q) (-z) := by
+  refine LinearPMap.ext (by simp) fun x hx₁ hx₂ => ?_
+  rw [LinearPMap.subScalar_apply]
+  have hx₀ : x ∈ (closedFormOperator j hj hdense q).domain :=
+    LinearPMap.subScalar_domain (closedFormOperator j hj hdense q) (-z) ▸ hx₂
+  obtain ⟨u, hu, _⟩ := (mem_domain_closedFormOperator_iff j hj hdense q).mp hx₀
+  refine closedFormOperator_apply_eq j hj hdense (scalarShiftedForm j q z) (u := u) hu
+    fun v => ?_
+  rw [scalarShiftedForm_apply, _root_.neg_smul, sub_neg_eq_add, inner_add_left,
+    inner_closedFormOperator j hj hdense q (x := ⟨x, hx₀⟩) hu v, hu]
+
+end ScalarShiftedOperator
+
 /-! ### Shifted sesquilinear form -/
 
 section ShiftedForm
@@ -353,19 +445,24 @@ theorem shiftedForm_apply (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜]
     shiftedForm j q α u v = q u v + (α : 𝕜) * ⟪j u, j v⟫_𝕜 :=
   (rfl)
 
+/-- At a real scalar, `scalarShiftedForm` is the real shift `shiftedForm`. -/
+@[simp]
+theorem scalarShiftedForm_ofReal (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α : ℝ) :
+    scalarShiftedForm j q (α : 𝕜) = shiftedForm j q α := by
+  ext u v
+  rw [scalarShiftedForm_apply, shiftedForm_apply, inner_smul_left, RCLike.conj_ofReal]
+
 /-- Shifting `q` by `0` leaves `q` unchanged. -/
 @[simp]
 theorem shiftedForm_zero (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) :
     shiftedForm j q 0 = q := by
-  ext u v
-  simp
+  rw [← scalarShiftedForm_ofReal, RCLike.ofReal_zero, scalarShiftedForm_zero]
 
 /-- Iterated scalar shifts of `q` add their shift parameters. -/
 @[simp]
 theorem shiftedForm_shiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α β : ℝ) :
     shiftedForm j (shiftedForm j q α) β = shiftedForm j q (α + β) := by
-  ext u v
-  simp [add_mul, add_assoc]
+  simp only [← scalarShiftedForm_ofReal, scalarShiftedForm_scalarShiftedForm, RCLike.ofReal_add]
 
 /-- **Comparison of two shifts.** The shifts by `α` and `β` differ by `(α - β) ⟪j ·, j ·⟫_𝕜`. -/
 theorem shiftedForm_sub_shiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α β : ℝ) :
@@ -409,16 +506,7 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpac
 @[simp]
 theorem closedFormDomain_shiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α : ℝ) :
     closedFormDomain j (shiftedForm j q α) = closedFormDomain j q := by
-  ext x
-  simp only [mem_closedFormDomain_iff, shiftedForm_apply]
-  refine exists_congr fun u => and_congr_right fun _ => ⟨?_, ?_⟩
-  · rintro ⟨h, hh⟩
-    refine ⟨h - (α : 𝕜) • j u, fun v => ?_⟩
-    rw [inner_sub_left, inner_smul_left, RCLike.conj_ofReal, ← hh v]
-    ring
-  · rintro ⟨h, hh⟩
-    refine ⟨h + (α : 𝕜) • j u, fun v => ?_⟩
-    rw [inner_add_left, inner_smul_left, RCLike.conj_ofReal, hh v]
+  rw [← scalarShiftedForm_ofReal, closedFormDomain_scalarShiftedForm]
 
 /-- Shifting `q` by `α` shifts `closedFormOperator` by `+(α : 𝕜) • I`, i.e.
 `LinearPMap.subScalar _ (-(α : 𝕜))`. -/
@@ -426,15 +514,7 @@ theorem closedFormOperator_shiftedForm (j : V →L[𝕜] H) (hj : Function.Injec
     (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α : ℝ) :
     closedFormOperator j hj hdense (shiftedForm j q α) =
       LinearPMap.subScalar (closedFormOperator j hj hdense q) (-(α : 𝕜)) := by
-  refine LinearPMap.ext (by simp) fun x hx₁ hx₂ => ?_
-  rw [LinearPMap.subScalar_apply]
-  have hx₀ : x ∈ (closedFormOperator j hj hdense q).domain :=
-    LinearPMap.subScalar_domain (closedFormOperator j hj hdense q) (-(α : 𝕜)) ▸ hx₂
-  have ⟨u, hu, _⟩ := hx₀
-  refine closedFormOperator_apply_eq j hj hdense (shiftedForm j q α) (u := u) hu fun v => ?_
-  rw [shiftedForm_apply, _root_.neg_smul, sub_neg_eq_add, inner_add_left,
-    inner_closedFormOperator j hj hdense q (x := ⟨x, hx₀⟩) hu v,
-    inner_smul_left, RCLike.conj_ofReal, hu]
+  rw [← scalarShiftedForm_ofReal, closedFormOperator_scalarShiftedForm]
 
 end ShiftedOperator
 
@@ -500,17 +580,130 @@ theorem isUnit_continuousLinearMapOfBilin_shiftedForm (j : V →L[𝕜] H)
   InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive _ hc
     (mul_norm_sq_le_re_shiftedForm_self j hα hcoercive)
 
-private theorem apply_formSolutionMap_shiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
-    {α : ℝ} (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α)))
+private theorem apply_formSolutionMap_scalarShiftedForm (j : V →L[𝕜] H)
+    (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)))
     (h : H) (v : V) :
-    q (InnerProductSpace.formSolutionMap (shiftedForm j q α) hunit j h) v =
-      ⟪h - (α : 𝕜) • InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j h,
+    q (InnerProductSpace.formSolutionMap (scalarShiftedForm j q z) hunit j h) v =
+      ⟪h - z • InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j h,
         j v⟫_𝕜 := by
-  have hsol := InnerProductSpace.apply_formSolutionMap (shiftedForm j q α) hunit j h v
-  rw [shiftedForm_apply] at hsol
-  rw [InnerProductSpace.formSolutionOperator_apply, inner_sub_left, inner_smul_left,
-    RCLike.conj_ofReal, ← hsol]
-  ring
+  have hsol := InnerProductSpace.apply_formSolutionMap (scalarShiftedForm j q z) hunit j h v
+  rw [scalarShiftedForm_apply] at hsol
+  rw [InnerProductSpace.formSolutionOperator_apply, inner_sub_left, ← hsol, add_sub_cancel_right]
+
+/-- The range of the `H`-forcing solution operator of `scalarShiftedForm j q z` is
+`closedFormDomain j q`. -/
+@[simp]
+theorem range_formSolutionOperator_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z))) :
+    LinearMap.range
+      (InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j : H →ₗ[𝕜] H) =
+      closedFormDomain j q := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨h, rfl⟩
+    exact ⟨_, (InnerProductSpace.formSolutionOperator_apply _ hunit j h).symm, _,
+      apply_formSolutionMap_scalarShiftedForm j q hunit h⟩
+  · rintro x ⟨u, rfl, h₀, hu⟩
+    refine ⟨h₀ + z • j u, ?_⟩
+    have hsol : u = InnerProductSpace.formSolutionMap (scalarShiftedForm j q z) hunit j
+        (h₀ + z • j u) :=
+      InnerProductSpace.eq_formSolutionMap (scalarShiftedForm j q z) hunit j fun v => by
+        rw [scalarShiftedForm_apply, hu v, inner_add_left]
+    simp only [coe_coe, InnerProductSpace.formSolutionOperator_apply, ← hsol]
+
+/-- The `H`-forcing solution operator of `scalarShiftedForm j q z` maps `H` into the domain of
+`closedFormOperator`. -/
+theorem formSolutionOperator_scalarShiftedForm_mem_domain (j : V →L[𝕜] H)
+    (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)))
+    (h : H) :
+    InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j h ∈
+      (closedFormOperator j hj hdense q).domain := by
+  rw [domain_closedFormOperator, ← range_formSolutionOperator_scalarShiftedForm j q hunit]
+  exact LinearMap.mem_range_self _ h
+
+/-- Action of `closedFormOperator` on an element in the image of the `H`-forcing solution operator
+of `scalarShiftedForm j q z`. -/
+@[simp]
+theorem closedFormOperator_formSolutionOperator_scalarShiftedForm (j : V →L[𝕜] H)
+    (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)))
+    (h : H)
+    (hx : InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j h ∈
+      (closedFormOperator j hj hdense q).domain) :
+    closedFormOperator j hj hdense q
+      ⟨InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j h, hx⟩ =
+      h - z • InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j h :=
+  closedFormOperator_apply_eq j hj hdense q
+    (InnerProductSpace.formSolutionOperator_apply (scalarShiftedForm j q z) hunit j h).symm
+    (apply_formSolutionMap_scalarShiftedForm j q hunit h)
+
+/-- The `H`-forcing solution operator of `scalarShiftedForm j q z` left-inverts `A + z` on the
+domain of `closedFormOperator`. -/
+@[simp]
+theorem formSolutionOperator_scalarShiftedForm_apply_add_smul (j : V →L[𝕜] H)
+    (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)))
+    (x : (closedFormOperator j hj hdense q).domain) :
+    InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j
+      (closedFormOperator j hj hdense q x + z • (x : H)) = x := by
+  obtain ⟨u, hx, _⟩ := x.property
+  have hsol : u = InnerProductSpace.formSolutionMap (scalarShiftedForm j q z) hunit j
+      (closedFormOperator j hj hdense q x + z • (x : H)) := by
+    refine InnerProductSpace.eq_formSolutionMap (scalarShiftedForm j q z) hunit j fun v => ?_
+    rw [scalarShiftedForm_apply, ← inner_closedFormOperator j hj hdense q hx v, inner_add_left,
+      ← hx]
+  rw [InnerProductSpace.formSolutionOperator_apply, ← hsol, hx]
+
+/-- **Resolvent identity at `-z`.** Minus the `H`-forcing solution operator of
+`scalarShiftedForm j q z` is the resolvent of `closedFormOperator` at `-z`, without assuming `q` is
+Hermitian or `H` is complete. -/
+theorem isResolventAt_closedFormOperator_neg (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z))) :
+    LinearPMap.IsResolventAt (closedFormOperator j hj hdense q) (-z)
+      (-InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j) := by
+  refine LinearPMap.isResolventAt_iff_surjective_and_apply_smul_sub.mpr ⟨?_, fun x => ?_⟩
+  · refine ((closedFormOperator j hj hdense q).surjective_neg_smul_sub_iff_surjective_add_smul
+      z).mpr fun y => ?_
+    exact ⟨⟨_, formSolutionOperator_scalarShiftedForm_mem_domain j hj hdense q hunit y⟩, by simp⟩
+  · have hshift :
+        (-z) • (x : H) - closedFormOperator j hj hdense q x =
+          -(closedFormOperator j hj hdense q x + z • (x : H)) := by
+      rw [_root_.neg_smul]
+      abel
+    rw [hshift, _root_.neg_apply, map_neg, neg_neg,
+      formSolutionOperator_scalarShiftedForm_apply_add_smul]
+
+/-- Whenever `scalarShiftedForm j q z` has invertible Fréchet--Riesz operator, `-z` lies in the
+resolvent set of `closedFormOperator`. -/
+theorem neg_mem_continuousResolventSet_closedFormOperator (j : V →L[𝕜] H)
+    (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z))) :
+    -z ∈ (closedFormOperator j hj hdense q).continuousResolventSet :=
+  (isResolventAt_closedFormOperator_neg j hj hdense q hunit).mem_continuousResolventSet
+
+/-- Formula for the resolvent of `closedFormOperator` at `-z`. -/
+theorem resolvent_closedFormOperator_neg (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z))) :
+    (closedFormOperator j hj hdense q).resolvent (-z) =
+      -InnerProductSpace.formSolutionOperator (scalarShiftedForm j q z) hunit j :=
+  LinearPMap.resolvent_eq_of_isResolventAt
+    (isResolventAt_closedFormOperator_neg j hj hdense q hunit)
+
+/-- Norm bound `‖R(-z)‖ ≤ c⁻¹ * ‖j‖ ^ 2` on the resolvent of `closedFormOperator` from a lower
+norm bound `c * ‖u‖ ≤ ‖B_z♯ u‖` on the shifted form's Fréchet--Riesz operator. -/
+theorem norm_resolvent_closedFormOperator_neg_le (j : V →L[𝕜] H)
+    (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜} {c : ℝ}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)))
+    (hc : 0 < c)
+    (hle : ∀ u,
+      c * ‖u‖ ≤ ‖InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z) u‖) :
+    ‖(closedFormOperator j hj hdense q).resolvent (-z)‖ ≤ c⁻¹ * ‖j‖ ^ 2 := by
+  rw [resolvent_closedFormOperator_neg j hj hdense q hunit, norm_neg]
+  exact InnerProductSpace.norm_formSolutionOperator_le _ hunit hc hle j
 
 /-- The range of the `H`-forcing solution operator of `shiftedForm j q α` is
 `closedFormDomain j q`. -/
@@ -520,17 +713,8 @@ theorem range_formSolutionOperator_shiftedForm (j : V →L[𝕜] H) (q : V →L�
     LinearMap.range
       (InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j : H →ₗ[𝕜] H) =
       closedFormDomain j q := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨h, rfl⟩
-    exact ⟨_, (InnerProductSpace.formSolutionOperator_apply _ hunit j h).symm, _,
-      apply_formSolutionMap_shiftedForm j q hunit h⟩
-  · rintro x ⟨u, rfl, h₀, hu⟩
-    refine ⟨h₀ + (α : 𝕜) • j u, ?_⟩
-    have hsol : u = InnerProductSpace.formSolutionMap (shiftedForm j q α) hunit j
-        (h₀ + (α : 𝕜) • j u) :=
-      InnerProductSpace.eq_formSolutionMap (shiftedForm j q α) hunit j fun v => by
-        rw [shiftedForm_apply, hu v, inner_add_left, inner_smul_left, RCLike.conj_ofReal]
-    simp only [coe_coe, InnerProductSpace.formSolutionOperator_apply, ← hsol]
+  simpa only [scalarShiftedForm_ofReal] using
+    range_formSolutionOperator_scalarShiftedForm j q (z := α) (by rwa [scalarShiftedForm_ofReal])
 
 /-- The `H`-forcing solution operator of `shiftedForm j q α` maps `H` into the domain of
 `closedFormOperator`. -/
@@ -539,8 +723,8 @@ theorem formSolutionOperator_shiftedForm_mem_domain (j : V →L[𝕜] H) (hj : F
     (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α))) (h : H) :
     InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j h ∈
       (closedFormOperator j hj hdense q).domain := by
-  rw [domain_closedFormOperator, ← range_formSolutionOperator_shiftedForm j q hunit]
-  exact LinearMap.mem_range_self _ h
+  simpa only [scalarShiftedForm_ofReal] using formSolutionOperator_scalarShiftedForm_mem_domain
+    j hj hdense q (z := α) (by rwa [scalarShiftedForm_ofReal]) h
 
 /-- Action of `closedFormOperator` on an element in the image of the `H`-forcing solution operator
 of `shiftedForm j q α`. -/
@@ -552,10 +736,10 @@ theorem closedFormOperator_formSolutionOperator_shiftedForm (j : V →L[𝕜] H)
       (closedFormOperator j hj hdense q).domain) :
     closedFormOperator j hj hdense q
       ⟨InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j h, hx⟩ =
-      h - (α : 𝕜) • InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j h :=
-  closedFormOperator_apply_eq j hj hdense q
-    (InnerProductSpace.formSolutionOperator_apply (shiftedForm j q α) hunit j h).symm
-    (apply_formSolutionMap_shiftedForm j q hunit h)
+      h - (α : 𝕜) • InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j h := by
+  simpa only [scalarShiftedForm_ofReal] using
+    closedFormOperator_formSolutionOperator_scalarShiftedForm j hj hdense q (z := α)
+      (by rwa [scalarShiftedForm_ofReal]) h (by simpa only [scalarShiftedForm_ofReal] using hx)
 
 /-- The `H`-forcing solution operator of `shiftedForm j q α` left-inverts `A + α I` on the domain
 of `closedFormOperator`. -/
@@ -566,13 +750,9 @@ theorem formSolutionOperator_shiftedForm_apply_add_smul (j : V →L[𝕜] H)
     (x : (closedFormOperator j hj hdense q).domain) :
     InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j
       (closedFormOperator j hj hdense q x + (α : 𝕜) • (x : H)) = x := by
-  obtain ⟨u, hx, _⟩ := x.property
-  have hsol : u = InnerProductSpace.formSolutionMap (shiftedForm j q α) hunit j
-      (closedFormOperator j hj hdense q x + (α : 𝕜) • (x : H)) := by
-    refine InnerProductSpace.eq_formSolutionMap (shiftedForm j q α) hunit j fun v => ?_
-    rw [shiftedForm_apply, ← inner_closedFormOperator j hj hdense q hx v, inner_add_left,
-      inner_smul_left, RCLike.conj_ofReal, ← hx]
-  rw [InnerProductSpace.formSolutionOperator_apply, ← hsol, hx]
+  simpa only [scalarShiftedForm_ofReal] using
+    formSolutionOperator_scalarShiftedForm_apply_add_smul j hj hdense q (z := α)
+      (by rwa [scalarShiftedForm_ofReal]) x
 
 /-- **Resolvent identity at `-α`.** Minus the `H`-forcing solution operator of `shiftedForm j q α`
 is the resolvent of `closedFormOperator` at `-(α : 𝕜)`, without assuming `q` is Hermitian or `H`
@@ -582,17 +762,9 @@ theorem isResolventAt_closedFormOperator_neg_ofReal (j : V →L[𝕜] H) (hj : F
     (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α))) :
     LinearPMap.IsResolventAt (closedFormOperator j hj hdense q) (-(α : 𝕜))
       (-InnerProductSpace.formSolutionOperator (shiftedForm j q α) hunit j) := by
-  refine LinearPMap.isResolventAt_iff_surjective_and_apply_smul_sub.mpr ⟨?_, fun x => ?_⟩
-  · refine ((closedFormOperator j hj hdense q).surjective_neg_smul_sub_iff_surjective_add_smul
-      (α : 𝕜)).mpr fun y => ?_
-    exact ⟨⟨_, formSolutionOperator_shiftedForm_mem_domain j hj hdense q hunit y⟩, by simp⟩
-  · have hshift :
-        (-(α : 𝕜)) • (x : H) - closedFormOperator j hj hdense q x =
-          -(closedFormOperator j hj hdense q x + (α : 𝕜) • (x : H)) := by
-      rw [_root_.neg_smul]
-      abel
-    rw [hshift, _root_.neg_apply, map_neg, neg_neg,
-      formSolutionOperator_shiftedForm_apply_add_smul]
+  simpa only [scalarShiftedForm_ofReal] using
+    isResolventAt_closedFormOperator_neg j hj hdense q (z := α)
+      (by rwa [scalarShiftedForm_ofReal])
 
 /-- Whenever `shiftedForm j q α` has invertible Fréchet--Riesz operator, `-(α : 𝕜)` lies in the
 resolvent set of `closedFormOperator`. -/

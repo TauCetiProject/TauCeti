@@ -45,6 +45,8 @@ import them directly without depending on `TauCeti.Real.logIntegral`, `TauCeti.R
   `TauCeti.Real.integral_inv_log_pow_le`, `TauCeti.Real.le_integral_inv_log_pow`,
   `TauCeti.Real.integral_inv_log_pow_nonneg`, `TauCeti.Real.integral_inv_log_pow_eq_sub_add` —
   natural-exponent specializations.
+* `TauCeti.Real.integral_mul_log_sub_div_log_pow_succ` — integration by parts for
+  `(α log t - β) / log^{n+1} t` on intervals to the right of `1`.
 * `TauCeti.Real.intervalIntegrable_inv_log_of_lt_one` — interval integrability of `(log t)⁻¹` on
   `[0, 1)`.
 * `TauCeti.Real.intervalIntegrable_inv_log_sub_inv_sub_one`,
@@ -310,6 +312,26 @@ theorem integral_inv_log_pow_eq_sub_add (n : ℕ) {a b : ℝ} (ha : 1 < a) (hb :
       (n : ℝ) * ∫ t in a..b, (Real.log t ^ (n + 1))⁻¹ := by
   simpa only [Real.rpow_natCast, ← Nat.cast_add_one] using
     integral_inv_log_rpow_eq_sub_add (n : ℝ) ha hb
+
+/-- Integration by parts for `(α log t - β) / log^{n+1} t`, through that of `1 / log^n t`: for
+`a, b > 1`, `∫_a^b (α log t - β) / log^{n+1} t dt` equals
+`α (b / log^n b - a / log^n a) + (n α - β) ∫_a^b dt / log^{n+1} t`. -/
+theorem integral_mul_log_sub_div_log_pow_succ (n : ℕ) (α β : ℝ) {a b : ℝ} (ha : 1 < a)
+    (hb : 1 < b) :
+    ∫ t in a..b, (α * log t - β) / log t ^ (n + 1) =
+      α * (b / log b ^ n - a / log a ^ n) +
+        (n * α - β) * ∫ t in a..b, (log t ^ (n + 1))⁻¹ := by
+  rw [intervalIntegral.integral_congr (g := fun t ↦ α * (log t ^ n)⁻¹ - β * (log t ^ (n + 1))⁻¹),
+    intervalIntegral.integral_sub ((intervalIntegrable_inv_log_pow n ha hb).const_mul α)
+      ((intervalIntegrable_inv_log_pow (n + 1) ha hb).const_mul β),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    integral_inv_log_pow_eq_sub_add n ha hb]
+  · ring
+  · intro t ht
+    have : log t ≠ 0 := (log_pos (lt_min ha hb |>.trans_le ht.1)).ne'
+    simp only
+    field_simp
+    ring
 
 /-- The remainder integral `∫ t in 2..x, (log t ^ n)⁻¹` is `O(x / log x ^ n)` for every
 `n : ℕ`. -/

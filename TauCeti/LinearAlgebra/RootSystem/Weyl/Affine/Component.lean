@@ -358,17 +358,8 @@ private theorem affineWeylGroupToPi_affineCoreflection [DecidableEq P.rationalRo
 
 private theorem affineWeylGroupToPi_surjective : Surjective P.affineWeylGroupToPi := by
   classical
-  have := Fintype.ofFinite P.rationalRootSystem.Component
-  refine MonoidHom.range_eq_top.mp (eq_top_iff.mpr fun g _ ↦ ?_)
-  rw [← Finset.noncommProd_mulSingle g]
-  refine Subgroup.noncommProd_mem _ _ fun C _ ↦ ?_
-  -- The affine reflections of a component are in the range, and they generate its group.
-  generalize g C = gc
-  induction gc using (P.rationalRootSystem.componentPairing C).affineWeylGroup_induction with
-  | mem i k =>
-    exact ⟨_, P.affineWeylGroupToPi_affineCoreflection C i k⟩
-  | one => simpa only [Pi.mulSingle_one] using (one_mem _)
-  | mul f g ihf ihg => simpa only [Pi.mulSingle_mul] using mul_mem ihf ihg
+  exact surjective_of_mulSingle_affineCoreflection_mem_range fun C i k ↦
+    ⟨_, P.affineWeylGroupToPi_affineCoreflection C i k⟩
 
 /-- **The affine Weyl group of a root datum is the product of the affine Weyl groups of its
 irreducible components.** -/
