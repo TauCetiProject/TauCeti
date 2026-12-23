@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
-public import TauCeti.Examples.Combinatorics.CombinatorialMap.Dual
+public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 
 /-!
 # The mirror image of the figure eight
@@ -22,7 +22,7 @@ public section
 
 namespace TauCeti.Examples.MirrorMap
 
-open Equiv TauCeti.CombinatorialMap TauCeti.Examples.DualMap TauCeti.Examples.SmallMaps
+open Equiv TauCeti.CombinatorialMap TauCeti.Examples.SmallMaps
 
 -- The rotation of the mirror image is `(0 3 2 1)`.
 example (d : Fin 4) : figureEight.mirror.σ d = d - 1 := by

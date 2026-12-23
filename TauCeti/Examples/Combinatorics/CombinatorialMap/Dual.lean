@@ -55,26 +55,11 @@ theorem dual_figureEight : figureEight.dual = path := by
   · rw [dual_α]
     decide
 
-/-- The figure eight has one vertex, two edges and three faces. -/
-theorem cellCounts_figureEight :
-    (figureEight.vertexCount, figureEight.edgeCount, figureEight.faceCount) = (1, 2, 3) := by
-  rw [← cycleCounts_toPermutationTriple figureEight (Equiv.refl _), toPermutationTriple_refl,
-    ← PermutationTriple.computedCycleCounts_eq]
-  decide +kernel
-
 -- The path is planar with three vertices, two edges and one face, by duality.
 example : path.IsPlanar ∧ path.vertexCount = 3 ∧ path.edgeCount = 2 ∧ path.faceCount = 1 := by
   have h := cellCounts_figureEight
   simp only [Prod.mk.injEq] at h
   simpa [← dual_figureEight, isPlanar_figureEight] using ⟨h.2.2, h.2.1, h.1⟩
-
-/-- The darts `0` and `2` of the figure eight lie in a face of degree `2`, the outer face, and the
-darts `1` and `3` in faces of degree `1`. -/
-theorem faceDegree_figureEight (d : Fin 4) :
-    figureEight.faceDegree d = if d = 0 ∨ d = 2 then 2 else 1 := by
-  rw [faceDegree_def, facePerm_def, ← Perm.cycleLenOf_eq_minimalPeriod]
-  revert d
-  decide +kernel
 
 -- The middle vertex of the path, of degree `2`, is the outer face of the figure eight.
 example (d : Fin 4) : path.vertexDegree d = if d = 0 ∨ d = 2 then 2 else 1 := by

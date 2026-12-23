@@ -15,7 +15,8 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
 Maps on `Fin n` are read through the identity numbering, whose triple is computed by kernel
 evaluation: the single edge and the loop on two darts, two loops side by side (the figure eight),
 the map on the torus with one vertex and one face, and a single edge beside that torus map, which
-has Euler characteristic `2` without being planar.
+has Euler characteristic `2` without being planar. For the figure eight, the numbers of cells and
+the degrees of the faces are also computed.
 -/
 
 public section
@@ -77,6 +78,21 @@ theorem figureEight_α : figureEight.α = swap 0 1 * swap 2 3 := (rfl)
 /-- The figure eight is planar. -/
 theorem isPlanar_figureEight : figureEight.IsPlanar := by
   rw [isPlanar_iff_ofTwo]
+  decide +kernel
+
+/-- The figure eight has one vertex, two edges and three faces. -/
+theorem cellCounts_figureEight :
+    (figureEight.vertexCount, figureEight.edgeCount, figureEight.faceCount) = (1, 2, 3) := by
+  rw [← cycleCounts_toPermutationTriple figureEight (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedCycleCounts_eq]
+  decide +kernel
+
+/-- The darts `0` and `2` of the figure eight lie in a face of degree `2`, the outer face, and the
+darts `1` and `3` in faces of degree `1`. -/
+theorem faceDegree_figureEight (d : Fin 4) :
+    figureEight.faceDegree d = if d = 0 ∨ d = 2 then 2 else 1 := by
+  rw [faceDegree_def, facePerm_def, ← Perm.cycleLenOf_eq_minimalPeriod]
+  revert d
   decide +kernel
 
 -- With rotation `(0 2 1 3)` there is a single face: the map is connected of genus `1`.
