@@ -9,10 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
+import Mathlib.LinearAlgebra.Reflection
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint.Reflection
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ConjugationWeight
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 
 /-!
 # The homomorphism from `SL₂` of a triple of root vectors
@@ -25,17 +27,21 @@ weight `α` under `T`. Then `f` has weight `-α`, and the following hold.
 
 * The cocharacter `u ↦ diag(u, u⁻¹)` of the triple is a cocharacter `λ` of `T`. It satisfies
   `⟨α, λ⟩ = 2`, and `h` acts on the vectors of weight `χ` by the scalar `⟨χ, λ⟩`.
-* The torus scales the root subgroups: `s · x(a) · s⁻¹ = x(α(s) a)` for the image `x` of the upper
-  unipotent subgroup of `SL₂`.
-* The image `n` of the matrix `[[0, 1], [-1, 0]]` normalizes `T`, centralizes the kernel of `α`, and
-  acts on the characters by the reflection `χ ↦ χ - ⟨χ, λ⟩ α`.
+* The torus scales the root subgroups: `s · x(a) · s⁻¹ = x(α(s) a)` and
+  `s · y(a) · s⁻¹ = y(α⁻¹(s) a)` for the images `x` and `y` of the upper and the lower unipotent
+  subgroup of `SL₂`.
+* The image `n` of the Weyl point `[[0, -1], [1, 0]]` of `SL₂` normalizes `T` and acts on the
+  characters by the reflection `χ ↦ χ - ⟨χ, λ⟩ α`. If `T` is a split maximal torus, then `n`
+  centralizes the kernel of `α`.
 
 When `G` is reductive and `T` is a split maximal torus, `λ` is the coroot of `α`. Here the triple is
 given, and `G` need not be reductive, smooth or connected.
 
-The statements about a general `T` have the hypothesis `π.cocharacter ψ = t.cocharacter`, where
-`π : H → k[X]` is the coordinate morphism of `T` and `ψ : X → ℤ` is a cocharacter of `T`. By
+For a general `T`, let `π : H → k[X]` be the coordinate morphism of `T`. The statements that involve
+a cocharacter `ψ : X → ℤ` of `T`, namely those on the pairing, the weight of `f`, the root subgroup
+of `f` and the reflection, have the hypothesis `π.cocharacter ψ = t.cocharacter`. By
 `IsSl2Triple.existsUnique_cocharacter_eq`, there is a unique such `ψ` when `h` is tangent to `T`.
+The scaling of the root subgroup of `e` needs only the weight of `e`.
 
 ## Main declarations
 
@@ -44,14 +50,17 @@ The statements about a general `T` have the hypothesis `π.cocharacter ψ = t.co
   uniquely through a closed diagonalizable subgroup whose Lie algebra contains `h`.
 * `IsSl2Triple.pairing_eq_two` and `IsSl2Triple.lie_h_cotangentLinearEquiv`: `⟨α, λ⟩ = 2`, and `h`
   acts on vectors of weight `χ` by `⟨χ, λ⟩`.
-* `IsSl2Triple.mem_adjointWeightSpace_inv`: `f` has weight `-α`.
-* `IsSl2Triple.mapDomain_mul_rootSubgroup_zero_one_mul_inv`: `T` scales the root subgroup of `e`
-  through `α`.
-* `IsSl2Triple.weylPoint`: the rational point `n` of `G`.
+* `IsSl2Triple.cotangentLinearEquiv_symm_f_mem_adjointWeightSpace_inv`: `f` has weight `-α`.
+* `IsSl2Triple.mapDomain_mul_rootSubgroup_zero_one_mul_inv` and
+  `IsSl2Triple.mapDomain_mul_rootSubgroup_one_zero_mul_inv`: `T` scales the root subgroups of `e`
+  and `f` through `α` and `α⁻¹`.
+* `IsSl2Triple.weylPoint`: the rational point `n` of `G`, natural in `G` by
+  `IsSl2Triple.weylPoint_map`.
 * `IsSl2Triple.normalizerCharacterHom_weylPoint` and
   `IsSl2Triple.normalizerCharacterHom_splitMaximalTorus_weylPoint`: `n` acts on the characters by a
   reflection.
-* `IsSl2Triple.weylPoint_mem_centralizerKerNormalizerPoints`: `n` centralizes the kernel of `α`.
+* `IsSl2Triple.weylPoint_mem_centralizerKerNormalizerPoints`: `n` centralizes the kernel of `α`, for
+  a split maximal torus.
 
 ## References
 
@@ -140,20 +149,10 @@ theorem pairing_eq_two (t : IsSl2Triple h e f) (hψ : π.cocharacter ψ = t.coch
   have := smul_left_injective k t.e_ne_zero h1
   exact_mod_cast this.symm
 
-/-- The projections to the summands of a graded module commute with a linear map that sends the
-summand of index `i` to the summand of index `σ i`, for an injective `σ`. -/
-private theorem decompose_map_apply {ι k L : Type*} [DecidableEq ι] [Semiring k] [AddCommMonoid L]
-    [Module k L] (W : ι → Submodule k L) [DirectSum.Decomposition W] (D : L →ₗ[k] L) {σ : ι → ι}
-    (hσ : Function.Injective σ) (hD : ∀ i, ∀ x ∈ W i, D x ∈ W (σ i)) (i : ι) (x : L) :
-    (DirectSum.decompose W (D x) (σ i) : L) = D (DirectSum.decompose W x i) := by
-  classical
-  refine (DirectSum.decompose_map_eq_sum W W D.toAddMonoidHom σ hD x (σ i)).trans ?_
-  simp +contextual [hσ.eq_iff, Finset.sum_filter]
-
 /-- **If `h` is tangent to the torus and `e` has weight `α`, then `f` has weight `-α`.** The
-component `f₀` of `f` of weight `-α` also completes `h` and `e` to an `sl₂` triple, and `f - f₀`
-would be a highest weight vector of weight `-2`. -/
-theorem mem_adjointWeightSpace_inv (t : IsSl2Triple h e f) (hψ : π.cocharacter ψ = t.cocharacter)
+hypothesis on `h` is that `ψ` is the cocharacter of the triple. -/
+theorem cotangentLinearEquiv_symm_f_mem_adjointWeightSpace_inv (t : IsSl2Triple h e f)
+    (hψ : π.cocharacter ψ = t.cocharacter)
     (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈ Derivation.adjointWeightSpace π α) :
     (Derivation.cotangentLinearEquiv (B := k)).symm f ∈ Derivation.adjointWeightSpace π α⁻¹ := by
   classical
@@ -170,36 +169,27 @@ theorem mem_adjointWeightSpace_inv (t : IsSl2Triple h e f) (hψ : π.cocharacter
       derivationComp_comp]
     exact Derivation.cotangentLinearEquiv_symm_derivationComp_mem_adjointWeightSpace_one π _
   have heW : E e ∈ W α := by rwa [hE]
-  -- The projection `f₀` of `f` to the weight `α⁻¹` completes `h` and `e` to a triple.
+  -- The component `f₀` of `f` of weight `α⁻¹` also completes `h` and `e` to a triple, so it is `f`.
   set f₀ : Module.Dual k (Bialgebra.CotangentSpace k H) :=
     (DirectSum.decompose W (E f) α⁻¹).val
   have hef : ⁅E e, f₀⁆ = E h := by
-    have h1 := decompose_map_apply W (ad k _ (E e)) (mul_right_injective α)
-      (fun i x hx ↦ Derivation.lie_mem_adjointWeightSpace_mul heW hx) α⁻¹ (E f)
-    rw [ad_apply, ad_apply, hEt.lie_e_f, mul_inv_cancel,
-      DirectSum.decompose_of_mem_same W hh1] at h1
-    exact h1.symm
-  have hhf : ⁅E h, f₀⁆ = (-2 : k) • f₀ := by
-    have h1 := decompose_map_apply W (ad k _ (E h)) Function.injective_id
-      (fun i x hx ↦ by
+    have h1 := DirectSum.map_decompose_shift W W (ad k _ (E e)).toAddMonoidHom (α * ·)
+      (mul_right_injective α) (fun i x hx ↦ Derivation.lie_mem_adjointWeightSpace_mul heW hx)
+      α⁻¹ (E f)
+    simp only [LinearMap.toAddMonoidHom_coe, ad_apply] at h1
+    have hh1' : E h ∈ W (α * α⁻¹) := by rwa [mul_inv_cancel]
+    rwa [hEt.lie_e_f, DirectSum.decompose_of_mem_same W hh1'] at h1
+  have hhf : ⁅E h, f₀⁆ = -(2 • f₀) := by
+    have h1 := DirectSum.map_decompose_shift W W (ad k _ (E h)).toAddMonoidHom id
+      Function.injective_id (fun i x hx ↦ by
         have h2 := Derivation.lie_mem_adjointWeightSpace_mul hh1 hx
         rwa [one_mul] at h2) α⁻¹ (E f)
-    rw [ad_apply, ad_apply, hEt.lie_h_f_nsmul, ← Nat.cast_smul_eq_nsmul k, ← neg_smul,
-      DirectSum.decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, Nat.cast_ofNat] at h1
-    exact h1.symm
-  suffices h0 : E f - f₀ = 0 by
-    rw [← hE, sub_eq_zero.mp h0]
-    exact (DirectSum.decompose W (E f) α⁻¹).property
-  by_contra hne
-  have hP : hEt.HasPrimitiveVectorWith (E f - f₀) (-2 : k) :=
-    { ne_zero := hne
-      lie_h := by
-        rw [lie_sub, hhf, hEt.lie_h_f_nsmul, smul_sub, ← Nat.cast_smul_eq_nsmul k, ← neg_smul,
-          Nat.cast_ofNat]
-      lie_e := by rw [lie_sub, hef, hEt.lie_e_f, sub_self] }
-  obtain ⟨n, hn⟩ := hP.exists_nat
-  have : ((n + 2 : ℕ) : k) = 0 := by push_cast; rw [← hn]; ring
-  exact absurd (Nat.cast_eq_zero.mp this) (by omega)
+    simp only [LinearMap.toAddMonoidHom_coe, ad_apply, id_eq] at h1
+    rw [h1, hEt.lie_h_f_nsmul, ← Nat.cast_smul_eq_nsmul k, ← Nat.cast_smul_eq_nsmul k, ← neg_smul,
+      ← neg_smul, DirectSum.decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
+  have ht₀ : IsSl2Triple (E h) (E e) f₀ := ⟨hEt.h_ne_zero, hef, hEt.lie_h_e_nsmul, hhf⟩
+  rw [← hE, hEt.f_eq_of_isSl2Triple k ht₀]
+  exact (DirectSum.decompose W (E f) α⁻¹).property
 
 variable (π α) in
 /-- The group `D(X)` normalizes the image in `G` of the upper root subgroup of `SL₂` through the
@@ -239,35 +229,46 @@ theorem mapDomain_mul_rootSubgroup_zero_one_mul_inv (t : IsSl2Triple h e f)
   mul_inv_eq_of_eq_mul
     (((t.hasConjugationWeight_rootSubgroup_zero_one_iff π α).mpr he).mapDomain_mul_mapDomain s a)
 
+/-- **The torus scales the root subgroup of `f` through the inverse of the weight of `e`.** Let
+`y : 𝔾ₐ → G` be the composite of the homomorphism `SL₂ → G` of the triple with the lower root
+subgroup, whose differential sends `1` to `f`. If `ψ` is the cocharacter of the triple and `e` has
+weight `α`, then `s · y(a) · s⁻¹ = y(α⁻¹(s) a)` for all points `s` of `D(X)` and `a` of `𝔾ₐ` with
+values in a commutative algebra. -/
+theorem mapDomain_mul_rootSubgroup_one_zero_mul_inv (t : IsSl2Triple h e f)
+    (hψ : π.cocharacter ψ = t.cocharacter)
+    (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈ Derivation.adjointWeightSpace π α)
+    {A : Type*} [CommRing A] [Algebra k A] (s : WithConv (MonoidAlgebra k X →ₐ[k] A)) (a : A) :
+    π.mapDomain s *
+          (t.sl2CoordinateMap ≫ SpecialLinear.rootSubgroupCoordinateMap (R := k)
+            (one_ne_zero : (1 : Fin 2) ≠ 0)).hom.mapDomain
+              (AdditiveGroup.gaPointsMulEquiv.symm (Multiplicative.ofAdd a)) *
+        (π.mapDomain s)⁻¹ =
+      (t.sl2CoordinateMap ≫ SpecialLinear.rootSubgroupCoordinateMap (R := k)
+        (one_ne_zero : (1 : Fin 2) ≠ 0)).hom.mapDomain (AdditiveGroup.gaPointsMulEquiv.symm
+          (Multiplicative.ofAdd (s.ofConv (MonoidAlgebra.single α⁻¹ 1) * a))) :=
+  mul_inv_eq_of_eq_mul
+    (((t.hasConjugationWeight_rootSubgroup_one_zero_iff π α⁻¹).mpr
+      (t.cotangentLinearEquiv_symm_f_mem_adjointWeightSpace_inv hψ he)).mapDomain_mul_mapDomain s a)
+
 end Diagonalizable
 
-/-- **The Weyl point of an `sl₂` triple**: the rational point of `G` that is the image of the matrix
-`[[0, 1], [-1, 0]]` under the homomorphism `SL₂ → G` of the triple. The matrix is the inverse of
-`SpecialLinear.weylPoint`, by `SpecialLinear.coe_pointsMulEquiv_inv_weylPoint`. -/
+/-- **The Weyl point of an `sl₂` triple**: the rational point of `G` that is the image of the Weyl
+point `[[0, -1], [1, 0]]` of `SL₂` under the homomorphism `SL₂ → G` of the triple. -/
 noncomputable def weylPoint (t : IsSl2Triple h e f) : WithConv (H →ₐ[k] k) :=
-  t.sl2CoordinateMap.hom.mapDomain (SpecialLinear.weylPoint k)⁻¹
+  t.sl2CoordinateMap.hom.mapDomain (SpecialLinear.weylPoint k)
 
-/-- The Weyl point of a triple is the image of the inverse of the Weyl point of `SL₂`. -/
+/-- The Weyl point of a triple is the image of the Weyl point of `SL₂`. The corresponding morphism
+of group schemes is described by `groupSchemePointMulEquiv_comp_sl2GroupSchemeHom`. -/
 theorem weylPoint_def (t : IsSl2Triple h e f) :
-    t.weylPoint = t.sl2CoordinateMap.hom.mapDomain (SpecialLinear.weylPoint k)⁻¹ := (rfl)
+    t.weylPoint = t.sl2CoordinateMap.hom.mapDomain (SpecialLinear.weylPoint k) := (rfl)
 
-/-- The homomorphism `SL₂ → G` of group schemes sends the point of `SL₂` with coordinates `q` to the
-point of `G` with coordinates `q ∘ t.sl2CoordinateMap`. For the inverse of the Weyl point of `SL₂`
-this is `t.weylPoint`, by `weylPoint_def`. -/
-theorem groupSchemePointMulEquiv_comp_sl2GroupSchemeHom (t : IsSl2Triple h e f) {A : Type u}
-    [CommRing A] [Algebra k A] (q : WithConv (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] A)) :
-    SpecialLinear.groupSchemePointMulEquiv 2 A q ≫ t.sl2GroupSchemeHom.hom.hom =
-      CommHopfAlgCat.mapMulEquivOfPresentation (CommHopfAlgCat.of k H) A rfl
-        (t.sl2CoordinateMap.hom.mapDomain q) := by
-  have h := CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (H := CommHopfAlgCat.of k H) A
-    rfl (SpecialLinear.groupScheme_def k 2)
-    (CommHopfAlgCat.mapMulEquivOfPresentation (CommHopfAlgCat.of k H) A rfl)
-    (SpecialLinear.groupSchemePointMulEquiv 2 A)
-    (CommHopfAlgCat.mapMulEquivOfPresentation_apply_left (CommHopfAlgCat.of k H) A rfl rfl)
-    (SpecialLinear.groupSchemePointMulEquiv_apply_left 2 A) t.sl2CoordinateMap q
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  rw [t.sl2GroupSchemeHom_def, BialgHom.mapDomain_apply]
-  simpa only [eqToHom_refl, Category.comp_id] using h
+/-- **Naturality of the Weyl point** along a morphism of finite-type affine groups. -/
+theorem weylPoint_map {H' : Type u} [CommRing H'] [HopfAlgebra k H'] [Algebra.FiniteType k H']
+    (t : IsSl2Triple h e f) (φ : CommHopfAlgCat.of k H' ⟶ CommHopfAlgCat.of k H)
+    (hφ : derivationCompLieHom (B := k) φ.hom h ≠ 0) :
+    (t.map (derivationCompLieHom (B := k) φ.hom) hφ).weylPoint = φ.hom.mapDomain t.weylPoint := by
+  rw [weylPoint_def, t.sl2CoordinateMap_map φ hφ, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, ← weylPoint_def]
 
 section Diagonalizable
 
@@ -276,34 +277,40 @@ variable {X : Type u} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} {α : 
 
 /-- The reflection `χ ↦ χ / α ^ ⟨χ, ψ⟩` of the character group, for `⟨α, ψ⟩ = 2`. -/
 private theorem exists_mulAut_reflection (hα : DiagonalizableGroup.pairing α ψ = 2) :
-    ∃ w : MulAut X, ∀ χ, w χ = χ / α ^ DiagonalizableGroup.pairing χ ψ := by
-  let s : X →* X := MonoidHom.id X / (zpowersHom X α).comp ψ
-  have hs (χ : X) : s χ = χ / α ^ DiagonalizableGroup.pairing χ ψ := by
-    rw [DiagonalizableGroup.pairing_def]
-    simp [s]
-  have hss : s.comp s = MonoidHom.id X := by
-    ext χ
-    rw [DiagonalizableGroup.pairing_def] at hα
-    simp only [MonoidHom.comp_apply, hs, DiagonalizableGroup.pairing_def, map_div, map_zpow,
-      toAdd_div, toAdd_zpow, hα, MonoidHom.id_apply, smul_eq_mul]
-    rw [div_div, ← zpow_add]
-    ring_nf
+    ∃ w : MulAut X, w.symm = w ∧ ∀ χ, w χ = χ / α ^ DiagonalizableGroup.pairing χ ψ := by
+  have h : (MonoidHom.toAdditiveLeft ψ).toIntLinearMap (Additive.ofMul α) = 2 := by
+    simpa [DiagonalizableGroup.pairing_def] using hα
+  refine ⟨MulEquiv.toAdditive.symm (Module.reflection h).toAddEquiv, ?_, fun χ ↦ ?_⟩
+  · ext χ
     simp
-  exact ⟨MonoidHom.toMulEquiv s s hss hss, hs⟩
+  · simp [Module.reflection_apply, DiagonalizableGroup.pairing_def]
 
-/-- Conjugation by the inverse of the Weyl point restricts to the torus as the reflection. -/
-private theorem comp_pointConjugationAlgHom_inv_weylPoint
+/-- Conjugation by the Weyl point restricts to the torus as the reflection. -/
+private theorem comp_pointConjugationAlgHom_weylPoint
     (t : IsSl2Triple h e f) (hψ : π.cocharacter ψ = t.cocharacter)
     (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈ Derivation.adjointWeightSpace π α)
     {w : MulAut X} (hw : ∀ χ, w χ = χ / α ^ DiagonalizableGroup.pairing χ ψ) :
-    π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom t.weylPoint⁻¹) =
+    π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom t.weylPoint) =
       (MonoidAlgebra.domCongr k k w).toAlgHom.comp π.toAlgHom := by
-  rw [t.weylPoint_def, ← map_inv, inv_inv]
+  rw [t.weylPoint_def]
   exact SpecialLinear.comp_pointConjugationAlgHom_mapDomain_weylPoint
     ((t.hasConjugationWeight_rootSubgroup_zero_one_iff π α).mpr he)
     ((t.hasConjugationWeight_rootSubgroup_one_zero_iff π α⁻¹).mpr
-      (t.mem_adjointWeightSpace_inv hψ he))
+      (t.cotangentLinearEquiv_symm_f_mem_adjointWeightSpace_inv hψ he))
     (hψ.trans t.cocharacter_def) w fun χ ↦ by rw [hw, DiagonalizableGroup.pairing_def]
+
+/-- Conjugation by the inverse of the Weyl point restricts to the torus as the same reflection. -/
+private theorem comp_pointConjugationAlgHom_inv_weylPoint
+    (t : IsSl2Triple h e f) (hψ : π.cocharacter ψ = t.cocharacter)
+    (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈ Derivation.adjointWeightSpace π α)
+    {w : MulAut X} (hsymm : w.symm = w)
+    (hw : ∀ χ, w χ = χ / α ^ DiagonalizableGroup.pairing χ ψ) :
+    π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom t.weylPoint⁻¹) =
+      (MonoidAlgebra.domCongr k k w).toAlgHom.comp π.toAlgHom := by
+  have h1 := HopfAlgebra.comp_pointConjugationAlgHom_eq_symm_comp π.toAlgHom t.weylPoint⁻¹
+    (MonoidAlgebra.domCongr k k w)
+    (by rw [inv_inv]; exact t.comp_pointConjugationAlgHom_weylPoint hψ he hw)
+  rwa [MonoidAlgebra.domCongr_symm, hsymm] at h1
 
 /-- **The Weyl point of a triple normalizes the torus**, if `h` is tangent to the torus and `e` is a
 weight vector. -/
@@ -311,9 +318,9 @@ theorem weylPoint_mem_normalizerPoints (t : IsSl2Triple h e f) (hπ : Function.S
     (hψ : π.cocharacter ψ = t.cocharacter)
     (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈
       Derivation.adjointWeightSpace π α) : t.weylPoint ∈ π.normalizerPoints hπ := by
-  obtain ⟨w, hw⟩ := exists_mulAut_reflection (t.pairing_eq_two hψ he)
+  obtain ⟨w, hsymm, hw⟩ := exists_mulAut_reflection (t.pairing_eq_two hψ he)
   exact π.mem_normalizerPoints_of_comp_eq hπ _ w
-    (t.comp_pointConjugationAlgHom_inv_weylPoint hψ he hw)
+    (t.comp_pointConjugationAlgHom_inv_weylPoint hψ he hsymm hw)
 
 /-- **The Weyl point of a triple acts on the characters of the torus by the reflection**
 `χ ↦ χ / α ^ ⟨χ, ψ⟩`, where `α` is the weight of `e` and `ψ` is the cocharacter of the triple. -/
@@ -323,19 +330,19 @@ theorem normalizerCharacterHom_weylPoint (t : IsSl2Triple h e f) (hπ : Function
     (χ : X) :
     π.normalizerCharacterHom hπ ⟨t.weylPoint, t.weylPoint_mem_normalizerPoints hπ hψ he⟩ χ =
       χ / α ^ DiagonalizableGroup.pairing χ ψ := by
-  obtain ⟨w, hw⟩ := exists_mulAut_reflection (t.pairing_eq_two hψ he)
+  obtain ⟨w, hsymm, hw⟩ := exists_mulAut_reflection (t.pairing_eq_two hψ he)
   rw [π.normalizerCharacterHom_of_comp_eq hπ _ w
-    (t.comp_pointConjugationAlgHom_inv_weylPoint hψ he hw), hw]
+    (t.comp_pointConjugationAlgHom_inv_weylPoint hψ he hsymm hw), hw]
 
-/-- Conjugation by the inverse of the Weyl point is trivial on the kernel of the weight of `e`. -/
-private theorem comp_pointConjugationAlgHom_weylPoint (t : IsSl2Triple h e f)
+/-- Conjugation by the Weyl point is trivial on the kernel of the weight of `e`. -/
+private theorem comp_pointConjugationAlgHom_weylPoint_of_ker (t : IsSl2Triple h e f)
     (hψ : π.cocharacter ψ = t.cocharacter)
     (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈ Derivation.adjointWeightSpace π α) :
     ((MonoidAlgebra.mapDomainBialgHom k (QuotientGroup.mk' (Subgroup.zpowers α))).comp
-        π).toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom t.weylPoint⁻¹) =
+        π).toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom t.weylPoint) =
       ((MonoidAlgebra.mapDomainBialgHom k (QuotientGroup.mk' (Subgroup.zpowers α))).comp
         π).toAlgHom := by
-  obtain ⟨w, hw⟩ := exists_mulAut_reflection (t.pairing_eq_two hψ he)
+  obtain ⟨w, -, hw⟩ := exists_mulAut_reflection (t.pairing_eq_two hψ he)
   have hq : (MonoidAlgebra.mapDomainBialgHom k
       (QuotientGroup.mk' (Subgroup.zpowers α))).toAlgHom.comp
         (MonoidAlgebra.domCongr k k w).toAlgHom =
@@ -346,7 +353,7 @@ private theorem comp_pointConjugationAlgHom_weylPoint (t : IsSl2Triple h e f)
         (Subgroup.mem_zpowers α), one_zpow, div_one]
     simp [h1]
   rw [BialgHom.comp_toAlgHom, AlgHom.comp_assoc,
-    t.comp_pointConjugationAlgHom_inv_weylPoint hψ he hw, ← AlgHom.comp_assoc, hq]
+    t.comp_pointConjugationAlgHom_weylPoint hψ he hw, ← AlgHom.comp_assoc, hq]
 
 end Diagonalizable
 
@@ -390,7 +397,7 @@ theorem lie_h_splitMaximalTorus (t : IsSl2Triple h e f)
       (DiagonalizableGroup.pairing_def (Multiplicative.ofAdd χ) c.toMultiplicative)
 
 /-- **The coroot of a triple takes the value two on the weight of `e`.** -/
-theorem cocharacter_apply_eq_two (t : IsSl2Triple h e f)
+theorem splitMaximalTorus_pairing_eq_two (t : IsSl2Triple h e f)
     (hc : T.coordinateMap.hom.cocharacter c.toMultiplicative = t.cocharacter)
     (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α)) : c α = 2 :=
@@ -419,8 +426,8 @@ theorem weylPoint_mem_centralizerKerNormalizerPoints (t : IsSl2Triple h e f)
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α)) :
     ⟨t.weylPoint, t.weylPoint_mem_normalizerPoints T.surjective hc he⟩ ∈
       T.centralizerKerNormalizerPoints α := by
-  rw [← inv_mem_iff, T.mem_centralizerKerNormalizerPoints_iff, T.kerCoordinateMap_def]
-  exact t.comp_pointConjugationAlgHom_weylPoint hc he
+  rw [T.mem_centralizerKerNormalizerPoints_iff, T.kerCoordinateMap_def]
+  exact t.comp_pointConjugationAlgHom_weylPoint_of_ker hc he
 
 end SplitMaximalTorus
 

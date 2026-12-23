@@ -204,6 +204,23 @@ theorem sl2GroupSchemeHom_def (t : IsSl2Triple h e f) : t.sl2GroupSchemeHom =
     eqToHom (SpecialLinear.groupScheme_def k 2) ≫
       (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map t.sl2CoordinateMap.op := by rfl
 
+/-- The homomorphism `SL₂ → G` of group schemes sends the point of `SL₂` with coordinates `q` to the
+point of `G` with coordinates `q ∘ t.sl2CoordinateMap`. -/
+theorem groupSchemePointMulEquiv_comp_sl2GroupSchemeHom (t : IsSl2Triple h e f) {A : Type u}
+    [CommRing A] [Algebra k A] (q : WithConv (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] A)) :
+    SpecialLinear.groupSchemePointMulEquiv 2 A q ≫ t.sl2GroupSchemeHom.hom.hom =
+      CommHopfAlgCat.mapMulEquivOfPresentation (CommHopfAlgCat.of k H) A rfl
+        (t.sl2CoordinateMap.hom.mapDomain q) := by
+  have h := CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (H := CommHopfAlgCat.of k H) A
+    rfl (SpecialLinear.groupScheme_def k 2)
+    (CommHopfAlgCat.mapMulEquivOfPresentation (CommHopfAlgCat.of k H) A rfl)
+    (SpecialLinear.groupSchemePointMulEquiv 2 A)
+    (CommHopfAlgCat.mapMulEquivOfPresentation_apply_left (CommHopfAlgCat.of k H) A rfl rfl)
+    (SpecialLinear.groupSchemePointMulEquiv_apply_left 2 A) t.sl2CoordinateMap q
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  rw [t.sl2GroupSchemeHom_def, BialgHom.mapDomain_apply]
+  simpa only [eqToHom_refl, Category.comp_id] using h
+
 end IsSl2Triple
 
 namespace TauCeti

@@ -31,8 +31,6 @@ The proof is a computation with matrices: `[[0, -1], [1, 0]] = x₊(-1) x₋(1) 
 
 ## Main results
 
-* `TauCeti.SpecialLinear.coe_pointsMulEquiv_inv_weylPoint`: the matrix of the inverse of the Weyl
-  point.
 * `TauCeti.SpecialLinear.mapDomain_weylPoint_mul_mapDomain_mul_inv`: the relation
   `w · t · w⁻¹ = λ(α(t))⁻¹ · t` on points.
 * `TauCeti.SpecialLinear.comp_pointConjugationAlgHom_mapDomain_weylPoint`: the same relation as an
@@ -74,14 +72,6 @@ private theorem rootSubgroupPoints_mul_mul {A : Type u} [CommRing A] [Algebra R 
   intro i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two]
-
-/-- The inverse of the Weyl point has matrix `[[0, 1], [-1, 0]]`. -/
-theorem coe_pointsMulEquiv_inv_weylPoint (R : Type u) [CommRing R] :
-    (pointsMulEquiv (R := R) (A := R) 2 (weylPoint R)⁻¹ : Matrix (Fin 2) (Fin 2) R) =
-      !![0, 1; -1, 0] := by
-  rw [map_inv, pointsMulEquiv_weylPoint]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]
 
 variable {φ : H →ₐc[R] coordinateHopfAlgebra R 2} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
   {ψ : X →* Multiplicative ℤ}

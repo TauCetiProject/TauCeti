@@ -70,6 +70,15 @@ noncomputable def cocharacter (t : IsSl2Triple h e f) : H →ₐc[k] LaurentPoly
 theorem cocharacter_def (t : IsSl2Triple h e f) : t.cocharacter =
     (SpecialLinear.simpleCorootCocharacter 1 k 0).comp t.sl2CoordinateMap.hom := (rfl)
 
+/-- The cocharacter of the standard triple of `SL₂` is the coroot `u ↦ diag(u, u⁻¹)`. -/
+@[simp]
+theorem _root_.TauCeti.SpecialLinear.cocharacter_isSl2Triple_tangentLieEquivSl_symm_single
+    (k : Type u) [Field k] [CharZero k] :
+    (SpecialLinear.isSl2Triple_tangentLieEquivSl_symm_single k).cocharacter =
+      SpecialLinear.simpleCorootCocharacter 1 k 0 := by
+  rw [cocharacter_def, sl2CoordinateMap_tangentLieEquivSl_symm_single,
+    TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
+
 /-- Differential of `t.cocharacter` on tangent vectors of `𝔾ₘ`. -/
 @[simp] theorem derivationComp_cocharacter (t : IsSl2Triple h e f)
     (d : Derivation k (LaurentPolynomial k) (Bialgebra.CounitAlgebra k (LaurentPolynomial k) k)) :

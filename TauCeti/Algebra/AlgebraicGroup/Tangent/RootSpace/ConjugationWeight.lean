@@ -17,23 +17,24 @@ Let `π : H → R[X]` be the coordinate morphism of a homomorphism `D(X) → G =
 diagonalizable group, and let `x : 𝔾ₐ → G` be a homomorphism. Suppose that `D(X)` normalizes `x`
 through a character `α`, so that `t · x(a) = x(α(t) a) · t` for all points `t` and `a`
 (`BialgHom.HasConjugationWeight`). Then the differential `dx(1)` is a vector of weight `α` for the
-adjoint action of `D(X)` on the Lie algebra of `G`.
+adjoint action of `D(X)` on the Lie algebra of `G`
+(`BialgHom.HasConjugationWeight.mem_adjointWeightSpace`). Throughout, the cotangent space of `G` at
+the identity is assumed to be a finite projective `R`-module, so that the Lie algebra carries the
+adjoint representation.
 
 Over a commutative `ℚ`-algebra the converse holds as well
 (`BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`). In the convolution algebra of linear
 maps `H → R[X]`, the coefficient of `aⁿ` in `x(a)` is `dx(1)ⁿ / n!`, and conjugation by the
 universal point of `D(X)` is multiplicative, so the relation for `n = 1` gives the relation for
-every `n`. No connectedness, smoothness or finite generation is used, and the relation holds for
-points with values in every commutative algebra.
+every `n`. The group `G` need not be connected or smooth, `H` itself need not be finitely generated,
+and the relation holds for points with values in every commutative algebra.
 
 In characteristic `p` the converse fails: `a ↦ x(a + aᵖ)` has the same differential as `x`.
 
 ## Main results
 
-* `Derivation.mem_adjointWeightSpace_iff_adDerivation`: a tangent vector has weight `α` exactly
-  when the universal point of `D(X)` multiplies it by `α` under the adjoint action.
-* `Derivation.cotangentLinearEquiv_symm_derivationComp_mem_adjointWeightSpace_one`: tangent vectors
-  that come from `D(X)` have weight zero.
+* `BialgHom.HasConjugationWeight.mem_adjointWeightSpace`: if `D(X)` normalizes `x` through `α`, then
+  `dx(1)` has weight `α`, over every commutative ring.
 * `BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`: over a `ℚ`-algebra, `D(X)` normalizes
   `x` through `α` exactly when `dx(1)` has weight `α`.
 
@@ -54,59 +55,6 @@ universe u v w
 
 variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommGroup X]
-
-namespace Derivation
-
-variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
-
-/-- **Weight vectors through the universal point.** A tangent vector of `G` has weight `α` under
-`D(X) → G` exactly when the adjoint action of the universal point of `D(X)`, whose values lie in
-`R[X]`, multiplies it by `α`. -/
-theorem mem_adjointWeightSpace_iff_adDerivation (π : H →ₐc[R] MonoidAlgebra R X) (α : X)
-    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    x ∈ adjointWeightSpace π α ↔
-      adDerivation (MonoidAlgebra R X)
-          (pointInCounitAlgebra (MonoidAlgebra R X) (toConv π.toAlgHom))
-          (mapValue (Algebra.ofId R (MonoidAlgebra R X)) (cotangentLinearEquiv (B := R) x)) =
-        MonoidAlgebra.single α (1 : R) •
-          mapValue (Algebra.ofId R (MonoidAlgebra R X)) (cotangentLinearEquiv (B := R) x) := by
-  rw [adjointWeightSpace_eq_weightSpace, DiagonalizableGroup.mem_weightSpace_iff_endOfPoint,
-    ← (tangentScalarExtensionEquiv (R := R) (A := H)
-      (B := MonoidAlgebra R X)).injective.eq_iff,
-    tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of R (MonoidAlgebra R X))
-      (toConv π.toAlgHom),
-    tangentScalarExtensionEquiv_tmul, tangentScalarExtensionEquiv_tmul, one_smul]
-
-/-- A tangent vector of `G` that comes from a diagonalizable group `D(X) → G` has weight zero
-under `D(X)`, because `D(X)` is commutative. -/
-theorem cotangentLinearEquiv_symm_derivationComp_mem_adjointWeightSpace_one
-    (π : H →ₐc[R] MonoidAlgebra R X)
-    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) R)) :
-    (cotangentLinearEquiv (B := R)).symm (derivationComp (B := R) π d) ∈
-      adjointWeightSpace π 1 := by
-  rw [mem_adjointWeightSpace_iff_adDerivation, LinearEquiv.apply_symm_apply,
-    ← MonoidAlgebra.one_def, one_smul]
-  have hg : pointInCounitAlgebra (MonoidAlgebra R X) (toConv π.toAlgHom) =
-      π.mapDomain (A := Bialgebra.CounitAlgebra R H (MonoidAlgebra R X))
-        (pointInCounitAlgebra (MonoidAlgebra R X)
-          (toConv (AlgHom.id R (MonoidAlgebra R X)))) := by
-    refine WithConv.ext (AlgHom.ext fun a ↦ ?_)
-    exact (pointInCounitAlgebra_apply _ _ a).trans <|
-      (pointInCounitAlgebra_apply _ (toConv (AlgHom.id R (MonoidAlgebra R X))) (π a)).symm.trans
-        (BialgHom.mapDomain_apply_apply (A := Bialgebra.CounitAlgebra R H (MonoidAlgebra R X)) π _
-          a).symm
-  have hd : mapValue (Algebra.ofId R (MonoidAlgebra R X)) (derivationComp (B := R) π d) =
-      derivationComp π (mapValue (Algebra.ofId R (MonoidAlgebra R X)) d) := by
-    refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H _).injective ?_
-    rw [algEquivSelf_derivationComp_apply, mapValue_apply, mapValue_apply,
-      Bialgebra.CounitAlgebra.algEquivSelf_map, Bialgebra.CounitAlgebra.algEquivSelf_map,
-      algEquivSelf_derivationComp_apply]
-  rw [hg, hd]
-  exact (derivationComp_adDerivation π _ _).symm.trans
-    (congrArg _ (adDerivation_eq_self_of_isCocomm _ _))
-
-end Derivation
 
 namespace BialgHom
 
@@ -198,11 +146,11 @@ private theorem hasConjugationWeight_iff_coeffConv :
     one_mul, mul_one, coeffLeft_tmul, coeffConv_apply, ofConv_smul, LinearMap.smul_apply,
     MonoidAlgebra.single_pow, one_pow, smul_eq_mul, coe_toAlgHom]
 
-private theorem hasConjugationWeight_iff_coeffConv_one [Algebra ℚ R] :
-    x.HasConjugationWeight π α ↔
-      toConv π.toAlgHom.toLinearMap * coeffConv X x 1 =
-        (MonoidAlgebra.single α (1 : R) • coeffConv X x 1) * toConv π.toAlgHom.toLinearMap := by
-  refine ⟨fun h ↦ by simpa using hasConjugationWeight_iff_coeffConv.mp h 1, fun h ↦ ?_⟩
+/-- Over a `ℚ`-algebra, the relation for the first coefficient implies the relation for all. -/
+private theorem hasConjugationWeight_of_coeffConv_one [Algebra ℚ R]
+    (h : toConv π.toAlgHom.toLinearMap * coeffConv X x 1 =
+      (MonoidAlgebra.single α (1 : R) • coeffConv X x 1) * toConv π.toAlgHom.toLinearMap) :
+    x.HasConjugationWeight π α := by
   refine hasConjugationWeight_iff_coeffConv.mpr fun n ↦ ?_
   have hs := (SemiconjBy.pow_right (show SemiconjBy _ _ _ from h) n).eq
   rw [smul_pow, coeffConv_one_pow, MonoidAlgebra.single_pow, one_pow, mul_smul_comm, smul_comm,
@@ -231,16 +179,15 @@ private theorem algEquivSelf_gaTangentLinearEquiv_symm_one (p : SymmetricAlgebra
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
-/-- **Normalization through a character is a condition on the differential.** Over a commutative
-`ℚ`-algebra, a homomorphism `D(X) → G` normalizes a homomorphism `x : 𝔾ₐ → G` through the character
-`α` exactly when the tangent vector `dx(1)` has weight `α` under the adjoint action of `D(X)`. -/
-theorem hasConjugationWeight_iff_mem_adjointWeightSpace [Algebra ℚ R] :
-    x.HasConjugationWeight π α ↔
+/-- The relation for the first coefficient in the additive parameter says that `dx(1)` has weight
+`α`. -/
+private theorem coeffConv_one_iff_mem_adjointWeightSpace :
+    toConv π.toAlgHom.toLinearMap * coeffConv X x 1 =
+        (MonoidAlgebra.single α (1 : R) • coeffConv X x 1) * toConv π.toAlgHom.toLinearMap ↔
       (Derivation.cotangentLinearEquiv (B := R)).symm
           (derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) ∈
         Derivation.adjointWeightSpace π α := by
-  rw [hasConjugationWeight_iff_coeffConv_one, Derivation.mem_adjointWeightSpace_iff_adDerivation,
-    LinearEquiv.apply_symm_apply]
+  rw [Derivation.mem_adjointWeightSpace_iff_adDerivation, LinearEquiv.apply_symm_apply]
   set S := MonoidAlgebra R X
   set d := derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) with hd
   set D := Derivation.mapValue (Algebra.ofId R S) d with hD
@@ -251,7 +198,9 @@ theorem hasConjugationWeight_iff_mem_adjointWeightSpace [Algebra ℚ R] :
   have hinv : toConv (g⁻¹).ofConv.toLinearMap * toConv g.ofConv.toLinearMap = 1 := by
     rw [← AlgHom.toLinearMap_convMul, inv_mul_cancel, AlgHom.toLinearMap_convOne]
   have hEa (f : WithConv (H →ₗ[R] Bialgebra.CounitAlgebra R H S)) (a : H) :
-      (E f).ofConv a = Bialgebra.CounitAlgebra.algEquivSelf R H S (f.ofConv a) := rfl
+      (E f).ofConv a = Bialgebra.CounitAlgebra.algEquivSelf R H S (f.ofConv a) := by
+    rw [AlgHom.convPostcomp_apply_ofConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      AlgEquiv.coe_toAlgHom]
   have h1 : E (toConv g.ofConv.toLinearMap) = toConv π.toAlgHom.toLinearMap :=
     WithConv.ext <| LinearMap.ext fun a ↦ (hEa _ a).trans <|
       (Bialgebra.CounitAlgebra.algEquivSelf_apply R H S _).trans
@@ -275,5 +224,29 @@ theorem hasConjugationWeight_iff_mem_adjointWeightSpace [Algebra ℚ R] :
     exact Derivation.ext fun a ↦ LinearMap.congr_fun (toConv_injective had) a
   · intro h
     rw [← h, Derivation.toConv_coe_adDerivation, mul_assoc, mul_assoc, hinv, mul_one]
+
+/-- **Normalization through a character determines the weight of the differential.** If a
+homomorphism `D(X) → G` normalizes a homomorphism `x : 𝔾ₐ → G` through the character `α`, then the
+tangent vector `dx(1)` has weight `α` under the adjoint action of `D(X)`. This holds over every
+commutative ring, if the cotangent space of `G` at the identity is a finite projective module. -/
+theorem HasConjugationWeight.mem_adjointWeightSpace (h : x.HasConjugationWeight π α) :
+    (Derivation.cotangentLinearEquiv (B := R)).symm
+        (derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) ∈
+      Derivation.adjointWeightSpace π α :=
+  coeffConv_one_iff_mem_adjointWeightSpace.mp <| by
+    simpa using hasConjugationWeight_iff_coeffConv.mp h 1
+
+/-- **Normalization through a character is a condition on the differential.** Let `R` be a
+commutative `ℚ`-algebra, and assume that the cotangent space of `G` at the identity is a finite
+projective `R`-module. Then a homomorphism `D(X) → G` normalizes a homomorphism `x : 𝔾ₐ → G` through
+the character `α` exactly when the tangent vector `dx(1)` has weight `α` under the adjoint action of
+`D(X)`. -/
+theorem hasConjugationWeight_iff_mem_adjointWeightSpace [Algebra ℚ R] :
+    x.HasConjugationWeight π α ↔
+      (Derivation.cotangentLinearEquiv (B := R)).symm
+          (derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) ∈
+        Derivation.adjointWeightSpace π α :=
+  ⟨HasConjugationWeight.mem_adjointWeightSpace, fun h ↦ hasConjugationWeight_of_coeffConv_one
+    (coeffConv_one_iff_mem_adjointWeightSpace.mpr h)⟩
 
 end BialgHom
