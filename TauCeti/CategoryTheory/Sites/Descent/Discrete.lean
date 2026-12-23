@@ -161,7 +161,7 @@ lemma eq_of_hom {M N : (ofPresheaf.{w'} P).obj (.mk X)} (φ : M ⟶ N) :
 /-- The strong transformation from a pseudofunctor `F` to the discrete pseudofunctor of `P` given
 by functions `s U` from the objects of the fibres of `F` to the sections of `P`, which take equal
 values at the source and target of a morphism and commute with pullback. -/
-def strongTransMk {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
+def strongTransMk {F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'}}
     (s : ∀ U : Cᵒᵖ, F.obj (.mk U) → P.obj U)
     (hs : ∀ {U : Cᵒᵖ} {x y : F.obj (.mk U)}, (x ⟶ y) → s U x = s U y)
     (hmap : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)),
@@ -182,7 +182,8 @@ def strongTransMk {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
 
 /-- The strong transformation `strongTransMk s` sends an object `x` to the section `s U x`. -/
 @[simp]
-lemma objEquiv_strongTransMk_app_toFunctor_obj {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
+lemma objEquiv_strongTransMk_app_toFunctor_obj
+    {F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'}}
     (s : ∀ U : Cᵒᵖ, F.obj (.mk U) → P.obj U)
     (hs : ∀ {U : Cᵒᵖ} {x y : F.obj (.mk U)}, (x ⟶ y) → s U x = s U y)
     (hmap : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)),

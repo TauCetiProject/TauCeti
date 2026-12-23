@@ -35,7 +35,9 @@ theorem isGerbe_transport [F.IsGerbe J] : (F.transport e).IsGerbe J where
   toIsStack := (isStack_transport_iff F e).2 inferInstance
   isGroupoid U :=
     have := IsGerbe.isGroupoid (F := F) (J := J) U
-    isGroupoid_of_reflects_iso (e (op U)).inverse
+    have : IsGroupoid (P (op U)) := isGroupoid_of_reflects_iso (e (op U)).inverse
+    -- The fibre of `F.transport e` over `U` is `P (op U)`, by definition.
+    this
   exists_covering_nonempty U := by
     obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
     exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e (op V)).functor.obj⟩
