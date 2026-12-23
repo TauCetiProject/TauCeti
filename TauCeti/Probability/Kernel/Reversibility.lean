@@ -14,6 +14,11 @@ public import TauCeti.Probability.Kernel.Posterior
 On a nonempty standard Borel space, a Markov kernel is reversible for a finite measure `π`
 exactly when it preserves `π` and its posterior under `π` agrees with it almost everywhere.
 The almost-everywhere qualification allows arbitrary posterior values at states of zero mass.
+At a state of positive mass a reversible Markov kernel is therefore its own posterior
+(`ProbabilityTheory.Kernel.IsReversible.posterior_apply_of_ne_zero`). When the measure charges
+every state the two kernels are equal (`ProbabilityTheory.Kernel.IsReversible.posterior_eq`), so
+reversing the stationary chain in time gives back the same kernel, as for Metropolis chains and
+their target laws.
 
 This posterior characterization builds on the two-time law symmetry criterion
 `ProbabilityTheory.Kernel.isReversible_iff_map_swap_compProd_eq` in
@@ -52,5 +57,22 @@ theorem isReversible_iff_invariant_and_ae_eq_posterior [StandardBorelSpace E] [N
       (π ⊗ₘ κ).map Prod.swap = π ⊗ₘ κ†π :=
         hi.compProd_posterior_eq_map_swap.symm
       _ = π ⊗ₘ κ := Measure.compProd_congr hp
+
+/-- A Markov kernel reversible for a finite measure `π` agrees with its posterior under `π` at
+every state of positive mass. -/
+theorem IsReversible.posterior_apply_of_ne_zero [StandardBorelSpace E] [IsMarkovKernel κ]
+    (h : κ.IsReversible π) {x : E} (hx : π {x} ≠ 0) :
+    letI : Nonempty E := ⟨x⟩
+    (κ†π) x = κ x := by
+  let : Nonempty E := ⟨x⟩
+  have hae : κ†π =ᵐ[π] κ := (isReversible_iff_invariant_and_ae_eq_posterior.mp h).2
+  by_contra hne
+  exact hx (measure_mono_null (Set.singleton_subset_iff.mpr hne) (ae_iff.mp hae))
+
+/-- A Markov kernel reversible for a finite measure `π` that charges every state is its own
+posterior under `π`. -/
+theorem IsReversible.posterior_eq [StandardBorelSpace E] [Nonempty E] [IsMarkovKernel κ]
+    (h : κ.IsReversible π) (hπ : ∀ x, π {x} ≠ 0) : κ†π = κ :=
+  Kernel.ext fun x ↦ h.posterior_apply_of_ne_zero (hπ x)
 
 end ProbabilityTheory.Kernel
