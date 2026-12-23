@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.DifferentialOperator.Basic
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.AffineScheme.Cover
+public import TauCeti.AlgebraicGeometry.Scheme.RestrictionAlgebra
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.Localization
 import TauCeti.CategoryTheory.Thin
 
@@ -46,7 +47,7 @@ variable {X : Scheme.{u}} {k : Type u} [CommRing k] [X.Over (Spec (.of k))]
   {U : X.Opens} {m : ℕ}
 
 local instance (g : Γ(X, U)) : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen g) :=
-  isScalarTower_algebraOfOver_restriction (homOfLE (X.basicOpen_le g))
+  isScalarTower_restrictionAlgebra (X.basicOpen_le g)
 
 local instance localizeBasicOpen (U : X.Opens)
     [CompactSpace U.toScheme] [QuasiSeparatedSpace U.toScheme] (g : Γ(X, U)) :
@@ -93,7 +94,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperatorToBasicO
       (U.extendDifferentialOperatorToBasicOpen h D).val (X.presheaf.map j.op s) := by
   let := Scheme.restrictionAlgebra j.le
   have : IsScalarTower k Γ(X, X.basicOpen g) Γ(X, X.basicOpen h) :=
-    isScalarTower_algebraOfOver_restriction (homOfLE j.le)
+    isScalarTower_restrictionAlgebra j.le
   let r := (Algebra.linearMap Γ(X, X.basicOpen g) Γ(X, X.basicOpen h)).restrictScalars k
   have ej : j = homOfLE j.le := Subsingleton.elim _ _
   have h₁ : r ∘ₗ (U.extendDifferentialOperatorToBasicOpen g D).val ∈
@@ -340,7 +341,6 @@ theorem Opens.mem_differentialOperators_zero_Spec (V : (Spec (.of k)).Opens)
     IsLocalization.of_le_isUnit_of_bijective (by simp [Algebra.algebraMapSubmonoid]) hb
   apply mem_differentialOperators_iff.mpr
   intro W
-  have : IsAffine (⊤ : T.Opens).toScheme := isAffineOpen_top T
   refine endApp_mem_differentialOperators_of_le_iSup D W
     (fun g : {g : Γ(T, ⊤) // T.basicOpen g ≤ W.left} ↦
       Over.mk (homOfLE (g.property.trans W.hom.le)))

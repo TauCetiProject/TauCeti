@@ -140,8 +140,6 @@ theorem _root_.Derivation.endApp_toStructureEnd_algebraMap (r : R) :
   rw [Derivation.endApp_toStructureEnd]
   exact δ.specSections_algebraMap ⊤ r
 
-local instance : IsAffine (⊤ : (Spec R).Opens).toScheme := isAffineOpen_top (Spec R)
-
 /-- Under the canonical map from `R` to global sections, the affine comparison sends the
 sheaf differential operator induced by `δ` to the derivation `δ`. -/
 theorem _root_.Derivation.coe_differentialOperatorsEquiv_toStructureEnd_apply (r : R) :

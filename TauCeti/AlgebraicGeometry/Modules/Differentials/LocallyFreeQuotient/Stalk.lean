@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotien
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
+import TauCeti.AlgebraicGeometry.Scheme.RestrictionAlgebra
 import TauCeti.RingTheory.Kaehler.SpreadSurjection
 
 /-!
@@ -78,7 +79,7 @@ theorem exists_mem_hasLocallyFreeQuotientOfDifferentials_of_surjective
   let V : X.affineOpens := ⟨X.basicOpen s, hU.basicOpen s⟩
   have : IsLocalization.Away s Γ(X, X.basicOpen s) := hU.isLocalization_basicOpen s
   have : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen s) :=
-    Scheme.isScalarTower_algebraOfOver_restriction (homOfLE (X.basicOpen_le s))
+    Scheme.isScalarTower_restrictionAlgebra (X.basicOpen_le s)
   obtain ⟨g', hg'⟩ := h Γ(X, X.basicOpen s)
   refine ⟨X.basicOpen s, ?_,
     hasLocallyFreeQuotientOfDifferentials_affineOpen_of_surjective k V g' hg'⟩
