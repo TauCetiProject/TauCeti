@@ -93,31 +93,18 @@ theorem inner_mfderiv_symmetry :
   have := Subgroup.contMDiffConstSMul_quotientOfIsClosed (I := I) h.isClosed
   obtain ⟨g, rfl⟩ : ∃ g : G, g • ((1 : G) : G ⧸ K) = x := MulAction.exists_smul_eq G _ x
   -- `v` and `w` are translates by `g` of tangent vectors at the base point.
-  let Φ := RiemannianIsometry.constSMul g (hm g)
   have hsurj (v : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (g • ((1 : G) : G ⧸ K))) :
       ∃ u, mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
-        (g • ·) ((1 : G) : G ⧸ K) u = v := by
-    obtain ⟨u, hu⟩ := Φ.isLocalRiemannianIsometry.mfderiv_surjective ((1 : G) : G ⧸ K) v
-    -- The type of the differential mentions the map, so `coe_constSMul` is applied in the model.
-    exact ⟨u, (congrArg (fun f : G ⧸ K → G ⧸ K ↦
-      (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 𝓘(ℝ, Subgroup.QuotientModelSpace I K) f
-        ((1 : G) : G ⧸ K) u : Subgroup.QuotientModelSpace I K))
-      RiemannianIsometry.coe_constSMul).symm.trans hu⟩
+        (g • ·) ((1 : G) : G ⧸ K) u = v :=
+    ⟨_, ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul (n := ∞) (by simp) g _ rfl v⟩
   obtain ⟨v, rfl⟩ := hsurj v
   obtain ⟨w, rfl⟩ := hsurj w
-  have hs (y : G ⧸ K) := h.symmetry.contMDiff.mdifferentiableAt (x := y) (by simp)
-  have ht (a : G) (y : G ⧸ K) : MDifferentiableAt 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
-      𝓘(ℝ, Subgroup.QuotientModelSpace I K) (a • ·) y :=
-    (contMDiff_const_smul (n := ∞) a).mdifferentiableAt (by simp)
   -- The symmetry intertwines translation by `g` with translation by `σ g`.
   have hcomp : ⇑h.symmetry ∘ (g • ·) = (σ g • ·) ∘ ⇑h.symmetry :=
     funext fun y ↦ h.symmetry_smul g y
   have key (u : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ((1 : G) : G ⧸ K)) :=
-    (mfderiv_comp_apply ((1 : G) : G ⧸ K) (hs _) (ht g _) u).symm.trans
-      ((congrArg (fun f : G ⧸ K → G ⧸ K ↦ (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
-        𝓘(ℝ, Subgroup.QuotientModelSpace I K) f ((1 : G) : G ⧸ K) u :
-          Subgroup.QuotientModelSpace I K)) hcomp).trans
-        (mfderiv_comp_apply ((1 : G) : G ⧸ K) (ht (σ g) _) (hs _) u))
+    (h.symmetry.mfderiv_apply_mfderiv_of_comp_eventuallyEq (h' := h.symmetry) (by simp)
+      hcomp.eventuallyEq u).symm
   rw [hm g, inner_tangentSpace_congr (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I K))
     (h.symmetry_smul g _) (key v) (key w), hm (σ g),
     inner_tangentSpace_congr (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I K)) h.symmetry_mk_one

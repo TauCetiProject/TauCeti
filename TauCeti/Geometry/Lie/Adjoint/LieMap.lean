@@ -71,13 +71,17 @@ actions: `dφ (Ad k X) = Ad (φ k) (dφ X)`. -/
 theorem lieMap_Ad (φ : ContMDiffMonoidMorphism I' I ∞ K G) (k : K)
     (X : LeftInvariantDerivation I' K) :
     lieMap φ (Ad (I := I') k X) = Ad (I := I) (φ k) (lieMap φ X) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ : T2Space K := I'.t2Space_of_lieGroup ∞
-  refine oneParameterSubgroup_injective (I := I) (G := G) ?_
-  ext t
-  rw [← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply, ← map_smul,
-    ← map_smul, ← map_smul, ← map_smul, ← map_lieExp, ← conj_lieExp, ← conj_lieExp, ← map_lieExp,
-    map_mul, map_mul, map_inv]
+  refine EquivLike.injective (leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))) ?_
+  rw [leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap, tangentAd_apply]
+  have h := φ.toMonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap (I := I) (J := I') k
+    (leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : K)) X)
+  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at h
+  exact h.trans (tangentAd_apply (I := I) (φ k) _).symm
 
 end ContMDiffMonoidMorphism
 

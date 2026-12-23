@@ -14,7 +14,7 @@ import TauCeti.Topology.Algebra.Group.Cocompact
 Let `K` be a compact subgroup of a topological group `G`. The action of `G` on `G ⧸ K` by left
 translation is proper (`QuotientGroup.properSMul_of_isCompact`): the map `(g, h) ↦ (g h, h)` is a
 homeomorphism of `G × G`, and the projection `G → G ⧸ K` is proper. The stabilizer of the coset
-`g K` is `g K g⁻¹` (`QuotientGroup.stabilizer_mk`), for any subgroup `K`.
+`g K` is `g K g⁻¹` (`TauCeti.stabilizer_quotientGroup_mk K g`), for any subgroup `K`.
 -/
 
 public section
@@ -22,13 +22,6 @@ public section
 namespace QuotientGroup
 
 variable {G : Type*} [Group G] {K : Subgroup G}
-
-variable (K) in
-/-- The stabilizer of the coset `g K` is the conjugate subgroup `g K g⁻¹`. -/
-theorem stabilizer_mk (g : G) :
-    MulAction.stabilizer G (g : G ⧸ K) = K.map (MulAut.conj g).toMonoidHom := by
-  have hg : (g : G ⧸ K) = g • ((1 : G) : G ⧸ K) := by simp
-  rw [hg, MulAction.stabilizer_smul_eq_stabilizer_map_conj, MulAction.stabilizer_quotient]
 
 /-- **A topological group acts properly on the cosets of a compact subgroup.** -/
 theorem properSMul_of_isCompact [TopologicalSpace G] [IsTopologicalGroup G]

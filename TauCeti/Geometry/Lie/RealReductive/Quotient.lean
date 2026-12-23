@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.RealReductive.Polar
 public import TauCeti.Geometry.Lie.SymmetricPair
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.Topology.Homotopy.Contractible
-import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Analysis.Matrix.Cartan.Closed.SymmetricSpace
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -32,7 +32,7 @@ its compact fixed subgroup, and `𝔭 = ker (dθ + 1)`. This file studies the sm
   symmetry at `o`.
 * `X` is contractible, and so simply connected.
 * `G` acts properly on `X`, so every discrete subgroup of `G` acts properly discontinuously. The
-  stabilizer of `g · o` is `g K g⁻¹` (`QuotientGroup.stabilizer_mk`).
+  stabilizer of `g · o` is `g K g⁻¹` (`TauCeti.stabilizer_quotientGroup_mk K g`).
 
 The manifold structure of `X` is that of `Subgroup.quotientChartedSpaceOfIsClosed`, which is an
 instance here.
@@ -72,10 +72,11 @@ theorem isClosed_fixedSubgroup : IsClosed (D.fixedSubgroup : Set G) :=
   D.isCompact_fixedSubgroup.isClosed
 
 /-- **A Cartan involution and its fixed subgroup form a symmetric pair.** -/
-theorem isSymmetricPair : IsSymmetricPair I D.θ D.fixedSubgroup :=
-  .of_connectedComponentIn_subset D.involutive D.isClosed_fixedSubgroup
-    (fun _ ↦ D.mem_fixedSubgroup.1)
-    ((connectedComponentIn_subset _ _).trans fun _ ↦ D.mem_fixedSubgroup.2)
+theorem isSymmetricPair : IsSymmetricPair I D.θ D.fixedSubgroup := by
+  have h : D.fixedSubgroup = (D.θ : G →* G).eqLocus (MonoidHom.id G) :=
+    Subgroup.ext fun _ ↦ D.mem_fixedSubgroup
+  rw [h]
+  exact isSymmetricPair_eqLocus D.involutive
 
 /-! ### The manifold `G ⧸ K` -/
 
@@ -112,13 +113,11 @@ omit [I.Boundaryless] in
 private theorem bijective_mk_lieExp :
     Bijective fun Y : D.differential.cartanP ↦
       ((lieExp (Y : LeftInvariantDerivation I G) : G) : G ⧸ D.fixedSubgroup) := by
-  refine ⟨fun Y Z h ↦ ?_, fun x ↦ ?_⟩
-  · -- If `k = (exp Y)⁻¹ exp Z` is in `K`, then `1 * exp (-Y) = k * exp (-Z)`.
-    have hk := QuotientGroup.eq.1 h
-    have := D.cartanHomeomorph.injective (a₁ := (1, -Y)) (a₂ := (⟨_, hk⟩, -Z)) (by simp)
-    exact neg_injective (Prod.ext_iff.1 this).2
-  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-    exact ⟨-(D.cartanHomeomorph.symm g⁻¹).2, D.mk_lieExp_neg_cartanHomeomorph_symm_inv g⟩
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  rw [D.fixedSubgroup_eq_compactSubgroup]
+  simpa [Function.comp_def, FiniteCartanMatrixModel.coverExp_cartanPEquiv] using
+    D.model.quotientHomeomorph.symm.bijective.comp
+      (FiniteCartanMatrixModel.cartanPEquiv (I := I) D.map_θ).bijective
 
 omit [I.Boundaryless] in
 private theorem ofBijective_symm_mk (g : G) :
@@ -178,37 +177,7 @@ omit [FiniteDimensional ℝ E] [T2Space G] [I.Boundaryless] in
 instance instContractibleSpaceQuotient : ContractibleSpace (G ⧸ D.fixedSubgroup) := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   rw [D.fixedSubgroup_eq_compactSubgroup]
-  -- The Cartan decomposition of the model does not need the model space of `G` to be
-  -- finite-dimensional or boundaryless, unlike `expDiffeomorph`.
-  let e := D.model.cartanHomeomorph
-  have he (k : D.model.compactSubgroup) (p) : (k : G) * e p = e (k * p.1, p.2) := by
-    simp [e, mul_assoc]
-  have hsymm (k : D.model.compactSubgroup) (g : G) : (e.symm (k * g)).2 = (e.symm g).2 := by
-    obtain ⟨p, rfl⟩ := e.surjective g
-    rw [he, e.symm_apply_apply, e.symm_apply_apply]
-  let f : G ⧸ D.model.compactSubgroup → D.model.H.hermitianLieSubmodule :=
-    Quotient.lift (fun g ↦ (e.symm g⁻¹).2) fun a b hab ↦ by
-      have hk := inv_mem (QuotientGroup.leftRel_apply.1 hab)
-      simpa using (hsymm ⟨_, hk⟩ a⁻¹).symm
-  have hf : Continuous f :=
-    (continuous_snd.comp (e.symm.continuous.comp continuous_inv)).quotient_lift _
-  let φ : D.model.H.hermitianLieSubmodule ≃ₜ G ⧸ D.model.compactSubgroup :=
-    { toFun X := ((e (1, X))⁻¹ : G)
-      invFun := f
-      left_inv X := by simp [f]
-      right_inv x := by
-        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-        obtain ⟨p, hp⟩ := e.surjective g⁻¹
-        obtain rfl := inv_eq_iff_eq_inv.1 hp.symm
-        have h1 := he p.1 (1, p.2)
-        rw [mul_one] at h1
-        simp only [f, Quotient.lift_mk, inv_inv, e.symm_apply_apply, QuotientGroup.eq]
-        rw [← h1]
-        simp
-      continuous_toFun := QuotientGroup.continuous_mk.comp
-        (e.continuous.comp (Continuous.prodMk_right 1)).inv
-      continuous_invFun := hf }
-  exact φ.contractibleSpace_iff.1 inferInstance
+  exact D.model.contractibleSpace_quotient
 
 omit [FiniteDimensional ℝ E] [T2Space G] [I.Boundaryless] in
 /-- **`G` acts properly on `G ⧸ K`**, because `K` is compact. -/

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.Subgroup.ReductiveComplement
 public import TauCeti.GroupTheory.FixedSubgroup.Coset
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Geometry.Lie.Exponential.Smoothness
+import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -304,9 +305,6 @@ theorem mfderiv_symmetry_mk_one :
   have hσ : MDifferentiableAt I I σ 1 :=
     (contMDiff_of_continuous_monoidHom (I := I) (I' := I) (σ : G →* G)
       σ.continuous).mdifferentiableAt (by simp)
-  have hπ (g : G) : MDifferentiableAt I 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
-      (QuotientGroup.mk : G → G ⧸ K) g :=
-    (Subgroup.contMDiff_quotientMk h.isClosed).mdifferentiableAt (by simp)
   have hs := h.symmetry.contMDiff.mdifferentiableAt (x := ((1 : G) : G ⧸ K)) (by simp)
   have hcomp : ⇑h.symmetry ∘ (QuotientGroup.mk : G → G ⧸ K) = QuotientGroup.mk ∘ σ :=
     funext h.symmetry_mk
@@ -318,14 +316,9 @@ theorem mfderiv_symmetry_mk_one :
     (h.mem_lieSubalgebraOfSubgroup (σ.lieEquiv I I X + X)
       (by rw [map_add, h.involutive_lieEquiv, add_comm]))
   rw [map_add, map_add, ← eq_neg_iff_add_eq_zero, hdσ] at hX
-  refine Eq.trans ?_ hX
-  have h₁ := mfderiv_comp_apply (1 : G) hs (hπ 1) (leftInvariantDerivationEquivGroupLieAlgebra
-    (I := I) (G := G) BoundarylessManifold.isInteriorPoint X)
-  have h₂ := mfderiv_comp_apply_of_eq (1 : G) (hπ 1) hσ (map_one σ)
+  exact (DFunLike.congr_fun (mfderiv_comp_mfderiv_of_comp_eq hcomp.symm (map_one σ) hσ hs)
     (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint X)
-  rw [hcomp] at h₁
-  exact h₁.symm.trans h₂
+      BoundarylessManifold.isInteriorPoint X)).symm.trans hX
 
 end IsSymmetricPair
 
