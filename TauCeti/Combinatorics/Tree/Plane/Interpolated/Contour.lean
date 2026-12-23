@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
 public import TauCeti.Data.List.AddressDist
 public import TauCeti.Topology.MetricSpace.CodedTree
+import TauCeti.Topology.UnitInterval
 
 /-!
 # The contour function of a plane tree
@@ -182,11 +183,9 @@ coded by the contour function. -/
 theorem exists_codingDist_contourFunction_le_one (t : PlaneTree α) (s : I) :
     ∃ k ≤ 2 * (t.size - 1), codingDist t.contourFunction s (t.contourTime k) ≤ 1 := by
   set N := 2 * (t.size - 1)
-  have hs : (0 : ℝ) ≤ N * s := mul_nonneg N.cast_nonneg s.property.1
   have hk : ⌊(N : ℝ) * s⌋₊ ≤ N := Nat.floor_le_of_le
     (mul_le_of_le_one_right N.cast_nonneg s.property.2)
-  have hle := Nat.floor_le hs
-  have hlt := Nat.lt_floor_add_one ((N : ℝ) * s)
+  obtain ⟨hle, hlt⟩ := natCast_mul_mem_Ico_floor N s
   refine ⟨_, hk, ?_⟩
   rw [contourFunction_eq_interpolate, codingDist_interpolate_of_mem_Icc _ ⟨hle, hlt.le⟩
     (by rw [mul_contourTime hk]; exact ⟨le_rfl, by linarith⟩), mul_contourTime hk]
