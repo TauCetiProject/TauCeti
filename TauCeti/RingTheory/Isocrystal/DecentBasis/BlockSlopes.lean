@@ -1,0 +1,311 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Multiset.Fintype
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import TauCeti.Data.Fin.Mk
+import TauCeti.Data.Fintype.Fiber
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Logic.Equiv.Fin.Rotate
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
+import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
+import TauCeti.RingTheory.LocalRing.Frobenius.Lift
+
+/-!
+# The Dieudonné–Manin decomposition into standard blocks
+
+Let `L` be a field with a ring endomorphism `σ`, and let `π ∈ L`. For a rational number `q = s / r`
+in lowest terms with `r > 0`, the block `D(s, r)` has a basis `e_0, …, e_(r-1)` which its
+`σ`-semilinear Frobenius permutes cyclically, up to a factor `π ^ s` at the wraparound
+`e_(r-1) ↦ π ^ s • e_0`. This file studies the `σ`-semilinear maps `Φ : V → V` which are finite
+direct sums of such blocks. They are described by the multiset `S` of the slopes of the blocks:
+`Φ.HasBlockSlopes π S` says that `V` has a basis made of one cycle for each element of `S`.
+
+A block of slope `q` contributes `q.den` Newton slopes equal to `q`. So the *block slopes* `S` and
+the Newton slopes (`LinearMap.HasNewtonSlopes`) determine each other: the multiplicity of `q` as a
+Newton slope is `q.den` times its multiplicity in `S`. Conversely, the multiplicity of `q` among the
+Newton slopes is divisible by `q.den` (`LinearMap.HasNewtonSlopes.den_dvd_card_filter`), which
+leaves room for a sum of blocks with the same Newton slopes as `Φ`. If `σ` has elements of every
+minimal period, then maps with the same Newton slopes are isomorphic
+(`LinearMap.HasNewtonSlopes.exists_linearEquiv`), so `Φ` is this sum of blocks.
+
+Over the fraction field of a complete discrete valuation ring with algebraically closed residue
+field, with `σ` a lift of a power of Frobenius which fixes the uniformizer `π`, Newton slopes always
+exist. This gives the **Dieudonné–Manin classification** (`LinearMap.existsUnique_hasBlockSlopes`):
+every injective `σ`-semilinear endomorphism of a finite-dimensional space is a direct sum of blocks
+`D(s, r)` with `s` and `r` coprime, and the multiset of their slopes is unique.
+
+## Main definitions
+
+* `LinearMap.HasBlockSlopes Φ π S`: `Φ` is a direct sum of coprime blocks with multiset of slopes
+  `S`.
+
+## Main results
+
+* `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
+  pairs `(s i, r i)` with `r i > 0`.
+* `LinearMap.HasBlockSlopes.hasNewtonSlopes`, `LinearMap.HasBlockSlopes.card_filter_eq`: the Newton
+  slopes of a direct sum of blocks, and their multiplicities.
+* `LinearMap.HasBlockSlopes.unique`: the multiset of block slopes is determined by `Φ`.
+* `LinearMap.HasBlockSlopes.exists_linearEquiv_iff`: direct sums of blocks are isomorphic exactly
+  when they have the same block slopes.
+* `LinearMap.HasNewtonSlopes.exists_hasBlockSlopes`: a map with Newton slopes is a direct sum of
+  blocks.
+* `LinearMap.existsUnique_hasBlockSlopes`: the Dieudonné–Manin classification over a complete
+  discrete valuation ring.
+
+The cases of the fraction field of the Witt vectors, of `k((X))`, and of the completed maximal
+unramified extension of a nonarchimedean local field are in
+`TauCeti.RingTheory.Isocrystal.DecentBasis.WittVector`,
+`TauCeti.RingTheory.Isocrystal.DecentBasis.LaurentSeries` and
+`TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField`.
+
+## References
+
+* M. Demazure, *Lectures on p-divisible groups*, Lecture Notes in Math. 302, Springer, 1972,
+  Chapter IV.
+* R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §§3–4.
+* J. Lurie, *Lecture 26: Isocrystals*, Math 205 notes, Theorem 6.
+-/
+
+public section
+
+open Finset Function IsLocalRing Module
+
+namespace LinearMap
+
+variable {L V W : Type*} [Field L] [AddCommGroup V] [Module L V] [AddCommGroup W] [Module L W]
+  {σ : L →+* L} {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ] W} {π : L} {S T : Multiset ℚ}
+
+/-- The `σ`-semilinear map `Φ` is a direct sum of coprime blocks with multiset of slopes `S`: the
+space has a basis `e` consisting of a cycle `e_(q,0), …, e_(q,r-1)` for each element `q = s / r` of
+`S`, counted with multiplicity and written in lowest terms, such that `Φ` moves each vector of a
+cycle to the next one, times `π ^ s` at the wraparound. -/
+def HasBlockSlopes (Φ : V →ₛₗ[σ] V) (π : L) (S : Multiset ℚ) : Prop :=
+  ∃ e : Basis (Σ q : S, Fin (q : ℚ).den) L V, ∀ q j, Φ (e ⟨q, j⟩) =
+    (if (j : ℕ) + 1 = (q : ℚ).den then π ^ (q : ℚ).num else 1) • e ⟨q, finRotate _ j⟩
+
+/-- Characterization of `LinearMap.HasBlockSlopes` by a basis of cycles. -/
+theorem hasBlockSlopes_iff : Φ.HasBlockSlopes π S ↔
+    ∃ e : Basis (Σ q : S, Fin (q : ℚ).den) L V, ∀ q j, Φ (e ⟨q, j⟩) =
+      (if (j : ℕ) + 1 = (q : ℚ).den then π ^ (q : ℚ).num else 1) • e ⟨q, finRotate _ j⟩ :=
+  Iff.rfl
+
+/-- Block slopes are invariant under isomorphisms of semilinear maps. -/
+theorem HasBlockSlopes.of_linearEquiv (h : Φ.HasBlockSlopes π S) (g : V ≃ₗ[L] W)
+    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Ψ.HasBlockSlopes π S := by
+  obtain ⟨e, he⟩ := h
+  exact ⟨e.map g, fun q j => by simp only [Basis.map_apply, ← hg, he, map_smul]⟩
+
+/-- Two semilinear maps with the same block slopes are isomorphic. -/
+theorem HasBlockSlopes.exists_linearEquiv (hΦ : Φ.HasBlockSlopes π S)
+    (hΨ : Ψ.HasBlockSlopes π S) : ∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x) := by
+  obtain ⟨e, he⟩ := hΦ
+  obtain ⟨f, hf⟩ := hΨ
+  let g := e.equiv f (Equiv.refl _)
+  have hg (x) : g (e x) = f x := e.equiv_apply ..
+  have h : g.toLinearMap.comp Φ = Ψ.comp g.toLinearMap := e.ext fun ⟨q, j⟩ => by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he, hf, hg, map_smul]
+  exact ⟨g, LinearMap.congr_fun h⟩
+
+/-- A semilinear map is isomorphic to a given one with block slopes `S` exactly when it has block
+slopes `S`. -/
+theorem HasBlockSlopes.exists_linearEquiv_iff_hasBlockSlopes (hΨ : Ψ.HasBlockSlopes π S) :
+    (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ Φ.HasBlockSlopes π S :=
+  ⟨fun ⟨g, hg⟩ => hΨ.of_linearEquiv g.symm fun x => by
+    rw [g.symm_apply_eq, hg, g.apply_symm_apply], fun h => h.exists_linearEquiv hΨ⟩
+
+/-- The dimension of a direct sum of blocks is the sum of the denominators of the slopes. -/
+theorem HasBlockSlopes.finrank_eq (h : Φ.HasBlockSlopes π S) :
+    finrank L V = (S.map Rat.den).sum := by
+  obtain ⟨e, -⟩ := h
+  rw [finrank_eq_card_basis e, Fintype.card_sigma, ← Multiset.map_univ S]
+  simp [Finset.sum]
+
+/-- **Blocks indexed by a finite type.** For a finite family of coprime pairs `(s i, r i)` with
+`r i > 0`, the map `Φ` has block slopes `s i / r i` exactly when the space has a basis of cycles of
+lengths `r i` with factors `π ^ s i` at the wraparounds. -/
+theorem hasBlockSlopes_map_div_iff {I : Type*} [Fintype I] {s : I → ℤ} {r : I → ℕ}
+    (hr : ∀ i, 0 < r i) (hsr : ∀ i, (s i).natAbs.Coprime (r i)) :
+    Φ.HasBlockSlopes π (univ.val.map fun i => (s i : ℚ) / r i) ↔
+      ∃ e : Basis (Σ i, Fin (r i)) L V, ∀ i j, Φ (e ⟨i, j⟩) =
+        (if (j : ℕ) + 1 = r i then π ^ s i else 1) • e ⟨i, finRotate _ j⟩ := by
+  set S : Multiset ℚ := univ.val.map fun i => (s i : ℚ) / r i with hS
+  -- `ε` matches the elements of `S` with the blocks, and `E` the vectors of the two bases
+  obtain ⟨ε, hε⟩ := exists_equiv_of_map_univ_eq ((Multiset.map_univ_coe S).trans hS)
+  have hq (q : S) : ((s (ε q) : ℤ) : ℚ) / ((r (ε q) : ℤ) : ℚ) = q := congrFun hε q
+  have hpos (q : S) : (0 : ℤ) < r (ε q) := by exact_mod_cast hr _
+  have hden (q : S) : (q : ℚ).den = r (ε q) := by
+    exact_mod_cast hq q ▸ Rat.den_div_eq_of_coprime (hpos q) (hsr _)
+  have hnum (q : S) : (q : ℚ).num = s (ε q) :=
+    hq q ▸ Rat.num_div_eq_of_coprime (hpos q) (hsr _)
+  let E : (Σ q : S, Fin (q : ℚ).den) ≃ Σ i, Fin (r i) :=
+    Equiv.sigmaCongr ε fun q => finCongr (hden q)
+  have hE (q : S) (j) : E ⟨q, j⟩ = ⟨ε q, finCongr (hden q) j⟩ := rfl
+  have key (F : (Σ i, Fin (r i)) → V) :
+      (∀ q j, Φ (F (E ⟨q, j⟩)) =
+        (if (j : ℕ) + 1 = (q : ℚ).den then π ^ (q : ℚ).num else 1) • F (E ⟨q, finRotate _ j⟩)) ↔
+      ∀ i j, Φ (F ⟨i, j⟩) =
+        (if (j : ℕ) + 1 = r i then π ^ s i else 1) • F ⟨i, finRotate _ j⟩ := by
+    rw [← ε.forall_congr_right]
+    refine forall_congr' fun q => ?_
+    rw [← (finCongr (hden q)).forall_congr_right]
+    refine forall_congr' fun j => ?_
+    rw [hE, hE, Fin.finCongr_finRotate, hnum]
+    simp only [finCongr_apply, Fin.val_cast, hden]
+  constructor
+  · rintro ⟨e, he⟩
+    exact ⟨e.reindex E, (key _).1 fun q j => by
+      simpa only [Basis.reindex_apply, Equiv.symm_apply_apply] using he q j⟩
+  · rintro ⟨e, he⟩
+    exact ⟨e.reindex E.symm, fun q j => by
+      simpa only [Basis.reindex_apply, Equiv.symm_symm] using (key e).2 he q j⟩
+
+/-- If `Φ` permutes `n` vectors cyclically, up to a factor `c` at the wraparound which is fixed by
+`σ`, then `Φ ^ n` multiplies each of them by `c`. -/
+private theorem iterate_apply_of_cyclic {n : ℕ} {c : L} (hc : σ c = c) {v : Fin n → V}
+    (hv : ∀ j, Φ (v j) = (if (j : ℕ) + 1 = n then c else 1) • v (finRotate n j)) (j : Fin n) :
+    Φ^[n] (v j) = c • v j := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero j.pos.ne'
+  have h0 (k : ℕ) (hk : k < n + 1) : Φ^[k] (v 0) = v ⟨k, hk⟩ := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [iterate_succ_apply', ih (by omega), hv, ite_eq_right (by simpa using hk.ne), one_smul,
+        Fin.finRotate_mk hk]
+  have hn : Φ^[n + 1] (v 0) = c • v 0 := by
+    rw [iterate_succ_apply', h0 n n.lt_succ_self, hv, ite_eq_left rfl, Fin.finRotate_mk_of_eq rfl]
+    rfl
+  have hj := h0 j j.isLt
+  rw [Fin.eta] at hj
+  rw [← hj, ← iterate_add_apply, add_comm, iterate_add_apply, hn, _root_.TauCeti.iterate_map_smulₛₗ,
+    iterate_fixed hc]
+
+/-- **The Newton slopes of a direct sum of blocks.** If `σ` fixes `π`, each basis vector of a block
+of slope `q` contributes the Newton slope `q`. -/
+theorem HasBlockSlopes.hasNewtonSlopes (hσπ : σ π = π) (h : Φ.HasBlockSlopes π S) :
+    Φ.HasNewtonSlopes π fun x : Σ q : S, Fin (q : ℚ).den => (x.1 : ℚ) := by
+  obtain ⟨e, he⟩ := h
+  have := hasNewtonSlopes_of_forall_iterate_eq hσπ e
+    (n := fun x => (x.1 : ℚ).den) (c := fun x => (x.1 : ℚ).num) (fun x => Rat.den_pos _)
+    fun ⟨q, j⟩ => iterate_apply_of_cyclic (v := fun j => e ⟨q, j⟩) (by rw [map_zpow₀, hσπ])
+      (he q) j
+  simpa only [Rat.num_div_den] using this
+
+/-- A family with `a.den` entries equal to `a` for each element `a` of `S` takes the value `q`
+exactly `q.den * S.count q` times. -/
+private theorem card_filter_coe_fst_eq (S : Multiset ℚ) (q : ℚ) :
+    #{x : Σ a : S, Fin (a : ℚ).den | (x.1 : ℚ) = q} = q.den * S.count q := by
+  have hS : #{a : S | (a : ℚ) = q} = S.count q := by
+    rw [← occCount_eq_card_filter, occCount_eq_count_map_univ, Multiset.map_univ_coe]
+  rw [card_filter, Fintype.sum_sigma, ← hS, card_filter, mul_sum]
+  exact sum_congr rfl fun a _ => by split_ifs with h <;> simp [h]
+
+/-- **Newton slopes and block slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation `v` with
+`v π ≠ 1`. If `Φ` has block slopes `S`, then the multiplicity of `q` in any tuple of Newton slopes
+of `Φ` is `q.den` times its multiplicity in `S`. -/
+theorem HasBlockSlopes.card_filter_eq {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
+    (h : Φ.HasBlockSlopes π S) {κ : Type*} [Fintype κ] {t : κ → ℚ} (ht : Φ.HasNewtonSlopes π t)
+    (q : ℚ) : #{j | t j = q} = q.den * S.count q :=
+  (ht.card_filter_eq hv hπ hvπ hσπ (h.hasNewtonSlopes hσπ) q).trans (card_filter_coe_fst_eq S q)
+
+/-- **Uniqueness of the block slopes.** If `σ` fixes `π ≠ 0` and preserves a valuation `v` with
+`v π ≠ 1`, the multiset of block slopes is determined by `Φ`. -/
+theorem HasBlockSlopes.unique {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
+    (hS : Φ.HasBlockSlopes π S) (hT : Φ.HasBlockSlopes π T) : S = T :=
+  Multiset.ext.2 fun q => Nat.eq_of_mul_eq_mul_left q.den_pos <| by
+    rw [← hS.card_filter_eq hv hπ hvπ hσπ (hT.hasNewtonSlopes hσπ), card_filter_coe_fst_eq]
+
+/-- **Direct sums of blocks are classified by their slopes.** If `σ` fixes `π ≠ 0` and preserves a
+valuation `v` with `v π ≠ 1`, two maps with block slopes `S` and `T` are isomorphic exactly when
+`S = T`. -/
+theorem HasBlockSlopes.exists_linearEquiv_iff {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
+    (hΦ : Φ.HasBlockSlopes π S) (hΨ : Ψ.HasBlockSlopes π T) :
+    (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ S = T :=
+  ⟨fun ⟨g, hg⟩ => (hΦ.of_linearEquiv g hg).unique hv hπ hvπ hσπ hΨ,
+    fun h => hΦ.exists_linearEquiv (h ▸ hΨ)⟩
+
+/-- Every finite multiset of rational numbers is the multiset of block slopes of some
+`σ`-semilinear map. -/
+theorem exists_hasBlockSlopes (σ : L →+* L) (π : L) (S : Multiset ℚ) :
+    ∃ Φ : ((Σ q : S, Fin (q : ℚ).den) → L) →ₛₗ[σ] ((Σ q : S, Fin (q : ℚ).den) → L),
+      Φ.HasBlockSlopes π S := by
+  classical
+  refine ⟨(Matrix.of fun x y => (if (y.2 : ℕ) + 1 = (y.1 : ℚ).den then π ^ (y.1 : ℚ).num else 1) *
+    (Pi.single ⟨y.1, finRotate _ y.2⟩ 1 : _ → L) x).mulVecSemilinear σ, Pi.basisFun L _,
+    fun q j => ?_⟩
+  ext x
+  rw [Pi.basisFun_apply, Matrix.mulVecSemilinear_single_one, Matrix.col_apply, Matrix.of_apply,
+    Pi.basisFun_apply, Pi.smul_apply, smul_eq_mul]
+
+/-- Let `σ` fix `π ≠ 0` and have elements of every minimal period `n ≥ 1`. If each rational number
+`q` occurs `q.den * S.count q` times in a tuple of Newton slopes of `Φ`, then `Φ` is a direct sum of
+blocks with multiset of slopes `S`. -/
+theorem HasNewtonSlopes.hasBlockSlopes {ι : Type*} [Fintype ι] (hπ : π ≠ 0) (hσπ : σ π = π)
+    (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s)
+    (hS : ∀ q, #{i | s i = q} = q.den * S.count q) : Φ.HasBlockSlopes π S := by
+  obtain ⟨Ψ, hΨ⟩ := exists_hasBlockSlopes σ π S
+  obtain ⟨ε, hε⟩ := exists_equiv_of_occCount_eq (u := s)
+    (v := fun x : Σ q : S, Fin (q : ℚ).den => (x.1 : ℚ)) fun q => by
+      rw [occCount_eq_card_filter, occCount_eq_card_filter, hS, card_filter_coe_fst_eq]
+  exact hΨ.exists_linearEquiv_iff_hasBlockSlopes.1
+    (h.exists_linearEquiv hπ hσπ hσ (hε ▸ (hΨ.hasNewtonSlopes hσπ).comp_equiv ε))
+
+/-- **Decomposition into blocks.** Let `σ` fix `π ≠ 0` and have elements of every minimal period
+`n ≥ 1`. If `Φ` has a tuple of Newton slopes in which the multiplicity of each `q` is divisible by
+its denominator, then `Φ` is a direct sum of coprime blocks. When `σ` preserves a discrete valuation
+with uniformizer `π`, the divisibility is automatic
+(`LinearMap.HasNewtonSlopes.den_dvd_card_filter`). -/
+theorem HasNewtonSlopes.exists_hasBlockSlopes {ι : Type*} [Fintype ι] (hπ : π ≠ 0) (hσπ : σ π = π)
+    (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s)
+    (hs : ∀ q : ℚ, q.den ∣ #{i | s i = q}) : ∃ S, Φ.HasBlockSlopes π S := by
+  choose m hm using hs
+  refine ⟨∑ q ∈ univ.image s, Multiset.replicate (m q) q,
+    h.hasBlockSlopes hπ hσπ hσ fun q => ?_⟩
+  simp only [Multiset.count_sum', Multiset.count_replicate, sum_ite_eq', mem_image, mem_univ,
+    true_and]
+  split_ifs with hq
+  · exact hm q
+  · simpa [filter_eq_empty_iff] using hq
+
+section IsDiscreteValuationRing
+
+variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {p f : ℕ}
+  [Fact p.Prime] [CharP (ResidueField O) p] [IsAlgClosed (ResidueField O)]
+  [IsAdicComplete (maximalIdeal O) O] {φ : O →+* O} {ϖ : O} [Algebra O L] [IsFractionRing O L]
+
+/-- **The Dieudonné–Manin classification.** Let `O` be a complete discrete valuation ring with
+algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of `O` which
+fixes the uniformizer `ϖ` and lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be its
+extension to the fraction field `L`. Every injective `σ`-semilinear endomorphism of a
+finite-dimensional `L`-vector space is a direct sum of blocks `D(s, r)` with `s` and `r` coprime,
+and the multiset of the slopes `s / r` is unique. -/
+theorem existsUnique_hasBlockSlopes [FiniteDimensional L V]
+    (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hϖ : Irreducible ϖ) (hφϖ : φ ϖ = ϖ)
+    (hΦ : Injective Φ) : ∃! S, Φ.HasBlockSlopes (algebraMap O L ϖ) S := by
+  have hv := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
+    (hφϖ.symm ▸ hϖ : Irreducible (φ ϖ))
+  have hϖv := TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible L hϖ
+  have hσϖ : σ (algebraMap O L ϖ) = algebraMap O L ϖ := by rw [hσ, hφϖ]
+  obtain ⟨s, hs⟩ := exists_hasNewtonSlopes hσ hf hφ hϖ hφϖ hΦ rfl
+  obtain ⟨S, hS⟩ := hs.exists_hasBlockSlopes hϖv.ne_zero hσϖ
+    (fun _ => TauCeti.IsLocalRing.exists_minimalPeriod_eq_of_injective
+      (IsFractionRing.injective O L) hσ hf hφ) (hs.den_dvd_card_filter hv hϖv)
+  exact ⟨S, hS, fun T hT => hT.unique hv hϖv.ne_zero hϖv.val_lt_one.ne hσϖ hS⟩
+
+end IsDiscreteValuationRing
+
+end LinearMap

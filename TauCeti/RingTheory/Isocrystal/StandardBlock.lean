@@ -38,7 +38,8 @@ coprime. Under the functor from isocrystals to vector bundles on the Fargues–F
 
 ## Main results
 
-* `TauCeti.standardBlockFrobenius_single_castSucc`, `TauCeti.standardBlockFrobenius_single_last`:
+* `TauCeti.standardBlockFrobenius_single`, `TauCeti.standardBlockFrobenius_single_castSucc`,
+  `TauCeti.standardBlockFrobenius_single_last`:
   the Frobenius on the standard basis, including the `π ^ s` wraparound.
 * `TauCeti.standardBlockFrobenius_bijective`: the Frobenius is bijective when `π ≠ 0`, so `D(s, r)`
   is an isocrystal.
@@ -111,6 +112,19 @@ theorem standardBlockFrobenius_apply_finRotate (x : Fin r → L) (i : Fin r) :
       (if (i : ℕ) + 1 = r then π ^ s else 1) * σ (x i) := by
   rw [standardBlockFrobenius_apply, Equiv.symm_apply_apply, Fin.coe_finRotate_eq_ite]
   split_ifs <;> simp_all
+
+/-- The Frobenius of `D(s, r)` moves the basis vector `e_i` to its cyclic successor `e_(i+1)`, times
+`π ^ s` at the wraparound `i = r - 1`. -/
+theorem standardBlockFrobenius_single (i : Fin r) (c : L) :
+    standardBlockFrobenius σ π s r (Pi.single i c) =
+      Pi.single (finRotate r i) ((if (i : ℕ) + 1 = r then π ^ s else 1) * σ c) := by
+  ext j
+  obtain ⟨j, rfl⟩ := (finRotate r).surjective j
+  rw [standardBlockFrobenius_apply_finRotate]
+  obtain rfl | hj := eq_or_ne j i
+  · simp
+  · rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne ((finRotate r).injective.ne hj), map_zero,
+      mul_zero]
 
 /-- The Frobenius of `D(s, r)` moves the basis vector `e_i` to `e_(i+1)` below the last index. -/
 @[simp]

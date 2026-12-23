@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.DecentBasis
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
@@ -21,10 +21,12 @@ extension, and `σ` the arithmetic Frobenius of `Breve E`. The ring of integers 
 complete discrete valuation ring with algebraically closed residue field, every uniformizer `π` of
 `E` is a uniformizer of it, and `σ` fixes `π` and lifts the `q`-power map, where `q` is the
 cardinality of the residue field of `E`. So the
-general results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence` and
+general results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`,
+`TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes` and
 `TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup` apply: every finite-dimensional
-isocrystal over `Breve E` has exactly one Newton vector, and the `σ`-conjugacy classes in
-`GL_n(Breve E)` correspond to the Newton vectors of length `n`. This holds in both characteristics.
+isocrystal over `Breve E` has exactly one Newton vector and is a direct sum of standard blocks with
+a unique multiset of slopes, and the `σ`-conjugacy classes in `GL_n(Breve E)` correspond to the
+Newton vectors of length `n`. This holds in both characteristics.
 
 ## Main definitions
 
@@ -36,6 +38,8 @@ isocrystal over `Breve E` has exactly one Newton vector, and the `σ`-conjugacy 
 * `TauCeti.MaxUnramifiedCompletion.existsUnique_isNewtonVector_hasNewtonSlopes`: for an injective
   `σ`-semilinear endomorphism of a finite-dimensional `Breve E`-vector space, exactly one Newton
   vector is a tuple of Newton slopes with respect to `π`.
+* `TauCeti.MaxUnramifiedCompletion.existsUnique_hasBlockSlopes`: such an endomorphism is a direct
+  sum of blocks `D(s, r)` with `s` and `r` coprime, and the multiset of their slopes is unique.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
 * `TauCeti.MaxUnramifiedCompletion.hasNewtonSlopes_iff_of_irreducible` and
@@ -100,6 +104,27 @@ theorem hasNewtonSlopes_iff_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible 
     (σ := (frobenius E : Breve E →+* Breve E))
     (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
     hπ.algebraMap_integer_breve hϖ.algebraMap_integer_breve
+
+/-- **The Dieudonné–Manin classification over `Breve E`.** Let `π` be a uniformizer of the
+nonarchimedean local field `E`. Every injective endomorphism of a finite-dimensional
+`Breve E`-vector space which is semilinear for the arithmetic Frobenius is a direct sum of blocks
+`D(s, r)` with `s` and `r` coprime, with respect to `π`, and the multiset of the slopes `s / r` is
+unique. -/
+theorem existsUnique_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π)
+    {V : Type*} [AddCommGroup V] [Module (Breve E) V] [FiniteDimensional (Breve E) V]
+    {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V} (hΦ : Function.Injective Φ) :
+    ∃! S : Multiset ℚ, Φ.HasBlockSlopes (algebraMap E (Breve E) π) S := by
+  have := breveIsDiscreteValuationRing E
+  have := breveIsAdicComplete E
+  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  have : Fact p.Prime := ⟨hp⟩
+  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
+    ← Algebra.algebraMap_ofSubsemiring_apply]
+  exact LinearMap.existsUnique_hasBlockSlopes (O := 𝒪[Breve E])
+    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
+    (σ := (frobenius E : Breve E →+* Breve E))
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
+    hπ.algebraMap_integer_breve (by simp) hΦ
 
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
 exactly one class. -/
