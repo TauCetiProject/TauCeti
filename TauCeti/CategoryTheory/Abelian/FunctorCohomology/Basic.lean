@@ -208,6 +208,27 @@ lemma Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom {D : Typ
   exact (PreservesCokernel.π_iso_hom_assoc (G := (Functor.whiskeringLeft _ _ _).obj G) ..).trans
     (by simp)
 
+/-- The projection `ℤ[Y] ⟶ ℤ[Y] / ℤ[U]` restricted along `G` is an epimorphism: its components
+are components of the cokernel projection, which are epimorphisms. -/
+instance {D : Type*} [Category* D] (G : D ⥤ C) {Y : C ⥤ Type w} (U : Subfunctor Y) :
+    Epi (Functor.whiskerLeft G (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))) :=
+  have (X : D) : Epi ((Functor.whiskerLeft G
+      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).app X) :=
+    inferInstanceAs (Epi ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app (G.obj X)))
+  NatTrans.epi_of_epi_app _
+
+/-- `Subfunctor.whiskerLeftCokernelFreeIso` sends the class of a point to the class of the same
+point. -/
+lemma Subfunctor.whiskerLeftCokernelFreeIso_hom_app_freeMk {D : Type*} [Category* D] (G : D ⥤ C)
+    {Y : C ⥤ Type w} (U : Subfunctor Y) (Z : D) (y : Y.obj (G.obj Z)) :
+    (U.whiskerLeftCokernelFreeIso G).hom.app Z
+        ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app (G.obj Z)
+          (AddCommGrpCat.freeMk y)) =
+      (cokernel.π (Functor.whiskerRight (U.whiskerLeft G).ι AddCommGrpCat.free)).app Z
+        (AddCommGrpCat.freeMk y) :=
+  (NatTrans.comp_app_apply _ _ Z _).symm.trans (ConcreteCategory.congr_hom
+    (NatTrans.congr_app (Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom G U) Z) _)
+
 /-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
 `y` into `U`. -/
 lemma Subfunctor.preimage_le_annihilatorSubfunctor_cokernel {Y : C ⥤ Type (max v w)}

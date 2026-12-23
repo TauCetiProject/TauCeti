@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Corepresentable
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
+public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
@@ -18,6 +19,8 @@ Let `(φ, β)` be a comparison from `F : C ⥤ AddCommGrpCat` to `F' : C' ⥤ Ad
 the fibrewise and universal-point criteria for the comparison maps `extComparison φ β` on free
 abelian functors to be bijective in every degree:
 
+* `CategoryTheory.Functor.cokernel_π_relativeFreeMap_comp_fromRelative`: in degree `0`, the
+  comparison of witnessed points along `v` is the map of relative free functors induced by `v`.
 * `CategoryTheory.Functor.bijectiveUpTo_extComparison_free_of_witnessed`: Čech descent for
   `extComparison` along a relation with everywhere-existent witnesses, via
   `CategoryTheory.Witnessed`.
@@ -77,6 +80,29 @@ lemma witnessedComparison_reindex (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : 
     (funext fun i ↦ by
       rw [witnessedComparison_app_val_snd, Witnessed.reindex_app_snd,
         Witnessed.reindex_app_snd, witnessedComparison_app_val_snd]))
+
+/-- In degree `0`, the comparison of witnessed points along `(v, v₁)` (with `φ = 𝟭 C`) is the map
+`ℤ[E'] / ℤ[U'] ⟶ ℤ[E] / ℤ[U]` induced by `v`, followed by `Witnessed.fromRelative`. -/
+lemma cokernel_π_relativeFreeMap_comp_fromRelative {E L E' L' : C ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ 𝟭 C ⋙ E) (v₁ : L' ⟶ 𝟭 C ⋙ L)
+    (hrel : ∀ (D : C) (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj ((𝟭 C).obj D))
+    {U' : Subfunctor E'} {U : Subfunctor E} (hv : U' ≤ U.preimage v)
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) :
+    cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free) ≫ U'.relativeFreeMap U v hv ≫
+        (𝟭 _).map (Witnessed.fromRelative hU) =
+      Functor.whiskerRight (Witnessed.functorZeroIso R').inv AddCommGrpCat.free ≫
+        Functor.whiskerRight (witnessedComparison (𝟭 C) R R' v v₁ hrel 0) AddCommGrpCat.free ≫
+          (𝟭 _).map (cokernel.π (Witnessed.boundary R 0)) := by
+  simp only [Functor.id_map, Subfunctor.π_comp_relativeFreeMap_assoc,
+    Witnessed.cokernel_π_fromRelative, ← Functor.whiskerRight_comp_assoc]
+  refine congrArg (Functor.whiskerRight · AddCommGrpCat.free ≫ _)
+    (NatTrans.ext (funext fun D ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_))
+  rw [NatTrans.comp_app, NatTrans.comp_app, types_comp_apply, types_comp_apply]
+  exact Subtype.ext (Prod.ext (by
+    rw [witnessedComparison_app_val_fst, Witnessed.functorZeroIso_inv_app_fst,
+      Witnessed.functorZeroIso_inv_app_fst]) (funext fun i ↦ i.elim0))
 
 /-- **Witnessed Čech descent for `extComparison`.** Given relations `R ⊆ E ⊗ L` and `R' ⊆ E' ⊗ L'`
 with everywhere-existent witnesses and maps `(v, v₁)` preserving the relation, if the comparison on

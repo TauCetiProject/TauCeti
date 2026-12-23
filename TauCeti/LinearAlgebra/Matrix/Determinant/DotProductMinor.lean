@@ -21,7 +21,6 @@ condition for Grothendieck symbols. Transposing yields the dual column dot-produ
 
 ## Main results
 
-* `Matrix.dotProduct_comp_snoc`: a dot product with `Fin.snoc v a` splits off the last entry.
 * `Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove`: weighted
   cofactor-minor identity along column `i`.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one`: unit
@@ -52,14 +51,6 @@ public section
 namespace Matrix
 
 variable {R : Type*} [CommRing R] {d : ℕ}
-
-/-- The dot product of `g ∘ l` with `f ∘ Fin.snoc v a` splits off the last entry: it is the dot
-product of `g ∘ Fin.init l` with `f ∘ v`, plus `g (l (Fin.last d)) * f a`. -/
-theorem dotProduct_comp_snoc {α β γ : Type*} [NonUnitalNonAssocSemiring α] (g : γ → α)
-    (f : β → α) (l : Fin (d + 1) → γ) (v : Fin d → β) (a : β) :
-    (fun j ↦ g (l j)) ⬝ᵥ (fun j ↦ f (Fin.snoc (α := fun _ ↦ β) v a j)) =
-      (fun j ↦ g (Fin.init l j)) ⬝ᵥ (fun j ↦ f (v j)) + g (l (Fin.last d)) * f a := by
-  simp only [dotProduct, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.init]
 
 /-- **Weighted cofactor-minor identity.** For any `(d + 1) × (d + 1)` matrix `A`, vector `f`, and
 column index `i`, summing the `(j, i)`-cofactors of `A` weighted by `A j ⬝ᵥ f` yields

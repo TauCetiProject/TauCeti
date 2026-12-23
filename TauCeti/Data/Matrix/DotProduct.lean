@@ -112,6 +112,8 @@ the same affine change of the bilinear form of `A`.
   satisfies `v ⬝ᵥ x v = 0` when `2 ≠ 0` in the domain of coefficients.
 * `Matrix.dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul`: an eigenvector of a
   skew-symmetric matrix for a nonzero eigenvalue is isotropic.
+* `Matrix.dotProduct_comp_snoc`: a dot product with `f ∘ Fin.snoc v a` splits off the last
+  entry.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -449,6 +451,14 @@ theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*
   have h := dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hx v
   rw [hv, dotProduct_smul, smul_eq_mul] at h
   exact (mul_eq_zero.1 h).resolve_left hc
+
+/-- The dot product of `g ∘ l` with `f ∘ Fin.snoc v a` splits off the last entry: it is the dot
+product of `g ∘ Fin.init l` with `f ∘ v`, plus `g (l (Fin.last d)) * f a`. -/
+theorem dotProduct_comp_snoc {d : ℕ} {α β γ : Type*} [NonUnitalNonAssocSemiring α] (g : γ → α)
+    (f : β → α) (l : Fin (d + 1) → γ) (v : Fin d → β) (a : β) :
+    (fun j ↦ g (l j)) ⬝ᵥ (fun j ↦ f (Fin.snoc (α := fun _ ↦ β) v a j)) =
+      (fun j ↦ g (Fin.init l j)) ⬝ᵥ (fun j ↦ f (v j)) + g (l (Fin.last d)) * f a := by
+  simp only [dotProduct, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.init]
 
 end Matrix
 

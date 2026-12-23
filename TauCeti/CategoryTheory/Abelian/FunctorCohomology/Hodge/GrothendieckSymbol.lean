@@ -465,29 +465,6 @@ lemma mem_preimage_tupleMap_of_isUnit (g : Fin d → TrivSqZeroExt c.baseAlg (c.
         rw [tupleMap_app_apply]
         exact (isUnit_iff_isUnit_fst.2 hi).map (sqZeroExt.map (e.homEquiv.symm x)).hom)))
 
-/-- On points without witnesses, `fracToSymbol` is `tupleMap e g`: the map of relative free
-functors induced by `tupleMap e g`, followed by `Witnessed.fromRelative`, agrees with
-`fracToSymbol` in degree `0`. -/
-private lemma π_comp_relativeFreeMap_tupleMap_comp_fromRelative
-    (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
-    {U : Subfunctor R}
-    (hg : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e g))
-    {M : Matrix (Fin d) (Fin d) c.baseAlg} (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst) :
-    cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free) ≫
-        U.relativeFreeMap ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt) (tupleMap e g)
-          hg ≫ (𝟭 _).map (Witnessed.fromRelative (exists_symbolRel d)) =
-      Functor.whiskerRight (Witnessed.functorZeroIso (fracRel e f)).inv AddCommGrpCat.free ≫
-        Functor.whiskerRight (fracToSymbol e f g hM 0) AddCommGrpCat.free ≫
-          (𝟭 _).map (cokernel.π (Witnessed.boundary (symbolRel (k := k) d) 0)) := by
-  simp only [Functor.id_map, Subfunctor.π_comp_relativeFreeMap_assoc,
-    Witnessed.cokernel_π_fromRelative, ← Functor.whiskerRight_comp_assoc]
-  refine congrArg (Functor.whiskerRight · AddCommGrpCat.free ≫ _)
-    (NatTrans.ext (funext fun D ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_))
-  rw [NatTrans.comp_app, NatTrans.comp_app, types_comp_apply, types_comp_apply, fracToSymbol]
-  exact Subtype.ext (Prod.ext (by
-    rw [Functor.witnessedComparison_app_val_fst, Witnessed.functorZeroIso_inv_app_fst,
-      Witnessed.functorZeroIso_inv_app_fst]) (funext fun i ↦ i.elim0))
-
 /-- On `d`-witnessed points, `fracToSymbol` pulls the symbol cochain followed by the action of
 `a ∈ k` back to the fraction cochain of `a det M · g_ι`, since
 `det(l · σ(M)) = det l · σ(det M)`. -/
@@ -657,7 +634,10 @@ lemma symbolPullback_comp_exteriorAction
       (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) σ
   have h := Witnessed.map_cocycleClass (exists_symbolRel d) (exists_fracRel e f hf) (𝟭 _)
     (exteriorAction a).asHom (fun m ↦ Functor.whiskerRight (fracToSymbol e f g hM m)
-      AddCommGrpCat.free) (π_comp_relativeFreeMap_tupleMap_comp_fromRelative e f g hg hM)
+      AddCommGrpCat.free)
+    (Functor.cokernel_π_relativeFreeMap_comp_fromRelative (symbolRel d) (fracRel e f)
+      (tupleMap e g) (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) hg
+      (exists_symbolRel d))
     hre (symbolCocycle d)
   rw [Ext.id_mapExactFunctor] at h
   rw [symbolPullback, Ext.comp_assoc_of_third_deg_zero]

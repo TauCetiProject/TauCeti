@@ -198,15 +198,6 @@ section WhiskerLeft
 
 variable {D : Type*} [Category* D] (G : D ⥤ C)
 
-/-- The projection `ℤ[Y] ⟶ ℤ[Y] / ℤ[U]` restricted along `G` is an epimorphism: its components
-are components of the cokernel projection, which are epimorphisms. -/
-instance {Y : C ⥤ Type w} (U : Subfunctor Y) :
-    Epi (Functor.whiskerLeft G (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))) :=
-  have (X : D) : Epi ((Functor.whiskerLeft G
-      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).app X) :=
-    inferInstanceAs (Epi ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app (G.obj X)))
-  NatTrans.epi_of_epi_app _
-
 /-- `Subfunctor.whiskerLeftCokernelFreeIso` is natural in maps of pairs: restricting
 `U'.relativeFreeMap U u h` along `G` is the relative map of the restricted pairs. -/
 @[reassoc]
@@ -224,18 +215,6 @@ lemma whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom {V' V : C 
   -- Both `G.whiskerLeft (whiskerRight u free)` and `whiskerRight (G.whiskerLeft u) free` have
   -- components `free.map (u.app (G.obj X))`.
   rfl
-
-/-- `Subfunctor.whiskerLeftCokernelFreeIso` sends the class of a point to the class of the same
-point. -/
-lemma whiskerLeftCokernelFreeIso_hom_app_freeMk {Y : C ⥤ Type w} (U : Subfunctor Y) (Z : D)
-    (y : Y.obj (G.obj Z)) :
-    (U.whiskerLeftCokernelFreeIso G).hom.app Z
-        ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app (G.obj Z)
-          (AddCommGrpCat.freeMk y)) =
-      (cokernel.π (Functor.whiskerRight (U.whiskerLeft G).ι AddCommGrpCat.free)).app Z
-        (AddCommGrpCat.freeMk y) :=
-  (NatTrans.comp_app_apply _ _ Z _).symm.trans (ConcreteCategory.congr_hom
-    (NatTrans.congr_app (whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom G U) Z) _)
 
 /-- Restricting `relFreeToTensor U W a b h` along `G` is `relFreeToTensor` of the restricted
 pairs, up to `Subfunctor.whiskerLeftCokernelFreeIso` on each relative chain functor and the
