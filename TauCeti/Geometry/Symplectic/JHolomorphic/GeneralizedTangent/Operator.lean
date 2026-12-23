@@ -30,10 +30,11 @@ to the sections of the complex line bundle `(T_u, J)`
 
 It is a smooth real Cauchy–Riemann operator
 (`TauCeti.isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator`,
-`TauCeti.contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator`). In contrast to
-`D_u` and to the normal operator, it is complex linear
-(`TauCeti.isComplexLinearOperator_generalizedTangentCauchyRiemannOperator`): `D_u` commutes with `J`
-on sections of `T_u`. So it is the `∂bar`-operator of a holomorphic structure on `T_u`.
+`TauCeti.contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator`). Unlike `D_u` and
+the normal operator in general, whose antilinear parts are given by the Nijenhuis tensor, it is
+complex linear (`TauCeti.isComplexLinearOperator_generalizedTangentCauchyRiemannOperator`): `D_u`
+commutes with `J` on sections of `T_u`. So it is the `∂bar`-operator of a holomorphic structure on
+`T_u`.
 
 To define `D_u^T` on sections that are not `C¹`, where `D_u ξ` need not be tangent, `D_u ξ` is
 composed with a complex linear projection `u^*(TN, J)_x → T_u(x)` chosen at every `x`. The choice

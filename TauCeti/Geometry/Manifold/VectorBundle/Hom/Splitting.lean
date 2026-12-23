@@ -20,7 +20,8 @@ smooth family of left inverses. The continuous precursors are
 Local inverses are corrected in the target (for left inverses, the source) endomorphism bundle.
 `exists_contMDiffSection_forall_mem_convex_of_local` then glues them in the affine space of
 right (left) inverses. A right inverse identifies a smooth quotient with a smooth complement
-of its kernel, and a left inverse is a smooth projection onto a smooth subbundle.
+of its kernel, and composing a left inverse with the map gives a smooth projection onto its image, a
+smooth subbundle.
 -/
 
 public noncomputable section
@@ -42,26 +43,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle ℝ G W]
   [ContMDiffVectorBundle n G W I]
-
-omit [FiniteDimensional ℝ EB] [IsManifold I ∞ B] [T2Space B] [SigmaCompactSpace B]
-  [ContMDiffVectorBundle n F E I] in
-/-- A smooth family of endomorphisms that is the identity at `x₀` is invertible near `x₀`, with
-smooth inverses. -/
-private theorem exists_mem_nhds_contMDiffOn_clm_bundle_inverse [CompleteSpace F]
-    {φ : ∀ x, E x →L[ℝ] E x} {U : Set B} {x₀ : B} (hU : U ∈ 𝓝 x₀)
-    (hφ : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) x (φ x)) U)
-    (h₀ : φ x₀ = ContinuousLinearMap.id ℝ (E x₀)) :
-    ∃ A ∈ 𝓝 x₀, A ⊆ U ∧ (∀ x ∈ A, (φ x).IsInvertible) ∧
-      ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
-        (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) x (φ x).inverse) A := by
-  have hInv₀ : (φ x₀).IsInvertible := by
-    rw [h₀, ← ContinuousLinearEquiv.coe_refl]
-    exact ContinuousLinearMap.isInvertible_equiv
-  exact ⟨U ∩ {x | (φ x).IsInvertible}, inter_mem hU
-    ((hφ.continuousOn.continuousAt hU).eventually_clm_bundle_isInvertible hInv₀),
-    inter_subset_left, fun _ hx ↦ hx.2,
-    fun x hx ↦ ((hφ x hx.1).clm_bundle_inverse hx.2).mono inter_subset_left⟩
 
 /-- A smooth family of fibrewise split surjections admits a smooth family of right inverses. -/
 theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse [CompleteSpace G]
@@ -87,11 +68,12 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_rightInverse [CompleteSpace G]
   have hpr : ContMDiffOn I (I.prod 𝓘(ℝ, G →L[ℝ] G)) n
       (fun x ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun x ↦ W x →L[ℝ] W x) x ((p x).comp (r x))) U :=
     fun x hx ↦ (hp.contMDiffOn x hx).clm_bundle_comp (hr x hx)
-  have hid : (p x₀).comp (r x₀) = ContinuousLinearMap.id ℝ (W x₀) := by
+  have hid : (p x₀).comp (r x₀) = ContinuousLinearEquiv.refl ℝ (W x₀) := by
     apply ContinuousLinearMap.ext
     intro v
     simp [r, FiberBundle.extend_apply_self, (h x₀).rightInverse_rightInverse v]
-  obtain ⟨A, hA, hAU, hAi, hAs⟩ := exists_mem_nhds_contMDiffOn_clm_bundle_inverse hU hpr hid
+  obtain ⟨A, hA, hAU, hAi, hAs⟩ := hpr.exists_mem_nhds_clm_bundle_inverse hU
+    (hid ▸ ContinuousLinearMap.isInvertible_equiv)
   refine ⟨A, hA, fun x ↦ (r x).comp ((p x).comp (r x)).inverse,
     fun x hx ↦ ((hr x (hAU hx)).mono hAU).clm_bundle_comp (hAs x hx), fun x hx ↦ ?_⟩
   -- Read membership in the affine fibre as the right-inverse equation.
@@ -123,11 +105,12 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_leftInverse [CompleteSpace F]
   have hli : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) x ((l x).comp (i x))) U :=
     fun x hx ↦ (hl x hx).clm_bundle_comp (hi.contMDiffOn x hx)
-  have hid : (l x₀).comp (i x₀) = ContinuousLinearMap.id ℝ (E x₀) := by
+  have hid : (l x₀).comp (i x₀) = ContinuousLinearEquiv.refl ℝ (E x₀) := by
     apply ContinuousLinearMap.ext
     intro v
     simp [l, FiberBundle.extend_apply_self, (h x₀).leftInverse_leftInverse v]
-  obtain ⟨A, hA, hAU, hAi, hAs⟩ := exists_mem_nhds_contMDiffOn_clm_bundle_inverse hU hli hid
+  obtain ⟨A, hA, hAU, hAi, hAs⟩ := hli.exists_mem_nhds_clm_bundle_inverse hU
+    (hid ▸ ContinuousLinearMap.isInvertible_equiv)
   refine ⟨A, hA, fun x ↦ ((l x).comp (i x)).inverse.comp (l x),
     fun x hx ↦ (hAs x hx).clm_bundle_comp ((hl x (hAU hx)).mono hAU), fun x hx ↦ ?_⟩
   -- Read membership in the affine fibre as the left-inverse equation.

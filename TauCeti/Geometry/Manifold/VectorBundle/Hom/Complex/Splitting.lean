@@ -21,8 +21,8 @@ If `Φ` is fibrewise surjective, it has a smooth complex linear right inverse
 (`ContMDiff.exists_contMDiff_clm_bundle_complexRightInverse`), and if it is fibrewise injective, it
 has a smooth complex linear left inverse
 (`ContMDiff.exists_contMDiff_clm_bundle_complexLeftInverse`). So a short exact sequence of smooth
-complex vector bundles splits smoothly
-(`ContMDiff.exists_contMDiff_clm_bundle_complexSplitting`).
+complex vector bundles (`TauCeti.ComplexBundleShortExact`) splits smoothly
+(`TauCeti.ComplexBundleShortExact.exists_splitting`).
 
 A smooth real linear inverse `r` exists by `ContMDiff.exists_contMDiff_clm_bundle_rightInverse` and
 `ContMDiff.exists_contMDiff_clm_bundle_leftInverse`. Its complex linear part
@@ -108,28 +108,42 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_complexLeftInverse {n : ℕ∞}
     Complex.I_smul_I_smul]
   module
 
+namespace TauCeti
+
+variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] [NormedSpace ℂ H]
+  [IsScalarTower ℝ ℂ H] [FiniteDimensional ℝ H]
+  {X : B → Type*} [TopologicalSpace (TotalSpace H X)] [∀ x, AddCommGroup (X x)]
+  [∀ x, Module ℝ (X x)] [∀ x, Module ℂ (X x)] [∀ x, IsScalarTower ℝ ℂ (X x)]
+  [∀ x, TopologicalSpace (X x)] [∀ x, IsTopologicalAddGroup (X x)] [∀ x, ContinuousSMul ℝ (X x)]
+  [FiberBundle H X] [VectorBundle ℝ H X] [VectorBundle ℂ H X]
+
+variable (I F G H) in
+/-- **Short exact sequences of complex vector bundles.** The fibrewise complex linear maps
+`i : V → W` and `p : W → X` between complex vector bundles over a real manifold are `C^n` as maps
+of real vector bundles and form a short exact sequence `0 → V x → W x → X x → 0` in every fibre. -/
+structure ComplexBundleShortExact (n : WithTop ℕ∞) (i : ∀ x, V x →L[ℂ] W x)
+    (p : ∀ x, W x →L[ℂ] X x) : Prop where
+  /-- The first map is `C^n`. -/
+  contMDiff_left : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n fun x ↦
+    TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x ((i x).restrictScalars ℝ)
+  /-- The second map is `C^n`. -/
+  contMDiff_right : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] H)) n fun x ↦
+    TotalSpace.mk' (G →L[ℝ] H) (E := fun x ↦ W x →L[ℝ] X x) x ((p x).restrictScalars ℝ)
+  /-- The first map is injective in every fibre. -/
+  injective : ∀ x, Function.Injective (i x)
+  /-- The sequence is exact in every fibre. -/
+  exact : ∀ x, Function.Exact (i x) (p x)
+  /-- The second map is surjective in every fibre. -/
+  surjective : ∀ x, Function.Surjective (p x)
+
 /-- **Smooth complex linear splittings of short exact sequences.** A short exact sequence
 `0 → V → W → X → 0` of smooth complex vector bundles of finite rank over a real manifold, with
 smooth fibrewise complex linear maps `i` and `p`, splits smoothly: there are smooth fibrewise
 complex linear maps `r : W → V` and `s : X → W` with `r i = 1`, `p s = 1` and `i r + s p = 1`. -/
-theorem ContMDiff.exists_contMDiff_clm_bundle_complexSplitting {n : ℕ∞}
-    [ContMDiffVectorBundle n F V I] [ContMDiffVectorBundle n G W I]
-    {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] [NormedSpace ℂ H] [IsScalarTower ℝ ℂ H]
-    [FiniteDimensional ℝ H]
-    {X : B → Type*} [TopologicalSpace (TotalSpace H X)] [∀ x, AddCommGroup (X x)]
-    [∀ x, Module ℝ (X x)] [∀ x, Module ℂ (X x)] [∀ x, IsScalarTower ℝ ℂ (X x)]
-    [∀ x, TopologicalSpace (X x)] [∀ x, IsTopologicalAddGroup (X x)]
-    [∀ x, ContinuousSMul ℝ (X x)] [FiberBundle H X] [VectorBundle ℝ H X] [VectorBundle ℂ H X]
-    [ContMDiffVectorBundle n H X I]
+theorem ComplexBundleShortExact.exists_splitting {n : ℕ∞}
+    [ContMDiffVectorBundle n F V I] [ContMDiffVectorBundle n G W I] [ContMDiffVectorBundle n H X I]
     {i : ∀ x, V x →L[ℂ] W x} {p : ∀ x, W x →L[ℂ] X x}
-    (hi : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((i x).restrictScalars ℝ)))
-    (hp : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] H)) n
-      (fun x ↦ TotalSpace.mk' (G →L[ℝ] H) (E := fun x ↦ W x →L[ℝ] X x) x
-        ((p x).restrictScalars ℝ)))
-    (hinj : ∀ x, Function.Injective (i x)) (hexact : ∀ x, Function.Exact (i x) (p x))
-    (hsurj : ∀ x, Function.Surjective (p x)) :
+    (hS : ComplexBundleShortExact I F G H n i p) :
     ∃ (r : ∀ x, W x →L[ℂ] V x) (s : ∀ x, X x →L[ℂ] W x),
       ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) n
         (fun x ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
@@ -139,16 +153,21 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_complexSplitting {n : ℕ∞}
           ((s x).restrictScalars ℝ)) ∧
       (∀ x v, r x (i x v) = v) ∧ (∀ x v, p x (s x v) = v) ∧
       ∀ x w, i x (r x w) + s x (p x w) = w := by
-  obtain ⟨s, hs, hps⟩ := hp.exists_contMDiff_clm_bundle_complexRightInverse hsurj
-  obtain ⟨r, hr, hri⟩ := hi.exists_contMDiff_clm_bundle_complexLeftInverse hinj
+  obtain ⟨s, hs, hps⟩ := hS.contMDiff_right.exists_contMDiff_clm_bundle_complexRightInverse
+    hS.surjective
+  obtain ⟨r, hr, hri⟩ := hS.contMDiff_left.exists_contMDiff_clm_bundle_complexLeftInverse
+    hS.injective
   -- Correct `r` by the projection `1 - s p` onto the kernel of `p`.
   refine ⟨fun x ↦ (r x).comp (ContinuousLinearMap.id ℂ (W x) - (s x).comp (p x)), s, ?_, hs,
     fun x v ↦ ?_, hps, fun x w ↦ ?_⟩
-  · refine (hr.sub_section (hr.clm_bundle_comp (hs.clm_bundle_comp hp))).congr fun x ↦ ?_
+  · refine (hr.sub_section (hr.clm_bundle_comp
+      (hs.clm_bundle_comp hS.contMDiff_right))).congr fun x ↦ ?_
     refine congrArg (TotalSpace.mk x) (ContinuousLinearMap.ext fun v ↦ ?_)
     simp
-  · simp [(hexact x).apply_apply_eq_zero, hri]
-  · obtain ⟨v, hv⟩ := (hexact x (w - s x (p x w))).1 (by rw [map_sub, hps, sub_self])
+  · simp [(hS.exact x).apply_apply_eq_zero, hri]
+  · obtain ⟨v, hv⟩ := (hS.exact x (w - s x (p x w))).1 (by rw [map_sub, hps, sub_self])
     have hrv : r x (w - s x (p x w)) = v := by rw [← hv, hri]
     simp only [ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply, hrv, hv,
       sub_add_cancel]
+
+end TauCeti

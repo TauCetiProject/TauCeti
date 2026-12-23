@@ -129,11 +129,14 @@ theorem cauchyRiemannShortExact_generalizedTangent_generalizedNormal :
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  refine ⟨contMDiff_generalizedTangentInclusion hJu hne G₁ G₂,
+  let := VectorBundle.restrictScalars ℝ ℂ G₁ (generalizedTangentComplexStructure hJu hne).Fiber
+  let := VectorBundle.restrictScalars ℝ ℂ G₂ (J.pullbackComplexStructure u).Fiber
+  let := VectorBundle.restrictScalars ℝ ℂ G₃ (generalizedNormalComplexStructure hJu hne).Fiber
+  refine ⟨⟨contMDiff_generalizedTangentInclusion hJu hne G₁ G₂,
     contMDiff_generalizedNormalProjection hJu hne G₂ G₃,
     generalizedTangentInclusion_injective hJu hne,
     exact_generalizedTangentInclusion_generalizedNormalProjection hJu hne,
-    generalizedNormalProjection_surjective hJu hne, fun ξ x ↦ ?_, fun ξ x ↦ ?_⟩
+    generalizedNormalProjection_surjective hJu hne⟩, fun ξ x ↦ ?_, fun ξ x ↦ ?_⟩
   · exact (generalizedTangentInclusion_comp_generalizedTangentCauchyRiemannOperator hJu hne
       (G := G₁) (.of_forall fun y ↦ ξ.contMDiff y)).symm
   · -- The section `ξ` itself is a `C¹` lift of its class.

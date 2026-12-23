@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.Fredholm.Snake
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ShortExact
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Exact
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Fredholm
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.ShortExact
 public import TauCeti.LinearAlgebra.Determinant.Snake
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Exact
 
 /-!
 # Short exact sequences of real Cauchy–Riemann operators
@@ -34,15 +35,17 @@ commutative diagram of Banach spaces
 0 → W^{k,p}(Λ⁰¹⊗V₁) → W^{k,p}(Λ⁰¹⊗V₂) → W^{k,p}(Λ⁰¹⊗V₃) → 0
 ```
 with exact rows. The rows are exact because the sequence of bundles has a smooth complex linear
-splitting (`TauCeti.CauchyRiemannShortExact.exists_splitting`); the splitting need not be
-compatible with the operators. The snake lemma gives the six-term sequence
+splitting (`TauCeti.ComplexBundleShortExact.exists_splitting`), which need not be compatible with
+the operators; this is `TauCeti.ComplexBundleShortExact.exact_bundleMapL`,
+`TauCeti.ComplexBundleShortExact.exact_zeroOneBundleMapL` and the lemmas next to them. The
+snake lemma gives the six-term sequence
 
 `0 → ker D₁ → ker D₂ → ker D₃ -δ→ coker D₁ → coker D₂ → coker D₃ → 0`,
 
 proved exact at its four inner terms; that `ker D₁ → ker D₂` is injective and
 `coker D₂ → coker D₃` is surjective comes from the injectivity of the top row
-(`TauCeti.CauchyRiemannShortExact.bundleMapL_injective`) and the surjectivity of the bottom row
-(`TauCeti.CauchyRiemannShortExact.zeroOneBundleMapL_surjective`). It also gives the additivity of
+(`TauCeti.ComplexBundleShortExact.bundleMapL_injective`) and the surjectivity of the bottom row
+(`TauCeti.ComplexBundleShortExact.zeroOneBundleMapL_surjective`). It also gives the additivity of
 the index, and an isomorphism of determinant lines
 `det D₂ ≃ det D₁ ⊗ det D₃` that does not depend on a splitting.
 
@@ -59,8 +62,6 @@ bundles.
 
 ## Main results
 
-* `TauCeti.CauchyRiemannShortExact.exact_bundleMapL`,
-  `TauCeti.CauchyRiemannShortExact.exact_zeroOneBundleMapL`: the rows of the diagram are exact.
 * `TauCeti.CauchyRiemannShortExact.connectingMap_apply`: `δ` sends `ζ` with `D₃ ζ = 0` to the
   class of `η`, where `ζ = q ξ` and `D₂ ξ = j η`.
 * `TauCeti.CauchyRiemannShortExact.exact_ker`,
@@ -123,97 +124,9 @@ variable [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, ℂ)] [ContM
     (trivializationAt F₃ V₃ ((A.ofBaseSet h₂).center i)).baseSet)
   (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
 
-/-! ### Exactness of the rows -/
+/-! ### The six-term exact sequence -/
 
 include hS
-
-/-- `W^{k,p}(V₁) → W^{k,p}(V₂)` is injective. -/
-theorem bundleMapL_injective :
-    Injective (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p k) := by
-  have := A.compactSpace
-  obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_splitting
-  rw [SobolevSection.bundleMapL_eq_mapL]
-  exact ((A.isCoeffMap_bundleMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
-    (A.isCoeffMap_ofBaseSet_bundleMap h₂ hr) fun t ↦ funext fun x ↦ hrj x (t x)).injective
-
-/-- `W^{k,p}(V₁) → W^{k,p}(V₂) → W^{k,p}(V₃)` is exact. -/
-theorem exact_bundleMapL :
-    Exact (SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p k)
-      (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
-  have := A.compactSpace
-  obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_splitting
-  rw [SobolevSection.bundleMapL_eq_mapL, SobolevSection.bundleMapL_eq_mapL]
-  exact (A.isCoeffMap_bundleMap h₂ hS.contMDiff_left).exact_mapL
-    ((A.ofBaseSet h₂).isCoeffMap_bundleMap h₃ hS.contMDiff_right) μ p k
-    (A.isCoeffMap_ofBaseSet_bundleMap h₂ hr)
-    ((A.ofBaseSet h₂).isCoeffMap_ofBaseSet_bundleMap h₃ hs)
-    (fun t ↦ funext fun x ↦ (hS.exact x).apply_apply_eq_zero (t x))
-    fun t ↦ funext fun x ↦ hrs x (t x)
-
-/-- `W^{k,p}(V₂) → W^{k,p}(V₃)` is surjective. -/
-theorem bundleMapL_surjective :
-    Surjective (SobolevSection.bundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
-  have := A.compactSpace
-  obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_splitting
-  rw [SobolevSection.bundleMapL_eq_mapL]
-  exact (((A.ofBaseSet h₂).isCoeffMap_ofBaseSet_bundleMap h₃ hs).leftInverse_mapL μ p k
-    ((A.ofBaseSet h₂).isCoeffMap_bundleMap h₃ hS.contMDiff_right)
-      fun t ↦ funext fun x ↦ hqs x (t x)).surjective
-
-/-- `W^{k,p}(Λ⁰¹ ⊗ V₁) → W^{k,p}(Λ⁰¹ ⊗ V₂)` is injective. -/
-theorem zeroOneBundleMapL_injective :
-    Injective (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k) := by
-  have := A.compactSpace
-  obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_splitting
-  have := ((A.isCoeffMap_tangentHomMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
-    (A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr)
-      fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ hrj x (θ x v)).injective
-  rw [← SobolevSection.tangentHomMapL_eq_mapL] at this
-  exact fun v w h ↦ Subtype.ext (this (by simpa using congrArg Subtype.val h))
-
-/-- `W^{k,p}(Λ⁰¹ ⊗ V₁) → W^{k,p}(Λ⁰¹ ⊗ V₂) → W^{k,p}(Λ⁰¹ ⊗ V₃)` is exact. -/
-theorem exact_zeroOneBundleMapL :
-    Exact (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k)
-      (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
-  have := A.compactSpace
-  obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_splitting
-  have hr' := A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr
-  have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
-  have hj := A.isCoeffMap_tangentHomMap h₂ hS.contMDiff_left
-  have hq := (A.ofBaseSet h₂).isCoeffMap_tangentHomMap h₃ hS.contMDiff_right
-  intro w
-  refine ⟨fun hw ↦ ⟨⟨hr'.mapL μ p k w,
-    ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections A h₂ μ p k hr w.property⟩,
-      Subtype.ext ?_⟩, ?_⟩
-  · have hw' := congrArg Subtype.val hw
-    simp only [coe_zeroOneBundleMapL_apply, SobolevSection.tangentHomMapL_eq_mapL,
-      ZeroMemClass.coe_zero] at hw'
-    rw [coe_zeroOneBundleMapL_apply, SobolevSection.tangentHomMapL_eq_mapL]
-    simpa [hw'] using hj.mapL_mapL_add_mapL_mapL hq μ p k hr' hs'
-      (fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ hrs x (θ x v)) w
-  · rintro ⟨v, rfl⟩
-    refine Subtype.ext ?_
-    rw [coe_zeroOneBundleMapL_apply, coe_zeroOneBundleMapL_apply,
-      SobolevSection.tangentHomMapL_eq_mapL, SobolevSection.tangentHomMapL_eq_mapL]
-    exact hj.mapL_mapL_eq_zero hq μ p k (fun θ ↦ funext fun x ↦
-      ContinuousLinearMap.ext fun v ↦ (hS.exact x).apply_apply_eq_zero (θ x v)) v
-
-/-- `W^{k,p}(Λ⁰¹ ⊗ V₂) → W^{k,p}(Λ⁰¹ ⊗ V₃)` is surjective. -/
-theorem zeroOneBundleMapL_surjective :
-    Surjective (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
-  have := A.compactSpace
-  obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_splitting
-  have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
-  have := hs'.leftInverse_mapL μ p k
-    ((A.ofBaseSet h₂).isCoeffMap_tangentHomMap h₃ hS.contMDiff_right)
-      fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ hqs x (θ x v)
-  exact fun w ↦ ⟨⟨hs'.mapL μ p k w,
-    ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections (A.ofBaseSet h₂) h₃ μ p k hs w.property⟩,
-    Subtype.ext (by
-      rw [coe_zeroOneBundleMapL_apply, SobolevSection.tangentHomMapL_eq_mapL]
-      exact this w)⟩
-
-/-! ### The six-term exact sequence -/
 
 variable (hD₁ : IsRealCauchyRiemannOperator F₁ (ofComplexManifold ℂ M) D₁)
   (hD₁s : ContMDiffCovariantDerivativeOn F₁ ∞ D₁ univ)
@@ -265,7 +178,7 @@ theorem toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right (hp : p ≠ ⊤) :
     (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
 
 /-- **Exactness at `ker D₂`**: the sequence `ker D₁ → ker D₂ → ker D₃` is exact. The first map is
-injective, as a restriction of `TauCeti.CauchyRiemannShortExact.bundleMapL_injective`. -/
+injective, as a restriction of `TauCeti.ComplexBundleShortExact.bundleMapL_injective`. -/
 theorem exact_ker (hp : p ≠ ⊤) :
     Exact
       ((SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap.restrict
@@ -339,7 +252,7 @@ theorem exact_connectingMap_coker (hp : p ≠ ⊤) :
 
 /-- **Exactness at `coker D₂`**: the sequence `coker D₁ → coker D₂ → coker D₃` is exact. The last
 map is surjective, as it is induced by the map of
-`TauCeti.CauchyRiemannShortExact.zeroOneBundleMapL_surjective`. -/
+`TauCeti.ComplexBundleShortExact.zeroOneBundleMapL_surjective`. -/
 theorem exact_coker (hp : p ≠ ⊤) :
     Exact
       (Submodule.mapQ _ _ (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k).toLinearMap

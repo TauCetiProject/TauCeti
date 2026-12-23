@@ -46,11 +46,12 @@ bilinear forms on the model fibre which is `C^n` there
 trivialization of a `C^n` vector bundle, a `C^n` field of bilinear forms reads as a `C^n` family of
 bilinear forms on the model fibre (`Bundle.Trivialization.contMDiffOn_compl₁₂_symmₗ`). Fibrewise
 inversion preserves smoothness of a hom-bundle section at every point where the section is
-invertible (`ContMDiffWithinAt.clm_bundle_inverse` and its variants). The latter is the bundle
-form of the smoothness of inversion of continuous linear maps between Banach spaces; in
-particular the inverses of a `C^n` family of equivalences are `C^n`
-(`ContMDiff.clm_bundle_equiv_symm`). A constant
-bilinear pairing between trivial bundles is a smooth hom-bundle section
+invertible (`ContMDiffWithinAt.clm_bundle_inverse` and its variants), and a section that is `C^n`
+near a point where it is invertible has `C^n` inverses on a neighbourhood of that point
+(`ContMDiffOn.exists_mem_nhds_clm_bundle_inverse`). The former is the bundle form of the smoothness
+of inversion of continuous linear maps between Banach spaces; in particular the inverses of a `C^n`
+family of equivalences are `C^n` (`ContMDiff.clm_bundle_equiv_symm`). A constant bilinear pairing
+between trivial bundles is a smooth hom-bundle section
 (`TauCeti.contMDiff_const_bundlePairing`). A hom-bundle section whose coordinate expressions are
 constant on the common frame domains is smooth
 (`TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const`); in particular so is a constant linear
@@ -692,6 +693,22 @@ theorem ContMDiffOn.clm_bundle_inverse
       (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x)) (b m)
         (ϕ m).inverse) :=
   fun x hx ↦ (hϕ x hx).clm_bundle_inverse (hs x hx)
+
+/-- Consider linear maps `ϕ m : E₁ (b m) → E₂ (b m)` depending `C^n` on `m` in a neighbourhood `s`
+of `x`, over a base map `b : M → B`, with `ϕ x` invertible. Then on a smaller neighbourhood of `x`
+all `ϕ m` are invertible, and the fibrewise inverses `(ϕ m).inverse` depend `C^n` on `m`. -/
+theorem ContMDiffOn.exists_mem_nhds_clm_bundle_inverse
+    (hϕ : CMDiff[s] n
+      (fun m ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun (x : B) ↦ (E₁ x →L[𝕜] E₂ x)) (b m) (ϕ m)))
+    (hs : s ∈ 𝓝 x) (hx : (ϕ x).IsInvertible) :
+    ∃ t ∈ 𝓝 x, t ⊆ s ∧ (∀ m ∈ t, (ϕ m).IsInvertible) ∧
+      CMDiff[t] n
+        (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x)) (b m)
+          (ϕ m).inverse) :=
+  ⟨s ∩ {m | (ϕ m).IsInvertible}, Filter.inter_mem hs
+    ((hϕ.continuousOn.continuousAt hs).eventually_clm_bundle_isInvertible hx),
+    inter_subset_left, fun _ hm ↦ hm.2,
+    (hϕ.mono inter_subset_left).clm_bundle_inverse fun _ hm ↦ hm.2⟩
 
 /-- Consider linear maps `ϕ m : E₁ (b m) → E₂ (b m)` depending `C^n` on `m`, over a base map
 `b : M → B`, and all invertible. Then the fibrewise inverses `(ϕ m).inverse` depend `C^n` on
