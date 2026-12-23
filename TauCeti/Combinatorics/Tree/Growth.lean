@@ -161,11 +161,16 @@ theorem IsSphericallySymmetric.branchingNumber_eq_lowerGrowth (hs : T.IsSpherica
     rw [← one_div, div_le_div_iff₀ (by positivity) (pow_pos ht _), one_mul]
     exact hbound _
 
+/-- Pruning a degree function that depends only on depth gives a spherically symmetric tree. -/
+theorem isSphericallySymmetric_prune_comp_length (f : ℕ → ℕ) :
+    (prune fun u ↦ f u.length).IsSphericallySymmetric := by
+  refine isSphericallySymmetric_iff.2 fun u v hu hv hlen ↦ ?_
+  simp [isVertex_prune.1 hu, isVertex_prune.1 hv, hlen]
+
 /-- The complete `b`-ary tree is spherically symmetric. -/
 @[simp] theorem isSphericallySymmetric_prune_const (b : ℕ) :
-    (prune fun _ ↦ b).IsSphericallySymmetric := by
-  refine isSphericallySymmetric_iff.2 fun u v hu hv _ ↦ ?_
-  simp [isVertex_prune.1 hu, isVertex_prune.1 hv]
+    (prune fun _ ↦ b).IsSphericallySymmetric :=
+  isSphericallySymmetric_prune_comp_length fun _ ↦ b
 
 /-- The complete `b`-ary tree has lower growth rate `b`. -/
 @[simp] theorem lowerGrowth_prune_const (b : ℕ) : (prune fun _ ↦ b).lowerGrowth = b := by
