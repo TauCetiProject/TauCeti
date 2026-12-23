@@ -92,8 +92,8 @@ give residue-field generators even after restricting the source to an open subsc
   `x` generate the residue field `κ(x)` as a field.
 * `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField`: a morphism
   through which the point `Spec κ(x) ⟶ X` factors induces an isomorphism on residue fields.
-* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecResidueField`: a morphism surjective on
-  stalks lifts the point `Spec κ(y) ⟶ Y` for every `y` in its image.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecResidueField`: a morphism inducing an
+  isomorphism of residue fields at `x` lifts the point `Spec κ(f x) ⟶ Y`.
 
 The residue field map `f.residueFieldMap x` has source `κ(f x)`. When `f x` is known to equal a
 point `y` only propositionally, for instance when `f` is an automorphism fixing `x`, it is
@@ -477,10 +477,12 @@ instance Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks {X Y : Scheme.{u
     ((f.residueDegree_eq_one_iff x).mp
       (f.residueDegree_eq_one_of_surjectiveOnStalks x))
 
-/-- A morphism surjective on stalks, for instance a preimmersion, lifts the inclusion
-`Spec κ(y) ⟶ Y` of any point `y` of its image. -/
+/-- A morphism inducing an isomorphism of residue fields at `x` lifts the inclusion
+`Spec κ(y) ⟶ Y` of the point `y = f x`. This holds at every point for a morphism surjective on
+stalks, for instance a preimmersion
+(`AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks`). -/
 theorem Scheme.Hom.exists_comp_eq_fromSpecResidueField {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [SurjectiveOnStalks f] {x : X} {y : Y} (h : f x = y) :
+    {x : X} {y : Y} (h : f x = y) [IsIso (f.residueFieldMap x)] :
     ∃ s : Spec (Y.residueField y) ⟶ X, s ≫ f = Y.fromSpecResidueField y := by
   subst h
   refine ⟨Spec.map (inv (f.residueFieldMap x)) ≫ X.fromSpecResidueField x, ?_⟩
