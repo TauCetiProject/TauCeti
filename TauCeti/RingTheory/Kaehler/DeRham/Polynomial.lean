@@ -36,6 +36,8 @@ It also records the monomial `R`-basis of that exterior algebra.
 * `TauCeti.KaehlerDeRham.extDeriv_smul_eq_sum_vars_of_extDeriv_eq_zero`:
   for any closed form `x` (`extDeriv R (MvPolynomial σ R) x = 0`),
   `d (p • x) = ∑ j ∈ p.vars, MvPolynomial.pderiv j p • (ι (D (X j)) * x)`.
+* `TauCeti.KaehlerDeRham.restrictScalarsIntegerGrading_mvPolynomial_eq_bot_of_card_lt`: for finite
+  `σ`, there are no forms of degree above the number of variables.
 -/
 
 public section
@@ -85,6 +87,15 @@ theorem extDeriv_smul_eq_sum_vars_of_extDeriv_eq_zero (p : MvPolynomial σ R)
   rw [extDeriv_smul, hx, smul_zero, add_zero, ← extDeriv_algebraMap,
     extDeriv_algebraMap_mvPolynomial_eq_sum_vars, Finset.sum_mul]
   simp only [smul_mul_assoc]
+
+/-- The de Rham algebra of a polynomial ring on a finite variable set `σ` vanishes in degrees above
+the number of variables. -/
+theorem restrictScalarsIntegerGrading_mvPolynomial_eq_bot_of_card_lt [Finite σ] {p : ℤ}
+    (hp : Nat.card σ < p) :
+    ExteriorAlgebra.restrictScalarsIntegerGrading R (MvPolynomial σ R) Ω[MvPolynomial σ R⁄R] p =
+      ⊥ :=
+  ExteriorAlgebra.restrictScalarsIntegerGrading_eq_bot_of_span_eq_top_of_card_lt _
+    (KaehlerDifferential.mvPolynomialBasis R σ).span_eq hp
 
 variable (R σ) [LinearOrder σ]
 
