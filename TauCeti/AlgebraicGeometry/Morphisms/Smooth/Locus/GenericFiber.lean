@@ -47,7 +47,7 @@ theorem smooth_fiberToSpecResidueField_genericPoint_of_strict_generalizations_me
 
 /-- A closed map over an irreducible Noetherian curve smooth over the generic point
 has only finitely many non-smooth fibres. -/
-theorem finite_not_smooth_fiber_of_preimage_genericPoint_subset_smoothLocus
+theorem finite_setOf_not_smooth_fiberToSpecResidueField_of_preimage_genericPoint_subset_smoothLocus
     [NoetherianSpace S] (hcl : IsClosedMap f) (hd : topologicalKrullDim S ≤ 1)
     (hg : f ⁻¹' {genericPoint S} ⊆ f.smoothLocus) :
     {t : S | ¬ Smooth (f.fiberToSpecResidueField t)}.Finite := by
