@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sets.Closeds
-public import TauCeti.Geometry.Manifold.Boundary.Charts
+public import TauCeti.Geometry.Manifold.Boundary.Components
 public import TauCeti.Topology.Category.TopCat.Pushout
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Topology.Category.TopCat.ClosedEmbedding
@@ -36,6 +36,11 @@ The case `A = ∂M`, `B = ∂N` is the space `TauCeti.BoundaryPushout`. The smoo
 * `TauCeti.ComponentPushout.isClosedEmbedding_inl`,
   `TauCeti.ComponentPushout.isClosedEmbedding_inr`: the pieces are closed subspaces.
 * `TauCeti.ComponentPushout.inl_eq_inr_iff`: the pieces meet exactly in the seam `A ≅ B`.
+* `TauCeti.ComponentPushout.isOpenEmbedding_inl_retainBoundary_compl`,
+  `TauCeti.ComponentPushout.isOpenEmbedding_inr_retainBoundary_compl`: the complements of `A` in `M`
+  and of `B` in `N` are open subspaces.
+* `TauCeti.ComponentPushout.hom_ext`: a continuous map out of `M ∪_e N` is determined by its
+  restrictions to the pieces.
 * `TauCeti.ComponentPushout.isOpen_iff`: a set is open when its preimages in the pieces are open.
 * `M ∪_e N` is Hausdorff, compact or second countable when both pieces are, and connected when both
   pieces are connected and `A` is nonempty.
@@ -76,6 +81,19 @@ private theorem isClosedEmbedding_attachInl : IsClosedEmbedding (attachInl A) :=
 private theorem isClosedEmbedding_attachInr (e : A.toOpens ≃ₜ B.toOpens) :
     IsClosedEmbedding (attachInr e) :=
   isClosedEmbedding_attachInl.comp e.isClosedEmbedding
+
+private theorem compl_range_attachInl :
+    (range (attachInl A))ᶜ = (retainBoundary Aᶜ.toOpens : Set M) := by
+  ext x
+  constructor
+  · exact fun hx ↦ mem_retainBoundary_iff.2 fun h hA ↦ hx ⟨⟨⟨x, h⟩, hA⟩, rfl⟩
+  · rintro hx ⟨a, rfl⟩
+    exact coe_notMem_retainBoundary_compl a.property hx
+
+private theorem compl_range_attachInr (e : A.toOpens ≃ₜ B.toOpens) :
+    (range (attachInr e))ᶜ = (retainBoundary Bᶜ.toOpens : Set N) := by
+  rw [← compl_range_attachInl]
+  exact congrArg _ (e.surjective.range_comp (attachInl B))
 
 end ComponentPushout
 
@@ -141,14 +159,36 @@ theorem inl_eq_inr (a : A.toOpens) :
 /-- The two pieces of `M ∪_e N` meet exactly along the image of `A`. -/
 theorem range_inl_inter_range_inr :
     range (inl e) ∩ range (inr e) =
-      range fun a : A.toOpens ↦ inl e ((a : (𝓡∂ (n + 1)).boundary M) : M) := by
-  ext z
-  constructor
-  · rintro ⟨⟨x, rfl⟩, y, hy⟩
-    obtain ⟨a, rfl, -⟩ := (inl_eq_inr_iff e).1 hy.symm
-    exact ⟨a, rfl⟩
-  · rintro ⟨a, rfl⟩
-    exact ⟨mem_range_self _, _, (inl_eq_inr e a).symm⟩
+      range fun a : A.toOpens ↦ inl e ((a : (𝓡∂ (n + 1)).boundary M) : M) :=
+  TopCat.range_inter_range_of_isPushout (isPushout e).flip
+
+/-- A point of `M` retained with the complement of `A` is not a point of `N` in `M ∪_e N`. -/
+theorem inl_ne_inr_of_mem_retainBoundary_compl {x : M} (hx : x ∈ retainBoundary Aᶜ.toOpens)
+    (y : N) : inl e x ≠ inr e y := by
+  intro h
+  obtain ⟨a, rfl, -⟩ := (inl_eq_inr_iff e).1 h
+  exact coe_notMem_retainBoundary_compl a.property hx
+
+/-- A point of `N` retained with the complement of `B` is not a point of `M` in `M ∪_e N`. -/
+theorem inr_ne_inl_of_mem_retainBoundary_compl {y : N} (hy : y ∈ retainBoundary Bᶜ.toOpens)
+    (x : M) : inr e y ≠ inl e x := by
+  intro h
+  obtain ⟨a, -, rfl⟩ := (inl_eq_inr_iff e).1 h.symm
+  exact coe_notMem_retainBoundary_compl (e a).property hy
+
+/-- Away from `A`, the manifold `M` is an open subspace of `M ∪_e N`. -/
+theorem isOpenEmbedding_inl_retainBoundary_compl :
+    IsOpenEmbedding (inl e ∘ (Subtype.val : retainBoundary Aᶜ.toOpens → M)) :=
+  (TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout (isPushout e).flip
+    isClosedEmbedding_attachInl.isClosed_range).comp
+      (Homeomorph.setCongr compl_range_attachInl.symm).isOpenEmbedding
+
+/-- Away from `B`, the manifold `N` is an open subspace of `M ∪_e N`. -/
+theorem isOpenEmbedding_inr_retainBoundary_compl :
+    IsOpenEmbedding (inr e ∘ (Subtype.val : retainBoundary Bᶜ.toOpens → N)) :=
+  (TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout (isPushout e)
+    (isClosedEmbedding_attachInr e).isClosed_range).comp
+      (Homeomorph.setCongr (compl_range_attachInr e).symm).isOpenEmbedding
 
 /-- A subset of `M ∪_e N` is open exactly when its preimages in `M` and in `N` are open. -/
 theorem isOpen_iff {s : Set (ComponentPushout e)} :
@@ -158,7 +198,16 @@ theorem isOpen_iff {s : Set (ComponentPushout e)} :
 
 section Desc
 
-variable {T : Type*} [TopologicalSpace T] (f : C(M, T)) (g : C(N, T))
+variable {T : Type*} [TopologicalSpace T]
+
+variable {e} in
+/-- Continuous maps out of `M ∪_e N` which agree on `M` and on `N` are equal. -/
+@[ext]
+theorem hom_ext {F G : C(ComponentPushout e, T)} (hl : ∀ x, F (inl e x) = G (inl e x))
+    (hr : ∀ y, F (inr e y) = G (inr e y)) : F = G :=
+  ContinuousMap.ext (ind e hl hr)
+
+variable (f : C(M, T)) (g : C(N, T))
   (h : ∀ a : A.toOpens, f ((a : (𝓡∂ (n + 1)).boundary M) : M) =
     g ((e a : (𝓡∂ (n + 1)).boundary N) : N))
 

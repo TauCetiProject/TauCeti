@@ -115,7 +115,8 @@ theorem exists_codChart_of_translate_domChart {H M P : Type*} [TopologicalSpace 
   refine ⟨h.codChart.trans T.toOpenPartialHomeomorph, mem_maximalAtlas_iff.2 fun c hc ↦ ?_,
     h.equiv.trans A, σ.source ∩ σ ⁻¹' ((fun z ↦ A (h.equiv (I z, 0))) ⁻¹' V),
     σ.isOpen_inter_preimage (hV.preimage (by fun_prop)),
-    ⟨hσs ▸ h.mem_domChart_source, show A _ ∈ V from hA ▸ hb⟩, inter_subset_left, fun y hy ↦
+    ⟨hσs ▸ h.mem_domChart_source, by rw [mem_preimage, mem_preimage, hA]; exact hb⟩,
+    inter_subset_left, fun y hy ↦
     ⟨⟨h.source_subset_preimage_source (hσs ▸ hy.1), mem_univ _⟩, congrArg A (hW hy.1), hy.2⟩⟩
   -- Compatibility with the atlas is checked in the groupoid, so `P` need not be a `C^n` manifold.
   have hc' := mem_maximalAtlas_iff.1 h.codChart_mem_maximalAtlas c hc
@@ -153,7 +154,7 @@ private theorem exists_recentred_charts {g : E → E'} {p : E}
   refine ⟨σ₁.restr (σ₁.source ∩ σ₁ ⁻¹' U ∩ O), ρ, L, restr_mem_maximalAtlas _ hσ₁ hS, hρ, ?_,
     (hOg p hpO).1, fun u hu ↦ (hσt hu).1 ▸ (hσt hu).2.1, fun u hu ↦ ?_, fun u hu ↦ ?_⟩
   · rw [σ₁.restr_source' _ hS]
-    exact ⟨hOσ hpO, ⟨hOσ hpO, show σ₁ p ∈ U from hσ₁p ▸ haU⟩, hpO⟩
+    exact ⟨hOσ hpO, ⟨hOσ hpO, by rwa [mem_preimage, hσ₁p]⟩, hpO⟩
   · simpa [(hσt hu).1] using (hOg _ (hσt hu).2.2).2.2
   · simpa [(hσt hu).1] using (hOg _ (hσt hu).2.2).2.1
 

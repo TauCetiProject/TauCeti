@@ -69,6 +69,11 @@ inclusion of `M` is not an immersion in the sense of `Manifold.IsImmersion` at a
 asks for charts in the half-line in which the map is linear, a chart of `M` sends a boundary point
 to `0`, and a chart of `M ∪_e N` does not send an interior point there. The inclusions are still
 `C^k` closed embeddings with invertible differentials.
+
+## References
+
+* M. Hirsch, *Differential Topology*, Springer GTM 33 (1976), Chapter 8, Theorem 2.1.
+* J. M. Lee, *Introduction to Smooth Manifolds*, Springer GTM 218, 2nd ed. (2013), Theorem 9.29.
 -/
 
 public noncomputable section
@@ -202,65 +207,44 @@ private theorem exists_of_seamMap_eq_inr {p} {y : N} (h : seamMap e p = inr e.to
     obtain rfl := (isClosedEmbedding_inr _).injective h
     exact ⟨y'.property, rfl⟩
 
+/-- The image of the neighbourhood of the seam meets `M` in the trace on `M`. -/
+private theorem preimage_inl_image_seamMap
+    (W : Set (BoundaryPushout (retainedDiffeomorph e).toHomeomorph)) :
+    inl e.toHomeomorph ⁻¹' (seamMap e '' W) =
+      Subtype.val '' (pushout.inl (seamInl (retainBoundary A.toOpens))
+        (seamInr (retainedDiffeomorph e).toHomeomorph) ⁻¹' W) := by
+  ext x
+  constructor
+  · rintro ⟨p, hp, hpx⟩
+    obtain ⟨hx, rfl⟩ := exists_of_seamMap_eq_inl e hpx
+    exact ⟨⟨x, hx⟩, hp, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨_, hx, seamMap_inl e x⟩
+
+/-- The image of the neighbourhood of the seam meets `N` in the trace on `N`. -/
+private theorem preimage_inr_image_seamMap
+    (W : Set (BoundaryPushout (retainedDiffeomorph e).toHomeomorph)) :
+    inr e.toHomeomorph ⁻¹' (seamMap e '' W) =
+      Subtype.val '' (pushout.inr (seamInl (retainBoundary A.toOpens))
+        (seamInr (retainedDiffeomorph e).toHomeomorph) ⁻¹' W) := by
+  ext y
+  constructor
+  · rintro ⟨p, hp, hpy⟩
+    obtain ⟨hy, rfl⟩ := exists_of_seamMap_eq_inr e hpy
+    exact ⟨⟨y, hy⟩, hp, rfl⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨_, hy, seamMap_inr e y⟩
+
 private theorem isOpenEmbedding_seamMap : IsOpenEmbedding (seamMap e) := by
   refine .of_continuous_injective_isOpenMap (seamMap e).continuous (fun p q h ↦ ?_) fun W hW ↦ ?_
   · induction q using seamMap_ind with
     | hl x => exact (exists_of_seamMap_eq_inl e (h.trans (seamMap_inl e x))).choose_spec
     | hr y => exact (exists_of_seamMap_eq_inr e (h.trans (seamMap_inr e y))).choose_spec
-  · -- The preimages of the image of `W` in the pieces are its traces there.
-    refine (isOpen_iff _).2 ⟨?_, ?_⟩
-    · convert (retainBoundary A.toOpens).isOpen.isOpenMap_subtypeVal _
-        (hW.preimage (BoundaryPushout.isClosedEmbedding_inl
-          (retainedDiffeomorph e).toHomeomorph).continuous) using 1
-      ext x
-      constructor
-      · rintro ⟨p, hp, hpx⟩
-        obtain ⟨hx, rfl⟩ := exists_of_seamMap_eq_inl e hpx
-        exact ⟨⟨x, hx⟩, hp, rfl⟩
-      · rintro ⟨x, hx, rfl⟩
-        exact ⟨_, hx, seamMap_inl e x⟩
-    · convert (retainBoundary B.toOpens).isOpen.isOpenMap_subtypeVal _
-        (hW.preimage (BoundaryPushout.isClosedEmbedding_inr
-          (retainedDiffeomorph e).toHomeomorph).continuous) using 1
-      ext y
-      constructor
-      · rintro ⟨p, hp, hpy⟩
-        obtain ⟨hy, rfl⟩ := exists_of_seamMap_eq_inr e hpy
-        exact ⟨⟨y, hy⟩, hp, rfl⟩
-      · rintro ⟨y, hy, rfl⟩
-        exact ⟨_, hy, seamMap_inr e y⟩
-
-/-- Away from `A`, the manifold `M` is an open subspace of `M ∪_e N`. -/
-theorem isOpenEmbedding_inl_retainBoundary (e : A.toOpens ≃ₜ B.toOpens) :
-    IsOpenEmbedding (inl e ∘ (Subtype.val : retainBoundary Aᶜ.toOpens → M)) := by
-  refine .of_continuous_injective_isOpenMap
-    ((isClosedEmbedding_inl _).continuous.comp continuous_subtypeVal)
-    ((isClosedEmbedding_inl _).injective.comp Subtype.val_injective) fun W hW ↦ ?_
-  refine (isOpen_iff _).2 ⟨?_, ?_⟩
-  · rw [image_comp, preimage_image_eq _ (isClosedEmbedding_inl _).injective]
-    exact (retainBoundary Aᶜ.toOpens).isOpen.isOpenMap_subtypeVal _ hW
-  · convert isOpen_empty
-    refine eq_empty_of_forall_notMem ?_
-    rintro y ⟨x, -, hx⟩
-    obtain ⟨a, ha, -⟩ := (inl_eq_inr_iff _).1 hx
-    have h : (a.val : M) ∈ retainBoundary Aᶜ.toOpens := ha ▸ x.property
-    exact coe_mem_retainBoundary_iff.1 h a.property
-
-/-- Away from `B`, the manifold `N` is an open subspace of `M ∪_e N`. -/
-theorem isOpenEmbedding_inr_retainBoundary (e : A.toOpens ≃ₜ B.toOpens) :
-    IsOpenEmbedding (inr e ∘ (Subtype.val : retainBoundary Bᶜ.toOpens → N)) := by
-  refine .of_continuous_injective_isOpenMap
-    ((isClosedEmbedding_inr _).continuous.comp continuous_subtypeVal)
-    ((isClosedEmbedding_inr _).injective.comp Subtype.val_injective) fun W hW ↦ ?_
-  refine (isOpen_iff _).2 ⟨?_, ?_⟩
-  · convert isOpen_empty
-    refine eq_empty_of_forall_notMem ?_
-    rintro x ⟨y, -, hy⟩
-    obtain ⟨a, -, ha⟩ := (inl_eq_inr_iff _).1 hy.symm
-    have h : ((e a).val : N) ∈ retainBoundary Bᶜ.toOpens := ha ▸ y.property
-    exact coe_mem_retainBoundary_iff.1 h (e a).property
-  · rw [image_comp, preimage_image_eq _ (isClosedEmbedding_inr _).injective]
-    exact (retainBoundary Bᶜ.toOpens).isOpen.isOpenMap_subtypeVal _ hW
+  · rw [isOpen_iff, preimage_inl_image_seamMap, preimage_inr_image_seamMap]
+    exact ⟨(retainBoundary A.toOpens).isOpen.isOpenMap_subtypeVal _
+        (hW.preimage (BoundaryPushout.isClosedEmbedding_inl _).continuous),
+      (retainBoundary B.toOpens).isOpen.isOpenMap_subtypeVal _
+        (hW.preimage (BoundaryPushout.isClosedEmbedding_inr _).continuous)⟩
 
 end SeamMap
 
@@ -291,6 +275,14 @@ theorem seamCollar_eq_inr_depthNeg {p : A.toOpens × signedDepth} (hp : (p.2 : �
   rw [seamCollar, BoundaryPushout.seamCollar_eq_inr_depthNeg c d (retainedDiffeomorph e)
     (p := ((retainBoundaryDiffeomorph k A.toOpens).symm p.1, p.2)) hp, seamMap_inr,
     retainedDiffeomorph_symm_apply]
+
+/-- At depth zero, the seam collar is the inclusion of the seam. -/
+@[simp]
+theorem seamCollar_depthOfNormal_zero (a : A.toOpens) :
+    seamCollar c d e (a, BoundaryPushout.depthOfNormal (normalIioOpensZero one_pos)) =
+      inl e.toHomeomorph ((a : (𝓡∂ (n + 1)).boundary M) : M) := by
+  rw [seamCollar, BoundaryPushout.seamCollar_depthOfNormal_zero, seamMap_inl,
+    coe_retainBoundaryDiffeomorph_symm_apply]
 
 /-- The seam collar is an open embedding. -/
 theorem isOpenEmbedding_seamCollar : IsOpenEmbedding (seamCollar c d e) :=
@@ -352,18 +344,9 @@ private def pieceMap : (j : Piece) → Piece.carrier e j → ComponentPushout e.
   | .seam => seamMap e ∘ (HalfSpaceModel.homeomorph n _).symm
 
 private theorem isOpenEmbedding_pieceMap : ∀ j, IsOpenEmbedding (pieceMap e j)
-  | .left => isOpenEmbedding_inl_retainBoundary _
-  | .right => isOpenEmbedding_inr_retainBoundary _
+  | .left => isOpenEmbedding_inl_retainBoundary_compl _
+  | .right => isOpenEmbedding_inr_retainBoundary_compl _
   | .seam => (isOpenEmbedding_seamMap e).comp (Homeomorph.isOpenEmbedding _)
-
-/-- Every point of a manifold is retained with `A` or with its complement. -/
-private theorem mem_retainBoundary_or {X : Type*} [TopologicalSpace X]
-    [ChartedSpace (EuclideanHalfSpace (n + 1)) X] (A : Clopens ((𝓡∂ (n + 1)).boundary X)) (x : X) :
-    x ∈ retainBoundary A.toOpens ∨ x ∈ retainBoundary Aᶜ.toOpens := by
-  by_contra! h
-  simp only [mem_retainBoundary_iff, not_forall] at h
-  obtain ⟨⟨_, hA⟩, ⟨_, hA'⟩⟩ := h
-  exact hA' hA
 
 private theorem pieceMap_seam_homeomorph
     (p : BoundaryPushout (retainedDiffeomorph e).toHomeomorph) :
@@ -374,11 +357,11 @@ private theorem exists_pieceMap_eq (z : ComponentPushout e.toHomeomorph) :
     ∃ j y, pieceMap e j y = z := by
   induction z with
   | hl x =>
-    obtain hx | hx := mem_retainBoundary_or A x
+    obtain hx | hx := mem_retainBoundary_or_mem_retainBoundary_compl A x
     · exact ⟨.seam, _, (pieceMap_seam_homeomorph e _).trans (seamMap_inl e ⟨x, hx⟩)⟩
     · exact ⟨.left, ⟨x, hx⟩, rfl⟩
   | hr y =>
-    obtain hy | hy := mem_retainBoundary_or B y
+    obtain hy | hy := mem_retainBoundary_or_mem_retainBoundary_compl B y
     · exact ⟨.seam, _, (pieceMap_seam_homeomorph e _).trans (seamMap_inr e ⟨y, hy⟩)⟩
     · exact ⟨.right, ⟨y, hy⟩, rfl⟩
 
@@ -435,12 +418,9 @@ variable {C} in
 private theorem exists_interiorInclusion_eq {x : retainBoundary Cᶜ.toOpens}
     (hx : (x : X) ∈ retainBoundary C.toOpens) :
     ∃ z : (𝓡∂ (n + 1)).interior (retainBoundary C.toOpens), z.val = ⟨x, hx⟩ ∧
-      interiorInclusion C z = x := by
-  refine ⟨⟨⟨x, hx⟩, (𝓡∂ (n + 1)).isInteriorPoint_iff_isInteriorPoint_val.2 ?_⟩, rfl, rfl⟩
-  rw [ModelWithCorners.isInteriorPoint_iff_not_isBoundaryPoint]
-  intro h
-  have h' := mem_retainBoundary_iff.1 x.property h
-  exact h' (mem_retainBoundary_iff.1 hx h)
+      interiorInclusion C z = x :=
+  ⟨⟨⟨x, hx⟩, (𝓡∂ (n + 1)).isInteriorPoint_iff_isInteriorPoint_val.2 <|
+    mem_interior_of_mem_retainBoundary_of_mem_retainBoundary_compl hx x.property⟩, rfl, rfl⟩
 
 /-- The transitions between the neighbourhood of the seam and the complement of the glued part `C`
 of the boundary of one side `X`, both read through the interior of `X`. Here `φ` is the inclusion of
@@ -516,11 +496,8 @@ private theorem transitions_right (y : Piece.carrier e .right) (p : Piece.carrie
 omit [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k N] in
 /-- The complements of `A` in `M` and of `B` in `N` do not meet in `M ∪_e N`. -/
 private theorem pieceMap_left_ne_right (x : Piece.carrier e .left) (y : Piece.carrier e .right) :
-    pieceMap e .left x ≠ pieceMap e .right y := by
-  intro h
-  obtain ⟨a, ha, -⟩ := (inl_eq_inr_iff _).1 h
-  have h' : (a.val : M) ∈ retainBoundary Aᶜ.toOpens := ha ▸ Subtype.property x
-  exact coe_mem_retainBoundary_iff.1 h' a.property
+    pieceMap e .left x ≠ pieceMap e .right y :=
+  inl_ne_inr_of_mem_retainBoundary_compl _ (Subtype.property x) _
 
 /-- The pieces of `M ∪_e N` are glued along `C^k` maps. -/
 private theorem exists_transition (j j' : Piece) (x : Piece.carrier e j) (y : Piece.carrier e j')
@@ -550,7 +527,7 @@ theorem isManifold :
   isManifold_chartedSpaceOfIsOpenEmbedding _ _ (exists_transition c d e)
 
 /-- Away from `A`, the manifold `M` is included in `M ∪_e N` by a `C^k` local diffeomorphism. -/
-theorem isLocalDiffeomorph_inl_retainBoundary :
+theorem isLocalDiffeomorph_inl_retainBoundary_compl :
     letI := chartedSpace c d e
     IsLocalDiffeomorph (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
       (inl e.toHomeomorph ∘ (Subtype.val : retainBoundary Aᶜ.toOpens → M)) :=
@@ -559,7 +536,7 @@ theorem isLocalDiffeomorph_inl_retainBoundary :
   isLocalDiffeomorph_chartedSpaceOfIsOpenEmbedding _ _ (exists_transition c d e) Piece.left
 
 /-- Away from `B`, the manifold `N` is included in `M ∪_e N` by a `C^k` local diffeomorphism. -/
-theorem isLocalDiffeomorph_inr_retainBoundary :
+theorem isLocalDiffeomorph_inr_retainBoundary_compl :
     letI := chartedSpace c d e
     IsLocalDiffeomorph (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
       (inr e.toHomeomorph ∘ (Subtype.val : retainBoundary Bᶜ.toOpens → N)) :=
@@ -612,24 +589,20 @@ theorem exists_eq_or_exists_seamCollar_eq (z : ComponentPushout e.toHomeomorph) 
     (∃ x : retainBoundary Aᶜ.toOpens, inl e.toHomeomorph x = z) ∨
       (∃ y : retainBoundary Bᶜ.toOpens, inr e.toHomeomorph y = z) ∨
         ∃ p, seamCollar c d e p = z := by
-  have hA (a : A.toOpens) : seamCollar c d e
-      (a, BoundaryPushout.depthOfNormal (normalIioOpensZero one_pos)) =
-        inl e.toHomeomorph ((a : (𝓡∂ (n + 1)).boundary M) : M) := by
-    rw [seamCollar, BoundaryPushout.seamCollar_depthOfNormal_zero, seamMap_inl,
-      coe_retainBoundaryDiffeomorph_symm_apply]
   induction z with
   | hl x =>
     by_cases hx : x ∈ retainBoundary Aᶜ.toOpens
     · exact .inl ⟨⟨x, hx⟩, rfl⟩
     · simp only [mem_retainBoundary_iff, not_forall] at hx
       obtain ⟨h, hx⟩ := hx
-      exact .inr <| .inr ⟨_, hA ⟨⟨x, h⟩, not_not.1 hx⟩⟩
+      exact .inr <| .inr ⟨_, seamCollar_depthOfNormal_zero c d e ⟨⟨x, h⟩, not_not.1 hx⟩⟩
   | hr y =>
     by_cases hy : y ∈ retainBoundary Bᶜ.toOpens
     · exact .inr <| .inl ⟨⟨y, hy⟩, rfl⟩
     · simp only [mem_retainBoundary_iff, not_forall] at hy
       obtain ⟨h, hy⟩ := hy
-      refine .inr <| .inr ⟨_, (hA (e.symm ⟨⟨y, h⟩, not_not.1 hy⟩)).trans ?_⟩
+      refine .inr <| .inr ⟨_, (seamCollar_depthOfNormal_zero c d e
+        (e.symm ⟨⟨y, h⟩, not_not.1 hy⟩)).trans ?_⟩
       refine (inl_eq_inr _ _).trans ?_
       rw [Diffeomorph.coe_toHomeomorph, Diffeomorph.apply_symm_apply]
 
@@ -647,8 +620,8 @@ theorem contMDiff_iff {E' H' X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ
           (F ∘ inr e.toHomeomorph ∘ (Subtype.val : retainBoundary Bᶜ.toOpens → N)) ∧
         ContMDiff ((𝓡 n).prod 𝓘(ℝ)) I' k (F ∘ seamCollar c d e) := by
   let := chartedSpace c d e
-  have hl := isLocalDiffeomorph_inl_retainBoundary c d e
-  have hr := isLocalDiffeomorph_inr_retainBoundary c d e
+  have hl := isLocalDiffeomorph_inl_retainBoundary_compl c d e
+  have hr := isLocalDiffeomorph_inr_retainBoundary_compl c d e
   have hs := isLocalDiffeomorph_seamCollar c d e
   refine ⟨fun h ↦ ⟨h.comp hl.contMDiff, h.comp hr.contMDiff, h.comp hs.contMDiff⟩,
     fun ⟨h₁, h₂, h₃⟩ z ↦ ?_⟩
@@ -680,7 +653,7 @@ theorem contMDiff_inl :
   let := BoundaryPushout.chartedSpace c d (retainedDiffeomorph e)
   let := chartedSpace c d e
   intro x
-  obtain hx | hx := mem_retainBoundary_or A x
+  obtain hx | hx := mem_retainBoundary_or_mem_retainBoundary_compl A x
   · refine ((isLocalDiffeomorph_subtype_val (U := retainBoundary A.toOpens)
       ⟨x, hx⟩).contMDiffAt_comp_iff le_rfl).1 ?_
     rw [inl_comp_subtypeVal]
@@ -688,7 +661,7 @@ theorem contMDiff_inl :
       (BoundaryPushout.contMDiff_inl c d (retainedDiffeomorph e))).contMDiffAt
   · exact ((isLocalDiffeomorph_subtype_val (U := retainBoundary Aᶜ.toOpens)
       ⟨x, hx⟩).contMDiffAt_comp_iff le_rfl).1
-        (isLocalDiffeomorph_inl_retainBoundary c d e _).contMDiffAt
+        (isLocalDiffeomorph_inl_retainBoundary_compl c d e _).contMDiffAt
 
 /-- **The inclusion of `N` into `M ∪_e N` is `C^k`.** -/
 theorem contMDiff_inr :
@@ -697,7 +670,7 @@ theorem contMDiff_inr :
   let := BoundaryPushout.chartedSpace c d (retainedDiffeomorph e)
   let := chartedSpace c d e
   intro y
-  obtain hy | hy := mem_retainBoundary_or B y
+  obtain hy | hy := mem_retainBoundary_or_mem_retainBoundary_compl B y
   · refine ((isLocalDiffeomorph_subtype_val (U := retainBoundary B.toOpens)
       ⟨y, hy⟩).contMDiffAt_comp_iff le_rfl).1 ?_
     rw [inr_comp_subtypeVal]
@@ -705,7 +678,7 @@ theorem contMDiff_inr :
       (BoundaryPushout.contMDiff_inr c d (retainedDiffeomorph e))).contMDiffAt
   · exact ((isLocalDiffeomorph_subtype_val (U := retainBoundary Bᶜ.toOpens)
       ⟨y, hy⟩).contMDiffAt_comp_iff le_rfl).1
-        (isLocalDiffeomorph_inr_retainBoundary c d e _).contMDiffAt
+        (isLocalDiffeomorph_inr_retainBoundary_compl c d e _).contMDiffAt
 
 /-- **The inclusion of `M` into `M ∪_e N` is a smooth embedding**, for `1 ≤ k` and `M` of
 dimension at least two. See `isInvertible_mfderiv_inl` for a statement in every dimension. -/
@@ -718,7 +691,7 @@ theorem isSmoothEmbedding_inl (hn : n ≠ 0) (hk : 1 ≤ k) :
   have := isManifold c d e
   refine ⟨isImmersion_iff_forall_isImmersionAt.2 fun x ↦ ?_,
     (isClosedEmbedding_inl e.toHomeomorph).isEmbedding⟩
-  obtain hx | hx := mem_retainBoundary_or A x
+  obtain hx | hx := mem_retainBoundary_or_mem_retainBoundary_compl A x
   · refine (isImmersionAt_comp_subtypeVal_iff (x := ⟨x, hx⟩)).1 ?_
     rw [inl_comp_subtypeVal]
     exact ((BoundaryPushout.isSmoothEmbedding_inl c d (retainedDiffeomorph e)
@@ -726,7 +699,7 @@ theorem isSmoothEmbedding_inl (hn : n ≠ 0) (hk : 1 ≤ k) :
         (isLocalDiffeomorph_seamMap c d e _)
   · exact (isImmersionAt_comp_subtypeVal_iff (x := ⟨x, hx⟩)).1
       (isImmersionAt_isLocalDiffeomorphAt_comp (f := id)
-        (isLocalDiffeomorph_inl_retainBoundary c d e _)
+        (isLocalDiffeomorph_inl_retainBoundary_compl c d e _)
         (Manifold.IsImmersion.id.isImmersionAt _))
 
 /-- The differential of the inclusion of `M` into `M ∪_e N` is invertible at every point, also on
@@ -737,7 +710,7 @@ theorem isInvertible_mfderiv_inl (hk : 1 ≤ k) (x : M) :
   let := BoundaryPushout.chartedSpace c d (retainedDiffeomorph e)
   let := chartedSpace c d e
   have hk₀ : k ≠ 0 := (zero_lt_one.trans_le hk).ne'
-  obtain hx | hx := mem_retainBoundary_or A x
+  obtain hx | hx := mem_retainBoundary_or_mem_retainBoundary_compl A x
   · refine ((isLocalDiffeomorph_subtype_val (U := retainBoundary A.toOpens) (n := k)
       ⟨x, hx⟩).isInvertible_mfderiv_comp_iff hk₀).1 ?_
     have hs := isLocalDiffeomorph_seamMap c d e
@@ -748,7 +721,7 @@ theorem isInvertible_mfderiv_inl (hk : 1 ≤ k) (x : M) :
       (BoundaryPushout.isInvertible_mfderiv_inl c d (retainedDiffeomorph e) hk _)
   · exact ((isLocalDiffeomorph_subtype_val (U := retainBoundary Aᶜ.toOpens) (n := k)
       ⟨x, hx⟩).isInvertible_mfderiv_comp_iff hk₀).1
-        ((isLocalDiffeomorph_inl_retainBoundary c d e _).isInvertible_mfderiv hk₀)
+        ((isLocalDiffeomorph_inl_retainBoundary_compl c d e _).isInvertible_mfderiv hk₀)
 
 /-- **The inclusion of `N` into `M ∪_e N` is a smooth embedding**, for `1 ≤ k` and `N` of
 dimension at least two. See `isInvertible_mfderiv_inr` for a statement in every dimension. -/
@@ -761,7 +734,7 @@ theorem isSmoothEmbedding_inr (hn : n ≠ 0) (hk : 1 ≤ k) :
   have := isManifold c d e
   refine ⟨isImmersion_iff_forall_isImmersionAt.2 fun y ↦ ?_,
     (isClosedEmbedding_inr e.toHomeomorph).isEmbedding⟩
-  obtain hy | hy := mem_retainBoundary_or B y
+  obtain hy | hy := mem_retainBoundary_or_mem_retainBoundary_compl B y
   · refine (isImmersionAt_comp_subtypeVal_iff (x := ⟨y, hy⟩)).1 ?_
     rw [inr_comp_subtypeVal]
     exact ((BoundaryPushout.isSmoothEmbedding_inr c d (retainedDiffeomorph e)
@@ -769,7 +742,7 @@ theorem isSmoothEmbedding_inr (hn : n ≠ 0) (hk : 1 ≤ k) :
         (isLocalDiffeomorph_seamMap c d e _)
   · exact (isImmersionAt_comp_subtypeVal_iff (x := ⟨y, hy⟩)).1
       (isImmersionAt_isLocalDiffeomorphAt_comp (f := id)
-        (isLocalDiffeomorph_inr_retainBoundary c d e _)
+        (isLocalDiffeomorph_inr_retainBoundary_compl c d e _)
         (Manifold.IsImmersion.id.isImmersionAt _))
 
 /-- The differential of the inclusion of `N` into `M ∪_e N` is invertible at every point, also on
@@ -780,7 +753,7 @@ theorem isInvertible_mfderiv_inr (hk : 1 ≤ k) (y : N) :
   let := BoundaryPushout.chartedSpace c d (retainedDiffeomorph e)
   let := chartedSpace c d e
   have hk₀ : k ≠ 0 := (zero_lt_one.trans_le hk).ne'
-  obtain hy | hy := mem_retainBoundary_or B y
+  obtain hy | hy := mem_retainBoundary_or_mem_retainBoundary_compl B y
   · refine ((isLocalDiffeomorph_subtype_val (U := retainBoundary B.toOpens) (n := k)
       ⟨y, hy⟩).isInvertible_mfderiv_comp_iff hk₀).1 ?_
     have hs := isLocalDiffeomorph_seamMap c d e
@@ -791,7 +764,7 @@ theorem isInvertible_mfderiv_inr (hk : 1 ≤ k) (y : N) :
       (BoundaryPushout.isInvertible_mfderiv_inr c d (retainedDiffeomorph e) hk _)
   · exact ((isLocalDiffeomorph_subtype_val (U := retainBoundary Bᶜ.toOpens) (n := k)
       ⟨y, hy⟩).isInvertible_mfderiv_comp_iff hk₀).1
-        ((isLocalDiffeomorph_inr_retainBoundary c d e _).isInvertible_mfderiv hk₀)
+        ((isLocalDiffeomorph_inr_retainBoundary_compl c d e _).isInvertible_mfderiv hk₀)
 
 /-! ### The boundary of `M ∪_e N` -/
 
@@ -815,11 +788,11 @@ theorem inl_mem_boundary_iff {x : M} :
     inl e.toHomeomorph x ∈ (𝓡∂ (n + 1)).boundary (ComponentPushout e.toHomeomorph) ↔
       ∃ h : x ∈ (𝓡∂ (n + 1)).boundary M, ⟨x, h⟩ ∉ A := by
   let := chartedSpace c d e
-  obtain hx | hx := mem_retainBoundary_or A x
+  obtain hx | hx := mem_retainBoundary_or_mem_retainBoundary_compl A x
   · refine iff_of_false ?_ fun ⟨h, h'⟩ ↦ h' (mem_retainBoundary_iff.1 hx h)
     rw [show inl e.toHomeomorph x = seamMap e _ from (seamMap_inl e ⟨x, hx⟩).symm]
     exact seamMap_notMem_boundary c d e _
-  · have h := (isLocalDiffeomorph_inl_retainBoundary c d e ⟨x, hx⟩).mem_boundary_iff
+  · have h := (isLocalDiffeomorph_inl_retainBoundary_compl c d e ⟨x, hx⟩).mem_boundary_iff
     rw [ModelWithCorners.boundary_open] at h
     exact h.trans ⟨fun hb ↦ ⟨hb, mem_retainBoundary_iff.1 hx hb⟩, fun ⟨hb, _⟩ ↦ hb⟩
 
@@ -830,11 +803,11 @@ theorem inr_mem_boundary_iff {y : N} :
     inr e.toHomeomorph y ∈ (𝓡∂ (n + 1)).boundary (ComponentPushout e.toHomeomorph) ↔
       ∃ h : y ∈ (𝓡∂ (n + 1)).boundary N, ⟨y, h⟩ ∉ B := by
   let := chartedSpace c d e
-  obtain hy | hy := mem_retainBoundary_or B y
+  obtain hy | hy := mem_retainBoundary_or_mem_retainBoundary_compl B y
   · refine iff_of_false ?_ fun ⟨h, h'⟩ ↦ h' (mem_retainBoundary_iff.1 hy h)
     rw [show inr e.toHomeomorph y = seamMap e _ from (seamMap_inr e ⟨y, hy⟩).symm]
     exact seamMap_notMem_boundary c d e _
-  · have h := (isLocalDiffeomorph_inr_retainBoundary c d e ⟨y, hy⟩).mem_boundary_iff
+  · have h := (isLocalDiffeomorph_inr_retainBoundary_compl c d e ⟨y, hy⟩).mem_boundary_iff
     rw [ModelWithCorners.boundary_open] at h
     exact h.trans ⟨fun hb ↦ ⟨hb, mem_retainBoundary_iff.1 hy hb⟩, fun ⟨hb, _⟩ ↦ hb⟩
 
@@ -866,9 +839,9 @@ private def boundaryMap :
     Aᶜ.toOpens ⊕ Bᶜ.toOpens → (𝓡∂ (n + 1)).boundary (ComponentPushout e.toHomeomorph) :=
   letI := chartedSpace c d e
   Sum.elim
-    ((isLocalDiffeomorph_inl_retainBoundary c d e).restrictBoundary ∘
+    ((isLocalDiffeomorph_inl_retainBoundary_compl c d e).restrictBoundary ∘
       (retainBoundaryDiffeomorph k Aᶜ.toOpens).symm)
-    ((isLocalDiffeomorph_inr_retainBoundary c d e).restrictBoundary ∘
+    ((isLocalDiffeomorph_inr_retainBoundary_compl c d e).restrictBoundary ∘
       (retainBoundaryDiffeomorph k Bᶜ.toOpens).symm)
 
 private theorem coe_boundaryMap_inl (a : Aᶜ.toOpens) :
@@ -896,11 +869,11 @@ private theorem isLocalDiffeomorph_boundaryMap :
   rintro (a | b)
   · exact (isLocalDiffeomorph_sumInl a).comp_iff_right.1
       (((retainBoundaryDiffeomorph k Aᶜ.toOpens).symm.isLocalDiffeomorph a).comp
-        (hg := (isLocalDiffeomorph_inl_retainBoundary c d
+        (hg := (isLocalDiffeomorph_inl_retainBoundary_compl c d
           e).isLocalDiffeomorph_restrictBoundary _))
   · exact (isLocalDiffeomorph_sumInr b).comp_iff_right.1
       (((retainBoundaryDiffeomorph k Bᶜ.toOpens).symm.isLocalDiffeomorph b).comp
-        (hg := (isLocalDiffeomorph_inr_retainBoundary c d
+        (hg := (isLocalDiffeomorph_inr_retainBoundary_compl c d
           e).isLocalDiffeomorph_restrictBoundary _))
 
 private theorem bijective_boundaryMap :
@@ -912,9 +885,8 @@ private theorem bijective_boundaryMap :
         boundaryMap c d e (.inl a) ≠ boundaryMap c d e (.inr b) := by
       intro h
       have h := congrArg Subtype.val h
-      rw [coe_boundaryMap_inl, coe_boundaryMap_inr, inl_eq_inr_iff] at h
-      obtain ⟨a', ha, -⟩ := h
-      exact a.property (Subtype.ext ha ▸ a'.property)
+      rw [coe_boundaryMap_inl, coe_boundaryMap_inr] at h
+      exact inl_ne_inr_of_mem_retainBoundary_compl _ (coe_mem_retainBoundary_iff.2 a.property) _ h
     rintro (a | b) (a' | b') h
     · have h := congrArg Subtype.val h
       rw [coe_boundaryMap_inl, coe_boundaryMap_inl] at h

@@ -36,6 +36,10 @@ components, to constructions along the whole boundary of an open submanifold.
 * `TauCeti.interior_subset_retainBoundary`: no interior point is deleted.
 * `TauCeti.coe_mem_retainBoundary_iff`: the boundary points of `M` that are retained are the points
   of `A`.
+* `TauCeti.mem_retainBoundary_or_mem_retainBoundary_compl`,
+  `TauCeti.mem_interior_of_mem_retainBoundary_of_mem_retainBoundary_compl`: for a clopen part `C` of
+  the boundary, every point is retained with `C` or with its complement, and the points retained
+  with both are interior points.
 -/
 
 public section
@@ -75,6 +79,7 @@ theorem mem_retainBoundary_iff {x : M} :
   Iff.rfl
 
 /-- The points of `A` are retained. -/
+@[simp]
 theorem coe_mem_retainBoundary_iff {x : (𝓡∂ (n + 1)).boundary M} :
     (x : M) ∈ retainBoundary A ↔ x ∈ A :=
   ⟨fun h ↦ h x.property, fun h _ ↦ h⟩
@@ -95,6 +100,34 @@ variable (M) in
 @[simp]
 theorem retainBoundary_top : retainBoundary (⊤ : Opens ((𝓡∂ (n + 1)).boundary M)) = ⊤ :=
   Opens.ext <| eq_univ_of_forall fun _ _ ↦ mem_univ _
+
+section Clopens
+
+variable (C : Clopens ((𝓡∂ (n + 1)).boundary M))
+
+/-- Every point is retained with a clopen part `C` of the boundary or with its complement. -/
+theorem mem_retainBoundary_or_mem_retainBoundary_compl (x : M) :
+    x ∈ retainBoundary C.toOpens ∨ x ∈ retainBoundary Cᶜ.toOpens := by
+  by_contra! h
+  simp only [mem_retainBoundary_iff, not_forall] at h
+  obtain ⟨⟨_, hC⟩, ⟨_, hC'⟩⟩ := h
+  exact hC' hC
+
+variable {C}
+
+/-- A point retained both with `C` and with its complement is an interior point. -/
+theorem mem_interior_of_mem_retainBoundary_of_mem_retainBoundary_compl {x : M}
+    (hx : x ∈ retainBoundary C.toOpens) (hx' : x ∈ retainBoundary Cᶜ.toOpens) :
+    x ∈ (𝓡∂ (n + 1)).interior M := by
+  rw [← (𝓡∂ (n + 1)).compl_boundary]
+  exact fun h ↦ mem_retainBoundary_iff.1 hx' h (mem_retainBoundary_iff.1 hx h)
+
+/-- The points of `C` are not retained with the complement of `C`. -/
+theorem coe_notMem_retainBoundary_compl {x : (𝓡∂ (n + 1)).boundary M} (hx : x ∈ C) :
+    (x : M) ∉ retainBoundary Cᶜ.toOpens :=
+  fun h ↦ coe_mem_retainBoundary_iff.1 h hx
+
+end Clopens
 
 variable (A) in
 /-- The inclusion of the boundary of `retainBoundary A` into `A`. -/
