@@ -105,8 +105,8 @@ theorem causalPast_inter_singleton_prod_subset (hD : D ⊆ Ici t₀ ×ˢ univ)
   dsimp only at he
   exact he ▸ hs
 
-/-- Containing the causal past on a slice suffices for dependence if every past-inextendible
-curve ending at the event reaches that slice. -/
+/-- For an event in the domain, initial data determine the event if they contain its causal past
+on the initial slice and every past-inextendible curve ending at the event reaches that slice. -/
 theorem mem_futureDomainOfDependence_of_causalPast_inter_subset (hp : p ∈ D)
     (hreach : ∀ J x, IsPastCausalCurve κ D p J x → IsPastInextendible κ D p J x → t₀ ∈ J)
     (hS : causalPast κ D p ∩ ({t₀} ×ˢ univ) ⊆ S) :
