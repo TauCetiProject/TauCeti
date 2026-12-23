@@ -114,10 +114,11 @@ theorem isDecomposedGenericPrime_absNorm_and_ncard_primesOver_eq_finrank_of_mem_
   -- The commutator subgroup fixes the abelian extensions `F` and `K(ζ)` of `K`.
   have hfix {ψ : Gal(N/K)} (hψ : ψ ∈ commutator Gal(N/K)) :
       (∀ x : F, ψ (algebraMap F N x) = algebraMap F N x) ∧ ψ ζ = ζ :=
-    ⟨(AlgEquiv.restrictNormal_eq_one_iff_algebraMap K F N ψ).mp
-        (Group.Abelianization.commutator_le_ker (AlgEquiv.restrictNormalHom F) hψ),
-      (hζ.autToPow_eq_one_iff ψ).mp
-        (Group.Abelianization.commutator_le_ker (hζ.autToPow K) hψ)⟩
+    ⟨(AlgEquiv.restrictNormal_eq_one_iff_algebraMap K F N ψ).mp <|
+        (AlgEquiv.restrictNormalHom_apply_eq_restrictNormal K F N ψ).symm.trans <|
+          mem_ker.mp (Group.Abelianization.commutator_le_ker (AlgEquiv.restrictNormalHom F) hψ),
+      (hζ.autToPow_eq_one_iff ψ).mp <|
+        mem_ker.mp (Group.Abelianization.commutator_le_ker (hζ.autToPow K) hψ)⟩
   -- So the conjugates of `τ` fix `K` and `F`, and `p` splits completely in both.
   have hconj (E : IntermediateField ℚ N) (hE : ∀ ψ ∈ commutator Gal(N/K), ∀ x ∈ E, ψ x = x)
       (γ : Gal(N/ℚ)) : γ * τ.restrictScalars ℚ * γ⁻¹ ∈ E.fixingSubgroup := by
@@ -205,13 +206,13 @@ theorem infinite_setOf_isDecomposedGenericPrime_and_ncard_primesOver_eq_finrank_
   obtain ⟨τ, -, hτ⟩ := TauCeti.exists_mem_commutator_forall_exists_separable_charpoly
     (AlgEquiv.restrictScalarsHom_injective ℚ) hρ hk4
     (by rwa [AlgEquiv.index_range_restrictScalarsHom])
+  simp only [comp_apply, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] at hτ
   -- By the Chebotarev density theorem, the Frobenius fibre of `τ` has infinitely many primes of
   -- norm `≠ ℓ`.
   refine (Chebotarev.infinite_image_absNorm_frobeniusPrimeSet_sdiff
     (ConjClasses.mk (τ.restrictScalars ℚ)) (Set.finite_singleton (ringChar k))).mono ?_
   rintro _ ⟨⟨v, hv, rfl⟩, hvk⟩
-  -- `hτ` is stated with the bundled `AlgEquiv.restrictScalarsHom` and `AlgEquiv.restrictNormalHom`,
-  -- which apply as `restrictScalars` and `restrictNormal` by definition.
   exact isDecomposedGenericPrime_absNorm_and_ncard_primesOver_eq_finrank_of_mem_frobeniusPrimeSet
     F hk0 hζ hτ hv hvk
 

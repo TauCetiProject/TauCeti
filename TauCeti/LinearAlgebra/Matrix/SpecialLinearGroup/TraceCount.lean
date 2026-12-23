@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.FieldTheory.Finite.Hyperbola
 import TauCeti.GroupTheory.Coset.Avoidance
 import TauCeti.GroupTheory.IsPerfect
@@ -187,16 +188,14 @@ theorem exists_mem_commutator_forall_exists_separable_charpoly {G H : Type*} [Gr
     ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard hF4⟩
   have : Group.IsPerfect (SpecialLinearGroup.toGL : SL(2, F) →* GL (Fin 2) F).range :=
     Group.IsPerfect.range _
-  -- `α g` is conjugation by `g ∈ G`, transported to `H` along `ι`.
-  let e := MonoidHom.ofInjective hι
-  let α (g : G) : H ≃* H := (e.trans (MulAut.conjNormal g)).trans e.symm
-  have hα (g : G) (h : H) : ι (α g h) = g * ι h * g⁻¹ := by
-    simp [α, e, MonoidHom.apply_ofInjective_symm, MonoidHom.ofInjective_apply]
-  -- On the commutator subgroup, `ρ ∘ α g` has determinant one, so it is a map to `SL₂(F)`.
+  -- `α g` is conjugation by `g ∈ G`, read on `H` along `ι`. On the commutator subgroup, `ρ ∘ α g`
+  -- has determinant one, so it is a map to `SL₂(F)`.
+  let α := ι.conjNormal hι
   have hdet (g : G) (x : commutator H) : ρ (α g x) ∈ SpecialLinearGroup.toGL.range := by
     rw [SpecialLinearGroup.range_toGL_eq_ker_det]
-    exact Group.Abelianization.commutator_le_ker
-      ((GeneralLinearGroup.det.comp ρ).comp (α g).toMonoidHom) x.property
+    simpa only [MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom] using
+      Group.Abelianization.commutator_le_ker
+        ((GeneralLinearGroup.det.comp ρ).comp (α g).toMonoidHom) x.property
   let s (g : G) : commutator H →* SL(2, F) :=
     (MonoidHom.ofInjective SpecialLinearGroup.toGL_injective).symm.toMonoidHom.comp
       (((ρ.comp (α g).toMonoidHom).comp (commutator H).subtype).codRestrict _ (hdet g))
@@ -218,7 +217,7 @@ theorem exists_mem_commutator_forall_exists_separable_charpoly {G H : Type*} [Gr
   set g := (QuotientGroup.mk γ : G ⧸ ι.range).out
   refine ⟨α g (h⁻¹ * x * h), Subgroup.characteristic_iff_le_comap.mp inferInstance (α g)
     ((inferInstance : (commutator H).Normal).conj_mem' _ x.property h),
-    by simp [hα, hh, mul_assoc], ?_⟩
+    by simp [α, hh, mul_assoc], ?_⟩
   simpa [map_mul, map_inv, Matrix.coe_units_inv, Matrix.charpoly_units_conj', ← hs] using
     hx (QuotientGroup.mk γ)
 
