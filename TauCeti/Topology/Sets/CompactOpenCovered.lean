@@ -24,7 +24,7 @@ inputs for the v-topology.
 * `TopologicalSpace.Opens.IsBasis.forall_isCompactOpenCovered_iff`: it is enough to test the
   members of a basis of compact opens.
 * `isCompactOpenCovered_univ_iff_forall`: on a compact target, it is enough to test the
-  whole space, if the maps are spectral with quasiseparated sources.
+  whole space, if the maps are spectral.
 
 ## References
 
@@ -101,15 +101,17 @@ theorem baseChange {T : Type*} [TopologicalSpace T] {P : ι → Type*} [∀ i, T
     obtain ⟨z, rfl, rfl⟩ := hlift i t x hxt.symm
     exact mem_iUnion₂.2 ⟨i, hi, z, ⟨ht, hx⟩, rfl⟩
 
-/-- For spectral maps with quasiseparated sources, compact-open covered sets restrict to compact
-open subsets. -/
-theorem of_subset [TopologicalSpace S] [∀ i, QuasiSeparatedSpace (X i)]
-    (hU : IsCompactOpenCovered f U) (hf : ∀ i, IsSpectralMap (f i)) {V : Set S} (hVU : V ⊆ U)
-    (hVo : IsOpen V) (hVc : IsCompact V) : IsCompactOpenCovered f V :=
-  hU.baseChange (g := id) (p₂ := fun _ ↦ id) (fun i ↦ (hf i).continuous) (fun _ ↦ continuous_id)
-    (fun _ _ x h ↦ ⟨x, h.symm, rfl⟩) hVo hVU fun i W hWo hWc _ ↦
-      QuasiSeparatedSpace.inter_isCompact _ W (hVo.preimage (hf i).continuous)
-        (hVc.preimage_of_isOpen (hf i) hVo) hWo hWc
+/-- For spectral maps, compact-open covered sets restrict to compact open subsets. -/
+theorem of_subset [TopologicalSpace S] (hU : IsCompactOpenCovered f U)
+    (hf : ∀ i, IsSpectralMap (f i)) {V : Set S} (hVU : V ⊆ U) (hVo : IsOpen V)
+    (hVc : IsCompact V) : IsCompactOpenCovered f V := by
+  obtain ⟨s, hs, _, -, rfl⟩ := hU
+  -- The finitely many full inverse images of `V` are compact open, and they cover `V`.
+  refine ⟨s, hs, fun i _ ↦ ⟨f i ⁻¹' V, hVo.preimage (hf i).continuous⟩,
+    fun i _ ↦ hVc.preimage_of_isOpen (hf i) hVo,
+    subset_antisymm (iUnion₂_subset fun i _ ↦ image_preimage_subset _ _) fun x hx ↦ ?_⟩
+  obtain ⟨i, hi, y, -, rfl⟩ := mem_iUnion₂.1 (hVU hx)
+  exact mem_iUnion₂.2 ⟨i, hi, y, hx, rfl⟩
 
 end IsCompactOpenCovered
 
@@ -126,9 +128,9 @@ theorem TopologicalSpace.Opens.IsBasis.forall_isCompactOpenCovered_iff {B : Set 
   obtain ⟨Us, hUs, -, rfl⟩ := hB.exists_finite_of_isCompact hU
   exact .of_biUnion_eq_of_isCompact hU Us (Opens.coe_sSup).symm fun V hV ↦ h V (hUs hV)
 
-/-- A compact space is compact-open covered by a family of spectral maps with quasiseparated
-sources if and only if all its compact opens are. -/
-theorem isCompactOpenCovered_univ_iff_forall [CompactSpace S] [∀ i, QuasiSeparatedSpace (X i)]
+/-- A compact space is compact-open covered by a family of spectral maps if and only if all its
+compact opens are. -/
+theorem isCompactOpenCovered_univ_iff_forall [CompactSpace S]
     (hf : ∀ i, IsSpectralMap (f i)) :
     IsCompactOpenCovered f univ ↔
       ∀ U : Opens S, IsCompact (U : Set S) → IsCompactOpenCovered f (U : Set S) :=

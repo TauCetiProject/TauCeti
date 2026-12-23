@@ -119,10 +119,10 @@ theorem ofArrows_mem_vPrecoverage_iff_of_isBasis {ι : Type*} {Y : ι → C} {f 
         (U : Set (F.obj X)) := by
   rw [ofArrows_mem_vPrecoverage_iff, hB.forall_isCompactOpenCovered_iff hBc]
 
-/-- A family of spectral maps from quasiseparated spaces to a quasicompact space is a v-cover if and
-only if finitely many quasicompact opens of the sources jointly surject onto the target. -/
+/-- A family of spectral maps to a quasicompact space is a v-cover if and only if finitely many
+quasicompact opens of the sources jointly surject onto the target. -/
 theorem ofArrows_mem_vPrecoverage_iff_univ {ι : Type*} {Y : ι → C} {f : ∀ i, Y i ⟶ X}
-    [CompactSpace (F.obj X)] [∀ i, QuasiSeparatedSpace (F.obj (Y i))]
+    [CompactSpace (F.obj X)]
     (hf : ∀ i, IsSpectralMap (F.map (f i))) :
     Presieve.ofArrows Y f ∈ F.vPrecoverage X ↔
       IsCompactOpenCovered (X := fun i ↦ F.obj (Y i)) (fun i ↦ F.map (f i)) Set.univ := by
