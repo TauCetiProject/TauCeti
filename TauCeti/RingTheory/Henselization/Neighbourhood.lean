@@ -22,8 +22,9 @@ An étale neighbourhood of a ring and ideal `(R, I)` is an étale `R`-algebra wh
 `I` is canonically isomorphic to `R ⧸ I`. These algebras form the stages in the construction of
 the henselization of the pair. This file defines their full subcategory and proves closure under
 localization at an element invertible modulo the ideal, under tensor products, and under base
-change along maps of pairs. It also shows that two `R`-algebra maps out of an étale
-neighbourhood agree once `I` generates an ideal of the target inside its Jacobson radical.
+change along maps of pairs, and that maximal ideals over the ideal stay maximal after such a base
+change (`Ideal.IsMaximal.map_tensorProduct`). It also shows that two `R`-algebra maps out of an
+étale neighbourhood agree once `I` generates an ideal of the target inside its Jacobson radical.
 
 ## References
 
@@ -253,6 +254,19 @@ theorem reducedMap_bijective_baseChange (S : Type*) [CommRing S] [Algebra R S]
     exact (e.commutes s).symm
   rw [he]
   exact e.bijective
+
+/-- If `R ⧸ J → R' ⧸ J R'` is bijective and `𝔪` is a maximal ideal of an `R`-algebra `A`
+containing `J A`, then `𝔪 (A ⊗[R] R')` is a maximal ideal of `A ⊗[R] R'`. -/
+theorem _root_.Ideal.IsMaximal.map_tensorProduct {R' A : Type*} [CommRing R'] [CommRing A]
+    [Algebra R R'] [Algebra R A] {J : Ideal R}
+    (hJ : Function.Bijective
+      (Ideal.quotientMap (J.map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
+    {𝔪 : Ideal A} [𝔪.IsMaximal] (h𝔪 : J.map (algebraMap R A) ≤ 𝔪) :
+    (𝔪.map (algebraMap A (A ⊗[R] R'))).IsMaximal :=
+  -- the residue ring of `𝔪 (A ⊗[R] R')` is isomorphic to the field `A ⧸ 𝔪`
+  isMaximal_map_of_reducedMap_bijective 𝔪 <|
+    reducedMap_bijective_of_le _ h𝔪 _
+      (reducedMap_bijective_baseChange J A R' (by rwa [reducedMap_eq_quotientMap]))
 
 /-- The tensor product of two algebras inducing isomorphisms modulo `I` has the same property. -/
 theorem reducedMap_bijective_tensor (B C : Type v) [CommRing B] [CommRing C]

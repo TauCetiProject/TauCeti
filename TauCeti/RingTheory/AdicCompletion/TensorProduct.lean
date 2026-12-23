@@ -30,15 +30,14 @@ holds for the further quotients `A ⧸ 𝔪 ^ n → (A ⊗[R] R') ⧸ 𝔪' ^ n`
 (`TauCeti.Henselization.reducedMap_bijective_of_le`), and the completions, which are the inverse
 limits of these quotients, agree. No Noetherian, finiteness or flatness hypothesis is needed.
 
-When `𝔪` is maximal, so is `𝔪'`, with the same residue field
-(`Ideal.IsMaximal.map_tensorProduct`), and combining with the comparison of completions of a ring
-and of its local ring at a maximal ideal (`AdicCompletion.equivMaximalIdealOfAtPrime`), the local
-rings `A_𝔪` and `(A ⊗[R] R')_{𝔪'}` have isomorphic completions
-(`AdicCompletion.equivTensorProductOfAtPrime`).
+When `𝔪` is maximal, so is `𝔪'` (`Ideal.IsMaximal.map_tensorProduct`), and combining with the
+comparison of completions of a ring and of its local ring at a maximal ideal
+(`AdicCompletion.equivMaximalIdealOfAtPrime`), the local rings `A_𝔪` and `(A ⊗[R] R')_{𝔪'}` have
+isomorphic completions (`AdicCompletion.equivTensorProductOfAtPrime`).
 
 For a discrete valuation ring `R` with completion `R̂` and an `R`-algebra `A`, every closed point
-`x` of the special fibre of `X = Spec A` has above it a closed point `x'` of `X' = Spec (A ⊗[R] R̂)`
-with the same residue field, and the complete local rings `𝒪^_{X,x}` and `𝒪^_{X',x'}` are
+`x` of the special fibre of `X = Spec A` has above it a closed point `x'` of
+`X' = Spec (A ⊗[R] R̂)`, and the complete local rings `𝒪^_{X,x}` and `𝒪^_{X',x'}` are
 isomorphic. When `A` is of finite type, `A ⊗[R] R̂` is of finite type over a complete local ring,
 hence excellent. This is how properties of the complete local rings of a model over an arbitrary,
 possibly non-excellent, discrete valuation ring, such as the normality needed in Lipman's
@@ -48,8 +47,8 @@ the completion.
 ## Main results
 
 * `AdicCompletion.equivTensorProduct`: `AdicCompletion 𝔪 A ≃ₐ[A] AdicCompletion 𝔪' (A ⊗[R] R')`.
-* `Ideal.IsMaximal.map_tensorProduct`: `𝔪'` is maximal when `𝔪` is;
-  `Ideal.IsMaximal.map_tensorProduct_adicCompletion` is the case `R' = R̂`.
+* `Ideal.IsMaximal.map_tensorProduct_adicCompletion`: `𝔪'` is maximal when `𝔪` is, for
+  `R' = R̂`; the general case is `Ideal.IsMaximal.map_tensorProduct`.
 * `AdicCompletion.equivTensorProductOfAtPrime`: the completions of the local rings `A_𝔪` and
   `(A ⊗[R] R')_{𝔪'}` at their maximal ideals are isomorphic.
 
@@ -124,20 +123,6 @@ theorem equivTensorProduct_of (a : A) :
 end AdicCompletion
 
 namespace Ideal
-
-/-- If `R ⧸ J → R' ⧸ J R'` is bijective and `𝔪` is a maximal ideal of an `R`-algebra `A`
-containing `J A`, then `𝔪 (A ⊗[R] R')` is a maximal ideal of `A ⊗[R] R'`, with residue field
-`A ⧸ 𝔪`. -/
-theorem IsMaximal.map_tensorProduct {J : Ideal R}
-    (hJ : Function.Bijective
-      (quotientMap (J.map (algebraMap R R')) (algebraMap R R') le_comap_map))
-    {𝔪 : Ideal A} [𝔪.IsMaximal] (h𝔪 : J.map (algebraMap R A) ≤ 𝔪) :
-    (𝔪.map (algebraMap A (A ⊗[R] R'))).IsMaximal :=
-  -- the residue ring of `𝔪 (A ⊗[R] R')` is isomorphic to the field `A ⧸ 𝔪`
-  TauCeti.Henselization.isMaximal_map_of_reducedMap_bijective 𝔪 <|
-    TauCeti.Henselization.reducedMap_bijective_of_le _ h𝔪 _
-      (TauCeti.Henselization.reducedMap_bijective_baseChange J A R'
-        (by rwa [TauCeti.Henselization.reducedMap_eq_quotientMap]))
 
 /-- For a finitely generated ideal `J` of `R` and a maximal ideal `𝔪` of an `R`-algebra `A`
 containing `J A`, the ideal `𝔪 (A ⊗[R] R̂)` of the base change to the `J`-adic completion `R̂` is
