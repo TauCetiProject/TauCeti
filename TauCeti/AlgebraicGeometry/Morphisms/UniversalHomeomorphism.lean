@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
+public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
-public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 public import TauCeti.Topology.Sheaves.Homeomorph
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 
@@ -37,9 +37,9 @@ universal homeomorphism exactly when `L / K` is purely inseparable
 a ring map inducing a universal homeomorphism of spectra is `p`-radical
 (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isPRadical`).
 
-For a tower of rings `R → S → T` with `Spec T ⟶ Spec S` a universal homeomorphism, the projection
-`X_T ⟶ X_S` between the base changes of a scheme `X` over `Spec R` is a universal homeomorphism
-(`AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_baseChangeTowerMap`).
+For a tower of rings `k → L → K` with `Spec K ⟶ Spec L` a universal homeomorphism, the projection
+`X_K ⟶ X_L` between the base changes of a scheme `X` over `Spec k` is a universal homeomorphism
+(`TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_fiberTowerMap`).
 
 ## References
 
@@ -349,21 +349,15 @@ theorem IsUniversalHomeomorphism.homeomorph_apply_symm_apply
   simpa only [IsUniversalHomeomorphism.homeomorph_apply] using
     (IsUniversalHomeomorphism.homeomorph f).apply_symm_apply y
 
-end TauCeti.AlgebraicGeometry
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-open TauCeti.AlgebraicGeometry
-
-variable {R : Type u} (S T : Type u) [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
-  [Algebra R T] [Algebra S T] [IsScalarTower R S T] {X : Scheme.{u}} (x : X ⟶ Spec (.of R))
-
-/-- For a tower of rings `R → S → T` with `Spec T ⟶ Spec S` a universal homeomorphism, and a scheme
-`X` over `Spec R`, the projection `X_T ⟶ X_S` is a universal homeomorphism. -/
-instance isUniversalHomeomorphism_baseChangeTowerMap
-    [IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap S T)))] :
-    IsUniversalHomeomorphism (x.baseChangeTowerMap S T) :=
+/-- For a tower of rings `k → L → K` with `Spec K ⟶ Spec L` a universal homeomorphism, a morphism
+`f : X ⟶ S` and a point `Spec k ⟶ S`, the projection `X_K ⟶ X_L` between the base changes of `X` is
+a universal homeomorphism. -/
+instance isUniversalHomeomorphism_fiberTowerMap {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u}
+    [CommRing k] (g : Spec (.of k) ⟶ S) (L K : Type u) [CommRing L] [CommRing K] [Algebra k L]
+    [Algebra k K] [Algebra L K] [IsScalarTower k L K]
+    [IsUniversalHomeomorphism (Spec.algebraMap L K)] :
+    IsUniversalHomeomorphism (fiberTowerMap f g L K) :=
   MorphismProperty.of_isPullback (P := @IsUniversalHomeomorphism)
-    (x.isPullback_baseChangeTowerMap S T).flip inferInstance
+    (isPullback_fiberTowerMap f g L K).flip inferInstance
 
-end AlgebraicGeometry.Scheme.Hom
+end TauCeti.AlgebraicGeometry

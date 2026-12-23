@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.FieldTheory.SeparableClosure
-public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
+public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.CharP
@@ -70,23 +70,24 @@ theorem isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable (K L : Type u)
     exact f.isEquivalence_smallEtaleBaseChange_of_natCast_eq_zero p
       (natCast_eq_zero_of_hom x (natCast_spec_eq_zero (.of K)))
 
-variable {K : Type u} (L M : Type u) [CommRing K] [Field L] [Field M] [Algebra K L] [Algebra K M]
-  [Algebra L M] [IsScalarTower K L M] (x : X ⟶ Spec (.of K))
+/-- Let `f : X ⟶ S` be a morphism, `g : Spec k ⟶ S` a point with values in a ring `k`, and `K / L` a
+purely inseparable extension of fields over `k`. Base change along the morphism `X_K ⟶ X_L` between
+the base changes of `X` to `Spec K` and `Spec L` is an equivalence from étale `X_L`-schemes to étale
+`X_K`-schemes. -/
+instance isEquivalence_smallEtaleBaseChange_fiberTowerMap {S : Scheme.{u}} (f : X ⟶ S) {k : Type u}
+    [CommRing k] (g : Spec (.of k) ⟶ S) (L K : Type u) [Field L] [Field K] [Algebra k L]
+    [Algebra k K] [Algebra L K] [IsScalarTower k L K] [IsPurelyInseparable L K] :
+    (fiberTowerMap f g L K).smallEtaleBaseChange.IsEquivalence :=
+  isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable _ L K (isPullback_fiberTowerMap f g L K)
 
-/-- For a ring `K` and a tower of fields `M / L` over it with `M / L` purely inseparable and a
-`K`-scheme `X`, base change along `X_M ⟶ X_L` is an equivalence of étale schemes. -/
-instance isEquivalence_smallEtaleBaseChange_baseChangeTowerMap [IsPurelyInseparable L M] :
-    (x.baseChangeTowerMap L M).smallEtaleBaseChange.IsEquivalence :=
-  isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable _ L M
-    (x.isPullback_baseChangeTowerMap L M)
-
-/-- **The small étale sites over the separable and the algebraic closure agree.** For a scheme `X`
-over a field `k`, with separable closure `k^sep` and algebraic closure `k^alg`, base change along
-`X_{k^alg} ⟶ X_{k^sep}` is an equivalence from étale `X_{k^sep}`-schemes to étale
-`X_{k^alg}`-schemes. -/
-theorem isEquivalence_smallEtaleBaseChange_separableClosure_algebraicClosure (k : Type u) [Field k]
-    (x : X ⟶ Spec (.of k)) :
-    (x.baseChangeTowerMap (SeparableClosure k) (AlgebraicClosure k)).smallEtaleBaseChange
+/-- **The small étale sites over the separable and the algebraic closure agree.** For a morphism
+`f : X ⟶ S` and a point `g : Spec k ⟶ S` with values in a field `k`, with separable closure `k^sep`
+and algebraic closure `k^alg`, base change along `X_{k^alg} ⟶ X_{k^sep}` is an equivalence from
+étale `X_{k^sep}`-schemes to étale `X_{k^alg}`-schemes. For a scheme `X` over `k`, take `f` to be
+its structure morphism and `g = 𝟙 (Spec k)`. -/
+theorem isEquivalence_smallEtaleBaseChange_separableClosure_algebraicClosure {S : Scheme.{u}}
+    (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S) :
+    (fiberTowerMap f g (SeparableClosure k) (AlgebraicClosure k)).smallEtaleBaseChange
       |>.IsEquivalence :=
   inferInstance
 

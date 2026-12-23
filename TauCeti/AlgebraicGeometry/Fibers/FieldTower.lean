@@ -9,13 +9,14 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
-# Fibres over a tower of field extensions
+# Fibres over a tower of rings
 
 Let `f : X ⟶ S` be a morphism of schemes and `g : Spec k ⟶ S` a point of `S` with values in a
-field `k`. For a field extension `K / k`, write `X_K = Spec K ×_S X` for the fibre of `f` over
-`Spec K ⟶ Spec k ⟶ S`. A tower `k → L → K` gives a morphism of fibres `X_K ⟶ X_L`, along which
-`X_K` is the base change of `X_L` to `Spec K`, and an `L`-rational point of `X_L` gives a
-`K`-rational point of `X_K`.
+commutative ring `k`, for instance a field. For a `k`-algebra `K`, write `X_K = Spec K ×_S X` for
+the base change of `f` along `Spec K ⟶ Spec k ⟶ S`, which is a fibre of `f` when `K` is a field. A
+tower `k → L → K`, for instance of field extensions, gives a morphism `X_K ⟶ X_L`, along which `X_K`
+is the base change of `X_L` to `Spec K`, and an `L`-rational point of `X_L` gives a `K`-rational
+point of `X_K`.
 
 ## Main declarations
 
@@ -41,11 +42,11 @@ universe u
 
 noncomputable section
 
-variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S)
+variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [CommRing k] (g : Spec (.of k) ⟶ S)
 
 section Tower
 
-variable (L K : Type u) [Field L] [Field K] [Algebra k L] [Algebra k K] [Algebra L K]
+variable (L K : Type u) [CommRing L] [CommRing K] [Algebra k L] [Algebra k K] [Algebra L K]
   [IsScalarTower k L K]
 
 /-- The morphism `Spec K ⟶ Spec L` of a tower `k → L → K`, over `S` through `g : Spec k ⟶ S`. -/
@@ -87,7 +88,7 @@ lemma isPullback_fiberTowerMap :
 
 /-- The morphisms of fibres compose along a tower `k → L → M → K`. -/
 @[reassoc (attr := simp)]
-lemma fiberTowerMap_comp_fiberTowerMap (M : Type u) [Field M] [Algebra k M] [Algebra L M]
+lemma fiberTowerMap_comp_fiberTowerMap (M : Type u) [CommRing M] [Algebra k M] [Algebra L M]
     [Algebra M K] [IsScalarTower k L M] [IsScalarTower k M K] [IsScalarTower L M K] :
     fiberTowerMap f g M K ≫ fiberTowerMap f g L M = fiberTowerMap f g L K :=
   pullback.hom_ext (by simp) (by simp)

@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.LiftingProperties.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 
 /-!
 # Universal homeomorphisms lift against étale morphisms
@@ -27,19 +26,12 @@ Consequently, for a universal homeomorphism `f : X ⟶ Y`, base change along `f`
 morphisms of `Y`-schemes into an étale `Y`-scheme. The resulting full faithfulness of base change
 on small étale sites is in `TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance`.
 
-Étale morphisms are also cancelled by universal homeomorphisms: a commutative square with étale
-vertical sides and universal homeomorphisms as horizontal sides is cartesian. It suffices that both
-horizontal sides are universally injective and the one with étale target is surjective.
-
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.hasLiftingProperty_of_etale`:
   universal homeomorphisms have the left lifting property with respect to étale morphisms.
 * `TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.overPullback_map_bijective`: base change
   along a universal homeomorphism is bijective on morphisms into an étale scheme.
-* `AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`: a
-  commutative square of two étale morphisms over two universally injective morphisms, the one with
-  étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 
 ## References
 
@@ -128,36 +120,3 @@ theorem IsUniversalHomeomorphism.overPullback_map_bijective {A B : Over Y} [Etal
     apply pullback.hom_ext <;> simp [hc]
 
 end TauCeti.AlgebraicGeometry
-
-namespace AlgebraicGeometry
-
-open TauCeti.AlgebraicGeometry
-
-/-- Let `g ≫ u = v ≫ f` be a commutative square with `u` and `v` étale, `f` universally injective
-and `g : V ⟶ U` universally injective and surjective, for instance with `f` and `g` universal
-homeomorphisms. Then the square is cartesian. -/
-theorem Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective {X Y V U : Scheme.{u}}
-    (f : X ⟶ Y) [UniversallyInjective f] (v : V ⟶ X) (u : U ⟶ Y) (g : V ⟶ U)
-    (h : g ≫ u = v ≫ f) [Etale v] [Etale u] [UniversallyInjective g] [Surjective g] :
-    IsPullback g v u f := by
-  -- `V ⟶ U ×_Y X` is étale, universally injective and surjective, as `V ⟶ U` is and
-  -- `U ×_Y X ⟶ U` is injective
-  let k : V ⟶ pullback u f := pullback.lift g v h
-  have hk₁ : k ≫ pullback.fst u f = g := pullback.lift_fst _ _ _
-  have hk₂ : k ≫ pullback.snd u f = v := pullback.lift_snd _ _ _
-  have : Etale k :=
-    have : Etale (k ≫ pullback.snd u f) := hk₂ ▸ inferInstance
-    .of_comp k (pullback.snd u f)
-  have : UniversallyInjective k :=
-    have : UniversallyInjective (k ≫ pullback.fst u f) := hk₁ ▸ inferInstance
-    .of_comp k (pullback.fst u f)
-  have : UniversallyInjective (pullback.fst u f) :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasPullback u f).flip ‹_›
-  have : Surjective k := ⟨fun z ↦ by
-    obtain ⟨v, hv⟩ := g.surjective (pullback.fst u f z)
-    refine ⟨v, (pullback.fst u f).injective ?_⟩
-    rw [← Scheme.Hom.comp_apply, hk₁, hv]⟩
-  have : IsIso k := isIso_of_etale_of_universallyInjective_of_surjective k
-  exact .of_iso_pullback ⟨h⟩ (asIso k) hk₁ hk₂
-
-end AlgebraicGeometry

@@ -54,9 +54,6 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   after affine base change, with the same finite index type.
 * `TauCeti.AlgebraicGeometry.exists_isPullback_of_algEquiv_tensorProduct`: an affine scheme over
   `Spec S` whose algebra of functions is `S ⊗[R] A` is the base change of `Spec A`.
-* `AlgebraicGeometry.Scheme.Hom.baseChangeTowerMap`: for a tower of rings `R → S → T`, the
-  projection from the base change of a scheme over `Spec R` to `Spec T` to its base change to
-  `Spec S`.
 * `TauCeti.AlgebraicGeometry.tensorProductChart`: affine charts `Spec A ⟶ X` and `Spec B ⟶ Y`
   over an affine chart `Spec C ⟶ Z` give an affine chart `Spec (A ⊗[C] B)` of a fibre product of
   `X ⟶ Z ⟵ Y`.
@@ -363,44 +360,5 @@ theorem nonempty_pullbackMap_arrowIso_specMap_tensorProduct
   simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id,
     Category.comp_id] using hh
 
-section Tower
-
-variable {R : Type u} (S T : Type u) [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
-  [Algebra R T] [Algebra S T] [IsScalarTower R S T] {X : Scheme.{u}} (x : X ⟶ Spec (.of R))
-
-/-- For a tower of rings `R → S → T` and a scheme `X` over `Spec R`, the projection `X_T ⟶ X_S`
-between the base changes of `X`. -/
-noncomputable def baseChangeTowerMap :
-    pullback x (Spec.map (CommRingCat.ofHom (algebraMap R T))) ⟶
-      pullback x (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
-  pullback.lift (pullback.fst _ _)
-    (pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (algebraMap S T))) (by
-      rw [pullback.condition, Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-        ← IsScalarTower.algebraMap_eq])
-
-/-- The projection `X_T ⟶ X_S` is compatible with the projections to `X`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeTowerMap_fst :
-    x.baseChangeTowerMap S T ≫ pullback.fst _ _ = pullback.fst _ _ :=
-  pullback.lift_fst _ _ _
-
-/-- The projection `X_T ⟶ X_S` lies over `Spec T ⟶ Spec S`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeTowerMap_snd :
-    x.baseChangeTowerMap S T ≫ pullback.snd _ _ =
-      pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (algebraMap S T)) :=
-  pullback.lift_snd _ _ _
-
-/-- The projection `X_T ⟶ X_S` is the base change of `Spec T ⟶ Spec S`. -/
-theorem isPullback_baseChangeTowerMap :
-    IsPullback (x.baseChangeTowerMap S T) (pullback.snd _ _) (pullback.snd _ _)
-      (Spec.map (CommRingCat.ofHom (algebraMap S T))) := by
-  refine .of_right ?_ (x.baseChangeTowerMap_snd S T)
-    (IsPullback.of_hasPullback x (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-  rw [baseChangeTowerMap_fst, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    ← IsScalarTower.algebraMap_eq]
-  exact IsPullback.of_hasPullback _ _
-
-end Tower
 
 end AlgebraicGeometry.Scheme.Hom
