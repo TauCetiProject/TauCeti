@@ -35,7 +35,7 @@ at most `φ p` (`TauCeti.IsWeinstein.closure_setOf_tendsto_subset`). These resul
 assume that the manifold is Hausdorff and has no boundary. They do not assume that the model
 space is finite-dimensional: a Hausdorff manifold with a proper real function is locally compact
 (`IsProperMap.weaklyLocallyCompactSpace`), so its model space is finite-dimensional if it is
-nonempty.
+nonempty (`IsProperMap.finiteDimensional_of_manifold`).
 
 The metric is a Mathlib `Bundle.RiemannianBundle` instance, a family of inner products on the
 tangent spaces with no continuity condition, and nothing here needs it to be continuous. Some such

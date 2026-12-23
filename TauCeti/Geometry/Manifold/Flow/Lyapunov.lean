@@ -10,7 +10,6 @@ import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Topology.OmegaLimit
 
 /-!
 # Flows of vector fields with a strict Lyapunov function
@@ -20,6 +19,10 @@ orbits are integral curves of `v`, and `f : M → ℝ` a function with `df(v) < 
 Then `f` strictly decreases along every orbit that does not consist of a zero of `v`
 (`IsMIntegralCurve.strictAnti_comp_of_ne_zero`), and an orbit which stays in a compact set
 containing finitely many zeros of `v` converges to one of them.
+
+The convergence is that of `Flow.exists_tendsto_atTop_of_antitone` and
+`Flow.exists_tendsto_atBot_of_antitone`, for the function `f` and the set of zeros of `v`. The
+differential of `f` enters only through the behaviour of `f` along the orbits.
 
 Neither `M` nor the zero set of `v` is assumed compact, and `f` need not be the function of an
 adapted pseudo-gradient: no normal form of `v` or `f` near the zeros is used. Nothing at all is
@@ -50,7 +53,31 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 namespace Flow
 
-variable [T2Space M] {φ : Flow ℝ M} {K : Set M} {x : M}
+variable {φ : Flow ℝ M} {K : Set M} {x : M}
+
+/-- The hypotheses of `Flow.exists_tendsto_atTop_of_antitone` and
+`Flow.exists_tendsto_atBot_of_antitone` for a strict Lyapunov function `f` and the zeros of `v`: `f`
+is antitone along every orbit, and along the orbit of a point which is not a zero of `v` it is
+continuous and not constant. -/
+private theorem lyapunov_of_mvfderiv_apply_lt_zero
+    (hv : ∀ y, v y = 0 → CMDiffAt 1 (fun z ↦ (⟨z, v z⟩ : TangentBundle I M)) y)
+    (hφ : ∀ y, IsMIntegralCurve (fun t ↦ φ t y) v)
+    (hvf : ∀ y, v y ≠ 0 → mvfderiv I f y (v y) < 0) :
+    (∀ y, Antitone fun t ↦ f (φ t y)) ∧ (∀ z, v z ≠ 0 → ∀ t, ContinuousAt f (φ t z)) ∧
+      ∀ z, (∀ t, f (φ t z) = f z) → v z = 0 := by
+  have hfd {y : M} (hy : v y ≠ 0) : MDifferentiableAt I 𝓘(ℝ) f y :=
+    TauCeti.mdifferentiableAt_of_mvfderiv_apply_ne_zero (hvf y hy).ne
+  refine ⟨fun y ↦ (hφ y).antitone_comp_of_ne_zero (fun _ ↦ hv _) (fun _ ↦ hfd)
+    fun _ h ↦ (hvf _ h).le, fun z hz t ↦ (hfd fun h ↦ hz ?_).continuousAt,
+    fun z hconst ↦ by_contra fun hz ↦ ?_⟩
+  · -- An orbit through a zero of `v` is constant.
+    have hzt : z = φ t z := by
+      simpa only [map_zero_apply] using (hφ z).apply_eq_of_eq_zero (hv _ h) h 0
+    rwa [hzt]
+  · exact ((hφ z).strictAnti_comp_of_ne_zero (fun _ ↦ hv _) (fun _ ↦ hvf _) (t₀ := 0)
+      (by rwa [map_zero_apply]) one_pos).ne ((hconst 1).trans (hconst 0).symm)
+
+variable [T2Space M]
 
 /-- **Forward orbits trapped in a compact set converge.** Let the orbits of `φ` be integral curves
 of `v`, a field which is `C¹` at its zeros, and let `df(v) < 0` wherever `v` does not vanish. If the
@@ -62,24 +89,9 @@ theorem exists_tendsto_atTop_of_mvfderiv_apply_lt_zero
     (hvf : ∀ y, v y ≠ 0 → mvfderiv I f y (v y) < 0) (hK : IsCompact K)
     (hfin : ({p | v p = 0} ∩ K).Finite) (hxK : ∀ᶠ t in atTop, φ t x ∈ K) :
     ∃ p ∈ K, v p = 0 ∧ Tendsto (fun t ↦ φ t x) atTop (𝓝 p) := by
-  have hfd {y : M} (hy : v y ≠ 0) : MDifferentiableAt I 𝓘(ℝ) f y :=
-    TauCeti.mdifferentiableAt_of_mvfderiv_apply_ne_zero (hvf y hy).ne
-  have hanti : Antitone fun t ↦ f (φ t x) := (hφ x).antitone_comp_of_ne_zero (fun _ ↦ hv _)
-    (fun _ ↦ hfd) fun _ h ↦ (hvf _ h).le
-  -- At a cluster point `z` with `v z ≠ 0`, both `f z` and `f (φ 1 z)` would be the infimum of `f`
-  -- along the orbit of `x`, while `f` strictly decreases along the orbit of `z`.
-  have hsub : {z | MapClusterPt z atTop fun t ↦ φ t x} ⊆ {p | v p = 0} ∩ K := fun z hz ↦ by
-    refine ⟨by_contra fun hvz ↦ ?_, hK.isClosed.mem_of_mapClusterPt hz hxK⟩
-    have hz0 : v (φ 0 z) ≠ 0 := by rwa [map_zero_apply]
-    have hstrict : StrictAnti fun t ↦ f (φ t z) :=
-      (hφ z).strictAnti_comp_of_ne_zero (fun _ ↦ hv _) (fun _ ↦ hvf _) hz0
-    have hglb (s : ℝ) : IsGLB (range fun t ↦ f (φ t x)) (f (φ s z)) :=
-      isGLB_of_mapClusterPt_of_antitone hanti (hfd fun h ↦ hz0 <| by
-        rwa [(hφ z).apply_eq_of_eq_zero (hv _ h) h 0]).continuousAt (mapClusterPt_atTop_flow hz s)
-    exact (hstrict one_pos).ne ((hglb 1).unique (hglb 0))
-  obtain ⟨a, ha⟩ := eventually_atTop.1 hxK
-  obtain ⟨p, ⟨hp, hpK⟩, hlim⟩ := TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset hK
-    (φ.continuous continuous_id continuous_const).continuousOn (fun t ht ↦ ha t ht) hfin hsub
+  obtain ⟨hanti, hcont, hrest⟩ := lyapunov_of_mvfderiv_apply_lt_zero hv hφ hvf
+  obtain ⟨p, ⟨hp, hpK⟩, hlim⟩ := exists_tendsto_atTop_of_antitone hK hxK (hanti x) hfin
+    (fun z _ ↦ hcont z) fun z _ ↦ hrest z
   exact ⟨p, hpK, hp, hlim⟩
 
 /-- **Backward orbits trapped in a compact set converge.** Let the orbits of `φ` be integral curves
@@ -92,17 +104,9 @@ theorem exists_tendsto_atBot_of_mvfderiv_apply_lt_zero
     (hvf : ∀ y, v y ≠ 0 → mvfderiv I f y (v y) < 0) (hK : IsCompact K)
     (hfin : ({p | v p = 0} ∩ K).Finite) (hxK : ∀ᶠ t in atBot, φ t x ∈ K) :
     ∃ p ∈ K, v p = 0 ∧ Tendsto (fun t ↦ φ t x) atBot (𝓝 p) := by
-  -- The reversed flow is a flow of `-v`, along which `-f` decreases.
-  obtain ⟨p, hpK, hp, hlim⟩ := exists_tendsto_atTop_of_mvfderiv_apply_lt_zero (φ := φ.reverse)
-    (v := -v) (f := -f) (K := K) (x := x)
-    (fun y hy ↦ ContMDiffAt.neg_section (hv y (neg_eq_zero.1 hy)))
-    (fun y ↦ (hφ y).comp_neg)
-    (fun y hy ↦ by
-      rw [mvfderiv_neg, Pi.neg_apply, neg_apply, map_neg, neg_neg]
-      exact hvf y (neg_ne_zero.1 hy))
-    hK (by simpa only [Pi.neg_apply, neg_eq_zero] using hfin)
-    (tendsto_neg_atTop_atBot.eventually hxK)
-  refine ⟨p, hpK, neg_eq_zero.1 hp, ?_⟩
-  simpa only [Function.comp_def, reverse_apply, neg_neg] using hlim.comp tendsto_neg_atBot_atTop
+  obtain ⟨hanti, hcont, hrest⟩ := lyapunov_of_mvfderiv_apply_lt_zero hv hφ hvf
+  obtain ⟨p, ⟨hp, hpK⟩, hlim⟩ := exists_tendsto_atBot_of_antitone hK hxK (hanti x) hfin
+    (fun z _ ↦ hcont z) fun z _ ↦ hrest z
+  exact ⟨p, hpK, hp, hlim⟩
 
 end Flow
