@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RealReductive.Model
+public import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Geometry.Lie.Basic
 
@@ -135,7 +136,12 @@ theorem ext {D D' : CartanInvolution I G} (h : D.model = D'.model) : D = D' := b
 
 /-- The fixed subgroup `K = G^θ` of a Cartan involution. -/
 def fixedSubgroup : Subgroup G :=
-  (D.θ : G →* G).eqLocus (MonoidHom.id G)
+  TauCeti.fixedSubgroup (D.θ : G →* G)
+
+/-- The fixed subgroup of a Cartan involution `θ` is the subgroup of points fixed by the
+endomorphism `θ`. -/
+theorem fixedSubgroup_eq : D.fixedSubgroup = TauCeti.fixedSubgroup (D.θ : G →* G) :=
+  (rfl)
 
 @[simp]
 theorem mem_fixedSubgroup {g : G} : g ∈ D.fixedSubgroup ↔ D.θ g = g :=

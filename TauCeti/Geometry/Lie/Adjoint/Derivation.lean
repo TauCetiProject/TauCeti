@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
+public import Mathlib.LinearAlgebra.BilinearForm.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
 /-!
 # The adjoint action on left-invariant derivations
@@ -25,6 +27,8 @@ automatically an interior point.
 
 * `TauCeti.Lie.Ad`: the group adjoint, as a monoid homomorphism into the automorphisms of
   left-invariant derivations.
+* `TauCeti.Lie.tangentBilinForm`: a bilinear form on left-invariant derivations, read on the tangent
+  space at the identity.
 
 ## Main results
 
@@ -33,6 +37,9 @@ automatically an interior point.
 
 * `TauCeti.Lie.leftInvariantDerivationLieEquivGroupLieAlgebra_symm_mfderiv_conjDiffeomorph`:
   the inverse tangent identification intertwines the adjoint actions.
+
+* `TauCeti.Lie.tangentBilinForm_adjointContinuousLinearMap`: the transport of bilinear forms is
+  compatible with the adjoint actions.
 -/
 
 public section
@@ -123,5 +130,50 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_Ad
   rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply,
     leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply]
   exact hE
+
+/-! ### Bilinear forms -/
+
+/-- A bilinear form on the Lie algebra of left-invariant derivations, read on `T_1 G` through
+evaluation at the identity. It is continuous because `T_1 G` is finite-dimensional. -/
+def tangentBilinForm (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) :
+    TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ :=
+  haveI : FiniteDimensional ℝ (TangentSpace I (1 : G)) := inferInstanceAs (FiniteDimensional ℝ E)
+  LinearMap.toContinuousBilinearMap (β.compl₁₂
+    (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp)
+        (1 : G))).symm.toLinearEquiv.toLinearMap
+    (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp)
+        (1 : G))).symm.toLinearEquiv.toLinearMap)
+
+/-- The transported form on the values at the identity of two left-invariant derivations is the
+original form on the derivations. -/
+@[simp]
+theorem tangentBilinForm_apply_apply (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G))
+    (X Y : LeftInvariantDerivation I G) :
+    tangentBilinForm β
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) X)
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) Y) = β X Y := by
+  refine (LinearMap.toContinuousBilinearMap_apply _ _ _).trans ?_
+  simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
+    LieEquiv.symm_apply_apply]
+
+/-- The transported form on the images of two tangent vectors under the tangent adjoint action of
+`k` is the original form on the images of the derivations under `Ad k`. -/
+theorem tangentBilinForm_adjointContinuousLinearMap
+    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (k : G)
+    (X Y : LeftInvariantDerivation I G) :
+    tangentBilinForm β
+      (adjointContinuousLinearMap (I := I) k
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) X))
+      (adjointContinuousLinearMap (I := I) k
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) Y)) =
+      β (Ad (I := I) k X) (Ad (I := I) k Y) := by
+  rw [← tangentAd_apply, ← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+    ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, tangentBilinForm_apply_apply]
 
 end TauCeti.Lie

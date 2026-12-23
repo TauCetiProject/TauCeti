@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.SymmetricPair
 public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.ReductiveComplement
 public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
-import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 
 /-!
@@ -164,7 +163,7 @@ theorem isSymmetryAt_symmetryIsometry :
     exact h.mfderiv_symmetry_mk_one
 
 /-- **The homogeneous space of a symmetric pair is a Riemannian symmetric space for every
-`G`-invariant metric.** The symmetry at `g · o` is `[x] ↦ [g σ(g⁻¹ x)]`. -/
+`G`-invariant metric.** -/
 theorem isRiemannianSymmetricSpace_of_inner_mfderiv_smul :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     ∀ [RiemannianBundle
@@ -216,56 +215,6 @@ theorem geodesicSymmetry_mk_one_of_inner_mfderiv_smul [PreconnectedSpace (G ⧸ 
 
 section InvariantMetric
 
-/-- A bilinear form on the Lie algebra of left-invariant derivations, read on `T_1 G`. -/
-private def tangentForm (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) :
-    TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ :=
-  haveI : FiniteDimensional ℝ (TangentSpace I (1 : G)) := inferInstanceAs (FiniteDimensional ℝ E)
-  LinearMap.toContinuousBilinearMap (β.compl₁₂
-    (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint).symm.toLinearEquiv.toLinearMap
-    (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint).symm.toLinearEquiv.toLinearMap)
-
-omit [I.Boundaryless] [T2Space G] in
-private theorem tangentForm_apply (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G))
-    (X Y : LeftInvariantDerivation I G) :
-    tangentForm β
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint X)
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint Y) = β X Y := by
-  refine (LinearMap.toContinuousBilinearMap_apply _ _ _).trans ?_
-  simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
-    LieEquiv.symm_apply_apply]
-
-omit [I.Boundaryless] [T2Space G] in
-/-- `tangentForm_apply` for the form in which the elements of `Submodule.map` are given. -/
-private theorem tangentForm_toLinearMap_apply
-    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (X Y : LeftInvariantDerivation I G) :
-    tangentForm β
-      ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap X)
-      ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap Y) = β X Y := by
-  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, tangentForm_apply]
-
-omit [I.Boundaryless] [T2Space G] in
-/-- The form on `T_1 G` evaluated on the images of two vectors under `Ad k`. -/
-private theorem tangentForm_adjointContinuousLinearMap
-    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (k : G)
-    (X Y : LeftInvariantDerivation I G) :
-    tangentForm β
-      (adjointContinuousLinearMap (I := I) k
-        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap X))
-      (adjointContinuousLinearMap (I := I) k
-        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap Y)) =
-      β (Ad (I := I) k X) (Ad (I := I) k Y) := by
-  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, ← tangentAd_apply,
-    ← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
-    ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, tangentForm_apply]
-
 variable {β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
 
 variable (β) in
@@ -284,20 +233,22 @@ def invariantMetric
       (Subgroup.QuotientModelSpace I K)
       (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x) :=
   Subgroup.reductiveHomogeneousMetric h.isClosed h.isCompl_map_cartanP_ker_mfderiv_quotientMk
-    (b := tangentForm β)
+    (b := tangentBilinForm β)
     (by
       rintro _ ⟨X, hX, rfl⟩ _ ⟨Y, hY, rfl⟩
-      rw [tangentForm_toLinearMap_apply, tangentForm_toLinearMap_apply, hsymm X hX Y hY])
+      rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, tangentBilinForm_apply_apply,
+        tangentBilinForm_apply_apply, hsymm X hX Y hY])
     (by
       rintro _ ⟨X, hX, rfl⟩ hX0
-      rw [tangentForm_toLinearMap_apply]
+      rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, tangentBilinForm_apply_apply]
       refine hpos X hX ?_
       rintro rfl
       exact hX0 (map_zero _))
     (fun _ hk _ ha ↦ h.adjointContinuousLinearMap_mem_map_cartanP hk ha)
     (by
       rintro k hk _ ⟨X, hX, rfl⟩ _ ⟨Y, hY, rfl⟩
-      rw [tangentForm_adjointContinuousLinearMap, tangentForm_toLinearMap_apply,
+      rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
+        tangentBilinForm_adjointContinuousLinearMap, tangentBilinForm_apply_apply,
         hAd k hk X hX Y hY])
 
 variable
@@ -319,7 +270,7 @@ theorem invariantMetric_inner_tangentEquiv (X Y : (σ.lieEquiv I I).cartanP) :
   rw [tangentEquiv_apply, tangentEquiv_apply, invariantMetric,
     Subgroup.reductiveHomogeneousMetric_inner_mfderiv_quotientMk,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
-    ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply, tangentForm_apply]
+    ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply, tangentBilinForm_apply_apply]
   · refine ⟨X, X.property, ?_⟩
     rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
@@ -377,7 +328,7 @@ theorem eq_invariantMetric
   rw [tangentEquiv_apply, tangentEquiv_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply] at hXY
-  rw [tangentForm_toLinearMap_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, hXY]
+  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, tangentBilinForm_apply_apply, hXY]
 
 /-- **`G ⧸ K` with the metric of an inner product on `𝔭` is a Riemannian symmetric space.** -/
 theorem isRiemannianSymmetricSpace_invariantMetric :

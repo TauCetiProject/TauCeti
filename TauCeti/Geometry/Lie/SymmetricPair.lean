@@ -25,7 +25,7 @@ fixes `K` pointwise and every `X` in the Lie algebra with `dσ X = X` is in the 
 `K`. The second condition holds when `K` contains the identity component of the fixed subgroup
 `G^σ` (`TauCeti.Lie.IsSymmetricPair.of_connectedComponentIn_subset`), so this includes
 `(G^σ)⁰ ⊆ K ⊆ G^σ`, and in particular `K = G^σ`
-(`TauCeti.Lie.isSymmetricPair_eqLocus`).
+(`TauCeti.Lie.isSymmetricPair_fixedSubgroup`).
 
 For a symmetric pair, `𝔨 = ker (dσ - 1)`. Write `𝔭 = ker (dσ + 1)`
 (`LieEquiv.cartanP`), `π : G → G ⧸ K` for the projection, and `o = [1]`.
@@ -99,9 +99,10 @@ theorem IsSymmetricPair.of_connectedComponentIn_subset (hσ : Involutive σ)
     rw [Set.mem_ofPred_eq, σ.map_lieExp (I := I) (I' := I), map_smul, hX]
 
 /-- An involution `σ` of `G` and its fixed subgroup `G^σ` form a symmetric pair. -/
-theorem isSymmetricPair_eqLocus (hσ : Involutive σ) :
-    IsSymmetricPair I σ ((σ : G →* G).eqLocus (MonoidHom.id G)) :=
-  .of_connectedComponentIn_subset hσ (isClosed_eq σ.continuous continuous_id) (fun _ hk ↦ hk)
+theorem isSymmetricPair_fixedSubgroup (hσ : Involutive σ) :
+    IsSymmetricPair I σ (fixedSubgroup (σ : G →* G)) :=
+  .of_connectedComponentIn_subset hσ (isClosed_eq σ.continuous continuous_id)
+    (fun _ ↦ mem_fixedSubgroup.1)
     (connectedComponentIn_subset _ _)
 
 namespace IsSymmetricPair
@@ -213,19 +214,13 @@ omit [I.Boundaryless] in
 theorem le_comap : K ≤ K.comap (σ : G →* G) := fun k hk ↦ by
   simpa [h.apply_of_mem k hk] using hk
 
-omit [I.Boundaryless] in
-private theorem involutive_cosetMap :
-    Involutive ((σ : G →* G).cosetMap h.le_comap) := fun x ↦ by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  simp [h.involutive g]
-
 /-- **The symmetry of `G ⧸ K` at the base point**, the diffeomorphism `[g] ↦ [σ g]`. -/
 def symmetry :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     Diffeomorph 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
       (G ⧸ K) (G ⧸ K) ∞ :=
   letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
-  { toEquiv := h.involutive_cosetMap.toPerm
+  { toEquiv := (MonoidHom.involutive_cosetMap h.involutive h.le_comap).toPerm
     contMDiff_toFun := Subgroup.contMDiff_cosetMap h.isClosed σ.continuous h.le_comap
     contMDiff_invFun := Subgroup.contMDiff_cosetMap h.isClosed σ.continuous h.le_comap }
 
@@ -256,7 +251,7 @@ theorem involutive_symmetry :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     Involutive h.symmetry := by
   rw [coe_symmetry]
-  exact h.involutive_cosetMap
+  exact MonoidHom.involutive_cosetMap h.involutive h.le_comap
 
 /-- Applying the symmetry at the base point twice gives the identity. -/
 @[simp]
