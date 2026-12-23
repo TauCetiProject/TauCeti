@@ -363,4 +363,25 @@ theorem normResidueOrOne_prod {ι : Type*} (P : Place k F) (s : Finset ι)
     rw [Units.coe_prod, ord_prod _ _ (fun j _ ↦ (f j).ne_zero)]
     exact Finset.sum_eq_zero h.2
 
+/-- The residue norm of a signed product of local units is the corresponding
+product of their residue norms. -/
+theorem normResidueOrOne_prod_zpow {ι : Type*} (P : Place k F) (s : Finset ι)
+    (u : ι → Fˣ) (x : ι → ℤ) (hu : ∀ i ∈ s, P.ord (u i) = 0) :
+    P.normResidueOrOne (∏ i ∈ s, u i ^ x i) = ∏ i ∈ s, P.normResidueOrOne (u i) ^ x i := by
+  rw [normResidueOrOne_prod]
+  · simp_rw [normResidueOrOne_zpow]
+  · intro i hi
+    rw [Units.val_zpow_eq_zpow_val, ord_zpow, hu i hi, mul_zero]
+
+/-- A constant scales the norm of a product of local units by its degree power. -/
+theorem normResidueOrOne_map_algebraMap_mul_prod_zpow {ι : Type*} (P : Place k F)
+    (s : Finset ι) (u : ι → Fˣ) (x : ι → ℤ) (hu : ∀ i ∈ s, P.ord (u i) = 0) (c : kˣ) :
+    P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c * ∏ i ∈ s, u i ^ x i) =
+      c ^ P.degree * ∏ i ∈ s, P.normResidueOrOne (u i) ^ x i := by
+  rw [normResidueOrOne_mul (by simp), normResidueOrOne_map_algebraMap,
+    normResidueOrOne_prod_zpow P s u x hu]
+  rw [Units.coe_prod, ord_prod _ _ (fun i _ ↦ (u i ^ x i).ne_zero)]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  rw [Units.val_zpow_eq_zpow_val, ord_zpow, hu i hi, mul_zero]
+
 end TauCeti.Place

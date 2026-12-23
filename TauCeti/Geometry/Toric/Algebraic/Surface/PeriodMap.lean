@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Divisor.LinearFactors
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.ImagePoints
 import TauCeti.GroupTheory.Divisible.Extension
@@ -108,6 +109,53 @@ theorem periodMap_surjective
   refine ⟨t, ?_⟩
   rw [periodMap_eq_signChar_mul_inv, ht, mul_inv_rev (signChar v) χ⁻¹, inv_inv χ]
   exact mul_inv_cancel_comm_assoc (signChar v) χ
+
+section ResidueNorms
+
+open _root_.Polynomial TauCeti.AlgebraicGeometry TauCeti.Divisor
+
+variable {k ι α : Type*} [Field k] [Fintype α] [DecidableEq α]
+
+local notation "O" => Place.adicOfIrreducible (irreducible_X (R := k))
+local notation "I∞" => Place.infty k
+local notation "z" => RatFunc.polyUnit (X : k[X]) X_ne_zero
+
+/-- Pair the places at infinity and zero by a permutation of the components.
+The product of ratios of normalized residue norms is `∏ i ∈ s, (-(t i)⁻¹) ^ x i`.
+For a boundary cycle the permutation sends a component to its successor. -/
+theorem prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
+    (s : Finset ι) (t : ι → kˣ) (x : ι → ℤ)
+    (j : ι → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
+    (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
+      (∑ i ∈ s with j i = a, x i • WeilDivisor.ofPoint
+        (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
+      (∑ i ∈ s with j i = a, x i) • WeilDivisor.ofPoint (I∞)) :
+    ∏ a, (I∞).normResidueOrOne (f (σ a) / (z) ^ (∑ i ∈ s with j i = σ a, x i)) /
+      (O).normResidueOrOne (f a) = ∏ i ∈ s, (-(t i)⁻¹) ^ x i := by
+  let g (a : α) := (I∞).normResidueOrOne (f a / (z) ^ (∑ i ∈ s with j i = a, x i))
+  rw [Finset.prod_div_distrib, Equiv.prod_comp σ g, ← Finset.prod_div_distrib,
+    ← Finset.prod_fiberwise s j]
+  exact Finset.prod_congr rfl fun a _ ↦
+    normResidueOrOne_div_normResidueOrOne_of_principal_eq _ t x (hf a)
+
+/-- The product of residue norm ratios on a relation is the signed toric period
+character. The hypotheses specify the rational functions in the two coordinates.
+Identifying these with geometric restrictions is a separate step. -/
+theorem prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap (t : κ → kˣ)
+    (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)))
+    (j : κ → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
+    (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
+      (∑ i with j i = a, x.toAdd.val i • WeilDivisor.ofPoint
+        (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
+      (∑ i with j i = a, x.toAdd.val i) • WeilDivisor.ofPoint (I∞)) :
+    ∏ a, (I∞).normResidueOrOne
+        (f (σ a) / (z) ^ (∑ i with j i = σ a, x.toAdd.val i)) /
+      (O).normResidueOrOne (f a) = periodMap v t x := by
+  rw [periodMap_apply, torusCharacter_def]
+  exact prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
+    Finset.univ t x.toAdd.val j σ f hf
+
+end ResidueNorms
 
 end TauCeti.SplitTorus
 

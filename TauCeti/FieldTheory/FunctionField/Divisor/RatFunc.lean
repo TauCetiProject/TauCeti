@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
+public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
@@ -81,6 +82,29 @@ theorem Divisor.principal_irreducible {p : k[X]} (hp : Irreducible p) :
     · simp [WeilDivisor.coeff_ofPoint_of_ne (Place.adicOfIrreducible_ne_infty hq),
         WeilDivisor.coeff_ofPoint_of_ne fun h ↦
           hqp ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hq hp).mp h), hqp]
+
+/-- Principal divisor of a polynomial unit coming from an irreducible polynomial. -/
+theorem Divisor.principal_polyUnit {p : k[X]} (hp : Irreducible p) :
+    Divisor.principal (IsFunctionField.ratFunc k) (RatFunc.polyUnit p hp.ne_zero) =
+      WeilDivisor.ofPoint (Place.adicOfIrreducible hp) -
+        p.natDegree • WeilDivisor.ofPoint (Place.infty k) := by
+  rw [← Divisor.principal_irreducible hp]
+  exact congrArg _ (Units.ext (RatFunc.coe_polyUnit _ _))
+
+/-- Divisor of a product of linear factors with arbitrary signed multiplicities.
+The centres can be zero or repeated. -/
+theorem Divisor.principal_prod_polyUnit_X_sub_C_zpow {ι : Type*}
+    (s : Finset ι) (t : ι → k) (x : ι → ℤ) :
+    Divisor.principal (IsFunctionField.ratFunc k)
+      (∏ i ∈ s, RatFunc.polyUnit (X - C (t i)) (X_sub_C_ne_zero _) ^ x i) =
+      (∑ i ∈ s, x i • WeilDivisor.ofPoint
+        (Place.adicOfIrreducible (irreducible_X_sub_C (t i)))) -
+      (∑ i ∈ s, x i) • WeilDivisor.ofPoint (Place.infty k) := by
+  rw [← Divisor.principalHom_ofMul, ofMul_prod, map_sum, Finset.sum_smul,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Divisor.principalHom_ofMul, Divisor.principal_zpow,
+    Divisor.principal_polyUnit (irreducible_X_sub_C _), natDegree_X_sub_C, one_nsmul, smul_sub]
 
 /-- **The divisor of `x`**: `div x = P_(X) - P_∞`.  The function `x` has a simple zero at the
 place of the polynomial `X`, a simple pole at infinity, and no other zeros or poles. -/

@@ -52,27 +52,6 @@ namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
 
-/-- The quotient of two monic polynomials of the same degree is a unit at infinity, with local
-factor `1` there. -/
-private theorem ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one {A B : k[X]}
-    (hA : A.Monic) (hB : B.Monic) (h : A.natDegree = B.natDegree) :
-    (infty k).ord ((RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero : (RatFunc k)ˣ) :
-        RatFunc k) = 0 ∧
-      (infty k).normResidueOrOne (RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero) =
-        1 := by
-  set x := RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero
-  have hx : (x : RatFunc k) = algebraMap k[X] (RatFunc k) A / algebraMap k[X] (RatFunc k) B := by
-    simp [x]
-  have hdeg : (x : RatFunc k).intDegree = 0 := by
-    rw [hx, RatFunc.intDegree_div (RatFunc.algebraMap_ne_zero hA.ne_zero)
-      (RatFunc.algebraMap_ne_zero hB.ne_zero), RatFunc.intDegree_polynomial,
-      RatFunc.intDegree_polynomial, h, sub_self]
-  have hlc := congrArg leadingCoeff ((RatFunc.num_mul_eq_mul_denom_iff hB.ne_zero).2 hx)
-  rw [leadingCoeff_mul, leadingCoeff_mul, hA.leadingCoeff, hB.leadingCoeff,
-    (RatFunc.monic_denom _).leadingCoeff, mul_one, one_mul] at hlc
-  refine ⟨by rw [ord_infty, hdeg, neg_zero], Units.ext ?_⟩
-  rw [coe_normResidueOrOne_infty hdeg, hlc, Units.val_one]
-
 /-- An irreducible polynomial has order one at its own place. -/
 private theorem ord_adicOfIrreducible_polyUnit_self {s : k[X]} (hs : Irreducible s) :
     (adicOfIrreducible hs).ord ((RatFunc.polyUnit s hs.ne_zero : (RatFunc k)ˣ) : RatFunc k) =

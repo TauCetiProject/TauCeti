@@ -86,7 +86,7 @@ theorem coe_normResidueOrOne_adicOfIrreducible {q : k[X]} (hq : Irreducible q) (
     ← map_mul, hres]
 
 /-- The local norm at zero of a polynomial nonvanishing there equals its constant term. -/
-theorem coe_normResidueOrOne_polyUnit_at_zero {p : k[X]} (hp : ¬ X ∣ p) :
+theorem coe_normResidueOrOne_adicOfIrreducible_X_polyUnit {p : k[X]} (hp : ¬ X ∣ p) :
     ((adicOfIrreducible irreducible_X).normResidueOrOne
       (RatFunc.polyUnit p (fun h ↦ hp (h ▸ dvd_zero _))) : k) =
       p.coeff 0 := by
@@ -112,3 +112,30 @@ theorem coe_normResidueOrOne_infty {f : (RatFunc k)ˣ} (hf : (f : RatFunc k).int
 end Place
 
 end TauCeti
+
+namespace TauCeti.Place
+
+variable {k : Type*} [Field k]
+
+/-- The quotient of two monic polynomials of the same degree is a unit at infinity, with local
+factor `1` there. -/
+theorem ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one {A B : k[X]}
+    (hA : A.Monic) (hB : B.Monic) (h : A.natDegree = B.natDegree) :
+    (infty k).ord ((RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero : (RatFunc k)ˣ) :
+        RatFunc k) = 0 ∧
+      (infty k).normResidueOrOne (RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero) =
+        1 := by
+  set x := RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero
+  have hx : (x : RatFunc k) = algebraMap k[X] (RatFunc k) A / algebraMap k[X] (RatFunc k) B := by
+    simp [x]
+  have hdeg : (x : RatFunc k).intDegree = 0 := by
+    rw [hx, RatFunc.intDegree_div (RatFunc.algebraMap_ne_zero hA.ne_zero)
+      (RatFunc.algebraMap_ne_zero hB.ne_zero), RatFunc.intDegree_polynomial,
+      RatFunc.intDegree_polynomial, h, sub_self]
+  have hlc := congrArg leadingCoeff ((RatFunc.num_mul_eq_mul_denom_iff hB.ne_zero).2 hx)
+  rw [leadingCoeff_mul, leadingCoeff_mul, hA.leadingCoeff, hB.leadingCoeff,
+    (RatFunc.monic_denom _).leadingCoeff, mul_one, one_mul] at hlc
+  refine ⟨by rw [ord_infty, hdeg, neg_zero], Units.ext ?_⟩
+  rw [coe_normResidueOrOne_infty hdeg, hlc, Units.val_one]
+
+end TauCeti.Place
