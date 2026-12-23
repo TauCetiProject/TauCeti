@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.CategoryTheory.Monoidal.Closed.Kernels
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
@@ -24,7 +25,8 @@ sequences of coefficients `Homₖ(A, N)` along which group cohomology with coeff
 internal hom has its long exact sequence. In particular `Homₖ(A, -)` preserves epimorphisms
 (`Rep.preservesEpimorphisms_ihom`), so its left adjoint `A ⊗ -` preserves projective objects: the
 tensor product `A ⊗ P` of a representation `A` whose underlying module is projective over `k` with
-a projective representation `P` is projective (`Rep.projective_tensorObj`). For instance, twisting
+a projective representation `P` is projective (`Rep.projective_tensorObj`), that is, `tensorLeft A`
+preserves projective objects (`Rep.preservesProjectiveObjects_tensorLeft`). For instance, twisting
 a projective representation by a one-dimensional representation keeps it projective.
 
 In the first variable, `Homₖ(-, N)` is left exact for every representation `N`. The complex
@@ -32,11 +34,11 @@ In the first variable, `Homₖ(-, N)` is left exact for every representation `N`
 `CategoryTheory.ShortComplex.ihomShortComplex` for closed categories. The functor turns a short
 exact sequence into a short exact sequence as soon as every `k`-linear map from the first term to
 `N` extends to the middle term
-(`CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact_of_surjective`), in particular if
-the first map has a `k`-linear retraction
-(`CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact_of_leftInverse`). In this case the
-evaluation `M ⊗ Homₖ(M, N) ⟶ N` is additive in the sequence
-(`CategoryTheory.ShortComplex.Exact.comp_ihom_ev_app_add_comp_ihom_ev_app`).
+(`CategoryTheory.ShortComplex.Exact.rep_ihomShortComplex_shortExact_of_surjective`), in particular
+if the first map has a `k`-linear retraction
+(`CategoryTheory.ShortComplex.Exact.rep_ihomShortComplex_shortExact_of_leftInverse`). In this case
+the evaluation `M ⊗ Homₖ(M, N) ⟶ N` is additive in the sequence
+(`CategoryTheory.ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_ihom_ev_app`).
 
 For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
 and a module `N` with trivial action, precomposition with `φ` gives an equivariant map
@@ -145,6 +147,12 @@ instance projective_tensorObj [Module.Projective k A] (P : Rep.{u} k G) [Project
     Projective (A ⊗ P) :=
   (ihom.adjunction A).map_projective P inferInstance
 
+/-- Tensoring on the left with a representation whose underlying module is projective over `k`
+preserves projective objects. -/
+instance preservesProjectiveObjects_tensorLeft [Module.Projective k A] :
+    (tensorLeft A).PreservesProjectiveObjects where
+  projective_obj _ := projective_tensorObj A _
+
 /-- Precomposition with a morphism `f : A ⟶ B` of representations, as a morphism from `Homₖ(B, M)`
 to `Homₖ(A, M)`, sends `ℓ` to `ℓ ∘ f`. -/
 @[simp↓]
@@ -184,7 +192,7 @@ theorem leftInverse_pre {A B : Rep.{u} k G} (f : A ⟶ B) (N : Rep.{u} k G) {s :
 
 /-- If `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is exact and every `k`-linear map `X₁ → N` extends along `X₁ ⟶ X₂`, then
 `0 ⟶ Homₖ(X₃, N) ⟶ Homₖ(X₂, N) ⟶ Homₖ(X₁, N) ⟶ 0` is short exact. -/
-theorem _root_.CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact_of_surjective
+theorem _root_.CategoryTheory.ShortComplex.Exact.rep_ihomShortComplex_shortExact_of_surjective
     {S : ShortComplex (Rep.{u} k G)} (hS : S.Exact) [Epi S.g] (N : Rep.{u} k G)
     (hf : Function.Surjective (LinearMap.lcomp k N.V S.f.hom.toLinearMap)) :
     (S.ihomShortComplex N).ShortExact := by
@@ -196,18 +204,18 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact_of_
 /-- **The internal hom into any representation is exact on `k`-split sequences**: if the first map
 of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` has a `k`-linear retraction, then
 `0 ⟶ Homₖ(X₃, N) ⟶ Homₖ(X₂, N) ⟶ Homₖ(X₁, N) ⟶ 0` is short exact. -/
-theorem _root_.CategoryTheory.ShortComplex.Exact.ihomShortComplex_shortExact_of_leftInverse
+theorem _root_.CategoryTheory.ShortComplex.Exact.rep_ihomShortComplex_shortExact_of_leftInverse
     {S : ShortComplex (Rep.{u} k G)} (hS : S.Exact) [Epi S.g] (N : Rep.{u} k G)
     {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) :
     (S.ihomShortComplex N).ShortExact :=
-  hS.ihomShortComplex_shortExact_of_surjective N fun ℓ ↦
+  hS.rep_ihomShortComplex_shortExact_of_surjective N fun ℓ ↦
     ⟨ℓ ∘ₗ r, LinearMap.ext fun a ↦ congrArg ℓ (hr a)⟩
 
 /-- **The evaluation is additive in a `k`-split exact sequence.** Let `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` be exact,
 with a `k`-linear retraction of the first map. If an object `K` over `X₂ ⊗ Homₖ(X₂, N)` maps
 compatibly to `X₁ ⊗ Homₖ(X₁, N)` and `X₃ ⊗ Homₖ(X₃, N)`, then on `K` the evaluation of `X₂` is the
 sum of the evaluations of `X₃` and `X₁`. -/
-theorem _root_.CategoryTheory.ShortComplex.Exact.comp_ihom_ev_app_add_comp_ihom_ev_app
+theorem _root_.CategoryTheory.ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_ihom_ev_app
     {S : ShortComplex (Rep.{u} k G)} (hS : S.Exact) [Epi S.g] {r : S.X₂.V →ₗ[k] S.X₁.V}
     (hr : Function.LeftInverse r S.f.hom) (N : Rep.{u} k G) {K : Rep.{u} k G}
     (ι : K ⟶ S.X₂ ⊗ (ihom S.X₂).obj N) (a : K ⟶ S.X₃ ⊗ (ihom S.X₃).obj N)
@@ -216,7 +224,7 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.comp_ihom_ev_app_add_comp_ihom_
     (hb : b ≫ S.f ▷ (ihom S.X₁).obj N = ι ≫ S.X₂ ◁ (MonoidalClosed.pre S.f).app N) :
     (a ≫ (ihom.ev S.X₃).app N : K ⟶ N) + (b ≫ (ihom.ev S.X₁).app N : K ⟶ N) =
       (ι ≫ (ihom.ev S.X₂).app N : K ⟶ N) := by
-  obtain ⟨s, hs, hrs⟩ := hS.exists_rightInverse_of_leftInverse hr
+  obtain ⟨s, hs, hrs⟩ := hS.rep_exists_rightInverse_of_leftInverse hr
   -- The two compatibility conditions, for the underlying linear maps.
   have ha' : (a ≫ S.X₃ ◁ (MonoidalClosed.pre S.g).app N).hom.toLinearMap =
       (ι ≫ S.g ▷ (ihom S.X₂).obj N).hom.toLinearMap := by rw [ha]

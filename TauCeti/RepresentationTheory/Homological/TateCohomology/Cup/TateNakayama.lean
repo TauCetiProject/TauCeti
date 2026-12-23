@@ -86,7 +86,7 @@ private theorem exists_leftInverse_augmentationι :
   have hS := augmentationSES_shortExact k G
   rw [augmentationSES_def] at hS
   have := hS.mono_f
-  obtain ⟨r, hr, -⟩ := hS.exact.exists_leftInverse_of_rightInverse
+  obtain ⟨r, hr, -⟩ := hS.exact.rep_exists_leftInverse_of_rightInverse
     (s := (MonoidAlgebra.lsingle (R := k) (1 : G) : k →ₗ[k] MonoidAlgebra k G)) fun a ↦ by simp
   exact ⟨r, hr⟩
 

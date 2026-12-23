@@ -346,10 +346,9 @@ theorem MemLpLoc.locallyIntegrableOn [LocallyCompactSpace X] [IsFiniteMeasureOnC
     memLp_one_iff_integrable.1 ((hf.mono_exponent hp) K hK hc)
 
 /-- On a locally closed set, local `L¹` membership is exactly local integrability. -/
-theorem memLpLoc_one_iff_locallyIntegrableOn [LocallyCompactSpace X]
-    [IsFiniteMeasureOnCompacts μ] (hU : IsLocallyClosed U) :
+theorem memLpLoc_one_iff_locallyIntegrableOn [LocallyCompactSpace X] (hU : IsLocallyClosed U) :
     MemLpLoc 1 U f μ ↔ LocallyIntegrableOn f U μ :=
-  ⟨fun hf => hf.locallyIntegrableOn le_rfl hU,
+  ⟨fun hf => (locallyIntegrableOn_iff hU).2 fun K hK hc => memLp_one_iff_integrable.1 (hf K hK hc),
     fun hf _K hK hc => memLp_one_iff_integrable.2 (hf.integrableOn_compact_subset hK hc)⟩
 
 /-- On a locally closed set, a strongly measurable function is locally `Lⁿ`, for a natural number

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RepresentationTheory.Rep.Basic
@@ -20,20 +21,22 @@ the first map survives tensoring and keeps the tensored first map injective, whi
 exactness of the tensor product supplies exactness and the surjectivity of the last map. The
 dimension-shifting sequences through the modules induced and coinduced from the trivial subgroup
 are of this kind. Tensoring with a representation whose underlying module is flat over `k`
-preserves every short exact sequence.
+preserves every short exact sequence, and hence finite limits.
 
 ## Main statements
 
 * `Rep.exact_iff_function_exact`: a short complex of representations is exact if and only if the
   underlying linear maps form an exact pair.
-* `CategoryTheory.ShortComplex.Exact.exists_leftInverse_of_rightInverse`,
-  `CategoryTheory.ShortComplex.Exact.exists_rightInverse_of_leftInverse`: a short exact sequence of
-  representations has a `k`-linear retraction of its first map exactly when it has a `k`-linear
+* `CategoryTheory.ShortComplex.Exact.rep_exists_leftInverse_of_rightInverse`,
+  `CategoryTheory.ShortComplex.Exact.rep_exists_rightInverse_of_leftInverse`: a short exact sequence
+of   representations has a `k`-linear retraction of its first map exactly when it has a `k`-linear
   section of its last map. In both directions, the map obtained is complementary to the given one.
 * `Rep.shortExact_map_tensorLeft_of_injective`: tensoring on the left preserves a short exact
   sequence as soon as the tensored first map stays injective.
 * `Rep.shortExact_map_tensorLeft_of_flat`: tensoring on the left with a representation whose
   underlying module is flat preserves every short exact sequence.
+* `Rep.preservesFiniteLimits_tensorLeft`: tensoring on the left with a representation whose
+  underlying module is flat preserves finite limits.
 * `Rep.leftInverse_whiskerLeft`: tensoring on the left keeps a `k`-linear retraction.
 * `Rep.shortExact_map_tensorLeft_of_leftInverse`,
   `Rep.shortExact_map_tensorLeft_of_rightInverse`: tensoring on the left preserves a short exact
@@ -70,7 +73,7 @@ theorem exact_iff_function_exact (S : ShortComplex (Rep.{w} k G)) :
 
 /-- In a short exact sequence of representations with maps `f` and `g`, a `k`-linear section `s`
 of `g` has a complementary `k`-linear retraction `r` of `f`: `f r + s g = 1`. -/
-theorem _root_.CategoryTheory.ShortComplex.Exact.exists_leftInverse_of_rightInverse
+theorem _root_.CategoryTheory.ShortComplex.Exact.rep_exists_leftInverse_of_rightInverse
     {S : ShortComplex (Rep.{w} k G)} (hS : S.Exact) [Mono S.f]
     {s : S.X₃.V →ₗ[k] S.X₂.V} (hs : Function.RightInverse s S.g.hom) :
     ∃ r : S.X₂.V →ₗ[k] S.X₁.V, Function.LeftInverse r S.f.hom ∧
@@ -84,7 +87,7 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.exists_leftInverse_of_rightInve
 
 /-- In a short exact sequence of representations with maps `f` and `g`, a `k`-linear retraction `r`
 of `f` has a complementary `k`-linear section `s` of `g`: `f r + s g = 1`. -/
-theorem _root_.CategoryTheory.ShortComplex.Exact.exists_rightInverse_of_leftInverse
+theorem _root_.CategoryTheory.ShortComplex.Exact.rep_exists_rightInverse_of_leftInverse
     {S : ShortComplex (Rep.{w} k G)} (hS : S.Exact) [Epi S.g]
     {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) :
     ∃ s : S.X₃.V →ₗ[k] S.X₂.V, Function.RightInverse s S.g.hom ∧
@@ -120,6 +123,13 @@ theorem shortExact_map_tensorLeft_of_flat {S : ShortComplex (Rep.{u} k G)} (hS :
   shortExact_map_tensorLeft_of_injective hS.exact M <|
     Module.Flat.lTensor_preserves_injective_linearMap _ ((mono_iff_injective S.f).1 hS.mono_f)
 
+/-- Tensoring on the left with a representation whose underlying module is flat over `k` preserves
+finite limits. -/
+instance preservesFiniteLimits_tensorLeft (M : Rep.{u} k G) [Module.Flat k M.V] :
+    Limits.PreservesFiniteLimits (tensorLeft M) := by
+  have h := (Functor.exact_tfae (tensorLeft M)).out 1 4
+  exact (h.1 fun _ hS ↦ shortExact_map_tensorLeft_of_flat hS M).1
+
 /-- Tensoring on the left with `M` keeps a `k`-linear retraction `r` of a morphism of
 representations: `M ⊗ r` is a retraction of `M ◁ f`. -/
 theorem leftInverse_whiskerLeft (M : Rep k G) {A B : Rep.{u} k G} (f : A ⟶ B)
@@ -142,7 +152,7 @@ theorem shortExact_map_tensorLeft_of_rightInverse {S : ShortComplex (Rep.{u} k G
     (M : Rep k G) {s : S.X₃.V →ₗ[k] S.X₂.V} (hs : Function.RightInverse s S.g.hom) :
     (S.map (tensorLeft M)).ShortExact := by
   have : Epi S.g := (epi_iff_surjective S.g).2 hs.surjective
-  obtain ⟨r, hr, -⟩ := hS.exists_leftInverse_of_rightInverse hs
+  obtain ⟨r, hr, -⟩ := hS.rep_exists_leftInverse_of_rightInverse hs
   exact shortExact_map_tensorLeft_of_leftInverse hS M hr
 
 /-- Tensoring on the right with `M` sends an exact sequence ending in an epimorphism to a
