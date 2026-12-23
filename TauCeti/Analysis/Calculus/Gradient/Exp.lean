@@ -25,6 +25,7 @@ which is proved here from it.
 
 ## Main results
 
+* `TauCeti.gradient_exp`: unconditional gradient chain rule for `y ↦ exp (φ y)`.
 * `TauCeti.gradient_exp_const_mul`: unconditional gradient chain rule for `y ↦ exp (c * φ y)`.
 * `TauCeti.gradient_exp_inner`: the gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)`.
 * `TauCeti.norm_gradient_exp_const_mul_le`: pointwise gradient norm bound
@@ -39,28 +40,44 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
+/-- Pointwise gradient chain rule for an exponential weight `y ↦ exp (φ y)`:
+`∇ (fun y ↦ exp (φ y)) x = exp (φ x) • ∇ φ x`, with no differentiability hypothesis on `φ`.
+When `φ` is not differentiable at `x`, neither is `exp ∘ φ` (as `φ = log ∘ exp ∘ φ`), so both
+sides vanish. -/
+@[simp] theorem gradient_exp (φ : E → ℝ) (x : E) :
+    ∇ (fun y ↦ Real.exp (φ y)) x = Real.exp (φ x) • ∇ φ x := by
+  by_cases hφ : DifferentiableAt ℝ φ x
+  · exact ((Real.hasDerivAt_exp (φ x)).comp_hasGradientAt hφ.hasGradientAt).gradient
+  · have hng : ¬ DifferentiableAt ℝ (fun y ↦ Real.exp (φ y)) x := fun hg ↦
+      hφ <| ((Real.differentiableAt_log (Real.exp_pos _).ne').comp x hg).congr_of_eventuallyEq
+        (.of_forall fun y ↦ by simp [Real.log_exp])
+    rw [gradient_eq_zero_of_not_differentiableAt hng,
+      gradient_eq_zero_of_not_differentiableAt hφ, smul_zero]
+
 /-- Pointwise gradient chain rule for an exponential weight `y ↦ exp (c * φ y)`:
 `∇ (fun y ↦ exp (c * φ y)) x = (c * exp (c * φ x)) • ∇ φ x`, with no differentiability
-hypothesis on `φ`.
+hypothesis on `φ`. Derived from `TauCeti.gradient_exp`.
 
 This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a differentiability
 hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`).
 The `[CompleteSpace E]` assumption is required by the definition of `gradient` via Riesz
 representation. -/
-@[simp] theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
+theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
     ∇ (fun y ↦ Real.exp (c * φ y)) x = (c * Real.exp (c * φ x)) • ∇ φ x := by
   by_cases hc : c = 0
   · subst hc
     simp only [zero_mul, Real.exp_zero, zero_smul]
     exact gradient_const (c := (1 : ℝ)) (x := x)
-  · by_cases hφ : DifferentiableAt ℝ φ x
-    · exact ((Real.hasDerivAt_exp_mul c (φ x)).comp_hasGradientAt hφ.hasGradientAt).gradient
-    · have hng : ¬ DifferentiableAt ℝ (fun y ↦ Real.exp (c * φ y)) x := fun hg ↦ by
-        have hlog := ((Real.differentiableAt_log (Real.exp_pos _).ne').comp x hg).const_mul c⁻¹
-        refine hφ (hlog.congr_of_eventuallyEq (.of_forall fun y ↦ ?_))
-        simp [Real.log_exp, inv_mul_cancel_left₀ hc]
+  have hlin : ∇ (fun y ↦ c * φ y) x = c • ∇ φ x := by
+    by_cases hφ : DifferentiableAt ℝ φ x
+    · simpa [Function.comp_def] using
+        (((hasDerivAt_id (φ x)).const_mul c).comp_hasGradientAt hφ.hasGradientAt).gradient
+    · have hng : ¬ DifferentiableAt ℝ (fun y ↦ c * φ y) x := fun hg ↦
+        hφ <| (hg.const_mul c⁻¹).congr_of_eventuallyEq
+          (.of_forall fun y ↦ by simp [inv_mul_cancel_left₀ hc])
       rw [gradient_eq_zero_of_not_differentiableAt hng,
         gradient_eq_zero_of_not_differentiableAt hφ, smul_zero]
+  rw [gradient_exp, hlin, smul_smul, mul_comm]
 
 /-- The gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)` is `α exp (α ⟪u, x⟫) • u`. -/
 theorem gradient_exp_inner (α : ℝ) (u x : E) :
