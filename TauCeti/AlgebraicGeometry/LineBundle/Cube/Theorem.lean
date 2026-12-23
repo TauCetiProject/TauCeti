@@ -21,8 +21,9 @@ import TauCeti.AlgebraicGeometry.LineBundle.Fiber.ClosedSubscheme
 import TauCeti.AlgebraicGeometry.LineBundle.GeometricPushout
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -72,37 +73,6 @@ variable {K : Type u} [Field K] {X B P : Scheme.{u}} {pX : P ⟶ X} {π : P ⟶ 
   (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _)
 
 include H hsX hsXb hsB hsBx hx₀ hb₀ in
-/-- The two slices through the base points of a product over `K` meet in one rational point. -/
-private theorem isIso_ker_sup_ker_subschemeι_comp [IsClosedImmersion sX] [IsClosedImmersion sB] :
-    IsIso ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) := by
-  have hker := (sX.ker ⊔ sB.ker).ker_subschemeι
-  -- The intersection is contained in each of the slices.
-  have huX := IsClosedImmersion.lift_fac sX _ (le_sup_left.trans hker.ge)
-  have huB := IsClosedImmersion.lift_fac sB _ (le_sup_right.trans hker.ge)
-  have h₁ : (sX.ker ⊔ sB.ker).subschemeι ≫ pX =
-      ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) ≫ x₀ := by
-    have : (sX.ker ⊔ sB.ker).subschemeι ≫ pX =
-        (IsClosedImmersion.lift sB _ (le_sup_right.trans hker.ge) ≫ b) ≫ x₀ := by
-      rw [Category.assoc, ← hsBx, reassoc_of% huB]
-    rw [reassoc_of% this, this, hx₀, Category.comp_id]
-  have h₂ : (sX.ker ⊔ sB.ker).subschemeι ≫ π =
-      ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) ≫ b₀ := by
-    have : (sX.ker ⊔ sB.ker).subschemeι ≫ π =
-        (IsClosedImmersion.lift sX _ (le_sup_left.trans hker.ge) ≫ f) ≫ b₀ := by
-      rw [Category.assoc, ← hsXb, reassoc_of% huX]
-    rw [H.w, reassoc_of% this, this, hb₀, Category.comp_id]
-  have : Mono ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) := ⟨fun g h hgh ↦ by
-    rw [← cancel_mono (sX.ker ⊔ sB.ker).subschemeι]
-    refine H.hom_ext ?_ ?_
-    · rw [Category.assoc, Category.assoc, h₁, ← Category.assoc, hgh, Category.assoc]
-    · rw [Category.assoc, Category.assoc, h₂, ← Category.assoc, hgh, Category.assoc]⟩
-  have : IsSplitEpi ((sX.ker ⊔ sB.ker).subschemeι ≫ pX ≫ f) :=
-    ⟨⟨IsClosedImmersion.lift _ (x₀ ≫ sX)
-      (hker.trans_le (H.ker_sup_ker_le_ker_comp hsX hsXb hsB hsBx hx₀ hb₀)), by
-      rw [IsClosedImmersion.lift_fac_assoc, Category.assoc, reassoc_of% hsX, hx₀]⟩⟩
-  exact isIso_of_mono_of_isSplitEpi _
-
-include H hsX hsXb hsB hsBx hx₀ hb₀ in
 /-- A class trivial on both faces of `P ×_K T` is trivial on their union: the two faces are glued
 along `T`, over which units extend. -/
 private theorem pullback_subschemeι_comap_ker_inf_ker_eq_one [IsClosedImmersion sX]
@@ -118,7 +88,7 @@ private theorem pullback_subschemeι_comap_ker_inf_ker_eq_one [IsClosedImmersion
       (s.ker.le_map_comap q) ≫ IsClosedImmersion.lift s _ s.ker.ker_subschemeι.ge) ?_
     rw [Category.assoc, IsClosedImmersion.lift_fac]
     exact (s.ker.isPullback_comap_subschemeι q).w
-  have := isIso_ker_sup_ker_subschemeι_comp H hsX hsXb hsB hsBx hx₀ hb₀
+  have := H.isIso_ker_sup_ker_subschemeι_comp hsX hsXb hsB hsBx hx₀ hb₀
   have hiso : IsIso ((sX.ker.comap q ⊔ sB.ker.comap q).subschemeι ≫ r) := by
     rw [← Scheme.IdealSheafData.comap_sup]
     exact MorphismProperty.of_isPullback (P := .isomorphisms Scheme)
@@ -217,7 +187,7 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Geometrically
   · refine ((mk L).pullback_eq_one_iff_pullback_fiberι_eq_one r
       (IsPullback.of_hasPullback r (φ m))).2 (hc _ ?_)
     have : φ m (IsLocalRing.closedPoint m.ResidueField) = (⟨m, inferInstance⟩ : PrimeSpectrum R) :=
-      (PrimeSpectrum.residueField_comap ⟨m, inferInstance⟩).le ⟨_, rfl⟩
+      Spec.map_algebraMap_residueField_closedPoint ⟨m, inferInstance⟩
     rw [this]
     exact (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).2 ‹_›
   · have : IsIntegral (Limits.pullback r (φ m)) :=
@@ -461,6 +431,7 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
 open scoped CategoryTheory.MonObj in
 /-- **The cube class of a line bundle is trivial** on every proper geometrically integral monoid
 scheme over a field, in particular on every abelian variety. -/
+@[simp]
 theorem cubeClass_eq_one {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
     [GeometricallyIntegral G.hom] (c : LineBundleClass G.left) : cubeClass c = 1 := by
   have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom

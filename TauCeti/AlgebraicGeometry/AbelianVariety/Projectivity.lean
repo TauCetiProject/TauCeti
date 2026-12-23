@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.Topology.JacobsonSpace
 
@@ -87,12 +88,9 @@ private theorem iSup_preimage_mulRight_inf_preimage_mulRight_inv
   · exact (mulRight q⁻¹).hom.left.mem_preimage.mpr (hpoint q⁻¹ ▸ hinv ▸ hamem.2)
 
 open LineBundleClass hiding mk in
-private theorem isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl
-    {I : A.toScheme.IdealSheafData}
+private theorem isAmple_sq_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
     (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
-    let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
-    ((LineBundleClass.mk hI.toInvertibleSheaf.dual) ^ 2).IsAmple ∧
-      A.toScheme.IsProjectiveOver k := by
+    ((LineBundleClass.mk hI.toInvertibleSheaf.dual) ^ 2).IsAmple := by
   let P := 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver
   let J (a : P) := I.comap (mulRight a).hom.left
   have (a : P) : IsIso (mulRight a).hom.left :=
@@ -123,13 +121,9 @@ private theorem isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl
       ⟨genericPoint A.toScheme, hI.genericPoint_notMem_support⟩
     simpa only [hcompl] using A.iSup_preimage_mulRight_inf_preimage_mulRight_inv hU₀
   let L := hI.toInvertibleSheaf.dual.tensorProduct hI.toInvertibleSheaf.dual
-  let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
-  have : IsProper (A.toScheme ↘ Spec (.of k)) := A.isProper
-  constructor
-  · simpa only [L, mk_tensorProduct, pow_two] using
-      L.isAmple_of_isAffineOpen_support_compl (fun a ↦ J a * J a⁻¹) hD hL hA hcover
-  · exact L.isProjectiveOver_of_isAffineOpen_support_compl
-      (fun a ↦ J a * J a⁻¹) hD hL hA hcover
+  have : CompactSpace A.toScheme := QuasiCompact.compactSpace_of_compactSpace A.toOver.hom
+  simpa only [L, mk_tensorProduct, pow_two] using
+    L.isAmple_of_isAffineOpen_support_compl (fun a ↦ J a * J a⁻¹) hD hL hA hcover
 
 open LineBundleClass hiding mk in
 /-- An affine Cartier complement on an abelian variety over an algebraically closed field
@@ -138,7 +132,7 @@ theorem isAmple_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
     (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
     (LineBundleClass.mk hI.toInvertibleSheaf.dual).IsAmple :=
   (isAmple_pow_iff (by decide : 0 < 2)).mp
-    (A.isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl hI hU).1
+    (A.isAmple_sq_of_isAffineOpen_support_compl hI hU)
 
 /-- Every abelian variety over an algebraically closed field carries an ample line bundle. -/
 theorem exists_isAmple : ∃ c : LineBundleClass A.toScheme, c.IsAmple := by
@@ -152,10 +146,9 @@ theorem exists_isAmple : ∃ c : LineBundleClass A.toScheme, c.IsAmple := by
 theorem isProjectiveOver :
     let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
     A.toScheme.IsProjectiveOver k := by
-  obtain ⟨U, hU, h₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top A.zeroPoint)
-  have hcom : (vanishingIdeal U.compl).support.compl = U := support_compl_vanishingIdeal_compl U
-  exact (A.isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl
-    (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU ⟨A.zeroPoint, h₀⟩)
-    (hcom.symm ▸ hU)).2
+  let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
+  have : IsProper (A.toScheme ↘ Spec (.of k)) := A.isProper
+  obtain ⟨c, hc⟩ := A.exists_isAmple
+  exact Scheme.IsProjectiveOver.of_isAmple k hc
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
