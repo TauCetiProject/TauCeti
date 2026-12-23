@@ -258,7 +258,7 @@ theorem sSupIndep_minimalNonzeroIdeals (hsq : ∀ {x : J}, x * x = 0 → x = 0) 
     intro L y hy
     obtain ⟨hL, hne⟩ := Set.mem_sdiff_singleton.mp L.property
     rw [mem_minimalNonzeroIdeals] at hL
-    rw [AddMonoidHom.coe_mulLeft, AddMonoidHom.zero_apply]
+    rw [AddMonoidHom.coe_mulLeft, zero_apply]
     exact hI.isJordanIdeal.mul_eq_zero_of_disjoint hL.isJordanIdeal
       (hI.disjoint_of_ne hL hne.symm) hx hy
   simpa using hzero hx'

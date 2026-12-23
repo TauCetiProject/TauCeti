@@ -6,17 +6,36 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Reflective
+public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
-# Reflections of left orthogonal objects
+# Reflective object properties
 
 Let `P` be a property of objects of a category with zero morphisms whose inclusion has a left
 adjoint, the reflection. An object `X` with no nonzero map to an object satisfying `P` has zero
 reflection (`CategoryTheory.ObjectProperty.isZero_ι_obj_reflector_obj_of_leftOrthogonal`): the
 unit `X ⟶ ι(L X)` vanishes, and maps out of `ι(L X)` to objects satisfying `P` are determined by
 their composite with it.
+
+For any left adjoint `L` of the inclusion of `P`, maps from `ι(L X)` to an object satisfying `P`
+correspond to maps from `X` by precomposition with the unit
+(`CategoryTheory.ObjectProperty.bijective_unit_app_comp`), and when `P` is closed under
+isomorphisms the unit at `X` is an isomorphism exactly when `X` satisfies `P`
+(`CategoryTheory.ObjectProperty.isIso_unit_app_iff`). Two left adjoints of the inclusions of equal
+properties agree, compatibly with the units
+(`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`). Conversely, a natural transformation
+`X ⟶ G X` into objects satisfying `P` with this universal property exhibits `G` as such a left
+adjoint (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp`).
+
+If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
+satisfying `P`, then `P ⊓ Q` is reflective
+(`CategoryTheory.ObjectProperty.infReflectorAdjunction`,
+`CategoryTheory.ObjectProperty.isRightAdjoint_ι_inf`): the reflection of `X` onto `P ⊓ Q`
+(`CategoryTheory.ObjectProperty.infReflector`) is the reflection onto `Q` of the reflection of `X`
+onto `P`. This builds reflections onto intersections one property at a time, for instance derived
+completion along a finitely generated ideal from derived completions along its generators.
 -/
 
 public section
@@ -24,6 +43,8 @@ public section
 namespace CategoryTheory.ObjectProperty
 
 open Limits
+
+section Zero
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] (P : ObjectProperty C) [Reflective P.ι]
 
@@ -34,5 +55,141 @@ theorem isZero_ι_obj_reflector_obj_of_leftOrthogonal {X : C} (hX : P.leftOrthog
   apply (unitCompPartialBijective X (P.ι.obj_mem_essImage ((reflector P.ι).obj X))).symm.injective
   rw [unitCompPartialBijective_symm_apply, unitCompPartialBijective_symm_apply, comp_zero]
   exact (Category.comp_id _).trans (hX _ ((reflector P.ι).obj X).property)
+
+end Zero
+
+section Unit
+
+variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory}
+
+/-- **The universal property of a reflection.** For a left adjoint `L` of the inclusion of `P`,
+every map from `X` to an object satisfying `P` factors uniquely through the unit `X ⟶ ι(L X)`. -/
+theorem bijective_unit_app_comp (adj : L ⊣ P.ι) (X : C) {Y : C} (hY : P Y) :
+    Function.Bijective fun f : P.ι.obj (L.obj X) ⟶ Y ↦ adj.unit.app X ≫ f :=
+  -- Precomposition with the unit is the adjunction bijection, up to the full faithfulness of `ι`.
+  ((fullyFaithfulι P).homEquiv.symm.trans (adj.homEquiv X ⟨Y, hY⟩)).bijective
+
+/-- For a left adjoint `L` of the inclusion of a property `P` closed under isomorphisms, the unit
+`X ⟶ ι(L X)` is an isomorphism exactly when `X` satisfies `P`. -/
+theorem isIso_unit_app_iff [P.IsClosedUnderIsomorphisms] (adj : L ⊣ P.ι) (X : C) :
+    IsIso (adj.unit.app X) ↔ P X :=
+  adj.isIso_unit_app_iff_mem_essImage.trans (by rw [essImage_ι, isoClosure_eq_self])
+
+/-- **Uniqueness of reflections.** Left adjoints `L` and `L'` of the inclusions of equal properties
+`P` and `Q` agree, as endofunctors of `C`. The isomorphism is compatible with the units
+(`CategoryTheory.ObjectProperty.unit_app_comp_leftAdjointUniqOfEq_hom_app`,
+`CategoryTheory.ObjectProperty.unit_app_comp_leftAdjointUniqOfEq_inv_app`). -/
+noncomputable def leftAdjointUniqOfEq {Q : ObjectProperty C} {L' : C ⥤ Q.FullSubcategory}
+    (adj : L ⊣ P.ι) (adj' : L' ⊣ Q.ι) (h : P = Q) : L ⋙ P.ι ≅ L' ⋙ Q.ι := by
+  subst h
+  exact Functor.isoWhiskerRight (adj.leftAdjointUniq adj') P.ι
+
+/-- The isomorphism between two reflections onto equal properties sends the unit of the first to
+the unit of the second. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_leftAdjointUniqOfEq_hom_app {Q : ObjectProperty C}
+    {L' : C ⥤ Q.FullSubcategory} (adj : L ⊣ P.ι) (adj' : L' ⊣ Q.ι) (h : P = Q) (X : C) :
+    adj.unit.app X ≫ (leftAdjointUniqOfEq adj adj' h).hom.app X = adj'.unit.app X := by
+  subst h
+  exact Adjunction.unit_leftAdjointUniq_hom_app adj adj' X
+
+/-- The inverse of the isomorphism between two reflections onto equal properties sends the unit of
+the second to the unit of the first. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_leftAdjointUniqOfEq_inv_app {Q : ObjectProperty C}
+    {L' : C ⥤ Q.FullSubcategory} (adj : L ⊣ P.ι) (adj' : L' ⊣ Q.ι) (h : P = Q) (X : C) :
+    adj'.unit.app X ≫ (leftAdjointUniqOfEq adj adj' h).inv.app X = adj.unit.app X := by
+  rw [← unit_app_comp_leftAdjointUniqOfEq_hom_app adj adj' h, Category.assoc,
+    Iso.hom_inv_id_app, Category.comp_id]
+
+/-- **Recognition of reflections.** Let `η : 𝟭 C ⟶ G` be a natural transformation such that every
+`G X` satisfies `P` and every map from `X` to an object satisfying `P` factors uniquely through
+`η.app X`. Then `G`, with values in the objects satisfying `P`, is left adjoint to the inclusion of
+`P`, with unit `η` (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp_unit_app`). -/
+noncomputable def adjunctionOfBijectiveComp {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG : ∀ X, P (G.obj X))
+    (hη : ∀ X Y, P Y → Function.Bijective fun f : G.obj X ⟶ Y ↦ η.app X ≫ f) :
+    P.lift G hG ⊣ P.ι :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv X Y := (fullyFaithfulι P).homEquiv.trans
+        (Equiv.ofBijective _ (hη X Y.obj Y.property))
+      homEquiv_naturality_left_symm {_ _ Y} f g := by
+        rw [Equiv.symm_apply_eq]
+        have h := (Equiv.ofBijective _ (hη _ _ Y.property)).apply_symm_apply g
+        rw [Equiv.ofBijective_apply] at h
+        simp only [Functor.FullyFaithful.homEquiv]
+        simpa [h] using η.naturality_assoc f ((Equiv.ofBijective _ (hη _ _ Y.property)).symm g)
+      homEquiv_naturality_right f g := by
+        simp [Functor.FullyFaithful.homEquiv] }
+
+/-- The unit of the adjunction recognized from a natural transformation `η` is `η`. -/
+@[simp]
+theorem adjunctionOfBijectiveComp_unit_app {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG : ∀ X, P (G.obj X))
+    (hη : ∀ X Y, P Y → Function.Bijective fun f : G.obj X ⟶ Y ↦ η.app X ≫ f) (X : C) :
+    (adjunctionOfBijectiveComp η hG hη).unit.app X = η.app X := by
+  simp [adjunctionOfBijectiveComp, Functor.FullyFaithful.homEquiv]
+
+end Unit
+
+section Inf
+
+variable {C : Type*} [Category* C] (P Q : ObjectProperty C) [Reflective P.ι] [Reflective Q.ι]
+  (h : ∀ X, P X → P (Q.ι.obj ((reflector Q.ι).obj X)))
+
+/-- If the reflection onto `Q` sends objects satisfying `P` to objects satisfying `P`, this is the
+reflection onto `P ⊓ Q`: the reflection onto `Q` of the reflection onto `P`
+(`CategoryTheory.ObjectProperty.infReflector_obj_obj`). It is left adjoint to the inclusion of
+`P ⊓ Q` (`CategoryTheory.ObjectProperty.infReflectorAdjunction`). -/
+@[expose] noncomputable def infReflector : C ⥤ (P ⊓ Q).FullSubcategory :=
+  Adjunction.leftAdjointOfEquiv (G := (P ⊓ Q).ι)
+    (F_obj := fun X ↦ ⟨Q.ι.obj ((reflector Q.ι).obj (P.ι.obj ((reflector P.ι).obj X))),
+      h _ ((reflector P.ι).obj X).property, ((reflector Q.ι).obj _).property⟩)
+    -- A map from the composite reflection to `N` corresponds to a map from the reflection onto
+    -- `P`, and then to a map from `X`, by the universal properties of both reflections.
+    (fun X N ↦ (fullyFaithfulι _).homEquiv.trans
+      ((unitCompPartialBijective _ (Q.ι.obj_mem_essImage ⟨N.obj, N.property.2⟩)).symm.trans
+        (unitCompPartialBijective X (P.ι.obj_mem_essImage ⟨N.obj, N.property.1⟩)).symm))
+    (fun X N N' g f ↦ by
+      simp only [Equiv.trans_apply]
+      rw [unitCompPartialBijective_symm_apply, unitCompPartialBijective_symm_apply,
+        unitCompPartialBijective_symm_apply, unitCompPartialBijective_symm_apply]
+      simp only [Functor.FullyFaithful.homEquiv_apply, ι_map, FullSubcategory.comp_hom,
+        Category.assoc])
+
+/-- The reflection of `X` onto `P ⊓ Q` is the reflection onto `Q` of the reflection of `X` onto
+`P`. -/
+@[simp]
+theorem infReflector_obj_obj (X : C) :
+    ((infReflector P Q h).obj X).obj =
+      Q.ι.obj ((reflector Q.ι).obj (P.ι.obj ((reflector P.ι).obj X))) :=
+  rfl
+
+/-- The reflection onto `P ⊓ Q` is left adjoint to the
+inclusion of `P ⊓ Q`. -/
+noncomputable def infReflectorAdjunction : infReflector P Q h ⊣ (P ⊓ Q).ι :=
+  Adjunction.adjunctionOfEquivLeft _ _
+
+/-- The unit of the reflection onto `P ⊓ Q` is the unit of the reflection onto `P` followed by the
+unit of the reflection onto `Q`. -/
+theorem infReflectorAdjunction_unit_app (X : C) :
+    (infReflectorAdjunction P Q h).unit.app X = (reflectorAdjunction P.ι).unit.app X ≫
+      (reflectorAdjunction Q.ι).unit.app (P.ι.obj ((reflector P.ι).obj X)) := by
+  -- The unit is the image of the identity under the defining bijection of `infReflector`.
+  simp only [infReflectorAdjunction, infReflector, Adjunction.adjunctionOfEquivLeft,
+    Adjunction.mkOfHomEquiv_unit_app, Equiv.trans_apply]
+  rw [unitCompPartialBijective_symm_apply, unitCompPartialBijective_symm_apply]
+  simp only [Functor.FullyFaithful.homEquiv_apply, ι_map, FullSubcategory.id_hom]
+  -- The trailing identity is stated on the object of `infReflector`, which is only
+  -- definitionally the target of the second unit, so `Category.comp_id` cannot be rewritten.
+  exact congrArg _ (Category.comp_id _)
+
+include h in
+/-- **Reflections onto an intersection.** If the reflection onto `Q` sends objects satisfying `P`
+to objects satisfying `P`, then the inclusion of `P ⊓ Q` is a right adjoint. The reflection of `X`
+onto `P ⊓ Q` is the reflection onto `Q` of the reflection of `X` onto `P`
+(`CategoryTheory.ObjectProperty.infReflector`). -/
+theorem isRightAdjoint_ι_inf : (P ⊓ Q).ι.IsRightAdjoint :=
+  ⟨_, ⟨infReflectorAdjunction P Q h⟩⟩
+
+end Inf
 
 end CategoryTheory.ObjectProperty

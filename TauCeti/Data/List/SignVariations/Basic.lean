@@ -170,6 +170,12 @@ theorem lastSign_append (l₁ l₂ : List R) :
     lastSign (l₁ ++ l₂) = if lastSign l₂ = 0 then lastSign l₁ else lastSign l₂ := by
   simp only [← firstSign_reverse, reverse_append, firstSign_append]
 
+/-- Appending an entry `a` makes it the trailing sign, unless `a` vanishes. -/
+theorem lastSign_concat (l : List R) (a : R) :
+    lastSign (l ++ [a]) = if a = 0 then lastSign l else SignType.sign a := by
+  rw [lastSign_append, lastSign_singleton]
+  by_cases h : a = 0 <;> simp [h]
+
 /-- Prepending an entry determines the trailing sign only when the rest of the
 list vanishes identically. -/
 theorem lastSign_cons (a : R) (l : List R) :
@@ -198,6 +204,14 @@ theorem signVariations_append (l₁ l₂ : List R) :
     · simp [signVariations_cons, firstSign_append, lastSign_cons, ih, hl,
         lastSign_eq_zero_iff_firstSign_eq_zero.not.mpr hl]
       omega
+
+/-- Appending an entry `a` adds one sign variation exactly when its sign is opposite the sign of
+the last nonzero entry before it. -/
+theorem signVariations_concat (l : List R) (a : R) :
+    signVariations (l ++ [a]) =
+      signVariations l + if lastSign l * SignType.sign a = -1 then 1 else 0 := by
+  rw [signVariations_append]
+  simp
 
 /-- Reversing a list does not change its sign variations. -/
 @[simp]

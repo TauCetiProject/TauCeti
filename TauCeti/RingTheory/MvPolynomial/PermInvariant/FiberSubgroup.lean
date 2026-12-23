@@ -18,9 +18,10 @@ For a map `f : σ → β` on a finite set of variables, `TauCeti.fiberSubgroup f
 subgroup of the permutations of `σ` that move every variable within its fiber. Its invariants
 `TauCeti.MvPolynomial.permInvariants R (fiberSubgroup f)` are the polynomials that are symmetric
 separately in the variables of each fiber. This file proves that `R[σ]` is a free module of
-finite rank over these invariants, over every commutative ring, and that its rank is the order of
-the fiber subgroup, that is the product of the factorials of the fiber sizes. For a constant map
-this is the freeness of polynomials over symmetric polynomials, with rank `n!`
+finite type over these invariants, over every commutative ring. Over a nonzero ring its rank is
+the order of the fiber subgroup, that is the product of the factorials of the fiber sizes. For a
+constant map this is the freeness of polynomials over symmetric polynomials, with rank `n!`
+over a nonzero ring
 (`TauCeti.finrank_symmetricSubalgebra_mvPolynomial`).
 
 In the quiver Hecke algebra `R(ν)` on `n` strands, the polynomial families indexed by colour
@@ -33,10 +34,13 @@ the factor `∏ⱼ [νⱼ]!` in its graded rank.
 
 * `TauCeti.instFreePermInvariantsFiberSubgroup`: `R[σ]` is free over the fiber
   subgroup invariants.
-* `TauCeti.finrank_permInvariants_fiberSubgroup`: its rank is the order of the
-  fiber subgroup.
-* `TauCeti.finrank_permInvariants_fiberSubgroup_eq_prod`: the rank is the product
-  of the factorials of the fiber sizes.
+* `TauCeti.finrank_permInvariants_fiberSubgroup`: over a nonzero ring its rank is the order
+  of the fiber subgroup.
+* `TauCeti.finrank_permInvariants_fiberSubgroup_eq_prod`: over a nonzero ring the rank is
+  the product of the factorials of the fiber sizes.
+* `TauCeti.exists_basis_permInvariants_fiberSubgroup_eq_prod_X_pow`: there is a basis of
+  monomials whose generating function of fiber-weighted degrees is the product over the fibers
+  of the sums `∑ₐ t ^ |a|` over their Artin exponents. Over a nonzero ring this is the graded rank.
 
 ## Implementation notes
 
@@ -47,7 +51,8 @@ the invariants become the symmetric polynomials in the variables of `A` whose co
 invariant under the fiber subgroup of `B`. The Artin monomials are a basis over the symmetric
 polynomials with coefficients in `R[B]` (`TauCeti.artinMonomialBasisOfEquiv`), and a basis of
 `R[B]` over its own invariants, applied coefficientwise, refines this to a basis over the
-invariants of `σ` (`TauCeti.MvPolynomial.basisMulC`).
+invariants of `σ` (`TauCeti.MvPolynomial.basisMulC`). Both bases consist of monomials, so the
+refined one does too, and its exponents on the fiber `A` are the Artin exponents.
 
 ## References
 
@@ -59,6 +64,8 @@ invariants of `σ` (`TauCeti.MvPolynomial.basisMulC`).
 public section
 
 noncomputable section
+
+universe u
 
 namespace TauCeti
 
@@ -132,53 +139,138 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 
 variable (R : Type*) [CommRing R]
 
+/-- The generating function of the fiber-weighted degrees of the Artin exponents for an empty
+fiber is `1`. -/
+private theorem sum_artinExponent_zero {S : Type*} [CommSemiring S] (t : S) {m : ℕ} (hm : m = 0) :
+    ∑ a : ArtinExponent m, t ^ ∑ i, (a i : ℕ) = 1 := by
+  subst hm
+  simp [ArtinExponent]
+
+/-- Combining the Artin exponents of one fiber with the complement multiplies their
+fiber-weighted generating functions. -/
+private theorem sum_fiberWeight_split {σ β κ : Type*} [Fintype σ] [Fintype β] [Fintype κ]
+    [DecidableEq β] (f : σ → β) (x : σ)
+    (eA : {z // f z = f x} ≃ Fin (Nat.card {z // f z = f x}))
+    (eB : κ → {z // ¬f z = f x} → ℕ) {S : Type*} [CommSemiring S] (t : β → S)
+    (hgen : ∑ k, ∏ z : {z // ¬f z = f x}, t (f z) ^ eB k z =
+      ∏ y, ∑ a : ArtinExponent (Nat.card {z : {z // ¬f z = f x} // f z = y}),
+        t y ^ ∑ i, (a i : ℕ)) :
+    ∑ k : κ × ArtinExponent (Nat.card {z // f z = f x}),
+      ∏ s, t (f s) ^ (if h : f s = f x then (k.2 (eA ⟨s, h⟩) : ℕ) else eB k.1 ⟨s, h⟩) =
+        ∏ y, ∑ a : ArtinExponent (Nat.card {s // f s = y}), t y ^ ∑ i, (a i : ℕ) := by
+  let A := {z // f z = f x}
+  let B := {z // ¬f z = f x}
+  have hA (k : κ) (a : ArtinExponent (Nat.card A)) :
+      ∏ s, t (f s) ^ (if h : f s = f x then (a (eA ⟨s, h⟩) : ℕ) else eB k ⟨s, h⟩) =
+        t (f x) ^ (∑ i, (a i : ℕ)) * ∏ z : B, t (f z) ^ eB k z := by
+    simp only [pow_dite, Fintype.prod_dite]
+    rw [Fintype.prod_equiv eA _ (fun i => t (f x) ^ (a i : ℕ)) fun z => by rw [z.property],
+      Finset.prod_pow_eq_pow_sum]
+  have hB (y : β) (hy : y ≠ f x) : Nat.card {z : B // f z = y} = Nat.card {s // f s = y} :=
+    Nat.card_congr <| Equiv.subtypeSubtypeEquivSubtype (p := fun z => ¬f z = f x)
+      (q := fun z => f z = y) fun h h' => hy (h ▸ h')
+  have hB₀ : Nat.card {z : B // f z = f x} = 0 :=
+    @Nat.card_of_isEmpty _ ⟨fun z => z.val.property z.property⟩
+  simp only [Fintype.sum_prod_type, hA, ← Finset.sum_mul, ← Finset.mul_sum]
+  rw [hgen]
+  rw [Fintype.prod_eq_mul_prod_compl (f x), Fintype.prod_eq_mul_prod_compl (f x),
+    sum_artinExponent_zero _ hB₀, one_mul]
+  congr 1
+  refine Finset.prod_congr rfl fun y hy => ?_
+  rw [hB y (Finset.mem_compl.1 hy ∘ Finset.mem_singleton.2)]
+
 /-- A basis of `R[σ]` over the fiber subgroup invariants, indexed by a type whose cardinality is
-the order of the fiber subgroup. -/
-private theorem exists_basis_permInvariants_fiberSubgroup {β : Type*} (n : ℕ) :
-    ∀ {σ : Type*} [Finite σ], Nat.card σ = n → ∀ f : σ → β,
-      ∃ (κ : Type) (_ : Fintype κ), Fintype.card κ = Nat.card (fiberSubgroup f) ∧
-        Nonempty (Basis κ (permInvariants R (fiberSubgroup f)) (MvPolynomial σ R)) := by
+the order of the fiber subgroup, whose vectors are monomials `∏ₛ Xₛ ^ e k s` and whose
+fiber-weighted degree generating function is the product of the Artin-exponent sums. -/
+private theorem exists_basis_permInvariants_fiberSubgroup_of_card_eq {β : Type*} (n : ℕ) :
+    ∀ {σ : Type*} [Fintype σ], Fintype.card σ = n → ∀ f : σ → β,
+      ∃ (κ : Type) (_ : Fintype κ)
+        (b : Basis κ (permInvariants R (fiberSubgroup f)) (MvPolynomial σ R))
+        (e : κ → σ → ℕ), Fintype.card κ = Nat.card (fiberSubgroup f) ∧
+        (∀ k, (b k : MvPolynomial σ R) = ∏ s, X s ^ e k s) ∧
+        ∀ [Fintype β] (S : Type u) [CommSemiring S] (t : β → S),
+          ∑ k, ∏ s, t (f s) ^ e k s =
+            ∏ y, ∑ a : ArtinExponent (Nat.card {s // f s = y}), t y ^ ∑ i, (a i : ℕ) := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro σ _ hn f
   classical
   rcases isEmpty_or_nonempty σ with hσ | ⟨⟨x⟩⟩
-  · -- No variables: the invariants are everything, and the Artin basis has one vector.
-    have htop : fiberSubgroup f = ⊤ := eq_top_iff.2 fun g _ => by
-      rw [Subsingleton.elim g 1]
-      exact one_mem _
-    refine ⟨ArtinExponent 0, inferInstance, by simp [htop], ⟨?_⟩⟩
-    rw [htop, permInvariants_top]
-    exact artinMonomialBasisOfEquiv R 0 (Equiv.equivOfIsEmpty _ _)
+  · -- No variables: reuse the Artin basis and its monomial formula at zero.
+    have hgroup : fiberSubgroup f = ⊤ := Subsingleton.elim _ _
+    rw [hgroup, permInvariants_top]
+    refine ⟨ArtinExponent 0, inferInstance,
+      artinMonomialBasisOfEquiv R 0 (Equiv.equivOfIsEmpty _ _), fun _ _ => 0, ?_,
+      fun _ => ?_, fun _ _ t => ?_⟩
+    · simp
+    · simp [artinMonomialBasisOfEquiv_apply]
+    · simp
   · -- Split off the fiber `A` of `x`; its complement `B` has fewer variables.
     let A := {z // f z = f x}
     let B := {z // ¬f z = f x}
     let S := MvPolynomial B R
-    obtain ⟨κ, _, hκ, ⟨c⟩⟩ := ih _ (hn ▸ Finite.card_subtype_lt (not_not.2 rfl)) rfl
-      (fun z : B => f z)
+    let eA := Finite.equivFin A
+    obtain ⟨κ, _, c, eB, hκ, hc, hgen⟩ :=
+      ih _ (hn ▸ Fintype.card_subtype_lt (p := fun z => ¬f z = f x) (not_not.2 rfl)) rfl
+        (fun z : B => f z)
     let bA : Basis (ArtinExponent (Nat.card A)) (permInvariants S ⊤) (MvPolynomial A S) :=
-      (artinMonomialBasisOfEquiv S _ (Finite.equivFin A).symm).mapCoeffs
+      (artinMonomialBasisOfEquiv S _ eA.symm).mapCoeffs
         (Subalgebra.equivOfEq _ _ permInvariants_top.symm).toRingEquiv
         (fun _ _ => by simp [Subalgebra.smul_def])
     let b := basisMulC c bA (mem_map_sumComplAlgEquiv_iff R)
-    refine ⟨κ × ArtinExponent (Nat.card A), inferInstance, ?_,
-      ⟨b.mapₛₗ ((permInvariants R (fiberSubgroup f)).equivMapSemilinear
-        (sumComplAlgEquiv R fun z => f z = f x)).symm⟩⟩
-    rw [Fintype.card_prod, card_artinExponent, hκ, natCard_fiberSubgroup_eq_factorial_mul f (f x),
-      mul_comm]
+    refine ⟨κ × ArtinExponent (Nat.card A), inferInstance,
+      b.mapₛₗ ((permInvariants R (fiberSubgroup f)).equivMapSemilinear
+        (sumComplAlgEquiv R fun z => f z = f x)).symm,
+      fun k s => if h : f s = f x then (k.2 (eA ⟨s, h⟩) : ℕ) else eB k.1 ⟨s, h⟩, ?_,
+      fun k => ?_, fun T _ t => ?_⟩
+    · -- Cardinality: multiply the sizes of the complement basis and the Artin basis.
+      rw [Fintype.card_prod, card_artinExponent, hκ,
+        natCard_fiberSubgroup_eq_factorial_mul f (f x), mul_comm]
+    · -- Vectors: transport the product of the Artin monomial and the complement monomial.
+      simp only [pow_dite, Fintype.prod_dite]
+      rw [Fintype.prod_equiv eA _ (fun i => X (eA.symm i : σ) ^ (k.2 i : ℕ))
+        fun z => by rw [Equiv.symm_apply_apply]]
+      simp only [b, bA, Basis.mapₛₗ_apply, Subalgebra.equivMapSemilinear_symm_apply,
+        basisMulC_apply, Basis.mapCoeffs_apply, artinMonomialBasisOfEquiv_apply, hc, map_mul,
+        map_prod, map_pow, sumComplAlgEquiv_symm_X (R := R) (p := fun z => f z = f x),
+        sumComplAlgEquiv_symm_C_X (R := R) (p := fun z => f z = f x)]
+      rw [mul_comm]
+    · -- Generating function: apply the fiber-splitting identity to the induction hypothesis.
+      exact sum_fiberWeight_split f x eA eB t (hgen T t)
 
 variable {σ β : Type*} [Finite σ] (f : σ → β)
+
+omit [Finite σ] in
+/-- **Graded rank of polynomials over the invariants of a fiber subgroup.** `R[σ]` has a basis
+over the fiber subgroup invariants consisting of monomials `∏ₛ Xₛ ^ e k s`: for any weights
+`t y`, attached to all the variables of the fiber over `y`, the weights `∏ₛ t (f s) ^ e k s` of
+the basis monomials sum to `∏_y ∑ₐ t y ^ |a|`, the sum over the Artin exponents `a` of the fiber
+over `y`. When the variables over `y` have degree `c y`, the basis monomials are homogeneous,
+and for `t y = q ^ c y` and nonzero `R` the left side is the graded rank of `R[σ]` over the
+invariants. -/
+theorem exists_basis_permInvariants_fiberSubgroup_eq_prod_X_pow [Fintype σ] [Fintype β] :
+    ∃ (κ : Type) (_ : Fintype κ)
+      (b : Basis κ (permInvariants R (fiberSubgroup f)) (MvPolynomial σ R))
+      (e : κ → σ → ℕ), (∀ k, (b k : MvPolynomial σ R) = ∏ s, X s ^ e k s) ∧
+      ∀ (S : Type u) [CommSemiring S] (t : β → S),
+        ∑ k, ∏ s, t (f s) ^ e k s =
+          ∏ y, ∑ a : ArtinExponent (Nat.card {s // f s = y}), t y ^ ∑ i, (a i : ℕ) := by
+  obtain ⟨κ, _, b, e, -, hb, hgen⟩ :=
+    exists_basis_permInvariants_fiberSubgroup_of_card_eq.{u} R _ rfl f
+  exact ⟨κ, inferInstance, b, e, hb, fun S _ t => hgen S t⟩
 
 /-- Polynomials form a free module over the invariants of a fiber subgroup. -/
 instance instFreePermInvariantsFiberSubgroup :
     Module.Free (permInvariants R (fiberSubgroup f)) (MvPolynomial σ R) := by
-  obtain ⟨κ, _, -, ⟨b⟩⟩ := exists_basis_permInvariants_fiberSubgroup R _ rfl f
+  have := Fintype.ofFinite σ
+  obtain ⟨κ, _, b, -⟩ := exists_basis_permInvariants_fiberSubgroup_of_card_eq.{0} R _ rfl f
   exact .of_basis b
 
 /-- Polynomials are a finite module over the invariants of a fiber subgroup. -/
 instance instFinitePermInvariantsFiberSubgroup :
     Module.Finite (permInvariants R (fiberSubgroup f)) (MvPolynomial σ R) := by
-  obtain ⟨κ, _, -, ⟨b⟩⟩ := exists_basis_permInvariants_fiberSubgroup R _ rfl f
+  have := Fintype.ofFinite σ
+  obtain ⟨κ, _, b, -⟩ := exists_basis_permInvariants_fiberSubgroup_of_card_eq.{0} R _ rfl f
   exact .of_basis b
 
 /-- Over a nonzero ring, the rank of the polynomials over the invariants of a fiber subgroup is
@@ -187,7 +279,8 @@ the order of the fiber subgroup. -/
 theorem finrank_permInvariants_fiberSubgroup [Nontrivial R] :
     finrank (permInvariants R (fiberSubgroup f)) (MvPolynomial σ R) =
       Nat.card (fiberSubgroup f) := by
-  obtain ⟨κ, _, hκ, ⟨b⟩⟩ := exists_basis_permInvariants_fiberSubgroup R _ rfl f
+  have := Fintype.ofFinite σ
+  obtain ⟨κ, _, b, -, hκ, -⟩ := exists_basis_permInvariants_fiberSubgroup_of_card_eq.{0} R _ rfl f
   rw [finrank_eq_card_basis b, hκ]
 
 open Finset in

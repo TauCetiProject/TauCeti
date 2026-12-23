@@ -125,7 +125,7 @@ theorem exists_mem_closedForms_periodHom_eq (x : M) (P : Additive (FundamentalGr
   rw [← Path.Homotopic.Quotient.trans_refl (Additive.toMul g).toPath,
     ← UniversalCover.inv_smul_mk, hFg, Path.Homotopic.Quotient.trans_refl] at h
   rw [periodHom_apply]
-  simp only [AddMonoidHom.neg_apply, ofMul_inv, ofMul_toMul, map_neg, neg_neg] at h
+  simp only [neg_apply, ofMul_inv, ofMul_toMul, map_neg, neg_neg] at h
   linarith
 
 namespace deRhamCohomology

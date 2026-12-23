@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Lp.Infty
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.BrownianBridge
@@ -64,12 +65,12 @@ unbounded it is the junk value `0`; under the boundedness clause of `TauCeti.IsD
 the path itself (`TauCeti.empiricalProcess_apply`). -/
 noncomputable def empiricalProcess (P : Measure X) (f : T → X → ℝ) (n : ℕ) (x : Fin n → X) :
     BoundedFn T :=
-  BoundedFn.lift fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P)
+  lp.ofCoeffs ∞ fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P)
 
 /-- Unfolding lemma for `TauCeti.empiricalProcess`. -/
 theorem empiricalProcess_def (P : Measure X) (f : T → X → ℝ) (n : ℕ) (x : Fin n → X) :
     empiricalProcess P f n x =
-      BoundedFn.lift fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P) :=
+      lp.ofCoeffs ∞ fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P) :=
   (rfl)
 
 /-- When the centred values of the class are bounded at every point, the path of the empirical
@@ -91,7 +92,7 @@ private theorem memℓp_empiricalProcess
 theorem empiricalProcess_apply (hbdd : ∀ x, BddAbove (range fun t ↦ |f t x - ∫ y, f t y ∂P|))
     (n : ℕ) (x : Fin n → X) (t : T) :
     empiricalProcess P f n x t = √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P) := by
-  rw [empiricalProcess_def, BoundedFn.coe_lift (memℓp_empiricalProcess hbdd n x)]
+  rw [empiricalProcess_def, lp.ofCoeffs_apply (memℓp_empiricalProcess hbdd n x)]
 
 /-- When the centred values of the class are bounded at every point, the norm of the empirical
 process is `√n sup_t |ℙₙ f_t - P f_t|`. -/

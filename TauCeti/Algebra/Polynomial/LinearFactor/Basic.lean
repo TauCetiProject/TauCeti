@@ -378,6 +378,11 @@ theorem natDegree_hasseDerivCofactor_le (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
 
 end Cofactor
 
+/-- A nonzero root distinguishes a monic linear polynomial from the indeterminate. -/
+theorem not_associated_X_sub_C_X {K : Type*} [CommRing K]
+     {c : K} (hc : c ≠ 0) : ¬ Associated (X - C c) X := by
+  intro h; have hr := dvd_iff_isRoot.mp h.dvd; simp [IsRoot.def, hc] at hr
+
 end Polynomial
 
 end
