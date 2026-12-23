@@ -57,6 +57,9 @@ values in the level set `{ρ = a}` these formulas read `⟪B, ν_in⟫ = II` and
   hypersurface in a level set.
 * `TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`: the shape operator of an
   immersion into a level set in the direction `grad ρ / |grad ρ|`, in any codimension.
+* `TauCeti.norm_immersionShapeOperatorAt_normalize_mgradient_add_smul_le`: the shape operator of
+  an isometric immersion into a level set of a function whose Hessian is close to a multiple of
+  the metric is close to a multiple of the identity.
 
 ## References
 
@@ -159,5 +162,54 @@ theorem inner_immersionShapeOperatorAt_normalize_mgradient
   rw [inner_immersionShapeOperatorAt, NormedSpace.normalize, inner_smul_right,
     inner_immersionSecondFundamentalFormAt_mgradient hf hρ hlevel v w]
   ring
+
+/-- **The shape operator of an isometric immersion into a level set.** Let `f` be `C²` at `x`,
+with differential preserving inner products at `x`, and take values in a level set of a `C²`
+function `ρ` near `x`. If on the orthogonal complement of `grad ρ` the Hessian of `ρ` is within
+`C` of `c` times the metric, `|Hess ρ(u, w) - c ⟪u, w⟫| ≤ C |u| |w|`, then the shape operator in
+the direction `ν = grad ρ / |grad ρ|` satisfies `|S_ν v + (c / |grad ρ|) v| ≤ (C / |grad ρ|) |v|`.
+For `|grad ρ| = 1` this says that `S_ν` is within `C` of `-c` times the identity. -/
+theorem norm_immersionShapeOperatorAt_normalize_mgradient_add_smul_le
+    [RiemannianBundle (fun y : M ↦ TangentSpace I y)] (hf : ContMDiffAt I J 2 f x)
+    (hg : ∀ v w : TangentSpace I x, ⟪v, w⟫_ℝ = ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ)
+    {ρ : N → ℝ} (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (f x))
+    (hlevel : ∀ᶠ y in 𝓝 x, ρ (f y) = ρ (f x)) {c C : ℝ}
+    (hH : ∀ u w : TangentSpace J (f x), ⟪mgradient J ρ (f x), u⟫_ℝ = 0 →
+      ⟪mgradient J ρ (f x), w⟫_ℝ = 0 → |hessian J ρ (f x) u w - c * ⟪u, w⟫_ℝ| ≤ C * ‖u‖ * ‖w‖)
+    (v : TangentSpace I x) :
+    ‖immersionShapeOperatorAt (I := I) (leviCivitaConnection J N) f x
+        (NormedSpace.normalize (mgradient J ρ (f x))) v + (c / ‖mgradient J ρ (f x)‖) • v‖ ≤
+      C / ‖mgradient J ρ (f x)‖ * ‖v‖ := by
+  set S := immersionShapeOperatorAt (I := I) (leviCivitaConnection J N) f x
+    (NormedSpace.normalize (mgradient J ρ (f x)))
+  set a := ‖mgradient J ρ (f x)‖
+  -- The image of `df` is orthogonal to `grad ρ`, since `ρ ∘ f` is constant near `x`.
+  have hlevel' : ρ ∘ f =ᶠ[𝓝 x] fun _ ↦ ρ (f x) := hlevel
+  have hperp (u : TangentSpace I x) : ⟪mgradient J ρ (f x), mfderiv I J f x u⟫_ℝ = 0 :=
+    inner_mgradient_mfderiv_eq_zero_of_eventuallyEq_const x u hlevel'
+  have hnorm (u : TangentSpace I x) : ‖mfderiv I J f x u‖ = ‖u‖ := by
+    rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner, ← hg]
+  -- Paired with any `w`, the defect `S v + (c / a) v` is the Hessian defect of `ρ` on `df v`,
+  -- `df w`, divided by `a`.
+  have hpair (w : TangentSpace I x) : |⟪S v + (c / a) • v, w⟫_ℝ| ≤ C / a * ‖v‖ * ‖w‖ := by
+    have h := hH _ _ (hperp v) (hperp w)
+    rw [hnorm, hnorm, ← hg] at h
+    have hdef : ⟪S v + (c / a) • v, w⟫_ℝ =
+        -(hessian J ρ (f x) (mfderiv I J f x v) (mfderiv I J f x w) - c * ⟪v, w⟫_ℝ) / a := by
+      rw [inner_add_left, inner_immersionShapeOperatorAt_normalize_mgradient hf hρ hlevel v w,
+        real_inner_smul_left]
+      ring
+    rw [hdef, abs_div, abs_neg, abs_of_nonneg (norm_nonneg _), mul_assoc, div_mul_eq_mul_div,
+      ← mul_assoc]
+    exact div_le_div_of_nonneg_right h (norm_nonneg _)
+  -- The bound at `w = v` gives `0 ≤ (C / a) |v|`, and the pairing bound is a dual-norm bound.
+  have hCv : 0 ≤ C / a * ‖v‖ := by
+    have hv := (abs_nonneg _).trans (hpair v)
+    rcases (norm_nonneg v).eq_or_lt with hv0 | hvpos
+    · rw [← hv0, mul_zero]
+    · nlinarith
+  rw [← innerSL_apply_norm (𝕜 := ℝ)]
+  exact (innerSL ℝ _).opNorm_le_bound hCv fun w ↦ by
+    simpa only [innerSL_apply_apply, Real.norm_eq_abs] using hpair w
 
 end TauCeti
