@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.Ring
@@ -41,15 +41,13 @@ garment share in the amount divided.
 * A. Karlin and Y. Peres, *Game Theory, Alive*, Definition 11.2.1 and the garment rule
   (pp. 198–199), Definition 11.2.2 and Theorem 11.2.3 (pp. 200–201).
 -/
-
 public section
 namespace TauCeti.FairDivision
 variable {ι : Type*} [Fintype ι] {d : ι → ℝ}
-
 /-- The contested-garment share of the claimant with claim `a` against a claimant with claim
 `b`, when the amount `t` is divided: what the other concedes, `max (t - b) 0`, plus half of what
 neither concedes. -/
-def garmentShare (a b t : ℝ) : ℝ :=
+noncomputable def garmentShare (a b t : ℝ) : ℝ :=
   (t + max (t - b) 0 - max (t - a) 0) / 2
 
 /-- A division of the estate `E` among claims `d`: every award is nonnegative and at most its
@@ -73,6 +71,7 @@ theorem garmentShare_monotone (a b : ℝ) : Monotone (garmentShare a b) := by
   rw [show t - a - (s - a) = t - s by ring, abs_of_nonneg (sub_nonneg.2 hst)] at h₁
   have h₂ : max (s - b) 0 ≤ max (t - b) 0 := max_le_max_left _ (by linarith)
   unfold garmentShare
+  rw [div_le_div_iff_of_pos_right two_pos]
   linarith [le_abs_self (max (t - a) 0 - max (s - a) 0)]
 
 /-- Two claimants who both take the constrained equal award `min (· / 2) l`, or both the loss
@@ -83,14 +82,12 @@ private theorem garment_pair (a b l : ℝ) :
   unfold garmentShare
   constructor <;> (simp only [min_def, max_def]; split_ifs <;> linarith)
 
-/-- Some level `l ≥ 0` makes the awards `min (d i / 2) l` add up to `c`, when
-`0 ≤ c ≤ ∑ i, d i / 2`. -/
+/-- Some level `l ≥ 0` makes the awards `min (d i / 2) l` add up to `c`, if `0 ≤ c ≤ ∑ i, d i / 2`. -/
 private theorem exists_sum_min_half_eq {c : ℝ} (hc0 : 0 ≤ c)
     (hc : c ≤ ∑ i, d i / 2) :
     ∃ l, 0 ≤ l ∧ ∑ i, min (d i / 2) l = c := by
   have hB : 0 ≤ ∑ i, max (d i / 2) 0 := Finset.sum_nonneg fun i _ ↦ le_max_right _ _
-  have h0 : ∑ i, min (d i / 2) 0 ≤ 0 :=
-    Finset.sum_nonpos fun i _ ↦ min_le_right _ _
+  have h0 : ∑ i, min (d i / 2) 0 ≤ 0 := Finset.sum_nonpos fun i _ ↦ min_le_right _ _
   have htop : ∑ i, min (d i / 2) (∑ j, max (d j / 2) 0) = ∑ i, d i / 2 :=
     Finset.sum_congr rfl fun i _ ↦ min_eq_left <| (le_max_left _ _).trans
       (Finset.single_le_sum (f := fun j ↦ max (d j / 2) 0) (fun j _ ↦ le_max_right _ _)
@@ -106,10 +103,12 @@ claim, exactly one division of `E` is pairwise consistent with the contested-gar
 theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤ E)
     (hED : E ≤ ∑ i, d i) :
     ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
-  have hhalf : ∑ i, d i / 2 = (∑ i, d i) / 2 := (Finset.sum_div _ _ _).symm
+  have hhalf : ∑ i, d i / 2 = (∑ i, d i) / 2 := by simp only [div_eq_mul_inv, Finset.sum_mul]
   obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq (c := min E ((∑ i, d i) - E))
     (le_min hE (sub_nonneg.2 hED))
-    (by rw [hhalf]; exact min_le_iff.2 (by cases le_total (2 * E) (∑ i, d i) <;> linarith))
+    (by
+      rw [hhalf, le_div_iff₀ two_pos]
+      linarith [min_le_left E ((∑ i, d i) - E), min_le_right E ((∑ i, d i) - E)])
   set x : ι → ℝ :=
     fun i ↦ if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l with hxdef
   have hml : ∀ i, 0 ≤ min (d i / 2) l ∧ min (d i / 2) l ≤ d i / 2 :=
@@ -134,17 +133,17 @@ theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE 
   obtain ⟨i, hi⟩ : ∃ i, y i < x i := by
     by_contra h
     push Not at h
-    exact hk ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ h i).1 hs k (Finset.mem_univ k))
+    exact hk ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ h i).1 hs.symm k (Finset.mem_univ k)).symm
   obtain ⟨j, hj⟩ : ∃ j, x j < y j := by
     by_contra h
     push Not at h
-    exact hk ((Finset.sum_eq_sum_iff_of_le fun j _ ↦ h j).1 hs.symm k (Finset.mem_univ k)).symm
+    exact hk ((Finset.sum_eq_sum_iff_of_le fun j _ ↦ h j).1 hs k (Finset.mem_univ k))
   have hij : i ≠ j := by rintro rfl; linarith
   rcases le_total (y i + y j) (x i + x j) with hle | hle
-  · have := garmentShare_monotone (d i) (d j) hle
-    rw [← hxc i j hij, ← hyc i j hij] at this
+  · have := garmentShare_monotone (d j) (d i) (show y j + y i ≤ x j + x i by linarith)
+    rw [← hyc j i hij.symm, ← hxc j i hij.symm] at this
     linarith
-  · have := garmentShare_monotone (d j) (d i) (show x j + x i ≤ y j + y i by linarith)
-    rw [← hxc j i hij.symm, ← hyc j i hij.symm] at this
+  · have := garmentShare_monotone (d i) (d j) (show x i + x j ≤ y i + y j by linarith)
+    rw [← hxc i j hij, ← hyc i j hij] at this
     linarith
 end TauCeti.FairDivision
