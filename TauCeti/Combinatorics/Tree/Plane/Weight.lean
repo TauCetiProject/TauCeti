@@ -203,10 +203,11 @@ theorem mul_tsum_prod_degrees_eq_mul_tsum_prod (w : ℕ → ℝ≥0∞) (r n : �
   have hword := tsum_list_length_sum_eq_tsum_fin (fun x ↦ (x.map w).prod) n r n
   simp only [List.map_ofFn, List.prod_ofFn, Function.comp_apply] at hword
   have hforest := tsum_prod_map_eq_tsum_natCard_mul w (degrees_injective.comp
-    (Subtype.val_injective (p := fun f : PlaneForest Unit ↦ f.length = r ∧ f.size = n)))
+    (Subtype.val_injective (p := fun f : PlaneForest Unit ↦
+      f.length = r ∧ f.size = n))).finite_coe_multiset_eq
   simp only [Function.comp_apply] at hforest
   rw [← hword, hforest,
-    tsum_prod_map_eq_tsum_natCard_mul w Subtype.val_injective,
+    tsum_prod_map_eq_tsum_natCard_mul w Subtype.val_injective.finite_coe_multiset_eq,
     ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun M ↦ ?_
   -- Being an ordering of `M` is invariant under rotation, so the unweighted count applies.

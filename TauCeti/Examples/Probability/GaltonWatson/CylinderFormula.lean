@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.CylinderWeight
+public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Cylinder
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.CylinderFormula
 public import Mathlib.Data.Nat.Choose.Basic

@@ -72,11 +72,11 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   coordinates, read along an injective map, form a family in a countable set, as a sum over this
   set.
 * `MeasureTheory.Measure.infinitePi_setOf_sum_range_add_eq`: the law of the partial sums of
-  independent natural numbers, as a sum over words.
+  independent letters in a countable additive commutative monoid, as a sum over words.
 * `MeasureTheory.Measure.infinitePi_wordCylinder_inter_preimage_shift`: the probability that a
   sequence starts with a given word and that its remaining letters form a sequence in a given set.
 * `MeasureTheory.Measure.infinitePi_wordCylinder_inter_setOf_sum_range_add_eq`: the probability that
-  a sequence of natural numbers starts with a given word and has a given partial sum.
+  a sequence in an additive commutative monoid starts with a given word and has a given partial sum.
 * `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
   first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
@@ -402,7 +402,9 @@ theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ]
   let E := (MeasurableEquiv.piCongrLeft (fun _ : {k // ¬ k < s} => ξ) e).symm
   have hE : ⇑E = fun w k => w ⟨s + k, by omega⟩ := by
     funext w k
-    exact Equiv.piCongrLeft_symm_apply _ _ w k
+    have hk := congrFun
+      ((MeasurableEquiv.piCongrLeft (fun _ : {k // ¬ k < s} => ξ) e).apply_symm_apply w) (e k)
+    rwa [MeasurableEquiv.piCongrLeft_apply_apply] at hk
   have hsh : MeasurePreserving E
       (Measure.infinitePi fun _ => ρ) (Measure.infinitePi fun _ : ℕ => ρ) := by
     rw [hE]
@@ -493,19 +495,21 @@ theorem infinitePi_preimage_comp_of_injective {ι κ : Type*} [Fintype κ] {X : 
   simpa only [Set.preimage_id, pi_singleton] using (tsum_measure_preimage_singleton
     (μ := Measure.pi fun a ↦ P (f a)) hS (f := id) fun x _ ↦ measurableSet_singleton x).symm
 
-/-- For independent variables `x 0, x 1, …` of law `ν` on `ℕ`, the probability that
-`x 0 + ⋯ + x (m - 1) + r = k` is the total mass of the words of length `m` with this sum, where a
-word `x` has mass `∏ i, ν {x i}`. -/
-theorem infinitePi_setOf_sum_range_add_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (m r k : ℕ) :
+/-- For independent variables `x 0, x 1, …` of law `ν` on a countable additive commutative monoid,
+the probability that `x 0 + ⋯ + x (m - 1) + r = k` is the total mass of the words `x` of length `m`
+with `(∑ i, x i) + r = k`, where a word `x` has mass `∏ i, ν {x i}`. -/
+theorem infinitePi_setOf_sum_range_add_eq {α : Type*} [AddCommMonoid α] [MeasurableSpace α]
+    [Countable α] [MeasurableSingletonClass α] (ν : Measure α) [IsProbabilityMeasure ν] (m : ℕ)
+    (r k : α) :
     infinitePi (fun _ : ℕ ↦ ν) {x | ∑ i ∈ Finset.range m, x i + r = k} =
-      ∑' x : {x : Fin m → ℕ // (∑ i, x i) + r = k}, ∏ i, ν {x.val i} := by
-  have hset : {x : ℕ → ℕ | ∑ i ∈ Finset.range m, x i + r = k} =
+      ∑' x : {x : Fin m → α // (∑ i, x i) + r = k}, ∏ i, ν {x.val i} := by
+  have hset : {x : ℕ → α | ∑ i ∈ Finset.range m, x i + r = k} =
       (fun x (i : Fin m) ↦ x i) ⁻¹' {x | (∑ i, x i) + r = k} := by
     simp only [Finset.sum_range, Set.preimage_ofPred_eq]
   rw [hset, infinitePi_preimage_comp_of_injective (fun _ : ℕ ↦ ν) Fin.val_injective
     (Set.to_countable _)]
   exact (Equiv.subtypeEquivRight fun _ ↦ Iff.of_eq Set.mem_ofPred_eq).tsum_eq
-    fun x : {x : Fin m → ℕ // (∑ i, x i) + r = k} ↦ ∏ i, ν {x.val i}
+    fun x : {x : Fin m → α // (∑ i, x i) + r = k} ↦ ∏ i, ν {x.val i}
 
 /-- For a sequence of independent letters of law `P`, the event that it starts with the word `w` and
 that the sequence of its remaining letters lies in `B` has probability the product of the masses of
@@ -523,11 +527,12 @@ theorem infinitePi_wordCylinder_inter_preimage_shift {α : Type*} [MeasurableSpa
   · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
       (μ := fun _ : ℕ ↦ P) fun h ↦ hP (h 0)]
 
-/-- For independent variables `x 0, x 1, …` of law `ν` on `ℕ`, the probability that the sequence
-starts with the word `w` and that `x 0 + ⋯ + x (w.length + m - 1) + r = k` is the product of the
-masses of the letters of `w` times the probability that `m` variables complete the sum of `w`. -/
-theorem infinitePi_wordCylinder_inter_setOf_sum_range_add_eq (ν : Measure ℕ) (w : List ℕ)
-    (m r k : ℕ) :
+/-- For independent variables `x 0, x 1, …` of law `ν` on an additive commutative monoid, the
+probability that the sequence starts with the word `w` and that
+`x 0 + ⋯ + x (w.length + m - 1) + r = k` is the product of the masses of the letters of `w` times
+the probability that `x 0 + ⋯ + x (m - 1) + (w.sum + r) = k`. -/
+theorem infinitePi_wordCylinder_inter_setOf_sum_range_add_eq {α : Type*} [AddCommMonoid α]
+    [MeasurableSpace α] (ν : Measure α) (w : List α) (m : ℕ) (r k : α) :
     infinitePi (fun _ : ℕ ↦ ν)
         (PiNat.wordCylinder w ∩ {x | ∑ i ∈ Finset.range (w.length + m), x i + r = k}) =
       (w.map fun a ↦ ν {a}).prod *
@@ -540,7 +545,6 @@ theorem infinitePi_wordCylinder_inter_setOf_sum_range_add_eq (ν : Measure ℕ) 
   have hsum : ∑ i ∈ Finset.range w.length, x i = w.sum := by
     rw [Finset.sum_range, ← Fin.sum_univ_getElem]
     exact Finset.sum_congr rfl fun i _ ↦ PiNat.mem_wordCylinder_iff.1 hx i i.isLt
-  rw [Finset.sum_range_add, hsum]
-  omega
+  rw [Finset.sum_range_add, hsum, add_comm w.sum, add_assoc]
 
 end MeasureTheory.Measure

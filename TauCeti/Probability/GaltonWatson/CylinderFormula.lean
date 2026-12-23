@@ -11,7 +11,7 @@ public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.ProductMeasure
 
-import TauCeti.Combinatorics.Tree.Plane.CylinderWeight
+import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Cylinder
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Topology.Instances.ENNReal
 
@@ -104,10 +104,7 @@ theorem mul_sizeConditionedLaw_truncate_eq (ν : Measure ℕ) [IsProbabilityMeas
   · have hn' : (((t.degreesDepthLT h).length + m : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hn
     rw [ENNReal.mul_inv (.inl hn') (.inl (ENNReal.natCast_ne_top _)), div_eq_mul_inv]
     -- The factor `n` of the right side cancels the one in the probability of the condition.
-    have hcancel (a : ℝ≥0∞) : ((t.degreesDepthLT h).length + m : ℕ) *
-        ((((t.degreesDepthLT h).length + m : ℕ) : ℝ≥0∞)⁻¹ * a) = a := by
-      rw [← mul_assoc, ENNReal.mul_inv_cancel hn' (ENNReal.natCast_ne_top _), one_mul]
-    exact (hcancel _).symm.trans (by ring)
+    exact (ENNReal.mul_inv_cancel_left hn' (ENNReal.natCast_ne_top _)).symm.trans (by ring)
 
 /-- The cylinder formula in divided form (Janson, Lemma 14.9). Let `t` be a plane tree of height at
 most `h`, with `ℓ` vertices of depth less than `h`. For `n > ℓ` the BGW tree conditioned to have
@@ -125,9 +122,9 @@ theorem sizeConditionedLaw_truncate_eq (ν : Measure ℕ) [IsProbabilityMeasure 
   have hm : ((m + 1 : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 m.succ_ne_zero
   have key := mul_sizeConditionedLaw_truncate_eq ν ht (m + 1)
   rw [add_assoc, Nat.add_sub_cancel_left]
-  rw [← ENNReal.mul_right_inj hm (ENNReal.natCast_ne_top _), key, mul_assoc _ (_ / _),
-    mul_left_comm ((m + 1 : ℕ) : ℝ≥0∞), ← mul_assoc ((m + 1 : ℕ) : ℝ≥0∞),
-    ENNReal.mul_div_cancel hm (ENNReal.natCast_ne_top _), mul_assoc]
+  rw [← mul_div_assoc, ← ENNReal.mul_div_right_comm,
+    ENNReal.eq_div_iff hm (ENNReal.natCast_ne_top _)]
+  exact key
 
 /-- Let `t` be a plane tree of height at most `h`. If, along sizes `n i → ∞`, the probability that
 the offspring numbers conditioned on adding up to `n i - 1` start with the degrees of the vertices

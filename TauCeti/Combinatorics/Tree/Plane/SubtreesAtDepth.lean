@@ -14,9 +14,10 @@ public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 Cutting a plane tree `s` at depth `h` separates it into the numbers of children of its vertices of
 depth less than `h` and the forest of its subtrees rooted at depth `h`. The numbers of children
 depend only on the truncation of `s` at height `h`, and the truncation puts no condition on the
-forest except its number of trees. So the plane trees with a given truncation `t` at height `h`
-correspond to the plane forests with as many trees as `t` has vertices at depth `h`. This turns a
-sum over the trees with a given truncation into a sum over forests.
+forest except its number of trees. The truncation forgets labels. So the unlabelled plane trees
+(`PlaneTree Unit`) with a given truncation `t` of height at most `h` correspond to the unlabelled
+plane forests with as many trees as `t` has vertices at depth `h`. This turns a sum over the
+unlabelled trees with a given truncation into a sum over forests.
 
 ## Main definitions
 
@@ -29,6 +30,10 @@ sum over the trees with a given truncation into a sum over forests.
 
 * `TauCeti.PlaneTree.length_degreesDepthLT`: `degreesDepthLT t h` has one entry for each vertex of
   the first `h` generations.
+* `TauCeti.PlaneTree.mem_degreesDepthLT_iff`: the entries of `degreesDepthLT t h` are the numbers of
+  children of the vertices of depth less than `h`.
+* `TauCeti.PlaneTree.map_some_subtreesAtDepth`: `subtreesAtDepth t h` lists the fringe subtrees
+  `t.fringe? u` at the vertices `u` of depth `h`, in depth-first order and with multiplicity.
 * `TauCeti.PlaneTree.mem_subtreesAtDepth_iff`: the subtrees at depth `h` are the fringe subtrees
   `t.fringe? u` at the addresses `u` of length `h`.
 * `TauCeti.PlaneTree.degrees_perm_degreesDepthLT_append`: the two parts together have the degrees
@@ -36,8 +41,8 @@ sum over the trees with a given truncation into a sum over forests.
 * `TauCeti.PlaneTree.sum_degreesDepthLT_add_one`: the vertices of depth less than `h` have in total
   one child fewer than there are vertices of depth at most `h`.
 * `TauCeti.PlaneTree.bijOn_subtreesAtDepth`: for `t` of height at most `h`, taking the subtrees at
-  depth `h` is a bijection from the plane trees with truncation `t` at height `h` to the plane
-  forests of `t.generationSize h` trees.
+  depth `h` is a bijection from the unlabelled plane trees with truncation `t` at height `h` to the
+  unlabelled plane forests of `t.generationSize h` trees.
 
 ## References
 
@@ -74,6 +79,12 @@ theorem length_degreesDepthLT (t : PlaneTree α) (h : ℕ) :
     (t.degreesDepthLT h).length = ∑ k ∈ Finset.range h, t.generationSize k := by
   rw [degreesDepthLT_def, List.length_map, ← List.countP_eq_length_filter,
     sum_range_generationSize_eq_countP]
+
+/-- The entries of `degreesDepthLT` are the numbers of children of the vertices of depth less than
+`h`. -/
+theorem mem_degreesDepthLT_iff {t : PlaneTree α} {h k : ℕ} :
+    k ∈ t.degreesDepthLT h ↔ ∃ u ∈ t.vertices, u.length < h ∧ t.degreeAt u = k := by
+  simp [degreesDepthLT_def, and_assoc]
 
 /-- The vertices of `node a ts` of depth less than `h + 1` are the root and the vertices of depth
 less than `h` of its children. -/
@@ -138,24 +149,44 @@ def subtreesAtDepth : PlaneTree α → ℕ → PlaneForest α
     (leaf a).subtreesAtDepth (h + 1) = [] := by
   simp [leaf_def]
 
+/-- The entries of `t.subtreesAtDepth h` are the values of `t.fringe?` along the vertices of depth
+`h`, in depth-first order. -/
+theorem map_some_subtreesAtDepth (t : PlaneTree α) (h : ℕ) :
+    (t.subtreesAtDepth h).map some = (t.vertices.filter fun u ↦ u.length = h).map t.fringe? := by
+  induction h generalizing t with
+  | zero =>
+    -- The only address of length `0` is the root.
+    obtain ⟨a, ts⟩ := t
+    rw [vertices_node, List.filter_cons_of_pos (by simp), List.filter_eq_nil_iff.2]
+    · simp
+    · intro u hu
+      obtain ⟨j, t, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
+      simp
+  | succ h ih =>
+    obtain ⟨a, ts⟩ := t
+    -- Generalize over the trees `ps` preceding `ts`, which shift the numbering of `ts`.
+    suffices H : ∀ ps : PlaneForest α,
+        ((PlaneForest.verticesFrom ts (ps.length + 1)).filter fun u ↦ u.length = h + 1).map
+          (node a (ps ++ ts)).fringe? = (ts.flatMap fun t ↦ t.subtreesAtDepth h).map some by
+      simpa using (H []).symm
+    induction ts with
+    | nil => simp
+    | cons t ts iht =>
+      intro ps
+      have := iht (ps ++ [t])
+      simp only [List.length_append, List.length_singleton, List.append_assoc,
+        List.singleton_append] at this
+      rw [PlaneForest.verticesFrom_cons, List.filter_append, List.map_append, this,
+        List.flatMap_cons, List.map_append, ih, List.filter_map, List.map_map]
+      simp [Function.comp_def]
+
 /-- The subtrees at depth `h` are the fringe subtrees rooted at the addresses of length `h`. -/
 theorem mem_subtreesAtDepth_iff {t s : PlaneTree α} {h : ℕ} :
     s ∈ t.subtreesAtDepth h ↔ ∃ u : List ℕ, u.length = h ∧ t.fringe? u = some s := by
-  induction h generalizing t with
-  | zero => simp [eq_comm]
-  | succ h ih =>
-    obtain ⟨a, ts⟩ := t
-    simp only [subtreesAtDepth_node_succ, List.mem_flatMap, ih]
-    constructor
-    · rintro ⟨t, ht, u, hu, hs⟩
-      obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 ht
-      exact ⟨(j + 1) :: u, by simp [hu], by simp [hj, hs]⟩
-    · rintro ⟨_ | ⟨_ | j, u⟩, hu, hs⟩
-      · simp at hu
-      · simp at hs
-      · rw [fringe?_node_succ_cons, Option.bind_eq_some_iff] at hs
-        obtain ⟨t, ht, hs⟩ := hs
-        exact ⟨t, List.mem_of_getElem? ht, u, by simpa using hu, hs⟩
+  rw [← List.mem_map_of_injective (Option.some_injective _), map_some_subtreesAtDepth]
+  simp only [List.mem_map, List.mem_filter, decide_eq_true_eq]
+  exact ⟨fun ⟨u, hu, hs⟩ ↦ ⟨u, hu.2, hs⟩,
+    fun ⟨u, hu, hs⟩ ↦ ⟨u, ⟨mem_vertices_of_fringe?_eq_some hs, hu⟩, hs⟩⟩
 
 /-- There is one subtree at depth `h` for each vertex of depth `h`. -/
 @[simp] theorem length_subtreesAtDepth (t : PlaneTree α) (h : ℕ) :
@@ -200,7 +231,8 @@ theorem sum_degreesDepthLT_add_one (t : PlaneTree α) (h : ℕ) :
   rw [length_subtreesAtDepth] at h₂
   omega
 
-/-- A plane tree is determined by its truncation at height `h` and its subtrees at depth `h`. -/
+/-- An unlabelled plane tree is determined by its truncation at height `h` and its subtrees at depth
+`h`. -/
 theorem eq_of_truncate_eq_of_subtreesAtDepth_eq {s s' : PlaneTree Unit} {h : ℕ}
     (ht : s.toLocallyFinite.truncate h = s'.toLocallyFinite.truncate h)
     (hf : s.subtreesAtDepth h = s'.subtreesAtDepth h) : s = s' := by
@@ -226,9 +258,9 @@ theorem eq_of_truncate_eq_of_subtreesAtDepth_eq {s s' : PlaneTree Unit} {h : ℕ
         obtain ⟨h₁, h₂⟩ := List.append_inj (by simpa using hf) hlen
         rw [ih ht.1 h₁, iht ts' ht.2 h₂]
 
-/-- For a plane tree `t` of height at most `h`, every plane forest with as many trees as `t` has
-vertices at depth `h` is the forest of subtrees at depth `h` of a plane tree with truncation `t` at
-height `h`. -/
+/-- For an unlabelled plane tree `t` of height at most `h`, every unlabelled plane forest with as
+many trees as `t` has vertices at depth `h` is the forest of subtrees at depth `h` of an unlabelled
+plane tree with truncation `t` at height `h`. -/
 theorem exists_truncate_eq_and_subtreesAtDepth_eq {t : PlaneTree Unit} {h : ℕ} (ht : t.height ≤ h)
     {f : PlaneForest Unit} (hf : f.length = t.generationSize h) :
     ∃ s : PlaneTree Unit, s.toLocallyFinite.truncate h = t ∧ s.subtreesAtDepth h = f := by
@@ -258,9 +290,10 @@ theorem exists_truncate_eq_and_subtreesAtDepth_eq {t : PlaneTree Unit} {h : ℕ}
         (by rw [List.length_drop]; omega)
       exact ⟨s :: ss, by simp [hs, hss], by simp [hsf, hssf]⟩
 
-/-- For a plane tree `t` of height at most `h`, taking the subtrees at depth `h` is a bijection
-from the plane trees whose truncation at height `h` is `t` to the plane forests with as many trees
-as `t` has vertices at depth `h`. For `t` of height larger than `h` the first set is empty. -/
+/-- For an unlabelled plane tree `t` of height at most `h`, taking the subtrees at depth `h` is a
+bijection from the unlabelled plane trees whose truncation at height `h` is `t` to the unlabelled
+plane forests with as many trees as `t` has vertices at depth `h`. For `t` of height larger than `h`
+the first set is empty. -/
 theorem bijOn_subtreesAtDepth {t : PlaneTree Unit} {h : ℕ} (ht : t.height ≤ h) :
     Set.BijOn (fun s : PlaneTree Unit ↦ s.subtreesAtDepth h)
       {s | s.toLocallyFinite.truncate h = t} {f | f.length = t.generationSize h} := by
