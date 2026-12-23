@@ -7,12 +7,14 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.ExteriorSystem
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import Mathlib.Analysis.Complex.TaylorSeries
+public import Mathlib.Analysis.Analytic.OfScalars
 
 /-!
 # Actual exterior-power systems for graded covariant jets
 
-This module connects the exterior algebra to actual changing-weight Serre jets, first-order ODE
-uniqueness, graded slash laws, and normally convergent cusp expansions.
+This module connects the exterior algebra to actual changing-weight Serre jets, the graded slash
+law of a fundamental jet matrix, and normally convergent cusp expansions of exterior minors.
 -/
 
 public noncomputable section
@@ -22,172 +24,6 @@ open UpperHalfPlane Real Complex
 open scoped BigOperators Manifold
 
 namespace TauCeti
-
-/-- A function-valued first-order system, stated pointwise so it can be used both for the ordinary
-complex derivative and for the weight-indexed covariant derivative. -/
-public structure IsFirstOrderSystem {X : Type*} [CommRing R] (D : (X → R) → X → R)
-    (A : X → Matrix (Fin s) (Fin s) R) (v : Fin s → X → R) : Prop where
-  equation : ∀ x i, D (v i) x = ∑ j, A x i j * v j x
-
-/-- The coordinate minors of `r` solution columns. -/
-public def solutionMinor [CommRing R] (v : Fin s → Fin r → X → R)
-    (I : ExteriorIndex s r) (x : X) : R :=
-  (of fun i j ↦ v (I.orderEmb i) j x).det
-
-/-- The same solution minor as an element of the pointwise function ring.  This formulation lets a
-ring derivation act on the determinant without introducing an unjustified pointwise derivative. -/
-public def solutionMinorFunction [CommRing R] (v : Fin s → Fin r → X → R)
-    (I : ExteriorIndex s r) : X → R :=
-  (of fun i j ↦ v (I.orderEmb i) j).det
-
-/-- Evaluating a solution-minor function agrees with taking the corresponding pointwise minor. -/
-@[simp]
-public theorem solutionMinorFunction_apply [CommRing R] (v : Fin s → Fin r → X → R)
-    (I : ExteriorIndex s r) (x : X) :
-    solutionMinorFunction v I x = solutionMinor v I x := by
-  rw [solutionMinorFunction, solutionMinor]
-  change (Pi.evalRingHom (fun _ : X ↦ R) x)
-      (of fun i j ↦ v (I.orderEmb i) j).det = _
-  rw [RingHom.map_det]
-  congr 1
-
-/-- A first-order system over a differential function ring. -/
-public structure IsDerivationSystem [CommRing R] (D : Derivation ℤ (X → R) (X → R))
-    (A : Matrix (Fin s) (Fin s) (X → R)) (v : Fin s → X → R) : Prop where
-  equation : ∀ i, D (v i) = ∑ l, A i l * v l
-
-/-- Before sorting replacement rows, Leibniz's determinant rule already gives the exact derivative
-of every actual solution minor as a sum of one-column replacements. -/
-public theorem derivation_solutionMinorFunction [CommRing R]
-    (D : Derivation ℤ (X → R) (X → R)) (A : Matrix (Fin s) (Fin s) (X → R))
-    (v : Fin s → Fin r → X → R) (hv : ∀ q, IsDerivationSystem D A (fun i ↦ v i q))
-    (I : ExteriorIndex s r) :
-    D (solutionMinorFunction v I) =
-      ∑ q, ((of fun i j ↦ v (I.orderEmb i) j).updateCol q
-        (fun i ↦ ∑ l, A (I.orderEmb i) l * v l q)).det := by
-  unfold solutionMinorFunction
-  calc
-    D (of fun i j ↦ v (I.orderEmb i) j).det =
-        ∑ q, ((of fun i j ↦ v (I.orderEmb i) j).updateCol q
-          (fun i ↦ D (v (I.orderEmb i) q))).det :=
-      Derivation.det D _
-    _ = _ := by
-      apply sum_congr rfl
-      intro q _
-      congr 2
-      funext i
-      exact (hv q).equation (I.orderEmb i)
-
-/-- The same derivative formula in row orientation, with the ambient jet sum explicit.
-This is the precise bridge from actual solution columns to signed subset replacements. -/
-public theorem derivation_solutionMinorFunction_rows [CommRing R]
-    (D : Derivation ℤ (X → R) (X → R)) (A : Matrix (Fin s) (Fin s) (X → R))
-    (v : Fin s → Fin r → X → R) (hv : ∀ q, IsDerivationSystem D A (fun i ↦ v i q))
-    (I : ExteriorIndex s r) :
-    D (solutionMinorFunction v I) =
-      ∑ p : Fin r, ((of fun i q ↦ v (I.orderEmb i) q).updateRow p
-        (fun q ↦ ∑ l : Fin s, A (I.orderEmb p) l * v l q)).det := by
-  unfold solutionMinorFunction
-  calc
-    D (of fun i q ↦ v (I.orderEmb i) q).det =
-        ∑ p : Fin r, ((of fun i q ↦ v (I.orderEmb i) q).updateRow p
-          (fun q ↦ D (v (I.orderEmb p) q))).det :=
-      Derivation.det_updateRow D _
-    _ = _ := by
-      apply sum_congr rfl
-      intro p _
-      congr 2
-      funext q
-      exact (hv q).equation (I.orderEmb p)
-
-/-- Fully expand the row derivative into one determinant for each replaced ambient jet index. -/
-public theorem derivation_solutionMinorFunction_rows_expanded [CommRing R]
-    (D : Derivation ℤ (X → R) (X → R)) (A : Matrix (Fin s) (Fin s) (X → R))
-    (v : Fin s → Fin r → X → R) (hv : ∀ q, IsDerivationSystem D A (fun i ↦ v i q))
-    (I : ExteriorIndex s r) :
-    D (solutionMinorFunction v I) =
-      ∑ p : Fin r, ∑ l : Fin s, A (I.orderEmb p) l *
-        ((of fun i q ↦ v (I.orderEmb i) q).updateRow p (fun q ↦ v l q)).det := by
-  calc
-    D (solutionMinorFunction v I) =
-        ∑ p : Fin r, ((of fun i q ↦ v (I.orderEmb i) q).updateRow p
-          (fun q ↦ ∑ l : Fin s, A (I.orderEmb p) l * v l q)).det :=
-      derivation_solutionMinorFunction_rows D A v hv I
-    _ = _ := by
-      apply sum_congr rfl
-      intro p _
-      exact det_updateRow_fintype_sum_smul
-        (of fun i q ↦ v (I.orderEmb i) q) p (fun l ↦ A (I.orderEmb p) l) (fun l q ↦ v l q)
-
-/-- A replacement by an index already present in another row has zero determinant. -/
-public theorem solutionMinor_updateRow_repeated [CommRing R]
-    (v : Fin s → Fin r → X → R) (I : ExteriorIndex s r) (p : Fin r) (l : Fin s)
-    (hl : l ∈ erase I.val (I.orderEmb p)) :
-    ((of fun i q ↦ v (I.orderEmb i) q).updateRow p (fun q ↦ v l q)).det = 0 := by
-  have hlI : l ∈ I.val := mem_of_mem_erase hl
-  have hlrange : l ∈ Set.range I.orderEmb := by
-    rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
-    exact hlI
-  obtain ⟨p', hp'⟩ := hlrange
-  have hne : p' ≠ p := by
-    intro _h
-    subst p'
-    exact (Finset.notMem_erase (I.orderEmb p) I.val) (hp' ▸ hl)
-  apply Matrix.det_zero_of_row_eq hne
-  funext q
-  simp [Matrix.updateRow_ne hne, hp']
-
-/-- Every actual solution minor satisfies the full alternating replacement equation.  Repeated
-indices are displayed as zero terms; every other term is the canonically sorted replacement
-minor with the explicit position sign. -/
-public theorem derivation_solutionMinorFunction_replacements [CommRing R]
-    (D : Derivation ℤ (X → R) (X → R))
-    (A : Matrix (Fin s) (Fin s) (X → R))
-    (v : Fin s → Fin (n + 1) → X → R)
-    (hv : ∀ q, IsDerivationSystem D A (fun i ↦ v i q))
-    (I : ExteriorIndex s (n + 1)) :
-    D (solutionMinorFunction v I) =
-      ∑ p : Fin (n + 1), ∑ l : Fin s,
-        if hl : l ∈ erase I.val (I.orderEmb p) then 0 else
-          A (I.orderEmb p) l *
-            (exteriorReplacementSign I.val (I.orderEmb p) l : X → R) *
-              solutionMinorFunction v
-                (exteriorReplacementIndex I (I.orderEmb p) l (I.orderEmb_mem p) hl) := by
-  rw [derivation_solutionMinorFunction_rows_expanded D A v hv I]
-  apply sum_congr rfl
-  intro p _
-  apply sum_congr rfl
-  intro l _
-  by_cases hl : l ∈ erase I.val (I.orderEmb p)
-  · rw [dite_eq_left hl, solutionMinor_updateRow_repeated v I p l hl]
-    simp
-  · rw [dite_eq_right hl, solutionMinor_updateRow_eq_replacementSign v I p l hl]
-    unfold solutionMinorFunction
-    ring
-
-/-- The actual solution minors form a solution of the induced exterior-power first-order
-system.  Both sides use canonical subset coordinates, so no auxiliary enumeration is hidden. -/
-public theorem derivation_solutionMinorFunction_exteriorSystem [CommRing R]
-    (D : Derivation ℤ (X → R) (X → R))
-    (A : Matrix (Fin s) (Fin s) (X → R))
-    (v : Fin s → Fin (n + 1) → X → R)
-    (hv : ∀ q, IsDerivationSystem D A (fun i ↦ v i q))
-    (I : ExteriorIndex s (n + 1)) :
-    D (solutionMinorFunction v I) =
-      ∑ J, exteriorSystemMatrix A I J * solutionMinorFunction v J := by
-  rw [derivation_solutionMinorFunction_replacements D A v hv I]
-  rw [exteriorSystemMatrix_mul]
-  rw [← sum_orderEmb I]
-  apply sum_congr rfl
-  intro p _
-  apply sum_congr rfl
-  intro l _
-  have hj := I.orderEmb_mem p
-  rw [dite_eq_left hj]
-  by_cases hl : l ∈ erase I.val (I.orderEmb p)
-  · simp [hl]
-  · rw [dite_eq_right hl, dite_eq_right hl]
-    ring
 
 /-! ### Actual changing-weight Serre jets -/
 
@@ -474,13 +310,6 @@ public theorem actualSerreJetMinor_exteriorCovariantSystem
   rw [normalizedDerivMDiff_eq_serreDerivativeMDiff] at hD
   linear_combination hD
 
-/-- Exact graded slash law for an unequal-weight tuple.  This intentionally does not package the
-tuple as a fixed-weight vector-valued modular form. -/
-public structure GradedSlashLaw {G X : Type*} [Field R] [Fintype ι] (weight : ι → ℤ)
-    (factor : G → X → R) (act : G → X → X) (rho : G → Matrix ι ι R)
-    (f : ι → X → R) : Prop where
-  law : ∀ g x i, f i (act g x) = factor g x ^ weight i * ∑ j, rho g i j * f j x
-
 universe u_1 u_2 u_3 u_4
 
 /-- Evaluate a matrix whose entries are functions at one point. -/
@@ -570,67 +399,128 @@ public def normallyConvergentMatrixCutoff
     (N : ℕ) (q : ℂ) : Matrix (Fin s) (Fin t) ℂ :=
   fun i j ↦ (hF i j).cutoff N q
 
-/-- The polynomial whose evaluation is one finite cutoff of a normally convergent expansion. -/
-public def NormallyConvergentExpansion.polynomialCutoff {f : ℂ → ℂ}
-    (h : NormallyConvergentExpansion f) (N : ℕ) : Polynomial ℂ :=
-  ∑ n ∈ range N, Polynomial.C (h.coeff n) * Polynomial.X ^ n
+/-- The power series of a normally convergent expansion, as a formal multilinear series. -/
+public def NormallyConvergentExpansion.series {f : ℂ → ℂ} (h : NormallyConvergentExpansion f) :
+    FormalMultilinearSeries ℂ ℂ ℂ :=
+  FormalMultilinearSeries.ofScalars ℂ h.coeff
 
-/-- Evaluating the polynomial cutoff gives the corresponding finite power-series sum. -/
-@[simp]
-public theorem NormallyConvergentExpansion.eval_polynomialCutoff {f : ℂ → ℂ}
-    (h : NormallyConvergentExpansion f) (N : ℕ) (q : ℂ) :
-    (h.polynomialCutoff N).eval q = h.cutoff N q := by
-  simp [Polynomial.eval_finsetSum, NormallyConvergentExpansion.polynomialCutoff,
-    NormallyConvergentExpansion.cutoff]
+/-- A normally convergent expansion is a power-series expansion of `f` at `0` on its disc. -/
+public theorem NormallyConvergentExpansion.hasFPowerSeriesOnBall {f : ℂ → ℂ}
+    (h : NormallyConvergentExpansion f) :
+    HasFPowerSeriesOnBall f h.series 0 (ENNReal.ofReal h.radius) := by
+  have hrad : ENNReal.ofReal h.radius ≤ h.series.radius := by
+    refine ENNReal.le_of_forall_nnreal_lt fun ρ hρ ↦ ?_
+    have hρ' : (ρ : ℝ) < h.radius := by
+      rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff h.radius_pos] at hρ
+    refine h.series.le_radius_of_tendsto (l := 0) ?_
+    have hzero := (h.hasSum (ρ : ℂ) (by simpa using hρ')).summable.tendsto_atTop_zero.norm
+    simpa [NormallyConvergentExpansion.series, FormalMultilinearSeries.ofScalars_norm,
+      norm_mul, norm_pow] using hzero
+  refine ⟨hrad, by simpa using h.radius_pos, fun {y} hy ↦ ?_⟩
+  have hy' : ‖y‖ < h.radius := by
+    simpa [edist_dist, ENNReal.ofReal_lt_ofReal_iff h.radius_pos] using hy
+  simpa [NormallyConvergentExpansion.series, FormalMultilinearSeries.ofScalars_apply_eq,
+    smul_eq_mul, mul_comm] using h.hasSum y hy'
 
-/-- Entrywise polynomial cutoffs, before evaluating the cusp parameter. -/
-public def normallyConvergentMatrixPolynomialCutoff
+/-- A function with a normally convergent expansion is holomorphic on its disc. -/
+public theorem NormallyConvergentExpansion.differentiableOn {f : ℂ → ℂ}
+    (h : NormallyConvergentExpansion f) : DifferentiableOn ℂ f (Metric.ball 0 h.radius) := by
+  refine h.hasFPowerSeriesOnBall.analyticOnNhd.differentiableOn.mono fun y hy ↦ ?_
+  simpa [edist_dist, ENNReal.ofReal_lt_ofReal_iff h.radius_pos] using hy
+
+/-- The coefficients of a normally convergent expansion are determined by the function: any two
+expansions of `f` have the same coefficients, whatever their radii. -/
+public theorem NormallyConvergentExpansion.coeff_eq {f : ℂ → ℂ}
+    (h h' : NormallyConvergentExpansion f) : h.coeff = h'.coeff :=
+  FormalMultilinearSeries.ofScalars_series_injective ℂ ℂ
+    (h.hasFPowerSeriesOnBall.hasFPowerSeriesAt.eq_formalMultilinearSeries
+      h'.hasFPowerSeriesOnBall.hasFPowerSeriesAt)
+
+/-- A function holomorphic on a disc about `0` has a normally convergent expansion on that disc,
+given by its Taylor coefficients. -/
+@[expose] public def NormallyConvergentExpansion.ofDifferentiableOn {f : ℂ → ℂ} {ρ : ℝ}
+    (hf : DifferentiableOn ℂ f (Metric.ball 0 ρ)) (hρ : 0 < ρ) :
+    NormallyConvergentExpansion f where
+  coeff n := (n.factorial : ℂ)⁻¹ * iteratedDeriv n f 0
+  radius := ρ
+  radius_pos := hρ
+  hasSum q hq := by
+    have hsum := Complex.hasSum_taylorSeries_on_ball hf (z := q) (by simpa using hq)
+    convert hsum using 2 with n
+    simp only [sub_zero, smul_eq_mul]
+    ring
+
+/-- A common positive radius for the entrywise expansions of a finite matrix. -/
+public def normallyConvergentMatrixRadius
+    {F : Matrix (Fin s) (Fin t) (ℂ → ℂ)} (hF : ∀ i j, NormallyConvergentExpansion (F i j)) :
+    ℝ :=
+  Finset.univ.fold min 1 fun p : Fin s × Fin t ↦ (hF p.1 p.2).radius
+
+/-- The common radius is positive. -/
+public theorem normallyConvergentMatrixRadius_pos
+    {F : Matrix (Fin s) (Fin t) (ℂ → ℂ)} (hF : ∀ i j, NormallyConvergentExpansion (F i j)) :
+    0 < normallyConvergentMatrixRadius hF := by
+  rw [normallyConvergentMatrixRadius, Finset.lt_fold_min]
+  exact ⟨one_pos, fun p _ ↦ (hF p.1 p.2).radius_pos⟩
+
+/-- The common radius is at most the radius of every entry. -/
+public theorem normallyConvergentMatrixRadius_le
+    {F : Matrix (Fin s) (Fin t) (ℂ → ℂ)} (hF : ∀ i j, NormallyConvergentExpansion (F i j))
+    (i : Fin s) (j : Fin t) :
+    normallyConvergentMatrixRadius hF ≤ (hF i j).radius := by
+  rw [normallyConvergentMatrixRadius, Finset.fold_min_le]
+  exact Or.inr ⟨(i, j), Finset.mem_univ _, le_rfl⟩
+
+/-- Functions holomorphic on a fixed set form a subring of all functions. -/
+private def differentiableOnSubring (U : Set ℂ) : Subring (ℂ → ℂ) where
+  carrier := {g | DifferentiableOn ℂ g U}
+  zero_mem' := differentiableOn_const 0
+  one_mem' := differentiableOn_const 1
+  add_mem' hf hg := hf.add hg
+  neg_mem' hf := hf.neg
+  mul_mem' hf hg := hf.mul hg
+
+/-- Exterior minors of a matrix of holomorphic functions are holomorphic. -/
+public theorem differentiableOn_exteriorMinor_matrixFunctionEval
+    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ)) (U : Set ℂ)
+    (hF : ∀ i j, DifferentiableOn ℂ (F i j) U) (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
+    DifferentiableOn ℂ (fun q ↦ exteriorMinor (matrixFunctionEval F q) I J) U := by
+  let G : Matrix (Fin r) (Fin r) (differentiableOnSubring U) :=
+    fun i j ↦ ⟨F (I.orderEmb i) (J.orderEmb j), hF _ _⟩
+  have hG : (fun q ↦ exteriorMinor (matrixFunctionEval F q) I J) =
+      ((G.det : differentiableOnSubring U) : ℂ → ℂ) := by
+    funext q
+    change _ = ((Pi.evalRingHom (fun _ : ℂ ↦ ℂ) q).comp
+      (differentiableOnSubring U).subtype) G.det
+    rw [RingHom.map_det]
+    rfl
+  rw [hG]
+  exact G.det.property
+
+/-- The genuine normally convergent expansion of an exterior minor on the common disc of the
+entrywise expansions.  Its coefficients do not depend on any truncation, and by
+`NormallyConvergentExpansion.coeff_eq` they are the unique expansion coefficients of the minor. -/
+@[expose] public def exteriorMinorExpansion
     (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
     (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (N : ℕ) : Matrix (Fin s) (Fin t) (Polynomial ℂ) :=
-  fun i j ↦ (hF i j).polynomialCutoff N
+    (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
+    NormallyConvergentExpansion (fun q ↦ exteriorMinor (matrixFunctionEval F q) I J) :=
+  .ofDifferentiableOn
+    (differentiableOn_exteriorMinor_matrixFunctionEval F _
+      (fun i j ↦ (hF i j).differentiableOn.mono
+        (Metric.ball_subset_ball (normallyConvergentMatrixRadius_le hF i j))) I J)
+    (normallyConvergentMatrixRadius_pos hF)
 
-/-- The actual polynomial exterior minor of an entrywise finite cutoff. -/
-public def exteriorMinorPolynomialCutoff
+/-- The expansion of the minor is valid on the whole common disc. -/
+public theorem exteriorMinorExpansion_radius
     (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
     (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (N : ℕ) (I : ExteriorIndex s r) (J : ExteriorIndex t r) : Polynomial ℂ :=
-  exteriorMinor (normallyConvergentMatrixPolynomialCutoff F hF N) I J
+    (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
+    (exteriorMinorExpansion F hF I J).radius = normallyConvergentMatrixRadius hF := rfl
 
-/-- Explicit coefficient of a finite exterior-minor expansion. -/
-public def exteriorMinorCutoffCoefficient
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (N n : ℕ) (I : ExteriorIndex s r) (J : ExteriorIndex t r) : ℂ :=
-  (exteriorMinorPolynomialCutoff F hF N I J).coeff n
-
-/-- Evaluating the polynomial exterior minor gives exactly the exterior minor of the evaluated
-entrywise cutoff. -/
-public theorem eval_exteriorMinorPolynomialCutoff
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (N : ℕ) (q : ℂ) (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
-    (exteriorMinorPolynomialCutoff F hF N I J).eval q =
-      exteriorMinor (normallyConvergentMatrixCutoff F hF N q) I J := by
-  unfold exteriorMinorPolynomialCutoff exteriorMinor
-  rw [← Polynomial.coe_evalRingHom, RingHom.map_det]
-  congr 1
-  ext i j
-  simp [normallyConvergentMatrixPolynomialCutoff, normallyConvergentMatrixCutoff]
-
-/-- Every finite exterior minor is the displayed finite sum of its explicit coefficients. -/
-public theorem exteriorMinor_normallyConvergentMatrixCutoff_eq_sum_coeff
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (N : ℕ) (q : ℂ) (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
-    exteriorMinor (normallyConvergentMatrixCutoff F hF N q) I J =
-      ∑ n ∈ range ((exteriorMinorPolynomialCutoff F hF N I J).natDegree + 1),
-        exteriorMinorCutoffCoefficient F hF N n I J * q ^ n := by
-  rw [← eval_exteriorMinorPolynomialCutoff]
-  exact Polynomial.eval_eq_sum_range q
-
-/-- Taking an exterior minor commutes with the limit of actual normally convergent entrywise
-cutoffs.  Thus determinants of finite cusp truncations converge to the genuine solution minor. -/
+/-- Determinants of entrywise finite truncations converge pointwise to the exterior minor
+throughout the common disc.  The genuine expansion of the minor itself, with coefficients
+independent of any truncation, is `exteriorMinorExpansion`. -/
 public theorem tendsto_exteriorMinor_normallyConvergentMatrixCutoff
     (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
     (hF : ∀ i j, NormallyConvergentExpansion (F i j))
@@ -649,22 +539,6 @@ public theorem tendsto_exteriorMinor_normallyConvergentMatrixCutoff
   exact tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦
     (hF (I.orderEmb i) (J.orderEmb j)).tendsto_cutoff q
       (hq (I.orderEmb i) (J.orderEmb j))
-
-/-- The explicit finite coefficient expansions converge to the genuine exterior minor throughout
-the common certified disc. -/
-public theorem tendsto_exteriorMinorCutoffCoefficient_sum
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (q : ℂ) (hq : ∀ i j, ‖q‖ < (hF i j).radius)
-    (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
-    Filter.Tendsto
-      (fun N ↦
-        ∑ n ∈ range ((exteriorMinorPolynomialCutoff F hF N I J).natDegree + 1),
-          exteriorMinorCutoffCoefficient F hF N n I J * q ^ n)
-      Filter.atTop
-      (nhds (exteriorMinor (matrixFunctionEval F q) I J)) := by
-  simpa only [← exteriorMinor_normallyConvergentMatrixCutoff_eq_sum_coeff] using
-    tendsto_exteriorMinor_normallyConvergentMatrixCutoff F hF q hq I J
 
 end TauCeti
 

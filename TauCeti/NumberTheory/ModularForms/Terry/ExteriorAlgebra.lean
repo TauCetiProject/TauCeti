@@ -14,6 +14,8 @@ public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.LinearAlgebra.Matrix.Transvection
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.Algebra.MvPolynomial.Basic
 public import TauCeti.Analysis.ODE.Complex.LinearSystem
 
 /-!
@@ -742,8 +744,8 @@ public theorem exteriorMatrix_transpose [CommRing R]
       (M.submatrix J.orderEmb I.orderEmb).transpose by rfl]
   rw [Matrix.det_transpose]
 
-/-- The determinant of the `r`th exterior matrix has the standard binomial exponent. -/
-public theorem det_exteriorMatrix [Field R] (M : Matrix (Fin s) (Fin s) R) (hr : 0 < r) :
+private theorem det_exteriorMatrix_of_field [Field R] (M : Matrix (Fin s) (Fin s) R)
+    (hr : 0 < r) :
     (exteriorMatrix r M).det = M.det ^ Nat.choose (s - 1) (r - 1) := by
   apply Matrix.diagonal_transvection_induction
     (fun A ↦ (exteriorMatrix r A).det = A.det ^ Nat.choose (s - 1) (r - 1)) M
@@ -757,6 +759,35 @@ public theorem det_exteriorMatrix [Field R] (M : Matrix (Fin s) (Fin s) R) (hr :
     rw [T.det, one_pow]
   · intro A B hA hB
     rw [exteriorMatrix_mul, Matrix.det_mul, hA, hB, Matrix.det_mul, mul_pow]
+
+private theorem exteriorMatrix_map [CommRing R] [CommRing S] (f : R →+* S)
+    (M : Matrix (Fin s) (Fin t) R) :
+    exteriorMatrix r (M.map f) = (exteriorMatrix r M).map f := by
+  ext I J
+  change ((M.map f).submatrix I.orderEmb J.orderEmb).det =
+    f (M.submatrix I.orderEmb J.orderEmb).det
+  rw [RingHom.map_det]
+  rfl
+
+/-- The Sylvester–Franke identity: the determinant of the `r`th exterior matrix has the standard
+binomial exponent, over every commutative ring.  The identity is proved for the generic integer
+matrix inside its fraction field and then specialized along ring homomorphisms. -/
+public theorem det_exteriorMatrix [CommRing R] (M : Matrix (Fin s) (Fin s) R) (hr : 0 < r) :
+    (exteriorMatrix r M).det = M.det ^ Nat.choose (s - 1) (r - 1) := by
+  let P := MvPolynomial (Fin s × Fin s) ℤ
+  let K := FractionRing P
+  let X : Matrix (Fin s) (Fin s) P := Matrix.of fun i j ↦ MvPolynomial.X (i, j)
+  have hX : (exteriorMatrix r X).det = X.det ^ Nat.choose (s - 1) (r - 1) := by
+    apply IsFractionRing.injective P K
+    rw [map_pow, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
+      RingHom.mapMatrix_apply, ← exteriorMatrix_map]
+    exact det_exteriorMatrix_of_field _ hr
+  let φ : P →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) fun p ↦ M p.1 p.2
+  have hM : X.map φ = M := by
+    ext i j
+    exact MvPolynomial.eval₂_X (Int.castRingHom R) (fun p ↦ M p.1 p.2) (i, j)
+  rw [← hM, exteriorMatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det, ← RingHom.map_det, hX, map_pow]
 
 /-- Taking exterior minors is a monoid homomorphism on square matrices. -/
 @[expose] public def exteriorMatrixMonoidHom [CommRing R] (r s : ℕ) :
@@ -772,7 +803,7 @@ public theorem isUnit_exteriorMatrix [CommRing R] {M : Matrix (Fin s) (Fin s) R}
 
 /-- An independently supplied invertible fundamental matrix remains invertible on exterior powers,
 and its determinant has the expected exponent. -/
-public theorem exteriorFundamentalMatrix [Field R] (M : Matrix (Fin s) (Fin s) R)
+public theorem exteriorFundamentalMatrix [CommRing R] (M : Matrix (Fin s) (Fin s) R)
     (hM : IsUnit M) (hr : 0 < r) :
     IsUnit (exteriorMatrix r M) ∧
       (exteriorMatrix r M).det = M.det ^ Nat.choose (s - 1) (r - 1) :=

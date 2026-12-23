@@ -363,18 +363,22 @@ public theorem charpoly_exteriorSystemMatrix_of_isUpperTriangular [CommRing R]
 
 /-- Transfer the complete exterior spectrum through an ambient intertwiner to an
 upper-triangular indicial presentation.  The triangular matrix need not be diagonal: repeated
-diagonal entries and nilpotent blocks are retained. -/
-public theorem charpoly_exteriorSystemMatrix_of_intertwines_upperTriangular [Field R]
+diagonal entries and nilpotent blocks are retained.  The coefficients form an arbitrary commutative
+ring, such as a ring of holomorphic functions: the exterior system matrix is conjugated by the unit
+`exteriorMatrix r P`. -/
+public theorem charpoly_exteriorSystemMatrix_of_intertwines_upperTriangular [CommRing R]
     (A T P : Matrix (Fin s) (Fin s) R) (hP : IsUnit P) (hT : T.IsUpperTriangular)
     (hintertwines : A * P = P * T) :
     (exteriorSystemMatrix (r := r) A).charpoly =
       ∏ I : ExteriorIndex s r, (Polynomial.X - Polynomial.C (∑ j ∈ I.val, T j j)) := by
-  have hEP : IsUnit (exteriorMatrix r P) := isUnit_exteriorMatrix hP
-  have hdet : (exteriorMatrix r P).det ≠ 0 :=
-    ((exteriorMatrix r P).isUnit_iff_isUnit_det.mp hEP).ne_zero
+  obtain ⟨U, hU⟩ := isUnit_exteriorMatrix (r := r) hP
   have hintertwinesExterior := exteriorSystemMatrix_intertwines (r := r) A P T hintertwines
-  exact (Matrix.charpoly_eq_of_mul_eq_mul hdet hintertwinesExterior).trans
-    (charpoly_exteriorSystemMatrix_of_isUpperTriangular T hT)
+  rw [← hU] at hintertwinesExterior
+  have hconj : exteriorSystemMatrix (r := r) A =
+      U.val * exteriorSystemMatrix (r := r) T * U.val⁻¹ := by
+    rw [← hintertwinesExterior, ← Matrix.coe_units_inv, mul_assoc, Units.mul_inv, mul_one]
+  rw [hconj, Matrix.charpoly_units_conj]
+  exact charpoly_exteriorSystemMatrix_of_isUpperTriangular T hT
 
 /-- Companion matrix of a monic order-`s` covariant equation.  Rows below the last shift a jet
 index up by one; the last row contains `-b_l`. -/
