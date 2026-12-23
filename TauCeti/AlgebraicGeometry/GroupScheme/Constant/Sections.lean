@@ -147,7 +147,7 @@ theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
       (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom).f (a, b) ≫ h.left =
         pullback.fst _ _ ≫ (lift (φ a) (φ b) ≫ h).left := by
     rw [Over.comp_left]
-    -- by definition of `𝒰`, the chart at `(a, b)` is the map of pullbacks induced by `φ a` and `φ b`
+    -- by definition of `𝒰`, the chart at `(a, b)` is the map of pullbacks given by `φ a` and `φ b`
     exact Over.pullback_map_eq_fst_comp_lift_left_assoc (φ a) (φ b) h.left
   rw [key, key, hfg a b]
 
