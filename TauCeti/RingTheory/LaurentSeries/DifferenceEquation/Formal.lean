@@ -16,9 +16,9 @@ import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
-# Formal difference equations over the Laurent field
+# Formal difference equations on Laurent series and invariant lattices
 
-On a finite tuple of Laurent series, an additive operator that raises the lower bound on
+On a finite tuple of Laurent series over a field, an additive operator raising the lower bound on
 exponents has iterates tending to zero. The nonarchimedean Neumann series
 (`NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate`) then solves the inhomogeneous
 difference equation, with uniqueness from the Hausdorff topology.
@@ -26,7 +26,11 @@ It suffices for one positive iterate to raise the bound, by the finite geometric
 
 Invariant lattices with separate lower bounds on the coordinates are preserved by the inverse.
 For the opposite slope one applies the same argument to the inverse shift. A diagonal iterate
-at slope zero leads instead to separate coefficient equations.
+at slope zero leads instead to separate coefficient equations. The coefficient criterion
+works for any index type and any additive commutative group of coefficients. Its rescaling
+specialization also allows arbitrary index types and any commutative coefficient ring.
+Restricting to a lattice avoids imposing invertibility at excluded degrees, for instance
+at degree zero when correcting a frame without changing its constant term.
 
 In particular, for a matrix `B` with entries of positive order and the dilation `σ`, the equation
 `σ(x) - Bx = y` has a unique formal Laurent solution. This is the formal calculation used for
@@ -212,8 +216,9 @@ section Diag
 variable {ι R : Type*} [CommRing R] (b : ι → ℤ)
 local notation "U" => Submodule.pi Set.univ (fun i ↦ lattice ℤ R (b i))
 
-/-- For an iterate acting by scalar multiples of rescalings, only the eigenvalue
-differences in the allowed range of degrees need to be units. -/
+/-- If `T` preserves the product lattice with lower bounds `b i` and `T ^ r` acts on component
+`i` by `c i • rescale (q i)`, then `T - 1` is bijective on this lattice provided each
+`c i * q i ^ k - 1` with `k ≥ b i` is a unit. -/
 theorem _root_.Module.End.bijOn_sub_one_of_pow_rescale
     (T : Module.End ℤ (ι → R⸨X⸩)) (hT : ∀ x ∈ U, T x ∈ U)
     (r : ℕ) (q : ι → Rˣ) (c : ι → R)
