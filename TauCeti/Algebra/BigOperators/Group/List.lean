@@ -28,7 +28,8 @@ the set `V x` attached to its first entry.
 The product of the first `m + n` terms of a sequence splits after the first `m`
 (`List.prod_range_add`). A sequence can be chosen term by term, each term depending on the product
 of the previous ones, while every initial product keeps a given property
-(`List.exists_seq_prod_range_of_selector`).
+(`List.exists_seq_prod_range_of_selector`). The product of the images of a list likewise splits
+after its first `i` entries (`List.prod_map_take_mul_prod_map_drop`).
 
 `List.prod_map_mul` splits the product of a list of pairwise products `f i * g i` into the product
 of the `f i` times the product of the `g i`, in a commutative monoid. The same splitting holds in
@@ -87,6 +88,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 * `List.prod_map_mem_of_isChain`: along a nonempty `r`-chain `x :: l`, the product of the `f y`
   lies in `V x`, when each `f y` lies in `V y` and `f y * V z ⊆ V y` for entries with `r y z`.
+* `List.prod_map_take_mul_prod_map_drop`, `List.sum_map_take_add_sum_map_drop`: the product
+  (sum) of the images of a list splits after its first `i` entries.
 * `List.prod_map_mul_of_pairwise_commute`: `∏ (f i * g i) = (∏ f i) * (∏ g i)` along a list,
   when each `g i` commutes with the `f j` of the later entries `j`.
 * `List.prod_map_erase_of_eq_one`: `∏_{i ∈ l.erase a} f i = ∏_{i ∈ l} f i` when `f a = 1`.
@@ -197,6 +200,14 @@ theorem prod_map_mem_of_isChain {r : ι → ι → Prop} (f : ι → M) (V : ι 
 end IsChain
 
 variable {ι M : Type*} [Monoid M]
+
+/-- The product of the images of a list is the product of the images of its first `i` entries
+times the product of the images of the others. -/
+@[to_additive /-- The sum of the images of a list is the sum of the images of its first `i`
+entries plus the sum of the images of the others. -/]
+theorem prod_map_take_mul_prod_map_drop (f : ι → M) (l : List ι) (i : ℕ) :
+    ((l.take i).map f).prod * ((l.drop i).map f).prod = (l.map f).prod := by
+  rw [map_take, map_drop, prod_take_mul_prod_drop]
 
 /-- **Splitting a product of pairwise products.** Along a list, the product of the `f i * g i` is
 the product of the `f i` times the product of the `g i`, provided each `g i` commutes with `f j`

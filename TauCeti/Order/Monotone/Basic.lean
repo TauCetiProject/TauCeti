@@ -50,6 +50,10 @@ An injective function is weakly increasing on every level set of a map `f` exact
 strictly increasing on every level set of `f`
 (`Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt`).
 
+If a map to a linear order is injective on every level set of `f`, so is every map that is strictly
+increasing along it on every level set of `f`
+(`Function.Injective.prodMk_of_forall_lt_imp_lt`).
+
 A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
 Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
 it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both bounds when `l ≤ u`.
@@ -63,6 +67,10 @@ For a monotone map `f`, `f x < f z` exactly when `x < z`, provided `z ≤ x` whe
 A monotone map on an order with a least and a greatest element is constant as soon as it takes
 the same value at both, since every value lies between those two
 (`Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`).
+
+Composing a function monotone or antitone on `[c, ∞)` with `x ↦ x ⊔ c` yields a globally monotone
+or antitone function (`MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`), and dually for
+`(-∞, c]` and `x ↦ x ⊓ c` (`MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`).
 
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
@@ -100,6 +108,10 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   forces `z ≤ x`.
 * `Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`: a monotone map on an order with `⊥` and
   `⊤` is constant exactly when `f ⊥ = f ⊤`.
+* `MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`: if `f` is monotone (antitone) on
+  `Ici c`, then `x ↦ f (x ⊔ c)` is monotone (antitone).
+* `MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`: if `f` is monotone (antitone) on
+  `Iic c`, then `x ↦ f (x ⊓ c)` is monotone (antitone).
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -119,6 +131,17 @@ theorem Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt {ι α β : Typ
     (∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b) ↔ ∀ ⦃a b⦄, a < b → f a = f b → u a < u b :=
   ⟨fun h _ _ hab heq ↦ (h hab.le heq).lt_of_ne (hu.ne hab.ne), fun h _ _ hab heq ↦
     hab.eq_or_lt.elim (fun e ↦ e ▸ le_rfl) fun hlt ↦ (h hlt heq).le⟩
+
+/-- Let `l` be a map to a linear order that is injective on every level set of `f`. If `u` is
+strictly increasing along `l` on every level set of `f`, then `u` is injective on every level set
+of `f`. -/
+theorem Function.Injective.prodMk_of_forall_lt_imp_lt {ι α β γ : Type*} [LinearOrder β]
+    [Preorder γ] {f : ι → α} {l : ι → β} {u : ι → γ} (hl : Injective fun a ↦ (f a, l a))
+    (hu : ∀ a b, f a = f b → l a < l b → u a < u b) : Injective fun a ↦ (f a, u a) := fun a b h ↦ by
+  obtain ⟨hf, hab⟩ := Prod.ext_iff.1 h
+  refine hl (Prod.ext hf (le_antisymm (not_lt.1 fun hlt ↦ ?_) (not_lt.1 fun hlt ↦ ?_)))
+  · exact (hu b a hf.symm hlt).ne' hab
+  · exact (hu a b hf hlt).ne hab
 
 /-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
 theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}
@@ -280,6 +303,26 @@ theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Pre
   refine ⟨fun h ↦ h ⊥ ⊤, fun h a b ↦ ?_⟩
   have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
   rw [key a, key b]
+
+/-- If `f` is monotone on `[c, ∞)`, then `x ↦ f (x ⊔ c)` is monotone. -/
+theorem MonotoneOn.comp_sup_right {α β : Type*} [SemilatticeSup α] [Preorder β] {f : α → β}
+    {c : α} (hf : MonotoneOn f (Ici c)) : Monotone (fun x => f (x ⊔ c)) :=
+  fun _ _ h => hf le_sup_right le_sup_right (sup_le_sup_right h c)
+
+/-- If `f` is antitone on `[c, ∞)`, then `x ↦ f (x ⊔ c)` is antitone. -/
+theorem AntitoneOn.comp_sup_right {α β : Type*} [SemilatticeSup α] [Preorder β] {f : α → β}
+    {c : α} (hf : AntitoneOn f (Ici c)) : Antitone (fun x => f (x ⊔ c)) :=
+  fun _ _ h => hf le_sup_right le_sup_right (sup_le_sup_right h c)
+
+/-- If `f` is monotone on `(-∞, c]`, then `x ↦ f (x ⊓ c)` is monotone. -/
+theorem MonotoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
+    {c : α} (hf : MonotoneOn f (Iic c)) : Monotone (fun x => f (x ⊓ c)) :=
+  fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
+
+/-- If `f` is antitone on `(-∞, c]`, then `x ↦ f (x ⊓ c)` is antitone. -/
+theorem AntitoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
+    {c : α} (hf : AntitoneOn f (Iic c)) : Antitone (fun x => f (x ⊓ c)) :=
+  fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
 
 namespace TauCeti
 

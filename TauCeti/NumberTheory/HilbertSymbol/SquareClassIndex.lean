@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
-public import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.Group.Units.Basic
