@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+public import TauCeti.Analysis.Distribution.SchwartzSpace.UnitBall
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 
 /-!
@@ -14,7 +14,7 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 On a real normed space `E` with a measure `μ`, this file defines the grand maximal function for
 the real Hardy space `H¹(ℝⁿ)` using the Schwartz unit ball `TauCeti.schwartzUnitBall` and the
 aperture-one nontangential smooth maximal function
-`MeasureTheory.Measure.nontangentialSmoothMaximalFunction`:
+`TauCeti.nontangentialSmoothMaximalFunction`:
 * `TauCeti.grandMaximalFunction`: `𝓜_N f x = ⨆ φ ∈ 𝔉_N, M^*_{1, φ} f x`,
 with its defining equation, supremum and strict-superlevel characterizations, algebraic properties,
 and antitonicity in `N`.
@@ -37,30 +37,38 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 
 /-- The **grand maximal function** of order `N`: `𝓜_N f x = ⨆ φ ∈ 𝔉_N, M^*_{1, φ} f x`. -/
 def grandMaximalFunction (μ : Measure E) (N : ℕ) (f : E → F) (x : E) : ℝ≥0∞ :=
-  ⨆ φ ∈ schwartzUnitBall E 𝕜 N, μ.nontangentialSmoothMaximalFunction 1 φ f x
+  ⨆ φ ∈ schwartzUnitBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x
 
 /-- Unfolding lemma for `TauCeti.grandMaximalFunction`. -/
 theorem grandMaximalFunction_def (μ : Measure E) (N : ℕ) (f : E → F) (x : E) :
     grandMaximalFunction 𝕜 μ N f x =
-      ⨆ φ ∈ schwartzUnitBall E 𝕜 N, μ.nontangentialSmoothMaximalFunction 1 φ f x := (rfl)
+      ⨆ φ ∈ schwartzUnitBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x := (rfl)
 
 /-- For every `φ ∈ schwartzUnitBall E 𝕜 N`, its aperture-one nontangential smooth maximal function
 is bounded by `grandMaximalFunction 𝕜 μ N f x`. -/
 theorem nontangentialSmoothMaximalFunction_le_grandMaximalFunction {μ : Measure E} {N : ℕ}
     {φ : 𝓢(E, 𝕜)} (hφ : φ ∈ schwartzUnitBall E 𝕜 N) (f : E → F) (x : E) :
-    μ.nontangentialSmoothMaximalFunction 1 φ f x ≤ grandMaximalFunction 𝕜 μ N f x :=
-  le_biSup (fun ψ : 𝓢(E, 𝕜) => μ.nontangentialSmoothMaximalFunction 1 ψ f x) hφ
+    nontangentialSmoothMaximalFunction μ 1 φ f x ≤ grandMaximalFunction 𝕜 μ N f x :=
+  le_biSup (fun ψ : 𝓢(E, 𝕜) => nontangentialSmoothMaximalFunction μ 1 ψ f x) hφ
+
+/-- For every `φ ∈ schwartzUnitBall E 𝕜 N`, its smooth maximal function is bounded by
+`grandMaximalFunction 𝕜 μ N f x`. -/
+theorem smoothMaximalFunction_le_grandMaximalFunction {μ : Measure E} {N : ℕ}
+    {φ : 𝓢(E, 𝕜)} (hφ : φ ∈ schwartzUnitBall E 𝕜 N) (f : E → F) (x : E) :
+    smoothMaximalFunction μ φ f x ≤ grandMaximalFunction 𝕜 μ N f x :=
+  (smoothMaximalFunction_le_nontangentialSmoothMaximalFunction μ zero_lt_one φ f x).trans
+    (nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hφ f x)
 
 /-- Upper-bound characterization of `grandMaximalFunction`. -/
 theorem grandMaximalFunction_le_iff {μ : Measure E} {N : ℕ} {f : E → F} {x : E} {C : ℝ≥0∞} :
     grandMaximalFunction 𝕜 μ N f x ≤ C ↔
-      ∀ φ ∈ schwartzUnitBall E 𝕜 N, μ.nontangentialSmoothMaximalFunction 1 φ f x ≤ C := by
+      ∀ φ ∈ schwartzUnitBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x ≤ C := by
   simp only [grandMaximalFunction_def, iSup₂_le_iff]
 
 /-- Strict lower-bound witness characterization of `grandMaximalFunction`. -/
 theorem lt_grandMaximalFunction_iff {μ : Measure E} {N : ℕ} {f : E → F} {x : E} {a : ℝ≥0∞} :
     a < grandMaximalFunction 𝕜 μ N f x ↔
-      ∃ φ ∈ schwartzUnitBall E 𝕜 N, a < μ.nontangentialSmoothMaximalFunction 1 φ f x := by
+      ∃ φ ∈ schwartzUnitBall E 𝕜 N, a < nontangentialSmoothMaximalFunction μ 1 φ f x := by
   simp only [grandMaximalFunction_def, lt_iSup_iff, exists_prop]
 
 /-- The grand maximal function is antitone in the Schwartz order `N`. -/
@@ -96,7 +104,7 @@ theorem grandMaximalFunction_add_le {μ : Measure E} {N : ℕ} {f g : E → F} {
     grandMaximalFunction 𝕜 μ N (f + g) x ≤
       grandMaximalFunction 𝕜 μ N f x + grandMaximalFunction 𝕜 μ N g x :=
   (grandMaximalFunction_le_iff 𝕜).2 fun φ hφ =>
-    (μ.nontangentialSmoothMaximalFunction_add_le
+    (nontangentialSmoothMaximalFunction_add_le
       (fun t ht y hy => hf φ hφ t ht y (one_mul t ▸ hy))
       (fun t ht y hy => hg φ hφ t ht y (one_mul t ▸ hy))).trans <|
       add_le_add (nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hφ f x)
@@ -108,7 +116,7 @@ theorem grandMaximalFunction_congr_ae {μ : Measure E} [MeasurableAdd E] [Measur
     grandMaximalFunction 𝕜 μ N f x = grandMaximalFunction 𝕜 μ N g x := by
   simp only [grandMaximalFunction_def]
   refine iSup_congr fun φ => iSup_congr fun _ =>
-    μ.nontangentialSmoothMaximalFunction_congr_ae h x
+    nontangentialSmoothMaximalFunction_congr_ae h x
 
 end Grand
 
