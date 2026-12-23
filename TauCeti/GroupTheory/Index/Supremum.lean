@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
 # Index of a supremum of subgroups
@@ -28,6 +29,8 @@ Taking `N = G_K^u` and letting `A` and `B` be fixing subgroups compares the indi
   `AddSubgroup.finiteIndex_sup_right`.
 * `Subgroup.relIndex_mul_index_sup` and `AddSubgroup.relIndex_mul_index_sup` give the tower
   formula after adjoining a normal subgroup.
+* `Subgroup.relIndex_dvd_of_le_sup_zpowers`: adjoining to a normal subgroup `T` an element whose
+  `n`-th power lies in `T` multiplies its index by a divisor of `n`.
 -/
 
 public section
@@ -58,5 +61,17 @@ theorem relIndex_mul_index_sup (N : Subgroup G) [N.Normal] {A B : Subgroup G} (h
         rw [← relIndex_comap, QuotientGroup.comap_map_mk']
       _ = _ := by rw [relIndex_map_map, QuotientGroup.ker_mk', sup_comm A, sup_comm B]
   rw [heq, relIndex_mul_index (sup_le_sup_left h N)]
+
+/-- Adjoining to a normal subgroup `T` an element `g` with `g ^ n ∈ T` raises the index by a divisor
+of `n`: every `L` with `T ≤ L ≤ T ⊔ ⟨g⟩` has `(L : T) ∣ n`. -/
+theorem relIndex_dvd_of_le_sup_zpowers {T L : Subgroup G} [T.Normal] {g : G} {n : ℕ}
+    (hTL : T ≤ L) (hL : L ≤ T ⊔ zpowers g) (hg : g ^ n ∈ T) : T.relIndex L ∣ n := by
+  have h1 : T.relIndex L ∣ T.relIndex (zpowers g) := by
+    rw [← relIndex_sup_left (zpowers g) T]
+    exact Dvd.intro _ (relIndex_mul_relIndex T L _ hTL hL)
+  have h2 := relIndex_dvd_of_le_left (zpowers g)
+    (zpowers_le.2 (by simpa using hg) : zpowers (g ^ (n : ℤ)) ≤ T)
+  rw [relIndex_zpowers_zpow] at h2
+  exact h1.trans (h2.trans (Nat.gcd_dvd_left _ _))
 
 end Subgroup
