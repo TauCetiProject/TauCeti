@@ -21,8 +21,8 @@ is the eigenfunction of Stanley's operator `D(α)` (`TauCeti.Jack.laplaceBeltram
 a combination of the monomial symmetric polynomial `m_λ` and of the `m_ν` with `ν` strictly
 dominated by `λ`. This file proves that such an eigenfunction exists and is unique, over a field
 `K`, as soon as the parameter `α` is such that `a α + b ≠ 0` for all positive integers `a` and `b`:
-for instance `α ≥ 0` in an ordered field, or `α` transcendental over `ℚ`, as in the field `ℚ(α)`
-of rational functions.
+for instance `α ≥ 0` in a partially ordered field, or `α` transcendental over `ℚ`, as in the field
+`ℚ(α)` of rational functions.
 
 `D(α)` is triangular on the `m_μ`, with diagonal coefficient `α n(λ') - n(λ) + (N - 1) |λ|` at
 `m_λ` (`TauCeti.Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm`), whose part depending on
@@ -107,9 +107,10 @@ theorem existsUnique_jack (α : K) {lam : n.Partition} (hlam : lam.parts.card �
   obtain ⟨a, b, ha, hb, hab⟩ := hμ.exists_jackContentSum_eq_add K
   exact hα a b ha hb (by simpa [h] using hab α)
 
-/-- **Existence and uniqueness of the Jack polynomials for `α ≥ 0`** in an ordered field: exactly
-one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N` variables is an eigenvector of `D(α)`. -/
-theorem existsUnique_jack_of_nonneg [LinearOrder K] [IsStrictOrderedRing K] {α : K} (hα : 0 ≤ α)
+/-- **Existence and uniqueness of the Jack polynomials for `α ≥ 0`** in a partially ordered field
+(for instance a linearly ordered one): exactly one polynomial `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` in `N`
+variables is an eigenvector of `D(α)`. -/
+theorem existsUnique_jack_of_nonneg [PartialOrder K] [IsOrderedRing K] {α : K} (hα : 0 ≤ α)
     {lam : n.Partition} (hlam : lam.parts.card ≤ N) :
     ∃! P : MvPolynomial (Fin N) K,
       (∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧

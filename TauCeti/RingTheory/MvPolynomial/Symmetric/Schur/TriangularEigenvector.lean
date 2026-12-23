@@ -24,7 +24,7 @@ Macdonald polynomials, are characterized as the eigenvectors of the form
 `m_λ + ∑_{ν ◁ λ} c_ν m_ν`. This file proves the linear algebra behind that characterization.
 
 * The eigenvalue of such an eigenvector is the diagonal coefficient `d_λ`, provided `λ` has at most
-  as many parts as the alphabet has letters. This holds over any commutative ring.
+  as many parts as the alphabet has letters. This holds over any commutative semiring.
 * Over a field, if `d_μ ≠ d_λ` for every `μ` strictly dominated by `λ` (with at most as many parts
   as the alphabet has letters), then there is exactly one such eigenvector.
 
@@ -58,9 +58,9 @@ open Finset MvPolynomial
 
 variable {σ : Type*} [Fintype σ] [DecidableEq σ] {n : ℕ}
 
-section CommRing
+section CommSemiring
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [CommSemiring R]
 
 /-- The coefficient of a sorted monomial of a partition `ν` that fits in the alphabet in
 `f (∑_μ c_μ m_μ)` is `∑_μ c_μ a_{μν}`, given expansions `f m_μ = ∑_ξ a_{μξ} m_ξ` for the `μ` with
@@ -91,10 +91,10 @@ private theorem sum_mul_eq_mul_of_apply_sum_smul_msymm_eq_smul
   rwa [coeff_partWeight_apply_sum_smul_msymm ha hν, AddMonoidAlgebra.coeff_smul_apply,
     coeff_partWeight_sum_smul_msymm c hν, smul_eq_mul] at h
 
-/-- **The eigenvalue of a triangular eigenvector is the diagonal coefficient.** Let `f` be
-triangular on the monomial symmetric polynomials `m_μ` with `μ` dominated by `λ`, with diagonal
-coefficients `d_μ`, and let `λ` have at most as many parts as the alphabet has letters. If
-`P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` satisfies `f P = e P`, then `e = d_λ`. -/
+/-- **The eigenvalue of a triangular eigenvector is the diagonal coefficient.** Over any
+commutative semiring, let `f` be triangular on the monomial symmetric polynomials `m_μ` with `μ`
+dominated by `λ`, with diagonal coefficients `d_μ`, and let `λ` have at most as many parts as the
+alphabet has letters. If `P = m_λ + ∑_{ν ◁ λ} c_ν m_ν` satisfies `f P = e P`, then `e = d_λ`. -/
 theorem eq_of_apply_sum_smul_msymm_eq_smul {f : Module.End R (MvPolynomial σ R)}
     {d : n.Partition → R} {lam : n.Partition} (hlam : lam.parts.card ≤ Fintype.card σ)
     (htri : ∀ μ, lam.Dominates μ → ∃ a : n.Partition → R, (∀ ν, a ν ≠ 0 → μ.Dominates ν) ∧
@@ -115,7 +115,7 @@ theorem eq_of_apply_sum_smul_msymm_eq_smul {f : Module.End R (MvPolynomial σ R)
     · exact absurd ((hc μ hcμ).antisymm (hadom μ (hc μ hcμ) lam haμ)).symm hμ
   · exact fun h ↦ absurd (mem_univ lam) h
 
-end CommRing
+end CommSemiring
 
 section Field
 
