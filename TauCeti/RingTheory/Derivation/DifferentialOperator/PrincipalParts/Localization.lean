@@ -91,11 +91,6 @@ theorem tensorLocalizationEquiv_tmul (m : ℕ) (b : B) (z : PrincipalParts R A M
     tensorLocalizationEquiv R S B fM m (b ⊗ₜ[A] z) = b • mapAlgebra R B fM m z := by
   simp [tensorLocalizationEquiv]
 
-theorem tensorLocalizationEquiv_tmul_jet (m : ℕ) (b : B) (x : M) :
-    tensorLocalizationEquiv R S B fM m (b ⊗ₜ[A] jet R A M m x) =
-      b • jet R B M_S m (fM x) := by
-  simp
-
 @[simp]
 theorem tensorLocalizationEquiv_symm_mapAlgebra (m : ℕ) (z : PrincipalParts R A M m) :
     (tensorLocalizationEquiv R S B fM m).symm (mapAlgebra R B fM m z) = (1 : B) ⊗ₜ[A] z := by

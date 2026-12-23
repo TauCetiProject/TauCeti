@@ -25,10 +25,15 @@ recursively by the `A`-linear diagonal difference endomorphisms
 `diagDiff R a : b ⊗ₜ x ↦ b ⊗ₜ (a • x) - (a * b) ⊗ₜ x`. Under the base-change adjunction
 `LinearMap.liftBaseChangeEquiv A : (M →ₗ[R] N) ≃ₗ[A] (A ⊗[R] M →ₗ[A] N)`, pre-composing with
 `diagDiff R a` corresponds identically to `smulCommutator R a`. For `M = A`, `diagDiff R a` is
-multiplication by `1 ⊗ₜ a - a ⊗ₜ 1 ∈ KaehlerDifferential.ideal R A`, so `principalPartsRel R A A m`
-is `(KaehlerDifferential.ideal R A) ^ (m + 1)` (`principalPartsRel_self`) and
-`PrincipalParts R A A m` is `A`-linearly isomorphic to
+multiplication by `1 ⊗ₜ a - a ⊗ₜ 1` (`diagDiff_self_apply`).
+
+The construction needs only `[CommSemiring R]`. The comparison with the diagonal ideal needs
+`[CommRing R]`, as `KaehlerDifferential.ideal R A` does: over a commutative ring `R`,
+`principalPartsRel R A A m` is `(KaehlerDifferential.ideal R A) ^ (m + 1)`
+(`principalPartsRel_self`) and `PrincipalParts R A A m` is `A`-linearly isomorphic to
 `(A ⊗[R] A) ⧸ (KaehlerDifferential.ideal R A) ^ (m + 1)` (`PrincipalParts.selfEquiv`).
+For an arbitrary coefficient module, the presentation as a tensor product with this quotient is
+`PrincipalParts.diagonalTensorEquiv`, in the file `PrincipalParts/DiagonalTensor.lean`.
 
 ## Main definitions
 
@@ -44,9 +49,11 @@ is `(KaehlerDifferential.ideal R A) ^ (m + 1)` (`principalPartsRel_self`) and
 * `TauCeti.PrincipalParts.map`, `TauCeti.PrincipalParts.mapAlgebra`, and
   `TauCeti.PrincipalParts.transition`: functoriality in `M` and along algebra towers `R → A → B`,
   together with surjective order-transition maps for `n ≤ m`.
-* `TauCeti.PrincipalParts.zeroEquiv`, `TauCeti.PrincipalParts.counit`, and
-  `TauCeti.PrincipalParts.oneEquiv`: the order-zero identification `P^0(M) ≃ₗ[A] M`, the counit
-  `P^m(M) →ₗ[A] M`, and the first-order splitting `P^1(A) ≃ₗ[A] Ω[A⁄R] × A`.
+* `TauCeti.PrincipalParts.zeroEquiv` and `TauCeti.PrincipalParts.counit`: the order-zero
+  identification `P^0(M) ≃ₗ[A] M` and the counit `P^m(M) →ₗ[A] M`.
+* `TauCeti.PrincipalParts.selfEquiv` and `TauCeti.PrincipalParts.oneEquiv`: over a commutative ring
+  `R`, the identification of `P^m(A)` with the quotient of `A ⊗[R] A` by a power of the diagonal
+  ideal, and the first-order splitting `P^1(A) ≃ₗ[A] Ω[A⁄R] × A`.
 * `TauCeti.PrincipalParts.comul`: Grothendieck's composition map
   `P^(m + n)(M) →ₗ[A] P^m(P^n(M))` carrying `jet (m + n) x` to `jet m (jet n x)`.
 
@@ -54,13 +61,14 @@ is `(KaehlerDifferential.ideal R A) ^ (m + 1)` (`principalPartsRel_self`) and
 
 * `TauCeti.principalPartsRel_eq_span`: `principalPartsRel R A M m` is spanned over `A` by the
   `(m + 1)`-fold diagonal differences applied to `1 ⊗ₜ x`.
-* `TauCeti.principalPartsRel_self`: for `M = A`, the relation submodule is
-  `(KaehlerDifferential.ideal R A) ^ (m + 1)`.
+* `TauCeti.principalPartsRel_self`: for `M = A` and `R` a commutative ring, the relation submodule
+  is `(KaehlerDifferential.ideal R A) ^ (m + 1)`.
 * `TauCeti.PrincipalParts.jet_mem_differentialOperators`: the universal `m`-jet has order at most
   `m`.
 * `TauCeti.PrincipalParts.counit_comp_comul`, `TauCeti.PrincipalParts.map_counit_comp_comul`,
-  `TauCeti.PrincipalParts.comul_coassoc`, `TauCeti.PrincipalParts.transition_comp_comul`, and
-  `TauCeti.PrincipalParts.lift_comp`: counitality, coassociativity, transition compatibility, and
+  `TauCeti.PrincipalParts.comul_coassoc`, `TauCeti.PrincipalParts.transition_comp_comul`,
+  `TauCeti.PrincipalParts.mapAlgebra_comp_comul`, and `TauCeti.PrincipalParts.lift_comp`:
+  counitality, coassociativity, transition compatibility, naturality along algebra towers, and
   compatibility of `comul` with composition of differential operators.
 
 ## Implementation notes
@@ -238,8 +246,7 @@ theorem principalPartsRel_eq_span (m : ℕ) :
       rw [ih]
       exact Submodule.subset_span ⟨fun i ↦ a i.succ, x, rfl⟩
 
-/-- On `A ⊗[R] A`, `diagDiff R a` is multiplication by the diagonal generator
-`1 ⊗ₜ a - a ⊗ₜ 1 ∈ KaehlerDifferential.ideal R A`. -/
+/-- On `A ⊗[R] A`, `diagDiff R a` is multiplication by `1 ⊗ₜ a - a ⊗ₜ 1`. -/
 theorem diagDiff_self_apply (a : A) (z : A ⊗[R] A) :
     diagDiff R a z = ((1 : A) ⊗ₜ[R] a - a ⊗ₜ[R] (1 : A)) * z := by
   induction z using TensorProduct.inductionOn with
@@ -252,24 +259,15 @@ private theorem iSup_map_diagDiff_self {R A : Type*} [CommRing R] [CommRing A] [
     (J : Ideal (A ⊗[R] A)) :
     (⨆ a : A, (J.restrictScalars A).map (diagDiff R a)) =
       (KaehlerDifferential.ideal R A * J).restrictScalars A := by
-  apply le_antisymm
-  · rw [iSup_le_iff]
-    rintro a _ ⟨z, hz, rfl⟩
-    rw [Submodule.restrictScalars_mem, diagDiff_self_apply]
-    exact Submodule.mul_mem_mul (KaehlerDifferential.one_smul_sub_smul_one_mem_ideal R a) hz
-  · intro z (hz : z ∈ KaehlerDifferential.ideal R A * J)
-    refine Submodule.mul_induction_on hz (fun u hu y hy ↦ ?_) fun _ _ h₁ h₂ ↦ add_mem h₁ h₂
-    rw [← Submodule.restrictScalars_mem A,
-      ← KaehlerDifferential.submodule_span_range_eq_ideal] at hu
-    refine Submodule.span_induction ?_ (by simp)
-      (fun _ _ _ _ ih₁ ih₂ ↦ by rw [add_mul]; exact add_mem ih₁ ih₂)
-      (fun c _ _ ih₁ ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ih₁) hu
-    rintro _ ⟨a, rfl⟩
-    rw [← diagDiff_self_apply]
-    exact Submodule.mem_iSup_of_mem a (Submodule.mem_map_of_mem hy)
+  rw [Submodule.restrictScalars_mul, ← KaehlerDifferential.submodule_span_range_eq_ideal,
+    Submodule.span_range_eq_iSup, Submodule.iSup_mul]
+  refine iSup_congr fun a ↦ ?_
+  rw [Submodule.mul_eq_map₂, Submodule.map₂_span_singleton_eq_map]
+  congr 1
+  exact LinearMap.ext (diagDiff_self_apply a)
 
-/-- For `M = A`, `principalPartsRel R A A m` is `(KaehlerDifferential.ideal R A) ^ (m + 1)` viewed
-as a left `A`-submodule of `A ⊗[R] A`. -/
+/-- Over a commutative ring `R` and for `M = A`, `principalPartsRel R A A m` is
+`(KaehlerDifferential.ideal R A) ^ (m + 1)` viewed as a left `A`-submodule of `A ⊗[R] A`. -/
 theorem principalPartsRel_self (R A : Type*) [CommRing R] [CommRing A] [Algebra R A] (m : ℕ) :
     principalPartsRel R A A m = ((KaehlerDifferential.ideal R A) ^ (m + 1)).restrictScalars A := by
   induction m with
@@ -409,10 +407,6 @@ theorem coe_liftEquiv_apply {m : ℕ} (f : PrincipalParts R A M m →ₗ[A] N) :
     (liftEquiv R A M N m f : M →ₗ[R] N) = f.restrictScalars R ∘ₗ jet R A M m :=
   (rfl)
 
-theorem liftEquiv_apply_apply {m : ℕ} (f : PrincipalParts R A M m →ₗ[A] N) (x : M) :
-    (liftEquiv R A M N m f : M →ₗ[R] N) x = f (jet R A M m x) :=
-  (rfl)
-
 @[simp]
 theorem liftEquiv_symm_apply {m : ℕ} (D : differentialOperators R A M N m) :
     (liftEquiv R A M N m).symm D = lift D :=
@@ -486,10 +480,6 @@ theorem map_jet (φ : M →ₗ[A] M') (m : ℕ) (x : M) :
     map R φ m (jet R A M m x) = jet R A M' m (φ x) :=
   mapAlgebra_jet φ m x
 
-theorem map_mkQ (φ : M →ₗ[A] M') (m : ℕ) (a : A) (x : M) :
-    map R φ m (mkQ R A M m (a ⊗ₜ[R] x)) = mkQ R A M' m (a ⊗ₜ[R] φ x) := by
-  rw [mkQ_tmul, map_smul, map_jet, ← mkQ_tmul]
-
 @[simp]
 theorem map_id (m : ℕ) : map R (LinearMap.id : M →ₗ[A] M) m = LinearMap.id := by
   ext x
@@ -519,34 +509,30 @@ variable (R) in
 to `jet n x`. -/
 def transition {n m : ℕ} (h : n ≤ m) :
     PrincipalParts R A M m →ₗ[A] PrincipalParts R A M n :=
-  lift ⟨jet R A M n, differentialOperators_mono h (jet_mem_differentialOperators n)⟩
+  Submodule.factor (principalPartsRel_antitone h)
+
+@[simp]
+theorem transition_mkQ {n m : ℕ} (h : n ≤ m) (z : A ⊗[R] M) :
+    transition R h (mkQ R A M m z) = mkQ R A M n z :=
+  Submodule.factor_mk (principalPartsRel_antitone h) z
 
 @[simp]
 theorem transition_jet {n m : ℕ} (h : n ≤ m) (x : M) :
     transition R h (jet R A M m x) = jet R A M n x :=
-  lift_jet _ x
-
-@[simp]
-theorem transition_mkQ {n m : ℕ} (h : n ≤ m) (z : A ⊗[R] M) :
-    transition R h (mkQ R A M m z) = mkQ R A M n z := by
-  simp [transition]
+  transition_mkQ h _
 
 theorem transition_surjective {n m : ℕ} (h : n ≤ m) :
-    Function.Surjective (transition R (A := A) (M := M) h) := by
-  intro z
-  obtain ⟨y, rfl⟩ := mkQ_surjective R A M n z
-  exact ⟨mkQ R A M m y, transition_mkQ h y⟩
+    Function.Surjective (transition R (A := A) (M := M) h) :=
+  Submodule.factor_surjective (principalPartsRel_antitone h)
 
 @[simp]
 theorem transition_rfl {m : ℕ} :
-    transition R (A := A) (M := M) (le_refl m) = LinearMap.id := by
-  ext x
-  simp
+    transition R (A := A) (M := M) (le_refl m) = LinearMap.id :=
+  Submodule.mapQ_id _
 
 theorem transition_trans {k n m : ℕ} (h₁ : k ≤ n) (h₂ : n ≤ m) :
-    transition R (A := A) (M := M) h₁ ∘ₗ transition R h₂ = transition R (h₁.trans h₂) := by
-  ext x
-  simp
+    transition R (A := A) (M := M) h₁ ∘ₗ transition R h₂ = transition R (h₁.trans h₂) :=
+  Submodule.factor_comp (principalPartsRel_antitone h₂) (principalPartsRel_antitone h₁)
 
 theorem transition_comp_mapAlgebra {B M_B : Type*} [CommRing B] [Algebra R B] [Algebra A B]
     [IsScalarTower R A B] [AddCommMonoid M_B] [Module R M_B] [Module A M_B] [Module B M_B]
@@ -651,9 +637,9 @@ section AlgebraAndOrderOne
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
 
-/-- For `M = A`, `PrincipalParts R A A m` is `A`-linearly isomorphic to the truncated diagonal
-quotient ring `(A ⊗[R] A) ⧸ (KaehlerDifferential.ideal R A) ^ (m + 1)` with its left `A`-module
-structure. -/
+/-- Over a commutative ring `R`, `PrincipalParts R A A m` is `A`-linearly isomorphic to the
+truncated diagonal quotient ring `(A ⊗[R] A) ⧸ (KaehlerDifferential.ideal R A) ^ (m + 1)` with its
+left `A`-module structure. -/
 def selfEquiv (m : ℕ) :
     PrincipalParts R A A m ≃ₗ[A] (A ⊗[R] A) ⧸ (KaehlerDifferential.ideal R A) ^ (m + 1) :=
   Submodule.quotEquivOfEq _ _ (principalPartsRel_self R A m) ≪≫ₗ
@@ -675,9 +661,9 @@ theorem selfEquiv_symm_mk (m : ℕ) (z : A ⊗[R] A) :
     (selfEquiv R A m).symm (Ideal.Quotient.mk _ z) = mkQ R A A m z := by
   rw [LinearEquiv.symm_apply_eq, selfEquiv_mkQ]
 
-/-- First-order principal parts of `A` split canonically as `Ω[A⁄R] × A`, sending `jet 1 a` to
-`(KaehlerDifferential.D R A a, a)` and `(KaehlerDifferential.D R A a, b)` to
-`(jet 1 a - a • jet 1 1) + b • jet 1 1`. -/
+/-- Over a commutative ring `R`, first-order principal parts of `A` split canonically as
+`Ω[A⁄R] × A`, sending `jet 1 a` to `(KaehlerDifferential.D R A a, a)` and
+`(KaehlerDifferential.D R A a, b)` to `(jet 1 a - a • jet 1 1) + b • jet 1 1`. -/
 def oneEquiv : PrincipalParts R A A 1 ≃ₗ[A] Ω[A⁄R] × A :=
   LinearEquiv.ofLinearMap
     ((lift ⟨KaehlerDifferential.D R A,
@@ -769,12 +755,22 @@ theorem transition_comp_comul {m m' n n' : ℕ} (hm : m' ≤ m) (hn : n' ≤ n) 
   ext x
   simp
 
+/-- Naturality of `comul` along an algebra tower `R → A → B` and an `A`-linear map
+`fM : M →ₗ[A] M_B` into a `B`-module; in particular, `comul` is compatible with localization. -/
+theorem mapAlgebra_comp_comul {B M_B : Type*} [CommRing B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] [AddCommMonoid M_B] [Module R M_B] [Module A M_B] [Module B M_B]
+    [IsScalarTower A B M_B] [IsScalarTower R B M_B] (m n : ℕ) (fM : M →ₗ[A] M_B) :
+    mapAlgebra R B (mapAlgebra R B fM n) m ∘ₗ comul R A M m n =
+      (comul R B M_B m n).restrictScalars A ∘ₗ mapAlgebra R B fM (m + n) := by
+  ext x
+  simp
+
 /-- Naturality of `comul` with respect to an `A`-linear map `φ : M →ₗ[A] M'`. -/
 theorem map_comp_comul {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module A M']
     [IsScalarTower R A M'] (m n : ℕ) (φ : M →ₗ[A] M') :
-    map R (map R φ n) m ∘ₗ comul R A M m n = comul R A M' m n ∘ₗ map R φ (m + n) := by
-  ext x
-  simp
+    map R (map R φ n) m ∘ₗ comul R A M m n = comul R A M' m n ∘ₗ map R φ (m + n) :=
+  -- The case `B = A`, where `LinearMap.restrictScalars A` is the identity by definition.
+  mapAlgebra_comp_comul m n φ
 
 /-- Under the universal property `lift`, composition `P ∘ₗ Q` of differential operators of orders
 at most `m` and `n` factors as `lift P ∘ₗ map R (lift Q) m ∘ₗ comul R A M m n`. -/
