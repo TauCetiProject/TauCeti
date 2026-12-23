@@ -18,7 +18,6 @@ import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Data.Finset.Basic
-import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Scalar formal multilinear series
@@ -904,71 +903,5 @@ theorem tsum_tail_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 
   simpa [norm_pow] using (isBigO_refl (fun z : 𝕜 ↦ z ^ n) (𝓝 0)).norm_left
 
 end Tail
-
-end TauCeti
-
-namespace TauCeti
-
-open Finset FormalMultilinearSeries
-
-/-- An eventual first-order partial-sum estimate gives a binomial bound. -/
-theorem le_mul_choose_of_natCast_mul_le_sum_range
-    {a : ℕ → ℝ} {D B : ℝ} {m N : ℕ}
-    (ha : ∀ n, 0 ≤ a n) (hN : 1 ≤ N) (hD : D ≤ m)
-    (hB : ∀ n < N, a n ≤ B)
-    (hrec : ∀ n, N ≤ n → (n : ℝ) * a n ≤ D * ∑ k ∈ range n, a k + B)
-    (n : ℕ) : a n ≤ B * ((n + m).choose m : ℝ) := by
-  have hB0 : 0 ≤ B := (ha 0).trans (hB 0 (by omega))
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    rcases lt_or_ge n N with hn | hn
-    · exact (hB n hn).trans
-        (le_mul_of_one_le_right hB0 (by exact_mod_cast Nat.choose_pos (by omega)))
-    obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    have hs : ∑ k ∈ range (n + 1), a k ≤
-        B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by
-      rw [mul_sum]
-      exact sum_le_sum fun k hk ↦ ih k (mem_range.mp hk)
-    have hc : (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
-        (n + 1) * ((n + 1 + m).choose m : ℝ) := by
-      exact_mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
-    have hkey : (n + 1 : ℝ) * a (n + 1) ≤
-        (n + 1) * (B * ((n + 1 + m).choose m : ℝ)) := by
-      calc
-        (n + 1 : ℝ) * a (n + 1) ≤ D * ∑ k ∈ range (n + 1), a k + B := by
-          simpa only [Nat.cast_add, Nat.cast_one] using hrec (n + 1) hn
-        _ ≤ m * ∑ k ∈ range (n + 1), a k + B := by
-          gcongr
-          exact sum_nonneg fun k _ ↦ ha k
-        _ ≤ m * (B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + B := by gcongr
-        _ = B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by ring
-        _ ≤ B * ((n + 1) * ((n + 1 + m).choose m : ℝ)) := by gcongr
-        _ = _ := by ring
-    exact le_of_mul_le_mul_left hkey (by positivity)
-
-/-- Binomial coefficient bounds at every smaller radius bound the scalar convergence radius. -/
-theorem le_radius_ofScalars_of_forall_mul_choose_bound
-    {𝕜 : Type*} [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜} {r : ℝ≥0∞}
-    (h : ∀ t : ℝ≥0, (t : ℝ≥0∞) < r →
-      ∃ B : ℝ, ∃ m : ℕ, ∀ n, ‖c n‖ * (t : ℝ) ^ n ≤ B * ((n + m).choose m : ℝ)) :
-    r ≤ (ofScalars 𝕜 c).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_
-  rcases eq_or_ne R 0 with rfl | hR0
-  · simp
-  obtain ⟨t, hRt_coe, htr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hRr
-  have hRt : (R : ℝ) < t := ENNReal.coe_lt_coe.mp hRt_coe
-  have hR : (0 : ℝ) < R := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hR0)
-  have ht : (0 : ℝ) < t := hR.trans hRt
-  obtain ⟨B, m, hbound⟩ := h t htr
-  set q : ℝ := R / t
-  have hq1 : ‖q‖ < 1 := by
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact (div_lt_one ht).mpr hRt
-  apply FormalMultilinearSeries.le_radius_of_summable_norm
-  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
-    ((summable_choose_mul_geometric_of_norm_lt_one m hq1).mul_left B)
-  rw [ofScalars_norm, show (R : ℝ) = t * q from (mul_div_cancel₀ _ ht.ne').symm, mul_pow,
-    ← mul_assoc, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (hbound n) (by positivity)
 
 end TauCeti
