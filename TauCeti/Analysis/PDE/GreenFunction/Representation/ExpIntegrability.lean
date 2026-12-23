@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 import TauCeti.Analysis.PDE.Harnack.Planar
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Integral.Exp.Jensen
 import TauCeti.MeasureTheory.Integral.NormRpow
 
