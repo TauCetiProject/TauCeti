@@ -43,6 +43,8 @@ give residue-field generators even after restricting the source to an open subsc
   is nonzero in every residue field of `X`.
 * `AlgebraicGeometry.Spec.isSepClosed_residueField`: the residue field of the spectrum of a
   separably closed field is separably closed.
+* `AlgebraicGeometry.Spec.finite_residueField`: the residue fields of the spectrum of a finite ring
+  are finite.
 * `AlgebraicGeometry.Spec.exists_algebra_residueField`: the residue field of `Spec k` is a finite
   `k`-algebra whose spectrum maps to `Spec k` by the canonical morphism.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`: a geometric point lifts
@@ -145,6 +147,13 @@ field itself (`AlgebraicGeometry.Scheme.Spec.residueFieldIsoOfField`). -/
 instance Spec.isSepClosed_residueField {K : Type u} [Field K] [IsSepClosed K]
     (s : Spec (.of K)) : IsSepClosed ((Spec (.of K)).residueField s) :=
   IsSepClosed.of_ringEquiv (Scheme.Spec.residueFieldIsoOfField s).symm.commRingCatIsoToRingEquiv
+
+/-- Every residue field of the spectrum of a finite ring is finite. -/
+instance Spec.finite_residueField (R : CommRingCat.{u}) [Finite R] (x : Spec R) :
+    Finite ((Spec R).residueField x) :=
+  have := x.isPrime
+  have : Finite (R ⧸ x.asIdeal) := .of_surjective _ Ideal.Quotient.mk_surjective
+  .of_equiv _ (Scheme.Spec.residueFieldIso R x).commRingCatIsoToRingEquiv.symm.toEquiv
 
 /-- For a field `k` and the point `s` of `Spec k`, the residue field `κ(s)` carries a `k`-algebra
 structure under which it is finite-dimensional over `k` and the morphism `Spec κ(s) ⟶ Spec k` of
