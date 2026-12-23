@@ -9,10 +9,10 @@ public import Mathlib.NumberTheory.BernoulliPolynomials
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
-import Mathlib.RingTheory.PowerSeries.Log
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
 # The coefficients in the expansion of `[zⁿ] (1 - z) ^ (-α)`
@@ -178,17 +178,13 @@ theorem mk_standardScaleCoeff_add_one (α : K) : PowerSeries.mk (standardScaleCo
       rescale α (log K) + PowerSeries.mk (gammaRatioLogCoeff α) := by
     ext j
     rw [PowerSeries.coeff_mk, gammaRatioLogCoeff_add_one, map_add, coeff_rescale,
-      PowerSeries.coeff_mk, coeff_log, add_comm]
-    rcases eq_or_ne j 0 with rfl | hj
-    · simp
-    · simp only [hj, ite_false, map_div₀, map_pow, map_neg, map_one, map_natCast]
-      ring
+      PowerSeries.coeff_mk, coeff_log_eq_neg_one_pow_div]
+    ring
   have hsubst : HasSubst (rescale α (log K)) := .of_constantCoeff_zero' (by simp)
   rw [mk_standardScaleCoeff, mk_standardScaleCoeff, hlog,
     subst_exp_add hsubst (hasSubst_mk_gammaRatioLogCoeff α)]
   congr 1
-  rw [rescale_eq_subst, ← subst_comp_subst_apply HasSubst.log (HasSubst.smul_X' α), subst_exp_log,
-    ← rescale_eq_subst]
+  rw [← logOf_one_add_X, ← logOf_rescale α (by simp), subst_exp_logOf (by simp)]
   simp
 
 /-- **The difference equation of the coefficients**: `eₖ₊₁(α + 1) = eₖ₊₁(α) + α * eₖ(α)`. -/
