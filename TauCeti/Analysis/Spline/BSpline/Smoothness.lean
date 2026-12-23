@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Spline.BSpline.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Topology.Order.LeftRightNhds
+import TauCeti.Analysis.Calculus.ContDiff.PolynomialPieces
 import TauCeti.Analysis.Spline.BSpline.DividedDifference
 import TauCeti.Topology.Separation.Basic
 
@@ -21,12 +23,16 @@ point that is not a knot (`μ = 0`) this is `C^k`. At multiplicity `k + 1` the B
 on the knots `0, 1, 1` the degree-one B-spline jumps from `1` to `0` at `1`.
 
 Smoothness at the breakpoints is what makes the B-splines on an extended partition splines with
-the prescribed multiplicities, the first step of the Curry–Schoenberg theorem.
+the prescribed multiplicities, the first step of the Curry–Schoenberg theorem. In terms of the
+polynomial pieces, the pieces on the two nonempty knot intervals adjacent to a knot `y` of
+multiplicity `μ` differ by a multiple of `(X - y) ^ (k + 1 − μ)`.
 
 ## Main results
 
 * `TauCeti.contDiffAt_bSpline`: the B-spline is of class `C^{k − μ}` at a point of multiplicity
   `μ ≤ k` among its knots.
+* `TauCeti.X_sub_C_pow_dvd_bSplinePoly_sub`: the polynomial pieces of the B-spline on the two
+  nonempty knot intervals adjacent to a knot `y` of multiplicity `μ` agree to order `k − μ` at `y`.
 
 ## Implementation notes
 
@@ -46,7 +52,7 @@ combination of two B-splines of degree `k − 1`, in which `x` has multiplicity 
 
 public section
 
-open Filter Finset Topology
+open Filter Finset Polynomial Topology
 
 namespace TauCeti
 
@@ -91,5 +97,25 @@ theorem contDiffAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : 
       fun y hy => (hasDerivAt_bSpline_of_card_le ht k i (hy.trans (by omega))).hasFDerivAt⟩,
       by simpa only [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton] using
         (contDiffAt_const (c := (1 : ℝ →L[ℝ] ℝ))).smulRight hg⟩
+
+/-- **Smoothness of B-splines, piecewise form.** Let `[t l, t (l + 1))` and `[t l', t (l' + 1))` be
+nonempty knot intervals of a nondecreasing knot sequence that are adjacent across the knot
+`y = t (l + 1) = t l'`, which occurs `μ` times among the knots `t i, …, t (i + k + 1)`. Then the
+polynomial pieces of the B-spline `bSpline t k i` on the two intervals differ by a multiple of
+`(X - y) ^ (k + 1 − μ)`: they agree to order `k − μ` at `y`. -/
+theorem X_sub_C_pow_dvd_bSplinePoly_sub {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {l l' : ℕ}
+    (hl : t l < t (l + 1)) (hl' : t l' < t (l' + 1)) (h : t (l + 1) = t l') :
+    (X - C (t l')) ^ (k + 1 - #{j ∈ range (k + 2) | t (i + j) = t l'}) ∣
+      bSplinePoly t k i l' - bSplinePoly t k i l := by
+  by_cases hμ : #{j ∈ range (k + 2) | t (i + j) = t l'} ≤ k
+  · rw [show k + 1 - #{j ∈ range (k + 2) | t (i + j) = t l'} =
+      k - #{j ∈ range (k + 2) | t (i + j) = t l'} + 1 by omega]
+    refine (contDiffAt_bSpline ht k i hμ).X_sub_C_pow_dvd_sub ?_ ?_
+    · filter_upwards [Ioo_mem_nhdsLT (h ▸ hl)] with z hz
+      exact bSpline_eq_eval_bSplinePoly ht k i l ⟨hz.1.le, h ▸ hz.2⟩
+    · filter_upwards [Ioo_mem_nhdsGT hl'] with z hz
+      exact bSpline_eq_eval_bSplinePoly ht k i l' ⟨hz.1.le, hz.2⟩
+  · rw [show k + 1 - #{j ∈ range (k + 2) | t (i + j) = t l'} = 0 by omega, pow_zero]
+    exact one_dvd _
 
 end TauCeti
