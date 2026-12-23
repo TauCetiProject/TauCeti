@@ -138,69 +138,53 @@ theorem integral_cos_two_mul_mul_abs_cos (j : ℕ) :
   push_cast
   ring
 
-/-- **Riemann sums of `|sin|` over a period.** For every phase `φ`, the Riemann sum of `|sin|` at
-the `n` equally spaced points `φ + j (2π / n)`, `j < n`, is at most the integral `4` plus
-`(2π)² / n`. -/
-theorem mul_sum_abs_sin_add_le (n : ℕ) (φ : ℝ) :
-    2 * π / n * ∑ j ∈ Finset.range n, |sin (φ + j * (2 * π / n))| ≤ 4 + (2 * π) ^ 2 / n := by
-  obtain _ | N := n
-  · simp
+/-- The absolute error of the left Riemann sum of `|sin|` on an interval of length `L`. -/
+private theorem abs_riemannSum_abs_sin_sub_integral_le {n : ℕ} (hn : n ≠ 0)
+    (φ L : ℝ) (hL : 0 < L) :
+    |L / n * (∑ j ∈ Finset.range n, |sin (φ + j * (L / n))|) -
+      (∫ t in φ..φ + L, |sin t|)| ≤ L ^ 2 / n := by
+  obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   have hN : (0 : ℝ) < N + 1 := Nat.cast_add_one_pos N
-  -- the left endpoints of the uniform subdivision of `[φ, φ + 2π]` into `N + 1` cells
-  have hpt (k : ℕ) : AffineMap.lineMap φ (φ + 2 * π) ((k : ℝ) / (N + 1 : ℝ)) =
-      φ + k * (2 * π / (N + 1)) := by
+  -- the left endpoints of the uniform subdivision of `[φ, φ + L]` into `N + 1` cells
+  have hpt (k : ℕ) : AffineMap.lineMap φ (φ + L) ((k : ℝ) / (N + 1 : ℝ)) =
+      φ + k * (L / (N + 1)) := by
     rw [AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
     ring
-  -- on each cell `|sin|` stays within the cell length `2π / (N + 1)` of its left endpoint value
-  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc (AffineMap.lineMap φ (φ + 2 * π) ((k : ℝ) / (N + 1 : ℝ)))
-      (AffineMap.lineMap φ (φ + 2 * π) (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
-      ‖|sin (AffineMap.lineMap φ (φ + 2 * π) ((k : ℝ) / (N + 1 : ℝ)))| - |sin t|‖ ≤
-        2 * π / (N + 1) := fun k _ t ht ↦ by
-    rw [hpt, hpt, uIoc_of_le (by push_cast; nlinarith [pi_pos, div_pos two_pi_pos hN])] at ht
+  -- on each cell `|sin|` stays within the cell length `L / (N + 1)` of its left endpoint value
+  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc (AffineMap.lineMap φ (φ + L) ((k : ℝ) / (N + 1 : ℝ)))
+      (AffineMap.lineMap φ (φ + L) (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
+      ‖|sin (AffineMap.lineMap φ (φ + L) ((k : ℝ) / (N + 1 : ℝ)))| - |sin t|‖ ≤
+        L / (N + 1) := fun k _ t ht ↦ by
+    rw [hpt, hpt, uIoc_of_le (by push_cast; nlinarith [hL, div_pos hL hN])] at ht
     push_cast at ht
     rw [Real.norm_eq_abs]
     refine (abs_abs_sub_abs_le_abs_sub _ _).trans ((abs_sin_sub_sin_le _ _).trans ?_)
     rw [hpt, abs_sub_comm, abs_of_nonneg (by linarith [ht.1])]
     linarith [ht.2]
   have h := intervalIntegral.norm_riemannSum_sub_integral_le
-    ((continuous_abs.comp continuous_sin).intervalIntegrable φ (φ + 2 * π)) N hosc
+    ((continuous_abs.comp continuous_sin).intervalIntegrable φ (φ + L)) N hosc
   simp only [Function.comp_apply, hpt, add_sub_cancel_left, smul_eq_mul,
-    integral_abs_sin_add_two_pi, Real.norm_eq_abs, abs_of_pos two_pi_pos] at h
-  push_cast
-  calc 2 * π / (N + 1) * ∑ j ∈ Finset.range (N + 1), |sin (φ + j * (2 * π / (N + 1)))|
-      ≤ 4 + 2 * π / (N + 1) * (2 * π) := by linarith [(abs_sub_le_iff.1 h).1]
-    _ = 4 + (2 * π) ^ 2 / (N + 1) := by ring
+    Real.norm_eq_abs, abs_of_pos hL] at h
+  convert h using 1 <;> push_cast <;> ring
+
+/-- **Riemann sums of `|sin|` over a period.** For every phase `φ`, the Riemann sum of `|sin|` at
+the `n` equally spaced points `φ + j (2π / n)`, `j < n`, is at most the integral `4` plus
+`(2π)² / n`. -/
+theorem mul_sum_abs_sin_add_le (n : ℕ) (φ : ℝ) :
+    2 * π / n * ∑ j ∈ Finset.range n, |sin (φ + j * (2 * π / n))| ≤ 4 + (2 * π) ^ 2 / n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ (2 * π) two_pi_pos
+  rw [integral_abs_sin_add_two_pi] at h
+  linarith [(abs_sub_le_iff.1 h).1]
 
 /-- **Riemann sums of `|sin|` over a half period.** For every phase `φ` and `n ≠ 0`, the Riemann
 sum of `|sin|` at the `n` equally spaced points `φ + j (π / n)`, `j < n`, is at least the integral
 `2` minus `π² / n`. -/
 theorem two_sub_pi_sq_div_le_mul_sum_abs_sin_add {n : ℕ} (hn : n ≠ 0) (φ : ℝ) :
     2 - π ^ 2 / n ≤ π / n * ∑ j ∈ Finset.range n, |sin (φ + j * (π / n))| := by
-  obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  have hN : (0 : ℝ) < N + 1 := Nat.cast_add_one_pos N
-  -- the left endpoints of the uniform subdivision of `[φ, φ + π]` into `N + 1` cells
-  have hpt (k : ℕ) : AffineMap.lineMap φ (φ + π) ((k : ℝ) / (N + 1 : ℝ)) =
-      φ + k * (π / (N + 1)) := by
-    rw [AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
-    ring
-  -- on each cell `|sin|` stays within the cell length `π / (N + 1)` of its left endpoint value
-  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc (AffineMap.lineMap φ (φ + π) ((k : ℝ) / (N + 1 : ℝ)))
-      (AffineMap.lineMap φ (φ + π) (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
-      ‖|sin (AffineMap.lineMap φ (φ + π) ((k : ℝ) / (N + 1 : ℝ)))| - |sin t|‖ ≤
-        π / (N + 1) := fun k _ t ht ↦ by
-    rw [hpt, hpt, uIoc_of_le (by push_cast; nlinarith [pi_pos, div_pos pi_pos hN])] at ht
-    push_cast at ht
-    rw [Real.norm_eq_abs]
-    refine (abs_abs_sub_abs_le_abs_sub _ _).trans ((abs_sin_sub_sin_le _ _).trans ?_)
-    rw [hpt, abs_sub_comm, abs_of_nonneg (by linarith [ht.1])]
-    linarith [ht.2]
-  have h := intervalIntegral.norm_riemannSum_sub_integral_le
-    ((continuous_abs.comp continuous_sin).intervalIntegrable φ (φ + π)) N hosc
-  simp only [Function.comp_apply, hpt, add_sub_cancel_left, smul_eq_mul,
-    integral_abs_sin_add_pi, Real.norm_eq_abs, abs_of_pos pi_pos] at h
-  push_cast
-  calc 2 - π ^ 2 / (N + 1) = 2 - π / (N + 1) * π := by ring
-    _ ≤ π / (N + 1) * ∑ j ∈ Finset.range (N + 1), |sin (φ + j * (π / (N + 1)))| := by
-        linarith [(abs_sub_le_iff.1 h).2]
+  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ π pi_pos
+  rw [integral_abs_sin_add_pi] at h
+  linarith [(abs_sub_le_iff.1 h).2]
 
 end TauCeti

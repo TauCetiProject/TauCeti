@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Complexification
-public import TauCeti.Analysis.Normed.Order.Lattice.Power
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import TauCeti.Analysis.Normed.Order.Lattice.Power.Complex
 import TauCeti.Algebra.Order.Module.Lattice
 import TauCeti.Analysis.Convex.Zonotope
-import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 
 /-!
 # The Taylor norm and the lattice modulus
@@ -24,7 +21,8 @@ complex Banach lattice, and the two norms are equivalent:
 `‖z‖ ≤ ‖u‖ ≤ (π / 2) ‖z‖`.
 
 The lower bound holds because every rotated real part `Re (w z) = a x + b y`, with `a² + b² = 1`,
-lies between `-u` and `u`. For the upper bound we average the moduli of `n` rotated real parts
+lies between `-u` and `u`. For the upper bound, choose `n > π² / 2` so that
+`r = 2n / π - π > 0`, and average the moduli of `n` rotated real parts
 `ℓⱼ = cos θⱼ x + sin θⱼ y` at the equally spaced angles `θⱼ = jπ / n`. The zonotope
 `∑ j, [-e^{iθⱼ}, e^{iθⱼ}]` contains the disc of radius `r = 2n / π - π`, because its support
 function `∑ j, |cos (θⱼ - t)|` is a Riemann sum of `|cos|`. So every unit coefficient vector `β` is
@@ -61,89 +59,8 @@ namespace TauCeti
 
 variable {E : Type*}
 
-/-- The Euclidean norm of a real pair is the modulus of the complex number with these
-coordinates. -/
-private theorem norm_toLp_two_fin_two (b : Fin 2 → ℝ) :
-    ‖WithLp.toLp 2 b‖ = ‖(b 0 : ℂ) + b 1 * I‖ := by
-  rw [← Complex.orthonormalBasisOneI.repr.symm.norm_map]
-  simp
-
-section Defs
-
-variable [AddCommGroup E] [Module ℝ E] [PartialOrder E]
-
-/-- The lattice `ℓ²` sum of a pair `x, y` is the least upper bound of the combinations
-`β.re • x + β.im • y` with complex coefficients `β` in the closed unit disc. -/
-theorem latticePower_two_fin_two_iff {x y u : E} :
-    LatticePower 2 ![x, y] u ↔
-      IsLUB ((fun β : ℂ ↦ β.re • x + β.im • y) '' Metric.closedBall 0 1) u := by
-  have hS (v : E) : (∀ b : Fin 2 → ℝ, ‖WithLp.toLp (2 : ℝ≥0∞).conjExponent b‖ ≤ 1 →
-      ∑ i, b i • ![x, y] i ≤ v) ↔
-        v ∈ upperBounds ((fun β : ℂ ↦ β.re • x + β.im • y) '' Metric.closedBall 0 1) := by
-    rw [ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2), upperBounds,
-      Set.mem_ofPred_eq, Set.forall_mem_image]
-    constructor
-    · intro h β hβ
-      simpa [Fin.sum_univ_two] using h ![β.re, β.im] (by
-        rw [norm_toLp_two_fin_two]
-        simpa [Complex.re_add_im] using hβ)
-    · intro h b hb
-      simpa [Fin.sum_univ_two] using h (x := b 0 + b 1 * I)
-        (by rwa [mem_closedBall_zero_iff, ← norm_toLp_two_fin_two])
-  simp_rw [latticePower_iff, hS]
-  exact Iff.rfl
-
-end Defs
-
 /-- The `n` unit vectors `e^{ijπ/n}`, `j < n`, at equally spaced angles in `[0, π)`. -/
 private def halfCircle (n : ℕ) (j : Fin n) : ℂ := exp (((j : ℕ) * (π / n) : ℝ) * I)
-
-/-- The zonotope of the `n` equally spaced unit vectors `e^{ijπ/n}` has support function at least
-`(n / π) (2 - π² / n)` in every unit direction: it contains the disc of that radius. -/
-private theorem mul_norm_le_sum_abs_halfCircle (n : ℕ) (f : StrongDual ℝ ℂ) :
-    n / π * (2 - π ^ 2 / n) * ‖f‖ ≤ ∑ j, |f (halfCircle n j)| := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  -- `f` is the real part of multiplication by the conjugate of `a = f 1 + f I * I`
-  set a : ℂ := f 1 + f I * I with ha
-  have hfa (z : ℂ) : f z = (z * conj a).re := by
-    have hz : z = z.re • (1 : ℂ) + z.im • I := by simp [Complex.real_smul, Complex.re_add_im]
-    conv_lhs => rw [hz]
-    simp only [map_add, map_smul, smul_eq_mul, Complex.mul_re, Complex.conj_re, Complex.conj_im,
-      ha, Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_im,
-      Complex.I_re, Complex.I_im]
-    ring
-  -- hence `‖f‖ ≤ ‖a‖`
-  have hfn : ‖f‖ ≤ ‖a‖ := f.opNorm_le_bound (norm_nonneg a) fun z ↦ by
-    rw [hfa, Real.norm_eq_abs, mul_comm ‖a‖, ← Complex.norm_conj a, ← norm_mul]
-    exact Complex.abs_re_le_norm _
-  -- and `f (e^{iθ}) = ‖a‖ cos (θ - arg a) = ‖a‖ sin (π / 2 - arg a + θ)`
-  have hfe (j : Fin n) : f (halfCircle n j) =
-      ‖a‖ * Real.sin (π / 2 - arg a + (j : ℕ) * (π / n)) := by
-    rw [hfa, halfCircle]
-    conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I a]
-    rw [map_mul, Complex.conj_ofReal, ← Complex.exp_conj, mul_left_comm, ← Complex.exp_add,
-      Complex.re_ofReal_mul]
-    congr 1
-    rw [show (((j : ℕ) * (π / n) : ℝ) : ℂ) * I + conj ((arg a : ℂ) * I) =
-        (((j : ℕ) * (π / n) - arg a : ℝ) : ℂ) * I by
-          simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]; push_cast; ring,
-      Complex.exp_ofReal_mul_I_re, ← Real.cos_sub_pi_div_two]
-    ring_nf
-  have hsum := two_sub_pi_sq_div_le_mul_sum_abs_sin_add hn (π / 2 - arg a)
-  have hsum' : n / π * (2 - π ^ 2 / n) ≤ ∑ j ∈ Finset.range n,
-      |Real.sin (π / 2 - arg a + j * (π / n))| := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ Real.pi_pos]
-    calc n * (2 - π ^ 2 / n) ≤ n * (π / n * ∑ j ∈ Finset.range n,
-          |Real.sin (π / 2 - arg a + j * (π / n))|) :=
-          mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg n)
-      _ = _ := by field_simp
-  simp_rw [hfe, abs_mul, abs_norm, ← Finset.mul_sum]
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ |Real.sin (π / 2 - arg a + j * (π / n))|) n]
-  rcases le_or_gt 0 (n / π * (2 - π ^ 2 / n)) with hr | hr
-  · calc n / π * (2 - π ^ 2 / n) * ‖f‖ ≤ n / π * (2 - π ^ 2 / n) * ‖a‖ := by gcongr
-      _ ≤ _ := by rw [mul_comm]; gcongr
-  · exact (mul_nonpos_of_nonpos_of_nonneg hr.le (norm_nonneg f)).trans (by positivity)
 
 section Lattice
 
@@ -183,7 +100,7 @@ end Lattice
 
 namespace Complexification
 
-variable [NormedAddCommGroup E] [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E]
+variable [NormedAddCommGroup E] [Lattice E] [HasSolidNorm E]
   [NormedSpace ℝ E]
 
 /-- **The Taylor norm is at most the lattice norm.** If `u` is the lattice `ℓ²` sum of the
@@ -193,7 +110,7 @@ theorem norm_le_norm_of_latticePower {z : Complexification E} {u : E}
     (hu : LatticePower 2 ![z.re, z.im] u) : ‖z‖ ≤ ‖u‖ := by
   have hub := (latticePower_two_fin_two_iff.1 hu).1
   refine norm_le_iff.2 fun w ↦ norm_le_norm_of_abs_le_abs ?_
-  rw [abs_of_nonneg hu.nonneg]
+  refine le_trans ?_ (le_abs_self u)
   -- `Re (w z)` is the combination with coefficient `conj w`, of modulus one
   have hw : ((w : ℂ) • z).re = (conj (w : ℂ)).re • z.re + (conj (w : ℂ)).im • z.im := by
     simp [sub_eq_add_neg]
@@ -204,7 +121,7 @@ theorem norm_le_norm_of_latticePower {z : Complexification E} {u : E}
   have h := hβ (-conj (w : ℂ)) (by simp)
   rwa [Complex.neg_re, Complex.neg_im, neg_smul, neg_smul, ← neg_add] at h
 
-variable [IsOrderedModule ℝ E]
+variable [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
 
 /-- The quantitative form of the upper bound: for `n > π² / 2`, averaging the moduli of the real
 parts of `z` rotated to the angles `jπ / n` gives `‖u‖ ≤ π / (2 - π² / n) ‖z‖`. -/

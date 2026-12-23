@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 
 /-!
 # Zonotopes: mean width and inscribed balls
@@ -43,7 +46,7 @@ public section
 noncomputable section
 
 open Bornology Module TauCeti.Probability
-open scoped Pointwise
+open scoped Pointwise Real ComplexConjugate
 
 namespace Set
 
@@ -102,17 +105,44 @@ theorem exists_sum_smul_eq_of_forall_mul_norm_le_sum_abs {ι : Type*} [Fintype �
   have hcomp : IsCompact Z :=
     (isCompact_univ_pi fun _ ↦ isCompact_Icc).image
       (LinearMap.continuous_of_finiteDimensional (Fintype.linearCombination ℝ w))
-  by_contra hvZ
-  obtain ⟨f, u, hfv, hfZ⟩ := geometric_hahn_banach_point_closed hconv hcomp.isClosed hvZ
-  -- the vertex of the zonotope minimizing `f` has value `-∑ i, |f (w i)|`
-  set c : ι → ℝ := fun i ↦ -SignType.sign (f (w i)) with hc
-  have hcZ : Fintype.linearCombination ℝ w c ∈ Z := ⟨c, fun i _ ↦ by
-    rcases lt_trichotomy (f (w i)) 0 with h | h | h <;> simp [hc, h], rfl⟩
-  have hfc : f (Fintype.linearCombination ℝ w c) = -∑ i, |f (w i)| := by
-    simp only [Fintype.linearCombination_apply, map_sum, map_smul, smul_eq_mul, hc,
-      ← Finset.sum_neg_distrib, neg_mul, sign_mul_self]
-  have h₁ := hfZ _ hcZ
-  have h₂ : -f v ≤ ‖f‖ * ‖v‖ := (neg_le_abs _).trans (f.le_opNorm v)
-  nlinarith [hw f, norm_nonneg f]
+  rw [← iInter_halfSpaces_eq hconv hcomp.isClosed, Set.mem_iInter]
+  intro f
+  let c : ι → ℝ := fun i ↦ SignType.sign (f (w i))
+  refine ⟨Fintype.linearCombination ℝ w c, ⟨c, fun i _ ↦ ?_, rfl⟩, ?_⟩
+  · rcases lt_trichotomy (f (w i)) 0 with h | h | h <;> simp [c, h]
+  · calc f v ≤ ‖f‖ * ‖v‖ := (le_abs_self _).trans (f.le_opNorm v)
+      _ ≤ ‖f‖ * r := mul_le_mul_of_nonneg_left hv (norm_nonneg f)
+      _ ≤ ∑ i, |f (w i)| := by simpa [mul_comm] using hw f
+      _ = f (Fintype.linearCombination ℝ w c) := by
+        simp [Fintype.linearCombination_apply, c, sign_mul_self]
+
+open Complex
+
+/-- The zonotope of the `n` equally spaced unit vectors `e^{ijπ/n}` has support function at least
+`(n / π) (2 - π² / n)` in every unit direction: it contains the disc of that radius. -/
+theorem mul_norm_le_sum_abs_halfCircle (n : ℕ) (f : StrongDual ℝ ℂ) :
+    n / π * (2 - π ^ 2 / n) * ‖f‖ ≤ ∑ j : Fin n, |f (exp (((j : ℕ) * (π / n) : ℝ) * I))| := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  let a := (InnerProductSpace.toDual ℝ ℂ).symm f
+  have hfn : ‖a‖ = ‖f‖ := (InnerProductSpace.toDual ℝ ℂ).symm.norm_map f
+  have hfe (j : Fin n) : f (exp (((j : ℕ) * (π / n) : ℝ) * I)) =
+      ‖f‖ * Real.sin (π / 2 + arg (conj a) + (j : ℕ) * (π / n)) := by
+    rw [← InnerProductSpace.toDual_symm_apply, Complex.inner, mul_comm,
+      Complex.re_mul_exp_ofReal_mul_I_eq_norm_mul_cos, Complex.norm_conj, hfn]
+    congr 1
+    rw [show π / 2 + arg (conj a) + (j : ℕ) * (π / n) =
+      (arg (conj a) + (j : ℕ) * (π / n)) + π / 2 by ring, Real.sin_add_pi_div_two]
+  have hsum := two_sub_pi_sq_div_le_mul_sum_abs_sin_add hn (π / 2 + arg (conj a))
+  have hsum' : n / π * (2 - π ^ 2 / n) ≤ ∑ j ∈ Finset.range n,
+      |Real.sin (π / 2 + arg (conj a) + j * (π / n))| := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ Real.pi_pos]
+    calc n * (2 - π ^ 2 / n) ≤ n * (π / n * ∑ j ∈ Finset.range n,
+          |Real.sin (π / 2 + arg (conj a) + j * (π / n))|) :=
+          mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg n)
+      _ = _ := by field_simp
+  simp_rw [hfe, abs_mul, abs_norm, ← Finset.mul_sum]
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ |Real.sin (π / 2 + arg (conj a) + j * (π / n))|) n]
+  simpa [mul_comm] using mul_le_mul_of_nonneg_left hsum' (norm_nonneg f)
 
 end TauCeti

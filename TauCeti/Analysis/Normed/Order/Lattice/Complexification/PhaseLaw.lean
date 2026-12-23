@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Order.Lattice.Complexification.Basic
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Steinhaus.Projection
+import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
 # The constant `π / 2` between the Taylor and lattice norms is sharp
@@ -41,32 +42,22 @@ open scoped Real ComplexConjugate
 
 namespace TauCeti.Complexification
 
-/-- A continuous real function dominated by the modulus is integrable for the uniform phase law,
-which lives on the unit circle. -/
-private theorem memLp_one_phaseLaw {g : ℂ → ℝ} (hg : Continuous g) (hg1 : ∀ c, |g c| ≤ ‖c‖) :
-    MemLp g 1 phaseLaw :=
-  MemLp.of_bound hg.aestronglyMeasurable 1 (ae_norm_eq_one_phaseLaw.mono fun c hc ↦ by
-    simpa [hc] using hg1 c)
-
 /-- The real coordinate `ζ ↦ Re ζ` as an element of `L¹(ν; ℝ)`. -/
 private def reL1 : Lp ℝ 1 phaseLaw :=
-  (memLp_one_phaseLaw Complex.continuous_re Complex.abs_re_le_norm).toLp
+  (Measure.isUnitLaw_phaseLaw.memLp_id 1).re.toLp
 
 /-- The imaginary coordinate `ζ ↦ Im ζ` as an element of `L¹(ν; ℝ)`. -/
 private def imL1 : Lp ℝ 1 phaseLaw :=
-  (memLp_one_phaseLaw Complex.continuous_im Complex.abs_im_le_norm).toLp
+  (Measure.isUnitLaw_phaseLaw.memLp_id 1).im.toLp
 
 /-- The combination of the coordinates with coefficient `a` is the real part of multiplication by
 `conj a`. -/
 private theorem coeFn_re_smul_add_im_smul (a : ℂ) :
     ⇑(a.re • reL1 + a.im • imL1) =ᵐ[phaseLaw] fun c ↦ (conj a * c).re := by
-  filter_upwards [Lp.coeFn_add (a.re • reL1) (a.im • imL1), Lp.coeFn_smul a.re reL1,
-    Lp.coeFn_smul a.im imL1,
-    (memLp_one_phaseLaw Complex.continuous_re Complex.abs_re_le_norm).coeFn_toLp,
-    (memLp_one_phaseLaw Complex.continuous_im Complex.abs_im_le_norm).coeFn_toLp]
-    with c h1 h2 h3 h4 h5
-  rw [h1, Pi.add_apply, h2, h3, Pi.smul_apply, Pi.smul_apply, reL1, imL1, h4, h5]
-  simp [Complex.mul_re]
+  rw [reL1, imL1, ← MemLp.toLp_const_smul, ← MemLp.toLp_const_smul, ← MemLp.toLp_add]
+  exact (((Measure.isUnitLaw_phaseLaw.memLp_id 1).re.const_smul a.re).add
+    ((Measure.isUnitLaw_phaseLaw.memLp_id 1).im.const_smul a.im)).coeFn_toLp.mono fun c hc ↦ by
+      simpa [Pi.add_apply, Pi.smul_apply, Complex.mul_re] using hc
 
 /-- The combination of the coordinates with coefficient `a` has `L¹` norm `(2 / π) ‖a‖`. -/
 private theorem norm_re_smul_add_im_smul (a : ℂ) :
@@ -111,7 +102,7 @@ private theorem latticePower_reL1_imL1 :
     exact hc
 
 /-- **Sharpness of `π / 2`.** In the complexification of the real `L¹` space of the uniform phase
-law, the coordinate functions `Re + i Im` have Taylor norm `2 / π`, while their lattice `ℓ²` sum
+law, there exists an element with Taylor norm `2 / π` whose lattice `ℓ²` sum
 has norm one. -/
 theorem exists_latticePower_norm_eq_one_and_norm_eq_two_div_pi :
     ∃ (z : Complexification (Lp ℝ 1 phaseLaw)) (u : Lp ℝ 1 phaseLaw),
