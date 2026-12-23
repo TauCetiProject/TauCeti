@@ -9,15 +9,16 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 public import TauCeti.GroupTheory.Perm.ComputedCycleType
 import Mathlib.Dynamics.PeriodicPts.Lemmas
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.GroupTheory.Perm.Cycle.InsertLast
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
 /-!
 # Products along the cycles of a permutation
 
-For a permutation `σ` of `Fin n` and a tuple `x : Fin n → R` in a monoid, the cycle product
+For a permutation `σ` of `α` and a family `x : α → R` in a monoid, the cycle product
 `σ.cycleProduct x i` is the product `x_i x_{σ i} ⋯` along the cycle of `σ` through `i`, read
-starting at `i`. For a function `T : R → A` to a commutative monoid, the cycle term
+starting at `i`. For `α = Fin n` and a function `T : R → A` to a commutative monoid, the cycle term
 `T^σ(x) = ∏ T(x_{j₁} ⋯ x_{jₛ})` is the product over the cycles `(j₁ … jₛ)` of `σ`, fixed points
 included, each cycle read from its least element `i` in the order `i, σ i, σ² i, …`.
 
@@ -55,20 +56,21 @@ open Equiv Function
 
 namespace Equiv.Perm
 
-variable {R : Type*} [Monoid R] {n : ℕ}
+variable {R : Type*} [Monoid R] {α : Type*}
 
 /-- The product `x_i x_{σ i} ⋯ x_{σ^(k-1) i}` of the entries of `x` along the cycle of `σ`
-through `i`, read starting at `i`, where `k` is the minimal period of `i` under `σ`. -/
-def cycleProduct (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) : R :=
+through `i`, read starting at `i`, where `k` is the minimal period of `i` under `σ`. If that cycle
+is infinite, then `k = 0` and the product is `1`. -/
+def cycleProduct (σ : Perm α) (x : α → R) (i : α) : R :=
   (List.ofFn fun k : Fin (minimalPeriod σ i) ↦ x ((σ ^ (k : ℕ)) i)).prod
 
-theorem cycleProduct_def (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
+theorem cycleProduct_def (σ : Perm α) (x : α → R) (i : α) :
     σ.cycleProduct x i =
       (List.ofFn fun k : Fin (minimalPeriod σ i) ↦ x ((σ ^ (k : ℕ)) i)).prod :=
   (rfl)
 
 /-- At a fixed point `i` of `σ` the cycle product is the entry `x i`. -/
-theorem cycleProduct_of_isFixedPt {σ : Perm (Fin n)} (x : Fin n → R) {i : Fin n}
+theorem cycleProduct_of_isFixedPt {σ : Perm α} (x : α → R) {i : α}
     (hi : IsFixedPt σ i) : σ.cycleProduct x i = x i := by
   have h : minimalPeriod σ i = 1 := minimalPeriod_eq_one_iff_isFixedPt.mpr hi
   rw [cycleProduct_def, List.ofFn_congr h]
@@ -76,11 +78,11 @@ theorem cycleProduct_of_isFixedPt {σ : Perm (Fin n)} (x : Fin n → R) {i : Fin
 
 /-- For the identity permutation the cycle product at `i` is `x i`. -/
 @[simp]
-theorem cycleProduct_one (x : Fin n → R) (i : Fin n) : (1 : Perm (Fin n)).cycleProduct x i = x i :=
+theorem cycleProduct_one (x : α → R) (i : α) : (1 : Perm α).cycleProduct x i = x i :=
   cycleProduct_of_isFixedPt x (by simp [IsFixedPt])
 
 /-- For the transposition of `i ≠ j`, the cycle product starting at `i` is `x i * x j`. -/
-theorem cycleProduct_swap_left (x : Fin n → R) {i j : Fin n} (hij : i ≠ j) :
+theorem cycleProduct_swap_left [DecidableEq α] (x : α → R) {i j : α} (hij : i ≠ j) :
     (swap i j).cycleProduct x i = x i * x j := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have h : minimalPeriod (swap i j) i = 2 :=
@@ -90,28 +92,30 @@ theorem cycleProduct_swap_left (x : Fin n → R) {i j : Fin n} (hij : i ≠ j) :
   simp [List.ofFn_succ, pow_succ]
 
 /-- For the transposition of `i ≠ j`, the cycle product starting at `j` is `x j * x i`. -/
-theorem cycleProduct_swap_right (x : Fin n → R) {i j : Fin n} (hij : i ≠ j) :
+theorem cycleProduct_swap_right [DecidableEq α] (x : α → R) {i j : α} (hij : i ≠ j) :
     (swap i j).cycleProduct x j = x j * x i := by
   rw [swap_comm, cycleProduct_swap_left x hij.symm]
 
 /-- Relabelling the entries along `τ` relabels the cycle products. -/
-theorem cycleProduct_conj (σ τ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
+theorem cycleProduct_conj (σ τ : Perm α) (x : α → R) (i : α) :
     (τ * σ * τ⁻¹).cycleProduct (x ∘ ⇑τ⁻¹) (τ i) = σ.cycleProduct x i := by
   have h : minimalPeriod (τ * σ * τ⁻¹) (τ i) = minimalPeriod σ i :=
-    minimalPeriod_eq_minimalPeriod_iff.mpr fun k ↦ by
-      simp only [IsPeriodicPt, IsFixedPt, iterate_eq_pow, conj_pow, mul_apply, coe_inv,
-        symm_apply_apply, EmbeddingLike.apply_eq_iff_eq]
+    Semiconj.minimalPeriod_eq_of_injective (fun x ↦ by simp) τ.injective i
   rw [cycleProduct_def, cycleProduct_def, List.ofFn_congr h]
   simp only [conj_pow, mul_apply, coe_inv, symm_apply_apply, comp_apply, Fin.val_cast]
 
 /-- If `T(ab) = T(ba)`, then `T` of the cycle product does not depend on the starting point:
 reading the cycle from `σ i` instead of `i` rotates the product. -/
-theorem map_cycleProduct_apply {β : Type*} {T : R → β} (hT : ∀ a b, T (a * b) = T (b * a))
-    (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
+theorem map_cycleProduct_apply {β : Type*} {T : R → β}
+    (hT : ∀ a b, T (a * b) = T (b * a))
+    (σ : Perm α) (x : α → R) (i : α) :
     T (σ.cycleProduct x (σ i)) = T (σ.cycleProduct x i) := by
-  have hi : i ∈ periodicPts σ := σ.injective.mem_periodicPts i
-  obtain ⟨m, hm⟩ := σ.exists_minimalPeriod_eq_succ i
-  have hm' : minimalPeriod σ (σ i) = m + 1 := (minimalPeriod_apply hi).trans hm
+  have hσi : minimalPeriod σ (σ i) = minimalPeriod σ i :=
+    (sameCycle_apply_left.mpr (SameCycle.refl σ i)).minimalPeriod_eq
+  rcases hm : minimalPeriod σ i with _ | m
+  · rw [cycleProduct_def, cycleProduct_def, List.ofFn_congr (hσi.trans hm), List.ofFn_congr hm,
+      List.ofFn_zero, List.ofFn_zero]
+  have hm' : minimalPeriod σ (σ i) = m + 1 := hσi.trans hm
   have hper : (σ ^ (m + 1)) i = i := by
     rw [← hm, ← iterate_eq_pow]
     exact isPeriodicPt_minimalPeriod σ i
@@ -121,28 +125,31 @@ theorem map_cycleProduct_apply {β : Type*} {T : R → β} (hT : ∀ a b, T (a *
 
 /-- If `T(ab) = T(ba)`, then `T` of the cycle product is the same at all points of a cycle. -/
 theorem map_cycleProduct_eq_of_sameCycle {β : Type*} {T : R → β}
-    (hT : ∀ a b, T (a * b) = T (b * a)) {σ : Perm (Fin n)} (x : Fin n → R) {i j : Fin n}
+    (hT : ∀ a b, T (a * b) = T (b * a)) {σ : Perm α} (x : α → R) {i j : α}
     (hij : σ.SameCycle i j) : T (σ.cycleProduct x i) = T (σ.cycleProduct x j) := by
-  obtain ⟨k, -, rfl⟩ := hij.exists_pow_eq'
-  clear hij
+  obtain ⟨k, rfl⟩ := hij
   induction k with
   | zero => simp
-  | succ k ih => rw [pow_succ', mul_apply, map_cycleProduct_apply hT, ih]
+  | succ k ih => rw [add_comm, zpow_add, zpow_one, mul_apply, map_cycleProduct_apply hT, ih]
+  | pred k ih =>
+    rw [ih, ← map_cycleProduct_apply hT σ x ((σ ^ (-(k : ℤ) - 1)) i), ← mul_apply, mul_self_zpow,
+      sub_add_cancel]
 
 /-- A monoid homomorphism applied entrywise maps cycle products to cycle products. -/
 theorem cycleProduct_comp {R' F : Type*} [Monoid R'] [FunLike F R R'] [MonoidHomClass F R R']
-    (f : F) (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
+    (f : F) (σ : Perm α) (x : α → R) (i : α) :
     σ.cycleProduct (f ∘ x) i = f (σ.cycleProduct x i) := by
   simp [cycleProduct_def, map_list_prod, List.map_ofFn, Function.comp_def]
 
 /-- Changing the entries off the orbit of `i` does not change the cycle product at `i`. -/
-theorem cycleProduct_congr {σ : Perm (Fin n)} {x x' : Fin n → R} {i : Fin n}
+theorem cycleProduct_congr {σ : Perm α} {x x' : α → R} {i : α}
     (h : ∀ j : ℕ, x ((σ ^ j) i) = x' ((σ ^ j) i)) : σ.cycleProduct x i = σ.cycleProduct x' i := by
   simp only [cycleProduct_def, h]
 
 /-- Multiplying the entry at `i` by `a` on the left multiplies the cycle product read from `i` by
 `a` on the left. -/
-theorem cycleProduct_update_mul_self (σ : Perm (Fin n)) (x : Fin n → R) (a : R) (i : Fin n) :
+theorem cycleProduct_update_mul_self [Finite α] [DecidableEq α] (σ : Perm α) (x : α → R) (a : R)
+    (i : α) :
     σ.cycleProduct (update x i (a * x i)) i = a * σ.cycleProduct x i := by
   obtain ⟨p, hp⟩ := σ.exists_minimalPeriod_eq_succ i
   have htail (j : Fin p) :
