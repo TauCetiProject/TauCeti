@@ -122,17 +122,19 @@ theorem IsMarking.measurable_left (hM : IsMarking P N M K) : Measurable N := hM.
 /-- A marking is measurable. -/
 theorem IsMarking.measurable_right (hM : IsMarking P N M K) : Measurable M := hM.2.1
 
+/-- **The defining identity of a marking**: on every event `{N ∈ C}`, the integral of
+`e^{-∫ g dM}` is that of `exp(-∫ m_g dN)`. -/
+theorem IsMarking.setLIntegral_expNeg_eq (hM : IsMarking P N M K) {C : Set (Measure X)}
+    (hC : MeasurableSet C) {g : X × Y → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) ∂P =
+      ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) ∂P :=
+  hM.2.2 C hC g hg
+
 /-- **The Laplace functional of a marking** of `N` at `g` is that of `N` at the exponent `m_g`. -/
 theorem IsMarking.laplaceFunctional_eq (hM : IsMarking P N M K) {g : X × Y → ℝ≥0∞}
     (hg : Measurable g) :
     P.laplaceFunctional M g = P.laplaceFunctional N (markExponent K g) := by
-  simpa [Measure.laplaceFunctional_def] using hM.2.2 univ .univ g hg
-
-/-- The counting measure of the present entries of an optional tuple is measurable. -/
-private theorem measurable_sum_elim_dirac {ι : Type*} [Countable ι] :
-    Measurable fun x : ι → Option X ↦ Measure.sum fun i ↦ (x i).elim 0 Measure.dirac :=
-  Measure.measurable_sum.comp <| Measurable.of_eval fun i ↦
-    (Option.measurable_elim _ Measure.measurable_dirac).comp (measurable_pi_apply i)
+  simpa [Measure.laplaceFunctional_def] using hM.setLIntegral_expNeg_eq .univ hg
 
 /-- **Conditionally independent marks of an enumeration form a marking.** Let `e` enumerate the
 points of `N` almost surely. If, given `e`, the random measure `M` has the law of the points of `e`
@@ -149,7 +151,7 @@ theorem isMarking_of_map_eq_compProd {ι : Type*} [Countable ι] [IsMarkovKernel
       Measure.map_eq_zero_iff (he.prodMk hM).aemeasurable] at hlaw
     simp [hlaw]
   set S : (ι → Option X) → Measure X := fun x ↦ Measure.sum fun i ↦ (x i).elim 0 Measure.dirac
-  have hS : Measurable S := measurable_sum_elim_dirac
+  have hS : Measurable S := TauCeti.MeasureTheory.measurable_sum_elim_dirac
   have hC' : N ⁻¹' C =ᵐ[P] e ⁻¹' (S ⁻¹' C) := by
     filter_upwards [hae] with ω hω
     exact iff_of_eq (congrArg (· ∈ C) hω)
@@ -190,29 +192,6 @@ theorem isMarking_compProd_optionalTupleMarking {ι : Type*} [Countable ι]
     Measure.fst_compProd]
   exact h
 
-/-- Independent marks `yₙ` with laws `K(xₙ, ·)`, attached to the points `xₙ` with `n < k`, give the
-law of the independent marking of these points. -/
-private theorem map_infinitePi_eq_optionalTupleMarking (K : Kernel X Y) [IsMarkovKernel K]
-    (k : ℕ∞) (x : ℕ → X) :
-    (Measure.infinitePi fun n ↦ K (x n)).map (fun y ↦ Measure.sum fun n : ℕ ↦
-        if (n : ℕ∞) < k then Measure.dirac (x n, y n) else 0) =
-      K.optionalTupleMarking ℕ fun n ↦ if (n : ℕ∞) < k then some (x n) else none := by
-  let F (n : ℕ) (y : Y) : Measure (X × Y) := if (n : ℕ∞) < k then Measure.dirac (x n, y) else 0
-  have hF (n : ℕ) : Measurable (F n) := by
-    by_cases h : (n : ℕ∞) < k <;> simp only [F, h, ↓reduceIte] <;> fun_prop
-  have hKF (n : ℕ) :
-      K.optionalMark (if (n : ℕ∞) < k then some (x n) else none) = (K (x n)).map (F n) := by
-    by_cases h : (n : ℕ∞) < k
-    · ext s hs
-      rw [← lintegral_indicator_one hs, K.lintegral_optionalMark _ (measurable_one.indicator hs),
-        ← lintegral_indicator_one hs, lintegral_map (measurable_one.indicator hs) (hF n)]
-      simp [F, h]
-    · simp [F, h]
-  rw [Kernel.optionalTupleMarking_apply, funext hKF,
-    ← Measure.infinitePi_map_pi (fun n ↦ K (x n)) hF,
-    Measure.map_map Measure.measurable_sum (by fun_prop)]
-  rfl
-
 /-- **Independent marks of an enumerated point process form a marking.** Let `N = ∑_{n < κ} δ_{Xₙ}`,
 and let the marks `Yₙ` be, given `(κ, X)`, independent with laws `K(Xₙ, ·)`. Then
 `∑_{n < κ} δ_{(Xₙ, Yₙ)}` is a `K`-marking of `N`. -/
@@ -243,7 +222,7 @@ theorem isMarking_of_condDistrib [StandardBorelSpace Y] [Nonempty Y] [IsFiniteMe
   refine isMarking_of_map_eq_compProd ?_ (hG.comp (hm.prodMk hY)) (he.comp hm)
     (ae_of_all _ fun ω ↦ congrFun hN ω) ?_
   · rw [hN]
-    exact measurable_sum_elim_dirac.comp (he.comp hm)
+    exact TauCeti.MeasureTheory.measurable_sum_elim_dirac.comp (he.comp hm)
   · refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
     have hmeas : Measurable fun p ↦ f (e p.1, G p) :=
       hf.comp ((he.comp measurable_fst).prodMk hG)
@@ -258,71 +237,10 @@ theorem isMarking_of_condDistrib [StandardBorelSpace Y] [Nonempty Y] [IsFiniteMe
       Measure.lintegral_compProd hmeas, lintegral_map (by fun_prop) hm]
     refine lintegral_congr_ae (hmark.mono fun ω hω ↦ ?_)
     dsimp only
-    rw [hω, Function.comp_apply, ← map_infinitePi_eq_optionalTupleMarking,
+    rw [hω, Function.comp_apply, ← K.map_infinitePi_eq_optionalTupleMarking,
       lintegral_map (by fun_prop) (by fun_prop)]
 
 /-! ### The intensity of a marking -/
-
-/-- The inequality `1 - e^{-x} ≤ x`, also at `x = ∞`. -/
-private theorem one_sub_expNeg_le (x : ℝ≥0∞) : 1 - (ENNReal.expNeg x : ℝ≥0∞) ≤ x := by
-  rcases eq_or_ne x ∞ with rfl | hx
-  · exact le_top
-  rw [← ENNReal.ofReal_toReal hx, ENNReal.coe_expNeg_ofReal ENNReal.toReal_nonneg,
-    ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (Real.exp_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal (by linarith [Real.one_sub_le_exp_neg x.toReal])
-
-/-- The difference quotients `(1 - e^{-s x}) / s` recover `x` as `s → 0`. -/
-private theorem le_liminf_inv_mul_one_sub_expNeg {S : ℕ → ℝ≥0∞} (hS₀ : ∀ n, S n ≠ 0)
-    (hS₁ : ∀ n, S n ≠ ∞) (hS : Tendsto S atTop (𝓝 0)) (x : ℝ≥0∞) :
-    x ≤ liminf (fun n ↦ (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * x) : ℝ≥0∞))) atTop := by
-  rcases eq_or_ne x ∞ with rfl | hx
-  · simp only [ENNReal.mul_top (hS₀ _), ENNReal.expNeg_top, ENNReal.coe_zero, tsub_zero, mul_one]
-    exact (tendsto_inv_iff.2 hS).liminf_eq.ge.trans' (by simp)
-  have h₁ : Tendsto (fun n ↦ x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)) atTop (𝓝 x) := by
-    have h₂ : Tendsto (fun n ↦ S n * x) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.mul_const hS (Or.inr hx)
-    have h₃ := (ENNReal.continuous_coe.comp ENNReal.continuous_expNeg).continuousAt.tendsto.comp h₂
-    simpa using ENNReal.Tendsto.const_mul h₃ (Or.inr hx)
-  refine h₁.liminf_eq.ge.trans (liminf_le_liminf (Eventually.of_forall fun n ↦ ?_))
-  calc x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)
-      = (S n)⁻¹ * (S n * x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)) := by
-        rw [mul_assoc, ENNReal.inv_mul_cancel_left (hS₀ n) (hS₁ n)]
-    _ ≤ _ := by gcongr; exact ENNReal.mul_expNeg_le_one_sub_expNeg _
-
-/-- Comparison of means through exponential transforms near `0`: if
-`𝔼 e^{-T a} ≤ 𝔼 e^{-S b}` along `S → 0` with `T ≤ r S` and `r → 1`, then `𝔼 b ≤ 𝔼 a`. -/
-private theorem lintegral_le_of_lintegral_expNeg_le [IsFiniteMeasure P] {a b : Ω → ℝ≥0∞}
-    (ha : Measurable a) (hb : Measurable b) {S T r : ℕ → ℝ≥0∞} (hS₀ : ∀ n, S n ≠ 0)
-    (hS₁ : ∀ n, S n ≠ ∞) (hS : Tendsto S atTop (𝓝 0)) (hr : Tendsto r atTop (𝓝 1))
-    (hT : ∀ n, T n ≤ r n * S n)
-    (h : ∀ n, ∫⁻ ω, (ENNReal.expNeg (T n * a ω) : ℝ≥0∞) ∂P ≤
-      ∫⁻ ω, (ENNReal.expNeg (S n * b ω) : ℝ≥0∞) ∂P) :
-    ∫⁻ ω, b ω ∂P ≤ ∫⁻ ω, a ω ∂P := by
-  have hsub {u : Ω → ℝ≥0∞} (hu : Measurable u) :
-      ∫⁻ ω, (1 - (ENNReal.expNeg (u ω) : ℝ≥0∞)) ∂P =
-        P univ - ∫⁻ ω, (ENNReal.expNeg (u ω) : ℝ≥0∞) ∂P := by
-    rw [lintegral_sub (by fun_prop) ((lintegral_coe_expNeg_le u).trans_lt (measure_lt_top P _)).ne
-      (ae_of_all _ fun ω ↦ ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one _)), lintegral_one]
-  have hlim : Tendsto (fun n ↦ r n * ∫⁻ ω, a ω ∂P) atTop (𝓝 (∫⁻ ω, a ω ∂P)) := by
-    simpa using ENNReal.Tendsto.mul_const hr (Or.inl one_ne_zero)
-  calc ∫⁻ ω, b ω ∂P
-      ≤ ∫⁻ ω, liminf (fun n ↦ (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * b ω) : ℝ≥0∞))) atTop ∂P :=
-        lintegral_mono fun ω ↦ le_liminf_inv_mul_one_sub_expNeg hS₀ hS₁ hS (b ω)
-    _ ≤ liminf (fun n ↦ ∫⁻ ω, (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * b ω) : ℝ≥0∞)) ∂P) atTop :=
-        lintegral_liminf_le fun n ↦ by fun_prop
-    _ ≤ liminf (fun n ↦ r n * ∫⁻ ω, a ω ∂P) atTop := by
-        refine liminf_le_liminf (Eventually.of_forall fun n ↦ ?_)
-        rw [lintegral_const_mul _ (by fun_prop), hsub (hb.const_mul _)]
-        calc (S n)⁻¹ * (P univ - ∫⁻ ω, (ENNReal.expNeg (S n * b ω) : ℝ≥0∞) ∂P)
-            ≤ (S n)⁻¹ * (P univ - ∫⁻ ω, (ENNReal.expNeg (T n * a ω) : ℝ≥0∞) ∂P) := by
-              exact mul_le_mul_right (tsub_le_tsub_left (h n) _) _
-          _ ≤ (S n)⁻¹ * (r n * S n * ∫⁻ ω, a ω ∂P) := by
-              rw [← hsub (ha.const_mul _), ← lintegral_const_mul _ ha]
-              gcongr with ω
-              exact (one_sub_expNeg_le _).trans (by gcongr; exact hT n)
-          _ = r n * ∫⁻ ω, a ω ∂P := by
-              rw [mul_comm (r n), mul_assoc, ENNReal.inv_mul_cancel_left (hS₀ n) (hS₁ n)]
-    _ = ∫⁻ ω, a ω ∂P := hlim.liminf_eq
 
 /-- The exponent of a mark for the test `t 1_D`, between multiples of `k(x) = K(x, D_x)`: with
 `s = 1 - e^{-t}`, `s k ≤ m ≤ e^t s k`. -/
@@ -350,7 +268,7 @@ private theorem markExponent_indicator_bounds [IsMarkovKernel K] {D : Set (X × 
   have hone : 1 - (ENNReal.expNeg m : ℝ≥0∞) =
       (1 - (ENNReal.expNeg t : ℝ≥0∞)) * K x (Prod.mk x ⁻¹' D) := by
     exact ENNReal.sub_eq_of_eq_add ENNReal.coe_ne_top hsum.symm
-  refine ⟨hone ▸ one_sub_expNeg_le m, ?_⟩
+  refine ⟨hone ▸ ENNReal.one_sub_expNeg_le m, ?_⟩
   have hlow : (ENNReal.expNeg t : ℝ≥0∞) ≤ ENNReal.expNeg m := by
     rw [hm]
     calc (ENNReal.expNeg t : ℝ≥0∞) = ∫⁻ _, (ENNReal.expNeg t : ℝ≥0∞) ∂K x := by simp
@@ -366,11 +284,11 @@ theorem IsMarking.intensity_eq [IsFiniteMeasure P] [SFinite (P.intensity N)]
     [IsMarkovKernel K] (hM : IsMarking P N M K) : P.intensity M = P.intensity N ⊗ₘ K := by
   ext D hD
   have hk : Measurable fun x ↦ K x (Prod.mk x ⁻¹' D) := Kernel.measurable_kernel_prodMk_left hD
-  have hb : Measurable fun ω ↦ M ω D := (Measure.measurable_coe hD).comp hM.2.1
+  have hb : Measurable fun ω ↦ M ω D := (Measure.measurable_coe hD).comp hM.measurable_right
   have ha : Measurable fun ω ↦ ∫⁻ x, K x (Prod.mk x ⁻¹' D) ∂N ω :=
-    (Measure.measurable_lintegral hk).comp hM.1
-  rw [Measure.intensity_apply hM.2.1.aemeasurable hD, Measure.compProd_apply hD,
-    Measure.lintegral_intensity hM.1.aemeasurable hk.aemeasurable]
+    (Measure.measurable_lintegral hk).comp hM.measurable_left
+  rw [Measure.intensity_apply hM.measurable_right.aemeasurable hD, Measure.compProd_apply hD,
+    Measure.lintegral_intensity hM.measurable_left.aemeasurable hk.aemeasurable]
   let t (n : ℕ) : ℝ≥0∞ := ((n + 1 : ℕ) : ℝ≥0∞)⁻¹
   let s (n : ℕ) : ℝ≥0∞ := 1 - (ENNReal.expNeg (t n) : ℝ≥0∞)
   let r (n : ℕ) : ℝ≥0∞ := (ENNReal.expNeg (t n) : ℝ≥0∞)⁻¹
@@ -381,7 +299,7 @@ theorem IsMarking.intensity_eq [IsFiniteMeasure P] [SFinite (P.intensity N)]
   have hs₀ (n : ℕ) : s n ≠ 0 := (tsub_pos_of_lt (ENNReal.expNeg_lt_one (ht₀ n))).ne'
   have hs : Tendsto s atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ ↦ zero_le)
-      fun n ↦ one_sub_expNeg_le (t n)
+      fun n ↦ ENNReal.one_sub_expNeg_le (t n)
   have hr : Tendsto r atTop (𝓝 1) := by
     simpa using (ENNReal.tendsto_coe.2
       (ENNReal.continuous_expNeg.continuousAt.tendsto.comp ht)).inv
@@ -390,14 +308,13 @@ theorem IsMarking.intensity_eq [IsFiniteMeasure P] [SFinite (P.intensity N)]
     rw [← Measure.laplaceFunctional_indicator_const P M hD,
       hM.laplaceFunctional_eq (measurable_const.indicator hD), Measure.laplaceFunctional_def]
   apply le_antisymm
-  · refine lintegral_le_of_lintegral_expNeg_le (T := fun n ↦ r n * s n) ha hb ht₀ ht₁ ht hr
-      (fun n ↦ by gcongr; exact one_sub_expNeg_le (t n)) fun n ↦ ?_
+  · refine lintegral_le_of_lintegral_expNeg_le (T := fun n ↦ r n * s n) ha hb ht₀ ht hr
+      (fun n ↦ by gcongr; exact ENNReal.one_sub_expNeg_le (t n)) fun n ↦ ?_
     rw [hL]
     refine lintegral_mono fun ω ↦ ENNReal.coe_le_coe.2 (ENNReal.antitone_expNeg ?_)
     rw [← lintegral_const_mul _ hk]
     exact lintegral_mono fun x ↦ (markExponent_indicator_bounds hD (ht₁ n) x).2
-  · refine lintegral_le_of_lintegral_expNeg_le (T := t) hb ha hs₀
-      (fun n ↦ ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self) hs hr (fun n ↦ ?_) fun n ↦ ?_
+  · refine lintegral_le_of_lintegral_expNeg_le (T := t) hb ha hs₀ hs hr (fun n ↦ ?_) fun n ↦ ?_
     · rw [← ENNReal.mul_le_iff_le_inv (by simpa using ht₁ n) ENNReal.coe_ne_top, mul_comm]
       exact ENNReal.mul_expNeg_le_one_sub_expNeg (t n)
     · rw [hL]

@@ -111,6 +111,29 @@ theorem optionalTupleMarking_apply {ι : Type*} [Countable ι] (x : ι → Optio
     κ.optionalTupleMarking ι x =
       (Measure.infinitePi fun i => κ.optionalMark (x i)).map Measure.sum := (rfl)
 
+/-- Independent marks `yₙ` with laws `κ(xₙ, ·)`, attached to the points `xₙ` with `n < k`, give the
+law of the independent marking of these points. -/
+theorem map_infinitePi_eq_optionalTupleMarking (k : ℕ∞) (x : ℕ → X) :
+    (Measure.infinitePi fun n ↦ κ (x n)).map (fun y ↦ Measure.sum fun n : ℕ ↦
+        if (n : ℕ∞) < k then Measure.dirac (x n, y n) else 0) =
+      κ.optionalTupleMarking ℕ fun n ↦ if (n : ℕ∞) < k then some (x n) else none := by
+  let F (n : ℕ) (y : E) : Measure (X × E) := if (n : ℕ∞) < k then Measure.dirac (x n, y) else 0
+  have hF (n : ℕ) : Measurable (F n) := by
+    by_cases h : (n : ℕ∞) < k <;> simp only [F, h, ↓reduceIte] <;> fun_prop
+  have hKF (n : ℕ) :
+      κ.optionalMark (if (n : ℕ∞) < k then some (x n) else none) = (κ (x n)).map (F n) := by
+    by_cases h : (n : ℕ∞) < k
+    · ext s hs
+      rw [← lintegral_indicator_one hs, κ.lintegral_optionalMark _ (measurable_one.indicator hs),
+        ← lintegral_indicator_one hs,
+        MeasureTheory.lintegral_map (measurable_one.indicator hs) (hF n)]
+      simp [F, h]
+    · simp [F, h]
+  rw [optionalTupleMarking_apply, funext hKF,
+    ← Measure.infinitePi_map_pi (fun n ↦ κ (x n)) hF,
+    Measure.map_map Measure.measurable_sum (by fun_prop)]
+  rfl
+
 /-- Optional tuple marking is a probability kernel, including for an empty tuple. -/
 instance (ι : Type*) [Countable ι] : IsMarkovKernel (κ.optionalTupleMarking ι) where
   isProbabilityMeasure x := by
@@ -297,10 +320,7 @@ theorem ae_map_fst_apply_compProd_optionalTupleMarking {Ω ι : Type*} [Measurab
     ∀ᵐ z ∂(P ⊗ₘ (κ.optionalTupleMarking ι).comap e he), z.2.map Prod.fst A = N z.1 A := by
   let η := (κ.optionalTupleMarking ι).comap e he
   let S : Ω → Measure X := fun ω => Measure.sum fun i => (e ω i).elim 0 Measure.dirac
-  have hS : Measurable S :=
-    MeasureTheory.Measure.measurable_sum.comp <|
-      Measurable.of_eval fun i =>
-        (Option.measurable_elim _ Measure.measurable_dirac).comp ((measurable_pi_apply i).comp he)
+  have hS : Measurable S := TauCeti.MeasureTheory.measurable_sum_elim_dirac.comp he
   have h₁ : ∀ᵐ z ∂(P ⊗ₘ η), z.2.map Prod.fst A = S z.1 A := by
     refine Measure.ae_compProd_of_ae_ae ?_ (ae_of_all _ fun ω => ?_)
     · exact measurableSet_eq_fun

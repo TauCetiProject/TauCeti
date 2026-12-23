@@ -91,6 +91,10 @@ theorem one_sub_expNeg_le_min (x : ℝ≥0∞) : 1 - (expNeg x : ℝ≥0∞) ≤
       linarith [Real.one_sub_le_exp_neg (t : ℝ)]
     simpa [ofReal_sub, Real.exp_nonneg] using ofReal_le_ofReal hreal
 
+/-- The inequality `1 - e^{-x} ≤ x`, also at `x = ∞`. -/
+theorem one_sub_expNeg_le (x : ℝ≥0∞) : 1 - (expNeg x : ℝ≥0∞) ≤ x :=
+  (one_sub_expNeg_le_min x).trans (min_le_left _ _)
+
 /-- Addition becomes multiplication, even when an argument is infinite. -/
 @[simp] theorem expNeg_add (x y : ℝ≥0∞) : expNeg (x + y) = expNeg x * expNeg y := by
   simp only [expNeg, EReal.coe_ennreal_add,
@@ -153,6 +157,26 @@ theorem mul_expNeg_le_one_sub_expNeg (x : ℝ≥0∞) :
   have h := mul_le_mul_of_nonneg_right (Real.add_one_le_exp x.toReal) (Real.exp_nonneg (-x.toReal))
   rw [← Real.exp_add, add_neg_cancel, Real.exp_zero] at h
   linarith
+
+open Filter Topology in
+/-- The difference quotients `(1 - e^{-s x}) / s` recover `x` as `s → 0`. -/
+theorem le_liminf_inv_mul_one_sub_expNeg {S : ℕ → ℝ≥0∞} (hS₀ : ∀ n, S n ≠ 0)
+    (hS : Tendsto S atTop (𝓝 0)) (x : ℝ≥0∞) :
+    x ≤ liminf (fun n ↦ (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * x) : ℝ≥0∞))) atTop := by
+  rcases eq_or_ne x ∞ with rfl | hx
+  · simp only [ENNReal.mul_top (hS₀ _), ENNReal.expNeg_top, ENNReal.coe_zero, tsub_zero, mul_one]
+    exact (tendsto_inv_iff.2 hS).liminf_eq.ge.trans' (by simp)
+  have h₁ : Tendsto (fun n ↦ x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)) atTop (𝓝 x) := by
+    have h₂ : Tendsto (fun n ↦ S n * x) atTop (𝓝 0) := by
+      simpa using ENNReal.Tendsto.mul_const hS (Or.inr hx)
+    have h₃ := (ENNReal.continuous_coe.comp ENNReal.continuous_expNeg).continuousAt.tendsto.comp h₂
+    simpa using ENNReal.Tendsto.const_mul h₃ (Or.inr hx)
+  refine h₁.liminf_eq.ge.trans (liminf_le_liminf ((hS.eventually (gt_mem_nhds zero_lt_one)).mono
+    fun n hn ↦ ?_))
+  calc x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)
+      = (S n)⁻¹ * (S n * x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)) := by
+        rw [mul_assoc, ENNReal.inv_mul_cancel_left (hS₀ n) (ne_top_of_lt hn)]
+    _ ≤ _ := by gcongr; exact ENNReal.mul_expNeg_le_one_sub_expNeg _
 
 /-- Measurability of the extended negative exponential. -/
 @[fun_prop] theorem measurable_expNeg : Measurable expNeg := continuous_expNeg.measurable
