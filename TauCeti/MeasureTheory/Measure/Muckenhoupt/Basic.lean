@@ -150,14 +150,11 @@ theorem IsMuckenhouptAp.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptAp p w) (
   · simp [restrict_eq_zero.2 h0]
   have hfin := hw.measure_ball_lt_top x r
   have hp' : 0 < p - 1 := sub_pos.2 hw.one_lt
-  have hσ : 0 < (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
-    refine ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 ?_) hp'.le
-    rw [setLAverage_eq, ENNReal.div_ne_zero]
-    refine ⟨fun hI ↦ ?_, hfin.ne⟩
-    have hae := (lintegral_eq_zero_iff' (hw.aemeasurable.pow_const _).restrict).1 hI
-    obtain ⟨z, -, hz, hz0, hztop⟩ := exists_mem_of_measure_ne_zero_of_ae h0
-      (hae.and (ae_restrict_of_ae (hw.ae_pos.and hw.ae_lt_top)))
-    exact (ENNReal.rpow_pos hz0 hztop.ne).ne' hz
+  have hσ : 0 < (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) :=
+    ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 <| setLAverage_ne_zero_of_ae_pos h0 hfin.ne
+      (hw.aemeasurable.pow_const _).restrict
+      (ae_restrict_of_ae <| (hw.ae_pos.and hw.ae_lt_top).mono fun _ ⟨h1, h2⟩ ↦
+        ENNReal.rpow_pos h1 h2.ne)) hp'.le
   have hle := setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r
   have havg : ⨍⁻ z in ball x r, w z ∂μ < ∞ :=
     ENNReal.lt_top_of_mul_ne_top_left (hle.trans_lt hw.const_lt_top).ne hσ.ne'
@@ -240,13 +237,11 @@ theorem isMuckenhouptA1_const {c : ℝ≥0∞} (hc0 : 0 < c) (hctop : c < ∞)
         simpa using uncenteredMaximalFunction_const_le μ c x))
       ENNReal.one_lt_top⟩
 
-
 /-- Every `A_p` weight has nonzero average on every open ball of nonzero measure. -/
 theorem IsMuckenhouptAp.setLAverage_ball_ne_zero (hw : μ.IsMuckenhouptAp p w)
-    {x : X} {r : ℝ} (h0 : μ (ball x r) ≠ 0) : ⨍⁻ z in ball x r, w z ∂μ ≠ 0 := by
-  rw [setLAverage_eq, ENNReal.div_ne_zero, ne_eq, lintegral_eq_zero_iff' hw.aemeasurable.restrict]
-  exact ⟨fun h ↦ (exists_mem_of_measure_ne_zero_of_ae h0 (h.and (ae_restrict_of_ae hw.ae_pos))).elim
-    fun _ ⟨_, a, b⟩ ↦ b.ne' a, (hw.measure_ball_lt_top x r).ne⟩
+    {x : X} {r : ℝ} (h0 : μ (ball x r) ≠ 0) : ⨍⁻ z in ball x r, w z ∂μ ≠ 0 :=
+  setLAverage_ne_zero_of_ae_pos h0 (hw.measure_ball_lt_top x r).ne
+    hw.aemeasurable.restrict (ae_restrict_of_ae hw.ae_pos)
 
 /-- Every `A_p` weight has finite average on every open ball. -/
 theorem IsMuckenhouptAp.setLAverage_ball_lt_top (hw : μ.IsMuckenhouptAp p w)
@@ -255,10 +250,9 @@ theorem IsMuckenhouptAp.setLAverage_ball_lt_top (hw : μ.IsMuckenhouptAp p w)
 
 /-- Every `A₁` weight has nonzero average on every open ball of nonzero measure. -/
 theorem IsMuckenhouptA1.setLAverage_ball_ne_zero (hw : μ.IsMuckenhouptA1 w)
-    {x : X} {r : ℝ} (h0 : μ (ball x r) ≠ 0) : ⨍⁻ z in ball x r, w z ∂μ ≠ 0 := by
-  rw [setLAverage_eq, ENNReal.div_ne_zero, ne_eq, lintegral_eq_zero_iff' hw.aemeasurable.restrict]
-  exact ⟨fun h ↦ (exists_mem_of_measure_ne_zero_of_ae h0 (h.and (ae_restrict_of_ae hw.ae_pos))).elim
-    fun _ ⟨_, a, b⟩ ↦ b.ne' a, (hw.measure_ball_lt_top x r).ne⟩
+    {x : X} {r : ℝ} (h0 : μ (ball x r) ≠ 0) : ⨍⁻ z in ball x r, w z ∂μ ≠ 0 :=
+  setLAverage_ne_zero_of_ae_pos h0 (hw.measure_ball_lt_top x r).ne
+    hw.aemeasurable.restrict (ae_restrict_of_ae hw.ae_pos)
 
 /-- Every `A₁` weight has finite average on every open ball. -/
 theorem IsMuckenhouptA1.setLAverage_ball_lt_top (hw : μ.IsMuckenhouptA1 w)
