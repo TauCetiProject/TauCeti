@@ -26,10 +26,11 @@ factors `∏ i, (X - xᵢ)`.
 These are the objects in which higher irreducibility is expressed (Bary-Soroker, Koukoulopoulos
 and Kozma, *Irreducibility of random polynomials: general measures*, Introduction): `f` is
 `k`-fold irreducible when every such quotient with `j < k` stays irreducible over the field the
-selected roots generate. Two facts proved here connect these objects to the Galois action: the
-stabilizer of a tuple in the Galois group is the fixing subgroup of its field, and, for separable
-`f`, the roots of the quotient are the roots of `f` that were not selected. For a single root these
-are the setting of `TauCeti.stabilizer_eq_fixingSubgroup_adjoin_simple` and
+selected roots generate, provided `f` is separable and `1 ≤ k ≤ f.natDegree` (see
+`Polynomial.IsKFoldIrreducible`). Two facts proved here connect these objects to the Galois
+action: the stabilizer of a tuple in the Galois group is the fixing subgroup of its field, and, for
+separable `f`, the roots of the quotient are the roots of `f` that were not selected. For a single
+root these are the setting of `TauCeti.stabilizer_eq_fixingSubgroup_adjoin_simple` and
 `TauCeti.is_two_pretransitive_iff_irreducible_divByMonic`.
 
 ## Main definitions
@@ -52,9 +53,11 @@ are the setting of `TauCeti.stabilizer_eq_fixingSubgroup_adjoin_simple` and
   quotient has degree `f.natDegree - j` and the leading coefficient of `f`.
 * `Polynomial.irreducible_tupleRootQuotient_fin_zero_iff`: for the empty tuple, the quotient is
   irreducible exactly when `f` is.
-* `Polynomial.irreducible_tupleRootQuotient_fin_one_iff`: for a one-root tuple, the quotient is
-  irreducible exactly when the one-root quotient over `F⟮x₀⟯` of
-  `TauCeti.is_two_pretransitive_iff_irreducible_divByMonic` is.
+* `Polynomial.map_tupleRootQuotient_fin_one`,
+  `Polynomial.irreducible_tupleRootQuotient_fin_one_iff`: for a one-root tuple, the quotient is,
+  under the identification of its field with `F⟮x₀⟯`, the one-root quotient of
+  `TauCeti.is_two_pretransitive_iff_irreducible_divByMonic`; in particular it is irreducible exactly
+  when that one is.
 * `Polynomial.splits_tupleRootQuotient`: the quotient splits in `L`.
 * `Polynomial.Separable.tupleRootQuotient`, `Polynomial.rootSet_tupleRootQuotient`: for separable
   `f`, the quotient is separable, and its roots in `L` are exactly the roots of `f` outside the
@@ -201,11 +204,25 @@ theorem tupleRootQuotient_fin_zero (x : Fin 0 ↪ f.rootSet f.SplittingField) :
 
 /-- With no root selected, the quotient is irreducible exactly when `f` is: it is `f` itself, read
 over the base field `⊥`. -/
+@[simp↓]
 theorem irreducible_tupleRootQuotient_fin_zero_iff (x : Fin 0 ↪ f.rootSet f.SplittingField) :
     Irreducible (f.tupleRootQuotient x) ↔ Irreducible f := by
   rw [tupleRootQuotient_fin_zero, TauCeti.irreducible_map_iff_of_algEquiv
     ((equivOfEq (f.tupleRootField_fin_zero x)).trans (botEquiv F f.SplittingField)),
     Algebra.algebraMap_self, map_id]
+
+/-- With one root selected, transporting the quotient along the identification of its field with
+the simple extension `F⟮x₀⟯` gives the quotient of `f` by `X - x₀` over `F⟮x₀⟯`, the form used by
+`TauCeti.is_two_pretransitive_iff_irreducible_divByMonic`. -/
+theorem map_tupleRootQuotient_fin_one (x : Fin 1 ↪ f.rootSet f.SplittingField) :
+    (f.tupleRootQuotient x).map (equivOfEq (f.tupleRootField_fin_one x) :
+        f.tupleRootField x →+* F⟮(x 0 : f.SplittingField)⟯) =
+      f.map (algebraMap F F⟮(x 0 : f.SplittingField)⟯) /ₘ
+        (X - C (AdjoinSimple.gen F (x 0 : f.SplittingField))) := by
+  rw [tupleRootQuotient, map_divByMonic _ (monic_prod_X_sub_C _ _), map_map,
+    ← AlgEquiv.toAlgHom_toRingHom, AlgHom.comp_algebraMap, Fin.prod_univ_one,
+    Polynomial.map_sub, map_X, map_C]
+  rfl
 
 /-- With one root selected, the quotient is irreducible exactly when the quotient of `f` by
 `X - x₀` over the simple extension `F⟮x₀⟯` is, the form used by
@@ -214,13 +231,8 @@ theorem irreducible_tupleRootQuotient_fin_one_iff (x : Fin 1 ↪ f.rootSet f.Spl
     Irreducible (f.tupleRootQuotient x) ↔
       Irreducible (f.map (algebraMap F F⟮(x 0 : f.SplittingField)⟯) /ₘ
         (X - C (AdjoinSimple.gen F (x 0 : f.SplittingField)))) := by
-  let ψ := equivOfEq (f.tupleRootField_fin_one x)
-  have hψ : (ψ.toRingEquiv : f.tupleRootField x →+* F⟮(x 0 : f.SplittingField)⟯).comp
-      (algebraMap F (f.tupleRootField x)) = algebraMap F F⟮(x 0 : f.SplittingField)⟯ :=
-    RingHom.ext ψ.commutes
-  rw [← MulEquiv.irreducible_iff (mapEquiv ψ.toRingEquiv), mapEquiv_apply, tupleRootQuotient,
-    map_divByMonic _ (monic_prod_X_sub_C _ _), map_map, hψ, Fin.prod_univ_one,
-    Polynomial.map_sub, map_X, map_C]
+  rw [← map_tupleRootQuotient_fin_one, ← MulEquiv.irreducible_iff
+    (mapEquiv (equivOfEq (f.tupleRootField_fin_one x)).toRingEquiv), mapEquiv_apply]
   rfl
 
 /-- The remaining-root quotient has degree `f.natDegree - j`. -/
@@ -234,11 +246,8 @@ theorem natDegree_tupleRootQuotient (x : Fin j ↪ f.rootSet f.SplittingField) :
 @[simp]
 theorem leadingCoeff_tupleRootQuotient (x : Fin j ↪ f.rootSet f.SplittingField) :
     (f.tupleRootQuotient x).leadingCoeff = algebraMap F (f.tupleRootField x) f.leadingCoeff := by
-  apply (algebraMap (f.tupleRootField x) f.SplittingField).injective
-  have h := congrArg leadingCoeff (f.map_tupleRootQuotient_mul_prod x)
-  rwa [leadingCoeff_mul, (monic_prod_X_sub_C _ _).leadingCoeff,
-    mul_one, leadingCoeff_map, leadingCoeff_map, IsScalarTower.algebraMap_apply F
-      (f.tupleRootField x) f.SplittingField] at h
+  have h := congrArg leadingCoeff (f.tupleRootQuotient_mul_prod x)
+  rwa [leadingCoeff_mul_monic (monic_prod_X_sub_C _ _), leadingCoeff_map] at h
 
 /-- The remaining-root quotient of a monic polynomial is monic. -/
 theorem Monic.tupleRootQuotient {f : F[X]} (hf : f.Monic) (x : Fin j ↪ f.rootSet f.SplittingField) :
@@ -254,27 +263,17 @@ theorem tupleRootQuotient_eq_C (x : Fin j ↪ f.rootSet f.SplittingField) (h : f
   conv_lhs => rw [eq_C_of_natDegree_eq_zero h0]
   rw [← leadingCoeff_tupleRootQuotient, leadingCoeff, h0]
 
-/-- Over the splitting field, the remaining-root quotient divides `f`. -/
-private theorem map_tupleRootQuotient_dvd (x : Fin j ↪ f.rootSet f.SplittingField) :
-    (f.tupleRootQuotient x).map (algebraMap (f.tupleRootField x) f.SplittingField) ∣
-      f.map (algebraMap F f.SplittingField) :=
-  Dvd.intro _ (f.map_tupleRootQuotient_mul_prod x)
-
 /-- The remaining-root quotient splits in the splitting field of `f`. -/
 theorem splits_tupleRootQuotient (x : Fin j ↪ f.rootSet f.SplittingField) :
     ((f.tupleRootQuotient x).map (algebraMap (f.tupleRootField x) f.SplittingField)).Splits := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · have h := map_tupleRootQuotient_mul_prod 0 x
-    rw [Polynomial.map_zero, mul_eq_zero, or_iff_left (monic_prod_X_sub_C _ _).ne_zero] at h
-    rw [h]
-    exact Splits.zero
-  · exact (SplittingField.splits f).of_dvd (map_ne_zero hf) (f.map_tupleRootQuotient_dvd x)
+  have h := SplittingField.splits f
+  rwa [← f.map_tupleRootQuotient_mul_prod x, splits_mul_iff_left (monic_prod_X_sub_C _ _).ne_zero
+    (Splits.prod fun i _ => Splits.X_sub_C _)] at h
 
 /-- The remaining-root quotient of a separable polynomial is separable. -/
 theorem Separable.tupleRootQuotient {f : F[X]} (hf : f.Separable)
     (x : Fin j ↪ f.rootSet f.SplittingField) : (f.tupleRootQuotient x).Separable :=
-  (separable_map (algebraMap (f.tupleRootField x) f.SplittingField)).1 <|
-    hf.map.of_dvd (f.map_tupleRootQuotient_dvd x)
+  (f.tupleRootQuotient_mul_prod x ▸ hf.map).of_mul_left
 
 /-- **The roots of the remaining-root quotient.** For separable `f`, the roots in the splitting
 field of the quotient by the linear factors at the tuple `x` are exactly the roots of `f` that are
