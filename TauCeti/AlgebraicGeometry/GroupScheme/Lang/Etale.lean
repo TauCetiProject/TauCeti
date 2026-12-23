@@ -10,10 +10,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import TauCeti.AlgebraicGeometry.Frobenius.FixedPoints
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 -- Apply the general étale kernel theorem using the construction of the Lang kernel.
 import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
@@ -151,21 +151,11 @@ theorem isIso_sigmaDesc_langKernelLift [LocallyOfFinitePresentation G.X.hom] :
   have hsection (x) : s x ≫ H.hom = 𝟙 _ := Over.w (langKernelLift k a ha x (by simp))
   have : ∀ x, IsOpenImmersion (s x) := fun x ↦
     (s x).isOpenImmersion_of_comp_eq_id (hsection x)
-  have hins (x y) (h : s x = s y) : x = y := by
-    have h' : langKernelLift k a ha x (by simp) = langKernelLift k a ha y (by simp) :=
-      Over.OverMorphism.ext h
-    simpa only [langKernelLift_ι] using congrArg (· ≫ langKernelι k a ha G) h'
   have hdisj (x y) (hxy : x ≠ y) : Disjoint (Set.range (s x)) (Set.range (s y)) := by
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨t, rfl⟩ ⟨u, hu⟩
-    have hr : Set.range (s x) ⊆ Set.range (s y) := by
-      rintro _ ⟨t', rfl⟩
-      exact ⟨u, (hu.trans (congrArg (s x) (Subsingleton.elim t t')))⟩
-    let l := IsOpenImmersion.lift (s y) (s x) hr
-    have hls : l ≫ s y = s x := IsOpenImmersion.lift_fac _ _ _
-    have hl : l = 𝟙 _ := by
-      rw [← Category.comp_id l, ← hsection y, ← Category.assoc, hls, hsection, hsection]
-    exact hxy (hins x y (by simpa [hl] using hls.symm))
+    refine (AlgebraicGeometry.disjoint_range_left_iff (langKernelLift k a ha x (by simp))
+      (langKernelLift k a ha y (by simp))).mpr fun t ht ↦ hxy ?_
+    simpa only [langKernelLift_ι] using congrArg (· ≫ langKernelι k a ha G)
+      ((AlgebraicGeometry.left_apply_eq_iff_eq _ _ t).mp ht)
   have hF : qPowerFrobenius k H.hom a ha = 𝟙 H.left := by
     simpa only [qPowerFrobeniusOver_left, Over.id_left] using
       congrArg (fun z ↦ z.left) (qPowerFrobeniusOver_langKernel k a ha G)

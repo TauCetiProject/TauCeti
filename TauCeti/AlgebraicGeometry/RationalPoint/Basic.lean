@@ -45,6 +45,7 @@ fields and global functions over a field.
 * `left_apply_eq_iff_comp_eq`: two sections, as morphisms from the unit of `Over S`, meet at a point
   of `S` exactly when they agree over its residue field; over a field, sections which meet are equal
   (`left_apply_eq_iff_eq`).
+* `disjoint_range_left_iff`: two sections have disjoint images exactly when they meet nowhere.
 * `isClosed_singleton_of_section`: over `Spec K`, the section gives a closed point of `X`.
 * `appTop_bijective_of_section`: if moreover `X` is integral and universally closed over `Spec K`,
   a `K`-rational point forces the global functions of `X` to be the constants, that is,
@@ -312,6 +313,17 @@ theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
 theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
     (x ≫ f).left s = (y ≫ f).left s ↔ x.left s = y.left s := by
   simp only [left_apply_eq_iff_comp_eq, ← Category.assoc, cancel_mono]
+
+/-- Two sections of a scheme over `S` have disjoint images exactly when they meet at no point of
+`S`. -/
+theorem disjoint_range_left_iff (x y : 𝟙_ (Over S) ⟶ G) :
+    Disjoint (Set.range x.left) (Set.range y.left) ↔ ∀ s : S, x.left s ≠ y.left s := by
+  rw [Set.disjoint_range_iff]
+  refine ⟨fun h s ↦ h s s, fun h s t hst ↦ ?_⟩
+  obtain rfl : s = t := by
+    have hst' := congrArg G.hom hst
+    rwa [section_apply (Over.w x), section_apply (Over.w y)] at hst'
+  exact h s hst
 
 /-- Over a field, two sections which meet are equal. -/
 theorem left_apply_eq_iff_eq {K : Type u} [Field K] {G : Over (Spec (.of K))}

@@ -233,6 +233,7 @@ noncomputable def multiplicativeLevelRepresentableBy (h4 : 4 ≤ N) :
 
 /-- The multiplicative level structure classified by an arrow `k` to `Y₁(N)` carries `ζ` to the
 pull-back along `k` of the point `(0, 0)` of the universal Tate normal form. -/
+@[simp]
 theorem comp_multiplicativeLevelRepresentableBy_homEquiv (h4 : 4 ≤ N) {X : EllObj B}
     (k : X ⟶ EllObj.yOne B N) :
     muSectionPullback N X.structureMap ζ ≫

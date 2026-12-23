@@ -44,6 +44,8 @@ The laws on sections are written multiplicatively, and `G(S)` is the monoid of m
 
 ## Main results
 
+* `TauCeti.GroupScheme.left_apply_injective_of_forall_eq_one`: if `A` is a group and `φ a` meets the
+  identity section only for `a = 1`, the sections `φ a` are distinct at every point of `S`.
 * `TauCeti.GroupScheme.isSplitBy_of_unramified`: the criterion for unramified monoid schemes.
 * `TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`: homomorphisms are detected on the sections `φ a`.
 * `TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`: homomorphisms to unramified
@@ -67,6 +69,19 @@ variable {S : Scheme.{u}} {G H : Over S}
 
 /-! ### Disjoint sections of an unramified monoid scheme -/
 
+/-- If the homomorphism `φ : A →* G(S)` from a group `A` to the sections of a monoid scheme `G` is
+such that `φ a` meets the identity section only for `a = 1`, then the sections `φ a` take distinct
+values at every point of `S`. -/
+theorem left_apply_injective_of_forall_eq_one {A : Type*} [Group A] [MonObj G]
+    {φ : A →* (𝟙_ (Over S) ⟶ G)}
+    (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1) (s : S) :
+    Function.Injective fun a ↦ (φ a).left s := by
+  intro a b (hab : (φ a).left s = (φ b).left s)
+  refine div_eq_one.mp (hφ (a / b) s ?_)
+  rw [AlgebraicGeometry.left_apply_eq_iff_comp_eq] at hab ⊢
+  rw [div_eq_mul_inv, map_mul, MonObj.comp_mul, hab, ← MonObj.comp_mul, ← map_mul,
+    mul_inv_cancel, map_one]
+
 /-- **Disjoint sections of an unramified monoid scheme.** If the monoid scheme `G` is unramified
 over `S` and the homomorphism `φ : A →* G(S)` from a group `A` is injective on every fibre, that is,
 `φ a` meets the identity section only for `a = 1`, then the sections `φ a` embed the disjoint union
@@ -75,18 +90,11 @@ theorem isOpenImmersion_sigmaDesc_left {A : Type*} [Group A] [Small.{u} A] [MonO
     [AlgebraicGeometry.Unramified G.hom] {φ : A →* (𝟙_ (Over S) ⟶ G)}
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1) :
     IsOpenImmersion (Sigma.desc fun a ↦ (φ a).left) := by
-  have hw (a : A) : (φ a).left ≫ G.hom = 𝟙 S := Over.w (φ a)
   have (a : A) : IsOpenImmersion (φ a).left :=
-    (φ a).left.isOpenImmersion_of_comp_eq_id (hw a)
-  refine isOpenImmersion_sigmaDesc _ _ fun a b hab ↦ Set.disjoint_left.2 ?_
-  rintro _ ⟨s, rfl⟩ ⟨t, ht⟩
-  obtain rfl : t = s := by
-    have h := congrArg G.hom ht
-    rwa [AlgebraicGeometry.section_apply (hw a), AlgebraicGeometry.section_apply (hw b)] at h
-  refine hab (div_eq_one.mp (hφ (a / b) t ?_))
-  rw [AlgebraicGeometry.left_apply_eq_iff_comp_eq] at ht ⊢
-  rw [div_eq_mul_inv, map_mul, MonObj.comp_mul, ← ht, ← MonObj.comp_mul, ← map_mul,
-    mul_inv_cancel, map_one]
+    (φ a).left.isOpenImmersion_of_comp_eq_id (Over.w (φ a))
+  exact isOpenImmersion_sigmaDesc _ _ fun a b hab ↦
+    (AlgebraicGeometry.disjoint_range_left_iff _ _).mpr fun s hs ↦
+      hab (left_apply_injective_of_forall_eq_one hφ s hs)
 
 /-! ### Monoid schemes split by sections -/
 
