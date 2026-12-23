@@ -15,16 +15,17 @@ Hard-sphere trajectories (`TauCeti.HardSphere.IsTrajectory`) are carried to traj
 diameter `ε`, by
 
 * translations of time, `t ↦ Z(t + c)` (`TauCeti.HardSphere.IsTrajectory.comp_add_right`);
-* time reversal, `t ↦ ℛ(Z(−t))`, with the reversal `ℛ(X, V) = (X, −σ_M V)`
-  (`TauCeti.HardSphere.IsTrajectory.reversal`);
+* time reversal, `t ↦ ℛ(Z(−t))`, with the reversal `ℛ(X, V) = (X, −σ_M V)`, on an order-connected
+  set of times (`TauCeti.HardSphere.IsTrajectory.reversal`);
 * relabelling of the particles (`TauCeti.HardSphere.IsTrajectory.comp_perm`);
 * common translations of the positions (`TauCeti.HardSphere.IsTrajectory.translatePositions`);
-* Galilean boosts, `(X(t), V(t)) ↦ (X(t) + π(t c), V(t) + c)`
+* Galilean boosts, `(X(t), V(t)) ↦ (X(t) + π(t c), V(t) + c)`, on an order-connected set of times
   (`TauCeti.HardSphere.IsTrajectory.boost`).
 
 Time reversal exchanges the right-continuity of the velocities with the condition on their left
 limits. It needs the contact scattering `σ_M` in `ℛ`: at a contact the velocities `−V` are incoming.
-Away from finitely many times in every bounded interval `σ_M` fixes the state of a trajectory
+On an order-connected set of times, `σ_M` fixes the state of a trajectory away from finitely many
+times in every bounded interval
 (`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne_inter_Icc`), so there `ℛ`
 changes the sign of the velocities. Reversing the time and the velocities alone keeps the positions
 the time integrals of the velocities (`TauCeti.HardSphere.negVelocities_comp_neg_fst_eq`) and the

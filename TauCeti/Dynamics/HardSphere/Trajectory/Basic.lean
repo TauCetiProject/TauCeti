@@ -31,7 +31,9 @@ times `J`, is a path `Z = (X, V) : ℝ → (Fin N → X × E)` such that, at the
    velocities before a collision are `σ_M` of the velocities after it.
 
 So velocities are right-continuous: at a collision time the state carries the outgoing
-velocities. Only the values on `J` are constrained, and nothing is assumed on `ε`.
+velocities. Only the values on `J` are constrained, and nothing is assumed on `ε`. On an
+order-connected `J`, being a trajectory depends only on these values
+(`TauCeti.HardSphere.IsTrajectory.congr`).
 
 On an order-connected `J`, a trajectory is a free motion just after each time `t` of `J`,
 `Z(r) = S_{r − t} Z(t)` (`TauCeti.HardSphere.IsTrajectory.eventually_eq_freeFlow_nhdsWithin_Ici`),
@@ -41,8 +43,10 @@ and just before it the free motion of the scattered state, `Z(r) = S_{r − t}(�
 the two. Consequently, a trajectory without contacts after a time `s` is the free motion of its
 state at `s` (`TauCeti.HardSphere.IsTrajectory.eq_freeFlow`), so its velocities are constant on
 every order-connected set of times without contacts
-(`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`). The velocities are interval
-integrable (`TauCeti.HardSphere.IsTrajectory.intervalIntegrable_snd`), and their jumps
+(`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`).
+
+Also on an order-connected `J`, the velocities are interval integrable between times of `J`
+(`TauCeti.HardSphere.IsTrajectory.intervalIntegrable_snd`), and their jumps
 (`TauCeti.HardSphere.velocityJumps`) are finite in number in every bounded interval
 (`TauCeti.HardSphere.IsTrajectory.finite_velocityJumps_inter_Icc`). Away from these jumps and the
 least time of `J`, the contact scattering fixes the state
@@ -128,6 +132,31 @@ theorem IsTrajectory.mono {J' : Set ℝ} (hZ : IsTrajectory d ε J Z) (hJ' : J' 
   tendsto_contactScatter t ht :=
     (hZ.tendsto_contactScatter t (hJ' ht)).mono_left
       (nhdsWithin_mono _ (inter_subset_inter_left _ hJ'))
+
+/-- Being a trajectory on an order-connected set of times depends only on the values at these
+times. -/
+theorem IsTrajectory.congr {Z' : ℝ → Fin N → X × EuclideanSpace ℝ (Fin d)}
+    (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected) (h : EqOn Z Z' J) :
+    IsTrajectory d ε J Z' where
+  mem_hardCoreSet t ht := h ht ▸ hZ.mem_hardCoreSet t ht
+  fst_eq_add_cover_integral s hs t ht hst i := by
+    rw [← h hs, ← h ht, hZ.fst_eq_add_cover_integral s hs t ht hst i]
+    congr 2
+    refine intervalIntegral.integral_congr fun r hr ↦ ?_
+    simp only [h (hJ.uIcc_subset hs ht hr)]
+  exists_snd_eq := by
+    obtain ⟨T, hTJ, hTfin, hT⟩ := hZ.exists_snd_eq
+    refine ⟨T, hTJ, hTfin, fun I hI hIc hIT s hs t ht i ↦ ?_⟩
+    rw [← h (hI hs), ← h (hI ht)]
+    exact hT I hI hIc hIT s hs t ht i
+  isContactMatching t ht := h ht ▸ hZ.isContactMatching t ht
+  normalVelocity_pos t ht := h ht ▸ hZ.normalVelocity_pos t ht
+  continuousWithinAt_Ioi t ht :=
+    (hZ.continuousWithinAt_Ioi t ht).congr (fun _ hr ↦ (h hr.1).symm) (h ht).symm
+  tendsto_contactScatter t ht := by
+    rw [← h ht]
+    exact (hZ.tendsto_contactScatter t ht).congr'
+      (eventually_of_mem self_mem_nhdsWithin fun _ hr ↦ h hr.1)
 
 /-- The collision times of a trajectory avoid a punctured neighbourhood of every time. -/
 private theorem IsTrajectory.exists_snd_eq_nhdsNE (hZ : IsTrajectory d ε J Z) :
@@ -264,7 +293,8 @@ omit [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
 theorem velocityJumps_subset : velocityJumps J Z ⊆ J :=
   sep_subset _ _
 
-/-- **The velocities of a trajectory jump finitely often in bounded time.** -/
+/-- **The velocities of a trajectory** on an order-connected `J` **jump finitely often in bounded
+time.** -/
 theorem IsTrajectory.finite_velocityJumps_inter_Icc (hZ : IsTrajectory d ε J Z)
     (hJ : J.OrdConnected) (a b : ℝ) : (velocityJumps J Z ∩ Icc a b).Finite := by
   obtain ⟨T, -, hTfin, hT⟩ := hZ.exists_snd_eq

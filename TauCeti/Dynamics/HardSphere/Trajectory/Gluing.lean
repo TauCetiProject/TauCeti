@@ -12,8 +12,9 @@ import TauCeti.Dynamics.HardSphere.Trajectory.Uniqueness
 # Gluing hard-sphere trajectories
 
 Being a hard-sphere trajectory on an order-connected set of times `J`
-(`TauCeti.HardSphere.IsTrajectory`) depends only on the values at the times of `J`
-(`TauCeti.HardSphere.IsTrajectory.congr`) and is a local condition:
+(`TauCeti.HardSphere.IsTrajectory`), which depends only on the values at the times of `J`
+(`TauCeti.HardSphere.IsTrajectory.congr` in `TauCeti.Dynamics.HardSphere.Trajectory.Basic`), is a
+local condition:
 
 * a path that is a trajectory on the times of `J` up to `b` and on the times of `J` from `b` on is a
   trajectory on `J` (`TauCeti.HardSphere.isTrajectory_of_Iic_of_Ici`), so trajectories on `[a, b]`
@@ -36,30 +37,6 @@ open _root_.HardSphere FlatPositionSpace
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X] {ε : ℝ} {J : Set ℝ}
   {Z Z' : ℝ → Fin N → X × EuclideanSpace ℝ (Fin d)}
-
-/-- Being a trajectory on an order-connected set of times depends only on the values at these
-times. -/
-theorem IsTrajectory.congr (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected) (h : EqOn Z Z' J) :
-    IsTrajectory d ε J Z' where
-  mem_hardCoreSet t ht := h ht ▸ hZ.mem_hardCoreSet t ht
-  fst_eq_add_cover_integral s hs t ht hst i := by
-    rw [← h hs, ← h ht, hZ.fst_eq_add_cover_integral s hs t ht hst i]
-    congr 2
-    refine intervalIntegral.integral_congr fun r hr ↦ ?_
-    simp only [h (hJ.uIcc_subset hs ht hr)]
-  exists_snd_eq := by
-    obtain ⟨T, hTJ, hTfin, hT⟩ := hZ.exists_snd_eq
-    refine ⟨T, hTJ, hTfin, fun I hI hIc hIT s hs t ht i ↦ ?_⟩
-    rw [← h (hI hs), ← h (hI ht)]
-    exact hT I hI hIc hIT s hs t ht i
-  isContactMatching t ht := h ht ▸ hZ.isContactMatching t ht
-  normalVelocity_pos t ht := h ht ▸ hZ.normalVelocity_pos t ht
-  continuousWithinAt_Ioi t ht :=
-    (hZ.continuousWithinAt_Ioi t ht).congr (fun _ hr ↦ (h hr.1).symm) (h ht).symm
-  tendsto_contactScatter t ht := by
-    rw [← h ht]
-    exact (hZ.tendsto_contactScatter t ht).congr'
-      (eventually_of_mem self_mem_nhdsWithin fun _ hr ↦ h hr.1)
 
 /-! ### Gluing at one time -/
 

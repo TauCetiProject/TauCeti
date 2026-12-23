@@ -22,8 +22,9 @@ of times, `Z` is a trajectory if and only if `t ↦ σ_M Z(t)` is a left-continu
 (`TauCeti.HardSphere.isLeftContinuousTrajectory_contactScatter_iff`), and `Y` is a left-continuous
 trajectory if and only if `t ↦ σ_M Y(t)` is a trajectory
 (`TauCeti.HardSphere.isTrajectory_contactScatter_iff`). The two paths differ exactly at the contact
-times (`TauCeti.HardSphere.IsTrajectory.contactScatter_ne_self_iff`), which are finite in number in
-every bounded interval (`TauCeti.HardSphere.IsTrajectory.finite_contactTimes_inter_Icc`). The
+times (`TauCeti.HardSphere.IsTrajectory.contactScatter_ne_self_iff`), which on an order-connected
+set of times are finite in number in every bounded interval
+(`TauCeti.HardSphere.IsTrajectory.finite_contactTimes_inter_Icc`). The
 velocities of both paths are constant on every order-connected set of times without contacts
 (`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`,
 `TauCeti.HardSphere.IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty`).
