@@ -110,26 +110,25 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [ChartedSpace H M] [IsManifold I ∞ M] {g : M → ℝ} {x y : M}
 
 /-- **The Hamiltonian vector field of `g ∘ π` vanishes over critical points of `g`.** At every
-covector over a critical point `x` of a function `g` differentiable at `x`, the Hamiltonian vector
-field of `g ∘ π` for the canonical symplectic form of `T*M` is zero. -/
+covector over a critical point `x` of `g`, the Hamiltonian vector field of `g ∘ π` for the canonical
+symplectic form of `T*M` is zero. This includes points of nondifferentiability, where the
+differential is zero by convention. -/
 theorem hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints
-    (z : CotangentBundle I M) (hg : MDifferentiableAt I 𝓘(ℝ) g z.proj)
-    (hz : z.proj ∈ criticalPoints I g) :
+    (z : CotangentBundle I M) (hz : z.proj ∈ criticalPoints I g) :
     (symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) z = 0 := by
-  rw [hamiltonianVectorField_comp_proj z hg, mem_criticalPoints.1 hz, neg_zero]
+  rw [hamiltonianVectorField_comp_proj z, mem_criticalPoints.1 hz, neg_zero]
   exact Prod.mk_zero_zero
 
 /-- **The constant path at a zero covector over a critical point is a chord.** For a critical
-point `x` of a function `g` differentiable at `x`, the constant path at the zero covector `0_x` is
-an integral curve of the Hamiltonian vector field of `g ∘ π`; in particular it is a Hamiltonian
-chord of `g ∘ π` from the zero section to itself. -/
+point `x` of `g`, the constant path at the zero covector `0_x` is an integral curve of the
+Hamiltonian vector field of `g ∘ π` and hence a chord from the zero section to itself. -/
 theorem hasMFDerivAt_const_zeroSection_of_mem_criticalPoints
-    (hg : MDifferentiableAt I 𝓘(ℝ) g x) (hx : x ∈ criticalPoints I g) (t : ℝ) :
+    (hx : x ∈ criticalPoints I g) (t : ℝ) :
     HasMFDerivAt 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (fun _ : ℝ ↦ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x) t
       ((1 : ℝ →L[ℝ] ℝ).smulRight ((symplecticForm I M).hamiltonianVectorField
         (g ∘ TotalSpace.proj) (zeroSection (E →L[ℝ] ℝ) _ x))) := by
-  rw [hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _ hg hx,
+  rw [hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _ hx,
     ContinuousLinearMap.smulRight_zero]
   exact hasMFDerivAt_const _ _
 
@@ -171,8 +170,8 @@ theorem mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt (hg : ContMDiff I �
     hg.comp (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
   -- The explicit integral curve `t ↦ (x, -t dg_x)` through `0_x`.
   let c : ℝ → CotangentBundle I M := fun t ↦ ⟨x, 0 - t • mvfderiv I g x⟩
-  have hc := isMIntegralCurve_hamiltonianVectorField_comp_proj
-    ((hg x).mdifferentiableAt (by simp)) (0 : TangentSpace I x →L[ℝ] ℝ)
+  have hc := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g)
+    (0 : TangentSpace I x →L[ℝ] ℝ)
   have hγc : EqOn γ c (Icc 0 1) :=
     IsMIntegralCurveOn.eqOn_of_isPreconnected
       (fun t ht ↦ (hγ t ht).hasMFDerivWithinAt) ((hc.isMIntegralCurveOn _))
@@ -364,8 +363,8 @@ theorem isLagrangianPathActionCritical_zeroSection_iff (hg : ContMDiff I 𝓘(�
   rintro ⟨hx, -, hγx⟩ t ht
   -- On `[0, 1]` the path is constant at `0_x`, where the Hamiltonian vector field vanishes, so its
   -- derivative within `[0, 1]`, which is its derivative, is `0`.
-  rw [hγx ht, hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _
-    ((hg x).mdifferentiableAt two_ne_zero) hx, ContinuousLinearMap.smulRight_zero]
+  rw [hγx ht, hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _ hx,
+    ContinuousLinearMap.smulRight_zero]
   have hd := ((hγ t).mdifferentiableAt two_ne_zero).hasMFDerivAt
   have hconst : HasMFDerivWithinAt 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ (Icc 0 1) t 0 :=
     (HasMFDerivWithinAt.congr_mono (hasMFDerivWithinAt_const (I := 𝓘(ℝ, ℝ))

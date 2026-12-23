@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -20,7 +21,12 @@ Let `M` be a manifold with cotangent bundle `π : T*M → M` and canonical sympl
 `ω((δq, δp), (δq', δp')) = δp'(δq) - δp(δq')`, the vector `(0, -dg_x)` pairs with `(δq', δp')`
 to `dg_x(δq') = d(g ∘ π)(δq', δp')`.
 
-Consequently, the Hamiltonian flow of `g ∘ π` translates each fibre:
+At points where `g` is not differentiable, its differential is zero by convention. The pullback
+is also nondifferentiable at every point above such a point, so the vector field vanishes on that
+fibre. Thus the vertical field formula and its integral curves hold for arbitrary `g`.
+
+For a `C²` function `g` on a Hausdorff manifold without boundary, the Hamiltonian flow of
+`g ∘ π` translates each fibre by
 
 `φ_t(x, p) = (x, p - t dg_x)`
 
@@ -62,11 +68,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **The Hamiltonian vector field of a function on the base is vertical.** At a covector `z`
 over `x`, the Hamiltonian vector field of `g ∘ π` for the canonical symplectic form of `T*M` is
-the vertical vector `-dg_x`, read in the preferred chart at `z`. -/
-theorem hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBundle I M)
-    (hg : MDifferentiableAt I 𝓘(ℝ) g z.proj) :
+the vertical vector `-dg_x`, read in the preferred chart at `z`. This is zero when `g` is not
+differentiable at `x`. -/
+theorem hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBundle I M) :
     (symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) z =
       ((0 : E), -mvfderiv I g z.proj) := by
+  by_cases hg : MDifferentiableAt I 𝓘(ℝ) g z.proj
+  case neg =>
+    rw [(symplecticForm I M).hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt
+      (mdifferentiableAt_comp_proj_iff.not.mpr hg),
+      mvfderiv_zero_of_not_mdifferentiableAt hg, neg_zero]
+    rfl
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
   -- The vertical vector `-dg_x`, as a tangent vector at `z`.
   let v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z := ((0 : E), -mvfderiv I g z.proj)
@@ -86,11 +98,11 @@ theorem hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBundle I 
   rw [hσ.flat_hamiltonianVectorField]
   exact ContinuousLinearMap.ext hv
 
-/-- **The vertical lines are integral curves of `X_(g ∘ π)`.** If `g` is differentiable at `x`,
-then for every covector `p` over `x` the curve `t ↦ (x, p - t dg_x)` in the fibre over `x` is an
+/-- **The vertical lines are integral curves of `X_(g ∘ π)`.** For any function `g` on the
+base and every covector `p` over `x` the curve `t ↦ (x, p - t dg_x)` in the fibre over `x` is an
 integral curve of the Hamiltonian vector field of `g ∘ π`. -/
 theorem isMIntegralCurve_hamiltonianVectorField_comp_proj {g : M → ℝ} {x : M}
-    (hg : MDifferentiableAt I 𝓘(ℝ) g x) (p : TangentSpace I x →L[ℝ] ℝ) :
+    (p : TangentSpace I x →L[ℝ] ℝ) :
     IsMIntegralCurve
       (fun t : ℝ ↦ (⟨x, p - t • mvfderiv I g x⟩ : CotangentBundle I M))
       ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) := by
@@ -102,7 +114,7 @@ theorem isMIntegralCurve_hamiltonianVectorField_comp_proj {g : M → ℝ} {x : M
     ext
     simp
   refine (hasMFDerivAt_mk (I := I) x hc.hasMFDerivAt).congr_mfderiv ?_
-  rw [hamiltonianVectorField_comp_proj _ hg]
+  rw [hamiltonianVectorField_comp_proj]
   refine ContinuousLinearMap.ext fun (s : ℝ) ↦ ?_
   -- Tangent vectors along the curve are elements of the model space `E × (E →L[ℝ] ℝ)`.
   change ((0 : E), s • -dg) = s • ((0 : E), -dg)
@@ -120,8 +132,7 @@ theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (hg : ContMDiff 
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
   have hgπ : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) 2 (g ∘ TotalSpace.proj) :=
     hg.comp (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj
-    ((hg z.proj).mdifferentiableAt (by simp)) z.snd
+  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z.snd
   have h := flowOf_eq_of_isMIntegralCurve
     (hσ.contMDiff_hamiltonianVectorField (by simp) (by rw [one_add_one_eq_two]; exact hgπ)) hγ t
   simpa using h

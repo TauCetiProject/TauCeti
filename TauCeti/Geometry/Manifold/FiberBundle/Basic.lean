@@ -92,8 +92,9 @@ right action is constant on the fibres, because each fibre is a single orbit.
   either the total-space inverse or the fibre-valued inverse followed by `TotalSpace.mk`.
   `TauCeti.contMDiffAt_totalSpaceMk_trivializationAt_symm` is the same statement in Mathlib's
   total-space charts for a normed fibre, with no smoothness assumption on coordinate changes.
-* `TauCeti.mdifferentiableAt_comp_proj_iff`: for a normed model fibre, differentiability at
-  `z.proj` is equivalent to differentiability of the pullback at `z`, even at the boundary.
+* `TauCeti.mdifferentiableWithinAt_comp_proj_iff` and `TauCeti.mdifferentiableAt_comp_proj_iff`:
+  for a normed model fibre, differentiability within a set at `z.proj` is equivalent to
+  differentiability of the pullback within its preimage at `z`, even at the boundary.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_comp_proj_iff` and `contMDiffAt_comp_proj_iff`: a
   map out of the base is `C^n` at the base point of `x` exactly when its composite with the
   projection is `C^n` at `x`.
@@ -996,20 +997,30 @@ theorem contMDiffAt_totalSpaceMk_trivializationAt_symm [∀ b, Nonempty (E b)] (
       (mem_baseSet_trivializationAt F E b₀)] with b hb
     rw [Trivialization.apply_mk_symm _ hb]
 
-/-- For a bundle with normed model fibre, a map on the base is differentiable at `z.proj` if and
-only if its pullback by the projection is differentiable at `z`. This holds even at boundary
-points of the base and requires no smoothness of the bundle's coordinate changes. -/
-@[simp] theorem mdifferentiableAt_comp_proj_iff {g : B → M} {z : TotalSpace F E} :
-    MDifferentiableAt (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj) z ↔
-      MDifferentiableAt IB IM g z.proj := by
-  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp _ (Bundle.mdifferentiableAt_proj E)⟩
+/-- For a bundle with normed model fibre, a map on the base is differentiable within `s` at
+`z.proj` exactly when its pullback is differentiable within the preimage of `s` at `z`. -/
+@[simp] theorem mdifferentiableWithinAt_comp_proj_iff {g : B → M} {s : Set B}
+    {z : TotalSpace F E} :
+    MDifferentiableWithinAt (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj)
+        (TotalSpace.proj ⁻¹' s) z ↔ MDifferentiableWithinAt IB IM g s z.proj := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp _ (Bundle.mdifferentiableWithinAt_proj E) Subset.rfl⟩
   let e := trivializationAt F E z.proj
   have hz : z.proj ∈ e.baseSet := mem_baseSet_trivializationAt _ _ _
   have := nonempty_fiber_of_nonempty F E
   -- Fixing the fibre coordinate gives a local section through `z` differentiable at `z.proj`.
   have hs := (contMDiffAt_totalSpaceMk_trivializationAt_symm
     (IB := IB) (E := E) (n := 1) z.proj (e z).2).mdifferentiableAt one_ne_zero
-  exact hg.comp_of_eq z.proj hs (congrArg (TotalSpace.mk' F z.proj) (e.symm_proj_apply z hz))
+  exact hg.comp_of_eq z.proj hs.mdifferentiableWithinAt Subset.rfl
+    (congrArg (TotalSpace.mk' F z.proj) (e.symm_proj_apply z hz))
+
+/-- For a bundle with normed model fibre, a map on the base is differentiable at `z.proj` if and
+only if its pullback by the projection is differentiable at `z`. This holds even at boundary
+points of the base and requires no smoothness of the bundle's coordinate changes. -/
+@[simp] theorem mdifferentiableAt_comp_proj_iff {g : B → M} {z : TotalSpace F E} :
+    MDifferentiableAt (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj) z ↔
+      MDifferentiableAt IB IM g z.proj := by
+  simpa only [preimage_univ, mdifferentiableWithinAt_univ] using
+    mdifferentiableWithinAt_comp_proj_iff (IB := IB) (IM := IM) (g := g) (s := univ) (z := z)
 
 end NormedFiber
 
