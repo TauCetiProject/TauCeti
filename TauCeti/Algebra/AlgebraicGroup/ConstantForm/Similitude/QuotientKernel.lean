@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # The multiplier kernel of a closed subgroup scheme of `GLₙ × 𝔾_m`
@@ -121,12 +122,11 @@ noncomputable def quotientMultiplierKernelPointsMulEquiv (S : Subgroup (GL (Fin 
       ((MonoidHom.snd (GL (Fin n) A) Aˣ).comp S.subtype).ker :=
   ((CommHopfAlgCat.quotientPointsSubgroupNatIso (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
       (quotientMultiplierKernelHopfIdeal R n I)).app (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
-    (((quotientPointsMulEquiv R n I S hS).subgroupMap _).trans
-      (MulEquiv.subgroupCongr (Subgroup.ext fun p ↦ by
-        refine Subgroup.mem_map_equiv.trans ?_
+    (Subgroup.congrOfMapEq (quotientPointsMulEquiv R n I S hS) <|
+      Subgroup.map_equiv_eq_of_forall_mem_iff _ fun f ↦ by
         rw [mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff,
-          quotientPointsMulEquiv_coe R n I S hS, MulEquiv.apply_symm_apply, MonoidHom.mem_ker,
-          MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.coe_snd])))
+          quotientPointsMulEquiv_coe R n I S hS, MonoidHom.mem_ker, MonoidHom.comp_apply,
+          Subgroup.coe_subtype, MonoidHom.coe_snd])
 
 /-- The pair underlying a point of the kernel of the multiplier is that of its image in the closed
 subgroup scheme defined by `I`. -/
@@ -140,10 +140,11 @@ theorem coe_quotientMultiplierKernelPointsMulEquiv (S : Subgroup (GL (Fin n) A �
         (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
         (quotientMultiplierKernelHopfIdeal R n I) (CommAlgCat.of R A) f) :=
   -- Both sides apply `quotientPointsMulEquiv` to the point of the subgroup scheme underlying `f`.
-  congrArg (quotientPointsMulEquiv R n I S hS) (congrArg Subtype.val
-    (CommHopfAlgCat.quotientPointsSubgroupNatIso_hom_app_apply
-      (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
-      (quotientMultiplierKernelHopfIdeal R n I) (CommAlgCat.of R A) f))
+  (Subgroup.coe_congrOfMapEq_apply (quotientPointsMulEquiv R n I S hS) _ _).trans <|
+    congrArg (quotientPointsMulEquiv R n I S hS) <| congrArg Subtype.val <|
+      CommHopfAlgCat.quotientPointsSubgroupNatIso_hom_app_apply
+        (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
+        (quotientMultiplierKernelHopfIdeal R n I) (CommAlgCat.of R A) f
 
 /-- **The points of the kernel of the multiplier are natural in the value algebra.** -/
 theorem quotientMultiplierKernelPointsMulEquiv_mapValue (φ : A →ₐ[R] B)

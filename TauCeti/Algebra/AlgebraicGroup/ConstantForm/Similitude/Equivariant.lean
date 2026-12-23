@@ -38,6 +38,8 @@ their solutions form a group in every value algebra.
 ## Main declarations
 
 * `TauCeti.EquivariantSimilitude.pointsSubgroup`: the pairs `(g, r)` over a commutative algebra.
+* `TauCeti.EquivariantSimilitude.formRelation` and `TauCeti.EquivariantSimilitude.commRelation`:
+  the matrices of the defining equations, with their images under algebra maps.
 * `TauCeti.EquivariantSimilitude.definingHopfIdeal`: the Hopf ideal of the defining equations,
   with `span_relationSet_le_ker_iff` and monotonicity in `S`.
 * `TauCeti.EquivariantSimilitude.coordinateHopfAlgebra`, `TauCeti.EquivariantSimilitude.groupScheme`
@@ -149,12 +151,41 @@ noncomputable def formRelation : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n)
   (matrixCoord R n)ᵀ * C.map (algebraMap R (ambientHopfAlgebra R n)) * matrixCoord R n -
     multiplierCoord R n • C.map (algebraMap R (ambientHopfAlgebra R n))
 
+theorem formRelation_def : formRelation R n C =
+    (matrixCoord R n)ᵀ * C.map (algebraMap R (ambientHopfAlgebra R n)) * matrixCoord R n -
+      multiplierCoord R n • C.map (algebraMap R (ambientHopfAlgebra R n)) :=
+  (rfl)
+
+/-- An algebra map sends the similitude relations to those of the images of the generic matrix and
+of the multiplier coordinate. -/
+theorem formRelation_map {T : Type*} [CommRing T] [Algebra R T]
+    (φ : ambientHopfAlgebra R n →ₐ[R] T) :
+    (formRelation R n C).map φ =
+      ((matrixCoord R n).map φ)ᵀ * C.map (algebraMap R T) * (matrixCoord R n).map φ -
+        φ (multiplierCoord R n) • C.map (algebraMap R T) := by
+  rw [formRelation_def, Matrix.map_sub _ (map_sub φ), Matrix.map_mul, Matrix.map_mul,
+    Matrix.map_smul' _ _ _ (map_mul φ), Matrix.map_map_algebraMap, Matrix.transpose_map]
+
 /-- The matrix of commutation relations `s X - X s` over the coordinate algebra of
 `GLₙ × 𝔾_m`. -/
 noncomputable def commRelation (s : Matrix (Fin n) (Fin n) R) :
     Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
   s.map (algebraMap R (ambientHopfAlgebra R n)) * matrixCoord R n -
     matrixCoord R n * s.map (algebraMap R (ambientHopfAlgebra R n))
+
+theorem commRelation_def (s : Matrix (Fin n) (Fin n) R) : commRelation R n s =
+    s.map (algebraMap R (ambientHopfAlgebra R n)) * matrixCoord R n -
+      matrixCoord R n * s.map (algebraMap R (ambientHopfAlgebra R n)) :=
+  (rfl)
+
+/-- An algebra map sends the commutation relations to those of the image of the generic matrix. -/
+theorem commRelation_map (s : Matrix (Fin n) (Fin n) R) {T : Type*} [CommRing T] [Algebra R T]
+    (φ : ambientHopfAlgebra R n →ₐ[R] T) :
+    (commRelation R n s).map φ =
+      s.map (algebraMap R T) * (matrixCoord R n).map φ -
+        (matrixCoord R n).map φ * s.map (algebraMap R T) := by
+  rw [commRelation_def, Matrix.map_sub _ (map_sub φ), Matrix.map_mul, Matrix.map_mul,
+    Matrix.map_map_algebraMap]
 
 /-- The defining equations: the entries of the similitude relations and of the commutation
 relations with the matrices in `S`. -/
@@ -175,26 +206,17 @@ theorem span_relationSet_le_ker_iff {T : Type*} [CommRing T] [Algebra R T]
       ((matrixCoord R n).map φ)ᵀ * C.map (algebraMap R T) * (matrixCoord R n).map φ =
           φ (multiplierCoord R n) • C.map (algebraMap R T) ∧
         ∀ s ∈ S, Commute (s.map (algebraMap R T)) ((matrixCoord R n).map φ) := by
-  have hform : (formRelation R n C).map φ =
-      ((matrixCoord R n).map φ)ᵀ * C.map (algebraMap R T) * (matrixCoord R n).map φ -
-        φ (multiplierCoord R n) • C.map (algebraMap R T) := by
-    rw [formRelation, Matrix.map_sub _ (map_sub φ), Matrix.map_mul, Matrix.map_mul,
-      Matrix.map_smul' _ _ _ (map_mul φ), Matrix.map_map_algebraMap, Matrix.transpose_map]
-  have hcomm (s : Matrix (Fin n) (Fin n) R) : (commRelation R n s).map φ =
-      s.map (algebraMap R T) * (matrixCoord R n).map φ -
-        (matrixCoord R n).map φ * s.map (algebraMap R T) := by
-    rw [commRelation, Matrix.map_sub _ (map_sub φ), Matrix.map_mul, Matrix.map_mul,
-      Matrix.map_map_algebraMap]
-  rw [Ideal.span_le, relationSet, Set.union_subset_iff, ← sub_eq_zero, ← hform,
+  rw [Ideal.span_le, relationSet, Set.union_subset_iff, ← sub_eq_zero, ← formRelation_map,
     ← Matrix.forall_mem_ker_iff_map_eq_zero]
   refine and_congr ⟨fun h i j ↦ h ⟨i, j, rfl⟩, ?_⟩ ⟨fun h s hs ↦ ?_, ?_⟩
   · rintro h _ ⟨i, j, rfl⟩
     exact h i j
-  · rw [commute_iff_eq, ← sub_eq_zero, ← hcomm, ← Matrix.forall_mem_ker_iff_map_eq_zero]
+  · rw [commute_iff_eq, ← sub_eq_zero, ← commRelation_map,
+      ← Matrix.forall_mem_ker_iff_map_eq_zero]
     exact fun i j ↦ h ⟨s, hs, i, j, rfl⟩
   · rintro h _ ⟨s, hs, i, j, rfl⟩
     have hs' := (commute_iff_eq _ _).mp (h s hs)
-    rw [← sub_eq_zero, ← hcomm, ← Matrix.forall_mem_ker_iff_map_eq_zero] at hs'
+    rw [← sub_eq_zero, ← commRelation_map, ← Matrix.forall_mem_ker_iff_map_eq_zero] at hs'
     exact hs' i j
 
 /-- A point of `GLₙ × 𝔾_m` kills the defining equations exactly when its pair is an equivariant
