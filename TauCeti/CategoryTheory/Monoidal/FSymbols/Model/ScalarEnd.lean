@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Objects of the model with scalar endomorphisms
@@ -60,29 +61,16 @@ theorem finrank_end_eq_one_iff {X : Model P} :
     Module.finrank R (X ⟶ X) = 1 ↔ ∃! a, Nonempty (X ≅ simple P a) := by
   refine ⟨fun hX ↦ ?_, fun ⟨a, ⟨e⟩, _⟩ ↦ ?_⟩
   swap
-  · rw [(Linear.homCongr R e e).finrank_eq, ← (End.linearEquiv (R := R)).finrank_eq,
-      ← (LinearEquiv.ofBijective (Algebra.linearMap R (End (simple P a)))
-        (bijective_algebraMap_simple a)).finrank_eq, Module.finrank_self]
+  · rw [(Linear.homCongr R e e).finrank_eq,
+      (isSplitSimpleFamily_simple (P := P)).finrank_hom_self a]
   have hrank : ∑ a, Fintype.card (X.basis a) * Fintype.card (X.basis a) = 1 := by
     rw [← finrank_hom (P := P) X X, hX]
-  obtain ⟨a, ha⟩ : ∃ a, Fintype.card (X.basis a) ≠ 0 := by
-    by_contra! h
-    simp [h] at hrank
-  have hsplit := Finset.add_sum_erase Finset.univ
-    (fun a ↦ Fintype.card (X.basis a) * Fintype.card (X.basis a)) (Finset.mem_univ a)
-  have hpos : 1 ≤ Fintype.card (X.basis a) * Fintype.card (X.basis a) :=
-    Nat.mul_pos (Nat.pos_of_ne_zero ha) (Nat.pos_of_ne_zero ha)
-  have hzero :
-      ∑ b ∈ Finset.univ.erase a, Fintype.card (X.basis b) * Fintype.card (X.basis b) = 0 := by
-    omega
-  have hone : Fintype.card (X.basis a) * Fintype.card (X.basis a) = 1 := by
-    omega
-  have hcard : ∀ b, Fintype.card (X.basis b) = if b = a then 1 else 0 := by
-    intro b
-    split_ifs with hb
-    · subst hb
-      exact Nat.eq_one_of_mul_eq_one_left hone
-    · simpa using Finset.sum_eq_zero_iff.1 hzero b (Finset.mem_erase.2 ⟨hb, Finset.mem_univ b⟩)
+  obtain ⟨a, ha⟩ := Fintype.exists_eq_ite_of_sum_eq_one hrank
+  have hcard (b : ι) : Fintype.card (X.basis b) = if b = a then 1 else 0 := by
+    have h := ha b
+    split_ifs at h ⊢
+    · exact Nat.eq_one_of_mul_eq_one_left h
+    · exact mul_self_eq_zero.1 h
   obtain ⟨e⟩ := nonempty_iso_simple_of_card hcard
   refine ⟨a, ⟨e⟩, fun b ⟨f⟩ ↦ ?_⟩
   by_contra hb
@@ -93,7 +81,7 @@ commutative ring, an object of the model whose endomorphisms are the scalars is 
 exactly one `simple a`. -/
 theorem existsUnique_nonempty_iso_simple {X : Model P}
     (hX : Function.Bijective (algebraMap R (End X))) : ∃! a, Nonempty (X ≅ simple P a) := by
-  rw [← finrank_end_eq_one_iff, ← (End.linearEquiv (R := R)).finrank_eq,
-    ← (LinearEquiv.ofBijective (Algebra.linearMap R (End X)) hX).finrank_eq, Module.finrank_self]
+  rw [← finrank_end_eq_one_iff, ← (End.linearEquiv (R := R)).finrank_eq]
+  exact Module.finrank_of_bijective_algebraMap hX
 
 end TauCeti.FSymbols.Model
