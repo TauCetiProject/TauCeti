@@ -116,14 +116,6 @@ theorem DeltaRing.eq_of_le_of_natCast_mem_sup_map_frobenius {K J : Ideal B}
   rw [smul_eq_mul, this, ← mul_assoc]
   exact K.mul_mem_left _ hk
 
-/-- A `δ`-map `f : A → B` carries an ideal `J` with `p ∈ J + φ(J) A` to an ideal `J B` with
-`p ∈ J B + φ(J B) B`. -/
-theorem DeltaRing.IsDeltaMap.natCast_mem_map_sup {f : A →+* B} (hf : IsDeltaMap p f) {J : Ideal A}
-    (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) :
-    (p : B) ∈ J.map f ⊔ (J.map f).map (frobenius p B) := by
-  have := Ideal.mem_map_of_mem f hJ
-  rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
-
 namespace Prism
 
 /-- For a `δ`-map `f` out of a prism `(A, I)`, `p ∈ I B + φ(I B) B`. -/
