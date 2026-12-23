@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Basic.ENNReal.Real
-import Mathlib.Basic.ENNReal.Inv
+import TauCeti.Basic.ENNReal.Approximation
 
 /-!
 # Bounds by products in `ℝ≥0∞`
@@ -360,18 +360,12 @@ theorem le_mul_of_forall_approx {x y C a b : ℝ≥0∞}
     (hC : C ≠ ∞) (ha : a ≠ ∞) (hb : b ≠ ∞)
     (h : ∀ δ : ℝ≥0∞, δ ≠ 0 → ∃ r d : ℝ≥0∞,
       r ≤ C * d ∧ x ≤ r + a * δ ∧ d ≤ y + b * δ) : x ≤ C * y := by
-  refine le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  have hK : C * b + a ≠ ∞ := by finiteness
-  obtain ⟨δ, hδ, hδε⟩ := exists_nnreal_pos_mul_lt hK (coe_ne_zero.2 hε.ne')
-  obtain ⟨r, d, hrd, hx, hd⟩ := h δ (coe_ne_zero.2 hδ.ne')
+  refine le_of_forall_ne_zero_le_add_mul (K := C * b + a) (by finiteness) fun δ hδ ↦ ?_
+  obtain ⟨r, d, hrd, hx, hd⟩ := h δ hδ
   calc
     x ≤ r + a * δ := hx
     _ ≤ C * (y + b * δ) + a * δ :=
       add_le_add (hrd.trans (mul_le_mul' le_rfl hd)) le_rfl
     _ = C * y + (C * b + a) * δ := by ring
-    _ ≤ C * y + ε := by
-      gcongr
-      rw [mul_comm _ (δ : ℝ≥0∞)]
-      exact hδε.le
 
 end ENNReal

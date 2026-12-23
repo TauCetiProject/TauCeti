@@ -41,6 +41,25 @@ theorem eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
   simp only [norm_norm, Probability.integral_uniformOn_univ_eq_expect,
     rademacherMoment_def, one_div]
 
+/-- The randomized spatial seminorm equals the spatial seminorm of the pointwise
+Rademacher moment, for a positive finite exponent and measurable coordinates. -/
+theorem rademacherELpNorm_eq_eLpNorm_rademacherMoment
+    {ι Ω E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E]
+    [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ≥0∞}
+    (d : ι → Ω → E) (hp : p ≠ 0) (hp_top : p ≠ ∞)
+    (hd : ∀ i, AEStronglyMeasurable (d i) μ) :
+    rademacherELpNorm d p μ =
+      eLpNorm (fun ω ↦ rademacherMoment p.toReal (fun i ↦ d i ω)) p μ := by
+  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hd]
+  have hpos := ENNReal.toReal_pos hp hp_top
+  have hsign (ω : Ω) :
+      eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • d i ω) p (uniformOn Set.univ) =
+        ENNReal.ofReal (rademacherMoment p.toReal (fun i ↦ d i ω)) := by
+    simpa only [ENNReal.ofReal_toReal hp_top] using
+      eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hpos (fun i ↦ d i ω)
+  simp_rw [hsign]
+  exact eLpNorm_ofReal _ (.of_forall fun _ ↦ rademacherMoment_nonneg _ _)
+
 /-- The uniform sign-cube second-moment seminorm is the finite-average Rademacher
 second moment. -/
 theorem eLpNorm_sum_units_smul_two_eq_ofReal_rademacherSecondMoment

@@ -108,6 +108,20 @@ namespace TauCeti
 variable {α E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedAddCommGroup F] [NormedAddCommGroup G] {p : ℝ≥0∞}
 
+/-- A pointwise bound by a finite sum of coordinate norms gives a bound by the sum of
+spatial `Lᵖ` seminorms, for `1 ≤ p`. The two sides may take values in different spaces. -/
+theorem eLpNorm_le_sum_of_ae_norm_le {ι : Type*} [Fintype ι] (hp : 1 ≤ p)
+    (f : α → F) (g : ι → α → E) (hf : AEStronglyMeasurable f μ)
+    (hg : ∀ i, AEStronglyMeasurable (g i) μ)
+    (h : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ ∑ i, ‖g i ω‖) :
+    eLpNorm f p μ ≤ ∑ i, eLpNorm (g i) p μ := by
+  calc
+    _ ≤ eLpNorm (fun ω ↦ ∑ i, ‖g i ω‖) p μ := eLpNorm_mono_ae_real hf h
+    _ ≤ ∑ i, eLpNorm (fun ω ↦ ‖g i ω‖) p μ := by
+      simpa only [← Finset.sum_fn] using
+        (eLpNorm_sum_le (μ := μ) (f := fun i ω ↦ ‖g i ω‖) (s := Finset.univ) hp)
+    _ = _ := Finset.sum_congr rfl fun i _ ↦ eLpNorm_norm (g i) (hg i)
+
 /-- The `Lᵖ` error between two differences is bounded by the sum of their endpoint
 errors, for `1 ≤ p`. No measurability assumptions are needed. -/
 theorem eLpNorm_sub_sub_le (hp : 1 ≤ p) (f g u v : α → E) :

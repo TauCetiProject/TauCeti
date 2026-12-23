@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Steinhaus moments and Rademacher bounds on Bochner spaces
@@ -95,16 +96,9 @@ theorem eLpNorm_steinhausMoment_sub_le_sum {Ω : Type*} [MeasurableSpace Ω]
   have hm := continuous_steinhausMoment (E := X) hp n
   have hmeas := (hm.comp_aestronglyMeasurable (.of_eval hd)).sub
     (hm.comp_aestronglyMeasurable (.of_eval he))
-  calc
-    _ ≤ eLpNorm (fun ω ↦ ∑ i, ‖d i ω - e i ω‖) q μ :=
-      eLpNorm_mono_ae_real hmeas (.of_forall fun ω ↦
-        (abs_steinhausMoment_sub_le hp _ _).trans
-          (steinhausMoment_le_sum_norm _))
-    _ ≤ ∑ i, eLpNorm (fun ω ↦ ‖d i ω - e i ω‖) q μ := by
-      simpa only [← Finset.sum_fn] using
-        (eLpNorm_sum_le (μ := μ) (f := fun i ω ↦ ‖d i ω - e i ω‖)
-          (s := Finset.univ) hq)
-    _ = ∑ i, eLpNorm (d i - e i) q μ := by
-      exact Finset.sum_congr rfl fun i _ ↦ eLpNorm_norm (d i - e i) ((hd i).sub (he i))
+  exact eLpNorm_le_sum_of_ae_norm_le hq _ (fun i ↦ d i - e i) hmeas
+    (fun i ↦ (hd i).sub (he i)) (.of_forall fun ω ↦ by
+      simpa only [Real.norm_eq_abs, Pi.sub_apply] using
+        (abs_steinhausMoment_sub_le hp _ _).trans (steinhausMoment_le_sum_norm _))
 
 end TauCeti
