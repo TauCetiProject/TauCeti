@@ -144,11 +144,11 @@ in `X` and contravariant in `T`. -/
   map f := Functor.mapBaseChange f.left.ringPointsMap
     (by rw [Hom.ringPointsMap_ringPointsToBase, Over.w f])
   map_id X := by
-    ext T : 2
-    exact (Functor.isPullback_baseChange _ _ T).hom_ext (by simp) (by simp)
+    simp only [Over.id_left, Hom.ringPointsMap_id]
+    exact Functor.mapBaseChange_id _ _
   map_comp f g := by
-    ext T : 2
-    exact (Functor.isPullback_baseChange _ _ T).hom_ext (by simp) (by simp)
+    simp only [Over.comp_left, Hom.ringPointsMap_comp]
+    exact Functor.mapBaseChange_comp _ _ _ _
 
 @[simp]
 lemma baseChangeRingPoints_obj (X : Over (Spec R)) :
