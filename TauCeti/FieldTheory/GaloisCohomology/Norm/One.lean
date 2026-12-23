@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CyclicAutomorphism
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The first cohomology of the quadratic norm-one torus
@@ -40,6 +39,7 @@ order `2` (`AlgEquiv.natCard_groupCohomology_unitsInvRep`).
 
 * `AlgEquiv.unitsInvClass_surjective`: every odd-degree class is the class of an element of `Fˣ`.
 * `AlgEquiv.unitsInvClass_eq_zero_iff`: the class of `a` vanishes exactly when `a` is a norm.
+* `AlgEquiv.unitsInvClass_eq_iff`: the classes of `a` and `b` agree exactly when `a / b` is a norm.
 
 ## References
 
@@ -89,19 +89,17 @@ variable {σ}
 
 /-- An element of `Eˣ` is killed by the norm of `C₂` acting by `x ↦ σ(x)⁻¹` exactly when `σ`
 fixes it. -/
-theorem mem_ker_cyclicRep_unitsInvAddEquiv_norm_iff (x : Additive Eˣ) :
+theorem mem_ker_unitsInvRep_norm_iff (x : Additive Eˣ) :
     x ∈ LinearMap.ker σ.unitsInvRep.norm.asHom.hom.toLinearMap ↔
       σ (x.toMul : E) = x.toMul := by
-  rw [AddEquiv.mem_ker_cyclicRep_norm_iff, Finset.sum_range_succ, Finset.sum_range_one,
-    Function.iterate_zero_apply, Function.iterate_one, ← toMul_eq_one, toMul_add,
-    ← Units.val_eq_one, Units.val_mul, coe_toMul_unitsInvAddEquiv, mul_inv_eq_one₀ (by simp),
-    eq_comm]
+  rw [AddEquiv.mem_ker_cyclicRep_norm_iff, ← toMul_eq_one, ← Units.val_eq_one]
+  simpa [Finset.sum_range_succ, mul_inv_eq_one₀] using eq_comm
 
 /-- The image of an element of `Fˣ` is killed by the norm. -/
-theorem algebraMap_mem_ker_cyclicRep_unitsInvAddEquiv_norm (a : Fˣ) :
+theorem algebraMap_mem_ker_unitsInvRep_norm (a : Fˣ) :
     Additive.ofMul (Units.map (algebraMap F E : F →* E) a) ∈
       LinearMap.ker σ.unitsInvRep.norm.asHom.hom.toLinearMap := by
-  rw [mem_ker_cyclicRep_unitsInvAddEquiv_norm_iff]
+  rw [mem_ker_unitsInvRep_norm_iff]
   simp
 
 variable (σ) in
@@ -109,14 +107,17 @@ variable (σ) in
 def unitsInvClass (i : ℕ) (hi : Odd i) : Additive Fˣ →+ groupCohomology σ.unitsInvRep i :=
   (groupCohomologyπOdd σ.unitsInvRep (.ofAdd 1) mem_zpowers_ofAdd_one i
     hi).hom.toAddMonoidHom.comp ((Units.map (algebraMap F E : F →* E)).toAdditive.codRestrict _
-      fun a ↦ algebraMap_mem_ker_cyclicRep_unitsInvAddEquiv_norm a.toMul)
+      fun a ↦ algebraMap_mem_ker_unitsInvRep_norm a.toMul)
 
 /-- The class of `a` is the odd-degree class of its image in `Eˣ`. -/
 theorem unitsInvClass_apply (i : ℕ) (hi : Odd i) (a : Fˣ) :
     σ.unitsInvClass i hi (Additive.ofMul a) =
       groupCohomologyπOdd σ.unitsInvRep (.ofAdd 1) mem_zpowers_ofAdd_one i hi
-        ⟨_, algebraMap_mem_ker_cyclicRep_unitsInvAddEquiv_norm a⟩ := by
+        ⟨_, algebraMap_mem_ker_unitsInvRep_norm a⟩ := by
   rw [unitsInvClass, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe]
+  -- The two arguments agree by the definitions of `AddMonoidHom.codRestrict` and
+  -- `MonoidHom.toAdditive`. `rw [AddMonoidHom.codRestrict_apply]` fails here, because the
+  -- membership proof of `unitsInvClass` has the unfolded type.
   congr 1
 
 variable (σ) in
@@ -126,7 +127,7 @@ theorem unitsInvClass_surjective (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
   obtain ⟨x, rfl⟩ := groupCohomologyπOdd_surjective _ _ mem_zpowers_ofAdd_one i hi c
   obtain ⟨a, ha⟩ := (mem_range_iff_exists_units_map_eq (algebraMap F E) x.val.toMul).1
     ((mem_range_algebraMap_iff_apply_eq_self F E hσ).2
-      ((mem_ker_cyclicRep_unitsInvAddEquiv_norm_iff _).1 x.property))
+      ((mem_ker_unitsInvRep_norm_iff _).1 x.property))
   refine ⟨Additive.ofMul a, ?_⟩
   rw [unitsInvClass_apply]
   congr 1
@@ -135,6 +136,7 @@ theorem unitsInvClass_surjective (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
 
 variable (σ) in
 /-- For `σ ≠ 1`, the class of `a ∈ Fˣ` vanishes exactly when `a` is a norm from `E`. -/
+@[simp]
 theorem unitsInvClass_eq_zero_iff (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) {a : Fˣ} :
     σ.unitsInvClass i hi (Additive.ofMul a) = 0 ↔ a ∈ normGroup F E := by
   rw [unitsInvClass_apply, AddEquiv.groupCohomologyπOdd_cyclicRep_eq_zero_iff, mem_normGroup_iff]
@@ -151,32 +153,34 @@ theorem unitsInvClass_eq_zero_iff (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) {a : F
     simp [← hb, algebraMap_norm_eq_mul F E hσ, div_eq_mul_inv]
 
 variable (σ) in
+/-- For `σ ≠ 1`, the classes of `a` and `b` agree exactly when `a / b` is a norm from `E`. -/
+@[simp]
+theorem unitsInvClass_eq_iff (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) {a b : Fˣ} :
+    σ.unitsInvClass i hi (Additive.ofMul a) = σ.unitsInvClass i hi (Additive.ofMul b) ↔
+      a / b ∈ normGroup F E := by
+  rw [← sub_eq_zero, ← map_sub, ← ofMul_div, unitsInvClass_eq_zero_iff σ hσ]
+
+variable (σ) in
 /-- **`H¹` of the quadratic norm-one torus.** For a quadratic extension `E/F` with nontrivial
 automorphism `σ` and odd `i`, `Fˣ / N_{E/F}(Eˣ) ≃ H^i(C₂, Eˣ)` for `C₂` acting by `x ↦ σ(x)⁻¹`. It
 sends the class of `a` to `σ.unitsInvClass i hi a` (`AlgEquiv.unitsInvNormQuotientEquiv_mk`). -/
 def unitsInvNormQuotientEquiv (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
     Additive (Fˣ ⧸ normGroup F E) ≃+ groupCohomology σ.unitsInvRep i :=
-  MulEquiv.toAdditiveLeft <|
-    (QuotientGroup.quotientMulEquivOfEq (by
+  MulEquiv.toAdditiveLeft <| QuotientGroup.liftEquiv (normGroup F E)
+    (φ := AddMonoidHom.toMultiplicativeRight (σ.unitsInvClass i hi))
+    (unitsInvClass_surjective σ hσ i hi) (by
       ext a
-      rw [MonoidHom.mem_ker, AddMonoidHom.coe_toMultiplicativeRight, Function.comp_apply,
-        Function.comp_apply, ofAdd_eq_one, unitsInvClass_eq_zero_iff σ hσ])).trans <|
-      QuotientGroup.quotientKerEquivOfSurjective
-        (AddMonoidHom.toMultiplicativeRight (σ.unitsInvClass i hi))
-        (unitsInvClass_surjective σ hσ i hi)
+      simp [hσ])
 
 /-- `unitsInvNormQuotientEquiv` sends the class of `a ∈ Fˣ` to the class of `a`. -/
 @[simp]
 theorem unitsInvNormQuotientEquiv_mk (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (a : Fˣ) :
     σ.unitsInvNormQuotientEquiv hσ i hi (Additive.ofMul (a : Fˣ ⧸ normGroup F E)) =
       σ.unitsInvClass i hi (Additive.ofMul a) := by
-  rw [unitsInvNormQuotientEquiv, AddEquiv.toMultiplicativeRight_symm_apply_apply, toMul_ofMul,
-    MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
-  -- `rw` cannot abstract the surjectivity argument of the first isomorphism theorem.
-  refine (congrArg Multiplicative.toAdd
-    (TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ a)).trans ?_
-  rw [AddMonoidHom.coe_toMultiplicativeRight, Function.comp_apply, Function.comp_apply,
-    toAdd_ofAdd]
+  rw [unitsInvNormQuotientEquiv, AddEquiv.toMultiplicativeRight_symm_apply_apply, toMul_ofMul]
+  -- `rw [QuotientGroup.liftEquiv_coe]` does not find the coercion of `liftEquiv` here; the value
+  -- `toAdd (toMultiplicativeRight f (ofMul a))` is `f (ofMul a)` by definition.
+  exact congrArg Multiplicative.toAdd (QuotientGroup.liftEquiv_coe _ _ _ a)
 
 end AlgEquiv
 
