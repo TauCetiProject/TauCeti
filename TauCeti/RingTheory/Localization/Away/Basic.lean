@@ -740,15 +740,15 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
       algebraMap S (Localization.Away (n : S)) (f x) :=
   IsLocalization.map_eq _ x
 
-/-- An augmentation to a p-torsion-free ring where p is a nonunit witnesses
-nontriviality after inverting p. -/
-theorem nontrivial_away_of_map (p : ℕ) {A R : Type*} [CommRing A] [CommRing R]
-    [Fact ¬IsUnit (p : R)]
+/-- A map to a nontrivial semiring where p is regular witnesses nontriviality
+after inverting p. -/
+theorem nontrivial_away_of_map (p : ℕ) {A R : Type*} [CommSemiring A] [CommSemiring R]
+    [Nontrivial R]
     (g : A →+* R) (hp : IsRegular (p : R)) : Nontrivial (Localization.Away (p : A)) := by
-  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun h ↦
-    (Fact.out : ¬IsUnit (p : R)) (isUnit_of_subsingleton _)
   have : Nontrivial (Localization.Away (p : R)) :=
-    (IsLocalization.injective _ (Submonoid.powers_le.mpr hp.mem_nonZeroDivisors)).nontrivial
+    (IsLocalization.injectiveₛ (M := Submonoid.powers (p : R)) _ (by
+      rintro _ ⟨n, rfl⟩
+      exact hp.pow n)).nontrivial
   exact (Localization.awayNatCastMap p g).domain_nontrivial
 
 /-- `awayNatCastMap n f` is semilinear over `f`. -/

@@ -102,23 +102,22 @@ section PadicScalars
 
 variable (p) (X : Type*) [CommSemiring X] [Algebra ℤ_[p] X]
 
+local instance : IsLocalization (Algebra.algebraMapSubmonoid X (Submonoid.powers (p : ℤ_[p])))
+    (Localization.Away (p : X)) := by
+  rw [Algebra.algebraMapSubmonoid_powers, map_natCast]
+  infer_instance
+
 /-- Extend integral scalars after inverting p. Kept explicit since X may already
 have rational scalars, which also induce an algebra on its localization. -/
 @[instance_reducible]
 noncomputable def _root_.Localization.awayPadicAlgebra :
     Algebra ℚ_[p] (Localization.Away (p : X)) :=
-  (IsLocalization.Away.lift (S := ℚ_[p]) (p : ℤ_[p])
-    (g := algebraMap ℤ_[p] (Localization.Away (p : X))) (by
-      rw [map_natCast]
-      simpa only [map_natCast] using
-        IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : X)) (p : X))).toAlgebra
+  localizationAlgebra (Submonoid.powers (p : ℤ_[p])) X
 
 theorem _root_.Localization.isScalarTower_awayPadicAlgebra :
     letI := Localization.awayPadicAlgebra p X
-    IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : X)) := by
-  let := Localization.awayPadicAlgebra p X
-  exact IsScalarTower.of_algebraMap_eq fun a ↦
-    (IsLocalization.Away.lift_eq (p : ℤ_[p]) _ a).symm
+    IsScalarTower ℤ_[p] ℚ_[p] (Localization.Away (p : X)) :=
+  isScalarTower_localizationAlgebra (Submonoid.powers (p : ℤ_[p])) X
 
 end PadicScalars
 

@@ -94,7 +94,7 @@ end ACris
 section Localization
 
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
-  (X : Type*) [CommRing X] [Algebra (_root_.WittVector p (PreTilt R p)) X]
+  (X : Type*) [CommSemiring X] [Algebra (_root_.WittVector p (PreTilt R p)) X]
   (ι : _root_.WittVector p k →+* R)
 
 local notation "W" => _root_.WittVector p (PreTilt R p)
@@ -114,6 +114,57 @@ theorem _root_.Localization.awayUnramifiedConstants_algebraMap (x : _root_.WittV
       algebraMap W (Localization.Away (p : X)) (j x) :=
   IsLocalization.Away.lift_eq (p : _root_.WittVector p k) _ x
 
+local notation "B" => Localization.Away (p : X)
+
+/-- The localized coefficient map preserves rational p-adic scalars. -/
+theorem _root_.Localization.awayUnramifiedConstants_padicMap
+    [Algebra ℤ_[p] X] [IsScalarTower ℤ_[p] W X]
+    [Algebra ℚ_[p] B] [IsScalarTower ℤ_[p] ℚ_[p] B] (q : ℚ_[p]) :
+    Localization.awayUnramifiedConstants p X ι (TauCeti.WittVector.FractionRing.padicMap p k q) =
+      algebraMap ℚ_[p] B q := by
+  have h : (Localization.awayUnramifiedConstants p X ι).comp
+      (TauCeti.WittVector.FractionRing.padicMap p k) =
+      algebraMap ℚ_[p] B := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
+    ext z
+    simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p]]
+    simp only [PadicInt.algebraMap_apply, TauCeti.WittVector.FractionRing.padicMap_coe,
+      Localization.awayUnramifiedConstants_algebraMap, TauCeti.WittVector.map_padicConstants,
+      IsScalarTower.algebraMap_apply ℤ_[p] W B, TauCeti.WittVector.algebraMap_eq_padicConstants]
+  exact DFunLike.congr_fun h q
+
+/-- Maps inducing the tilt map on Witt vectors transport the localized coefficients. -/
+theorem _root_.Localization.map_awayUnramifiedConstants
+    (Y : Type*) [CommSemiring Y] [Algebra (_root_.WittVector p (PreTilt S p)) Y]
+    (f : R →+* S) (g : B →+* Localization.Away (p : Y))
+    (hg : ∀ w, g (algebraMap W B w) = algebraMap (_root_.WittVector p (PreTilt S p))
+      (Localization.Away (p : Y)) (_root_.WittVector.map (PreTilt.map p f) w)) (x : K(p, k)) :
+    g (Localization.awayUnramifiedConstants p X ι x) =
+      Localization.awayUnramifiedConstants p Y (f.comp ι) x := by
+  have h : g.comp (Localization.awayUnramifiedConstants p X ι) =
+      Localization.awayUnramifiedConstants p Y (f.comp ι) := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
+    apply RingHom.ext
+    intro w
+    simp only [RingHom.comp_apply, Localization.awayUnramifiedConstants_algebraMap, hg,
+      ← PreTilt.map_comp_wittVectorHomEquiv_symm, _root_.WittVector.map_comp]
+  exact RingHom.congr_fun h x
+
+/-- A lift of Witt Frobenius acts on the localized coefficients by Frobenius. -/
+theorem _root_.Localization.frobenius_awayUnramifiedConstants (g : B →+* B)
+    (hg : ∀ w, g (algebraMap W B w) = algebraMap W B (_root_.WittVector.frobenius w))
+    (x : K(p, k)) :
+    g (Localization.awayUnramifiedConstants p X ι x) =
+      Localization.awayUnramifiedConstants p X ι (φ(p, k) x) := by
+  have h : g.comp (Localization.awayUnramifiedConstants p X ι) =
+      (Localization.awayUnramifiedConstants p X ι).comp φ(p, k) := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
+    apply RingHom.ext
+    intro w
+    simp only [RingHom.comp_apply, _root_.WittVector.FractionRing.frobenius_algebraMap,
+      Localization.awayUnramifiedConstants_algebraMap, hg, _root_.WittVector.map_frobenius]
+  exact RingHom.congr_fun h x
+
 end Localization
 
 namespace BCrisPlus
@@ -128,41 +179,25 @@ def unramifiedConstants : K(p, k) →+* BCrisPlus p ξ :=
 @[simp]
 theorem unramifiedConstants_algebraMap (x : _root_.WittVector p k) :
     unramifiedConstants p ξ ι (algebraMap (_root_.WittVector p k) K(p, k) x) =
-      algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.unramifiedConstants p ξ ι x) :=
-  Localization.awayUnramifiedConstants_algebraMap p (ACris p ξ) ι x
+      algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.unramifiedConstants p ξ ι x) := by
+  rw [ACris.unramifiedConstants_apply, ← IsScalarTower.algebraMap_apply]
+  exact Localization.awayUnramifiedConstants_algebraMap p (ACris p ξ) ι x
 
 /-- The coefficient map respects the canonical rational p-adic scalars. -/
 @[simp]
 theorem unramifiedConstants_padicMap (q : ℚ_[p]) :
     unramifiedConstants p ξ ι (TauCeti.WittVector.FractionRing.padicMap p k q) =
-      algebraMap ℚ_[p] (BCrisPlus p ξ) q := by
-  have h : (unramifiedConstants p ξ ι).comp (TauCeti.WittVector.FractionRing.padicMap p k) =
-      algebraMap ℚ_[p] (BCrisPlus p ξ) := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
-    apply RingHom.ext
-    intro z
-    simp only [RingHom.comp_apply]
-    rw [PadicInt.algebraMap_apply,
-      TauCeti.WittVector.FractionRing.padicMap_coe, unramifiedConstants_algebraMap,
-      ACris.unramifiedConstants_padicConstants, ← PadicInt.algebraMap_apply,
-      ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p],
-      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p ξ)]
-  exact DFunLike.congr_fun h q
+      algebraMap ℚ_[p] (BCrisPlus p ξ) q :=
+  Localization.awayUnramifiedConstants_padicMap p (ACris p ξ) ι q
 
 /-- Localized Frobenius acts on the unramified field by its canonical automorphism. -/
 @[simp]
 theorem awayNatCastMap_wittFrobenius_unramifiedConstants (x : K(p, k)) :
     Localization.awayNatCastMap p (F ξ) (unramifiedConstants p ξ ι x) =
       unramifiedConstants p ξ ι (φ(p, k) x) := by
-  have h : (Localization.awayNatCastMap p (F ξ)).comp (unramifiedConstants p ξ ι) =
-      (unramifiedConstants p ξ ι).comp φ(p, k) := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
-    apply RingHom.ext
-    intro w
-    simp only [RingHom.comp_apply, _root_.WittVector.FractionRing.frobenius_algebraMap,
-      unramifiedConstants_algebraMap, Localization.awayNatCastMap_algebraMap,
-      ACris.wittFrobenius_unramifiedConstants]
-  exact DFunLike.congr_fun h x
+  refine Localization.frobenius_awayUnramifiedConstants p (ACris p ξ) ι
+    (Localization.awayNatCastMap p (F ξ)) (fun w ↦ ?_) x
+  simp [IsScalarTower.algebraMap_apply _ (ACris p ξ) (BCrisPlus p ξ)]
 
 variable {ξ} {η : _root_.WittVector p (PreTilt S p)}
   (hξ : RingHom.ker (_root_.WittVector.fontaineTheta R p) = span {ξ})
@@ -172,14 +207,10 @@ variable {ξ} {η : _root_.WittVector p (PreTilt S p)}
 @[simp]
 theorem map_unramifiedConstants (f : R →+* S) (x : K(p, k)) :
     map p hξ hη f (unramifiedConstants p ξ ι x) = unramifiedConstants p η (f.comp ι) x := by
-  have h : (map p hξ hη f).comp (unramifiedConstants p ξ ι) =
-      unramifiedConstants p η (f.comp ι) := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
-    apply RingHom.ext
-    intro w
-    simp only [RingHom.comp_apply, unramifiedConstants_algebraMap, map_algebraMap,
-      ACris.map_unramifiedConstants]
-  exact DFunLike.congr_fun h x
+  refine Localization.map_awayUnramifiedConstants p (ACris p ξ) ι (ACris p η) f
+    (map p hξ hη f) (fun w ↦ ?_) x
+  rw [IsScalarTower.algebraMap_apply _ (ACris p ξ), map_algebraMap, ACris.map_algebraMap,
+    ← IsScalarTower.algebraMap_apply]
 
 /-- For p-torsion-free untilts, the unramified coefficient map is an embedding
 for any element of Fontaine's kernel. -/
@@ -187,6 +218,8 @@ theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p
     (hp : IsRegular (p : R)) :
     Function.Injective (unramifiedConstants p ξ ι) := by
   let θ := (_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun h ↦
+    (Fact.out : ¬IsUnit (p : R)) (isUnit_of_subsingleton _)
   have : Nontrivial (BCrisPlus p ξ) := Localization.nontrivial_away_of_map p θ hp
   exact (unramifiedConstants p ξ ι).injective
 
