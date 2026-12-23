@@ -170,8 +170,7 @@ theorem sub_smul_mem (hD : IsRootPlaneDecomposition B t α E J) (hBs : B.IsSymm)
     δ - δ (B.coroot (B.anisotropic_toQuadraticMap_restrict hBp.anisotropic t) γ) • γ ∈
       range α ∪ -range α := by
   -- The planes are nonzero and independent in a finite-dimensional space: there are finitely many.
-  have : Finite ι := Set.finite_univ_iff.mp <|
-    (Submodule.finite_ne_bot_of_iSupIndep hD.iSupIndep).subset fun i _ ↦ hE i
+  have : Finite ι := WellFoundedGT.finite_of_iSupIndep hD.iSupIndep hE
   have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic t
   obtain ⟨Eγ, Jγ, hEγ, hEγ0⟩ := hD.exists_isRootPlane_of_mem hE hγ
   obtain ⟨Eδ, Jδ, hEδ, hEδ0⟩ := hD.exists_isRootPlane_of_mem hE hδ
