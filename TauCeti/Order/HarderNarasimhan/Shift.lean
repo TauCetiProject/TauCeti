@@ -23,10 +23,9 @@ supermodular. The slope of an interval `[a, b]` for the shifted degree is the or
 the average of the consecutive block `T_{rank a}, …, T_{rank b - 1}` of `T`.
 
 The Harder–Narasimhan series of the shifted degree is the canonical `T`-Harder–Narasimhan
-filtration, which exists and is unique by
-`TauCeti.RankDegree.DegreeMaxAttained.existsUnique_isHNSeries` applied to
-`TauCeti.RankDegree.DegreeMaxAttained.shift`. For a constant sequence `T` the shifted slopes
-differ from the ordinary ones by a constant and the filtrations agree.
+filtration, which exists and is unique by `TauCeti.RankDegree.existsUnique_isHNSeries`. For a
+constant sequence `T` the shifted slopes differ from the ordinary ones by a constant and the
+filtrations agree.
 
 ## Main declarations
 
@@ -134,17 +133,6 @@ theorem isHNSeries_shift_const_iff {c : 𝕜} {p : LTSeries L} :
     refine ⟨fun i ↦ semistable_shift_const_iff.2 (h.semistable i), fun i j hij ↦ ?_⟩
     simp only [hslope]
     linarith [h.strictAnti_slope hij]
-
-/-- Shifting the degree by the partial sums of an antitone sequence preserves the attainment of
-the maximal degree on each rank level. -/
-theorem DegreeMaxAttained.shift (h : D.DegreeMaxAttained) (T : ℕ → 𝕜) (hT : Antitone T) :
-    (D.shift T hT).DegreeMaxAttained := by
-  refine (degreeMaxAttained_iff _).2 fun a b e hae heb ↦ ?_
-  obtain ⟨c, hac, hcb, hrc, hmax⟩ := (degreeMaxAttained_iff _).1 h a b e hae heb
-  refine ⟨c, hac, hcb, hrc, fun e' hae' he'b hr ↦ ?_⟩
-  simp only [rank_shift, degree_shift] at hr ⊢
-  rw [hr, ← hrc]
-  linarith [hmax e' hae' he'b hr]
 
 end RankDegree
 

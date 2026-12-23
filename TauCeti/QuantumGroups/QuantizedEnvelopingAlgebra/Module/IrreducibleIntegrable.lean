@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
 import TauCeti.Algebra.Algebra.Basic
-import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
@@ -62,7 +63,13 @@ particular `u_λ ≠ 0`.
   `f → V(λ)`, `x ↦ x⁻ u_λ`, is `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)`, for `λ` dominant and `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_ne_zero`: `u_λ ≠ 0` for `λ` dominant and
   `q ≠ 0`.
-* `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K` for `q ≠ 0`,
+  and `smul_highestVector_zero_eq_counitAlgHom_smul`: `U` acts on its highest vector by the counit,
+  for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul_highestVector`:
+  `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
+  and generic `q`, the `Fᵢʲ u_λ`, `0 ≤ j ≤ ⟨λ, hᵢ⟩`, are linearly independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.basisOfSubsingleton`,
   `finrank_irreducibleIntegrable_of_subsingleton`: in rank one, for generic `q` and
   `⟨λ, hᵢ⟩ = n ≥ 0`, `V(λ)` has basis `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, matching the `(n+1)`-dimensional
@@ -440,6 +447,47 @@ theorem finrank_irreducibleIntegrable_zero (hq : q ≠ 0) :
       simp [mul_smul, h0]
   rw [← finrank_top, ← hspan, finrank_span_singleton (highestVector_ne_zero hq D.isDominant_zero)]
 
+/-- `U` acts on the highest vector of `V(0)` by its counit. -/
+theorem smul_highestVector_zero_eq_counitAlgHom_smul (x : QuantizedEnvelopingAlgebra D q) :
+    x • highestVector D q (0 : X) = counitAlgHom D q x • highestVector D q 0 := by
+  induction x using QuantizedEnvelopingAlgebra.induction with
+  | algebraMap' c => simp [algebraMap_smul]
+  | e i => simp
+  | f i =>
+    have h := f_pow_succ_smul_highestVector_eq_zero (D := D) (q := q) (n := 0) (D.coweight_zero i)
+    simpa using h
+  | k y => simp
+  | add x y hx hy => rw [add_smul, hx, hy, map_add, add_smul]
+  | mul x y hx hy => rw [mul_smul, hy, smul_comm x, hx, map_mul, smul_smul, mul_comm]
+
+/-! ### Simple-root strings -/
+
+/-- `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ` for the divided powers in `qᵢ = q^(dᵢ)`, when
+`[j+1]_(qᵢ)! ≠ 0`: the case `r = 1` of `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`.
+-/
+theorem e_smul_quantumDividedPower_f_succ_smul_highestVector (i : ι) {j : ℕ}
+    (hj : quantumFactorial (q ^ D.symmetrizer i) (j + 1) ≠ 0) :
+    e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • highestVector D q lam =
+      quantumInteger (q ^ D.symmetrizer i) (D.coweight lam i - j) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • highestVector D q lam := by
+  have hqi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 :=
+    sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj
+  have hq : q ≠ 0 := (pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp
+    (ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj)
+  have h := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq)
+    (highestVector_mem_weightSpace (D := D) (lam := lam)) (e_smul_highestVector i) hj
+  rwa [quantumDividedPower_one hqi, signedLaurentQuantumBinomial_one_right,
+    laurentEval_laurentQuantumInteger (by simpa using hqi), Units.val_pow_eq_pow_val,
+    Units.val_mk0, ← D.coweight_def] at h
+
+/-- For `λ` dominant, generic `q` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
+linearly independent: they are nonzero, of the distinct weights `λ - jαᵢ`. -/
+theorem linearIndependent_f_pow_smul_highestVector (hq : IsGenericQuantumParameter q)
+    (hlam : D.IsDominant lam) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) :
+    LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • highestVector D q lam :=
+  linearIndependent_f_pow_smul i hq highestVector_mem_weightSpace (e_smul_highestVector i)
+    (highestVector_ne_zero hq.ne_zero hlam) (by rw [← D.coweight_def, hn])
+
 /-! ### Rank one -/
 
 section RankOne
@@ -464,50 +512,6 @@ theorem span_f_pow_smul_highestVector_eq_top_of_subsingleton {i : ι} {n : ℕ}
       f_pow_succ_smul_highestVector_eq_zero hn, smul_zero]
     exact zero_mem _
 
-/-- In rank one, for generic `q` and `⟨λ, hᵢ⟩ = n ≥ 0`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
-nonzero. -/
-theorem f_pow_smul_highestVector_ne_zero_of_subsingleton (hq : IsGenericQuantumParameter q)
-    {i : ι} {n : ℕ} (hn : D.coweight lam i = n) {j : ℕ} (hj : j ≤ n) :
-    f D q i ^ j • highestVector D q lam ≠ 0 := by
-  have hlam : D.IsDominant lam := D.isDominant_iff.mpr fun k => by
-    rw [Subsingleton.elim k i, hn]
-    exact Int.natCast_nonneg n
-  intro h
-  rw [← negativeHalf_generator D q i, ← map_pow,
-    negativeHalf_smul_highestVector_eq_zero_iff hq.ne_zero hlam] at h
-  have hJ : integrableKernel D q lam ≤
-      Submodule.span H {halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^ (n + 1)} :=
-    iSup_le fun k => by rw [Subsingleton.elim k i, hn, Int.toNat_natCast]
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hJ h)
-  have hφ := congrArg (polynomialEquivHalf _ _ (halfIdeal_cartanBraiding_eq_bot D hq) i).symm ha
-  simp only [smul_eq_mul, map_mul, map_pow, polynomialEquivHalf_symm_generator] at hφ
-  have hne : (polynomialEquivHalf _ _ (halfIdeal_cartanBraiding_eq_bot D hq) i).symm a ≠ 0 := by
-    rintro h0
-    rw [h0, zero_mul] at hφ
-    exact pow_ne_zero j Polynomial.X_ne_zero hφ.symm
-  have := congrArg Polynomial.natDegree hφ
-  rw [Polynomial.natDegree_mul_X_pow (n + 1) hne, Polynomial.natDegree_X_pow] at this
-  omega
-
-/-- In rank one, for generic `q` and `⟨λ, hᵢ⟩ = n ≥ 0`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
-linearly independent: they are nonzero, of the distinct weights `λ - jαᵢ`. -/
-theorem linearIndependent_f_pow_smul_highestVector_of_subsingleton
-    (hq : IsGenericQuantumParameter q) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) :
-    LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • highestVector D q lam := by
-  have hinj : Function.Injective fun j : Fin (n + 1) => lam - (j : ℕ) • D.root i := by
-    intro a b hab
-    have h : (a : ℕ) • D.root i = (b : ℕ) • D.root i := sub_right_inj.mp hab
-    have := linearIndependent_iff'.mp D.linearIndependent_root {i}
-      (fun _ => ((a : ℕ) : ℤ) - b) (by simp only [Finset.sum_singleton, sub_smul, natCast_zsmul,
-        h, sub_self]) i (Finset.mem_singleton_self i)
-    exact Fin.ext (by omega)
-  refine iSupIndep.linearIndependent _
-    ((iSupIndep_weightSpace (D := D) (M := IrreducibleIntegrable D q lam) hq).comp hinj)
-    (fun j => ?_) fun j => f_pow_smul_highestVector_ne_zero_of_subsingleton hq hn
-      (Nat.lt_succ_iff.mp j.isLt)
-  simpa using list_prod_f_smul_mem_weightSpace
-    (highestVector_mem_weightSpace (D := D) (q := q) (lam := lam)) (List.replicate (j : ℕ) i)
-
 namespace IrreducibleIntegrable
 
 /-- **Check (rank one)**: for a datum with one simple root `i`, generic `q` and `⟨λ, hᵢ⟩ = n ≥ 0`,
@@ -515,7 +519,8 @@ namespace IrreducibleIntegrable
 simple module of `U_q(sl₂)` (Jantzen, *Lectures on Quantum Groups*, Chapter 2). -/
 def basisOfSubsingleton (hq : IsGenericQuantumParameter q) (i : ι) {n : ℕ}
     (hn : D.coweight lam i = n) : Basis (Fin (n + 1)) K (IrreducibleIntegrable D q lam) :=
-  Basis.mk (linearIndependent_f_pow_smul_highestVector_of_subsingleton hq hn)
+  Basis.mk (linearIndependent_f_pow_smul_highestVector hq (D.isDominant_iff.mpr fun k => by
+      rw [Subsingleton.elim k i, hn]; exact Int.natCast_nonneg n) hn)
     (span_f_pow_smul_highestVector_eq_top_of_subsingleton hn).ge
 
 @[simp]
