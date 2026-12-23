@@ -131,16 +131,8 @@ theorem rightFDerivCasimir_inv_principalMinorProd {w : ι → ℤ} (hw : w.Injec
       have h_det : ∀ᶠ t : ℂ in 𝓝 0, (1 + t • single a b (1 : ℂ)).det ≠ 0 :=
         ContinuousAt.eventually_ne (by fun_prop) (by simp)
       filter_upwards [h_det] with t ht
-      refine inv_principalMinorProd_mul hw ht.isUnit (fun i j hij ↦ ?_) M
-      have hlt : w j < w i := by simpa using hij
-      have hne : i ≠ j := fun h ↦ by simp [h] at hlt
-      have hba : ¬w b < w a := by simpa using hab
-      have hY : single a b t i j = 0 := by
-        simp only [single_apply]
-        split_ifs with h
-        · exact absurd (h.1 ▸ h.2 ▸ hlt) hba
-        · rfl
-      simp [Matrix.one_apply_ne hne, hY])
+      exact inv_principalMinorProd_mul hw ht.isUnit
+        (blockTriangular_one.add ((blockTriangular_single' (not_lt.1 hab) 1).smul t)) M)
   simpa [neg_lt_neg_iff] using h
 
 end TauCeti

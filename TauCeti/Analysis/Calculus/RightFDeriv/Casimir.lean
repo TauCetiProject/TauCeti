@@ -19,8 +19,8 @@ the Casimir element of `𝔤𝔩_n` acting by the right derivatives `T_X = TauCe
   analytic functions it commutes with left translations and with right translations by invertible
   matrices; the second uses `Matrix.sum_bilin_conj_single`.
 * `TauCeti.rightFDerivCasimir_eq_smul_of_eventually`: if near `p` the function `φ` is killed by
-  `T_{E_ab}` for `o b < o a` and is an eigenfunction of `T_{E_aa}` with eigenvalue `ν_a`, then
-  `φ` is an eigenfunction of the Casimir operator at `p` with eigenvalue
+  `T_{E_ab}` for `a ≠ b` with `o b ≤ o a` and is an eigenfunction of `T_{E_aa}` with eigenvalue
+  `ν_a`, then `φ` is an eigenfunction of the Casimir operator at `p` with eigenvalue
   `∑ ν_a² + ∑_{o b < o a} (ν_a - ν_b)`.
 
 ## References

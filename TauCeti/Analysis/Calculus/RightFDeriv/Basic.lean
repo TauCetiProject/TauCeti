@@ -16,7 +16,8 @@ import Mathlib.Analysis.Analytic.Constructions
 
 For `F : A → E` on a normed algebra `A` over a nontrivially normed field `𝕜` and `X : A`,
 `TauCeti.rightFDeriv 𝕜 X F h` is the derivative of `F` at `h` in the direction `h X`. On a matrix
-group these are the right-invariant vector fields, here extended to the whole algebra.
+group these are the left-invariant vector fields (derivatives along right multiplication), here
+extended to the whole algebra.
 
 * `TauCeti.rightFDeriv_rightFDeriv`: `T_X T_Y F p = D²F(p)(p X, p Y) + DF(p)(p X Y)` for `F`
   analytic at `p`, hence the commutator relation `T_X T_Y - T_Y T_X = T_{XY - YX}`
