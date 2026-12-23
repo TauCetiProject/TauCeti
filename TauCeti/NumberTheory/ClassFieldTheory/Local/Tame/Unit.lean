@@ -71,7 +71,6 @@ private theorem algebraMap_teichmuller_eq_div (hp : ¬ ringChar 𝓀[F] ∣ Nat.
     (hα : α ^ (Nat.card 𝓀[F] - 1) = algebraMap F (AlgebraicClosure F) (π : F)) :
     algebraMap F (AlgebraicClosure F) (((unitFiltrationZeroEquivProd F ⟨u, hu⟩).1 : Fˣ) : F) =
       DFunLike.coe (F := Gal(AlgebraicClosure F/F)) σ α / α := by
-  have : NeZero (Nat.card 𝓀[F] - 1) := ⟨card_residueField_sub_one_ne_zero 𝒪[F]⟩
   have hσ' : (σ : Field.absoluteGaloisGroupAbelianization F) = artinMap F u⁻¹ := by
     rw [hσ, geometricArtinMap_apply, map_inv]
   rw [← algebraMap_normResidueSymbol u⁻¹ π σ hσ' hα, normResidueSymbol_swap π u⁻¹,
@@ -86,7 +85,6 @@ theorem exists_zpowers_residue_eq_top_and_geometricArtinMap_eq {τ : inertiaSubg
     ∃ u : 𝒪[F]ˣ, Subgroup.zpowers (Units.map (residue 𝒪[F] : 𝒪[F] →* 𝓀[F]) u) = ⊤ ∧
       geometricArtinMap F (Units.map (algebraMap 𝒪[F] F : 𝒪[F] →* F) u) =
         ((τ : Field.absoluteGaloisGroup F) : Field.absoluteGaloisGroupAbelianization F) := by
-  have : NeZero (Nat.card 𝓀[F] - 1) := ⟨card_residueField_sub_one_ne_zero 𝒪[F]⟩
   -- `τ` represents the geometric symbol of a unit `x`
   have hτ' : restrictMaximalUnramifiedHom F (τ : Field.absoluteGaloisGroup F)⁻¹ =
       maximalUnramifiedFrobenius F (AlgebraicClosure F) ^ (0 : ℤ) := by

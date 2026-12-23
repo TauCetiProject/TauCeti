@@ -103,6 +103,14 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
     exact Matrix.submatrix_one_mul_submatrix_one ⟨besselFrame, hinj⟩
   simpa [mulVec_mulVec, hFF] using congrArg (Fᴴ *ᵥ ·) hFx
 
+/-- The matrix `fᴴ (1 - J) y⁻¹ f` of the products of the frame `f` with the vectors
+`(1 - J) y⁻¹ f`, whose determinant gives the projection volume, is invertible. -/
+theorem isUnit_det_submatrix_one_sub_mul (y : G) :
+    IsUnit (((1 - J) * y⁻¹.val.val).submatrix besselFrame besselFrame).det := by
+  have hvol := besselFrameVolume_pos y
+  rw [besselFrameVolume_def, norm_pos_iff] at hvol
+  exact hvol.isUnit
+
 /-- Moving the negative space by an isometry fixing each frame vector does not change the
 projection volume. -/
 theorem besselFrameVolume_mul_left {u : G} (hu : u ∈ frameFixingSubgroup r (middleGram 1))

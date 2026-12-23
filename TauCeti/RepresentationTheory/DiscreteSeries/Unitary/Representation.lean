@@ -49,6 +49,11 @@ to show that a representation vanishes when its coefficients are orthogonal to t
 
 * `TauCeti.DiscreteSeries.isDerivedAction_iff`, `TauCeti.DiscreteSeries.isCoeffMap_iff`: the
   defining differential equations of derived actions and coefficient maps.
+* `TauCeti.DiscreteSeries.IsCoeffMap.add`, `IsCoeffMap.sub`, `IsCoeffMap.const_smul`,
+  `IsCoeffMap.continuousLinearMap_comp`: linear combinations of coefficient maps for one module,
+  and compositions with a bounded linear map on the left, are coefficient maps.
+* `TauCeti.DiscreteSeries.IsCoeffMap.comp`, `IsCoeffMap.of_comp`: precomposition with a linear map
+  that intertwines two modules on `𝔲(J)`, and descent along a surjective one.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.apply_apply_eq_inv`: the adjoint of `π g` for `B` is
   `π g⁻¹`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.isCoeffMap`: if `ρ` is the derivative of `π` along `ι`,
@@ -171,6 +176,68 @@ theorem isCoeffMap_iff : IsCoeffMap ρ c ↔
 end Unfold
 
 end Defs
+
+section CoeffMap
+
+/-! ### Closure properties of coefficient maps -/
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+  {X X' M W : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup X']
+  [NormedSpace ℂ X'] [AddCommGroup M] [Module ℂ M] [AddCommGroup W] [Module ℂ W]
+  {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {σ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ W}
+  {c c₁ c₂ : Matrix.unitaryGroupOf J → M →ₗ[ℂ] X}
+
+namespace IsCoeffMap
+
+/-- The sum of two coefficient maps for the same module is a coefficient map. -/
+theorem add (h₁ : IsCoeffMap ρ c₁) (h₂ : IsCoeffMap ρ c₂) : IsCoeffMap ρ (c₁ + c₂) :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simp only [Pi.add_apply, LinearMap.add_apply]
+    exact (isCoeffMap_iff.1 h₁ g Y v t).add (isCoeffMap_iff.1 h₂ g Y v t)
+
+/-- The difference of two coefficient maps for the same module is a coefficient map. -/
+theorem sub (h₁ : IsCoeffMap ρ c₁) (h₂ : IsCoeffMap ρ c₂) : IsCoeffMap ρ (c₁ - c₂) :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simp only [Pi.sub_apply, LinearMap.sub_apply]
+    exact (isCoeffMap_iff.1 h₁ g Y v t).sub (isCoeffMap_iff.1 h₂ g Y v t)
+
+/-- A scalar multiple of a coefficient map is a coefficient map. -/
+theorem const_smul (hc : IsCoeffMap ρ c) (a : ℂ) : IsCoeffMap ρ (a • c) :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simp only [Pi.smul_apply, LinearMap.smul_apply]
+    exact (isCoeffMap_iff.1 hc g Y v t).const_smul a
+
+/-- Composing a coefficient map on the left with a bounded linear map `φ : X → X'` gives a
+coefficient map. -/
+theorem continuousLinearMap_comp (hc : IsCoeffMap ρ c) (φ : X →L[ℂ] X') :
+    IsCoeffMap ρ fun g ↦ φ.toLinearMap ∘ₗ c g :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_restrictScalars', Function.comp_def] using
+      (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t (isCoeffMap_iff.1 hc g Y v t)
+
+/-- Precomposing a coefficient map for `σ` with a linear map `f : M → W` that intertwines `ρ`
+with `σ` on `𝔲(J)` gives a coefficient map for `ρ`. -/
+theorem comp {c : Matrix.unitaryGroupOf J → W →ₗ[ℂ] X} (hc : IsCoeffMap σ c) (f : M →ₗ[ℂ] W)
+    (hf : ∀ (Y : Matrix.unitaryLieAlgebraOf J) (v : M), σ Y (f v) = f (ρ Y v)) :
+    IsCoeffMap ρ fun g ↦ c g ∘ₗ f :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simpa [hf] using isCoeffMap_iff.1 hc g Y (f v) t
+
+/-- Descent along a surjective intertwining map: if `f : M → W` is surjective and intertwines `ρ`
+with `σ` on `𝔲(J)`, and `g ↦ c g ∘ f` is a coefficient map for `ρ`, then `c` is a coefficient map
+for `σ`. -/
+theorem of_comp {c : Matrix.unitaryGroupOf J → W →ₗ[ℂ] X} {f : M →ₗ[ℂ] W}
+    (hfs : Function.Surjective f)
+    (hf : ∀ (Y : Matrix.unitaryLieAlgebraOf J) (v : M), σ Y (f v) = f (ρ Y v))
+    (hc : IsCoeffMap ρ fun g ↦ c g ∘ₗ f) : IsCoeffMap σ c :=
+  isCoeffMap_iff.2 fun g Y w t ↦ by
+    obtain ⟨v, rfl⟩ := hfs w
+    simpa [hf] using isCoeffMap_iff.1 hc g Y v t
+
+end IsCoeffMap
+
+end CoeffMap
 
 section Basic
 
