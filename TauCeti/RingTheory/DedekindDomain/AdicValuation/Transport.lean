@@ -279,16 +279,10 @@ variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedek
 `adicCompletionCongr`. -/
 noncomputable def adicCompletionIntegersCongr (σ : K ≃+* K')
     (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) :
-    v.adicCompletionIntegers K ≃+* w.adicCompletionIntegers K' where
-  toFun x := ⟨adicCompletionCongr v w σ hσ x,
-    (adicCompletionCongr_mem_adicCompletionIntegers_iff hσ).2 x.property⟩
-  invFun y := ⟨(adicCompletionCongr v w σ hσ).symm y,
-    (adicCompletionCongr_mem_adicCompletionIntegers_iff hσ).1 (by
-      rw [RingEquiv.apply_symm_apply]; exact y.property)⟩
-  left_inv x := Subtype.ext <| (adicCompletionCongr v w σ hσ).symm_apply_apply x
-  right_inv y := Subtype.ext <| (adicCompletionCongr v w σ hσ).apply_symm_apply y
-  map_mul' x y := Subtype.ext <| map_mul _ (x : v.adicCompletion K) y
-  map_add' x y := Subtype.ext <| map_add _ (x : v.adicCompletion K) y
+    v.adicCompletionIntegers K ≃+* w.adicCompletionIntegers K' :=
+  (adicCompletionCongr v w σ hσ).restrict (v.adicCompletionIntegers K)
+    (w.adicCompletionIntegers K') fun _ ↦
+      (adicCompletionCongr_mem_adicCompletionIntegers_iff hσ).symm
 
 variable {v w} in
 /-- `adicCompletionIntegersCongr` is `adicCompletionCongr` on the local integers. -/
@@ -297,7 +291,7 @@ theorem coe_adicCompletionIntegersCongr_apply {σ : K ≃+* K'}
     (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) (x : v.adicCompletionIntegers K) :
     (adicCompletionIntegersCongr v w σ hσ x : w.adicCompletion K') =
       adicCompletionCongr v w σ hσ x :=
-  (rfl)
+  RingEquiv.restrict_apply_coe _ _ _ _ x
 
 end CompletionIntegers
 

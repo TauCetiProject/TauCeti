@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.Associativity
@@ -14,6 +15,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -41,6 +43,9 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 ## Main definitions
 
 * `HeckeRing.GLn.integralGL R K ι`: the subgroup `GL_ι(R)` of `GL_ι(K)`.
+* `HeckeRing.GLn.integralGLResidue R K ι`: for a local ring `R` with residue field `k` and
+  injective `algebraMap R K`, the reduction `GL_ι(R) → GL_ι(k)` on `integralGL R K ι`, which is
+  surjective (`HeckeRing.GLn.integralGLResidue_surjective`).
 
 ## Main results
 
@@ -202,6 +207,34 @@ theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
     Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
     Matrix.mul_one, hg]
   simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+
+section Residue
+
+variable [IsLocalRing R] [FaithfulSMul R K]
+
+variable (R K ι) in
+/-- The **reduction** `GL_ι(R) → GL_ι(k)` on the integral points `GL_ι(R)` of `GL_ι(K)`, for a
+local ring `R` with residue field `k` and injective `algebraMap R K`. -/
+noncomputable def integralGLResidue : integralGL R K ι →* GL ι (IsLocalRing.ResidueField R) :=
+  (GeneralLinearGroup.map (IsLocalRing.residue R)).comp
+    (MonoidHom.ofInjective (GeneralLinearGroup.map_injective (n := ι)
+      (FaithfulSMul.algebraMap_injective R K))).symm.toMonoidHom
+
+/-- The reduction of the image of `k ∈ GL_ι(R)` in `GL_ι(K)` is the reduction of `k`. -/
+@[simp]
+theorem integralGLResidue_map (k : GL ι R) :
+    integralGLResidue R K ι ⟨GeneralLinearGroup.map (algebraMap R K) k, k, rfl⟩ =
+      GeneralLinearGroup.map (IsLocalRing.residue R) k := by
+  rw [integralGLResidue, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    (MulEquiv.symm_apply_eq _).2 (Subtype.ext (MonoidHom.ofInjective_apply _).symm)]
+
+variable (R K ι) in
+/-- The reduction `GL_ι(R) → GL_ι(k)` is surjective. -/
+theorem integralGLResidue_surjective : Function.Surjective (integralGLResidue R K ι) :=
+  (GeneralLinearGroup.map_surjective _ IsLocalRing.residue_surjective).comp
+    (MulEquiv.surjective _)
+
+end Residue
 
 section Commensurator
 

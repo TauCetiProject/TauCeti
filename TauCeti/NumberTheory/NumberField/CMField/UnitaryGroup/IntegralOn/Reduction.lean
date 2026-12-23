@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.Group.Subgroup.Inflate
+public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseChange
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -31,20 +32,17 @@ eigenforms over a CM field `K` and an extension `L`:
 * base change maps `K_{v}` into `K_{w}` for `w` above `v`, and turns the reduction at `v` into the
   reduction at `w` after the residue-field map `k_v → k_w`.
 
-Finally, read in `GL_n(E_w)`, the reduction is a homomorphism `GL_n(𝒪_w) → GL_n(k_w)`
-(`localResidue`), and extending a function of `GL_n(k_w)` by zero along it and composing with the
-component at `w` is the inflation of that function along the reduction on `K_{w}`
-(`extend_localResidue_comp_proj`). These are the reductions of the Shintani matching of inflated
-characters.
+Finally, the reduction at `w` is main's reduction `HeckeRing.GLn.integralGLResidue` of
+`GL_n(𝒪_w) ⊆ GL_n(E_w)` applied to the component at `w`, so inflating a function of `GL_n(k_w)`
+along `integralGLResidue` and composing with the component at `w` is its inflation along the
+reduction on `K_{w}` (`inflateSubgroup_integralGLResidue_comp_proj`). These are the reductions of
+the Shintani matching of inflated characters.
 
 ## Main definitions
 
 * `TauCeti.finiteAdelicUnitaryGroup.integralOnProj`,
   `TauCeti.finiteAdelicUnitaryGroup.residueOnProj`: the integral component and the reduction on
   `K_{w}`.
-* `TauCeti.finiteAdelicUnitaryGroup.localIntegralGL`,
-  `TauCeti.finiteAdelicUnitaryGroup.localResidue`: `GL_n(𝒪_w)` inside `GL_n(E_w)` and its
-  reduction.
 
 ## Main results
 
@@ -52,8 +50,8 @@ characters.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_residueOnProj_twistedNorm`: twisted norms reduce to
   twisted norms.
 * `TauCeti.finiteAdelicUnitaryGroup.residueOnProj_baseChange`: reduction of a base change.
-* `TauCeti.finiteAdelicUnitaryGroup.extend_localResidue_comp_proj`: inflation along the
-  component at `w`.
+* `TauCeti.finiteAdelicUnitaryGroup.inflateSubgroup_integralGLResidue_comp_proj`: inflation along
+  the component at `w`.
 
 ## References
 
@@ -93,13 +91,8 @@ def integralOnProj (w : HeightOneSpectrum (𝓞 E)) :
 @[simp]
 theorem map_subtype_integralOnProj (w : HeightOneSpectrum (𝓞 E)) (g : integralOn E ι {w}) :
     GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype (integralOnProj E ι w g) =
-      proj E ι w g := by
-  have h := MonoidHom.ofInjective_apply (GeneralLinearGroup.map_injective (n := ι)
-    (f := (w.adicCompletionIntegers E).subtype) Subtype.val_injective)
-    (x := integralOnProj E ι w g)
-  rw [integralOnProj, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.apply_symm_apply] at h
-  exact h.symm
+      proj E ι w g :=
+  MonoidHom.apply_ofInjective_symm (GeneralLinearGroup.map_injective Subtype.val_injective) _
 
 /-- The integral component at `w` is the matrix over `𝒪_w` that `g_w` comes from. -/
 theorem integralOnProj_eq_iff {w : HeightOneSpectrum (𝓞 E)} {g : integralOn E ι {w}}
@@ -244,53 +237,42 @@ end BaseChange
 
 section Local
 
+open HeckeRing.GLn
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
-variable (E ι) in
-/-- The subgroup `GL_n(𝒪_w)` of `GL_n(E_w)`. -/
-abbrev localIntegralGL (w : HeightOneSpectrum (𝓞 E)) : Subgroup (GL ι (w.adicCompletion E)) :=
-  (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range
+/-- The reduction of the component at `w` of `g ∈ K_{w}`, as an element of `GL_n(𝒪_w)` inside
+`GL_n(E_w)`, is the reduction of `g` at `w`. -/
+theorem integralGLResidue_proj (w : HeightOneSpectrum (𝓞 E)) (g : integralOn E ι {w}) :
+    integralGLResidue (w.adicCompletionIntegers E) (w.adicCompletion E) ι
+        ⟨proj E ι w g, mem_integralOn_iff.1 g.property w rfl⟩ =
+      residueOnProj E ι w g := by
+  have h : (⟨proj E ι w g, mem_integralOn_iff.1 g.property w rfl⟩ :
+      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι) =
+      ⟨GeneralLinearGroup.map (algebraMap _ _) (integralOnProj E ι w g), _, rfl⟩ :=
+    Subtype.ext (map_subtype_integralOnProj w g).symm
+  rw [h, integralGLResidue_map, residueOnProj_apply]
 
-variable (E ι) in
-/-- The reduction `GL_n(𝒪_w) → GL_n(k_w)`, on the subgroup `GL_n(𝒪_w)` of `GL_n(E_w)`. -/
-def localResidue (w : HeightOneSpectrum (𝓞 E)) :
-    localIntegralGL E ι w →* GL ι (ResidueField (w.adicCompletionIntegers E)) :=
-  (GeneralLinearGroup.map (residue (w.adicCompletionIntegers E))).comp
-    (MonoidHom.ofInjective (GeneralLinearGroup.map_injective (n := ι)
-      (f := (w.adicCompletionIntegers E).subtype) Subtype.val_injective)).symm.toMonoidHom
-
-omit [IsCMField E] in
-/-- The reduction `GL_n(𝒪_w) → GL_n(k_w)` is surjective. -/
-theorem localResidue_surjective (w : HeightOneSpectrum (𝓞 E)) :
-    Function.Surjective (localResidue E ι w) :=
-  (GeneralLinearGroup.map_surjective _ (residue_surjective)).comp (MulEquiv.surjective _)
-
-/-- The reduction of the component at `w` of `g ∈ K_{w}` is the reduction of `g` at `w`. -/
-theorem localResidue_proj (w : HeightOneSpectrum (𝓞 E)) (g : integralOn E ι {w}) :
-    localResidue E ι w ⟨proj E ι w g, mem_integralOn_iff.1 g.property w rfl⟩ =
-      residueOnProj E ι w g :=
-  (rfl)
-
-open scoped Classical in
-/-- **Inflation along the component at `w`.** Extending `f ∘ red` by zero from `GL_n(𝒪_w)` to
-`GL_n(E_w)` and composing with the component at `w` is the inflation of `f` along the reduction
-on the level `K_{w}`. -/
-theorem extend_localResidue_comp_proj {M : Type*} [Zero M] (w : HeightOneSpectrum (𝓞 E))
-    (f : GL ι (ResidueField (w.adicCompletionIntegers E)) → M) :
-    Function.extend (localIntegralGL E ι w).subtype (f ∘ localResidue E ι w) 0 ∘ proj E ι w =
-      fun g ↦ if h : g ∈ integralOn E ι {w} then f (residueOnProj E ι w ⟨g, h⟩) else 0 := by
+/-- **Inflation along the component at `w`.** Inflating `f` along the reduction from `GL_n(𝒪_w)`
+to `GL_n(E_w)` and composing with the component at `w` is the inflation of `f` along the
+reduction on the level `K_{w}`. -/
+theorem inflateSubgroup_integralGLResidue_comp_proj {M : Type*} [Zero M]
+    (w : HeightOneSpectrum (𝓞 E)) (f : GL ι (ResidueField (w.adicCompletionIntegers E)) → M) :
+    (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι).inflateSubgroup
+        (integralGLResidue _ _ ι) f ∘ proj E ι w =
+      (integralOn E ι {w}).inflateSubgroup (residueOnProj E ι w) f := by
+  set K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι
   funext g
   by_cases h : g ∈ integralOn E ι {w}
-  · simp only [h, ↓reduceDIte, Function.comp_apply]
-    exact (Subtype.val_injective.extend_apply (f ∘ localResidue E ι w) 0
-      ⟨proj E ι w g, mem_integralOn_iff.1 h w rfl⟩).trans
-        (congrArg f (localResidue_proj w ⟨g, h⟩))
-  · simp only [h, ↓reduceDIte, Function.comp_apply]
-    refine Function.extend_apply' _ _ _ fun ⟨x, hx⟩ ↦ h (mem_integralOn_iff.2 fun v hv ↦ ?_)
-    rw [Set.mem_singleton_iff.1 hv, ← hx]
-    exact x.property
+  · rw [Function.comp_apply,
+      Subgroup.inflateSubgroup_of_mem (K := K) (mem_integralOn_iff.1 h w rfl),
+      Subgroup.inflateSubgroup_of_mem h, integralGLResidue_proj w ⟨g, h⟩]
+  · have hK : proj E ι w g ∉ K := fun h' ↦ h (mem_integralOn_iff.2 fun v hv ↦ by
+      rw [Set.mem_singleton_iff.1 hv]
+      exact h')
+    rw [Function.comp_apply, Subgroup.inflateSubgroup_of_notMem hK,
+      Subgroup.inflateSubgroup_of_notMem h]
 
 end Local
 
