@@ -20,11 +20,12 @@ coefficients and in its expressions in terms of elements of `J`. Inverting a sin
 extended ideal `J B[1/s][σ]`. Since `B[1/s] → L` is injective, being reduced and a Gröbner basis
 can be read off after mapping to `L` (`MonomialOrder.isReducedGroebnerBasis_map_iff`).
 
-So a polynomial family over an integral domain has, on a nonempty basic open subset of the
-parameter space, a single reduced monic Gröbner basis with coefficients in `B[1/s]`. Its image
-along any coefficient map from `B[1/s]` to a nontrivial ring, for instance to the residue field of
-a prime not containing `s`, is the reduced monic Gröbner basis of the extended ideal there, with
-the same leading exponents (`MonomialOrder.IsReducedGroebnerBasis.map` and
+So a polynomial family in finitely many variables over an integral domain has, on a nonempty basic
+open subset of the parameter space, a single reduced monic Gröbner basis with coefficients in
+`B[1/s]`. Its image along any coefficient map from `B[1/s]` to a nontrivial ring, for instance to
+the residue field of a prime not containing `s`, is the reduced monic Gröbner basis of the
+extended ideal there, with the same leading exponents
+(`MonomialOrder.IsReducedGroebnerBasis.map` and
 `MonomialOrder.IsReducedGroebnerBasis.image_degree_eq_of_map`). Each basis element is moreover
 `s⁻¹` times the image of an element of `J`, which keeps track of the basis as polynomials over `B`.
 
@@ -83,11 +84,12 @@ theorem IsReducedGroebnerBasis.exists_isReducedGroebnerBasis_away (hM : M ≤ no
     ⟨_, fun _ ↦ rfl⟩
   have himage (ψ : S →+* L) (hψ : ψ.comp (algebraMap B S) = algebraMap B L) :
       MvPolynomial.map ψ '' (lift '' G) = G := by
+    -- The image of `s⁻¹` under `ψ` is the inverse of `s` in `L`.
+    have hunit : ψ (IsLocalization.Away.invSelf s) * algebraMap B L s = 1 := by
+      rw [← hψ, RingHom.comp_apply, ← map_mul, mul_comm, IsLocalization.Away.mul_invSelf, map_one]
     rw [Set.image_image]
     refine (Set.image_congr fun g hg ↦ ?_).trans (Set.image_id' G)
-    rw [hlift, map_mul, map_C, map_map, hψ, hf g hg, ← mul_assoc, ← C_mul, ← hψ,
-      RingHom.comp_apply, ← map_mul, mul_comm (IsLocalization.Away.invSelf s),
-      IsLocalization.Away.mul_invSelf, map_one, C_1, one_mul]
+    rw [hlift, map_mul, map_C, map_map, hψ, hf g hg, ← mul_assoc, ← C_mul, hunit, C_1, one_mul]
   -- The coefficient map `B[1/s] → L` is injective, since `B → L` is.
   let ψ : S →+* L := IsLocalization.Away.lift s (IsLocalization.map_units L ⟨s, hs⟩)
   have hψ : ψ.comp (algebraMap B S) = algebraMap B L := IsLocalization.Away.lift_comp s _
