@@ -363,7 +363,7 @@ section CommRing
 
 variable {R G : Type*} [CommRing R] [Group G] {p : ℕ}
 
-/-- For a central element `z` of `R[C_G(Q)]` which is idempotent, `z f` is `0` or `f`. -/
+/-- For a Brauer pair `(Q, f)` and a central idempotent `x` of `R[C_G(Q)]`, `x f` is `0` or `f`. -/
 theorem mul_block_eq_zero_or_eq (P : BrauerPair R G p)
     {x : MonoidAlgebra R (Subgroup.centralizer (P.subgroup : Set G))} (hx : IsIdempotentElem x)
     (hxc : x ∈ Subalgebra.center R (MonoidAlgebra R (Subgroup.centralizer (P.subgroup : Set G)))) :

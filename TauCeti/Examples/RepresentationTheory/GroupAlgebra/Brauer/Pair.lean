@@ -15,14 +15,17 @@ import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
 
 The Checks of `TauCeti.BrauerPair`. When the centralizer `C_G(Q)` of a `p`-subgroup `Q` is a
 `p`-group, `1` is the only block of `k[C_G(Q)]`, so `(Q, 1)` is the only Brauer pair over `Q`
-(`TauCeti.BrauerPair.eq_ofIsPGroupCentralizer`). This covers the three examples:
+(`TauCeti.BrauerPair.eq_ofIsPGroupCentralizer`). This gives the maximal pairs in three examples:
 
-* `G = S₃`, `p = 2`, `Q = ⟨s⟩` for a transposition `s`: the pair `(⟨s⟩, 1)` is attached to the
-  principal block `1 + ρ + ρ²` of `𝔽₂[S₃]`, where it is maximal, and not to the block `ρ + ρ²`,
-  whose only Brauer pair is `(1, ρ + ρ²)`;
+* `G = S₃`, `p = 2`, `Q = ⟨s⟩` for a transposition `s`: `(⟨s⟩, 1)` is a maximal pair for the
+  principal block `1 + ρ + ρ²` of `𝔽₂[S₃]`;
 * `G = S₃`, `p = 3`: `(A₃, 1)` is a maximal pair for the single block `1` of `𝔽₃[S₃]`, and the only
   one;
 * `G = C_p`: `(C_p, 1)` is the only maximal pair for the single block `1` of `k[C_p]`.
+
+The other block `ρ + ρ²` of `𝔽₂[S₃]` has defect group `1`, so its only Brauer pair is
+`(1, ρ + ρ²)` (`TauCeti.BrauerPair.ofBlock_le_iff_eq_of_isDefectGroup_bot`). In particular
+`(⟨s⟩, 1)` is not a pair for this block.
 -/
 
 public section
