@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Coefficients of Laurent polynomials
@@ -46,6 +47,10 @@ over commutative semirings, need commutativity.
   over any finite set of integers containing the nonzero terms.
 * `LaurentPolynomial.coeff_toLaurent_X_sub_C_mul`: the coefficients of `(X - y) p`, with the
   coefficients of `p` extended by zero to negative exponents.
+* `LaurentPolynomial.mapDomainAlgHom_mulRight_injective`,
+  `LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff`: the substitution `T ↦ Tⁿ` is
+  injective for `n ≠ 0`, and its image consists of the Laurent polynomials whose exponents are
+  multiples of `n`.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
@@ -179,6 +184,27 @@ theorem eq_C_of_invert_eq_self_of_coeff_eq_zero {p : R[T;T⁻¹]} (hp : invert p
   · rcases lt_or_gt_of_ne hn with hn | hn
     · rw [← hp, invert_apply, h _ (by omega)]
     · exact h _ hn
+
+section PowerSubstitution
+
+variable {A : Type*} [Semiring A] [Algebra R A] {n : ℤ}
+
+/-- The substitution `T ↦ Tⁿ` is injective for `n ≠ 0`. -/
+theorem mapDomainAlgHom_mulRight_injective (hn : n ≠ 0) :
+    Function.Injective (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)) :=
+  AddMonoidAlgebra.mapDomain_injective (mul_left_injective₀ hn)
+
+/-- A Laurent polynomial is in the image of the substitution `T ↦ Tⁿ` if and only if every exponent
+at which it has a nonzero coefficient is a multiple of `n`. -/
+theorem mem_range_mapDomainAlgHom_mulRight_iff {f : A[T;T⁻¹]} :
+    f ∈ (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)).range ↔
+      ∀ m, f.coeff m = 0 ∨ n ∣ m := by
+  -- The underlying function of `mapDomainAlgHom` is `mapDomain`.
+  refine (AddMonoidAlgebra.mem_range_mapDomain_iff f).trans (forall_congr' fun m ↦ ?_)
+  rw [Finsupp.mem_support_iff, or_iff_not_imp_left, dvd_iff_exists_eq_mul_left]
+  simp only [Set.mem_range, AddMonoidHom.coe_mulRight, eq_comm (b := m), ne_eq]
+
+end PowerSubstitution
 
 end CommSemiring
 
