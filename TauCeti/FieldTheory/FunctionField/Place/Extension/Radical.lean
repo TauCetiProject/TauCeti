@@ -271,8 +271,8 @@ theorem relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one (hF : IsFunc
   -- `u = y ^ n ≡ 1` at `P'`, hence also at the place below it.
   have hu : (P'.restrict k F).valuation (u - 1) < 1 := by
     have h := P'.valuation.map_pow_sub_one_lt_one hv n
-    rwa [hy, ← map_one (algebraMap F F'), ← map_sub, valuation_algebraMap_restrict k F P',
-      pow_lt_one_iff_of_nonneg zero_le (ramificationIdx_pos F P').ne'] at h
+    rwa [hy, ← map_one (algebraMap F F'), ← map_sub,
+      Valuation.HasExtension.val_map_lt_one_iff (P'.restrict k F).valuation] at h
   obtain ⟨_, φ, hmin, hsq, -, hirr⟩ :=
     exists_map_eq_minpoly_of_pow_eq_of_valuation_sub_one_lt_one _ hgen hy hn hu
   rw [relativeDegree_eq_of_valuation_integersEval_lt_one hF hgen hmin hsq hirr rfl

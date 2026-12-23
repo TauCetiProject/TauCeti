@@ -12,7 +12,6 @@ import TauCeti.FieldTheory.FunctionField.ConstantExtension.QuadraticTwist
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Equivariance
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
-import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -87,23 +86,19 @@ private theorem existsUnique_coverOriginPlace [Algebra.IsIntegral W.FunctionFiel
 place of `L` over the origin `O` of the curve at which `y = 1`
 (`WeierstrassCurve.Affine.eq_coverOriginPlace_iff`). -/
 noncomputable def coverOriginPlace : Place F L :=
-  haveI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-    (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
+  haveI := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
   (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).choose
 
 /-- The point `(O, 1)` lies over the origin of the curve. -/
 @[simp]
 theorem restrict_coverOriginPlace [Algebra.IsIntegral W.FunctionField L] :
     (coverOriginPlace hgen hy hS hR hnegR hm).restrict F W.FunctionField = Place.infinity W :=
-  haveI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-    (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
   (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).choose_spec.1.1
 
 /-- The generator takes the value `1` at the point `(O, 1)`. -/
 theorem valuation_coverOriginPlace_sub_one_lt :
     (coverOriginPlace hgen hy hS hR hnegR hm).valuation (y - 1) < 1 :=
-  haveI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-    (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
+  haveI := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
   (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).choose_spec.1.2
 
 /-- **The point `(O, 1)` is the only place over the origin at which `y = 1`.** -/
@@ -115,8 +110,7 @@ theorem eq_coverOriginPlace_iff [Algebra.IsIntegral W.FunctionField L] (P : Plac
 /-- **The point `(O, 1)` is rational over `F`.** -/
 @[simp]
 theorem degree_coverOriginPlace : (coverOriginPlace hgen hy hS hR hnegR hm).degree = 1 := by
-  have := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-    (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
+  have := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
   rw [Place.degree_eq_degree_restrict_mul_relativeDegree F W.FunctionField,
     restrict_coverOriginPlace, Place.degree_infinity,
     Place.relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one W.isFunctionField hgen hy hm
@@ -127,8 +121,7 @@ theorem degree_coverOriginPlace : (coverOriginPlace hgen hy hS hR hnegR hm).degr
 theorem coverReflection_smul_coverOriginPlace :
     coverReflection hgen hy hS hR hnegR • coverOriginPlace hgen hy hS hR hnegR hm =
       coverOriginPlace hgen hy hS hR hnegR hm := by
-  have := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-    (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
+  have := finiteDimensional_of_pow_eq_coverFunction hgen hy hS hR hnegR
   have hw (z : L) : (coverReflection hgen hy hS hR hnegR).symm z =
       coverReflection hgen hy hS hR hnegR z := by
     rw [AlgEquiv.symm_apply_eq, ← AlgEquiv.mul_apply, coverReflection_mul_self, AlgEquiv.one_apply]

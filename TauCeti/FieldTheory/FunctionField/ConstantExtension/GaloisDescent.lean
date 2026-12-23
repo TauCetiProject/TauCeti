@@ -13,6 +13,7 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
+import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
@@ -220,9 +221,8 @@ theorem degree_restrict_fixedField_eq_one [IsGalois k L] {ρ : (L ≃ₐ[k] L) �
   obtain ⟨c₀, rfl⟩ := mem_bot.mp ((InfiniteGalois.mem_bot_iff_fixed c).mpr hfix)
   have hlt : Q.valuation (algebraMap (fixedField ρ.range) F (f - algebraMap k _ c₀)) < 1 := by
     rwa [map_sub, ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply k L F]
-  refine ⟨c₀, ?_⟩
-  rwa [Place.valuation_algebraMap_restrict k (fixedField ρ.range) Q,
-    pow_lt_one_iff_of_nonneg zero_le (Place.ramificationIdx_pos _ Q).ne'] at hlt
+  exact ⟨c₀, (Valuation.HasExtension.val_map_lt_one_iff
+    (Q.restrict k (fixedField ρ.range)).valuation Q.valuation _).mp hlt⟩
 
 section RatFunc
 
