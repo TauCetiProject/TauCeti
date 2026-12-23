@@ -11,15 +11,34 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 /-!
 # Dirichlet's principle and exhaustion by wired networks
 
-On a locally finite preconnected infinite network, wiring preserves the energy of a
-potential vanishing outside the wired set. When the set contains the source, the
-reciprocal wired resistance is the least energy with the source held at one and support
-in that set. Enlarging the set relaxes the support constraint.
+Wiring the complement of a finite set `S` to a single vertex turns a support constraint
+into a zero boundary condition. Enlarging `S` relaxes the constraint.
+
+## Main definitions
+
+* `TauCeti.ElectricalNetwork.potentialEnergy` is the `ℝ≥0∞`-valued Dirichlet energy of a
+  potential on a possibly infinite network. On finite vertex types it agrees with
+  `dirichletEnergy` after applying `ENNReal.ofReal`, by
+  `TauCeti.ElectricalNetwork.potentialEnergy_eq_ofReal_dirichletEnergy`.
+
+## Main results
 
 * `TauCeti.ElectricalNetwork.potentialEnergy_eq_zero_iff`: energy vanishes exactly
   when the potential agrees at both ends of every edge.
 * `TauCeti.ElectricalNetwork.potentialEnergy_le_of_cond_le`: increasing conductances
   increases energy weakly.
+* `TauCeti.ElectricalNetwork.potentialEnergy_eq_wired`: if each conductance row indexed
+  by a vertex in `S` has finite support, wiring preserves the energy of potentials
+  supported in `S` when the wired vertex is held at zero. No connectivity is required.
+* `TauCeti.ElectricalNetwork.isLeast_potentialEnergy`: under the same row condition,
+  if the wired graph is preconnected and the source lies in `S`, the reciprocal wired
+  resistance is the least energy of a potential supported in `S` and equal to one at
+  the source.
+
+On a locally finite preconnected network with infinitely many vertices:
+
+* `TauCeti.ElectricalNetwork.monotone_wiredResistance`: wired resistance is monotone
+  under inclusion of finite sets.
 * `TauCeti.ElectricalNetwork.tendsto_wiredResistance`: along any increasing exhaustion,
   wired resistances increase to the resistance to infinity.
 * `TauCeti.ElectricalNetwork.inv_resistanceToInfty`: its reciprocal is the infimum of
