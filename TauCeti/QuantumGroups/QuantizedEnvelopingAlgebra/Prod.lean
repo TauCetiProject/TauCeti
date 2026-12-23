@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Prod
 public import TauCeti.QuantumGroups.HalfAlgebra.OrthogonalSum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Commute
+import TauCeti.Algebra.FreeAlgebra
 
 /-!
 # The quantized enveloping algebra of a product of Cartan data
@@ -63,7 +64,8 @@ private theorem lift_comp_eq_zero_of_mem_halfRadical {I J A : Type*} [DecidableE
     (hx : x ∈ halfRadical ψ) : FreeAlgebra.lift K (fun i => a (g i)) x = 0 := by
   subst h
   have hcomp : FreeAlgebra.lift K (fun i => a (g i)) =
-      (FreeAlgebra.lift K a).comp (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ g)) := by ext; simp
+      (FreeAlgebra.lift K a).comp (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ g)) := by
+    simp [FreeAlgebra.comp_lift, Function.comp_def]
   rw [hcomp, AlgHom.comp_apply, ha _ ((lift_ι_comp_mem_halfRadical_iff hg).2 hx)]
 
 /-! ### The maps from the two factors -/
@@ -154,11 +156,13 @@ private theorem lift_sumElim_tmul_eq_zero {A B : Type*} [Ring A] [Algebra K A] [
   · simp [Commute, SemiconjBy]
   · rw [cartanBraiding_prod_inl] at hy
     have h : FreeAlgebra.lift K (fun i => a i ⊗ₜ[K] (1 : B)) =
-        Algebra.TensorProduct.includeLeft.comp (FreeAlgebra.lift K a) := by ext; simp
+        Algebra.TensorProduct.includeLeft.comp (FreeAlgebra.lift K a) := by
+      simp [FreeAlgebra.comp_lift, Function.comp_def]
     rw [h, AlgHom.comp_apply, ha y hy, map_zero]
   · rw [cartanBraiding_prod_inr] at hy
     have h : FreeAlgebra.lift K (fun j => (1 : A) ⊗ₜ[K] b j) =
-        Algebra.TensorProduct.includeRight.comp (FreeAlgebra.lift K b) := by ext; simp
+        Algebra.TensorProduct.includeRight.comp (FreeAlgebra.lift K b) := by
+      simp [FreeAlgebra.comp_lift, Function.comp_def]
     rw [h, AlgHom.comp_apply, hb y hy, map_zero]
 
 /-- The images of the generators in the tensor product. -/
