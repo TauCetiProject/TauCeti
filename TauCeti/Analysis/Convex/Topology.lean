@@ -61,8 +61,8 @@ If the unit ray `t • x`, for `t ∈ [0, 1]`, lies in an open set, it has an op
 neighborhood whose rays stay in the set throughout a common closed time interval
 (`IsOpen.exists_open_radialParameterSet`).
 
-In a Hausdorff space with continuous addition and scalar multiplication over a linearly ordered
-division ring with compact closed intervals (`OrderClosedTopology`, `CompactIccSpace`), any
+In a Hausdorff space with continuous addition and scalar multiplication over a division ring
+with an additive linear order and compact closed intervals, any
 preconnected subset of a closed segment `segment 𝕜 x y` containing both endpoints equals the whole
 segment (`IsPreconnected.segment_subset`).
 -/
@@ -292,10 +292,13 @@ end Segments
 /-- A preconnected subset of a closed segment `segment 𝕜 x y` that contains both endpoints contains
 the entire segment. -/
 theorem IsPreconnected.segment_subset {𝕜 E : Type*} [DivisionRing 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderClosedTopology 𝕜] [CompactIccSpace 𝕜]
+    [AddRightMono 𝕜] [TopologicalSpace 𝕜] [OrderClosedTopology 𝕜] [CompactIccSpace 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E] [ContinuousAdd E]
     [ContinuousSMul 𝕜 E] {s : Set E} (hs : IsPreconnected s) {x y : E} (hx : x ∈ s) (hy : y ∈ s)
     (hsub : s ⊆ segment 𝕜 x y) : segment 𝕜 x y ⊆ s := by
+  have : ZeroLEOneClass 𝕜 := by
+    obtain ⟨a, b, ha, hb, hab, -⟩ := hsub hx
+    exact ⟨hab ▸ hb.trans (le_add_of_nonneg_left ha)⟩
   rcases eq_or_ne x y with rfl | hne
   · simpa only [segment_same, singleton_subset_iff] using hx
   let f : Icc (0 : 𝕜) 1 → E := fun t ↦ AffineMap.lineMap x y (t : 𝕜)
