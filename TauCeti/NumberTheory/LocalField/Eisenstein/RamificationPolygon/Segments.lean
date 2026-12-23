@@ -17,8 +17,8 @@ polygon. Thus the horizontal face comes first if present, followed by the wild f
 order of increasing ram. Each run of equal rams gives just one polynomial, even when the
 polygon passes through several powers of the residue characteristic along that face.
 
-* `TauCeti.residualPolynomialSlopes` indexes the list by the negatives of the Newton slopes.
-* `TauCeti.residualPolynomialOfSlope` recovers the entire face from the multiplicities of the
+* `TauCeti.residualPolynomialRams` indexes the list by the negatives of the Newton slopes.
+* `TauCeti.residualPolynomialOfRam` recovers the entire face from the multiplicities of the
   Newton slopes and attaches Ore's residual polynomial to it.
 * `TauCeti.residualPolynomials` retains this order for comparing tuples under a change of
   uniformizer. Different faces can give equal polynomials.
@@ -45,73 +45,73 @@ namespace TauCeti
 variable {K L : Type*} [Field K] [Field L] [ValuativeRel L]
   [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
 
-/-- Ore's polynomial on the face of Newton slope `-r`, for `r ≥ 0`. The left endpoint counts
+/-- Ore's polynomial on the face of Newton slope `-r`, for a ram `r ≥ 0`. The left endpoint counts
 the strictly smaller slopes starting at the order of vanishing, and the width counts the
 occurrences of `-r`. -/
-def residualPolynomialOfSlope (φ : K[X]) (α : L) (r : ℚ) : 𝓀[L][X] :=
+def residualPolynomialOfRam (φ : K[X]) (α : L) (r : ℚ) : 𝓀[L][X] :=
   let ρ := ramificationPolynomial φ α
   let s := ρ.newtonSlopes (valuation L).normalizedRealAddVal
   residualPolynomial φ α (ρ.natTrailingDegree + (s.filter (· < -(r : ℝ))).card)
     (s.count (-(r : ℝ))) r.num.natAbs r.den
 
-/-- The formula for the residual polynomial indexed by a negated slope. -/
-theorem residualPolynomialOfSlope_def (φ : K[X]) (α : L) (r : ℚ) :
-    residualPolynomialOfSlope φ α r =
+/-- The formula for the residual polynomial indexed by a ram. -/
+theorem residualPolynomialOfRam_def (φ : K[X]) (α : L) (r : ℚ) :
+    residualPolynomialOfRam φ α r =
       let ρ := ramificationPolynomial φ α
       let s := ρ.newtonSlopes (valuation L).normalizedRealAddVal
       residualPolynomial φ α (ρ.natTrailingDegree + (s.filter (· < -(r : ℝ))).card)
         (s.count (-(r : ℝ))) r.num.natAbs r.den := (rfl)
 
-/-- On a specified face the slope construction agrees with the endpoint construction. -/
-theorem residualPolynomialOfSlope_eq_of_isFiniteFace {φ : K[X]} {α : L} {r : ℚ} {k l : ℕ}
+/-- On a specified face the ram construction agrees with the endpoint construction. -/
+theorem residualPolynomialOfRam_eq_of_isFiniteFace {φ : K[X]} {α : L} {r : ℚ} {k l : ℕ}
     (hf : IsFiniteFace
       ((ramificationPolynomial φ α).newtonPolygon (valuation L).normalizedRealAddVal)
       (-(r : ℝ)) k (k + l)) :
-    residualPolynomialOfSlope φ α r = residualPolynomial φ α k l r.num.natAbs r.den := by
+    residualPolynomialOfRam φ α r = residualPolynomial φ α k l r.num.natAbs r.den := by
   have hk := left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt
     (fun _ ↦ (valuation L).normalizedRealAddVal.top_iff.mp) hf
-  simp only [residualPolynomialOfSlope_def, ← hk, count_newtonSlopes_of_isFiniteFace hf,
+  simp only [residualPolynomialOfRam_def, ← hk, count_newtonSlopes_of_isFiniteFace hf,
     Nat.add_sub_cancel_left]
 
 variable [ValuativeRel K]
 
-/-- Slopes indexing the residual polynomials in the reflected orientation. Include zero
-precisely when the tame segment has positive width, then take the distinct rams. -/
-def residualPolynomialSlopes (φ : K[X]) (α : L) : List ℚ :=
+/-- Rams indexing the residual polynomials. Include zero precisely when the tame segment
+has positive width, then take the distinct wild rams. -/
+def residualPolynomialRams (φ : K[X]) (α : L) : List ℚ :=
   if ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree < φ.natDegree then
     0 :: (rams φ α).dedup
   else (rams φ α).dedup
 
-/-- The tame and wild parts of the list of slopes. -/
-theorem residualPolynomialSlopes_def (φ : K[X]) (α : L) :
-    residualPolynomialSlopes φ α =
+/-- The tame and wild parts of the list of indexing rams. -/
+theorem residualPolynomialRams_def (φ : K[X]) (α : L) :
+    residualPolynomialRams φ α =
       if ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree < φ.natDegree then
         0 :: (rams φ α).dedup
       else (rams φ α).dedup := (rfl)
 
-/-- The indexing slopes are the rams together with zero in the presence of a tame segment. -/
-theorem mem_residualPolynomialSlopes_iff {φ : K[X]} {α : L} {r : ℚ} :
-    r ∈ residualPolynomialSlopes φ α ↔ r ∈ rams φ α ∨
+/-- The index list contains the wild rams and, for a tame segment, zero. -/
+theorem mem_residualPolynomialRams_iff {φ : K[X]} {α : L} {r : ℚ} :
+    r ∈ residualPolynomialRams φ α ↔ r ∈ rams φ α ∨
       r = 0 ∧ ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree < φ.natDegree := by
-  rw [residualPolynomialSlopes_def]
+  rw [residualPolynomialRams_def]
   split <;> simp_all [or_comm]
 
 /-- Residual polynomials of the positive-width faces of an Eisenstein generator, from the
 right endpoint down to the left endpoint in the Newton polygon orientation. -/
 def residualPolynomials (φ : K[X]) (α : L) : List 𝓀[L][X] :=
-  (residualPolynomialSlopes φ α).map (residualPolynomialOfSlope φ α)
+  (residualPolynomialRams φ α).map (residualPolynomialOfRam φ α)
 
-/-- The residual tuple is indexed by the list of distinct reflected slopes. -/
+/-- The residual tuple is indexed by the list of distinct rams. -/
 theorem residualPolynomials_def (φ : K[X]) (α : L) :
     residualPolynomials φ α =
-      (residualPolynomialSlopes φ α).map (residualPolynomialOfSlope φ α) := (rfl)
+      (residualPolynomialRams φ α).map (residualPolynomialOfRam φ α) := (rfl)
 
-/-- There is one indexing slope per wild segment, plus zero for a tame segment. -/
+/-- There is one distinct ram per wild segment, plus zero for a tame segment. -/
 @[simp]
-theorem length_residualPolynomialSlopes (φ : K[X]) (α : L) :
-    (residualPolynomialSlopes φ α).length = wildSegments φ α +
+theorem length_residualPolynomialRams (φ : K[X]) (α : L) :
+    (residualPolynomialRams φ α).length = wildSegments φ α +
       if ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree < φ.natDegree then 1 else 0 := by
-  rw [residualPolynomialSlopes_def, wildSegments_def]
+  rw [residualPolynomialRams_def, wildSegments_def]
   split <;> simp
 
 /-- One residual polynomial per wild segment, plus one if the tame segment is present. -/
@@ -121,18 +121,18 @@ theorem length_residualPolynomials (φ : K[X]) (α : L) :
       if ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree < φ.natDegree then 1 else 0 := by
   simp [residualPolynomials_def]
 
-/-- The polynomial in position `i` belongs to the face indexed by the slope in position `i`. -/
+/-- The polynomial in position `i` belongs to the face indexed by the ram in position `i`. -/
 @[simp]
 theorem getElem_residualPolynomials (φ : K[X]) (α : L) {i : ℕ}
     (hi : i < (residualPolynomials φ α).length) :
-    (residualPolynomials φ α)[i] = residualPolynomialOfSlope φ α
-      ((residualPolynomialSlopes φ α)[i]'(by simpa using hi)) := by
+    (residualPolynomials φ α)[i] = residualPolynomialOfRam φ α
+      ((residualPolynomialRams φ α)[i]'(by simpa using hi)) := by
   simp only [residualPolynomials_def, List.getElem_map]
 
-/-- Membership retains the indexing slope as a witness. -/
+/-- Membership retains the indexing ram as a witness. -/
 theorem mem_residualPolynomials_iff {φ : K[X]} {α : L} {A : 𝓀[L][X]} :
     A ∈ residualPolynomials φ α ↔
-      ∃ r ∈ residualPolynomialSlopes φ α, residualPolynomialOfSlope φ α r = A := by
+      ∃ r ∈ residualPolynomialRams φ α, residualPolynomialOfRam φ α r = A := by
   rw [residualPolynomials_def, List.mem_map]
 
 /-- The list is empty precisely in degrees zero and one. Only degree one occurs for an
@@ -140,7 +140,7 @@ Eisenstein generator. -/
 @[simp]
 theorem residualPolynomials_eq_nil_iff {φ : K[X]} {α : L} :
     residualPolynomials φ α = [] ↔ φ.natDegree ≤ 1 := by
-  rw [residualPolynomials_def, List.map_eq_nil_iff, residualPolynomialSlopes_def]
+  rw [residualPolynomials_def, List.map_eq_nil_iff, residualPolynomialRams_def]
   constructor
   · intro h
     split at h
@@ -163,13 +163,13 @@ variable [TopologicalSpace K] [IsNonarchimedeanLocalField K] [ValuativeExtension
 
 include hφ hroot hgen
 
-/-- The reflected slopes increase strictly, so each face occurs just once. -/
-theorem sortedLT_residualPolynomialSlopes :
-    (residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α).SortedLT := by
+/-- The indexing rams increase strictly, so each face occurs just once. -/
+theorem sortedLT_residualPolynomialRams :
+    (residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α).SortedLT := by
   have hw := (List.sortedLE_iff_pairwise.mpr
     ((sortedLE_rams hφ hroot hgen).pairwise.sublist (List.dedup_sublist _))).sortedLT_of_nodup
       (List.nodup_dedup _)
-  rw [residualPolynomialSlopes_def]
+  rw [residualPolynomialRams_def]
   split
   · exact List.sortedLT_cons.mpr
       ⟨fun _ hr ↦ pos_of_mem_rams hφ hroot hgen (List.mem_dedup.mp hr), hw⟩
@@ -179,11 +179,11 @@ theorem sortedLT_residualPolynomialSlopes :
 theorem mem_newtonSlopes_ramificationPolynomial_iff {s : ℝ} :
     s ∈ (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
         (valuation L).normalizedRealAddVal ↔
-      ∃ r ∈ residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α, s = -(r : ℝ) := by
+      ∃ r ∈ residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α, s = -(r : ℝ) := by
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
   rw [newtonSlopes_ramificationPolynomial_eq_sum_rams hφ hroot hgen]
   simp only [Multiset.mem_add, Multiset.mem_sum, Multiset.mem_replicate, Finset.mem_univ,
-    true_and, mem_residualPolynomialSlopes_iff,
+    true_and, mem_residualPolynomialRams_iff,
     natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
   constructor
   · rintro (⟨i, -, hi⟩ | ⟨ht, rfl⟩)
@@ -198,32 +198,32 @@ theorem mem_newtonSlopes_ramificationPolynomial_iff {s : ℝ} :
 
 /-- A rational number indexes the residual tuple exactly when its negative occurs as a
 Newton slope. -/
-theorem mem_residualPolynomialSlopes_iff_mem_newtonSlopes {r : ℚ} :
-    r ∈ residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α ↔
+theorem mem_residualPolynomialRams_iff_mem_newtonSlopes {r : ℚ} :
+    r ∈ residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α ↔
       -(r : ℝ) ∈ (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
         (valuation L).normalizedRealAddVal := by
   rw [mem_newtonSlopes_ramificationPolynomial_iff hφ hroot hgen]
   simp
 
 /-- The indexing list is independent of the choice of Eisenstein generator. -/
-theorem residualPolynomialSlopes_eq {φ' : 𝒪[K][X]} {α' : L} (hφ' : φ'.IsEisensteinAt 𝓂[K])
+theorem residualPolynomialRams_eq {φ' : 𝒪[K][X]} {α' : L} (hφ' : φ'.IsEisensteinAt 𝓂[K])
     (hroot' : ((φ'.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α') (hgen' : K⟮α'⟯ = ⊤) :
-    residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α =
-      residualPolynomialSlopes (φ'.map (algebraMap 𝒪[K] K)) α' := by
-  refine (sortedLT_residualPolynomialSlopes hφ hroot hgen).eq_of_mem_iff
-    (sortedLT_residualPolynomialSlopes hφ' hroot' hgen') fun r ↦ ?_
-  rw [mem_residualPolynomialSlopes_iff_mem_newtonSlopes hφ hroot hgen,
-    mem_residualPolynomialSlopes_iff_mem_newtonSlopes hφ' hroot' hgen',
+    residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α =
+      residualPolynomialRams (φ'.map (algebraMap 𝒪[K] K)) α' := by
+  refine (sortedLT_residualPolynomialRams hφ hroot hgen).eq_of_mem_iff
+    (sortedLT_residualPolynomialRams hφ' hroot' hgen') fun r ↦ ?_
+  rw [mem_residualPolynomialRams_iff_mem_newtonSlopes hφ hroot hgen,
+    mem_residualPolynomialRams_iff_mem_newtonSlopes hφ' hroot' hgen',
     newtonSlopes_ramificationPolynomial_eq hφ hroot hgen hφ' hroot' hgen']
 
-/-- The indexing slopes correspond exactly to faces of positive width. In particular a
+/-- The indexing rams correspond exactly to faces of positive width. In particular a
 singleton face at the right endpoint contributes no tame polynomial. -/
-theorem mem_residualPolynomialSlopes_iff_exists_isFiniteFace {r : ℚ} :
-    r ∈ residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α ↔
+theorem mem_residualPolynomialRams_iff_exists_isFiniteFace {r : ℚ} :
+    r ∈ residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α ↔
       ∃ k l : ℕ, 0 < l ∧ IsFiniteFace
         ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
           (valuation L).normalizedRealAddVal) (-(r : ℝ)) k (k + l) := by
-  rw [mem_residualPolynomialSlopes_iff_mem_newtonSlopes hφ hroot hgen, ← Multiset.count_pos]
+  rw [mem_residualPolynomialRams_iff_mem_newtonSlopes hφ hroot hgen, ← Multiset.count_pos]
   constructor
   · intro h
     have h₀ := isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
@@ -244,42 +244,55 @@ theorem residualPolynomials_eq_cons_of_lt
         (ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree)
         (φ.natDegree - ringChar 𝓀[K] ^ padicValNat (ringChar 𝓀[K]) φ.natDegree) 0 1 ::
       (rams (φ.map (algebraMap 𝒪[K] K)) α).dedup.map
-        (residualPolynomialOfSlope (φ.map (algebraMap 𝒪[K] K)) α) := by
-  rw [residualPolynomials_def, residualPolynomialSlopes_def,
+        (residualPolynomialOfRam (φ.map (algebraMap 𝒪[K] K)) α) := by
+  rw [residualPolynomials_def, residualPolynomialRams_def,
     natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K),
     ite_eq_left ht, List.map_cons]
   congr 1
-  apply residualPolynomialOfSlope_eq_of_isFiniteFace (r := 0)
+  apply residualPolynomialOfRam_eq_of_isFiniteFace (r := 0)
   rw [Rat.cast_zero, neg_zero, Nat.add_sub_of_le ht.le]
   exact isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
 
-private theorem neg_cast_eq_of_mem_residualPolynomialSlopes {r : ℚ}
-    (hr : r ∈ residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α) :
+private theorem neg_cast_eq_of_mem_residualPolynomialRams {r : ℚ}
+    (hr : r ∈ residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α) :
     -(r : ℝ) = -(r.num.natAbs : ℝ) / r.den := by
   have hnonneg : 0 ≤ r := by
-    rcases mem_residualPolynomialSlopes_iff.mp hr with h | ⟨rfl, -⟩
+    rcases mem_residualPolynomialRams_iff.mp hr with h | ⟨rfl, -⟩
     · exact (pos_of_mem_rams hφ hroot hgen h).le
     · exact le_rfl
   rw [Rat.cast_def, neg_div, Nat.cast_natAbs, abs_of_nonneg]
   exact_mod_cast Rat.num_nonneg.mpr hnonneg
 
-/-- Multiplying the degree of an entry by its slope denominator recovers the full face
-width, even for a repeated ram. -/
-theorem natDegree_residualPolynomialOfSlope_mul_den {r : ℚ}
-    (hr : r ∈ residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α) :
-    (residualPolynomialOfSlope (φ.map (algebraMap 𝒪[K] K)) α r).natDegree * r.den =
-      ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
-        (valuation L).normalizedRealAddVal).count (-(r : ℝ)) := by
-  obtain ⟨k, l, -, hf⟩ := (mem_residualPolynomialSlopes_iff_exists_isFiniteFace
+-- Keep both forms of the slope for counting Newton slopes and applying Ore's formula.
+private theorem exists_isFiniteFace_of_mem_residualPolynomialRams {r : ℚ}
+    (hr : r ∈ residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α) :
+    ∃ k l : ℕ, (valuation L).normalizedRealAddVal α = 1 ∧
+      IsFiniteFace ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal) (-(r : ℝ)) k (k + l) ∧
+      IsFiniteFace ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal) (-(r.num.natAbs : ℝ) / r.den) k (k + l) ∧
+      residualPolynomialOfRam (φ.map (algebraMap 𝒪[K] K)) α r =
+        residualPolynomial (φ.map (algebraMap 𝒪[K] K)) α k l r.num.natAbs r.den := by
+  obtain ⟨k, l, -, hf⟩ := (mem_residualPolynomialRams_iff_exists_isFiniteFace
     hφ hroot hgen).mp hr
   obtain ⟨-, -, -, -, hα, -⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  rw [residualPolynomialOfSlope_eq_of_isFiniteFace hf, count_newtonSlopes_of_isFiniteFace hf,
-    Nat.add_sub_cancel_left]
-  rw [neg_cast_eq_of_mem_residualPolynomialSlopes hφ hroot hgen hr] at hf
-  rw [natDegree_residualPolynomial r.den_pos r.reduced hα hf]
+  refine ⟨k, l, hα, hf, ?_, residualPolynomialOfRam_eq_of_isFiniteFace hf⟩
+  rwa [← neg_cast_eq_of_mem_residualPolynomialRams hφ hroot hgen hr]
+
+/-- Multiplying the degree of an entry by the denominator of its ram recovers the face
+width, even for a repeated ram. -/
+theorem natDegree_residualPolynomialOfRam_mul_den {r : ℚ}
+    (hr : r ∈ residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α) :
+    (residualPolynomialOfRam (φ.map (algebraMap 𝒪[K] K)) α r).natDegree * r.den =
+      ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
+        (valuation L).normalizedRealAddVal).count (-(r : ℝ)) := by
+  obtain ⟨k, l, hα, hf, hface, heq⟩ :=
+    exists_isFiniteFace_of_mem_residualPolynomialRams hφ hroot hgen hr
+  rw [heq, count_newtonSlopes_of_isFiniteFace hf, Nat.add_sub_cancel_left,
+    natDegree_residualPolynomial r.den_pos r.reduced hα hface]
   exact Nat.div_mul_cancel
-    (dvd_of_isFiniteFace_newtonPolygon_ramificationPolynomial r.den_pos r.reduced hf)
+    (dvd_of_isFiniteFace_newtonPolygon_ramificationPolynomial r.den_pos r.reduced hface)
 
 /-- Every polynomial in the tuple has positive degree. -/
 theorem natDegree_pos_of_mem_residualPolynomials {A : 𝓀[L][X]}
@@ -287,8 +300,8 @@ theorem natDegree_pos_of_mem_residualPolynomials {A : 𝓀[L][X]}
     0 < A.natDegree := by
   obtain ⟨r, hr, rfl⟩ := mem_residualPolynomials_iff.mp hA
   have hpos := Multiset.count_pos.mpr
-    ((mem_residualPolynomialSlopes_iff_mem_newtonSlopes hφ hroot hgen).mp hr)
-  rw [← natDegree_residualPolynomialOfSlope_mul_den hφ hroot hgen hr] at hpos
+    ((mem_residualPolynomialRams_iff_mem_newtonSlopes hφ hroot hgen).mp hr)
+  rw [← natDegree_residualPolynomialOfRam_mul_den hφ hroot hgen hr] at hpos
   exact Nat.pos_of_mul_pos_right hpos
 
 /-- No residual polynomial in the tuple vanishes at zero. -/
@@ -296,12 +309,33 @@ theorem coeff_zero_ne_zero_of_mem_residualPolynomials {A : 𝓀[L][X]}
     (hA : A ∈ residualPolynomials (φ.map (algebraMap 𝒪[K] K)) α) :
     A.coeff 0 ≠ 0 := by
   obtain ⟨r, hr, rfl⟩ := mem_residualPolynomials_iff.mp hA
-  obtain ⟨k, l, -, hf⟩ := (mem_residualPolynomialSlopes_iff_exists_isFiniteFace
-    hφ hroot hgen).mp hr
-  obtain ⟨-, -, -, -, hα, -⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  rw [residualPolynomialOfSlope_eq_of_isFiniteFace hf]
+  obtain ⟨k, l, hα, hf, -, heq⟩ :=
+    exists_isFiniteFace_of_mem_residualPolynomialRams hφ hroot hgen hr
+  rw [heq]
   exact coeff_zero_residualPolynomial_ne_zero hα hf
+
+-- Starting at the order of vanishing, count the Newton slopes indexed by j ≥ i
+-- with multiplicity to reach the right endpoint of face i.
+-- For i = 0 this counts all slopes, and for i + 1 it counts those below slope i.
+private theorem right_eq_of_getElem_residualPolynomialRams {i k u : ℕ}
+    (hi : i < (residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α).length)
+    (hf : IsFiniteFace ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+      (valuation L).normalizedRealAddVal)
+      (-((residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α)[i] : ℝ)) k u)
+    (p : ℝ → Prop) [DecidablePred p]
+    (hp : ∀ j (hj : j < (residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α).length),
+      p (-((residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α)[j] : ℝ)) ↔ i ≤ j) :
+    u = (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).natTrailingDegree +
+      (((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
+        (valuation L).normalizedRealAddVal).filter p).card := by
+  rw [right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le
+    (fun _ ↦ (valuation L).normalizedRealAddVal.top_iff.mp) hf]
+  congr 2
+  refine Multiset.filter_congr fun s hs ↦ ?_
+  obtain ⟨r, hr, rfl⟩ := (mem_newtonSlopes_ramificationPolynomial_iff hφ hroot hgen).mp hs
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hr
+  rw [neg_le_neg_iff, Rat.cast_le,
+    (sortedLT_residualPolynomialRams hφ hroot hgen).getElem_le_getElem_iff, hp j hj]
 
 /-- Consecutive entries share the normalized coefficient at their common vertex. With
 the rightmost face first, the constant term of each polynomial is the leading coefficient
@@ -310,67 +344,50 @@ theorem isChain_residualPolynomials :
     (residualPolynomials (φ.map (algebraMap 𝒪[K] K)) α).IsChain
       (fun A B ↦ A.coeff 0 = B.leadingCoeff) := by
   rw [residualPolynomials_def, List.isChain_map, List.isChain_iff_getElem]
-  set rs := residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α
+  set rs := residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α
   intro i hi
   have hi' : i < rs.length := by omega
-  have hmem := List.getElem_mem (l := rs) hi
-  obtain ⟨a, b, -, hf⟩ := (mem_residualPolynomialSlopes_iff_exists_isFiniteFace
-    hφ hroot hgen).mp (List.getElem_mem hi')
-  obtain ⟨k, l, -, hg⟩ := (mem_residualPolynomialSlopes_iff_exists_isFiniteFace
-    hφ hroot hgen).mp hmem
-  -- No Newton slope lies strictly between the two, so the endpoint counts coincide.
-  have hv : ∀ x, (valuation L).normalizedRealAddVal x = ⊤ → x = 0 :=
-    fun _ ↦ (valuation L).normalizedRealAddVal.top_iff.mp
+  obtain ⟨a, b, -, hf, -, heq⟩ :=
+    exists_isFiniteFace_of_mem_residualPolynomialRams hφ hroot hgen (List.getElem_mem hi')
+  obtain ⟨k, l, hα, hg, hface, heq'⟩ :=
+    exists_isFiniteFace_of_mem_residualPolynomialRams hφ hroot hgen (List.getElem_mem hi)
   have ha : a = k + l := by
-    rw [left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt hv hf,
-      right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le hv hg]
-    congr 2
-    refine Multiset.filter_congr fun s hs ↦ ?_
-    obtain ⟨r, hr, rfl⟩ := (mem_newtonSlopes_ramificationPolynomial_iff hφ hroot hgen).mp hs
-    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hr
-    have hsort := sortedLT_residualPolynomialSlopes hφ hroot hgen
-    simp only [rs, neg_lt_neg_iff, neg_le_neg_iff, Rat.cast_lt, Rat.cast_le,
-      hsort.getElem_lt_getElem_iff, hsort.getElem_le_getElem_iff, Nat.succ_le_iff]
-  obtain ⟨-, -, -, -, hα, -⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  rw [residualPolynomialOfSlope_eq_of_isFiniteFace hf,
-    residualPolynomialOfSlope_eq_of_isFiniteFace hg, ha]
-  rw [neg_cast_eq_of_mem_residualPolynomialSlopes hφ hroot hgen hmem] at hg
+    rw [left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt
+      (fun _ ↦ (valuation L).normalizedRealAddVal.top_iff.mp) hf]
+    refine (right_eq_of_getElem_residualPolynomialRams hφ hroot hgen hi hg
+      (· < -(rs[i] : ℝ)) ?_).symm
+    intro j hj
+    rw [neg_lt_neg_iff, Rat.cast_lt,
+      (sortedLT_residualPolynomialRams hφ hroot hgen).getElem_lt_getElem_iff, Nat.succ_le_iff]
+  rw [heq, heq', ha]
   exact coeff_zero_residualPolynomial_eq_leadingCoeff rs[i + 1].den_pos
-    rs[i + 1].reduced hα hg _ _ _
+    rs[i + 1].reduced hα hface _ _ _
 
 /-- For a monic Eisenstein generator the first polynomial is monic. Its leading
 coefficient comes from the right endpoint of the whole polygon. -/
 theorem monic_head_residualPolynomials (hm : φ.Monic)
     (hne : residualPolynomials (φ.map (algebraMap 𝒪[K] K)) α ≠ []) :
     ((residualPolynomials (φ.map (algebraMap 𝒪[K] K)) α).head hne).Monic := by
-  set rs := residualPolynomialSlopes (φ.map (algebraMap 𝒪[K] K)) α
+  set rs := residualPolynomialRams (φ.map (algebraMap 𝒪[K] K)) α
   have hlen : 0 < rs.length := by
     simpa [rs] using List.length_pos_iff.mpr hne
-  have hr := List.getElem_mem hlen
-  obtain ⟨k, l, -, hf⟩ := (mem_residualPolynomialSlopes_iff_exists_isFiniteFace
-    hφ hroot hgen).mp hr
-  obtain ⟨-, -, -, hα0, hα, -⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+  obtain ⟨k, l, hα, hf, hface, heq⟩ :=
+    exists_isFiniteFace_of_mem_residualPolynomialRams hφ hroot hgen (List.getElem_mem hlen)
   have hright : k + l = (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).natDegree := by
-    have hv : ∀ x, (valuation L).normalizedRealAddVal x = ⊤ → x = 0 :=
-      fun _ ↦ (valuation L).normalizedRealAddVal.top_iff.mp
-    rw [right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le hv hf,
-      Multiset.filter_eq_self.mpr, card_newtonSlopes _ _ hv]
-    · exact Nat.add_sub_of_le (natTrailingDegree_le_natDegree _)
-    · intro s hs
-      obtain ⟨r, hr, rfl⟩ := (mem_newtonSlopes_ramificationPolynomial_iff hφ hroot hgen).mp hs
-      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hr
-      rw [neg_le_neg_iff, Rat.cast_le]
-      exact (sortedLT_residualPolynomialSlopes hφ hroot hgen).getElem_le_getElem_iff.mpr
-        (Nat.zero_le j)
-  rw [List.head_eq_getElem, getElem_residualPolynomials, Monic,
-    residualPolynomialOfSlope_eq_of_isFiniteFace hf]
-  rw [neg_cast_eq_of_mem_residualPolynomialSlopes hφ hroot hgen hr] at hf
-  rw [← coeff_zero_residualPolynomial_eq_leadingCoeff rs[0].den_pos rs[0].reduced hα hf 0 0 1,
+    rw [right_eq_of_getElem_residualPolynomialRams hφ hroot hgen hlen hf
+      (fun _ ↦ True) (by simp), Multiset.filter_true,
+      card_newtonSlopes _ _ (fun _ ↦ (valuation L).normalizedRealAddVal.top_iff.mp)]
+    exact Nat.add_sub_of_le (natTrailingDegree_le_natDegree _)
+  rw [List.head_eq_getElem, getElem_residualPolynomials, Monic, heq]
+  -- The matching lemma allows any width on the right. Width zero isolates the
+  -- endpoint [n, n], where the monic coefficient 1 needs no rescaling.
+  rw [← coeff_zero_residualPolynomial_eq_leadingCoeff rs[0].den_pos rs[0].reduced hα hface 0 0 1,
     hright]
+  have hα0 : α ≠ 0 := by rintro rfl; simp at hα
   have hρ := (hm.map (algebraMap 𝒪[K] K)).ramificationPolynomial hα0
-  simp [coeff_residualPolynomial, hρ.coeff_natDegree, ← OneMemClass.one_def]
+  rw [coeff_residualPolynomial_of_mem_integer (Nat.zero_le _) (by simp [hρ.coeff_natDegree])]
+  refine (congrArg (residue 𝒪[L]) (Subtype.ext ?_)).trans (map_one _)
+  simp [hρ.coeff_natDegree]
 
 end Eisenstein
 
