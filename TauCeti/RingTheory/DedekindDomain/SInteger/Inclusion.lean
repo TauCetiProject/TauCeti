@@ -252,9 +252,7 @@ theorem isPushout_integer_primesAbove [Algebra (S.integer K) (S'.integer K)]
       ((primesAbove R B S').integer L)] :
     Algebra.IsPushout (S.integer K) (S'.integer K) ((primesAbove R B S).integer L)
       ((primesAbove R B S').integer L) := by
-  have : Module.IsTorsionFree R L := .trans_faithfulSMul R K L
-  have : Algebra.IsAlgebraic R L := (IsFractionRing.isAlgebraic_iff' R B L).mp inferInstance
-  have : Algebra.IsAlgebraic K L := (IsFractionRing.comap_isAlgebraic_iff (A := R)).mp this
+  have : Algebra.IsAlgebraic K L := isAlgebraic_of_isFractionRing R B K L
   have := TauCeti.IsIntegralClosure.flat (S.integer K) L ((primesAbove R B S).integer L)
   have := IsIntegralClosure.isLocalization (S.integer K) K L ((primesAbove R B S).integer L)
   have : IsScalarTower (S.integer K) (S'.integer K) K :=

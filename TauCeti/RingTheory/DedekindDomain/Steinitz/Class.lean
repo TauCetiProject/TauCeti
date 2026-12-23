@@ -328,7 +328,7 @@ private theorem steinitzClass_ideal_of_isPrime (P : (Ideal S)⁰) [hP : (P : Ide
   obtain ⟨e⟩ : Nonempty ((S ⧸ P) ≃ₗ[R] (Fin n → R ⧸ P.under R)) :=
     Ideal.nonempty_quotient_linearEquiv_pi_inertiaDeg (P.under R) P
   let p : (Ideal R)⁰ :=
-    ⟨P.under R, mem_nonZeroDivisors_of_ne_zero (mt Ideal.eq_bot_of_under_eq_bot hP0')⟩
+    ⟨P.under R, mem_nonZeroDivisors_of_ne_zero (Ideal.IsIntegral.under_ne_bot R hP0')⟩
   have hN : Ideal.relNorm0 R ⟨P, hP0⟩ = p ^ n :=
     Subtype.ext (by simp [p, n, Ideal.relNorm_eq_pow_inertiaDeg])
   -- compare `0 → P → S → S ⧸ P → 0` with `0 → pⁿ → Rⁿ → (R ⧸ p)ⁿ → 0`

@@ -71,23 +71,17 @@ theorem map_extendScalars_finiteProjectiveModulesK0Restrict
   let : Module R M.obj := Module.compHom M.obj (algebraMap R S)
   have : IsScalarTower R S M.obj := .of_algebraMap_smul fun _ _ ↦ rfl
   let P := ((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M
-  -- `R' ⊗[R] M`, and `S' ⊗[S] M` with scalars restricted to `R'`
-  let e₁ : ((algebraMap R R').finiteProjectiveModulesExtendScalars.obj P).obj ≃ₗ[R']
-      R' ⊗[R] M.obj :=
-    (eqToIso ((algebraMap R R').finiteProjectiveModulesExtendScalars_obj_obj P)).toLinearEquiv ≪≫ₗ
-      BalancedExtension.congr (algebraMap R R')
-        (finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M) ≪≫ₗ
-      BalancedExtension.tensorProductEquiv R R' M.obj
-  let e₂ : ((algebraMap S S').finiteProjectiveModulesExtendScalars.obj M).obj ≃ₗ[S']
-      S' ⊗[S] M.obj :=
-    (eqToIso ((algebraMap S S').finiteProjectiveModulesExtendScalars_obj_obj M)).toLinearEquiv ≪≫ₗ
-      BalancedExtension.tensorProductEquiv S S' M.obj
+  -- the two extensions of scalars are the tensor products `R' ⊗[R] P` and `S' ⊗[S] M`
+  have e₁ := (algebraMap R R').finiteProjectiveModulesExtendScalarsObjEquiv P
+  have e₂ := (algebraMap S S').finiteProjectiveModulesExtendScalarsObjEquiv M
+  rw [toAlgebra_algebraMap] at e₁ e₂
   simp only [AddMonoidHom.comp_apply, SplitK0.map_of,
     (algebraMap R S).finiteProjectiveModulesK0Restrict_of hfin hproj]
   exact ((algebraMap R' S').finiteProjectiveModulesK0Restrict_of_linearEquiv hfin' hproj' _ _
-    ((ModuleCat.restrictScalars (algebraMap R' S')).mapIso e₂.toModuleIso ≪≫
+    ((ModuleCat.restrictScalars (algebraMap R' S')).mapIso e₂.symm.toModuleIso ≪≫
       ModuleCat.restrictScalarsAlgebraMapIso (R := R') (S := S') (S' ⊗[S] M.obj) ≪≫
       (Algebra.IsPushout.cancelBaseChange R R' S S' M.obj).toModuleIso ≪≫
-      e₁.symm.toModuleIso).toLinearEquiv).symm
+      (((finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M).symm.baseChange
+        R R' _ _) ≪≫ₗ e₁).toModuleIso).toLinearEquiv).symm
 
 end RingHom

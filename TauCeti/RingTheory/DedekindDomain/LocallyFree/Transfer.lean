@@ -24,8 +24,10 @@ Steinitz class identify `K₀(A)` with `ℤ × Additive (ClassGroup A)`, and lik
 for `N` the relative norm of ideal classes and `st_A(B)` the Steinitz class of the `A`-module `B`.
 The formula holds for every integer `n`, negative ranks included. The correction `st_A(B)ⁿ` measures
 the failure of `B` to be free over `A`. In particular the composite `K₀(A) → K₀(B) → K₀(A)` of
-extension and restriction of scalars is `(n, c) ↦ (d n, cᵈ · st_A(B)ⁿ)`, which is multiplication by
-the class `[B]` but in general not multiplication by `d`.
+extension and restriction of scalars is `(n, c) ↦ (d n, cᵈ · st_A(B)ⁿ)`; `simp` proves this from the
+transfer formula. By the projection formula
+`RingHom.finiteProjectiveModulesK0Restrict_map_extendScalars` the composite is multiplication by the
+class `[B]`, but in general it is not multiplication by `d`.
 
 The hypotheses `hfin` and `hproj` that define the transfer always hold here, since `B` is finite and
 flat, hence projective, over `A`: they are `RingHom.finite_toModule_algebraMap A B` and
@@ -37,8 +39,6 @@ flat, hence projective, over `A`: they are `RingHom.finite_toModule_algebraMap A
   rank–Steinitz coordinates.
 * `TauCeti.FiniteProjectiveModules.finiteProjectiveModulesK0Restrict_idealClassHom`: the transfer
   on reduced ideal classes is the relative norm.
-* `TauCeti.FiniteProjectiveModules.rankSteinitz_finiteProjectiveModulesK0Restrict_map_extendScalars`:
-  the transfer of an extended class.
 
 ## References
 
@@ -93,19 +93,5 @@ theorem finiteProjectiveModulesK0Restrict_idealClassHom (c : Additive (ClassGrou
     (algebraMap A B).finiteProjectiveModulesK0Restrict hfin hproj (idealClassHom B c) =
       idealClassHom A (Additive.ofMul (ClassGroup.relNorm A c.toMul)) :=
   (rankSteinitzEquiv A).injective (by simp)
-
-/-- **The transfer of an extended class.** For a finite torsion-free extension `A → B` of Dedekind
-domains of rank `d`, extension followed by restriction of scalars is
-`(n, c) ↦ (d n, cᵈ · st_A(B)ⁿ)` on `K₀(A)`. By the projection formula
-`RingHom.finiteProjectiveModulesK0Restrict_map_extendScalars` it is multiplication by the class of
-`B`. -/
-theorem rankSteinitz_finiteProjectiveModulesK0Restrict_map_extendScalars
-    (x : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) :
-    rankSteinitz A ((algebraMap A B).finiteProjectiveModulesK0Restrict hfin hproj
-        (SplitK0.map.{u, u} (algebraMap A B).finiteProjectiveModulesExtendScalars x)) =
-      ((finrank A B : ℤ) * (rankSteinitz A x).1,
-        Additive.ofMul ((rankSteinitz A x).2.toMul ^ finrank A B *
-          steinitzClass A B ^ (rankSteinitz A x).1)) := by
-  simp [ClassGroup.relNorm_extendedHom]
 
 end TauCeti.FiniteProjectiveModules
