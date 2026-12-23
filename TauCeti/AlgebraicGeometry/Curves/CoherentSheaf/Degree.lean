@@ -199,7 +199,7 @@ theorem eulerDegree_pos_of_genericRank_eq_zero (h : M.genericRank = 0) (hM : ¬ 
   have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have hfin := M.finite_setOf_nontrivial_stalk_of_genericRank_eq_zero hX h
-  have := finite_globalSections_of_finite_support k M hfin
+  have := moduleFinite_globalSections_of_finite_support k M hfin
   rw [eulerDegree_eq_eulerCharBelow_of_genericRank_eq_zero k h,
     eulerCharBelow_eq_finrank_globalSections_of_finite_support k M hfin 1,
     Nat.cast_pos, Module.finrank_pos_iff_exists_ne_zero]

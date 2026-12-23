@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.Degree
-public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Abelian
-public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.GenericRank
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -27,10 +26,10 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
 
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass`: the class `(rk F, deg F)` of
   a coherent sheaf `F`.
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.rankHom`: the rank as a homomorphism on the
-  Grothendieck group, for any locally Noetherian integral scheme.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.degreeHom`: the degree as a homomorphism on the
-  Grothendieck group.
+  Grothendieck group. The rank is
+  `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.rankHom`, in
+  `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.GenericRank`.
 
 ## Main results
 
@@ -89,28 +88,6 @@ lemma degree_curveSheafClass (F : FinitelyPresentedSheaf X) :
 theorem curveSheafClass_congr (e : F ≅ G) : curveSheafClass k F = curveSheafClass k G := by
   rw [curveSheafClass_def, curveSheafClass_def]
   exact Scheme.Modules.curveSheafClass_congr k ((toModules X).mapIso e)
-
-variable (X) [IsLocallyNoetherian X] [EssentiallySmall.{w} (FinitelyPresentedSheaf X)]
-
-/-- The generic rank, as a homomorphism on the Grothendieck group of coherent sheaves on a locally
-Noetherian integral scheme. -/
-noncomputable def rankHom : AbelianK0.{w} (FinitelyPresentedSheaf X) →+ ℤ :=
-  AbelianK0.lift
-    { obj F := ((toModules X).obj F).genericRank
-      map_shortExact S hS := by
-        have : Module.Finite X.functionField
-            ((S.map (toModules X)).X₂.presheaf.stalk (genericPoint X)) :=
-          ((toModules X).obj S.X₂).finite_stalk (genericPoint X)
-        exact_mod_cast Scheme.Modules.genericRank_eq_add_of_shortExact
-          (hS.map_of_exact (toModules X)) }
-
-variable {X}
-
-/-- The value of `rankHom` on the class of a coherent sheaf is its generic rank. -/
-@[simp]
-lemma rankHom_of (F : FinitelyPresentedSheaf X) :
-    rankHom X (AbelianK0.of F) = ((toModules X).obj F).genericRank :=
-  AbelianK0.lift_of _ F
 
 end Integral
 

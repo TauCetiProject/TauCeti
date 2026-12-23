@@ -48,6 +48,8 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isSemistable_iff_quotients`: a nonzero coherent
+  sheaf on a curve is semistable exactly when no nonzero coherent quotient has smaller slope.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.hasHNProperty`: every coherent sheaf on a curve
   has a Harder–Narasimhan filtration. It is unique by
   `CategoryTheory.Abelian.HNFiltration.instSubsingleton`, which applies by the instances below.
@@ -183,6 +185,14 @@ theorem isSemistable_stabilityFunction_iff :
       (phase_stabilityFunction_le_iff k hG h.not_isZero).2 (h.slope_le_of_mono i hG)⟩⟩
 
 end StabilityFunction
+
+/-- A coherent sheaf on a curve is semistable exactly when it is nonzero and has slope at most that
+of each of its nonzero coherent quotients. -/
+theorem isSemistable_iff_quotients :
+    IsSemistable k F ↔ ¬ IsZero F ∧
+      ∀ ⦃Q : FinitelyPresentedSheaf X⦄ (p : F ⟶ Q) [Epi p], ¬ IsZero Q → slope k F ≤ slope k Q := by
+  rw [← isSemistable_stabilityFunction_iff.{u + 1}, StabilityFunction.isSemistable_iff_quotients]
+  exact and_congr_right fun hF ↦ forall₄_congr fun _ _ _ hQ ↦ phase_stabilityFunction_le_iff k hF hQ
 
 /-! ### Harder–Narasimhan filtrations -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.HNFiltration
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 
 /-!
 # Classes of Harder–Narasimhan factors in abelian `K₀`
@@ -40,15 +41,11 @@ since the remaining factors `⊤ / ⊤` are zero. -/
 theorem abelianK0_of_chain_eq_sum_factor (F : HNFiltration P φ E) (i : ℕ) :
     (AbelianK0.of (F.chain i : C) : AbelianK0.{w} C) =
       ∑ j ∈ Finset.range i, AbelianK0.of (F.factor j) := by
-  induction i with
-  | zero =>
-    rw [Finset.sum_range_zero]
-    refine AbelianK0.of_eq_zero_of_isZero ?_
+  have h0 : IsZero (F.chain 0 : C) := by
     rw [F.chain_zero]
     exact (isZero_zero C).of_iso Subobject.botCoeIsoZero
-  | succ i ih =>
-    rw [Finset.sum_range_succ, ← ih]
-    exact AbelianK0.of_eq_add_of_cokernel _
+  rw [AbelianK0.sum_range_of_cokernel_ofLE F.monotone_chain, AbelianK0.of_eq_zero_of_isZero h0,
+    sub_zero]
 
 /-- The class in abelian `K₀` of an object with a Harder–Narasimhan filtration is the sum of the
 classes of the factors of the filtration. -/

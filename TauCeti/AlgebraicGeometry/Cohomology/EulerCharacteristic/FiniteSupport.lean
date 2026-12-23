@@ -54,8 +54,10 @@ localizations `A_𝔮 ⊗_A Γ(Z, G) ≅ G_z` at the points `z` of `Z`; the `k`-
 
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_finrank_globalSections_of_finite_support`:
   the Euler characteristic of a module with finite support on a Jacobson scheme is `dim_k Γ(X, M)`.
-* `AlgebraicGeometry.Scheme.Modules.finite_globalSections_of_finite_support`: the global sections
-  of a coherent sheaf with finite support form a finite-dimensional space.
+* `AlgebraicGeometry.Scheme.Modules.moduleFinite_cohomology_of_finite_support`: over an Artinian
+  commutative ring, a coherent sheaf with finite support has finitely generated cohomology in every
+  degree. In particular its global sections form a finitely generated module
+  (`AlgebraicGeometry.Scheme.Modules.moduleFinite_globalSections_of_finite_support`).
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_finsum_of_finite_support`: the Euler
   characteristic of a coherent sheaf with finite support, truncated in any positive degree, is
   `Σ_x [κ(x) : k] · ℓ(M_x)`.
@@ -81,6 +83,37 @@ noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
 
+section Artinian
+
+variable (R : Type u) [CommRing R] [IsArtinianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+  [LocallyOfFiniteType (X ↘ Spec (.of R))] (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
+  (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite)
+include hM
+
+/-- **Finiteness of the cohomology of a sheaf with finite support.** On a scheme locally of finite
+type over an Artinian commutative ring `R`, for instance a field, a quasi-coherent sheaf of finite
+type with finite support has finitely generated cohomology over `R` in every degree. -/
+theorem moduleFinite_cohomology_of_finite_support (n : ℕ) : Module.Finite R (Cohomology M n) := by
+  have : IsLocallyArtinian (Spec (.of R)) := Scheme.isLocallyArtinianScheme_Spec.mpr ‹_›
+  obtain ⟨Z, ι, _, hfin, G, _, _, -, ⟨e⟩⟩ :=
+    exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of R)) hM
+  -- The structure morphism of `Z` is the finite composite supplied by the support lemma.
+  let : Z.Over (Spec (.of R)) := ⟨ι ≫ X ↘ Spec (.of R)⟩
+  have : IsFinite (Z ↘ Spec (.of R)) := hfin
+  have : ι.IsOver (Spec (.of R)) := ⟨rfl⟩
+  have := moduleFinite_cohomology_of_isFinite_over_spec R G n
+  exact .equiv <| (ι.cohomologyPushforwardBaseLinearEquiv R G n).symm.trans
+    (cohomologyBaseLinearEquivOfIso R e n).symm
+
+/-- On a scheme locally of finite type over an Artinian commutative ring `R`, for instance a field,
+the global sections of a quasi-coherent sheaf of finite type with finite support form a finitely
+generated `R`-module. -/
+theorem moduleFinite_globalSections_of_finite_support : Module.Finite R Γ(M, ⊤) :=
+  have := moduleFinite_cohomology_of_finite_support R M hM 0
+  .equiv (cohomologyZeroBaseLinearEquiv R X M)
+
+end Artinian
+
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 section Jacobson
@@ -100,22 +133,6 @@ theorem eulerCharBelow_eq_finrank_globalSections_of_finite_support (n : ℕ) :
 end Jacobson
 
 variable [LocallyOfFiniteType (X ↘ Spec (.of k))]
-
-/-- On a scheme locally of finite type over a field `k`, the global sections of a quasi-coherent
-sheaf of finite type with finite support form a finite-dimensional space over `k`. -/
-theorem finite_globalSections_of_finite_support (M : X.Modules) [M.IsQuasicoherent]
-    [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) :
-    Module.Finite k Γ(M, ⊤) := by
-  have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
-  obtain ⟨Z, ι, _, hfin, G, _, _, -, ⟨e⟩⟩ :=
-    exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
-  -- The structure morphism of `Z` is the finite composite supplied by the support lemma.
-  let : Z.Over (Spec (.of k)) := ⟨ι ≫ X ↘ Spec (.of k)⟩
-  have : IsFinite (Z ↘ Spec (.of k)) := hfin
-  have : ι.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have := moduleFinite_cohomology_of_isFinite_over_spec k G 0
-  exact .equiv <| (ι.cohomologyPushforwardBaseLinearEquiv k G 0).symm.trans <|
-    (cohomologyBaseLinearEquivOfIso k e 0).symm.trans (cohomologyZeroBaseLinearEquiv k X M)
 
 /-- **The Euler characteristic of a sheaf with finite support is a sum of local lengths.** Let `X`
 be a scheme locally of finite type over a field `k` and `M` a quasi-coherent sheaf of finite type
