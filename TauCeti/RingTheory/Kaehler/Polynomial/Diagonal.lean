@@ -50,7 +50,7 @@ theorem polynomialTensorTaylorEquiv_tmul (p f : R[X]) :
   rw [← AlgEquiv.coe_toAlgHom, toAlgHom_taylorEquiv, taylorAlgHom_apply]
 
 @[simp]
-theorem polynomialTensorTaylorEquiv_diag_X :
+theorem polynomialTensorTaylorEquiv_one_tmul_X_sub_X_tmul_one :
     polynomialTensorTaylorEquiv R ((1 : R[X]) ⊗ₜ[R] X - X ⊗ₜ[R] (1 : R[X])) = X := by
   rw [map_sub, polynomialTensorTaylorEquiv_tmul, polynomialTensorTaylorEquiv_tmul]
   simp [Algebra.smul_def]

@@ -51,11 +51,11 @@ theorem polynomialSelfEquiv_symm_mk (m : ℕ) (p : R[X][X]) :
   simp
 
 @[simp]
-theorem polynomialSelfEquiv_diag_X (m : ℕ) :
+theorem polynomialSelfEquiv_jet_X_sub_X_smul_jet_one (m : ℕ) :
     polynomialSelfEquiv R m (jet R R[X] R[X] m X - (X : R[X]) • jet R R[X] R[X] m 1) =
       Ideal.Quotient.mk (Ideal.span {(X : R[X][X]) ^ (m + 1)}) (X : R[X][X]) := by
   rw [jet_apply, ← mkQ_tmul, ← map_sub, polynomialSelfEquiv_mkQ,
-    polynomialTensorTaylorEquiv_diag_X]
+    polynomialTensorTaylorEquiv_one_tmul_X_sub_X_tmul_one]
 
 /-- The jet of a polynomial is the class of its Taylor translate in the outer variable. -/
 @[simp]
