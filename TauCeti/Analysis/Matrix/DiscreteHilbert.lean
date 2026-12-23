@@ -11,6 +11,8 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Fourier.DiscreteHilbert
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -46,7 +48,7 @@ trace-class operators on `ℓ²`.
 public section
 
 open Matrix Finset
-open scoped Real InnerProductSpace
+open scoped Real InnerProductSpace Matrix.Norms.L2Operator
 
 namespace TauCeti
 
@@ -57,15 +59,15 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 theorem norm_toEuclideanCLM_inv_sub_le (n : ℕ) :
     ‖toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) (of fun i j : Fin n ↦ (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹)‖ ≤
       π := by
-  refine ContinuousLinearMap.opNorm_le_bound _ Real.pi_pos.le fun x ↦ ?_
-  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rw [l2_opNorm_toEuclideanCLM]
+  refine le_of_pow_le_pow_left₀ two_ne_zero Real.pi_pos.le
+    ((l2_opNorm_sq_le_iff (sq_nonneg π)).2 fun x ↦ ?_)
   -- Transport the coordinates to the integers and apply Hilbert's inequality there.
   let e : Fin n ↪ ℤ := ⟨fun i ↦ ((i : ℕ) : ℤ), Nat.cast_injective.comp Fin.val_injective⟩
-  let v : ℤ → 𝕜 := Function.extend e (fun j ↦ x j) 0
+  let v : ℤ → 𝕜 := Function.extend e x 0
   have hv (j : Fin n) : v (e j) = x j := e.injective.extend_apply _ _ _
   have h := sum_norm_sum_div_intCast_sub_sq_le (univ.map e) (univ.map e) v
   simp only [sum_map, hv] at h
-  rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   convert h using 4 with i _ j _
   simp [e, mulVec, dotProduct, div_eq_inv_mul, Function.Embedding.coeFn_mk, Int.cast_natCast]
 
@@ -92,10 +94,8 @@ theorem harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub (n : ℕ) :
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ ((harmonic i : ℝ) : 𝕜)) n, ← RCLike.ofReal_sum]
     exact_mod_cast congrArg (fun q : ℚ ↦ ((q : ℝ) : 𝕜)) (sum_range_harmonic n)
   have hle : n * (harmonic n : ℝ) - n ≤ n * ‖T‖ := by
-    calc n * (harmonic n : ℝ) - n ≤ ‖⟪u, T u⟫_𝕜‖ := by
-          rw [hinner, RCLike.norm_ofReal]; exact le_abs_self _
-      _ ≤ ‖u‖ * (‖T‖ * ‖u‖) := (norm_inner_le_norm _ _).trans (by gcongr; exact T.le_opNorm u)
-      _ = n * ‖T‖ := by rw [← hu]; ring
+    have h := le_of_abs_le (T.abs_re_inner_map_self_le_opNorm u)
+    rwa [inner_re_symm, hinner, RCLike.ofReal_re, hu, mul_comm ‖T‖] at h
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   nlinarith
 
@@ -111,6 +111,6 @@ theorem exists_norm_le_pi_and_log_sub_one_le_norm_lowerTriangle (n : ℕ) :
     le_trans ?_ (harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub n), fun i j ↦ ?_⟩
   · gcongr
     simpa only [Nat.floor_natCast] using log_le_harmonic_floor (n : ℝ) (Nat.cast_nonneg _)
-  · simp [ofLp_toEuclideanCLM]
+  · simp
 
 end TauCeti
