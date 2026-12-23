@@ -54,8 +54,8 @@ and in weight one the combination is `Re Li₁ = -log |1 - z|`.
 * `TauCeti.Polylog.singleValued_proj_eq_polylogBranch`: branch independence on the universal cover,
   `Lₙ(proj p) = πₙ(∑_{k < n} cₖ Li_{n - k}^[p] log^k |proj p|)` for every point `p`.
 * `TauCeti.Polylog.singleValued_eq_of_isAnalyticContinuationAlong`: branch independence along
-  paths, for every continuation of `polylogTower n` along a path from `1 / 2`, which then lies in
-  `ℂ ∖ {0, 1}`.
+  paths, for every continuation of `polylogTower n` along a path from `1 / 2`, which in positive
+  weight then lies in `ℂ ∖ {0, 1}`.
 * `TauCeti.Polylog.continuousAt_singleValued`: `Lₙ` is continuous at every `z ≠ 0, 1`.
 
 ## References
