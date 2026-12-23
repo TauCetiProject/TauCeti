@@ -432,10 +432,9 @@ theorem exists_homToDual (i : ι) (X : C) {κ : Type*} [Finite κ] [DecidableEq 
     ∃ b : Basis κ R (S i ⟶ X), ∀ j k, b j ≫ c k = if j = k then 𝟙 (S i) else 0 := by
   have := hS.isPerfPair_homPairingOfBijective i X
   set p := homPairingOfBijective (hS.bijective_algebraMap i) X
-  refine ⟨c.dualBasis.map p.toPerfPair.symm, fun j k ↦ ?_⟩
-  rw [← homPairingOfBijective_smul_id (hS := hS.bijective_algebraMap i), Basis.map_apply,
-    LinearMap.apply_symm_toPerfPair_self, Basis.dualBasis_apply_self]
-  split_ifs <;> simp_all
+  refine ⟨p.leftDualBasis c, fun j k ↦ ?_⟩
+  rw [← homPairingOfBijective_smul_id (hS := hS.bijective_algebraMap i), p.apply_leftDualBasis c]
+  simp [eq_comm]
 
 /-- Morphisms out of a member `S i` are determined by their composites with a basis of the
 morphisms to `S i`. -/

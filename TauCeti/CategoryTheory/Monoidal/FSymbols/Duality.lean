@@ -7,8 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.FusionBasis
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Linear
-import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 
 /-!
@@ -89,36 +87,24 @@ def coevaluation (a b : ι) (k : Fin (N.N a b N.unit)) : 𝟙_ C ⟶ S a ⊗ S b
   (φ.exists_coevaluation hS a b k).choose
 
 /-- The defining property of `TauCeti.FusionBasis.coevaluation`. -/
+@[reassoc (attr := simp)]
 theorem coevaluation_comp_basis (a b : ι) (k k' : Fin (N.N a b N.unit)) :
     φ.coevaluation hS a b k ≫ φ.basis a b N.unit k' =
       (if k' = k then (1 : R) else 0) • φ.unitIso.hom :=
   (φ.exists_coevaluation hS a b k).choose_spec k'
 
-include φ hS in
-/-- Morphisms `𝟙 ⟶ S a ⊗ S b` are determined by their composites with the basis `φ^{ab→u}`. -/
-theorem hom_tensorObj_ext {a b : ι} {f g : 𝟙_ C ⟶ S a ⊗ S b}
-    (h : ∀ k, f ≫ φ.basis a b N.unit k = g ≫ φ.basis a b N.unit k) : f = g := by
-  rw [← cancel_epi φ.unitIso.inv]
-  refine hS.hom_ext_of_basis (φ.basis a b N.unit) fun k ↦ ?_
-  rw [Category.assoc, Category.assoc, h]
-
-include φ hS in
-/-- There are no nonzero morphisms from the tensor unit to a member other than `S u`. -/
-theorem tensorUnit_hom_eq_zero {f : ι} (hf : f ≠ N.unit) (h : 𝟙_ C ⟶ S f) : h = 0 := by
-  rw [← cancel_epi φ.unitIso.inv, comp_zero]
-  exact hS.homOrthogonal.eq_zero hf.symm _
-
 variable [MonoidalPreadditive C] [MonoidalLinear R C]
 
-include φ hS in
+include φ in
+omit [HasFiniteBiproducts C] in
 /-- If `S b` is a right dual of `S a`, then the unit occurs exactly once in `S b ⊗ S a`. -/
 theorem N_left_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a) (S b)] :
     N.N b a N.unit = 1 := by
-  -- `Hom(S b ⊗ S a, S u) ≃ Hom(S b ⊗ S a, 𝟙) ≃ Hom(S a, S a ⊗ 𝟙) ≃ End (S a)`
+  -- `Hom(S b ⊗ S a, S u) ≃ Hom(S b ⊗ S a, 𝟙) ≃ Hom(S a, S a ⊗ 𝟙) ≃ Hom(S a ⊗ S u, S a)`
   let e := (Linear.homCongr R (Iso.refl (S b ⊗ S a)) φ.unitIso.symm).trans
     ((tensorLeftHomLinearEquiv R (S a) (S a) (S b) (𝟙_ C)).trans
-      (Linear.homCongr R (Iso.refl (S a)) (ρ_ (S a))))
-  rw [← φ.finrank_hom, e.finrank_eq, hS.finrank_hom_self]
+      (Linear.homCongr R ((ρ_ (S a)).symm ≪≫ whiskerLeftIso (S a) φ.unitIso) (ρ_ (S a))))
+  rw [← φ.finrank_hom (R := R), e.finrank_eq, φ.finrank_hom, N.N_unit_right_self]
 
 include φ hS in
 /-- If `S b` is a right dual of `S a`, then the unit occurs exactly once in `S a ⊗ S b`. -/
@@ -141,6 +127,9 @@ theorem zigzag_right (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.u
   have hev : φ.evaluation a b i ▷ S b ≫ (λ_ (S b)).hom =
       φ.left b a b b ⟨N.unit, i, N.unitLeft b⟩ := by
     rw [left_mk, φ.basis_unitLeft, evaluation_def, comp_whiskerRight, Category.assoc]
+  have hu : S b ◁ φ.unitIso.hom ≫ φ.basis b N.unit b (N.unitRight b) = (ρ_ (S b)).hom := by
+    rw [φ.basis_unitRight, ← whiskerLeft_comp_assoc, Iso.hom_inv_id, whiskerLeft_id,
+      Category.id_comp]
   have hr (y : N.Right b a b b) : S b ◁ φ.coevaluation hS a b k ≫ φ.right b a b b y =
       (if y = ⟨N.unit, k, N.unitRight b⟩ then (1 : R) else 0) • (ρ_ (S b)).hom := by
     obtain ⟨f, k', l⟩ := y
@@ -148,11 +137,8 @@ theorem zigzag_right (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.u
     by_cases hf : f = N.unit
     · subst hf
       obtain rfl := Subsingleton.elim l (N.unitRight b)
-      rw [coevaluation_comp_basis, MonoidalLinear.whiskerLeft_smul, Linear.smul_comp,
-        φ.basis_unitRight, ← whiskerLeft_comp_assoc, Iso.hom_inv_id, whiskerLeft_id,
-        Category.id_comp]
-      by_cases hk : k' = k <;> simp [hk]
-    · rw [φ.tensorUnit_hom_eq_zero hS hf (φ.coevaluation hS a b k ≫ φ.basis a b f k'),
+      by_cases hk : k' = k <;> simp [hk, hu]
+    · rw [φ.tensorUnit_hom_eq_zero hf (φ.coevaluation hS a b k ≫ φ.basis a b f k'),
         MonoidalPreadditive.whiskerLeft_zero, zero_comp,
         ite_eq_right (by rintro ⟨⟩; exact hf rfl), zero_smul]
   rw [← cancel_mono (λ_ (S b)).hom]
@@ -169,6 +155,9 @@ theorem zigzag_left (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.un
   have hev : S a ◁ φ.evaluation a b i ≫ (ρ_ (S a)).hom =
       φ.right a b a a ⟨N.unit, i, N.unitRight a⟩ := by
     rw [right_mk, φ.basis_unitRight, evaluation_def, whiskerLeft_comp, Category.assoc]
+  have hu : φ.unitIso.hom ▷ S a ≫ φ.basis N.unit a a (N.unitLeft a) = (λ_ (S a)).hom := by
+    rw [φ.basis_unitLeft, ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight,
+      Category.id_comp]
   have hl (x : N.Left a b a a) : φ.coevaluation hS a b k ▷ S a ≫ φ.left a b a a x =
       (if x = ⟨N.unit, k, N.unitLeft a⟩ then (1 : R) else 0) • (λ_ (S a)).hom := by
     obtain ⟨e, k', j⟩ := x
@@ -176,11 +165,8 @@ theorem zigzag_left (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.un
     by_cases he : e = N.unit
     · subst he
       obtain rfl := Subsingleton.elim j (N.unitLeft a)
-      rw [coevaluation_comp_basis, MonoidalLinear.smul_whiskerRight, Linear.smul_comp,
-        φ.basis_unitLeft, ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight,
-        Category.id_comp]
-      by_cases hk : k' = k <;> simp [hk]
-    · rw [φ.tensorUnit_hom_eq_zero hS he (φ.coevaluation hS a b k ≫ φ.basis a b e k'),
+      by_cases hk : k' = k <;> simp [hk, hu]
+    · rw [φ.tensorUnit_hom_eq_zero he (φ.coevaluation hS a b k ≫ φ.basis a b e k'),
         MonoidalPreadditive.zero_whiskerRight, zero_comp,
         ite_eq_right (by rintro ⟨⟩; exact he rfl), zero_smul]
   rw [← cancel_mono (ρ_ (S a)).hom]
@@ -217,7 +203,7 @@ theorem fSymbols_F_unit_eq_Finv_unit (a b : ι) (i : Fin (N.N b a N.unit))
   have h' : s • φ.basis b a N.unit i = t • φ.basis b a N.unit i := by
     have := congrArg (fun f ↦ (ρ_ (S b)).inv ▷ S a ≫ f ≫ φ.unitIso.hom) h
     simpa [ε, evaluation_def, Linear.smul_comp, Linear.comp_smul] using this
-  simpa using congrArg (fun f ↦ (φ.basis b a N.unit).repr f i) h'
+  exact (φ.basis b a N.unit).linearIndependent.smul_left_injective i h'
 
 /-- **The standard exact pairing.** If the zigzag scalar `s = F^{bab}_b[(u, i, 0), (u, k, 0)]` is a
 unit of `R`, then `S b` is a right dual of `S a`, with evaluation the basis vector `φ^{ba→u}_i` and
@@ -229,11 +215,13 @@ def exactPairing (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)
   coevaluation' := (↑s⁻¹ : R) • φ.coevaluation hS a b k
   evaluation' := φ.evaluation a b i
   coevaluation_evaluation' := by
-    rw [MonoidalLinear.whiskerLeft_smul, Linear.smul_comp, zigzag_right, hs, smul_smul,
-      Units.inv_mul, one_smul]
+    simp only [MonoidalLinear.whiskerLeft_smul, Linear.smul_comp]
+    rw [zigzag_right, hs]
+    simp only [smul_smul, Units.inv_mul, one_smul]
   evaluation_coevaluation' := by
-    rw [MonoidalLinear.smul_whiskerRight, Linear.smul_comp, zigzag_left,
-      ← fSymbols_F_unit_eq_Finv_unit, hs, smul_smul, Units.inv_mul, one_smul]
+    simp only [MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
+    rw [zigzag_left, ← fSymbols_F_unit_eq_Finv_unit, hs]
+    simp only [smul_smul, Units.inv_mul, one_smul]
 
 /-- The evaluation of the standard exact pairing is the basis vector `φ^{ba→u}_i`. -/
 @[simp]
@@ -264,7 +252,7 @@ theorem nonempty_exactPairing_iff {a b : ι} (i : Fin (N.N b a N.unit)) (k : Fin
   cases subsingleton_or_nontrivial R
   · exact isUnit_of_subsingleton _
   -- The unit occurs exactly once in both products.
-  have : Subsingleton (Fin (N.N b a N.unit)) := φ.N_left_unit_eq_one hS a b ▸ inferInstance
+  have : Subsingleton (Fin (N.N b a N.unit)) := φ.N_left_unit_eq_one (R := R) a b ▸ inferInstance
   have : Subsingleton (Fin (N.N a b N.unit)) := φ.N_right_unit_eq_one hS a b ▸ inferInstance
   -- The evaluation and coevaluation of `p` are multiples of the standard ones.
   obtain ⟨x, hx⟩ : ∃ x : R, p.evaluation' = x • φ.evaluation a b i := by
@@ -273,28 +261,24 @@ theorem nonempty_exactPairing_iff {a b : ι} (i : Fin (N.N b a N.unit)) (k : Fin
     rw [Fintype.sum_subsingleton _ i] at h
     rw [evaluation_def, ← Linear.smul_comp, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
   obtain ⟨y, hy⟩ : ∃ y : R, p.coevaluation' ≫ φ.basis a b N.unit k = y • φ.unitIso.hom := by
-    obtain ⟨y, hy⟩ := (hS.bijective_algebraMap N.unit).2
-      (End.of (φ.unitIso.inv ≫ p.coevaluation' ≫ φ.basis a b N.unit k))
-    refine ⟨y, ?_⟩
-    have h := congrArg (fun f ↦ φ.unitIso.hom ≫ End.asHom f) hy
-    simpa [End.algebraMap_asHom, Linear.comp_smul] using h.symm
+    obtain ⟨y, hy⟩ := End.exists_smul_id_eq_of_surjective (hS.bijective_algebraMap N.unit).2
+      (φ.unitIso.inv ≫ p.coevaluation' ≫ φ.basis a b N.unit k)
+    exact ⟨y, by simpa [Linear.comp_smul] using congrArg (φ.unitIso.hom ≫ ·) hy.symm⟩
   have hy' : p.coevaluation' = y • φ.coevaluation hS a b k := by
     refine φ.hom_tensorObj_ext hS fun k' ↦ ?_
     obtain rfl := Subsingleton.elim k' k
     rw [hy, Linear.smul_comp, coevaluation_comp_basis, ite_eq_left rfl, one_smul]
   -- So the zigzag identity on `S b` says that `x * y` is inverse to the zigzag scalar.
   have h := p.coevaluation_evaluation'
-  rw [hx, hy', MonoidalLinear.whiskerLeft_smul, MonoidalLinear.smul_whiskerRight,
-    Linear.smul_comp, Linear.comp_smul, Linear.comp_smul, φ.zigzag_right hS, smul_smul,
-    smul_smul] at h
-  refine IsUnit.of_mul_eq_one (y * x) ?_
-  refine (hS.bijective_algebraMap b).1 ?_
+  rw [hx, hy'] at h
+  simp only [MonoidalLinear.whiskerLeft_smul, MonoidalLinear.smul_whiskerRight, Linear.smul_comp,
+    Linear.comp_smul] at h
+  rw [φ.zigzag_right hS] at h
   have h' := congrArg (fun f ↦ (ρ_ (S b)).inv ≫ f ≫ (λ_ (S b)).hom) h
-  simp only [Linear.smul_comp, Linear.comp_smul, Category.assoc, Iso.inv_hom_id,
+  simp only [Linear.smul_comp, Linear.comp_smul, smul_smul, Category.assoc, Iso.inv_hom_id,
     Category.comp_id] at h'
-  rw [mul_comm]
-  apply End.ext
-  rw [End.algebraMap_asHom, End.algebraMap_asHom, one_smul]
+  refine IsUnit.of_mul_eq_one_right (x * y) ((hS.bijective_algebraMap b).1 (End.ext ?_))
+  rw [End.algebraMap_asHom, End.algebraMap_asHom, one_smul, mul_assoc]
   exact h'
 
 end TauCeti.FusionBasis
