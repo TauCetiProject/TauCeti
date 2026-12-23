@@ -73,10 +73,11 @@ example {Γ : Type*} [Monoid Γ] :
   have hker : LinearMap.ker ((diagonalRootDatum.{0} 2).hodgeSharp (1 : Γ →* _)) =
       LinearMap.ker f := by
     rw [ker_hodgeSharp, coinvariantsKer_eq_bot, sup_bot_eq]
-    exact Submodule.ext fun x ↦ mem_corootSpan_diagonalRootDatum_two_iff
+    ext x
+    simpa [f] using mem_corootSpan_diagonalRootDatum_two_iff
   have he := LinearMap.equivOfSurjectiveOfKerEq_apply (hodgeSharp _ 1) f (hodgeSharp_surjective _ 1)
     (fun n ↦ ⟨fun a ↦ ![n, 0] a.down, by simp [f]⟩) hker
-  exact ⟨_, he, (he _).trans (by simp [f, glTwoCocharacter])⟩
+  exact ⟨_, fun x ↦ (he x).trans (by simp [f]), (he _).trans (by simp [f, glTwoCocharacter])⟩
 
 end GL2
 
@@ -95,7 +96,7 @@ noncomputable def normOneTorusAction : ℤˣ →* P.Aut where
 
 /-- The nontrivial element acts on the cocharacter lattice `ℤ` by `-1`. -/
 theorem dualGaloisRepresentation_normOneTorusAction_neg_one :
-    P.dualGaloisRepresentation (normOneTorusAction P) (-1) = -LinearMap.id := by
+    P.dualGaloisRepresentation (normOneTorusAction P) (-1) = -1 := by
   ext
   simp [normOneTorusAction]
 
@@ -103,7 +104,7 @@ variable [IsEmpty ι]
 
 /-- For the norm-one torus of a quadratic extension, the rational invariant of `μ = 1` is `0`. -/
 example (b : P.Base) [P.flip.IsReduced] : b.hodgeDiamond (normOneTorusAction P) 1 = 0 := by
-  have h := b.hodgeDiamond_mem_invariants (normOneTorusAction P) 1 (-1)
+  have h := (mem_invariants _ _).mp (b.hodgeDiamond_mem_invariants (normOneTorusAction P) 1) (-1)
   have := HasUniqueDiv.of_module_rat (ℚ ⊗[ℤ] ℤ)
   simpa [dualGaloisRepresentation_normOneTorusAction_neg_one, neg_eq_self] using h
 
@@ -118,14 +119,16 @@ example :
     have h := dualGaloisRepresentation_normOneTorusAction_neg_one P
     have hP : P.corootSpan ℤ = ⊥ := by simp [corootSpan]
     rw [ker_hodgeSharp, hP, bot_sup_eq, coinvariantsKer_eq_span_two_smul_top (fun u ↦ ?_) h]
-    · rw [smul_eq_mul, Ideal.mul_top]
-      exact (ZMod.ker_intCastRingHom 2).symm
+    · ext x
+      rw [smul_eq_mul, Ideal.mul_top, ← Nat.cast_two, ← ZMod.ker_intCastRingHom, RingHom.mem_ker,
+        LinearMap.mem_ker]
+      simp [f]
     · rcases Int.units_eq_one_or u with rfl | rfl
       · exact .inl (map_one _)
       · exact .inr h
   have he := LinearMap.equivOfSurjectiveOfKerEq_apply (P.hodgeSharp (normOneTorusAction P)) f
-    (P.hodgeSharp_surjective _) ZMod.intCast_surjective hker
-  refine ⟨_, he, fun h ↦ ?_⟩
+    (P.hodgeSharp_surjective _) (by simpa [f] using ZMod.intCast_surjective) hker
+  refine ⟨_, fun x ↦ (he x).trans (by simp [f]), fun h ↦ ?_⟩
   have h1 := he 1
   rw [h, map_zero] at h1
   simp [f] at h1

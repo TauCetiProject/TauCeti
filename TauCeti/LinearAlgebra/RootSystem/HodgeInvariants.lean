@@ -108,8 +108,11 @@ theorem hodgeSharp_apply (x : N) :
   (rfl)
 
 /-- Every coinvariant class of the algebraic fundamental group is `x^♯` for a cocharacter `x`. -/
-theorem hodgeSharp_surjective : Function.Surjective (P.hodgeSharp μ) :=
-  (Coinvariants.mk_surjective _).comp (Submodule.mkQ_surjective _)
+theorem hodgeSharp_surjective : Function.Surjective (P.hodgeSharp μ) := by
+  intro c
+  obtain ⟨y, rfl⟩ := Coinvariants.mk_surjective _ c
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  exact ⟨x, P.hodgeSharp_apply μ x⟩
 
 /-- The integral Hodge invariant is unchanged under the Weyl group. -/
 @[simp]
@@ -258,15 +261,16 @@ theorem hodgeDiamond_of_dominantRepresentative_mem_invariants {x : N}
     (hx : P.flip.dominantRepresentative b.flip x ∈ (P.dualGaloisRepresentation μ).invariants) :
     b.hodgeDiamond μ x = 1 ⊗ₜ P.flip.dominantRepresentative b.flip x := by
   rw [hodgeDiamond]
-  exact smoothAverage_apply_of_mem_invariants _ _ fun σ ↦ by
-    rw [baseChange_apply, LinearMap.baseChange_tmul, hx σ]
+  exact smoothAverage_apply_of_mem_invariants _ _ <| (mem_invariants _ _).mpr fun σ ↦ by
+    rw [baseChange_apply, LinearMap.baseChange_tmul, (mem_invariants _ _).mp hx σ]
 
 /-- If the action is trivial, as for a split group, the rational Hodge invariant is the dominant
 representative. -/
 @[simp]
 theorem hodgeDiamond_one (x : N) :
     b.hodgeDiamond (1 : Γ →* P.Aut) x = 1 ⊗ₜ P.flip.dominantRepresentative b.flip x :=
-  b.hodgeDiamond_of_dominantRepresentative_mem_invariants 1 fun σ ↦ isTrivial_apply _ σ _
+  b.hodgeDiamond_of_dominantRepresentative_mem_invariants 1 <|
+    (mem_invariants _ _).mpr fun σ ↦ isTrivial_apply _ σ _
 
 /-- **Compatibility of the two invariants**: the image of `x^◇` in `ℚ ⊗ π₁` is the average of
 `x^♯ ⊗ 1`. -/

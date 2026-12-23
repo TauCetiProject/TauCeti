@@ -137,9 +137,10 @@ noncomputable def weylOrbitEquivDominantChamber :
     orbitRel.Quotient P.weylGroup M ≃ dominantChamber P b where
   toFun := Quotient.lift
     (fun x ↦ ⟨P.dominantRepresentative b x, P.dominantRepresentative_mem_dominantChamber b x⟩)
-    fun _ _ h ↦ Subtype.ext (dominantRepresentative_eq_iff.mpr h)
+    fun _ _ h ↦ Subtype.ext (dominantRepresentative_eq_iff.mpr (orbitRel_apply.mp h))
   invFun x := Quotient.mk _ x.val
-  left_inv := Quotient.ind fun x ↦ Quotient.sound (P.dominantRepresentative_mem_orbit b x)
+  left_inv := Quotient.ind fun x ↦
+    Quotient.sound (orbitRel_apply.mpr (P.dominantRepresentative_mem_orbit b x))
   right_inv x := Subtype.ext (dominantRepresentative_eq_self_iff.mpr x.property)
 
 /-- The bijection sends the orbit of `x` to its dominant representative. -/

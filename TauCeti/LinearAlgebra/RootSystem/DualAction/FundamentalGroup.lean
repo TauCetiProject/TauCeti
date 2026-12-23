@@ -66,8 +66,10 @@ theorem fundamentalGroupRepresentation_eq_quotient :
 @[simp]
 theorem fundamentalGroupRepresentation_mk (σ : Γ) (x : N) :
     P.fundamentalGroupRepresentation μ σ (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (P.dualGaloisRepresentation μ σ x) :=
-  Subrepresentation.quotient_apply_mk _ σ x
+      Submodule.Quotient.mk (P.dualGaloisRepresentation μ σ x) := by
+  rw [fundamentalGroupRepresentation]
+  -- The submodule underlying the coroot subrepresentation is `P.corootSpan ℤ` by definition.
+  exact Subrepresentation.quotient_apply_mk _ σ x
 
 /-- The action on the algebraic fundamental group of an action restricted along `f` is the
 restricted action. -/
@@ -88,8 +90,10 @@ noncomputable def fundamentalGroupMk :
 modules. -/
 @[simp]
 theorem toLinearMap_fundamentalGroupMk :
-    (P.fundamentalGroupMk μ).toLinearMap = (P.corootSpan ℤ).mkQ :=
-  Subrepresentation.toLinearMap_mkQ _
+    (P.fundamentalGroupMk μ).toLinearMap = (P.corootSpan ℤ).mkQ := by
+  rw [fundamentalGroupMk]
+  -- The submodule underlying the coroot subrepresentation is `P.corootSpan ℤ` by definition.
+  exact Subrepresentation.toLinearMap_mkQ _
 
 /-- The projection to the algebraic fundamental group sends a cocharacter to its class. -/
 @[simp]
@@ -98,8 +102,9 @@ theorem fundamentalGroupMk_apply (x : N) :
   congr($(P.toLinearMap_fundamentalGroupMk μ) x)
 
 /-- The projection to the algebraic fundamental group is surjective. -/
-theorem fundamentalGroupMk_surjective : Function.Surjective (P.fundamentalGroupMk μ) :=
-  Subrepresentation.mkQ_surjective _
+theorem fundamentalGroupMk_surjective : Function.Surjective (P.fundamentalGroupMk μ) := by
+  rw [fundamentalGroupMk]
+  exact Subrepresentation.mkQ_surjective _
 
 end
 
