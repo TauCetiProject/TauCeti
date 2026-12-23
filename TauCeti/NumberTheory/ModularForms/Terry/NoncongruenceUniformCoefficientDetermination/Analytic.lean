@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.NoncongruenceUniformCoefficientDetermination.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import Mathlib.Analysis.Complex.Liouville
 public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
 
@@ -59,10 +61,11 @@ theorem cuspComponent_isBigO_exp_of_coeff_exponent_gt
     have hnormexp : ‖Complex.exp
         (2 * Real.pi * Complex.I * data.exponent i n * (τ : ℂ))‖ =
         Real.exp (-2 * Real.pi * data.exponent i n * τ.im) := by
-      rw [Complex.norm_exp]
+      rw [mul_assoc (2 * Real.pi * Complex.I), Complex.norm_exp_two_pi_mul_I_mul]
       congr 1
-      simp only [mul_re, ofReal_re, ofReal_im, mul_im, Complex.I_re, Complex.I_im]
-      norm_num
+      simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
+        UpperHalfPlane.coe_im]
+      ring
     rw [norm_mul, hnormexp]
     calc
       ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * data.exponent i n * τ.im) =
@@ -91,117 +94,16 @@ theorem cuspComponent_isBigO_exp_of_coeff_exponent_gt
           ring
         _ = _ := by rw [Real.exp_add]; ring
 
-/-- Each actual cusp component has an exponential bound, derived from its finite lower cutoff and
-normal convergence rather than postulated as a separate weak-form hypothesis. -/
+/-- Each cusp component has an exponential bound from its finite lower cutoff. -/
 theorem cuspComponent_isBigO_exp (F : HolomorphicWeakVectorForm data k) (i : Fin d) :
     ∃ C : ℝ, (fun τ ↦ data.cuspBasis (F τ) i) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im) := by
-  let e₀ := data.exponent i (data.lower i)
-  let C := max 0 (-2 * Real.pi * e₀)
-  let a : ℤ → ℝ := fun n ↦ ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * data.exponent i n)
-  let A := ∑' n, a n
-  have ha : Summable a := by simpa only [a, mul_one] using F.normal_convergence i 1 one_pos
-  refine ⟨C, Asymptotics.isBigO_iff.mpr ⟨A, ?_⟩⟩
-  refine (UpperHalfPlane.atImInfty_mem _).mpr ⟨1, fun τ hτ ↦ ?_⟩
-  have hmajor : HasSum (fun n ↦ a n * Real.exp (C * τ.im))
-      (A * Real.exp (C * τ.im)) := ha.hasSum.mul_right _
-  have hterm (n : ℤ) :
-      ‖F.coeff i n * Complex.exp
-        (2 * Real.pi * Complex.I * data.exponent i n * (τ : ℂ))‖ ≤
-        a n * Real.exp (C * τ.im) := by
-    by_cases hn : F.coeff i n = 0
-    · simp [hn, a]
-    have hnlow : data.lower i ≤ n := by
-      by_contra h
-      exact hn (F.coeff_eq_zero_of_lt i n (lt_of_not_ge h))
-    have he : e₀ ≤ data.exponent i n := by
-      have hnlowR : (data.lower i : ℝ) ≤ n := by exact_mod_cast hnlow
-      simpa only [e₀, NormalizedCuspData.exponent, add_comm] using
-        add_le_add_right hnlowR (data.shift i)
-    have hC : 0 ≤ C := le_max_left _ _
-    have hexp : -2 * Real.pi * data.exponent i n * τ.im ≤
-        -2 * Real.pi * data.exponent i n + C * τ.im := by
-      have hCe : -2 * Real.pi * data.exponent i n ≤ C := by
-        exact (mul_le_mul_of_nonpos_left he (by nlinarith [Real.pi_pos] : -2 * Real.pi ≤ 0)).trans
-          (le_max_right _ _)
-      nlinarith
-    have hnormexp : ‖Complex.exp
-        (2 * Real.pi * Complex.I * data.exponent i n * (τ : ℂ))‖ =
-        Real.exp (-2 * Real.pi * data.exponent i n * τ.im) := by
-      rw [Complex.norm_exp]
-      congr 1
-      simp only [mul_re, ofReal_re, ofReal_im, mul_im, Complex.I_re, Complex.I_im]
-      norm_num
-    rw [norm_mul, hnormexp]
-    calc
-      ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * data.exponent i n * τ.im) ≤
-          ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * data.exponent i n + C * τ.im) :=
-        mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) (norm_nonneg _)
-      _ = a n * Real.exp (C * τ.im) := by rw [Real.exp_add]; simp only [a]; ring
-  have hnorm := (F.hasSum_expansion i τ).norm_le_of_bounded hmajor hterm
-  simpa only [Set.mem_ofPred_eq, Real.norm_eq_abs,
-    abs_of_nonneg (Real.exp_nonneg _)] using hnorm
-/-- Increasing the real exponential rate gives a valid eventual majorant at the cusp. -/
-theorem exp_isBigO_exp_of_le {a b : ℝ} (hab : a ≤ b) :
-    (fun τ : ℍ ↦ Real.exp (a * τ.im)) =O[atImInfty]
-      fun τ ↦ Real.exp (b * τ.im) := by
-  refine Asymptotics.isBigO_iff.mpr ⟨1, ?_⟩
-  refine (UpperHalfPlane.atImInfty_mem _).mpr ⟨0, fun τ hτ ↦ ?_⟩
-  simp only [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _), one_mul]
-  exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hab hτ)
-/-- A finite sum of functions having exponential cusp bounds again has such a bound. -/
-theorem finset_sum_isBigO_exp {ι : Type*} (s : Finset ι) (f : ι → ℍ → ℂ)
-    (h : ∀ i ∈ s, ∃ C : ℝ, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    ∃ C : ℝ, (fun τ ↦ ∑ i ∈ s, f i τ) =O[atImInfty]
-      fun τ ↦ Real.exp (C * τ.im) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      refine ⟨0, ?_⟩
-      change (fun _ : ℍ ↦ (0 : ℂ)) =O[atImInfty]
-        (fun τ : ℍ ↦ Real.exp (0 * τ.im))
-      exact Asymptotics.isBigO_zero _ _
-  | @insert i s hi ih =>
-      obtain ⟨a, ha⟩ := h i (Finset.mem_insert_self i s)
-      obtain ⟨b, hb⟩ := ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj)
-      refine ⟨max a b, ?_⟩
-      simpa [Finset.sum_insert, hi] using
-        (ha.trans (exp_isBigO_exp_of_le (le_max_left a b))).add
-          (hb.trans (exp_isBigO_exp_of_le (le_max_right a b)))
-/-- Every actual value-span coordinate inherits an exponential cusp bound from the normally
-convergent component expansions. -/
-theorem scalarCoordinate_isBigO_exp (F : HolomorphicWeakVectorForm data k)
-    (j : Fin F.effectiveRank) :
-    ∃ C : ℝ, F.scalarCoordinate j =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  classical
-  let L := F.scalarCoordinateExtension j
-  let c : Fin d → ℂ := fun i ↦ L (data.cuspBasis.symm (Pi.single i 1))
-  have hsingle (i : Fin d) (x : ℂ) :
-      L (data.cuspBasis.symm (Pi.single i x)) = x * c i := by
-    rw [show Pi.single i x = x • Pi.single i (1 : ℂ) by
-      ext j
-      by_cases h : j = i <;> simp [h]]
-    simp only [map_smul, smul_eq_mul, c]
-  have hcoord (τ : ℍ) : F.scalarCoordinate j τ =
-      ∑ i, c i * data.cuspBasis (F τ) i := by
-    rw [F.scalarCoordinate_eq_extension]
-    change L (F τ) = _
-    calc
-      L (F τ) = L (data.cuspBasis.symm (data.cuspBasis (F τ))) := by simp
-      _ = L (data.cuspBasis.symm (∑ i, Pi.single i (data.cuspBasis (F τ) i))) := by
-        congr 2
-        ext i
-        simp
-      _ = ∑ i, c i * data.cuspBasis (F τ) i := by
-        simp only [map_sum, hsingle, mul_comm]
-  obtain ⟨C, hC⟩ := finset_sum_isBigO_exp Finset.univ
-    (fun i τ ↦ c i * data.cuspBasis (F τ) i) fun i _ ↦ by
-      obtain ⟨Ci, hi⟩ := F.cuspComponent_isBigO_exp i
-      exact ⟨Ci, hi.const_mul_left (c i)⟩
-  refine ⟨C, ?_⟩
-  convert hC using 1
-  funext τ
-  simpa using hcoord τ
+  let e := data.exponent i (data.lower i) - 1
+  refine ⟨-2 * Real.pi * e, F.cuspComponent_isBigO_exp_of_coeff_exponent_gt i e ?_⟩
+  intro n hn
+  have hlow : (data.lower i : ℝ) ≤ n := by exact_mod_cast F.lower_le_of_coeff_ne_zero hn
+  simp only [e, NormalizedCuspData.exponent]
+  linarith
 
 /-- If all actual component coefficients occur strictly above `C`, every value-span coordinate
 decays with the common sharp rate `-2πC`. -/
@@ -212,33 +114,35 @@ theorem scalarCoordinate_isBigO_exp_of_coeff_exponent_gt
     F.scalarCoordinate j =O[atImInfty]
       fun τ ↦ Real.exp ((-2 * Real.pi * C) * τ.im) := by
   classical
-  let L := F.scalarCoordinateExtension j
-  let c : Fin d → ℂ := fun i ↦ L (data.cuspBasis.symm (Pi.single i 1))
-  have hsingle (i : Fin d) (x : ℂ) :
-      L (data.cuspBasis.symm (Pi.single i x)) = x * c i := by
-    rw [show Pi.single i x = x • Pi.single i (1 : ℂ) by
-      ext j
-      by_cases h : j = i <;> simp [h]]
-    simp only [map_smul, smul_eq_mul, c]
-  have hcoord (τ : ℍ) : F.scalarCoordinate j τ =
-      ∑ i, c i * data.cuspBasis (F τ) i := by
+  let L := (F.scalarCoordinateExtension j).comp data.cuspBasis.symm.toLinearMap
+  let c : Fin d → ℂ := fun i ↦ L (fun t ↦ if i = t then 1 else 0)
+  have hcoord (τ : ℍ) :
+      F.scalarCoordinate j τ = ∑ i, c i * data.cuspBasis (F τ) i := by
     rw [F.scalarCoordinate_eq_extension]
-    change L (F τ) = _
-    calc
-      L (F τ) = L (data.cuspBasis.symm (data.cuspBasis (F τ))) := by simp
-      _ = L (data.cuspBasis.symm
-          (∑ i, Pi.single i (data.cuspBasis (F τ) i))) := by
-        congr 2
-        ext i
-        simp
-      _ = ∑ i, c i * data.cuspBasis (F τ) i := by
-        simp only [map_sum, hsingle, mul_comm]
+    have h := L.pi_apply_eq_sum_univ (data.cuspBasis (F τ))
+    simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply, smul_eq_mul, mul_comm, c] using h
   have hsum := Asymptotics.IsBigO.sum (s := Finset.univ)
     (A := fun i τ ↦ c i * data.cuspBasis (F τ) i) fun i _ ↦
       (F.cuspComponent_isBigO_exp_of_coeff_exponent_gt i C (hcoeff i)).const_mul_left (c i)
-  convert hsum using 1
-  funext τ
-  simpa using hcoord τ
+  exact hsum.congr_left fun τ ↦ by simpa only [Finset.sum_apply] using (hcoord τ).symm
+
+/-- Every actual value-span coordinate has an exponential cusp bound from the lower cutoffs of
+the normally convergent component expansions. -/
+theorem scalarCoordinate_isBigO_exp (F : HolomorphicWeakVectorForm data k)
+    (j : Fin F.effectiveRank) :
+    ∃ C : ℝ, F.scalarCoordinate j =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  let B := ∑ i, |data.exponent i (data.lower i)|
+  refine ⟨-2 * Real.pi * (-B - 1),
+    F.scalarCoordinate_isBigO_exp_of_coeff_exponent_gt (-B - 1) ?_ j⟩
+  intro i n hn
+  have hlow : (data.lower i : ℝ) ≤ n := by exact_mod_cast F.lower_le_of_coeff_ne_zero hn
+  have hB : |data.exponent i (data.lower i)| ≤ B :=
+    Finset.single_le_sum (fun t _ ↦ abs_nonneg (data.exponent t (data.lower t))) (Finset.mem_univ i)
+  have he : -B ≤ data.exponent i (data.lower i) := by
+    linarith [neg_abs_le (data.exponent i (data.lower i))]
+  simp only [NormalizedCuspData.exponent] at he ⊢
+  linarith
 
 /-- A holomorphic function with an exponential cusp bound has a normalized derivative with the
 same exponential rate.  This is the fixed-radius Cauchy estimate needed for the strict determinant
@@ -370,7 +274,7 @@ theorem exists_modularWronskian_isBigO_exp {s : ℕ} {f : Fin s → ℍ → ℂ}
   have hle (i : Fin s) : C i ≤ C₀ := (le_abs_self _).trans
     (Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i))
   exact ⟨_, modularWronskian_isBigO_exp hf
-    (fun i ↦ (hC i).trans (HolomorphicWeakVectorForm.exp_isBigO_exp_of_le (hle i))) k⟩
+    (fun i ↦ TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (hle i) (hC i)) k⟩
 
 /-- The modular Wronskian of the actual value-span coordinates has weight `s (k + s - 1)`, where
 `s` is the effective rank, and transforms by the determinant character. -/

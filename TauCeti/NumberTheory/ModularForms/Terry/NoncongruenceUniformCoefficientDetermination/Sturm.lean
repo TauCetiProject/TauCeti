@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.NoncongruenceUniformCoefficientDetermination.Analytic
 import TauCeti.NumberTheory.Modular.Abelianization
+import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 
 /-!
@@ -27,88 +28,44 @@ open TauCeti (modularWronskian)
 noncomputable section
 /-! ### Level-one Sturm bounds and the invariant Wronskian power -/
 
-/-- Contrapositive form of the native full-group Sturm theorem: the expansion order of a
-nonzero level-one modular form cannot lie strictly above its Sturm bound. -/
-theorem levelOne_qExpansion_order_not_above_sturm {k : ℤ}
-    (G : ModularForm ((⊤ : Subgroup SL(2, ℤ)).map
-      (Matrix.SpecialLinearGroup.mapGL ℝ)) k) (hG : G ≠ 0) :
-    ¬ (↑((k * (⊤ : Subgroup SL(2, ℤ)).index).toNat / 12) : ℕ∞) <
-      (qExpansion (((⊤ : Subgroup SL(2, ℤ)).map
-        (Matrix.SpecialLinearGroup.mapGL ℝ)).strictWidthInfty) G).order := by
-  intro horder
-  exact hG (ModularForm.sturm_bound_finiteIndex_SL2Z G horder)
-
-/-- Exponential decay faster than the `n`-th Fourier mode forces the corresponding level-one
-`q`-coefficient to vanish.  This is the quantitative bridge from the sharp analytic Wronskian
-estimate to the native power-series order used by the Sturm theorem. -/
-theorem levelOne_qExpansion_coeff_eq_zero_of_isBigO_exp {k : ℤ}
-    (G : ModularForm (⊤ : Subgroup SL(2, ℤ)) k) (R : ℝ)
-    (hdecay : (G : ℍ → ℂ) =O[atImInfty]
-      fun τ ↦ Real.exp (-2 * Real.pi * R * τ.im))
-    (n : ℕ) (hn : (n : ℝ) < R) : (qExpansion 1 G).coeff n = 0 := by
-  obtain ⟨C, _hCpos, hC⟩ := hdecay.exists_pos
-  rw [isBigOWith_iff, atImInfty, eventually_comap, eventually_atTop] at hC
-  obtain ⟨A, hA⟩ := hC
-  have hbound (t : ℝ) (ht : max A 1 ≤ t) :
-      ‖(qExpansion 1 G).coeff n‖ ≤ C * Real.exp (-2 * Real.pi * (R - n) * t) := by
-    have ht0 : 0 < t := zero_lt_one.trans_le ((le_max_right A 1).trans ht)
-    rw [ModularFormClass.qExpansion_coeff_eq_intervalIntegral (t := t) G zero_lt_one
-      (by simpa [MonoidHom.range_eq_map] using one_mem_strictPeriods_SL) n ht0]
-    simp only [one_div, inv_one, one_mul, ofReal_one]
-    refine (intervalIntegral.norm_integral_le_of_norm_le_const
-      (C := C * Real.exp (-2 * Real.pi * (R - n) * t)) fun u _ ↦ ?_).trans ?_
-    · rw [norm_mul]
-      grw [hA t (le_max_left A 1 |>.trans ht)
-          ⟨u + t * Complex.I, by simpa using ht0⟩ (by simp)]
-      simp only [norm_inv, norm_pow, Function.Periodic.norm_qParam, Complex.add_im,
-        Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_im, Complex.I_re,
-        zero_add, mul_one, zero_mul, add_zero, div_one,
-        Real.norm_of_nonneg (Real.exp_pos _).le]
-      rw [show (⟨u + t * Complex.I, by simpa using ht0⟩ : ℍ).im = t by simp,
-        ← Real.exp_natCast_mul]
-      apply le_of_eq
-      calc
-        (Real.exp (n * (-2 * Real.pi * t)))⁻¹ *
-              (C * Real.exp (-2 * Real.pi * R * t)) =
-            C * ((Real.exp (n * (-2 * Real.pi * t)))⁻¹ *
-              Real.exp (-2 * Real.pi * R * t)) := by ring
-        _ = C * (Real.exp (-(n * (-2 * Real.pi * t))) *
-              Real.exp (-2 * Real.pi * R * t)) := by rw [Real.exp_neg]
-        _ = C * Real.exp (-(n * (-2 * Real.pi * t)) +
-              (-2 * Real.pi * R * t)) := by rw [Real.exp_add]
-        _ = C * Real.exp (-2 * Real.pi * (R - n) * t) := by congr 2; ring
-    · norm_num
-  have hlim : Tendsto (fun t : ℝ ↦ C * Real.exp (-2 * Real.pi * (R - n) * t))
-      atTop (𝓝 0) := by
-    have hrate : 0 < 2 * Real.pi * (R - n) := mul_pos (mul_pos (by norm_num) Real.pi_pos)
-      (sub_pos.mpr hn)
-    have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-(2 * Real.pi * (R - n)) * t))
-        atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp
-        (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hrate))
-    convert (tendsto_const_nhds (x := C)).mul hexp using 1 <;> norm_num
-  have hnonneg : 0 ≤ ‖(qExpansion 1 G).coeff n‖ := norm_nonneg _
-  have hev : ∀ᶠ t in atTop,
-      ‖(qExpansion 1 G).coeff n‖ ≤ C * Real.exp (-2 * Real.pi * (R - n) * t) :=
-    eventually_ge_atTop (max A 1) |>.mono fun t ht ↦ hbound t ht
-  have hle : ‖(qExpansion 1 G).coeff n‖ ≤ 0 := ge_of_tendsto hlim hev
-  exact norm_eq_zero.mp (le_antisymm hle hnonneg)
-
-/-- Hence any integral cutoff strictly below the exponential decay order lies strictly below the
-native level-one `q`-expansion order. -/
-theorem levelOne_qExpansion_order_gt_of_isBigO_exp {k : ℤ}
+private theorem levelOne_qExpansion_order_gt_of_isBigO_exp {k : ℤ}
     (G : ModularForm (⊤ : Subgroup SL(2, ℤ)) k) (R : ℝ)
     (hdecay : (G : ℍ → ℂ) =O[atImInfty]
       fun τ ↦ Real.exp (-2 * Real.pi * R * τ.im))
     (N : ℕ) (hN : (N : ℝ) < R) :
     (N : ℕ∞) < (qExpansion 1 G).order := by
-  have hNs : (N : ℕ∞) < (N + 1 : ℕ) := by
-    exact_mod_cast Nat.lt_succ_self N
-  refine hNs.trans_le (PowerSeries.nat_le_order (qExpansion 1 G) (N + 1) fun n hn ↦ ?_)
-  apply levelOne_qExpansion_coeff_eq_zero_of_isBigO_exp G R hdecay n
-  have hnN : n ≤ N := Nat.lt_succ_iff.mp hn
-  have hnR : (n : ℝ) ≤ N := by exact_mod_cast hnN
-  exact hnR.trans_lt hN
+  have hperiod := SlashInvariantFormClass.periodic_comp_ofComplex (h := 1) G
+    (by simpa [MonoidHom.range_eq_map] using one_mem_strictPeriods_SL)
+  have hdecay' : (G : ℍ → ℂ) =O[atImInfty] fun τ ↦ Real.exp (-(2 * Real.pi * τ.im * R)) :=
+    hdecay.congr_right fun τ ↦ by
+      congr 1
+      ring
+  have horder := UpperHalfPlane.le_orderAtInfty_of_isBigO hdecay'
+  rw [UpperHalfPlane.orderAtInfty_eq_qExpansion_order one_pos hperiod
+    (ModularFormClass.holo G) (ModularFormClass.bdd_at_infty G), EReal.coe_one, div_one] at horder
+  have hlt := (EReal.coe_lt_coe hN).trans_le horder
+  rw [EReal.coe_natCast] at hlt
+  exact ENat.natCast_lt_toENNReal.mp (EReal.natCast_lt_ennrealToEReal.mp hlt)
+
+private theorem pow_isBigO_exp {f : ℍ → ℂ} {C : ℝ}
+    (h : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (m : ℕ) :
+    (f ^ m) =O[atImInfty] fun τ ↦ Real.exp ((m * C) * τ.im) :=
+  (h.pow m).congr_right fun τ ↦ by rw [← Real.exp_natCast_mul, mul_assoc]
+
+private theorem levelOne_sturmCutoff_lt_clearedRate {s m : ℕ} {k : ℤ} {C : ℝ}
+    (hs : 0 < s) (hw : 0 ≤ (s : ℤ) * (k + s - 1) + m)
+    (hC : ((k : ℝ) + s - 1) / 12 < C) :
+    (((12 * ((s : ℤ) * (k + s - 1)) + 12 * (m : ℤ)).toNat / 12 : ℕ) : ℝ) <
+      12 * (s : ℝ) * C + m := by
+  let w : ℤ := (s : ℤ) * (k + s - 1) + m
+  have hw' : 0 ≤ w := hw
+  rw [show 12 * ((s : ℤ) * (k + s - 1)) + 12 * (m : ℤ) = 12 * w by dsimp [w]; ring]
+  have hcutoff : (12 * w).toNat / 12 = w.toNat := by omega
+  rw [hcutoff, show (w.toNat : ℝ) = (w : ℝ) by exact_mod_cast Int.toNat_of_nonneg hw']
+  have h := mul_lt_mul_of_pos_left hC (show 0 < 12 * (s : ℝ) by positivity)
+  dsimp only [w]
+  push_cast
+  nlinarith
 
 namespace HolomorphicWeakVectorForm
 
@@ -142,12 +99,7 @@ theorem actual_modularWronskian_pow_twelve_isBigO
       fun τ ↦ Real.exp (C * τ.im) := by
   obtain ⟨C, hC⟩ := exists_modularWronskian_isBigO_exp
     F.scalarCoordinate_mdifferentiable F.scalarCoordinate_isBigO_exp k
-  refine ⟨12 * C, ?_⟩
-  convert hC.pow 12 using 1
-  funext τ
-  rw [← Real.exp_natCast_mul]
-  congr 1
-  ring
+  exact ⟨12 * C, pow_isBigO_exp hC 12⟩
 
 /-- If every actual coefficient exponent is strictly above `C`, the invariant twelfth Wronskian
 power has the sharp determinant decay rate `-24πsC`. -/
@@ -158,11 +110,9 @@ theorem actual_modularWronskian_pow_twelve_isBigO_of_coeff_exponent_gt
       fun τ ↦ Real.exp ((-24 * Real.pi * F.effectiveRank * C) * τ.im) := by
   have hW := modularWronskian_isBigO_exp F.scalarCoordinate_mdifferentiable
     (F.scalarCoordinate_isBigO_exp_of_coeff_exponent_gt C hcoeff) k
-  convert hW.pow 12 using 1
-  funext τ
-  rw [← Real.exp_natCast_mul]
-  congr 1
-  ring
+  exact (pow_isBigO_exp hW 12).congr_right fun τ ↦ by
+    congr 1
+    ring
 /-- Once the identity-cusp growth estimate has been derived from the normally convergent component
 expansions, invariance transports that one estimate to every full-group cusp. -/
 theorem actual_modularWronskian_pow_twelve_isWeakForm_of_isBigO
@@ -194,11 +144,9 @@ theorem discriminant_pow_isBigO_exp (m : ℕ) :
       fun τ ↦ Real.exp ((-2 * Real.pi) * τ.im) := by
     simpa [neg_mul] using CuspFormClass.exp_decay_atImInfty (h := 1)
       CuspForm.discriminant one_pos one_mem_strictPeriods_SL
-  convert hΔ.pow m using 1
-  funext τ
-  rw [← Real.exp_natCast_mul]
-  congr 1
-  ring
+  exact (pow_isBigO_exp hΔ m).congr_right fun τ ↦ by
+    congr 1
+    ring
 /-- Native pole clearing for the actual invariant Wronskian power. -/
 theorem exists_modularForm_mul_discriminant_pow_of_modularWronskian
     {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
@@ -277,41 +225,21 @@ theorem hasEffectiveBoundedCoefficient_of_modularWronskian_ne_zero
   have hGne : G ≠ 0 :=
     F.modularForm_mul_discriminant_pow_ne_zero_of_modularWronskian_ne_zero hW m G hG
   have hdecay := F.actual_clearedWronskian_isBigO_of_coeff_exponent_gt C hcoeff' m G hG
-  let K : ℤ := ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1))
-  have hKm : 0 ≤ K + m := by
+  have hweight : 0 ≤ (F.effectiveRank : ℤ) * (k + F.effectiveRank - 1) + m := by
     by_contra hneg
     have hwneg : 12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) + 12 * (m : ℤ) < 0 := by
-      change 12 * K + 12 * (m : ℤ) < 0
       omega
     exact hGne (ModularForm.isZero_of_neg_weight hwneg G)
   let N : ℕ :=
     ((12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) + 12 * (m : ℤ)).toNat / 12)
-  have hN_eq : N = (K + m).toNat := by
-    simp only [N, K]
-    rw [show 12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) + 12 * (m : ℤ) =
-      12 * (((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) + m) by ring]
-    omega
-  have hKR : (K + m : ℤ) < 12 * F.effectiveRank * C + m := by
-    dsimp only [K]
-    simp only [HolomorphicWeakVectorForm.effectiveCoefficientBound] at hC
-    have hmul := mul_lt_mul_of_pos_left hC
-      (show 0 < 12 * (F.effectiveRank : ℝ) by positivity)
-    change (((F.effectiveRank : ℤ) * (k + (F.effectiveRank : ℤ) - 1) +
-      (m : ℤ) : ℤ) : ℝ) < 12 * (F.effectiveRank : ℝ) * C + m
-    push_cast
-    nlinarith
-  have hNR : (N : ℝ) < 12 * F.effectiveRank * C + m := by
-    rw [hN_eq]
-    have hNatCast : ((K + m).toNat : ℝ) = (K + m : ℤ) := by
-      exact_mod_cast Int.toNat_of_nonneg hKm
-    rw [hNatCast]
-    exact hKR
+  have hNR : (N : ℝ) < 12 * F.effectiveRank * C + m :=
+    levelOne_sturmCutoff_lt_clearedRate hs hweight hC
   have horder := levelOne_qExpansion_order_gt_of_isBigO_exp G
     (12 * F.effectiveRank * C + m) hdecay N hNR
   have hwidth : ((⊤ : Subgroup SL(2, ℤ)).map
       (Matrix.SpecialLinearGroup.mapGL ℝ)).strictWidthInfty = 1 := by
     simpa [MonoidHom.range_eq_map] using Subgroup.strictWidthInfty_SL2Z
-  apply levelOne_qExpansion_order_not_above_sturm G hGne
+  refine hGne (ModularForm.sturm_bound_finiteIndex_SL2Z G ?_)
   rw [hwidth]
   simpa [N] using horder
 

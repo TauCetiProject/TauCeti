@@ -9,8 +9,10 @@ public import TauCeti.NumberTheory.ModularForms.SturmBound
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Uniform coefficient determination without a congruence kernel
@@ -30,26 +32,10 @@ open scoped BigOperators Manifold MatrixGroups
 namespace TauCetiRoadmap.ModularCovariantDifferentialEquations
 
 noncomputable section
-/-- A full-group representation without a chosen congruence kernel or finite quotient. -/
-structure FullGroupRepresentation (d : ℕ) where
-  /-- The actual linear action of an element of `SL₂(ℤ)`. -/
-  act : SL(2, ℤ) → (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)
-  act_one : act 1 = LinearEquiv.refl ℂ (Fin d → ℂ)
-  act_mul : ∀ γ δ, act (γ * δ) = (act δ).trans (act γ)
-namespace FullGroupRepresentation
-
-variable {d : ℕ} (ρ : FullGroupRepresentation d)
-@[simp]
-theorem act_one_apply (v : Fin d → ℂ) : ρ.act 1 v = v := by
-  rw [ρ.act_one]
-  rfl
-theorem act_mul_apply (γ δ : SL(2, ℤ)) (v : Fin d → ℂ) :
-    ρ.act (γ * δ) v = ρ.act γ (ρ.act δ v) := by
-  rw [ρ.act_mul]
-  rfl
-end FullGroupRepresentation
 /-- Diagonal cusp coordinates, normalized shifts, and component lower cutoffs. -/
-structure NormalizedCuspData (d : ℕ) extends FullGroupRepresentation d where
+structure NormalizedCuspData (d : ℕ) where
+  /-- The complex representation of the full modular group. -/
+  ρ : Representation ℂ SL(2, ℤ) (Fin d → ℂ)
   /-- The fixed invertible cusp basis. -/
   cuspBasis : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)
   /-- The normalized real shift of each component. -/
@@ -60,7 +46,7 @@ structure NormalizedCuspData (d : ℕ) extends FullGroupRepresentation d where
   lower : Fin d → ℤ
   /-- Translation is diagonal in the chosen basis with eigenvalue `exp (2π i rᵢ)`. -/
   translation_eigen : ∀ v i,
-    cuspBasis (act T v) i =
+    cuspBasis (ρ T v) i =
       Complex.exp (2 * Real.pi * Complex.I * shift i) * cuspBasis v i
 namespace NormalizedCuspData
 
@@ -158,7 +144,7 @@ structure HolomorphicWeakVectorForm {d : ℕ} (D : NormalizedCuspData d) (k : �
   /-- Full-group covariance in the fixed cusp basis. -/
   slash_covariant : ∀ γ i,
     (fun τ ↦ D.cuspBasis (toFun τ) i) ∣[k] γ =
-      fun τ ↦ D.cuspBasis (D.act γ (toFun τ)) i
+      fun τ ↦ D.cuspBasis (D.ρ γ (toFun τ)) i
   /-- Actual Laurent coefficients in the normalized shifted coordinates. -/
   coeff : Fin d → ℤ → ℂ
   /-- The finite-principal-part lower cutoff. -/
@@ -169,15 +155,24 @@ structure HolomorphicWeakVectorForm {d : ℕ} (D : NormalizedCuspData d) (k : �
       (fun n : ℤ ↦ coeff i n *
         Complex.exp (2 * Real.pi * Complex.I * D.exponent i n * (τ : ℂ)))
       (D.cuspBasis (toFun τ) i)
-  /-- Normal convergence on every closed horizontal half-strip above positive height. -/
-  normal_convergence : ∀ i (y₀ : ℝ), 0 < y₀ →
-    Summable fun n : ℤ ↦ ‖coeff i n‖ *
-      Real.exp (-2 * Real.pi * D.exponent i n * y₀)
 namespace HolomorphicWeakVectorForm
 
 variable {d : ℕ} {D : NormalizedCuspData d} {k : ℤ}
 instance : CoeFun (HolomorphicWeakVectorForm D k) fun _ ↦ ℍ → Fin d → ℂ :=
   ⟨HolomorphicWeakVectorForm.toFun⟩
+/-- Absolute summability at each positive height follows from pointwise cusp reconstruction. -/
+theorem normal_convergence (F : HolomorphicWeakVectorForm D k) (i : Fin d)
+    (y₀ : ℝ) (hy₀ : 0 < y₀) :
+    Summable fun n : ℤ ↦ ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * D.exponent i n * y₀) := by
+  let τ : ℍ := ⟨(y₀ : ℂ) * Complex.I, by simpa using hy₀⟩
+  have hτ : τ.im = y₀ := by simp [τ]
+  refine (F.hasSum_expansion i τ).summable.norm.congr fun n ↦ ?_
+  rw [norm_mul, mul_assoc (2 * Real.pi * Complex.I), Complex.norm_exp_two_pi_mul_I_mul]
+  congr 2
+  simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
+    UpperHalfPlane.coe_im, hτ]
+  ring
+
 /-- The zero weak vector-valued form, including its actual zero coefficient expansion. -/
 @[expose] def zero (D : NormalizedCuspData d) (k : ℤ) : HolomorphicWeakVectorForm D k where
   toFun := 0
@@ -186,16 +181,13 @@ instance : CoeFun (HolomorphicWeakVectorForm D k) fun _ ↦ ℍ → Fin d → �
   slash_covariant γ i := by
     rw [show (fun τ ↦ D.cuspBasis ((0 : ℍ → Fin d → ℂ) τ) i) = 0 by
       funext τ; simp]
-    rw [show (fun τ ↦ D.cuspBasis (D.act γ ((0 : ℍ → Fin d → ℂ) τ)) i) = 0 by
+    rw [show (fun τ ↦ D.cuspBasis (D.ρ γ ((0 : ℍ → Fin d → ℂ) τ)) i) = 0 by
       funext τ; simp]
     exact SlashAction.zero_slash k γ
   coeff := 0
   coeff_eq_zero_of_lt _ _ _ := rfl
   hasSum_expansion i τ := by
     simpa only [Pi.zero_apply, zero_mul, map_zero] using hasSum_zero
-  normal_convergence _ _ _ := by
-    simpa only [Pi.zero_apply, norm_zero, zero_mul] using
-      (summable_zero : Summable fun _ : ℤ ↦ (0 : ℝ))
 @[simp]
 theorem zero_apply (τ : ℍ) : zero D k τ = 0 := rfl
 @[simp]
@@ -218,17 +210,6 @@ theorem zero_coeff (i : Fin d) (n : ℤ) : (zero D k).coeff i n = 0 := rfl
   hasSum_expansion i τ := by
     convert (F.hasSum_expansion i τ).add (G.hasSum_expansion i τ) using 1 <;>
       simp only [Pi.add_apply, map_add, add_mul]
-  normal_convergence i y₀ hy₀ := by
-    refine ((F.normal_convergence i y₀ hy₀).add (G.normal_convergence i y₀ hy₀)).of_nonneg_of_le
-      (fun _ ↦ mul_nonneg (norm_nonneg _) (Real.exp_nonneg _)) ?_
-    intro n
-    calc
-      ‖F.coeff i n + G.coeff i n‖ * Real.exp (-2 * Real.pi * D.exponent i n * y₀) ≤
-          (‖F.coeff i n‖ + ‖G.coeff i n‖) *
-            Real.exp (-2 * Real.pi * D.exponent i n * y₀) :=
-        mul_le_mul_of_nonneg_right (norm_add_le _ _) (Real.exp_nonneg _)
-      _ = ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * D.exponent i n * y₀) +
-          ‖G.coeff i n‖ * Real.exp (-2 * Real.pi * D.exponent i n * y₀) := by ring
 /-- Additive inverse of an actual weak vector-valued form. -/
 @[expose] def neg (F : HolomorphicWeakVectorForm D k) : HolomorphicWeakVectorForm D k where
   toFun := -F.toFun
@@ -245,8 +226,6 @@ theorem zero_coeff (i : Fin d) (n : ℤ) : (zero D k).coeff i n = 0 := rfl
   hasSum_expansion i τ := by
     convert (F.hasSum_expansion i τ).neg using 1 <;>
       simp only [Pi.neg_apply, map_neg, neg_mul]
-  normal_convergence i y₀ hy₀ := by
-    simpa only [Pi.neg_apply, norm_neg] using F.normal_convergence i y₀ hy₀
 /-- Scalar multiplication of actual forms, including their coefficient expansions. -/
 @[expose] def smul (c : ℂ) (F : HolomorphicWeakVectorForm D k) : HolomorphicWeakVectorForm D k where
   toFun := c • F.toFun
@@ -263,9 +242,6 @@ theorem zero_coeff (i : Fin d) (n : ℤ) : (zero D k).coeff i n = 0 := rfl
   hasSum_expansion i τ := by
     convert (F.hasSum_expansion i τ).const_smul c using 1 <;>
       simp only [Pi.smul_apply, map_smul, smul_eq_mul, mul_assoc]
-  normal_convergence i y₀ hy₀ := by
-    simpa only [Pi.smul_apply, smul_eq_mul, norm_mul, mul_assoc] using
-      (F.normal_convergence i y₀ hy₀).const_smul ‖c‖
 /-- Subtraction of actual forms; this is the form to which coefficient determination is applied. -/
 @[expose] def sub (F G : HolomorphicWeakVectorForm D k) : HolomorphicWeakVectorForm D k :=
   add F (neg G)
@@ -317,13 +293,9 @@ uniqueness on one horizontal circle, rather than an extra field of the bundled f
 theorem coeff_eq_of_toFun_eq (F G : HolomorphicWeakVectorForm D k)
     (hfun : F.toFun = G.toFun) : F.coeff = G.coeff := by
   funext i n
-  let cF : ℤ → ℂ := F.horizontalFourierCoeff i
-  let cG : ℤ → ℂ := G.horizontalFourierCoeff i
-  let seriesF : AddCircle (1 : ℝ) → ℂ := fun x ↦ ∑' m : ℤ,
-    AddCircle.fourier (T := (1 : ℝ)) m x • cF m
-  let seriesG : AddCircle (1 : ℝ) → ℂ := fun x ↦ ∑' m : ℤ,
-    AddCircle.fourier (T := (1 : ℝ)) m x • cG m
-  have hseries : seriesF = seriesG := by
+  let series (H : HolomorphicWeakVectorForm D k) (x : AddCircle (1 : ℝ)) : ℂ :=
+    ∑' m : ℤ, AddCircle.fourier m x • H.horizontalFourierCoeff i m
+  have hseries : series F = series G := by
     funext x
     induction x using QuotientAddGroup.induction_on with
     | _ x =>
@@ -360,17 +332,13 @@ theorem coeff_eq_of_toFun_eq (F G : HolomorphicWeakVectorForm D k)
                   (2 * Real.pi * Complex.I * D.exponent i m * (x + Complex.I))) := by
               rw [Complex.exp_add]
               ring
-      simp only [seriesF, seriesG, cF, cG]
+      simp only [series]
       rw [(hsum F).tsum_eq, (hsum G).tsum_eq, hfun]
-  have hcF : AddCircle.fourierCoeff seriesF = cF := by
-    exact AddCircle.fourierCoeff_tsum_fourier_smul
-      (by simpa only [cF] using F.summable_norm_horizontalFourierCoeff i)
-  have hcG : AddCircle.fourierCoeff seriesG = cG := by
-    exact AddCircle.fourierCoeff_tsum_fourier_smul
-      (by simpa only [cG] using G.summable_norm_horizontalFourierCoeff i)
-  have hc : F.horizontalFourierCoeff i n = G.horizontalFourierCoeff i n := by
-    exact congrFun (hcF.symm.trans
-      ((congrArg (AddCircle.fourierCoeff (T := (1 : ℝ))) hseries).trans hcG)) n
+  have hcoeff (H : HolomorphicWeakVectorForm D k) :
+      AddCircle.fourierCoeff (series H) = H.horizontalFourierCoeff i :=
+    AddCircle.fourierCoeff_tsum_fourier_smul (H.summable_norm_horizontalFourierCoeff i)
+  have hc := congrFun ((hcoeff F).symm.trans
+    ((congrArg (AddCircle.fourierCoeff (T := (1 : ℝ))) hseries).trans (hcoeff G))) n
   simp only [horizontalFourierCoeff] at hc
   exact mul_right_cancel₀ (Complex.exp_ne_zero _) hc
 /-- Actual forms are determined as bundled objects by their actual coefficient arrays. -/
@@ -456,87 +424,40 @@ theorem exists_coeff_ne_zero_of_toFun_ne_zero (F : HolomorphicWeakVectorForm D k
   by_contra h
   push Not at h
   exact hF (F.toFun_eq_zero_of_coeff_eq_zero h)
-/-- The actual span of values of a vector-valued weak form. -/
-@[expose] def valueSpan (F : HolomorphicWeakVectorForm D k) : Submodule ℂ (Fin d → ℂ) :=
-  Submodule.span ℂ (Set.range F.toFun)
 /-- Actual pointwise covariance in vector form, extracted from the componentwise slash law. -/
 theorem act_value_eq_smul (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) (τ : ℍ) :
-    D.act γ (F τ) = denom γ τ ^ (-k) • F (γ • τ) := by
+    D.ρ γ (F τ) = denom γ τ ^ (-k) • F (γ • τ) := by
   apply D.cuspBasis.injective
   funext i
   have hi := congrFun (F.slash_covariant γ i) τ
   simpa only [ModularForm.SL_slash_apply, map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
     using hi.symm
-/-- Acting on an actual value of `F` produces a scalar multiple of another actual value.
-Consequently it lies in the actual value span; no ambient invariant inner product is used. -/
-theorem act_value_mem_valueSpan (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) (τ : ℍ) :
-    D.act γ (F τ) ∈ F.valueSpan := by
-  rw [F.act_value_eq_smul]
-  exact F.valueSpan.smul_mem _ (Submodule.subset_span (Set.mem_range_self (γ • τ)))
 /-- The span of actual values is stable under the given full-group representation. -/
 theorem act_mem_valueSpan (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ))
-    {v : Fin d → ℂ} (hv : v ∈ F.valueSpan) : D.act γ v ∈ F.valueSpan := by
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-      rcases hv with ⟨τ, rfl⟩
-      exact F.act_value_mem_valueSpan γ τ
-  | zero => simp
-  | add x y hx hy hx' hy' =>
-      simpa using F.valueSpan.add_mem hx' hy'
-  | smul c x hx hx' =>
-      simpa using F.valueSpan.smul_mem c hx'
-/-- The actual representation restricted to the stable span of values. -/
-@[expose] def restrictedAct (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) :
-    F.valueSpan ≃ₗ[ℂ] F.valueSpan where
-  toFun v := ⟨D.act γ v, F.act_mem_valueSpan γ v.property⟩
-  invFun v := ⟨D.act γ⁻¹ v, F.act_mem_valueSpan γ⁻¹ v.property⟩
-  left_inv v := by
-    apply Subtype.ext
-    change D.act γ⁻¹ (D.act γ (v : Fin d → ℂ)) = v
-    rw [← D.act_mul_apply, inv_mul_cancel, D.act_one_apply]
-  right_inv v := by
-    apply Subtype.ext
-    change D.act γ (D.act γ⁻¹ (v : Fin d → ℂ)) = v
-    rw [← D.act_mul_apply, mul_inv_cancel, D.act_one_apply]
-  map_add' x y := by
-    apply Subtype.ext
-    change D.act γ ((x : Fin d → ℂ) + y) = D.act γ x + D.act γ y
-    exact (D.act γ).map_add x y
-  map_smul' c x := by
-    apply Subtype.ext
-    change D.act γ (c • (x : Fin d → ℂ)) = c • D.act γ x
-    exact (D.act γ).map_smul c x
-@[simp]
-theorem restrictedAct_apply (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ))
-    (v : F.valueSpan) : F.restrictedAct γ v = ⟨D.act γ v, F.act_mem_valueSpan γ v.property⟩ :=
-  rfl
-@[simp]
-theorem restrictedAct_one (F : HolomorphicWeakVectorForm D k) :
-    F.restrictedAct 1 = LinearEquiv.refl ℂ F.valueSpan := by
-  apply LinearEquiv.ext
-  intro v
-  apply Subtype.ext
-  exact D.act_one_apply v
-theorem restrictedAct_mul (F : HolomorphicWeakVectorForm D k) (γ δ : SL(2, ℤ)) :
-    F.restrictedAct (γ * δ) = (F.restrictedAct δ).trans (F.restrictedAct γ) := by
-  apply LinearEquiv.ext
-  intro v
-  apply Subtype.ext
-  exact D.act_mul_apply γ δ v
-/-- The determinant character of the actual representation on the stable value span. -/
-def determinantCharacter (F : HolomorphicWeakVectorForm D k) : SL(2, ℤ) →* ℂˣ where
-  toFun γ := LinearEquiv.det (F.restrictedAct γ)
-  map_one' := by simp only [restrictedAct_one, LinearEquiv.det_refl]
-  map_mul' γ δ := by
-    rw [F.restrictedAct_mul γ δ, LinearEquiv.det_trans]
+    {v : Fin d → ℂ} (hv : v ∈ Submodule.span ℂ (Set.range F.toFun)) :
+    D.ρ γ v ∈ Submodule.span ℂ (Set.range F.toFun) := by
+  let U := Submodule.span ℂ (Set.range F.toFun)
+  have hstable : U ≤ U.comap (D.ρ γ) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨τ, rfl⟩
+    change D.ρ γ (F τ) ∈ U
+    rw [F.act_value_eq_smul]
+    exact U.smul_mem _ (Submodule.subset_span (Set.mem_range_self (γ • τ)))
+  exact hstable hv
+/-- The representation on the span of the actual values of the form. -/
+def valueRepresentation (F : HolomorphicWeakVectorForm D k) :
+    Representation ℂ SL(2, ℤ) (Submodule.span ℂ (Set.range F.toFun)) :=
+  D.ρ.subrepresentation _ fun γ _ hv ↦ F.act_mem_valueSpan γ hv
+/-- The determinant character of the representation on the value span. -/
+def determinantCharacter (F : HolomorphicWeakVectorForm D k) : SL(2, ℤ) →* ℂˣ :=
+  (LinearMap.det.comp F.valueRepresentation).toHomUnits
 /-- The effective rank `s`, namely the dimension of the actual value span. -/
 @[expose] def effectiveRank (F : HolomorphicWeakVectorForm D k) : ℕ :=
-  Module.finrank ℂ F.valueSpan
+  Module.finrank ℂ (Submodule.span ℂ (Set.range F.toFun))
 theorem effectiveRank_le (F : HolomorphicWeakVectorForm D k) : F.effectiveRank ≤ d := by
-  change Module.finrank ℂ F.valueSpan ≤ d
   calc
-    Module.finrank ℂ F.valueSpan ≤ Module.finrank ℂ (Fin d → ℂ) :=
-      Submodule.finrank_le F.valueSpan
+    Module.finrank ℂ (Submodule.span ℂ (Set.range F.toFun)) ≤ Module.finrank ℂ (Fin d → ℂ) :=
+      Submodule.finrank_le _
     _ = d := by rw [Module.finrank_pi, Fintype.card_fin]
 /-- Effective rank zero is exactly the zero actual function, including the separate zero-carrier
 case `d = 0`. -/
@@ -544,28 +465,26 @@ theorem effectiveRank_eq_zero_iff (F : HolomorphicWeakVectorForm D k) :
     F.effectiveRank = 0 ↔ F.toFun = 0 := by
   constructor
   · intro h
-    have hspan : F.valueSpan = ⊥ := Submodule.finrank_eq_zero.mp h
+    have hspan : Submodule.span ℂ (Set.range F.toFun) = ⊥ := Submodule.finrank_eq_zero.mp h
     funext τ
-    have hmem : F τ ∈ F.valueSpan := Submodule.subset_span (Set.mem_range_self τ)
+    have hmem : F τ ∈ Submodule.span ℂ (Set.range F.toFun) :=
+      Submodule.subset_span (Set.mem_range_self τ)
     rw [hspan, Submodule.mem_bot] at hmem
     exact hmem
   · intro h
     apply Submodule.finrank_eq_zero.mpr
-    simp [valueSpan, h]
+    simp [h]
 theorem effectiveRank_pos_of_toFun_ne_zero (F : HolomorphicWeakVectorForm D k)
     (hF : F.toFun ≠ 0) : 0 < F.effectiveRank := by
   exact Nat.pos_of_ne_zero fun h ↦ hF (F.effectiveRank_eq_zero_iff.mp h)
-/-- An actual value, regarded as a vector in the span generated by all actual values. -/
-def value (F : HolomorphicWeakVectorForm D k) (τ : ℍ) : F.valueSpan :=
-  ⟨F τ, Submodule.subset_span (Set.mem_range_self τ)⟩
 /-- A basis of the finite-dimensional actual value span. -/
 def valueBasis (F : HolomorphicWeakVectorForm D k) :
-    Module.Basis (Fin F.effectiveRank) ℂ F.valueSpan :=
-  Module.finBasis ℂ F.valueSpan
+    Module.Basis (Fin F.effectiveRank) ℂ (Submodule.span ℂ (Set.range F.toFun)) :=
+  Module.finBasis ℂ _
 /-- The independent scalar coordinate functions of `F` in a basis of its actual value span. -/
 @[expose] def scalarCoordinate (F : HolomorphicWeakVectorForm D k)
     (i : Fin F.effectiveRank) : ℍ → ℂ :=
-  fun τ ↦ (F.valueBasis.repr (F.value τ)) i
+  fun τ ↦ F.valueBasis.coord i ⟨F τ, Submodule.subset_span (Set.mem_range_self τ)⟩
 /-- A linear extension of a value-span coordinate to the ambient coordinate space.  Its choice is
 irrelevant on actual values, and it lets holomorphy be inherited from the component functions. -/
 def scalarCoordinateExtension (F : HolomorphicWeakVectorForm D k) (i : Fin F.effectiveRank) :
@@ -573,12 +492,14 @@ def scalarCoordinateExtension (F : HolomorphicWeakVectorForm D k) (i : Fin F.eff
   Classical.choose (F.valueBasis.coord i).exists_extend
 theorem scalarCoordinateExtension_comp_subtype (F : HolomorphicWeakVectorForm D k)
     (i : Fin F.effectiveRank) :
-    (F.scalarCoordinateExtension i).comp F.valueSpan.subtype = F.valueBasis.coord i :=
+    (F.scalarCoordinateExtension i).comp (Submodule.span ℂ (Set.range F.toFun)).subtype =
+      F.valueBasis.coord i :=
   Classical.choose_spec (F.valueBasis.coord i).exists_extend
 theorem scalarCoordinate_eq_extension (F : HolomorphicWeakVectorForm D k)
     (i : Fin F.effectiveRank) (τ : ℍ) :
     F.scalarCoordinate i τ = F.scalarCoordinateExtension i (F τ) := by
-  have h := DFunLike.congr_fun (F.scalarCoordinateExtension_comp_subtype i) (F.value τ)
+  have h := DFunLike.congr_fun (F.scalarCoordinateExtension_comp_subtype i)
+    ⟨F τ, Submodule.subset_span (Set.mem_range_self τ)⟩
   exact h.symm
 /-- Each scalar coordinate is holomorphic, derived from the actual componentwise holomorphy. -/
 theorem scalarCoordinate_mdifferentiable (F : HolomorphicWeakVectorForm D k)
@@ -597,25 +518,21 @@ theorem scalarCoordinate_mdifferentiable (F : HolomorphicWeakVectorForm D k)
 /-- Matrix of the actual restricted representation in the chosen value-span basis. -/
 def restrictedMatrix (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) :
     Matrix (Fin F.effectiveRank) (Fin F.effectiveRank) ℂ :=
-  LinearMap.toMatrix F.valueBasis F.valueBasis (F.restrictedAct γ)
-/-- Restricted action on an actual value, now as an equality in the value-span subtype. -/
-theorem restrictedAct_value (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) (τ : ℍ) :
-    F.restrictedAct γ (F.value τ) = denom γ τ ^ (-k) • F.value (γ • τ) := by
-  apply Subtype.ext
-  exact F.act_value_eq_smul γ τ
+  LinearMap.toMatrix F.valueBasis F.valueBasis (F.valueRepresentation γ)
 /-- The actual scalar coordinates transform by the restricted representation matrix. -/
 theorem restrictedMatrix_mulVec_scalarCoordinate (F : HolomorphicWeakVectorForm D k)
     (γ : SL(2, ℤ)) (τ : ℍ) :
     Matrix.mulVec (F.restrictedMatrix γ) (fun i ↦ F.scalarCoordinate i τ) =
       fun i ↦ denom γ τ ^ (-k) * F.scalarCoordinate i (γ • τ) := by
-  change Matrix.mulVec (F.restrictedMatrix γ) (F.valueBasis.repr (F.value τ)) =
-    fun i ↦ denom γ τ ^ (-k) * (F.valueBasis.repr (F.value (γ • τ))) i
-  rw [restrictedMatrix]
-  have h := LinearMap.toMatrix_mulVec_repr F.valueBasis F.valueBasis
-    (F.restrictedAct γ).toLinearMap (F.value τ)
-  rw [h]
-  change (fun i ↦ (F.valueBasis.repr (F.restrictedAct γ (F.value τ))) i) = _
-  rw [F.restrictedAct_value γ τ]
+  let v (z : ℍ) : Submodule.span ℂ (Set.range F.toFun) :=
+    ⟨F z, Submodule.subset_span (Set.mem_range_self z)⟩
+  change Matrix.mulVec (F.restrictedMatrix γ) (F.valueBasis.repr (v τ)) =
+    fun i ↦ denom γ τ ^ (-k) * (F.valueBasis.repr (v (γ • τ))) i
+  rw [restrictedMatrix, LinearMap.toMatrix_mulVec_repr]
+  have hvalue : F.valueRepresentation γ (v τ) = denom γ τ ^ (-k) • v (γ • τ) :=
+    Subtype.ext (F.act_value_eq_smul γ τ)
+  change (fun i ↦ (F.valueBasis.repr (F.valueRepresentation γ (v τ))) i) = _
+  rw [hvalue]
   ext i
   simp only [map_smul, _root_.smul_apply, smul_eq_mul, valueBasis]
 /-- Componentwise slash covariance of the independent scalar coordinates. -/
@@ -631,54 +548,32 @@ theorem scalarCoordinate_slash (F : HolomorphicWeakVectorForm D k) (γ : SL(2, �
 theorem restrictedMatrix_det (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) :
     (F.restrictedMatrix γ).det = (F.determinantCharacter γ : ℂ) := by
   simp only [restrictedMatrix, LinearMap.det_toMatrix, determinantCharacter,
-    MonoidHom.coe_mk, OneHom.coe_mk, LinearEquiv.coe_det]
+    MonoidHom.coe_toHomUnits, MonoidHom.comp_apply]
 /-- The actual vector value is reconstructed from its scalar coordinate family. -/
 theorem sum_scalarCoordinate_smul_valueBasis (F : HolomorphicWeakVectorForm D k) (τ : ℍ) :
-    ∑ i, F.scalarCoordinate i τ • F.valueBasis i = F.value τ := by
-  exact F.valueBasis.sum_repr (F.value τ)
-/-- The scalar coordinate functions are linearly independent.  This follows because actual values
-span `valueSpan`; it does not assume that some fixed evaluation matrix is invertible. -/
+    ∑ i, F.scalarCoordinate i τ • F.valueBasis i =
+      ⟨F τ, Submodule.subset_span (Set.mem_range_self τ)⟩ :=
+  F.valueBasis.sum_repr _
+
+/-- The scalar coordinate functions are linearly independent because the actual values
+generate their ambient span. -/
 theorem scalarCoordinate_linearIndependent (F : HolomorphicWeakVectorForm D k) :
     LinearIndependent ℂ F.scalarCoordinate := by
   classical
   refine Fintype.linearIndependent_iff.mpr ?_
   intro g hg j
-  let ell : F.valueSpan →ₗ[ℂ] ℂ := ∑ i, g i • F.valueBasis.coord i
-  have hpoint (τ : ℍ) : ∑ i, g i * F.scalarCoordinate i τ = 0 := by
-    have hτ := congrFun hg τ
-    simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using hτ
-  have hell_value (τ : ℍ) : ell (F.value τ) = 0 := by
-    simpa only [ell, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      Module.Basis.coord_apply, scalarCoordinate] using hpoint τ
-  have hell (v : Fin d → ℂ) (hv : v ∈ F.valueSpan) : ell ⟨v, hv⟩ = 0 := by
-    induction hv using Submodule.span_induction with
-    | mem v hv =>
-        rcases hv with ⟨τ, rfl⟩
-        simpa only [value] using hell_value τ
-    | zero =>
-        have hz : (⟨0, F.valueSpan.zero_mem⟩ : F.valueSpan) = 0 := rfl
-        rw [hz, map_zero]
-    | add x y hx hy hx' hy' =>
-        have hxy : (⟨x + y, F.valueSpan.add_mem hx hy⟩ : F.valueSpan) =
-            (⟨x, hx⟩ : F.valueSpan) + ⟨y, hy⟩ := rfl
-        rw [hxy, map_add, hx', hy', add_zero]
-    | smul c x hx hx' =>
-        have hcx : (⟨c • x, F.valueSpan.smul_mem c hx⟩ : F.valueSpan) =
-            c • (⟨x, hx⟩ : F.valueSpan) := rfl
-        rw [hcx, map_smul, hx', smul_zero]
-  have hj := hell (F.valueBasis j) (F.valueBasis j).property
-  have hj' : (∑ x, if j = x then g x else 0) = 0 := by
-    simpa only [ell, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      Module.Basis.coord_apply, F.valueBasis.repr_self_apply, mul_ite, mul_one, mul_zero]
-      using hj
-  have hsum : (∑ x, if j = x then g x else 0) = g j := by
-    classical
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro b _ hbj
-      simp [Ne.symm hbj]
-    · simp
-  rwa [hsum] at hj'
+  let U := Submodule.span ℂ (Set.range F.toFun)
+  let v (τ : ℍ) : U := ⟨F τ, Submodule.subset_span (Set.mem_range_self τ)⟩
+  let ell : U →ₗ[ℂ] ℂ := ∑ i, g i • F.valueBasis.coord i
+  have hspan : Submodule.span ℂ (Set.range v) = ⊤ :=
+    (U.span_range_subtype_eq_top_iff fun τ ↦ (v τ).property).mpr rfl
+  have hell0 : ell = 0 := by
+    apply LinearMap.ext_on_range hspan
+    intro τ
+    simpa only [ell, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, v,
+      scalarCoordinate, Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, LinearMap.zero_apply]
+      using congrFun hg τ
+  exact Fintype.linearIndependent_iff.mp F.valueBasis.linearIndependent_coord g hell0 j
 /-- The real first-coefficient threshold strengthened by the actual effective rank. -/
 @[expose] def effectiveCoefficientBound (F : HolomorphicWeakVectorForm D k) : ℝ :=
   ((k : ℝ) + F.effectiveRank - 1) / 12
