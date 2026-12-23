@@ -60,6 +60,9 @@ makes a place from the remaining data.
 * `TauCeti.HermitianPlace.IsFinitePlace.integral_indicator_mul_ψ`: the indicator function of `O` is
   its own transform.
 * `TauCeti.HermitianPlace.isFinitePlace_ofIntegers`: `ofIntegers` is a finite place.
+* `TauCeti.HermitianPlace.exists_isFinitePlace`: under the same conditions on `O`, `τ`, `δ`, the
+  character and the units of `A`, there is a finite place with these data, without a given measure
+  on the skew elements.
 
 ## References
 
@@ -307,6 +310,34 @@ theorem isFinitePlace_ofIntegers
   plancherelConst_eq_one := ofIntegers_plancherelConst ..
 
 end OfIntegers
+
+section Exists
+
+variable [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
+  [(volume : Measure A).IsAddHaarMeasure]
+
+/-- **A finite place from its integers.** Let `O` be a compact open subring of volume one that is
+stable under the involution, is a valuation pair in `A` and is self-dual for the character `ψ`.
+Suppose that `O` contains an element `τ` of trace one, a skew unit `δ` and its inverse, a
+topologically nilpotent unit of `A`, an element of norm `-1` and a skew square root of `-1`, and
+that `A` satisfies the two conditions of a place on its units. Then some place with this character,
+this `τ` and this `δ` is a finite place with integers `O`. -/
+theorem exists_isFinitePlace {O : Subring A} (hO : IsOpen (O : Set A))
+    (hOc : IsCompact (O : Set A)) (hvol : volume (O : Set A) = 1) (hstar : ∀ a ∈ O, star a ∈ O)
+    (hOv : O.IsValuationPair) {τ : A} (hτ : τ + star τ = 1) (hτO : τ ∈ O) {δ : Aˣ}
+    (hδ : star (δ : A) = -δ) (hδO : (δ : A) ∈ O) (hδO' : (↑δ⁻¹ : A) ∈ O)
+    {ψ : AddChar A Circle} (hψ : ∀ a, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O)
+    (hunit : ∀ᵐ x ∂(volume : Measure A), IsUnit x)
+    (hint : ∃ g : A → ℝ, LocallyIntegrable g ∧ ∀ u : Aˣ, (distribHaarChar A u)⁻¹ ≤ ‖g u‖₊ ^ 2)
+    (hϖ : ∃ ϖ : Aˣ, (ϖ : A) ∈ O ∧ IsTopologicallyNilpotent (ϖ : A))
+    (hc : ∃ c ∈ O, star c * c = -1) (hi : ∃ i ∈ O, star i = -i ∧ i * i = -1) :
+    ∃ P : HermitianPlace A, P.IsFinitePlace O ∧ P.ψ = ψ ∧ P.τ = τ ∧ P.δ = δ := by
+  obtain ⟨ν, _, hν⟩ := exists_isAddHaarMeasure_map_prod_eq_volume hτ hδ
+  exact ⟨ofIntegers O hO hOc hvol hstar hOv τ hτ δ hδ ν hν ψ hψ hunit hint,
+    isFinitePlace_ofIntegers O hO hOc hvol hstar hOv τ hτ δ hδ ν hν ψ hψ hunit hint hϖ hc hi hτO
+      hδO hδO', ofIntegers_ψ .., ofIntegers_τ .., ofIntegers_δ ..⟩
+
+end Exists
 
 end HermitianPlace
 

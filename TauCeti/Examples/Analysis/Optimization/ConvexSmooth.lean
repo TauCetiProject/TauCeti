@@ -74,10 +74,7 @@ example {c : ℝ} :
     let f : E → ℝ := fun z ↦ -1 / 2 * ‖z‖ ^ 2 + c
     LipschitzSmoothWith ℝ 1 f ∧
       ∀ x y, x ≠ y → ¬ ‖∇ f x - ∇ f y‖ ^ 2 ≤ 1 * ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
-  refine ⟨.of_lipschitzWith_gradient
-    (fun x ↦ (hasGradientAt_mul_norm_sq_add (-1) c x).differentiableAt) ?_, fun x y hxy ↦ ?_⟩
-  · rw [funext (gradient_mul_norm_sq_add (-1) c), funext (neg_one_smul ℝ (M := E))]
-    exact isometry_neg.lipschitzWith
+  refine ⟨by simpa using lipschitzSmoothWith_mul_norm_sq_add (E := E) (-1) c, fun x y hxy ↦ ?_⟩
   · have hd : 0 < ‖x - y‖ ^ 2 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy)) 2
     simp only [gradient_mul_norm_sq_add, ← smul_sub, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
       real_inner_smul_left, real_inner_self_eq_norm_sq]

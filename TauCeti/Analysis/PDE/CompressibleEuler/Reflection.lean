@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.EquationOfState
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.TimeSlice
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
 
 /-!
 # Extending the acoustical field below an initial slice
@@ -68,9 +68,8 @@ theorem EquationOfState.exists_open_acoustical_extension
   refine ⟨Ω, hsub, ho, heq, hr, hr.acousticalForm (innerₗ V), fun p hp ↦ ?_⟩
   have h := hpos p hp
   refine ⟨h, isTimelike_acousticalForm_mk_one_velocity_iff.mpr h.ne',
-    isLorentzian_acousticalForm_iff.mpr ⟨h.ne', isSymm_innerₗ, posDef_toQuadraticMap_innerₗ⟩, ?_⟩
-  rw [isTimelike_iff, dualForm_apply]
-  refine lt_of_eq_of_lt (acousticalForm_toDual_symm_fst nondegenerate_inner h.ne') ?_
-  exact neg_neg_of_pos (inv_pos.mpr (pow_pos h 2))
+    isLorentzian_acousticalForm_innerₗ h.ne' _, ?_⟩
+  rw [← ContinuousLinearMap.coe_fst]
+  exact (isTimelike_dualForm_acousticalForm_fst_and_pos h.ne' _).1
 
 end TauCeti.CompressibleEuler

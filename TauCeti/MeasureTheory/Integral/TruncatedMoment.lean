@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 
 /-!
 # Truncated moments
@@ -72,19 +72,9 @@ the level `K` tends to zero as `K → ∞`. -/
 theorem Integrable.tendsto_integral_max_abs_sub {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {g : α → ℝ} (hg : Integrable g μ) :
     Tendsto (fun K : ℝ ↦ ∫ x, max (|g x| - K) 0 ∂μ) atTop (𝓝 0) := by
-  -- For `K ≥ 0` this is the real form of the Lebesgue excess of `|g|` over the level `K`.
-  have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    ((TauCeti.tendsto_lintegral_tsub_atTop hg.abs.lintegral_lt_top.ne).comp
-      Real.tendsto_toNNReal_atTop)
-  rw [ENNReal.toReal_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with K hK
-  rw [integral_eq_lintegral_of_nonneg_ae (f := fun x ↦ max (|g x| - K) 0)
-    (.of_forall fun _ ↦ le_max_right _ _)
-    ((hg.abs.aestronglyMeasurable.sub aestronglyMeasurable_const).sup aestronglyMeasurable_const)]
-  refine congrArg ENNReal.toReal (lintegral_congr fun x ↦ ?_)
-  rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le, ENNReal.ofReal_sub _ hK,
-    ENNReal.ofNNReal_toNNReal]
+  simpa only [ENNReal.toReal_one, Real.rpow_one, Real.norm_eq_abs] using
+    (memLp_one_iff_integrable.2 hg).tendsto_integral_max_norm_sub_rpow one_ne_zero
+      ENNReal.one_ne_top
 
 /-- **Integral over a set, bounded by the excess over a level.** If `φ` carries a finite measure
 `P` to `ν` and `g` is `ν`-integrable, then the integral of `|g ∘ φ|` over a set `B` is at most
