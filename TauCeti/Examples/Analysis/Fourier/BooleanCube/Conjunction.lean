@@ -56,14 +56,9 @@ lemma conjunction_def (x : Fin 2 → ZMod 2) : conjunction x = if x = 1 then -1 
 /-- The conjunction is the sign function of the subcube `{(1, 1)}`. -/
 theorem conjunction_eq_subcubeSign : conjunction = subcubeSign univ 1 := by
   ext x
-  have hx : x = 1 ↔ ∀ i ∈ (univ : Finset (Fin 2)), x i = (1 : Fin 2 → ZMod 2) i := by
-    simp [funext_iff]
-  rw [conjunction_def, subcubeSign_def]
-  split_ifs with h₁ h₂ h₂
-  · rfl
-  · exact absurd (hx.1 h₁) h₂
-  · exact absurd (hx.2 h₂) h₁
-  · rfl
+  rw [conjunction_def, subcubeSign_apply]
+  congr! 1
+  simp [funext_iff]
 
 lemma conjunction_eq_one_or_eq_neg_one (x : Fin 2 → ZMod 2) :
     conjunction x = 1 ∨ conjunction x = -1 := by

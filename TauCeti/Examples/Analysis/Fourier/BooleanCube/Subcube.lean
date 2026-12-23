@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
 import TauCeti.Data.ZMod.Two
@@ -40,6 +41,7 @@ public section
 
 open Finset Real
 open scoped BigOperators
+open SymbolicDynamics.FullShift (cylinder mem_cylinder)
 
 namespace TauCeti.Examples.BooleanCube
 
@@ -47,27 +49,32 @@ variable {ι : Type*}
 
 /-! ### The indicator and the sign function of a subcube -/
 
-/-- The indicator of the subcube of the points `x` with `x i = u i` for every `i ∈ T`. -/
-noncomputable def subcubeIndicator (T : Finset ι) (u x : ι → ZMod 2) : ℝ :=
-  if ∀ i ∈ T, x i = u i then 1 else 0
+/-- The indicator of the subcube of the points `x` with `x i = u i` for every `i ∈ T`, which is
+the cylinder of `u` over `T`. -/
+noncomputable def subcubeIndicator (T : Finset ι) (u : ι → ZMod 2) : (ι → ZMod 2) → ℝ :=
+  (cylinder T u).indicator 1
 
-lemma subcubeIndicator_def (T : Finset ι) (u x : ι → ZMod 2) :
-    subcubeIndicator T u x = if ∀ i ∈ T, x i = u i then 1 else 0 := (rfl)
+lemma subcubeIndicator_def (T : Finset ι) (u : ι → ZMod 2) :
+    subcubeIndicator T u = (cylinder T u).indicator 1 := (rfl)
+
+lemma subcubeIndicator_apply (T : Finset ι) (u x : ι → ZMod 2) :
+    subcubeIndicator T u x = if ∀ i ∈ T, x i = u i then 1 else 0 := by
+  classical
+  simp only [subcubeIndicator_def, Set.indicator_apply, mem_cylinder, Pi.one_apply]
 
 @[simp] lemma subcubeIndicator_eq_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeIndicator T u x = 1 ↔ ∀ i ∈ T, x i = u i := by
-  rw [subcubeIndicator_def]
+  rw [subcubeIndicator_apply]
   exact one_ne_zero.ite_eq_left_iff
 
 @[simp] lemma subcubeIndicator_eq_zero_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeIndicator T u x = 0 ↔ ¬∀ i ∈ T, x i = u i := by
-  rw [subcubeIndicator_def]
+  rw [subcubeIndicator_apply]
   exact one_ne_zero.ite_eq_right_iff
 
 lemma subcubeIndicator_eq_zero_or_eq_one (T : Finset ι) (u x : ι → ZMod 2) :
-    subcubeIndicator T u x = 0 ∨ subcubeIndicator T u x = 1 := by
-  rw [subcubeIndicator_def]
-  split_ifs <;> simp
+    subcubeIndicator T u x = 0 ∨ subcubeIndicator T u x = 1 :=
+  Set.indicator_eq_zero_or_self (cylinder T u) 1 x
 
 lemma subcubeIndicator_nonneg (T : Finset ι) (u x : ι → ZMod 2) : 0 ≤ subcubeIndicator T u x := by
   rcases subcubeIndicator_eq_zero_or_eq_one T u x with h | h <;> simp [h]
@@ -83,26 +90,31 @@ lemma abs_subcubeIndicator_le_one (T : Finset ι) (u x : ι → ZMod 2) :
   rcases subcubeIndicator_eq_zero_or_eq_one T u x with h | h <;> simp [h]
 
 /-- The sign function of the subcube of the points `x` with `x i = u i` for every `i ∈ T`: it is
-`-1` on the subcube and `1` elsewhere. -/
-noncomputable def subcubeSign (T : Finset ι) (u x : ι → ZMod 2) : ℝ :=
-  if ∀ i ∈ T, x i = u i then -1 else 1
+`-1` on the subcube and `1` elsewhere, that is, the multiplicative indicator of the subcube with
+value `-1`. -/
+noncomputable def subcubeSign (T : Finset ι) (u : ι → ZMod 2) : (ι → ZMod 2) → ℝ :=
+  (cylinder T u).mulIndicator fun _ ↦ -1
 
-lemma subcubeSign_def (T : Finset ι) (u x : ι → ZMod 2) :
-    subcubeSign T u x = if ∀ i ∈ T, x i = u i then -1 else 1 := (rfl)
+lemma subcubeSign_def (T : Finset ι) (u : ι → ZMod 2) :
+    subcubeSign T u = (cylinder T u).mulIndicator fun _ ↦ -1 := (rfl)
+
+lemma subcubeSign_apply (T : Finset ι) (u x : ι → ZMod 2) :
+    subcubeSign T u x = if ∀ i ∈ T, x i = u i then -1 else 1 := by
+  classical
+  simp only [subcubeSign_def, Set.mulIndicator_apply, mem_cylinder]
 
 lemma subcubeSign_eq_one_or_eq_neg_one (T : Finset ι) (u x : ι → ZMod 2) :
-    subcubeSign T u x = 1 ∨ subcubeSign T u x = -1 := by
-  unfold subcubeSign
-  split_ifs <;> simp
+    subcubeSign T u x = 1 ∨ subcubeSign T u x = -1 :=
+  Set.mulIndicator_eq_one_or_self (cylinder T u) (fun _ ↦ -1) x
 
 @[simp] lemma subcubeSign_eq_neg_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeSign T u x = -1 ↔ ∀ i ∈ T, x i = u i := by
-  rw [subcubeSign_def]
+  rw [subcubeSign_apply]
   exact (by norm_num : (-1 : ℝ) ≠ 1).ite_eq_left_iff
 
 @[simp] lemma subcubeSign_eq_one_iff {T : Finset ι} {u x : ι → ZMod 2} :
     subcubeSign T u x = 1 ↔ ¬∀ i ∈ T, x i = u i := by
-  rw [subcubeSign_def]
+  rw [subcubeSign_apply]
   exact (by norm_num : (-1 : ℝ) ≠ 1).ite_eq_right_iff
 
 /-- Two points have the same sign exactly when both or neither lie in the subcube. -/
@@ -116,7 +128,7 @@ lemma subcubeSign_eq_one_or_eq_neg_one (T : Finset ι) (u x : ι → ZMod 2) :
 theorem subcubeSign_eq_one_sub (T : Finset ι) (u : ι → ZMod 2) :
     subcubeSign T u = (fun _ ↦ 1) - (2 : ℝ) • subcubeIndicator T u := by
   ext x
-  simp only [subcubeSign, subcubeIndicator, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [subcubeSign_apply, subcubeIndicator_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> norm_num
 
 /-- The Walsh expansion of the indicator of a subcube of codimension `k = #T`: it is
@@ -132,7 +144,7 @@ theorem subcubeIndicator_eq_sum_walsh_smul (T : Finset ι) (u x : ι → ZMod 2)
       rcases ZMod.eq_zero_or_eq_one (u i) with hu | hu <;>
       norm_num [h, hu, ZMod.val_one]
   have hprod : subcubeIndicator T u x = ∏ i ∈ T, if x i = u i then 1 else 0 := by
-    rw [prod_boole, subcubeIndicator]
+    rw [prod_boole, subcubeIndicator_apply]
   rw [hprod, prod_congr rfl fun i _ ↦ hfac i, prod_mul_distrib, prod_const, inv_pow, prod_one_add,
     mul_sum]
   refine sum_congr rfl fun S _ ↦ ?_
@@ -231,10 +243,8 @@ coordinate of `T` and `0` at every other coordinate. -/
       have hxi : (x + Pi.single i 1 : ι → ZMod 2) i = x i + 1 := by simp
       simp only [mem_filter, mem_univ, true_and, ne_eq, subcubeSign_eq_subcubeSign_iff,
         subcubeSign_eq_neg_one_iff, hsplit]
-      rw [hrest, hxi]
-      rcases ZMod.eq_zero_or_eq_one (x i) with h | h <;>
-        rcases ZMod.eq_zero_or_eq_one (u i) with hu | hu <;>
-        simp [h, hu, show (1 : ZMod 2) + 1 = 0 by decide]
+      rw [hrest, hxi, ZMod.add_one_eq_iff_ne]
+      tauto
     rw [hset, dens_subcubeSign_eq_neg_one, card_erase_of_mem hi,
       ← pow_sub_one_mul (card_ne_zero.2 ⟨i, hi⟩) (2 : ℝ)]
     field_simp

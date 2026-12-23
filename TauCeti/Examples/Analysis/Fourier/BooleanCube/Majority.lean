@@ -124,11 +124,7 @@ coefficient are the singleton and the whole set. -/
 
 /-- The total influence of majority is `3/2`, the sum of the three influences `1/2`. -/
 @[simp] theorem totalInfluence_majority : totalInfluence majority = 3 / 2 := by
-  rw [totalInfluence_eq_sum_card_mul_sq]
-  simp_rw [walshCoeff_majority]
-  rw [← powerset_univ, sum_powerset_apply_card
-    (fun k ↦ (k : ℝ) * (if k = 1 then 1 / 2 else if k = 3 then -1 / 2 else 0) ^ 2)]
-  norm_num [sum_range_succ]
+  norm_num [totalInfluence_def, influence_majority]
 
 /-- The noise stability of majority is `(3/4) ρ + (1/4) ρ³`. -/
 @[simp] theorem noiseStability_majority (ρ : ℝ) :
