@@ -104,6 +104,19 @@ theorem homogeneousComponent_two_mul_cauchyKernel (n : ℕ) :
         (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) :=
   homogeneousComponent_two_mul_twoAlphabetSum _ n
 
+/-- **The Cauchy kernel has no homogeneous component of odd degree.** -/
+@[simp]
+theorem homogeneousComponent_cauchyKernel_of_odd {k : ℕ} (hk : Odd k) :
+    MvPowerSeries.homogeneousComponent k (cauchyKernel R) = 0 :=
+  homogeneousComponent_twoAlphabetSum_of_odd _ hk
+
+/-- **The Cauchy kernel is balanced**: a monomial `x^s y^t` of different degrees in `x` and in
+`y` has coefficient `0` in `K`. -/
+@[simp]
+theorem coeff_sumElim_cauchyKernel_of_degree_ne {s t : ℕ →₀ ℕ} (h : s.degree ≠ t.degree) :
+    MvPowerSeries.coeff (s.sumElim t) (cauchyKernel R) = 0 :=
+  coeff_sumElim_twoAlphabetSum_of_degree_ne _ h
+
 /-- **The homogeneous component of degree `2n` of the dual Cauchy kernel is `κ(C′ₙ)`.** -/
 @[simp]
 theorem homogeneousComponent_two_mul_dualCauchyKernel (n : ℕ) :
@@ -112,6 +125,19 @@ theorem homogeneousComponent_two_mul_dualCauchyKernel (n : ℕ) :
         (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
         (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableDualCauchy R n)) :=
   homogeneousComponent_two_mul_twoAlphabetSum _ n
+
+/-- **The dual Cauchy kernel has no homogeneous component of odd degree.** -/
+@[simp]
+theorem homogeneousComponent_dualCauchyKernel_of_odd {k : ℕ} (hk : Odd k) :
+    MvPowerSeries.homogeneousComponent k (dualCauchyKernel R) = 0 :=
+  homogeneousComponent_twoAlphabetSum_of_odd _ hk
+
+/-- **The dual Cauchy kernel is balanced**: a monomial `x^s y^t` of different degrees in `x` and in
+`y` has coefficient `0` in `K′`. -/
+@[simp]
+theorem coeff_sumElim_dualCauchyKernel_of_degree_ne {s t : ℕ →₀ ℕ} (h : s.degree ≠ t.degree) :
+    MvPowerSeries.coeff (s.sumElim t) (dualCauchyKernel R) = 0 :=
+  coeff_sumElim_twoAlphabetSum_of_degree_ne _ h
 
 open scoped MvPowerSeries.WithPiTopology in
 /-- **The Cauchy kernel is `∑ₙ κ(Cₙ)`**, with coefficientwise convergence for every topology on the
@@ -197,9 +223,9 @@ theorem eq_cauchyKernel_iff {f : MvPowerSeries (ℕ ⊕ ℕ) R} :
         ((∏ p : Fin d × Fin e, (1 - X (Sum.inl p.1) * X (Sum.inr p.2)) :
           MvPolynomial (Fin d ⊕ Fin e) R) : MvPowerSeries (Fin d ⊕ Fin e) R) = 1 := by
   refine ⟨fun h d e => h ▸ killCompl_cauchyKernel_mul_prod_one_sub R d e, fun h =>
-    MvPowerSeries.ext_killCompl_sumMap_finValEmbedding fun d e => ?_⟩
-  exact (IsUnit.of_mul_eq_one_right _ (h d e)).mul_right_cancel
-    ((h d e).trans (killCompl_cauchyKernel_mul_prod_one_sub R d e).symm)
+    MvPowerSeries.ext_killCompl_sumMap_finValEmbedding fun d => ?_⟩
+  exact left_inv_eq_right_inv (h d d)
+    ((mul_comm _ _).trans (killCompl_cauchyKernel_mul_prod_one_sub R d d))
 
 /-- **The product formula determines the dual Cauchy kernel**: a power series in two infinite
 alphabets is the dual Cauchy kernel exactly when, in all pairs of finite alphabets `x₀, …, x_(d-1)`
@@ -210,7 +236,7 @@ theorem eq_dualCauchyKernel_iff {f : MvPowerSeries (ℕ ⊕ ℕ) R} :
         ((∏ p : Fin d × Fin e, (1 + X (Sum.inl p.1) * X (Sum.inr p.2)) :
           MvPolynomial (Fin d ⊕ Fin e) R) : MvPowerSeries (Fin d ⊕ Fin e) R) := by
   refine ⟨fun h d e => h ▸ killCompl_dualCauchyKernel R d e, fun h =>
-    MvPowerSeries.ext_killCompl_sumMap_finValEmbedding fun d e => ?_⟩
+    MvPowerSeries.ext_killCompl_sumMap_finValEmbedding fun d => ?_⟩
   rw [h, killCompl_dualCauchyKernel]
 
 end SymmetricFunction

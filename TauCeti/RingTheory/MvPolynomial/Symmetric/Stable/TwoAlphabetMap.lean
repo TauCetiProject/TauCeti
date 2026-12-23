@@ -240,6 +240,7 @@ theorem homogeneousComponent_two_mul_twoAlphabetSum
       (by omega)).symm
 
 /-- **The sum `∑ₙ κ(zₙ)` has no homogeneous component of odd degree.** -/
+@[simp]
 theorem homogeneousComponent_twoAlphabetSum_of_odd
     (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) {k : ℕ}
     (hk : Odd k) : MvPowerSeries.homogeneousComponent k (twoAlphabetSum R z) = 0 := by
@@ -250,6 +251,7 @@ theorem homogeneousComponent_twoAlphabetSum_of_odd
 
 /-- **The sum `∑ₙ κ(zₙ)` is balanced**: a monomial `x^s y^t` of different degrees in `x` and in `y`
 has coefficient `0`. -/
+@[simp]
 theorem coeff_sumElim_twoAlphabetSum_of_degree_ne
     (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) {s t : ℕ →₀ ℕ}
     (h : s.degree ≠ t.degree) :
