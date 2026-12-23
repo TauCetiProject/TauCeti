@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
-public import TauCeti.RingTheory.UniqueFactorizationDomain.PrimePower
 public import TauCeti.RingTheory.Polynomial.Monic.Factorization
 
 /-!
