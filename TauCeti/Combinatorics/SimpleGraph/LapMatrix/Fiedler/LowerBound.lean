@@ -92,15 +92,18 @@ theorem edgeConnectivity_mul_sum_sq_le_dotProduct_mulVec_lapMatrix {R : Type*} [
       rw [sum_comm, dotProduct_mulVec_lapMatrix_self]
       refine sum_le_sum fun e _ ↦ ?_
       obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := (Sym2.sortEquiv.symm.trans (Sym2.equivCongr σ)).surjective e
-      rw [Equiv.trans_apply, Sym2.equivCongr_apply, Sym2.sortEquiv_symm_apply, Sym2.map_mk]
-      refine le_trans ?_ (hu.sum_sq_succ_sub_castSucc_le i j)
+      rw [Equiv.trans_apply, Sym2.equivCongr_apply, Sym2.sortEquiv_symm_apply, Sym2.map_mk,
+        Sym2.lift_mk]
+      have hgap := hu.sum_sq_succ_sub_castSucc_le i j
+      simp only [Function.comp_apply] at hgap
+      refine le_trans ?_ hgap
       rw [sum_filter]
       refine sum_le_sum fun k _ ↦ ?_
       have hiff : s(σ i, σ j).Crosses (S k : Set V) ↔ i ≤ k.castSucc ∧ k.succ ≤ j := by
         simp only [Sym2.crosses_mk_iff, mem_coe, hS, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
         have : i.val ≤ j.val := Fin.le_def.1 hij
         omega
-      simp only [hiff, Function.comp_apply, le_refl]
+      simp only [hiff, le_refl]
 
 /-- **Fiedler's lower bound.** A graph on `n` vertices with edge connectivity `κ'` has algebraic
 connectivity at least `2 κ' (1 - cos (π / n))`. For `n ≤ 1` both sides are `0`. -/

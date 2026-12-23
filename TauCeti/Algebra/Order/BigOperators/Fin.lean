@@ -14,7 +14,6 @@ public import Mathlib.Order.Monotone.Monovary
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Intervals
-import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
@@ -40,6 +39,9 @@ least `k` terms is at most `B`.
 Padding two samples with the same observations adds the same amount to both sums, so
 monovariance of the sums of two functions over samples of one size passes to all smaller sizes.
 
+In comparisons with the path graph, the squared difference across each edge bounds the sum
+of the squared consecutive gaps it crosses when the vertices are ordered by value.
+
 ## Main results
 
 * `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
@@ -64,6 +66,8 @@ monovariance of the sums of two functions over samples of one size passes to all
   `cᵢ ≤ B` whenever `i + k ≤ n`.
 * `Fin.monovary_sum_of_le`: if the sums of `f` and `g` over samples of size `m` vary together,
   so do their sums over samples of every size `n ≤ m`.
+* `Monotone.sum_sq_succ_sub_castSucc_le` shows that for monotone `g`, the sum of squared
+  consecutive gaps from `i` to `j` is at most `(g i - g j) ^ 2`.
 -/
 
 public section
