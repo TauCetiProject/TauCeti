@@ -23,7 +23,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
   when each of its `n + 1` vertices satisfies `P`.
 * `SSet.le_fullEnhancedSubcategory_iff`: it is the largest subcomplex whose vertices satisfy `P`;
   `SSet.range_le_fullEnhancedSubcategory_iff` is the corresponding factorization criterion for
-  maps into `X`.
+  maps into `X`, and `SSet.range_eq_fullEnhancedSubcategory_of_lift` a criterion for such a map
+  to have it as image.
 * `SSet.fullEnhancedSubcategory.map`: a map sending the vertices satisfying `P` to vertices
   satisfying `Q` restricts to a map of full enhanced subcategories.
 * `SSet.exists_lift_of_forall_boundary`: a map whose lifting problems against boundary inclusions,
@@ -132,6 +133,17 @@ sends every vertex to a vertex satisfying `P`. -/
 lemma range_le_fullEnhancedSubcategory_iff {Y : SSet.{u}} (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.fullEnhancedSubcategory P ↔ ∀ y : Y _⦋0⦌, P (f.app _ y) := by
   simp [le_fullEnhancedSubcategory_iff]
+
+/-- A map of simplicial sets sending every vertex to a vertex satisfying `P` has image the full
+enhanced subcategory on `P` if the inclusion of that subcategory lifts through it. -/
+lemma range_eq_fullEnhancedSubcategory_of_lift {Y : SSet.{u}} (f : Y ⟶ X)
+    (hf : ∀ y : Y _⦋0⦌, P (f.app _ y)) (g : (X.fullEnhancedSubcategory P : SSet) ⟶ Y)
+    (hg : g ≫ f = (X.fullEnhancedSubcategory P).ι) :
+    Subcomplex.range f = X.fullEnhancedSubcategory P := by
+  refine le_antisymm ((range_le_fullEnhancedSubcategory_iff P f).2 hf) ?_
+  have h : Subcomplex.range (g ≫ f) ≤ Subcomplex.range f := Subfunctor.range_comp_le g f
+  rw [hg] at h
+  simpa only [Subfunctor.range_ι] using h
 
 variable {P} in
 /-- The restriction of a map `f : X ⟶ Y` to the full enhanced subcategories on `P` and `Q`, when

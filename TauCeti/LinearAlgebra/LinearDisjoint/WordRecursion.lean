@@ -31,6 +31,22 @@ the `Tᵢ` are Lusztig's braid operators, the `d i n` are the divided powers of 
 
 * `TauCeti.linearIndependent_of_word_recursion`: the monomials are linearly independent.
 * `TauCeti.mem_span_of_word_recursion`: the monomials span the `x ∈ P` with `T_ω⁻¹(x) ∈ B`.
+
+## References
+
+The two theorems abstract the standard argument for PBW monomials in quantized enveloping algebras.
+Independence follows the proof of Theorem 3.6 in Tingley's article: apply `T_{i₁}⁻¹`, separate the
+first factor from the others by the triangular decomposition, and use induction on the word. The
+factorization of `P` along a word by induction from the case of one letter is the scheme of the
+proof of (2.21) in Tanisaki's article, where the corresponding intersection is defined in (2.12).
+The deduction of the spanning theorem from this factorization, with the linear map `ε` in the place
+of the counit, is written for this file.
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  Propositions 40.2.1 and 41.1.3 (the PBW monomials of a reduced word).
+* P. Tingley, *Elementary construction of Lusztig's canonical basis*, arXiv:1602.04895, §3.
+* T. Tanisaki, *Modules over quantized coordinate algebras and PBW-bases*, arXiv:1409.7973,
+  Proposition 2.10 and its proof.
 -/
 
 public section
@@ -120,8 +136,8 @@ theorem mem_span_of_word_recursion {B P' : Submodule K U}
   let E : B ⊗[K] P' →ₗ[K] U :=
     (TensorProduct.rid K U).toLinearMap ∘ₗ TensorProduct.map B.subtype ε
   have hE : ∀ b p, E (b ⊗ₜ p) = ε p • (b : U) := fun b p => by
-    simp only [E, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_toLinearMap, rid_tmul]
-    rfl
+    simp only [E, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_toLinearMap, rid_tmul,
+      Submodule.subtype_apply]
   -- Each `x ∈ P` has a preimage `τ` of `V⁻¹(x)` in `B ⊗ P'`, on which `id ⊗ ε` takes the value
   -- `V⁻¹(t)`, for a combination `t` of monomials.
   have key : ∀ y ∈ Submodule.span R {y | ∃ a, ∃ s ∈ P, y = M ω a * V s},
