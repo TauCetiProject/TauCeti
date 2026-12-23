@@ -115,15 +115,17 @@ theorem IsPolynomialPeriod.slash_one_sub
 
 /-- At every cusp, the actual normalized primitive has the complete integrated Laurent model:
 the finite polar part and the constant polynomial are retained, while the positive tail is the
-normally convergent part.  The remaining ambiguity is a polynomial of degree below `r`. -/
+normally convergent part.  For a fixed lower support bound, the remaining polynomial of degree
+below `r` is unique. -/
 theorem IsWeakForm.exists_eventuallyEq_normalizedIteratedPrimitiveAt_slash_splitModel
     {Γ : Subgroup SL(2, ℤ)} {r : ℕ} {f : ℍ → ℂ} [Γ.FiniteIndex]
     (hf : IsWeakForm Γ (1 + (r : ℤ)) f) (τ₀ : ℍ) (g : SL(2, ℤ)) :
-    ∃ lower : ℤ, ∃ Q : ℂ[X],
-      (∀ n < lower, weakEichlerCuspCoefficient Γ (1 + (r : ℤ)) f g n = 0) ∧ Q.degree < r ∧
-      normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g =ᶠ[atImInfty]
-        weakEichlerLaurentPrimitiveSplitModel r Γ.strictLevel
-          (weakEichlerCuspCoefficient Γ (1 + (r : ℤ)) f g) lower Q := by
+    ∃ lower : ℤ, (∀ n < lower,
+      weakEichlerCuspCoefficient Γ (1 + (r : ℤ)) f g n = 0) ∧
+      ∃! Q : ℂ[X], Q.degree < r ∧
+        normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g =ᶠ[atImInfty]
+          weakEichlerLaurentPrimitiveSplitModel r Γ.strictLevel
+            (weakEichlerCuspCoefficient Γ (1 + (r : ℤ)) f g) lower Q := by
   obtain ⟨lower, ha⟩ :=
     exists_forall_weakEichlerCuspCoefficient_eq_zero_of_lt Γ (1 + (r : ℤ)) f g
   have hE := normalizedIteratedPrimitiveAt_mdifferentiable (τ₀ := τ₀) hf.mdifferentiable r
@@ -140,14 +142,34 @@ theorem IsWeakForm.exists_eventuallyEq_normalizedIteratedPrimitiveAt_slash_split
         rw [normalizedDerivOfComplex_iteratedPrimitiveAt hf.mdifferentiable]
   obtain ⟨Q, hQ, heq⟩ := hf.exists_eventuallyEq_weakEichlerLaurentPrimitiveSplitModel
     hEslash g lower ha htop
-  exact ⟨lower, Q, ha, hQ, heq⟩
+  refine ⟨lower, ha, Q, ⟨hQ, heq⟩, fun R hR ↦ ?_⟩
+  obtain ⟨A, hA⟩ := (atImInfty_mem _).mp (heq.symm.trans hR.2)
+  let B : ℝ := max A 0 + 1
+  have hB : A ≤ B := by dsimp [B]; linarith [le_max_left A 0]
+  have hBpos : 0 < B := by dsimp [B]; linarith [le_max_right A 0]
+  apply Polynomial.eq_of_infinite_eval_eq
+  have hinj : Function.Injective
+      (fun n : ℕ ↦ (n : ℂ) + (B : ℂ) * Complex.I) := by
+    intro m n hmn
+    have hre := congrArg Complex.re hmn
+    simpa using hre
+  refine (Set.infinite_range_of_injective hinj).mono ?_
+  rintro _ ⟨n, rfl⟩
+  let τ : ℍ := ⟨(n : ℂ) + (B : ℂ) * Complex.I, by
+    simp only [Complex.add_im, Complex.natCast_im, Complex.mul_im, Complex.ofReal_re,
+      Complex.I_im, Complex.ofReal_im, Complex.I_re, mul_one, zero_mul, zero_add]
+    simpa only [add_zero] using hBpos⟩
+  have h := hA τ (by simpa [τ, B] using hB)
+  simp only [Set.mem_ofPred_eq, weakEichlerLaurentPrimitiveSplitModel] at h
+  change R.eval (τ : ℂ) = Q.eval (τ : ℂ)
+  exact (add_left_cancel h).symm
 
 /-- The normalized primitive therefore has the predicted exact parabolic period at every cusp,
 eventually in the cusp half-plane. -/
 theorem IsWeakForm.exists_eventually_normalizedIteratedPrimitiveAt_slash_vadd_sub
     {Γ : Subgroup SL(2, ℤ)} {r : ℕ} {f : ℍ → ℂ} [Γ.FiniteIndex]
     (hf : IsWeakForm Γ (1 + (r : ℤ)) f) (τ₀ : ℍ) (g : SL(2, ℤ)) :
-    ∃ _lower : ℤ, ∃ Q : ℂ[X], Q.degree < r ∧ ∀ᶠ τ : ℍ in atImInfty,
+    ∃ Q : ℂ[X], Q.degree < r ∧ ∀ᶠ τ : ℍ in atImInfty,
       (normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g) ((Γ.strictLevel : ℝ) +ᵥ τ) -
           (normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g) τ =
         weakEichlerConstantModePrimitive r
@@ -155,10 +177,10 @@ theorem IsWeakForm.exists_eventually_normalizedIteratedPrimitiveAt_slash_vadd_su
           weakEichlerConstantModePrimitive r
             (weakEichlerCuspCoefficient Γ (1 + (r : ℤ)) f g 0) τ +
           (Q.eval (((Γ.strictLevel : ℝ) +ᵥ τ : ℍ) : ℂ) - Q.eval (τ : ℂ)) := by
-  obtain ⟨lower, Q, _, hQ, heq⟩ :=
+  obtain ⟨lower, _, Q, ⟨hQ, heq⟩, _⟩ :=
     hf.exists_eventuallyEq_normalizedIteratedPrimitiveAt_slash_splitModel τ₀ g
   obtain ⟨A, hA⟩ := (atImInfty_mem _).mp heq
-  refine ⟨lower, Q, hQ, (atImInfty_mem _).mpr ⟨A, fun τ hτ ↦ ?_⟩⟩
+  refine ⟨Q, hQ, (atImInfty_mem _).mpr ⟨A, fun τ hτ ↦ ?_⟩⟩
   change (normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g)
       ((Γ.strictLevel : ℝ) +ᵥ τ) -
         (normalizedIteratedPrimitiveAt τ₀ r f ∣[1 - (r : ℤ)] g) τ = _
@@ -238,23 +260,6 @@ theorem weakEichlerPeriodIsCoboundary_of_eq_iterate_normalizedDerivOfComplex
     simp only [Pi.sub_apply]
     ring
 
-/-- Subtracting a polynomial coboundary recovers a Γ-invariant holomorphic preimage. -/
-theorem exists_mdifferentiable_slashInvariant_of_weakEichlerPeriodIsCoboundary
-    {Γ : Subgroup SL(2, ℤ)} {weight : ℤ} {r : ℕ} {f E : ℍ → ℂ} (hE : MDiff E)
-    (hDE : (Derivative.normalizedDerivOfComplex^[r]) E = f)
-    (hc : WeakEichlerPeriodIsCoboundary Γ weight r E) :
-    ∃ g : ℍ → ℂ, MDiff g ∧ (∀ γ ∈ Γ, g ∣[weight] γ = g) ∧
-      (Derivative.normalizedDerivOfComplex^[r]) g = f := by
-  obtain ⟨Q, hQ, hperiod⟩ := hc
-  refine ⟨E - Q, hE.sub hQ.mdifferentiable, ?_, ?_⟩
-  · intro γ hγ
-    rw [SlashAction.sub_slash]
-    ext τ
-    have h := congrFun (hperiod γ hγ) τ
-    simp only [weakEichlerPeriod, Pi.sub_apply] at h ⊢; linear_combination h
-  · rw [iterate_normalizedDerivOfComplex_sub hE hQ.mdifferentiable, hDE,
-      hQ.iterate_normalizedDerivOfComplex_eq_zero, sub_zero]
-
 private theorem sub_slashInvariant_of_weakEichlerPeriod_eq
     {Γ : Subgroup SL(2, ℤ)} {weight : ℤ} {E Q : ℍ → ℂ}
     (hperiod : ∀ γ ∈ Γ, weakEichlerPeriod weight E γ = weakEichlerPeriod weight Q γ) :
@@ -265,6 +270,19 @@ private theorem sub_slashInvariant_of_weakEichlerPeriod_eq
   have h := congrFun (hperiod γ hγ) τ
   simp only [weakEichlerPeriod, Pi.sub_apply] at h ⊢
   linear_combination h
+
+/-- Subtracting a polynomial coboundary recovers a Γ-invariant holomorphic preimage. -/
+theorem exists_mdifferentiable_slashInvariant_of_weakEichlerPeriodIsCoboundary
+    {Γ : Subgroup SL(2, ℤ)} {weight : ℤ} {r : ℕ} {f E : ℍ → ℂ} (hE : MDiff E)
+    (hDE : (Derivative.normalizedDerivOfComplex^[r]) E = f)
+    (hc : WeakEichlerPeriodIsCoboundary Γ weight r E) :
+    ∃ g : ℍ → ℂ, MDiff g ∧ (∀ γ ∈ Γ, g ∣[weight] γ = g) ∧
+      (Derivative.normalizedDerivOfComplex^[r]) g = f := by
+  obtain ⟨Q, hQ, hperiod⟩ := hc
+  refine ⟨E - Q, hE.sub hQ.mdifferentiable, ?_, ?_⟩
+  · exact sub_slashInvariant_of_weakEichlerPeriod_eq hperiod
+  · rw [iterate_normalizedDerivOfComplex_sub hE hQ.mdifferentiable, hDE,
+      hQ.iterate_normalizedDerivOfComplex_eq_zero, sub_zero]
 
 private theorem eventually_vadd_eq_polynomial_remainder
     {w : ℕ} {E Q M C R : ℍ → ℂ}
@@ -303,7 +321,7 @@ private theorem exists_eventuallyEq_corrected_slash_polar_add_tail_add_const
   let G : ℍ → ℂ := E - Q
   have hGslash : ∀ γ ∈ Γ, G ∣[1 - (r : ℤ)] γ = G := by
     simpa only [G, E] using sub_slashInvariant_of_weakEichlerPeriod_eq hperiod
-  obtain ⟨lower, R, _, hRdegree, hEeq⟩ :=
+  obtain ⟨lower, _, R, ⟨hRdegree, hEeq⟩, _⟩ :=
     hf.exists_eventuallyEq_normalizedIteratedPrimitiveAt_slash_splitModel τ₀ g
   let C : ℍ → ℂ := weakEichlerConstantModePrimitive r
     (weakEichlerCuspCoefficient Γ (1 + (r : ℤ)) f g 0)
@@ -384,27 +402,6 @@ private theorem exists_isBigO_of_eventuallyEq_polar_add_tail_add_const
   exact ⟨C, ((hpolar.add hpos).add hconst).congr' hmodel.symm
     (Filter.Eventually.of_forall fun _ ↦ rfl)⟩
 
-private theorem isBigO_polynomial_eval_exp_strip (p : ℂ[X]) (a b : ℝ) :
-    (fun τ : ℍ ↦ p.eval (τ : ℂ)) =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}]
-      fun τ ↦ Real.exp τ.im := by
-  let l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
-  change (fun τ : ℍ ↦ p.eval (τ : ℂ)) =O[l] fun τ ↦ Real.exp τ.im
-  have him : Tendsto (fun τ : ℍ ↦ τ.im) l atTop := tendsto_comap.mono_left inf_le_left
-  have hcoe : Tendsto (fun τ : ℍ ↦ (τ : ℂ)) l (Bornology.cobounded ℂ) := by
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    have habsim : Tendsto (fun τ : ℍ ↦ |(τ : ℂ).im|) l atTop := by
-      convert him using 1
-      funext τ
-      exact abs_of_pos τ.im_pos
-    exact tendsto_atTop_mono (fun τ : ℍ ↦ Complex.abs_im_le_norm (τ : ℂ)) habsim
-  have hp := Polynomial.isBigO_cobounded_pow_natDegree p |>.comp_tendsto hcoe
-  have hpow := (UpperHalfPlane.isBigO_coe_im_strip a b).pow p.natDegree
-  have hpoly : (fun τ : ℍ ↦ p.eval (τ : ℂ)) =O[l] fun τ ↦ τ.im ^ p.natDegree := by
-    exact hp.trans hpow
-  have hexp := (isLittleO_pow_exp_pos_mul_atTop p.natDegree one_pos).comp_tendsto him
-  exact (hpoly.trans hexp.isBigO).congr_right fun _ ↦ by
-    simp only [Function.comp_apply, one_mul]
-
 /-- On every bounded vertical strip, the raw normalized primitive has the exponential growth
 predicted by its complete cusp model.  The restriction to a strip is essential: the retained
 constant-mode polynomial and integration polynomial need not be bounded uniformly in the real
@@ -416,7 +413,7 @@ theorem IsWeakForm.exists_isBigO_normalizedIteratedPrimitiveAt_slash_strip
       =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}]
         fun τ ↦ Real.exp (C * τ.im) := by
   let l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
-  obtain ⟨lower, Q, _, _, hmodel⟩ :=
+  obtain ⟨lower, _, Q, ⟨_, hmodel⟩, _⟩ :=
     hf.exists_eventuallyEq_normalizedIteratedPrimitiveAt_slash_splitModel τ₀ g
   let K : ℤ := max (-lower) 0
   let C₀ : ℝ := 2 * Real.pi * (K : ℝ) / Γ.strictLevel
@@ -450,7 +447,7 @@ theorem IsWeakForm.exists_isBigO_normalizedIteratedPrimitiveAt_slash_strip
         fun τ ↦ Real.exp (C * τ.im) := by
     apply UpperHalfPlane.isBigO_exp_mul_im_of_le honeC
     exact hconst₁.congr_right fun τ ↦ by simp
-  have hQ₀ := isBigO_polynomial_eval_exp_strip Q a b
+  have hQ₀ := Polynomial.isBigO_eval_exp_strip Q a b
   have hQ : (fun τ : ℍ ↦ Q.eval (τ : ℂ)) =O[l]
       fun τ ↦ Real.exp (C * τ.im) := by
     apply UpperHalfPlane.isBigO_exp_mul_im_of_le honeC
@@ -515,9 +512,13 @@ theorem eq_zero_of_iterate_normalizedDerivOfComplex_eq_zero
     (isPolynomialPeriod_iff_iterate_normalizedDerivOfComplex_eq_zero hG
       ⟨Complex.I, by simp⟩).2 hD
   obtain ⟨p, hp, _⟩ := hpoly.existsUnique_polynomial
-  have hconst : G = fun _ ↦ G ⟨Complex.I, by simp⟩ :=
-    eq_const_of_polynomial_eval_of_periodic_comp_ofComplex p hp.2 Γ.strictLevel_pos
+  have hper : ∀ τ : ℍ, G ((Γ.strictLevel : ℝ) +ᵥ τ) = G τ :=
+    UpperHalfPlane.periodic_comp_ofComplex_iff.mp
       (by simpa using periodic_slash_comp_ofComplex hGslash 1)
+  obtain ⟨c, hc⟩ := exists_const_of_polynomial_eval_of_eventually_vadd_eq
+    p hp.2 Γ.strictLevel_pos (Filter.Eventually.of_forall hper)
+  have hconst : G = fun _ ↦ G ⟨Complex.I, by simp⟩ := by
+    rw [hc]
   let g : SlashInvariantForm (Γ.map (mapGL ℝ)) (1 - (r : ℤ)) :=
     ⟨G, fun γ hγ ↦ by
       obtain ⟨δ, hδ, rfl⟩ := hγ

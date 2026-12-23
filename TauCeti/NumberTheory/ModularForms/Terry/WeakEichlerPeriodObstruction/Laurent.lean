@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.SmoothSeries
 public import TauCeti.NumberTheory.ModularForms.Terry.WeakEichlerPeriodObstruction.LaurentModes
 
+import TauCeti.Analysis.Polynomial.AtInfinity
+
 /-!
 # Laurent models for weak Eichler primitives
 
@@ -44,48 +46,6 @@ theorem weakEichlerConstantModePrimitive_mdifferentiable (order : ℕ) (a₀ : �
   rw [← weakEichlerConstantModePolynomial_eval]
   exact Polynomial.mdifferentiable_eval_upperHalfPlane _
 
-/-- After `order` normalized derivatives, the constant-mode polynomial contributes exactly its
-Laurent coefficient. -/
-theorem iterate_normalizedDerivOfComplex_weakEichlerConstantModePrimitive
-    (order : ℕ) (a₀ : ℂ) :
-    (Derivative.normalizedDerivOfComplex^[order])
-      (weakEichlerConstantModePrimitive order a₀) = fun _ ↦ a₀ := by
-  rw [← weakEichlerConstantModePolynomial_eval,
-    iterate_normalizedDerivOfComplex_polynomialEval,
-    iterate_normalizedPolynomialDerivative]
-  funext τ
-  simp [weakEichlerConstantModePolynomial, Polynomial.iterate_derivative_X_pow_eq_C_mul,
-    Nat.descFactorial_self]
-  field_simp [Complex.two_pi_I_ne_zero, Nat.factorial_ne_zero]
-  ring_nf
-  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hpipow : (Real.pi : ℂ) ^ order * (Real.pi : ℂ)⁻¹ ^ order = 1 := by
-    rw [← mul_pow]
-    rw [mul_inv_cancel₀ hpi, one_pow]
-  have hI : Complex.I ^ (order * 2) = (-1 : ℂ) ^ order := by
-    rw [Nat.mul_comm order 2, pow_mul]
-    norm_num
-  have htwo : (-1 / 2 : ℂ) ^ order * 2 ^ order = (-1 : ℂ) ^ order := by
-    rw [← mul_pow]
-    norm_num
-  calc
-    Complex.I ^ (order * 2) * (Real.pi : ℂ) ^ order * (Real.pi : ℂ)⁻¹ ^ order *
-        a₀ * (-1 / 2 : ℂ) ^ order * 2 ^ order =
-        Complex.I ^ (order * 2) *
-          ((Real.pi : ℂ) ^ order * (Real.pi : ℂ)⁻¹ ^ order) *
-          ((-1 / 2 : ℂ) ^ order * 2 ^ order) * a₀ := by ring
-    _ = (-1 : ℂ) ^ order * (-1 : ℂ) ^ order * a₀ := by rw [hpipow, hI, htwo]; ring
-    _ = a₀ := by rw [← mul_pow]; norm_num
-
-/-- The constant-mode primitive is a polynomial of degree below the next integration order. -/
-theorem weakEichlerConstantModePrimitive_isPolynomialPeriod (order : ℕ) (a₀ : ℂ) :
-    IsPolynomialPeriod (order + 1) (weakEichlerConstantModePrimitive order a₀) := by
-  rw [isPolynomialPeriod_iff_iterate_normalizedDerivOfComplex_eq_zero
-    (weakEichlerConstantModePrimitive_mdifferentiable order a₀) ⟨Complex.I, by simp⟩]
-  rw [Function.iterate_succ_apply',
-    iterate_normalizedDerivOfComplex_weakEichlerConstantModePrimitive,
-    Derivative.normalizedDerivOfComplex_const]
-
 /-- One normalized derivative lowers the integration order of the constant Laurent mode. -/
 theorem normalizedDerivOfComplex_weakEichlerConstantModePrimitive_succ
     (order : ℕ) (a₀ : ℂ) :
@@ -106,6 +66,27 @@ theorem normalizedDerivOfComplex_weakEichlerConstantModePrimitive_succ
   have hpow : (τ : ℂ) ^ (order - 1) * (τ : ℂ) = (τ : ℂ) ^ order :=
     pow_sub_one_mul horder _
   linear_combination (a₀ * (order : ℂ)) * hpow
+
+/-- After `order` normalized derivatives, the constant-mode polynomial contributes exactly its
+Laurent coefficient. -/
+theorem iterate_normalizedDerivOfComplex_weakEichlerConstantModePrimitive
+    (order : ℕ) (a₀ : ℂ) :
+    (Derivative.normalizedDerivOfComplex^[order])
+      (weakEichlerConstantModePrimitive order a₀) = fun _ ↦ a₀ := by
+  induction order with
+  | zero => funext τ; simp [weakEichlerConstantModePrimitive]
+  | succ order ih =>
+      rw [Function.iterate_succ_apply,
+        normalizedDerivOfComplex_weakEichlerConstantModePrimitive_succ, ih]
+
+/-- The constant-mode primitive is a polynomial of degree below the next integration order. -/
+theorem weakEichlerConstantModePrimitive_isPolynomialPeriod (order : ℕ) (a₀ : ℂ) :
+    IsPolynomialPeriod (order + 1) (weakEichlerConstantModePrimitive order a₀) := by
+  rw [isPolynomialPeriod_iff_iterate_normalizedDerivOfComplex_eq_zero
+    (weakEichlerConstantModePrimitive_mdifferentiable order a₀) ⟨Complex.I, by simp⟩]
+  rw [Function.iterate_succ_apply',
+    iterate_normalizedDerivOfComplex_weakEichlerConstantModePrimitive,
+    Derivative.normalizedDerivOfComplex_const]
 
 private theorem mdifferentiable_weakEichlerLaurentPrimitivePolarPart
     (order : ℕ) (width : ℝ) (a : ℤ → ℂ) (lower : ℤ) :
@@ -629,11 +610,8 @@ theorem IsWeakForm.exists_normalizedDerivOfComplex_weakEichlerLaurentPrimitiveSp
     weakEichlerLaurentPrimitivePolarPart (order + 1) Γ.strictLevel a lower
   let T : ℍ → ℂ := weakEichlerLaurentPrimitivePosTail (order + 1) Γ.strictLevel a
   let R : ℍ → ℂ := fun z ↦ Q.eval (z : ℂ)
-  have hC : MDiff C := by
-    rw [show C = fun z : ℍ ↦
-      (weakEichlerConstantModePolynomial (order + 1) (a 0)).eval (z : ℂ) by
-        exact (weakEichlerConstantModePolynomial_eval (order + 1) (a 0)).symm]
-    exact Polynomial.mdifferentiable_eval_upperHalfPlane _
+  have hC : MDiff C :=
+    weakEichlerConstantModePrimitive_mdifferentiable (order + 1) (a 0)
   have hP : MDiff P :=
     mdifferentiable_weakEichlerLaurentPrimitivePolarPart _ _ _ _
   have hR : MDiff R := Polynomial.mdifferentiable_eval_upperHalfPlane Q
@@ -677,9 +655,8 @@ theorem IsWeakForm.exists_mdifferentiableAt_weakEichlerLaurentPrimitiveSplitMode
     hf.exists_hasDerivAt_weakEichlerLaurentPrimitivePosTailComplex order g
   refine ⟨A, fun τ hτ ↦ ?_⟩
   let a : ℤ → ℂ := weakEichlerCuspCoefficient Γ weight f g
-  have hC : MDiff (weakEichlerConstantModePrimitive (order + 1) (a 0)) := by
-    rw [← weakEichlerConstantModePolynomial_eval]
-    exact Polynomial.mdifferentiable_eval_upperHalfPlane _
+  have hC : MDiff (weakEichlerConstantModePrimitive (order + 1) (a 0)) :=
+    weakEichlerConstantModePrimitive_mdifferentiable (order + 1) (a 0)
   have hP : MDiff
       (weakEichlerLaurentPrimitivePolarPart (order + 1) Γ.strictLevel a lower) :=
     mdifferentiable_weakEichlerLaurentPrimitivePolarPart _ _ _ _
@@ -807,9 +784,8 @@ private theorem eventuallyEq_iterate_normalizedDerivOfComplex_sub_of_eventually_
         ((Derivative.normalizedDerivOfComplex^[j]) F ∘ UpperHalfPlane.ofComplex) -
           ((Derivative.normalizedDerivOfComplex^[j]) G ∘ UpperHalfPlane.ofComplex) from rfl,
         deriv_sub hFc hGc, mul_sub]
-/-- A function that is holomorphic to the required finite order sufficiently high and whose top
-normalized derivative vanishes there agrees, on a smaller high half-plane, with its normalized
-Taylor polynomial. -/
+/-- If the top normalized derivatives of two functions vanish on a high half-plane, then those
+top derivatives agree there. -/
 private theorem eqOn_top_iterate_on_highHalfPlane
     {F G : ℍ → ℂ} {order : ℕ} {A B : ℝ} (hB0 : 0 ≤ B) (hBA : A ≤ B)
     (hF : ∀ z : ℍ, A ≤ z.im → (Derivative.normalizedDerivOfComplex^[order]) F z = 0)
@@ -872,6 +848,9 @@ private theorem eqOn_iterate_pred_of_eqOn_succ
       (show (τ₀ : ℂ) ∈ {z : ℂ | B < z.im} from hτ₀)
       (by simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hjet j hjlt)
 
+/-- A function that is holomorphic to the required finite order sufficiently high and whose top
+normalized derivative vanishes there agrees, on a smaller high half-plane, with its normalized
+Taylor polynomial. -/
 private theorem eventuallyEq_normalizedTaylorPolynomial_of_iterate_eq_zero
     {F : ℍ → ℂ} (order : ℕ)
     (hdiff : ∀ᶠ τ : ℍ in atImInfty, ∀ j < order,
@@ -935,24 +914,10 @@ theorem IsWeakForm.eventually_iterate_normalizedDerivOfComplex_splitModel
           (weakEichlerCuspCoefficient Γ weight f g) lower Q) =ᶠ[atImInfty]
       weakEichlerLaurentPrimitiveSplitModel 0 Γ.strictLevel
         (weakEichlerCuspCoefficient Γ weight f g) lower
-          ((normalizedPolynomialDerivative^[order]) Q)
-  | 0 => Filter.EventuallyEq.rfl
-  | order + 1 => by
-      obtain ⟨A, hA⟩ :=
-        hf.exists_normalizedDerivOfComplex_weakEichlerLaurentPrimitiveSplitModel_succ
-          order g lower Q
-      have hstep : Derivative.normalizedDerivOfComplex
-          (weakEichlerLaurentPrimitiveSplitModel (order + 1) Γ.strictLevel
-            (weakEichlerCuspCoefficient Γ weight f g) lower Q) =ᶠ[atImInfty]
-          weakEichlerLaurentPrimitiveSplitModel order Γ.strictLevel
-            (weakEichlerCuspCoefficient Γ weight f g) lower
-              (normalizedPolynomialDerivative Q) :=
-        (atImInfty_mem _).mpr ⟨A + 1, fun τ hτ ↦ hA τ (lt_of_lt_of_le (lt_add_one A) hτ)⟩
-      rw [Function.iterate_succ_apply]
-      refine (eventuallyEq_iterate_normalizedDerivOfComplex_atImInfty hstep order).trans ?_
-      simpa only [Function.iterate_succ_apply] using
-        hf.eventually_iterate_normalizedDerivOfComplex_splitModel g lower
-          (normalizedPolynomialDerivative Q) order
+          ((normalizedPolynomialDerivative^[order]) Q) := by
+  intro order
+  simpa only [Nat.zero_add] using
+    hf.eventually_iterate_normalizedDerivOfComplex_splitModel_add 0 g lower order Q
 /-- If the integration polynomial has degree below the primitive order, the full cusp model has
 the actual slashed weak form as its iterated normalized derivative sufficiently high. -/
 theorem IsWeakForm.eventually_iterate_normalizedDerivOfComplex_splitModel_eq_slash
@@ -1112,25 +1077,28 @@ theorem IsWeakForm.isBigO_one_weakEichlerLaurentPrimitivePosTail
   simpa only [Real.norm_eq_abs, abs_one, mul_one] using
     (hC τ hτ).trans (le_max_left C 0)
 
-/-- A single integrated Laurent mode has precisely the exponential growth dictated by its
-integer exponent. -/
+/-- A single integrated Laurent mode grows at most like the exponential dictated by its integer
+exponent. -/
 theorem isBigO_exp_weakEichlerLaurentPrimitiveCoeff
     (order : ℕ) (width : ℝ) (a : ℤ → ℂ) (n : ℤ) :
     (fun τ : ℍ ↦ weakEichlerLaurentPrimitiveCoeff order width a n *
       Function.Periodic.qParam width τ ^ n) =O[atImInfty]
         fun τ ↦ Real.exp (2 * Real.pi * ((-n : ℤ) : ℝ) * τ.im / width) := by
-  refine Asymptotics.IsBigO.of_bound
-    ‖weakEichlerLaurentPrimitiveCoeff order width a n‖
-      (Filter.Eventually.of_forall fun τ ↦ ?_)
-  have hq : ‖Function.Periodic.qParam width τ ^ n‖ =
-      Real.exp (2 * Real.pi * ((-n : ℤ) : ℝ) * τ.im / width) := by
-    rw [norm_zpow, Function.Periodic.norm_qParam]
-    rw [← Real.rpow_intCast, ← Real.exp_mul]
-    congr 1
-    push_cast
-    simp only [UpperHalfPlane.coe_im]
-    ring
-  rw [norm_mul, hq, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+  apply (TauCeti.UpperHalfPlane.isBoundedAtImInfty_qParam_zpow_mul_iff width (-n)).mp
+  refine (Asymptotics.isBigO_const_const
+    (weakEichlerLaurentPrimitiveCoeff order width a n) one_ne_zero atImInfty).congr_left ?_
+  intro τ
+  symm
+  calc
+    Function.Periodic.qParam width (τ : ℂ) ^ (-n) *
+          (weakEichlerLaurentPrimitiveCoeff order width a n *
+            Function.Periodic.qParam width (τ : ℂ) ^ n) =
+        weakEichlerLaurentPrimitiveCoeff order width a n *
+          (Function.Periodic.qParam width (τ : ℂ) ^ (-n) *
+            Function.Periodic.qParam width (τ : ℂ) ^ n) := by ring
+    _ = _ := by
+      rw [← zpow_add₀ (Function.Periodic.qParam_ne_zero _)]
+      simp
 
 /-- The finitely many retained negative Laurent modes have one common exponential bound. -/
 theorem isBigO_exp_weakEichlerLaurentPrimitivePolarPart
@@ -1146,22 +1114,39 @@ theorem isBigO_exp_weakEichlerLaurentPrimitivePolarPart
   exact UpperHalfPlane.isBigO_exp_of_le hwidth.le (by exact_mod_cast hnle)
     (isBigO_exp_weakEichlerLaurentPrimitiveCoeff order width a n)
 
+/-- Evaluation of a polynomial has exponential growth on every bounded vertical strip. -/
+theorem Polynomial.isBigO_eval_exp_strip (p : ℂ[X]) (a b : ℝ) :
+    (fun τ : ℍ ↦ p.eval (τ : ℂ)) =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}]
+      fun τ ↦ Real.exp τ.im := by
+  let l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
+  change (fun τ : ℍ ↦ p.eval (τ : ℂ)) =O[l] fun τ ↦ Real.exp τ.im
+  have him : Tendsto (fun τ : ℍ ↦ τ.im) l atTop := tendsto_comap.mono_left inf_le_left
+  have hcoe : Tendsto (fun τ : ℍ ↦ (τ : ℂ)) l (Bornology.cobounded ℂ) := by
+    rw [← tendsto_norm_atTop_iff_cobounded]
+    have habsim : Tendsto (fun τ : ℍ ↦ |(τ : ℂ).im|) l atTop := by
+      convert him using 1
+      funext τ
+      exact abs_of_pos τ.im_pos
+    exact tendsto_atTop_mono (fun τ : ℍ ↦ Complex.abs_im_le_norm (τ : ℂ)) habsim
+  have hp := Polynomial.isBigO_cobounded_eval_norm_pow_of_natDegree_le
+    (Q := p) le_rfl |>.comp_tendsto hcoe
+  have hpow := (UpperHalfPlane.isBigO_coe_im_strip a b).pow p.natDegree
+  have hpowNorm : (fun τ : ℍ ↦ ‖(τ : ℂ)‖ ^ p.natDegree) =O[l]
+      fun τ ↦ τ.im ^ p.natDegree := by
+    simpa only [norm_pow] using hpow.norm_left
+  have hpoly : (fun τ : ℍ ↦ p.eval (τ : ℂ)) =O[l] fun τ ↦ τ.im ^ p.natDegree := by
+    exact hp.trans hpowNorm
+  have hexp := (isLittleO_pow_exp_pos_mul_atTop p.natDegree one_pos).comp_tendsto him
+  exact (hpoly.trans hexp.isBigO).congr_right fun _ ↦ by
+    simp only [Function.comp_apply, one_mul]
+
 /-- On a bounded vertical strip, the polynomial primitive of the constant Laurent mode has
 exponential growth.  No bound uniform in the real direction is asserted. -/
 theorem isBigO_exp_strip_weakEichlerConstantModePrimitive
     (order : ℕ) (a₀ : ℂ) (a b : ℝ) :
     weakEichlerConstantModePrimitive order a₀
       =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}] fun τ ↦ Real.exp τ.im := by
-  let l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
-  have him : Tendsto (fun τ : ℍ ↦ τ.im) l atTop := tendsto_comap.mono_left inf_le_left
-  have hpow := (UpperHalfPlane.isBigO_coe_im_strip a b).pow order
-  have hexp := (isLittleO_pow_exp_pos_mul_atTop order one_pos).comp_tendsto him
-  have hpowexp : (fun τ : ℍ ↦ (τ : ℂ) ^ order) =O[l] fun τ ↦ Real.exp τ.im :=
-    (hpow.trans hexp.isBigO).congr_right fun _ ↦ by
-      simp only [Function.comp_apply, one_mul]
-  refine (hpowexp.const_mul_left
-    (a₀ * (2 * Real.pi * Complex.I) ^ order / order.factorial)).congr_left fun τ ↦ ?_
-  simp only [weakEichlerConstantModePrimitive, mul_pow]
-  ring
+  rw [← weakEichlerConstantModePolynomial_eval]
+  exact Polynomial.isBigO_eval_exp_strip _ a b
 
 end TauCeti

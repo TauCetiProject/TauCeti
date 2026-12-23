@@ -87,14 +87,10 @@ theorem normalizedDerivOfComplex_const_mul_qParam_zpow
 /-- Every Laurent mode is holomorphic on the upper half-plane, including negative modes. -/
 theorem mdifferentiable_const_mul_qParam_zpow
     (width : ℝ) (c : ℂ) (n : ℤ) :
-    MDiff (fun τ : ℍ ↦ c * Function.Periodic.qParam width τ ^ n) := by
-  rw [UpperHalfPlane.mdifferentiable_iff]
-  intro z hz
-  have hq := TauCeti.Periodic.hasDerivAt_qParam width z
-  have hpow := (hasDerivAt_zpow n (Function.Periodic.qParam width z)
-    (Or.inl (Function.Periodic.qParam_ne_zero _))).comp z hq
-  have heq := const_mul_qParam_zpow_comp_ofComplex_eventuallyEq width c n ⟨z, hz⟩
-  exact ((hpow.const_mul c).congr_of_eventuallyEq heq).differentiableAt.differentiableWithinAt
+    MDiff (fun τ : ℍ ↦ c * Function.Periodic.qParam width τ ^ n) :=
+  ((Function.Periodic.differentiable_qParam.zpow
+    (Or.inl fun z ↦ Function.Periodic.qParam_ne_zero z)).const_mul c).mdifferentiable.comp
+      mdifferentiable_coe
 
 /-- Iterating the normalized derivative multiplies a width-`width` Laurent mode `q^n` by
 `(n / width)^order`.  The statement includes negative and zero modes. -/
@@ -183,7 +179,7 @@ theorem normalizedDerivOfComplex_weakEichlerLaurentPrimitivePolarPart_succ
     funext τ
     simp only [Finset.sum_apply]
   rw [hsource, htarget]
-  rw [normalizedDerivOfComplex_finset_sum _ _ fun n _ ↦
+  rw [UpperHalfPlane.normalizedDerivOfComplex_sum _ fun n _ ↦
     mdifferentiable_const_mul_qParam_zpow width
       (weakEichlerLaurentPrimitiveCoeff (order + 1) width a n) n]
   apply Finset.sum_congr rfl

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Transformation
+public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
@@ -336,11 +337,8 @@ private theorem polynomialEval_comp_ofComplex_eventuallyEq (p : ℂ[X]) (τ : �
 
 /-- Polynomial evaluation on `ℍ` is holomorphic. -/
 theorem Polynomial.mdifferentiable_eval_upperHalfPlane (p : ℂ[X]) :
-    MDiff (fun τ : ℍ ↦ p.eval (τ : ℂ)) := by
-  rw [UpperHalfPlane.mdifferentiable_iff]
-  intro z hz
-  exact ((p.hasDerivAt z).congr_of_eventuallyEq
-    (polynomialEval_comp_ofComplex_eventuallyEq p ⟨z, hz⟩)).differentiableAt.differentiableWithinAt
+    MDiff (fun τ : ℍ ↦ p.eval (τ : ℂ)) :=
+  p.differentiable.mdifferentiable.comp mdifferentiable_coe
 
 theorem IsPolynomialPeriod.mdifferentiable {order : ℕ} {P : ℍ → ℂ}
     (hP : IsPolynomialPeriod order P) : MDiff P := by
@@ -371,40 +369,6 @@ theorem IsPolynomialPeriod.sub {order : ℕ} {P Q : ℍ → ℂ}
   obtain ⟨q, hqdeg, hq⟩ := hQ
   refine ⟨p - q, (Polynomial.degree_sub_le p q).trans_lt (max_lt hpdeg hqdeg), fun τ ↦ ?_⟩
   simp only [Pi.sub_apply, Polynomial.eval_sub, hp, hq]
-
-/-- A function on `ℍ` given by a polynomial and having a nonzero integral period is constant. -/
-theorem eq_const_of_polynomial_eval_of_periodic_comp_ofComplex
-    {P : ℍ → ℂ} (p : ℂ[X]) (hp : ∀ τ : ℍ, P τ = p.eval (τ : ℂ))
-    {w : ℕ} (hw : 0 < w)
-    (hper : Function.Periodic (P ∘ UpperHalfPlane.ofComplex) w) :
-    P = fun _ ↦ P ⟨Complex.I, by simp⟩ := by
-  have hinj : Function.Injective
-      (fun n : ℕ ↦ (((n * w : ℕ) : ℂ) + Complex.I)) := by
-    intro m n hmn
-    have hre := congrArg Complex.re hmn
-    norm_num at hre
-    exact hre.resolve_right (Nat.ne_of_gt hw)
-  have heval (n : ℕ) :
-      p.eval (((n * w : ℕ) : ℂ) + Complex.I) = p.eval Complex.I := by
-    have hn := (hper.add_const Complex.I).nat_mul_eq n
-    calc
-      p.eval (((n * w : ℕ) : ℂ) + Complex.I) =
-          P (UpperHalfPlane.ofComplex (((n * w : ℕ) : ℂ) + Complex.I)) := by
-        rw [hp]
-        rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
-      _ = P (UpperHalfPlane.ofComplex Complex.I) := by
-        simpa [Function.comp_def] using hn
-      _ = p.eval Complex.I := by
-        rw [hp]
-        rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
-  have hpconst : p = Polynomial.C (p.eval Complex.I) := by
-    apply Polynomial.eq_of_infinite_eval_eq
-    refine (Set.infinite_range_of_injective hinj).mono ?_
-    rintro _ ⟨n, rfl⟩
-    simpa using heval n
-  funext τ
-  rw [hp τ, hpconst]
-  simpa using (hp ⟨Complex.I, by simp⟩).symm
 
 /-- A polynomial function which is eventually periodic on a high half-plane is constant. -/
 theorem exists_const_of_polynomial_eval_of_eventually_vadd_eq
@@ -646,7 +610,7 @@ weight-`weight` slash term `n` times.  The remaining factor is the `(n-j)`-th po
 connection. -/
 private def bolCoefficient (weight : ℤ) (n j : ℕ) : ℂ :=
   (n.choose j : ℂ) * (-1 : ℂ) ^ (n - j) *
-    ∏ t ∈ Finset.range (n - j), ((weight + (j : ℤ) + (t : ℤ) : ℤ) : ℂ)
+    (ascPochhammer ℂ (n - j)).eval ((weight + (j : ℤ) : ℤ) : ℂ)
 
 @[simp]
 private theorem bolCoefficient_self (weight : ℤ) (n : ℕ) :
@@ -656,7 +620,7 @@ private theorem bolCoefficient_self (weight : ℤ) (n : ℕ) :
 private theorem bolCoefficient_succ_zero (weight : ℤ) (n : ℕ) :
     bolCoefficient weight (n + 1) 0 =
       -((weight + (n : ℤ) : ℤ) : ℂ) * bolCoefficient weight n 0 := by
-  simp [bolCoefficient, Finset.prod_range_succ, pow_succ]
+  simp [bolCoefficient, ascPochhammer_succ_eval, pow_succ]
   ring
 
 private theorem bolCoefficient_succ_succ (weight : ℤ) {n j : ℕ} (hj : j < n) :
@@ -671,32 +635,26 @@ private theorem bolCoefficient_succ_succ (weight : ℤ) {n j : ℕ} (hj : j < n)
       ((n.choose (j + 1) : ℕ) : ℂ) * (j + 1 : ℕ) =
         (n.choose j : ℕ) * (n - j : ℕ) := by exact_mod_cast Nat.choose_succ_right_eq n j
   have hprodFirst :
-      (∏ t ∈ Finset.range (n - j), ((weight + (j : ℤ) + (t : ℤ) : ℤ) : ℂ)) =
-        ((weight + (j : ℤ) : ℤ) : ℂ) * ∏ t ∈ Finset.range (n - (j + 1)),
-          ((weight + ((j : ℤ) + 1) + (t : ℤ) : ℤ) : ℂ) := by
-    calc
-      _ = ((weight + (j : ℤ) : ℤ) : ℂ) *
-          ∏ t ∈ Finset.range (n - (j + 1)),
-            ((weight + (j : ℤ) + ((t + 1 : ℕ) : ℤ) : ℤ) : ℂ) := by
-        rw [hsub, Finset.prod_range_succ']
-        ring_nf
-      _ = _ := by
-        congr 1
-        apply Finset.prod_congr rfl
-        intro t _; push_cast; ring
+      (ascPochhammer ℂ (n - j)).eval ((weight + (j : ℤ) : ℤ) : ℂ) =
+        ((weight + (j : ℤ) : ℤ) : ℂ) *
+          (ascPochhammer ℂ (n - (j + 1))).eval
+            ((weight + ((j : ℤ) + 1) : ℤ) : ℂ) := by
+    rw [hsub, ascPochhammer_succ_left, eval_mul, eval_X, eval_comp, eval_add, eval_X,
+      eval_one]
+    congr 2
+    push_cast
+    ring
   have hprodLast :
-      (∏ t ∈ Finset.range (n - j), ((weight + ((j : ℤ) + 1) + (t : ℤ) : ℤ) : ℂ)) =
-        (∏ t ∈ Finset.range (n - (j + 1)),
-          ((weight + ((j : ℤ) + 1) + (t : ℤ) : ℤ) : ℂ)) * ((weight + (n : ℤ) : ℤ) : ℂ) := by
+      (ascPochhammer ℂ (n - j)).eval ((weight + ((j : ℤ) + 1) : ℤ) : ℂ) =
+        (ascPochhammer ℂ (n - (j + 1))).eval
+          ((weight + ((j : ℤ) + 1) : ℤ) : ℂ) * ((weight + (n : ℤ) : ℤ) : ℂ) := by
     have hjle : j + 1 ≤ n := Nat.succ_le_iff.mpr hj
     have hnadd : j + 1 + (n - (j + 1)) = n := Nat.add_sub_of_le hjle
     have hnaddC : (j : ℂ) + 1 + (n - (j + 1) : ℕ) = (n : ℂ) := by exact_mod_cast hnadd
-    calc
-      _ = (∏ t ∈ Finset.range (n - (j + 1)),
-          ((weight + ((j : ℤ) + 1) + (t : ℤ) : ℤ) : ℂ)) *
-            ((weight + ((j : ℤ) + 1) + ((n - (j + 1) : ℕ) : ℤ) : ℤ) : ℂ) := by
-        rw [hsub, Finset.prod_range_succ]
-      _ = _ := by congr 1; push_cast; linear_combination hnaddC
+    rw [hsub, ascPochhammer_succ_eval]
+    congr 1
+    push_cast
+    linear_combination hnaddC
   simp only [bolCoefficient, Nat.add_sub_add_right, Nat.choose_succ_succ,
     Nat.cast_add, add_mul]
   norm_num only [Nat.cast_one] at hprodFirst hprodLast ⊢
@@ -707,8 +665,8 @@ private theorem bolCoefficient_succ_succ (weight : ℤ) {n j : ℕ} (hj : j < n)
   norm_num only [Nat.cast_add, Nat.cast_one, Nat.succ_eq_add_one] at hchoose ⊢
   ring_nf at hchoose ⊢
   linear_combination
-    ((∏ x ∈ Finset.range (n - (1 + j)),
-      (1 + (j : ℂ) + (weight : ℂ) + (x : ℂ))) *
+    ((ascPochhammer ℂ (n - (1 + j))).eval
+      (1 + (j : ℂ) + (weight : ℂ)) *
         (-1 : ℂ) ^ (n - (1 + j))) * hchoose
 
 /-- Pascal's recurrence reorganizes the two adjacent terms produced by one more normalized
@@ -821,24 +779,6 @@ private theorem normalizedDerivOfComplex_bolTerm {F : ℍ → ℂ} (hF : MDiff F
   rw [Nat.cast_sub hj]
   ring_nf
 
-/-- The normalized complex derivative commutes with a finite sum of holomorphic functions on the
-upper half-plane. -/
-theorem normalizedDerivOfComplex_finset_sum {ι : Type*}
-    (s : Finset ι) (F : ι → ℍ → ℂ) (hF : ∀ i ∈ s, MDiff (F i)) :
-    Derivative.normalizedDerivOfComplex (∑ i ∈ s, F i) =
-      ∑ i ∈ s, Derivative.normalizedDerivOfComplex (F i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
-      exact Derivative.normalizedDerivOfComplex_const 0
-  | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha,
-        Derivative.normalizedDerivOfComplex_add _ _ (hF a (Finset.mem_insert_self a s))
-          (MDifferentiable.sum
-            fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)),
-        ih (fun i hi ↦ hF i (Finset.mem_insert_of_mem hi))]
-
 private theorem iterate_normalizedDerivOfComplex_SL_slash_eq_sum {F : ℍ → ℂ} (hF : MDiff F)
     (weight : ℤ) (γ : SL(2, ℤ)) : ∀ n,
     (Derivative.normalizedDerivOfComplex^[n]) (F ∣[weight] γ) =
@@ -848,7 +788,7 @@ private theorem iterate_normalizedDerivOfComplex_SL_slash_eq_sum {F : ℍ → �
   | n + 1 => by
       rw [Function.iterate_succ_apply',
         iterate_normalizedDerivOfComplex_SL_slash_eq_sum hF weight γ n]
-      rw [normalizedDerivOfComplex_finset_sum _ _ fun j _hj ↦
+      rw [UpperHalfPlane.normalizedDerivOfComplex_sum _ fun j _hj ↦
         bolTerm_mdifferentiable hF weight n j γ]
       funext τ
       simp only [Finset.sum_apply]
@@ -897,15 +837,15 @@ private theorem iterate_normalizedDerivOfComplex_SL_slash_eq_sum {F : ℍ → �
 product contains the factor indexed by `r-j-1`, which is zero. -/
 private theorem bolCoefficient_one_sub_eq_zero {r j : ℕ} (hj : j < r) :
     bolCoefficient (1 - (r : ℤ)) r j = 0 := by
-  have hmem : r - j - 1 ∈ Finset.range (r - j) := Finset.mem_range.mpr (by omega)
   have hnat : j + (r - j - 1) + 1 = r := by omega
-  have hfactor :
-      (((1 - (r : ℤ)) + (j : ℤ) + ((r - j - 1 : ℕ) : ℤ) : ℤ) : ℂ) = 0 := by
+  have harg :
+      (((1 - (r : ℤ)) + (j : ℤ) : ℤ) : ℂ) = -((r - j - 1 : ℕ) : ℂ) := by
     push_cast
     have hcast : (j : ℂ) + (r - j - 1 : ℕ) + 1 = (r : ℂ) := by
       exact_mod_cast hnat
     linear_combination hcast
-  rw [bolCoefficient, Finset.prod_eq_zero hmem hfactor, mul_zero]
+  rw [bolCoefficient, harg,
+    ascPochhammer_eval_neg_natCast_of_lt (show r - j - 1 < r - j by omega), mul_zero]
 
 /-- **Bol covariance for the native normalized derivative.**  After `r` normalized derivatives,
 the slash action of weight `1-r` becomes the slash action of weight `1+r`. -/
