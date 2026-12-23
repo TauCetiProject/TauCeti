@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.HarderNarasimhan.Basic
+public import TauCeti.Order.LTSeries
 import Mathlib.Tactic.Abel
 
 /-!
@@ -15,7 +16,7 @@ Let `D` be a rank and a degree on a lattice `L` with a greatest element `⊤`. T
 carries the rank `rank ⊤ - rank x` and the degree `degree x - degree ⊤`. For the lattice of
 subbundles `V` of a vector bundle `E` this is the lattice of the subbundles `V^⊥` of the dual
 bundle. Duality negates slopes, preserves semistable intervals and reverses Harder–Narasimhan
-series. The reversed series is `RelSeries.reverse`, read as a strictly increasing series in `Lᵒᵈ`.
+series. The reversed series is `LTSeries.dual`.
 
 ## Main definitions
 
@@ -27,10 +28,13 @@ series. The reversed series is `RelSeries.reverse`, read as a strictly increasin
   slope of `[y, x]` in `L`.
 * `TauCeti.RankDegree.semistable_dual_iff`: `[x, y]` is semistable in the order dual exactly when
   `[y, x]` is semistable in `L`.
-* `TauCeti.RankDegree.hnSeries_dual`: the Harder–Narasimhan series of the order dual is the
-  reversed Harder–Narasimhan series.
-* `TauCeti.RankDegree.isHNSeries_dual_iff`: the reversed series is a Harder–Narasimhan series in
-  the order dual exactly when the series is one.
+* `TauCeti.RankDegree.slope_dual_step`: the slope of the step `i` of the dual series is the
+  negative of the slope of the step `i.rev` of the series.
+* `TauCeti.RankDegree.semistable_dual_step_iff`: these two steps are semistable at the same time.
+* `TauCeti.RankDegree.isHNSeries_dual_iff`: the dual series is a Harder–Narasimhan series in the
+  order dual exactly when the series is one.
+* `TauCeti.RankDegree.hnSeries_dual`: the Harder–Narasimhan series of the order dual is the dual
+  of the Harder–Narasimhan series.
 
 ## References
 
@@ -114,54 +118,52 @@ theorem semistable_dual_iff {x y : Lᵒᵈ} :
   exact ⟨fun h c h₁ h₂ ↦ h (toDual c) (lt_toDual.2 h₂) (ofDual_le_ofDual.1 h₁),
     fun h c h₁ h₂ ↦ h (ofDual c) (ofDual_le_ofDual.2 h₂) (ofDual_lt_ofDual.2 h₁)⟩
 
-/-- The slope of the step `i` of the reversed series is the negative of the slope of the step
-`i.rev` of the series. -/
-private theorem slope_dual_reverse_step (p : LTSeries L) (i : Fin p.length) :
-    D.dual.slope (p.reverse i.castSucc) (p.reverse i.succ) =
+/-- The slope of the step `i` of the dual series is the negative of the slope of the step `i.rev`
+of the series. -/
+theorem slope_dual_step (p : LTSeries L) (i : Fin p.length) :
+    D.dual.slope (p.dual i.castSucc) (p.dual i.succ) =
       -D.slope (p i.rev.castSucc) (p i.rev.succ) := by
-  rw [← Fin.rev_succ, ← Fin.rev_castSucc]
-  exact D.slope_dual _ _
+  simp only [LTSeries.dual_apply, Fin.rev_castSucc, Fin.rev_succ, slope_dual,
+    ofDual_toDual]
 
-/-- The step `i` of the reversed series is semistable exactly when the step `i.rev` of the series
+/-- The step `i` of the dual series is semistable exactly when the step `i.rev` of the series
 is. -/
-private theorem semistable_dual_reverse_step_iff (p : LTSeries L) (i : Fin p.length) :
-    D.dual.Semistable (p.reverse i.castSucc) (p.reverse i.succ) ↔
+theorem semistable_dual_step_iff (p : LTSeries L) (i : Fin p.length) :
+    D.dual.Semistable (p.dual i.castSucc) (p.dual i.succ) ↔
       D.Semistable (p i.rev.castSucc) (p i.rev.succ) := by
-  rw [← Fin.rev_succ, ← Fin.rev_castSucc]
-  exact D.semistable_dual_iff
+  simp only [LTSeries.dual_apply, Fin.rev_castSucc, Fin.rev_succ, semistable_dual_iff,
+    ofDual_toDual]
 
-/-- A series is a Harder–Narasimhan series exactly when the reversed series is one in the order
-dual. -/
+/-- A series is a Harder–Narasimhan series exactly when its dual series is one. -/
 @[simp]
-theorem isHNSeries_dual_iff : D.dual.IsHNSeries p.reverse ↔ D.IsHNSeries p := by
+theorem isHNSeries_dual_iff : D.dual.IsHNSeries p.dual ↔ D.IsHNSeries p := by
+  -- `p.dual.length` is `p.length` by definition, so the steps of `p.dual` are indexed by
+  -- `Fin p.length` below. The two `have` state the slopes with these indices.
   constructor
   · intro h
     refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-    · have := (D.semistable_dual_reverse_step_iff p i.rev).1 (h.semistable i.rev)
+    · have := (D.semistable_dual_step_iff p i.rev).1 (h.semistable i.rev)
       rwa [Fin.rev_rev] at this
-    · have h' : D.dual.slope (p.reverse i.rev.castSucc) (p.reverse i.rev.succ) <
-          D.dual.slope (p.reverse j.rev.castSucc) (p.reverse j.rev.succ) :=
+    · have h' : D.dual.slope (p.dual i.rev.castSucc) (p.dual i.rev.succ) <
+          D.dual.slope (p.dual j.rev.castSucc) (p.dual j.rev.succ) :=
         h.strictAnti_slope (Fin.rev_lt_rev.2 hij)
-      rwa [slope_dual_reverse_step, slope_dual_reverse_step, Fin.rev_rev, Fin.rev_rev,
-        neg_lt_neg_iff] at h'
+      rwa [slope_dual_step, slope_dual_step, Fin.rev_rev, Fin.rev_rev, neg_lt_neg_iff] at h'
   · intro h
-    refine ⟨fun (i : Fin p.length) ↦
-      (D.semistable_dual_reverse_step_iff p i).2 (h.semistable i.rev),
+    refine ⟨fun (i : Fin p.length) ↦ (D.semistable_dual_step_iff p i).2 (h.semistable i.rev),
       fun (i j : Fin p.length) hij ↦ ?_⟩
-    have h' : D.dual.slope (p.reverse j.castSucc) (p.reverse j.succ) <
-        D.dual.slope (p.reverse i.castSucc) (p.reverse i.succ) := by
-      rw [slope_dual_reverse_step, slope_dual_reverse_step, neg_lt_neg_iff]
+    have h' : D.dual.slope (p.dual j.castSucc) (p.dual j.succ) <
+        D.dual.slope (p.dual i.castSucc) (p.dual i.succ) := by
+      rw [slope_dual_step, slope_dual_step, neg_lt_neg_iff]
       exact h.strictAnti_slope (Fin.rev_lt_rev.2 hij)
     exact h'
 
-/-- The Harder–Narasimhan series of an interval in the order dual is the reversed
+/-- The Harder–Narasimhan series of an interval in the order dual is the dual of the
 Harder–Narasimhan series of the interval in `L`. -/
 @[simp]
 theorem hnSeries_dual {x y : Lᵒᵈ} (h : x ≤ y) :
-    D.dual.hnSeries h = (D.hnSeries (ofDual_le_ofDual.2 h)).reverse :=
+    D.dual.hnSeries h = (D.hnSeries (ofDual_le_ofDual.2 h)).dual :=
   (D.dual.isHNSeries_hnSeries h).eq (D.isHNSeries_dual_iff.2 (D.isHNSeries_hnSeries _))
-    ((D.dual.head_hnSeries h).trans ((RelSeries.head_reverse _).trans (D.last_hnSeries _)).symm)
-    ((D.dual.last_hnSeries h).trans ((RelSeries.last_reverse _).trans (D.head_hnSeries _)).symm)
+    (by simp) (by simp)
 
 end OrderTop
 

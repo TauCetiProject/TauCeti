@@ -20,6 +20,14 @@ the chains of length zero, is a sum over the chains from the elements above `a` 
 put in front. This is the recursion along which sums over strictly increasing paths, such as the
 terms of homological perturbation along a triangular perturbation, are computed.
 
+The file also has the evaluation lemmas for parts of a series, and the chain read backwards.
+Mathlib's `RelSeries.reverse` is a series for the inverse relation, and `LTSeries.dual` is the same
+series as a strictly increasing chain in the order dual.
+
+## Main definitions
+
+* `LTSeries.dual`: the chain in `αᵒᵈ` with the terms in the opposite order.
+
 ## Main results
 
 * `RelSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
@@ -100,6 +108,45 @@ instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
 end RelSeries
 
 namespace LTSeries
+
+section Dual
+
+open OrderDual
+
+variable {α : Type*} [Preorder α]
+
+/-- The chain `p` read backwards, as a strictly increasing chain in the order dual. -/
+-- Exposed so that `p.dual.length` reduces to `p.length` in the types of indices.
+@[expose, simps! length]
+def dual (p : LTSeries α) : LTSeries αᵒᵈ :=
+  p.reverse.map ⟨toDual, fun h ↦ toDual_lt_toDual.2 (SetRel.mem_inv.1 h)⟩
+
+/-- The term `i` of the dual chain is the term `i.rev` of the chain. -/
+@[simp]
+theorem dual_apply (p : LTSeries α) (i : Fin (p.length + 1)) : p.dual i = toDual (p i.rev) :=
+  (rfl)
+
+/-- The dual chain starts at the last term of the chain. -/
+@[simp]
+theorem head_dual (p : LTSeries α) : p.dual.head = toDual p.last := by
+  rw [dual, RelSeries.head_map, RelSeries.head_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
+
+/-- The dual chain ends at the head of the chain. -/
+@[simp]
+theorem last_dual (p : LTSeries α) : p.dual.last = toDual p.head := by
+  rw [dual, RelSeries.last_map, RelSeries.last_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
+
+/-- Reading a chain backwards twice gives the chain. -/
+@[simp]
+theorem dual_dual (p : LTSeries α) : p.dual.dual = p :=
+  -- `αᵒᵈᵒᵈ` is `α` by definition, and the term `i` of the double dual is the term `i.rev.rev`.
+  RelSeries.ext rfl (funext fun i ↦ congrArg p (Fin.rev_rev i))
+
+end Dual
 
 variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
   {M : Type*} [AddCommMonoid M]

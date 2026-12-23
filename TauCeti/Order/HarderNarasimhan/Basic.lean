@@ -11,7 +11,6 @@ public import TauCeti.Order.Lattice.Submodular
 import Mathlib.Order.Interval.Set.Monotone
 import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Linarith
-import TauCeti.Order.LTSeries
 
 /-!
 # Harder–Narasimhan filtrations in a lattice with a rank and a degree
@@ -68,10 +67,6 @@ truncation of automorphic forms and stacks of shtukas.
   interval is semistable.
 * `TauCeti.RankDegree.semistable_iff_forall_slope_le`: `[a, b]` is semistable exactly when
   `[c, b]` has at least the slope of `[a, b]` for every `c` in `[a, b)`.
-* `TauCeti.RankDegree.IsHNSeries.slope_eraseLast_last_le`: the last step of a Harder–Narasimhan
-  series `p` has at most the slope of `[c, p.last]`, for every `c` in `[p.head, p.last)`.
-* `TauCeti.RankDegree.IsHNSeries.eraseLast_last_le_of_slope_eq`: if these slopes are equal, the
-  next-to-last term of `p` is at most `c`.
 
 ## References
 
@@ -236,22 +231,6 @@ theorem semistable_iff_forall_slope_le :
       have h2 := (D.le_slope_iff hcb).1 (h c hac.le hcb)
       exact (D.slope_le_iff hac).2 (by linarith)
     · exact le_rfl
-
-/-- If `[a, b]` is semistable, then for every `c` the degree difference between `c ⊔ a` and
-`c ⊔ b` is at least the slope of `[a, b]` times the rank difference. -/
-theorem Semistable.slope_mul_rank_sup_sub_le {D : RankDegree L 𝕜} (h : D.Semistable a b)
-    (hab : a ≤ b) (c : L) :
-    D.slope a b * (D.rank (c ⊔ b) - D.rank (c ⊔ a)) ≤ D.degree (c ⊔ b) - D.degree (c ⊔ a) := by
-  set x := (c ⊔ a) ⊓ b with hx
-  have hsup : (c ⊔ a) ⊔ b = c ⊔ b := by rw [sup_assoc, sup_eq_right.2 hab]
-  have hr := D.cast_rank_sup_add_cast_rank_inf (c ⊔ a) b
-  have hd := D.degree_add_degree_le (c ⊔ a) b
-  rw [hsup, ← hx] at hr hd
-  have h1 := h.degree_sub_le (le_inf le_sup_right hab : a ≤ x) inf_le_right
-  have h2 := D.degree_sub_degree_eq_slope_mul hab
-  have hrk : (D.rank (c ⊔ b) : 𝕜) - D.rank (c ⊔ a) = D.rank b - D.rank x := by linarith
-  rw [hrk]
-  linarith
 
 /-! ### Maximal destabilizing elements -/
 
@@ -485,72 +464,6 @@ theorem isMaxDestabilizing_head (hp : D.IsHNSeries p) (h : p.length ≠ 0) :
   have : NeZero p.length := ⟨h⟩
   have := hp.isMaxDestabilizing 0
   rwa [Fin.succ_zero_eq_one'] at this
-
-/-- Adding the terms of the series to `c` one step at a time, the degree grows by at least the
-slope of the step `j` times the rank, up to the step `j`. Before the last term, equality holds only
-if nothing was added. -/
-private theorem slope_mul_rank_sup_le (hp : D.IsHNSeries p) (hac : p.head ≤ c)
-    (j : Fin p.length) (k : Fin (p.length + 1)) (hk : k ≤ j.castSucc) :
-    D.slope (p j.castSucc) (p j.succ) * (D.rank (c ⊔ p k) - D.rank c) ≤
-        D.degree (c ⊔ p k) - D.degree c ∧
-      (D.degree (c ⊔ p k) - D.degree c =
-        D.slope (p j.castSucc) (p j.succ) * (D.rank (c ⊔ p k) - D.rank c) → c ⊔ p k = c) := by
-  induction k using Fin.induction with
-  | zero =>
-    have h0 : c ⊔ p 0 = c := sup_eq_left.2 hac
-    simp [h0]
-  | succ i ih =>
-    have hij : i < j := Fin.castSucc_lt_castSucc_iff.1 (i.castSucc_lt_succ.trans_le hk)
-    obtain ⟨ih1, ih2⟩ := ih (i.castSucc_lt_succ.le.trans hk)
-    have hle : c ⊔ p i.castSucc ≤ c ⊔ p i.succ := sup_le_sup_left (p.step i).le c
-    have hμ : D.slope (p j.castSucc) (p j.succ) < D.slope (p i.castSucc) (p i.succ) :=
-      hp.strictAnti_slope hij
-    have hstep := (hp.semistable i).slope_mul_rank_sup_sub_le (p.step i).le c
-    have hr := D.cast_rank_sub_cast_rank_nonneg hle
-    have hmul := mul_le_mul_of_nonneg_right hμ.le hr
-    refine ⟨by linarith, fun heq ↦ ?_⟩
-    have h0 : (D.rank (c ⊔ p i.succ) : 𝕜) - D.rank (c ⊔ p i.castSucc) ≤ 0 :=
-      le_of_mul_le_mul_left (a := D.slope (p i.castSucc) (p i.succ) -
-        D.slope (p j.castSucc) (p j.succ)) (by linarith) (sub_pos.2 hμ)
-    rw [← D.eq_of_le_of_rank_le hle (Nat.cast_le.1 (sub_nonpos.1 h0))] at heq ⊢
-    exact ih2 heq
-
-/-- The two parts of the estimate for the step `j` ending at the end of the series. -/
-private theorem slope_mul_rank_last_sub_le (hp : D.IsHNSeries p) (hac : p.head ≤ c)
-    (hcb : c ≤ p.last) (j : Fin p.length) (hj : p j.succ = p.last) :
-    D.slope (p j.castSucc) p.last * (D.rank p.last - D.rank c) ≤ D.degree p.last - D.degree c ∧
-      (D.degree p.last - D.degree c =
-        D.slope (p j.castSucc) p.last * (D.rank p.last - D.rank c) → p j.castSucc ≤ c) := by
-  obtain ⟨h1, h2⟩ := hp.slope_mul_rank_sup_le hac j j.castSucc le_rfl
-  have hstep := (hp.semistable j).slope_mul_rank_sup_sub_le (p.step j).le c
-  rw [hj] at h1 h2 hstep
-  rw [sup_eq_right.2 hcb] at hstep
-  refine ⟨by linarith, fun heq ↦ sup_eq_left.1 (h2 (by linarith))⟩
-
-/-- The last step of a Harder–Narasimhan series has the least slope among the quotients: for `c`
-in `[p.head, p.last)`, its slope is at most the slope of `[c, p.last]`. -/
-theorem slope_eraseLast_last_le (hp : D.IsHNSeries p) (hac : p.head ≤ c) (hc : c < p.last) :
-    D.slope p.eraseLast.last p.last ≤ D.slope c p.last := by
-  obtain ⟨j, hj, hj'⟩ := p.exists_succ_eq_last_and_castSucc_eq_last_eraseLast
-      (RelSeries.length_ne_zero_of_nontrivial
-      ⟨_, p.head_mem, _, p.last_mem, (hac.trans_lt hc).ne⟩)
-  rw [← hj', D.le_slope_iff hc]
-  exact (hp.slope_mul_rank_last_sub_le hac hc.le j hj).1
-
-/-- If `[c, p.last]` has the slope of the last step of a Harder–Narasimhan series, then the
-next-to-last term of the series is at most `c`. For subbundles this says that the quotient of least
-slope and largest rank is the last one. -/
-theorem eraseLast_last_le_of_slope_eq (hp : D.IsHNSeries p) (hac : p.head ≤ c) (hc : c ≤ p.last)
-    (h : D.slope c p.last = D.slope p.eraseLast.last p.last) : p.eraseLast.last ≤ c := by
-  rcases hc.lt_or_eq with hc | rfl
-  swap
-  · exact p.last_eraseLast.trans_le (p.monotone (Fin.le_last _))
-  obtain ⟨j, hj, hj'⟩ := p.exists_succ_eq_last_and_castSucc_eq_last_eraseLast
-      (RelSeries.length_ne_zero_of_nontrivial
-      ⟨_, p.head_mem, _, p.last_mem, (hac.trans_lt hc).ne⟩)
-  rw [← hj'] at h ⊢
-  exact (hp.slope_mul_rank_last_sub_le hac hc.le j hj).2
-    (h ▸ D.degree_sub_degree_eq_slope_mul hc.le)
 
 /-- The terms of two Harder–Narasimhan series with the same endpoints agree at every index both
 series reach. -/
