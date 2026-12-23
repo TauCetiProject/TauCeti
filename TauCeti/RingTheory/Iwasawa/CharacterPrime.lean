@@ -10,8 +10,10 @@ public import TauCeti.RingTheory.Iwasawa.RootMultiplicity
 
 import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Algebra.CharZero.NatCast
+import TauCeti.RingTheory.Multiplicity
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.Polynomial.Roots
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Zeros
@@ -253,22 +255,6 @@ variable {A B : Type*} [CommRing A] [IsDomain A] [IsIntegrallyClosed A] {I : Ide
   [IsAdicComplete I A] [CommRing B] [IsDomain B] [IsIntegrallyClosed B] {J : Ideal B}
   [IsAdicComplete J B] [Algebra A B] [Module.IsTorsionFree A B]
 
-/-- Divisibility by the minimal polynomial of `ζ - 1` is vanishing at the character. -/
-private theorem minpoly_dvd_iff [Algebra B L] [Module.IsTorsionFree B L] (hpJ : (p : B) ∈ J)
-    (hζ : IsPrimitiveRoot ζ (p ^ r)) {φ : B⟦X⟧ →ₐ[B] L} (hφ : φ PowerSeries.X = ζ - 1)
-    (x : B⟦X⟧) : (minpoly B (φ PowerSeries.X) : B⟦X⟧) ∣ x ↔ φ x = 0 := by
-  rw [← Ideal.mem_span_singleton, ← (cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpJ
-    r).ker_eq_span_minpoly (hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one), RingHom.mem_ker,
-    RingHom.coe_coe]
-
-/-- The derivative of `Φ_n(X + 1)` at `ζ - 1` is the derivative of `Φ_n` at `ζ`. -/
-private theorem aeval_sub_one_derivative_cyclotomic_comp_X_add_one {S : Type*} [CommRing S]
-    [Algebra S L] (n : ℕ) (ζ : L) :
-    aeval (ζ - 1) (derivative ((cyclotomic n S).comp (X + 1))) =
-      aeval ζ (derivative (cyclotomic n L)) := by
-  rw [← map_cyclotomic n (algebraMap S L), derivative_map, aeval_map_algebraMap]
-  simp [derivative_comp, aeval_comp]
-
 /-- **`Φ_{p ^ r}(1 + X)` lies exactly once in the prime of a character of order `p ^ r`.** Let
 `B` be an integrally closed domain, complete for an ideal containing `p`, and let `φ : B⟦X⟧ → L`
 send `X` to `ζ - 1` for a primitive `p ^ r`-th root of unity `ζ`. Then the minimal polynomial of
@@ -280,7 +266,9 @@ theorem emultiplicity_minpoly_cyclotomic_comp_X_add_one [Algebra B L] [Module.Is
     emultiplicity (minpoly B (φ PowerSeries.X) : B⟦X⟧)
       (((cyclotomic (p ^ r) B).comp (X + 1) : B[X]) : B⟦X⟧) = 1 := by
   set m : B⟦X⟧ := (minpoly B (φ PowerSeries.X) : B⟦X⟧)
-  have hker := minpoly_dvd_iff hpJ hζ hφ
+  have hker (x : B⟦X⟧) : m ∣ x ↔ φ x = 0 :=
+    (cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpJ r).minpoly_dvd_iff
+      (hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one)
   refine (emultiplicity_eq_coe (n := 1)).mpr ⟨?_, ?_⟩
   · rw [pow_one, hker, PowerSeries.algHom_coe_eq_aeval, hφ]
     exact hζ.aeval_sub_one_cyclotomic_comp_X_add_one
@@ -292,35 +280,11 @@ theorem emultiplicity_minpoly_cyclotomic_comp_X_add_one [Algebra B L] [Module.Is
   have hd := congrArg (fun x ↦ φ (PowerSeries.derivative (R := B) x)) hw
   simp only [PowerSeries.derivative_coe, PowerSeries.algHom_coe_eq_aeval, Derivation.leibniz,
     smul_eq_mul, map_add, map_mul, hmφ, zero_mul, add_zero] at hd
-  rw [hφ, aeval_sub_one_derivative_cyclotomic_comp_X_add_one] at hd
+  rw [hφ, ← aeval_map_algebraMap L, ← derivative_map, Polynomial.map_comp, map_cyclotomic] at hd
   have := hζ.neZero'
-  exact (separable_cyclotomic (p ^ r) L).aeval_derivative_ne_zero hζ.aeval_cyclotomic hd
-
-/-- **Comparing multiplicities along a ring map.** Let `g : R → S` be a ring map and `φ : S → T` a
-map to a domain such that divisibility by `m` is vanishing under `φ`, and divisibility by `Φ` is
-vanishing under `φ ∘ g`. If `g Φ = m * c` with `φ c ≠ 0`, then `m` divides `g f` exactly as often
-as `Φ` divides `f`. -/
-private theorem emultiplicity_map_eq_of_dvd_iff {R S T F : Type*} [CommRing R] [CommRing S]
-    [IsDomain S] [CommRing T] [IsDomain T] [FunLike F S T] [RingHomClass F S T] (g : R →+* S)
-    (φ : F) {Φ : R} {m c : S} (hm0 : m ≠ 0) (hc : g Φ = m * c) (hc0 : φ c ≠ 0)
-    (hΦ : ∀ x, Φ ∣ x ↔ φ (g x) = 0) (hm : ∀ y, m ∣ y ↔ φ y = 0) (f : R) :
-    emultiplicity m (g f) = emultiplicity Φ f := by
-  rw [emultiplicity_eq_emultiplicity_iff]
-  intro n
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · induction n with
-    | zero => simp
-    | succ n ih =>
-      obtain ⟨y, rfl⟩ := ih (dvd_trans (pow_dvd_pow m n.le_succ) h)
-      rw [pow_succ]
-      refine mul_dvd_mul_left _ ((hΦ y).mpr ?_)
-      rw [map_mul, map_pow, hc, mul_pow, pow_succ, mul_assoc] at h
-      have h' := (hm _).mp ((mul_dvd_mul_iff_left (pow_ne_zero n hm0)).mp h)
-      rw [map_mul, map_pow] at h'
-      exact (mul_eq_zero.mp h').resolve_left (pow_ne_zero n hc0)
-  · rintro ⟨y, rfl⟩
-    rw [map_mul, map_pow, hc, mul_pow, mul_assoc]
-    exact dvd_mul_right _ _
+  have hsep := (separable_cyclotomic (p ^ r) L).comp_X_add_C 1
+  rw [map_one] at hsep
+  exact hsep.aeval_derivative_ne_zero hζ.aeval_sub_one_cyclotomic_comp_X_add_one (by simpa using hd)
 
 /-- **The order of vanishing of an `A`-coefficient series at a character.** Let `A ⊆ B` be
 integrally closed domains, complete for ideals `I` and `J` containing `p`, with `p` a prime element
@@ -334,13 +298,15 @@ theorem emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic [Algebra B L]
     (f : A⟦X⟧) :
     emultiplicity (minpoly B (φ PowerSeries.X) : B⟦X⟧) (PowerSeries.map (algebraMap A B) f) =
       emultiplicity (((cyclotomic (p ^ r) A).comp (X + 1) : A[X]) : A⟦X⟧) f := by
-  set m : B⟦X⟧ := (minpoly B (φ PowerSeries.X) : B⟦X⟧) with hm
+  set m : B⟦X⟧ := (minpoly B (φ PowerSeries.X) : B⟦X⟧)
   set Φ : A⟦X⟧ := (((cyclotomic (p ^ r) A).comp (X + 1) : A[X]) : A⟦X⟧) with hΦdef
-  -- Over `B`, divisibility by `m` is vanishing under `φ`.
-  have hker := minpoly_dvd_iff hpJ hζ hφ
-  have hm0 : m ≠ 0 := Polynomial.coe_eq_zero_iff.not.mpr <| minpoly.ne_zero <|
-    (cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpJ r).isIntegral
-      (hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one)
+  -- Over `B`, `m` generates the kernel of `φ`, so it is a prime element of `B⟦X⟧`.
+  have H := cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpJ r
+  have hroot := hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one (S := B)
+  have hm0 : m ≠ 0 := Polynomial.coe_eq_zero_iff.not.mpr <| minpoly.ne_zero <| H.isIntegral hroot
+  have hmp : Prime m := by
+    rw [← Ideal.span_singleton_prime hm0, ← H.ker_eq_span_minpoly hroot]
+    exact RingHom.ker_isPrime _
   -- Over `A`, divisibility by `Φ` is vanishing under the restriction `ψ` of `φ` to `A⟦X⟧`.
   let : Algebra A L := ((algebraMap B L).comp (algebraMap A B)).toAlgebra
   have : IsScalarTower A B L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
@@ -351,18 +317,14 @@ theorem emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic [Algebra B L]
   have hΦ (x : A⟦X⟧) : Φ ∣ x ↔ φ (PowerSeries.map (algebraMap A B) x) = 0 := by
     rw [hΦdef, ← Ideal.mem_span_singleton, ← ker_eq_span_cyclotomic_prime_pow_comp_X_add_one hpI
       hpA hζ (φ := ψ) (by rw [hψ, PowerSeries.map_X, hφ]), RingHom.mem_ker, RingHom.coe_coe, hψ]
-  -- The image of `Φ` in `B⟦X⟧` is `Φ_{p ^ r}(1 + X)` over `B`, which is `m * c` with `c ∉ ker φ`.
+  -- The image of `Φ` in `B⟦X⟧` is `Φ_{p ^ r}(1 + X)` over `B`, which `m` divides exactly once.
   have hΦB : PowerSeries.map (algebraMap A B) Φ =
       (((cyclotomic (p ^ r) B).comp (X + 1) : B[X]) : B⟦X⟧) := by
     simp [Φ, ← Polynomial.polynomial_map_coe, Polynomial.map_comp]
-  have h1 := emultiplicity_minpoly_cyclotomic_comp_X_add_one hpJ hζ hφ
-  rw [← hm, ← hΦB] at h1
-  obtain ⟨⟨c, hc⟩, h2⟩ := (emultiplicity_eq_coe (n := 1)).mp (by rwa [Nat.cast_one])
-  rw [pow_one] at hc
-  have hc0 : φ c ≠ 0 := fun hc0 ↦ h2 <| by
-    rw [hc, one_add_one_eq_two, pow_two]
-    exact mul_dvd_mul_left m ((hker c).mpr hc0)
-  exact emultiplicity_map_eq_of_dvd_iff _ φ hm0 hc hc0 hΦ hker f
+  refine hmp.emultiplicity_map_eq_of_emultiplicity_map_eq_one
+    (PowerSeries.map (algebraMap A B) : A⟦X⟧ →* B⟦X⟧)
+    (fun x hx ↦ (hΦ x).mpr ((H.minpoly_dvd_iff hroot).mp hx)) ?_ f
+  exact hΦB ▸ emultiplicity_minpoly_cyclotomic_comp_X_add_one hpJ hζ hφ
 
 /-- **Characters of the same order give the same multiplicity in an `A`-coefficient series.**
 With `A ⊆ B` as in `TauCeti.Iwasawa.emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic`, if
