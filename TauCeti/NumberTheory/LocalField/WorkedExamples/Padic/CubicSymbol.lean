@@ -178,9 +178,10 @@ theorem apply_eq_teichmullerLift_mul_of_mk_eq_artinMap_padic_seven {b : ℚ_[7]�
   rwa [normResidueSymbol_padic_seven_seven_three rfl hb] at h
 
 open Polynomial in
-/-- The polynomial `X³ - 3` is irreducible over `ℚ_7`: if `3` were a cube, the symbol `(7, 3)`
-would be trivial. -/
+/-- The polynomial `X³ - 3` is irreducible over `ℚ_7`; equivalently, `3` is not a cube in
+`ℚ_7`. -/
 theorem irreducible_X_pow_three_sub_three_padic_seven : Irreducible (X ^ 3 - C 3 : ℚ_[7][X]) := by
+  -- If `3` were a cube, the symbol `(7, 3)` would be trivial.
   refine irreducible_X_pow_sub_C_of_prime Nat.prime_three fun c hc ↦ ?_
   have hc0 : c ≠ 0 := by rintro rfl; norm_num at hc
   have h := normResidueSymbol_padic_seven_seven_three (a := Units.mk0 c hc0 ^ 3)
