@@ -89,19 +89,19 @@ theorem bot_le_leftMeasurableSpace (𝓕 : Filtration ι m) (τ : Ω → WithTop
   (leftMeasurableSpace_le_iff.1 le_rfl).1
 
 /-- An event known at time `t` belongs to the strict past of `τ` once restricted to `{t < τ}`. -/
-theorem measurableSet_leftMeasurableSpace_inter_lt_const {t : ι} (hA : MeasurableSet[𝓕 t] A) :
+theorem measurableSet_leftMeasurableSpace_inter_const_lt {t : ι} (hA : MeasurableSet[𝓕 t] A) :
     MeasurableSet[𝓕.leftMeasurableSpace τ] (A ∩ {ω | t < τ ω}) :=
   (leftMeasurableSpace_le_iff.1 le_rfl).2 t A hA
 
 /-- The event `{t < τ}` belongs to the strict past of `τ`. -/
-theorem measurableSet_leftMeasurableSpace_lt_const (𝓕 : Filtration ι m) (τ : Ω → WithTop ι)
+theorem measurableSet_leftMeasurableSpace_const_lt (𝓕 : Filtration ι m) (τ : Ω → WithTop ι)
     (t : ι) : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | t < τ ω} := by
-  simpa using measurableSet_leftMeasurableSpace_inter_lt_const (𝓕 := 𝓕) (τ := τ) (t := t) .univ
+  simpa using measurableSet_leftMeasurableSpace_inter_const_lt (𝓕 := 𝓕) (τ := τ) (t := t) .univ
 
 /-- An event known at a time `s < t` belongs to the strict past of the constant time `t`. -/
 theorem le_leftMeasurableSpace_const {s : ι} {t : WithTop ι} (hst : s < t) :
     𝓕 s ≤ 𝓕.leftMeasurableSpace fun _ ↦ t := fun A hA ↦ by
-  simpa [hst] using measurableSet_leftMeasurableSpace_inter_lt_const (τ := fun _ ↦ t) hA
+  simpa [hst] using measurableSet_leftMeasurableSpace_inter_const_lt (τ := fun _ ↦ t) hA
 
 end Preorder
 
@@ -120,7 +120,7 @@ theorem measurableSet_leftMeasurableSpace_eq_top (𝓕 : Filtration ι m) (τ : 
   simp only [WithTop.eq_top_iff_forall_gt, ofPred_forall]
   exact @MeasurableSet.iInter_of_antitone _ (𝓕.leftMeasurableSpace τ) _ _ _ _ _
     (fun _ _ hst _ h ↦ (WithTop.coe_le_coe.2 hst).trans_lt h)
-    fun t ↦ 𝓕.measurableSet_leftMeasurableSpace_lt_const τ t
+    fun t ↦ 𝓕.measurableSet_leftMeasurableSpace_const_lt τ t
 
 /-- The map `ω ↦ (τ ω, ω)`, with the time `⊥` where `τ` is infinite, is measurable from the strict
 past of `τ` to the predictable σ-algebra. -/
@@ -134,14 +134,14 @@ theorem measurable_untopD_bot_prodMk (𝓕 : Filtration ι m) (τ : Ω → WithT
       ext ω
       cases h : τ ω <;> simp [h]
     rw [MeasurableSpace.map_def, he]
-    exact ((𝓕.measurableSet_leftMeasurableSpace_lt_const τ ⊥).compl.union htop).inter
+    exact ((𝓕.measurableSet_leftMeasurableSpace_const_lt τ ⊥).compl.union htop).inter
       (𝓕.bot_le_leftMeasurableSpace τ _ hA)
   · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' (Ioi i ×ˢ A) =
         A ∩ {ω | i < τ ω} ∩ {ω | τ ω = ⊤}ᶜ := by
       ext ω
       cases h : τ ω <;> simp [h, and_comm]
     rw [MeasurableSpace.map_def, he]
-    exact (measurableSet_leftMeasurableSpace_inter_lt_const hA).inter htop.compl
+    exact (measurableSet_leftMeasurableSpace_inter_const_lt hA).inter htop.compl
 
 /-- For a predictable set `B` and any random time `τ`, the event that `τ` is finite and
 `(τ ω, ω) ∈ B`, that is the projection of the part of the graph of `τ` in `B`, belongs to the
@@ -221,7 +221,7 @@ theorem IsStoppingTime.leftMeasurableSpace_mono (hσ : IsStoppingTime 𝓕 σ) (
   have he : A ∩ {ω | t < σ ω} = A ∩ {ω | t < σ ω} ∩ {ω | t < τ ω} :=
     (inter_eq_left.2 fun ω (hω : ω ∈ A ∩ {ω | t < σ ω}) ↦ hω.2.trans_le (hστ ω)).symm
   rw [he]
-  exact Filtration.measurableSet_leftMeasurableSpace_inter_lt_const
+  exact Filtration.measurableSet_leftMeasurableSpace_inter_const_lt
     (hA.inter (hσ.measurableSet_gt t))
 
 section SecondCountable
@@ -234,7 +234,7 @@ theorem Filtration.measurable_leftMeasurableSpace (𝓕 : Filtration ι m) (τ :
   refine measurable_of_Ioi (mδ := 𝓕.leftMeasurableSpace τ) fun x ↦ ?_
   cases x with
   | top => simp
-  | coe t => exact 𝓕.measurableSet_leftMeasurableSpace_lt_const τ t
+  | coe t => exact 𝓕.measurableSet_leftMeasurableSpace_const_lt τ t
 
 /-- For a stopping time `σ`, an event `A` known at `σ` and any random time `τ`, the event
 `A ∩ {σ < τ}` belongs to the strict past of `τ`. -/
@@ -264,7 +264,7 @@ theorem IsStoppingTime.measurableSet_leftMeasurableSpace_inter_lt (hσ : IsStopp
     ext ω
     simp +contextual
   rw [ht]
-  exact (Filtration.measurableSet_leftMeasurableSpace_inter_lt_const
+  exact (Filtration.measurableSet_leftMeasurableSpace_inter_const_lt
     (((hσ.measurableSet A).1 hA).2 t)).inter (𝓕.measurableSet_leftMeasurableSpace_eq_top τ)
 
 /-- For a stopping time `σ` and any random time `τ`, the event `{σ < τ}` belongs to the strict past
