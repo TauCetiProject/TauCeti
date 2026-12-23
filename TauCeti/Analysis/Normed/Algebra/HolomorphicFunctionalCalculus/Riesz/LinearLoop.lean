@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.SpectralPart
 public import Mathlib.Topology.ContinuousMap.Units
+import TauCeti.Analysis.Fourier.Monomial
 
 /-!
 # The idempotent of an invertible linear loop
@@ -289,10 +290,7 @@ theorem exists_joined_const_mul_idempotent_loop {T : ℝ} [Fact (0 < T)] {a b : 
     abel
   have hgap : ∀ μ ∈ spectrum ℂ y, μ.re ≠ 1 / 2 :=
     forall_isUnit_one_add_sub_one_smul_iff.1 fun z hz ↦ by
-      obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle (Fact.out : 0 < T).ne').surjective
-        ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
-      have hx1 : AddCircle.fourier 1 x = z := by
-        rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply (Fact.out : 0 < T).ne', hx]
+      obtain ⟨x, hx1⟩ := exists_fourier_one_apply_eq (Fact.out : 0 < T).ne' hz
       have := hunit x
       rwa [hx1, hlin, Units.isUnit_units_mul] at this
   let g : C(AddCircle T, A) := (AddCircle.fourier 1 - 1 : C(AddCircle T, ℂ)) • 1

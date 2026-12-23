@@ -10,9 +10,11 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Topology.ContinuousMap.Algebra
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.Instances.Matrix
 
@@ -58,6 +60,10 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
 * `Matrix.instIsOpenUnitsOfCompleteSpace`: square matrices over a complete normed ring have open
   units, for the entrywise topology.
+* `Matrix.ext_map_evalRingHom`: matrices of continuous functions are equal when they are equal at
+  every point.
+* `Matrix.isUnit_continuousMap_iff_forall_isUnit`: a square matrix of continuous functions with
+  values in a normed ring is invertible exactly when it is so at every point.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
@@ -276,6 +282,34 @@ instance instIsOpenUnitsOfCompleteSpace {n : Type*} [Fintype n] [DecidableEq n] 
   -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`), so
   -- the statement for the units of a complete normed ring applies as is.
   open scoped Matrix.Norms.Operator in exact ⟨Units.isOpenEmbedding_val⟩
+
+/-- Matrices of continuous functions are equal when their values at every point are. -/
+theorem ext_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemiring A]
+    [TopologicalSpace A] [IsTopologicalSemiring A] {M N : Matrix m n C(X, A)}
+    (h : ∀ x, M.map (FunLike.evalRingHom _ x) = N.map (FunLike.evalRingHom _ x)) : M = N :=
+  Matrix.ext fun i j ↦ ContinuousMap.ext fun x ↦ by simpa using congr_fun₂ (h x) i j
+
+/-- **Invertibility of matrices of continuous functions is pointwise**: a square matrix over the
+ring `C(X, A)` of continuous functions with values in a normed ring `A` is invertible exactly
+when its value at every point of `X` is an invertible matrix over `A`. -/
+theorem isUnit_continuousMap_iff_forall_isUnit {X n A : Type*} [TopologicalSpace X] [Fintype n]
+    [DecidableEq n] [NormedRing A] {M : Matrix n n C(X, A)} :
+    IsUnit M ↔ ∀ x, IsUnit (M.map (FunLike.evalRingHom _ x)) := by
+  refine ⟨fun h x ↦ h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix, fun h ↦ ?_⟩
+  -- The inverse matrices depend continuously on the point.
+  have hM : Continuous fun x ↦ M.map (FunLike.evalRingHom _ x) :=
+    continuous_matrix fun i j ↦ by simpa using (M i j).continuous
+  have hinv : Continuous fun x ↦ (↑(h x).unit⁻¹ : Matrix n n A) := by
+    -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`).
+    have hval : Topology.IsEmbedding (Units.val : GL n A → Matrix n n A) :=
+      open scoped Matrix.Norms.Operator in NormedRing.isEmbedding_unitsVal
+    exact Units.continuous_coe_inv.comp (hval.isInducing.continuous_iff.2 hM)
+  let N : Matrix n n C(X, A) := of fun i j ↦ ⟨fun x ↦ (↑(h x).unit⁻¹ : Matrix n n A) i j,
+    hinv.matrix_elem i j⟩
+  have hN (x : X) : N.map (FunLike.evalRingHom _ x) = ↑(h x).unit⁻¹ := by ext; simp [N]
+  refine ⟨⟨M, N, ext_map_evalRingHom fun x ↦ ?_, ext_map_evalRingHom fun x ↦ ?_⟩, rfl⟩ <;>
+    rw [Matrix.map_mul, hN, Matrix.map_one _ (map_zero _) (map_one _)]
+  exacts [(h x).mul_val_inv, (h x).val_inv_mul]
 
 section
 

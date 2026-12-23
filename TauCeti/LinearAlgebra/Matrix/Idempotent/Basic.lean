@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.Data.Matrix.Composition
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Algebra.Module.Projective.Complement
@@ -19,6 +20,7 @@ import TauCeti.Algebra.Ring.Pi
 import TauCeti.LinearAlgebra.End.Idempotent
 
 import TauCeti.Data.Matrix.Basic
+import TauCeti.Data.Matrix.Composition
 
 /-!
 # Finitely generated projective modules from idempotent matrices
@@ -56,6 +58,8 @@ modules exactly when the matrices are equivalent.
 * `Matrix.idempotentEquivalent_submatrix`, `Matrix.idempotentEquivalent_conj`,
   `Matrix.IdempotentEquivalent.fromBlocks`, `Matrix.IdempotentEquivalent.map`: invariance under
   relabelling, conjugation, block sums and ring homomorphisms.
+* `Matrix.isIdempotentElem_comp_iff`, `Matrix.idempotentEquivalent_comp_iff`: flattening matrices
+  of matrices by `Matrix.comp` preserves and reflects idempotents and their equivalence.
 * `Matrix.idempotentEquivalent_prod_iff`, `Matrix.idempotentEquivalent_pi_iff`: over a product
   of semirings, equivalence of idempotents is checked componentwise.
 * `Matrix.idempotentEquivalent_zero_iff`,
@@ -447,6 +451,34 @@ theorem idempotentEquivalent_iff_exists_mul_eq {e : Matrix ι ι A} {f : Matrix 
 theorem idempotentEquivalent_self_iff {e : Matrix ι ι A} :
     IdempotentEquivalent e e ↔ IsIdempotentElem e :=
   ⟨IdempotentEquivalent.isIdempotentElem_left, IdempotentEquivalent.refl⟩
+
+/-- A matrix over `Matrix n n A` is idempotent exactly when its flattening is. -/
+@[simp]
+theorem isIdempotentElem_comp_iff {n : Type*} [Fintype n] {e : Matrix ι ι (Matrix n n A)} :
+    IsIdempotentElem (comp ι ι n n A e) ↔ IsIdempotentElem e := by
+  rw [IsIdempotentElem, IsIdempotentElem, ← comp_mul, (comp ι ι n n A).injective.eq_iff]
+
+/-- **Flattening and equivalence of idempotents.** Two matrices over `Matrix n n A` are equivalent
+idempotents exactly when their flattenings over `A` are. -/
+@[simp]
+theorem idempotentEquivalent_comp_iff {n : Type*} [Fintype n] {e : Matrix ι ι (Matrix n n A)}
+    {f : Matrix κ κ (Matrix n n A)} :
+    IdempotentEquivalent (comp ι ι n n A e) (comp κ κ n n A f) ↔ IdempotentEquivalent e f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have he := isIdempotentElem_comp_iff.1 h.isIdempotentElem_left
+    have hf := isIdempotentElem_comp_iff.1 h.isIdempotentElem_right
+    obtain ⟨x, y, hxy, hyx, -⟩ := h
+    refine (idempotentEquivalent_iff_exists_mul_eq he hf).2
+      ⟨(comp ι κ n n A).symm x, (comp κ ι n n A).symm y, ?_, ?_⟩
+    · rw [← (comp ι ι n n A).injective.eq_iff, comp_mul, Equiv.apply_symm_apply,
+        Equiv.apply_symm_apply, hxy]
+    · rw [← (comp κ κ n n A).injective.eq_iff, comp_mul, Equiv.apply_symm_apply,
+        Equiv.apply_symm_apply, hyx]
+  · have he := isIdempotentElem_comp_iff.2 h.isIdempotentElem_left
+    have hf := isIdempotentElem_comp_iff.2 h.isIdempotentElem_right
+    obtain ⟨x, y, hxy, hyx, -⟩ := h
+    exact (idempotentEquivalent_iff_exists_mul_eq he hf).2 ⟨comp ι κ n n A x, comp κ ι n n A y,
+      by rw [← comp_mul, hxy], by rw [← comp_mul, hyx]⟩
 
 end NonUnitalSemiring
 
