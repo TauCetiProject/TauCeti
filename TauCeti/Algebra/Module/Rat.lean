@@ -38,7 +38,7 @@ over a division ring of characteristic zero.
   over a division ring of characteristic zero.
 * `LinearMap.rat_to_int_eq_zero`: every `ℤ`-linear map `ℚ → ℤ` is zero.
 * `AddMonoidHom.eq_zero_of_forall_mem_range_intCast`: an additive map from a `ℚ`-module to a
-  division ring of characteristic zero whose values are all integers is zero.
+  ring of characteristic zero whose values are all integers is zero.
 -/
 
 public section
@@ -77,11 +77,12 @@ theorem bijective_zsmul_of_ne_zero (K : Type*) {M : Type*} [DivisionRing K] [Cha
 
 end TauCeti
 
-/-- An additive map from a `ℚ`-module to a division ring of characteristic zero whose values are all
-integers is zero: if its value at `v` were an integer `k ≠ 0`, its value at `(2k)⁻¹ • v` would be
-`1 / 2`. -/
-theorem AddMonoidHom.eq_zero_of_forall_mem_range_intCast {V K : Type*} [AddCommGroup V] [Module ℚ V]
-    [DivisionRing K] [CharZero K] (f : V →+ K) (h : ∀ v, f v ∈ Set.range ((↑) : ℤ → K)) :
+/-- An additive map from a `ℚ`-module to a ring of characteristic zero whose values are all integers
+is zero: if its value at `v` were an integer `k ≠ 0`, its value at `(2k)⁻¹ • v` would be an integer
+`m` with `2 * m = 1`. The multiplication of the ring plays no role, so the codomain is only assumed
+to be an additive group with one. -/
+theorem AddMonoidHom.eq_zero_of_forall_mem_range_intCast {V R : Type*} [AddCommGroup V] [Module ℚ V]
+    [AddGroupWithOne R] [CharZero R] (f : V →+ R) (h : ∀ v, f v ∈ Set.range ((↑) : ℤ → R)) :
     f = 0 := by
   ext v
   obtain ⟨k, hk⟩ := h v
@@ -93,8 +94,8 @@ theorem AddMonoidHom.eq_zero_of_forall_mem_range_intCast {V K : Type*} [AddCommG
     (mul_ne_zero two_ne_zero hk0)).surjective v
   obtain ⟨m, hm⟩ := h w
   have hkm : k = 2 * k * m := by
-    rw [map_zsmul, ← hm, zsmul_eq_mul] at hk
-    exact_mod_cast hk
+    rw [map_zsmul, ← hm, ← Int.coe_castAddHom, ← map_zsmul, smul_eq_mul] at hk
+    exact Int.cast_injective hk
   have h2 : 2 * m = 1 := mul_left_cancel₀ hk0 <| by
     rw [mul_one, mul_left_comm, ← mul_assoc, ← hkm]
   omega
