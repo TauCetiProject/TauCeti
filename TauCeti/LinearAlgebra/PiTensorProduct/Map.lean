@@ -17,7 +17,7 @@ tensor maps is the tensor map of the family whose `k`-th factor is the sum of th
 factors. It also records that a tensor map over an empty index type is the identity, that the
 tensor map of factorwise left inverses is a left inverse, that a semilinear tensor map along `σ`
 over an empty index type is `σ` under the scalar identification `PiTensorProduct.isEmptyEquiv`,
-and that a tensor map with a zero factor is zero.
+that a tensor map with a zero factor is zero, and that scalars pull out of all factors at once.
 
 ## Main results
 
@@ -30,6 +30,8 @@ and that a tensor map with a zero factor is zero.
 * `TauCeti.PiTensorProduct.isEmptyEquiv_map`: over an empty index type, a tensor map along
   `σ : R →+* S` is `σ` under the identifications of the tensor products with the scalars.
 * `TauCeti.PiTensorProduct.map_eq_zero_of_eq_zero`: a tensor map with a zero factor is zero.
+* `TauCeti.PiTensorProduct.map_smul_univ`: scaling every factor scales the tensor map by the
+  product of the scalars.
 -/
 
 public section
@@ -88,6 +90,12 @@ theorem map_eq_zero_of_eq_zero (f : ∀ i, s i →ₛₗ[σ] u i) {k : ι} (hk :
     PiTensorProduct.map f = 0 := by
   ext v
   simpa using (PiTensorProduct.tprod S).map_coord_zero k (by simp [hk])
+
+/-- Scaling every factor `f i` by `c i` scales the tensor map by the product `∏ i, c i`. -/
+theorem map_smul_univ [Fintype ι] (c : ι → S) (f : ∀ i, s i →ₛₗ[σ] u i) :
+    PiTensorProduct.map (fun i ↦ c i • f i) = (∏ i, c i) • PiTensorProduct.map f := by
+  ext x
+  simp [MultilinearMap.map_smul_univ]
 
 end semilinear
 

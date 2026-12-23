@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.PicardGroup.TensorPower
 import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.Determinant.Projective.TensorProduct
 import TauCeti.LinearAlgebra.ExteriorPower.Determinant
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.RingTheory.Ideal.LinearEquiv
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
@@ -92,13 +93,6 @@ theorem mk_projectiveDeterminant_baseChange (S : Type*) [CommRing S] [Algebra R 
   exact ⟨(projectiveDeterminantBaseChangeEquiv R P S).symm.trans
     ((Pic.mk.linearEquiv R _).symm.baseChange R S _ _)⟩
 
-/-- The `n`-th tensor power of multiplication by `c` is multiplication by `cⁿ`. -/
-private theorem piTensorProduct_map_smul_id {L : Type*} [AddCommMonoid L] [Module R L] (n : ℕ)
-    (c : R) : PiTensorProduct.map (fun _ : Fin n ↦ c • (LinearMap.id : L →ₗ[R] L)) =
-      c ^ n • LinearMap.id := by
-  ext x
-  simp [MultilinearMap.map_smul_univ]
-
 /-- **Comparing the determinant of a functorial construction with that of its value on `Rᵖ`.** Let
 `P` have constant rank `p`, and let `M` and `M₀` have equal ranks. Suppose the maps `x : Rᵖ → P` and
 `φ : P → Rᵖ` act by maps `G x : M₀ → M` and `G' φ : M → M₀` whose composite `G' φ ∘ G x` has
@@ -155,9 +149,11 @@ private theorem mk_det_of_functorial {p e : ℕ}
     rw [LinearMap.comp_assoc, ← LinearMap.comp_assoc _ _ ε.toLinearMap]
     simpa using h'.symm
   · rw [← LinearMap.rTensor_comp, ← PiTensorProduct.map_comp]
-    simp only [hD, piTensorProduct_map_smul_id, LinearMap.rTensor_smul, LinearMap.rTensor_id]
+    simp only [hD, PiTensorProduct.map_smul_univ, PiTensorProduct.map_id, Fin.prod_const,
+      LinearMap.rTensor_smul, LinearMap.rTensor_id]
   · rw [← LinearMap.rTensor_comp, ← PiTensorProduct.map_comp]
-    simp only [hD', piTensorProduct_map_smul_id, LinearMap.rTensor_smul, LinearMap.rTensor_id]
+    simp only [hD', PiTensorProduct.map_smul_univ, PiTensorProduct.map_id, Fin.prod_const,
+      LinearMap.rTensor_smul, LinearMap.rTensor_id]
 
 /-- The case of `mk_projectiveDeterminant_tensorProduct` with `P` replaced by `Rᵖ` in one factor. -/
 private theorem mk_det_tensorProduct_aux {p q : ℕ}

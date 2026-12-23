@@ -365,17 +365,6 @@ theorem rank_extend_apply (f : R →+* S)
     rank S (f.finiteProjectiveModulesSplitK0Extend x) q = rank R x (q.comap f) := by
   rw [rank_extend, LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk]
 
-/-- The idempotent of the preimage of a clopen set `U` under `Spec f` is `f e_U`. -/
-private theorem isIdempotentElemEquivClopens_symm_comap (f : R →+* S)
-    (U : Clopens (PrimeSpectrum R)) :
-    (isIdempotentElemEquivClopens.symm
-      (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val =
-        f (isIdempotentElemEquivClopens.symm U).val := by
-  rw [show Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
-      ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩
-    from Clopens.ext (Clopens.coe_comap _ _)]
-  exact congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U)
-
 /-- **Base change of a clopen projective module.** Along a ring homomorphism `f : R →+* S`,
 extending scalars of the finitely generated projective module `P_U` of a clopen subset
 `U ⊆ Spec R` gives an `S`-linear equivalence with the projective module of the preimage
@@ -423,7 +412,7 @@ theorem balancedExtensionClopenProjectiveEquiv_tmul_mk (f : R →+* S)
 /-- **Extension of scalars pulls back the clopen projective modules.** Along a ring homomorphism
 `f : R →+* S`, the extension `S ⊗_R P_U` of the module of a clopen subset `U` of `Spec R` is the
 module of its preimage under `Spec f : Spec S → Spec R`: both are `S ⧸ (1 - f e_U)`, since the
-idempotent of the preimage is `f e_U` (`PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`).
+idempotent of the preimage is `f e_U` (`PrimeSpectrum.isIdempotentElemEquivClopens_symm_comap`).
 -/
 theorem extend_clopenProjective (f : R →+* S) (U : Clopens (PrimeSpectrum R)) :
     f.finiteProjectiveModulesSplitK0Extend (SplitK0.of.{u} (clopenProjective R U)) =

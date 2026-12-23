@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.Picard
 public import TauCeti.RingTheory.PicardGroup.LocallyConstant
 import TauCeti.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Topology.LocallyConstant.CharFn
 
 /-!
 # The determinant on projective `K₀`
@@ -39,8 +38,8 @@ a tensor product.
 
 * `TauCeti.FiniteProjectiveModules.det_extend`: the determinant commutes with extension of scalars.
 * `TauCeti.FiniteProjectiveModules.det_mul`: the determinant of a product.
-* `TauCeti.FiniteProjectiveModules.det_rankSection`: the classes of given locally constant rank
-  have trivial determinant.
+* `TauCeti.FiniteProjectiveModules.det_rankSection`: the classes `rankSection R f` have trivial
+  determinant.
 
 ## References
 
@@ -85,6 +84,7 @@ theorem det_of (P : (finiteProjectiveModules R).FullSubcategory) :
 /-- The determinant of the class of an invertible module is its Picard class. -/
 theorem det_of_pic (L : Pic R) : det R (SplitK0.of.{u} (of R L)) = .ofMul L := by
   rw [det_of]
+  -- the module underlying `of R L` is `L` by definition
   exact congrArg Additive.ofMul ((mk_projectiveDeterminant_of_invertible L).trans Pic.mk_eq_self)
 
 @[simp]
@@ -94,6 +94,7 @@ theorem det_one : det R 1 = 0 := by
   rw [mk_projectiveDeterminant_of_free, ofMul_one]
 
 /-- The determinant commutes with scalar extension. -/
+@[simp]
 theorem det_extend {S : Type u} [CommRing S] (f : R →+* S)
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     det S (f.finiteProjectiveModulesSplitK0Extend x) =
@@ -138,8 +139,7 @@ private theorem det_clopenProjective_mul (U : Clopens (PrimeSpectrum R))
     rw [toMul_ofMul, Pic.mapRingHom_mulIndicator_of_map_eq_zero _ h, hext, map_mul, h0, zero_mul,
       map_zero, toMul_zero]
 
-/-- Multiplication by the class of rank `f` raises the determinant to the locally constant power
-`f`. -/
+/-- Multiplication by `rankSection R f` raises the determinant to the locally constant power `f`. -/
 @[simp]
 theorem det_rankSection_mul (f : LocallyConstant (PrimeSpectrum R) ℤ)
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
@@ -174,7 +174,9 @@ theorem det_mul_of_mem_reducedK0
     obtain ⟨q, Q, -, hQ, rfl⟩ := hy
     have h : det R (SplitK0.of.{u} (P ⊗ Q)) =
         q • det R (SplitK0.of.{u} P) + p • det R (SplitK0.of.{u} Q) := by
-      simp only [det_of]
+      rw [det_of, det_of, det_of, ← ofMul_pow, ← ofMul_pow, ← ofMul_mul]
+      -- `(P ⊗ Q).obj` is `P.obj ⊗[R] Q.obj` by definition (`ObjectProperty.tensorObj_obj`); the
+      -- instances on the module depend on it, so it cannot be rewritten
       exact congrArg Additive.ofMul (mk_projectiveDeterminant_tensorProduct
         ((rank_of_eq_natCast_iff P p).1 hP) ((rank_of_eq_natCast_iff Q q).1 hQ))
     have hmul : (SplitK0.of.{u} P - p) * (SplitK0.of.{u} Q - q) = SplitK0.of.{u} (P ⊗ Q)
@@ -188,10 +190,8 @@ theorem det_mul_of_mem_reducedK0
   | zero_right => simp
   | add_left _ _ _ _ _ _ h₁ h₂ => rw [add_mul, map_add, h₁, h₂, add_zero]
   | add_right _ _ _ _ _ _ h₁ h₂ => rw [mul_add, map_add, h₁, h₂, add_zero]
-  | neg_left x y _ _ h =>
-    exact (congrArg (det R) (neg_mul x y)).trans (by rw [map_neg, h, neg_zero])
-  | neg_right x y _ _ h =>
-    exact (congrArg (det R) (mul_neg x y)).trans (by rw [map_neg, h, neg_zero])
+  | neg_left x y _ _ h => rw [neg_mul x y, map_neg, h, neg_zero]
+  | neg_right x y _ _ h => rw [mul_neg x y, map_neg, h, neg_zero]
 
 /-- **The determinant of a product**: `det (x y) = rank x • det y + rank y • det x`, where the
 locally constant functions `rank x` and `rank y` act on the Picard group as exponents. -/

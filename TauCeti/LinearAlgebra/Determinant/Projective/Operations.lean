@@ -8,8 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.LinearAlgebra.Charpoly.Comp
 
 /-!
 # Determinants of products, transposes and composites on finite projective modules
@@ -26,7 +28,8 @@ These extend `LinearMap.det_prodMap` and `LinearMap.det_dualMap` from free to pr
 For linear maps `f : M → N` and `g : N → M` between modules of equal rank at every prime, the
 endomorphisms `g ∘ f` of `M` and `f ∘ g` of `N` have the same determinant
 (`LinearMap.projectiveDet_comp_comm`). After localizing at a maximal ideal, `M` and `N` are free of
-equal rank, and an isomorphism between them makes this the commutativity of `det` on endomorphisms.
+equal rank, and the two endomorphisms have the same characteristic polynomial
+(`LinearMap.charpoly_comp_comm`).
 Without equal ranks it fails: for `M = 0` and `N = R ≠ 0` the two determinants are `1` and `0`.
 -/
 
@@ -80,19 +83,10 @@ theorem projectiveDet_comp_comm [Module.Finite R N] [Module.Projective R N]
   have : Module.Free A (A ⊗[R] N) := Module.free_of_flat_of_isLocalRing
   have hr : finrank A (A ⊗[R] M) = finrank A (A ⊗[R] N) := by
     simpa only [rankAtStalk_eq_finrank_tensorProduct] using congrFun h ⟨P, inferInstance⟩
-  let e : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] N) := LinearEquiv.ofFinrankEq _ _ hr
   simp only [Algebra.linearMap_apply, ← projectiveDet_baseChange, baseChange_comp]
-  -- Conjugating by `e` makes both factors endomorphisms of `A ⊗ M`.
-  rw [← projectiveDet_conj (g.baseChange A ∘ₗ f.baseChange A) e]
-  have h1 : (e : A ⊗[R] M →ₗ[A] A ⊗[R] N) ∘ₗ (g.baseChange A ∘ₗ f.baseChange A) ∘ₗ
-      (e.symm : A ⊗[R] N →ₗ[A] A ⊗[R] M) =
-      ((e : A ⊗[R] M →ₗ[A] A ⊗[R] N) ∘ₗ g.baseChange A) ∘ₗ
-        (f.baseChange A ∘ₗ (e.symm : A ⊗[R] N →ₗ[A] A ⊗[R] M)) := by
-    simp only [comp_assoc]
-  have h2 : f.baseChange A ∘ₗ g.baseChange A =
-      (f.baseChange A ∘ₗ (e.symm : A ⊗[R] N →ₗ[A] A ⊗[R] M)) ∘ₗ
-        ((e : A ⊗[R] M →ₗ[A] A ⊗[R] N) ∘ₗ g.baseChange A) := by
-    ext; simp
-  rw [h1, h2, projectiveDet_comp, projectiveDet_comp, mul_comm]
+  -- the determinant is, up to a sign depending on the rank, a coefficient of the characteristic
+  -- polynomial
+  rw [projectiveDet_eq_det, projectiveDet_eq_det, det_eq_sign_charpoly_coeff,
+    det_eq_sign_charpoly_coeff, charpoly_comp_comm _ _ hr, hr]
 
 end LinearMap

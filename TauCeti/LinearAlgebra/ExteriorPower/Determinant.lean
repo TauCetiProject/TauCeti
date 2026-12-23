@@ -46,8 +46,9 @@ a power of the original determinant, compatibly with base change.
 
 For a finite projective module `M` of constant rank `p`, the determinants of the endomorphisms of
 `Rᵖ` that factor through `M` generate the unit ideal
-(`LinearMap.span_projectiveDet_comp_eq_top`). They are the values of the pairing between the top
-exterior power `⋀ᵖ M` and its dual, which is onto because `⋀ᵖ M` is invertible.
+(`LinearMap.span_projectiveDet_comp_eq_top`). They are the values of the pairing between `⋀ᵖ M*`
+and `⋀ᵖ M` on decomposable elements `φ₁ ∧ … ∧ φₚ` and `v₁ ∧ … ∧ vₚ`. Such elements span, and the
+contraction `(⋀ᵖ M)* ⊗ ⋀ᵖ M → R` is onto because `⋀ᵖ M` is invertible.
 
 ## Main results
 
