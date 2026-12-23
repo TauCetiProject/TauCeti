@@ -145,7 +145,7 @@ theorem coe_transport_eq_coe (γ : Path X.basepoint X.basepoint) (a : RelHomotop
     ((transport γ a : RelHomotopyGroup N X) : RelHomotopyGroup N X ⧸ actionSubgroup N X) = a := by
   rw [← Path.fundamentalGroupMulAut_mk_apply]
   -- `actionSubgroup` occurs in the type of the classes, so unfold it here instead of rewriting.
-  exact MonoidHom.coe_apply_eq_coe fundamentalGroupMulAut _ a
+  exact MonoidHom.coinvariantsKer_mk_apply_eq_mk fundamentalGroupMulAut _ a
 
 /-- A homomorphism factors through the quotient by the action exactly when it is unchanged by
 transport along loops. -/

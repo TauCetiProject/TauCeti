@@ -38,8 +38,8 @@ When `B` is simply connected the quotient is `π_{n+1}(Y, B, b)` itself and the 
   pairs (`TauCeti.RelHomotopyGroup.freeClass_congr`).
 * `TauCeti.RelHomotopyGroup.freeClass_cubeTransAt`, `TauCeti.RelHomotopyGroup.freeClass_cubeSymmAt`:
   compatibility with the group structure.
-* `TauCeti.RelHomotopyGroup.freeClass_comp_prodMap_symm`: reflecting the distinguished coordinate also
-  inverts the class.
+* `TauCeti.RelHomotopyGroup.freeClass_comp_prodMap_symm`: reflecting the distinguished coordinate
+  also inverts the class.
 * `TauCeti.RelHomotopyGroup.freeClass_eq_one_of_range_subset`: maps with values in `B` have the
   trivial class.
 * `TauCeti.RelHomotopyGroup.freeClass_eq_one_of_not_joined`: maps with a value outside the path
@@ -240,10 +240,7 @@ theorem freeClass_comp_prodMap_symm (g : C(I × (I^N), Y)) :
       freeClass_cubeSymmAt]
   · rw [freeClass_eq_one_of_not_mapsTo hg, inv_one]
     refine freeClass_eq_one_of_not_mapsTo fun h ↦ hg fun w hw ↦ ?_
-    have hw' : (σ w.1, w.2) ∈ Cube.prodBoundary N := by
-      rw [Cube.mem_prodBoundary_iff] at hw ⊢
-      simpa [or_comm] using hw
-    simpa using h hw'
+    simpa [Prod.map_apply'] using h (mapsTo_prodMap_symm_prodBoundary hw)
 
 /-! ### Commutativity of the quotient -/
 
@@ -269,9 +266,8 @@ instance commGroupQuotientActionSubgroup :
     let ρ : C(I × (I^N), I × (I^N)) :=
       .prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _)
     have hBρ (r : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
-        MapsTo (r.val.comp ρ) (Cube.prodBoundary N) B := fun w hw ↦ hB r <| by
-      rw [Cube.mem_prodBoundary_iff] at hw ⊢
-      simpa [ρ, or_comm] using hw
+        MapsTo (r.val.comp ρ) (Cube.prodBoundary N) B :=
+      (hB r).comp mapsTo_prodMap_symm_prodBoundary
     have h' (s : I) (t : I^N) :
         q.val.comp ρ (s, Function.update t j 1) = p.val.comp ρ (s, Function.update t j 0) := by
       simpa [ρ] using h (σ s) t

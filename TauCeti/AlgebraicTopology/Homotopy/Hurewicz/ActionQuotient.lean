@@ -266,14 +266,11 @@ private theorem relClass_eq_one_of_isCubicalRepresentative_zero {b : B}
   by_cases hc : MapsTo c (Cube.boundary (Fin (n + 2))) B
   swap
   · exact SingularCube.relClass_eq_one_of_not_mapsTo hc
-  obtain ⟨w, v, hv⟩ := h.eq_zero_iff.1 rfl
-  obtain ⟨w', v', hv'⟩ : ∃ (w' : NormalizedCubicalChain Y ℤ (n + 3))
-      (v' : NormalizedCubicalChain B ℤ (n + 2)), NormalizedCubicalChain.ofCube Y ℤ c =
-        NormalizedCubicalChain.map ℤ (.subtypeVal B) (n + 2) v' +
-          NormalizedCubicalChain.boundary Y ℤ (n + 2) w' :=
-    ⟨w, v, sub_eq_iff_eq_add.1 <|
-      (congrArg _ (normalizedCubicalChainComplex_obj_d_apply _ _ w)).symm.trans <|
-        hv.symm.trans (normalizedCubicalChainComplex_map_f_apply _ _ v)⟩
+  obtain ⟨w, v, hv⟩ := h.eq_zero_iff_exists_map_eq.1 rfl
+  have hv' : NormalizedCubicalChain.ofCube Y ℤ c =
+      NormalizedCubicalChain.map ℤ (.subtypeVal B) (n + 2) v +
+        NormalizedCubicalChain.boundary Y ℤ (n + 2) w :=
+    sub_eq_iff_eq_add.1 hv.symm
   have := congrArg (NormalizedCubicalChain.relClassHom b n ∘ₗ D.endChain ℤ (n + 2)) hv'
   simpa only [LinearMap.comp_apply, D.endChain_ofCube, NormalizedCubicalChain.relClassHom_ofCube,
     relClass_endCube D hc, map_add, relClassHom_endChain_map D, relClassHom_endChain_boundary D,

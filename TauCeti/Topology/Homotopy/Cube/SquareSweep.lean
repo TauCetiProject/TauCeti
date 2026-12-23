@@ -209,43 +209,54 @@ def squareSweep : C(I × I, I × I) where
   continuous_toFun := continuous_boundarySegment.comp
     (f := fun x : I × I ↦ ((2 * (x.2 : ℝ), 2 * (x.2 : ℝ)), x.1)) (by fun_prop)
 
-private lemma squareSweep_apply (s t : I) :
+private lemma squareSweep_eq_boundarySegment (s t : I) :
     squareSweep (s, t) = boundarySegment (2 * t, 2 * t) s :=
   rfl
+
+/-- The value of the sweep at `(s, t)` is the point of parameter `s` on the segment from the point
+at time `t` of the path along the sides `t = 0` and `s = 1` to the point at time `t` of the path
+along the sides `s = 0` and `t = 1`. -/
+theorem squareSweep_apply (s t : I) :
+    squareSweep (s, t) =
+      (Icc.convexComb (projIcc 0 1 zero_le_one (2 * (t : ℝ)))
+          (projIcc 0 1 zero_le_one (2 * (t : ℝ) - 1)) s,
+        Icc.convexComb (projIcc 0 1 zero_le_one (2 * (t : ℝ) - 1))
+          (projIcc 0 1 zero_le_one (2 * (t : ℝ))) s) :=
+  (rfl)
 
 /-- The sweep collapses the side `t = 0` to the corner `(0, 0)`. -/
 @[simp]
 theorem squareSweep_apply_zero_right (s : I) : squareSweep (s, 0) = (0, 0) := by
-  simp [squareSweep_apply, boundarySegment, projIcc_of_le_left]
+  simp [squareSweep_apply, projIcc_of_le_left]
 
 /-- The sweep collapses the side `t = 1` to the corner `(1, 1)`. -/
 @[simp]
 theorem squareSweep_apply_one_right (s : I) : squareSweep (s, 1) = (1, 1) := by
-  norm_num [squareSweep_apply, boundarySegment, projIcc_of_right_le]
+  norm_num [squareSweep_apply, projIcc_of_right_le]
 
 /-- On the first half of the side `s = 0`, the sweep runs along the side `t = 0`. -/
 theorem squareSweep_apply_zero_left_of_half {t y : I} (h : (t : ℝ) = y / 2) :
     squareSweep (0, t) = (y, 0) := by
   have ht : 2 * (t : ℝ) = y := by linarith
-  simp [squareSweep_apply, boundarySegment, ht, projIcc_of_le_left, unitInterval.le_one]
+  simp [squareSweep_apply, ht, projIcc_of_le_left, unitInterval.le_one]
 
 /-- On the second half of the side `s = 0`, the sweep runs along the side `s = 1`. -/
 theorem squareSweep_apply_zero_left_of_half_add {t y : I} (h : (t : ℝ) = (y + 1) / 2) :
     squareSweep (0, t) = (1, y) := by
   have ht : 2 * (t : ℝ) = y + 1 := by linarith
-  simp [squareSweep_apply, boundarySegment, ht, projIcc_of_right_le, unitInterval.nonneg]
+  simp [squareSweep_apply, ht, projIcc_of_right_le, unitInterval.nonneg]
 
 /-- On the first half of the side `s = 1`, the sweep runs along the side `s = 0`. -/
 theorem squareSweep_apply_one_left_of_half {t y : I} (h : (t : ℝ) = y / 2) :
     squareSweep (1, t) = (0, y) := by
   have ht : 2 * (t : ℝ) = y := by linarith
-  simp [squareSweep_apply, boundarySegment, ht, projIcc_of_le_left, unitInterval.le_one]
+  simp [squareSweep_apply, ht, projIcc_of_le_left, unitInterval.le_one]
 
 /-- On the second half of the side `s = 1`, the sweep runs along the side `t = 1`. -/
 theorem squareSweep_apply_one_left_of_half_add {t y : I} (h : (t : ℝ) = (y + 1) / 2) :
     squareSweep (1, t) = (y, 1) := by
   have ht : 2 * (t : ℝ) = y + 1 := by linarith
-  simp [squareSweep_apply, boundarySegment, ht, projIcc_of_right_le, unitInterval.nonneg]
+  simp [squareSweep_apply, ht, projIcc_of_right_le, unitInterval.nonneg]
 
 /-- The sweep maps the square onto itself: the segments sweep out the lines of slope `-1`. -/
 theorem surjective_squareSweep : Function.Surjective squareSweep := by
@@ -261,7 +272,7 @@ theorem surjective_squareSweep : Function.Surjective squareSweep := by
     · exact ⟨(0, 0), by ext <;> simp <;> linarith [hx.1, hy.1]⟩
     · refine ⟨(⟨y / (x + y), by have := hy.1; positivity, (div_le_one h').2 (by linarith [hx.1])⟩,
         t), Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)⟩ <;>
-      · simp only [squareSweep_apply, boundarySegment, ht, Icc.coe_convexComb,
+      · simp only [squareSweep_apply, ht, Icc.coe_convexComb,
           hp ⟨h'.le, h⟩, projIcc_of_le_left _ (sub_nonpos.2 h)]
         field_simp
         ring
@@ -270,7 +281,7 @@ theorem surjective_squareSweep : Function.Surjective squareSweep := by
     · have hD : 0 < 2 - ((x : ℝ) + y) := by linarith
       refine ⟨(⟨(1 - x) / (2 - (x + y)), div_nonneg (by linarith [hx.2]) hD.le,
         (div_le_one hD).2 (by linarith [hy.2])⟩, t), Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)⟩ <;>
-      · simp only [squareSweep_apply, boundarySegment, ht, Icc.coe_convexComb,
+      · simp only [squareSweep_apply, ht, Icc.coe_convexComb,
           hp ⟨sub_nonneg.2 h, by linarith⟩, projIcc_of_right_le _ h]
         field_simp
         ring
@@ -299,7 +310,7 @@ private theorem squareSweep_homotopicWith_of_segments {S : C(I × I, I × I)} (p
             continuous_toFun := continuous_boundarySegment.comp (f := fun q : I × (I × I) ↦
               ((1 - (q.1 : ℝ)) • (2 * (q.2.2 : ℝ), 2 * (q.2.2 : ℝ)) + (q.1 : ℝ) • p q.2.2,
                 q.2.1)) (by fun_prop)
-            map_zero_left := fun x ↦ by simp [← squareSweep_apply]
+            map_zero_left := fun x ↦ by simp [← squareSweep_eq_boundarySegment]
             map_one_left := fun x ↦ by simp [← hS]
             prop' := fun u x hx ↦ ?_ }⟩
   have hu := u.property.2

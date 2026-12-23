@@ -32,7 +32,8 @@ relative homotopy groups extend to maps of pairs that are not relative cubes.
   cube, with their faces `TauCeti.cubeTransAt_update_zero`, `TauCeti.cubeTransAt_update_one`,
   `TauCeti.cubeSymmAt_update_zero`, `TauCeti.cubeSymmAt_update_one`, and the involution
   `TauCeti.cubeSymmAt_cubeSymmAt`.
-* `TauCeti.mapsTo_cubeTransAt`, `TauCeti.mapsTo_cubeSymmAt`: both preserve maps of pairs.
+* `TauCeti.mapsTo_cubeTransAt`, `TauCeti.mapsTo_cubeSymmAt`: both preserve maps of pairs, and
+  `TauCeti.mapsTo_prodMap_symm_prodBoundary`: so does reflecting the coordinate in `I`.
 * `TauCeti.homotopicWith_cubeTransAt`, `TauCeti.homotopicWith_cubeSymmAt`: concatenation and
   reversal of homotopies through maps of pairs.
 -/
@@ -161,6 +162,15 @@ theorem mapsTo_cubeSymmAt {B : Set Y} {j : N} {f : C(I × (I^N), Y)}
   · subst hij
     rcases hi with hi | hi <;> simp [hi]
   · simpa [hij] using hi
+
+omit [DecidableEq N] in
+/-- Reflecting the coordinate in `I` preserves the boundary of `I × I^N`. -/
+theorem mapsTo_prodMap_symm_prodBoundary :
+    MapsTo (ContinuousMap.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id (I^N)))
+      (Cube.prodBoundary N) (Cube.prodBoundary N) := by
+  intro w hw
+  rw [Cube.mem_prodBoundary_iff] at hw ⊢
+  simpa [or_comm] using hw
 
 /-- Reversing along `j` two maps that are homotopic through maps of pairs gives two maps that are
 homotopic through maps of pairs. -/
