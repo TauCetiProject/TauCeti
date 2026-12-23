@@ -6,27 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
-public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
+public import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # Sections of filtered colimits of sheaves
 
 Let `A` be a concrete category whose forgetful functor preserves colimits of a filtered shape `I`,
 for example sets, abelian groups or modules over a ring. A colimit of sheaves with values in `A` is
-the sheafification of the colimit of the underlying presheaves. So for a colimit cocone `c` on a
-diagram `K` of shape `I` of such sheaves, a section of `c.pt` comes locally from a member of the
-diagram, and two sections of a member of the diagram which agree in `c.pt` agree locally at a later
-stage. The stage depends on the member of the covering.
+the sheafification of the colimit of the underlying presheaves
+(`CategoryTheory.Sheaf.W_isColimit_desc`). So for a colimit cocone `c` on a diagram `K` of shape `I`
+of such sheaves, a section of `c.pt` comes locally from a member of the diagram, and two sections of
+a member of the diagram which agree in `c.pt` agree locally at a later stage. The stage depends on
+the member of the covering.
 
 ## Main results
 
-* `CategoryTheory.Sheaf.comp_hom_app_apply`: composites of morphisms of sheaves, on sections.
-* `CategoryTheory.Sheaf.W_isColimit_desc`: for a diagram of sheaves of any shape, with values in any
-  category, the map from the colimit of the underlying presheaves to the colimit of the sheaves
-  becomes an isomorphism after sheafification. For concrete categories it is locally injective and
-  locally surjective (`CategoryTheory.Sheaf.isLocallyInjective_isColimit_desc`,
-  `CategoryTheory.Sheaf.isLocallySurjective_isColimit_desc`).
 * `CategoryTheory.Sheaf.exists_sieve_exists_ι_app_eq`: sections of the colimit locally lift.
 * `CategoryTheory.Sheaf.exists_sieve_exists_map_app_eq`: sections which agree in the colimit agree
   locally at a later stage.
@@ -43,57 +38,6 @@ namespace CategoryTheory.Sheaf
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {I : Type v₁} [Category.{u₁} I]
   {A : Type u'} [Category.{v'} A] {FA : A → A → Type*} {CA : A → Type w}
   [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] {K : I ⥤ Sheaf J A}
-
-/-- A composite of morphisms of sheaves acts on sections by applying the two morphisms in turn. -/
-lemma comp_hom_app_apply {F G H : Sheaf J A} (f : F ⟶ G) (g : G ⟶ H) {W : Cᵒᵖ}
-    (s : ToType (F.obj.obj W)) : (f ≫ g).hom.app W s = g.hom.app W (f.hom.app W s) := by
-  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
-
-/-- Moving a section along the diagram does not change its image in the cocone point. -/
-lemma ι_app_map_app (c : Cocone K) {i j : I} (φ : i ⟶ j) {W : Cᵒᵖ}
-    (s : ToType ((K.obj i).obj.obj W)) :
-    (c.ι.app j).hom.app W ((K.map φ).hom.app W s) = (c.ι.app i).hom.app W s := by
-  rw [← c.w φ, comp_hom_app_apply]
-
-section Comparison
-
-variable [HasWeakSheafify J A] {c : Cocone K} {E : Cocone (K ⋙ sheafToPresheaf J A)}
-
-omit [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] in
-/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
-colimit of the diagram becomes an isomorphism after sheafification. The diagram can have any
-shape. -/
-lemma W_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
-    J.W (hE.desc ((sheafToPresheaf J A).mapCocone c)) := by
-  have hE' := Sheaf.isColimitSheafifyCocone E hE
-  let e : (Sheaf.sheafifyCocone E).pt ≅ c.pt := hE'.coconePointUniqueUpToIso hc
-  let u : sheafify J E.pt ≅ c.pt.obj := (sheafToPresheaf J A).mapIso e
-  have h : hE.desc ((sheafToPresheaf J A).mapCocone c) = toSheafify J E.pt ≫ u.hom := by
-    refine (hE.uniq ((sheafToPresheaf J A).mapCocone c) _ fun i ↦ ?_).symm
-    -- `sheafify J E.pt` is the presheaf underlying `(Sheaf.sheafifyCocone E).pt` only by unfolding,
-    -- so the two composites are compared as terms, not by rewriting.
-    have h : (E.ι.app i ≫ toSheafify J E.pt) ≫ u.hom = (c.ι.app i).hom :=
-      (congrArg (· ≫ u.hom) (Sheaf.sheafifyCocone_ι_app_val E i).symm).trans
-        (congrArg (·.hom) (hE'.comp_coconePointUniqueUpToIso_hom hc i))
-    rwa [Category.assoc] at h
-  rw [h]
-  exact J.W.comp_mem _ _ (J.W_toSheafify E.pt) (MorphismProperty.of_isIso J.W u.hom)
-
-variable [J.WEqualsLocallyBijective A]
-
-/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
-colimit of the diagram is locally injective. -/
-lemma isLocallyInjective_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
-    Presheaf.IsLocallyInjective J (hE.desc ((sheafToPresheaf J A).mapCocone c)) :=
-  ((J.W_iff_isLocallyBijective _).1 (W_isColimit_desc hE hc)).1
-
-/-- The comparison map from the colimit of the presheaves underlying a diagram of sheaves to the
-colimit of the diagram is locally surjective. -/
-lemma isLocallySurjective_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
-    Presheaf.IsLocallySurjective J (hE.desc ((sheafToPresheaf J A).mapCocone c)) :=
-  ((J.W_iff_isLocallyBijective _).1 (W_isColimit_desc hE hc)).2
-
-end Comparison
 
 variable [HasWeakSheafify J A] [J.WEqualsLocallyBijective A] [HasColimitsOfShape I A] {c : Cocone K}
   [PreservesColimitsOfShape I (forget A)]
