@@ -58,16 +58,6 @@ open MvPolynomial Finset TauCeti.Jack
 
 variable {R : Type*} [CommRing R] {N : ℕ}
 
-/-- Summing `f i + f j` over the pairs `i < j` of `Fin N` counts each `f i` once for each of the
-other `N - 1` indices. -/
-private theorem sum_sum_Ioi_add_eq_sub_one_mul (f : Fin N → R) :
-    ∑ i, ∑ j ∈ Ioi i, (f i + f j) = ((N : R) - 1) * ∑ i, f i := by
-  rcases N with _ | n
-  · simp
-  · rw [Finset.sum_sum_Ioi_add, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    ring
-
 /-- `D(α) f` from the values `d i` of its second Hasse derivatives and the divided differences
 `g i j` of its pairs `i < j`. -/
 private theorem laplaceBeltrami_eq_of_hasseDeriv_of_demazure (α : R) {f : MvPolynomial (Fin N) R}
@@ -127,7 +117,7 @@ private theorem laplaceBeltrami_psum_two_eq_add_psum_one_sq (α : R) :
       2 * ∑ i : Fin N, ∑ j ∈ Ioi i, (X i ^ 2 + X j ^ 2) +
         2 * ∑ i : Fin N, ∑ j ∈ Ioi i, (X i * X j : MvPolynomial (Fin N) R) by
       simp only [mul_add, mul_sum, sum_add_distrib],
-    sum_sum_Ioi_add_eq_sub_one_mul, hsq, ← psum]
+    sum_sum_Ioi_add_eq_card_sub_one_mul, Fintype.card_fin, hsq, ← psum]
   simp only [smul_eq_C_mul, map_sub, map_add, map_mul, map_natCast, map_ofNat, map_one]
   ring
 
@@ -145,7 +135,7 @@ private theorem laplaceBeltrami_psum_one_sq (α : R) :
     ring
   rw [laplaceBeltrami_eq_of_hasseDeriv_of_demazure α hasseDeriv_single_two_psum_one_sq hpair]
   simp_rw [mul_one, ← mul_sum]
-  rw [sum_sum_Ioi_add_eq_sub_one_mul]
+  rw [sum_sum_Ioi_add_eq_card_sub_one_mul, Fintype.card_fin]
   simp only [psum, pow_one, smul_eq_C_mul, map_sub, map_mul, map_natCast, map_ofNat, map_one]
   ring
 
