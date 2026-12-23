@@ -82,6 +82,13 @@ theorem besselFrameMatrix_mulVec_apply_besselFrame {K : Type*} [NonAssocSemiring
     (besselFrameMatrix (κ := κ) *ᵥ c) (besselFrame b) = c b := by
   induction b using Fin.lastCases <;> simp [BesselIndex.z]
 
+/-- Restricting the columns of `M` to the frame indices is multiplying by the frame matrix. -/
+theorem submatrix_besselFrame_mulVec {K : Type*} [Semiring K] [Fintype κ]
+    (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) (x : Fin (ϱ + 1) → K) :
+    M.submatrix id besselFrame *ᵥ x = M *ᵥ (besselFrameMatrix *ᵥ x) := by
+  rw [mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
+
 /-- A vector without `e*`-coordinates and without coordinates in `X₀` is a combination of the
 frame `f = (e₀, …, e_{ϱ-1}, z)`, with its own frame coordinates as coefficients. -/
 theorem besselFrameMatrix_mulVec_comp_besselFrame {K : Type*} [NonAssocSemiring K]
