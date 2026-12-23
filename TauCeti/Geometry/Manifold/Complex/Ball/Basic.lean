@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # The open unit ball as a complex manifold
@@ -31,6 +32,8 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
 
 * `TauCeti.ComplexUnitBall.chartAt_target`, `TauCeti.ComplexUnitBall.coe_chartAt_symm`: every chart
   of the ball maps it onto the open unit ball of `E`, with inverse the identity there.
+  `TauCeti.ComplexUnitBall.mfderiv_chartAt_symm_apply`: the differential of that inverse is the
+  identity.
 * `TauCeti.ComplexUnitBall.measurableEmbedding_coe`: the inclusion is a measurable embedding, so
   σ-finite measures on `E` pull back to σ-finite measures on the ball.
 * `TauCeti.ComplexUnitBall.contMDiff_coe` and `TauCeti.ComplexUnitBall.contMDiff_coe_comp_iff`:
@@ -240,6 +243,14 @@ theorem mfderiv_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (U := unitBallOpens E) (V := unitBallOpens F) (x := x) (f := f) (funext hf) v
   rw [hA'.hasMFDerivAt.mfderiv] at h
   exact h
+
+/-- The differential of the inverse of every chart of the ball is the identity. -/
+@[simp]
+theorem mfderiv_chartAt_symm_apply (x : ComplexUnitBall E) {y : E} (hy : ‖y‖ < 1) (v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (chartAt E x).symm y v = v := by
+  have h := mfderiv_chartAt_symm_self (𝕜 := 𝕜) (E := E) (mk y hy)
+  rw [chartAt_eq _ x, chartAt_apply, coe_mk] at h
+  exact DFunLike.congr_fun h v
 
 /-- A function on `E` which is `C^n` at the points of the ball restricts to a `C^n` function on
 the ball. -/

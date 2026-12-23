@@ -64,35 +64,6 @@ private theorem det_riemannianMetric {κ : Type*} [Fintype κ] [DecidableEq κ]
   simp only [map_pow, Complex.normSq_ofNat, Complex.normSq_ofReal, mul_pow]
   ring
 
-/-- The parametrization of the ball by the points of `ℂⁿ` of norm less than `1`. -/
-private def param (x : EuclideanSpace ℂ ι) : ComplexUnitBall (EuclideanSpace ℂ ι) :=
-  (chartAt (EuclideanSpace ℂ ι) (0 : ComplexUnitBall (EuclideanSpace ℂ ι))).symm x
-
-private theorem param_coe (x : ComplexUnitBall (EuclideanSpace ℂ ι)) :
-    param (x : EuclideanSpace ℂ ι) = x :=
-  chartAt_symm_coe 0 x
-
-private theorem coe_param {x : EuclideanSpace ℂ ι} (hx : ‖x‖ < 1) :
-    (param x : EuclideanSpace ℂ ι) = x :=
-  coe_chartAt_symm 0 hx
-
-private theorem mdifferentiableAt_param {x : EuclideanSpace ℂ ι} (hx : ‖x‖ < 1) :
-    MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℂ ι) 𝓘(ℝ, EuclideanSpace ℂ ι) param x := by
-  set e := chartAt (EuclideanSpace ℂ ι) (0 : ComplexUnitBall (EuclideanSpace ℂ ι))
-  have hx' : x ∈ e.target := by simpa [e] using hx
-  exact ((contMDiffOn_chart_symm (n := 1) x hx').contMDiffAt
-    (e.open_target.mem_nhds hx')).mdifferentiableAt one_ne_zero
-
-private theorem mfderiv_param {x : EuclideanSpace ℂ ι} (hx : ‖x‖ < 1) (v : EuclideanSpace ℂ ι) :
-    mfderiv 𝓘(ℝ, EuclideanSpace ℂ ι) 𝓘(ℝ, EuclideanSpace ℂ ι) param x v = v := by
-  have h : coe ∘ param =ᶠ[nhds x] (id : EuclideanSpace ℂ ι → EuclideanSpace ℂ ι) := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hx)] with y hy
-    exact coe_param (mem_ball_zero_iff.1 hy)
-  have h' := mfderiv_coe_comp_apply (𝕜 := ℝ) (I := 𝓘(ℝ, EuclideanSpace ℂ ι)) (f := param)
-    (x := x) v
-  rw [h.mfderiv_eq, mfderiv_id] at h'
-  exact h'.symm
-
 private theorem riemannianVolume_preimage_coe_of_measurableSet {s : Set (EuclideanSpace ℂ ι)}
     (hs : MeasurableSet s) (hs1 : s ⊆ Metric.ball 0 1) :
     riemannianVolume 𝓘(ℝ, EuclideanSpace ℂ ι) (ComplexUnitBall (EuclideanSpace ℂ ι))
@@ -102,25 +73,23 @@ private theorem riemannianVolume_preimage_coe_of_measurableSet {s : Set (Euclide
   classical
   have hs' {x} (hx : x ∈ s) : ‖x‖ < 1 := mem_ball_zero_iff.1 (hs1 hx)
   let b := stdOrthonormalBasis ℝ (EuclideanSpace ℂ ι)
-  have himage : param '' s = coe ⁻¹' s := by
-    ext y
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rwa [mem_preimage, coe_param (hs' hx)]
-    · exact fun hy ↦ ⟨y, hy, param_coe y⟩
-  have hinj : InjOn param s := fun x hx y hy hxy ↦ by
-    rw [← coe_param (hs' hx), hxy, coe_param (hs' hy)]
+  -- Parametrize the ball by the inverse of its chart at the origin.
+  let e := chartAt (EuclideanSpace ℂ ι) (0 : ComplexUnitBall (EuclideanSpace ℂ ι))
+  have hse : s ⊆ e.target := hs1.trans_eq (chartAt_target 0).symm
+  have himage : e.symm '' s = coe ⁻¹' s := by
+    rw [e.symm_image_eq_source_inter_preimage hse, chartAt_source, univ_inter]
+    exact congrArg (· ⁻¹' s) (funext (chartAt_apply 0))
   have key := b.toBasis.setLIntegral_riemannianVolume_image_of_injOn
-    (I := 𝓘(ℝ, EuclideanSpace ℂ ι)) rfl hs hinj (fun x hx ↦ mdifferentiableAt_param (hs' hx))
-    (fun _ ↦ 1)
+    (I := 𝓘(ℝ, EuclideanSpace ℂ ι)) rfl hs (e.symm.injOn.mono hse)
+    (fun x hx ↦ mdifferentiableAt_atlas_symm (chart_mem_atlas _ _) (hse hx)) (fun _ ↦ 1)
   rw [setLIntegral_one, himage, b.addHaar_eq_volume] at key
   rw [key]
   refine setLIntegral_congr_fun hs fun x hx ↦ ?_
-  have hJ := riemannianMetric.riemannianJacobian_eq_sqrt_det_inner b.toBasis param x
+  have hJ := riemannianMetric.riemannianJacobian_eq_sqrt_det_inner b.toBasis e.symm x
   have hpos : 0 < 1 - ‖x‖ ^ 2 := by nlinarith [norm_nonneg x, hs' hx]
-  have hdet := det_riemannianMetric b (param x)
-  rw [coe_param (hs' hx)] at hdet
-  simp only [mfderiv_param (hs' hx), OrthonormalBasis.coe_toBasis] at hJ
+  have hdet := det_riemannianMetric b (e.symm x)
+  rw [coe_chartAt_symm 0 (hs' hx)] at hdet
+  simp only [e, mfderiv_chartAt_symm_apply 0 (hs' hx), OrthonormalBasis.coe_toBasis] at hJ
   rw [mul_one]
   congr 1
   exact hJ.trans <| (congrArg Real.sqrt hdet).trans (Real.sqrt_sq (by positivity))
