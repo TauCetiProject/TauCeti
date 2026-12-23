@@ -165,16 +165,6 @@ def relativeProjTwistingSheafMapComponent (U : X.AffineZariskiSite) :
     (B.relativeProjTwistingSheafGlueData n) (CommMon.relativeProjMap φ hφ)
     (CommMon.relativeProjTwistingSheafMapChart φ hφ n) U
 
-/-- The adjoint chart components of the morphism of twisting sheaves are compatible with the
-transition morphisms of the charts of `Proj_X(A)`. -/
-theorem relativeProjTwistingSheafMapComponent_transition
-    {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    CommMon.relativeProjTwistingSheafMapComponent φ hφ n V ≫
-        (A.relativeProjTwistingSheafGlueData n).transition i =
-      CommMon.relativeProjTwistingSheafMapComponent φ hφ n U :=
-  (pullbackCompatible_relativeProjTwistingSheafMapChart φ hφ
-    n).mapPullbackComponent_comp_transition i
-
 /-- **The morphism of twisting sheaves induced by a morphism of graded algebras**: for `φ : B ⟶ A`
 inducing `f : Proj_X(A) ⟶ Proj_X(B)`, the morphism `f^* 𝒪(n) ⟶ 𝒪(n)` glued from the morphisms of
 twisting sheaves of the charts `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj (⨁ n, Γ(Bₙ, U))`. -/
