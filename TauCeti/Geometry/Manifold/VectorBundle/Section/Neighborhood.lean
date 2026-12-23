@@ -63,7 +63,7 @@ theorem tendsto_frameTopology_of_eventually_eq_nhdsSet {P : Type*} {l : Filter P
 
 /-- Every neighbourhood of a section contains all sections with the same germ along some
 compact subset of the base. The compact set may depend on the neighbourhood. -/
-theorem exists_isCompact_forall_mem_of_eventually_eq {s : Cₛ^n⟮I; F, V⟯}
+theorem exists_isCompact_forall_mem_of_mem_nhds_frameTopology {s : Cₛ^n⟮I; F, V⟯}
     {A : Set Cₛ^n⟮I; F, V⟯} :
     let _ := frameTopology (I := I) (n := n) e U hU
     A ∈ 𝓝 s → ∃ K : Set M, IsCompact K ∧
@@ -99,7 +99,7 @@ theorem eventually_surjOn_eval_frameTopology
     let _ := frameTopology (I := I) (n := n) e U hU
     A ∈ 𝓝 s → ∀ᶠ x in cocompact M, SurjOn (fun t : Cₛ^n⟮I; F, V⟯ ↦ t x) A univ := by
   intro _ hA
-  obtain ⟨K, hK, hmem⟩ := exists_isCompact_forall_mem_of_eventually_eq e U hU hA
+  obtain ⟨K, hK, hmem⟩ := exists_isCompact_forall_mem_of_mem_nhds_frameTopology e U hU hA
   filter_upwards [hK.compl_mem_cocompact] with x hx
   intro v _
   obtain ⟨t, ht, -, hsub⟩ := exists_apply_eq_isCompact_tsupport_subset (I := I) (F := F)
@@ -111,7 +111,7 @@ theorem eventually_surjOn_eval_frameTopology
 
 /-- On a noncompact base a set of sections missing at least one value at each point has
 empty interior in the compact derivative topology. -/
-theorem interior_eq_empty_of_forall_not_surjOn_eval [NoncompactSpace M]
+theorem interior_frameTopology_eq_empty_of_forall_not_surjOn_eval [NoncompactSpace M]
     {A : Set Cₛ^n⟮I; F, V⟯}
     (h : ∀ x, ¬ SurjOn (fun t : Cₛ^n⟮I; F, V⟯ ↦ t x) A univ) :
     let _ := frameTopology (I := I) (n := n) e U hU
