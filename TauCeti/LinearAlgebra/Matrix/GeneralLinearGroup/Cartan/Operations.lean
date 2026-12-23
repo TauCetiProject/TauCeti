@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -36,29 +34,18 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 
 local notation "D" => Matrix.GeneralLinearGroup.diagonal
 
-/-- Sorting diagonal valuations gives the ordered Smith type, including multiplicities. -/
-theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) :
-    (D fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a := by
-  have h := permutationGL_mul_diagGL_mul_inv (Tuple.sort a)⁻¹ (fun i ↦ π ^ a i)
-  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
-  have hs := congrArg (fun g : GL (Fin n) K ↦ g.cartanExponents R) h
-  simp only [cartanExponents_mul_map_right, cartanExponents_mul_map_left] at hs
-  exact hs.trans (cartanExponents_diagGL_zpow hϖ hπ (Tuple.monotone_sort a))
-
 /-- The dual map negates the exponents and reverses their order. -/
 @[simp]
 theorem cartanExponents_inverseTranspose (g : GL (Fin n) K) (i : Fin n) :
     (inverseTranspose g).cartanExponents R i = -g.cartanExponents R i.rev := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
-  have hm (x : GL (Fin n) R) :
-      inverseTranspose (map (algebraMap R K) x) = map (algebraMap R K) (inverseTranspose x) :=
-    ((algebraMap R K).map_inverseTranspose x).symm
   have hd (d : Fin n → Kˣ) : inverseTranspose (D d) = (D d)⁻¹ := by
     rw [inverseTranspose_diagGL, ← map_inv]
     rfl
-  conv_lhs => rw [hg, map_mul, map_mul, hm, hm, hd]
+  conv_lhs =>
+    rw [hg]
+    simp only [map_mul, ← map_inverseTranspose, hd]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left, cartanExponents_inv,
     cartanExponents_diagGL_zpow hϖ hπ g.monotone_cartanExponents]
 
@@ -75,15 +62,13 @@ private theorem cartanExponents_pair
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   obtain ⟨v, w, hh⟩ := h.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
-  have hm (b : GL ι R) :
-      reindex K e (map (algebraMap R K) b) = map (algebraMap R K) (reindex R e b) := by
-    ext
-    rfl
   have he : reindex K e (D fun i ↦ π ^ a i) = D fun j ↦ π ^ (a ∘ e.symm) j := by
     apply Units.ext
+    rw [reindex_apply, Units.coe_map, coe_diagonal_apply, coe_diagonal_apply]
     exact Matrix.submatrix_diagonal_equiv (fun i ↦ ((π ^ a i : Kˣ) : K)) e.symm
-  conv_lhs => rw [hg, hh, ← Prod.mk_mul_mk, ← Prod.mk_mul_mk, map_mul f, map_mul f,
-    ← hmap, ← hmap, hd, map_mul, map_mul, hm, hm, he]
+  conv_lhs =>
+    rw [hg, hh, ← Prod.mk_mul_mk, ← Prod.mk_mul_mk]
+    simp only [map_mul, ← hmap, hd, reindex_map, he]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left,
     cartanExponents_diagGL_zpow_sort hϖ hπ]
 
@@ -98,13 +83,13 @@ theorem cartanExponents_fromBlocksGL (e : Fin m ⊕ Fin n ≃ Fin l)
     (Sum.elim (g.cartanExponents R) (h.cartanExponents R)) ?_
   intro u
   apply Units.ext
-  rw [coe_fromBlocksGL]
+  simp only [coe_fromBlocksGL, coe_diagonal_apply]
   refine (Matrix.fromBlocks_diagonal
     (fun i ↦ ((u ^ g.cartanExponents R i : Kˣ) : K))
     (fun i ↦ ((u ^ h.cartanExponents R i : Kˣ) : K))).trans ?_
   congr 1
-  funext i
-  cases i <;> rfl
+  exact (Sum.comp_elim (fun z : ℤ ↦ ((u ^ z : Kˣ) : K))
+    (g.cartanExponents R) (h.cartanExponents R)).symm
 
 /-- The tensor product has the sorted pairwise sums of Smith exponents. -/
 theorem cartanExponents_kroneckerHom (e : Fin m × Fin n ≃ Fin l)
@@ -117,7 +102,7 @@ theorem cartanExponents_kroneckerHom (e : Fin m × Fin n ≃ Fin l)
     (fun i ↦ g.cartanExponents R i.1 + h.cartanExponents R i.2) ?_
   intro u
   apply Units.ext
-  rw [coe_kroneckerHom]
+  simp only [coe_kroneckerHom, coe_diagonal_apply]
   simp_rw [_root_.zpow_add]
   exact Matrix.diagonal_kronecker_diagonal
     (fun i ↦ ((u ^ g.cartanExponents R i : Kˣ) : K))
@@ -146,11 +131,9 @@ theorem forall_cartanExponents_kroneckerHom_inverseTranspose_iff
       ∀ i j, p (g.cartanExponents R i - h.cartanExponents R j) := by
   rw [cartanExponents_kroneckerHom_inverseTranspose]
   let a := fun i ↦ g.cartanExponents R (e.symm i).1 - h.cartanExponents R (e.symm i).2
-  change (∀ i, p (a (Tuple.sort a i))) ↔ _
-  constructor
-  · intro H i j
-    simpa [a] using H ((Tuple.sort a).symm (e (i, j)))
-  · exact fun H _ ↦ H _ _
+  dsimp only [Function.comp_apply]
+  exact (((Tuple.sort a).trans e.symm).forall_congr_right
+    (q := fun ij ↦ p (g.cartanExponents R ij.1 - h.cartanExponents R ij.2))).trans Prod.forall
 
 /-- The induced Hom matrix is integral exactly when every target exponent is
 at least every source exponent. This also covers zero ranks. -/

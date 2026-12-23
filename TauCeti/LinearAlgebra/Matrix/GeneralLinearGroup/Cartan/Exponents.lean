@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.GroupTheory.DoubleCoset.Basic
@@ -138,6 +139,16 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
     {a : Fin n → ℤ} (ha : Monotone a) :
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
+
+/-- Sorting diagonal valuations gives the ordered Smith type, including multiplicities. -/
+theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a := by
+  have h := permutationGL_mul_diagGL_mul_inv (Tuple.sort a)⁻¹ (fun i ↦ π ^ a i)
+  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
+  have hs := congrArg (fun g : GL (Fin n) K ↦ g.cartanExponents R) h
+  simp only [cartanExponents_mul_map_right, cartanExponents_mul_map_left] at hs
+  exact hs.trans (cartanExponents_diagGL_zpow hϖ hπ (Tuple.monotone_sort a))
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
