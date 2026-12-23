@@ -30,6 +30,7 @@ determinant formula.
 
 ## Main results
 
+* `TauCeti.memLp_two_rpow_Ioo`: for `λ > -1/2` the power `x ^ λ` is in `L²(0, 1)`.
 * `TauCeti.iInf_integral_sq_rpow_sub_sum`: for `q > -1/2` and distinct `λₖ > -1/2`,
   `⨅ c, ∫₀¹ (x ^ q - ∑ₖ cₖ x ^ λₖ) ^ 2 = (2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`.
 
@@ -55,7 +56,7 @@ open scoped InnerProductSpace ENNReal
 namespace TauCeti
 
 /-- For `λ > -1/2` the power `x ↦ x ^ λ` is in `L²(0, 1)`. -/
-private theorem memLp_two_rpow_Ioo {r : ℝ} (hr : -1 / 2 < r) :
+theorem memLp_two_rpow_Ioo {r : ℝ} (hr : -1 / 2 < r) :
     MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
   (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
     (by rw [ENNReal.toReal_ofNat]; linarith)
