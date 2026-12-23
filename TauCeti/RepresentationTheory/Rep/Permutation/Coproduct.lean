@@ -51,29 +51,27 @@ def isColimitOfMulActionCofan [Monoid G] [MulAction G X] {Y : ι → Type w}
     IsColimit (Cofan.mk (ofMulAction k G X) fun i ↦
       ((f i).toRepRes (φ := MonoidHom.id G) : ofMulAction k G (Y i) ⟶ ofMulAction k G X)) :=
   -- The target of `toRepRes` is the restriction of `k[X]` along `MonoidHom.id G`. This restriction
-  -- is `k[X]` by definition, and the type ascriptions and the uses of `hF` below rely on that.
-  let b := (MonoidAlgebra.basis X k).reindex (Equiv.ofBijective _ hf).symm
-  have hb (i : ι) (y : Y i) : b ⟨i, y⟩ = MonoidAlgebra.single (f i y) 1 := by simp [b]
-  have hF (i : ι) (y : Y i) := (f i).toRepRes_hom_single (φ := MonoidHom.id G) y (1 : k)
-  have hc (s : Cofan fun i ↦ ofMulAction k G (Y i)) (i : ι) (y : Y i) :
-      b.constr ℕ (fun y ↦ (s.inj y.1).hom (MonoidAlgebra.single y.2 (1 : k)))
-        (MonoidAlgebra.single (f i y) 1) = (s.inj i).hom (MonoidAlgebra.single y 1) := by
-    rw [← hb, b.constr_basis]
+  -- is `k[X]` by definition, and the type ascriptions and the statement of `hF` rely on that.
+  let e := Equiv.ofBijective _ hf
+  have he (i : ι) (y : Y i) : e.symm (f i y) = ⟨i, y⟩ := e.symm_apply_apply ⟨i, y⟩
+  have hF (i : ι) (y : Y i) :
+      ((f i).toRepRes (φ := MonoidHom.id G) : ofMulAction k G (Y i) ⟶ ofMulAction k G X).hom
+        (MonoidAlgebra.single y 1) = MonoidAlgebra.single (f i y) 1 :=
+    (f i).toRepRes_hom_single (φ := MonoidHom.id G) y (1 : k)
   Cofan.IsColimit.mk _
-    (fun s ↦ ofHom
-      { toLinearMap := b.constr ℕ fun y ↦ (s.inj y.1).hom (MonoidAlgebra.single y.2 1)
-        isIntertwining' g := by
-          refine b.ext fun ⟨i, y⟩ ↦ ?_
-          have h := hom_comm_apply (s.inj i) g (MonoidAlgebra.single y 1)
-          rw [Representation.ofMulAction_single] at h
-          rw [LinearMap.comp_apply, LinearMap.comp_apply, hb, Representation.ofMulAction_single,
-            ← map_smul, hc, hc, h] })
-    (fun s i ↦ ofMulAction_hom_ext fun y ↦ (congrArg _ (hF i y)).trans (hc s i y))
+    (fun s ↦ ofMulActionLift s.pt
+      (fun x ↦ (s.inj (e.symm x).1).hom (MonoidAlgebra.single (e.symm x).2 1)) fun g x ↦ by
+        obtain ⟨⟨i, y⟩, rfl⟩ := e.surjective x
+        rw [e.symm_apply_apply, Equiv.ofBijective_apply, ← (f i).map_smul, he,
+          ofMulAction_hom_single_smul])
+    (fun s i ↦ ofMulAction_hom_ext fun y ↦ by
+      rw [cofan_mk_inj, Rep.hom_comp, Representation.IntertwiningMap.comp_apply, hF,
+        ofMulActionLift_hom_single, one_smul, he])
     (fun s m hm ↦ by
-      refine ofMulAction_hom_ext fun x ↦ ?_
-      obtain ⟨⟨i, y⟩, rfl⟩ := hf.surjective x
-      have h := congr(($(hm i)).hom (MonoidAlgebra.single y 1))
-      exact ((congrArg m.hom (hF i y)).symm.trans h).trans (hc s i y).symm)
+      refine (ofMulActionLift_unique _ _ _ m fun x ↦ ?_).symm
+      obtain ⟨⟨i, y⟩, rfl⟩ := e.surjective x
+      rw [e.symm_apply_apply, ← hm i, cofan_mk_inj, Rep.hom_comp,
+        Representation.IntertwiningMap.comp_apply, hF, Equiv.ofBijective_apply])
 
 /-- **The orbit decomposition of a permutation representation.** If the family `x` contains exactly
 one point of each orbit of the group `G` on `X`, then `k[X]` is the coproduct of the permutation

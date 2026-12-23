@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
-import Mathlib.Tactic.Linarith
 
 /-!
 # Newton slopes of Weil polynomials
@@ -155,16 +154,15 @@ theorem forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff {p r : ℕ
     (∀ s ∈ (P.reverse.map (Int.castRingHom ℚ_[p])).newtonSlopes (padicRealValuation p),
         s = r / 2) ↔
       ∀ j ≤ P.natDegree, ((p : ℤ) ^ r) ^ (P.natDegree - j) ∣ P.coeff j ^ 2 := by
-  set w := (padicRealValuation p).comap (Int.castRingHom ℚ_[p])
-  -- Mathlib has no evaluation lemma for `AddValuation.comap`; it holds by definition.
-  have hw (x : ℤ) : w x = padicRealValuation p (x : ℚ_[p]) := rfl
-  have hc : w ((p ^ r : ℕ) : ℤ) = ((r : ℝ) : WithTop ℝ) := by
-    rw [hw, Int.cast_natCast, Nat.cast_pow, AddValuation.map_pow, padicRealValuation_p, nsmul_one,
-      WithTop.coe_natCast]
-  rw [newtonSlopes_map P.reverse w (Int.castRingHom ℚ_[p]) fun _ => (hw _).symm,
+  have hc : (padicRealValuation p).comap (Int.castRingHom ℚ_[p]) ((p ^ r : ℕ) : ℤ) =
+      ((r : ℝ) : WithTop ℝ) := by
+    rw [AddValuation.comap_apply, eq_intCast, Int.cast_natCast, Nat.cast_pow, AddValuation.map_pow,
+      padicRealValuation_p, nsmul_one, WithTop.coe_natCast]
+  rw [newtonSlopes_map P.reverse ((padicRealValuation p).comap (Int.castRingHom ℚ_[p]))
+      (Int.castRingHom ℚ_[p]) fun _ => (AddValuation.comap_apply _ _ _).symm,
     hP.forall_mem_newtonSlopes_reverse_eq_iff hc]
   refine forall₂_congr fun j _ => ?_
-  rw [hw, ← AddValuation.map_pow, ← Int.cast_pow, ← pow_mul,
+  rw [AddValuation.comap_apply, eq_intCast, ← AddValuation.map_pow, ← Int.cast_pow, ← pow_mul,
     pow_dvd_iff_le_padicRealValuation_intCast, Nat.mul_comm, Nat.cast_mul]
 
 end IsWeilPolynomial

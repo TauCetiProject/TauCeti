@@ -1,0 +1,72 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Comparison
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
+import Mathlib.CategoryTheory.Linear.Basic
+
+/-!
+# Maps from standards to costandards
+
+Off the diagonal all maps vanish for a partial order. With division standard
+endomorphisms the diagonal is the additive group of simple endomorphisms.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti.StratifiedAlgebras
+
+universe u v w
+
+variable {R : Type u} [Ring R] {I : Type w} {E : I → ModuleCat.{v} R}
+
+variable [PartialOrder I] {D : LabelledCovers.{u, v} R I}
+  {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)] {i j : I}
+
+/-- For a partial order the off-diagonal Hom groups vanish without a division condition. -/
+theorem hom_standardQuotient_costandard_eq_zero
+    (hι : ∀ k, IsEssentialMono (ι k)) (hne : i ≠ j)
+    (f : standardQuotient D.P i ⟶ costandard E j) : f = 0 := by
+  by_cases hij : i ≤ j
+  · exact Limits.zero_of_comp_mono (costandardι E j)
+      (D.hom_eq_zero_of_supportedOn (hι j) (supportedOn_standardQuotient D i)
+        (fun hji ↦ hne (le_antisymm hij hji)) _)
+  · apply (Limits.comp_eq_zero_iff_of_epi (standardQuotientπ D.P i)).mp
+    exact (D.supportedOn_iff _ _).mp (supportedOn_costandard hι j) i hij _
+
+namespace HasDivisionStandardEnds
+
+/-- The diagonal Hom group is additively equivalent to the endomorphisms
+of the simple. -/
+noncomputable def standardCostandardHomEquiv (hd : HasDivisionStandardEnds D)
+    (hι : ∀ k, IsEssentialMono (ι k)) (i : I) :
+    (standardQuotient D.P i ⟶ costandard E i) ≃+ (D.L i ⟶ D.L i) :=
+  (Linear.homCongr ℤ (Iso.refl _) (hd.properCostandardIsoCostandard hι i).symm).toAddEquiv.trans
+    (standardProperCostandardHomEquiv (hι i))
+
+/-- The inverse is composition with the head projection and the socle inclusion. -/
+@[simp]
+theorem standardCostandardHomEquiv_symm_apply (hd : HasDivisionStandardEnds D)
+    (hι : ∀ k, IsEssentialMono (ι k)) (a : D.L i ⟶ D.L i) :
+    (hd.standardCostandardHomEquiv hι i).symm a =
+      standardHead D i le_rfl ≫ a ≫
+        costandardLift E i (ι i) (socle_comp_eq_zero_of_not_le hι i) := by
+  simp [standardCostandardHomEquiv, Linear.homCongr_symm_apply]
+
+/-- The head and socle recover the map corresponding to its simple endomorphism. -/
+@[reassoc (attr := simp)]
+theorem standardHead_comp_standardCostandardHomEquiv_comp (hd : HasDivisionStandardEnds D)
+    (hι : ∀ k, IsEssentialMono (ι k)) (f : standardQuotient D.P i ⟶ costandard E i) :
+    standardHead D i le_rfl ≫ hd.standardCostandardHomEquiv hι i f ≫
+      costandardLift E i (ι i) (socle_comp_eq_zero_of_not_le hι i) = f := by
+  rw [← hd.standardCostandardHomEquiv_symm_apply hι, AddEquiv.symm_apply_apply]
+
+end HasDivisionStandardEnds
+
+end TauCeti.StratifiedAlgebras
