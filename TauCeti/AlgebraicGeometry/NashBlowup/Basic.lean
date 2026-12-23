@@ -79,14 +79,6 @@ noncomputable section
 variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
   [LocallyOfFinitePresentation (X ↘ Spec (.of R))] (d : ℕ)
 
-/-- The restriction of `Ω_{X/R}` to the smooth locus of dimension `d` has rank `d`. -/
-theorem rank_mk_pullback_relativeDifferentials_smoothLocusOfDim
-    (h : Scheme.Modules.isFiniteLocallyFree (smoothLocusOfDim R X d)
-      ((Scheme.Modules.pullback (smoothLocusOfDim R X d).ι).obj (X.relativeDifferentials R)))
-    (x : (smoothLocusOfDim R X d).toScheme) : FiniteLocallyFreeSheaf.rank ⟨_, h⟩ x = d := by
-  rw [FiniteLocallyFreeSheaf.rank_mk_pullback_relativeDifferentials]
-  exact rank_relativeDifferentials_smoothLocusOfDim R X d x
-
 /-- The **Nash blowup** `X*` in dimension `d` of a scheme `X` locally of finite presentation over
 `Spec R`: the Nash modification of the sheaf of relative differentials `Ω_{X/R}` along the smooth
 locus of dimension `d`. For `X` pure of dimension `d` over a field, with dense smooth locus, this is
@@ -161,7 +153,7 @@ instance isIso_pullback_map_nashCotangentπ :
       ((Scheme.Modules.pullback (ν ⁻¹ᵁ V).ι).obj (nashCotangent R X d).obj) := by
     rw [← FiniteLocallyFreeSheaf.pullback_obj_obj]
     exact ((FiniteLocallyFreeSheaf.pullback (ν ⁻¹ᵁ V).ι).obj (nashCotangent R X d)).property
-  refine FiniteLocallyFreeSheaf.isIso_of_epi_of_rank_le (E := ⟨_, hM⟩) (F := ⟨_, hL⟩) _
+  refine Scheme.Modules.Hom.isIso_of_epi_of_rank_le (E := ⟨_, hM⟩) (F := ⟨_, hL⟩) _
     fun x ↦ le_of_eq ?_
   rw [← FiniteLocallyFreeSheaf.rank_eq_of_iso (F := ⟨_, hM⟩) e,
     FiniteLocallyFreeSheaf.rank_pullback_apply, FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply,
@@ -186,7 +178,7 @@ instance isIso_nashCotangentπ : IsIso (nashCotangentπ R X d) := by
     (FiniteLocallyFreeSheaf.relativeDifferentials R X)
   have h : E.obj = (Scheme.Modules.pullback (nashBlowupHom R X d)).obj
       (X.relativeDifferentials R) := by simp [E]
-  have := FiniteLocallyFreeSheaf.isIso_of_epi_of_rank_le (E := E)
+  have := Scheme.Modules.Hom.isIso_of_epi_of_rank_le (E := E)
     (eqToHom h ≫ nashCotangentπ R X d) fun x ↦ by
       simp [E, FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R d]
   exact IsIso.of_isIso_comp_left (eqToHom h) _

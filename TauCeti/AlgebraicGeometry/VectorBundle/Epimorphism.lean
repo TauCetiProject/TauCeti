@@ -19,15 +19,15 @@ the same rank over a local ring, hence bijective.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory TauCeti.AlgebraicGeometry
 
-namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
 
 /-- An epimorphism of finite locally free sheaves whose source has at most the rank of its target
 is an isomorphism. -/
-theorem isIso_of_epi_of_rank_le {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X}
+theorem Hom.isIso_of_epi_of_rank_le {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X}
     (φ : E.obj ⟶ F.obj) [Epi φ] (h : ∀ x, E.rank x ≤ F.rank x) : IsIso φ := by
   refine φ.isIso_iff_forall_bijective_stalkₗ.mpr fun x ↦ ?_
   have hφ := φ.stalkₗ_surjective_of_epi x
@@ -37,4 +37,4 @@ theorem isIso_of_epi_of_rank_le {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X
   exact OrzechProperty.bijective_of_surjective_of_injective
     (LinearEquiv.ofFinrankEq _ _ hrk).toLinearMap (φ.stalkₗ x) (LinearEquiv.injective _) hφ
 
-end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+end AlgebraicGeometry.Scheme.Modules
