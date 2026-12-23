@@ -91,7 +91,9 @@ topology given in advance.
 The inverse of the continuous coordinate equivalence `Module.Basis.equivFunL` of a finite
 basis `v` sends a coordinate vector `x` to the linear combination `∑ i, x i • v i`:
 `Module.Basis.equivFunL_symm_apply`, the continuous counterpart of
-`Module.Basis.equivFun_symm_apply`. Over a field with a continuous star, the conjugation of the
+`Module.Basis.equivFun_symm_apply`. Its `i`-th coordinate functional is the continuous linear map
+`Module.Basis.coordL`, which agrees with `Module.Basis.coord` (`Module.Basis.coordL_toLinearMap`
+and `Module.Basis.coordL_apply`). Over a field with a continuous star, the conjugation of the
 coordinates `Module.Basis.coordConj` is continuous: `Module.Basis.coordConjL`.
 The matrix of a continuous endomorphism in a finite basis `b` is a continuous linear map
 `ContinuousLinearMap.toMatrixCLM b : (E →L[𝕜] E) →L[𝕜] Matrix ι ι 𝕜`, whose determinant is the
@@ -591,6 +593,22 @@ equivalence. -/
     v.equivFunL.toLinearEquiv = v.equivFun := by
   ext x i
   simp [equivFun_apply]
+
+/-- The `i`-th coordinate functional of a finite basis `v`, as a continuous linear map. -/
+noncomputable def coordL [Finite ι] (v : Basis ι 𝕜 E) (i : ι) : E →L[𝕜] 𝕜 :=
+  haveI : FiniteDimensional 𝕜 E := v.finiteDimensional_of_finite
+  LinearMap.toContinuousLinearMap (v.coord i)
+
+/-- Forgetting continuity in the continuous coordinate functional recovers `Module.Basis.coord`. -/
+@[simp] theorem coordL_toLinearMap [Finite ι] (v : Basis ι 𝕜 E) (i : ι) :
+    (v.coordL i).toLinearMap = v.coord i := by
+  ext x
+  simp [coordL]
+
+/-- The continuous coordinate functional evaluates to the `i`-th coordinate in `v`. -/
+@[simp] theorem coordL_apply [Finite ι] (v : Basis ι 𝕜 E) (i : ι) (x : E) :
+    v.coordL i x = v.repr x i := by
+  simp [coordL]
 
 variable [Fintype ι]
 
