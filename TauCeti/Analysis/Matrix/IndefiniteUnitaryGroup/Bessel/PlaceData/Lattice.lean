@@ -260,8 +260,9 @@ theorem HyperbolicBasis.exists_isLatticeDatum (hP : P.IsFinitePlace O) (hT : T.I
       measureH_box := hη_box
       closePairs_eq := rfl
       positions_eq := rfl
-      exists_isotropic := ⟨B.middleVector (.inl 0), B.star_middleVector_vecMul_splitGram hz,
-        B.middleVector_besselFrame_last hz⟩ }
+      exists_isotropic := ⟨B.middleVector (.inl 0), besselFrame_last (ϱ := ϱ) (κ := κ) ▸
+        B.star_middleVector_vecMul_splitGram hz,
+        besselFrame_last (ϱ := ϱ) (κ := κ) ▸ B.middleVector_inl_zero_inr_inl_eq_zero hz⟩ }
 
 end Existence
 

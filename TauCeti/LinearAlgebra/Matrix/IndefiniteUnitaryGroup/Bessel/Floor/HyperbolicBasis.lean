@@ -56,9 +56,9 @@ here.
 * `TauCeti.HyperbolicBasis.gram_floorBasis`: the Gram matrix of `F.floorBasis ϱ b`.
 * `TauCeti.HyperbolicBasis.star_middleVector_dotProduct_splitGram_mulVec_floorBasis_mulVec`:
   pairing with the first vector of `F` reads the last coordinate in the basis `F.floorBasis ϱ b`.
-* `TauCeti.HyperbolicBasis.star_middleVector_vecMul_splitGram`: if the coordinate at the last frame
-  vector `z` is the coefficient at the second vector of the first pair, this pairing reads the
-  coordinate at `z`.
+* `TauCeti.HyperbolicBasis.star_middleVector_vecMul_splitGram`: if the coordinate at an index `i₀`
+  is the coefficient at the second vector of the first pair, this pairing reads the coordinate at
+  `i₀`.
 * `TauCeti.HyperbolicBasis.floorBasis_mem`: if `F` is integral, so is `F.floorBasis ϱ b`.
 * `TauCeti.HyperbolicBasis.isUnit`, `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a
   hyperbolic basis is invertible and hermitian.
@@ -490,18 +490,16 @@ theorem floorBasis_mem {O : Subring A} (hF : ∀ i j, F.basisMatrix i j ∈ O) (
 
 section Pairing
 
-variable {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A}
-  (B : HyperbolicBasis T ι m)
+variable (B : HyperbolicBasis T ι m) {i₀ : μ}
 
-/-- If the coordinate at `z` of a vector is its coefficient at the second vector of the first pair
-of `B`, then pairing with the first vector of this pair reads the coordinate at `z`. -/
-theorem star_col_vecMul_eq_single
-    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
-    star (B.basisMatrix.col (.inl 0)) ᵥ* T = Pi.single (.inr ()) 1 := by
+/-- If the coordinate at `i₀` of a vector is its coefficient at the second vector of the first pair
+of `B`, then pairing with the first vector of this pair reads the coordinate at `i₀`. -/
+theorem star_col_vecMul_eq_single (hz : B.basisMatrix i₀ = Pi.single (.inr (.inr 0)) 1) :
+    star (B.basisMatrix.col (.inl 0)) ᵥ* T = Pi.single i₀ 1 := by
   -- the claim holds for the vectors `B x`, by the first row of the Gram matrix
   have h_basis (x : SplitIndex 1 (SplitIndex m ι) → A) :
       star (B.basisMatrix.col (.inl 0)) ⬝ᵥ T *ᵥ (B.basisMatrix *ᵥ x) =
-        (B.basisMatrix *ᵥ x) (.inr ()) := by
+        (B.basisMatrix *ᵥ x) i₀ := by
     rw [← mulVec_single_one, ← star_dotProduct_conjTranspose_mul_mul_mulVec, B.gram_eq,
       star_single_inl_dotProduct_splitGram_mulVec]
     simp [mulVec, hz]
@@ -513,40 +511,37 @@ theorem star_col_vecMul_eq_single
     dotProduct_mulVec, dotProduct_single_one] at h
   rw [h, Pi.single_comm]
 
-/-- If the coordinate at the last frame vector `z` of a vector of the middle block is its
-coefficient at the second vector of the first pair of `B`, then pairing with the first vector of
-this pair, extended by zero, reads the coordinate at `z` in the split form. -/
-theorem star_middleVector_vecMul_splitGram
-    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
-    star (B.middleVector (ϱ := ϱ) (.inl 0)) ᵥ* splitGram ϱ T =
-      Pi.single (besselFrame (Fin.last ϱ)) 1 := by
+/-- If the coordinate at `i₀` of a vector of the middle block is its coefficient at the second
+vector of the first pair of `B`, then pairing with the first vector of this pair, extended by zero,
+reads the coordinate at `i₀` in the split form. -/
+theorem star_middleVector_vecMul_splitGram (hz : B.basisMatrix i₀ = Pi.single (.inr (.inr 0)) 1) :
+    star (B.middleVector (ϱ := ϱ) (.inl 0)) ᵥ* splitGram ϱ T = Pi.single (.inr (.inl i₀)) 1 := by
   have h := B.star_col_vecMul_eq_single hz
   ext (a | i | a)
   · rw [vecMul_splitGram_apply_inl]
-    simp [BesselIndex.z]
+    simp
   · have hi := congrFun h i
-    simpa [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, BesselIndex.z, Pi.single_apply]
-      using hi
+    simpa [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, Pi.single_apply] using hi
   · rw [vecMul_splitGram_apply_eStar]
-    simp [BesselIndex.z]
+    simp
 
-omit [DecidableEq κ] in
-/-- If the coordinate at `z` is the coefficient at the second vector of the first pair of `B`, the
-first vector `u` of this pair satisfies `h(u, x) = x_z` for all `x`. -/
+omit [DecidableEq μ] in
+/-- If the coordinate at `i₀` is the coefficient at the second vector of the first pair of `B`, the
+first vector `u` of this pair satisfies `h(u, x) = x_{i₀}` for all `x`. -/
 theorem star_middleVector_dotProduct_splitGram_mulVec
-    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) (x : BesselIndex ϱ κ → A) :
-    star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ x =
-      x (besselFrame (Fin.last ϱ)) := by
+    (hz : B.basisMatrix i₀ = Pi.single (.inr (.inr 0)) 1) (x : SplitIndex ϱ μ → A) :
+    star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ x = x (.inr (.inl i₀)) := by
   classical
   rw [dotProduct_mulVec, B.star_middleVector_vecMul_splitGram hz, single_one_dotProduct]
 
-omit [DecidableEq κ] in
-/-- If the coordinate at `z` is the coefficient at the second vector of the first pair of `B`, the
-first vector of this pair has coordinate `0` at `z`. -/
-theorem middleVector_besselFrame_last
-    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
-    B.middleVector (ϱ := ϱ) (.inl 0) (besselFrame (Fin.last ϱ)) = 0 := by
-  simpa [BesselIndex.z] using congrFun hz (.inl 0)
+omit [DecidableEq μ] in
+/-- If the coordinate at `i₀` is the coefficient at the second vector of the first pair of `B`, the
+first vector of this pair has coordinate `0` at `i₀`. -/
+theorem middleVector_inl_zero_inr_inl_eq_zero
+    (hz : B.basisMatrix i₀ = Pi.single (.inr (.inr 0)) 1) :
+    B.middleVector (ϱ := ϱ) (.inl 0) (.inr (.inl i₀)) = 0 := by
+  rw [middleVector_inr_inl, hz]
+  exact Pi.single_eq_of_ne Sum.inl_ne_inr _
 
 /-- Pairing with the first vector of the floor basis reads the last coordinate in this basis. -/
 theorem star_middleVector_dotProduct_splitGram_mulVec_floorBasis_mulVec (b : ℕ)

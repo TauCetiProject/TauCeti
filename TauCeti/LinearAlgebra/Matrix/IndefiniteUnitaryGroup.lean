@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
@@ -193,18 +194,19 @@ theorem inv_mem_matrix_of_mem_unitaryGroupOf (hA : IsUnit A) {𝒪 : Subring R}
     (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) {g : GL n R} (hg : g ∈ unitaryGroupOf A)
     (hg𝒪 : (g : Matrix n n R) ∈ 𝒪.matrix) : ((g⁻¹ : GL n R) : Matrix n n R) ∈ 𝒪.matrix := by
   obtain ⟨M, hM⟩ := exists_map_subtype_val_eq (s := (𝒪 : Set R)) (Subring.mem_matrix.1 hg𝒪)
-  replace hM : 𝒪.subtype.mapMatrix M = g := by
-    rw [RingHom.mapMatrix_apply, Subring.coe_subtype]
-    exact hM
-  have h_inv : (g : Matrix n n R) * (star (𝒪.subtype M.det) • 𝒪.subtype.mapMatrix M.adjugate) =
-      1 := by
-    rw [RingHom.map_det, RingHom.map_adjugate, hM, mul_smul_comm, mul_adjugate, smul_smul,
+  replace hM : (g : Matrix n n R) = M.map 𝒪.subtype := by
+    rw [Subring.coe_subtype]
+    exact hM.symm
+  have h_det : (g : Matrix n n R).det ∈ 𝒪 := by
+    rw [hM, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact M.det.property
+  have h_inv : ((g⁻¹ : GL n R) : Matrix n n R) =
+      star (g : Matrix n n R).det • M.adjugate.map 𝒪.subtype := by
+    rw [← GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map 𝒪.subtype hM, smul_smul,
       Unitary.star_mul_self_of_mem (det_mem_unitary_of_mem_unitaryGroupOf hA hg), one_smul]
-  rw [Units.inv_eq_of_mul_eq_one_right h_inv]
-  refine Subring.mem_matrix.2 fun i j ↦ ?_
-  rw [Matrix.smul_apply, RingHom.mapMatrix_apply, Matrix.map_apply, Subring.coe_subtype,
-    smul_eq_mul]
-  exact 𝒪.mul_mem (h𝒪 _ M.det.property) (M.adjugate i j).property
+  refine h_inv ▸ Subring.mem_matrix.2 fun i j ↦ ?_
+  rw [Matrix.smul_apply, Matrix.map_apply, Subring.coe_subtype, smul_eq_mul]
+  exact 𝒪.mul_mem (h𝒪 _ h_det) (M.adjugate i j).property
 
 section Congruence
 

@@ -76,8 +76,8 @@ private noncomputable def topFloorIsometry
   unitaryGroupOf.scaledEichler (z := Pi.single (besselFrame (Fin.last ϱ)) 1)
     (isHermitian_hyperbolicGram hT) hJu
     ((B.star_middleVector_dotProduct_splitGram_mulVec hz _).trans
-      (B.middleVector_besselFrame_last hz))
-    ((B.star_middleVector_dotProduct_splitGram_mulVec hz _).trans (Pi.single_eq_same _ _))
+      (B.middleVector_inl_zero_inr_inl_eq_zero hz))
+    ((B.star_middleVector_dotProduct_splitGram_mulVec hz _).trans (by simp))
     P.τ_add_star (topFloorPoint P hT B p)
 
 private theorem measurable_topFloorIsometry :
