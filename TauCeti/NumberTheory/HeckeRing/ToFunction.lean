@@ -66,13 +66,6 @@ theorem toFunction_apply (f : HeckeCosetModule Δ H₁ H₂ R) (g : G) :
   refine (congrFun (Finsupp.linearCombination_apply R f) g).trans ?_
   simp only [HeckeCosetModule.sum_def, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
-/-- `toFunction f` vanishes at a point that lies in no double coset of `Δ`. -/
-theorem toFunction_eq_zero_of_forall_notMem (f : HeckeCosetModule Δ H₁ H₂ R) {g : G}
-    (hg : ∀ D : HeckeCoset Δ H₁ H₂, g ∉ D.toSet) : toFunction f g = 0 :=
-  (toFunction_apply f g).trans <| Finset.sum_eq_zero fun D _ ↦ by
-    rw [Set.indicator_of_notMem (HeckeCoset.toSet_eq_doubleCoset_rep D ▸ hg D),
-      MulZeroClass.mul_zero]
-
 /-- The function of `a [D]` is `a` times the indicator of `D`. -/
 @[simp]
 theorem toFunction_single (D : HeckeCoset Δ H₁ H₂) (a : R) :
