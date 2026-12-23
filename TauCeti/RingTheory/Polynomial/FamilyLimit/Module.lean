@@ -650,6 +650,7 @@ for divisibility and has a countable cofinal subfamily. -/
 theorem map_surjective (hg : Directed (· ∣ ·) g) {u : ℕ → ι} (hu : ∀ i, ∃ n, g i ∣ g (u n))
     {φ : N →ₗ[R[X]] N'} (hφ : Function.Surjective φ) : Function.Surjective (map g φ) := by
   have : Nonempty ι := ⟨u 0⟩
+  -- The limit for `N` is first countable: the kernels of the projections at the `u n` are a basis.
   have : (𝓝 (0 : PolyFamilyLimitModule g N)).IsCountablyGenerated := by
     refine ((hasBasis_nhds_zero hg).to_hasBasis (p' := fun _ : ℕ ↦ True) (fun i _ ↦ ?_)
       fun n _ ↦ ⟨u n, trivial, subset_rfl⟩).isCountablyGenerated
