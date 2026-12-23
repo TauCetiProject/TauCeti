@@ -53,8 +53,8 @@ def so'Comm : so' p q R ≃ₗ⁅R⁆ so' q p R :=
     have h : reindexAlgEquiv R R (Equiv.sumComm p q) (indefiniteDiagonal p q R) =
         (-1 : Rˣ) • indefiniteDiagonal q p R := by
       simp
-    rw [h, LieSubalgebra.mem_coe, mem_skewAdjointMatricesLieSubalgebra_unit_smul]
-    rfl
+    rw [h, LieSubalgebra.mem_coe, LieSubalgebra.mem_coe,
+      mem_skewAdjointMatricesLieSubalgebra_unit_smul, so']
 
 variable {p q R}
 
@@ -68,7 +68,10 @@ theorem coe_so'Comm_apply (X : so' p q R) :
 
 /-- The inverse of the exchange of blocks is the exchange of blocks. -/
 @[simp]
-theorem so'Comm_symm : (so'Comm p q R).symm = so'Comm q p R :=
-  (rfl)
+theorem so'Comm_symm : (so'Comm p q R).symm = so'Comm q p R := by
+  ext1 X
+  rw [LieEquiv.symm_apply_eq]
+  ext1
+  simp
 
 end LieAlgebra.Orthogonal

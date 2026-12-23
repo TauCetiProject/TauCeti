@@ -279,8 +279,7 @@ theorem isLieAbelian_so' (h2 : IsRegular (2 : R))
     rcases hmem c with rfl | rfl
     · rw [apply_self_of_mem_so' Z.property h2, zero_mul]
     · rw [apply_self_of_mem_so' W.property h2, mul_zero]
-  rw [LieSubalgebra.coe_bracket, Ring.lie_def, Matrix.sub_apply, hmul, hmul, sub_zero,
-    ZeroMemClass.coe_zero, Matrix.zero_apply]
+  simp [Ring.lie_def, hmul]
 
 /-- The off-diagonal blocks of an element of `𝔰𝔬(p, q)` are transposes of each other. -/
 theorem apply_inr_inl_of_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q R) (i : p)
