@@ -38,27 +38,10 @@ namespace TauCeti.DynkinType
 
 /-! ### The coroot coordinates, type by type -/
 
-/-- An upper bound for a coordinate of all coroots is a bound for its absolute value, since the
-negative of a coroot is a coroot. -/
-private theorem abs_coroot_le {ι M : Type*} [AddCommGroup M] {n : ℕ}
-    (P : RootPairing ι ℤ M (Fin n → ℤ)) {k : Fin n} {c : ℤ} (h : ∀ j, P.coroot j k ≤ c) (j : ι) :
-    |P.coroot j k| ≤ c := by
-  obtain ⟨j', hj'⟩ := P.neg_coroot_mem j
-  have h' := h j'
-  rw [hj', Pi.neg_apply] at h'
-  exact abs_le.mpr ⟨neg_le.mp h', h j⟩
-
-/-- If the coroot at `j₀` has the largest `k`-th coordinate, it decides whether the bound holds. -/
-private theorem forall_abs_coroot_le_one_iff {ι M : Type*} [AddCommGroup M] {n : ℕ}
-    (P : RootPairing ι ℤ M (Fin n → ℤ)) {k : Fin n} {j₀ : ι}
-    (h₀ : ∀ j, P.coroot j k ≤ P.coroot j₀ k) :
-    (∀ j, |P.coroot j k| ≤ 1) ↔ P.coroot j₀ k ≤ 1 :=
-  ⟨fun h ↦ (le_abs_self _).trans (h j₀), fun h ↦ abs_coroot_le P fun j ↦ (h₀ j).trans h⟩
-
 private theorem abs_coroot_A_le_one {n : ℕ} (j : Fin (n * (n + 1))) (k : Fin n) :
     |(typeASimplyConnectedRootDatum n).coroot j k| ≤ 1 :=
-  abs_coroot_le _ (fun j ↦ by
-    simpa using rootCoefficients_typeA_le_one j ⟨typeASimpleIndex n k, by simp⟩) j
+  (typeASimplyConnectedRootDatum n).abs_map_coroot_le (Pi.evalAddMonoidHom (fun _ ↦ ℤ) k)
+    (fun j ↦ by simpa using rootCoefficients_typeA_le_one j ⟨typeASimpleIndex n k, by simp⟩) j
 
 open TypeB in
 private theorem forall_abs_coroot_B_iff {n : ℕ} (k : Fin n) :
@@ -151,14 +134,16 @@ private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
 
 private theorem forall_abs_coroot_E6_iff (k : Fin 6) :
     (∀ j, |e6SimplyConnectedRootDatum.coroot j k| ≤ 1) ↔ (k : ℕ) = 0 ∨ (k : ℕ) = 5 := by
-  rw [forall_abs_coroot_le_one_iff _ (j₀ := 35) fun j ↦ by simpa using e6Coroot_le_apply_35 j k,
-    e6SimplyConnectedRootDatum_coroot, e6Coroot_apply_35]
+  refine (e6SimplyConnectedRootDatum.forall_abs_map_coroot_le_iff (Pi.evalAddMonoidHom _ k)
+    (i₀ := 35) fun j ↦ by simpa using e6Coroot_le_apply_35 j k).trans ?_
+  rw [Pi.evalAddMonoidHom_apply, e6SimplyConnectedRootDatum_coroot, e6Coroot_apply_35]
   revert k; decide
 
 private theorem forall_abs_coroot_E7_iff (k : Fin 7) :
     (∀ j, |e7SimplyConnectedRootDatum.coroot j k| ≤ 1) ↔ (k : ℕ) = 6 := by
-  rw [forall_abs_coroot_le_one_iff _ (j₀ := 62) fun j ↦ by simpa using e7Coroot_le_apply_62 j k,
-    e7SimplyConnectedRootDatum_coroot, e7Coroot_apply_62]
+  refine (e7SimplyConnectedRootDatum.forall_abs_map_coroot_le_iff (Pi.evalAddMonoidHom _ k)
+    (i₀ := 62) fun j ↦ by simpa using e7Coroot_le_apply_62 j k).trans ?_
+  rw [Pi.evalAddMonoidHom_apply, e7SimplyConnectedRootDatum_coroot, e7Coroot_apply_62]
   revert k; decide
 
 private theorem not_forall_abs_coroot_E8 (k : Fin 8) : ¬ ∀ j, |e8Coroot j k| ≤ 1 := by
