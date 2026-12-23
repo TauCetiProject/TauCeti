@@ -75,6 +75,7 @@ trivial at complementary sets of places
   `IsDedekindDomain.FiniteAdeleRing.map_proj_extendByOneGL_of_mem`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_extendByOneGL_of_notMem`: the components of
   `extendByOneGL hS g`: `g` at `S`, `g_v` at `v ∈ S` and `1` away from `S`.
+* `IsDedekindDomain.FiniteAdeleRing.continuous_extendByOneGL`: `extendByOneGL hS` is continuous.
 * `IsDedekindDomain.FiniteAdeleRing.det_extendByOneGL`: its determinant is
   `extendByOneUnits hS (det g)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_cutGL_indicatorOne_of_mem`,
@@ -374,6 +375,21 @@ theorem map_proj_extendByOneGL_of_notMem (g : GL ι (∀ v : S, v.val.adicComple
       awayEquiv_symm_apply_of_notMem R K hS _ v hv, Units.val_one, Matrix.one_apply,
       Matrix.one_apply]
     split_ifs <;> simp
+
+/-- `extendByOneGL hS` is continuous. -/
+@[fun_prop]
+theorem continuous_extendByOneGL : Continuous (extendByOneGL (K := K) (ι := ι) hS) := by
+  -- The entries of `extendByOneGL hS g` (`extendByOneGL_apply`) and of its inverse
+  -- `extendByOneGL hS g⁻¹` are `awayEquiv` read at the entries of `g` and of `g⁻¹`, next to the
+  -- entries of the identity matrix.
+  have h (f : GL ι (∀ v : S, v.val.adicCompletion K) → Matrix ι ι (∀ v : S, v.val.adicCompletion K))
+      (hf : Continuous f) : Continuous fun g ↦ Matrix.of fun i j ↦
+        (awayEquiv R K hS).symm (f g i j, (1 : Matrix ι ι (Away R K S)) i j) :=
+    continuous_pi fun i ↦ continuous_pi fun j ↦ (awayEquiv R K hS).symm.continuous.comp
+      (((continuous_apply j).comp ((continuous_apply i).comp hf)).prodMk continuous_const)
+  refine Units.continuous_iff.2 ⟨h _ Units.continuous_val, ?_⟩
+  simp_rw [← map_inv]
+  exact h _ Units.continuous_coe_inv
 
 /-- The determinant of `extendByOneGL hS g` is the finite idele `extendByOneUnits hS (det g)` with
 components `det g` at `S` and `1` elsewhere. -/

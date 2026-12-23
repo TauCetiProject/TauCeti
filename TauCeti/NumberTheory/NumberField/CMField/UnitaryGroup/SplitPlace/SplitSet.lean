@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Product
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 
 /-!
@@ -215,7 +216,8 @@ theorem ofSplitSet_eq_ofSplitPlaces [Fintype S] (g : GL ι (∀ v : S, v.val.adi
   refine (ofSplitPlaces_proj_of_mem_supportedOn Subtype.val_injective
     (fun v w h ↦ hS' v v.property (h ▸ w.property))
     ((iUnion_pair_conjPlace S).symm ▸ ofSplitSet_mem_supportedOn hS hS' g)).symm.trans ?_
-  exact congrArg _ (funext fun v ↦ proj_ofSplitSet hS hS' g v)
+  exact congrArg _ (funext fun v ↦ (proj_ofSplitSet hS hS' g v).trans
+    (GeneralLinearGroup.piEquiv_apply_eq_map_eval _ g v).symm)
 
 /-- **A point `x` of `G_f` supported on `S ∪ conj S` is `ι_S` of its restriction to `S`.** -/
 theorem ofSplitSet_map_restrictAt {x : finiteAdelicUnitaryGroup E ι}
