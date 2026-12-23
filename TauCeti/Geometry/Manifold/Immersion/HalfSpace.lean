@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Boundary
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -104,56 +104,6 @@ private theorem exists_translated_chart [ChartedSpace (EuclideanHalfSpace (m + 1
       exact congrArg (fun v : EuclideanSpace ℝ (Fin (m + 1)) ↦ v i) h0
     simp [w] at h1
 
-/-- A nonzero vector can be moved into the interior of the range of a model with corners by a
-continuous linear automorphism. -/
-private theorem exists_apply_mem_interior_range (J : ModelWithCorners ℝ E' G) {a : E'}
-    (ha : a ≠ 0) : ∃ A : E' ≃L[ℝ] E', A a ∈ interior (range J) := by
-  have : Nontrivial E' := ⟨_, _, ha⟩
-  obtain ⟨b₀, hb₀⟩ := J.nonempty_interior
-  have := Module.punctured_nhds_neBot ℝ E' b₀
-  obtain ⟨b, hb, hb0⟩ :=
-    (infinite_of_mem_nhds b₀ (isOpen_interior.mem_nhds hb₀)).nontrivial.exists_ne 0
-  obtain ⟨A, hA⟩ := SeparatingDual.exists_continuousLinearEquiv_apply_eq (R := ℝ) ha hb0
-  exact ⟨A, hA.symm ▸ hb⟩
-
-/-- A chart `ρ` of a manifold modelled on a vector space, followed by an affine change of
-coordinates `v ↦ A (v + t)` and read through a partial diffeomorphism `Φ` onto a manifold with model
-`J`, is a chart of that manifold wherever its values lie in the interior of the range of `J`. -/
-private theorem exists_affine_chart [ChartedSpace E' P] [ChartedSpace G Q] [IsManifold J k Q]
-    (Φ : PartialDiffeomorph 𝓘(ℝ, E') J P Q k) {ρ : OpenPartialHomeomorph P E'}
-    (hρ : ρ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E') k P) (A : E' ≃L[ℝ] E') (t : E') :
-    ∃ c ∈ IsManifold.maximalAtlas J k Q, ∀ p ∈ Φ.source, p ∈ ρ.source →
-      A (ρ p + t) ∈ interior (range J) → Φ p ∈ c.source ∧ J (c (Φ p)) = A (ρ p + t) := by
-  let B : E' ≃ₜ E' := (Homeomorph.addRight t).trans A.toHomeomorph
-  have hB (v : E') : B v = A (v + t) := by simp [B]
-  have hBs (v : E') : B.symm v = A.symm v - t := by
-    rw [Homeomorph.symm_apply_eq, hB, sub_add_cancel, A.apply_symm_apply]
-  have hBk : ContDiff ℝ k B := by
-    rw [funext hB]
-    fun_prop
-  have hBk' : ContDiff ℝ k B.symm := by
-    rw [funext hBs]
-    fun_prop
-  let e := (Φ.toOpenPartialHomeomorph.symm.trans ρ).trans B.toOpenPartialHomeomorph
-  have he : ContMDiffOn J 𝓘(ℝ, E') k e e.source :=
-    hBk.contMDiff.comp_contMDiffOn <| (contMDiffOn_of_mem_maximalAtlas hρ).comp
-      (Φ.symm.contMDiffOn.mono fun _ hy ↦ hy.1.1) fun _ hy ↦ hy.1.2
-  have he' : ContMDiffOn 𝓘(ℝ, E') J k e.symm e.target :=
-    Φ.contMDiffOn.comp ((contMDiffOn_symm_of_mem_maximalAtlas hρ).comp
-      hBk'.contMDiff.contMDiffOn fun _ hy ↦ hy.2.1) fun _ hy ↦ hy.2.2
-  refine ⟨e.trans J.interiorChart.symm,
-    OpenPartialHomeomorph.trans_interiorChart_symm_mem_maximalAtlas he he',
-    fun p hp hpρ hpJ ↦ ?_⟩
-  have hΦp : Φ.toOpenPartialHomeomorph.symm (Φ p) = p := Φ.left_inv hp
-  have hep : e (Φ p) = A (ρ p + t) := by
-    simp only [e, OpenPartialHomeomorph.coe_trans, comp_apply, hΦp,
-      Homeomorph.toOpenPartialHomeomorph_apply, hB]
-  refine ⟨⟨⟨⟨Φ.map_source hp, (congrArg (· ∈ ρ.source) hΦp).mpr hpρ⟩, mem_univ _⟩, ?_⟩, ?_⟩
-  · rwa [mem_preimage, OpenPartialHomeomorph.symm_symm, hep, OpenPartialHomeomorph.symm_source,
-      ModelWithCorners.interiorChart_target]
-  · rw [OpenPartialHomeomorph.coe_trans, comp_apply, hep, ModelWithCorners.interiorChart_coe_symm,
-      J.right_inv (interior_subset hpJ)]
-
 variable [ChartedSpace (EuclideanHalfSpace (m + 1)) M] [ChartedSpace E' P] [ChartedSpace G Q]
   [IsManifold (𝓡∂ (m + 1)) k M] [IsManifold J k Q]
 
@@ -168,44 +118,40 @@ theorem isLocalDiffeomorphAt_comp_of_halfSpace (hm : m ≠ 0) {g : M → P} {j :
     IsImmersionAt (𝓡∂ (m + 1)) J k (j ∘ g) x := by
   obtain ⟨Φ, hxΦ, -, hΦ⟩ := hj.exists_partialDiffeomorph_eqOn Filter.univ_mem
   have h := hg.isImmersionAtOfComplement_complement
-  set L := h.equiv
   obtain ⟨σ, hσ, w, hσs, hσw, hσx⟩ :=
     exists_translated_chart hm h.domChart_mem_maximalAtlas x
-  have hLx : L ((𝓡∂ (m + 1)) (σ x), 0) ≠ 0 := by
-    rw [Ne, ← map_zero L, L.injective.eq_iff]
-    exact fun h0 ↦ hσx (congrArg Prod.fst h0)
-  obtain ⟨A, hA⟩ := exists_apply_mem_interior_range J hLx
-  obtain ⟨c, hc, hcΦ⟩ := exists_affine_chart Φ h.codChart_mem_maximalAtlas A (L (w, 0))
-  -- By linearity, the translations of the two charts preserve the normal form of `g`.
-  have hW {y : M} (hy : y ∈ σ.source) :
-      h.codChart (g y) + L (w, 0) = L ((𝓡∂ (m + 1)) (σ y), 0) := by
-    have hy' : y ∈ (h.domChart.extend (𝓡∂ (m + 1))).source := by
-      rwa [OpenPartialHomeomorph.extend_source, ← hσs]
-    have hW := h.writtenInCharts ((h.domChart.extend (𝓡∂ (m + 1))).map_source hy')
-    rw [comp_apply, comp_apply, (h.domChart.extend (𝓡∂ (m + 1))).left_inv hy'] at hW
-    rw [hσw, ← add_zero (0 : hg.complement), ← Prod.mk_add_mk, map_add, add_zero]
-    exact congrArg (· + L (w, 0)) hW
-  -- Shrink the source to the points whose normal form lies in the interior of the range of `J`.
+  -- Recentre the normal form of `g`, with values in the interior of the range of `J`.
+  obtain ⟨ρ, hρ, L, O₁, hO₁, hxO₁, hO₁σ, hO₁g⟩ := h.exists_codChart_of_translate_domChart hσs
+    (fun y _ ↦ hσw y) hσx isOpen_interior J.nonempty_interior
   obtain ⟨V, hVΦ, hV, hxV⟩ := mem_nhds_iff.1 <|
     hg.contMDiffAt.continuousAt.preimage_mem_nhds (Φ.open_source.mem_nhds hxΦ)
-  have hxσ : x ∈ σ.source := hσs ▸ h.mem_domChart_source
-  let O : Set M := V ∩ (σ.source ∩ σ ⁻¹'
-    ((fun z ↦ A (L ((𝓡∂ (m + 1)) z, 0))) ⁻¹' interior (range J)))
-  have hO : IsOpen O := hV.inter <| σ.isOpen_inter_preimage <| isOpen_interior.preimage <| by
-    fun_prop
-  have key {y : M} (hy : y ∈ O) :
-      j (g y) ∈ c.source ∧ J (c (j (g y))) = A (L ((𝓡∂ (m + 1)) (σ y), 0)) := by
-    have := hcΦ (g y) (hVΦ hy.1) (h.source_subset_preimage_source (hσs ▸ hy.2.1))
-    rw [hW hy.2.1, ← hΦ (hVΦ hy.1)] at this
-    exact this hy.2.2
-  have hσO : (σ.restr O).source = σ.source ∩ O := σ.restr_source' _ hO
-  have hxO : x ∈ O := ⟨hxV, hxσ, hA⟩
-  refine IsImmersionAt.mk_of_charts (L.trans A) (σ.restr O) c (hσO ▸ ⟨hxσ, hxO⟩) (key hxO).1
-    (restr_mem_maximalAtlas _ hσ hO) hc (fun y hy ↦ (key (hσO ▸ hy).2).1) fun u hu ↦ ?_
-  have hy := ((σ.restr O).extend (𝓡∂ (m + 1))).map_target hu
+  -- The target chart, read through `Φ` and the interior chart of `J`, is a chart of `Q`.
+  let e := Φ.toOpenPartialHomeomorph.symm.trans ρ
+  have he : ContMDiffOn J 𝓘(ℝ, E') k e e.source := (contMDiffOn_of_mem_maximalAtlas hρ).comp
+    (Φ.symm.contMDiffOn.mono fun _ hy ↦ hy.1) fun _ hy ↦ hy.2
+  have he' : ContMDiffOn 𝓘(ℝ, E') J k e.symm e.target := Φ.contMDiffOn.comp
+    ((contMDiffOn_symm_of_mem_maximalAtlas hρ).mono fun _ hy ↦ hy.1) fun _ hy ↦ hy.2
+  let c := e.trans J.interiorChart.symm
+  have key {y : M} (hy : y ∈ V ∩ O₁) :
+      j (g y) ∈ c.source ∧ J (c (j (g y))) = L ((𝓡∂ (m + 1)) (σ y), 0) := by
+    obtain ⟨hyρ, hyL, hyJ⟩ := hO₁g y hy.2
+    have hΦy : Φ.toOpenPartialHomeomorph.symm (Φ (g y)) = g y := Φ.left_inv (hVΦ hy.1)
+    have hey : e (Φ (g y)) = L ((𝓡∂ (m + 1)) (σ y), 0) := (congrArg ρ hΦy).trans hyL
+    rw [hΦ (hVΦ hy.1)]
+    refine ⟨⟨⟨Φ.map_source (hVΦ hy.1), (congrArg (· ∈ ρ.source) hΦy).mpr hyρ⟩, ?_⟩, ?_⟩
+    · rwa [mem_preimage, OpenPartialHomeomorph.symm_symm, hey, OpenPartialHomeomorph.symm_source,
+        ModelWithCorners.interiorChart_target]
+    · rw [OpenPartialHomeomorph.coe_trans, comp_apply, hey,
+        ModelWithCorners.interiorChart_coe_symm, J.right_inv (interior_subset hyJ)]
+  have hO := hV.inter hO₁
+  have hσO : (σ.restr (V ∩ O₁)).source = σ.source ∩ (V ∩ O₁) := σ.restr_source' _ hO
+  refine IsImmersionAt.mk_of_charts L (σ.restr (V ∩ O₁)) c
+    (hσO ▸ ⟨hO₁σ hxO₁, hxV, hxO₁⟩) (key ⟨hxV, hxO₁⟩).1 (restr_mem_maximalAtlas _ hσ hO)
+    (OpenPartialHomeomorph.trans_interiorChart_symm_mem_maximalAtlas he he')
+    (fun y hy ↦ (key (hσO ▸ hy).2).1) fun u hu ↦ ?_
+  have hy := ((σ.restr (V ∩ O₁)).extend (𝓡∂ (m + 1))).map_target hu
   rw [OpenPartialHomeomorph.extend_source, hσO] at hy
-  have hu' := ((σ.restr O).extend (𝓡∂ (m + 1))).right_inv hu
-  refine (key hy.2).2.trans ?_
-  exact congrArg (fun v ↦ A (L (v, 0))) hu'
+  have hu' := ((σ.restr (V ∩ O₁)).extend (𝓡∂ (m + 1))).right_inv hu
+  exact (key hy.2).2.trans (congrArg (fun v ↦ L (v, 0)) hu')
 
 end Manifold.IsImmersionAt

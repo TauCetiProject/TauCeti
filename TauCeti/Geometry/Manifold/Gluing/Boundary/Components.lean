@@ -417,7 +417,8 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n +
 of `C`. -/
 private def interiorInclusion (x : (𝓡∂ (n + 1)).interior (retainBoundary C.toOpens)) :
     retainBoundary Cᶜ.toOpens :=
-  ⟨x.val, mem_retainBoundary_of_mem_interior (mem_interior_retainBoundary_iff.1 x.property)⟩
+  ⟨x.val, mem_retainBoundary_of_mem_interior <|
+    (𝓡∂ (n + 1)).isInteriorPoint_iff_isInteriorPoint_val.1 x.property⟩
 
 private theorem isLocalDiffeomorph_interiorInclusion :
     IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡∂ (n + 1)) k (interiorInclusion C) := by
@@ -435,8 +436,8 @@ private theorem exists_interiorInclusion_eq {x : retainBoundary Cᶜ.toOpens}
     (hx : (x : X) ∈ retainBoundary C.toOpens) :
     ∃ z : (𝓡∂ (n + 1)).interior (retainBoundary C.toOpens), z.val = ⟨x, hx⟩ ∧
       interiorInclusion C z = x := by
-  refine ⟨⟨⟨x, hx⟩, mem_interior_retainBoundary_iff.2 ?_⟩, rfl, rfl⟩
-  rw [← (𝓡∂ (n + 1)).compl_boundary]
+  refine ⟨⟨⟨x, hx⟩, (𝓡∂ (n + 1)).isInteriorPoint_iff_isInteriorPoint_val.2 ?_⟩, rfl, rfl⟩
+  rw [ModelWithCorners.isInteriorPoint_iff_not_isBoundaryPoint]
   intro h
   have h' := mem_retainBoundary_iff.1 x.property h
   exact h' (mem_retainBoundary_iff.1 hx h)
@@ -819,7 +820,7 @@ theorem inl_mem_boundary_iff {x : M} :
     rw [show inl e.toHomeomorph x = seamMap e _ from (seamMap_inl e ⟨x, hx⟩).symm]
     exact seamMap_notMem_boundary c d e _
   · have h := (isLocalDiffeomorph_inl_retainBoundary c d e ⟨x, hx⟩).mem_boundary_iff
-    rw [mem_boundary_retainBoundary_iff] at h
+    rw [ModelWithCorners.boundary_open] at h
     exact h.trans ⟨fun hb ↦ ⟨hb, mem_retainBoundary_iff.1 hx hb⟩, fun ⟨hb, _⟩ ↦ hb⟩
 
 /-- A point of `N` lies on the boundary of `M ∪_e N` exactly when it is a boundary point of `N`
@@ -834,7 +835,7 @@ theorem inr_mem_boundary_iff {y : N} :
     rw [show inr e.toHomeomorph y = seamMap e _ from (seamMap_inr e ⟨y, hy⟩).symm]
     exact seamMap_notMem_boundary c d e _
   · have h := (isLocalDiffeomorph_inr_retainBoundary c d e ⟨y, hy⟩).mem_boundary_iff
-    rw [mem_boundary_retainBoundary_iff] at h
+    rw [ModelWithCorners.boundary_open] at h
     exact h.trans ⟨fun hb ↦ ⟨hb, mem_retainBoundary_iff.1 hy hb⟩, fun ⟨hb, _⟩ ↦ hb⟩
 
 /-- **The boundary of `M ∪_e N`** consists of the boundary points of `M` outside `A` and those of

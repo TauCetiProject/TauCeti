@@ -34,8 +34,8 @@ components, to constructions along the whole boundary of an open submanifold.
 ## Main results
 
 * `TauCeti.interior_subset_retainBoundary`: no interior point is deleted.
-* `TauCeti.mem_boundary_retainBoundary_iff`: the boundary points of `retainBoundary A` are the
-  points of `A`.
+* `TauCeti.coe_mem_retainBoundary_iff`: the boundary points of `M` that are retained are the points
+  of `A`.
 -/
 
 public section
@@ -96,21 +96,10 @@ variable (M) in
 theorem retainBoundary_top : retainBoundary (⊤ : Opens ((𝓡∂ (n + 1)).boundary M)) = ⊤ :=
   Opens.ext <| eq_univ_of_forall fun _ _ ↦ mem_univ _
 
-/-- The boundary points of `retainBoundary A` are its points on the boundary of `M`. -/
-theorem mem_boundary_retainBoundary_iff {x : retainBoundary A} :
-    x ∈ (𝓡∂ (n + 1)).boundary (retainBoundary A) ↔ (x : M) ∈ (𝓡∂ (n + 1)).boundary M :=
-  (isLocalDiffeomorph_subtype_val (I := 𝓡∂ (n + 1)) (n := 0) x).mem_boundary_iff.symm
-
-/-- The interior points of `retainBoundary A` are the interior points of `M`. -/
-theorem mem_interior_retainBoundary_iff {x : retainBoundary A} :
-    x ∈ (𝓡∂ (n + 1)).interior (retainBoundary A) ↔ (x : M) ∈ (𝓡∂ (n + 1)).interior M := by
-  rw [← (𝓡∂ (n + 1)).compl_boundary, ← (𝓡∂ (n + 1)).compl_boundary, mem_compl_iff,
-    mem_compl_iff, mem_boundary_retainBoundary_iff]
-
 variable (A) in
 /-- The inclusion of the boundary of `retainBoundary A` into `A`. -/
 private def retainBoundaryInclusion (x : (𝓡∂ (n + 1)).boundary (retainBoundary A)) : A :=
-  ⟨⟨x, mem_boundary_retainBoundary_iff.1 x.property⟩, x.val.property _⟩
+  ⟨⟨x, (𝓡∂ (n + 1)).isBoundaryPoint_iff_isBoundaryPoint_val.1 x.property⟩, x.val.property _⟩
 
 private theorem isLocalDiffeomorph_retainBoundaryInclusion :
     IsLocalDiffeomorph (𝓡 n) (𝓡 n) k (retainBoundaryInclusion A) := by
@@ -129,7 +118,7 @@ private theorem bijective_retainBoundaryInclusion :
   refine ⟨fun x y h ↦ Subtype.ext <| Subtype.ext ?_, fun a ↦ ?_⟩
   · exact congrArg (fun a : A ↦ ((a : (𝓡∂ (n + 1)).boundary M) : M)) h
   · exact ⟨⟨⟨a, coe_mem_retainBoundary_iff.2 a.property⟩,
-      mem_boundary_retainBoundary_iff.2 a.val.property⟩, rfl⟩
+      (𝓡∂ (n + 1)).isBoundaryPoint_iff_isBoundaryPoint_val.2 a.val.property⟩, rfl⟩
 
 variable (A k) in
 /-- **The boundary of `retainBoundary A` is `A`**, as a smooth manifold. -/
