@@ -267,6 +267,15 @@ theorem picardSheafPointsDegreeEquivOfGenusZero_eq_iff
       a ∈ (relativePicardDegreeFppfSubfunctor f₀ d).obj (op (Over.mk (𝟙 S₀))) := by
   rw [picardSheafPointsDegreeEquivOfGenusZero_apply, groundFieldFiberDegree_eq_iff]
 
+/-- The inverse degree equivalence gives a section of the prescribed degree. -/
+@[simp]
+theorem picardSheafPointsDegreeEquivOfGenusZero_symm_mem_relativePicardDegreeFppfSubfunctor
+    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
+    (d : ℤ) : (picardSheafPointsDegreeEquivOfGenusZero hg).symm d ∈
+      (relativePicardDegreeFppfSubfunctor f₀ d).obj (op (Over.mk (𝟙 S₀))) :=
+  (picardSheafPointsDegreeEquivOfGenusZero_eq_iff hg _ d).mp
+    ((picardSheafPointsDegreeEquivOfGenusZero hg).apply_symm_apply d)
+
 /-! ### Line-bundle classes among the ground-field points -/
 
 /-- **The ground-field points that are line-bundle classes.** On a smooth proper geometrically
@@ -446,8 +455,8 @@ theorem relativePicardDegreeFppfSubfunctorRepresentableByOfGenusEqZero_homEquiv_
     ((X.relativePicardDegreeFppfSubfunctorRepresentableByOfGenusEqZero hg d).homEquiv g).val =
       (relativePicardFppfSheaf (X ↘ Spec (.of k))).obj.map g.op
         ((picardSheafPointsDegreeEquivOfGenusZero hg).symm d) := by
-  have ha := (picardSheafPointsDegreeEquivOfGenusZero_eq_iff hg _ d).mp
-    ((picardSheafPointsDegreeEquivOfGenusZero hg).apply_symm_apply d)
+  have ha :=
+    picardSheafPointsDegreeEquivOfGenusZero_symm_mem_relativePicardDegreeFppfSubfunctor hg d
   let a := (relativePicardDegreeFppfSubfunctor (X ↘ Spec (.of k)) d).toFunctor.map g.op
     ⟨_, ha⟩
   exact congrArg Subtype.val
