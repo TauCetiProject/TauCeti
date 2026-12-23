@@ -99,21 +99,10 @@ theorem lt_coe_add_of_edist_lt {a b : EReal} {s : ℝ} {ε : ℝ≥0} (h : edist
 /-- If `s ≤ a` for a real `s` and `b` is within `ε` of `a`, then `s - ε < b`. -/
 theorem coe_sub_lt_of_edist_lt {a b : EReal} {s : ℝ} {ε : ℝ≥0} (h : edist a b < ε)
     (ha : (s : EReal) ≤ a) : ((s - ε : ℝ) : EReal) < b := by
-  induction a using EReal.rec with
-  | bot => exact absurd ha (by simp)
-  | coe x =>
-    induction b using EReal.rec with
-    | bot => simp at h
-    | coe y =>
-      rw [edist_coe_coe, ← ENNReal.ofReal_coe_nnreal,
-        ENNReal.ofReal_lt_ofReal_iff_of_nonneg (abs_nonneg _)] at h
-      have := EReal.coe_le_coe_iff.1 ha
-      exact EReal.coe_lt_coe_iff.2 (by linarith [le_abs_self (x - y)])
-    | top => exact EReal.coe_lt_top _
-  | top =>
-    induction b using EReal.rec with
-    | bot => simp at h
-    | coe y => simp at h
-    | top => exact EReal.coe_lt_top _
+  by_contra hb
+  push Not at hb
+  have := lt_coe_add_of_edist_lt (edist_comm a b ▸ h) hb
+  rw [sub_add_cancel] at this
+  exact this.not_ge ha
 
 end EReal

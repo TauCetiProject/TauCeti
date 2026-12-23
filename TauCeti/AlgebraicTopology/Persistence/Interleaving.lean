@@ -10,6 +10,7 @@ public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Basic.PEquiv
 import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Interleavings of persistence modules and the interleaving distance
@@ -56,8 +57,10 @@ that are equal but not definitionally so.
 * `TauCeti.isInterleaved_iff_map_eq_zero_of_isZero`: a module is `ε`-interleaved with a zero
   module if and only if all its structure maps across `2ε` vanish.
 * `TauCeti.isInterleaved_intervalModule`: two interval modules are `ε`-interleaved by partial
-  identities when every point of each interval lies strictly within `ε` of points of the other on
-  both sides.
+  identities when every `s` in either interval has some `t` in the other with `t ≤ s + ε` and some
+  `u` in the other with `s ≤ u + ε`.
+* `TauCeti.isInterleaved_intervalModule_of_forall_add_notMem_of_isZero`: an interval module is
+  `ε`-interleaved with a zero module when no two points of the interval are `2ε` apart.
 * `TauCeti.interleavingDist_intervalModule_Ico_of_isZero`: over a nontrivial ring, the interval
   module of `[a, b)` is at interleaving distance `(b - a) / 2` from a zero module, half the length
   of the bar, while `TauCeti.interleavingDist_intervalModule_Ici_of_isZero` puts the interval
@@ -291,6 +294,15 @@ theorem isInterleaved_self (V : PersistenceModule R) (ε : ℝ≥0) : IsInterlea
 theorem isInterleaved_zero_iff : IsInterleaved V W 0 ↔ Nonempty (V ≅ W) :=
   ⟨Nonempty.map Interleaving.isoOfZero, Nonempty.map Interleaving.ofIso⟩
 
+/-- Being `ε`-interleaved is invariant under isomorphism in both arguments. -/
+theorem _root_.CategoryTheory.Iso.isInterleaved_congr {V W V' W' : PersistenceModule R}
+    {ε : ℝ≥0} (e : V ≅ V') (e' : W ≅ W') : IsInterleaved V W ε ↔ IsInterleaved V' W' ε := by
+  have key : ∀ {V W V' W' : PersistenceModule R}, (V ≅ V') → (W ≅ W') →
+      IsInterleaved V W ε → IsInterleaved V' W' ε := fun e e' h => by
+    simpa using ((Interleaving.ofIso e.symm).isInterleaved.trans h).trans
+      (Interleaving.ofIso e').isInterleaved
+  exact ⟨key e e', key e.symm e'.symm⟩
+
 /-- A module is `ε`-interleaved with a zero module if and only if each of its structure maps
 `V_t → V_{t+ε+ε}` vanishes. -/
 theorem isInterleaved_iff_map_eq_zero_of_isZero (hW : IsZero W) :
@@ -427,8 +439,8 @@ theorem IsInterleaved.sigma_of_pequiv {κ : Type} {G : κ → PersistenceModule 
         rcases x with i | k
         · exact hZ.isInitial
         · exact absurd ⟨k, rfl⟩ hx
-  simpa using (Interleaving.ofIso eF).isInterleaved.trans ((IsInterleaved.sigma hmatch).trans
-    (Interleaving.ofIso (Sigma.reindex (hπ.toPerm π₀) G₀ ≪≫ eG.symm)).isInterleaved)
+  exact (Iso.isInterleaved_congr eF.symm (Sigma.reindex (hπ.toPerm π₀) G₀ ≪≫ eG.symm)).1
+    (IsInterleaved.sigma hmatch)
 
 end Coproduct
 
@@ -436,53 +448,44 @@ section IntervalModules
 
 variable {R : Type} [Ring R] {I J : Set ℝ} {hI : I.OrdConnected} {hJ : J.OrdConnected}
 
-/-- If every point of `I` lies less than `ε` after a point of `J` and every point of `J` lies less
-than `ε` beyond a point of `I`, then `s ≤ t` with `s ∈ I` and `t + ε ∈ J` forces `t ∈ I` and
-`s + ε ∈ J`; this makes the partial identities `I_s → J_{s+ε}` natural. -/
-private theorem mem_and_add_mem_of_forall_exists (hI : I.OrdConnected) (hJ : J.OrdConnected)
-    (h₁ : ∀ s ∈ I, ∃ t ∈ J, t < s + ε) (h₂ : ∀ s ∈ J, ∃ t ∈ I, s < t + ε) {s t : ℝ}
-    (hst : s ≤ t) (hs : s ∈ I) (ht : t + ε ∈ J) : t ∈ I ∧ s + ε ∈ J := by
-  obtain ⟨u, hu, htu⟩ := h₂ _ ht
-  obtain ⟨v, hv, hvs⟩ := h₁ _ hs
-  exact ⟨hI.out hs hu ⟨hst, by linarith⟩, hJ.out hv ht ⟨hvs.le, by linarith⟩⟩
-
-/-- If every point of `I` lies strictly within `ε` of points of `J` on both sides, then `t ∈ I` and
-`t + 2ε ∈ I` force `t + ε ∈ J`; this makes the composite partial identity
-`I_t → J_{t+ε} → I_{t+2ε}` the structure map of `I`. -/
-private theorem add_mem_of_forall_exists (hJ : J.OrdConnected)
-    (h₁ : ∀ s ∈ I, ∃ t ∈ J, t < s + ε) (h₂ : ∀ s ∈ I, ∃ t ∈ J, s < t + ε) {t : ℝ}
-    (ht : t ∈ I) (ht' : t + ε + ε ∈ I) : t + ε ∈ J := by
-  obtain ⟨u, hu, hut⟩ := h₁ _ ht
-  obtain ⟨v, hv, htv⟩ := h₂ _ ht'
-  exact hJ.out hu hv ⟨hut.le, by linarith⟩
-
 /-- **Interleaved interval modules.** The interval modules of order-connected sets `I` and `J` are
-`ε`-interleaved by partial identities when each point of either set lies strictly within `ε` of
-points of the other set on both sides: some point of the other set is below it plus `ε`, and some
-point of the other set plus `ε` is above it. This holds as soon as the lower endpoints and the upper
-endpoints of the two sets are less than `ε` apart. -/
-theorem isInterleaved_intervalModule (hIJ : ∀ s ∈ I, ∃ t ∈ J, t < s + ε)
-    (hJI : ∀ s ∈ J, ∃ t ∈ I, t < s + ε) (hIJ' : ∀ s ∈ I, ∃ t ∈ J, s < t + ε)
-    (hJI' : ∀ s ∈ J, ∃ t ∈ I, s < t + ε) :
+`ε`-interleaved by partial identities when every `s` in either set has some `t` in the other set
+with `t ≤ s + ε` and some `u` in the other set with `s ≤ u + ε`; neither witness needs to lie on a
+particular side of `s`. This holds as soon as the lower endpoints and the upper endpoints of the
+two sets are less than `ε` apart. -/
+theorem isInterleaved_intervalModule (hIJ : ∀ s ∈ I, ∃ t ∈ J, t ≤ s + ε)
+    (hJI : ∀ s ∈ J, ∃ t ∈ I, t ≤ s + ε) (hIJ' : ∀ s ∈ I, ∃ t ∈ J, s ≤ t + ε)
+    (hJI' : ∀ s ∈ J, ∃ t ∈ I, s ≤ t + ε) :
     IsInterleaved (intervalModule R I hI) (intervalModule R J hJ) ε :=
   ⟨{ φ t := intervalModuleFiberHom I J t (t + ε)
      ψ t := intervalModuleFiberHom J I t (t + ε)
      map_comp_φ {s t} f := by
-       have h := mem_and_add_mem_of_forall_exists hI hJ hIJ hJI' (leOfHom f)
+       have h := hI.mem_and_add_mem_of_forall_exists hJ hIJ hJI' (leOfHom f)
        rw [intervalModule_map_eq_fiberHom, intervalModule_map_eq_fiberHom,
          intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).1,
          intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).2]
      map_comp_ψ {s t} f := by
-       have h := mem_and_add_mem_of_forall_exists hJ hI hJI hIJ' (leOfHom f)
+       have h := hJ.mem_and_add_mem_of_forall_exists hI hJI hIJ' (leOfHom f)
        rw [intervalModule_map_eq_fiberHom, intervalModule_map_eq_fiberHom,
          intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).1,
          intervalModuleFiberHom_comp fun hs ht ↦ (h hs ht).2]
      φ_comp_ψ t := by
        rw [intervalModule_map_eq_fiberHom,
-         intervalModuleFiberHom_comp (add_mem_of_forall_exists hJ hIJ hIJ')]
+         intervalModuleFiberHom_comp (hJ.add_mem_of_forall_exists hIJ hIJ')]
      ψ_comp_φ t := by
        rw [intervalModule_map_eq_fiberHom,
-         intervalModuleFiberHom_comp (add_mem_of_forall_exists hI hJI hJI')] }⟩
+         intervalModuleFiberHom_comp (hI.add_mem_of_forall_exists hJI hJI')] }⟩
+
+/-- An interval module is `ε`-interleaved with a zero module when no two points of the interval are
+`2ε` apart. Over a nontrivial ring the converse holds
+(`TauCeti.isInterleaved_intervalModule_iff_of_isZero`). -/
+theorem isInterleaved_intervalModule_of_forall_add_notMem_of_isZero {W : PersistenceModule R}
+    (h : ∀ t ∈ I, t + 2 * ε ∉ I) (hW : IsZero W) :
+    IsInterleaved (intervalModule R I hI) W ε := by
+  refine (isInterleaved_iff_map_eq_zero_of_isZero hW).2 fun t ↦ ?_
+  by_cases ht : t ∈ I
+  · exact intervalModule_map_of_notMem_right _ (by rw [add_assoc, ← two_mul]; exact h t ht)
+  · exact intervalModule_map_of_notMem_left _ ht
 
 end IntervalModules
 
@@ -494,12 +497,9 @@ variable {R : Type} [Ring R] [Nontrivial R] {I : Set ℝ} {hI : I.OrdConnected}
 no two points of the interval are `2ε` apart. -/
 theorem isInterleaved_intervalModule_iff_of_isZero {W : PersistenceModule R} (hW : IsZero W) :
     IsInterleaved (intervalModule R I hI) W ε ↔ ∀ t ∈ I, t + 2 * ε ∉ I := by
-  rw [isInterleaved_iff_map_eq_zero_of_isZero hW]
-  refine forall_congr' fun t => ⟨fun h ht hε => ?_, fun h => ?_⟩
-  · exact intervalModule_map_ne_zero _ ht (by rwa [add_assoc, ← two_mul]) h
-  · by_cases ht : t ∈ I
-    · exact intervalModule_map_of_notMem_right _ (by rw [add_assoc, ← two_mul]; exact h ht)
-    · exact intervalModule_map_of_notMem_left _ ht
+  refine ⟨fun h t ht hε => intervalModule_map_ne_zero _ ht (by rwa [add_assoc, ← two_mul])
+    ((isInterleaved_iff_map_eq_zero_of_isZero hW).1 h t),
+    fun h => isInterleaved_intervalModule_of_forall_add_notMem_of_isZero h hW⟩
 
 /-- The interval module of `[a, b)` over a nontrivial ring is `ε`-interleaved with a zero module
 if and only if the bar has length at most `2ε`. -/
@@ -552,15 +552,6 @@ variable {R : Type*} [Ring R]
 theorem interleavingDist_eq_zero {V W : PersistenceModule R} (e : V ≅ W) :
     interleavingDist V W = 0 :=
   (isInterleaved_zero_iff.2 ⟨e⟩).interleavingDist_eq_zero
-
-/-- Being `ε`-interleaved is invariant under isomorphism in both arguments. -/
-theorem isInterleaved_congr {V W V' W' : PersistenceModule R} {ε : ℝ≥0} (e : V ≅ V')
-    (e' : W ≅ W') : IsInterleaved V W ε ↔ IsInterleaved V' W' ε := by
-  have key : ∀ {V W V' W' : PersistenceModule R}, (V ≅ V') → (W ≅ W') →
-      IsInterleaved V W ε → IsInterleaved V' W' ε := fun e e' h => by
-    simpa using ((Interleaving.ofIso e.symm).isInterleaved.trans h).trans
-      (Interleaving.ofIso e').isInterleaved
-  exact ⟨key e e', key e.symm e'.symm⟩
 
 /-- The interleaving distance is invariant under isomorphism in both arguments. -/
 theorem interleavingDist_congr {V W V' W' : PersistenceModule R} (e : V ≅ V') (e' : W ≅ W') :
