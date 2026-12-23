@@ -10,13 +10,15 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.ChangeModulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel.Reduction
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Translates of the datum of a kernel against functions of full level
 
 Let `E` be a CM field with Weil data, `S` and `T` hermitian spaces with adelic frames of signs `s`
 on `n` and `s′` on `n′`, `𝔪` a conjugation-free modulus and `θ_{a,b}[Ψ, P]` the kernel modulo `𝔪`
-of a function `Ψ` of `n′ × n` matrices over `Ô / 𝔪 Ô` (`TauCeti.WeilData.modKernel`). Let `F` be
+of a function `Ψ` of `n′ × n` matrices over `Ô / 𝔪 Ô` (`TauCeti.WeilData.modKernel`, with the
+datum `r ↦ Ψ (of (curry r))`). Let `F` be
 an automorphic function on `G(s)`, right invariant under `K₀ = U(s)(Ô)`, with `b` trivial on the
 determinants of `K₀`. For `γ ∈ GL_n(Ô / 𝔪 Ô)` the datum `x ↦ Ψ(x γ)` is the right translate of the
 kernel by a lift of `γ` to `K₀`, which moves to `F`. So over `Γ_S \ G(s)` the periods of `F`
@@ -26,7 +28,7 @@ translates multiplies the period by `#Γ`.
 ## Main results
 
 * `TauCeti.WeilData.integral_mul_modKernel_mul_right_eq`: translating the datum by
-  `γ ∈ GL_n(Ô / 𝔪 Ô)` does not change the period against `F`.
+  `γ ∈ GL_n(Ô / 𝔪 Ô)`, `Ψ ↦ Ψ(· γ)`, does not change the period against `F`.
 * `TauCeti.WeilData.integral_mul_modKernel_sum_translates`: for `F` of rapid decay, the period of
   `F` against the kernel modulo `𝔫 ⊆ 𝔪` of `x ↦ Σ_{γ ∈ Γ} Ψ(x₀ γ)` is `#Γ` times its period against
   the kernel of `Ψ`.
@@ -76,22 +78,24 @@ full level.** Let `F` be automorphic on `G(s)` and right invariant under `K₀`,
 trivial on the determinants of `K₀`. For `γ ∈ GL_n(Ô / 𝔪 Ô)` the integral over `Γ_S \ G(s)` of
 `F(x) θ_{a,b}[Ψ(· γ), P](x, h)` is that of `F(x) θ_{a,b}[Ψ, P](x, h)`. -/
 theorem integral_mul_modKernel_mul_right_eq
-    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (Ψ : Matrix n' n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) (h : adelicUnitaryGroup E s')
     (γ : GL n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)) :
-    ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔪
-        (fun r ↦ Ψ (((1 : Matrix n' n' _) ⊗ₖ (γ : Matrix n n _)ᵀ) *ᵥ r)) P (x, h)
+    ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔪 (fun r ↦ Ψ (of (Function.curry r) * γ.val)) P (x, h)
         ∂S.rationalPoints.cutoffMeasure μ =
-      ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (x, h) ∂S.rationalPoints.cutoffMeasure μ := by
+      ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔪 (fun r ↦ Ψ (of (Function.curry r))) P (x, h)
+        ∂S.rationalPoints.cutoffMeasure μ := by
   -- `γ` is the reduction of an integral point `k`; the lift moves `(k, 1)` from the datum to `F`.
   obtain ⟨⟨k, hk⟩, rfl⟩ :=
     integralAdelicUnitaryReduction_surjective (Modulus.isConjFree_iff.1 h𝔪) γ
   have h_lift := (W.pairThetaKernel a b h₄ h₇ hθ).lift_omega_comp_mul_right
     hF.continuous.measurable (fun _ hγ g ↦ hF.rationalPoint_mul hγ g)
-    (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (Fock.polyVector _ P)) (ofFinite E s k) 1 h (μ := μ)
+    (W.modDatum (ε := pairSigns s' s) h𝔪 (fun r ↦ Ψ (of (Function.curry r)))
+      (Fock.polyVector _ P)) (ofFinite E s k) 1 h (μ := μ)
   simp only [FramedHermitianSpace.ThetaKernel.lift_def, pairThetaKernel_theta,
     pairThetaKernel_omega, mul_one, hF_level k hk,
-    W.pairWeilRep_ofFinite_left_modDatum a b h₄ h₇ h𝔪 hk, hb k hk, inv_one, one_smul] at h_lift
+    W.pairWeilRep_ofFinite_left_modDatum a b h₄ h₇ h𝔪 hk, hb k hk, inv_one, one_smul,
+    of_curry_one_kronecker_transpose_mulVec] at h_lift
   simpa only [modKernel_apply, pairTheta_apply, mul_comm (F _)] using h_lift
 
 /-- **The sum of the translates of a datum.** Let `F` be automorphic, of rapid decay and of full
@@ -103,32 +107,30 @@ theorem integral_mul_modKernel_sum_translates [IsFiniteMeasure (S.rationalPoints
     (hF_rapid : S.HasRapidDecay F) {𝔫 : Modulus E} (h𝔫 : 𝔫.IsConjFree)
     (h_le : 𝔫.finitePart ≤ 𝔪.finitePart)
     (Γ : Finset (GL n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)))
-    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (Ψ : Matrix n' n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) (h : adelicUnitaryGroup E s') :
-    ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔫 (fun r ↦ ∑ γ ∈ Γ,
-        Ψ (((1 : Matrix n' n' _) ⊗ₖ (γ : Matrix n n _)ᵀ) *ᵥ
-          (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r))) P (x, h)
+    ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔫 (fun r ↦ ∑ γ ∈ Γ, Ψ (of (Function.curry
+        (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r)) * γ.val)) P (x, h)
         ∂S.rationalPoints.cutoffMeasure μ =
-      Γ.card * ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (x, h)
+      Γ.card * ∫ x, F x * W.modKernel a b h₄ h₇ θ h𝔪 (fun r ↦ Ψ (of (Function.curry r))) P (x, h)
         ∂S.rationalPoints.cutoffMeasure μ := by
   -- The kernel modulo `𝔫` of the sum is the sum of the kernels modulo `𝔪` of the translates.
   have h_sum (x : adelicUnitaryGroup E s) :
-      W.modKernel a b h₄ h₇ θ h𝔫 (fun r ↦ ∑ γ ∈ Γ,
-          Ψ (((1 : Matrix n' n' _) ⊗ₖ (γ : Matrix n n _)ᵀ) *ᵥ
-            (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r))) P (x, h) =
+      W.modKernel a b h₄ h₇ θ h𝔫 (fun r ↦ ∑ γ ∈ Γ, Ψ (of (Function.curry
+          (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r)) * γ.val)) P (x, h) =
         ∑ γ ∈ Γ, W.modKernel a b h₄ h₇ θ h𝔪
-          (fun r ↦ Ψ (((1 : Matrix n' n' _) ⊗ₖ (γ : Matrix n n _)ᵀ) *ᵥ r)) P (x, h) := by
-    have h_fun : (fun r ↦ ∑ γ ∈ Γ, Ψ (((1 : Matrix n' n' _) ⊗ₖ (γ : Matrix n n _)ᵀ) *ᵥ
-          (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r))) =
-        ∑ γ ∈ Γ, (1 : ℂ) • fun r ↦ Ψ (((1 : Matrix n' n' _) ⊗ₖ (γ : Matrix n n _)ᵀ) *ᵥ
-          (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r)) := by
+          (fun r ↦ Ψ (of (Function.curry r) * γ.val)) P (x, h) := by
+    have h_fun : (fun r ↦ ∑ γ ∈ Γ, Ψ (of (Function.curry
+          (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r)) * γ.val)) =
+        ∑ γ ∈ Γ, (1 : ℂ) • fun r ↦ Ψ (of (Function.curry
+          (Ideal.Quotient.factor (completedIdeal_mono E h_le) ∘ r)) * γ.val) := by
       ext r
       simp [Finset.sum_apply]
     rw [h_fun, modKernel_sum_smul_left]
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
     rw [one_mul]
     exact W.modKernel_factor a b h₄ h₇ θ h𝔫 h_le
-      (fun r ↦ Ψ (((1 : Matrix n' n' _) ⊗ₖ (γ : Matrix n n _)ᵀ) *ᵥ r)) P (x, h)
+      (fun r ↦ Ψ (of (Function.curry r) * γ.val)) P (x, h)
   -- Each translate is integrable against `F`, as `F` decays rapidly.
   simp_rw [h_sum, Finset.mul_sum]
   rw [integral_finsetSum _ fun γ _ ↦ W.integrable_mul_modKernel h₄ h₇ a b hθ h𝔪 _ hF_rapid

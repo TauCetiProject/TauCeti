@@ -21,7 +21,8 @@ For a function `Ψ` on `n × b` matrices over `R` that is invariant under right 
 `GL_b(R)`, the partner for `χ⁻¹` of the row block function `Φ(x) = χ(det x₂) Ψ(x₂⁻¹ x₁)` is the
 product `χ(det y₁) Ψ(y₂)`, whose kernel for `(V, T₁ ⊕ T₂)` is, up to a constant `c` of modulus
 one, the product of the kernel of `(V, T₁)` with datum `χ ∘ det` and the kernel of `(V, T₂)` with
-datum `Ψ`. The constant depends only on the theta functionals. So the exchange identity confines
+datum `Ψ`. The constant depends only on the theta functionals, not on the measure, the
+characters, the modulus, the data or the points. So the exchange identity confines
 `χ` to the pair `(V, T₁)` of equal rank: let `A` assign a number to each function on
 `n × (b ⊕ n)` matrices over `R`, such that `A(Φ₀)` is the integral of the kernel of
 `(V, T₁ ⊕ T₂)` with datum `Ψ₀` for every pair of partners `Φ₀`, `Ψ₀` for `χ⁻¹`. Then
@@ -78,20 +79,21 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {θ₂ : W.spaceOfData (pairSigns s₂ t) →L[ℂ] ℂ}
   (hθ₂ : IsThetaFunctional (V.hom T₂).rationalVectors ν₂ θ₂)
   [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
-  (μ : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure μ]
 
 include hθ hθ₁ hθ₂
 
 /-- **One exchange.** Let `θ`, `θ₁`, `θ₂` be theta functionals of `Hom(V, T₁ ⊕ T₂)`,
 `Hom(V, T₁)`, `Hom(V, T₂)`. There is `c` of modulus one with the following property, for all
-characters `a`, `b₁`, `b₂`. Let `𝔪 ≠ 𝒪_E` be a conjugation-free modulus, `χ` a character of
-`R = Ô / 𝔪 Ô` and `Ψ` a function on `n × b` matrices over `R` invariant under right
-multiplication by `GL_b(R)`. Let `A` assign a number to each function on `n × (b ⊕ n)` matrices
-over `R`, such that `A(Φ₀) = ∫ θ_{a, b₁ b₂}[Ψ₀, P](x, diag(h₁, h₂)) dμ(x)` for all partners
-`Φ₀`, `Ψ₀` for `χ⁻¹`. Then `x ↦ θ₁_{a,b₁}[χ ∘ det, 1](x, h₁) θ₂_{a,b₂}[Ψ, P](x, h₂)` is
-integrable, and `A` at `Φ(x) = χ(det x₂) Ψ(x₂⁻¹ x₁)` is `c` times its integral. -/
+finite measures `μ` on `G(t)` and all characters `a`, `b₁`, `b₂`. Let `𝔪 ≠ 𝒪_E` be a
+conjugation-free modulus, `χ` a character of `R = Ô / 𝔪 Ô` and `Ψ` a function on `n × b`
+matrices over `R` invariant under right multiplication by `GL_b(R)`. Let `A` assign a number to
+each function on `n × (b ⊕ n)` matrices over `R`, such that
+`A(Φ₀) = ∫ θ_{a, b₁ b₂}[Ψ₀, P](x, diag(h₁, h₂)) dμ(x)` for all partners `Φ₀`, `Ψ₀` for `χ⁻¹`.
+Then `x ↦ θ₁_{a,b₁}[χ ∘ det, 1](x, h₁) θ₂_{a,b₂}[Ψ, P](x, h₂)` is integrable, and `A` at
+`Φ(x) = χ(det x₂) Ψ(x₂⁻¹ x₁)` is `c` times its integral. -/
 theorem exists_norm_eq_one_integrable_and_eq_integral_mul_modKernel :
-    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (a b₁ b₂ : normOneAutomorphicCharacters E) {𝔪 : Modulus E}
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (μ : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure μ]
+      (a b₁ b₂ : normOneAutomorphicCharacters E) {𝔪 : Modulus E}
       (h𝔪 : 𝔪.IsConjFree), 𝔪.support.Nonempty →
       ∀ (χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ)
         (Ψ : Matrix n b (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ),
@@ -112,7 +114,7 @@ theorem exists_norm_eq_one_integrable_and_eq_integral_mul_modKernel :
           (fun r ↦ χ (of (Function.curry r)).det) 1 (x, h₁) *
         W.modKernel a b₂ h₄ h₇ θ₂ h𝔪 (fun r ↦ Ψ (of (Function.curry r))) P (x, h₂) ∂μ := by
   obtain ⟨c, hc, hker⟩ := W.exists_norm_eq_one_modKernel_sum_right h₄ h₇ hθ hθ₁ hθ₂
-  refine ⟨c, hc, fun a b₁ b₂ 𝔪 h𝔪 h𝔪_ne χ Ψ hΨ P h₁ h₂ A hA ↦ ⟨?_, ?_⟩⟩
+  refine ⟨c, hc, fun μ _ a b₁ b₂ 𝔪 h𝔪 h𝔪_ne χ Ψ hΨ P h₁ h₂ A hA ↦ ⟨?_, ?_⟩⟩
   · -- The datum `χ ∘ det` is supported on invertible matrices.
     exact W.integrable_modKernel_mul_modKernel h₄ h₇ a b₁ hθ₁.isLatticeInvariant
       hθ₂.isLatticeInvariant a b₂ h𝔪 h𝔪_ne h𝔪
@@ -131,13 +133,14 @@ theorem exists_norm_eq_one_integrable_and_eq_integral_mul_modKernel :
 
 /-- **One exchange, summed.** With `θ`, `θ₁`, `θ₂` as in
 `exists_norm_eq_one_integrable_and_eq_integral_mul_modKernel`, there is `c` of modulus one with
-the following property, for all `a`, `b₁`, `b₂`, `𝔪`, `χ` and `Ψ` as there. Let `h₁ i` be points
-of `G(s₁)` with weights `w i` for `i` in a finite set `S`, and `F` a function on `G(t)` with
+the following property, for all `μ`, `a`, `b₁`, `b₂`, `𝔪`, `χ` and `Ψ` as there. Let `h₁ i` be
+points of `G(s₁)` with weights `w i` for `i` in a finite set `S`, and `F` a function on `G(t)` with
 `F(x) = Σ_i w i θ₁_{a,b₁}[χ ∘ det, 1](x, h₁ i)`. Let `A i` satisfy the exchange identity at `h₁ i`
 for all partners, for `i ∈ S`. Then `Σ_i w i A i (Φ) = c ∫ F(x) θ₂_{a,b₂}[Ψ, P](x, h₂) dμ(x)` for
 `Φ(x) = χ(det x₂) Ψ(x₂⁻¹ x₁)`. -/
 theorem exists_norm_eq_one_sum_mul_eq_integral_mul_modKernel :
-    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (a b₁ b₂ : normOneAutomorphicCharacters E) {𝔪 : Modulus E}
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (μ : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure μ]
+      (a b₁ b₂ : normOneAutomorphicCharacters E) {𝔪 : Modulus E}
       (h𝔪 : 𝔪.IsConjFree), 𝔪.support.Nonempty →
       ∀ (χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ)
         (Ψ : Matrix n b (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ),
@@ -158,15 +161,15 @@ theorem exists_norm_eq_one_sum_mul_eq_integral_mul_modKernel :
         c * ∫ x, F x * W.modKernel a b₂ h₄ h₇ θ₂ h𝔪 (fun r ↦ Ψ (of (Function.curry r))) P (x, h₂)
           ∂μ := by
   obtain ⟨c, hc, hone⟩ :=
-    W.exists_norm_eq_one_integrable_and_eq_integral_mul_modKernel h₄ h₇ hθ hθ₁ hθ₂ μ
-  refine ⟨c, hc, fun a b₁ b₂ 𝔪 h𝔪 h𝔪_ne χ Ψ hΨ P h₂ {ι} S w h₁ F A hF hA ↦ ?_⟩
+    W.exists_norm_eq_one_integrable_and_eq_integral_mul_modKernel h₄ h₇ hθ hθ₁ hθ₂
+  refine ⟨c, hc, fun μ _ a b₁ b₂ 𝔪 h𝔪 h𝔪_ne χ Ψ hΨ P h₂ {ι} S w h₁ F A hF hA ↦ ?_⟩
   -- Each term is one exchange, and the finite sum commutes with the integral.
   set k₁ : ι → adelicUnitaryGroup E t → ℂ := fun i x ↦ W.modKernel a b₁ h₄ h₇ θ₁ h𝔪
     (fun r ↦ χ (of (Function.curry r)).det) 1 (x, h₁ i)
   set k₂ : adelicUnitaryGroup E t → ℂ := fun x ↦ W.modKernel a b₂ h₄ h₇ θ₂ h𝔪
     (fun r ↦ Ψ (of (Function.curry r))) P (x, h₂)
   have h_one i (hi : i ∈ S) :=
-    hone a b₁ b₂ h𝔪 h𝔪_ne χ Ψ hΨ P (h₁ i) h₂ (A i) (hA i hi)
+    hone μ a b₁ b₂ h𝔪 h𝔪_ne χ Ψ hΨ P (h₁ i) h₂ (A i) (hA i hi)
   have hF' (x : adelicUnitaryGroup E t) : ∑ i ∈ S, w i * k₁ i x = F x := hF x
   calc ∑ i ∈ S, w i * A i (blockRowFunction χ Ψ)
       = ∑ i ∈ S, c * ∫ x, w i * (k₁ i x * k₂ x) ∂μ := by

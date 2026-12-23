@@ -32,9 +32,9 @@ So an identity between two such integrals is an identity between two linear form
 to prove it for archimedean data that span.
 
 Against a function of rapid decay on `G(s)`, the kernel is integrable for every finite measure
-(`TauCeti.WeilData.integrable_mul_modKernel`); in particular so is the product of a kernel whose
-datum is supported on left invertible matrices with any kernel of the same source
-(`TauCeti.WeilData.integrable_modKernel_mul_modKernel`).
+(`TauCeti.WeilData.integrable_mul_modKernel`); in particular, if `𝔪 ≠ 𝒪_E`, so is the product
+of a kernel modulo `𝔪` whose datum is supported on left invertible matrices with any kernel of the
+same source (`TauCeti.WeilData.integrable_modKernel_mul_modKernel`).
 
 ## Attribution
 
