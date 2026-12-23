@@ -239,12 +239,19 @@ noncomputable def quotientSheaf.isoOfIsKernelPair (a : yoneda.obj U ⟶ F)
     exact (sheafToPresheaf _ _).map_isIso _
   asIso (quotientSheaf.yonedaDesc hF a hk.w)
 
+/-- `quotientSheaf.isoOfIsKernelPair hF a hk` is the factorisation of `a` through the quotient. -/
+@[simp]
+theorem quotientSheaf.isoOfIsKernelPair_hom (a : yoneda.obj U ⟶ F)
+    [Presheaf.IsLocallySurjective J a] (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) :
+    (quotientSheaf.isoOfIsKernelPair hF a hk).hom = quotientSheaf.yonedaDesc hF a hk.w :=
+  (rfl)
+
 /-- The projection followed by `quotientSheaf.isoOfIsKernelPair hF a hk` is `a`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem quotientSheaf.yonedaπ_isoOfIsKernelPair_hom (a : yoneda.obj U ⟶ F)
     [Presheaf.IsLocallySurjective J a] (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) :
-    quotientSheaf.yonedaπ J s t ≫ (quotientSheaf.isoOfIsKernelPair hF a hk).hom = a :=
-  quotientSheaf.yonedaπ_yonedaDesc hF a hk.w
+    quotientSheaf.yonedaπ J s t ≫ (quotientSheaf.isoOfIsKernelPair hF a hk).hom = a := by
+  rw [quotientSheaf.isoOfIsKernelPair_hom, quotientSheaf.yonedaπ_yonedaDesc]
 
 /-- The morphism `a` followed by the inverse of `quotientSheaf.isoOfIsKernelPair hF a hk` is the
 projection. -/
