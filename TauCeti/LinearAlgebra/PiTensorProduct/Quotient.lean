@@ -21,7 +21,7 @@ tensors `x ⊗ ⨂ₜ aᵢ` with some `aᵢ ∈ S i`; no flatness is needed. So 
 
 ## Main results
 
-* `PiTensorProduct.ker_lTensor_map_mkQ_span`: the kernel of the map. Its surjectivity is
+* `TauCeti.PiTensorProduct.ker_lTensor_map_mkQ_span`: the kernel of the map. Its surjectivity is
   `TauCeti.PiTensorProduct.map_surjective` with `LinearMap.lTensor_surjective`.
 -/
 
@@ -29,7 +29,9 @@ public section
 
 open scoped TensorProduct
 
-namespace PiTensorProduct
+namespace TauCeti.PiTensorProduct
+
+open _root_.PiTensorProduct
 
 variable {R ι : Type*} [CommRing R] (X : Type*) [AddCommGroup X] [Module R X] {M : ι → Type*}
   [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
@@ -66,4 +68,4 @@ theorem ker_lTensor_map_mkQ_span [Finite ι] (S : ∀ i, Set (M i)) :
     rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.lTensor_tmul, map_tprod,
       (tprod R).map_coord_zero i h0, TensorProduct.tmul_zero]
 
-end PiTensorProduct
+end TauCeti.PiTensorProduct

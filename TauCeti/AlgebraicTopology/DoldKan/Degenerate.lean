@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.AlgebraicTopology.DoldKan.Degeneracies
 public import Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence
+import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
 /-!
 # Normalized chains of a simplicial module as a quotient
@@ -92,12 +93,6 @@ theorem degenerateChains_le_ker_iff {n : ℕ} {T : ModuleCat.{u} R} (f : G _⦋n
     rw [degenerateChains_succ, iSup_le_iff, degeneraciesVanish_succ_iff]
     refine forall_congr' fun i ↦ LinearMap.range_le_ker_iff.trans ⟨fun h ↦ ModuleCat.hom_ext h,
       fun h ↦ congrArg ModuleCat.Hom.hom h⟩
-
-/-- A chain killed by the idempotent `PInfty` is fixed by the complementary idempotent `QInfty`. -/
-theorem QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero {n : ℕ} {x : G _⦋n⦌}
-    (hx : (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = 0) : (QInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = x := by
-  have h := ConcreteCategory.congr_hom (PInfty_f_add_QInfty_f (X := G) n) x
-  simpa [hx] using h
 
 /-- **The degenerate chains are the kernel of the idempotent `PInfty`.** -/
 theorem mem_degenerateChains_iff {n : ℕ} (x : G _⦋n⦌) :

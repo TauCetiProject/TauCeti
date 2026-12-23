@@ -232,7 +232,8 @@ variable (k A M) in
 theorem degenerateBimoduleHochschildChains_eq_ker (n : ℕ) :
     degenerateBimoduleHochschildChains k A M n =
       LinearMap.ker (hochschildChainsToNormalizedTensor k A M n) := by
-  rw [hochschildChainsToNormalizedTensor, ker_lTensor_map_mkQ_span M fun _ : Fin n ↦ {(1 : A)}]
+  rw [hochschildChainsToNormalizedTensor,
+    TauCeti.PiTensorProduct.ker_lTensor_map_mkQ_span M fun _ : Fin n ↦ {(1 : A)}]
   simp only [degenerateBimoduleHochschildChains_def, Set.mem_singleton_iff]
 
 variable (k A M) in

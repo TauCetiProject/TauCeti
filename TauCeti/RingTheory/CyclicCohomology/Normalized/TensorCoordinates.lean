@@ -69,7 +69,8 @@ private theorem degenerateHochschildChains_eq_ker (n : ℕ) :
       (Submodule.Quotient.mk_eq_zero _).2 (ha ▸ Submodule.mem_span_singleton_self _)
     rw [LinearMap.compMultilinearMap_apply, toCoordinates_tprod, (tprod R).map_coord_zero j h,
       TensorProduct.tmul_zero]
-  · rw [toCoordinates, LinearMap.ker_comp, ker_lTensor_map_mkQ_span A fun _ : Fin n ↦ {(1 : A)},
+  · rw [toCoordinates, LinearMap.ker_comp,
+      TauCeti.PiTensorProduct.ker_lTensor_map_mkQ_span A fun _ : Fin n ↦ {(1 : A)},
       Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm, Submodule.map_le_iff_le_comap,
       Submodule.span_le]
     rintro _ ⟨x, a, i, h, rfl⟩
