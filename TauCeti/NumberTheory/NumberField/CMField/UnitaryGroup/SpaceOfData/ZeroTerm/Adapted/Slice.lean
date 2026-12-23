@@ -137,9 +137,8 @@ theorem IsAdapted.exists_ne_zero_zeroTerm_dataVacuum
     IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum D W μ hθ h₄ h₇ hθ₀ hg h_ne
   refine ⟨c, hc, ?_⟩
   have h0 := h 0
-  rw [map_one] at h0
-  change D.slice W μ θ θ₀ 0 (W.dataVacuum s) = _ at h0
-  rwa [slice_zero, map_zero, adelicVacuum_zero, norm_one, Complex.ofReal_one, one_pow,
+  rwa [map_one, one_apply_eq_self, slice_zero, map_zero,
+    (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero, norm_one, Complex.ofReal_one, one_pow,
     mul_one] at h0
 
 include hθ h₄ h₇ hθ₀ in
