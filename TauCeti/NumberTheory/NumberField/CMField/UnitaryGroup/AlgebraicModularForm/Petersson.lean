@@ -132,6 +132,35 @@ theorem integral_mul_adelicFunction_eq_classIntegral_of_average (π : ContRepres
   push_cast
   ring
 
+omit [FiniteDimensional ℂ W] in
+/-- **A level for `Φ` gives an open stabiliser.** In
+`integral_mul_adelicFunction_eq_classIntegral_of_average`, if `Φ` is invariant under right
+translation by an open subgroup `J` of `G_f`, then `g ↦ L_g(T φ(g))` has an open right stabiliser:
+it contains `J ∩ U` for an open subgroup `U` fixing `φ`, since `L_g(T φ(g))` is the integral over
+`G_∞` of `Φ(z, g) φ_ℓ(z, g)`. -/
+theorem isOpen_rightTranslationStabilizer_of_average (π : ContRepresentation ℂ H W)
+    {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℂ W'] (ρ : ContRepresentation ℂ H W')
+    (ℓ : W →ₗ[ℂ] ℂ) (c : W') {T : W →ₗ[ℂ] W'}
+    (hT : ∀ (L : W' →ₗ[ℂ] ℂ) w, ∫ z, L (ρ z c) * ℓ (π z⁻¹ w) ∂haarProb H = L (T w))
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep π.toRepresentation)}
+    (hφ : φ ∈ V.algebraicModularForms π.toRepresentation) {Φ : G → ℂ} {L : Gf → W' →ₗ[ℂ] ℂ}
+    (hΦL : ∀ g, Φ g = L (finitePart E 1 g) (ρ (infinitePart E 1 g) c)) {J : Subgroup Gf}
+    (hJ : IsOpen (J : Set Gf)) (hΦJ : ∀ g, ∀ k ∈ J, Φ (g * ofFinite E 1 k) = Φ g) :
+    IsOpen (rightTranslationStabilizer (fun g ↦ L g (T (φ.val g))) : Set Gf) := by
+  obtain ⟨U, hU⟩ := (V.mem_algebraicModularForms_iff _).1 hφ
+  refine Subgroup.isOpen_mono (H₁ := J ⊓ (U : Subgroup Gf))
+    (fun k hk ↦ mem_rightTranslationStabilizer.2 fun g ↦ ?_) (hJ.inter U.isOpen)
+  obtain ⟨hkJ, hkU⟩ := Subgroup.mem_inf.1 hk
+  rw [hU k hkU g, ← hT, ← hT]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  -- `L_{gk}(ρ(z) c)` and `L_g(ρ(z) c)` are the values of `Φ` at `(z, g k)` and `(z, g)`.
+  have h₁ := hΦL ((prodEquiv E 1).symm (z, g) * ofFinite E 1 k)
+  have h₂ := hΦL ((prodEquiv E 1).symm (z, g))
+  simp only [map_mul, finitePart_prodEquiv_symm, infinitePart_prodEquiv_symm, finitePart_ofFinite,
+    infinitePart_ofFinite, mul_one] at h₁ h₂
+  dsimp only
+  rw [← h₁, ← h₂, hΦJ _ k hkJ]
+
 /-- **The integration formula.** Let `π` be a finite-dimensional, strongly continuous, irreducible
 representation of `G_∞` on `W`, of dimension `d`, and `φ` an algebraic modular form of coefficients
 `π`. Let `Φ` be an automorphic function on `G` of the form `Φ(z, g) = L_g(π(z) c)` for a vector `c`

@@ -612,6 +612,7 @@ theorem relIndex_smul_classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [
 /-- **Scalar multiplication commutes with the class integral**, for a scalar ring without zero
 divisors acting on `W` without torsion. No invariance of `f` is needed: a nonzero scalar does not
 change the stabiliser of `f`. -/
+@[simp]
 theorem classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [Module R W]
     [Module.IsTorsionFree R W] (c : R) (f : G → W) :
     classIntegral Γ K (c • f) = c • classIntegral Γ K f := by

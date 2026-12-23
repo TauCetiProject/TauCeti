@@ -71,8 +71,8 @@ representation of the archimedean group of `V ⊕ V′` on `W`, `π` one of `G_�
 `A : W → W₀` a linear map such that every linear map intertwining `z ↦ ρ(diag(z, 1))` with `π` is a
 multiple of `A`. For a linear form `ℓ` on `W` and `c ∈ W₀` there is `C ∈ ℂ` such that for every
 algebraic modular form `ψ` of coefficients `ρ` on `V ⊕ V′`, every finite adelic point `u` of
-`U(V′)`, every automorphic `Φ` on `G` of the form `Φ(z, g) = L_g(π(z) c)` for which
-`g ↦ L_g(A ψ(diag(g, u)))` has an open right stabiliser, and every level `K`,
+`U(V′)`, every automorphic `Φ` on `G` of the form `Φ(z, g) = L_g(π(z) c)` that is invariant under
+right translation by an open subgroup of `G_f`, and every level `K`,
 `∫_{Γ_V \ G} Φ(h) ψ_ℓ(diag(h, u)) dh = C / [K₀ : K] · I_{Γ_{V,f},K}(g ↦ L_g(A ψ(diag(g, u))))`. -/
 theorem exists_integral_mul_adelicFunction_sumHom_eq_classIntegral
     (ρ : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (Sum.elim (1 : ι → ℤˣ) s')) W)
@@ -87,8 +87,7 @@ theorem exists_integral_mul_adelicFunction_sumHom_eq_classIntegral
       ∀ (u : finiteAdelicUnitaryGroup E κ) {Φ : G → ℂ},
       V.IsAutomorphicFunction Φ → ∀ {L : Gf → W₀ →ₗ[ℂ] ℂ},
       (∀ g, Φ g = L (finitePart E 1 g) (π (infinitePart E 1 g) c)) →
-      IsOpen (rightTranslationStabilizer
-        (fun g ↦ L g (A (ψ.val (diagFin (g, u))))) : Set Gf) →
+      ∀ {J : Subgroup Gf}, IsOpen (J : Set Gf) → (∀ g, ∀ k ∈ J, Φ (g * ofFinite E 1 k) = Φ g) →
       ∀ {K : Subgroup Gf}, IsUnitaryLevel K →
       ∫ h, Φ h * adelicFunction ρ.toRepresentation ℓ ψ.val
           (sumHom E 1 s' (h, ofFinite E s' u)) ∂quotHaar =
@@ -117,7 +116,8 @@ theorem exists_integral_mul_adelicFunction_sumHom_eq_classIntegral
     simp only [inv_inv, LinearMap.coe_toContinuousLinearMap', ContinuousLinearMap.smulRight_apply,
       map_smul, smul_eq_mul]
     ring
-  refine ⟨C, fun {ψ} hψ u {Φ} hΦ {L} hΦL hL {K} hK ↦ ?_⟩
+  refine ⟨C, fun {ψ} hψ u {Φ} hΦ {L} hΦL {J} hJ hΦJ {K} hK ↦ ?_⟩
+  have hres := V.restrictLeft_mem_algebraicModularForms V' u hψ
   have h_fun : (fun g ↦ L g ((C • A) ((V.restrictLeft V' ρ.toRepresentation u ψ).val g))) =
       C • fun g ↦ L g (A (ψ.val (diagFin (g, u)))) := by
     ext g
@@ -125,8 +125,7 @@ theorem exists_integral_mul_adelicFunction_sumHom_eq_classIntegral
   simp only [← V.adelicFunction_restrictLeft V' ℓ u ψ]
   -- The coefficients of the restriction are `σ` by definition.
   refine (V.integral_mul_adelicFunction_eq_classIntegral_of_average σ hσ π ℓ c hT
-    (V.restrictLeft_mem_algebraicModularForms V' u hψ) hΦ hΦL
-    (by rw [h_fun]; exact Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ (C • ·)) hL)
+    hres hΦ hΦL (V.isOpen_rightTranslationStabilizer_of_average σ π ℓ c hT hres hΦL hJ hΦJ)
     hK).trans ?_
   rw [h_fun, classIntegral_smul, smul_eq_mul]
   ring
