@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Adjunction
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
@@ -14,7 +15,12 @@ public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 Let `F : C ⥤ D` and `G : D ⥤ C` be exact functors between abelian categories. If `F` is left adjoint
 to `G`, then `F.mapDerivedCategory` is left adjoint to `G.mapDerivedCategory`. No resolutions are
-necessary, because both functors act on complexes degreewise.
+necessary, because both functors act on complexes degreewise. The unit and the counit of the derived
+adjunction are isomorphisms at an object exactly when those of `F ⊣ G` are isomorphisms at all its
+homology objects (`CategoryTheory.Adjunction.isIso_mapDerivedCategory_unit_app_iff`,
+`CategoryTheory.Adjunction.isIso_mapDerivedCategory_counit_app_iff`). In particular
+`G.mapDerivedCategory` is fully faithful if `G` is
+(`CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategory`).
 
 If the identity functor of `C` is a retract of `F ⋙ G`, then `F.mapDerivedCategory` is faithful,
 because the retraction induces one of derived functors. For an adjunction `F ⊣ G`, this is a natural
@@ -67,6 +73,53 @@ lemma mapDerivedCategory_counit_app_Q_obj (K : CochainComplex D ℤ) :
         F.mapDerivedCategoryFactors.hom.app ((G.mapHomologicalComplex (.up ℤ)).obj K) ≫
           Q.map ((adj.mapHomologicalComplex (.up ℤ)).counit.app K) := by
   simp [mapDerivedCategory, CatCommSq.iso]
+
+/-- The unit of the derived adjunction is an isomorphism at `K` exactly when the unit of `F ⊣ G` is
+an isomorphism at every homology object of `K`. -/
+lemma isIso_mapDerivedCategory_unit_app_iff (K : DerivedCategory C) :
+    IsIso (adj.mapDerivedCategory.unit.app K) ↔
+      ∀ n : ℤ, IsIso (adj.unit.app ((homologyFunctor C n).obj K)) := by
+  refine Iff.trans ?_ (NatTrans.isIso_mapDerivedCategory_app_iff adj.unit K)
+  -- On a complex, both sides say that the unit in each degree is a quasi-isomorphism.
+  rw [← NatTrans.isIso_app_iff_of_iso _ (Q.objObjPreimageIso K),
+    ← NatTrans.isIso_app_iff_of_iso _ (Q.objObjPreimageIso K),
+    mapDerivedCategory_unit_app_Q_obj, NatTrans.isIso_mapDerivedCategory_app_Q_obj_iff,
+    isIso_comp_right_iff, isIso_Q_map_iff_quasiIso]
+  have h : (adj.mapHomologicalComplex (.up ℤ)).unit.app (Q.objPreimage K) =
+      (mapHomologicalComplexIdIso C (.up ℤ)).inv.app _ ≫
+        (NatTrans.mapHomologicalComplex adj.unit (.up ℤ)).app _ := by
+    ext i
+    simp
+  rw [h]
+  exact quasiIso_iff_comp_left _ _
+
+/-- The counit of the derived adjunction is an isomorphism at `K` exactly when the counit of `F ⊣ G`
+is an isomorphism at every homology object of `K`. -/
+lemma isIso_mapDerivedCategory_counit_app_iff (K : DerivedCategory D) :
+    IsIso (adj.mapDerivedCategory.counit.app K) ↔
+      ∀ n : ℤ, IsIso (adj.counit.app ((homologyFunctor D n).obj K)) := by
+  refine Iff.trans ?_ (NatTrans.isIso_mapDerivedCategory_app_iff adj.counit K)
+  -- On a complex, both sides say that the counit in each degree is a quasi-isomorphism.
+  rw [← NatTrans.isIso_app_iff_of_iso _ (Q.objObjPreimageIso K),
+    ← NatTrans.isIso_app_iff_of_iso _ (Q.objObjPreimageIso K),
+    mapDerivedCategory_counit_app_Q_obj, NatTrans.isIso_mapDerivedCategory_app_Q_obj_iff,
+    isIso_comp_left_iff, isIso_comp_left_iff, isIso_Q_map_iff_quasiIso]
+  have h : (adj.mapHomologicalComplex (.up ℤ)).counit.app (Q.objPreimage K) =
+      (NatTrans.mapHomologicalComplex adj.counit (.up ℤ)).app _ ≫
+        (mapHomologicalComplexIdIso D (.up ℤ)).hom.app _ := by
+    ext i
+    simp
+  rw [h]
+  exact quasiIso_iff_comp_right _ _
+
+/-- **Exact reflections derive to reflections.** If an exact functor `G` with an exact left adjoint
+is fully faithful, then so is the functor that it induces on derived categories. -/
+noncomputable def fullyFaithfulMapDerivedCategory [G.Full] [G.Faithful] :
+    G.mapDerivedCategory.FullyFaithful :=
+  haveI (K : DerivedCategory D) : IsIso (adj.mapDerivedCategory.counit.app K) :=
+    (adj.isIso_mapDerivedCategory_counit_app_iff K).2 fun _ ↦ inferInstance
+  haveI := NatIso.isIso_of_isIso_app adj.mapDerivedCategory.counit
+  adj.mapDerivedCategory.fullyFaithfulROfIsIsoCounit
 
 end CategoryTheory.Adjunction
 
