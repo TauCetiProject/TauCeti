@@ -42,6 +42,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
+* `RootPairing.image_coweightAffineHom_eq_of_mapsTo`: if every element of a subgroup of
+  automorphisms maps a set into itself, then each maps it onto itself.
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
   fundamental alcove.
 * `RootPairing.image_coweightAffineHom_neg_fundamentalAlcove`: a based automorphism preserves the
@@ -88,6 +90,16 @@ theorem range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup :
       map_zero]
     exact g.coweightEquiv_symm_apply_mem_coweightLattice hf.2
 
+/-- If every element of a subgroup `H` of automorphisms maps `s` into itself, then each element of
+`H` maps `s` onto itself, since its inverse lies in `H` too. -/
+theorem image_coweightAffineHom_eq_of_mapsTo {H : Subgroup P.Aut} {s : Set N}
+    (hs : ∀ g ∈ H, MapsTo (P.coweightAffineHom g) s s) {g : P.Aut} (hg : g ∈ H) :
+    P.coweightAffineHom g '' s = s := by
+  refine (hs g hg).image_subset.antisymm fun y hy ↦
+    ⟨P.coweightAffineHom g⁻¹ y, hs _ (inv_mem hg) hy, ?_⟩
+  rw [map_inv, AffineEquiv.inv_def]
+  exact AffineEquiv.apply_symm_apply _ y
+
 /-! ### Based automorphisms normalize `Ω` -/
 
 section Alcove
@@ -113,12 +125,9 @@ private lemma coweightAffineHom_apply_mem_fundamentalAlcove {g : P.Aut} (hg : g 
 
 /-- **A based automorphism preserves the fundamental alcove.** -/
 theorem image_coweightAffineHom_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :
-    P.coweightAffineHom g '' fundamentalAlcove P b = fundamentalAlcove P b := by
-  refine (image_subset_iff.2 fun x hx ↦
-    coweightAffineHom_apply_mem_fundamentalAlcove hg hx).antisymm fun y hy ↦
-      ⟨P.coweightAffineHom g⁻¹ y, coweightAffineHom_apply_mem_fundamentalAlcove (inv_mem hg) hy, ?_⟩
-  rw [map_inv, AffineEquiv.inv_def]
-  exact AffineEquiv.apply_symm_apply _ y
+    P.coweightAffineHom g '' fundamentalAlcove P b = fundamentalAlcove P b :=
+  image_coweightAffineHom_eq_of_mapsTo P
+    (fun _ hg _ ↦ coweightAffineHom_apply_mem_fundamentalAlcove hg) hg
 
 open Pointwise in
 /-- **A based automorphism preserves the opposite `-A` of the fundamental alcove**, since it acts

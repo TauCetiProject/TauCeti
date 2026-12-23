@@ -222,12 +222,9 @@ private lemma coweightAffineHom_apply_mem_shrunkenSet {g : P.Aut} (hg : g ∈ b.
 
 /-- **A based automorphism preserves the shrunken set.** -/
 theorem image_coweightAffineHom_shrunkenSet {g : P.Aut} (hg : g ∈ b.basedAut) :
-    P.coweightAffineHom g '' shrunkenSet P b = shrunkenSet P b := by
-  refine (image_subset_iff.2 fun x hx ↦
-    mem_preimage.2 (coweightAffineHom_apply_mem_shrunkenSet hg hx)).antisymm fun y hy ↦
-      ⟨P.coweightAffineHom g⁻¹ y, coweightAffineHom_apply_mem_shrunkenSet (inv_mem hg) hy, ?_⟩
-  rw [map_inv, AffineEquiv.inv_def]
-  exact AffineEquiv.apply_symm_apply _ y
+    P.coweightAffineHom g '' shrunkenSet P b = shrunkenSet P b :=
+  image_coweightAffineHom_eq_of_mapsTo P
+    (fun _ hg _ ↦ coweightAffineHom_apply_mem_shrunkenSet hg) hg
 
 end CommRing
 
