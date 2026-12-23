@@ -11,9 +11,9 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Inversion
 import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.Conformal.Continuation.Log
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Abel
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Reflection
 
 /-!
@@ -29,8 +29,8 @@ The classical identities are those of J. Oesterlé, *Polylogarithmes*, Astérisq
 identities, pulling the continuations back to the common path allows direct use of
 `TauCeti.IsAnalyticContinuationAlong.eq_of_eventuallyEq`.
 For Abel's identity the common base is `ℂ × ℂ`. The seven entries carry five dilogarithms
-followed by two logarithms. The times at which the defect vanishes as a germ form a
-clopen set by `AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`.
+followed by two logarithms. The defect vanishes as a germ at every time by
+`Continuous.eventuallyEq_zero_of_analyticContinuation`.
 -/
 
 public section
@@ -99,13 +99,8 @@ theorem polylog_inversion_continuation (n : ℕ)
     fun _ _ ↦ analyticAt_const.mul
       ((analyticAt_const.add analyticAt_id.div_const).aeval_polynomial _)
   refine hL.eq_of_eventuallyEq hR isPreconnected_univ (mem_univ 0) (mem_univ t) ?_
-  -- Continuity of the initial logarithm forces its argument off the cut.
-  have hslit : -c 0 ∈ Complex.slitPlane := by
-    have hcont := (hl.analyticAt 0 (mem_univ _)).continuousAt.congr hl₀
-    have h : ContinuousAt (polylog 1) (1 - -c 0) := by
-      simp_rw [funext polylog_one]
-      exact (hcont.comp_of_eq (continuousAt_const.sub continuousAt_id) (sub_sub_cancel _ _)).neg
-    simpa using continuousAt_polylog_one_iff.mp h
+  have hslit := Complex.continuousAt_log_iff.mp
+    ((hl.analyticAt 0 (mem_univ _)).continuousAt.congr hl₀)
   filter_upwards [hf₀, (continuousAt_id.inv₀ (hn 0)).eventually hg₀,
     continuousAt_id.neg.eventually hl₀,
     continuousAt_id.neg.eventually (Complex.isOpen_slitPlane.mem_nhds hslit)] with z hz hw hv hs
@@ -151,33 +146,18 @@ theorem abel_functionalEquation_continuation {c : unitInterval → ℂ × ℂ}
     F t (c t) 0 = F t (c t) 1 + F t (c t) 2 - F t (c t) 3 - F t (c t) 4 -
       F t (c t) 5 * F t (c t) 6 := by
   let D (v : Fin 7 → ℂ) := v 0 - (v 1 + v 2 - v 3 - v 4 - v 5 * v 6)
-  let S := {u | D ∘ F u =ᶠ[𝓝 (c u)] 0}
-  have hzero : 0 ∈ S := by
+  have hD (u) : AnalyticAt ℂ (D ∘ F u) (c u) := by
+    have ha := analyticAt_pi_iff.mp (hFa u)
+    have hsum := (((ha 1).add (ha 2)).sub (ha 3)).sub (ha 4)
+    exact (ha 0).sub (hsum.sub ((ha 5).mul (ha 6)))
+  have hzero : D ∘ F 0 =ᶠ[𝓝 (c 0)] 0 := by
     have hd : IsOpen {z : ℂ × ℂ | ‖z.1‖ + ‖z.2‖ < 1} :=
       isOpen_lt (continuous_fst.norm.add continuous_snd.norm) continuous_const
     filter_upwards [hF₀, hd.mem_nhds hc₀] with z hz hxy
     have he := polylog_abel (x := z.1) (y := z.2) hxy
     simp [D, hz, he]
-  have hclosed : IsClosed S := by
-    apply isClosed_of_closure_subset
-    intro u hu
-    have ha := analyticAt_pi_iff.mp (hFa u)
-    have hsum := (((ha 1).add (ha 2)).sub (ha 3)).sub (ha 4)
-    have hD : AnalyticAt ℂ (D ∘ F u) (c u) :=
-      (ha 0).sub (hsum.sub ((ha 5).mul (ha 6)))
-    apply hD.eventuallyEq_zero_of_frequently_eventuallyEq
-    apply (hc.tendsto u).frequently
-    refine ((mem_closure_iff_frequently.mp hu).and_eventually (hFl u)).mono ?_
-    rintro v ⟨hv, he⟩
-    exact (he.fun_comp D).symm.trans hv
-  have hopen : IsOpen S := by
-    apply isOpen_iff_mem_nhds.mpr
-    intro u hu
-    have he : D ∘ F u =ᶠ[𝓝 (c u)] 0 := hu
-    filter_upwards [hFl u, (hc.tendsto u).eventually he.eventuallyEq_nhds] with v hv h
-    exact (hv.fun_comp D).trans h
-  have he : D ∘ F t =ᶠ[𝓝 (c t)] 0 :=
-    Set.eq_univ_iff_forall.mp (IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨0, hzero⟩) t
+  have he := hc.eventuallyEq_zero_of_analyticContinuation (f := fun u ↦ D ∘ F u) hD
+    (fun u ↦ (hFl u).mono fun _ hv ↦ hv.fun_comp D) hzero t
   exact sub_eq_zero.mp he.eq_of_nhds
 
 /-- Abel's five-term identity for scalar continuations along the five dilogarithm

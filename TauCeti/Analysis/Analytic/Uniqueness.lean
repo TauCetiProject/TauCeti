@@ -66,6 +66,8 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
   `AnalyticAt.eventuallyEq_of_frequently_eventuallyEq`: over any nontrivially normed field, a
   function analytic at `x` that vanishes near points arbitrarily close to `x` vanishes near `x`,
   and likewise for two functions that agree near such points.
+* `Continuous.eventuallyEq_zero_of_analyticContinuation`: a zero germ stays zero under
+  analytic continuation along a continuous map from a preconnected space.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`: an analytic function
   vanishes near `p` exactly when all its restrictions to lines through `p` vanish near `0`.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_iteratedFDeriv_eq_zero`,
@@ -171,6 +173,30 @@ theorem AnalyticAt.eventuallyEq_of_frequently_eventuallyEq {f g : E → F} {x : 
     f =ᶠ[𝓝 x] g :=
   eventuallyEq_iff_sub.2 <| (hf.sub hg).eventuallyEq_zero_of_frequently_eventuallyEq <|
     h.mono fun _ hy ↦ eventuallyEq_iff_sub.1 hy
+
+/-- Suppose analytic germs along a continuous map from a preconnected space agree locally in
+the parameter. If one germ is zero, then every germ is zero. -/
+theorem Continuous.eventuallyEq_zero_of_analyticContinuation {X : Type*}
+    [TopologicalSpace X] [PreconnectedSpace X] {c : X → E} {f : X → E → F} {a : X}
+    (hc : Continuous c) (ha : ∀ u, AnalyticAt 𝕜 (f u) (c u))
+    (hl : ∀ u, ∀ᶠ v in 𝓝 u, f v =ᶠ[𝓝 (c v)] f u)
+    (h₀ : f a =ᶠ[𝓝 (c a)] 0) (t : X) : f t =ᶠ[𝓝 (c t)] 0 := by
+  let S := {u | f u =ᶠ[𝓝 (c u)] 0}
+  have hclosed : IsClosed S := by
+    apply isClosed_of_closure_subset
+    intro u hu
+    apply (ha u).eventuallyEq_zero_of_frequently_eventuallyEq
+    apply (hc.tendsto u).frequently
+    refine ((mem_closure_iff_frequently.mp hu).and_eventually (hl u)).mono ?_
+    rintro v ⟨hv, he⟩
+    exact he.symm.trans hv
+  have hopen : IsOpen S := by
+    apply isOpen_iff_mem_nhds.mpr
+    intro u hu
+    have he : f u =ᶠ[𝓝 (c u)] 0 := hu
+    filter_upwards [hl u, (hc.tendsto u).eventually he.eventuallyEq_nhds] with v hv h
+    exact hv.trans h
+  exact Set.eq_univ_iff_forall.mp (IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨a, h₀⟩) t
 
 end NontriviallyNormedField
 
