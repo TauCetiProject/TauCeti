@@ -116,10 +116,13 @@ theorem tangentMap_specMap_kernelPointDifferential {B : Type u} [CommRing B] [Al
   have hx : (Spec.map (CommRingCat.ofHom g.toRingHom)).stalkAlgHom k h
       (StructureSheaf.toStalkAlgHom k (.of A) (ρ.comp g).kernelPoint x) =
         StructureSheaf.toStalkAlgHom k (.of B) ρ.kernelPoint (g x) := by
-    rw [StructureSheaf.coe_toStalkAlgHom, StructureSheaf.coe_toStalkAlgHom]
-    exact congr($(Scheme.Hom.toRingHom_stalkAlgHom k _ h) _).trans
-      congr($(StructureSheaf.stalkMap_toStalk_of_eq (CommRingCat.ofHom g.toRingHom)
-        ρ.kernelPoint h.symm) x)
+    have hg := congr($(StructureSheaf.stalkMap_toStalk_of_eq (CommRingCat.ofHom g.toRingHom)
+      ρ.kernelPoint h.symm) x)
+    rw [TopCat.Presheaf.stalkCongr_hom, CommRingCat.comp_apply, CommRingCat.comp_apply,
+      CommRingCat.ofHom_apply] at hg
+    rw [StructureSheaf.coe_toStalkAlgHom, StructureSheaf.coe_toStalkAlgHom, ← AlgHom.coe_toRingHom,
+      Scheme.Hom.toRingHom_stalkAlgHom]
+    exact hg
   rw [(ρ.comp g).kernelPointDifferential_eq_toCotangent a
       (g := ⟨_, ((ρ.comp g).toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff x).mpr
         (by simp [x])⟩) rfl, Scheme.Hom.tangentMap_apply_toCotangent]

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RingTheory.LocalRing.ResidueField.Map
+public import TauCeti.RingTheory.LocalRing.RingHom.AlgHom
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
@@ -189,7 +190,7 @@ theorem _root_.AlgHom.cotangentSpaceMap_apply (φ : A →ₐ[k] B) [IsLocalHom �
 
 /-- The map of cotangent spaces induced by the identity is the identity. -/
 @[simp]
-theorem _root_.AlgHom.cotangentSpaceMap_id [IsLocalHom (AlgHom.id k A)] :
+theorem _root_.AlgHom.cotangentSpaceMap_id :
     (AlgHom.id k A).cotangentSpaceMap = LinearMap.id := by
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v
@@ -198,7 +199,7 @@ theorem _root_.AlgHom.cotangentSpaceMap_id [IsLocalHom (AlgHom.id k A)] :
 /-- The map of cotangent spaces induced by a composite is the composite of the maps of cotangent
 spaces. -/
 theorem _root_.AlgHom.cotangentSpaceMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) [IsLocalHom ψ]
-    [IsLocalHom φ] [IsLocalHom (ψ.comp φ)] :
+    [IsLocalHom φ] :
     (ψ.comp φ).cotangentSpaceMap = ψ.cotangentSpaceMap ∘ₗ φ.cotangentSpaceMap := by
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨a, rfl⟩ := Ideal.toCotangent_surjective _ v

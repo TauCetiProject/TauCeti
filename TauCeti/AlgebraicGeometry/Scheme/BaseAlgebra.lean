@@ -13,6 +13,7 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
@@ -684,15 +685,18 @@ theorem stalkMap_algebraMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) (c :
   exact congr($(Spec.map_injective h) c)
 
 /-- For a morphism `f : X ⟶ Y` over `Spec k` and points with `f x = y`, the pullback of germs
-`𝒪_{Y,y} → 𝒪_{X,x}`, as a `k`-algebra homomorphism. The image point `y` is specified separately,
-so that no transport is needed when `f x = y` only holds propositionally. -/
+`𝒪_{Y,y} → 𝒪_{X,x}`, as a `k`-algebra homomorphism. It is the algebra map of
+`stalkAlgebraOfApplyEq`. The image point `y` is specified separately, so that no transport is
+needed when `f x = y` only holds propositionally. -/
 def stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) : Y.presheaf.stalk y →ₐ[k] X.presheaf.stalk x where
-  __ := (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom
-  commutes' c := by
-    -- The underlying function of the composite ring homomorphism is the composite of the two maps.
-    change f.stalkMap x (Y.presheaf.stalkSpecializes _ (algebraMap k _ c)) = _
-    rw [TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap, stalkMap_algebraMap]
+    (h : f x = y) : Y.presheaf.stalk y →ₐ[k] X.presheaf.stalk x :=
+  letI := f.stalkAlgebraOfApplyEq h
+  { algebraMap (Y.presheaf.stalk y) (X.presheaf.stalk x) with
+    commutes' := fun c ↦ by
+      -- The underlying function of the algebra homomorphism is that of the algebra map.
+      change algebraMap (Y.presheaf.stalk y) (X.presheaf.stalk x) (algebraMap k _ c) = _
+      rw [f.algebraMap_stalkAlgebraOfApplyEq h, CommRingCat.comp_apply,
+        TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap, stalkMap_algebraMap] }
 
 /-- The ring homomorphism underlying `stalkAlgHom` is the specialization map along `f x = y`
 followed by the stalk map. -/
@@ -700,19 +704,18 @@ theorem toRingHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y
     (h : f x = y) :
     (f.stalkAlgHom k h : Y.presheaf.stalk y →+* X.presheaf.stalk x) =
       (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom :=
-  (rfl)
+  f.algebraMap_stalkAlgebraOfApplyEq h
 
 /-- At the image point itself, `stalkAlgHom` is the stalk map. -/
 @[simp]
 theorem stalkAlgHom_rfl_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
-    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a := by
-  simpa using congr($(f.toRingHom_stalkAlgHom k (rfl : f x = f x)) a)
+    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a :=
+  congr($(f.algebraMap_stalkAlgebraOfApplyEq_rfl x) a)
 
 /-- The pullback of germs is a local homomorphism. -/
 instance isLocalHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
-    (h : f x = y) : IsLocalHom (f.stalkAlgHom k h) := by
-  subst h
-  exact ⟨fun a ha ↦ isUnit_of_map_unit (f.stalkMap x).hom a (by simpa using ha)⟩
+    (h : f x = y) : IsLocalHom (f.stalkAlgHom k h) :=
+  ⟨(f.isLocalHom_algebraMap_stalkAlgebraOfApplyEq h).map_nonunit⟩
 
 /-- Pulling back germs along the identity does nothing. -/
 @[simp]

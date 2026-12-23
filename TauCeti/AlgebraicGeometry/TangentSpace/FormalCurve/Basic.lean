@@ -127,7 +127,7 @@ theorem formalCurveSpan_def :
 variable {k X x}
 
 /-- The derivative of a formal curve `γ` through `x` belongs to `formalCurveDerivatives`. -/
-theorem tangentMap_formalDiscTangentVector_mem (γ : Spec (.of k⟦X⟧) ⟶ X)
+theorem tangentMap_formalDiscTangentVector_mem_formalCurveDerivatives (γ : Spec (.of k⟦X⟧) ⟶ X)
     [hγ : γ.IsOver (Spec (.of k))] (h : γ (formalDiscOrigin k) = x) :
     γ.tangentMap k h (formalDiscTangentVector k) ∈ formalCurveDerivatives k X x :=
   ⟨γ, hγ, h, rfl⟩
@@ -182,9 +182,11 @@ theorem exists_formalCurve_stalkAlgHom_eq (φ : X.presheaf.stalk x →ₐ[k] k�
     refine Spec.map_injective ((cancel_mono (X.fromSpecStalk x)).mp ?_)
     rw [Spec.map_comp, Spec.map_comp, Category.assoc, Category.assoc,
       Scheme.SpecMap_stalkSpecializes_fromSpecStalk, Scheme.SpecMap_stalkMap_fromSpecStalk, ht]
-  exact ((formalDiscStalkEquiv k).symm_apply_apply _).trans
-    ((congr($(γ.toRingHom_stalkAlgHom k h) a).trans congr($key a)).trans
-      (formalDiscStalkEquiv_symm_apply k (φ a)).symm)
+  have key' := congr($key a)
+  rw [CommRingCat.comp_apply f t] at key'
+  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
+    formalDiscStalkEquiv_symm_apply, ← AlgHom.coe_toRingHom, γ.toRingHom_stalkAlgHom k h]
+  exact key'
 
 /-- A tangent vector is the derivative of a formal curve through `x` exactly when it is the
 derivative of a `k`-algebra homomorphism `𝒪_{X,x} → k⟦X⟧`. -/
@@ -213,7 +215,7 @@ theorem tangentMap_mem_formalCurveDerivatives (f : X ⟶ Y) [f.IsOver (Spec (.of
   obtain ⟨γ, _, hγ, rfl⟩ := hv
   have hγf : (γ ≫ f) (formalDiscOrigin k) = y := by rw [Scheme.Hom.comp_apply, hγ, h]
   rw [← LinearMap.comp_apply, ← Scheme.Hom.tangentMap_comp k γ f hγ h hγf]
-  exact tangentMap_formalDiscTangentVector_mem _ _
+  exact tangentMap_formalDiscTangentVector_mem_formalCurveDerivatives _ _
 
 /-- The tangent map of a morphism over `Spec k` takes the curve span into the curve span. -/
 theorem map_formalCurveSpan_le (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (h : f x = y) :

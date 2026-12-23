@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
+public import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
@@ -20,9 +21,9 @@ import TauCeti.RingTheory.LocalRing.Retraction
 # Formal curves in local algebras and their derivatives
 
 Let `A` be a local algebra over a field `k`, with maximal ideal `𝔪`. A `k`-algebra homomorphism
-`φ : A → k⟦X⟧` is a formal curve through the closed point of `Spec A`: it is automatically local,
-so it takes `𝔪` into `(X)`, and `a ↦ coeff 1 (φ a)` is a `k`-linear functional on `𝔪 ⧸ 𝔪 ^ 2`,
-the derivative `φ.curveDerivative` of the curve.
+`φ : A → k⟦X⟧` is a formal curve through the closed point of `Spec A`: it is automatically local
+(`AlgHom.isLocalHom_powerSeries`), so it takes `𝔪` into `(X)`, and `a ↦ coeff 1 (φ a)` is a
+`k`-linear functional on `𝔪 ⧸ 𝔪 ^ 2`, the derivative `φ.curveDerivative` of the curve.
 
 When `k` is the residue field of `A`, every functional `v` on `𝔪 ⧸ 𝔪 ^ 2` comes from a
 `k`-algebra homomorphism `A → k[ε]`. If `A` is moreover formally smooth over `k`, this first-order
@@ -33,7 +34,6 @@ not zero, some tangent vector is not the derivative of a formal curve.
 
 ## Main declarations
 
-* `AlgHom.isLocalHom_powerSeries`: a `k`-algebra homomorphism `A → k⟦X⟧` is local.
 * `AlgHom.curveDerivative`: the derivative of a formal curve, as a functional on `𝔪 ⧸ 𝔪 ^ 2`.
 * `AlgHom.curveDerivative_comp`: the chain rule.
 * `IsLocalRing.exists_algHom_dualNumber_eq_inr`: tangent vectors are first-order curves.
@@ -46,16 +46,6 @@ public section
 open IsLocalRing PowerSeries
 
 namespace AlgHom
-
-/-- An `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧` is local, since the constant
-coefficient makes it a surjection onto `R`. -/
-instance isLocalHom_powerSeries {R A : Type*} [CommRing R] [CommRing A]
-    [IsLocalRing A] [Algebra R A] (φ : A →ₐ[R] R⟦X⟧) : IsLocalHom φ := by
-  have : Nontrivial R := (algebraMap R A).domain_nontrivial
-  have : IsLocalHom ((constantCoeff (R := R)).comp (φ : A →+* R⟦X⟧)) :=
-    .of_surjective _ fun c ↦ ⟨algebraMap R A c, by simp⟩
-  have := isLocalHom_of_comp (φ : A →+* R⟦X⟧) (constantCoeff (R := R))
-  exact ⟨fun a ha ↦ isUnit_of_map_unit (φ : A →+* R⟦X⟧) a ha⟩
 
 variable {k A B : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
   [CommRing B] [IsLocalRing B] [Algebra k B]

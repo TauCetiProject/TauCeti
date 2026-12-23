@@ -70,6 +70,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `M ⧸ X M` for an `S⟦X⟧`-module `M` is its rank over `S⟦X⟧ ⧸ (X)`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
+* `AlgHom.isLocalHom_powerSeries`: an `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧`
+  is local.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.ker_map_of_ker_eq_span_singleton`: `ker (map f) = (C u)` when `ker f = (u)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -243,6 +245,16 @@ end CharP
 constant coefficient is. -/
 instance isLocalHom_constantCoeff [Ring R] : IsLocalHom (constantCoeff (R := R)) :=
   ⟨fun _ ↦ isUnit_iff_constantCoeff.mpr⟩
+
+/-- An `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧` is local, since the constant
+coefficient makes it a surjection onto `R`. -/
+instance _root_.AlgHom.isLocalHom_powerSeries {A : Type*} [CommRing R] [CommRing A]
+    [IsLocalRing A] [Algebra R A] (φ : A →ₐ[R] R⟦X⟧) : IsLocalHom φ := by
+  have : Nontrivial R := (algebraMap R A).domain_nontrivial
+  have : IsLocalHom ((constantCoeff (R := R)).comp (φ : A →+* R⟦X⟧)) :=
+    .of_surjective _ fun c ↦ ⟨algebraMap R A c, by simp⟩
+  have := isLocalHom_of_comp (φ : A →+* R⟦X⟧) (constantCoeff (R := R))
+  exact ⟨fun a ha ↦ isUnit_of_map_unit (φ : A →+* R⟦X⟧) a ha⟩
 
 end ConstantCoeff
 
