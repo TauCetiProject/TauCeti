@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.FDRep
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.BaseChange.Descent
-import TauCeti.RepresentationTheory.BaseChange.Intertwiner
+import TauCeti.RepresentationTheory.BaseChange.Endomorphism
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
-import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Simple.Basic
 
 /-!
@@ -48,10 +48,8 @@ theorem scalarSchur_of_algebra {k : Type u} {G : Type v} [Field k] [Group G] [Fi
     (Representation.irreducible_iff_isSimpleModule_asModule σ).mp hσ.isIrreducible
   have : Module.Finite k[G] σ.asModule := .of_restrictScalars_finite k _ _
   rw [FDRep.finrank_end_eq_finrank_moduleEnd,
-    ← (Representation.IntertwiningMap.equivAlgEnd V.ρ).toLinearEquiv.finrank_eq,
-    ← (Representation.Equiv.intertwiningMapCongr e e).finrank_eq,
-    Representation.finrank_intertwiningMap_baseChange,
-    (Representation.IntertwiningMap.equivAlgEnd σ).toLinearEquiv.finrank_eq]
+    ← ((Representation.asModuleLinearEquivOfEquiv e).conjAlgEquiv K).toLinearEquiv.finrank_eq,
+    Representation.finrank_end_asModule_baseChange]
   exact finrank_end_eq_one_of_scalarSchur hk σ.asModule
 
 end TauCeti
