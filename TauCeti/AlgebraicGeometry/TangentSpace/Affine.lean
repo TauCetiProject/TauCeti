@@ -28,8 +28,9 @@ This file supplies the affine-scheme comparison used to identify the augmentatio
 of a commutative bialgebra with the Zariski cotangent space at its augmentation point.
 
 The stalk is an `H`-algebra because `Spec H` lies over itself. The comparisons over `k` are stated
-for any `k`-algebra structure on the stalk that factors through `H`. When `k` and `H` lie in the
-same universe, this is the structure coming from `Spec H ⟶ Spec k`; otherwise `Spec H` is not a
+for a `k`-algebra structure on the stalk that factors through `H`; there is only one, because its
+algebra map is the composite `k → H → 𝒪`. When `k` and `H` lie in the same universe, it is the
+structure coming from `Spec H ⟶ Spec k`, which instance search finds; otherwise `Spec H` is not a
 scheme over `Spec k`, and `Algebra.restrictScalars k H _` can be used.
 
 ## Main declarations
