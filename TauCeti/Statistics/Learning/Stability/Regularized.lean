@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Function.Uniform
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # Uniform stability of regularized kernel methods
@@ -53,15 +54,6 @@ variable {X Y H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Co
   [RKHS ℝ H X ℝ] [Fintype ι]
 
 omit [Fintype ι] in
-/-- A function in the space is bounded by `|r|` times its norm where the kernel is bounded by
-`r²` on the diagonal. -/
-private theorem abs_apply_le_norm_mul_abs {r : ℝ} (hr : ∀ x, ‖RKHS.kernel H x x‖ ≤ r ^ 2)
-    (f : H) (x : X) : |f x| ≤ ‖f‖ * |r| := by
-  rw [← Real.norm_eq_abs (f x), ← Real.sqrt_sq_eq_abs r]
-  exact (RKHS.norm_apply_le f x).trans
-    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hr x)) (norm_nonneg f))
-
-omit [Fintype ι] in
 /-- For a `G`-Lipschitz loss, the losses of two functions at a point differ by at most `G |r|`
 times their distance, where the kernel is bounded by `r²` on the diagonal. -/
 private theorem abs_sub_le_mul_norm_sub {c : ℝ → ℝ} {G : ℝ≥0} (hc : LipschitzWith G c) {r : ℝ}
@@ -70,18 +62,8 @@ private theorem abs_sub_le_mul_norm_sub {c : ℝ → ℝ} {G : ℝ≥0} (hc : Li
   have hl := hc.dist_le_mul (f' x) (f x)
   rw [Real.dist_eq, Real.dist_eq] at hl
   refine hl.trans (mul_le_mul_of_nonneg_left ?_ G.coe_nonneg)
-  simpa only [RKHS.coe_sub, Pi.sub_apply] using abs_apply_le_norm_mul_abs hr (f' - f) x
-
-omit [CompleteSpace H] [RKHS ℝ H X ℝ] [Fintype ι] in
-/-- **Quadratic growth.** If `φ` is convex, a minimizer `h` of `φ + λ ‖·‖²` satisfies
-`λ ‖h - g‖² ≤ (φ g + λ ‖g‖²) - (φ h + λ ‖h‖²)` for every `g`. -/
-private theorem mul_norm_sub_sq_le_of_isMinOn {φ : H → ℝ} (hφ : ConvexOn ℝ univ φ) {lam : ℝ}
-    {h : H} (hh : IsMinOn (fun g ↦ φ g + lam * ‖g‖ ^ 2) univ h) (g : H) :
-    lam * ‖h - g‖ ^ 2 ≤ (φ g + lam * ‖g‖ ^ 2) - (φ h + lam * ‖h‖ ^ 2) := by
-  have hs : StrongConvexOn univ (2 * lam) fun g ↦ φ g + lam * ‖g‖ ^ 2 :=
-    strongConvexOn_iff_convex.2 (hφ.congr fun x _ ↦ by ring)
-  have := hs.mul_norm_sub_sq_le_sub_of_isMinOn (mem_univ h) hh (mem_univ g)
-  linarith
+  simpa only [RKHS.coe_sub, Pi.sub_apply, Real.norm_eq_abs] using
+    RKHS.norm_apply_le_of_norm_kernel_le (hr x) (f' - f)
 
 omit [CompleteSpace H] in
 /-- The empirical part of the objective of a loss convex in the prediction is convex. -/
@@ -95,16 +77,6 @@ private theorem convexOn_sum_div_card {c : Y → ℝ → ℝ} (hconv : ∀ y, Co
       exact this.congr fun g _ ↦ by simp [RKHS.eval_apply]
   exact (hsum.smul (inv_nonneg.2 (Nat.cast_nonneg (Fintype.card ι)))).congr fun h _ ↦ by
     simp only [smul_eq_mul, div_eq_inv_mul]
-
-omit [Fintype ι] in
-/-- Replacing one point of a sample changes a sum over the sample by the change of that term. -/
-private theorem sum_update_sub_sum [Fintype ι] [DecidableEq ι] (φ : X × Y → ℝ) (S : ι → X × Y)
-    (i : ι) (w : X × Y) :
-    ∑ j, φ (Function.update S i w j) - ∑ j, φ (S j) = φ w - φ (S i) := by
-  rw [Fintype.sum_eq_add_sum_compl i, Fintype.sum_eq_add_sum_compl i fun j ↦ φ (S j),
-    Function.update_self, Finset.sum_congr rfl fun j hj ↦ by
-      rw [Function.update_of_ne (by simpa using hj)]]
-  ring
 
 /-- Two minimizers of the regularized objective `h ↦ n⁻¹ ∑ⱼ c(yⱼ, h(xⱼ)) + λ ‖h‖²`, for a
 sample `S` and for the sample with its `i`-th point replaced by `w`, are at distance at most
@@ -121,16 +93,20 @@ theorem norm_sub_le_of_isMinOn_regularized [DecidableEq ι] {c : Y → ℝ → �
     ‖h' - h‖ ≤ G * |r| / (Fintype.card ι * lam) := by
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨i⟩)
   -- The quadratic growth inequalities at the two minimizers.
-  have g1 := mul_norm_sub_sq_le_of_isMinOn (convexOn_sum_div_card hconv S) hh h'
-  have g2 :=
-    mul_norm_sub_sq_le_of_isMinOn (convexOn_sum_div_card hconv (Function.update S i w)) hh' h
+  have g1 := (convexOn_sum_div_card hconv S).mul_norm_sub_sq_le_of_isMinOn_add_mul_norm_sq
+    (mem_univ h) hh (mem_univ h')
+  have g2 := (convexOn_sum_div_card hconv (Function.update S i w)
+    ).mul_norm_sub_sq_le_of_isMinOn_add_mul_norm_sq (mem_univ h') hh' (mem_univ h)
   -- Only the replaced terms survive in the difference of the two empirical parts.
   have e : ∀ g : H, (∑ j, c (S j).2 (g (S j).1)) / Fintype.card ι -
       (∑ j, c (Function.update S i w j).2 (g (Function.update S i w j).1)) / Fintype.card ι =
       (c (S i).2 (g (S i).1) - c w.2 (g w.1)) / Fintype.card ι := fun g ↦ by
     rw [← sub_div]
     congr 1
-    linarith [sum_update_sub_sum (fun z ↦ c z.2 (g z.1)) S i w]
+    have hu := sum_update_add_apply_of_mem (mem_univ i) (fun j ↦ c (S j).2 (g (S j).1))
+      (c w.2 (g w.1))
+    simp only [← Function.apply_update (fun _ z ↦ c z.2 (g z.1)) S i w] at hu
+    linarith
   have e1 := e h
   have e2 := e h'
   -- The Lipschitz bound on the replaced terms.

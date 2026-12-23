@@ -14,7 +14,9 @@ import TauCeti.Algebra.Order.Field.Basic
 # Affine-segment bounds for uniformly convex functions
 
 The affine-segment inequality gives a lower bound in terms of the modulus at
-a constrained minimizer, and controls the midpoint gap above a lower bound.
+a constrained minimizer, and controls the midpoint gap above a lower bound. On a real inner
+product space, a minimizer of a convex function plus `lam * ‖·‖ ^ 2` has quadratic growth
+(`ConvexOn.mul_norm_sub_sq_le_of_isMinOn_add_mul_norm_sq`).
 -/
 
 public section
@@ -47,6 +49,19 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn (hf : StrongConvexOn s 
     (hx : x ∈ s) (hmin : IsMinOn f s x) (hy : y ∈ s) :
     μ / 2 * ‖x - y‖ ^ 2 ≤ f y - f x :=
   le_sub_iff_add_le'.2 (UniformConvexOn.add_le_of_isMinOn hf hx hmin hy)
+
+/-- **Quadratic growth.** If `f` is convex on `s`, a minimizer `x` on `s` of
+`f + lam * ‖·‖ ^ 2` satisfies `lam * ‖x - y‖ ^ 2 ≤ (f y + lam * ‖y‖ ^ 2) - (f x + lam * ‖x‖ ^ 2)`
+for every `y ∈ s`. -/
+theorem ConvexOn.mul_norm_sub_sq_le_of_isMinOn_add_mul_norm_sq {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {s : Set E} {f : E → ℝ} {lam : ℝ} {x y : E}
+    (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hmin : IsMinOn (fun z ↦ f z + lam * ‖z‖ ^ 2) s x)
+    (hy : y ∈ s) :
+    lam * ‖x - y‖ ^ 2 ≤ (f y + lam * ‖y‖ ^ 2) - (f x + lam * ‖x‖ ^ 2) := by
+  have hs : StrongConvexOn s (2 * lam) fun z ↦ f z + lam * ‖z‖ ^ 2 :=
+    strongConvexOn_iff_convex.2 (hf.congr fun z _ ↦ by ring)
+  have := hs.mul_norm_sub_sq_le_sub_of_isMinOn hx hmin hy
+  linarith
 
 /-- A lower bound at the midpoint gives an upper bound on one quarter of the modulus
 at the distance between the endpoints. -/
