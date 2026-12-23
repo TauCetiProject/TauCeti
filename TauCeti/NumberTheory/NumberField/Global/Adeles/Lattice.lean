@@ -582,15 +582,9 @@ theorem genIndex_det_eq_relIndex_span_col_mul {B : Matrix κ n 𝔸ᶠ[E]}
       (Set.range (B * (u : Matrix n n 𝔸ᶠ[E])).col)).toAddSubgroup.relIndex
         (Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col)).toAddSubgroup := by
   -- Both spans are the images under `B` of the spans in `genIndex_det_eq_relIndex`.
-  let f := B.mulVecLin.restrictScalars (integralAdeles (𝓞 E) E)
-  have h_map (A : Matrix n n 𝔸ᶠ[E]) : Submodule.span (integralAdeles (𝓞 E) E)
-      (Set.range (B * A).col) = (Submodule.span (integralAdeles (𝓞 E) E)
-        (Set.range A.col)).map f := by
-    rw [Submodule.map_span, ← Set.range_comp]
-    exact congrArg (fun g ↦ Submodule.span _ (Set.range g)) (funext fun _ ↦ col_mul_eq_mulVec_col)
-  have hB_one := h_map 1
+  have hB_one := span_col_mul (T := integralAdeles (𝓞 E) E) B (1 : Matrix n n 𝔸ᶠ[E])
   rw [Matrix.mul_one] at hB_one
-  rw [genIndex_det_eq_relIndex hu, h_map, hB_one, Submodule.map_toAddSubgroup,
+  rw [genIndex_det_eq_relIndex hu, span_col_mul, hB_one, Submodule.map_toAddSubgroup,
     Submodule.map_toAddSubgroup, AddSubgroup.relIndex_map_map_of_injective _ _ hB]
 
 omit [DecidableEq n] in
