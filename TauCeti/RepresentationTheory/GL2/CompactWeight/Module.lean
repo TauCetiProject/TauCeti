@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GL2.CompactCartan
 public import TauCeti.Algebra.Lie.Sl2.Coordinates
 public import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
 # The `𝔤𝔩₂(ℂ)`-module of all compact weights
@@ -51,8 +52,8 @@ give explicit `𝔤𝔩₂(ℂ)`-modules, such as the discrete series of `GL₂(
 * `TauCeti.CompactWeightModule.eq_bot_or_eq_of_forall_weightVector_mem`: a Lie submodule of a Lie
   submodule of the vectors supported on `S` is `⊥` or everything as soon as one weight vector of
   `S` in it brings every weight vector of `S` into it.
-* `TauCeti.CompactWeightModule.finite_setOf_weightVector_mem`: a finite-dimensional Lie submodule
-  contains finitely many weight vectors.
+* `LieSubmodule.finite_setOf_weightVector_mem`: a finite-dimensional Lie submodule contains finitely
+  many weight vectors.
 * `TauCeti.CompactWeightModule.one_lie_lieSubmodule`: the central scalar of every Lie submodule of
   `TauCeti.CompactWeightModule k μ` is `μ`.
 * `TauCeti.CompactWeightModule.gl2Casimir_lieSubmodule`: the Casimir operator of every Lie
@@ -411,17 +412,16 @@ theorem weightVector_mem_of_mem
 theorem eq_smul_weightVector_of_lie_compactCartanH {v : CompactWeightModule k μ} {ℓ : ℤ}
     (hv : ⁅compactCartanH, v⁆ = (ℓ : ℂ) • v) :
     v = equivFinsupp k μ v ℓ • weightVector k μ ℓ := by
-  apply (equivFinsupp k μ).injective
-  ext j
-  rcases eq_or_ne j ℓ with rfl | hj
-  · simp
-  · have h := equivFinsupp_lie_compactCartanH_apply v j
-    rw [hv, map_smul, smul_apply, smul_eq_mul, mul_eq_mul_right_iff] at h
-    simp [hj.symm, h.resolve_left (by exact_mod_cast hj.symm)]
+  have h := ((weightBasis k μ).mem_eigenspace_iff_of_apply_eq_smul
+    (f := LieModule.toEnd ℂ _ _ compactCartanH) (a := fun j : ℤ ↦ (j : ℂ)) (by simp)).1
+      (Module.End.mem_eigenspace_iff.2 hv)
+  simpa using (weightBasis k μ).eq_smul_of_repr_support_subset_singleton fun j hj ↦
+    Finset.mem_singleton.2 (by_contra fun hjℓ ↦
+      Finsupp.mem_support_iff.1 hj (h j (Int.cast_injective.ne hjℓ)))
 
 /-- A finite-dimensional Lie submodule of `TauCeti.CompactWeightModule k μ` contains finitely many
 weight vectors. -/
-theorem finite_setOf_weightVector_mem
+theorem _root_.LieSubmodule.finite_setOf_weightVector_mem
     (N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ))
     [FiniteDimensional ℂ N] : {ℓ | weightVector k μ ℓ ∈ N}.Finite := by
   have h : LinearIndependent ℂ fun ℓ : {ℓ | weightVector k μ ℓ ∈ N} ↦
@@ -559,6 +559,14 @@ theorem weightVector_mem_weightLieSubmodule {S : Set ℤ} {hX : ∀ ℓ ∈ S, �
     {hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0} {ℓ : ℤ} (hℓ : ℓ ∈ S) :
     weightVector k μ ℓ ∈ weightLieSubmodule k μ S hX hY :=
   mem_weightLieSubmodule.2 (Finsupp.single_mem_supported ℂ _ hℓ)
+
+/-- `v_ℓ` lies in the Lie submodule of a set of weights exactly when the set contains `ℓ`. -/
+@[simp]
+theorem weightVector_mem_weightLieSubmodule_iff {S : Set ℤ}
+    {hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → k + ℓ = 0} {hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0} {ℓ : ℤ} :
+    weightVector k μ ℓ ∈ weightLieSubmodule k μ S hX hY ↔ ℓ ∈ S :=
+  ⟨fun h ↦ (Finsupp.mem_supported ℂ _).1 (mem_weightLieSubmodule.1 h) (by simp),
+    weightVector_mem_weightLieSubmodule⟩
 
 /-- **Irreducibility of a Lie submodule spanned by weight vectors.** Let `L` be a Lie submodule of
 the vectors supported on a set `S` of weights. If one weight vector of `S` in a Lie submodule `N`

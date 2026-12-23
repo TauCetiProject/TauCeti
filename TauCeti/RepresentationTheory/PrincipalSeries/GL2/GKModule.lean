@@ -125,6 +125,14 @@ theorem principalSeriesGKModule_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ)
   rw [principalSeriesGKModule, GKModule.charTwist_ρ, charTwist_apply_apply, LieSubmodule.coe_smul,
     untwisted_ρ_apply_coe, coe_orthogonalSignChar_apply]
 
+/-- The reflection `A = diag(1, -1)` acts on the principal series by `(-1) ^ δ` times
+`TauCeti.CompactWeightModule.reflection`. -/
+theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_apply_coe
+    (v : principalSeries ε k μ) :
+    ((principalSeriesGKModule ε δ k μ).ρ (orthogonalDiagonalReflection ℝ 1) v :
+      CompactWeightModule k μ) = ((-1 : ℂ) ^ δ.val) • reflection k μ v := by
+  simp [orthogonalRep_orthogonalDiagonalReflection]
+
 /-- **The reflection `A = diag(1, -1)` sends `v_ℓ` to `(-1) ^ δ v_{-ℓ}`** in the principal
 series. -/
 theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_weightVector {ℓ : ℤ}
@@ -132,9 +140,7 @@ theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_weightVector {�
     ((principalSeriesGKModule ε δ k μ).ρ (orthogonalDiagonalReflection ℝ 1)
         ⟨weightVector k μ ℓ, weightVector_mem_principalSeries hℓ⟩ : CompactWeightModule k μ) =
       ((-1 : ℂ) ^ δ.val) • weightVector k μ (-ℓ) := by
-  rw [principalSeriesGKModule_ρ_apply_coe, orthogonalSign_orthogonalDiagonalReflection,
-    orthogonalRep_orthogonalDiagonalReflection]
-  simp
+  rw [principalSeriesGKModule_ρ_orthogonalDiagonalReflection_apply_coe, reflection_weightVector]
 
 /-! ### Admissibility -/
 

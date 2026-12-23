@@ -39,6 +39,8 @@ finite-dimensional `(𝔤𝔩₂(ℂ), O(2))`-modules with compact weights
 
 * A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, in *Motives*, Proc. Sympos.
   Pure Math. 55, part 2, Amer. Math. Soc., 1994, pp. 393–410, §2, pp. 398–400.
+* The construction of the `(𝔤𝔩₂(ℂ), O(2))`-module follows the formal template of
+  `TauCeti.RepresentationTheory.PrincipalSeries.GL2.GKModule`.
 -/
 
 public section
@@ -131,6 +133,12 @@ theorem weightVector_mem_gl2FiniteModule (hℓ : ℓ ∈ gl2FiniteWeights n) :
     weightVector (-(n : ℂ)) μ ℓ ∈ gl2FiniteModule n μ :=
   weightVector_mem_weightLieSubmodule hℓ
 
+/-- `v_ℓ` lies in `TauCeti.gl2FiniteModule n μ` exactly when `ℓ` is one of its weights. -/
+@[simp]
+theorem weightVector_mem_gl2FiniteModule_iff :
+    weightVector (-(n : ℂ)) μ ℓ ∈ gl2FiniteModule n μ ↔ ℓ ∈ gl2FiniteWeights n :=
+  weightVector_mem_weightLieSubmodule_iff
+
 variable (n μ) in
 /-- The coordinates of a vector of `TauCeti.gl2FiniteModule n μ` at its `n + 1` weights. -/
 private def gl2FiniteModuleEquiv : gl2FiniteModule n μ ≃ₗ[ℂ] (gl2FiniteWeights n →₀ ℂ) :=
@@ -193,10 +201,11 @@ variable (n μ) in
 weights: `O(2)` preserves its symmetric set of weights. -/
 def gl2FiniteGKSubmodule : GKSubmodule (CompactWeightModule.gkModule (-(n : ℂ)) μ) where
   toLieSubmodule := gl2FiniteModule n μ
-  apply_mem g _ hv := mem_gl2FiniteModule_iff.2 <| by
-    rw [CompactWeightModule.gkModule_ρ]
-    exact equivFinsupp_orthogonalRep_mem_supported (fun _ ↦ neg_mem_gl2FiniteWeights_iff) g
-      (mem_gl2FiniteModule_iff.1 hv)
+  apply_mem g v hv := by
+    have h := (weightGKSubmodule (-(n : ℂ)) μ (gl2FiniteWeights n) gl2FiniteWeights_raise
+      gl2FiniteWeights_lower fun _ ↦ neg_mem_gl2FiniteWeights_iff).apply_mem g (v := v)
+    rw [toLieSubmodule_weightGKSubmodule] at h
+    exact h hv
 
 /-- The underlying Lie submodule of `TauCeti.gl2FiniteGKSubmodule n μ`. -/
 @[simp]
@@ -231,6 +240,13 @@ theorem gl2FiniteGKModule_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ) (v : gl
   rw [gl2FiniteGKModule, GKModule.charTwist_ρ, Representation.charTwist_apply_apply,
     LieSubmodule.coe_smul, untwisted_ρ_apply_coe, coe_orthogonalSignChar_apply]
 
+/-- The reflection `A = diag(1, -1)` acts on `TauCeti.gl2FiniteGKModule n δ μ` by `(-1) ^ δ` times
+`TauCeti.CompactWeightModule.reflection`. -/
+theorem gl2FiniteGKModule_ρ_orthogonalDiagonalReflection_apply_coe (v : gl2FiniteModule n μ) :
+    ((gl2FiniteGKModule n δ μ).ρ (orthogonalDiagonalReflection ℝ 1) v :
+      CompactWeightModule (-(n : ℂ)) μ) = ((-1 : ℂ) ^ δ.val) • reflection (-(n : ℂ)) μ v := by
+  simp [orthogonalRep_orthogonalDiagonalReflection]
+
 /-- **The reflection `A = diag(1, -1)` sends `v_ℓ` to `(-1) ^ δ v_{-ℓ}`** in
 `TauCeti.gl2FiniteGKModule n δ μ`. -/
 theorem gl2FiniteGKModule_ρ_orthogonalDiagonalReflection_weightVector
@@ -239,9 +255,7 @@ theorem gl2FiniteGKModule_ρ_orthogonalDiagonalReflection_weightVector
         ⟨weightVector (-(n : ℂ)) μ ℓ, weightVector_mem_gl2FiniteModule hℓ⟩ :
           CompactWeightModule (-(n : ℂ)) μ) =
       ((-1 : ℂ) ^ δ.val) • weightVector (-(n : ℂ)) μ (-ℓ) := by
-  rw [gl2FiniteGKModule_ρ_apply_coe, orthogonalSign_orthogonalDiagonalReflection,
-    orthogonalRep_orthogonalDiagonalReflection]
-  simp
+  rw [gl2FiniteGKModule_ρ_orthogonalDiagonalReflection_apply_coe, reflection_weightVector]
 
 variable (n δ μ) in
 /-- **`TauCeti.gl2FiniteGKModule n δ μ` is irreducible.** -/

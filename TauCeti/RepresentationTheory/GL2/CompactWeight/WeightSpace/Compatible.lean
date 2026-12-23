@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Complex
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Rotation
 public import TauCeti.RepresentationTheory.GKModule.Compatible
+public import TauCeti.RepresentationTheory.GL2.CompactWeight.Compatible
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Basic
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 import TauCeti.RepresentationTheory.Compact.Commutative
@@ -35,6 +36,8 @@ action of `O(2)` is smooth, and its differential at `1` is the action of `Lie O(
 * `TauCeti.GKModule.IsCompatible.lie_compactCartanH`: `H_c` acts on the compact weight space of
   weight `ℓ` by `ℓ`.
 * `TauCeti.GKModule.IsCompatible.hasCompactWeights`: a compatible module has compact weights.
+* `TauCeti.CompactWeightModule.weightVector_mem_compactWeightSpace`: in a module of compact weight
+  vectors, `v_ℓ` has compact weight `ℓ`.
 
 ## References
 
@@ -61,35 +64,6 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (Matrix (Fin
   [LieModule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V] {M : GKModule (orthogonalAd (Fin 2)) V}
   {ι : GroupLieAlgebra (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ)) (orthogonalGroup (Fin 2) ℝ) →ₗ[ℝ]
     Matrix (Fin 2) (Fin 2) ℂ}
-
-/-- The differentiated inclusion `Lie O(2) → 𝔤𝔩₂(ℂ)` sends the tangent vector of the rotations to
-`J`. -/
-private theorem orthogonalLieInclusion_orthogonalRotationTangent :
-    orthogonalLieInclusion (Fin 2) orthogonalRotationTangent = gl2RotationGenerator := by
-  have hsm : MDifferentiableAt (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ))
-      𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ) (fun g : orthogonalGroup (Fin 2) ℝ ↦
-        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) 1 := by
-    let L : Matrix (Fin 2) (Fin 2) ℝ →L[ℝ] Matrix (Fin 2) (Fin 2) ℂ :=
-      (Complex.ofRealAm.mapMatrix (m := Fin 2)).toLinearMap.toContinuousLinearMap
-    have hL : (fun g : orthogonalGroup (Fin 2) ℝ ↦
-        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) = L ∘ Subtype.val := by
-      funext g
-      simp [L, coe_orthogonalComplexMatrix]
-    rw [hL]
-    exact (L.contMDiff.comp Unitary.contMDiff_val).mdifferentiable (by simp) 1
-  rw [← mfderiv_orthogonalComplexMatrix_one_apply]
-  refine (hasDerivAt_comp_orthogonalRotation hsm).unique ?_
-  have h : (fun θ : ℝ ↦ (orthogonalComplexMatrix (orthogonalRotation θ) :
-      Matrix (Fin 2) (Fin 2) ℂ)) = fun θ ↦ (Real.cos θ : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) +
-        (Real.sin θ : ℂ) • gl2RotationGenerator := by
-    funext θ
-    rw [coe_orthogonalComplexMatrix, coe_orthogonalRotation, gl2RotationGenerator_def]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  rw [h]
-  simpa using ((Real.hasDerivAt_cos 0).ofReal_comp.smul_const
-    (1 : Matrix (Fin 2) (Fin 2) ℂ)).fun_add
-      ((Real.hasDerivAt_sin 0).ofReal_comp.smul_const gl2RotationGenerator)
 
 /-- On a compatible `(𝔤𝔩₂(ℂ), O(2))`-module, `H_c` acts on the compact weight space of weight `ℓ`
 by `ℓ`. -/
@@ -159,5 +133,22 @@ theorem IsCompatible.hasCompactWeights (hM : M.IsCompatible (orthogonalLieInclus
   ⟨hM.lie_compactCartanH, hM.iSup_compactWeightSpace_eq_top⟩
 
 end GKModule
+
+namespace CompactWeightModule
+
+/-- The weight vector `v_ℓ` has compact weight `ℓ` in every `(𝔤𝔩₂(ℂ), O(2))`-module `P` on a Lie
+submodule of `TauCeti.CompactWeightModule k μ` on which `O(2)` acts by the twist by `det^δ` of
+`TauCeti.CompactWeightModule.orthogonalRep k μ`. -/
+theorem weightVector_mem_compactWeightSpace {k μ : ℂ} {δ : ZMod 2} {ℓ : ℤ}
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
+    {P : GKModule (orthogonalAd (Fin 2)) N}
+    (hP : ∀ g (v : N), (P.ρ g v : CompactWeightModule k μ) =
+      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v)
+    (hℓ : weightVector k μ ℓ ∈ N) : ⟨weightVector k μ ℓ, hℓ⟩ ∈ P.compactWeightSpace ℓ := by
+  refine GKModule.mem_compactWeightSpace_iff.2 fun g hg ↦ Subtype.ext ?_
+  rw [hP, orthogonalRep_weightVector, orthogonalSign_of_det_eq_one hg]
+  simp
+
+end CompactWeightModule
 
 end TauCeti

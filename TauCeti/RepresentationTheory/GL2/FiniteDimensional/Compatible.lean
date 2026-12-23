@@ -23,11 +23,15 @@ character is locally constant, so the action of `O(2)` is smooth, with different
 * `TauCeti.isCompatible_gl2FiniteGKModule`: `TauCeti.gl2FiniteGKModule n δ μ` is compatible.
 * `TauCeti.hasCompactWeights_gl2FiniteGKModule`: it is spanned by its compact weight spaces, on
   which `H_c` acts by the weight.
+* `TauCeti.GKModule.weightVector_mem_compactWeightSpace_gl2FiniteGKModule`: `v_ℓ` has compact
+  weight `ℓ`.
 
 ## References
 
 * A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, in *Motives*, Proc. Sympos.
   Pure Math. 55, part 2, Amer. Math. Soc., 1994, pp. 393–410, §2, pp. 398–400.
+* The compatibility statements follow the formal template of
+  `TauCeti.RepresentationTheory.PrincipalSeries.GL2.Compatible`.
 -/
 
 public section
@@ -44,18 +48,19 @@ namespace TauCeti
 `O(2)` is smooth with differential the action of `Lie O(2) ⊆ 𝔤𝔩₂(ℂ)`. -/
 theorem isCompatible_gl2FiniteGKModule (n : ℕ) (δ : ZMod 2) (μ : ℂ) :
     (gl2FiniteGKModule n δ μ).IsCompatible (orthogonalLieInclusion (Fin 2)) :=
-  ((CompactWeightModule.isCompatible_gkModule (-(n : ℂ)) μ).charTwist_of_isLocallyConstant
-    (isLocallyConstant_orthogonalSignChar δ)).of_injective
-    ⟨(gl2FiniteModule n μ).incl, fun g v ↦ by
-      rw [GKModule.charTwist_ρ, CompactWeightModule.gkModule_ρ,
-        Representation.charTwist_apply_apply, coe_orthogonalSignChar_apply]
-      exact gl2FiniteGKModule_ρ_apply_coe g v⟩
-    Subtype.val_injective
+  CompactWeightModule.isCompatible_of_coe_ρ_apply_eq gl2FiniteGKModule_ρ_apply_coe
 
 /-- **`TauCeti.gl2FiniteGKModule n δ μ` has compact weights**: it is spanned by its compact
 weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/
 theorem hasCompactWeights_gl2FiniteGKModule (n : ℕ) (δ : ZMod 2) (μ : ℂ) :
     (gl2FiniteGKModule n δ μ).HasCompactWeights :=
   (isCompatible_gl2FiniteGKModule n δ μ).hasCompactWeights
+
+/-- The weight vector `v_ℓ` of `TauCeti.gl2FiniteGKModule n δ μ` has compact weight `ℓ`. -/
+theorem GKModule.weightVector_mem_compactWeightSpace_gl2FiniteGKModule {n : ℕ} {δ : ZMod 2} {μ : ℂ}
+    {ℓ : ℤ} (hℓ : ℓ ∈ gl2FiniteWeights n) :
+    (⟨CompactWeightModule.weightVector (-(n : ℂ)) μ ℓ, weightVector_mem_gl2FiniteModule hℓ⟩ :
+      gl2FiniteModule n μ) ∈ (gl2FiniteGKModule n δ μ).compactWeightSpace ℓ :=
+  CompactWeightModule.weightVector_mem_compactWeightSpace gl2FiniteGKModule_ρ_apply_coe _
 
 end TauCeti

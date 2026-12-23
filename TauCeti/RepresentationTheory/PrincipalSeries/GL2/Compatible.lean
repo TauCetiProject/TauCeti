@@ -24,6 +24,8 @@ character is locally constant, so the action of `O(2)` is smooth, with different
   `(𝔤𝔩₂(ℂ), O(2))`-module.
 * `TauCeti.hasCompactWeights_principalSeriesGKModule`: it is spanned by its compact weight
   spaces, on which `H_c` acts by the weight.
+* `TauCeti.GKModule.weightVector_mem_compactWeightSpace_principalSeriesGKModule`: `v_ℓ` has compact
+  weight `ℓ`.
 
 ## References
 
@@ -45,18 +47,19 @@ namespace TauCeti
 of `O(2)` is smooth with differential the action of `Lie O(2) ⊆ 𝔤𝔩₂(ℂ)`. -/
 theorem isCompatible_principalSeriesGKModule (ε δ : ZMod 2) (k μ : ℂ) :
     (principalSeriesGKModule ε δ k μ).IsCompatible (orthogonalLieInclusion (Fin 2)) :=
-  ((CompactWeightModule.isCompatible_gkModule k μ).charTwist_of_isLocallyConstant
-    (isLocallyConstant_orthogonalSignChar δ)).of_injective
-    ⟨(principalSeries ε k μ).incl, fun g v ↦ by
-      rw [GKModule.charTwist_ρ, CompactWeightModule.gkModule_ρ,
-        Representation.charTwist_apply_apply, coe_orthogonalSignChar_apply]
-      exact principalSeriesGKModule_ρ_apply_coe g v⟩
-    Subtype.val_injective
+  CompactWeightModule.isCompatible_of_coe_ρ_apply_eq principalSeriesGKModule_ρ_apply_coe
 
 /-- **The principal series has compact weights**: it is spanned by its compact
 weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/
 theorem hasCompactWeights_principalSeriesGKModule (ε δ : ZMod 2) (k μ : ℂ) :
     (principalSeriesGKModule ε δ k μ).HasCompactWeights :=
   (isCompatible_principalSeriesGKModule ε δ k μ).hasCompactWeights
+
+/-- The weight vector `v_ℓ` of the principal series has compact weight `ℓ`. -/
+theorem GKModule.weightVector_mem_compactWeightSpace_principalSeriesGKModule {ε δ : ZMod 2}
+    {k μ : ℂ} {ℓ : ℤ} (hℓ : ℓ ∈ principalSeriesWeights ε) :
+    (⟨CompactWeightModule.weightVector k μ ℓ, weightVector_mem_principalSeries hℓ⟩ :
+      principalSeries ε k μ) ∈ (principalSeriesGKModule ε δ k μ).compactWeightSpace ℓ :=
+  CompactWeightModule.weightVector_mem_compactWeightSpace principalSeriesGKModule_ρ_apply_coe _
 
 end TauCeti
