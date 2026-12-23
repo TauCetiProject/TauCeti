@@ -87,11 +87,9 @@ variable (c : E)
 @[simp] theorem mfderiv_addRightProd (p : E × M) :
     mfderiv (𝓘(𝕜, E).prod I) (𝓘(𝕜, E).prod I) (addRightProd I M n c) p =
       ContinuousLinearMap.id 𝕜 (E × F) := by
-  have hd : MDifferentiable 𝓘(𝕜, E) 𝓘(𝕜, E) (fun u : E ↦ u + c) :=
-    (contDiff_id.add contDiff_const).contMDiff.mdifferentiable one_ne_zero
   have he : ⇑(addRightProd I M n c) = Prod.map (fun u : E ↦ u + c) (id : M → M) :=
     funext (addRightProd_apply I M n c)
-  rw [he, mfderiv_prodMap (hd p.1) mdifferentiableAt_id, mfderiv_id,
+  rw [he, mfderiv_prodMap mdifferentiableAt_add_right mdifferentiableAt_id, mfderiv_id,
     mfderiv_eq_fderiv, fderiv_add_const, fderiv_fun_id]
   rfl
 
