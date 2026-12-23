@@ -38,11 +38,11 @@ this does not happen to a compact set in the interior of the image of `f`, once 
 is small enough (`TauCeti.exists_pos_forall_subset_interior_range`, by Brouwer's fixed-point
 theorem). So a compact set `C` in the interior of the image of `f` lies, together with
 `φ⁻¹` of the interior of `|P|`, in the interior of the image of `H`
-(`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_forall_range_subset`).
-This needs every closed simplex of `K` whose image meets `φ⁻¹(U)` to be mapped into the chart
-source; a fine edgewise subdivision of `K` arranges it, so the step holds without that hypothesis
-(`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`). This is the invariant
-that the induction over a finite cover of a compact manifold by chart simplices preserves.
+(`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`). The proof first
+chooses a bounded open neighbourhood `U` of `|P|` whose closure lies in the chart target, and then
+passes to a fine edgewise subdivision of `K`, on which every closed simplex whose image meets
+`φ⁻¹(U)` is mapped into the chart source. This is the invariant that the induction over a finite
+cover of a compact manifold by chart simplices preserves.
 
 ## Main results
 
@@ -209,15 +209,18 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union [Fini
       hP (hPU.trans hUt) hcov (eq_sum_of_forall_face hlin)
   exact ⟨G, hG, hGi, hclose, hout, V, K'', H, finite_of_forall_mem hJf hNf hK'', hH, hHi, hHr⟩
 
-/-- **One chart step keeps the covered region.** Let `M` be a Hausdorff `Cⁿ` manifold without
-boundary modelled on a finite-dimensional real normed space, `f` an injective `Cⁿ` star immersion,
-`1 ≤ n`, of a complex `K` on a finite vertex type into `M`, and `C` a compact set in the interior
-of the image of `f`. Let `φ` be the extended chart at `x₀`, `P` a finite geometric complex, and
-`U` a bounded open neighbourhood of `|P|` whose closure lies in the chart target, and suppose that
-every closed simplex of `K` whose image meets `φ⁻¹(U)` is mapped into the chart source. Then there
-is an injective `C^(min n ∞)` star immersion `H` of a complex on finitely many points of `M` whose
-image has in its interior both `C` and `φ⁻¹` of the interior of `|P|`. -/
-theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_forall_range_subset
+/-- **One chart step keeps the covered region**, for a complex that is already fine. Let `M` be a
+Hausdorff `Cⁿ` manifold without boundary modelled on a finite-dimensional real normed space, `f` an
+injective `Cⁿ` star immersion, `1 ≤ n`, of a complex `K` on a finite vertex type into `M`, and `C`
+a compact set in the interior of the image of `f`. Let `φ` be the extended chart at `x₀`, `P` a
+finite geometric complex, and `U` a bounded open neighbourhood of `|P|` whose closure lies in the
+chart target, and suppose that every closed simplex of `K` whose image meets `φ⁻¹(U)` is mapped
+into the chart source. Then there is an injective `C^(min n ∞)` star immersion `H` of a complex on
+finitely many points of `M` whose image has in its interior both `C` and `φ⁻¹` of the interior of
+`|P|`. The public form, without the fineness hypothesis, is
+`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`. -/
+private theorem
+    IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_forall_range_subset
     [Finite ι] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I n M]
     (h : IsStarMImmersion I n f) (hn : 1 ≤ n) (hf : Injective f) {C : Set M} (hC : IsCompact C)
     (hCf : C ⊆ interior (range f)) {P : Geometry.SimplicialComplex ℝ E} (hP : P.faces.Finite)
@@ -261,22 +264,28 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_forall
     rw [φ.symm_image_eq_source_inter_preimage hPt]
     exact isOpen_extChartAt_preimage' x₀ isOpen_interior
 
-/-- **One chart step keeps the covered region**, without a fineness hypothesis. Let `M` be a
-Hausdorff `Cⁿ` manifold without boundary modelled on a finite-dimensional real normed space, `f` an
-injective `Cⁿ` star immersion, `1 ≤ n`, of a complex `K` on a finite vertex type into `M`, and `C` a
-compact set in the interior of the image of `f`. Let `φ` be the extended chart at `x₀`, `P` a
-finite geometric complex, and `U` a bounded open neighbourhood of `|P|` whose closure lies in the
-chart target. Then there is an injective `C^(min n ∞)` star immersion `H` of a complex on finitely
-many points of `M` whose image has in its interior both `C` and `φ⁻¹` of the interior of `|P|`. -/
+/-- **One chart step keeps the covered region.** Let `M` be a Hausdorff `Cⁿ` manifold without
+boundary modelled on a finite-dimensional real normed space, `f` an injective `Cⁿ` star immersion,
+`1 ≤ n`, of a complex `K` on a finite vertex type into `M`, and `C` a compact set in the interior
+of the image of `f`. Let `φ` be the extended chart at `x₀` and `P` a finite geometric complex
+whose space lies in the chart target. Then there is an injective `C^(min n ∞)` star immersion `H`
+of a complex on finitely many points of `M` whose image has in its interior both `C` and `φ⁻¹` of
+the interior of `|P|`. -/
 theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite ι]
     [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I n M]
     (h : IsStarMImmersion I n f) (hn : 1 ≤ n) (hf : Injective f) {C : Set M} (hC : IsCompact C)
     (hCf : C ⊆ interior (range f)) {P : Geometry.SimplicialComplex ℝ E} (hP : P.faces.Finite)
-    {U : Set E} (hU : IsOpen U) (hUb : Bornology.IsBounded U) (hPU : P.space ⊆ U)
-    (hUt : closure U ⊆ (extChartAt I x₀).target) :
+    (hPt : P.space ⊆ (extChartAt I x₀).target) :
     ∃ (V : Set M) (K'' : AbstractSimplicialComplex V) (H : Realization K'' → M),
       Finite V ∧ IsStarMImmersion I (min n ∞) H ∧ Injective H ∧
       C ∪ (extChartAt I x₀).symm '' interior P.space ⊆ interior (range H) := by
+  have : ProperSpace E := FiniteDimensional.proper_real E
+  -- A bounded open neighbourhood `U` of `|P|` whose closure lies in the chart target.
+  obtain ⟨L, hL, hPL, hLt⟩ := exists_compact_between
+    (Geometry.SimplicialComplex.isCompact_space_of_finite hP) (isOpen_extChartAt_target x₀) hPt
+  have hUb : Bornology.IsBounded (interior L) := hL.isBounded.subset interior_subset
+  have hUt : closure (interior L) ⊆ (extChartAt I x₀).target :=
+    (closure_minimal interior_subset hL.isClosed).trans hLt
   set φ := extChartAt I x₀
   -- Edgewise subdivision needs an order on the vertices; any one will do.
   have := Fintype.ofFinite ι
@@ -292,8 +301,8 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite �
   refine IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_forall_range_subset
     (h.comp_edgewiseSubdivisionRealizationMap k) hn
     (hf.comp edgewiseSubdivisionRealizationMap_injective) hC
-    (by rwa [(edgewiseSubdivisionRealizationMap_surjective hk0).range_comp]) hP hU hUb hPU hUt
-    fun σ ⟨z, hzs, hzU⟩ => ?_
+    (by rwa [(edgewiseSubdivisionRealizationMap_surjective hk0).range_comp]) hP isOpen_interior hUb
+    hPL hUt fun σ ⟨z, hzs, hzU⟩ => ?_
   rw [comp_assoc, range_comp]
   exact image_subset_iff.mpr (hk σ z ⟨hzs, subset_closure hzU⟩)
 
