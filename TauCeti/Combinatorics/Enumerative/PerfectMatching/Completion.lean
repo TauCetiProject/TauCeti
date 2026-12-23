@@ -27,34 +27,39 @@ namespace TauCeti.PerfectMatching
 
 variable {α : Type*} {p : α → Prop} [DecidablePred p]
 
-/-- Completing the prescribed pairs of `P` amounts to choosing a perfect matching
-on the remaining points. The inverse joins the two matchings. -/
-noncomputable def extendingEquiv (P : PerfectMatching {x // p x}) :
-    {D : PerfectMatching α // ∀ x : {x // p x}, D.val x = P.val x} ≃
-      PerfectMatching {x : α // ¬ p x} := by
+private def completeMatching (P : PerfectMatching {x // p x})
+    (Q : PerfectMatching {x // ¬ p x}) :
+    {D : PerfectMatching α // ∀ x : {x // p x}, D.val x = P.val x} :=
+  ⟨congr (Equiv.sumCompl p) (P.sumCongr Q), by intro x; simp⟩
+
+private theorem completeMatching_bijective (P : PerfectMatching {x // p x}) :
+    Function.Bijective (completeMatching P) := by
   let e := Equiv.sumCompl p
-  have left (Q) (x : {x // p x}) : (congr e (P.sumCongr Q)).val x = P.val x := by simp [e]
-  refine (Equiv.ofBijective (fun Q ↦ ⟨congr e (P.sumCongr Q), left Q⟩) ?_).symm
   constructor
   · intro Q R h
-    have he := (congr e).injective (congrArg Subtype.val h)
+    simp only [completeMatching, Subtype.mk.injEq] at h
+    have he := (congr e).injective h
     exact (sumCongr_inj.mp he).2
   · rintro ⟨D, hD⟩
     have h (x : {x // p x}) : (congr e.symm D).val (.inl x) = .inl (P.val x) := by
       simp [e, hD]
     obtain ⟨Q, hQ⟩ := exists_val_eq_sumCongr _ h
     refine ⟨Q, Subtype.ext ?_⟩
-    rw [← Equiv.eq_symm_apply, congr_symm]
+    rw [completeMatching, ← Equiv.eq_symm_apply, congr_symm]
     exact Subtype.ext (by rw [sumCongr_val, hQ])
+
+/-- Completing the prescribed pairs of `P` amounts to choosing a perfect matching
+on the remaining points. The inverse joins the two matchings. -/
+noncomputable def extendingEquiv (P : PerfectMatching {x // p x}) :
+    {D : PerfectMatching α // ∀ x : {x // p x}, D.val x = P.val x} ≃
+      PerfectMatching {x : α // ¬ p x} :=
+  (Equiv.ofBijective (completeMatching P) (completeMatching_bijective P)).symm
 
 /-- The inverse transports the sum of the prescribed and remaining matchings. -/
 theorem extendingEquiv_symm_apply_val (P : PerfectMatching {x // p x})
     (Q : PerfectMatching {x // ¬ p x}) :
     ((extendingEquiv P).symm Q).val = congr (Equiv.sumCompl p) (P.sumCongr Q) := by
-  unfold extendingEquiv
-  rw [Equiv.symm_symm_apply]
-  -- The forward map of `ofBijective` returns the transported sum with its extension proof.
-  rfl
+  rw [extendingEquiv, Equiv.symm_symm, Equiv.ofBijective_apply, completeMatching]
 
 /-- On prescribed points the completed matching agrees with `P`. -/
 @[simp]
