@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Prod
@@ -60,7 +61,9 @@ predicate closed under passing to smaller elements exactly when more than `i` el
 For a finset of `Fin n`, its value is at least `i`.
 
 Removing the position of `i` from the increasing enumeration of `s` gives the increasing
-enumeration of `s.erase i`.
+enumeration of `s.erase i`. A product (or sum) over all but one index of the increasing
+enumeration of `s` is the product (or sum) over `s` with the corresponding element erased
+(`Finset.prod_erase_orderEmbOfFin`, `Finset.sum_erase_orderEmbOfFin`).
 
 Every nonempty finset can be listed by a monotone sequence strictly increasing through its first
 `card` entries, starting at its minimum and reaching its maximum at index `card - 1`
@@ -594,6 +597,18 @@ theorem removeNth_orderEmbOfFin_symm_eq {I : Type*} [LinearOrder I]
     exact mem_erase.mpr ⟨fun h ↦ k.succAbove_ne j (e.injective (h.trans hek.symm)),
       orderEmbOfFin_mem s hsCard _⟩
   · exact e.strictMono.comp (Fin.strictMono_succAbove k)
+
+/-- The product over all but one index of the increasing enumeration of a finset is the product
+over the finset with the corresponding element erased. -/
+@[to_additive /-- The sum over all but one index of the increasing enumeration of a finset is the
+sum over the finset with the corresponding element erased. -/]
+theorem prod_erase_orderEmbOfFin (s : Finset α) {n : ℕ} (h : s.card = n) (p : Fin n)
+    {M : Type*} [CommMonoid M] (f : α → M) :
+    ∏ q ∈ Finset.univ.erase p, f (s.orderEmbOfFin h q) =
+      ∏ x ∈ s.erase (s.orderEmbOfFin h p), f x := by
+  have he := Finset.prod_map (Finset.univ.erase p) (s.orderEmbOfFin h).toEmbedding f
+  rw [Finset.map_erase, Finset.map_orderEmbOfFin_univ, RelEmbedding.coe_toEmbedding] at he
+  exact he.symm
 
 /-- Sorting a finset splits it at any element. -/
 theorem sort_eq_sort_filter_lt_append (T : Finset α) (a : α) :

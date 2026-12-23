@@ -92,7 +92,7 @@ theorem localEulerCharacteristic_congr (hn : (n : F) ≠ 0) {A B : GalRep n F}
       ⟨.of_injective e.inv (fun x y h ↦ by simpa using congr(e.hom.hom $h)) Fact.out⟩
     localEulerCharacteristic hn A = localEulerCharacteristic hn B := by
   have hcard (i : ℕ) : Nat.card (continuousCohomology i A) = Nat.card (continuousCohomology i B) :=
-    Nat.card_congr ((ContinuousCohomology.continuousCohomologyFunctor (ZMod n) _ i).mapIso
+    Nat.card_congr ((continuousCohomologyFunctor (ZMod n) _ i).mapIso
       e).toContinuousLinearEquiv.toEquiv
   apply Subtype.ext
   apply Units.ext

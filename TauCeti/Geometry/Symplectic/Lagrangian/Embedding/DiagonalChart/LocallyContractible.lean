@@ -244,10 +244,8 @@ theorem exists_subset_mem_nhds_contractibleSpace_diffeomorphStabilizer
   -- The rescalings of `Z` by `s ∈ [0, 1]` are `Z`, so the maps all of whose rescalings lie in `B'`
   -- form a neighbourhood of `Z`, and their preimage under the chart a neighbourhood of `1`.
   have hO : ∀ᶠ S in 𝓝 Z, ∀ s ∈ Icc (0 : ℝ) 1, (vectorBundleFiberSMul s).comp S ∈ B' :=
-    isCompact_Icc.eventually_forall_of_forall_eventually fun s _ ↦
-      (continuous_vectorBundleFiberSMul_comp.tendsto (Z, s)).eventually (hB'o.mem_nhds (by
-        convert hZB' using 1
-        exact ContMDiffMap.ext fun x ↦ by simp [Z]))
+    eventually_forall_vectorBundleFiberSMul_comp_mem isCompact_Icc
+      (fun _ _ ↦ ContMDiffMap.ext fun x ↦ by simp [Z]) (hB'o.mem_nhds hZB')
   have hΘ := (φ.eventually_continuousAt_diagonalChart hφ₀).self_of_nhds.tendsto.comp
     ((continuous_toContMDiffMap.comp continuous_subtypeVal).tendsto
       (1 : SmoothForm.diffeomorphStabilizer σ))

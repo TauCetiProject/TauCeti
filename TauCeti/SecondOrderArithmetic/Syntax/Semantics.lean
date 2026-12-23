@@ -277,6 +277,21 @@ theorem realize_substBoundN_snoc {m n s : ℕ} {v : α → N} {xs : Fin n → N}
   exact iff_of_eq (congrArg (fun ys => φ.Realize M v ys V Xs)
     (Fin.comp_snoc (Term.realize (Sum.elim v xs)) σ t))
 
+/-- Realizing `φ.substBoundN (Fin.snoc (Fin.snoc σ t₁) t₂)` evaluates `φ` with the realizations
+of `t₁` and `t₂` appended, in that order, to the realized prefix substitution `σ`. -/
+theorem realize_substBoundN_snoc_snoc {m n s : ℕ} {v : α → N} {xs : Fin n → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (σ : Fin m → L.Term (α ⊕ Fin n)) (t₁ t₂ : L.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L α β (m + 2) s) :
+    (φ.substBoundN (Fin.snoc (Fin.snoc σ t₁) t₂)).Realize M v xs V Xs ↔
+      φ.Realize M v
+        (Fin.snoc (Fin.snoc (fun i => (σ i).realize (Sum.elim v xs)) (t₁.realize (Sum.elim v xs)))
+          (t₂.realize (Sum.elim v xs)))
+        V Xs := by
+  rw [realize_substBoundN_snoc]
+  exact iff_of_eq (congrArg (fun ys => φ.Realize M v (Fin.snoc ys _) V Xs)
+    (Fin.comp_snoc (Term.realize (Sum.elim v xs)) σ t₁))
+
 /-- Realizing `φ.substLast t` evaluates `φ` with `t.realize (Sum.elim v xs)` appended at the
 last bound number position. -/
 @[simp] theorem realize_substLast {n s : ℕ} {v : α → N} {xs : Fin n → N}

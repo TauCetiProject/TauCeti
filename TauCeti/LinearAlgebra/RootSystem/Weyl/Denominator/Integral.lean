@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
+import Mathlib.Algebra.BigOperators.Field
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 
 /-!
@@ -67,6 +68,12 @@ term there (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`).
 * `RootPairing.dotAlternatization_single_reflection_sub_root`: `J(e^{sᵢ x - αᵢ}) = -J(e^x)` for a
   simple root `αᵢ`.
 * `RootPairing.dotAlternatization_one`: **the Weyl denominator identity** `J(1) = Δ`.
+* `RootPairing.single_mul_mapDomainRingHom_weylDenominator`,
+  `RootPairing.single_mul_mapDomainRingHom_dotAlternatization_single` and
+  `RootPairing.sum_weylSign_smul_single_eq_prod`: the Weyl denominator, the dot alternatization of
+  a basis element and the Weyl denominator identity specialized along `e^μ ↦ v^{g(μ)}` for an
+  additive map `g : M →+ ℚ`, in the group algebra `ℤ[ℚ]` of Laurent polynomials with rational
+  exponents.
 
 ## References
 
@@ -307,5 +314,53 @@ theorem dotAlternatization_one : dotAlternatization P b 1 = weylDenominator P b 
   · rw [map_sub, dotReindex_dotAlternatization, dotReindex_weylDenominator, smul_sub]
   · rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_dotAlternatization_one P b hy,
       coeff_weylDenominator_of_mem_dominantChamber P b hy, sub_self]
+
+/-! ### Specializations along a rational functional -/
+
+omit [P.IsReduced] [Fintype P.weylGroup] in
+/-- **The specialized Weyl denominator**: for the specialization `θ_g : e^μ ↦ v^{g(μ)}` along an
+additive map `g : M →+ ℚ`, `v^{g(2ρ)/2} θ_g(Δ) = ∏_{β>0} (v^{g(β)/2} - v^{-g(β)/2})` in `ℤ[ℚ]`. -/
+theorem single_mul_mapDomainRingHom_weylDenominator (g : M →+ ℚ) :
+    single (g (twoWeylVector P b) / 2) 1 * mapDomainRingHom ℤ g (weylDenominator P b) =
+      ∏ i ∈ posRootsFinset P b,
+        (single (g (P.root i) / 2) (1 : ℤ) - single (-(g (P.root i) / 2)) 1) := by
+  have hsingle : single (g (twoWeylVector P b) / 2) (1 : ℤ) =
+      ∏ i ∈ posRootsFinset P b, single (g (P.root i) / 2) (1 : ℤ) := by
+    rw [prod_single, Finset.prod_const_one, twoWeylVector_def, map_sum, Finset.sum_div]
+  rw [hsingle, weylDenominator_def, map_prod, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [map_sub, map_one, mapDomainRingHom_apply, mapDomain_single, mul_sub, mul_one,
+    single_mul_single, mul_one, map_neg]
+  congr 2
+  ring
+
+/-- **The specialized dot alternatization**: for the specialization `θ_g : e^μ ↦ v^{g(μ)}` along an
+additive map `g : M →+ ℚ`, `v^{g(2ρ)/2} θ_g(J(e^λ)) = ∑_w sgn(w) v^{g(w(2λ + 2ρ))/2}` in `ℤ[ℚ]`. -/
+theorem single_mul_mapDomainRingHom_dotAlternatization_single (g : M →+ ℚ) (lam : M) :
+    single (g (twoWeylVector P b) / 2) 1 *
+        mapDomainRingHom ℤ g (dotAlternatization P b (single lam 1)) =
+      ∑ w : P.weylGroup, ((weylSign P b w : ℤ) •
+        single (g (w • ((2 : ℤ) • lam + twoWeylVector P b)) / 2) (1 : ℤ)) := by
+  rw [dotAlternatization_single, map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  have hw := congrArg g (smul_twoWeylVector_sub_twoWeylVector P b w)
+  rw [map_zsmul, mapDomainRingHom_apply, mapDomain_single, mul_smul_comm, single_mul_single,
+    mul_one]
+  congr 2
+  rw [smul_add, smul_comm w (2 : ℤ) lam]
+  simp only [map_add, map_sub, map_zsmul, zsmul_eq_mul] at hw ⊢
+  push_cast at hw ⊢
+  linarith
+
+/-- **The specialized Weyl denominator identity**: for every additive map `g : M →+ ℚ`, the
+alternating sum `∑_w sgn(w) v^{g(w(2ρ))/2}` is `∏_{β>0} (v^{g(β)/2} - v^{-g(β)/2})` in `ℤ[ℚ]`. It
+is the image of `RootPairing.dotAlternatization_one` under `e^μ ↦ v^{g(μ)}`. -/
+theorem sum_weylSign_smul_single_eq_prod (g : M →+ ℚ) :
+    ∑ w : P.weylGroup, ((weylSign P b w : ℤ) • single (g (w • twoWeylVector P b) / 2) (1 : ℤ)) =
+      ∏ i ∈ posRootsFinset P b,
+        (single (g (P.root i) / 2) (1 : ℤ) - single (-(g (P.root i) / 2)) 1) := by
+  rw [← single_mul_mapDomainRingHom_weylDenominator, ← dotAlternatization_one, one_def,
+    single_mul_mapDomainRingHom_dotAlternatization_single]
+  simp only [smul_zero, zero_add]
 
 end RootPairing

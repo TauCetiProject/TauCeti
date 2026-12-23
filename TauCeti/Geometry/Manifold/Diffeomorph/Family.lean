@@ -72,8 +72,10 @@ source manifolds to apply the inverse function theorem at every point of `P × M
   diffeomorphisms.
 * `TauCeti.eventually_exists_diffeomorph_coe_eq`: over a compact finite-dimensional source, the
   slices near a diffeomorphic slice are diffeomorphisms.
-* `TauCeti.eventually_exists_diffeomorph_comp_of_mem`: the same for a family of points of an open
-  set `W` followed by a smooth map out of `W`; near `p₀` the whole slice lies in `W`.
+* `TauCeti.eventually_exists_diffeomorph_comp_of_mem_of_isCompact`,
+  `TauCeti.eventually_exists_diffeomorph_comp_of_mem`: the same for a family of points of an open
+  set `W` followed by a smooth map out of `W`, with compact support or over a compact source;
+  near `p₀` the whole slice lies in `W`.
 * `Diffeomorph.contMDiff_symm_family`: the inverses of a jointly `C^n` family of diffeomorphisms
   form a jointly `C^n` family.
 * `Diffeomorph.prodCongrRight`, `Diffeomorph.prodCongrLeft`: the diffeomorphisms
@@ -271,19 +273,21 @@ theorem eventually_exists_diffeomorph_coe_eq [CompactSpace M] {φ : P × M → N
   eventually_exists_diffeomorph_coe_eq_of_isCompact hφ hs hn hs₀ f₀ hf₀ isCompact_univ
     (.of_forall fun _ x hx ↦ absurd (mem_univ x) hx)
 
-/-- **Diffeomorphisms persist in smooth families read through an open set.** Let
-`u : P × M → X` be a `C^n` family of points of a manifold `X`, `1 ≤ n`, whose slice at `p₀` lies in
-an open set `W`, and let `ψ : W → N` be a `C^n` map such that `x ↦ ψ (u (p₀, x))` is a
-diffeomorphism `f₀`, where `M` is compact, boundaryless and finite-dimensional and `N` is
-Hausdorff. Then for every `p` near `p₀` the whole slice `u (p, ·)` lies in `W`, and
-`x ↦ ψ (u (p, x))` is a diffeomorphism. -/
-theorem eventually_exists_diffeomorph_comp_of_mem [CompactSpace M] {EX HX X : Type*}
+/-- **Diffeomorphisms persist in smooth families read through an open set, with compact
+support.** Let `u : P × M → X` be a `C^n` family of points of a manifold `X`, `1 ≤ n`, whose slice
+at `p₀` lies in an open set `W`, and let `ψ : W → N` be a `C^n` map such that
+`x ↦ ψ (u (p₀, x))` is a diffeomorphism `f₀`, where `M` is boundaryless and finite-dimensional and
+`N` is Hausdorff. Suppose that for `p` near `p₀` the slice `u (p, ·)` agrees with `u (p₀, ·)` off a
+fixed compact set `K`. Then for every `p` near `p₀` the whole slice `u (p, ·)` lies in `W`, and
+`x ↦ ψ (u (p, x))` is a diffeomorphism. The manifold `M` need not be compact. -/
+theorem eventually_exists_diffeomorph_comp_of_mem_of_isCompact {EX HX X : Type*}
     [NormedAddCommGroup EX] [NormedSpace 𝕂 EX] [TopologicalSpace HX]
     {IX : ModelWithCorners 𝕂 EX HX} [TopologicalSpace X] [ChartedSpace HX X]
     {W : TopologicalSpace.Opens X} {u : P × M → X}
     (hu : ContMDiff (I'.prod I) IX n u) {ψ : W → N} (hψ : ContMDiff IX J n ψ) (hn : 1 ≤ n)
     {p₀ : P} (hW₀ : ∀ x, u (p₀, x) ∈ W) (f₀ : M ≃ₘ^n⟮I, J⟯ N)
-    (hψ₀ : ∀ x, ψ ⟨u (p₀, x), hW₀ x⟩ = f₀ x) :
+    (hψ₀ : ∀ x, ψ ⟨u (p₀, x), hW₀ x⟩ = f₀ x) {K : Set M} (hK : IsCompact K)
+    (huK : ∀ᶠ p in 𝓝 p₀, ∀ x ∉ K, u (p, x) = u (p₀, x)) :
     ∀ᶠ p in 𝓝 p₀, ∃ (hW : ∀ x, u (p, x) ∈ W) (f : M ≃ₘ^n⟮I, J⟯ N),
       ∀ x, f x = ψ ⟨u (p, x), hW x⟩ := by
   classical
@@ -301,13 +305,44 @@ theorem eventually_exists_diffeomorph_comp_of_mem [CompactSpace M] {EX HX X : Ty
     exact (hψ.comp hc).contMDiffAt
   have hΦ₀ (x : M) : Φ (p₀, x) = f₀ x := by
     simp only [Φ, dite_eq_left (hW₀ x), hψ₀]
-  -- Near `p₀`, the whole slice lies in `W`.
-  have hW : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ (univ : Set M), u (p, x) ∈ W :=
-    isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦
+  -- Near `p₀`, the whole slice lies in `W`: on `K` by compactness, off `K` because it agrees
+  -- with the slice at `p₀`.
+  have hWK : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ K, u (p, x) ∈ W :=
+    hK.eventually_forall_of_forall_eventually fun x _ ↦
       hu.continuous.continuousAt.preimage_mem_nhds (W.isOpen.mem_nhds (hW₀ x))
-  filter_upwards [hW, eventually_exists_diffeomorph_coe_eq hΦ s.isOpen hn hW₀ f₀ hΦ₀]
-    with p hpW ⟨f, hf⟩
-  exact ⟨fun x ↦ hpW x (mem_univ x), f, fun x ↦ by rw [hf]; exact dite_eq_left _⟩
+  have hW : ∀ᶠ p in 𝓝 p₀, ∀ x, u (p, x) ∈ W := by
+    filter_upwards [hWK, huK] with p hpK hpu x
+    by_cases hx : x ∈ K
+    · exact hpK x hx
+    · exact hpu x hx ▸ hW₀ x
+  -- Off `K` the slices of `Φ` near `p₀` are the slice at `p₀`, which is `f₀`.
+  have hΦK : ∀ᶠ p in 𝓝 p₀, ∀ x ∉ K, Φ (p, x) = f₀ x := by
+    filter_upwards [huK] with p hpu x hx
+    have hux : u (p, x) ∈ W := hpu x hx ▸ hW₀ x
+    simp only [Φ, dite_eq_left hux]
+    rw [← hψ₀ x]
+    exact congrArg ψ (Subtype.ext (hpu x hx))
+  filter_upwards [hW, eventually_exists_diffeomorph_coe_eq_of_isCompact hΦ s.isOpen hn hW₀ f₀ hΦ₀
+    hK hΦK] with p hpW ⟨f, hf⟩
+  exact ⟨hpW, f, fun x ↦ by rw [hf]; exact dite_eq_left _⟩
+
+/-- **Diffeomorphisms persist in smooth families read through an open set.** Let
+`u : P × M → X` be a `C^n` family of points of a manifold `X`, `1 ≤ n`, whose slice at `p₀` lies in
+an open set `W`, and let `ψ : W → N` be a `C^n` map such that `x ↦ ψ (u (p₀, x))` is a
+diffeomorphism `f₀`, where `M` is compact, boundaryless and finite-dimensional and `N` is
+Hausdorff. Then for every `p` near `p₀` the whole slice `u (p, ·)` lies in `W`, and
+`x ↦ ψ (u (p, x))` is a diffeomorphism. -/
+theorem eventually_exists_diffeomorph_comp_of_mem [CompactSpace M] {EX HX X : Type*}
+    [NormedAddCommGroup EX] [NormedSpace 𝕂 EX] [TopologicalSpace HX]
+    {IX : ModelWithCorners 𝕂 EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+    {W : TopologicalSpace.Opens X} {u : P × M → X}
+    (hu : ContMDiff (I'.prod I) IX n u) {ψ : W → N} (hψ : ContMDiff IX J n ψ) (hn : 1 ≤ n)
+    {p₀ : P} (hW₀ : ∀ x, u (p₀, x) ∈ W) (f₀ : M ≃ₘ^n⟮I, J⟯ N)
+    (hψ₀ : ∀ x, ψ ⟨u (p₀, x), hW₀ x⟩ = f₀ x) :
+    ∀ᶠ p in 𝓝 p₀, ∃ (hW : ∀ x, u (p, x) ∈ W) (f : M ≃ₘ^n⟮I, J⟯ N),
+      ∀ x, f x = ψ ⟨u (p, x), hW x⟩ :=
+  eventually_exists_diffeomorph_comp_of_mem_of_isCompact hu hψ hn hW₀ f₀ hψ₀ isCompact_univ
+    (.of_forall fun _ x hx ↦ absurd (mem_univ x) hx)
 
 end Compact
 

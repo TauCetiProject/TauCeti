@@ -48,8 +48,15 @@ from which the relative cohomology of the pair in degrees at least the rank is c
 `TauCeti.prodThomPairSingularCohomologySphereEquiv`,
 `TauCeti.prodThomPairSingularCohomologyLineEquiv`).
 
+For a contractible base, the fibre inclusion induces an isomorphism in every degree of relative
+singular cohomology, inverse to pullback along the projection
+(`TauCeti.prodThomPairFiberSingularCohomologyIso`). This identifies each cohomology class on
+the product Thom pair with its restriction to any chosen normal fibre.
+
 ## Main definitions and results
 
+* `TauCeti.prodThomPairFiberSingularCohomologyIso`: the all-degree normal-fibre comparison for a
+  contractible base, with no finite-dimensional or projective-coefficient hypothesis.
 * `TauCeti.isZero_singularCohomology_prodThomPair`: `Hⁿ(B × F, B × (F ∖ {0})) = 0` for
   `n < dim F`.
 * `TauCeti.prodThomPairSingularCohomologyEquiv`: `Hʳ(B × F, B × (F ∖ {0}); R, M) ≃ₗ[k]
@@ -70,6 +77,8 @@ from which the relative cohomology of the pair in degrees at least the rank is c
   isomorphism, first over a trivializing open set and then by Mayer–Vietoris).
 * J. W. Milnor, J. D. Stasheff, *Characteristic Classes*, Annals of Mathematics Studies 76,
   Princeton (1974), §10.
+* The contractible-base normal-fibre comparison is adapted from
+  [Paul-Lez/HodgeConjecture, NormalSlicePurity.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalSlicePurity.lean).
 -/
 
 public section
@@ -78,9 +87,45 @@ noncomputable section
 
 open CategoryTheory Limits Module AlgebraicTopology
 
-universe w
+universe w v u
 
 namespace TauCeti
+
+section ContractibleBase
+
+variable {B : Type w} [TopologicalSpace B] [ContractibleSpace B]
+  (F : Type w) [TopologicalSpace F] [Zero F]
+  {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+
+/-- Restriction to a fibre over a contractible base induces an isomorphism in every degree
+of relative singular cohomology, with inverse given by pullback along projection. -/
+def prodThomPairFiberSingularCohomologyIso (b : B) (n : ℕ) :
+    (prodThomPair B F).singularCohomology R k M n ≅
+      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularCohomology R k M n :=
+  (((prodThomPairSingularChainHomotopyEquiv F R b).linearYonedaFunctorMap k M).toHomologyIso n).symm
+
+/-- The forward map is cohomology of fibre inclusion. -/
+@[simp]
+theorem prodThomPairFiberSingularCohomologyIso_hom (b : B) (n : ℕ) :
+    (prodThomPairFiberSingularCohomologyIso F R k M b n).hom =
+      TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n := by
+  rw [prodThomPairFiberSingularCohomologyIso, Iso.symm_hom,
+    HomotopyEquiv.toHomologyIso_inv, HomotopyEquiv.linearYonedaFunctorMap_inv,
+    prodThomPairSingularChainHomotopyEquiv_inv]
+  rfl
+
+/-- The inverse map is cohomology of projection. -/
+@[simp]
+theorem prodThomPairFiberSingularCohomologyIso_inv (b : B) (n : ℕ) :
+    (prodThomPairFiberSingularCohomologyIso F R k M b n).inv =
+      TopPair.singularCohomologyMap (prodThomPairSnd B F) n := by
+  rw [prodThomPairFiberSingularCohomologyIso, Iso.symm_inv,
+    HomotopyEquiv.toHomologyIso_hom, HomotopyEquiv.linearYonedaFunctorMap_hom,
+    prodThomPairSingularChainHomotopyEquiv_hom]
+  rfl
+
+end ContractibleBase
 
 variable {k : Type*} [CommRing k] (R M : ModuleCat.{w} k) [Module.Projective k R]
   (B : Type w) [TopologicalSpace B] {B' : Type w} [TopologicalSpace B']

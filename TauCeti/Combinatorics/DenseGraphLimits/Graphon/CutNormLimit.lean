@@ -71,7 +71,7 @@ private theorem limitBlock_comm (n : ℕ) (p q : (Finpartition.countablePartitio
 /-- The step graphon of the limiting block values on the level-`n` canonical partition. -/
 private def limitStep (n : ℕ) : Graphon Ω μ :=
   stepGraphon (Finpartition.countablePartition Ω n)
-    (fun _ hp ↦ Finpartition.measurableSet_of_mem_countablePartition Ω n hp)
+    (fun _ ↦ Finpartition.measurableSet_of_mem_countablePartition)
     (limitBlock V n) (limitBlock_comm V n)
 
 /-- Along a cut-norm Cauchy sequence, every block average converges to the limiting block value.
@@ -153,11 +153,11 @@ private theorem stepGraphonAvg_limitStep_succ
     (hV : ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N,
       cutNorm μ ((V m).toSymmKernel - (V n).toSymmKernel) < ε) (n : ℕ) :
     stepGraphonAvg (μ := μ) (Finpartition.countablePartition Ω n)
-      (fun _ hp ↦ Finpartition.measurableSet_of_mem_countablePartition Ω n hp)
+      (fun _ ↦ Finpartition.measurableSet_of_mem_countablePartition)
       (limitStep V (n + 1)) = limitStep V n := by
   set P := Finpartition.countablePartition Ω n
   set hP : ∀ p ∈ P.parts, MeasurableSet p :=
-    fun _ hp ↦ Finpartition.measurableSet_of_mem_countablePartition Ω n hp
+    fun _ ↦ Finpartition.measurableSet_of_mem_countablePartition
   have hle : Finpartition.countablePartition Ω (n + 1) ≤ P :=
     Finpartition.countablePartition_antitone Ω (Nat.le_succ n)
   rw [stepGraphonAvg_def]
@@ -202,7 +202,7 @@ private theorem martingale_limitStep
     (fun n ↦ (limitStep V n).toSymmKernel.integrable_uncurry) fun n ↦ ?_
   rw [TauCeti.MeasureTheory.countableSquareFiltration_eq_comap]
   have h := stepGraphonAvg_ae_eq_condExp (Finpartition.countablePartition Ω n)
-    (fun _ hp ↦ Finpartition.measurableSet_of_mem_countablePartition Ω n hp)
+    (fun _ ↦ Finpartition.measurableSet_of_mem_countablePartition)
     (limitStep V (n + 1))
   rwa [stepGraphonAvg_limitStep_succ V hV n] at h
 

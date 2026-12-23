@@ -12,6 +12,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
@@ -898,7 +899,7 @@ theorem finite_setOf_comp_eq_of_isPseudoholomorphic [CompactSpace S] [Preconnect
   -- Such a `φ` is determined by the image of one immersed point `z`, which lies in the finite
   -- fibre `u⁻¹(u z)`.
   have : Nonempty S := ⟨hne.choose⟩
-  have := infinite_of_nontrivial_model (E := ℂ) (X := S)
+  have := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := S)
   obtain ⟨z, hz⟩ :=
     (finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hu hJu hne).infinite_compl.nonempty
   refine Set.Finite.of_finite_image (f := fun φ : S ≃ₜ S ↦ φ z)

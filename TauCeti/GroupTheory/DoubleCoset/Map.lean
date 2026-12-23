@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # Maps between double-coset quotients
@@ -27,6 +28,9 @@ map, and `DoubleCoset.image_doubleCoset_subgroupOf` and `DoubleCoset.mem_doubleC
 specialize these to double cosets of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
 `Subgroup.mem_doubleCoset_subgroupOf_iff` compares double cosets in a subgroup `P` with
 double cosets in the ambient group.
+
+For a surjection `f : G →* D` with kernel `K`, `DoubleCoset.quotientEquivRightRelOfKer`
+identifies `H \ G / K` with the right cosets of `H.map f` in `D`.
 
 These are the double-coset analogues of `Subgroup.quotientMapOfLE`, `QuotientGroup.map` and
 `QuotientGroup.congr` for ordinary coset spaces.
@@ -161,6 +165,49 @@ theorem quotientEquivOfLENormalCore_apply_mk {H K : Subgroup G} (hH : H ≤ K.no
 theorem quotientEquivOfLENormalCore_symm_apply_mk {H K : Subgroup G} (hH : H ≤ K.normalCore)
     (g : G) : (quotientEquivOfLENormalCore hH).symm (g : G ⧸ K) = mk H K g :=
   (rfl)
+
+section Reduction
+
+open QuotientGroup
+
+variable {D : Type*} [Group D]
+variable (H : Subgroup G) {K : Subgroup G} {f : G →* D}
+
+/-- Equality of double cosets modulo a kernel is detected by the image of the left subgroup. -/
+theorem mk_eq_mk_iff_mul_inv_mem_map (hk : f.ker = K) {a b : G} :
+    mk H K a = mk H K b ↔ f b * (f a)⁻¹ ∈ H.map f := by
+  rw [← exists_inv_mul_mul_mem_iff, ← hk, Subgroup.mem_map]
+  simp only [mul_assoc, ← f.eq_iff, map_mul, eq_mul_inv_iff_mul_eq]
+
+variable (hf : Function.Surjective f) (hk : f.ker = K)
+
+/-- Reduction identifies `H \ G / ker f` with the right cosets of `f(H)` in the target. -/
+noncomputable def quotientEquivRightRelOfKer (hf : Function.Surjective f) (hk : f.ker = K) :
+    Quotient (H : Set G) K ≃ _root_.Quotient (rightRel (H.map f)) := by
+  refine (Quotient.congrRight fun a b ↦ ?_).trans
+    (Setoid.quotientKerEquivOfSurjective (Quotient.mk (rightRel (H.map f)) ∘ f)
+      (Quotient.mk_surjective.comp hf))
+  rw [← eq'', mk_eq_mk_iff_mul_inv_mem_map H hk, Setoid.ker_def, Function.comp_apply,
+    Function.comp_apply, Quotient.eq, rightRel_apply]
+
+@[simp↓]
+theorem quotientEquivRightRelOfKer_apply_mk (g : G) :
+    quotientEquivRightRelOfKer H hf hk (mk H K g) = Quotient.mk'' (f g) :=
+  (rfl)
+
+@[simp↓]
+theorem quotientEquivRightRelOfKer_symm_apply_mk (g : G) :
+    (quotientEquivRightRelOfKer H hf hk).symm (Quotient.mk'' (f g)) = mk H K g := by
+  rw [Equiv.symm_apply_eq, quotientEquivRightRelOfKer_apply_mk]
+
+/-- The inverse reduction map on the usual quotient group coercion. -/
+@[simp↓]
+theorem quotientEquivRightRelOfKer_symm_apply_coe [K.Normal] (g : G) :
+    (quotientEquivRightRelOfKer H (mk'_surjective K) (ker_mk' K)).symm
+      (Quotient.mk'' (g : G ⧸ K)) = mk H K g :=
+  quotientEquivRightRelOfKer_symm_apply_mk H (mk'_surjective K) (ker_mk' K) g
+
+end Reduction
 
 variable {G' : Type*} [Group G']
 
