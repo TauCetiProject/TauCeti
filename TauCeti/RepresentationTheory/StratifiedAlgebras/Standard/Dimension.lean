@@ -34,12 +34,10 @@ theorem hasProjectiveDimensionLT_standardQuotient_iff [LE I] (P : I → ModuleCa
       ∀ M : ModuleCat.{v} R, (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M →
         HasProjectiveDimensionLT M d := by
   rw [← ExactStructure.forall_hasProjectiveDimensionLT_iff_forall_of_hasFiniteFlag]
-  let Q : ObjectProperty (ModuleCat.{v} R) := fun X ↦ HasProjectiveDimensionLT X d
-  have : Q.IsClosedUnderIsomorphisms :=
-    ⟨fun e h ↦ @hasProjectiveDimensionLT_of_iso _ _ _ _ _ e d h⟩
-  change _ ↔ standardObjects P s ≤ Q
-  rw [standardObjects, ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
-  exact ⟨fun h i ↦ h i i.property, fun h i hi ↦ h ⟨i, hi⟩⟩
+  refine ⟨fun h X hX ↦ ?_, fun h i hi ↦ h _ (standardObjects_standardQuotient P hi)⟩
+  obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff P).mp hX
+  haveI := h i hi
+  exact hasProjectiveDimensionLT_of_iso e.symm d
 
 /-- The projective dimension bound of one for a standard quotient is equivalent
 to projectivity of its trace kernel when the presenting module is projective. -/
