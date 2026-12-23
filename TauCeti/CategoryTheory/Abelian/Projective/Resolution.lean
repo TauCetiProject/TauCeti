@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
 
@@ -28,6 +29,11 @@ A complex of projectives whose differentials factor through short exact sequence
 `0 ⟶ A (p + 1) ⟶ K.X p ⟶ A p ⟶ 0` is a projective resolution of `A 0`
 (`CategoryTheory.ProjectiveResolution.splice`), by the splicing lemmas of
 `TauCeti.Algebra.Homology.ChainComplex.Exact`.
+
+For a short exact sequence `0 ⟶ K ⟶ P ⟶ X ⟶ 0` with `P` projective, a projective resolution of `K`
+extends by `P` to a projective resolution of `X`
+(`CategoryTheory.ProjectiveResolution.ofShortExact`). This is dual to
+`CategoryTheory.InjectiveResolution.ofShortExact`.
 -/
 
 public section
@@ -99,6 +105,80 @@ lemma splice_π_f_zero : (splice ι ε w hS hd).π.f 0 = ε 0 :=
   ChainComplex.toSingle₀Equiv_symm_apply_f_zero (ε 0) _
 
 end Splice
+
+section ShortExact
+
+variable {C : Type*} [Category* C] [Abelian C] {S : ShortComplex C} (hS : S.ShortExact)
+  (R : ProjectiveResolution S.X₁)
+
+/-- The composite of the first differential of `R` with `R⁰ ⟶ K ⟶ P` is zero. -/
+private theorem d_one_zero_comp_π_f_zero_comp : R.complex.d 1 0 ≫ R.π.f 0 ≫ S.f = 0 := by
+  rw [← Category.assoc, R.complex_d_comp_π_f_zero]
+  exact Limits.zero_comp
+
+include hS in
+private theorem exactAt_augment (n : ℕ) : (ChainComplex.augment R.complex (R.π.f 0 ≫ S.f)
+    (d_one_zero_comp_π_f_zero_comp R)).ExactAt (n + 1) := by
+  cases n with
+  | zero =>
+    have : Mono S.f := hS.mono_f
+    rw [HomologicalComplex.exactAt_iff' _ 2 1 0 (by simp) (by simp)]
+    exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono
+      ({ τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := S.f } :
+        ShortComplex.mk (R.complex.d 1 0) (R.π.f 0) R.complex_d_comp_π_f_zero ⟶
+          ShortComplex.mk (R.complex.d 1 0) (R.π.f 0 ≫ S.f)
+            (d_one_zero_comp_π_f_zero_comp R))).1 R.exact₀
+  | succ n =>
+    rw [HomologicalComplex.exactAt_iff' _ (n + 3) (n + 2) (n + 1) (by simp) (by simp)]
+    exact R.exact_succ n
+
+variable [Projective S.X₂]
+
+/-- For a short exact sequence `0 ⟶ K ⟶ P ⟶ X ⟶ 0` with `P` projective, the projective resolution
+`⋯ ⟶ R¹ ⟶ R⁰ ⟶ P` of `X` obtained from a projective resolution `R` of `K`. -/
+-- The body is exposed so that the degree `0` object of the complex is `P` by definition, as the
+-- statements of the lemmas below require.
+@[expose]
+def ofShortExact : ProjectiveResolution S.X₃ :=
+  have w : (R.π.f 0 ≫ S.f) ≫ S.g = 0 := by
+    rw [Category.assoc, S.zero]
+    exact Limits.comp_zero
+  @ChainComplex.toProjectiveResolution _ _ _ _
+    (ChainComplex.augment R.complex (R.π.f 0 ≫ S.f) (by exact d_one_zero_comp_π_f_zero_comp R))
+    S.g w
+    (fun n ↦ by cases n <;> dsimp <;> infer_instance) hS.epi_g
+    ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono
+      ({ τ₁ := R.π.f 0, τ₂ := 𝟙 _, τ₃ := 𝟙 _ } :
+        ShortComplex.mk (R.π.f 0 ≫ S.f) S.g w ⟶ S)).2 hS.exact)
+    (by exact exactAt_augment hS R)
+
+/-- The complex of `R.ofShortExact hS` is that of `R`, augmented by `R⁰ ⟶ K ⟶ P`. -/
+@[simp]
+lemma ofShortExact_complex : (ofShortExact hS R).complex =
+    ChainComplex.augment R.complex (R.π.f 0 ≫ S.f)
+      ((Category.assoc _ _ _).symm.trans (by
+        rw [R.complex_d_comp_π_f_zero]
+        exact Limits.zero_comp)) :=
+  (rfl)
+
+/-- In degree `0`, the augmentation of `R.ofShortExact hS` is `S.g`. -/
+@[simp]
+lemma ofShortExact_π_f_zero : (ofShortExact hS R).π.f 0 = S.g :=
+  ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
+
+/-- The differential `R⁰ ⟶ P` of `R.ofShortExact hS` is the composite `R⁰ ⟶ K ⟶ P`. -/
+@[simp]
+lemma ofShortExact_complex_d_one_zero :
+    (ofShortExact hS R).complex.d 1 0 = R.π.f 0 ≫ S.f :=
+  (rfl)
+
+/-- In positive degrees, the differentials of `R.ofShortExact hS` are those of `R`. -/
+@[simp]
+lemma ofShortExact_complex_d_succ_succ (i j : ℕ) :
+    (ofShortExact hS R).complex.d (i + 1) (j + 1) = R.complex.d i j :=
+  ChainComplex.augment_d_succ_succ _ _ (d_one_zero_comp_π_f_zero_comp R) i j
+
+end ShortExact
 
 
 variable {C : Type*} [Category* C] [Abelian C] {X : C} (P Q : ProjectiveResolution X)

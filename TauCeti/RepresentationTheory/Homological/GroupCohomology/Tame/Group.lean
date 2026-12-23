@@ -33,8 +33,9 @@ This file proves that the kernel of the second differential is the module of one
 the kernel of the first one is the module of invariants. The dimensions of the cohomology of the
 complex have the alternating sum zero, for a finite-dimensional representation over a field: these
 are `ker d₀`, `ker d₁ / range d₀` and the cokernel of `d₁`. So the dimension of `H¹` is the sum of
-the dimensions of `H⁰` and of the cokernel of the second differential. The file does not identify
-this cokernel with `H²`.
+the dimensions of `H⁰` and of the cokernel of the second differential. The file
+`TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Resolution` identifies this cokernel
+with `H²`.
 
 ## Conventions
 
@@ -47,6 +48,7 @@ each universe. The generators are indexed by `Bool`: `e (.of true)` is `F` and `
 
 * `TauCeti.TameCohomology.d₀` and `TauCeti.TameCohomology.d₁`: the tame complex.
 * `TauCeti.TameCohomology.d₁_comp_d₀`: it is a complex.
+* `TauCeti.TameCohomology.map_d₁`: the second differential is natural.
 * `TauCeti.TameCohomology.finrank_ker_d₁`: the Euler characteristic of its cohomology is
   zero.
 * `TauCeti.TameCohomology.cocyclesEquiv`: one-cocycles are the kernel of `d₁`.
@@ -65,7 +67,7 @@ universe u w
 
 namespace TauCeti.TameCohomology
 
-open groupCohomology GraphOfGroups Module
+open _root_.groupCohomology GraphOfGroups Module
 
 section Complex
 
@@ -88,6 +90,15 @@ theorem d₀_apply (F τ : End k M) (m : M) : d₀ F τ m = (τ m - m, F m - m) 
 theorem d₁_apply (q : ℕ) (F τ : End k M) (x : M × M) :
     d₁ q F τ x = F x.1 - (∑ i ∈ Finset.range q, τ ^ i) x.1 + (x.2 - (τ ^ q) x.2) :=
   (rfl)
+
+/-- The second differential commutes with each linear map that commutes with `F` and `τ`. -/
+theorem map_d₁ {N : Type*} [AddCommGroup N] [Module k N] (q : ℕ) {F τ : End k M} {F' τ' : End k N}
+    (f : M →ₗ[k] N) (hF : f ∘ₗ F = F' ∘ₗ f) (hτ : f ∘ₗ τ = τ' ∘ₗ f) (x : M × M) :
+    f (d₁ q F τ x) = d₁ q F' τ' (f x.1, f x.2) := by
+  have hpow (i : ℕ) (m : M) : f ((τ ^ i) m) = (τ' ^ i) (f m) :=
+    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hτ.symm i) m).symm
+  have hF' (m : M) : f (F m) = F' (f m) := LinearMap.congr_fun hF m
+  simp [hpow, hF', LinearMap.sum_apply]
 
 /-- The composite of the two differentials is zero when `F` and `τ` satisfy the tame relation
 `F * τ = τ ^ q * F`. -/

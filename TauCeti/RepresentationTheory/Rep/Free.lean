@@ -25,11 +25,15 @@ representations then sends a basis vector to the vector whose coordinates are re
 representations (`Rep.asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map`). This is how a complex
 of free representations, such as the cellular chains of a regular cover, becomes a based complex
 over the group algebra.
+
+The free representation on every type is projective (`Rep.projective_free`). A morphism out of the
+left regular representation is determined by the image of `1`, and `Rep.leftRegularHom_comp`
+computes a composite with it.
 -/
 
 public section
 
-universe u v
+universe u v w
 
 namespace Rep
 
@@ -55,6 +59,24 @@ noncomputable def retractFree (A : Rep.{max u v} k G) [Projective A] :
 theorem retractFree_r (A : Rep.{max u v} k G) [Projective A] :
     (retractFree A).r = freeLift k G A id := by
   rw [retractFree]
+
+/-- The free representation on `α` is projective. Mathlib's `Rep.free_projective` has `α` in a
+universe that contains the universes of `k` and `G`. -/
+instance projective_free (α : Type w) : Projective (free k G α) where
+  factors {E X} f p _ := by
+    choose s hs using (epi_iff_surjective p).1 inferInstance
+    exact ⟨freeLift k G _ fun i ↦ s (f.hom (.single i (.single 1 1))),
+      free_ext k G _ _ _ fun i ↦ by simp [hs]⟩
+
+/-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
+with `1 ↦ f x`. -/
+theorem leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
+    leftRegularHom A x ≫ f = leftRegularHom B (f.hom x) := by
+  refine (leftRegularHomEquiv B).injective ?_
+  have h1 {C : Rep.{max u v} k G} (y : C) : (leftRegularHom C y).hom (.single 1 1) = y :=
+    (leftRegularHom_hom_single 1 y 1).trans (by rw [one_smul, map_one, one_apply_eq_self])
+  -- Both sides are values at `1`, by the definition of `leftRegularHomEquiv`.
+  exact (congrArg f.hom (h1 x)).trans (h1 (f.hom x)).symm
 
 section Basis
 
