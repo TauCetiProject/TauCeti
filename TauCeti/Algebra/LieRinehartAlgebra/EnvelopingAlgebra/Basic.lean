@@ -380,6 +380,11 @@ theorem universalEnvelopingAlgebraEquiv_mkAlgHom_ι (x : L) :
   rw [universalEnvelopingAlgebraEquiv_apply, UniversalEnvelopingAlgebra.lift_ι_apply']
 
 @[simp]
+theorem universalEnvelopingAlgebraEquiv_symm_ιAlg (r : R) :
+    (universalEnvelopingAlgebraEquiv R L).symm (ιAlg R R L r) = algebraMap R _ r :=
+  lift_ιAlg _ r
+
+@[simp]
 theorem universalEnvelopingAlgebraEquiv_symm_ιLie (x : L) :
     (universalEnvelopingAlgebraEquiv R L).symm (ιLie R R L x) = UniversalEnvelopingAlgebra.ι R x :=
   lift_ιLie _ x

@@ -66,6 +66,8 @@ structure Representation extends L →ₗ⁅R⁆ Module.End R M where
 
 namespace Representation
 
+attribute [simp] toLieHom_smul toLieHom_apply_smul
+
 variable {R A L M}
 
 /-- A representation is determined by its underlying map of Lie algebras. -/
@@ -87,8 +89,8 @@ def toAlgHom (ρ : Representation R A L M) : EnvelopingAlgebra R A L →ₐ[R] M
   lift
     { algHom := Algebra.lsmul R R M
       lieHom := ρ.toLieHom
-      algHom_mul_lieHom a x := by ext m; simp [ρ.toLieHom_smul]
-      lieHom_mul_algHom_sub x a := by ext m; simp [ρ.toLieHom_apply_smul] }
+      algHom_mul_lieHom a x := by ext m; simp
+      lieHom_mul_algHom_sub x a := by ext m; simp }
 
 @[simp]
 theorem toAlgHom_ιAlg (ρ : Representation R A L M) (a : A) :
