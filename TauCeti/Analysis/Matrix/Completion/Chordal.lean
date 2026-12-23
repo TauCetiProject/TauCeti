@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Combinatorics.SimpleGraph.Chordal.AddEdge
 import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
 import TauCeti.Logic.Function.Extend
 import TauCeti.Topology.MetricSpace.DiscreteEnergy.Basic
 
@@ -213,37 +214,41 @@ private theorem cycleWeight_lt_one {n : ℕ} (hn : 1 ≤ n) : cycleWeight n < 1 
   rw [cycleWeight, sub_lt_self_iff]
   positivity
 
-/-- The partial matrix on the cycle of length `n` with diagonal `1`, the weight `c` on the edges
-`{a, a + 1}` and `-c` on the edge `{0, n - 1}`, where `c = cycleWeight n`. -/
-private noncomputable def cycleData (n : ℕ) : Matrix (Fin n) (Fin n) 𝕜 := of fun a b ↦
-  if a = b then 1
-  else if (b : ℕ) = a + 1 ∨ (a : ℕ) = b + 1 then (cycleWeight n : 𝕜)
-  else if ((a : ℕ) = 0 ∧ (b : ℕ) + 1 = n) ∨ ((b : ℕ) = 0 ∧ (a : ℕ) + 1 = n) then
-    -(cycleWeight n : 𝕜)
-  else 0
+/-- The edge weights of the partial matrix on the cycle of length `n`: `c = cycleWeight n` on the
+edges `{a, a + 1}` of the path and `-c` on the closing edge `{0, n - 1}`. -/
+private noncomputable def cycleEdgeWeight (n : ℕ) (e : Sym2 (Fin n)) : ℝ :=
+  if e ∈ (pathGraph n).edgeSet then cycleWeight n else -cycleWeight n
+
+/-- The partial matrix on the cycle of length `n` with diagonal `1` and the weights
+`cycleEdgeWeight n` on the edges: the identity plus their weight matrix. -/
+private noncomputable def cycleData (n : ℕ) : Matrix (Fin n) (Fin n) 𝕜 :=
+  1 + ((cycleGraph n).weightMatrix (cycleEdgeWeight n)).map ((↑) : ℝ → 𝕜)
 
 private theorem cycleData_self (n : ℕ) (a : Fin n) : cycleData (𝕜 := 𝕜) n a a = 1 := by
   simp [cycleData]
 
+private theorem cycleData_of_ne {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
+    cycleData (𝕜 := 𝕜) n a b = ((cycleGraph n).weightMatrix (cycleEdgeWeight n) a b : 𝕜) := by
+  simp [cycleData, one_apply_ne hab]
+
 private theorem star_cycleData (n : ℕ) (a b : Fin n) :
     star (cycleData (𝕜 := 𝕜) n b a) = cycleData n a b := by
-  simp only [cycleData, of_apply, Fin.ext_iff]
-  split_ifs <;> first | omega | simp
+  rcases eq_or_ne a b with rfl | hab
+  · simp [cycleData_self]
+  rw [cycleData_of_ne hab, cycleData_of_ne hab.symm, (isSymm_weightMatrix _).apply,
+    RCLike.star_def, RCLike.conj_ofReal]
 
 private theorem norm_cycleData_le {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
     ‖cycleData (𝕜 := 𝕜) n a b‖ ≤ cycleWeight n := by
   have := cycleWeight_nonneg (n := n) (by have := Fin.val_ne_of_ne hab; omega)
-  simp only [cycleData, of_apply, hab, ite_false]
+  rw [cycleData_of_ne hab, RCLike.norm_ofReal, weightMatrix_apply, cycleEdgeWeight]
   split_ifs <;> simp [abs_of_nonneg this, this]
 
 private theorem cycleGraph_adj_of_cycleData_ne_zero {n : ℕ} {a b : Fin n}
     (hab : a ≠ b) (h : cycleData (𝕜 := 𝕜) n a b ≠ 0) : (cycleGraph n).Adj a b := by
-  rw [TauCeti.cycleGraph_adj_iff_val (by have := Fin.val_ne_of_ne hab; omega)]
-  simp only [cycleData, of_apply, hab, ite_false] at h
-  split_ifs at h with h₁ h₂
-  · exact h₁.elim Or.inl (Or.inr ∘ Or.inl)
-  · exact Or.inr (Or.inr h₂)
-  · exact absurd rfl h
+  by_contra hadj
+  rw [cycleData_of_ne hab, weightMatrix_apply_of_not_adj hadj] at h
+  simp at h
 
 /-- **The cycle data has no positive semidefinite completion.** If unit vectors `w₀, …, w_{n-1}`
 had the Gram entries `c` at consecutive indices and `-c` at `(0, n - 1)`, then
@@ -271,8 +276,9 @@ private theorem not_posSemidef_of_cycleData {n : ℕ} (hn : 4 ≤ n) {B : Matrix
     have hadj : (cycleGraph (m + 1)).Adj i.castSucc i.succ :=
       (TauCeti.cycleGraph_adj_iff_val (by omega)).2 (Or.inl (by simp))
     have h := hsub _ _ hadj
-    simp only [cycleData, of_apply, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ,
-      show (i : ℕ) ≠ i + 1 by omega, true_or, ite_true, ite_false] at h
+    have hp : (pathGraph (m + 1)).Adj i.castSucc i.succ := pathGraph_adj.2 (Or.inl (by simp))
+    simp only [cycleData_of_ne hadj.ne, weightMatrix_apply_of_adj hadj, cycleEdgeWeight,
+      mem_edgeSet, hp, ite_true] at h
     rw [dist_eq_norm]
     refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
     rw [h, RCLike.ofReal_re, cycleWeight]
@@ -283,14 +289,13 @@ private theorem not_posSemidef_of_cycleData {n : ℕ} (hn : 4 ≤ n) {B : Matrix
     have hadj : (cycleGraph (m + 1)).Adj 0 (Fin.last m) :=
       (TauCeti.cycleGraph_adj_iff_val (by omega)).2 (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
     have h := hsub _ _ hadj
-    simp only [cycleData, of_apply, Fin.ext_iff, Fin.val_zero, Fin.val_last] at h
-    split_ifs at h with h₁ h₂ h₃
-    · omega
-    · simp only [or_false] at h₂
+    have hp : ¬(pathGraph (m + 1)).Adj 0 (Fin.last m) := by
+      simp only [pathGraph_adj, Fin.val_zero, Fin.val_last]
       omega
-    · rw [h, map_neg, RCLike.ofReal_re]
-      ring
-    · simp at h₃
+    simp only [cycleData_of_ne hadj.ne, weightMatrix_apply_of_adj hadj, cycleEdgeWeight,
+      mem_edgeSet, hp, ite_false] at h
+    rw [h, RCLike.ofReal_neg, map_neg, RCLike.ofReal_re]
+    ring
   -- against the triangle inequality along the path `0, 1, …, n - 1`
   have htri := TauCeti.dist_le_sum_adjacent_dist w (Fin.last m)
   rw [Finset.sum_congr rfl fun i _ ↦ hstep i, Finset.sum_const, Finset.card_univ,
