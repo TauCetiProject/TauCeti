@@ -24,10 +24,12 @@ Complex conjugation transports harmonic measure and conjugates the barycenter fi
 
 * `Homeomorph.douadyEarle` is the pointwise extension into the open disc.
 * `Homeomorph.douadyEarle_eq_iff` characterizes its value by the barycenter equation.
-* `Homeomorph.douadyEarle_refl` and `Homeomorph.douadyEarle_smul` recover the identity and
-  disc automorphisms from their boundary actions.
 * `Homeomorph.douadyEarle_naturality` gives two-sided holomorphic naturality.
 * `Homeomorph.douadyEarle_naturality_star` gives naturality under complex conjugation.
+* `Complex.UnitDisc.circleBarycenterField_harmonicMeasure_self` gives the barycenter equation
+  for harmonic measure at its base point.
+* `Complex.UnitDisc.douadyEarle_refl` and `Complex.UnitDisc.douadyEarle_smul` recover the identity
+  and disc automorphisms from their boundary actions.
 
 ## References
 
@@ -57,7 +59,6 @@ the Apache License, Version 2.0. [Complete license][license] [Vendoring record][
 public section
 
 open Complex MeasureTheory TauCeti
-open scoped ComplexConjugate
 
 namespace Homeomorph
 
@@ -84,28 +85,6 @@ for the pushforward of harmonic measure. -/
 theorem douadyEarle_eq_iff (φ : Circle ≃ₜ Circle) (z w : UnitDisc) :
     φ.douadyEarle z = w ↔ (z.harmonicMeasure.map φ).circleBarycenterField (w : ℂ) = 0 :=
   (existsUnique_douadyEarle φ z).choose_eq_iff
-
-private theorem circleBarycenterField_harmonicMeasure_self (z : UnitDisc) :
-    z.harmonicMeasure.circleBarycenterField (z : ℂ) = 0 := by
-  let e := unitDiscAutEquivProd.symm (1, z)
-  have he : e • z = 0 := unitDiscAutEquivProd_symm_smul_snd (1, z)
-  apply (integral_unitDiscAut_smul_circle_eq_zero_iff e z.harmonicMeasure he).1
-  rw [← z.integral_harmonicMeasure_smul e (fun ζ : Circle ↦ (ζ : ℂ)), he]
-  simpa only [pow_one, UnitDisc.coe_zero] using (0 : UnitDisc).integral_harmonicMeasure_pow 1
-
-/-- The Douady–Earle extension of the identity is the identity on the open disc. -/
-@[simp] theorem douadyEarle_refl (z : UnitDisc) : (Homeomorph.refl Circle).douadyEarle z = z := by
-  rw [douadyEarle_eq_iff, Homeomorph.refl_apply, Measure.map_id]
-  exact circleBarycenterField_harmonicMeasure_self z
-
-/-- The Douady–Earle extension of a disc automorphism's boundary action recovers its interior
-action. -/
-@[simp] theorem douadyEarle_smul (g : unitDiscAut) (z : UnitDisc) :
-    (Homeomorph.smul g).douadyEarle z = g • z := by
-  have hsmul : ((Homeomorph.smul g : Circle ≃ₜ Circle) : Circle → Circle) = fun ζ ↦ g • ζ :=
-    funext (Homeomorph.smul_apply g)
-  rw [douadyEarle_eq_iff, hsmul, UnitDisc.map_smul_harmonicMeasure]
-  exact circleBarycenterField_harmonicMeasure_self (g • z)
 
 /-- Precomposing and postcomposing the circle homeomorphism by boundary actions of disc
 automorphisms acts on its interior Douady–Earle extension by the same compositions. -/
@@ -144,18 +123,34 @@ theorem douadyEarle_naturality_star (φ : Circle ≃ₜ Circle) (z : UnitDisc) :
   have hφ := φ.continuous.measurable
   have hc : Measurable (Inv.inv : Circle → Circle) := measurable_inv
   rw [douadyEarle_eq_iff, hcomp, ← Measure.map_map hc (hφ.comp hc), ← Measure.map_map hφ hc,
-    UnitDisc.map_inv_harmonicMeasure]
-  let μ := (star z).harmonicMeasure.map φ
-  let w := φ.douadyEarle (star z)
-  calc
-    _ = ∫ ζ : Circle, conj (((ζ : ℂ) - w) / (1 - conj (w : ℂ) * (ζ : ℂ))) ∂μ := by
-      rw [Measure.circleBarycenterField_def, measurableEmbedding_inv.integral_map]
-      simp only [μ, w, UnitDisc.coe_star, Circle.coe_inv_eq_conj, map_div₀,
-        map_sub, map_one, map_mul]
-    _ = conj (μ.circleBarycenterField (w : ℂ)) := by
-      rw [integral_conj, Measure.circleBarycenterField_def]
-    _ = 0 := by
-      rw [show μ.circleBarycenterField w = 0 from
-        circleBarycenterField_douadyEarle φ (star z), map_zero]
+    UnitDisc.map_inv_harmonicMeasure, UnitDisc.coe_star, Measure.circleBarycenterField_map_inv,
+    circleBarycenterField_douadyEarle, map_zero]
 
 end Homeomorph
+
+namespace Complex.UnitDisc
+
+/-- The conformal-barycenter field of harmonic measure vanishes at its base point. -/
+@[simp] theorem circleBarycenterField_harmonicMeasure_self (z : UnitDisc) :
+    z.harmonicMeasure.circleBarycenterField (z : ℂ) = 0 := by
+  let e := unitDiscAutEquivProd.symm (1, z)
+  have he : e • z = 0 := unitDiscAutEquivProd_symm_smul_snd (1, z)
+  apply (integral_unitDiscAut_smul_circle_eq_zero_iff e z.harmonicMeasure he).1
+  rw [← z.integral_harmonicMeasure_smul e (fun ζ : Circle ↦ (ζ : ℂ)), he]
+  simpa only [pow_one, UnitDisc.coe_zero] using (0 : UnitDisc).integral_harmonicMeasure_pow 1
+
+/-- The Douady–Earle extension of the identity is the identity on the open disc. -/
+@[simp] theorem douadyEarle_refl (z : UnitDisc) : (Homeomorph.refl Circle).douadyEarle z = z := by
+  rw [Homeomorph.douadyEarle_eq_iff, Homeomorph.refl_apply, Measure.map_id]
+  exact z.circleBarycenterField_harmonicMeasure_self
+
+/-- The Douady–Earle extension of a disc automorphism's boundary action recovers its interior
+action. -/
+@[simp] theorem douadyEarle_smul (z : UnitDisc) (g : unitDiscAut) :
+    (Homeomorph.smul g).douadyEarle z = g • z := by
+  have hsmul : ((Homeomorph.smul g : Circle ≃ₜ Circle) : Circle → Circle) = fun ζ ↦ g • ζ :=
+    funext (Homeomorph.smul_apply g)
+  rw [Homeomorph.douadyEarle_eq_iff, hsmul, map_smul_harmonicMeasure]
+  exact (g • z).circleBarycenterField_harmonicMeasure_self
+
+end Complex.UnitDisc

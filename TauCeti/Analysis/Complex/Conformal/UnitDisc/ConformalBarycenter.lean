@@ -20,6 +20,9 @@ point `w` in the open unit disc satisfying
 `∫ ζ : Circle, ((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ)) ∂μ = 0`.
 In particular, singular measures and measures without full support are allowed.
 
+Pushing the measure forward by circle inversion and conjugating `w` conjugates the field value
+for every complex parameter `w` (`MeasureTheory.Measure.circleBarycenterField_map_inv`).
+
 The integrand has norm at most one everywhere. Dominated convergence gives a continuous field,
 whose boundary value is `-w` for probability measures. Since the boundary values point inward,
 Brouwer's fixed-point theorem yields an interior zero via
@@ -75,6 +78,13 @@ theorem circleBarycenterField_def (μ : Measure Circle) (w : ℂ) :
     μ.circleBarycenterField w =
       ∫ ζ : Circle, ((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ)) ∂μ := by
   rfl
+
+/-- Circle inversion conjugates the conformal-barycenter field at conjugate parameters. -/
+theorem circleBarycenterField_map_inv (μ : Measure Circle) (w : ℂ) :
+    (μ.map Inv.inv).circleBarycenterField (conj w) = conj (μ.circleBarycenterField w) := by
+  rw [circleBarycenterField_def, circleBarycenterField_def, measurableEmbedding_inv.integral_map,
+    ← integral_conj]
+  simp only [Circle.coe_inv_eq_conj, map_div₀, map_sub, map_one, map_mul]
 
 end MeasureTheory.Measure
 
