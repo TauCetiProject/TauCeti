@@ -230,7 +230,7 @@ trajectory, since its contact at time `−1` is incoming. It is a left-continuou
 theorem negVelocities_headOn (he : ‖e‖ = 1) :
     ¬ IsTrajectory d 1 univ (fun t ↦ negVelocities (headOn e (-t))) ∧
       IsLeftContinuousTrajectory d 1 univ (fun t ↦ negVelocities (headOn e (-t))) := by
-  refine ⟨fun h ↦ ?_, (isTrajectory_headOn he).negVelocities_comp_neg⟩
+  refine ⟨fun h ↦ ?_, (isTrajectory_headOn he).isLeftContinuousTrajectory_negVelocities_comp_neg⟩
   have hpos := h.normalVelocity_pos (-1) (mem_univ _) 0 1 (by
     rw [neg_neg, contactPairs_negVelocities, contactPairs_headOn_one he]
     exact mem_singleton _)
