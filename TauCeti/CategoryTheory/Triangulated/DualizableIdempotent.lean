@@ -19,8 +19,9 @@ distinguished triangle with first morphism `i` and second morphism `u`, and supp
 triangulated and that `A ◁ u` is an isomorphism.
 
 Then `A ⊗ I = 0`. In a braided category, if `I ⊗ -` is also triangulated, then `I ◁ i` is an
-isomorphism. If moreover `A` has a dual, the triangle splits: there is a unique isomorphism
-`M ≅ I ⊞ A` that is compatible with `i` and `u`.
+isomorphism. If `A` has a dual in the braided category, the triangle splits, also without the
+condition on `I ⊗ -`: there is a unique isomorphism `M ≅ I ⊞ A` that is compatible with `i` and
+`u`.
 
 The main case is `M = 𝟙_ C`. Then `u` is an idempotent morphism, so that `A ≅ A ⊗ A`, and `A` and
 `I` are complementary direct factors of the unit. The projection `𝟙_ C ⟶ I` is again idempotent, as
