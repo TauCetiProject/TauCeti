@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
-import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.LinearAlgebra.Matrix.RowCol
@@ -357,16 +356,15 @@ theorem exists_eq_fromBlocksHom_mul_boost_mul {v : EuclideanSpace 𝕜 q} (hv : 
   set w := ballMap (g : GL (Fin 1 ⊕ q) 𝕜) 0 with hw
   have hw1 : ‖w‖ < 1 := (norm_ballMap_lt_one_iff g.property
     (ballMapDenom_ne_zero g.property (by simp))).2 (by simp)
-  obtain ⟨L, hL⟩ := exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜
-    (v := (‖w‖ : 𝕜) • v) (w := w) (by simp [norm_smul, hv])
-  obtain ⟨g₁, hg₁⟩ := exists_ballMap_eq_linearIsometryEquiv L
-  obtain ⟨k₁, rfl⟩ := ballMap_zero_eq_zero_iff.1 ((congrFun hg₁ 0).trans (map_zero L))
+  obtain ⟨g₁, hg₀, hg₁⟩ := exists_ballMap_eq_of_norm_eq (b := (‖w‖ : 𝕜) • v) (b' := w)
+    (by simp [norm_smul, hv])
+  obtain ⟨k₁, rfl⟩ := ballMap_zero_eq_zero_iff.1 hg₀
   have htanh : Real.tanh (Real.artanh ‖w‖) = ‖w‖ :=
     Real.tanh_artanh ⟨by linarith [norm_nonneg w], hw1⟩
   set b := fromBlocksHom (Fin 1) q 𝕜 k₁ * boost ((Real.sinh (Real.artanh ‖w‖) : 𝕜) • v) with hb
   have hb0 : ballMap (b : GL (Fin 1 ⊕ q) 𝕜) 0 = w := by
     rw [hb, Subgroup.coe_mul, ballMap_mul_of_mem (boost _).property (by simp),
-      ballMap_boost_sinh_smul_zero hv, htanh, hg₁, hL]
+      ballMap_boost_sinh_smul_zero hv, htanh, hg₁]
   obtain ⟨k₂, hk₂⟩ := (ballMap_zero_eq_zero_iff (g := b⁻¹ * g)).1 (by
     rw [Subgroup.coe_mul, ballMap_mul_of_mem g.property (by simp), ← hw, ← hb0, Subgroup.coe_inv,
       ballMap_inv_ballMap_of_mem b.property (by simp)])
