@@ -223,10 +223,8 @@ theorem algebraMap_mem_completedIdeal_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ I
     algebraMap R (integralAdeles R K) r ∈ completedIdeal K N ↔ r ∈ N := by
   rcases eq_or_ne N ⊥ with rfl | hN
   · have hR := hN.resolve_left (not_not_intro rfl)
-    rw [completedIdeal_bot, Ideal.mem_bot, Ideal.mem_bot, Subtype.ext_iff,
-      Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K, ZeroMemClass.coe_zero,
-      map_eq_zero_iff _ (algebraMap_injective K hR),
-      map_eq_zero_iff _ (IsFractionRing.injective R K)]
+    simp [Subtype.ext_iff, IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K],
+      map_eq_zero_iff _ (algebraMap_injective K hR)]
   rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, Subalgebra.coe_algebraMap,
     algebraMap_mem_finiteAdelicIdeal_mk0_iff hN]
 

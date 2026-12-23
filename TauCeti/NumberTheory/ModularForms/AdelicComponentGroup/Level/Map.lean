@@ -234,7 +234,9 @@ to the equality `k⁻¹(h⁻¹Uh)k = (hk)⁻¹U(hk)`. -/
 theorem levelMap_translate_translate (h k : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
     (x : LevelSpace U) :
     levelMap (U := U.map (MulAut.conj (h * k)⁻¹ : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* _))
-        (by rw [Subgroup.map_map, _root_.mul_inv_rev, map_mul]; exact le_rfl)
+        (by
+          rw [Subgroup.map_map]
+          exact (congrArg (U.map ·) (MonoidHom.ext fun _ ↦ by simp [mul_assoc])).ge)
         (translate _ k (translate U h x)) =
       translate U (h * k) x := by
   induction x using Quotient.inductionOn with | _ x
