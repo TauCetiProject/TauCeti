@@ -123,7 +123,8 @@ theorem kantorovichRadius_lt_kantorovichOuterRadius (hL : 0 < L) (h : 2 * b * L 
   exact div_lt_div_of_pos_right ((sub_lt_self _ hs).trans (lt_add_of_pos_right _ hs)) hL
 
 /-- The Kantorovich radius in rationalized form, `r = 2 b / (1 + √(1 - 2 b L))`, valid
-whenever `L ≠ 0` and `2 b L ≤ 1`. Unlike the defining formula it has a limit as `L → 0`. -/
+whenever `L ≠ 0` and `2 b L ≤ 1`. Unlike the defining formula, it is defined and continuous at
+`L = 0`, where it equals `b`. -/
 theorem kantorovichRadius_eq_two_mul_div (hL : L ≠ 0) (h : 2 * b * L ≤ 1) :
     kantorovichRadius L b = 2 * b / (1 + √(1 - 2 * b * L)) := by
   rw [kantorovichRadius_def, div_eq_div_iff hL (by positivity)]
