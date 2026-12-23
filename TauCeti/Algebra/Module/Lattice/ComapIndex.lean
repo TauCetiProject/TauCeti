@@ -23,14 +23,11 @@ for a lattice `L` in a differential module over the field of Laurent series.
 
 ## Main statements
 
-* `Submodule.length_quotient_comap_comap_eq_iff`: `f⁻¹(B) ⧸ f⁻¹(A)` has the length of `B ⧸ A`
-  exactly when `B ≤ A + f(M)`.
-* `Submodule.Commensurable.comap_self`: if `f⁻¹(A)` is commensurable with `A`, the same holds for
-  every submodule commensurable with `A`.
 * `Submodule.lengthIndex_comap_self_le_of_le`: `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)` for `A ≤ B`.
 * `Submodule.lengthIndex_comap_self_eq_iff_of_le`: equality holds exactly when `B ≤ A + f(M)`.
-* `Submodule.lengthIndex_comap_self_eq_of_le_range`: the index is constant on commensurable
-  submodules of the range.
+* `Submodule.lengthIndex_comap_self_le_of_le_range`: if `A` and `B` are commensurable and
+  `A ≤ f(M)`, then `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)`.
+* `Submodule.lengthIndex_comap_self_eq_iff_of_le_range`: equality holds exactly when `B ≤ f(M)`.
 -/
 
 public section
@@ -39,42 +36,7 @@ open Module TauCeti
 
 namespace Submodule
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-/-- For `A ≤ B` with `B ⧸ A` of finite length, `f⁻¹(B) ⧸ f⁻¹(A)`, which embeds in `B ⧸ A`, has the
-same length exactly when `B ≤ A + f(N)`. -/
-theorem length_quotient_comap_comap_eq_iff (f : N →ₗ[R] M) {A B : Submodule R M} (hAB : A ≤ B)
-    (h : A.Commensurable B) :
-    length R (B.comap f ⧸ (A.comap f).comap (B.comap f).subtype) =
-      length R (B ⧸ A.comap B.subtype) ↔ B ≤ A ⊔ LinearMap.range f := by
-  let φ : B.comap f →ₗ[R] B ⧸ A.comap B.subtype := (A.comap B.subtype).mkQ ∘ₗ f.submoduleComap B
-  have hker : LinearMap.ker φ = (A.comap f).comap (B.comap f).subtype := by
-    ext x
-    simp [φ]
-  have hB : length R (B ⧸ A.comap B.subtype) ≠ ⊤ := (commensurable_iff_length_ne_top.1 h).2
-  rw [← hker, φ.quotKerEquivRange.length_eq, ← length_top (R := R) (M := B ⧸ A.comap B.subtype)]
-  trans LinearMap.range φ = ⊤
-  · exact ⟨eq_of_le_of_length_eq le_top (ne_top_of_le_ne_top hB
-      (length_le_of_injective _ (subtype_injective _))), fun h ↦ by rw [h]⟩
-  rw [LinearMap.range_eq_top]
-  constructor
-  · intro hφ b hb
-    obtain ⟨x, hx⟩ := hφ (Submodule.Quotient.mk ⟨b, hb⟩)
-    have hx' : f x - b ∈ A := by simpa [φ, Submodule.Quotient.eq] using hx
-    exact mem_sup.2 ⟨-(f x - b), A.neg_mem hx', f x, ⟨x, rfl⟩, by abel⟩
-  · intro hle y
-    obtain ⟨⟨b, hb⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    obtain ⟨a, ha, _, ⟨x, rfl⟩, rfl⟩ := mem_sup.1 (hle hb)
-    refine ⟨⟨x, by simpa using B.sub_mem hb (hAB ha)⟩, ?_⟩
-    simpa [φ, Submodule.Quotient.eq] using ha
-
-variable {f : M →ₗ[R] M} {A B : Submodule R M}
-
-/-- If `f⁻¹(A)` is commensurable with `A`, then `f⁻¹(B)` is commensurable with `B` for every `B`
-commensurable with `A`. -/
-theorem Commensurable.comap_self (hA : (A.comap f).Commensurable A) (h : A.Commensurable B) :
-    (B.comap f).Commensurable B :=
-  ((h.comap f).symm.trans hA).trans h
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {f : M →ₗ[R] M} {A B : Submodule R M}
 
 /-- Enlarging `A` to a commensurable `B` changes the index `idx(f⁻¹(A), A)` by the difference of
 the lengths of `f⁻¹(B) ⧸ f⁻¹(A)` and `B ⧸ A`. -/
@@ -103,21 +65,36 @@ theorem lengthIndex_comap_self_eq_iff_of_le (hA : (A.comap f).Commensurable A) (
     lengthIndex (B.comap f) B = lengthIndex (A.comap f) A ↔ B ≤ A ⊔ LinearMap.range f := by
   have hB := (commensurable_iff_length_ne_top.1 h).2
   rw [lengthIndex_comap_self_eq_add_sub hA hAB h, add_eq_left, sub_eq_zero, Nat.cast_inj,
-    ← length_quotient_comap_comap_eq_iff f hAB h, ← ENat.natCast_inj,
+    ← length_quotient_comap_comap_eq_iff f hAB hB, ← ENat.natCast_inj,
     ENat.natCast_toNat (ne_top_of_le_ne_top hB (length_quotient_comap_comap_le f A B)),
     ENat.natCast_toNat hB]
 
-/-- The index `idx(f⁻¹(A), A)` takes the same value on any two commensurable submodules of the
-range of `f`. -/
-theorem lengthIndex_comap_self_eq_of_le_range (hA : (A.comap f).Commensurable A)
-    (h : A.Commensurable B) (hAf : A ≤ LinearMap.range f) (hBf : B ≤ LinearMap.range f) :
-    lengthIndex (B.comap f) B = lengthIndex (A.comap f) A := by
-  have hDA := (Commensurable.refl A).inf_left h.symm
-  have hDB := h.inf_left (.refl B)
-  have hD := hA.comap_self hDA.symm
-  rw [(lengthIndex_comap_self_eq_iff_of_le hD inf_le_right hDB).2
-      (hBf.trans le_sup_right),
-    (lengthIndex_comap_self_eq_iff_of_le hD inf_le_left hDA).2 (hAf.trans le_sup_right)]
+/-- The index of `A ≤ f(M)` does not change on passing to `A ⊓ B`, for `B` commensurable with
+`A`. -/
+private theorem lengthIndex_comap_self_inf_eq (hA : (A.comap f).Commensurable A)
+    (h : A.Commensurable B) (hAf : A ≤ LinearMap.range f) :
+    lengthIndex ((A ⊓ B).comap f) (A ⊓ B) = lengthIndex (A.comap f) A := by
+  have hD := (Commensurable.refl A).inf_left h.symm
+  exact ((lengthIndex_comap_self_eq_iff_of_le (hA.comap_self hD.symm) inf_le_left hD).2
+    (hAf.trans le_sup_right)).symm
+
+/-- **The index is largest on submodules of the range.** If `A` and `B` are commensurable and
+`A ≤ f(M)`, then `idx(f⁻¹(B), B) ≤ idx(f⁻¹(A), A)`. -/
+theorem lengthIndex_comap_self_le_of_le_range (hA : (A.comap f).Commensurable A)
+    (h : A.Commensurable B) (hAf : A ≤ LinearMap.range f) :
+    lengthIndex (B.comap f) B ≤ lengthIndex (A.comap f) A := by
+  rw [← lengthIndex_comap_self_inf_eq hA h hAf]
+  exact lengthIndex_comap_self_le_of_le (hA.comap_self ((Commensurable.refl A).inf_right h))
+    inf_le_right (h.inf_left (.refl B))
+
+/-- If `A` and `B` are commensurable and `A ≤ f(M)`, then the indices `idx(f⁻¹(B), B)` and
+`idx(f⁻¹(A), A)` agree exactly when `B ≤ f(M)`. -/
+theorem lengthIndex_comap_self_eq_iff_of_le_range (hA : (A.comap f).Commensurable A)
+    (h : A.Commensurable B) (hAf : A ≤ LinearMap.range f) :
+    lengthIndex (B.comap f) B = lengthIndex (A.comap f) A ↔ B ≤ LinearMap.range f := by
+  rw [← lengthIndex_comap_self_inf_eq hA h hAf, lengthIndex_comap_self_eq_iff_of_le
+    (hA.comap_self ((Commensurable.refl A).inf_right h)) inf_le_right (h.inf_left (.refl B)),
+    sup_eq_right.2 (inf_le_left.trans hAf)]
 
 /-- If the kernel of `f` has finite length and `f` maps `A` onto a submodule containing `B`, then
 `idx(f⁻¹(B), B)` is at most `length (ker f) + idx(A, B)`. -/

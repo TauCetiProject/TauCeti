@@ -176,16 +176,6 @@ variable {S O M : Type*} [CommRing S] [CommRing O] [IsLocalRing S] [IsLocalRing 
   [IsLocalHom (algebraMap S O)] [AddCommGroup M] [Module S M] [Module O M] [IsScalarTower S O M]
 
 variable (S) in
-/-- Restricting scalars along a local homomorphism `S → O` multiplies the length of
-`A ⧸ (A ⊓ B)` by the residue degree. -/
-theorem length_quotient_comap_subtype_restrictScalars (A B : Submodule O M) :
-    length S (A.restrictScalars S ⧸ (B.restrictScalars S).comap (A.restrictScalars S).subtype) =
-      length O (A ⧸ B.comap A.subtype) *
-        length (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField O) := by
-  rw [← IsLocalRing.length_restrictScalars S O]
-  exact (Quotient.restrictScalarsEquiv S (B.comap A.subtype)).length_eq
-
-variable (S) in
 /-- Restricting scalars along a local homomorphism `S → O` multiplies the index of two submodules
 by the residue degree. -/
 theorem lengthIndex_restrictScalars (A B : Submodule O M) :
@@ -195,17 +185,6 @@ theorem lengthIndex_restrictScalars (A B : Submodule O M) :
     toNat_length_eq_finrank]
   push_cast
   ring
-
-variable (S) in
-/-- Commensurable `O`-submodules remain commensurable over `S`, when `S → O` is a local
-homomorphism with finite residue extension. -/
-theorem Commensurable.restrictScalars
-    [Module.Finite (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField O)]
-    {A B : Submodule O M} (h : A.Commensurable B) :
-    (A.restrictScalars S).Commensurable (B.restrictScalars S) := by
-  rw [commensurable_iff_length_ne_top] at *
-  simp only [length_quotient_comap_subtype_restrictScalars]
-  exact ⟨WithTop.mul_ne_top h.1 length_ne_top, WithTop.mul_ne_top h.2 length_ne_top⟩
 
 end RestrictScalars
 

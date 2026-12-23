@@ -31,6 +31,10 @@ place of cardinality.
 * `Submodule.Commensurable.of_le_of_le`: a submodule between two commensurable ones is
   commensurable with them.
 * `Submodule.Commensurable.comap`: preimages of commensurable submodules are commensurable.
+* `Submodule.Commensurable.comap_self`: if `f⁻¹(A)` is commensurable with `A`, the same holds for
+  every submodule commensurable with `A`.
+* `Submodule.Commensurable.restrictScalars`: commensurability is preserved by restriction of scalars
+  along a local homomorphism with finite residue extension.
 -/
 
 public section
@@ -135,5 +139,29 @@ theorem Commensurable.comap (h : A.Commensurable B) (f : N →ₗ[R] M) :
   rw [commensurable_iff_length_ne_top] at *
   exact ⟨ne_top_of_le_ne_top h.1 (length_quotient_comap_comap_le f B A),
     ne_top_of_le_ne_top h.2 (length_quotient_comap_comap_le f A B)⟩
+
+/-- If `f⁻¹(A)` is commensurable with `A`, then `f⁻¹(B)` is commensurable with `B` for every `B`
+commensurable with `A`. -/
+theorem Commensurable.comap_self {f : M →ₗ[R] M} (hA : (A.comap f).Commensurable A)
+    (h : A.Commensurable B) : (B.comap f).Commensurable B :=
+  ((h.comap f).symm.trans hA).trans h
+
+section RestrictScalars
+
+variable (S : Type*) {O M : Type*} [CommRing S] [CommRing O] [IsLocalRing S] [IsLocalRing O]
+  [Algebra S O] [IsLocalHom (algebraMap S O)] [AddCommGroup M] [Module S M] [Module O M]
+  [IsScalarTower S O M]
+
+/-- Commensurable `O`-submodules remain commensurable over `S`, when `S → O` is a local
+homomorphism with finite residue extension. -/
+theorem Commensurable.restrictScalars
+    [Module.Finite (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField O)]
+    {A B : Submodule O M} (h : A.Commensurable B) :
+    (A.restrictScalars S).Commensurable (B.restrictScalars S) := by
+  rw [commensurable_iff_length_ne_top] at *
+  simp only [length_quotient_comap_subtype_restrictScalars]
+  exact ⟨WithTop.mul_ne_top h.1 length_ne_top, WithTop.mul_ne_top h.2 length_ne_top⟩
+
+end RestrictScalars
 
 end Submodule

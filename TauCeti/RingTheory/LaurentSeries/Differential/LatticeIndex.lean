@@ -268,12 +268,8 @@ theorem lengthIndex_comap_le :
     lengthIndex (L.comap D) L ≤ finrank k (LinearMap.ker D) - finrank k⸨X⸩ V := by
   have : Module.Finite k⸨X⸩ V := .of_isFullLattice M
   obtain ⟨N, _, hNr, hN, hle⟩ := exists_lattice_le_range hD
-  have hNL := (IsFullLattice.commensurable_restrictScalars N M).trans hL.symm
-  have hinf := hNL.inf_left (.refl L)
-  have hNinf := (Commensurable.refl _).inf_right hNL
-  refine le_trans ?_ hle
-  rw [← lengthIndex_comap_self_eq_of_le_range hN hNinf hNr (inf_le_left.trans hNr)]
-  exact lengthIndex_comap_self_le_of_le (hN.comap_self hNinf) inf_le_right hinf
+  exact (lengthIndex_comap_self_le_of_le_range hN
+    ((IsFullLattice.commensurable_restrictScalars N M).trans hL.symm) hNr).trans hle
 
 /-- The relative dimension of `∇⁻¹(L)` and `L` is at most `0`. -/
 theorem lengthIndex_comap_nonpos : lengthIndex (L.comap D) L ≤ 0 := by
@@ -294,19 +290,16 @@ theorem lengthIndex_comap_eq_zero_iff :
   · intro h
     have h₀ := hD.lengthIndex_comap_le M hL
     refine ⟨by lia, ?_⟩
-    obtain ⟨N, _, hNr, -, -⟩ := exists_lattice_le_range hD
+    obtain ⟨N, _, hNr, hN, -⟩ := exists_lattice_le_range hD
     have hNL := (IsFullLattice.commensurable_restrictScalars N M).trans hL.symm
-    have hinf := hNL.inf_left (.refl L)
-    have hinf' := (hD.commensurable_comap M hL).comap_self hinf.symm
-    have h₁ := lengthIndex_comap_self_le_of_le hinf' inf_le_right hinf
-    have h₂ := hD.lengthIndex_comap_nonpos M (hinf.trans hL)
-    exact ((lengthIndex_comap_self_eq_iff_of_le hinf' inf_le_right hinf).1 (by lia)).trans
-      (sup_le (inf_le_left.trans hNr) le_rfl)
+    have h₁ := lengthIndex_comap_self_le_of_le_range hN hNL hNr
+    have h₂ := hD.lengthIndex_comap_nonpos N (.refl _)
+    exact (lengthIndex_comap_self_eq_iff_of_le_range hN hNL hNr).1 (by lia)
   · rintro ⟨h, hLr⟩
     obtain ⟨N, _, hNr, hN⟩ := exists_lattice_le_comap_le_range hD h
     refine (hD.lengthIndex_comap_nonpos M hL).antisymm ?_
-    rw [lengthIndex_comap_self_eq_of_le_range (hD.commensurable_comap N (.refl _))
-      ((IsFullLattice.commensurable_restrictScalars N M).trans hL.symm) hNr hLr]
+    rw [(lengthIndex_comap_self_eq_iff_of_le_range (hD.commensurable_comap N (.refl _))
+      ((IsFullLattice.commensurable_restrictScalars N M).trans hL.symm) hNr).2 hLr]
     exact lengthIndex_nonneg hN
 
 /-- A connection which stabilizes a lattice `L` is trivial: its horizontal vectors span a
