@@ -29,10 +29,10 @@ finite index type. Larger multipliers are admissible as well (`TauCeti.MomentBou
 
 A nonzero normed space contains an isometric copy of the scalar field, so its admissible
 multipliers are admissible for scalar-valued sums, in which the fixed vectors are replaced by
-scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). In particular an
-admissible multiplier bounds the moment ratio `‖z‖_q / ‖z‖_p` of a single coefficient `z` with
-law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`). For inner-product spaces the converse holds as
-well, see `TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
+scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). For inner-product
+spaces the converse holds as well, see `TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
+In particular an admissible multiplier bounds the moment ratio `‖z‖_q / ‖z‖_p` of a single
+coefficient `z` with law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`).
 
 ## References
 
