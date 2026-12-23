@@ -289,19 +289,25 @@ theorem trace_restrict_ne_zero_of_le_maxGenEigenspace [CharZero K] {p : Submodul
     trace K p (b.restrict h_stable) ≠ 0 := by
   simp [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace hp_le h_stable, hc, hp_ne]
 
+end Module.End
+
+namespace Module.End
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
 /-- Let the operators `f i` and `g` preserve a subspace `p`, and let `g` preserve the part of the
 common generalized `θ`-eigenspace of the `f i` lying in `p`. The trace of `g` on that part equals
 the trace of the restriction `g|p` on the common generalized `θ`-eigenspace of the restrictions
 `f i|p`, which is the same subspace seen inside `p`. -/
-theorem trace_restrict_inf_iInf_maxGenEigenspace {ι : Type*} {p : Submodule K V} {f : ι → End K V}
-    {g : End K V} (hf : ∀ i, ∀ x ∈ p, f i x ∈ p) (hg : ∀ x ∈ p, g x ∈ p) (θ : ι → K)
+theorem trace_restrict_inf_iInf_maxGenEigenspace {ι : Type*} {p : Submodule R M} {f : ι → End R M}
+    {g : End R M} (hf : ∀ i, ∀ x ∈ p, f i x ∈ p) (hg : ∀ x ∈ p, g x ∈ p) (θ : ι → R)
     (h_stable : ∀ x ∈ p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i),
       g x ∈ p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i))
     (h_stable' : ∀ x ∈ ⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i),
       g.restrict hg x ∈ ⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i)) :
-    trace K ↥(⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i))
+    trace R ↥(⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i))
         ((g.restrict hg).restrict h_stable') =
-      trace K ↥(p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i)) (g.restrict h_stable) := by
+      trace R ↥(p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i)) (g.restrict h_stable) := by
   have hU : (p ⊓ ⨅ i, (f i).maxGenEigenspace (θ i)).comap p.subtype =
       ⨅ i, maxGenEigenspace ((f i).restrict (hf i)) (θ i) := by
     rw [Submodule.inf_iInf_maxGenEigenspace_of_forall_mapsTo f p hf,
