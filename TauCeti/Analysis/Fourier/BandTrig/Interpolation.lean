@@ -162,11 +162,8 @@ theorem trigInterp_one (u : ℝ → ℂ) (x : ℝ) :
     ext k
     simp only [mem_band, mem_insert, mem_singleton]
     omega
-  simp only [trigInterp_def, bandTrigPoly_def, hband, trigInterpCoeff_def, mul_one, Nat.cast_ofNat,
-    Nat.cast_one, div_one, sum_range_succ, range_one, sum_singleton, Nat.cast_zero, mul_zero,
-    zero_mul, neg_zero, exp_zero, mem_singleton, neg_eq_zero, one_ne_zero, not_false_eq_true,
-    sum_insert, Int.cast_neg, Int.cast_one, neg_mul, one_mul, neg_neg, exp_pi_mul_I, mul_neg,
-    Int.cast_zero]
+  simp [trigInterp_def, bandTrigPoly_def, hband, trigInterpCoeff_def, sum_range_succ,
+    exp_pi_mul_I]
   ring
 
 /-- **Interpolation.** The interpolant agrees with `u` at each of the `2N` nodes. -/

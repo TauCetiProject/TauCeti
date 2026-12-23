@@ -56,10 +56,10 @@ circle, as a normalized sum of samples against the negative Fourier mode. -/
 theorem trigInterpCoeff_eq_sum_trigNode (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
     trigInterpCoeff N (fun t : ℝ ↦ u t) k = (2 * N : ℂ)⁻¹ *
       ∑ j ∈ range (2 * N), u (trigNode N j) * AddCircle.fourier (-k) (trigNode N j) := by
-  simp only [trigInterpCoeff_def, trigNode_def, AddCircle.fourier_coe_two_pi,
-    Nat.cast_mul, Nat.cast_ofNat, Int.cast_neg, neg_mul]
+  simp only [trigInterpCoeff_def, trigNode_def, AddCircle.fourier_coe_two_pi]
   push_cast
-  rfl
+  refine congrArg _ (sum_congr rfl fun j _ ↦ ?_)
+  ring_nf
 
 /-- The discrete coefficients are periodic in the frequency with period `2N`. -/
 @[simp]
@@ -109,18 +109,18 @@ theorem fourierCoeff_trigInterpolant (N : ℕ) (u : AddCircle (2 * π) → ℂ) 
   rw [trigInterpolant_eq_sum_fourier_smul, fourierCoeff_sum_fourier_smul]
   simp only [Set.indicator_apply, mem_coe, mem_Icc, abs_le]
 
-/-- The trigonometric interpolant agrees with the input at every node `j < 2N`. -/
-@[simp]
-theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j : ℕ}
+/-- `TauCeti.trigInterpolant_trigNode` at the nodes `j < 2N` of one period. -/
+private theorem trigInterpolant_trigNode_of_lt {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j : ℕ}
     (hj : j < 2 * N) : trigInterpolant N u (trigNode N j) = u (trigNode N j) := by
   have : NeZero N := ⟨by omega⟩
   let summand (k : ℤ) := trigInterpCoeff N (fun t : ℝ ↦ u t) k * AddCircle.fourier k (trigNode N j)
   have hend : summand (-(N : ℤ)) = summand N := by
+    -- the coefficients at `-N` and `N = -N + 2N` agree by periodicity
     have hc : trigInterpCoeff N (fun t : ℝ ↦ u t) (-(N : ℤ)) =
         trigInterpCoeff N (fun t : ℝ ↦ u t) N := by
-      simp only [trigInterpCoeff_eq_sampleDFT, sampleDFT_def, Int.cast_neg, Int.cast_natCast,
-        (ZMod.neg_eq_self_iff (N : ZMod (2 * N))).2
-          (.inr (by rw [ZMod.val_natCast_of_lt (by omega)]))]
+      rw [← trigInterpCoeff_add_mul_two_mul N u (-(N : ℤ)) 1]
+      congr 1
+      ring
     simp only [summand, hc, trigNode_def, AddCircle.fourier_coe_two_pi]
     congr 1
     apply Complex.exp_eq_exp_iff_exists_int.mpr
@@ -142,6 +142,29 @@ theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j :
       simp only [trigInterp_def, bandTrigPoly_def, summand, trigNode_def,
         AddCircle.fourier_coe_two_pi]
     _ = u (trigNode N j) := trigInterp_apply_node (fun t : ℝ ↦ u t) hj
+
+/-- Shifting the index by `2N` gives the same node. -/
+private theorem trigNode_add_two_mul (N j : ℕ) : trigNode N (j + 2 * N) = trigNode N j := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  rw [trigNode_def, trigNode_def, ← AddCircle.coe_add_period (2 * π) (π * j / N)]
+  congr 1
+  push_cast
+  field_simp
+
+/-- For a positive grid size, the trigonometric interpolant agrees with the input at every node
+`πj/N`, `j : ℕ`. -/
+@[simp]
+theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) (hN : N ≠ 0) {j : ℕ} :
+    trigInterpolant N u (trigNode N j) = u (trigNode N j) := by
+  -- the node `j` is the node `j % 2N` of the first period
+  have hnode (q r : ℕ) : trigNode N (r + 2 * N * q) = trigNode N r := by
+    induction q with
+    | zero => simp
+    | succ q ih => rw [mul_add_one, ← add_assoc, trigNode_add_two_mul, ih]
+  have h := trigInterpolant_trigNode_of_lt u (Nat.mod_lt j (by omega : 0 < 2 * N))
+  rwa [← hnode (j / (2 * N)), Nat.mod_add_div] at h
 
 local instance instFactTwoPiPosTrigInterpolation : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
