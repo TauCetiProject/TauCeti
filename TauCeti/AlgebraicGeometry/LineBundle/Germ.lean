@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
@@ -15,8 +16,9 @@ public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 
 A section of a line bundle on an integral scheme is determined by its restriction to any
 nonempty open subset, and even by its germ at any point of its domain. In particular, the
-map to the generic stalk is injective. A rational section is regular on an open subset exactly
-when it comes from the stalk at every point of that subset
+map to the generic stalk is injective, so a subsheaf of a line bundle with zero generic stalk is
+zero (`isZero_of_mono_of_subsingleton_stalk_genericPoint`). A rational section is regular on an
+open subset exactly when it comes from the stalk at every point of that subset
 (`mem_range_genericPoint_germ_iff`). These are the uniqueness and gluing inputs for realizing a
 line bundle as a subsheaf of rational sections in the divisor--line-bundle correspondence.
 
@@ -103,6 +105,21 @@ theorem germ_injective_of_isIntegral (L : InvertibleSheaf X) {U : X.Opens} (x : 
   obtain ⟨V, hxV, i, j, h⟩ := L.obj.presheaf.germ_eq x hx hx a b hab
   let : Nonempty V := ⟨⟨x, hxV⟩⟩
   exact L.map_injective_of_isIntegral i (by simpa only [Subsingleton.elim j i] using h)
+
+/-- **Line bundles on an integral scheme are torsion-free**: an `𝒪_X`-module mapping
+monomorphically to a line bundle is zero when its stalk at the generic point is zero. -/
+theorem isZero_of_mono_of_subsingleton_stalk_genericPoint (L : InvertibleSheaf X) {M : X.Modules}
+    (f : M ⟶ L.obj) [Mono f] [Subsingleton (M.presheaf.stalk (genericPoint X))] :
+    Limits.IsZero M := by
+  refine M.isZero_iff_forall_subsingleton_stalk.2 fun y ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_
+  obtain ⟨U, hyU, s, rfl⟩ := M.presheaf.exists_germ_eq m
+  have : Nonempty U := ⟨⟨y, hyU⟩⟩
+  have hη := Scheme.genericPoint_mem U
+  -- the image of `s` in `L` has zero germ at the generic point
+  have hs : f.app U s = 0 := L.germ_injective_of_isIntegral (genericPoint X) hη <| by
+    rw [← Scheme.Modules.Hom.stalkₗ_germ, Subsingleton.elim (M.presheaf.germ U _ hη s) 0, map_zero,
+      map_zero]
+  rw [f.app_injective_of_mono U (hs.trans (map_zero _).symm), map_zero]
 
 /-- A rational section of a line bundle is regular on a nonempty open subset if and only if
 it lies in the image of the stalk at every point of that open subset. The local images are taken

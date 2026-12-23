@@ -271,70 +271,56 @@ variable (Z : StabilityFunction C)
 /-- Passing from an ordinary stability function to its weak stability function preserves
 Harder–Narasimhan filtrations. The equivalence preserves the number of factors, the chain
 of subobjects and each factor, and the phase order agrees with the slope order. -/
-def hnFiltrationEquivToWeakStabilityFunction (E : C) :
-    Z.HNFiltration E ≃ Z.toWeakStabilityFunction.HNFiltration E where
-  toFun F := { F with
-    isSemistable_factor := fun i hi ↦ Z.isSemistable_toWeakStabilityFunction_iff.mpr
-      (F.isSemistable_factor i hi)
-    phase_factor_lt := fun i j hij hj ↦
-      (Z.phase_lt_phase_iff_slope_lt_slope (F.isSemistable_factor j hj).not_isZero
-        (F.isSemistable_factor i (hij.trans hj)).not_isZero).mp (F.phase_factor_lt hij hj) }
-  invFun F := { F with
-    isSemistable_factor := fun i hi ↦ Z.isSemistable_toWeakStabilityFunction_iff.mp
-      (F.isSemistable_factor i hi)
-    phase_factor_lt := fun i j hij hj ↦
-      (Z.phase_lt_phase_iff_slope_lt_slope (F.isSemistable_factor j hj).not_isZero
-        (F.isSemistable_factor i (hij.trans hj)).not_isZero).mpr (F.phase_factor_lt hij hj) }
-  left_inv _ := rfl
-  right_inv _ := rfl
+noncomputable def hnFiltrationEquivToWeakStabilityFunction (E : C) :
+    Z.HNFiltration E ≃ Z.toWeakStabilityFunction.HNFiltration E :=
+  Abelian.HNFiltration.congr (fun _ ↦ Z.isSemistable_toWeakStabilityFunction_iff.symm)
+    (fun _ _ hX hY ↦ Z.phase_lt_phase_iff_slope_lt_slope hX.not_isZero hY.not_isZero) E
 
 /-- Passing to slopes preserves the number of factors. -/
 @[simp]
 lemma hnFiltrationEquivToWeakStabilityFunction_n (F : Z.HNFiltration X) :
-    (Z.hnFiltrationEquivToWeakStabilityFunction X F).n = F.n :=
-  (rfl)
+    (Z.hnFiltrationEquivToWeakStabilityFunction X F).n = F.n := by
+  simp only [hnFiltrationEquivToWeakStabilityFunction, Abelian.HNFiltration.congr_n]
 
 /-- Passing to slopes preserves the subobject chain. -/
 @[simp]
 lemma hnFiltrationEquivToWeakStabilityFunction_chain (F : Z.HNFiltration X) :
-    (Z.hnFiltrationEquivToWeakStabilityFunction X F).chain = F.chain :=
-  (rfl)
+    (Z.hnFiltrationEquivToWeakStabilityFunction X F).chain = F.chain := by
+  simp only [hnFiltrationEquivToWeakStabilityFunction, Abelian.HNFiltration.congr_chain]
 
 /-- Passing to slopes preserves each factor. -/
 @[simp]
 lemma hnFiltrationEquivToWeakStabilityFunction_factor (F : Z.HNFiltration X) (i : ℕ) :
-    (Z.hnFiltrationEquivToWeakStabilityFunction X F).factor i = F.factor i :=
-  (rfl)
+    (Z.hnFiltrationEquivToWeakStabilityFunction X F).factor i = F.factor i := by
+  simp only [hnFiltrationEquivToWeakStabilityFunction, Abelian.HNFiltration.congr_factor]
 
 /-- Returning to phases preserves the number of factors. -/
 @[simp]
 lemma hnFiltrationEquivToWeakStabilityFunction_symm_n
     (F : Z.toWeakStabilityFunction.HNFiltration X) :
-    ((Z.hnFiltrationEquivToWeakStabilityFunction X).symm F).n = F.n :=
-  (rfl)
+    ((Z.hnFiltrationEquivToWeakStabilityFunction X).symm F).n = F.n := by
+  simp only [hnFiltrationEquivToWeakStabilityFunction, Abelian.HNFiltration.congr_symm_n]
 
 /-- Returning to phases preserves the subobject chain. -/
 @[simp]
 lemma hnFiltrationEquivToWeakStabilityFunction_symm_chain
     (F : Z.toWeakStabilityFunction.HNFiltration X) :
-    ((Z.hnFiltrationEquivToWeakStabilityFunction X).symm F).chain = F.chain :=
-  (rfl)
+    ((Z.hnFiltrationEquivToWeakStabilityFunction X).symm F).chain = F.chain := by
+  simp only [hnFiltrationEquivToWeakStabilityFunction, Abelian.HNFiltration.congr_symm_chain]
 
 /-- Returning to phases preserves each factor. -/
 @[simp]
 lemma hnFiltrationEquivToWeakStabilityFunction_symm_factor
     (F : Z.toWeakStabilityFunction.HNFiltration X) (i : ℕ) :
-    ((Z.hnFiltrationEquivToWeakStabilityFunction X).symm F).factor i = F.factor i :=
-  (rfl)
+    ((Z.hnFiltrationEquivToWeakStabilityFunction X).symm F).factor i = F.factor i := by
+  simp only [hnFiltrationEquivToWeakStabilityFunction, Abelian.HNFiltration.congr_symm_factor]
 
 /-- The ordinary and weak Harder–Narasimhan properties agree for a stability function. -/
 @[simp]
 theorem hasHNProperty_toWeakStabilityFunction_iff :
     Z.toWeakStabilityFunction.HasHNProperty ↔ Z.HasHNProperty :=
-  ⟨fun h ↦ ⟨fun E ↦ (Z.hnFiltrationEquivToWeakStabilityFunction E).nonempty_congr.mpr
-      (h.nonempty_hnFiltration E)⟩,
-    fun h ↦ ⟨fun E ↦ (Z.hnFiltrationEquivToWeakStabilityFunction E).nonempty_congr.mp
-      (h.nonempty_hnFiltration E)⟩⟩
+  (Abelian.hasHNProperty_congr (fun _ ↦ Z.isSemistable_toWeakStabilityFunction_iff.symm)
+    fun _ _ hX hY ↦ Z.phase_lt_phase_iff_slope_lt_slope hX.not_isZero hY.not_isZero).symm
 
 end StabilityFunction
 

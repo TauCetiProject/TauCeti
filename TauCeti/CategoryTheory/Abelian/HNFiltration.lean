@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
+public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
@@ -44,6 +45,11 @@ then the images in `X₂` of the steps of the first, followed by the preimages o
 second, are a Harder–Narasimhan filtration of `X₂`. When `X₁` and `X₃` lie in `P` and
 `φ X₃ < φ X₁`, this gives the filtration `0 ≤ X₁ ≤ X₂` with two factors.
 
+The class of `E` in the Grothendieck group of `C` is the sum of the classes of the factors. A
+filtration only depends on `P` and on the order of the phases of objects of `P`: replacing `P` by
+an equivalent class, and `φ` by a function ordering its objects in the same way, gives the same
+filtrations.
+
 Isomorphic objects of `P` have the same phase under the hypotheses for uniqueness. This can also
 hold when filtrations are not unique: for `P` the nonzero finite-dimensional vector spaces and `φ`
 the dimension, a space of dimension `3` has a filtration with one factor, and filtrations with two
@@ -69,6 +75,8 @@ factors, of dimensions `2` and `1`.
   `CategoryTheory.Abelian.HNFiltration.ofShortExactFactorIsoAdd` identify its factors.
 * `CategoryTheory.Abelian.HNFiltration.factorZeroIso`: the isomorphism from the factor of a
   filtration with at most one factor to the object.
+* `CategoryTheory.Abelian.HNFiltration.congr`: the equivalence between the filtrations for
+  equivalent classes of semistable objects and phase functions ordering them in the same way.
 
 ## Main results
 
@@ -91,6 +99,8 @@ factors, of dimensions `2` and `1`.
   filtration has no factors exactly when the object is zero.
 * `CategoryTheory.Abelian.HNFiltration.n_eq_one_iff`: when `P` is closed under isomorphisms and the
   filtrations of `E` are unique, a filtration of `E` has one factor exactly when `E` lies in `P`.
+* `CategoryTheory.Abelian.HNFiltration.of_eq_sum_factor`: the class of `E` in abelian `K₀` is the
+  sum of the classes of the factors.
 
 ## References
 
@@ -100,13 +110,13 @@ factors, of dimensions `2` and `1`.
 
 public section
 
-open TauCeti (SubquotientPresentation)
+open TauCeti (AbelianK0 SubquotientPresentation)
 
 namespace CategoryTheory
 
 open Limits
 
-universe v u
+universe w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {T : Type*}
 
@@ -361,6 +371,99 @@ theorem n_eq_one_iff [P.IsClosedUnderIsomorphisms] [Subsingleton (HNFiltration P
     (F : HNFiltration P φ E) : F.n = 1 ↔ P E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
   exact P.prop_of_iso (F.factorZeroIso h.le) (F.isSemistable_factor 0 (by omega))
+
+/-! ### Classes in the Grothendieck group -/
+
+section GrothendieckGroup
+
+variable [EssentiallySmall.{w} C]
+
+/-- The class in abelian `K₀` of the step `Eᵢ` of a Harder–Narasimhan filtration is the sum of the
+classes of the factors `Eⱼ₊₁ / Eⱼ` with `j < i`. This holds beyond the number of factors as well,
+since the remaining factors `⊤ / ⊤` are zero. -/
+theorem of_chain_eq_sum_factor (F : HNFiltration P φ E) (i : ℕ) :
+    (AbelianK0.of (F.chain i : C) : AbelianK0.{w} C) =
+      ∑ j ∈ Finset.range i, AbelianK0.of (F.factor j) := by
+  induction i with
+  | zero =>
+    rw [Finset.sum_range_zero]
+    refine AbelianK0.of_eq_zero_of_isZero ?_
+    rw [F.chain_zero]
+    exact (isZero_zero C).of_iso Subobject.botCoeIsoZero
+  | succ i ih =>
+    rw [Finset.sum_range_succ, ← ih]
+    exact AbelianK0.of_eq_add_of_cokernel _
+
+/-- The class in abelian `K₀` of an object with a Harder–Narasimhan filtration is the sum of the
+classes of the factors of the filtration. -/
+theorem of_eq_sum_factor (F : HNFiltration P φ E) :
+    (AbelianK0.of E : AbelianK0.{w} C) = ∑ i ∈ Finset.range F.n, AbelianK0.of (F.factor i) := by
+  have : IsIso (F.chain F.n).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ le_rfl)
+  rw [← AbelianK0.of_congr (asIso (F.chain F.n).arrow), of_chain_eq_sum_factor]
+
+end GrothendieckGroup
+
+/-! ### Changing the phase function -/
+
+section Congr
+
+variable {T' : Type*} [LT T'] {Q : ObjectProperty C} {ψ : C → T'}
+
+/-- Harder–Narasimhan filtrations only depend on the class of semistable objects and on the order
+of their phases: if `P` and `Q` have the same objects, and `φ` and `ψ` order them in the same way,
+then the filtrations of `E` for `P` and `φ` are those for `Q` and `ψ`, with the same steps. -/
+def congr (hP : ∀ X, P X ↔ Q X) (hφ : ∀ ⦃X Y : C⦄, P X → P Y → (φ X < φ Y ↔ ψ X < ψ Y)) (E : C) :
+    HNFiltration P φ E ≃ HNFiltration Q ψ E where
+  toFun F := { F with
+    isSemistable_factor := fun i hi ↦ (hP _).1 (F.isSemistable_factor i hi)
+    phase_factor_lt := fun i j hij hj ↦ (hφ (F.isSemistable_factor j hj)
+      (F.isSemistable_factor i (hij.trans hj))).1 (F.phase_factor_lt hij hj) }
+  invFun F := { F with
+    isSemistable_factor := fun i hi ↦ (hP _).2 (F.isSemistable_factor i hi)
+    phase_factor_lt := fun i j hij hj ↦ (hφ ((hP _).2 (F.isSemistable_factor j hj))
+      ((hP _).2 (F.isSemistable_factor i (hij.trans hj)))).2 (F.phase_factor_lt hij hj) }
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable (hP : ∀ X, P X ↔ Q X) (hφ : ∀ ⦃X Y : C⦄, P X → P Y → (φ X < φ Y ↔ ψ X < ψ Y))
+
+/-- `congr` preserves the number of factors. -/
+@[simp]
+lemma congr_n (F : HNFiltration P φ E) : (congr hP hφ E F).n = F.n := (rfl)
+
+/-- `congr` preserves the steps of the filtration. -/
+@[simp]
+lemma congr_chain (F : HNFiltration P φ E) : (congr hP hφ E F).chain = F.chain := (rfl)
+
+/-- `congr` preserves the factors of the filtration. -/
+@[simp]
+lemma congr_factor (F : HNFiltration P φ E) (i : ℕ) :
+    (congr hP hφ E F).factor i = F.factor i := (rfl)
+
+/-- The inverse of `congr` preserves the number of factors. -/
+@[simp]
+lemma congr_symm_n (F : HNFiltration Q ψ E) : ((congr hP hφ E).symm F).n = F.n := (rfl)
+
+/-- The inverse of `congr` preserves the steps of the filtration. -/
+@[simp]
+lemma congr_symm_chain (F : HNFiltration Q ψ E) :
+    ((congr hP hφ E).symm F).chain = F.chain := (rfl)
+
+/-- The inverse of `congr` preserves the factors of the filtration. -/
+@[simp]
+lemma congr_symm_factor (F : HNFiltration Q ψ E) (i : ℕ) :
+    ((congr hP hφ E).symm F).factor i = F.factor i := (rfl)
+
+include hP hφ in
+/-- The Harder–Narasimhan property only depends on the class of semistable objects and on the
+order of their phases. -/
+theorem _root_.CategoryTheory.Abelian.hasHNProperty_congr :
+    HasHNProperty P φ ↔ HasHNProperty Q ψ :=
+  ⟨fun h ↦ ⟨fun E ↦ (congr hP hφ E).nonempty_congr.1 (h.nonempty_hnFiltration E)⟩,
+    fun h ↦ ⟨fun E ↦ (congr hP hφ E).nonempty_congr.2 (h.nonempty_hnFiltration E)⟩⟩
+
+end Congr
 
 end LT
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Modules.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteScheme
@@ -13,9 +14,12 @@ public import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
+import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
+import TauCeti.Topology.Sheaves.Flasque.Locality
 
 /-!
 # The Euler characteristic of a sheaf with finite support
@@ -30,24 +34,36 @@ degrees, and its Euler characteristic is a sum of local contributions:
 `AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_finite_support`). Only the
 finitely many points of the support contribute. No properness or dimension hypothesis is needed.
 
-The sheaf `M` is the direct image of `G = ι^* M` along the inclusion `ι : Z ⟶ X` of its
-scheme-theoretic support `Z = V(Ann M)`, which is finite over `k`
+The first equality holds for every `𝒪_X`-module with finite support, and only uses that the space
+`X` is Jacobson: sections extend by zero, so such a module is flasque
+(`AlgebraicGeometry.Scheme.Modules.isFlasque_of_finite_support`). It has no cohomology in positive
+degrees, and it is zero as soon as it has no nonzero global section.
+
+For the second equality, the sheaf `M` is the direct image of `G = ι^* M` along the inclusion
+`ι : Z ⟶ X` of its scheme-theoretic support `Z = V(Ann M)`, which is finite over `k`
 (`AlgebraicGeometry.Scheme.Modules.isFinite_subschemeι_annihilator_comp`). Direct image along a
-closed immersion preserves cohomology, and on the affine scheme `Z` the sheaf `G` has no higher
-cohomology. On `Z`, the ring `A = Γ(Z, 𝒪_Z)` is a finite `k`-algebra, hence the product of its
-localizations, so the finite `A`-module `Γ(Z, G)` is the product of its localizations
-`A_𝔮 ⊗_A Γ(Z, G) ≅ G_z` at the points `z` of `Z`; the `k`-dimension of the module `G_z` over the
-local `k`-algebra `𝒪_{Z,z}` is `ℓ(G_z) · [κ(z) : k]`
+closed immersion preserves cohomology. On `Z`, the ring `A = Γ(Z, 𝒪_Z)` is a finite `k`-algebra,
+hence the product of its localizations, so the finite `A`-module `Γ(Z, G)` is the product of its
+localizations `A_𝔮 ⊗_A Γ(Z, G) ≅ G_z` at the points `z` of `Z`; the `k`-dimension of the module
+`G_z` over the local `k`-algebra `𝒪_{Z,z}` is `ℓ(G_z) · [κ(z) : k]`
 (`AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite`). Finally, `ι`
-identifies the stalk `G_z` with `M_{ι z}`, and lengths over `𝒪_{Z,z}` with lengths over
-`𝒪_{X,ι z}` (`AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`).
+identifies the stalk `G_z` with `M_{ι z}`, and lengths over `𝒪_{Z,z}` with lengths over `𝒪_{X,ι z}`
+(`AlgebraicGeometry.Scheme.Modules.length_stalk_pushforward`).
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite`: on a scheme
   `Z` finite over `k`, `dim_k Γ(Z, G) = Σ_z [κ(z) : k] · ℓ(G_z)` for a coherent sheaf `G`.
-* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_succ_of_finite_support`: a coherent
-  sheaf with finite support has no cohomology in positive degrees.
+* `AlgebraicGeometry.Scheme.Modules.isFlasque_of_finite_support`: a module with finite support on a
+  Jacobson scheme is flasque.
+* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_succ_of_finite_support`: it has no
+  cohomology in positive degrees.
+* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_finrank_globalSections_of_finite_support`:
+  its Euler characteristic is `dim_k Γ(X, M)`.
+* `AlgebraicGeometry.Scheme.Modules.isZero_of_subsingleton_globalSections_of_finite_support`: it is
+  zero when it has no nonzero global sections.
+* `AlgebraicGeometry.Scheme.Modules.finite_globalSections_of_finite_support`: the global sections
+  of a coherent sheaf with finite support form a finite-dimensional space.
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_finsum_of_finite_support`: the Euler
   characteristic of a coherent sheaf with finite support, truncated in any positive degree, is
   `Σ_x [κ(x) : k] · ℓ(M_x)`.
@@ -74,15 +90,57 @@ noncomputable section
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
-include k in
-/-- **A sheaf with finite support has no higher cohomology.** On a scheme locally of finite type
-over a field `k`, a quasi-coherent sheaf of finite type with finite support has `Hⁱ(X, M) = 0` for
-all `i > 0`. -/
-theorem subsingleton_cohomology_succ_of_finite_support (M : X.Modules) [M.IsQuasicoherent]
-    [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) (i : ℕ) :
-    Subsingleton (Cohomology M (i + 1)) := by
+section Flasque
+
+variable [JacobsonSpace X] (M : X.Modules) (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite)
+include hM
+
+/-- **Sheaves with finite support are flasque**: on a scheme whose underlying space is Jacobson, an
+`𝒪_X`-module with finitely many nonzero stalks is flasque. -/
+theorem isFlasque_of_finite_support : M.presheaf.IsFlasque :=
+  M.isSheaf.isFlasque_of_finite_support hM
+
+/-- **A sheaf with finite support has no higher cohomology.** On a scheme whose underlying space is
+Jacobson, an `𝒪_X`-module `M` with finite support has `Hⁱ(X, M) = 0` for all `i > 0`. -/
+theorem subsingleton_cohomology_succ_of_finite_support (i : ℕ) :
+    Subsingleton (Cohomology M (i + 1)) :=
+  have := M.isFlasque_of_finite_support hM
+  M.subsingleton_cohomology_succ_of_isFlasque i
+
+/-- **A nonzero sheaf with finite support has a nonzero global section**, on a scheme whose
+underlying space is Jacobson. -/
+theorem isZero_of_subsingleton_globalSections_of_finite_support [Subsingleton Γ(M, ⊤)] :
+    Limits.IsZero M := by
+  have := M.isFlasque_of_finite_support hM
+  refine M.isZero_iff_forall_subsingleton_stalk.2 fun x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_
+  obtain ⟨U, hxU, s, rfl⟩ := M.presheaf.exists_germ_eq m
+  -- sections over `U` extend to global sections, so they vanish
+  obtain ⟨t, rfl⟩ := (AddCommGrpCat.epi_iff_surjective _).1
+    (TopCat.Presheaf.IsFlasque.epi (F := M.presheaf) (homOfLE le_top : U ⟶ ⊤).op) s
+  rw [Subsingleton.elim (α := Γ(M, ⊤)) t 0, map_zero, map_zero]
+
+/-- **The Euler characteristic of a sheaf with finite support is the dimension of its global
+sections**, on a scheme over a field `k` whose underlying space is Jacobson, in every positive
+truncation degree. -/
+theorem eulerCharBelow_eq_finrank_globalSections_of_finite_support (n : ℕ) :
+    eulerCharBelow k X M (n + 1) = finrank k Γ(M, ⊤) := by
+  induction n with
+  | zero => simp [eulerCharBelow_succ, finrank_cohomology_zero_eq_finrank_globalSections]
+  | succ n ih =>
+    have := M.subsingleton_cohomology_succ_of_finite_support hM n
+    rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton (M := Cohomology M (n + 1)),
+      Nat.cast_zero, mul_zero, add_zero]
+
+end Flasque
+
+variable [LocallyOfFiniteType (X ↘ Spec (.of k))]
+
+/-- On a scheme locally of finite type over a field `k`, the global sections of a quasi-coherent
+sheaf of finite type with finite support form a finite-dimensional space over `k`. -/
+theorem finite_globalSections_of_finite_support (M : X.Modules) [M.IsQuasicoherent]
+    [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) :
+    Module.Finite k Γ(M, ⊤) := by
   have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
   obtain ⟨Z, ι, _, hfin, G, _, _, -, ⟨e⟩⟩ :=
     exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
@@ -90,10 +148,10 @@ theorem subsingleton_cohomology_succ_of_finite_support (M : X.Modules) [M.IsQuas
   let : Z.Over (Spec (.of k)) := ⟨ι ≫ X ↘ Spec (.of k)⟩
   have : IsFinite (Z ↘ Spec (.of k)) := hfin
   have : ι.IsOver (Spec (.of k)) := ⟨rfl⟩
-  -- `Hⁱ(X, ι_* G) = Hⁱ(Z, G)`, which vanishes for `i > 0` on the affine scheme `Z`.
-  have := subsingleton_cohomology_succ_of_isAffineHom (Z ↘ Spec (.of k)) G i
-  exact ((cohomologyBaseLinearEquivOfIso k e (i + 1)).trans
-    (ι.cohomologyPushforwardBaseLinearEquiv k G (i + 1))).toEquiv.subsingleton
+  have := finite_globalSections_of_isFinite k G
+  exact .equiv <| (cohomologyZeroBaseLinearEquiv k Z G).symm.trans <|
+    (ι.cohomologyPushforwardBaseLinearEquiv k G 0).symm.trans <|
+      (cohomologyBaseLinearEquivOfIso k e 0).symm.trans (cohomologyZeroBaseLinearEquiv k X M)
 
 /-- **The Euler characteristic of a sheaf with finite support is a sum of local lengths.** Let `X`
 be a scheme locally of finite type over a field `k` and `M` a quasi-coherent sheaf of finite type
@@ -106,13 +164,7 @@ theorem eulerCharBelow_eq_finsum_of_finite_support (M : X.Modules) [M.IsQuasicoh
     [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) (n : ℕ) :
     eulerCharBelow k X M (n + 1) = ((∑ᶠ x : X, (X ↘ Spec (.of k)).residueDegree x *
       (Module.length (X.presheaf.stalk x) (M.presheaf.stalk x)).toNat : ℕ) : ℤ) := by
-  have hχ : eulerCharBelow k X M (n + 1) = finrank k (Cohomology M 0) := by
-    induction n with
-    | zero => simp [eulerCharBelow_succ]
-    | succ n ih =>
-      have := subsingleton_cohomology_succ_of_finite_support k M hM n
-      rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton (M := Cohomology M (n + 1)),
-        Nat.cast_zero, mul_zero, add_zero]
+  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
   have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
   obtain ⟨Z, ι, _, hfin, G, _, _, hι, ⟨e⟩⟩ :=
     exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
@@ -120,8 +172,9 @@ theorem eulerCharBelow_eq_finsum_of_finite_support (M : X.Modules) [M.IsQuasicoh
   let : Z.Over (Spec (.of k)) := ⟨ι ≫ X ↘ Spec (.of k)⟩
   have : IsFinite (Z ↘ Spec (.of k)) := hfin
   have : ι.IsOver (Spec (.of k)) := ⟨rfl⟩
-  rw [hχ, finrank_cohomology_congr k e 0, ι.finrank_cohomology_pushforward k G 0,
-    finrank_cohomology_zero_eq_finrank_globalSections,
+  rw [eulerCharBelow_eq_finrank_globalSections_of_finite_support k M hM,
+    ← finrank_cohomology_zero_eq_finrank_globalSections, finrank_cohomology_congr k e 0,
+    ι.finrank_cohomology_pushforward k G 0, finrank_cohomology_zero_eq_finrank_globalSections,
     finrank_globalSections_eq_finsum_of_isFinite k G]
   congr 1
   -- Reindex the sum over `Z` by the points of `X`; the points off `Z` have `M_x = 0`.
@@ -169,9 +222,9 @@ theorem finrank_globalSections_eq_finsum_of_finite_support (M : X.Modules) [M.Is
     [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) :
     finrank k Γ(M, ⊤) = ∑ᶠ x : X, (X ↘ Spec (.of k)).residueDegree x *
       (Module.length (X.presheaf.stalk x) (M.presheaf.stalk x)).toNat := by
+  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
   have h := eulerCharBelow_eq_finsum_of_finite_support k M hM 0
-  rw [eulerCharBelow_succ, eulerCharBelow_zero, pow_zero, one_mul, zero_add,
-    finrank_cohomology_zero_eq_finrank_globalSections] at h
+  rw [eulerCharBelow_eq_finrank_globalSections_of_finite_support k M hM] at h
   exact_mod_cast h
 
 end AlgebraicGeometry.Scheme.Modules

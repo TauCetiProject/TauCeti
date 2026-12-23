@@ -33,6 +33,8 @@ divisor sheaf.
   (`Scheme.skyscraperResidueFieldEquiv_map`);
 * `Scheme.subsingleton_skyscraperResidueField`: the sections over an open subset not containing
   `x` vanish;
+* `Scheme.subsingleton_stalk_skyscraperResidueField`: the stalks at the points outside the closure
+  of `x` vanish;
 * `Scheme.isFlasque_skyscraperResidueField`: the skyscraper sheaf is flasque.
 
 ## References
@@ -124,6 +126,18 @@ lemma _root_.AlgebraicGeometry.Scheme.subsingleton_skyscraperResidueField
     rw [hpreimage]
     infer_instance
   exact this
+
+/-- The stalk of the skyscraper sheaf `κ(x)ₓ` at a point outside the closure of `x` is zero. -/
+lemma _root_.AlgebraicGeometry.Scheme.subsingleton_stalk_skyscraperResidueField {x y : X}
+    (hxy : ¬ x ⤳ y) : Subsingleton ((skyscraperResidueField x).presheaf.stalk y) := by
+  obtain ⟨U, hU, hyU, hxU⟩ := not_specializes_iff_exists_open.1 hxy
+  refine subsingleton_of_forall_eq 0 fun m ↦ ?_
+  -- a germ at `y` restricts to a section over an open subset not containing `x`
+  obtain ⟨V, hyV, s, rfl⟩ := TopCat.Presheaf.exists_germ_eq _ m
+  let W : X.Opens := V ⊓ ⟨U, hU⟩
+  have := subsingleton_skyscraperResidueField x (U := W) fun h ↦ hxU h.2
+  rw [← TopCat.Presheaf.germ_res_apply _ (homOfLE inf_le_left : W ⟶ V) y ⟨hyV, hyU⟩ s,
+    Subsingleton.elim ((skyscraperResidueField x).presheaf.map _ s) 0, map_zero]
 
 /-- The restriction maps of `κ(x)ₓ` between open subsets containing `x` are bijective. -/
 lemma _root_.AlgebraicGeometry.Scheme.skyscraperResidueField_map_bijective
