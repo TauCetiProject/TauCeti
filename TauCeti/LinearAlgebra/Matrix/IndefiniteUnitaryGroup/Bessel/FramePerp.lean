@@ -78,13 +78,13 @@ theorem conjTranspose_mul_self_splitGram_mul_besselFrameMatrix : (J * 𝔼)ᴴ *
     simp [Matrix.mul_apply, Matrix.one_apply, Fin.castSucc_ne_last,
       (Fin.castSucc_ne_last _).symm, eq_comm]
 
-/-- The coordinate columns of the `e*` and `X₀` coordinates are orthonormal for the standard
-hermitian form. -/
+/-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
+orthonormal for the standard hermitian form. -/
 theorem conjTranspose_mul_self_submatrix_one_besselComplement : Fᴴ * F = 1 := by
   ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
-/-- The coordinate columns of the `e*` and `X₀` coordinates are orthogonal to the columns of `J E`
-for the standard hermitian form. -/
+/-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
+orthogonal to the columns of `J E` for the standard hermitian form. -/
 theorem conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplement :
     (J * 𝔼)ᴴ * F = 0 := by
   rw [conjTranspose_mul, isHermitian_splitGram_middleGram_one.eq]
