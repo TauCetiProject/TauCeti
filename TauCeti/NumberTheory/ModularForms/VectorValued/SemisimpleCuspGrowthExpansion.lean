@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-public import TauCeti.NumberTheory.ModularForms.QExpansion.LaurentUniqueness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
