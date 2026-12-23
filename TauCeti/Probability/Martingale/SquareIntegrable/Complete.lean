@@ -31,8 +31,8 @@ of `ℳ²(E)`, for instance the continuity of paths.
 
 * `TauCeti.SquareIntegrable.ae_tsum_iSup_eNorm_lt_top`: if `∑ ‖Z n‖ < ∞` in `ℳ²(E)`, then almost
   surely `∑ sup_t ‖Z n t‖ < ∞`.
-* `TauCeti.SquareIntegrable.exists_subseq_ae_tendstoUniformly`: a convergent sequence of `ℳ²(E)` has
-  a subsequence whose paths converge almost surely uniformly in time.
+* `Filter.Tendsto.exists_subseq_ae_tendstoUniformly`: a convergent sequence of `ℳ²(E)` has a
+  subsequence whose paths converge almost surely uniformly in time.
 * `TauCeti.SquareIntegrable.isClosed_setOf_ae`: a property of paths which passes to uniform limits
   defines a closed subset of `ℳ²(E)`.
 * `TauCeti.SquareIntegrable.instCompleteSpace`: `ℳ²(E)` is complete.
@@ -79,8 +79,8 @@ theorem ae_tendstoUniformly_of_tsum_ne_top {X : ℕ → SquareIntegrable E P �
 
 /-- A convergent sequence of `ℳ²(E)` has a subsequence whose paths converge almost surely, uniformly
 in time. -/
-theorem exists_subseq_ae_tendstoUniformly {X : ℕ → SquareIntegrable E P 𝓕}
-    {Y : SquareIntegrable E P 𝓕} (h : Tendsto X atTop (𝓝 Y)) :
+theorem _root_.Filter.Tendsto.exists_subseq_ae_tendstoUniformly
+    {X : ℕ → SquareIntegrable E P 𝓕} {Y : SquareIntegrable E P 𝓕} (h : Tendsto X atTop (𝓝 Y)) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧
       ∀ᵐ ω ∂P, TendstoUniformly (fun n t ↦ X (φ n) t ω) (Y · ω) atTop := by
   obtain ⟨φ, hφ, hφX⟩ := extraction_forall_of_eventually' (P := fun n k ↦ ‖X k - Y‖ₑ < 2⁻¹ ^ n)
@@ -97,7 +97,7 @@ theorem isClosed_setOf_ae {p : (ι → E) → Prop}
     (hp : ∀ (f : ℕ → ι → E) (g : ι → E), (∀ n, p (f n)) → TendstoUniformly f g atTop → p g) :
     IsClosed {X : SquareIntegrable E P 𝓕 | ∀ᵐ ω ∂P, p (X · ω)} := by
   refine IsSeqClosed.isClosed fun X Y hX hXY ↦ ?_
-  obtain ⟨φ, -, hφ⟩ := exists_subseq_ae_tendstoUniformly hXY
+  obtain ⟨φ, -, hφ⟩ := hXY.exists_subseq_ae_tendstoUniformly
   filter_upwards [hφ, ae_all_iff.2 fun n ↦ hX (φ n)] with ω hω hpω
   exact hp _ _ hpω hω
 
@@ -110,8 +110,7 @@ theorem isClosed_setOf_ae_continuous :
 /-! ### Completeness -/
 
 /-- If `∑ ‖Z n‖ < ∞` in `ℳ²(E)`, there is an adapted process with càdlàg paths to which the partial
-sums converge almost surely, at every time. The null set on which they diverge belongs to the
-initial σ-algebra, and the process is set to `0` there. -/
+sums converge almost surely, at every time. -/
 private theorem exists_stronglyAdapted_isCadlag_hasSum [𝓕.IsComplete P]
     {Z : ℕ → SquareIntegrable E P 𝓕} (hZ : ∑' n, ‖Z n‖ₑ ≠ ∞) :
     ∃ Y : ι → Ω → E, StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
@@ -119,6 +118,7 @@ private theorem exists_stronglyAdapted_isCadlag_hasSum [𝓕.IsComplete P]
   classical
   let N : Set Ω := {ω | ¬ ∑' n, ⨆ t, ‖Z n t ω‖ₑ < ∞}
   have hN : P N = 0 := ae_iff.1 (ae_tsum_iSup_eNorm_lt_top hZ)
+  -- The null set `N` belongs to every `𝓕 t`, and the process is set to `0` there.
   -- Off `N`, the series converges uniformly in time by the Weierstrass criterion.
   have hsum {ω : Ω} (hω : ω ∉ N) : Summable fun n ↦ (⨆ t, ‖Z n t ω‖ₑ).toReal :=
     ENNReal.summable_toReal (not_not.1 hω).ne
@@ -128,14 +128,9 @@ private theorem exists_stronglyAdapted_isCadlag_hasSum [𝓕.IsComplete P]
       (le_iSup (fun t ↦ ‖Z n t ω‖ₑ) t)
   refine ⟨fun t ω ↦ if ω ∈ N then 0 else ∑' n, Z n t ω, fun t ↦ ?_, fun ω ↦ ?_, ?_⟩
   · have hNt : MeasurableSet[𝓕 t] N := Filtration.IsComplete.measurableSet_of_null hN t
-    refine stronglyMeasurable_of_tendsto (m := 𝓕 t) atTop
-      (f := fun k ω ↦ if ω ∈ N then 0 else ∑ n ∈ range k, Z n t ω)
-      (fun k ↦ stronglyMeasurable_zero.ite hNt <| Finset.stronglyMeasurable_fun_sum _ fun n _ ↦
-        (Z n).isSquareIntegrable.martingale.stronglyAdapted t)
-      (tendsto_pi_nhds.2 fun ω ↦ ?_)
-    by_cases hω : ω ∈ N
-    · simp [hω]
-    · simpa [hω] using ((hsum hω).of_norm_bounded (hle hω · t)).hasSum.tendsto_sum_nat
+    let := 𝓕 t -- measurability is for `𝓕 t`, not for the ambient σ-algebra
+    exact stronglyMeasurable_zero.ite hNt <| StronglyMeasurable.tsum fun n ↦
+      (Z n).isSquareIntegrable.martingale.stronglyAdapted t
   · by_cases hω : ω ∈ N
     · simp [hω]
     · simp only [hω, ite_false]
@@ -147,9 +142,8 @@ private theorem exists_stronglyAdapted_isCadlag_hasSum [𝓕.IsComplete P]
   · filter_upwards [measure_eq_zero_iff_ae_notMem.1 hN] with ω hω t
     simpa [hω] using ((hsum hω).of_norm_bounded (hle hω · t)).hasSum
 
-/-- An adapted process with càdlàg paths to which a series converging absolutely in `ℳ²(E)`
-converges almost surely, at every time, is a.e. square integrable, and the series converges to its
-class in `ℳ²(E)`. -/
+/-- If `∑ ‖Z n‖ < ∞` in `ℳ²(E)`, and if the partial sums converge almost surely, at every time, to
+some adapted process with càdlàg paths, then they have a limit in `ℳ²(E)`. -/
 private theorem exists_tendsto_of_ae_hasSum {Z : ℕ → SquareIntegrable E P 𝓕}
     (hZ : Summable (‖Z ·‖)) {Y : ι → Ω → E} (hYa : StronglyAdapted 𝓕 Y)
     (hYc : ∀ ω, IsCadlag (Y · ω)) (hY : ∀ᵐ ω ∂P, ∀ t, HasSum (fun n ↦ Z n t ω) (Y t ω)) :

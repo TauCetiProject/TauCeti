@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.AEEqProcess
-import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
 
@@ -24,9 +24,10 @@ The `L²` seminorms of the values of a martingale increase with time, so the sup
 limit as `t → ∞`, and it is the `L²` norm of the last value when the index has a last time. For
 values in a Hilbert space, `X_t` converges in `L²` to a terminal value `X_∞` and the norm is
 `‖X_∞‖_{L²}` (see `TauCeti.Probability.Martingale.SquareIntegrable.TerminalValue`). The definition
-by a supremum makes sense without a terminal value, for every Banach space. By Doob's inequality the
-norm is equivalent to `‖sup_t ‖X_t‖‖_{L²}`. This is why it separates points, and why convergence in
-`ℳ²(E)` controls the paths uniformly in time.
+by a supremum makes sense without a terminal value, for every Banach space and every measure. It
+separates points because countably many times determine right-continuous paths. For a finite
+measure, the norm is equivalent to `‖sup_t ‖X_t‖‖_{L²}` by Doob's inequality. This is why
+convergence in `ℳ²(E)` controls the paths uniformly in time.
 
 This is the space in which the stochastic integral against a square-integrable martingale takes its
 values: the integral extends from simple to predictable integrands by continuity.
@@ -51,7 +52,7 @@ values: the integral extends from simple to predictable integrands by continuity
   computing the norm.
 * `TauCeti.SquareIntegrable.tendsto_eLpNorm`: `‖X_t‖_{L²}` tends to `‖X‖` as `t → ∞`.
 * `TauCeti.SquareIntegrable.eLpNorm_iSup_eNorm_le`: Doob's inequality
-  `‖sup_t ‖X_t‖‖_{L²} ≤ 2 ‖X‖`.
+  `‖sup_t ‖X_t‖‖_{L²} ≤ 2 ‖X‖`, for a finite measure.
 
 ## References
 
@@ -131,9 +132,16 @@ theorem isSquareIntegrable [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P
   let ⟨_, hZ, hXZ⟩ := hX
   hZ.congr hX' hc fun t ↦ (hXZ.ae_eq_eval t).symm
 
-variable (𝓕 P) in
+/-- The zero process is a.e. square integrable. -/
+@[simp]
+theorem _root_.MeasureTheory.Filtration.isAESquareIntegrable_zero (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) : IsAESquareIntegrable (0 : ι → Ω → E) 𝓕 P :=
+  (𝓕.isSquareIntegrable_zero P).isAESquareIntegrable
+
 /-- For a finite measure, a process constant in time and in `ω` is a.e. square integrable. -/
-theorem const [IsFiniteMeasure P] (c : E) : IsAESquareIntegrable (fun _ _ ↦ c) 𝓕 P :=
+@[simp]
+theorem _root_.MeasureTheory.Filtration.isAESquareIntegrable_const (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) [IsFiniteMeasure P] (c : E) : IsAESquareIntegrable (fun _ _ ↦ c) 𝓕 P :=
   (𝓕.isSquareIntegrable_const P c).isAESquareIntegrable
 
 /-- The sum of two a.e. square-integrable processes is a.e. square integrable. -/
@@ -172,7 +180,8 @@ theorem continuousLinearMap_comp [CompleteSpace E] [CompleteSpace F]
 
 end IsAESquareIntegrable
 
-theorem isAESquareIntegrable_congr (h : X ≡ᵐ[P] Y) :
+/-- Being a.e. square integrable depends only on the process up to indistinguishability. -/
+theorem _root_.ProbabilityTheory.Indistinguishable.isAESquareIntegrable_congr (h : X ≡ᵐ[P] Y) :
     IsAESquareIntegrable X 𝓕 P ↔ IsAESquareIntegrable Y 𝓕 P :=
   ⟨fun hX ↦ hX.congr h, fun hY ↦ hY.congr h.symm⟩
 
@@ -186,8 +195,7 @@ martingale as a representative. -/
 def squareIntegrableSubmodule : Submodule ℝ (Ω →ₚ[P, 𝓕] E) where
   carrier := {X | IsAESquareIntegrable X 𝓕 P}
   add_mem' hX hY := (hX.add hY).congr (AEEqProcess.coeFn_add _ _).symm
-  zero_mem' := (𝓕.isSquareIntegrable_zero P).isAESquareIntegrable.congr
-    AEEqProcess.coeFn_zero.symm
+  zero_mem' := (𝓕.isAESquareIntegrable_zero P).congr AEEqProcess.coeFn_zero.symm
   smul_mem' c _ hX := (hX.const_smul c).congr (AEEqProcess.coeFn_smul c _).symm
 
 @[simp]
@@ -303,6 +311,11 @@ theorem mk_eq_zero {hX : IsAESquareIntegrable X 𝓕 P} : mk X hX = 0 ↔ X ≡�
   ⟨fun h ↦ (coeFn_mk X hX).symm.trans (h ▸ coeFn_zero),
     fun h ↦ ext ((coeFn_mk X hX).trans (h.trans coeFn_zero.symm))⟩
 
+/-- The class of the zero process is `0`. -/
+@[simp]
+theorem mk_zero (h : IsAESquareIntegrable (0 : ι → Ω → E) 𝓕 P) : mk 0 h = 0 :=
+  mk_eq_zero.2 .rfl
+
 @[simp]
 theorem mk_add_mk (hX : IsAESquareIntegrable X 𝓕 P) (hY : IsAESquareIntegrable Y 𝓕 P) :
     mk X hX + mk Y hY = mk (X + Y) (hX.add hY) :=
@@ -332,17 +345,25 @@ namespace SquareIntegrable
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
-  [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- Doob's inequality, stated with the supremum of the `L²` seminorms because it is used to
-construct the norm. -/
-private theorem eLpNorm_iSup_eNorm_le_iSup (X : SquareIntegrable E P 𝓕) :
-    eLpNorm (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) 2 P ≤ 2 * ⨆ t, eLpNorm (X t) 2 P := by
-  have h2 : (2 : ℝ≥0∞) / (2 - 1) = 2 := by
-    rw [ENNReal.sub_eq_of_eq_add ENNReal.one_ne_top one_add_one_eq_two.symm, div_one]
-  simpa only [h2] using X.isSquareIntegrable.martingale.eLpNorm_iSup_eNorm_le_iSup
-    (ae_of_all _ fun ω ↦ (X.isSquareIntegrable.isCadlag ω).isRightContinuous)
-    ENNReal.one_lt_two ENNReal.ofNat_ne_top
+/-- A square-integrable martingale whose values all vanish almost everywhere is indistinguishable
+from `0`. On each `(-∞, T]`, right-continuous paths are determined by countably many times. -/
+private theorem indist_zero_of_iSup_eLpNorm_eq_zero (X : SquareIntegrable E P 𝓕)
+    (h : ⨆ t, eLpNorm (X t) 2 P = 0) : X ≡ᵐ[P] 0 := by
+  cases isEmpty_or_nonempty ι
+  · exact ae_of_all _ fun _ t ↦ isEmptyElim t
+  have hX (t : ι) : X t =ᵐ[P] 0 :=
+    (eLpNorm_eq_zero_iff two_ne_zero).1 (ENNReal.iSup_eq_zero.1 h t)
+  have hsup (T : ι) : ∀ᵐ ω ∂P, ⨆ t ≤ T, ‖X t ω‖ₑ = 0 := by
+    obtain ⟨S, hS, -, hST⟩ := exists_countable_subset_Iic_iSup_eNorm_ae_eq (μ := P) (T := T) <|
+      ae_of_all _ fun ω t _ ↦ (X.isSquareIntegrable.isCadlag ω).isRightContinuous t
+    filter_upwards [hST, (ae_ball_iff hS).2 fun t _ ↦ hX t] with ω hω h0
+    simpa [hω] using h0
+  obtain ⟨u, -, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+  filter_upwards [ae_all_iff.2 fun n ↦ hsup (u n)] with ω hω t
+  obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop t).exists
+  simpa using (ENNReal.iSup_eq_zero.1 (ENNReal.iSup_eq_zero.1 (hω n) t)) hn
 
 /-- The norm of `ℳ²(E)`: `‖X‖ = sup_t ‖X_t‖_{L²}`. -/
 instance instNormedAddCommGroup : NormedAddCommGroup (SquareIntegrable E P 𝓕) :=
@@ -364,11 +385,7 @@ instance instNormedAddCommGroup : NormedAddCommGroup (SquareIntegrable E P 𝓕)
       eq_zero_of_map_eq_zero' X hX := by
         have h0 := ((ENNReal.toReal_eq_zero_iff _).1 hX).resolve_right
           X.isSquareIntegrable.iSup_eLpNorm_lt_top.ne
-        have h := X.eLpNorm_iSup_eNorm_le_iSup
-        rw [h0, mul_zero, nonpos_iff_eq_zero, eLpNorm_eq_zero_iff two_ne_zero] at h
-        refine ext (Indistinguishable.trans ?_ coeFn_zero.symm)
-        filter_upwards [h] with ω hω t
-        simpa using ENNReal.iSup_eq_zero.1 hω t }
+        exact ext ((X.indist_zero_of_iSup_eLpNorm_eq_zero h0).trans coeFn_zero.symm) }
 
 /-- The norm of `ℳ²(E)` is `‖X‖ = sup_t ‖X_t‖_{L²}`, as a real number. -/
 theorem norm_def (X : SquareIntegrable E P 𝓕) : ‖X‖ = (⨆ t, eLpNorm (X t) 2 P).toReal := (rfl)
@@ -410,10 +427,14 @@ theorem eNorm_eq_eLpNorm_top [OrderTop ι] (X : SquareIntegrable E P 𝓕) :
     (iSup_le fun _ ↦ X.isSquareIntegrable.martingale.eLpNorm_monotone one_le_two le_top)
     (le_iSup (fun t ↦ eLpNorm (X t) 2 P) ⊤)
 
-/-- **Doob's `L²` inequality** in `ℳ²(E)`: `‖sup_t ‖X_t‖‖_{L²} ≤ 2 ‖X‖`. -/
-theorem eLpNorm_iSup_eNorm_le (X : SquareIntegrable E P 𝓕) :
-    eLpNorm (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) 2 P ≤ 2 * ‖X‖ₑ :=
-  X.eNorm_def ▸ X.eLpNorm_iSup_eNorm_le_iSup
+/-- **Doob's `L²` inequality** in `ℳ²(E)`, for a finite measure: `‖sup_t ‖X_t‖‖_{L²} ≤ 2 ‖X‖`. -/
+theorem eLpNorm_iSup_eNorm_le [IsFiniteMeasure P] (X : SquareIntegrable E P 𝓕) :
+    eLpNorm (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) 2 P ≤ 2 * ‖X‖ₑ := by
+  have h2 : (2 : ℝ≥0∞) / (2 - 1) = 2 := by
+    rw [ENNReal.sub_eq_of_eq_add ENNReal.one_ne_top one_add_one_eq_two.symm, div_one]
+  simpa only [h2, eNorm_def] using X.isSquareIntegrable.martingale.eLpNorm_iSup_eNorm_le_iSup
+    (ae_of_all _ fun ω ↦ (X.isSquareIntegrable.isCadlag ω).isRightContinuous)
+    ENNReal.one_lt_two ENNReal.ofNat_ne_top
 
 /-! ### The value at a fixed time -/
 

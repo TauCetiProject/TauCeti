@@ -30,7 +30,7 @@ are measurable for `⨆ t, 𝓕_t`.
 * `TauCeti.SquareIntegrable.toL2`: the terminal value `X_∞`, as a linear isometry from `ℳ²(E)` to
   `L²(P; E)`.
 * `TauCeti.SquareIntegrable.tendsto_evalL2`: `X_t` tends to `X_∞` in `L²` as `t → ∞`.
-* `TauCeti.SquareIntegrable.condExp_toL2`: `E[X_∞ | 𝓕_t] = X_t`.
+* `TauCeti.SquareIntegrable.condExp_toL2`: `E[X_∞ | 𝓕_t] = X_t`, for a finite measure.
 * `TauCeti.SquareIntegrable.aestronglyMeasurable_toL2`: `X_∞` is measurable for `⨆ t, 𝓕_t`.
 * `TauCeti.SquareIntegrable.inner_eq_integral_inner_toL2`: `⟪X, Y⟫ = E⟪X_∞, Y_∞⟫`.
 
@@ -50,7 +50,7 @@ namespace TauCeti.SquareIntegrable
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
-  [IsFiniteMeasure P] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 /-- **Pythagoras for the increments** of a square-integrable martingale: for `s ≤ t`,
 `‖X_t‖² = ‖X_s‖² + ‖X_t - X_s‖²` in `L²(P; E)`. -/
@@ -69,14 +69,10 @@ variable [Nonempty ι]
 /-- The values of a square-integrable martingale form a Cauchy net in `L²(P; E)`. -/
 private theorem cauchySeq_evalL2 (X : SquareIntegrable E P 𝓕) :
     CauchySeq fun t ↦ evalL2 E P 𝓕 t X := by
-  refine Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_
-  obtain ⟨s, hs⟩ := ((X.tendsto_norm_evalL2.pow 2).eventually_const_lt
-    (sub_lt_self (‖X‖ ^ 2) (pow_pos hε 2))).exists
-  refine ⟨s, fun t hst ↦ ?_⟩
-  rw [dist_eq_norm]
-  refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
-  have ht := pow_le_pow_left₀ (norm_nonneg _) (norm_evalL2_apply_le t X) 2
-  linarith [X.norm_evalL2_sq_eq_add hst]
+  have h (t : ι) : evalL2 E P 𝓕 t X = (X.isSquareIntegrable.memLp_two t).toLp (X t) :=
+    Lp.ext <| (coeFn_evalL2 t X).trans (X.isSquareIntegrable.memLp_two t).coeFn_toLp.symm
+  simpa only [h] using X.isSquareIntegrable.martingale.cauchySeq_toLp
+    X.isSquareIntegrable.memLp_two X.isSquareIntegrable.iSup_eLpNorm_lt_top.ne
 
 private theorem tendsto_limUnder_evalL2 (X : SquareIntegrable E P 𝓕) :
     Tendsto (fun t ↦ evalL2 E P 𝓕 t X) atTop (𝓝 (limUnder atTop fun t ↦ evalL2 E P 𝓕 t X)) :=
@@ -86,11 +82,8 @@ variable (E P 𝓕) in
 /-- The terminal value `X_∞ = lim_{t → ∞} X_t`, a limit in `L²(P; E)`, as a linear isometry from
 `ℳ²(E)` to `L²(P; E)`. -/
 def toL2 : SquareIntegrable E P 𝓕 →ₗᵢ[ℝ] Lp E 2 P where
-  toFun X := limUnder atTop fun t ↦ evalL2 E P 𝓕 t X
-  map_add' X Y := tendsto_nhds_unique (X + Y).tendsto_limUnder_evalL2 <| by
-    simpa only [map_add] using X.tendsto_limUnder_evalL2.add Y.tendsto_limUnder_evalL2
-  map_smul' c X := tendsto_nhds_unique (c • X).tendsto_limUnder_evalL2 <| by
-    simpa only [map_smul, RingHom.id_apply] using X.tendsto_limUnder_evalL2.const_smul c
+  toLinearMap := linearMapOfTendsto (fun X ↦ limUnder atTop fun t ↦ evalL2 E P 𝓕 t X)
+    (fun t ↦ (evalL2 E P 𝓕 t).toLinearMap) (tendsto_pi_nhds.2 tendsto_limUnder_evalL2)
   norm_map' X := tendsto_nhds_unique X.tendsto_limUnder_evalL2.norm X.tendsto_norm_evalL2
 
 /-- The values `X_t` of a square-integrable martingale tend to its terminal value in `L²(P; E)` as
@@ -111,8 +104,9 @@ theorem inner_eq_integral_inner_toL2 (X Y : SquareIntegrable E P 𝓕) :
     ⟪X, Y⟫_ℝ = ∫ ω, ⟪toL2 E P 𝓕 X ω, toL2 E P 𝓕 Y ω⟫_ℝ ∂P := by
   rw [← L2.inner_def, LinearIsometry.inner_map_map]
 
-/-- A square-integrable martingale is closed by its terminal value: `E[X_∞ | 𝓕_t] = X_t`. -/
-theorem condExp_toL2 (X : SquareIntegrable E P 𝓕) (t : ι) :
+/-- For a finite measure, a square-integrable martingale is closed by its terminal value:
+`E[X_∞ | 𝓕_t] = X_t`. -/
+theorem condExp_toL2 [IsFiniteMeasure P] (X : SquareIntegrable E P 𝓕) (t : ι) :
     P[toL2 E P 𝓕 X | 𝓕 t] =ᵐ[P] X t := by
   have hlim := ((condExpLpCLM ℝ 2 (𝓕 t) P).continuous.tendsto _).comp X.tendsto_evalL2
   have hconst : ∀ᶠ s in atTop,
