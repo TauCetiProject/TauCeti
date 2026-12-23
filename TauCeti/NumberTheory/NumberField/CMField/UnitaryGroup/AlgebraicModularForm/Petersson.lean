@@ -119,16 +119,11 @@ theorem integral_mul_adelicFunction_eq_classIntegral_of_average (π : ContRepres
     simp only [hΦL, adelicFunction_apply, finitePart_prodEquiv_symm, infinitePart_prodEquiv_symm,
       ContRepresentation.toRepresentation_apply]
     exact hT (L g) (φ.val g)
-  have h_cont : Continuous fun g ↦ Φ g * adelicFunction π.toRepresentation ℓ φ.val g :=
-    hΦ.continuous.mul (continuous_adelicFunction _ ℓ
-      (fun w ↦ ℓ.continuous_of_finiteDimensional.comp (hπ w))
-      (V.isLocallyConstant_val_of_mem_algebraicModularForms _ hφ))
-  have h_left (γ) (hγ : γ ∈ V.rationalPoints) (g) :
-      Φ (γ * g) * adelicFunction π.toRepresentation ℓ φ.val (γ * g) =
-        Φ g * adelicFunction π.toRepresentation ℓ φ.val g := by
-    rw [hΦ.rationalPoint_mul hγ, adelicFunction_rationalPoint_mul _ ℓ φ.property hγ]
-  rw [V.integral_cutoffMeasure_eq_classIntegral (haarProb H) h_cont h_left h_slice hL hK,
-    Complex.real_smul]
+  -- The integrand is automorphic, as a product of two automorphic functions.
+  have h_aut := hΦ.map₂ (V.isAutomorphicFunction_adelicFunction (ρ := π.toRepresentation) (L := ℓ)
+    (fun w ↦ ℓ.continuous_of_finiteDimensional.comp (hπ w)) hφ) continuous_mul
+  rw [V.integral_cutoffMeasure_eq_classIntegral (haarProb H) h_aut.continuous
+    (fun _ hγ ↦ h_aut.rationalPoint_mul hγ) h_slice hL hK, Complex.real_smul]
   push_cast
   ring
 

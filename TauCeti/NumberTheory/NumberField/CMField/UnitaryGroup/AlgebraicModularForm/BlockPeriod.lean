@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Petersson
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.OrthogonalSum
-import TauCeti.RepresentationTheory.Compact.Intertwiner.Basic
-import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Periods over a block subgroup of a definite unitary group
