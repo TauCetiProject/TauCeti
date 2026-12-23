@@ -25,8 +25,8 @@ This file gives the explicit value of `stopIndicator τ X`, its dependence only 
 path up to the current time, its values before `τ`, where `τ = ⊥` and at the initial time, its
 agreement with `X^τ` when `τ` is everywhere positive
 (`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
-(`MeasureTheory.stopIndicator_path_cases`), the bound of their variation by that of the paths of `X`
-(`MeasureTheory.eVariationOn_stopIndicator_le`),
+(`MeasureTheory.stopIndicator_path_cases`), the bound of their variation on initial segments by that
+of the paths of `X` (`MeasureTheory.eVariationOn_stopIndicator_le`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
