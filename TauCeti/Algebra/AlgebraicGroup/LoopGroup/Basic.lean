@@ -242,11 +242,8 @@ theorem congruenceSubgroup_span_X_pow_le_comap_mapValue {S : Type*} [CommRing S]
     (f : R →ₐ[k] S) (N : ℕ) :
     congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) ≤
       (congruenceSubgroup k H (Ideal.span {(X : S⟦X⟧) ^ N})).comap
-        (AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom f)) := by
-  refine congruenceSubgroup_le_comap_mapValue _ ?_
-  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow,
-    PowerSeries.mapAlgHom_apply, map_X]
-  exact Ideal.mem_span_singleton_self _
+        (AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom f)) :=
+  congruenceSubgroup_le_comap_mapValue _ (PowerSeries.span_X_pow_le_comap_mapAlgHom f le_rfl)
 
 variable (k H) in
 /-- The **congruence subgroup functor** `K_N`: the group functor `R ↦ K_N(R)` of positive loops

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Nilpotent
+public import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.Algebra.Coalgebra.Convolution.PowerSeries
-import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # The exponential of the congruence subgroups of the positive loop group
@@ -31,12 +31,13 @@ apply.
 
 The exponential is natural in `R` (`mapValue_congruenceLoopExpEquiv`), independent of `N`
 (`congruenceLoopExpEquiv_apply_of_le`), takes commuting sums to products
-(`congruenceLoopExpEquiv_add_of_commute`), and has derivative the identity at `0`: `exp_N d`
-agrees with `1 + δ` modulo `t ^ (2 N)` (`X_pow_dvd_congruenceLoopExpEquiv_apply_sub`). It is not a
-group homomorphism for the additive group: the group law of `K_N(R)` corresponds to the
-Baker–Campbell–Hausdorff law on `t ^ N 𝔤_R⟦t⟧`. Characteristic zero is needed: for `G = 𝔾ₘ` the
-exponential of the tangent vector `x ↦ t` is the unit `x ↦ ∑ tⁿ / n!`, which does not exist over
-`𝔽_p`.
+(`congruenceLoopExpEquiv_add_of_commute`), and has derivative the identity at `0`: `exp_N d` agrees
+with `1 + δ` modulo `t ^ (2 N)` (`X_pow_dvd_congruenceLoopExpEquiv_apply_sub`). It is not a group
+homomorphism for the additive group: the group law of `K_N(R)` corresponds to the
+Baker–Campbell–Hausdorff law on `t ^ N 𝔤_R⟦t⟧`, see
+`TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.BCH`. Characteristic zero is needed: for
+`G = 𝔾ₘ` the exponential of the tangent vector `x ↦ t` is the unit `x ↦ ∑ tⁿ / n!`, which does not
+exist over `𝔽_p`.
 
 ## Main definitions
 
@@ -419,10 +420,8 @@ theorem mapValue_congruenceLoopExpEquiv (hN : N ≠ 0) {S : Type*} [CommRing S] 
         (congruenceLoopExpEquiv k H R hN d : WithConv (H →ₐ[k] R⟦X⟧)) =
       congruenceLoopExpEquiv k H S hN
         ⟨Derivation.mapValue (PowerSeries.mapAlgHom f) d,
-          mapValue_mem_congruenceTangent _ (by
-            rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow,
-              PowerSeries.mapAlgHom_apply, map_X]
-            exact Ideal.mem_span_singleton_self _) d.property⟩ := by
+          mapValue_mem_congruenceTangent _ (span_X_pow_le_comap_mapAlgHom f le_rfl)
+            d.property⟩ := by
   -- Applying `f` to the coefficients commutes with the convolution powers and the partial sums.
   have hδ : (PowerSeries.mapAlgHom f).convPostcomp
       (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
