@@ -28,6 +28,8 @@ restriction of `χ` and of `χ`, to the projection that kills the generators out
   exactly when its image is.
 * `TauCeti.halfRename_injective`, `TauCeti.halfPairing_halfRename`: the map of half algebras
   is injective and preserves the forms.
+* `TauCeti.exists_injective_half`: the same map for a matrix that is propositionally equal to the
+  restriction of `χ`.
 
 ## References
 
@@ -123,6 +125,16 @@ theorem halfRename_injective (hf : Function.Injective f) :
   obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
   rwa [halfRename_halfMk, halfMk_eq_zero_iff, lift_ι_comp_mem_halfRadical_iff hf,
     ← halfMk_eq_zero_iff _ fun a b => hχ (f a) (f b)] at hx
+
+/-- `TauCeti.halfRename` for a matrix `ψ` that is only propositionally equal to the restriction of
+`χ` along `f`: there is an injective algebra map given on representatives by renaming the
+generators. -/
+theorem exists_injective_half (hf : Function.Injective f) {ψ : I → I → R}
+    (hψ : ∀ a b, ψ a b = ψ b a) (h : ψ = fun a b => χ (f a) (f b)) :
+    ∃ g : Half ψ hψ →ₐ[R] Half χ hχ,
+      Function.Injective g ∧ ∀ x, g (halfMk ψ hψ x) = halfMk χ hχ (lift R (ι R ∘ f) x) := by
+  subst h
+  exact ⟨halfRename χ hχ hf, halfRename_injective χ hχ hf, halfRename_halfMk χ hχ hf⟩
 
 /-- The map of half algebras induced by an injection of index types preserves Lusztig's forms. -/
 @[simp]

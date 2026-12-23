@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Restrict
 public import TauCeti.QuantumGroups.HalfAlgebra.Rename
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.FreeAlgebra
 
 /-!
@@ -74,33 +75,35 @@ private theorem lift_ι_comp_mem_halfRadical_cartanBraiding {x : FreeAlgebra K �
   rw [cartanBraiding_restrict] at hx
   exact (lift_ι_comp_mem_halfRadical_iff f.injective).2 hx
 
+private theorem exists_restrictHalf :
+    ∃ g : Half (cartanBraiding (D.restrict f) q) (cartanBraiding_symm (D.restrict f) q) →ₐ[K]
+        Half (cartanBraiding D q) (cartanBraiding_symm D q),
+      Function.Injective g ∧
+        ∀ x, g (halfMk _ _ x) = halfMk _ _ (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ f) x) :=
+  exists_injective_half _ _ f.injective _ (cartanBraiding_restrict D f q)
+
 /-- The algebra map `f_J → f`, `θⱼ ↦ θ_(f j)`, of Lusztig's algebras of a restriction of a Cartan
-datum and of the datum. -/
+datum and of the datum. It is `TauCeti.halfRename`, transported along
+`TauCeti.cartanBraiding_restrict`. -/
 def restrictHalf :
     Half (cartanBraiding (D.restrict f) q) (cartanBraiding_symm (D.restrict f) q) →ₐ[K]
       Half (cartanBraiding D q) (cartanBraiding_symm D q) :=
-  halfLift _ _ ((halfMk _ _).comp (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ f))) fun _ hx =>
-    (halfMk_eq_zero_iff _ _ _).2 (lift_ι_comp_mem_halfRadical_cartanBraiding hx)
+  (exists_restrictHalf D f q).choose
+
+@[simp]
+theorem restrictHalf_halfMk (x : FreeAlgebra K κ) :
+    restrictHalf D f q (halfMk _ _ x) =
+      halfMk _ _ (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ f) x) :=
+  (exists_restrictHalf D f q).choose_spec.2 x
 
 @[simp]
 theorem restrictHalf_generator (j : κ) :
-    restrictHalf D f q (halfGenerator _ _ j) = halfGenerator _ _ (f j) :=
-  (halfLift_generator _ _ _ _ j).trans (by simp)
-
-private theorem exists_injective_half {χ : ι → ι → K} (hχ : ∀ a b, χ a b = χ b a)
-    {ψ : κ → κ → K} (hψ : ∀ a b, ψ a b = ψ b a) (h : ψ = fun a b => χ (f a) (f b)) :
-    ∃ g : Half ψ hψ →ₐ[K] Half χ hχ,
-      Function.Injective g ∧ ∀ j, g (halfGenerator ψ hψ j) = halfGenerator χ hχ (f j) := by
-  subst h
-  exact ⟨halfRename χ hχ f.injective, halfRename_injective χ hχ f.injective,
-    halfRename_generator χ hχ f.injective⟩
+    restrictHalf D f q (halfGenerator _ _ j) = halfGenerator _ _ (f j) := by
+  rw [← halfMk_ι, restrictHalf_halfMk, FreeAlgebra.lift_ι_apply, Function.comp_apply, halfMk_ι]
 
 /-- `f_J → f` is injective, for every `q`. -/
-theorem restrictHalf_injective : Function.Injective (restrictHalf D f q) := by
-  obtain ⟨g, hg, hgen⟩ := exists_injective_half f (cartanBraiding_symm D q)
-    (cartanBraiding_symm (D.restrict f) q) (cartanBraiding_restrict D f q)
-  have h : restrictHalf D f q = g := half_algHom_ext_generators _ _ fun j => by simp [hgen]
-  rwa [h]
+theorem restrictHalf_injective : Function.Injective (restrictHalf D f q) :=
+  (exists_restrictHalf D f q).choose_spec.1
 
 /-! ### The map `U_J → U` -/
 
@@ -145,7 +148,10 @@ def ofRestrict : QuantizedEnvelopingAlgebra (D.restrict f) q →ₐ[K] Quantized
     ofRestrict D f q (simpleKInv (D.restrict f) q j) = simpleKInv D q (f j) := by
   simp [simpleKInv_def]
 
-/-- `U_J → U` restricts to `f_J → f` on the negative parts. -/
+/-- The map `U_J → U` is compatible with `f_J → f` along the maps `negativeHalf` of the two
+algebras. For `q ≠ 0`, where these maps are injective, it restricts to `f_J → f` on the negative
+parts. -/
+@[simp]
 theorem ofRestrict_negativeHalf
     (x : Half (cartanBraiding (D.restrict f) q) (cartanBraiding_symm (D.restrict f) q)) :
     ofRestrict D f q (negativeHalf (D.restrict f) q x) =
@@ -155,7 +161,10 @@ theorem ofRestrict_negativeHalf
     half_algHom_ext_generators _ _ fun j => by simp
   exact DFunLike.congr_fun h x
 
-/-- `U_J → U` restricts to `f_J → f` on the positive parts. -/
+/-- The map `U_J → U` is compatible with `f_J → f` along the maps `positiveHalf` of the two
+algebras. For `q ≠ 0`, where these maps are injective, it restricts to `f_J → f` on the positive
+parts. -/
+@[simp]
 theorem ofRestrict_positiveHalf
     (x : Half (cartanBraiding (D.restrict f) q) (cartanBraiding_symm (D.restrict f) q)) :
     ofRestrict D f q (positiveHalf (D.restrict f) q x) =
@@ -179,43 +188,19 @@ theorem range_ofRestrict :
     (ofRestrict D f q).range =
       Algebra.adjoin K (Set.range (fun j => e D q (f j)) ∪
         Set.range (fun j => QuantizedEnvelopingAlgebra.f D q (f j)) ∪ Set.range (k D q)) := by
-  apply le_antisymm
-  · rintro _ ⟨u, rfl⟩
-    change ofRestrict D f q u ∈ _
-    induction u using QuantizedEnvelopingAlgebra.induction with
-    | algebraMap' c => rw [AlgHom.commutes]; exact Subalgebra.algebraMap_mem _ c
-    | add a b ha hb => rw [map_add]; exact add_mem ha hb
-    | mul a b ha hb => rw [map_mul]; exact mul_mem ha hb
-    | e j => rw [ofRestrict_e]; exact Algebra.subset_adjoin (.inl (.inl ⟨j, rfl⟩))
-    | f j => rw [ofRestrict_f]; exact Algebra.subset_adjoin (.inl (.inr ⟨j, rfl⟩))
-    | k y => rw [ofRestrict_k]; exact Algebra.subset_adjoin (.inr ⟨y, rfl⟩)
-  · refine Algebra.adjoin_le ?_
-    rintro _ ((⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨y, rfl⟩)
-    · exact ⟨_, ofRestrict_e D f q j⟩
-    · exact ⟨_, ofRestrict_f D f q j⟩
-    · exact ⟨_, ofRestrict_k D f q y⟩
-
-private theorem ofRestrict_injective_of_ne_zero (hq : q ≠ 0) :
-    Function.Injective (ofRestrict D f q) := by
-  let g := (restrictHalf D f q).toLinearMap
-  have hg : Function.Injective g := restrictHalf_injective D f q
-  have h : (ofRestrict D f q).toLinearMap ∘ₗ triangularMap (D.restrict f) q =
-      triangularMap D q ∘ₗ TensorProduct.map g (TensorProduct.map .id g) := by
-    refine TensorProduct.ext' fun x t => ?_
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
-    | tmul a z =>
-      simp only [LinearMap.comp_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
-        triangularMap_tmul, map_mul, ofRestrict_negativeHalf, ofRestrict_positiveHalf,
-        ofRestrict_torusAlgHom, LinearMap.id_apply, g]
-  have hinj : Function.Injective ((ofRestrict D f q).toLinearMap ∘ₗ
-      triangularMap (D.restrict f) q) := by
-    rw [h, LinearMap.coe_comp]
-    exact (triangularMap_bijective hq).1.comp
-      (TensorProduct.map_injective_of_flat_flat _ _ hg
-        (TensorProduct.map_injective_of_flat_flat _ _ Function.injective_id hg))
-  rw [LinearMap.coe_comp] at hinj
-  exact hinj.of_comp_right (triangularMap_bijective hq).2
+  rw [← Algebra.adjoin_image_eq_range (ofRestrict D f q) (adjoin_range_generator (D.restrict f) q),
+    ← Set.range_comp]
+  congr 1
+  ext u
+  constructor
+  · rintro ⟨j | j | y, rfl⟩
+    · exact .inl (.inl ⟨j, by simp⟩)
+    · exact .inl (.inr ⟨j, by simp⟩)
+    · exact .inr ⟨y, by simp⟩
+  · rintro ((⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨y, rfl⟩)
+    · exact ⟨.e j, by simp⟩
+    · exact ⟨.f j, by simp⟩
+    · exact ⟨.k y, by simp⟩
 
 /-- **`U_J` is a subalgebra of `U`**: the map from the quantized enveloping algebra of a restriction
 of a Cartan datum is injective, over every field and for every `q`. -/
@@ -235,7 +220,22 @@ theorem ofRestrict_injective : Function.Injective (ofRestrict D f q) := by
     obtain ⟨b, rfl⟩ := hsurj v
     refine congrArg _ (torusAlgHom_injective D (0 : K) ?_)
     simpa using huv
-  · exact ofRestrict_injective_of_ne_zero D f q hq
+  · let g := (restrictHalf D f q).toLinearMap
+    have hg : Function.Injective g := restrictHalf_injective D f q
+    have h : (ofRestrict D f q).toLinearMap ∘ₗ triangularMap (D.restrict f) q =
+        triangularMap D q ∘ₗ TensorProduct.map g (TensorProduct.map .id g) := by
+      refine TensorProduct.ext_threefold' fun x a z => ?_
+      simp only [LinearMap.comp_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
+        triangularMap_tmul, map_mul, ofRestrict_negativeHalf, ofRestrict_positiveHalf,
+        ofRestrict_torusAlgHom, LinearMap.id_apply, g]
+    have hinj : Function.Injective ((ofRestrict D f q).toLinearMap ∘ₗ
+        triangularMap (D.restrict f) q) := by
+      rw [h, LinearMap.coe_comp]
+      exact (triangularMap_bijective hq).1.comp
+        (TensorProduct.map_injective_of_flat_flat _ _ hg
+          (TensorProduct.map_injective_of_flat_flat _ _ Function.injective_id hg))
+    rw [LinearMap.coe_comp] at hinj
+    exact hinj.of_comp_right (triangularMap_bijective hq).2
 
 /-! ### The Hopf structure -/
 
@@ -262,6 +262,13 @@ def ofRestrictBialgHom :
 @[simp]
 theorem ofRestrictBialgHom_apply (u : QuantizedEnvelopingAlgebra (D.restrict f) q) :
     ofRestrictBialgHom D f q u = ofRestrict D f q u := (rfl)
+
+/-- The algebra map underlying `ofRestrictBialgHom` is `ofRestrict`. -/
+@[simp]
+theorem ofRestrictBialgHom_toAlgHom :
+    (ofRestrictBialgHom D f q :
+      QuantizedEnvelopingAlgebra (D.restrict f) q →ₐ[K] QuantizedEnvelopingAlgebra D q) =
+      ofRestrict D f q := (rfl)
 
 end QuantizedEnvelopingAlgebra
 
