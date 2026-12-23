@@ -83,6 +83,11 @@ theorem residualTolerance_def (R K x : ℝ) :
 theorem residualTolerance_K0 (R x : ℝ) : residualTolerance R 0 x = R / x := by
   simp [residualTolerance_def, gronwallBound_K0]
 
+/-- Over a zero duration the residual threshold is `0`. -/
+@[simp]
+theorem residualTolerance_x0 (R K : ℝ) : residualTolerance R K 0 = 0 := by
+  simp [residualTolerance_def, gronwallBound_x0]
+
 /-- A positive budget over a positive duration gives a positive residual threshold, whatever the
 sign of the rate `K`. -/
 theorem residualTolerance_pos {R K x : ℝ} (hR : 0 < R) (hx : 0 < x) :
@@ -99,7 +104,7 @@ theorem gronwallBound_residualTolerance (δ R K : ℝ) {x : ℝ} (hx : 0 < x) :
 
 /-- For a nonnegative budget `R` and any duration `x`, the Grönwall bound with forcing rate
 `residualTolerance R K x` is at most `δ exp (K x) + R` at time `x`. For `x = 0` the threshold is
-`0` and the bound is the initial value `δ`. -/
+`0` (`TauCeti.residualTolerance_x0`) and the bound is the initial value `δ`. -/
 theorem gronwallBound_residualTolerance_le (δ K x : ℝ) {R : ℝ} (hR : 0 ≤ R) :
     gronwallBound δ K (residualTolerance R K x) x ≤ δ * exp (K * x) + R := by
   rw [gronwallBound_eq_mul_exp_add_mul, residualTolerance_def]
