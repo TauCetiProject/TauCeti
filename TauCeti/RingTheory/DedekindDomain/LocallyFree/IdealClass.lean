@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.LocallyFree.ClassGroup
-public import TauCeti.RingTheory.DedekindDomain.SteinitzClass
+public import TauCeti.RingTheory.DedekindDomain.Steinitz.Class
 public import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
 import TauCeti.LinearAlgebra.Dimension.Pi
@@ -210,7 +210,6 @@ theorem idealClassHom_mem_classGroup (c : Additive (ClassGroup A)) :
     simp [classOf_def]
   have h := isLocallyFreeOfRank_one_of_ne_bot (K := K)
     (mem_nonZeroDivisors_iff_ne_zero.mp I.property)
-  have : Module.Projective A (I : Ideal A) := h.projective hA
   rw [idealClassHom_mk0]
   exact classOf_mem_classGroup hA h
 

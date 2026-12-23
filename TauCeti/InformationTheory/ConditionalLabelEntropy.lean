@@ -34,6 +34,8 @@ conditional probability given `b x` is integrated over `x`.
 * `TauCeti.atomInformation_antitone`, `TauCeti.atomInformation_le_atomInformation`: information
   decreases as the probability increases.
 * `TauCeti.atomInformation_pow` gives the information of a natural power of a weight.
+* `TauCeti.tendsto_atomInformation_div_atTop_zero`: the information of an event of positive
+  probability, divided by `n`, tends to `0`.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
   continuous from `ℝ` to `ℝ≥0∞`.
 * `TauCeti.ofReal_mul_atomInformation_ofReal`: `p * I(p) = negMulLog p` for `p ≥ 0`.
@@ -166,6 +168,19 @@ theorem atomInformation_pow (q : ℝ≥0∞) (n : ℕ) :
 theorem measurable_atomInformation : Measurable atomInformation :=
   Measurable.ite (measurableSet_singleton 0) measurable_const
     (ENNReal.measurable_ofReal.comp (measurable_log.comp ENNReal.measurable_toReal).neg)
+
+/-- An event of probability at most `exp (-t)` has information at least `t`. -/
+theorem ofReal_le_atomInformation {p : ℝ≥0∞} {t : ℝ} (h : p ≤ ENNReal.ofReal (exp (-t))) :
+    ENNReal.ofReal t ≤ atomInformation p := by
+  refine le_of_eq_of_le ?_ (atomInformation_antitone h)
+  rw [atomInformation_ofReal_of_pos (exp_pos _), log_exp, neg_neg]
+
+open Filter Topology in
+/-- The information of an event of positive probability, divided by `n`, tends to `0`. -/
+theorem tendsto_atomInformation_div_atTop_zero {p : ℝ≥0∞} (hp : p ≠ 0) :
+    Tendsto (fun n : ℕ ↦ atomInformation p / n) atTop (𝓝 0) := by
+  simpa [div_eq_mul_inv] using ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero
+    (Or.inr (atomInformation_eq_top_iff.not.2 hp))
 
 open Filter Topology in
 /-- The information `-log p` of a real probability `p`, with value `∞` for `p ≤ 0`, is continuous
