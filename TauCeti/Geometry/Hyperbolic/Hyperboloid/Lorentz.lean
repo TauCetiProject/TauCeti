@@ -129,16 +129,28 @@ theorem pointReflection_apply (v : ℝ × E) :
     invOf_eq_inv, LinearMap.BilinMap.toQuadraticMap_apply, minkowskiForm_self_eq_neg_one]
   module
 
-/-- A point reflection is an involution. -/
-theorem pointReflection_involutive :
-    Involutive (pointReflection p : (ℝ × E) ≃ₗ[ℝ] ℝ × E) := fun v ↦ by
+/-- Applying a point reflection twice gives the identity. -/
+@[simp]
+theorem pointReflection_pointReflection (v : ℝ × E) :
+    (pointReflection p : (ℝ × E) ≃ₗ[ℝ] ℝ × E) ((pointReflection p : (ℝ × E) ≃ₗ[ℝ] ℝ × E) v) =
+      v := by
   rw [pointReflection_apply_eq_neg_reflection, pointReflection_apply_eq_neg_reflection, map_neg,
     neg_neg, ← mul_apply_eq_comp, QuadraticMap.reflection_mul_self, one_apply_eq_self]
+
+/-- A point reflection is an involution. -/
+theorem pointReflection_involutive :
+    Involutive (pointReflection p : (ℝ × E) ≃ₗ[ℝ] ℝ × E) :=
+  pointReflection_pointReflection p
+
+/-- The square of a point reflection is the identity. -/
+@[simp]
+theorem pointReflection_mul_self : pointReflection p * pointReflection p = 1 :=
+  Subtype.ext (LinearEquiv.ext (pointReflection_pointReflection p))
 
 /-- A point reflection is its own inverse. -/
 @[simp]
 theorem pointReflection_inv : (pointReflection p)⁻¹ = pointReflection p :=
-  inv_eq_of_mul_eq_one_left (Subtype.ext (LinearEquiv.ext (pointReflection_involutive p)))
+  inv_eq_of_mul_eq_one_left (pointReflection_mul_self p)
 
 /-- The point reflection in `p` fixes `p`. -/
 @[simp]

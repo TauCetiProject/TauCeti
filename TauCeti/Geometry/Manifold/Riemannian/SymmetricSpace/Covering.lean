@@ -91,15 +91,14 @@ fibres of `p` to fibres of `p`. -/
 theorem exists_descend (hs : Surjective p) (hp : IsLocalRiemannianIsometry J I p) {z : N}
     {Φ : Isom J N} (hΦ : Φ.IsSymmetryAt z) (hfib : ∀ x y, p x = p y → p (Φ x) = p (Φ y)) :
     ∃ Ψ : Isom I M, Ψ.IsSymmetryAt (p z) ∧ Ψ ∘ p = p ∘ Φ := by
-  let ψ : M → M := fun y ↦ p (Φ (surjInv hs y))
-  have hcomp : ψ ∘ p = p ∘ Φ := funext fun x ↦ hfib _ _ (surjInv_eq hs (p x))
+  obtain ⟨ψ, ⟨hψ, hcomp⟩, -⟩ :=
+    (hp.isLocalDiffeomorph (by simp) le_rfl).existsUnique_contMDiff_comp_eq hs le_rfl
+      (hp.comp Φ.isLocalRiemannianIsometry).contMDiff hfib
   have hcomp' (x : N) : ψ (p x) = p (Φ x) := congrFun hcomp x
   have hinv : Involutive ψ := hs.forall.2 fun x ↦
     (congrArg ψ (hcomp' x)).trans ((hcomp' (Φ x)).trans (congrArg p (hΦ.involutive x)))
   have hf : IsLocalRiemannianIsometry J I (ψ ∘ p) :=
     hcomp ▸ hp.comp Φ.isLocalRiemannianIsometry
-  have hψ : ContMDiff I I ∞ ψ :=
-    ((hp.isLocalDiffeomorph (by simp) le_rfl).contMDiff_comp_iff hs le_rfl).1 hf.contMDiff
   let Ψ : Isom I M :=
     { toDiffeomorph := ⟨hinv.toPerm, hψ, hψ⟩
       inner_mfderiv' := hs.forall.2 fun x v w ↦ by
