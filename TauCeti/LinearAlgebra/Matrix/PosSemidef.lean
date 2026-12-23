@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
 
@@ -103,10 +102,6 @@ in this way is how the McKay graph with its affine node removed is shown to be o
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
-* `Matrix.PosSemidef.nonneg_of_mulVec_eq_smul` and `Matrix.PosSemidef.nonneg_of_mul_eq_smul`:
-  over a linearly ordered commutative ring with trivial star, an eigenvalue of a
-  positive-semidefinite matrix with a nonzero eigenvector, or with `M * E = c • E` for a nonzero
-  matrix `E`, is nonnegative.
 * `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
   positive-semidefinite matrix over an `RCLike` field has positive trace.
 * `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
@@ -736,33 +731,6 @@ theorem posDef_submatrix_smul_one_sub_of_pos_eigenvector {ι K : Type*}
   simpa only [star_trivial] using hpos
 
 end Matrix.IsSymm
-
-namespace Matrix.PosSemidef
-
-variable {n m R : Type*} [Fintype n] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-  [StarRing R] [TrivialStar R] {M : Matrix n n R}
-
-/-- **Eigenvalues of positive semidefinite matrices are nonnegative**, over a linearly ordered
-commutative ring with trivial star: if `M *ᵥ v = c • v` for a nonzero vector `v`, then
-`0 ≤ c`. -/
-theorem nonneg_of_mulVec_eq_smul (hM : M.PosSemidef) {v : n → R} (hv : v ≠ 0) {c : R}
-    (h : M *ᵥ v = c • v) : 0 ≤ c := by
-  have h1 := hM.dotProduct_mulVec_nonneg v
-  rw [h, star_trivial, dotProduct_smul, smul_eq_mul] at h1
-  exact (mul_nonneg_iff_of_pos_right (dotProduct_self_pos_iff.2 hv)).1 h1
-
-/-- If `M * E = c • E` for a positive semidefinite matrix `M` and a nonzero matrix `E`, then
-`0 ≤ c`: every nonzero column of `E` is an eigenvector of `M` with eigenvalue `c`. -/
-theorem nonneg_of_mul_eq_smul (hM : M.PosSemidef)
-    {E : Matrix n m R} (hE : E ≠ 0) {c : R} (h : M * E = c • E) : 0 ≤ c := by
-  obtain ⟨i, j, hij⟩ : ∃ i j, E i j ≠ 0 := by
-    by_contra! hE'
-    exact hE (Matrix.ext hE')
-  refine hM.nonneg_of_mulVec_eq_smul (v := E.col j) (fun hv ↦ hij ?_) ?_
-  · simpa only [col_apply, Pi.zero_apply] using congrFun hv i
-  · rw [← col_mul_eq_mulVec_col, h, col_smul, Pi.smul_apply]
-
-end Matrix.PosSemidef
 
 /-! ### Block diagonal parts -/
 

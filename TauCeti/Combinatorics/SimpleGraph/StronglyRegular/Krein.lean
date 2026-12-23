@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Combinatorics.AssociationScheme.Krein
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Eigenmatrix
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The Krein conditions for strongly regular graphs
@@ -38,10 +36,6 @@ both conditions hold directly.
 
 ## Main results
 
-* `SimpleGraph.hadamard_self_smul_one_add_smul_adjMatrix_add_smul_of_one`: the Hadamard square
-  of `p I + q A + t J`.
-* `SimpleGraph.krein_nonneg_of_mul_eq_smul`: for a nonzero idempotent `E = p I + q A + t J` with
-  `A E = θ E` and `J E = 0`, `0 ≤ p² + 2pt + (q² + 2qt) θ`.
 * `SimpleGraph.IsSRGWith.kreinParam_srgClass_one_one_one`,
   `SimpleGraph.IsSRGWith.kreinParam_srgClass_two_two_two`: the Krein parameters `q^1_11` and
   `q^2_22` in terms of the multiplicities `f = tr E_r` and `g = tr E_s`, the restricted
@@ -62,52 +56,6 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {n k ℓ μ : ℕ}
-
-omit [Fintype V] in
-/-- **The Hadamard square of a combination of `I`, `A` and `J`.** For the identity `I`, the
-adjacency matrix `A` and the all-ones matrix `J`,
-`(p I + q A + t J) ∘ (p I + q A + t J) = (p² + 2pt) I + (q² + 2qt) A + t² J`: the entries of
-`p I + q A + t J` are `p + t` on the diagonal, `q + t` at adjacent and `t` at other pairs. -/
-theorem hadamard_self_smul_one_add_smul_adjMatrix_add_smul_of_one {R : Type*} [CommSemiring R]
-    (p q t : R) :
-    (p • 1 + q • G.adjMatrix R + t • of fun _ _ ↦ 1) ⊙
-        (p • 1 + q • G.adjMatrix R + t • of fun _ _ ↦ (1 : R)) =
-      (p ^ 2 + 2 * p * t) • 1 + (q ^ 2 + 2 * q * t) • G.adjMatrix R +
-        t ^ 2 • of fun _ _ ↦ (1 : R) := by
-  ext x y
-  by_cases hxy : x = y
-  · subst hxy
-    simp
-    ring
-  · by_cases ha : G.Adj x y
-    · simp [one_apply_ne hxy, ha]
-      ring
-    · simp [one_apply_ne hxy, ha, sq]
-
-/-- If `A E = θ E` and `J E = 0`, then `(p I + q A + t J) E = (p + qθ) E`. -/
-private theorem smul_one_add_smul_adjMatrix_add_smul_of_one_mul {E : Matrix V V ℝ} {θ : ℝ}
-    (hA : G.adjMatrix ℝ * E = θ • E) (hJ : (of fun _ _ ↦ (1 : ℝ)) * E = 0) (p q t : ℝ) :
-    (p • 1 + q • G.adjMatrix ℝ + t • of fun _ _ ↦ 1) * E = (p + q * θ) • E := by
-  simp only [add_mul, smul_mul_assoc, one_mul, hA, hJ, smul_zero, add_zero, smul_smul, add_smul]
-
-/-- **The Krein inequality for one idempotent.** If `E = p I + q A + t J` is a nonzero idempotent
-with `A E = θ E` and `J E = 0`, then `0 ≤ p² + 2pt + (q² + 2qt) θ`, the eigenvalue of the Hadamard
-square `E ∘ E` on the columns of `E`. -/
-theorem krein_nonneg_of_mul_eq_smul {E : Matrix V V ℝ} {p q t θ : ℝ}
-    (hE : E = p • 1 + q • G.adjMatrix ℝ + t • of fun _ _ ↦ 1) (hEE : IsIdempotentElem E)
-    (hne : E ≠ 0) (hA : G.adjMatrix ℝ * E = θ • E) (hJ : (of fun _ _ ↦ (1 : ℝ)) * E = 0) :
-    0 ≤ p ^ 2 + 2 * p * t + (q ^ 2 + 2 * q * t) * θ := by
-  have hT : Eᵀ = E := by
-    simp only [hE, transpose_add, transpose_smul, transpose_one, transpose_adjMatrix, transpose_of,
-      Function.swap_def]
-  have hpsd : E.PosSemidef := by
-    simpa only [conjTranspose_eq_transpose_of_trivial, hT, hEE.eq] using
-      posSemidef_conjTranspose_mul_self E
-  refine (hpsd.hadamard hpsd).nonneg_of_mul_eq_smul hne ?_
-  have hH : E ⊙ E = (p ^ 2 + 2 * p * t) • 1 + (q ^ 2 + 2 * q * t) • G.adjMatrix ℝ +
-      t ^ 2 • of fun _ _ ↦ (1 : ℝ) := by
-    rw [hE, hadamard_self_smul_one_add_smul_adjMatrix_add_smul_of_one]
-  rw [hH, smul_one_add_smul_adjMatrix_add_smul_of_one_mul hA hJ]
 
 /-- The Krein parameter `q^1_11` of the scheme of a strongly regular graph that is neither complete
 nor edgeless, with respect to the primitive idempotents `J / n`, `E_r` and `E_s`: it is
