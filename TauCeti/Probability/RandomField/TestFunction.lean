@@ -25,8 +25,10 @@ The *law* of a random field `T` over `(Ω, P)` is the image of `P` under `ω ↦
 measure on `F → ℝ` with the product `σ`-algebra. Equality of the laws of `T` and `T'`, possibly over
 different probability spaces, is
 `ProbabilityTheory.IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P'`, which is reflexive,
-symmetric and transitive; it is equality of all finite-dimensional laws
-(`ProbabilityTheory.identDistrib_iff_forall_finset_map_restrict_eq`, which holds for all processes).
+symmetric and transitive. For random fields over probability spaces it is equality of all
+finite-dimensional laws, by `ProbabilityTheory.identDistrib_iff_forall_finset_map_restrict_eq`,
+which holds for processes with almost everywhere measurable path maps, the first over a finite
+measure.
 
 ## Main declarations
 

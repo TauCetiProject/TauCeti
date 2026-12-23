@@ -11,8 +11,9 @@ import Mathlib.Probability.Process.FiniteDimensionalLaws
 /-!
 # Finite-dimensional laws of processes over different probability spaces
 
-Two stochastic processes with the same index set and state spaces, defined over possibly different
-measure spaces, have the same law on path space if and only if they have the same finite-dimensional
+Let two stochastic processes have the same index set and state spaces and almost everywhere
+measurable path maps, and be defined over possibly different measure spaces, the first of them
+finite. They have the same law on path space if and only if they have the same finite-dimensional
 laws (`ProbabilityTheory.identDistrib_iff_forall_finset_map_restrict_eq`). Mathlib's
 `ProbabilityTheory.identDistrib_iff_forall_finset_identDistrib` is the case of two processes over
 the same measure space.

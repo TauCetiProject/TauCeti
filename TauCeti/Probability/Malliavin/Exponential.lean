@@ -287,10 +287,7 @@ theorem continuous_integral_mul_cexp (hW : IsIsonormal W P) (X : Ω → ℝ) :
   refine continuous_iff_seqContinuous.2 fun h h₀ hh ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   -- Along a subsequence `W (h n)` converges almost surely; conclude by dominated convergence.
   have hnorm (k : H) : eLpNorm (W k - W h₀) 2 P = ENNReal.ofReal ‖k - h₀‖ := by
-    have hlin : W k - W h₀ =ᵐ[P] W (k - h₀) := by
-      filter_upwards [hW.ae_eq_add 1 (-1) k h₀] with ω hω
-      simpa [sub_eq_add_neg] using hω.symm
-    rw [eLpNorm_congr_ae hlin, hW.eLpNorm_two]
+    rw [← eLpNorm_congr_ae (hW.isRandomField.apply_sub k h₀), hW.eLpNorm_two]
   have hmeas : TendstoInMeasure P (fun n ↦ W (h (ns n))) atTop (W h₀) := by
     refine tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero ?_
     simp_rw [hnorm]
@@ -317,7 +314,6 @@ theorem ae_eq_zero_of_forall_integral_mul_pow_eq_zero (hW : IsIsonormal W P) {X 
     (fun h ↦ hX2.integrable_mul (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top)) fun h ↦ ?_
   -- Dominated convergence along the partial sums `Sₙ` of the exponential series of `W h`,
   -- with `|X Sₙ(W h)| ≤ |X| exp |W h| ≤ |X| (exp (W h) + exp (W (-h)))`.
-  have hneg : W (-h) =ᵐ[P] fun ω ↦ -W h ω := by simpa using hW.ae_eq_add (-1) 0 h h
   have hpow (i : ℕ) : MemLp (fun ω ↦ W h ω ^ i) 2 P := by
     simpa [Function.comp_def] using (hW.hasLaw h).memLp_comp
       (memLp_eval_gaussianReal 0 _ (Polynomial.X ^ i) (p := 2) ENNReal.ofNat_ne_top)
@@ -329,8 +325,8 @@ theorem ae_eq_zero_of_forall_integral_mul_pow_eq_zero (hW : IsIsonormal W P) {X 
     refine tendsto_integral_of_dominated_convergence _ (fun n ↦ ?_) hbound (fun n ↦ ?_) ?_
     · exact hX2.aestronglyMeasurable.mul (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
         ((hpow i).aestronglyMeasurable.mul_const _))
-    · filter_upwards [hneg] with ω hω
-      rw [norm_mul, Real.norm_eq_abs, hω]
+    · filter_upwards [hW.isRandomField.apply_neg h] with ω hω
+      rw [norm_mul, Real.norm_eq_abs, hω, Pi.neg_apply]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
       calc |∑ i ∈ Finset.range n, W h ω ^ i / i.factorial|
           ≤ ∑ i ∈ Finset.range n, |W h ω| ^ i / i.factorial :=
