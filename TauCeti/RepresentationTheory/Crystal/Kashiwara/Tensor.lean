@@ -49,6 +49,8 @@ on the left factor.
 * `TauCeti.KashiwaraCrystal.tensor_ofWeight_ε`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_φ`,
   `TauCeti.KashiwaraCrystal.tensor_ofWeight_e`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_f`:
   the crystal `B ⊗ T_λ`.
+* `TauCeti.KashiwaraCrystal.tensor_equivWeight_symm`: over a datum with empty index set, the tensor
+  product is the product of sets with the sum of the weights.
 
 ## References
 
@@ -323,6 +325,13 @@ theorem tensor_ofWeight_f : (c.tensor (ofWeight D μ)).f i (x, u) = (c.f i x).ma
   · exact tensor_f_of_lt (by simpa [bot_lt_iff_ne_bot] using h)
 
 end OfWeight
+
+/-- Over a Cartan datum with empty index set, the tensor product is the product of sets with the sum
+of the weights. -/
+theorem tensor_equivWeight_symm (D : CartanDatum ι X Y) [IsEmpty ι] (w₁ : B₁ → X) (w₂ : B₂ → X) :
+    ((equivWeight D B₁).symm w₁).tensor ((equivWeight D B₂).symm w₂) =
+      (equivWeight D (B₁ × B₂)).symm fun x => w₁ x.1 + w₂ x.2 :=
+  (equivWeight D _).injective (by ext x; simp)
 
 end KashiwaraCrystal
 
