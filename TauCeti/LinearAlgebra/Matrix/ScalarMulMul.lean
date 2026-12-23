@@ -117,6 +117,7 @@ theorem submatrix_eq_scalarMulMul [DecidableEq m] [DecidableEq n] (x : Matrix m 
   ext i j
   simp [Matrix.one_apply, mul_ite, ite_smul]
 
+omit [Fintype m] [Fintype n] in
 /-- A matrix with the single entry `a` at `(i, j)` is the two-sided product of the `1 × 1` matrix
 `[a]` by the standard basis column at `i` and the standard basis row at `j`. -/
 theorem single_eq_scalarMulMul [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E) :

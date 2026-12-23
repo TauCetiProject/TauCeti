@@ -296,11 +296,13 @@ theorem norm_ofMatrix_submatrix_equiv (x : Matrix m n A) (e : l ≃ m) (f : p �
 @[simp]
 theorem norm_ofMatrix_of_unique [Unique m] [Unique n] (x : Matrix m n A) :
     ‖ofMatrix x‖ = ‖x default default‖ := by
-  rw [← norm_ofMatrix_submatrix_equiv x (Equiv.refl m) (Equiv.ofUnique m n),
-    ← norm_toOneByOne (ι := m) (x default default)]
-  congr 1
-  ext
-  simp [Subsingleton.elim _ (default : m), Subsingleton.elim _ (default : n)]
+  have h : ofMatrix (x.submatrix (Equiv.ofUnique (Fin 1) m) (Equiv.ofUnique (Fin 1) n)) =
+      toOneByOne (Fin 1) ℂ A (x default default) := by
+    ext
+    simp [Subsingleton.elim _ (default : m), Subsingleton.elim _ (default : n)]
+  rw [← norm_ofMatrix_submatrix_equiv x (Equiv.ofUnique (Fin 1) m) (Equiv.ofUnique (Fin 1) n), h]
+  -- `toOneByOne` uses the `Fintype` instance of a type with one element, not that of `Fin 1`
+  convert norm_toOneByOne (ι := Fin 1) (x default default)
 
 /-- The norm of a matrix over a C⋆-algebra with a single nonzero entry is the norm of that
 entry. -/
@@ -310,7 +312,7 @@ theorem norm_ofMatrix_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a 
   refine le_antisymm ?_ ?_
   · rw [single_eq_scalarMulMul (R := ℂ)]
     refine (norm_ofMatrix_scalarMulMul_le _ _ _).trans ?_
-    rw [norm_ofMatrix_of_unique, of_apply]
+    rw [norm_ofMatrix_of_unique (of fun _ _ : Unit ↦ a), of_apply]
     exact TauCeti.mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg a)
       (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
       (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _))
