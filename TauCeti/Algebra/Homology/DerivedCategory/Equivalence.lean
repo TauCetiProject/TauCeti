@@ -36,7 +36,7 @@ noncomputable def mapDerivedCategory : DerivedCategory A ≌ DerivedCategory B :
     ((Functor.mapDerivedCategoryIdIso A).symm ≪≫ NatIso.mapDerivedCategory e.unitIso ≪≫
       (Functor.mapDerivedCategoryCompIso e.functor e.inverse).symm)
     (Functor.mapDerivedCategoryCompIso e.inverse e.functor ≪≫
-      NatIso.mapDerivedCategory e.counitIso ≪≫ Functor.mapDerivedCategoryIdIso B)
+      NatIso.mapDerivedCategoryToId e.counitIso)
 
 /-- The functor of the induced equivalence is Mathlib's termwise derived action. -/
 @[simp]
@@ -60,7 +60,7 @@ instance : e.mapDerivedCategory.CommShift ℤ :=
   -- `Equivalence.mk` keeps the given counit, a composite of shift-compatible isomorphisms.
   CommShift.mk'' _ _ (inferInstanceAs (NatTrans.CommShift
     ((e.inverse.mapDerivedCategoryCompIso e.functor).hom ≫
-      (NatIso.mapDerivedCategory e.counitIso).hom ≫ (mapDerivedCategoryIdIso B).hom) ℤ))
+      (NatIso.mapDerivedCategoryToId e.counitIso).hom) ℤ))
 
 instance : e.mapDerivedCategory.functor.IsTriangulated :=
   inferInstanceAs (e.functor.mapDerivedCategory.IsTriangulated)
