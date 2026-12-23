@@ -21,7 +21,8 @@ matrix by its matrix-vector action, and `Matrix.UnitaryGroup.toGL_smul` says tha
 unitary matrix in the general linear group acts on vectors by matrix multiplication.
 `Matrix.UnitaryGroup.coe_nonsing_inv` says that the matrix inverse of a unitary matrix is its
 conjugate transpose, and `Matrix.UnitaryGroup.coe_mul_mul_inv` that conjugation in the unitary group
-is conjugation by an invertible matrix.
+is conjugation by an invertible matrix, so that it preserves the characteristic polynomial
+(`Matrix.UnitaryGroup.charpoly_mul_mul_inv`).
 `Matrix.permMatrix_mem_unitary` records that permutation matrices over a possibly noncommutative
 star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
@@ -111,6 +112,11 @@ theorem coe_mul_mul_inv (V U : unitaryGroup n R) :
       (Unitary.toUnits V).val * U * (Unitary.toUnits V).val⁻¹ := by
   rw [← coe_units_inv, ← map_inv, Unitary.val_toUnits_apply, Unitary.val_toUnits_apply,
     Submonoid.coe_mul, Submonoid.coe_mul]
+
+/-- Conjugation in the unitary group preserves the characteristic polynomial. -/
+theorem charpoly_mul_mul_inv (V U : unitaryGroup n R) :
+    ((V * U * V⁻¹ : unitaryGroup n R) : Matrix n n R).charpoly = (U : Matrix n n R).charpoly := by
+  rw [coe_mul_mul_inv, charpoly_units_conj]
 
 /-- A unitary matrix acts on vectors, through the general linear group, by matrix
 multiplication. -/
