@@ -51,7 +51,8 @@ injective: it identifies `⋀ⁱ M' ⊗ ⋀ʲ M''` with the graded piece `Fⁱ /
 * `Submodule.exteriorPowerFiltration_range_eq_range`: `Fⁱ ⋀ⁱ⁺ʲ M` for `N = range f` is the range
   of `f.exteriorPowerWedge i j`.
 * `Submodule.map_exteriorPowerFiltration_le`: naturality in `(M, N)`.
-* `Submodule.wedge_mem_exteriorPowerFiltration`: multiplicativity, `Fᵏ ∧ Fˡ ⊆ Fᵏ⁺ˡ`.
+* `Submodule.wedge_mem_exteriorPowerFiltration` and
+  `Submodule.mem_exteriorPowerFiltration_of_coe_eq_mul`: multiplicativity, `Fᵏ ∧ Fˡ ⊆ Fᵏ⁺ˡ`.
 * `TauCeti.exteriorPower.mem_exteriorPowerFiltration_range_inl_iff`: the ordered split comparison:
   for the first factor of `M × N`, `x ∈ Fⁱ` exactly when the components of
   `prodEquivTensor x` of index below `i` vanish.
@@ -234,6 +235,20 @@ theorem wedge_mem_exteriorPowerFiltration {i j k l : ℕ} {x : ⋀[R]^i M} {y : 
   | add_right _ _ _ _ _ _ h h' => rw [map_add]; exact add_mem h h'
   | smul_left r _ _ _ _ h => rw [map_smul, LinearMap.smul_apply]; exact smul_mem _ r h
   | smul_right r _ _ _ _ h => rw [map_smul]; exact smul_mem _ r h
+
+variable {N} in
+/-- Multiplicativity of the extension filtration, read in the exterior algebra: an element of
+`⋀ⁿ M`, `n = i + j`, that is the product of `x ∈ Fᵏ ⋀ⁱ M` and `y ∈ Fˡ ⋀ʲ M` lies in
+`Fᵏ⁺ˡ ⋀ⁿ M`. Unlike `wedge_mem_exteriorPowerFiltration`, the degree `n` need not be syntactically
+`i + j`. -/
+theorem mem_exteriorPowerFiltration_of_coe_eq_mul {i j k l n : ℕ} (h : i + j = n)
+    {x : ⋀[R]^i M} {y : ⋀[R]^j M} {z : ⋀[R]^n M} (hx : x ∈ N.exteriorPowerFiltration i k)
+    (hy : y ∈ N.exteriorPowerFiltration j l) (hz : (z : ExteriorAlgebra R M) = x * y) :
+    z ∈ N.exteriorPowerFiltration n (k + l) := by
+  subst h
+  obtain rfl : z = exteriorPower.wedge R M i j x y :=
+    Subtype.ext (by rw [hz, exteriorPower.coe_wedge])
+  exact wedge_mem_exteriorPowerFiltration hx hy
 
 /-! ### The extension filtration as the image of the wedge product -/
 
