@@ -125,15 +125,15 @@ theorem exists_algHom (h : u.IsLatticeIn r) :
   let c := MulSemiringAction.toAlgEquiv O (Matrix n n K) (ConjAct.toConjAct P)
   have hf (M : Matrix n n O) : (c.toAlgHom.comp (Algebra.ofId O K).mapMatrix) M =
       P.val * M.map (algebraMap O K) * (P⁻¹).val := by
-    simp [c, ConjAct.units_smul_def]
-    rfl
+    have hcoe : ⇑(Algebra.ofId O K) = algebraMap O K := funext (Algebra.ofId_apply K)
+    simp [c, hcoe, ConjAct.units_smul_def]
   refine ⟨c.toAlgHom.comp (Algebra.ofId O K).mapMatrix, fun g ↦ ?_, fun M ↦ ?_, fun M ↦ ?_,
-    fun _ ↦ c.injective.comp fun M N hMN ↦ map_injective (FaithfulSMul.algebraMap_injective O K)
-      hMN⟩
+    fun _ M N hMN ↦ map_injective (FaithfulSMul.algebraMap_injective O K) ?_⟩
   · rw [hf, ← hP g]
     simp [mul_assoc]
   · rw [hf, trace_units_conj, AddMonoidHom.map_trace]
   · rw [hf, det_units_conj, RingHom.map_det, RingHom.mapMatrix_apply]
+  · rwa [hf, hf, Units.mul_left_inj, Units.mul_right_inj] at hMN
 
 /-- A lattice has the traces of the representation. -/
 theorem trace_eq (h : u.IsLatticeIn r) (g : G) :
