@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Frobenius
-public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 public import TauCeti.CategoryTheory.Products.Preadditive
-import TauCeti.CategoryTheory.Exact.Biproduct
 
 /-!
 # Products of exact categories
@@ -46,8 +44,6 @@ This also supplies the exact structure used to compare stable categories with th
   is conflation-exact for the product structures.
 * `TauCeti.ExactStructure.IsConflationExact.prod'`: a functor into a product category with two
   conflation-exact components is conflation-exact.
-* `TauCeti.ExactStructure.IsConflationExact.biprod`: the biproduct of two conflation-exact functors
-  is conflation-exact.
 * `TauCeti.ExactStructure.prod_isProjective_iff` and `.prod_isInjective_iff`: relative
   projectivity and injectivity are componentwise.
 * `TauCeti.ExactStructure.IsFrobenius.prod`: a product of Frobenius exact categories is Frobenius.
@@ -305,14 +301,6 @@ theorem prod' {F : C₁ ⥤ C₂} {G : C₁ ⥤ D₂} [F.Additive] [G.Additive]
     (hF : E₁.IsConflationExact E₂ F) (hG : E₁.IsConflationExact E₂' G) :
     E₁.IsConflationExact (E₂.prod E₂') (F.prod' G) :=
   ⟨fun hS ↦ (prod_conflation_iff E₂ E₂' _).2 ⟨hF.map_conflation hS, hG.map_conflation hS⟩⟩
-
-/-- **The biproduct of two conflation-exact functors is conflation-exact**, since a direct sum of
-two conflations is a conflation. -/
-theorem biprod {F G : C₁ ⥤ C₂} [F.Additive] [G.Additive] (hF : E₁.IsConflationExact E₂ F)
-    (hG : E₁.IsConflationExact E₂ G) : E₁.IsConflationExact E₂ (F ⊞ G) :=
-  .of_iso (F := (pointwiseBinaryBicone F G).pt)
-    ⟨fun hS ↦ E₂.conflation_biprod (hF.map_conflation hS) (hG.map_conflation hS)⟩
-    (biprod.uniqueUpToIso F G (pointwiseBinaryBicone.isBilimit F G))
 
 end IsConflationExact
 

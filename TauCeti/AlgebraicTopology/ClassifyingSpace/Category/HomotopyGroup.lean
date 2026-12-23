@@ -45,6 +45,9 @@ together they identify the homotopy groups of `BE` with the products of those of
   `η : F ⟶ F'` identifies the homomorphisms of `(F, η.app c ≫ f)` and `(F', f)`.
 * `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_bijective`: an equivalence of categories
   induces bijections.
+* `CategoryTheory.Functor.isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap`: two functors which
+  form an equivalence onto a product category induce a weak homotopy equivalence onto the product
+  of classifying spaces.
 * `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_prod_bijective`: two functors which form
   an equivalence onto a product category induce a bijection onto the product of homotopy groups.
 -/
@@ -139,6 +142,23 @@ theorem classifyingSpaceHomotopyGroupHom_bijective (F : C ⥤ D) [F.IsEquivalenc
     ((HomotopyGroup.bijective_map_congr rfl rfl _).1
       (F.isWeakHomotopyEquivalence_classifyingSpaceMap.map_bijective N _))
 
+/-- If `F : E ⥤ C` and `G : E ⥤ D` form an equivalence `E ≌ C × D`, the map `BE → BC × BD` with
+components `BF` and `BG` is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap (F : E ⥤ C) (G : E ⥤ D)
+    [(F.prod' G).IsEquivalence] :
+    (F.classifyingSpaceMap.hom.prodMk G.classifyingSpaceMap.hom).IsWeakHomotopyEquivalence := by
+  -- The map is `B(F, G)` followed by the comparison map `B(C × D) → BC × BD`.
+  have h : F.classifyingSpaceMap.hom.prodMk G.classifyingSpaceMap.hom =
+      (prodMap C D).comp (F.prod' G).classifyingSpaceMap.hom := by
+    -- The composites of `(F, G)` with the two projections are `F` and `G` by definition.
+    have hF : F.prod' G ⋙ CategoryTheory.Prod.fst C D = F := rfl
+    have hG : F.prod' G ⋙ CategoryTheory.Prod.snd C D = G := rfl
+    ext p <;> simp [mapOfFunctor_eq_classifyingSpaceMap, ← ConcreteCategory.comp_apply,
+      ← Functor.classifyingSpaceMap_comp, hF, hG]
+  rw [h]
+  exact (isWeakHomotopyEquivalence_prodMap C D).comp
+    (F.prod' G).isWeakHomotopyEquivalence_classifyingSpaceMap
+
 /-- **Homotopy groups of a category equivalent to a product.** If `F : E ⥤ C` and `G : E ⥤ D` form
 an equivalence `E ≌ C × D`, the homomorphisms they induce identify the homotopy groups of `BE` with
 the products of those of `BC` and of `BD`. -/
@@ -146,27 +166,14 @@ theorem classifyingSpaceHomotopyGroupHom_prod_bijective (F : E ⥤ C) (G : E ⥤
     [(F.prod' G).IsEquivalence] {e : E} {c : C} {d : D} (f : F.obj e ⟶ c) (g : G.obj e ⟶ d) :
     Function.Bijective ((F.classifyingSpaceHomotopyGroupHom (N := N) f).prod
       (G.classifyingSpaceHomotopyGroupHom g)) := by
-  let w := F.classifyingSpaceMap.hom.prodMk G.classifyingSpaceMap.hom
-  -- `w` is `B(F, G)` followed by the comparison map `B(C × D) → BC × BD`.
-  have hw : w.IsWeakHomotopyEquivalence := by
-    have h : w = (prodMap C D).comp (F.prod' G).classifyingSpaceMap.hom := by
-      -- The composites of `(F, G)` with the two projections are `F` and `G` by definition.
-      have hF : F.prod' G ⋙ CategoryTheory.Prod.fst C D = F := rfl
-      have hG : F.prod' G ⋙ CategoryTheory.Prod.snd C D = G := rfl
-      refine ContinuousMap.ext fun p ↦ ?_
-      rw [ContinuousMap.comp_apply, prodMap_apply, mapOfFunctor_eq_classifyingSpaceMap,
-        mapOfFunctor_eq_classifyingSpaceMap, ← ContinuousMap.comp_apply, ← TopCat.hom_comp,
-        ← ContinuousMap.comp_apply, ← TopCat.hom_comp, ← Functor.classifyingSpaceMap_comp,
-        ← Functor.classifyingSpaceMap_comp, hF, hG, ContinuousMap.prod_eval]
-    rw [h]
-    exact (isWeakHomotopyEquivalence_prodMap C D).comp
-      (F.prod' G).isWeakHomotopyEquivalence_classifyingSpaceMap
   have hFe := F.classifyingSpaceMap_vertex e
   have hGe := G.classifyingSpaceMap_vertex e
   have h : ⇑((F.classifyingSpaceHomotopyGroupHom (N := N) f).prod
       (G.classifyingSpaceHomotopyGroupHom g)) =
       Prod.map (homotopyGroupMulEquivOfPath (edge f)) (homotopyGroupMulEquivOfPath (edge g)) ∘
-        HomotopyGroup.prodEquiv _ _ ∘ HomotopyGroup.map w (Prod.ext hFe hGe) := by
+        HomotopyGroup.prodEquiv _ _ ∘
+          HomotopyGroup.map (F.classifyingSpaceMap.hom.prodMk G.classifyingSpaceMap.hom)
+            (Prod.ext hFe hGe) := by
     funext a
     rw [Function.comp_apply, Function.comp_apply, HomotopyGroup.map_prodMk _ _ hFe hGe,
       HomotopyGroup.prodEquiv_apply, HomotopyGroup.map_fst_prod, HomotopyGroup.map_snd_prod]
@@ -175,7 +182,8 @@ theorem classifyingSpaceHomotopyGroupHom_prod_bijective (F : E ⥤ C) (G : E ⥤
   rw [h]
   exact ((MulEquiv.bijective _).prodMap (MulEquiv.bijective _)).comp
     ((Equiv.bijective _).comp
-      ((HomotopyGroup.bijective_map_congr rfl rfl _).1 (hw.map_bijective N _)))
+      ((HomotopyGroup.bijective_map_congr rfl rfl _).1
+        ((isWeakHomotopyEquivalence_prodMk_classifyingSpaceMap F G).map_bijective N _)))
 
 end CategoryTheory.Functor
 

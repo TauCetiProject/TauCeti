@@ -57,9 +57,17 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
   (E : ExactStructure C) (E' : ExactStructure D)
 
 /-- The functor `Q(E.prod E') ⥤ Q(E) × Q(E')` induced by the two projections of the product. -/
+-- Exposed, like `TauCeti.ExactStructure.QConstruction.opFunctor`, so that
+-- `(prodFunctor E E').obj (mk (E.prod E') X)` reduces to `(mk E X.1, mk E' X.2)`: the statement of
+-- `prodFunctor_map_homMk` needs this to elaborate.
 @[expose] noncomputable def prodFunctor :
     (E.prod E').QConstruction ⥤ E.QConstruction × E'.QConstruction :=
   (map (isConflationExact_fst_prod E E')).prod' (map (isConflationExact_snd_prod E E'))
+
+/-- The two components of `prodFunctor E E'` are the functors induced by the two projections. -/
+theorem prodFunctor_eq : prodFunctor E E' =
+    (map (isConflationExact_fst_prod E E')).prod' (map (isConflationExact_snd_prod E E')) :=
+  rfl
 
 /-- The functor `prodFunctor E E'` sends the object of a pair to the pair of objects. -/
 @[simp]
@@ -101,10 +109,14 @@ instance isIso_prodFunctor : (prodFunctor E E').IsIso where
     ⟨fun Z ↦ mk (E.prod E') (Z.1.obj, Z.2.obj), fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- The isomorphism of categories `Q(E.prod E') ≅ Q(E) × Q(E')` given by the two projections. -/
-@[expose, simps! functor]
 noncomputable def prodIsoCat :
     IsoCat (E.prod E').QConstruction (E.QConstruction × E'.QConstruction) :=
   (prodFunctor E E').asIsomorphism
+
+/-- The functor underlying `prodIsoCat E E'` is `prodFunctor E E'`. -/
+@[simp]
+theorem prodIsoCat_functor : (prodIsoCat E E').functor = prodFunctor E E' :=
+  (rfl)
 
 section Map
 
