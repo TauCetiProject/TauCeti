@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.RankTwo
 public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension
 
 import Mathlib.Tactic
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
 
 /-!
 # The quantum Weyl dimension in type A₂
@@ -68,9 +69,9 @@ theorem qWeylNumerator_typeA_two (a b : ℤ) :
         laurentQuantumInteger (a + b + 2) := by
   rw [qWeylNumerator_def, prod_posRootsFinset_typeA_two]
   simp only [shiftedPairing_def, RootPairing.coroot', LinearMap.flip_apply,
-    pairing_typeASimpleIndex_two, pairing_typeA2HighestRootIndex, height_flip_typeASimpleIndex_two,
-    height_flip_typeA2HighestRootIndex, Nat.cast_one, one_mul, Matrix.cons_val_zero,
-    Matrix.cons_val_one]
+    toLinearMap_coroot_typeASimpleIndex, pairing_typeA2HighestRootIndex,
+    height_flip_typeASimpleIndex, height_flip_typeA2HighestRootIndex, Nat.cast_one, one_mul,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- In type `A₂`, the denominator of the quantum Weyl dimension formula, which is its numerator at
 the weight `0`, is `[2]_v`. -/
