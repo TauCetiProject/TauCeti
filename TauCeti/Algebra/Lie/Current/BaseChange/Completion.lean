@@ -16,25 +16,25 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 Let `Φ` be an invariant symmetric bilinear form on a Lie algebra `L` over a commutative ring `R`,
 let `a ∈ R`, and let `Û = lim_n U / I_n` be the completed enveloping algebra of the residue central
 extension of `Φ` at the central value `a` (`TauCeti.CurrentAlgebra.CompletedEnveloping`). Let `S`
-be a commutative `R`-algebra which is finite as an `R`-module, and let `Û_S` be the completed
-enveloping algebra of the extended form `Φ_S` on `S ⊗[R] L` at the image of `a`. This file
-constructs the comparison homomorphism of `S`-algebras
+be a commutative `R`-algebra, and let `Û_S` be the completed enveloping algebra of the extended form
+`Φ_S` on `S ⊗[R] L` at the image of `a`. This file constructs the comparison homomorphism of
+`S`-algebras
 
 `S ⊗[R] Û → Û_S`
 
 (`TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom`) and shows that it is an isomorphism when
-`S` is moreover projective over `R` (`TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeEquiv`).
+`S` is a finite projective `R`-module (`TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeEquiv`).
 For instance, if `R = k` is a field, `S` can be any finite-dimensional commutative `k`-algebra, such
 as an Artinian local one, and the completed enveloping algebra with coefficients in `S` is
 `S ⊗[k] Û`.
 
-The comparison is surjective and extends the comparison of enveloping algebras
+For every `S`, the comparison extends the comparison of enveloping algebras
 (`TauCeti.CurrentAlgebra.envelopingBaseChangeHom`). It is the only homomorphism of `S`-algebras
 which does so and is continuous on `Û`. On a smooth module `M` over the enveloping algebra over `S`,
 the action of `Û_S` is determined through it by the action of `Û` on `M` and the scalars of `S`.
-None of this needs `S` to be projective, so it applies to a surjection of Artinian local rings
-`R → S`. When `S` is finitely presented over `R`, the comparison matches the kernels of the
-projections to `U / I_n`.
+When `S` is a finite `R`-module, the comparison is surjective, and when `S` is finitely presented
+over `R`, it matches the kernels of the projections to `U / I_n`. None of this needs `S` to be
+projective, so it applies to a surjection of Artinian local rings `R → S`.
 
 Projectivity of `S` is used to exchange the tensor product with the inverse limit; see
 `TauCeti.Algebra.Category.ModuleCat.Tower.BaseChange` for the comparison of completions along left
@@ -43,7 +43,7 @@ ideals.
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom`: the comparison `S ⊗[R] Û →ₐ[S] Û_S`,
-  for `S` finite over `R`.
+  for every commutative `R`-algebra `S`.
 * `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeEquiv`: the isomorphism `S ⊗[R] Û ≃ₐ[S] Û_S`,
   for `S` finite projective over `R`.
 
@@ -51,7 +51,8 @@ ideals.
 
 * `TauCeti.CurrentAlgebra.limπ_completedEnvelopingBaseChangeHom_tmul`: the coordinates of the
   comparison.
-* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_surjective`: its surjectivity.
+* `TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeHom_surjective`: its surjectivity, for
+  `S` finite over `R`.
 * `TauCeti.CurrentAlgebra.eq_completedEnvelopingBaseChangeHom`: its uniqueness.
 * `TauCeti.CurrentAlgebra.limSmul_completedEnvelopingBaseChangeHom_tmul`: its compatibility with
   the actions on smooth modules.
@@ -93,18 +94,16 @@ local notation "fU" => envelopingBaseChangeHom S Φ hΦ hΦs a
 
 section Hom
 
-variable [Module.Finite R S]
-
-/-- **Finite coefficient extension of the completed enveloping algebra**: the homomorphism of
+/-- **Coefficient extension of the completed enveloping algebra**: the homomorphism of
 `S`-algebras `S ⊗[R] Û → Û_S`, where `Û_S` is the completed enveloping algebra of the extension of
 `Φ` to `S ⊗[R] L` at the image of `a`. It sends `s ⊗ x` to `s` times the image of `x` under the map
-of completions induced by `U → U_S`. It is an isomorphism when `S` is moreover projective over `R`
-(`TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeEquiv`). -/
+of completions induced by `U → U_S`. It is an isomorphism when `S` is a finite projective
+`R`-module (`TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeEquiv`). -/
 def completedEnvelopingBaseChangeHom :
     S ⊗[R] CompletedEnveloping Φ hΦ hΦs a →ₐ[S] CompletedEnveloping ΦS hΦS hΦsS aS :=
   Algebra.TensorProduct.algHomOfLinearMapTensorProduct
     (ModuleTower.limBaseChange (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU
-      (fun n ↦ orderLeftIdeal_baseChange S Φ hΦ hΦs a n))
+      (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n))
     (ModuleTower.limBaseChange_tmul_limMul _ _ _
       (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
       (exists_forall_mul_mem_orderLeftIdeal_natCast ΦS hΦS hΦsS aS))
@@ -115,7 +114,7 @@ completions along left ideals. -/
 theorem completedEnvelopingBaseChangeHom_apply (z : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a) :
     completedEnvelopingBaseChangeHom S Φ hΦ hΦs a z =
       ModuleTower.limBaseChange (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU
-        (fun n ↦ orderLeftIdeal_baseChange S Φ hΦ hΦs a n) z :=
+        (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n) z :=
   Algebra.TensorProduct.algHomOfLinearMapTensorProduct_apply _ _ _ z
 
 /-- The comparison of completions extends the comparison of enveloping algebras, along the
@@ -136,10 +135,11 @@ theorem continuous_completedEnvelopingBaseChangeHom_tmul (s : S) :
   exact ModuleTower.continuous_limBaseChange_tmul _ _ _ s
 
 /-- The comparison of completions is surjective, for every finite `R`-module `S`. -/
-theorem completedEnvelopingBaseChangeHom_surjective :
+theorem completedEnvelopingBaseChangeHom_surjective [Module.Finite R S] :
     Function.Surjective (completedEnvelopingBaseChangeHom S Φ hΦ hΦs a) := by
   rw [funext (completedEnvelopingBaseChangeHom_apply S Φ hΦ hΦs a)]
   exact ModuleTower.limBaseChange_surjective _ _ _ (envelopingBaseChangeHom_surjective S Φ hΦ hΦs a)
+    fun n ↦ (orderLeftIdeal_baseChange S Φ hΦ hΦs a n).le
 
 variable {S Φ hΦ hΦs a}
 
@@ -183,7 +183,7 @@ theorem limSmul_completedEnvelopingBaseChangeHom_tmul {M : ModuleCat US}
       algebraMap S US s • (ModuleTower.limSmul
         (M := (ModuleCat.restrictScalars (AlgHom.baseChangeRingHom fU)).obj M)
         (ModuleTower.smoothModules_restrictScalars_baseChangeRingHom fU
-          (fun n ↦ orderLeftIdeal_baseChange S Φ hΦ hΦs a n) hM) x m : M) := by
+          (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n) hM) x m : M) := by
   rw [completedEnvelopingBaseChangeHom_apply]
   exact ModuleTower.limSmul_limBaseChange_tmul _ _ _ hM s x m
 
@@ -223,8 +223,9 @@ theorem completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff
   rw [h]
   exact ModuleTower.limπ_limBaseChange_eq_zero_iff
     (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU
-    (fun n ↦ orderLeftIdeal_baseChange S Φ hΦ hΦs a n)
+    (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n)
     (envelopingBaseChangeHom_bijective S Φ hΦ hΦs a)
+    (orderLeftIdeal_baseChange S Φ hΦ hΦs a n).le
 
 /-! ### The isomorphism -/
 
@@ -239,6 +240,7 @@ theorem completedEnvelopingBaseChangeHom_bijective :
   refine ⟨?_, completedEnvelopingBaseChangeHom_surjective S Φ hΦ hΦs a⟩
   rw [funext (completedEnvelopingBaseChangeHom_apply S Φ hΦ hΦs a)]
   exact ModuleTower.limBaseChange_injective _ _ _ (envelopingBaseChangeHom_bijective S Φ hΦ hΦs a)
+    fun n ↦ (orderLeftIdeal_baseChange S Φ hΦ hΦs a n).le
 
 /-- **The completed enveloping algebra commutes with finite projective coefficient extension**:
 the isomorphism of `S`-algebras `S ⊗[R] Û ≃ Û_S` given by
