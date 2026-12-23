@@ -35,7 +35,7 @@ theorem isGerbe_transport [F.IsGerbe J] : (F.transport e).IsGerbe J where
   toIsStack := (isStack_transport_iff F e).2 inferInstance
   isGroupoid U :=
     have := IsGerbe.isGroupoid (F := F) (J := J) U
-    ⟨fun f ↦ isIso_of_fully_faithful (e (op U)).inverse f⟩
+    isGroupoid_of_reflects_iso (e (op U)).inverse
   exists_covering_nonempty U := by
     obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
     exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e (op V)).functor.obj⟩

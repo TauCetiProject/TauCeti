@@ -182,6 +182,13 @@ def ofScheme.objEquiv (X T : Scheme.{u}) :
     (ofScheme X).toSchPseudofunctor.obj (.mk (op T)) ≃ (T ⟶ X) :=
   ofSheaf.objEquiv _ T
 
+/-- `ofScheme.objEquiv` is the description of the fibres of the discrete pseudofunctor of the
+presheaf represented by `X`. -/
+lemma ofScheme.objEquiv_def (X T : Scheme.{u}) :
+    ofScheme.objEquiv X T =
+      Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := CategoryTheory.yoneda.obj X) (op T) :=
+  (rfl)
+
 /-- Pulling back an object `T ⟶ X` of the stack represented by `X` along `f` is composition with
 `f`. -/
 @[simp]

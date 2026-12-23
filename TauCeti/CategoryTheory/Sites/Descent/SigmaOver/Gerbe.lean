@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Functor.SigmaOver
-public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
+public import TauCeti.CategoryTheory.Sites.Descent.SigmaOver
 
 /-!
 # The projection of the extension of a gerbe on a slice is a relative gerbe
@@ -34,46 +33,19 @@ open Opposite Bicategory
 open scoped StrongTrans
 
 variable {C : Type u} [Category.{v} C] {S : C} (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v, max v u'})
-
-/-- The projection from `sigmaOver F` to the discrete pseudofunctor of the presheaf represented by
-`S`: over `T`, it sends a pair of a morphism `a : T ⟶ S` and an object of `F` over `Over.mk a` to
-`a`. -/
-noncomputable def fst : sigmaOver F ⟶ ofPresheaf.{u'} (yoneda.obj S) where
-  app T :=
-    let p : Obj F T.as.unop ⥤ (ofPresheaf.{u'} (yoneda.obj S)).obj T :=
-      { obj x := (ofPresheaf.objEquiv T.as).symm x.base
-        map φ := ofPresheaf.homMk (X := T.as) (Hom.base_eq φ)
-        map_id _ := Subsingleton.elim _ _
-        map_comp _ _ := Subsingleton.elim _ _ }
-    p.toCatHom
-  -- Both composites send `(a, x)` to `g ≫ a`; the coherence conditions hold because the fibres of
-  -- the target are discrete.
-  naturality g := Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    (fun _ ↦ Subsingleton.elim _ _))
-  naturality_naturality _ := by ext; exact Subsingleton.elim _ _
-  naturality_id _ := by ext; exact Subsingleton.elim _ _
-  naturality_comp _ _ := by ext; exact Subsingleton.elim _ _
-
-/-- The projection sends `(a, x)` to `a`. -/
-@[simp]
-lemma objEquiv_fst_app_toFunctor_obj {T : Cᵒᵖ} (x : (sigmaOver F).obj (.mk T)) :
-    ofPresheaf.objEquiv (P := yoneda.obj S) T (((fst F).app (.mk T)).toFunctor.obj x) =
-      Obj.base x :=
-  (rfl)
-
-variable {J : GrothendieckTopology C}
+  {J : GrothendieckTopology C}
 
 /-- **The extension of a gerbe on a slice.** If `F` is a gerbe on `Over S` for the topology induced
 by `J`, then the projection from `sigmaOver F` to the discrete pseudofunctor of the presheaf
 represented by `S` is a relative gerbe for `J`. -/
-theorem isRelativeGerbe_fst [F.IsGerbe (J.over S)] : StrongTrans.IsRelativeGerbe (fst F) J where
+instance isRelativeGerbe_fst [F.IsGerbe (J.over S)] : StrongTrans.IsRelativeGerbe (fst F) J where
   exists_covering_lift {U} y := by
     -- `F` has objects over the members of a covering of `y : U ⟶ S`.
     obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J.over S)
       (Over.mk (ofPresheaf.objEquiv (op U) y))
     refine ⟨Sieve.overEquiv _ R, (J.mem_over_iff R).1 hR, fun V f hf ↦ ?_⟩
     obtain ⟨x⟩ := h _ ((Sieve.overEquiv_iff _ _).1 hf)
-    exact ⟨⟨_, x⟩, ⟨ofPresheaf.isoMk (X := op V) rfl⟩⟩
+    exact ⟨⟨_, x⟩, ⟨ofPresheaf.isoMk (X := op V) (objEquiv_fst_app_toFunctor_obj F _)⟩⟩
   exists_covering_liftIso {U x x'} b := by
     obtain ⟨a, x⟩ := x
     obtain ⟨a', x'⟩ := x'

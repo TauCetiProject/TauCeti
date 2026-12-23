@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Sheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
-public import TauCeti.AlgebraicGeometry.Stack.StackInGroupoids
+public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 public import TauCeti.CategoryTheory.Sites.Descent.SigmaOver
 public import TauCeti.CategoryTheory.Sites.Descent.Transport
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack
@@ -65,6 +65,8 @@ schemes. No descent argument beyond that for torsors under a sheaf of groups is 
   `S`, for `G` affine over `S`.
 * `TauCeti.GroupScheme.classifyingStack`: the classifying stack `BG`, whose fibre over a scheme `T`
   is the groupoid of pairs of a morphism `T ⟶ S` and a `G_T`-torsor.
+* `TauCeti.GroupScheme.classifyingStack.toBase`: the structure morphism `BG ⟶ S`, which sends such
+  a pair to the morphism `T ⟶ S`.
 
 ## References
 
@@ -333,7 +335,7 @@ extension `Pseudofunctor.sigmaOver` of the stack of `G_T`-torsors on `Over S`
 (`torsorPseudofunctor G`) to all schemes, a stack by `Pseudofunctor.isStack_sigmaOver` since the
 fppf topology is subcanonical. -/
 -- The body is exposed so that transformations from `Pseudofunctor.sigmaOver (torsorPseudofunctor G)`
--- are morphisms of stacks from `BG`.
+-- are morphisms of stacks from `BG`, as in `classifyingStack.toBase_def`.
 @[expose]
 noncomputable def classifyingStack : AlgebraicGeometry.StackInGroupoids.{u} where
   toSchPseudofunctor := Pseudofunctor.sigmaOver (torsorPseudofunctor G)
@@ -348,6 +350,32 @@ of `G_T`-torsors on `Over S`: its fibre over a scheme `T` consists of pairs of a
 lemma classifyingStack_toSchPseudofunctor :
     (classifyingStack G).toSchPseudofunctor = Pseudofunctor.sigmaOver (torsorPseudofunctor G) :=
   (rfl)
+
+namespace classifyingStack
+
+open TauCeti.AlgebraicGeometry.StackInGroupoids
+
+/-- The structure morphism `BG ⟶ S` of the classifying stack of `G`, which sends a pair of a
+morphism `a : T ⟶ S` and a `G_T`-torsor to `a`. -/
+noncomputable def toBase : (classifyingStack G).Hom (ofScheme S) :=
+  Pseudofunctor.sigmaOver.fst.{u + 1} (torsorPseudofunctor G)
+
+/-- The structure morphism of the classifying stack is the projection of the extension of the stack
+of `G_T`-torsors on `Over S` to all schemes. -/
+lemma toBase_def : toBase G = Pseudofunctor.sigmaOver.fst.{u + 1} (torsorPseudofunctor G) :=
+  (rfl)
+
+/-- The structure morphism `BG ⟶ S` sends a pair of a morphism `a : T ⟶ S` and a `G_T`-torsor
+to `a`. -/
+@[simp]
+lemma objEquiv_toBase_app_toFunctor_obj {T : Scheme.{u}}
+    (x : (classifyingStack G).toSchPseudofunctor.obj (.mk (op T))) :
+    ofScheme.objEquiv S T (((toBase G).app (.mk (op T))).toFunctor.obj x) =
+      Pseudofunctor.sigmaOver.Obj.base x := by
+  rw [ofScheme.objEquiv_def, toBase_def]
+  exact Pseudofunctor.sigmaOver.objEquiv_fst_app_toFunctor_obj _ x
+
+end classifyingStack
 
 end ClassifyingStack
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack
 public import TauCeti.AlgebraicGeometry.Stack.Gerbe
-public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe.Transport
+public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.FiberTransport
 public import TauCeti.CategoryTheory.Sites.Descent.SigmaOver.Gerbe
 
 /-!
@@ -22,7 +22,7 @@ space.
 
 ## References
 
-* Stacks Project, Morphisms of Stacks, Definition 101.28.1 and Lemma 101.28.6
+* Stacks Project, Morphisms of Stacks, Definition 101.28.1
 -/
 
 public section
@@ -46,20 +46,10 @@ namespace classifyingStack
 
 open TauCeti.AlgebraicGeometry StackInGroupoids
 
-/-- The structure morphism `BG ⟶ S` of the classifying stack of `G`, which sends a pair of a
-morphism `a : T ⟶ S` and a `G_T`-torsor to `a`. -/
-noncomputable def toBase : (classifyingStack G).Hom (ofScheme S) :=
-  Pseudofunctor.sigmaOver.fst.{u, u + 1, u + 1} (torsorPseudofunctor G)
-
-/-- The structure morphism of the classifying stack is the projection of the extension of the stack
-of `G_T`-torsors on `Over S` to all schemes. -/
-lemma toBase_def :
-    toBase G = Pseudofunctor.sigmaOver.fst.{u, u + 1, u + 1} (torsorPseudofunctor G) :=
-  (rfl)
-
 /-- **The classifying stack `BG` of a group scheme `G` affine over `S` is a gerbe over `S`.** -/
-theorem isGerbeOver_toBase : (toBase G).IsGerbeOver :=
-  Pseudofunctor.sigmaOver.isRelativeGerbe_fst.{u, u + 1, u + 1} (torsorPseudofunctor G)
+instance isGerbeOver_toBase : (toBase G).IsGerbeOver := by
+  rw [toBase_def]
+  exact Pseudofunctor.sigmaOver.isRelativeGerbe_fst (torsorPseudofunctor G)
 
 /-- The classifying stack of a group scheme affine over `S` is a gerbe over some algebraic space,
 namely over `S`. -/
