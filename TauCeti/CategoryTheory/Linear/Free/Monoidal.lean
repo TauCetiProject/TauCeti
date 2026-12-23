@@ -59,11 +59,13 @@ So `Free.lift R F` is, up to monoidal isomorphism, the unique `R`-linear monoida
 ## Implementation notes
 
 The objects of `Free R C` are those of `C` only through the type synonym `Free R C := C`, which
-instance-transparency unification does not unfold. A term such as `(embedding R C).map f ⊗ₘ g` is
-therefore not seen as composable with `(embedding R C).map (f ⊗ₘ g)` by `simp`. The proofs work
-with a private reducible view `obj : Free R C → C` and the private map `homOf` sending a morphism
-`obj X ⟶ obj Y` of `C` to a morphism `X ⟶ Y` of `Free R C`; every term built from these is
-well-typed at instance transparency.
+instance-transparency unification does not unfold. For example, write `E := embedding R C` and let
+`f : X ⟶ Y`, `h : Y ⟶ Z`, `g : X' ⟶ Y'` and `k : Y' ⟶ Z'` be morphisms of `C`. The composite
+`E.map (f ⊗ₘ g) ≫ (E.map h ⊗ₘ E.map k)` is well-typed, but only because its middle objects
+`E.obj (Y ⊗ Y')` and `E.obj Y ⊗ E.obj Y'` agree after unfolding the synonym, so `simp` does not
+rewrite it to `E.map ((f ≫ h) ⊗ₘ (g ≫ k))`. The proofs work with a private reducible view
+`obj : Free R C → C` and the private map `homOf` sending a morphism `obj X ⟶ obj Y` of `C` to a
+morphism `X ⟶ Y` of `Free R C`; every term built from these is well-typed at instance transparency.
 -/
 
 public section
