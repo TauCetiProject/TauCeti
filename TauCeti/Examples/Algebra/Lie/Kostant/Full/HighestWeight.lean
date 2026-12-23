@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Chevalley.Transport
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.HighestWeight
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
 import TauCeti.Algebra.Lie.Sl2.Basic
+import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 
 /-!
@@ -286,9 +287,7 @@ theorem exists_apply_notMem_span :
   · rw [h, standardRep_root_neg, Submodule.mem_span_pair] at hmem
     obtain ⟨a, b, hab⟩ := hmem
     have h0 : (a : ℚ) = 2⁻¹ := by simpa using congrFun hab 0
-    have h1 : ((a * 2 : ℤ) : ℚ) = (1 : ℤ) := by push_cast; rw [h0]; norm_num
-    have := Int.cast_injective h1
-    omega
+    exact notMem_range_intCast_of_halfInteger ⟨0, by norm_num⟩ ⟨a, h0⟩
 
 end SL2
 

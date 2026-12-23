@@ -266,11 +266,7 @@ theorem orbitOfRep_kostantForm_eq_span_rootMonomial_of_forall_notMem
       (range fun a ↦ ρ (rootMonomial c t a) v)).comap f from h hword
   refine iSup_le fun d ↦ ?_
   -- By integral straightening, sorted words suffice.
-  have : Std.Total fun p q : (ι ⊕ J) × ℕ ↦ sortKey t p ≤ sortKey t q :=
-    ⟨fun p q ↦ le_total _ _⟩
-  have : IsTrans ((ι ⊕ J) × ℕ) fun p q ↦ sortKey t p ≤ sortKey t q :=
-    ⟨fun _ _ _ ↦ le_trans⟩
-  rw [weightedWordSpan_eq_span_sorted ℤ g Prod.snd (fun p q ↦ sortKey t p ≤ sortKey t q)
+  rw [weightedWordSpan_eq_span_sorted ℤ g Prod.snd (InvImage (· ≤ ·) (sortKey (J := J) t))
     fun p q _ ↦ kostantGenerator_mul_sub_mul_mem_weightedWordSpanLT c bY p.1 q.1 p.2 q.2,
     Submodule.span_le]
   rintro _ ⟨l, hl, -, rfl⟩
