@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.NormRpow
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -22,13 +21,6 @@ proves integrability and uniform integral bounds for the scale-`r` Poisson-type 
   and `TauCeti.lintegral_rpow_div_add_norm_sub_rpow_le`: integrability and uniform
   `μ.real (ball 0 1) * (1 + dim E / δ)` integral and lower-integral bounds for the scale-`r`
   Poisson-type kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` for `0 < δ` and `0 ≤ r`.
-
-## Scale-`r` kernel bounds
-
-The kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` is split at the sphere `‖x - y‖ = r`:
-inside it is at most `r ^ (-dim E)`, outside at most `r ^ δ * ‖x - y‖ ^ (-(dim E + δ))`, and
-the exterior-ball formula gives the bound `mu.real (ball 0 1) * (1 + dim E / δ)`, uniform in
-`r` and `x`; this is the Schur-test row/column bound of the `T(1)` theorem.
 
 ## References
 
