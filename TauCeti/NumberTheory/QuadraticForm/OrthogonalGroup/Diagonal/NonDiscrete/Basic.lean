@@ -132,10 +132,9 @@ theorem not_discreteTopology_range_finiteAdelicSpecialOrthogonalDiagonal
     (hiso : ∃ u : V, u ≠ 0 ∧ Q u = 0) :
     ¬ DiscreteTopology U.finiteAdelicSpecialOrthogonalDiagonal.range := by
   obtain ⟨u, hu₀, hu⟩ := hiso
-  have hpolar := hQ.polarBilin_ne_zero hu₀
-  obtain ⟨w, huw, hw⟩ := Q.exists_polar_eq_zero_not_mem_span_of_finrank_ge_three hpolar hdim
+  obtain ⟨w, huw, hw⟩ := Q.exists_polar_eq_zero_not_mem_span_of_finrank_ge_three u hdim
   exact U.not_discreteTopology_range_finiteAdelicSpecialOrthogonalDiagonal_of_transvection
-    hu huw hpolar hw
+    hu huw (hQ.polarBilin_ne_zero hu₀) hw
 
 /-- Non-discreteness of the rational diagonal in finite adelic `SO` implies non-discreteness
 of the rational diagonal in finite adelic `O`. -/
