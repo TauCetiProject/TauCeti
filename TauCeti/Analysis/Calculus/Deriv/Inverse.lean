@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Order.Monotone.InvFunOn
+import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -22,6 +24,10 @@ derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
 (`StrictMonoOn.image_mem_nhds`), so the inverse
 `invFunOn f s` is continuous at `f x` and has derivative `f'⁻¹` there
 (`StrictMonoOn.hasDerivAt_invFunOn`).
+
+For a continuous injection on an interval, the reciprocal formula also holds within the
+image at included endpoints (`Set.InjOn.hasDerivWithinAt_invFunOn`). The derivative need
+only be nonzero at the preimage of the point in question.
 
 A surjective real function whose derivative never vanishes has a differentiable two-sided
 inverse (`Function.Surjective.exists_inverse_hasDerivAt`). This applies in either orientation.
@@ -52,6 +58,28 @@ theorem StrictMonoOn.hasDerivAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' x :
   · filter_upwards [hnhds]
     rintro _ ⟨y, hy, rfl⟩
     rw [hinv hy]
+
+/-- If a continuous injection on a real interval has a nonzero within derivative at a
+preimage, its inverse has the reciprocal derivative within the image. This applies to both
+increasing and decreasing functions, including at endpoints. -/
+theorem Set.InjOn.hasDerivWithinAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' y : ℝ}
+    (hf : InjOn f s) (hc : ContinuousOn f s) (hs : s.OrdConnected) (hy : y ∈ f '' s)
+    (hd : HasDerivWithinAt f f' s (invFunOn f s y)) (hne : f' ≠ 0) :
+    HasDerivWithinAt (invFunOn f s) f'⁻¹ (f '' s) y := by
+  let : Inhabited s := ⟨⟨_, invFunOn_mem hy⟩⟩
+  have him : (range (s.domRestrict f)).OrdConnected := by
+    rw [Set.range_domRestrict]
+    exact (hs.isPreconnected.image _ hc).ordConnected
+  have he : IsEmbedding (s.domRestrict f) := by
+    rcases hc.domRestrict.strictMono_of_inj hf.injective with hm | ha
+    · exact hm.isEmbedding_of_ordConnected him
+    · exact ha.dual_left.isEmbedding_of_ordConnected him
+  have hcont := he.isInducing.continuousOn_invFunOn
+  -- Over ℝ this equivalence and its inverse are the linear maps for f' and its reciprocal.
+  let L := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 _ hne)
+  exact HasFDerivWithinAt.of_local_left_inverse (f' := L)
+    ((hcont y hy).tendsto_nhdsWithin (surjOn_image f s).mapsTo_invFunOn) hd hy
+    (eventually_mem_nhdsWithin.mono fun _ hz ↦ invFunOn_eq hz)
 
 /-- A surjective real function with nowhere vanishing derivative has a two-sided inverse with
 derivative `1 / f' (g y)` at each `y`. Rolle's theorem gives injectivity in either orientation. -/

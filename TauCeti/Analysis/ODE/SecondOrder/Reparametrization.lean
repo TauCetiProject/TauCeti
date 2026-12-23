@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Order.Monotone.InvFunOn
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The reparametrization equation `φ'' + f(φ) φ'² = 0`
@@ -105,9 +106,9 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   have hinv : LeftInvOn φ τ s := hτmono.injOn.leftInvOn_invFunOn
   have hmaps : MapsTo φ u s := (surjOn_image τ s).mapsTo_invFunOn
   have hu : IsOpen u :=
-    hwcont.isOpen_image_primitive hs hs' ht₀ (fun t _ ↦ hwpos t)
+    hτmono.injOn.isOpen_image (hwcont.continuousOn_primitive_of_ordConnected hs' t₀) hs
   have hφ (y : ℝ) (hy : y ∈ u) : HasDerivAt φ (w (φ y))⁻¹ y :=
-    (hwcont.hasDerivWithinAt_invFunOn_primitive hs' ht₀ (fun t _ ↦ hwpos t) hy
+    (hwcont.hasDerivWithinAt_invFunOn_primitive hs' hτmono.injOn hy
       (hwpos _).ne').hasDerivAt (hu.mem_nhds hy)
   obtain ⟨hC2, hode⟩ := contDiffOn_two_and_deriv_deriv_add_mul_deriv_sq_eq_zero hf hw
     (fun t _ ↦ hwpos t) hu hmaps hφ

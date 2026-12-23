@@ -137,7 +137,7 @@ theorem IsRicciFlowOn.isVolumeNormalizedRicciFlowOn_volumeNormalizedFamily
     IsVolumeNormalizedRicciFlowOn (volumeNormalizedFamily g₀ g t₀ s)
       (volumeNormalizedTime g₀ g t₀ '' s) := by
   have hg := hflow.isSmoothMetricFamilyOn
-  refine ⟨hg.isSmoothMetricFamilyOn_volumeNormalizedFamily hs hconv ht₀, ?_⟩
+  refine ⟨hg.isSmoothMetricFamilyOn_volumeNormalizedFamily hs hconv, ?_⟩
   rintro _ ⟨t, ht, rfl⟩ x u v
   let τ := volumeNormalizedTime g₀ g t₀ t
   have hint : t ∈ interior s := by simpa only [hs.interior_eq] using ht

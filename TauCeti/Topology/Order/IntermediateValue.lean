@@ -87,7 +87,9 @@ continuity in the parameter at each fixed input gives joint continuity of the in
 `TauCeti.continuous_parametric_invFun_of_strictMono`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
-neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
+neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. Injectivity in place of strict
+monotonicity suffices (`Set.InjOn.image_mem_nhds`), so the image of an open set under a
+continuous injection is open (`Set.InjOn.isOpen_image`). On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
 `StrictMonoOn.continuousOn_invFunOn_Icc`. A left inverse `g` of such an `f` on `[a, b]` is also a
 right inverse just to the right of `f a`, and tends to `a` there,
@@ -453,6 +455,27 @@ theorem StrictMonoOn.image_mem_nhds [ConditionallyCompleteLinearOrder X] [OrderT
   exact Filter.mem_of_superset (Icc_mem_nhds (hf (hab ⟨le_rfl, (hax.trans hxb).le⟩) hx hax)
     (hf hx (hab ⟨(hax.trans hxb).le, le_rfl⟩) hxb))
     ((intermediate_value_Icc (hax.trans hxb).le (hcont.mono hab)).trans (image_mono hab))
+
+/-- A continuous injection on a neighbourhood of a point maps that neighbourhood onto a
+neighbourhood of the image point. The map can have either orientation near the point. -/
+theorem Set.InjOn.image_mem_nhds [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : InjOn f s)
+    (hcont : ContinuousOn f s) {x : X} (hs : s ∈ 𝓝 x) : f '' s ∈ 𝓝 (f x) := by
+  obtain ⟨l, u, ⟨hl, hu⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1 hs
+  have hc := hcont.mono hsub
+  refine mem_of_superset ?_ (image_mono hsub)
+  rcases hc.strictMonoOn_of_injOn_Ioo (hl.trans hu) (hf.mono hsub) with hm | ha
+  · exact hm.image_mem_nhds hc (Ioo_mem_nhds hl hu)
+  · exact ha.dual_right.image_mem_nhds hc (Ioo_mem_nhds hl hu)
+
+/-- A continuous injection from an open subset of a densely ordered, conditionally complete
+linear order without endpoints into a linearly ordered space has open image. -/
+theorem Set.InjOn.isOpen_image [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : InjOn f s)
+    (hc : ContinuousOn f s) (hs : IsOpen s) : IsOpen (f '' s) := by
+  refine isOpen_iff_mem_nhds.2 ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact hf.image_mem_nhds hc (hs.mem_nhds hx)
 
 /-- A continuous strictly increasing function on a preconnected linearly ordered space without
 end points, with limits `a` at `-∞` and `b` at `+∞`, has range the open interval `(a, b)`. -/

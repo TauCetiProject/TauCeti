@@ -19,7 +19,6 @@ import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
-import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Topology.Order.ProjIcc
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Topology.Order.Interval.Basic
@@ -67,6 +66,8 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `intervalIntegral.continuousOn_primitive_interval_left`.
 * `ContDiffOn.contDiffOn_primitive`: a `C^n` integrand on an interval has a `C^(n+1)` primitive
   there for any choice of base point.
+* `ContinuousOn.eqOn_zero_or_hasDerivWithinAt_primitive`: for an arbitrary base point, the
+  primitive either vanishes throughout the interval or has the expected within derivative.
 * `ContinuousOn.strictMonoOn_primitive`: a continuous weight positive in the interior gives a
   strictly increasing primitive based in the interval.
 * `Continuous.contDiff_one_primitive`: the primitive of a continuous function is `C¹`.
@@ -431,33 +432,41 @@ section Regularity
 
 variable {s : Set ℝ}
 
+/-- On an interval a continuous weight is the within derivative of its primitive,
+unless the primitive vanishes identically. This allows arbitrary base points, even
+across a nonintegrable singularity, and incomplete codomains. -/
+theorem _root_.ContinuousOn.eqOn_zero_or_hasDerivWithinAt_primitive (hf : ContinuousOn f s)
+    (hs : s.OrdConnected) (a : ℝ) :
+    EqOn (fun t ↦ ∫ r in a..t, f r) 0 s ∨
+      ∀ t ∈ s, HasDerivWithinAt (fun x ↦ ∫ r in a..x, f r) (f t) s t := by
+  by_cases hE : CompleteSpace E
+  case neg =>
+    exact Or.inl fun _ _ ↦ _root_.intervalIntegral.integral_of_not_completeSpace hE _ _ _ _
+  by_cases h : ∃ b ∈ s, IntervalIntegrable f volume a b
+  case neg =>
+    exact Or.inl fun t ht ↦ _root_.intervalIntegral.integral_undef fun hi ↦ h ⟨t, ht, hi⟩
+  -- Rebase at a point of the interval. This changes the primitive by a constant.
+  obtain ⟨b, hb, hab⟩ := h
+  refine Or.inr fun t ht ↦ ((hf.hasDerivWithinAt_integral hb ht).const_add
+    (∫ r in a..b, f r)).congr_of_mem ?_ ht
+  exact fun x hx ↦ (_root_.intervalIntegral.integral_add_adjacent_intervals hab
+    (hf.mono (hs.uIcc_subset hb hx)).intervalIntegrable).symm
+
 /-- On an interval the primitive gains one derivative, even at included endpoints.
 The base point may lie outside the interval. If the integral from it is undefined at every
 point of the interval, then the primitive is identically zero there. -/
 theorem _root_.ContDiffOn.contDiffOn_primitive {n : ℕ∞} (hf : ContDiffOn ℝ n f s)
     (hs : s.OrdConnected) (a : ℝ) :
     ContDiffOn ℝ (n + 1) (fun t ↦ ∫ r in a..t, f r) s := by
-  by_cases hE : CompleteSpace E
-  case neg =>
-    simp only [_root_.intervalIntegral.integral_of_not_completeSpace hE]
-    exact contDiffOn_const
-  by_cases h : ∃ b ∈ s, IntervalIntegrable f volume a b
-  case neg =>
-    exact (contDiffOn_const (c := (0 : E))).congr fun t ht ↦
-      _root_.intervalIntegral.integral_undef fun hi ↦ h ⟨t, ht, hi⟩
-  -- Rebase at a point of the interval. This changes the primitive by a constant.
-  obtain ⟨b, hb, hab⟩ := h
-  have hreg : ContDiffOn ℝ (n + 1) (fun t ↦ ∫ r in b..t, f r) s := by
-    apply contDiffOn_succ_of_hasFDerivWithinAt_comp
-      (V := fun p : ℝ × E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (f p.1)) (S := s ×ˢ univ)
-    · exact contDiffOn_const.smulRight (hf.comp contDiffOn_fst fun _ hp ↦ hp.1)
-    · exact fun _ ht ↦ ⟨ht, mem_univ _⟩
-    intro t ht
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
-    exact (hf.continuousOn.hasDerivWithinAt_integral hb ht).hasFDerivWithinAt
-  exact ((contDiffOn_const (c := ∫ r in a..b, f r)).add hreg).congr fun t ht ↦
-    (_root_.intervalIntegral.integral_add_adjacent_intervals hab
-      (hf.continuousOn.mono (hs.uIcc_subset hb ht)).intervalIntegrable).symm
+  rcases hf.continuousOn.eqOn_zero_or_hasDerivWithinAt_primitive hs a with hz | hd
+  · exact (contDiffOn_const (c := (0 : E))).congr hz
+  apply contDiffOn_succ_of_hasFDerivWithinAt_comp
+    (V := fun p : ℝ × E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (f p.1)) (S := s ×ˢ univ)
+  · exact contDiffOn_const.smulRight (hf.comp contDiffOn_fst fun _ hp ↦ hp.1)
+  · exact fun _ ht ↦ ⟨ht, mem_univ _⟩
+  intro t ht
+  rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
+  exact (hd t ht).hasFDerivWithinAt
 
 /-- A continuous weight on an interval has a continuous primitive there. -/
 theorem _root_.ContinuousOn.continuousOn_primitive_of_ordConnected (hf : ContinuousOn f s)
@@ -476,15 +485,6 @@ theorem _root_.ContinuousOn.strictMonoOn_primitive (hw : ContinuousOn w s) (hc :
     (ha : a ∈ s) (hpos : ∀ t ∈ interior s, 0 < w t) :
     StrictMonoOn (fun b ↦ ∫ r in a..b, w r) s :=
   strictMonoOn_primitive_of_pos hpos fun _ ht ↦ (hw.mono (hc.uIcc_subset ha ht)).intervalIntegrable
-
-/-- The primitive of a continuous positive weight maps an open interval onto an open set. -/
-theorem _root_.ContinuousOn.isOpen_image_primitive (hw : ContinuousOn w s) (hs : IsOpen s)
-    (hc : s.OrdConnected) (ha : a ∈ s) (hpos : ∀ t ∈ s, 0 < w t) :
-    IsOpen ((fun b ↦ ∫ r in a..b, w r) '' s) := by
-  refine isOpen_iff_mem_nhds.2 ?_
-  rintro _ ⟨b, hb, rfl⟩
-  exact (hw.strictMonoOn_primitive hc ha (by rwa [hs.interior_eq])).image_mem_nhds
-    (hw.continuousOn_primitive_of_ordConnected hc a) (hs.mem_nhds hb)
 
 end Regularity
 

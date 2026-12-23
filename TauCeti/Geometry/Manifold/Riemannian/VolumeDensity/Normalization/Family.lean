@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normalization
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Time and metric families for volume normalization
@@ -97,9 +98,8 @@ theorem IsSmoothMetricFamilyOn.isOpen_image_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     IsOpen (volumeNormalizedTime (I := I) (M := M) g₀ g t₀ '' s) :=
-  (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.isOpen_image_primitive
-    hs hconv.ordConnected ht₀
-    (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))
+  (hg.strictMonoOn_volumeNormalizedTime hs hconv ht₀).injOn.isOpen_image
+    (hg.contDiffOn_volumeNormalizedTime hs hconv).continuousOn hs
 
 /-- The normalized-time image of an open time interval is an interval. -/
 theorem IsSmoothMetricFamilyOn.convex_image_volumeNormalizedTime
@@ -163,17 +163,17 @@ theorem IsSmoothMetricFamilyOn.hasDerivAt_volumeNormalizedTimeInv
     HasDerivAt (volumeNormalizedTimeInv g₀ g t₀ s)
       (volumeNormalizationScale g₀ (g t))⁻¹ (volumeNormalizedTime g₀ g t₀ t) :=
   (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.hasDerivAt_invFunOn_primitive
-    hconv.ordConnected ht₀ (hs.mem_nhds ht)
-    (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))
+    (hg.strictMonoOn_volumeNormalizedTime hs hconv ht₀).injOn
+    subset_rfl (hs.mem_nhds ht) (volumeNormalizationScale_pos g₀ (g t)).ne'
 
 /-- The inverse time change is smooth on the normalized-time image. -/
 theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTimeInv
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
-    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
+    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) :
     ContDiffOn ℝ ∞ (volumeNormalizedTimeInv g₀ g t₀ s) (volumeNormalizedTime g₀ g t₀ '' s) := by
   exact ((hg.contDiffOn_volumeNormalizationScale hs g₀).contDiffOn_invFunOn_primitive
-    hconv.ordConnected ht₀
-    (fun q _ ↦ volumeNormalizationScale_pos g₀ (g q))).of_le (by simp)
+    hconv.ordConnected t₀
+    (fun q _ ↦ (volumeNormalizationScale_pos g₀ (g q)).ne')).of_le (by simp)
 
 end TimeChange
 
@@ -204,14 +204,14 @@ theorem IsSmoothMetricFamilyOn.volumeNormalizedFamily_volumeNormalizedTime
 /-- The normalized family is jointly smooth on the image of the original time interval. -/
 theorem IsSmoothMetricFamilyOn.isSmoothMetricFamilyOn_volumeNormalizedFamily
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
-    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
+    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) :
     IsSmoothMetricFamilyOn (volumeNormalizedFamily g₀ g t₀ s)
       (volumeNormalizedTime g₀ g t₀ '' s) := by
   have hscaled : IsSmoothMetricFamilyOn (fun q ↦ g₀.volumeNormalizedMetric (g q)) s := by
     simpa only [volumeNormalizedMetric_def] using
       hg.rescale_const (hg.contDiffOn_volumeNormalizationScale hs g₀)
         (fun q ↦ volumeNormalizationScale_pos g₀ (g q))
-  exact hscaled.comp (hg.contDiffOn_volumeNormalizedTimeInv (g₀ := g₀) hs hconv ht₀)
+  exact hscaled.comp (hg.contDiffOn_volumeNormalizedTimeInv (g₀ := g₀) (t₀ := t₀) hs hconv)
     fun _ hτ ↦ g₀.volumeNormalizedTimeInv_mem hτ
 
 /-- At normalized time zero, the family is the normalized starting metric. -/
