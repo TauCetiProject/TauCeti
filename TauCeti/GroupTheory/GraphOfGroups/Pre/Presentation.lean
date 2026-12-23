@@ -1064,36 +1064,46 @@ noncomputable def equivπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
   MonoidHom.toMulEquiv (P.toπ₁Tree T) (P.fromπ₁Tree T)
     (P.fromπ₁Tree_comp_toπ₁Tree T) (P.toπ₁Tree_comp_fromπ₁Tree T)
 
+/-- The function underlying `equivπ₁Tree` is `toπ₁Tree`. -/
+private theorem coe_equivπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
+    ⇑(P.equivπ₁Tree T) = P.toπ₁Tree T := by
+  rw [equivπ₁Tree, MonoidHom.toMulEquiv_apply]
+
+/-- The function underlying the inverse of `equivπ₁Tree` is `fromπ₁Tree`. -/
+private theorem coe_equivπ₁Tree_symm (P : 𝔸.Presentation) (T : Set Γ.E) :
+    ⇑(P.equivπ₁Tree T).symm = P.fromπ₁Tree T := by
+  rw [equivπ₁Tree, MonoidHom.toMulEquiv_symm_apply]
+
 /-- `equivπ₁Tree` sends a vertex generator `s ∈ S_v` to `of v` applied to the element of `A_v`
 represented by `s` under `presentation v`. -/
 @[simp] theorem equivπ₁Tree_of_vertex (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (s : P.generator v) :
     P.equivπ₁Tree T (PresentedGroup.of (Sum.inl ⟨v, s⟩)) =
-      π₁Tree.of T v ((P.presentation v).symm (PresentedGroup.of s)) :=
-  P.toπ₁Tree_of_vertex T v s
+      π₁Tree.of T v ((P.presentation v).symm (PresentedGroup.of s)) := by
+  rw [coe_equivπ₁Tree, P.toπ₁Tree_of_vertex]
 
 /-- `equivπ₁Tree` sends a dart generator `e` to `edge e`. -/
 @[simp] theorem equivπ₁Tree_of_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
-    P.equivπ₁Tree T (PresentedGroup.of (Sum.inr e)) = π₁Tree.edge T e :=
-  P.toπ₁Tree_of_edge T e
+    P.equivπ₁Tree T (PresentedGroup.of (Sum.inr e)) = π₁Tree.edge T e := by
+  rw [coe_equivπ₁Tree, P.toπ₁Tree_of_edge]
 
 /-- `equivπ₁Tree` sends `vertexHom` to the corresponding element of `π₁(𝔸, T)`. -/
 @[simp] theorem equivπ₁Tree_vertexHom (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (a : 𝔸.vertexGroup v) :
-    P.equivπ₁Tree T (P.vertexHom T v a) = π₁Tree.of T v a :=
-  P.toπ₁Tree_vertexHom T v a
+    P.equivπ₁Tree T (P.vertexHom T v a) = π₁Tree.of T v a := by
+  rw [coe_equivπ₁Tree, P.toπ₁Tree_vertexHom]
 
 /-- `equivπ₁Tree.symm` restricts to `vertexHom` on a vertex group. -/
 @[simp] theorem equivπ₁Tree_symm_of (P : 𝔸.Presentation) (T : Set Γ.E) (v : Γ.V)
     (a : 𝔸.vertexGroup v) :
-    (P.equivπ₁Tree T).symm (π₁Tree.of T v a) = P.vertexHom T v a :=
-  P.fromπ₁Tree_of T v a
+    (P.equivπ₁Tree T).symm (π₁Tree.of T v a) = P.vertexHom T v a := by
+  rw [coe_equivπ₁Tree_symm, P.fromπ₁Tree_of]
 
 /-- `equivπ₁Tree.symm` sends a dart generator to the corresponding presented generator. -/
 @[simp] theorem equivπ₁Tree_symm_edge (P : 𝔸.Presentation) (T : Set Γ.E) (e : Γ.E) :
     (P.equivπ₁Tree T).symm (π₁Tree.edge T e) =
-      PresentedGroup.of (rels := P.rels T) (Sum.inr e) :=
-  P.fromπ₁Tree_edge T e
+      PresentedGroup.of (rels := P.rels T) (Sum.inr e) := by
+  rw [coe_equivπ₁Tree_symm, P.fromπ₁Tree_edge]
 
 end Presentation
 
