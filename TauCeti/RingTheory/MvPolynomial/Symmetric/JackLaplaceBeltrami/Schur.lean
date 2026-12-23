@@ -9,9 +9,9 @@ public import TauCeti.Combinatorics.Young.Partitions.JackContentSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Alternant
-import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 
