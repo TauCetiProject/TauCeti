@@ -54,10 +54,10 @@ theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → 
   obtain ⟨θ, hθ⟩ : ∃ θ : Monoid.End H, ⇑θ = ⇑σ := ⟨σ, rfl⟩
   obtain ⟨τ, hτ⟩ : ∃ τ : H →* H, Fin.partialProd (fun _ ↦ θ) (Fin.last (n + 1)) = τ := ⟨_, rfl⟩
   have h := TauCeti.existsUnique_mul_mul_cyclicShift_inv_eq hτ (b := b)
-    (c := Pi.mulSingle 0 (TauCeti.cyclicTwistedNorm (fun _ ↦ θ) b)) (h := 1)
-    (by simp only [map_one, inv_one, one_mul, mul_one, TauCeti.cyclicTwistedNorm_mulSingle_zero])
+    (c := Pi.mulSingle 0 (TauCeti.familyTwistedProd (fun _ ↦ θ) b)) (h := 1)
+    (by simp only [map_one, inv_one, one_mul, mul_one, TauCeti.familyTwistedProd_mulSingle_zero])
   simpa only [funext_iff, Pi.mul_apply, Pi.inv_apply, TauCeti.cyclicShift_apply, finRotate_apply,
-    Pi.mulSingle_apply, TauCeti.cyclicTwistedNorm_def, Fin.partialProd_const, Monoid.End.coe_pow,
+    Pi.mulSingle_apply, TauCeti.familyTwistedProd_def, Fin.partialProd_const, Monoid.End.coe_pow,
     Fin.val_castSucc, hθ] using h
 
 end MonoidHom
