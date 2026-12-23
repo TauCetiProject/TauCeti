@@ -84,6 +84,8 @@ needs, in addition, an `I`-adically complete ring of definition.
 * `TauCeti.Huber.PairOfDefinition.exists_sum_mul_eq_sub_of_denseRange`: along a map with dense
   image into `A`, every element of `A` is an image up to a combination of generators of `I` with
   cofactors in `Iⁿ`.
+* `TauCeti.Huber.IsPseudoUniformizer.eq_top_of_isOpen`: an open left ideal is the whole ring as
+  soon as there is a pseudouniformiser.
 * `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top`: an ideal of a Tate ring is open exactly when it is
   the whole ring.
 * `TauCeti.Huber.IsTateRing.isOpen_map_of_isOpen`: every ring homomorphism from a Tate ring maps
@@ -635,12 +637,17 @@ section Tate
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 
+/-- An open left ideal of a topological semiring with a pseudouniformiser is the whole ring. -/
+theorem IsPseudoUniformizer.eq_top_of_isOpen {R : Type*} [Semiring R] [TopologicalSpace R]
+    {ϖ : R} (hϖ : IsPseudoUniformizer ϖ) {J : Ideal R} (hJ : IsOpen (J : Set R)) : J = ⊤ := by
+  obtain ⟨n, hn⟩ := hϖ.isTopologicallyNilpotent.exists_pow_mem_of_mem_nhds (hJ.mem_nhds J.zero_mem)
+  exact Ideal.eq_top_of_isUnit_mem J hn (hϖ.isUnit.pow n)
+
 /-- An open ideal in a Tate ring is the whole ring `⊤`. -/
 theorem IsTateRing.eq_top_of_isOpen [IsTateRing A] {J : Ideal A}
     (hJ : IsOpen (J : Set A)) : J = ⊤ := by
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨n, hn⟩ := hϖ.isTopologicallyNilpotent.exists_pow_mem_of_mem_nhds (hJ.mem_nhds J.zero_mem)
-  exact Ideal.eq_top_of_isUnit_mem J hn (hϖ.isUnit.pow n)
+  exact hϖ.eq_top_of_isOpen hJ
 
 /-- A ring homomorphism from a Tate ring sends every open ideal to an open ideal. -/
 theorem IsTateRing.isOpen_map_of_isOpen [IsTateRing A] {B : Type*} [Semiring B]

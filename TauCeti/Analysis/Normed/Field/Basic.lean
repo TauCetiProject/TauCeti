@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Separating radii by norms of a nontrivially normed field, and solving norm equations
@@ -91,18 +92,9 @@ theorem iSup_eNorm_eq_top : (⨆ x : 𝕜, ‖x‖ₑ) = ⊤ := by
 and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`. -/
 theorem exists_pow_lt_norm_lt_pow {r s : ℝ} (hr₀ : 0 ≤ r) (hlt : r < s) :
     ∃ (m : ℕ) (c : 𝕜), r ^ m < ‖c‖ ∧ ‖c‖ < s ^ m := by
-  rcases hr₀.eq_or_lt with rfl | hr₀
-  · obtain ⟨c, hc₀, hcs⟩ := exists_norm_lt 𝕜 hlt
-    exact ⟨1, c, by simpa using hc₀, by simpa using hcs⟩
-  -- choose `m` with `‖k‖ < (s / r)ᵐ` and `c` in the shell `sᵐ / ‖k‖ ≤ ‖c‖ < sᵐ`
-  obtain ⟨k, hk⟩ := exists_one_lt_norm 𝕜
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖k‖ ((one_lt_div hr₀).mpr hlt)
-  obtain ⟨c, -, hcs, hcr, -⟩ :=
-    rescale_to_shell hk (pow_pos (hr₀.trans hlt) m) (one_ne_zero' 𝕜)
-  rw [smul_eq_mul, mul_one] at hcs hcr
-  refine ⟨m, c, lt_of_lt_of_le ?_ hcr, hcs⟩
-  rw [lt_div_iff₀ (one_pos.trans hk), ← lt_div_iff₀' (pow_pos hr₀ m), ← div_pow]
-  exact hm
+  obtain ⟨c, hc₀, hc₁⟩ := exists_norm_lt_one 𝕜
+  obtain ⟨n, m, hl, hr⟩ := TauCeti.exists_pow_lt_zpow_lt_pow hr₀ hlt hc₀ hc₁
+  exact ⟨n, c ^ m, by rwa [norm_zpow], by rwa [norm_zpow]⟩
 
 /-- **The norms of an algebraically closed nontrivially normed field are dense**: two radii
 `0 ≤ r < s` are separated by the norm of an element. This is the conclusion of

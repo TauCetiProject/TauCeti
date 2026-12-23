@@ -8,17 +8,22 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import Mathlib.Analysis.Normed.Field.Ultra
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
 
 /-!
-# Normalization of Berkovich points over a valued field
+# Normalization of Berkovich points
+
+A unit `u` with `‖u‖ * ‖u⁻¹‖ ≤ 1` has the value `‖u‖` at every point. No base field is needed
+for this normalization.
 
 By `TauCeti.Spectrum.eq_normPoint`, points restrict to the norm on scalars over a
 normed field. Conversely, a continuous multiplicative seminorm need only agree with the
 norm on *one* scalar of norm strictly between zero and one to define a point. In particular,
 over the p-adics one can normalize at p. The completed residue field contains the base
-field isometrically and inherits ultrametricity from it.
+field isometrically and inherits ultrametricity from it. In general the completed residue
+field at a point is ultrametric as soon as the point is at most one on the natural numbers.
 
 ## References
 
@@ -36,6 +41,18 @@ namespace TauCeti.Spectrum
 section Ring
 
 variable {A : Type*} [SeminormedRing A]
+
+/-- A unit whose norm is multiplicative, in the sense `‖u‖ * ‖u⁻¹‖ ≤ 1`, has the value `‖u‖` at
+every point. -/
+theorem apply_eq_norm_of_norm_mul_norm_inv_le_one (x : Spectrum A) {u : Aˣ}
+    (hu : ‖(u : A)‖ * ‖((u⁻¹ : Aˣ) : A)‖ ≤ 1) : x (u : A) = ‖(u : A)‖ := by
+  refine (x.apply_le_norm _).antisymm ?_
+  have hmul : x (u : A) * x ((u⁻¹ : Aˣ) : A) = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+  have hpos : 0 < x ((u⁻¹ : Aˣ) : A) :=
+    (apply_nonneg x _).lt_of_ne (right_ne_zero_of_mul_eq_one hmul).symm
+  refine le_of_mul_le_mul_right ?_ hpos
+  rw [hmul]
+  exact (mul_le_mul_of_nonneg_left (x.apply_le_norm _) (norm_nonneg _)).trans hu
 
 variable {k : Type*} [NormedField k] [Algebra k A] [IsBoundedSMul k A]
 
@@ -57,10 +74,7 @@ theorem mem_range_toMulRingSeminorm_iff {c : k} (hc₀ : 0 < ‖c‖) (hc₁ : �
   refine ⟨⟨v, fun a ↦ ?_⟩, rfl⟩
   by_contra! ha
   -- Separate powers of the two values by the norm of an integral power of c.
-  have ha₀ := (norm_nonneg a).trans_lt ha
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hc₀ ((div_lt_one ha₀).mpr ha)
-  rw [div_pow, div_lt_iff₀' (pow_pos ha₀ _)] at hn
-  obtain ⟨m, hl, hr⟩ := exists_zpow_btwn_of_lt_mul hn (pow_pos ha₀ _) hc₀ hc₁
+  obtain ⟨n, m, hl, hr⟩ := exists_pow_lt_zpow_lt_pow (norm_nonneg a) ha hc₀ hc₁
   have hn₀ : 0 < n := Nat.pos_of_ne_zero (by
     rintro rfl
     exact (hl.trans hr).ne (by simp))
@@ -82,7 +96,18 @@ theorem mem_range_toMulRingSeminorm_iff {c : k} (hc₀ : 0 < ‖c‖) (hc₁ : �
 
 end Ring
 
-variable {A : Type*} [SeminormedCommRing A] (k : Type*) [NormedField k] [Algebra k A]
+variable {A : Type*} [SeminormedCommRing A]
+
+/-- The completed residue field at a point which is at most one on the natural numbers is
+ultrametric. -/
+theorem isUltrametricDist_residueField_of_forall_natCast_le_one (x : Spectrum A)
+    (h : ∀ n : ℕ, x (n : A) ≤ 1) : IsUltrametricDist x.toMulRingSeminorm.ResidueField := by
+  refine IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦ ?_
+  rw [← map_natCast x.toMulRingSeminorm.residueMap, MulRingSeminorm.norm_residueMap,
+    coe_toMulRingSeminorm]
+  exact h n
+
+variable (k : Type*) [NormedField k] [Algebra k A]
   [IsBoundedSMul k A]
 
 /-- The structure map of the completed residue field is an isometric embedding. -/
@@ -96,10 +121,9 @@ include k in
 /-- Over an ultrametric field every completed residue field is ultrametric. -/
 theorem isUltrametricDist_residueField (x : Spectrum A) :
     IsUltrametricDist x.toMulRingSeminorm.ResidueField := by
-  apply IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one
-  intro n
-  have h := (AddMonoidHomClass.isometry_iff_norm _).mp (x.isometry_residueMap_comp_algebraMap k)
-  simpa using (h (n : k)).trans_le (IsUltrametricDist.norm_natCast_le_one k n)
+  refine x.isUltrametricDist_residueField_of_forall_natCast_le_one fun n ↦ ?_
+  rw [← map_natCast (algebraMap k A), apply_algebraMap]
+  exact IsUltrametricDist.norm_natCast_le_one k n
 
 include k in
 /-- All points over an ultrametric field satisfy the strong triangle inequality. -/
