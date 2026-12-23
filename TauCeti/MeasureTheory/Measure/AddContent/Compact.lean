@@ -11,8 +11,8 @@ public import Mathlib.Topology.Compactness.Compact
 /-!
 # σ-additivity of contents on compact open sets
 
-A countable disjoint family of open sets whose union is compact has only finitely many nonempty
-members. Hence an additive content is σ-additive on such families
+A pairwise disjoint family of open sets, indexed by any type, whose union is compact has only
+finitely many nonempty members. Hence an additive content is σ-additive on such families
 (`MeasureTheory.addContent_iUnion_eq_tsum_of_isOpen_of_isCompact`), and a content on a ring of
 sets is σ-subadditive when every member of the ring is compact and open
 (`MeasureTheory.AddContent.isSigmaSubadditive_of_isOpen_of_isCompact`). No finiteness of the
@@ -33,8 +33,9 @@ namespace MeasureTheory
 
 variable {α : Type*} [TopologicalSpace α] {C : Set (Set α)}
 
-/-- An additive content is σ-additive on a disjoint sequence of open members whose union is a
-compact member. Indeed all but finitely many members of the sequence are empty. -/
+/-- An additive content is σ-additive on a pairwise disjoint family of open members, indexed by
+any type, whose union is a compact member. Indeed all but finitely many members of the family are
+empty. -/
 theorem addContent_iUnion_eq_tsum_of_isOpen_of_isCompact {G : Type*} [AddCommMonoid G]
     [TopologicalSpace G] {ι : Type*} (m : AddContent G C) {f : ι → Set α} (hf : ∀ i, f i ∈ C)
     (hUf : (⋃ i, f i) ∈ C) (hf_open : ∀ i, IsOpen (f i))
