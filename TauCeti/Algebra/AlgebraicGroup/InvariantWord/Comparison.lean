@@ -30,7 +30,12 @@ of an invariant function on the crossed cocycles of `F`.
 
 The evaluation at one crossed cocycle is a homomorphism from the invariant word algebra to the
 coefficient algebra. It depends only on the gauge orbit. This is how a Langlands parameter gives a
-character of the excursion algebra.
+character of the excursion algebra. The evaluation is also constant along a curve: if a crossed
+cocycle over an extension `S` of `R` becomes gauge equivalent to the constant crossed cocycle of `c`
+after an injective map `S → T`, then its evaluation is the evaluation at `c`.
+
+If `Q` acts trivially on `N`, then a homomorphism `ρ : Γ →* N(R)` is a crossed cocycle, and the
+evaluation at `ρ` depends only on the conjugacy class of `ρ`.
 
 ## Main definitions
 
@@ -39,6 +44,7 @@ character of the excursion algebra.
 * `TauCeti.InvariantWordAlgebra.freeGroupEquiv`: the comparison is an isomorphism for a
   free group of finite rank.
 * `TauCeti.InvariantWordAlgebra.evalCocycle`: the evaluation at a crossed cocycle.
+* `TauCeti.InvariantWordAlgebra.evalHom`: the evaluation at a homomorphism, for the trivial action.
 
 ## Main results
 
@@ -47,6 +53,9 @@ character of the excursion algebra.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_smul`: gauge invariance of the evaluation.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_map`: naturality in the coefficient algebra.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_comp_map`: naturality in the group `Γ`.
+* `TauCeti.InvariantWordAlgebra.evalCocycle_eq_comp_of_smul_map_eq` and
+  `TauCeti.InvariantWordAlgebra.evalHom_eq_comp_of_conj_eq`: the evaluation is constant along a
+  curve.
 
 ## References
 
@@ -276,7 +285,81 @@ theorem evalCocycle_comp_map_apply {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (
       evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) x :=
   AlgHom.congr_fun (evalCocycle_comp_map g hg c) x
 
+/-- **The evaluation is constant along a curve.** Let `f : R ⟶ S` be a homomorphism of algebras and
+let `j : S ⟶ T` be an injective one. If over `T` the crossed cocycle `P` with values in `N(S)` is
+gauge equivalent to the crossed cocycle `c` with values in `N(R)`, then the evaluation at `P` is the
+evaluation at `c`, followed by `f`. The gauge transformation needs to exist only over `T`. -/
+theorem evalCocycle_eq_comp_of_smul_map_eq {T : CommAlgCat.{a} k} {f : R ⟶ S} {j : S ⟶ T}
+    (hj : Function.Injective j.hom) {c : CrossedCocycle ((φ R).comp q)}
+    {P : CrossedCocycle ((φ S).comp q)} {g : N.obj T}
+    (h : g • c.map (N.map (f ≫ j)).hom (fun γ n ↦ hφ (f ≫ j) (q γ) n) =
+      P.map (α' := (φ T).comp q) (N.map j).hom fun γ n ↦ hφ j (q γ) n) :
+    evalCocycle (hφ := hφ) P = f.hom.comp (evalCocycle c) := by
+  refine AlgHom.ext fun x ↦ hj ?_
+  have h' := congrArg (fun d ↦ evalCocycle (hφ := hφ) d x) h
+  simp only [evalCocycle_smul, evalCocycle_map, CommAlgCat.hom_comp, AlgHom.comp_apply] at h'
+  exact h'.symm
+
 end Eval
+
+section EvalHom
+
+variable {N q} {R S : CommAlgCat.{a} k}
+variable {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (s : Q) (x : N.obj R),
+  N.map a ((1 : Q →* MulAut (N.obj R)) s x) = (1 : Q →* MulAut (N.obj T)) s (N.map a x)}
+
+/-- The evaluation of the invariant word algebra at a homomorphism `ρ : Γ →* N(R)`, if `Q` acts
+trivially on `N`. The class of `f` at `γ` goes to the value of `f` at the tuple of the elements
+`(ρ (γ i), q (γ i))`. -/
+def evalHom (ρ : Γ →* N.obj R) : InvariantWordAlgebra N (fun _ ↦ 1) hφ q →ₐ[k] R :=
+  evalCocycle (CrossedCocycle.ofMonoidHom ρ fun _ _ ↦ by simp)
+
+/-- The evaluation of a generator class at a homomorphism. -/
+@[simp]
+theorem evalHom_ι (ρ : Γ →* N.obj R) (γ : Fin n → Γ) (f : invariants N (fun _ ↦ 1) hφ n) :
+    evalHom ρ (ι N (fun _ ↦ 1) hφ q γ f) = f.val R fun i ↦ ⟨ρ (γ i), q (γ i)⟩ := by
+  rw [evalHom, evalCocycle_ι]
+  exact congrArg (f.val R) <| funext fun i ↦ SemidirectProduct.ext
+    ((CrossedCocycle.left_toSemidirectHom _ _).trans (CrossedCocycle.ofMonoidHom_apply ρ _ _))
+    (CrossedCocycle.right_toSemidirectHom _ _)
+
+/-- Conjugate homomorphisms give the same evaluation. -/
+@[simp]
+theorem evalHom_conj (g : N.obj R) (ρ : Γ →* N.obj R) :
+    evalHom (hφ := hφ) (q := q) ((MulAut.conj g : N.obj R →* N.obj R).comp ρ) = evalHom ρ := by
+  refine Eq.trans ?_ (evalCocycle_smul g _)
+  exact congrArg _ (CrossedCocycle.ext fun γ ↦ by simp)
+
+/-- The evaluation at a homomorphism is natural in the coefficient algebra. -/
+@[simp]
+theorem evalHom_map (f : R ⟶ S) (ρ : Γ →* N.obj R) :
+    evalHom (hφ := hφ) (q := q) ((N.map f).hom.comp ρ) = f.hom.comp (evalHom ρ) := by
+  rw [evalHom, evalHom, ← evalCocycle_map]
+  exact congrArg _ (CrossedCocycle.ext fun γ ↦ by simp)
+
+/-- The evaluation at a homomorphism is natural in the group. -/
+@[simp]
+theorem evalHom_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
+    (hg : q'.comp g = q) (ρ : Γ' →* N.obj R) :
+    (evalHom ρ).comp (map N (fun _ ↦ 1) hφ g hg) = evalHom (ρ.comp g) := by
+  rw [evalHom, evalHom, evalCocycle_comp_map]
+  refine congrArg _ (CrossedCocycle.ext fun γ ↦ ?_)
+  rw [CrossedCocycle.map_apply, MonoidHom.id_apply]
+  exact ((CrossedCocycle.comap_apply _ g γ).trans (CrossedCocycle.ofMonoidHom_apply ρ _ _)).trans
+    (CrossedCocycle.ofMonoidHom_apply (ρ.comp g) _ γ).symm
+
+/-- **The evaluation at a homomorphism is constant along a curve.** Let `f : R ⟶ S` be a
+homomorphism of algebras and let `j : S ⟶ T` be an injective one. If a point of `N(T)` conjugates
+the image of `ρ : Γ →* N(R)` to the image of `P : Γ →* N(S)`, then the evaluation at `P` is the
+evaluation at `ρ`, followed by `f`. -/
+theorem evalHom_eq_comp_of_conj_eq {T : CommAlgCat.{a} k} {f : R ⟶ S} {j : S ⟶ T}
+    (hj : Function.Injective j.hom) {ρ : Γ →* N.obj R} {P : Γ →* N.obj S} {g : N.obj T}
+    (h : ∀ γ, g * N.map (f ≫ j) (ρ γ) * g⁻¹ = N.map j (P γ)) :
+    evalHom (hφ := hφ) (q := q) P = f.hom.comp (evalHom ρ) :=
+  evalCocycle_eq_comp_of_smul_map_eq hj (g := g) <| CrossedCocycle.ext fun γ ↦ by
+    simpa using h γ
+
+end EvalHom
 
 end
 
