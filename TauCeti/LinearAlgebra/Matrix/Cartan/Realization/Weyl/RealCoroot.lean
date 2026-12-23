@@ -123,7 +123,7 @@ theorem realReflection_smul {β : Dual K H} (hβ : β ∈ R.realRoots hA) (lam :
 
 end Definition
 
-variable [CharZero K] {A : Matrix I I ℤ}
+variable {A : Matrix I I ℤ}
   (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
   (hdiag : ∀ i, A i i = 2) (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
   (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
@@ -136,6 +136,8 @@ local notation "ν" => R.realCoroot (diag_map_intCast hdiag)
 local notation "s" => R.weylSimple (diag_map_intCast hdiag)
 
 section RealCoroot
+
+variable [CharZero K]
 
 include hoff hzero in
 /-- **The coroot of a real root is well defined**: if `v(αᵢ) = u(αₖ)` then `v(hᵢ) = u(hₖ)`. The
@@ -221,10 +223,12 @@ include hoff hzero in
 theorem realCoroot_neg (β : Dual K H) : ν (-β) = -ν β := by
   by_cases hβ : β ∈ Φ
   · obtain ⟨v, i, rfl⟩ := mem_realRoots_iff.mp hβ
-    rw [← smul_neg, R.realCoroot_smul hdiag hoff hzero,
-      ← R.weylSimple_smul_root_self (diag_map_intCast hdiag),
-      R.realCoroot_smul_root hdiag hoff hzero, R.realCoroot_smul_root hdiag hoff hzero]
-    simp
+    have hi : ν (-R.root i) = -R.coroot i := by
+      rw [← R.weylSimple_smul_root_self (diag_map_intCast hdiag),
+        R.realCoroot_smul_root hdiag hoff hzero, R.ambientAction_weylSimple,
+        R.simpleCoreflection_coroot_self]
+    rw [← smul_neg, R.realCoroot_smul hdiag hoff hzero, hi, map_neg,
+      R.realCoroot_smul_root hdiag hoff hzero]
   · rw [realCoroot_of_notMem hβ,
       realCoroot_of_notMem (mt (R.neg_mem_realRoots_iff _).mp hβ), neg_zero]
 
@@ -236,9 +240,8 @@ theorem realReflection_smul_root (w : W) (i : I) :
   apply Subtype.ext
   apply LinearEquiv.ext
   intro lam
-  change R.realReflection _ • lam = (w * s i * w⁻¹) • lam
-  rw [realReflection_smul, R.realCoroot_smul_root hdiag hoff hzero,
-    R.mul_weylSimple_mul_inv_smul]
+  rw [← weylGroup_smul_def, ← weylGroup_smul_def, realReflection_smul,
+    R.realCoroot_smul_root hdiag hoff hzero, R.mul_weylSimple_mul_inv_smul]
 
 end RealCoroot
 
@@ -372,9 +375,11 @@ theorem add_mem_titsCone {lam μ : Dual K H} (hlam : lam ∈ R.titsCone (diag_ma
 include hoff hzero in
 /-- **The Tits cone is convex** (Kac, Proposition 3.12(c)). -/
 theorem convex_titsCone : Convex K (R.titsCone (diag_map_intCast hdiag)) :=
-  fun _ hlam _ hμ _ _ ha hb _ ↦ R.add_mem_titsCone hdiag hoff hzero
-    (R.smul_mem_titsCone (diag_map_intCast hdiag) hlam ha)
-    (R.smul_mem_titsCone (diag_map_intCast hdiag) hμ hb)
+  let C : ConvexCone K (Dual K H) :=
+    { carrier := R.titsCone (diag_map_intCast hdiag)
+      smul_mem' := fun _ hc _ hlam ↦ R.smul_mem_titsCone _ hlam hc.le
+      add_mem' := fun _ hlam _ hμ ↦ R.add_mem_titsCone hdiag hoff hzero hlam hμ }
+  C.convex
 
 end Convex
 

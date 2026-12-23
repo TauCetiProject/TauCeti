@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.GroupTheory.GroupAction.Quotient
-import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
 /-!
 # The fundamental domain of a Cartan realization
@@ -91,28 +90,7 @@ end TitsCone
 section Cone
 
 variable {B : Matrix I I K} (R : CartanRealization B H)
-  [PartialOrder K] [IsOrderedRing K]
-
-local notation "Δ" => PointedCone.hull K (Set.range R.root)
-
-/-- The positive root monoid `Q₊` lies in the cone spanned by the simple roots. -/
-theorem posRootCone_le_hull :
-    R.posRootCone ≤ (Δ : Submodule (Nonneg K) (Dual K H)).restrictScalars ℕ :=
-  R.posRootCone_def ▸ Submodule.span_le.mpr (PointedCone.subset_hull (R := K))
-
-/-- The cone spanned by the simple roots is salient. -/
-theorem eq_zero_of_mem_root_hull_of_neg_mem {β : Dual K H}
-    (hβ : β ∈ Δ) (hneg : -β ∈ Δ) : β = 0 := by
-  by_contra hn
-  exact PointedCone.salient_hull_range R.root_linearIndependent β hβ hn hneg
-
-/-- If `c • β` and `-(c • β)` both lie in the cone spanned by the simple roots and `β ≠ 0`,
-then `c = 0`. -/
-theorem eq_zero_of_smul_mem_hull {β : Dual K H} (hβ : β ≠ 0) {c : K}
-    (hpos : c • β ∈ Δ) (hneg : -(c • β) ∈ Δ) : c = 0 :=
-  (smul_eq_zero.mp (R.eq_zero_of_mem_root_hull_of_neg_mem hpos hneg)).resolve_right hβ
-
-variable (hA : ∀ i, B i i = 2)
+  [PartialOrder K] [IsOrderedRing K] (hA : ∀ i, B i i = 2)
 
 /-- Nonnegative multiples of weights in the Tits cone lie in the Tits cone. -/
 theorem smul_mem_titsCone {lam : Dual K H} (hlam : lam ∈ R.titsCone hA)
