@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.Log
-public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finset.Grade
+import Mathlib.Data.Nat.Log
+import Mathlib.Data.Set.Card
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Order.Grade
 import TauCeti.Order.Hom.Set
@@ -112,16 +112,17 @@ private theorem exists_log_ncard_eq (hP : IsSimplicialPoset P) {s t : P} (hst : 
       Nat.log 2 (Set.Icc ⊥ s).ncard = #u ∧
       Nat.log 2 (Set.Icc ⊥ t).ncard = #(univ : Finset (Fin k)) := by
   obtain ⟨k, ⟨e⟩⟩ := hP t
-  obtain ⟨f, hf, -, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
+  obtain ⟨f, hf, -, ht⟩ := e.exists_orderEmbedding_range_eq_Icc
+  rw [top_eq_univ] at ht
+  subst ht
   obtain ⟨u, rfl⟩ : s ∈ Set.range f := hf ▸ ⟨bot_le, hst⟩
   refine ⟨k, f, u, rfl, rfl, ?_, ?_⟩ <;>
     rw [ncard_Icc_bot_apply f hf, Nat.log_pow one_lt_two]
-  rfl
 
 /-- The grading of a simplicial poset by `ℕ`: the grade of `t` is the number `k` for which `[⊥, t]`
-is isomorphic to `Finset (Fin k)`, computed here as `log₂ #[⊥, t]`; see
-`TauCeti.IsSimplicialPoset.grade_eq_iff`. -/
-noncomputable abbrev gradeMinOrder (hP : IsSimplicialPoset P) : GradeMinOrder ℕ P where
+is isomorphic to `Finset (Fin k)`; see `TauCeti.IsSimplicialPoset.grade_eq_iff`. -/
+@[instance_reducible]
+noncomputable def gradeMinOrder (hP : IsSimplicialPoset P) : GradeMinOrder ℕ P where
   grade t := Nat.log 2 (Set.Icc ⊥ t).ncard
   grade_strictMono s t hst := by
     obtain ⟨k, f, u, rfl, rfl, hs, ht⟩ := hP.exists_log_ncard_eq hst.le

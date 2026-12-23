@@ -41,8 +41,8 @@ maxima as an upper bound for this rank.
 
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
-* `OrderEmbedding.grade_finset_apply`, `OrderIso.grade_eq_add_card`: along an interval isomorphic
-  to the lattice of subsets of a finite set, the grade increases by the cardinality.
+* `OrderEmbedding.grade_apply_eq_add_card`, `OrderIso.grade_eq_add_card`: along an interval
+  isomorphic to the lattice of subsets of a finite set, the grade increases by the cardinality.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
@@ -82,7 +82,7 @@ theorem Function.Injective.exists_embedding_grade_add_one_of_covBy {α : Type*}
 
 /-- An order embedding `f` of the finite subsets of `α` with order-connected range, into any
 `ℕ`-graded order, raises the grade by the cardinality. -/
-theorem OrderEmbedding.grade_finset_apply {α P : Type*} [Preorder P] [GradeOrder ℕ P]
+theorem OrderEmbedding.grade_apply_eq_add_card {α P : Type*} [Preorder P] [GradeOrder ℕ P]
     (f : Finset α ↪o P) (hf : (Set.range f).OrdConnected) (s : Finset α) :
     grade ℕ (f s) = grade ℕ (f ∅) + s.card := by
   classical
@@ -97,7 +97,7 @@ finite type `α`, then the grades of `a` and `b` differ by the cardinality of `�
 theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [PartialOrder P] [GradeOrder ℕ P]
     {a b : P} (e : Set.Icc a b ≃o Finset α) : grade ℕ b = grade ℕ a + Fintype.card α := by
   obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
-  exact f.grade_finset_apply (hf ▸ Set.ordConnected_Icc) Finset.univ
+  exact f.grade_apply_eq_add_card (hf ▸ Set.ordConnected_Icc) Finset.univ
 
 namespace Finset
 

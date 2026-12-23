@@ -68,6 +68,11 @@ The coefficients `(-m choose k)` are those of the binomial series
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Proposition 3.8.5 and
   §3.12, Proposition 3.12.1.
+* C. Defant, [*EnumerativeCombinatorics*](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
+  `EnumerativeCombinatorics/Poset/Eulerian/EulerianPoset.lean` (`numMultichains_congr`,
+  `numMultichains_succ_eq_sum_Iic`), for the invariance of multichain counts and the count of
+  monotone maps.
 -/
 
 public section
