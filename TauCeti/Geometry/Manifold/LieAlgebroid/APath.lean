@@ -130,7 +130,7 @@ theorem curveVelocityLiftWithin_eqOn (ha : A.IsAPath a) :
 of the path, is `C¹`. -/
 theorem contMDiffOn_proj (ha : A.IsAPath a) :
     ContMDiffOn 𝓘(ℝ) I 2 (fun t ↦ (a t).proj) (Icc 0 1) :=
-  Manifold.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 1)
+  MDifferentiableOn.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 1)
     (ha.contMDiffOn_proj_one.mdifferentiableOn one_ne_zero)
     (ha.contMDiffOn_anchor.congr ha.curveVelocityLiftWithin_eqOn)
 
