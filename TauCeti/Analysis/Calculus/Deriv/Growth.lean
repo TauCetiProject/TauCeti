@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Linear growth from a convergent derivative
@@ -51,6 +52,11 @@ explicit primitive of a dominant integrand, as in the asymptotics of `∫ˣ e^{2
 where only the derivatives are known in closed form. The proof is the mean value inequality with
 variable bound (`image_norm_le_of_norm_deriv_right_le_deriv_boundary'`). The linear-growth
 statement above is derived from it with `g x = x`, applied to `f x - x • c`.
+
+Two real functions can also be compared through their derivatives alone: if `g → +∞` and
+eventually `g' ≤ f'`, then `f → +∞` (`TauCeti.tendsto_atTop_atTop_of_hasDerivAt_le`). A real
+function whose derivative tends to `+∞` grows faster than linearly
+(`TauCeti.isLittleO_id_of_tendsto_deriv_atTop`).
 
 At a singular endpoint, if `r^(n+1) • f' r → 0` as `r → 0⁺` for a positive integer `n`, then
 `r^n • f r → 0` (`TauCeti.tendsto_pow_smul_nhdsGT_zero_of_hasDerivAt`). This follows by
@@ -122,6 +128,29 @@ theorem isLittleO_atTop_of_hasDerivAt {g g' : ℝ → ℝ} (hf : ∀ᶠ x in atT
     ordConnected_univ (by rwa [h]) (by rwa [h])
     (by rwa [h]) (by rwa [h]) (by rwa [h])
   rwa [h] at this
+
+/-- **Comparison of derivatives at `+∞`.** If `g → +∞` and eventually `g' ≤ f'`, then
+`f → +∞`. -/
+theorem tendsto_atTop_atTop_of_hasDerivAt_le {f f' g g' : ℝ → ℝ}
+    (hf : ∀ᶠ x in atTop, HasDerivAt f (f' x) x) (hg : ∀ᶠ x in atTop, HasDerivAt g (g' x) x)
+    (hle : ∀ᶠ x in atTop, g' x ≤ f' x) (hgt : Tendsto g atTop atTop) : Tendsto f atTop atTop := by
+  obtain ⟨a, ha⟩ := eventually_atTop.1 (hf.and (hg.and hle))
+  have hmono : MonotoneOn (fun x ↦ f x - g x) (Ici a) :=
+    monotoneOn_of_hasDerivAt_nonneg (convex_Ici a) (fun x hx ↦ (ha x hx).1.sub (ha x hx).2.1)
+      fun x hx ↦ sub_nonneg.2 (ha x (interior_subset hx)).2.2
+  refine tendsto_atTop_mono' atTop ?_ (tendsto_atTop_add_const_right atTop (f a - g a) hgt)
+  filter_upwards [eventually_ge_atTop a] with x hx
+  linarith [hmono (mem_Ici.2 le_rfl) (mem_Ici.2 hx) hx]
+
+/-- **Superlinear growth.** If the derivative of a real function `g` tends to `+∞` at `+∞`, then
+`x = o(g x)`. -/
+theorem isLittleO_id_of_tendsto_deriv_atTop {g g' : ℝ → ℝ}
+    (hg : ∀ᶠ x in atTop, HasDerivAt g (g' x) x) (hg' : Tendsto g' atTop atTop) :
+    id =o[atTop] g :=
+  isLittleO_atTop_of_hasDerivAt (.of_forall hasDerivAt_id) hg (hg'.eventually_ge_atTop 0)
+    (tendsto_atTop_atTop_of_hasDerivAt_le hg (.of_forall hasDerivAt_id)
+      (hg'.eventually_ge_atTop 1) tendsto_id)
+    (isLittleO_const_left.2 (.inr (tendsto_abs_atTop_atTop.comp hg')))
 
 /-- If `r^(n+1) f'(r) → 0` as `r → 0⁺` for a positive integer `n`, then `r^n f(r) → 0`.
 No differentiability at the endpoint is needed. -/
