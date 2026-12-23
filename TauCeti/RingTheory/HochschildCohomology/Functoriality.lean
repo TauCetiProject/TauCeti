@@ -48,7 +48,8 @@ codegeneracies only through `φ 1 = 1`. This is the cochain counterpart of the f
 Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
 
 Every declaration is named for the homomorphism it acts on, so that dot notation reaches it: the
-nonunital constructions live in `NonUnitalAlgHom` and the ones that need the unit in `AlgHom`.
+nonunital constructions live in `NonUnitalAlgHom`, the ones that need the unit in `AlgHom`, and the
+map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-linear map, in `LinearMap`.
 
 ## Main definitions
 
@@ -56,7 +57,7 @@ nonunital constructions live in `NonUnitalAlgHom` and the ones that need the uni
   cosimplicial modules.
 * `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap`: the ordinary nonunital cochain map
   `C^•(B, N) ⟶ C^•(A, M)`.
-* `TauCeti.hochschildEnvelopingCochainMap`: the cochain map `C^•(A, M) ⟶ C^•(A, N)` of a
+* `LinearMap.hochschildBimoduleCochainComplexMap`: the cochain map `C^•(A, M) ⟶ C^•(A, N)` of a
   homomorphism `M → N` of `A`-bimodules, given as a linear map over the enveloping algebra
   `A ⊗[k] Aᵐᵒᵖ`.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap`: the induced map
@@ -590,7 +591,9 @@ end NonUnitalAlgHom
 
 /-! ### Coefficient maps over the enveloping algebra -/
 
-namespace TauCeti
+namespace LinearMap
+
+open TauCeti
 
 section Enveloping
 
@@ -609,7 +612,7 @@ variable {k : Type u} {A : Type v} {M N : Type w} [CommRing k] [Semiring A] [Alg
 
 /-- The map of Hochschild cochain complexes induced by a homomorphism of `A`-bimodules, given as a
 linear map over the enveloping algebra. -/
-def hochschildEnvelopingCochainMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
+def hochschildBimoduleCochainComplexMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
     hochschildBimoduleCochainComplex k A M ⟶ hochschildBimoduleCochainComplex k A N :=
   (NonUnitalAlgHom.id k A).hochschildBimoduleCochainComplexMap (f.restrictScalars k)
     (fun a x ↦ by
@@ -619,16 +622,17 @@ def hochschildEnvelopingCochainMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
 
 /-- In each degree, the map of cochain complexes induced by a homomorphism `f` of bimodules is
 postcomposition with `f`. -/
-@[reassoc]
-theorem hochschildEnvelopingCochainMap_f (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
-    (hochschildEnvelopingCochainMap f).f n ≫ (hochschildBimoduleCochainComplexXIso k A N n).hom =
+@[reassoc, elementwise]
+theorem hochschildBimoduleCochainComplexMap_f (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    (hochschildBimoduleCochainComplexMap f).f n ≫
+        (hochschildBimoduleCochainComplexXIso k A N n).hom =
       (hochschildBimoduleCochainComplexXIso k A M n).hom ≫
         ModuleCat.ofHom ((f.restrictScalars k).compMultilinearMapₗ k) :=
   NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id_f _ _ _ n
 
 end Enveloping
 
-end TauCeti
+end LinearMap
 
 /-! ### The map on Hochschild cohomology -/
 

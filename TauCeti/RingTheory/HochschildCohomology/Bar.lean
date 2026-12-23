@@ -155,6 +155,16 @@ private noncomputable def homLinearEquiv (n : ℕ) :
     map_smul' := fun c φ ↦ MultilinearMap.ext fun v ↦
       algebraMap_smul (A ⊗[k] Aᵐᵒᵖ) c (hochschildBarChainsHomEquiv k A M n φ.hom v) }
 
+private theorem homLinearEquiv_apply (n : ℕ)
+    (φ : (hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) :
+    homLinearEquiv k A M n φ = hochschildBarChainsHomEquiv k A M n φ.hom :=
+  rfl
+
+private theorem homLinearEquiv_symm_apply (n : ℕ) (f : (Fin n → A) →ₘₗ[k] M) :
+    (homLinearEquiv k A M n).symm f =
+      ModuleCat.ofHom ((hochschildBarChainsHomEquiv k A M n).symm f) :=
+  rfl
+
 /-- **The Hochschild cochain complex is the complex of bimodule maps out of the bar complex**,
 `Hom_{Aᵉ}(B•(A), M) ≅ C^•(A, M)`, by `φ ↦ ((a₁, …, aₙ) ↦ φ (1 ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ 1))`. -/
 noncomputable def hochschildBarCochainIso :
@@ -169,22 +179,45 @@ noncomputable def hochschildBarCochainIso :
         Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
       refine ModuleCat.hom_ext (LinearMap.ext fun
         (φ : (hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) ↦ ?_)
-      have hd := congrArg ModuleCat.Hom.hom
-        (congrArg (· ≫ φ) (hochschildBarComplex_d k A n))
-      exact (hochschildBarChainsHomEquiv_comp_hochschildBarBoundary φ.hom).symm.trans
-        (congrArg (hochschildBarChainsHomEquiv k A M (n + 1)) hd.symm))
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+      rw [homLinearEquiv_apply, ChainComplex.linearYonedaObj_d_apply, homLinearEquiv_apply,
+        hochschildBarComplex_d]
+      -- `φ.hom` is typed on the term `(hochschildBarComplex k A).X n`, which is the module of bar
+      -- chains by `hochschildBarComplex_X`, a definitional equality that `rw` does not see through.
+      -- Hence `ModuleCat.hom_comp`, which holds by `rfl`, is also applied by `exact`.
+      exact (hochschildBarChainsHomEquiv_comp_hochschildBarBoundary φ.hom).symm)
 
 variable {k A M}
 
 /-- The cochain of a morphism `φ : Bₙ(A) ⟶ M` of `Aᵉ`-modules is
 `(a₁, …, aₙ) ↦ φ (1 ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ 1)`. -/
+-- `simp↓`, as for `ChainComplex.linearYonedaObjMap_f_hom_apply`: the lemma has to fire before
+-- `ChainComplex.linearYonedaObj_X` rewrites the types in the left-hand side.
+@[simp↓]
 theorem hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply (n : ℕ)
     (φ : (hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) :
     (hochschildBimoduleCochainComplexXIso k A M n).hom
         (((hochschildBarCochainIso k A M).hom.f n).hom φ) =
-      hochschildBarChainsHomEquiv k A M n φ.hom :=
-  ConcreteCategory.congr_hom (hochschildBimoduleCochainComplexXIso k A M n).inv_hom_id
-    (hochschildBarChainsHomEquiv k A M n φ.hom)
+      hochschildBarChainsHomEquiv k A M n φ.hom := by
+  rw [hochschildBarCochainIso, HomologicalComplex.Hom.isoOfComponents_hom_f _ _, Iso.trans_hom,
+    ModuleCat.hom_comp, LinearMap.comp_apply, Iso.symm_hom, Iso.inv_hom_id_apply,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
+    homLinearEquiv_apply]
+
+/-- The morphism `Bₙ(A) ⟶ M` of `Aᵉ`-modules of a cochain `f` is
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`. -/
+-- `simp↓`, as for `ChainComplex.linearYonedaObjMap_f_hom_apply`: the lemma has to fire before
+-- `ChainComplex.linearYonedaObj_X` rewrites the types in the left-hand side.
+@[simp↓]
+theorem hochschildBarCochainIso_inv_f_apply (n : ℕ)
+    (x : (hochschildBimoduleCochainComplex k A M).X n) :
+    ((hochschildBarCochainIso k A M).inv.f n).hom x =
+      ModuleCat.ofHom ((hochschildBarChainsHomEquiv k A M n).symm
+        ((hochschildBimoduleCochainComplexXIso k A M n).hom x)) := by
+  rw [hochschildBarCochainIso, HomologicalComplex.Hom.isoOfComponents_inv_f _ _, Iso.trans_inv,
+    ModuleCat.hom_comp, LinearMap.comp_apply, Iso.symm_inv, LinearEquiv.toModuleIso_inv,
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, homLinearEquiv_symm_apply]
 
 variable {N : Type u} [AddCommGroup N] [Module k N] [Module A N] [Module Aᵐᵒᵖ N]
   [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
@@ -194,20 +227,22 @@ variable {N : Type u} [AddCommGroup N] [Module k N] [Module A N] [Module Aᵐᵒ
 theorem linearYonedaObjMap_comp_hochschildBarCochainIso_hom (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
     (hochschildBarComplex k A).linearYonedaObjMap k (ModuleCat.ofHom f) ≫
         (hochschildBarCochainIso k A N).hom =
-      (hochschildBarCochainIso k A M).hom ≫ hochschildEnvelopingCochainMap f := by
+      (hochschildBarCochainIso k A M).hom ≫ f.hochschildBimoduleCochainComplexMap := by
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
   rw [← cancel_mono (hochschildBimoduleCochainComplexXIso k A N n).hom, HomologicalComplex.comp_f,
-    HomologicalComplex.comp_f, Category.assoc, Category.assoc, hochschildEnvelopingCochainMap_f]
+    HomologicalComplex.comp_f, Category.assoc, Category.assoc,
+    LinearMap.hochschildBimoduleCochainComplexMap_f]
   refine ModuleCat.hom_ext (LinearMap.ext fun
     (φ : (hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) ↦ ?_)
-  have h := (hochschildBarComplex k A).linearYonedaObjMap_f_hom_apply k (ModuleCat.ofHom f) n φ
-  exact (congrArg (fun ψ ↦ (hochschildBimoduleCochainComplexXIso k A N n).hom
-      (((hochschildBarCochainIso k A N).hom.f n).hom ψ)) h).trans <|
-    (hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply n
-      (φ ≫ ModuleCat.ofHom f)).trans <|
-    (hochschildBarChainsHomEquiv_linearMap_comp f φ.hom).trans <|
-      congrArg (f.restrictScalars k).compMultilinearMap
-        (hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply n φ).symm
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp]
+  simp only [LinearMap.comp_apply]
+  rw [ChainComplex.linearYonedaObjMap_f_hom_apply,
+    hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply,
+    hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply, ModuleCat.hom_comp,
+    ModuleCat.hom_ofHom, ModuleCat.hom_ofHom, LinearMap.compMultilinearMapₗ_apply]
+  -- `φ.hom` is typed on the term `(hochschildBarComplex k A).X n`, which is the module of bar
+  -- chains by `hochschildBarComplex_X`, a definitional equality that `rw` does not see through.
+  exact hochschildBarChainsHomEquiv_linearMap_comp f φ.hom
 
 end Complex
 
