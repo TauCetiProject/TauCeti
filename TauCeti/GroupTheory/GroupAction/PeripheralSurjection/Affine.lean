@@ -143,8 +143,8 @@ theorem natCard_fiber_affineMultipliers (u : {u : Fin g → Fˣ × Fˣ // paired
 
 variable (F)
 
-/-- The total number of conjugacy classes of peripheral affine surjections is
-`q^(2g-2) J_{2g}(q-1)`, where `J` denotes Jordan's totient. -/
+/-- Over a finite field of order `q > 2`, the total number of conjugacy classes of peripheral
+affine surjections is `q^(2g-2) J_{2g}(q-1)`, where `J` denotes Jordan's totient. -/
 theorem natCard_affinePeripheralClasses :
     (Nat.card (orbitRel.Quotient (AffineGroup F)ᵐᵒᵖ
       (PeripheralSurjection b.surfacePeripheralSet (AffineGroup F))) : ℤ) =
@@ -160,9 +160,7 @@ theorem natCard_affinePeripheralClasses :
   congr 1
   symm
   apply Nat.card_congr
-  refine ((Equiv.sumArrowEquivProdArrow _ _ Fˣ).trans
-    (Equiv.arrowProdEquivProdArrow _ (fun _ ↦ Fˣ) (fun _ ↦ Fˣ)).symm).subtypeEquiv fun u ↦ ?_
-  rw [Sum.range_eq, pairedSubgroup_def]
-  rfl
+  exact (Equiv.sumArrowEquivArrowProd _ Fˣ).subtypeEquiv fun u ↦ by
+    rw [pairedSubgroup_sumArrowEquivArrowProd]
 
 end FreeGroupBasis

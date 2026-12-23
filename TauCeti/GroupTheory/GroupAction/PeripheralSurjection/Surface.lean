@@ -64,21 +64,24 @@ def peripheralSurjectionEquiv (G : Type*) [Group G] :
       invFun := fun f ↦ ⟨f.val, f.property.2, f.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  refine e.trans ((b.lift.symm.trans ((Equiv.sumArrowEquivProdArrow _ _ G).trans
-    (Equiv.arrowProdEquivProdArrow _ (fun _ ↦ G) (fun _ ↦ G)).symm)).subtypeEquiv fun f ↦ ?_)
-  have hr : f.range = pairedSubgroup (fun i ↦ (f (b (.inl i)), f (b (.inr i)))) := by
-    rw [MonoidHom.range_eq_map, ← b.closure_range_eq_top, MonoidHom.map_closure]
-    rw [← Set.range_comp, Sum.range_eq, pairedSubgroup_def]
-    rfl
-  rw [b.forall_surfacePeripheralSet_map_ne_one_iff, ← MonoidHom.range_eq_top, hr]
-  -- The composite equivalence evaluates on the basis, then pairs the two summands.
-  rfl
+  refine e.trans ((b.lift.symm.trans (Equiv.sumArrowEquivArrowProd _ G)).subtypeEquiv fun f ↦ ?_)
+  -- `lift_symm_apply` spells out `b i` as `b.repr.symm (FreeGroup.of i)`.
+  have hf : b.lift.symm f = f ∘ b := funext (b.lift_symm_apply f)
+  rw [Equiv.trans_apply, hf, pairedSubgroup_sumArrowEquivArrowProd]
+  apply and_congr
+  · simpa only [funext (Equiv.sumArrowEquivArrowProd_apply (f ∘ b)), Function.comp_apply] using
+      b.forall_surfacePeripheralSet_map_ne_one_iff f
+  · simp only [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top,
+      ← MonoidHom.range_eq_map, MonoidHom.range_eq_top]
 
 /-- The two entries at index `i` are the images of the corresponding generators. -/
 @[simp]
 theorem peripheralSurjectionEquiv_apply (φ : PeripheralSurjection b.surfacePeripheralSet G)
     (i : Fin g) : (b.peripheralSurjectionEquiv G φ).val i =
-      (φ.hom (b (.inl i)), φ.hom (b (.inr i))) := (rfl)
+      (φ.hom (b (.inl i)), φ.hom (b (.inr i))) := by
+  simp only [peripheralSurjectionEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    Equiv.sumArrowEquivArrowProd_apply, Equiv.coe_fn_mk, lift_symm_apply,
+    ← b.repr_apply_coe, MulEquiv.symm_apply_apply]
 
 variable (x : {x : Fin g → G × G // commutatorProduct g x ≠ 1 ∧ pairedSubgroup x = ⊤})
 

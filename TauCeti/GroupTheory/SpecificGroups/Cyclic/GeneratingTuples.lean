@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
+import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.ZMod.GCD
 import TauCeti.Data.ZMod.MulCastHom
 
@@ -141,13 +142,9 @@ theorem IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient {G : Type*} [Grou
   symm
   apply Nat.card_congr
   refine ((Equiv.refl ι).arrowCongr (Multiplicative.ofAdd.trans e.toEquiv)).subtypeEquiv fun y ↦ ?_
-  rw [← AddSubgroup.toSubgroup.injective.eq_iff, AddSubgroup.toSubgroup_closure,
-    AddSubgroup.toSubgroup.map_top]
-  rw [← (Subgroup.map_injective (f := e.toMonoidHom) e.injective).eq_iff,
-    MonoidHom.map_closure, Subgroup.map_top_of_surjective _ e.surjective]
   have hy : (Equiv.refl ι).arrowCongr (Multiplicative.ofAdd.trans e.toEquiv) y =
-      e.toMonoidHom ∘ Multiplicative.ofAdd ∘ y := by
+      e ∘ Multiplicative.ofAdd ∘ y := by
     funext i
     simp
-  rw [hy, Set.range_comp, Set.range_comp, Equiv.image_eq_preimage_symm,
-    Multiplicative.ofAdd_symm_eq]
+  rw [hy]
+  simp
