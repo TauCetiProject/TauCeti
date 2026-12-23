@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SymplecticOLattice.PolarizationType
+public import TauCeti.LinearAlgebra.SymplecticOLattice.Real
+public import TauCeti.Geometry.Symplectic.Rescale
+public import TauCeti.Geometry.Symplectic.SymplecticTransport
+public import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 import TauCeti.Algebra.Algebra.Operations
 
@@ -23,6 +27,8 @@ weight `d` has rank two, polarization type `(|d|)` and dual index `d²`.
 public section
 
 noncomputable section
+
+open scoped TensorProduct
 
 namespace TauCeti.SymplecticOLattice
 
@@ -161,5 +167,19 @@ theorem dualIndex_plane (d : ℤ) (hd : d ≠ 0) : (plane d hd).dualIndex = d.na
   simp only [polarizationType_plane, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     finrank_lattice_plane, Nat.reduceDiv, pow_one, sq_abs] at h
   exact_mod_cast h.trans (Int.natAbs_sq d).symm
+
+/-- Realification of the integral plane gives the standard real symplectic form of weight `d`. -/
+theorem plane_realForm (d : ℤ) (hd : d ≠ 0) :
+    (plane d hd).realForm =
+      ((stdSymplecticForm (V := ℝ)).rescale (d : ℝ) (by exact_mod_cast hd)).transport
+        (TensorProduct.prodScalarRight ℚ ℝ ℝ).symm := by
+  apply SymplecticForm.toBilinForm_injective
+  refine TensorProduct.AlgebraTensorModule.ext fun a x => ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b y => ?_
+  rw [SymplecticOLattice.realForm_toBilinForm, LinearMap.BilinForm.baseChange_tmul,
+    SymplecticOLattice.pairing_plane, SymplecticOLattice.planePairing_apply,
+    SymplecticForm.transport_toBilinForm, LinearMap.BilinForm.congr_apply]
+  simp [SymplecticForm.rescale_toBilinForm, Algebra.smul_def]
+  ring
 
 end TauCeti.SymplecticOLattice

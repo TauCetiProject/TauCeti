@@ -38,11 +38,8 @@ theorem realForm_toBilinForm : L.realForm.toBilinForm = L.pairing.baseChange ℝ
 /-- The embedding of the lattice by unit pure tensors exhibits the realified rational space
 as base change from the integers to the reals. -/
 theorem isBaseChange_realification : IsBaseChange ℝ
-    ((TensorProduct.mk ℚ ℝ V 1).restrictScalars ℤ ∘ₗ L.lattice.subtype) := by
-  refine IsBaseChange.of_equiv
-    ((TensorProduct.AlgebraTensorModule.cancelBaseChange ℤ ℚ ℝ ℝ L.lattice).symm.trans
-      (LinearEquiv.baseChange ℚ ℝ _ _ (Submodule.rationalizationEquiv L.lattice))) fun z => ?_
-  simp
+    ((TensorProduct.mk ℚ ℝ V 1).restrictScalars ℤ ∘ₗ L.lattice.subtype) :=
+  (Submodule.isBaseChange_subtype (K := ℚ) L.lattice).comp (TensorProduct.isBaseChange ℚ V ℝ)
 
 /-- The canonical identification of the realification of the integer lattice with the
 realification of the rational vector space containing it. -/
@@ -93,6 +90,17 @@ section StarOrder
 
 variable {B W : Type*} [Ring B] [StarRing B] [Algebra ℚ B] [AddCommGroup W]
   [Module ℚ W] [Module B W] {O₁ O₂ : StarOrder B}
+
+/-- The extended algebra action is adjoint to the action of the involution, including for
+coefficients outside the integral order. -/
+theorem realForm_adjoint_algebra (L : SymplecticOLattice O₁ W)
+    (b : B) (x y : ℝ ⊗[ℚ] W) :
+    L.realForm (baseChangeToModuleEnd ℚ ℝ B W b x) y =
+      L.realForm x (baseChangeToModuleEnd ℚ ℝ B W (star b) y) := by
+  simp only [baseChangeToModuleEnd_apply]
+  exact LinearMap.IsAdjointPair.baseChange (A := ℝ)
+    (f := DistribSMul.toLinearMap ℚ W b) (g := DistribSMul.toLinearMap ℚ W (star b))
+    (L.adjoint_algebra b) x y
 
 /-- The real symplectic form is unchanged by restriction of the order. -/
 @[simp]

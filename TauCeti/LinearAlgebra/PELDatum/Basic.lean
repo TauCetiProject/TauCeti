@@ -44,7 +44,7 @@ variable {B : Type*} [Ring B] [StarRing B] [Algebra ℚ B]
 lies in a rational `B`-module `V`, and the compatible complex structure is on its realification.
 The order action is obtained by restriction from `B`, with no faithfulness requirement. -/
 structure IntegralPELDatum (O : StarOrder B) (V : Type*) [AddCommGroup V] [Module ℚ V]
-    [Module B V] [IsScalarTower ℚ B V] where
+    [Module B V] where
   /-- Positivity of the given involution. -/
   star_pos : ∀ b : B, b ≠ 0 → 0 < Algebra.semisimpleReducedTrace ℚ B (b * star b)
   /-- The full symplectic lattice with an adjoint action of the order. -/
@@ -58,7 +58,7 @@ structure IntegralPELDatum (O : StarOrder B) (V : Type*) [AddCommGroup V] [Modul
 
 namespace IntegralPELDatum
 
-variable {V : Type*} [AddCommGroup V] [Module ℚ V] [Module B V] [IsScalarTower ℚ B V]
+variable {V : Type*} [AddCommGroup V] [Module ℚ V] [Module B V]
   {O O' : StarOrder B} (D : IntegralPELDatum O V)
 
 /-- Recover the bundled positive involution on the rational algebra. -/
@@ -93,34 +93,17 @@ theorem ext {D₁ D₂ : IntegralPELDatum O V} (hL : D₁.lattice = D₂.lattice
   cases hJ
   rfl
 
-/-- Positivity of the real pairing in the PEL sign convention. -/
-theorem pos {x : ℝ ⊗[ℚ] V} (hx : x ≠ 0) : 0 < D.lattice.realForm x (D.J x) :=
-  D.compatible.tames x hx
-
-/-- The realified pairing is nondegenerate. -/
-theorem nondegenerate_real : D.lattice.realForm.toBilinForm.Nondegenerate :=
-  D.lattice.realForm.nondegenerate
-
-/-- The extended algebra action is adjoint to the action of the involution, including for
-coefficients outside the integral order. -/
-theorem realForm_adjoint (b : B) (x y : ℝ ⊗[ℚ] V) :
-    D.lattice.realForm (baseChangeToModuleEnd ℚ ℝ B V b x) y =
-      D.lattice.realForm x (baseChangeToModuleEnd ℚ ℝ B V (star b) y) := by
-  have he := LinearMap.IsAdjointPair.baseChange (A := ℝ)
-    (f := DistribSMul.toLinearMap ℚ V b) (g := DistribSMul.toLinearMap ℚ V (star b))
-    (D.lattice.adjoint_algebra b) x y
-  simpa only [baseChangeToModuleEnd_apply, SymplecticOLattice.realForm_toBilinForm] using he
-
 /-- The complex action `h(a+bi) = a + bJ` in the real endomorphism algebra. -/
 def h : ℂ →ₐ[ℝ] Module.End ℝ (ℝ ⊗[ℚ] V) :=
-  Complex.liftAux D.J.toLinearMap D.J.toLinearMap_mul_self
+  Complex.lift ⟨D.J.toLinearMap, D.J.toLinearMap_mul_self⟩
 
 @[simp]
 theorem h_apply (z : ℂ) (x : ℝ ⊗[ℚ] V) : D.h z x = z.re • x + z.im • D.J x := by
-  simp [h, Complex.liftAux_apply, Algebra.algebraMap_eq_smul_one]
+  simp [h, Complex.lift_apply, Complex.liftAux_apply, Algebra.algebraMap_eq_smul_one]
 
 @[simp]
-theorem h_I : D.h Complex.I = D.J.toLinearMap := Complex.liftAux_apply_I _ _
+theorem h_I : D.h Complex.I = D.J.toLinearMap := by
+  rw [h, Complex.lift_apply, Complex.liftAux_apply_I]
 
 /-- The complex action commutes with every realified algebra operator. -/
 theorem h_commute (z : ℂ) (b : B) : Commute (D.h z) (baseChangeToModuleEnd ℚ ℝ B V b) := by
@@ -132,9 +115,8 @@ theorem h_commute (z : ℂ) (b : B) : Commute (D.h z) (baseChangeToModuleEnd ℚ
 /-- Complex conjugation is adjoint to the complex action for the real symplectic pairing. -/
 theorem h_adjoint (z : ℂ) (x y : ℝ ⊗[ℚ] V) :
     D.lattice.realForm (D.h z x) y = D.lattice.realForm x (D.h (star z) y) := by
-  have hJ := D.J.bilinForm_apply_left_eq_neg_apply_right
-    ((D.lattice.realForm.invariant_iff D.J).mp D.compatible.invariant) x y
-  rw [D.lattice.realForm_toBilinForm] at hJ
+  have hJ := D.compatible.invariant.apply_apply_eq_neg x y
+  simp only [SymplecticOLattice.realForm_toBilinForm] at hJ
   simp [h_apply, hJ, Complex.star_def]
 
 /-- Construct the datum from the complex algebra action satisfying the adjoint, commutation
@@ -146,7 +128,8 @@ def ofH (hpos : ∀ b : B, b ≠ 0 →
     (hadj : ∀ z x y, L.realForm (f z x) y = L.realForm x (f (star z) y))
     (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) : IntegralPELDatum O V := by
   have hsq : f Complex.I * f Complex.I = -1 := by
-    rw [← map_mul, Complex.I_mul_I, map_neg, map_one]
+    simpa only [Complex.lift_symm_apply_coe] using
+      ((Complex.lift (A := Module.End ℝ (ℝ ⊗[ℚ] V))).symm f).prop
   let J : AlmostComplexStructure (ℝ ⊗[ℚ] V) :=
     ⟨f Complex.I, hsq⟩
   refine ⟨hpos, L, J, fun b => hcomm b Complex.I, ?_⟩
@@ -175,26 +158,20 @@ theorem ofH_h (hpos : ∀ b : B, b ≠ 0 →
     (hadj : ∀ z x y, L.realForm (f z x) y = L.realForm x (f (star z) y))
     (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) :
     (ofH hpos L f hcomm hadj hpositive).h = f := by
-  apply Complex.algHom_ext
-  rw [h_I]
-  rfl
+  calc
+    _ = Complex.lift ((Complex.lift (A := Module.End ℝ (ℝ ⊗[ℚ] V))).symm f) := by
+      rw [h]
+      congr 1
+    _ = f := (Complex.lift (A := Module.End ℝ (ℝ ⊗[ℚ] V))).apply_symm_apply f
 
 /-- Reconstructing the datum from its complex action recovers the original datum. -/
 @[simp]
 theorem ofH_h_self : ofH D.star_pos D.lattice D.h (fun b z => D.h_commute z b)
-    D.h_adjoint (fun x hx => by simpa only [D.h_I] using D.pos hx) = D := by
+    D.h_adjoint (fun x hx => by simpa only [D.h_I] using D.compatible.associated_pos hx) = D := by
   refine ext ?_ ?_
   · rfl
   · apply AlmostComplexStructure.toLinearMap_injective
     exact D.h_I
-
-/-- Reversing the complex structure while keeping the form violates positivity in positive rank. -/
-theorem not_compatible_neg [Nontrivial (ℝ ⊗[ℚ] V)] :
-    ¬ D.lattice.realForm.Compatible (-D.J) := by
-  intro h
-  obtain ⟨x, hx⟩ := exists_ne (0 : ℝ ⊗[ℚ] V)
-  have hinj := D.compatible.tames.injective_add h.tames
-  exact hx (hinj (by simp))
 
 /-- Restriction to a full star-suborder leaves the pairing and complex structure unchanged. -/
 def ofSubOrder (hO : O' ≤ O) : IntegralPELDatum O' V where
@@ -251,8 +228,8 @@ def ofInt (L : SymplecticOLattice ℤ W) (J : AlmostComplexStructure (ℝ ⊗[�
   J := J
   commute_J b := by
     have hb : baseChangeToModuleEnd ℚ ℝ ℚ W b = algebraMap ℚ _ b := by
-      refine TensorProduct.AlgebraTensorModule.ext fun a x => ?_
-      simp [Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul]
+      exact RingHom.congr_fun
+        (RingHom.ext_rat (baseChangeToModuleEnd ℚ ℝ ℚ W) (algebraMap ℚ _)) b
     rw [hb]
     exact Algebra.commute_algebraMap_right b J.toLinearMap
   compatible := by simpa using hJ

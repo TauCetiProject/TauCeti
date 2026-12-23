@@ -15,7 +15,7 @@ An integral PEL datum whose rationalized action is faithful determines a rationa
 The rational datum remembers the finite-dimensional faithful rational representation, its
 nondegenerate alternating form, and its compatible complex action. The lattice and its order
 can be forgotten. The rational algebra is canonically the rationalization of the star-order
-(`StarOrder.rationalizationAlgEquiv`), and the underlying vector space is canonically the
+(`Subring.ratBaseChangeEquiv`), and the underlying vector space is canonically the
 rationalization of the integer lattice (`Submodule.rationalizationEquiv`).
 
 ## References
@@ -36,7 +36,7 @@ namespace TauCeti
 semisimple rational algebra `B`. The complex action is on the realification, commutes with the
 coefficient-algebra action, and satisfies conjugate adjointness and positivity for the pairing. -/
 structure RationalPELDatum (B V : Type*) [Ring B] [StarRing B] [Algebra ℚ B]
-    [AddCommGroup V] [Module ℚ V] [Module B V] [IsScalarTower ℚ B V] where
+    [AddCommGroup V] [Module ℚ V] [Module B V] where
   /-- The algebra is finite-dimensional over the rationals. -/
   finiteAlgebra : FiniteDimensional ℚ B
   /-- The algebra is semisimple. -/
@@ -66,7 +66,7 @@ structure RationalPELDatum (B V : Type*) [Ring B] [StarRing B] [Algebra ℚ B]
   pos : ∀ x, x ≠ 0 → 0 < pairing.baseChange ℝ x (h Complex.I x)
 
 variable (B V : Type*) [Ring B] [StarRing B] [Algebra ℚ B]
-  [AddCommGroup V] [Module ℚ V] [Module B V] [IsScalarTower ℚ B V]
+  [AddCommGroup V] [Module ℚ V] [Module B V]
 
 namespace RationalPELDatum
 
@@ -106,7 +106,8 @@ def toRational (hf : FaithfulSMul B V) : RationalPELDatum B V where
   h := D.h
   h_commute := D.h_commute
   h_adjoint z x y := by simpa only [SymplecticOLattice.realForm_toBilinForm] using D.h_adjoint z x y
-  pos x hx := by simpa only [D.h_I, SymplecticOLattice.realForm_toBilinForm] using D.pos hx
+  pos x hx := by
+    simpa only [D.h_I, SymplecticOLattice.realForm_toBilinForm] using D.compatible.associated_pos hx
 
 @[simp]
 theorem toRational_pairing (hf : FaithfulSMul B V) :

@@ -24,7 +24,6 @@ variable {B V : Type*} [Ring B] [StarRing B] [Algebra ℚ B]
   [AddCommGroup V] [Module ℚ V] [Module B V]
   {O O' : StarOrder B} (L : SymplecticOLattice O V)
 
-variable [IsScalarTower ℚ B V] in
 /-- The order-adjoint identity on the rationalized pairing holds for the whole algebra. -/
 theorem adjoint_algebra (b : B) (x y : V) : L.pairing (b • x) y = L.pairing x (star b • y) := by
   have hb : b ∈ Submodule.span ℚ (O : Set B) := by

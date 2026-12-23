@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.IntegralOrder.Star.Order
-public import TauCeti.Algebra.TensorProduct.Subalgebra
+public import TauCeti.RingTheory.Subring.RationalBaseChange
 public import Mathlib.Algebra.Star.TensorProduct
 
 /-!
@@ -21,28 +21,24 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct nonZeroDivisors
+open scoped TensorProduct
 
 namespace TauCeti.StarOrder
 
 variable {B : Type*} [Ring B] [StarRing B] [Algebra ℚ B] (O : StarOrder B)
 
-/-- The canonical algebra equivalence from the rationalization of a full star-order to its
-ambient rational algebra. -/
-def rationalizationAlgEquiv : (ℚ ⊗[ℤ] O) ≃ₐ[ℚ] B :=
-  (O.toSubalgebra.isBaseChange_val (K := ℚ) ℤ⁰ O.isOrder.span_eq_top).algEquiv
-
-@[simp]
-theorem rationalizationAlgEquiv_tmul (r : ℚ) (a : O) :
-    O.rationalizationAlgEquiv (r ⊗ₜ[ℤ] a) = r • (a : B) := by
-  exact IsBaseChange.algEquiv_tmul _ _ _
-
 /-- The rationalization identification preserves the involution. -/
 @[simp]
 theorem rationalizationAlgEquiv_star (x : ℚ ⊗[ℤ] O) :
-    O.rationalizationAlgEquiv (star x) = star (O.rationalizationAlgEquiv x) := by
+    O.toSubalgebra.toSubring.ratBaseChangeEquiv O.isOrder.span_eq_top
+      (star x : ℚ ⊗[ℤ] O) =
+        star (O.toSubalgebra.toSubring.ratBaseChangeEquiv O.isOrder.span_eq_top x) := by
   induction x using TensorProduct.inductionOn with
-  | tmul r a => simp
+  | tmul r a =>
+    rw [TensorProduct.star_tmul, Subring.ratBaseChangeEquiv_tmul O.toSubalgebra.toSubring
+      O.isOrder.span_eq_top (star r) (star a : O),
+      Subring.ratBaseChangeEquiv_tmul O.toSubalgebra.toSubring O.isOrder.span_eq_top r a]
+    simp
   | add x y hx hy => simp [hx, hy]
 
 end TauCeti.StarOrder
