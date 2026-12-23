@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.Reduction
 
 /-!
 # The functor of nilpotent elements is an ind-projective ind-scheme
@@ -106,11 +107,13 @@ noncomputable def powEqZeroSubfunctorIso (N : ℕ) :
     -- act on underlying elements by `ψ.unop.unop`.
     change (truncatedPointsEquiv N B (ψ.unop ≫ φ)).val.val =
       ψ.unop.unop.hom (truncatedPointsEquiv N A φ).val.val
-    rw [coe_truncatedPointsEquiv_apply, coe_truncatedPointsEquiv_apply, unop_comp,
-      _root_.CommAlgCat.hom_comp, AlgHom.comp_apply]
+    simp [↓coe_truncatedPointsEquiv_apply]
 
 /-- The element of `A` attached to a point `φ : R[X]/(X ^ N) → A` is the image under `φ` of the
 class of `X`. -/
+-- The rule is applied before the subterms are simplified (`↓`), since `simp` would otherwise first
+-- unfold the values of the functors in the implicit types, and the left-hand side would not match.
+@[simp↓]
 theorem coe_powEqZeroSubfunctorIso_hom_app_apply (N : ℕ) (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (φ : A.unop ⟶ op (.of R (AdjoinRoot (X ^ N : R[X])))) :
     ((powEqZeroSubfunctorIso N).hom.app A φ).val.val = φ.unop.hom (AdjoinRoot.root _) := by
@@ -133,9 +136,7 @@ theorem yoneda_map_algHomOfDvd_comp_powEqZeroSubfunctorIso_hom {M N : ℕ} (h : 
   change ((powEqZeroSubfunctorIso N).hom.app A (φ ≫ (_root_.CommAlgCat.ofHom
     (AdjoinRoot.algHomOfDvd R (X ^ N : R[X]) (X ^ M) (pow_dvd_pow X h))).op)).val.val =
       ((powEqZeroSubfunctorIso M).hom.app A φ).val.val
-  rw [coe_powEqZeroSubfunctorIso_hom_app_apply, coe_powEqZeroSubfunctorIso_hom_app_apply,
-    unop_comp, Quiver.Hom.unop_op, _root_.CommAlgCat.hom_comp, _root_.CommAlgCat.hom_ofHom,
-    AlgHom.comp_apply, AdjoinRoot.algHomOfDvd_root]
+  simp
 
 private instance isClosedImmersion_algSpec_map_algHomOfDvd (N : ℕ) :
     AlgebraicGeometry.IsClosedImmersion
@@ -143,9 +144,8 @@ private instance isClosedImmersion_algSpec_map_algHomOfDvd (N : ℕ) :
         (X ^ (N + 1) : R[X]) (X ^ N) (pow_dvd_pow X N.le_succ))).op).left := by
   rw [algSpec_map_left_ofAlgHom]
   refine AlgebraicGeometry.IsClosedImmersion.spec_of_surjective _ ?_
-  simp only [ConcreteCategory.hom_ofHom, RingHom.coe_coe, AdjoinRoot.algHomOfDvd,
-    AdjoinRoot.coe_mapAlgHom]
-  exact AdjoinRoot.map_surjective Function.surjective_id _
+  simpa only [ConcreteCategory.hom_ofHom, RingHom.coe_coe] using
+    AdjoinRoot.algHomOfDvd_surjective R _
 
 private instance isProjectiveOver_algSpec_adjoinRoot (N : ℕ) :
     ((algSpec (CommRingCat.of R)).obj
