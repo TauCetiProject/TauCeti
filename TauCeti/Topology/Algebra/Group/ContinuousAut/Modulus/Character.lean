@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import Mathlib.Algebra.Order.Ring.NNRat
+public import Mathlib.Data.Int.Cast.Lemmas
+public import Mathlib.Data.Rat.Cast.CharZero
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+
+/-!
+# The modulus character with values in a ring of coefficients, and its square root
+
+Let `N` be a locally profinite subgroup of a topological group `G`, and let `P` be a subgroup of the
+normalizer of `N`. The conjugation modulus `mod_N(p)` of `Subgroup.conjModulus` is a positive
+rational number. Suppose that it is a power of `q` for every `p ∈ P`, where `q > 1` is an integer.
+This holds if `P = M ⋉ N` is a parabolic subgroup of a reductive group over a nonarchimedean local
+field with residue field of order `q`. Then, for a unit `u` of a monoid `A`,
+
+`p ↦ u ^ k` if `mod_N(p) = q ^ k`
+
+is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two cases of interest.
+
+* If `u = q`, for a ring `A` in which `q` is invertible, it is the modulus character `δ_P` with
+  coefficients in `A`.
+* If `u` is a chosen square root of `q` in `A`, it is the square root `δ_P^{1/2}`. The choice is one
+  of coefficients and not of the group.
+
+## Main definitions
+
+* `Subgroup.modulusExponent`: the homomorphism `p ↦ k` if `mod_N(p) = q ^ k`.
+* `Subgroup.modulusChar`: the character `p ↦ u ^ k`.
+
+## Main results
+
+* `Subgroup.modulusChar_pow`, `Subgroup.modulusChar_sq_of_sq_eq`: the character for `u ^ n` is the
+  `n`-th power of the character for `u`. So the character for a square root of `q` is a square root
+  of `δ_P`.
+* `Subgroup.val_modulusChar_eq_cast`: over a division ring of characteristic zero, the character for
+  `u = q` is the conjugation modulus.
+* `Subgroup.unitsMap_comp_modulusChar`: compatibility with changes of coefficients.
+* `Subgroup.modulusChar_apply_eq_one_of_mem`: the character is trivial on the elements of `N` that
+  lie in a compact open subgroup of `N`.
+* `Subgroup.isSmoothCharacter_modulusChar`: the character is smooth.
+
+## References
+
+* W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
+  groups* (unpublished notes, 1995), §1.5 and Lemma 1.5.1.
+-/
+
+public section
+
+open TauCeti
+
+namespace Subgroup
+
+section SeparatelyContinuousMul
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {N P : Subgroup G} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
+  (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
+  (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
+
+include hq in
+private theorem zpow_injective : Function.Injective fun k : ℤ ↦ (q : ℚ≥0) ^ k :=
+  zpow_right_injective₀ (Nat.cast_pos.2 (by omega)) (by exact_mod_cast hq.ne')
+
+/-- The exponent `k` of the conjugation modulus `mod_N(p) = q ^ k`, as a homomorphism on a subgroup
+`P` of the normalizer of `N` on which the modulus takes values in the powers of `q`. -/
+noncomputable def modulusExponent : P →* Multiplicative ℤ where
+  toFun p := .ofAdd (h p).choose
+  map_one' := by
+    refine congrArg Multiplicative.ofAdd (zpow_injective hq ?_)
+    simpa using (h 1).choose_spec.symm
+  map_mul' p p' := by
+    rw [← ofAdd_add]
+    refine congrArg Multiplicative.ofAdd (zpow_injective hq ?_)
+    have hq₀ : (q : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    refine (h (p * p')).choose_spec.symm.trans ?_
+    beta_reduce
+    rw [map_mul, map_mul, zpow_add₀ hq₀, ← (h p).choose_spec, ← (h p').choose_spec]
+
+/-- The defining property of the exponent: `mod_N(p) = q ^ k`. -/
+theorem conjModulus_eq_zpow_modulusExponent (p : P) :
+    N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ (modulusExponent hP hq h p).toAdd :=
+  (h p).choose_spec
+
+/-- The exponent is `k` as soon as `mod_N(p) = q ^ k`. -/
+theorem modulusExponent_eq_of_conjModulus_eq {p : P} {k : ℤ}
+    (hk : N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k) :
+    modulusExponent hP hq h p = .ofAdd k :=
+  Multiplicative.toAdd.injective <| zpow_injective hq <|
+    (conjModulus_eq_zpow_modulusExponent hP hq h p).symm.trans hk
+
+section Monoid
+
+variable {A : Type*} [Monoid A]
+
+/-- **The modulus character with coefficients**, for a subgroup `P` of the normalizer of `N` on
+which the conjugation modulus `mod_N` takes values in the powers of `q`: for a unit `u` of `A`, it
+sends `p` to `u ^ k` if `mod_N(p) = q ^ k`. For `u = q` this is the modulus character `δ_P` with
+values in `Aˣ`, and for `u = q^{1/2}` it is its square root `δ_P^{1/2}`. -/
+noncomputable def modulusChar (u : Aˣ) : P →* Aˣ :=
+  (zpowersHom Aˣ u).comp (modulusExponent hP hq h)
+
+/-- The modulus character in terms of the exponent of the conjugation modulus. -/
+theorem modulusChar_apply (u : Aˣ) (p : P) :
+    modulusChar hP hq h u p = u ^ (modulusExponent hP hq h p).toAdd :=
+  zpowersHom_apply (α := Aˣ) u _
+
+/-- If `mod_N(p) = q ^ k`, the character for `u` sends `p` to `u ^ k`. -/
+theorem modulusChar_apply_of_conjModulus_eq (u : Aˣ) {p : P} {k : ℤ}
+    (hk : N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k) : modulusChar hP hq h u p = u ^ k := by
+  rw [modulusChar_apply, modulusExponent_eq_of_conjModulus_eq hP hq h hk, toAdd_ofAdd]
+
+/-- The modulus character is trivial where the conjugation modulus is. -/
+theorem modulusChar_apply_eq_one (u : Aˣ) {p : P} (hp : N.conjModulus (inclusion hP p) = 1) :
+    modulusChar hP hq h u p = 1 := by
+  rw [modulusChar_apply_of_conjModulus_eq hP hq h u (k := 0) (by rw [hp, zpow_zero]), zpow_zero]
+
+/-- The modulus character is trivial on every compact open subgroup of `N`. In particular it is
+trivial on `N` if `N` is a union of compact open subgroups. -/
+theorem modulusChar_apply_eq_one_of_mem (u : Aˣ) {p : P} {U : Subgroup G} (hUN : U ≤ N)
+    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) (hp : (p : G) ∈ U) :
+    modulusChar hP hq h u p = 1 :=
+  modulusChar_apply_eq_one hP hq h u <| conjModulus_apply_eq_one_of_mem _ hUN ho hc hp
+
+/-- Changing coefficients along `f` replaces `u` by `f u`. -/
+theorem unitsMap_comp_modulusChar {B : Type*} [Monoid B] (f : A →* B) (u : Aˣ) :
+    (Units.map f).comp (modulusChar hP hq h u) = modulusChar hP hq h (Units.map f u) :=
+  MonoidHom.ext fun p ↦ by simp [modulusChar_apply]
+
+end Monoid
+
+section CommMonoid
+
+variable {A : Type*} [CommMonoid A]
+
+/-- The character for `1` is trivial. -/
+@[simp]
+theorem modulusChar_one : modulusChar hP hq h (1 : Aˣ) = 1 :=
+  MonoidHom.ext fun p ↦ by simp [modulusChar_apply]
+
+/-- The modulus character is multiplicative in the unit `u`. -/
+theorem modulusChar_mul (u v : Aˣ) :
+    modulusChar hP hq h (u * v) = modulusChar hP hq h u * modulusChar hP hq h v :=
+  MonoidHom.ext fun p ↦ by simp [modulusChar_apply, mul_zpow]
+
+/-- The character for `u ^ n` is the `n`-th power of the character for `u`. -/
+theorem modulusChar_pow (u : Aˣ) (n : ℕ) :
+    modulusChar hP hq h (u ^ n) = modulusChar hP hq h u ^ n :=
+  map_pow (MonoidHom.mk' (modulusChar hP hq h : Aˣ → P →* Aˣ) (modulusChar_mul hP hq h)) u n
+
+/-- **The square root of the modulus character.** If `r` is a square root of `u`, the character for
+`r` is a square root of the character for `u`. For `u = q` this is `(δ_P^{1/2})² = δ_P`. -/
+theorem modulusChar_sq_of_sq_eq {r u : Aˣ} (hr : r ^ 2 = u) :
+    modulusChar hP hq h r ^ 2 = modulusChar hP hq h u := by
+  rw [← modulusChar_pow, hr]
+
+end CommMonoid
+
+/-- Over a division ring of characteristic zero, the modulus character for `u = q` is the
+conjugation modulus. -/
+theorem val_modulusChar_eq_cast {K : Type*} [DivisionRing K] [CharZero K] {u : Kˣ}
+    (hu : (u : K) = q) (p : P) :
+    (modulusChar hP hq h u p : K) = (N.conjModulus (inclusion hP p) : K) := by
+  rw [modulusChar_apply, conjModulus_eq_zpow_modulusExponent hP hq h, Units.val_zpow_eq_zpow_val,
+    hu, NNRat.cast_zpow, NNRat.cast_natCast]
+
+end SeparatelyContinuousMul
+
+/-- **The modulus character is smooth**: its kernel is open. -/
+theorem isSmoothCharacter_modulusChar {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {N P : Subgroup G} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
+    (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
+    (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
+    {A : Type*} [Monoid A] (u : Aˣ) : IsSmoothCharacter (modulusChar hP hq h u) :=
+  isSmoothCharacter_iff.2 <| isOpen_mono (H₁ := N.conjModulus.ker.comap (inclusion hP))
+    (fun _ hp ↦ modulusChar_apply_eq_one hP hq h u hp)
+    (N.isOpen_ker_conjModulus.preimage (continuous_inclusion hP))
+
+end Subgroup
