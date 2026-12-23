@@ -9,12 +9,12 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
-import TauCeti.AlgebraicGeometry.Descent.Finite.Basic
+import TauCeti.AlgebraicGeometry.Descent.Finite.Representable
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.PicardScheme
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.FiniteFieldModel
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Geometry
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
 
 /-!

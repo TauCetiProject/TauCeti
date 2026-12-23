@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
 import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Finite
