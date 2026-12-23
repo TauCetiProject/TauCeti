@@ -23,10 +23,10 @@ by improper Bromwich integrals
 `q(t) = lim_{η → ∞} (2πi)⁻¹ ∫_{c-iη}^{c+iη} e^{tz} Q(z) dz`,
 
 and likewise `f` from `F`. Haar's method compares `q` with a known `f` through the difference
-`Q - F` on the line. If `τ ↦ Q(c + iτ) - F(c + iτ)` is integrable on `ℝ` and `F` is locally
-integrable on the line, the Bromwich integral of `Q - F` converges absolutely, so that
-`q(t) - f(t) = (2π)⁻¹ e^{ct} ∫ e^{itτ} (Q - F)(c + iτ) dτ`; otherwise `q(t) = f(t) = 0` for all
-sufficiently large `t`. Either way, by the Riemann–Lebesgue lemma,
+`Q - F` on the line. Suppose that `τ ↦ Q(c + iτ) - F(c + iτ)` is integrable on `ℝ`. If `F` is
+moreover locally integrable on the line, the Bromwich integral of `Q - F` converges absolutely,
+so that `q(t) - f(t) = (2π)⁻¹ e^{ct} ∫ e^{itτ} (Q - F)(c + iτ) dτ`; otherwise
+`q(t) = f(t) = 0` for all sufficiently large `t`. Either way, by the Riemann–Lebesgue lemma,
 `q(t) = f(t) + o(e^{ct})` as `t → +∞` (DLMF 2.4.8). If moreover the derivatives of `Q - F` of
 order at most `m` are integrable on the line, integrating by parts `m` times improves this to
 `q(t) = f(t) + o(t^{-m} e^{ct})` (DLMF 2.4.9).
@@ -48,11 +48,12 @@ order at most `m` are integrable on the line, integrating by parts `m` times imp
 
 The Bromwich integrals are written with the path `z = c + iy`, `dz = i dy`, as
 `(2πi)⁻¹ ∫_{-η}^{η} e^{t(c+iy)} Q(c+iy) i dy`, as in `TauCeti.tendsto_inverseLaplace_sub`.
-When `F` is locally integrable on the line, the truncated Bromwich integrals of `Q` and `F`
-differ by that of `Q - F`, which converges by `MeasureTheory.Integrable.tendsto_inverseLaplace`.
-Otherwise neither `F` nor `Q` is locally integrable there, both truncated integrals are eventually
-the junk value `0` of the interval integral, and `q(t) = f(t) = 0` for all sufficiently large `t`;
-so no hypothesis on `F` alone is needed.
+Throughout, `Q - F` is assumed integrable on the line. When `F` is also locally integrable
+there, the truncated Bromwich integrals of `Q` and `F` differ by that of `Q - F`, which converges
+by `MeasureTheory.Integrable.tendsto_inverseLaplace`. Otherwise neither `F` nor `Q` is locally
+integrable there, both truncated integrals are eventually the junk value `0` of the interval
+integral, and `q(t) = f(t) = 0` for all sufficiently large `t`; so no hypothesis on `F` alone is
+needed.
 
 ## References
 
@@ -126,8 +127,8 @@ private theorem eventually_intervalIntegral_bromwich_eq_zero {G : ℂ → ℂ} {
   · rw [Real.closedBall_eq_Icc, zero_sub, zero_add]
     exact Icc_subset_Icc (by linarith [le_max_left R 0]) (by linarith [le_max_left R 0])
 
-/-- The common estimate behind Haar's method: if the Fourier transform of
-`y ↦ Q(c + iy) - F(c + iy)` is `o(|u|^{-m})`, then `q(t) - f(t) = o(e^{ct} / t^m)`. -/
+/-- The common estimate behind Haar's method: if `y ↦ Q(c + iy) - F(c + iy)` is integrable on
+`ℝ` and its Fourier transform is `o(|u|^{-m})`, then `q(t) - f(t) = o(e^{ct} / t^m)`. -/
 private theorem isLittleO_inverseLaplace_sub_of_fourier {Q F : ℂ → ℂ} {q f : ℝ → ℂ} {c : ℝ}
     {m : ℕ}
     (hq : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
@@ -206,7 +207,8 @@ theorem isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv
 Bromwich integrals of `Q` and `F` on the line `Re z = c`, for all large `t`. If the complex
 derivatives `(Q - F)^{(k)}` of order `k < m` are differentiable at every point of the line and
 those of order `k ≤ m` are integrable on it, then `q(t) = f(t) + o(t^{-m} e^{ct})` as
-`t → +∞`. This holds in particular when `Q - F` is analytic on the line; when `Q` and `F` are
+`t → +∞`. Analyticity of `Q - F` on the line discharges the differentiability hypothesis `hQF`,
+but the integrability hypothesis `hQF'` through order `m` is still required; when `Q` and `F` are
 themselves analytic there, `(Q - F)^{(k)} = Q^{(k)} - F^{(k)}` (`iteratedDeriv_sub`). -/
 theorem isLittleO_inverseLaplace_sub_exp_div_pow {Q F : ℂ → ℂ} {q f : ℝ → ℂ} {c : ℝ} {m : ℕ}
     (hq : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
