@@ -17,9 +17,13 @@ Let `R` be a domain with fraction field `K`, and let `φ : K ⊗ M → K ⊗ N` 
 map between the generic fibres of two `R`-modules. The scalars `a : K` for which `a • φ` sends the
 image of `M` into the image of `N` form a fractional ideal, when `N` is finitely generated. It
 measures how far `φ` is from an integral map: it contains `1` exactly when `φ` sends the image of
-`M` into the image of `N`. Over a Dedekind domain, its multiplicity at a prime is the logarithm of
-the operator norm of `φ` for the two lattices at this prime, so its absolute norm is the
-contribution of the finite places to the height of `φ`.
+`M` into the image of `N`.
+
+Let `R` be the ring of integers of a number field, and let `M` and `N` be lattices. Let `‖φ‖_𝔭` be
+the operator norm of `φ` for the two lattices at a prime `𝔭`, and let `c_𝔭` be the multiplicity of
+`𝔭` in the ideal `I_φ` of `φ`. Then `log ‖φ‖_𝔭 = c_𝔭 * log N(𝔭)`. So `log N(I_φ)` is the sum of
+`log ‖φ‖_𝔭` over all primes, the contribution of the finite places to the height of `φ` before the
+division by the degree of the number field.
 
 For the map `K ⊗ R → K ⊗ N` that sends `1` to a generic section `t` of a rank-one module, this is
 the fractional ideal `TauCeti.FractionalIdeal.ofSection` of `t`.

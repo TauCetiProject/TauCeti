@@ -24,7 +24,11 @@ namespace TauCeti.HermitianBundleHeightExamples
 /-- Multiplication by `2` on `Ō_ℚ` has height `0`. -/
 example : (HermitianMetric.trivial ℚ).height (HermitianMetric.trivial ℚ)
     ((2 : ℚ) • LinearMap.id) = 0 := by
-  rw [HermitianMetric.height_smul _ _ two_ne_zero, HermitianMetric.height_id]
+  have : Nontrivial (ℚ ⊗[𝓞 ℚ] 𝓞 ℚ) := (TensorProduct.rid (𝓞 ℚ) ℚ).toEquiv.nontrivial
+  have hid : (LinearMap.id : ℚ ⊗[𝓞 ℚ] 𝓞 ℚ →ₗ[ℚ] ℚ ⊗[𝓞 ℚ] 𝓞 ℚ) ≠ 0 := by
+    rw [← Module.End.one_eq_id]
+    exact one_ne_zero
+  rw [HermitianMetric.height_smul _ _ two_ne_zero hid, HermitianMetric.height_id]
 
 /-- Multiplication by `2` on `Ō_ℚ` has operator norm `2` at the complex embedding of `ℚ`. -/
 example (σ : ℚ →+* ℂ) : (HermitianMetric.trivial ℚ).opNorm (HermitianMetric.trivial ℚ) σ
