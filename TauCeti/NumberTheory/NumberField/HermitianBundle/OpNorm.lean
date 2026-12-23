@@ -29,6 +29,7 @@ norms are the archimedean terms of the height of `φ`.
   the map `φ_σ` is the scalar extension of `f`.
 * `TauCeti.HermitianMetric.isLeast_opNorm`: `‖φ‖_σ` is the least `C ≥ 0` with
   `‖φ_σ(u)‖_σ ≤ C ‖u‖_σ` for all `u ∈ E_σ`.
+* `TauCeti.HermitianMetric.opNorm_add_le`: the triangle inequality for `‖·‖_σ`.
 * `TauCeti.HermitianMetric.opNorm_smul`, `TauCeti.HermitianMetric.opNorm_comp_le`,
   `TauCeti.HermitianMetric.opNorm_rescale`: the norms of `a φ` and of `ψ ∘ φ`, and the norm of `φ`
   for rescaled metrics.
@@ -78,6 +79,7 @@ theorem fiberMap_def (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
   (rfl)
 
 /-- On pure tensors, `φ_σ(c ⊗ x)` is the image of `c ⊗ φ(1 ⊗ x)` in the complex fibre. -/
+@[simp]
 theorem fiberMap_tmul (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) (c : Codomain σ) (x : E) :
     fiberMap σ φ (c ⊗ₜ x) =
       cancelBaseChange (𝓞 K) K (Codomain σ) (Codomain σ) F (c ⊗ₜ φ (1 ⊗ₜ x)) := by
@@ -106,6 +108,13 @@ theorem fiberMap_baseChange (f : E →ₗ[𝓞 K] F) :
 theorem fiberMap_zero : fiberMap σ (0 : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) = 0 := by
   ext u
   simp [fiberMap]
+
+/-- Taking complex fibres is additive. -/
+@[simp]
+theorem fiberMap_add (φ ψ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
+    fiberMap σ (φ + ψ) = fiberMap σ φ + fiberMap σ ψ := by
+  ext u
+  simp [fiberMap, LinearMap.baseChange_add]
 
 /-- The complex fibre of the identity is the identity. -/
 @[simp]
@@ -230,6 +239,15 @@ theorem opNorm_zero : h.opNorm h' σ (0 : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K
 /-- The operator norm of a nonzero map is positive. -/
 theorem opNorm_pos {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} (hφ : φ ≠ 0) : 0 < h.opNorm h' σ φ :=
   (h.opNorm_nonneg h' σ φ).lt_of_ne' (by simpa using hφ)
+
+/-- The triangle inequality for the operator norm. -/
+theorem opNorm_add_le (φ ψ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
+    h.opNorm h' σ (φ + ψ) ≤ h.opNorm h' σ φ + h.opNorm h' σ ψ := by
+  refine h.opNorm_le_bound h' σ
+    (add_nonneg (h.opNorm_nonneg h' σ φ) (h.opNorm_nonneg h' σ ψ)) fun u ↦ ?_
+  rw [fiberMap_add, LinearMap.add_apply, add_mul]
+  exact (h'.norm_add_le σ _ _).trans
+    (add_le_add (h.norm_fiberMap_le h' σ φ u) (h.norm_fiberMap_le h' σ ψ u))
 
 /-- Multiplying `φ` by `a` multiplies its operator norm at `σ` by `|σ(a)|`. -/
 @[simp]
