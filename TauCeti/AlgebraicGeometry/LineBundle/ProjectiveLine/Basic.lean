@@ -104,7 +104,7 @@ private theorem eulerDegree_injective :
       LineBundleClass (projectiveLine k) → ℤ) :=
   LineBundleClass.eulerDegree_injective_of_genus_eq_zero
     (Scheme.IsCurveOver.coheight_le_one (k := k))
-    (bijective_baseRingToGlobalSections k).surjective (genus_eq_zero k)
+    (genus_eq_zero k)
 
 /-- The global functions on the projective line over a field `k` form a one-dimensional
 `k`-vector space: `dim_k H⁰(ℙ¹_k, 𝒪) = 1`. -/
@@ -140,7 +140,7 @@ theorem eulerDegree_twistingSheafClass (n : ℤ) :
 The inverse sends an integer `n` to the class of the twisting sheaf `𝒪(n)`. -/
 def picardDegreeEquiv : Additive (LineBundleClass (projectiveLine k)) ≃+ ℤ :=
   LineBundleClass.picardDegreeEquivOfGenusZero
-    (bijective_baseRingToGlobalSections k).surjective (genus_eq_zero k)
+    (genus_eq_zero k)
     (LineBundleClass.mk (ℒ 1)) (by
       simpa only [LineBundleClass.eulerDegree_mk] using eulerDegree_twistingSheaf_one k)
 
@@ -148,7 +148,7 @@ def picardDegreeEquiv : Additive (LineBundleClass (projectiveLine k)) ≃+ ℤ :
 @[simp]
 lemma picardDegreeEquiv_apply (a : Additive (LineBundleClass (projectiveLine k))) :
     picardDegreeEquiv k a = LineBundleClass.eulerDegree k a.toMul :=
-  LineBundleClass.picardDegreeEquivOfGenusZero_apply _ _ _ _ a
+  LineBundleClass.picardDegreeEquivOfGenusZero_apply _ _ _ a
 
 /-- The inverse Picard-group identification sends `n` to `[𝒪(n)]`. -/
 @[simp]
@@ -161,7 +161,7 @@ lemma picardDegreeEquiv_symm_apply (n : ℤ) :
 degree. -/
 lemma eulerDegree_inv (a : LineBundleClass (projectiveLine k)) :
     LineBundleClass.eulerDegree k a⁻¹ = -LineBundleClass.eulerDegree k a := by
-  simpa using map_neg (picardDegreeEquiv k) (Additive.ofMul a)
+  simp
 
 /-- A line bundle on the projective line is isomorphic to `𝒪(n)` exactly when its degree is `n`.
 Thus the integer in the twisting-sheaf classification is unique. -/
@@ -185,7 +185,7 @@ theorem toLineBundleClass_ofPoint_eq_twistingSheaf_one
 @[simp]
 theorem picZero_eq_bot : LineBundleClass.picZero k (projectiveLine k) = ⊥ :=
   LineBundleClass.picZero_eq_bot_of_genus_eq_zero
-    (bijective_baseRingToGlobalSections k).surjective (genus_eq_zero k)
+    (genus_eq_zero k)
 
 section OverOfIso
 

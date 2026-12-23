@@ -66,7 +66,6 @@ theorem eulerDegree_injective_of_smooth_of_genus_eq_zero
   refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
   intro _ _ _ _ _ _ _ _ _
   exact eulerDegree_injective_of_genus_eq_zero (Scheme.IsCurveOver.coheight_le_one (k := k))
-    (X.baseRingToGlobalSections_bijective_of_geometricallyIntegral k).surjective
     ((Scheme.genus_def k X).trans hg)
 
 /-- Euler degree is injective after field base change of a smooth proper geometrically

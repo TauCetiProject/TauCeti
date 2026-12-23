@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Zero
 public import TauCeti.AlgebraicGeometry.LineBundle.Effective
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
+import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
+import TauCeti.AlgebraicGeometry.Cohomology.Trivial
+import TauCeti.AlgebraicGeometry.Curves.Normalization
+import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 
 /-!
 # Line bundles on curves of genus zero
 
-On a proper regular integral curve of genus zero with constant global functions, degree
-classifies line bundles up to isomorphism. No rational point is needed for injectivity:
-Riemann–Roch makes a degree-zero line bundle effective, and positivity of residue degrees
-forces its effective divisor to be zero. A degree-one line bundle identifies the Picard
-group with `ℤ`; a rational point supplies such a bundle. Without one the image of degree
-may be a proper subgroup of `ℤ`.
+On a proper integral curve of genus zero, degree classifies line bundles up to
+isomorphism. A degree-zero bundle has a nonzero global section by its Euler characteristic.
+Such a section has no zeros. The global functions may form a larger field than the
+ground field. On a regular curve a degree-one line bundle identifies the Picard group
+with `ℤ`. Without a rational point the image of degree may be a proper subgroup of `ℤ`.
 
 ## References
 
@@ -33,73 +37,82 @@ universe u
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
-  [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
   [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
   (hdim : ∀ x : X, coheight x ≤ 1)
-  (hφ : Function.Surjective (Scheme.Modules.baseRingToGlobalSections k X))
   (hg : X.genus k = 0)
 
-include hdim hφ hg in
-/-- On a proper regular integral curve of genus zero with constant global functions, the only
-line-bundle class of degree zero is the trivial class. This does not require a rational point.
-Use this explicitly: simplification unfolds the genus hypothesis, so this is not a simp rule. -/
+include hdim hg in
+/-- A degree-zero line bundle on a proper integral curve of genus zero is trivial. -/
 theorem eulerDegree_eq_zero_iff_of_genus_eq_zero (a : LineBundleClass X) :
     eulerDegree k a = 0 ↔ a = 1 := by
   refine ⟨fun ha ↦ ?_, fun h ↦ h ▸ eulerDegree_one k⟩
   obtain ⟨L, rfl⟩ := mk_surjective a
   rw [eulerDegree_mk] at ha
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  obtain ⟨D, hD, -, hdeg, hclass⟩ :=
-    InvertibleSheaf.exists_nonneg_iso_sheaf_of_genus_le_eulerDegree hdim hφ L
-      (by simp only [← Scheme.genus_def, hg, ha, Nat.cast_zero, le_refl])
-  have hzero : WeilDivisor.weightedDegree
-      (fun x : CodimensionOnePoint X ↦ ((X ↘ Spec (.of k)).residueDegree x : ℤ)) D = 0 := by
-    rw [WeilDivisor.weightedDegree_apply, ← SchemeWeilDivisor.relativeDegree_apply]
-    exact hdeg.trans ha
-  have hD0 : D = 0 := by
-    apply (WeilDivisor.weightedDegree_eq_zero_iff_of_pos_on_support hD ?_).mp hzero
-    intro x _
-    exact_mod_cast Nat.pos_of_ne_zero
-      (Scheme.Hom.residueDegree_ne_zero_of_isClosed (X ↘ Spec (.of k))
-        (isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hdim x.property))
-  simpa only [hD0, SchemeWeilDivisor.toLineBundleClass_zero] using hclass.symm
+  have hd : topologicalKrullDim X ≤ 1 := by
+    exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le hdim
+  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr (by simpa using hd)
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hd 0
+  have hp := Scheme.Modules.finrank_cohomology_zero_trivial_pos (X := X) k
+  have he := L.eulerDegree_eq_finrank_sub k
+  rw [ha, ← Scheme.genus_def, hg] at he
+  have hpos : 0 < Module.finrank k (Scheme.Modules.Cohomology L.obj 0) := by omega
+  have := Module.nontrivial_of_finrank_pos hpos
+  obtain ⟨v, hv⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
+  exact (L.eulerDegree_eq_zero_iff_of_ne_zero k (Scheme.Modules.cohomologyZeroEquiv L.obj v)
+    ((AddEquiv.map_ne_zero_iff _).mpr hv)).mp ha
 
-include hdim hφ hg in
-/-- Degree is injective on line-bundle classes of a proper regular integral genus-zero curve
-with constant global functions, even when the curve has no rational point. -/
+include hdim hg in
+/-- Degree is injective on line-bundle classes of a proper integral genus-zero curve. -/
 theorem eulerDegree_injective_of_genus_eq_zero :
     Function.Injective (eulerDegree k : LineBundleClass X → ℤ) := by
   intro a b hab
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have h : eulerDegree k (a * b⁻¹) = 0 := by
-    rw [eulerDegree_mul k hdim, eulerDegree_inv k hdim, hab, add_neg_cancel]
-  exact mul_inv_eq_one.mp ((eulerDegree_eq_zero_iff_of_genus_eq_zero hdim hφ hg _).mp h)
+  have hd : topologicalKrullDim X ≤ 1 := by
+    exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le hdim
+  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr (by simpa using hd)
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hd 0
+  apply mul_inv_eq_one.mp
+  rw [← eulerDegree_eq_zero_iff_of_genus_eq_zero hdim hg, eulerDegree_mul_of_isIntegral,
+    eulerDegree_inv_of_isIntegral, hab, add_neg_cancel]
 
+include hdim hg in
+/-- A line bundle pulls back to the trivial bundle on a proper integral genus-zero curve
+exactly when its degree is zero or the map is constant. The target may be singular. -/
+theorem pullback_eq_one_iff_of_genus_eq_zero {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [IsIntegral Y] [IsProper (Y ↘ Spec (.of k))] [RelativeDimensionLE 1 (Y ↘ Spec (.of k))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (a : LineBundleClass Y) :
+    pullback f a = 1 ↔ eulerDegree k a = 0 ∨ (Set.range f).Subsingleton := by
+  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr (by
+      exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le hdim)
+  rw [← eulerDegree_eq_zero_iff_of_genus_eq_zero hdim hg, eulerDegree_pullback_eq_zero_iff]
+
+variable [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
 variable [hX : Fact (∀ x : X, coheight x ≤ 1)]
 
-include hφ hg in
+include hg in
 /-- The degree homomorphism on the Picard group is injective for a proper regular integral
-curve of genus zero with constant global functions. -/
+curve of genus zero. -/
 theorem eulerDegreeHom_injective_of_genus_eq_zero :
     Function.Injective (eulerDegreeHom k X) := fun _ _ h ↦
-  Additive.toMul.injective (eulerDegree_injective_of_genus_eq_zero hX.out hφ hg
+  Additive.toMul.injective (eulerDegree_injective_of_genus_eq_zero hX.out hg
     (by simpa only [eulerDegreeHom_apply] using h))
 
-include hφ hg in
-/-- The degree-zero Picard group of a proper regular integral genus-zero curve with constant
-global functions is trivial, without any rational-point hypothesis. -/
+include hg in
+/-- The degree-zero Picard group of a proper regular integral genus-zero curve is trivial. -/
 theorem picZero_eq_bot_of_genus_eq_zero : picZero k X = ⊥ :=
   (picZero_eq_ker k X).trans ((AddMonoidHom.ker_eq_bot_iff _).mpr
-    (eulerDegreeHom_injective_of_genus_eq_zero hφ hg))
+    (eulerDegreeHom_injective_of_genus_eq_zero hg))
 
 /-- Degree identifies the Picard group of a proper regular integral genus-zero curve with
-constant global functions with `ℤ`, provided it has a line-bundle class `a` of degree one.
+`ℤ` if it has a line-bundle class `a` of degree one.
 A rational point supplies such a class via its divisor. -/
 noncomputable def picardDegreeEquivOfGenusZero
     (a : LineBundleClass X) (ha : eulerDegree k a = 1) :
     Additive (LineBundleClass X) ≃+ ℤ :=
   AddEquiv.ofBijective (eulerDegreeHom k X) ⟨
-    eulerDegreeHom_injective_of_genus_eq_zero hφ hg,
+    eulerDegreeHom_injective_of_genus_eq_zero hg,
     fun n ↦ ⟨Additive.ofMul (a ^ n), by
       simp only [eulerDegreeHom_apply, toMul_ofMul, eulerDegree_zpow k, ha, mul_one]⟩⟩
 
@@ -107,7 +120,7 @@ noncomputable def picardDegreeEquivOfGenusZero
 @[simp]
 lemma picardDegreeEquivOfGenusZero_apply (a : LineBundleClass X)
     (ha : eulerDegree k a = 1) (b : Additive (LineBundleClass X)) :
-    picardDegreeEquivOfGenusZero hφ hg a ha b = eulerDegree k b.toMul :=
+    picardDegreeEquivOfGenusZero hg a ha b = eulerDegree k b.toMul :=
   eulerDegreeHom_apply k b
 
 /-- The inverse genus-zero Picard-group identification sends `n` to the `n`th tensor power
@@ -115,8 +128,8 @@ of the chosen degree-one line-bundle class. -/
 @[simp]
 lemma picardDegreeEquivOfGenusZero_symm_apply (a : LineBundleClass X)
     (ha : eulerDegree k a = 1) (n : ℤ) :
-    (picardDegreeEquivOfGenusZero hφ hg a ha).symm n = Additive.ofMul (a ^ n) := by
-  apply (picardDegreeEquivOfGenusZero hφ hg a ha).injective
+    (picardDegreeEquivOfGenusZero hg a ha).symm n = Additive.ofMul (a ^ n) := by
+  apply (picardDegreeEquivOfGenusZero hg a ha).injective
   simp [eulerDegree_zpow k, ha]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
