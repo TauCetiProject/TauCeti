@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.MeasureTheory.Function.L2Space
+public import TauCeti.Probability.Moments.CenteredFiniteVariance
 import Mathlib.Probability.Independence.Integration
 
 /-!
@@ -15,6 +16,11 @@ import Mathlib.Probability.Independence.Integration
 `TauCeti.Probability.integral_norm_sum_smul_sq_eq_sum_norm_sq` gives the exponent-two
 Khintchine identity for signs with law `TauCeti.Probability.rademacherMeasure`. It provides
 the base case for higher-moment bounds for weighted Rademacher sums.
+
+`TauCeti.Probability.centeredFiniteVariance_rademacherMeasure` records that the fair sign law is
+centered with a positive second moment, the standing hypothesis
+`MeasureTheory.Measure.CenteredFiniteVariance` on the increments of a random walk conditioned to
+stay positive.
 -/
 
 public section
@@ -57,5 +63,14 @@ theorem integral_norm_sum_smul_sq_eq_sum_norm_sq
   simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, integral_mul_const,
     (hlaw i hi).integral_pow_rademacherMeasure]
   norm_num
+
+/-- The fair sign law, with increments `±1` of probability `1 / 2` each, is square integrable
+and centered, with a positive second moment: it satisfies
+`MeasureTheory.Measure.CenteredFiniteVariance`. -/
+theorem centeredFiniteVariance_rademacherMeasure :
+    rademacherMeasure.CenteredFiniteVariance where
+  memLp := HasLaw.id.memLp_rademacherMeasure 2
+  integral_eq_zero := integral_id_rademacherMeasure
+  integral_sq_pos := by simp
 
 end TauCeti.Probability

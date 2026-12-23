@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
+import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 
 /-!
 # Raw Weil–Deligne parameters of a local field
@@ -22,6 +23,11 @@ field.
 
 * `TauCeti.LocalWeilDeligneParameter K E V`: the raw Weil–Deligne parameters of the local Weil
   group of `K` on `V`.
+
+## Main results
+
+* `TauCeti.LocalWeilDeligneParameter.finite_image_ker`: the inertia image of a raw parameter of a
+  local field is finite, since the inertia subgroup of `W_K` is compact.
 
 ## References
 
@@ -43,5 +49,17 @@ abbrev LocalWeilDeligneParameter (K : Type*) [Field K] [ValuativeRel K] [Topolog
     [IsNonarchimedeanLocalField K] (E V : Type*) [Field E] [AddCommGroup V] [Module E V] :=
   WeilDeligneParameter E (ClassFieldTheory.WeilGroup K) V (ClassFieldTheory.weilDegree K)
     (Nat.card 𝓀[K])
+
+namespace LocalWeilDeligneParameter
+
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {E V : Type*} [Field E] [AddCommGroup V] [Module E V] (D : LocalWeilDeligneParameter K E V)
+
+/-- **Every raw parameter of a local field has finite inertia image.** -/
+theorem finite_image_ker :
+    (D.r '' ((ClassFieldTheory.weilDegree K).ker : Set (ClassFieldTheory.WeilGroup K))).Finite :=
+  D.finite_image_ker_of_isCompact (ClassFieldTheory.isCompact_ker_weilDegree K)
+
+end LocalWeilDeligneParameter
 
 end TauCeti
