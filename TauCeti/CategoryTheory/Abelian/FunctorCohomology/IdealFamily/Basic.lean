@@ -27,6 +27,11 @@ for every `f : a ⟶ b`.
 * `CategoryTheory.killingMaps ι I`: subfunctor of `coyoneda.obj (Opposite.op c)` of morphisms
   sending `I` to `⊥`, with `mem_killingMaps_iff`, `killingMaps_antitone`, and
   `IdealFamily.mem_killingMaps_iff_ideal_eq_bot`.
+* `CategoryTheory.Functor.CorepresentableBy.killingPoints h ι a`: for `R` corepresented by `A` and
+  `a : ι A`, the subfunctor of `R` of the points whose map out of `A` kills `a`, with
+  `mem_killingPoints_iff`, `killingPoints_zero`, `killingPoints_inf_le_add`, `killingPoints_le_mul`,
+  `preimage_killingPoints`, and `killingPointsCorepresentableBy` (a universal map killing `a`
+  corepresents it). Unlike `killingMaps`, it lives on any corepresented functor `R : C ⥤ Type w`.
 * `CategoryTheory.IdealFamily.ideal_eq_bot_of_hom` and `ideal_eq_top_of_hom`: propagation of
   `I.ideal a = ⊥` and `I.ideal a = ⊤` along morphisms `f : a ⟶ b`.
 * `CategoryTheory.IdealFamily.whiskerLeft` (`whiskerLeft_ideal`), `botLocus` (`mem_botLocus_iff`,
@@ -54,6 +59,11 @@ for every `f : a ⟶ b`.
   `src/Lib/Cohomology/TorsionTheories.lean` (`New.Variety.IdealFamily`, `New.Variety.killingMaps`,
   `New.Variety.IdealFamily.whisker`, `botLocus`, `topLocus`, `exists_notMem_eq_top`, `zerosCoeff`,
   `toZerosCoeff`, `bijective_toZerosCoeff`).
+* [ShortProof]: `riemann-hypothesis`, https://github.com/leanprover-community/riemann-hypothesis
+  at commit `bc0e48a9c6`, file `src/Lib/Cohomology/Etale/DenseSubfunctors.lean`
+  (`New.Variety.elemKillingMaps`, `New.Variety.preimage_pointMap_elemKillingMaps_sup`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. `killingPoints` is adapted from `elemKillingMaps`,
+  with an arbitrary corepresentation in place of the functor of maps out of `A`.
 -/
 
 public section
@@ -95,6 +105,94 @@ lemma killingMaps_antitone {ι : C ⥤ CommRingCat.{w'}} {c : C} :
     Antitone (killingMaps ι (c := c)) := fun _ _ h _ f hf ↦
   (mem_killingMaps_iff _ f).2
     (le_bot_iff.mp ((Ideal.map_mono h).trans ((mem_killingMaps_iff _ f).1 hf).le))
+
+namespace Functor.CorepresentableBy
+
+variable (ι : C ⥤ CommRingCat.{w'}) {R : C ⥤ Type w} {A : C} (h : R.CorepresentableBy A)
+
+/-- For `R` corepresented by `A` and `a : ι A`, the subfunctor of `R` of the points whose map
+`A ⟶ B` sends `a` to `0`. -/
+def killingPoints (a : ι.obj A) : Subfunctor R where
+  obj B := {r | ι.map (h.homEquiv.symm r) a = 0}
+  map {B B'} g r hr := by
+    -- membership in the preimage under `R.map g` of a set-builder set, unfolded
+    change ι.map (h.homEquiv.symm (R.map g r)) a = 0
+    rw [← h.homEquiv_symm_comp, Functor.map_comp, CommRingCat.comp_apply, hr, _root_.map_zero]
+
+variable {ι h}
+
+/-- A point lies in `h.killingPoints ι a` exactly when its map out of `A` kills `a`. -/
+@[simp]
+lemma mem_killingPoints_iff (a : ι.obj A) {B : C} (r : R.obj B) :
+    r ∈ (h.killingPoints ι a).obj B ↔ ι.map (h.homEquiv.symm r) a = 0 :=
+  Iff.rfl
+
+variable (ι h)
+
+/-- Every point kills `0`. -/
+@[simp]
+lemma killingPoints_zero : h.killingPoints ι 0 = ⊤ := by
+  ext B r
+  simp
+
+/-- The points killing `a` and `b` kill `a + b`. -/
+lemma killingPoints_inf_le_add (a b : ι.obj A) :
+    h.killingPoints ι a ⊓ h.killingPoints ι b ≤ h.killingPoints ι (a + b) := fun B r ⟨ha, hb⟩ ↦ by
+  rw [mem_killingPoints_iff] at ha hb ⊢
+  rw [_root_.map_add, ha, hb, add_zero]
+
+/-- The points killing `a` kill every multiple of `a`. -/
+lemma killingPoints_le_mul (c a : ι.obj A) :
+    h.killingPoints ι a ≤ h.killingPoints ι (c * a) := fun B r ha ↦ by
+  rw [mem_killingPoints_iff] at ha ⊢
+  rw [_root_.map_mul, ha, mul_zero]
+
+/-- The preimage of `h.killingPoints ι a` under `y : R' ⟶ R` consists of the points killing the
+image of `a` under the map `k : A ⟶ A'` classifying the image of the universal point of `R'`. -/
+lemma preimage_killingPoints {R' : C ⥤ Type w} {A' : C} (h' : R'.CorepresentableBy A') (y : R' ⟶ R)
+    (a : ι.obj A) :
+    (h.killingPoints ι a).preimage y =
+      h'.killingPoints ι (ι.map (h.homEquiv.symm (y.app A' (h'.homEquiv (𝟙 A')))) a) := by
+  ext B r
+  have hk : h.homEquiv.symm (y.app B r) =
+      h.homEquiv.symm (y.app A' (h'.homEquiv (𝟙 A'))) ≫ h'.homEquiv.symm r := by
+    rw [h.homEquiv_symm_comp, ← NatTrans.naturality_apply, ← h'.homEquiv_eq, Equiv.apply_symm_apply]
+  simp only [Subfunctor.preimage_obj, Set.mem_preimage, mem_killingPoints_iff]
+  rw [hk, Functor.map_comp, CommRingCat.comp_apply]
+
+/-- A map `π : A ⟶ B` killing `a`, through which every map killing `a` factors uniquely,
+corepresents the subfunctor of points killing `a`. -/
+noncomputable def killingPointsCorepresentableBy {a : ι.obj A} {B : C} {π : A ⟶ B}
+    (hπ : ι.map π a = 0)
+    (huniv : ∀ ⦃B' : C⦄ (f : A ⟶ B'), ι.map f a = 0 → ∃! g : B ⟶ B', π ≫ g = f) :
+    (h.killingPoints ι a).toFunctor.CorepresentableBy B where
+  homEquiv {D} := Equiv.ofBijective
+    (fun g ↦ ⟨h.homEquiv (π ≫ g), by
+      rw [mem_killingPoints_iff, Equiv.symm_apply_apply, Functor.map_comp, CommRingCat.comp_apply,
+        hπ, _root_.map_zero]⟩)
+    ⟨fun g₁ g₂ hg ↦ by
+      have h₁₂ : π ≫ g₁ = π ≫ g₂ := h.homEquiv.injective (congrArg Subtype.val hg)
+      have h₀ : ι.map (π ≫ g₁) a = 0 := by
+        rw [Functor.map_comp, CommRingCat.comp_apply, hπ, _root_.map_zero]
+      exact (huniv _ h₀).unique rfl h₁₂.symm,
+    fun r ↦ by
+      obtain ⟨g, hg, -⟩ := huniv _ r.property
+      exact ⟨g, Subtype.ext (by simp [hg])⟩⟩
+  homEquiv_comp {D D'} g f := Subtype.ext (by
+    -- both sides are values of points of `R`, and `homEquiv` sends `f` to `h.homEquiv (π ≫ f)`
+    change h.homEquiv (π ≫ f ≫ g) = R.map g (h.homEquiv (π ≫ f))
+    rw [← Category.assoc, h.homEquiv_comp])
+
+/-- The point of `h.killingPoints ι a` corresponding to `g : B ⟶ D` is the point of `R` classified
+by `π ≫ g`. -/
+lemma killingPointsCorepresentableBy_homEquiv_val {a : ι.obj A} {B : C} {π : A ⟶ B}
+    (hπ : ι.map π a = 0)
+    (huniv : ∀ ⦃B' : C⦄ (f : A ⟶ B'), ι.map f a = 0 → ∃! g : B ⟶ B', π ≫ g = f) {D : C}
+    (g : B ⟶ D) :
+    ((h.killingPointsCorepresentableBy ι hπ huniv).homEquiv g).val = h.homEquiv (π ≫ g) :=
+  (rfl)
+
+end Functor.CorepresentableBy
 
 namespace IdealFamily
 
