@@ -27,10 +27,9 @@ affine root curve `c ↦ t^a xᵢⱼ(t^(-m) c)` in the affine Grassmannian of `G
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self`: the case
-  `m ≤ aᵢ - aⱼ`.
-* `Matrix.GeneralLinearGroup.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub`: the case
-  `m ≥ 0`, `m ≥ aᵢ - aⱼ` with a unit parameter.
+* `TauCeti.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self`: the case `m ≤ aᵢ - aⱼ`.
+* `TauCeti.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub`: the case `m ≥ 0`,
+  `m ≥ aᵢ - aⱼ` with a unit parameter.
 
 ## References
 
@@ -40,9 +39,9 @@ affine root curve `c ↦ t^a xᵢⱼ(t^(-m) c)` in the affine Grassmannian of `G
 
 public section
 
-open DoubleCoset TauCeti
+open DoubleCoset Matrix
 
-namespace Matrix.GeneralLinearGroup
+namespace TauCeti
 
 variable {R K ι : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype ι] [DecidableEq ι]
   {ϖ : R} {π : Kˣ} {i j : ι}
@@ -59,7 +58,8 @@ theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self (hπ : algebraMap 
     GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) *
         transvectionUnit hij (((π ^ (-m) : Kˣ) : K) * algebraMap R K c) ∈
       doubleCoset (GeneralLinearGroup.diagonal fun l ↦ π ^ a l)
-        (map (n := ι) (algebraMap R K)).range (map (n := ι) (algebraMap R K)).range := by
+        (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range
+        (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range := by
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hm)
   refine mem_doubleCoset.mpr
     ⟨transvectionUnit hij (algebraMap R K (ϖ ^ n * c)), ⟨_, map_transvectionUnit _ hij _⟩,
@@ -77,7 +77,7 @@ private theorem diagGL_mulSingle_mul_diagGL_zpow (hij : i ≠ j) {a : ι → ℤ
     (hv : v = π ^ (-n : ℤ) * Units.map (algebraMap R K).toMonoidHom u) :
     GeneralLinearGroup.diagonal (Pi.mulSingle i (-v⁻¹) * Pi.mulSingle j v) *
       GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) =
-        map (algebraMap R K)
+        GeneralLinearGroup.map (algebraMap R K)
             (GeneralLinearGroup.diagonal (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u)) *
           GeneralLinearGroup.diagonal fun l ↦
             π ^ (a - m • (Pi.single i 1 - Pi.single j 1) : ι → ℤ) (Equiv.swap i j l) := by
@@ -105,7 +105,8 @@ theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub (hπ : algebraMap R
       doubleCoset
         (GeneralLinearGroup.diagonal fun l ↦
           π ^ (a - m • (Pi.single i 1 - Pi.single j 1) : ι → ℤ) l)
-        (map (n := ι) (algebraMap R K)).range (map (n := ι) (algebraMap R K)).range := by
+        (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range
+        (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range := by
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hm)
   -- `v` is the parameter of the transvection after moving it to the left of `π^a`
   let v : Kˣ := π ^ (-n : ℤ) * Units.map (algebraMap R K).toMonoidHom u
@@ -119,23 +120,25 @@ theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub (hπ : algebraMap R
   have hright : transvectionUnit hij.symm ((v⁻¹ : Kˣ) : K) *
       GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) =
         GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) *
-          map (algebraMap R K) (transvectionUnit hij.symm (ϖ ^ m * (u⁻¹ : Rˣ))) := by
+          GeneralLinearGroup.map (algebraMap R K)
+            (transvectionUnit hij.symm (ϖ ^ m * (u⁻¹ : Rˣ))) := by
     rw [hinv, map_transvectionUnit, algebraMap_pow_mul_eq_zpow_mul hπ,
       algebraMap_pow_mul_eq_zpow_mul hπ, transvectionUnit_zpow_mul_diagGL_zpow,
       show (n : ℤ) + a i - a j = m by omega]
   rw [← doubleCoset_diagGL_comp_perm (algebraMap R K) _ (Equiv.swap i j)]
-  refine mem_doubleCoset.mpr ⟨map (algebraMap R K) ((permutationGL (Equiv.swap i j))⁻¹ *
-    transvectionUnit hij (ϖ ^ n * (u⁻¹ : Rˣ)) *
-    GeneralLinearGroup.diagonal (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u)), ⟨_, rfl⟩,
-    map (algebraMap R K) (transvectionUnit hij.symm (ϖ ^ m * (u⁻¹ : Rˣ))), ⟨_, rfl⟩, ?_⟩
+  refine mem_doubleCoset.mpr ⟨GeneralLinearGroup.map (algebraMap R K)
+      ((permutationGL (Equiv.swap i j))⁻¹ * transvectionUnit hij (ϖ ^ n * (u⁻¹ : Rˣ)) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u)), ⟨_, rfl⟩,
+    GeneralLinearGroup.map (algebraMap R K)
+      (transvectionUnit hij.symm (ϖ ^ m * (u⁻¹ : Rˣ))), ⟨_, rfl⟩, ?_⟩
   rw [hleft, ← inv_mul_cancel_left (permutationGL (Equiv.swap i j))
     (transvectionUnit hij (v : K)),
-    permutationGL_swap_mul_transvectionUnit, map_mul (map (algebraMap R K)),
-    map_mul (map (algebraMap R K)), map_inv, map_permutationGL,
+    permutationGL_swap_mul_transvectionUnit, map_mul (GeneralLinearGroup.map (algebraMap R K)),
+    map_mul (GeneralLinearGroup.map (algebraMap R K)), map_inv, map_permutationGL,
     map_transvectionUnit, ← hinv]
   simp only [mul_assoc]
   rw [hright, ← mul_assoc (GeneralLinearGroup.diagonal _) (GeneralLinearGroup.diagonal _),
     diagGL_mulSingle_mul_diagGL_zpow hij hn u rfl]
   simp only [mul_assoc]
 
-end Matrix.GeneralLinearGroup
+end TauCeti

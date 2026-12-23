@@ -55,12 +55,15 @@ def affineRootCurveExponents (μ x : X) : Set (ι × ℤ) :=
 
 variable {P b} {μ ν x : X} {i : ι} {n : ℤ}
 
+-- Not `@[simp]`: `simp` unfolds `P.coroot' i x` on the left-hand side, so `simpNF` rejects it.
 /-- The pair attached to a step `j` of a string is a member exactly when `1 ≤ j ≤ k_{α_i}`. -/
 theorem mk_coroot'_sub_mem_affineRootCurveExponents_iff {j : ℕ} :
     (i, P.coroot' i x - j) ∈ P.affineRootCurveExponents b μ x ↔
       1 ≤ j ∧ j ≤ P.saturatedStringLength b μ x i := by
   simp [affineRootCurveExponents]
 
+-- Not `@[simp]`: `simp` rewrites `P.weylGroupToPerm w i` to `(w : P.Aut).indexEquiv i` on the
+-- left-hand side, so `simpNF` rejects it.
 /-- The exponent set is equivariant under the Weyl group. -/
 theorem weylGroup_smul_mem_affineRootCurveExponents_iff (w : P.weylGroup) :
     (P.weylGroupToPerm w i, n) ∈ P.affineRootCurveExponents b μ (w • x) ↔

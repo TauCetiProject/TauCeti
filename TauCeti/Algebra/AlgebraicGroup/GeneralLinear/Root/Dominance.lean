@@ -46,7 +46,7 @@ components `0` and `2` differ.
 
 * `TauCeti.GeneralLinear.dominates_iff_rootLE_flip`: the partial-sum dominance order on the
   coweights of `GL_(n+1)` is the coroot order of the standard base.
-* `TauCeti.GeneralLinear.mem_saturatedSet_flip_comp_perm_iff`: permuting the entries of a coweight
+* `TauCeti.GeneralLinear.comp_perm_mem_saturatedSet_iff`: permuting the entries of a coweight
   of `GLₙ` does not affect membership in a saturated set for the coroot order.
 * `TauCeti.GeneralLinear.dominates_of_forall_pairing_le`: the partial-sum dominance order on the
   characters of the diagonal torus of `GLₙ` is detected by pairing with the cocharacters with
@@ -95,7 +95,8 @@ theorem dominates_iff_rootLE_flip {n : ℕ} {ν μ : ULift.{u} (Fin (n + 1)) →
 
 /-- **Permuting the entries of a coweight of `GLₙ` does not affect membership in a saturated
 set.** -/
-theorem mem_saturatedSet_flip_comp_perm_iff {n : ℕ} {b : (diagonalRootDatum.{u} n).flip.Base}
+@[simp]
+theorem comp_perm_mem_saturatedSet_iff {n : ℕ} {b : (diagonalRootDatum.{u} n).flip.Base}
     {μ lam : ULift.{u} (Fin n) → ℤ} (σ : Equiv.Perm (ULift.{u} (Fin n))) :
     lam ∘ σ ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ ↔
       lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ := by

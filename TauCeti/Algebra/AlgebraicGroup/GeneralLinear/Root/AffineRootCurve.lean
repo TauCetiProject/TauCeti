@@ -32,10 +32,10 @@ of `μ`.
 
 * `TauCeti.GeneralLinear.cartanExponents_mem_saturatedSet_iff`: an element of the double coset of
   `ϖ^λ` has its exponents in the saturated set exactly when `λ` is a member.
-* `TauCeti.GeneralLinear.cartanExponents_transvectionUnit_mem_saturatedSet_iff`: for a unit `u`,
-  `ϖ^λ x_α(ϖ^(-m) u)` has its exponents in the saturated set of `μ` exactly when `m ≤ k_α`.
-* `TauCeti.GeneralLinear.forall_cartanExponents_transvectionUnit_mem_saturatedSet_iff`: the same
-  condition characterizes that `ϖ^λ x_α(ϖ^(-m) c)` has its exponents there for all `c ∈ R`.
+* `TauCeti.GeneralLinear.cartanExponents_diagGL_zpow_mul_transvectionUnit_mem_saturatedSet_iff`:
+  for a unit `u`, `ϖ^λ x_α(ϖ^(-m) u)` has its exponents in the saturated set of `μ` exactly when
+  `m ≤ k_α`. The theorem of the same name with the prefix `forall_` says that the same condition
+  characterizes that `ϖ^λ x_α(ϖ^(-m) c)` has its exponents there for all `c ∈ R`.
 
 ## References
 
@@ -65,17 +65,16 @@ theorem cartanExponents_mem_saturatedSet_iff (hϖ : Irreducible ϖ) (hπ : algeb
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range) :
     (fun i ↦ g.cartanExponents R i.down) ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ ↔
       lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ := by
-  obtain ⟨σ, hσ⟩ := GeneralLinearGroup.exists_perm_cartanExponents_eq hϖ hπ hg
   have hperm : (fun i : ULift.{u} (Fin n) ↦ g.cartanExponents R i.down) =
-      lam ∘ Equiv.ulift.symm.permCongr σ := by
+      lam ∘ Equiv.ulift.symm.permCongr (Tuple.sort fun i ↦ lam (ULift.up i)) := by
     ext i
-    simp [hσ]
-  rw [hperm, mem_saturatedSet_flip_comp_perm_iff]
+    simp [GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset hϖ hπ hg]
+  rw [hperm, comp_perm_mem_saturatedSet_iff]
 
 /-- **The points of an affine root curve with unit parameter.** Let `λ` lie in the saturated set of
 `μ`. For a root `α` and a unit `u` of `R`, the relative position of `ϖ^λ x_α(ϖ^(-m) u)` lies in the
 saturated set of `μ` exactly when `m` is at most the length of the string of `α^∨` through `λ`. -/
-theorem cartanExponents_transvectionUnit_mem_saturatedSet_iff (hϖ : Irreducible ϖ)
+theorem cartanExponents_diagGL_zpow_mul_transvectionUnit_mem_saturatedSet_iff (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π)
     (hlam : lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ) (p : DiagonalRootIndex.{u} n)
     (m : ℕ) (u : Rˣ) :
@@ -86,22 +85,22 @@ theorem cartanExponents_transvectionUnit_mem_saturatedSet_iff (hϖ : Irreducible
       m ≤ (diagonalRootDatum.{u} n).flip.saturatedStringLength b μ lam p := by
   obtain hm | hm := le_total (m : ℤ) (lam p.val.1 - lam p.val.2)
   · refine iff_of_true ((cartanExponents_mem_saturatedSet_iff hϖ hπ
-      (GeneralLinearGroup.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self hπ
+      (diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self hπ
         (ULift.down_injective.ne p.property) (a := fun l ↦ lam (ULift.up l)) hm _)).mpr hlam) ?_
     have h := saturatedStringLength_eq_add_reflectionPerm_self hlam (i := p)
       (m := lam p.val.1 - lam p.val.2) (diagonalRootDatum_root'_apply p lam)
     omega
   · rw [← sub_nsmul_root_mem_saturatedSet_iff hlam]
     refine cartanExponents_mem_saturatedSet_iff hϖ hπ ?_
-    convert GeneralLinearGroup.diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub hπ
+    convert diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub hπ
       (ULift.down_injective.ne p.property) (a := fun l ↦ lam (ULift.up l)) hm u using 5 with l
     simp [Pi.single_apply]
 
 /-- **The affine root curves contained in a Schubert variety.** Let `λ` lie in the saturated set of
 `μ`. The relative position of `ϖ^λ x_α(ϖ^(-m) c)` lies in the saturated set of `μ` for every
 `c ∈ R` exactly when `m` is at most the length of the string of `α^∨` through `λ`. -/
-theorem forall_cartanExponents_transvectionUnit_mem_saturatedSet_iff (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π)
+theorem forall_cartanExponents_diagGL_zpow_mul_transvectionUnit_mem_saturatedSet_iff
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hlam : lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ) (p : DiagonalRootIndex.{u} n)
     (m : ℕ) :
     (∀ c : R, (fun i ↦ (GeneralLinearGroup.diagonal (fun l ↦ π ^ lam (ULift.up l)) *
@@ -109,8 +108,8 @@ theorem forall_cartanExponents_transvectionUnit_mem_saturatedSet_iff (hϖ : Irre
           (((π ^ (-m : ℤ) : Kˣ) : K) * algebraMap R K c)).cartanExponents R i.down) ∈
         (diagonalRootDatum.{u} n).flip.saturatedSet b μ) ↔
       m ≤ (diagonalRootDatum.{u} n).flip.saturatedStringLength b μ lam p := by
-  refine ⟨fun h ↦ (cartanExponents_transvectionUnit_mem_saturatedSet_iff hϖ hπ hlam p m 1).mp
-    (by simpa using h 1), fun hm c ↦ ?_⟩
+  have hunit := cartanExponents_diagGL_zpow_mul_transvectionUnit_mem_saturatedSet_iff hϖ hπ hlam p
+  refine ⟨fun h ↦ (hunit m 1).mp (by simpa using h 1), fun hm c ↦ ?_⟩
   -- an integral parameter does not change the relative position of `ϖ^λ`
   have hint {x : K} (c' : R) (hx : x = algebraMap R K c') :
       (fun i ↦ (GeneralLinearGroup.diagonal (fun l ↦ π ^ lam (ULift.up l)) *
@@ -129,8 +128,7 @@ theorem forall_cartanExponents_transvectionUnit_mem_saturatedSet_iff (hϖ : Irre
   rw [hval]
   obtain hsm | hms := le_total s m
   · rw [← neg_sub, ← Nat.cast_sub hsm]
-    exact (cartanExponents_transvectionUnit_mem_saturatedSet_iff hϖ hπ hlam p (m - s) u).mpr
-      ((Nat.sub_le m s).trans hm)
+    exact (hunit (m - s) u).mpr ((Nat.sub_le m s).trans hm)
   · refine hint (ϖ ^ (s - m) * u) ?_
     simp [← Nat.cast_sub hms, hπ]
 

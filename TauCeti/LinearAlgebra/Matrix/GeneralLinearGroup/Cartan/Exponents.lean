@@ -38,8 +38,8 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents` and
   `Matrix.GeneralLinearGroup.cartanExponents_eq_iff`: characterization via the `GLₙ(R)` double
   coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
-* `Matrix.GeneralLinearGroup.exists_perm_cartanExponents_eq`: the exponents of an element of the
-  double coset of `diag(π^a)` are a permutation of `a`.
+* `Matrix.GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset`: the exponents of an
+  element of the double coset of `diag(π^a)` are the entries of `a` in increasing order.
 * `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
   `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
   `Matrix.GeneralLinearGroup.cartanExponents_one`,
@@ -109,16 +109,17 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
     fun ⟨ha, hga⟩ ↦ eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hϖ hπ
       (monotone_cartanExponents g) ha (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g) hga⟩
 
-/-- The Cartan exponents of an element of the double coset of `diag(π^a)` are a permutation of the
-entries of `a`. -/
-theorem exists_perm_cartanExponents_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+/-- The Cartan exponents of an element of the double coset of `diag(π^a)` are the entries of `a` in
+increasing order. -/
+theorem cartanExponents_eq_comp_sort_of_mem_doubleCoset (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π)
     {g : GL (Fin n) K} {a : Fin n → ℤ}
     (hg : g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
       (map (n := Fin n) (algebraMap R K)).range (map (n := Fin n) (algebraMap R K)).range) :
-    ∃ σ : Equiv.Perm (Fin n), g.cartanExponents R = a ∘ σ :=
-  ⟨Tuple.sort a, (cartanExponents_eq_iff hϖ hπ g _).mpr
+    g.cartanExponents R = a ∘ Tuple.sort a :=
+  (cartanExponents_eq_iff hϖ hπ g _).mpr
     ⟨Tuple.monotone_sort a, (doubleCoset_diagGL_comp_perm (algebraMap R K) (fun i ↦ π ^ a i)
-      (Tuple.sort a)).symm ▸ hg⟩⟩
+      (Tuple.sort a)).symm ▸ hg⟩
 
 /-- A Cartan factorization using the canonical ordered exponents of `g`. -/
 theorem exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map (hϖ : Irreducible ϖ)
@@ -156,12 +157,8 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
 /-- Sorting diagonal valuations gives the ordered Smith type, including multiplicities. -/
 theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) :
-    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a := by
-  have h := permutationGL_mul_diagGL_mul_inv (Tuple.sort a)⁻¹ (fun i ↦ π ^ a i)
-  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
-  have hs := congrArg (fun g : GL (Fin n) K ↦ g.cartanExponents R) h
-  simp only [cartanExponents_mul_map_right, cartanExponents_mul_map_left] at hs
-  exact hs.trans (cartanExponents_diagGL_zpow hϖ hπ (Tuple.monotone_sort a))
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a :=
+  cartanExponents_eq_comp_sort_of_mem_doubleCoset hϖ hπ (mem_doubleCoset_self _ _ _)
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by

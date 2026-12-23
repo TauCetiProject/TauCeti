@@ -64,6 +64,8 @@ noncomputable def saturatedStringLength (μ x : M) (i : ι) : ℕ :=
 
 variable {P b} {μ ν x : M} {i : ι}
 
+-- Not `@[simp]`: `simp` rewrites `P.weylGroupToPerm w i` to `(w : P.Aut).indexEquiv i` on the
+-- left-hand side, so `simpNF` rejects it.
 /-- **The string length is equivariant under the Weyl group.** -/
 theorem saturatedStringLength_weylGroup_smul (w : P.weylGroup) :
     P.saturatedStringLength b μ (w • x) (P.weylGroupToPerm w i) =
