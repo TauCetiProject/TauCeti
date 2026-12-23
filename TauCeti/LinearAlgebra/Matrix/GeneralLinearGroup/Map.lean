@@ -52,8 +52,6 @@ all of which a construction transporting a group of matrices along a change of s
   inverse horizontal equation in matrices from a gauge identity in the group.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
-* `Matrix.GeneralLinearGroup.map_val_inv_mul`: change of scalars takes the matrix `g⁻¹ M` to
-  `(map f g)⁻¹ (M.map f)`, for a rectangular matrix `M`.
 * `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
   `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
   `y ↦ φ ∘ y`.
@@ -262,13 +260,6 @@ with `Matrix.mulVec_mulVec` and `coe_map_inv_mul_map`. -/
 theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S) :
     g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
   rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
-
-/-- Change of scalars along `f` takes the matrix `g⁻¹ M`, for a rectangular matrix `M`, to
-`(map f g)⁻¹ (M.map f)`. -/
-theorem map_val_inv_mul {m : Type*} (f : R →+* S) (g : GL n R) (M : Matrix n m R) :
-    (((g⁻¹ : GL n R) : Matrix n n R) * M).map f =
-      (((map f g)⁻¹ : GL n S) : Matrix n n S) * M.map f := by
-  rw [Matrix.map_mul, ← map_inv, val_map_apply]
 
 /-- Applying a ring homomorphism `f` to the coordinates of `g • v` gives the action of `map f g` on
 `f ∘ v`. -/

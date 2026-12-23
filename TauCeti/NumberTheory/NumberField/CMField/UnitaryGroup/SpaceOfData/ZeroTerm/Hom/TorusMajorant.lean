@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.SplitWeil
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
@@ -238,9 +239,9 @@ private theorem exists_isCompact_tsum_enorm_apply_homSlice_dyadicDiagonal_le
   have hφ : φ ⁻¹' B ⊆ {ξ : Matrix n' p E |
       (((MulOpposite.op h • T).adelicFrame⁻¹ : GL n' 𝔸[E]) : Matrix n' n' 𝔸[E]) *
         ξ.map (algebraMap E 𝔸[E]) ∈ Ω} := fun ξ hξ ↦ h_mem x _ (by
-    simpa only [φ, Set.mem_preimage, AddMonoidHom.mk'_apply, map_fst_inv_adelicFrame_mul_map,
-      map_snd_inv_adelicFrame_mul_map, frame_smul, MulOpposite.unop_op, Prod.fst_mul,
-      Prod.snd_mul, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc] using hξ)
+    simpa only [φ, Set.mem_preimage, AddMonoidHom.mk'_apply, ← adelicFrameInvMul_eq,
+      map_fst_adelicFrameInvMul, map_snd_adelicFrameInvMul, frame_smul, MulOpposite.unop_op,
+      Prod.fst_mul, Prod.snd_mul, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc] using hξ)
   calc _ = ∑' ξ, ‖θ₀ ((D.homSource T).slice W μ θ θ₀ (φ ξ) f)‖ₑ := by
         simp only [φ, AddMonoidHom.mk'_apply, homSlice_def]
     _ ≤ ∑' ξ, ‖θ₀‖ₑ * ‖(D.homSource T).slice W μ θ θ₀ (φ ξ) f‖ₑ :=
