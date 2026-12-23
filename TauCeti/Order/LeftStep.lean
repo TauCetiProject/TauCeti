@@ -11,23 +11,25 @@ public import Mathlib.Order.Cover
 /-!
 # Left steps along a finite set
 
-For a finite set `s` in a linear order with a bottom element, `TauCeti.leftStep s t` is the largest
+For a finite set `s` in a linear order with a bottom element, `Finset.leftStep s t` is the largest
 point of `insert ⊥ s` strictly below `t`, and `⊥` when `t = ⊥`. The function `leftStep s` is a
 monotone step function, constant on the intervals `(a, b]` between consecutive points of
-`insert ⊥ s`. Composing a function with it samples the function strictly before each time, which
-is what makes the sampled function depend on the strict past only.
+`insert ⊥ s`. Composing a function `f` with it samples `f` at a point of `insert ⊥ s`: at a time
+`t ≠ ⊥` this point is strictly before `t`, so that the sampled function depends on the strict past
+only, and at `⊥` the sampled value is `f ⊥`.
 
 ## Main definitions
 
-* `TauCeti.leftStep s t`: the largest point of `insert ⊥ s` strictly below `t`, or `⊥`.
+* `Finset.leftStep s t`: the largest point of `insert ⊥ s` strictly below `t`, or `⊥`.
 
 ## Main statements
 
-* `TauCeti.leftStep_le_iff`, `TauCeti.lt_leftStep_iff`: comparison of a left step with a point.
-* `TauCeti.leftStep_lt`, `TauCeti.le_leftStep`: the left step at `t ≠ ⊥` is strictly below `t`, and
+* `Finset.leftStep_def`: the defining equation, as the maximum of a filtered finite set.
+* `Finset.leftStep_le_iff`, `Finset.lt_leftStep_iff`: comparison of a left step with a point.
+* `Finset.leftStep_lt`, `Finset.le_leftStep`: the left step at `t ≠ ⊥` is strictly below `t`, and
   above every point of `s` strictly below `t`.
-* `TauCeti.leftStep_insert_of_le`, `TauCeti.leftStep_insert_of_lt`: the effect of inserting a point.
-* `TauCeti.leftStep_eq_of_covBy`: if `t` covers `p ∈ s`, the left step at `t` is `p`.
+* `Finset.leftStep_insert_of_le`, `Finset.leftStep_insert_of_lt`: the effect of inserting a point.
+* `Finset.leftStep_eq_of_covBy`: if `t` covers `p ∈ s`, the left step at `t` is `p`.
 
 ## Provenance
 
@@ -39,18 +41,24 @@ Greg Neustroev and Shehzad Hathi, at commit `3d15729500be9c7306cd6afa050b24e05d0
 
 public section
 
-namespace TauCeti
+namespace Finset
 
 variable {ι : Type*} [LinearOrder ι] [OrderBot ι] {s s' : Finset ι} {a p t : ι}
 
 /-- `leftStep s t` is the largest point of `insert ⊥ s` strictly below `t`, or `⊥` if there is
 none, that is if `t = ⊥`. -/
 def leftStep (s : Finset ι) (t : ι) : ι :=
-  (insert ⊥ {j ∈ s | j < t}).max' (Finset.insert_nonempty _ _)
+  (insert ⊥ {j ∈ s | j < t}).max' (insert_nonempty _ _)
+
+/-- The defining equation of `leftStep`: it is the maximum of `⊥` and the points of `s` strictly
+below `t`. -/
+theorem leftStep_def (s : Finset ι) (t : ι) :
+    leftStep s t = (insert ⊥ {j ∈ s | j < t}).max' (insert_nonempty _ _) :=
+  (rfl)
 
 /-- A left step is below `a` exactly when all the points of `s` strictly below `t` are. -/
 theorem leftStep_le_iff : leftStep s t ≤ a ↔ ∀ j ∈ s, j < t → j ≤ a := by
-  simp [leftStep, Finset.max'_le_iff]
+  simp [leftStep, max'_le_iff]
 
 /-- A left step is strictly above `a` exactly when some point of `s` lies strictly between `a`
 and `t`. -/
@@ -59,7 +67,7 @@ theorem lt_leftStep_iff : a < leftStep s t ↔ ∃ j ∈ s, j < t ∧ a < j := b
 
 /-- A left step is a point of the finite set or the bottom element. -/
 theorem leftStep_mem_insert_bot (s : Finset ι) (t : ι) : leftStep s t ∈ insert ⊥ s :=
-  Finset.insert_subset_insert _ (Finset.filter_subset _ _) (Finset.max'_mem _ _)
+  insert_subset_insert _ (filter_subset _ _) (max'_mem _ _)
 
 /-- Every point of `s` strictly below `t` is below the left step at `t`. -/
 theorem le_leftStep (ha : a ∈ s) (hat : a < t) : a ≤ leftStep s t :=
@@ -71,7 +79,7 @@ theorem leftStep_le (s : Finset ι) (t : ι) : leftStep s t ≤ t :=
 
 /-- The left step at `t ≠ ⊥` is strictly below `t`. -/
 theorem leftStep_lt (ht : t ≠ ⊥) : leftStep s t < t :=
-  (Finset.max'_lt_iff _ _).2 (by simp [bot_lt_iff_ne_bot, ht])
+  (max'_lt_iff _ _).2 (by simp [bot_lt_iff_ne_bot, ht])
 
 @[simp]
 theorem leftStep_bot (s : Finset ι) : leftStep s ⊥ = ⊥ :=
@@ -90,11 +98,13 @@ theorem leftStep_le_leftStep_of_subset (h : s ⊆ s') (t : ι) : leftStep s t �
   leftStep_le_iff.2 fun _ hj hjt ↦ le_leftStep (h hj) hjt
 
 /-- Inserting a point changes no left step at the times up to that point. -/
+@[simp]
 theorem leftStep_insert_of_le (h : t ≤ a) : leftStep (insert a s) t = leftStep s t :=
   eq_of_forall_ge_iff fun c ↦ by simp [leftStep_le_iff, h.not_gt]
 
 /-- Inserting a point strictly below `t` replaces the left step at `t` by its maximum with that
 point. -/
+@[simp]
 theorem leftStep_insert_of_lt (h : a < t) :
     leftStep (insert a s) t = max a (leftStep s t) :=
   eq_of_forall_ge_iff fun c ↦ by simp [leftStep_le_iff, h]
@@ -109,4 +119,4 @@ theorem leftStep_insert_of_forall_lt (hs : ∀ j ∈ s, j < a) (h : a < t) :
 theorem leftStep_eq_of_covBy (hp : p ∈ s) (h : p ⋖ t) : leftStep s t = p :=
   (h.le_of_lt (leftStep_lt h.lt.ne_bot)).antisymm (le_leftStep hp h.lt)
 
-end TauCeti
+end Finset
