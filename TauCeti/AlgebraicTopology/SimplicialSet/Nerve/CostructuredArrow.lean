@@ -123,13 +123,22 @@ lemma frontCostructuredArrow_comp_map {i j : Fin (n + 1)} (h : i ≤ j) :
     s.frontCostructuredArrow p i ⋙ CostructuredArrow.map (p.map (s.map (homOfLE h))) =
       (s.frontCostructuredArrow p j).whiskerLeft (SimplexCategory.toCat.map
         (SimplexCategory.subinterval 0 i (by simpa using h))).toFunctor := by
+  -- `whiskerLeft` is by definition a composition of functors, so by `Functor.assoc` the right side
+  -- of both goals is the reindexing of a composite with the front face of `s` at `j`.
   refine CostructuredArrow.functor_ext_of_comp_toOver ?_ ?_
   · rw [Functor.assoc, CostructuredArrow.map_comp_proj, frontCostructuredArrow_comp_proj]
-    -- By definition, the front face of `s` at `i` is the front face at `i` of that at `j`.
-    rfl
+    have hij : SimplexCategory.subinterval 0 i (by simpa using h) ≫
+        SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le) =
+          SimplexCategory.subinterval 0 i ((Nat.zero_add _).trans_le i.is_le) :=
+      TauCeti.SimplexCategory.subinterval_comp_subinterval _ _ _ _ _ _ rfl
+    refine .trans ?_ ((Functor.assoc _ _ _).trans
+      congr(whiskerLeft $(s.frontCostructuredArrow_comp_proj p j) _)).symm
+    -- Both sides are by definition values of the functor `nerve E` at `s`.
+    exact congr((nerve E).map (Quiver.Hom.op $hij) s).symm
   · rw [Functor.assoc, CostructuredArrow.map_comp_toOver, ← Functor.assoc,
       frontCostructuredArrow_comp_toOver]
-    -- The right sides agree by the definitional equality `frontCostructuredArrow_comp_toOver`.
+    refine .trans ?_ ((Functor.assoc _ _ _).trans
+      congr(whiskerLeft $(s.frontCostructuredArrow_comp_toOver p j) _)).symm
     exact frontOver_comp_map (s ⋙ p) h
 
 /-- The front face at `j` of the reindexing of a string along `f` is the reindexing of the front
