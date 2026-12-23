@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.ExteriorModule
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
@@ -62,8 +63,10 @@ private lemma flat_exteriorModuleObj (e : R.CorepresentableBy c) (p : R.Elements
   have : Module.Free p.obj.baseAlg (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) :=
     .of_basis (Pi.basisFun p.obj.baseAlg p.obj.Index).ExteriorAlgebra
   -- `exteriorModuleObj e p` is this exterior algebra with scalars restricted along the point.
+  letI : Module c.baseAlg (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) :=
+    (exteriorModuleObj e p).isModule
   .of_flat_of_smul_eq (M := ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)) _ h
-    (mS := (exteriorModuleObj e p).isModule) fun _ _ ↦ rfl
+    fun _ _ ↦ rfl
 
 /-- The exterior algebra `⋀_A A^ι` at the universal point of `R` is flat over `A`. -/
 private lemma flat_exteriorModuleObj_initial (e : R.CorepresentableBy c) :

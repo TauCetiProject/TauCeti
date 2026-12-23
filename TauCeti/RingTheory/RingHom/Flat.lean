@@ -152,7 +152,7 @@ end TauCeti
 /-- Let `S` act on a flat `A`-module `M` through a flat ring homomorphism `g : S →+* A`. Then `M`
 is flat over `S`. This is `Module.Flat.trans` without an `Algebra S A` instance. -/
 theorem Module.Flat.of_flat_of_smul_eq {S A M : Type*} [CommRing S] [CommRing A] (g : S →+* A)
-    (hg : g.Flat) [AddCommGroup M] [Module A M] [mS : Module S M] [Module.Flat A M]
+    (hg : g.Flat) [AddCommMonoid M] [Module A M] [mS : Module S M] [Module.Flat A M]
     (hM : ∀ (r : S) (x : M), r • x = g r • x) : Module.Flat S M := by
   let : Algebra S A := g.toAlgebra
   have : Module.Flat S A := hg
