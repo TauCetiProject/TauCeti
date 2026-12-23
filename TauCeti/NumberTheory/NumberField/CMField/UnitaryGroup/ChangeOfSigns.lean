@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMType.AdjoinRoot

@@ -135,7 +135,7 @@ theorem mapScalars_apply (l : O →ₗ[R] R) (ν : D(X, O)) (g : C(X, R)) :
 theorem mapScalars_zero :
     mapScalars (X := X) (0 : O →ₗ[R] R) = 0 := by
   ext ν g
-  rw [AddMonoidHom.zero_apply, mapScalars_apply, LinearMap.zero_apply]
+  rw [zero_apply, mapScalars_apply, LinearMap.zero_apply]
   simp [← coe_toCLMEquiv]
 
 /-- Retracting along a sum of linear forms is the sum of the retractions. -/
@@ -143,7 +143,7 @@ theorem mapScalars_zero :
 theorem mapScalars_add (l₁ l₂ : O →ₗ[R] R) :
     mapScalars (X := X) (l₁ + l₂) = mapScalars l₁ + mapScalars l₂ := by
   ext ν g
-  rw [AddMonoidHom.add_apply, mapScalars_apply, LinearMap.add_apply, ← mapScalars_apply,
+  rw [add_apply, mapScalars_apply, LinearMap.add_apply, ← mapScalars_apply,
     ← mapScalars_apply]
   simp [← coe_toCLMEquiv]
 

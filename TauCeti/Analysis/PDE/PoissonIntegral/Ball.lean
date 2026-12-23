@@ -49,8 +49,12 @@ the Poisson integral of its boundary values.
 * `TauCeti.ballPoissonIntegral_const`, `TauCeti.ballPoissonIntegral_add`,
   `TauCeti.ballPoissonIntegral_smul`, `TauCeti.ballPoissonIntegral_mono`: the Poisson integral is
   a positive linear operator preserving constants.
+* `TauCeti.ballPoissonIntegral_apply_zero`: at the centre the Poisson integral is the average over
+  the sphere.
 * `TauCeti.tendsto_ballPoissonIntegral_of_tendsto_lintegral`: at a point off the sphere the
   Poisson integral is continuous for `L¹` convergence of the boundary data.
+* `TauCeti.tendsto_ballPoissonIntegral_of_dominated`: the same for dominated almost-everywhere
+  convergence of the boundary data.
 * `TauCeti.tendsto_ballPoissonIntegral`: the Poisson integral of continuous boundary data attains
   the boundary values.
 * `TauCeti.harmonicOnNhd_ballPoissonIntegral`: the Poisson integral is harmonic off the sphere.
@@ -255,12 +259,54 @@ theorem tendsto_ballPoissonIntegral_of_tendsto_lintegral {ι : Type*} {l : Filte
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (hC y (mem_univ y))
 
+/-- **Dominated convergence for the Poisson integral.** If the boundary data converge almost
+everywhere on the unit sphere and are dominated there by an integrable function, then
+`P[gᵢ](x) → P[g](x)` at every `x`: the Poisson kernel `K(x, ·)` is bounded on the sphere. This
+covers monotone approximation of upper semicontinuous boundary data by continuous ones. -/
+theorem tendsto_ballPoissonIntegral_of_dominated {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {g : ι → sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    {g₀ bound : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    (hmeas : ∀ᶠ i in l, AEStronglyMeasurable (g i) volume.toSphere)
+    (hbound : ∀ᶠ i in l, ∀ᵐ y ∂volume.toSphere, ‖g i y‖ ≤ bound y)
+    (hint : Integrable bound volume.toSphere)
+    (hlim : ∀ᵐ y ∂volume.toSphere, Tendsto (fun i ↦ g i y) l (𝓝 (g₀ y)))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    Tendsto (fun i ↦ ballPoissonIntegral (g i) x) l (𝓝 (ballPoissonIntegral g₀ x)) := by
+  simp only [ballPoissonIntegral_def]
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
+    (continuous_ballPoissonKernel_on_sphere x).continuousOn
+  refine tendsto_integral_filter_of_dominated_convergence (fun y ↦ C * bound y) ?_ ?_
+    (hint.const_mul C) ?_
+  · filter_upwards [hmeas] with i hi
+    exact (continuous_ballPoissonKernel_on_sphere _).aestronglyMeasurable.mul hi
+  · filter_upwards [hbound] with i hi
+    filter_upwards [hi] with y hy
+    rw [norm_mul]
+    exact mul_le_mul (hC y (mem_univ y)) hy (norm_nonneg _)
+      ((norm_nonneg _).trans (hC y (mem_univ y)))
+  · filter_upwards [hlim] with y hy
+    exact hy.const_mul _
+
 /-- The Poisson integral preserves constant boundary data at every point of the open unit
 ball. -/
 @[simp] theorem ballPoissonIntegral_const (hn : n ≠ 0) {x : EuclideanSpace ℝ (Fin n)}
     (hx : ‖x‖ < 1) (a : ℝ) :
     ballPoissonIntegral (fun _ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ a) x = a := by
   rw [ballPoissonIntegral_def, integral_mul_const, integral_ballPoissonKernel hn hx, one_mul]
+
+/-- At the centre of the unit ball the Poisson kernel is constant on the sphere, so the Poisson
+integral there is the average of the boundary data over the unit sphere. -/
+theorem ballPoissonIntegral_apply_zero (hn : n ≠ 0)
+    (g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ) :
+    ballPoissonIntegral g 0 = ⨍ y, g y ∂volume.toSphere := by
+  have hK (y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : ballPoissonKernel n 0 y =
+      ((n : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
+    simp [ballPoissonKernel_def, norm_eq_of_mem_sphere y]
+  have h1 := integral_ballPoissonKernel hn (x := 0) (by simp)
+  simp only [hK, integral_const, smul_eq_mul] at h1
+  rw [ballPoissonIntegral_def, average_eq, smul_eq_mul]
+  simp only [hK]
+  rw [integral_const_mul, ← eq_inv_of_mul_eq_one_right h1]
 
 /-- In the open unit ball, subtracting a constant from the Poisson integral subtracts it from
 the boundary data under the kernel. -/

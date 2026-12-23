@@ -36,6 +36,8 @@ theorem from arrow families to simple graphs.
   identification preserves vertex sequences.
 * `SimpleGraph.Walk.isPath_toArrowWalk_iff` and `TauCeti.ArrowWalk.isPath_toWalk_iff`: it preserves
   and reflects paths.
+* `SimpleGraph.Walk.exists_isPath_interior_notMem`: trimming a walk between two vertex sets to a
+  path whose internal vertices avoid both sets and whose support lies in that of the original walk.
 * `SimpleGraph.reachable_iff_nonempty_arrowWalk`: reachability in `G` is reachability along the
   adjacency arrow family.
 * `SimpleGraph.reachable_induce_iff`: two vertices of a vertex set `S` are reachable in the
@@ -224,6 +226,19 @@ theorem arrowWalkEquiv_symm_apply (q : ArrowWalk G.AdjHom u v) :
 
 theorem toArrowWalk_injective : Function.Injective (toArrowWalk : G.Walk u v → _) :=
   (arrowWalkEquiv G u v).injective
+
+/-- **Trimming a walk between two vertex sets.** A walk from a vertex of `A` to a vertex of `B`
+contains a path from a vertex `a ∈ A` to a vertex `b ∈ B` whose vertices other than `a` and `b`
+lie in neither `A` nor `B`, and whose support is contained in the support of the walk. -/
+theorem exists_isPath_interior_notMem {A B : Set V} {s t : V} (p : G.Walk s t)
+    (hs : s ∈ A) (ht : t ∈ B) :
+    ∃ a ∈ A, ∃ b ∈ B, ∃ q : G.Walk a b, q.IsPath ∧ q.support ⊆ p.support ∧
+      ∀ v ∈ q.support, v ≠ a → v ≠ b → v ∉ A ∧ v ∉ B := by
+  obtain ⟨a, ha, b, hb, q, hq, hsub, -, hint⟩ :=
+    p.toArrowWalk.exists_isPath_interior_notMem hs ht
+  refine ⟨a, ha, b, hb, q.toWalk, ArrowWalk.isPath_toWalk_iff.2 hq, ?_, ?_⟩
+  · simpa only [ArrowWalk.support_toWalk, Walk.vertices_toArrowWalk] using hsub
+  · simpa only [ArrowWalk.support_toWalk] using hint
 
 end Walk
 

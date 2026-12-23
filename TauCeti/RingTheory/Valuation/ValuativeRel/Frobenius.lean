@@ -59,6 +59,8 @@ field `𝓀[L]`. When `𝒪[K]` is a discrete valuation ring and the value-group
   fixed ring and fixed field of a `#𝓀[K]`-Frobenius automorphism are the images of `𝒪[K]` and `K`.
 * `ValuativeExtension.exists_transcendental_of_valuation_sub_pow_lt_one`: existence of
   elements of `L` transcendental over `K`.
+* `AlgEquiv.exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal`: lift any prescribed
+  solution modulo the maximal ideal to a solution of `σ(y) = u y` with `u ∈ 𝒪[L]`.
 * `ValuativeExtension.exists_apply_eq_mul_of_sub_one_mem_maximalIdeal`: solvability of
   `σ(y) = u y` for principal units `u ∈ 1 + 𝓂[K]`.
 
@@ -270,6 +272,65 @@ theorem integerAlgEquivOfMemInteger_eq_self_iff_mem_range_algebraMap
     simpa [map_sub, map_mul, map_pow, π] using congrArg (algebraMap 𝒪[K] 𝒪[L]) hw
   exact ⟨-(algebraMap 𝒪[K] 𝒪[L] w + (seq k).val), by linear_combination -hcw - hx_approx k⟩
 
+/-- **Lifting a Frobenius eigenvector with prescribed residue.** Suppose `𝒪[L]` is a discrete
+valuation ring with a `σ`-fixed uniformizer, `𝒪[L]` is `𝓂[L]`-adically precomplete and
+`𝓀[L]` is algebraically closed. Let `σ : L ≃ₐ[K] L` satisfy `v_L(σ z − z^q) < 1` on `𝒪[L]`
+for some `q > 1`. If `x, u ∈ 𝒪[L]` satisfy `x^q ≡ u x (mod 𝓂[L])`, then there is a
+`y ∈ 𝒪[L]` with `y ≡ x (mod 𝓂[L])` and `σ y = u y`. -/
+theorem exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal
+    [IsDiscreteValuationRing 𝒪[L]] [IsPrecomplete 𝓂[L] 𝒪[L]] [IsAlgClosed 𝓀[L]]
+    (σ : L ≃ₐ[K] L) {q : ℕ}
+    (hq : 1 < q) (hcongr : ∀ z : L, z ∈ 𝒪[L] → valuation L (σ z - z ^ q) < 1)
+    {π : 𝒪[L]} (hπ : Irreducible π) (hfix : σ (π : L) = π)
+    {u x : 𝒪[L]} (hx : x ^ q - u * x ∈ 𝓂[L]) :
+    ∃ y : 𝒪[L], y - x ∈ 𝓂[L] ∧ σ (y : L) = (u : L) * (y : L) := by
+  have hσ := ValuativeExtension.mem_integer_iff_of_valuation_sub_pow_lt_one
+    (τ := σ) (zero_lt_one.trans hq).ne' hcongr
+  let σ₀ := σ.integerAlgEquivOfMemInteger hσ
+  have hσπ : σ₀ π = π := by
+    apply Subtype.ext
+    rw [σ.coe_integerAlgEquivOfMemInteger_apply]
+    exact hfix
+  choose zFn hzFn using fun (k : ℕ) (y : 𝒪[L]) (hy : π ^ (k + 1) ∣ σ₀ y - u * y) ↦
+    σ.exists_pow_succ_dvd_integerAlgEquivOfMemInteger_sub_mul hσ hq hcongr hπ hσπ hy
+  have hinit : π ^ 1 ∣ σ₀ x - u * x := by
+    rw [pow_one, ← Ideal.mem_span_singleton, ← hπ.maximalIdeal_eq]
+    have hmem : σ₀ x - x ^ q ∈ 𝓂[L] :=
+      σ.integerAlgEquivOfMemInteger_sub_pow_mem_maximalIdeal hσ hcongr x
+    exact sub_add_sub_cancel (σ₀ x) (x ^ q) (u * x) ▸ Ideal.add_mem _ hmem hx
+  -- Lift the prescribed residue by successive corrections in powers of the uniformizer.
+  let stSeq : (k : ℕ) → {y : 𝒪[L] // π ^ (k + 1) ∣ σ₀ y - u * y} :=
+    Nat.rec ⟨x, hinit⟩ fun k s ↦ ⟨s.val + π ^ (k + 1) * zFn k s.val s.property,
+        hzFn k s.val s.property⟩
+  let f : ℕ → 𝒪[L] := fun k ↦ (stSeq k).val
+  let zSeq : ℕ → 𝒪[L] := fun k ↦ zFn k (stSeq k).val (stSeq k).property
+  have hf_succ (k : ℕ) : f (k + 1) = f k + π ^ (k + 1) * zSeq k := rfl
+  have hf_dvd (k : ℕ) : π ^ (k + 1) ∣ σ₀ (f k) - u * f k := (stSeq k).property
+  have hf_cauchy : AdicCompletion.IsAdicCauchy 𝓂[L] 𝒪[L] f :=
+    (AdicCompletion.isAdicCauchy_iff 𝓂[L] 𝒪[L] f).2 fun k ↦ by
+      rw [smul_eq_mul, Ideal.mul_top, hπ.smodEq_maximalIdeal_pow_iff_dvd]
+      exact ⟨-(π * zSeq k), by rw [hf_succ, pow_succ]; ring⟩
+  obtain ⟨y₀, hy₀⟩ := IsPrecomplete.prec inferInstance hf_cauchy
+  have hy₀_mem : y₀ - x ∈ 𝓂[L] := by
+    obtain ⟨w, hw⟩ := hπ.smodEq_maximalIdeal_pow_iff_dvd.1
+      (by simpa only [smul_eq_mul, Ideal.mul_top] using hy₀ 1)
+    have hf1 : f 1 = x + π * zSeq 0 := by simpa [f, stSeq] using hf_succ 0
+    rw [hf1, pow_one] at hw
+    exact hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton.2
+      ⟨zSeq 0 - w, by linear_combination -hw⟩
+  have hy₀_eq : σ₀ y₀ = u * y₀ := by
+    refine (IsHausdorff.eq_iff_smodEq (I := 𝓂[L])).2 fun k ↦ ?_
+    rw [smul_eq_mul, Ideal.mul_top, hπ.smodEq_maximalIdeal_pow_iff_dvd]
+    obtain ⟨e, he⟩ := hf_dvd k
+    obtain ⟨w, hw⟩ := hπ.smodEq_maximalIdeal_pow_iff_dvd.1
+      (by simpa only [smul_eq_mul, Ideal.mul_top] using hy₀ k)
+    have hσw : σ₀ (f k) - σ₀ y₀ = π ^ k * σ₀ w := by
+      simpa [map_sub, map_mul, map_pow, hσπ] using congrArg σ₀ hw
+    exact ⟨π * e - σ₀ w + u * w, by rw [pow_succ] at he; linear_combination he - hσw + u * hw⟩
+  refine ⟨y₀, hy₀_mem, ?_⟩
+  have hcoe := congrArg Subtype.val hy₀_eq
+  rwa [σ.coe_integerAlgEquivOfMemInteger_apply, Subring.coe_mul] at hcoe
+
 end AlgEquiv
 
 end Congruence
@@ -375,56 +436,24 @@ theorem exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
     {u : 𝒪[K]} (hu : u - 1 ∈ 𝓂[K]) :
     ∃ y : L, y ≠ 0 ∧ σ y = algebraMap K L (u : K) * y := by
   have := isDiscreteValuationRing_of_surjective_mapValueGroupWithZero hsurj
-  have hσ := mem_integer_iff_of_valuation_sub_pow_lt_one (τ := σ) (zero_lt_one.trans hq).ne' hcongr
-  let σ₀ := σ.integerAlgEquivOfMemInteger hσ
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   let π : 𝒪[L] := algebraMap 𝒪[K] 𝒪[L] ϖ
   have hπ : Irreducible π := hϖ.algebraMap_integer_of_surjective_mapValueGroupWithZero hsurj
-  have hσπ : σ₀ π = π := σ₀.commutes ϖ
+  have hfix : σ (π : L) = π := by
+    simp only [π, Valuation.HasExtension.val_algebraMap, σ.commutes]
   let u' : 𝒪[L] := algebraMap 𝒪[K] 𝒪[L] u
   have hu'_mem : u' - 1 ∈ 𝓂[L] := by
     rw [← map_maximalIdeal_eq_of_surjective_mapValueGroupWithZero hsurj]
     exact (by simp [u'] : algebraMap 𝒪[K] 𝒪[L] (u - 1) = u' - 1) ▸ Ideal.mem_map_of_mem _ hu
-  choose zFn hzFn using fun (k : ℕ) (y : 𝒪[L]) (hy : π ^ (k + 1) ∣ σ₀ y - u' * y) ↦
-    σ.exists_pow_succ_dvd_integerAlgEquivOfMemInteger_sub_mul hσ hq hcongr hπ hσπ hy
-  have hinit : π ^ 1 ∣ σ₀ 1 - u' * 1 := by
-    obtain ⟨r₀, hr₀⟩ := Ideal.mem_span_singleton.1 (hπ.maximalIdeal_eq ▸ hu'_mem)
-    exact ⟨-r₀, by rw [map_one, mul_one, pow_one]; linear_combination -hr₀⟩
-  -- Refine `1` modulo successive powers of `π` to build a `𝓂[L]`-adic Cauchy sequence.
-  let stSeq : (k : ℕ) → {y : 𝒪[L] // π ^ (k + 1) ∣ σ₀ y - u' * y} :=
-    Nat.rec ⟨1, hinit⟩ fun k s ↦ ⟨s.val + π ^ (k + 1) * zFn k s.val s.property,
-        hzFn k s.val s.property⟩
-  let f : ℕ → 𝒪[L] := fun k ↦ (stSeq k).val
-  let zSeq : ℕ → 𝒪[L] := fun k ↦ zFn k (stSeq k).val (stSeq k).property
-  have hf_succ (k : ℕ) : f (k + 1) = f k + π ^ (k + 1) * zSeq k := rfl
-  have hf_dvd (k : ℕ) : π ^ (k + 1) ∣ σ₀ (f k) - u' * f k := (stSeq k).property
-  have hf_cauchy : AdicCompletion.IsAdicCauchy 𝓂[L] 𝒪[L] f :=
-    (AdicCompletion.isAdicCauchy_iff 𝓂[L] 𝒪[L] f).2 fun k ↦ by
-      rw [smul_eq_mul, Ideal.mul_top, hπ.smodEq_maximalIdeal_pow_iff_dvd]
-      exact ⟨-(π * zSeq k), by rw [hf_succ, pow_succ]; ring⟩
-  obtain ⟨y₀, hy₀⟩ := IsPrecomplete.prec inferInstance hf_cauchy
-  have hy₀_ne : (y₀ : L) ≠ 0 := fun h0 ↦ by
-    obtain ⟨w, hw⟩ := hπ.smodEq_maximalIdeal_pow_iff_dvd.1
-      (by simpa only [smul_eq_mul, Ideal.mul_top] using hy₀ 1)
-    have h1_mem : (1 : 𝒪[L]) ∈ 𝓂[L] := hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton.2
-      ⟨w - zSeq 0, by
-        have hf1 : f 1 = 1 + π * zSeq 0 := by simpa [f, stSeq] using hf_succ 0
-        rw [hf1, (Subtype.ext h0 : y₀ = 0), pow_one] at hw
-        linear_combination hw⟩
+  have hinit : (1 : 𝒪[L]) ^ q - u' * 1 ∈ 𝓂[L] := by
+    simpa using (𝓂[L]).neg_mem hu'_mem
+  obtain ⟨y, hy, he⟩ :=
+    σ.exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal hq hcongr hπ hfix hinit
+  refine ⟨(y : L), ?_, ?_⟩
+  · intro h
+    rw [show y = 0 from Subtype.ext h, zero_sub] at hy
     exact (IsLocalRing.maximalIdeal.isMaximal 𝒪[L]).ne_top
-      (Ideal.eq_top_of_isUnit_mem _ h1_mem isUnit_one)
-  have hy₀_eq : σ₀ y₀ = u' * y₀ := by
-    refine (IsHausdorff.eq_iff_smodEq (I := 𝓂[L])).2 fun k ↦ ?_
-    rw [smul_eq_mul, Ideal.mul_top, hπ.smodEq_maximalIdeal_pow_iff_dvd]
-    obtain ⟨e, he⟩ := hf_dvd k
-    obtain ⟨w, hw⟩ := hπ.smodEq_maximalIdeal_pow_iff_dvd.1
-      (by simpa only [smul_eq_mul, Ideal.mul_top] using hy₀ k)
-    have hσw : σ₀ (f k) - σ₀ y₀ = π ^ k * σ₀ w := by
-      simpa [map_sub, map_mul, map_pow, hσπ] using congrArg σ₀ hw
-    exact ⟨π * e - σ₀ w + u' * w, by rw [pow_succ] at he; linear_combination he - hσw + u' * hw⟩
-  refine ⟨(y₀ : L), hy₀_ne, ?_⟩
-  have hcoe := congrArg Subtype.val hy₀_eq
-  rwa [σ.coe_integerAlgEquivOfMemInteger_apply, Subring.coe_mul,
-    Valuation.HasExtension.val_algebraMap] at hcoe
+      (Ideal.eq_top_of_isUnit_mem _ hy isUnit_one.neg)
+  · simpa only [u', Valuation.HasExtension.val_algebraMap] using he
 
 end ValuativeExtension

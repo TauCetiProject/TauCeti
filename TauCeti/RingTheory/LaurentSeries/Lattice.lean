@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -584,6 +585,20 @@ instance [Subsingleton V] (a b : ℤ) : Subsingleton (latticeQuotient R V a b) :
 end Boundary
 
 end Quotient
+
+section RankAtStalk
+
+variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- At every prime, the rank of module-valued finite jets with free coefficients is the interval
+length times the coefficient `finrank`. -/
+theorem rankAtStalk_latticeQuotient [Module.Free R V] (a b : ℤ) (p : PrimeSpectrum R) :
+    Module.rankAtStalk (latticeQuotient R V a b) p = (b - a).toNat * Module.finrank R V := by
+  have : Nontrivial R := p.nontrivial
+  rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id,
+    finrank_latticeQuotient]
+
+end RankAtStalk
 
 end TauCeti.HahnModule
 

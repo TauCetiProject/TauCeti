@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.GroupTheory.Torsion
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
+public import TauCeti.GroupTheory.OrderOfElement.PPart
 import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -40,6 +43,10 @@ of its localization at `p`.
   group of finite exponent is additively equivalent to its scalar extension to `ℤ_p`.
 * `TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor_apply`: the equivalence is
   `x ↦ 1 ⊗ x`.
+* `TauCeti.AddCommGroup.padicIntTensorEquivPrimaryComponent`: the inverse as a linear
+  equivalence for groups of finite exponent, natural in the group. In multiplicative notation,
+  the underlying element of the image of `1 ⊗ x` is `TauCeti.pPart p x`.
+* `AddMonoidHom.primaryComponent`: the induced linear map on primary components.
 * `TauCeti.AddCommGroup.tmul_eq_zero_of_nsmul_eq_zero`: an element killed by an integer prime to
   `p` vanishes in `ℤ_p ⊗[ℤ] A`.
 * `TauCeti.AddCommGroup.tmul_eq_one_tmul_appr`: on an element killed by `p ^ N`, a `p`-adic
@@ -131,7 +138,7 @@ private noncomputable def tensorRetraction : ℤ_[p] ⊗[ℤ] A →+ A :=
         simpa using congrArg (fun k : ℕ ↦ ((k : ℤ) * c) • x) (PadicInt.appr_natCast (p := p) 0 N)
       map_add' := fun a b ↦ by
         ext x
-        simp only [zsmulAddGroupHom_apply, AddMonoidHom.add_apply, ← add_zsmul, ← add_mul]
+        simp only [zsmulAddGroupHom_apply, add_apply, ← add_zsmul, ← add_mul]
         have hdvd := (PadicInt.appr_add_modEq a b N).dvd
         push_cast at hdvd
         have h := mul_zsmul_eq_zero hA hmc (dvd_sub_comm.mp hdvd) x
@@ -218,3 +225,164 @@ theorem primaryComponentEquivPadicIntTensor_apply (hA : AddMonoid.ExponentExists
     AddSubgroup.coe_subtype]
 
 end TauCeti.AddCommGroup
+
+/-! ## The linear comparison for groups of finite exponent
+
+The module structure is transported along the additive comparison. The reduction formula
+identifies this action intrinsically on each element, independently of the exponent used.
+This is the scalar extension used for ideal class groups in R. Sharifi, *Iwasawa Theory*,
+§§1.3 and 2.8.
+-/
+
+noncomputable section
+
+open AddCommGroup
+
+variable {p : ℕ} [hp : Fact p.Prime] {A B C : Type*}
+  [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+  [NeZero (AddMonoid.exponent A)] [NeZero (AddMonoid.exponent B)] [NeZero (AddMonoid.exponent C)]
+
+namespace TauCeti.AddCommGroup
+
+/-- The canonical action of the p-adic integers on the p-primary part of a group
+of finite exponent. -/
+instance instModulePadicIntPrimaryComponent : Module ℤ_[p] (primaryComponent A p) :=
+  (primaryComponentEquivPadicIntTensor p A
+    (AddMonoid.exponent_ne_zero.mp (NeZero.ne _))).module ℤ_[p]
+
+/-- On a primary element killed by `p ^ n`, a scalar acts in the ambient group through
+its reduction modulo `p ^ n`. Any annihilating power gives the same result. -/
+theorem _root_.PadicInt.coe_smul_primaryComponent (a : ℤ_[p]) {x : primaryComponent A p} {n : ℕ}
+    (hx : p ^ n • (x : A) = 0) :
+    ↑(a • x) = (PadicInt.toZModPow n a).val • (x : A) := by
+  have hx' : p ^ n • x = 0 := Subtype.ext hx
+  rw [a.smul_eq_appr_nsmul (by simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hx'),
+    PadicInt.val_toZModPow_eq_appr, AddSubgroup.coe_nsmul]
+
+variable (p A) in
+/-- Scalar extension to the p-adic integers is linearly equivalent to the primary component.
+The inverse is the inclusion followed by `x ↦ 1 ⊗ x`. -/
+def padicIntTensorEquivPrimaryComponent :
+    ℤ_[p] ⊗[ℤ] A ≃ₗ[ℤ_[p]] primaryComponent A p :=
+  ((primaryComponentEquivPadicIntTensor p A
+    (AddMonoid.exponent_ne_zero.mp (NeZero.ne _))).linearEquiv ℤ_[p]).symm
+
+/-- Although the scalar ring is infinite, scalar extension of a finite abelian group
+to the p-adic integers is finite. -/
+instance instFinitePadicIntTensor {A : Type*} [AddCommGroup A] [Finite A] :
+    Finite (ℤ_[p] ⊗[ℤ] A) :=
+  Finite.of_equiv _ (padicIntTensorEquivPrimaryComponent p A).symm.toEquiv
+
+@[simp]
+theorem padicIntTensorEquivPrimaryComponent_symm_apply (x : primaryComponent A p) :
+    (padicIntTensorEquivPrimaryComponent p A).symm x = (1 : ℤ_[p]) ⊗ₜ[ℤ] (x : A) := by
+  simp [padicIntTensorEquivPrimaryComponent]
+
+variable (p A) in
+/-- The additive projection onto the p-primary component of an abelian group of finite exponent. -/
+def primaryComponentProj : A →+ primaryComponent A p :=
+  (padicIntTensorEquivPrimaryComponent p A).toAddEquiv.toAddMonoidHom.comp
+    (TensorProduct.mk ℤ ℤ_[p] A 1).toAddMonoidHom
+
+/-- A pure tensor maps to the scalar multiple of the primary projection. -/
+@[simp]
+theorem padicIntTensorEquivPrimaryComponent_tmul (a : ℤ_[p]) (x : A) :
+    padicIntTensorEquivPrimaryComponent p A (a ⊗ₜ[ℤ] x) = a • primaryComponentProj p A x := by
+  simp [primaryComponentProj, ← map_smul, TensorProduct.smul_tmul']
+
+@[simp]
+theorem primaryComponentProj_coe (x : primaryComponent A p) :
+    primaryComponentProj p A (x : A) = x := by
+  simpa using (padicIntTensorEquivPrimaryComponent p A).apply_symm_apply x
+
+variable {G : Type*} [CommGroup G] [NeZero (Monoid.exponent G)]
+
+local instance : NeZero (AddMonoid.exponent (Additive G)) := by
+  rw [AddMonoid.exponent_additive]
+  infer_instance
+
+/-- The tensor projection selects exactly the p-part in the finite-order decomposition
+`x = pFreePart p x * pPart p x`. -/
+@[simp]
+theorem coe_primaryComponentProj_ofMul (x : G) :
+    (primaryComponentProj p (Additive G) (Additive.ofMul x) : Additive G) =
+      Additive.ofMul (pPart p x) := by
+  have hmem : Additive.ofMul (pPart p x) ∈ primaryComponent (Additive G) p := by
+    refine AddCommGroup.mem_primaryComponent.mpr ⟨(orderOf x).factorization p, ?_⟩
+    rw [← ofMul_pow, ofMul_eq_zero, ← orderOf_pPart, pow_orderOf_eq_one]
+  have hfree : (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (pFreePart p x) = 0 := by
+    have hx := ne_zero_of_dvd_ne_zero (NeZero.ne _) (Monoid.order_dvd_exponent x)
+    apply tmul_eq_zero_of_nsmul_eq_zero (not_dvd_orderOf_pFreePart hp.out hx)
+    rw [← ofMul_pow, pow_orderOf_eq_one, ofMul_one]
+  have heq : (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul x =
+      (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (pPart p x) := by
+    conv_lhs => rw [← pFreePart_mul_pPart p x, ofMul_mul, tmul_add, hfree, zero_add]
+  have h := congrArg (padicIntTensorEquivPrimaryComponent p (Additive G)) heq
+  simp only [padicIntTensorEquivPrimaryComponent_tmul, one_smul] at h
+  exact congrArg Subtype.val (h.trans (primaryComponentProj_coe ⟨_, hmem⟩))
+
+/-- The tensor of a group element with one vanishes exactly for prime-to-p order. -/
+theorem one_tmul_ofMul_eq_zero_iff (x : G) :
+    (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul x = 0 ↔ ¬p ∣ orderOf x := by
+  rw [← (padicIntTensorEquivPrimaryComponent p (Additive G)).map_eq_zero_iff,
+    padicIntTensorEquivPrimaryComponent_tmul, one_smul, Subtype.ext_iff]
+  simp [hp.out, ne_zero_of_dvd_ne_zero (NeZero.ne _) (Monoid.order_dvd_exponent x)]
+
+end TauCeti.AddCommGroup
+
+namespace AddMonoidHom
+
+variable (p) in
+/-- Restriction of an additive homomorphism to the p-primary components, as a linear map
+over the p-adic integers. -/
+def primaryComponent (f : A →+ B) :
+    AddCommGroup.primaryComponent A p →ₗ[ℤ_[p]] AddCommGroup.primaryComponent B p :=
+  let g := (f.domRestrict (AddCommGroup.primaryComponent A p)).codRestrict
+    (AddCommGroup.primaryComponent B p) fun x ↦ f.map_primaryComponent_le p ⟨x, x.property, rfl⟩
+  { g with
+    map_smul' := fun a x ↦ by
+      obtain ⟨n, hn⟩ := AddCommGroup.primaryComponent.isAddPGroup A p x
+      exact PadicInt.map_smul_of_pow_smul_eq_zero g a (n := n)
+        (by simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hn) }
+
+@[simp]
+theorem coe_primaryComponent_apply (f : A →+ B) (x : AddCommGroup.primaryComponent A p) :
+    (f.primaryComponent p x : B) = f x :=
+  (rfl)
+
+@[simp]
+theorem primaryComponent_id :
+    (AddMonoidHom.id A).primaryComponent p = LinearMap.id := by
+  ext x
+  simp
+
+@[simp]
+theorem primaryComponent_comp (g : B →+ C) (f : A →+ B) :
+    (g.comp f).primaryComponent p = (g.primaryComponent p).comp (f.primaryComponent p) := by
+  ext x
+  simp
+
+end AddMonoidHom
+
+namespace TauCeti.AddCommGroup
+
+/-- The linear comparison is natural for additive homomorphisms, including ideal extension
+and norm on finite class groups. -/
+theorem _root_.AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange (f : A →+ B)
+    (t : ℤ_[p] ⊗[ℤ] A) :
+    padicIntTensorEquivPrimaryComponent p B (f.toIntLinearMap.baseChange ℤ_[p] t) =
+      f.primaryComponent p (padicIntTensorEquivPrimaryComponent p A t) := by
+  obtain ⟨x, rfl⟩ := (padicIntTensorEquivPrimaryComponent p A).symm.surjective t
+  rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.eq_symm_apply]
+  simp
+
+/-- Restriction commutes with primary projection, even if the homomorphism changes
+the order of the element. -/
+@[simp]
+theorem _root_.AddMonoidHom.primaryComponent_apply_proj (f : A →+ B) (x : A) :
+    f.primaryComponent p (primaryComponentProj p A x) = primaryComponentProj p B (f x) := by
+  simpa using (f.padicIntTensorEquivPrimaryComponent_baseChange ((1 : ℤ_[p]) ⊗ₜ[ℤ] x)).symm
+
+end TauCeti.AddCommGroup
+
+end

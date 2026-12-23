@@ -6,9 +6,15 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Topology.Instances.NNReal.Lemmas
+public import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib.Topology.EMetricSpace.Weak
 
 /-!
 # Topology and continuous homomorphisms in `ℝ≥0`
+
+The real half-line `[0, ∞)` is isometric to `ℝ≥0`
+(`NNReal.isometryEquivFromIciZero`).
+Multiplication by `t` on `ℝ≥0` multiplies distances by `t` (`NNReal.edist_mul_left`).
 
 For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are continuous on `ℝ≥0`
 (`NNReal.continuous_inv_add`, `NNReal.continuous_mul_inv_add`).
@@ -35,11 +41,36 @@ open scoped NNReal Topology
 
 namespace NNReal
 
+/-- The isometry from the nonnegative real half-line to `ℝ≥0`. -/
+def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
+  toFun s := ⟨s.val, s.property⟩
+  invFun t := ⟨(t : ℝ), t.coe_nonneg⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Nonneg.ext rfl
+  isometry_toFun := Isometry.of_dist_eq fun s t ↦
+    (isometry_coe.dist_eq _ _).symm.trans (isometry_subtypeVal.dist_eq s t)
+
+/-- The forward isometry keeps the underlying real number. -/
+@[simp] theorem coe_isometryEquivFromIciZero (s : Set.Ici (0 : ℝ)) :
+    (isometryEquivFromIciZero s : ℝ) = (s : ℝ) :=
+  (rfl)
+
+/-- The inverse isometry keeps the underlying real number. -/
+@[simp] theorem coe_isometryEquivFromIciZero_symm (t : ℝ≥0) :
+    (isometryEquivFromIciZero.symm t : ℝ) = (t : ℝ) :=
+  (rfl)
+
+/-- Multiplication by `t` on `ℝ≥0` multiplies distances by `t`. -/
+protected theorem edist_mul_left (t a b : ℝ≥0) :
+    edist (t * a) (t * b) = t * edist a b := by
+  rw [← ENNReal.edist_coe, ENNReal.coe_mul, ENNReal.coe_mul,
+    ENNReal.edist_mul_left _ _ ENNReal.coe_ne_top, ENNReal.edist_coe]
+
 /-- For a positive `c : ℝ≥0`, the shifted reciprocal `t ↦ (c + t)⁻¹` is continuous on `ℝ≥0`. -/
 @[fun_prop]
 theorem continuous_inv_add {c : ℝ≥0} (hc : 0 < c) :
     Continuous (fun t : ℝ≥0 ↦ (c + t)⁻¹) :=
-  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.property).ne'
+  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.val_nonneg).ne'
 
 /-- For a positive `c : ℝ≥0`, the bounded rational map `t ↦ t * (c + t)⁻¹` is continuous on
 `ℝ≥0`. -/

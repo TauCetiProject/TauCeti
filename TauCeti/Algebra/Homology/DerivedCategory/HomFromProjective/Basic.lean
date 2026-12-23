@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Generator.Preadditive
 public import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.Single.Projective
 public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # Morphisms from a projective object placed in one degree
@@ -140,9 +141,7 @@ lemma isZero_of_isSeparator_of_forall_shift_projective_hom_eq_zero (E : DerivedC
         (subsingleton_of_forall_eq 0 hz)
     apply (IsZero.iff_id_eq_zero _).2
     exact (Preadditive.isSeparator_iff P).1 hP (𝟙 _) (fun _ ↦ Subsingleton.elim _ _)
-  have hi : IsIso (0 : E ⟶ 0) := (isIso_iff C _).2 fun n ↦
-    (hH n).isIso ((homologyFunctor C n).map_isZero (isZero_zero _)) _
-  exact (isZero_zero _).of_iso (asIso (0 : E ⟶ 0))
+  exact (isZero_iff_forall_isZero_homologyFunctor_obj E).2 hH
 
 end DerivedCategory
 

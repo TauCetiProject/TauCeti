@@ -134,4 +134,33 @@ theorem explicitMap2_explicitRes2_of_conj (x : H2 G M) :
 
 end PositiveDegrees
 
+/-- Restriction to conjugate subgroups has the same kernel in degree one: if
+`V = U.map (MulAut.conj g)`, then `explicitRes1 G M U x = 0 ↔ explicitRes1 G M V x = 0`. -/
+theorem explicitRes1_eq_zero_iff_of_eq_map_conj {G : Type uG} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {M : Type uM} [AddCommGroup M] [TopologicalSpace M]
+    [IsTopologicalAddGroup M] [DistribMulAction G M] [ContinuousSMul G M]
+    {U V : Subgroup G} {g : G} (hUV : V = U.map (MulAut.conj g)) (x : H1 G M) :
+    explicitRes1 G M U x = 0 ↔ explicitRes1 G M V x = 0 := by
+  have hdir (A B : Subgroup G) (σ : G) (hAB : B = A.map (MulAut.conj σ))
+      (hx : explicitRes1 G M A x = 0) : explicitRes1 G M B x = 0 := by
+    have hmem (b : B) : σ⁻¹ * (b : G) * σ ∈ A := by
+      have hb : (b : G) ∈ A.map (MulAut.conj σ) := hAB ▸ b.property
+      obtain ⟨a, ha, hab⟩ := hb
+      have ha' : σ⁻¹ * (b : G) * σ = a := by
+        simp [← hab, MulAut.conj_apply, mul_assoc]
+      rwa [ha']
+    let κ : B →ₜ* A :=
+      { toFun b := ⟨σ⁻¹ * (b : G) * σ, hmem b⟩
+        map_one' := Subtype.ext (by simp)
+        map_mul' a b := Subtype.ext (by simp [mul_assoc])
+        continuous_toFun :=
+          ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _ }
+    have hconj := explicitMap1_explicitRes1_of_conj G M A B σ κ (fun _ ↦ rfl)
+      (DistribSMul.toAddMonoidHom M σ) (fun _ ↦ rfl) x
+    rw [← hconj, hx, map_zero]
+  refine ⟨hdir U V g hUV, hdir V U g⁻¹ ?_⟩
+  rw [hUV, Subgroup.map_map]
+  ext y
+  simp [MulAut.conj_apply, mul_assoc]
+
 end TauCeti.ContCohomology

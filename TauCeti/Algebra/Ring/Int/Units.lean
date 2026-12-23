@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.ULift
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Int.Order.Units
+import Mathlib.Algebra.Module.Basic
 
 /-!
 # Equality and squares of signs
@@ -21,7 +22,8 @@ This is the form in which an equality of two products of Hilbert symbols is chec
 both sides into one common product of symbols. For the same reason, the image of a sign in any
 ring squares to `1`. Read on the copy `ULift ℤˣ` of `ℤˣ` in any universe, the image of a sign in
 the units of a ring is a character `ULift ℤˣ →* kˣ`, used where a group acting on spaces of an
-arbitrary universe must lie in that universe.
+arbitrary universe must lie in that universe. The last lemmas compare sums of signs with order
+counts; they are the summand bounds behind the weight counts of matchings in `DiscreteSeries`.
 
 ## Main definitions
 
@@ -30,11 +32,18 @@ arbitrary universe must lie in that universe.
 
 ## Main results
 
+* `Int.not_isUnit_iff_one_lt_natAbs` detects nonunit Smith entries by their absolute values.
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
+* `Int.units_ne_iff_mul_eq_neg_one`: `u ≠ v ↔ u * v = -1` for signs `u v : ℤˣ`.
+* `Int.units_eq_one_iff_eq_one_iff_eq`: `(u = 1 ↔ v = 1) ↔ u = v` for signs `u v : ℤˣ`.
+* `Int.units_eq_one_neg_or_neg_one`: two distinct signs in `ℤˣ` are `(1, -1)` or `(-1, 1)`.
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
+* `Int.abs_units_mul`: multiplication by a sign preserves the absolute value.
 * `Int.units_smul_eq_cast_mul`: a sign acts on a ring by multiplication by its image.
+* `Int.units_smul_eq_zero_iff`: a sign kills an element of an additive group only when the
+  element is zero.
 * `Int.unitsMap_castRingHom_eq_one_iff`: the image of a sign `u` in a ring `R` is `1` exactly when
   `u = 1` or `2 = 0` in `R`.
 * `Int.range_unitsMap_castRingHom`: the images of the signs in the units of a ring `R` form the
@@ -43,7 +52,16 @@ arbitrary universe must lie in that universe.
   four points take every pair of signs.
 * `Int.lt_units_mul_iff`: `(d : ℤ) < w * y` holds iff `(d : ℤ) < |y|` and `w`
   matches the sign of `y`.
+* `Int.units_coe_mul_eq_ite`: the product of two signs, read in `ℤ`, is `1` when they agree and
+  `-1` otherwise.
+* `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
+  between products of signs and the sign of a difference `b - a` of integers.
+* `Int.units_mul_le_units_mul_sign_add_ite`, `Int.one_le_units_mul_sign_add_ite`: inequalities
+  between products of signs, the sign of a difference `b - a` and the indicator of
+  `-k < s b ≤ s a`.
 * `TauCeti.uliftIntUnitsSign_apply`: the sign character sends `g` to the image of `g.down` in `k`.
+* `TauCeti.neg_one_smul_eq_self_iff`: an element of an additive group is fixed by the sign `-1`
+  exactly when it is killed by `2`.
 * `MonoidHom.map_prod_comp_eq_top_of_apply_ne`,
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne`: if `σ, φ σ ∈ H` with `φ (φ σ) = σ` and
   `s σ ≠ s (φ σ)`, then `(s, s ∘ φ)` maps `H` onto `ℤˣ × ℤˣ`, so every `g ∈ G` has `h ∈ H` such
@@ -55,15 +73,48 @@ arbitrary universe must lie in that universe.
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne` are adapted from
   `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean` of
   `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `Int.units_coe_mul_eq_ite` (there stated for signs given as Booleans),
+  `Int.units_mul_sign_add_eq_of_pos` and `Int.units_mul_sign_add_eq_zero_of_abs_lt` are adapted
+  from the closed Tau Ceti pull request
+  [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science, the last
+  two from the summand lemmas of `IsMatching.fockRelWeight_eq`.
+* `Int.units_mul_le_units_mul_sign_add_ite` and `Int.one_le_units_mul_sign_add_ite` are adapted
+  from the summand comparisons in `New.IsMatch.sign_mul_relWeight_nonneg` in
+  `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean` of `grh-lean` (at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
+
+/-- A nonzero integer is a nonunit exactly when its absolute value exceeds one. -/
+theorem Int.not_isUnit_iff_one_lt_natAbs {a : ℤ} (ha : a ≠ 0) :
+    ¬ IsUnit a ↔ 1 < a.natAbs := by
+  rw [Int.isUnit_iff_natAbs_eq]
+  have := Int.natAbs_pos.mpr ha
+  omega
+
 
 namespace Int
 
 /-- Two signs are equal exactly when their product is `1`. -/
 theorem units_eq_iff_mul_eq_one (u v : ℤˣ) : u = v ↔ u * v = 1 := by
   rw [mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
+
+/-- Two signs are distinct exactly when their product is `-1`. -/
+theorem units_ne_iff_mul_eq_neg_one (u v : ℤˣ) : u ≠ v ↔ u * v = -1 := by
+  rw [ne_eq, units_eq_iff_mul_eq_one, ← ne_eq, Int.units_ne_iff_eq_neg]
+
+/-- Two signs are equal exactly when they agree on whether they are `1`. -/
+@[simp]
+theorem units_eq_one_iff_eq_one_iff_eq {u v : ℤˣ} : (u = 1 ↔ v = 1) ↔ u = v := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> rcases Int.units_eq_one_or v with rfl | rfl <;>
+    decide
+
+/-- Two distinct signs in `ℤˣ` are either `(1, -1)` or `(-1, 1)`. -/
+theorem units_eq_one_neg_or_neg_one {u v : ℤˣ} (h : u ≠ v) :
+    (u = 1 ∧ v = -1) ∨ (u = -1 ∧ v = 1) := by
+  have hv : v = -u := Int.units_ne_iff_eq_neg.mp h.symm
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [hv]
 
 /-- Two pairs of signs with the same product agree in the same cases: if `u * v = u' * v'` then
 `u = v` exactly when `u' = v'`. -/
@@ -90,10 +141,22 @@ theorem cast_units_mul_mul_cast {R : Type*} [Ring R] (u : ℤˣ) (x y : R) :
 theorem cast_units_ne_zero {R : Type*} [Ring R] [Nontrivial R] (u : ℤˣ) : ((u : ℤ) : R) ≠ 0 :=
   fun h ↦ by simpa [h] using cast_units_sq (R := R) u
 
+/-- Multiplication by a sign `u : ℤˣ` preserves the absolute value. -/
+theorem abs_units_mul (u : ℤˣ) (y : ℤ) : |(u : ℤ) * y| = |y| := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+
 /-- A sign `u : ℤˣ` acts on a ring by multiplication by its image: `u • c = u * c`. -/
 theorem units_smul_eq_cast_mul {R : Type*} [Ring R] (u : ℤˣ) (c : R) :
     u • c = ((u : ℤ) : R) * c := by
   rw [Units.smul_def, zsmul_eq_mul]
+
+/-- `smul_eq_zero_iff_eq` for a sign `s : ℤˣ` acting on an additive group, so that the action is
+found through `AddCommGroup` alone. On a module with several scalar actions, such as the
+cohomology of a DG module, the direct search for the `DistribMulAction ℤˣ` instance that
+`smul_eq_zero_iff_eq` needs can exceed the instance budget. -/
+theorem units_smul_eq_zero_iff {G : Type*} [AddCommGroup G] (s : ℤˣ) (y : G) :
+    s • y = 0 ↔ y = 0 :=
+  smul_eq_zero_iff_eq s
 
 /-- The image of a sign `u : ℤˣ` in the units of a ring `R` is `1` exactly when `u = 1` or
 `2 = 0` in `R`. -/
@@ -131,6 +194,70 @@ theorem lt_units_mul_iff {d : ℕ} {w : ℤˣ} {y : ℤ} :
       (d : ℤ) < |y| ∧ (0 < y → w = 1) ∧ (y < 0 → w = -1) := by
   rcases Int.units_eq_one_or w with rfl | rfl <;> simp [lt_abs, Units.ext_iff] <;> omega
 
+/-- The product of two signs `e e' : ℤˣ`, read in `ℤ`, is `1` when they agree and `-1`
+otherwise. -/
+theorem units_coe_mul_eq_ite (e e' : ℤˣ) : (e : ℤ) * e' = if e = e' then 1 else -1 := by
+  rcases units_eq_one_or e with rfl | rfl <;> rcases units_eq_one_or e' with rfl | rfl <;>
+    decide
+
+/-- Let `e₁ e₂ e₃ e₄` be signs and `a b` integers such that `e₁ e₃ a` and `e₂ e₄ b` are positive.
+Then `e₃ e₄ sign (b - a) + e₁ e₄ = e₁ e₂ sign (b - a) + e₃ e₂`. These are the summands of
+`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq` at matched pairs `(r, c)`, `(j, d)` with
+signs `e₁`, `e₃`, resp. `e₂`, `e₄`, and common shifted entries `a`, resp. `b`. -/
+theorem units_mul_sign_add_eq_of_pos (e₁ e₂ e₃ e₄ : ℤˣ) {a b : ℤ}
+    (ha : 0 < (e₁ * e₃ : ℤˣ) * a)
+    (hb : 0 < (e₂ * e₄ : ℤˣ) * b) :
+    (e₃ : ℤ) * e₄ * (b - a).sign + e₁ * e₄ = e₁ * e₂ * (b - a).sign + e₃ * e₂ := by
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or e₁ <;> obtain rfl | rfl := units_eq_one_or e₂ <;>
+    obtain rfl | rfl := units_eq_one_or e₃ <;> obtain rfl | rfl := units_eq_one_or e₄ <;>
+    simp at ha hb ⊢ <;> omega
+
+/-- Let `e₁ e₂ e₃` be signs and `a b` integers with `|b| < e₁ e₃ a`. Then
+`e₁ e₂ sign (b - a) + e₃ e₂ = 0`. This is the summand of
+`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq` at a central index of sign `e₂` and shifted
+entry `b`. -/
+theorem units_mul_sign_add_eq_zero_of_abs_lt (e₁ e₂ e₃ : ℤˣ) {a b : ℤ}
+    (hb : |b| < (e₁ * e₃ : ℤˣ) * a) : (e₁ : ℤ) * e₂ * (b - a).sign + e₃ * e₂ = 0 := by
+  rw [abs_lt] at hb
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or e₁ <;> obtain rfl | rfl := units_eq_one_or e₂ <;>
+    obtain rfl | rfl := units_eq_one_or e₃ <;> simp at hb ⊢ <;> omega
+
+/-- Let `s e₁ e₂ e₃` be signs and `k a b` integers with `-k < s a` and `|k| < e₂ e₃ b`. Then
+`s e₁ e₃ ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. These are the summands of
+`TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg` at a matched pair `(j, d)`
+with signs `e₂`, `e₃` and common shifted entry `b`, for the row `r` of sign `e₁` and shifted
+entry `a`, where `k = n - n'`. -/
+theorem units_mul_le_units_mul_sign_add_ite (s e₁ e₂ e₃ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
+    (hb : |k| < (e₂ * e₃ : ℤˣ) * b) :
+    s * ((e₁ : ℤ) * e₃) ≤
+      s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if -k < s * b ∧ s * b ≤ s * a then 2 else 0 := by
+  rw [abs_lt] at hb
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
+    obtain rfl | rfl := units_eq_one_or e₂ <;> obtain rfl | rfl := units_eq_one_or e₃ <;>
+    simp at ha hb ⊢ <;> split_ifs <;> omega
+
+/-- Let `s e₁ e₂` be signs and `k a b` integers with `-k < s a`, `|b| < k` and
+`2 k ≤ |b - a|` if `e₁ ≠ e₂`. Then
+`1 ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. This is the summand of
+`TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg` at a central row of sign `e₂`
+and shifted entry `b`, for the row `r` of sign `e₁` and shifted entry `a`, where `k = n - n'`. -/
+theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
+    (hb : |b| < k) (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|) :
+    1 ≤ s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if -k < s * b ∧ s * b ≤ s * a then 2 else 0 := by
+  rw [abs_lt] at hb
+  rw [le_abs'] at hgap
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
+    obtain rfl | rfl := units_eq_one_or e₂ <;>
+    simp [Units.ext_iff] at ha hgap ⊢ <;> split_ifs <;> omega
+
 end Int
 
 namespace TauCeti
@@ -150,6 +277,12 @@ def uliftIntUnitsSign : ULift.{w} ℤˣ →* kˣ :=
 theorem uliftIntUnitsSign_apply (g : ULift.{w} ℤˣ) :
     (uliftIntUnitsSign k g : k) = ((g.down : ℤ) : k) :=
   (rfl)
+
+/-- An element of an additive group is fixed by the sign `-1 : ℤˣ` exactly when it is killed by
+`2`. -/
+theorem neg_one_smul_eq_self_iff {G : Type*} [AddCommGroup G] (y : G) :
+    (-1 : ℤˣ) • y = y ↔ 2 • y = 0 := by
+  rw [Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_nsmul]
 
 end TauCeti
 

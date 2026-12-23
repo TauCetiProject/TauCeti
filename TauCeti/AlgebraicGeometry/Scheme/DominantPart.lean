@@ -165,7 +165,7 @@ lemma isIso_dominantPartι (f : X ⟶ S) [IsReduced X]
     constructor
     apply Set.range_eq_univ.mp
     rw [range_dominantPartι]
-    exact ((dense_iff_closure_eq.mpr (genericPoints.closure (α := X))).mono
+    exact ((dense_iff_closure_eq.mpr (genericPoints.closure (X := X))).mono
       (fun x hx ↦ (isMaximallyDominating_iff _).mp hf x hx)).closure_eq
   exact isIso_of_isClosedImmersion_of_surjective _
 

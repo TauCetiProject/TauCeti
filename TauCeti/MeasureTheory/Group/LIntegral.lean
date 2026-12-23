@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
-# Averaged translations of lower Lebesgue integrals
+# Translations in lower Lebesgue integrals over groups
 
 For a left and right invariant s-finite measure `μ` on a measurable group `G`, the change of
 variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translation parameters
@@ -18,11 +18,34 @@ variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translat
 variable `x` (`MeasureTheory.lintegral_mul_lintegral_translate`). The proof combines Tonelli's
 theorem with left and right invariance of `μ`.
 
+When the right translates of a set `K` by a countable family cover `G`, the integral
+over `G` is at most the integral over `K` of the sum over the translates
+(`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
+`MeasureTheory.lintegral_le_setLIntegral_tsum_add`).
+
+For a right-invariant measure, a kernel `k` of finite integral and a finite function `g`, the
+integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` is at most `(∫ k) * ∫_Ω g`
+(`MeasureTheory.lintegral_prod_kernel_div_mul_le`, additive form
+`MeasureTheory.lintegral_prod_kernel_sub_mul_le` for `k (y - x)`). Neither `k` nor `g` is assumed
+measurable.
+
+Conversely, if the left translates `y i * B` of a measurable set are disjoint and `f x` is at most
+`c` times `f` at every point of `x * B`, then `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`
+(`MeasureTheory.tsum_mul_measure_le_lintegral`).
+
+This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
+`MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
+inversion- or negation-invariant measure preserves `lintegral` of almost everywhere measurable
+integrands without requiring `MeasurableInv` or `MeasurableNeg`.
+
 ## References
 
 The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
 (the Fubini and translation step of `New.lintegral_iwasawa`).
+`MeasureTheory.tsum_mul_measure_le_lintegral` is ported from `New.tsum_mul_measure_le_lintegral` in
+`src/Lib/Adelic/TraceFormula/KernelBound.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -54,5 +77,91 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
       lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+
+/-- For a kernel `k` of finite integral, a finite function `g` and a right-invariant measure `μ`
+with restriction `ν` to `Ω`, the integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` against the
+product measure `ν ⊗ ν` is at most `(∫ k dμ) * ∫_Ω g dμ`. Neither function need be measurable. -/
+@[to_additive lintegral_prod_kernel_sub_mul_le /-- For a kernel `k` of finite integral, a finite
+function `g` and a right-invariant measure `μ` with restriction `ν` to `Ω`, the integral of
+`(x, y) ↦ k (y - x) * g x` over `Ω × Ω` against the product measure `ν ⊗ ν` is at most
+`(∫ k dμ) * ∫_Ω g dμ`. Neither function need be measurable. -/]
+theorem lintegral_prod_kernel_div_mul_le {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {μ : Measure G} [μ.IsMulRightInvariant] (Ω : Set G) {k : G → ℝ≥0∞}
+    (hk0 : ∫⁻ h, k h ∂μ ≠ ∞) {g : G → ℝ≥0∞} (hg : ∀ x, g x ≠ ∞) :
+    ∫⁻ z, k (z.2 / z.1) * g z.1 ∂(μ.restrict Ω).prod (μ.restrict Ω) ≤
+      (∫⁻ h, k h ∂μ) * ∫⁻ x in Ω, g x ∂μ :=
+  calc _ ≤ ∫⁻ x in Ω, ∫⁻ y in Ω, k (y / x) * g x ∂μ ∂μ := lintegral_prod_le _
+    _ ≤ ∫⁻ x in Ω, (∫⁻ h, k h ∂μ) * g x ∂μ := lintegral_mono fun x ↦ by
+        rw [lintegral_mul_const' _ _ (hg x)]
+        gcongr ?_ * _
+        exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans_eq
+          (lintegral_div_right_eq_self k x)
+    _ = _ := lintegral_const_mul' _ _ hk0
+
+/-- **Integrals over a group covered by translates of a set.** If the right translates `K γᵢ` of
+a set `K` by a countable family `γ` cover `G`, then for a right invariant measure `μ`
+and a measurable `g`, `∫ g dμ ≤ ∫_K ∑ᵢ g(x γᵢ) dμ(x)`. -/
+@[to_additive /-- **Integrals over a group covered by translates of a set.** If the translates
+`K + γᵢ` of a set `K` by a countable family `γ` cover `G`, then for a right invariant
+measure `μ` and a measurable `g`, `∫ g dμ ≤ ∫_K ∑ᵢ g(x + γᵢ) dμ(x)`. -/]
+theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] [Countable ι] (μ : Measure G) [μ.IsMulRightInvariant] {K : Set G}
+    {γ : ι → G} (hγ : ∀ x, ∃ i, x / γ i ∈ K) {g : G → ℝ≥0∞}
+    (hg : Measurable g) : ∫⁻ x, g x ∂μ ≤ ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ := by
+  have hcover : ⋃ i, (· / γ i) ⁻¹' K = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 (hγ x)
+  calc ∫⁻ x, g x ∂μ
+    _ ≤ ∑' i, ∫⁻ x in (· / γ i) ⁻¹' K, g x ∂μ := by
+      rw [← setLIntegral_univ, ← hcover]
+      exact lintegral_iUnion_le _ _
+    _ = ∑' i, ∫⁻ x in K, g (x * γ i) ∂μ := by
+      -- `x ↦ x γᵢ` preserves `μ` and maps `K` onto `{x | x / γᵢ ∈ K}`
+      refine tsum_congr fun i ↦ ?_
+      rw [← (measurePreserving_mul_right μ (γ i)).setLIntegral_comp_preimage_emb
+        (measurableEmbedding_mulRight (γ i))]
+      simp only [Set.preimage_preimage, mul_div_cancel_right, Set.preimage_id']
+    _ = ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ :=
+      (lintegral_tsum fun i ↦ (hg.comp (measurable_mul_const (γ i))).aemeasurable).symm
+
+/-- **Sums over disjoint translates against an integral.** Let `μ` be a left invariant measure on
+`G`, `B` a measurable set whose translates `y i * B` are pairwise disjoint, and `f` a function with
+`f x ≤ c * f (x * z)` for every `x` and every `z ∈ B`, where `c < ∞`. Then
+`(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`. The function `f` need not be measurable. -/
+theorem tsum_mul_measure_le_lintegral {G I : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] {y : I → G} {B : Set G}
+    (hB : MeasurableSet B) (h_disjoint : ∀ i j : I, ∀ z ∈ B, ∀ z' ∈ B, y i * z = y j * z' → i = j)
+    {f : G → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ ∞) (h_le : ∀ x, ∀ z ∈ B, f x ≤ c * f (x * z)) :
+    (∑' i, f (y i)) * μ B ≤ c * ∫⁻ x, f x ∂μ := by
+  -- `S i = y i * B`; the sets `S i` cover each point at most once
+  let S (i : I) : Set G := (fun x ↦ (y i)⁻¹ * x) ⁻¹' B
+  have hS (i : I) : MeasurableSet (S i) := measurable_const_mul _ hB
+  have h_overlap (x : G) : {i | x ∈ S i}.encard ≤ 1 :=
+    Set.encard_le_one_iff.2 fun i j hi hj ↦ h_disjoint i j _ hi _ hj (by simp)
+  have h_term (i : I) : f (y i) * μ B ≤ ∫⁻ x in S i, c * f x ∂μ := by
+    rw [← measure_preimage_mul μ (y i)⁻¹ B, ← setLIntegral_const]
+    exact setLIntegral_mono' (hS i) fun x hx ↦ by simpa using h_le (y i) _ hx
+  calc (∑' i, f (y i)) * μ B ≤ ∑' i, ∫⁻ x in S i, c * f x ∂μ :=
+        ENNReal.tsum_mul_right.ge.trans (tsum_le_tsum h_term)
+    _ = ∫⁻ x, c * f x ∂Measure.sum (fun i ↦ μ.restrict (S i)) :=
+      (lintegral_sum_measure _ _).symm
+    _ ≤ ∫⁻ x, c * f x ∂μ := by
+      refine lintegral_mono' ((Measure.sum_restrict_le hS (M := 1) (by simpa using h_overlap)).trans
+        ?_) le_rfl
+      rw [one_nsmul]
+      exact Measure.restrict_le_self
+    _ = c * ∫⁻ x, f x ∂μ := lintegral_const_mul' _ _ hc
+
+/-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableInv G`. -/
+@[to_additive /-- For a negation-invariant measure `μ` on a `MeasurableSingletonClass`,
+`∫⁻ x, f (-x) ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
+`MeasurableNeg G`. -/]
+theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] {μ : Measure G} [μ.IsInvInvariant] {f : G → ℝ≥0∞}
+    (hf : AEMeasurable f μ) : ∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ := by
+  have h := lintegral_map' (μ := μ) (by rwa [Measure.map_inv_eq_self μ]) μ.aemeasurable_inv
+  rw [Measure.map_inv_eq_self μ] at h
+  exact h.symm
 
 end MeasureTheory

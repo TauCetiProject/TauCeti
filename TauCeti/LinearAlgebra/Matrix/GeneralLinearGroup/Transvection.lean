@@ -135,25 +135,6 @@ universe u v
 
 variable {n : Type*} [DecidableEq n] {A : Type u} {i j k l : n}
 
-section Products
-
-variable [Fintype n]
-
-variable [CommRing A]
-
-/-- Conjugating a transvection by a diagonal matrix rescales its parameter by the two
-corresponding diagonal entries. The hypothesis says that the two diagonals are inverse to one
-another. -/
-theorem diagonal_mul_transvection_mul_diagonal {v w : n → A} (hvw : ∀ a, v a * w a = 1) (c : A) :
-    diagonal v * transvection i j c * diagonal w = transvection i j (v i * c * w j) := by
-  have hd : diagonal v * diagonal w = (1 : Matrix n n A) := by
-    rw [Matrix.diagonal_mul_diagonal]
-    exact Matrix.diagonal_eq_one.2 (by ext a; exact hvw a)
-  simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hd,
-    diagonal_mul_single_mul_diagonal]
-
-end Products
-
 /-! ## Transvections as invertible matrices -/
 
 section Ring
@@ -193,6 +174,16 @@ theorem transvectionUnit_mulVec (hij : i ≠ j) (c : A) (v : n → A) :
   rw [coe_transvectionUnit_eq_one_add_single, add_mulVec, one_mulVec, single_mulVec]
   ext k
   rcases eq_or_ne k i with rfl | hk <;> simp [*]
+
+/-- A transvection acts on row vectors by the elementary column operation adding the `i`-th
+coordinate times `c` to the `j`-th one. -/
+theorem vecMul_transvectionUnit (hij : i ≠ j) (c : A) (v : n → A) :
+    v ᵥ* (transvectionUnit hij c : Matrix n n A) = Function.update v j (v j + v i * c) := by
+  rw [coe_transvectionUnit_eq_one_add_single, vecMul_add, vecMul_one]
+  ext k
+  rcases eq_or_ne k j with rfl | hk
+  · simp [vecMul, dotProduct, single_apply]
+  · simp [vecMul, dotProduct, hk, hk.symm]
 
 /-- The transvection of parameter zero is the identity. -/
 @[simp]

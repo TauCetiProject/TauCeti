@@ -59,6 +59,8 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
   pointwise stabilizer of `R × R`, over every commutative ring.
 * `TauCeti.Octonion.graphAut_mul_specialLinearAut_mul_graphAut`: conjugation by `graphAut`
   induces the pinned graph automorphism of `SL₃`.
+* `TauCeti.Octonion.graphAut_mul_specialLinearAut`: moving `graphAut` past the long-root `SL₃`
+  applies the pinned graph automorphism.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut_le_stabilizer`: over every commutative ring,
   the image of `SL₃(R) ⋊ C₂` preserves `R × R`.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut_eq_stabilizer`: over a ring without zero
@@ -342,6 +344,13 @@ theorem graphAut_mul_specialLinearAut_mul_graphAut (A : SpecialLinearGroup (Fin 
   · simp
   · simp [SpecialLinearGroup.coe_typeAGraphAutomorphism, hQt, ← mulVec_mulVec, mulVec_neg]
   · simp [hadj, ← mulVec_mulVec, transpose_mul, hQt, mulVec_neg]
+
+/-- Moving the pinned involution past the long-root `SL₃` applies the pinned graph automorphism:
+`graphAut * specialLinearAut A = specialLinearAut (θ A) * graphAut`. -/
+theorem graphAut_mul_specialLinearAut (A : SpecialLinearGroup (Fin 3) R) :
+    graphAut * specialLinearAut A =
+      specialLinearAut (SpecialLinearGroup.typeAGraphAutomorphism 2 R A) * graphAut := by
+  rw [← graphAut_mul_specialLinearAut_mul_graphAut, mul_assoc, graphAut_mul_self, mul_one]
 
 /-! ### The setwise stabilizer -/
 

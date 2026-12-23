@@ -105,6 +105,10 @@ the closure of `H`.
   `IntermediateField.finrank_fixedField_of_isOpen` and
   `IntermediateField.finrank_fixedField_stabilizer_of_isOpen`: an open subgroup is the fixing
   subgroup of its fixed field, whose degree is the index, or the orbit size for a stabilizer
+* `IntermediateField.finrank_fixedField_ker_of_isOpen` and
+  `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
+  kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
+  a group with exactly `p` elements killed by `p`
 * `IntermediateField.card_fixingSubgroup_le`
 * `IntermediateField.fixingSubgroup_adjoin_simple`, with
   `IntermediateField.mem_fixedField_stabilizer`,
@@ -136,6 +140,16 @@ the closure of `H`.
   of intermediate fields is constant along orbits and along equivariant injections
 * `TauCeti.zpowers_eq_top_of_range_eq_fixedPoints`: an automorphism with fixed field `K` generates
   `M ≃ₐ[K] M`
+* `IntermediateField.restrictScalars_fixedField`: the fixed field of a subgroup of `Gal(M/L)`,
+  viewed over a smaller base `K`, is the fixed field of its image under restriction of scalars
+
+## Provenance
+
+`IntermediateField.finrank_fixedField_ker_of_isOpen` and
+`IntermediateField.finrank_fixedField_ker_eq_prime` generalise the private `finrank_stepField` in
+`grh/src/Lib/ClassField/Grunwald.lean` of https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), through
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 -/
 
 public section
@@ -265,6 +279,29 @@ theorem finrank_fixedField_stabilizer_of_isOpen [IsGalois K M] {X : Type*}
     Module.finrank K (fixedField (MulAction.stabilizer (M ≃ₐ[K] M) x)) =
       Nat.card (MulAction.orbit (M ≃ₐ[K] M) x) := by
   rw [finrank_fixedField_of_isOpen hx, MulAction.index_stabilizer, Nat.card_coe_set_eq]
+
+/-- **The degree of the field cut out by a character with open kernel** is the order of its image,
+for a Galois extension `M / K` of any degree. -/
+theorem finrank_fixedField_ker_of_isOpen [IsGalois K M] {C : Type*} [Group C]
+    {ψ : (M ≃ₐ[K] M) →* C} (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) :
+    Module.finrank K (fixedField ψ.ker) = Nat.card ψ.range := by
+  rw [finrank_fixedField_of_isOpen hψ, Subgroup.index_ker]
+
+/-- **The field cut out by a character of prime exponent has prime degree.** Let `p` be a prime
+and `ψ ≠ 1` a character with open kernel of the automorphisms of a Galois extension `M / K`, with
+`ψ^p = 1` and values in a commutative group `C` with exactly `p` elements killed by `p`, such as
+`ℂˣ`. Then the field fixed by the kernel of `ψ` has degree `p` over `K`. -/
+theorem finrank_fixedField_ker_eq_prime [IsGalois K M] {C : Type*} [CommGroup C] {p : ℕ}
+    (hp : p.Prime) (hC : Nat.card (powMonoidHom p : C →* C).ker = p) {ψ : (M ≃ₐ[K] M) →* C}
+    (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) (hψp : ∀ g, ψ g ^ p = 1) (hψ1 : ψ ≠ 1) :
+    Module.finrank K (fixedField ψ.ker) = p := by
+  rw [finrank_fixedField_ker_of_isOpen hψ]
+  -- The image is a subgroup of the `p` elements killed by `p`, and it is not trivial.
+  have hle : ψ.range ≤ (powMonoidHom p : C →* C).ker := by
+    rintro _ ⟨g, rfl⟩
+    exact hψp g
+  refine ((Nat.dvd_prime hp).mp (hC ▸ Subgroup.card_dvd_of_le hle)).resolve_left fun h ↦ hψ1 ?_
+  rwa [Subgroup.card_eq_one, MonoidHom.range_eq_bot_iff] at h
 
 end IntermediateField
 
@@ -636,6 +673,18 @@ end Subgroup
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
+
+/-- **The fixed field commutes with restriction of scalars.** For a tower of fields `M / L / K`
+and a subgroup `H` of `Gal(M/L)`, the fixed field of `H` over `L`, viewed over `K`, is the fixed
+field of the image of `H` under `AlgEquiv.restrictScalarsHom K`. -/
+theorem restrictScalars_fixedField {L : Type*} [Field L] [Algebra K L] [Algebra L M]
+    [IsScalarTower K L M] (H : Subgroup (M ≃ₐ[L] M)) :
+    (fixedField H).restrictScalars K =
+      fixedField (H.map (AlgEquiv.restrictScalarsHom K : (M ≃ₐ[L] M) →* (M ≃ₐ[K] M))) := by
+  ext x
+  simp only [mem_restrictScalars, mem_fixedField_iff]
+  simp only [← SetLike.mem_coe, Subgroup.coe_map, Set.forall_mem_image,
+    AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
 
 /-- By Artin's theorem, `M` has degree `orderOf σ` over the field fixed by an automorphism `σ`.
 When `σ` has infinite order both sides are `0`. -/

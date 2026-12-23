@@ -191,3 +191,17 @@ theorem transcendental_of_forall_pow_algEquiv_ne_self (σ : A ≃ₐ[R] A) {x : 
   fun hx ↦ let ⟨n, hn0, hnx⟩ := hx.exists_pow_apply_eq_self_of_algEquiv σ; h n hn0 hnx
 
 end AlgEquiv
+
+/-- An element transcendental over the source ring cannot come from an algebraic
+intermediate ring. -/
+theorem RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp
+    {K L M : Type*} [CommRing K] [CommRing L] [CommRing M]
+    (φ : K →+* L) (ψ : L →+* M)
+    (halg : letI := φ.toAlgebra; Algebra.IsAlgebraic K L) {t : M}
+    (htr : letI := (ψ.comp φ).toAlgebra
+      Transcendental K t) :
+    t ∉ Set.range ψ := by
+  rintro ⟨u, rfl⟩
+  let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
+  have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  exact htr ((halg.isAlgebraic u).algebraMap (A := M))

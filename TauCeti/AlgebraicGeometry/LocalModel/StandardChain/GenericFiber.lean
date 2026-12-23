@@ -293,11 +293,9 @@ theorem isIso_pullback_map_standardChainProjection (ha : StrictMono a)
   let : IsScalarTower R K A := IsScalarTower.of_algebraMap_eq' rfl
   let eS : (Over.map b).obj ((algSpec (CommRingCat.of K)).obj B.unop) ≅
       Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) :=
-    Over.isoMk (Iso.refl _) (by
-      simp only [Iso.refl_hom, Over.map_obj_left,
-        Over.mk_hom, Over.map_obj_hom, algSpec_obj_hom]
-      rw [IsScalarTower.algebraMap_eq R K A, CommRingCat.ofHom_comp, Spec.map_comp]
-      exact Category.id_comp _)
+    (algSpecCompOverMapIso R K).app B.unop ≪≫
+      algSpecObjIsoOverMk (R := CommRingCat.of R)
+        (CommAlgCat.restrictScalarsObj (algebraMap R K) B.unop.unop)
   have hb : IsUnit (algebraMap R A π) := by
     rw [IsScalarTower.algebraMap_apply R K A]
     exact hπ.map (algebraMap K A)

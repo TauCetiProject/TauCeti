@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.MeasureTheory.Function.Campanato
@@ -221,7 +221,7 @@ private theorem exists_setIntegral_ball_norm_gradient_sub_sq_le_of_sub {α : ℝ
       (fun y => G y - continuousLinearMapOfBilin (matrixBilinearForm (a y)).flip p) (ball x r) :=
     (hGK.sub (holderOnWith_continuousLinearMapOfBilin_flip_matrixBilinearForm haK p)).mono hxR
   have hMr : (Ka : ℝ) * r ^ (α : ℝ) ≤ M := (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow hr.le hrR α.property) Ka.property).trans hM
+    (Real.rpow_le_rpow hr.le hrR α.val_nonneg) Ka.val_nonneg).trans hM
   -- The energy of `v` on `B(x, r)` is the square mean distance of `∇u` from `p`.
   have hvW : ∫ y in ball x r, ‖W1p.gradient v y‖ ^ 2 ≤ W := by
     refine le_of_eq_of_le (integral_congr_ae ?_) hW
@@ -381,7 +381,7 @@ private theorem exists_boundary_decay {α : ℝ≥0} {γ : ℝ} (hγ : 0 < γ) (
     (hf.mono_exponent hq).mono_measure (Measure.restrict_mono (inter_subset_inter_left _ hsub)
       le_rfl)
   have hMR : (Ka : ℝ) * (R / 2) ^ (α : ℝ) ≤ M :=
-    (mul_le_mul_of_nonneg_left (hpow α.property) Ka.property).trans hM
+    (mul_le_mul_of_nonneg_left (hpow α.val_nonneg) Ka.val_nonneg).trans hM
   have hzs : z ∈ ball z₀ R := hsub (mem_ball_self hR2)
   constructor
   · refine (h₁ h hzs hν hH hz (haK.mono hsub) (hGK.mono hsub) hvan hu hf2

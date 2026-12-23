@@ -154,12 +154,21 @@ def renewalCount (t : ℝ≥0) (ω : Ω) : ℝ≥0∞ :=
 lemma renewalCount_def (t : ℝ≥0) (ω : Ω) :
     renewalCount T t ω = ∑' n : ℕ, if arrival T (n + 1) ω ≤ t then 1 else 0 := (rfl)
 
+/-- The count is jointly measurable in the time and the sample point. -/
+@[fun_prop]
+lemma measurable_uncurry_renewalCount [MeasurableSpace Ω] {T : ℕ → Ω → ℝ≥0}
+    (hT : ∀ n, Measurable (T n)) : Measurable (Function.uncurry (renewalCount T)) := by
+  have h : Function.uncurry (renewalCount T) =
+      fun p : ℝ≥0 × Ω ↦ ∑' n : ℕ, if arrival T (n + 1) p.2 ≤ p.1 then (1 : ℝ≥0∞) else 0 :=
+    funext fun p ↦ renewalCount_def T p.1 p.2
+  rw [h]
+  refine Measurable.tsum fun n ↦ Measurable.ite ?_ measurable_const measurable_const
+  exact measurableSet_le ((measurable_arrival hT _).comp measurable_snd) measurable_fst
+
 @[fun_prop]
 lemma measurable_renewalCount [MeasurableSpace Ω] {T : ℕ → Ω → ℝ≥0}
-    (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) : Measurable (renewalCount T t) := by
-  simp only [funext (renewalCount_def T t)]
-  refine Measurable.tsum fun n ↦ Measurable.ite ?_ measurable_const measurable_const
-  exact measurableSet_le (measurable_arrival hT _) measurable_const
+    (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) : Measurable (renewalCount T t) :=
+  (measurable_uncurry_renewalCount hT).comp measurable_prodMk_left
 
 variable {T}
 
@@ -276,6 +285,29 @@ lemma tendsto_arrival_atTop_of_frequently_le {ω : Ω} {a : ℝ≥0} (ha : 0 < a
   have hsmall := (NNReal.tendsto_atTop_zero_of_summable hs).eventually (gt_mem_nhds ha)
   obtain ⟨n, hlt, hle⟩ := (hsmall.and_frequently h).exists
   exact hle.not_gt hlt
+
+/-- A path is nonexplosive exactly when the path of its shifted increments `T 1, T 2, …` is. -/
+lemma tendsto_arrival_succ_atTop_iff {ω : Ω} :
+    Tendsto (fun n ↦ arrival (fun k ↦ T (k + 1)) n ω) atTop atTop ↔
+      Tendsto (fun n ↦ arrival T n ω) atTop atTop := by
+  rw [← tendsto_add_atTop_iff_nat (f := fun n ↦ arrival T n ω) 1]
+  simp only [Nat.add_comm _ 1, arrival_add T 1, arrival_succ, arrival_zero, zero_add]
+  refine ⟨tendsto_atTop_mono fun _ ↦ le_add_self, fun h ↦ tendsto_atTop_atTop.2 fun b ↦ ?_⟩
+  exact (tendsto_atTop_atTop.1 h (T 0 ω + b)).imp fun i hi n hn ↦ le_of_add_le_add_left (hi n hn)
+
+/-- If the arrival times tend to infinity, infinitely many increments are positive. The converse
+fails: the increments `2⁻ⁿ` are all positive while their arrival times stay below `2`. -/
+lemma frequently_pos_of_tendsto_arrival_atTop {ω : Ω}
+    (h : Tendsto (fun n ↦ arrival T n ω) atTop atTop) : ∃ᶠ n in atTop, 0 < T n ω := by
+  refine frequently_atTop.2 fun N ↦ ?_
+  by_contra! hN
+  obtain ⟨n, hlt, hNn⟩ :=
+    ((h.eventually_gt_atTop (arrival T N ω)).and (eventually_ge_atTop N)).exists
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hNn
+  have hk : arrival (fun i ↦ T (N + i)) k ω = 0 := by
+    rw [arrival_def]
+    exact Finset.sum_eq_zero fun i _ ↦ nonpos_iff_eq_zero.1 (hN _ (Nat.le_add_right N i))
+  simp [arrival_add, hk] at hlt
 
 /-! ### Nonexplosion for i.i.d. increments -/
 

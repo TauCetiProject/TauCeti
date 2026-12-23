@@ -187,7 +187,7 @@ omit [Algebra ℚ B] in
 private theorem isNilpotent_of_mem_congruenceSubgroup (hI : IsNilpotent I)
     {g : WithConv (H →ₐ[k] B)} (hg : g ∈ congruenceSubgroup k H I) :
     IsNilpotent (toConv g.ofConv.toLinearMap - 1) :=
-  isNilpotent_of_forall_mem hI (mem_congruenceSubgroup_iff_toLinearMap_sub_one.1 hg)
+  IsNilpotent.isNilpotent_toLinearMap_sub_one hI (mem_congruenceSubgroup_iff.mp hg)
 
 /-- The exponential of a congruence tangent vector of nilpotent level `I` is congruent to `1`
 modulo `I`: modulo `I` the tangent vector vanishes, so its exponential is `1`. -/

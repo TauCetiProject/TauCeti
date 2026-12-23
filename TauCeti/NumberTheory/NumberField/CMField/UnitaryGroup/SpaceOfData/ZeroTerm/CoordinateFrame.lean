@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Levi
+import TauCeti.LinearAlgebra.Matrix.CoordinateSubspace
+
+/-!
+# The zero term along a coordinate frame
+
+Let `V = (J, x)` be a framed hermitian space of signs `s` on `n`, `p` a decidable predicate on `n`,
+and `D` an isotropic splitting of `V` over `V₀ = (J₀, x₀)` whose isotropic frame `k` is the
+inclusion of the coordinate vectors `{i // p i}`. An element `g ∈ G(s)` is read in rational
+coordinates `x g x⁻¹` (`TauCeti.FramedHermitianSpace.rationalCoords`), at the infinite and at the
+finite places. If these coordinates preserve the span of `k` and agree with `ι (x₀ g₀ x₀⁻¹)` on
+the core modulo that span, then `g` maps the adelic frame `x⁻¹ k` to `x⁻¹ k a`, with `a` the block
+of `x g x⁻¹` on `{i // p i}`, and acts on the core modulo `k` by `g₀`
+(`TauCeti.IsotropicSplitting.smul_kVec_of_k_eq_submatrix_one`,
+`TauCeti.IsotropicSplitting.exists_smul_coreVec_eq_of_k_eq_submatrix_one`). The parabolic law of the
+zero term then gives `ev_D(ω(g) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`, with `χ_𝔸 = υ |·|^{−1/2}`
+the adelic character of the Weil data. For integer weights `wt` and the coordinates of positive
+weight: if `x g x⁻¹` agrees in the columns of positive weight with a matrix `C` that is the
+identity at the entries `(i, l)` with `wt i ≤ min 0 (wt l)`, then `det a = det C`.
+
+## Main results
+
+* `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_k_eq_submatrix_one`: the transformation
+  law `ev_D(ω(g) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`.
+* `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_posWeight_of_eq_one_of_wt_le_min`: for the
+  coordinates of positive weight, the same law with `det a` replaced by `det C`, for `C` as above.
+
+## References
+
+Ported from `New.Seesaw.zeroTerm_omega_of_inclMatrix` in `src/Lib/Weil/Periods/ConstantTerm.lean`
+of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean). The source takes the coordinates of positive
+weight, asks `det C` to be a norm-one idele `u` and writes the scalar as `υ(u)⁻¹`; here `det C` is
+any idele `u` and the scalar is `χ_𝔸(u)⁻¹`, which is `υ(u)⁻¹` when `u` has norm one
+(`TauCeti.WeilData.adelicChar_of_mem_normOneIdeles`). As in `TauCeti.IsotropicSplitting.zeroTerm`,
+`θ` is any form invariant under the rational vectors of `V` and `θ₀` any theta functional of `V₀`.
+-/
+
+public section
+noncomputable section
+
+open Matrix NumberField MeasureTheory
+open scoped NumberField.AdeleRing
+
+namespace TauCeti
+
+open ReproducingModel WeilData GlobalNumberFields
+
+namespace IsotropicSplitting
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ}
+  {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀} {p : n → Prop}
+  [DecidablePred p] (D : IsotropicSplitting V.gram V₀.gram {i // p i})
+
+variable {Φ : CMType E} (W : WeilData Φ)
+  (μ : Measure ((({i // p i} → InfiniteAdeleRing E) × ({i // p i} → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E {i // p i}).rationalVectors.range))
+  [μ.IsAddRightInvariant]
+  {θ : W.spaceOfData s →L[ℂ] ℂ} {θ₀ : W.spaceOfData s₀ →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant V.rationalVectors θ)
+  {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
+  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7)
+  (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The zero term along a coordinate frame**: let the frame `k` of `D` be the coordinate vectors
+`{i // p i}`, and let the rational coordinates `x g x⁻¹` of `g` preserve their span and agree with
+`ι (x₀ g₀ x₀⁻¹)` on the core modulo that span, at the infinite and at the finite places. If the
+invertible matrices `a` are the blocks of `x g x⁻¹` on `{i // p i}`, then
+`ev_D(ω(g) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`, where `χ_𝔸 = υ |·|^{−1/2}` is the adelic
+character of the Weil data. Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a
+theta functional of `V₀` for a finite right-invariant measure on the core quotient, `μ` is a
+right-invariant measure on `𝔸^{p} / E^{p}`, for the coordinates `{i // p i}`, and `E` contains
+primitive fourth and seventh roots of unity. -/
+theorem zeroTerm_dataWeilRep_of_k_eq_submatrix_one
+    (hD : D.k = (1 : Matrix n n E).submatrix id Subtype.val)
+    {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
+    (h_tri : ∀ i l, ¬p i → p l →
+      (V.rationalCoords g).1 i l = 0 ∧ (V.rationalCoords g).2 i l = 0)
+    (h_core : ∀ i j, ¬p i →
+      ((V.rationalCoords g).1 * D.ι.map (algebraMap E (InfiniteAdeleRing E)) -
+          D.ι.map (algebraMap E (InfiniteAdeleRing E)) * (V₀.rationalCoords g₀).1 :
+          Matrix n n₀ (InfiniteAdeleRing E)) i j = 0 ∧
+        ((V.rationalCoords g).2 * D.ι.map (algebraMap E 𝔸ᶠ[E]) -
+          D.ι.map (algebraMap E 𝔸ᶠ[E]) * (V₀.rationalCoords g₀).2 : Matrix n n₀ 𝔸ᶠ[E]) i j = 0)
+    {a : GL {i // p i} (InfiniteAdeleRing E) × GL {i // p i} 𝔸ᶠ[E]}
+    (ha : (a.1 : Matrix {i // p i} {i // p i} (InfiniteAdeleRing E)) =
+        (V.rationalCoords g).1.submatrix Subtype.val Subtype.val ∧
+      (a.2 : Matrix {i // p i} {i // p i} 𝔸ᶠ[E]) =
+        (V.rationalCoords g).2.submatrix Subtype.val Subtype.val)
+    (f : W.spaceOfData s) :
+    D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ g f) =
+      (W.adelicChar (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1) *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) : ℂ)⁻¹ •
+        W.dataWeilRep s₀ h₄ h₇ g₀ (D.zeroTerm W μ θ θ₀ f) :=
+  D.zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇ hθ₀
+    (fun v ↦ by rw [ha.1, ha.2]; exact D.smul_kVec_of_k_eq_submatrix_one hD h_tri v)
+    (D.exists_smul_coreVec_eq_of_k_eq_submatrix_one hD h_core) f
+
+omit [DecidablePred p] [μ.IsAddRightInvariant] in
+include hθ h₄ h₇ hθ₀ in
+/-- **The zero term along the coordinates of positive weight**: let the frame `k` of `D` be the
+coordinate vectors of positive weight `wt`. Let the rational coordinates
+`x g x⁻¹` of `g` agree in the columns of positive weight with a matrix `C` that is the identity at
+the entries `(i, l)` with `wt i ≤ min 0 (wt l)`, with `det C = u`, and let them agree with
+`ι (x₀ g₀ x₀⁻¹)` on the core modulo the span of `k`, at the infinite and at the finite places. Then
+`ev_D(ω(g) f) = χ_𝔸(u)⁻¹ · ω₀(g₀) ev_D(f)`, where `χ_𝔸 = υ |·|^{−1/2}` is the adelic character of
+the Weil data; for a norm-one idele `u` this is `υ(u)⁻¹`
+(`TauCeti.WeilData.adelicChar_of_mem_normOneIdeles`). Here `θ` is invariant under the rational
+vectors of `V`, `θ₀` is a theta functional of `V₀` for a finite right-invariant measure on the core
+quotient, `μ` is a right-invariant measure on the quotient of the adelic by the rational vectors
+of positive weight, and `E` contains primitive fourth and seventh roots of unity. -/
+theorem zeroTerm_dataWeilRep_of_posWeight_of_eq_one_of_wt_le_min {wt : n → ℤ}
+    (D : IsotropicSplitting V.gram V₀.gram {i // 0 < wt i})
+    (μ : Measure ((({i // 0 < wt i} → InfiniteAdeleRing E) × ({i // 0 < wt i} → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E {i // 0 < wt i}).rationalVectors.range))
+    [μ.IsAddRightInvariant] (hD : D.k = (1 : Matrix n n E).submatrix id Subtype.val)
+    {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
+    {C : Matrix n n (InfiniteAdeleRing E) × Matrix n n 𝔸ᶠ[E]}
+    (hC : ∀ i l, 0 < wt l → (V.rationalCoords g).1 i l = C.1 i l ∧
+      (V.rationalCoords g).2 i l = C.2 i l)
+    (h_uni : ∀ i l, wt i ≤ 0 → wt i ≤ wt l →
+      C.1 i l = (1 : Matrix n n _) i l ∧ C.2 i l = (1 : Matrix n n _) i l)
+    {u : (InfiniteAdeleRing E)ˣ × (𝔸ᶠ[E])ˣ} (hu : C.1.det = u.1 ∧ C.2.det = u.2)
+    (h_core : ∀ i j, wt i ≤ 0 →
+      ((V.rationalCoords g).1 * D.ι.map (algebraMap E (InfiniteAdeleRing E)) -
+          D.ι.map (algebraMap E (InfiniteAdeleRing E)) * (V₀.rationalCoords g₀).1 :
+          Matrix n n₀ (InfiniteAdeleRing E)) i j = 0 ∧
+        ((V.rationalCoords g).2 * D.ι.map (algebraMap E 𝔸ᶠ[E]) -
+          D.ι.map (algebraMap E 𝔸ᶠ[E]) * (V₀.rationalCoords g₀).2 : Matrix n n₀ 𝔸ᶠ[E]) i j = 0)
+    (f : W.spaceOfData s) :
+    D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ g f) =
+      (W.adelicChar (IdeleGroup.ofInfiniteIdele (𝓞 E) E u.1 *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E u.2) : ℂ)⁻¹ •
+        W.dataWeilRep s₀ h₄ h₇ g₀ (D.zeroTerm W μ θ θ₀ f) := by
+  -- The blocks of `x g x⁻¹` in positive weights have determinants `u`, so they are invertible.
+  have h_det₁ := det_submatrix_posWeight_of_eq_one_of_wt_le_min (fun i l hl ↦ (hC i l hl).1)
+    fun i l hi hil ↦ (h_uni i l hi hil).1
+  have h_det₂ := det_submatrix_posWeight_of_eq_one_of_wt_le_min (fun i l hl ↦ (hC i l hl).2)
+    fun i l hi hil ↦ (h_uni i l hi hil).2
+  let a : GL {i // 0 < wt i} (InfiniteAdeleRing E) × GL {i // 0 < wt i} 𝔸ᶠ[E] :=
+    (GeneralLinearGroup.mk'' _ (by rw [h_det₁, hu.1]; exact u.1.isUnit),
+      GeneralLinearGroup.mk'' _ (by rw [h_det₂, hu.2]; exact u.2.isUnit))
+  have h_a : GeneralLinearGroup.det a.1 = u.1 ∧ GeneralLinearGroup.det a.2 = u.2 :=
+    ⟨Units.ext (h_det₁.trans hu.1), Units.ext (h_det₂.trans hu.2)⟩
+  rw [← h_a.1, ← h_a.2]
+  -- The matrices of `a` are by construction the blocks of `x g x⁻¹`, hence the `rfl`s.
+  refine D.zeroTerm_dataWeilRep_of_k_eq_submatrix_one W μ hθ h₄ h₇ hθ₀ hD (fun i l hi hl ↦ ⟨?_, ?_⟩)
+    (fun i j hi ↦ h_core i j (not_lt.1 hi)) ⟨rfl, rfl⟩ f
+  · exact apply_eq_zero_of_posWeight_of_eq_one_of_wt_le_min (fun i l hl ↦ (hC i l hl).1)
+      (fun i l hi hil ↦ (h_uni i l hi hil).1) (not_lt.1 hi) hl
+  · exact apply_eq_zero_of_posWeight_of_eq_one_of_wt_le_min (fun i l hl ↦ (hC i l hl).2)
+      (fun i l hi hil ↦ (h_uni i l hi hil).2) (not_lt.1 hi) hl
+
+end IsotropicSplitting
+
+end TauCeti

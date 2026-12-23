@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Gluing
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
+import TauCeti.Algebra.MonoidAlgebra.Basis
 
 /-!
 # The stabilization operators on the fibres of Hurwitz spaces
@@ -122,12 +123,12 @@ private noncomputable def unmarkedGlueSum :
 /-- The linear extension of `unmarkedGlueSum`. -/
 private noncomputable def unmarkedGlueSumLinearMap :
     MonoidAlgebra k (UnmarkedFiber c full n) →ₗ[k] MonoidAlgebra k (UnmarkedFiber c full (m + n)) :=
-  Finsupp.linearCombination k (unmarkedGlueSum k) ∘ₗ (coeffLinearEquiv k).toLinearMap
+  (MonoidAlgebra.basis _ k).constr ℕ (unmarkedGlueSum k)
 
 private theorem unmarkedGlueSumLinearMap_single_mk (s : HurwitzFiber c full n) (r : k) :
     unmarkedGlueSumLinearMap (m := m) k (single (Quotient.mk'' s) r) =
       ∑ g : c.carrier, single (Quotient.mk'' (HurwitzFiber.glue m g s)) r := by
-  simp [unmarkedGlueSumLinearMap, unmarkedGlueSum, Finset.smul_sum]
+  simp [unmarkedGlueSumLinearMap, basis_constr_single, unmarkedGlueSum, Finset.smul_sum]
 
 variable (c full m n)
 

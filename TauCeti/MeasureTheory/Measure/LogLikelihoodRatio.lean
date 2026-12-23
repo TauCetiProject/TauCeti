@@ -21,6 +21,9 @@ densities against a common reference measure `R` have log-likelihood ratio `log 
   measure it defines.
 * `TauCeti.llr_withDensity_ofReal_ae_eq`: `llr P Q =ᵐ[P] log p - log q`.
 * `TauCeti.llr_ae_eq_neg_log_rnDeriv`: `llr μ ν =ᵐ[μ] -log (dν/dμ)` when `μ ≪ ν`.
+* `TauCeti.llr_inv_smul_ae_eq`: for finite measures `μ ≪ ν`, the log-likelihood ratio of `μ`
+  against the normalized measure `(ν univ)⁻¹ • ν` is `log ν(univ) - llr ν μ`, `μ`-almost
+  everywhere.
 
 ## References
 
@@ -88,5 +91,21 @@ theorem llr_ae_eq_neg_log_rnDeriv {μ ν : Measure α} [SigmaFinite μ] [SigmaFi
   filter_upwards [neg_llr hμν] with x hx
   simp only [llr_def ν μ, Pi.neg_apply] at hx
   rw [← hx, neg_neg]
+
+/-- For finite measures `μ ≪ ν`, the log-likelihood ratio of `μ` against the scaled measure
+`(ν univ)⁻¹ • ν` is `log ν(univ) - llr ν μ`, `μ`-almost everywhere. When `μ ≠ 0`, the mass
+`ν univ` is positive and `(ν univ)⁻¹ • ν` is the probability measure proportional to `ν`. -/
+theorem llr_inv_smul_ae_eq {μ ν : Measure α} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hμν : μ ≪ ν) :
+    llr μ ((ν Set.univ)⁻¹ • ν) =ᵐ[μ] fun x ↦ Real.log (ν.real Set.univ) - llr ν μ x := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp [Filter.EventuallyEq]
+  have hν : ν Set.univ ≠ 0 := (hμν.pos_mono (measure_univ_pos.2 (NeZero.ne μ))).ne'
+  filter_upwards [llr_smul_right hμν _ (ENNReal.inv_ne_zero.2 (measure_ne_top ν _))
+    (ENNReal.inv_ne_top.2 hν), neg_llr hμν] with x hx hneg
+  calc llr μ ((ν Set.univ)⁻¹ • ν) x = llr μ ν x - Real.log ((ν Set.univ)⁻¹).toReal := hx
+    _ = Real.log (ν.real Set.univ) - llr ν μ x := by
+      rw [← hneg, Pi.neg_apply, ENNReal.toReal_inv, Real.log_inv, measureReal_def]
+      ring
 
 end TauCeti

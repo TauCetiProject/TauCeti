@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Final
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Comma
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.WeaklyContractible
+import Mathlib.CategoryTheory.Adjunction.Comma
 
 /-!
 # Finality for maps of nerves
@@ -17,6 +19,12 @@ The undercategory comparison `CategoryTheory.nerve.cosliceIso` and Mathlib's
 of structured arrow categories. Weak contractibility implies connectedness. The edge
 description `CategoryTheory.nerve.homEquiv` turns simplicial connectedness of those nerves
 into the zigzag condition for `CategoryTheory.Functor.Final`.
+For a right adjoint the unit provides initial objects in these structured arrow categories,
+so their nerves are contractible.
+
+In particular the nerve of the diagonal functor `D ⥤ D × D` is final when `D` has an endofunctor
+`J` with natural transformations to the identity functor, componentwise split epimorphisms, and
+to a constant functor (`CategoryTheory.Functor.isFinal_nerveMap_diag_of_natTrans`).
 
 ## References
 
@@ -51,6 +59,15 @@ theorem isFinal_nerveMap_iff (F : C ⥤ D) :
     have := h x
     exact IsWeaklyContractible.of_iso (F.nerveCommaIso x)
 
+/-- The nerve of a right adjoint is final. Its structured arrow categories admit initial
+objects, given by components of the unit. -/
+theorem isFinal_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
+    SSet.IsFinal (nerveMap F) := by
+  rw [F.isFinal_nerveMap_iff]
+  intro d
+  exact IsWeaklyContractible.of_homotopy
+    (mkInitialOfLeftAdjoint F (.ofIsRightAdjoint F) d).nerveContraction
+
 /-- A functor whose nerve map is final is final in the ordinary sense. -/
 theorem final_of_isFinal_nerveMap (F : C ⥤ D)
     (h : SSet.IsFinal (nerveMap F)) : F.Final := by
@@ -69,5 +86,12 @@ theorem final_of_isFinal_nerveMap (F : C ⥤ D)
   | refl => exact Zigzag.refl _
   | symm _ _ _ ih => exact ih.symm
   | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- The nerve of the diagonal functor of `D` is final when `D` has an endofunctor `J` with natural
+transformations to the identity functor, componentwise split epimorphisms, and to a constant
+functor. -/
+theorem isFinal_nerveMap_diag_of_natTrans (J : D ⥤ D) (ι : J ⟶ 𝟭 D) [∀ Y, IsSplitEpi (ι.app Y)]
+    {d : D} (τ : J ⟶ (Functor.const D).obj d) : SSet.IsFinal (nerveMap (Functor.diag D)) :=
+  (Functor.isFinal_nerveMap_iff _).2 fun x ↦ J.isWeaklyContractible_nerve_structuredArrow_diag ι τ x
 
 end CategoryTheory.Functor

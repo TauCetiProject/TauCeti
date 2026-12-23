@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
-public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -285,22 +285,7 @@ theorem componentwiseSerreDerivative_logarithmicSeries_eq {U : Set ℂ} (hU : Is
   simp [smul_eq_mul]
   ring
 
-private theorem serreDerivative_finset_sum {ι : Type*} (s : Finset ι) (k : ℂ)
-    (F : ι → UpperHalfPlane → ℂ) (hF : ∀ i ∈ s, MDiff (F i)) :
-    Derivative.serreDerivative k (∑ i ∈ s, F i) =
-      ∑ i ∈ s, Derivative.serreDerivative k (F i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      ext z
-      simp [Derivative.serreDerivative, Derivative.normalizedDerivOfComplex]
-  | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha]
-      rw [Derivative.serreDerivative_add k (hF a (Finset.mem_insert_self a s))
-        (.sum fun i hi ↦ hF i (Finset.mem_insert_of_mem hi))]
-      rw [ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)]
-
-private theorem closedBall_one_subset_upperHalfPlane {z : UpperHalfPlane} (hz : 2 ≤ z.im) :
+private theorem closedBall_one_subset_upperHalfPlane {z : UpperHalfPlane} (hz : 1 < z.im) :
     Metric.closedBall (z : ℂ) 1 ⊆ upperHalfPlaneSet := by
   intro y hy
   have hynorm : ‖y - (z : ℂ)‖ ≤ 1 := by
@@ -311,18 +296,21 @@ private theorem closedBall_one_subset_upperHalfPlane {z : UpperHalfPlane} (hz : 
   linarith [habs.1]
 
 private theorem norm_comp_ofComplex_le_exp_on_sphere {f : UpperHalfPlane → ℂ}
-    {A B C : ℝ} (hC : 0 < C) (hB : 0 ≤ B)
-    (hA : ∀ z : UpperHalfPlane, A ≤ z.im → ‖f z‖ ≤ B * ‖Real.exp (C * z.im)‖)
-    {z : UpperHalfPlane} (hzA : A + 1 ≤ z.im) (hz2 : 2 ≤ z.im)
+    {r B C : ℝ}
+    (hA : ∀ z : UpperHalfPlane, r ≤ z.im → ‖f z‖ ≤ B * ‖Real.exp (C * z.im)‖)
+    {z : UpperHalfPlane} (hzA : r + 1 ≤ z.im) (hz2 : 1 < z.im)
     {y : ℂ} (hy : y ∈ Metric.sphere (z : ℂ) 1) :
-    ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * (z.im + 1)) := by
+    ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * z.im + |C|) := by
+  have hB : 0 ≤ B := by
+    have hprod : 0 ≤ B * Real.exp (C * z.im) := (norm_nonneg (f z)).trans
+      (by simpa [Real.norm_eq_abs, abs_exp] using hA z (by linarith))
+    exact nonneg_of_mul_nonneg_left hprod (Real.exp_pos _)
   have hyball := Metric.sphere_subset_closedBall hy
   have hynorm : ‖y - (z : ℂ)‖ ≤ 1 := by
     simpa [Complex.dist_eq] using (Metric.mem_closedBall.mp hyball)
   have habs := (abs_im_le_norm (y - (z : ℂ))).trans hynorm
   rw [Complex.sub_im, UpperHalfPlane.coe_im, abs_le] at habs
-  have hyim_lower : A ≤ y.im := by linarith [habs.1]
-  have hyim_upper : y.im ≤ z.im + 1 := by linarith [habs.2]
+  have hyim_lower : r ≤ y.im := by linarith [habs.1]
   have hypos : 0 < y.im :=
     (show y ∈ upperHalfPlaneSet from closedBall_one_subset_upperHalfPlane hz2 hyball)
   rw [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hypos]
@@ -331,12 +319,20 @@ private theorem norm_comp_ofComplex_le_exp_on_sphere {f : UpperHalfPlane → ℂ
   have hnorm : ‖f (UpperHalfPlane.ofComplex y)‖ ≤ B * Real.exp (C * y.im) := by
     simpa [Real.norm_eq_abs, abs_exp,
       UpperHalfPlane.ofComplex_apply_of_im_pos hypos] using hAy
+  have hdelta : |y.im - z.im| ≤ 1 := by
+    rw [abs_le]
+    constructor <;> linarith [habs.1, habs.2]
+  have hCd : C * (y.im - z.im) ≤ |C| := calc
+    _ ≤ |C * (y.im - z.im)| := le_abs_self _
+    _ = |C| * |y.im - z.im| := abs_mul _ _
+    _ ≤ |C| * 1 := mul_le_mul_of_nonneg_left hdelta (abs_nonneg _)
+    _ = |C| := mul_one _
+  have hrate : C * y.im ≤ C * z.im + |C| := by linarith
   simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hypos] using
-    hnorm.trans (mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hyim_upper hC.le)) hB)
+    hnorm.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrate) hB)
 
 private theorem normalizedDeriv_isBigO_exp {f : UpperHalfPlane → ℂ} (hf : MDiff f)
-    {C : ℝ} (hC : 0 < C)
+    {C : ℝ}
     (hgrowth : f =O[UpperHalfPlane.atImInfty] fun z ↦ Real.exp (C * z.im)) :
     Derivative.normalizedDerivOfComplex f =O[UpperHalfPlane.atImInfty]
       fun z ↦ Real.exp (C * z.im) := by
@@ -345,28 +341,29 @@ private theorem normalizedDeriv_isBigO_exp {f : UpperHalfPlane → ℂ} (hf : MD
   have hB : ∀ᶠ z in UpperHalfPlane.atImInfty,
       ‖f z‖ ≤ B * ‖Real.exp (C * z.im)‖ := hB₀.mono fun z hz ↦
     hz.trans (mul_le_mul_of_nonneg_right (le_max_left B₀ 0) (norm_nonneg _))
-  obtain ⟨A, hA⟩ := UpperHalfPlane.atImInfty_mem _ |>.mp hB
+  obtain ⟨r, hA⟩ := UpperHalfPlane.atImInfty_mem _ |>.mp hB
   rw [UpperHalfPlane.mdifferentiable_iff] at hf
-  refine Asymptotics.IsBigO.of_bound (‖(2 * π * Complex.I)⁻¹‖ * B * Real.exp C) ?_
+  refine Asymptotics.IsBigO.of_bound (‖(2 * π * Complex.I)⁻¹‖ * B * Real.exp |C|) ?_
   apply UpperHalfPlane.atImInfty_mem _ |>.mpr
-  refine ⟨max (A + 1) 2, fun z hz ↦ ?_⟩
-  have hzA : A + 1 ≤ z.im := (le_max_left _ _).trans hz
-  have hz2 : 2 ≤ z.im := (le_max_right _ _).trans hz
+  refine ⟨max (r + 1) 2, fun z hz ↦ ?_⟩
+  have hzA : r + 1 ≤ z.im := (le_max_left _ _).trans hz
+  have hz2 : 1 < z.im := lt_of_lt_of_le (by norm_num : (1 : ℝ) < 2)
+    ((le_max_right _ _).trans hz)
   have hsubset := closedBall_one_subset_upperHalfPlane hz2
   have hcircle (y : ℂ) (hy : y ∈ Metric.sphere (z : ℂ) 1) :
-      ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * (z.im + 1)) :=
-    norm_comp_ofComplex_le_exp_on_sphere hC (le_max_right B₀ 0) hA hzA hz2 hy
+      ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * z.im + |C|) :=
+    norm_comp_ofComplex_le_exp_on_sphere hA hzA hz2 hy
   have hderiv := Complex.norm_cderiv_le (z := (z : ℂ)) (f := f ∘ UpperHalfPlane.ofComplex)
-    (M := B * Real.exp (C * (z.im + 1))) zero_lt_one hcircle
+    (M := B * Real.exp (C * z.im + |C|)) zero_lt_one hcircle
   rw [Complex.cderiv_eq_deriv isOpen_upperHalfPlaneSet hf zero_lt_one hsubset] at hderiv
   simp only [Real.norm_eq_abs, abs_exp]
   change ‖(2 * π * Complex.I)⁻¹ * deriv (f ∘ UpperHalfPlane.ofComplex) (z : ℂ)‖ ≤ _
   rw [norm_mul]
   calc
-    _ ≤ ‖(2 * π * Complex.I)⁻¹‖ * (B * Real.exp (C * (z.im + 1))) :=
+    _ ≤ ‖(2 * π * Complex.I)⁻¹‖ * (B * Real.exp (C * z.im + |C|)) :=
       mul_le_mul_of_nonneg_left (by simpa using hderiv) (norm_nonneg _)
-    _ = ‖(2 * π * Complex.I)⁻¹‖ * B * Real.exp C * Real.exp (C * z.im) := by
-      rw [show C * (z.im + 1) = C + C * z.im by ring, Real.exp_add]
+    _ = ‖(2 * π * Complex.I)⁻¹‖ * B * Real.exp |C| * Real.exp (C * z.im) := by
+      rw [Real.exp_add]
       ring
 
 /-- Componentwise Serre differentiation commutes with a constant complex matrix.
@@ -381,9 +378,9 @@ theorem componentwiseSerreDerivative_mulVec (k : ℤ)
   funext z i
   change Derivative.serreDerivative k (fun y ↦ ∑ j, M i j * F y j) z =
     ∑ j, M i j * Derivative.serreDerivative k (fun y ↦ F y j) z
-  have hsum := serreDerivative_finset_sum Finset.univ (k : ℂ)
-    (fun j ↦ M i j • (fun y ↦ F y j))
-    (fun j _ ↦ (hF j).const_smul (M i j))
+  have hsum := TauCeti.serreDerivative_sum (s := Finset.univ)
+    (F := fun j ↦ M i j • (fun y ↦ F y j))
+    (fun j _ ↦ (hF j).const_smul (M i j)) (k : ℂ)
   rw [show (fun y ↦ ∑ j, M i j * F y j) =
       ∑ j, M i j • (fun y ↦ F y j) by ext y; simp [smul_eq_mul]]
   rw [hsum]
@@ -428,20 +425,9 @@ theorem componentwiseSerreDerivative_exists_isBigO_exp {κ : Type*} (k : ℤ)
       (fun z ↦ componentwiseSerreDerivative k (F c) z i) =O[UpperHalfPlane.atImInfty]
         fun z ↦ Real.exp (C * z.im) := by
   intro c i
-  obtain ⟨C₀, hC₀⟩ := hgrowth c i
-  let C := max C₀ 0 + 1
-  have hC : 0 < C := by dsimp [C]; linarith [le_max_right C₀ 0]
-  have hmono : (fun z : UpperHalfPlane ↦ Real.exp (C₀ * z.im))
-      =O[UpperHalfPlane.atImInfty] fun z ↦ Real.exp (C * z.im) := by
-    refine Asymptotics.IsBigO.of_bound 1 ?_
-    apply UpperHalfPlane.atImInfty_mem _ |>.mpr
-    refine ⟨0, fun z hz ↦ ?_⟩
-    simp only [one_mul, Real.norm_eq_abs, abs_exp]
-    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right
-      (le_trans (le_max_left C₀ 0) (le_add_of_nonneg_right zero_le_one)) hz)
-  have hg := hC₀.trans hmono
+  obtain ⟨C, hg⟩ := hgrowth c i
   refine ⟨C, ?_⟩
-  apply Asymptotics.IsBigO.sub (normalizedDeriv_isBigO_exp (hF c i) hC hg)
+  apply Asymptotics.IsBigO.sub (normalizedDeriv_isBigO_exp (hF c i) hg)
   have hcorr := Asymptotics.IsBigO.mul
     ((Filter.const_boundedAtFilter UpperHalfPlane.atImInfty ((k : ℂ) * 12⁻¹)).mul
       EisensteinSeries.isBoundedAtImInfty_E2) hg

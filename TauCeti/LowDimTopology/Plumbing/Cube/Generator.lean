@@ -51,6 +51,8 @@ lattice-homology differential can use directly.
 
 ## Main results
 
+* `TauCeti.PlumbingCube.exists_eq_mk_empty_or_eq_mk_singleton`: in the rank-one lattice every cube
+  is a lattice point or an edge.
 * `TauCeti.PlumbingCube.characteristicWeight_mk_singleton`: the weight of a
   one-dimensional cube is the larger of its endpoint weights.
 * `TauCeti.PlumbingCube.characteristicLowerFaceExponent_mk_singleton` and
@@ -129,6 +131,17 @@ theorem dimension_le_card [Fintype V] (C : PlumbingCube V) :
     C.dimension ≤ Fintype.card V := by
   classical
   exact Finset.card_le_univ C.directions
+
+omit [DecidableEq V] in
+/-- In the rank-one lattice every cube is a lattice point `n E` or an edge `[n E, (n + 1) E]`. -/
+theorem exists_eq_mk_empty_or_eq_mk_singleton [Unique V] (C : PlumbingCube V) :
+    ∃ n : ℤ, C = ⟨fun _ => n, ∅⟩ ∨ C = ⟨fun _ => n, {default}⟩ := by
+  refine ⟨C.base default, ?_⟩
+  have hbase : C.base = fun _ => C.base default := funext fun u => by rw [Unique.eq_default u]
+  rcases C.directions.eq_empty_or_nonempty with h | ⟨v, hv⟩
+  · exact .inl (PlumbingCube.ext hbase h)
+  · exact .inr (PlumbingCube.ext hbase (Finset.eq_singleton_iff_unique_mem.2
+      ⟨Unique.eq_default v ▸ hv, fun u _ => Unique.eq_default u⟩))
 
 @[simp]
 theorem eraseDirection_mk (x : V → ℤ) (S : Finset V) (v : V) :

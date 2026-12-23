@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.TaylorExp
 public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Hom.Ker
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.Ideal.IsPrimary
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -208,21 +209,10 @@ theorem isCoprime_ker_curveJet {η : A →ₐ[k] k} (h : ε ≠ η) (M N : ℕ) 
   · simpa using (isCoprime_one_left : IsCoprime (1 : Ideal A) _)
   rcases eq_or_ne N 0 with rfl | hN
   · simpa using (isCoprime_one_right : IsCoprime _ (1 : Ideal A))
-  have hker : RingHom.ker (ε : A →+* k) ≠ RingHom.ker (η : A →+* k) := by
-    intro heq
-    apply h
-    ext a
-    have ha : a - algebraMap k A (η a) ∈ RingHom.ker (η : A →+* k) := by simp
-    rw [← heq] at ha
-    simpa [sub_eq_zero] using ha
-  let : (RingHom.ker (ε : A →+* k)).IsMaximal := _root_.AlgHom.ker_isMaximal ε
-  let : (RingHom.ker (η : A →+* k)).IsMaximal := _root_.AlgHom.ker_isMaximal η
-  have hcop : IsCoprime (RingHom.ker (ε : A →+* k)) (RingHom.ker (η : A →+* k)) :=
-    Ideal.isCoprime_of_isMaximal hker
   apply Ideal.isCoprime_iff_sup_eq.2
   rw [← Ideal.radical_eq_top, Ideal.radical_sup,
-    D.radical_ker_curveJet ε hM, D.radical_ker_curveJet η hN]
-  rw [Ideal.isCoprime_iff_sup_eq.mp hcop, Ideal.radical_top]
+    D.radical_ker_curveJet ε hM, D.radical_ker_curveJet η hN,
+    (_root_.AlgHom.isCoprime_ker h).sup_eq, Ideal.radical_top]
 
 /-- Independent jet conditions at finitely many distinct points have total colength equal
 to the sum of their lengths, provided `D` admits a slice. -/

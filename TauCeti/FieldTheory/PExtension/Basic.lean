@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.NumberTheory.PNumber
 import Mathlib.Order.Zorn
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
 # `P`-extensions
@@ -186,15 +187,13 @@ theorem isPExtension_iSup [Algebra K M] {ι : Type*} {E : ι → IntermediateFie
     IsPExtension P K ↥(⨆ i, E i) := by
   refine isPExtension_intermediateField_iff.2 ⟨isAlgebraic_iSup fun i ↦ (h i).isAlgebraic,
     fun F hF _ ↦ ?_⟩
-  obtain ⟨t, rfl⟩ := essFiniteType_iff.1 (inferInstance : Algebra.EssFiniteType K F)
-  obtain ⟨s, hs⟩ := (adjoin_finset_isCompactElement t).exists_finset_of_le_iSup E hF
   cases isEmpty_or_nonempty ι with
   | inl _ =>
     rw [le_bot_iff.1 (hF.trans (iSup_le isEmptyElim)), IntermediateField.finrank_bot]
     exact isPNumber_one
   | inr _ =>
-    obtain ⟨j, hj⟩ := hE.finset_le s
-    exact isPExtension_intermediateField_iff.1 (h j) |>.2 _ ((hs.trans (iSup₂_le hj))) ‹_›
+    obtain ⟨j, hj⟩ := IntermediateField.exists_le_of_le_iSup_of_directed hE hF
+    exact isPExtension_intermediateField_iff.1 (h j) |>.2 _ hj ‹_›
 
 section Maximal
 

@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.LinearAlgebra.CyclicVector
 import TauCeti.RingTheory.Derivation.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.PolynomialFamily
 import TauCeti.RingTheory.Jacobson.Polynomial
 
@@ -269,7 +269,7 @@ theorem eval_katzPolynomial_eq_det (x : R) : (katzPolynomial D b).eval x =
   ext k i
   simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Basis.toMatrix_apply,
     map_sum, coe_evalRingHom, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, map_smul,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+    sum_apply, smul_apply, smul_eq_mul]
   exact sum_congr rfl fun j _ ↦ by ring
 
 /-- **Katz's determinant.** If `D` satisfies the Leibniz rule, `(n - 1)!` is a unit and `x′ = 1`,

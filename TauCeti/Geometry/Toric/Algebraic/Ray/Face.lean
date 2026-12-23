@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Generation
 
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Geometry.Convex.Cone.Basis
+
 /-!
 # The faces of a regular cone are indexed by subsets of its rays
 
@@ -51,6 +54,16 @@ rays are indexed by those vectors, which are primitive, and the basis extends th
   of an integral basis is regular.
 * `TauCeti.Toric.IsExtendingBasis.surjective_of_span_eq_top`: the primitive ray generators of a
   regular cone spanning the ambient space form an integral basis.
+* `TauCeti.Toric.IsRegularCone.exists_basis_eq_hull_of_span_eq_top` and
+  `TauCeti.Toric.IsRegularCone.exists_basis_eq_hull_pair_of_finrank_eq_two`: a regular cone
+  spanning the ambient space is the cone spanned by the images of an integral basis; in rank two,
+  of an integral basis pair.
+
+The cone of a lattice basis is the positive orthant in its scalar extension.
+* `IsIntegralLattice.hull_basis_eq_hull_range` identifies the two cones.
+* `IsIntegralLattice.mem_hull_basis_iff` tests nonnegativity in all basis coordinates.
+* `IsIntegralLattice.finrank_span_hull_basis` computes the dimension for a finite basis.
+* `IsIntegralLattice.isFaceOf_hull_basis_singleton` gives the coordinate rays as faces.
 
 ## References
 
@@ -305,5 +318,76 @@ theorem IsExtendingBasis.surjective_of_span_eq_top (hi : IsIntegralLattice i)
   have hle := Submodule.span_le.2 hσle
   rw [hspan] at hle
   exact hle Submodule.mem_top
+
+
+/-- A regular cone spanning the ambient space is the cone spanned by the images of an integral
+basis: its primitive ray generators form such a basis. -/
+theorem IsRegularCone.exists_basis_eq_hull_of_span_eq_top (hi : IsIntegralLattice i)
+    (hσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    ∃ b : Module.Basis (Fin (Module.finrank ℤ N)) ℤ N,
+      σ = PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) := by
+  obtain ⟨b, r, hb⟩ := hσ.exists_basis_finrank
+  have hr := hb.surjective_of_span_eq_top hi hσ.toIsToricCone hspan
+  have hgen : (fun ρ ↦ i (primitiveGenerator hi hσ.toIsToricCone ρ)) = (fun j ↦ i (b j)) ∘ r :=
+    funext fun ρ ↦ congrArg i ((hb.isPrimitiveGenerator_apply ρ).eq_primitiveGenerator hi
+      hσ.toIsToricCone).symm
+  refine ⟨b, ?_⟩
+  rw [← hσ.toIsToricCone.hull_primitiveGenerator hi, ← Set.range_comp', hgen, hr.range_comp]
+
+/-- In rank two, a two-dimensional regular cone is the cone spanned by the images of an integral
+basis pair. -/
+theorem IsRegularCone.exists_basis_eq_hull_pair_of_finrank_eq_two (hi : IsIntegralLattice i)
+    (hrank : Module.finrank ℤ N = 2) (hσ : IsRegularCone i σ)
+    (hdim : Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 2) :
+    ∃ b : Module.Basis (Fin 2) ℤ N, σ = PointedCone.hull ℝ {i (b 0), i (b 1)} := by
+  have _ := hi.finiteDimensional
+  obtain ⟨b, hb⟩ := hσ.exists_basis_eq_hull_of_span_eq_top hi
+    (Submodule.eq_top_of_finrank_eq (by rw [hdim, ← hi.finrank_eq, hrank]))
+  refine ⟨b.reindex (finCongr hrank), ?_⟩
+  rw [hb, ← Fin.range_fin_two (fun j ↦ i (b.reindex (finCongr hrank) j))]
+  congr 1
+  simp only [Module.Basis.reindex_apply]
+  exact ((finCongr hrank).symm.surjective.range_comp fun j ↦ i (b j)).symm
+
+variable {ι : Type*}
+
+/-- The cone of an integral basis equals the cone of its scalar extension. -/
+theorem IsIntegralLattice.hull_basis_eq_hull_range (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) :
+    PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) =
+      PointedCone.hull ℝ (Set.range (hi.isBaseChange.basis b)) := by
+  congr 2
+  funext j
+  simp only [IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap]
+
+/-- The cone of a finite lattice basis spans a space of dimension equal to the basis size. -/
+theorem IsIntegralLattice.finrank_span_hull_basis [Fintype ι] (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) :
+    Module.finrank ℝ (Submodule.span ℝ
+      (PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) : Set V)) = Fintype.card ι := by
+  rw [hi.hull_basis_eq_hull_range b]
+  let B := hi.isBaseChange.basis b
+  have ht : Submodule.span ℝ (PointedCone.hull ℝ (Set.range B) : Set V) = ⊤ := by
+    rw [eq_top_iff, ← B.span_eq]
+    exact Submodule.span_mono PointedCone.subset_hull
+  rw [ht, finrank_top]
+  exact Module.finrank_eq_card_basis B
+
+/-- A lattice point belongs to the basis cone exactly when every coordinate is nonnegative. -/
+theorem IsIntegralLattice.mem_hull_basis_iff (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) (w : N) :
+    i w ∈ PointedCone.hull ℝ (Set.range fun j ↦ i (b j)) ↔ ∀ j, 0 ≤ b.repr w j := by
+  have hr (j : ι) : (hi.isBaseChange.basis b).repr (i w) j = (b.repr w j : ℝ) := by
+    simpa using hi.isBaseChange.basis_repr_comp_apply b w j
+  rw [hi.hull_basis_eq_hull_range, Module.Basis.mem_pointedCone_hull_range_iff]
+  simp only [hr, Int.cast_nonneg_iff]
+
+/-- Each basis vector spans a face of the cone of the basis. -/
+theorem IsIntegralLattice.isFaceOf_hull_basis_singleton (hi : IsIntegralLattice i)
+    (b : Module.Basis ι ℤ N) (j : ι) :
+    (PointedCone.hull ℝ {i (b j)}).IsFaceOf
+      (PointedCone.hull ℝ (Set.range fun l ↦ i (b l))) := by
+  simpa only [Set.image_singleton] using
+    PointedCone.isFaceOf_hull_image (hi.linearIndependent_basis b) rfl {j}
 
 end TauCeti.Toric

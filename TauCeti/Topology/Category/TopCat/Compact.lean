@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+public import TauCeti.Topology.UnitInterval.PathConnected
 public import Mathlib.Topology.DiscreteSubset
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
 
@@ -28,7 +29,11 @@ and that the final topology is compactly generated as soon as the stages are.
   space into the colimit therefore factors continuously through one stage
   (`TauCeti.TopCat.exists_lift_of_compactSpace`). This supplies the compact-support hypothesis
   of `TauCeti.isColimitMapCoconeToSSet` and `TauCeti.isColimitMapCoconeSingularHomology`, so
-  that singular chains and singular homology of such a colimit are computed stagewise.
+  that singular chains and singular homology of such a colimit are computed stagewise. A compact
+  path-connected subset of the path component of a base point even lies in the image of the path
+  component of the base point of one stage
+  (`TauCeti.TopCat.exists_subset_image_pathComponent_of_isCompact`), so the same holds for the
+  parts of the stages over these path components.
 * A colimit of compactly generated spaces in `TopCat` is compactly generated
   (`TauCeti.TopCat.uCompactlyGeneratedSpace_of_isColimit`), so such a colimit needs no
   replacement of its topology by the associated compactly generated one.
@@ -134,6 +139,30 @@ theorem exists_lift_of_compactSpace [∀ n, T1Space (F.obj n)] (hc : IsColimit c
   choose f hf using fun p ↦ hn ⟨p, rfl⟩
   have hfg : c.ι.app n ∘ f = g := funext hf
   exact ⟨n, ⟨f, (hι n).isInducing.continuous_iff.2 (hfg ▸ g.continuous)⟩, ContinuousMap.ext hf⟩
+
+/-- In a sequential colimit of `T1` spaces in `TopCat` whose maps from the stages are embeddings,
+let `b n` be points of the stages with a common image `x` in the colimit. Then every compact
+path-connected subset of the path component of `x` lies in the image of the path component of
+`b n` in a single stage `n`. -/
+theorem exists_subset_image_pathComponent_of_isCompact [∀ n, T1Space (F.obj n)]
+    (hc : IsColimit c) (hι : ∀ n, IsEmbedding (c.ι.app n)) {b : ∀ n, F.obj n} {x : c.pt}
+    (hb : ∀ n, c.ι.app n (b n) = x) {K : Set c.pt} (hK : IsCompact K) (hK' : IsPathConnected K)
+    (hKx : K ⊆ pathComponent x) : ∃ n, K ⊆ c.ι.app n '' pathComponent (b n) := by
+  -- Join a point of `K` to `x` by a path `γ`; `L = K ∪ range γ` is compact and path connected.
+  obtain ⟨a, haK⟩ := hK'.nonempty
+  obtain ⟨γ⟩ := mem_pathComponent_iff.1 (hKx haK)
+  have hL : IsPathConnected (K ∪ range γ) :=
+    hK'.union (isPathConnected_range γ.continuous) ⟨a, haK, 1, γ.target⟩
+  -- `L` lies in a single stage, where its preimage is path connected and contains `b n`.
+  obtain ⟨n, hn⟩ := exists_subset_range_ι_of_isCompact
+    (fun _ _ hij ↦ injective_map_of_injective_ι_app (fun n ↦ (hι n).injective) (homOfLE hij)) hc
+    (hK.union (isCompact_range γ.continuous))
+  have hS : IsPathConnected (c.ι.app n ⁻¹' (K ∪ range γ)) := by
+    rwa [(hι n).isInducing.isPathConnected_iff, image_preimage_eq_of_subset hn]
+  have hbS : b n ∈ c.ι.app n ⁻¹' (K ∪ range γ) := Or.inr ⟨0, γ.source.trans (hb n).symm⟩
+  refine ⟨n, fun z hz ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := hn (Or.inl hz)
+  exact ⟨y, mem_pathComponent_iff.2 (hS.joinedIn _ hbS y (Or.inl hz)).joined, rfl⟩
 
 end Sequential
 

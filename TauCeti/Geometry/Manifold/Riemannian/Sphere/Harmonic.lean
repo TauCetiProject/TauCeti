@@ -90,7 +90,7 @@ theorem contMDiff_sphereEval {σ R : Type*} [Fintype σ] {m : ℕ}
     ContMDiff (𝓡 m) 𝓘(ℝ, R) k (sphereEval p) := by
   have heq : ⇑(sphereEval p) =
       (fun x : EuclideanSpace ℝ σ ↦ eval (fun i ↦ algebraMap ℝ R (x i)) p) ∘ Subtype.val :=
-    funext fun x ↦ sphereEval_apply p x
+    _root_.funext fun x ↦ sphereEval_apply p x
   rw [heq]
   exact (contDiff_eval_euclidean_algebraMap p).contMDiff.comp contMDiff_coe_sphere
 

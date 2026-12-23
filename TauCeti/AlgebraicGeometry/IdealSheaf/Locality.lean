@@ -16,7 +16,8 @@ An ideal sheaf is determined by its pullbacks to an open cover
 cover the scheme (`IdealSheafData.ext_of_comap_iSup_opensRange_eq_top`). This lets affine
 computations of ideal sheaves, such as Fitting ideals, be glued on an arbitrary scheme. For a
 morphism `f : X ⟶ Y`, it suffices to compare pullbacks along affine charts of `X` mapping into
-affine opens of `Y` (`ext_of_comap_fromSpec_over`).
+affine opens of `Y` (`ext_of_comap_fromSpec_over`). On an empty scheme there is only one ideal
+sheaf.
 
 Vanishing of the sections of an ideal sheaf under a morphism also passes to smaller affine opens
 (`AlgebraicGeometry.Scheme.IdealSheafData.ideal_le_ker_appLE_of_le`), so it can be checked
@@ -135,6 +136,12 @@ theorem IdealSheafData.ext_of_comap_iSup_opensRange_eq_top {I J : X.IdealSheafDa
   dsimp only [Scheme.openCoverOfIsOpenCover]
   intro i
   rw [← (u i).isoOpensRange_inv_comp, comap_comp, h i, ← comap_comp]
+
+/-- An empty scheme has only one ideal sheaf. -/
+instance [IsEmpty X] : Subsingleton X.IdealSheafData where
+  allEq I J :=
+    (I.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).trans
+      (J.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).symm
 
 /-- An ideal sheaf `I` on `Y` lies in the kernel of a quasi-compact morphism `f : X ⟶ Y` if and
 only if it lies in the kernel of `𝒰.f a ≫ f` for every member `a` of an open cover `𝒰` of `X`. -/

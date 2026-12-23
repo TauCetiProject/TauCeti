@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Smooth.Fiber.Basic
 
 /-!
@@ -81,16 +81,7 @@ theorem IsEtaleAt.flat_localization [FinitePresentation R S] (q : Ideal S) [q.Is
     [IsEtaleAt R q] : Module.Flat R (Localization.AtPrime q) := by
   obtain ⟨f, hfq, _⟩ := exists_etale_of_isEtaleAt (R := R) q
   have h : Submonoid.powers f ≤ q.primeCompl := Submonoid.powers_le.mpr hfq
-  let := IsLocalization.localizationAlgebraOfSubmonoidLe (Localization.Away f)
-    (Localization.AtPrime q) _ _ h
-  have := IsLocalization.localization_isScalarTower_of_submonoid_le (Localization.Away f)
-    (Localization.AtPrime q) _ _ h
-  have := IsLocalization.isLocalization_of_submonoid_le (Localization.Away f)
-    (Localization.AtPrime q) _ _ h
-  have : Module.Flat (Localization.Away f) (Localization.AtPrime q) :=
-    IsLocalization.flat _ (q.primeCompl.map (algebraMap S (Localization.Away f)))
-  have : IsScalarTower R (Localization.Away f) (Localization.AtPrime q) := .to₁₃₄ _ S _ _
-  exact .trans R (Localization.Away f) _
+  exact .of_isLocalization_of_le h (Localization.Away f) (Localization.AtPrime q)
 
 attribute [local instance] FormallyEtale.of_formallyUnramified_of_field in
 /-- If `S` is finitely presented over `R`, unramified at a prime `q`, and `S_q` is flat over `R`,

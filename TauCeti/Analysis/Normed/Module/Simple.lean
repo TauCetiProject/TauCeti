@@ -103,7 +103,7 @@ theorem existsUnique_eq_smul_of_isSimpleModule (f : E →ₗ[A] E) :
     { f.restrictScalars ℂ with cont := f.continuous_of_isSimpleModule (𝕜 := ℂ) }
   -- Bundling the restricted linear map with continuity preserves its values.
   have hT (x : E) : T x = f x := rfl
-  obtain ⟨c, hc⟩ := spectrum.nonempty T
+  obtain ⟨c, hc⟩ := Complex.nonempty_spectrum T
   let g : E →ₗ[A] E := c • LinearMap.id - f
   have hg : g = 0 := by
     by_contra hg

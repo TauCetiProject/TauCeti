@@ -10,9 +10,6 @@ public import TauCeti.RepresentationTheory.Spin.Representation
 -- Private: `CliffordAlgebra.contractLeft_mem_evenOdd` is used only inside a proof, and
 -- `CliffordAction` imports this module privately too, so it is not available transitively.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
--- Private: `CliffordAlgebra.exists_algebraMap_of_mem_range_ι_pow_zero` and
--- `CliffordAlgebra.exists_ι_of_mem_range_ι_pow_one` are used only inside a proof.
-import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 -- Private: `Subrepresentation.mem_toSubmodule`, `Subrepresentation.toSubmodule_bot` and
 -- `Subrepresentation.toSubmodule_top` are used only inside a proof.
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -215,9 +212,9 @@ theorem spinAction_mem_evenOdd (hline : P.line = ⊥) {i j : ZMod 2} {x : Cliffo
   | range_ι_pow v hv =>
     -- `i.val` is `0` or `1`, so `v` is a scalar or a vector.
     rcases (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) i with rfl | rfl
-    · obtain ⟨r, rfl⟩ := CliffordAlgebra.exists_algebraMap_of_mem_range_ι_pow_zero hv
+    · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp (by simpa only [ZMod.val_zero, pow_zero] using hv)
       simpa using Submodule.smul_mem _ r hs
-    · obtain ⟨a, rfl⟩ := CliffordAlgebra.exists_ι_of_mem_range_ι_pow_one hv
+    · obtain ⟨a, rfl⟩ := LinearMap.mem_range.mp (by simpa only [ZMod.val_one, pow_one] using hv)
       rw [spinAction_ι, add_comm]
       exact cliffordOperator_mem_evenOdd P hline a hs
   | add x y hx hy ihx ihy => simpa only [map_add, LinearMap.add_apply] using add_mem ihx ihy

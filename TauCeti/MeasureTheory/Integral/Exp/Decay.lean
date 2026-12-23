@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Basic.Real.Sign
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Basic.Real.Sign
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -41,6 +44,8 @@ inclusion.
 * `TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi`: integrability on `(0, ∞)`.
 * `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow`: integrability of
   `t ^ q * exp (a * t - b * t ^ p)` on `(0, ∞)` when `1 < p`, `-1 < q`, and `0 < b`.
+* `TauCeti.integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow`: integrability of
+  `exp (-(b * t)) * t ^ s * (1 + t) ^ m` on `(0, ∞)` when `0 < b` and `-1 < s`, for every real `m`.
 * `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`: evaluation in terms of a factorial.
 * `TauCeti.lintegral_ofReal_exp_neg_mul_mul_lintegral`: an iterated exponential integral is a
   Stieltjes-kernel integral.
@@ -57,6 +62,8 @@ inclusion.
   `exp (-λ x⁴ + b x²)` is integrable on `ℝ` exactly when `0 < λ`, or `λ = 0` and `b < 0`;
   `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq` is the case `0 < λ`.
 * `TauCeti.integrable_exp_neg_mul_abs`: `exp (-(a * |·|))` is integrable when `0 < a`.
+* `TauCeti.integrable_sign_mul_exp_neg_mul_abs`: so is the odd two-sided exponential
+  `sign · exp (-(a * |·|))`.
 * `TauCeti.memLp_exp_neg_mul_abs`: it lies in every `Lᵖ` with `p ≠ 0`.
 * `TauCeti.memLp_exp_neg_mul_Ioi`: the decaying exponential `exp (-a t)` lies in every `Lᵖ`,
   `p ≠ 0`, of a right half-line.
@@ -171,6 +178,34 @@ theorem integrableOn_rpow_mul_exp_mul_sub_mul_rpow {p q b : ℝ} (hp : 1 < p) (h
     mul_left_comm, ← Real.exp_add]
   gcongr
   linarith
+
+/-- The weight `exp (-(b * t)) * t ^ s * (1 + t) ^ m` is integrable on `(0, ∞)` for `0 < b`,
+`-1 < s` and every real `m`. -/
+theorem integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow {b s : ℝ} (hb : 0 < b) (hs : -1 < s)
+    (m : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ Real.exp (-(b * t)) * t ^ s * (1 + t) ^ m) (Ioi 0) := by
+  have hint {q : ℝ} (hq : -1 < q) :
+      IntegrableOn (fun t : ℝ ↦ t ^ q * Real.exp (-(b * t))) (Ioi 0) := by
+    simpa only [Real.rpow_one, neg_mul] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow hq one_pos hb
+  have hM : 0 ≤ max 0 m := le_max_left 0 m
+  refine (((hint hs).add (hint (by linarith : -1 < s + max 0 m))).const_mul
+    (2 ^ max 0 m)).mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  have hle : (1 + t) ^ m ≤ 2 ^ max 0 m * (1 + t ^ max 0 m) := by
+    refine (Real.rpow_le_rpow_of_exponent_le (by linarith) (le_max_right 0 m)).trans ?_
+    have h2 : (0 : ℝ) < 2 ^ max 0 m := by positivity
+    have htm := Real.rpow_nonneg ht.le (max 0 m)
+    rcases le_total t 1 with ht1 | ht1
+    · have := Real.rpow_le_rpow (by positivity) (by linarith : 1 + t ≤ 2) hM
+      nlinarith
+    · have := Real.rpow_le_rpow (by positivity) (by linarith : 1 + t ≤ 2 * t) hM
+      rw [Real.mul_rpow zero_le_two ht.le] at this
+      nlinarith
+  rw [Real.norm_of_nonneg (by positivity), Pi.add_apply, Real.rpow_add ht]
+  calc Real.exp (-(b * t)) * t ^ s * (1 + t) ^ m
+      ≤ Real.exp (-(b * t)) * t ^ s * (2 ^ max 0 m * (1 + t ^ max 0 m)) := by gcongr
+    _ = _ := by ring
 
 /-- The integral of a natural power times an exponentially decaying factor on `(0, ∞)`. -/
 theorem integral_pow_mul_exp_neg_mul_Ioi (n : ℕ) {a : ℝ} (ha : 0 < a) :
@@ -439,6 +474,14 @@ theorem integrable_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
     Integrable (fun x : ℝ ↦ Real.exp (-(a * |x|))) := by
   simpa only [neg_mul] using MeasureTheory.integrable_comp_abs
     (integrableOn_exp_mul_Ioi (a := -a) (by linarith) 0)
+
+/-- The odd two-sided exponential `x ↦ sign x * exp (-(a * |x|))` is integrable for `0 < a`. -/
+theorem integrable_sign_mul_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
+    Integrable (fun x : ℝ ↦ Real.sign x * Real.exp (-(a * |x|))) := by
+  refine (integrable_exp_neg_mul_abs ha).mono'
+    (measurable_real_sign.aestronglyMeasurable.mul (by fun_prop)) (.of_forall fun x ↦ ?_)
+  rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact mul_le_of_le_one_left (Real.exp_pos _).le (Real.abs_sign_le_one x)
 
 /-- The two-sided exponential lies in every `Lᵖ` space, `p ≠ 0`, of the line when `0 < a`. -/
 theorem memLp_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) (hp0 : p ≠ 0) :

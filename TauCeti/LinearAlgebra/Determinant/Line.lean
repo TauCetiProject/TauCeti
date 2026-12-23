@@ -22,7 +22,8 @@ The *determinant line* of a module `V` of rank `n` is its top exterior power `�
 `e v₁ ∧ ⋯ ∧ e vₙ` (`LinearEquiv.detLineCongr`), functorially. More generally, any linear map
 `f : V → W` between modules of the same rank induces `det f : det V → det W` by the
 exterior-power functor (`LinearMap.detLineMap`), with no scalar chosen; between
-finite-dimensional spaces over a field it is bijective exactly when `f` is. A module of rank zero
+finite-dimensional spaces over a field it is bijective exactly when `f` is, and zero otherwise
+(`LinearMap.detLineMap_eq_zero_of_not_bijective`). A module of rank zero
 has determinant line canonically `R`, the empty wedge product going to `1`
 (`TauCeti.detLineEquivOfFinrankEqZero`).
 
@@ -603,6 +604,20 @@ theorem detLineMap_bijective_iff (f : V →ₗ[K] W) (h : finrank K V = finrank 
   · exact (b.linearIndependent.map' f (LinearMap.ker_eq_bot.2 hb.1)).comp _
       (Fin.cast_injective _)
 
+/-- A map of determinant lines induced by a map that is not bijective is zero: between lines, a
+nonzero map is bijective, and then so is the map it is induced by
+(`LinearMap.detLineMap_bijective_iff`). -/
+theorem detLineMap_eq_zero_of_not_bijective {f : V →ₗ[K] W} (h : finrank K V = finrank K W)
+    (hf : ¬ Function.Bijective f) : f.detLineMap h = 0 := by
+  by_contra hne
+  have hV := TauCeti.finrank_detLine K V
+  have hW := TauCeti.finrank_detLine K W
+  have : FiniteDimensional K (TauCeti.detLine K V) := Module.finite_of_finrank_eq_succ hV
+  have : FiniteDimensional K (TauCeti.detLine K W) := Module.finite_of_finrank_eq_succ hW
+  have hs := surjective_of_ne_zero_of_finrank_eq_one hW hne
+  exact hf ((detLineMap_bijective_iff f h).1
+    ⟨(injective_iff_surjective_of_finrank_eq_finrank (hV.trans hW.symm)).2 hs, hs⟩)
+
 end Field
 
 variable {R : Type*} [CommRing R] {M N : Type*} [AddCommGroup M] [Module R M]
@@ -1033,6 +1048,33 @@ theorem detLineCongr_neg_apply (f : M →ₗ[R] N) [Module.Free R (ker f)]
     Units.smul_def, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 end CommRing
+
+section Monoid
+
+variable {G : Type*} [Monoid G] (f : M →ₗ[R] N)
+  {ρ : G →* (M ≃ₗ[R] M)} {σ : G →* (N ≃ₗ[R] N)}
+  (h : ∀ g, f ∘ₗ (ρ g).toLinearMap = (σ g).toLinearMap ∘ₗ f)
+
+/-- A pair of actions intertwined by `f` induces an action on its determinant line.
+Over a linearly ordered commutative ring, composing with `LinearEquiv.orientationCharacter` gives
+the sign representation. -/
+def detLineAction : G →* (f.detLine ≃ₗ[R] f.detLine) where
+  toFun g := f.detLineCongr (ρ g) (σ g) (h g)
+  map_one' := by
+    rw [LinearEquiv.one_eq_refl, ← f.detLineCongr_refl]
+    exact f.detLineCongr_congr (by rw [map_one, LinearEquiv.one_eq_refl])
+      (by rw [map_one, LinearEquiv.one_eq_refl]) _ _
+  map_mul' g k := by
+    rw [LinearEquiv.mul_eq_trans, ← f.detLineCongr_trans]
+    exact f.detLineCongr_congr (by rw [map_mul, LinearEquiv.mul_eq_trans])
+      (by rw [map_mul, LinearEquiv.mul_eq_trans]) _ _
+
+@[simp]
+theorem detLineAction_apply (g : G) :
+    f.detLineAction h g = f.detLineCongr (ρ g) (σ g) (h g) :=
+  (rfl)
+
+end Monoid
 
 section Field
 

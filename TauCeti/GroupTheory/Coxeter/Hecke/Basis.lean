@@ -43,6 +43,10 @@ group (`CoxeterMatrix.HeckeAlgebra.finrank_eq_natCard`).
   from the regular representation.
 * `CoxeterMatrix.HeckeAlgebra.basisTw_repr_T_mul` and
   `CoxeterMatrix.HeckeAlgebra.basisTw_repr_mul_T`: the coordinates of a product with a generator.
+* `CoxeterMatrix.HeckeAlgebra.basisTw_repr_mul_T_sub_algebraMap`: the coordinates of a product
+  with `T_s - c`.
+* `CoxeterMatrix.HeckeAlgebra.basisTw_repr_inverse_Tw_inv_of_isRightDescent`: the coordinates
+  of `T_(w⁻¹)⁻¹` in terms of those of `T_((w * s i)⁻¹)⁻¹`.
 * `CoxeterMatrix.HeckeAlgebra.regularRep_injective`: the regular representation is faithful.
 * `CoxeterMatrix.HeckeAlgebra.finrank_eq_natCard`: the rank is the order of `W`.
 
@@ -131,6 +135,21 @@ noncomputable def basisTw : Module.Basis W R (M.HeckeAlgebra c) :=
 theorem coe_basisTw : ⇑(basisTw c cs) = Tw c cs :=
   Module.Basis.coe_mk _ _
 
+/-- The coordinates of `T_w` in the basis `T_w` are those of the basis vector `w`. -/
+@[simp]
+theorem basisTw_repr_Tw (w : W) : (basisTw c cs).repr (Tw c cs w) = single w 1 := by
+  rw [← coe_basisTw, Module.Basis.repr_self]
+
+/-- The coordinates of `1` in the basis `T_w` are those of the basis vector `1`. -/
+@[simp]
+theorem basisTw_repr_one : (basisTw c cs).repr 1 = single 1 1 := by
+  rw [← Tw_one c cs, basisTw_repr_Tw]
+
+/-- The coordinates of a generator `T_s` in the basis `T_w` are those of the basis vector `s`. -/
+@[simp]
+theorem basisTw_repr_T (i : B) : (basisTw c cs).repr (T M c i) = single (cs.simple i) 1 := by
+  rw [← Tw_simple c cs, basisTw_repr_Tw]
+
 /-- The coordinates of `x` in the basis `T_w` are the image under the regular representation of
 `x` of the basis vector of `1`. -/
 theorem basisTw_repr_apply (x : M.HeckeAlgebra c) :
@@ -200,6 +219,38 @@ infinite, both sides are `0` by convention.) -/
 theorem finrank_eq_natCard [StrongRankCondition R] :
     Module.finrank R (M.HeckeAlgebra c) = Nat.card W :=
   Module.finrank_eq_nat_card_basis (basisTw c cs)
+
+section Ring
+
+variable {R : Type*} [CommRing R] {c : R} {cs}
+
+open scoped Classical in
+/-- The coefficient of `T_u` in `x * (T_s - c)`, where `T_s - c` is the inverse of `T_s` in the
+Hecke algebra: it is the coefficient of `T_(us)` in `x`, minus `c` times the coefficient of `T_u`
+in `x` when `s` is not a right descent of `u`. -/
+theorem basisTw_repr_mul_T_sub_algebraMap (x : M.HeckeAlgebra c) (i : B) (u : W) :
+    (basisTw c cs).repr (x * (T M c i - algebraMap R _ c)) u =
+      (basisTw c cs).repr x (u * cs.simple i) -
+        if cs.IsRightDescent u i then 0 else c * (basisTw c cs).repr x u := by
+  rw [mul_sub, ← Algebra.commutes, ← Algebra.smul_def]
+  -- Take the `u`-th coordinate, which is linear, then expand the generator term.
+  rw [← (basisTw c cs).coord_apply, map_sub, map_smul, (basisTw c cs).coord_apply,
+    (basisTw c cs).coord_apply, basisTw_repr_mul_T, smul_eq_mul]
+  split_ifs <;> ring
+
+open scoped Classical in
+/-- **The coefficient recursion for `T_(w⁻¹)⁻¹`.** At a right descent `s` of `w`, the coefficient
+of `T_u` in `T_(w⁻¹)⁻¹` is the coefficient of `T_(us)` in `T_((ws)⁻¹)⁻¹`, minus `c` times the
+coefficient of `T_u` there when `s` is not a right descent of `u`. -/
+theorem basisTw_repr_inverse_Tw_inv_of_isRightDescent {w : W} {i : B}
+    (h : cs.IsRightDescent w i) (u : W) :
+    (basisTw c cs).repr (Ring.inverse (Tw c cs w⁻¹)) u =
+      (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) (u * cs.simple i) -
+        if cs.IsRightDescent u i then 0
+        else c * (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) u := by
+  rw [inverse_Tw_inv_of_isRightDescent h, basisTw_repr_mul_T_sub_algebraMap]
+
+end Ring
 
 end HeckeAlgebra
 
