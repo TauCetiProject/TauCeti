@@ -20,8 +20,9 @@ import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 Let `X` be a complex normed space and `d` a nonempty finite index type. A one-sided Fourier
 estimate on the torus `𝕋ᵈ` or on its dual lattice `ℤᵈ` already controls the optimal type or
-cotype constant of `X` for every rotation-invariant coefficient law `ν` on `ℂ`, such as the uniform
-phase law `TauCeti.Probability.phaseLaw`.
+cotype constant of `X` for every rotation-invariant coefficient law `ν` on `ℂ` of scalars of
+modulus at most one (type) or at least one (cotype), such as the uniform phase law
+`TauCeti.Probability.phaseLaw`.
 
 * `TauCeti.LatticeBound.tau_le`: if every trigonometric polynomial satisfies
   `‖∑ₙ eₙ • c n‖_{L^q(𝕋ᵈ; X)} ≤ A ‖c‖_{ℓᵖ(ℤᵈ; X)}` (`TauCeti.LatticeBound X d p q A`) with
@@ -89,15 +90,6 @@ private theorem diagCoeff_sum_mFourier_smul (y : Fin n → X) (t : UnitAddTorus 
     ((diagCoeff d y).sum fun m v ↦ mFourier m t • v) = ∑ k, mFourier (diagFreq d n k) t • y k := by
   rw [diagCoeff, Finsupp.sum_embDomain, Finsupp.sum_fintype _ _ fun _ ↦ smul_zero _]
   simp
-
-/-- The Fourier coefficients of the trigonometric polynomial with coefficients `diagCoeff d y`. -/
-private theorem mFourierCoeff_diagCoeff_sum [CompleteSpace X] (y : Fin n → X) :
-    mFourierCoeff (fun t : UnitAddTorus d ↦ (diagCoeff d y).sum fun m v ↦ mFourier m t • v) =
-      diagCoeff d y := by
-  funext m
-  simp only [Finsupp.sum]
-  rw [UnitAddTorus.mFourierCoeff_sum_mFourier_smul]
-  exact ite_eq_left_iff.mpr fun h ↦ (Finsupp.notMem_support_iff.mp h).symm
 
 /-- Rotating the vectors `z k • x k` by the diagonal characters gives the trigonometric polynomial
 with coefficients `diagCoeff d (z • x)`. -/
@@ -199,8 +191,8 @@ theorem TorusBound.cot_le [Nonempty d] [CompleteSpace X] [Fact (1 ≤ q)] [IsPro
         simpa [norm_smul] using le_mul_of_one_le_left (norm_nonneg (x k)) (hz k)
     _ = eLpNorm (mFourierCoeff fun t : UnitAddTorus d ↦ (diagCoeff d (z • x)).sum
           fun m v ↦ mFourier m t • v) q count := by
-        rw [mFourierCoeff_diagCoeff_sum, eLpNorm_diagCoeff, eLpNorm_count_eq_enorm_toLp,
-          ofReal_norm]
+        rw [UnitAddTorus.mFourierCoeff_finsupp_sum_mFourier_smul, eLpNorm_diagCoeff,
+          eLpNorm_count_eq_enorm_toLp, ofReal_norm]
     _ ≤ _ := h.eLpNorm_mFourierCoeff_le hP
 
 /-! ### Euclidean Fourier bounds -/

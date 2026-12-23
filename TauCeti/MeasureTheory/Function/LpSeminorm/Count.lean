@@ -105,9 +105,9 @@ theorem eLpNorm_equivMapDomain_count {β : Type*} [MeasurableSpace β] [Measurab
 
 /-- Reindexing along an injective map whose range contains the support preserves the `L^p`
 seminorm for the counting measure. -/
-theorem eLpNorm_comp_count_of_support_subset {β : Type*} [MeasurableSpace β]
-    [MeasurableSingletonClass β] [Countable β] {e : β → α} (he : Function.Injective e)
-    {f : α → E} (hf : Function.support f ⊆ range e) :
+theorem eLpNorm_comp_count_of_support_subset {β ε' : Type*} [MeasurableSpace β]
+    [MeasurableSingletonClass β] [Countable β] [TopologicalSpace ε'] [ESeminormedAddMonoid ε']
+    {e : β → α} (he : Function.Injective e) {f : α → ε'} (hf : Function.support f ⊆ range e) :
     eLpNorm (fun i ↦ f (e i)) p count = eLpNorm f p count := by
   rcases eq_or_ne p 0 with rfl | hp0
   · rw [eLpNorm_exponent_zero .of_discrete, eLpNorm_exponent_zero .of_discrete]
@@ -124,15 +124,13 @@ theorem eLpNorm_comp_count_of_support_subset {β : Type*} [MeasurableSpace β]
 
 /-- Transporting a finitely supported function along an embedding (`Finsupp.embDomain`)
 preserves its `L^p` seminorm for the counting measure. -/
-theorem eLpNorm_embDomain_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
-    [Countable β] (e : β ↪ α) (c : β →₀ E) :
+@[simp]
+theorem eLpNorm_embDomain_count {β ε' : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] [TopologicalSpace ε'] [ESeminormedAddMonoid ε'] (e : β ↪ α) (c : β →₀ ε') :
     eLpNorm (c.embDomain e) p count = eLpNorm c p count := by
   rw [← eLpNorm_comp_count_of_support_subset e.injective (f := c.embDomain e)]
   · simp only [Finsupp.embDomain_apply_self]
-  · intro j hj
-    rw [Function.mem_support, ← Finsupp.mem_support_iff, Finsupp.support_embDomain] at hj
-    obtain ⟨i, -, rfl⟩ := Finset.mem_map.mp hj
-    exact mem_range_self i
+  · exact fun j hj ↦ not_not.mp fun h ↦ hj (Finsupp.embDomain_of_notMem_range e c j h)
 
 /-- For `p ≠ 0`, a function lies in `ℓ^p` exactly when its `L^p` seminorm for the counting
 measure is finite. -/

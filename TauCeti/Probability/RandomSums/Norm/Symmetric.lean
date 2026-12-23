@@ -86,7 +86,7 @@ theorem lawNorm_ofReal_norm_smul [SigmaFinite ν]
 /-- **Averaging rotated random sums.** For a symmetric coefficient law `ν`, rotating each vector by
 a measurable unimodular scalar function `a · i` on a probability space `(Ω, μ)` and taking the
 iterated `Lˢ` norm, first over `Ω` and then over the coefficients, returns the random norm:
-`‖z ↦ ‖ω ↦ ∑ i, z i • a ω i • x i‖_{Lˢ(μ)}‖_{Lˢ(ν^ι)} = Hₛ^ν(x)`, at every moment `s`. -/
+`‖z ↦ ‖ω ↦ ∑ i, z i • a ω i • x i‖_{Lˢ(μ)}‖_{Lˢ(ν^ι)} = lawNorm ν s x`, at every moment `s`. -/
 theorem lawNorm_eq_eLpNorm_eLpNorm_sum_smul [SigmaFinite ν] (hν : TauCeti.SymmetricLaw 𝕜 id ν)
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {a : Ω → ι → 𝕜}
     (ha : ∀ i, Measurable fun ω ↦ a ω i) (ha₁ : ∀ ω i, ‖a ω i‖ = 1) (x : ι → E) :

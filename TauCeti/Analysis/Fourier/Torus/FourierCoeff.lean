@@ -39,7 +39,9 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.mFourierCoeff_sum_mFourier_smul`: the Fourier coefficients of a
   trigonometric polynomial, with the scalar forms
   `TauCeti.UnitAddTorus.mFourierCoeff_sum_mFourier_mul` and
-  `TauCeti.UnitAddTorus.mFourierCoeff_sum_mul_mFourier`.
+  `TauCeti.UnitAddTorus.mFourierCoeff_sum_mul_mFourier`, and
+  `TauCeti.UnitAddTorus.mFourierCoeff_finsupp_sum_mFourier_smul` for finitely supported
+  coefficients.
 * `TauCeti.UnitAddTorus.mFourierCoeff_congr_ae`: the Fourier coefficients only depend on the
   almost-everywhere class of the function.
 * `TauCeti.UnitAddTorus.isProbabilityMeasure_volume`: the product of the Haar probability measures
@@ -231,6 +233,16 @@ theorem mFourierCoeff_sum_mul_mFourier (s : Finset (d → ℤ)) (c : (d → ℤ)
     mFourierCoeff (fun x ↦ ∑ n ∈ s, c n * mFourier n x) m = if m ∈ s then c m else 0 := by
   simp_rw [mul_comm (c _)]
   exact mFourierCoeff_sum_mFourier_mul s c m
+
+/-- The Fourier coefficients of a trigonometric polynomial `∑ n, mFourier n • c n` with finitely
+supported coefficients `c` are its coefficients `c`. -/
+@[simp]
+theorem mFourierCoeff_finsupp_sum_mFourier_smul (c : (d → ℤ) →₀ E) :
+    mFourierCoeff (fun x ↦ c.sum fun n v ↦ mFourier n x • v) = c := by
+  funext m
+  simp only [Finsupp.sum]
+  rw [mFourierCoeff_sum_mFourier_smul]
+  exact ite_eq_left_iff.mpr fun h ↦ (Finsupp.notMem_support_iff.mp h).symm
 
 /-- **Fourier coefficients of a product.** If `g` is continuous on the torus with summable Fourier
 coefficients and `f` is integrable, the Fourier coefficients of `g f` are the convolution of those
