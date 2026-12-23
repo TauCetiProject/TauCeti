@@ -190,6 +190,7 @@ private lemma relClass_comp_cubeOnSquare_prodSwap_eq (c : SingularCube Y (n + 2)
 
 /-- **Reflecting a coordinate inverts the class** of a cube. This includes the first coordinate,
 which plays a special role in the definition of relative homotopy groups. -/
+@[simp]
 theorem relClass_comp_reflectMap (c : SingularCube Y (n + 2)) (i : Fin (n + 2)) :
     relClass b (c.comp (reflectMap i)) = (relClass b c)⁻¹ := by
   refine i.cases ?_ (relClass_comp_reflectMap_succ c)
@@ -199,12 +200,14 @@ theorem relClass_comp_reflectMap (c : SingularCube Y (n + 2)) (i : Fin (n + 2)) 
   simp [reflectMap_apply]
 
 /-- **Transposing two coordinates inverts the class** of a cube. -/
+@[simp]
 theorem relClass_comp_cubeOnSquare_prodSwap (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)}
     (hij : i ≠ j) :
     relClass b (c.comp (cubeOnSquare i j .prodSwap)) = (relClass b c)⁻¹ := by
   rw [relClass_comp_cubeOnSquare_prodSwap_eq c hij, relClass_comp_reflectMap]
 
 /-- **Sweeping two coordinates inverts the class** of a cube. -/
+@[simp]
 theorem relClass_comp_cubeOnSquare_squareSweep (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)}
     (hij : i ≠ j) :
     relClass b (c.comp (cubeOnSquare i j squareSweep)) = (relClass b c)⁻¹ := by

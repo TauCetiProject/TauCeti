@@ -204,6 +204,7 @@ theorem freeClass_cubeTransAt (j : N) {f : C(I × (I^N), Y)}
       freeClass_eq_one_of_homotopicWith_of_not_joined hgq hyb, one_mul]
 
 /-- **The class of a reversed map of pairs** is the inverse of its class. -/
+@[simp]
 theorem freeClass_cubeSymmAt (j : N) (g : C(I × (I^N), Y)) :
     freeClass b (cubeSymmAt j g) = (freeClass b g)⁻¹ := by
   by_cases hg : MapsTo g (Cube.prodBoundary N) B
@@ -257,6 +258,7 @@ private lemma homotopicWith_reflectFst_cubeSymmAt (j : N) (hg : MapsTo g (Cube.p
 
 /-- **Reflecting the distinguished coordinate inverts the class** of a map of pairs, as reversing it
 along a direction of `I^N` does (`TauCeti.RelHomotopyGroup.freeClass_cubeSymmAt`). -/
+@[simp]
 theorem freeClass_reflectFst (g : C(I × (I^N), Y)) :
     freeClass b (g.comp (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _))) =
       (freeClass b g)⁻¹ := by
