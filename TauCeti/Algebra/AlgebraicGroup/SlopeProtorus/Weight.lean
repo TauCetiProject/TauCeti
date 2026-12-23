@@ -138,8 +138,8 @@ theorem character_one_comp_powCocharacter_eq {ν : H →ₐc[R] CoordinateRing R
     {l : H →ₐc[R] LaurentPolynomial R} {r : ℚ}
     (h : (character R 1).comp l = (scale R r).comp ν) (n : ℤ) :
     (character R 1).comp (l.powCocharacter n) = (scale R (r * n)).comp ν := by
-  rw [character_comp_powCocharacter, ← scale_comp_scale, BialgHom.comp_assoc, ← h,
-    ← BialgHom.comp_assoc, scale_comp_character, one_mul, mul_one]
+  rw [character_comp_powCocharacter, ← scale_comp_scale_comp, ← h, scale_comp_character_comp,
+    one_mul, mul_one]
 
 /-- **A positive multiple of a homomorphism from the slope protorus to an affine group of finite
 type is a cocharacter.** For the coordinate map `ν : H →ₐc[R] R[ℚ]` of a homomorphism `D → G`, with

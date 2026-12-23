@@ -161,6 +161,13 @@ theorem scale_comp_scale (r s : ℚ) : (scale R r).comp (scale R s) = scale R (s
   refine MonoidAlgebra.bialgHom_ext (fun q ↦ ?_) (Subsingleton.elim _ _)
   simp [mul_assoc]
 
+/-- The multiple by `r` of the multiple by `s` of a homomorphism `ν : D → G` is `(s r) ν`. -/
+@[simp]
+theorem scale_comp_scale_comp {H : Type*} [Semiring H] [Bialgebra R H] (r s : ℚ)
+    (ν : H →ₐc[R] CoordinateRing R) :
+    (scale R r).comp ((scale R s).comp ν) = (scale R (s * r)).comp ν := by
+  rw [← BialgHom.comp_assoc, scale_comp_scale]
+
 /-- Multiplication by a sum is the product of the multiplications, for the convolution product. -/
 theorem toConv_scale_add (r s : ℚ) :
     toConv (scale R (r + s)) = toConv (scale R r) * toConv (scale R s) := by
@@ -238,6 +245,14 @@ theorem scale_comp_character (r q : ℚ) :
     (scale R r).comp (character R q) = character R (q * r) := by
   refine AddMonoidAlgebra.bialgHom_ext (fun n ↦ ?_) (Subsingleton.elim _ _)
   simp [mul_assoc]
+
+/-- For a cocharacter `l` of `G`, the multiple by `r` of the homomorphism `D → 𝔾ₘ → G` through the
+character of slope `q` is the one through the character of slope `q r`. -/
+@[simp]
+theorem scale_comp_character_comp {H : Type*} [Semiring H] [Bialgebra R H] (r q : ℚ)
+    (l : H →ₐc[R] R[T;T⁻¹]) :
+    (scale R r).comp ((character R q).comp l) = (character R (q * r)).comp l := by
+  rw [← BialgHom.comp_assoc, scale_comp_character]
 
 /-- The coordinate map of a character of nonzero slope is injective. -/
 theorem character_apply_injective {q : ℚ} (hq : q ≠ 0) : Function.Injective (character R q) := by
