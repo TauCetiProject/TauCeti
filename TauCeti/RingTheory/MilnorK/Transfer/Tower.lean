@@ -33,7 +33,8 @@ up to torsion.
 * Let `M / F` be a field extension over which the minimal polynomials of the elements of `E` split,
   such as a normal extension containing `E`. Then
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*`, the sum over the `F`-embeddings `σ : E → M`
-  (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer`). The right-hand side does not involve `l`.
+  (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`). The right-hand side does not
+  involve `l`.
 * So for two generating lists `l` and `l'` the class `N_l(x) - N_{l'}(x)` vanishes in `K_nᴹ(M)`, and
   is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`).
 
@@ -59,8 +60,9 @@ The tower transfer is defined by recursion on the list, the base field changing 
   `N_l` is multiplication by `[E : F]` in degree zero and the field norm in degree one.
 * `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul`: the projection formula
   `N_l(res x · y) = x · N_l(y)`.
-* `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer`: `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if
-  the minimal polynomials over `F` of the elements of `E` split over `M`.
+* `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
+  `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
+  split over `M`.
 * `TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`: for such an `M` and two generating lists `l` and
   `l'`, `[M : F] N_l(x) = [M : F] N_{l'}(x)`.
 
@@ -236,7 +238,7 @@ extension over which the minimal polynomials over `F` of the elements of `E` spl
 normal extension with an `F`-embedding `E → M` (`AlgHom.splits_map_minpoly`). For `x ∈ K_nᴹ(E)`, the
 image of `N_l(x)` in `K_nᴹ(M)` is `[E : F]_i Σ_σ σ_*(x)`, the sum over the `F`-algebra maps
 `σ : E → M`. In particular it does not depend on `l`. -/
-theorem degreeMap_algebraMap_towerTransfer (h : adjoin F {b | b ∈ l} = ⊤)
+theorem degreeMap_algebraMap_towerTransfer_of_splits (h : adjoin F {b | b ∈ l} = ⊤)
     (hM : ∀ y : E, ((minpoly F y).map (algebraMap F M)).Splits) {n : ℕ} (x : degree E n) :
     degreeMap (algebraMap F M) n (towerTransfer h n x) =
       Field.finInsepDegree F E • ∑ σ : E →ₐ[F] M, degreeMap (σ : E →+* M) n x := by
@@ -265,11 +267,6 @@ theorem degreeMap_algebraMap_towerTransfer (h : adjoin F {b | b ∈ l} = ⊤)
     let := σ.toRingHom.toAlgebra
     have hσ : algebraMap F⟮a⟯ M = (σ : F⟮a⟯ →+* M) := RingHom.algebraMap_toAlgebra _
     have : IsScalarTower F F⟮a⟯ M := .of_algebraMap_eq' (by rw [hσ, AlgHom.comp_algebraMap])
-    have hM' (y : E) : ((minpoly F⟮a⟯ y).map (algebraMap F⟮a⟯ M)).Splits := by
-      refine (hM y).of_dvd ((Polynomial.map_ne_zero_iff (algebraMap F M).injective).2
-        (minpoly.ne_zero (.of_finite F y))) ?_
-      rw [IsScalarTower.algebraMap_eq F F⟮a⟯ M, ← Polynomial.map_map]
-      exact Polynomial.map_dvd _ (minpoly.dvd_map_of_isScalarTower F F⟮a⟯ y)
     -- The embedding of `E` given by `σ` and an `F⟮a⟯`-algebra map `τ : E → M` is `τ` as a ring
     -- map, by the definition of `algHomEquivSigma`.
     have hτ (τ : E →ₐ[F⟮a⟯] M) :
@@ -277,7 +274,7 @@ theorem degreeMap_algebraMap_towerTransfer (h : adjoin F {b | b ∈ l} = ⊤)
       rfl
     simp_rw [hτ]
     rw [← hσ]
-    exact ih h' hM'
+    exact ih h' fun y ↦ (IsIntegral.of_finite F y).minpoly_splits_tower_top (hM y)
 
 /-- **Two tower transfers differ by torsion** (Suslin). Let `l` and `l'` generate `E / F`, and let
 `M / F` be a field extension over which the minimal polynomials over `F` of the elements of `E`
@@ -290,8 +287,8 @@ theorem finrank_nsmul_towerTransfer_eq (h : adjoin F {b | b ∈ l} = ⊤)
     finrank F M • towerTransfer h n x = finrank F M • towerTransfer h' n x := by
   rw [← sub_eq_zero, ← smul_sub]
   apply finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero
-  rw [map_sub, degreeMap_algebraMap_towerTransfer h hM, degreeMap_algebraMap_towerTransfer h' hM,
-    sub_self]
+  rw [map_sub, degreeMap_algebraMap_towerTransfer_of_splits h hM,
+    degreeMap_algebraMap_towerTransfer_of_splits h' hM, sub_self]
 
 /-! ### Checks -/
 
@@ -300,7 +297,8 @@ example [Algebra.IsSeparable F E] (h : adjoin F {b | b ∈ l} = ⊤)
     (hM : ∀ y : E, ((minpoly F y).map (algebraMap F M)).Splits) {n : ℕ} (x : degree E n) :
     degreeMap (algebraMap F M) n (towerTransfer h n x) =
       ∑ σ : E →ₐ[F] M, degreeMap (σ : E →+* M) n x := by
-  rw [degreeMap_algebraMap_towerTransfer h hM, Algebra.IsSeparable.finInsepDegree_eq, one_smul]
+  rw [degreeMap_algebraMap_towerTransfer_of_splits h hM, Algebra.IsSeparable.finInsepDegree_eq,
+    one_smul]
 
 /-- **The check on purely inseparable extensions**: there is a single embedding, with multiplicity
 `[E : F]`. -/
@@ -309,7 +307,7 @@ example [IsPurelyInseparable F E] (h : adjoin F {b | b ∈ l} = ⊤)
     (x : degree E n) :
     degreeMap (algebraMap F M) n (towerTransfer h n x) =
       finrank F E • degreeMap (σ : E →+* M) n x := by
-  rw [degreeMap_algebraMap_towerTransfer h hM, IsPurelyInseparable.finInsepDegree_eq,
+  rw [degreeMap_algebraMap_towerTransfer_of_splits h hM, IsPurelyInseparable.finInsepDegree_eq,
     Fintype.sum_subsingleton _ σ]
 
 end TauCeti.MilnorK
