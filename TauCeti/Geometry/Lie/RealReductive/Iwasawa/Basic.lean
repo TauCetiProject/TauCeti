@@ -13,6 +13,7 @@ import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.ExpSubgroup
+import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Model
 import TauCeti.Geometry.Lie.RealReductive.Polar
 
 /-!
