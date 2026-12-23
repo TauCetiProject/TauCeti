@@ -173,7 +173,7 @@ theorem IsRegressionFunction.lintegral_eq (hη : IsRegressionFunction P η)
   have hslice : ∀ b : Bool, ∫⁻ z in univ ×ˢ {b}, f z ∂P =
       ∫⁻ x, ENNReal.ofReal (if b then η x else 1 - η x) * f (x, b) ∂(P.map Prod.fst) := by
     intro b
-    have hfb : Measurable fun x ↦ f (x, b) := hf.comp (measurable_id.prodMk measurable_const)
+    have hfb : Measurable fun x ↦ f (x, b) := hf.comp measurable_prodMk_right
     have hdens : Measurable fun x ↦ ENNReal.ofReal (if b then η x else 1 - η x) := by
       cases b
       · exact (measurable_const.sub hη.measurable).ennreal_ofReal
@@ -187,7 +187,7 @@ theorem IsRegressionFunction.lintegral_eq (hη : IsRegressionFunction P η)
     ext ⟨x, b⟩
     cases b <;> simp
   have hmeas : Measurable fun x ↦ ENNReal.ofReal (η x) * f (x, true) :=
-    hη.measurable.ennreal_ofReal.mul (hf.comp (measurable_id.prodMk measurable_const))
+    hη.measurable.ennreal_ofReal.mul (hf.comp measurable_prodMk_right)
   rw [← lintegral_add_compl f (MeasurableSet.univ.prod (measurableSet_singleton true)), hcompl,
     hslice, hslice, lintegral_add_left hmeas]
   simp only [ite_true, Bool.false_eq_true, ite_false]

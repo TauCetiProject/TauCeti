@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Learning.Risk.BayesClassifier
 public import TauCeti.Statistics.Learning.Risk.Surrogate
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The hinge loss and the sign classifier
@@ -152,11 +153,11 @@ private theorem ite_ne_add_two_mul_min_le {X : Type*} {η : X → ℝ} (h : X �
         exact mul_nonneg_of_nonpos_of_nonpos (by linarith) hle
     -- At a wrong sign, `|2η - 1| + 2 min(η, 1 - η) = 1`.
     refine le_trans (le_of_eq ?_) (one_le_condSurrogateRisk_hingeLoss hu)
-    rcases le_total (η x) (1 - η x) with h' | h'
-    · rw [min_eq_left h', abs_of_nonpos (by linarith)]
-      ring
-    · rw [min_eq_right h', abs_of_nonneg (by linarith)]
-      ring
+    have hmin : 2 * min (η x) (1 - η x) = η x + (1 - η x) - |1 - η x - η x| := by
+      rw [two_mul, ← two_nsmul]
+      exact two_nsmul_inf_eq_add_sub_abs_sub _ _
+    rw [hmin, abs_sub_comm, show 1 - η x - η x = 1 - 2 * η x by ring]
+    ring
   · rw [zero_add]
     exact two_mul_min_le_condSurrogateRisk_hingeLoss hη (h x)
 
@@ -231,28 +232,16 @@ theorem ofReal_classificationError_signClassifier_sub_le (hη : IsRegressionFunc
   have hF0 : ∀ x, 0 ≤ F x := fun x ↦ by
     simp only [hF]
     split <;> positivity
-  have hFm : Measurable F := by
-    have := hη.measurable
-    exact Measurable.ite (measurableSet_eq_fun hh.signClassifier
-      hη.measurable.bayesClassifier).compl (by fun_prop) measurable_const
-  have hFint : Integrable F (P.map Prod.fst) := by
-    have hint := ((integrable_const (1 : ℝ)).sub (hη.integrable.const_mul 2)).abs
-    refine hint.mono' hFm.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hF0 x)]
-    simp only [hF]
-    split
-    · exact (abs_sub_comm _ _).le
-    · exact abs_nonneg _
   have hmin : ∀ x, 0 ≤ 2 * min (η x) (1 - η x) := fun x ↦
     mul_nonneg zero_le_two (le_min (hη.mem_Icc x).1 (sub_nonneg.2 (hη.mem_Icc x).2))
   -- The excess misclassification risk is the integral of `F`, and the hinge risk is the
   -- integral of the conditional hinge risk, which dominates `F + 2 min(η, 1 - η)`.
   refine ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top ?_
   rw [classificationError_sub_bayesClassifier hη hh.signClassifier, ← hF,
-    ofReal_integral_eq_lintegral_ofReal hFint (ae_of_all _ hF0), ← lintegral_two_mul_min hη,
-    ← lintegral_add_left hFm.ennreal_ofReal, surrogateRisk_hingeLoss_eq hη hh]
-  exact lintegral_mono fun x ↦ by
-    rw [← ENNReal.ofReal_add (hF0 x) (hmin x)]
-    exact ENNReal.ofReal_le_ofReal (ite_ne_add_two_mul_min_le h (hη.mem_Icc x))
+    ← lintegral_two_mul_min hη, surrogateRisk_hingeLoss_eq hη hh]
+  refine (add_le_add MeasureTheory.ofReal_integral_le_lintegral_ofReal le_rfl).trans <|
+    (le_lintegral_add _ _).trans <| lintegral_mono fun x ↦ ?_
+  rw [← ENNReal.ofReal_add (hF0 x) (hmin x)]
+  exact ENNReal.ofReal_le_ofReal (ite_ne_add_two_mul_min_le h (hη.mem_Icc x))
 
 end TauCeti
