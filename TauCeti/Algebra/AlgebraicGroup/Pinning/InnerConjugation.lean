@@ -17,10 +17,11 @@ computes how conjugation by a point of the torus, and its composite with a pinne
 transport `P`.
 
 Conjugation by a rational point `s` of the torus fixes the torus pointwise, preserves the Borel
-subgroup and multiplies the root vector at a simple root `α` by `α(s)`. In general, let `σ`
-act on the characters by `φ` and multiply the root vectors by `c`, that is,
-`P.comapOfIso σ = (P.reindex φ).rescale c`. Then the lattice action and the multipliers of a
-composite are given by those of its factors
+subgroup and multiplies the root vector at a simple root `α` by `α(s)`. In general, say that `σ`
+has lattice action `φ` and multipliers `c` when `P.comapOfIso σ = (P.reindex φ).rescale c`: then
+`σ` acts on the characters by `φ`, and it sends the root vector at a simple root `α` to `c α` times
+the root vector at `φ.symm α`. The lattice action and the multipliers of a composite are given by
+those of its factors
 (`TauCeti.Pinning.comapOfIso_trans_eq_rescale_reindex` in
 `TauCeti/Algebra/AlgebraicGroup/Pinning/Reindex.lean`).
 
@@ -28,7 +29,10 @@ The main example is the Chevalley involution with its inner sign. Let `θ` be a 
 with lattice action `φ`, that is, `P.comapOfIso θ = P.reindex φ`; for the Chevalley involution, `φ`
 is `χ ↦ -w₀ χ`. Let `s` be a rational point of the torus with `α(s) = -1` for every simple root `α`.
 Then the composite `Ad(s) ∘ θ` acts on the torus and on the Borel subgroup as `θ` does, and it sends
-each simple root vector to the *negative* of the simple root vector with the index given by `φ`.
+the simple root vector at `α` to the *negative* of the simple root vector at `φ.symm α`.
+
+In general, the inner sign is conjugation by a point of the adjoint torus. Such a point need not
+lift to a rational point of the torus of `G`. The results here cover only the case where it lifts.
 
 Coordinate rings are contravariant: for automorphisms `δ` and `θ` of `H`, the automorphism of `G`
 with coordinate map `δ ≪≫ θ` is `δ ∘ θ`.
@@ -119,8 +123,10 @@ theorem comapOfIso_innerConjugationIso_trans (hθ : P.comapOfIso θ = P.reindex 
 
 /-- **The case of equal values at the simple roots.** Let `θ` be pinned with lattice action `φ`, and
 let `s` be a rational point of the torus at which every simple root has the value `u`. Then
-`Ad(s) ∘ θ` has lattice action `φ` and multiplies every simple root vector by `u`. For `u = -1` and
-the Chevalley involution `θ`, this is the Chevalley involution with its inner sign. -/
+`Ad(s) ∘ θ` has lattice action `φ` and sends the simple root vector at `α` to `u` times the simple
+root vector at `φ.symm α`. For `u = -1` and the Chevalley involution `θ`, this is the Chevalley
+involution with its inner sign, in the case where the inner sign, a point of the adjoint torus,
+lifts to a rational point `s` of the torus of `G`. -/
 theorem comapOfIso_innerConjugationIso_trans_of_forall_eq (hθ : P.comapOfIso θ = P.reindex φ)
     (s : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R)) {u : Rˣ}
     (hs : ∀ α, P.torus.IsSimpleRoot P.borel α →
