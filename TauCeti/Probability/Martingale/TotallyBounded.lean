@@ -47,25 +47,6 @@ variable {ι Ω E : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {M : ι → Ω → E} {S : Set ι} {T : ι}
 
-/-- **Maximal inequality for approximation by conditional expectations.**
-On a countable set of times up to `T`, the L¹ error of approximating `M T` by `g` controls
-the measure of the event that the error reaches `ε`. The variable `g` need not be measurable
-at time `T`. Taking `g = 0` gives the weak maximal inequality for the norm. -/
-theorem mul_measure_exists_mem_le_norm_sub_condExp_le (hM : Martingale M ℱ μ)
-    (hS : S.Countable) (hST : ∀ t ∈ S, t ≤ T) {g : Ω → E} (hg : Integrable g μ) (ε : ℝ≥0) :
-    ε * μ {ω | ∃ t ∈ S, (ε : ℝ) ≤ ‖M t ω - μ[g | ℱ t] ω‖} ≤ eLpNorm (M T - g) 1 μ := by
-  have hN := hM.sub (martingale_condExp g ℱ μ)
-  have hterm : M T - μ[g | ℱ T] =ᵐ[μ] μ[M T - g | ℱ T] :=
-    ((hM.condExp_ae_eq (le_refl T)).symm.sub EventuallyEq.rfl).trans
-      (condExp_sub (hM.integrable T) hg (ℱ T)).symm
-  refine (hN.submartingale_norm.mul_measure_exists_mem_le_le_setIntegral_of_countable
-    (fun _ _ ↦ norm_nonneg _) ε hS hST).trans ?_
-  refine (ENNReal.ofReal_le_ofReal (setIntegral_le_integral (hN.integrable T).norm
-    (.of_forall fun _ ↦ norm_nonneg _))).trans ?_
-  rw [ofReal_integral_norm_eq_lintegral_eNorm (hN.integrable T),
-    ← eLpNorm_one_eq_lintegral_eNorm (hN.integrable T).aestronglyMeasurable]
-  exact (eLpNorm_congr_ae hterm).le.trans (eLpNorm_condExp_le_eLpNorm _ le_rfl)
-
 private theorem ae_exists_finite_cover (hM : Martingale M ℱ μ)
     (hS : S.Countable) (hST : ∀ t ∈ S, t ≤ T) {ε : ℝ} (hε : 0 < ε) :
     ∀ᵐ ω ∂μ, ∃ F : Set E, F.Finite ∧ (M · ω) '' S ⊆ ⋃ y ∈ F, Metric.ball y ε := by
@@ -99,7 +80,7 @@ private theorem ae_exists_finite_cover (hM : Martingale M ℱ μ)
     rw [dist_eq_norm, ← add_halves ε]
     exact add_lt_add (h t ht) (Metric.mem_ball.mp hdist)
   exact herr.not_ge ((mul_le_mul_of_nonneg_left hle zero_le).trans
-    (hM.mul_measure_exists_mem_le_norm_sub_condExp_le hS hST hgi r))
+    (hM.mul_measure_exists_mem_le_norm_sub_condExp_le_eLpNorm_sub hS hST hgi r))
 
 /-- **Relative compactness of sampled martingale paths.** Almost surely the values at
 a countable set of times bounded above form a totally bounded set, hence have compact
