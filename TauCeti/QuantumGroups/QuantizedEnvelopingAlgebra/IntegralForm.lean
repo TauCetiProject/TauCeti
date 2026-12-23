@@ -27,7 +27,7 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.laurentBinomialAt D i n r`: the Gaussian binomial
+* `TauCeti.QuantizedEnvelopingAlgebra.laurentQuantumBinomialAt D i n r`: the Gaussian binomial
   `[n choose r]` in `vᵢ`, as an element of `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormGenerators D K`: the generating set.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralForm D K`: the `A`-subalgebra `U_A` it generates,
@@ -71,46 +71,49 @@ namespace QuantizedEnvelopingAlgebra
 
 /-! ### Gaussian binomials in `vᵢ` -/
 
-section LaurentBinomialAt
+section LaurentQuantumBinomialAt
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
 
 /-- The Gaussian binomial `[n choose r]` in `vᵢ = v^(dᵢ)`, as an element of `ℤ[v, v⁻¹]`. -/
-noncomputable def laurentBinomialAt (i : ι) (n r : ℕ) : ℤ[T;T⁻¹] :=
+noncomputable def laurentQuantumBinomialAt (i : ι) (n r : ℕ) : ℤ[T;T⁻¹] :=
   laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
 
-theorem laurentBinomialAt_def (i : ι) (n r : ℕ) :
-    laurentBinomialAt D i n r =
+theorem laurentQuantumBinomialAt_def (i : ι) (n r : ℕ) :
+    laurentQuantumBinomialAt D i n r =
       laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r) :=
   (rfl)
 
 @[simp]
-theorem laurentBinomialAt_zero_right (i : ι) (n : ℕ) : laurentBinomialAt D i n 0 = 1 := by
-  simp [laurentBinomialAt_def]
+theorem laurentQuantumBinomialAt_zero_right (i : ι) (n : ℕ) :
+    laurentQuantumBinomialAt D i n 0 = 1 := by
+  simp [laurentQuantumBinomialAt_def]
 
 @[simp]
-theorem laurentBinomialAt_self (i : ι) (n : ℕ) : laurentBinomialAt D i n n = 1 := by
-  simp [laurentBinomialAt_def]
+theorem laurentQuantumBinomialAt_self (i : ι) (n : ℕ) :
+    laurentQuantumBinomialAt D i n n = 1 := by
+  simp [laurentQuantumBinomialAt_def]
 
 /-- The Gaussian binomial `[n choose r]` in `vᵢ` vanishes for `n < r`. -/
 @[simp]
-theorem laurentBinomialAt_eq_zero_of_lt (i : ι) {n r : ℕ} (h : n < r) :
-    laurentBinomialAt D i n r = 0 := by
-  simp [laurentBinomialAt_def, h]
+theorem laurentQuantumBinomialAt_eq_zero_of_lt (i : ι) {n r : ℕ} (h : n < r) :
+    laurentQuantumBinomialAt D i n r = 0 := by
+  simp [laurentQuantumBinomialAt_def, h]
 
 /-- In a field, `[n choose r]` in `vᵢ` is the quantum binomial at `v^(dᵢ)`. -/
 @[simp]
-theorem algebraMap_laurentBinomialAt (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i : ι) (n r : ℕ) :
-    algebraMap ℤ[T;T⁻¹] K (laurentBinomialAt D i n r) =
+theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i : ι)
+    (n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
       quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
   have h := DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
     (isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
-  rw [laurentBinomialAt_def]
+  rw [laurentQuantumBinomialAt_def]
   refine h.trans ?_
   rw [laurentEval_laurentQuantumBinomial]
   simp
 
-end LaurentBinomialAt
+end LaurentQuantumBinomialAt
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]

@@ -112,7 +112,7 @@ theorem specializedDividedE_one_mul_eq_sum (hij : i ≠ j) {m : ℕ}
     (hm : D.serreLength i j ≤ m) :
     specializedDividedE D R j 1 * specializedDividedE D R i m =
       ∑ s ∈ range (D.serreLength i j), ((-1 : ℤ[T;T⁻¹]) ^ (D.serreLength i j - 1 - s) *
-        laurentBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
+        laurentQuantumBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (specializedDividedE D R i (m - s) * specializedDividedE D R j 1 *
             specializedDividedE D R i s) := by
   simp only [specializedDividedE_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
@@ -126,7 +126,7 @@ theorem specializedDividedE_mul_one_eq_sum (hij : i ≠ j) {m : ℕ}
     (hm : D.serreLength i j ≤ m) :
     specializedDividedE D R i m * specializedDividedE D R j 1 =
       ∑ s ∈ range (D.serreLength i j), ((-1 : ℤ[T;T⁻¹]) ^ (D.serreLength i j - 1 - s) *
-        laurentBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
+        laurentQuantumBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (specializedDividedE D R i s * specializedDividedE D R j 1 *
             specializedDividedE D R i (m - s)) := by
   simp only [specializedDividedE_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
@@ -140,7 +140,7 @@ theorem specializedDividedF_one_mul_eq_sum (hij : i ≠ j) {m : ℕ}
     (hm : D.serreLength i j ≤ m) :
     specializedDividedF D R j 1 * specializedDividedF D R i m =
       ∑ s ∈ range (D.serreLength i j), ((-1 : ℤ[T;T⁻¹]) ^ (D.serreLength i j - 1 - s) *
-        laurentBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
+        laurentQuantumBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (specializedDividedF D R i (m - s) * specializedDividedF D R j 1 *
             specializedDividedF D R i s) := by
   simp only [specializedDividedF_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
@@ -154,7 +154,7 @@ theorem specializedDividedF_mul_one_eq_sum (hij : i ≠ j) {m : ℕ}
     (hm : D.serreLength i j ≤ m) :
     specializedDividedF D R i m * specializedDividedF D R j 1 =
       ∑ s ∈ range (D.serreLength i j), ((-1 : ℤ[T;T⁻¹]) ^ (D.serreLength i j - 1 - s) *
-        laurentBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
+        laurentQuantumBinomialAt D i (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (specializedDividedF D R i s * specializedDividedF D R j 1 *
             specializedDividedF D R i (m - s)) := by
   simp only [specializedDividedF_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
