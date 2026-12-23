@@ -165,15 +165,13 @@ instance HasSplitFiniteSubcoalgebras.baseChange :
     refine ⟨S ⊗[R] D, _, _, _, Coalgebra.TensorProduct.map (.id S S) i,
       TensorProduct.AlgebraTensorModule.map .id r, inferInstance, inferInstance,
       Coalgebra.TensorProduct.leftInverse_map (fun _ ↦ rfl) hr, fun x hx ↦ ?_⟩
-    have hmap (y : S ⊗[R] D) :
-        Coalgebra.TensorProduct.map (.id S S) i y = i.toLinearMap.lTensor S y := by
-      induction y with
-      | tmul s d => simp
-      | add y z hy hz => simp only [map_add, hy, hz]
+    -- By definition, the underlying linear map of `id ⊗ i` is `i.toLinearMap.baseChange S`.
+    have hmap : ⇑(Coalgebra.TensorProduct.map (.id S S) i) = i.toLinearMap.lTensor S :=
+      LinearMap.baseChange_eq_lTensor i.toLinearMap
     have hle : LinearMap.range (M.subtype.lTensor S) ≤ LinearMap.range (i.toLinearMap.lTensor S) :=
       TensorProduct.range_map_mono le_rfl (by rwa [Submodule.range_subtype])
     obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (hle (hNM ⟨x, hx⟩))
-    exact LinearMap.mem_range.mpr ⟨y, (hmap y).trans hy⟩
+    exact LinearMap.mem_range.mpr ⟨y, (congrFun hmap y).trans hy⟩
 
 end BaseChange
 

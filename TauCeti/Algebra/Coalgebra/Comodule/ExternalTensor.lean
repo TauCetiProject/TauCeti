@@ -216,8 +216,9 @@ theorem externalTensor_corestrict {B' C' : Type*} [AddCommMonoid B'] [Module R B
   let : Comodule R C' N := Corestrict g
   apply Comodule.ext
   refine TensorProduct.ext' fun m n ↦ ?_
-  have hfg : (Coalgebra.TensorProduct.map f g).toLinearMap = map f.toLinearMap g.toLinearMap :=
-    TensorProduct.ext' (Coalgebra.TensorProduct.map_tmul f g)
+  have hfg : (Coalgebra.TensorProduct.map f g).toLinearMap = map f.toLinearMap g.toLinearMap := by
+    simp only [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
+      AlgebraTensorModule.map_eq]
   have h := LinearMap.congr_fun (LinearMap.lTensor_map_comp_tensorTensorTensorComm
     (M := M) (P := N) f.toLinearMap g.toLinearMap)
     (coact (R := R) (C := B) m ⊗ₜ[R] coact (R := R) (C := C) n)
