@@ -67,8 +67,8 @@ theorem trace_transpose_mul_eq_sum [AddCommMonoid R] [Mul R] (A B : Matrix m n R
 /-- The conjugate-transpose trace pairing `tr (Aᴴ * B)` is the sum
 `∑ i, ∑ j, star (A i j) * B i j`. -/
 theorem trace_conjTranspose_mul_eq_sum [AddCommMonoid R] [Mul R] [Star R] (A B : Matrix m n R) :
-    (Aᴴ * B).trace = ∑ i, ∑ j, star (A i j) * B i j :=
-  trace_transpose_mul_eq_sum (A.map star) B
+    (Aᴴ * B).trace = ∑ i, ∑ j, star (A i j) * B i j := by
+  simp only [conjTranspose, transpose_map, trace_transpose_mul_eq_sum, map_apply]
 
 /-- The trace pairing is symmetric: `tr (Aᵀ * B) = tr (Bᵀ * A)`. -/
 theorem trace_transpose_mul_comm [AddCommMonoid R] [CommMagma R] (A B : Matrix m n R) :

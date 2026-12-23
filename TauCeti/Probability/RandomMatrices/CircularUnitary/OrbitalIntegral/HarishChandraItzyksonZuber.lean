@@ -288,8 +288,8 @@ private theorem expAlternantQuotient_eq_inv_mul (a : Fin n → ℂ) (B : Matrix 
         rw [charpoly_conjTranspose, charpoly_conjTranspose, h]
       rw [expAlternantQuotient_congr_charpoly a h, unitaryOrbitalIntegral_congr_charpoly h' rfl])
     ((hS.mul hI).comp (by fun_prop)).measurable
-  have hconj (z : Fin n → ℂ) : (diagonal z)ᴴ = diagonal fun i ↦ conj (z i) :=
-    diagonal_conjTranspose z
+  have hconj (z : Fin n → ℂ) : (diagonal z)ᴴ = diagonal fun i ↦ conj (z i) := by
+    simp only [diagonal_conjTranspose, Pi.star_def, starRingEnd_apply]
   -- The density contributes `|Δ(z)|²`; one factor combines with each function.
   have hz (z : Fin n → ℂ) : (c⁻¹ * ‖(vandermonde z).det‖ ^ 2) •
       (expAlternantQuotient a (diagonal z) * unitaryOrbitalIntegral (diagonal z)ᴴ B) =
@@ -363,8 +363,8 @@ theorem pow_mul_det_vandermonde_mul_det_vandermonde_mul_integral_exp_mul_trace
       (∏ k ∈ Finset.range n, (k ! : ℂ)) *
         (of fun i j : Fin n ↦ exp (t * (a i * b j))).det := by
   have h := det_vandermonde_mul_det_vandermonde_mul_unitaryOrbitalIntegral (ha.smul t) hb
-  have hΔ : (vandermonde (t • a)).det = t ^ n.choose 2 * (vandermonde a).det :=
-    det_vandermonde_const_mul t a
+  have hΔ : (vandermonde (t • a)).det = t ^ n.choose 2 * (vandermonde a).det := by
+    simpa only [Pi.smul_def, smul_eq_mul] using det_vandermonde_const_mul t a
   rw [hΔ] at h
   simpa only [unitaryOrbitalIntegral_smul_left_eq_integral, Pi.smul_apply, smul_eq_mul,
     mul_assoc] using h
@@ -404,8 +404,8 @@ theorem IsHermitian.integral_exp_mul_trace_eq_div {A B : Matrix (Fin n) (Fin n) 
     rw [hA.eq] at h
     rw [← conj_eq_iff_re, starRingEnd_apply]
     simpa only [star_eq_conjTranspose, Matrix.mul_assoc] using h
-  have hvand (d : Fin n → ℝ) : ((vandermonde d).det : ℂ) = (vandermonde fun i ↦ (d i : ℂ)).det :=
-    ofRealHom.map_det_vandermonde d
+  have hvand (d : Fin n → ℝ) : ((vandermonde d).det : ℂ) = (vandermonde fun i ↦ (d i : ℂ)).det := by
+    simpa only [ofRealHom_eq_coe] using ofRealHom.map_det_vandermonde d
   have hexp : ((of fun i j : Fin n ↦ Real.exp (t * (a i * b j))).det : ℂ) =
       (of fun i j : Fin n ↦ exp (t * ((a i : ℂ) * b j))).det := by
     refine (ofRealHom.map_det _).trans (congrArg det ?_)
