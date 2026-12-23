@@ -83,29 +83,33 @@ theorem geometricArtinMapAt_normUnits_eq_mk {y : (Lᵤ)ˣ} {τ : Field.absoluteG
           mem_separableClosure_iff.mpr (Algebra.IsSeparable.isSeparable Kᵥ _)
       commutes' := fun c ↦ Subtype.ext <| (congrArg φ
         (IsScalarTower.algebraMap_apply Kᵥ Lᵤ (AlgebraicClosure Lᵤ) c).symm).trans (hφ c) }
-  let τ' : Field.absoluteGaloisGroup Kᵥ :=
-    RingEquiv.algAutCongr (RingEquiv.refl Kᵥ) φ hφ (τ.restrictScalars Kᵥ)
-  have hττ' (z : AlgebraicClosure Lᵤ) : φ (τ.toRingEquiv z) = τ'.toRingEquiv (φ z) :=
-    RingEquiv.semiconj_algAutCongr (RingEquiv.refl Kᵥ) φ hφ (τ.restrictScalars Kᵥ) z
+  obtain ⟨τ', hττ'⟩ : ∃ τ' : Field.absoluteGaloisGroup Kᵥ,
+      ∀ z : AlgebraicClosure Lᵤ, φ (τ.toRingEquiv z) = τ'.toRingEquiv (φ z) :=
+    ⟨RingEquiv.algAutCongr (RingEquiv.refl Kᵥ) φ hφ (τ.restrictScalars Kᵥ),
+      RingEquiv.semiconj_algAutCongr (RingEquiv.refl Kᵥ) φ hφ (τ.restrictScalars Kᵥ)⟩
   -- The image of `τ` in `G_{K_v}` along `iota` is `τ'` up to conjugation, which is invisible in
   -- `G_{K_v}^ab`; so `τ'` represents the geometric Artin symbol of the norm of `y`.
-  obtain ⟨γ, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj Kᵥ Lᵤ iota φ fun _ ↦ rfl
+  obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj Kᵥ Lᵤ iota φ fun _ ↦ rfl
   have hτ' : (τ' : Field.absoluteGaloisGroupAbelianization Kᵥ) =
       ClassFieldTheory.geometricArtinMap Kᵥ (Algebra.normUnits Kᵥ y) := by
     rw [← ClassFieldTheory.geometricArtinMap_norm Lᵤ iota y τ hτ, hγ τ τ' hττ',
       QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
-  -- In `D_A`, the image of `τ'` is `g'`, as both act on `e(Ω)` through `τ`.
+  -- In `D_A`, the image of `τ'` is `g'`: embed `Ω` in both algebraic closures by `ι⁻¹ ∘ e`, which
+  -- is compatible with `φ`, and compare the actions of `τ` and `τ'`.
+  have hφe (x : Ω) : φ (toAlgebraicClosureAdicCompletion L e x) =
+      toAlgebraicClosureAdicCompletion K e x := by simp [φ]
+  have hg'' (x : Ω) : toAlgebraicClosureAdicCompletion K e
+      ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ' : Ω ≃ₐ[K] Ω) x) =
+        toAlgebraicClosureAdicCompletion K e ((g' : Ω ≃ₐ[K] Ω) x) := by
+    refine (toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply
+      K e τ' x).trans ?_
+    rw [hg', AlgEquiv.restrictScalars_apply, ← hφe, ← hφe]
+    exact (hττ' _).symm.trans (congrArg φ
+      (toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply
+        L e τ x).symm)
   rw [geometricArtinMapAt_eq_mk K e hτ']
-  refine congrArg _ (Subtype.ext (AlgEquiv.ext fun x ↦ e.injective <|
-    (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ' x).trans <|
-      Eq.trans ?_ ((apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply L e τ x).symm.trans
-        (congrArg (fun σ : Ω ≃ₐ[K] Ω ↦ e (σ x)) hg').symm)))
-  -- `ι_K⁻¹ (e x) = φ w` for `w = ι_L⁻¹ (e x)`, and `τ'` acts on `φ w` as `φ (τ w)`
-  set w := (algebraicClosureEquiv L e).symm (e x)
-  have hw : (algebraicClosureEquiv K e).symm (e x) = φ w := by simp [φ, w]
-  rw [hw]
-  exact (congrArg (algebraicClosureEquiv K e) (hττ' w).symm).trans
-    ((algebraicClosureEquiv K e).apply_symm_apply _)
+  exact congrArg _ (Subtype.ext (AlgEquiv.ext fun x ↦
+    (toAlgebraicClosureAdicCompletion K e).injective (hg'' x)))
 
 /-- **Norm functoriality of the local Artin map at a place of `Ω`.** Let `K ⊆ L` be number fields
 inside an algebraically closed field `Ω` that is normal over `K` and over `L`, and let `u` and `v`
