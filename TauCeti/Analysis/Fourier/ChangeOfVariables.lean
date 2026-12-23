@@ -136,12 +136,10 @@ theorem _root_.ContinuousLinearEquiv.fourierInv_comp (A : E ≃L[ℝ] E) (f : E 
   simp only [Real.fourierInv_eq_fourier_neg, A.fourier_comp, map_neg]
 
 /-- The Fourier transform of a radial function is radial. -/
-theorem _root_.Function.IsRadial.fourier {f : E → F} (hf : f.IsRadial) : (𝓕 f).IsRadial := by
-  intro x y hxy
-  let ρ : E ≃ₗᵢ[ℝ] E := Submodule.reflection (ℝ ∙ (x - y))ᗮ
-  have h := Real.fourier_comp_linearIsometry ρ f x
-  rw [hf.comp_isometry ρ.isometry (map_zero ρ), Submodule.reflection_sub hxy] at h
-  exact h
+theorem _root_.Function.IsRadial.fourier {f : E → F} (hf : f.IsRadial) : (𝓕 f).IsRadial :=
+  (Function.isRadial_iff_comp_linearIsometryEquiv _).mpr fun A ↦ funext fun x ↦ by
+    rw [Function.comp_apply, ← Real.fourier_comp_linearIsometry A f x,
+      (Function.isRadial_iff_comp_linearIsometryEquiv f).mp hf A]
 
 /-- The inverse Fourier transform of a radial function is radial. -/
 theorem _root_.Function.IsRadial.fourierInv {f : E → F} (hf : f.IsRadial) : (𝓕⁻ f).IsRadial := by

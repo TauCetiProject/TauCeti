@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Radial Schwartz bumps and continuous Calderón wavelets
@@ -130,46 +131,10 @@ theorem integral_normalizedRadialBump : ∫ x : V, normalizedRadialBump V x = 1 
   simp_rw [normalizedRadialBump_apply]
   rw [integral_complex_ofReal, hint, Complex.ofReal_one]
 
-/-- The unnormalized 1D radial profile supported on `[1 / 2, 2]`. -/
+/-- The unnormalized even 1D radial profile, with support contained in
+`{s | 1 / 2 ≤ |s| ∧ |s| ≤ 2}`. -/
 private noncomputable def calderonProfile (s : ℝ) : ℝ :=
   Real.smoothTransition (-1 + 4 * s ^ 2) * Real.smoothTransition (4 + (-1) * s ^ 2)
-
-/-- The 1D Calderón normalization constant `∫ s in Ioi 0, calderonProfile s ^ 2 / s`. -/
-private noncomputable def calderonConst : ℝ :=
-  ∫ s in Ioi (0 : ℝ), calderonProfile s ^ 2 / s
-
-/-- `s ↦ calderonProfile s ^ 2 / s` is integrable on `Ioi 0`. -/
-private theorem integrableOn_calderonProfile_sq_div :
-    IntegrableOn (fun s : ℝ ↦ calderonProfile s ^ 2 / s) (Ioi 0) := by
-  have hint_Icc : IntegrableOn (fun s : ℝ ↦ calderonProfile s ^ 2 / s) (Icc (1 / 2) 2) :=
-    ((((Real.smoothTransition.continuous.comp (by fun_prop)).mul
-      (Real.smoothTransition.continuous.comp (by fun_prop))).pow 2).continuousOn.div
-      continuousOn_id fun s hs ↦ by simp only [id_eq]; linarith [hs.1]).integrableOn_Icc
-  refine hint_Icc.of_forall_sdiff_eq_zero measurableSet_Ioi fun s ⟨hs0, hs⟩ ↦ ?_
-  rcases not_and_or.mp hs with hlt | hgt
-  · simp [calderonProfile, Real.smoothTransition.zero_of_nonpos (by nlinarith [mem_Ioi.mp hs0] :
-      -1 + 4 * s ^ 2 ≤ 0)]
-  · simp [calderonProfile, Real.smoothTransition.zero_of_nonpos (by nlinarith : 4 + -s ^ 2 ≤ 0)]
-
-/-- The Calderón normalization constant `calderonConst` is strictly positive. -/
-private theorem calderonConst_pos : 0 < calderonConst := by
-  have hsub : Icc (1 : ℝ) (3 / 2) ⊆ Ioi 0 := fun s hs ↦ mem_Ioi.mpr (by linarith [hs.1])
-  have hge : ∫ s in Icc (1 : ℝ) (3 / 2), (2 / 3 : ℝ) ≤ calderonConst := by
-    rw [calderonConst]
-    refine (setIntegral_mono_on (integrableOn_const (hs := measure_Icc_lt_top.ne))
-      (integrableOn_calderonProfile_sq_div.mono_set hsub) measurableSet_Icc fun s hs ↦ ?_).trans
-      (setIntegral_mono_set integrableOn_calderonProfile_sq_div
-        (ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦
-          div_nonneg (sq_nonneg _) (le_of_lt hs)) (Filter.Eventually.of_forall hsub))
-    have h1 := Real.smoothTransition.one_of_one_le (by nlinarith [hs.1] : 1 ≤ -1 + 4 * s ^ 2)
-    have h2 := Real.smoothTransition.one_of_one_le (by nlinarith [hs.1, hs.2] : 1 ≤ 4 + -s ^ 2)
-    have hval : calderonProfile s ^ 2 / s = s⁻¹ := by simp [calderonProfile, h1, h2]
-    have h23 : (2 / 3 : ℝ) = (3 / 2 : ℝ)⁻¹ := by norm_num
-    rw [hval, h23]
-    exact inv_anti₀ (by linarith [hs.1]) hs.2
-  simp only [setIntegral_const, smul_eq_mul,
-    Real.volume_real_Icc_of_le (by norm_num : (1 : ℝ) ≤ 3 / 2)] at hge
-  linarith
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The radial profile `ξ ↦ calderonProfile ‖ξ‖` has topological support in the annulus
@@ -189,6 +154,42 @@ private theorem tsupport_calderonProfile_norm_subset :
     (tsupport_mul_subset_right hξ)
   simp only [mem_ofPred_eq, sub_zero, neg_mul, one_mul] at h1 h2
   exact ⟨by nlinarith [norm_nonneg ξ], by nlinarith [norm_nonneg ξ]⟩
+
+/-- The 1D Calderón normalization constant `∫ s in Ioi 0, calderonProfile s ^ 2 / s`. -/
+private noncomputable def calderonConst : ℝ :=
+  ∫ s in Ioi (0 : ℝ), calderonProfile s ^ 2 / s
+
+/-- `s ↦ calderonProfile s ^ 2 / s` is integrable on `Ioi 0`. -/
+private theorem integrableOn_calderonProfile_sq_div :
+    IntegrableOn (fun s : ℝ ↦ calderonProfile s ^ 2 / s) (Ioi 0) := by
+  have hint_Icc : IntegrableOn (fun s : ℝ ↦ calderonProfile s ^ 2 / s) (Icc (1 / 2) 2) :=
+    ((((Real.smoothTransition.continuous.comp (by fun_prop)).mul
+      (Real.smoothTransition.continuous.comp (by fun_prop))).pow 2).continuousOn.div
+      continuousOn_id fun s hs ↦ by simp only [id_eq]; linarith [hs.1]).integrableOn_Icc
+  refine hint_Icc.of_forall_sdiff_eq_zero measurableSet_Ioi fun s ⟨hs0, hs⟩ ↦ ?_
+  have hnot : s ∉ tsupport (fun t : ℝ ↦ calderonProfile ‖t‖) := fun hmem ↦ by
+    have hsub := tsupport_calderonProfile_norm_subset (V := ℝ) hmem
+    simp only [mem_ofPred_eq, Real.norm_of_nonneg (le_of_lt hs0)] at hsub
+    exact hs hsub
+  have hzero : calderonProfile s = 0 := by
+    simpa [Real.norm_of_nonneg (le_of_lt hs0)] using image_eq_zero_of_notMem_tsupport hnot
+  simp [hzero]
+
+/-- The Calderón normalization constant `calderonConst` is strictly positive. -/
+private theorem calderonConst_pos : 0 < calderonConst := by
+  have hcont : ContinuousOn (fun s : ℝ ↦ calderonProfile s ^ 2 / s) (Ioi 0) :=
+    ((((Real.smoothTransition.continuous.comp (by fun_prop)).mul
+      (Real.smoothTransition.continuous.comp (by fun_prop))).pow 2).continuousOn.div
+      continuousOn_id fun s hs ↦ ne_of_gt hs)
+  have hnn : 0 ≤ᵐ[volume.restrict (Ioi (0 : ℝ))] fun s ↦ calderonProfile s ^ 2 / s :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦ div_nonneg (sq_nonneg _) (le_of_lt hs)
+  have h1 : calderonProfile 1 = 1 := by
+    rw [calderonProfile,
+      Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ -1 + 4 * 1 ^ 2),
+      Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ 4 + (-1) * 1 ^ 2), mul_one]
+  exact hcont.setIntegral_pos_of_mem_closure_interior integrableOn_calderonProfile_sq_div hnn
+    (mem_Ioi.mpr zero_lt_one) (subset_closure (by rw [isOpen_Ioi.interior_eq]; exact zero_lt_one))
+    (by simp [h1])
 
 /-- The normalized radial frequency cutoff supported in `{ξ | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2}`. -/
 private noncomputable def calderonWaveletFreq (V : Type*) [NormedAddCommGroup V]
@@ -279,18 +280,19 @@ theorem integral_fourier_calderonWavelet_sq_div {ξ : V} (hξ : ξ ≠ 0) :
     ∫ t in Ioi (0 : ℝ), (𝓕 (calderonWavelet V) (t • ξ)) ^ 2 / (t : ℂ) = 1 := by
   rw [calderonWavelet, FourierInvPair.fourier_fourierInv_eq]
   have hnorm : 0 < ‖ξ‖ := norm_pos_iff.mpr hξ
-  have heq : ∀ t ∈ Ioi (0 : ℝ), (calderonWaveletFreq V (t • ξ)) ^ 2 / (t : ℂ) =
-      (((Real.sqrt calderonConst)⁻¹ ^ 2 *
-        (‖ξ‖ * (calderonProfile (t * ‖ξ‖) ^ 2 / (t * ‖ξ‖))) : ℝ) : ℂ) := fun t ht ↦ by
-    rw [calderonWaveletFreq_apply, norm_smul, Real.norm_of_nonneg (le_of_lt ht)]
-    push_cast
+  have hscale : ∫ t in Ioi (0 : ℝ), calderonProfile (t * ‖ξ‖) ^ 2 / t = calderonConst := by
+    have h := integral_comp_mul_right_Ioi' (fun s : ℝ ↦ calderonProfile s ^ 2 / s) 0 hnorm
+    rw [zero_mul, smul_eq_mul, ← integral_const_mul] at h
+    refine (setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_).trans h
     field_simp [hnorm.ne', ne_of_gt ht]
+  have heq : ∀ t ∈ Ioi (0 : ℝ), (calderonWaveletFreq V (t • ξ)) ^ 2 / (t : ℂ) =
+      ((((Real.sqrt calderonConst)⁻¹ ^ 2 * (calderonProfile (t * ‖ξ‖) ^ 2 / t)) : ℝ) : ℂ) :=
+    fun t ht ↦ by
+      rw [calderonWaveletFreq_apply, norm_smul, Real.norm_of_nonneg (le_of_lt ht)]
+      push_cast; ring
   rw [setIntegral_congr_fun measurableSet_Ioi heq, integral_complex_ofReal, integral_const_mul,
-    integral_const_mul, integral_comp_mul_right_Ioi (fun s ↦ calderonProfile s ^ 2 / s) 0 hnorm,
-    zero_mul, smul_eq_mul, inv_pow, Real.sq_sqrt calderonConst_pos.le]
-  have hprod : calderonConst⁻¹ * (‖ξ‖ * (‖ξ‖⁻¹ * calderonConst)) = 1 := by
-    field_simp [hnorm.ne', calderonConst_pos.ne']
-  rw [← calderonConst.eq_1, hprod, Complex.ofReal_one]
+    hscale]
+  simp [Real.sq_sqrt calderonConst_pos.le, calderonConst_pos.ne']
 
 /-- `calderonWavelet V` has integral `0`. -/
 theorem integral_calderonWavelet : ∫ x : V, calderonWavelet V x = 0 := by
