@@ -239,22 +239,27 @@ theorem ker_smoothAverage : LinearMap.ker (σ.smoothAverage hK) = Coinvariants.k
 /-- **Averaging identifies coinvariants with invariants**: the averaging projector induces a linear
 equivalence from the coinvariants `V_K` onto the invariants `V^K`. -/
 noncomputable def coinvariantsEquivInvariants : Coinvariants σ ≃ₗ[A] invariants σ :=
-  (Submodule.quotEquivOfEq _ _ (σ.ker_smoothAverage hK).symm).trans <|
-    (σ.smoothAverage hK).quotKerEquivRange.trans
-      (LinearEquiv.ofEq _ _ (σ.range_smoothAverage hK))
+  LinearEquiv.ofLinearMap
+    (Coinvariants.lift σ (σ.isProj_smoothAverage hK).codRestrict fun k ↦
+      LinearMap.ext fun v ↦ Subtype.ext (σ.smoothAverage_apply_apply hK k v))
+    (Coinvariants.mk σ ∘ₗ (invariants σ).subtype)
+    (LinearMap.ext fun v ↦ (σ.isProj_smoothAverage hK).codRestrict_apply_cod v)
+    (Coinvariants.hom_ext <| LinearMap.ext fun v ↦
+      (Coinvariants.mk_eq_iff σ).mpr (σ.smoothAverage_apply_sub_mem_ker hK v))
 
 /-- The equivalence from coinvariants to invariants sends the class of `v` to its average. -/
 @[simp]
 theorem coe_coinvariantsEquivInvariants_mk (v : V) :
-    (σ.coinvariantsEquivInvariants hK (Coinvariants.mk σ v) : V) = σ.smoothAverage hK v :=
-  (rfl)
+    (σ.coinvariantsEquivInvariants hK (Coinvariants.mk σ v) : V) = σ.smoothAverage hK v := by
+  rw [coinvariantsEquivInvariants, LinearEquiv.coe_ofLinearMap, Coinvariants.lift_mk,
+    LinearMap.IsProj.codRestrict_apply]
 
 /-- The inverse equivalence sends an invariant vector to its class in the coinvariants. -/
 @[simp]
 theorem coinvariantsEquivInvariants_symm_apply (v : invariants σ) :
     (σ.coinvariantsEquivInvariants hK).symm v = Coinvariants.mk σ v := by
-  rw [LinearEquiv.symm_apply_eq]
-  exact Subtype.ext (σ.smoothAverage_apply_of_mem_invariants hK v.property).symm
+  rw [coinvariantsEquivInvariants, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
+    LinearMap.comp_apply, Submodule.subtype_apply]
 
 include hK in
 /-- A vector fixed by an open subgroup `H` and lying in the span of the vectors `σ k x - x` has

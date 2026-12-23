@@ -161,6 +161,10 @@ theorem dualGaloisAction_dualGaloisAction :
 
 /-! ### The representation on the coweight space -/
 
+section Representation
+
+variable (P)
+
 /-- **The representation on the coweight space** `N` attached to an action `μ` of `Γ` on a root
 pairing: `σ` acts by the inverse transpose of its action on weights. For a reductive group it is
 the Galois action on the cocharacter lattice of the based root datum. -/
@@ -170,28 +174,35 @@ noncomputable def dualGaloisRepresentation : Representation R Γ N :=
 /-- The coweight representation acts through the dual action. -/
 @[simp]
 theorem dualGaloisRepresentation_apply (σ : Γ) (y : N) :
-    dualGaloisRepresentation μ σ y = dualGaloisAction μ σ • y :=
+    P.dualGaloisRepresentation μ σ y = dualGaloisAction μ σ • y :=
   (rfl)
 
 /-- The coweight representation permutes the coroots as the action permutes the roots. -/
 theorem dualGaloisRepresentation_coroot (σ : Γ) (i : ι) :
-    dualGaloisRepresentation μ σ (P.coroot i) = P.coroot ((μ σ).indexEquiv i) := by
+    P.dualGaloisRepresentation μ σ (P.coroot i) = P.coroot ((μ σ).indexEquiv i) := by
   rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, ← Equiv.indexEquiv_autFlip]
   -- The coroots of `P` are the roots of `P.flip` by definition.
   exact (Equiv.root_indexEquiv_eq_smul (P := P.flip) i _).symm
 
 /-- The coweight representation preserves the set of coroots. -/
 theorem mapsTo_dualGaloisRepresentation_range_coroot (σ : Γ) :
-    Set.MapsTo (dualGaloisRepresentation μ σ) (Set.range P.coroot) (Set.range P.coroot) := by
+    Set.MapsTo (P.dualGaloisRepresentation μ σ) (Set.range P.coroot) (Set.range P.coroot) := by
   rintro _ ⟨i, rfl⟩
-  exact ⟨_, (dualGaloisRepresentation_coroot μ σ i).symm⟩
+  exact ⟨_, (P.dualGaloisRepresentation_coroot μ σ i).symm⟩
 
 /-- The coweight representation of an action restricted along `f` is the restricted
 representation. -/
 @[simp]
 theorem dualGaloisRepresentation_comp (f : Γ' →* Γ) :
-    dualGaloisRepresentation (μ.comp f) = (dualGaloisRepresentation μ).comp f :=
+    P.dualGaloisRepresentation (μ.comp f) = (P.dualGaloisRepresentation μ).comp f :=
   (rfl)
+
+/-- The coweight representation of the trivial action is trivial. -/
+instance isTrivial_dualGaloisRepresentation_one :
+    (P.dualGaloisRepresentation (1 : Γ →* P.Aut)).IsTrivial where
+  out σ := LinearMap.ext fun y ↦ by simp
+
+end Representation
 
 /-! ### Preservation of the dual base -/
 

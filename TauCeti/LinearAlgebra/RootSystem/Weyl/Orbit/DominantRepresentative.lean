@@ -52,12 +52,8 @@ open MulAction TauCeti
 namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] [Finite ι]
-
-section IsOrderedAddMonoid
-
-variable [IsDomain R] [IsOrderedAddMonoid R] (P : RootPairing ι R M N) [P.IsCrystallographic]
-  [P.IsReduced] (b : P.Base)
+  [AddCommGroup N] [Module R N] [Finite ι] [IsDomain R] [IsOrderedAddMonoid R]
+  (P : RootPairing ι R M N) [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
 
 /-- **The dominant representative** of the Weyl orbit of a weight `x`: the only weight in the orbit
 of `x` lying in the closed dominant chamber of the base `b`. -/
@@ -103,6 +99,7 @@ theorem dominantRepresentative_eq_self_iff {x : M} :
 variable (P b)
 
 /-- Taking the dominant representative is idempotent. -/
+@[simp]
 theorem dominantRepresentative_dominantRepresentative (x : M) :
     P.dominantRepresentative b (P.dominantRepresentative b x) = P.dominantRepresentative b x :=
   dominantRepresentative_eq_self_iff.mpr (P.dominantRepresentative_mem_dominantChamber b x)
@@ -157,15 +154,8 @@ theorem weylOrbitEquivDominantChamber_symm_apply (x : dominantChamber P b) :
     (P.weylOrbitEquivDominantChamber b).symm x = Quotient.mk _ x.val :=
   (rfl)
 
-end IsOrderedAddMonoid
-
-section IsStrictOrderedRing
-
-variable [IsStrictOrderedRing R] (P : RootPairing ι R M N) [P.IsCrystallographic] [P.IsReduced]
-  (b : P.Base)
-
 /-- Taking the dominant representative commutes with nonnegative scaling. -/
-theorem dominantRepresentative_smul_of_nonneg {t : R} (ht : 0 ≤ t) (x : M) :
+theorem dominantRepresentative_smul_of_nonneg [PosMulMono R] {t : R} (ht : 0 ≤ t) (x : M) :
     P.dominantRepresentative b (t • x) = t • P.dominantRepresentative b x := by
   obtain ⟨w, hw⟩ := P.dominantRepresentative_mem_orbit b x
   refine (eq_dominantRepresentative_iff.mpr ⟨⟨w, ?_⟩, smul_mem_dominantChamber P b ht
@@ -174,11 +164,9 @@ theorem dominantRepresentative_smul_of_nonneg {t : R} (ht : 0 ≤ t) (x : M) :
 
 /-- **The dominant representative of `-x`** is the opposition automorphism `-w₀` applied to the
 dominant representative of `x`. -/
-theorem dominantRepresentative_neg (x : M) :
+theorem dominantRepresentative_neg [CharZero R] (x : M) :
     P.dominantRepresentative b (-x) = oppositionAut P b • P.dominantRepresentative b x := by
   rw [← dominantRepresentative_smul_of_mem_basedAut P b (oppositionAut_mem_basedAut P b),
     oppositionAut_smul, ← smul_neg, dominantRepresentative_weylGroup_smul]
-
-end IsStrictOrderedRing
 
 end RootPairing

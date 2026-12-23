@@ -124,8 +124,9 @@ noncomputable def coinvariantsAverage : Coinvariants σ →ₗ[A] B ⊗[A] V :=
 @[simp]
 theorem coinvariantsAverage_mk (v : V) :
     σ.coinvariantsAverage hB (Coinvariants.mk σ v) =
-      (σ.baseChange B).smoothAverage hB (1 ⊗ₜ[A] v) :=
-  (rfl)
+      (σ.baseChange B).smoothAverage hB (1 ⊗ₜ[A] v) := by
+  rw [coinvariantsAverage, Coinvariants.lift_mk, LinearMap.comp_apply, TensorProduct.mk_apply,
+    LinearMap.restrictScalars_apply]
 
 /-- The averages of coinvariants are invariant. -/
 theorem coinvariantsAverage_mem_invariants (c : Coinvariants σ) :
@@ -151,26 +152,18 @@ theorem coinvariantsAverage_eq_zero_iff {F K V : Type*} [Field F] [CharZero F] [
     [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V]
     (σ : Representation ℤ K V) [IsSmooth σ] (hF : TauCeti.HasUnitProOrder F K)
     {c : Coinvariants σ} : σ.coinvariantsAverage hF c = 0 ↔ IsOfFinAddOrder c := by
+  rw [← TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder (A := F)]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective σ c
-    -- Up to an invertible index, the average of `1 ⊗ v` is `1 ⊗ relNorm v`, and the class of
-    -- `relNorm v` is that index times the class of `v`.
-    have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v
-    have := Fintype.ofFinite (K ⧸ σ.stabilizer v)
-    have hv : (1 : F) ⊗ₜ[ℤ] relNorm σ (σ.stabilizer v) v =
-        relNorm (σ.baseChange F) (σ.stabilizer v) (1 ⊗ₜ[ℤ] v) := by
-      simp [relNorm_apply, TensorProduct.tmul_sum]
-    rw [coinvariantsAverage_mk, (σ.baseChange F).smoothAverage_apply_eq_relNorm hF hH
-      (stabilizer_le_stabilizer_baseChange_tmul _ v), (hF.isUnit_index hH).ringInverse.smul_eq_zero,
-      ← hv, TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder] at h
-    have hmk := (Coinvariants.mk_eq_iff σ).mpr (relNorm_sub_index_nsmul_mem (ρ := σ)
-      (H := σ.stabilizer v) v)
-    have := (Coinvariants.mk σ).toAddMonoidHom.isOfFinAddOrder h
-    rw [LinearMap.toAddMonoidHom_coe, hmk, map_nsmul] at this
-    exact this.of_nsmul (Subgroup.FiniteIndex.index_ne_zero)
-  · obtain ⟨n, hn, hc⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp h
-    have := congrArg (σ.coinvariantsAverage hF) hc
-    rw [map_nsmul, map_zero, ← Nat.cast_smul_eq_nsmul F, smul_eq_zero] at this
-    exact this.resolve_left (Nat.cast_ne_zero.mpr hn.ne')
+    -- The class of `1 ⊗ v` does not change on averaging, since it is constant on the orbit.
+    have hmk := (σ.baseChange F).map_smoothAverage_of_forall_apply_eq hF
+      ((Coinvariants.mk σ).baseChange F) (v := 1 ⊗ₜ[ℤ] v) fun k ↦ by
+        rw [baseChange_apply, LinearMap.baseChange_tmul, LinearMap.baseChange_tmul,
+          LinearMap.baseChange_tmul, Coinvariants.mk_self_apply]
+    rwa [← coinvariantsAverage_mk, h, map_zero, LinearMap.baseChange_tmul, eq_comm] at hmk
+  · rw [← one_smul F (σ.coinvariantsAverage hF c), ← LinearMap.liftBaseChange_tmul]
+    -- `h` uses the `ℤ`-action underlying the additive group of coinvariants, which is by definition
+    -- the one descended from `V`.
+    exact (congrArg _ h).trans (map_zero _)
 
 end Representation
