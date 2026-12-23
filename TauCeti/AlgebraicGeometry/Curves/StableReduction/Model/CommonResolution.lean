@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CommonRefin
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Normalization
 import TauCeti.AlgebraicGeometry.Blowup.Tower.Domination
 import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Modification
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 /-!
@@ -84,21 +83,9 @@ theorem exists_isProper_isRegular_nonempty_hom [SmoothOfRelativeDimension 1 toK]
   have := hT.isModification_toBase
   have hg := M.range_genericι_subset_isoLocus T.toBase
   -- The lift `h` of the tower to `W` is a morphism of models.
-  have hgen : T.toBase.liftOfRangeSubsetIsoLocus M.genericι hg ≫ h = Q.normalization.genericι := by
-    have := M.isOpenImmersion_genericι
-    have := M.nonempty_generic
-    have : IsIntegral C := isIntegral_of_isOpenImmersion M.genericι
-    have : IsDominant ((T.toBase.liftOfRangeSubsetIsoLocus M.genericι hg ≫ h) ≫ e.hom) := by
-      rw [Category.assoc, hh, Scheme.Hom.liftOfRangeSubsetIsoLocus_comp]; infer_instance
-    refine IsModification.hom_ext e.hom ?_
-    rw [Category.assoc, hh, Scheme.Hom.liftOfRangeSubsetIsoLocus_comp, genericι_hom]
-  let k : M.ofModification T.toBase hg ⟶ Q.normalization :=
-    { hom := h
-      overBase := by
-        rw [ofModification_toBase, ← e.overBase]
-        exact (reassoc_of% hh) M.toBase
-      genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _
-        (by rw [genericι_ofModification]; exact hgen) }
+  have : IsIntegral (M.ofModification T.toBase hg).total := hT.isIntegral
+  let k := liftOfComp e (M.ofModificationHom T.toBase hg) h
+    (hh.trans (M.ofModificationHom_hom T.toBase hg).symm)
   exact ⟨M.ofModification T.toBase hg, inferInstance, hT.isRegular,
     ⟨M.ofModificationHom T.toBase hg⟩, ⟨k ≫ Q.normalizationHom ≫ b⟩⟩
 

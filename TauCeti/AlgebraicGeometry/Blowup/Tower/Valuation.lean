@@ -75,6 +75,12 @@ transcendental over it, and the step repeats; the valuation of the numerator can
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.exists_addVal_lt_of_mul_eq_stalkMap`: one step of the descent, for
+  any morphism locally of finite type in which the maximal ideal of the centre becomes divisible
+  by a single non-unit, as for a blowup at a point
+  (`AlgebraicGeometry.Scheme.IdealSheafData.exists_mul_eq_stalkMap_blowupToBase`).
+* `AlgebraicGeometry.Scheme.Hom.exists_ratio_of_transcendental`: the hypotheses of the descent for
+  the local ring of a birational morphism at a point with a transcendental residue.
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed`: finitely many
   blowups at the successive centres of a divisorial valuation make its centre non-closed.
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_transcendental`:
@@ -115,7 +121,7 @@ open Scheme.IdealSheafData
 /-- At a point `z` over `x` of the blowup `π` of `X` at `x`, the maximal ideal of `𝒪_{X,x}`
 generates a principal ideal `(d)` of `𝒪_z` with `d` in the maximal ideal: the image of every
 non-unit of `𝒪_{X,x}` is a multiple of `d`. -/
-private lemma exists_mul_eq_stalkMap {x : X} (P : X.IdealSheafData)
+theorem Scheme.IdealSheafData.exists_mul_eq_stalkMap_blowupToBase {x : X} (P : X.IdealSheafData)
     (hP : P = vanishingIdeal ⟨closure {x}, isClosed_closure⟩) {z : P.blowup}
     (hz : P.blowupToBase z = x) :
     ∃ d ∈ maximalIdeal (P.blowup.presheaf.stalk z),
@@ -138,13 +144,16 @@ omit [IsDomain V] [IsDiscreteValuationRing V] in
 /-- Let `π : Y ⟶ X` be locally of finite type and let the centre `z` of `s' : Spec V ⟶ Y` be a
 closed point. If the residue of `u` is transcendental over `κ(π z)` for the local homomorphism
 defined by `s' ≫ π`, it is transcendental over `κ(z)`, which is finite over `κ(π z)`. -/
-private lemma eval₂_residueField_map_eq_zero_imp [IsLocalRing V] {Y : Scheme.{u}} (π : Y ⟶ X)
-    [LocallyOfFiniteType π] (s' : Spec V ⟶ Y) (hz : IsClosed {s' (closedPoint V)}) {u : V}
+theorem Scheme.Hom.eval₂_residueField_map_eq_zero_imp [IsLocalRing V] {Y : Scheme.{u}}
+    (π : Y ⟶ X) [LocallyOfFiniteType π] (s' : Spec V ⟶ Y) (hz : IsClosed {s' (closedPoint V)})
+    {u : V}
     (hu : ∀ p : (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))[X],
-      p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom) (residue V u) = 0 →
+      p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom)
+        (IsLocalRing.residue V u) = 0 →
         p = 0) :
     ∀ q : (ResidueField (Y.presheaf.stalk (s' (closedPoint V))))[X],
-      q.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s').hom) (residue V u) = 0 → q = 0 := by
+      q.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s').hom) (IsLocalRing.residue V u) = 0 →
+        q = 0 := by
   let F := ResidueField.map (π.stalkMap (s' (closedPoint V))).hom
   let G := ResidueField.map (Scheme.stalkClosedPointTo s').hom
   let := F.toAlgebra
@@ -159,25 +168,77 @@ private lemma eval₂_residueField_map_eq_zero_imp [IsLocalRing V] {Y : Scheme.{
   -- `G ∘ F` is the residue map of `s' ≫ π`.
   have hGF : G.comp F = ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom := by
     refine RingHom.ext fun w ↦ ?_
-    obtain ⟨w, rfl⟩ := residue_surjective w
+    obtain ⟨w, rfl⟩ := IsLocalRing.residue_surjective w
     simp only [F, G, RingHom.comp_apply, ResidueField.map_residue]
-    exact congrArg (residue V) congr($(Scheme.stalkClosedPointTo_comp s' π).hom w).symm
+    exact congrArg (IsLocalRing.residue V) congr($(Scheme.stalkClosedPointTo_comp s' π).hom w).symm
   have ht : Transcendental (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))
-      (residue V u) :=
+      (IsLocalRing.residue V u) :=
     transcendental_iff.mpr fun p hp ↦ hu p (by
       rwa [aeval_def, RingHom.algebraMap_toAlgebra, hGF] at hp)
   have := (Algebra.IsAlgebraic.transcendental_iff _
     (ResidueField (Y.presheaf.stalk (s' (closedPoint V))))).mp ht
   exact fun q hq ↦ transcendental_iff.mp this q (by rwa [aeval_def])
 
-/-- **One step of Zariski's descent.** Let `π` be the blowup of `X` at a point `x` at which `X` is
-regular of dimension two, and `s'` a morphism from `Spec V` to the blowup whose centre `z` lies
-over `x`. Let `a, b` in `𝒪_{X,x}` satisfy `φ a = u * φ b` for the local homomorphism `φ` defined
-by `s' ≫ π`, with `φ b ≠ 0` and the residue of `u` transcendental over `κ(x)`. Then there are
-`a', b'` in `𝒪_z` with the same ratio `u` and with `ψ a'` of strictly smaller valuation than
-`φ a`, for the local homomorphism `ψ` defined by `s'`. The local ring at `z` is regular, and when
-`z` is a closed point it is of dimension two and the residue of `u` is transcendental over
+/-- **One step of Zariski's descent.** Let `π : Y ⟶ X` be locally of finite type and `s'` a
+morphism from `Spec V` to `Y` with centre `z`. Let `d` be an element of the maximal ideal of `𝒪_z`
+dividing the image of every non-unit of `𝒪_{X,π z}`, such as the local equation of the
+exceptional divisor when `π` is the blowup of `X` at `π z`. Let `a, b` in `𝒪_{X,π z}` satisfy
+`φ a = u * φ b` for the local homomorphism `φ` defined by `s' ≫ π`, with `φ b ≠ 0` and the
+residue of `u` transcendental over `κ(π z)`. Then there are `a', b'` in `𝒪_z` with the same
+ratio `u` and with `ψ a'` of strictly smaller valuation than `φ a`, for the local homomorphism
+`ψ` defined by `s'`. When `z` is a closed point, the residue of `u` is transcendental over
 `κ(z)`. -/
+theorem Scheme.Hom.exists_addVal_lt_of_mul_eq_stalkMap {Y : Scheme.{u}} (π : Y ⟶ X)
+    [LocallyOfFiniteType π] (s' : Spec V ⟶ Y) {d : Y.presheaf.stalk (s' (closedPoint V))}
+    (hdm : d ∈ maximalIdeal _)
+    (hfac : ∀ w, ¬ IsUnit w → ∃ w', w' * d = (π.stalkMap (s' (closedPoint V))).hom w)
+    {a b : X.presheaf.stalk (π (s' (closedPoint V)))} {u : V}
+    (hab : (Scheme.stalkClosedPointTo (s' ≫ π)).hom a =
+      u * (Scheme.stalkClosedPointTo (s' ≫ π)).hom b)
+    (hb : (Scheme.stalkClosedPointTo (s' ≫ π)).hom b ≠ 0)
+    (hu : ∀ p : (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))[X],
+      p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom)
+        (IsLocalRing.residue V u) = 0 →
+        p = 0) :
+    ∃ a' b' : Y.presheaf.stalk (s' (closedPoint V)),
+      (Scheme.stalkClosedPointTo s').hom a' = u * (Scheme.stalkClosedPointTo s').hom b' ∧
+      (Scheme.stalkClosedPointTo s').hom b' ≠ 0 ∧
+      addVal V ((Scheme.stalkClosedPointTo s').hom a') <
+        addVal V ((Scheme.stalkClosedPointTo (s' ≫ π)).hom a) ∧
+      (IsClosed {s' (closedPoint V)} →
+        ∀ p : (ResidueField (Y.presheaf.stalk (s' (closedPoint V))))[X],
+          p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s').hom)
+            (IsLocalRing.residue V u) = 0 → p = 0) := by
+  set φ := (Scheme.stalkClosedPointTo (s' ≫ π)).hom
+  set ψ := (Scheme.stalkClosedPointTo s').hom
+  have hφ (w) : φ w = ψ ((π.stalkMap (s' (closedPoint V))).hom w) :=
+    congr($(Scheme.stalkClosedPointTo_comp s' π).hom w)
+  obtain ⟨hu', ha, hb'⟩ := isUnit_and_not_isUnit_of_transcendental φ hab hu
+  -- Divide `a` and `b` by `d`.
+  obtain ⟨a', ha'⟩ := hfac a ha
+  obtain ⟨b', hb''⟩ := hfac b hb'
+  have hφa : φ a = ψ a' * ψ d := (hφ a).trans (by rw [← ha', map_mul])
+  have hφb : φ b = ψ b' * ψ d := (hφ b).trans (by rw [← hb'', map_mul])
+  have hψd : ¬ IsUnit (ψ d) := (mem_maximalIdeal _).mp (map_nonunit ψ d hdm)
+  have hψd0 : ψ d ≠ 0 := fun h ↦ hb (by rw [hφb, h, mul_zero])
+  have hab' : ψ a' = u * ψ b' := mul_right_cancel₀ hψd0 (by rw [← hφa, mul_assoc, ← hφb, hab])
+  have hb'0 : ψ b' ≠ 0 := fun h ↦ hb (by rw [hφb, h, zero_mul])
+  refine ⟨a', b', hab', hb'0, ?_, fun hzc ↦ π.eval₂_residueField_map_eq_zero_imp s' hzc hu⟩
+  -- The valuation drops by the positive valuation of `ψ d`.
+  have h1 : addVal V (ψ a') ≠ ⊤ :=
+    addVal_eq_top_iff.not.mpr (by rw [hab']; exact mul_ne_zero hu'.ne_zero hb'0)
+  have h2 : addVal V (ψ d) ≠ 0 := addVal_eq_zero_iff.not.mpr hψd
+  rw [hφa, addVal_mul]
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp h1
+  rw [← hn]
+  simpa using (ENat.add_lt_add_iff_left (ENat.natCast_ne_top n)).mpr (pos_iff_ne_zero.mpr h2)
+
+/-- **One step of Zariski's descent along a point blowup.** Let `π` be the blowup of `X` at a
+point `x` at which `X` is regular of dimension two, and `s'` a morphism from `Spec V` to the
+blowup whose centre `z` lies over `x`. Under the hypotheses of
+`Scheme.Hom.exists_addVal_lt_of_mul_eq_stalkMap` on `a`, `b` and `u`, its conclusion holds for
+`π`; moreover the local ring at `z` is regular, and when `z` is a closed point it is of dimension
+two. -/
 private theorem exists_addVal_lt_of_lift [IsLocallyNoetherian X] {x : X}
     [IsRegularLocalRing (X.presheaf.stalk x)] (hdim : ringKrullDim (X.presheaf.stalk x) = 2)
     (P : X.IdealSheafData) (hP : P = vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
@@ -200,33 +261,13 @@ private theorem exists_addVal_lt_of_lift [IsLocallyNoetherian X] {x : X}
         ∀ p : (ResidueField (P.blowup.presheaf.stalk (s' (closedPoint V))))[X],
           p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s').hom) (residue V u) = 0 →
             p = 0) := by
-  set φ := (Scheme.stalkClosedPointTo (s' ≫ P.blowupToBase)).hom
-  set ψ := (Scheme.stalkClosedPointTo s').hom
-  have hφ (w) : φ w = ψ ((P.blowupToBase.stalkMap (s' (closedPoint V))).hom w) :=
-    congr($(Scheme.stalkClosedPointTo_comp s' P.blowupToBase).hom w)
-  obtain ⟨hu', ha, hb'⟩ := isUnit_and_not_isUnit_of_transcendental φ hab hu
-  -- Divide `a` and `b` by the local equation `d` of the exceptional divisor.
-  obtain ⟨d, hdm, hfac⟩ := exists_mul_eq_stalkMap P hP hx
-  obtain ⟨a', ha'⟩ := hfac a ha
-  obtain ⟨b', hb''⟩ := hfac b hb'
-  have hφa : φ a = ψ a' * ψ d := (hφ a).trans (by rw [← ha', map_mul])
-  have hφb : φ b = ψ b' * ψ d := (hφ b).trans (by rw [← hb'', map_mul])
-  have hψd : ¬ IsUnit (ψ d) := (mem_maximalIdeal _).mp (map_nonunit ψ d hdm)
-  have hψd0 : ψ d ≠ 0 := fun h ↦ hb (by rw [hφb, h, mul_zero])
-  have hab' : ψ a' = u * ψ b' := mul_right_cancel₀ hψd0 (by rw [← hφa, mul_assoc, ← hφb, hab])
-  have hb'0 : ψ b' ≠ 0 := fun h ↦ hb (by rw [hφb, h, zero_mul])
+  obtain ⟨d, hdm, hfac⟩ := P.exists_mul_eq_stalkMap_blowupToBase hP hx
+  obtain ⟨a', b', hab', hb'0, hlt, hcl⟩ :=
+    P.blowupToBase.exists_addVal_lt_of_mul_eq_stalkMap s' hdm hfac hab hb hu
   subst hP
-  refine ⟨a', b', hab', hb'0, ?_, isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton
+  exact ⟨a', b', hab', hb'0, hlt, isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton
     hdim hx, fun hzc ↦ ⟨ringKrullDim_stalk_blowup_vanishingIdeal_eq_two_of_isClosed hdim hzc hx,
-      eval₂_residueField_map_eq_zero_imp _ s' hzc hu⟩⟩
-  -- The valuation drops by the positive valuation of `ψ d`.
-  have h1 : addVal V (ψ a') ≠ ⊤ :=
-    addVal_eq_top_iff.not.mpr (by rw [hab']; exact mul_ne_zero hu'.ne_zero hb'0)
-  have h2 : addVal V (ψ d) ≠ 0 := addVal_eq_zero_iff.not.mpr hψd
-  rw [hφa, addVal_mul]
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp h1
-  rw [← hn]
-  simpa using (ENat.add_lt_add_iff_left (ENat.natCast_ne_top n)).mpr (pos_iff_ne_zero.mpr h2)
+      hcl hzc⟩⟩
 
 /-- **A divisorial valuation is reached by point blowups** (Zariski). Let `X` be a locally
 Noetherian scheme, `V` a discrete valuation ring, and `s : Spec V ⟶ X` a morphism whose centre
@@ -312,7 +353,7 @@ private theorem exists_ratio_of_stalkClosedPointTo_eq (s : Spec V ⟶ X) {x : X}
 /-- The hypotheses of `Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed` for the canonical
 morphism `Spec 𝒪_{Y,η} ⟶ Y ⟶ X`, along a birational `f`, at a point `η` with a residue
 transcendental over `κ(f η)`. -/
-private theorem Scheme.Hom.exists_ratio_of_transcendental {Y : Scheme.{u}} [IsIntegral X]
+theorem Scheme.Hom.exists_ratio_of_transcendental {Y : Scheme.{u}} [IsIntegral X]
     [IsIntegral Y] (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap] (η : Y)
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] {w : Y.residueField η}
     (hw : ∀ p : (X.residueField (f η))[X], p.eval₂ (f.residueFieldMap η).hom w = 0 → p = 0) :
@@ -409,7 +450,7 @@ private theorem exists_isRegularPointTower_lift_not_isClosed_of_comp [IsLocallyN
     (a := (T.toBase.stalkMap (t (closedPoint V))).hom a)
     (b := (T.toBase.stalkMap (t (closedPoint V))).hom b)
     ((hφ a).symm.trans (hab.trans (by rw [hφ b]))) (hφ b ▸ hb)
-    (eval₂_residueField_map_eq_zero_imp T.toBase t hc hu)
+    (T.toBase.eval₂_residueField_map_eq_zero_imp t hc hu)
 
 /-- **Finitely many divisorial valuations are reached by one tower of point blowups.** Let `X` be
 a locally Noetherian scheme and, for `i` in a finite type `ι`, let `V i` be a discrete valuation

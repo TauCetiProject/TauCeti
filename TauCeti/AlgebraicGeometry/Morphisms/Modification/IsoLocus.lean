@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Normalization.Normal
+import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
@@ -55,6 +56,9 @@ away from finitely many closed points, at each of which one shows it factors thr
   quasi-finite at some point of its fibre.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_finite_preimage_singleton`: such a modification is
   an isomorphism near every point with finite fibre.
+* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_centre_coheight_eq_one`: for an irreducible
+  source with Noetherian underlying space, only finitely many codimension-one points of the source
+  lie over the centre.
 * `AlgebraicGeometry.Scheme.Hom.exists_not_isClosed_of_mem_centre`: for a Noetherian source, the
   fibre over a point of the centre contains a point which is not closed.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_coheight_eq_one`: over a locally Noetherian
@@ -65,6 +69,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal, locally Noetherian, integral scheme
   of dimension at most two, its centre consists of closed points; when the target is Noetherian,
   it is finite.
+* `AlgebraicGeometry.Scheme.Hom.exists_specializes_ne_eq_of_mem_centre`: under the same
+  hypotheses, a non-closed point over the centre specializes to another point of its fibre.
 * `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
   each centre point of a normal surface has dimension two.
 
@@ -124,6 +130,21 @@ theorem mem_isoLocus_of_valuationRing [IsReduced X] [IsIntegral Y] [IsModificati
       Subsingleton.elim _ _
     rw [hη, s.genericPoint_eq_of_isDominant]
   exact f.le_isoLocus_of_isDominant_of_comp_eq_ι g.hom (by simpa using hover.over) hy
+
+/-- **Finitely many codimension-one points lie over the centre of a modification.** For a
+modification from an irreducible scheme with Noetherian underlying space, the points of
+codimension one of the source lying over the centre are finitely many: they lie outside the
+preimage of the iso locus, a nonempty open. Among them are the generic points of the curves that
+a modification of a surface contracts. -/
+theorem finite_setOf_mem_centre_coheight_eq_one [IrreducibleSpace X] [NoetherianSpace X]
+    [IsModification f] : {η ∈ f ⁻¹' f.centre | coheight η = 1}.Finite := by
+  have : IrreducibleSpace Y := f.irreducibleSpace_of_isDominant
+  have : Nonempty f.isoLocus := (IsModification.dense_isoLocus f).nonempty.to_subtype
+  have : Nonempty (f ⁻¹ᵁ f.isoLocus) := ⟨⟨genericPoint X, f.mem_preimage.mpr
+    (f.genericPoint_eq_of_isDominant ▸ Scheme.genericPoint_mem f.isoLocus)⟩⟩
+  exact ((TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem
+    (f ⁻¹ᵁ f.isoLocus)).image Subtype.val).subset fun η ⟨hη, h1⟩ ↦
+      ⟨⟨η, h1⟩, fun h ↦ f.mem_isoLocus_iff_notMem_centre.mp (f.mem_preimage.mp h) hη, rfl⟩
 
 section Normal
 
@@ -221,6 +242,19 @@ scheme of dimension at most two, a modification with reduced source is an isomor
 finitely many closed points. -/
 theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.centre.Finite :=
   f.isClosed_centre.finite_of_subset_closedPoints (f.centre_subset_closedPoints hY)
+
+/-- **Contracted curves specialize within their fibres.** For a modification with reduced
+quasi-compact source onto a normal, locally Noetherian, integral scheme of dimension at most two,
+a point `η` of the source over the centre which is not closed specializes to a different point of
+its fibre: any closed point of its closure, which lies over the same closed point of the centre. -/
+theorem exists_specializes_ne_eq_of_mem_centre [IsLocallyNoetherian Y] [CompactSpace X]
+    (hY : topologicalKrullDim Y ≤ 2) {η : X} (hη : f η ∈ f.centre)
+    (hcl : ¬ IsClosed ({η} : Set X)) : ∃ y, η ⤳ y ∧ η ≠ y ∧ f y = f η := by
+  obtain ⟨y, hy, hycl⟩ := isClosed_closure.exists_closed_singleton
+    ⟨η, subset_closure (Set.mem_singleton η)⟩
+  have hηy : η ⤳ y := specializes_iff_mem_closure.mpr hy
+  exact ⟨y, hηy, fun h ↦ hcl (h ▸ hycl),
+    (hηy.map f.continuous).mem_closed (f.centre_subset_closedPoints hY hη) rfl⟩
 
 end Normal
 

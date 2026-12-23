@@ -12,7 +12,11 @@ public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+import Mathlib.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Modifications of models
@@ -33,11 +37,15 @@ codimension at least two, while the points of the generic fibre have codimension
 * `TauCeti.Model.ofModification M g hg`: the model with total space `Z` given by a modification
   `g : Z ⟶ M.total` from a reduced scheme which is an isomorphism over the generic fibre, with the
   morphism of models `TauCeti.Model.ofModificationHom M g hg` to `M`.
+* `TauCeti.Model.liftOfComp e f g hg`: a lift `g` of a morphism of models `f` along a morphism of
+  models `e` which is a modification of total spaces, as a morphism of models.
 
 ## Main results
 
 * `TauCeti.Model.isModification_hom`: a morphism from a proper model to a separated model is a
   modification of total spaces.
+* `TauCeti.Model.exists_comp_hom_eq`: along such a morphism, every morphism from the spectrum of a
+  valuation ring whose generic point lies in the generic fibre lifts.
 * `TauCeti.Model.range_genericι_subset_isoLocus`: a modification of the normal total space of a
   model of a curve is an isomorphism over the generic fibre.
 
@@ -62,13 +70,19 @@ variable {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 variable [Field K] [Algebra R K] [IsFractionRing R K]
 variable {C : Scheme.{u}} {toK : C ⟶ Spec (.of K)}
 
+/-- A morphism from a proper model to a model separated over the base is proper on total
+spaces. -/
+theorem isProper_hom {M N : Model R K C toK} [M.IsProper] [IsSeparated N.toBase] (f : M ⟶ N) :
+    AlgebraicGeometry.IsProper f.hom := by
+  have : AlgebraicGeometry.IsProper (f.hom ≫ N.toBase) := f.overBase.symm ▸ ‹M.IsProper›
+  exact IsProper.of_comp f.hom N.toBase
+
 /-- **Morphisms of models are modifications.** A morphism `f : M ⟶ N` from a proper model to a
 model separated over the base is a modification of total spaces: it is an isomorphism over the
 generic fibre of `N`, which is dense, as is its preimage, the generic fibre of `M`. -/
 theorem isModification_hom {M N : Model R K C toK} [M.IsProper] [IsSeparated N.toBase]
     (f : M ⟶ N) : IsModification f.hom := by
-  have : AlgebraicGeometry.IsProper (f.hom ≫ N.toBase) := f.overBase.symm ▸ ‹M.IsProper›
-  have : AlgebraicGeometry.IsProper f.hom := IsProper.of_comp f.hom N.toBase
+  have := isProper_hom f
   have := M.isOpenImmersion_genericι
   have := N.isOpenImmersion_genericι
   let U := N.genericι.opensRange
@@ -94,6 +108,60 @@ theorem isModification_hom {M N : Model R K C toK} [M.IsProper] [IsSeparated N.t
   refine ⟨⟨U, N.genericι.denseRange.mono (by simp [U]), ?_, ‹_›⟩⟩
   rw [← Scheme.Opens.range_ι, hpre]
   exact M.genericι.denseRange
+
+/-- **Valuations lift along morphisms from proper models.** Let `f : M ⟶ N` be a morphism from
+a proper model to a model separated over the base, and `s : Spec V ⟶ N.total` a morphism from the
+spectrum of a valuation ring whose composite to `Spec R` is dominant, so that the generic point of
+`Spec V` lies in the generic fibre of `N`. Then `s` lifts along `f`, by the valuative criterion of
+properness: over the generic point, `f` is the identity of `C`. -/
+theorem exists_comp_hom_eq {M N : Model R K C toK} [M.IsProper] [IsSeparated N.toBase]
+    (f : M ⟶ N) {V : CommRingCat.{u}} [IsDomain V] [ValuationRing V] (s : Spec V ⟶ N.total)
+    [IsDominant (s ≫ N.toBase)] : ∃ t : Spec V ⟶ M.total, t ≫ f.hom = s := by
+  have := isProper_hom f
+  have := N.isOpenImmersion_genericι
+  let L := FractionRing V
+  let j : Spec (.of L) ⟶ Spec V := Spec.map (CommRingCat.ofHom (algebraMap V L))
+  have : IsDominant j := ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective V L)⟩
+  -- The point of `Spec L` maps to the generic point of `Spec R`, hence into the generic fibre.
+  have hrange : Set.range (j ≫ s) ⊆ Set.range N.genericι := by
+    rintro _ ⟨ξ, rfl⟩
+    rw [N.range_genericι_eq_preimage_genericPoint, Set.mem_preimage, Set.mem_singleton_iff,
+      ← Scheme.Hom.comp_apply, Category.assoc, Subsingleton.elim ξ (genericPoint _)]
+    exact (j ≫ s ≫ N.toBase).genericPoint_eq_of_isDominant
+  let g := IsOpenImmersion.lift N.genericι (j ≫ s) hrange
+  have hsq : CommSq (g ≫ M.genericι) j f.hom s := ⟨by
+    rw [Category.assoc, genericι_hom, IsOpenImmersion.lift_fac]⟩
+  have hf : ValuativeCriterion f.hom :=
+    (AlgebraicGeometry.IsProper.eq_valuativeCriterion ▸ ‹AlgebraicGeometry.IsProper f.hom›).1.1.1
+  obtain ⟨l⟩ := hf { R := V, K := L, i₁ := g ≫ M.genericι, i₂ := s, commSq := hsq }
+  exact ⟨l.default.l, l.default.fac_right⟩
+
+/-- **Lifts along modifications are morphisms of models.** Let `e : W ⟶ M` be a morphism of models
+which is a modification of total spaces, and `f : P ⟶ M` a morphism of models from a model with
+integral total space. A morphism of total spaces `g : P.total ⟶ W.total` with `g ≫ e.hom = f.hom`
+is a morphism of models. -/
+def liftOfComp {M P W : Model R K C toK} [IsIntegral P.total] [IrreducibleSpace M.total]
+    (e : W ⟶ M) [IsModification e.hom] (f : P ⟶ M) (g : P.total ⟶ W.total)
+    (hg : g ≫ e.hom = f.hom) : P ⟶ W where
+  hom := g
+  overBase := by rw [← e.overBase, reassoc_of% hg, f.overBase]
+  genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by
+    have := P.isOpenImmersion_genericι
+    have := M.isOpenImmersion_genericι
+    have := P.nonempty_generic
+    have : IsIntegral C := isIntegral_of_isOpenImmersion P.genericι
+    have : IsDominant ((P.genericι ≫ g) ≫ e.hom) := by
+      rw [Category.assoc, hg, genericι_hom]
+      infer_instance
+    refine IsModification.hom_ext e.hom ?_
+    rw [Category.assoc, hg, genericι_hom, genericι_hom])
+
+/-- The morphism of total spaces underlying `TauCeti.Model.liftOfComp` is the given lift. -/
+@[simp]
+lemma liftOfComp_hom {M P W : Model R K C toK} [IsIntegral P.total] [IrreducibleSpace M.total]
+    (e : W ⟶ M) [IsModification e.hom] (f : P ⟶ M) (g : P.total ⟶ W.total)
+    (hg : g ≫ e.hom = f.hom) : (liftOfComp e f g hg).hom = g :=
+  (rfl)
 
 /-- **The generic fibre lies in the iso locus of a modification.** For a model `M` of a curve
 whose total space is normal and integral, every modification `g : Z ⟶ M.total` with reduced

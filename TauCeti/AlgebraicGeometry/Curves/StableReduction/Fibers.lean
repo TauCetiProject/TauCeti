@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.SpecialFiber.Components
 public import TauCeti.RingTheory.Nagata
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.NonZeroDivisors
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
@@ -44,6 +45,10 @@ of finite type over the residue field, hence Nagata (`TauCeti.Model.isNagata_sec
 of dimension at most `d` when the model has relative dimension at most `d`
 (`TauCeti.Model.krullDimLE_sections_quotient`). The generic fibre over `U` is the localization
 `Γ(U)[1/π]` (`TauCeti.Model.isLocalization_away_app_genericι`).
+
+When the total space is irreducible, the generic fibre is nonempty and the structure morphism is
+dominant (`TauCeti.Model.isDominant_toBase`). The closed points of the total space of a proper
+model lie in the special fibre (`TauCeti.Model.toBase_eq_closedPoint_of_isClosed`).
 -/
 
 public section
@@ -326,6 +331,26 @@ theorem nonempty_generic (M : Model R K C toK) [IrreducibleSpace M.total] : None
   (M.toBase.nonempty_genericFiber_of_base_ne_closedPoint K
     (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))).map
     M.genericFiberIso.hom.left
+
+/-- The structure morphism of a model with irreducible total space is dominant: the generic
+point of the total space lies in the nonempty generic fibre. -/
+theorem isDominant_toBase (M : Model R K C toK) [IrreducibleSpace M.total] :
+    IsDominant M.toBase := by
+  have := M.nonempty_generic
+  have := M.isOpenImmersion_genericι
+  have : Nonempty M.genericι.opensRange := ⟨⟨M.genericι (Classical.arbitrary C), ⟨_, rfl⟩⟩⟩
+  have h : genericPoint M.total ∈ Set.range M.genericι := by
+    simpa using TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem M.genericι.opensRange
+  rw [M.range_genericι_eq_preimage_genericPoint] at h
+  exact isDominant_iff_genericPoint_eq.mpr h
+
+/-- A closed point of the total space of a proper model lies in the special fibre. -/
+theorem toBase_eq_closedPoint_of_isClosed (M : Model R K C toK) [hM : M.IsProper]
+    {x : M.total} (hx : IsClosed {x}) : M.toBase x = closedPoint R := by
+  have : AlgebraicGeometry.IsProper M.toBase := hM
+  have hc := M.toBase.isClosedMap {x} hx
+  rw [Set.image_singleton] at hc
+  exact ((specializes_closedPoint (M.toBase x)).mem_closed hc rfl).symm
 
 /-- A morphism of total spaces over the base respects the chosen identifications of generic fibres
 as soon as it carries the chosen generic fibre of `M` to that of `N`. This is the converse of
