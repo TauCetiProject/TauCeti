@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.Pairing
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 import TauCeti.Algebra.Group.Submonoid.Closure
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
 # Irreducible components from a base
@@ -52,6 +53,8 @@ Heights and positivity of roots of the component are the same for both bases.
 * `RootPairing.Base.mem_closure_root_componentBase_iff`,
   `RootPairing.Base.height_componentBase`: the base of a component has the positive cone and the
   heights cut out by the whole base.
+* `RootPairing.Base.map_componentBase`: an equivalence of root pairings carries the base of a
+  component to the base, at the corresponding component, of the image of the whole base.
 
 ## References
 
@@ -407,6 +410,24 @@ theorem cartanMatrix_componentBase [P.IsCrystallographic] (i j : (b.componentBas
       b.cartanMatrix ⟨i, (b.mem_support_componentBase C).mp i.property⟩
         ⟨j, (b.mem_support_componentBase C).mp j.property⟩ :=
   b.cartanMatrixIn_componentBase C ℤ i j
+
+/-- **The base of a component is natural in the root pairing.** Pushing the base of the component
+pairing of `C` forward along the equivalence of component pairings induced by an equivalence `e`
+gives the base, at the corresponding component `D`, cut out by the image of `b` under `e`. -/
+theorem map_componentBase {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module K M₂] [AddCommGroup N₂]
+    [Module K N₂] {Q : RootPairing ι₂ K M₂ N₂} [Finite ι₂] [Q.IsRootSystem] (e : P.Equiv Q)
+    {D : Q.Component} (hD : e.componentEquiv C = D) :
+    (b.componentBase C).map (e.componentPairingEquiv C hD) = (b.map e).componentBase D := by
+  classical
+  ext i
+  simp only [support_map_eq, Finset.mem_image, mem_support_componentBase]
+  refine ⟨fun ⟨j, hj, hji⟩ ↦ ⟨j, hj, ?_⟩, fun ⟨j, hj, hji⟩ ↦ ?_⟩
+  · rw [← hji, Equiv.coe_componentPairingEquiv_indexEquiv_apply]
+  · have hjC : j ∈ C.supp := by
+      subst hD
+      exact e.indexEquiv_mem_supp_iff.mp (hji ▸ i.property)
+    exact ⟨⟨j, hjC⟩, hj, Subtype.ext <|
+      (Equiv.coe_componentPairingEquiv_indexEquiv_apply e C hD ⟨j, hjC⟩).trans hji⟩
 
 end ComponentPairing
 
