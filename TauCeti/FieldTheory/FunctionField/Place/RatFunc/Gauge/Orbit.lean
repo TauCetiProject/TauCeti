@@ -29,15 +29,15 @@ namespace TauCeti.Place
 
 variable {K : Type*} [Field K]
 
-local notation "P" => fun a : K ↦ adicOfIrreducible (irreducible_X_sub_C a)
+local notation "P" a => adicOfIrreducible (irreducible_X_sub_C a)
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- A rational gauge adds a discrete difference to the order of the determinant. -/
 theorem ord_adicOfIrreducible_X_sub_C_det_rescale_mul_mul_nonsing_inv (q : Kˣ) (a : K)
     (A G : Matrix n n (RatFunc K)) (hA : A.det ≠ 0) (hG : G.det ≠ 0) :
-    (P a).ord ((RatFunc.rescale q).toRingEquiv.toRingHom.mapMatrix G * A * G⁻¹).det =
-      (P (q * a)).ord G.det + (P a).ord A.det - (P a).ord G.det := by
+    (P (a : K)).ord ((RatFunc.rescale q).toRingEquiv.toRingHom.mapMatrix G * A * G⁻¹).det =
+      (P (q * a)).ord G.det + (P (a : K)).ord A.det - (P (a : K)).ord G.det := by
   rw [ord_det_mapMatrix_mul_mul_nonsing_inv _ _ _ _ hA hG,
     map_adicOfIrreducible_X_sub_C_rescale_symm]
 
@@ -46,11 +46,12 @@ order is unchanged by a rational gauge. -/
 theorem finsum_ord_adicOfIrreducible_X_sub_C_det_rescale_mul_mul_nonsing_inv (q : Kˣ)
     (s : Set K) (hs : ∀ a : K, a ∈ s ↔ (q : K) * a ∈ s)
     (A G : Matrix n n (RatFunc K)) (hG : G.det ≠ 0) :
-    ∑ᶠ a : s, (P a).ord ((RatFunc.rescale q).toRingEquiv.toRingHom.mapMatrix G * A * G⁻¹).det =
-      ∑ᶠ a : s, (P a).ord A.det := by
+    ∑ᶠ a : s, (P (a : K)).ord
+      ((RatFunc.rescale q).toRingEquiv.toRingHom.mapMatrix G * A * G⁻¹).det =
+      ∑ᶠ a : s, (P (a : K)).ord A.det := by
   exact finsum_ord_det_mapMatrix_mul_mul_nonsing_inv_of_equiv
     (IsFunctionField.ratFunc K) (RatFunc.rescale q)
-    (fun a : s ↦ P a) (adicOfIrreducible_X_sub_C_injective.comp Subtype.val_injective)
+    (fun a : s ↦ P (a : K)) (adicOfIrreducible_X_sub_C_injective.comp Subtype.val_injective)
     ((Equiv.mulLeft₀ (q : K) q.ne_zero).subtypeEquiv hs)
     (fun a ↦ map_adicOfIrreducible_X_sub_C_rescale_symm q a) A G hG
 

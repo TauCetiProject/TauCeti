@@ -24,11 +24,7 @@ namespace TauCeti.Place
 
 variable {K : Type*} [Field K]
 
-/-- Constants have order zero, including zero by the convention for `Place.ord`. -/
-@[simp] theorem ord_C (v : Place K (RatFunc K)) (c : K) : v.ord (RatFunc.C c) = 0 := by
-  rw [← RatFunc.algebraMap_eq_C, ord_algebraMap]
-
-local notation "P" => fun a : K ↦ adicOfIrreducible (irreducible_X_sub_C a)
+local notation "P" a => adicOfIrreducible (irreducible_X_sub_C a)
 
 /-- The inverse dilation transports the place at `a` to the place at `q * a`. -/
 @[simp]
