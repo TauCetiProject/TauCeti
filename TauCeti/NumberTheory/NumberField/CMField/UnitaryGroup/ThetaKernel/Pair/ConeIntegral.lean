@@ -228,12 +228,13 @@ def coneCompactHom (k : adelicUnitaryGroup.maxCompact E t') :
   Fock.piPairHom t' s' (InfinitePlace E)
     (fun w ↦ fockUnitaryAt Φ w t' (adelicUnitaryGroup.infinitePart E t' k), 1)
 
-set_option synthInstance.maxHeartbeats 400000 in
--- the search goes through compactness and the T2 property of a subgroup of a product of groups
 /-- The standard compact subgroup of `G(t′)` is locally compact. -/
 instance _root_.TauCeti.adelicUnitaryGroup.instLocallyCompactSpaceMaxCompact :
     LocallyCompactSpace (adelicUnitaryGroup.maxCompact E t') :=
-  inferInstance
+  have : WeaklyLocallyCompactSpace (adelicUnitaryGroup.maxCompact E t') :=
+    ⟨fun _ ↦ ⟨Set.univ, isCompact_univ, Filter.univ_mem⟩⟩
+  have : T2Space (adelicUnitaryGroup.maxCompact E t') := inferInstance
+  WeaklyLocallyCompactSpace.locallyCompactSpace
 
 omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [DecidableEq (InfinitePlace E)] in
 /-- The character of the cone integral is continuous on the standard compact subgroup. -/

@@ -298,10 +298,6 @@ section Uniformizer
 open WithZero
 open scoped NumberField.AdeleRing
 
-set_option hygiene false in
-/-- The finite set `S` of places, as a set. -/
-local notation "T" => (S : Set (HeightOneSpectrum (𝓞 E)))
-
 variable {ϖ : (∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
 
 /-- If `S` contains no place together with its conjugate and `c` is `ϖ` extended by `1` off `S`,
@@ -316,9 +312,13 @@ theorem star_extendByOneUnits_apply_of_conjPlace_notMem {w : HeightOneSpectrum (
 the components at `S` of `a · conj c` are those of `a`, and those of `conj (a · conj c)` are
 `ϖ (conj a)_S`. -/
 theorem restrictAt_mul_star_extendByOneUnits (hS : ∀ v ∈ S, v.conjPlace ∉ S) (a : 𝔸ᶠ[E]) :
-    restrictAt E T (a * star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E])) = restrictAt E T a ∧
-      restrictAt E T (star (a * star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E]))) =
-        (ϖ : ∀ v : T, v.val.adicCompletion E) * restrictAt E T (star a) :=
+    restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))
+        (a * star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E])) =
+        restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) a ∧
+      restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))
+          (star (a * star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E]))) =
+        (ϖ : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E) *
+          restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star a) :=
   ⟨funext fun v ↦ by
     rw [restrictAt_apply, restrictAt_apply, FiniteAdeleRing.mul_apply,
       star_extendByOneUnits_apply_of_conjPlace_notMem (hS _ v.property), mul_one],
@@ -332,11 +332,13 @@ theorem restrictAt_mul_star_extendByOneUnits (hS : ∀ v ∈ S, v.conjPlace ∉ 
 `S ∪ conj S`, `a` has valuation `1` at the places of `S` and `conj a` has valuation `exp 1` at the
 places of `S`. -/
 theorem isIntegralWithUnitsOn_mul_star_extendByOneUnits_iff (hS : ∀ v ∈ S, v.conjPlace ∉ S)
-    (hϖ : ∀ v, Valued.v ((ϖ : ∀ v : T, v.val.adicCompletion E) v) = exp (-1)) (a : (𝔸ᶠ[E])ˣ) :
+    (hϖ : ∀ v, Valued.v ((ϖ : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))),
+      v.val.adicCompletion E) v) = exp (-1))
+    (a : (𝔸ᶠ[E])ˣ) :
     IsIntegralWithUnitsOn (conjClosure S) (a * star (extendByOneUnits S.finite_toSet ϖ)) ↔
       (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure S) ∧
-        (∀ v : T, Valued.v ((a : 𝔸ᶠ[E]) v.val) = 1) ∧
-        ∀ v : T, Valued.v ((star (a : 𝔸ᶠ[E])) v.val) = exp 1 := by
+        (∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), Valued.v ((a : 𝔸ᶠ[E]) v.val) = 1) ∧
+        ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), Valued.v ((star (a : 𝔸ᶠ[E])) v.val) = exp 1 := by
   have hsc (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ∉ S) :=
     star_extendByOneUnits_apply_of_conjPlace_notMem (ϖ := ϖ) hw
   have hvsc (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ∈ S) :
@@ -376,34 +378,38 @@ is integral outside `S ∪ conj S`, and then it is `χ(a_S)⁻¹ χ(ϖ (conj a)_
 character `χ` of `ν` at `S`, read as `0` unless `a_S` and `ϖ (conj a)_S` are units of
 `∏_{v ∈ S} 𝒪_v`. -/
 theorem lineFiniteFactor_mul_star_extendByOneUnits (hS : ∀ v ∈ S, v.conjPlace ∉ S)
-    (hϖ : ∀ v, Valued.v ((ϖ : ∀ v : T, v.val.adicCompletion E) v) = exp (-1)) (a : (𝔸ᶠ[E])ˣ) :
+    (hϖ : ∀ v, Valued.v ((ϖ : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))),
+      v.val.adicCompletion E) v) = exp (-1))
+    (a : (𝔸ᶠ[E])ˣ) :
     lineFiniteFactor S ν (a * star (extendByOneUnits S.finite_toSet ϖ)) =
       (if (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure S) then 1 else 0) *
-        ((piIntegers E T).invExtend (semilocalIntegerCharacter S.finite_toSet ν)
-            (restrictAt E T a) *
-          if hu : (ϖ : ∀ v : T, v.val.adicCompletion E) * restrictAt E T (star (a : 𝔸ᶠ[E])) ∈
-                piIntegers E T then
+        ((piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).invExtend
+            (semilocalIntegerCharacter S.finite_toSet ν)
+            (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) a) *
+          if hu : (ϖ : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E) *
+                restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (a : 𝔸ᶠ[E])) ∈
+                piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))) then
             semilocalIntegerCharacter S.finite_toSet ν ⟨_, hu⟩ else 0) := by
   obtain ⟨hrb, hrsb⟩ := restrictAt_mul_star_extendByOneUnits (ϖ := ϖ) hS (a : 𝔸ᶠ[E])
   have hb := isIntegralWithUnitsOn_mul_star_extendByOneUnits_iff hS hϖ a
-  set ϖ' : ∀ v : T, v.val.adicCompletion E := ↑ϖ
+  set ϖ' : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E := ↑ϖ
   set χ := semilocalIntegerCharacter S.finite_toSet ν
   set P₁ := (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure S)
-  set P₂ := ∀ v : T, Valued.v ((a : 𝔸ᶠ[E]) v.val) = 1
-  set P₃ := ∀ v : T, Valued.v ((star (a : 𝔸ᶠ[E])) v.val) = exp 1
+  set P₂ := ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), Valued.v ((a : 𝔸ᶠ[E]) v.val) = 1
+  set P₃ := ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), Valued.v ((star (a : 𝔸ᶠ[E])) v.val) = exp 1
   by_cases hP : P₁ ∧ P₂ ∧ P₃
   · obtain ⟨h₁, h₂, h₃⟩ := hP
-    have hra : restrictAt E T (a : 𝔸ᶠ[E]) ∈ piIntegers E T := mem_piIntegers.2 fun v ↦ by
-      rw [mem_adicCompletionIntegers, restrictAt_apply, h₂ v]
-    have hrs : ϖ' * restrictAt E T (star (a : 𝔸ᶠ[E])) ∈ piIntegers E T :=
-      mem_piIntegers.2 fun v ↦ by
+    have hra : restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (a : 𝔸ᶠ[E]) ∈ piIntegers E _ :=
+      mem_piIntegers.2 fun v ↦ by rw [mem_adicCompletionIntegers, restrictAt_apply, h₂ v]
+    have hrs : ϖ' * restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (a : 𝔸ᶠ[E])) ∈
+        piIntegers E _ := mem_piIntegers.2 fun v ↦ by
         rw [mem_adicCompletionIntegers, Pi.mul_apply, map_mul, restrictAt_apply, hϖ v, h₃ v,
           ← exp_add, neg_add_cancel, exp_zero]
-    have hua : IsUnit (⟨_, hra⟩ : piIntegers E T) := isUnit_piIntegers_iff.2 fun v ↦ by
+    have hua : IsUnit (⟨_, hra⟩ : piIntegers E _) := isUnit_piIntegers_iff.2 fun v ↦ by
       dsimp only
       rw [restrictAt_apply]
       exact h₂ v
-    have hus : IsUnit (⟨_, hrs⟩ : piIntegers E T) := isUnit_piIntegers_iff.2 fun v ↦ by
+    have hus : IsUnit (⟨_, hrs⟩ : piIntegers E _) := isUnit_piIntegers_iff.2 fun v ↦ by
       dsimp only
       rw [Pi.mul_apply, restrictAt_apply, map_mul, hϖ v, h₃ v, ← exp_add, neg_add_cancel,
         exp_zero]
@@ -425,7 +431,8 @@ theorem lineFiniteFactor_mul_star_extendByOneUnits (hS : ∀ v ∈ S, v.conjPlac
         calc _ = exp 1 * (exp (-1) * Valued.v ((star (a : 𝔸ᶠ[E])) v.val)) := by
               rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
           _ = exp 1 := by rw [this, mul_one]
-      · rw [show (piIntegers E T).invExtend χ (restrictAt E T (a : 𝔸ᶠ[E])) = 0 from ?_, zero_mul]
+      · rw [show (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).invExtend χ
+            (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (a : 𝔸ᶠ[E])) = 0 from ?_, zero_mul]
         by_contra hne
         obtain ⟨u, hu, hunit⟩ := (Subring.invExtend_ne_zero_iff _ _).1 hne
         refine h₂ fun v ↦ ?_

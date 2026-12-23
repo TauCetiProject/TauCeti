@@ -61,9 +61,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
   {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₁ : W.spaceOfData (pairSigns t' s) →L[ℂ] ℂ}
   {θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
 
-set_option hygiene false in
-local notation "PS" => (P : Set (HeightOneSpectrum (𝓞 E)))
-
 include hD hX in
 /-- **The theta value along the line of the translated plane datum.** In the setting of
 `exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul`, let `ν` be trivial on the principal
@@ -100,9 +97,10 @@ theorem exists_lineValue_pairWeilRep_planeDatum_eq [DecidableEq (InfinitePlace E
     (hc₂ : (X.homTarget S).slice W μ' θ₁ θ₀ 0 (W.dataVacuum _) = c₂ • W.dataVacuum _)
     (a₁ b₁ : normOneAutomorphicCharacters E) :
     ∃ (k₀ : (𝔸ᶠ[E])ˣ) (γ : ℂ), k₀ = W.α * (star (extendByOneUnits P.finite_toSet
-        (MulEquiv.piUnits.symm fun v : PS ↦ ϖ v.val)))⁻¹ ∧ ‖γ‖ ^ 2 = (Nat.card (∀ v : PS,
+        (MulEquiv.piUnits.symm fun v : (P : Set (HeightOneSpectrum (𝓞 E))) ↦ ϖ v.val)))⁻¹ ∧
+      ‖γ‖ ^ 2 = (Nat.card (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))),
         IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)) : ℝ)⁻¹ ∧
-      (∀ (y : Matrix b n (piIntegers E PS)) (v : Fock.FockSpace
+      (∀ (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E))))) (v : Fock.FockSpace
           (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) {k : adelicUnitaryGroup E t'},
         k ∈ adelicUnitaryGroup.maxCompact E t' →
         ∀ (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E t) (α : InfiniteAdeleRing E)
@@ -120,7 +118,8 @@ theorem exists_lineValue_pairWeilRep_planeDatum_eq [DecidableEq (InfinitePlace E
                 (D.realLineTerm X W h₄ h₇ hD hX hT₁ hT₁0 hT₂ hT₂0 (scalar Unit α)
                   (realPairWeil Φ s' t' γ₁ γ₂ (1, adelicUnitaryGroup.infinitePart E t' k) v)))
               (g, h) * lineFiniteFactor P ν x) ∧
-      (P.Nonempty → ∀ (y : Matrix b n (piIntegers E PS)) (v : Fock.FockSpace
+      (P.Nonempty → ∀ (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))))
+        (v : Fock.FockSpace
           (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) {k : adelicUnitaryGroup E t'},
         k ∈ adelicUnitaryGroup.maxCompact E t' →
         ∀ (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E t) (α : InfiniteAdeleRing E),

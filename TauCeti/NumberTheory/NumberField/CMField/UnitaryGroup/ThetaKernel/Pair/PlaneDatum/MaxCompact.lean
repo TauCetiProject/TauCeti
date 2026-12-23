@@ -48,9 +48,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
     star (indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E)))) = 0)
   (σ : b ⊕ m' ≃ n') {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
-set_option hygiene false in
-local notation "PS" => (P : Set (HeightOneSpectrum (𝓞 E)))
-
 /-- **The standard compact subgroup acts on the plane datum through the Fock vector.** Let `ν` be
 a character of the norm-one ideles, trivial on the principal ones, with a weight and a tame part
 on a finite set `P` of finite places containing no place together with its conjugate, and let
@@ -73,7 +70,8 @@ theorem pairWeilRep_one_planeDatum_of_mem_maxCompact {e : InfinitePlace E → �
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
         (c.val u : ℂ) = Φ.normOneWeightCharacter γ' u)
     (hχ : IsLocallyConstant (semilocalIntegerCharacter P.finite_toSet ν))
-    (y : Matrix b n (piIntegers E PS)) {k : adelicUnitaryGroup E t'}
+    (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))))
+    {k : adelicUnitaryGroup E t'}
     (hk : k ∈ adelicUnitaryGroup.maxCompact E t')
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) :
     W.pairWeilRep s' t'

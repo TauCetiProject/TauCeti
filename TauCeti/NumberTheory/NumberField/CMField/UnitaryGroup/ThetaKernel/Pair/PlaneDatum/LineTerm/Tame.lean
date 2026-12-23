@@ -135,9 +135,6 @@ variable (σ : b ⊕ m' ≃ n') {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ :
   {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₁ : W.spaceOfData (pairSigns t' s) →L[ℂ] ℂ}
   {θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
 
-set_option hygiene false in
-local notation "PS" => (P : Set (HeightOneSpectrum (𝓞 E)))
-
 include hD hX in
 /-- **The term along a line on the plane datum of a character with a tame part.** Let `D` and `X`
 split `S′` over `S` and `T′` over `T` along lines, both base-adapted, with slices of the mixed
@@ -153,7 +150,8 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
     {Φ' : CMType E} {e : InfinitePlace E → ℤ}
     {ψ : (v : P) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (hν : Φ'.HasWeightTamePart e ψ ν)
-    (hψ : ∀ v, ψ v ≠ 1) (χ : MulChar (piIntegers E PS) ℂ) (hχ : IsLocallyConstant χ)
+    (hψ : ∀ v, ψ v ≠ 1) (χ : MulChar (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) ℂ)
+    (hχ : IsLocallyConstant χ)
     (hχν : χ = semilocalIntegerCharacter P.finite_toSet ν)
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = exp (-1)) (σX : b ⊕ m ≃ n)
@@ -164,9 +162,11 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
     (hc₁ : (D.homSource T').slice W μ θ θ₁ 0 (W.dataVacuum _) = c₁ • W.dataVacuum _)
     (hc₂ : (X.homTarget S).slice W μ' θ₁ θ₀ 0 (W.dataVacuum _) = c₂ • W.dataVacuum _) :
     ∃ (k : (𝔸ᶠ[E])ˣ) (γ : ℂ), k = W.α * (star (extendByOneUnits P.finite_toSet
-        (MulEquiv.piUnits.symm fun v : PS ↦ ϖ v.val)))⁻¹ ∧ ‖γ‖ ^ 2 = (Nat.card (∀ v : PS,
+        (MulEquiv.piUnits.symm fun v : (P : Set (HeightOneSpectrum (𝓞 E))) ↦ ϖ v.val)))⁻¹ ∧
+      ‖γ‖ ^ 2 = (Nat.card (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))),
         IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)) : ℝ)⁻¹ ∧
-      (∀ (y : Matrix b n (piIntegers E PS)) (α : Matrix Unit Unit (InfiniteAdeleRing E))
+      (∀ (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))))
+        (α : Matrix Unit Unit (InfiniteAdeleRing E))
         (x : (𝔸ᶠ[E])ˣ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))),
         D.lineTerm X W μ μ' θ θ₁ θ₀ (α, scalar Unit ((x * k : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]))
             (W.planeDatum hD hc (readsAt_restrictAt P.finite_toSet) σ y χ hχ v) =
@@ -174,7 +174,7 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
             W.localDatum _ hc (readsAt_restrictAt P.finite_toSet)
               ((readsAt_restrictAt P.finite_toSet).standardRowSchwartzBruhat χ hχ σX y)
               (D.realLineTerm X W h₄ h₇ hD hX hT₁ hT₁0 hT₂ hT₂0 α v)) ∧
-      (P.Nonempty → ∀ (y : Matrix b n (piIntegers E PS))
+      (P.Nonempty → ∀ (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))))
         (α : Matrix Unit Unit (InfiniteAdeleRing E))
         (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))),
         D.lineTerm X W μ μ' θ θ₁ θ₀ (α, 0)
@@ -185,10 +185,12 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
   -- the tame data of `χ`: the reduction of `𝒪_P` to the product of the residue fields
   let R := ∀ v : P, IsLocalRing.ResidueField (v.val.adicCompletionIntegers E)
   let : Fintype R := Fintype.ofFinite R
-  have : IsLocalHom (piIntegersResidue E PS : piIntegers E PS →+* R) :=
+  have : IsLocalHom (piIntegersResidue E (P : Set (HeightOneSpectrum (𝓞 E))) :
+      piIntegers E (P : Set (HeightOneSpectrum (𝓞 E))) →+* R) :=
     ⟨fun _ ↦ isUnit_of_isUnit_piIntegersResidue⟩
-  let ϖP : (∀ v : PS, v.val.adicCompletion E)ˣ := MulEquiv.piUnits.symm fun v ↦ ϖ v.val
-  have hϖP (v : PS) : Valued.v ((ϖP : ∀ v : PS, v.val.adicCompletion E) v) = exp (-1) :=
+  let ϖP : (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ :=
+    MulEquiv.piUnits.symm fun v ↦ ϖ v.val
+  have hϖP (v : (P : Set (HeightOneSpectrum (𝓞 E)))) : Valued.v (ϖP.val v) = exp (-1) :=
     hϖ v.val
   obtain ⟨γ, hγ, h_term⟩ := exists_lineTerm_planeDatum_eq hD hX (readsAt_restrictAt P.finite_toSet)
     σ _ hχ W h₄ h₇ hc (mem_piIntegers_of_valued_eq hϖP) (R := R) piIntegersResidue_surjective
@@ -199,34 +201,34 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
   set c := extendByOneUnits P.finite_toSet ϖP
   refine ⟨W.α * (star c)⁻¹, γ, rfl, by rw [hγ, ← Nat.card_eq_fintype_card]; rfl, fun y α x v ↦ ?_,
     fun ⟨w, hw⟩ y α v ↦ ?_⟩
-  swap
+  · rw [h_term]
+    congr 1
+    set a := x * (star c)⁻¹
+    have ha : (↑W.α⁻¹ * (scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) () () :
+        𝔸ᶠ[E]) = a := by
+      simp only [scalar_apply, diagonal_apply_eq, a]
+      rw [← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
+    have hshift := lineFiniteFactor_mul_star_extendByOneUnits ν hS hϖP a
+    rw [show a * star c = x by simp [a]] at hshift
+    have hbox : W.α⁻¹ • vec (X.finiteSplitting.k *
+          scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]))ᵀ ∈
+            integralBox (K := E) ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
+              conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))))ᶜ ↔
+          (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure P) := by
+      rw [hX.smul_vec_k_mul_scalar_mem_integralBox_iff, mem_sIntegralAdeles]
+      simp only [scalar_apply, diagonal_apply_eq] at ha
+      rw [← Units.val_mul] at ha ⊢
+      rw [ha]
+      rfl
+    rw [ha, hbox, hshift]
+    split_ifs <;> ring
   · -- at `α_f = 0` the coefficient is `χ⁻¹(0) = 0`, as `𝒪_P` is not the zero ring
-    have : Nontrivial (piIntegers E PS) :=
+    have : Nontrivial (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) :=
       ⟨0, 1, fun h01 ↦ by simpa using congrFun (congrArg Subtype.val h01) ⟨w, hw⟩⟩
-    simp only [h_term, Matrix.zero_apply, mul_zero, map_zero (restrictAt E PS),
-      Subring.invExtend_of_mem (hx := zero_mem _),
-      show (⟨0, zero_mem _⟩ : piIntegers E PS) = 0 from rfl, MulChar.map_zero, _root_.inv_zero,
-      zero_mul, mul_zero, zero_smul]
-  rw [h_term]
-  congr 1
-  set a := x * (star c)⁻¹
-  have ha : (↑W.α⁻¹ * (scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) () () :
-      𝔸ᶠ[E]) = a := by
-    simp only [scalar_apply, diagonal_apply_eq, a]
-    rw [← Units.val_mul, mul_left_comm, inv_mul_cancel_left]
-  have hshift := lineFiniteFactor_mul_star_extendByOneUnits ν hS hϖP a
-  rw [show a * star c = x by simp [a]] at hshift
-  have hbox : W.α⁻¹ • vec (X.finiteSplitting.k *
-        scalar Unit ((x * (W.α * (star c)⁻¹) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]))ᵀ ∈
-          integralBox (K := E) (PS ∪ conjPlace ⁻¹' PS)ᶜ ↔
-        (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure P) := by
-    rw [hX.smul_vec_k_mul_scalar_mem_integralBox_iff, mem_sIntegralAdeles]
-    simp only [scalar_apply, diagonal_apply_eq] at ha
-    rw [← Units.val_mul] at ha ⊢
-    rw [ha]
-    rfl
-  rw [ha, hbox, hshift]
-  split_ifs <;> ring
+    simp only [h_term, Matrix.zero_apply, mul_zero, Subring.invExtend_of_mem (hx := zero_mem _),
+      map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))), MulChar.map_zero,
+      show (⟨0, zero_mem _⟩ : piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))) = 0 from rfl,
+      _root_.inv_zero, zero_mul, zero_smul]
 
 end IsotropicSplitting
 
