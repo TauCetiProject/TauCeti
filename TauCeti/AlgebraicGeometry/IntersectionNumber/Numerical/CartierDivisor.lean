@@ -21,10 +21,12 @@ Let `D = V(I)` be an effective Cartier divisor on a proper scheme `X` over a fie
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.twistedEulerChar_sub_mul_mk`:
+Both are in the namespace `AlgebraicGeometry.Scheme.IdealSheafData`.
+
+* `IsEffectiveCartier.twistedEulerChar_sub_twistedEulerChar_mk_mul`:
   `χ(X, c) - χ(X, c(-D)) = χ(D, c|_D)` for every line-bundle class `c`.
-* `IsEffectiveCartier.eulerIntersectionNumber_option_eq_pullback`, in the same namespace: the
-  restriction formula for the intersection number with `𝒪_X(D)`.
+* `IsEffectiveCartier.eulerIntersectionNumber_option_eq_pullback`: the restriction
+  formula for the intersection number with `𝒪_X(D)`.
 
 ## References
 
@@ -46,7 +48,8 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 /-- **Euler characteristics along an effective Cartier divisor.** For an effective Cartier divisor
 `D = V(I)` on a proper scheme over a field and a line-bundle class `c`, the Euler characteristics
 of `c` and of `c(-D)` differ by that of the restriction of `c` to `D`. -/
-theorem twistedEulerChar_sub_mul_mk (hI : I.IsEffectiveCartier) (c : LineBundleClass X) :
+theorem twistedEulerChar_sub_twistedEulerChar_mk_mul (hI : I.IsEffectiveCartier)
+    (c : LineBundleClass X) :
     twistedEulerChar k (InvertibleSheaf.trivial X).obj c -
         twistedEulerChar k (InvertibleSheaf.trivial X).obj (.mk hI.toInvertibleSheaf * c) =
       twistedEulerChar k (InvertibleSheaf.trivial I.subscheme).obj
@@ -87,8 +90,8 @@ theorem eulerIntersectionNumber_option_eq_pullback {ι : Type*} [Fintype ι]
         (fun o : Option ι ↦ o.elim (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a) =
       LineBundleClass.eulerIntersectionNumber k
         fun i ↦ LineBundleClass.pullback I.subschemeι (a i) := by
-  have : IsProper (I.subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (IsProper (I.subschemeι ≫ X ↘ Spec (.of k)))
+  have : IsProper (I.subscheme ↘ Spec (.of k)) := by
+    rw [over_eq_subschemeι_comp]; infer_instance
   let d := LineBundleClass.pullback I.subschemeι (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
   let χD := twistedEulerChar k (InvertibleSheaf.trivial I.subscheme).obj
   have hχ (g : LineBundleClass X) :
@@ -97,13 +100,14 @@ theorem eulerIntersectionNumber_option_eq_pullback {ι : Type*} [Fintype ι]
         twistedEulerChar k (InvertibleSheaf.trivial X).obj g =
       χD (d * LineBundleClass.pullback I.subschemeι g) := by
     simp only [χD, d]
-    rw [← LineBundleClass.pullback_mul, ← hI.twistedEulerChar_sub_mul_mk k, mul_inv_cancel_left]
+    rw [← LineBundleClass.pullback_mul, ← hI.twistedEulerChar_sub_twistedEulerChar_mk_mul k,
+      mul_inv_cancel_left]
   -- One more variable `𝒪_X(D)` in the mixed difference vanishes on `D`.
   have hzero := LineBundleClass.eulerIntersectionNumber_eq_zero_of_lt k (ι := Option ι)
     (hD.trans_lt (by rw [Fintype.card_option]; exact_mod_cast Nat.lt_succ_self _))
     fun o ↦ o.elim d fun i ↦ LineBundleClass.pullback I.subschemeι (a i)
   simp only [LineBundleClass.eulerIntersectionNumber_def,
-    eulerIntersectionNumber_eq_mixedDifference, mixedDifference_option,
+    eulerIntersectionNumber_def, mixedDifference_option,
     mixedDifference_sub] at hzero ⊢
   have hmap := mixedDifference_map (LineBundleClass.pullbackHom I.subschemeι)
     (fun h ↦ χD (d * h)) a

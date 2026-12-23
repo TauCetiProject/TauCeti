@@ -81,7 +81,7 @@ theorem eulerIntersectionNumber_eq_classIntersectionNumber [X.IsProjectiveOver k
   have hX' : topologicalKrullDim X ≤ Fintype.card (Fin 2) := by simpa using hX
   -- The surface number is the mixed difference at `a⁻¹` and `b⁻¹`.
   have hinv : eulerIntersectionNumber k ![a⁻¹, b⁻¹] = Chow.classIntersectionNumber k X a b := by
-    rw [eulerIntersectionNumber_def, Scheme.Modules.eulerIntersectionNumber_eq_mixedDifference]
+    rw [eulerIntersectionNumber_def, Scheme.Modules.eulerIntersectionNumber_def]
     simp only [mixedDifference_vecCons, mixedDifference_of_isEmpty, mul_one, h,
       Chow.classIntersectionNumber_eq]
     ring

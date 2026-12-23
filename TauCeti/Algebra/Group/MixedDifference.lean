@@ -59,7 +59,9 @@ along the `aᵢ`, in the additively written monoid, at `1`. -/
 noncomputable def mixedDifference (f : G → A) (a : ι → G) : A :=
   fwdDiffList (univ.toList.map fun i ↦ Additive.ofMul (a i)) (fun x ↦ f x.toMul) 0
 
-theorem mixedDifference_def (f : G → A) (a : ι → G) :
+/-- **Inclusion–exclusion.** The mixed difference is the alternating sum
+`∑_{s ⊆ ι} (-1)^{|ι| - |s|} f (∏_{i ∈ s} aᵢ)`. -/
+theorem mixedDifference_eq_sum (f : G → A) (a : ι → G) :
     mixedDifference f a = ∑ s : Finset ι, (-1 : ℤ) ^ (Fintype.card ι - #s) • f (∏ i ∈ s, a i) := by
   rw [mixedDifference, fwdDiffList_map_toList_apply, powerset_univ, card_univ]
   simp only [zero_add, toMul_sum, toMul_ofMul]
@@ -83,7 +85,7 @@ private theorem mixedDifference_eq_zLift (f : G → A) (a : ι → G) :
     mixedDifference f a = zLift f (∏ i, (MonoidAlgebra.of ℤ G (a i) - 1)) := by
   classical
   simp_rw [sub_eq_add_neg]
-  rw [Finset.prod_add, powerset_univ, map_sum, mixedDifference_def]
+  rw [Finset.prod_add, powerset_univ, map_sum, mixedDifference_eq_sum]
   refine sum_congr rfl fun s _ ↦ ?_
   have h : (∏ i ∈ s, MonoidAlgebra.of ℤ G (a i)) * ∏ _i ∈ univ \ s, (-1 : MonoidAlgebra ℤ G) =
       ((-1) ^ (Fintype.card ι - #s) : ℤ) • MonoidAlgebra.of ℤ G (∏ i ∈ s, a i) := by
@@ -121,7 +123,7 @@ theorem mixedDifference_eq_zero_of_eq_one (f : G → A) {a : ι → G} {i : ι} 
 composite with `φ`. -/
 theorem mixedDifference_map (φ : G →* H) (f : H → A) (a : ι → G) :
     mixedDifference f (fun i ↦ φ (a i)) = mixedDifference (fun g ↦ f (φ g)) a := by
-  simp only [mixedDifference_def, map_prod]
+  simp only [mixedDifference_eq_sum, map_prod]
 
 /-- The mixed difference is additive in the function. -/
 theorem mixedDifference_add (f g : G → A) (a : ι → G) :

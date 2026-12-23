@@ -78,13 +78,15 @@ proper over `k` and `M` coherent with support of dimension at most `|ι|`, it is
 def eulerIntersectionNumber (a : ι → LineBundleClass X) : ℤ :=
   mixedDifference (twistedEulerChar k M) a
 
-theorem eulerIntersectionNumber_def (a : ι → LineBundleClass X) :
+/-- The numerical intersection number is the alternating sum
+`∑_{s ⊆ ι} (-1)^{|ι| - |s|} χ(X, M ⊗ ∏_{i ∈ s} aᵢ)`. -/
+theorem eulerIntersectionNumber_eq_sum (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k M a = ∑ s : Finset ι,
       (-1) ^ (Fintype.card ι - s.card) * twistedEulerChar k M (∏ i ∈ s, a i) := by
-  simp only [eulerIntersectionNumber, mixedDifference_def, smul_eq_mul]
+  simp only [eulerIntersectionNumber, mixedDifference_eq_sum, smul_eq_mul]
 
 /-- The numerical intersection number is the mixed difference of `c ↦ χ(X, M ⊗ c)`. -/
-theorem eulerIntersectionNumber_eq_mixedDifference (a : ι → LineBundleClass X) :
+theorem eulerIntersectionNumber_def (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k M a = mixedDifference (twistedEulerChar k M) a :=
   (rfl)
 
@@ -92,7 +94,7 @@ variable {k M} in
 /-- Isomorphic modules have the same numerical intersection numbers. -/
 theorem eulerIntersectionNumber_congr {N : X.Modules} (e : M ≅ N) (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k M a = eulerIntersectionNumber k N a := by
-  simp only [eulerIntersectionNumber_def, twistedEulerChar_congr e]
+  simp only [eulerIntersectionNumber_eq_sum, twistedEulerChar_congr e]
 
 /-- **Symmetry.** Reindexing the family does not change the numerical intersection number. -/
 @[simp]
@@ -104,7 +106,7 @@ theorem eulerIntersectionNumber_comp_equiv (a : ι → LineBundleClass X) (e : �
 @[simp]
 theorem eulerIntersectionNumber_of_isEmpty [IsEmpty ι] (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k M a = lengthEulerChar k M := by
-  rw [eulerIntersectionNumber_eq_mixedDifference, mixedDifference_of_isEmpty, twistedEulerChar_one]
+  rw [eulerIntersectionNumber_def, mixedDifference_of_isEmpty, twistedEulerChar_one]
 
 /-- A trivial factor makes the numerical intersection number zero. -/
 theorem eulerIntersectionNumber_eq_zero_of_eq_one {a : ι → LineBundleClass X} {i : ι}
@@ -116,8 +118,8 @@ intersection numbers with `M ⊗ L` and with `M`. -/
 theorem eulerIntersectionNumber_option (L : InvertibleSheaf X) (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k M (fun o : Option ι ↦ o.elim (.mk L) a) =
       eulerIntersectionNumber k (M ⊗ L.obj) a - eulerIntersectionNumber k M a := by
-  rw [eulerIntersectionNumber_eq_mixedDifference, eulerIntersectionNumber_eq_mixedDifference,
-    eulerIntersectionNumber_eq_mixedDifference, mixedDifference_option, mixedDifference_sub]
+  rw [eulerIntersectionNumber_def, eulerIntersectionNumber_def,
+    eulerIntersectionNumber_def, mixedDifference_option, mixedDifference_sub]
   simp only [← twistedEulerChar_tensor]
 
 variable {M}
@@ -133,7 +135,7 @@ theorem coe_eulerIntersectionNumber_eq_coeff {a : ι → LineBundleClass X} {p :
     (hpa : ∀ v : ι → ℤ, p.eval (fun i ↦ (v i : ℚ)) = twistedEulerChar k M (∏ i, a i ^ v i)) :
     (eulerIntersectionNumber k M a : ℚ) = p.coeff (Finsupp.equivFunOnFinite.symm 1) := by
   classical
-  rw [← sum_neg_one_pow_mul_latticeEval_indicator p hp, eulerIntersectionNumber_def]
+  rw [← sum_neg_one_pow_mul_latticeEval_indicator p hp, eulerIntersectionNumber_eq_sum]
   push_cast
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [latticeEval_apply, hpa]
@@ -151,7 +153,7 @@ theorem eulerIntersectionNumber_eq_add {S : ShortComplex X.Modules} (hS : S.Shor
     [S.X₁.IsFinitePresentation] [S.X₂.IsFinitePresentation] (a : ι → LineBundleClass X) :
     eulerIntersectionNumber k S.X₂ a =
       eulerIntersectionNumber k S.X₁ a + eulerIntersectionNumber k S.X₃ a := by
-  simp only [eulerIntersectionNumber_def, twistedEulerChar_eq_add k hS, mul_add,
+  simp only [eulerIntersectionNumber_eq_sum, twistedEulerChar_eq_add k hS, mul_add,
     Finset.sum_add_distrib]
 
 variable [M.IsFinitePresentation]
@@ -168,7 +170,7 @@ theorem eulerIntersectionNumber_eq_zero_of_lt
       rw [h] at hM
       exact absurd ((topologicalKrullDim_nonneg_iff.mpr
         ⟨⟨x, not_subsingleton_iff_nontrivial.mp hx⟩⟩).trans_lt hM) (lt_irrefl _)
-    simp [eulerIntersectionNumber_def, twistedEulerChar_of_isZero k hM0]
+    simp [eulerIntersectionNumber_eq_sum, twistedEulerChar_of_isZero k hM0]
   · rw [h] at hM
     obtain ⟨p, hp, hpa⟩ := exists_mvPolynomial_eval_eq_twistedEulerChar k M a (n := n)
       (ENat.WithBot.lt_add_one_iff.mp (by exact_mod_cast hM))
@@ -196,7 +198,7 @@ theorem eulerIntersectionNumber_update_mul [DecidableEq ι] (a : ι → LineBund
   have h := eulerIntersectionNumber_eq_zero_of_lt k (ι := Option ι) (M := M)
     (hM.trans_lt (by rw [Fintype.card_option]; exact_mod_cast Nat.lt_succ_self _))
     fun o ↦ o.elim c (Function.update a i b)
-  simp only [eulerIntersectionNumber_eq_mixedDifference] at h ⊢
+  simp only [eulerIntersectionNumber_def] at h ⊢
   rw [mixedDifference_update_mul, h, add_zero]
 
 /-- For a coherent module `M` whose support has dimension at most `|ι|` on a proper scheme over
@@ -208,8 +210,9 @@ def eulerIntersectionForm :
       (x y : Additive (LineBundleClass X)) :
       eulerIntersectionNumber k M (fun j ↦ (Function.update m i (x + y) j).toMul) =
         eulerIntersectionNumber k M (fun j ↦ (Function.update m i x j).toMul) +
-          eulerIntersectionNumber k M fun j ↦ (Function.update m i y j).toMul :=
-    eulerIntersectionNumber_update_mul k hM (fun j ↦ (m j).toMul) i x.toMul y.toMul
+          eulerIntersectionNumber k M fun j ↦ (Function.update m i y j).toMul := by
+    simp only [Function.apply_update fun (_ : ι) (z : Additive (LineBundleClass X)) ↦ z.toMul,
+      toMul_add, eulerIntersectionNumber_update_mul k hM]
   { toFun a := eulerIntersectionNumber k M fun i ↦ (a i).toMul
     map_update_add' := hadd
     map_update_smul' m i c x :=
@@ -225,8 +228,11 @@ theorem eulerIntersectionForm_apply (a : ι → Additive (LineBundleClass X)) :
 theorem eulerIntersectionNumber_update_zpow [DecidableEq ι] (a : ι → LineBundleClass X) (i : ι)
     (b : LineBundleClass X) (n : ℤ) :
     eulerIntersectionNumber k M (Function.update a i (b ^ n)) =
-      n * eulerIntersectionNumber k M (Function.update a i b) :=
-  (eulerIntersectionForm k hM).map_update_smul (fun j ↦ .ofMul (a j)) i n (.ofMul b)
+      n * eulerIntersectionNumber k M (Function.update a i b) := by
+  have h := (eulerIntersectionForm k hM).map_update_smul (fun j ↦ .ofMul (a j)) i n (.ofMul b)
+  simpa only [eulerIntersectionForm_apply,
+    Function.apply_update fun (_ : ι) (z : Additive (LineBundleClass X)) ↦ z.toMul, toMul_zsmul,
+    toMul_ofMul, smul_eq_mul, RingHom.id_apply] using h
 
 /-- Replacing a class by its inverse changes the sign of the numerical intersection number. -/
 theorem eulerIntersectionNumber_update_inv [DecidableEq ι] (a : ι → LineBundleClass X) (i : ι)
@@ -251,7 +257,7 @@ their restrictions to `X` with `M`. -/
 theorem eulerIntersectionNumber_pushforward (M : X.Modules) (a : ι → LineBundleClass Y) :
     Modules.eulerIntersectionNumber k ((Modules.pushforward i).obj M) a =
       Modules.eulerIntersectionNumber k M fun j ↦ LineBundleClass.pullback i (a j) := by
-  simp only [Modules.eulerIntersectionNumber_def, twistedEulerChar_pushforward,
+  simp only [Modules.eulerIntersectionNumber_eq_sum, twistedEulerChar_pushforward,
     ← LineBundleClass.pullbackHom_apply, map_prod]
 
 end AlgebraicGeometry.Scheme.Hom
