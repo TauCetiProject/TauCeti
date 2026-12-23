@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.ManifoldExtension
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.ManifoldRectification
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Approximation
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.ExtChartAt.Perturbation
 
 /-!
@@ -280,29 +281,21 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite �
   -- Edgewise subdivision needs an order on the vertices; any one will do.
   have := Fintype.ofFinite ι
   let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-  -- The points of `M` read in the chart over `closure U` form a compact subset of the source.
-  have hD : IsCompact (φ.symm '' closure U) := hUb.isCompact_closure.image_of_continuousOn
-    ((continuousOn_extChartAt_symm x₀).mono hUt)
-  have hDs : φ.symm '' closure U ⊆ φ.source := by
-    rintro _ ⟨y, hy, rfl⟩
-    exact φ.map_target (hUt hy)
+  -- The points of the chart source read in `closure U` form a closed set.
+  have hD := hUb.isCompact_closure.isClosed_extChartAt_source_inter_preimage x₀ hUt
   -- On a fine edgewise subdivision, closed simplices meeting that set lie in the chart source.
   obtain ⟨k, hk, hk0⟩ := ((eventually_forall_range_subset_edgewiseSubdivision_of_mem
-    (toFinite K.faces) (hD.isClosed.preimage h.continuous)
-    ((isOpen_extChartAt_source x₀).preimage h.continuous) (preimage_mono hDs)).and
+    (toFinite K.faces) (hD.preimage h.continuous)
+    ((isOpen_extChartAt_source x₀).preimage h.continuous) (preimage_mono inter_subset_left)).and
       (eventually_ne_atTop 0)).exists
   have : Finite (K.EdgewiseVertex k) := Finite.of_injective Subtype.val Subtype.val_injective
-  set π := edgewiseSubdivisionRealizationMap K k
   -- Read on the subdivision, `f` keeps its image and satisfies the fineness hypothesis.
   refine IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_forall_range_subset
     (h.comp_edgewiseSubdivisionRealizationMap k) hn
     (hf.comp edgewiseSubdivisionRealizationMap_injective) hC
     (by rwa [(edgewiseSubdivisionRealizationMap_surjective hk0).range_comp]) hP hU hUb hPU hUt
     fun σ ⟨z, hzs, hzU⟩ => ?_
-  -- A point of the source read in `U` is the inverse chart of a point of `closure U`.
-  have hz : f (π (faceInclusion _ σ z)) ∈ φ.symm '' closure U :=
-    ⟨_, subset_closure hzU, φ.left_inv hzs⟩
   rw [comp_assoc, range_comp]
-  exact image_subset_iff.mpr (hk σ z hz)
+  exact image_subset_iff.mpr (hk σ z ⟨hzs, subset_closure hzU⟩)
 
 end TauCeti

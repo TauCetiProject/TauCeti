@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Step
 import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
+import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # Smooth triangulations of compact manifolds without boundary
@@ -18,7 +19,7 @@ triangulation by a complex with finitely many vertices.
 
 Around every point `x` of `M` there is a finite geometric complex `P` in the target of the
 extended chart `φ` at `x`, with a bounded open neighbourhood `U` whose closure lies in the chart
-target, such that `φ x` is interior to a compact set `D` in the interior of `|P|`. Finitely many of
+target, such that a closed ball `D` about `φ x` lies in the interior of `|P|`. Finitely many of
 the sets `φ⁻¹(D)` cover a compact set `C`. Starting from the empty complex, one chart step
 (`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`) for each of them gives
 an injective star immersion of a complex on finitely many points of `M` whose image has `C` in its
@@ -57,23 +58,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
 
 /-- **Chart simplices.** On a manifold without boundary modelled on a finite-dimensional real
-normed space, the chart image of every point `x` is interior to a compact set `D` in the interior
-of the space of a finite geometric complex `P`, which has a bounded open neighbourhood `U` whose
-closure lies in the target of the extended chart at `x`. These are the data of one chart step. -/
+normed space, some closed ball of positive radius about the chart image of every point `x` lies
+in the interior of the space of a finite geometric complex `P`, which has a bounded open
+neighbourhood `U` whose closure lies in the target of the extended chart at `x`. These are the data
+of one chart step. -/
 private theorem exists_chartSimplex [FiniteDimensional ℝ E] [I.Boundaryless] (x : M) :
-    ∃ (P : Geometry.SimplicialComplex ℝ E) (U D : Set E), P.faces.Finite ∧ IsOpen U ∧
+    ∃ (P : Geometry.SimplicialComplex ℝ E) (U : Set E) (r : ℝ), P.faces.Finite ∧ IsOpen U ∧
       Bornology.IsBounded U ∧ P.space ⊆ U ∧ closure U ⊆ (extChartAt I x).target ∧
-      IsCompact D ∧ D ⊆ interior P.space ∧ extChartAt I x x ∈ interior D := by
+      0 < r ∧ Metric.closedBall (extChartAt I x x) r ⊆ interior P.space := by
   have : ProperSpace E := FiniteDimensional.proper_real E
   -- A compact neighbourhood `L` of the chart image of `x` in the open chart target.
   obtain ⟨L, hL, hxL, hLt⟩ :=
     exists_compact_subset (isOpen_extChartAt_target (I := I) x) (mem_extChartAt_target x)
   obtain ⟨P, hP, hPx, hPL⟩ :=
     Geometry.SimplicialComplex.exists_finite_space_mem_nhds_subset (isOpen_interior.mem_nhds hxL)
-  obtain ⟨D, hD, hxD, hDP⟩ :=
-    exists_compact_subset isOpen_interior (mem_interior_iff_mem_nhds.mpr hPx)
-  exact ⟨P, interior L, D, hP, isOpen_interior, hL.isBounded.subset interior_subset, hPL,
-    (closure_minimal interior_subset hL.isClosed).trans hLt, hD, hDP, hxD⟩
+  obtain ⟨r, hr, hrP⟩ := Metric.nhds_basis_closedBall.mem_iff.mp
+    (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr hPx))
+  exact ⟨P, interior L, r, hP, isOpen_interior, hL.isBounded.subset interior_subset, hPL,
+    (closure_minimal interior_subset hL.isClosed).trans hLt, hr, hrP⟩
 
 /-- **Embedded complexes around compact sets.** On a Hausdorff `Cⁿ` manifold without boundary,
 `1 ≤ n`, modelled on a finite-dimensional real normed space, every compact set `C` lies in the
@@ -86,18 +88,14 @@ theorem exists_isStarMImmersion_subset_interior_range [FiniteDimensional ℝ E] 
   classical
   have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
   have hn' : 1 ≤ min n ∞ := le_min hn (by exact_mod_cast le_top)
-  choose P U D hP hU hUb hPU hUt hD hDP hxD using fun x : M => exists_chartSimplex (I := I) x
-  -- The pieces `A x = φₓ⁻¹(D x)` are compact neighbourhoods of the points `x`.
-  set A := fun x : M => (extChartAt I x).symm '' D x
-  have hDt (x : M) : D x ⊆ (extChartAt I x).target :=
-    (hDP x).trans (interior_subset.trans ((hPU x).trans (subset_closure.trans (hUt x))))
-  have hAc (x : M) : IsCompact (A x) :=
-    (hD x).image_of_continuousOn ((continuousOn_extChartAt_symm x).mono (hDt x))
-  have hAx (x : M) : A x ∈ 𝓝 x := by
-    filter_upwards [extChartAt_source_mem_nhds (I := I) x,
-      (continuousAt_extChartAt (I := I) x).preimage_mem_nhds (mem_interior_iff_mem_nhds.mp (hxD x))]
-      with y hys hyD
-    exact ⟨_, hyD, (extChartAt I x).left_inv hys⟩
+  have : ProperSpace E := FiniteDimensional.proper_real E
+  choose P U r hP hU hUb hPU hUt hr hrP using fun x : M => exists_chartSimplex (I := I) x
+  -- The pieces `A x = φₓ⁻¹(D x)`, for the closed balls `D x`, are compact neighbourhoods of `x`.
+  set A := fun x : M => (extChartAt I x).symm '' Metric.closedBall (extChartAt I x x) (r x)
+  have hDt (x : M) : Metric.closedBall (extChartAt I x x) (r x) ⊆ (extChartAt I x).target :=
+    (hrP x).trans (interior_subset.trans ((hPU x).trans (subset_closure.trans (hUt x))))
+  have hAc (x : M) : IsCompact (A x) := isCompact_extChartAt_symm_image_closedBall (hDt x)
+  have hAx (x : M) : A x ∈ 𝓝 x := extChartAt_symm_image_closedBall_mem_nhds (hr x)
   obtain ⟨t, -, hCt⟩ := hC.elim_nhds_subcover A fun x _ => hAx x
   -- Add the pieces one chart step at a time, starting from the empty complex.
   suffices ∀ t : Finset M, ∃ (V : Set M) (K : AbstractSimplicialComplex V)
@@ -117,7 +115,7 @@ theorem exists_isStarMImmersion_subset_interior_range [FiniteDimensional ℝ E] 
     rw [min_assoc, min_self] at hH'
     refine ⟨V', K', H', hV', hH', hH'i, ?_⟩
     rw [Finset.set_biUnion_insert, union_comm]
-    exact (union_subset_union_right _ (image_mono (hDP a))).trans hH't
+    exact (union_subset_union_right _ (image_mono (hrP a))).trans hH't
 
 /-- **Cairns–Whitehead for compact manifolds without boundary.** Every compact Hausdorff `Cⁿ`
 manifold `M` without boundary, `1 ≤ n`, modelled on a finite-dimensional real normed space, has a
@@ -129,7 +127,6 @@ theorem exists_isSmoothTriangulation [FiniteDimensional ℝ E] [I.Boundaryless] 
       Finite V ∧ IsSmoothTriangulation I (min n ∞) f := by
   obtain ⟨V, K, H, hV, hH, hHi, hHM⟩ :=
     exists_isStarMImmersion_subset_interior_range (I := I) (C := (univ : Set M)) hn isCompact_univ
-  have : CompactSpace (Realization K) := K.compactSpace_realization_of_finite_faces (toFinite _)
   -- An injective continuous map from a compact space onto `M` is a homeomorphism.
   let f := (hH.continuous.isClosedEmbedding hHi).isEmbedding.toHomeomorphOfSurjective
     (range_eq_univ.mp (eq_univ_of_univ_subset (hHM.trans interior_subset)))
