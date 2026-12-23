@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import Mathlib.Data.FunLike.Fintype
 
 /-!
 # Continuous nonabelian first cohomology
@@ -77,6 +78,10 @@ restriction. Inflation, the other named instance, is in
   is functorial.
 * `TauCeti.NonabelianH1.map_leftInverse`: a left inverse of a compatible pair induces a left
   inverse on classes.
+* `TauCeti.NonabelianH1.Cocycle.apply_eq_one_of_res_eq_one`: a cocycle whose class restricts to
+  the base point on `S` is `1` at each element of `S` that acts trivially.
+* The instances `TauCeti.NonabelianH1.Cocycle.instFinite` and `TauCeti.NonabelianH1.instFinite`:
+  for `G` and `A` finite there are finitely many cocycles and classes.
 
 ## References
 
@@ -278,6 +283,14 @@ def mk (f : Cocycle G A) : NonabelianH1 G A :=
 
 theorem mk_surjective : Function.Surjective (mk : Cocycle G A → NonabelianH1 G A) :=
   Quotient.mk_surjective
+
+/-- For `G` and `A` finite there are finitely many cocycles of `G` with values in `A`. -/
+instance Cocycle.instFinite [Finite G] [Finite A] : Finite (Cocycle G A) :=
+  FunLike.finite _
+
+/-- For `G` and `A` finite, `H¹(G, A)` is finite. -/
+instance instFinite [Finite G] [Finite A] : Finite (NonabelianH1 G A) :=
+  Finite.of_surjective mk mk_surjective
 
 @[elab_as_elim]
 theorem induction_on {motive : NonabelianH1 G A → Prop} (c : NonabelianH1 G A)
@@ -624,6 +637,15 @@ theorem res_mk (S : Subgroup G) (f : Cocycle G A) :
       mk (f.map (ContinuousMonoidHom.subgroupSubtype S) (ContinuousMonoidHom.id A)
         (fun s a ↦ by simp [Subgroup.smul_def])) :=
   map_mk _ _ _ f
+
+/-- If the class of `f` restricts to the base point of `H¹(S, A)`, then `f` takes the value `1`
+at each element of `S` that acts trivially on `A`. -/
+theorem Cocycle.apply_eq_one_of_res_eq_one {S : Subgroup G} {f : Cocycle G A}
+    (h : res S (NonabelianH1.mk f) = 1) {s : G} (hs : s ∈ S) (hsA : ∀ a : A, s • a = a) :
+    f s = 1 := by
+  rw [res_mk, mk_eq_one_iff] at h
+  obtain ⟨a, ha⟩ := h
+  simpa [hsA] using ha ⟨s, hs⟩
 
 /-- Restriction preserves the base point. -/
 @[simp]
