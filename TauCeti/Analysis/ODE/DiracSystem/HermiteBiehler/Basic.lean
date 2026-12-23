@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Norm
+import TauCeti.Analysis.ODE.DiracSystem.ChainRule
 import TauCeti.Analysis.ODE.DiracSystem.Constant
 import TauCeti.Analysis.ODE.VariationOfConstants
 
@@ -23,6 +24,8 @@ literature), built from the Neumann column `(A, C)` and the Dirichlet column `(B
 
 * `E(0, ·) = 1` and `E~(0, ·) = -i` (`TauCeti.diracHermiteBiehler_zero`,
   `TauCeti.diracHermiteBiehlerDirichlet_zero`).
+* Cutting `q` off to `[0, t]` does not change `E(t, ·)` and `E~(t, ·)`
+  (`TauCeti.diracHermiteBiehler_indicator`, `TauCeti.diracHermiteBiehlerDirichlet_indicator`).
 * `E(t, ·)` and `E~(t, ·)` are entire when `q` is integrable between `0` and `t`
   (`TauCeti.differentiable_diracHermiteBiehler`,
   `TauCeti.differentiable_diracHermiteBiehlerDirichlet`).
@@ -104,6 +107,17 @@ theorem diracHermiteBiehlerDirichlet_zero (q : ℝ → ℂ) (z : ℂ) :
   simp [diracHermiteBiehlerDirichlet_def]
 
 variable {q : ℝ → ℂ} {t T₀ : ℝ}
+
+/-- Truncating the potential to `[0, t]` preserves `E(t, ·)`. -/
+theorem diracHermiteBiehler_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracHermiteBiehler ((Icc 0 t).indicator q) t z = diracHermiteBiehler q t z := by
+  simp only [diracHermiteBiehler_def, diracFundamentalMatrix_indicator ht]
+
+/-- Truncating the potential to `[0, t]` preserves `E~(t, ·)`. -/
+theorem diracHermiteBiehlerDirichlet_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracHermiteBiehlerDirichlet ((Icc 0 t).indicator q) t z =
+      diracHermiteBiehlerDirichlet q t z := by
+  simp only [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator ht]
 
 /-- `E(t, ·)` is entire when `q` is integrable between `0` and `t`. -/
 theorem differentiable_diracHermiteBiehler (hq : IntegrableOn q (uIcc 0 t)) :

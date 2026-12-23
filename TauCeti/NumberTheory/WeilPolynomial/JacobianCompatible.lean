@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.WeilPolynomial.PointCount
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.Combinatorics.Words.Lyndon.Count
 import TauCeti.LinearAlgebra.Matrix.Charpoly.GaussCongruence
+import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -51,17 +52,11 @@ namespace TauCeti
 
 variable {P : ℤ[X]}
 
-/-- A Möbius sum over the divisors `d` of `r`, reindexed by `d ↦ r / d`. -/
-private theorem sum_moebius_div_mul (f : ℕ → ℤ) (r : ℕ) :
-    ∑ d ∈ r.divisors, μ (r / d) * f d = ∑ d ∈ r.divisors, μ d * f (r / d) := by
-  rw [← Nat.sum_divisorsAntidiagonal' (fun a b ↦ μ a * f b),
-    Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * f b)]
-
 /-- For a monic integer polynomial `P` and every `r`, the Möbius sum
 `∑_{d ∣ r} μ(r / d) s_d` of the power sums `s_d` of its roots is divisible by `r`. -/
 theorem natCast_dvd_sum_divisors_moebius_mul_weilPowerSum (hP : P.Monic) (r : ℕ) :
     (r : ℤ) ∣ ∑ d ∈ r.divisors, μ (r / d) * weilPowerSum hP d := by
-  rw [sum_moebius_div_mul]
+  rw [Nat.sum_divisors_apply_div_left r fun a b ↦ μ a * weilPowerSum hP b]
   simp only [weilPowerSum_eq_trace_companion_pow]
   exact P.companion.natCast_dvd_sum_divisors_moebius_mul_trace_pow r
 
@@ -70,7 +65,7 @@ theorem natCast_dvd_sum_divisors_moebius_mul_weilPowerSum (hP : P.Monic) (r : �
 theorem natCast_dvd_sum_divisors_moebius_mul_virtualCurveCount (q : ℕ) (hP : P.Monic) (r : ℕ) :
     (r : ℤ) ∣ ∑ d ∈ r.divisors, μ (r / d) * virtualCurveCount q hP d := by
   have hpow (x : ℤ) : (r : ℤ) ∣ ∑ d ∈ r.divisors, μ (r / d) * x ^ d := by
-    rw [sum_moebius_div_mul (x ^ ·)]
+    rw [Nat.sum_divisors_apply_div_left r fun a b ↦ μ a * x ^ b]
     exact Int.natCast_dvd_sum_divisors_moebius_mul_pow x r
   have hsum : ∑ d ∈ r.divisors, μ (r / d) * virtualCurveCount q hP d =
       ∑ d ∈ r.divisors, μ (r / d) * (q : ℤ) ^ d + ∑ d ∈ r.divisors, μ (r / d) * 1 ^ d -
@@ -128,7 +123,7 @@ theorem isJacobianCompatible_monic_one (q : ℕ) : IsJacobianCompatible q monic_
     rw [← h]
     positivity
   simp only [virtualCurveCount_monic_one]
-  rw [sum_moebius_div_mul fun d ↦ (q : ℤ) ^ d + 1]
+  rw [Nat.sum_divisors_apply_div_left r fun a b ↦ μ a * ((q : ℤ) ^ b + 1)]
   simp only [mul_add, sum_add_distrib]
   exact add_nonneg (hpow q) (by simpa using hpow 1)
 

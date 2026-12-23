@@ -38,9 +38,13 @@ division: once `e 1, …, e (r - 1)` are fixed, `e r` is the integer that remove
 `X ^ (r + 1)`.
 
 Taking `X` times the logarithmic derivative (`PowerSeries.xLogDeriv`) turns the product into the
-sum `X f' / f = ∑_{m ≥ 1} (∑_{d ∣ m} d e_d) X ^ m`. For `f = 1 - x X` the left side is
-`-∑_{m ≥ 1} x ^ m X ^ m`, so Möbius inversion gives `m e_m = -∑_{d ∣ m} μ(d) x ^ (m / d)`. Since the
-recursion produces integers, this proves the necklace congruence: `m` divides
+sum `X f' / f = ∑_{m ≥ 1} (∑_{d ∣ m} d e_d) X ^ m`. So if `X f' = f ∑ N m X ^ m`, then
+`∑_{d ∣ m} d e_d = N m`, and Möbius inversion gives `m e_m = ∑_{d ∣ m} μ(d) N (m / d)`. Since the
+recursion produces integers, `m` divides this Möbius sum for every `f` with constant
+coefficient `1`.
+
+The special case `f = 1 - x X` has `N m = -x ^ m` for `m ≥ 1`. It gives
+`m e_m = -∑_{d ∣ m} μ(d) x ^ (m / d)` and the necklace congruence: `m` divides
 `∑_{d ∣ m} μ(d) x ^ (m / d)` for every integer `x`. The resulting factorization of `1 - x X` is
 the cyclotomic identity of Metropolis and Rota.
 
@@ -80,6 +84,12 @@ calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
   for the coefficients of `f`.
 * `PowerSeries.subst_exp_eq_map_of_hasProd`: the exponential of the weighted divisor sums is
   the image of the integral Euler product in `ℚ⟦X⟧`.
+* `PowerSeries.sum_divisors_mul_eq_of_hasProd`: if `X f' = f ∑ N m X ^ m`, then
+  `∑_{d ∣ m} d e_d = N m`.
+* `PowerSeries.natCast_mul_eq_sum_moebius_mul_of_hasProd`: the Möbius formula
+  `m e_m = ∑_{d ∣ m} μ(d) N (m / d)` for the exponents of such an `f`.
+* `PowerSeries.natCast_dvd_sum_divisors_moebius_mul_of_X_mul_derivative_eq`: the congruence
+  `m ∣ ∑_{d ∣ m} μ(d) N (m / d)` for `f ∈ ℤ⟦X⟧` with constant coefficient `1`.
 * `PowerSeries.natCast_mul_eq_neg_sum_moebius_mul_pow_of_hasProd`: the Möbius formula for the
   exponents of `1 - x X`.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_one_sub_C_mul_X`: the cyclotomic identity
@@ -143,19 +153,6 @@ theorem X_pow_dvd_expand_invOneSubPow_zpow_sub (r : ℕ) (hr : r ≠ 0) (k : ℤ
   · have := coeff_expand_mul m hr (↑(invOneSubPow R 1 ^ k) : R⟦X⟧) 1
     rw [mul_one, coeff_one_invOneSubPow_zpow] at this
     simp [this, coeff_one, hr]
-
-/-- The logarithmic derivative of `1 - x X`: `X (1 - x X)' = (1 - x X) ∑_{n ≥ 1} (-x ^ n) X ^ n`. -/
-theorem X_mul_derivative_one_sub_C_mul_X (x : R) :
-    X * d⁄dX (1 - C x * X) = (1 - C x * X) * mk fun n ↦ if n = 0 then 0 else -x ^ n := by
-  have hinv : (1 - C x * X) * (mk fun n ↦ x ^ n) = 1 := by
-    rw [mul_comm]
-    exact TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one x
-  have hN : (mk fun n ↦ if n = 0 then 0 else -x ^ n) = 1 - mk fun n ↦ x ^ n := by
-    ext n
-    cases n <;> simp
-  rw [hN, mul_sub, mul_one, hinv]
-  rw [map_sub, Derivation.map_one_eq_zero, derivative_C_mul_X]
-  ring
 
 variable [TopologicalSpace R] {ι : Type*} {m : ι → ℕ+}
 

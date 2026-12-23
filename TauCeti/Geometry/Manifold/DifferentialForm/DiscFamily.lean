@@ -171,8 +171,8 @@ theorem exists_forall_integral_mul_apply_mfderiv_eq_sum_integral_mul_inChartAt
   have hGΩ (y : Y) : MapsTo (extChartAt I y ∘ F) (Ωc y) (Ω' y) :=
     fun x hx ↦ (extChartAt I y).map_source hx.2
   have hGs (y : Y) : ∀ x ∈ Ωc y, Surjective (fderiv ℝ (extChartAt I y ∘ F) x) := fun x hx ↦ by
-    have h := (isRegularPoint_iff_surjective_fderiv_extChartAt (x₀ := x)
-      ((hF.mdifferentiableOn (by simp)).mdifferentiableAt (Ω.isOpen.mem_nhds hx.1))
+    have h := (isRegularPoint_iff_surjective_fderiv_extChartAt 𝓘(ℝ, X × ℂ) I (x₀ := x)
+      (hF.continuousOn.continuousAt (Ω.isOpen.mem_nhds hx.1))
       (mem_chart_source _ x) (by rw [← extChartAt_source (I := I)]; exact hx.2)).1
       (isRegularPoint_iff.2 (hsurj x hx.1))
     simpa [extChartAt_model_space_eq_id] using h
