@@ -441,9 +441,9 @@ theorem cgf_id_uniformMeasure {a b t : ℝ} (hab : a ≤ b) :
 
 /-! ### The characteristic function
 
-Kept clear of the real mgf development above: this is a complex-valued calculation, and the only
-thing it borrows is `uniformMeasure_eq_smul`. It splits at `t = 0` for the same reason the mgf
-does — the quotient has a removable singularity there. -/
+Kept clear of the real mgf development above: this is a complex-valued calculation, which
+evaluates the integral with `integral_uniformMeasure`. It splits at `t = 0` for the same reason the
+mgf does — the quotient has a removable singularity there. -/
 
 /-- The characteristic function of the uniform law at `0` is `1`. -/
 theorem charFun_uniformMeasure_zero {a b : ℝ} (hab : a < b) :
