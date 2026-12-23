@@ -9,6 +9,8 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Distribution.TemperateGrowth
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -47,6 +49,8 @@ the Gaussian exponents of the coherent states bounds the moments of `Φ`.
   prescribed values.
 * `TauCeti.Fock.MixedModel.exists_hasFiniteMoments_slice_eq`: Fock vectors of finite moments with
   prescribed values.
+* `TauCeti.Fock.exists_contDiff_hasCompactSupport_integral_eq_one`: a smooth function with compact
+  support and integral one for the measure `π^{-N} da`, as the theorem above asks.
 
 ## Provenance
 
@@ -415,5 +419,14 @@ theorem exists_hasFiniteMoments_slice_eq {τ : (p → ℂ) → ℂ} (hτ : ContD
   field_simp
 
 end MixedModel
+
+/-- There is a smooth function with compact support on `ℂ^ι` whose integral for the measure
+`π^{-N} da` of the Fock space is one: a normed bump function. -/
+theorem exists_contDiff_hasCompactSupport_integral_eq_one (ι : Type*) [Fintype ι] :
+    ∃ τ : (ι → ℂ) → ℂ, ContDiff ℝ ∞ τ ∧ HasCompactSupport τ ∧ ∫ a, τ a ∂measure ι = 1 := by
+  let f : ContDiffBump (0 : ι → ℂ) := ⟨1, 2, one_pos, one_lt_two⟩
+  refine ⟨fun x ↦ (f.normed (measure ι) x : ℂ), ofRealCLM.contDiff.comp f.contDiff_normed,
+    f.hasCompactSupport_normed.comp_left ofReal_zero, ?_⟩
+  rw [integral_complex_ofReal, f.integral_normed, ofReal_one]
 
 end TauCeti.Fock
