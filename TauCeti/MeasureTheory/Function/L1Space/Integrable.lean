@@ -92,11 +92,9 @@ Scalar multiplication by a finite product of multiplicative indicators, each con
 null-measurable set and equal to `1` off it, preserves integrability
 (`MeasureTheory.Integrable.prod_mulIndicator_const_smul`). Against an almost everywhere
 nonnegative weight, the positive part of a function inherits integrability from the signed
-weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
-measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
-(`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`), when both functions are a.e.
-strongly measurable for `μ`. More generally, if `h` is a.e. strongly measurable for `μ`, such a
-function has an integrable pairing with `h` through every continuous bilinear map
+weighted function (`MeasureTheory.Integrable.pos_part_mul`). If `h` is a.e. strongly measurable for
+`μ`, a function integrable for the measure `μ` weighted by `‖h‖ₑ` has an integrable pairing with `h`
+through every continuous bilinear map
 (`ContinuousLinearMap.integrable_comp₂_of_integrable_withDensity_eNorm`), which only depends on the
 function up to a.e. equality for the weighted measure
 (`ContinuousLinearMap.comp₂_ae_eq_of_ae_eq_withDensity_eNorm`). When `‖h‖ₑ` is a.e. measurable for
@@ -499,19 +497,6 @@ theorem integrable_of_forall_exists_norm_sub_le {X E : Type*} [MeasurableSpace X
     (aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦ (hg k).aestronglyMeasurable) hlim)
     (hg 0) (integrable_const (1 : ℝ))
   simpa [norm_sub_rev] using hfg 0
-
-/-- If `f` is integrable for the measure `μ` weighted by `‖h‖ₑ`, then `f • h` is integrable for
-`μ`. -/
-theorem integrable_smul_of_integrable_withDensity_enorm {α 𝕜 E : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {f : α → 𝕜} {h : α → E} (hf : Integrable f (μ.withDensity fun x ↦ ‖h x‖ₑ))
-    (hfm : AEStronglyMeasurable f μ) (hh : AEStronglyMeasurable h μ) :
-    Integrable (fun x ↦ f x • h x) μ := by
-  simp_rw [eNorm_eq_nnNorm] at hf
-  rw [integrable_withDensity_iff_integrable_smul₀ hh.nnNorm.aemeasurable] at hf
-  refine hf.mono (hfm.smul hh) (.of_forall fun x ↦ ?_)
-  rw [norm_smul, NNReal.smul_def, norm_smul, coe_nnNorm, Real.norm_of_nonneg (norm_nonneg _),
-    mul_comm]
 
 /-- Suppose that `‖h‖ₑ` is a.e. measurable for `μ`, and that `f` is a.e. strongly measurable for the
 measure `μ` weighted by `‖h‖ₑ`. Then `f` is integrable for this weighted measure exactly when
