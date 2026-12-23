@@ -191,8 +191,8 @@ theorem zeroTerm_dataWeilRep_adelicUnipotent
   -- `n(c, b) = n(c, 0) n(0, b)`.
   have hsplit (c b) :
       D.adelicUnipotent hj c b = D.adelicUnipotent hj c 0 * D.adelicUnipotent hj 0 b := by
-    simp only [D.adelicUnipotent_mul_adelicUnipotent, add_zero, Matrix.mul_zero, smul_zero,
-      zero_add, Prod.fst_zero, Prod.snd_zero, Prod.mk.eta]
+    simp only [D.adelicUnipotent_mul_adelicUnipotent, adelicUnipotentCocycle_zero_right, add_zero,
+      zero_add]
   -- The centre: `n(0, b) = ⁅m, n(0, b / 3)⁆` fixes `ev`.
   have hcentre (b) (f) : ev (ω (D.adelicUnipotent hj 0 b) f) = ev f := by
     have h3 : ∀ {R : Type} [CommRing R] [Algebra E R] (x : Matrix p p R),
@@ -212,8 +212,8 @@ theorem zeroTerm_dataWeilRep_adelicUnipotent
       rw [D.adelicUnipotent_mul_adelicUnipotent]
       congr 1
       · ext1 <;> simp
-      · ext1 <;> simp only [Prod.fst_neg, Prod.snd_neg, Prod.fst_zero, Prod.snd_zero, smul_zero,
-          neg_zero, conjTranspose_zero, Matrix.zero_mul, add_zero, h3]
+      · ext1 <;> simp only [neg_zero, adelicUnipotentCocycle_zero_right, add_zero, Prod.fst_add,
+          Prod.snd_add, Prod.fst_neg, Prod.snd_neg, h3]
     rw [h]
     exact hfix 0 (algebraMap E (InfiniteAdeleRing E) 3⁻¹ • b.1, algebraMap E 𝔸ᶠ[E] 3⁻¹ • b.2) f
   -- `⁅m, n(c, 0)⁆ = n(c, 0) n(0, β)` for some `β`.

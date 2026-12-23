@@ -97,17 +97,6 @@ theorem re_star_dualPoint_dotProduct_splitGram_mulVec (a : Fin ϱ)
   simpa [Complex.add_re, two_mul] using
     congrArg Complex.re (star_dualPoint_dotProduct_splitGram_mulVec (T := T) a c v)
 
-omit [DecidableEq μ] in
-private lemma splitGram_mulVec_apply_of_floor_lt_or_inl (a : Fin ϱ)
-    (i : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a}) (y : SplitIndex ϱ μ → ℂ) :
-    (splitGram ϱ T *ᵥ y) i.val = y (oppositeSplitIndex i.val) := by
-  rcases i with ⟨b | j | b, hi⟩
-  · simpa only [oppositeSplitIndex_inl] using splitGram_mulVec_apply_inl T b y
-  · rcases hi with h | h
-    · simp only [splitFloor_middle] at h; exact absurd h (not_lt.mpr a.isLt.le)
-    · exact absurd h (by simp)
-  · simpa only [oppositeSplitIndex_eStar] using splitGram_mulVec_apply_eStar T b y
-
 omit [Fintype μ] [DecidableEq μ] in
 private def dualLowerEquiv (a : Fin ϱ) :
     {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inr (.inr a)} ≃
@@ -226,7 +215,8 @@ theorem isLeFiberMeasure_dualPoint (a : Fin ϱ) :
       (x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
       (fun i ↦ (splitGram ϱ T *ᵥ (dualCoordEquiv a).symm (t, x)) i.val) = t := by
     funext i
-    rw [splitGram_mulVec_apply_of_floor_lt_or_inl a i]
+    have hi : splitFloor i.val < ϱ := i.prop.elim (·.trans a.isLt) fun h ↦ by simp [h]
+    rw [splitGram_mulVec_apply_of_splitFloor_lt T hi]
     have hmem : splitFloor (oppositeSplitIndex i.val) < a ∨
         oppositeSplitIndex i.val = .inr (.inr a) :=
       ((dualLowerEquiv (ϱ := ϱ) (μ := μ) a).symm i).prop
