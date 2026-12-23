@@ -31,7 +31,7 @@ orthogonal.
 
 * `TauCeti.dunklPairing_X_mul_left`, `TauCeti.dunklPairing_X_mul_right`: multiplication by `X j`
   is adjoint to `dunkl k j`, on either side.
-* `TauCeti.dunklPairing_rename`: the pairing is invariant under renaming the variables.
+* `TauCeti.dunklPairing_rename_rename`: the pairing is invariant under renaming the variables.
 * `TauCeti.dunklPairing_comm`, `TauCeti.isSymm_dunklPairing`: the pairing is symmetric.
 * `TauCeti.dunklPairing_eq_zero_of_isHomogeneous`: homogeneous polynomials of different degrees
   are orthogonal.
@@ -85,7 +85,7 @@ theorem dunklPairing_C_right (k r : R) (p : MvPolynomial σ R) :
 
 /-- Renaming the variables along an equivalence preserves the Dunkl pairing. -/
 @[simp]
-theorem dunklPairing_rename {τ : Type*} [Fintype τ] [DecidableEq τ] (k : R) (e : σ ≃ τ)
+theorem dunklPairing_rename_rename {τ : Type*} [Fintype τ] [DecidableEq τ] (k : R) (e : σ ≃ τ)
     (p q : MvPolynomial σ R) :
     dunklPairing k (rename e p) (rename e q) = dunklPairing k p q := by
   rw [dunklPairing_apply, dunklPairing_apply, ← rename_aevalDunkl, constantCoeff_rename]
@@ -93,7 +93,7 @@ theorem dunklPairing_rename {τ : Type*} [Fintype τ] [DecidableEq τ] (k : R) (
 /-- A permutation of the variables can be moved to the other argument as its inverse. -/
 theorem dunklPairing_rename_left (k : R) (e : Equiv.Perm σ) (p q : MvPolynomial σ R) :
     dunklPairing k (rename e p) q = dunklPairing k p (rename e.symm q) := by
-  rw [← dunklPairing_rename k e p (rename e.symm q), rename_rename, Equiv.self_comp_symm,
+  rw [← dunklPairing_rename_rename k e p (rename e.symm q), rename_rename, Equiv.self_comp_symm,
     rename_id_apply]
 
 /-- Multiplication by `X j` on the right argument is adjoint to `dunkl k j` on the left. -/
