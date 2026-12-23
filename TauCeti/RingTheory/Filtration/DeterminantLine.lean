@@ -472,6 +472,7 @@ theorem detLineEquivOfLe_refl (h : F.N a ≤ F.N a) :
 
 /-- The isomorphisms `Ideal.Filtration.detLineEquivOfLe` for `a ≤ b` and `b ≤ c` compose to the one
 for `a ≤ c`. -/
+@[simp]
 theorem detLineEquivOfLe_trans (hab : a ≤ b) (hbc : b ≤ c) (h : F.N a ≤ F.N b)
     (h' : F.N b ≤ F.N c) :
     detLineEquivOfLe hab h ≪≫ₗ detLineEquivOfLe hbc h' =
@@ -532,6 +533,7 @@ theorem detLineCongr_symm (e : M ≃ₗ[A] M') (hG : ∀ i ≤ h, (F.N i).map e.
   simp [detLineCongr]
 
 /-- Transport of the determinant line along a composite is the composite of the transports. -/
+@[simp]
 theorem detLineCongr_trans (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'')
     (hG : ∀ i ≤ h, (F.N i).map e.toLinearMap = G.N i)
     (hH : ∀ i ≤ h, (G.N i).map e'.toLinearMap = H.N i) :
@@ -833,6 +835,7 @@ theorem detLineEquivOfSmulLe_symm {h k : ℕ} (h₀ : F.N 0 = G.N 0) (hk : F.N h
 
 /-- **The cocycle condition**: the comparisons of the determinant lines of three filtrations with
 the same ends compose. -/
+@[simp]
 theorem detLineEquivOfSmulLe_trans {H : I.Filtration M} [H.HasFiniteProjectiveGradedPieces]
     {h k l : ℕ} (h₀ : F.N 0 = G.N 0) (hk : F.N h = G.N k) (h₀' : G.N 0 = H.N 0)
     (hl : G.N k = H.N l) (hI : I • F.N 0 ≤ F.N h) :

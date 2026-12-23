@@ -172,6 +172,7 @@ theorem detLineEquivOfSmulTopEqBot_symm (hI : I • (⊤ : Submodule A M) = ⊥)
 
 /-- **The cocycle condition**: the comparisons of the determinant lines of three Demazure
 filtrations of a module killed by `I` compose. -/
+@[simp]
 theorem detLineEquivOfSmulTopEqBot_trans {ξ : Type*} [Fintype ξ] {ρ : ξ → ℕ}
     (H : I.DemazureFiltration ρ M) (hI : I • (⊤ : Submodule A M) = ⊥) :
     F.detLineEquivOfSmulTopEqBot G hI ≪≫ₗ G.detLineEquivOfSmulTopEqBot H hI =

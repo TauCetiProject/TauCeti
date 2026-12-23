@@ -141,6 +141,7 @@ theorem reducedSubquotientProjection_self (a b : ℕ) :
   simp [reducedSubquotientProjection]
 
 /-- The inclusions `N c / N d → N b / N d → N a / N d` compose to the inclusion. -/
+@[simp]
 theorem reducedSubquotientInclusion_comp (hab : a ≤ b) (hbc : b ≤ c) (d : ℕ) :
     F.reducedSubquotientInclusion hab d ∘ₗ F.reducedSubquotientInclusion hbc d =
       F.reducedSubquotientInclusion (hab.trans hbc) d := by
@@ -148,6 +149,7 @@ theorem reducedSubquotientInclusion_comp (hab : a ≤ b) (hbc : b ≤ c) (d : �
   simp
 
 /-- The projections `N a / N d → N a / N c → N a / N b` compose to the projection. -/
+@[simp]
 theorem reducedSubquotientProjection_comp (a : ℕ) (hbc : b ≤ c) (hcd : c ≤ d) :
     F.reducedSubquotientProjection a hbc ∘ₗ F.reducedSubquotientProjection a hcd =
       F.reducedSubquotientProjection a (hbc.trans hcd) := by
@@ -179,6 +181,7 @@ theorem reducedSubquotientCongr_refl (hi : (F.N i).map (LinearEquiv.refl A M).to
   simp
 
 /-- Isomorphisms of reduced subquotients compose as the isomorphisms of modules inducing them. -/
+@[simp]
 theorem reducedSubquotientCongr_trans {M'' : Type*} [AddCommGroup M''] [Module A M'']
     {H : I.Filtration M''} {m n : ℕ} (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'')
     (hi : (F.N i).map e.toLinearMap = G.N k) (hj : (F.N j).map e.toLinearMap = G.N l)
