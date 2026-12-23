@@ -16,7 +16,6 @@ public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
@@ -64,8 +63,6 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
 * `TauCeti.exists_projective_reduction_residue_span_irreducible_of_projective`:
   `TauCeti.exists_projective_reduction_residue_of_projective` with the kernel of the reduction map
   written as `ϖ X` for a uniformizer `ϖ`.
-* `Representation.free_of_projective_asModule`: over a local ring `O`, a finite `O`-module whose
-  `O[G]`-module is projective is free over `O`.
 * `TauCeti.exists_representation_projective_nonempty_equiv_baseChange_ofModule'`: every finitely
   generated projective `k[G]`-module is the reduction of a projective representation of `G` on an
   `O`-lattice.
@@ -296,15 +293,6 @@ end Reduction
 section Lattice
 
 open scoped _root_.MonoidAlgebra
-
-/-- A representation on a finite module over a local ring `O` whose `O[G]`-module is projective is a
-lattice: its underlying `O`-module is free. -/
-theorem _root_.Representation.free_of_projective_asModule {O G X : Type*} [CommRing O]
-    [IsLocalRing O] [Monoid G] [AddCommGroup X] [Module O X] [Module.Finite O X]
-    (ξ : _root_.Representation O G X) [Module.Projective O[G] ξ.asModule] : Module.Free O X :=
-  have : Module.Projective O ξ.asModule := .trans O O[G] ξ.asModule
-  have : Module.Projective O X := .of_equiv ξ.asModuleEquiv
-  Module.free_of_flat_of_isLocalRing
 
 variable {O G : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [Monoid G] [Finite G]

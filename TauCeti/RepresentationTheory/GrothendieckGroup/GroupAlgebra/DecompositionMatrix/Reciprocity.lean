@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Hom
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Semisimple

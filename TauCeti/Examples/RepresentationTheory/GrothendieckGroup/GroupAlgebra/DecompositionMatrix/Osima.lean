@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Decomp
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 import Mathlib.Algebra.CharP.Two
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
 /-!
 # Examples: linked characters and Osima's formula
@@ -18,10 +20,10 @@ import Mathlib.Algebra.CharP.Two
 Checks for the Brauer graph (`TauCeti.brauerLinkageGraph`) and for the hypothesis of Osima's
 formula that the set of characters is a union of connected components.
 
-* A linear character `G →* Oˣ` with trivial reduction to the residue field has decomposition
-  number `1` at the trivial module
-  (`TauCeti.decompositionMatrix_ofLinearCharacter_trivial_eq_one`). In residue characteristic `2`
-  this applies to the trivial and the sign character of `S₃`, so these are linked, and the set `{1}`
+* In residue characteristic `2` the trivial and the sign character of `S₃` both reduce to the
+  trivial representation (`Representation.nonempty_equiv_baseChange_ofLinearCharacter`), so both
+  have decomposition number `1` at the trivial module
+  (`TauCeti.decompositionMatrix_eq_one_of_linearEquiv`). Hence they are linked, and the set `{1}`
   is not a union of components.
 * For `S₃` at `p = 2` the decomposition matrix, with rows the characters `1, sgn, std` and columns
   the Brauer characters of the trivial and the two-dimensional simple module, is
@@ -50,14 +52,22 @@ example [CharP (IsLocalRing.ResidueField O) 2] :
         (bif b then signLinearCharacter O (Fin 3) else 1))
       (fun _ : Unit ↦ (Representation.trivial (IsLocalRing.ResidueField O) (Equiv.Perm (Fin 3))
         (IsLocalRing.ResidueField O)).asModule)).Adj false true := by
-  have h (b : Bool) (g : Equiv.Perm (Fin 3)) : IsLocalRing.residue O
-      ((bif b then signLinearCharacter O (Fin 3) else 1 : Equiv.Perm (Fin 3) →* Oˣ) g) = 1 := by
+  have h (b : Bool) : (Units.map (algebraMap O (IsLocalRing.ResidueField O) :
+      O →* IsLocalRing.ResidueField O)).comp
+        (bif b then signLinearCharacter O (Fin 3) else 1) = 1 := by
+    ext g
     cases b
     · simp
     · rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg <;>
         simp [hg, CharTwo.neg_eq]
-  have hD (b : Bool) := decompositionMatrix_ofLinearCharacter_trivial_eq_one
-    (fun b : Bool ↦ bif b then signLinearCharacter O (Fin 3) else 1) (h b) ()
+  have hD (b : Bool) : decompositionMatrix (fun b : Bool ↦ Representation.ofLinearCharacter
+        (bif b then signLinearCharacter O (Fin 3) else 1))
+      (fun _ : Unit ↦ (Representation.trivial (IsLocalRing.ResidueField O) (Equiv.Perm (Fin 3))
+        (IsLocalRing.ResidueField O)).asModule) b () = 1 := by
+    obtain ⟨e⟩ := Representation.nonempty_equiv_baseChange_ofLinearCharacter
+      (A := IsLocalRing.ResidueField O) (bif b then signLinearCharacter O (Fin 3) else 1)
+    rw [h b, Representation.ofLinearCharacter_one] at e
+    exact decompositionMatrix_eq_one_of_linearEquiv (Representation.asModuleLinearEquivOfEquiv e)
   exact brauerLinkageGraph_adj.2 ⟨Bool.false_ne_true, (),
     (hD false).trans_ne one_ne_zero, (hD true).trans_ne one_ne_zero⟩
 

@@ -8,13 +8,10 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Lattice
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
-public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.Algebra.Category.ModuleCat.Algebra
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.BrauerCharacter.Multiplicity
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
-import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
 /-!
 # The decomposition matrix
@@ -37,9 +34,9 @@ simple `k[G]`-modules, these are the decomposition numbers `d_{χφ}` of a finit
   Brauer character of `S i` (`TauCeti.character_eq_sum_decompositionMatrix_mul`).
 
 For a finite `p`-group in residue characteristic `p` the decomposition numbers are the ranks of
-the lattices (`TauCeti.decompositionMatrix_eq_finrank_of_isPGroup`). A linear character with trivial
-reduction has decomposition number `1` at the trivial module
-(`TauCeti.decompositionMatrix_ofLinearCharacter_trivial_eq_one`).
+the lattices (`TauCeti.decompositionMatrix_eq_finrank_of_isPGroup`). A lattice whose reduction is a
+simple module `S i` has decomposition number `1` there
+(`TauCeti.decompositionMatrix_eq_one_of_linearEquiv`).
 
 For an arbitrary family of lattices the rows are the decomposition vectors of possibly reducible
 characters, and for an arbitrary family of simple modules the columns are some of the columns of
@@ -94,20 +91,19 @@ theorem decompositionMatrix_nonneg (c : κ) (i : ι) : 0 ≤ decompositionMatrix
   rw [decompositionMatrix_apply]
   exact Int.natCast_nonneg _
 
-/-- The decomposition number at the trivial module of a linear character with trivial reduction is
-`1`. -/
-theorem decompositionMatrix_ofLinearCharacter_trivial_eq_one (χ : κ → G →* Oˣ) {c : κ}
-    (hχ : ∀ g, IsLocalRing.residue O (χ c g) = 1) (i : ι) :
-    decompositionMatrix (fun c ↦ Representation.ofLinearCharacter (χ c))
-      (fun _ : ι ↦ (Representation.trivial (IsLocalRing.ResidueField O) G
-        (IsLocalRing.ResidueField O)).asModule) c i = 1 := by
-  obtain ⟨e⟩ := Representation.nonempty_equiv_baseChange_ofLinearCharacter_trivial (χ c) hχ
+variable {ρ S} in
+/-- If the reduction of `ρ c` is isomorphic to the simple module `S i`, the decomposition number at
+`(c, i)` is `1`. -/
+theorem decompositionMatrix_eq_one_of_linearEquiv {c : κ} {i : ι}
+    [IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)]
+    (e : (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule
+      ≃ₗ[(IsLocalRing.ResidueField O)[G]] S i) :
+    decompositionMatrix ρ S c i = 1 := by
   have : IsSimpleModule (IsLocalRing.ResidueField O)[G]
-      (Representation.baseChange (IsLocalRing.ResidueField O)
-        (Representation.ofLinearCharacter (χ c))).asModule :=
-    IsSimpleModule.congr (Representation.asModuleLinearEquivOfEquiv e)
-  rw [decompositionMatrix_apply, jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _
-    (Representation.asModuleLinearEquivOfEquiv e), Nat.cast_one]
+      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule :=
+    IsSimpleModule.congr e
+  rw [decompositionMatrix_apply,
+    jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ e, Nat.cast_one]
 
 end Definition
 

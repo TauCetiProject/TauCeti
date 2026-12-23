@@ -56,10 +56,10 @@ every edge contains every vertex.
   graph with an infinite connected component, and adding any, leaves an infinite component.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
   functions on the vertices that are constant along the edges.
-* `SimpleGraph.exists_biUnion_supp_eq_iff`: a set of vertices is a union of supports of connected
-  components exactly when no edge leaves it.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
   number `Nat.card β` raised to the number of components.
+* `SimpleGraph.exists_biUnion_supp_eq_iff`: a set of vertices is a union of supports of connected
+  components exactly when no edge leaves it.
 * `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
   each vertex.
 * `SimpleGraph.numComponents`: the number of components of the graph on all of `V` with a given

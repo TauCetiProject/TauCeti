@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.AsModule
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 
 /-!
@@ -17,12 +18,18 @@ the group algebra `k[G]` is a free `k[H]`-module on a set of coset representativ
 (`MonoidHom.mapDomainRingHom_moduleProjective_of_injective`), and the two `k[H]`-module structures
 on `V` are identified by `Representation.linearEquivAsModuleComp`. Neither group need be finite.
 
+Restriction to the coefficient ring also preserves projectivity, because `k[G]` is free over `k`.
+Over a local ring a finite projective module is free, so there a representation on a finite module
+with projective `k[G]`-module is a lattice.
+
 ## Main results
 
 * `Representation.moduleProjective_asModule_comp_of_injective`: restriction along an injective
   group homomorphism preserves projectivity of the group-algebra module.
 * `Representation.moduleProjective_asModule_comp_subtype`: the instance for the restriction to a
   subgroup.
+* `Representation.free_of_projective_asModule`: over a local ring `O`, a finite `O`-module whose
+  `O[G]`-module is projective is free over `O`.
 -/
 
 public section
@@ -55,5 +62,14 @@ instance moduleProjective_asModule_comp_subtype (ρ : Representation k G V)
     [Module.Projective k[G] ρ.asModule] (S : Subgroup G) :
     Module.Projective k[S] (asModule (ρ.comp S.subtype)) :=
   ρ.moduleProjective_asModule_comp_of_injective S.subtype S.subtype_injective
+
+/-- A representation on a finite module over a local ring `O` whose `O[G]`-module is projective is a
+lattice: its underlying `O`-module is free. -/
+theorem free_of_projective_asModule {O G X : Type*} [CommRing O] [IsLocalRing O] [Monoid G]
+    [AddCommGroup X] [Module O X] [Module.Finite O X] (ξ : Representation O G X)
+    [Module.Projective O[G] ξ.asModule] : Module.Free O X :=
+  have : Module.Projective O ξ.asModule := .trans O O[G] ξ.asModule
+  have : Module.Projective O X := .of_equiv ξ.asModuleEquiv
+  Module.free_of_flat_of_isLocalRing
 
 end Representation

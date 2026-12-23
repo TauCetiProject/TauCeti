@@ -7,23 +7,23 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.ColumnGraph
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Reciprocity
-import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
+import TauCeti.RepresentationTheory.AsModule.Projective
 
 /-!
 # The Brauer graph and Osima's formula
 
 Let `O` be a discrete valuation ring with residue field `k` of characteristic `p`, let `G` be a
 finite group, and let `K` be a field over `O` in which `|G|` is invertible, for instance the
-fraction field when it has characteristic zero. Let `(ρ c)` be lattices over `O` affording the
-irreducible characters `χ c` over `K`, and `(σ i)` the irreducible representations over `k`, with
-Brauer characters `φ i`.
+fraction field when it has characteristic zero. Suppose that `K` and `k` split `G`. Let `(ρ c)` be
+lattices over `O` affording the irreducible characters `χ c` over `K`, and `(σ i)` the irreducible
+representations over `k`, with Brauer characters `φ i`.
 
 The **Brauer graph** has the ordinary irreducible characters as vertices, and distinct `χ`, `ψ` are
 adjacent when `d_{χφ} ≠ 0 ≠ d_{ψφ}` for some irreducible Brauer character `φ`, where `d` is the
 decomposition matrix. For a set `A` of ordinary characters, `IBr(A)` is the set of the `φ` with
 `d_{χφ} ≠ 0` for some `χ ∈ A`; here it is `Matrix.colSupport` of the decomposition matrix.
-The definition is `TauCeti.brauerLinkageGraph`; this graph is unrelated to the ribbon graphs that
-define Brauer graph algebras.
+The definition is `TauCeti.brauerLinkageGraph`. It is a simple graph on characters, not the ribbon
+graph with multiplicities that defines a Brauer graph algebra.
 
 **Osima's formula** says that for a union `A` of connected components of the Brauer graph, a
 `p`-regular `g` and any `x ∈ G`,
@@ -51,7 +51,7 @@ leaves `A`; the two are equivalent by `SimpleGraph.exists_biUnion_supp_eq_iff`.
 * `TauCeti.sum_character_mul_character_eq_sum_brauerCharacter_mul_character`: Osima's formula for
   the characters over `K`.
 * `TauCeti.sum_finrank_mul_trace_eq_sum_finrank_mul_trace`: the case `g = 1`,
-  `∑_{χ ∈ A} χ(1) χ(x) = ∑_{φ ∈ IBr(A)} φ(1) Φ_φ(x)`, which needs no roots of unity.
+  `∑_{χ ∈ A} χ(1) χ(x) = ∑_{φ ∈ IBr(A)} φ(1) Φ_φ(x)`, which needs no roots of unity in `O`.
 * `TauCeti.brauerLinkageGraph_eq_top_of_isPGroup`: the Brauer graph of a `p`-group is complete.
 
 ## References
@@ -171,7 +171,8 @@ Then
 for `χ c` the character of the lattice `ρ c`, `φ i` the Brauer character of the irreducible
 representation `σ i`, and `Φ i` the character of a projective lattice `ξ i` whose reduction covers
 `σ i`. Characters over `O` are read in `F` along `f : O →+* F`, compatible with the identification
-`τ` of the `m`-th roots of unity of `k` with those of `F`. The field `K` must split `G`. -/
+`τ` of the `m`-th roots of unity of `k` with those of `F`. Both `K` and the residue field `k` must
+split `G` (`hendK` and `hend`). -/
 theorem sum_trace_mul_trace_eq_sum_brauerCharacter_mul_trace {F : Type*} [CommRing F] {m : ℕ}
     [NeZero m] (p : ℕ) (τ : rootsOfUnity m (IsLocalRing.ResidueField O) ≃* rootsOfUnity m F)
     [HasEnoughRootsOfUnity O m] (f : O →+* F)
@@ -198,7 +199,7 @@ theorem sum_trace_mul_trace_eq_sum_brauerCharacter_mul_trace {F : Type*} [CommRi
 connected components of the Brauer graph, a `p`-regular `g ∈ G` and any `x ∈ G`,
 `∑_{χ ∈ A} χ(g) χ(x) = ∑_{φ ∈ IBr(A)} φ(g) Φ_φ(x)`. The Brauer characters `φ` take their values in
 `K` through the identification `τ` of the roots of unity of `k` with those of `K`, which is inverse
-to reduction. -/
+to reduction. Both `K` and `k` must split `G`. -/
 theorem sum_character_mul_character_eq_sum_brauerCharacter_mul_character {m : ℕ} [NeZero m]
     (p : ℕ) (τ : rootsOfUnity m (IsLocalRing.ResidueField O) ≃* rootsOfUnity m K)
     [HasEnoughRootsOfUnity O m]
@@ -215,9 +216,10 @@ theorem sum_character_mul_character_eq_sum_brauerCharacter_mul_character {m : �
       ξ hq hA p τ (algebraMap O K) hτ hg hgm x
 
 /-- **Osima's formula at `g = 1`**: `∑_{χ ∈ A} χ(1) χ(x) = ∑_{φ ∈ IBr(A)} φ(1) Φ_φ(x)` in `O`, for a
-union `A` of connected components of the Brauer graph and any `x ∈ G`. No roots of unity are needed
-in `O`. With `x⁻¹` in place of `x`, the left side is `|G|` times the coefficient of `x` in
-`∑_{χ ∈ A} e_χ`, for `e_χ` the central idempotent of `χ`. -/
+union `A` of connected components of the Brauer graph and any `x ∈ G`. Both `K` and the residue
+field `k` must still split `G`; only the hypothesis on roots of unity in `O` is dropped. With `x⁻¹`
+in place of `x`, the left side is `|G|` times the coefficient of `x` in `∑_{χ ∈ A} e_χ`, for `e_χ`
+the central idempotent of `χ`. -/
 theorem sum_finrank_mul_trace_eq_sum_finrank_mul_trace (x : G) :
     ∑ c with c ∈ A, (Module.finrank O (L c) : O) * LinearMap.trace O (L c) (ρ c x) =
       ∑ i with i ∈ (decompositionMatrix ρ fun i ↦ (σ i).asModule).colSupport A,
