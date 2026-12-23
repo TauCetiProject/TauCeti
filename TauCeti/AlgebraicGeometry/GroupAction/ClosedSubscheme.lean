@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
 # Restricting algebraic actions to invariant closed subschemes
@@ -43,7 +44,8 @@ variable {k : Type u} [Field k] {G X Y : Over (Spec (.of k))}
   [MonObj G] [ModObj G X] (i : Y ⟶ X) [IsClosedImmersion i.left]
 
 /-- If the product `G × Y` is reduced, invariance on dense sets of rational points makes the
-ambient action factor uniquely through the closed immersion `i`. -/
+composite `G × Y → G × X → X` of `G ◁ i` with the ambient action factor uniquely through the
+closed immersion `i`. -/
 theorem existsUnique_smulLift_of_dense [IsReduced (G ⊗ Y).left]
     {s : Set (𝟙_ (Over (Spec (.of k))) ⟶ G)}
     {t : Set (𝟙_ (Over (Spec (.of k))) ⟶ Y)}
@@ -90,13 +92,12 @@ theorem existsUnique_modObj_of_invariantPoints
     (hs : Dense (Over.pointValue '' s)) (ht : Dense (Over.pointValue '' t))
     (h : ∀ g ∈ s, ∀ y ∈ t, Over.pointValue (g • (y ≫ i)) ∈ Set.range i.left) :
     ∃! a : ModObj G Y, letI := a; IsModHom G i := by
-  have : Mono i := Over.mono_of_mono_left _
   refine ⟨i.modObjOfInvariantPoints hs ht h,
     i.isModHom_modObjOfInvariantPoints hs ht h, ?_⟩
   intro a ha
   apply ModObj.ext
-  apply (cancel_mono i).mp
-  exact ha.smul_hom.trans (i.isModHom_modObjOfInvariantPoints hs ht h).smul_hom.symm
+  exact (i.existsUnique_smulLift_of_dense hs ht h).unique ha.smul_hom
+    (i.isModHom_modObjOfInvariantPoints hs ht h).smul_hom
 
 end CategoryTheory.Over.Hom
 
@@ -125,16 +126,8 @@ theorem existsUnique_modObj_iff_invariantPoints_of_isAlgClosed :
     have : IsReduced (G ⊗ Y).left := by
       rw [Over.tensorObj_left]
       infer_instance
-    have hd (A : Over (Spec (.of k))) [LocallyOfFiniteType A.hom] :
-        Dense (Over.pointValue '' (Set.univ : Set (𝟙_ (Over (Spec (.of k))) ⟶ A))) := by
-      have : JacobsonSpace A.left := LocallyOfFiniteType.jacobsonSpace A.hom
-      have hc : Dense (closedPoints A.left) := by
-        rw [dense_iff_closure_eq]
-        exact closure_closedPoints
-      apply hc.mono
-      intro x hx
-      exact ⟨TauCeti.RationalPoint.pointOfClosedPoint x hx, Set.mem_univ _,
-        TauCeti.RationalPoint.pointOfClosedPoint_apply x hx _⟩
-    exact i.existsUnique_modObj_of_invariantPoints (hd G) (hd Y) (fun g _ y _ ↦ h g y)
+    refine i.existsUnique_modObj_of_invariantPoints (s := .univ) (t := .univ) ?_ ?_
+      (fun g _ y _ ↦ h g y) <;> rw [Set.image_univ]
+    exacts [Over.denseRange_pointValue G, Over.denseRange_pointValue Y]
 
 end CategoryTheory.Over.Hom
