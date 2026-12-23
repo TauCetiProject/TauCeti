@@ -538,6 +538,8 @@ private theorem mackeyInv_mackeyHom_tmul_psi_prod_mul_concat (hij : i ≠ j)
   have hf := colorRestrictionInclusion_colorRestrictionCompColorInductionHom_app_tmul
     (P := P) (n := n) (i := i) (j := j) M
     ((((permCoxeterSystem (n + 1)).reducedWord x).map psi).prod * concat P n 1 (r ⊗ₜ[k] p)) w
+  -- Unfold crossingHom to the component hom in hf, identifying the composite functor
+  -- object with the explicit colorInductionModule carrier used by mackeyInv.
   erw [mackeyInv_mk M _ hf]
   rw [mackeyInvBilin_apply,
     hcoords, Finset.sum_eq_single u₀ (fun u _ hu ↦ by
@@ -601,6 +603,8 @@ private theorem colorRestrictionInclusion_mackeyHom_mackeyInvPiece (hij : i ≠ 
       ((((permCoxeterSystem (n + 1)).reducedWord h.choose).map psi).prod *
         blockMap P n 1 (n + 1) (by omega) p)
       (colorRestrictionProj (P := P) (i := i) (r • m))
+    -- Unfold crossingHom to the component hom in hf, whose composite functor object
+    -- is definitionally the explicit colorInductionModule carrier.
     erw [hf]
     rw [colorRestrictionInclusion_colorRestrictionProj,
       ← mul_smul, IsIdempotentElem.Induction.tmul_smul, hφ,

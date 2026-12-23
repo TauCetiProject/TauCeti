@@ -156,8 +156,12 @@ def colorRestrictionCompColorInductionHom :
   naturality := fun {M M'} f ↦ ModuleCat.hom_ext (IsIdempotentElem.Induction.hom_ext fun w ↦ by
       refine colorRestriction_ext ?_
       dsimp only [Functor.comp_map, Functor.comp_obj]
+      -- Unfold colorInductionFunctor.obj to colorInductionModule under colorRestrictionFunctor
+      -- so that the bundled composites have the same carriers as mackeyHom.
       erw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
         ModuleCat.hom_ofHom, ModuleCat.hom_ofHom]
+      -- Unfold colorInductionFunctor.map to Induction.functor.map and identify its object
+      -- with colorInductionModule to apply the tensor formulas.
       erw [IsIdempotentElem.Induction.functor_map_tmul, colorRestrictionInclusion_mackeyHom_tmul,
         colorRestrictionInclusion_map, colorRestrictionInclusion_map,
         colorRestrictionInclusion_mackeyHom_tmul,
