@@ -265,6 +265,16 @@ lemma isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero (A : AbelianVar
   exact ⟨fun h ↦ h (IsLocalRing.closedPoint K), fun h s ↦
     (Subsingleton.elim (IsLocalRing.closedPoint K) s) ▸ h⟩
 
+/-- The relative dimension at the point of `Spec K` of the abelian scheme associated with an
+abelian variety `A` is the dimension of `A`. -/
+theorem relativeDimension_ofAbelianVariety (A : AbelianVariety K) (x : Spec (.of K)) :
+    ((AbelianScheme.ofAbelianVariety A).relativeDimension x : WithBot ℕ∞) = A.dim := by
+  rw [← AbelianScheme.topologicalKrullDim_fiber, dim_def]
+  -- The fibre over the only point of `Spec K` is homeomorphic to the whole of `A`.
+  exact IsHomeomorph.topologicalKrullDim_eq _ ((A.toOver.hom.fiberHomeo x).trans
+    ((Homeomorph.setCongr (Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _)).trans
+      (Homeomorph.Set.univ _))).isHomeomorph
+
 end AbelianVariety
 
 namespace AbelianScheme
