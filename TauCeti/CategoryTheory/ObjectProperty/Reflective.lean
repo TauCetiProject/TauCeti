@@ -25,7 +25,9 @@ correspond to maps from `X` by precomposition with the unit
 isomorphisms the unit at `X` is an isomorphism exactly when `X` satisfies `P`
 (`CategoryTheory.ObjectProperty.isIso_unit_app_iff`). Two left adjoints of the inclusions of equal
 properties agree, compatibly with the units
-(`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`).
+(`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`). Conversely, a natural transformation
+`X ⟶ G X` into objects satisfying `P` with this universal property exhibits `G` as such a left
+adjoint (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp`).
 
 If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
 satisfying `P`, then `P ⊓ Q` is reflective
@@ -99,6 +101,32 @@ theorem unit_app_comp_leftAdjointUniqOfEq_inv_app {Q : ObjectProperty C}
     adj'.unit.app X ≫ (leftAdjointUniqOfEq adj adj' h).inv.app X = adj.unit.app X := by
   rw [← unit_app_comp_leftAdjointUniqOfEq_hom_app adj adj' h, Category.assoc,
     Iso.hom_inv_id_app, Category.comp_id]
+
+/-- **Recognition of reflections.** Let `η : 𝟭 C ⟶ G` be a natural transformation such that every
+`G X` satisfies `P` and every map from `X` to an object satisfying `P` factors uniquely through
+`η.app X`. Then `G`, with values in the objects satisfying `P`, is left adjoint to the inclusion of
+`P`, with unit `η` (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp_unit_app`). -/
+noncomputable def adjunctionOfBijectiveComp {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG : ∀ X, P (G.obj X))
+    (hη : ∀ X Y, P Y → Function.Bijective fun f : G.obj X ⟶ Y ↦ η.app X ≫ f) :
+    P.lift G hG ⊣ P.ι :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv X Y := (fullyFaithfulι P).homEquiv.trans
+        (Equiv.ofBijective _ (hη X Y.obj Y.property))
+      homEquiv_naturality_left_symm {_ _ Y} f g := by
+        rw [Equiv.symm_apply_eq]
+        have h := (Equiv.ofBijective _ (hη _ _ Y.property)).apply_symm_apply g
+        rw [Equiv.ofBijective_apply] at h
+        simp only [Functor.FullyFaithful.homEquiv]
+        simpa [h] using η.naturality_assoc f ((Equiv.ofBijective _ (hη _ _ Y.property)).symm g)
+      homEquiv_naturality_right f g := by
+        simp [Functor.FullyFaithful.homEquiv] }
+
+/-- The unit of the adjunction recognized from a natural transformation `η` is `η`. -/
+@[simp]
+theorem adjunctionOfBijectiveComp_unit_app {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG : ∀ X, P (G.obj X))
+    (hη : ∀ X Y, P Y → Function.Bijective fun f : G.obj X ⟶ Y ↦ η.app X ≫ f) (X : C) :
+    (adjunctionOfBijectiveComp η hG hη).unit.app X = η.app X := by
+  simp [adjunctionOfBijectiveComp, Functor.FullyFaithful.homEquiv]
 
 end Unit
 

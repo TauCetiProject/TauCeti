@@ -65,6 +65,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   its weight is unique.
 * `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
   `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
+* `TauCeti.IsWeilNumber.mul_left_iff`: multiplying by a Weil `q`-number of weight `m` adds `m`
+  to the weight, and reflects Weil numbers.
 * `TauCeti.IsWeilNumber.abs_coeff_zero_minpoly`: the constant coefficient of the minimal
   polynomial of a Weil `q`-number of weight `n` and degree `d` has absolute value `q ^ (n d / 2)`.
 * `TauCeti.isWeilNumber_ratCast_iff`: a rational number `r` is a Weil `q`-number of weight `n`
@@ -289,6 +291,13 @@ theorem inv (h : IsWeilNumber q n α) : IsWeilNumber q (-n) α⁻¹ := by
   congr 1
   push_cast
   ring
+
+/-- Multiplying by a Weil `q`-number `β` of weight `m` adds `m` to the weight: `β * α` is a Weil
+`q`-number of weight `m + n` exactly when `α` is a Weil `q`-number of weight `n`. -/
+theorem mul_left_iff (hβ : IsWeilNumber q m β) :
+    IsWeilNumber q (m + n) (β * α) ↔ IsWeilNumber q n α := by
+  refine ⟨fun h ↦ ?_, hβ.mul⟩
+  simpa [hβ.ne_zero] using hβ.inv.mul h
 
 /-- A natural power `α ^ k` of a Weil `q`-number `α` of weight `n` is a Weil `q`-number of weight
 `k * n`. -/

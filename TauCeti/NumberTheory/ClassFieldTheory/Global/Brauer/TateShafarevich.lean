@@ -142,15 +142,19 @@ theorem tateShafarevich_two_zmod_inf_eq_bot {ζ : K} (hζ : IsPrimitiveRoot ζ n
   tateShafarevich_two_inf_eq_bot_of_equiv_kummerCoeff K (kummerCoeffAddEquivZMod hn).symm
     fun g m ↦ by rw [htriv, smul_kummerCoeff_eq_self hζ]
 
-/-- **`Sha²(K, ℤ/2) = 0` for every number field `K`**, with the trivial action of `G_K` on `ℤ/2`. -/
+/-- **`Sha²(K, ℤ/2) = 0` for every number field `K`**, for every action of `G_K` on `ℤ/2`: a
+group acts trivially on a group of order two. -/
 theorem tateShafarevich_two_zmod_two_inf_eq_bot
     [DistribMulAction (AbsoluteGaloisGroup K) (ZMod 2)]
-    [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod 2)]
-    (htriv : ∀ (g : AbsoluteGaloisGroup K) (m : ZMod 2), g • m = m) :
+    [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod 2)] :
     tateShafarevich (fun v : HeightOneSpectrum (𝓞 K) ↦ v.adicCompletion K)
         (galRepOfModule ℤ K (ZMod 2)) 2 ⊓
       tateShafarevich (fun w : InfinitePlace K ↦ w.Completion)
         (galRepOfModule ℤ K (ZMod 2)) 2 = ⊥ :=
-  tateShafarevich_two_zmod_inf_eq_bot (IsPrimitiveRoot.neg_one 0 two_ne_zero.symm) htriv
+  tateShafarevich_two_zmod_inf_eq_bot (IsPrimitiveRoot.neg_one 0 two_ne_zero.symm) fun g m ↦ by
+    have hcases : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+    obtain rfl | rfl := hcases m
+    · exact smul_zero g
+    · exact (hcases (g • 1)).resolve_left ((smul_ne_zero_iff_ne g).2 one_ne_zero)
 
 end TauCeti.ClassFieldTheory

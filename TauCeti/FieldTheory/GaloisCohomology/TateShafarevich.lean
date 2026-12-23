@@ -21,13 +21,10 @@ the explicit model.
 
 ## Main results
 
-* `TauCeti.exists_ringHom_absoluteGaloisGroup_map`: Mathlib's map `G_L → G_K` is restriction along
-  an embedding of algebraic closures.
-* `TauCeti.exists_absoluteGaloisGroupMap_eq_map`: read on separable closures, it is
-  `absoluteGaloisGroupMap τ` for an embedding `τ : Kˢ →ₐ[K] Lˢ`.
 * `TauCeti.explicitMap2_eq_zero_of_mem_tateShafarevich`: a class of the Tate–Shafarevich kernel in
   degree two has zero pullback to `H²(Gal(K_vˢ/K_v), N)`, for every coefficient map `M → N`
-  compatible with such a `τ`.
+  compatible with an embedding `τ : Kˢ → K_vˢ` that realizes the localization map. Such a `τ` exists
+  by `TauCeti.exists_absoluteGaloisGroupMap_eq_map`.
 
 ## References
 
@@ -41,63 +38,6 @@ namespace TauCeti
 open CategoryTheory ContCohomology
 
 universe u v
-
-/-! ### Mathlib's map of absolute Galois groups on separable closures -/
-
-section Embedding
-
-variable {K L : Type*} [Field K] [Field L]
-
-/-- **`Field.absoluteGaloisGroup.map f` is restriction along an embedding of algebraic closures**:
-there is a ring homomorphism `ι : Kᵃˡᵍ → Lᵃˡᵍ` extending `f : K → L` that intertwines the image of
-`g ∈ G_L` in `G_K` with `g`. -/
-theorem exists_ringHom_absoluteGaloisGroup_map (f : K →+* L) :
-    ∃ ι : AlgebraicClosure K →+* AlgebraicClosure L,
-      (∀ c : K, ι (algebraMap K (AlgebraicClosure K) c) =
-        algebraMap L (AlgebraicClosure L) (f c)) ∧
-      ∀ (g : Field.absoluteGaloisGroup L) (x : AlgebraicClosure K),
-        ι (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (Field.absoluteGaloisGroup.map f g) x) =
-          DFunLike.coe (F := Gal(AlgebraicClosure L/L)) g (ι x) := by
-  -- These are the instances with which Mathlib defines `Field.absoluteGaloisGroup.map f`.
-  let : Algebra K L := f.toAlgebra
-  let ι : AlgebraicClosure K →ₐ[K] AlgebraicClosure L := IsAlgClosed.lift
-  let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := ι.toAlgebra
-  exact ⟨ι, fun c ↦ (ι.commutes c).trans (IsScalarTower.algebraMap_apply K L _ c),
-    absoluteGaloisGroup_mapOfAlgebra_commutes K L⟩
-
-variable (K L) [Algebra K L]
-
-/-- **Mathlib's map of absolute Galois groups, read on separable closures**: for a field extension
-`L/K` there is an embedding `τ : Kˢ →ₐ[K] Lˢ` such that the restriction to `Kˢ` of the image of
-`g ∈ G_L` under `Field.absoluteGaloisGroup.map (algebraMap K L)` is the image under
-`absoluteGaloisGroupMap τ` of the restriction of `g` to `Lˢ`. -/
-theorem exists_absoluteGaloisGroupMap_eq_map :
-    ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure L, ∀ g : Field.absoluteGaloisGroup L,
-      absoluteGaloisGroupRestrictEquiv K (Field.absoluteGaloisGroup.map (algebraMap K L) g) =
-        absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g) := by
-  obtain ⟨ι, hιK, hι⟩ := exists_ringHom_absoluteGaloisGroup_map (algebraMap K L)
-  let ιK : AlgebraicClosure K →ₐ[K] AlgebraicClosure L :=
-    { ι with
-      commutes' := fun c ↦ (hιK c).trans (IsScalarTower.algebraMap_apply K L _ c).symm }
-  -- `ι` carries separable elements over `K` to separable elements over `L`.
-  have hsep (x : SeparableClosure K) :
-      ιK (x : AlgebraicClosure K) ∈ separableClosure L (AlgebraicClosure L) :=
-    mem_separableClosure_iff.2
-      (((mem_separableClosure_iff.1 x.property).map ιK ιK.injective).tower_top L)
-  let τ : SeparableClosure K →ₐ[K] SeparableClosure L :=
-    { (ιK.comp (separableClosure K (AlgebraicClosure K)).val).toRingHom.codRestrict
-        (separableClosure L (AlgebraicClosure L)) hsep with
-      commutes' c := Subtype.ext (ιK.commutes c) }
-  refine ⟨τ, fun g ↦ ((absoluteGaloisGroupMap_eq_iff τ).2 fun x ↦ Subtype.ext ?_).symm⟩
-  exact (coe_absoluteGaloisGroupRestrictEquiv_apply L g (τ x)).trans <|
-    (hι g x).symm.trans
-      (congrArg ι (coe_absoluteGaloisGroupRestrictEquiv_apply K _ x).symm)
-
-end Embedding
-
-/-! ### Classes of the kernel in degree two -/
-
-section DegreeTwo
 
 attribute [local instance] TopRep.distribMulAction
 
@@ -177,7 +117,5 @@ theorem explicitMap2_eq_zero_of_mem_tateShafarevich {x : H2 (AbsoluteGaloisGroup
     r e.toAddMonoidHom continuous_of_discreteTopology h₀ (Field.absoluteGaloisGroup (E v)) Y.V
     φ i continuous_of_discreteTopology h₁
   rw [hsplit, AddMonoidHom.comp_apply, hsplit', AddMonoidHom.comp_apply, hloc, map_zero]
-
-end DegreeTwo
 
 end TauCeti
