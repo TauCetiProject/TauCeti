@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode.Involutive
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 import Mathlib.Tactic
