@@ -7,17 +7,17 @@ module
 
 public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.Dynamics.Flow.MFDeriv
 import TauCeti.Dynamics.HyperbolicSet.Flow.WeakBundle
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.LinearAlgebra.Projection
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlidingWindow
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Complementary.Projection
-import TauCeti.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Riemannian.Extension
-import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Section
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+import Mathlib.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Adapted metrics for hyperbolic sets of flows
@@ -177,14 +177,18 @@ private theorem timeInner_self_nonneg (φ : Flow ℝ M) (c : ℝ) {T : ℝ} (hT 
   rw [timeInner_self]
   exact intervalIntegral.integral_nonneg hT fun s _ ↦ by positivity
 
+omit [RiemannianBundle (TangentSpace I : M → Type _)] in
+/-- The time maps of a `C¹` flow are differentiable. -/
+private theorem mdifferentiable_time (hφ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry φ.toFun)) (t : ℝ) :
+    MDifferentiable I I (φ t) :=
+  (hφ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
+
 /-- The derivative of `φ^(s+t)` is that of `φ^s` after that of `φ^t`, in norm. -/
 private theorem norm_mfderiv_mfderiv (hφ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry φ.toFun))
     (s t : ℝ) (x : M) (v : TangentSpace I x) :
-    ‖mfderiv I I (φ s) (φ t x) (mfderiv I I (φ t) x v)‖ = ‖mfderiv I I (φ (s + t)) x v‖ := by
-  have hd (a : ℝ) : MDifferentiable I I (φ a) :=
-    (hφ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  have h : φ (s + t) = φ s ∘ φ t := funext (φ.map_add s t)
-  rw [h, mfderiv_comp_apply x (hd s _) (hd t x), comp_apply]
+    ‖mfderiv I I (φ s) (φ t x) (mfderiv I I (φ t) x v)‖ = ‖mfderiv I I (φ (s + t)) x v‖ :=
+  (congrArg (fun w : TangentBundle I M ↦ ‖w.snd‖) (Flow.tangentMap_add (v := ⟨x, v⟩)
+    (mdifferentiable_time hφ s _) (mdifferentiable_time hφ t x))).symm
 
 end TimeAverage
 
@@ -231,11 +235,10 @@ private theorem timeInner_self_pos (hT : 0 < T) {x : M} {v : TangentSpace I x} (
     0 < timeInner φ c T v v := by
   have hd (s : ℝ) : 0 < ‖mfderiv I I (φ s) x v‖ := by
     -- `Dφ^(−s)` maps `Dφ^s v` to `v`, so `Dφ^s v` is not zero.
-    refine norm_pos_iff.2 fun h0 ↦ hv (norm_eq_zero.1 ?_)
-    have h := norm_mfderiv_mfderiv hφ (-s) s x v
-    have hid : φ 0 = id := funext φ.map_zero_apply
-    rw [h0, map_zero, norm_zero, neg_add_cancel, hid, mfderiv_id,
-      ContinuousLinearMap.id_apply] at h
+    refine norm_pos_iff.2 fun h0 ↦ hv ?_
+    have h := DFunLike.congr_fun (Flow.mfderiv_neg_comp (mdifferentiable_time hφ (-s) (φ s x))
+      (mdifferentiable_time hφ s x)) v
+    rw [ContinuousLinearMap.comp_apply, h0, map_zero] at h
     exact h.symm
   have h := continuous_timeInner_integrand_time hφ c v v
   simp only [real_inner_self_eq_norm_sq] at h
@@ -479,26 +482,16 @@ private theorem continuous_averagedInner :
     fun y v w ↦ ?_
   set e := trivializationAt E (TangentSpace I : M → Type _) y
   rw [continuousOn_iff_continuous_domRestrict]
-  let U : Set Λ := Subtype.val ⁻¹' e.baseSet
-  -- The section `x ↦ e⁻¹ v` over the base set of `e` is continuous, and so is its image under a
-  -- family of endomorphisms that is continuous on the total space.
-  have hsec {P : ∀ x : Λ, TangentSpace I (x : M) →L[ℝ] TangentSpace I (x : M)}
-      (hP : Continuous fun v : {v : TangentBundle I M // v.proj ∈ Λ} ↦
-        (TotalSpace.mk' E v.val.proj (P ⟨v.val.proj, v.property⟩ v.val.snd) : TangentBundle I M))
-      (v : E) : Continuous fun x : U ↦
-        (TotalSpace.mk' E ((x : Λ) : M) (P x (e.symm (x : Λ) v)) : TangentBundle I M) := by
-    have h₁ : Continuous fun x : U ↦
-        (TotalSpace.mk' E ((x : Λ) : M) (e.symm (x : Λ) v) : TangentBundle I M) := by
-      refine (e.continuous_mk_symmL (𝕜 := ℝ) (continuous_subtypeVal.comp continuous_subtypeVal)
-        (continuous_const (y := v)) fun x : U ↦ x.property).congr fun x ↦ ?_
-      exact congrArg (TotalSpace.mk' E ((x : Λ) : M)) (e.symmL_apply x.property v)
-    exact hP.comp (h₁.subtype_mk (p := (·.proj ∈ Λ)) fun x ↦ (x : Λ).property)
-  have hs := hsec (P := S.projStable) (BundleSubspace.continuous_mk_projection _ _ _
-    (S.isClosed_setOf_snd_mem_stable h) (S.isClosed_setOf_snd_mem_unstable_sup_span h))
-  have hu := hsec (P := S.projUnstable) (BundleSubspace.continuous_mk_projection _ _ _
-    (S.isClosed_setOf_snd_mem_unstable h) (S.isClosed_setOf_snd_mem_stable_sup_span h))
-  have hX := hsec (P := S.projFlow) (BundleSubspace.continuous_mk_projection _ _ _
-    h.isClosed_setOf_snd_mem_span_generator (S.isClosed_setOf_snd_mem_stable_sup_unstable h))
+  -- In the coordinates of `e`, the three components of a constant vector vary continuously.
+  have hs := e.continuous_mk_apply_symm (P := fun x ↦ S.projStable x)
+    (BundleSubspace.continuous_mk_projection _ _ _ (S.isClosed_setOf_snd_mem_stable h)
+      (S.isClosed_setOf_snd_mem_unstable_sup_span h))
+  have hu := e.continuous_mk_apply_symm (P := fun x ↦ S.projUnstable x)
+    (BundleSubspace.continuous_mk_projection _ _ _ (S.isClosed_setOf_snd_mem_unstable h)
+      (S.isClosed_setOf_snd_mem_stable_sup_span h))
+  have hX := e.continuous_mk_apply_symm (P := fun x ↦ S.projFlow x)
+    (BundleSubspace.continuous_mk_projection _ _ _ h.isClosed_setOf_snd_mem_span_generator
+      (S.isClosed_setOf_snd_mem_stable_sup_unstable h))
   simp only [averagedInner_apply]
   exact ((continuous_timeInner h.contMDiff c T (hs v) (hs w)).add
     (continuous_timeInner h.reverse.contMDiff c T (hu v) (hu w))).add
@@ -541,7 +534,8 @@ theorem exists_adaptedMetric (h : IsFlowHyperbolicSet I φ Λ) {r : ℝ} (hr : r
       S.averagedInner_self_of_mem_unstable h _ T hx hv,
       S.averagedInner_self_of_mem_unstable h _ T (h.isInvariant (-t) hx)
         (S.map_unstable x hx (-t) ▸ Submodule.mem_map_of_mem hv), ← Flow.coe_reverse_apply]
-    exact S.reverse.sqrt_timeInner_mfderiv_le h.reverse hT.le hCT ht hx hv
+    exact S.reverse.sqrt_timeInner_mfderiv_le h.reverse hT.le
+      (by rwa [reverse_C, reverse_rate]) ht hx (by rwa [reverse_stable])
   · rw [hg ⟨x, hx⟩, S.averagedInner_of_mem_stable h _ T (x := ⟨x, hx⟩) hv,
       (S.proj_of_mem_unstable (x := ⟨x, hx⟩) hw).1, timeInner_zero_right]
   · rw [hg ⟨x, hx⟩, S.averagedInner_generator h _ T ⟨x, hx⟩, BundleSubspace.projection_apply,

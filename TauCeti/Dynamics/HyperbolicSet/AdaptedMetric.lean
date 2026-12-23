@@ -15,7 +15,6 @@ import TauCeti.Topology.VectorBundle.Riemannian.Extension
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.Section
-import TauCeti.Topology.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 
 /-!
@@ -253,14 +252,9 @@ private theorem continuous_orbitForm (f : M ≃ₘ^1⟮I, I⟯ M) (c : ℝ) (N :
   -- The section `x ↦ D(fⁿ) P_x (e⁻¹ v)` over the base set of `e` is continuous.
   have hsec (n : ℕ) (v : E) : Continuous fun x : U ↦ (TotalSpace.mk' E ((⇑f)^[n] (x : Λ))
       (mfderiv I I (⇑f)^[n] (x : Λ) (P x (e.symm (x : Λ) v))) : TangentBundle I M) := by
-    have h₁ : Continuous fun x : U ↦
-        (TotalSpace.mk' E ((x : Λ) : M) (e.symm (x : Λ) v) : TangentBundle I M) := by
-      refine (e.continuous_mk_symmL (𝕜 := ℝ) (continuous_subtypeVal.comp continuous_subtypeVal)
-        (continuous_const (y := v)) fun x : U ↦ x.property).congr fun x ↦ ?_
-      exact congrArg (TotalSpace.mk' E ((x : Λ) : M)) (e.symmL_apply x.property v)
     have hn : ContMDiff I I 1 (⇑f)^[n] := f.contMDiff.iterate n
     exact (hn.continuous_tangentMap le_rfl).comp
-      (hP.comp (h₁.subtype_mk (p := (·.proj ∈ Λ)) fun x ↦ (x : Λ).property))
+      (e.continuous_mk_apply_symm (P := fun x ↦ P x) hP v)
   simp only [orbitForm_apply]
   exact continuous_finsetSum _ fun n _ ↦ continuous_const.mul
     ((hsec n v).inner_bundle (hsec n w))
