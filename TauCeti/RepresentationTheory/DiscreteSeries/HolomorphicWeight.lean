@@ -400,6 +400,15 @@ theorem holMinorsPi_eq_div (ε : n → ℤˣ) (u : Φ → n → ℤ) (h : Φ →
         ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) := by
   simp [holMinorsPi_def, holMinors_def, Pi.add_def, Finset.prod_div_distrib]
 
+omit [DecidableEq n] in
+/-- Adding `2 * ∑ m, |w m|` to any value of a weight `w` gives at least every other value. This is
+why the shift of the positive sign block in `holMinors` makes the weight dominant. -/
+private theorem le_add_two_mul_sum_abs (w : n → ℤ) (i j : n) :
+    w j ≤ w i + 2 * ∑ m : n, |w m| := by
+  have h_abs (k : n) : |w k| ≤ ∑ m : n, |w m| :=
+    Finset.single_le_sum (fun m _ ↦ abs_nonneg (w m)) (Finset.mem_univ k)
+  linarith [h_abs i, h_abs j, neg_abs_le (w i), le_abs_self (w j)]
+
 /-- For the weight equal to `a` on the indices of sign `1` and to `b` elsewhere, the quotient of
 minors `holMinors` at `h ∈ U(ε)` is `det h ^ b` divided by the `(b - a)`-th power of the
 determinant of the block of `h` of sign `1`. -/
@@ -412,18 +421,8 @@ theorem holMinors_ite_sign (ε : n → ℤˣ) (a b : ℤ) (h : Fock.unitaryGroup
   have hg := Matrix.GeneralLinearGroup.det_ne_zero (h : GL n ℂ)
   have hP := Fock.det_toSquareBlock_ne_zero h 1
   have hc : 0 ≤ c := by positivity
-  -- Both values occur only if `c ≥ 2 (|a| + |b|)`.
   have h_top (i j : n) (hi : ε i = 1) (hj : ¬ε j = 1) : b ≤ a + c := by
-    have hij : i ≠ j := by
-      rintro rfl
-      exact hj hi
-    have := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ {i, j})
-      (f := fun k ↦ |if ε k = 1 then a else b|) fun _ _ _ ↦ abs_nonneg _
-    rw [Finset.sum_pair hij] at this
-    simp only [hi, hj, ↓reduceIte] at this
-    have := le_abs_self b
-    have := neg_abs_le a
-    omega
+    simpa [hi, hj, c] using le_add_two_mul_sum_abs (fun k ↦ if ε k = 1 then a else b) i j
   have h_num : (fun i ↦ (if ε i = 1 then a else b) + if ε i = 1 then c else 0) =
       fun i ↦ if ε i = 1 then a + c else b := by
     funext i
@@ -479,16 +478,10 @@ theorem IsPosFirstOrder.isKDominant_shift {ε : n → ℤˣ} {o : n → ℤ} (ho
     · exact Or.inr ⟨hi, hj⟩
     · exact absurd (ho.2 j i hj hi) hij.not_gt
     · exact Or.inl (hi.trans hj.symm)
-  have h_abs (k : n) : |w k| ≤ ∑ m : n, |w m| :=
-    Finset.single_le_sum (fun m _ ↦ abs_nonneg (w m)) (Finset.mem_univ k)
-  have h_diff (i j : n) : w j ≤ w i + 2 * ∑ m : n, |w m| := by
-    have hi := neg_abs_le (w i)
-    have hj := le_abs_self (w j)
-    linarith [h_abs i, h_abs j]
   rw [TauCeti.isKDominant_iff, TauCeti.isKDominant_iff]
   refine ⟨fun i j _ hij ↦ ?_, fun i j _ hij ↦ ?_⟩ <;> rcases h_signs hij with h_same | ⟨hi, hj⟩
   · simpa [h_same] using (TauCeti.isKDominant_iff.1 hw) i j h_same hij
-  · simpa [hi, hj] using h_diff i j
+  · simpa [hi, hj] using le_add_two_mul_sum_abs w i j
   · simp [h_same]
   · simpa [hi, hj] using Finset.sum_nonneg fun k _ ↦ abs_nonneg (w k)
 
