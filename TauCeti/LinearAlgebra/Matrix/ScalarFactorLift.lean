@@ -10,8 +10,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Defs
-
-import Mathlib.Tactic.LinearCombination
+public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 /-!
 # Lifting factorizations of a scalar matrix modulo `ϖ ^ 2`
@@ -56,20 +55,16 @@ theorem exists_mul_eq_smul_one_and_map_eq_of_mem_jacobson (hϖ : ϖ ∈ Ring.jac
   obtain ⟨C₀, rfl⟩ := Matrix.map_surjective Ideal.Quotient.mk_surjective c
   obtain ⟨G, rfl⟩ := Matrix.map_surjective Ideal.Quotient.mk_surjective g
   -- `C₀ G ≡ ϖ • 1` modulo `ϖ ^ 2`, so `C₀ G = ϖ • (1 + ϖ • X)` for some `X`.
-  have h_entry (a b : n) : ∃ x, x * ϖ ^ 2 = (C₀ * G) a b - ϖ * (1 : Matrix n n R) a b := by
-    rw [← Ideal.mem_span_singleton', ← Ideal.Quotient.eq]
-    have := congrFun₂ h a b
-    rw [← Matrix.map_mul, Matrix.map_apply] at this
-    rw [this]
-    by_cases hab : a = b <;> simp [hab, Matrix.one_apply]
-  choose X hX using h_entry
-  have h_mul : C₀ * G = ϖ • (1 + ϖ • Matrix.of X) := by
+  have h' : (C₀ * G).map (Ideal.Quotient.mk (Ideal.span {ϖ ^ 2})) =
+      (ϖ • (1 : Matrix n n R)).map (Ideal.Quotient.mk (Ideal.span {ϖ ^ 2})) := by
+    rw [Matrix.map_mul, h]
     ext a b
-    simp only [Matrix.smul_apply, Matrix.add_apply, Matrix.of_apply, smul_eq_mul]
-    linear_combination -hX a b
+    by_cases hab : a = b <;> simp [hab]
+  obtain ⟨X, hX⟩ := map_mk_eq_map_mk_iff.mp h'
+  have h_mul : C₀ * G = ϖ • (1 + ϖ • X) := by rw [hX, smul_add, smul_smul, pow_two]
   -- `1 + ϖ • X` is invertible, and `C = (1 + ϖ • X)⁻¹ C₀` works.
-  have hU := isUnit_det_one_add_smul hϖ (Matrix.of X)
-  refine ⟨(1 + ϖ • Matrix.of X)⁻¹ * C₀, G, ?_, rfl⟩
+  have hU := isUnit_det_one_add_smul hϖ X
+  refine ⟨(1 + ϖ • X)⁻¹ * C₀, G, ?_, rfl⟩
   rw [Matrix.mul_assoc, h_mul, Matrix.mul_smul, Matrix.nonsing_inv_mul _ hU]
 
 /-- **Lifting `C G = ϖ • 1` from modulo `ϖ ^ 2` over a local ring**: if `c g = ϖ • 1` over
