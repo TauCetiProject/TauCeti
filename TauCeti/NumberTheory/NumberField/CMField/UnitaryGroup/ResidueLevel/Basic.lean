@@ -233,16 +233,11 @@ theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
         (integralAdelicUnitaryGroup E ι) := by
   ext g
   obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
-  rw [Subgroup.mem_subgroupOf, mem_principalUnitaryLevel_iff]
+  rw [MonoidHom.mem_ker, residuePi_integralAdelicUnitaryGroupEquiv, ← MonoidHom.mem_ker,
+    ker_integralGLResiduePi E ι w hw, Subgroup.mem_subgroupOf, principalUnitaryLevel_def,
+    Subgroup.mem_subgroupOf, Subgroup.mem_map]
   simp only [coe_integralAdelicUnitaryGroupEquiv, (integralGL_injective E ι).eq_iff,
-    exists_eq_left, MonoidHom.mem_ker, funext_iff, Pi.one_apply, residuePi_apply, residueProj_apply,
-    integralProj_integralAdelicUnitaryGroupEquiv, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp]
-  -- Both sides say that each entry of the difference from the identity vanishes at each place.
-  simp only [GeneralLinearGroup.map_eq_one_iff_mapMatrix_sub_one_eq_zero, ← Matrix.ext_iff,
-    RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.zero_apply,
-    RingHom.comp_apply, mem_completedIdeal_prod_asIdeal_iff, hw.mem_toFinset, Set.forall_mem_range]
-  exact ⟨fun h j k i ↦ h i j k, fun h i j k ↦ h j k i⟩
+    exists_eq_right]
 
 /-- An integral matrix inserted at a split place reduces to its residue matrix at that coordinate
 and to the identity at every other specified place, provided neither split component occurs

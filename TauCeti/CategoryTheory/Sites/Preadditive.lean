@@ -12,7 +12,8 @@ public import Mathlib.CategoryTheory.Sites.Whiskering
 /-!
 # Additive change of sheaf coefficients and sites
 
-Postcomposition with an additive coefficient functor is additive on sheaf categories,
+Morphisms of sheaves are added sectionwise (`CategoryTheory.Sheaf.Hom.add_hom`). Postcomposition
+with an additive coefficient functor is additive on sheaf categories,
 provided the functor preserves the sheaf condition. This allows additive constructions on
 sheaves to be compared under coefficient change without requiring a coefficient equivalence.
 
@@ -27,6 +28,14 @@ public section
 universe v u v₁ u₁ v₂ u₂
 
 namespace CategoryTheory
+
+/-- The underlying morphism of presheaves of a sum of morphisms of sheaves is the sum of the
+underlying morphisms. -/
+@[simp]
+lemma Sheaf.Hom.add_hom {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+    {A : Type u₁} [Category.{v₁} A] [Preadditive A] {F G : Sheaf J A} (f g : F ⟶ G) :
+    (f + g).hom = f.hom + g.hom :=
+  (sheafToPresheaf J A).map_add
 
 /-- Postcomposition with an additive coefficient functor is additive on sheaves. -/
 instance additive_sheafCompose {C : Type u} [Category.{v} C]
