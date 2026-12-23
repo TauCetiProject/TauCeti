@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Topology.MetricSpace.RealTree.CodedTree
 public import TauCeti.Topology.MetricSpace.RealTree.Reroot
+import TauCeti.Topology.UnitInterval.Quarter
 
 /-!
 # An example of a re-rooted coded tree

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.RealTree.CodedTree
 public import TauCeti.Topology.UnitInterval.Basic
+import TauCeti.Topology.UnitInterval.Quarter
 
 /-!
 # Examples of real trees coded by functions
@@ -35,17 +36,12 @@ theorem tent_apply (s : I) : tent s = min (2 * (s : ℝ)) (2 - 2 * s) :=
 
 /-- Distances in the tree coded by the tent are differences of heights. -/
 theorem codingDist_tent (s t : I) : codingDist tent s t = dist (iccTent s) (iccTent t) := by
-  have h0 (s : I) : dist 0 (tent s) = tent s := by
-    rw [dist_zero_left, tent_apply, ← coe_iccTent, Real.norm_of_nonneg (iccTent s).property.1]
-  rw [Subtype.dist_eq, coe_iccTent, coe_iccTent, ← tent_apply, ← tent_apply]
-  refine isRealTree_real.codingDist_eq_dist_iff (ρ := 0) (P := tent) tent.continuous.continuousOn
-    (fun r _ ↦ (h0 r).symm) |>.2 fun r hr ↦ ?_
+  rw [Subtype.dist_eq, coe_iccTent, coe_iccTent, ← tent_apply, ← tent_apply, Real.dist_eq,
+    codingDist_eq_abs_sub_iff]
   -- the tent is concave, so between `s` and `t` it is at least the smaller of its end values
-  have hr' : min (tent s) (tent t) ≤ tent r := by
-    simp only [tent_apply]
-    rcases mem_uIcc.1 hr with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> rw [← Subtype.coe_le_coe] at h₁ h₂ <;> grind
-  rw [Metric.gromovProduct_eq, h0, h0, h0, Real.dist_eq]
-  grind
+  intro r hr
+  simp only [tent_apply]
+  rcases mem_uIcc.1 hr with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> rw [← Subtype.coe_le_coe] at h₁ h₂ <;> grind
 
 /-- The tent codes the segment `[0, 1]` rooted at `0`, and `p_g(s)` is the point at height `g s`. -/
 example : ∃ e : CodedTree tent ≃ᵢ I, e (CodedTree.root tent) = 0 ∧
@@ -163,16 +159,7 @@ example : ∃ e : CodedTree twoTents ≃ᵢ Icc (-(1 / 2) : ℝ) (1 / 2),
   rw [CodedTree.isometryEquiv_root]
   norm_num [walk_apply]
 
-/-- The time `1 / 4`, at the top of the first tent. -/
-noncomputable def quarter : I :=
-  ⟨1 / 4, by norm_num, by norm_num⟩
-
-/-- The value of `quarter`. -/
-@[simp]
-theorem coe_quarter : (quarter : ℝ) = 1 / 4 :=
-  (rfl)
-
-/-- The tops of the two tents are at distance `1`. -/
+/-- The tops of the two tents, at the times `1 / 4` and `3 / 4`, are at distance `1`. -/
 example : dist (CodedTree.proj twoTents quarter) (CodedTree.proj twoTents (σ quarter)) = 1 := by
   rw [CodedTree.dist_proj, codingDist_twoTents]
   norm_num [walk_apply]

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Topology.UnitInterval.Rotate
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Rotations of the unit interval preserve Lebesgue measure
@@ -38,13 +39,11 @@ theorem measurable_rotate (u : I) : Measurable (rotate u) := by
 
 /-- The rotation of `[0, 1]` by `u` preserves Lebesgue measure. -/
 theorem measurePreserving_rotate (u : I) : MeasurePreserving (rotate u) := by
-  refine ⟨measurable_rotate u, measurableEmbedding_subtypeVal.map_injective ?_⟩
   have h := TauCeti.measurePreserving_fract_add_restrict_Ico (u : ℝ)
-  rw [restrict_Ico_eq_restrict_Icc] at h
+  rw [restrict_Ico_eq_restrict_Icc, ← measurePreserving_subtypeVal.map_eq] at h
   have hc : ((↑) : I → ℝ) ∘ rotate u = (fun t ↦ Int.fract (t + (u : ℝ))) ∘ ((↑) : I → ℝ) := by
     ext t
     simp [add_comm]
-  rw [Measure.map_map measurable_subtypeVal (measurable_rotate u), hc,
-    (h.comp measurePreserving_subtypeVal).map_eq, measurePreserving_subtypeVal.map_eq]
+  exact .of_comp_eq_comp measurable_subtypeVal measurableEmbedding_subtypeVal h hc
 
 end unitInterval

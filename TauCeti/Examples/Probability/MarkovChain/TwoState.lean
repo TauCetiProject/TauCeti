@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.Tactic.NormNum
 import TauCeti.Topology.UnitInterval.Half
+import TauCeti.Topology.UnitInterval.Quarter
 
 /-!
 # Examples: worked values for two-state chains
@@ -37,12 +38,6 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
 namespace TauCeti.Examples.TwoStateChain
 
 /-! ### The chain with `a = 1/2` and `b = 1/4` -/
-
-/-- The switching probability `1/4`. -/
-def quarter : unitInterval := ⟨1 / 4, by norm_num, by norm_num⟩
-
-/-- The value of `quarter`. -/
-theorem coe_quarter : (quarter : ℝ) = 1 / 4 := (rfl)
 
 -- The equilibrium law is `(1/3, 2/3)`.
 example : (twoStateEquilibrium half quarter).real {false} = 1 / 3 ∧

@@ -29,12 +29,9 @@ example : Subsingleton (CodedTree (1 : C(I, ℝ))) ∧
     obtain ⟨r, -, hr⟩ := exists_mem_uIcc_eq_codingMin (1 : C(I, ℝ)) s t
     rw [CodedTree.proj_eq_proj_iff, codingDist_def, ← hr]
     norm_num
-  refine ⟨⟨fun x y ↦ ?_⟩, fun s ↦ ?_⟩
-  · obtain ⟨s, rfl⟩ := CodedTree.surjective_proj _ x
-    obtain ⟨t, rfl⟩ := CodedTree.surjective_proj _ y
-    exact h s t
-  · rw [CodedTree.root_def, h 0 s, dist_self]
-    norm_num
+  refine ⟨(CodedTree.surjective_proj _).isConst_iff.mp h, fun s ↦ ?_⟩
+  rw [CodedTree.root_def, h 0 s, dist_self]
+  norm_num
 
 /-- The function `s ↦ -s` vanishes at `0`, but the distance from the root to `p_g(1)` is `1`, while
 `g 1 = -1`. -/
