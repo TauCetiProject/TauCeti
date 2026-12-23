@@ -28,10 +28,10 @@ import TauCeti.RingTheory.AdjoinRoot.Factors
 
 Let `E'/E` be a step of CM fields with character `μ` (`TauCeti.NumberField.IsCMField.IsStep`),
 `σ ≠ 1` in `Gal(E'/E)`, `P` the characteristic polynomial of a unitary matrix over `E'` with
-`σ(P) = P`, and `z` a norm root for `P` over the finite adeles of `E'`. This file shows that `z`
-can be made rational up to a coboundary: there are `w ∈ E'[X]` and an adelic polynomial `c` such
-that, with `x = w · z · σ(c)`, at every adelic unitary `γ` killed by the radical of `P`, `x(γ)` is
-a unit and every root quotient of `x` at `γ` is a root quotient of `c` at `γ`
+`σ(P) = P`, and `z` a norm root for `P` over the finite adeles of `E'`. This file shows that there
+are `w ∈ E'[X]` and an adelic polynomial `c` such that, with `x = w · z · σ(c)`, at every adelic
+unitary `γ` killed by the radical of `P`, `x(γ)` is a unit and every root quotient of `x` at `γ` is
+a root quotient of `c` at `γ`
 (`TauCeti.NumberField.IsCMField.IsStep.exists_isUnit_aeval_and_isRootQuotient_of_isNormRoot`).
 
 The proof works in the CM fields `E'[X]/(q)` for the prime factors `q` of `P`, which `σ` permutes
