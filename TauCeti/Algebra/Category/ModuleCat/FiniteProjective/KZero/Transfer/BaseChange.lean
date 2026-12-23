@@ -74,8 +74,7 @@ theorem map_extendScalars_finiteProjectiveModulesK0Restrict
   let P := ((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M
   -- `P` is `M` with scalars restricted to `R`
   let eP : P.obj ≅ ModuleCat.of R M.obj :=
-    ((algebraMap R S).finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj).app M ≪≫
-      ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := S) M.obj
+    (finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M).toModuleIso
   -- `R' ⊗[R] M`, and `S' ⊗[S] M` with scalars restricted to `R'`
   let e₁ : ((algebraMap R R').finiteProjectiveModulesExtendScalars.obj P).obj ≅
       ModuleCat.of R' (R' ⊗[R] M.obj) :=

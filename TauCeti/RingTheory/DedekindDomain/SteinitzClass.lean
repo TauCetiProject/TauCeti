@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.RingTheory.ClassGroup.RelNorm
 public import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
@@ -347,9 +348,7 @@ private theorem steinitzClass_ideal_of_isPrime (P : (Ideal S)⁰) [hP : (P : Ide
     (f := P.subtype.restrictScalars R) (g := (P.under R).subtype.compLeft (Fin n))
     (fun x ↦ by simp [Ideal.Quotient.eq_zero_iff_mem]) P.injective_subtype
     (e.surjective.comp P.mkQ_surjective)
-    (fun x ↦ by
-      simpa [funext_iff, Ideal.Quotient.eq_zero_iff_mem] using
-        Classical.skolem (p := fun i (y : P.under R) ↦ (y : R) = x i))
+    (.piMap fun _ ↦ LinearMap.exact_subtype_mkQ (P.under R))
     (P.under R).injective_subtype.comp_left (P.under R).mkQ_surjective.comp_left
   have hR : steinitzClass R (Fin n → R) = 1 := steinitzClass_eq_one_of_free R _
   have hp : steinitzClass R (P.under R) = ClassGroup.mk0 p := steinitzClass_ideal R p

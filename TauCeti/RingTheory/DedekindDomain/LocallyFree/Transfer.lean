@@ -75,10 +75,7 @@ theorem rankSteinitz_finiteProjectiveModulesK0Restrict
   refine SplitK0.hom_ext fun M ↦ ?_
   let : Module A M.obj := Module.compHom M.obj (algebraMap A B)
   have : IsScalarTower A B M.obj := .of_algebraMap_smul fun _ _ ↦ rfl
-  let e : (((algebraMap A B).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj ≃ₗ[A]
-      M.obj :=
-    (((algebraMap A B).finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj).app M ≪≫
-      ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) M.obj).toLinearEquiv
+  let e := RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M
   have : Module.Finite A M.obj := .equiv e
   have : Module.Projective A M.obj := .of_equiv e
   simp [φ, e.finrank_eq, steinitzClass_congr e, steinitzClass_restrictScalars A (S := B) M.obj,

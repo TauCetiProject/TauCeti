@@ -53,6 +53,8 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
   finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesRestrictScalarsCompιIso`: followed by the inclusion into all
   modules, it is restriction of scalars `ModuleCat.restrictScalars f` on all modules.
+* `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv`: for an `R`-algebra `S`, the
+  restriction of an `S`-module `M` along `algebraMap R S` is `M` with its own `R`-module structure.
 
 ## Main results
 
@@ -492,6 +494,34 @@ theorem finiteProjectiveModulesRestrictScalarsCompιIso_inv_app
   (rfl)
 
 end RestrictScalars
+
+section Algebra
+
+variable {R S : Type u} [CommRing R] [Ring S] [Algebra R S]
+  (hfin : letI := (algebraMap R S).toModule; Module.Finite R S)
+  (hproj : letI := (algebraMap R S).toModule; Module.Projective R S)
+  (M : (finiteProjectiveModules S).FullSubcategory) [Module R M.obj] [IsScalarTower R S M.obj]
+
+/-- For a finitely generated projective `S`-module `M` whose `R`-module structure factors through
+`algebraMap R S`, restricting the scalars of `M` along `algebraMap R S` gives back `M` as an
+`R`-module. This is `ModuleCat.restrictScalarsAlgebraMapIso` on finitely generated projective
+modules. -/
+noncomputable def finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv :
+    (((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj ≃ₗ[R] M.obj :=
+  (((algebraMap R S).finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj).app M ≪≫
+    ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := S) M.obj).toLinearEquiv
+
+/-- `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv` is the identity on elements, up
+to the identification `RingHom.finiteProjectiveModulesRestrictScalars_obj_obj`. -/
+@[simp]
+theorem finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv_apply
+    (m : (((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj) :
+    finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M m =
+      (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj M)).hom
+        m :=
+  ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M.obj _
+
+end Algebra
 
 end RingHom
 
