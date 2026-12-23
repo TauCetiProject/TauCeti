@@ -39,15 +39,19 @@ definition of `φ_X` computes it as `Xᘁ ◁ φ_X† ≫ ε_ X Xᘁ`.
 * `TauCeti.IsUnitaryDualFunctor`: the tensor comparisons are moreover unitary, so that the chosen
   right duals form a unitary dual functor;
 * `TauCeti.isUnitary_rightDualUnitIso_hom`: its unit comparison is unitary;
-* `TauCeti.daggerPivotalIsoApp`: the canonical isomorphism `X ≅ Xᘁᘁ`, with the explicit formula
-  `TauCeti.daggerPivotalIsoApp_hom_eq_comp`;
+* `TauCeti.daggerPivotalIsoApp`: the canonical isomorphism `X ≅ Xᘁᘁ`, with the explicit formulas
+  `TauCeti.daggerPivotalIsoApp_hom_eq_comp` and `TauCeti.daggerPivotalIsoApp_inv_eq_comp`;
+* `TauCeti.rigidCategoryOfIsoDoubleRightDual_daggerPivotalIsoApp_evaluation` and
+  `TauCeti.rigidCategoryOfIsoDoubleRightDual_daggerPivotalIsoApp_coevaluation`: the rigid structure
+  it determines pairs `Xᘁ` with `X` through the daggers of the chosen evaluation and coevaluation;
 * `TauCeti.daggerPivotalIso`: it is a natural isomorphism if taking mates commutes with the dagger;
 * `TauCeti.daggerPivotalIso_hom_isMonoidal`: it is monoidal for a unitary dual functor, from
   `TauCeti.daggerPivotalIsoApp_unit_hom` and `TauCeti.daggerPivotalIsoApp_tensor_hom`, each of
   which needs only the unitarity of the comparison concerned;
-* `TauCeti.isUnitary_daggerPivotalIsoApp_hom`: it is unitary;
+* `TauCeti.isUnitary_daggerPivotalIsoApp_hom`: it is unitary for a unitary dual functor, with
+  `TauCeti.dagger_daggerPivotalIsoApp_hom` identifying its dagger with its inverse;
 * `TauCeti.pivotalCategoryOfUnitaryDual`: the induced pivotal structure, for any rigid structure
-  with the chosen right duals such as `TauCeti.rigidCategoryOfDagger`, with
+  with the chosen right duals, with
   `TauCeti.pivotalExactPairing_eq_dagger`, `TauCeti.leftTrace_eq_dagger_evaluation` and
   `TauCeti.rightTrace_eq_dagger_coevaluation`;
 * `TauCeti.isStandard_iff_leftTrace_eq_rightTrace`: the chosen pairing of `X` is standard exactly
@@ -128,6 +132,33 @@ theorem isUnitary_rightDualUnitIso_hom : IsUnitary (rightDualUnitIso C).hom := b
     Functor.Faithful.of_iso ((tensoringLeft C).mapIso e ≪≫ leftUnitorNatIso C).symm
   exact ((tensorLeft D).isUnitary_map_iff e.hom).mp hD
 
+variable (C) in
+/-- The dagger of the unit comparison of a unitary dual functor is its inverse. -/
+@[simp]
+theorem dagger_rightDualUnitIso_hom : dagger (rightDualUnitIso C).hom = (rightDualUnitIso C).inv :=
+  (rightDualUnitIso C).dagger_hom_eq_inv_of_isUnitary (isUnitary_rightDualUnitIso_hom C)
+
+variable (C) in
+/-- The dagger of the inverse unit comparison of a unitary dual functor is the comparison. -/
+@[simp]
+theorem dagger_rightDualUnitIso_inv :
+    dagger (rightDualUnitIso C).inv = (rightDualUnitIso C).hom := by
+  rw [← dagger_rightDualUnitIso_hom, dagger_dagger]
+
+omit [DaggerMonoidalCategory C] in
+/-- The dagger of a tensor comparison of a unitary dual functor is its inverse. -/
+@[simp]
+theorem dagger_rightDualTensorIso_hom (X Y : C) :
+    dagger (rightDualTensorIso X Y).hom = (rightDualTensorIso X Y).inv :=
+  (rightDualTensorIso X Y).dagger_hom_eq_inv_of_isUnitary (isUnitary_rightDualTensorIso_hom X Y)
+
+omit [DaggerMonoidalCategory C] in
+/-- The dagger of an inverse tensor comparison of a unitary dual functor is the comparison. -/
+@[simp]
+theorem dagger_rightDualTensorIso_inv (X Y : C) :
+    dagger (rightDualTensorIso X Y).inv = (rightDualTensorIso X Y).hom := by
+  rw [← dagger_rightDualTensorIso_hom, dagger_dagger]
+
 end Comparison
 
 section Component
@@ -140,11 +171,24 @@ chosen right duals of `X` and of `Xᘁ`: the comparison between the right duals 
 noncomputable def daggerPivotalIsoApp : X ≅ ((Xᘁ : C)ᘁ : C) :=
   rightDualIso (HasRightDual.exact (X := X)).dagger (HasRightDual.exact (X := (Xᘁ : C)))
 
+/-- The canonical isomorphism `X ≅ Xᘁᘁ` is the comparison between two right duals of `Xᘁ`. -/
+theorem daggerPivotalIsoApp_def :
+    daggerPivotalIsoApp X =
+      rightDualIso (HasRightDual.exact (X := X)).dagger (HasRightDual.exact (X := (Xᘁ : C))) :=
+  (rfl)
+
 /-- The canonical isomorphism `X ≅ Xᘁᘁ` is a mate of the identity of `Xᘁ`. -/
 theorem daggerPivotalIsoApp_hom :
     (daggerPivotalIsoApp X).hom =
       rightMate HasRightDual.exact (HasRightDual.exact (X := X)).dagger (𝟙 (Xᘁ : C)) :=
   rightDualIso_hom _ _
+
+/-- The inverse `Xᘁᘁ ⟶ X` of the canonical isomorphism is the mate of the identity of `Xᘁ` taken in
+the other direction. -/
+theorem daggerPivotalIsoApp_inv :
+    (daggerPivotalIsoApp X).inv =
+      rightMate (HasRightDual.exact (X := X)).dagger HasRightDual.exact (𝟙 (Xᘁ : C)) :=
+  rightDualIso_inv _ _
 
 /-- The canonical isomorphism `X ≅ Xᘁᘁ`, written out: create `Xᘁ` and `Xᘁᘁ` with the coevaluation,
 then contract `X` with `Xᘁ` through the dagger of the coevaluation of `X`. -/
@@ -154,25 +198,66 @@ theorem daggerPivotalIsoApp_hom_eq_comp :
         dagger (η_ X Xᘁ) ▷ ((Xᘁ : C)ᘁ : C) ≫ (λ_ _).hom := by
   simp [daggerPivotalIsoApp, rightDualIso, rightAdjointMate]
 
+/-- The inverse `Xᘁᘁ ⟶ X` of the canonical isomorphism, written out: create `Xᘁ` and `X` with the
+dagger of the evaluation of `X`, then contract `Xᘁᘁ` with `Xᘁ` through the evaluation. -/
+theorem daggerPivotalIsoApp_inv_eq_comp :
+    (daggerPivotalIsoApp X).inv =
+      (ρ_ _).inv ≫ ((Xᘁ : C)ᘁ : C) ◁ dagger (ε_ X Xᘁ) ≫ (α_ ((Xᘁ : C)ᘁ : C) Xᘁ X).inv ≫
+        ε_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C) ▷ X ≫ (λ_ X).hom := by
+  simp [daggerPivotalIsoApp, rightDualIso, rightAdjointMate]
+
 /-- Through the canonical isomorphism `X ≅ Xᘁᘁ`, the evaluation of `(Xᘁ, Xᘁᘁ)` is the dagger of the
 coevaluation of `(X, Xᘁ)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem daggerPivotalIsoApp_hom_whiskerRight_evaluation :
     (daggerPivotalIsoApp X).hom ▷ Xᘁ ≫ ε_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C) = dagger (η_ X Xᘁ) := by
   rw [daggerPivotalIsoApp, rightDualIso_hom_whiskerRight_evaluation, dagger_evaluation]
 
 /-- Through the canonical isomorphism `X ≅ Xᘁᘁ`, the coevaluation of `(Xᘁ, Xᘁᘁ)` is the dagger of
 the evaluation of `(X, Xᘁ)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem dagger_evaluation_comp_whiskerLeft_daggerPivotalIsoApp_hom :
     dagger (ε_ X Xᘁ) ≫ Xᘁ ◁ (daggerPivotalIsoApp X).hom = η_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C) := by
   rw [daggerPivotalIsoApp, ← dagger_coevaluation, coevaluation_comp_whiskerLeft_rightDualIso_hom]
+
+/-- Through the inverse of the canonical isomorphism `X ≅ Xᘁᘁ`, the dagger of the coevaluation of
+`(X, Xᘁ)` is the evaluation of `(Xᘁ, Xᘁᘁ)`. -/
+@[reassoc (attr := simp)]
+theorem daggerPivotalIsoApp_inv_whiskerRight_dagger_coevaluation :
+    (daggerPivotalIsoApp X).inv ▷ Xᘁ ≫ dagger (η_ X Xᘁ) = ε_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C) := by
+  rw [← daggerPivotalIsoApp_hom_whiskerRight_evaluation, inv_hom_whiskerRight_assoc]
+
+/-- Through the inverse of the canonical isomorphism `X ≅ Xᘁᘁ`, the coevaluation of `(Xᘁ, Xᘁᘁ)` is
+the dagger of the evaluation of `(X, Xᘁ)`. -/
+@[reassoc (attr := simp)]
+theorem coevaluation_comp_whiskerLeft_daggerPivotalIsoApp_inv :
+    η_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C) ≫ Xᘁ ◁ (daggerPivotalIsoApp X).inv = dagger (ε_ X Xᘁ) := by
+  rw [← dagger_evaluation_comp_whiskerLeft_daggerPivotalIsoApp_hom, Category.assoc,
+    whiskerLeft_hom_inv, Category.comp_id]
 
 end Component
 
 section Pivotal
 
 variable [DaggerMonoidalCategory C] [RightRigidCategory C]
+
+/-- In the rigid structure that the canonical isomorphisms `X ≅ Xᘁᘁ` put on a right rigid dagger
+monoidal category, the evaluation of the left dual `Xᘁ` of `X` is the dagger of the coevaluation of
+`(X, Xᘁ)`. -/
+theorem rigidCategoryOfIsoDoubleRightDual_daggerPivotalIsoApp_evaluation (X : C) :
+    letI := rigidCategoryOfIsoDoubleRightDual (C := C) fun Y => daggerPivotalIsoApp Y
+    ε_ (ᘁX) X = dagger (η_ X Xᘁ) :=
+  (rigidCategoryOfIsoDoubleRightDual_evaluation _ X).trans
+    (daggerPivotalIsoApp_hom_whiskerRight_evaluation X)
+
+/-- In the rigid structure that the canonical isomorphisms `X ≅ Xᘁᘁ` put on a right rigid dagger
+monoidal category, the coevaluation of the left dual `Xᘁ` of `X` is the dagger of the evaluation of
+`(X, Xᘁ)`. -/
+theorem rigidCategoryOfIsoDoubleRightDual_daggerPivotalIsoApp_coevaluation (X : C) :
+    letI := rigidCategoryOfIsoDoubleRightDual (C := C) fun Y => daggerPivotalIsoApp Y
+    η_ (ᘁX) X = dagger (ε_ X Xᘁ) :=
+  (rigidCategoryOfIsoDoubleRightDual_coevaluation _ X).trans
+    (coevaluation_comp_whiskerLeft_daggerPivotalIsoApp_inv X)
 
 /-- If taking mates commutes with the dagger, then the canonical isomorphism `X ≅ Xᘁᘁ` is
 natural. -/
@@ -189,6 +274,13 @@ theorem daggerPivotalIsoApp_hom_naturality [IsDaggerDualFunctor C] {X Y : C} (f 
   rw [h] at key
   rw [rightAdjointMate_eq_rightMate (fᘁ)]
   exact key.symm
+
+/-- If taking mates commutes with the dagger, then the inverse of the canonical isomorphism
+`X ≅ Xᘁᘁ` is natural. -/
+@[reassoc]
+theorem daggerPivotalIsoApp_inv_naturality [IsDaggerDualFunctor C] {X Y : C} (f : X ⟶ Y) :
+    fᘁᘁ ≫ (daggerPivotalIsoApp Y).inv = (daggerPivotalIsoApp X).inv ≫ f := by
+  rw [Iso.comp_inv_eq, Category.assoc, daggerPivotalIsoApp_hom_naturality, Iso.inv_hom_id_assoc]
 
 /-- If the unit comparison `(𝟙_ C)ᘁ ≅ 𝟙_ C` is unitary, then the canonical isomorphism
 `𝟙_ C ≅ (𝟙_ C)ᘁᘁ` is the unit comparison of the double right dual functor. The duals are those
@@ -276,9 +368,9 @@ variable [DaggerMonoidalCategory C] [RigidCategory C] [IsUnitaryDualFunctor C]
 
 variable (C) in
 /-- The pivotal structure induced by a unitary dual functor. It depends only on the right duals of
-the rigid structure; the left duals given by the daggers of the chosen evaluations and
-coevaluations are those of `TauCeti.rigidCategoryOfDagger`. Not an instance: it would compete with
-any other pivotal structure on `C`. -/
+the rigid structure. The left duals given by the daggers of the chosen evaluations and coevaluations
+are those of `TauCeti.rigidCategoryOfIsoDoubleRightDual` for `TauCeti.daggerPivotalIsoApp`. Not an
+instance: it would compete with any other pivotal structure on `C`. -/
 @[instance_reducible]
 noncomputable def pivotalCategoryOfUnitaryDual : PivotalCategory C where
   pivotalIso := daggerPivotalIso C
@@ -332,6 +424,16 @@ theorem dagger_rightTrace {X : C} (f : X ⟶ X) :
     dagger (rightTrace f) = rightTrace (dagger f) := by
   simp [rightTrace_eq_dagger_coevaluation]
 
+/-- The left dimensions of a unitary dual functor are self-adjoint. -/
+@[simp, grind =]
+theorem dagger_leftDim (X : C) : dagger (leftDim X) = leftDim X := by
+  rw [← leftTrace_id, dagger_leftTrace, dagger_id]
+
+/-- The right dimensions of a unitary dual functor are self-adjoint. -/
+@[simp, grind =]
+theorem dagger_rightDim (X : C) : dagger (rightDim X) = rightDim X := by
+  rw [← rightTrace_id, dagger_rightTrace, dagger_id]
+
 /-- The chosen pairing of `X` with `Xᘁ` is a standard solution of the conjugate equations exactly
 when the left and right traces of the unitary dual functor agree on the endomorphisms of `X`. -/
 theorem isStandard_iff_leftTrace_eq_rightTrace (X : C) :
@@ -348,8 +450,6 @@ variable [DaggerMonoidalCategory C] [RightRigidCategory C] [IsUnitaryDualFunctor
 /-- For a unitary dual functor, the canonical isomorphism `X ≅ Xᘁᘁ` is unitary. -/
 @[simp]
 theorem isUnitary_daggerPivotalIsoApp_hom (X : C) : IsUnitary (daggerPivotalIsoApp X).hom := by
-  let := rigidCategoryOfDagger C
-  let := pivotalCategoryOfUnitaryDual C
   rw [Iso.isUnitary_hom_iff]
   -- Both sides, evaluated against `Xᘁ`, are the dagger of the coevaluation of `(Xᘁ, Xᘁᘁ)`.
   refine leftDualHom_ext (Y := (Xᘁ : C)) ?_
@@ -357,9 +457,26 @@ theorem isUnitary_daggerPivotalIsoApp_hom (X : C) : IsUnitary (daggerPivotalIsoA
       dagger (η_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C)) := by
     rw [← dagger_evaluation_comp_whiskerLeft_daggerPivotalIsoApp_hom, dagger_comp, dagger_dagger,
       dagger_whiskerLeft]
-  have h₂ : (daggerPivotalIsoApp (Xᘁ : C)).hom = ((daggerPivotalIsoApp X).inv)ᘁ :=
-    by simpa only [pivotalIsoApp_eq_daggerPivotalIsoApp] using pivotalIsoApp_rightDual X
+  -- The Freyd–Yetter identity for the pivotal structure given by the canonical isomorphisms.
+  have h₂ : (daggerPivotalIsoApp (Xᘁ : C)).hom = ((daggerPivotalIsoApp X).inv)ᘁ := by
+    let := rigidCategoryOfIsoDoubleRightDual (daggerPivotalIso C).app
+    let := pivotalCategoryOfRightRigid (daggerPivotalIso C)
+    simpa only [pivotalIsoApp_pivotalCategoryOfRightRigid, daggerPivotalIso_app] using
+      pivotalIsoApp_rightDual X
   rw [h₁, ← daggerPivotalIsoApp_hom_whiskerRight_evaluation, h₂, rightAdjointMate_comp_evaluation]
+
+/-- For a unitary dual functor, the dagger of the canonical isomorphism `X ≅ Xᘁᘁ` is its inverse. -/
+@[simp]
+theorem dagger_daggerPivotalIsoApp_hom (X : C) :
+    dagger (daggerPivotalIsoApp X).hom = (daggerPivotalIsoApp X).inv :=
+  (daggerPivotalIsoApp X).dagger_hom_eq_inv_of_isUnitary (isUnitary_daggerPivotalIsoApp_hom X)
+
+/-- For a unitary dual functor, the dagger of the inverse of the canonical isomorphism `X ≅ Xᘁᘁ` is
+the isomorphism. -/
+@[simp]
+theorem dagger_daggerPivotalIsoApp_inv (X : C) :
+    dagger (daggerPivotalIsoApp X).inv = (daggerPivotalIsoApp X).hom := by
+  rw [← dagger_daggerPivotalIsoApp_hom, dagger_dagger]
 
 end Unitary
 

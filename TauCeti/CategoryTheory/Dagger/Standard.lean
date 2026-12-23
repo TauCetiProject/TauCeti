@@ -30,9 +30,7 @@ is unitary and `P` is standard, then so is `Q`.
 Mates and tensor products are compatible with the dagger of exact pairings: the mate of `(hᘁ)†`
 with respect to the dagger pairings is `h†` (`CategoryTheory.ExactPairing.rightMate_dagger`), and
 the dagger of a tensor product pairing is the reversed tensor product of the daggers
-(`CategoryTheory.ExactPairing.dagger_tensor`). In a dagger monoidal category with chosen right
-duals, the dagger pairings make each `Xᘁ` a left dual of `X`, which gives a rigid structure
-(`TauCeti.rigidCategoryOfDagger`).
+(`CategoryTheory.ExactPairing.dagger_tensor`).
 
 ## References
 
@@ -186,37 +184,3 @@ theorem isStandard_iff_of_surjective (P : ExactPairing X Y) {R : Type*} [CommSem
   simp [h]
 
 end CategoryTheory.ExactPairing
-
-namespace TauCeti
-
-open CategoryTheory.ExactPairing
-
-variable {C : Type*} [Category* C] [MonoidalCategory C] [DaggerCategory C]
-  [DaggerMonoidalCategory C] [RightRigidCategory C]
-
-variable (C) in
-/-- The rigid structure on a dagger monoidal category with chosen right duals in which the left
-dual of `X` is `Xᘁ`, paired with `X` through the daggers of the chosen evaluation and
-coevaluation. Not an instance: it would compete with any given left duals. -/
-@[expose, instance_reducible]
-def rigidCategoryOfDagger : RigidCategory C where
-  toRightRigidCategory := ‹_›
-  leftDual X :=
-    { leftDual := Xᘁ
-      exact := (HasRightDual.exact (X := X)).dagger }
-
-/-- The evaluation of the left dual of `X` in `TauCeti.rigidCategoryOfDagger` is the dagger of the
-coevaluation of `(X, Xᘁ)`. -/
-theorem rigidCategoryOfDagger_evaluation (X : C) :
-    letI := rigidCategoryOfDagger C
-    ε_ (ᘁX) X = dagger (η_ X Xᘁ) :=
-  dagger_evaluation _
-
-/-- The coevaluation of the left dual of `X` in `TauCeti.rigidCategoryOfDagger` is the dagger of
-the evaluation of `(X, Xᘁ)`. -/
-theorem rigidCategoryOfDagger_coevaluation (X : C) :
-    letI := rigidCategoryOfDagger C
-    η_ (ᘁX) X = dagger (ε_ X Xᘁ) :=
-  dagger_coevaluation _
-
-end TauCeti
