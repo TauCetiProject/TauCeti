@@ -1,0 +1,56 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
+
+/-!
+# Real Picard classes
+
+`formalToRealPicard` presents real Picard classes by finite combinations of line bundles.
+This presentation is surjective and commutes with pullback.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry TensorProduct
+
+universe u
+
+noncomputable section
+
+namespace TauCeti.AlgebraicGeometry.LineBundleClass
+
+variable {X Y : Scheme.{u}}
+
+/-- Send a formal combination to its class in the real Picard group. -/
+def formalToRealPicard (X : Scheme.{u}) :
+    (LineBundleClass X →₀ ℝ) →ₗ[ℝ] ℝ ⊗[ℤ] Additive (LineBundleClass X) :=
+  Finsupp.linearCombination ℝ fun a ↦ (1 : ℝ) ⊗ₜ[ℤ] Additive.ofMul a
+
+@[simp]
+theorem formalToRealPicard_single (a : LineBundleClass X) (t : ℝ) :
+    formalToRealPicard X (Finsupp.single a t) = t ⊗ₜ[ℤ] Additive.ofMul a := by
+  rw [formalToRealPicard, Finsupp.linearCombination_single, ← tmul_eq_smul_one_tmul]
+
+/-- Every real Picard class admits a finite presentation by line bundles. -/
+theorem formalToRealPicard_surjective (X : Scheme.{u}) :
+    Function.Surjective (formalToRealPicard X) :=
+  LinearMap.surjective_of_one_tmul_mem_range _ fun a ↦ ⟨_, formalToRealPicard_single a.toMul 1⟩
+
+/-- Formal pullback represents the scalar extension of Picard pullback. -/
+@[simp]
+theorem formalToRealPicard_mapDomain_pullback (f : Y ⟶ X) (ω : LineBundleClass X →₀ ℝ) :
+    formalToRealPicard Y (ω.mapDomain (pullback f)) =
+      f.picardPullbackLinearMap.baseChange ℝ (formalToRealPicard X ω) := by
+  simp [formalToRealPicard, Finsupp.linearCombination_mapDomain, Finsupp.apply_linearCombination,
+    Function.comp_def]
+
+end TauCeti.AlgebraicGeometry.LineBundleClass
