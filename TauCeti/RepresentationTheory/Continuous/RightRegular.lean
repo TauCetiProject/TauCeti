@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # The right regular representation on vector-valued `Lᵖ`
@@ -105,13 +106,9 @@ scalar functions `w` and `z`: `⟪w, ρ g z⟫ = ∫ x, z (x * g) * conj (w x)`.
 theorem inner_toLp_rightRegular_toLp {𝕜 : Type*} [RCLike 𝕜] {w z : G → 𝕜} (hw : MemLp w 2 μ)
     (hz : MemLp z 2 μ) (g : G) :
     ⟪hw.toLp w, μ.rightRegular 𝕜 𝕜 2 g (hz.toLp z)⟫_𝕜 = ∫ x, z (x * g) * conj (w x) ∂μ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hw.coeFn_toLp, coeFn_rightRegular (𝕜 := 𝕜) μ 2 g (hz.toLp z),
-    (measurePreserving_mul_right μ g).quasiMeasurePreserving.ae_eq_comp hz.coeFn_toLp]
-    with x h₁ h₂ h₃
-  simp only [Function.comp_apply] at h₃
-  rw [h₁, h₂, h₃, RCLike.inner_apply, mul_comm]
+  rw [rightRegular_apply, Lp.toLp_compMeasurePreserving,
+    L2.toLp_inner_of_ae_eq hw (MemLp.coeFn_toLp _)]
+  exact integral_congr_ae (.of_forall fun x ↦ by simp [RCLike.inner_apply])
 
 /-- **The right regular representation is strongly continuous** for `p < ∞` and a locally finite
 measure that is inner regular with respect to compact sets on sets of finite measure: every orbit
