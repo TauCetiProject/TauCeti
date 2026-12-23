@@ -715,6 +715,14 @@ lemma unitHomEquivTop_comp {N : X.Modules} (f : SheafOfModules.unit X.ringCatShe
   (rfl)
 
 variable {M} in
+/-- Composing the morphism `𝒪_X ⟶ M` of a global section `s` with `p : M ⟶ N` gives the morphism
+of the global section `p s`. This is Mathlib's `SheafOfModules.unitHomEquiv_symm_comp` for global
+sections in place of compatible families. -/
+lemma unitHomEquivTop_symm_comp {N : X.Modules} (s : Γ(M, ⊤)) (p : M ⟶ N) :
+    M.unitHomEquivTop.symm s ≫ p = N.unitHomEquivTop.symm (p.app ⊤ s) := by
+  rw [Equiv.eq_symm_apply, unitHomEquivTop_comp, Equiv.apply_symm_apply]
+
+variable {M} in
 /-- If a map of module sheaves is surjective on global sections, every morphism from the
 structure sheaf to its target lifts through it. -/
 theorem exists_unitHom_comp_eq_of_surjective_app_top
@@ -722,8 +730,7 @@ theorem exists_unitHom_comp_eq_of_surjective_app_top
     (h : Function.Surjective (p.app ⊤)) (u : SheafOfModules.unit X.ringCatSheaf ⟶ N) :
     ∃ t : SheafOfModules.unit X.ringCatSheaf ⟶ M, t ≫ p = u := by
   obtain ⟨s, hs⟩ := h (N.unitHomEquivTop u)
-  refine ⟨M.unitHomEquivTop.symm s, N.unitHomEquivTop.injective ?_⟩
-  rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply]
+  exact ⟨M.unitHomEquivTop.symm s, by rw [unitHomEquivTop_symm_comp, hs, Equiv.symm_apply_apply]⟩
 
 variable {M} in
 /-- Morphisms out of a module are determined by their value on a global section `s` that generates
@@ -731,21 +738,16 @@ it, in particular on a free generator. -/
 theorem hom_ext_of_epi_unitHomEquivTop_symm {N : X.Modules} (s : Γ(M, ⊤))
     (hs : Epi (C := X.Modules) (M.unitHomEquivTop.symm s)) {φ ψ : M ⟶ N}
     (h : φ.app ⊤ s = ψ.app ⊤ s) : φ = ψ := by
-  let p : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M := M.unitHomEquivTop.symm s
-  have : Epi p := hs
-  have hp : M.unitHomEquivTop p = s := M.unitHomEquivTop.apply_symm_apply s
-  refine (cancel_epi p).mp (N.unitHomEquivTop.injective ?_)
-  refine (unitHomEquivTop_comp M p φ).trans (Eq.trans ?_ (unitHomEquivTop_comp M p ψ).symm)
-  rw [hp, h]
+  refine hs.left_cancellation _ _ ((unitHomEquivTop_symm_comp s φ).trans ?_)
+  rw [h]
+  exact (unitHomEquivTop_symm_comp s ψ).symm
 
 variable {M} in
 /-- An isomorphism carries free generators to free generators. -/
 theorem isIso_unitHomEquivTop_symm_app {N : X.Modules} (φ : M ⟶ N) [IsIso φ] (s : Γ(M, ⊤))
     (hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)) :
     IsIso (C := X.Modules) (N.unitHomEquivTop.symm (φ.app ⊤ s)) := by
-  have h : N.unitHomEquivTop.symm (φ.app ⊤ s) = M.unitHomEquivTop.symm s ≫ φ := by
-    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply]
-  rw [h]
+  rw [← unitHomEquivTop_symm_comp]
   exact IsIso.comp_isIso (C := X.Modules)
 
 /-- The global section `1` generates the structure sheaf freely. -/

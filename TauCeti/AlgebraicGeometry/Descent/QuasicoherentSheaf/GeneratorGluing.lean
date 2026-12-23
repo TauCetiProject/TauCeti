@@ -72,9 +72,8 @@ theorem existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
       Equiv.symm (unitHomEquivTop _) (t i)
   have hφ (i : ι) : (φ i).app ⊤ (s i) = t i := by
     have := hs i
-    have h := unitHomEquivTop_comp _ (Equiv.symm (unitHomEquivTop _) (s i)) (φ i)
-    rw [Equiv.apply_symm_apply] at h
-    rw [← h, ← Equiv.eq_symm_apply]
+    refine (Equiv.symm (unitHomEquivTop _)).injective
+      ((unitHomEquivTop_symm_comp _ _).symm.trans ?_)
     exact IsIso.hom_inv_id_assoc (C := (U i).Modules) _ _
   obtain ⟨θ, hθ, huniq⟩ := existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology (M := M)
     (N := N) g hg φ fun i j ↦ by
@@ -122,7 +121,7 @@ theorem existsUnique_iso_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
     have := hs i
     have h : Equiv.symm (unitHomEquivTop _) (s i) ≫ (Scheme.Modules.pullback (g i)).map θ =
         Equiv.symm (unitHomEquivTop _) (t i) := by
-      rw [Equiv.eq_symm_apply, unitHomEquivTop_comp, Equiv.apply_symm_apply, hθ]
+      rw [unitHomEquivTop_symm_comp, hθ]
     have : IsIso (C := (U i).Modules)
         (Equiv.symm (unitHomEquivTop _) (s i) ≫ (Scheme.Modules.pullback (g i)).map θ) :=
       h ▸ ht i

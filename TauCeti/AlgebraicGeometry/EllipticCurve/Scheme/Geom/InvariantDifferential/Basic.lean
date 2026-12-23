@@ -117,8 +117,9 @@ theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
   apply (Scheme.toSpecΓ_SpecMap_eq_iff (R := c.ring)).mpr
   exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop)
 
--- The chart equation determines the map from its coefficient ring to global sections.
-private theorem eq_coeffRingHom_of {φ : c.ring →+* Γ(Y, ⊤)}
+/-- The ring map `c.coeffRingHom f` is the only one that induces `f`, through `Y ⟶ Spec Γ(Y, ⊤)` and
+`c.base ≅ Spec c.ring`. -/
+theorem eq_coeffRingHom {φ : c.ring →+* Γ(Y, ⊤)}
     (hφ : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = f ≫ c.baseIso.hom) :
     φ = c.coeffRingHom f := by
   have h := Scheme.toSpecΓ_SpecMap_eq_iff.mp hφ
@@ -356,8 +357,8 @@ theorem variableChange_spec :
     ∃ hC : variableChange c₁ c₂ h • c₂.equation.map φ₂ = c₁.equation.map φ₁,
       c₂.toProjModel hP₂ φ₂ hφ₂ = c₁.toProjModel hP₁ φ₁ hφ₁ ≫ eqToHom (congrArg projModel hC.symm) ≫
         ((c₂.equation.map φ₂).projModelVariableChangeIso (variableChange c₁ c₂ h)).hom := by
-  obtain rfl := c₁.eq_coeffRingHom_of hφ₁
-  obtain rfl := c₂.eq_coeffRingHom_of hφ₂
+  obtain rfl := c₁.eq_coeffRingHom hφ₁
+  obtain rfl := c₂.eq_coeffRingHom hφ₂
   have hP₀ := IsPullback.of_hasPullback π (f₁ ≫ c₁.baseMap)
   have hP₀' := isPullback_of_eq c₁ c₂ h
   obtain ⟨hC, hm⟩ := (existsUnique_variableChange_of_charts c₁ c₂ hP₀ hP₀'
@@ -533,6 +534,13 @@ of `c` in the gluing of `ω_{E/S}`. That generator stands for the invariant diff
 noncomputable def chartDifferential (c : PointedWeierstrassChart E.structureMap E.zero) :
     Γ((Scheme.Modules.pullback c.baseMap).obj E.invariantDifferentialLine.obj, ⊤) :=
   UnitCocycle.generator E.nonempty_toDescentData_invariantDifferentialLine_iso.some c
+
+/-- The invariant differential of `c` is the generator over the base of `c` of the line glued by the
+cocycle of invariant differentials. -/
+lemma chartDifferential_def (c : PointedWeierstrassChart E.structureMap E.zero) :
+    E.chartDifferential c =
+      UnitCocycle.generator E.nonempty_toDescentData_invariantDifferentialLine_iso.some c :=
+  (rfl)
 
 /-- The invariant differential of a chart generates the restriction of `ω_{E/S}` freely. -/
 theorem isIso_unitHomEquivTop_symm_chartDifferential

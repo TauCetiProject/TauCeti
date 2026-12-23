@@ -487,10 +487,9 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.app_pullbackSections_eq_unitHomEqu
         (pullback g).map (M.unitHomEquivTop.symm s) ≫ φ) := by
   calc
     _ = N.unitHomEquivTop
-          (((pullback g).obj M).unitHomEquivTop.symm (g.pullbackSections M ⊤ s) ≫ φ) := by
-      simpa only [((pullback g).obj M).unitHomEquivTop.apply_symm_apply (g.pullbackSections M ⊤ s)]
-        using (unitHomEquivTop_comp ((pullback g).obj M)
-          (((pullback g).obj M).unitHomEquivTop.symm (g.pullbackSections M ⊤ s)) φ).symm
+          (((pullback g).obj M).unitHomEquivTop.symm (g.pullbackSections M ⊤ s) ≫ φ) :=
+      (Equiv.symm_apply_eq _).mp
+        (unitHomEquivTop_symm_comp (M := (pullback g).obj M) (g.pullbackSections M ⊤ s) φ).symm
     _ = _ := by
       apply congrArg N.unitHomEquivTop
       rw [unitHomEquivTop_symm_pullbackSections g M s]

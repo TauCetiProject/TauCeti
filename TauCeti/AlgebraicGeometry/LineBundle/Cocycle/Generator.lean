@@ -69,6 +69,15 @@ def generator (i : ι) : Γ((pullback (f i)).obj M.obj, ⊤) :=
     ((f i).pullbackSectionsLE (𝟙_ S.Modules) ⊤ ⊤ (f i).preimage_top.ge
       (show Γ(𝟙_ S.Modules, ⊤) from (1 : Γ(S, ⊤))))
 
+/-- The generator `generator e i` is the image under the component of `e⁻¹` at `i` of the pullback
+along `f i` of the global section `1` of `𝒪_S`. -/
+lemma generator_def (i : ι) :
+    generator e i =
+      (e.inv.hom i).hom.app ⊤
+        ((f i).pullbackSectionsLE (𝟙_ S.Modules) ⊤ ⊤ (f i).preimage_top.ge
+          (show Γ(𝟙_ S.Modules, ⊤) from (1 : Γ(S, ⊤)))) :=
+  (rfl)
+
 /-- The section `generator e i` generates `(f i)^* M` freely. -/
 theorem isIso_unitHomEquivTop_symm_generator (i : ι) :
     IsIso (C := (X i).Modules)
