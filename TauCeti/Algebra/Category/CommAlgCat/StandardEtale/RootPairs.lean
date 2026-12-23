@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
-import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Etale.StandardEtale.Root
 
 /-!
@@ -51,10 +50,11 @@ of excision on a standard étale chart: the conditions `hsurj` and `hinj` of
 
 ## Main results
 
-* `StandardEtalePair.exists_notMem_isUnit_and_associated`,
-  `StandardEtalePair.exists_notMem_forall_exists_associated`: the ring-level statements, for a
-  prime of any ring.
 * The three Zariski-local statements above, and `rootPairsToProdLine_app_injective`.
+
+The ring-level inputs are `StandardEtalePair.exists_notMem_isUnit_and_associated` and
+`StandardEtalePair.exists_notMem_forall_exists_associated` in
+`TauCeti.RingTheory.Etale.StandardEtale.Root`.
 
 ## References
 
@@ -82,111 +82,6 @@ public section
 open CategoryTheory MonoidalCategory Polynomial
 
 universe w v' u' u
-
-namespace StandardEtalePair
-
-variable {R : Type u} [CommRing R]
-
-/-- A ring homomorphism out of `R[X]` is evaluation at the image of `X`. -/
-private theorem eval₂_comp_C_X {S : Type*} [CommRing S] (φ : R[X] →+* S) (p : R[X]) :
-    p.eval₂ (φ.comp C) (φ X) = φ p := by
-  conv_rhs => rw [← Polynomial.eval₂_C_X (p := p)]
-  exact (Polynomial.hom_eval₂ p Polynomial.C φ X).symm
-
-/-- Over a prime `m` of a ring `S`, let `w` be a point of `AdjoinRoot f` and `ψ` a point of `R[X]`
-that agree on `R`, with `g` a unit at `w` or at `ψ` and `ψ X - w (root f) ∈ m`. Then there is
-`a ∉ m` such that, along every ring homomorphism `φ` inverting `a`, `g` is a unit at both points
-and `f(ψ X)` is associated to `ψ X - w (root f)`. -/
-theorem exists_notMem_isUnit_and_associated (P : StandardEtalePair R) {S : Type*} [CommRing S]
-    {m : Ideal S} [m.IsPrime] (w : AdjoinRoot P.f →+* S) (ψ : R[X] →+* S)
-    (hw : IsUnit (w (AdjoinRoot.mk P.f P.g)) ∨ IsUnit (ψ P.g))
-    (hC : ∀ r : R, w (AdjoinRoot.of P.f r) = ψ (Polynomial.C r))
-    (hX : ψ X - w (AdjoinRoot.root P.f) ∈ m) :
-    ∃ a ∉ m, ∀ {T : Type*} [CommRing T] (φ : S →+* T), IsUnit (φ a) →
-      IsUnit (φ (w (AdjoinRoot.mk P.f P.g))) ∧ IsUnit (φ (ψ P.g)) ∧
-        Associated (φ (ψ P.f)) (φ (ψ X) - φ (w (AdjoinRoot.root P.f))) := by
-  let : Algebra R S := (w.comp (AdjoinRoot.of P.f)).toAlgebra
-  have hψ (p : R[X]) : aeval (ψ X) p = ψ p := by
-    rw [aeval_def, show algebraMap R S = ψ.comp C from RingHom.ext hC]
-    exact eval₂_comp_C_X ψ p
-  -- `w (root f)` is the image of `X` under `w ∘ mk f`, whose restriction to `R` is `algebraMap`.
-  have hw' (p : R[X]) : aeval (w (AdjoinRoot.root P.f)) p = w (AdjoinRoot.mk P.f p) := by
-    rw [aeval_def]
-    exact eval₂_comp_C_X (w.comp (AdjoinRoot.mk P.f)) p
-  have hy : aeval (w (AdjoinRoot.root P.f)) P.f = 0 := by
-    rw [hw', AdjoinRoot.mk_self, map_zero]
-  have hg : aeval (w (AdjoinRoot.root P.f)) P.g ∉ m ∨ aeval (ψ X) P.g ∉ m := by
-    rw [hw', hψ]
-    exact hw.imp (fun h hm ↦ ‹m.IsPrime›.ne_top (m.eq_top_of_isUnit_mem hm h))
-      fun h hm ↦ ‹m.IsPrime›.ne_top (m.eq_top_of_isUnit_mem hm h)
-  obtain ⟨a, ha, h⟩ := P.exists_notMem_associated_aeval_f hy hX hg
-  refine ⟨a, ha, fun φ hφ ↦ ?_⟩
-  obtain ⟨h₁, h₂, h₃⟩ := h φ hφ
-  rw [hw'] at h₁
-  rw [hψ] at h₂ h₃
-  exact ⟨h₁, h₂, h₃⟩
-
-/-- Over a prime `m` of a ring `S`, let `w` be a point of `AdjoinRoot f` with `g` a unit at `w`, and
-let `r₁ ∉ m` and `r₂ ∈ m`. Then there is `a ∉ m` such that, along every ring homomorphism `φ`
-inverting `a`, there is a point `ψ` of `R[X]` that agrees with `φ ∘ w` on `R`,
-with `g` a unit at `ψ`, `f(ψ X)` associated to `ψ X - φ (w (root f))`, and
-`φ r₁ * (ψ X - φ (w (root f))) = φ r₂`. -/
-theorem exists_notMem_forall_exists_associated (P : StandardEtalePair R) {S : Type*} [CommRing S]
-    {m : Ideal S} [m.IsPrime] (w : AdjoinRoot P.f →+* S) (hw : IsUnit (w (AdjoinRoot.mk P.f P.g)))
-    {r₁ r₂ : S} (h₁ : r₁ ∉ m) (h₂ : r₂ ∈ m) :
-    ∃ a ∉ m, ∀ {T : Type*} [CommRing T] (φ : S →+* T), IsUnit (φ a) →
-      ∃ ψ : R[X] →+* T, (∀ r : R, ψ (Polynomial.C r) = φ (w (AdjoinRoot.of P.f r))) ∧
-        IsUnit (ψ P.g) ∧ Associated (ψ P.f) (ψ X - φ (w (AdjoinRoot.root P.f))) ∧
-          φ r₁ * (ψ X - φ (w (AdjoinRoot.root P.f))) = φ r₂ := by
-  -- Over `S[1 / r₁]`, the point `ψ` with `ψ X = w (root f) + r₂ / r₁` becomes `P`-associated to
-  -- `w` after inverting some `a' ∉ m S[1 / r₁]`; write `a' = a / r₁ⁿ` and invert `a * r₁`.
-  let ι : S →+* Localization.Away r₁ := algebraMap S (Localization.Away r₁)
-  let inv : Localization.Away r₁ := IsLocalization.Away.invSelf r₁
-  let x : Localization.Away r₁ := ι (w (AdjoinRoot.root P.f)) + ι r₂ * inv
-  let ψS : R[X] →+* Localization.Away r₁ := eval₂RingHom (ι.comp (w.comp (AdjoinRoot.of P.f))) x
-  have hCS (r : R) : (ι.comp w) (AdjoinRoot.of P.f r) = ψS (Polynomial.C r) := by
-    simp only [ψS, coe_eval₂RingHom, eval₂_C, RingHom.comp_apply]
-  have hψSX : ψS X = x := by simp only [ψS, coe_eval₂RingHom, eval₂_X]
-  let mS : Ideal (Localization.Away r₁) := m.map ι
-  have hdisj : Disjoint (Submonoid.powers r₁ : Set S) m := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨n, rfl⟩ hn
-    exact h₁ (‹m.IsPrime›.mem_of_pow_mem n hn)
-  have : mS.IsPrime := IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers r₁)
-    (Localization.Away r₁) m ‹_› hdisj
-  have hX : ψS X - (ι.comp w) (AdjoinRoot.root P.f) ∈ mS := by
-    rw [hψSX, RingHom.comp_apply, add_sub_cancel_left]
-    exact mS.mul_mem_right _ (Ideal.mem_map_of_mem ι h₂)
-  obtain ⟨a', ha', h⟩ := P.exists_notMem_isUnit_and_associated (ι.comp w) ψS (.inl (hw.map ι))
-    hCS hX
-  obtain ⟨⟨a, s⟩, has⟩ := IsLocalization.surj (Submonoid.powers r₁) a'
-  have has' : a' * ι s = ι a := has
-  have ha : a ∉ m := fun ha ↦ ha' <| by
-    have hs : ι s ∉ mS := fun hs ↦ ‹mS.IsPrime›.ne_top
-      (mS.eq_top_of_isUnit_mem hs (IsLocalization.map_units (Localization.Away r₁) s))
-    refine (‹mS.IsPrime›.mem_or_mem ?_).resolve_right hs
-    rw [has']
-    exact Ideal.mem_map_of_mem ι ha
-  refine ⟨a * r₁, ‹m.IsPrime›.mul_notMem ha h₁, fun φ hφ ↦ ?_⟩
-  obtain ⟨hφa, hφr⟩ := IsUnit.mul_iff.mp ((map_mul φ a r₁).symm ▸ hφ)
-  -- Along `φ`, the map from `S[1 / r₁]` is the lift `φL` of `φ`.
-  let φL : Localization.Away r₁ →+* _ := IsLocalization.Away.lift r₁ hφr
-  have hφL (z : S) : φL (ι z) = φ z := IsLocalization.Away.lift_eq r₁ hφr z
-  have hφa' : IsUnit (φL a') := by
-    have h' := congrArg φL has'
-    rw [map_mul, hφL, hφL] at h'
-    exact isUnit_of_mul_isUnit_left (x := φL a') (y := φ s) (by rw [h']; exact hφa)
-  obtain ⟨-, hgψ, hassoc⟩ := h φL hφa'
-  rw [RingHom.comp_apply, hφL] at hassoc
-  have hinv : φ r₁ * φL inv = 1 := by
-    rw [← hφL, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
-  have hψX : φL (ψS X) - φ (w (AdjoinRoot.root P.f)) = φ r₂ * φL inv := by
-    rw [hψSX, map_add, map_mul, hφL, hφL, add_sub_cancel_left]
-  refine ⟨φL.comp ψS, fun r ↦ ?_, hgψ, hassoc, ?_⟩
-  · rw [RingHom.comp_apply, ← hCS, RingHom.comp_apply, hφL]
-  · rw [RingHom.comp_apply, hψX, ← mul_assoc, mul_comm (φ r₁), mul_assoc, hinv, mul_one]
-
-end StandardEtalePair
 
 namespace TauCeti.CommAlgCat
 
@@ -312,7 +207,8 @@ theorem isZariskiLocallyTop_range_rootPairsToProdLine_sup :
   -- Near `m`, `q = (r₁ : r₂) = (1 : r₂ / r₁)`, and `(w, ψ)` with `ψ X = w (root f) + r₂ / r₁` is a
   -- root pair.
   obtain ⟨a, ha, h⟩ := P.exists_notMem_forall_exists_associated
-    (w.val.down.hom : AdjoinRoot P.f →+* G.obj c) ((mem_basicOpen_iff ..).mp w.property) h₁ h₂
+    (w.val.down.hom : AdjoinRoot P.f →+* G.obj c)
+    (m.notMem_of_isUnit ((mem_basicOpen_iff ..).mp w.property)) h₁ h₂
   refine ⟨a, ha, fun d f hf ↦ Or.inl ?_⟩
   obtain ⟨ψ, hC, hgψ, hassoc, hq⟩ := h (G.map f).hom.toRingHom hf
   let wd : AdjoinRoot P.f →ₐ[A] G.obj d := (G.map f).hom.comp w.val.down.hom
@@ -349,7 +245,8 @@ theorem isZariskiLocallyTop_range_rootPairs_snd_sup
   -- and `(y, ψ)` is a root pair near `m`.
   let b : R →ₐ[A] G.obj c := ψ₀.comp (IsScalarTower.toAlgHom A R R[X])
   have hev (p : R[X]) : p.eval₂ (b : R →+* G.obj c) (ψ₀ X) = ψ₀ p :=
-    StandardEtalePair.eval₂_comp_C_X (ψ₀ : R[X] →+* G.obj c) p
+    (hom_eval₂ p Polynomial.C (ψ₀ : R[X] →+* G.obj c) X).symm.trans
+      (congrArg ψ₀ (eval₂_C_X (p := p)))
   have hroot : (P.f.map (b : R →+* G.obj c)).eval₂ (Ideal.Quotient.mk m')
       (Ideal.Quotient.mk m' (ψ₀ X)) = 0 := by
     rw [eval₂_map, ← hom_eval₂, hev, Ideal.Quotient.eq_zero_iff_mem]
@@ -367,7 +264,7 @@ theorem isZariskiLocallyTop_range_rootPairs_snd_sup
     exact Ideal.Quotient.eq.mp hyψ.symm
   obtain ⟨a, ha, h⟩ := P.exists_notMem_isUnit_and_associated (m := m')
     (w₀ : AdjoinRoot P.f →+* G.obj c) (ψ₀ : R[X] →+* G.obj c)
-    (.inr ((mem_basicOpen_iff ..).mp ψ.property)) hC hX
+    (.inr (m'.notMem_of_isUnit ((mem_basicOpen_iff ..).mp ψ.property))) hC hX
   refine ⟨a, ha, fun d f hfu ↦ Or.inl ?_⟩
   obtain ⟨hgw, hgψ, hassoc⟩ := h (G.map f).hom.toRingHom hfu
   exact ⟨mkRootPair P ((G.map f).hom.comp w₀) ((G.map f).hom.comp ψ₀) hgw hgψ
@@ -418,7 +315,7 @@ theorem isZariskiLocallyTop_sameClassLocus_rootPairs_snd
     exact m'.sub_mem h₂ h₁
   obtain ⟨a, ha, h⟩ := P.exists_notMem_isUnit_and_associated (m := m')
     (w₂ : AdjoinRoot P.f →+* G.obj c) ψ'
-    (.inl ((mem_basicOpen_iff ..).mp p₂.val.1.property))
+    (.inl (m'.notMem_of_isUnit ((mem_basicOpen_iff ..).mp p₂.val.1.property)))
     (fun r ↦ ((hC₂ r).trans (hC₁ r).symm).trans (congrArg w₁ (AdjoinRoot.mk_C (f := P.f) r)).symm)
     hdiff
   refine ⟨a, ha, fun d f hfu ↦ ?_⟩
