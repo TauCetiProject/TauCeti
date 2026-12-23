@@ -11,7 +11,8 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Topology.Spectral.PatchCriterion
+import Mathlib.Topology.Order.UpperLowerSetTopology
+import TauCeti.Topology.Spectral.Prespectral
 
 /-!
 # Checks for quotients by contracting homeomorphisms
@@ -36,7 +37,8 @@ namespace TauCeti.Examples.ContractingHomeomorph
 /-- The identity is contracting to its fixed points exactly on quasi-compact spaces. -/
 example {X : Type*} [TopologicalSpace X] :
     (Homeomorph.refl X).IsContractingToFixedPoints ↔ CompactSpace X := by
-  have hfix : fixedPoints (Homeomorph.refl X) = univ := fixedPoints_id
+  have hfix : fixedPoints (Homeomorph.refl X) = univ := by
+    ext x; simp
   refine ⟨fun h ↦ ⟨hfix ▸ h.isCompact_fixedPoints⟩, fun _ ↦ ⟨hfix ▸ isCompact_univ, ?_, ?_⟩⟩
   · exact fun x U _ hU ↦ .of_forall fun _ ↦ hU (hfix ▸ mem_univ _)
   · exact fun {x} hx ↦ absurd (hfix ▸ mem_univ x) hx
@@ -73,39 +75,25 @@ theorem fixedPoints_sierpinskiMulP : fixedPoints (sierpinskiMulP p) = univ ×ˢ 
   ext ⟨t, x⟩
   simp [IsFixedPt, mul_left_eq_self₀, hp]
 
-/-- The `p`-adic numbers form a locally spectral space. -/
-theorem isLocallySpectralSpace_padic : IsLocallySpectralSpace ℚ_[p] :=
-  isLocallySpectralSpace_iff.mpr fun x ↦ by
-    have : CompactSpace (Metric.closedBall x 1) :=
-      isCompact_iff_compactSpace.mp (isCompact_closedBall x 1)
-    exact ⟨Metric.closedBall x 1, IsUltrametricDist.isOpen_closedBall x one_ne_zero,
-      Metric.mem_closedBall_self zero_le_one, spectralSpace_of_zeroDimensionalSpace _⟩
-
 /-- The space `Prop × ℚ_[p]` is locally spectral. -/
 theorem isLocallySpectralSpace_sierpinski_prod : IsLocallySpectralSpace (Prop × ℚ_[p]) :=
   have := spectralSpace_prop
-  SpectralSpace.isLocallySpectralSpace.prod (isLocallySpectralSpace_padic p)
+  SpectralSpace.isLocallySpectralSpace.prod .of_locallyCompactSpace_of_zeroDimensionalSpace
 
 /-- The space `Prop × ℚ_[p]` is taut. -/
 instance : TautSpace (Prop × ℚ_[p]) :=
   have := spectralSpace_prop
-  have := (isLocallySpectralSpace_padic p).prespectralSpace
+  have := PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace (X := ℚ_[p])
   inferInstance
-
-/-- In the Sierpiński space, `s` specializes to `t` as soon as `t` implies `s`. -/
-theorem specializes_prop {s t : Prop} (h : t → s) : s ⤳ t := by
-  by_cases ht : t
-  · simp [ht, h ht, specializes_rfl]
-  · simp [specializes_iff_nhds, ht]
 
 /-- The generalizations of each point of `Prop × ℚ_[p]` form a chain. -/
 theorem isChain_sierpinski_prod (q : Prop × ℚ_[p]) : IsChain (· ⤳ ·) {r | r ⤳ q} := by
   rintro ⟨s, x⟩ hx ⟨t, y⟩ hy -
   obtain rfl : x = q.2 := (specializes_prod.mp hx).2.eq
   obtain rfl : y = q.2 := (specializes_prod.mp hy).2.eq
-  by_cases hs : s
-  · exact .inl ((specializes_prop fun _ ↦ hs).prod specializes_rfl)
-  · exact .inr ((specializes_prop fun h ↦ absurd h hs).prod specializes_rfl)
+  exact (total_of (· ≤ ·) t s).imp
+    (fun h ↦ (Topology.IsUpperSet.specializes_iff_le.mpr h).prod specializes_rfl)
+    (fun h ↦ (Topology.IsUpperSet.specializes_iff_le.mpr h).prod specializes_rfl)
 
 /-- Multiplication by `p` on `Prop × ℚ_[p]` is contracting to its fixed points. -/
 theorem isContractingToFixedPoints_sierpinskiMulP :
@@ -160,14 +148,15 @@ example :
   let b : ((fixedPoints (sierpinskiMulP p))ᶜ : Set (Prop × ℚ_[p])) :=
     ⟨(False, 1), by simp [fixedPoints_sierpinskiMulP]⟩
   have hab : a ⤳ b :=
-    (subtype_specializes_iff _ _).mpr ((specializes_prop fun _ ↦ trivial).prod specializes_rfl)
-  obtain ⟨⟨_, m, rfl⟩, hm⟩ := Quotient.exact (hab.map (continuous_quotient_mk'
-    (s := MulAction.orbitRel (Subgroup.zpowers δ) _))).eq
+    (subtype_specializes_iff _ _).mpr
+      ((Topology.IsUpperSet.specializes_iff_le.mpr (by simp)).prod specializes_rfl)
+  obtain ⟨⟨_, m, rfl⟩, hm⟩ := MulAction.orbitRel_apply.mp (Quotient.exact
+    (hab.map (continuous_quotient_mk' (s := MulAction.orbitRel (Subgroup.zpowers δ) _))).eq)
+  simp only [Subgroup.smul_def, Homeomorph.smul_def] at hm
   have h : ((sierpinskiMulP p ^ m) b).1 = True :=
     congrArg Prod.fst ((Homeomorph.coe_restrictComplFixedPoints_zpow_apply _ m b).symm.trans
       (congrArg Subtype.val hm))
-  rw [fst_sierpinskiMulP_zpow_apply] at h
-  exact h.mpr trivial
+  simp [fst_sierpinskiMulP_zpow_apply, b] at h
 
 /-- The orbit map is a covering map, by the chain condition. -/
 example : IsCoveringMap (Quotient.mk (MulAction.orbitRel

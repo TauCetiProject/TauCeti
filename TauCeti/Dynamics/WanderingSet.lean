@@ -40,8 +40,9 @@ pairwise disjoint.
   non-wandering set.
 * `TauCeti.IsWanderingOpen.preimage`: wandering open sets pull back along a continuous
   semiconjugacy.
-* `Homeomorph.isQuotientCoveringMap_quotientMk`: if every point lies in a wandering open set of a
-  homeomorphism, the quotient by the action of its powers is a covering map.
+* `Homeomorph.isQuotientCoveringMap_quotientMk_of_nonwanderingSet_eq_empty`: if every point lies in
+  a wandering open set of a homeomorphism, the quotient by the action of its powers is a covering
+  map.
 * `Homeomorph.isWanderingOpen_image_iff`, `Homeomorph.isWanderingDomain_image_iff`: a conjugating
   homeomorphism carries wandering open sets and wandering domains onto those of the conjugate map.
 -/
@@ -182,12 +183,13 @@ theorem isWanderingOpen_iff_pairwise_disjoint_zpow (e : X ≃ₜ X) :
 /-- **Quotient by a homeomorphism without non-wandering points.** If every point of `X` lies in a
 wandering open set of a homeomorphism `e`, then the quotient map of `X` by the action of the powers
 of `e` is a covering map whose deck action is the action of these powers. -/
-theorem isQuotientCoveringMap_quotientMk (e : X ≃ₜ X) (he : nonwanderingSet e = ∅) :
+theorem isQuotientCoveringMap_quotientMk_of_nonwanderingSet_eq_empty (e : X ≃ₜ X)
+    (he : nonwanderingSet e = ∅) :
     IsQuotientCoveringMap (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers e) X))
       (Subgroup.zpowers e) where
   toIsQuotientMap := isQuotientMap_quotient_mk'
   toContinuousConstSMul := inferInstance
-  apply_eq_iff_mem_orbit := Quotient.eq
+  apply_eq_iff_mem_orbit := Quotient.eq.trans MulAction.orbitRel_apply
   disjoint x := by
     obtain ⟨U, hU, hxU⟩ := notMem_nonwanderingSet_iff.1 (he ▸ notMem_empty x)
     refine ⟨U, hU.isOpen.mem_nhds hxU, ?_⟩

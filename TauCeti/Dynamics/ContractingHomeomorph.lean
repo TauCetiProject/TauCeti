@@ -110,7 +110,7 @@ theorem periodicPts_eq_fixedPoints [PrespectralSpace X] : periodicPts γ = fixed
     (hγ.eventually_symm_iterate_notMem hxf hUo hUc)).exists
   have hx' : IsFixedPt γ.symm^[n * k] x :=
     (hx.mul_const k).to_leftInverse (LeftInverse.iterate γ.symm_apply_apply _)
-  exact hk (hx'.symm ▸ hxU)
+  exact hk (hx'.eq.symm ▸ hxU)
 
 /-- A nontrivial power of a homeomorphism that is contracting to its fixed points fixes no other
 point. -/
@@ -123,9 +123,9 @@ theorem zpow_apply_eq_self_iff [PrespectralSpace X] (hx : x ∉ fixedPoints γ) 
       mk_mem_periodicPts (Nat.pos_of_ne_zero hk0) (by rwa [coe_pow] at hk))
   obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
   · simpa using hnat (by simpa using h)
-  · have hk : γ ^ (-k : ℤ) ∈ MulAction.stabilizer (X ≃ₜ X) x := h
-    rw [zpow_neg, inv_mem_iff, zpow_natCast] at hk
-    simpa using hnat hk
+  · have hk := congrArg (γ ^ (k : ℤ)) h
+    rw [← zpow_add_apply, add_neg_cancel, zpow_zero, one_apply, zpow_natCast] at hk
+    simpa using hnat hk.symm
 
 /-! ### Trapping regions -/
 
@@ -149,7 +149,7 @@ theorem exists_isOpen_isCompact_mapsTo [PrespectralSpace X] :
     (Finset.range N).isCompact_biUnion fun i _ ↦ hUc.image (γ.continuous.iterate i), ?_, ?_⟩
   · intro x hx
     obtain ⟨n, hn, -⟩ := hret x (hfU hx)
-    exact mem_biUnion (Finset.mem_coe.2 (Finset.mem_range.2 hn)) ⟨x, hfU hx, hx.iterate n⟩
+    exact mem_biUnion (Finset.mem_coe.2 (Finset.mem_range.2 hn)) ⟨x, hfU hx, (hx.iterate n).eq⟩
   · intro y hy
     simp only [mem_iUnion₂, Finset.mem_range, exists_prop] at hy ⊢
     obtain ⟨i, hi, u, hu, rfl⟩ := hy
@@ -203,7 +203,7 @@ theorem isClosed_fixedPoints [PrespectralSpace X] [TautSpace X] : IsClosed (fixe
   obtain ⟨-, b, -, hcl, hb⟩ := hγ.exists_mapsTo_disjoint_image_closure hWo hWc hfW hW
     isCompact_singleton (disjoint_singleton_left.2 hx)
   filter_upwards [hcl.isOpen_compl.mem_nhds (disjoint_singleton_left.1 hb)] with y hy hyf
-  exact hy ⟨y, subset_closure (hfW hyf), hyf.iterate b⟩
+  exact hy ⟨y, subset_closure (hfW hyf), (hyf.iterate b).eq⟩
 
 /-- The fixed locus of a homeomorphism of a taut locally spectral space that is contracting to its
 fixed points is a spectral space. -/
@@ -268,6 +268,7 @@ theorem properlyDiscontinuousSMul [PrespectralSpace X] [TautSpace X] :
     refine ((finite_Icc (-M : ℤ) N).image fun n ↦
       (⟨δ ^ n, n, rfl⟩ : Subgroup.zpowers δ)).subset ?_
     rintro ⟨_, n, rfl⟩ ⟨_, ⟨x, hx, rfl⟩, hxL⟩
+    simp only [Subgroup.smul_def, Homeomorph.smul_def] at hxL
     refine ⟨n, ⟨?_, ?_⟩, rfl⟩
     · by_contra! hn
       obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -k := ⟨n.natAbs, by lia⟩
@@ -356,7 +357,8 @@ theorem isQuotientCoveringMap [TautSpace X] (hX : IsLocallySpectralSpace X)
       (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers γ.restrictComplFixedPoints)
         ((fixedPoints γ)ᶜ : Set X)))
       (Subgroup.zpowers γ.restrictComplFixedPoints) := by
-  refine isQuotientCoveringMap_quotientMk _ (eq_empty_of_forall_notMem fun x ↦ ?_)
+  refine isQuotientCoveringMap_quotientMk_of_nonwanderingSet_eq_empty _
+    (eq_empty_of_forall_notMem fun x ↦ ?_)
   obtain ⟨U, hU, hxU⟩ := hγ.exists_isWanderingOpen hX hchain x.property
   exact notMem_nonwanderingSet_iff.2 ⟨_, hU.preimage continuous_subtypeVal fun x ↦
     coe_restrictComplFixedPoints_apply γ x, hxU⟩
@@ -392,12 +394,13 @@ theorem compactSpace_quotient [PrespectralSpace X] :
   obtain ⟨W, hWo, hWc, hfW, -⟩ := hγ.exists_isOpen_isCompact_mapsTo
   have hD : IsCompact (Subtype.val ⁻¹' (W \ γ '' W) : Set ((fixedPoints γ)ᶜ : Set X)) := by
     refine IsInducing.subtypeVal.isCompact_preimage' (hWc.diff (γ.isOpenMap _ hWo)) fun x hx ↦ ?_
-    exact ⟨⟨x, fun hxf ↦ hx.2 ⟨x, hfW hxf, hxf⟩⟩, rfl⟩
+    exact ⟨⟨x, fun hxf ↦ hx.2 ⟨x, hfW hxf, mem_fixedPoints_iff.1 hxf⟩⟩, rfl⟩
   refine ⟨(hD.image continuous_quotient_mk').of_isClosed_subset isClosed_univ fun y _ ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Quotient.exists_rep y
   obtain ⟨m, hm⟩ := hγ.exists_zpow_apply_mem_diff_image hWo hWc hfW x.property
   exact ⟨(γ.restrictComplFixedPoints ^ m) x, by simpa using hm,
-    Quotient.sound ⟨⟨_, m, rfl⟩, rfl⟩⟩
+    Quotient.sound (MulAction.orbitRel_apply.2 ⟨⟨_, m, rfl⟩, by
+      simp only [Subgroup.smul_def, Homeomorph.smul_def]⟩)⟩
 
 /-- **The orbit space is spectral.** If `γ` is a homeomorphism of a taut locally spectral space that
 is contracting to its fixed points, then the orbit space of the complement of the fixed locus by the

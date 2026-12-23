@@ -499,12 +499,12 @@ theorem isLocallyProConstructible_orbitRel (hX : IsLocallySpectralSpace X) :
       ((Homeomorph.refl X).prodCongr (Homeomorph.smul g)).isOpenEmbedding
   convert hgraphs.isProConstructible_preimage hWo using 1
   ext ⟨⟨x, y⟩, hxy⟩
-  simp only [mem_preimage, mem_ofPred_eq, MulAction.orbitRel_apply, mem_iUnion, exists_prop]
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨g, ⟨g • y, ⟨y, ⟨_, hxy, rfl⟩, rfl⟩, ⟨_, hxy, rfl⟩⟩, rfl⟩
-  · rintro ⟨g, -, hg⟩
-    exact ⟨g, hg.symm⟩
+  simp only [mem_preimage, mem_ofPred_eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
+    mem_iUnion, exists_prop, Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.refl_apply,
+    Homeomorph.smul_apply, mem_diagonal_iff]
+  refine exists_congr fun g ↦ ⟨fun hg ↦ ⟨⟨x, ?_, mem_image_of_mem Prod.fst hxy⟩, hg.symm⟩,
+    fun hg ↦ hg.2.symm⟩
+  exact hg ▸ mem_image_of_mem (g • ·) (mem_image_of_mem Prod.snd hxy)
 
 /-- The orbit space of a properly discontinuous action on a quasiseparated locally spectral space is
 locally spectral. -/

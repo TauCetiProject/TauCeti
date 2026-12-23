@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.InductiveDimension.Classes
 public import TauCeti.Topology.Spectral.SpectralMap
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Spectral.Limits.Basic
+import TauCeti.Topology.Spectral.PatchCriterion
+import TauCeti.Topology.Spectral.Prespectral
 
 /-!
 # Locally spectral spaces and maps
@@ -37,6 +40,8 @@ spectral maps compose through a locally spectral middle space.
   between spectral spaces.
 * `TauCeti.IsLocallySpectralSpace.isTopologicalBasis`: the spectral open subsets of a locally
   spectral space form a basis.
+* `TauCeti.IsLocallySpectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace`: locally compact
+  T0 zero-dimensional spaces are locally spectral.
 * `Topology.IsOpenEmbedding.isLocallySpectralSpace`: open subspaces of locally spectral spaces are
   locally spectral.
 * `TauCeti.IsLocallySpectralSpace.prod`: binary products of locally spectral spaces are locally
@@ -89,6 +94,17 @@ theorem IsLocallySpectralSpace.exists_mem_nhds (hX : IsLocallySpectralSpace X) (
 theorem _root_.SpectralSpace.isLocallySpectralSpace [SpectralSpace X] :
     IsLocallySpectralSpace X := fun x ↦
   ⟨univ, isOpen_univ, mem_univ x, spectralSpace_univ⟩
+
+/-- A locally compact T0 zero-dimensional space (in particular, every locally profinite space) is
+locally spectral. -/
+theorem IsLocallySpectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace
+    [LocallyCompactSpace X] [T0Space X] [ZeroDimensionalSpace X] : IsLocallySpectralSpace X := by
+  have := PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace (X := X)
+  intro x
+  obtain ⟨U, ⟨hUo, hUc⟩, hxU, -⟩ :=
+    PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open (mem_univ x) isOpen_univ
+  have := isCompact_iff_compactSpace.mp hUc
+  exact ⟨U, hUo, hxU, spectralSpace_of_zeroDimensionalSpace U⟩
 
 /-- A locally spectral space has a basis of compact open subsets. -/
 theorem IsLocallySpectralSpace.prespectralSpace (hX : IsLocallySpectralSpace X) :

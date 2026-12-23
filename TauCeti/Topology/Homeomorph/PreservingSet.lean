@@ -125,7 +125,8 @@ variable {X : Type*} [TopologicalSpace X]
 def restrictComplFixedPoints (f : X ≃ₜ X) :
     ((fixedPoints f)ᶜ : Set X) ≃ₜ ((fixedPoints f)ᶜ : Set X) :=
   restrictComplHomeomorph (fixedPoints f)
-    ⟨f, mem_homeomorphPreservingSet_of_apply_eq (σ := 1) fun x ↦ x.property⟩
+    ⟨f, mem_homeomorphPreservingSet_of_apply_eq (σ := 1) fun x ↦ by
+      rw [Equiv.Perm.one_apply, mem_fixedPoints_iff.1 x.property]⟩
 
 @[simp]
 theorem coe_restrictComplFixedPoints_apply (f : X ≃ₜ X) (x : ((fixedPoints f)ᶜ : Set X)) :
