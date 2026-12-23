@@ -22,8 +22,9 @@ Let `E` be a CM field with maximal real subfield `E⁺`, and for each infinite p
 `v ↦ t v * Im φ_v(s)`, for the integers `s` of `E` with `star s = -s`, form a group
 `NumberField.IsCMField.skewImLattice φ t`. If `E` contains a square root `ι` of `-1`, then
 `s = ι a` with `a` an integer of `E⁺`, and `Im φ_v(ι a) = ± φ_v(a)`: the group is the Minkowski
-lattice of `E⁺`, rescaled by `± t v` at `v`. When `E / E⁺` has trivial different, `|d_E| = d_{E⁺}²`,
-so its covolume is `∏ v, |t v| * √√|d_E|`.
+lattice of `E⁺`, rescaled by `± t v` at `v`. When moreover all `t v` are nonzero, its covolume is
+`∏ v, |t v| * √|d_{E⁺}|`. When also `E / E⁺` has trivial different, `|d_E| = d_{E⁺}²`, so the
+covolume is `∏ v, |t v| * √√|d_E|`.
 
 These lattices are the coordinates of the centre of a Heisenberg group over `E`. If `e` and `e*` are
 isotropic vectors of a hermitian space with pairing `1`, the unipotent radical of the stabilizer of
@@ -37,8 +38,10 @@ imaginary parts of the integral `s`.
   `v ↦ t v * Im φ_v(s)` for the integers `s` with `star s = -s`.
 * `NumberField.IsCMField.mem_skewImLattice_iff_exists_maximalRealSubfield`: if `ι² = -1`, they are
   the rescaled embeddings of the integers of `E⁺`.
-* `NumberField.IsCMField.exists_fundamentalDomain_skewImLattice`: a measurable strict fundamental
-  domain of volume `∏ v, |t v| * √√|d_E|`.
+* `NumberField.IsCMField.exists_fundamentalDomain_skewImLattice`: if `ι² = -1` and all `t v ≠ 0`,
+  a measurable strict fundamental domain of volume `∏ v, |t v| * √|d_{E⁺}|`.
+* `NumberField.IsCMField.exists_fundamentalDomain_skewImLattice_of_differentIdeal_eq_top`: if
+  moreover `E / E⁺` has trivial different, the volume is `∏ v, |t v| * √√|d_E|`.
 
 ## References
 
@@ -47,8 +50,9 @@ Adapted from `New.Filling.imSkewLattice`, `New.Filling.mem_imSkewLattice_iff_exi
 `src/Lib/General/NumberTheory/LatticeCovolumes.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). There `E`
-contains a primitive 5040th root of unity and `φ` is a CM type; here `ι² = -1`, the relative
-different is trivial, and `φ_v` is any embedding at `v`.
+contains a primitive 5040th root of unity and `φ` is a CM type; here `ι² = -1`, `φ_v` is any
+embedding at `v`, and the covolume is stated with `d_{E⁺}` (with `d_E` when the relative different
+is trivial).
 -/
 
 public section
@@ -83,7 +87,7 @@ theorem mem_skewImLattice {t l : InfinitePlace E → ℝ} :
       ∃ s : 𝓞 E, star s = -s ∧ (fun v ↦ t v * (φ v (s : E)).im) = l :=
   .rfl
 
-/-- The vector of the imaginary parts of an integer `s` with `star s = -s` lies in
+/-- For an integer `s` with `star s = -s`, the vector `v ↦ t v * Im φ_v(s)` lies in
 `skewImLattice φ t`. -/
 theorem mul_im_mem_skewImLattice (φ : InfinitePlace E → E →+* ℂ) (t : InfinitePlace E → ℝ)
     {s : 𝓞 E} (hs : star s = -s) : (fun v ↦ t v * (φ v (s : E)).im) ∈ skewImLattice φ t :=
@@ -130,14 +134,12 @@ theorem mem_skewImLattice_iff_exists_maximalRealSubfield (hφ : ∀ v, InfiniteP
     exact ⟨_, (h_skew _).2 ((h_real _).2 ⟨a₀, rfl⟩), h_val a₀⟩
 
 open scoped Classical in
-/-- Let `E` have trivial relative different over its maximal real subfield, let `ι² = -1` and let
-all `t v` be nonzero. Then `skewImLattice φ t` has a measurable strict fundamental domain of volume
-`∏ v, |t v| * √√|d_E|`. -/
+/-- Let `ι² = -1` and let all `t v` be nonzero. Then `skewImLattice φ t` has a measurable strict
+fundamental domain of volume `∏ v, |t v| * √|d_{E⁺}|`. -/
 theorem exists_fundamentalDomain_skewImLattice (hφ : ∀ v, InfinitePlace.mk (φ v) = v) {ι : 𝓞 E}
-    (hι : ι * ι = -1) (hd : differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤) {t : InfinitePlace E → ℝ}
-    (ht : ∀ v, t v ≠ 0) :
+    (hι : ι * ι = -1) {t : InfinitePlace E → ℝ} (ht : ∀ v, t v ≠ 0) :
     ∃ F : Set (InfinitePlace E → ℝ), MeasurableSet F ∧
-      volume.real F = (∏ v, |t v|) * √√|(discr E : ℝ)| ∧
+      volume.real F = (∏ v, |t v|) * √|(discr E⁺ : ℝ)| ∧
       ∀ x, ∃! l : skewImLattice φ t, (l : InfinitePlace E → ℝ) + x ∈ F := by
   -- the lattice is the Minkowski lattice of `E⁺`, identified with `ℝ^f` by `f`, rescaled by the
   -- diagonal entries `t v * Im φ_v(ι) = ± t v`
@@ -151,7 +153,7 @@ theorem exists_fundamentalDomain_skewImLattice (hφ : ∀ v, InfinitePlace.mk (�
   let b₀ : Module.Basis _ ℝ (InfinitePlace E → ℝ) := (mixedEmbedding.latticeBasis E⁺).map f
   let b := b₀.map scale
   refine ⟨fundamentalDomain b, fundamentalDomain_measurableSet b, ?_, fun x ↦ ?_⟩
-  · -- the volume scales by `|det|`, `f` preserves it, and `|d_E| = d_{E⁺} ^ 2`
+  · -- the volume scales by `|det|` and `f` preserves it
     have h_abs_det : |LinearMap.det (scale : (InfinitePlace E → ℝ) →ₗ[ℝ] _)| = ∏ v, |t v| := by
       simp [scale, Finset.abs_prod, abs_mul, hι_im]
     have h_pres : volume.real (fundamentalDomain b₀) =
@@ -163,10 +165,7 @@ theorem exists_fundamentalDomain_skewImLattice (hφ : ∀ v, InfinitePlace.mk (�
         volume.real (fundamentalDomain (mixedEmbedding.latticeBasis E⁺)) := by
       rw [measureReal_fundamentalDomain b volume b₀, h_b, Module.Basis.det_comp,
         Module.Basis.det_self, mul_one, h_abs_det, h_pres]
-    have h_discr : |(discr E : ℝ)| = (discr E⁺ : ℝ) ^ 2 := by
-      exact_mod_cast abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd
-    rw [h_vol, Measure.real, mixedEmbedding.volume_fundamentalDomain_latticeBasis, h_discr,
-      Real.sqrt_sq_eq_abs]
+    rw [h_vol, Measure.real, mixedEmbedding.volume_fundamentalDomain_latticeBasis]
     simp [IsTotallyReal.nrComplexPlaces_eq_zero, Int.norm_eq_abs]
   · have h_lattice (l : InfinitePlace E → ℝ) :
         l ∈ Submodule.span ℤ (Set.range b) ↔ l ∈ skewImLattice φ t := by
@@ -175,5 +174,20 @@ theorem exists_fundamentalDomain_skewImLattice (hφ : ∀ v, InfinitePlace.mk (�
         funext_iff (g := l), exists_exists_eq_and]
     exact (Equiv.subtypeEquivRight h_lattice).existsUnique_congr_right.1
       (exist_unique_vadd_mem_fundamentalDomain b x)
+
+open scoped Classical in
+/-- Let `E` have trivial relative different over its maximal real subfield, let `ι² = -1` and let
+all `t v` be nonzero. Then `skewImLattice φ t` has a measurable strict fundamental domain of volume
+`∏ v, |t v| * √√|d_E|`. -/
+theorem exists_fundamentalDomain_skewImLattice_of_differentIdeal_eq_top
+    (hφ : ∀ v, InfinitePlace.mk (φ v) = v) {ι : 𝓞 E} (hι : ι * ι = -1)
+    (hd : differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤) {t : InfinitePlace E → ℝ} (ht : ∀ v, t v ≠ 0) :
+    ∃ F : Set (InfinitePlace E → ℝ), MeasurableSet F ∧
+      volume.real F = (∏ v, |t v|) * √√|(discr E : ℝ)| ∧
+      ∀ x, ∃! l : skewImLattice φ t, (l : InfinitePlace E → ℝ) + x ∈ F := by
+  have h_discr : |(discr E : ℝ)| = (discr E⁺ : ℝ) ^ 2 := by
+    exact_mod_cast abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd
+  rw [h_discr, Real.sqrt_sq_eq_abs]
+  exact exists_fundamentalDomain_skewImLattice hφ hι ht
 
 end NumberField.IsCMField
