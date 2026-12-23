@@ -77,17 +77,11 @@ theorem smul_mem_integralBox_iff {S : Set (HeightOneSpectrum (𝓞 E))}
   rw [Subgroup.smul_def, ← hg, Units.smul_def, coe_integralGL, Matrix.smul_eq_mulVec]
   exact Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff g
 
-/-- The action of the unitary group on vectors commutes with scalar multiplication by finite
-ideles. -/
-theorem units_smul_smul_comm (u : finiteAdelicUnitaryGroup E ι) (t : (𝔸ᶠ[E])ˣ)
-    (x : ι → 𝔸ᶠ[E]) : t • u • x = u • t • x := by
-  simp only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, Matrix.mulVec_smul]
-
 /-- An integral point of the unitary group preserves every scaled box. -/
 theorem smul_mem_scaledIntegralBox_iff {S : Set (HeightOneSpectrum (𝓞 E))} {t : (𝔸ᶠ[E])ˣ}
     {u : finiteAdelicUnitaryGroup E ι} (hu : u ∈ integralAdelicUnitaryGroup E ι)
     {x : ι → 𝔸ᶠ[E]} : u • x ∈ scaledIntegralBox S t ↔ x ∈ scaledIntegralBox S t := by
-  rw [mem_scaledIntegralBox, mem_scaledIntegralBox, units_smul_smul_comm,
+  rw [mem_scaledIntegralBox, mem_scaledIntegralBox, smul_comm,
     smul_mem_integralBox_iff hu]
 
 /-- An integral point `u` carries the coset `z + t B_S` to the coset `u z + t B_S`. -/

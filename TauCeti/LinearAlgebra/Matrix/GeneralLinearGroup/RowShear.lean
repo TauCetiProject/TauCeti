@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.HyperplaneSubgroup
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
@@ -248,26 +249,10 @@ theorem map_completeColumns {S : Type*} [CommRing S] (f : R →+* S) (u : Matrix
 /-- The determinant of the completed columns of `u` is that of the block `u.submatrix ι id`. -/
 theorem det_completeColumns [Fintype m] [Fintype r] [DecidableEq r] (u : Matrix m r R) :
     (completeColumns ι u).det = (u.submatrix ι id).det := by
-  classical
-  let e : r ⊕ {j // j ∉ Set.range ι} ≃ m :=
-    (Equiv.sumCongr (Equiv.ofInjective ι ι.injective) (Equiv.refl _)).trans
-      (Equiv.sumCompl (· ∈ Set.range ι))
-  have he₁ (a : r) : e (.inl a) = ι a := rfl
-  have he₂ (j : {j // j ∉ Set.range ι}) : e (.inr j) = j := rfl
-  have hblock : (completeColumns ι u).submatrix e e =
-      fromBlocks (u.submatrix ι id) 0 (u.submatrix Subtype.val id) 1 := by
-    ext (a | j) (b | j')
-    · rw [submatrix_apply, he₁, he₁, completeColumns_apply_embedding, fromBlocks_apply₁₁,
-        submatrix_apply, id]
-    · rw [submatrix_apply, he₁, he₂, completeColumns_apply_of_notMem ι _ _ j'.prop,
-        fromBlocks_apply₁₂, Matrix.zero_apply, Matrix.one_apply_ne]
-      exact fun h ↦ j'.prop ⟨a, h⟩
-    · rw [submatrix_apply, he₂, he₁, completeColumns_apply_embedding, fromBlocks_apply₂₁,
-        submatrix_apply, id]
-    · rw [submatrix_apply, he₂, he₂, completeColumns_apply_of_notMem ι _ _ j'.prop,
-        fromBlocks_apply₂₂]
-      simp [Matrix.one_apply, Subtype.ext_iff]
-  rw [← det_submatrix_equiv_self e, hblock, det_fromBlocks_zero₁₂, det_one, mul_one]
+  rw [det_eq_det_submatrix_of_col_eq_one _ ι fun _ hk i ↦ completeColumns_apply_of_notMem ι u i hk]
+  congr 1
+  ext a b
+  exact completeColumns_apply_embedding ι u (ι a) b
 
 /-- Completed columns are block triangular for a labelling whose block `true` is the range of
 `ι`. -/
@@ -284,16 +269,5 @@ theorem blockTriangular_completeColumns (u : Matrix m r R) {b : m → Bool}
   rw [completeColumns_apply_of_notMem ι u i hj', Matrix.one_apply_ne]
   rintro rfl
   exact hj' ((hb i).1 hi)
-
-omit [DecidableEq m] in
-/-- If the rows of `g` at the range of `ι` vanish outside the range of `ι`, then the rows at the
-range of `ι` of `g u` are the block `g.submatrix ι ι` times the rows of `u` there. -/
-theorem submatrix_mul_of_forall_eq_zero [Fintype m] [Fintype r] {p : Type*} {g : Matrix m m R}
-    (hg : ∀ a j, j ∉ Set.range ι → g (ι a) j = 0) (u : Matrix m p R) :
-    (g * u).submatrix ι id = g.submatrix ι ι * u.submatrix ι id := by
-  ext a c
-  simp only [submatrix_apply, id, Matrix.mul_apply]
-  refine (Fintype.sum_of_injective ι ι.injective _ _ (fun j hj ↦ ?_) fun b ↦ rfl).symm
-  rw [hg a j hj, zero_mul]
 
 end Matrix

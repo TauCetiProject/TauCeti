@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.IntegralBox
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum.WeilAction
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
 /-!
 # Finite points of the pair acting on named data
@@ -101,13 +102,9 @@ theorem pairWeilRep_ofFinite_realIntegrated_schrodingerOp {k : finiteAdelicUnita
       (integralBox (K := E) (ι := n' × n) S : Set (n' × n → 𝔸ᶠ[E])).indicator
         (fun _ ↦ (1 : ℂ)) (u • y) =
           (integralBox (K := E) (ι := n' × n) S : Set _).indicator (fun _ ↦ 1) y := by
-    obtain ⟨g, hg⟩ := mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 (inv_mem hu)
-    have hact (h : GL (n' × n) (integralAdeles (𝓞 E) E)) (y : n' × n → 𝔸ᶠ[E]) :
-        integralGL E (n' × n) h • y =
-          (h : Matrix _ _ _).map (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
-      rw [Units.smul_def, coe_integralGL, Matrix.smul_eq_mulVec]
-    rw [← inv_inv u, Subgroup.smul_def, InvMemClass.coe_inv, ← hg, ← map_inv, hact]
-    exact Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec g⁻¹ _ y
+    classical
+    simp only [Set.indicator_apply, SetLike.mem_coe,
+      finiteAdelicUnitaryGroup.smul_mem_integralBox_iff hu]
   rw [pairWeilRep_ofFinite_realIntegrated, pairWeilRep_apply,
     W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ, map_smul, ← hu_def]
   have hname {f₁ f₂ : (n' × n → 𝔸ᶠ[E]) → ℂ}
