@@ -14,10 +14,10 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 The half-open cubic shells `[-2 ^ (k + 1), 2 ^ (k + 1))ᵈ \ [-2 ^ k, 2 ^ k)ᵈ` are not symmetric:
 the integer frequency `2 ^ k` lies in the shell of scale `k`, while `-2 ^ k` lies in the shell
-of scale `k - 1`, and every integer frequency with a coordinate `±2 ^ k`, `k ≥ 0`, lies on a face.
-Dilating the frequency by a factor `t > 1` close to `1` repairs both defects at once. If
-`(t - 1) |a| < 1`, then `t a` lies strictly between `a` and `a + sign a`, so for every
-`k : ℤ`
+of scale `k - 1`, and every integer frequency whose largest coordinate in absolute value is
+`2 ^ k`, `k ≥ 0`, lies on a face of the shells. Dilating the frequency by a factor `t > 1` close
+to `1` repairs both defects at once. If `(t - 1) |a| < 1` and `a ≠ 0`, then `t a` lies strictly
+between `a` and `a + sign a`, while the dilation fixes `a = 0`; so for every `k : ℤ`
 
 * `-2 ^ k ≤ t a < 2 ^ k` exactly when `|a| < 2 ^ k`
   (`TauCeti.neg_two_zpow_le_mul_intCast_iff`, `TauCeti.mul_intCast_lt_two_zpow_iff`), and
@@ -25,12 +25,13 @@ Dilating the frequency by a factor `t > 1` close to `1` repairs both defects at 
 
 Consequently an integer vector `k` with `(t - 1) |kᵢ| < 1` for all `i` has `t k` in the
 shell of scale `n` exactly when `2 ^ n ≤ ‖k‖∞ < 2 ^ (n + 1)`, the symmetric condition of the
-periodic dyadic shells, and in the central cube of scale `n ≤ 0` exactly when `k = 0`; and `t k`
-lies on the frontier of no central cube and no shell
+periodic dyadic shells, and `t k` lies on the frontier of no central cube and no shell
 (`TauCeti.smul_intCast_mem_dyadicFrequencyShell_iff`,
 `TauCeti.smul_intCast_notMem_frontier_dyadicFrequencyShell`, and their versions for lattice
 points of `EuclideanSpace ℝ ι`). For finitely many integer frequencies every `t` close enough to
-`1` qualifies (`TauCeti.eventually_forall_sub_one_mul_abs_intCast_lt_one`).
+`1` qualifies (`Finset.eventually_forall_sub_one_mul_abs_intCast_lt_one`). For every `t > 1`, the
+dilate `t k` lies in the central cube of a scale `n ≤ 0` exactly when `k = 0`
+(`TauCeti.smul_intCast_mem_dyadicFrequencyCube_iff_eq_zero`).
 
 Since dilations preserve Fourier multiplier norms, this lets Euclidean frequency projections
 onto the shells, which are Lebesgue-continuous at every point off their frontier, be restricted
@@ -62,7 +63,7 @@ theorem two_zpow_notMem_Ioc_abs_intCast (hta : (t - 1) * |(a : ℝ)| < 1) (k : �
   · have hlt : |(a : ℝ)| < 1 := hlo.trans (zpow_lt_one_of_neg₀ (by norm_num) hk)
     rw [← Int.cast_abs] at hlt
     have ha : |a| < 1 := by exact_mod_cast hlt
-    obtain rfl : a = 0 := by grind
+    obtain rfl : a = 0 := Int.abs_lt_one_iff.mp ha
     simp only [Int.cast_zero, abs_zero, mul_zero] at hhi
     exact (zpow_pos two_pos k).not_ge hhi
   · lift k to ℕ using hk
@@ -86,12 +87,6 @@ theorem mul_intCast_lt_two_zpow_iff (ht : 1 ≤ t) (hta : (t - 1) * |(a : ℝ)| 
     by_contra hge
     exact hmem ⟨h, not_lt.mp hge⟩
 
-/-- For `1 ≤ t` with `(t - 1) |a| < 1`, the dilate `t a` of an integer `a` is at least a dyadic
-power exactly when `a` is. -/
-theorem two_zpow_le_mul_intCast_iff (ht : 1 ≤ t) (hta : (t - 1) * |(a : ℝ)| < 1) (k : ℤ) :
-    (2 : ℝ) ^ k ≤ t * a ↔ (2 : ℝ) ^ k ≤ a := by
-  simpa only [not_lt] using (mul_intCast_lt_two_zpow_iff ht hta k).not
-
 /-- For `1 < t` with `(t - 1) |a| < 1`, the dilate `t a` of an integer `a` is at least
 `-2 ^ k` exactly when `a` is strictly greater than `-2 ^ k`. -/
 theorem neg_two_zpow_le_mul_intCast_iff (ht : 1 < t) (hta : (t - 1) * |(a : ℝ)| < 1) (k : ℤ) :
@@ -107,22 +102,14 @@ theorem neg_two_zpow_le_mul_intCast_iff (ht : 1 < t) (hta : (t - 1) * |(a : ℝ)
     by_contra hlt
     exact hmem ⟨by linarith, by linarith [not_le.mp hlt]⟩
 
-/-- For `1 < t` with `(t - 1) |a| < 1`, the dilate `t a` of an integer `a` lies strictly below
-`-2 ^ k` exactly when `a ≤ -2 ^ k`. -/
-theorem mul_intCast_lt_neg_two_zpow_iff (ht : 1 < t) (hta : (t - 1) * |(a : ℝ)| < 1) (k : ℤ) :
-    t * a < -(2 : ℝ) ^ k ↔ (a : ℝ) ≤ -(2 : ℝ) ^ k := by
-  simpa only [not_le, not_lt] using (neg_two_zpow_le_mul_intCast_iff ht hta k).not
-
 /-- For `1 < t` with `(t - 1) |a| < 1`, the dilate `t a` of an integer `a` is never `±2 ^ k`:
 it lies on no face of a dyadic central cube or shell. -/
 theorem abs_mul_intCast_ne_two_zpow (ht : 1 < t) (hta : (t - 1) * |(a : ℝ)| < 1) (k : ℤ) :
     |t * a| ≠ (2 : ℝ) ^ k := by
   intro h
   rw [abs_mul, abs_of_pos (zero_lt_one.trans ht)] at h
-  have hpos : 0 < |(a : ℝ)| := by
-    refine (abs_nonneg _).lt_of_ne fun h0 ↦ ?_
-    rw [← h0, mul_zero] at h
-    exact (zpow_pos (two_pos : (0 : ℝ) < 2) k).ne h
+  have hpos : 0 < |(a : ℝ)| :=
+    pos_of_mul_pos_right ((zpow_pos two_pos k).trans_eq h.symm) (zero_lt_one.trans ht).le
   exact two_zpow_notMem_Ioc_abs_intCast hta k ⟨h ▸ lt_mul_of_one_lt_left hpos ht, h.ge⟩
 
 end Line
@@ -140,19 +127,18 @@ theorem smul_intCast_mem_dyadicFrequencyCube_iff (ht : 1 < t)
     neg_two_zpow_le_mul_intCast_iff ht (hk _), mul_intCast_lt_two_zpow_iff ht.le (hk _),
     abs_lt]
 
-/-- For `1 < t` with `(t - 1) |kᵢ| < 1` for all `i`, the dilate `t k` of an integer vector lies
-in the central cube of a scale `n ≤ 0` only for `k = 0`: this cube isolates the zero frequency. -/
-theorem smul_intCast_mem_dyadicFrequencyCube_iff_eq_zero (ht : 1 < t)
-    (hk : ∀ i, (t - 1) * |(k i : ℝ)| < 1) {n : ℤ} (hn : n ≤ 0) :
+/-- For `1 < t`, the dilate `t k` of an integer vector lies in the central cube of a scale
+`n ≤ 0` only for `k = 0`: this cube isolates the zero frequency. -/
+theorem smul_intCast_mem_dyadicFrequencyCube_iff_eq_zero (ht : 1 < t) {n : ℤ} (hn : n ≤ 0) :
     (t • fun i ↦ (k i : ℝ)) ∈ dyadicFrequencyCube n ↔ k = 0 := by
-  rw [smul_intCast_mem_dyadicFrequencyCube_iff ht hk, funext_iff]
+  simp only [mem_dyadicFrequencyCube, Pi.smul_apply, smul_eq_mul, funext_iff, Pi.zero_apply]
   refine forall_congr' fun i ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hlt : |(k i : ℝ)| < 1 := h.trans_le (zpow_le_one_of_nonpos₀ (by norm_num) hn)
-    rw [← Int.cast_abs] at hlt
-    have hki : |k i| < 1 := by exact_mod_cast hlt
-    simp only [Pi.zero_apply]
-    grind
-  · simpa [h] using zpow_pos (two_pos : (0 : ℝ) < 2) n
+  · by_contra hki
+    have h₁ : (1 : ℝ) ≤ |(k i : ℝ)| := by exact_mod_cast Int.one_le_abs hki
+    have h₂ : |t * k i| ≤ (2 : ℝ) ^ n := abs_le.2 ⟨h.1, h.2.le⟩
+    rw [abs_mul, abs_of_pos (zero_lt_one.trans ht)] at h₂
+    nlinarith [zpow_le_one_of_nonpos₀ (by norm_num : (1 : ℝ) ≤ 2) hn]
+  · simp [h, zpow_pos, zpow_nonneg]
 
 /-- For `1 < t` with `(t - 1) |kᵢ| < 1` for all `i`, the dilate `t k` of an integer vector lies
 in the cubic shell of scale `n` exactly when `|kᵢ| < 2 ^ (n + 1)` for all `i` and
@@ -182,8 +168,8 @@ theorem smul_intCast_notMem_frontier_dyadicFrequencyShell [Finite ι] (ht : 1 < 
 
 /-- Every dilation factor close enough to `1` satisfies `(t - 1) |kᵢ| < 1` for all coordinates
 of finitely many integer vectors. -/
-theorem eventually_forall_sub_one_mul_abs_intCast_lt_one [Finite ι] (s : Finset (ι → ℤ)) :
-    ∀ᶠ t in 𝓝 (1 : ℝ), ∀ k ∈ s, ∀ i, (t - 1) * |(k i : ℝ)| < 1 := by
+theorem _root_.Finset.eventually_forall_sub_one_mul_abs_intCast_lt_one [Finite ι]
+    (s : Finset (ι → ℤ)) : ∀ᶠ t in 𝓝 (1 : ℝ), ∀ k ∈ s, ∀ i, (t - 1) * |(k i : ℝ)| < 1 := by
   refine s.eventually_all.2 fun k _ ↦ eventually_all.2 fun i ↦ ?_
   have hc : Continuous fun t : ℝ ↦ (t - 1) * |(k i : ℝ)| := by fun_prop
   exact hc.continuousAt.eventually_lt continuousAt_const (by simp)
@@ -219,7 +205,7 @@ theorem smul_latticePoint_mem_dyadicFrequencyCube_iff (ht : 1 < t)
 theorem smul_latticePoint_notMem_frontier_dyadicFrequencyShell [Finite ι] (ht : 1 < t)
     (hk : ∀ i, (t - 1) * |(k i : ℝ)| < 1) (n : ℤ) :
     t • latticePoint k ∉ frontier (WithLp.ofLp ⁻¹' dyadicFrequencyShell n) := by
-  rw [PiLp.frontier_preimage_ofLp, mem_preimage, WithLp.ofLp_smul, ofLp_latticePoint]
+  rw [Set.frontier_preimage_ofLp, mem_preimage, WithLp.ofLp_smul, ofLp_latticePoint]
   exact smul_intCast_notMem_frontier_dyadicFrequencyShell ht hk n
 
 /-- For `1 < t` with `(t - 1) |kᵢ| < 1` for all `i`, the dilated lattice point `t k` of
@@ -227,8 +213,15 @@ theorem smul_latticePoint_notMem_frontier_dyadicFrequencyShell [Finite ι] (ht :
 theorem smul_latticePoint_notMem_frontier_dyadicFrequencyCube [Finite ι] (ht : 1 < t)
     (hk : ∀ i, (t - 1) * |(k i : ℝ)| < 1) (n : ℤ) :
     t • latticePoint k ∉ frontier (WithLp.ofLp ⁻¹' dyadicFrequencyCube n) := by
-  rw [PiLp.frontier_preimage_ofLp, mem_preimage, WithLp.ofLp_smul, ofLp_latticePoint]
+  rw [Set.frontier_preimage_ofLp, mem_preimage, WithLp.ofLp_smul, ofLp_latticePoint]
   exact smul_intCast_notMem_frontier_dyadicFrequencyCube ht hk n
+
+/-- For `1 < t`, the dilated lattice point `t k` of `EuclideanSpace ℝ ι` lies in the central
+cube of a scale `n ≤ 0` only for `k = 0`. -/
+theorem smul_latticePoint_mem_dyadicFrequencyCube_iff_eq_zero (ht : 1 < t) {n : ℤ}
+    (hn : n ≤ 0) : t • latticePoint k ∈ WithLp.ofLp ⁻¹' dyadicFrequencyCube n ↔ k = 0 := by
+  rw [mem_preimage, WithLp.ofLp_smul, ofLp_latticePoint,
+    smul_intCast_mem_dyadicFrequencyCube_iff_eq_zero ht hn]
 
 end Euclidean
 
