@@ -246,7 +246,7 @@ attribute [instance] HasFiniteProjectiveGradedPieces.finite_reducedSubquotient_s
 theorem subsingleton_reducedSubquotient (h : F.N a ≤ F.N b) :
     Subsingleton (F.ReducedSubquotient a b) :=
   have : Subsingleton ((F.N a).Subquotient (F.N b)) :=
-    Submodule.Quotient.subsingleton_iff.2 (Submodule.comap_subtype_eq_top.2 h)
+    Submodule.Subquotient.subsingleton_iff.2 h
   inferInstance
 
 /-- The reduced subquotient `N a / N a` is zero. -/

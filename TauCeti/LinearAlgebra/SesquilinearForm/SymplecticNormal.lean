@@ -11,6 +11,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -124,7 +125,7 @@ abbrev SymplecticNormal : Type _ :=
 /-- The symplectic normal space vanishes exactly when the orthogonal is contained in `W`. -/
 theorem subsingleton_symplecticNormal_iff_orthogonalBilin_le :
     Subsingleton (SymplecticNormal B W) ↔ W.orthogonalBilin B ≤ W :=
-  Submodule.Quotient.subsingleton_iff.trans Submodule.comap_subtype_eq_top
+  Submodule.Subquotient.subsingleton_iff
 
 /-- The intersection of `W` with its orthogonal pairs to zero with the whole orthogonal: this is
 what lets a reflexive form descend to the symplectic normal space. -/

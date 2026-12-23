@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 import Mathlib.Order.OrderIsoNat
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Graded pieces and strict maps of filtered modules
@@ -27,8 +28,9 @@ Deligne and Saito.
   `Submodule.Subquotient (F p) (F (p - 1))`. The map `Submodule.Subquotient.map u h h'`
   sends this graded piece to `gr^G_q N` when `u` sends `F_p M` into `G_q N` and `F_{p-1} M`
   into `G_{q-1} N`. For a filtered linear map `u`, `TauCeti.GradedPiece.map u hu p` gives
-  the map `gr^F_p M → gr^G_p N` at each index `p`. In a module of finite length only finitely many
-  graded pieces are nonzero (`TauCeti.finite_setOf_nontrivial_gradedPiece`), and if `F a = 0` and
+  the map `gr^F_p M → gr^G_p N` at each index `p`, and a linear equivalence carrying `F` to `G` gives
+  the equivalences `TauCeti.GradedPiece.congr`. In a module of finite length only finitely many graded
+  pieces are nonzero (`TauCeti.finite_setOf_nontrivial_gradedPiece`), and if `F a = 0` and
   `F b = M`, those outside the degrees `a < p ≤ b` vanish
   (`TauCeti.subsingleton_gradedPiece_of_notMem_Ioc`).
 * `LinearMap.IsStrict u F G` says that a linear map `u : M → N` is *strict*:
@@ -101,6 +103,37 @@ theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ 
     (p : ℤ) :
     GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p :=
   Submodule.Subquotient.map_comp f (hf p) (hf (p - 1)) g (hg p) (hg (p - 1))
+
+/-- A linear equivalence carrying a filtration `F` to a filtration `G` induces linear equivalences
+of the graded pieces. -/
+noncomputable def GradedPiece.congr (e : M ≃ₗ[R] N) (he : ∀ p, (F p).map (e : M →ₗ[R] N) = G p) (p : ℤ) :
+    GradedPiece F p ≃ₗ[R] GradedPiece G p :=
+  (LinearMap.mapSubquotientEquivOfInjective (e : M →ₗ[R] N) e.injective (F (p - 1)) (F p)).symm.trans
+    (Submodule.subquotientEquivOfEq _ _ _ _ (he (p - 1)) (he p))
+
+/-- The equivalence of graded pieces induced by `e` sends the class of `x` to the class of
+`e x`. -/
+@[simp]
+theorem GradedPiece.congr_mk (e : M ≃ₗ[R] N) (he : ∀ p, (F p).map (e : M →ₗ[R] N) = G p) (p : ℤ)
+    (x : F p) : GradedPiece.congr e he p (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨e x, he p ▸ Submodule.mem_map_of_mem x.property⟩ := by
+  rw [GradedPiece.congr, LinearEquiv.trans_apply,
+    LinearMap.mapSubquotientEquivOfInjective_symm_apply, Submodule.subquotientEquivOfEq_mk]
+  exact congrArg _ (Subtype.ext (Submodule.coe_equivMapOfInjective_apply _ e.injective _ x))
+
+/-- The equivalence of graded pieces induced by `e` conjugates the map induced by an endomorphism
+`u` into the map induced by the conjugate of `u` by `e`. -/
+theorem GradedPiece.congr_conj_map {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {F : ℤ → Submodule R M} {G : ℤ → Submodule R N} (e : M ≃ₗ[R] N)
+    (he : ∀ p, (F p).map (e : M →ₗ[R] N) = G p) {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
+    (hu' : ∀ p, G p ≤ (G p).comap (e.conj u)) (p : ℤ) :
+    (GradedPiece.congr e he p).conj (GradedPiece.map u hu p) =
+      GradedPiece.map (e.conj u) hu' p := by
+  refine LinearMap.ext fun z ↦ ?_
+  obtain ⟨z, rfl⟩ := (GradedPiece.congr e he p).surjective z
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp [LinearEquiv.conj_apply_apply]
 
 /-- Filtered linear maps with composite zero induce maps of the graded pieces with composite
 zero. -/

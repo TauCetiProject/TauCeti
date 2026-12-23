@@ -46,6 +46,7 @@ differ the column margin is larger.
   `TauCeti.degree_weightArray`: the margins and the total sum. For a filtration that need not start
   at `0` or end at `V`, `TauCeti.mapDomain_snd_weightArray_apply_le` bounds the column margin by the
   weight multiplicities of `φ`.
+* `TauCeti.weightArray_conj`: invariance under linear equivalences.
 * `TauCeti.weightArray_add_eq_sub`: under purity, the rows are symmetric about the diagonal.
 * `TauCeti.support_weightArray_subset_diagonal_iff`: under purity, the array is supported on the
   diagonal exactly when `N` vanishes on every graded piece.
@@ -138,6 +139,16 @@ theorem degree_weightArray {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) :
     Finsupp.ext (mapDomain_snd_weightArray_apply hFil hφ ha hb)
   rw [← Finsupp.degree_mapDomain Prod.snd, h, ← Finsupp.card_toMultiset_eq_degree,
     Multiset.toFinsupp_toMultiset, card_weightMultiset]
+
+/-- The weight array is invariant under conjugation by a linear equivalence, carrying the filtration
+along. -/
+theorem weightArray_conj {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+    (e : V ≃ₗ[K] W) (hFil' : Monotone fun i ↦ (Fil i).map (e : V →ₗ[K] W))
+    (hφ' : ∀ i, (Fil i).map (e : V →ₗ[K] W) ≤ ((Fil i).map (e : V →ₗ[K] W)).comap (e.conj φ)) :
+    weightArray q hFil' hφ' = weightArray q hFil hφ := by
+  ext ⟨i, k⟩
+  rw [weightArray_apply, weightArray_apply, ← GradedPiece.congr_conj_map e (fun _ ↦ rfl) hφ,
+    weightMultiset_conj]
 
 end Margins
 

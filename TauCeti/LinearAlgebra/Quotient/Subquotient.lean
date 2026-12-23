@@ -31,6 +31,7 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.Subquotient.instAddCommGroup`: the quotient group structure, stated for the
   subquotient itself.
 * `Submodule.Subquotient.map` is induced by a linear map preserving both submodules.
+* `Submodule.Subquotient.equivOfEqBotOfEqTop`: the subquotient `⊤ / ⊥` of `M` is `M`.
 
 ## Main results
 
@@ -82,6 +83,21 @@ theorem mk_eq_mk_iff (x y : p) :
 /-- The subquotient `p / q` is zero exactly when `p` is contained in `q`. -/
 protected theorem subsingleton_iff : Subsingleton (p.Subquotient q) ↔ p ≤ q :=
   Quotient.subsingleton_iff.trans comap_subtype_eq_top
+
+/-- If `q = 0` and `p` is everything, the subquotient `p / q` is the whole module. -/
+noncomputable def equivOfEqBotOfEqTop (hq : q = ⊥) (hp : p = ⊤) : p.Subquotient q ≃ₗ[R] M :=
+  (subquotientEquivOfEqTop q hp).trans (quotEquivOfEqBot q hq)
+
+@[simp]
+theorem equivOfEqBotOfEqTop_mk (hq : q = ⊥) (hp : p = ⊤) (x : p) :
+    equivOfEqBotOfEqTop hq hp (Quotient.mk x) = x := by
+  rw [equivOfEqBotOfEqTop, LinearEquiv.trans_apply, subquotientEquivOfEqTop_mk,
+    quotEquivOfEqBot_apply_mk]
+
+@[simp]
+theorem equivOfEqBotOfEqTop_symm_apply (hq : q = ⊥) (hp : p = ⊤) (x : M) :
+    (equivOfEqBotOfEqTop hq hp).symm x = Quotient.mk ⟨x, hp ▸ mem_top⟩ :=
+  (LinearEquiv.symm_apply_eq _).2 (equivOfEqBotOfEqTop_mk hq hp ⟨x, _⟩).symm
 
 variable {N : Type*} [AddCommGroup N] [Module R N] {p' q' : Submodule R N}
   (f : M →ₗ[R] N) (hp : p ≤ p'.comap f) (hq : q ≤ q'.comap f)

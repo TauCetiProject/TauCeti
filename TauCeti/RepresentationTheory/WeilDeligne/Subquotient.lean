@@ -36,7 +36,9 @@ its monodromy, and its graded pieces are the local parameters of the pure consti
   `TauCeti.WeilDeligneParameter.Hom.mkQ`; a morphism vanishing on the subspace factors uniquely
   through it (`TauCeti.WeilDeligneParameter.Hom.liftQ`).
 * `TauCeti.WeilDeligneParameter.gradedPiece`: the graded pieces of a stable filtration, with the
-  projection `TauCeti.WeilDeligneParameter.Hom.toGradedPiece` from the step of the filtration.
+  projection `TauCeti.WeilDeligneParameter.Hom.toGradedPiece` from the step of the filtration, and
+  the maps `TauCeti.WeilDeligneParameter.Hom.gradedPieceMap` and
+  `TauCeti.WeilDeligneParameter.Iso.gradedPieceCongr` induced by filtered morphisms and isomorphisms.
 * `TauCeti.WeilDeligneParameter.isoGradedPiece`: a filtration that jumps from `0` to `V` at the step
   `i` has graded piece `D` in degree `i`.
 
@@ -195,6 +197,14 @@ def gradedPiece : WeilDeligneParameter E W (GradedPiece Fil i) deg q :=
   (D.subrepresentation (Fil i) (fun w ↦ hr w i) (hN i)).quotient
     ((Fil (i - 1)).comap (Fil i).subtype) (fun w _ hx ↦ hr w (i - 1) hx) (fun _ hx ↦ hN (i - 1) hx)
 
+/-- The graded piece is the quotient of the subobject `Fil i` by the image of `Fil (i - 1)`, so
+that `Hom.liftQ` gives the morphisms out of it. -/
+theorem gradedPiece_def : D.gradedPiece Fil hr hN i =
+    (D.subrepresentation (Fil i) (fun w ↦ hr w i) (hN i)).quotient
+      ((Fil (i - 1)).comap (Fil i).subtype) (fun w _ hx ↦ by simpa using hr w (i - 1) hx)
+      (fun _ hx ↦ by simpa using hN (i - 1) hx) :=
+  (rfl)
+
 /-- The Weil group acts on a graded piece by the induced maps. -/
 @[simp]
 theorem gradedPiece_r_apply (w : W) :
@@ -220,6 +230,71 @@ theorem Hom.toGradedPiece_apply (x : Fil i) :
     Hom.toGradedPiece D Fil hr hN i x = Submodule.Quotient.mk x :=
   (rfl)
 
+section Map
+
+variable {D Fil hr hN} {V'' : Type*} [AddCommGroup V''] [Module E V'']
+  {D' : WeilDeligneParameter E W V' deg q} {Fil' : ℤ → Submodule E V'}
+  {hr' : ∀ w i, Fil' i ≤ (Fil' i).comap (D'.r w)} {hN' : ∀ i, Fil' i ≤ (Fil' i).comap D'.N}
+  {D'' : WeilDeligneParameter E W V'' deg q} {Fil'' : ℤ → Submodule E V''}
+  {hr'' : ∀ w i, Fil'' i ≤ (Fil'' i).comap (D''.r w)}
+  {hN'' : ∀ i, Fil'' i ≤ (Fil'' i).comap D''.N}
+
+/-- The morphism of graded pieces induced by a filtered morphism of parameters. -/
+def Hom.gradedPieceMap (f : Hom D D') (hf : ∀ i, Fil i ≤ (Fil' i).comap f.toLinearMap) (i : ℤ) :
+    Hom (D.gradedPiece Fil hr hN i) (D'.gradedPiece Fil' hr' hN' i) where
+  toLinearMap := GradedPiece.map f.toLinearMap hf i
+  isIntertwining' w := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simp [f.map_r_apply]
+  comp_N := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp [f.map_N_apply]
+
+@[simp]
+theorem Hom.gradedPieceMap_mk (f : Hom D D') (hf : ∀ i, Fil i ≤ (Fil' i).comap f.toLinearMap)
+    (x : Fil i) : f.gradedPieceMap (hr := hr) (hN := hN) (hr' := hr') (hN' := hN') hf i
+      (Submodule.Quotient.mk x) = Submodule.Quotient.mk ⟨f x, hf i x.property⟩ :=
+  GradedPiece.map_mk f.toLinearMap hf i x
+
+@[simp]
+theorem Hom.gradedPieceMap_id
+    (h : ∀ i, Fil i ≤ (Fil i).comap (Hom.id D).toLinearMap := fun _ ↦ by simp) :
+    (Hom.id D).gradedPieceMap h i = Hom.id (D.gradedPiece Fil hr hN i) :=
+  Hom.ext (Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp)
+
+/-- The morphism of graded pieces induced by a composite is the composite of the induced
+morphisms. -/
+theorem Hom.gradedPieceMap_comp (g : Hom D' D'') (f : Hom D D')
+    (hg : ∀ i, Fil' i ≤ (Fil'' i).comap g.toLinearMap)
+    (hf : ∀ i, Fil i ≤ (Fil' i).comap f.toLinearMap)
+    (hgf : ∀ i, Fil i ≤ (Fil'' i).comap (g.comp f).toLinearMap :=
+      fun i ↦ by
+        rw [Hom.comp_toLinearMap]
+        exact (hf i).trans (Submodule.comap_mono (hg i))) :
+    (g.comp f).gradedPieceMap (hr := hr) (hN := hN) (hr' := hr'') (hN' := hN'') hgf i =
+      (g.gradedPieceMap (hr := hr') (hN := hN') hg i).comp (f.gradedPieceMap hf i) :=
+  Hom.ext (Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp)
+
+/-- An isomorphism of parameters carrying one filtration to the other induces isomorphisms of the
+graded pieces. -/
+def Iso.gradedPieceCongr (f : Iso D D')
+    (hf : ∀ i, (Fil i).map (f.toLinearEquiv : V →ₗ[E] V') = Fil' i) (i : ℤ) :
+    Iso (D.gradedPiece Fil hr hN i) (D'.gradedPiece Fil' hr' hN' i) :=
+  .ofBijective (f.toHom.gradedPieceMap (fun i ↦ by
+    rw [Iso.toHom_toLinearMap]
+    exact Submodule.map_le_iff_le_comap.1 (hf i).le) i) <| by
+    convert (GradedPiece.congr f.toLinearEquiv hf i).bijective using 1
+    ext z
+    induction z using Submodule.Quotient.induction_on with | _ x
+    simp
+
+@[simp]
+theorem Iso.gradedPieceCongr_mk (f : Iso D D')
+    (hf : ∀ i, (Fil i).map (f.toLinearEquiv : V →ₗ[E] V') = Fil' i) (x : Fil i) :
+    f.gradedPieceCongr (hr := hr) (hN := hN) (hr' := hr') (hN' := hN') hf i
+      (Submodule.Quotient.mk x) =
+        Submodule.Quotient.mk ⟨f x, hf i ▸ Submodule.mem_map_of_mem x.property⟩ := by
+  simp [Iso.gradedPieceCongr]
+
+end Map
+
 variable {Fil i}
 
 /-- If a stable filtration jumps from `0` to `V` at the step `i`, the graded piece of degree `i` of
@@ -228,13 +303,10 @@ def isoGradedPiece (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) :
     Iso D (D.gradedPiece Fil hr hN i) :=
   .ofBijective ((Hom.toGradedPiece D Fil hr hN i).comp
       ((Hom.id D).codRestrict (Fil i) _ _ fun _ ↦ h₁ ▸ Submodule.mem_top)) <| by
-    have hbot : (Fil (i - 1)).comap (Fil i).subtype = ⊥ := by
-      rw [h₀, Submodule.comap_bot, Submodule.ker_subtype]
-    convert ((Submodule.quotEquivOfEqBot _ hbot).trans (LinearEquiv.ofTop _ h₁)).symm.bijective
-      using 1
+    convert (Submodule.Subquotient.equivOfEqBotOfEqTop h₀ h₁).symm.bijective using 1
     ext v
-    simp only [Hom.comp_apply, Hom.toGradedPiece_apply, LinearEquiv.trans_symm,
-      LinearEquiv.trans_apply, Submodule.quotEquivOfEqBot_symm_apply]
+    rw [Hom.comp_apply, Hom.toGradedPiece_apply,
+      Submodule.Subquotient.equivOfEqBotOfEqTop_symm_apply]
     exact congrArg _ (Subtype.ext (by simp))
 
 /-- The isomorphism `isoGradedPiece` sends a vector to its class. -/
