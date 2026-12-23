@@ -14,8 +14,8 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 Let `f i` (`i : ι`) be pairwise commuting endomorphisms of a finite-dimensional vector space `W`
 over a field `K`, and let `η : ι → K`. If `W` has no nonzero joint eigenvector with eigenvalues
 `η i`, then some element `c` of the free algebra `K⟨ι⟩` takes the value `1` at `η` and acts as
-`0` on `W` through the `f i` (`TauCeti.exists_lift_eq_one_and_lift_eq_zero`). In other words, the
-ideal of relations among the `f i` is not contained in the maximal ideal of `η`.
+`0` on `W` through the `f i` (`TauCeti.exists_freeAlgebra_lift_eq_one_and_lift_eq_zero`). In other
+words, the ideal of relations among the `f i` is not contained in the maximal ideal of `η`.
 
 The proof lets the pairs `(η i, f i)` act by left multiplication on the image `S` of the free
 algebra in `K × Module.End K W`. The first projection is a nonzero `η`-eigenform on `S`, so
@@ -25,9 +25,8 @@ algebra in `K × Module.End K W`. The first projection is a nonzero `η`-eigenfo
 
 ## Main results
 
-* `FreeAlgebra.commute_lift_apply`: the values of `FreeAlgebra.lift` at a pairwise commuting
-  family commute.
-* `TauCeti.exists_lift_eq_one_and_lift_eq_zero`: the separating element of the free algebra.
+* `TauCeti.exists_freeAlgebra_lift_eq_one_and_lift_eq_zero`: the separating element of the free
+  algebra.
 
 ## Attribution
 
@@ -40,22 +39,6 @@ algebra.
 
 public section
 
-namespace FreeAlgebra
-
-/-- The values of `FreeAlgebra.lift R f` commute when the `f i` commute pairwise. -/
-theorem commute_lift_apply {R ι A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    {f : ι → A} (hf : ∀ i j, Commute (f i) (f j)) (a b : FreeAlgebra R ι) :
-    Commute (lift R f a) (lift R f b) := by
-  have hmem (c : FreeAlgebra R ι) : lift R f c ∈ Algebra.adjoin R (Set.range f) := by
-    rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift]
-    exact ⟨c, rfl⟩
-  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hmem b) ?_
-  rintro _ ⟨j, rfl⟩
-  exact (Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hmem a)
-    (by rintro _ ⟨i, rfl⟩; exact hf j i)).symm
-
-end FreeAlgebra
-
 namespace TauCeti
 
 variable {K W ι : Type*} [Field K] [AddCommGroup W] [Module K W]
@@ -63,7 +46,7 @@ variable {K W ι : Type*} [Field K] [AddCommGroup W] [Module K W]
 /-- Let `f i` be pairwise commuting endomorphisms of a finite-dimensional vector space `W` with no
 nonzero joint eigenvector of eigenvalues `η i`. Then some `c` in the free algebra on `ι` takes the
 value `1` at `η` and acts as `0` through the `f i`. -/
-theorem exists_lift_eq_one_and_lift_eq_zero [Module.Finite K W] {f : ι → Module.End K W}
+theorem exists_freeAlgebra_lift_eq_one_and_lift_eq_zero [Module.Finite K W] {f : ι → Module.End K W}
     (hf : ∀ i j, Commute (f i) (f j)) {η : ι → K}
     (hη : ∀ x : W, (∀ i, f i x = η i • x) → x = 0) :
     ∃ c : FreeAlgebra K ι, FreeAlgebra.lift K η c = 1 ∧ FreeAlgebra.lift K f c = 0 := by

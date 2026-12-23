@@ -50,7 +50,7 @@ is spanned by the elements `1 ⊗ T i s x - θ s • (1 ⊗ x)` themselves, so e
 `G i` with `G i ∘ T i s = θ s • G i` factors through an eigenquotient, equivariant or not, also as
 a semilinear map along a ring map out of `L`
 (`TauCeti.IsEigenQuotient.existsUnique_comp_of_commute`,
-`TauCeti.IsEigenQuotient.exists_semilinear_comp_eq_of_commute`).
+`TauCeti.IsEigenQuotient.existsUnique_semilinear_comp_of_commute`).
 
 ## Main definitions
 
@@ -61,8 +61,8 @@ a semilinear map along a ring map out of `L`
 
 ## Main results
 
-* `TauCeti.IsEigenQuotient.linearMap_ext`: maps out of an eigenquotient agreeing after every `F i`
-  are equal.
+* `TauCeti.IsEigenQuotient.linearMap_ext`: (semi)linear maps out of an eigenquotient agreeing
+  after every `F i` are equal.
 * `TauCeti.IsEigenQuotient.isIntertwiningMap`: the factor map of an eigenfamily is equivariant.
 * `TauCeti.IsEigenQuotient.span_range_smul_eq_top`: the images of the maps `x ↦ l • F i x` span
   over `K`.
@@ -76,8 +76,8 @@ a semilinear map along a ring map out of `L`
 * `TauCeti.IsEigenQuotient.ker_liftBaseChange`: the kernel of the induced map from the scalar
   extension is the span of the eigenrelations.
 * `TauCeti.IsEigenQuotient.existsUnique_comp_of_commute`,
-  `TauCeti.IsEigenQuotient.exists_semilinear_comp_eq_of_commute`: when the operators commute with
-  `Γ`, factorization of families that need not be equivariant.
+  `TauCeti.IsEigenQuotient.existsUnique_semilinear_comp_of_commute`: when the operators commute
+  with `Γ`, unique factorization of families that need not be equivariant.
 
 ## References
 
@@ -149,9 +149,9 @@ theorem IsEigenQuotient.span_range_sigma_eq_top (h : IsEigenQuotient ρ T θ r F
   rw [Set.range_sigma_eq_iUnion_range]
   exact h.span_eq_top
 
-/-- Two `L`-linear maps out of an eigenquotient are equal if they agree after every `F i`. -/
-theorem IsEigenQuotient.linearMap_ext {W : Type*} [AddCommMonoid W] [Module L W]
-    (h : IsEigenQuotient ρ T θ r F) {φ ψ : Q →ₗ[L] W}
+/-- Two `σ`-semilinear maps out of an eigenquotient are equal if they agree after every `F i`. -/
+theorem IsEigenQuotient.linearMap_ext {L' W : Type*} [Semiring L'] {σ : L →+* L'} [AddCommMonoid W]
+    [Module L' W] (h : IsEigenQuotient ρ T θ r F) {φ ψ : Q →ₛₗ[σ] W}
     (hφψ : ∀ i x, φ (F i x) = ψ (F i x)) : φ = ψ :=
   LinearMap.ext_on_range h.span_range_sigma_eq_top fun p => hφψ p.1 p.2
 
@@ -422,26 +422,30 @@ theorem IsEigenQuotient.existsUnique_comp_of_commute {K L Γ S ι : Type*} {V : 
 
 /-- **Semilinear factorization when the operators commute with `Γ`.** If the operators `T i s`
 commute with `Γ`, then for a ring map `σ : L → L'` every family of `σ`-semilinear maps
-`G i : V i → M` into an `L'`-module with `G i ∘ T i s = σ (θ s) • G i` factors through an
+`G i : V i → M` into an `L'`-module with `G i ∘ T i s = σ (θ s) • G i` factors uniquely through an
 eigenquotient as a `σ`-semilinear map. -/
-theorem IsEigenQuotient.exists_semilinear_comp_eq_of_commute {K L Γ S ι : Type*} {V : ι → Type*}
-    [CommSemiring K] [CommRing L] [Algebra K L] [Monoid Γ] [∀ i, AddCommMonoid (V i)]
-    [∀ i, Module K (V i)] {ρ : ∀ i, Representation K Γ (V i)} {T : ∀ i, S → Module.End K (V i)}
+theorem IsEigenQuotient.existsUnique_semilinear_comp_of_commute {K L Γ S ι : Type*}
+    {V : ι → Type*} [CommSemiring K] [CommRing L] [Algebra K L] [Monoid Γ]
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module K (V i)] {ρ : ∀ i, Representation K Γ (V i)}
+    {T : ∀ i, S → Module.End K (V i)}
     {θ : S → L} {Q : Type*} [AddCommMonoid Q] [Module L Q] [Module K Q] [IsScalarTower K L Q]
     {r : Representation L Γ Q} {F : ∀ i, V i →ₗ[K] Q} (h : IsEigenQuotient ρ T θ r F)
     (hT : ∀ i s (g : Γ) (x : V i), T i s (ρ i g x) = ρ i g (T i s x)) {L' M : Type*}
     [Semiring L'] {σ : L →+* L'} [AddCommMonoid M] [Module L' M]
     (G : ∀ i, V i →ₛₗ[σ.comp (algebraMap K L)] M) (hG : ∀ i s x, G i (T i s x) = σ (θ s) • G i x) :
-    ∃ φ : Q →ₛₗ[σ] M, ∀ i x, φ (F i x) = G i x := by
+    ∃! φ : Q →ₛₗ[σ] M, ∀ i x, φ (F i x) = G i x := by
   -- Let `L` and `K` act on `M` through `σ`; the `G i` become `K`-linear.
   let : Module L M := Module.compHom M σ
   let : Module K M := Module.compHom M (σ.comp (algebraMap K L))
   have : IsScalarTower K L M := ⟨fun c l z ↦ by
+    -- The actions of `Module.compHom` have no rewriting lemma (`MulAction.compHom_smul_def` is
+    -- about `MulAction.compHom`); by definition they act through `σ`.
     change σ (c • l) • z = σ (algebraMap K L c) • σ l • z
     rw [Algebra.smul_def, map_mul, mul_smul]⟩
   obtain ⟨φ, hφ, -⟩ := h.existsUnique_comp_of_commute hT
     (fun i ↦ { toFun := G i, map_add' := (G i).map_add, map_smul' := (G i).map_smulₛₗ }) hG
-  exact ⟨{ toFun := φ, map_add' := φ.map_add, map_smul' := φ.map_smul },
-    fun i x ↦ LinearMap.congr_fun (hφ i) x⟩
+  refine ⟨{ toFun := φ, map_add' := φ.map_add, map_smul' := φ.map_smul },
+    fun i x ↦ LinearMap.congr_fun (hφ i) x, fun ψ hψ ↦ h.linearMap_ext fun i x ↦ ?_⟩
+  exact (hψ i x).trans (LinearMap.congr_fun (hφ i) x).symm
 
 end TauCeti

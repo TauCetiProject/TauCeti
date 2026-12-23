@@ -70,9 +70,9 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   separate vectors when the original module is projective.
 * `TauCeti.Module.Dual.forall_baseChange_apply_mem_iff`: when the original module is projective,
   `z ∈ I • (A ⊗[R] M)` exactly when every base-changed functional takes a value in `I` at `z`.
-* `TensorProduct.eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero`: over a field `A`, the
-  `A`-linear extensions of a spanning family of semilinear maps `M → A` separate the points of
-  `A ⊗[R] M`.
+* `TensorProduct.eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero`: when `A ⊗[R] M` is
+  projective over `A`, for instance over a field `A`, the `A`-linear extensions of a spanning
+  family of semilinear maps `M → A` separate the points of `A ⊗[R] M`.
 * `TauCeti.Module.Dual.ext_baseChangeEvaluation_one_tmul`: when `A` is projective over `R`,
   elements of `A ⊗[R] Module.Dual R M` are determined by their `baseChangeEvaluation` values
   on `1 ⊗ₜ m`.
@@ -580,10 +580,12 @@ end IsBaseChange
 
 namespace TensorProduct
 
-/-- Over a field `A`, the `A`-linear extensions of a family `b` of semilinear maps
-`T →ₛₗ[algebraMap R A] A` that spans all of them separate the points of `A ⊗[R] T`. -/
+/-- If `A ⊗[R] T` is projective over `A` (for instance, if `A` is a field), the `A`-linear
+extensions of a family `b` of semilinear maps `T →ₛₗ[algebraMap R A] A` that spans all of them
+separate the points of `A ⊗[R] T`. -/
 theorem eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero {R A T ι : Type*}
-    [CommSemiring R] [Field A] [Algebra R A] [AddCommMonoid T] [Module R T]
+    [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid T] [Module R T]
+    [Module.Projective A (A ⊗[R] T)]
     {b : ι → (T →ₛₗ[algebraMap R A] A)} (hb : ⊤ ≤ Submodule.span A (Set.range b))
     {y : A ⊗[R] T} (h : ∀ i, (b i).liftBaseChangeSemilinear (σ := RingHom.id A) y = 0) :
     y = 0 := by

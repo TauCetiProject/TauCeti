@@ -34,6 +34,8 @@ it vanishes by Tate's theorem (`PadicComplex.eq_zero_of_eventually_twist_mul_smu
 ## Main results
 
 * `PadicComplex.mem_hodgeTateVectors`: the defining condition.
+* `PadicComplex.baseChange_apply_mem_hodgeTateVectors`: maps commuting with the actions near `1`
+  preserve Hodge–Tate weights.
 * `PadicComplex.liftBaseChangeSemilinear_apply_eq_zero_of_mem_hodgeTateVectors`: a Hodge–Tate map
   of weight `w` kills the vectors of weight `u ≠ w`.
 
@@ -76,9 +78,8 @@ noncomputable def hodgeTateVectors (u : ℤ) : Submodule (PadicAlgCl p) (ℂ_[p]
     have hσ := LinearMap.coe_baseChangeₛₗ (τ := MulSemiringAction.toRingHom _ ℂ_[p] (j g))
       (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).toLinearMap (fun _ ↦ rfl) (ρ g)
       (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).commutes
-    rw [← algebraMap_smul ℂ_[p] a y, ← hσ, map_smulₛₗ, hσ, hg]
-    change (j g • (a : ℂ_[p])) • _ = _
-    rw [← coe_eq, ha, smul_comm]
+    rw [← algebraMap_smul ℂ_[p] a y, ← hσ, map_smulₛₗ, hσ, hg, MulSemiringAction.toRingHom_apply,
+      ← coe_eq, ha, smul_comm]
 
 variable {j ρ}
 
@@ -89,6 +90,30 @@ theorem mem_hodgeTateVectors {u : ℤ} {y : ℂ_[p] ⊗[ℚ_[p]] T} :
       TensorProduct.map (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).toLinearMap (ρ g) y =
         twist (-u) (j g).toRingEquiv • y :=
   Iff.rfl
+
+/-- A `ℚ_p`-linear map `i : T → T'` commuting with the actions of the `g` near `1` sends vectors of
+Hodge–Tate weight `u` to vectors of weight `u`, through its `ℂ_p`-linear extension. -/
+theorem baseChange_apply_mem_hodgeTateVectors {T' : Type*} [AddCommMonoid T'] [Module ℚ_[p] T']
+    {ρ' : Representation ℚ_[p] Γ T'} (i : T →ₗ[ℚ_[p]] T')
+    (hi : ∀ x, ∀ᶠ g in comap j (𝓝 1), i (ρ g x) = ρ' g (i x)) {u : ℤ}
+    {y : ℂ_[p] ⊗[ℚ_[p]] T} (hy : y ∈ hodgeTateVectors j ρ u) :
+    i.baseChange ℂ_[p] y ∈ hodgeTateVectors j ρ' u := by
+  -- `i.baseChange ℂ_[p]` intertwines `j g ⊗ ρ g` with `j g ⊗ ρ' g` for `g` near `1`.
+  have hcomm (z : ℂ_[p] ⊗[ℚ_[p]] T) : ∀ᶠ g in comap j (𝓝 1),
+      TensorProduct.map (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).toLinearMap (ρ' g)
+          (i.baseChange ℂ_[p] z) =
+        i.baseChange ℂ_[p] (TensorProduct.map
+          (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).toLinearMap (ρ g) z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul e x =>
+      filter_upwards [hi x] with g hg
+      simp [hg]
+    | add z z' hz hz' =>
+      filter_upwards [hz, hz'] with g hg hg'
+      rw [map_add, map_add, hg, hg', map_add, map_add]
+  rw [mem_hodgeTateVectors] at hy ⊢
+  filter_upwards [hy, hcomm y] with g hg hg'
+  rw [hg', hg, map_smul]
 
 /-- If the image of `j` is a neighbourhood of `1`, a Hodge–Tate map `f` of weight `w`, extended
 `ℂ_p`-linearly to `ℂ_p ⊗[ℚ_p] T`, kills every vector `y` of Hodge–Tate weight `u ≠ w`. -/
