@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
 public import TauCeti.RepresentationTheory.Quiver.Representation.StabilityFunction
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
 
@@ -165,8 +164,17 @@ theorem phase_stableCharge :
       (stableCharge k).phase (simpleFinDimRep k _ src) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`, with `arg w = π / 2 - arctan (re w / im w)`
   refine ⟨?_, ?_, ?_⟩ <;> rw [StabilityFunction.phase_apply,
-    Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)] <;>
-    simp [Real.arctan_neg] <;> field_simp <;> norm_num
+    Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp), div_eq_iff Real.pi_ne_zero,
+    sub_eq_iff_eq_add, eq_comm, ← eq_sub_iff_add_eq']
+  · trans Real.pi / 4
+    · simp
+    · ring
+  · trans 0
+    · simp
+    · ring
+  · trans -(Real.pi / 4)
+    · simp [Real.arctan_neg]
+    · ring
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `φ(S₁) = 1/4`, `φ(P₁) = 1/2`, `φ(S₂) = 3/4`.** -/
 theorem phase_exchangedCharge :
@@ -175,8 +183,17 @@ theorem phase_exchangedCharge :
       (exchangedCharge k).phase (simpleFinDimRep k _ tgt) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`, with `arg w = π / 2 - arctan (re w / im w)`
   refine ⟨?_, ?_, ?_⟩ <;> rw [StabilityFunction.phase_apply,
-    Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)] <;>
-    simp [Real.arctan_neg] <;> field_simp <;> norm_num
+    Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp), div_eq_iff Real.pi_ne_zero,
+    sub_eq_iff_eq_add, eq_comm, ← eq_sub_iff_add_eq']
+  · trans Real.pi / 4
+    · simp
+    · ring
+  · trans 0
+    · simp
+    · ring
+  · trans -(Real.pi / 4)
+    · simp [Real.arctan_neg]
+    · ring
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
 theorem isSemistable_stableCharge_projSrc :
