@@ -73,7 +73,7 @@ theorem exists_simplicialCluster_measureReal_cell_eq (hq : 2 ≤ q) (hqn : q ≤
 /-- **Permutation invariance of the model profile**, including its zero extension off the
 open simplex. -/
 @[simp]
-theorem modelProfile_comp_perm (σ : Equiv.Perm (Fin q)) :
+theorem _root_.Equiv.Perm.modelProfile_comp_perm (σ : Equiv.Perm (Fin q)) :
     modelProfile q (WithLp.toLp 2 (v ∘ σ)) = modelProfile q (WithLp.toLp 2 v) := by
   rcases le_or_gt q 1 with hq | hq
   · simp only [modelProfile_eq_zero_of_le_one hq]
@@ -110,11 +110,14 @@ theorem isoperimetricProfile_le_modelProfile (hqn : q ≤ finrank ℝ E + 1)
   rcases (Nat.succ_le_of_lt hq).eq_or_lt with hq | hq
   · subst q
     rw [Fin.sum_univ_one] at hsum
-    refine (isoperimetricProfile_le (Cluster.univ contDiff_gaussianWeight) ?_).trans ?_
-    · intro i
-      simp [Subsingleton.elim i 0, hsum, weightedMeasure_def, withDensity_exp_neg_gaussianWeight]
-    · rw [Cluster.perimeter_eq_zero_of_one contDiff_gaussianWeight]
-      exact bot_le
+    have : IsProbabilityMeasure (weightedMeasure (gaussianWeight E)) := by
+      rw [weightedMeasure_def, withDensity_exp_neg_gaussianWeight]
+      infer_instance
+    have hv₁ : v = Pi.single 0 ((weightedMeasure (gaussianWeight E)).real Set.univ) := by
+      ext i
+      simp [Subsingleton.elim i 0, hsum]
+    rw [hv₁, isoperimetricProfile_pi_single contDiff_gaussianWeight]
+    exact bot_le
   obtain ⟨p, d, hd, hp, hcell⟩ := exists_simplicialCluster_measureReal_cell_eq hq hqn hv hsum
   rw [modelProfile_eq_toReal_perimeter_simplicialCluster hq hd hp hcell,
     ENNReal.ofReal_toReal (Cluster.perimeter_lt_top _).ne]
