@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Pullback.Over
@@ -23,9 +22,9 @@ A finite type morphism of quasi-compact quasi-separated schemes that becomes a c
 immersion over an affine-transition inverse limit is a closed immersion at a finite stage.
 The proof combines `IsLimit.exists_isFinite_baseChange` and
 `IsLimit.exists_mono_pullbackMap`. This is the closed-immersion clause of the Stacks Project,
-Tag 01ZP. For a single morphism `q : Y ⟶ Dᵢ`, it says that if `Y ×_{Dᵢ} S ⟶ S` is a closed
-immersion, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i`
-(`IsLimit.exists_isClosedImmersion_pullback_snd`).
+Tag 01ZP. For a single quasi-compact quasi-separated morphism `q : Y ⟶ Dᵢ` to a quasi-compact
+member, it says that if `Y ×_{Dᵢ} S ⟶ S` is a closed immersion, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for
+some `j ⟶ i` (`IsLimit.exists_isClosedImmersion_pullback_snd`).
 
 Inclusions and equalities of closed subschemes spread out in the same way. Let `X` be locally of
 finite type over a member `Dᵢ`, and `K`, `L` ideal sheaves on `X`. Inclusion `V(L) ⊆ V(K)` of the
@@ -103,26 +102,19 @@ theorem exists_isClosedImmersion_baseChange
   · rw [he, D.map_comp]
     exact MorphismProperty.overPullbackMap_comp P (D.map kb) (D.map b) f₀ hj
 
-/-- A locally finite type morphism `q : Y ⟶ Dᵢ` of quasi-compact quasi-separated schemes whose base
-change `Y ×_{Dᵢ} S ⟶ S` to a cofiltered limit with affine transition maps is a closed immersion
-has base change `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` a closed immersion for some `j ⟶ i`. -/
+/-- A quasi-compact, quasi-separated, locally finite type morphism `q : Y ⟶ Dᵢ` to a
+quasi-compact member, whose base change `Y ×_{Dᵢ} S ⟶ S` to a cofiltered limit with affine
+transition maps is a closed immersion, has base change `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` a closed immersion for
+some `j ⟶ i`. -/
 theorem exists_isClosedImmersion_pullback_snd
     {I : Type u} [SmallCategory I] [IsCofiltered I]
     {D : I ⥤ Scheme.{u}} [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
-    {c : Cone D} (hc : IsLimit c) {i : I} [CompactSpace (D.obj i)]
-    [QuasiSeparatedSpace (D.obj i)] {Y : Scheme.{u}} (q : Y ⟶ D.obj i) [CompactSpace Y]
-    [QuasiSeparatedSpace Y] [LocallyOfFiniteType q]
+    {c : Cone D} (hc : IsLimit c) {i : I} [CompactSpace (D.obj i)] {Y : Scheme.{u}}
+    (q : Y ⟶ D.obj i) [QuasiCompact q] [QuasiSeparated q] [LocallyOfFiniteType q]
     (hq : IsClosedImmersion (pullback.snd q (c.π.app i))) :
-    ∃ (j : I) (a : j ⟶ i), IsClosedImmersion (pullback.snd q (D.map a)) := by
-  let q₀ : Over.mk q ⟶ Over.mk (𝟙 (D.obj i)) := Over.homMk q
-  have : CompactSpace (Over.mk q).left := ‹CompactSpace Y›
-  have : QuasiSeparatedSpace (Over.mk q).left := ‹QuasiSeparatedSpace Y›
-  have : CompactSpace (Over.mk (𝟙 (D.obj i))).left := ‹CompactSpace (D.obj i)›
-  have : QuasiSeparatedSpace (Over.mk (𝟙 (D.obj i))).left := ‹QuasiSeparatedSpace (D.obj i)›
-  have : LocallyOfFiniteType q₀.left := ‹LocallyOfFiniteType q›
-  obtain ⟨j, a, h⟩ := hc.exists_isClosedImmersion_baseChange q₀
-    ((MorphismProperty.overPullbackMap_homMk_iff @IsClosedImmersion q _).2 hq)
-  exact ⟨j, a, (MorphismProperty.overPullbackMap_homMk_iff @IsClosedImmersion q _).1 h⟩
+    ∃ (j : I) (a : j ⟶ i), IsClosedImmersion (pullback.snd q (D.map a)) :=
+  hc.exists_pullback_snd_of_overPullbackMap @IsClosedImmersion
+    (fun _ _ _ hd _ _ _ v _ _ _ _ _ hv ↦ hd.exists_isClosedImmersion_baseChange v hv) q hq
 
 /-- If there is a closed immersion between the pullbacks of two schemes to a cofiltered
 limit, there is a later stage at which the base changes of the schemes admit a closed
@@ -255,9 +247,6 @@ theorem exists_comap_π_app_eq [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffi
   obtain ⟨k, a, Y, q, _, _, _, b, hsq⟩ :=
     hc.exists_isPullback_of_finitePresentation i J.subschemeι
   have : CompactSpace (D.obj k) := QuasiCompact.compactSpace_of_compactSpace (D.map a)
-  have : QuasiSeparatedSpace (D.obj k) := quasiSeparatedSpace_of_quasiSeparated (D.map a)
-  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace q
-  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated q
   -- Over the limit, the projection `Y ×_{Dₖ} S ⟶ S` is the closed immersion `V(J) ⟶ S`, so over
   -- some `Dₗ` the model `Y ×_{Dₖ} Dₗ ⟶ Dₗ` is a closed immersion (Stacks 01ZP).
   have : IsClosedImmersion (pullback.snd q (c.π.app k)) := by

@@ -16,7 +16,6 @@ import TauCeti.AlgebraicGeometry.Limits.Affine.Covering
 import TauCeti.AlgebraicGeometry.Limits.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Limits.Descent
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
@@ -558,14 +557,14 @@ theorem exists_isCyclicSubgroup_comap_baseChange [CompactSpace (D.obj i)]
 
 omit [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)] in
 variable (E) in
-include hc in
 /-- **Spreading out cyclic subgroups**, the subgroup. Let `S = lim Dⱼ` be a cofiltered limit of
 schemes with affine transition maps, and let `E` be an elliptic curve over a quasi-compact
 quasi-separated member `Dᵢ`. Every cyclic subgroup `V(J)` of order `N` of the base change `E_S` is
 the inverse image, along `E_S ⟶ E_{Dⱼ}`, of a cyclic subgroup `V(K)` of order `N` of the base
 change `E_{Dⱼ}`, for some `j ⟶ i`. -/
 theorem exists_isCyclicSubgroup_comap_baseChangeMap_eq [CompactSpace (D.obj i)]
-    [QuasiSeparatedSpace (D.obj i)] {J : (E.baseChange (c.π.app i)).carrier.IdealSheafData}
+    [QuasiSeparatedSpace (D.obj i)] (hc : IsLimit c)
+    {J : (E.baseChange (c.π.app i)).carrier.IdealSheafData}
     (h : (E.baseChange (c.π.app i)).IsCyclicSubgroup J N) :
     ∃ (j : I) (g : j ⟶ i) (K : (E.baseChange (D.map g)).carrier.IdealSheafData),
       (E.baseChange (D.map g)).IsCyclicSubgroup K N ∧

@@ -73,8 +73,6 @@ theorem exists_isPullback_of_isLimit {A : Scheme.{u}} (α : A ⟶ c.pt) [IsFinit
     ⟨pullback.lift b (α ≫ c.π.app j₂) (by simp [sq.w]),
       .of_right (by simpa using sq) (by simp [r₂]) (IsPullback.of_hasPullback r (D.map a₂))⟩
   -- It is finite over a still later stage.
-  have := QuasiCompact.compactSpace_of_compactSpace r₂
-  have := quasiSeparatedSpace_of_quasiSeparated r₂
   obtain ⟨j₃, a₃, hfin'⟩ := hc.exists_isFinite_pullback_snd r₂ (by
     rw [← sq₂.isoPullback_inv_snd]
     infer_instance)
