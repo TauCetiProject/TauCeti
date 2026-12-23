@@ -45,8 +45,8 @@ the other.
 
 * `TauCeti.notMem_liouvilleSkeleton_of_tendsto_atTop`: a point along whose forward trajectory a
   continuous function tends to `+∞` lies off the skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: a zero of a vector field lies in its skeleton if
-  the field is `C¹` there.
+* `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: the zeros of a `C¹` vector field lie in its
+  skeleton.
 * `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
   `TauCeti.image_flowOf_liouvilleSkeleton`: the skeleton of a complete `C¹` vector field is
   invariant under its flow.
@@ -116,14 +116,16 @@ theorem notMem_liouvilleSkeleton_of_tendsto_atTop {g : M → ℝ} (hg : Continuo
 
 section Flow
 
-/-- A zero of a vector field lies in its skeleton if the field is `C¹` at that point. -/
-theorem mem_liouvilleSkeleton_of_eq_zero [IsManifold I 1 M]
-    (hZ : ContMDiffAt I I.tangent 1 (T% Z) x) (hx : Z x = 0) :
+variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+
+/-- **The zeros of a vector field lie in its skeleton**: the trajectory through a zero of a `C¹`
+field is constant. -/
+theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (hx : Z x = 0) :
     x ∈ liouvilleSkeleton Z :=
-  ⟨{x}, isCompact_singleton, fun t _ ↦ hZ.flowOf_eq_self_of_eq_zero hx t⟩
+  ⟨{x}, isCompact_singleton, fun t _ ↦
+    flowOf_eq_of_isMIntegralCurve hZ (isMIntegralCurve_const (I := I) hx) t⟩
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] [CompleteSpace E]
-
+variable [CompleteSpace E]
 
 /-- The skeleton of a complete `C¹` vector field is invariant under its global flow. -/
 theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))

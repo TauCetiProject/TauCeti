@@ -159,7 +159,8 @@ theorem isLiouvilleDomain_setOf_le_of_isPreconnected [LindelofSpace M] (hω : ω
     ⟨⟨Z x₀, 0, fun h0 ↦ htr x₀ hx₀ (by rw [h0]; exact (mvfderiv I f x₀).map_zero)⟩⟩
   have hlt : ∀ x, f x ≤ c → f (globalFlow Z hZ1 hc 1 x) < c := fun x hx ↦ by
     rw [← flowOf_eq_globalFlow hZ1 hc]
-    exact apply_flowOf_lt_of_apply_le hf hneg hx one_pos
+    exact apply_flowOf_lt_of_apply_le hZ1 hf
+      (fun y hy ↦ ⟨(hfc y hy).mdifferentiableAt (by simp), hneg y hy⟩) hx one_pos
       (hc.mem_flowDomain 1 x)
   have hint : (interior {x | f x ≤ c}).Nonempty :=
     ⟨_, interior_maximal (fun _ hy ↦ le_of_lt hy) (isOpen_lt hf continuous_const)

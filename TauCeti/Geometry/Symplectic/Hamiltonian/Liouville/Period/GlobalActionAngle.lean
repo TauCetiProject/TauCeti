@@ -220,9 +220,7 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
     funext fun j ↦ by rw [L.fderiv, hL, dotProduct_single_one]
   rw [hfreq] at hcurve
   have h0 := flowOf_eq_of_isMIntegralCurve
-    (fun _ ↦
-      (hω.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hLI.of_le (by simp))).contMDiffAt)
-    hcurve 1
+    (hω.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hLI.of_le (by simp))) hcurve 1
   simp only [zero_smul, add_zero, one_smul] at h0
   exact h0
 

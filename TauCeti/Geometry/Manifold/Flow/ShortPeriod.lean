@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import TauCeti.Analysis.ODE.Yorke
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
@@ -119,9 +120,7 @@ theorem exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic
       rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg hs.1]
       linarith [hs.2, min_le_left (ε / 2) (c / (K + 1))])
     have h := hWU (mk_mem_prod hγ0 hsU)
-    rwa [mem_preimage, ← flowOf_apply, flowOf_eq_of_isMIntegralCurve
-      (fun _ ↦ hv.contMDiffAt)
-      hγ, hst] at h
+    rwa [mem_preimage, ← flowOf_apply, flowOf_eq_of_isMIntegralCurve hv hγ, hst] at h
   -- Read in the chart, `γ` is a `T`-periodic solution of `x' = g(x)`, with `g` `K`-Lipschitz along
   -- it, so it is constant by Yorke's theorem; and the chart is injective on `N`.
   have hx (t : ℝ) : HasDerivAt (fun t ↦ φ (γ t)) (g (φ (γ t))) t := by

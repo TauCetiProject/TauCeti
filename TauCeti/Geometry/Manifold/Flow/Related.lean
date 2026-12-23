@@ -20,8 +20,7 @@ Unlike the diffeomorphism case, the flow identity is only asserted on the source
 a related map can collapse an escaping trajectory to a stationary point, so the target
 flow may exist longer. Outside the source domain its junk value need not intertwine.
 
-A **proper** map rules this out when both fields are `C¹`, the source is boundaryless with a
-complete model and the target is Hausdorff. Over a compact time interval the
+A **proper** map rules this out when both fields are `C¹`. Over a compact time interval the
 integral curve of `X` through `x` stays in the preimage of a compact arc of the integral curve
 of `Y` through `f x`. That preimage is compact, so by the escape lemma the two maximal intervals
 coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hence the flow
@@ -77,7 +76,7 @@ theorem isCompleteVectorField_of_surjective (hf : MDifferentiable I I' f)
   rw [← hX.maximalIntegralCurveInterval_eq_univ x]
   exact hf.maximalIntegralCurveInterval_subset hXY x
 
-variable [T2Space M'] [IsManifold I' 1 M']
+variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
 
 /-- A differentiable map relating `X` to a `C¹` field `Y` intertwines their maximal flows
 at every time in the source flow domain. No smoothness of `X` is required. -/

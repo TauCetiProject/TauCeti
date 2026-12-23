@@ -123,24 +123,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 section AnyMetric
 
 variable [RiemannianBundle (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
-
-/-- Forward in time, the height along a negative gradient trajectory stays at most its initial
-value. -/
-private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_le {t : ℝ} (ht : 0 ≤ t) :
-    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) ≤
-      sphereHeight v x :=
-  mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
-    ((contMDiff_sphereHeight (n := n) v).mdifferentiable two_ne_zero) ht
-
-/-- Forward in time, a negative gradient trajectory through a point other than the north pole
-stays strictly below height `1`. -/
-private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (hx : x ≠ v) {t : ℝ}
-    (ht : 0 ≤ t) :
-    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) < 1 :=
-  (sphereHeight_maximalIntegralCurve_neg_mgradient_le ht).trans_lt
-    ((sphereHeight_lt_self hx).trans_eq (sphereHeight_self v))
-
-variable [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
+  [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
     (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
 
 /-- Every negative gradient trajectory of the height function exists for all positive time. -/
@@ -149,6 +132,22 @@ private theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeig
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   exact Ici_subset_maximalIntegralCurveInterval_neg_mgradient isCompact_univ (mapsTo_univ _ _)
     (contMDiff_sphereHeight (n := n) v)
+
+/-- Forward in time, the height along a negative gradient trajectory stays at most its initial
+value. -/
+private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_le {t : ℝ} (ht : 0 ≤ t) :
+    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) ≤
+      sphereHeight v x :=
+  mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (contMDiff_sphereHeight (n := n) v)
+    ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight ht, ht⟩
+
+/-- Forward in time, a negative gradient trajectory through a point other than the north pole
+stays strictly below height `1`. -/
+private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (hx : x ≠ v) {t : ℝ}
+    (ht : 0 ≤ t) :
+    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) < 1 :=
+  (sphereHeight_maximalIntegralCurve_neg_mgradient_le ht).trans_lt
+    ((sphereHeight_lt_self hx).trans_eq (sphereHeight_self v))
 
 /-- **Negative gradient trajectories of the height function converge to the south pole.** For any
 `C¹` Riemannian metric on the sphere, the trajectory of `-grad h` through any point other than the
@@ -190,7 +189,8 @@ theorem _root_.IsMIntegralCurveOn.tendsto_neg_mgradient_sphereHeight {γ : ℝ �
   have h1 : γ 1 ≠ v := fun h ↦ h0 <| by
     rw [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient isPreconnected_Ici (mem_Ici.2 zero_le_one)
       hf.contMDiffAt (mem_criticalPoints_sphereHeight_iff.mpr (.inl h)) (mem_Ici.2 le_rfl), h]
-  exact (hγ.tendsto_maximalIntegralCurve_iff (contMDiff_neg_mgradient_one hf) one_pos).1
+  exact (hγ.tendsto_maximalIntegralCurve_iff (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one)
+    one_pos).1
     (tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight h1)
 
 /-- **The north pole is the limit of no forward trajectory starting elsewhere.** For any `C¹`

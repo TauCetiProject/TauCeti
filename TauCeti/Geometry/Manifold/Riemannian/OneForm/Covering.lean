@@ -46,7 +46,7 @@ theorem maximalIntegralCurveInterval_smul_metricDual_mpullback
     (hp.isLocalDiffeomorph (n := 1) le_rfl (by simp)) (by simp)
     (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback]) x
 
-variable [T2Space N] [IsManifold J 2 N]
+variable [T2Space N] [BoundarylessManifold J N] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
 
 /-- The flow of the scaled metric dual upstairs projects to the corresponding base flow

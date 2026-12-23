@@ -140,16 +140,14 @@ private theorem mem_nonterminalMinimizingVectors_iff_rat {v : TangentSpace I p} 
     ⟨div_nonneg hq0.le ha0.le, (div_le_one ha0).mpr hqa.le⟩
   exact ⟨q, hq, by rwa [smul_smul, div_mul_cancel₀ _ ha0.ne'] at h⟩
 
-section
-
-omit [I.Boundaryless] [IsRiemannianManifold I M]
-
+omit [IsRiemannianManifold I M] in
 /-- The origin is nonterminal at every positive radius. -/
 theorem zero_mem_nonterminalMinimizingVectors (hR : 0 < R) :
     0 ∈ nonterminalMinimizingVectors (I := I) p R := by
   refine mem_nonterminalMinimizingVectors.mpr ⟨2, by norm_num, ?_⟩
   simp [mem_minimizingVectors, hR]
 
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
 /-- The exponential sends minimizing vectors into the metric ball. -/
 theorem mapsTo_riemannianExp_minimizingVectors :
     MapsTo (riemannianExp I M p) (minimizingVectors (I := I) p R) (ball p R) := by
@@ -158,6 +156,7 @@ theorem mapsTo_riemannianExp_minimizingVectors :
   rw [mem_ball, dist_comm, hvmin]
   exact mem_ball_zero_iff.mp hvR
 
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
 /-- The exponential maps the minimizing vectors of norm less than `R` onto the metric ball,
 provided every point of the ball has a distance-realizing exponential vector. -/
 theorem image_riemannianExp_minimizingVectors (hcover : ∀ q ∈ ball p R, ∃ v : TangentSpace I p,
@@ -172,8 +171,6 @@ theorem image_riemannianExp_minimizingVectors (hcover : ∀ q ∈ ball p R, ∃ 
     refine ⟨v, mem_minimizingVectors.mpr ⟨?_, ?_⟩, hv⟩
     · rwa [mem_ball_zero_iff, hvnorm, dist_comm]
     · rw [hv, hvnorm]
-
-end
 
 /-- Coverage follows in particular when the exponential is defined on the tangent ball. -/
 theorem image_riemannianExp_minimizingVectors_of_ball_subset_expDomain

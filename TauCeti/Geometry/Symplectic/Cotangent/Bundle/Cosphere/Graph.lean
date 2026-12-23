@@ -22,8 +22,6 @@ Liouville domain `D*M` (`TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBun
 coordinate `r = ‖p‖` on its cylindrical end
 (`TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`). This file makes the graph
 construction behind Corollary E of Barraud–Damian–Humilière–Oancea explicit on `S*M`.
-The pointwise formulas for the graph and the sublevel sets below also hold on Hausdorff
-manifolds with boundary.
 
 For a function `f > 0` on `S*M`, the Liouville graph `j_f(s) = ψ_{log f(s)}(s)`
 (`TauCeti.liouvilleGraph`) moves a unit covector `s` along its ray to the covector `f(s) s`
@@ -165,7 +163,7 @@ theorem cosphereGraphFunction_mk_smul {c : ℝ} (hc : 0 ≤ c) (z : CotangentBun
 
 section Graph
 
-variable [IsManifold I ∞ M] [T2Space M]
+variable [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
 
 /-- **The Liouville graph over the unit cosphere bundle moves each unit covector along its ray.**
 For the radial field `p ∂_p`, whose flow is `ψ_t(z) = eᵗ z`, the Liouville graph of `f` sends a

@@ -19,10 +19,9 @@ This file presents Tau Ceti's maximal integral curves as a partial flow whose ar
 as time followed by initial point.  The domain and value are adapters for
 `maximalIntegralCurveFlowDomain` and `maximalIntegralCurve`, not independent constructions.  The
 domain-aware group law records both the value equation and the condition that the composite time
-remains in the interval of existence. This law holds on a Hausdorff C¹ manifold with or without
-boundary for a C¹ field.
+remains in the interval of existence.
 
-On boundaryless manifolds with complete model spaces, smooth dependence of maximal integral
+For complete normed model spaces, the existing smooth-dependence theorem for maximal integral
 curves gives joint openness of the domain and joint smoothness of the flow, so flowing a `C^n`
 family of points for a `C^n` family of times is again `C^n`.  At time zero, the derivative of the
 flow is the field in the time direction and the identity in the space directions, so flowing for a
@@ -36,7 +35,6 @@ compact set.
 * `TauCeti.flowDomain`: the domain of the maximal flow, in `(time, point)` order.
 * `TauCeti.flowOf`: the maximal flow, total with junk values outside `flowDomain`, recorded by
   `TauCeti.flowOf_of_notMem`.
-* `TauCeti.isOpen_setOf_mem_flowDomain_left`: the time domain through a fixed point is open.
 * `TauCeti.ordConnected_setOf_mem_flowDomain`: the times of the flow through a point form an
   interval, and `TauCeti.isLUB_setOf_mem_flowDomain_of_notMem` identifies a finite right endpoint.
 * `TauCeti.isMIntegralCurveAt_flowOf`: a trajectory is an integral curve near every time in its
@@ -44,8 +42,6 @@ compact set.
 * `TauCeti.mfderiv_flowOf_trajectory_apply`, `TauCeti.mfderiv_flowOf_trajectory_zero_apply`: the
   derivative of a trajectory is the field.
 * `TauCeti.hasDerivAt_comp_flowOf`: the time derivative of a function along a trajectory.
-* `TauCeti.mem_flowDomain_of_eq_zero`, `ContMDiffAt.flowOf_eq_self_of_eq_zero`: a rest point
-  belongs to the flow domain for all time and is fixed if the field is `C¹` there.
 * `TauCeti.lt_apply_flowOf_of_le_apply`, `TauCeti.apply_flowOf_lt_of_apply_le`: a trajectory
   crosses a level transverse to the field only in the direction of the field.
 * `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
@@ -197,12 +193,6 @@ theorem mfderiv_flowOf_zero_eq_one (v : (x : M) → TangentSpace I x) (x : M) :
     (mfderiv I I (flowOf v 0) x : E →L[ℝ] E) = (1 : E →L[ℝ] E) :=
   ContinuousLinearMap.ext (mfderiv_flowOf_zero_apply_eq_self v x)
 
-/-- At a fixed initial point the time domain is open, without a regularity assumption on `v`. -/
-theorem isOpen_setOf_mem_flowDomain_left (v : (x : M) → TangentSpace I x) (x : M) :
-    IsOpen {t | (t, x) ∈ flowDomain v} := by
-  simpa only [mem_flowDomain, ofPred_mem_eq] using
-    (isOpen_maximalIntegralCurveInterval (v := v) (x := x))
-
 /-- The times at which the flow through `x` is defined form an interval. -/
 theorem ordConnected_setOf_mem_flowDomain (v : (x : M) → TangentSpace I x) (x : M) :
     {t | (t, x) ∈ flowDomain v}.OrdConnected := by
@@ -227,51 +217,11 @@ theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} 
     exact (hc (hIoo t ⟨(le_max_left 0 c).trans_lt ht₁, ht₂⟩)).not_gt
       ((le_max_right 0 c).trans_lt ht₁)
 
-/-- The flow fixes a rest point at which the vector field is C¹. -/
-theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
-    {v : (x : M) → TangentSpace I x} {p : M}
-    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) (t : ℝ) :
-    flowOf v t p = p := by
-  rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
-
-/-- **The flow is defined at a rest point for all time.** -/
-theorem mem_flowDomain_of_eq_zero {v : (x : M) → TangentSpace I x} {p : M}
-    (hp : v p = 0) (t : ℝ) : (t, p) ∈ flowDomain v :=
-  mem_flowDomain.2 ((isMIntegralCurve_const hp).maximalIntegralCurveInterval_eq_univ rfl ▸
-    mem_univ t)
-
-/-- **Trajectories cross a level only upwards.** If a continuous function `f` has `df(v) > 0`
-on the level `f⁻¹(c)` and `c ≤ f x`, then `c < f (φₜ x)` at every positive time `t` in the flow
-domain. This only needs a solution attaining the selected endpoint, without uniqueness. -/
-theorem lt_apply_flowOf_of_le_apply {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
-    (hf : Continuous f) (hfc : ∀ y, f y = c → 0 < mvfderiv I f y (v y)) {x : M}
-    (hx : c ≤ f x) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
-    c < f (flowOf v t x) := by
-  obtain ⟨γ, a, b, hγ, hxγ, h0, hta, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
-  have hIcc := ordConnected_Ioo.out h0 hta
-  rw [flowOf_apply, heq]
-  exact hγ.lt_apply_of_le_apply isOpen_Ioo hIcc (hf.comp_continuousOn
-    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
-      ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero (hfc _ hτ).ne', hfc _ hτ⟩)
-    (by rwa [hxγ]) ⟨ht, le_rfl⟩
-
-/-- **Trajectories cross a level only downwards when the field decreases the function.** If a
-continuous function `f` has `df(v) < 0` on the level `f⁻¹(c)` and `f x ≤ c`, then `f (φₜ x) < c`
-at every positive time `t` in the flow domain. -/
-theorem apply_flowOf_lt_of_apply_le {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
-    (hf : Continuous f) (hfc : ∀ y, f y = c → mvfderiv I f y (v y) < 0) {x : M}
-    (hx : f x ≤ c) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
-    f (flowOf v t x) < c := by
-  have hlt := lt_apply_flowOf_of_le_apply (f := -f) (c := -c) hf.neg
-    (fun y hy ↦ by simpa [mvfderiv_neg] using hfc y (by simpa using hy))
-    (by simpa using hx) ht htx
-  simpa using hlt
 /-! ### Trajectories, group law, and periodicity without completeness -/
 
 section FlowLaw
 
-variable [T2Space M] [IsManifold I 1 M]
+variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
   {v : (x : M) → TangentSpace I x}
 
 /-- The trajectory `t ↦ flowOf v t x` is an integral curve on its maximal interval of
@@ -290,17 +240,20 @@ theorem isMIntegralCurveOn_flowOf
 theorem isMIntegralCurveAt_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain v) :
-    IsMIntegralCurveAt (fun s ↦ flowOf v s x) v t :=
-  (isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt
-    ((isOpen_setOf_mem_flowDomain_left v x).mem_nhds ht)
+    IsMIntegralCurveAt (fun s ↦ flowOf v s x) v t := by
+  have hdom : {s | (s, x) ∈ flowDomain v} ∈ 𝓝 t := by
+    simpa only [mem_flowDomain, ofPred_mem_eq] using
+      isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.mp ht)
+  exact (isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt hdom
 
-/-- A global solution agrees with the maximal flow through its initial value if the field is
-C¹ along this solution. -/
-theorem flowOf_eq_of_isMIntegralCurve {γ : ℝ → M}
-    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
-    (hγ : IsMIntegralCurve γ v) (t : ℝ) :
-    flowOf v t (γ 0) = γ t :=
-  hγ.maximalIntegralCurve_eq hv t
+/-- A global integral curve of a `C¹` field is the maximal flow through its initial value.
+No completeness hypothesis is needed on the field or the model space. -/
+theorem flowOf_eq_of_isMIntegralCurve
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
+    flowOf v t (γ 0) = γ t := by
+  rw [flowOf_apply]
+  exact hγ.maximalIntegralCurve_eq hv t
 
 /-- The velocity of a maximal-flow trajectory is the vector field at the current point,
 whenever the trajectory is in its domain. -/
@@ -335,6 +288,46 @@ theorem hasDerivAt_comp_flowOf
     (hx : (t, x) ∈ flowDomain v) (hg : MDifferentiableAt I 𝓘(ℝ, F) g (flowOf v t x)) :
     HasDerivAt (fun s ↦ g (flowOf v s x)) (mvfderiv I g (flowOf v t x) (v (flowOf v t x))) t :=
   Manifold.hasDerivAt_comp_curve hg (isMIntegralCurveAt_flowOf hv hx).hasMFDerivAt
+
+/-- **Trajectories cross a level only upwards.** Let `f` be continuous, differentiable with
+`df(v) > 0` at every point of the level `f⁻¹(c)`, and let `v` be `C¹`. If `c ≤ f x`, then
+`c < f (φₜ x)` at every positive time `t` at which the trajectory of `x` is defined. -/
+theorem lt_apply_flowOf_of_le_apply
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {f : M → ℝ} {c : ℝ}
+    (hf : Continuous f)
+    (hfc : ∀ y, f y = c → MDifferentiableAt I 𝓘(ℝ) f y ∧ 0 < mvfderiv I f y (v y)) {x : M}
+    (hx : c ≤ f x) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
+    c < f (flowOf v t x) := by
+  -- The trajectory is an integral curve on its open interval of existence, which contains
+  -- `[0, t]`.
+  have hdom : {τ | (τ, x) ∈ flowDomain v} = maximalIntegralCurveInterval v x :=
+    ext fun _ ↦ mem_flowDomain
+  have hs : IsOpen {τ | (τ, x) ∈ flowDomain v} := hdom ▸ isOpen_maximalIntegralCurveInterval
+  have hIcc : Icc 0 t ⊆ {τ | (τ, x) ∈ flowDomain v} := hdom ▸
+    ordConnected_maximalIntegralCurveInterval.out
+      (mem_flowDomain.1 (mem_flowDomain_zero_of_mem htx)) (mem_flowDomain.1 htx)
+  exact (isMIntegralCurveOn_flowOf hv x).lt_apply_of_le_apply hs hIcc
+    (hf.comp_continuousOn ((isMIntegralCurveOn_flowOf hv x).continuousOn.mono hIcc))
+    (fun τ _ hτ ↦ hfc _ hτ) (by rwa [flowOf_zero v]) ⟨ht, le_rfl⟩
+
+/-- **Trajectories cross a level only downwards when the field decreases the function.** Let `f`
+be continuous, differentiable with `df(v) < 0` at every point of the level `f⁻¹(c)`, and let `v`
+be `C¹`. If `f x ≤ c`, then `f (φₜ x) < c` at every positive time `t` at which the trajectory of
+`x` is defined: the forward flow carries `{f ≤ c}` into `{f < c}`. -/
+theorem apply_flowOf_lt_of_apply_le
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {f : M → ℝ} {c : ℝ}
+    (hf : Continuous f)
+    (hfc : ∀ y, f y = c → MDifferentiableAt I 𝓘(ℝ) f y ∧ mvfderiv I f y (v y) < 0) {x : M}
+    (hx : f x ≤ c) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
+    f (flowOf v t x) < c := by
+  have hlt := lt_apply_flowOf_of_le_apply (f := -f) (c := -c) hv hf.neg
+    (fun y hy ↦ by
+      have hy' : f y = c := by simpa using hy
+      refine ⟨(hfc y hy').1.neg, ?_⟩
+      rw [mvfderiv_neg, neg_apply]
+      exact neg_pos.2 (hfc y hy').2)
+    (by simpa using hx) ht htx
+  simpa using hlt
 
 /-- The domain-aware group law for the maximal flow.  If time `s` is defined at `x` and time `t`
 is defined after flowing for `s`, then time `s + t` is defined at `x` and gives the same value. -/

@@ -115,7 +115,7 @@ private theorem mem_ball_zero_iff_linearIsometryEquiv
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [FiniteDimensional ℝ F] [IsManifold J ∞ N] [T2Space N]
+  [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ N] [T2Space N]
   [IsContMDiffRiemannianBundle J ∞ F (fun x : N ↦ TangentSpace J x)]
 
 /-- A normal ball projects to a normal ball if the projection is injective on its image. -/

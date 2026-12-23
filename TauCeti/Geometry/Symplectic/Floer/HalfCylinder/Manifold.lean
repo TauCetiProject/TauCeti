@@ -536,7 +536,7 @@ that every `1`-periodic orbit `x` of the Hamiltonian vector field is nondegenera
 nondegenerate fixed point of the time-one map. Then the loops `t ↦ u(s, t)` converge, as `s → ∞`,
 to a single `1`-periodic orbit `x`, pointwise in `M` and uniformly after applying `e`. -/
 theorem IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer
-    [CompactSpace M] [T2Space M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {u : ℝ × ℝ → M} {a : ℝ}
@@ -642,7 +642,7 @@ Hausdorff boundaryless manifold with `H` of class `C²`, if every contractible `
 `X_{H_t}` in `K` is nondegenerate (noncontractible periodic orbits may be degenerate), then the
 loops `t ↦ u(s, t)` converge as `s → ∞` to a single contractible `1`-periodic orbit `x` in `K`. -/
 theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact
-    [T2Space M]
+    [T2Space M] [BoundarylessManifold I M]
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hHper : Periodic H 1) (he : ContMDiff I 𝓘(ℝ, F) 1 e) {K : Set M} (hK : IsCompact K)
     (he_inj : InjOn e K) (hde : ∀ p ∈ K, Injective (mvfderiv I e p)) {u : ℝ × ℝ → M} {a : ℝ}
@@ -676,7 +676,7 @@ specialization of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact`
 to a compact Hausdorff boundaryless manifold `M`. -/
 theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
-    [CompactSpace M] [T2Space M]
+    [CompactSpace M] [T2Space M] [BoundarylessManifold I M]
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hHper : Periodic H 1) (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {u : ℝ × ℝ → M} {a : ℝ}

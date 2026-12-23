@@ -177,12 +177,6 @@ theorem mem_expDomain_congr {q p : M} (h : q = p) {w : TangentSpace I q} {v : Ta
 theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p := by
   simp only [mem_expDomain_iff, geodesicInterval_zero, mem_univ]
 
-/-- The exponential map sends the zero vector to the base point. -/
-@[simp] theorem riemannianExp_zero [T2Space M] (p : M) :
-    riemannianExp I M p 0 = p := by
-  rw [riemannianExp_eq_exp_leviCivitaConnection]
-  exact (leviCivitaConnection I M).exp_zero p
-
 section Boundaryless
 
 variable [I.Boundaryless]
@@ -194,6 +188,12 @@ theorem expDomain_eq_expDomain_leviCivitaConnection (p : M) :
   ext v
   rw [mem_expDomain_iff, CovariantDerivative.mem_expDomain_iff,
     geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+
+/-- The exponential map sends the zero vector to the base point. -/
+@[simp] theorem riemannianExp_zero [T2Space M] (p : M) :
+    riemannianExp I M p 0 = p := by
+  rw [riemannianExp_eq_exp_leviCivitaConnection]
+  exact (leviCivitaConnection I M).exp_zero p
 
 /-- Outside its natural domain, the exponential map takes its junk value `p`. -/
 @[simp] theorem riemannianExp_of_notMem_expDomain {p : M} {v : TangentSpace I p}
@@ -649,7 +649,6 @@ theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t
     F 0 = fun t : ℝ ↦ riemannianExp I M p (t • v) :=
   funext fun t ↦ by rw [hF, zero_smul, add_zero]
 
-omit [I.Boundaryless] in
 /-- Every curve of the radial variation starts at `p`. -/
 theorem radialVariation_apply_zero
     (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) (u : ℝ) : F u 0 = p := by

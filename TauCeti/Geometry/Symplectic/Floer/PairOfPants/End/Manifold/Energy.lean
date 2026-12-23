@@ -234,7 +234,7 @@ target.** Specialization of
 a Hausdorff boundaryless manifold with `H_q` of class `C²`, when every `1`-periodic orbit of `H_q`
 in `B` is nondegenerate. -/
 theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_of_eq_smul_endAngularForm
-    [T2Space M] (hω : ω.IsNondegenerate)
+    [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -355,7 +355,7 @@ compact set.** Specialization of
 `TauCeti.Floer.pairOfPantsPerturbation H`, whose curvature is automatically integrable along `u`. -/
 theorem
     exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact
-    [T2Space M] (hω : ω.IsNondegenerate)
+    [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) {B : Set M} (hB : IsCompact B)
@@ -410,7 +410,7 @@ theorem
 `exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact` when
 `M` is compact and `B = univ`. -/
 theorem exists_mem_periodicSolutions_integral_floerEnergyDensity_pairOfPantsPerturbation
-    [CompactSpace M] [T2Space M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
@@ -542,7 +542,7 @@ Specialization of
 boundaryless manifold with `H_q` of class `C²`, assuming nondegeneracy only on
 `TauCeti.contractiblePeriodicSolutions`. -/
 theorem exists_mem_contractiblePeriodicSolutions_integral_floerEnergyDensity_eq_of_isCompact
-    [T2Space M] (hω : ω.IsNondegenerate)
+    [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -607,7 +607,7 @@ compact set.** Specialization of
 `exists_mem_contractiblePeriodicSolutions_integral_floerEnergyDensity_eq_of_isCompact` to
 `TauCeti.Floer.pairOfPantsPerturbation H`. -/
 theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation_of_isCompact
-    [T2Space M] (hω : ω.IsNondegenerate)
+    [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) {B : Set M} (hB : IsCompact B)
@@ -668,7 +668,7 @@ closed manifold.** Specialization of
 `exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation_of_isCompact` when `M` is
 compact and `B = univ`. -/
 theorem exists_mem_contractiblePeriodicSolutions_integral_pairOfPantsPerturbation
-    [CompactSpace M] [T2Space M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)

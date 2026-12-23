@@ -25,13 +25,12 @@ flow as a pair, since the clock of every integral curve of the suspension runs a
 `topSlabProdDiffeomorph` with the full time axis recovers `timeDependentFlowOf`, and an autonomous
 field there recovers `flowOf`.
 
-For a jointly `C¹` field `X` on `J × M`, with `M` a Hausdorff C¹ manifold, the suspension is a
+For a jointly `C¹` field `X` on `J × M`, with `M` Hausdorff and boundaryless, the suspension is a
 `C¹` vector field (`contMDiff_timeDependentSuspensionFieldOn`), and the theorems on maximal flows
 of autonomous fields give the fundamental theorem on time-dependent flows over `J`:
 
-* on a boundaryless manifold with complete model space, the domain contains every triple
-  `(t, t, x)` and is open, and the flow is jointly `C^n` on it for a `C^n` field
-  (`isOpen_timeDependentFlowDomainOn`,
+* the domain contains every triple `(t, t, x)` and is open, and the flow is jointly `C^n` on it
+  for a `C^n` field, on a complete model space (`isOpen_timeDependentFlowDomainOn`,
   `contMDiffOn_timeDependentFlowOn`);
 * the curves `u ↦ timeDependentFlowOn X u s x` solve the equation
   (`hasMFDerivAt_timeDependentFlowOn`), and every solution on an open interval of `J` stays in the
@@ -352,10 +351,6 @@ theorem mem_timeDependentFlowDomainOn_self [CompleteSpace E] (t : J) (x : M) :
   rw [mem_timeDependentFlowDomainOn_iff, sub_self]
   exact mem_flowDomain_zero (contMDiff_timeDependentSuspensionFieldOn hX (t, x))
 
-section Trajectories
-
-omit [BoundarylessManifold I M]
-
 /-- **The curves of the open-slab flow solve the equation.** At every target time `t` at which it
 is defined, the curve `u ↦ timeDependentFlowOn X u s x` on `J` has velocity
 `X t (timeDependentFlowOn X t s x)`. -/
@@ -428,8 +423,6 @@ theorem timeDependentFlowOn_symm_of_mem (h : (t, s, x) ∈ timeDependentFlowDoma
   rw [hpt, hneg] at hback hval
   exact ⟨mem_timeDependentFlowDomainOn_iff.mpr hback,
     (timeDependentFlowOn_eq_snd_flowOf).trans (congrArg Prod.snd hval)⟩
-
-end Trajectories
 
 /-! ### The escape criterion -/
 
@@ -640,7 +633,7 @@ theorem mem_timeDependentFlowDomainOn_top_iff {X : ℝ → (x : M) → TangentSp
       (mfderiv_topSlabProdDiffeomorph_timeDependentSuspensionFieldOn X)
       (t := (t : ℝ) - (s : ℝ)) (x := (s, x))).symm
 
-variable [T2Space M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- On the full time axis, the slab flow of a jointly `C¹` field is `timeDependentFlowOf`. -/
 theorem timeDependentFlowOn_top {X : ℝ → (x : M) → TangentSpace I x}

@@ -131,7 +131,7 @@ variable [ContMDiffMul I 2 G] {a : ℝ → E} (ha : ContDiff ℝ 1 a) {s t : ℝ
 
 include ha
 
-variable [T2Space G]
+variable [T2Space G] [BoundarylessManifold I G]
 
 /-- **Right translation preserves solutions of the group equation.** If the flow of
 `t ↦ (a t)^R` from time `s` to time `t` is defined at `g`, it is defined at `g * k`, with value the
@@ -149,8 +149,8 @@ theorem timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem {g : G}
   -- Right translation by `k` relates the field `(a u)^R` to itself, so it intertwines the flow.
   have hf : MDifferentiable I I (· * k) := contMDiff_mul_right.mdifferentiable one_ne_zero
   have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x k
-  exact ⟨hf.mem_timeDependentFlowDomain hXY h,
-    (hf.apply_timeDependentFlowOf hX hXY h).symm⟩
+  exact ⟨hf.mem_timeDependentFlowDomain hX hXY h,
+    (hf.apply_timeDependentFlowOf hX hX hXY h).symm⟩
 
 /-- Whether the flow of `t ↦ (a t)^R` from time `s` reaches time `t` does not depend on the initial
 point. -/
@@ -163,7 +163,7 @@ private theorem mem_timeDependentFlowDomain_iff_one {g : G} :
   · simpa using (timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem ha h g⁻¹).1
   · simpa using (timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem ha h g).1
 
-variable [BoundarylessManifold I G] [CompleteSpace E]
+variable [CompleteSpace E]
 
 /-- **The group equation has global solutions.** For a `C¹` curve `a` in the Lie algebra of a Lie
 group modelled on a complete space without boundary, the suspension of the time-dependent field

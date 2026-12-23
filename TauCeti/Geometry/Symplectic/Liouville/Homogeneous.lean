@@ -298,11 +298,11 @@ theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq
 /-! ### Homogeneity along the flow -/
 
 /-- **Homogeneity along the flow.** If `F` is homogeneous of degree `α` at infinity for a complete
-`C¹` vector field `Z` on a Hausdorff manifold, and differentiable outside a compact
+`C¹` vector field `Z` on a Hausdorff boundaryless manifold, and differentiable outside a compact
 set, then outside a compact set `K` it scales along the flow `φ_t` of `Z`:
 `F (φ_t x) = e^(α t) F x` whenever the trajectory from `x` to `φ_t x` avoids `K`. -/
 theorem IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq [T2Space M]
-    [IsManifold I 1 M] (hFZ : IsHomogeneousAtInfinity Z α F)
+    [BoundarylessManifold I M] [IsManifold I 1 M] (hFZ : IsHomogeneousAtInfinity Z α F)
     (hcomplete : IsCompleteVectorField Z)
     (hZ : ContMDiff I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)))
     (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :

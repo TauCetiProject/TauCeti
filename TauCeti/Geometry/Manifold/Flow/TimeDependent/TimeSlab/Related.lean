@@ -103,7 +103,7 @@ theorem mem_timeDependentFlowDomainOn_of_le (hf : MDifferentiable I I' f) (hJK :
     |>.maximalIntegralCurveInterval_subset
       (mfderiv_prodMap_timeDependentSuspensionFieldOn hf hJK hXY) (s, x)) h
 
-variable [T2Space M'] [IsManifold I' 1 M']
+variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
 
 /-- **Open-slab flows of related fields are intertwined.** Let `J ≤ K` be open sets of times, `Y`
 a jointly `C¹` field on `K × M'`, and `f` a differentiable map whose differential carries `X u` to
@@ -124,7 +124,7 @@ theorem apply_timeDependentFlowOn_of_le (hf : MDifferentiable I I' f) (hJK : J �
   rw [timeDependentFlowOn_eq_snd_flowOf, timeDependentFlowOn_eq_snd_flowOf]
   exact congrArg Prod.snd heq
 
-omit [T2Space M'] [IsManifold I' 1 M'] in
+omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
 /-- **Related maps preserve the domain of open-slab flows.** If a differentiable map `f` carries
 `X u` to `Y u` at every time `u` of `J`, then wherever the open-slab flow of `X` from time `s` to
 time `t` is defined at `x`, the flow of `Y` from `s` to `t` is defined at `f x`. -/
@@ -152,12 +152,12 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M]
+  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {J K : Opens ℝ} {t s : J} {x : M}
 
 /-! ### Restriction in time -/
 
-omit [T2Space M] [IsManifold I 1 M] in
+omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
 /-- **The domain of the flow over a smaller time slab.** For `J ≤ K` and a field `X` on `K × M`,
 the open-slab flow of the restriction `X ∘ Opens.inclusion` to `J × M` runs from `s` to `t` at `x`
 exactly when the flow of `X` does and every time between `s` and `t` lies in `J`. No regularity of
@@ -224,7 +224,7 @@ theorem timeDependentFlowOn_restrict_opens {X : J → (x : M) → TangentSpace I
 
 /-! ### Time-independent fields -/
 
-omit [T2Space M] [IsManifold I 1 M] in
+omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
 /-- **The domain of the open-slab flow of a time-independent field.** The open-slab flow of `v`
 over `J` runs from `s` to `t` at `x` exactly when the maximal flow of `v` is defined at `x` at the
 elapsed time `t - s` and every time between `s` and `t` lies in `J`. No regularity of `v` is

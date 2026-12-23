@@ -24,7 +24,7 @@ parameter manifold `N`. Adjoining the trivial equation `a' = 0` turns it into th
 the parameter fixed and move in `M` along the field of that parameter: the maximal interval of the
 vertical field through `(a, x)` is that of `v a` through `x`
 (`TauCeti.maximalIntegralCurveInterval_verticalField`, which needs no regularity of the family),
-and when `M` is Hausdorff and `v a` is `C¹`,
+and when `M` is Hausdorff and boundaryless and `v a` is `C¹`,
 `flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x)` for all `t`
 (`TauCeti.flowOf_verticalField`, which needs no regularity in the parameter). So results about one
 vector field, applied to the vertical field, become results about the family which are uniform in
@@ -339,10 +339,10 @@ theorem mem_flowDomain_verticalField_iff [IsManifold J 1 N] {v : N → (x : M) �
   rw [mem_flowDomain, mem_flowDomain, maximalIntegralCurveInterval_verticalField]
 
 /-- **The flow of the vertical field** keeps the parameter fixed and follows the flow of the
-field of that parameter: if `M` is Hausdorff and `v a` is `C¹`, then
+field of that parameter: if `M` is Hausdorff and boundaryless and `v a` is `C¹`, then
 `flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x)` for all `t` and `x`. No regularity
 in the parameter is needed. -/
-theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M]
+theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
     [IsManifold J 1 N] {v : N → (x : M) → TangentSpace I x} {a : N}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v a y⟩ : TangentBundle I M))) (t : ℝ) (x : M) :
     flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x) := by

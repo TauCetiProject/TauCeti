@@ -141,7 +141,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]
   exact hpow k hk
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- A neighbourhood of a point `p i` of one of finitely many pairwise distinct closed orbits
 contains a neighbourhood avoiding all the other orbits. -/
 private theorem inter_mem_nhds_forall_ne_flowOf [IsManifold I 1 M] {ι : Type*} [Finite ι]
@@ -217,8 +217,7 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
   have hV : CMDiff 1 (fun x ↦ (⟨x, V x⟩ : TangentBundle I M)) :=
     (hv.add_section hW'.const_smul_section).of_le (by simp)
   -- `V` agrees with `v` along the orbit of `p j`, so it has the same trajectory there.
-  have htraj := flowOf_eq_of_forall_mem_Icc_eq hv1 (fun _ _ ↦ hV.contMDiffAt)
-      (hT j) (hP j) (hp j) fun t _ ↦ by
+  have htraj := flowOf_eq_of_forall_mem_Icc_eq hv1 hV (hT j) (hP j) (hp j) fun t _ ↦ by
     simp only [V, Pi.add_apply, Pi.smul_apply, Finset.sum_eq_zero fun i _ ↦ hWorb' i j t,
       smul_zero, add_zero]
   -- Near the orbit of `p j`, outside the supports of the other `W i`, the field is `v + a • W j`.

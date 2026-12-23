@@ -61,8 +61,7 @@ theorem contDiff_parametric_dysonSeriesLeft {n : ℕ∞}
   have hinit (x : X) : γ x 0 = (x, 0, 1) := by simp [γ]
   have heq (x : X) (t : ℝ) :
       maximalIntegralCurve (I := 𝓘(ℝ, W)) v (x, 0, 1) t = γ x t := by
-    simpa only [hinit] using (hγ x).maximalIntegralCurve_eq
-      (fun _ ↦ (hvM.of_le (by exact_mod_cast hn)).contMDiffAt) t
+    simpa only [hinit] using (hγ x).maximalIntegralCurve_eq (hvM.of_le (by exact_mod_cast hn)) t
   have hflow := contMDiffOn_maximalIntegralCurve (I := 𝓘(ℝ, W)) hn hvM
   rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod,
     contMDiffOn_iff_contDiffOn] at hflow

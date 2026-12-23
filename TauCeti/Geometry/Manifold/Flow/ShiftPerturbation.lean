@@ -93,7 +93,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M] [I.Boundaryless] [IsManifold I ∞ M]
 
-omit [I.Boundaryless] in
 /-- **Flow-box shifts on a manifold.** Let a smooth partial diffeomorphism `φ` onto an open subset
 of the model space carry a `C¹` vector field `v` to the constant field `u`, let `ℓ u = 1` and
 `σ > 0`, let `U ⊆ φ.target` be an open set containing the axis segment `[0, σ] • u`, and `V` an
@@ -128,7 +127,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
     · exact Or.inl (Or.inr h₂)
     exact Or.inr (hσV τ ⟨by linarith, by linarith⟩)
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
-    (v := fun _ : E ↦ u) hU'
+    (v := fun _ : E ↦ u) (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hU'
     (fun _ _ ↦ rfl) hσ hσU'
   -- The support of `Z` lies in the slab `σ / 3 ≤ ℓ z ≤ 2 σ / 3`, hence in `U ∩ V`.
   have hZslab : tsupport Z ⊆ ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3) :=
@@ -169,7 +168,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
   rw [φ.right_inv hzt, hE_eq] at heq
   exact ⟨hdom, heq⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] in
 /-- **The flow box away from the rest of the trajectory.** In a chart `φ` in which the trajectory
 of `p` runs along the axis segment `[0, σ] • u` up to time `σ`, let `p` not return to itself in
 `(0, T₀)`, with `σ ≤ T₀`. Then some open set `V` contains the open segment `(0, σ) • u`, and no

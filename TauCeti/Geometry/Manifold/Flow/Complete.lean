@@ -10,6 +10,7 @@ import TauCeti.Geometry.Manifold.Exhaustion
 import TauCeti.Geometry.Manifold.IntegralCurve.CompactSupport
 import TauCeti.Geometry.Manifold.IntegralCurve.BoundedSpeed
 import TauCeti.Geometry.Manifold.ExtChartAt
+import Mathlib.Geometry.Manifold.IntegralCurve.UniformTime
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -44,7 +45,7 @@ make completeness available without choosing a global flow or assuming finite di
 * `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete field, the points of a trajectory share
   their return times.
 * `TauCeti.isCompleteVectorField_of_exists_isMIntegralCurveOn`: the uniform-time completeness
-  criterion for arbitrary fields, without assuming uniqueness.
+  criterion.
 * `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported fields are
   complete.
 * `TauCeti.isCompleteVectorField_of_compactSpace`: fields on compact manifolds are complete.
@@ -61,8 +62,8 @@ make completeness available without choosing a global flow or assuming finite di
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Theorem 9.16.
-* See also Winston Yin, `Mathlib.Geometry.Manifold.IntegralCurve.UniformTime`, for the
-  global solution construction for C¹ fields on manifolds without boundary.
+* Winston Yin, `Mathlib.Geometry.Manifold.IntegralCurve.UniformTime`, whose
+  `exists_isMIntegralCurve_of_isMIntegralCurveOn` supplies the uniform-time criterion.
 -/
 
 public section
@@ -131,22 +132,7 @@ theorem isCompleteVectorField_of_forall_exists_isMIntegralCurve {v : (x : M) →
     let ⟨_, hx, hγ⟩ := h x
     hγ.maximalIntegralCurveInterval_eq_univ hx
 
-/-- A uniform positive time of existence for local integral curves through every point makes
-a vector field complete. Only existence is required, since a new witness can be joined at each
-endpoint without uniqueness. -/
-theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
-    {v : (x : M) → TangentSpace I x} {ε : ℝ} (hε : 0 < ε)
-    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε)) :
-    IsCompleteVectorField v := by
-  rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
-  intro x
-  apply Set.eq_univ_iff_forall.mpr
-  intro t
-  obtain ⟨γ, hx, hγ⟩ := exists_isMIntegralCurveOn_Icc_of_uniform_time hε h x (|t| + 1)
-  exact (hγ.mono Ioo_subset_Icc_self).subset_maximalIntegralCurveInterval
-    (abs_lt.mp (by rw [abs_zero]; positivity)) hx (abs_lt.mp (lt_add_one _))
-
-variable [T2Space M] [IsManifold I 1 M]
+variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
 
 /-- A `C¹` vector field is complete precisely when a global integral curve through every point
 exists. -/
@@ -158,6 +144,17 @@ theorem isCompleteVectorField_iff_exists_isMIntegralCurve
   ⟨fun h x ↦
       (maximalIntegralCurveInterval_eq_univ_iff hv).1 (h.maximalIntegralCurveInterval_eq_univ x),
     isCompleteVectorField_of_forall_exists_isMIntegralCurve⟩
+
+/-- A uniform positive time of existence for local integral curves through every point makes a
+`C¹` vector field complete. -/
+theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
+    {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {ε : ℝ} (hε : 0 < ε)
+    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε)) :
+    IsCompleteVectorField v :=
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
+    exists_isMIntegralCurve_of_isMIntegralCurveOn hv hε h x
 
 namespace IsCompleteVectorField
 
@@ -206,7 +203,7 @@ theorem flowOf_flowOf_eq_flowOf_iff {v : (x : M) → TangentSpace I x}
   have h' := (flowOf_flowOf_of_flowOf_eq (t := -r) hv (hcomplete.mem_flowDomain t _) h).2
   rwa [flowOf_neg_flowOf hv (hcomplete.mem_flowDomain r y)] at h'
 
-variable [BoundarylessManifold I M] [CompleteSpace E]
+variable [CompleteSpace E]
 
 /-- A `C¹` vector field that vanishes outside a compact set is complete. -/
 theorem isCompleteVectorField_of_isCompact_of_eq_zero_off {v : (x : M) → TangentSpace I x}

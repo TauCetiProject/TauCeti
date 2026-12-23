@@ -18,7 +18,7 @@ Its natural domain consists of the classes whose representatives lie in the doma
 ambient exponential map. This domain contains the zero section and is star-convex in each fibre.
 
 The definitions use only the individual normal spaces of a `C^n` embedding with `n ≠ 0`.
-The model fibre `P` of the total space is arbitrary. For a Hausdorff ambient
+The model fibre `P` of the total space is arbitrary. For a boundaryless Hausdorff ambient
 manifold the normal exponential restricts to the original embedding on the zero section.
 
 The Riemannian tubular neighbourhood theorem uses a restriction of the normal exponential
@@ -133,7 +133,6 @@ theorem normalExp_of_notMem_normalExpDomain
   rw [normalExp_apply]
   exact Manifold.riemannianExp_of_notMem_expDomain (mt (f.mem_normalExpDomain hn p).2 hp)
 
-omit [J.Boundaryless] in
 /-- The normal exponential sends the zero section to the original embedding. -/
 @[simp]
 theorem normalExp_zeroSection [T2Space N] (x : M) :
