@@ -29,6 +29,8 @@ respects multiplication, and also the unit, of the family it is attached to.
   preserves the generalized eigenspaces of `p(f)`.
 * `Module.End.genEigenspace_inf_le_mul`: generalized eigenvalues of commuting endomorphisms
   multiply.
+* `Commute.iSup_iSup_maxGenEigenspace_inf_eq_top`: if the generalized eigenspaces of each of two
+  commuting endomorphisms span, so do their pairwise intersections.
 * `Module.End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute`,
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
@@ -98,6 +100,27 @@ theorem _root_.Commute.maxGenEigenspace_mul {f g : End R M} (h : Commute f g)
   simpa [maxGenEigenspace, hz] using genEigenspace_inf_le_add _ _ μ 0 ⊤ ⊤ hc
 
 variable [IsDomain R] [IsTorsionFree R M]
+
+/-- If the generalized eigenspaces of each of two commuting endomorphisms `f` and `g` span, then so
+do the intersections of a generalized eigenspace of `f` and one of `g`. For a family of commuting
+endomorphisms of a finite-dimensional space see Mathlib's
+`Module.End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute`. -/
+theorem _root_.Commute.iSup_iSup_maxGenEigenspace_inf_eq_top {f g : End R M} (h : Commute f g)
+    (hf : ⨆ μ, f.maxGenEigenspace μ = ⊤) (hg : ⨆ ν, g.maxGenEigenspace ν = ⊤) :
+    ⨆ μ, ⨆ ν, f.maxGenEigenspace μ ⊓ g.maxGenEigenspace ν = ⊤ := by
+  refine eq_top_iff.mpr (hf.ge.trans (iSup_mono fun μ v hv ↦ ?_))
+  obtain ⟨n, hn⟩ := (mem_maxGenEigenspace _ _ _).mp hv
+  obtain ⟨u, hu, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).mp
+    (hg ▸ Submodule.mem_top : v ∈ ⨆ ν, g.maxGenEigenspace ν)
+  -- `(f - μ) ^ n` preserves the independent generalized eigenspaces of `g` and kills the sum of
+  -- the vectors `u ν`, so it kills each of them.
+  have hc : Commute g ((f - μ • 1) ^ n) :=
+    (h.symm.sub_right ((Commute.one_right g).smul_right μ)).pow_right n
+  have h0 := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp g.independent_maxGenEigenspace
+    u.support (fun ν ↦ ((f - μ • 1) ^ n) (u ν))
+    (fun ν _ ↦ mapsTo_maxGenEigenspace_of_comm hc ν (hu ν)) (by rwa [← map_sum])
+  exact Submodule.sum_mem _ fun ν hν ↦ Submodule.mem_iSup_of_mem ν
+    ⟨(mem_maxGenEigenspace _ _ _).mpr ⟨n, h0 ν hν⟩, hu ν⟩
 
 /-- If the simultaneous generalized eigenspace of a family of commuting endomorphisms, indexed
 multiplicatively, is nonzero, then the eigenvalue function is multiplicative. This is the

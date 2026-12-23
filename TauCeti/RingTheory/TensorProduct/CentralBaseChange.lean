@@ -77,6 +77,9 @@ commutation with the extended left action when `M` is a bimodule.
 
 * The instance `Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → Λ))` for finite `ι`: the base change of a
   finite free `Λ`-module is free.
+* The instance `IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M)` when `S ⊗[A] M` is Noetherian over `S`.
+* `TauCeti.CentralBaseChange.map_linearMap_smul`: for a tower `A → S → T`, the map
+  `S ⊗[A] M → T ⊗[A] M` is semilinear along `S ⊗[A] Λ → T ⊗[A] Λ`.
 * `TauCeti.CentralBaseChange.isBaseChange_mapHom`: for flat `S` and finitely presented `M`,
   `mapHom` exhibits the `Hom` module over `S ⊗[A] Λ` as the base change of the `Hom` module
   over `Λ`.
@@ -156,6 +159,33 @@ theorem tmul_smul_tmul (s s' : S) (l : Λ) (m : M) :
 /-- The `S`-action on `S ⊗[A] M` is the action of `S ⊗[A] Λ` through `s ↦ s ⊗ 1`. -/
 instance : IsScalarTower S (S ⊗[A] Λ) (S ⊗[A] M) where
   smul_assoc s t x := by simp only [smul_def, map_smul, LinearMap.smul_apply]
+
+variable (A S Λ M) in
+/-- `TauCeti.CentralBaseChange.lsmul` is the action map of the `S ⊗[A] Λ`-module `S ⊗[A] M`. -/
+theorem algebraLsmul_eq_lsmul :
+    (Algebra.lsmul S S (S ⊗[A] M) : S ⊗[A] Λ →ₐ[S] Module.End S (S ⊗[A] M)) = lsmul A S Λ M := by
+  ext
+  simp [smul_def]
+
+/-- If `S ⊗[A] M` is Noetherian over `S`, it is Noetherian over `S ⊗[A] Λ`. -/
+instance [IsNoetherian S (S ⊗[A] M)] : IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M) :=
+  isNoetherian_of_tower S inferInstance
+
+/-- For a tower `A → S → T`, the map `S ⊗[A] M → T ⊗[A] M` is semilinear along
+`S ⊗[A] Λ → T ⊗[A] Λ`. -/
+theorem map_linearMap_smul (T : Type*) [CommSemiring T] [Algebra A T] [Algebra S T]
+    [IsScalarTower A S T] (t : S ⊗[A] Λ) (x : S ⊗[A] M) :
+    TensorProduct.AlgebraTensorModule.map (Algebra.linearMap S T)
+        (LinearMap.id (R := A) (M := M)) (t • x) =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S T) (AlgHom.id A Λ) t •
+        TensorProduct.AlgebraTensorModule.map (Algebra.linearMap S T)
+          (LinearMap.id (R := A) (M := M)) x := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s l =>
+    induction x using TensorProduct.inductionOn with
+    | tmul s' m => simp
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  | add t u ht hu => simp only [add_smul, map_add, ht, hu]
 
 variable (Λ) in
 /-- An `S`-submodule comes from an `S ⊗[A] Λ`-submodule iff it is stable under every

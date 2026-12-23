@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.Algebra.CharP.Reduced
+import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.FiniteOrder
@@ -86,25 +87,18 @@ theorem genEigenspace_inv_units {R M : Type*} [CommRing R] [AddCommGroup M] [Mod
       Module.End.genEigenspace (g : End R M) μ k ≤
         Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup R M) : End R M) (μ⁻¹ : Rˣ) k from
     le_antisymm (by simpa using key g⁻¹ μ⁻¹) (key g μ)
-  intro g μ v hv
-  obtain ⟨l, hl, hv⟩ := Module.End.mem_genEigenspace.mp hv
-  refine Module.End.mem_genEigenspace.mpr ⟨l, hl, ?_⟩
-  set f : End R M := (g : End R M)
-  set f' : End R M := ((g⁻¹ : GeneralLinearGroup R M) : End R M)
-  have hfg : f' * f = 1 := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  have hgf : f * f' = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  have h1 : f' * (f - (μ : R) • 1) = 1 - (μ : R) • f' := by
-    rw [mul_sub, hfg, mul_smul_comm, mul_one]
-  have h2 : (f - (μ : R) • 1) * f' = 1 - (μ : R) • f' := by
-    rw [sub_mul, hgf, smul_mul_assoc, one_mul]
-  have hcomm : Commute ((-((μ⁻¹ : Rˣ) : R)) • f') (f - (μ : R) • 1) := by
-    rw [commute_iff_eq, smul_mul_assoc, mul_smul_comm, h1, h2]
-  have hfac : f' - ((μ⁻¹ : Rˣ) : R) • (1 : End R M) =
-      ((-((μ⁻¹ : Rˣ) : R)) • f') * (f - (μ : R) • 1) := by
-    rw [smul_mul_assoc, h1, smul_sub, smul_smul, neg_mul, Units.inv_mul]
+  intro g μ
+  -- `g⁻¹ - μ⁻¹ = (g - μ) * (-μ⁻¹ • g⁻¹)`, and the second factor commutes with `g`.
+  have h : ((g : End R M) - (μ : R) • 1) *
+      ((-((μ⁻¹ : Rˣ) : R)) • ((g⁻¹ : GeneralLinearGroup R M) : End R M)) =
+        ((g⁻¹ : GeneralLinearGroup R M) : End R M) - ((μ⁻¹ : Rˣ) : R) • 1 := by
+    rw [mul_smul_comm, sub_mul, Units.mul_inv, smul_mul_assoc, one_mul, smul_sub, smul_smul,
+      neg_mul, Units.inv_mul]
     module
-  rw [LinearMap.mem_ker] at hv ⊢
-  rw [hfac, hcomm.mul_pow, mul_apply_eq_comp, hv, map_zero]
+  have hle := (g.commute_coe_inv.smul_right (-((μ⁻¹ : Rˣ) : R))).genEigenspace_le_sub_smul_mul
+    (μ : R) k
+  rw [h] at hle
+  exact hle.trans fun v hv ↦ by simpa [Module.End.mem_genEigenspace] using hv
 
 /-- The generalized `μ⁻¹`-eigenspace of the inverse `g⁻¹` of a linear automorphism of a vector space
 equals the generalized `μ`-eigenspace of `g`. -/

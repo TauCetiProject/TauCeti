@@ -95,6 +95,10 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `IsBaseChange.span_range_eq_top`: the image of a base change map spans its target over `R'`.
 * `IsBaseChange.span_image_eq_map_baseChange`: the span of the image of a submodule under a base
   change map is its extension of scalars.
+* `Submodule.map_cancelBaseChange_baseChange`: the extension of scalars to `T` of a submodule of
+  `S ⊗[R] M`, viewed in `T ⊗[R] M`, is spanned by the image of the submodule.
+* `IsBaseChange.equiv_baseChange_lsmul`: `hf.equiv` carries the extension of a scalar action to the
+  corresponding scalar action on the target.
 * `IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span`: the two injectivity conditions
   and the span condition characterizing a restriction that is a base change.
 * `IsBaseChange.cancelBaseChange`: for a base change `f : M → M'` along `R → R'`, a semiring `B`
@@ -381,6 +385,34 @@ theorem span_image_eq_map_baseChange (hf : IsBaseChange R' f) (P : Submodule R M
   rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe, Set.image_image]
   congr 1
   exact Set.image_congr fun m _ ↦ by simp
+
+/-- For a tower `R → S → T`, the extension of scalars to `T` of a submodule of `S ⊗[R] M`, viewed in
+`T ⊗[R] M`, is spanned by the image of the submodule. -/
+theorem _root_.Submodule.map_cancelBaseChange_baseChange {R S M : Type*} [CommSemiring R]
+    [CommSemiring S] [Algebra R S] [AddCommMonoid M] [Module R M] (p : Submodule S (S ⊗[R] M))
+    (T : Type*) [CommSemiring T] [Algebra R T] [Algebra S T] [IsScalarTower R S T] :
+    (p.baseChange T).map
+        (TensorProduct.AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap =
+      Submodule.span T (TensorProduct.AlgebraTensorModule.map (Algebra.linearMap S T)
+        (LinearMap.id (R := R) (M := M)) '' p) := by
+  rw [(isBaseChange_tensorProduct_map T
+    (IsBaseChange.linearMap S T)).span_image_eq_map_baseChange]
+  congr 1
+  ext
+  simp
+
+/-- Let `f : M → M'` be a base change along `R → R'`, and let the action of `b : B` on `M`
+correspond under `f` to that of `b' : B'` on `M'`. The equivalence `R' ⊗[R] M ≃ M'` carries the
+extension of scalars of the action of `b` to the action of `b'`. -/
+theorem equiv_baseChange_lsmul {B B' : Type*} [Semiring B] [Algebra R B] [Module B M]
+    [IsScalarTower R B M] [Semiring B'] [Algebra R' B'] [Module B' M'] [IsScalarTower R' B' M']
+    (hf : IsBaseChange R' f) {b : B} {b' : B'} (h : ∀ m, f (b • m) = b' • f m)
+    (y : R' ⊗[R] M) :
+    hf.equiv ((Algebra.lsmul R R M b).baseChange R' y) = b' • hf.equiv y := by
+  have hc := LinearMap.liftBaseChange_comp_baseChange R' (h₁ := f) (h₂ := f)
+    (f := Algebra.lsmul R R M b) (f' := Algebra.lsmul R' R' M' b') (LinearMap.ext h)
+  rw [← hf.equiv_toLinearMap] at hc
+  exact LinearMap.congr_fun hc y
 
 /-- A restriction `g : P → Q` of `f` is a base change exactly when tensoring preserves the
 inclusion of `P` into `M`, the induced comparison `R' ⊗[R] M → M'` is injective on the extended

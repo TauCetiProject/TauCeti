@@ -355,21 +355,10 @@ open Submodule TensorProduct
 
 section Torsion
 
-variable {S T B B' N N' : Type*} [CommRing S] [CommRing T] [Algebra S T] [CommSemiring B]
-  [Algebra S B] [CommSemiring B'] [Algebra T B'] [AddCommGroup N] [Module S N] [Module B N]
-  [IsScalarTower S B N] [AddCommGroup N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+variable {S T B B' N N' : Type*} [CommSemiring S] [CommSemiring T] [Algebra S T] [CommSemiring B]
+  [Algebra S B] [CommSemiring B'] [Algebra T B'] [AddCommMonoid N] [Module S N] [Module B N]
+  [IsScalarTower S B N] [AddCommMonoid N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
   [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'}
-
-/-- The equivalence `T ⊗[S] N ≃ N'` carries the extension of the action of `b` to the action of
-`φ b`. -/
-private theorem equiv_baseChange_lsmul (hf : IsBaseChange T f) {φ : B →+* B'}
-    (hφ : ∀ b n, f (b • n) = φ b • f n) (b : B) (y : T ⊗[S] N) :
-    hf.equiv ((Algebra.lsmul S S N b).baseChange T y) = φ b • hf.equiv y := by
-  induction y using TensorProduct.inductionOn with
-  | tmul t n =>
-    rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe, hf.equiv_tmul, hf.equiv_tmul, hφ,
-      smul_comm]
-  | add x y hx hy => simp only [map_add, smul_add, hx, hy]
 
 /-- Torsion submodules commute with the base change along `S → T` as soon as the common kernel of
 the multiplications by the generators does. -/
@@ -388,7 +377,7 @@ private theorem restrictScalars_torsionBySet_map_aux (hf : IsBaseChange T f) {φ
   · obtain ⟨y, rfl⟩ := hf.equiv.surjective x
     rw [← coe_restrictScalars S (torsionBySet B N _), hf.span_image_eq_map_baseChange, hinf]
     refine mem_map_of_mem (H y fun b ↦ hf.equiv.injective ?_)
-    rw [equiv_baseChange_lsmul hf hφ, map_zero]
+    rw [hf.equiv_baseChange_lsmul (hφ b), map_zero]
     exact (mem_torsionBySet_iff _ _).mp hx
       ⟨φ b, Ideal.mem_map_of_mem φ (Ideal.subset_span b.property)⟩
   · rintro _ ⟨n, hn, rfl⟩
@@ -409,11 +398,16 @@ theorem restrictScalars_torsionBySet_map_of_projective [Module.Projective S T]
     (torsionBySet B' N' (I.map φ)).restrictScalars T = span T (f '' torsionBySet B N I) := by
   rw [← I.span_eq]
   refine restrictScalars_torsionBySet_map_aux hf hφ _ fun y hy ↦ ?_
+  simp only [LinearMap.baseChange_eq_lTensor] at hy
+  rw [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor]
   exact (forall_lTensor_eq_zero_iff_mem_range _ y).mp hy
 
 /-- Torsion submodules for a finitely generated ideal commute with flat base change. See
 `IsBaseChange.restrictScalars_torsionBySet_map_of_projective` for arbitrary ideals. -/
-theorem restrictScalars_torsionBySet_map_of_flat [Module.Flat S T]
+theorem restrictScalars_torsionBySet_map_of_flat {S T N N' : Type*} [CommRing S] [CommRing T]
+    [Algebra S T] [Algebra S B] [Algebra T B'] [AddCommGroup N] [Module S N] [Module B N]
+    [IsScalarTower S B N] [AddCommGroup N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+    [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'} [Module.Flat S T]
     (hf : IsBaseChange T f) {φ : B →+* B'} (hφ : ∀ b n, f (b • n) = φ b • f n) {I : Ideal B}
     (hI : I.FG) :
     (torsionBySet B' N' (I.map φ)).restrictScalars T = span T (f '' torsionBySet B N I) := by
@@ -426,9 +420,9 @@ end Torsion
 
 section PrimaryComponent
 
-variable {S T B B' N N' : Type*} [CommRing S] [CommRing T] [Algebra S T] [CommRing B]
-  [Algebra S B] [CommRing B'] [Algebra T B'] [AddCommGroup N] [Module S N] [Module B N]
-  [IsScalarTower S B N] [AddCommGroup N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+variable {S T B B' N N' : Type*} [CommSemiring S] [CommSemiring T] [Algebra S T] [CommRing B]
+  [Algebra S B] [CommRing B'] [Algebra T B'] [AddCommMonoid N] [Module S N] [Module B N]
+  [IsScalarTower S B N] [AddCommMonoid N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
   [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'}
 
 omit [Algebra S T] [Algebra S B] [IsScalarTower S B N] [IsScalarTower S T N'] in
@@ -461,7 +455,10 @@ theorem restrictScalars_primaryComponent_map_of_projective [Module.Projective S 
 
 /-- Primary components for a finitely generated ideal commute with flat base change. See
 `IsBaseChange.restrictScalars_primaryComponent_map_of_projective` for arbitrary ideals. -/
-theorem restrictScalars_primaryComponent_map_of_flat [Module.Flat S T]
+theorem restrictScalars_primaryComponent_map_of_flat {S T N N' : Type*} [CommRing S] [CommRing T]
+    [Algebra S T] [Algebra S B] [Algebra T B'] [AddCommGroup N] [Module S N] [Module B N]
+    [IsScalarTower S B N] [AddCommGroup N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+    [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'} [Module.Flat S T]
     (hf : IsBaseChange T f) {φ : B →+* B'} (hφ : ∀ b n, f (b • n) = φ b • f n) {I : Ideal B}
     (hI : I.FG) :
     ((I.map φ).primaryComponent N').restrictScalars T = span T (f '' I.primaryComponent N) :=
