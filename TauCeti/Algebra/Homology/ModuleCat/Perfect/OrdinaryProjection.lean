@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.LocallyFiniteOrdinaryProjection
 public import TauCeti.RingTheory.AdicCompletion.FactorialPower
 import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
+import TauCeti.Algebra.Homology.Embedding.IsSupported
 import TauCeti.Algebra.Homology.ModuleCat.FiniteHom
 import TauCeti.Algebra.Homology.ModuleCat.LocallyFiniteOrdinaryProjection.FactorialIdempotent
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -54,7 +55,7 @@ category.
 
 public section
 
-open CategoryTheory Filter Limits
+open CategoryTheory Filter
 open scoped Nat
 
 universe v u
@@ -106,12 +107,12 @@ theorem existsUnique_ordinaryIdempotent (C : CochainComplex (ModuleCat.{v} R) �
     fun e he ↦ (Ideal.factorialIdempotent_eq_of_eventually_sub_mem he.2.2.1).symm⟩
   -- The ordinary summand `ker (𝟙 - e_T)` is a retract of `C` cut out by `e_T`, hence by `e`, and a
   -- summand of `C` in each degree.
-  let hR := TauCeti.kernelIdSubRetract hTI.ordinaryProjection_comp_ordinaryProjection
-  let D := kernel (𝟙 C - hTI.ordinaryProjection)
-  let h (i : ℤ) : Retract (D.X i) (C.X i) := hR.map (HomologicalComplex.eval _ _ i)
-  refine ⟨D, hR.isStrictlySupported _, hR.isStrictlySupported _,
+  let hR := hTI.ordinaryRetract
+  let h (i : ℤ) : Retract (hTI.ordinaryPart.X i) (C.X i) :=
+    hR.map (HomologicalComplex.eval _ _ i)
+  refine ⟨hTI.ordinaryPart, hR.isStrictlySupported _, hR.isStrictlySupported _,
     fun i ↦ ⟨(h i).moduleFinite, (h i).moduleProjective⟩, hR.map K, ?_⟩
-  rw [Retract.map_r, Retract.map_i, ← Functor.map_comp, TauCeti.kernelIdSubRetract_i,
-    TauCeti.kernelIdSubRetract_r_ι, hTI.quotient_map_ordinaryProjection hC]
+  rw [Retract.map_r, Retract.map_i, ← Functor.map_comp, hTI.ordinaryRetract_i,
+    hTI.ordinaryRetract_r_ι, hTI.quotient_map_ordinaryProjection hC]
 
 end HomotopyCategory

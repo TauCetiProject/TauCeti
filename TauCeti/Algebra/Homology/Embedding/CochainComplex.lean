@@ -21,16 +21,14 @@ This file records the resulting two statements: outside `Finset.Icc a b`, the te
 bounded complex vanish, while its cohomology vanishes under the corresponding cohomological
 bounds. They are the finiteness input to alternating-sum (Euler characteristic) computations over
 a bounded complex. It also records that a strict upper bound passes along a morphism which is an
-epimorphism in each degree, that strict support on an embedding of complex shapes (so both
-strict bounds) passes to a retract, that the differentials of a complex strictly bounded above by
-`n` vanish out of degrees `≥ n`, and that the canonical truncation `K.truncGE a` keeps an upper
-bound of `K`. It describes the canonical truncation
-`τ_{≤ n} K` of a complex strictly bounded below by `n`, and the cokernel sequence
-`K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the inclusion is a
-quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in degrees at most
-`n` and keeps the strict bounds of `K`. We also construct the canonical maps between lower
-truncations and between upper truncations at different bounds. In the lowest degree `n` of a
-complex strictly bounded below by `n`, the cohomology is the kernel of the
+epimorphism in each degree, that the differentials of a complex strictly bounded above by `n` vanish
+out of degrees `≥ n`, and that the canonical truncation `K.truncGE a` keeps an upper bound
+of `K`. It describes the canonical truncation `τ_{≤ n} K` of a complex strictly bounded below by
+`n`, and the cokernel sequence `K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the
+inclusion is a quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in
+degrees at most `n` and keeps the strict bounds of `K`. We also construct the canonical maps
+between lower truncations and between upper truncations at different bounds. In the lowest
+degree `n` of a complex strictly bounded below by `n`, the cohomology is the kernel of the
 differential.
 
 ## Main results
@@ -42,9 +40,6 @@ differential.
   bounding interval.
 * `CochainComplex.isStrictlyLE_of_epi`: a strict upper bound passes along a morphism which is an
   epimorphism in each degree.
-* `CategoryTheory.Retract.isStrictlySupported`: a retract of a complex strictly supported on an
-  embedding of complex shapes is strictly supported on it; in particular a retract of a strictly
-  bounded cochain complex keeps its strict bounds.
 * `CochainComplex.d_eq_zero_of_isStrictlyLE`: the differentials of a complex strictly bounded
   above by `n` vanish out of degrees `≥ n`.
 * `CochainComplex.isStrictlyLE_truncGE`: the truncation `K.truncGE a` is strictly bounded above
@@ -384,19 +379,3 @@ lemma isIso_truncLEMap_ιTruncLE (a b : ℤ) (hab : a ≤ b) :
 end TruncLETransition
 
 end CochainComplex
-
-namespace CategoryTheory.Retract
-
-variable {A : Type u} [Category.{v} A] [HasZeroMorphisms A] {ι ι' : Type*} {c : ComplexShape ι}
-  {c' : ComplexShape ι'} {K L : HomologicalComplex A c'}
-
-/-- A retract of a complex strictly supported on an embedding `e` of complex shapes is strictly
-supported on `e`: in each degree it is a retract, hence a quotient, of a zero object. For cochain
-complexes indexed by `ℤ` this says that a retract keeps the strict bounds
-`CochainComplex.IsStrictlyGE` and `CochainComplex.IsStrictlyLE`. -/
-theorem isStrictlySupported (h : Retract K L) (e : c.Embedding c') [L.IsStrictlySupported e] :
-    K.IsStrictlySupported e where
-  isZero i' hi' :=
-    (L.isZero_X_of_isStrictlySupported e i' hi').of_epi (h.map (HomologicalComplex.eval _ _ i')).r
-
-end CategoryTheory.Retract
