@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Negative
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
@@ -559,6 +560,30 @@ private theorem map_genericBigCellPoint_eq {A : Type v} [CommRing A]
         fun i => Units.map f.toMonoidHom (t.bigCellTorusCoordinate i) := by
   rw [genericBigCellPoint]
   exact D.map_bigCellPoint f _ _
+
+/-- Specialization of the generic big-cell point recovers all the root and torus
+coordinates, even over rings with nilpotents. -/
+theorem map_genericBigCellPoint_injective (A : Type v) [CommRing A] :
+    Function.Injective fun f : t.BigCellCoordinateRing →+* A =>
+      (D.pointsPresentation _).map (D.pointsPresentation A) f D.genericBigCellPoint := by
+  intro f g h
+  dsimp only at h
+  rw [map_genericBigCellPoint_eq, map_genericBigCellPoint_eq, bigCellPoint, bigCellPoint] at h
+  obtain ⟨h₁, h₂, h₃⟩ := D.eq_of_negativePoints_mul_torusPoints_mul_positivePoints_eq
+    (D.rootProd_mem_negativePoints A (f ∘ t.bigCellRootCoordinate))
+    (D.rootProd_mem_negativePoints A (g ∘ t.bigCellRootCoordinate))
+    (D.rootProd_mem_positivePoints A (f ∘ t.bigCellRootCoordinate))
+    (D.rootProd_mem_positivePoints A (g ∘ t.bigCellRootCoordinate)) h
+  apply BigCellCoordinateRing.ringHom_ext
+  · intro γ
+    by_cases hγ : γ ∈ t.posRootList ht
+    · exact (D.list_prod_map_rootSubgroupPoints_inj A nodup_posRootList
+        (fun _ => mem_posRootList.mp)).mp h₃ γ hγ
+    · apply (D.list_prod_map_rootSubgroupPoints_inj_of_degree A nodup_negRootList
+        (-t.weightDegree ht)
+        (fun _ hi => neg_pos.mpr (t.weightDegree_root_neg ht (mem_negRootList.mp hi)))).mp h₁ γ
+      simpa only [mem_negRootList, mem_posRootList, mem_negRoots, mem_posRoots] using hγ
+  · exact fun i => congrArg Units.val (congrFun h₂ i)
 
 private theorem map_map_genericBigCellPoint_mem {B : Type v} {K : Type w} [CommRing B]
     [CommRing K] (f : t.BigCellCoordinateRing →+* B) (k : B →+* K) :

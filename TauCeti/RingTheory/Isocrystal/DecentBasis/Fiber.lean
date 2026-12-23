@@ -40,6 +40,8 @@ is such a basis, and the result identifies the decent fibre with `V ⊗ ℚ_{p^r
 ## Main definitions
 
 * `LinearMap.decentFiber K Φ π r`: the `K`-span of the vectors `x` with `Φ ^ r x = π ^ c • x`.
+* `LinearMap.decentFiberMap`: the `K`-linear map of decent fibres induced by a morphism, that is,
+  the decent fibre functor on morphisms.
 * `LinearMap.decentFiberBasis`: for a decent basis `e` of `N`, the `K`-basis of the decent fibre
   with the same vectors.
 
@@ -49,6 +51,11 @@ is such a basis, and the result identifies the decent fibre with `V ⊗ ℚ_{p^r
   elimination for the decent fibre.
 * `LinearMap.map_decentFiber_le`: a Frobenius-equivariant linear map sends decent fibres into
   decent fibres.
+* `LinearMap.decentFiberMap_id`, `LinearMap.decentFiberMap_comp`: functoriality of the decent
+  fibre.
+* `LinearMap.span_decentFiber_eq_top`: if `N` has a decent basis, the decent fibre spans `N`.
+* `LinearMap.eq_of_decentFiberMap_eq`: the decent fibre functor is faithful on spaces with a decent
+  basis.
 * `LinearMap.mapsTo_decentFiber`: if `σ` fixes `π` and preserves the scalars from `K`, the
   decent fibre is stable under `Φ`.
 * `LinearMap.decentFiber_eq_span_range`: the decent fibre is the `K`-span of a decent basis.
@@ -101,6 +108,15 @@ theorem decentFiber_le_iff {W : Submodule K N} :
   simp only [decentFiber, Submodule.span_le, Set.subset_def, Set.mem_ofPred_eq,
     SetLike.mem_coe, forall_exists_index]
 
+variable (K) in
+/-- If `Φ ^ r (e i) = π ^ (a i) • e i` on a basis `e` of `N`, the decent fibre spans `N` over
+`L`. -/
+theorem span_decentFiber_eq_top {ι : Type*}
+    {e : Basis ι L N} {a : ι → ℤ} (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
+    Submodule.span L (Φ.decentFiber K π r : Set N) = ⊤ :=
+  eq_top_iff.2 <| e.span_eq.ge.trans <| Submodule.span_mono <|
+    Set.range_subset_iff.2 fun i ↦ mem_decentFiber_of_iterate_eq (he i)
+
 variable [Algebra K L] [IsScalarTower K L N] [Module K N'] [IsScalarTower K L N']
 
 /-- An `L`-linear map intertwining the semilinear maps `Φ` and `Φ'` sends the decent fibre of `Φ`
@@ -111,6 +127,42 @@ theorem map_decentFiber_le (f : N →ₗ[L] N') (hf : ∀ x, f (Φ x) = Φ' (f x
   intro x c hx
   refine mem_decentFiber_of_iterate_eq (c := c) ?_
   rw [coe_restrictScalars, ← (Function.Semiconj.iterate_right hf r) x, hx, map_smul]
+
+variable (K π r) in
+/-- The `K`-linear map of decent fibres induced by an `L`-linear map `f` intertwining `Φ` and
+`Φ'`: the decent fibre functor `ω_r` on morphisms. -/
+def decentFiberMap (f : N →ₗ[L] N') (hf : ∀ x, f (Φ x) = Φ' (f x)) :
+    Φ.decentFiber K π r →ₗ[K] Φ'.decentFiber K π r :=
+  (f.restrictScalars K).restrict fun _ hx ↦ map_decentFiber_le f hf (Submodule.mem_map_of_mem hx)
+
+@[simp]
+theorem coe_decentFiberMap_apply (f : N →ₗ[L] N') (hf : ∀ x, f (Φ x) = Φ' (f x))
+    (x : Φ.decentFiber K π r) : (decentFiberMap K π r f hf x : N') = f x :=
+  (rfl)
+
+/-- The decent fibre functor preserves identities. -/
+@[simp]
+theorem decentFiberMap_id :
+    decentFiberMap K π r (LinearMap.id : N →ₗ[L] N) (fun _ ↦ rfl) (Φ' := Φ) = LinearMap.id :=
+  (rfl)
+
+/-- The decent fibre functor preserves composition. -/
+theorem decentFiberMap_comp {N'' : Type*} [AddCommGroup N''] [Module L N''] [Module K N'']
+    [IsScalarTower K L N''] {Φ'' : N'' →ₛₗ[σ] N''} (g : N' →ₗ[L] N'') (f : N →ₗ[L] N')
+    (hg : ∀ x, g (Φ' x) = Φ'' (g x)) (hf : ∀ x, f (Φ x) = Φ' (f x)) :
+    decentFiberMap K π r (g.comp f) (fun x ↦ by simp [hf, hg]) =
+      (decentFiberMap K π r g hg).comp (decentFiberMap K π r f hf) :=
+  (rfl)
+
+/-- **Faithfulness of the decent fibre functor.** If `N` has a basis `e` with
+`Φ ^ r (e i) = π ^ (a i) • e i`, two morphisms out of `N` inducing the same map of decent fibres
+are equal. -/
+theorem eq_of_decentFiberMap_eq {ι : Type*} {e : Basis ι L N} {a : ι → ℤ}
+    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {f g : N →ₗ[L] N'} (hf : ∀ x, f (Φ x) = Φ' (f x))
+    (hg : ∀ x, g (Φ x) = Φ' (g x)) (h : decentFiberMap K π r f hf = decentFiberMap K π r g hg) :
+    f = g :=
+  LinearMap.ext_on (span_decentFiber_eq_top K he) fun x hx ↦
+    congrArg Subtype.val (LinearMap.congr_fun h ⟨x, hx⟩)
 
 /-- If `σ` fixes `π` and sends the scalars coming from `K` to scalars coming from `K`, then `Φ`
 maps the decent fibre into itself. For `N = V ⊗ L` with Frobenius `ρ(b) σ` and

@@ -54,7 +54,10 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
 * `LinearMap.isometryGroupCongr`: conjugation by a linear equivalence carrying `B` to `B'`, an
-  isomorphism of isometry groups (`LinearMap.map_isometryGroup_autCongr`).
+  isomorphism of isometry groups (`LinearMap.map_isometryGroup_autCongr`). It respects identities,
+  inverses and composites (`LinearMap.isometryGroupCongr_refl`, `LinearMap.isometryGroupCongr_symm`,
+  `LinearMap.isometryGroupCongr_trans`), and conjugation by an isometry of `B` is an inner
+  automorphism (`LinearMap.isometryGroupCongr_coe_eq_conj`).
 * `LinearMap.normOneSubgroupToIsometryGroup`: for a form `B : M →ₛₗ[σ] M →ₗ[R] N`, scalar
   multiplication by the units `c` with `σ c * c = 1` (`TauCeti.normOneSubgroup σ`), as a
   homomorphism into the isometry group.
@@ -322,6 +325,34 @@ theorem coe_isometryGroupCongr_symm_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' 
     (g : B'.isometryGroup) (x : M) :
     ((isometryGroupCongr e h).symm g : M ≃ₗ[R] M) x = e.symm ((g : M' ≃ₗ[R] M') (e x)) := by
   simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+
+variable (B) in
+/-- Conjugation by the identity is the identity of the isometry group. -/
+@[simp]
+theorem isometryGroupCongr_refl :
+    isometryGroupCongr (B := B) (LinearEquiv.refl R M) (fun _ _ ↦ by simp) = MulEquiv.refl _ :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
+
+/-- Conjugation by `e⁻¹` is the inverse of conjugation by `e`. -/
+theorem isometryGroupCongr_symm (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y) :
+    isometryGroupCongr e.symm (fun x y ↦ by rw [← h, e.apply_symm_apply, e.apply_symm_apply]) =
+      (isometryGroupCongr e h).symm :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
+
+/-- Conjugation by a composite is the composite of the conjugations. -/
+theorem isometryGroupCongr_trans {M'' : Type*} [AddCommMonoid M''] [Module R M'']
+    {B'' : M'' →ₛₗ[I₁] M'' →ₛₗ[I₂] N} (e : M ≃ₗ[R] M') (e' : M' ≃ₗ[R] M'')
+    (h : ∀ x y, B' (e x) (e y) = B x y) (h' : ∀ x y, B'' (e' x) (e' y) = B' x y) :
+    isometryGroupCongr (e.trans e') (fun x y ↦ by simp [h, h']) =
+      (isometryGroupCongr e h).trans (isometryGroupCongr e' h') :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
+
+/-- Conjugation by an element `g` of the isometry group is the inner automorphism
+`h ↦ g h g⁻¹`. -/
+@[simp]
+theorem isometryGroupCongr_coe_eq_conj (g : B.isometryGroup) :
+    isometryGroupCongr (g : M ≃ₗ[R] M) (mem_isometryGroup_iff.1 g.prop) = MulAut.conj g :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
 
 end Congr
 
