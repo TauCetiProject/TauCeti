@@ -109,7 +109,7 @@ end Scalars
 
 section Frames
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n₁ b : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype b] [DecidableEq b] {s₁ : n₁ → ℤˣ}
 
 /-- If the bump function does not vanish at the frames `P(h_w⁻¹ X₀) X₀`, then a block diagonal
@@ -141,7 +141,7 @@ theorem exists_fockUnitaryAt_sumHom_mul_mul_eq_one {u : b → ℤˣ}
   swap
   · exact ⟨1, fun h' ↦ absurd h' hσ⟩
   choose c d hcd using fun w ↦ hW.exists_mul_fromBlocksGL_eq_of_ne_zero
-    (Fock.signMatrix_sumElim u s₁) Fock.isUnit_signMatrix.isRegular.left _ (hσ w)
+    (Fock.signMatrix_sumElim u s₁) _ (hσ w)
   refine ⟨((fockUnitaryEquiv Φ u).symm c, (fockUnitaryEquiv Φ s₁).symm d), fun _ w ↦ ?_⟩
   have hsum : ((fockUnitaryAt Φ w (Sum.elim u s₁) (infiniteAdelicUnitaryGroup.sumHom E u s₁
       ((fockUnitaryEquiv Φ u).symm c, (fockUnitaryEquiv Φ s₁).symm d)) :
@@ -200,6 +200,19 @@ theorem curryCLE_realCoord_symm_mul_fromRows {m : Type*} {s : b ⊕ n₁ → ℤ
     Matrix.map_zero _ (map_zero _), ← Matrix.mul_smul]
   congr 1
   ext (i | i) j <;> simp
+
+end WeilData
+
+end Frames
+
+section Determinants
+
+/-! The base change `ofNormOneHom` of a norm-one character needs `E : Type`. -/
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {b : Type*} [Fintype b] [DecidableEq b]
+
+namespace WeilData
 
 /-- The determinants `det Z_w` of the real coordinates `Z_w = r_w⁻¹ Φ_w(B_w)` of an invertible
 matrix `B` over `E_∞`, for a character `χ` of weight `μ` with base change `χ'`, satisfy
@@ -261,6 +274,6 @@ theorem prod_star_det_pow_eq_div {Q : Finset (HeightOneSpectrum (𝓞 E))}
 
 end WeilData
 
-end Frames
+end Determinants
 
 end TauCeti
