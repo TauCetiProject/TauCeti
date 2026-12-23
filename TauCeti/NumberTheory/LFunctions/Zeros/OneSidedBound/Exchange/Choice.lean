@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.ClassCount
 
 /-!
 # The choices and the functions `F_i` of the third exchange
@@ -57,27 +57,14 @@ local notation "E" => P.hostField (22 * D.e)
 
 /-- The modulus `ϖ ^ c`, with finite part the `c`-th power of the ideal of the auxiliary level
 factor `ϖ` and no infinite part. Its ideal is `D.twistModulus 1 c`. -/
-def untwistedModulus (c : ℕ) : Modulus E where
-  finitePart := span {D.auxiliaryLevelFactor} ^ c
-  finitePart_ne_bot := pow_ne_zero _ (span_singleton_eq_bot.not.mpr D.auxiliaryLevelFactor_ne_zero)
-  infinitePart := ∅
-
-/-- The finite part of `ϖ ^ c` is the `c`-th power of the ideal of `ϖ`. -/
-theorem finitePart_untwistedModulus (c : ℕ) :
-    (D.untwistedModulus c).finitePart = span {D.auxiliaryLevelFactor} ^ c :=
-  (rfl)
+def untwistedModulus (c : ℕ) : Modulus E :=
+  Modulus.ofIdeal (span {D.auxiliaryLevelFactor} ^ c)
+    (pow_ne_zero _ (span_singleton_eq_bot.not.mpr D.auxiliaryLevelFactor_ne_zero))
 
 /-- The ideal of `ϖ ^ c` is the twist modulus of the trivial twist. -/
 theorem finitePart_untwistedModulus_eq_twistModulus (c : ℕ) :
     (D.untwistedModulus c).finitePart = D.twistModulus (m := 1) 1 c := by
-  rw [finitePart_untwistedModulus, twistModulus_one]
-
-/-- The integer `d q₁` lies in the different of the host field. -/
-theorem natCast_d_mul_q₁_mem_differentIdeal :
-    ((P.d * P.q₁ (22 * D.e) : ℕ) : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E) := by
-  have h := IsCyclotomicExtension.natCast_mul_natAbs_discr_mem_differentIdeal P.baseField E
-    (P.q₁ (22 * D.e))
-  rwa [P.discr_baseField, Int.natAbs_neg, Int.natAbs_natCast, mul_comm (P.q₁ _)] at h
+  rw [untwistedModulus, Modulus.ofIdeal_finitePart, twistModulus_one]
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
@@ -178,7 +165,7 @@ def choiceFn (j : ℕ)
     (g : adelicUnitaryGroup (P.hostField (22 * D.e))
       fun c : Fin (3 ^ D.e') ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) c) : ℂ :=
   ∫ y, W.carrierForm h₄ h₇ (2 ^ D.e) θ ν y *
-    W.modKernel (W.upsilonChar ^ 2 ^ D.e) (D.carrierAutChar W j) h₄ h₇ θ'
+    W.modKernel (normOneAutomorphicRestriction W.υ ^ 2 ^ D.e) (D.carrierAutChar W j) h₄ h₇ θ'
       (D.isConjFree_untwistedModulus 2) (W.matrixTraceChar ht i.1)
       (rename (Prod.map id (Prod.map Sum.inl id)) (D.paddedMinorProd W j) *
         ∏ τ : InfinitePlace (P.hostField (22 * D.e)), ∏ k : Fin D.reducedHalfGap,

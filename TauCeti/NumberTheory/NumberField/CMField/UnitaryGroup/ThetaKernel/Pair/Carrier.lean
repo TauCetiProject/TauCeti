@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.Coefficient
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 
 /-!
 # The carrier of the third exchange and its coefficients
@@ -48,11 +49,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   [DecidableEq (InfinitePlace E)]
 
-/-- The character `υ` of the Weil data, as an automorphic character of `U(1)`. -/
-def upsilonChar : normOneAutomorphicCharacters E :=
-  circleNormOneAutomorphicCharacter W.υ.normOneRestriction
-    W.υ.normOneRestriction_apply_of_mem_principalSubgroup
-
 /-- The signs of the space `S` of signature `(2m, m)`: `1` on `2m` and `-1` on `m` indices. -/
 def carrierSigns (m : ℕ) : Fin (2 * m) ⊕ Fin m → ℤˣ := Sum.elim 1 fun _ ↦ -1
 
@@ -70,8 +66,8 @@ def carrierForm (m : ℕ)
     [MeasurableSpace (adelicUnitaryGroup E fun _ : Fin m ↦ -1)]
     (ν : Measure (adelicUnitaryGroup E fun _ : Fin m ↦ -1))
     (x : adelicUnitaryGroup E (carrierSigns m)) : ℂ :=
-  ∫ g, W.modKernel (W.upsilonChar ^ m) 1 h₄ h₇ θ Modulus.isConjFree_one (fun _ ↦ 1)
-    (carrierPoly m) (g, x) ∂ν
+  ∫ g, W.modKernel (normOneAutomorphicRestriction W.υ ^ m) 1 h₄ h₇ θ Modulus.isConjFree_one
+    (fun _ ↦ 1) (carrierPoly m) (g, x) ∂ν
 
 /-- **The coefficients** `a_c(h)`: the class sum over `U(I_m)` at full level of the theta kernel
 of `(I_m, I_n′)` with characters `c` and `1`, trivial modulus, constant datum and polynomial `1`,
