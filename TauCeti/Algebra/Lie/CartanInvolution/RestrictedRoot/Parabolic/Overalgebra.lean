@@ -240,12 +240,14 @@ theorem mem_standardParabolicOrderIso_symm_apply {𝔰 : Ici (standardParabolic 
   Iff.rfl
 
 /-- For a simple restricted root `α`, the root space `𝔤_{-α}` lies in `𝔮_J` exactly when
-`α ∈ J`. -/
+`α ∈ J`. The simple root is written as the coercion of `j` to a functional, the simp-normal form
+of `(hθ.restrictedRootPairing h𝔞).indivisible.root j`. -/
+@[simp]
 theorem restrictedRootSpace_neg_root_le_standardParabolic_iff {J : Set b.support} {j : b.support} :
-    𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
-      (standardParabolic b J).toSubmodule ↔ j ∈ J := by
-  rw [← coe_standardParabolicOrderIso_apply, ← mem_standardParabolicOrderIso_symm_apply,
-    OrderIso.symm_apply_apply]
+    𝔞.restrictedRootSpace (-(j.val.val : Dual ℝ 𝔞)) ≤ (standardParabolic b J).toSubmodule ↔
+      j ∈ J := by
+  simpa using (mem_standardParabolicOrderIso_symm_apply
+    (𝔰 := standardParabolicOrderIso b J) (j := j)).symm
 
 /-- **`𝔮_J` is the least subalgebra containing `𝔮_∅` and `𝔤_{-α}` for the simple roots
 `α ∈ J`.** -/
@@ -254,7 +256,7 @@ theorem standardParabolic_le_iff {J : Set b.support} :
       𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
         𝔰.toSubmodule := by
   refine ⟨fun h ↦ ⟨(mem_range_standardParabolic_iff.mp (mem_range_self J)).trans h, fun j hj ↦
-    (restrictedRootSpace_neg_root_le_standardParabolic_iff.mpr hj).trans h⟩, fun ⟨h0, h⟩ ↦ ?_⟩
+    le_trans (by simpa using hj) h⟩, fun ⟨h0, h⟩ ↦ ?_⟩
   rw [← standardParabolic_setOf_restrictedRootSpace_neg_root_le h0]
   exact standardParabolic_le_standardParabolic_iff.mpr h
 

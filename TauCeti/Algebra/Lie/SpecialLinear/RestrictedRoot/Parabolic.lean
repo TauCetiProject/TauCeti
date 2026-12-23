@@ -132,16 +132,15 @@ parabolic subalgebras `𝔮_J`, the block upper triangular matrices of
 theorem mem_range_specialLinearStandardParabolic_iff
     {𝔰 : LieSubalgebra ℝ (sl (Fin (r + 1)) ℝ)} :
     𝔰 ∈ range (specialLinearStandardParabolic r) ↔
-      ∀ X : sl (Fin (r + 1)) ℝ, (∀ i j : Fin (r + 1), j < i →
-        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0) → X ∈ 𝔰 := by
+      ∀ X : sl (Fin (r + 1)) ℝ,
+        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).IsUpperTriangular → X ∈ 𝔰 := by
   have hrange : range (specialLinearStandardParabolic r) =
       range (standardParabolic (specialLinearIndivisibleRestrictedRootBase r)) :=
     (image_surjective.mpr specialLinearSimpleRestrictedRootSupportIndex_bijective.surjective)
       |>.range_comp _
   have hempty (X : sl (Fin (r + 1)) ℝ) :
       X ∈ standardParabolic (specialLinearIndivisibleRestrictedRootBase r) ∅ ↔
-        ∀ i j : Fin (r + 1), j < i →
-          (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
+        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).IsUpperTriangular := by
     rw [← image_empty (specialLinearSimpleRestrictedRootSupportIndex r),
       ← specialLinearStandardParabolic_def, mem_specialLinearStandardParabolic_iff]
     refine forall₂_congr fun i j ↦ ⟨fun h hij ↦ ?_, fun h k hjk hki _ ↦
