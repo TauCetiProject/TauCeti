@@ -258,7 +258,7 @@ end UpperHalfPlaneBasisChange
 theorem ker_upperHalfPlaneCyclicGermMap
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (τ₀ : ℍ) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ)) :
+    (hF : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ)) :
     LinearMap.ker (upperHalfPlaneCyclicGermMap rho ell τ₀ F) =
       cyclicVanishing rho ell F := by
   ext a
@@ -274,7 +274,7 @@ linearly equivalent to its detected germ space. -/
 noncomputable def upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (τ₀ : ℍ) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ)) :
+    (hF : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ)) :
     (↥(cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F) ≃ₗ[ℂ]
       upperHalfPlaneContinuationGermSpace rho ell τ₀ F :=
   (Submodule.quotEquivOfEq _ _
@@ -288,7 +288,7 @@ continuation, rather than merely comparing dimensions. -/
 theorem upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms_apply_mk
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (τ₀ : ℍ) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ))
+    (hF : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ))
     (a : (cyclicDual rho ell).toSubmodule) :
     upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms rho ell τ₀ F hF ⟦a⟧ =
       ⟨upperHalfPlaneCyclicGermMap rho ell τ₀ F a, ⟨a, rfl⟩⟩ := by
@@ -297,10 +297,11 @@ theorem upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms_apply_mk
 /-- A standard coordinate model of the observable quotient is exactly the space of actual
 upper-half-plane continuation germs at an ordinary point. -/
 noncomputable def upperHalfPlaneObservableFiberEquivContinuationGerms
-    [FiniteDimensional ℂ V]
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
-    (F : ℍ → V) (τ₀ : ℍ)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ)) :
+    (F : ℍ → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (τ₀ : ℍ)
+    (hF : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ)) :
     (Fin (Module.finrank ℂ
       ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ≃ₗ[ℂ]
       upperHalfPlaneContinuationGermSpace rho ell τ₀ F :=
@@ -314,7 +315,7 @@ hidden branches nor unused ambient directions. -/
 theorem finrank_upperHalfPlaneContinuationGermSpace_eq_quotient
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (τ₀ : ℍ) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ)) :
+    (hF : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ)) :
     Module.finrank ℂ (upperHalfPlaneContinuationGermSpace rho ell τ₀ F) =
       Module.finrank ℂ
         ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F) :=
@@ -326,7 +327,7 @@ the actual scalar component is the zero function. -/
 theorem upperHalfPlaneContinuationGermSpace_eq_bot_iff [MulAction G ℍ]
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (τ₀ : ℍ) (F : ℍ → V) (heq : ∀ g τ, F (g • τ) = rho g (F τ))
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ)) :
+    (hF : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ)) :
     upperHalfPlaneContinuationGermSpace rho ell τ₀ F = ⊥ ↔
       componentMap F ell = 0 := by
   constructor
@@ -337,7 +338,7 @@ theorem upperHalfPlaneContinuationGermSpace_eq_bot_iff [MulAction G ℍ]
           upperHalfPlaneContinuationGermSpace rho ell τ₀ F := ⟨a, rfl⟩
       rw [hspace, Submodule.mem_bot] at hrange
       exact hrange
-    exact upperHalfPlaneComponentGermMap_eq_zero_iff τ₀ F ell (hF ell) |>.mp ha
+    exact upperHalfPlaneComponentGermMap_eq_zero_iff τ₀ F ell (hF ⟨ell, ell_mem_cyclicDual rho ell⟩) |>.mp ha
   · intro hell
     have hfunctions : cyclicComponentRange rho ell F = ⊥ :=
       (cyclicComponentRange_eq_bot_iff rho ell F heq).2 hell
@@ -523,7 +524,7 @@ theorem ker_cyclicGermMap
     {U : Set ℂ} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
     {z₀ : ℂ} (hz₀ : z₀ ∈ U) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : ℂ → V)
-    (hanalytic : ∀ a : Module.Dual ℂ V, AnalyticOnNhd ℂ (fun z ↦ a (F z)) U) :
+    (hanalytic : ∀ a : (cyclicDual rho ell).toSubmodule, AnalyticOnNhd ℂ (fun z ↦ (a : Module.Dual ℂ V) (F z)) U) :
     LinearMap.ker (cyclicGermMap rho ell z₀ F) =
       cyclicVanishing rho ell (fun z : U ↦ F z) := by
   ext a
@@ -549,7 +550,7 @@ noncomputable def cyclicVanishingQuotientEquivContinuationGerms
     {U : Set ℂ} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
     {z₀ : ℂ} (hz₀ : z₀ ∈ U) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : ℂ → V)
-    (hanalytic : ∀ a : Module.Dual ℂ V, AnalyticOnNhd ℂ (fun z ↦ a (F z)) U) :
+    (hanalytic : ∀ a : (cyclicDual rho ell).toSubmodule, AnalyticOnNhd ℂ (fun z ↦ (a : Module.Dual ℂ V) (F z)) U) :
     (↥(cyclicDual rho ell).toSubmodule ⧸
       cyclicVanishing rho ell (fun z : U ↦ F z)) ≃ₗ[ℂ]
       continuationGermSpace rho ell z₀ F :=
@@ -570,8 +571,8 @@ noncomputable def cyclicProductVanishingQuotientEquivSynchronizedGerms
     (rho : Representation ℂ G V) (sigma : Representation ℂ G W)
     (a : Module.Dual ℂ V) (b : Module.Dual ℂ W)
     (F : ℂ → V) (H : ℂ → W)
-    (hanalytic : ∀ c : Module.Dual ℂ (V × W),
-      AnalyticOnNhd ℂ (fun z ↦ c (F z, H z)) U) :
+    (hanalytic : ∀ c : (cyclicDual (rho.prod sigma) (dualProd a b)).toSubmodule,
+      AnalyticOnNhd ℂ (fun z ↦ (c : Module.Dual ℂ (V × W)) (F z, H z)) U) :
     ((cyclicDual (rho.prod sigma) (dualProd a b)).toSubmodule ⧸
       cyclicVanishing (rho.prod sigma) (dualProd a b)
         (fun z : U ↦ (F z, H z))) ≃ₗ[ℂ]
@@ -587,8 +588,8 @@ is zero exactly when the actual scalar component is the zero function. -/
 theorem continuationGermSpace_eq_bot_iff [MulAction G ℂ]
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (z₀ : ℂ) (F : ℂ → V) (hF : ∀ g z, F (g • z) = rho g (F z))
-    (hanalytic : ∀ a : Module.Dual ℂ V,
-      AnalyticOnNhd ℂ (fun z ↦ a (F z)) Set.univ) :
+    (hanalytic : ∀ a : (cyclicDual rho ell).toSubmodule,
+      AnalyticOnNhd ℂ (fun z ↦ (a : Module.Dual ℂ V) (F z)) Set.univ) :
     continuationGermSpace rho ell z₀ F = ⊥ ↔ componentMap F ell = 0 := by
   constructor
   · intro hspace

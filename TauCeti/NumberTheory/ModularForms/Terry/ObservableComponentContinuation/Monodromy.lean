@@ -127,7 +127,7 @@ theorem yTwoLocalComponent_comp_projection_eventuallyEq_of_mem_target
 /-- Neighborhood holomorphy upstairs descends to neighborhood holomorphy of the one fixed
 quotient-chart representative selected by `τ₀`. -/
 theorem yTwoLocalComponent_mdifferentiableAt_eventually
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V)
     (hF : ∀ᶠ τ in 𝓝 τ₀, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ ell (F z)) τ) :
     ∀ᶠ y in 𝓝 (Quotient.mk (orbitRel GammaTwoPSL ℍ) τ₀),
@@ -150,7 +150,7 @@ theorem yTwoLocalComponent_mdifferentiableAt_eventually
 /-- Pointwise differentiability of the selected quotient branch at its base orbit. For a
 holomorphic germ on a neighborhood, use `yTwoLocalComponent_mdifferentiableAt_eventually`. -/
 theorem yTwoLocalComponent_mdifferentiableAt
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V)
     (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ ell (F τ)) τ₀) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoLocalComponent τ₀ ell F)
@@ -164,11 +164,13 @@ section through the chosen lift that is a right inverse to the quotient projecti
 same germ as the native `localInverseAt` chart. -/
 theorem yTwoLocalComponent_eq_of_localSection
     {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {τ : ℍ} {y : YTwo} (hy : Quotient.mk (orbitRel GammaTwoPSL ℍ) τ = y)
+    {τ : ℍ} {y : YTwo}
     (s : YTwo → ℍ) (hs : ContinuousAt s y) (hsy : s y = τ)
     (hsection : Quotient.mk (orbitRel GammaTwoPSL ℍ) ∘ s =ᶠ[𝓝 y] id)
     (ell : Module.Dual ℂ V) (F : ℍ → V) :
     (fun z ↦ ell (F (s z))) =ᶠ[𝓝 y] yTwoLocalComponent τ ell F := by
+  have hy : Quotient.mk (orbitRel GammaTwoPSL ℍ) τ = y := by
+    simpa only [Function.comp_apply, id_eq, hsy] using hsection.eq_of_nhds
   let e := yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt τ
   have hySource : y ∈ e.source := by
     rw [← hy]
@@ -211,18 +213,19 @@ noncomputable def yTwoAnalyticContinuation {V : Type*} [AddCommGroup V] [Module 
 /-- The endpoint representative is differentiable at its center. Its neighborhood holomorphy
 is recorded by `yTwoAnalyticContinuation_mdifferentiableAt_eventually`. -/
 theorem yTwoAnalyticContinuation_mdifferentiableAt
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : YTwo} (γ : Path.Homotopic.Quotient x y)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
     (ell : Module.Dual ℂ V) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun z ↦ a (F z)) :
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ ell (F z))
+      (yTwoPathEndpointLift γ τ : ℍ)) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoAnalyticContinuation γ τ ell F) y := by
   let e : ℍ := yTwoPathEndpointLift γ τ
   have hend : Quotient.mk (orbitRel GammaTwoPSL ℍ) e = y := by
     have h := (yTwoPathEndpointLift γ τ).property
     change Quotient.mk (orbitRel GammaTwoPSL ℍ) (yTwoPathEndpointLift γ τ : ℍ) = y at h
     simpa only [e] using h
-  have he := yTwoLocalComponent_mdifferentiableAt e ell F (hF ell e)
+  have he := yTwoLocalComponent_mdifferentiableAt e ell F hF
   have hey : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoLocalComponent e ell F) y := by
     simpa only [hend] using he
   simpa only [yTwoAnalyticContinuation, e] using hey
@@ -230,17 +233,18 @@ theorem yTwoAnalyticContinuation_mdifferentiableAt
 /-- The fixed endpoint representative of analytic continuation is holomorphic on a
 neighborhood of the endpoint; the representative does not vary with the nearby base point. -/
 theorem yTwoAnalyticContinuation_mdifferentiableAt_eventually
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : YTwo} (γ : Path.Homotopic.Quotient x y)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
     (ell : Module.Dual ℂ V) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun z ↦ a (F z)) :
+    (hF : ∀ᶠ z in 𝓝 (yTwoPathEndpointLift γ τ : ℍ),
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w ↦ ell (F w)) z) :
     ∀ᶠ z in 𝓝 y, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoAnalyticContinuation γ τ ell F) z := by
   have hend : Quotient.mk (orbitRel GammaTwoPSL ℍ) (yTwoPathEndpointLift γ τ : ℍ) = y :=
     (yTwoPathEndpointLift γ τ).property
   simpa only [yTwoAnalyticContinuation, hend] using
     yTwoLocalComponent_mdifferentiableAt_eventually (yTwoPathEndpointLift γ τ) ell F
-      (Filter.Eventually.of_forall (hF ell))
+      hF
 
 /-- The continuation assigned to a representative path. -/
 noncomputable def yTwoAnalyticContinuationAlongPath
@@ -303,34 +307,38 @@ noncomputable def yTwoPathLocalGerm
 /-- Each path-indexed representative is differentiable at its center. Its neighborhood
 holomorphy is recorded by `yTwoPathLocalGerm_mdifferentiableAt_eventually`. -/
 theorem yTwoPathLocalGerm_mdifferentiableAt
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : YTwo} (γ : Path x y)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
     (ell : Module.Dual ℂ V) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun z ↦ a (F z)) (t : I) :
+    (t : I)
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ ell (F z))
+      (yTwoLiftedPathAlongPath γ τ t)) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoPathLocalGerm γ τ ell F t) (γ t) := by
   have hpoint : Quotient.mk (orbitRel GammaTwoPSL ℍ)
       (yTwoLiftedPathAlongPath γ τ t) = γ t := by
     exact congrFun (yTwoLiftedPathAlongPath_lifts γ τ) t
   simpa only [yTwoPathLocalGerm, hpoint] using
     yTwoLocalComponent_mdifferentiableAt
-      (yTwoLiftedPathAlongPath γ τ t) ell F (hF ell _)
+      (yTwoLiftedPathAlongPath γ τ t) ell F hF
 
 /-- For each fixed path parameter, its fixed quotient-chart representative is holomorphic
 on a neighborhood of the corresponding base-path point. -/
 theorem yTwoPathLocalGerm_mdifferentiableAt_eventually
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : YTwo} (γ : Path x y)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
     (ell : Module.Dual ℂ V) (F : ℍ → V)
-    (hF : ∀ a : Module.Dual ℂ V, MDiff fun z ↦ a (F z)) (t : I) :
+    (t : I)
+    (hF : ∀ᶠ z in 𝓝 (yTwoLiftedPathAlongPath γ τ t),
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w ↦ ell (F w)) z) :
     ∀ᶠ z in 𝓝 (γ t), MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoPathLocalGerm γ τ ell F t) z := by
   have hpoint : Quotient.mk (orbitRel GammaTwoPSL ℍ)
       (yTwoLiftedPathAlongPath γ τ t) = γ t :=
     congrFun (yTwoLiftedPathAlongPath_lifts γ τ) t
   simpa only [yTwoPathLocalGerm, hpoint] using
     yTwoLocalComponent_mdifferentiableAt_eventually (yTwoLiftedPathAlongPath γ τ t) ell F
-      (Filter.Eventually.of_forall (hF ell))
+      hF
 
 /-- Any local section through the native lifted path represents its path-indexed germ.  Hence
 the construction is compatible on every overlap of quotient charts met along the path. -/
@@ -346,7 +354,6 @@ theorem yTwoPathLocalGerm_eq_of_localSection
   apply yTwoLocalComponent_eq_of_localSection
       (τ := yTwoLiftedPathAlongPath γ τ t) (y := γ t)
       (s := s) (ell := ell) (F := F)
-  · exact congrFun (yTwoLiftedPathAlongPath_lifts γ τ) t
   · exact hs
   · exact hst
   · exact hsection
@@ -471,6 +478,21 @@ theorem yTwoAnalyticContinuation_change_lift_eventuallyEq
   simpa only [hbase] using
     yTwoLocalComponent_change_lift_eventuallyEq rho F hF e ell g
 
+/-- The continuation local system of an actual observable component.  Its standard model fibre
+has exactly the finrank of `C_ell / (C_ell ∩ N_F)`, rather than the ambient rank. -/
+noncomputable def yTwoObservableLocalSystem
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
+    (F : ℍ → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (hF : ∀ g z, F (g • z) = rho g (F z)) :
+    VectorBundleCore ℂ YTwo
+      (Fin (Module.finrank ℂ
+        ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ℍ :=
+  yTwoIsQuotientCoveringMap.associatedCore
+    (continuousObservableQuotientRepresentation rho ell F hF).toHomUnits
+
+
 section AssociatedLocalSystems
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -484,47 +506,6 @@ noncomputable def yTwoAmbientLocalSystem (rho : Representation ℂ GammaTwoPSL V
   yTwoIsQuotientCoveringMap.associatedCore
     (finiteDimensionalContinuousRepresentation rho).toHomUnits
 
-/-- The continuation local system of an actual observable component.  Its standard model fibre
-has exactly the finrank of `C_ell / (C_ell ∩ N_F)`, rather than the ambient rank. -/
-noncomputable def yTwoObservableLocalSystem
-    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
-    (F : ℍ → V) (hF : ∀ g z, F (g • z) = rho g (F z)) :
-    VectorBundleCore ℂ YTwo
-      (Fin (Module.finrank ℂ
-        ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ℍ :=
-  yTwoIsQuotientCoveringMap.associatedCore
-    (continuousObservableQuotientRepresentation rho ell F hF).toHomUnits
-
-/-- At an ordinary point of the upper half-plane, the standard fibre used by the observable
-local system is linearly equivalent to the space of actual analytic continuation germs.  Thus
-the bundle fibre is not merely an abstract quotient of the cyclic dual: it has exactly the
-germs detected by the observable component. -/
-noncomputable def yTwoObservableFiberEquivContinuationGerms
-    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
-    (F : ℍ → V) (τ₀ : ℍ)
-    (hFhol : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ)) :
-    (Fin (Module.finrank ℂ
-      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ≃ₗ[ℂ]
-      upperHalfPlaneContinuationGermSpace rho ell τ₀ F :=
-  upperHalfPlaneObservableFiberEquivContinuationGerms rho ell F τ₀ hFhol
-
-omit [FiniteDimensional ℂ V] in
-/-- Under the intrinsic quotient-to-germs equivalence, observable monodromy sends a quotient
-class to the concrete scalar germ indexed by the dual orbit.  This is the analytic transport
-law, not an identification inferred only from equality of dimensions. -/
-theorem upperHalfPlaneObservableMonodromy_apply_mk
-    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
-    (F : ℍ → V) (hF : ∀ g z, F (g • z) = rho g (F z))
-    (τ₀ : ℍ) (hFhol : ∀ a : Module.Dual ℂ V, MDiff fun τ ↦ a (F τ))
-    (g : GammaTwoPSL) (a : (cyclicDual rho ell).toSubmodule) :
-    upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms rho ell τ₀ F hFhol
-        (observableQuotientRepresentation rho ell F hF g ⟦a⟧) =
-      ⟨upperHalfPlaneCyclicGermMap rho ell τ₀ F
-          ((cyclicDual rho ell).toRepresentation g a),
-        ⟨(cyclicDual rho ell).toRepresentation g a, rfl⟩⟩ := by
-  rw [observableQuotientRepresentation_apply_mk,
-    upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms_apply_mk]
-
 /-- The transition of the ambient local system is the original representation evaluated on the
 deck change between the two quotient charts. -/
 @[simp]
@@ -534,23 +515,6 @@ theorem yTwoAmbientLocalSystem_coordChange_apply
       rho (yTwoIsQuotientCoveringMap.deckChange e e' x) v := by
   rw [yTwoAmbientLocalSystem,
     yTwoIsQuotientCoveringMap.associatedCore_coordChange,
-    finiteDimensionalContinuousRepresentation_toHomUnits_apply]
-
-/-- The transition of the observable continuation local system is precisely its detected-rank
-quotient representation evaluated on the same deck change. -/
-@[simp]
-theorem yTwoObservableLocalSystem_coordChange_apply
-    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
-    (F : ℍ → V) (hF : ∀ g z, F (g • z) = rho g (F z))
-    (e e' : ℍ) (x : YTwo)
-    (v : Fin (Module.finrank ℂ
-      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
-    (yTwoObservableLocalSystem rho ell F hF).coordChange e e' x v =
-      observableQuotientCoordinateRepresentation rho ell F hF
-        (yTwoIsQuotientCoveringMap.deckChange e e' x) v := by
-  rw [yTwoObservableLocalSystem,
-    yTwoIsQuotientCoveringMap.associatedCore_coordChange,
-    continuousObservableQuotientRepresentation,
     finiteDimensionalContinuousRepresentation_toHomUnits_apply]
 
 section Product
@@ -573,6 +537,59 @@ theorem yTwoAmbientLocalSystem_prod_coordChange_apply
 end Product
 
 end AssociatedLocalSystems
+
+/-- The transition of the observable continuation local system is precisely its detected-rank
+quotient representation evaluated on the same deck change. -/
+@[simp]
+theorem yTwoObservableLocalSystem_coordChange_apply
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
+    (F : ℍ → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (hF : ∀ g z, F (g • z) = rho g (F z))
+    (e e' : ℍ) (x : YTwo)
+    (v : Fin (Module.finrank ℂ
+      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
+    (yTwoObservableLocalSystem rho ell F hF).coordChange e e' x v =
+      observableQuotientCoordinateRepresentation rho ell F hF
+        (yTwoIsQuotientCoveringMap.deckChange e e' x) v := by
+  rw [yTwoObservableLocalSystem,
+    yTwoIsQuotientCoveringMap.associatedCore_coordChange,
+    continuousObservableQuotientRepresentation,
+    finiteDimensionalContinuousRepresentation_toHomUnits_apply]
+
+/-- At an ordinary point of the upper half-plane, the standard fibre used by the observable
+local system is linearly equivalent to the space of actual analytic continuation germs.  Thus
+the bundle fibre is not merely an abstract quotient of the cyclic dual: it has exactly the
+germs detected by the observable component. -/
+noncomputable def yTwoObservableFiberEquivContinuationGerms
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
+    (F : ℍ → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (τ₀ : ℍ)
+    (hFhol : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ)) :
+    (Fin (Module.finrank ℂ
+      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ≃ₗ[ℂ]
+      upperHalfPlaneContinuationGermSpace rho ell τ₀ F :=
+  upperHalfPlaneObservableFiberEquivContinuationGerms rho ell F τ₀ hFhol
+
+/-- Under the intrinsic quotient-to-germs equivalence, observable monodromy sends a quotient
+class to the concrete scalar germ indexed by the dual orbit.  This is the analytic transport
+law, not an identification inferred only from equality of dimensions. -/
+theorem upperHalfPlaneObservableMonodromy_apply_mk
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
+    (F : ℍ → V) (hF : ∀ g z, F (g • z) = rho g (F z))
+    (τ₀ : ℍ) (hFhol : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ))
+    (g : GammaTwoPSL) (a : (cyclicDual rho ell).toSubmodule) :
+    upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms rho ell τ₀ F hFhol
+        (observableQuotientRepresentation rho ell F hF g ⟦a⟧) =
+      ⟨upperHalfPlaneCyclicGermMap rho ell τ₀ F
+          ((cyclicDual rho ell).toRepresentation g a),
+        ⟨(cyclicDual rho ell).toRepresentation g a, rfl⟩⟩ := by
+  rw [observableQuotientRepresentation_apply_mk,
+    upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms_apply_mk]
 
 variable {E X G : Type*} [TopologicalSpace E] [TopologicalSpace X]
   [Group G] [MulAction G E] {p : E → X}
@@ -604,9 +621,11 @@ continuation action of one based loop on the entire fibre. The loop detects the 
 deck change; its inverse deck element acts on observable coordinates, consistently with
 `yTwoAnalyticContinuation_loop_eventuallyEq`. -/
 theorem exists_yTwoObservableLocalSystem_coordChange_eq_loopAction
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
-    (F : ℍ → V) (hF : ∀ g z, F (g • z) = rho g (F z))
+    (F : ℍ → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (hF : ∀ g z, F (g • z) = rho g (F z))
     (e e' : ℍ) (x : YTwo)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x}) :
     ∃ γ : FundamentalGroup YTwo x,

@@ -574,7 +574,7 @@ end TauCeti.ObservableComponentContinuation
 namespace TauCeti.ObservableComponentContinuation
 
 variable {G X V : Type*} [Group G]
-  [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+  [AddCommGroup V] [Module ℂ V]
 
 section BasisChangeQuotient
 
@@ -591,7 +591,6 @@ noncomputable def cyclicQuotientTransportEquiv (e : V ≃ₗ[ℂ] W)
   Submodule.Quotient.equiv _ _ (cyclicDualTransportEquiv e rho ell)
     (map_cyclicVanishing_transport e rho ell F)
 
-omit [FiniteDimensional ℂ V] in
 @[simp]
 theorem cyclicQuotientTransportEquiv_mk (e : V ≃ₗ[ℂ] W)
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V) (F : X → V)
@@ -612,7 +611,6 @@ def observableQuotientRepresentation [MulAction G X]
       ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F) :=
   (cyclicVanishingSubrepresentation rho ell F hF).quotient
 
-omit [FiniteDimensional ℂ V] in
 @[simp]
 theorem observableQuotientRepresentation_apply_mk [MulAction G X]
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
@@ -625,12 +623,13 @@ theorem observableQuotientRepresentation_apply_mk [MulAction G X]
 section ContinuousObservableQuotient
 
 variable {H Y W : Type*} [Group H] [MulAction H Y]
-  [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W]
+  [AddCommGroup W] [Module ℂ W]
 
 /-- A chosen coordinate basis for the actual observable quotient.  Its index type has exactly
 the detected branch rank, including rank zero. -/
 noncomputable def observableQuotientFinBasis
-    (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W) :=
+    (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :=
   Module.finBasis ℂ
     ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)
 
@@ -638,7 +637,9 @@ noncomputable def observableQuotientFinBasis
 detected rank.  This is a basis transport of the quotient action, not the ambient action. -/
 noncomputable def observableQuotientCoordinateRepresentation
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
-    (F : Y → W) (hF : ∀ g y, F (g • y) = rho g (F y)) :=
+    (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (hF : ∀ g y, F (g • y) = rho g (F y)) :=
   transportRepresentation (observableQuotientFinBasis rho ell F).equivFun
     (observableQuotientRepresentation rho ell F hF)
 
@@ -646,13 +647,17 @@ noncomputable def observableQuotientCoordinateRepresentation
 supplies the transition functions of the continuation bundle. -/
 noncomputable def continuousObservableQuotientRepresentation
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
-    (F : Y → W) (hF : ∀ g y, F (g • y) = rho g (F y)) :=
+    (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (hF : ∀ g y, F (g • y) = rho g (F y)) :=
   finiteDimensionalContinuousRepresentation
     (observableQuotientCoordinateRepresentation rho ell F hF)
 
 theorem observableQuotientCoordinateRepresentation_apply
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
-    (F : Y → W) (hF : ∀ g y, F (g • y) = rho g (F y))
+    (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (hF : ∀ g y, F (g • y) = rho g (F y))
     (g : H)
     (q : (cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F) :
     observableQuotientCoordinateRepresentation rho ell F hF g
@@ -665,7 +670,8 @@ theorem observableQuotientCoordinateRepresentation_apply
 detected local system.  It is the quotient by the global relations, followed by the chosen
 finite coordinate basis; it is not a dimension-only identification. -/
 noncomputable def cyclicDualToObservableCoordinates
-    (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W) :
+    (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
     (cyclicDual rho ell).toSubmodule →ₗ[ℂ]
       (Fin (Module.finrank ℂ
         ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :=
@@ -678,6 +684,7 @@ class. -/
 @[simp]
 theorem cyclicDualToObservableCoordinates_apply
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (a : (cyclicDual rho ell).toSubmodule) :
     cyclicDualToObservableCoordinates rho ell F a =
       (observableQuotientFinBasis rho ell F).equivFun ⟦a⟧ :=
@@ -687,7 +694,8 @@ omit [MulAction H Y] in
 /-- The kernel of the actual map to the detected fibre is exactly the global vanishing
 relations inside the cyclic ambient dual. -/
 theorem ker_cyclicDualToObservableCoordinates
-    (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W) :
+    (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
     LinearMap.ker (cyclicDualToObservableCoordinates rho ell F) =
       cyclicVanishing rho ell F := by
   ext a
@@ -697,7 +705,9 @@ theorem ker_cyclicDualToObservableCoordinates
 detected local-system fibre. -/
 theorem cyclicDualToObservableCoordinates_intertwines
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
-    (F : Y → W) (hF : ∀ g y, F (g • y) = rho g (F y))
+    (F : Y → W)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (hF : ∀ g y, F (g • y) = rho g (F y))
     (g : H) (a : (cyclicDual rho ell).toSubmodule) :
     cyclicDualToObservableCoordinates rho ell F
         ((cyclicDual rho ell).toRepresentation g a) =
@@ -709,7 +719,6 @@ theorem cyclicDualToObservableCoordinates_intertwines
 
 end ContinuousObservableQuotient
 
-omit [FiniteDimensional ℂ V] in
 /-- The quotient basis transport intertwines the actual observable monodromy representations,
 shown on quotient representatives. -/
 theorem cyclicQuotientTransportEquiv_observable_apply_mk [MulAction G X]
@@ -727,7 +736,6 @@ theorem cyclicQuotientTransportEquiv_observable_apply_mk [MulAction G X]
   simp only [observableQuotientRepresentation_apply_mk,
     cyclicQuotientTransportEquiv_mk, cyclicDualTransportEquiv_toRepresentation]
 
-omit [FiniteDimensional ℂ V] in
 /-- Constant basis transport intertwines the observable quotient representations on every
 quotient class, not merely on a chosen representative. -/
 theorem cyclicQuotientTransportEquiv_observable [MulAction G X]
@@ -745,7 +753,6 @@ theorem cyclicQuotientTransportEquiv_observable [MulAction G X]
   induction q using Submodule.Quotient.induction_on with
   | _ a => exact cyclicQuotientTransportEquiv_observable_apply_mk e rho ell F hF g a
 
-omit [FiniteDimensional ℂ V] in
 /-- Linear-map form of observable quotient equivariance.  This is the conjugating identity used
 when comparing the monodromy matrices obtained from two constant bases. -/
 theorem cyclicQuotientTransportEquiv_intertwines [MulAction G X]
@@ -765,13 +772,27 @@ theorem cyclicQuotientTransportEquiv_intertwines [MulAction G X]
 
 section ObservableCoordinateBasisChange
 
-variable {W : Type*} [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W]
+variable {W : Type*} [AddCommGroup W] [Module ℂ W]
+
+/-- Finite dimension transports through the intrinsic observable quotient equivalence. -/
+local instance finiteDimensional_transportObservableQuotient
+    (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
+    (ell : Module.Dual ℂ V) (F : X → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
+    FiniteDimensional ℂ
+      ((cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule ⧸
+        cyclicVanishing (transportRepresentation e rho) (e.symm.dualMap ell)
+          (fun x ↦ e (F x))) :=
+  FiniteDimensional.of_injective
+    (cyclicQuotientTransportEquiv e rho ell F).symm.toLinearMap
+    (cyclicQuotientTransportEquiv e rho ell F).symm.injective
 
 /-- The explicit constant-basis conjugacy between the two standard coordinate fibres of the
 same detected local system.  The middle map is the intrinsic cyclic-quotient transport. -/
 noncomputable def observableCoordinateTransportEquiv
     (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
-    (ell : Module.Dual ℂ V) (F : X → V) :
+    (ell : Module.Dual ℂ V) (F : X → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
     (Fin (Module.finrank ℂ
       ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ≃ₗ[ℂ]
     (Fin (Module.finrank ℂ
@@ -787,6 +808,7 @@ noncomputable def observableCoordinateTransportEquiv
 theorem observableCoordinateTransportEquiv_intertwines [MulAction G X]
     (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : X → V)
+    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g x, F (g • x) = rho g (F x)) (g : G) (v :
       Fin (Module.finrank ℂ
         ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
@@ -837,7 +859,8 @@ noncomputable def cyclicProductQuotientEquivSynchronizedRange
 end ProductQuotient
 
 /-- The detected component-function space has dimension at most the ambient representation. -/
-theorem finrank_cyclicComponentRange_le (rho : Representation ℂ G V)
+theorem finrank_cyclicComponentRange_le [FiniteDimensional ℂ V]
+    (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : X → V) :
     Module.finrank ℂ (cyclicComponentRange rho ell F) ≤ Module.finrank ℂ V := by
   calc
