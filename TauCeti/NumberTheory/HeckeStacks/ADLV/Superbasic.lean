@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
@@ -58,20 +58,13 @@ variable {K : Type*} [Field K] {h : ℕ}
 /-- The *superbasic element* `b` of `GL_h(K)` of slope `m / h` ([Vie06, §2]): `b e_i = e_{i+m}`,
 where `e_{i+h} = ϖ e_i`. -/
 noncomputable def superbasicElement [NeZero h] (m : ℕ) (ϖ : Kˣ) : GL (Fin h) K :=
-  (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
-    (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero)).toMatrixGLₛₗ
-      (Pi.basisFun K (Fin h))
+  (Pi.basisFun K (Fin h)).toGL (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
+    (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))
 
 /-- `b σ(x)` is the superbasic Frobenius of `x`. -/
 theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ) (x : Fin h → K) :
     (superbasicElement m ϖ : GL (Fin h) K).val *ᵥ (σ ∘ x) = superbasicFrobenius m σ (ϖ : K) x := by
-  -- By definition `b` is the matrix of the superbasic Frobenius for the identity of `K`.
-  have hb := LinearEquiv.congr_fun (GeneralLinearGroup.mulVecSemilinearEquiv_toMatrixGLₛₗ _
-    (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
-      (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))) (σ ∘ x)
-  rw [← superbasicElement, GeneralLinearGroup.mulVecSemilinearEquiv_apply, RingHom.coe_id,
-    Function.id_comp, LinearEquiv.ofBijective_apply] at hb
-  rw [hb]
+  rw [superbasicElement, Module.Basis.val_toGL_basisFun_mulVec, LinearEquiv.ofBijective_apply]
   ext k
   simp
 

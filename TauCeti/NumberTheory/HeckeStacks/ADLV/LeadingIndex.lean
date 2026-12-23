@@ -97,8 +97,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   sum `h (h - 1) / 2 + h v(det u)`, and so
   `TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`: for `M` stable under `b σ`,
   `A(M)` is normalized exactly when `v(det u) = 0`.
-* `TauCeti.ADLV.exists_forall_le_leadingIndex_mem_span`: a lattice contains every vector of large
-  enough leading index.
+* `TauCeti.ADLV.exists_forall_le_leadingIndex_mem_span`: the `O`-span of a basis of `K^h` contains
+  every vector of large enough leading index.
 * `TauCeti.ADLV.mem_of_forall_exists_le_leadingIndex_sub`: every `O`-submodule `M` of `K^h` is
   closed for the leading index. Hence (`TauCeti.ADLV.mem_of_forall_mem_leadingIndices`), for
   `M ≤ N`, if the leading indices `≥ a` of `N` are leading indices of `M`, then `M` contains the
@@ -511,8 +511,9 @@ theorem mem_leadingIndices {M : Set (Fin h → K)} {a : ℤ} :
 
 /-- The leading indices of a finitely generated submodule over integral scalars are bounded
 below. -/
-theorem _root_.Submodule.FG.bddBelow_leadingIndices {R : Type*} [CommSemiring R] [Algebra R K]
-    {M : Submodule R (Fin h → K)} (hM : M.FG) (hR : ∀ c : R, 0 ≤ v (algebraMap R K c)) :
+theorem _root_.Submodule.FG.bddBelow_leadingIndices {R : Type*} [Semiring R] [Module R K]
+    [IsScalarTower R K K] {M : Submodule R (Fin h → K)} (hM : M.FG)
+    (hR : ∀ c : R, 0 ≤ v (c • (1 : K))) :
     BddBelow (leadingIndices v (M : Set (Fin h → K))) := by
   obtain ⟨s, rfl⟩ := hM
   obtain ⟨b, hb⟩ := (s.finite_toSet.image fun x => (leadingIndex v x).untopD 0).bddBelow
@@ -527,8 +528,15 @@ theorem _root_.Submodule.FG.bddBelow_leadingIndices {R : Type*} [CommSemiring R]
   | zero => simp
   | add x y _ _ hx hy => exact (le_min hx hy).trans (min_le_leadingIndex_add x y)
   | smul c x _ hx =>
-    rw [← IsScalarTower.algebraMap_smul K c x]
+    rw [← smul_one_smul K c x]
     exact hx.trans (leadingIndex_le_leadingIndex_smul (hR c) x)
+
+/-- The leading indices of the `O`-span of finitely many vectors are bounded below. -/
+theorem bddBelow_leadingIndices_span {ι : Type*} [Finite ι] (u : ι → Fin h → K) :
+    BddBelow (leadingIndices v
+      (Submodule.span (AddValuation.toValuation v).integer (Set.range u) : Set (Fin h → K))) :=
+  (Submodule.fg_span (Set.finite_range u)).bddBelow_leadingIndices fun c => by
+    simpa [Subring.smul_def] using (AddValuation.mem_integer_toValuation_iff v).mp c.property
 
 end
 
@@ -572,13 +580,6 @@ theorem isSemiModule_leadingIndices [NeZero h] {m : ℕ} {σ : K →+* K}
     refine ⟨_, M.smul_mem ϖ hx, ?_⟩
     rw [← IsScalarTower.algebraMap_smul K ϖ x, leadingIndex_smul (k := 1) (by simpa using hϖ)]
     simp [hxa]
-
-/-- The leading indices of the `O`-span of finitely many vectors are bounded below. -/
-theorem bddBelow_leadingIndices_span {ι : Type*} [Finite ι] (u : ι → Fin h → K) :
-    BddBelow (leadingIndices v
-      (Submodule.span (AddValuation.toValuation v).integer (Set.range u) : Set (Fin h → K))) := by
-  apply Submodule.FG.bddBelow_leadingIndices (Submodule.fg_span (Set.finite_range u))
-  exact fun c => (AddValuation.mem_integer_toValuation_iff v).mp c.property
 
 /-- Viehmann's set `A(M)` of the `O`-span `M` of finitely many vectors, not all zero, is a
 semi-module when `M` is stable under the superbasic Frobenius `b σ` ([Vie06, §2]). -/
@@ -1041,12 +1042,6 @@ theorem mem_span_single_iff {x : Fin h → K} :
     rw [WithTop.map_coe, WithTop.coe_nonneg]
     positivity
 
-end
-
-section
-
-variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)}
-
 /-- Linear functionals on `K^h` are continuous for the leading index: `f z` has valuation at least
 `k` for every `z` of large enough leading index. -/
 private theorem eventually_forall_le_valuation_apply (f : (Fin h → K) →ₗ[K] K) (k : ℤ) :
@@ -1055,9 +1050,9 @@ private theorem eventually_forall_le_valuation_apply (f : (Fin h → K) →ₗ[K
   -- It suffices to bound the terms `z j * t` of `f z`, where `t` is the value of `f` at `e_j`.
   have hterm (j : Fin h) (t : K) : ∀ᶠ c : ℤ in Filter.atTop, ∀ z : Fin h → K,
       (c : WithTop ℤ) ≤ leadingIndex v z → (k : WithTop ℤ) ≤ v (z j * t) := by
-    rcases eq_or_ne t 0 with h0 | h0
+    rcases eq_or_ne (v t) ⊤ with h0 | h0
     · simp [h0]
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (v.ne_top_iff.mpr h0)
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h0
     refine (Filter.eventually_ge_atTop (h * (k - n))).mono fun c hc z hz => ?_
     have := le_valuation_of_mul_le_leadingIndex ((WithTop.coe_le_coe.mpr hc).trans hz) j
     rw [v.map_mul, ← hn]
@@ -1067,6 +1062,22 @@ private theorem eventually_forall_le_valuation_apply (f : (Fin h → K) →ₗ[K
     fun c hc z hz => ?_
   rw [f.pi_apply_eq_sum_univ z]
   exact v.map_le_sum fun j _ => hc j z hz
+
+/-- The `O`-span of a basis of `K^h` contains every vector of large enough leading index. -/
+theorem exists_forall_le_leadingIndex_mem_span {ι : Type*} [Finite ι]
+    (e : Module.Basis ι K (Fin h → K)) :
+    ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y →
+      y ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range e) := by
+  -- The coordinate functions of `e` are continuous for the leading index.
+  obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
+    eventually_forall_le_valuation_apply (v := v) (e.coord i) 0).exists
+  exact ⟨N, fun y hy => e.mem_span_integer_iff.mpr fun i => hN i y hy⟩
+
+end
+
+section
+
+variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)}
 
 /-- An `O`-submodule `M` of `K^h` is closed for the leading index: it contains every `x` for which
 some `x - y` with `y ∈ M` has arbitrarily large leading index. Neither completeness of `K` nor
@@ -1143,21 +1154,6 @@ end
 section
 
 variable [Field K] {v : AddValuation K (WithTop ℤ)}
-
-/-- A lattice `M = O u_0 + ⋯ + O u_{h-1}` contains every vector of large enough leading index. -/
-theorem exists_forall_le_leadingIndex_mem_span {u : Fin h → Fin h → K}
-    (hu : (Matrix.of u).det ≠ 0) :
-    ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y →
-      y ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range u) := by
-  classical
-  -- `u` is a basis of `K^h`, and its coordinate functions are continuous for the leading index.
-  let e := basisOfPiSpaceOfLinearIndependent (Matrix.linearIndependent_rows_of_det_ne_zero hu)
-  have he : ⇑e = u := coe_basisOfPiSpaceOfLinearIndependent _
-  obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
-    eventually_forall_le_valuation_apply (v := v) (e.coord i) 0).exists
-  refine ⟨N, fun y hy => ?_⟩
-  rw [← he, Module.Basis.mem_span_integer_iff]
-  exact fun i => hN i y hy
 
 /-- The superbasic Frobenius `b σ` maps the standard lattice `O^h` into itself. -/
 theorem superbasicFrobenius_mem_span_single [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}

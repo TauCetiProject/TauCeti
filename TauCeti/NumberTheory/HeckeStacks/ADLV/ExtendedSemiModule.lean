@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.HodgeType
 public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.Algebra.Module.LinearMap.DivisionRing
-import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Colength
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
@@ -243,9 +243,11 @@ private theorem length_quotient_superlevel (hσ : ∀ c, v (σ c) = v c) (hϖ : 
 
 namespace HasHodgeType
 
-omit [NeZero h] in
 /-- The leading indices of a lattice with a Hodge type are bounded below. -/
-theorem bddBelow_leadingIndices {Φ : (Fin h → K) →ₛₗ[σ] Fin h → K} (hM : HasHodgeType v Φ ϖ μ M) :
+theorem bddBelow_leadingIndices {K ι : Type*} [Ring K] [Finite ι] {v : AddValuation K (WithTop ℤ)}
+    {h : ℕ} {σ : K →+* K} {Φ : (Fin h → K) →ₛₗ[σ] Fin h → K} {ϖ : K} {μ : ι → ℕ}
+    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)}
+    (hM : HasHodgeType v Φ ϖ μ M) :
     BddBelow (leadingIndices v (M : Set (Fin h → K))) := by
   obtain ⟨u, -, rfl, -⟩ := hasHodgeType_iff.mp hM
   exact bddBelow_leadingIndices_span u

@@ -32,8 +32,6 @@ the standard basis is `A`.
 
 * `LinearMap.repr_apply_eq_sum_toMatrix`: the coordinates of `Φ y` are `A` applied to `σ` of the
   coordinates of `y`.
-* `LinearMap.repr_apply_of_forall_apply_eq_smul`: the coordinates of `Φ x` for a semilinear map that
-  sends each vector of a basis to a multiple of the corresponding vector of a second basis.
 * `LinearMap.repr_iterate_eq_twistedNorm`: the columns of the `n`-fold Frobenius norm of `A` are
   the coordinates of `Φ ^ n (e i)`.
 * `LinearMap.twistedNorm_toMatrix_eq_diagonal`: if `Φ ^ r` is diagonal on `e`, the `r`-fold
@@ -47,23 +45,6 @@ public section
 open Function Module
 
 namespace LinearMap
-
-/-- If a `σ`-semilinear map `Φ` sends each `b i` to `a i • b' i`, the coordinates of `Φ x` in the
-basis `b'` are the `σ(xᵢ) * a i`, for `xᵢ` the coordinates of `x` in the basis `b`. -/
-theorem repr_apply_of_forall_apply_eq_smul {ι R S M M' : Type*} [Semiring R] [Semiring S]
-    {σ : R →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
-    {Φ : M →ₛₗ[σ] M'} {b : Basis ι R M} {b' : Basis ι S M'} {a : ι → S}
-    (h : ∀ i, Φ (b i) = a i • b' i) (x : M) (i : ι) :
-    b'.repr (Φ x) i = σ (b.repr x i) * a i := by
-  classical
-  induction b.mem_span x using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    rw [h, map_smul, smul_apply, b'.repr_self_apply, b.repr_self_apply, smul_eq_mul]
-    split_ifs with hji <;> simp [hji]
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy, add_mul]
-  | smul c x _ hx => simp [hx, mul_assoc]
 
 variable {R V ι : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] {σ : R →+* R} [Fintype ι]
   {Φ : V →ₛₗ[σ] V} {e : Basis ι R V}

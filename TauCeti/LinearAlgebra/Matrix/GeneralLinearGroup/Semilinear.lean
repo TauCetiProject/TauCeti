@@ -200,11 +200,11 @@ theorem mulVecSemilinearEquiv_toMatrixGLₛₗ (Φ : (ι → R) ≃ₛₗ[σ] (�
 
 /-- The columns of `b σ(P) = Q diag(d)`: the map `x ↦ b σ(x)` takes the `i`-th column of `P` to
 `d i` times the `i`-th column of `Q`. -/
-theorem mul_map_eq_mul_diagonal_iff {R : Type*} [CommRing R] {σ : R →+* R} {b P Q : GL ι R}
-    {d : ι → Rˣ} :
+theorem mul_map_eq_mul_diagonal_iff {R S : Type*} [CommRing R] [CommRing S] {σ : R →+* S}
+    {b Q : GL ι S} {P : GL ι R} {d : ι → Sˣ} :
     b * GeneralLinearGroup.map σ P = Q * GeneralLinearGroup.diagonal d ↔
       ∀ i, b.val.mulVecSemilinear σ ((P • Pi.basisFun R ι) i) =
-        (d i : R) • (Q • Pi.basisFun R ι) i := by
+        (d i : S) • (Q • Pi.basisFun S ι) i := by
   rw [← Units.val_inj, ← col_inj, funext_iff]
   refine forall_congr' fun i => ?_
   rw [Units.val_mul, col_mul_eq_mulVec_col, val_map_apply, col_map, ← mulVecSemilinear_apply,
