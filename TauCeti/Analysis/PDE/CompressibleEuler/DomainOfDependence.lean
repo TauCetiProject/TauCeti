@@ -139,7 +139,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {κ : ℝ × E → ℝ × E} {D : Set (ℝ × E)} {J : Set ℝ} {x : ℝ → E}
 
 /-- At almost every interior time of its interval, a causal curve has a velocity in the cone. -/
-private theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b : ℝ}
+theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b : ℝ}
     (hab : Icc a b ⊆ J) : ∀ᵐ t, t ∈ Icc a b → ∃ w, HasDerivAt x w t ∧
       ‖w - (κ (t, x t)).2‖ ≤ (κ (t, x t)).1 := by
   filter_upwards [hx.ae_norm_sub_le, Measure.ae_ne volume a, Measure.ae_ne volume b]
