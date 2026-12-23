@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 
 /-!
 # Rational maps in the adelic points of a space of maps
@@ -32,6 +33,9 @@ coordinates of `X`. In particular the pairing of the image of `B` under `(g, h)`
   the rational vector of a matrix over `E`.
 * `TauCeti.FramedHermitianSpace.frameCoords_onHom_smul_rationalVectors`: the frame coordinates of
   the image of a rational map under a pair of adelic isometries.
+* `TauCeti.FramedHermitianSpace.mapsTo_onHom_smul_rationalVectors_hom`: if `k` and `k′` carry the
+  rational vectors of `S` and `T` into those of `S₁` and `T₁`, then `(k, k′)` carries the rational
+  maps of `Hom(S, T)` into those of `Hom(S₁, T₁)`.
 * `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicUncurry_rationalVectors`: the adelic
   Heisenberg datum of an adelic matrix and a rational one.
 * `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_onHom_smul_rationalVectors`: the datum of the
@@ -99,6 +103,50 @@ theorem frameCoords_onHom_smul_rationalVectors (g : adelicUnitaryGroup E s)
     frameCoords_hom_adelicUncurry]
   simp only [rationalCoords_fst, rationalCoords_snd, Matrix.mul_assoc, Subgroup.coe_inv,
     Prod.fst_inv, Prod.snd_inv]
+
+omit [NumberField E] [IsCMField E] in
+/-- If the frames of `S` and `T` are conjugated by rational matrices `a` and `a′` in one component,
+the frame of `Hom(S, T)` is conjugated there by `a′ ⊗ (a⁻¹)ᵀ`. -/
+private theorem kroneckerHom_mul_kroneckerHom_mul_inv_eq_map {R : Type*} [CommRing R]
+    (f : E →+* R) {x x₁ κ : GL n R} {y y₁ κ' : GL n' R} {a : GL n E} {a' : GL n' E}
+    (h : x₁ * κ * x⁻¹ = GeneralLinearGroup.map f a)
+    (h' : y₁ * κ' * y⁻¹ = GeneralLinearGroup.map f a') :
+    GeneralLinearGroup.kroneckerHom (y₁, GeneralLinearGroup.inverseTranspose x₁) *
+        GeneralLinearGroup.kroneckerHom (κ', GeneralLinearGroup.inverseTranspose κ) *
+        (GeneralLinearGroup.kroneckerHom (y, GeneralLinearGroup.inverseTranspose x))⁻¹ =
+      GeneralLinearGroup.map f
+        (GeneralLinearGroup.kroneckerHom (a', GeneralLinearGroup.inverseTranspose a)) := by
+  rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_inv,
+    ← map_mul, ← map_mul, h, h']
+  ext i j
+  simp [GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, ← map_inv]
+
+/-- **Transport of rational maps**: if `k ∈ G(s)` carries `Λ_S` into `Λ_{S₁}` and `k′ ∈ G(s′)`
+carries `Λ_T` into `Λ_{T₁}`, then `(k, k′)`, acting by `X ↦ k′ X k⁻¹`, carries `Λ_{Hom(S, T)}`
+into `Λ_{Hom(S₁, T₁)}`. -/
+theorem mapsTo_onHom_smul_rationalVectors_hom {S₁ : FramedHermitianSpace E s}
+    {T₁ : FramedHermitianSpace E s'} {k : adelicUnitaryGroup E s}
+    (hk : Set.MapsTo (k • ·)
+      (S.rationalVectors.range : Set ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])))
+      S₁.rationalVectors.range)
+    {k' : adelicUnitaryGroup E s'}
+    (hk' : Set.MapsTo (k' • ·)
+      (T.rationalVectors.range : Set ((n' → InfiniteAdeleRing E) × (n' → 𝔸ᶠ[E])))
+      T₁.rationalVectors.range) :
+    Set.MapsTo (adelicUnitaryGroup.onHom E s s' (k, k') • ·)
+      ((S.hom T).rationalVectors.range :
+        Set ((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])))
+      (S₁.hom T₁).rationalVectors.range := by
+  obtain ⟨a, -, ha₁, ha₂⟩ := exists_star_mul_gram_mul_eq_of_mapsTo_rationalVectors hk
+  obtain ⟨a', -, ha'₁, ha'₂⟩ := exists_star_mul_gram_mul_eq_of_mapsTo_rationalVectors hk'
+  rintro _ ⟨γ, rfl⟩
+  refine ⟨_, (smul_rationalVectors_of_frame_mul
+    (a := GeneralLinearGroup.kroneckerHom (a', GeneralLinearGroup.inverseTranspose a)) ?_ ?_
+      γ).symm⟩
+  · rw [frame_hom, frame_hom, adelicUnitaryGroup.coe_onHom]
+    exact kroneckerHom_mul_kroneckerHom_mul_inv_eq_map _ ha₁ ha'₁
+  · rw [frame_hom, frame_hom, adelicUnitaryGroup.coe_onHom]
+    exact kroneckerHom_mul_kroneckerHom_mul_inv_eq_map _ ha₂ ha'₂
 
 variable (t : E) (ht : t ∈ skewAdjoint E)
 
