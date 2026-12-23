@@ -212,7 +212,8 @@ section Inversion
 
 variable {R : Type*} [CommSemiring R]
 
-/-- Inverting the variable of an embedded polynomial evaluates it at the inverse Laurent monomial. -/
+/-- Inverting the variable of an embedded polynomial evaluates it at the inverse Laurent
+monomial. -/
 theorem toLaurentSeries_invert_toLaurent (p : R[X]) :
     toLaurentSeries (invert (Polynomial.toLaurent p)) =
       p.eval₂ HahnSeries.C (HahnSeries.single (-1) 1) := by

@@ -110,8 +110,9 @@ private theorem annihilation_creation_laurent (B : LinearMap.BilinForm R H)
         HahnSeries.ofPowerSeries ℤ (HeisenbergFockSpace R H) (creationExponential h) := by
   rw [Derivation.ofPowerSeries_mapCoeffsPowerSeries, annihilation_creationExponential, map_mul]
   congr 1
-  rw [PowerSeries.monomial_eq_C_mul_X_pow, map_mul, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X_pow,
-    HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
+  rw [PowerSeries.monomial_eq_C_mul_X_pow, map_mul, HahnSeries.ofPowerSeries_C,
+    HahnSeries.ofPowerSeries_X_pow, HahnSeries.C_apply, HahnSeries.single_mul_single,
+    zero_add, mul_one]
 
 /-- Every strictly positive mode has its scalar positive monomial on the full oscillator factor. -/
 theorem oscillatorExponentialField_annihilation (B : LinearMap.BilinForm R H)
