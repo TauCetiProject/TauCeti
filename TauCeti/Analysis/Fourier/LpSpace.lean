@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The Fourier integral on `L¹ ∩ L²`
@@ -153,8 +154,7 @@ theorem memLp_fourier_two_iff {g : E → F} (hg : Integrable g) :
   have hu : u =ᵐ[volume] g := MemLp.coeFn_toLp _
   have hd : 𝓕 (u : 𝓢'(E, F)) = (h.toLp (𝓕 g) : Lp F 2 (volume : Measure E)) := by
     ext φ
-    rw [Lp.fourier_toTemperedDistribution_apply u hg hu, Lp.toTemperedDistribution_apply]
-    exact integral_congr_ae (h.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+    rw [Lp.fourier_toTemperedDistribution_apply u hg hu, h.toTemperedDistribution_toLp_apply]
   have hu' : (u : 𝓢'(E, F)) = (𝓕⁻ (h.toLp (𝓕 g)) : Lp F 2 (volume : Measure E)) := by
     rw [← Lp.fourierInv_toTemperedDistribution_eq, ← hd, FourierTransform.fourierInv_fourier_eq]
   have hae := Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.mp hu'
@@ -337,9 +337,8 @@ theorem eLpNorm_fourier_sub_fourier_toLp {g : E → F} (hg : Integrable g)
   · have htop {h k : E → F} (hh : ¬MemLp h 2) (hk : MemLp k 2) :
         eLpNorm (h - k) 2 volume = ∞ := by
       by_contra hne
-      have hhk : MemLp (h - k) 2 :=
-        (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 hne)
-      exact hh (by simpa using hhk.add hk)
+      exact hh ((memLp_sub_iff_memLp_left hk).1
+        ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 hne)))
     rw [htop hg₂ hf, htop (hg.memLp_fourier_two_iff.not.mpr hg₂) (Lp.memLp _)]
 
 end MeasureTheory.Integrable
