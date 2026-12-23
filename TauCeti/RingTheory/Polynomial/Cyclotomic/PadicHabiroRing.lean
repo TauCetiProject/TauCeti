@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Taylor families glued along the `p`-power chains of cyclotomic orders
@@ -119,6 +120,7 @@ noncomputable def padicTwist (φ : B →+* B) : TaylorProduct B →+* TaylorProd
 
 variable {p}
 
+@[simp]
 theorem padicTwist_apply (φ : B →+* B) (f : TaylorProduct B) (m : ℕ+) :
     padicTwist p φ f m = map (φ ^ (m : ℕ).factorization p) f m := by
   simp [padicTwist]
@@ -178,15 +180,16 @@ private theorem reexpand_padicTwist_eq_iff (f : TaylorProduct B) {m n : ℕ+}
     (h : (n : ℕ) = p * m) :
     cyclotomicReexpand B p h (padicTwist p φ f m) =
         TaylorProduct.map (RingHom.id B) (padicTwist p φ f) n ↔
-      TaylorProduct.map (φ ^ (m : ℕ).factorization p)
-          (Pi.single n (cyclotomicReexpand B p h (f m))) n =
-        TaylorProduct.map (φ ^ (m : ℕ).factorization p) (TaylorProduct.map φ f) n := by
+      PowerSeries.map (AdjoinRoot.map (φ ^ (m : ℕ).factorization p) _ _
+          (map_cyclotomic (n : ℕ) _).symm.dvd) (cyclotomicReexpand B p h (f m)) =
+        PowerSeries.map (AdjoinRoot.map (φ ^ (m : ℕ).factorization p) _ _
+          (map_cyclotomic (n : ℕ) _).symm.dvd) (TaylorProduct.map φ f n) := by
   have hv : (n : ℕ).factorization p = (m : ℕ).factorization p + 1 := by
     rw [h, Nat.factorization_mul hp.out.ne_zero m.ne_zero, add_apply,
       hp.out.factorization_self, add_comm]
   rw [TaylorProduct.map_id, RingHom.id_apply, padicTwist_apply, padicTwist_apply, hv, pow_succ,
-    RingHom.mul_def, TaylorProduct.map_map, TaylorProduct.map_apply _ (Pi.single n _),
-    Pi.single_eq_same, map_cyclotomicReexpand, ← TaylorProduct.map_apply]
+    RingHom.mul_def, ← TaylorProduct.map_map, TaylorProduct.map_apply _ (TaylorProduct.map φ f),
+    TaylorProduct.map_apply _ f, map_cyclotomicReexpand]
 
 /-- The twist by `φ ^ v_p(m)` in order `m` carries families glued along `φ` to families glued along
 the identity. -/
@@ -194,8 +197,7 @@ theorem padicTwist_mem_padicHabiroRing {f : TaylorProduct B} (hf : f ∈ padicHa
     padicTwist p φ f ∈ padicHabiroRing p (RingHom.id B) := by
   rw [mem_padicHabiroRing_iff] at hf ⊢
   intro m n h
-  rw [reexpand_padicTwist_eq_iff, TaylorProduct.map_apply, Pi.single_eq_same, hf h,
-    ← TaylorProduct.map_apply]
+  rw [reexpand_padicTwist_eq_iff, hf h]
 
 /-- **Untwisting the gluing equations.** For an injective endomorphism `φ`, a family is glued along
 `φ` exactly when its twist by `φ ^ v_p(m)` in order `m` is glued along the identity. -/
@@ -205,8 +207,9 @@ theorem padicTwist_mem_padicHabiroRing_iff (hφ : Function.Injective φ) {f : Ta
   have hφ' : Function.Injective (φ ^ (m : ℕ).factorization p) := by
     rw [RingHom.coe_pow]
     exact hφ.iterate _
-  have := (reexpand_padicTwist_eq_iff f h).mp (mem_padicHabiroRing_iff.mp hf h)
-  simpa using (map_apply_eq_map_apply_iff hφ').mp this
+  exact PowerSeries.map_injective _
+    (AdjoinRoot.map_injective hφ' (cyclotomic.monic _ B) (map_cyclotomic (n : ℕ) _).symm)
+    ((reexpand_padicTwist_eq_iff f h).mp (mem_padicHabiroRing_iff.mp hf h))
 
 end Twist
 
@@ -258,7 +261,7 @@ theorem toLocal_injective (hφ : Function.Injective φ) : Function.Injective (to
     have hlt : m < n := by
       rw [← PNat.coe_lt_coe, hm]
       exact lt_mul_left m.pos hp.out.one_lt
-    refine (TaylorProduct.map_apply_eq_map_apply_iff hφ).mp ?_
+    refine (TaylorProduct.map_apply_inj hφ).mp ?_
     rw [← mem_padicHabiroRing_iff.mp f.prop hm, ← mem_padicHabiroRing_iff.mp g.prop hm, ih m hlt]
   · simpa only [toLocal_apply] using congr($hfg ⟨n, hn⟩)
 
@@ -270,8 +273,9 @@ private noncomputable def extend (hφ : Function.Surjective φ) (s : LocalHabiro
     if h : p ∣ (n : ℕ) then
       let m : ℕ+ := ⟨n / p, Nat.div_pos (Nat.le_of_dvd n.pos h) hp.out.pos⟩
       have hm : (n : ℕ) = p * m := (Nat.mul_div_cancel' h).symm
-      (TaylorProduct.exists_map_apply_eq hφ n
-        (cyclotomicReexpand B p hm (extend hφ s m))).choose n
+      (PowerSeries.map_surjective _
+        (AdjoinRoot.map_surjective hφ (map_cyclotomic (n : ℕ) φ).symm.dvd)
+        (cyclotomicReexpand B p hm (extend hφ s m))).choose
     else s ⟨n, h⟩
 termination_by n => (n : ℕ)
 decreasing_by exact Nat.div_lt_self n.pos hp.out.one_lt
@@ -287,8 +291,9 @@ private theorem extend_mem (hφ : Function.Surjective φ) (s : LocalHabiroRing B
   have hn : p ∣ (n : ℕ) := Dvd.intro _ h.symm
   obtain rfl : m = ⟨n / p, Nat.div_pos (Nat.le_of_dvd n.pos hn) hp.out.pos⟩ :=
     PNat.eq (Nat.div_eq_of_eq_mul_right hp.out.pos h).symm
-  rw [TaylorProduct.map_apply, extend, dite_eq_left hn, ← TaylorProduct.map_apply,
-    (TaylorProduct.exists_map_apply_eq hφ n _).choose_spec]
+  rw [TaylorProduct.map_apply, extend, dite_eq_left hn]
+  exact (PowerSeries.map_surjective _
+    (AdjoinRoot.map_surjective hφ (map_cyclotomic (n : ℕ) φ).symm.dvd) _).choose_spec.symm
 
 /-- If `φ` is surjective, the components of order prime to `p` of a family glued along `φ` can be
 prescribed arbitrarily. -/
@@ -339,7 +344,7 @@ theorem toLocalEquiv_symm_algebraMap_apply (hφ : Function.Bijective φ) {a b : 
   have hφ' : Function.Injective (φ ^ k) := by
     rw [RingHom.coe_pow]
     exact hφ.injective.iterate _
-  refine (TaylorProduct.map_apply_eq_map_apply_iff hφ').mp ?_
+  refine (TaylorProduct.map_apply_inj hφ').mp ?_
   rw [map_pow_toLocalEquiv_symm_apply hφ _ m h, TaylorProduct.map_algebraMap, hb]
   simp [PowerSeries.algebraMap_apply, AdjoinRoot.algebraMap_eq]
 
@@ -381,6 +386,14 @@ theorem untwistEquiv_apply (hφ : Function.Bijective φ) (f : padicHabiroRing p 
     untwistEquiv hφ f = untwist p φ f :=
   (rfl)
 
+/-- The inverse of untwisting does not change the components of order prime to `p`. For bijective
+`φ` this determines it, by `toLocal_injective`. -/
+@[simp]
+theorem toLocal_untwistEquiv_symm (hφ : Function.Bijective φ)
+    (g : padicHabiroRing p (RingHom.id B)) :
+    toLocal p φ ((untwistEquiv hφ).symm g) = toLocal p (RingHom.id B) g := by
+  rw [← toLocal_untwist, ← untwistEquiv_apply hφ, RingEquiv.apply_symm_apply]
+
 end Untwist
 
 section Map
@@ -409,8 +422,8 @@ theorem untwist_map (g : B →+* C) (hg : ψ.comp g = g.comp φ) (f : padicHabir
   toLocal_injective Function.injective_id <| by simp only [toLocal_untwist, toLocal_map]
 
 @[simp]
-theorem map_id (f : padicHabiroRing p φ) : map (RingHom.id B) (by simp) f = f :=
-  Subtype.ext <| by simp
+theorem map_id : map (RingHom.id B) (by simp) = RingHom.id (padicHabiroRing p φ) :=
+  RingHom.ext fun f ↦ Subtype.ext <| by simp
 
 /-- Successive changes of coefficients compose. -/
 theorem map_map {D : Type*} [CommRing D] [IsAdicComplete (span {(p : D)}) D] {χ : D →+* D}

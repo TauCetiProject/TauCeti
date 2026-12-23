@@ -77,8 +77,8 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_algebraMap`,
   `TauCeti.TaylorProduct.map_id`, `TauCeti.TaylorProduct.map_comp`,
   `TauCeti.TaylorProduct.map_map`: coefficient naturality and functoriality.
-* `TauCeti.TaylorProduct.map_apply_eq_map_apply_iff`, `TauCeti.TaylorProduct.exists_map_apply_eq`:
-  injective, or surjective, coefficient changes are so on each component.
+* `TauCeti.TaylorProduct.map_apply_inj`: an injective coefficient change is injective on each
+  component.
 * `TauCeti.TaylorProduct.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
 * `TauCeti.TaylorProduct.weightIdeal_eq_span`, `TauCeti.TaylorProduct.weightIdeal_antitone`,
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
@@ -255,20 +255,11 @@ theorem map_map (g : S →+* T) (f : R →+* S) (x : TaylorProduct R) :
   (RingHom.congr_fun (map_comp g f) x).symm
 
 /-- An injective coefficient change is injective on each component. -/
-theorem map_apply_eq_map_apply_iff {f : R →+* S} (hf : Function.Injective f)
-    {x y : TaylorProduct R} {m : ℕ+} : map f x m = map f y m ↔ x m = y m := by
-  refine ⟨fun h ↦ sub_eq_zero.mp (PowerSeries.ext fun k ↦ ?_), fun h ↦ by simp only [map_apply, h]⟩
-  rw [map_zero, ← Pi.sub_apply]
-  refine coeff_eq_zero_iff_coord_eq_zero.mpr fun j _ ↦ (map_eq_zero_iff f hf).mp ?_
-  rw [← coord_map, map_sub, map_sub, coord_apply, coord_apply, h, sub_self]
-
-/-- A surjective coefficient change is surjective on each component. -/
-theorem exists_map_apply_eq {f : R →+* S} (hf : Function.Surjective f) (m : ℕ+)
-    (y : PowerSeries (AdjoinRoot (cyclotomic (m : ℕ) S))) :
-    ∃ x : TaylorProduct R, map f x m = y := by
-  obtain ⟨x, hx⟩ := PowerSeries.map_surjective _
-    (AdjoinRoot.map_surjective hf (Polynomial.map_cyclotomic (m : ℕ) f).symm.dvd) y
-  exact ⟨Pi.single m x, by rw [map_apply, Pi.single_eq_same, hx]⟩
+theorem map_apply_inj {f : R →+* S} (hf : Function.Injective f) {x y : TaylorProduct R} {m : ℕ+} :
+    map f x m = map f y m ↔ x m = y m := by
+  rw [map_apply, map_apply]
+  exact (PowerSeries.map_injective _ (AdjoinRoot.map_injective hf (cyclotomic.monic _ R)
+    (Polynomial.map_cyclotomic (m : ℕ) f).symm)).eq_iff
 
 end Map
 

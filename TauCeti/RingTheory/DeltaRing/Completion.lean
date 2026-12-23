@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -268,18 +269,12 @@ open Ideal Function in
 the `p`-th power map of `R ⧸ p` is. -/
 theorem IsFrobeniusLift.injective [IsHausdorff (span {(p : R)}) R] (hφ : IsFrobeniusLift p φ)
     (hp : IsRegular (p : R)) (h : Injective fun x : R ⧸ span {(p : R)} ↦ x ^ p) :
-    Injective φ := by
-  refine (injective_iff_map_eq_zero φ).mpr fun x hx ↦ IsHausdorff.haus ‹_› x fun n ↦ ?_
-  rw [smul_eq_mul, mul_top, SModEq.zero, span_singleton_pow, mem_span_singleton]
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    have hx' : Ideal.Quotient.mk (span {(p : R)}) x = Ideal.Quotient.mk _ 0 := h <| by
-      simp only [← map_pow, ← hφ.mk_eq, hx, φ.map_zero]
-    obtain ⟨y, rfl⟩ := mem_span_singleton.mp (by simpa using Ideal.Quotient.eq.mp hx')
-    rw [map_mul, map_natCast] at hx
-    rw [pow_succ']
-    exact mul_dvd_mul_left _ (ih y (hp.left (by simpa using hx)))
+    Injective φ :=
+  φ.injective_of_ker_le_span_singleton (by rw [map_natCast]; exact hp.left.isSMulRegular)
+    fun x hx ↦ by
+      have hx' : Ideal.Quotient.mk (span {(p : R)}) x = Ideal.Quotient.mk _ 0 := h <| by
+        simp only [← map_pow, ← hφ.mk_eq, RingHom.mem_ker.mp hx, φ.map_zero]
+      rwa [RingHom.map_zero, Ideal.Quotient.eq_zero_iff_mem] at hx'
 
 end FrobeniusLift
 
