@@ -6,15 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
-import TauCeti.Algebra.Star.Unitary.Basic
-import TauCeti.Analysis.PDE.YangMills.LieAlgebraValued
-import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.MeasureTheory.Function.Gluing
-import TauCeti.Topology.Sets.Opens
 
 /-!
 # Gauge transformations of the critical class of order two
@@ -31,20 +26,18 @@ and it is bounded, since its values are unitary. For `d ≥ 3` such maps multipl
 * the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`, with
   `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere.
 
-The Maurer–Cartan form takes values in `𝔤` almost everywhere. This holds in the larger class
-`G^{1,p}_loc(Ω)`, `p ≥ d`, by approximation by smooth maps with values in `G`
-(`ClosedSubgroup.MemWkpLoc.exists_seq_contDiffOn_tendsto`).
+The product and adjoint-action statements for a factor of class `W^{1,d/2}_loc` need only
+`O ∈ G^{1,d}_loc(Ω)`, and are stated in that generality. The Maurer–Cartan form takes values in `𝔤`
+almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra`).
 
 ## Main results
 
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_weakDeriv`, `ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`:
   the derivative is in `W^{1,p}_loc`, and `G^{2,d/2}_loc ⊆ G^{1,d}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`:
-  products of `O` with maps of class `W^{1,d/2}_loc`.
+  products of `O ∈ G^{1,d}_loc` with maps of class `W^{1,d/2}_loc`.
 * `ClosedSubgroup.MemWkpLoc.mul_order_two`: products in `G^{2,d/2}_loc`.
-* `ClosedSubgroup.MemWkpLoc.memW1pLoc_rightMaurerCartan`,
-  `ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra`: regularity and values of the
-  Maurer–Cartan form.
+* `ClosedSubgroup.MemWkpLoc.memW1pLoc_rightMaurerCartan`: regularity of the Maurer–Cartan form.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_conj`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`: the
   adjoint action and its Leibniz rule.
 
@@ -59,10 +52,8 @@ public section
 
 noncomputable section
 
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-open ContinuousLinearMap Filter MeasureTheory Module Set TopologicalSpace
-open scoped ENNReal Matrix.Norms.Frobenius Topology
+open ContinuousLinearMap MeasureTheory Module Set TopologicalSpace
+open scoped ENNReal Matrix.Norms.Frobenius
 
 namespace ClosedSubgroup
 
@@ -87,49 +78,6 @@ end NormedSpace
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
 
-/-- **The Maurer–Cartan form is `𝔤`-valued.** For `p ≥ d`, let `O ∈ G^{1,p}_loc(Ω)` have weak
-derivative `D`. For almost every `x ∈ Ω`, the matrices `O;v = (D x v) (O x)⁻¹` lie in the Lie
-algebra of `G`. -/
-theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p Ω O μ)
-    (hdp : (finrank ℝ E : ℝ≥0∞) ≤ p) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
-    ∀ᵐ x ∂μ.restrict Ω, ∀ v, D x v * (O x)⁻¹ ∈ G.matrixLieAlgebra := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact .of_forall fun x v => by simp [Subsingleton.elim v 0]
-  have hd0 : (finrank ℝ E : ℝ≥0∞) ≠ 0 := by simpa using (finrank_pos (R := ℝ) (M := E)).ne'
-  have h' : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ :=
-    memWkpLoc_one_iff.2 ⟨(h.memW1pLoc le_rfl).mono_exponent hdp, h.ae_mem⟩
-  -- It is enough to argue on relatively compact subdomains, where `O` is a limit of smooth maps.
-  choose U hxU hUΩ hU using fun x : Ω => Opens.exists_mem_and_isCompact_closure x.property
-  refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (t := fun x : Ω => (U x : Set E))
-    (fun x => (U x).isOpen) (fun x hx => mem_iUnion.2 ⟨⟨x, hx⟩, hxU ⟨x, hx⟩⟩) fun y => ?_
-  obtain ⟨O', D', hO', hD', hG, hOt, hDt⟩ :=
-    h'.exists_seq_contDiffOn_tendsto le_rfl (ENNReal.natCast_ne_top _) hD (hU y) (hUΩ y)
-  obtain ⟨a, ha, hOa⟩ := (tendstoInMeasure_of_tendsto_eLpNorm hd0 hOt).exists_seq_tendsto_ae
-  obtain ⟨b, hb, hDb⟩ := (tendstoInMeasure_of_tendsto_eLpNorm hd0
-    (hDt.comp ha.tendsto_atTop)).exists_seq_tendsto_ae
-  have hDf (j : ℕ) : D' j =ᵐ[μ.restrict (U y)] fderiv ℝ (O' j) :=
-    (hD' j).ae_eq ((hO' j).of_le (by simp)).hasWeakFDerivOn_fderiv
-  filter_upwards [hOa, hDb, ae_all_iff.2 hDf, ae_restrict_mem (U y).isOpen.measurableSet,
-    ae_restrict_of_ae_restrict_of_subset (subset_closure.trans (hUΩ y)) h.ae_mem]
-    with x hx hDx hfx hxy hOx v
-  obtain ⟨g, -, hg⟩ := hOx
-  have hinv : (O x)⁻¹ = star (O x) := by rw [← hg, Matrix.UnitaryGroup.coe_nonsing_inv]
-  have hlim : Tendsto (fun j => D' (a (b j)) x v * star (O' (a (b j)) x)) atTop
-      (𝓝 (D x v * star (O x))) :=
-    ((ContinuousLinearMap.apply ℝ _ v).continuous.tendsto _ |>.comp hDx).mul
-      ((hx.comp hb.tendsto_atTop).star)
-  rw [hinv]
-  refine G.matrixLieAlgebra.toSubmodule.isClosed_of_finiteDimensional.mem_of_tendsto hlim
-    (.of_forall fun j => ?_)
-  obtain ⟨g', -, hgx⟩ := hG (a (b j)) x hxy
-  -- The smooth result is stated for the operator norm; `fderiv` depends only on the topology.
-  have hmem : fderiv ℝ (O' (a (b j))) x v * star (O' (a (b j)) x) ∈ G.matrixLieAlgebra := by
-    open scoped Matrix.Norms.Operator in
-    have h := TauCeti.rightMaurerCartan_mem_matrixLieAlgebra
-      (eventually_of_mem ((U y).isOpen.mem_nhds hxy) (hG (a (b j)))) v
-    rwa [TauCeti.rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx] at h
-  rwa [hfx]
-
 /-! ### Products with maps of class `W^{1,d/2}_loc` -/
 
 /-- **`G^{2,d/2}_loc ⊆ G^{1,d}_loc`** in dimension `d`, by the critical Sobolev embedding of the
@@ -149,22 +97,21 @@ variable {F H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensi
 -- The domain of `L` carries the topology of the norm, as in the comment above; the plain
 -- `Matrix n n 𝕜 →L[ℝ] F →L[ℝ] H` would elaborate with the product topology of the matrices.
 
-/-- **Critical gauge transformations multiply `W^{1,d/2}_loc`.** In dimension `d ≥ 3`, if
-`O ∈ G^{2,d/2}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω)`, then `L(O, B) ∈ W^{1,d/2}_loc(Ω)` for every
+/-- **Gauge transformations in `G^{1,d}_loc` multiply `W^{1,d/2}_loc`.** In dimension `d ≥ 3`, if
+`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω)`, then `L(O, B) ∈ W^{1,d/2}_loc(Ω)` for every
 bilinear `L`. -/
-theorem MemWkpLoc.memW1pLoc_bilin (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
+theorem MemWkpLoc.memW1pLoc_bilin (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     (hd : 3 ≤ finrank ℝ E)
     (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _)
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) :
     TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω (fun x => L (O x) (B x)) μ :=
-  TauCeti.MemW1pLoc.bilin_of_finrank L hd (h.memWkpLoc_one_finrank.memW1pLoc le_rfl)
-    h.memLp_top.memLpLoc hB
+  TauCeti.MemW1pLoc.bilin_of_finrank L hd (h.memW1pLoc le_rfl) h.memLp_top.memLpLoc hB
 
 /-- **The Leibniz rule for critical gauge transformations.** In dimension `d ≥ 3`, if
-`O ∈ G^{2,d/2}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω)` have weak derivatives `D` and `DB`, then `L(O, B)`
+`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω)` have weak derivatives `D` and `DB`, then `L(O, B)`
 has weak derivative `L(D, B) + L(O, DB)`. -/
-theorem MemWkpLoc.hasWeakFDerivOn_bilin (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
+theorem MemWkpLoc.hasWeakFDerivOn_bilin (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     (hd : 3 ≤ finrank ℝ E)
     (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _) {D DB}
@@ -172,7 +119,7 @@ theorem MemWkpLoc.hasWeakFDerivOn_bilin (h : G.MemWkpLoc 2 (finrank ℝ E / 2) �
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) :
     TauCeti.HasWeakFDerivOn μ Ω (fun x => L (O x) (B x)) fun x =>
       L.precompL E (D x) (B x) + L.precompR E (O x) (DB x) :=
-  hD.bilin_of_finrank L hd hDB (h.memWkpLoc_one_finrank.memW1pLoc le_rfl) h.memLp_top.memLpLoc hB
+  hD.bilin_of_finrank L hd hDB (h.memW1pLoc le_rfl) h.memLp_top.memLpLoc hB
 
 end Bilin
 
@@ -188,8 +135,8 @@ theorem MemWkpLoc.mul_order_two (h₁ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O�
   obtain ⟨D₂, hD₂, -⟩ := (h₂'.memW1pLoc le_rfl).exists_hasWeakFDerivOn
   have hmul := h₁'.mul h₂' hd1
   -- The derivative `(D₁ ·) O₂ + O₁ (D₂ ·)` is in `W^{1,d/2}_loc`.
-  have hD := (h₂.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
-    (h₁.memW1pLoc_weakDeriv hD₁)).add (h₁.memW1pLoc_bilin hd
+  have hD := (h₂'.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
+    (h₁.memW1pLoc_weakDeriv hD₁)).add (h₁'.memW1pLoc_bilin hd
       ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E) (h₂.memW1pLoc_weakDeriv hD₂))
   refine memWkpLoc_iff.2 ⟨fun W hW hWΩ => ?_, hmul.ae_mem⟩
   exact ((h₁'.hasWeakFDerivOn_mul h₂' hd1 hD₁ hD₂).mono
@@ -206,13 +153,13 @@ theorem MemWkpLoc.memW1pLoc_rightMaurerCartan (h : G.MemWkpLoc 2 (finrank ℝ E 
     (hd : 3 ≤ finrank ℝ E) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω
       (fun x => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E (D x) (O x)⁻¹) μ :=
-  h.inv.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
-    (h.memW1pLoc_weakDeriv hD)
+  h.memWkpLoc_one_finrank.inv.memW1pLoc_bilin hd
+    ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip (h.memW1pLoc_weakDeriv hD)
 
 /-- **The adjoint action preserves `W^{1,d/2}_loc`.** In dimension `d ≥ 3`, if
-`O ∈ G^{2,d/2}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))`, then
+`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))`, then
 `Ad(O) B = O B O⁻¹ ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))`. -/
-theorem MemWkpLoc.memW1pLoc_conj (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
+theorem MemWkpLoc.memW1pLoc_conj (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     (hd : 3 ≤ finrank ℝ E) {B : E → Matrix n n 𝕜}
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) :
     TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω (fun x => O x * B x * (O x)⁻¹) μ :=
@@ -220,11 +167,11 @@ theorem MemWkpLoc.memW1pLoc_conj (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
     (h.memW1pLoc_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hB)
 
 /-- **The Leibniz rule for the adjoint action, almost everywhere.** In dimension `d ≥ 3`, let
-`O ∈ G^{2,d/2}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, and
+`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, and
 let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
 `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. This
 is the Sobolev counterpart of `TauCeti.fderiv_mul_mul_ringInverse_apply`. -/
-theorem MemWkpLoc.ae_weakDeriv_conj (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ)
+theorem MemWkpLoc.ae_weakDeriv_conj (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     (hd : 3 ≤ finrank ℝ E) {B : E → Matrix n n 𝕜} {D DB D'}
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) (hD : TauCeti.HasWeakFDerivOn μ Ω O D)
     (hDB : TauCeti.HasWeakFDerivOn μ Ω B DB)
@@ -234,7 +181,7 @@ theorem MemWkpLoc.ae_weakDeriv_conj (h : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O 
   have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
   have hOB := h.hasWeakFDerivOn_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hD hDB hB
   have key := h.inv.hasWeakFDerivOn_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip
-    (h.memWkpLoc_one_finrank.hasWeakFDerivOn_inv hd1 hD) hOB
+    (h.hasWeakFDerivOn_inv hd1 hD) hOB
     (h.memW1pLoc_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hB)
   filter_upwards [hD'.ae_eq key, h.ae_mem] with x hx hOx v
   have hinv (M : Matrix n n 𝕜) : (O x)⁻¹ * (O x * M) = M :=

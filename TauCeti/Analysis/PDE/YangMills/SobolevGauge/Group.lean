@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 
 /-!
 # Products and inverses of Sobolev maps into a closed subgroup of `U(n)`
@@ -137,8 +137,12 @@ theorem MemWkpLoc.hasWeakFDerivOn_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ) (h₂ 
     funext fun x => by rw [mul_apply', Pi.mul_apply]
   rw [← hmul]
   exact hD₁.bilin_of_holderTriple (s := p) (t := ∞) (mul ℝ (Matrix n n 𝕜)) hp hD₂
-    h₁.memLp_top.memLpLoc ((h₁.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₁)
-    h₂.memLp_top.memLpLoc ((h₂.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₂)
+    (fun _ _ hKΩ => h₁.memLp_top.mono_measure (Measure.restrict_mono_set μ hKΩ))
+    (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1
+      ((h₁.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₁) _ hKΩ hK)
+    (fun _ _ hKΩ => h₂.memLp_top.mono_measure (Measure.restrict_mono_set μ hKΩ))
+    (fun _ hK hKΩ => TauCeti.memLpLoc_iff.1
+      ((h₂.memW1pLoc le_rfl).memLpLoc_of_hasWeakFDerivOn hD₂) _ hKΩ hK)
 
 /-- **The weak derivative of the inverse in `G^{1,p}_loc`.** For `p > 1`, if `O ∈ G^{1,p}_loc(Ω)`
 has weak derivative `D`, then `O⁻¹` has weak derivative `v ↦ -O⁻¹ (D v) O⁻¹` on `Ω`. -/

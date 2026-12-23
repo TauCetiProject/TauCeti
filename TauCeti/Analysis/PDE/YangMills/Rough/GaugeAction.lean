@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
+import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 
 /-!
@@ -72,7 +74,11 @@ namespace TauCeti.CompactMatrixStructureGroup
 -- bound without a type ascription, so that their codomain carries the topology of the norm.
 
 variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
-  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [NormedAddCommGroup E] [MeasurableSpace E]
+
+section NormedSpace
+
+variable [NormedSpace ℝ E]
 
 /-- `S.IsGaugeTransformOn Ω O A A' μ` says that the one-form `A'` is the **gauge transform**
 `O·A = Ad(O) A - O;x` of `A` on `Ω`: for a weak derivative `D` of the matrix-valued map `O` on `Ω`,
@@ -83,7 +89,7 @@ def IsGaugeTransformOn (Ω : Opens E) (O : E → Matrix n n ℂ) (A A' : E → E
     (A' x v : Matrix n n ℂ) = O x * (A x v : Matrix n n ℂ) * (O x)⁻¹ - D x v * (O x)⁻¹
 
 variable {S} {μ : Measure E} {Ω Ω' : Opens E} {O O' O₁ O₂ : E → Matrix n n ℂ}
-  {A B A' B' A'' : E → E →L[ℝ] S.NormedLieAlgebra} {F F' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+  {A B A' B' A'' : E → E →L[ℝ] S.NormedLieAlgebra}
 
 /-- The constructor-and-eliminator form of
 `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn`. -/
@@ -92,35 +98,7 @@ theorem isGaugeTransformOn_iff : S.IsGaugeTransformOn Ω O A A' μ ↔
       (A' x v : Matrix n n ℂ) = O x * (A x v : Matrix n n ℂ) * (O x)⁻¹ - D x v * (O x)⁻¹ :=
   Iff.rfl
 
-/-! ### The inclusion of the Lie algebra in the matrices -/
-
-variable (S) in
-/-- The inclusion of the Lie algebra in the matrices, as a continuous linear map for the topology of
-the Frobenius norm. -/
-private def toMatrixCLM : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) S.NormedLieAlgebra _ _
-    (Matrix n n ℂ) PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _ :=
-  LinearMap.toContinuousLinearMap (S.group.matrixLieAlgebra.toSubmodule.subtype ∘ₗ
-    S.lieEquivMatrixLieAlgebra.toLinearEquiv.toLinearMap)
-
-@[simp]
-private theorem toMatrixCLM_apply (X : S.NormedLieAlgebra) :
-    S.toMatrixCLM X = (X : Matrix n n ℂ) := by simp [toMatrixCLM]
-
-variable (S) in
-/-- A linear projection of the matrices onto the Lie algebra. -/
-private def ofMatrixCLM : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n ℂ)
-    PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ S.NormedLieAlgebra _ _ _ _ :=
-  LinearMap.toContinuousLinearMap S.toMatrixCLM.toLinearMap.leftInverse
-
-private theorem ofMatrixCLM_coe (X : S.NormedLieAlgebra) :
-    S.ofMatrixCLM (X : Matrix n n ℂ) = X := by
-  rw [← toMatrixCLM_apply X]
-  exact LinearMap.leftInverse_apply_of_inj (f := S.toMatrixCLM.toLinearMap)
-    (LinearMap.ker_eq_bot.2 fun X Y h => NormedLieAlgebra.coe_injective S (by simpa using h)) X
-
-private theorem coe_ofMatrixCLM {M : Matrix n n ℂ} (hM : M ∈ S.group.matrixLieAlgebra) :
-    (S.ofMatrixCLM M : Matrix n n ℂ) = M :=
-  congrArg (fun X : S.NormedLieAlgebra => (X : Matrix n n ℂ)) (ofMatrixCLM_coe ⟨⟨M, hM⟩⟩)
+/-! ### The gauge transform in the matrices -/
 
 /-- The gauge transform `(O A - D) O⁻¹` of `A` as a matrix-valued one-form. -/
 private def matrixGaugeTransform (O : E → Matrix n n ℂ) (A : E → E →L[ℝ] S.NormedLieAlgebra)
@@ -154,6 +132,15 @@ theorem isGaugeTransformOn_one [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAd
     S.IsGaugeTransformOn Ω 1 A A μ :=
   ⟨fun _ => 0, hasWeakFDerivOn_const 1, .of_forall fun x v => by simp⟩
 
+/-- The formula `(O·A)_v = O A_v O⁻¹ - (∂ᵥO) O⁻¹` holds with every weak derivative of `O`. -/
+theorem IsGaugeTransformOn.ae_coe_apply_eq [FiniteDimensional ℝ E] [BorelSpace E]
+    (h : S.IsGaugeTransformOn Ω O A A' μ) {D}
+    (hD : HasWeakFDerivOn μ Ω O D) : ∀ᵐ x ∂μ.restrict Ω, ∀ v,
+      (A' x v : Matrix n n ℂ) = O x * (A x v : Matrix n n ℂ) * (O x)⁻¹ - D x v * (O x)⁻¹ := by
+  obtain ⟨D', hD', h⟩ := h
+  filter_upwards [h, hD'.ae_eq hD] with x hx hDx v
+  rw [hx, hDx]
+
 /-- **Agreement with the smooth gauge action.** For a `C¹` gauge transformation `O`, a one-form `A'`
 is the gauge transform of `A` on `Ω` exactly when, read in the matrices, it is almost everywhere
 `TauCeti.gaugeAction` of the matrix-valued one-form `B` underlying `A`. -/
@@ -166,9 +153,7 @@ theorem _root_.ContDiffOn.isGaugeTransformOn_iff [FiniteDimensional ℝ E] [Bore
       ∀ᵐ x ∂μ.restrict Ω, ∀ v, (A' x v : Matrix n n ℂ) = gaugeAction ℝ O B x v := by
   have hD := hO.hasWeakFDerivOn_fderiv (μ := μ)
   simp only [gaugeAction_apply, rightMaurerCartan_apply, hB, ← Matrix.nonsing_inv_eq_ringInverse]
-  refine ⟨fun ⟨D, hD', h⟩ => ?_, fun h => ⟨_, hD, h⟩⟩
-  filter_upwards [h, hD'.ae_eq hD] with x hx hDx v
-  rw [hx, hDx]
+  exact ⟨fun h => h.ae_coe_apply_eq hD, fun h => ⟨_, hD, h⟩⟩
 
 namespace IsGaugeTransformOn
 
@@ -188,14 +173,6 @@ theorem mono (h : S.IsGaugeTransformOn Ω O A A' μ) (hΩ : Ω' ≤ Ω) :
   ⟨D, hD.mono hΩ, ae_restrict_of_ae_restrict_of_subset hΩ h⟩
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
-
-/-- The formula `(O·A)_v = O A_v O⁻¹ - (∂ᵥO) O⁻¹` holds with every weak derivative of `O`. -/
-theorem ae_coe_apply_eq (h : S.IsGaugeTransformOn Ω O A A' μ) {D}
-    (hD : HasWeakFDerivOn μ Ω O D) : ∀ᵐ x ∂μ.restrict Ω, ∀ v,
-      (A' x v : Matrix n n ℂ) = O x * (A x v : Matrix n n ℂ) * (O x)⁻¹ - D x v * (O x)⁻¹ := by
-  obtain ⟨D', hD', h⟩ := h
-  filter_upwards [h, hD'.ae_eq hD] with x hx hDx v
-  rw [hx, hDx]
 
 /-- The gauge transform is unique almost everywhere. -/
 theorem ae_eq (h : S.IsGaugeTransformOn Ω O A A' μ) (h' : S.IsGaugeTransformOn Ω O A B' μ) :
@@ -243,7 +220,11 @@ theorem inv (h : S.IsGaugeTransformOn Ω O A A' μ) (hO : S.group.MemWkpLoc 1 p 
 
 end IsGaugeTransformOn
 
-variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
+end NormedSpace
+
+variable {S} [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure] {p : ℝ≥0∞} {Ω : Opens E} {O : E → Matrix n n ℂ}
+  {A A' : E → E →L[ℝ] S.NormedLieAlgebra} {F F' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
 
 /-- **Gauge transforms exist.** In dimension `d`, for `O ∈ G^{1,p}_loc(Ω)` with `p ≥ d`, every
 `𝔤`-valued one-form `A` has a `𝔤`-valued gauge transform `O·A`. By
@@ -255,10 +236,9 @@ theorem exists_isGaugeTransformOn (hO : S.group.MemWkpLoc 1 p Ω O μ)
   refine ⟨fun x => S.ofMatrixCLM ∘L matrixGaugeTransform O A D x, D, hD, ?_⟩
   filter_upwards [hO.ae_rightMaurerCartan_mem_matrixLieAlgebra hdp hD, hO.ae_mem] with x hx hOx v
   rw [comp_apply, matrixGaugeTransform_apply]
-  refine coe_ofMatrixCLM (sub_mem ?_ (hx v))
-  obtain ⟨g, hg, hgx⟩ := hOx
-  rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv]
-  exact ClosedSubgroup.mul_mul_star_mem_matrixLieAlgebra hg (A x v).toMatrixLieAlgebra.property
+  refine S.coe_ofMatrixCLM (sub_mem ?_ (hx v))
+  rw [Matrix.nonsing_inv_eq_ringInverse]
+  exact S.group.mul_mul_ringInverse_mem_matrixLieAlgebra hOx (A x v).toMatrixLieAlgebra.property
 
 /-! ### Rough potentials and their curvature -/
 
@@ -273,19 +253,20 @@ private theorem exists_hasWeakFDerivOn_matrixGaugeTransform
         (D x v * (A x w : Matrix n n ℂ) + O x * (DA x v w : Matrix n n ℂ) - D₂ x v w) * (O x)⁻¹ -
           (O x * (A x w : Matrix n n ℂ) - D x w) * ((O x)⁻¹ * D x v * (O x)⁻¹) := by
   have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
+  have hO₁ := hO.memWkpLoc_one_finrank
   have hΦA := MemW1pLoc.clm_comp (isRoughPotential_iff.1 hA)
     (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)
   -- First `O A - D`, then its product with `O⁻¹`.
-  have hN := (hO.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
+  have hN := (hO₁.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hΦA).sub (hO.memW1pLoc_weakDeriv hD)
-  have hDN := (hO.hasWeakFDerivOn_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
+  have hDN := (hO₁.hasWeakFDerivOn_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hD (hDA.clm_comp (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)) hΦA).sub
       hD₂
-  have hM := hO.inv.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
+  have hM := hO₁.inv.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     hN
-  have hDM := hO.inv.hasWeakFDerivOn_bilin hd
+  have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd
     ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
-    (hO.memWkpLoc_one_finrank.hasWeakFDerivOn_inv hd1 hD) hDN hN
+    (hO₁.hasWeakFDerivOn_inv hd1 hD) hDN hN
   -- The product is `matrixGaugeTransform O A D` by definition.
   have heq : ∀ᵐ x ∂μ.restrict Ω, _ = matrixGaugeTransform O A D x := .of_forall fun _ => rfl
   refine ⟨hM.congr_ae heq, _, hDM.congr_ae heq, fun x v w => ?_⟩
