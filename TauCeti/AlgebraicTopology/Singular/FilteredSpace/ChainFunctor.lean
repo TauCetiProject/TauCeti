@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
+public import TauCeti.CategoryTheory.Subobject.Cokernel
 public import TauCeti.Topology.Category.TopPair
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Range
@@ -200,13 +201,10 @@ from `F (X b)` (`TauCeti.π_chainFiltrationCokernelIso_hom`). -/
 def chainFiltrationCokernelIso {a b : ℤ} (hab : X a ⊆ X b) :
     cokernel (Subobject.ofLE _ _ (chainFiltration_mono F hab)) ≅
       (cokernel (F.map (TopPair.ofInclusion hab).map)).extend ComplexShape.embeddingDownNat :=
-  cokernel.mapIso _
-      (extendMap (F.map (TopPair.ofInclusion hab).map) ComplexShape.embeddingDownNat)
-      (chainFiltrationIso F X a) (chainFiltrationIso F X b)
-      (ofLE_comp_chainFiltrationIso_hom F hab) ≪≫
-    (colimit.isColimit _).coconePointUniqueUpToIso
-      ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
-        ComplexShape.embeddingDownNat).gIsCokernel
+  Subobject.cokernelOfLEMkIso (chainFiltrationι F X a) (chainFiltrationι F X b) _
+    (extendMap_comp_chainFiltrationι F hab)
+    ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
+      ComplexShape.embeddingDownNat).gIsCokernel
 
 /-- The identification of `F_b / F_a` with the cokernel of `F (X a) ⟶ F (X b)` is induced by the
 quotient map from `F (X b)`. -/
@@ -216,10 +214,10 @@ lemma π_chainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
       (chainFiltrationIso F X b).hom ≫
         extendMap (cokernel.π (F.map (TopPair.ofInclusion hab).map))
           ComplexShape.embeddingDownNat :=
-  -- The first factor is `cokernel.map`, which is `cokernel.desc` of the composite with the
-  -- quotient map, and the second sends that quotient map to the cokernel cofork's map.
-  (cokernel.π_desc_assoc _ _ _ _).trans <| (Category.assoc _ _ _).trans <|
-    congrArg (_ ≫ ·) (IsColimit.comp_coconePointUniqueUpToIso_hom _ _ WalkingParallelPair.one)
+  Subobject.π_cokernelOfLEMkIso_hom (chainFiltrationι F X a) (chainFiltrationι F X b) _
+    (extendMap_comp_chainFiltrationι F hab)
+    ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
+      ComplexShape.embeddingDownNat).gIsCokernel
 
 /-- The quotient `F_b / F_a` of two stages of the filtration has vanishing cohomology in degree
 `m` when the homology in degree `n` of the cokernel of `F (X a) ⟶ F (X b)` vanishes for `m = -n`.

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Constant
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Functoriality
+import TauCeti.Algebra.Homology.ShortComplex.Basic
 
 /-!
 # Relative cohomology with values in a constant system is relative singular cohomology
@@ -20,8 +21,8 @@ singular cochains of `X` with the same property. The absolute comparison
 `TauCeti.LocalCoefficientSystem.cochainComplexConstantIso` commutes with restriction to `A`, so it
 induces a morphism between the short exact cochain sequences of the pair
 (`TopPair.directCochainComplexConstantShortComplexMap`). It is an isomorphism on the ambient and
-subspace terms, hence a quasi-isomorphism on the relative terms by the five lemma
-(`TopPair.quasiIso_directCochainComplexConstantMap`), and
+subspace terms, hence on the relative terms, which are kernels
+(`TopPair.isIso_directCochainComplexConstantMap`), and
 
 `Hⁿ(X, A; M) ≅ Hⁿ(X, A; R, M)`
 
@@ -104,15 +105,17 @@ lemma directCochainComplexConstantMap_comp_singularCochainComplexShortComplex_f 
         (cochainComplexConstantIso P.fst M).hom :=
   (P.directCochainComplexConstantShortComplexMap M).comm₁₂
 
-/-- **The relative constant-system comparison is a quasi-isomorphism**, by the five lemma: it is
-induced by isomorphisms of the cochains of the ambient space and of the subspace. -/
-instance quasiIso_directCochainComplexConstantMap :
-    QuasiIso (P.directCochainComplexConstantMap M) :=
-  HomologicalComplex.HomologySequence.quasiIso_τ₁ (P.directCochainComplexConstantShortComplexMap M)
-    (P.shortExact_directCochainComplexShortComplex _)
-    (P.shortExact_singularCochainComplexShortComplex (ModuleCat.of R R) R M)
-    (by dsimp [directCochainComplexConstantShortComplexMap]; infer_instance)
-    (by dsimp [directCochainComplexConstantShortComplexMap]; infer_instance)
+/-- **The relative constant-system comparison is an isomorphism of cochain complexes**: it is the
+map of kernels induced by isomorphisms of the cochains of the ambient space and of the subspace. -/
+instance isIso_directCochainComplexConstantMap : IsIso (P.directCochainComplexConstantMap M) := by
+  let φ := P.directCochainComplexConstantShortComplexMap M
+  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (cochainComplexConstantIso P.fst M).hom)
+  have : IsIso φ.τ₃ := by
+    dsimp [φ, directCochainComplexConstantShortComplexMap]
+    infer_instance
+  have := (P.shortExact_singularCochainComplexShortComplex (ModuleCat.of R R) R M).mono_f
+  exact ShortComplex.isIso_τ₁_of_isLimit φ
+    (P.shortExact_directCochainComplexShortComplex ((constantFunctor P.fst).obj M)).fIsKernel
 
 /-- **Relative cohomology with values in a constant system is relative singular cohomology**:
 `Hⁿ(X, A; M) ≅ Hⁿ(X, A; R, M)` for the constant local system with fibre `M`. -/

@@ -677,6 +677,15 @@ lemma filteredSpaceStepMap_snd_apply {a b : ℤ} (hab : a ≤ b)
     (TopPair.Hom.snd (filteredSpaceStepMap hX hX' g hg hab) x).val = g x.val :=
   TopPair.ofInclusionMap_snd_apply _ _ x
 
+/-- The ambient component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` commutes
+with `g` and the inclusions of `X b` and `X' b`. -/
+@[reassoc]
+lemma filteredSpaceStepMap_fst_comp_ofSubset_map {a b : ℤ} (hab : a ≤ b) :
+    TopPair.Hom.fst (filteredSpaceStepMap hX hX' g hg hab) ≫ (TopPair.ofSubset (X' b)).map =
+      (TopPair.ofSubset (X b)).map ≫ g := by
+  ext x
+  exact filteredSpaceStepMap_fst_apply hX hX' g hg hab x
+
 /-- The identity of a filtered space induces the identity of each pair `(X b, X a)`. -/
 @[simp]
 lemma filteredSpaceStepMap_id (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) {a b : ℤ}

@@ -26,7 +26,9 @@ are `D.X₃.op`, `D.X₂.op`, `D.X₁.op`, the `i`-th column is `(D.map ShortCom
 It also records that a morphism of short complexes `φ : S ⟶ S'` maps `kernelSubobject S.g` into
 `kernelSubobject S'.g` (`CategoryTheory.ShortComplex.exists_kernelSubobject_le`) and
 `imageSubobject S.f` into `imageSubobject S'.f`
-(`CategoryTheory.ShortComplex.exists_imageSubobject_le`).
+(`CategoryTheory.ShortComplex.exists_imageSubobject_le`). If `S.f` is a kernel of `S.g`, then `φ.τ₁`
+is an isomorphism as soon as `φ.τ₂` is one and `S'.f` and `φ.τ₃` are monomorphisms
+(`CategoryTheory.ShortComplex.isIso_τ₁_of_isLimit`).
 
 Finally, `CategoryTheory.ShortComplex.transportX₂` replaces the middle term of a short complex
 along an isomorphism `e : S.X₂ ≅ X`, and `CategoryTheory.ShortComplex.transportX₂Iso` is the
@@ -94,6 +96,23 @@ lemma exists_imageSubobject_le {C : Type*} [Category* C] [HasZeroMorphisms C] [H
   Subobject.exists_le_of_comm φ.τ₂
     (imageSubobjectMap (Arrow.homMk (f := Arrow.mk S.f) (g := Arrow.mk S'.f) φ.τ₁ φ.τ₂ φ.comm₁₂))
     (imageSubobjectMap_arrow _)
+
+/-- A morphism `φ : S ⟶ S'` of short complexes, where `S.f` is a kernel of `S.g` and `S'.f` is a
+monomorphism, is an isomorphism on the first terms if it is one on the second terms and a
+monomorphism on the third. -/
+theorem isIso_τ₁_of_isLimit {C : Type*} [Category* C] [HasZeroMorphisms C] {S S' : ShortComplex C}
+    (φ : S ⟶ S') (hS : IsLimit (KernelFork.ofι S.f S.zero)) [Mono S'.f] [IsIso φ.τ₂]
+    [Mono φ.τ₃] : IsIso φ.τ₁ := by
+  have : Mono S.f := mono_of_isLimit_fork hS
+  obtain ⟨l, hl⟩ : { l : S'.X₁ ⟶ S.X₁ // l ≫ S.f = S'.f ≫ inv φ.τ₂ } :=
+    KernelFork.IsLimit.lift' hS (S'.f ≫ inv φ.τ₂) (by
+      rw [← cancel_mono φ.τ₃]
+      simp [← φ.comm₂₃])
+  refine ⟨l, ?_, ?_⟩
+  · rw [← cancel_mono S.f]
+    simp [hl, φ.comm₁₂_assoc]
+  · rw [← cancel_mono S'.f]
+    simp [φ.comm₁₂, reassoc_of% hl]
 
 section TransportX₂
 
