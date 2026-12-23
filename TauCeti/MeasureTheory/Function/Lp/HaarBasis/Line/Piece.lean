@@ -254,4 +254,30 @@ theorem IsDyadicOffset.dyadicGridAvg_gridPiece {b : ℤ → ℝ} (hb : IsDyadicO
       rw [gridPiece_def, haarPiece_eq_zero_of_not_completeSpace hE]
     simp [hz, dyadicGridAvg_def]
 
+/-- Averaging a finite Haar polynomial retains exactly the pieces whose splitting
+generations precede the averaging generation. The identity holds pointwise. -/
+theorem IsDyadicOffset.dyadicGridAvg_sum_gridPiece {b : ℤ → ℝ} (hb : IsDyadicOffset b)
+    (f : ℝ → E) (s : Finset (ℤ × ℤ)) (k : ℤ) (x : ℝ) :
+    dyadicGridAvg b k (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x =
+      ∑ i ∈ s, if i.1 < k then gridPiece b i f x else 0 := by
+  rw [dyadicGridAvg_def, setAverage_fun_finsetSum
+    (fun i _ ↦ by simpa only [gridPiece_def] using
+      (integrable_haarPiece _ _ f).integrableOn)]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    simpa only [dyadicGridAvg_def] using hb.dyadicGridAvg_gridPiece k i.1 i.2 f x
+
+/-- Successive dyadic averages of a finite Haar polynomial differ by its pieces
+at the splitting generation, pointwise. -/
+theorem IsDyadicOffset.dyadicGridAvg_sum_gridPiece_succ_sub {b : ℤ → ℝ}
+    (hb : IsDyadicOffset b) (f : ℝ → E) (s : Finset (ℤ × ℤ))
+    (K : ℤ) (j : ℕ) (x : ℝ) :
+    dyadicGridAvg b (K + (j + 1)) (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x -
+      dyadicGridAvg b (K + j) (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x =
+        ∑ i ∈ s with i.1 = K + j, gridPiece b i f x := by
+  rw [hb.dyadicGridAvg_sum_gridPiece, hb.dyadicGridAvg_sum_gridPiece,
+    ← Finset.sum_sub_distrib, Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro i _
+  split_ifs <;> first | omega | simp
+
 end TauCeti
