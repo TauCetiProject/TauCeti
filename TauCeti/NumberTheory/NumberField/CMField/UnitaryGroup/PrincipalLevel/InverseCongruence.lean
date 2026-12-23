@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.ModEq
 
 /-!
 # Membership in a level from a congruence of `g⁻¹`
@@ -24,8 +25,6 @@ principal level `𝔑⁻¹ e (g⁻¹ - 1)` is integral for every integral `e`
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_apply_notMem`: the inverse of a nonzero `r`
-  is not integral at a place containing `r`.
 * `TauCeti.finiteAdelicUnitaryGroup.mem_of_mul_inv_sub_one_mem`: the criterion for `g ∈ H`.
 * `TauCeti.finiteAdelicUnitaryGroup.mul_inv_sub_one_mem_of_mem_principalUnitaryLevel`: the
   converse on the principal level.
@@ -43,24 +42,6 @@ public section
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
 open NumberField
 open scoped NumberField.AdeleRing
-
-namespace IsDedekindDomain.FiniteAdeleRing
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K]
-
-/-- The inverse of a nonzero `r : R` is not integral at a place `v` containing `r`. -/
-theorem algebraMap_inv_apply_notMem {r : R} (h0 : r ≠ 0) {v : HeightOneSpectrum R}
-    (hv : r ∈ v.asIdeal) :
-    algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹ v ∉ v.adicCompletionIntegers K := by
-  -- the component at `v` of the image of `x ∈ K` is the image of `x` in `K_v`, by definition
-  change algebraMap K (v.adicCompletion K) (algebraMap R K r)⁻¹ ∉ v.adicCompletionIntegers K
-  rw [algebraMap_mem_adicCompletionIntegers_iff, map_inv₀, not_le, one_lt_inv_iff₀]
-  refine ⟨?_, (v.valuation_lt_one_iff_mem r).mpr hv⟩
-  rw [pos_iff_ne_zero, Valuation.ne_zero_iff]
-  exact (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr h0
-
-end IsDedekindDomain.FiniteAdeleRing
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
@@ -85,9 +66,8 @@ theorem mem_of_mul_inv_sub_one_mem {T : Set (HeightOneSpectrum (𝓞 E))}
   -- The inverse of the cut along `T` is `e_T • g⁻¹ + (1 - e_T)`, congruent to `1` mod `𝔑`.
   refine (H.inv_mem_iff).mp (hH₂ ?_)
   rw [← map_inv]
-  have h𝔑 : algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑 * algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ = 1 := by
-    rw [IsScalarTower.algebraMap_apply (𝓞 E) E 𝔸ᶠ[E], ← map_mul,
-      mul_inv_cancel₀ (by simpa using h0), map_one]
+  have h𝔑 : algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑 * algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ = 1 :=
+    TauCeti.algebraMap_mul_algebraMap_inv (by simpa using h0)
   refine mem_principalUnitaryLevel_of_sub_eq (N := Ideal.span {𝔑})
     (M := fun i j ↦ algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) 𝔑 * ⟨_, hzD i j⟩)
     (fun i j ↦ Ideal.mul_mem_right _ _
@@ -106,32 +86,16 @@ theorem mem_of_mul_inv_sub_one_mem {T : Set (HeightOneSpectrum (𝓞 E))}
     algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑 * (algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ * e * (G - 1) i j)
   rw [← mul_assoc, ← mul_assoc, h𝔑, one_mul]
 
-/-- On the principal level of a nonzero integer `𝔑`, `𝔑⁻¹ e (g⁻¹ - 1)` is integral for every
-integral `e`. -/
-theorem mul_inv_sub_one_mem_of_mem_principalUnitaryLevel {𝔑 : 𝓞 E} (h0 : 𝔑 ≠ 0)
+/-- On the principal level of an integer `𝔑`, `𝔑⁻¹ e (g⁻¹ - 1)` is integral for every integral
+`e`. -/
+theorem mul_inv_sub_one_mem_of_mem_principalUnitaryLevel {𝔑 : 𝓞 E}
     {g : finiteAdelicUnitaryGroup E n} (hg : g ∈ principalUnitaryLevel E n (Ideal.span {𝔑}))
     {e : 𝔸ᶠ[E]} (he : e ∈ integralAdeles (𝓞 E) E) (i j : n) :
     algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ * e *
       ((((g⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) - 1) i j ∈
         integralAdeles (𝓞 E) E := by
-  obtain ⟨h, hh, hN⟩ := mem_principalUnitaryLevel_iff.mp (inv_mem hg)
-  rw [completedIdeal_span_singleton] at hN
-  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (hN i j)
-  -- The entry of `g⁻¹ - 1` is `y * 𝔑`.
-  have h_entry : ((((g⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) - 1)
-      i j = (y : 𝔸ᶠ[E]) * algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑 := by
-    have h_coe := congrArg (fun x : integralAdeles (𝓞 E) E ↦ (x : 𝔸ᶠ[E])) hy
-    simp only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, Subalgebra.coe_sub] at h_coe
-    refine (Matrix.sub_apply _ _ i j).trans (Eq.trans ?_ h_coe.symm)
-    rw [← hh, integralGL_apply, Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  have h𝔑 : algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ * algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑 = 1 := by
-    rw [IsScalarTower.algebraMap_apply (𝓞 E) E 𝔸ᶠ[E], ← map_mul,
-      inv_mul_cancel₀ (by simpa using h0), map_one]
-  have h_eq : algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ * e * ((y : 𝔸ᶠ[E]) * algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑) =
-      e * y := by
-    linear_combination (e * (y : 𝔸ᶠ[E])) * h𝔑
-  simp only [h_entry, h_eq]
-  exact mul_mem he y.property
+  rw [mul_right_comm]
+  exact mul_mem (algebraMap_inv_mul_sub_one_mem_of_mem_principalLevel
+    (coe_mem_principalLevel_iff_mem_principalUnitaryLevel.mpr (inv_mem hg)) i j) he
 
 end TauCeti.finiteAdelicUnitaryGroup
