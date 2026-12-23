@@ -9,25 +9,26 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import TauCeti.Topology.Order.Cadlag.Jumps
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.GridCell
 
 /-!
-# Sums over the cells of finer and finer grids
+# Pathwise sums of a second-order remainder along a càdlàg path
 
 Let `u k 0 ≤ u k 1 ≤ ⋯ ≤ u k (N k)`, for `k` in an index type with a filter `l`, be finite grids
-from `a` to `t` that become arbitrarily fine along `l`. For a càdlàg path `f` and a function `r` of
-two values of the path, this file computes the limit of
+from `a` to `t` that become arbitrarily fine along `l`. For a càdlàg path `f` and a continuous
+function `r` of two values of the path, this file computes the limit of
 
   `∑ i < N k, r (f (u k i), f (u k (i + 1)))`
 
 when `r (x, y) = o(‖y - x‖ ^ 2)` uniformly on compact sets and the sums of squared increments
 `∑ i < N k, ‖f (u k (i + 1)) - f (u k i)‖ ^ 2` stay bounded. Since `f` is càdlàg, only finitely many
-cells carry an increment larger than a given size. Each of them shrinks to a jump time `s` of `f`,
-and its term converges to `r (f(s-), f s)`; the other terms are negligible compared with the squared
-increments. The limit is therefore the sum over the jumps `∑ s ∈ (a, t], r (f(s-), f s)`, which
-converges absolutely. When `r` is the second-order Taylor remainder of a `C²` map, this is the jump
-term of Itô's formula.
+cells carry an increment larger than a given size, and each of them contains one of finitely many
+times. Along the grids, the values of `f` at the endpoints of the cell containing a given time `s`
+converge to `f(s-)` and `f s`, so the term of that cell converges to `r (f(s-), f s)`. The other
+terms are negligible compared with the squared increments. By the general statement
+`TauCeti.tendsto_sum_range_of_forall_exists_finset` on sums over the cells of grids, the limit is
+therefore the sum over the jumps `∑ s ∈ (a, t], r (f(s-), f s)`, which converges absolutely. When
+`r` is the second-order Taylor remainder of a `C²` map, this is the jump term of Itô's formula.
 
 ## Conventions
 
@@ -44,9 +45,6 @@ term of Itô's formula.
 
 ## Main results
 
-* `TauCeti.tendsto_sum_range_of_forall_exists_finset`: a sum over the cells of finer and finer grids
-  converges to a series, if the terms at the cells containing a given time converge and the terms at
-  the cells away from a finite set are negligible compared with a bounded sum.
 * `IsRightContinuous.tendsto_prodMk_of_mem_Ioc`: along finer and finer grids, the values of a
   right-continuous path at the endpoints of the cell containing `s` converge to `(f(s-), f s)`.
 * `IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le`: if the sums of squared increments
@@ -80,15 +78,6 @@ section Grid
 
 variable {X κ : Type*} [LinearOrder X] {l : Filter κ} {u : κ → ℕ → X} {N : κ → ℕ} {a t : X}
 
-/-- Every time in `(a, t]` lies in a cell of each grid from `a` to `t`. -/
-private theorem exists_forall_mem_Ioc (hua : ∀ k, u k 0 = a) (hut : ∀ k, u k (N k) = t) :
-    ∃ J : Ioc a t → κ → ℕ, (∀ s k, J s k < N k) ∧
-      ∀ s k, (s : X) ∈ Ioc (u k (J s k)) (u k (J s k + 1)) := by
-  have hex (s : Ioc a t) (k : κ) : ∃ j < N k, (s : X) ∈ Ioc (u k j) (u k (j + 1)) :=
-    exists_lt_mem_Ioc_of_mem_Ioc (by rw [hua, hut]; exact s.property)
-  choose J hJN hJ using hex
-  exact ⟨J, hJN, hJ⟩
-
 /-- If the grids become fine, the values of a right-continuous path `f` at the endpoints of the cell
 containing a time `s` converge to the left value `x` of `f` at `s` and to `f s`. -/
 theorem _root_.IsRightContinuous.tendsto_prodMk_of_mem_Ioc [TopologicalSpace X] [OrderTopology X]
@@ -102,68 +91,6 @@ theorem _root_.IsRightContinuous.tendsto_prodMk_of_mem_Ioc [TopologicalSpace X] 
     ((continuousWithinAt_Ioi_iff_Ici.1 (hf s)).tendsto.comp
       (tendsto_nhdsGE_of_mem_Ioc hu hut hmesh hs hjN hj))
 
-/-- **Sums over the cells of finer and finer grids.** Let `u k 0 ≤ ⋯ ≤ u k (N k)` be grids from `a`
-to `t` which become fine along `l`, and let `φ k i` be a term attached to the cell
-`(u k i, u k (i + 1)]`. Assume that
-
-* for every `s ∈ (a, t]`, the terms at the cells containing `s` converge to `ψ s`, and `ψ` is
-  summable;
-* for every `ε > 0` there is a finite set of times such that the terms at the cells that do not meet
-  it are bounded by `ε * w k i`, where the sums of the weights `w k i ≥ 0` stay bounded.
-
-Then `∑ i < N k, φ k i` converges to `∑' s, ψ s`. -/
-theorem tendsto_sum_range_of_forall_exists_finset {G : Type*} [SeminormedAddCommGroup G]
-    (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (hua : ∀ k, u k 0 = a) (hut : ∀ k, u k (N k) = t)
-    (hmesh : ∀ b c, a ≤ b → b < c → c ≤ t → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c)
-    {φ : κ → ℕ → G} {ψ : Ioc a t → G} (hψ : Summable ψ)
-    (hφ : ∀ (s : Ioc a t) (j : κ → ℕ), (∀ k, j k < N k) →
-      (∀ k, (s : X) ∈ Ioc (u k (j k)) (u k (j k + 1))) →
-        Tendsto (fun k ↦ φ k (j k)) l (𝓝 (ψ s)))
-    {w : κ → ℕ → ℝ} (hw : ∀ k i, 0 ≤ w k i) {C : ℝ}
-    (hC : ∀ᶠ k in l, ∑ i ∈ Finset.range (N k), w k i ≤ C)
-    (hφw : ∀ ε > 0, ∃ P : Finset (Ioc a t), ∀ k, ∀ i < N k,
-      (∀ s ∈ P, (s : X) ∉ Ioc (u k i) (u k (i + 1))) → ‖φ k i‖ ≤ ε * w k i) :
-    Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k), φ k i) l (𝓝 (∑' s, ψ s)) := by
-  classical
-  obtain ⟨J, hJN, hJ⟩ := exists_forall_mem_Ioc hua hut
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨P, hP⟩ := hφw (ε / 3 / (|C| + 1)) (by positivity)
-  obtain ⟨F, hF⟩ := eventually_atTop.1
-    (hψ.hasSum.eventually (Metric.ball_mem_nhds _ (by positivity : 0 < ε / 3)))
-  -- The cells meeting `P ∪ F` give almost the whole series, and the others are negligible.
-  have hS := Metric.tendsto_nhds.1 (tendsto_sum_image_of_mem_Ioc hu hmesh hJN hJ
-    (fun s ↦ hφ s _ (hJN s) (hJ s)) (P ∪ F)) (ε / 3) (by positivity)
-  filter_upwards [hS, hC] with k hSk hCk
-  set I := (P ∪ F).image (J · k)
-  have hI : I ⊆ Finset.range (N k) := Finset.image_subset_iff.2 fun s _ ↦
-    Finset.mem_range.2 (hJN s k)
-  have hrest : ‖∑ i ∈ Finset.range (N k) \ I, φ k i‖ < ε / 3 := by
-    calc ‖∑ i ∈ Finset.range (N k) \ I, φ k i‖
-        ≤ ∑ i ∈ Finset.range (N k) \ I, ε / 3 / (|C| + 1) * w k i := by
-          refine norm_sum_le_of_le _ fun i hi ↦ ?_
-          obtain ⟨hiN, hiI⟩ := Finset.mem_sdiff.1 hi
-          have hiN := Finset.mem_range.1 hiN
-          refine hP k i hiN fun s hs ↦ (hu k).notMem_Ioc_of_mem_Ioc_of_ne hiN (hJN s k) ?_ (hJ s k)
-          rintro rfl
-          exact hiI (Finset.mem_image_of_mem _ (Finset.mem_union_left _ hs))
-      _ ≤ ε / 3 / (|C| + 1) * C := by
-          rw [← Finset.mul_sum]
-          gcongr
-          exact (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset
-            fun i _ _ ↦ hw k i).trans hCk
-      _ < ε / 3 := by
-          rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-          gcongr
-          exact (le_abs_self C).trans_lt (lt_add_one _)
-  have hsum := hF (P ∪ F) Finset.subset_union_right
-  rw [← Finset.sum_sdiff hI, dist_eq_norm, add_sub_assoc]
-  calc _ ≤ ‖∑ i ∈ Finset.range (N k) \ I, φ k i‖ + dist (∑ i ∈ I, φ k i) (∑' s, ψ s) := by
-        rw [dist_eq_norm]; exact norm_add_le _ _
-    _ ≤ _ + (dist (∑ i ∈ I, φ k i) (∑ s ∈ P ∪ F, ψ s) + dist (∑ s ∈ P ∪ F, ψ s) (∑' s, ψ s)) := by
-        gcongr; exact dist_triangle _ _ _
-    _ < ε / 3 + (ε / 3 + ε / 3) := by gcongr
-    _ = ε := by ring
-
 /-- **Square-summability of the jumps.** Let `f` be right-continuous with left values `g`, and
 suppose that the sums of its squared increments along finer and finer grids from `a` to `t` stay
 bounded. Then the squares of its jumps on `(a, t]` are summable. -/
@@ -176,7 +103,7 @@ theorem _root_.IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le [Topo
     (hC : ∀ᶠ k in l, ∑ i ∈ Finset.range (N k), ‖f (u k (i + 1)) - f (u k i)‖ ^ 2 ≤ C) :
     Summable fun s : Ioc a t ↦ ‖f s - g s‖ ^ 2 := by
   classical
-  obtain ⟨J, hJN, hJ⟩ := exists_forall_mem_Ioc hua hut
+  obtain ⟨J, hJN, hJ⟩ := exists_forall_lt_and_forall_mem_Ioc hua hut
   refine summable_of_sum_le (c := C) (fun _ ↦ by positivity) fun S ↦ ?_
   have hcont : Continuous fun p : E × E ↦ ‖p.2 - p.1‖ ^ 2 := by fun_prop
   refine le_of_tendsto (tendsto_sum_image_of_mem_Ioc hu hmesh hJN hJ
