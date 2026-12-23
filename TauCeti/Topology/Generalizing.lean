@@ -31,8 +31,7 @@ fibre over that point. -/
 theorem GeneralizingMap.preimage_closure_singleton {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] {f : X → Y} (hf : GeneralizingMap f) (hc : Continuous f) (y : Y) :
     f ⁻¹' closure {y} = closure (f ⁻¹' {y}) := by
-  refine Set.Subset.antisymm (fun z hz ↦ ?_)
-    (closure_minimal (Set.preimage_mono subset_closure) (isClosed_closure.preimage hc))
+  refine Set.Subset.antisymm (fun z hz ↦ ?_) (hc.closure_preimage_subset {y})
   -- `GeneralizingMap f` says by definition that generalizations of `f z` lift along `f`.
   obtain ⟨z', hz', rfl⟩ := hf (specializes_iff_mem_closure.2 (Set.mem_preimage.1 hz))
   exact hz'.mem_closed isClosed_closure

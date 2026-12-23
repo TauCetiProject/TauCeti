@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Core
 import Mathlib.RingTheory.Ideal.GoingDown
+import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.Topology.Generalizing
 
 /-!
@@ -53,26 +54,6 @@ public section
 
 open scoped TensorProduct
 
-namespace TauCeti.Algebra.TensorProduct
-
-/-- The ring homomorphism underlying the algebra homomorphism `includeLeft` is
-`includeLeftRingHom`. -/
-theorem toRingHom_includeLeft {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
-    [Semiring B] [Algebra R A] [Algebra R B] [Algebra S A] [SMulCommClass R S A] :
-    ((Algebra.TensorProduct.includeLeft : A →ₐ[S] A ⊗[R] B) : A →+* A ⊗[R] B) =
-      Algebra.TensorProduct.includeLeftRingHom :=
-  RingHom.ext fun a ↦ by
-    rw [RingHom.coe_coe, Algebra.TensorProduct.includeLeft_apply,
-      Algebra.TensorProduct.includeLeftRingHom_apply]
-
-/-- The structure map of `A ⊗[R] B` as an `A`-algebra is `includeLeftRingHom`. -/
-theorem algebraMap_eq_includeLeftRingHom {R A B : Type*} [CommSemiring R] [CommSemiring A]
-    [Semiring B] [Algebra R A] [Algebra R B] :
-    algebraMap A (A ⊗[R] B) = Algebra.TensorProduct.includeLeftRingHom := by
-  rw [Algebra.TensorProduct.algebraMap_def, Algebra.algebraMap_self, RingHom.comp_id]
-
-end TauCeti.Algebra.TensorProduct
-
 namespace TauCeti.ComoduleAlgebra
 
 section Ideal
@@ -90,18 +71,25 @@ noncomputable def stableCore (I : Ideal A) : Ideal A :=
 
 variable {R H}
 
+/-- The stable core of `I` is the preimage under the coaction of the left ideal `I ⊗ H` that `I`
+generates in `A ⊗[R] H`. -/
+theorem stableCore_def (I : Ideal A) :
+    stableCore R H I = (I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)).comap
+      (coactAlgHom R H A : A →+* A ⊗[R] H) :=
+  (rfl)
+
 /-- An element lies in the stable core of `I` exactly when its coaction lies in `I ⊗ H`. -/
 @[simp]
 theorem mem_stableCore {I : Ideal A} {a : A} :
     a ∈ stableCore R H I ↔ Comodule.coact (R := R) (C := H) a ∈
       I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  rw [stableCore, Ideal.mem_comap, RingHom.coe_coe, coactAlgHom_apply]
+  rw [stableCore_def, Ideal.mem_comap, RingHom.coe_coe, coactAlgHom_apply]
 
 /-- The stable core is monotone in the ideal. -/
 @[gcongr]
 theorem stableCore_mono {I J : Ideal A} (h : I ≤ J) :
     stableCore R H I ≤ stableCore R H J := by
-  rw [stableCore, stableCore]
+  rw [stableCore_def, stableCore_def]
   exact Ideal.comap_mono (Ideal.map_mono h)
 
 /-- The stable core of an ideal is contained in the ideal. -/
@@ -212,10 +200,9 @@ theorem zeroLocus_stableCore (I : Ideal A) :
   have h : comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] H) ⁻¹' zeroLocus I =
       zeroLocus ((I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) :
         Ideal (A ⊗[R] H)) : Set (A ⊗[R] H)) := by
-    rw [Algebra.TensorProduct.toRingHom_includeLeft, preimage_comap_zeroLocus,
-      ← zeroLocus_span (Algebra.TensorProduct.includeLeftRingHom '' _), ← Ideal.map_span,
-      Ideal.span_eq]
-  rw [h, closure_image_comap_zeroLocus, stableCore]
+    rw [Algebra.TensorProduct.toRingHom_includeLeft, preimage_comap_zeroLocus, Ideal.map,
+      zeroLocus_span]
+  rw [h, closure_image_comap_zeroLocus, stableCore_def]
 
 /-- **A stable closed subset is the zero locus of the stable core** of its vanishing ideal.
 Stability is a condition on points: the action maps `Z × G` into `Z`. For flat `H` the stable core

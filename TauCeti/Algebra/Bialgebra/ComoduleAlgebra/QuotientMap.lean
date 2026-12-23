@@ -17,8 +17,8 @@ Let `H` be a commutative linearly reductive bialgebra over a field `k` and `A` a
 `H`-comodule algebra with coinvariants `A₀`: an action of the linearly reductive affine monoid
 `G = Spec H` on `X = Spec A`, with affine quotient `π : X → X // G = Spec A₀`. This file proves that
 the topology of `X // G` is the quotient topology of `X`, also after every base change
-`Spec B → Spec A₀`, and that each stable open neighbourhood of a stable closed subset contains a
-neighbourhood that one invariant function defines. There is no finiteness hypothesis on `A` or `H`.
+`Spec B → Spec A₀`, and that each open neighbourhood with stable complement of a stable closed
+subset contains a neighbourhood that one invariant function defines. There is no finiteness hypothesis on `A` or `H`.
 
 A subset `Z` of `X` is *stable* when the action `X × G → X` maps `Z × G` into `Z`. An open subset
 `U` has a stable complement when each point `(x, g)` with `x · g ∈ U` satisfies `x ∈ U`. For a
@@ -99,8 +99,8 @@ theorem isQuotientMap_comap_algebraMap_baseChange (B : Type*) [CommRing B]
   exact (isHomeomorph_comap_of_bijective e.bijective).isQuotientMap.comp
     (isQuotientMap_comap_coinvariants hH)
 
-/-- **Invariant functions separate a stable closed subset from the complement of a stable open
-neighbourhood.** Let `Z` be a stable closed subset of `Spec A`, and let `U` be an open subset that
+/-- **Invariant functions separate a stable closed subset from the complement of an open
+neighbourhood with stable complement.** Let `Z` be a stable closed subset of `Spec A`, and let `U` be an open subset that
 contains `Z` and has a stable complement. Then there is an invariant `f` with `Z ⊆ D(f) ⊆ U`. For
 the action of `𝔾ₘ` on `k[x, y]` with weights `1` and `-1`, the origin `Z` and `U = D(xy - 1)`, the
 invariant `f = 1 - xy` has this property. -/

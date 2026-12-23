@@ -42,15 +42,9 @@ theorem isQuotientMap_iff_restrictPreimage {ι X Y : Type*} [TopologicalSpace X]
   · exact (Set.surjective_iff_surjective_of_iUnion_eq_univ hU.iSup_set_eq_univ).2 fun i ↦
       (h i).surjective
   · refine hU.isClosed_iff_coe_preimage.2 fun i ↦ (h i).isClosed_preimage.1 ?_
-    have hsq : (U i : Set Y).restrictPreimage f ⁻¹' (Subtype.val ⁻¹' s) =
-        Subtype.val ⁻¹' (f ⁻¹' s) := by
-      ext x
-      simp only [Set.mem_preimage, Set.restrictPreimage, Set.MapsTo.val_restrict_apply]
-    -- The goal is over `↥(U i)`, which is `↥(U i : Set Y)` by definition. State it over the
-    -- latter, so that `hsq` rewrites.
-    have hc : IsClosed ((U i : Set Y).restrictPreimage f ⁻¹' (Subtype.val ⁻¹' s)) := by
-      rw [hsq]
-      exact hs.preimage continuous_subtypeVal
-    exact hc
+    -- By definition of `restrictPreimage`, both preimages of `s` are the set of all `x` over `U i`
+    -- with `f x ∈ s`.
+    change IsClosed (Subtype.val ⁻¹' (f ⁻¹' s))
+    exact hs.preimage continuous_subtypeVal
 
 end TopologicalSpace.IsOpenCover
