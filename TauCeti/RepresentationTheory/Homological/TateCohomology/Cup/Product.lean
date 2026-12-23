@@ -59,6 +59,8 @@ first factor (`cup_zero_left`), because both satisfy the same rule for the dimen
   `TauCeti.TateCohomology.dimensionShiftUpTwoIso` of a degree-zero class, the two signs cancel.
 * `TauCeti.TateCohomology.cup_map_left`, `cup_map_right`: naturality in either coefficient
   representation.
+* `TauCeti.TateCohomology.cup_map_right_bijective_iff`: an isomorphism of the second coefficient
+  representation does not change whether cup product with a class is bijective.
 
 ## References
 
@@ -418,5 +420,17 @@ theorem cup_map_right {N' : Rep k G} (f : N ⟶ N') (p q r : ℤ) (h : p + q = r
     rw [cup_negSucc, cup_negSucc]
     clear h hq
     exact cupNeg_map_right f p n x y
+
+/-- **Cup product with the image of a class under an isomorphism of coefficients.** For an
+isomorphism `f : N ≅ N'`, cup product with `f y` is bijective if and only if cup product with `y`
+is. -/
+theorem cup_map_right_bijective_iff (M : Rep k G) {N N' : Rep k G} (f : N ≅ N') {p q r : ℤ}
+    (h : p + q = r) (y : tateCohomology N q) :
+    (Function.Bijective fun x : tateCohomology M p ↦
+        cup M N' p q r h x ((tateCohomologyFunctor q).map f.hom y)) ↔
+      Function.Bijective fun x : tateCohomology M p ↦ cup M N p q r h x y := by
+  simp only [cup_map_right]
+  exact (ConcreteCategory.bijective_of_isIso
+    ((tateCohomologyFunctor r).map (M ◁ f.hom))).of_comp_iff' _
 
 end TauCeti.TateCohomology

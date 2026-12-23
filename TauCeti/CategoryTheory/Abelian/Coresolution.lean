@@ -231,13 +231,14 @@ the `(i + 1)`-st cosyzygy form a short exact sequence `0 → cosyzygy i → Iⁱ
 theorem IsCoresolution.shortExact_cosyzygy [Abelian C] {S : ComposableArrows C (n + 1)}
     (hS : S.IsCoresolution) (i : ℕ) (hi : i < n) :
     (ShortComplex.mk (hS.cosyzygyι i) (cokernel.π (S.map' (i + 1) (i + 2)))
-      (hS.cosyzygyι_π i hi)).ShortExact where
-  exact := by
-    refine ShortComplex.exact_of_iso ?_ (ShortComplex.exact_cokernel (hS.cosyzygyι i))
-    exact ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (hS.cosyzygySuccIso i).symm
-      (by simp) (by simp [hS.π_cosyzygySuccIso_inv i hi])
-  mono_f := hS.mono_cosyzygyι i hi
-  epi_g := inferInstanceAs (Epi (cokernel.π _))
+      (hS.cosyzygyι_π i hi)).ShortExact := by
+  have := hS.mono_cosyzygyι i hi
+  refine ShortComplex.shortExact_of_iso
+    (S₁ := .mk (hS.cosyzygyι i hi) (cokernel.π (hS.cosyzygyι i hi)) (cokernel.condition _))
+    (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (hS.cosyzygySuccIso i hi).symm ?_ ?_)
+    (TauCeti.cokernelSequence_shortExact (hS.cosyzygyι i hi))
+  · exact (Category.id_comp _).trans (Category.comp_id _).symm
+  · exact (Category.id_comp _).trans (hS.π_cosyzygySuccIso_inv i hi).symm
 
 section Cons
 

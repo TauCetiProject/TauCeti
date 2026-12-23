@@ -33,6 +33,8 @@ finite computations on the singular values.
 ## Main statements
 
 * `LinearMap.polarFactor_rightSingularBasis`: `U vᵢ = uᵢ`.
+* `LinearMap.polarFactor_eq_sum_rankOne`: `U = ∑ᵢ uᵢ ⊗ vᵢ`, the compact singular value
+  decomposition of `X` with every nonzero singular value replaced by `1`.
 * `LinearMap.polarFactor_comp_cfc_congr`: `U f(|X|)` only depends on `f` at the nonzero
   singular values of `X`.
 * `LinearMap.opNorm_polarFactor_comp_cfc_le_iff`, `LinearMap.opNorm_polarFactor_comp_cfc`: the
@@ -64,6 +66,17 @@ theorem polarFactor_rightSingularBasis (i : Fin (finrank 𝕜 E)) :
       (X.leftSingularVector_eq_zero_iff).2 hσ]
   · exact (X.comp_operatorAbs_eq_iff_apply_rightSingularBasis _).1 X.polarFactor_comp_operatorAbs
       i hσ
+
+/-- **The polar factor in singular vectors**: `U = ∑ᵢ uᵢ ⊗ vᵢ`, where `u ⊗ v` is the rank-one map
+`x ↦ ⟪v, x⟫ u`. The terms with `σᵢ = 0` vanish, because then `uᵢ = 0`, so this is the compact
+singular value decomposition `X = ∑ᵢ σᵢ uᵢ ⊗ vᵢ` (`LinearMap.eq_sum_singularValues_smul_rankOne`)
+with every nonzero `σᵢ` replaced by `1`. -/
+theorem polarFactor_eq_sum_rankOne :
+    X.polarFactor = ∑ i : Fin (finrank 𝕜 E),
+      (InnerProductSpace.rankOne 𝕜 (X.leftSingularVector i)
+        (X.rightSingularBasis i)).toLinearMap := by
+  refine X.rightSingularBasis.toBasis.ext fun j ↦ ?_
+  simp [orthonormal_iff_ite.mp X.rightSingularBasis.orthonormal]
 
 /-- `U f(|X|)` sends the right singular vector `vᵢ` to `f(σᵢ) uᵢ`. -/
 theorem polarFactor_comp_cfc_rightSingularBasis (i : Fin (finrank 𝕜 E)) :

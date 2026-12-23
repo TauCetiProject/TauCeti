@@ -33,6 +33,11 @@ variable {k G : Type u} [CommRing k] [Group G] [Fintype G]
 def cupUnit : tateCohomology (𝟙_ (Rep k G)) 0 :=
   H0π _ ⟨1, fun _ ↦ rfl⟩
 
+/-- The unit of the cup product is `trivialOne` of the base ring: the underlying representation of
+the monoidal unit `𝟙_ (Rep k G)` is the trivial representation on `k`. -/
+theorem cupUnit_eq_trivialOne : cupUnit (k := k) (G := G) = trivialOne k :=
+  (trivialOne_def k).symm
+
 /-- The class of `1` is a right unit for the Tate cup product, after the right unitor identifies
 `M ⊗ 𝟙` with `M`. -/
 @[simp]
