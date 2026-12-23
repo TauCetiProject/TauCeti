@@ -50,29 +50,38 @@ namespace TauCeti
 
 variable {α : Type*} [Fintype α] [DecidableEq α] {k : ℕ}
 
+/-- The class function of the Johnson scheme on the `k`-subsets of `α`, with `α` and `k` explicit.
+-/
 private abbrev JRel (α : Type*) [DecidableEq α] (k : ℕ) :
     Set.powersetCard α k → Set.powersetCard α k → Fin (k + 1) :=
   johnsonRel (α := α)
 
+/-- For `2k ≤ |α|` the Johnson relations form an association scheme. -/
 private theorem isAssocScheme_JRel (hn : 2 * k ≤ Fintype.card α) :
     IsAssocScheme (JRel α k) := by
   simpa [JRel] using isAssocScheme_johnsonRel (α := α) (k := k) hn
 
+/-- Real functions on the `k`-subsets of `α`. -/
 private abbrev JX (α : Type*) (k : ℕ) := Set.powersetCard α k → ℝ
 
+/-- Real matrices indexed by the `k`-subsets of `α`. -/
 private abbrev JMat (α : Type*) (k : ℕ) :=
   Matrix (Set.powersetCard α k) (Set.powersetCard α k) ℝ
 
+/-- The layer `U_j` of the containment filtration: the span of the vectors `T.containsVec k` with
+`#T = j`. -/
 private noncomputable def johnsonLayer (α : Type*) [DecidableEq α] (k j : ℕ) :
     Submodule ℝ (JX α k) :=
   Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)
 
 omit [Fintype α] in
+/-- Unfolds `johnsonLayer` to the span defining it. -/
 private theorem johnsonLayer_def (j : ℕ) : johnsonLayer α k j =
       Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) :=
   rfl
 
 omit [Fintype α] in
+/-- The bottom layer `U_0` is spanned by the constant function `1`. -/
 private theorem johnsonLayer_zero :
     johnsonLayer α k 0 = Submodule.span ℝ {(1 : Set.powersetCard α k → ℝ)} := by
   rw [johnsonLayer_def]
@@ -88,15 +97,18 @@ private theorem johnsonLayer_zero :
     exact ⟨⟨∅, by simp⟩, by simp⟩
 
 omit [Fintype α] in
+/-- The members of `U_0` are the constant functions. -/
 private theorem mem_johnsonLayer_zero_iff (v : Set.powersetCard α k → ℝ) :
     v ∈ johnsonLayer α k 0 ↔ ∃ c : ℝ, c • (1 : Set.powersetCard α k → ℝ) = v := by
   rw [johnsonLayer_zero, Submodule.mem_span_singleton]
 
 omit [Fintype α] in
+/-- The top layer `U_k` is the whole function space. -/
 private theorem johnsonLayer_top [Finite α] : johnsonLayer α k k = ⊤ := by
   rw [johnsonLayer_def]
   exact Finset.span_range_containsVec_self_eq_top (α := α) k
 
+/-- For `j ≤ k` and `2k ≤ |α|` the layer `U_j` has dimension `C(|α|, j)`. -/
 private theorem johnsonLayer_finrank {j : ℕ} (hj : j ≤ k) (hn : 2 * k ≤ Fintype.card α) :
     Module.finrank ℝ (johnsonLayer α k j) = (Fintype.card α).choose j := by
   rw [johnsonLayer_def]
@@ -104,11 +116,13 @@ private theorem johnsonLayer_finrank {j : ℕ} (hj : j ≤ k) (hn : 2 * k ≤ Fi
   simpa using Finset.finrank_span_range_containsVec (α := α) (j := j) hj h
 
 omit [Fintype α] in
+/-- The layers increase: `U_i ≤ U_j` for `i ≤ j ≤ k`. -/
 private theorem johnsonLayer_mono [Finite α] {i j : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
     johnsonLayer α k i ≤ johnsonLayer α k j := by
   rw [johnsonLayer_def, johnsonLayer_def]
   exact Finset.span_range_containsVec_mono hij hjk
 
+/-- The matrix of class `i` acts on `U_(j + 1) / U_j` as the Eberlein value of index `j + 1`. -/
 private theorem adjMat_johnsonLayer_sub_eberlein_mem (i : Fin (k + 1)) {j : ℕ}
     {v : Set.powersetCard α k → ℝ} (hv : v ∈ johnsonLayer α k (j + 1)) :
     adjMat (JRel α k) i *ᵥ v -
@@ -119,6 +133,7 @@ private theorem adjMat_johnsonLayer_sub_eberlein_mem (i : Fin (k + 1)) {j : ℕ}
     adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec (α := α) i
       (j := j) hv
 
+/-- The matrix of class `i` acts on `U_0` as the Eberlein value of index `0`, the valency. -/
 private theorem adjMat_johnsonLayer_zero (hn : 2 * k ≤ Fintype.card α)
     (i : Fin (k + 1)) {v : Set.powersetCard α k → ℝ}
     (hv : v ∈ johnsonLayer α k 0) :
@@ -148,6 +163,8 @@ private theorem adjMat_johnsonLayer_zero (hn : 2 * k ≤ Fintype.card α)
     _ = (eberlein (Fintype.card α) k i.val 0 : ℝ) • (c • (1 : Set.powersetCard α k → ℝ)) := by
       rw [smul_smul, smul_smul, mul_comm]
 
+/-- The part `V_j` of the layer `U_j` on which the matrix of every class `i` acts as the Eberlein
+value of `i` and `j`. -/
 private noncomputable def johnsonEigenspace (α : Type*) [Fintype α] [DecidableEq α] (k j : ℕ) :
     Submodule ℝ (JX α k) :=
   johnsonLayer α k j ⊓ ⨅ i : Fin (k + 1),
@@ -156,21 +173,26 @@ private noncomputable def johnsonEigenspace (α : Type*) [Fintype α] [Decidable
         (LinearMap.id : JX α k →ₗ[ℝ]
           JX α k))
 
+/-- Membership in `V_j`: lying in `U_j` and being an eigenvector of the matrix of every class for
+its Eberlein value of index `j`. -/
 private theorem mem_johnsonEigenspace {j : ℕ} {v : Set.powersetCard α k → ℝ} :
     v ∈ johnsonEigenspace α k j ↔ v ∈ johnsonLayer α k j ∧ ∀ i : Fin (k + 1),
         adjMat (JRel α k) i *ᵥ v = (eberlein (Fintype.card α) k i.val j : ℝ) • v := by
   simp [johnsonEigenspace, sub_eq_zero]
 
+/-- The eigenspace `V_j` lies in the layer `U_j`. -/
 private theorem johnsonEigenspace_le_layer (j : ℕ) :
     johnsonEigenspace α k j ≤ johnsonLayer α k j :=
   inf_le_left
 
+/-- The matrix of class `i` acts on `V_j` as the Eberlein value of `i` and `j`. -/
 private theorem adjMat_mulVec_eq_smul_of_mem_johnsonEigenspace {j : ℕ}
     {v : Set.powersetCard α k → ℝ}
     (hv : v ∈ johnsonEigenspace α k j) (i : Fin (k + 1)) :
     adjMat (JRel α k) i *ᵥ v = (eberlein (Fintype.card α) k i.val j : ℝ) • v :=
   ((mem_johnsonEigenspace).1 hv).2 i
 
+/-- The eigenspace `V_0` is the whole bottom layer `U_0`. -/
 private theorem johnsonEigenspace_zero_eq_layer (hn : 2 * k ≤ Fintype.card α) :
     johnsonEigenspace α k 0 = johnsonLayer α k 0 := by
   refine le_antisymm inf_le_left ?_
@@ -178,6 +200,8 @@ private theorem johnsonEigenspace_zero_eq_layer (hn : 2 * k ≤ Fintype.card α)
   refine (mem_johnsonEigenspace).2 ⟨hv, fun i => ?_⟩
   exact adjMat_johnsonLayer_zero hn i hv
 
+/-- The eigenspaces `V_0, …, V_j` are independent: they belong to distinct eigenvalues of the matrix
+of class `1`. -/
 private theorem johnsonEigenspace_iSupIndep {j : ℕ} (hj : j + 1 ≤ k) :
     iSupIndep (fun l : Fin (j + 1) => johnsonEigenspace α k l.val) := by
   let i1 : Fin (k + 1) := ⟨1, by omega⟩
@@ -206,6 +230,7 @@ private theorem johnsonEigenspace_iSupIndep {j : ℕ} (hj : j + 1 ≤ k) :
       linarith
   exact ((Module.End.eigenspaces_iSupIndep f).comp hinj).mono hle
 
+/-- If vectors of `V_0, …, V_j` sum to zero, then each of them is zero. -/
 private theorem johnsonEigenspace_sum_eq_zero {j : ℕ} (hj : j + 1 ≤ k)
     {u : Fin (j + 1) → JX α k}
     (hu : ∀ l, u l ∈ johnsonEigenspace α k l.val)
@@ -215,6 +240,8 @@ private theorem johnsonEigenspace_sum_eq_zero {j : ℕ} (hj : j + 1 ≤ k)
     (johnsonEigenspace_iSupIndep hj) Finset.univ u (fun l _ => hu l) (by simpa using hsum)
   simpa using hind
 
+/-- Base case of the decomposition of `U_j` into eigenspaces: every vector of `U_0` lies in `V_0`.
+-/
 private theorem johnsonLayer_decomp_zero (hn : 2 * k ≤ Fintype.card α) :
     ∀ v ∈ johnsonLayer α k 0, ∃ w : Fin 1 → JX α k,
       (∀ l : Fin 1, w l ∈ johnsonEigenspace α k l.val) ∧ v = ∑ l : Fin 1, w l := by
@@ -225,6 +252,8 @@ private theorem johnsonLayer_decomp_zero (hn : 2 * k ≤ Fintype.card α) :
   subst hl
   simpa [johnsonEigenspace_zero_eq_layer hn] using hv
 
+/-- If `w` is an eigenvector of `A_1` for the Eberlein value of index `j + 1`, then so is `A_i w`
+minus the Eberlein multiple of `w` for class `i`, because `A_1` and `A_i` commute. -/
 private theorem adjMat_sub_eberlein_comm_eigen (hn : 2 * k ≤ Fintype.card α) {j : ℕ}
     (hj : j + 1 ≤ k) (i : Fin (k + 1)) {w : JX α k}
     (hwA1 : adjMat (JRel α k) ⟨1, by omega⟩ *ᵥ w =
@@ -269,6 +298,8 @@ private theorem adjMat_sub_eberlein_comm_eigen (hn : 2 * k ≤ Fintype.card α) 
           (eberlein (Fintype.card α) k i.val (j + 1) : ℝ) • w) := by
           conv_rhs => rw [smul_sub]
 
+/-- An eigenvector of `A_1` in `U_(j + 1)` for the Eberlein value of index `j + 1` lies in `V_(j +
+1)`, provided that every vector of `U_j` is a sum of vectors of `V_0, …, V_j`. -/
 private theorem mem_johnsonEigenspace_succ_of_action
     (hn : 2 * k ≤ Fintype.card α) {j : ℕ} (hj : j + 1 ≤ k)
     {w : JX α k} (hwU : w ∈ johnsonLayer α k (j + 1))
@@ -309,10 +340,14 @@ private theorem mem_johnsonEigenspace_succ_of_action
     simp [hu_zero]
   exact sub_eq_zero.mp hzi_zero
 
+/-- The inverse of the difference of the Eberlein values of class `1` of index `l` and `j + 1`. -/
 private noncomputable def eberleinCoeff (α : Type*) [Fintype α] (k : ℕ) {j : ℕ}
     (l : Fin (j + 1)) : ℝ :=
   ((eberlein (Fintype.card α) k 1 l.val : ℝ) - (eberlein (Fintype.card α) k 1 (j + 1) : ℝ))⁻¹
 
+/-- If `(A_1 - θ) v` is a sum of vectors `wz l` of the eigenspaces `V_l` with `l ≤ j`, where `θ` is
+the Eberlein value of index `j + 1`, then the combination of the `wz l` with coefficients
+`eberleinCoeff` has the same image as `v` under `A_1 - θ`. -/
 private theorem adjMat_preimage_sum {j : ℕ} (hj : j + 1 ≤ k)
     {v : JX α k} {wz : Fin (j + 1) → JX α k} (hwz_mem : ∀ l, wz l ∈ johnsonEigenspace α k l.val)
     (hwz_sum : adjMat (JRel α k) ⟨1, by omega⟩ *ᵥ v -
@@ -350,6 +385,8 @@ private theorem adjMat_preimage_sum {j : ℕ} (hj : j + 1 ≤ k)
     _ = ∑ l : Fin (j + 1), wz l := Finset.sum_congr rfl fun l _ => hterm l
     _ = adjMat (JRel α k) i1 *ᵥ v - lam (j + 1) • v := hwz_sum.symm
 
+/-- In the situation of `adjMat_preimage_sum`, the combination `y` lies in `U_j`, and `v - y` is an
+eigenvector of `A_1` for the Eberlein value of index `j + 1`. -/
 private theorem exists_johnsonLayer_preimage {j : ℕ} (hj : j + 1 ≤ k)
     {v : JX α k} {wz : Fin (j + 1) → JX α k}
     (hwz_mem : ∀ l, wz l ∈ johnsonEigenspace α k l.val)
@@ -378,6 +415,8 @@ private theorem exists_johnsonLayer_preimage {j : ℕ} (hj : j + 1 ≤ k)
     rw [h', hy_action, sub_self]
   exact sub_eq_zero.mp hzero
 
+/-- Induction step of the decomposition: if every vector of `U_j` is a sum of vectors of `V_0, …,
+V_j`, then every vector of `U_(j + 1)` is a sum of vectors of `V_0, …, V_(j + 1)`. -/
 private theorem johnsonLayer_decomp_step_exists
     (hn : 2 * k ≤ Fintype.card α) {j : ℕ} (hj : j + 1 ≤ k)
     {v : JX α k} (hv : v ∈ johnsonLayer α k (j + 1))
@@ -416,6 +455,7 @@ private theorem johnsonLayer_decomp_step_exists
       _ = (∑ l : Fin (j + 1), eberleinCoeff α k l • wz l) + w := by rw [hy_eq]
       _ = ∑ l : Fin (j + 2), yvec l := hsum_cast.symm
 
+/-- For `j ≤ k`, every vector of `U_j` is a sum of vectors of `V_0, …, V_j`. -/
 private theorem johnsonLayer_decomp_aux (hn : 2 * k ≤ Fintype.card α) :
     ∀ j, j ≤ k → ∀ v ∈ johnsonLayer α k j, ∃ w : Fin (j + 1) → JX α k,
       (∀ l : Fin (j + 1), w l ∈ johnsonEigenspace α k l.val) ∧
@@ -428,6 +468,8 @@ private theorem johnsonLayer_decomp_aux (hn : 2 * k ≤ Fintype.card α) :
     have hj' : j ≤ k := by omega
     exact johnsonLayer_decomp_step_exists hn hj hv (ih hj')
 
+/-- The eigenspaces `V_0, …, V_k` are nonzero, since the dimensions of the layers increase strictly.
+-/
 private theorem johnsonEigenspace_ne_bot
     (hn : 2 * k ≤ Fintype.card α) {j : ℕ} (hj : j ≤ k) :
     johnsonEigenspace α k j ≠ ⊥ := by
@@ -471,20 +513,25 @@ private theorem johnsonEigenspace_ne_bot
     rw [Nat.sub_add_cancel hjpos] at hlt
     exact (ne_of_lt hlt) heqchoose
 
+/-- Coefficients of the idempotent `E l` in the adjacency matrices of the classes. -/
 private noncomputable def idempotentCoeff
     {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (l : Fin (k + 1)) : Fin (k + 1) → ℝ :=
   Classical.choose ((mem_bmAlgebra_iff_exists_sum (rel := JRel α k)).1 (hE.mem_bmAlgebra l))
 
+/-- The idempotent `E l` is the combination of the adjacency matrices with coefficients
+`idempotentCoeff hE l`. -/
 private theorem idempotentCoeff_spec {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (l : Fin (k + 1)) :
     ∑ i, idempotentCoeff hE l i • adjMat (JRel α k) i = E l :=
   Classical.choose_spec ((mem_bmAlgebra_iff_exists_sum (rel := JRel α k)).1 (hE.mem_bmAlgebra l))
 
+/-- The scalar by which the idempotent `E l` acts on the eigenspace `V_j`. -/
 private noncomputable def eigenScalar {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (l j : Fin (k + 1)) : ℝ :=
   ∑ i, idempotentCoeff hE l i * (eberlein (Fintype.card α) k i.val j.val : ℝ)
 
+/-- The idempotent `E l` acts on `V_j` as the scalar `eigenScalar hE l j`. -/
 private theorem idempotent_mulVec_eq_eigenScalar
     {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (l j : Fin (k + 1))
@@ -495,6 +542,7 @@ private theorem idempotent_mulVec_eq_eigenScalar
   rw [← Finset.sum_smul]
   simp [eigenScalar, Finset.sum_smul]
 
+/-- The scalars `eigenScalar hE l j` are idempotent. -/
 private theorem eigenScalar_mul_self_eq_self (hn : 2 * k ≤ Fintype.card α)
     {E : Fin (k + 1) → JMat α k} (hE : IsPrimitiveIdempotents (JRel α k) E) (l j : Fin (k + 1)) :
     eigenScalar hE l j * eigenScalar hE l j = eigenScalar hE l j := by
@@ -506,11 +554,14 @@ private theorem eigenScalar_mul_self_eq_self (hn : 2 * k ≤ Fintype.card α)
   rw [h1, Matrix.mulVec_smul, h1, smul_smul] at h2
   exact smul_left_injective ℝ hwne h2
 
+/-- Each scalar `eigenScalar hE l j` is `0` or `1`. -/
 private theorem eigenScalar_eq_zero_or_one (hn : 2 * k ≤ Fintype.card α)
     {E : Fin (k + 1) → JMat α k} (hE : IsPrimitiveIdempotents (JRel α k) E) (l j : Fin (k + 1)) :
     eigenScalar hE l j = 0 ∨ eigenScalar hE l j = 1 :=
   IsIdempotentElem.iff_eq_zero_or_one.1 (eigenScalar_mul_self_eq_self hn hE l j)
 
+/-- For fixed `j` the scalars `eigenScalar hE l j` sum to `1`, since the idempotents sum to the
+identity. -/
 private theorem sum_eigenScalar_eq_one (hn : 2 * k ≤ Fintype.card α)
     {E : Fin (k + 1) → JMat α k} (hE : IsPrimitiveIdempotents (JRel α k) E) (j : Fin (k + 1)) :
     ∑ l, eigenScalar hE l j = 1 := by
@@ -528,6 +579,7 @@ private theorem sum_eigenScalar_eq_one (hn : 2 * k ≤ Fintype.card α)
     simpa using h1
   exact smul_left_injective ℝ hwne h3
 
+/-- For each `j` exactly one idempotent `E l` acts on `V_j` as the identity. -/
 private theorem eigenScalar_unique_one (hn : 2 * k ≤ Fintype.card α)
     {E : Fin (k + 1) → JMat α k} (hE : IsPrimitiveIdempotents (JRel α k) E) (j : Fin (k + 1)) :
     ∃! l : Fin (k + 1), eigenScalar hE l j = 1 := by
@@ -559,6 +611,7 @@ private theorem eigenScalar_unique_one (hn : 2 * k ≤ Fintype.card α)
     (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ l'⟩)
   linarith
 
+/-- The constant function `1` lies in `V_0`. -/
 private theorem one_mem_johnsonEigenspace_zero (hn : 2 * k ≤ Fintype.card α) :
     (1 : Set.powersetCard α k → ℝ) ∈ johnsonEigenspace α k 0 := by
   have hU : (1 : Set.powersetCard α k → ℝ) ∈ johnsonLayer α k 0 := by
@@ -566,6 +619,7 @@ private theorem one_mem_johnsonEigenspace_zero (hn : 2 * k ≤ Fintype.card α) 
     exact ⟨1, one_smul ℝ _⟩
   exact (mem_johnsonEigenspace).2 ⟨hU, fun i => adjMat_johnsonLayer_zero hn i hU⟩
 
+/-- The idempotent `E 0` acts on `V_0` as the identity. -/
 private theorem eigenScalar_zero_zero_eq_one (hn : 2 * k ≤ Fintype.card α)
     {E : Fin (k + 1) → JMat α k} (hE : IsPrimitiveIdempotents (JRel α k) E) :
     eigenScalar hE 0 0 = 1 := by
@@ -589,6 +643,7 @@ private theorem eigenScalar_zero_zero_eq_one (hn : 2 * k ≤ Fintype.card α)
   have := congrFun hone_scalar x
   simpa using this
 
+/-- Each idempotent `E l` acts as the identity on some eigenspace `V_j`. -/
 private theorem row_exists_eigenScalar_one (hn : 2 * k ≤ Fintype.card α)
     {E : Fin (k + 1) → JMat α k} (hE : IsPrimitiveIdempotents (JRel α k) E) (l : Fin (k + 1)) :
     ∃ j : Fin (k + 1), eigenScalar hE l j = 1 := by
@@ -623,11 +678,14 @@ private theorem row_exists_eigenScalar_one (hn : 2 * k ≤ Fintype.card α)
   apply hsum_ne
   simp [hzero]
 
+/-- Every function on the `k`-subsets is a sum of vectors of `V_0, …, V_k`. -/
 private theorem exists_johnson_decomp (hn : 2 * k ≤ Fintype.card α) (v : Set.powersetCard α k → ℝ) :
     ∃ w : Fin (k + 1) → JX α k,
       (∀ m, w m ∈ johnsonEigenspace α k m.val) ∧ v = ∑ m, w m :=
   johnsonLayer_decomp_aux hn k le_rfl v (by rw [johnsonLayer_top]; exact Submodule.mem_top)
 
+/-- If `σ j` is the unique index of an idempotent acting on `V_j` as the identity, then `E (σ j)` is
+the identity on `V_j` and zero on the other eigenspaces. -/
 private theorem reindexed_idempotent_mulVec_of_mem (hn : 2 * k ≤ Fintype.card α)
     {E : Fin (k + 1) → JMat α k} (hE : IsPrimitiveIdempotents (JRel α k) E)
     (σ : Fin (k + 1) ≃ Fin (k + 1)) (hσ_spec : ∀ j, eigenScalar hE (σ j) j = 1)
@@ -646,6 +704,8 @@ private theorem reindexed_idempotent_mulVec_of_mem (hn : 2 * k ≤ Fintype.card 
     · simp [hjm, h0]
     · exact absurd h1 hne
 
+/-- The reindexed idempotent `E (σ j)` sends a sum of vectors `w m` of the eigenspaces `V_m` to its
+component `w j`. -/
 private theorem reindexed_idempotent_mulVec_of_decomp
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (σ : Fin (k + 1) ≃ Fin (k + 1))
@@ -657,6 +717,7 @@ private theorem reindexed_idempotent_mulVec_of_decomp
   simp_rw [reindexed_idempotent_mulVec_of_mem hn hE σ hσ_spec hσ_unique _ j (hw _)]
   simp
 
+/-- The reindexed idempotent `E (σ j)` sends `v` to its component in `V_j`. -/
 private theorem reindexed_idempotent_mulVec_of_eq_sum
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (σ : Fin (k + 1) ≃ Fin (k + 1))
@@ -669,6 +730,8 @@ private theorem reindexed_idempotent_mulVec_of_eq_sum
   exact reindexed_idempotent_mulVec_of_decomp hn hE σ hσ_spec hσ_unique w hw j
 
 omit [Fintype α] [DecidableEq α] in
+/-- A sum over `Fin (k + 1)` whose terms of index above `j` vanish is the sum of its first `j + 1`
+terms. -/
 private theorem sum_fin_eq_sum_full {j : Fin (k + 1)} {w : Fin (k + 1) → JX α k}
     (hzero : ∀ l, j.val < l.val → w l = 0) :
     (∑ m : Fin (j.val + 1), w ⟨m.val, by omega⟩) = ∑ l : Fin (k + 1), w l := by
@@ -678,6 +741,8 @@ private theorem sum_fin_eq_sum_full {j : Fin (k + 1)} {w : Fin (k + 1) → JX α
     have hnot : ¬ l ≤ j := fun hle => hl (Finset.mem_Iic.mpr hle)
     exact Nat.lt_of_not_le (fun hle => hnot (Fin.le_def.mpr hle)))
 
+/-- Every vector of `U_j` is a sum of vectors of `V_0, …, V_k` whose components of index above `j`
+vanish. -/
 private theorem exists_full_johnson_decomp
     (hn : 2 * k ≤ Fintype.card α) {j : Fin (k + 1)}
     {v : JX α k} (hv : v ∈ johnsonLayer α k j.val) :
@@ -708,6 +773,7 @@ private theorem exists_full_johnson_decomp
   · rfl
   · exact absurd (Nat.lt_succ_iff.mp m.isLt) hl
 
+/-- The partial sum `E (σ 0) + ⋯ + E (σ j)` fixes every vector of `U_j`. -/
 private theorem sum_Iic_reindexed_idempotent_mulVec_eq_self_of_mem
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (σ : Fin (k + 1) ≃ Fin (k + 1))
@@ -729,6 +795,7 @@ private theorem sum_Iic_reindexed_idempotent_mulVec_eq_self_of_mem
             rw [sum_fin_eq_sum_full hwfull_zero]
             exact hwfull_sum.symm
 
+/-- The partial sum `E (σ 0) + ⋯ + E (σ j)` sends every vector into `U_j`. -/
 private theorem sum_Iic_reindexed_idempotents_mulVec_mem
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (σ : Fin (k + 1) ≃ Fin (k + 1))
@@ -746,6 +813,7 @@ private theorem sum_Iic_reindexed_idempotents_mulVec_mem
   exact johnsonLayer_mono (Fin.le_def.mp (Finset.mem_Iic.mp hl)) (by omega)
     (johnsonEigenspace_le_layer l.val (hwmem l))
 
+/-- The range of `E (σ 0) + ⋯ + E (σ j)` is `U_j`. -/
 private theorem range_sum_Iic_reindexed_idempotents
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (σ : Fin (k + 1) ≃ Fin (k + 1))
@@ -761,6 +829,9 @@ private theorem range_sum_Iic_reindexed_idempotents
     rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]
     exact sum_Iic_reindexed_idempotent_mulVec_eq_self_of_mem hn hE σ hσ_spec hσ_unique j hv
 
+/-- A family of primitive idempotents can be reindexed by a permutation `σ` so that `E (σ j)` is the
+only member acting on `V_j` as the identity; the reindexed family is again a family of primitive
+idempotents. -/
 private theorem exists_reindexed_primitiveIdempotents
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) :
@@ -796,6 +867,7 @@ private theorem exists_reindexed_primitiveIdempotents
     simpa [E', Function.comp_def] using hcomp
   · simpa [E', hσ_zero] using hE.apply_zero
 
+/-- The entries of the first eigenmatrix of the reindexed family are the Eberlein values. -/
 private theorem eigenmatrix_reindexed_idempotent
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (σ : Fin (k + 1) ≃ Fin (k + 1))
@@ -817,6 +889,7 @@ private theorem eigenmatrix_reindexed_idempotent
     exact adjMat_mulVec_eq_smul_of_mem_johnsonEigenspace (hwmem j) i
   exact eigenmatrix_eq_of_adjMat_mul_eq_smul (rel := JRel α k) hE' (i := j) (j := i) hc
 
+/-- The partial sum `E (σ 0) + ⋯ + E (σ j)` has trace `C(|α|, j)`, the dimension of `U_j`. -/
 private theorem trace_sum_Iic_reindexed_idempotent
     (hn : 2 * k ≤ Fintype.card α) {E : Fin (k + 1) → JMat α k}
     (hE : IsPrimitiveIdempotents (JRel α k) E) (σ : Fin (k + 1) ≃ Fin (k + 1))
