@@ -56,6 +56,8 @@ To keep the categories of elements in the universe of `C`, as `exists_isTensorCl
 * `TauCeti.mk₀_comp_tateMulClass_eq_comp_projLineEtaAt`: the product `TauCeti.tateMulClass` with a
   class `ξ ∈ Ext²(P, φ^* 𝕋)` that pulls back along a point of `P` to `η` at `β` gives the product
   with `η` at `β`.
+* `TauCeti.HasProjLineFormula.injective_comp_projLineCupClass`: under the projective line formula,
+  the product `b ↦ π^* b · η` with `η` is injective.
 
 ## Provenance
 
@@ -528,6 +530,21 @@ theorem hasProjLineFormula_iff :
       (TotalExt.lerayHirsch ((Functor.whiskeringLeft _ C AddCommGrpCat.{max u v}).obj
         (Functor.Elements.π (g ⋙ projLine))) (projLineBasis.{t, u, v} g M μ) S) := by
   rfl
+
+/-- Under the projective line formula, the product with `η` is injective: for every `S`, the map
+`TotalExt(S, M) → TotalExt(π^* S, π^* M)`, `b ↦ π^* b · η`, is injective, being the restriction of
+the Leray–Hirsch map to the summand of `η`. -/
+theorem HasProjLineFormula.injective_comp_projLineCupClass
+    (h : HasProjLineFormula.{t, u, v} g M μ) (S : C ⥤ AddCommGrpCat.{max u v}) :
+    Function.Injective fun b : TotalExt.{t} S M ↦ TotalExt.comp
+      (TotalExt.map ((Functor.whiskeringLeft _ C AddCommGrpCat.{max u v}).obj
+        (Functor.Elements.π (g ⋙ projLine))) b)
+      (DirectSum.of _ 2 (projLineCupClass.{t, u, v} g M μ)) := by
+  classical
+  intro b b' hb
+  refine DirectSum.of_injective (β := fun _ : Bool ↦ TotalExt.{t} S M) false ((h S).injective ?_)
+  rw [TotalExt.lerayHirsch_of, TotalExt.lerayHirsch_of, projLineBasis_false]
+  exact hb
 
 end LineFormula
 
