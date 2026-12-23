@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.Kaehler.FormallySmooth
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -136,15 +137,11 @@ variable {R S T}
 formally étale over `S`. -/
 theorem formallyEtale_of_bijective_mapBaseChange [Algebra.FormallySmooth R T]
     (h : Function.Bijective (mapBaseChange R S T)) : Algebra.FormallyEtale S T := by
-  refine ⟨subsingleton_of_forall_eq 0 fun x ↦ ?_, subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
+  refine ⟨subsingleton_of_forall_eq 0 fun x ↦ ?_, ?_⟩
   · -- `Ω[T⁄R] → Ω[T⁄S]` is onto, and its kernel is the image of `T ⊗[S] Ω[S⁄R]`, which is all.
     obtain ⟨y, rfl⟩ := map_surjective R S T x
     exact (exact_mapBaseChange_map R S T y).mpr (h.2 y)
-  · -- `δ` vanishes since `mapBaseChange` is injective, so `x` comes from `H¹(L_{T/R}) = 0`.
-    have hδ : Algebra.H1Cotangent.δ R S T x = 0 := (map_eq_zero_iff _ h.1).mp <|
-      (Algebra.H1Cotangent.exact_δ_mapBaseChange R S T _).mpr ⟨x, rfl⟩
-    obtain ⟨y, rfl⟩ := (Algebra.H1Cotangent.exact_map_δ R S T x).mp hδ
-    rw [Subsingleton.elim y 0, map_zero]
+  · exact subsingleton_H1Cotangent_of_injective_mapBaseChange h.1
 
 /-- For `T` formally smooth over `R`, `T` is formally étale over `S` exactly when
 `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective. -/
