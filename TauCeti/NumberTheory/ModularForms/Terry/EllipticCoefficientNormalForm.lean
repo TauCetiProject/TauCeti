@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import Mathlib.Analysis.Complex.TaylorSeries
+public import TauCeti.Analysis.Complex.Taylor.Basic
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.Analytic.Uniqueness
@@ -429,23 +429,6 @@ def CoefficientRelation (A : V →L[ℂ] V) (ξ : ℂ) (v : ℕ → V) : Prop :=
 /-- The ordinary Taylor coefficient at the disk origin. -/
 noncomputable def taylorCoefficient (H : ℂ → V) (n : ℕ) : V :=
   (n.factorial : ℂ)⁻¹ • iteratedDeriv n H 0
-/-- A holomorphic function on a neighborhood of the disk origin has its actual Taylor series as a
-local formal power series. -/
-theorem hasFPowerSeriesAt_taylorCoefficient [CompleteSpace V]
-    (H : ℂ → V) (r : ℝ) (hr : 0 < r)
-    (hH : DifferentiableOn ℂ H (Metric.ball 0 r)) :
-    HasFPowerSeriesAt H (mkPiRingSeries ℂ (taylorCoefficient H)) 0 := by
-  rw [hasFPowerSeriesAt_iff]
-  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) hr] with z hz
-  simpa [mkPiRingSeries_apply, taylorCoefficient, smul_smul, mul_comm] using
-    (Complex.hasSum_taylorSeries_on_ball hH hz)
-/-- The actual Taylor expansion of a local holomorphic disk germ. -/
-theorem tsum_taylorCoefficient_eq_on_ball [CompleteSpace V]
-    (H : ℂ → V) {r : ℝ} (hH : DifferentiableOn ℂ H (Metric.ball 0 r))
-    {z : ℂ} (hz : z ∈ Metric.ball 0 r) :
-    ∑' n : ℕ, z ^ n • taylorCoefficient H n = H z := by
-  simpa [taylorCoefficient, smul_smul, mul_comm] using
-    (Complex.taylorSeries_eq_on_ball hH hz)
 /-- On some positive local disk the Taylor expansion is normally convergent, rather than merely
 pointwise summable. -/
 theorem exists_normalRadius_taylorCoefficient [CompleteSpace V]
@@ -455,8 +438,11 @@ theorem exists_normalRadius_taylorCoefficient [CompleteSpace V]
       HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoefficient H)) 0 R ∧
       ∀ {z : ℂ}, z ∈ Metric.eball 0 R →
         Summable fun n : ℕ ↦ ‖z ^ n • taylorCoefficient H n‖ := by
-  rcases hasFPowerSeriesAt_taylorCoefficient H r hr hH with ⟨R, hR⟩
-  refine ⟨R, hR, ?_⟩
+  have hH' : DifferentiableOn ℂ H (Metric.eball 0 (ENNReal.ofReal r)) := by
+    simpa only [Metric.eball_ofReal] using hH
+  have hR : HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoefficient H))
+      0 (ENNReal.ofReal r) := hH'.hasFPowerSeriesOnBall_eball (by simpa using hr)
+  refine ⟨ENNReal.ofReal r, hR, ?_⟩
   intro z hz
   have hz' : z ∈ Metric.eball (0 : ℂ) (mkPiRingSeries ℂ (taylorCoefficient H)).radius :=
     Metric.eball_subset_eball hR.r_le hz
@@ -485,40 +471,34 @@ theorem coefficientRelation_of_equivariant (A : V →L[ℂ] V) (ξ : ℂ) (H : �
 particular, the disk-coordinate germ need not extend to an entire function. -/
 theorem coefficientRelation_of_equivariantOnBall [CompleteSpace V]
     (A : V →L[ℂ] V) (ξ : ℂ) (H : ℂ → V) (r : ℝ)
-    (hr : 0 < r) (hξnorm : ‖ξ‖ = 1)
+    (hr : 0 < r)
     (hH : DifferentiableOn ℂ H (Metric.ball 0 r))
     (hEquiv : Set.EqOn (fun z ↦ H (ξ * z)) (fun z ↦ A (H z)) (Metric.ball 0 r)) :
     CoefficientRelation A ξ (taylorCoefficient H) := by
+  have hH' : DifferentiableOn ℂ H (Metric.eball 0 (ENNReal.ofReal r)) := by
+    simpa only [Metric.eball_ofReal] using hH
+  have hp : HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoefficient H))
+      0 (ENNReal.ofReal r) := hH'.hasFPowerSeriesOnBall_eball (by simpa using hr)
+  let L : ℂ →L[ℂ] ℂ := ξ • ContinuousLinearMap.id ℂ ℂ
+  have hL : L 0 = 0 := by simp [L]
+  have hp' : HasFPowerSeriesAt H (mkPiRingSeries ℂ (taylorCoefficient H)) (L 0) := by
+    simpa only [hL] using hp.hasFPowerSeriesAt
+  have hleft := hp'.compContinuousLinearMap (u := L)
+  have hright := (A.comp_hasFPowerSeriesOnBall hp).hasFPowerSeriesAt
+  have heq : (H ∘ L) =ᶠ[𝓝 0] (A ∘ H) := by
+    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) hr] with z hz
+    exact hEquiv hz
+  have hs := hleft.eq_formalMultilinearSeries_of_eventually hright heq
   intro n
-  have hzero : (0 : ℂ) ∈ Metric.ball 0 r := by simpa using hr
-  have hud : UniqueDiffOn ℂ (Metric.ball (0 : ℂ) r) :=
-    Metric.isOpen_ball.uniqueDiffOn
-  have hcont : ContDiffOn ℂ n H (Metric.ball 0 r) :=
-    hH.contDiffOn Metric.isOpen_ball
-  have hmaps : Set.MapsTo (ξ * ·) (Metric.ball (0 : ℂ) r) (Metric.ball 0 r) := by
-    intro z hz
-    simpa [Metric.mem_ball, norm_mul, hξnorm] using hz
-  have hleft := iteratedDerivWithin_comp_const_smul hzero hud hcont ξ hmaps
-  have heq := (iteratedDerivWithin_congr (n := n) hEquiv) hzero
-  have hH0 : ContDiffAt ℂ n H 0 :=
-    (hcont 0 hzero).contDiffAt (Metric.isOpen_ball.mem_nhds hzero)
-  have heq' : ξ ^ n • iteratedDeriv n H 0 = iteratedDeriv n (A ∘ H) 0 := by
-    rw [hleft, mul_zero] at heq
-    rw [iteratedDerivWithin_eq_iteratedDeriv hud hH0 hzero] at heq
-    change ξ ^ n • iteratedDeriv n H 0 =
-      iteratedDerivWithin n (A ∘ H) (Metric.ball 0 r) 0 at heq
-    rw [iteratedDerivWithin_eq_iteratedDeriv hud
-      ((A.contDiff : ContDiff ℂ n A).contDiffAt.comp 0 hH0) hzero] at heq
-    exact heq
-  rw [A.iteratedDeriv_comp_left hH0 le_rfl] at heq'
-  rw [taylorCoefficient, map_smul, smul_comm]
-  exact congrArg ((n.factorial : ℂ)⁻¹ • ·) heq'.symm
+  have hc := congrArg (FormalMultilinearSeries.coeff · n) hs
+  simpa only [L, FormalMultilinearSeries.coeff_compContinuousLinearMap_smul_id,
+    ContinuousLinearMap.coeff_compFormalMultilinearSeries, coeff_mkPiRingSeries] using hc.symm
 /-- The local hypotheses simultaneously give the forced coefficient relation and a normally
 convergent Taylor expansion on a genuine disk.  No extension of the germ to the whole complex
 plane is used. -/
 theorem localCoefficientNormalForm [CompleteSpace V]
     (A : V →L[ℂ] V) (ξ : ℂ) (H : ℂ → V) (r : ℝ)
-    (hr : 0 < r) (hξnorm : ‖ξ‖ = 1)
+    (hr : 0 < r)
     (hH : DifferentiableOn ℂ H (Metric.ball 0 r))
     (hEquiv : Set.EqOn (fun z ↦ H (ξ * z)) (fun z ↦ A (H z)) (Metric.ball 0 r)) :
     CoefficientRelation A ξ (taylorCoefficient H) ∧
@@ -526,7 +506,7 @@ theorem localCoefficientNormalForm [CompleteSpace V]
         HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoefficient H)) 0 R ∧
         ∀ {z : ℂ}, z ∈ Metric.eball 0 R →
           Summable fun n : ℕ ↦ ‖z ^ n • taylorCoefficient H n‖ := by
-  exact ⟨coefficientRelation_of_equivariantOnBall A ξ H r hr hξnorm hH hEquiv,
+  exact ⟨coefficientRelation_of_equivariantOnBall A ξ H r hr hH hEquiv,
     exists_normalRadius_taylorCoefficient H r hr hH⟩
 /-- The caller-facing local bridge from an actual analytic weight-`k` germ to its normally
 convergent elliptic coefficient normal form, for a real special-linear transformation fixing a
@@ -554,7 +534,6 @@ theorem exists_localCoefficientNormalForm_of_analyticAt_automorphic [CompleteSpa
           (mkPiRingSeries ℂ (taylorCoefficient (localEllipticGauge τ₀ k F))) 0 R ∧
         ∀ {z : ℂ}, z ∈ Metric.eball 0 R →
           Summable fun n : ℕ ↦ ‖z ^ n • taylorCoefficient (localEllipticGauge τ₀ k F) n‖ := by
-  have hξnorm := fixedPoint_multiplier_norm γ τ₀ hfix
   let H := localEllipticGauge τ₀ k F
   have hHa : AnalyticAt ℂ H 0 := localEllipticGauge_analyticAt τ₀ hAnalytic
   have hHeq : ∀ᶠ t in 𝓝 0,
@@ -579,7 +558,7 @@ theorem exists_localCoefficientNormalForm_of_analyticAt_automorphic [CompleteSpa
   refine ⟨r, hr, hHd, hEqOn, ?_⟩
   exact localCoefficientNormalForm
     ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ)
-    ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2) H r hr hξnorm hHd hEqOn
+    ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2) H r hr hHd hEqOn
 /-- Every coefficient forced by an order-`m` multiplier belongs to the compatible subspace. -/
 theorem coefficient_mem_compatibleSubspace {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
     {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v) (n : ℕ) :
@@ -633,25 +612,6 @@ theorem tsum_equivariant_of_coefficientRelation (A : V →L[ℂ] V) (ξ z : ℂ)
   rw [map_smul, hv n, mul_pow]
   simp only [mul_smul]
   rw [smul_comm]
-/-- A coefficient sequence with a positive normal-convergence radius defines an actual analytic
-germ.  This supplies the analytic half of the converse normal-form construction. -/
-theorem analyticAt_tsum_of_summable_norm [CompleteSpace V] (v : ℕ → V)
-    (r : NNReal) (hr : 0 < r)
-    (hs : Summable fun n : ℕ ↦ ‖v n‖ * (r : ℝ) ^ n) :
-    AnalyticAt ℂ (fun z : ℂ ↦ ∑' n : ℕ, z ^ n • v n) 0 := by
-  let p := mkPiRingSeries ℂ v
-  have hs' : Summable fun n : ℕ ↦ ‖p n‖ * (r : ℝ) ^ n := by
-    simpa [p, norm_mkPiRingSeries] using hs
-  have hle : (r : ENNReal) ≤ p.radius := p.le_radius_of_summable hs'
-  have hpos : 0 < p.radius := lt_of_lt_of_le (by exact_mod_cast hr) hle
-  have heq : (fun z : ℂ ↦ ∑' n : ℕ, z ^ n • v n) = p.sum := by
-    funext z
-    rw [FormalMultilinearSeries.sum]
-    apply tsum_congr
-    intro n
-    simp only [p, mkPiRingSeries_apply]
-  rw [heq]
-  exact (p.hasFPowerSeriesOnBall hpos).analyticAt
 /-- Each residue-class subsequence has a constant eigenvalue. -/
 theorem residueCoefficients_eigen {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
     {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v)
@@ -683,15 +643,12 @@ theorem residueQuotientGerm_analyticAt [CompleteSpace V] (v : ℕ → V) (m a : 
     (r : NNReal) (hr : 0 < r)
     (hs : Summable fun q : ℕ ↦ ‖residueCoefficients v m a q‖ * (r : ℝ) ^ q) :
     AnalyticAt ℂ (residueQuotientGerm v m a) 0 := by
-  have heq : residueQuotientGerm v m a =
-      fun w : ℂ ↦ ∑' q : ℕ, w ^ q • residueCoefficients v m a q := by
-    funext w
-    rw [residueQuotientGerm, FormalMultilinearSeries.sum]
-    apply tsum_congr
-    intro q
-    simp only [residueQuotientPowerSeries, mkPiRingSeries_apply]
-  rw [heq]
-  exact analyticAt_tsum_of_summable_norm _ r hr hs
+  let p := residueQuotientPowerSeries v m a
+  have hs' : Summable fun q : ℕ ↦ ‖p q‖ * (r : ℝ) ^ q := by
+    simpa [p, residueQuotientPowerSeries, norm_mkPiRingSeries] using hs
+  have hle : (r : ENNReal) ≤ p.radius := p.le_radius_of_summable hs'
+  have hpos : 0 < p.radius := lt_of_lt_of_le (by exact_mod_cast hr) hle
+  exact (p.hasFPowerSeriesOnBall hpos).analyticAt
 /-- The quotient analytic power series are unique: any coefficient-level residue decomposition
 has precisely the canonical residue coefficients. -/
 theorem residueQuotientPowerSeries_unique (v : ℕ → V) {m a : ℕ} (ha : a < m)
@@ -707,21 +664,15 @@ theorem residueQuotientGerm_unique (v : ℕ → V) {m a : ℕ} (ha : a < m)
       if _h : n % m = b then w b (n / m) else 0) (z : ℂ) :
     (mkPiRingSeries ℂ (w a)).sum z = residueQuotientGerm v m a z := by
   rw [residueQuotientGerm, residueQuotientPowerSeries_unique v ha w hrep]
-/-- The analytic germ carried by one residue class. -/
-noncomputable def residueGerm (v : ℕ → V) (m : ℕ) (a : ZMod m) (z : ℂ) : V :=
-  ∑' q : ℕ, (z ^ m) ^ q • v (a.val + m * q)
-theorem residueGerm_eq_quotient (v : ℕ → V) (m : ℕ) (a : ZMod m) (z : ℂ) :
-    residueGerm v m a z = residueQuotientGerm v m a.val (z ^ m) := by
-  rw [residueGerm, residueQuotientGerm, FormalMultilinearSeries.sum]
-  apply tsum_congr
-  intro q
-  simp only [residueQuotientPowerSeries, mkPiRingSeries_apply, residueCoefficients]
 /-- Each normally convergent residue germ takes values in its exact eigenspace. -/
 theorem residueGerm_eigen {A : V →L[ℂ] V} {ξ z : ℂ} {m : ℕ}
     (a : ZMod m) {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v)
     (hs : Summable fun q : ℕ ↦ (z ^ m) ^ q • v (a.val + m * q)) :
-    A (residueGerm v m a z) = ξ ^ a.val • residueGerm v m a z := by
-  rw [residueGerm, A.map_tsum hs, ← tsum_const_smul'']
+    A (residueQuotientGerm v m a.val (z ^ m)) =
+      ξ ^ a.val • residueQuotientGerm v m a.val (z ^ m) := by
+  simp only [residueQuotientGerm, residueQuotientPowerSeries, FormalMultilinearSeries.sum,
+    mkPiRingSeries_apply, residueCoefficients]
+  rw [A.map_tsum hs, ← tsum_const_smul'']
   apply tsum_congr
   intro q
   rw [map_smul, hv, pow_add, pow_mul, hξ, one_pow, mul_one]
@@ -731,8 +682,11 @@ theorem map_residueGerm {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
     (L : V →L[ℂ] W) (v : ℕ → V)
     (m : ℕ) (a : ZMod m) (z : ℂ)
     (hv : Summable fun q : ℕ ↦ (z ^ m) ^ q • v (a.val + m * q)) :
-    L (residueGerm v m a z) = residueGerm (fun n ↦ L (v n)) m a z := by
-  rw [residueGerm, L.map_tsum hv, residueGerm]
+    L (residueQuotientGerm v m a.val (z ^ m)) =
+      residueQuotientGerm (fun n ↦ L (v n)) m a.val (z ^ m) := by
+  simp only [residueQuotientGerm, residueQuotientPowerSeries, FormalMultilinearSeries.sum,
+    mkPiRingSeries_apply, residueCoefficients]
+  rw [L.map_tsum hv]
   apply tsum_congr
   intro q
   rw [map_smul]
@@ -740,13 +694,15 @@ theorem map_residueGerm {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
 theorem tsum_eq_sum_residueGerms [CompleteSpace V] (v : ℕ → V) (z : ℂ) (m : ℕ)
     [NeZero m] (hv : Summable fun n : ℕ ↦ z ^ n • v n) :
     ∑' n : ℕ, z ^ n • v n =
-      ∑ a : ZMod m, z ^ a.val • residueGerm v m a z := by
+      ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m) := by
   rw [Nat.sumByResidueClasses hv m]
   apply Finset.sum_congr rfl
   intro a _
-  rw [residueGerm, ← tsum_const_smul'']
+  rw [residueQuotientGerm, residueQuotientPowerSeries, FormalMultilinearSeries.sum,
+    ← tsum_const_smul'']
   apply tsum_congr
   intro q
+  simp only [mkPiRingSeries_apply, residueCoefficients]
   rw [pow_add, pow_mul, mul_smul]
 omit [NormedSpace ℂ V] in
 /-- Normal convergence of a power series passes to each residue-class germ. -/
@@ -966,10 +922,7 @@ theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
     simpa only [mkPiRingSeries_apply, zero_add] using hH.hasSum hzR
   calc
     H z = ∑' n : ℕ, z ^ n • v n := hsum.tsum_eq.symm
-    _ = ∑ a : ZMod m, z ^ a.val • residueGerm v m a z :=
+    _ = ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m) :=
       tsum_eq_sum_residueGerms v z m hsum.summable
-    _ = ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m) := by
-      apply Finset.sum_congr rfl
-      intro a _
-      rw [residueGerm_eq_quotient]
+
 end TauCeti.EllipticCoefficientNormalForm

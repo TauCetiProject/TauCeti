@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.EllipticCoefficientNormalForm
-public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
+public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Automorphy.Basic
 
 /-!
 # Vector coefficient normal forms in the existing linearizing coordinates
@@ -38,6 +38,19 @@ theorem inverseLocalEllipticGauge_linearizingCoordinate
       (((τ : ℍ) : ℂ) - star (z : ℂ)) ^ (-k) • H (ψ.coordinate τ) := by
   simp only [inverseLocalEllipticGauge_apply, Subgroup.LinearizingCoordinate.coordinate_def,
     UpperHalfPlane.discCoordinate_def, starRingEnd_apply]
+
+/-- Scalar reconstruction in an existing finite-stabilizer coordinate is the native
+weight-`-k` untwisted section. The arbitrary Banach-valued, arbitrary-fixed-point reconstruction
+in the imported module remains its more general adapter. -/
+theorem inverseLocalEllipticGauge_eq_automorphyUntwist
+    (ψ : Γ.LinearizingCoordinate z ε) (k : ℤ) (H : ℂ → ℂ)
+    (τ : MulAction.stabilizerBall Γ z ε) :
+    inverseLocalEllipticGauge z k (fun t ↦ H (ψ.toEquiv t)) (τ : ℍ) =
+      ψ.automorphyUntwist (-k)
+        (fun w ↦ H (ψ.toEquiv (UpperHalfPlane.discCoordinate z w))) (ψ.coordinate τ) := by
+  rw [Subgroup.LinearizingCoordinate.automorphyUntwist_coordinate]
+  simp only [inverseLocalEllipticGauge_linearizingCoordinate,
+    Subgroup.LinearizingCoordinate.coordinate_def, smul_eq_mul, starRingEnd_apply]
 
 /-- Pulling a holomorphic equivariant vector germ through the inverse of any existing
 linearizing coordinate gives its forced Taylor eigenspaces and normal convergence on a positive
@@ -71,8 +84,7 @@ theorem exists_localCoefficientNormalForm_linearizingCoordinate [CompleteSpace V
   rcases Metric.mem_nhds_iff.mp (ψ.isOpen_target.mem_nhds ψ.zero_mem_target) with
     ⟨r, hr, hrt⟩
   have : NeZero (Nat.card (stabilizer Γ z)) := ⟨Nat.card_pos.ne'⟩
-  have hn : ‖((ζ : ℂˣ) : ℂ)‖ = 1 := Complex.norm_eq_one_of_mem_rootsOfUnity ζ.prop
-  exact ⟨r, hr, hrt, localCoefficientNormalForm A ((ζ : ℂˣ) : ℂ) G r hr hn (hd.mono hrt)
+  exact ⟨r, hr, hrt, localCoefficientNormalForm A ((ζ : ℂˣ) : ℂ) G r hr (hd.mono hrt)
     (fun u hu ↦ he (hrt hu))⟩
 
 end TauCeti.EllipticCoefficientNormalForm
