@@ -48,7 +48,8 @@ noncomputable def transport (H : InnerProductSpace.Core 𝕜 V) (P : V ≃ₗ[�
     InnerProductSpace.Core 𝕜 W :=
   H.comap P.symm.toLinearMap P.symm.injective
 
-@[simp]
+/-- The transported inner product is the original one evaluated along `P.symm`. Not `@[simp]`:
+`simp` already reduces this through `comap_inner`. -/
 theorem transport_inner (H : InnerProductSpace.Core 𝕜 V) (P : V ≃ₗ[𝕜] W) (x y : W) :
     (H.transport P).inner x y = H.inner (P.symm x) (P.symm y) :=
   (rfl)

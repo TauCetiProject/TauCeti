@@ -79,8 +79,10 @@ representative. -/
   let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
   rw [← ρ.coe_levelFormsLinearIsometryEquivPiLp_apply Γ c hc, LinearIsometryEquiv.apply_symm_apply]
 
-/-- The inner product on level forms is the unweighted sum of the coefficient inner products. -/
-@[simp] theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
+/-- The inner product on level forms is the unweighted sum of the coefficient inner products.
+Not `@[simp]`: `simp` already reduces this through `InnerProductSpace.Core.comap_inner` and
+`inner_levelFormsEquivL2`. -/
+theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
     ⟪f, g⟫_𝕜 = ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_𝕜 := by
