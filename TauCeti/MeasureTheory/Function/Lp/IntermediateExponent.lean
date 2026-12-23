@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
 # `Lᵖ` membership at an intermediate exponent
@@ -45,7 +46,7 @@ a family bounded in one endpoint space and converging to zero in the other conve
 to zero at every interior interpolation exponent
 (`MeasureTheory.tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm`).
 
-For ordered exponents `p₀ ≤ p ≤ p₁` with `p₀ < p₁` the parameter is explicit,
+For ordered exponents `p₀ ≤ p ≤ p₁` the parameter is explicit,
 `θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁)`
 (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le`). Logarithmic convexity
 also turns a single reverse inequality `‖f‖_r ≤ K ‖f‖_s`, with `s < r` and `‖f‖_r` finite, into
@@ -397,82 +398,37 @@ theorem tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm {ι : Type*} {l : Fi
   exact (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow ⟨hθ.1.le, hθ.2⟩ hp).trans
     (mul_le_mul' (ENNReal.rpow_le_rpow hi (by linarith [hθ.2])) le_rfl)
 
-/-- The interpolation parameter `θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁)` of an exponent
-`p₀ ≤ p ≤ p₁`, with `p₀ ≠ 0` and `p₀ < p₁`, lies in `[0, 1]` and satisfies
-`1 / p = (1 - θ) / p₀ + θ / p₁`. -/
-private theorem interpolationParameter_spec {p₀ p p₁ : ℝ≥0∞} (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p)
-    (h₁ : p ≤ p₁) (h₀₁ : p₀ < p₁) :
-    (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal) ∈ Set.Icc (0 : ℝ) 1 ∧
-      p⁻¹ = ENNReal.ofReal (1 - (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) *
-          p₀⁻¹ +
-        ENNReal.ofReal ((p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) * p₁⁻¹ := by
-  have hp₀' : p₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp₀
-  have hp' : p⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp₀' (ENNReal.inv_le_inv.2 h₀)
-  have hp₁' : p₁⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp' (ENNReal.inv_le_inv.2 h₁)
-  have hle₀ : p⁻¹.toReal ≤ p₀⁻¹.toReal := ENNReal.toReal_mono hp₀' (ENNReal.inv_le_inv.2 h₀)
-  have hle₁ : p₁⁻¹.toReal ≤ p⁻¹.toReal := ENNReal.toReal_mono hp' (ENNReal.inv_le_inv.2 h₁)
-  have hd : 0 < p₀⁻¹.toReal - p₁⁻¹.toReal :=
-    sub_pos.2 (ENNReal.toReal_strict_mono hp₀' (ENNReal.inv_lt_inv.2 h₀₁))
-  set θ := (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal) with hθ_def
-  have hθ : θ ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (by linarith) hd.le, div_le_one_of_le₀ (by linarith) hd.le⟩
-  refine ⟨hθ, ?_⟩
-  rw [← ENNReal.ofReal_toReal hp', ← ENNReal.ofReal_toReal hp₀', ← ENNReal.ofReal_toReal hp₁',
-    ← ENNReal.ofReal_mul (sub_nonneg.2 hθ.2), ← ENNReal.ofReal_mul hθ.1,
-    ← ENNReal.ofReal_add (mul_nonneg (sub_nonneg.2 hθ.2) ENNReal.toReal_nonneg)
-      (mul_nonneg hθ.1 ENNReal.toReal_nonneg)]
-  congr 1
-  rw [hθ_def]
-  field_simp
-  ring
-
 /-- **Logarithmic convexity of the `Lᵖ` norms between ordered exponents.** If `p₀ ≠ 0` and
-`p₀ ≤ p ≤ p₁` with `p₀ < p₁`, then `‖f‖_p ≤ ‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` for the
-interpolation parameter `θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁) ∈ [0, 1]`. -/
+`p₀ ≤ p ≤ p₁`, then `‖f‖_p ≤ ‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` for the interpolation parameter
+`θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁) ∈ [0, 1]` (`TauCeti.mem_Icc_and_inv_eq_of_le_of_le`),
+which is `0` when `p₀ = p₁`. -/
 theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞}
-    (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) (h₀₁ : p₀ < p₁) :
+    (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     eLpNorm f p μ ≤
       eLpNorm f p₀ μ ^ (1 - (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) *
         eLpNorm f p₁ μ ^ ((p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) :=
-  eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (interpolationParameter_spec hp₀ h₀ h₁ h₀₁).1
-    (interpolationParameter_spec hp₀ h₀ h₁ h₀₁).2
+  eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁).1
+    (TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁).2
 
 /-- The `Lᵖ` norm at an intermediate exponent `p₀ ≤ p ≤ p₁`, with `p₀ ≠ 0`, is at most the
 larger of the `L^{p₀}` and `L^{p₁}` norms: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`. This is the
 quantitative form of `MeasureTheory.MemLp.of_le_of_le`. -/
 theorem eLpNorm_le_max_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p)
     (h₁ : p ≤ p₁) : eLpNorm f p μ ≤ max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
-  rcases h₀.eq_or_lt with rfl | h₀'
-  · exact le_max_left _ _
-  obtain ⟨hθ, -⟩ := interpolationParameter_spec hp₀ h₀ h₁ (h₀'.trans_le h₁)
+  obtain ⟨hθ, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁
   set θ := (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)
   calc eLpNorm f p μ ≤ eLpNorm f p₀ μ ^ (1 - θ) * eLpNorm f p₁ μ ^ θ :=
-        eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le hp₀ h₀ h₁ (h₀'.trans_le h₁)
+        eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le hp₀ h₀ h₁
     _ ≤ max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) ^ (1 - θ) *
-          max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) ^ θ :=
-        mul_le_mul' (ENNReal.rpow_le_rpow (le_max_left _ _) (sub_nonneg.2 hθ.2))
-          (ENNReal.rpow_le_rpow (le_max_right _ _) hθ.1)
+          max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) ^ θ := by
+        gcongr
+        · exact sub_nonneg.2 hθ.2
+        · exact le_max_left _ _
+        · exact hθ.1
+        · exact le_max_right _ _
     _ = max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
         rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel,
           ENNReal.rpow_one]
-
-/-- Absorption of a power of a finite quantity: if `0 < t ≤ 1`, `C ≠ ∞` and
-`C ≤ K * A ^ t * C ^ (1 - t)`, then `C ≤ K ^ (1 / t) * A`. -/
-private theorem le_rpow_inv_mul_of_le_mul_rpow_mul_rpow {A C K : ℝ≥0∞} {t : ℝ} (ht : 0 < t)
-    (ht₁ : t ≤ 1) (hC : C ≠ ∞) (h : C ≤ K * A ^ t * C ^ (1 - t)) : C ≤ K ^ t⁻¹ * A := by
-  rcases eq_or_ne C 0 with hC0 | hC0
-  · simp [hC0]
-  have h1 : C ^ t * C ^ (1 - t) ≤ K * A ^ t * C ^ (1 - t) := by
-    rwa [← ENNReal.rpow_add_of_nonneg _ _ ht.le (sub_nonneg.2 ht₁), add_sub_cancel,
-      ENNReal.rpow_one]
-  have h2 : C ^ t ≤ K * A ^ t :=
-    (ENNReal.mul_le_mul_iff_left (ENNReal.rpow_pos (pos_iff_ne_zero.2 hC0) hC).ne'
-      (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 ht₁) hC)).1 h1
-  calc C = (C ^ t) ^ t⁻¹ := by rw [← ENNReal.rpow_mul, mul_inv_cancel₀ ht.ne', ENNReal.rpow_one]
-    _ ≤ (K * A ^ t) ^ t⁻¹ := ENNReal.rpow_le_rpow h2 (inv_nonneg.2 ht.le)
-    _ = K ^ t⁻¹ * A := by
-      rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 ht.le), ← ENNReal.rpow_mul,
-        mul_inv_cancel₀ ht.ne', ENNReal.rpow_one]
 
 /-- **Extrapolation of a reverse moment inequality.** Let `0 < p ≤ s < r` and `p ≤ q ≤ r`. If
 `‖f‖_r` is finite and `‖f‖_r ≤ K ‖f‖_s`, then
@@ -489,12 +445,9 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K
     (hr : eLpNorm f r μ ≠ ∞) (h : eLpNorm f r μ ≤ K * eLpNorm f s μ) :
     eLpNorm f q μ ≤
       K ^ ((p⁻¹.toReal - q⁻¹.toReal) / (s⁻¹.toReal - r⁻¹.toReal)) * eLpNorm f p μ := by
-  have hpr : p < r := hps.trans_lt hsr
-  obtain ⟨hθs, -⟩ := interpolationParameter_spec hp hps hsr.le hpr
-  obtain ⟨hθq, -⟩ := interpolationParameter_spec hp hpq hqr hpr
-  have hs := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hps
-    hsr.le hpr
-  have hq := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hpq hqr hpr
+  obtain ⟨hθq, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp hpq hqr
+  have hs := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hps hsr.le
+  have hq := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hpq hqr
   -- Real reciprocal exponents `a = 1 / p`, `b = 1 / s`, `c = 1 / r` and `d = 1 / q`.
   have hp' : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp
   have hs' : s⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp' (ENNReal.inv_le_inv.2 hps)
@@ -517,15 +470,18 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K
   have hθs' : (a - b) / (a - c) = 1 - t := by rw [ht_def, sub_sub_cancel]
   rw [hθs'] at hs
   have hC : C ≤ K ^ t⁻¹ * A :=
-    le_rpow_inv_mul_of_le_mul_rpow_mul_rpow ht (by linarith [hθs.1]) hr
-      (h.trans (by rw [mul_assoc]; exact mul_le_mul' le_rfl hs))
+    ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow ht (by
+      simpa only [sub_sub_cancel] using ENNReal.rpow_one_sub_le_of_le_mul_rpow (p := 1 - t)
+        (by linarith) hr (h.trans (by rw [mul_assoc]; exact mul_le_mul' le_rfl hs)))
   -- Then interpolate `‖f‖_q` between `‖f‖_p` and `‖f‖_r`.
   have he : t⁻¹ * θ = (a - d) / (b - c) := by
+    have hbc : b - c ≠ 0 := by linarith
     have ht' : t = (b - c) / (a - c) := by
-      rw [ht_def, eq_div_iff hac.ne', sub_mul, div_mul_cancel₀ _ hac.ne']
+      rw [ht_def]
+      field_simp
       ring
-    rw [ht', hθ_def, inv_div, div_mul_div_comm, mul_comm (a - c),
-      mul_div_mul_right _ _ hac.ne']
+    rw [ht', hθ_def]
+    field_simp
   calc eLpNorm f q μ ≤ A ^ (1 - θ) * C ^ θ := hq
     _ ≤ A ^ (1 - θ) * (K ^ t⁻¹ * A) ^ θ := by gcongr; exact hθq.1
     _ = K ^ ((a - d) / (b - c)) * A := by

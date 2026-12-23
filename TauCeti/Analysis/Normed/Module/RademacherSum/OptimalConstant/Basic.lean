@@ -29,8 +29,8 @@ bounds and examples approaching a sharp lower bound to be combined without choos
 ambient Banach space. Two equal coefficients give the additional lower bound
 `2 ^ (1 / p - 1 / q) ≤ bestSignConstant q p`, the extremal test for sharp low-exponent
 comparisons. Conversely, logarithmic convexity of the moments bounds every constant with
-`0 < p ≤ s` and `q ≤ r` by a power of `bestSignConstant r s`; for `s = 1` and `r = 2` this is
-`bestSignConstant q p ≤ bestSignConstant 2 1 ^ (2 * (1 / p - 1 / q))`. Since the
+`0 < p ≤ s < r` and `p ≤ q ≤ r` by a power of `bestSignConstant r s`; for `s = 1` and `r = 2`
+this is `bestSignConstant q p ≤ bestSignConstant 2 1 ^ (2 * (1 / p - 1 / q))`. Since the
 two-equal-coefficient test gives `√2 ≤ bestSignConstant 2 1`, the low-exponent constants for
 `0 < p ≤ 1` and `p ≤ q ≤ 2` are exactly `2 ^ (1 / p - 1 / q)` as soon as
 `bestSignConstant 2 1 ≤ √2`, the theorem of Latała and Oleszkiewicz.

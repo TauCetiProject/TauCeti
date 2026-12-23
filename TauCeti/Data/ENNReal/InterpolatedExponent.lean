@@ -40,6 +40,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
   `sⱼ rⱼ = s` also for `s = ∞`.
 * `TauCeti.mem_Icc_and_ne_top_of_inv_eq`: for `s₀ ≤ s₁`, `s₀ < ∞` and `0 < θ < 1`, `s` lies in
   `[s₀, s₁]` and is finite.
+* `TauCeti.mem_Icc_and_inv_eq_of_le_of_le`: conversely, every `s₀ ≤ s ≤ s₁` with `s₀ ≠ 0` is
+  interpolated with the explicit parameter `θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁) ∈ [0, 1]`.
 * `TauCeti.eq_ofReal_toReal_div_of_inv_eq_mul_inv`: for `s₁ = ∞`, `θ < 1` and `s₀ < ∞`, the
   interpolated exponent is `s = s₀ / (1 - θ)`.
 * `TauCeti.exists_mul_ofReal_eq_of_inv_eq`: for `0 < θ < 1` and finite nonzero `s₀`, `s₁`, the
@@ -248,6 +250,38 @@ theorem mem_Icc_and_ne_top_of_inv_eq (h : s₀ ≤ s₁) (hs₀ : s₀ ≠ ∞) 
     s ∈ Set.Icc s₀ s₁ ∧ s ≠ ∞ :=
   ⟨Set.uIcc_of_le h ▸ mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hs,
     fun h' => hs₀ ((eq_top_iff_of_inv_eq hθ hs).1 h').1⟩
+
+/-- Conversely, an exponent `s₀ ≤ s ≤ s₁` with `s₀ ≠ 0` is interpolated with the explicit
+parameter `θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁)`: this `θ` lies in `[0, 1]` and
+`1 / s = (1 - θ) / s₀ + θ / s₁`. For `s₀ = s₁` the parameter is `0 / 0 = 0`. -/
+theorem mem_Icc_and_inv_eq_of_le_of_le (hs₀ : s₀ ≠ 0) (h₀ : s₀ ≤ s) (h₁ : s ≤ s₁) :
+    (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal) ∈ Set.Icc (0 : ℝ) 1 ∧
+      s⁻¹ = ENNReal.ofReal (1 - (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal)) *
+          s₀⁻¹ +
+        ENNReal.ofReal ((s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal)) * s₁⁻¹ := by
+  have hs₀' : s₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hs₀
+  have hs' : s⁻¹ ≠ ∞ := ne_top_of_le_ne_top hs₀' (ENNReal.inv_le_inv.2 h₀)
+  have hs₁' : s₁⁻¹ ≠ ∞ := ne_top_of_le_ne_top hs' (ENNReal.inv_le_inv.2 h₁)
+  have hle₀ : s⁻¹.toReal ≤ s₀⁻¹.toReal := ENNReal.toReal_mono hs₀' (ENNReal.inv_le_inv.2 h₀)
+  have hle₁ : s₁⁻¹.toReal ≤ s⁻¹.toReal := ENNReal.toReal_mono hs' (ENNReal.inv_le_inv.2 h₁)
+  rcases (h₀.trans h₁).eq_or_lt with h₀₁ | h₀₁
+  · obtain rfl : s₀ = s := le_antisymm h₀ (h₀₁ ▸ h₁)
+    subst h₀₁
+    simp
+  have hd : 0 < s₀⁻¹.toReal - s₁⁻¹.toReal :=
+    sub_pos.2 (ENNReal.toReal_strict_mono hs₀' (ENNReal.inv_lt_inv.2 h₀₁))
+  set θ := (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal) with hθ_def
+  have hθ : θ ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg (by linarith) hd.le, div_le_one_of_le₀ (by linarith) hd.le⟩
+  refine ⟨hθ, ?_⟩
+  rw [← ENNReal.ofReal_toReal hs', ← ENNReal.ofReal_toReal hs₀', ← ENNReal.ofReal_toReal hs₁',
+    ← ENNReal.ofReal_mul (sub_nonneg.2 hθ.2), ← ENNReal.ofReal_mul hθ.1,
+    ← ENNReal.ofReal_add (mul_nonneg (sub_nonneg.2 hθ.2) ENNReal.toReal_nonneg)
+      (mul_nonneg hθ.1 ENNReal.toReal_nonneg)]
+  congr 1
+  rw [hθ_def]
+  field_simp
+  ring
 
 /-- With an infinite second endpoint the interpolated exponent is explicit: for `θ < 1` and
 `s₀ < ∞`, `1 / s = (1 - θ) / s₀` gives `s = s₀ / (1 - θ)`. -/
