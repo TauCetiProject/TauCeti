@@ -421,11 +421,10 @@ private theorem pullbackSection_smul {U : X.Opens} (r : Γ(X, U)) (s : Γ(D.shea
   obtain ⟨b, hb⟩ := exists_algebraMap_eq hD hU s
   obtain rfl : a = X.presheaf.germ U _ hU r * b :=
     FaithfulSMul.algebraMap_injective _ X.functionField (by
-      rw [ha, Scheme.Modules.Hom.app_smul, map_smul, map_mul, hb,
-        _root_.AlgebraicGeometry.Scheme.algebraMap_germ_eq_germToFunctionField,
-        Algebra.smul_def, RingHom.algebraMap_toAlgebra])
-  rw [Scheme.Modules.Hom.app_smul, map_smul, isPullbackSection_pullbackSection hD s hU b hb,
-    map_mul, Scheme.Hom.germ_stalkMap_apply, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+      rw [ha, Scheme.Modules.Hom.rationalFunctionsEquiv_app_smul, map_mul, hb,
+        _root_.AlgebraicGeometry.Scheme.algebraMap_germ_eq_germToFunctionField])
+  rw [Scheme.Modules.Hom.rationalFunctionsEquiv_app_smul,
+    isPullbackSection_pullbackSection hD s hU b hb, map_mul, Scheme.Hom.germ_stalkMap_apply]
 
 private theorem pullbackSection_map {U V : X.Opens} (i : V ⟶ U) (s : Γ(D.sheaf, U)) :
     pullbackSection hD (D.sheaf.presheaf.map i.op s) =
@@ -489,9 +488,9 @@ private theorem epi_pullbackSheafHom : Epi (pullbackSheafHom hD) := by
   refine ⟨r, (D.pullback f hD).sheafι_app_injective W ((rationalFunctionsEquiv W).injective ?_)⟩
   have hsec := isPullbackSection_pullbackSection hD (sectionMk _ hs) hU b
     (by rw [sheafι_app_sectionMk, LinearEquiv.apply_symm_apply])
-  rw [Scheme.Modules.Hom.app_smul, map_smul, Scheme.Modules.Hom.naturality_apply,
-    rationalFunctionsEquiv_map, pullbackSheafHom_app_pullbackSections, hsec, Algebra.smul_def,
-    RingHom.algebraMap_toAlgebra, hr, mul_right_comm]
+  -- As a rational function, `r` is `f^* a * t`, the generator is `f^* b`, and `a * b = 1`.
+  rw [Scheme.Modules.Hom.rationalFunctionsEquiv_app_smul, Scheme.Modules.Hom.naturality_apply,
+    rationalFunctionsEquiv_map, pullbackSheafHom_app_pullbackSections, hsec, hr, mul_right_comm]
   rw [Scheme.Hom.coe_pullbackUnit, ← map_mul, hab, map_one, one_mul]
 
 /-- **The line bundle of the pullback of a Cartier divisor** is the pullback of its line bundle:
