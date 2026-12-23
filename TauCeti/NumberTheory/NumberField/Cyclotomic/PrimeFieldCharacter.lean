@@ -57,10 +57,9 @@ every nontrivial additive character of `𝔽_p` with values in `Ω` comes from a
 values in `K`. -/
 theorem exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (hn : p ∣ n)
     {ψ : AddChar (ZMod p) Ω} (hψ : ψ ≠ 1) :
-    ∃ ψ₀ : AddChar (ZMod p) K, ψ₀ ≠ 1 ∧ σ.toMonoidHom.compAddChar ψ₀ = ψ := by
-  obtain ⟨ζ₀, hζ₀, -, rfl⟩ := AddChar.exists_compAddChar_zmodChar_eq σ.injective
+    ∃ ψ₀ : AddChar (ZMod p) K, ψ₀ ≠ 1 ∧ σ.toMonoidHom.compAddChar ψ₀ = ψ :=
+  AddChar.exists_ne_one_compAddChar_eq σ.injective
     (((IsCyclotomicExtension.zeta_spec n ℚ K).pow (NeZero.pos n)
-      (Nat.div_mul_cancel hn).symm).map_of_injective σ.injective) ψ
-  exact ⟨_, fun h ↦ hψ (by rw [h]; ext; simp), rfl⟩
+      (Nat.div_mul_cancel hn).symm).map_of_injective σ.injective) hψ
 
 end RingHom
