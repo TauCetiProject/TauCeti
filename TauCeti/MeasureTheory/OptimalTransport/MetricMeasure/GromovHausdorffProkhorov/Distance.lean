@@ -30,7 +30,8 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   (`TauCeti.ghpEDist_le_levyProkhorovEDist`). Between nonempty spaces carrying measures of equal
   mass it is at most the larger of the two diameters (`TauCeti.ghpEDist_le_max_ediam`,
   `TauCeti.ghpEDist_le_max_diam`), so it is finite when both spaces are moreover bounded
-  (`TauCeti.ghpEDist_ne_top`).
+  (`TauCeti.ghpEDist_ne_top`), and it vanishes between one-point spaces
+  (`TauCeti.ghpEDist_eq_zero_of_subsingleton`).
 * For metric spaces whose open sets are measurable, it only depends on the measured-isometry
   classes of the two spaces (`TauCeti.ghpEDist_congr`): measured-isometric spaces are at distance
   `0` (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`), and the triangle inequality transports
@@ -154,6 +155,12 @@ theorem ghpEDist_le_max_ediam [Nonempty X] [Nonempty Y] {μ : Measure X} {ν : M
   have hY := (le_max_right (ediam (univ : Set X)) (ediam (univ : Set Y))).trans_eq hc.symm
   exact (ghpEDist_le_ghpCost (isMetricCoupling_const hX hY) μ ν).trans
     ((ghpCost_isMetricCoupling_const_le hX hY h).trans_eq hc)
+
+/-- Two one-point spaces carrying measures of equal total mass are at distance `0`. -/
+theorem ghpEDist_eq_zero_of_subsingleton [Subsingleton X] [Nonempty X] [Subsingleton Y] [Nonempty Y]
+    {μ : Measure X} {ν : Measure Y} (h : μ univ = ν univ) : ghpEDist μ ν = 0 :=
+  nonpos_iff_eq_zero.1 <| (ghpEDist_le_max_ediam h).trans_eq
+    (by simp [ediam_subsingleton subsingleton_univ])
 
 /-- **The triangle inequality.** It holds whenever the open sets of the middle space are
 measurable: two metric couplings glue along the middle space, and their costs add. -/
