@@ -9,12 +9,12 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Adjoint
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Symplectic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Geometry.Lie.RealReductive.SelfAdjoint
 
 /-!
 # Real reductive matrix groups
 
-A closed subgroup `H ≤ GL(N, ℝ)`, stable under the transpose and with finitely many connected
+A closed subgroup `H ≤ GL(m, ℝ)`, stable under the transpose and with finitely many connected
 components, is a real reductive Lie group, for any Lie group structure on the topological group `H`
 (`TauCeti.Lie.isRealReductive_of_star_mem`), such as the one of the closed-subgroup theorem. Two
 cases are written out:
@@ -57,18 +57,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {HE : Type*} [TopologicalSpace HE] {I : ModelWithCorners ℝ E HE}
 
 /-- **A transpose-stable matrix Lie group with finitely many components is real reductive**: let
-`H ≤ GL(N, ℝ)` be a subgroup which is a Lie group for its subspace topology, or equivalently is
+`H ≤ GL(m, ℝ)` be a subgroup which is a Lie group for its subspace topology, or equivalently is
 closed. If `H` is stable under the transpose and has finitely many components, it is real
 reductive. -/
-theorem isRealReductive_of_star_mem [FiniteDimensional ℝ E] {N : ℕ}
-    {H : Subgroup (GL (Fin N) ℝ)} [ChartedSpace HE H] [LieGroup I ∞ H]
+theorem isRealReductive_of_star_mem [FiniteDimensional ℝ E] {m : Type*} [Fintype m] [DecidableEq m]
+    {H : Subgroup (GL m ℝ)} [ChartedSpace HE H] [LieGroup I ∞ H]
     (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
-    IsRealReductive I H := by
-  -- a Lie group is locally compact, so `H` is closed
-  have := I.locallyCompactSpace
-  have : LocallyCompactSpace H := ChartedSpace.locallyCompactSpace HE H
-  exact isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
-    ⟨.ofSubgroup H (Subgroup.isClosed_of_weaklyLocallyCompactSpace H) hstar hfin⟩
+    IsRealReductive I H :=
+  Subgroup.IsSelfAdjointLinearGroup.isRealReductive I ⟨H.isClosed_of_chartedSpace I, hstar, hfin⟩
 
 namespace CartanInvolution
 
