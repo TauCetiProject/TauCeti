@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Basic
+import TauCeti.RingTheory.Ideal.KerRingEquiv
 
 /-!
 # Generalized weight spaces of a commutative group
@@ -126,16 +127,14 @@ theorem mem_genWeightSpace_iff {c : Z →* S} {x : S ⊗[R] V} :
     ext
     simp [σ]
   -- The kernels of the two extensions of `c` correspond under `S ⊗[R] R[Z] ≃ S[Z]`.
-  have hker : (RingHom.ker ((MonoidAlgebra.lift R S Z c).liftEquiv R S (MonoidAlgebra R Z) S :
-      S ⊗[R] MonoidAlgebra R Z →+* S)).map (σ.toRingEquiv : _ →+* MonoidAlgebra S Z) =
-        RingHom.ker (MonoidAlgebra.lift S S Z c : MonoidAlgebra S Z →+* S) := by
-    rw [← hσ]
-    ext t
-    rw [Ideal.mem_map_of_equiv]
-    exact ⟨by rintro ⟨u, hu, rfl⟩; simpa using hu, fun ht ↦ ⟨σ.symm t, by simpa using ht, by simp⟩⟩
+  have hker := (RingHom.ker_comp_ringEquiv_eq_iff
+    (MonoidAlgebra.lift S S Z c : MonoidAlgebra S Z →+* S) σ.toRingEquiv
+    (RingHom.ker ((MonoidAlgebra.lift R S Z c).liftEquiv R S (MonoidAlgebra R Z) S :
+      S ⊗[R] MonoidAlgebra R Z →+* S))).mp
+        (congrArg RingHom.ker (RingHom.ext fun t ↦ by simpa using DFunLike.congr_fun hσ t))
   rw [mem_genWeightSpace_iff_mem_maxGenEigenspace, AlgHom.mem_maxGenEigenspace_iff]
   refine exists_congr fun n ↦ ?_
-  rw [← hker, ← Ideal.map_pow]
+  rw [hker, ← Ideal.map_pow]
   simp only [Ideal.mem_map_of_equiv, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
   refine forall₂_congr fun t _ ↦ ?_
   rw [← e.map_eq_zero_iff, ρ.baseChange_asModuleEquiv_centralBaseChange_lsmul,
