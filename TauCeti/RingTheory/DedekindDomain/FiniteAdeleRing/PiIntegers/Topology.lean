@@ -15,8 +15,9 @@ Let `R` be a Dedekind domain with fraction field `K` and `S` a finite set of hei
 `A = ∏_{v ∈ S} K_v` are open in `A` (`(TauCeti.readsAt_restrictAt hS).isOpen`), and their units
 are open in `O`, because an element of `O` is a unit exactly when its reduction
 (`IsDedekindDomain.FiniteAdeleRing.piIntegersResidue`) is, and the reduction is locally constant.
-`O` is compact when every `𝒪_v` is, as for a number field. With the valuation pair property of `O`
-in `A` and the finiteness of its maximal spectrum
+`O` is compact when every local integer ring of `R` is, as for a number field
+(`(TauCeti.readsAt_restrictAt hS).isCompact`). With the valuation pair property of `O` in `A` and
+the finiteness of its maximal spectrum
 (`IsDedekindDomain.FiniteAdeleRing.finite_maximalSpectrum_piIntegers`), these are the conditions on
 the integers of `A` under which a linear functional of matrix functions over `A`, equivariant for
 `GL_n(A)`, factors through the same-section partner
@@ -24,7 +25,6 @@ the integers of `A` under which a linear functional of matrix functions over `A`
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.isCompact_piIntegers`: `O` is compact when every `𝒪_v` is.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_setOf_isUnit_piIntegers`: for finite `S`, the units of
   `O` form an open subset of `O`.
 
@@ -38,24 +38,13 @@ descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
-noncomputable section
 
 open IsDedekindDomain HeightOneSpectrum
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
-  [IsFractionRing R K] (S : Set (HeightOneSpectrum R))
-
-variable {K S}
-
-/-- `∏_{v ∈ S} 𝒪_v` is compact when every `𝒪_v` with `v ∈ S` is, as for the ring of integers of
-a number field. -/
-theorem isCompact_piIntegers
-    [∀ v : S, CompactSpace (v.val.adicCompletionIntegers K)] :
-    IsCompact (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) := by
-  rw [coe_piIntegers_eq_pi]
-  exact isCompact_univ_pi fun v ↦ isCompact_iff_compactSpace.2 inferInstance
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] {S : Set (HeightOneSpectrum R)}
 
 /-- For a finite set `S`, the units of `∏_{v ∈ S} 𝒪_v` form an open subset. -/
 theorem isOpen_setOf_isUnit_piIntegers (hS : S.Finite) :
