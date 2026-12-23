@@ -35,7 +35,6 @@ from a group built from locally perfect complexes.
 ## Main results
 
 * `subsingleton_strictK0_top`: `K₀^∅(X) = 0`.
-* `strictK0_of_double_eq_zero_of_isIso`: the two-term complex of an isomorphism has class zero.
 * `strictK0Enlarge_of_double_self_eq_zero`: the class of a two-term complex `φ : E ⟶ E` becomes
   zero in `K₀(X)`, although it need not be zero with smaller support.
 
@@ -131,14 +130,7 @@ instance subsingleton_strictK0_top
     Subsingleton (StrictK0 (⊤ : X.IdealSheafData)) :=
   QuasiIsoK0.subsingleton_of_forall_acyclic fun _ hE ↦ (strictComplexes_top_iff.mp hE).2.2
 
-variable {E F : X.Modules} {i j : ℤ}
-
-/-- The two-term complex of an isomorphism has class zero, with any support. -/
-theorem strictK0_of_double_eq_zero_of_isIso (φ : E ⟶ F) [IsIso φ]
-    (hij : (ComplexShape.up ℤ).Rel i j) (hφ : 𝒥.strictComplexes (double φ hij)) :
-    (.of ⟨_, hφ⟩ : StrictK0 𝒥) = 0 :=
-  QuasiIsoK0.of_eq_zero_of_acyclic hφ
-    (acyclic_double_of_isIso φ hij (ComplexShape.ne_of_up_rel hij))
+variable {E : X.Modules} {i j : ℤ}
 
 /-- The class of a two-term complex `φ : E ⟶ E` with support in `V(𝒥)` becomes zero in the group
 `K₀(X)` with full support. For example, this applies to multiplication by a function on `𝒪_X`. -/
@@ -146,16 +138,13 @@ theorem strictK0Enlarge_of_double_self_eq_zero
     [EssentiallySmall.{w'} (⊥ : X.IdealSheafData).strictComplexes.FullSubcategory] (φ : E ⟶ E)
     (hij : (ComplexShape.up ℤ).Rel i j) (hφ : 𝒥.strictComplexes (double φ hij)) :
     strictK0Enlarge (bot_le : ⊥ ≤ 𝒥) (.of ⟨_, hφ⟩) = 0 := by
-  have hne := ComplexShape.ne_of_up_rel hij
   have hE := ((strictComplexes_double_iff φ hij).mp hφ).1.1
   have hsingle (n : ℤ) :
       (⊥ : X.IdealSheafData).strictComplexes ((single X.Modules (.up ℤ) n).obj E) :=
     strictComplexes_bot_iff.mpr ⟨CochainComplex.bounded_single n E,
       termsIn_iff.mp (termsIn_single_iff.mpr hE)⟩
-  -- with full support the class does not depend on `φ`, and it is zero for the identity
-  have hid := strictComplexes_double_of_isIso (𝒥 := ⊥) (𝟙 E) hij hE
-  rw [strictK0Enlarge_of, QuasiIsoK0.of_double φ hij hne _ (hsingle j) (hsingle i),
-    ← QuasiIsoK0.of_double (𝟙 E) hij hne hid (hsingle j) (hsingle i),
-    strictK0_of_double_eq_zero_of_isIso (𝟙 E) hij hid]
+  rw [strictK0Enlarge_of]
+  exact QuasiIsoK0.of_double_self_eq_zero φ hij (ComplexShape.ne_of_up_rel hij) _
+    (strictComplexes_double_of_isIso (𝟙 E) hij hE) (hsingle j) (hsingle i)
 
 end TauCeti.FormalScheme.IdealSheafData

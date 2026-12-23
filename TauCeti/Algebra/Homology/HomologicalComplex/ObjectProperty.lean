@@ -162,7 +162,7 @@ end TermsPreadditive
 
 section Homology
 
-variable [Abelian C] (P Q : ObjectProperty C)
+variable [HasZeroMorphisms C] [CategoryWithHomology C] (P Q : ObjectProperty C)
 
 /-- The complexes all of whose homology objects satisfy `P`. -/
 def homologyIn (c : ComplexShape ι) : ObjectProperty (HomologicalComplex C c) :=
@@ -208,14 +208,48 @@ instance [P.IsStableUnderRetracts] : (homologyIn P c).IsStableUnderRetracts wher
   of_retract r hK i := P.prop_of_retract (r.map (homologyFunctor C c i)) (hK i)
 
 instance [P.ContainsZero] [P.IsClosedUnderIsomorphisms] : (homologyIn P c).ContainsZero where
-  exists_zero := ⟨_, Limits.isZero_zero _, fun i ↦
-    P.prop_of_isZero ((homologyFunctor C c i).map_isZero (Limits.isZero_zero _))⟩
+  exists_zero := by
+    obtain ⟨Z, hZ, -⟩ := P.exists_prop_of_containsZero
+    have : HasZeroObject C := ⟨Z, hZ⟩
+    exact ⟨_, Limits.isZero_zero _, fun i ↦
+      P.prop_of_isZero ((homologyFunctor C c i).map_isZero (Limits.isZero_zero _))⟩
+
+variable {P}
+
+/-- A complex concentrated in degree `n` has homology in `P` exactly when its degree-`n` term
+satisfies `P`. -/
+@[simp]
+theorem homologyIn_single_iff [HasZeroObject C] [DecidableEq ι] [P.ContainsZero]
+    [P.IsClosedUnderIsomorphisms] {n : ι} {X : C} :
+    homologyIn P c ((single C c n).obj X) ↔ P X := by
+  refine ⟨fun h ↦ P.prop_of_iso ((homologyFunctorSingleIso C c n).app X) (h n), fun h i ↦ ?_⟩
+  by_cases hi : i = n
+  · subst hi
+    exact P.prop_of_iso ((homologyFunctorSingleIso C c i).app X).symm h
+  · exact P.prop_of_isZero (isZero_single_obj_homology c n X i hi)
+
+end Homology
+
+section HomologyPreadditive
+
+variable [Preadditive C] [CategoryWithHomology C] (P : ObjectProperty C)
 
 /-- Complexes with homology in a class closed under binary products are closed under binary
 products. -/
 instance [P.IsClosedUnderBinaryProducts] : (homologyIn P c).IsClosedUnderBinaryProducts where
   limitsOfShape_le _ := fun ⟨h⟩ i ↦
     (P.inverseImage (homologyFunctor C c i)).prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j i
+
+instance [P.IsClosedUnderIsomorphisms] : (homologyIn P (.up ℤ)).IsStableUnderShift ℤ where
+  isStableUnderShiftBy n := ⟨fun K hK i ↦
+    P.prop_of_iso (((homologyFunctor C (.up ℤ) 0).shiftIso n i (n + i) rfl).app K).symm
+      (hK (n + i))⟩
+
+end HomologyPreadditive
+
+section HomologyAbelian
+
+variable [Abelian C] (P : ObjectProperty C)
 
 /-- Complexes with homology in a weak Serre subcategory, for instance in a Serre class, are closed
 under extensions. -/
@@ -247,11 +281,6 @@ instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExt
     exact P.prop_X₂_of_exact_of_exact_of_exact (hS.homology_exact₂ j) wa we ha he hA (h₁ j)
       (h₃ j) hE
 
-instance [P.IsClosedUnderIsomorphisms] : (homologyIn P (.up ℤ)).IsStableUnderShift ℤ where
-  isStableUnderShiftBy n := ⟨fun K hK i ↦
-    P.prop_of_iso (((homologyFunctor C (.up ℤ) 0).shiftIso n i (n + i) rfl).app K).symm
-      (hK (n + i))⟩
-
 /-- Complexes with homology in a weak Serre subcategory, for instance in a Serre class, are stable
 under mapping cones. -/
 instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExtensions] :
@@ -261,17 +290,6 @@ instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExt
     ((homologyIn P _).le_shift 1 _ hK)
 
 variable {P}
-
-/-- A complex concentrated in degree `n` has homology in `P` exactly when its degree-`n` term
-satisfies `P`. -/
-@[simp]
-theorem homologyIn_single_iff [DecidableEq ι] [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
-    {n : ι} {X : C} : homologyIn P c ((single C c n).obj X) ↔ P X := by
-  refine ⟨fun h ↦ P.prop_of_iso ((homologyFunctorSingleIso C c n).app X) (h n), fun h i ↦ ?_⟩
-  by_cases hi : i = n
-  · subst hi
-    exact P.prop_of_iso ((homologyFunctorSingleIso C c i).app X).symm h
-  · exact P.prop_of_isZero (isZero_single_obj_homology c n X i hi)
 
 /-- A two-term complex `X₀ ⟶ X₁` has homology in `P` exactly when its kernel and its cokernel
 satisfy `P`. -/
@@ -289,6 +307,6 @@ theorem homologyIn_double_iff [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
     exact P.prop_of_iso e₁.symm h₁
   exact P.prop_of_isZero (isZero_double_homology g hi₀₁ k hk₀ hk₁)
 
-end Homology
+end HomologyAbelian
 
 end HomologicalComplex

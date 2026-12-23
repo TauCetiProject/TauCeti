@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.SectionsFunctional
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
 # The functional on local sections given by a morphism to the structure sheaf
@@ -22,6 +23,8 @@ with values in the commutative ring `R(U)` rather than in the sections of
 * `SheafOfModules.sectionsFunctional φ U`: the linear functional on `M(U)` given by `φ`. It commutes
   with restriction (`sectionsFunctional_map`) and with composition in `M`
   (`sectionsFunctional_comp`).
+* `SheafOfModules.unitHomEquiv_symm_val_app_eq_smul`: the endomorphism of `R` attached to a global
+  section `a` is multiplication by the restrictions of `a`.
 
 Adapted from Richard Eager's unpublished Lean formalization of Grassmannians
 (`Grassmannians.GeometricTechnique.SheafKoszul`), where the functional is defined on a scheme.
@@ -76,5 +79,16 @@ theorem sectionsFunctional_comp (g : M ⟶ N) (ψ : N ⟶ unit (ringCatSheaf R))
       sectionsFunctional ψ U ∘ₗ
         (PresheafOfModules.Hom.app' (R := R.obj) g.val U).hom :=
   PresheafOfModulesOfCommRing.sectionsFunctional_comp (R := R.obj) g.val ψ.val U
+
+/-- The endomorphism of `R` attached to a global section `a` is multiplication by the restrictions
+of `a`. -/
+theorem unitHomEquiv_symm_val_app_eq_smul (a : (unit (ringCatSheaf R)).sections) {U V : Cᵒᵖ}
+    (f : U ⟶ V) (r : (unit (ringCatSheaf R)).val.obj V) :
+    ((unit (ringCatSheaf R)).unitHomEquiv.symm a).val.app V r = R.obj.map f (a.eval U) • r :=
+  -- by definition the module `unit` over `V` is `R(V)` acting on itself by multiplication, so that
+  -- its scalar multiplication is commutative
+  (TauCeti.SheafOfModules.unitHomEquiv_symm_val_app a V r).trans
+    ((mul_comm (G := R.obj.obj V) _ _).trans
+      (congrArg (fun s : R.obj.obj V ↦ s • r) (a.property f).symm))
 
 end SheafOfModules

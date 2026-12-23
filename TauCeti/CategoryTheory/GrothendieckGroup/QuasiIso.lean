@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.CategoryTheory.GrothendieckGroup.Exact
+import Mathlib.Algebra.Ring.Periodic
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 
@@ -51,6 +52,9 @@ all shifts, then `[K⟦n⟧] = (-1)ⁿ [K]`.
   `TauCeti.QuasiIsoK0.of_mappingCone`, `TauCeti.QuasiIsoK0.of_shift`,
   `TauCeti.QuasiIsoK0.of_double`: the classes of acyclic complexes, mapping cones, shifts and
   two-term complexes.
+* `TauCeti.QuasiIsoK0.of_double_eq_zero_of_isIso`, `TauCeti.QuasiIsoK0.of_double_self_eq_zero`: the
+  class of a two-term complex vanishes for an isomorphism, and for an endomorphism if `P` contains
+  enough complexes.
 * `TauCeti.QuasiIsoK0.of_surjective`: every element is the class of a complex.
 
 ## References
@@ -166,6 +170,21 @@ theorem of_double [DecidableEq ι] {X₀ X₁ : A} (g : X₀ ⟶ X₁) {i₀ i�
     (of ⟨_, hg⟩ : QuasiIsoK0 P) = of ⟨_, h₁⟩ + of ⟨_, h₀⟩ :=
   of_shortExact (S := doubleShortComplex g hi₀₁ h)
     (shortExact_of_degreewise_shortExact _ fun n ↦ (doubleSplitting g hi₀₁ h n).shortExact) h₁ hg h₀
+
+/-- The two-term complex of an isomorphism has class zero. -/
+theorem of_double_eq_zero_of_isIso [P.ContainsZero] {X₀ X₁ : A} (g : X₀ ⟶ X₁) [IsIso g] {i₀ i₁ : ι}
+    (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) (hg : P (double g hi₀₁)) :
+    (of ⟨_, hg⟩ : QuasiIsoK0 P) = 0 :=
+  of_eq_zero_of_acyclic hg (acyclic_double_of_isIso g hi₀₁ h)
+
+/-- The two-term complex of an endomorphism `g : X ⟶ X` has class zero, if `P` also contains the
+two-term complex of the identity and `X` in both degrees. -/
+theorem of_double_self_eq_zero [DecidableEq ι] [P.ContainsZero] {X : A} (g : X ⟶ X) {i₀ i₁ : ι}
+    (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) (hg : P (double g hi₀₁)) (hid : P (double (𝟙 X) hi₀₁))
+    (h₁ : P ((single A c i₁).obj X)) (h₀ : P ((single A c i₀).obj X)) :
+    (of ⟨_, hg⟩ : QuasiIsoK0 P) = 0 := by
+  rw [of_double g hi₀₁ h hg h₁ h₀, ← of_double (𝟙 X) hi₀₁ h hid h₁ h₀,
+    of_double_eq_zero_of_isIso (𝟙 X) hi₀₁ h hid]
 
 /-- The classes of the complexes in `P` generate the group. -/
 theorem closure_range_of :
@@ -451,18 +470,13 @@ theorem of_mappingCone [P.IsStableUnderShiftBy (1 : ℤ)] (f : K ⟶ L) (hK : P 
 theorem of_shift [P.IsStableUnderShift ℤ] (n : ℤ) (hK : P K) (hK' : P (K⟦n⟧)) :
     (of ⟨K⟦n⟧, hK'⟩ : QuasiIsoK0 P) = (n.negOnePow : ℤ) • of ⟨K, hK⟩ := by
   have hP (m : ℤ) : P (K⟦m⟧) := P.le_shift m K hK
-  have hsucc (m : ℤ) : (of ⟨K⟦m + 1⟧, hP _⟩ : QuasiIsoK0 P) = -of ⟨K⟦m⟧, hP m⟩ := by
+  have hsucc : Function.Antiperiodic (fun m : ℤ ↦ (of ⟨K⟦m⟧, hP m⟩ : QuasiIsoK0 P)) 1 := fun m ↦ by
     have h : P (K⟦m⟧⟦(1 : ℤ)⟧) := P.le_shift 1 _ (hP m)
     rw [← of_shift_one (hP m) h]
     exact of_congr ((shiftFunctorAdd (CochainComplex A ℤ) m 1).app K) _ _
-  induction n using Int.induction_on with
-  | zero => simpa using of_congr ((shiftFunctorZero (CochainComplex A ℤ) ℤ).app K) _ hK
-  | succ n ih => rw [hsucc, ih, Int.negOnePow_succ, Units.val_neg, neg_zsmul]
-  | pred n ih =>
-    have h := hsucc (-(n : ℤ) - 1)
-    have hsign := Int.negOnePow_succ (-(n : ℤ) - 1)
-    simp only [sub_add_cancel] at h hsign
-    rw [← neg_inj, ← h, ih, hsign, Units.val_neg, neg_zsmul]
+  have hzero : (of ⟨K⟦(0 : ℤ)⟧, hP 0⟩ : QuasiIsoK0 P) = of ⟨K, hK⟩ :=
+    of_congr ((shiftFunctorZero (CochainComplex A ℤ) ℤ).app K) _ _
+  simpa [hzero] using hsucc.add_zsmul_eq (x := 0) n
 
 /-- Every element is the class of a single complex: `[L] - [K]` is the class of the mapping cone of
 `0 : K ⟶ L`. -/

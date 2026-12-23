@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.SectionsFunctional
 import TauCeti.CategoryTheory.Sites.ExactImageSieve
 
 /-!
@@ -45,7 +45,7 @@ schemes, such as formal schemes.
 * `SheafOfModules.ofSections_singleton_le_annihilator_kernel` and
   `SheafOfModules.ofSections_singleton_le_annihilator_cokernel`: a global section `a` kills the
   kernel and the cokernel of multiplication by `a` on `R`, which is the endomorphism
-  `unitHomEquiv.symm a` (`SheafOfModules.map_eval_mul_eq_val_app`);
+  `unitHomEquiv.symm a` (`SheafOfModules.unitHomEquiv_symm_val_app_eq_smul`);
 * `SheafOfModules.annihilator_le_annihilator_tensorObj_left` and its `right` version: a tensor
   product is killed by the annihilators of both factors;
 * `SheafOfModules.mem_annihilator_sections_pushforward` and
@@ -316,16 +316,6 @@ theorem annihilator_cokernel_ι [HasSheafify J AddCommGrpCat.{u}]
 
 /-! ### Multiplication by a global section -/
 
-/-- The endomorphism of `R` attached to a global section `a` is multiplication by the restrictions
-of `a`. -/
-lemma map_eval_mul_eq_val_app (a : (unit (ringCatSheaf R)).sections) {U V : Cᵒᵖ} (f : U ⟶ V)
-    (r : R.obj.obj V) :
-    (R.obj.map f).hom (a.eval U) * r =
-      ((unit (ringCatSheaf R)).unitHomEquiv.symm a).val.app V r :=
-  -- the two sides differ by unfolding the module structure of `R` over itself
-  (congrArg (· * r) (a.property f)).trans
-    ((mul_comm _ r).trans (unitHomEquiv_symm_val_app a V r).symm)
-
 /-- A global section `a` of `R` kills the kernel of multiplication by `a` on `R`. -/
 theorem ofSections_singleton_le_annihilator_kernel (a : (unit (ringCatSheaf R)).sections) :
     Submodule.ofSections {a} ≤
@@ -338,7 +328,7 @@ theorem ofSections_singleton_le_annihilator_kernel (a : (unit (ringCatSheaf R)).
   have : Mono (kernel.ι φ).val := inferInstanceAs (Mono ((forget _).map _))
   refine PresheafOfModules.injective_of_mono (kernel.ι φ).val V ?_
   refine (val_app_smul (kernel.ι φ) _ m).trans (.trans ?_ (map_zero _).symm)
-  exact (map_eval_mul_eq_val_app a f _).trans
+  exact (unitHomEquiv_symm_val_app_eq_smul a f _).symm.trans
     congr($(congrArg Hom.val (kernel.condition φ)).app V m)
 
 /-- A global section `a` of `R` kills the cokernel of multiplication by `a` on `R`. -/
@@ -351,7 +341,7 @@ theorem ofSections_singleton_le_annihilator_cokernel [HasSheafify J AddCommGrpCa
   intro U
   refine mem_annihilator_sections_of_isLocallySurjective (cokernel.π φ).val fun V f r ↦ ?_
   refine (val_app_smul (cokernel.π φ) _ r).symm.trans
-    ((congrArg ((cokernel.π φ).val.app V) (map_eval_mul_eq_val_app a f r)).trans ?_)
+    ((congrArg ((cokernel.π φ).val.app V) (unitHomEquiv_symm_val_app_eq_smul a f r).symm).trans ?_)
   exact congr($(congrArg Hom.val (cokernel.condition φ)).app V r)
 
 section Tensor
