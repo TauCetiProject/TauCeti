@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+public import TauCeti.Analysis.CStarAlgebra.TracialFunctional
 public import TauCeti.Analysis.VonNeumannAlgebra.Cyclic
 public import TauCeti.Analysis.VonNeumannAlgebra.Finite
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.RepresentationTheory.Continuous.RightRegular
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.CStarAlgebra.DedekindFinite
+import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
 /-!
@@ -527,21 +528,24 @@ theorem groupVonNeumannTrace_mul_comm :
     ((Equiv.inv Γ).hasSum_iff.2 hyx).congr_fun fun h => by simp [Equiv.inv, mul_comm]
 
 variable (Γ) in
-/-- The canonical trace of the group von Neumann algebra bundled as a positive functional,
-for its GNS space and the associated compact approximation property. -/
-noncomputable def groupVonNeumannTracePositive :
-    (groupVonNeumannAlgebra Γ).toStarSubalgebra →ₚ[ℂ] ℂ :=
-  PositiveLinearMap.mk₀ (groupVonNeumannTrace Γ) fun a ha ↦ by
-    rw [groupVonNeumannTrace_def, innerLinearMap_apply]
-    exact (ContinuousLinearMap.nonneg_iff_isPositive (f := a.val) |>.mp ha).inner_nonneg_right _
+/-- The canonical trace of `L(Γ)` as a positive tracial functional for use in the GNS
+construction and the Haagerup property. -/
+noncomputable def groupVonNeumannPositiveTracialFunctional :
+    PositiveTracialFunctional (groupVonNeumannAlgebra Γ).toStarSubalgebra where
+  toPositiveLinearMap := PositiveLinearMap.mk₀ (groupVonNeumannTrace Γ) fun a ha ↦ by
+    rw [groupVonNeumannTrace_def, innerLinearMap_apply,
+      ← ContinuousLinearMap.innerPositiveLinearMap_apply]
+    exact PositiveLinearMap.map_nonneg _ ha
+  map_mul_comm' := groupVonNeumannTrace_mul_comm
 
 @[simp]
-theorem groupVonNeumannTracePositive_toLinearMap :
-    (groupVonNeumannTracePositive Γ).toLinearMap = groupVonNeumannTrace Γ := (rfl)
+theorem groupVonNeumannPositiveTracialFunctional_toLinearMap :
+    (groupVonNeumannPositiveTracialFunctional Γ).toLinearMap = groupVonNeumannTrace Γ := (rfl)
 
 @[simp]
-theorem groupVonNeumannTracePositive_apply (a : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
-    groupVonNeumannTracePositive Γ a = groupVonNeumannTrace Γ a := (rfl)
+theorem groupVonNeumannPositiveTracialFunctional_apply
+    (a : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
+    groupVonNeumannPositiveTracialFunctional Γ a = groupVonNeumannTrace Γ a := (rfl)
 
 /-- The canonical trace on `groupVonNeumannAlgebra Γ` is a normal functional. -/
 theorem isNormalFunctional_groupVonNeumannTrace :

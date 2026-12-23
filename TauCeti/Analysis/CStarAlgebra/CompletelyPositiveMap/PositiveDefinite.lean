@@ -42,8 +42,7 @@ theorem posSemidef_star_mul_map_mul {A B ι : Type*}
   ext i j
   rw [Matrix.of_apply, Matrix.gram_apply, inner_toStinespring]
   simp only [ψ, comp_apply, CompletelyPositiveMapClass.coe_toCompletelyPositiveLinearMap,
-    τ.gnsNonUnitalStarAlgHom_apply_toGNS, mul_assoc]
-  simp [PositiveLinearMap.preGNS_inner_def]
+    τ.gnsNonUnitalStarAlgHom_apply_toGNS, τ.inner_toGNS, mul_assoc]
 
 /-- For a unitary representation `u` in a tracial algebra, the diagonal coefficients
 `τ(u_g⋆ φ(u_g))` form a positive-definite function. Neither `φ` nor `τ` needs normalization. -/

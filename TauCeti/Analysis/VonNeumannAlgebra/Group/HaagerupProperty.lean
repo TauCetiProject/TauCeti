@@ -39,15 +39,15 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
   {M : VonNeumannAlgebra H} {τ : M.toStarSubalgebra →ₚ[ℂ] ℂ}
   {G : Type*} [Group G]
 
-/-- A group represented by trace-orthonormal unitaries in a von Neumann algebra with the
-Haagerup property has the Haagerup property. The unitaries need not generate the algebra. -/
-theorem HasHaagerupProperty.group_of_orthonormal (hM : M.HasHaagerupProperty τ)
+/-- A group represented by trace-orthonormal unitaries in a von Neumann algebra admitting
+Haagerup approximation for that trace has the Haagerup property. The trace need not be faithful. -/
+theorem HasHaagerupApproximation.group_of_orthonormal (hM : M.HasHaagerupApproximation τ)
     (hτ : ∀ a b, τ (a * b) = τ (b * a)) (u : G →* M.toStarSubalgebra)
     (hu : ∀ g, star (u g) = u g⁻¹) (ho : Orthonormal ℂ fun g ↦ τ.toGNS (u g)) :
     TauCeti.HasHaagerupProperty G := by
   classical
   rw [TauCeti.hasHaagerupProperty_iff]
-  rw [hasHaagerupProperty_iff] at hM
+  rw [hasHaagerupApproximation_iff] at hM
   intro F ε hε
   obtain ⟨φ, hφ, hF⟩ := hM (F.image u) ε hε
   let f (g : G) := τ (star (u g) * φ (u g))
@@ -74,10 +74,10 @@ theorem HasHaagerupProperty.group_of_orthonormal (hM : M.HasHaagerupProperty τ)
     · simpa using hε
     have h := norm_inner_le_norm (𝕜 := ℂ) (τ.toGNS (u g))
       (τ.toGNS (φ (u g)) - τ.toGNS (u g))
-    rw [inner_sub_right, inner_self_eq_norm_sq_to_K, ho.1 g, one_mul] at h
+    rw [inner_sub_right, inner_self_eq_norm_sq_to_K, ho.1 g, one_mul, τ.inner_toGNS] at h
     have hdist := hF _ (Finset.mem_image_of_mem u hg)
     rw [dist_eq_norm] at hdist
-    simpa [f, PositiveLinearMap.preGNS_inner_def] using h.trans_lt hdist
+    simpa [f] using h.trans_lt hdist
 
 end VonNeumannAlgebra
 
@@ -88,20 +88,20 @@ variable {Γ : Type*} [Group Γ] [MeasurableSpace Γ] [MeasurableMul Γ] [Measur
 /-- If `L(Γ)` has the Haagerup property with respect to the canonical trace, then `Γ` has
 the Haagerup property. No countability hypothesis is needed. -/
 theorem hasHaagerupProperty_of_groupVonNeumannAlgebra
-    (h : (groupVonNeumannAlgebra Γ).HasHaagerupProperty (groupVonNeumannTracePositive Γ)) :
+    (h : (groupVonNeumannAlgebra Γ).HasHaagerupProperty
+      (groupVonNeumannPositiveTracialFunctional Γ)) :
     HasHaagerupProperty Γ := by
   classical
   let u := ((Measure.count : Measure Γ).leftRegular ℂ ℂ 2).toMonoidHom.codRestrict
     (groupVonNeumannAlgebra Γ).toStarSubalgebra leftRegular_mem_groupVonNeumannAlgebra
-  refine h.group_of_orthonormal (fun a b ↦ by
-    simp only [groupVonNeumannTracePositive_apply, groupVonNeumannTrace_mul_comm a b]) u ?_ ?_
+  refine h.approximation.group_of_orthonormal
+    (groupVonNeumannPositiveTracialFunctional Γ).map_mul_comm u ?_ ?_
   · intro g
     exact Subtype.ext (Measure.star_leftRegular _ g)
   · rw [orthonormal_iff_ite]
     intro g k
-    simp only [PositiveLinearMap.toGNS_apply, UniformSpace.Completion.inner_coe,
-      PositiveLinearMap.preGNS_inner_def, PositiveLinearMap.ofPreGNS_toPreGNS,
-      groupVonNeumannTracePositive_apply, groupVonNeumannTrace_star_mul]
+    rw [PositiveLinearMap.inner_toGNS, PositiveTracialFunctional.toPositiveLinearMap_apply,
+      groupVonNeumannPositiveTracialFunctional_apply, groupVonNeumannTrace_star_mul]
     simp [u, ContRepresentation.toMonoidHom_apply,
       orthonormal_iff_ite.mp (L2.countHilbertBasis ℂ Γ).orthonormal]
 
