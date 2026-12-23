@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Convex.Cone.Face.Lattice
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import TauCeti.Geometry.Convex.Cone.Basic
 
 /-!
 # Transport of faces along a linear embedding
@@ -36,10 +37,11 @@ private theorem image_comap_face (h : (C.map f).IsFaceOf D)
     (G.val.toPointedCone.comap f).map f = G.val.toPointedCone := by
   have hle : G.val.toPointedCone ≤ C.map f :=
     Face.toPointedCone_le_toPointedCone.mpr G.property
-  -- PointedCone.map and comap reduce to the submodule operations for f restricted
-  -- to nonnegative scalars. The same restriction gives the image in hle.
-  exact Submodule.map_comap_eq_of_le (f := (f : V →ₗ[Nonneg R] W))
-    (hle.trans LinearMap.map_le_range)
+  apply map_comap_eq_of_le_range
+  rw [LinearMap.coe_range]
+  exact (SetLike.coe_subset_coe.mpr hle).trans (by
+    rw [PointedCone.coe_map]
+    exact Set.image_subset_range _ _)
 
 /-- The face lattice of the source identifies with the lower interval of the image face. -/
 def faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f) :
@@ -62,10 +64,7 @@ def faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f) :
   map_rel_iff' {F G} := by
     rw [Subtype.mk_le_mk, ← Face.toPointedCone_le_toPointedCone,
       ← Face.toPointedCone_le_toPointedCone]
-    -- Cone images are submodule images for the restriction to nonnegative scalars.
-    unfold PointedCone.map
-    exact Submodule.map_le_map_iff_of_injective (f := (f : V →ₗ[Nonneg R] W)) hf
-      F.toPointedCone G.toPointedCone
+    exact PointedCone.map_le_map_iff_of_injective hf
 
 @[simp]
 theorem toPointedCone_faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)

@@ -33,22 +33,6 @@ stable under composition.
 
 public section
 
-namespace PointedCone.IsFaceOf
-
-variable {V V' : Type*} [AddCommGroup V] [AddCommGroup V']
-  [Module ℝ V] [Module ℝ V']
-  {σ : PointedCone ℝ V} {τ : PointedCone ℝ V'}
-  {F : V →ₗ[ℝ] V'}
-
-private theorem rayEmbedding_congr {F' : V →ₗ[ℝ] V'} (e : F = F')
-    {h : (σ.map F).IsFaceOf τ} {h' : (σ.map F').IsFaceOf τ}
-    {hf : Function.Injective F} {hf' : Function.Injective F'} :
-    h.rayEmbedding hf = h'.rayEmbedding hf' := by
-  subst F'
-  rfl
-
-end PointedCone.IsFaceOf
-
 namespace TauCeti.Toric
 
 variable {N N' N'' V V' V'' : Type*} [AddCommGroup N] [AddCommGroup N'] [AddCommGroup N'']
@@ -246,14 +230,24 @@ theorem rayEmbedding_comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphis
       (hj.extend_injective_of_liftBaseChange_injective hk hg.injective)
       (hi.extend_injective hj hf.injective))
 
-/-- A face morphism carries any given primitive generator to one of the image ray. -/
-theorem isPrimitiveGenerator (h : IsFaceMorphism hi j σ τ f)
+/-- A face morphism preserves and reflects primitive generators of rays. -/
+@[simp]
+theorem isPrimitiveGenerator_rayEmbedding (h : IsFaceMorphism hi j σ τ f)
     (hj : Function.Injective (j.toIntLinearMap.liftBaseChange ℝ))
-    [Module.Free ℤ N'] {ρ : ToricRay σ} {v : N} (hv : IsPrimitiveGenerator i ρ v) :
-    IsPrimitiveGenerator j (h.rayEmbedding hj ρ) (f v) := by
-  refine isPrimitiveGenerator_iff.mpr ⟨?_, h.isPrimitive hv.isPrimitive⟩
-  exact (h.mem_rayEmbedding hj ρ).mpr
-    ⟨i v, hv.mem, hi.extend_apply j f v⟩
+    [Module.Free ℤ N'] {ρ : ToricRay σ} {v : N} :
+    IsPrimitiveGenerator j (h.rayEmbedding hj ρ) (f v) ↔ IsPrimitiveGenerator i ρ v := by
+  constructor
+  · intro hv
+    have hp : IsPrimitive (f.toIntLinearMap v) := by
+      rw [AddMonoidHom.coe_toIntLinearMap]
+      exact hv.isPrimitive
+    refine isPrimitiveGenerator_iff.mpr ⟨?_, hp.of_map⟩
+    obtain ⟨x, hx, he⟩ := (h.mem_rayEmbedding hj ρ).mp hv.mem
+    have hinj := hi.extend_injective_of_liftBaseChange_injective hj h.injective
+    exact hinj (he.trans (hi.extend_apply j f v).symm) ▸ hx
+  · intro hv
+    refine isPrimitiveGenerator_iff.mpr ⟨?_, h.isPrimitive hv.isPrimitive⟩
+    exact (h.mem_rayEmbedding hj ρ).mpr ⟨i v, hv.mem, hi.extend_apply j f v⟩
 
 /-- The primitive generator of a ray maps to the primitive generator of the image ray. -/
 theorem map_primitiveGenerator (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
@@ -261,7 +255,7 @@ theorem map_primitiveGenerator (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegra
     f (primitiveGenerator hi hσ ρ) = primitiveGenerator hj hτ
       (h.rayEmbedding hj.isBaseChange.liftBaseChange_injective ρ) := by
   have := hj.free
-  exact (h.isPrimitiveGenerator hj.isBaseChange.liftBaseChange_injective
+  exact ((h.isPrimitiveGenerator_rayEmbedding hj.isBaseChange.liftBaseChange_injective).mpr
     (isPrimitiveGenerator_primitiveGenerator hi hσ ρ)).eq_primitiveGenerator hj hτ
 
 end IsFaceMorphism

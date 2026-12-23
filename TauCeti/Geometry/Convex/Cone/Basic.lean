@@ -32,6 +32,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `ConvexCone.Salient.map`: the image of a salient convex cone under an injective linear map is
   salient.
 * `ConvexCone.Salient.prod`: a product of salient pointed cones is salient.
+* `PointedCone.map_comap_eq_of_le_range`: mapping a preimage recovers a cone in the range.
+* `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
 * `PointedCone.salient_hull_singleton`: the cone hull of a single vector is salient.
 * `PointedCone.apply_nonneg_of_mem_hull`: a linear functional nonnegative on a set is nonnegative
@@ -84,17 +86,32 @@ end ConvexCone.Salient
 
 namespace PointedCone
 
+section Map
+
+variable {R V W : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] {f : V →ₗ[R] W}
+
+/-- Mapping the preimage of a cone recovers it when it lies in the range. -/
+theorem map_comap_eq_of_le_range {C : PointedCone R W} (h : (C : Set W) ⊆ LinearMap.range f) :
+    (C.comap f).map f = C := by
+  -- Cone images and preimages use the restriction to nonnegative scalars,
+  -- which has the same range as a set.
+  exact Submodule.map_comap_eq_of_le (f := f.restrictScalars (Nonneg R)) (p := C) h
+
+/-- An injective linear map preserves and reflects inclusion of pointed cones. -/
+theorem map_le_map_iff_of_injective (hf : Function.Injective f) {C D : PointedCone R V} :
+    C.map f ≤ D.map f ↔ C ≤ D := by
+  -- Both cone images are submodule images for the restriction to nonnegative scalars.
+  exact Submodule.map_le_map_iff_of_injective (f := f.restrictScalars (Nonneg R)) hf C D
+
 /-- Including a cone from its own span recovers the original cone. -/
 @[simp]
-theorem map_comap_span_subtype {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
-    [AddCommMonoid V] [Module R V] (C : PointedCone R V) :
+theorem map_comap_span_subtype (C : PointedCone R V) :
     (C.comap (Submodule.span R (C : Set V)).subtype).map
-      (Submodule.span R (C : Set V)).subtype = C := by
-  -- PointedCone.map and comap reduce to the submodule operations for the span inclusion
-  -- restricted to nonnegative scalars.
-  exact Submodule.map_comap_eq_of_le
-    (f := (Submodule.span R (C : Set V)).subtype.restrictScalars (Nonneg R)) (p := C)
-    fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
+      (Submodule.span R (C : Set V)).subtype = C :=
+  map_comap_eq_of_le_range fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
+
+end Map
 
 section HullSalient
 

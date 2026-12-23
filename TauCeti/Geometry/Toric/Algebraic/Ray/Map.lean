@@ -61,6 +61,14 @@ theorem range_rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective
     refine ⟨⟨ν, hdim.symm.trans ρ.property⟩, ToricRay.toPointedCone_injective ?_⟩
     rw [toPointedCone_rayEmbedding, ← h.toPointedCone_faceOrderIso hf ν, hν]
 
+/-- Equal linear maps induce equal ray embeddings, independently of the witnesses. -/
+theorem rayEmbedding_congr {F' : V →ₗ[ℝ] V'} (e : F = F')
+    {h : (σ.map F).IsFaceOf τ} {h' : (σ.map F').IsFaceOf τ}
+    {hf : Function.Injective F} {hf' : Function.Injective F'} :
+    h.rayEmbedding hf = h'.rayEmbedding hf' := by
+  subst F'
+  rfl
+
 /-- The identity fixes every ray. -/
 @[simp]
 theorem rayEmbedding_id (h : (σ.map LinearMap.id).IsFaceOf σ) :
