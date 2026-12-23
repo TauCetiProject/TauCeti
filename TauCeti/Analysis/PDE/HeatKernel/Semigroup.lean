@@ -63,6 +63,9 @@ semigroup is not strongly continuous at `0`.
 * `TauCeti.norm_heatSemigroup_of_nonneg`: it preserves the `L¹` norm of nonnegative functions.
 * `TauCeti.heatSemigroup_realOperator_heatKernel`: the semigroup sends the heat
   kernel `K_s` to `K_{t+s}`.
+* `TauCeti.heatKernelL1`: the heat kernel `K_t` as an element of `L¹`, of norm at most one
+  (`TauCeti.norm_heatKernelL1_le`), depending continuously on `t > 0`
+  (`TauCeti.continuousOn_heatKernelL1`).
 
 ## References
 
@@ -290,5 +293,41 @@ theorem heatSemigroup_realOperator_heatKernel (hp : p ≠ ∞) {s t : ℝ} (hs :
   rw [convolution_congr _ (ae_eq_refl _) hf,
     heatKernel_convolution_heatKernel ht hs]
   exact hg.symm
+
+/-- The heat kernel `K_t` as an element of `L¹(E; ℝ)` for `t > 0`, and `0` for `t ≤ 0`. -/
+def heatKernelL1 (t : ℝ) : Lp ℝ 1 (volume : Measure E) :=
+  if ht : 0 < t then (integrable_heatKernel ht).toL1 _ else 0
+
+/-- For `t > 0` the class `TauCeti.heatKernelL1 t` is represented by the heat kernel `K_t`. -/
+theorem coeFn_heatKernelL1 {t : ℝ} (ht : 0 < t) :
+    ⇑(heatKernelL1 (E := E) t) =ᵐ[volume] heatKernel t := by
+  simp only [heatKernelL1, ht, ↓reduceDIte]
+  exact Integrable.coeFn_toL1 _
+
+/-- The heat kernel has `L¹` norm at most one (exactly one at positive times, by mass
+conservation). -/
+theorem norm_heatKernelL1_le (t : ℝ) : ‖heatKernelL1 (E := E) t‖ ≤ 1 := by
+  by_cases ht : 0 < t
+  · rw [L1.norm_eq_integral_norm, integral_congr_ae ((coeFn_heatKernelL1 ht).mono fun x hx ↦ by
+      rw [hx, Real.norm_of_nonneg (heatKernel_pos ht x).le]), integral_heatKernel ht]
+  · simp only [heatKernelL1, ht, ↓reduceDIte, norm_zero, zero_le_one]
+
+/-- **The heat kernels form a continuous curve in `L¹` at positive times**: by the
+Chapman–Kolmogorov identity, near `t₀ > 0` the curve is an orbit of the strongly continuous heat
+semigroup, started at the heat kernel at time `t₀ / 2`. -/
+theorem continuousOn_heatKernelL1 : ContinuousOn (heatKernelL1 (E := E)) (Set.Ioi 0) := by
+  intro t₀ (ht₀ : 0 < t₀)
+  refine ContinuousAt.continuousWithinAt ?_
+  set s : ℝ := t₀ / 2
+  have hs : 0 < s := by positivity
+  set S := (heatSemigroup (E := E) (F := ℝ) ENNReal.one_ne_top).toStronglyContinuousSemigroup
+  have hcont : Continuous fun t : ℝ ↦ S.realOperator (t - s) (heatKernelL1 s) :=
+    (S.continuous_realOperator_apply _).comp (by fun_prop)
+  refine hcont.continuousAt.congr ?_
+  filter_upwards [Ioi_mem_nhds (half_lt_self ht₀)] with t (ht : s < t)
+  refine heatSemigroup_realOperator_heatKernel ENNReal.one_ne_top hs (sub_nonneg.2 ht.le)
+    (coeFn_heatKernelL1 hs) ?_
+  rw [sub_add_cancel]
+  exact coeFn_heatKernelL1 (hs.trans ht)
 
 end TauCeti

@@ -32,8 +32,9 @@ transform is the complex power `⟨ξ⟩ ^ (-z) = (1 + ‖ξ‖²) ^ (-z / 2)` o
 (`TauCeti.norm_complexBesselKernelL1_le`).
 
 The kernel is best read as an `L¹`-valued Mellin transform: the heat kernels form a continuous
-curve `t ↦ K_t` in `L¹` of norm one, so `t ↦ e^{-t} K_{t / (4π²)}` is a continuous, exponentially
-decaying `L¹`-valued function, and `G_z` is `Γ(z/2)⁻¹` times its Mellin transform at `z / 2`
+curve `t ↦ K_t` in `L¹` of norm one (`TauCeti.continuousOn_heatKernelL1`), so
+`t ↦ e^{-t} K_{t / (4π²)}` is a continuous, exponentially decaying `L¹`-valued function, and `G_z`
+is `Γ(z/2)⁻¹` times its Mellin transform at `z / 2`
 (`TauCeti.complexBesselKernelL1`). Mellin transforms of such functions are holomorphic, and so is
 `1 / Γ`, so **`z ↦ G_z` is holomorphic as an `L¹`-valued function on `re z > 0`**
 (`TauCeti.differentiableOn_complexBesselKernelL1`).
@@ -115,54 +116,19 @@ theorem complexBesselKernel_ofReal (δ : ℝ) (x : E) :
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The heat kernel `K_{t / (4π²)}` as an element of `L¹(E; ℝ)` for `t > 0`, and `0` otherwise. -/
-private def heatKernelL1 (t : ℝ) : Lp ℝ 1 (volume : Measure E) :=
-  if ht : 0 < t then (integrable_heatKernel (by positivity : 0 < t / (4 * Real.pi ^ 2))).toL1 _
-  else 0
-
-private theorem coeFn_heatKernelL1 {t : ℝ} (ht : 0 < t) :
-    ⇑(heatKernelL1 (E := E) t) =ᵐ[volume] heatKernel (t / (4 * Real.pi ^ 2)) := by
-  simp only [heatKernelL1, ht, ↓reduceDIte]
-  exact Integrable.coeFn_toL1 _
-
-private theorem norm_heatKernelL1_le (t : ℝ) : ‖heatKernelL1 (E := E) t‖ ≤ 1 := by
-  by_cases ht : 0 < t
-  · have hτ : 0 < t / (4 * Real.pi ^ 2) := by positivity
-    rw [L1.norm_eq_integral_norm, integral_congr_ae ((coeFn_heatKernelL1 ht).mono fun x hx ↦ by
-      rw [hx, Real.norm_of_nonneg (heatKernel_pos hτ x).le]), integral_heatKernel hτ]
-  · simp only [heatKernelL1, ht, ↓reduceDIte, norm_zero, zero_le_one]
-
-/-- The heat kernels form a continuous curve in `L¹` at positive times: by the
-Chapman–Kolmogorov identity, near `t₀ > 0` the curve is an orbit of the strongly continuous heat
-semigroup, started at the heat kernel at time `t₀ / 2`. -/
-private theorem continuousOn_heatKernelL1 : ContinuousOn (heatKernelL1 (E := E)) (Ioi 0) := by
-  intro t₀ (ht₀ : 0 < t₀)
-  refine ContinuousAt.continuousWithinAt ?_
-  set c : ℝ := 4 * Real.pi ^ 2
-  set s : ℝ := t₀ / 2
-  have hs : 0 < s := by positivity
-  set S := (heatSemigroup (E := E) (F := ℝ) ENNReal.one_ne_top).toStronglyContinuousSemigroup
-  have hcont : Continuous fun t : ℝ ↦ S.realOperator ((t - s) / c) (heatKernelL1 s) :=
-    (S.continuous_realOperator_apply _).comp (by fun_prop)
-  refine hcont.continuousAt.congr ?_
-  filter_upwards [Ioi_mem_nhds (half_lt_self ht₀)] with t (ht : s < t)
-  have hsc : 0 < s / c := by positivity
-  refine heatSemigroup_realOperator_heatKernel ENNReal.one_ne_top hsc
-    (div_nonneg (sub_nonneg.2 ht.le) (by positivity)) (coeFn_heatKernelL1 hs) ?_
-  rw [show (t - s) / c + s / c = t / c by ring]
-  exact coeFn_heatKernelL1 (hs.trans ht)
-
 /-- The `L¹`-valued function `t ↦ e^{-t} K_{t / (4π²)}` whose Mellin transform is the Bessel
 kernel of complex order. -/
 private def besselIntegrand (t : ℝ) : Lp ℂ 1 (volume : Measure E) :=
-  (Real.exp (-t) : ℂ) • Complex.ofRealCLM.compLpL 1 volume (heatKernelL1 t)
+  (Real.exp (-t) : ℂ) •
+    Complex.ofRealCLM.compLpL 1 volume (heatKernelL1 (t / (4 * Real.pi ^ 2)))
 
 private theorem coeFn_besselIntegrand {t : ℝ} (ht : 0 < t) :
     ⇑(besselIntegrand (E := E) t) =ᵐ[volume]
       fun x ↦ ((Real.exp (-t) * heatKernel (t / (4 * Real.pi ^ 2)) x : ℝ) : ℂ) := by
   filter_upwards [Lp.coeFn_smul (Real.exp (-t) : ℂ)
-      (Complex.ofRealCLM.compLpL 1 volume (heatKernelL1 (E := E) t)),
-    Complex.ofRealCLM.coeFn_compLpL (heatKernelL1 (E := E) t), coeFn_heatKernelL1 ht]
+      (Complex.ofRealCLM.compLpL 1 volume (heatKernelL1 (E := E) (t / (4 * Real.pi ^ 2)))),
+    Complex.ofRealCLM.coeFn_compLpL (heatKernelL1 (E := E) (t / (4 * Real.pi ^ 2))),
+    coeFn_heatKernelL1 (by positivity : 0 < t / (4 * Real.pi ^ 2))]
     with x h₁ h₂ h₃
   rw [besselIntegrand, h₁, Pi.smul_apply, h₂, h₃, smul_eq_mul, ofRealCLM_apply, ofReal_mul]
 
@@ -171,14 +137,16 @@ private theorem norm_besselIntegrand_le (t : ℝ) :
   rw [besselIntegrand, norm_smul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   refine mul_le_of_le_one_right (Real.exp_pos _).le ?_
   refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-  refine (mul_le_mul (ContinuousLinearMap.norm_compLpL_le _) (norm_heatKernelL1_le t)
+  refine (mul_le_mul (ContinuousLinearMap.norm_compLpL_le _) (norm_heatKernelL1_le _)
     (norm_nonneg _) (norm_nonneg _)).trans ?_
   rw [mul_one, ofRealCLM_norm]
 
 private theorem continuousOn_besselIntegrand :
     ContinuousOn (besselIntegrand (E := E)) (Ioi 0) :=
   (continuous_ofReal.comp (Real.continuous_exp.comp continuous_neg)).continuousOn.smul
-    ((Complex.ofRealCLM.compLpL 1 volume).continuous.comp_continuousOn continuousOn_heatKernelL1)
+    ((Complex.ofRealCLM.compLpL 1 volume).continuous.comp_continuousOn
+      (continuousOn_heatKernelL1.comp (by fun_prop) fun t (ht : 0 < t) ↦
+        (by positivity : 0 < t / (4 * Real.pi ^ 2))))
 
 private theorem isBigO_besselIntegrand_atTop :
     besselIntegrand (E := E) =O[atTop] fun t ↦ Real.exp (-1 * t) :=
@@ -298,11 +266,13 @@ theorem fourier_complexBesselKernel {z : ℂ} (hz : 0 < z.re) (ξ : E) :
   have harg : ((1 + ‖ξ‖ ^ 2 : ℝ) : ℂ).arg ≠ Real.pi := by
     rw [arg_ofReal_of_nonneg hr.le]
     exact Real.pi_pos.ne
-  rw [← Real.fourier_congr_ae (coeFn_complexBesselKernelL1 hz), ← hL, complexBesselKernelL1,
-    map_smul, hmellin, setIntegral_congr_fun measurableSet_Ioi hLF,
-    integral_cpow_mul_exp_neg_mul_Ioi hs hr, smul_eq_mul, mul_comm (_ ^ _), ← mul_assoc,
-    inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos hs), one_mul, japaneseBracketCpow_def, neg_div,
-    cpow_neg, one_div, inv_cpow _ _ harg]
+  -- The Mellin integral is a Gamma integral, which cancels the normalisation `Γ(z/2)⁻¹`.
+  have hGamma : L (complexBesselKernelL1 z) = (1 / ((1 + ‖ξ‖ ^ 2 : ℝ) : ℂ)) ^ (z / 2) := by
+    rw [complexBesselKernelL1, map_smul, hmellin, setIntegral_congr_fun measurableSet_Ioi hLF,
+      integral_cpow_mul_exp_neg_mul_Ioi hs hr, smul_eq_mul,
+      inv_mul_eq_iff_eq_mul₀ (Gamma_ne_zero_of_re_pos hs), mul_comm]
+  rw [← Real.fourier_congr_ae (coeFn_complexBesselKernelL1 hz), ← hL, hGamma,
+    japaneseBracketCpow_def, neg_div, cpow_neg, one_div, inv_cpow _ _ harg]
 
 /-- **The Bessel kernel of complex order is holomorphic in `L¹`** on the half-plane `re z > 0`. -/
 theorem differentiableOn_complexBesselKernelL1 :
@@ -331,6 +301,14 @@ carries no meaning. -/
 def besselPotentialLp (w : ℂ) : Lp G p (volume : Measure E) →L[ℂ] Lp G p (volume : Measure E) :=
   (ContinuousLinearMap.lsmul ℂ ℂ).convolutionLpL volume (by rw [inv_one])
     (complexBesselKernelL1 (-w))
+
+/-- The Bessel potential `TauCeti.besselPotentialLp G p w` is the `Lᵖ` convolution operator
+`ContinuousLinearMap.convolutionLpL` of the Bessel kernel `G_{-w}` in `L¹`. -/
+theorem besselPotentialLp_def (w : ℂ) :
+    besselPotentialLp G p (E := E) w =
+      (ContinuousLinearMap.lsmul ℂ ℂ).convolutionLpL volume (by rw [inv_one])
+        (complexBesselKernelL1 (-w)) :=
+  (rfl)
 
 variable {G p}
 
@@ -389,6 +367,7 @@ theorem differentiableOn_besselPotentialLp :
     DifferentiableOn ℂ (besselPotentialLp G p (E := E)) {w | w.re < 0} := by
   have hneg : MapsTo (fun w : ℂ ↦ -w) {w | w.re < 0} {z | 0 < z.re} := fun w hw ↦ by
     simpa using hw
+  refine DifferentiableOn.congr ?_ fun w _ ↦ besselPotentialLp_def G p w
   exact ((ContinuousLinearMap.lsmul ℂ ℂ).convolutionLpL volume (by rw [inv_one])).differentiable
     |>.comp_differentiableOn
       (differentiableOn_complexBesselKernelL1.comp (differentiableOn_neg _) hneg)
