@@ -165,12 +165,16 @@ theorem exists_ofRat_mul_ofReal_mul_ofFinite_eq
   obtain ⟨q, hq, u, hu, hqu⟩ := AdelicExamples.GL2.exists_glpos_mul_eq hJ hdet
     ((GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) δ)⁻¹ * b)
   refine ⟨δ * q, (GeneralLinearGroup.map (algebraMap ℚ ℝ) (δ * q))⁻¹ * a, ⟨u, hu⟩, ?_, ?_⟩
-  · -- `det δ` has the sign of `det a` and `det q > 0`, so `(det δ · det q)⁻¹ · det a > 0`.
+  · have hdet_eq : ((GeneralLinearGroup.map (algebraMap ℚ ℝ) (δ * q))⁻¹ * a).det.val =
+        ((q.det.val : ℚ) : ℝ)⁻¹ * (((δ.det.val : ℚ) : ℝ)⁻¹ * a.det.val) := by
+      simp only [map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val,
+        GeneralLinearGroup.val_det_map, eq_ratCast, mul_inv, mul_assoc, mul_left_comm]
+    -- `det δ` has the sign of `det a`, and `det q > 0`.
     have hq' : (0 : ℝ) < (q.det.val : ℚ) := by exact_mod_cast (mem_glpos _).mp hq
     have hδa : 0 < ((δ.det.val : ℚ) : ℝ)⁻¹ * a.det.val := by
       simpa only [mul_pos_iff, inv_pos, inv_lt_zero] using hδ
-    have hpos := mul_pos (inv_pos.mpr hq') hδa
-    simpa [mul_assoc, GeneralLinearGroup.val_det_map, -GeneralLinearGroup.val_det_apply] using hpos
+    rw [hdet_eq]
+    exact mul_pos (inv_pos.mpr hq') hδa
   · refine glEquiv.injective ?_
     simp [mul_assoc, hqu]
 

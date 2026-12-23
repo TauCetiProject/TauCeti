@@ -54,10 +54,15 @@ variable (N : ℕ) [NeZero N]
 
 /-- The **lower-right character** `u ↦ d_u mod N` of `K₀(N)`. -/
 def lowerRight : level0 ℚ (Ideal.span {(N : ℤ)}) →* (ZMod N)ˣ :=
-  (Units.map (Ideal.Quotient.lift (completedIdeal ℚ (Ideal.span {(N : ℤ)}))
-    (integralAdelesToZMod N) fun a ha ↦ by
-      rwa [← RingHom.mem_ker, ker_integralAdelesToZMod] : _ →+* ZMod N).toMonoidHom).comp
+  (Units.mapEquiv (quotientCompletedIdealEquivZMod N).toMulEquiv).toMonoidHom.comp
     ((GL2K0.lowerRight _).comp (level0Equiv ℚ _).symm.toMonoidHom)
+
+/-- `lowerRight N` is the lower-right character of `K₀(NÔ)` with values in `(Ô/NÔ)ˣ`, followed by
+the isomorphism `Ô/NÔ ≃ ℤ/N`. -/
+theorem lowerRight_level0Equiv (g : GL2K0 (completedIdeal ℚ (Ideal.span {(N : ℤ)}))) :
+    lowerRight N (level0Equiv ℚ _ g) =
+      Units.mapEquiv (quotientCompletedIdealEquivZMod N).toMulEquiv (GL2K0.lowerRight _ g) := by
+  simp [lowerRight]
 
 /-- The value of `lowerRight N` at an element of `K₀(N)` given by an integral matrix `g` is the
 reduction modulo `N` of the lower-right entry of `g`. -/
@@ -67,7 +72,7 @@ theorem val_lowerRight {u : level0 ℚ (Ideal.span {(N : ℤ)})} {g : GL (Fin 2)
   obtain ⟨g', rfl⟩ := (level0Equiv ℚ _).surjective u
   obtain rfl : (g' : GL (Fin 2) (integralAdeles ℤ ℚ)) = g :=
     integralGL_injective ℚ (Fin 2) ((coe_level0Equiv ℚ _ g').symm.trans h)
-  simp [lowerRight]
+  simp [lowerRight_level0Equiv]
 
 /-- At the diagonal image of an integral matrix, `lowerRight N` is its lower-right entry
 modulo `N`. -/
@@ -83,21 +88,12 @@ theorem val_lowerRight_of_eq_map {u : level0 ℚ (Ideal.span {(N : ℤ)})} {γ :
 theorem level1_subgroupOf_level0 :
     (level1 ℚ (Ideal.span {(N : ℤ)})).subgroupOf (level0 ℚ (Ideal.span {(N : ℤ)})) =
       (lowerRight N).ker := by
-  -- `lowerRight N` is `GL2K0.lowerRight` followed by the injective map `Ô ⧸ NÔ → ℤ/N` on units.
-  let q : integralAdeles ℤ ℚ ⧸ completedIdeal ℚ (Ideal.span {(N : ℤ)}) →+* ZMod N :=
-    Ideal.Quotient.lift _ (integralAdelesToZMod N) fun a ha ↦ by
-      rwa [← RingHom.mem_ker, ker_integralAdelesToZMod]
-  have hq : Function.Injective q :=
-    RingHom.lift_injective_of_ker_le_ideal _ _ (ker_integralAdelesToZMod N).le
   ext u
   obtain ⟨g, rfl⟩ := (level0Equiv ℚ _).surjective u
-  have hg : lowerRight N (level0Equiv ℚ _ g) = Units.map (q : _ →* ZMod N)
-      (GL2K0.lowerRight _ g) := by
-    simp [lowerRight, q]
   rw [Subgroup.mem_subgroupOf, coe_level0Equiv, level1_def,
     Subgroup.mem_map_iff_mem (integralGL_injective ℚ (Fin 2)), ← Subgroup.mem_subgroupOf,
-    GL2K1.subgroupOf_GL2K0, MonoidHom.mem_ker, MonoidHom.mem_ker, hg]
-  exact (map_eq_one_iff _ (Units.map_injective (f := q.toMonoidHom) hq)).symm
+    GL2K1.subgroupOf_GL2K0, MonoidHom.mem_ker, MonoidHom.mem_ker, lowerRight_level0Equiv]
+  exact (MulEquiv.map_eq_one_iff _).symm
 
 /-- The lower-right character is trivial on `K₁(N)`. -/
 theorem lowerRight_eq_one_of_mem_level1 {u : level0 ℚ (Ideal.span {(N : ℤ)})}
