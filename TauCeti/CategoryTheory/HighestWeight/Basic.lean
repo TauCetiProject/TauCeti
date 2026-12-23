@@ -11,9 +11,11 @@ public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.Subobject.Length
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.OfObj
 
@@ -46,6 +48,9 @@ for all `ν ∈ S`, for example zero, and `Ext¹(M, ∇(λ))` if `Ext¹(Δ(ν), 
 * `TauCeti.HighestWeightSystem.standard_hom_costandard_eq_zero`: `Hom(Δ(λ), ∇(μ)) = 0` for `λ ≠ μ`.
 * `TauCeti.HighestWeightSystem.hasLabelsIn_simple_iff`: `L(λ)` has labels in `S` exactly when
   `λ ∈ S`.
+* `TauCeti.HighestWeightSystem.hasLabelsIn_of_mono` and
+  `TauCeti.HighestWeightSystem.HasLabelsIn.length_ne_top`: objects with labels in `S` are closed
+  under subobjects and have finite length.
 * `TauCeti.HighestWeightSystem.endSimpleEquiv`: `End(L(λ)) ≃ Hom(Δ(λ), ∇(λ))`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_standard_simple_ne_zero`: `Ext¹(Δ(λ), L(μ)) ≠ 0` implies
   `λ < μ`, if `Ext¹(Δ(λ), ∇(μ)) = 0`.
@@ -113,7 +118,7 @@ structure HighestWeightSystem (C : Type*) [Category* C] [Abelian C] (Λ : Type*)
 namespace HighestWeightSystem
 
 variable {C : Type*} [Category* C] [Abelian C] {Λ : Type*} [PartialOrder Λ]
-  (H : HighestWeightSystem C Λ) {S T : Set Λ} {M : C} {lam mu : Λ}
+  (H : HighestWeightSystem C Λ) {S T : Set Λ} {M N : C} {lam mu : Λ}
 
 attribute [instance] simple_simple
 
@@ -177,6 +182,35 @@ theorem hasLabelsIn_costandard : H.HasLabelsIn (Set.Iic lam) (H.costandard lam) 
     (ExactStructure.abelian_conflation_of_mono (H.socle lam))
     (H.hasLabelsIn_simple Set.self_mem_Iic)
     (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.hasFiniteFlag_cokernel_socle lam))
+
+/-- The objects with composition factors `L(ν)`, `ν ∈ S`, are closed under subobjects. -/
+theorem hasLabelsIn_of_mono (hM : H.HasLabelsIn S M) (i : N ⟶ M) [Mono i] :
+    H.HasLabelsIn S N := by
+  refine hM.induction_on (motive := fun Z => ∀ (N : C) (i : N ⟶ Z) [Mono i], H.HasLabelsIn S N)
+    (fun hZ N i _ => ObjectProperty.prop_of_isZero _ (IsZero.of_mono i hZ)) ?_ N i
+  intro R hR ih h₃ N i _
+  have hR := (ExactStructure.abelian_conflation R).mp hR
+  have := hR.mono_f
+  have lift {Z : C} (j : Z ⟶ R.X₂) [Mono j] (hj : j ≫ R.g = 0) : H.HasLabelsIn S Z := by
+    have : Mono (hR.exact.lift j hj) := mono_of_mono_fac (hR.exact.lift_f j hj)
+    exact ih Z (hR.exact.lift j hj)
+  by_cases h : i ≫ R.g = 0
+  · exact lift i h
+  · obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := h₃
+    have he : (i ≫ R.g) ≫ e.hom ≠ 0 :=
+      fun h' => h ((cancel_mono e.hom).mp (h'.trans zero_comp.symm))
+    have := epi_of_ne_zero_to_simple he
+    refine (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
+      (ExactStructure.abelian_conflation_of_epi ((i ≫ R.g) ≫ e.hom))
+      (lift (kernel.ι ((i ≫ R.g) ≫ e.hom) ≫ i) ?_) (H.hasLabelsIn_simple nu.property)
+    refine (cancel_mono e.hom).mp ?_
+    simpa only [Category.assoc, zero_comp] using kernel.condition ((i ≫ R.g) ≫ e.hom)
+
+/-- An object with composition factors `L(ν)`, `ν ∈ S`, has finite length. -/
+theorem HasLabelsIn.length_ne_top (hM : H.HasLabelsIn S M) : length M ≠ ⊤ :=
+  hM.length_ne_top_of_simple fun _ hX => by
+    obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := hX
+    exact Simple.of_iso e
 
 /-! ### Maps from standard and to costandard objects -/
 

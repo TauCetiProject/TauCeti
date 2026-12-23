@@ -7,11 +7,13 @@ module
 
 public import TauCeti.CategoryTheory.HighestWeight.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
-import Mathlib.CategoryTheory.Preadditive.Schur
 import TauCeti.Algebra.Homology.Ext.Efface
+import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 
 /-!
 # Donkin's criterion for filtrations by standard objects
@@ -63,44 +65,7 @@ variable {C : Type*} [Category* C] [Abelian C] {Λ : Type*} [PartialOrder Λ]
 abbrev HasStandardFlag : ObjectProperty C :=
   (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj H.standard).isoClosure
 
-/-! ### Objects of finite length -/
-
-/-- The objects with composition factors `L(ν)`, `ν ∈ S`, are closed under subobjects. -/
-theorem hasLabelsIn_of_mono (hM : H.HasLabelsIn S M) (i : N ⟶ M) [Mono i] :
-    H.HasLabelsIn S N := by
-  refine hM.induction_on (motive := fun Z => ∀ (N : C) (i : N ⟶ Z) [Mono i], H.HasLabelsIn S N)
-    (fun hZ N i _ => ObjectProperty.prop_of_isZero _ (IsZero.of_mono i hZ)) ?_ N i
-  intro R hR ih h₃ N i _
-  have hR := (ExactStructure.abelian_conflation R).mp hR
-  have := hR.mono_f
-  have lift {Z : C} (j : Z ⟶ R.X₂) [Mono j] (hj : j ≫ R.g = 0) : H.HasLabelsIn S Z := by
-    have : Mono (hR.exact.lift j hj) := mono_of_mono_fac (hR.exact.lift_f j hj)
-    exact ih Z (hR.exact.lift j hj)
-  by_cases h : i ≫ R.g = 0
-  · exact lift i h
-  · obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := h₃
-    have he : (i ≫ R.g) ≫ e.hom ≠ 0 :=
-      fun h' => h ((cancel_mono e.hom).mp (h'.trans zero_comp.symm))
-    have := epi_of_ne_zero_to_simple he
-    refine (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
-      (ExactStructure.abelian_conflation_of_epi ((i ≫ R.g) ≫ e.hom))
-      (lift (kernel.ι ((i ≫ R.g) ≫ e.hom) ≫ i) ?_) (H.hasLabelsIn_simple nu.property)
-    refine (cancel_mono e.hom).mp ?_
-    simpa only [Category.assoc, zero_comp] using kernel.condition ((i ≫ R.g) ≫ e.hom)
-
-/-- An object with a finite filtration by simple objects `L(ν)` has finite length. -/
-private theorem length_ne_top (hM : H.HasLabelsIn S M) : length M ≠ ⊤ := by
-  refine hM.induction_on (motive := fun Z => length Z ≠ ⊤) ?_ ?_
-  · intro Z hZ
-    simp [length_eq_zero_iff.mpr hZ]
-  · intro R hR ih h₃
-    obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := h₃
-    rw [length_eq_add_of_shortExact ((ExactStructure.abelian_conflation R).mp hR), e.length_eq]
-    refine WithTop.add_ne_top.mpr ⟨ih, fun h => ?_⟩
-    have := congrArg (fun n : ℕ∞ => (n : WithBot ℕ∞)) h
-    rw [coe_length] at this
-    rw [Order.krullDim_of_isSimpleOrder] at this
-    exact absurd this (by decide)
+/-! ### Labels of filtered objects -/
 
 /-- Only finitely many labels occur in an object of finite length. -/
 private theorem exists_finite_labels (hM : H.HasLabelsIn S M) :
@@ -118,23 +83,19 @@ one of these `L(ν)`. -/
 private theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f ≠ 0) :
     ∃ nu ∈ S, ∃ g : M ⟶ H.simple nu, g ≠ 0 := by
   by_contra! h
-  refine hf (hN.induction_on (motive := fun Z => ∀ g : M ⟶ Z, g = 0)
-    (fun hZ g => hZ.eq_of_tgt g 0) ?_ f)
-  rintro R hR ih ⟨_, ⟨nu⟩, ⟨e⟩⟩ g
-  have hR := (ExactStructure.abelian_conflation R).mp hR
-  have := hR.mono_f
-  have hg : g ≫ R.g = 0 := (cancel_mono e.hom).mp ((h nu nu.property _).trans zero_comp.symm)
-  rw [← hR.exact.lift_f g hg, ih (hR.exact.lift g hg), zero_comp]
+  refine hf (hN.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff H.simple).mp hZ
+  rw [← cancel_mono e.hom, zero_comp]
+  exact h nu hnu _
+
+/-- The standard object `Δ(λ)` has a finite filtration with factors `Δ(ν)`. -/
+theorem hasStandardFlag_standard (lam : Λ) : H.HasStandardFlag (H.standard lam) :=
+  ExactStructure.hasFiniteFlag.of_label _ H.standard lam
 
 /-- An object with a finite filtration by standard objects has a finite filtration by simple objects
 `L(ν)`. -/
-theorem HasStandardFlag.hasLabelsIn (hM : H.HasStandardFlag M) : H.HasLabelsIn Set.univ M := by
-  refine hM.induction_on (motive := H.HasLabelsIn Set.univ)
-    (fun hZ => ObjectProperty.prop_of_isZero _ hZ) ?_
-  rintro R hR ih ⟨_, ⟨nu⟩, ⟨e⟩⟩
-  exact (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂ hR ih
-    (ObjectProperty.prop_of_iso _ e.symm
-      (H.hasLabelsIn_mono (Set.subset_univ _) _ H.hasLabelsIn_standard))
+theorem HasStandardFlag.hasLabelsIn (hM : H.HasStandardFlag M) : H.HasLabelsIn Set.univ M :=
+  hM.of_factors fun _ => H.hasLabelsIn_mono (Set.subset_univ _) _ H.hasLabelsIn_standard
 
 section Ext
 
@@ -165,20 +126,13 @@ private theorem exists_epi_standard (h : ∀ nu, ∀ x : Ext.{t} M (H.costandard
     {p : M ⟶ H.simple lam} (hp : p ≠ 0) (hlt : ∀ nu < lam, ∀ f : M ⟶ H.simple nu, f = 0) :
     ∃ q : M ⟶ H.standard lam, Epi q := by
   have hrad (x : Ext.{t} M (kernel (H.head lam)) 1) : x = 0 := by
-    refine (H.hasFiniteFlag_kernel_head lam).induction_on
-      (motive := fun Z => ∀ x : Ext.{t} M Z 1, x = 0) ?_ ?_ x
-    · intro Z hZ x
-      rw [← x.comp_mk₀_id, hZ.eq_of_src (𝟙 Z) 0, Ext.mk₀_zero, Ext.comp_zero]
-    · rintro R hR ih ⟨_, ⟨nu⟩, ⟨e⟩⟩ x
-      have hR := (ExactStructure.abelian_conflation R).mp hR
-      have h₃ (y : Ext.{t} M R.X₃ 1) : y = 0 := by
-        have hy := H.ext_simple_eq_zero (h nu)
-          (fun kap hkap => hlt kap (hkap.trans nu.property))
-          (y.comp (Ext.mk₀ e.hom) (add_zero 1))
-        have := congrArg (fun z => z.comp (Ext.mk₀ e.inv) (add_zero 1)) hy
-        simpa using this
-      obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₂ _ hR x (h₃ _)
-      rw [ih y, Ext.zero_comp]
+    refine ExactStructure.hasFiniteFlag.ext_eq_zero (P := ObjectProperty.singleton M)
+      (ExactStructure.le_hasFiniteFlag _ _ _ ((ObjectProperty.singleton_iff M M).mpr rfl))
+      (H.hasFiniteFlag_kernel_head lam) (fun X Y hX hY => ?_) x
+    obtain rfl := (ObjectProperty.singleton_iff M X).mp hX
+    obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff H.simple).mp hY
+    exact ext_eq_zero_of_iso_right e
+      (H.ext_simple_eq_zero (h nu) fun kap hkap => hlt kap (hkap.trans hnu))
   have hS : (ShortComplex.mk (kernel.ι (H.head lam)) (H.head lam)
       (kernel.condition _)).ShortExact := kernelSequence_shortExact _
   obtain ⟨y, hy⟩ := Ext.covariant_sequence_exact₃ _ hS (Ext.mk₀ p) (zero_add 1) (hrad _)
@@ -188,26 +142,17 @@ private theorem exists_epi_standard (h : ∀ nu, ∀ x : Ext.{t} M (H.costandard
   have := epi_of_ne_zero_to_simple hp
   exact ⟨q, (H.isEssentialEpi_head lam).epi_of_epi_comp q (hq ▸ this)⟩
 
-/-- `Ext¹(-, N)` vanishes on the kernel of an epimorphism `M ⟶ X` if `Ext¹(M, N) = 0` and
-`Ext²(X, N) = 0`. -/
-private theorem ext_kernel_eq_zero {X : C} (q : M ⟶ X) [Epi q]
-    (h₁ : ∀ x : Ext.{t} M N 1, x = 0) (h₂ : ∀ x : Ext.{t} X N 2, x = 0)
-    (x : Ext.{t} (kernel q) N 1) : x = 0 := by
-  have hS : (ShortComplex.mk (kernel.ι q) q (kernel.condition _)).ShortExact :=
-    kernelSequence_shortExact _
-  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₁ hS N x (one_add_one_eq_two) (h₂ _)
-  rw [h₁ y, Ext.comp_zero]
+/-- **Donkin's criterion**: suppose that `Ext²(Δ(λ), ∇(μ)) = 0` for all `λ` and `μ`, and let `M`
+have finite length with composition factors `L(ν)`. If `Ext¹(M, ∇(μ)) = 0` for all `μ`, then `M` has
+a finite filtration with factors `Δ(λ)`.
 
-/-- **Donkin's criterion**: let `M` have finite length with composition factors `L(ν)`. If
-`Ext¹(M, ∇(μ)) = 0` for all `μ`, then `M` has a finite filtration with factors `Δ(λ)`.
-
-The hypothesis `Ext²(Δ(λ), ∇(μ)) = 0` cannot be replaced by `Ext¹(Δ(λ), ∇(μ)) = 0`. See the
-counterexample at the top of this file. -/
+The hypothesis on `Ext²` cannot be replaced by `Ext¹(Δ(λ), ∇(μ)) = 0`. See the counterexample at the
+top of this file. -/
 theorem hasStandardFlag_of_ext_eq_zero
     (h₂ : ∀ lam mu, ∀ x : Ext.{t} (H.standard lam) (H.costandard mu) 2, x = 0)
     (hM : H.HasLabelsIn S M) (h : ∀ mu, ∀ x : Ext.{t} M (H.costandard mu) 1, x = 0) :
     H.HasStandardFlag M := by
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (H.length_ne_top hM)
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (HasLabelsIn.length_ne_top H hM)
   induction n using Nat.strong_induction_on generalizing M with
   | ind n ih =>
     by_cases hM₀ : IsZero M
@@ -229,8 +174,8 @@ theorem hasStandardFlag_of_ext_eq_zero
     -- The kernel of `M ⟶ Δ(λ)` is shorter and satisfies the same hypotheses.
     have hlen := length_eq_length_kernel_add q
     have hK := H.hasLabelsIn_of_mono hM (kernel.ι q)
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (H.length_ne_top hK)
-    obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (H.length_ne_top H.hasLabelsIn_standard)
+    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (HasLabelsIn.length_ne_top H hK)
+    obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (HasLabelsIn.length_ne_top H H.hasLabelsIn_standard)
     have hd₀ : d ≠ 0 := by
       rintro rfl
       have := (length_eq_zero_iff.mp hd.symm).of_epi (H.head lam)
@@ -241,8 +186,8 @@ theorem hasStandardFlag_of_ext_eq_zero
       lia
     exact (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
       (ExactStructure.abelian_conflation_of_epi q)
-      (ih m hmn hK (fun mu => ext_kernel_eq_zero q (h mu) (h₂ lam mu)) hm)
-      (ExactStructure.le_hasFiniteFlag _ _ _ (ObjectProperty.le_isoClosure _ _ ⟨lam⟩))
+      (ih m hmn hK (fun mu => (kernelSequence_shortExact q).ext_X₁_eq_zero (h mu) (h₂ lam mu)) hm)
+      (H.hasStandardFlag_standard lam)
 
 /-- `Extⁿ(M, N) = 0` if `M` has a filtration with factors `Δ(λ)` and `Extⁿ(Δ(λ), N) = 0` for all
 `λ`. -/
@@ -250,10 +195,7 @@ theorem HasStandardFlag.ext_eq_zero {n : ℕ} (hM : H.HasStandardFlag M)
     (h : ∀ lam, ∀ x : Ext.{t} (H.standard lam) N n, x = 0) (x : Ext.{t} M N n) : x = 0 := by
   by_contra hx
   obtain ⟨_, ⟨_, ⟨lam⟩, ⟨e⟩⟩, y, hy⟩ := hM.exists_ext_ne_zero hx
-  refine hy ?_
-  have := congrArg (fun z => (Ext.mk₀ e.hom).comp z (zero_add n))
-    (h lam ((Ext.mk₀ e.inv).comp y (zero_add n)))
-  simpa using this
+  exact hy (ext_eq_zero_of_iso e (h lam) y)
 
 /-- Suppose that `Ext¹(Δ(λ), ∇(μ)) = Ext²(Δ(λ), ∇(μ)) = 0` for all `λ` and `μ`. Then an
 object `M` of finite length with composition factors `L(ν)` has a filtration with factors `Δ(λ)` if
@@ -275,7 +217,8 @@ theorem HasStandardFlag.kernel
     H.HasStandardFlag (kernel q) :=
   H.hasStandardFlag_of_ext_eq_zero h₂
     (H.hasLabelsIn_of_mono (HasStandardFlag.hasLabelsIn H hM) (kernel.ι q))
-    fun mu => ext_kernel_eq_zero q (HasStandardFlag.ext_eq_zero H hM fun lam => h₁ lam mu)
+    fun mu => (kernelSequence_shortExact q).ext_X₁_eq_zero
+      (HasStandardFlag.ext_eq_zero H hM fun lam => h₁ lam mu)
       (HasStandardFlag.ext_eq_zero H hN fun lam => h₂ lam mu)
 
 /-! ### A criterion for the vanishing of second extensions -/

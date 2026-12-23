@@ -30,7 +30,8 @@ In higher degrees, composition with the extension class of such a sequence is a 
 `Ext^{n+1}(P₁, Y) ⟶ Ext^{n+2}(M, Y)` (`TauCeti.precomp_extClass_bijective`). Its two halves
 transfer vanishing between `Ext^{n+1}(P₁, Y)` and `Ext^{n+2}(M, Y)`
 (`CategoryTheory.ShortComplex.ShortExact.ext_X₃_eq_zero_of_ext_X₁_eq_zero` and
-`CategoryTheory.ShortComplex.ShortExact.ext_X₁_eq_zero_of_ext_X₃_eq_zero`), and
+`CategoryTheory.ShortComplex.ShortExact.ext_X₁_eq_zero_of_ext_X₃_eq_zero`; for a middle term that
+is not projective, see `CategoryTheory.ShortComplex.ShortExact.ext_X₁_eq_zero`), and
 iterating them along a chain of short exact sequences gives
 `TauCeti.ext_X₃_eq_zero_of_forall_exists_f_comp_eq`. When `P₁` is projective too, all of
 `Ext^*(M, Y)` vanishes exactly when restriction `Hom(P₀, Y) → Hom(P₁, Y)` is bijective
@@ -256,11 +257,19 @@ theorem ext_X₃_eq_zero_of_ext_X₁_eq_zero (hS : S.ShortExact) [Projective S.X
   obtain ⟨x, rfl⟩ := (TauCeti.precomp_extClass_bijective hS Y n).2 e
   rw [h x, map_zero]
 
+/-- **`Ext` vanishing on the kernel**: if `S` is short exact, then `Extⁿ(S.X₁, Y) = 0` as soon as
+`Extⁿ(S.X₂, Y) = 0` and `Extⁿ⁺¹(S.X₃, Y) = 0`. -/
+theorem ext_X₁_eq_zero (hS : S.ShortExact) {Y : C} {n : ℕ}
+    (h₂ : ∀ x : Ext.{w} S.X₂ Y n, x = 0) (h₃ : ∀ x : Ext.{w} S.X₃ Y (n + 1), x = 0)
+    (x : Ext.{w} S.X₁ Y n) : x = 0 := by
+  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₁ hS Y x (add_comm 1 n) (h₃ _)
+  rw [h₂ y, Ext.comp_zero]
+
 /-- **Dimension shifting to the kernel**: if `S` is short exact with projective middle term,
 then `Ext^{n+1}(S.X₁, Y) = 0` as soon as `Ext^{n+2}(S.X₃, Y) = 0`. -/
 theorem ext_X₁_eq_zero_of_ext_X₃_eq_zero (hS : S.ShortExact) [Projective S.X₂] {Y : C} {n : ℕ}
     (h : ∀ e : Ext.{w} S.X₃ Y (n + 2), e = 0) (x : Ext.{w} S.X₁ Y (n + 1)) : x = 0 :=
-  (TauCeti.precomp_extClass_bijective hS Y n).1 (by rw [h (Ext.precomp _ _ _ x), map_zero])
+  hS.ext_X₁_eq_zero Ext.eq_zero_of_projective h x
 
 /-- **`Ext` out of an object with a projective resolution of length one.** Let `S` be short
 exact with `S.X₁` and `S.X₂` projective. Then every `Extⁿ(S.X₃, Y)` vanishes exactly when

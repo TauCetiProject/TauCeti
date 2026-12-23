@@ -38,7 +38,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
   to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
-  along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
+  along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`) or of the second
+  argument (`TauCeti.ext_eq_zero_of_iso_right`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
   (`TauCeti.ext_mk₀_comp_eq_zero_of_projective`), so `r` annihilates `Extⁿ⁺¹(X, Z)` when
   `r • 𝟙 X` factors through a projective object (`TauCeti.ext_smul_eq_zero_of_projective`);
@@ -135,6 +136,12 @@ theorem extAddEquivOfIso_apply (e : X ≅ X') (f : Y ≅ Y') (n : ℕ) (x : Ext.
 theorem ext_eq_zero_of_iso (e : X ≅ X') {n : ℕ} (h : ∀ x : Ext.{w} X' Y n, x = 0)
     (x : Ext.{w} X Y n) : x = 0 :=
   (extAddEquivOfIso e (Iso.refl Y) n).map_eq_zero_iff.1 (h _)
+
+/-- **`Ext` vanishing transports along an isomorphism** of the second argument: if
+`Extⁿ(X, Y') = 0` and `Y ≅ Y'`, then `Extⁿ(X, Y) = 0`. -/
+theorem ext_eq_zero_of_iso_right (f : Y ≅ Y') {n : ℕ} (h : ∀ x : Ext.{w} X Y' n, x = 0)
+    (x : Ext.{w} X Y n) : x = 0 :=
+  (extAddEquivOfIso (Iso.refl X) f n).map_eq_zero_iff.1 (h _)
 
 /-- The `R`-linear refinement of `TauCeti.extAddEquivOfIso`: in an `R`-linear abelian category,
 isomorphisms `X ≅ X'` and `Y ≅ Y'` identify `Extⁿ(X, Y)` and `Extⁿ(X', Y')` as `R`-modules. -/
