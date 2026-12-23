@@ -108,15 +108,10 @@ theorem pairing_D_right (α : Ω[A⁄R]) (a : A) : π.pairing α (D R A a) = π.
 
 /-- The form on `Ω[A⁄R]` induced by a Poisson bracket is skew-symmetric. -/
 theorem pairing_skew (α β : Ω[A⁄R]) : -π.pairing β α = π.pairing α β := by
-  have h (a : A) (β : Ω[A⁄R]) : -π.pairing β (D R A a) = π.pairing (D R A a) β := by
-    induction β using KaehlerDifferential.inductionOn with
-    | D b => simp [π.apply_skew]
-    | smul b β ih => rw [LinearMap.map_smul, LinearMap.map_smul, ← ih]; simp
-    | add _ _ ih₁ ih₂ => rw [map_add, map_add, ← ih₁, ← ih₂, LinearMap.add_apply, neg_add]
-  induction α using KaehlerDifferential.inductionOn with
-  | D a => exact h a β
-  | smul b α ih => rw [LinearMap.map_smul, LinearMap.map_smul, LinearMap.smul_apply, ← ih, smul_neg]
-  | add _ _ ih₁ ih₂ => rw [map_add, map_add, LinearMap.add_apply, ← ih₁, ← ih₂, neg_add]
+  have h : -π.pairing.flip = π.pairing := by
+    ext a b
+    simp [π.apply_skew]
+  exact LinearMap.congr_fun₂ h α β
 
 /-- The form on `Ω[A⁄R]` induced by a Poisson bracket is alternating. -/
 theorem isAlt_pairing : π.pairing.IsAlt := fun α ↦ by
@@ -215,7 +210,7 @@ theorem sharp_koszulBracket (α β : Ω[A⁄R]) :
   rw [koszulBracket_D_D, sharp_D, sharp_D, π.map_apply]
 
 /-- The Jacobi identity for the Koszul bracket, in the form of a Leibniz rule. -/
-theorem koszulBracket_leibniz (α β γ : Ω[A⁄R]) :
+theorem koszulBracket_leibniz_lie (α β γ : Ω[A⁄R]) :
     π.koszulBracket α (π.koszulBracket β γ) =
       π.koszulBracket (π.koszulBracket α β) γ + π.koszulBracket β (π.koszulBracket α γ) := by
   -- Both sides satisfy the same Leibniz rule in `γ`, so it is enough to take `γ` exact.
@@ -294,8 +289,12 @@ theorem ofKaehler_symm_d (a : A) : π.ofKaehler.symm (π.d a) = D R A a := (rfl)
 theorem Cotangent.inductionOn {π : PoissonBracket R A} {motive : π.Cotangent → Prop}
     (x : π.Cotangent) (d : ∀ a, motive (π.d a))
     (smul : ∀ (a : A) (x), motive x → motive (a • x))
-    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive x :=
-  KaehlerDifferential.inductionOn (motive := fun α ↦ motive (π.ofKaehler α)) x d smul add
+    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive x := by
+  obtain ⟨α, rfl⟩ := π.ofKaehler.surjective x
+  induction α using KaehlerDifferential.inductionOn with
+  | D a => exact π.ofKaehler_D a ▸ d a
+  | smul a α ih => exact LinearEquiv.map_smul π.ofKaehler a α ▸ smul a _ ih
+  | add α β ih₁ ih₂ => exact map_add π.ofKaehler α β ▸ add _ _ ih₁ ih₂
 
 noncomputable instance : LieRing π.Cotangent where
   bracket x y := π.ofKaehler (π.koszulBracket (π.ofKaehler.symm x) (π.ofKaehler.symm y))
@@ -303,7 +302,7 @@ noncomputable instance : LieRing π.Cotangent where
   lie_add x y z := by rw [map_add, map_add, map_add]
   lie_self x := by rw [koszulBracket_self, map_zero]
   leibniz_lie x y z := by
-    simp only [LinearEquiv.symm_apply_apply, ← map_add, ← koszulBracket_leibniz]
+    simp only [LinearEquiv.symm_apply_apply, ← map_add, ← koszulBracket_leibniz_lie]
 
 /-- The bracket of the cotangent Lie–Rinehart algebra is the Koszul bracket. -/
 @[simp]

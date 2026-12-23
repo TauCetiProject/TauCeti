@@ -83,6 +83,11 @@ instance : LinearMapClass (PoissonBracket R A) R A (Derivation R A A) where
   map_add π := map_add π.toDerivation
   map_smulₛₗ π := π.toDerivation.map_smul
 
+/-- A Poisson bracket built from a derivation has the values of that derivation. -/
+@[simp]
+theorem coe_mk (δ : Derivation R A (Derivation R A A)) (hself : ∀ a, δ a a = 0)
+    (hlie : ∀ a b, δ (δ a b) = ⁅δ a, δ b⁆) : ⇑(⟨δ, hself, hlie⟩ : PoissonBracket R A) = δ := (rfl)
+
 /-- Two Poisson brackets are equal when they have the same values. -/
 @[ext]
 theorem ext {π ρ : PoissonBracket R A} (h : ∀ a b, π a b = ρ a b) : π = ρ :=
@@ -265,7 +270,8 @@ theorem isPoissonHom_of_adjoin_eq_top {f : A →ₐ[R] B} {s : Set A} (hs : adjo
 /-- Poisson brackets that agree on algebra generators are equal. -/
 theorem ext_of_adjoin_eq_top {π ρ : PoissonBracket R A} {s : Set A} (hs : adjoin R s = ⊤)
     (h : ∀ a ∈ s, ∀ b ∈ s, π a b = ρ a b) : π = ρ :=
-  ext (isPoissonHom_of_adjoin_eq_top (f := .id R A) hs h)
+  ext fun a b ↦ by
+    simpa using (isPoissonHom_of_adjoin_eq_top (f := .id R A) hs (by simpa using h)).map_apply a b
 
 end IsPoissonHom
 
