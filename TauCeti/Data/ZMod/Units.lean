@@ -55,6 +55,11 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `n d`, for every `n ≠ 0`. Its consumers move a diamond label across `diag(1, n)` in
   `TauCeti/NumberTheory/HeckeRing/GL2/Gamma1/CoprimeCosets.lean` and
   `TauCeti/NumberTheory/HeckeRing/GL2/Gamma1/CoprimeMul.lean`.
+* `Nat.Coprime.exists_coprime_modEq` — for `d ≠ 0`, a residue class modulo `l` prime to `l`
+  contains a natural number prime to `d`: the surjectivity of `ZMod.unitsMap` read on
+  representatives. Its consumer is the closure of the moduli of the powering of conjugacy classes
+  under `gcd`, which identifies the outer exponent in
+  `TauCeti/Algebra/Group/Conj/OuterExponent.lean`.
 * `IsCoprime.exists_isCoprime_sub_mul` — if the integers `a` and `c` are coprime, some translate
   `a - i c` is coprime to a prescribed integer `l ≠ 0`; it is
   `ZMod.exists_isCoprime_mul_intCast_eq` at the modulus `|l|`, read at the class of `a` modulo
@@ -73,7 +78,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.unitsMap_unitOfCoprime` — `ZMod.unitsMap` sends the class of `a` modulo `n` to the
   class of `a` modulo a divisor of `n`.
 * `ZMod.unitsMap_neg` — `ZMod.unitsMap` commutes with negation. Its consumer is the signed
-  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean`.
+  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean`.
 * `ZMod.unitOfCoprime_mem_ker_unitsMap_iff` — the class of `a` prime to `n` lies in the kernel
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
@@ -121,7 +126,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
 * `ZMod.mem_of_pow_mem_of_odd`: a unit modulo `2 ^ (n + 1)` lies in a subgroup as soon as an
   odd power of it does, since the unit group has order `2 ^ n`. Its consumers are the dyadic
-  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean` and
+  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean` and
   `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
 * `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
   `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
@@ -334,6 +339,22 @@ theorem ZMod.unitsMap_unitOfCoprime {m n : ℕ} (hmn : m ∣ n) {a : ℕ} (ha : 
       ZMod.unitOfCoprime a (ha.coprime_dvd_right hmn) :=
   Units.ext (by rw [ZMod.unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.coe_unitOfCoprime,
     ZMod.cast_natCast hmn])
+
+/-- **A coprime representative of a coprime residue class.** For `d ≠ 0`, every residue class
+modulo `l` prime to `l` contains a natural number prime to `d`: this is the surjectivity of the
+reduction `ZMod.unitsMap` of units from `ZMod (l * d)` to `ZMod l`. The hypothesis `d ≠ 0` is
+needed: only `1` is prime to `0`, and `2 ≢ 1 [MOD 3]`. -/
+theorem Nat.Coprime.exists_coprime_modEq {c l : ℕ} (hc : c.Coprime l) (hd : d ≠ 0) :
+    ∃ c' : ℕ, c'.Coprime d ∧ c' ≡ c [MOD l] := by
+  rcases eq_or_ne l 0 with rfl | hl
+  · rw [Nat.coprime_zero_right] at hc
+    exact ⟨1, Nat.coprime_one_left d, by rw [hc]⟩
+  have : NeZero (l * d) := ⟨mul_ne_zero hl hd⟩
+  obtain ⟨v, hv⟩ := ZMod.unitsMap_surjective (Nat.dvd_mul_right l d) (ZMod.unitOfCoprime c hc)
+  obtain ⟨m, hm, rfl⟩ := ZMod.exists_unitOfCoprime_eq v
+  rw [ZMod.unitsMap_unitOfCoprime, Units.ext_iff, ZMod.coe_unitOfCoprime,
+    ZMod.coe_unitOfCoprime, ZMod.natCast_eq_natCast_iff] at hv
+  exact ⟨m, hm.coprime_dvd_right (Nat.dvd_mul_left d l), hv⟩
 
 /-- **Reduction of units commutes with negation.** -/
 theorem ZMod.unitsMap_neg {m n : ℕ} (hmn : m ∣ n) (u : (ZMod n)ˣ) :

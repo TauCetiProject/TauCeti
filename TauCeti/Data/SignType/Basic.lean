@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Basic.Sign.Basic
+public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Group.Int.Units
 
 /-!
@@ -16,6 +17,8 @@ import Mathlib.Algebra.Group.Int.Units
 In a linearly ordered division ring, the sign of `x` is `x / |x|`. This is the division form of
 Mathlib's `sign_mul_abs`, and it holds at `0` too, since both sides vanish there. Inverses keep
 the sign, so the sign of a quotient is the product of the signs, as for Mathlib's `sign_mul`.
+
+The identity `sign x * x = |x|` only needs the order of the ring to be compatible with the addition.
 
 In a linearly ordered ring, not necessarily strictly ordered, the sign of a nonzero `1 - x ^ k` is
 read off from where `x` lies relative to `± 1`: it is negative for `x > 1`, negative for `x < -1`
@@ -33,16 +36,23 @@ distributive negation.
 ## Main results
 
 * `TauCeti.sign_eq_div_abs`: `sign x = x / |x|`.
+* `TauCeti.sign_mul_self`: `sign x * x = |x|`.
 * `TauCeti.sign_inv`, `TauCeti.sign_div`: inverses keep the sign, and the sign of a quotient is
   the product of the signs.
 * `TauCeti.sign_one_sub_pow`: the sign of a nonzero `1 - x ^ k`.
 * `TauCeti.forall_sign_eq_iff_sum_sq_eq_zero_and_pos`: prescribed signs of the entries of a finite
   family as one sum-of-squares equation and positivity conditions.
 * `TauCeti.coe_sign_mul_coe_sign_of_ne_zero`: the sign of a nonzero element squares to `1`.
+* `TauCeti.sign_eq_neg_one_or_eq_one`: the sign of a nonzero element is `-1` or `1`.
+* `TauCeti.sign_eq_and_eq_of_sign_mul_eq`: `sign a * d = sign a' * d'` with `a` nonzero and
+  `d, d'` negative forces `sign a = sign a'` and `d = d'`.
 * `TauCeti.sign_mul_pow_mul_sign_mul_pow_of_ne_zero`: the product of the signs of `u * lc ^ a`
   and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd.
 * `TauCeti.coe_units_eq_sign_iff`: a unit of `ℤ` is the sign of a nonzero `x` exactly when it is
   `1` exactly when `x` is positive.
+* `TauCeti.sum_sign_eq_ncard_pos_sub_ncard_neg`: for a finite family in a preorder, `∑ sign wᵢ`,
+  cast into an additive commutative group with one, is the number of positive `wᵢ` minus the
+  number of negative ones.
 * `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
   `1` or `-1`, is a unit.
 * `SignType.sign_eq_self`: a sign is its own sign.
@@ -65,6 +75,16 @@ theorem sign_eq_div_abs {α : Type*} [DivisionRing α] [LinearOrder α] [IsStric
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · rw [eq_div_iff (abs_ne_zero.2 hx), sign_mul_abs]
+
+/-- The sign of `x` times `x` is `|x|`, when the order of the ring is only compatible with the
+addition. Mathlib's `sign_mul_self` asks for a strictly ordered ring. -/
+@[simp]
+protected theorem sign_mul_self {α : Type*} [NonAssocRing α] [LinearOrder α] [IsOrderedAddMonoid α]
+    (x : α) : (SignType.sign x : α) * x = |x| := by
+  rcases lt_trichotomy x 0 with h | rfl | h
+  · simp [sign_neg h, abs_of_neg h]
+  · simp
+  · simp [sign_pos h, abs_of_pos h]
 
 /-- In a linearly ordered division ring, inverting does not change the sign. -/
 @[simp]
@@ -121,6 +141,30 @@ theorem coe_sign_mul_coe_sign_of_ne_zero {R α : Type*} [Zero R] [LinearOrder R]
     (SignType.sign r : α) * SignType.sign r = 1 := by
   rcases lt_or_gt_of_ne hr with hr | hr <;> simp [sign_neg, sign_pos, hr]
 
+/-- In a linear order with zero, the sign of a nonzero element is `-1` or `1`. -/
+theorem sign_eq_neg_one_or_eq_one {α : Type*} [Zero α] [LinearOrder α] {a : α} (ha : a ≠ 0) :
+    SignType.sign a = -1 ∨ SignType.sign a = 1 :=
+  ha.lt_or_gt.imp sign_eq_neg_one_iff.2 sign_eq_one_iff.2
+
+/-- In a linearly ordered ring, a nonzero sign times a negative element determines both: if
+`sign a * d = sign a' * d'` with `a ≠ 0` and `d, d' < 0`, then `sign a = sign a'` and `d = d'`.
+Then `a' ≠ 0` too, since the left side does not vanish. -/
+theorem sign_eq_and_eq_of_sign_mul_eq {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    {a a' d d' : R} (ha : a ≠ 0) (hd : d < 0) (hd' : d' < 0)
+    (h : (SignType.sign a : R) * d = SignType.sign a' * d') :
+    SignType.sign a = SignType.sign a' ∧ d = d' := by
+  have ha' : a' ≠ 0 := by
+    rintro rfl
+    rcases sign_eq_neg_one_or_eq_one ha with h₁ | h₁ <;> simp [h₁, hd.ne] at h
+  rcases sign_eq_neg_one_or_eq_one ha with h₁ | h₁ <;>
+    rcases sign_eq_neg_one_or_eq_one ha' with h₂ | h₂ <;>
+    rw [h₁, h₂] at h ⊢ <;>
+    simp only [SignType.coe_neg, SignType.coe_one, neg_mul, one_mul, neg_inj] at h
+  · exact ⟨rfl, h⟩
+  · exact (lt_asymm hd' (h ▸ neg_pos.2 hd)).elim
+  · exact (lt_asymm hd (h ▸ neg_pos.2 hd')).elim
+  · exact ⟨rfl, h⟩
+
 /-- If `u ≠ 0` and `a + b` is odd, the signs of `u * lc ^ a` and `u * lc ^ b` multiply to the sign
 of `lc`, cast into any `MulZeroOneClass` with distributive negation. -/
 theorem sign_mul_pow_mul_sign_mul_pow_of_ne_zero {K α : Type*} [Ring K] [LinearOrder K]
@@ -137,6 +181,22 @@ theorem coe_units_eq_sign_iff {R : Type*} [Zero R] [LinearOrder R] {u : ℤˣ} {
   have : (-1 : ℤˣ) ≠ 1 := by decide
   rcases Int.units_eq_one_or u with rfl | rfl <;> rcases lt_or_gt_of_ne hx with hx | hx <;>
     simp [sign_neg, sign_pos, hx, lt_asymm hx, this]
+
+/-- For a finite family `w` in a preorder with zero, `∑ sign wᵢ`, cast into an additive
+commutative group with one, is the number of positive `wᵢ` minus the number of negative ones. -/
+theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι α R : Type*} [Fintype ι] [Zero α] [Preorder α]
+    [DecidableLT α] [AddCommGroupWithOne R] (w : ι → α) :
+    ∑ i, (SignType.sign (w i) : R) = ({i | 0 < w i}.ncard : R) - {i | w i < 0}.ncard := by
+  classical
+  have h (i : ι) : (SignType.sign (w i) : R) =
+      (if 0 < w i then 1 else 0) - (if w i < 0 then 1 else 0) := by
+    by_cases hp : 0 < w i
+    · simp [sign_pos hp, hp, hp.not_gt]
+    · by_cases hn : w i < 0
+      · simp [sign_neg hn, hp, hn]
+      · simp [sign_apply, hp, hn]
+  simp only [h, Finset.sum_sub_distrib, Finset.sum_boole, Set.ncard_eq_toFinset_card',
+    Set.toFinset_ofPred]
 
 end TauCeti
 

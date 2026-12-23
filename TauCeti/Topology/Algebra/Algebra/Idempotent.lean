@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Compactness of nonzero idempotents
@@ -37,9 +38,7 @@ theorem isCompact_setOf_isIdempotentElem_and_ne_zero_of_mul_self_eq_zero_imp_eq_
     IsCompact {p : A | IsIdempotentElem p ∧ p ≠ 0} := by
   let : AddCommGroup A := Module.addCommMonoidToAddCommGroup ℝ
   -- Work in the finer topology induced by a coordinate norm.
-  rw [← Set.image_id {p : A | IsIdempotentElem p ∧ p ≠ 0}]
-  refine @IsCompact.image A A (moduleTopology ℝ A) t _ id ?_
-    (continuous_id_of_le (moduleTopology_le ℝ A))
+  apply IsCompact.of_moduleTopology (R := ℝ)
   clear ha hs t
   let e := (Module.finBasis ℝ A).equivFun
   let := NormedAddCommGroup.induced A _ e e.injective

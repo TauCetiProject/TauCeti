@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 
 /-!
 # Classifying maps of invertible quotients
@@ -100,6 +101,19 @@ def sectionOfQuotientTwistIso :
       (mapOfEpiTwistingSheafIso (G := ⟨L.obj, inferInstance⟩) q 1 ≪≫
         (asIso (universalQuotient T L.obj)).symm) ≪≫
     (pullbackCompIsoId (rankOne_inv_projection L)).app L.obj
+
+/-- Pullback along a quotient section identifies every twist with the corresponding
+power of the quotient line bundle in the Picard group. -/
+@[simp]
+theorem pullback_sectionOfQuotient_twistingSheaf (m : ℤ) :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (sectionOfQuotient L q)).obj
+      (twistingSheaf T F.obj m)) = LineBundleClass.mk L ^ m := by
+  rw [← LineBundleClass.pullback_mk,
+    lineBundleClass_twistingSheaf_eq_zpow T F.obj m,
+    LineBundleClass.pullback_zpow, LineBundleClass.pullback_mk]
+  congr 1
+  rw [LineBundleClass.mk_eq_mk_iff]
+  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫ sectionOfQuotientTwistIso L q⟩
 
 /-- The identification `sectionOfQuotientTwistIso` as a composite. -/
 theorem sectionOfQuotientTwistIso_hom :

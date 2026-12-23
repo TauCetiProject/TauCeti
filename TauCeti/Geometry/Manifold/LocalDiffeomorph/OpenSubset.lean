@@ -48,6 +48,8 @@ diffeomorphism onto an open subset wherever the first map lands in the source of
   property; `OpenPartialHomeomorph.mfderiv_subtypeRestr_symm_apply`: the inverse of the restriction
   has the differential of the original inverse.
 * `PartialDiffeomorph.restrOpen`: the restriction of a partial diffeomorphism to an open set.
+  `PartialDiffeomorph.exists_source_eq_univ_prod_Ioo` uses it to shrink a source
+  containing `{(x, t) | |t| < r x}` over a compact base to a product `X × (-ε, ε)`.
 * `PartialDiffeomorph.subtypeRestr`: the restriction of a partial diffeomorphism to a nonempty open
   subset, as a partial diffeomorphism of that subset.
 * `PartialDiffeomorph.toDiffeomorphSourceTarget`: a partial diffeomorphism as a diffeomorphism
@@ -184,8 +186,14 @@ theorem coe_restrOpen (hs : IsOpen s) : ⇑(Φ.restrOpen s hs) = Φ :=
 
 /-- The restriction has the same inverse map. -/
 @[simp]
-theorem coe_restrOpen_symm (hs : IsOpen s) :
+theorem coe_restrOpen_toPartialEquiv_symm (hs : IsOpen s) :
     ⇑(Φ.restrOpen s hs).toPartialEquiv.symm = Φ.toPartialEquiv.symm :=
+  (rfl)
+
+/-- The inverse partial diffeomorphism of the restriction has the inverse map of `Φ`. Not
+`@[simp]`, like `PartialDiffeomorph.coe_toPartialEquiv_symm`: the simp-normal form of an inverse
+is `Φ.toPartialEquiv.symm` (`PartialDiffeomorph.coe_restrOpen_toPartialEquiv_symm`). -/
+theorem coe_restrOpen_symm (hs : IsOpen s) : ⇑(Φ.restrOpen s hs).symm = Φ.symm :=
   (rfl)
 
 /-- The open partial homeomorphism of a partial diffeomorphism has its source. -/
@@ -204,6 +212,30 @@ function of the partial diffeomorphism. -/
 theorem coe_toOpenPartialHomeomorph_symm :
     ⇑Φ.toOpenPartialHomeomorph.symm = Φ.symm :=
   (rfl)
+
+/-- **A constant radius on a compact base.** Let `c` be a partial diffeomorphism out of `X × ℝ`
+whose source contains `{(x, t) | |t| < r x}` for a positive continuous function `r` on a compact
+nonempty `X`. For some `ε > 0`, a restriction of `c` (`PartialDiffeomorph.restrOpen`) has source
+`X × (-ε, ε)`: it has the same values as `c`, its source and target lie in those of `c`, and its
+target contains the image `c (x, 0)` of every point of the zero section. -/
+theorem exists_source_eq_univ_prod_Ioo {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [Nonempty X] [ChartedSpace H (X × ℝ)] (c : PartialDiffeomorph I J (X × ℝ) N n) {r : X → ℝ}
+    (hr : Continuous r) (hpos : ∀ x, 0 < r x) (hsource : {p : X × ℝ | |p.2| < r p.1} ⊆ c.source) :
+    ∃ ε > 0, ∃ c' : PartialDiffeomorph I J (X × ℝ) N n,
+      c'.source = univ ×ˢ Ioo (-ε) ε ∧ c'.source ⊆ c.source ∧ c'.target ⊆ c.target ∧
+      (∀ x, c (x, 0) ∈ c'.target) ∧ ⇑c' = ⇑c := by
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty hr.continuousOn
+  have hS : IsOpen ((univ : Set X) ×ˢ Ioo (-r x₀) (r x₀)) := isOpen_univ.prod isOpen_Ioo
+  have hle : (univ : Set X) ×ˢ Ioo (-r x₀) (r x₀) ⊆ c.source :=
+    fun p hp ↦ hsource ((abs_lt.2 hp.2).trans_le (hx₀ (mem_univ p.1)))
+  have hsource' : (c.restrOpen _ hS).source = univ ×ˢ Ioo (-r x₀) (r x₀) := by
+    rw [restrOpen_source, inter_eq_right.2 hle]
+  refine ⟨r x₀, hpos x₀, c.restrOpen _ hS, hsource', hsource'.subset.trans hle, ?_,
+    fun x ↦ ?_, coe_restrOpen ..⟩
+  · rw [restrOpen_target]
+    exact inter_subset_left
+  · rw [← coe_restrOpen c hS]
+    exact (c.restrOpen _ hS).map_source (by rw [hsource']; simpa using hpos x₀)
 
 end RestrOpen
 

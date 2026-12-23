@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
-import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 
 /-!
@@ -332,7 +331,7 @@ theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod {σ R ι : Type*} [S
       ⟨_, t.single_mem_finsuppAntidiag hi₀ γ⟩ fun β ↦ ∏ i ∈ t, coeff (β i) (G i)
   -- That term is bounded by the product of the norms of its factors.
   have h_prod : ‖∏ i ∈ t, coeff (β i) (G i)‖ ≤ ∏ i ∈ t, ‖coeff (β i) (G i)‖ :=
-    norm_prod_le_prod_norm_of_nonempty ⟨i₀, hi₀⟩ fun i ↦ coeff (β i) (G i)
+    Finset.norm_prod_le' t ⟨i₀, hi₀⟩ fun i ↦ coeff (β i) (G i)
   refine ⟨β, (mem_finsuppAntidiag.1 hβ).1, NNReal.coe_le_coe.mp ?_⟩
   rw [← NNReal.coe_le_coe, coe_nnNorm] at h
   rw [NNReal.coe_prod]

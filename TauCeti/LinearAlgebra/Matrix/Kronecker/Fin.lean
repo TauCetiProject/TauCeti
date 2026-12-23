@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.Logic.Equiv.Fin.ProdFin
 import TauCeti.Logic.Equiv.Fin.Basic
 
@@ -119,5 +120,20 @@ theorem reindex_finProdFinEquiv_kronecker_comm {α : Type*} [CommMagma α] {m n 
       reindex finProdFinEquiv finProdFinEquiv (B ⊗ₖ A) := by
   simpa only [show (fun b a : α ↦ a * b) = (· * ·) from funext fun _ ↦ funext fun _ ↦
     mul_comm _ _] using reindex_finProdFinEquiv_kroneckerMap_swap (· * ·) A B
+
+variable {K : Type*} [MulZeroOneClass K]
+
+/-- Flatten the Kronecker product of two equivalence matrices. -/
+theorem reindex_finProdFinEquiv_toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
+    {m₁ m₂ n₁ n₂ : ℕ}
+    (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
+    Matrix.reindex finProdFinEquiv finProdFinEquiv
+      ((e₁.symm.toPEquiv.toMatrix : Matrix _ _ K) ⊗ₖ e₂.symm.toPEquiv.toMatrix) =
+      (e₁.finProdFinCongr e₂).symm.toPEquiv.toMatrix := by
+  rw [PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv]
+  ext i j
+  obtain ⟨⟨a, b⟩, rfl⟩ := finProdFinEquiv.surjective i
+  obtain ⟨⟨c, d⟩, rfl⟩ := finProdFinEquiv.surjective j
+  simp [PEquiv.toMatrix_toPEquiv_eq, Matrix.reindex_apply, Matrix.one_apply]
 
 end Matrix

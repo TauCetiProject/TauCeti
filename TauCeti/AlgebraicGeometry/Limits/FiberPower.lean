@@ -10,15 +10,20 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.TensorPow
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 
 /-!
 # Fibre powers of schemes
 
 The `n`-fold fibre power of `f : X ⟶ S` is formed by repeatedly taking the fibre
-product with `X` over `S`. The structure morphism inherits properness and separatedness.
+product with `X` over `S`. The structure morphism and each coordinate projection inherit every
+multiplicative morphism property stable under base change, including properness and separatedness.
+It is geometrically integral if `f` is geometrically integral and locally of finite type.
 Coordinate permutations act on the underlying scheme and preserve the structure morphism.
 Over a locally Noetherian base, fibre powers of a locally finite type morphism are locally
-Noetherian. They are integral if the base is integral and the morphism is also flat and
+Noetherian. Fibre powers of a smooth morphism over a reduced base are reduced. They are integral
+if the base is integral and the morphism is also flat and
 geometrically integral.
 -/
 
@@ -41,6 +46,29 @@ theorem tensorPow_hom_of_hom {P : MorphismProperty Scheme.{u}} [P.IsStableUnderB
   | succ n ih =>
     rw [tensorPow_succ, Over.tensorObj_hom]
     exact P.comp_mem _ _ (P.pullback_fst _ _ ih) h
+
+/-- Fibre powers of a smooth morphism over a reduced base are reduced. -/
+instance isReduced_tensorPow_left {X S : Scheme.{u}} (f : X ⟶ S) [IsReduced S]
+    [Smooth f] (n : ℕ) : IsReduced (tensorPow (Over.mk f) n).left := by
+  induction n with
+  | zero => rw [tensorPow_zero, Over.tensorUnit_left]; exact ‹IsReduced S›
+  | succ n ih =>
+    rw [tensorPow_succ, Over.tensorObj_left]
+    exact (pullback.snd f (tensorPow (Over.mk f) n).hom).isReduced_of_smooth
+
+/-- A multiplicative morphism property stable under base change passes to the coordinate
+projections of fibre powers. -/
+theorem tensorPow_π_left_of_hom {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
+    [P.IsMultiplicative] {S : Scheme.{u}} {X : Over S} (h : P X.hom) (n : ℕ) (i : Fin n) :
+    P (tensorPow.π X n i).left := by
+  induction n with
+  | zero => exact i.elim0
+  | succ n ih =>
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · rw [tensorPow.π_zero, Over.fst_left]
+      exact P.pullback_fst _ _ (tensorPow_hom_of_hom h n)
+    · rw [tensorPow.π_succ, Over.comp_left, Over.snd_left]
+      exact P.comp_mem _ _ (P.pullback_snd _ _ h) (ih j)
 
 /-- Every fibre power of a proper scheme over the base has proper structure morphism. -/
 instance isProper_tensorPow_hom {S : Scheme.{u}} {X : Over S} [IsProper X.hom] (n : ℕ) :
@@ -114,5 +142,18 @@ instance isIntegral_tensorPow_left
     rw [tensorPow_succ, Over.tensorObj_left]
     exact GeometricallyIntegral.isIntegral_of_isLocallyNoetherian
       (pullback.snd f (tensorPow (Over.mk f) n).hom)
+
+/-- Fibre powers of a geometrically integral, locally finite type scheme over the base
+are geometrically integral over that base. -/
+instance geometricallyIntegral_tensorPow_hom {S : Scheme.{u}} {X : Over S}
+    [GeometricallyIntegral X.hom] [LocallyOfFiniteType X.hom] (n : ℕ) :
+    GeometricallyIntegral (tensorPow X n).hom := by
+  induction n with
+  | zero =>
+    rw [tensorPow_zero]
+    exact geometricallyIntegral_tensorUnit_hom S
+  | succ n ih =>
+    rw [tensorPow_succ, Over.tensorObj_hom]
+    exact GeometricallyIntegral.pullback_fst_comp X.hom (tensorPow X n).hom
 
 end TauCeti.AlgebraicGeometry

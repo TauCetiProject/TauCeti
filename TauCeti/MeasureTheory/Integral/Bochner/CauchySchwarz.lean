@@ -30,7 +30,10 @@ Against the constant function `1` it gives the set-integral form
 (`TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq`), which needs only `f²`
 to be integrable on `S`. Applied to `|f|`, it bounds the integral of `|f|` over a measurable set
 `S` of finite measure by `√(∫ f² dμ) √(μ S)` for `f ∈ L²(μ)`
-(`TauCeti.integral_abs_indicator_le_sqrt_mul`). For a measure of total mass at most `1`, such as
+(`TauCeti.integral_abs_indicator_le_sqrt_mul`), and for a norm-valued function on a subset
+`s ⊆ Q` with `μ s < ∞` and `‖F‖²` integrable on `Q`,
+`∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ)`
+(`TauCeti.setIntegral_norm_le_sqrt_mul_sqrt`). For a measure of total mass at most `1`, such as
 a probability measure or its restriction to an event, the set-integral form becomes the
 first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
@@ -142,6 +145,19 @@ theorem integral_abs_indicator_le_sqrt_mul {α : Type*} [MeasurableSpace α] {μ
     by_cases hx : x ∈ s <;> simp [hx]
   rw [heq, mul_comm, ← Real.sqrt_mul measureReal_nonneg]
   exact Real.le_sqrt_of_sq_le (hcs.trans (by gcongr))
+
+/-- Cauchy–Schwarz for the set integral of `‖F‖` over a finite-measure subset `s ⊆ Q`:
+`∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ)`. -/
+theorem setIntegral_norm_le_sqrt_mul_sqrt {Ω E : Type*} [MeasurableSpace Ω] [Norm E]
+    {μ : Measure Ω} {s Q : Set Ω} {F : Ω → E} (hs : μ s ≠ ⊤) (hsQ : s ⊆ Q)
+    (hF : IntegrableOn (fun x => ‖F x‖ ^ 2) Q μ) :
+    ∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ) := by
+  have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := μ)
+    (fun x => ‖F x‖) s hs (hF.mono_set hsQ)
+  have hmono : ∫ x in s, ‖F x‖ ^ 2 ∂μ ≤ ∫ x in Q, ‖F x‖ ^ 2 ∂μ :=
+    setIntegral_mono_set hF (ae_of_all _ fun x => sq_nonneg ‖F x‖) (ae_of_all _ fun _ hx => hsQ hx)
+  rw [← Real.sqrt_mul measureReal_nonneg]
+  exact Real.le_sqrt_of_sq_le (hcs.trans (mul_le_mul_of_nonneg_left hmono measureReal_nonneg))
 
 end TauCeti
 

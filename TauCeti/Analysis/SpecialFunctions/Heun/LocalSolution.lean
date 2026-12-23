@@ -41,6 +41,8 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
   analytic there.
 * `TauCeti.isHeunSolutionOn_heunLocal`: for `γ ∉ {0, -1, -2, …}` the sum solves Heun's equation
   on that disc minus `0`; `TauCeti.heunLocal_isHeunSolutionOn` collects these facts.
+* `AnalyticAt.heunOperator`, `AnalyticOnNhd.heunOperator`: Heun's operator `TauCeti.heunOperator`
+  applied to an analytic function is analytic.
 * `TauCeti.IsHeunSolutionOn.of_analyticOnNhd`: a function analytic on a preconnected open set that
   solves Heun's equation on a nonempty open subset solves it on the whole set off `0`, `1`, `a`.
 * `TauCeti.eventuallyEq_mul_heunLocal`, `TauCeti.heunLocal_unique`: for `a ≠ 0` and
@@ -530,6 +532,20 @@ theorem heunLocal_unique (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -n) {w : ℂ 
     w =ᶠ[𝓝 0] heunLocal a q α β γ δ := by
   simpa [hw1] using eventuallyEq_mul_heunLocal ha hγ (ball_mem_nhds 0 hr) hw hw0
 
+/-- Heun's operator `D` applied to a function analytic at `z` is analytic at `z`. -/
+theorem _root_.AnalyticAt.heunOperator {f : ℂ → ℂ} {z : ℂ} (hf : AnalyticAt ℂ f z) :
+    AnalyticAt ℂ (TauCeti.heunOperator a α β γ δ f) z := by
+  have h1 := hf.deriv
+  have _ := h1.deriv
+  rw [show TauCeti.heunOperator a α β γ δ f = _ from funext (heunOperator_apply a α β γ δ f)]
+  fun_prop
+
+/-- Heun's operator `D` applied to a function analytic on a neighbourhood of `s` is analytic on a
+neighbourhood of `s`. -/
+theorem _root_.AnalyticOnNhd.heunOperator {f : ℂ → ℂ} {s : Set ℂ} (hf : AnalyticOnNhd ℂ f s) :
+    AnalyticOnNhd ℂ (TauCeti.heunOperator a α β γ δ f) s :=
+  fun z hz ↦ (hf z hz).heunOperator
+
 open Set in
 /-- A function that is analytic on a preconnected open set `U` and solves Heun's equation on a
 nonempty open subset `V ⊆ U` solves it on `U` without the singular points `0`, `1` and `a`. -/
@@ -538,14 +554,8 @@ theorem IsHeunSolutionOn.of_analyticOnNhd {w : ℂ → ℂ} {U V : Set ℂ}
     (hV : IsOpen V) (hVU : V ⊆ U) (hne : V.Nonempty) :
     IsHeunSolutionOn a q α β γ δ w (U \ {0, 1, a}) := by
   -- The equation, cleared of denominators, is the vanishing of a function analytic on `U`.
-  set E : ℂ → ℂ := fun z ↦ z * (z - 1) * (z - a) * deriv (deriv w) z +
-    (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) * deriv w z +
-    α * β * z * w z - q * w z
-  have hE : AnalyticOnNhd ℂ E U := fun z hz ↦ by
-    have h0 := hw z hz
-    have h1 := h0.deriv
-    have _ := h1.deriv
-    fun_prop
+  set E : ℂ → ℂ := fun z ↦ heunOperator a α β γ δ w z - q * w z
+  have hE : AnalyticOnNhd ℂ E U := hw.heunOperator.sub (analyticOnNhd_const.mul hw)
   have hfin : ({0, 1, a} : Set ℂ).Finite := toFinite _
   obtain ⟨z₀, hz₀V, hz₀⟩ := (hfin.countable.dense_compl ℂ).inter_open_nonempty V hV hne
   have h₀ : E =ᶠ[𝓝 z₀] 0 := by
