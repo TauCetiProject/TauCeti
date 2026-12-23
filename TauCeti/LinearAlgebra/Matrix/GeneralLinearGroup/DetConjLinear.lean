@@ -48,7 +48,7 @@ theorem detConjLinear_mem_iff {g : GeneralLinearGroup ι K} {A : Matrix ι ι K}
     {D : Submodule K (Matrix ι ι K)} :
     detConjLinear g A ∈ D ↔ Units.conjLinear K g A ∈ D := by
   rw [detConjLinear_eq_det_smul, LinearMap.smul_apply]
-  exact D.smul_mem_iff_of_isUnit ((Matrix.isUnit_iff_isUnit_det _).mp g.isUnit)
+  exact D.smul_mem_iff_of_isUnit (Matrix.isUnits_det_units g)
 
 /-- On matrices of determinant one the action is conjugation. -/
 theorem detConjLinear_eq_conjLinear_of_det_eq_one {g : GeneralLinearGroup ι K}
