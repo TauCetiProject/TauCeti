@@ -365,8 +365,8 @@ theorem isFullLattice_orbitOfRep_kostantForm
     rw [span_orbitOfRep_kostantForm_eq_range]
     exact LinearMap.range_eq_top.2 hgen
 
-/-- **In an irreducible module the orbit of a nonzero weight vector is a full lattice.** This
-applies to a highest-weight vector. -/
+/-- **In a finite-dimensional irreducible module the orbit of a nonzero weight vector is a full
+lattice.** This applies to a highest-weight vector. -/
 theorem isFullLattice_orbitOfRep_kostantForm_of_isIrreducible [LieRingModule Lℚ V]
     [LieModule ℚ Lℚ V] [LieModule.IsIrreducible ℚ Lℚ V] (hv0 : v ≠ 0)
     (hv : IsCartanWeightVector HY (representation ℚ Lℚ V) (P.toLinearMap lam) v) :
