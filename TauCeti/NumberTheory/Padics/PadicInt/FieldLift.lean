@@ -59,5 +59,3 @@ theorem liftRingHom_mem_subring (f : ℤ_[p] →+* A) (hp : IsUnit (p : A))
   exact (liftRingHom g hSp x).property
 
 end PadicInt
-
-#lint only simpNF unusedArguments

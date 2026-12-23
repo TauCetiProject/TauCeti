@@ -39,5 +39,3 @@ theorem exists_mem_pow_dvd_sub_of_residue_mem_subalgebra {F K A D C : Type*}
   exact ⟨s, s.property, hs⟩
 
 end RingHom
-
-#lint only simpNF unusedArguments
