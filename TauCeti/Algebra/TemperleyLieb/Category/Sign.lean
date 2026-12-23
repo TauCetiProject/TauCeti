@@ -145,6 +145,14 @@ private theorem tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom {A B A' B' 
   rw [signFunctorOfAddEqZero_map_linearize_map, smul_smul, smul_smul,
     TLDiagCat.diagram_tensorHom, mul_comm, TLDiagram.sign_tensor, mul_comm]
 
+/-- The sign functor negates the generators `e i`. The attribute is `simp↓` because `TLAlg.asHom_e`
+rewrites the left-hand side otherwise. -/
+@[simp↓]
+theorem signFunctorOfAddEqZero_map_asHom_e {n : ℕ} (i : Fin (n - 1)) :
+    (signFunctorOfAddEqZero h).map (TLAlg.e R δ i).asHom = -(TLAlg.e R δ' i).asHom := by
+  rw [TLAlg.asHom_e, signFunctorOfAddEqZero_map_linearize_map, TLDiagCat.sign_diagram_e,
+    Units.neg_smul, one_smul, TLAlg.asHom_e]
+
 /-- **The sign functor and right whiskering** by `Z`: for `f : X ⟶ Y` they commute up to the signs
 `TLDiagram.tensorSign X.as Z.as = (-1) ^ (X.as * Z.as.choose 2)` at the source and
 `TLDiagram.tensorSign Y.as Z.as` at the target. -/
@@ -260,7 +268,7 @@ theorem signFunctorOfAddEqZero_map_asHom_toTLAlg {n : ℕ} (x : TemperleyLieb R 
       (TemperleyLieb.toTLAlg R δ n)) =
       (TemperleyLieb.toTLAlg R δ' n).comp (TemperleyLieb.signEquivOfAddEqZero h n).toAlgHom := by
     refine TemperleyLieb.hom_ext fun i => End.ext ?_
-    simp [Units.neg_smul]
+    simp
   simpa using congrArg End.asHom (DFunLike.congr_fun key x)
 
 end TLCat

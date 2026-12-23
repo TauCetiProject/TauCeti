@@ -63,7 +63,8 @@ namespace TauCeti
 
 namespace PlanarMatching
 
-open Fin (skipPair skipPair_ne_castSucc skipPair_ne_succ strictMono_skipPair val_skipPair)
+open Fin (skipPair skipPair_ne_castSucc skipPair_ne_succ skipPair_unskipPair strictMono_skipPair
+  unskipPair val_skipPair)
 
 variable {k l : ℕ}
 
@@ -273,30 +274,6 @@ private theorem IsAdjacentReconnect.isNoncrossingMatching (h : IsAdjacentReconne
     exact (F A).mpr (hadj.mpr hz)
   · exact (F z).mpr hz
 
-/-- The point of `Fin k` labelling a boundary point of `Fin (k + 2)` other than `a` and
-`a + 1`. -/
-private def unskip (a : Fin (k + 1)) (y : Fin (k + 2)) (hy : y ≠ a.castSucc ∧ y ≠ a.succ) :
-    Fin k :=
-  ⟨if (y : ℕ) < a then y else y - 2, by
-    have h₁ := Fin.val_ne_iff.mpr hy.1
-    have h₂ := Fin.val_ne_iff.mpr hy.2
-    rw [Fin.val_castSucc] at h₁
-    rw [Fin.val_succ] at h₂
-    have := y.isLt
-    have := a.isLt
-    split_ifs <;> omega⟩
-
-private theorem skipPair_unskip (a : Fin (k + 1)) (y : Fin (k + 2))
-    (hy : y ≠ a.castSucc ∧ y ≠ a.succ) : skipPair a (unskip a y hy) = y := by
-  have h₁ := Fin.val_ne_iff.mpr hy.1
-  have h₂ := Fin.val_ne_iff.mpr hy.2
-  rw [Fin.val_castSucc] at h₁
-  rw [Fin.val_succ] at h₂
-  ext
-  rw [val_skipPair]
-  simp only [unskip]
-  split_ifs <;> omega
-
 /-- The arcs of `x` after joining `a` to `a + 1`: the partners of `a` and of `a + 1` become
 partners of each other. -/
 private abbrev reconnectPair (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) :
@@ -339,11 +316,12 @@ private theorem reconnectPair_val_skip_ne (x : PlanarMatching (k + 2)) (a : Fin 
 
 /-- The partner of the point `i` after contracting `a` and `a + 1`. -/
 private def contractFun (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) : Fin k :=
-  unskip a ((reconnectPair x a).val (skipPair a i)) (reconnectPair_val_skip_ne x a i)
+  unskipPair a ((reconnectPair x a).val (skipPair a i)) (reconnectPair_val_skip_ne x a i).1
+    (reconnectPair_val_skip_ne x a i).2
 
 private theorem skipPair_contractFun (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) :
     skipPair a (contractFun x a i) = (reconnectPair x a).val (skipPair a i) :=
-  skipPair_unskip _ _ _
+  skipPair_unskipPair _ _ _ _
 
 private theorem contractFun_involutive (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) :
     Function.Involutive (contractFun x a) := fun i =>

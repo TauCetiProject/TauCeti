@@ -58,8 +58,8 @@ namespace TauCeti
 
 namespace PlanarMatching
 
-open Fin (exists_skipPair_eq skipPair skipPair_def skipPair_lt_skipPair_iff skipPair_ne_castSucc
-  skipPair_ne_succ strictMono_skipPair val_skipPair)
+open Fin (even_val_skipPair_iff exists_skipPair_eq skipPair skipPair_def skipPair_lt_skipPair_iff
+  skipPair_ne_castSucc skipPair_ne_succ strictMono_skipPair)
 
 variable {k l : ℕ}
 
@@ -91,11 +91,8 @@ theorem openingSign_append (x : PlanarMatching k) (y : PlanarMatching l) :
 section Contract
 
 private theorem neg_one_pow_skipPair (a : Fin (k + 1)) (i : Fin k) :
-    (-1 : ℤˣ) ^ (skipPair a i : ℕ) = (-1) ^ (i : ℕ) := by
-  rw [val_skipPair]
-  split_ifs
-  · rfl
-  · simp [pow_add]
+    (-1 : ℤˣ) ^ (skipPair a i : ℕ) = (-1) ^ (i : ℕ) :=
+  neg_one_pow_congr (even_val_skipPair_iff a i)
 
 variable (x : PlanarMatching (k + 2)) (a : Fin (k + 1))
 
@@ -398,6 +395,7 @@ theorem sign_tensor (f : TLDiagram n m) (g : TLDiagram n' m') :
 
 /-- The sign of `f.tensor g` is the product of the signs if `g` has as many bottom points as top
 points. -/
+@[simp]
 theorem sign_tensor_of_endo (f : TLDiagram n m) (g : TLDiagram n' n') :
     (f.tensor g).sign = f.sign * g.sign := by
   have hf : Even (n + m) := nonempty_iff.mp ⟨f⟩
@@ -410,8 +408,6 @@ end TLDiagram
 /-- Every generator diagram has sign `-1`. -/
 @[simp]
 theorem TLDiagCat.sign_diagram_e (n : ℕ) (i : Fin (n - 1)) : (e n i).diagram.sign = -1 := by
-  rw [diagram_e, TLDiagram.sign_cast, TLDiagram.sign_tensor_of_endo,
-    TLDiagram.sign_tensor_of_endo]
-  simp
+  simp [diagram_e]
 
 end TauCeti
