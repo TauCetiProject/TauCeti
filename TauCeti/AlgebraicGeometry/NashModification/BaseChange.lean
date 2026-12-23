@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
 public import TauCeti.AlgebraicGeometry.NashModification.Basic
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
@@ -45,18 +44,22 @@ empty.
   of `g^* F` to that of `F`, for any `g`.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationMapQuotientIso`: its compatibility with the
   universal quotients.
-* `AlgebraicGeometry.Scheme.Modules.nashModificationBaseChangeIso`: for flat `g`, the isomorphism
-  of `N(X', g^* F, r, g⁻¹(U))` with the fibre product of `N(X, F, r, U)` and `X'` over `X`.
-* `AlgebraicGeometry.Scheme.Modules.nashModificationRestrictOpenIso`: for an open `V` of `X`, the
-  isomorphism of `N(V, F|_V, r, U ∩ V)` with the part of `N(X, F, r, U)` over `V`.
+* `AlgebraicGeometry.Scheme.Modules.nashModificationBaseChangeIso`: for flat `g` and `U` with
+  quasi-compact inclusion into `X`, the isomorphism of `N(X', g^* F, r, g⁻¹(U))` with the fibre
+  product of `N(X, F, r, U)` and `X'` over `X`.
+* `AlgebraicGeometry.Scheme.Modules.nashModificationRestrictOpenIso`: for an open `V` of `X` and
+  `U` with quasi-compact inclusion into `X`, the isomorphism of `N(V, F|_V, r, U ∩ V)` with the
+  part of `N(X, F, r, U)` over `V`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_pullback`: for flat `g`, the ideal
-  of `N(X', g^* F, r, g⁻¹(U))` in `G(r, g^* F)` is the inverse image of that of `N(X, F, r, U)`.
+For flat `g` and `U` with quasi-compact inclusion into `X`:
+
+* `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_pullback`: the ideal of
+  `N(X', g^* F, r, g⁻¹(U))` in `G(r, g^* F)` is the inverse image of that of `N(X, F, r, U)`.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_nashModificationMap`: the cartesian square.
-* `AlgebraicGeometry.Scheme.Modules.isReduced_pullback_nashModificationToBase`: for flat `g` and
-  reduced `X'`, the base change of `N(X, F, r, U)` to `X'` is reduced.
+* `AlgebraicGeometry.Scheme.Modules.isReduced_pullback_nashModificationToBase`: for reduced `X'`,
+  the base change of `N(X, F, r, U)` to `X'` is reduced.
 
 ## References
 
@@ -81,29 +84,6 @@ variable {X X' : Scheme.{u}} (g : X' ⟶ X) (F : X.Modules)
 variable [F.IsQuasicoherent] (r : ℕ) (U : X.Opens)
   (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F))
   (hr : ∀ x, FiniteLocallyFreeSheaf.rank ⟨(Scheme.Modules.pullback U.ι).obj F, hF⟩ x = r)
-
-omit [F.IsQuasicoherent] in
-include hF in
-/-- If `F` is finite locally free over `U`, then `g^* F` is finite locally free over `g⁻¹(U)`. -/
-theorem isFiniteLocallyFree_pullback_preimage :
-    Scheme.Modules.isFiniteLocallyFree (g ⁻¹ᵁ U)
-      ((pullback (g ⁻¹ᵁ U).ι).obj ((pullback g).obj F)) :=
-  (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso
-    ((pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F)
-    (isFiniteLocallyFree_pullback (g ∣_ U) hF)
-
-omit [F.IsQuasicoherent] in
-include hr in
-/-- If `F` is finite locally free of constant rank `r` over `U`, then so is `g^* F` over
-`g⁻¹(U)`. -/
-theorem rank_pullback_preimage (x : (g ⁻¹ᵁ U).toScheme) :
-    FiniteLocallyFreeSheaf.rank ⟨(pullback (g ⁻¹ᵁ U).ι).obj ((pullback g).obj F),
-      isFiniteLocallyFree_pullback_preimage g F U hF⟩ x = r := by
-  rw [← FiniteLocallyFreeSheaf.rank_eq_of_iso
-      (E := ⟨_, isFiniteLocallyFree_pullback (g ∣_ U) hF⟩)
-      (F := ⟨_, isFiniteLocallyFree_pullback_preimage g F U hF⟩)
-      ((pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F),
-    FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply (g ∣_ U) ⟨_, hF⟩, hr]
 
 /-- The morphisms `σ_{g⁻¹(U)}` and `σ_U` to the Grassmannians of `g^* F` and of `F` are compatible
 with `g`. -/
@@ -258,9 +238,9 @@ theorem grassmannianClassifiedQuotientπ_nashModificationMapQuotientIso_hom :
 
 variable [Flat g] [QuasiCompact U.ι]
 
-/-- **Flat base change, for ideal sheaves.** The ideal sheaf of `N(X', g^* F, r, g⁻¹(U))` in the
-Grassmannian of `g^* F` is the inverse image of the ideal sheaf of `N(X, F, r, U)` in the
-Grassmannian of `F`. -/
+/-- **Flat base change, for ideal sheaves.** For flat `g : X' ⟶ X` and `U` with quasi-compact
+inclusion into `X`, the ideal sheaf of `N(X', g^* F, r, g⁻¹(U))` in the Grassmannian of `g^* F` is
+the inverse image of the ideal sheaf of `N(X, F, r, U)` in the Grassmannian of `F`. -/
 theorem ker_nashModificationSection_pullback :
     (nashModificationSection ((pullback g).obj F) r (g ⁻¹ᵁ U)
         (isFiniteLocallyFree_pullback_preimage g F U hF)
@@ -287,7 +267,8 @@ theorem isPullback_nashModificationMap :
   exact (Scheme.IdealSheafData.subschemeMap_subschemeι _ _ _ _).symm
 
 /-- **Flat base change of the Nash modification**, as an isomorphism
-`N(X', g^* F, r, g⁻¹(U)) ≅ N(X, F, r, U) ×_X X'`. -/
+`N(X', g^* F, r, g⁻¹(U)) ≅ N(X, F, r, U) ×_X X'`, for flat `g : X' ⟶ X` and `U` with quasi-compact
+inclusion into `X` (for instance, if `X` is locally Noetherian). -/
 def nashModificationBaseChangeIso :
     nashModification ((pullback g).obj F) r (g ⁻¹ᵁ U)
         (isFiniteLocallyFree_pullback_preimage g F U hF) (rank_pullback_preimage g F r U hF hr) ≅
@@ -310,8 +291,26 @@ theorem nashModificationBaseChangeIso_hom_snd :
         (isFiniteLocallyFree_pullback_preimage g F U hF) (rank_pullback_preimage g F r U hF hr) :=
   (isPullback_nashModificationMap g F r U hF hr).isoPullback_hom_snd
 
+/-- The inverse of the base change isomorphism followed by the morphism of Nash modifications over
+`g` is the first projection. -/
+@[reassoc (attr := simp)]
+theorem nashModificationBaseChangeIso_inv_nashModificationMap :
+    (nashModificationBaseChangeIso g F r U hF hr).inv ≫ nashModificationMap g F r U hF hr =
+      pullback.fst _ _ :=
+  (isPullback_nashModificationMap g F r U hF hr).isoPullback_inv_fst
+
+/-- The inverse of the base change isomorphism lies over `X'`. -/
+@[reassoc (attr := simp)]
+theorem nashModificationBaseChangeIso_inv_nashModificationToBase :
+    (nashModificationBaseChangeIso g F r U hF hr).inv ≫
+        nashModificationToBase ((pullback g).obj F) r (g ⁻¹ᵁ U)
+          (isFiniteLocallyFree_pullback_preimage g F U hF)
+          (rank_pullback_preimage g F r U hF hr) =
+      pullback.snd _ _ :=
+  (isPullback_nashModificationMap g F r U hF hr).isoPullback_inv_snd
+
 /-- The base change of the Nash modification along a flat morphism from a reduced scheme is
-reduced. -/
+reduced, if the inclusion of `U` is quasi-compact (for instance, if `X` is locally Noetherian). -/
 instance isReduced_pullback_nashModificationToBase [IsReduced X'] :
     IsReduced (Limits.pullback (nashModificationToBase F r U hF hr) g) :=
   isReduced_of_isOpenImmersion (nashModificationBaseChangeIso g F r U hF hr).inv
@@ -322,7 +321,8 @@ omit [Flat g]
 
 variable (V : X.Opens)
 
-/-- **The Nash modification is local on the base.** For an open `V` of `X`, the Nash modification
+/-- **The Nash modification is local on the base**, if the inclusion of `U` is quasi-compact (for
+instance, if `X` is locally Noetherian): for an open `V` of `X`, the Nash modification
 `N(V, F|_V, r, U ∩ V)` is the part `π_N⁻¹(V)` of `N(X, F, r, U)` over `V`. -/
 def nashModificationRestrictOpenIso :
     nashModification ((pullback V.ι).obj F) r (V.ι ⁻¹ᵁ U)
@@ -349,6 +349,24 @@ theorem nashModificationRestrictOpenIso_hom_morphismRestrict :
         (isFiniteLocallyFree_pullback_preimage V.ι F U hF)
         (rank_pullback_preimage V.ι F r U hF hr) :=
   IsPullback.isoIsPullback_hom_snd _ _ _ _
+
+/-- The isomorphism of `π_N⁻¹(V)` with `N(V, F|_V, r, U ∩ V)`, followed by the morphism of Nash
+modifications over the inclusion of `V`, is the inclusion of `π_N⁻¹(V)`. -/
+@[reassoc (attr := simp)]
+theorem nashModificationRestrictOpenIso_inv_nashModificationMap :
+    (nashModificationRestrictOpenIso F r U hF hr V).inv ≫ nashModificationMap V.ι F r U hF hr =
+      (nashModificationToBase F r U hF hr ⁻¹ᵁ V).ι :=
+  IsPullback.isoIsPullback_inv_fst _ _ _ _
+
+/-- The isomorphism of `π_N⁻¹(V)` with `N(V, F|_V, r, U ∩ V)` lies over `V`. -/
+@[reassoc (attr := simp)]
+theorem nashModificationRestrictOpenIso_inv_nashModificationToBase :
+    (nashModificationRestrictOpenIso F r U hF hr V).inv ≫
+        nashModificationToBase ((pullback V.ι).obj F) r (V.ι ⁻¹ᵁ U)
+          (isFiniteLocallyFree_pullback_preimage V.ι F U hF)
+          (rank_pullback_preimage V.ι F r U hF hr) =
+      nashModificationToBase F r U hF hr ∣_ V :=
+  IsPullback.isoIsPullback_inv_snd _ _ _ _
 
 omit [QuasiCompact U.ι] in
 /-- The Nash modification of `F|_U` along the whole of `U` is `U`: its projection to `U` is an

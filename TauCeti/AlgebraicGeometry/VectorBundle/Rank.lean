@@ -217,6 +217,20 @@ theorem rank_mk_pullback_obj_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLoc
   rw [rank_eq_of_iso (E := ⟨_, h⟩) (F := (pullback f).obj E) (eqToIso (pullback_obj_obj f E).symm),
     rank_pullback_apply]
 
+/-- If `F` is finite locally free of constant rank `r` over an open `U`, then so is `g^* F` over
+`g⁻¹(U)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage {X' : Scheme.{u}}
+    (g : X' ⟶ X) (F : X.Modules) (r : ℕ) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F))
+    (hr : ∀ x, rank ⟨(Scheme.Modules.pullback U.ι).obj F, hF⟩ x = r) (x : (g ⁻¹ᵁ U).toScheme) :
+    rank ⟨(Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F),
+      Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩ x = r := by
+  rw [← rank_eq_of_iso
+      (E := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback (g ∣_ U) hF⟩)
+      (F := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩)
+      ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F),
+    rank_mk_pullback_obj_apply (g ∣_ U) ⟨_, hF⟩, hr]
+
 /-- The rank of the pullback of a finite locally free sheaf `E` along `f : X ⟶ Y` is the rank of
 `E` composed with `f`. -/
 theorem rank_pullback {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :

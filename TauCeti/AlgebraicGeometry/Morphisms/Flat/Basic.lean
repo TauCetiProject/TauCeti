@@ -102,14 +102,8 @@ open CategoryTheory
 /-- The inverse image along a flat morphism `g : X' ⟶ X` of a dense open `U` of `X` is dense, if
 the inclusion of `U` is quasi-compact (for instance, if `X` is locally Noetherian). -/
 theorem dense_preimage_of_flat {X X' : Scheme.{u}} (g : X' ⟶ X) [Flat g] {U : X.Opens}
-    [QuasiCompact U.ι] (hU : Dense (U : Set X)) : Dense (g ⁻¹ᵁ U : Set X') := fun x' ↦ by
-  -- `g x'` is a specialization of a point of `U`, which lifts to a generization of `x'`.
-  have := Opens.isDominant_ι hU
-  obtain ⟨x, hx⟩ := U.ι.exists_specializes_of_isDominant (g x')
-  obtain ⟨y', hy', hgy'⟩ := Flat.generalizingMap g hx
-  refine hy'.mem_closed isClosed_closure (subset_closure ?_)
-  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, hgy']
-  exact x.property
+    [QuasiCompact U.ι] (hU : Dense (U : Set X)) : Dense (g ⁻¹ᵁ U : Set X') :=
+  g.dense_preimage_of_generalizingMap (Flat.generalizingMap g) hU
 
 /-- Flatness of a restriction is equivalent to flatness of the original stalk maps
 at all points lying above the chosen open subset of the target. -/
