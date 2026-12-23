@@ -380,6 +380,24 @@ theorem isoToLinearEquiv_symm_apply (e : X ≅ Y) (y : Y) :
     (isoToLinearEquiv e).symm y = e.inv.hom y :=
   (rfl)
 
+/-- The identity isomorphism underlies the identity linear equivalence. -/
+@[simp]
+theorem isoToLinearEquiv_refl (X : RelativeHopfModuleCat.{w} R H A) :
+    isoToLinearEquiv (Iso.refl X) = LinearEquiv.refl A X :=
+  (rfl)
+
+/-- The inverse isomorphism underlies the inverse linear equivalence. -/
+@[simp]
+theorem isoToLinearEquiv_symm (e : X ≅ Y) :
+    isoToLinearEquiv e.symm = (isoToLinearEquiv e).symm :=
+  (rfl)
+
+/-- A composite isomorphism underlies the composite linear equivalence. -/
+@[simp]
+theorem isoToLinearEquiv_trans (e : X ≅ Y) (f : Y ≅ Z) :
+    isoToLinearEquiv (e ≪≫ f) = (isoToLinearEquiv e).trans (isoToLinearEquiv f) :=
+  (rfl)
+
 @[simp]
 theorem isoToLinearEquiv_isoMk (e : X ≃ₗ[A] Y) (he) :
     isoToLinearEquiv (isoMk (R := R) (H := H) e he) = e :=
