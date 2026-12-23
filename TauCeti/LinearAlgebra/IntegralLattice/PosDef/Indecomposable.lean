@@ -355,9 +355,8 @@ theorem exists_eq_piCongr (hL : ∀ i, (L i).IsPosDef)
   refine ⟨σ, fun i ↦ piBlockIsometry φ (hσ i),
     carrierEquiv_injective (LinearEquiv.ext fun p ↦ ?_)⟩
   rw [← sum_piSingle_piProj L p, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ Subtype.ext ?_
-  rw [carrierEquiv_piSingle_eq φ (hσ i), coe_carrierEquiv_apply, coe_piSingle_apply,
-    coe_piSingle_apply, piCongr_apply_single, ← coe_carrierEquiv_apply,
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [carrierEquiv_piSingle_eq φ (hσ i), piCongr_carrierEquiv_piSingle,
     carrierEquiv_piBlockIsometry]
 
 end Isometry
