@@ -23,7 +23,7 @@ retract of a polynomial algebra over `R`, in any set of variables.
 ## Main results
 
 * `MvPolynomial.exact_aeval_sub_rename`: exactness at `R[S]`.
-* `MvPolynomial.exists_section_aeval_of_retract`: the section for a retract of a polynomial algebra.
+* `AlgHom.exists_section_aeval_of_retract`: the section for a retract of a polynomial algebra.
 -/
 
 public noncomputable section
@@ -59,6 +59,12 @@ theorem exact_aeval_sub_rename {R S : Type*} [CommRing R] [CommSemiring S] [Alge
     have hp' : aeval (R := R) (id : S → S) p = 0 := hp
     simp [hp']
 
+end MvPolynomial
+
+namespace AlgHom
+
+open MvPolynomial
+
 /-- If `S` is a retract of a polynomial algebra over `R`, then the evaluation `R[S] → S` has a
 section which is a homomorphism of `R`-algebras. -/
 theorem exists_section_aeval_of_retract {R S σ : Type*} [CommSemiring R] [CommSemiring S]
@@ -69,4 +75,4 @@ theorem exists_section_aeval_of_retract {R S σ : Type*} [CommSemiring R] [CommS
   ⟨(rename (r ∘ X)).comp i, by
     rw [← AlgHom.comp_assoc, aeval_comp_rename, Function.id_comp, ← aeval_unique, h]⟩
 
-end MvPolynomial
+end AlgHom

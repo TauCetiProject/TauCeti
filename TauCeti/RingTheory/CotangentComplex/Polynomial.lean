@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.CotangentComplex.Basic
 import TauCeti.CategoryTheory.Monad.SimplicialResolution.SplitCounit
-import TauCeti.Algebra.MvPolynomial.PolynomialPresentation
 import TauCeti.RingTheory.CotangentComplex.ExtraDegeneracy
 
 /-!
@@ -26,8 +25,8 @@ the resolution through homomorphisms of `A`-algebras, and the contraction passes
 
 ## Main results
 
-* `Algebra.CotangentComplex.isIso_toKaehler_of_retract`: `L_(B/A) ≅ Ω_(B/A)[0]` if `B` is a retract
-  of a polynomial algebra.
+* `AlgHom.isIso_toKaehler_of_retract`: `L_(B/A) ≅ Ω_(B/A)[0]` if `B` is a retract of a polynomial
+  algebra.
 * `Algebra.CotangentComplex.mvPolynomialIso`, `Algebra.CotangentComplex.polynomialIso`: the
   cotangent complexes of `A[σ]` and `A[t]` are free in degree zero, on the differentials of the
   variables.
@@ -47,20 +46,18 @@ open CategoryTheory
 
 universe w v u
 
-namespace Algebra.CotangentComplex
+namespace AlgHom
 
-variable (A : Type u) [CommRing A]
+open Algebra.CotangentComplex
 
-section Retract
-
-variable {A} {B : Type u} [CommRing B] [Algebra A B] {σ : Type v}
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] {σ : Type v}
   (i : B →ₐ[A] MvPolynomial σ A) (r : MvPolynomial σ A →ₐ[A] B) (h : r.comp i = .id A B)
 
 include h in
 /-- If `B` is a retract of a polynomial algebra over `A`, then the differential model of `L_(B/A)`
 is a resolution of `Ω_(B/A)`. -/
 theorem quasiIso_modelToKaehler_of_retract : QuasiIso (modelToKaehler A B) := by
-  obtain ⟨s, hs⟩ := MvPolynomial.exists_section_aeval_of_retract i r h
+  obtain ⟨s, hs⟩ := i.exists_section_aeval_of_retract r h
   rw [modelToKaehler_def]
   exact SimplicialObject.Augmented.ExtraDegeneracy.quasiIso_toKaehler
     (Comonad.opResolutionExtraDegeneracy (G := CommAlgCat.polynomialComonad.{u, u} A)
@@ -74,9 +71,13 @@ include h in
 /-- **The cotangent complex of a retract of a polynomial algebra** is the module of Kähler
 differentials in degree zero. -/
 theorem isIso_toKaehler_of_retract : IsIso (toKaehler A B) :=
-  (isIso_toKaehler_iff_quasiIso A B).2 (quasiIso_modelToKaehler_of_retract i r h)
+  (isIso_toKaehler_iff_quasiIso A B).2 (i.quasiIso_modelToKaehler_of_retract r h)
 
-end Retract
+end AlgHom
+
+namespace Algebra.CotangentComplex
+
+variable (A : Type u) [CommRing A]
 
 section Polynomial
 
@@ -85,13 +86,13 @@ zero. -/
 instance isIso_toKaehler_mvPolynomial (σ : Type u)
     [HasDerivedCategory.{w} (ModuleCat.{u} (MvPolynomial σ A))] :
     IsIso (toKaehler A (MvPolynomial σ A)) :=
-  isIso_toKaehler_of_retract (.id A _) (.id A _) rfl
+  AlgHom.isIso_toKaehler_of_retract (.id A _) (.id A _) rfl
 
 open Polynomial in
 /-- The cotangent complex of `A[t]` is the module of Kähler differentials in degree zero. -/
 instance isIso_toKaehler_polynomial [HasDerivedCategory.{w} (ModuleCat.{u} A[X])] :
     IsIso (toKaehler A A[X]) :=
-  isIso_toKaehler_of_retract (MvPolynomial.uniqueAlgEquiv A Unit).symm.toAlgHom
+  AlgHom.isIso_toKaehler_of_retract (MvPolynomial.uniqueAlgEquiv A Unit).symm.toAlgHom
     (MvPolynomial.uniqueAlgEquiv A Unit).toAlgHom (AlgEquiv.comp_symm _)
 
 /-- **The cotangent complex of a polynomial algebra**: `L_(A[σ]/A)` is the free `A[σ]`-module on
@@ -142,7 +143,7 @@ theorem isZero_of_bijective {B : Type u} [CommRing B] [Algebra A B]
   let e := (MvPolynomial.isEmptyAlgEquiv A PEmpty.{1}).trans
     (AlgEquiv.ofBijective (Algebra.ofId A B) h)
   have : IsIso (toKaehler A B) :=
-    isIso_toKaehler_of_retract e.symm.toAlgHom e.toAlgHom (AlgEquiv.comp_symm e)
+    AlgHom.isIso_toKaehler_of_retract e.symm.toAlgHom e.toAlgHom (AlgEquiv.comp_symm e)
   have : Subsingleton Ω[B⁄A] := KaehlerDifferential.subsingleton_of_surjective A B h.2
   exact ((DerivedCategory.singleFunctor _ 0).map_isZero
     (ModuleCat.isZero_of_subsingleton _)).of_iso (asIso (toKaehler A B))

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import TauCeti.AlgebraicTopology.SimplicialObject.Op
 public import TauCeti.RingTheory.CotangentComplex.Model
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
