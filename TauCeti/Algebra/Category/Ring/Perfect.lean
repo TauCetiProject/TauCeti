@@ -58,13 +58,9 @@ theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRi
   refine ⟨?_, h0⟩
   rcases subsingleton_or_nontrivial (B ⊗[A] C) with h | h
   · exact ⟨fun _ _ _ ↦ h.elim _ _, fun x ↦ ⟨x, h.elim _ _⟩⟩
-  -- `A`, `B` and `C` map to the nontrivial ring `B ⊗[A] C`, so they have characteristic `p`.
+  -- `A` maps to the nontrivial ring `B ⊗[A] C`, so it has characteristic `p`.
   have := (algebraMap A (B ⊗[A] C)).domain_nontrivial
-  have := (algebraMap B (B ⊗[A] C)).domain_nontrivial
-  have := (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C).toRingHom.domain_nontrivial
   have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA.2
-  have : CharP B p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hB.2
-  have : CharP C p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hC.2
   have : PerfectRing A p := hA.1
   have : PerfectRing B p := hB.1
   have : PerfectRing C p := hC.1

@@ -113,8 +113,8 @@ private theorem exists_forall_mem_iff (hf : Function.Bijective (RingHom.pi f))
   exact this ▸ SMulMemClass.smul_mem _ (h k)
 
 /-- **Lattices over a finite product.** If `f k : A →+* B k` identify `A` with a finite product and
-`n` is a nonzerodivisor on each `B k`, every family of lattices over the `B k` is the family of base changes of a unique lattice over
-`A`. -/
+`n` is a nonzerodivisor on each `B k`, every family of lattices over the `B k` is the family of base
+changes of a unique lattice over `A`. -/
 theorem existsUnique_forall_awayNatCastBaseChange_eq (hf : Function.Bijective (RingHom.pi f))
     (Λ : ∀ k, ProjectiveLattice (B k) (Localization.Away (n : B k))
       (ι → Localization.Away (n : B k))) :

@@ -23,7 +23,6 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Flat.ProjectiveDimension
 import TauCeti.RingTheory.Flat.TensorProduct
-import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -57,9 +56,6 @@ descends as well.
 * `Module.finite_and_projective_of_tensorProduct_of_isAdicComplete`: over an `(r)`-adically complete
   ring, finite projectivity descends along algebras which are faithfully flat modulo `r`, for
   separated modules without `r`-torsion.
-* `LinearMap.lTensor_injective_of_pow_smul_mem_range`: tensoring with a module which has no
-  `r`-torsion and is flat modulo `r` preserves injections whose cokernel is killed by a power of
-  `r`.
 * `Submodule.span_image_comap_compLeft_eq`: descent of submodules of `Bⁿ` containing `r ^ m Bⁿ`
   along algebras `A → B` which are flat modulo `r`, where `r` is a nonzerodivisor on `B` and on the
   ring `C` that replaces `B ⊗[A] B`.
@@ -210,26 +206,6 @@ theorem Module.finite_and_projective_of_tensorProduct_of_isAdicComplete
   have : Module.Finite k (M ⧸ Ideal.span {r} • (⊤ : Submodule A M)) := .equiv q
   have : Module.Projective k (M ⧸ Ideal.span {r} • (⊤ : Submodule A M)) := .of_equiv q
   exact Module.finite_and_projective_of_quotient_smul_top hr
-
-/-- If `P` is an `A`-module without `r`-torsion and `P ⧸ r P` is flat over `A ⧸ (r)`, then tensoring
-with `P` preserves injectivity of linear maps whose cokernel is killed by a power of `r`. -/
-theorem LinearMap.lTensor_injective_of_pow_smul_mem_range {P : Type*} [AddCommGroup P] [Module A P]
-    (hP : IsSMulRegular P r)
-    [Module.Flat (A ⧸ Ideal.span {r}) (P ⧸ Ideal.span {r} • (⊤ : Submodule A P))]
-    {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N] {f : M →ₗ[A] N}
-    (hf : Function.Injective f) {m : ℕ} (hm : ∀ y, r ^ m • y ∈ LinearMap.range f) :
-    Function.Injective (f.lTensor P) := by
-  have h : Function.Injective ((LinearMap.range f).subtype.rTensor P) :=
-    (Ideal.span {r}).subtype_rTensor_injective_of_pow_smul_top_le
-      hP.span_singleton_subtype_rTensor_injective m <| by
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-      rintro _ ⟨y, -, rfl⟩
-      exact hm y
-  -- Factor `f` as the isomorphism onto its range followed by the inclusion of the range.
-  have hfac : f = (LinearMap.range f).subtype ∘ₗ (LinearEquiv.ofInjective f hf).toLinearMap :=
-    LinearMap.ext fun x ↦ (LinearEquiv.ofInjective_apply (h := hf) f x).symm
-  rw [LinearMap.lTensor_inj_iff_rTensor_inj, hfac, LinearMap.rTensor_comp]
-  exact h.comp ((LinearEquiv.ofInjective f hf).rTensor P).injective
 
 variable {C : Type*} [CommRing C] [Algebra A C] {κ : Type*}
 

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.IsTensorProduct
 
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.TensorPi
 
 /-!
 # Tensor products of algebras and products
@@ -213,20 +214,13 @@ theorem bijective_pi_map_evalAlgHom (R : Type*) [CommSemiring R] {ι κ : Type*}
     Function.Bijective (RingHom.pi fun ij : ι × κ ↦
       (map (Pi.evalAlgHom R A ij.1) (Pi.evalAlgHom R B ij.2)).toRingHom) := by
   classical
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
-  let e := (piLeft R A (∀ j, B j)).trans (AlgEquiv.piCongrRight fun i ↦ piRight R R (A i) B)
-  have he (x) (i : ι) (j : κ) :
-      e x i j = map (Pi.evalAlgHom R A i) (Pi.evalAlgHom R B j) x := by
-    induction x with
-    | tmul a b => simp [e]
-    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  refine ⟨fun x y h ↦ e.injective ?_, fun y ↦ ?_⟩
-  · funext i j
-    rw [he, he]
-    exact congrFun h (i, j)
-  · obtain ⟨x, hx⟩ := e.surjective fun i j ↦ y (i, j)
-    exact ⟨x, funext fun ij ↦ (he x ij.1 ij.2).symm.trans (congrFun (congrFun hx ij.1) ij.2)⟩
+  -- As a linear map, this is `TauCeti.piTensorPi` for the identity indexing of the pairs.
+  convert (TauCeti.piTensorPi R A B (l := Prod.fst) (r := Prod.snd) Function.bijective_id).bijective
+    using 1
+  funext x
+  induction x with
+  | tmul a b => funext ij; simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 section single
 
