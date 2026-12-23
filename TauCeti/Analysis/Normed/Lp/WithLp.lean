@@ -12,8 +12,9 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 /-!
 # Linear-algebraic structure on the `WithLp` type synonym
 
-Supplies `WithLp.instModuleFree`, `WithLp.finrank_eq`, and the purely algebraic associator
-`LinearEquiv.withLpProdAssoc` on iterated binary `WithLp` products.
+Supplies `WithLp.instModuleFree`, `WithLp.finrank_eq`, `WithLp.span_range_ofLp` (spans commute
+with `WithLp.ofLp`), and the purely algebraic associator `LinearEquiv.withLpProdAssoc` on iterated
+binary `WithLp` products.
 -/
 
 public section
@@ -33,6 +34,15 @@ Not `@[simp]`: collides in `simpNF` with Mathlib's `finrank_euclideanSpace` as w
 `WithLp.finrank_prod` and `WithLp.finrank_complexification`. -/
 theorem finrank_eq : Module.finrank K (WithLp p V) = Module.finrank K V :=
   (WithLp.linearEquiv p K V).finrank_eq
+
+variable {p K V} in
+/-- The span of the underlying vectors of a family `g` in `WithLp p V` is the image of the span of
+`g` under `WithLp.linearEquiv`. -/
+theorem span_range_ofLp {ι : Type*} (g : ι → WithLp p V) :
+    Submodule.span K (Set.range fun i ↦ (g i).ofLp) =
+      (Submodule.span K (Set.range g)).map (WithLp.linearEquiv p K V).toLinearMap := by
+  rw [Submodule.map_span, ← Set.range_comp]
+  rfl
 
 end WithLp
 

@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.LinearAlgebra.Matrix.Krylov
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.Normed.Lp.WithLp
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The Arnoldi process
@@ -28,13 +29,15 @@ past the grade.
 The matrix `Q_m = arnoldiBasis A b m` has the first `m` Arnoldi vectors as columns. Its columns
 span the Krylov space `K_m(A, b)` (`Matrix.span_lanczosVec`), and they are orthonormal,
 `Q_mᴴ Q_m = 1`, when `dim K_m(A, b) = m`. The Krylov matrix with columns `b, A b, …, A^(m−1) b`
-is `Q_m R_m` with `R_m` upper triangular with positive diagonal, its QR factorization.
+is `Q_m R_m` with `R_m` upper triangular with positive diagonal; when `dim K_m(A, b) = m`, so that
+the columns of `Q_m` are orthonormal, this is its QR factorization.
 
 The matrix `H⁺_m = arnoldiMatrix A b m = (q_i* A q_j)` of size `(m + 1) × m` satisfies the
 *Arnoldi relation* `A Q_m = Q_(m+1) H⁺_m` (`Matrix.mul_arnoldiBasis`). Its leading `m × m` block
 `H_m = lanczosMatrix A b m` is upper Hessenberg, with real nonnegative subdiagonal entries that
 are positive when `dim K_m(A, b) = m`. When the Krylov space `K_m(A, b)` is invariant under `A`
-the relation closes up, `A Q_m = Q_m H_m`, and every eigenvalue of `H_m` is an eigenvalue of `A`.
+the relation closes up, `A Q_m = Q_m H_m`; if moreover `dim K_m(A, b) = m`, every eigenvalue of
+`H_m` is an eigenvalue of `A`.
 These are the foundations of the Arnoldi method for eigenvalues and of the GMRES method, whose
 iterates are computed from the small Hessenberg matrix `H⁺_m`.
 
@@ -47,6 +50,7 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
 
 ## Main results
 
+* `Matrix.lanczosVec_zero`: the first Arnoldi vector is `b / ‖b‖` (and `0` when `b = 0`).
 * `Matrix.span_lanczosVec`: the first `j` Arnoldi vectors span `K_j(A, b)`.
 * `Matrix.lanczosVec_ne_zero_iff`: `q_j ≠ 0` exactly when `j` is below the grade of `b`.
 * `Matrix.conjTranspose_arnoldiBasis_mul_arnoldiBasis`: `Q_mᴴ Q_m = 1` when `dim K_m(A, b) = m`.
@@ -111,6 +115,12 @@ theorem lanczosVec_def (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
       (fun i : ℕ ↦ (WithLp.toLp 2 ((A ^ i) *ᵥ b) : EuclideanSpace 𝕜 ι)) j).ofLp :=
   (rfl)
 
+/-- The `j`-th column of `Q_m` is the `j`-th Arnoldi vector. -/
+@[simp]
+theorem col_arnoldiBasis (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (m : ℕ) (j : Fin m) :
+    (arnoldiBasis A b m).col j = lanczosVec A b j :=
+  (rfl)
+
 @[simp]
 theorem arnoldiBasis_apply (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (m : ℕ) (i : ι) (j : Fin m) :
     arnoldiBasis A b m i j = lanczosVec A b j i :=
@@ -143,33 +153,15 @@ private theorem ofLp_krylovSeq (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (i : �
     (krylovSeq A b i).ofLp = (A ^ i) *ᵥ b :=
   (rfl)
 
-private theorem lanczosVec_eq_ofLp (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
-    lanczosVec A b j = (gramSchmidtNormed 𝕜 (krylovSeq A b) j).ofLp :=
-  (rfl)
-
 private theorem toLp_lanczosVec (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
     WithLp.toLp 2 (lanczosVec A b j) = gramSchmidtNormed 𝕜 (krylovSeq A b) j :=
   (rfl)
 
-omit [DecidableEq ι] in
-/-- The dot product `x* y` of column vectors is the Euclidean inner product. -/
-private theorem star_dotProduct_eq_inner (x y : ι → 𝕜) :
-    star x ⬝ᵥ y = inner 𝕜 (WithLp.toLp 2 x : EuclideanSpace 𝕜 ι) (WithLp.toLp 2 y) := by
-  rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm]
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- Spans of initial segments of a sequence of Euclidean vectors, read in `ι → 𝕜`. -/
-private theorem span_range_ofLp (g : ℕ → EuclideanSpace 𝕜 ι) (j : ℕ) :
-    span 𝕜 (Set.range fun i : Fin j ↦ (g i).ofLp) =
-      (span 𝕜 (g '' Set.Iio j)).map (WithLp.linearEquiv 2 𝕜 (ι → 𝕜)).toLinearMap := by
-  rw [Submodule.map_span, Set.image_image, ← Fin.range_val, ← Set.range_comp]
-  simp only [LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv, Function.comp_def]
-
 private theorem map_span_krylovSeq (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
     (span 𝕜 (krylovSeq A b '' Set.Iio j)).map (WithLp.linearEquiv 2 𝕜 (ι → 𝕜)).toLinearMap =
       krylov A b j := by
-  rw [← span_range_ofLp, krylov_def]
-  simp only [ofLp_krylovSeq]
+  rw [← Fin.range_val, ← Set.range_comp, ← WithLp.span_range_ofLp, krylov_def]
+  rfl
 
 private theorem mem_span_krylovSeq_iff {j : ℕ} {x : EuclideanSpace 𝕜 ι} :
     x ∈ span 𝕜 (krylovSeq A b '' Set.Iio j) ↔ x.ofLp ∈ krylov A b j := by
@@ -178,11 +170,19 @@ private theorem mem_span_krylovSeq_iff {j : ℕ} {x : EuclideanSpace 𝕜 ι} :
 
 /-! ### The Arnoldi basis -/
 
+/-- The first Arnoldi vector is `b` normalized, `q₀ = ‖b‖⁻¹ b`; it is `0` when `b = 0`. -/
+@[simp]
+theorem lanczosVec_zero (A : Matrix ι ι 𝕜) (b : ι → 𝕜) :
+    lanczosVec A b 0 = (‖(WithLp.toLp 2 b : EuclideanSpace 𝕜 ι)‖ : 𝕜)⁻¹ • b := by
+  rw [lanczosVec_def, gramSchmidtNormed, gramSchmidt_def]
+  simp
+
 /-- The first `j` Arnoldi vectors span the Krylov space `K_j(A, b)`. -/
 theorem span_lanczosVec (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
     span 𝕜 (Set.range fun i : Fin j ↦ lanczosVec A b i) = krylov A b j := by
-  rw [← map_span_krylovSeq, ← span_gramSchmidt_Iio 𝕜, ← span_gramSchmidtNormed, ← span_range_ofLp]
-  simp only [lanczosVec_eq_ofLp]
+  rw [← map_span_krylovSeq, ← span_gramSchmidt_Iio 𝕜, ← span_gramSchmidtNormed, ← Fin.range_val,
+    ← Set.range_comp, ← WithLp.span_range_ofLp]
+  rfl
 
 /-- The `j`-th Arnoldi vector lies in the Krylov space `K_k(A, b)` for every `k > j`. -/
 theorem lanczosVec_mem_krylov {j k : ℕ} (hjk : j < k) : lanczosVec A b j ∈ krylov A b k := by
@@ -192,7 +192,7 @@ theorem lanczosVec_mem_krylov {j k : ℕ} (hjk : j < k) : lanczosVec A b j ∈ k
 /-- Distinct Arnoldi vectors are orthogonal. -/
 theorem star_lanczosVec_dotProduct_lanczosVec_of_ne {i j : ℕ} (hij : i ≠ j) :
     star (lanczosVec A b i) ⬝ᵥ lanczosVec A b j = 0 := by
-  rw [star_dotProduct_eq_inner, toLp_lanczosVec, toLp_lanczosVec]
+  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, toLp_lanczosVec, toLp_lanczosVec]
   simp [gramSchmidtNormed, inner_smul_left, inner_smul_right,
     gramSchmidt_orthogonal 𝕜 (krylovSeq A b) hij]
 
@@ -201,7 +201,8 @@ theorem star_lanczosVec_dotProduct_self {j : ℕ} (hj : lanczosVec A b j ≠ 0) 
     star (lanczosVec A b j) ⬝ᵥ lanczosVec A b j = 1 := by
   have hj' : gramSchmidtNormed 𝕜 (krylovSeq A b) j ≠ 0 := by
     rwa [← toLp_lanczosVec, ne_eq, WithLp.toLp_eq_zero]
-  rw [star_dotProduct_eq_inner, toLp_lanczosVec, inner_self_eq_norm_sq_to_K,
+  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, toLp_lanczosVec,
+    inner_self_eq_norm_sq_to_K,
     gramSchmidtNormed_unit_length' hj']
   simp
 
@@ -209,13 +210,9 @@ theorem star_lanczosVec_dotProduct_self {j : ℕ} (hj : lanczosVec A b j ≠ 0) 
 theorem star_lanczosVec_dotProduct_of_mem_krylov {i : ℕ} {v : ι → 𝕜} (hv : v ∈ krylov A b i) :
     star (lanczosVec A b i) ⬝ᵥ v = 0 := by
   rw [← span_lanczosVec] at hv
-  induction hv using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨k, rfl⟩ := hx
-    exact star_lanczosVec_dotProduct_lanczosVec_of_ne (Fin.is_lt k).ne'
-  | zero => exact dotProduct_zero _
-  | add x y _ _ hx hy => rw [dotProduct_add, hx, hy, add_zero]
-  | smul c x _ hx => rw [dotProduct_smul, hx, smul_zero]
+  refine dotProduct_eq_zero_of_mem_span ?_ hv
+  rintro _ ⟨k, rfl⟩
+  exact star_lanczosVec_dotProduct_lanczosVec_of_ne (Fin.is_lt k).ne'
 
 /-- The `i`-th Arnoldi vector is orthogonal to the Krylov space `K_k(A, b)` for every `k ≤ i`. -/
 theorem star_lanczosVec_dotProduct_of_mem_krylov_of_le {i k : ℕ} (hki : k ≤ i) {v : ι → 𝕜}
@@ -319,7 +316,7 @@ theorem arnoldiBasis_mul_conjTranspose_mul {κ : Type*} {m : ℕ} {M : Matrix ι
 the length of the `j`-th Gram–Schmidt residual. -/
 private theorem star_lanczosVec_dotProduct_pow_mulVec (j : ℕ) :
     star (lanczosVec A b j) ⬝ᵥ ((A ^ j) *ᵥ b) = (‖gramSchmidt 𝕜 (krylovSeq A b) j‖ : 𝕜) := by
-  rw [star_dotProduct_eq_inner, toLp_lanczosVec]
+  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, toLp_lanczosVec]
   exact inner_gramSchmidtNormed_eq_norm _ j
 
 private theorem norm_gramSchmidt_krylovSeq_pos {j : ℕ}
@@ -366,21 +363,24 @@ private theorem mulVec_lanczosVec_mem_krylov {j k : ℕ} (hjk : j + 1 < k) :
     A *ᵥ lanczosVec A b j ∈ krylov A b k :=
   krylov_mono A b hjk (mulVec_mem_krylov_succ (lanczosVec_mem_krylov j.lt_add_one))
 
+/-- The entries of `Q_kᴴ A Q_m` are `q_i* A q_j`, for all sizes `k` and `m`. -/
+theorem conjTranspose_arnoldiBasis_mul_mul_arnoldiBasis_apply (A : Matrix ι ι 𝕜) (b : ι → 𝕜)
+    {k m : ℕ} (i : Fin k) (j : Fin m) :
+    ((arnoldiBasis A b k)ᴴ * A * arnoldiBasis A b m) i j =
+      star (lanczosVec A b i) ⬝ᵥ (A *ᵥ lanczosVec A b j) :=
+  conjTranspose_mul_mul_apply _ _ _ _ _
+
 /-- `H⁺_m = Q_(m+1)ᴴ A Q_m`. -/
 theorem arnoldiMatrix_eq (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (m : ℕ) :
     arnoldiMatrix A b m = (arnoldiBasis A b (m + 1))ᴴ * A * arnoldiBasis A b m := by
   ext i j
-  simp only [arnoldiMatrix_apply, Matrix.mul_apply, conjTranspose_apply, arnoldiBasis_apply,
-    dotProduct, mulVec, Pi.star_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-  exact Finset.sum_comm
+  exact (conjTranspose_arnoldiBasis_mul_mul_arnoldiBasis_apply A b i j).symm
 
 /-- `H_m = Q_mᴴ A Q_m`. -/
 theorem lanczosMatrix_eq (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (m : ℕ) :
     lanczosMatrix A b m = (arnoldiBasis A b m)ᴴ * A * arnoldiBasis A b m := by
   ext i j
-  simp only [lanczosMatrix_apply, Matrix.mul_apply, conjTranspose_apply, arnoldiBasis_apply,
-    dotProduct, mulVec, Pi.star_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-  exact Finset.sum_comm
+  exact (conjTranspose_arnoldiBasis_mul_mul_arnoldiBasis_apply A b i j).symm
 
 /-- The entries of `H⁺_m` more than one below the diagonal vanish. -/
 theorem arnoldiMatrix_apply_eq_zero_of_succ_lt {m : ℕ} {i : Fin (m + 1)} {j : Fin m}
@@ -419,7 +419,8 @@ theorem lanczosMatrix_isUpperHessenberg (A : Matrix ι ι 𝕜) (b : ι → 𝕜
     (lanczosMatrix A b m).IsUpperHessenberg := by
   rw [isUpperHessenberg_fin_iff]
   intro i j hij
-  exact star_lanczosVec_dotProduct_of_mem_krylov (mulVec_lanczosVec_mem_krylov hij)
+  rw [← arnoldiMatrix_castSucc]
+  exact arnoldiMatrix_apply_eq_zero_of_succ_lt hij
 
 /-- The subdiagonal entry `q_(j+1)* A q_j` is the ratio of the lengths of the Gram–Schmidt
 residuals of `A^(j+1) b` and `A^j b`. -/
@@ -427,15 +428,20 @@ private theorem star_lanczosVec_succ_dotProduct_mulVec_eq (j : ℕ) :
     star (lanczosVec A b (j + 1)) ⬝ᵥ (A *ᵥ lanczosVec A b j) =
       ((‖gramSchmidt 𝕜 (krylovSeq A b) (j + 1)‖ / ‖gramSchmidt 𝕜 (krylovSeq A b) j‖ : ℝ) : 𝕜) := by
   set f := krylovSeq A b
-  have hu : (f j - gramSchmidt 𝕜 f j).ofLp ∈ krylov A b j :=
-    mem_span_krylovSeq_iff.1 (sub_gramSchmidt_mem_span_Iio f j)
-  have hq : lanczosVec A b j = (‖gramSchmidt 𝕜 f j‖ : 𝕜)⁻¹ •
-      ((A ^ j) *ᵥ b - (f j - gramSchmidt 𝕜 f j).ofLp) := by
-    rw [lanczosVec_eq_ofLp, gramSchmidtNormed, WithLp.ofLp_smul, WithLp.ofLp_sub, ofLp_krylovSeq,
+  -- `q_j = ‖g_j‖⁻¹ (A^j b - u)` for the Gram–Schmidt correction `u = A^j b - g_j ∈ K_j(A, b)`.
+  obtain ⟨u, hu, hq⟩ : ∃ u ∈ krylov A b j,
+      lanczosVec A b j = (‖gramSchmidt 𝕜 f j‖ : 𝕜)⁻¹ • ((A ^ j) *ᵥ b - u) := by
+    refine ⟨_, mem_span_krylovSeq_iff.1 (sub_gramSchmidt_mem_span_Iio f j), ?_⟩
+    rw [lanczosVec_def, gramSchmidtNormed, WithLp.ofLp_smul, WithLp.ofLp_sub, ofLp_krylovSeq,
       sub_sub_cancel]
-  rw [hq, mulVec_smul, mulVec_sub, mulVec_mulVec, ← pow_succ', dotProduct_smul, dotProduct_sub,
-    star_lanczosVec_dotProduct_pow_mulVec,
-    star_lanczosVec_dotProduct_of_mem_krylov (mulVec_mem_krylov_succ hu), sub_zero, smul_eq_mul]
+    rfl
+  -- `A u ∈ K_(j+1)(A, b)` is orthogonal to `q_(j+1)`, so only `A^(j+1) b` contributes.
+  have hAu : star (lanczosVec A b (j + 1)) ⬝ᵥ (A *ᵥ u) = 0 :=
+    star_lanczosVec_dotProduct_of_mem_krylov (mulVec_mem_krylov_succ hu)
+  have hpow : A *ᵥ ((A ^ j) *ᵥ b) = (A ^ (j + 1)) *ᵥ b := by
+    rw [mulVec_mulVec, pow_succ']
+  simp only [hq, mulVec_smul, mulVec_sub, hpow, dotProduct_smul, dotProduct_sub, hAu, sub_zero,
+    star_lanczosVec_dotProduct_pow_mulVec, smul_eq_mul]
   push_cast
   ring
 
