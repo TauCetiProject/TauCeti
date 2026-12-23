@@ -163,14 +163,14 @@ theorem relativelyDiscreteSectionsEquiv_map_app {A B : CommAlgCat.{u + 1} R} (φ
 
 end Definition
 
-section Coproduct
+section ConstantPresheaf
 
-variable {R : Type (u + 1)} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+variable {R : Type w} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   (A : CommAlgCat.{u + 1} R)
 
 /-- The morphism from the constant presheaf on `A` to the relatively discrete algebra of `A` that
-sends an element of `A` to the constant function with this value. It induces
-`TauCeti.discreteToRelativelyDiscrete` on the sheafification of the constant presheaf. -/
+sends an element of `A` to the constant function with this value. For `R` in `Type (u + 1)`, it
+induces `TauCeti.discreteToRelativelyDiscrete` on the sheafification of the constant presheaf. -/
 noncomputable def constPresheafToRelativelyDiscrete :
     (Functor.const CompHaus.{u}ᵒᵖ).obj A ⟶ ((relativelyDiscrete R).obj A).obj where
   app S := CommAlgCat.ofHom (constFGContinuous R S.unop A)
@@ -187,6 +187,26 @@ this value. -/
 theorem constPresheafToRelativelyDiscrete_app (S : CompHaus.{u}) (a : A) :
     relativelyDiscreteSectionsEquiv A S (CommAlgCat.Hom.hom (A := A)
       ((constPresheafToRelativelyDiscrete A).app (op S)) a) = constFGContinuous R S A a := (rfl)
+
+variable {A} {B : CommAlgCat.{u + 1} R} (φ : A ⟶ B)
+
+/-- The morphism from the constant presheaf on `A` to the relatively discrete algebra of `A` is
+natural in `A`. -/
+@[reassoc]
+theorem constPresheafToRelativelyDiscrete_naturality :
+    (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafToRelativelyDiscrete B =
+      constPresheafToRelativelyDiscrete A ≫ ((relativelyDiscrete R).map φ).hom := by
+  -- At `S`, the definitions of `constPresheafToRelativelyDiscrete` and `relativelyDiscrete` give
+  -- `constFGContinuous` and `fgContinuousCompLeft`, and that of `Functor.const` gives `φ`.
+  ext S : 2
+  exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_constFGContinuous φ.hom).symm
+
+end ConstantPresheaf
+
+section Coproduct
+
+variable {R : Type (u + 1)} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  (A : CommAlgCat.{u + 1} R)
 
 /-- The inclusion of the discrete condensed algebra on `A`, as the constant functions. -/
 noncomputable def discreteToRelativelyDiscrete :
@@ -233,17 +253,6 @@ theorem scalarsToRelativelyDiscrete_app (S : CompHaus.{u})
   relativelyDiscreteSectionsEquiv_map_app _ x
 
 variable {A} {B : CommAlgCat.{u + 1} R} (φ : A ⟶ B)
-
-/-- The morphism from the constant presheaf on `A` to the relatively discrete algebra of `A` is
-natural in `A`. -/
-@[reassoc]
-theorem constPresheafToRelativelyDiscrete_naturality :
-    (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafToRelativelyDiscrete B =
-      constPresheafToRelativelyDiscrete A ≫ ((relativelyDiscrete R).map φ).hom := by
-  -- At `S`, the definitions of `constPresheafToRelativelyDiscrete` and `relativelyDiscrete` give
-  -- `constFGContinuous` and `fgContinuousCompLeft`, and that of `Functor.const` gives `φ`.
-  ext S : 2
-  exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_constFGContinuous φ.hom).symm
 
 /-- The inclusion of the discrete condensed algebra on `A` is natural in `A`. -/
 -- Not a simp lemma: `Condensed.discrete_map` is one, and it rewrites the left-hand side.
