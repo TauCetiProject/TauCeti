@@ -170,6 +170,12 @@ theorem smul_apply (h : H) (c : CrossedCocycle α) (γ : Γ) :
     (h • c) γ = h * c γ * (α γ h)⁻¹ :=
   (rfl)
 
+/-- If `σ` acts trivially, then the gauge transform of a crossed cocycle `c` by its value `c σ` is
+the conjugate of `c` by `σ`. -/
+theorem apply_smul_apply_of_eq_one {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    {σ : Γ} (hσ : α σ = 1) (γ : Γ) : (c σ • c) γ = c (σ * γ * σ⁻¹) := by
+  simp [apply_mul, apply_inv, hσ, mul_assoc]
+
 /-- Gauge is an action of `H` on crossed cocycles. -/
 instance instMulAction : MulAction H (CrossedCocycle α) where
   one_smul c := ext fun γ ↦ by simp
