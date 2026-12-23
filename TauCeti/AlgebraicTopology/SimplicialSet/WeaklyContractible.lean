@@ -56,6 +56,11 @@ Kan–Quillen model structure and is not proved here.
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
   Evaluation `Fun(K, Z) ⟶ Z` is an isomorphism when `K` is terminal
   (`SSet.isIso_evalAt_of_isTerminal`), for instance when `K = Δ[0]`.
+* `SSet.Homotopy.component`: the edge traced by a homotopy at a vertex of its source, which is also
+  the evaluation at that vertex of the corresponding edge of the internal hom
+  (`SSet.Homotopy.component_eq_ofEq_map_evalAt`). It is compatible with composition
+  (`SSet.Homotopy.component_precomp`, `SSet.Homotopy.component_postcomp`) and with opposites
+  (`SSet.Homotopy.component_op`).
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -154,18 +159,24 @@ variable {A B E : SSet.{u}} {f g : A ⟶ B}
 /-- The edge of the natural transformation at a vertex of its source. -/
 noncomputable def Homotopy.component (H : Homotopy f g) (x : A _⦋0⦌) :
     Edge (f.app _ x) (g.app _ x) :=
-  (((ihomEdgeEquiv f g).symm H).map (evalAt x B)).ofEq
-    (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g)
+  Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x
 
-/-- The component is the evaluation of the internal-hom edge with its endpoints identified. -/
+/-- The component is the edge of the associated combinatorial homotopy. -/
 lemma Homotopy.component_def (H : Homotopy f g) (x : A _⦋0⦌) :
-    H.component x = (((ihomEdgeEquiv f g).symm H).map (evalAt x B)).ofEq
-      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g) := by rfl
+    H.component x = Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x := by rfl
 
 @[simp]
 lemma Homotopy.component_edge (H : Homotopy f g) (x : A _⦋0⦌) :
-    (H.component x).edge = SSet.yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) :=
-  ihomEdgeEquiv_symm_map_evalAt_edge A H x
+    (H.component x).edge = SSet.yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by
+  rw [component_def, Edge.ofSimplicialObjectHomotopy_edge,
+    toSimplicialObjectHomotopy_h_zero_eq_app_verticalEdge, ← yonedaEquiv_lift_const_id,
+    yonedaEquiv_comp]
+
+/-- The component is the evaluation of the internal-hom edge with its endpoints identified. -/
+lemma Homotopy.component_eq_ofEq_map_evalAt (H : Homotopy f g) (x : A _⦋0⦌) :
+    H.component x = (((ihomEdgeEquiv f g).symm H).map (evalAt x B)).ofEq
+      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g) :=
+  Edge.ext ((H.component_edge x).trans (ihomEdgeEquiv_symm_map_evalAt_edge A H x).symm)
 
 @[simp]
 lemma Homotopy.component_postcomp (H : Homotopy f g) (k : B ⟶ E) (x : A _⦋0⦌) :
@@ -184,13 +195,18 @@ lemma Homotopy.component_precomp (H : Homotopy f g) (k : E ⟶ A) (x : E _⦋0�
 /-- Reversing the homotopy reverses each of its component edges. -/
 lemma Homotopy.component_op (H : Homotopy f g) (x : A.op _⦋0⦌) :
     H.op.component x = (H.component (A.opObjEquiv x)).op := by
+  -- The vertical edge of the opposite cylinder is the reversal of the vertical edge.
+  have h : lift (const x) (𝟙 Δ[1]) ≫ H.op.h = (stdSimplex.opIso ⦋1⦌).inv ≫
+      opFunctor.map (lift (const (A.opObjEquiv x)) (𝟙 Δ[1]) ≫ H.h) := by
+    have h := lift_const_id_comp_opIso_inv_assoc (A.opObjEquiv x) (opFunctor.map H.h)
+    rw [Equiv.symm_apply_apply] at h
+    rw [Homotopy.op_h, opFunctor.map_comp]
+    exact h
   ext
+  rw [Homotopy.component_edge, h, stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map,
+    ← Homotopy.component_edge]
   -- The endpoints of the reversed edge agree by the pointwise definition of opposite.
-  erw [Homotopy.component_edge, Edge.op_edge, Homotopy.component_edge, Homotopy.op_h,
-    ← Category.assoc, ← show A.opObjEquiv.symm (A.opObjEquiv x) = x from
-      Equiv.symm_apply_apply _ _, lift_const_id_comp_opIso_inv, Category.assoc,
-    ← opFunctor.map_comp, stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map]
-  rw [Equiv.apply_symm_apply]
+  exact (Edge.op_edge _).symm
 
 end
 
@@ -358,7 +374,7 @@ lemma exists_homotopy_const {Z : SSet.{u}} [KanComplex Z] (f : K ⟶ Z) :
   -- the vertex `f` to that vertex, which is a homotopy from a constant map to `f`.
   let v := (ihomObj₀Equiv K Z).symm f
   refine ⟨g.app _ v, ⟨ihomEdgeEquiv _ _
-    ((Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v).ofEq ?_ rfl)⟩⟩
+    ((H.component v).ofEq ?_ rfl)⟩⟩
   rw [Equiv.eq_symm_apply, NatTrans.comp_app, types_comp_apply, ihomObj₀Equiv_constMaps_app]
 
 /-- A weakly contractible simplicial set is connected. -/

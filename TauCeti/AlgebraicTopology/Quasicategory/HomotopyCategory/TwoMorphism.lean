@@ -5,19 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Pseudofunctor
-import Mathlib.CategoryTheory.HomCongr
+public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 
 /-!
-# Whiskering and composition of represented 2-morphisms of quasicategories
+# 2-morphisms of quasicategories represented by homotopies
 
-The 2-morphism `SSet.Homotopy.homotopyClass₂` represented by a simplicial homotopy, and the
-fact that every 2-morphism is represented in this way, are in
-`TauCeti/AlgebraicTopology/Quasicategory/HomotopyCategory/Pseudofunctor.lean`. This file
-describes the operations of the bicategory of quasicategories on represented 2-morphisms.
+A simplicial homotopy between maps of quasicategories represents a 2-morphism in the bicategory
+`SSet.QCat.bicategory`, and every 2-morphism is represented in this way. This file describes the
+operations of the bicategory on represented 2-morphisms. The associators of this bicategory are
+identities, since composition of simplicial maps is strictly associative.
 
-## Main results
+## Main declarations
 
+* `SSet.QCat.associator_hom_eq_id`, `SSet.QCat.associator_inv_eq_id`: the associators of the
+  bicategory of quasicategories are identities.
+* `SSet.QCat.whiskerRight_base_eq`, `SSet.QCat.whiskerLeft_base_eq`: whiskering of a 2-morphism
+  given by an edge of the internal hom.
+* `SSet.Homotopy.homotopyClass₂`: the 2-morphism represented by a simplicial homotopy.
+* `SSet.Homotopy.homotopyClass₂_surjective`: every 2-morphism is represented by a homotopy.
 * `SSet.Homotopy.homotopyClass₂_postcomp`, `SSet.Homotopy.homotopyClass₂_precomp`: whiskering
   is given by postcomposition and precomposition of homotopies.
 * `SSet.Homotopy.homotopyClass₂_eq_iff`: two homotopies represent the same 2-morphism exactly
@@ -35,11 +40,90 @@ universe u
 
 open CategoryTheory MonoidalCategory MonoidalClosed Simplicial
 
-namespace SSet.Homotopy
+namespace SSet
+
+namespace QCat
+
+variable {X Y Z : QCat.{u}}
+
+open Bicategory in
+/-- The associators of the bicategory of quasicategories are identities. -/
+lemma associator_hom_eq_id {W : QCat.{u}} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z) :
+    (α_ f g h).hom = 𝟙 (f ≫ g ≫ h) := by
+  -- Associativity of the underlying simplicial maps is definitional.
+  erw [Strict.associator_eqToIso, eqToIso.hom]
+  rfl
+
+open Bicategory in
+/-- The inverses of the associators of the bicategory of quasicategories are identities. -/
+lemma associator_inv_eq_id {W : QCat.{u}} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z) :
+    (α_ f g h).inv = 𝟙 (f ≫ g ≫ h) := by
+  -- Associativity of the underlying simplicial maps is definitional.
+  erw [Strict.associator_eqToIso, eqToIso.inv]
+  rfl
+
+/-- The base edge class of right whiskering is obtained by postcomposition. -/
+lemma whiskerRight_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶ Z)
+    (e : Edge (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))
+      (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f'.hom)))
+    (he : α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl) :
+    (Bicategory.whiskerRight α g).base =
+      eqToHom rfl ≫ HomotopyCategory.homMk (e.map ((ihom X.obj).map g.hom)) ≫ eqToHom rfl := by
+  -- Expose the horizontal composition in the underlying enriched category.
+  change (CatEnrichedOrdinary.hComp α (𝟙 g)).base = _
+  refine (CatEnrichedOrdinary.base_mk _).trans ?_
+  simp only [he]
+  -- The transported composition acts on the product of the edge and the degenerate edge at `g`.
+  rfl
+
+/-- The base edge class of left whiskering is obtained by composing with a degenerate edge. -/
+lemma whiskerLeft_base_eq (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g')
+    (e : Edge (unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g.hom))
+      (unitHomEquiv ((ihom Y.obj).obj Z.obj) (eHomEquiv SSet g'.hom)))
+    (he : α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl) :
+    (Bicategory.whiskerLeft f α).base =
+      eqToHom rfl ≫ HomotopyCategory.homMk
+        (((Edge.id (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))).tensor e).map
+          (eComp SSet X.obj Y.obj Z.obj)) ≫ eqToHom rfl := by
+  -- Expose the horizontal composition in the underlying enriched category.
+  change (CatEnrichedOrdinary.hComp (𝟙 f) α).base = _
+  refine (CatEnrichedOrdinary.base_mk _).trans ?_
+  simp only [he]
+  -- The transported composition acts on the product of the degenerate edge at `f` and the edge.
+  rfl
+
+end QCat
+
+namespace Homotopy
 
 open QCat
 
 variable {X Y Z : QCat.{u}} {f g h : X ⟶ Y}
+
+/-- The 2-morphism represented by a simplicial homotopy. -/
+noncomputable def homotopyClass₂ (H : Homotopy f.hom g.hom) : f ⟶ g :=
+  CatEnrichedOrdinary.Hom.mk (eqToHom (homEquiv_eq_mk f) ≫
+    HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
+      eqToHom (homEquiv_eq_mk g).symm)
+
+@[simp]
+lemma homotopyClass₂_base (H : Homotopy f.hom g.hom) : (homotopyClass₂ H).base =
+    eqToHom (homEquiv_eq_mk f) ≫ HomotopyCategory.homMk ((ihomEdgeEquiv f.hom g.hom).symm H) ≫
+      eqToHom (homEquiv_eq_mk g).symm :=
+  CatEnrichedOrdinary.base_mk _
+
+/-- Each 2-morphism of quasicategories can be represented by a simplicial homotopy. -/
+lemma homotopyClass₂_surjective : Function.Surjective (homotopyClass₂ (f := f) (g := g)) := by
+  intro α
+  obtain ⟨e, he⟩ := HomotopyCategory.homMk_surjective (X := (ihom X.obj).obj Y.obj)
+    (eqToHom (homEquiv_eq_mk f).symm ≫ α.base ≫ eqToHom (homEquiv_eq_mk g))
+  refine ⟨ihomEdgeEquiv _ _ e, ?_⟩
+  apply CatEnrichedOrdinary.Hom.ext
+  rw [homotopyClass₂_base, Equiv.symm_apply_apply]
+  have hα : α.base = (eqToHom (homEquiv_eq_mk f) ≫ HomotopyCategory.homMk e) ≫
+      eqToHom (homEquiv_eq_mk g).symm :=
+    (comp_eqToHom_iff _ _ _).1 ((eqToHom_comp_iff _ _ _).1 he.symm)
+  exact (Category.assoc _ _ _).symm.trans hα.symm
 
 -- `eHomEquiv SSet` is by definition the currying `curry'` of the closed structure, so
 -- `ihomObj₀Equiv_symm_eq_unitHomEquiv` identifies the endpoints below.
@@ -166,4 +250,6 @@ lemma homotopyClass₂_comp_eq_id_iff (H : Homotopy f.hom g.hom) (J : Homotopy g
   simpa only [homotopyClass₂_id, Equiv.symm_apply_apply, HomotopyCategory.homMk_id] using
     homotopyClass₂_comp_eq_iff H J (ihomEdgeEquiv f.hom f.hom (Edge.id _))
 
-end SSet.Homotopy
+end Homotopy
+
+end SSet

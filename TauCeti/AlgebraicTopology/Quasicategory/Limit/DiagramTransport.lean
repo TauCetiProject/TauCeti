@@ -7,13 +7,11 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.HomotopyPresheaf
 import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Fiberwise
-public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
 
 /-!
 # Transport of cone spaces along natural transformations
@@ -107,11 +105,9 @@ lemma rlp_map_iff_forall_isIso_restrictionClass (i : L ⟶ K) [Mono i] (h : i �
 in the homotopy category of spaces on every fibre of the cone-point projection. -/
 lemma isLimit_iff_forall_isIso_restrictionClass (c : (slice p) _⦋0⦌) :
     IsLimit p c ↔ ∀ x : C _⦋0⦌,
-      IsIso (restrictionClass (join.inr Δ[0] K) (objEquiv c).property x) := by
-  rw [isLimit_iff, isTerminalVertex_iff_rlp_monomorphisms_π,
-    ← iteratedIso_hom_map_inr, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
-  rw [objEquiv_apply]
-  exact rlp_map_iff_forall_isIso_restrictionClass _ (homEquiv (yonedaEquiv.symm c)).property
+      IsIso (restrictionClass (join.inr Δ[0] K) (objEquiv c).property x) :=
+  (isLimit_iff_rlp_map_inr c).trans
+    (rlp_map_iff_forall_isIso_restrictionClass _ (objEquiv c).property)
 
 section transport
 
@@ -267,10 +263,7 @@ lemma pushforwardClass_def (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (x : C 
 @[simp]
 lemma pushforwardClass_id (h : p ≫ 𝟙 C = p) (x : C _⦋0⦌) :
     pushforwardClass (𝟙 C) h x = 𝟙 (of (RightFibration.fiberSpace (π p) x)) := by
-  have he : pushforward (𝟙 C) h x = 𝟙 (fiber (π p) x : SSet) := by
-    rw [← cancel_mono (fiber (π p) x).ι, Category.id_comp]
-    exact (pushforward_ι (𝟙 C) h x).trans (by rw [map_id, Category.comp_id])
-  rw [pushforwardClass, he]
+  rw [pushforwardClass, pushforward_id]
   exact SpacesΔ.homotopyClass_id (RightFibration.fiberSpace (π p) x)
 
 @[reassoc]
@@ -280,13 +273,8 @@ lemma pushforwardClass_comp (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q)
       pushforwardClass (g ≫ k) (by rw [← Category.assoc, h, h']) x := by
   unfold pushforwardClass
   rw [← SpacesΔ.homotopyClass_comp]
-  apply congrArg (SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
-    (B := RightFibration.fiberSpace (π r) (k.app _ (g.app _ x))))
-  rw [← cancel_mono (fiber (π r) (k.app _ (g.app _ x))).ι, Category.assoc,
-    pushforward_ι, pushforward_ι_assoc, map_comp]
-  simp only [Category.id_comp]
-  -- The two apexes agree by the definition of the components of a composite.
-  exact (pushforward_ι (g ≫ k) _ x).symm
+  exact congrArg (SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
+    (B := RightFibration.fiberSpace (π r) (k.app _ (g.app _ x)))) (pushforward_comp g h k h' x)
 
 /-- Applying a functor to cones commutes with restriction of the diagram. -/
 @[reassoc]
@@ -297,11 +285,8 @@ lemma restrictionClass_comp_pushforwardClass (i : L ⟶ K) {q : L ⟶ C} (h : i 
         (g.app _ x) := by
   unfold restrictionClass pushforwardClass
   rw [← SpacesΔ.homotopyClass_comp, ← SpacesΔ.homotopyClass_comp]
-  apply congrArg (SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
-    (B := RightFibration.fiberSpace (π q') (g.app _ x)))
-  rw [← cancel_mono (fiber (π q') (g.app _ x)).ι]
-  simp only [Category.assoc, pushforward_ι, fiber.map_ι, pushforward_ι_assoc,
-    fiber.map_ι_assoc, map_comp, Category.id_comp, Category.comp_id]
+  exact congrArg (SpacesΔ.homotopyClass (A := RightFibration.fiberSpace (π p) x)
+    (B := RightFibration.fiberSpace (π q') (g.app _ x))) (fiber_map_comp_pushforward i h g hp hq x)
 
 /-- Applying a functor to cones commutes with transport along a natural transformation
 of diagrams. -/

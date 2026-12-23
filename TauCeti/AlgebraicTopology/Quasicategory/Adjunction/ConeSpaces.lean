@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Adjunction.Triangle
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Pseudofunctor
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.DiagramTransport
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Op
 
 /-!
 # Adjunctions and cone spaces

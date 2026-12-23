@@ -19,7 +19,6 @@ others, and passing to opposites exchanges the two homotopies being composed.
 
 * `SSet.Homotopy.op_precomp`, `SSet.Homotopy.op_postcomp`: reversal commutes with composition of a
   homotopy with a map.
-* `SSet.ihomEdgeEquiv_id_h`: a degenerate edge of the internal hom is a constant homotopy.
 * `SSet.Homotopy.exists_triangle_op`, `SSet.Homotopy.exists_triangle_id_op`: two-simplices of
   homotopies on opposite simplicial sets.
 -/
@@ -33,14 +32,6 @@ open scoped Simplicial
 universe w
 
 namespace SSet
-
-variable {X Z : SSet.{w}} (f : X ⟶ Z)
-
-/-- The homotopy given by a degenerate edge is constant on the interval. -/
-lemma ihomEdgeEquiv_id_h :
-    (ihomEdgeEquiv f f (Edge.id _)).h = fst X Δ[1] ≫ f := by
-  rw [ihomEdgeEquiv_apply_h, Edge.id_edge, σ_zero_ihomObj₀Equiv_symm,
-    Equiv.symm_apply_apply, uncurry_curry]
 
 namespace Homotopy
 

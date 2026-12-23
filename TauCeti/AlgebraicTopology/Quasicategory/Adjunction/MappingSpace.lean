@@ -73,7 +73,7 @@ private lemma exists_homotopy_app_eq_eqToHom_comp_homMk {A B : QCat.{u}} {f f' :
   rw [NatTrans.comp_app, NatTrans.comp_app, eqToHom_app, eqToHom_app]
   -- The component formula is stated with the quiver instance of `Cat`, so it is applied up to
   -- unfolding.
-  exact congrArg (fun t ↦ _ ≫ t ≫ _) (homotopyCategoryMap₂_homotopyClass₂_app H a)
+  exact congrArg (fun t ↦ _ ≫ t ≫ _) (H.homotopyCategoryMap₂_homotopyClass₂_app a)
 
 /-- There is a homotopy from the identity to `F ≫ G` whose edge at each vertex represents the
 component at that vertex of the unit of the induced adjunction of homotopy categories. -/

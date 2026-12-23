@@ -65,24 +65,16 @@ private lemma isLimit_map_of_comparison {K : SSet.{u}} {p : K ⟶ D'} {c : (slic
     (hbase : ∀ x : C' _⦋0⦌, IsIso (coneComparison G' p (F'.app _ x) (e x)))
     (hcone : ∀ x : C' _⦋0⦌, IsIso (coneComparison G' (objEquiv c).val (F'.app _ x) (e x))) :
     IsLimit (p ≫ G') ((map (𝟙 K) G' (by simp)).app _ c) := by
-  rw [isLimit_iff_forall_isIso_restrictionClass] at hc ⊢
-  intro x
   let i := join.inr Δ[0] K
   let p' := (objEquiv c).val
   have hp' : i ≫ p' = p := (objEquiv c).property
-  have h := isIso_restrictionClass_image e i hp' x (hcone x) (hbase x) (hc (F'.app _ x))
-  have he : (objEquiv ((map (p := p) (q := p ≫ G') (𝟙 K) G' (by simp)).app _ c)).val =
-      p' ≫ G' := by
+  rw [isLimit_iff_forall_isIso_restrictionClass] at hc
+  have he : p' ≫ G' = (objEquiv ((map (p := p) (q := p ≫ G') (𝟙 K) G' (by simp)).app _ c)).val := by
     rw [objEquiv_map_app_coe, join.map_id, Category.id_comp]
-  -- Identify the diagram of the mapped cone using the formula for `slice.map`.
-  let s : { s : Δ[0].join K ⟶ C' // i ≫ s = p ≫ G' } :=
-    ⟨p' ≫ G', by rw [← Category.assoc, hp']⟩
-  have hs : objEquiv ((map (p := p) (q := p ≫ G') (𝟙 K) G' (by simp)).app _ c) = s :=
-    Subtype.ext he
-  -- The subtype s packages the diagram p' ≫ G' with the same restriction equality.
-  have hh : IsIso (restrictionClass i s.property x) := h
-  exact (congrArg (fun s : { s : Δ[0].join K ⟶ C' // i ≫ s = p ≫ G' } ↦
-    IsIso (restrictionClass i s.property x)) hs).mpr hh
+  rw [isLimit_iff_rlp_map_inr, ← rlp_map_iff_of_eq i (𝟙 C') he
+    (by rw [Category.comp_id, ← Category.assoc, hp']),
+    rlp_map_iff_forall_isIso_restrictionClass i (by rw [← Category.assoc, hp'])]
+  exact fun x ↦ isIso_restrictionClass_image e i hp' x (hcone x) (hbase x) (hc (F'.app _ x))
 
 end coneComparison
 

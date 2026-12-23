@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Op
 
 /-!
 # Composition and evaluation of homotopy classes of natural transformations
@@ -75,7 +74,7 @@ lemma homMk_component_comp_homMk_component_eq_id (H : Homotopy f g) (J : Homotop
   have hm := congrArg (mapHomotopyCategory (evalAt x B)).map h
   rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id, mapHomotopyCategory_map_homMk,
     mapHomotopyCategory_map_homMk] at hm
-  rw [component_def, component_def]
-  exact (HomotopyCategory.homMk_ofEq_comp_homMk_ofEq_eq_id_iff _ _ _ _).2 hm
+  rw [component_eq_ofEq_map_evalAt, component_eq_ofEq_map_evalAt]
+  exact (Edge.homMk_ofEq_comp_homMk_ofEq_eq_id_iff _ _ _ _).2 hm
 
 end SSet.Homotopy

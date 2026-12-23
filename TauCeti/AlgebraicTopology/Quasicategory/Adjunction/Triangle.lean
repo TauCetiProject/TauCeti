@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.Adjunction
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.TwoMorphism
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Strict
-import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Triangle identities for adjunctions of quasicategories
