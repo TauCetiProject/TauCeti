@@ -81,22 +81,10 @@ variable {R : Type u} [CommRing R] {X Y : Scheme.{u}}
 /-- Zeroth cohomology of a pushforward agrees with that of the original sheaf as a module
 over the base ring, with no condition on the morphism. -/
 def cohomologyZeroPushforwardBaseLinearEquiv (M : X.Modules) :
-    Cohomology ((pushforward f).obj M) 0 ≃ₗ[R] Cohomology M 0 := by
-  -- Global sections carry the action through `baseRingToGlobalSections`, which is only
-  -- propositionally the action through `baseRingToStructurePresheaf` used by
-  -- `pushforwardSectionsBaseLinearEquiv`, so that equivalence cannot be reused at `⊤`.
-  let e : Γ((pushforward f).obj M, ⊤) ≃ₗ[R] Γ(M, ⊤) :=
-    { toFun := id
-      invFun := id
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_add' _ _ := rfl
-      map_smul' r s := by
-        rw [base_smul_globalSections_eq_baseRingToStructurePresheaf_smul]
-        exact (pushforward_baseRingToStructurePresheaf_smul R f M ⊤ r s).trans
-          (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R X M r s).symm }
-  exact (cohomologyZeroBaseLinearEquiv R Y ((pushforward f).obj M)).trans
-    (e.trans (cohomologyZeroBaseLinearEquiv R X M).symm)
+    Cohomology ((pushforward f).obj M) 0 ≃ₗ[R] Cohomology M 0 :=
+  (cohomologyZeroBaseLinearEquiv R Y ((pushforward f).obj M)).trans
+    ((pushforwardGlobalSectionsBaseLinearEquiv R f M).trans
+      (cohomologyZeroBaseLinearEquiv R X M).symm)
 
 /-- The degree-zero comparison identifies the same global section on source and target. -/
 @[simp]
@@ -104,8 +92,8 @@ lemma cohomologyZeroPushforwardBaseLinearEquiv_apply (M : X.Modules)
     (x : Cohomology ((pushforward f).obj M) 0) :
     f.cohomologyZeroPushforwardBaseLinearEquiv (R := R) M x =
       (cohomologyZeroBaseLinearEquiv R X M).symm
-        (cohomologyZeroBaseLinearEquiv R Y ((pushforward f).obj M) x) := by
-  rfl
+        (cohomologyZeroBaseLinearEquiv R Y ((pushforward f).obj M) x) :=
+  congrArg _ (pushforwardGlobalSectionsBaseLinearEquiv_apply R f M _)
 
 /-- The inverse degree-zero comparison identifies the same global section on target and
 source. -/
@@ -114,8 +102,8 @@ lemma cohomologyZeroPushforwardBaseLinearEquiv_symm_apply (M : X.Modules)
     (x : Cohomology M 0) :
     (f.cohomologyZeroPushforwardBaseLinearEquiv (R := R) M).symm x =
       (cohomologyZeroBaseLinearEquiv R Y ((pushforward f).obj M)).symm
-        (cohomologyZeroBaseLinearEquiv R X M x) := by
-  rfl
+        (cohomologyZeroBaseLinearEquiv R X M x) :=
+  congrArg _ (pushforwardGlobalSectionsBaseLinearEquiv_symm_apply R f M _)
 
 /-- Zeroth cohomology of a pushforward is finite over the base ring exactly when the original
 zeroth cohomology is finite, with no condition on the morphism. -/
