@@ -29,14 +29,14 @@ contains the elements of `K₀` trivial on `U`.
 
 ## Main definitions
 
-* `TauCeti.congruenceSubgroup E w n`: the principal congruence subgroup of `GL_n(𝒪_w)`.
+* `TauCeti.localCongruenceSubgroup E w n`: the principal congruence subgroup of `GL_n(𝒪_w)`.
 * `TauCeti.finiteAdelicUnitaryGroup.IsTypeLevel`: a level of type `ϑ` at `v` inside `H` away from
   `v` and `x`.
 * `TauCeti.finiteAdelicUnitaryGroup.typeLevel`: the level built for this.
 
 ## Main results
 
-* `TauCeti.exists_isCuspidalType_congruenceSubgroup`: a cuspidal type at `w` trivial near the
+* `TauCeti.exists_isCuspidalType_localCongruenceSubgroup`: a cuspidal type at `w` trivial near the
   identity.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_isTypeLevel`: levels of a given type exist.
 
@@ -65,7 +65,7 @@ variable {E : Type} [Field E] [NumberField E]
 
 variable (E) in
 /-- The principal congruence subgroup `1 + ϖ M_n(𝒪_w)` of `GL n 𝒪_w` at a finite place `w`. -/
-abbrev congruenceSubgroup (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
+abbrev localCongruenceSubgroup (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
     Subgroup (GL (Fin n) (Valued.v (R := w.adicCompletion E)).valuationSubring) :=
   (Matrix.GeneralLinearGroup.map (n := Fin n)
     (IsLocalRing.residue (Valued.v (R := w.adicCompletion E)).valuationSubring)).ker
@@ -73,10 +73,10 @@ abbrev congruenceSubgroup (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
 /-- **A cuspidal type trivial near the identity.** At a finite place `w`, the principal congruence
 subgroup `1 + ϖ M_n(𝒪_w)` has a cuspidal type `ϑ` relative to `E_w` that is trivial on the
 elements of an open subgroup of `GL_n(E_w)`, namely `1 + ϖ ^ 2 M_n(𝒪_w)`. -/
-theorem exists_isCuspidalType_congruenceSubgroup (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
-    ∃ ϑ : congruenceSubgroup E w n →* ℂˣ, IsCuspidalType (w.adicCompletion E) ϑ ∧
+theorem exists_isCuspidalType_localCongruenceSubgroup (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
+    ∃ ϑ : localCongruenceSubgroup E w n →* ℂˣ, IsCuspidalType (w.adicCompletion E) ϑ ∧
       ∃ V : Subgroup (GL (Fin n) (w.adicCompletion E)),
-        IsOpen (V : Set (GL (Fin n) (w.adicCompletion E))) ∧ ∀ j : congruenceSubgroup E w n,
+        IsOpen (V : Set (GL (Fin n) (w.adicCompletion E))) ∧ ∀ j : localCongruenceSubgroup E w n,
           Matrix.GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)) j.val ∈ V →
             ϑ j = 1 := by
   let O := (Valued.v (R := w.adicCompletion E)).valuationSubring
@@ -116,18 +116,14 @@ variable (E n) in
 /-- The principal congruence subgroup at `w`, read in `GL n E_w`. -/
 abbrev congruenceLevelAt (w : HeightOneSpectrum (𝓞 E)) :
     Subgroup (GL (Fin n) (w.adicCompletion E)) :=
-  (congruenceSubgroup E w n).map (Matrix.GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)))
+  (localCongruenceSubgroup E w n).map
+    (Matrix.GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)))
 
 omit [IsCMField E] in
 /-- The principal congruence subgroup at `w` is open in `GL n E_w`. -/
 theorem isOpen_congruenceLevelAt (w : HeightOneSpectrum (𝓞 E)) :
     IsOpen (congruenceLevelAt E n w : Set (GL (Fin n) (w.adicCompletion E))) :=
   TauCeti.isOpen_map_ker_residue
-
-/-- Conjugation keeps the complement of the pair `{w, conj w}`. -/
-theorem preimage_conjPlace_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
-    conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ = {w, w.conjPlace}ᶜ := by
-  rw [Set.preimage_compl, preimage_conjPlace_pair]
 
 variable (E n) in
 /-- The part of `g ∈ G_f` off the pair `{w, conj w}`: its cut along the complement. -/
@@ -153,7 +149,7 @@ theorem offPairCut_eq_one_of_mem {w : HeightOneSpectrum (𝓞 E)}
 away from `v` and `x`, and contains the elements of `K₀` trivial on the finite set `U`, which
 contains `v` and avoids `x` and its conjugate. -/
 structure IsTypeLevel (v : HeightOneSpectrum (𝓞 E)) (hv : v.conjPlace ≠ v)
-    (ϑ : congruenceSubgroup E v n →* ℂˣ) (x : HeightOneSpectrum (𝓞 E))
+    (ϑ : localCongruenceSubgroup E v n →* ℂˣ) (x : HeightOneSpectrum (𝓞 E))
     (H K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (χ : K →* ℂˣ)
     (U : Finset (HeightOneSpectrum (𝓞 E))) : Prop where
   /-- The subgroup `K` is open. -/
@@ -161,7 +157,7 @@ structure IsTypeLevel (v : HeightOneSpectrum (𝓞 E)) (hv : v.conjPlace ≠ v)
   /-- The subgroup `K` consists of integral elements. -/
   le : K ≤ integralAdelicUnitaryGroup E (Fin n)
   /-- The congruence subgroup at `v`, placed at `v`, lies in `K`, and `χ` is `ϑ` on it. -/
-  exists_eq_ofSplitPlace (j : congruenceSubgroup E v n) :
+  exists_eq_ofSplitPlace (j : localCongruenceSubgroup E v n) :
     ∃ k : K, k.val = ofSplitPlace E (Fin n) v hv
       (Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E)) j.val) ∧ χ k = ϑ j
   /-- An element of `K` with component `1` at `v` and at `x` lies in `H` and is killed by `χ`. -/
@@ -199,7 +195,7 @@ def typeLevel (v x : HeightOneSpectrum (𝓞 E)) (H : Subgroup (finiteAdelicUnit
 /-- The component at `v` of an element of the level, in the congruence subgroup. -/
 def typeLevelProj (v x : HeightOneSpectrum (𝓞 E))
     (H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) :
-    typeLevel E n v x H →* congruenceSubgroup E v n :=
+    typeLevel E n v x H →* localCongruenceSubgroup E v n :=
   ((Subgroup.equivMapOfInjective _ _
       (Matrix.GeneralLinearGroup.map_injective (Subtype.val_injective))).symm.toMonoidHom).comp
     (((proj E (Fin n) v).comp (typeLevel E n v x H).subtype).codRestrict _ fun k ↦ k.property.1.2)
@@ -209,7 +205,7 @@ theorem map_typeLevelProj (v x : HeightOneSpectrum (𝓞 E))
     (H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (k : typeLevel E n v x H) :
     Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E))
       (typeLevelProj v x H k).val = proj E (Fin n) v k := by
-  have := congrArg Subtype.val ((Subgroup.equivMapOfInjective (congruenceSubgroup E v n) _
+  have := congrArg Subtype.val ((Subgroup.equivMapOfInjective (localCongruenceSubgroup E v n) _
       (Matrix.GeneralLinearGroup.map_injective (Subtype.val_injective))).apply_symm_apply
     ⟨proj E (Fin n) v k, k.property.1.2⟩)
   -- `typeLevelProj v x H k` is by definition the preimage of `⟨proj v k, _⟩` under
@@ -235,7 +231,7 @@ theorem isOpen_typeLevel {v x : HeightOneSpectrum (𝓞 E)}
 
 /-- The congruence subgroup at the split place `v`, placed at `v`, lies in the level. -/
 theorem ofSplitPlace_mem_typeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (j : congruenceSubgroup E v n) :
+    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (j : localCongruenceSubgroup E v n) :
     ofSplitPlace E (Fin n) v hv
       (Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E)) j.val) ∈
       typeLevel E n v x H := by
@@ -253,7 +249,7 @@ theorem ofSplitPlace_mem_typeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.co
 
 /-- The component at `v` of an element of the congruence subgroup placed at `v` is itself. -/
 theorem typeLevelProj_ofSplitPlace {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
-    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (j : congruenceSubgroup E v n) :
+    {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (j : localCongruenceSubgroup E v n) :
     typeLevelProj v x H ⟨_, ofSplitPlace_mem_typeLevel hv j⟩ = j :=
   Subtype.ext <| Matrix.GeneralLinearGroup.map_injective Subtype.val_injective (by
     rw [map_typeLevelProj]
@@ -289,9 +285,9 @@ open subgroup of `G_f` and `ϑ` a character of the congruence subgroup at `v`. T
 theorem exists_isTypeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
     (hxv : x ≠ v) (hxv' : x.conjPlace ≠ v) {H : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
     (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E (Fin n))))
-    (ϑ : congruenceSubgroup E v n →* ℂˣ)
+    (ϑ : localCongruenceSubgroup E v n →* ℂˣ)
     (hϑ : ∃ V : Subgroup (GL (Fin n) (v.adicCompletion E)),
-      IsOpen (V : Set (GL (Fin n) (v.adicCompletion E))) ∧ ∀ j : congruenceSubgroup E v n,
+      IsOpen (V : Set (GL (Fin n) (v.adicCompletion E))) ∧ ∀ j : localCongruenceSubgroup E v n,
         Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion E)) j.val ∈ V → ϑ j = 1) :
     ∃ (K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (χ : K →* ℂˣ)
       (U : Finset (HeightOneSpectrum (𝓞 E))), IsTypeLevel v hv ϑ x H K χ U := by
