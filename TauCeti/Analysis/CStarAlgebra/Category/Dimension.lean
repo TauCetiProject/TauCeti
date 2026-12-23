@@ -323,11 +323,10 @@ private theorem CategoryTheory.Limits.Bicone.IsBilimit.intrinsicDimension_pt_le_
   nlinarith [sq_nonneg (‖η_ c.pt c'.pt‖ - ‖ε_ c.pt c'.pt‖)]
 
 omit [MonoidalLinear ℂ C] in
-/-- **The norm bound for biproducts.** Solutions of the conjugate equations for the summands of
-a finite biproduct give a solution for the biproduct, paired with the right dual of its point when
-that exists. Once the biproducts are made orthogonal, its squared cup norms are at most the sums
-of those of the summands. Hence the intrinsic dimension of the biproduct is at most half the total
-of the squared cup norms of the summands. -/
+/-- **The norm bound for biproducts.** If each `X i` is paired with `Y i` by a solution of the
+conjugate equations, the intrinsic dimension of the point of a finite limit bicone over `X` is
+at most half the sum of the squared norms of the coevaluations and evaluations.
+No right dual of the point is assumed. -/
 theorem CategoryTheory.Limits.Bicone.IsBilimit.intrinsicDimension_pt_le
     [P : ∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) :
     intrinsicDimension c.pt ≤ (∑ i, (‖η_ (X i) (Y i)‖ ^ 2 + ‖ε_ (X i) (Y i)‖ ^ 2)) / 2 := by
