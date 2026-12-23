@@ -49,6 +49,8 @@ the cylinder identities of lozenge Gibbs measures on windows that fit in the tor
 
 * `TauCeti.torusBoltzmannMeasure_singleton`, `TauCeti.torusBoltzmannMeasure_compl_eq_zero`: the
   mass of a torus tiling, and the measure is carried by torus tilings.
+* `TauCeti.torusBoltzmannMeasure_real_apply`: for nonnegative weights, the probability of a set is
+  the total weight of the torus tilings in it divided by the partition function.
 * `TauCeti.ncard_setOf_torusTilingConfigurations`: the torus tiling configurations whose
   directions have a property `P` are counted by the direction choices with `P` that make
   `u ↦ torusColumn u (f u)` bijective.
@@ -228,6 +230,23 @@ theorem torusBoltzmannMeasure_apply (w : TriEdge → ℝ) (A : Set (TriEdge → 
           ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / torusPartitionFunction n₁ n₂ w)) ω := by
   rw [torusBoltzmannMeasure_def, finiteBoltzmannMeasure_apply,
     torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)]
+
+/-- **Probabilities under the torus Boltzmann measure**: for a nonnegative weight a set `A` has the
+probability `Z⁻¹` times the total weight of the torus tiling configurations in `A`. -/
+theorem torusBoltzmannMeasure_real_apply {w : TriEdge → ℝ} (hw : ∀ e, 0 ≤ w e)
+    (A : Set (TriEdge → Bool)) [DecidablePred (· ∈ A)] :
+    (torusBoltzmannMeasure n₁ n₂ w).real A =
+      (∑ ω ∈ (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).toFinset with ω ∈ A,
+        torusTilingWeight n₁ n₂ w ω) / torusPartitionFunction n₁ n₂ w := by
+  have hZ : 0 ≤ torusPartitionFunction n₁ n₂ w := by
+    rw [torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)]
+    exact Finset.sum_nonneg fun ω _ => torusTilingWeight_nonneg hw ω
+  rw [measureReal_def, torusBoltzmannMeasure_apply, ENNReal.toReal_sum fun ω _ => by
+    by_cases hω : ω ∈ A <;> simp [hω], Finset.sum_div, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun ω _ => ?_
+  by_cases hω : ω ∈ A
+  · simp [hω, ENNReal.toReal_ofReal (div_nonneg (torusTilingWeight_nonneg hw ω) hZ)]
+  · simp [hω]
 
 /-- The torus Boltzmann measure gives a torus tiling configuration `ω` the mass
 `ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / Z)`. -/

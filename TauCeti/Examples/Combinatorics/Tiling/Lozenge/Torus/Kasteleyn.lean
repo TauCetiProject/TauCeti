@@ -36,6 +36,10 @@ open TauCeti TauCeti.Examples.LozengeTorusChecks Matrix
 def typeWeight (w₁ w₂ w₃ : ℝ) (e : TriEdge) : ℝ :=
   ![w₁, w₂, w₃] e.k
 
+theorem typeWeight_def (w₁ w₂ w₃ : ℝ) (e : TriEdge) :
+    typeWeight w₁ w₂ w₃ e = ![w₁, w₂, w₃] e.k :=
+  (rfl)
+
 /-! ### The `1 × 1` torus -/
 
 /-- On the `1 × 1` torus, `K_{ab}` is the `1 × 1` matrix `w₃ + (−1)^b w₁ + (−1)^a w₂`. -/
