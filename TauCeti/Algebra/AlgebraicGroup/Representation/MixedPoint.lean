@@ -59,7 +59,8 @@ finite type.
 * `TauCeti.HopfAlgebra.IsMixedPoint.mapDomain`,
   `TauCeti.HopfAlgebra.isMixedPoint_mapDomain_iff_of_surjective`: morphisms of affine groups
   preserve mixed points, and closed immersions reflect them.
-* `TauCeti.HopfAlgebra.isMixedPoint_mapValue_iff`,
+* `TauCeti.HopfAlgebra.isMixedPoint_toConv_comp_iff`,
+  `TauCeti.HopfAlgebra.isMixedPoint_mapValue_iff`,
   `TauCeti.HopfAlgebra.isMixedPoint_baseChangePointsMulEquiv_iff`: independence of the field of
   values and of the field of definition of the group.
 * `TauCeti.Comodule.weightMultiset_endOfPoint_comp`,
@@ -349,10 +350,19 @@ theorem IsMixedPoint.mapDomain {H' : Type*} [Semiring H'] [_root_.HopfAlgebra k 
 
 /-- Extending the field of values of a point does not change whether it is mixed. In particular
 mixedness is invariant under the automorphisms of the field of values over the base field. -/
+@[simp]
+theorem isMixedPoint_toConv_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra ℚ L]
+    (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
+    IsMixedPoint q (toConv (f.comp g)) ↔ IsMixedPoint q (toConv g) := by
+  simp only [isMixedPoint_def, Comodule.isMixed_endOfPoint_comp_iff]
+
+-- Not `@[simp]`: `AlgHom.mapValue_apply` simplifies the left-hand side to that of
+-- `isMixedPoint_toConv_comp_iff`; kept for direct rewriting with `AlgHom.mapValue`.
+/-- The map on points induced by a homomorphism of fields of values preserves and reflects mixed
+points. -/
 theorem isMixedPoint_mapValue_iff {L : Type*} [Field L] [Algebra k L] [Algebra ℚ L]
     (f : K →ₐ[k] L) : IsMixedPoint q (AlgHom.mapValue (H := H) f g) ↔ IsMixedPoint q g := by
-  simp only [isMixedPoint_def, AlgHom.mapValue_apply,
-    Comodule.isMixed_endOfPoint_comp_iff]
+  rw [AlgHom.mapValue_apply, isMixedPoint_toConv_comp_iff, toConv_ofConv]
 
 /-- **Mixed points and right translation.** A point `g` with values in an algebraically closed
 field is mixed relative to `q` exactly when the scalar extension of the regular comodule is the sum
