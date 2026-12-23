@@ -41,7 +41,6 @@ cocommutative bialgebra it is the flip.
 public noncomputable section
 
 open CategoryTheory MonoidalCategory
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -60,18 +59,12 @@ theorem forgetToModule_map_comm (M N : HopfModuleCat k H) :
     μ (forgetToModule k H) M N ≫ (forgetToModule k H).map (comm k H M N).toModuleIso.hom =
       (β_ ((forgetToModule k H).obj M) ((forgetToModule k H).obj N)).hom ≫
         μ (forgetToModule k H) N M := by
-  -- `m` and `n` are elements of the underlying `k`-modules, so that `hμ` rewrites below.
-  have hμ (M N : HopfModuleCat k H) (m : (forgetToModule k H).obj M)
-      (n : (forgetToModule k H).obj N) :
-      (μ (forgetToModule k H) M N).hom (m ⊗ₜ[k] n) = tmul (M := M) (N := N) k H m n := by
-    rw [forgetToModule_μ]
-    exact tensorEquiv_symm_tmul (M := M) (N := N) k H m n
-  refine ModuleCat.hom_ext (TensorProduct.ext' fun m n => ?_)
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.braiding_hom_apply, hμ, hμ]
-  rw [forgetToModule_map_hom_apply, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_toLinearMap]
-  exact comm_tmul (M := M) (N := N) k H m n
+  rw [forgetToModule_μ, forgetToModule_μ]
+  -- The braiding of `ModuleCat` is `TensorProduct.comm` by definition; Mathlib states this only on
+  -- pure tensors, in `ModuleCat.MonoidalCategory.braiding_hom_apply`.
+  refine ModuleCat.hom_ext (LinearMap.ext fun x => (LinearEquiv.eq_symm_apply _).mpr ?_)
+  exact (tensorEquiv_comm k H M N _).trans
+    (congrArg (TensorProduct.comm k M N) ((tensorEquiv k H M N).apply_symm_apply x))
 
 /-- Modules over a cocommutative bialgebra form a braided category. The braiding is the flip. -/
 instance instBraidedCategory : BraidedCategory (HopfModuleCat k H) :=
