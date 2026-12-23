@@ -23,6 +23,8 @@ the **smooth maximal function** of `f : E → F` is `M_φ f(x) = ⨆ t > 0, ‖(
   centred Hardy–Littlewood maximal function.
 * `TauCeti.smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul`:
   `L¹`-dilation equivariance.
+* `MeasureTheory.Measure.nontangentialSmoothMaximalFunction`: the nontangential smooth maximal
+  function `M^*_{α, φ} f` of aperture `α`.
 
 ## References
 
@@ -152,3 +154,77 @@ theorem smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (φ : E → �
 
 end Haar
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+section Nontangential
+
+variable {E 𝕜 F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] [Dist E]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F]
+
+/-- The **nontangential smooth maximal function** of aperture `α` for `φ : E → 𝕜`:
+`M^*_{α, φ} f x = ⨆ t > 0, ⨆ dist y x < α * t, ‖(φ_t ⋆ f) y‖ₑ`. -/
+noncomputable def nontangentialSmoothMaximalFunction (μ : Measure E) (α : ℝ) (φ : E → 𝕜)
+    (f : E → F) (x : E) : ℝ≥0∞ :=
+  ⨆ (t : ℝ) (_ : 0 < t) (y : E) (_ : dist y x < α * t),
+    ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ
+
+/-- Unfolding lemma for `MeasureTheory.Measure.nontangentialSmoothMaximalFunction`. -/
+theorem nontangentialSmoothMaximalFunction_def (μ : Measure E) (α : ℝ) (φ : E → 𝕜) (f : E → F)
+    (x : E) :
+    μ.nontangentialSmoothMaximalFunction α φ f x =
+      ⨆ (t : ℝ) (_ : 0 < t) (y : E) (_ : dist y x < α * t),
+        ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ := (rfl)
+
+/-- For `0 < t` and `dist y x < α * t`, the extended norm of the dilated convolution at `y` is
+bounded by `μ.nontangentialSmoothMaximalFunction α φ f x`. -/
+theorem eNorm_convolution_le_nontangentialSmoothMaximalFunction (μ : Measure E) {α : ℝ}
+    (φ : E → 𝕜) (f : E → F) {t : ℝ} (ht : 0 < t) {x y : E} (hy : dist y x < α * t) :
+    ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ ≤
+      μ.nontangentialSmoothMaximalFunction α φ f x :=
+  le_iSup₂_of_le t ht (le_iSup₂_of_le y hy le_rfl)
+
+/-- Upper-bound characterization of `nontangentialSmoothMaximalFunction`. -/
+theorem nontangentialSmoothMaximalFunction_le_iff {μ : Measure E} {α : ℝ} {φ : E → 𝕜}
+    {f : E → F} {x : E} {C : ℝ≥0∞} :
+    μ.nontangentialSmoothMaximalFunction α φ f x ≤ C ↔
+      ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
+        ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ ≤ C := by
+  simp only [nontangentialSmoothMaximalFunction_def, iSup_le_iff]
+
+/-- Strict lower-bound witness characterization of `nontangentialSmoothMaximalFunction`. -/
+theorem lt_nontangentialSmoothMaximalFunction_iff {μ : Measure E} {α : ℝ} {φ : E → 𝕜}
+    {f : E → F} {x : E} {a : ℝ≥0∞} :
+    a < μ.nontangentialSmoothMaximalFunction α φ f x ↔
+      ∃ t : ℝ, 0 < t ∧ ∃ y : E, dist y x < α * t ∧
+        a < ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ := by
+  simp only [nontangentialSmoothMaximalFunction_def, lt_iSup_iff, exists_prop]
+
+/-- Monotonicity of `nontangentialSmoothMaximalFunction` in the aperture `α`. -/
+@[gcongr]
+theorem nontangentialSmoothMaximalFunction_mono {μ : Measure E} {α β : ℝ} (hαβ : α ≤ β)
+    (φ : E → 𝕜) (f : E → F) (x : E) :
+    μ.nontangentialSmoothMaximalFunction α φ f x ≤
+      μ.nontangentialSmoothMaximalFunction β φ f x :=
+  nontangentialSmoothMaximalFunction_le_iff.2 fun _ ht _ hy =>
+    μ.eNorm_convolution_le_nontangentialSmoothMaximalFunction φ f ht
+      (hy.trans_le (mul_le_mul_of_nonneg_right hαβ ht.le))
+
+/-- The nontangential smooth maximal function of the zero map is zero. -/
+@[simp]
+theorem nontangentialSmoothMaximalFunction_zero (μ : Measure E) (α : ℝ) (φ : E → 𝕜) (x : E) :
+    μ.nontangentialSmoothMaximalFunction α φ (0 : E → F) x = 0 := by
+  simp [nontangentialSmoothMaximalFunction_def]
+
+/-- Negating `f` leaves its nontangential smooth maximal function unchanged. -/
+@[simp]
+theorem nontangentialSmoothMaximalFunction_neg (μ : Measure E) (α : ℝ) (φ : E → 𝕜)
+    (f : E → F) (x : E) :
+    μ.nontangentialSmoothMaximalFunction α φ (-f) x =
+      μ.nontangentialSmoothMaximalFunction α φ f x := by
+  simp [nontangentialSmoothMaximalFunction_def, convolution_def, integral_neg]
+
+end Nontangential
+
+end MeasureTheory.Measure
