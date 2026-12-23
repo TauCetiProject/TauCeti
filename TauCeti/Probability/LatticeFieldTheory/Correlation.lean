@@ -27,12 +27,13 @@ transform under the symmetries of the coupling and under the spin flip.
   `exp (∑_x h_x φ_x + c ∑_x φ_x²)` (`IsAdmissible.integrable_exp_quadratic_gibbsMeasure`), every
   monomial (`IsAdmissible.integrable_prod_pow_gibbsMeasure`) and every polynomial
   (`IsAdmissible.integrable_mvPolynomial_eval_gibbsMeasure`) in the spins are integrable, and
-  every spin has moments of all orders (`IsAdmissible.memLp_apply_gibbsMeasure`).
+  every spin has moments of all orders (`IsAdmissible.memLp_eval_gibbsMeasure`).
 * `TauCeti.LatticeFieldTheory.measurePreserving_comp_perm_gibbsMeasure`: a permutation `g` of the
   sites with `J_{gx,gy} = J_{xy}` for `x ≠ y` preserves the Gibbs measure under `φ ↦ φ ∘ g`;
   `integral_comp_perm_gibbsMeasure` is the resulting invariance of expectations.
 * `TauCeti.LatticeFieldTheory.integral_prod_pow_gibbsMeasure_eq_zero`: for an even single-site
-  measure `⟨φ_A⟩ = 0` whenever `|A| = ∑_x A(x)` is odd. The Gibbs measure is then invariant under
+  measure `⟨φ_A⟩ = 0` whenever `|A| = ∑_x A(x)` is odd; in particular every spin has mean zero
+  (`integral_eval_gibbsMeasure`). The Gibbs measure is then invariant under
   the spin flip (`isNegInvariant_gibbsMeasure`), so `MeasureTheory.integral_eq_zero_of_odd` gives
   the same for every odd observable.
 
@@ -104,7 +105,7 @@ theorem integrable_exp_sum_mul_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V 
 
 /-- For an admissible single-site measure, every spin has moments of all orders under every Gibbs
 measure. -/
-theorem memLp_apply_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (x : V) {p : ℝ≥0∞}
+theorem memLp_eval_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (x : V) {p : ℝ≥0∞}
     (hp : p ≠ ∞) : MemLp (fun φ : V → ℝ ↦ φ x) p (gibbsMeasure J ρ) := by
   lift p to NNReal using hp
   refine memLp_of_mem_interior_integrableExpSet ?_ p
@@ -170,7 +171,7 @@ theorem integral_prod_pow_gibbsMeasure_eq_zero [SigmaFinite ρ] [ρ.IsNegInvaria
 
 /-- For an even single-site measure, every spin has mean zero under every Gibbs measure. -/
 @[simp]
-theorem integral_apply_gibbsMeasure [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ) (x : V) :
+theorem integral_eval_gibbsMeasure [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ) (x : V) :
     ∫ φ, φ x ∂gibbsMeasure J ρ = 0 := by
   simpa [Pi.single_apply, pow_ite] using
     integral_prod_pow_gibbsMeasure_eq_zero J (ρ := ρ) (A := Pi.single x 1) (by simp)

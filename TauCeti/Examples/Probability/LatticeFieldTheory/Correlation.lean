@@ -168,7 +168,7 @@ theorem integral_zero_mul_one_ne_integral_one_mul_two (hJ : J s(0, 2) = 0)
 
 /-- For the single-site measure `(δ₀ + δ₁) / 2`, which is not even, the mean spin on one site is
 `1 / 2`, not `0`. -/
-theorem integral_apply_gibbsMeasure_half_dirac (J : Sym2 (Fin 1) → ℝ) :
+theorem integral_eval_gibbsMeasure_half_dirac (J : Sym2 (Fin 1) → ℝ) :
     ∫ φ, φ 0 ∂gibbsMeasure J
       ((2⁻¹ : ℝ≥0∞) • Measure.dirac 0 + (2⁻¹ : ℝ≥0∞) • Measure.dirac 1) = 1 / 2 := by
   set ρ : Measure ℝ := (2⁻¹ : ℝ≥0∞) • Measure.dirac 0 + (2⁻¹ : ℝ≥0∞) • Measure.dirac 1 with hρ
