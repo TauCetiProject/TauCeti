@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 public import TauCeti.Analysis.Sobolev.Wkp.ShiftedMollification
+import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 
 /-!
@@ -66,8 +67,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem chart_add_smul_chartNormal (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
     (x : WithLp 2 (ℝ × E)) (s : ℝ) :
     e (x + s • chartNormal e) = e x + s • WithLp.toLp 2 ((1 : ℝ), (0 : E)) := by
-  rw [add_comm x, ← vadd_eq_add, e.map_vadd, vadd_eq_add, map_smul, chartNormal,
-    LinearIsometryEquiv.apply_symm_apply, add_comm]
+  rw [e.map_add_smul, chartNormal, LinearIsometryEquiv.apply_symm_apply]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The segment condition in a chart.** Let `K` have its `δ`-thickening inside a chart

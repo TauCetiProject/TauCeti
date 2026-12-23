@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.Poisson.Regularization
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 import TauCeti.Probability.Distributions.Poisson.Tail
 import TauCeti.Probability.Process.HittingTime.Countable
-import TauCeti.Probability.Process.LevelLocalizer
+import TauCeti.Probability.Process.HittingTime.Monotone
 
 /-!
 # Arrival times and gamma laws for filtered Poisson processes
@@ -84,8 +84,8 @@ theorem measureReal_hittingAfter_Ici_le
   have hae : ({ω | Function.hittingAfter (M · ω) (Ici (k + 1)) 0 ≤ t} : Set Ω) =ᵐ[P]
       {ω | k < M t ω} := by
     filter_upwards [h.ae_monotone_of_isRightContinuous hrc, hrc] with ω hmonoω hrcω
-    simp only [hmonoω.hittingAfter_Ici_le_iff
-      (isRightContinuous_iff_continuousWithinAt_Ici.mp hrcω), zero_le, true_and]
+    simp only [hmonoω.hittingAfter_le_iff hrcω isClosed_Ici (IsUpperSet.Ici _), zero_le,
+      true_and, mem_Ici]
     omega
   rw [measureReal_congr hae]
   simpa only [Nat.cast_add, Nat.cast_one, NNReal.coe_mul] using

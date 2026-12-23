@@ -33,6 +33,12 @@ is an `A∞` isomorphism, so every minimal `A∞` algebra with a quasi-isomorphi
 algebra, or from it, is isomorphic to the minimal model through an explicit composite.  The
 isomorphism depends on the chosen quasi-isomorphism and is not canonical.
 
+Over a field, quasi-isomorphisms can therefore be reversed.  For a quasi-isomorphism
+`f : 𝒜 ⟶ ℬ`, the composite `φ = π_ℬ ∘ f ∘ ι_𝒜` of `f` with the inclusion of the minimal model of
+`𝒜` and the projection onto that of `ℬ` is a quasi-isomorphism between minimal algebras, hence an
+`A∞` isomorphism, and `ι_𝒜 ∘ φ⁻¹ ∘ π_ℬ : ℬ ⟶ 𝒜` is a quasi-isomorphism inducing the inverse of
+`f` on cohomology.  So `A∞` quasi-isomorphism is a symmetric relation over a field.
+
 ## Main definitions
 
 * `TauCeti.AInfinityAlgebra.cohomologyContraction`: a homogeneous special contraction of the
@@ -42,6 +48,8 @@ isomorphism depends on the chosen quasi-isomorphism and is not canonical.
   minimal model to the original algebra.
 * `TauCeti.AInfinityAlgebra.minimalModelProjection`: the quasi-isomorphism from the original
   algebra to the minimal model extending the projection of the contraction.
+* `TauCeti.AInfinityHom.IsQuasiIso.quasiInverse`: a quasi-isomorphism in the opposite direction to
+  a given quasi-isomorphism.
 
 ## Main results
 
@@ -64,6 +72,11 @@ isomorphism depends on the chosen quasi-isomorphism and is not canonical.
   `TauCeti.AInfinityAlgebra.isIso_comp_minimalModelInclusion`: **uniqueness of the minimal
   model**; a quasi-isomorphism from or to a minimal `A∞` algebra, composed with the projection onto
   or the inclusion of the minimal model, is an `A∞` isomorphism.
+* `TauCeti.AInfinityHom.IsQuasiIso.isQuasiIso_quasiInverse` and
+  `TauCeti.AInfinityHom.IsQuasiIso.cohomologyMap_quasiInverse`: the quasi-inverse is a
+  quasi-isomorphism inducing the inverse map on cohomology.
+* `TauCeti.AInfinityAlgebra.exists_isQuasiIso_comm`: over a field, there is a quasi-isomorphism
+  `𝒜 ⟶ ℬ` exactly when there is one `ℬ ⟶ 𝒜`.
 
 ## References
 
@@ -390,5 +403,95 @@ theorem isIso_comp_minimalModelInclusion (hℬ : ℬ.IsMinimal) {g : AInfinityHo
   (hg.comp 𝒜.isQuasiIso_minimalModelInclusion).isIso 𝒜.isMinimal_minimalModel hℬ
 
 end Uniqueness
+
+end TauCeti.AInfinityAlgebra
+
+/-! ### Reversing quasi-isomorphisms -/
+
+namespace TauCeti.AInfinityHom.IsQuasiIso
+
+open AInfinityAlgebra
+
+universe uK uA uB
+
+variable {K : Type uK} {A : Type uA} {B : Type uB} [Field K] [AddCommGroup A] [Module K A]
+  [AddCommGroup B] [Module K B] {𝒜 : AInfinityAlgebra K A} {ℬ : AInfinityAlgebra K B}
+  {f : AInfinityHom 𝒜 ℬ}
+
+/-- The morphism induced by a quasi-isomorphism `f : 𝒜 ⟶ ℬ` between the minimal models: the
+inclusion of the minimal model of `𝒜`, then `f`, then the projection onto the minimal model of
+`ℬ`.  It is a quasi-isomorphism between minimal algebras, hence an `A∞` isomorphism. -/
+private noncomputable def minimalModelMap (f : AInfinityHom 𝒜 ℬ) :
+    AInfinityHom 𝒜.minimalModel ℬ.minimalModel :=
+  ℬ.minimalModelProjection.comp (f.comp 𝒜.minimalModelInclusion)
+
+private theorem minimalModelMap_def (f : AInfinityHom 𝒜 ℬ) :
+    minimalModelMap f = ℬ.minimalModelProjection.comp (f.comp 𝒜.minimalModelInclusion) := (rfl)
+
+private theorem linearPart_minimalModelMap_bijective (hf : f.IsQuasiIso) :
+    Function.Bijective (minimalModelMap f).linearPart :=
+  (ℬ.isIso_minimalModelProjection_comp 𝒜.isMinimal_minimalModel
+    (hf.comp 𝒜.isQuasiIso_minimalModelInclusion)).linearPart_bijective
+
+/-- **A quasi-inverse of an `A∞` quasi-isomorphism** over a field: an `A∞` morphism `ℬ ⟶ 𝒜` in
+the opposite direction, which is again a quasi-isomorphism and induces the inverse map on
+cohomology (`TauCeti.AInfinityHom.IsQuasiIso.cohomologyMap_quasiInverse`).  It is the composite
+`ι_𝒜 ∘ φ⁻¹ ∘ π_ℬ` of the projection of `ℬ` onto its minimal model, the inverse of the `A∞`
+isomorphism `φ = π_ℬ ∘ f ∘ ι_𝒜` between the minimal models, and the inclusion of the minimal model
+of `𝒜`. -/
+noncomputable def quasiInverse (hf : f.IsQuasiIso) : AInfinityHom ℬ 𝒜 :=
+  𝒜.minimalModelInclusion.comp
+    (((minimalModelMap f).inverse (linearPart_minimalModelMap_bijective hf)).comp
+      ℬ.minimalModelProjection)
+
+/-- The quasi-inverse of a quasi-isomorphism is a quasi-isomorphism. -/
+theorem isQuasiIso_quasiInverse (hf : f.IsQuasiIso) : hf.quasiInverse.IsQuasiIso :=
+  𝒜.isQuasiIso_minimalModelInclusion.comp
+    ((AInfinityHom.isIso_inverse _ (linearPart_minimalModelMap_bijective hf)).isQuasiIso.comp
+      ℬ.isQuasiIso_minimalModelProjection)
+
+/-- The quasi-inverse after `f` restricts to the identity on the minimal model of `𝒜`: it fixes
+the inclusion of the minimal model, as an equality of `A∞` morphisms. -/
+theorem quasiInverse_comp_comp_minimalModelInclusion (hf : f.IsQuasiIso) :
+    (hf.quasiInverse.comp f).comp 𝒜.minimalModelInclusion = 𝒜.minimalModelInclusion := by
+  simp only [quasiInverse, comp_assoc]
+  rw [← minimalModelMap_def, inverse_comp_cancel, comp_id]
+
+/-- `f` after its quasi-inverse becomes the identity after projecting onto the minimal model of
+`ℬ`: it fixes the projection onto the minimal model, as an equality of `A∞` morphisms. -/
+theorem minimalModelProjection_comp_comp_quasiInverse (hf : f.IsQuasiIso) :
+    ℬ.minimalModelProjection.comp (f.comp hf.quasiInverse) = ℬ.minimalModelProjection := by
+  simp only [quasiInverse, ← comp_assoc]
+  rw [comp_assoc ℬ.minimalModelProjection f, ← minimalModelMap_def, comp_inverse_cancel, id_comp]
+
+/-- **The quasi-inverse induces the inverse map on cohomology**: the map it induces is the inverse
+`TauCeti.AInfinityHom.IsQuasiIso.cohomologyMapInv` of the map induced by `f`. -/
+@[simp]
+theorem cohomologyMap_quasiInverse (hf : f.IsQuasiIso) :
+    hf.quasiInverse.cohomologyMap = hf.cohomologyMapInv := by
+  -- The composite `H(g) ∘ H(f)` fixes the image of `H(ι_𝒜)`, which is everything.
+  have hgf (c : 𝒜.Cohomology) : hf.quasiInverse.cohomologyMap (f.cohomologyMap c) = c := by
+    obtain ⟨y, rfl⟩ := ((isQuasiIso_def _).1 𝒜.isQuasiIso_minimalModelInclusion).2 c
+    have h := congrArg (fun g : AInfinityHom 𝒜.minimalModel 𝒜 ↦ g.cohomologyMap y)
+      (hf.quasiInverse_comp_comp_minimalModelInclusion)
+    simpa only [cohomologyMap_comp, NonUnitalAlgHom.comp_apply] using h
+  ext c
+  rw [← hgf (hf.cohomologyMapInv c)]
+  congr 1
+  exact (DFunLike.congr_fun hf.cohomologyMap_comp_cohomologyMapInv c).symm
+
+end TauCeti.AInfinityHom.IsQuasiIso
+
+namespace TauCeti.AInfinityAlgebra
+
+variable {K : Type uK} {A : Type uA} {B : Type uB} [Field K] [AddCommGroup A] [Module K A]
+  [AddCommGroup B] [Module K B]
+
+/-- **Quasi-isomorphism is a symmetric relation** over a field: there is an `A∞`
+quasi-isomorphism `𝒜 ⟶ ℬ` exactly when there is one `ℬ ⟶ 𝒜`. -/
+theorem exists_isQuasiIso_comm {𝒜 : AInfinityAlgebra K A} {ℬ : AInfinityAlgebra K B} :
+    (∃ f : AInfinityHom 𝒜 ℬ, f.IsQuasiIso) ↔ ∃ g : AInfinityHom ℬ 𝒜, g.IsQuasiIso :=
+  ⟨fun ⟨_, hf⟩ ↦ ⟨hf.quasiInverse, hf.isQuasiIso_quasiInverse⟩,
+    fun ⟨_, hg⟩ ↦ ⟨hg.quasiInverse, hg.isQuasiIso_quasiInverse⟩⟩
 
 end TauCeti.AInfinityAlgebra
