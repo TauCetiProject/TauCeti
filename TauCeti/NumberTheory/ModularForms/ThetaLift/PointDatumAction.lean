@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.PointDatum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import Mathlib.LinearAlgebra.Matrix.Vec
+public import TauCeti.LinearAlgebra.Matrix.Vec
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Invertible matrices fixing the point datum
@@ -26,8 +27,6 @@ datum of a lift along a row of the triangle of a theta-lift chain.
 * `TauCeti.ThetaLift.coe_extendGL_mul_submatrix_one`: `f.extendGL R u` intertwines `M` with `u`.
 * `TauCeti.ThetaLift.eq_one_of_mul_submatrix_one_eq`: a matrix fixing `M` whose columns off the
   range of `f` are those of `1` is `1`.
-* `TauCeti.ThetaLift.kroneckerMap_transpose_mulVec_uncurry`: `(A ⊗ Bᵀ) vec X = vec (A X B)` on
-  the coordinates `a' × a` of a matrix.
 * `TauCeti.ThetaLift.pointDatum_kroneckerMap_mulVec`: the point datum is invariant under
   `u'⁻¹ ⊗ uᵀ` when `u' M = M u`.
 
@@ -57,13 +56,14 @@ variable {R : Type*} [CommRing R] {a a' : Type*} [Fintype a] [DecidableEq a] [Fi
 theorem coe_extendGL_mul_submatrix_one (f : a ↪ a') (u : GL a R) :
     (f.extendGL R u : Matrix a' a' R) * (1 : Matrix a' a' R).submatrix id f =
       (1 : Matrix a' a' R).submatrix id f * (u : Matrix a a R) := by
+  rw [Matrix.mul_submatrix_id_left, Matrix.mul_one]
   ext x j
   by_cases hx : x ∈ Set.range f
   · obtain ⟨i, rfl⟩ := hx
     simp [Matrix.mul_apply, Matrix.one_apply, f.injective.eq_iff]
-  · have hx' (l : a) : x ≠ f l := fun h ↦ hx ⟨l, h.symm⟩
-    simp [Matrix.mul_apply, Matrix.one_apply,
-      Function.Embedding.coe_extendGL_apply_of_notMem_left _ hx, hx']
+  · rw [Matrix.submatrix_one_mul_apply_eq_zero _ hx j, submatrix_apply, id_eq,
+      Function.Embedding.coe_extendGL_apply_of_notMem_left _ hx,
+      Matrix.one_apply_ne fun h ↦ hx ⟨j, h.symm⟩]
 
 omit [Fintype a] [DecidableEq a] in
 /-- A matrix fixing the matrix `M` of an injection `f` (`u M = M`) whose columns off the image of
@@ -74,17 +74,9 @@ theorem eq_one_of_mul_submatrix_one_eq (f : a ↪ a') {u : Matrix a' a' R}
   ext x y
   by_cases hy : y ∈ Set.range f
   · obtain ⟨b, rfl⟩ := hy
-    simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun (congrFun h₁ x) b
+    rw [Matrix.mul_submatrix_id_left, Matrix.mul_one] at h₁
+    exact congrFun (congrFun h₁ x) b
   · exact h₂ x y hy
-
-/-- **The Kronecker action on matrix coordinates**: `(A ⊗ Bᵀ) vec X = vec (A X B)`, for the
-coordinates `n' × n` of a matrix `X`. -/
-theorem kroneckerMap_transpose_mulVec_uncurry {n n' : Type*} [Fintype n] [Fintype n']
-    (A : Matrix n' n' R) (B : Matrix n n R) (X : Matrix n' n R) :
-    (A ⊗ₖ Bᵀ) *ᵥ Function.uncurry X = Function.uncurry (A * X * B) := by
-  have h : Function.uncurry X = vec Xᵀ := rfl
-  rw [h, kronecker_mulVec_vec, ← transpose_mul, ← transpose_mul, Matrix.mul_assoc A]
-  rfl
 
 /-- If `u' M = M u` for the matrix `M` of `f`, the point datum of `f` is invariant under
 `x ↦ u'⁻¹ x u` on matrix coordinates, in the Kronecker form of
@@ -97,27 +89,17 @@ theorem pointDatum_kroneckerMap_mulVec (f : a ↪ a') {u : GL a R} {u' : GL a' R
   set M := (1 : Matrix a' a' R).submatrix id f
   -- `x ↦ u'⁻¹ x u` fixes `M` and is injective.
   have hM : ((u'⁻¹ : GL a' R) : Matrix a' a' R) * M * (u : Matrix a a R) = M := by
-    rw [Matrix.mul_assoc, ← h, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-      Matrix.one_mul]
+    rw [Matrix.mul_assoc, ← h, ← Matrix.mul_assoc, u'.inv_mul, Matrix.one_mul]
   obtain ⟨X, rfl⟩ : ∃ X : Matrix a' a R, Function.uncurry X = r := ⟨Function.curry r, rfl⟩
-  rw [kroneckerMap_transpose_mulVec_uncurry]
+  rw [Matrix.kronecker_mulVec_uncurry, Matrix.transpose_transpose]
   by_cases hX : X = M
   · rw [hX, hM]
   · have hX' : ((u'⁻¹ : GL a' R) : Matrix a' a' R) * X * (u : Matrix a a R) ≠ M := by
       intro hc
-      apply hX
-      have h1 : (u' : Matrix a' a' R) * ((u'⁻¹ : GL a' R) : Matrix a' a' R) = 1 := by
-        rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-      have h2 : (u : Matrix a a R) * ((u⁻¹ : GL a R) : Matrix a a R) = 1 := by
-        rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-      have key : (u' : Matrix a' a' R) * (((u'⁻¹ : GL a' R) : Matrix a' a' R) * X *
-          (u : Matrix a a R)) * ((u⁻¹ : GL a R) : Matrix a a R) = X := by
-        simp only [Matrix.mul_assoc]
-        rw [h2, Matrix.mul_one, ← Matrix.mul_assoc, h1, Matrix.one_mul]
-      rw [hc, h, Matrix.mul_assoc, h2, Matrix.mul_one] at key
-      exact key.symm
-    have hinj {Y Z : Matrix a' a R} (hYZ : Function.uncurry Y = Function.uncurry Z) : Y = Z :=
-      congrArg Function.curry hYZ
-    rw [pointDatum_of_ne f fun hc ↦ hX' (hinj hc), pointDatum_of_ne f fun hc ↦ hX (hinj hc)]
+      have key := Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv u' u X
+      rw [hc, h, Matrix.mul_assoc, u.mul_inv, Matrix.mul_one] at key
+      exact hX key.symm
+    rw [pointDatum_of_ne f fun hc ↦ hX' (Function.uncurry_injective hc),
+      pointDatum_of_ne f fun hc ↦ hX (Function.uncurry_injective hc)]
 
 end TauCeti.ThetaLift
