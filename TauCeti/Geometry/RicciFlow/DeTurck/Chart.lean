@@ -254,7 +254,7 @@ theorem chartRicciDeTurck_eq_principal_add (hgbar : 2 ≤ nbar) (hy : y ∈ (χ)
     let qbar := coordinateMetricJet b (fun z ↦ LinearMap.toMatrix₂Aux ℝ b b (B z).toBilinForm)
       (χ y)
     g.chartRicciDeTurck gbar b ((by decide : (1 : ℕ∞ω) ≤ 2).trans hgbar) hy i j =
-      (∑ a, ∑ c, q.value⁻¹ a c * q.second a c i j) +
+      secondJetContraction q.value⁻¹ q.second i j +
         ricciDeTurckOfJet qbar (eraseSecondJet q) i j := by
   have hsymm : ∀ᶠ z in 𝓝 (χ y), (LinearMap.toMatrix₂Aux ℝ b b (G z).toBilinForm).IsSymm := by
     filter_upwards [g.toNondegenerateMetric.eventually_isSymm_chartMetric_nhds hy hint] with z hz
