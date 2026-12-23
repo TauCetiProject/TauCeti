@@ -33,6 +33,9 @@ real-valued proof of Pietsch domination this gives the sign of the functional pr
 separating the uniformly positive functions from a cone: it is nonpositive on the nonnegative
 functions, so its negation is a positive functional.
 
+Precomposition with a homeomorphism of compact spaces is a linear isometry equivalence for the
+supremum norms.
+
 The union of the ranges of two continuous maps out of compact spaces is a compact space. A
 continuous map from a compact space into a metric space (or normed additive group) stays at
 a uniform positive distance from every point outside its range, and attains its supremum norm
@@ -54,6 +57,8 @@ norm.
   `|f x| ≤ ‖f‖`.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
+* `Homeomorph.compLinearIsometryEquiv`: precomposition with a homeomorphism `X ≃ₜ Y` of compact
+  spaces, as a linear isometry equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)`.
 * `TauCeti.instIsBoundedSMulContinuousMap`: on a compact domain, pointwise scalar multiplication
   satisfies `‖g • f‖ ≤ ‖g‖ * ‖f‖` for the sup norms.
 * `ContinuousMap.norm_evalCLM_le_one`, `ContinuousMap.norm_evalCLM`: point evaluation on `C(K, E)`
@@ -162,6 +167,53 @@ theorem norm_evalCLM {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]
     (evalCLM 𝕜 (M := E) x).ratio_le_opNorm (const K v)
 
 end ContinuousMap
+
+namespace Homeomorph
+
+variable {Y : Type*} [TopologicalSpace Y] [CompactSpace X] [CompactSpace Y]
+  (𝕜 E : Type*) [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E] [ContinuousConstSMul 𝕜 E]
+
+/-- Precomposition with a homeomorphism `X ≃ₜ Y` of compact spaces, as a linear isometry
+equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)` for the supremum norms. -/
+def compLinearIsometryEquiv (e : X ≃ₜ Y) : C(Y, E) ≃ₗᵢ[𝕜] C(X, E) where
+  toFun f := f.comp e.toContinuousMap
+  invFun f := f.comp e.symm.toContinuousMap
+  left_inv f := by ext; simp
+  right_inv f := by ext; simp
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  norm_map' f := le_antisymm
+    ((ContinuousMap.norm_le _ (norm_nonneg f)).2 fun x ↦ f.norm_coe_le_norm (e x))
+    ((ContinuousMap.norm_le _ (norm_nonneg _)).2 fun y ↦ by
+      simpa using (f.comp e.toContinuousMap).norm_coe_le_norm (e.symm y))
+
+/-- `e.compLinearIsometryEquiv 𝕜 E` sends `f` to `f ∘ e`. -/
+@[simp]
+theorem compLinearIsometryEquiv_apply (e : X ≃ₜ Y) (f : C(Y, E)) :
+    e.compLinearIsometryEquiv 𝕜 E f = f.comp e.toContinuousMap :=
+  (rfl)
+
+/-- The inverse of precomposition with `e` is precomposition with `e.symm`. -/
+@[simp]
+theorem compLinearIsometryEquiv_symm (e : X ≃ₜ Y) :
+    (e.compLinearIsometryEquiv 𝕜 E).symm = e.symm.compLinearIsometryEquiv 𝕜 E :=
+  (rfl)
+
+/-- Precomposition with the identity is the identity. -/
+@[simp]
+theorem compLinearIsometryEquiv_refl :
+    (Homeomorph.refl X).compLinearIsometryEquiv 𝕜 E = LinearIsometryEquiv.refl 𝕜 C(X, E) :=
+  (rfl)
+
+/-- Precomposition with a composite is the composite of the precompositions, in the opposite
+order. -/
+theorem compLinearIsometryEquiv_trans {Z : Type*} [TopologicalSpace Z] [CompactSpace Z]
+    (e : X ≃ₜ Y) (e' : Y ≃ₜ Z) :
+    (e.trans e').compLinearIsometryEquiv 𝕜 E =
+      (e'.compLinearIsometryEquiv 𝕜 E).trans (e.compLinearIsometryEquiv 𝕜 E) :=
+  (rfl)
+
+end Homeomorph
 
 namespace TauCeti
 
