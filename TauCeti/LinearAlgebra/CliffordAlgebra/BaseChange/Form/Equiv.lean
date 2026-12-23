@@ -51,18 +51,14 @@ variable {R n : Type*} [CommRing R] [Fintype n] [LinearOrder n] (q : QuadraticFo
   (A : Type*) [CommRing A] [Algebra R A]
 
 /-- The vector `Σ mᵢ ⊗ ι(eᵢ)` of `A ⊗ C(q)` attached to `m ∈ A^n`. -/
-private noncomputable def tensorVector : (n → A) →ₗ[A] A ⊗[R] CliffordAlgebra q :=
-  ∑ i, (LinearMap.proj i).smulRight (1 ⊗ₜ[R] ι q (Pi.single i 1))
-
-private theorem tensorVector_apply (m : n → A) :
-    tensorVector q A m = ∑ i, m i • (1 ⊗ₜ[R] ι q (Pi.single i 1)) := by
-  simp [tensorVector]
+private noncomputable abbrev tensorVector : (n → A) →ₗ[A] A ⊗[R] CliffordAlgebra q :=
+  Fintype.linearCombination A fun i ↦ (1 ⊗ₜ[R] ι q (Pi.single i 1) : A ⊗[R] CliffordAlgebra q)
 
 private theorem tensorVector_algebraMap_comp (x : n → R) :
     tensorVector q A (algebraMap R A ∘ x) = 1 ⊗ₜ[R] ι q x := by
   conv_rhs => rw [pi_eq_sum_univ' x]
-  simp only [tensorVector_apply, Function.comp_apply, map_sum, map_smul, TensorProduct.tmul_sum,
-    TensorProduct.tmul_smul, algebraMap_smul]
+  simp only [Fintype.linearCombination_apply, Function.comp_apply, map_sum, map_smul,
+    TensorProduct.tmul_sum, TensorProduct.tmul_smul, algebraMap_smul]
 
 /-- The square of `Σ mᵢ ⊗ ι(eᵢ)` is `q_A(m)`. Both sides are quadratic maps on `A^n`, so it is
 enough to compare them on vectors with coordinates in `R`, where this is `ι(x)² = q(x)`. -/
@@ -93,7 +89,8 @@ noncomputable def baseChangeFormEquiv :
     (by
       refine CliffordAlgebra.hom_ext (LinearMap.ext fun m ↦ ?_)
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply, lift_ι_apply,
-        tensorVector_apply, map_sum, map_smul, AlgHom.liftEquiv_tmul, one_smul, AlgHom.id_apply]
+        Fintype.linearCombination_apply, map_sum, map_smul, AlgHom.liftEquiv_tmul, one_smul,
+        AlgHom.id_apply]
       rw [← ι_eq_sum_smul_baseChangeHom])
     (by
       refine Algebra.TensorProduct.ext (by ext) (CliffordAlgebra.hom_ext (LinearMap.ext fun x ↦ ?_))
