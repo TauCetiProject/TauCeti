@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Climbing.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SiegelTransvection
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # The flags of a Bessel translate climb when the characters agree
@@ -88,8 +89,7 @@ theorem sum_mul_besselFrame_succ_eq_of_addChar (hT : IsUnit T)
   -- `W' = γ⁻¹ W` has `γ W' = W` and represents `-t m γ`.
   set W' := (((γ : GL (BesselIndex ϱ κ) K)⁻¹ : GL (BesselIndex ϱ κ) K) :
     Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ W
-  have hGW' : G *ᵥ W' = W := by
-    rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
+  have hGW' : G *ᵥ W' = W := GeneralLinearGroup.mulVec_inv_mulVec _ W
   have hW' : star W' ᵥ* splitGram ϱ T = -(t • (m ᵥ* G)) := by
     rw [star_val_inv_mulVec_vecMul_of_mem_unitaryGroupOf γ.property, hW, neg_vecMul, smul_vecMul]
   set c := -(τ * (star W ⬝ᵥ splitGram ϱ T *ᵥ W))

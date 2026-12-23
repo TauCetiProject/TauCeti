@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm
 The rough Laplacian, scalar Hessian, curvature reaction and elapsed-time term
 define the bilinear part of Hamilton's matrix Harnack quadratic. The curvature
 reaction is the trace of a curvature endomorphism composed with raised Ricci.
+For a Levi-Civita connection the resulting two-tensor is symmetric for every elapsed time.
 
 For unit arguments, the absolute value of the part independent of elapsed time is bounded by
 the rough Laplacian bound, half the scalar Hessian bound and three times the squared dimension
@@ -208,6 +209,34 @@ theorem IsLeviCivitaConnection.curvatureRicciTrace_eq_sum_riemannCurvatureTensor
   simp only [cov.riemannCurvatureTensor_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [real_inner_comm (A x (b j)) (b k), cov.inner_ricciEndomorphism_ofRiemannianBundle]
+
+/-- The curvature contraction in Hamilton's two-tensor is symmetric. -/
+theorem IsLeviCivitaConnection.curvatureRicciTrace_comm
+    (hcov : CovariantDerivative.IsLeviCivitaConnection (I := I) (M := M) cov)
+    (x : M) (u v : TangentSpace I x) :
+    cov.curvatureRicciTrace x u v = cov.curvatureRicciTrace x v u := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [hcov.curvatureRicciTrace_eq_sum_riemannCurvatureTensor x b u v,
+    hcov.curvatureRicciTrace_eq_sum_riemannCurvatureTensor x b v u, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  have hm := hcov.isMetricCompatible
+  rw [hm.riemannCurvatureTensor_swap_pairs cov hcov.torsion x (b k) u v (b j),
+    cov.riemannCurvatureTensor_antisymm_first x v (b j) (b k) u,
+    hm.riemannCurvatureTensor_antisymm_last cov x (b j) v (b k) u, neg_neg,
+    hm.ricciTensor_comm (cov := cov) hcov.torsion x (b k) (b j)]
+
+/-- Hamilton's two-tensor for a metric-compatible, torsion-free connection is symmetric. -/
+theorem IsLeviCivitaConnection.harnackM_comm
+    (hcov : CovariantDerivative.IsLeviCivitaConnection (I := I) (M := M) cov)
+    (τ : ℝ) (x : M) (u v : TangentSpace I x) :
+    cov.harnackM τ x u v = cov.harnackM τ x v u := by
+  have hRic := hcov.isMetricCompatible.ricciTensor_comm (cov := cov) hcov.torsion
+  have hrough := hcov.isMetricCompatible.inner_roughLaplacian_ricciEndomorphism_eq_inner
+    hcov.torsion ∇ x u v
+  rw [← real_inner_comm u] at hrough
+  rw [cov.harnackM_def τ x u v, cov.harnackM_def τ x v u, hrough,
+    hessian_symm x (cov.contMDiff_scalarCurvature (n := 2)).contMDiffAt u v,
+    hcov.curvatureRicciTrace_comm x u v, real_inner_comm (A x u) (A x v), hRic x u v]
 
 /-- The curvature reaction contracts to squared Ricci norm. -/
 theorem IsLeviCivitaConnection.sum_curvatureRicciTrace_self

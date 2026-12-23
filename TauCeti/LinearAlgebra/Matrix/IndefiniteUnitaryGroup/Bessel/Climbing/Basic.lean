@@ -292,8 +292,7 @@ theorem frameMinor_ne_zero_of_isLeast
 
 /-- **Existence of the cell rank.** Over a field, let `γ` preserve `J`, let the flags of the frame
 `f` and of `γ f` climb, let `diag(1_κ, N)` be anisotropic with `N` self-adjoint, and let the frame
-discriminant of `γ` vanish. Then `γ` has a cell rank: the least `j` from which norm-one pairs
-occur. -/
+discriminant of `γ` vanish. Then `γ` has a cell rank. -/
 theorem exists_besselHasCellRank_of_besselFrameDiscriminant_eq_zero (hN : star N = N)
     (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))

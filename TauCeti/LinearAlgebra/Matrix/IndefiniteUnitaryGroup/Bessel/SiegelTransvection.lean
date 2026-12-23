@@ -27,9 +27,9 @@ to these `e_b`. The sum `σ` of its entries just above the diagonal on the frame
 * `TauCeti.siegelTransvection_mem_besselU`, `TauCeti.siegelTransvection_mem_besselU_of_lt`:
   `S(x, w, c) ∈ U`.
 * `TauCeti.besselSimpleRootSum_siegelTransvection`: the value of `σ` on `S(x, w, c)`.
-* `TauCeti.exists_mem_besselU_siegelTransvection_besselFrameMatrix`: for a combination `f x` of
-  the frame vanishing above `j < ϱ` and `w` orthogonal to the first `j + 1` frame vectors,
-  `S(f x, w, c) ∈ U` with `σ = -Σ_a x_a h(w, f_{a+1})`.
+* `TauCeti.exists_mem_besselU_siegelTransvection_besselFrameMatrix`: for `J` Hermitian, a
+  combination `f x` of the frame vanishing above `j < ϱ` and `w` orthogonal to the first `j + 1`
+  frame vectors, `S(f x, w, c) ∈ U` with `σ = -Σ_a x_a h(w, f_{a+1})`.
 
 Adapted from `New.exists_mem_besselU_eq_eichlerMap` and the private lemmas
 `New.eichlerMap_inl_zero_mem_besselU` and `New.simpleRootSum_eq_of_eq_eichlerMap_inl_zero`
@@ -137,10 +137,10 @@ theorem siegelTransvection_mem_besselU_of_lt (hJ : (splitGram ϱ T).IsHermitian)
   siegelTransvection_mem_besselU hJ hx hxw hc hxe fun b d hdb ↦
     (le_or_gt a b).imp (hxa b) fun hb ↦ hwa d (lt_of_le_of_lt (Fin.le_def.1 hdb) hb)
 
-/-- **A Siegel transformation along a frame combination.** Let `x` vanish above `j < ϱ` and let
-`W` be orthogonal to the first `j + 1` frame vectors: `h(W, f_i) = 0` for `i ≤ j`. Then for
-`c + star c + h(W, W) = 0` the Siegel transformation `S(f x, W, c)` lies in `U`, and its value of
-`σ` is `-Σ_a x_a h(W, f_{a+1})`. -/
+/-- **A Siegel transformation along a frame combination.** Let `J` be Hermitian, let `x` vanish
+above `j < ϱ` and let `W` be orthogonal to the first `j + 1` frame vectors: `h(W, f_i) = 0` for
+`i ≤ j`. Then for `c + star c + h(W, W) = 0` the Siegel transformation `S(f x, W, c)` lies in
+`U`, and its value of `σ` is `-Σ_a x_a h(W, f_{a+1})`. -/
 theorem exists_mem_besselU_siegelTransvection_besselFrameMatrix
     (hJ : (splitGram ϱ T).IsHermitian) {j : Fin ϱ} {x : Fin (ϱ + 1) → R}
     (hx : ∀ i, j.castSucc < i → x i = 0) {W : BesselIndex ϱ κ → R}
