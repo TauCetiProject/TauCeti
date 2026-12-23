@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.SchwartzSpace.UnitBall
+public import TauCeti.Analysis.Distribution.SchwartzSpace.UnitClosedBall
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 
 /-!
 # The grand maximal function
 
 On a real normed space `E` with a measure `μ`, this file defines the grand maximal function for
-the real Hardy space `H¹(ℝⁿ)` using the Schwartz unit ball `TauCeti.schwartzUnitBall` and the
+the real Hardy space `H¹(ℝⁿ)` using the Schwartz closed unit ball `TauCeti.schwartzUnitClosedBall`
+and the
 aperture-one nontangential smooth maximal function
 `TauCeti.nontangentialSmoothMaximalFunction`:
 * `TauCeti.grandMaximalFunction`: `𝓜_N f x = ⨆ φ ∈ 𝔉_N, M^*_{1, φ} f x`,
@@ -37,37 +38,37 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 
 /-- The **grand maximal function** of order `N`: `𝓜_N f x = ⨆ φ ∈ 𝔉_N, M^*_{1, φ} f x`. -/
 def grandMaximalFunction (μ : Measure E) (N : ℕ) (f : E → F) (x : E) : ℝ≥0∞ :=
-  ⨆ φ ∈ schwartzUnitBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x
+  ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x
 
 /-- Unfolding lemma for `TauCeti.grandMaximalFunction`. -/
 theorem grandMaximalFunction_def (μ : Measure E) (N : ℕ) (f : E → F) (x : E) :
     grandMaximalFunction 𝕜 μ N f x =
-      ⨆ φ ∈ schwartzUnitBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x := (rfl)
+      ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x := (rfl)
 
-/-- For every `φ ∈ schwartzUnitBall E 𝕜 N`, its aperture-one nontangential smooth maximal function
-is bounded by `grandMaximalFunction 𝕜 μ N f x`. -/
+/-- For every `φ ∈ schwartzUnitClosedBall E 𝕜 N`, its aperture-one nontangential smooth maximal
+function is bounded by `grandMaximalFunction 𝕜 μ N f x`. -/
 theorem nontangentialSmoothMaximalFunction_le_grandMaximalFunction {μ : Measure E} {N : ℕ}
-    {φ : 𝓢(E, 𝕜)} (hφ : φ ∈ schwartzUnitBall E 𝕜 N) (f : E → F) (x : E) :
+    {φ : 𝓢(E, 𝕜)} (hφ : φ ∈ schwartzUnitClosedBall E 𝕜 N) (f : E → F) (x : E) :
     nontangentialSmoothMaximalFunction μ 1 φ f x ≤ grandMaximalFunction 𝕜 μ N f x :=
   le_biSup (fun ψ : 𝓢(E, 𝕜) => nontangentialSmoothMaximalFunction μ 1 ψ f x) hφ
 
 /-- Upper-bound characterization of `grandMaximalFunction`. -/
 theorem grandMaximalFunction_le_iff {μ : Measure E} {N : ℕ} {f : E → F} {x : E} {C : ℝ≥0∞} :
     grandMaximalFunction 𝕜 μ N f x ≤ C ↔
-      ∀ φ ∈ schwartzUnitBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x ≤ C := by
+      ∀ φ ∈ schwartzUnitClosedBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x ≤ C := by
   simp only [grandMaximalFunction_def, iSup₂_le_iff]
 
 /-- Strict lower-bound witness characterization of `grandMaximalFunction`. -/
 theorem lt_grandMaximalFunction_iff {μ : Measure E} {N : ℕ} {f : E → F} {x : E} {a : ℝ≥0∞} :
     a < grandMaximalFunction 𝕜 μ N f x ↔
-      ∃ φ ∈ schwartzUnitBall E 𝕜 N, a < nontangentialSmoothMaximalFunction μ 1 φ f x := by
+      ∃ φ ∈ schwartzUnitClosedBall E 𝕜 N, a < nontangentialSmoothMaximalFunction μ 1 φ f x := by
   simp only [grandMaximalFunction_def, lt_iSup_iff, exists_prop]
 
 /-- The grand maximal function is antitone in the Schwartz order `N`. -/
 @[gcongr]
 theorem grandMaximalFunction_anti {μ : Measure E} {M N : ℕ} (hMN : M ≤ N) (f : E → F)
     (x : E) : grandMaximalFunction 𝕜 μ N f x ≤ grandMaximalFunction 𝕜 μ M f x :=
-  biSup_mono (schwartzUnitBall_anti hMN)
+  biSup_mono (schwartzUnitClosedBall_anti hMN)
 
 /-- The grand maximal function of the zero map is zero. -/
 @[simp]
@@ -87,11 +88,11 @@ theorem grandMaximalFunction_const_smul (μ : Measure E) (N : ℕ) (c : 𝕜) (f
   simp [grandMaximalFunction_def, ENNReal.mul_iSup]
 
 /-- The grand maximal function is subadditive whenever the dilated convolutions of `f` and `g`
-exist for every `φ ∈ schwartzUnitBall E 𝕜 N`, `0 < t`, and `dist y x < t`. -/
+exist for every `φ ∈ schwartzUnitClosedBall E 𝕜 N`, `0 < t`, and `dist y x < t`. -/
 theorem grandMaximalFunction_add_le {μ : Measure E} {N : ℕ} {f g : E → F} {x : E}
-    (hf : ∀ φ ∈ schwartzUnitBall E 𝕜 N, ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < t →
+    (hf : ∀ φ ∈ schwartzUnitClosedBall E 𝕜 N, ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < t →
       ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) f y (lsmul 𝕜 𝕜) μ)
-    (hg : ∀ φ ∈ schwartzUnitBall E 𝕜 N, ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < t →
+    (hg : ∀ φ ∈ schwartzUnitClosedBall E 𝕜 N, ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < t →
       ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) g y (lsmul 𝕜 𝕜) μ) :
     grandMaximalFunction 𝕜 μ N (f + g) x ≤
       grandMaximalFunction 𝕜 μ N f x + grandMaximalFunction 𝕜 μ N g x :=

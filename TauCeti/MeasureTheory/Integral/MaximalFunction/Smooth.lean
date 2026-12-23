@@ -42,6 +42,40 @@ open scoped ENNReal Convolution
 
 namespace TauCeti
 
+section Pointwise
+
+variable {E 𝕜 F : Type*} [MeasurableSpace E] [AddCommGroup E]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
+
+private theorem eNorm_convolution_neg (μ : Measure E) (ψ : E → 𝕜) (f : E → F) (x : E) :
+    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (-f)) x‖ₑ = ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ := by
+  simp [convolution_def, integral_neg]
+
+private theorem eNorm_convolution_smul [NormedSpace ℝ 𝕜] (μ : Measure E) (ψ : E → 𝕜) (c : 𝕜)
+    (f : E → F) (x : E) :
+    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (c • f)) x‖ₑ = ‖c‖ₑ * ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ := by
+  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
+  simpa [eNorm_smul] using
+    congrArg (‖· x‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ) (f := ψ) (g := f) (y := c))
+
+private theorem eNorm_convolution_add_le {μ : Measure E} {ψ : E → 𝕜} {f g : E → F} {x : E}
+    (hf : ConvolutionExistsAt ψ f x (lsmul 𝕜 𝕜) μ)
+    (hg : ConvolutionExistsAt ψ g x (lsmul 𝕜 𝕜) μ) :
+    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (f + g)) x‖ₑ ≤
+      ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ + ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] g) x‖ₑ := by
+  rw [hf.distrib_add hg]
+  exact eNorm_add_le _ _
+
+private theorem eNorm_convolution_congr_ae {μ : Measure E} [MeasurableAdd E] [MeasurableNeg E]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {ψ : E → 𝕜} {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
+    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ = ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] g) x‖ₑ := by
+  simp only [convolution_def]
+  refine congrArg (‖·‖ₑ) (integral_congr_ae ?_)
+  exact ((Measure.measurePreserving_sub_left μ x).quasiMeasurePreserving.ae h).mono fun y hy => by
+    dsimp only; rw [hy]
+
+end Pointwise
+
 section Basic
 
 variable {E 𝕜 F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E]
@@ -84,17 +118,14 @@ theorem lt_smoothMaximalFunction_iff {μ : Measure E} {φ : E → 𝕜} {f : E �
 
 /-- Negating `f` leaves its smooth maximal function unchanged. -/
 @[simp] theorem smoothMaximalFunction_neg (μ : Measure E) (φ : E → 𝕜) (f : E → F) (x : E) :
-    smoothMaximalFunction μ φ (-f) x = smoothMaximalFunction μ φ f x := by
-  simp [smoothMaximalFunction, convolution_def, integral_neg]
+    smoothMaximalFunction μ φ (-f) x = smoothMaximalFunction μ φ f x :=
+  iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_neg μ _ f x
 
 /-- Scalar multiplication pulls out of `smoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp] theorem smoothMaximalFunction_const_smul (μ : Measure E) (φ : E → 𝕜) (c : 𝕜) (f : E → F)
     (x : E) : smoothMaximalFunction μ φ (c • f) x = ‖c‖ₑ * smoothMaximalFunction μ φ f x := by
-  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   simp only [smoothMaximalFunction, ENNReal.mul_iSup]
-  refine iSup_congr fun t => iSup_congr fun _ => ?_
-  simpa [eNorm_smul] using congrArg (‖· x‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ)
-    (f := fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) (g := f) (y := c))
+  exact iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_smul μ _ c f x
 
 /-- The smooth maximal function is subadditive whenever the dilated convolutions of `f` and `g`
 exist at `x` for every `t > 0`. -/
@@ -105,20 +136,16 @@ theorem smoothMaximalFunction_add_le {μ : Measure E} {φ : E → 𝕜} {f g : E
       ConvolutionExistsAt (fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) g x (lsmul 𝕜 𝕜) μ) :
     smoothMaximalFunction μ φ (f + g) x ≤
       smoothMaximalFunction μ φ f x + smoothMaximalFunction μ φ g x :=
-  smoothMaximalFunction_le fun t ht => by
-    rw [(hf t ht).distrib_add (hg t ht)]
-    exact (eNorm_add_le _ _).trans <| add_le_add
+  smoothMaximalFunction_le fun t ht =>
+    (eNorm_convolution_add_le (hf t ht) (hg t ht)).trans <| add_le_add
       (eNorm_convolution_le_smoothMaximalFunction μ φ f x ht)
       (eNorm_convolution_le_smoothMaximalFunction μ φ g x ht)
 
 /-- A.e.-equal functions have equal smooth maximal functions under left- and neg-invariant `μ`. -/
 theorem smoothMaximalFunction_congr_ae {μ : Measure E} [MeasurableAdd E] [MeasurableNeg E]
     [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {φ : E → 𝕜} {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
-    smoothMaximalFunction μ φ f x = smoothMaximalFunction μ φ g x := by
-  simp only [smoothMaximalFunction, convolution_def]
-  refine iSup_congr fun t => iSup_congr fun _ => congrArg (‖·‖ₑ) (integral_congr_ae ?_)
-  exact ((Measure.measurePreserving_sub_left μ x).quasiMeasurePreserving.ae h).mono fun y hy => by
-    dsimp only; rw [hy]
+    smoothMaximalFunction μ φ f x = smoothMaximalFunction μ φ g x :=
+  iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_congr_ae h x
 
 end Basic
 
@@ -221,8 +248,9 @@ theorem nontangentialSmoothMaximalFunction_zero (μ : Measure E) (α : ℝ) (φ 
 theorem nontangentialSmoothMaximalFunction_neg (μ : Measure E) (α : ℝ) (φ : E → 𝕜)
     (f : E → F) (x : E) :
     nontangentialSmoothMaximalFunction μ α φ (-f) x =
-      nontangentialSmoothMaximalFunction μ α φ f x := by
-  simp [nontangentialSmoothMaximalFunction_def, convolution_def, integral_neg]
+      nontangentialSmoothMaximalFunction μ α φ f x :=
+  iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    eNorm_convolution_neg μ _ f y
 
 /-- Scalar multiplication pulls out of `nontangentialSmoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp]
@@ -230,11 +258,9 @@ theorem nontangentialSmoothMaximalFunction_const_smul (μ : Measure E) (α : ℝ
     (c : 𝕜) (f : E → F) (x : E) :
     nontangentialSmoothMaximalFunction μ α φ (c • f) x =
       ‖c‖ₑ * nontangentialSmoothMaximalFunction μ α φ f x := by
-  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   simp only [nontangentialSmoothMaximalFunction_def, ENNReal.mul_iSup]
-  refine iSup_congr fun t => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ => ?_
-  simpa [eNorm_smul] using congrArg (‖· y‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ)
-    (f := fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) (g := f) (y := c))
+  exact iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    eNorm_convolution_smul μ _ c f y
 
 /-- The nontangential smooth maximal function is subadditive whenever the dilated convolutions of
 `f` and `g` exist at every `(t, y)` with `0 < t` and `dist y x < α * t`. -/
@@ -247,9 +273,8 @@ theorem nontangentialSmoothMaximalFunction_add_le {μ : Measure E} {α : ℝ} {�
     nontangentialSmoothMaximalFunction μ α φ (f + g) x ≤
       nontangentialSmoothMaximalFunction μ α φ f x +
         nontangentialSmoothMaximalFunction μ α φ g x :=
-  nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy => by
-    rw [(hf t ht y hy).distrib_add (hg t ht y hy)]
-    exact (eNorm_add_le _ _).trans <| add_le_add
+  nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy =>
+    (eNorm_convolution_add_le (hf t ht y hy) (hg t ht y hy)).trans <| add_le_add
       (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ f ht hy)
       (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ g ht hy)
 
@@ -259,12 +284,9 @@ theorem nontangentialSmoothMaximalFunction_congr_ae {μ : Measure E} [Measurable
     [MeasurableNeg E] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {α : ℝ} {φ : E → 𝕜}
     {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
     nontangentialSmoothMaximalFunction μ α φ f x =
-      nontangentialSmoothMaximalFunction μ α φ g x := by
-  simp only [nontangentialSmoothMaximalFunction_def, convolution_def]
-  refine iSup_congr fun t => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
-    congrArg (‖·‖ₑ) (integral_congr_ae ?_)
-  exact ((Measure.measurePreserving_sub_left μ y).quasiMeasurePreserving.ae h).mono fun z hz => by
-    dsimp only; rw [hz]
+      nontangentialSmoothMaximalFunction μ α φ g x :=
+  iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    eNorm_convolution_congr_ae h y
 
 end Nontangential
 
