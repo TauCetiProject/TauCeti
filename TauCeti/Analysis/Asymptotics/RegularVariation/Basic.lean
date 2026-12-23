@@ -144,6 +144,22 @@ theorem IsRegularlyVarying.inv {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVary
     refine ((h.tendsto_div x hx).inv₀ (Real.rpow_pos_of_pos hx ρ).ne').congr (fun t ↦ ?_)
     rw [inv_div_inv, inv_div]
 
+/-- A function asymptotic to a positive multiple of a regularly varying function is regularly
+varying with the same index: if `V t / U t → k > 0`, then `V` varies like `U`. -/
+theorem IsRegularlyVarying.of_tendsto_div {ρ k : ℝ} {U V : ℝ → ℝ} (h : IsRegularlyVarying ρ U)
+    (hVU : Tendsto (fun t ↦ V t / U t) atTop (𝓝 k)) (hk : 0 < k) : IsRegularlyVarying ρ V := by
+  have hV : ∀ᶠ t in atTop, 0 < V t := by
+    filter_upwards [h.eventually_pos, hVU.eventually (lt_mem_nhds hk)] with t hUt hVUt
+    simpa [hUt.ne'] using mul_pos hVUt hUt
+  refine ⟨hV, fun x hx ↦ ?_⟩
+  have := ((hVU.comp (tendsto_id.atTop_mul_const hx)).mul (h.tendsto_div x hx)).mul
+    (hVU.inv₀ hk.ne')
+  rw [mul_right_comm, mul_inv_cancel₀ hk.ne', one_mul] at this
+  refine this.congr' ?_
+  filter_upwards [h.eventually_pos, hV, eventually_comp_mul h.eventually_pos hx] with t ht hVt htx
+  simp only [Function.comp_apply, id]
+  field_simp
+
 /-- The index of a regularly varying function is unique. -/
 theorem IsRegularlyVarying.unique {ρ σ : ℝ} {U : ℝ → ℝ} (hρ : IsRegularlyVarying ρ U)
     (hσ : IsRegularlyVarying σ U) : ρ = σ := by
