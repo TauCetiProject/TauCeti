@@ -347,8 +347,13 @@ theorem linear_iff (φ : SemilinearAut H σ) :
 
 private def pointComp (φ : SemilinearAut H σ) (x : H →ₐ[K] K) : H →ₐ[K] K where
   toRingHom := (σ : K →+* K).comp (x.toRingHom.comp (RingEquiv.ofClass φ.symm).toRingHom)
-  commutes' c := (congrArg σ ((congrArg x (φ.symm.apply_algebraMap c)).trans (x.commutes _))).trans
-    (σ.apply_symm_apply c)
+  commutes' c := by
+    -- Unfold the coercions of the composite ring homomorphism.
+    simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
+      MonoidHom.coe_ofClass, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      RingEquiv.coe_ofClass, AlgHom.toRingHom_eq_coe]
+    rw [apply_algebraMap, AlgHom.commutes, Algebra.algebraMap_self_apply,
+      Algebra.algebraMap_self_apply, RingAut.inv_apply, RingEquiv.apply_symm_apply]
 
 private theorem pointComp_apply (φ : SemilinearAut H σ) (x : H →ₐ[K] K) (h : H) :
     φ.pointComp x h = σ (x (φ.symm h)) :=
@@ -360,8 +365,9 @@ private theorem apply_lift_map (φ : SemilinearAut H σ) (x y : H →ₐ[K] K) (
       Algebra.TensorProduct.lift (φ.pointComp x) (φ.pointComp y) (fun _ _ ↦ .all ..) z := by
   induction z with
   | tmul a b =>
-    refine (congrArg σ (Algebra.TensorProduct.lift_tmul x y _ (φ.symm a) (φ.symm b))).trans ?_
-    rw [Algebra.TensorProduct.lift_tmul, map_mul, pointComp_apply, pointComp_apply]
+    rw [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv,
+      Algebra.TensorProduct.lift_tmul, Algebra.TensorProduct.lift_tmul, map_mul, pointComp_apply,
+      pointComp_apply]
   | add a b ha hb => simp only [map_add, ha, hb]
 
 /-- The automorphism `x ↦ σ ∘ x ∘ φ⁻¹` of the convolution monoid of `K`-points of `H` induced by a
@@ -371,11 +377,9 @@ def toPointsAut (φ : SemilinearAut H σ) : MulAut (WithConv (H →ₐ[K] K)) wh
   toFun x := toConv (φ.pointComp x.ofConv)
   invFun x := toConv (φ.symm.pointComp x.ofConv)
   left_inv x := WithConv.ext <| AlgHom.ext fun h ↦ by
-    simp only [pointComp_apply, RingAut.inv_apply, RingEquiv.symm_apply_apply]
-    exact congrArg x.ofConv (φ.symm.apply_symm_apply h)
+    simp only [pointComp_apply, RingAut.inv_apply, RingEquiv.symm_apply_apply, apply_symm_apply]
   right_inv x := WithConv.ext <| AlgHom.ext fun h ↦ by
-    simp only [pointComp_apply, RingAut.inv_apply, RingEquiv.apply_symm_apply]
-    exact congrArg x.ofConv (φ.symm.symm_apply_apply h)
+    simp only [pointComp_apply, RingAut.inv_apply, RingEquiv.apply_symm_apply, symm_apply_apply]
   map_mul' x y := WithConv.ext <| AlgHom.ext fun h ↦ by
     refine Eq.trans ?_ (AlgHom.convMul_apply (toConv (φ.pointComp x.ofConv))
       (toConv (φ.pointComp y.ofConv)) h).symm
@@ -442,8 +446,8 @@ theorem antipode_apply (φ : SemilinearAut H σ) (x : H) :
   let r' : Repr K (φ y) _ :=
     { index := r.index, left := fun i ↦ φ (r.left i), right := fun i ↦ φ (r.right i)
       eq := by
-        rw [comul_apply, ← r.eq, map_sum]
-        exact Finset.sum_congr rfl fun _ _ ↦ rfl }
+        simp only [comul_apply, ← r.eq, map_sum, TensorProduct.map_tmul,
+          LinearEquiv.coe_toLinearMap, coe_toLinearEquiv] }
   refine (r'.convMul_apply (toConv S) (toConv LinearMap.id)).trans ?_
   refine Eq.trans ?_ (LinearMap.convOne_apply (R := K) (A := H) (φ y)).symm
   rw [counit_apply, ← apply_algebraMap, ← HopfAlgebra.sum_antipode_mul_eq_algebraMap_counit r,

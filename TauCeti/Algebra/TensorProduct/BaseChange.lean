@@ -503,6 +503,14 @@ theorem semilinearEquiv_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     LinearEquiv.refl_toLinearMap, LinearMap.coe_baseChangeₛₗ σ.toLinearMap fun _ ↦ rfl,
     tensorProductMap_eq_smul]
 
+/-- The inverse of the semilinear scalar equivalence is the scalar action of the inverse
+automorphism. -/
+@[simp]
+theorem semilinearEquiv_symm_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
+    (semilinearEquiv (A := A) σ).symm x = σ⁻¹ • x := by
+  rw [LinearEquiv.symm_apply_eq, semilinearEquiv_apply]
+  exact (smul_inv_smul σ x).symm
+
 end SemilinearEquiv
 
 /-- The scalar-factor action is semilinear for the corresponding automorphism of `L`. -/
