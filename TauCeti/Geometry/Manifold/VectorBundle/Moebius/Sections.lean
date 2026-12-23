@@ -90,6 +90,14 @@ def moebiusCoordinate (i : Bool) (s : ∀ z, moebiusCore.Fiber z) (z : Circle) :
 theorem moebiusCoordinate_apply (i : Bool) (s : ∀ z, moebiusCore.Fiber z) (z : Circle) :
     moebiusCoordinate i s z = (moebiusCore.localTriv i ⟨z, s z⟩).2 := (rfl)
 
+/-- The standard Möbius unit section has coefficient one on its chart. -/
+@[simp] theorem moebiusCoordinate_unit (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
+    moebiusCoordinate i (moebiusUnitSection i) z = 1 := by
+  have hz' : z ∈ (moebiusCore.localTriv i).baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
+  rw [moebiusCoordinate_apply, moebiusUnitSection_apply,
+    (moebiusCore.localTriv i).apply_mk_symm hz']
+
+
 /-- A section is Cⁿ at a point of chart `i` iff its chart-`i` coordinate is Cⁿ there. -/
 theorem contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate {n : ℕ∞ω} (i : Bool) {z : Circle}
     (hz : z ∈ moebiusBaseSet i) (s : ∀ z, moebiusCore.Fiber z) :
@@ -115,6 +123,17 @@ private theorem moebiusCoordChange_eq_liftSign {i j : Bool} {z : Circle}
         moebiusLiftSign_self]
   · rw [moebiusCore_coordChange, ite_eq_right h, moebiusSign_of_pos hp]
     cases i <;> cases j <;> simp [moebiusAngle_false_of_im_pos hp]
+
+/-- The standard Möbius unit section is smooth to every order on its chart domain. -/
+theorem contMDiffAt_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i)
+    (n : ℕ∞ω) : ContMDiffAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ)) n
+      (fun x ↦ TotalSpace.mk' ℝ x (moebiusUnitSection i x)) z := by
+  apply (contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate i hz _).mpr
+  refine (contMDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq ?_
+  filter_upwards [((moebiusCore.localTriv i).open_baseSet.mem_nhds
+    ((moebiusCore_localTriv_baseSet i).symm ▸ hz))] with y hy
+  exact moebiusCoordinate_unit i (moebiusCore_localTriv_baseSet i ▸ hy)
+
 
 /-- The antiperiodic angular coefficient of a section of the Möbius line. -/
 def moebiusAngularLift (s : ∀ z, moebiusCore.Fiber z) (t : ℝ) : ℝ :=

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
@@ -104,6 +105,31 @@ theorem mfderiv_coe_circleRotationField (z : sphere (0 : ℂ) 1) :
 theorem mvfderiv_coe_circleRotationField (z : sphere (0 : ℂ) 1) :
     mvfderiv (𝓡 1) ((↑) : sphere (0 : ℂ) 1 → ℂ) z (circleRotationField z) = Complex.I * z :=
   ContinuousLinearMap.mvfderiv_coe_sphereSkewField _ _ z
+
+/-- The derivative of the angular parametrization is the rotation field of the round circle. -/
+@[simp] theorem curveVelocity_circleExp (t : ℝ) :
+    Manifold.curveVelocity (𝓡 1) Circle.exp t = circleRotationField (Circle.exp t) := by
+  let γ : ℝ → sphere (0 : ℂ) 1 := Circle.exp
+  let z : sphere (0 : ℂ) 1 := γ t
+  change Manifold.curveVelocity (𝓡 1) γ t = circleRotationField z
+  apply injective_mvfderiv_subtypeVal_sphere z
+  have h := congrArg (fun A : ℝ →L[ℝ] ℂ ↦ A 1)
+    (toSpanSingleton_deriv_comp_circleExp (f := ((↑) : Circle → ℂ)) (t := t))
+  have hd : deriv (fun s : ℝ ↦ ((Circle.exp s : Circle) : ℂ)) t =
+      Complex.I * (Circle.exp t : ℂ) := (hasDerivAt_coe_circleExp t).deriv
+  have hv : mvfderiv (𝓡 1) ((↑) : sphere (0 : ℂ) 1 → ℂ) z
+      (mfderiv 𝓘(ℝ) (𝓡 1) γ t (1 : ℝ)) = Complex.I * (z : ℂ) := by
+    change ((mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : sphere (0 : ℂ) 1 → ℂ) z).comp
+      (mfderiv 𝓘(ℝ) (𝓡 1) γ t)) (1 : ℝ) = Complex.I * (z : ℂ)
+    have h' : (ContinuousLinearMap.toSpanSingleton ℝ
+        (deriv (((↑) : Circle → ℂ) ∘ Circle.exp) t)) (1 : ℝ) =
+        ((mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : sphere (0 : ℂ) 1 → ℂ) z).comp
+          (mfderiv 𝓘(ℝ) (𝓡 1) γ t)) (1 : ℝ) := h
+    rw [← h']
+    change (1 : ℝ) • deriv (fun s : ℝ ↦ ((Circle.exp s : Circle) : ℂ)) t = _
+    rw [one_smul, hd]
+  rw [Manifold.curveVelocity_apply]
+  exact hv.trans (mvfderiv_coe_circleRotationField z).symm
 
 /-- The rotation field has unit length. -/
 theorem norm_circleRotationField (z : sphere (0 : ℂ) 1) : ‖circleRotationField z‖ = 1 := by
