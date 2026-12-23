@@ -7,9 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
-import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.Analysis.Normed.Group.NormSqProduct
-import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.SquareIntegral
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
@@ -57,27 +55,6 @@ open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 namespace ContRepresentation
-
-/-- For a unitary representation and a measure on `G ⧸ Z` invariant under inversion, the integral of
-`|⟪π(g) v, w⟫|²` is symmetric in `v` and `w`. -/
-theorem HasUnitaryCentralCharacter.lintegral_normCoeffMod_sq_comm {𝕜 G V : Type*} [RCLike 𝕜]
-    [Group G] [MeasurableSpace G] [MeasurableInv G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-    {π : ContRepresentation 𝕜 G V} {Z : Subgroup G} [Z.Normal] {μ : Measure (G ⧸ Z)}
-    [μ.IsInvInvariant] (h : π.HasUnitaryCentralCharacter Z) (hu : π.IsUnitary) (v w : V) :
-    ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖h.normCoeffMod w v x‖ₑ ^ 2 ∂μ := by
-  rw [← lintegral_inv_eq_self (μ := μ) fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2]
-  simp only [h.normCoeffMod_inv hu]
-
-/-- For a unitary representation and a left-invariant measure on `G ⧸ Z`, the integral of
-`|⟪π(g) v, w⟫|²` does not change when `w` is moved by the group. -/
-theorem HasUnitaryCentralCharacter.lintegral_normCoeffMod_map_right_sq {𝕜 G V : Type*} [RCLike 𝕜]
-    [Group G] [MeasurableSpace G] [MeasurableMul G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-    {π : ContRepresentation 𝕜 G V} {Z : Subgroup G} [Z.Normal] {μ : Measure (G ⧸ Z)}
-    [μ.IsMulLeftInvariant] (h : π.HasUnitaryCentralCharacter Z) (hu : π.IsUnitary) (g : G)
-    (v w : V) :
-    ∫⁻ x, ‖h.normCoeffMod v (π g w) x‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ := by
-  simp only [h.normCoeffMod_map_right hu]
-  exact lintegral_mul_left_eq_self (fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2) _
 
 namespace IsTopologicallyIrreducible
 

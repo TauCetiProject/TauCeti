@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
+import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
@@ -114,6 +115,22 @@ theorem normCoeffMod_map_right [Z.Normal] (hπ : π.IsUnitary) (g : G) (v w : V)
   | H g' =>
     rw [← QuotientGroup.mk_mul, normCoeffMod_mk, normCoeffMod_mk, hπ.inner_map_right, map_mul,
       mul_apply_eq_comp]
+
+/-- For a unitary representation and a measure on `G ⧸ Z` invariant under inversion, the integral of
+`|⟪π(g) v, w⟫|²` is symmetric in `v` and `w`. -/
+theorem lintegral_normCoeffMod_sq_comm [MeasurableSpace G] [MeasurableInv G] [Z.Normal]
+    {μ : Measure (G ⧸ Z)} [μ.IsInvInvariant] (hu : π.IsUnitary) (v w : V) :
+    ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖h.normCoeffMod w v x‖ₑ ^ 2 ∂μ := by
+  rw [← lintegral_inv_eq_self (μ := μ) fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2]
+  simp only [h.normCoeffMod_inv hu]
+
+/-- For a unitary representation and a left-invariant measure on `G ⧸ Z`, the integral of
+`|⟪π(g) v, w⟫|²` does not change when `w` is moved by the group. -/
+theorem lintegral_normCoeffMod_map_right_sq [MeasurableSpace G] [MeasurableMul G] [Z.Normal]
+    {μ : Measure (G ⧸ Z)} [μ.IsMulLeftInvariant] (hu : π.IsUnitary) (g : G) (v w : V) :
+    ∫⁻ x, ‖h.normCoeffMod v (π g w) x‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖h.normCoeffMod v w x‖ₑ ^ 2 ∂μ := by
+  simp only [h.normCoeffMod_map_right hu]
+  exact lintegral_mul_left_eq_self (fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2) _
 
 /-- Twisting by a character with values of absolute value one does not change the absolute values
 of the coefficients. -/
