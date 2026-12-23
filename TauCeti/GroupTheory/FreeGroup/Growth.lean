@@ -35,22 +35,6 @@ public section
 namespace FreeGroup
 
 variable {ι G : Type*} [Group G] {f : ι → G}
-
-/-- Distinct positive words in a free family have distinct products, even when their lengths
-differ. -/
-theorem injective_prod_map_of_injective_lift (hf : Function.Injective (lift f)) :
-    Function.Injective (fun w : List ι ↦ (w.map f).prod) := by
-  let pos : ι → ι × Bool := fun i ↦ (i, true)
-  have red (w : List ι) : IsReduced (w.map pos) := by
-    apply isReduced_of_forall_snd_eq (e := true)
-    simp [pos]
-  intro u v h
-  have heq : mk (u.map pos) = mk (v.map pos) := by
-    apply hf
-    simpa only [lift_mk, List.map_map, Function.comp_def, pos, Bool.cond_true] using h
-  simpa [List.map_map, Function.comp_def, pos] using
-    congrArg (List.map Prod.fst) ((red u).eq_of_mk_eq (red v) heq)
-
 variable [Fintype ι] {H : G → ℝ} {c T : ℝ}
 
 /-- A free family gives a finite set of exactly `(Fintype.card ι) ^ k` elements of height
