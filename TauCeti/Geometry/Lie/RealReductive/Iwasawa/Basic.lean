@@ -49,7 +49,7 @@ valid for every admissible `N`.
 
 ## Main results
 
-* `TauCeti.Lie.IwasawaData.isSolvable_𝔞_sup_𝔫`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
+* `TauCeti.Lie.IwasawaData.isSolvable_supOfLieMem`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
 * `TauCeti.Lie.IwasawaData.isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
 
 ## References
@@ -169,7 +169,7 @@ theorem disjoint_restrictedRootSpace_zero_𝔫 :
       exact D.isCompl_sup.disjoint
 
 /-- **`𝔞 + 𝔫` is solvable.** -/
-theorem isSolvable_𝔞_sup_𝔫 :
+theorem isSolvable_supOfLieMem :
     LieAlgebra.IsSolvable (LieSubalgebra.supOfLieMem D.𝔞 D.𝔫
       (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) D.lie_mem_of_mem) :=
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)

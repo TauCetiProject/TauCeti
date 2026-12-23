@@ -39,6 +39,7 @@ roots; and every real reductive group has Iwasawa data
 
 * `TauCeti.Lie.IwasawaData.toSubmodule_lieSubalgebraOfSubgroup_Nplus`: the Lie algebra of `N₊` is
   the span of the positive restricted root spaces.
+* `TauCeti.Lie.IwasawaData.mem_Nplus`: `N₊` is the exponential of this span.
 * `TauCeti.Lie.CartanInvolution.mem_iwasawaData_Nplus`: `N₊ = exp 𝔫₊` for the data constructed from
   any complement `𝔫`; `TauCeti.Lie.CartanInvolution.positiveIwasawaData_Nplus`: `N₊ = N` for the
   data with `N = exp 𝔫₊`.
@@ -295,9 +296,18 @@ theorem toSubmodule_lieSubalgebraOfSubgroup_Nplus :
     Submodule.positiveRestrictedRootSpace_eq_biSup_sep, ← D.regular_spec.2]
 
 /-- `N₊` is the exponential of its Lie algebra. -/
-theorem mem_Nplus {g : G} :
+theorem mem_Nplus_iff_exists_mem_lieSubalgebraOfSubgroup {g : G} :
     g ∈ D.Nplus ↔ ∃ Y ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus, lieExp Y = g :=
   D.toPositive.mem_N
+
+/-- **The subgroup `N₊` is `exp 𝔫₊`**, for the sum `𝔫₊` of the restricted root spaces of the
+positive restricted roots. -/
+@[simp]
+theorem mem_Nplus {g : G} :
+    g ∈ D.Nplus ↔
+      ∃ Y ∈ ⨆ μ ∈ D.positiveRestrictedRoots, D.𝔞.restrictedRootSpace μ, lieExp Y = g := by
+  simp only [mem_Nplus_iff_exists_mem_lieSubalgebraOfSubgroup,
+    ← D.toSubmodule_lieSubalgebraOfSubgroup_Nplus, LieSubalgebra.mem_toSubmodule]
 
 /-- Replacing `N` by `N₊` does not change `N₊`. -/
 @[simp]
@@ -306,7 +316,8 @@ theorem toPositive_Nplus : D.toPositive.Nplus = D.Nplus := by
   have h := D.toPositive.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra
     (H₀ := D.regular) D.regular_spec.2
   ext g
-  rw [mem_Nplus, h, mem_Nplus,
+  rw [mem_Nplus_iff_exists_mem_lieSubalgebraOfSubgroup, h,
+    mem_Nplus_iff_exists_mem_lieSubalgebraOfSubgroup,
     D.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra D.regular_spec.2]
   exact Iff.rfl
 
@@ -350,7 +361,7 @@ theorem mem_iwasawaData_Nplus {𝔫 : LieSubalgebra ℝ (LeftInvariantDerivation
   -- the positive roots of `θ.iwasawaData` are by definition those positive at `H₀`
   have h := (θ.iwasawaData h𝔞 hH₀ 𝔫 h𝔫 hc)
     |>.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra (H₀ := H₀) rfl
-  rw [IwasawaData.mem_Nplus, h]
+  rw [IwasawaData.mem_Nplus_iff_exists_mem_lieSubalgebraOfSubgroup, h]
   exact Iff.rfl
 
 /-- The subgroup `N` of `θ.positiveIwasawaData` is `N₊`. -/

@@ -47,7 +47,7 @@ All statements hold for any Lie group structure on the topological group `SL₂(
 public noncomputable section
 
 open Matrix Module
-open scoped ContDiff Manifold Matrix.Norms.L2Operator
+open scoped MatrixGroups ContDiff Manifold Matrix.Norms.L2Operator
 
 namespace TauCeti.Lie.SL2
 
@@ -55,16 +55,14 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-local notation "SL₂" => SpecialLinearGroup (Fin 2) ℝ
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {HE : Type*} [TopologicalSpace HE] (I : ModelWithCorners ℝ E HE)
-  [ChartedSpace HE SL₂] [LieGroup I ∞ SL₂]
+  [ChartedSpace HE SL(2, ℝ)] [LieGroup I ∞ SL(2, ℝ)]
 
 /-! ### The Lie algebra -/
 
 /-- The element `[[a, b], [c, -a]]` of the Lie algebra of `SL₂(ℝ)`. -/
-def elt (a b c : ℝ) : LeftInvariantDerivation I SL₂ :=
+def elt (a b c : ℝ) : LeftInvariantDerivation I SL(2, ℝ) :=
   (specialLinearLieEquiv I 2).symm
     ⟨!![a, b; c, -a], LieAlgebra.SpecialLinear.mem_sl_iff.2 (by simp [trace_fin_two])⟩
 
@@ -74,14 +72,14 @@ theorem coe_specialLinearLieEquiv_elt (a b c : ℝ) :
   rw [elt, LieEquiv.apply_symm_apply]
 
 /-- Two elements of the Lie algebra of `SL₂(ℝ)` with the same matrix are equal. -/
-theorem ext_matrix {X Y : LeftInvariantDerivation I SL₂}
+theorem ext_matrix {X Y : LeftInvariantDerivation I SL(2, ℝ)}
     (h : (specialLinearLieEquiv I 2 X : Matrix (Fin 2) (Fin 2) ℝ) =
       (specialLinearLieEquiv I 2 Y : Matrix (Fin 2) (Fin 2) ℝ)) :
     X = Y :=
   (specialLinearLieEquiv I 2).injective (Subtype.ext h)
 
 /-- Every element of the Lie algebra of `SL₂(ℝ)` is some `[[a, b], [c, -a]]`. -/
-theorem exists_eq_elt (X : LeftInvariantDerivation I SL₂) : ∃ a b c, X = elt I a b c := by
+theorem exists_eq_elt (X : LeftInvariantDerivation I SL(2, ℝ)) : ∃ a b c, X = elt I a b c := by
   set A := (specialLinearLieEquiv I 2 X : Matrix (Fin 2) (Fin 2) ℝ) with hA
   have htr : A.trace = 0 :=
     LieAlgebra.SpecialLinear.mem_sl_iff.1 (specialLinearLieEquiv I 2 X).property
@@ -129,9 +127,10 @@ theorem elt_mem_cartanP_iff {a b c : ℝ} : elt I a b c ∈ (θ₂).differential
   simp [Fin.forall_fin_two, eq_comm]
 
 /-- The line `𝔞 = ℝ · diag(1, -1)`. -/
-def diagonalLine : Submodule ℝ (LeftInvariantDerivation I SL₂) := Submodule.span ℝ {elt I 1 0 0}
+def diagonalLine : Submodule ℝ (LeftInvariantDerivation I SL(2, ℝ)) :=
+  Submodule.span ℝ {elt I 1 0 0}
 
-theorem mem_diagonalLine {X : LeftInvariantDerivation I SL₂} :
+theorem mem_diagonalLine {X : LeftInvariantDerivation I SL(2, ℝ)} :
     X ∈ diagonalLine I ↔ ∃ t, X = elt I t 0 0 := by
   simp [diagonalLine, Submodule.mem_span_singleton, smul_elt, eq_comm]
 
@@ -139,7 +138,8 @@ theorem mem_diagonalLine {X : LeftInvariantDerivation I SL₂} :
 def diagonalElt : diagonalLine I := ⟨elt I 1 0 0, (mem_diagonalLine I).2 ⟨1, rfl⟩⟩
 
 @[simp]
-theorem coe_diagonalElt : (diagonalElt I : LeftInvariantDerivation I SL₂) = elt I 1 0 0 := (rfl)
+theorem coe_diagonalElt :
+    (diagonalElt I : LeftInvariantDerivation I SL(2, ℝ)) = elt I 1 0 0 := (rfl)
 
 /-- `𝔞 = ℝ · diag(1, -1)` is maximal abelian in `𝔭`. -/
 theorem isMaximalAbelianInP_diagonalLine :
@@ -169,7 +169,7 @@ theorem dual_diagonalLine_ext {μ ν : Dual ℝ (diagonalLine I)}
 
 /-- An element of `𝔤` lies in `𝔤_μ` exactly when `diag(1, -1)` acts on it by `μ(diag(1, -1))`. -/
 private theorem mem_restrictedRootSpace_diagonalLine_iff {μ : Dual ℝ (diagonalLine I)}
-    {X : LeftInvariantDerivation I SL₂} :
+    {X : LeftInvariantDerivation I SL(2, ℝ)} :
     X ∈ (diagonalLine I).restrictedRootSpace μ ↔ ⁅elt I 1 0 0, X⁆ = μ (diagonalElt I) • X :=
   -- `diagonalLine I` is by definition the span of `elt I 1 0 0`, and `diagonalElt I` its generator
   Submodule.mem_restrictedRootSpace_span_singleton_iff
@@ -218,7 +218,7 @@ theorem mem_restrictedRoots_iff {μ : Dual ℝ (diagonalLine I)} :
 def positiveRoot : Dual ℝ (diagonalLine I) :=
   (2 : ℝ) • Matrix.entryLinearMap ℝ ℝ (0 : Fin 2) (0 : Fin 2) ∘ₗ
     (LieAlgebra.SpecialLinear.sl (Fin 2) ℝ).toSubmodule.subtype ∘ₗ
-      (specialLinearLieEquiv I 2 : LeftInvariantDerivation I SL₂ →ₗ[ℝ] _) ∘ₗ
+      (specialLinearLieEquiv I 2 : LeftInvariantDerivation I SL(2, ℝ) →ₗ[ℝ] _) ∘ₗ
         (diagonalLine I).subtype
 
 /-- `α(X)` is twice the upper left entry of the matrix of `X`. -/
@@ -251,7 +251,7 @@ theorem apply_neg_diagonalElt_ne_zero :
 /-- If the root spaces of all functionals positive at `H₀` lie in the line `ℝe`, and `e` lies in one
 of them, the root subalgebra of the roots positive at `H₀` is `ℝe`. -/
 private theorem mem_positiveRestrictedRootSubalgebra_iff_exists_smul_eq {H₀ : diagonalLine I}
-    {ν : Dual ℝ (diagonalLine I)} {e X : LeftInvariantDerivation I SL₂}
+    {ν : Dual ℝ (diagonalLine I)} {e X : LeftInvariantDerivation I SL(2, ℝ)}
     (hle : ∀ μ : Dual ℝ (diagonalLine I), 0 < μ H₀ →
       (diagonalLine I).restrictedRootSpace μ ≤ Submodule.span ℝ {e})
     (hν : 0 < ν H₀) (he : e ∈ (diagonalLine I).restrictedRootSpace ν) :
@@ -262,7 +262,7 @@ private theorem mem_positiveRestrictedRootSubalgebra_iff_exists_smul_eq {H₀ : 
     (Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace hν he) h
 
 /-- The root subalgebra of the roots positive at `diag(1, -1)` is `ℝE₁₂`. -/
-theorem mem_positiveRestrictedRootSubalgebra_iff {X : LeftInvariantDerivation I SL₂} :
+theorem mem_positiveRestrictedRootSubalgebra_iff {X : LeftInvariantDerivation I SL(2, ℝ)} :
     X ∈ (diagonalLine I).positiveRestrictedRootSubalgebra (diagonalElt I) ↔
       ∃ x, X = elt I 0 x 0 := by
   rw [mem_positiveRestrictedRootSubalgebra_iff_exists_smul_eq I (ν := positiveRoot I)
@@ -276,7 +276,7 @@ theorem mem_positiveRestrictedRootSubalgebra_iff {X : LeftInvariantDerivation I 
   refine ⟨?_, by simp, ?_⟩ <;> nlinarith [(mul_eq_zero.1 ha).resolve_left hμ.ne']
 
 /-- The root subalgebra of the roots negative at `diag(1, -1)` is `ℝE₂₁`. -/
-theorem mem_positiveRestrictedRootSubalgebra_neg_iff {X : LeftInvariantDerivation I SL₂} :
+theorem mem_positiveRestrictedRootSubalgebra_neg_iff {X : LeftInvariantDerivation I SL(2, ℝ)} :
     X ∈ (diagonalLine I).positiveRestrictedRootSubalgebra (-diagonalElt I) ↔
       ∃ x, X = elt I 0 0 x := by
   rw [mem_positiveRestrictedRootSubalgebra_iff_exists_smul_eq I (ν := -positiveRoot I)
@@ -293,12 +293,12 @@ theorem mem_positiveRestrictedRootSubalgebra_neg_iff {X : LeftInvariantDerivatio
 /-! ### The two Iwasawa data -/
 
 /-- **The Iwasawa data of `SL₂(ℝ)` with `N = N₊`** the upper unipotent group. -/
-def upperIwasawaData : IwasawaData I SL₂ :=
+def upperIwasawaData : IwasawaData I SL(2, ℝ) :=
   (θ₂).positiveIwasawaData (isMaximalAbelianInP_diagonalLine I) (apply_diagonalElt_ne_zero I)
 
 /-- **The Iwasawa data of `SL₂(ℝ)` with `N = N⁻`** the lower unipotent group, for the same Cartan
 involution, the same `𝔞` and the same positive system as `TauCeti.Lie.SL2.upperIwasawaData`. -/
-def lowerIwasawaData : IwasawaData I SL₂ :=
+def lowerIwasawaData : IwasawaData I SL(2, ℝ) :=
   (θ₂).iwasawaData (isMaximalAbelianInP_diagonalLine I) (apply_diagonalElt_ne_zero I)
     ((diagonalLine I).positiveRestrictedRootSubalgebra (-diagonalElt I))
     (fun _ hX _ hY ↦ Submodule.mem_positiveRestrictedRootSubalgebra.2 <|
@@ -353,29 +353,29 @@ theorem lowerIwasawaData_chamber : (lowerIwasawaData I).chamber = (upperIwasawaD
     ((θ₂).mem_positiveIwasawaData_chamber _ _).symm
 
 /-- `K = SO(2)`. -/
-theorem mem_upperIwasawaData_K_iff {g : SL₂} :
+theorem mem_upperIwasawaData_K_iff {g : SL(2, ℝ)} :
     g ∈ (upperIwasawaData I).K ↔ (g : Matrix (Fin 2) (Fin 2) ℝ) ∈ orthogonalGroup (Fin 2) ℝ := by
   rw [upperIwasawaData, CartanInvolution.positiveIwasawaData_K,
     CartanInvolution.mem_fixedSubgroup_specialLinear]
 
 private theorem coe_lieExp_elt (a b c : ℝ) :
-    ((lieExp (elt I a b c) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) =
+    ((lieExp (elt I a b c) : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
       NormedSpace.exp !![a, b; c, -a] := by
   rw [← exp_specialLinearLieEquiv, coe_specialLinearLieEquiv_elt]
 
 /-- The exponential of a nilpotent element `[[a, b], [c, -a]]` with `a² + b c = 0`. -/
 private theorem coe_lieExp_elt_of_mul_self_add_mul_eq_zero {a b c : ℝ} (h : a * a + b * c = 0) :
-    ((lieExp (elt I a b c) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = 1 + !![a, b; c, -a] := by
+    ((lieExp (elt I a b c) : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) = 1 + !![a, b; c, -a] := by
   have hsq : !![a, b; c, -a] ^ 2 = 0 := by
     rw [sq, mul_fin_two]
     ext i j; fin_cases i <;> fin_cases j <;> simp <;> linarith
   rw [coe_lieExp_elt, NormedSpace.exp_eq_one_add_of_sq_eq_zero ℝ hsq]
 
 /-- The exponential of a set `S` parametrized by `Y`, when the matrix of `exp (Y x)` is `M x`. -/
-private theorem exists_lieExp_eq_iff {S : Set (LeftInvariantDerivation I SL₂)}
-    {Y : ℝ → LeftInvariantDerivation I SL₂} {M : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
+private theorem exists_lieExp_eq_iff {S : Set (LeftInvariantDerivation I SL(2, ℝ))}
+    {Y : ℝ → LeftInvariantDerivation I SL(2, ℝ)} {M : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
     (hS : ∀ X, X ∈ S ↔ ∃ x, X = Y x)
-    (hM : ∀ x, ((lieExp (Y x) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = M x) {g : SL₂} :
+    (hM : ∀ x, ((lieExp (Y x) : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) = M x) {g : SL(2, ℝ)} :
     (∃ X ∈ S, lieExp X = g) ↔ ∃ x, (g : Matrix (Fin 2) (Fin 2) ℝ) = M x := by
   constructor
   · rintro ⟨X, hX, rfl⟩
@@ -385,10 +385,10 @@ private theorem exists_lieExp_eq_iff {S : Set (LeftInvariantDerivation I SL₂)}
     exact ⟨Y x, (hS _).2 ⟨x, rfl⟩, Subtype.ext ((hM x).trans hx.symm)⟩
 
 /-- `A` is the group of the positive diagonal matrices of determinant one. -/
-theorem mem_upperIwasawaData_A_iff {g : SL₂} :
+theorem mem_upperIwasawaData_A_iff {g : SL(2, ℝ)} :
     g ∈ (upperIwasawaData I).A ↔
       ∃ t : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![Real.exp t, 0; 0, Real.exp (-t)] := by
-  have h (t : ℝ) : ((lieExp (elt I t 0 0) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) =
+  have h (t : ℝ) : ((lieExp (elt I t 0 0) : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
       !![Real.exp t, 0; 0, Real.exp (-t)] := by
     have hd : !![t, 0; 0, -t].IsDiag := fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> simp_all
@@ -398,7 +398,7 @@ theorem mem_upperIwasawaData_A_iff {g : SL₂} :
     (exists_lieExp_eq_iff I (S := diagonalLine I) (fun _ ↦ mem_diagonalLine I) h)
 
 /-- `N₊` is the upper unipotent group. -/
-theorem mem_upperIwasawaData_N_iff {g : SL₂} :
+theorem mem_upperIwasawaData_N_iff {g : SL(2, ℝ)} :
     g ∈ (upperIwasawaData I).N ↔
       ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, x; 0, 1] :=
   ((θ₂).mem_positiveIwasawaData_N _ _).trans <|
@@ -408,7 +408,7 @@ theorem mem_upperIwasawaData_N_iff {g : SL₂} :
         simp
 
 /-- `N⁻` is the lower unipotent group. -/
-theorem mem_lowerIwasawaData_N_iff {g : SL₂} :
+theorem mem_lowerIwasawaData_N_iff {g : SL(2, ℝ)} :
     g ∈ (lowerIwasawaData I).N ↔
       ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; x, 1] :=
   ((θ₂).mem_iwasawaData_N _ _ _ _).trans <|
@@ -439,7 +439,7 @@ theorem isIwasawaTriple_lower :
   isIwasawaTriple_iff.2 ⟨lowerIwasawaData I, lowerIwasawaData_K I, lowerIwasawaData_A I, rfl⟩
 
 /-- The closed positive chamber is `{t · diag(1, -1) : t ≥ 0}`. -/
-theorem mem_upperIwasawaData_chamber_iff {X : LeftInvariantDerivation I SL₂} :
+theorem mem_upperIwasawaData_chamber_iff {X : LeftInvariantDerivation I SL(2, ℝ)} :
     X ∈ (upperIwasawaData I).chamber ↔ ∃ t : ℝ, 0 ≤ t ∧ X = elt I t 0 0 := by
   have h (t : ℝ) (ht : elt I t 0 0 ∈ diagonalLine I) (μ : Dual ℝ (diagonalLine I)) :
       μ ⟨elt I t 0 0, ht⟩ = t * μ (diagonalElt I) := by
@@ -460,7 +460,7 @@ theorem mem_upperIwasawaData_chamber_iff {X : LeftInvariantDerivation I SL₂} :
 /-- `-diag(1, -1)` lies in `𝔞` but not in the chamber, since `α(-diag(1, -1)) = -2 < 0`. So the
 chamber is not all of `𝔞`. -/
 theorem neg_diagonalElt_notMem_upperIwasawaData_chamber :
-    ((-diagonalElt I : diagonalLine I) : LeftInvariantDerivation I SL₂) ∉
+    ((-diagonalElt I : diagonalLine I) : LeftInvariantDerivation I SL(2, ℝ)) ∉
       (upperIwasawaData I).chamber := by
   rw [mem_upperIwasawaData_chamber_iff, Submodule.coe_neg]
   rintro ⟨t, ht, h⟩
@@ -470,16 +470,16 @@ theorem neg_diagonalElt_notMem_upperIwasawaData_chamber :
 /-! ### Elements of `K` and `N₊` -/
 
 /-- The unipotent matrix `[[1, 1], [0, 1]]`. -/
-def unipotentElt : SL₂ := SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.T
+def unipotentElt : SL(2, ℝ) := SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.T
 
 theorem coe_unipotentElt_zpow (n : ℤ) :
-    ((unipotentElt ^ n : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = !![1, (n : ℝ); 0, 1] := by
+    ((unipotentElt ^ n : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) = !![1, (n : ℝ); 0, 1] := by
   rw [unipotentElt, ← map_zpow, SpecialLinearGroup.map_apply_coe, ModularGroup.coe_T_zpow]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
 /-- The rotation `[[0, -1], [1, 0]]`. -/
-def rotationElt : SL₂ := SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.S
+def rotationElt : SL(2, ℝ) := SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.S
 
 @[simp]
 theorem coe_unipotentElt : (unipotentElt : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 1; 0, 1] := by
@@ -508,21 +508,22 @@ theorem lowerIwasawaData_N_ne : (lowerIwasawaData I).N ≠ (upperIwasawaData I).
 /-! ### A closed subgroup which is not admissible -/
 
 /-- The group of the integral upper unipotent matrices `[[1, n], [0, 1]]`. -/
-def integralUnipotent : Subgroup SL₂ := Subgroup.zpowers unipotentElt
+def integralUnipotent : Subgroup SL(2, ℝ) := Subgroup.zpowers unipotentElt
 
-theorem mem_integralUnipotent_iff {g : SL₂} :
+theorem mem_integralUnipotent_iff {g : SL(2, ℝ)} :
     g ∈ integralUnipotent ↔
       ∃ n : ℤ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, (n : ℝ); 0, 1] := by
   refine Subgroup.mem_zpowers_iff.trans (exists_congr fun n ↦ ?_)
   rw [← coe_unipotentElt_zpow, eq_comm]
   exact Subtype.val_inj.symm
 
-theorem isClosed_integralUnipotent : IsClosed (integralUnipotent : Set SL₂) := by
-  have hc (i j : Fin 2) : Continuous fun g : SL₂ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) i j :=
+theorem isClosed_integralUnipotent : IsClosed (integralUnipotent : Set SL(2, ℝ)) := by
+  have hc (i j : Fin 2) : Continuous fun g : SL(2, ℝ) ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) i j :=
     continuous_subtypeVal.matrix_elem i j
-  have h : (integralUnipotent : Set SL₂) =
-      {g : SL₂ | (g : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1} ∩ {g : SL₂ | g.val 1 0 = 0} ∩
-        {g : SL₂ | g.val 1 1 = 1} ∩ (fun g : SL₂ ↦ g.val 0 1) ⁻¹' Set.range ((↑) : ℤ → ℝ) := by
+  have h : (integralUnipotent : Set SL(2, ℝ)) =
+      {g : SL(2, ℝ) | (g : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1} ∩ {g : SL(2, ℝ) | g.val 1 0 = 0} ∩
+        {g : SL(2, ℝ) | g.val 1 1 = 1} ∩
+          (fun g : SL(2, ℝ) ↦ g.val 0 1) ⁻¹' Set.range ((↑) : ℤ → ℝ) := by
     ext g
     rw [SetLike.mem_coe, mem_integralUnipotent_iff]
     constructor
@@ -544,9 +545,9 @@ theorem lieSubalgebraOfSubgroup_integralUnipotent :
   lieSubalgebraOfSubgroup_eq_bot_of_countable (Set.countable_range _)
 
 /-- The integral upper unipotent group is not connected. -/
-theorem not_isConnected_integralUnipotent : ¬ IsConnected (integralUnipotent : Set SL₂) := by
+theorem not_isConnected_integralUnipotent : ¬ IsConnected (integralUnipotent : Set SL(2, ℝ)) := by
   intro h
-  have himage := (h.isPreconnected.image (fun g : SL₂ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 0 1)
+  have himage := (h.isPreconnected.image (fun g : SL(2, ℝ) ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 0 1)
     (continuous_subtypeVal.matrix_elem 0 1).continuousOn).ordConnected
   obtain ⟨g, hg, hg'⟩ := himage.out
     ⟨1, one_mem integralUnipotent, by simp⟩
@@ -573,7 +574,7 @@ theorem not_isCompl_integralUnipotent :
   exact one_ne_zero hE.2.1
 
 /-- The integral upper unipotent group is not the group `N` of any Iwasawa data. -/
-theorem iwasawaData_N_ne_integralUnipotent (D : IwasawaData I SL₂) : D.N ≠ integralUnipotent :=
+theorem iwasawaData_N_ne_integralUnipotent (D : IwasawaData I SL(2, ℝ)) : D.N ≠ integralUnipotent :=
   fun h ↦ not_isConnected_integralUnipotent (h ▸ D.isConnected_N)
 
 end TauCeti.Lie.SL2
