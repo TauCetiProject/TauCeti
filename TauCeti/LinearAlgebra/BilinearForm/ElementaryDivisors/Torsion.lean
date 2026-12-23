@@ -20,17 +20,26 @@ Then `N` is isomorphic to `L × L` for some `R`-module `L`
 the length of `N` is even (`LinearMap.IsAlt.even_length`), and the cardinality of `N` is a square
 (`LinearMap.IsAlt.isSquare_natCard`).
 
-The induction step splits off a hyperbolic plane. Take `x` whose annihilator is the annihilator
-of `N`, and `y` such that `b x y` has the same annihilator as `x`
+The condition on `Q` holds for `K ⧸ R`, where `K` is the fraction field of `R`
+(`IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`). So the results apply to pairings
+with values in `K ⧸ R` (`LinearMap.IsAlt.exists_linearEquiv_prod_self_of_isFractionRing`).
+
+The induction step splits off a hyperbolic plane: the span of `x` and `y` below. Take `x` whose
+annihilator is the annihilator of `N`, and `y` such that `b x y` has the same annihilator as `x`
 (`LinearMap.SeparatingLeft.exists_smul_apply_eq_zero_iff`). Then `N` is the direct sum of
 `R ∙ x`, `R ∙ y` and the common kernel of `b · x` and `b · y`
 (`LinearMap.IsAlt.bijective_coprod`), and `b` has zero left radical on that kernel
-(`LinearMap.IsAlt.separatingLeft_compl₁₂`).
+(`LinearMap.IsAlt.separatingLeft_compl₁₂`). These two steps need of `x` and `y` only that every
+scalar that kills `x` also kills `y`.
 
 ## Main results
 
 * `LinearMap.IsAlt.exists_linearEquiv_prod_prod`: the splitting `N ≃ ((R ∙ x) × (R ∙ x)) × W`.
 * `LinearMap.IsAlt.exists_linearEquiv_prod_self`: `N ≃ L × L`.
+* `IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`: `K ⧸ R` satisfies the condition on
+  `Q`.
+* `LinearMap.IsAlt.exists_linearEquiv_prod_self_of_isFractionRing`: `N ≃ L × L` for a pairing
+  with values in `K ⧸ R`.
 
 ## References
 
@@ -50,27 +59,25 @@ variable {R : Type u} {N : Type v} {Q : Type w} [CommRing R] [AddCommGroup N] [M
   [AddCommGroup Q] [Module R Q] {b : N →ₗ[R] N →ₗ[R] Q}
 
 /-- **A value with the annihilator of `x`.** Let `R` be a principal ideal domain and `N` a finitely
-generated `R`-module. If `b` has zero left radical, then for each `x : N` some `y` satisfies: a
-scalar kills `b x y` exactly when it kills `x`. -/
-theorem SeparatingLeft.exists_smul_apply_eq_zero_iff [IsDomain R] [IsPrincipalIdealRing R]
-    [Module.Finite R N] (hb : b.SeparatingLeft) (x : N) :
-    ∃ y, ∀ r : R, r • b x y = 0 ↔ r • x = 0 := by
+generated `R`-module. If `b : M →ₗ[R] N →ₗ[R] Q` has zero left radical, then for each `x : M` some
+`y : N` satisfies: a scalar kills `b x y` exactly when it kills `x`. -/
+theorem SeparatingLeft.exists_smul_apply_eq_zero_iff {M : Type*} [AddCommGroup M] [Module R M]
+    [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R N] {b : M →ₗ[R] N →ₗ[R] Q}
+    (hb : b.SeparatingLeft) (x : M) : ∃ y, ∀ r : R, r • b x y = 0 ↔ r • x = 0 := by
   obtain ⟨⟨_, y, rfl⟩, hy⟩ := Module.exists_ker_toSpanSingleton_eq_annihilator R (range (b x))
   refine ⟨y, fun r ↦ ?_⟩
-  have h := SetLike.ext_iff.mp hy r
-  simp only [mem_ker, toSpanSingleton_apply, Module.mem_annihilator] at h
-  simp only [Subtype.ext_iff, SetLike.val_smul, ZeroMemClass.coe_zero] at h
-  simp only [Subtype.forall, mem_range, forall_exists_index, forall_apply_eq_imp_iff] at h
+  have h : r • b x y = 0 ↔ ∀ n : N, r • b x n = 0 := by
+    simpa [Module.mem_annihilator, Subtype.ext_iff] using SetLike.ext_iff.mp hy r
   simp_rw [h, ← map_smul₂]
   exact ⟨fun h ↦ hb _ h, fun h z ↦ by rw [h, map_zero₂]⟩
 
 variable {x y : N}
 
 /-- Let `b` be alternating. Assume that a scalar kills `b x y` exactly when it kills `x`, and every
-scalar that kills `x` kills all of `N`. If `a • x + c • y + w = 0` and `b w x = b w y = 0`, then
+scalar that kills `x` kills `y`. If `a • x + c • y + w = 0` and `b w x = b w y = 0`, then
 `a • x = 0` and `c • y = 0`. -/
 theorem IsAlt.smul_eq_zero_of_add_mem (hb : b.IsAlt) (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0)
-    (hx : ∀ r : R, r • x = 0 → ∀ z : N, r • z = 0) {a c : R} {w : N}
+    (hx : ∀ r : R, r • x = 0 → r • y = 0) {a c : R} {w : N}
     (hw : w ∈ ker (b.flip x) ⊓ ker (b.flip y)) (h : a • x + c • y + w = 0) :
     a • x = 0 ∧ c • y = 0 := by
   rw [mem_inf, mem_ker, mem_ker, flip_apply, flip_apply] at hw
@@ -78,30 +85,31 @@ theorem IsAlt.smul_eq_zero_of_add_mem (hb : b.IsAlt) (hxy : ∀ r : R, r • b x
     simpa [hb.self_eq_zero, hw] using congr(b $h y)
   have h₂ : c • b x y = 0 := by
     simpa [hb.self_eq_zero, hw, ← hb.neg x y] using congr(b $h x)
-  exact ⟨(hxy a).1 h₁, hx c ((hxy c).1 h₂) y⟩
+  exact ⟨(hxy a).1 h₁, hx c ((hxy c).1 h₂)⟩
 
 /-- Let `b` be alternating, and assume of `Q`: if every scalar that kills `q` also kills `q'`, then
 `q' ∈ R ∙ q`. Assume that a scalar kills `b x y` exactly when it kills `x`, and every scalar that
-kills `x` kills all of `N`. Then each `z : N` has scalars `a, c` such that `z - (a • x + c • y)`
+kills `x` kills `y`. Then each `z : N` has scalars `a, c` such that `z - (a • x + c • y)`
 lies in the common kernel of `b · x` and `b · y`. -/
 theorem IsAlt.exists_sub_smul_add_smul_mem (hb : b.IsAlt)
     (hQ : ∀ q q' : Q, (∀ r : R, r • q = 0 → r • q' = 0) → q' ∈ R ∙ q)
-    (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0) (hx : ∀ r : R, r • x = 0 → ∀ z : N, r • z = 0)
+    (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0) (hx : ∀ r : R, r • x = 0 → r • y = 0)
     (z : N) : ∃ a c : R, z - (a • x + c • y) ∈ ker (b.flip x) ⊓ ker (b.flip y) := by
-  have hle (u : N) (r : R) (hr : r • b x y = 0) : r • b z u = 0 := by
-    rw [← map_smul₂, hx r ((hxy r).1 hr) z, map_zero₂]
-  obtain ⟨c, hc⟩ := mem_span_singleton.mp (hQ _ _ (hle x))
-  obtain ⟨a, ha⟩ := mem_span_singleton.mp (hQ _ _ (hle y))
+  have hle (u : N) (hu : ∀ r : R, r • x = 0 → r • u = 0) (r : R) (hr : r • b x y = 0) :
+      r • b z u = 0 := by
+    rw [← map_smul, hu r ((hxy r).1 hr), map_zero]
+  obtain ⟨c, hc⟩ := mem_span_singleton.mp (hQ _ _ (hle x fun _ h ↦ h))
+  obtain ⟨a, ha⟩ := mem_span_singleton.mp (hQ _ _ (hle y hx))
   refine ⟨a, -c, ?_⟩
   simp [hb.self_eq_zero, ← hb.neg x y, ha, hc]
 
 /-- Let `b` be alternating, and assume of `Q`: if every scalar that kills `q` also kills `q'`, then
 `q' ∈ R ∙ q`. Assume that a scalar kills `b x y` exactly when it kills `x`, and every scalar that
-kills `x` kills all of `N`. Then the sum map from `R ∙ x`, `R ∙ y` and the common kernel of `b · x`
+kills `x` kills `y`. Then the sum map from `R ∙ x`, `R ∙ y` and the common kernel of `b · x`
 and `b · y` to `N` is bijective. -/
 theorem IsAlt.bijective_coprod (hb : b.IsAlt)
     (hQ : ∀ q q' : Q, (∀ r : R, r • q = 0 → r • q' = 0) → q' ∈ R ∙ q)
-    (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0) (hx : ∀ r : R, r • x = 0 → ∀ z : N, r • z = 0) :
+    (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0) (hx : ∀ r : R, r • x = 0 → r • y = 0) :
     Function.Bijective ((R ∙ x).subtype.coprod
       ((R ∙ y).subtype.coprod (ker (b.flip x) ⊓ ker (b.flip y)).subtype)) := by
   refine ⟨(injective_iff_map_eq_zero _).2 ?_, fun z ↦ ?_⟩
@@ -118,11 +126,11 @@ theorem IsAlt.bijective_coprod (hb : b.IsAlt)
 
 /-- Let `b` be alternating with zero left radical, and assume of `Q`: if every scalar that kills `q`
 also kills `q'`, then `q' ∈ R ∙ q`. Assume that a scalar kills `b x y` exactly when it kills `x`,
-and every scalar that kills `x` kills all of `N`. Then the restriction of `b` to the common kernel
+and every scalar that kills `x` kills `y`. Then the restriction of `b` to the common kernel
 of `b · x` and `b · y` has zero left radical. -/
 theorem IsAlt.separatingLeft_compl₁₂ (hb : b.IsAlt) (hsep : b.SeparatingLeft)
     (hQ : ∀ q q' : Q, (∀ r : R, r • q = 0 → r • q' = 0) → q' ∈ R ∙ q)
-    (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0) (hx : ∀ r : R, r • x = 0 → ∀ z : N, r • z = 0) :
+    (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0) (hx : ∀ r : R, r • x = 0 → r • y = 0) :
     (b.compl₁₂ (ker (b.flip x) ⊓ ker (b.flip y)).subtype
       (ker (b.flip x) ⊓ ker (b.flip y)).subtype).SeparatingLeft := by
   rintro ⟨z, hz⟩ h
@@ -132,10 +140,10 @@ theorem IsAlt.separatingLeft_compl₁₂ (hb : b.IsAlt) (hsep : b.SeparatingLeft
   rw [mem_inf, mem_ker, mem_ker, flip_apply, flip_apply] at hz
   simpa [hz, sub_eq_zero] using h ⟨_, hn⟩
 
-/-- **Splitting off a hyperbolic plane.** Let `R` be a principal ideal domain, `N` a nontrivial
-finitely generated `R`-module, and `b` alternating with zero left radical. Assume of `Q`: if every
-scalar that kills `q` also kills `q'`, then `q' ∈ R ∙ q`. Then there are `x ≠ 0` and a submodule
-`W` such that the restriction of `b` to `W` has zero left radical and
+/-- **Splitting off two isomorphic cyclic summands.** Let `R` be a principal ideal domain, `N` a
+nontrivial finitely generated `R`-module, and `b` alternating with zero left radical. Assume of `Q`:
+if every scalar that kills `q` also kills `q'`, then `q' ∈ R ∙ q`. Then there are `x ≠ 0` and a
+submodule `W` such that the restriction of `b` to `W` has zero left radical and
 `N ≃ₗ[R] ((R ∙ x) × (R ∙ x)) × W`. -/
 theorem IsAlt.exists_linearEquiv_prod_prod [IsDomain R] [IsPrincipalIdealRing R]
     [Module.Finite R N] [Nontrivial N] (hb : b.IsAlt) (hsep : b.SeparatingLeft)
@@ -146,16 +154,17 @@ theorem IsAlt.exists_linearEquiv_prod_prod [IsDomain R] [IsPrincipalIdealRing R]
   have hx (r : R) (hr : r • x = 0) (z : N) : r • z = 0 :=
     Module.mem_annihilator.mp (hker ▸ (mem_ker.mpr hr : r ∈ ker _)) z
   obtain ⟨y, hxy⟩ := hsep.exists_smul_apply_eq_zero_iff x
+  have hxy' (r : R) (hr : r • x = 0) : r • y = 0 := hx r hr y
   have hyx : Ideal.torsionOf R N y = Ideal.torsionOf R N x := by
     ext r
     simp only [Ideal.mem_torsionOf_iff]
-    exact ⟨fun h ↦ (hxy r).1 (by rw [← map_smul, h, map_zero]), fun h ↦ hx r h y⟩
+    exact ⟨fun h ↦ (hxy r).1 (by rw [← map_smul, h, map_zero]), hxy' r⟩
   let e : (R ∙ y) ≃ₗ[R] R ∙ x := (Ideal.quotTorsionOfEquivSpanSingleton R N y).symm ≪≫ₗ
     Submodule.quotEquivOfEq _ _ hyx ≪≫ₗ Ideal.quotTorsionOfEquivSpanSingleton R N x
-  refine ⟨x, _, fun h0 ↦ ?_, hb.separatingLeft_compl₁₂ hsep hQ hxy hx, ⟨?_⟩⟩
+  refine ⟨x, _, fun h0 ↦ ?_, hb.separatingLeft_compl₁₂ hsep hQ hxy hxy', ⟨?_⟩⟩
   · obtain ⟨z, hz⟩ := exists_ne (0 : N)
     exact hz (by simpa using hx 1 (by rw [h0, smul_zero]) z)
-  · exact (LinearEquiv.ofBijective _ (hb.bijective_coprod hQ hxy hx)).symm ≪≫ₗ
+  · exact (LinearEquiv.ofBijective _ (hb.bijective_coprod hQ hxy hxy')).symm ≪≫ₗ
       (LinearEquiv.prodAssoc R _ _ _).symm ≪≫ₗ
       ((LinearEquiv.refl R _).prodCongr e).prodCongr (LinearEquiv.refl R _)
 
@@ -206,3 +215,52 @@ theorem IsAlt.isSquare_natCard [IsDomain R] [IsPrincipalIdealRing R] [Module.Fin
   exact IsSquare.mul_self _
 
 end LinearMap
+
+namespace IsFractionRing
+
+open Submodule
+
+variable {R : Type u} {K : Type v} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [Field K]
+  [Algebra R K] [IsFractionRing R K]
+
+/-- **`K ⧸ R` satisfies the condition on `Q`.** Let `R` be a principal ideal domain with fraction
+field `K`. If every scalar that kills `q : K ⧸ R` also kills `q'`, then `q' ∈ R ∙ q`. -/
+theorem mem_span_singleton_of_forall_smul_eq_zero {q q' : K ⧸ (1 : Submodule R K)}
+    (h : ∀ r : R, r • q = 0 → r • q' = 0) : q' ∈ R ∙ q := by
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q'
+  obtain ⟨u, v, huv⟩ := (num_den_reduced R x).isCoprime
+  have hd := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K) (den R x).prop
+  have hx := (div_eq_iff hd).mp (mk'_num_den' R x)
+  have hy : (den R x : R) • Submodule.Quotient.mk (p := (1 : Submodule R K)) y = 0 := h _ <| by
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_one, Algebra.smul_def]
+    exact ⟨_, hx.trans (mul_comm _ _)⟩
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_one,
+    Algebra.smul_def] at hy
+  obtain ⟨e, he⟩ := hy
+  have huv' := congr(algebraMap R K $huv)
+  rw [map_add, map_mul, map_mul, map_one] at huv'
+  refine mem_span_singleton.mpr ⟨e * u, ?_⟩
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, mem_one]
+  refine ⟨-(e * v), mul_left_cancel₀ hd ?_⟩
+  rw [Algebra.smul_def, map_neg, map_mul, map_mul]
+  linear_combination -algebraMap R K e * huv' - he + algebraMap R K e * algebraMap R K u * hx
+
+end IsFractionRing
+
+namespace LinearMap.IsAlt
+
+variable {R : Type u} {K : Type v} {N : Type w} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field K] [Algebra R K] [IsFractionRing R K] [AddCommGroup N] [Module R N]
+
+/-- **Alternating pairings with values in `K ⧸ R`.** Let `R` be a principal ideal domain with
+fraction field `K`, `N` a finitely generated Artinian `R`-module, and
+`b : N →ₗ[R] N →ₗ[R] K ⧸ R` alternating with zero left radical. Then `N ≃ₗ[R] L × L` for some
+`R`-module `L`. -/
+theorem exists_linearEquiv_prod_self_of_isFractionRing [Module.Finite R N] [IsArtinian R N]
+    {b : N →ₗ[R] N →ₗ[R] K ⧸ (1 : Submodule R K)} (hb : b.IsAlt) (hsep : b.SeparatingLeft) :
+    ∃ (L : Type w) (_ : AddCommGroup L) (_ : Module R L), Nonempty (N ≃ₗ[R] L × L) :=
+  hb.exists_linearEquiv_prod_self hsep fun _ _ ↦
+    IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero
+
+end LinearMap.IsAlt
