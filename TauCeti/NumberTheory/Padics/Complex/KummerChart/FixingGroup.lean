@@ -16,10 +16,12 @@ public import TauCeti.RingTheory.Perfectoid.Chart
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.Factorization
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Inertia
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Constants
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
@@ -54,6 +56,8 @@ Breuil–Kisin chart constructed from an Eisenstein polynomial of `π` via
 * `TauCeti.PadicComplexInt.FixesConstAndThetaZ` (with `fixesConstAndThetaZ_iff`): predicate that
   `g ∈ Gal(PadicAlgCl p / ℚ_[p])` fixes the constant ring `W(𝔽_{p^f})` pointwise and fixes
   `θ(c.z)` in `𝓞_ℂ_[p]`.
+* `TauCeti.PadicComplexInt.map_map_subtype_eq_of_mem_inertiaGroup`: inertia fixes the constants
+  `Λ = W(𝔽_{p^f})` pointwise.
 
 ## Main results
 
@@ -305,5 +309,24 @@ theorem exists_algEquiv_map_z_eq_teichmuller_pow_mul {f : ℕ}
   exact ⟨g, by simpa only [c.z_def] using hg⟩
 
 end Transitivity
+
+section Inertia
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- An element of inertia fixes the constants `Λ = W(𝔽_{p^f})`, `f ≠ 0`, pointwise. -/
+theorem map_map_subtype_eq_of_mem_inertiaGroup {f : ℕ} (hf : f ≠ 0)
+    {σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
+    (hσ : σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+    (a : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)) :
+    WittVector.map (PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
+        (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a) =
+      WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a :=
+  (fixes_roots_iff_map_map_subtype_eq hf σ).mp
+    (fun _ hζ ↦ PadicAlgCl.apply_eq_self_of_mem_inertiaGroup hσ
+      (hp.out.coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one hp.out.ne_zero hf)) hζ) a
+
+end Inertia
 
 end TauCeti.PadicComplexInt

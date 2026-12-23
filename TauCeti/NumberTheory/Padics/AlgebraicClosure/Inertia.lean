@@ -6,26 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.GaloisGroups.Stabilizer
+import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 /-!
 # Inertia on the roots of a uniformizer and on roots of unity
 
-Let `K` be a finite extension of `ℚ_[p]` inside `PadicAlgCl p`, with uniformizer `π`, and let
-`E = K^{ur}` be its maximal unramified extension inside `PadicAlgCl p`. The automorphisms of
-`PadicAlgCl p` over `E` lie in the inertia group of `K`, and they act transitively on the `m`-th
-roots of `π` for every `m`, since `X ^ m - π` is irreducible over `E`. So inertia acts
-transitively on the roots of `X ^ m - π`, also when `p` divides `m`. Inertia fixes every root of
-unity of order prime to `p`.
+Let `K` be a nonarchimedean local field with uniformizer `π`, and let `E = K^{ur}` be its maximal
+unramified extension inside an algebraic closure `Ω`. For `m > 0` the polynomial `X ^ m - π` is
+irreducible over `E`, so `Gal(Ω / E)` acts transitively on the `m`-th roots of `π`. For a finite
+extension `K` of `ℚ_[p]` inside `PadicAlgCl p`, the automorphisms over `E` lie in the inertia group
+of `K`, so inertia acts transitively on the `m`-th roots of `π`, also when `p` divides `m`.
+Inertia fixes every root of unity of order prime to `p`.
 
 ## Main results
 
-* `TauCeti.PadicAlgCl.exists_algEquiv_maximalUnramifiedExtension_apply_eq`: two `m`-th roots of
-  a uniformizer `π` of `K` are conjugate over `K^{ur}`.
-* `TauCeti.PadicAlgCl.restrictScalars_mem_inertiaGroup`: an automorphism over `K^{ur}` lies in
-  inertia.
+* `TauCeti.ne_zero_of_pow_eq_uniformizer`: if `x ^ m = π`, then `m ≠ 0`.
+* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq`: two `m`-th roots of a
+  uniformizer `π` of `K` in an algebraic closure `Ω` are conjugate over `K^{ur}`.
+* `AlgEquiv.restrictScalars_mem_inertiaGroup`: an automorphism of `PadicAlgCl p` over `K^{ur}`
+  lies in the inertia group of `K`.
 * `TauCeti.PadicAlgCl.exists_mem_inertiaGroup_apply_eq`: inertia is transitive on the `m`-th roots
-  of `π`.
+  of `π` in `PadicAlgCl p`.
 * `TauCeti.PadicAlgCl.apply_eq_self_of_mem_inertiaGroup`: inertia fixes the roots of unity of
   order prime to `p`.
 
@@ -42,80 +46,100 @@ public section
 
 open Polynomial
 
-namespace TauCeti.PadicAlgCl
+namespace TauCeti
 
-variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+
+/-- If `x ^ m` is the image of a uniformizer `π` of `K` in a nontrivial `K`-algebra, then
+`m ≠ 0`. -/
+theorem ne_zero_of_pow_eq_uniformizer {L : Type*} [Ring L] [Nontrivial L] [Algebra K L]
+    {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x : L} (hx : x ^ m = algebraMap K L π) :
+    m ≠ 0 := by
+  refine Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K L).injective ?_ hx
+  -- a uniformizer is irreducible in the ring of integers, so it is not `1`
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible K π).1 hπ
+  intro h1
+  refine not_irreducible_one (ϖ.ext ?_ ▸ hϖ)
+  simp [hϖπ, h1]
+
+/-- Let `π` be a uniformizer of `K`, and let `Ω` be an algebraic closure of `K`. Two `m`-th roots of
+`π` in `Ω` are conjugate under `Gal(Ω / K^{ur})`. -/
+theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq {Ω : Type*} [Field Ω] [Algebra K Ω]
+    [IsAlgClosure K Ω] {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
+    (hx : x ^ m = algebraMap K Ω π) (hy : y ^ m = algebraMap K Ω π) :
+    ∃ g : Ω ≃ₐ[maximalUnramifiedExtension K Ω] Ω, g x = y := by
+  have hm := ne_zero_of_pow_eq_uniformizer hπ hx
+  set E := maximalUnramifiedExtension K Ω
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed K
+  have : Normal K Ω := IsAlgClosure.normal K Ω
+  have : Normal E Ω := Normal.tower_top_of_normal K E Ω
+  have hirr := X_pow_sub_C_irreducible_maximalUnramifiedExtension (Ω := Ω) hπ hm
+  have hroot {z : Ω} (hz : z ^ m = algebraMap K Ω π) :
+      z ∈ (X ^ m - C (algebraMap K E π)).rootSet Ω := by
+    rw [mem_rootSet_of_ne hirr.ne_zero, map_sub, map_pow, aeval_X, aeval_C,
+      ← IsScalarTower.algebraMap_apply, hz, sub_self]
+  have hyx : (y : Ω) ∈ MulAction.orbit (Ω ≃ₐ[E] Ω) x := by
+    rw [← coe_rootSet_eq_orbit_of_irreducible hirr (hroot hx)]
+    exact hroot hy
+  obtain ⟨g, hg⟩ := hyx
+  exact ⟨g, hg⟩
+
+end TauCeti
+
+namespace AlgEquiv
+
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-
-omit [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] in
-/-- If `x ^ m` is a uniformizer `π` of `K`, then `m ≠ 0`. -/
-theorem ne_zero_of_pow_eq_uniformizer {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ}
-    {x : PadicAlgCl p} (hx : x ^ m = algebraMap K (PadicAlgCl p) π) : m ≠ 0 := by
-  rintro rfl
-  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible K π).1 hπ
-  have h1 : (π : K) = 1 :=
-    (algebraMap K (PadicAlgCl p)).injective (by rw [← hx, pow_zero, map_one])
-  have hϖ1 : ϖ = 1 := by
-    ext
-    simp [hϖπ, h1]
-  rw [hϖ1] at hϖ
-  exact not_irreducible_one hϖ
-
-omit [ValuativeExtension ℚ_[p] K] in
-/-- Let `π` be a uniformizer of `K`. Over the maximal unramified extension `E` of `K`, two `m`-th
-roots of `π` are conjugate under `Gal(PadicAlgCl p / E)`. -/
-theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq {π : Kˣ} (hπ : IsUniformizer K π)
-    {m : ℕ} {x y : PadicAlgCl p} (hx : x ^ m = algebraMap K (PadicAlgCl p) π)
-    (hy : y ^ m = algebraMap K (PadicAlgCl p) π) :
-    ∃ g : PadicAlgCl p ≃ₐ[maximalUnramifiedExtension K (PadicAlgCl p)] PadicAlgCl p,
-      g x = y := by
-  have hm := ne_zero_of_pow_eq_uniformizer hπ hx
-  set E := maximalUnramifiedExtension K (PadicAlgCl p)
-  have hirr := X_pow_sub_C_irreducible_maximalUnramifiedExtension (Ω := PadicAlgCl p) hπ hm
-  have hmin (z : PadicAlgCl p) (hz : z ^ m = algebraMap K (PadicAlgCl p) π) :
-      minpoly E z = X ^ m - C (algebraMap K E π) := by
-    refine (minpoly.eq_of_irreducible_of_monic hirr ?_ (monic_X_pow_sub_C _ hm)).symm
-    rw [map_sub, map_pow, aeval_X, aeval_C, ← IsScalarTower.algebraMap_apply, hz, sub_self]
-  exact (Normal.minpoly_eq_iff_mem_orbit (F := E) (E := PadicAlgCl p)).mp
-    ((hmin y hy).trans (hmin x hx).symm)
 
 /-- An automorphism of `PadicAlgCl p` over the maximal unramified extension of `K` lies in the
 inertia group of `K`. -/
 theorem restrictScalars_mem_inertiaGroup
-    (g : PadicAlgCl p ≃ₐ[maximalUnramifiedExtension K (PadicAlgCl p)] PadicAlgCl p) :
+    (g : PadicAlgCl p ≃ₐ[TauCeti.maximalUnramifiedExtension K (PadicAlgCl p)] PadicAlgCl p) :
     g.restrictScalars K ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) := by
-  refine mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one ?_
+  refine TauCeti.PadicAlgCl.mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one
+    ?_
   ext x
   rw [AlgEquiv.restrictNormalHom_apply]
   simpa using g.commutes x
 
-/-- **Inertia is transitive on the roots of a uniformizer.** For a uniformizer `π` of `K`, two
-`m`-th roots of `π` in `PadicAlgCl p` are conjugate under the inertia group of `K`. -/
-theorem exists_mem_inertiaGroup_apply_eq {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ}
-    {x y : PadicAlgCl p} (hx : x ^ m = algebraMap K (PadicAlgCl p) π)
-    (hy : y ^ m = algebraMap K (PadicAlgCl p) π) :
+end AlgEquiv
+
+namespace TauCeti.PadicAlgCl
+
+variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K]
+
+/-- **Inertia is transitive on the roots of a uniformizer.** For a uniformizer `π` of a finite
+extension `K` of `ℚ_[p]` inside `PadicAlgCl p`, two `m`-th roots of `π` in `PadicAlgCl p` are
+conjugate under the inertia group of `K`. -/
+theorem exists_mem_inertiaGroup_apply_eq [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
+    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {π : Kˣ}
+    (hπ : IsUniformizer K π) {m : ℕ} {x y : PadicAlgCl p}
+    (hx : x ^ m = algebraMap K (PadicAlgCl p) π) (hy : y ^ m = algebraMap K (PadicAlgCl p) π) :
     ∃ σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p), σ x = y := by
+  have : IsAlgClosure K (PadicAlgCl p) := ⟨inferInstance, .tower_top (K := ℚ_[p]) K⟩
   obtain ⟨g, hg⟩ := exists_algEquiv_maximalUnramifiedExtension_apply_eq hπ hx hy
-  exact ⟨g.restrictScalars K, restrictScalars_mem_inertiaGroup g, hg⟩
+  exact ⟨g.restrictScalars K, g.restrictScalars_mem_inertiaGroup, hg⟩
 
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  [ValuativeExtension ℚ_[p] K] in
 /-- An element of the inertia group of `K` fixes every root of unity in `PadicAlgCl p` of order
 prime to `p`. -/
-theorem apply_eq_self_of_mem_inertiaGroup {σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
+theorem apply_eq_self_of_mem_inertiaGroup [Algebra K (PadicAlgCl p)]
+    {σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
     (hσ : σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))
     {n : ℕ} (hn : ¬p ∣ n) {ζ : PadicAlgCl p} (hζ : ζ ^ n = 1) : σ ζ = ζ := by
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    exact hn (dvd_zero p)
-  have hnorm : ‖ζ‖ ≤ 1 :=
-    ((pow_eq_one_iff_of_nonneg (norm_nonneg ζ) hn0).mp (by rw [← norm_pow, hζ, norm_one])).le
-  rw [ValuationSubring.mem_inertiaGroup_iff, isFrob_iff] at hσ
-  refine eq_of_pow_eq_one_of_norm_sub_lt_one hn (by rw [← map_pow, hζ, map_one]) hζ ?_
-  simpa [AlgEquiv.smul_def] using hσ ζ hnorm
+  -- `n` has norm `1`, so it is a unit of the ring of integers
+  have hnorm : ‖(n : PadicAlgCl p)‖ = 1 := norm_natCast_eq_one_of_not_dvd hn
+  have hN : (PadicAlgCl.integerValuationSubring p).valuation n = 1 := by
+    refine le_antisymm ((ValuationSubring.valuation_le_one_iff _ _).mpr ?_) (not_lt.mp fun h ↦ ?_)
+    · rw [PadicAlgCl.mem_integerValuationSubring, hnorm]
+    · rw [← ValuationSubring.mem_nonunits_iff, PadicAlgCl.mem_nonunits_integerValuationSubring,
+        hnorm] at h
+      exact lt_irrefl _ h
+  exact ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one
+    (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PadicAlgCl.integerValuationSubring p) hσ hN hζ
 
 end TauCeti.PadicAlgCl
