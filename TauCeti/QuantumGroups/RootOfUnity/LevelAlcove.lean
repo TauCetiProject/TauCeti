@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
+public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactor
 public import TauCeti.QuantumGroups.RootOfUnity.Alcove.Basic
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 import TauCeti.LinearAlgebra.RootSystem.Chamber
@@ -43,6 +44,10 @@ second case, and these are the two conditions defining `RootPairing.Base.levelAl
   of weights `y` with `0 < ⟨y, β^∨⟩ < ℓ_β` for every positive root `β`.
 * `RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_coprime`,
   `RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`: its walls in the two cases.
+* `RootPairing.Base.simpleFactorProj_mem_fundamentalAlcove_levelPairing_iff`: for a root pairing
+  that need not be irreducible, the projection of `y` to a simple factor lies in the fundamental
+  alcove of the level-`ℓ` pairing of that factor exactly when `0 < ⟨y, β^∨⟩ < ℓ_β` for its positive
+  roots `β`.
 * `RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime`,
   `RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`:
   **`C_ℓ` is the set of dominant integral weights `λ` with `λ + ρ` in the fundamental alcove of
@@ -109,6 +114,21 @@ theorem mem_fundamentalAlcove_levelPairing_iff_of_dvd (h : ∀ i, d i ∣ ℓ) {
 end RootPairing
 
 namespace RootPairing.Base
+
+/-- The projection of `y` to a simple factor `C` lies in the fundamental alcove of the level-`ℓ`
+pairing of `C` exactly when `0 < ⟨y, β^∨⟩ < ℓ_β` for the positive roots `β` of `C`. The root pairing
+need not be irreducible. -/
+theorem simpleFactorProj_mem_fundamentalAlcove_levelPairing_iff {ι K M N : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+    [Module K N] [Finite ι] {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced]
+    {d : ι → ℕ} (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ] (b : P.Base) (C : P.SimpleFactor)
+    (y : M) :
+    P.simpleFactorProj C y ∈
+        fundamentalAlcove ((P.simpleFactorPairing C).levelPairing (hd.simpleFactorPairing C) ℓ)
+          ((b.simpleFactorBase C).levelPairing (hd.simpleFactorPairing C) ℓ) ↔
+      ∀ i : C.supp, b.IsPos i → 0 < P.coroot' i y ∧ P.coroot' i y < rootLevel d ℓ i := by
+  rw [mem_fundamentalAlcove_levelPairing_iff]
+  simp only [isPos_simpleFactorBase_iff, coroot'_simpleFactorProj, rootLevel_def]
 
 variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
   [Module K M] [AddCommGroup N] [Module K N] [Fintype ι] [Nonempty ι] {P : RootPairing ι K M N}
