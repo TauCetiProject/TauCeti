@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import TauCeti.RingTheory.Polynomial.Hermite.Real
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-public import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 
 /-!
 # Integrability, `L²` membership, and normalization of the Hermite functions
@@ -109,7 +109,7 @@ theorem memLp_two_hermiteFunction (n : ℕ) : MemLp (hermiteFunction n) 2 volume
     rw [hermiteFunction_def, div_pow, mul_pow, henv, eval_pow, eval_hermiteDilated]
   rw [hfun]
   have hint : Integrable fun x : ℝ => (hermiteDilated n ^ 2).eval x * Real.exp (-x ^ 2) := by
-    simpa [-eval_pow] using
+    simpa only [RCLike.ofReal_real_eq_id, id_eq, neg_one_mul] using
       Polynomial.integrable_eval_mul_exp_neg_mul_sq (𝕜 := ℝ) (hermiteDilated n ^ 2) one_pos
   exact hint.div_const _
 

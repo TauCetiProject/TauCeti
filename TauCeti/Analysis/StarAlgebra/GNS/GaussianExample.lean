@@ -68,7 +68,7 @@ namespace TauCeti.GaussianExample
 
 /-- A copy of `ℂ[X]`, to carry the supremum norm on `[-1, 1]` and coefficientwise conjugation. -/
 def Poly : Type := ℂ[X]
-deriving CommRing, Algebra ℂ
+deriving CommRing, Algebra ℂ, Nontrivial, IsDomain
 
 /-- The identification of `Poly` with `ℂ[X]`, as complex algebras. -/
 def polynomialEquiv : Poly ≃ₐ[ℂ] ℂ[X] := AlgEquiv.refl
@@ -131,6 +131,11 @@ theorem norm_X_pow (n : ℕ) : ‖X ^ n‖ = 1 := by
   refine le_antisymm ((norm_le_iff zero_le_one).2 fun t ht => ?_) ?_
   · simpa using pow_le_one₀ (abs_nonneg t) (abs_le.2 ht)
   · simpa using norm_eval_le_norm (X ^ n) (Set.right_mem_Icc.2 (by norm_num : (-1 : ℝ) ≤ 1))
+
+/-- The coordinate has norm one. -/
+@[simp]
+theorem norm_X : ‖X‖ = 1 := by
+  simpa using norm_X_pow 1
 
 /-- Coefficientwise complex conjugation. -/
 instance : Star Poly where
