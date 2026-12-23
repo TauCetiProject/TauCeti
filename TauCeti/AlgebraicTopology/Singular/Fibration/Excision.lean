@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
-public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive
+public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Small.Excisive
 public import TauCeti.Topology.CWComplex.Classical.RadialNeighborhood
 public import TauCeti.Topology.Homotopy.DeformationRetract

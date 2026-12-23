@@ -83,10 +83,15 @@ corner pair with `(A ∪ B, C ∪ D)`.
 * `TopCat.pairMayerVietoris_exact₁`, `TopCat.pairMayerVietoris_exact₂`,
   `TopCat.pairMayerVietoris_exact₃`: exactness at `Hₘ(A ∩ B, C ∩ D)`, at
   `Hₙ(A, C) ⊞ Hₙ(B, D)` and at `Hₙ(A ∪ B, C ∪ D)`.
-* `TopCat.smallSingularSubcomplexPairToUnion`: the comparison of `X` relative to its singular
-  simplices lying in `U` or in `V` with `(X, U ∪ V)`, compatible with the quotient maps
-  (`TopCat.chainComplexπ_smallSingularSubcomplexPairToUnion`) and natural along the maps
-  `TopCat.smallSingularSubcomplexPairMap`
+* `TopCat.smallSingularSubcomplexToSubset` and `TopCat.smallSingularSubcomplexPairToSubset`: for a
+  family of subsets of `S ⊆ X`, the map from the singular simplices of `X` lying in a member to
+  those of `S`, and the map of pairs from `X` relative to those simplices to `(X, S)`. The second is
+  a quasi-isomorphism on chains when the first is
+  (`TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_of_quasiIso`).
+* `TopCat.smallSingularSubcomplexPairToUnion`: the case of `U`, `V` and `S = U ∪ V`, the comparison
+  of `X` relative to its singular simplices lying in `U` or in `V` with `(X, U ∪ V)`, compatible
+  with the quotient maps (`TopCat.chainComplexπ_smallSingularSubcomplexPairToUnion`) and natural
+  along the maps `TopCat.smallSingularSubcomplexPairMap`
   (`TopCat.smallSingularSubcomplexPairToUnion_comp_ofSubsetMap`).
 * `TopCat.toSmallSingularSubcomplexPair`: the map of singular pairs from `(X, A)`, for `A`
   contained in `U` or in `V`, to `X` relative to its singular simplices lying in `U` or in `V`;
@@ -262,6 +267,82 @@ private lemma isPushout_right :
   rw [toSSetPair_map_ofSubsetMap_right, toSSetPair_map_ofSubsetMap_right]
   exact IsPushout.of_id_fst
 
+/-! ### Small singular simplices and a subset containing the family -/
+
+section Subset
+
+variable (X) {ι : Type*} (W : ι → Set X) {S : Set X} (hW : ∀ i, W i ⊆ S)
+
+include hW in
+/-- The singular simplices of `X` lying in a member of a family of subsets of `S` lie in `S`. -/
+lemma smallSingularSubcomplex_le_range :
+    X.smallSingularSubcomplex W ≤
+      SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal S))) := by
+  intro n σ hσ
+  obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X W σ).1 hσ
+  exact (mem_range_toSSet_subtypeVal_iff S n σ).2 (hi.trans (hW i))
+
+/-- The singular simplices of `X` lying in a member of a family of subsets of `S`, as singular
+simplices of `S`. -/
+def smallSingularSubcomplexToSubset :
+    (X.smallSingularSubcomplex W : SSet) ⟶ toSSet.obj (of ↥S) :=
+  SSet.Subcomplex.homOfLE (X.smallSingularSubcomplex_le_range W hW) ≫
+    inv (SSet.Subcomplex.toRange (toSSet.map (ofHom (ContinuousMap.subtypeVal S))))
+
+/-- Followed by the inclusion of `S` into `X`, the map `TopCat.smallSingularSubcomplexToSubset` is
+the inclusion of the singular simplices of `X` lying in a member of the family. -/
+@[reassoc (attr := simp)]
+lemma smallSingularSubcomplexToSubset_comp :
+    X.smallSingularSubcomplexToSubset W hW ≫ toSSet.map (ofHom (ContinuousMap.subtypeVal S)) =
+      (X.smallSingularSubcomplex W).ι := by
+  have h : inv (SSet.Subcomplex.toRange (toSSet.map (ofHom (ContinuousMap.subtypeVal S)))) ≫
+      toSSet.map (ofHom (ContinuousMap.subtypeVal S)) = (SSet.Subcomplex.range _).ι := by
+    rw [IsIso.inv_comp_eq, SSet.Subcomplex.toRange_ι]
+  rw [smallSingularSubcomplexToSubset, Category.assoc, h, SSet.Subcomplex.homOfLE_ι]
+
+/-- The map of pairs from `X` relative to its singular simplices lying in a member of a family of
+subsets of `S` to `(X, S)`, given by `TopCat.smallSingularSubcomplexToSubset` on subobjects and the
+identity on the singular simplicial set of `X`. -/
+def smallSingularSubcomplexPairToSubset :
+    (X.smallSingularSubcomplex W).pair ⟶ TopPair.toSSetPair.obj (TopPair.ofSubset S) :=
+  SSetPair.homMk (X.smallSingularSubcomplexToSubset W hW) (𝟙 _)
+    ((X.smallSingularSubcomplexToSubset_comp W hW).trans (Category.comp_id _).symm)
+
+@[simp]
+lemma smallSingularSubcomplexPairToSubset_left :
+    (X.smallSingularSubcomplexPairToSubset W hW).left = X.smallSingularSubcomplexToSubset W hW :=
+  (rfl)
+
+@[simp]
+lemma smallSingularSubcomplexPairToSubset_right :
+    (X.smallSingularSubcomplexPairToSubset W hW).right = 𝟙 (toSSet.obj X) :=
+  (rfl)
+
+/-- The map `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains exactly when,
+among the singular simplices of `X`, those lying in a member of the family include into those lying
+in `S` by a quasi-isomorphism on chains. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE :
+    QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexToSubset W hW) R) ↔
+      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
+        (X.smallSingularSubcomplex_le_range W hW)) R) := by
+  simp only [smallSingularSubcomplexToSubset, SSet.chainComplexMap, Functor.map_comp]
+  exact quasiIso_iff_comp_right _ _
+
+/-- If `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains, then the chains of
+`X` relative to its singular simplices lying in a member of the family map to the relative chains of
+`(X, S)` by a quasi-isomorphism. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_of_quasiIso
+    (h : QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexToSubset W hW) R)) :
+    QuasiIso (SSetPair.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW) R) := by
+  have : QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW).left R) := h
+  have : IsIso (SSet.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW).right R) :=
+    Functor.map_isIso _ (𝟙 (toSSet.obj X))
+  have : QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW).right R) :=
+    quasiIso_of_isIso _
+  exact SSetPair.quasiIso_chainComplexMap _ R
+
+end Subset
+
 /-! ### Comparison with the pair `(X, U ∪ V)` -/
 
 /-- The inclusion of the singular simplicial set of `U ∪ V` into that of `X`. -/
@@ -272,29 +353,21 @@ private lemma mono_unionι : Mono (unionι U V) := Functor.map_mono _ _
 
 attribute [local instance] mono_unionι
 
-private lemma smallSubcomplex_le_range :
-    smallSubcomplex U V ≤ SSet.Subcomplex.range (unionι U V) := by
-  intro n σ hσ
-  obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X ![U, V] σ).1 hσ
-  refine (mem_range_toSSet_subtypeVal_iff (U ∪ V) n σ).2 (hi.trans ?_)
+private lemma vecCons_pair_subset (i : Fin 2) : ![U, V] i ⊆ U ∪ V := by
   fin_cases i <;> simp
 
 /-- The singular simplices of `X` lying in `U` or in `V` are singular simplices of `U ∪ V`. -/
 def smallSingularSubcomplexToUnion :
     (X.smallSingularSubcomplex ![U, V] : SSet) ⟶ toSSet.obj (of ↥(U ∪ V)) :=
-  SSet.Subcomplex.homOfLE (smallSubcomplex_le_range U V) ≫
-    inv (SSet.Subcomplex.toRange (unionι U V))
+  X.smallSingularSubcomplexToSubset ![U, V] (vecCons_pair_subset U V)
 
 /-- Followed by the inclusion of `U ∪ V` into `X`, the map `TopCat.smallSingularSubcomplexToUnion`
 is the inclusion of the singular simplices of `X` lying in `U` or in `V`. -/
 @[reassoc]
 lemma smallSingularSubcomplexToUnion_comp :
     smallSingularSubcomplexToUnion U V ≫ toSSet.map (ofHom (ContinuousMap.subtypeVal (U ∪ V))) =
-      (X.smallSingularSubcomplex ![U, V]).ι := by
-  have h : inv (SSet.Subcomplex.toRange (unionι U V)) ≫ unionι U V =
-      (SSet.Subcomplex.range (unionι U V)).ι := by
-    rw [IsIso.inv_comp_eq, SSet.Subcomplex.toRange_ι]
-  rw [smallSingularSubcomplexToUnion, Category.assoc, h, SSet.Subcomplex.homOfLE_ι]
+      (X.smallSingularSubcomplex ![U, V]).ι :=
+  X.smallSingularSubcomplexToSubset_comp _ _
 
 /-- The comparison maps `TopCat.smallSingularSubcomplexToUnion` are natural in maps carrying `U`
 into `U'` and `V` into `V'`. -/
@@ -331,7 +404,8 @@ lemma exists_iso_comp_smallSingularSubcomplexToUnion :
         (CategoryTheory.mono_iff_injective (f.app n)).1 inferInstance
       refine (isIso_iff_bijective _).2 ⟨fun x y hxy ↦ Subtype.ext ?_, fun y ↦ ?_⟩
       · exact hinj (congrArg Subtype.val hxy)
-      · exact (D.mem_range_fromPreimage_app_iff f y).2 (smallSubcomplex_le_range U V n y.property)
+      · exact (D.mem_range_fromPreimage_app_iff f y).2
+          (X.smallSingularSubcomplex_le_range _ (vecCons_pair_subset U V) n y.property)
     exact NatIso.isIso_of_isIso_app _
   rw [← preimage_smallSingularSubcomplex]
   refine ⟨asIso (D.fromPreimage f), ?_⟩
@@ -352,8 +426,7 @@ the singular simplicial set of `X`. -/
 def smallSingularSubcomplexPairToUnion :
     (X.smallSingularSubcomplex ![U, V]).pair ⟶
       TopPair.toSSetPair.obj (TopPair.ofSubset (U ∪ V)) :=
-  SSetPair.homMk (smallSingularSubcomplexToUnion U V) (𝟙 _)
-    ((smallSingularSubcomplexToUnion_comp U V).trans (Category.comp_id _).symm)
+  X.smallSingularSubcomplexPairToSubset ![U, V] (vecCons_pair_subset U V)
 
 @[simp]
 lemma smallSingularSubcomplexPairToUnion_left :
@@ -419,16 +492,10 @@ lemma quasiIso_chainComplexMap_smallSingularSubcomplexToUnion
 /-- For open `U` and `V`, the relative chains of `X` modulo its singular simplices lying in `U` or
 in `V` include into the relative chains of `(X, U ∪ V)` by a quasi-isomorphism. -/
 private lemma quasiIso_chainComplexMap_smallPairToUnion (hU : IsOpen U) (hV : IsOpen V) :
-    QuasiIso (SSetPair.chainComplexMap (smallSingularSubcomplexPairToUnion U V) R) := by
-  have : QuasiIso (SSet.chainComplexMap (smallSingularSubcomplexPairToUnion U V).left R) :=
-    quasiIso_chainComplexMap_smallSingularSubcomplexToUnion R U V
-      (hU.preimage continuous_subtypeVal) (hV.preimage continuous_subtypeVal)
-  have : IsIso (SSet.chainComplexMap (smallSingularSubcomplexPairToUnion U V).right R) := by
-    rw [chainComplexMap_smallSingularSubcomplexPairToUnion_right]
-    exact IsIso.id _
-  have : QuasiIso (SSet.chainComplexMap (smallSingularSubcomplexPairToUnion U V).right R) :=
-    quasiIso_of_isIso _
-  exact SSetPair.quasiIso_chainComplexMap _ R
+    QuasiIso (SSetPair.chainComplexMap (smallSingularSubcomplexPairToUnion U V) R) :=
+  X.quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_of_quasiIso R _ _
+    (quasiIso_chainComplexMap_smallSingularSubcomplexToUnion R U V
+      (hU.preimage continuous_subtypeVal) (hV.preimage continuous_subtypeVal))
 
 private lemma isIso_homologyMap_smallPairToUnion (hU : IsOpen U) (hV : IsOpen V) (n : ℕ) :
     IsIso (SSetPair.homologyMap (smallSingularSubcomplexPairToUnion U V) R n) := by
