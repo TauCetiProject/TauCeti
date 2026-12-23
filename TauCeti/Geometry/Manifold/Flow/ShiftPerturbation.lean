@@ -121,25 +121,20 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
   have hσU' (τ : ℝ) (hτ : τ ∈ Icc 0 σ) : τ • u ∈ U' := by
     refine ⟨hσU τ hτ, ?_⟩
     simp only [mem_union, mem_ofPred_eq, map_smul, hℓ, smul_eq_mul, mul_one]
-    by_cases h₁ : τ < σ / 4
-    · exact Or.inl (Or.inl h₁)
-    by_cases h₂ : 3 * σ / 4 < τ
-    · exact Or.inl (Or.inr h₂)
-    exact Or.inr (hσV τ ⟨by linarith, by linarith⟩)
+    refine or_iff_not_imp_left.mpr fun h ↦ hσV τ ?_
+    obtain ⟨h₁, h₂⟩ := not_or.mp h
+    constructor <;> linarith
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
-    (v := fun _ : E ↦ u) (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hU'
-    (fun _ _ ↦ rfl) hσ hσU'
+    (v := fun _ : E ↦ u) hU' (fun _ _ ↦ rfl) hσ hσU'
   -- The support of `Z` lies in the slab `σ / 3 ≤ ℓ z ≤ 2 σ / 3`, hence in `U ∩ V`.
   have hZslab : tsupport Z ⊆ ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3) :=
     closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h)))
       (isClosed_Icc.preimage ℓ.continuous)
   have hZUV : tsupport Z ⊆ U ∩ V := fun z hz ↦ by
-    obtain ⟨hzU, ((h | h) | h)⟩ := hZU hz
-    · exfalso
-      linarith [(hZslab hz).1, show ℓ z < σ / 4 from h]
-    · exfalso
-      linarith [(hZslab hz).2, show 3 * σ / 4 < ℓ z from h]
-    · exact ⟨hzU, h⟩
+    obtain ⟨hzU, h⟩ := hZU hz
+    refine ⟨hzU, h.resolve_left ?_⟩
+    simp only [mem_union, mem_ofPred_eq, not_or]
+    constructor <;> linarith [(hZslab hz).1, (hZslab hz).2]
   have hUt : U' ⊆ φ.target := fun z hz ↦ hUφ hz.1
   have hZt : tsupport Z ⊆ φ.target := fun z hz ↦ hUφ (hZUV hz).1
   -- The family `Z` transplanted through `φ`.
@@ -163,10 +158,8 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
     fun s hs ↦ by
       rw [φ.right_inv hzt]
-      rw [uIcc_of_le hσ.le] at hs
-      exact hUt (hE_traj s hs)
-  rw [φ.right_inv hzt, hE_eq] at heq
-  exact ⟨hdom, heq⟩
+      exact hUt (hE_traj s (by rwa [uIcc_of_le hσ.le] at hs))
+  exact ⟨hdom, by rwa [φ.right_inv hzt, hE_eq] at heq⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **The flow box away from the rest of the trajectory.** In a chart `φ` in which the trajectory

@@ -7,19 +7,24 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Flows depend only on the field near a trajectory
 
-Let `v` and `w` be `C¹` vector fields on a Hausdorff boundaryless manifold. If `w` agrees with
-`v` at the points of a trajectory of `v`, then this trajectory is also a trajectory of `w`, since
-it solves the same equation, and so by uniqueness it is the maximal trajectory of `w` through the
-same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`). If `w` agrees with `v` on an open set `U`
-containing the trajectory of `x` from time `0` to time `t`, the same holds for all initial points
-and times near `(t, x)`, because the trajectories of nearby points stay in `U` for nearby times
-(`TauCeti.eventually_flowOf_eq_of_eqOn`).
+There are two ways to identify the trajectory of a vector field from its values on an open set.
 
-These statements are what makes compactly supported perturbations of a vector field local. The
+* A differentiable injection into a manifold with a field that is `C¹` along the mapped
+  trajectory can establish uniqueness even for a discontinuous source field. On a Hausdorff
+  source the trajectory then agrees with the selected flow
+  (`IsMIntegralCurveOn.flowOf_eq_of_injOn`). The target need not be Hausdorff.
+* For two `C¹` fields on a Hausdorff boundaryless manifold, agreement along a trajectory
+  implies that both flows follow that trajectory (`TauCeti.flowOf_eq_of_forall_mem_Ioo`).
+  On a complete model space, agreement on an open set containing a trajectory segment
+  implies agreement of the two flows for nearby times and initial points
+  (`TauCeti.eventually_flowOf_eq_of_eqOn`).
+
+These statements make compactly supported perturbations of a vector field local. The
 local objects built from the flow near a trajectory segment depend only on the field near it:
 hitting times and transitions (`TauCeti.flowHittingTime_eventuallyEq_of_eqOn` and
 `TauCeti.flowTransition_eventuallyEq_of_eqOn` in `TauCeti.Geometry.Manifold.Flow.HittingTime`),
@@ -30,6 +35,13 @@ transitions whose last leg runs where the fields agree
 
 ## Main results
 
+* `IsMIntegralCurveOn.flowOf_eq_of_injOn`: an injective map relating two fields transfers
+  uniqueness along a trajectory segment from the target to the source.
+* `TauCeti.flowOf_eq_of_eqOn_of_straightening`: a differentiable injection that turns
+  the model curves into translations near time zero identifies the flow of any field
+  agreeing with the model on the open set.
+* `TauCeti.eventually_flowOf_eq_of_mapsTo`: a formula valid while a continuous family
+  stays in an open set holds at a fixed time for all nearby initial points.
 * `TauCeti.flowOf_eq_of_forall_mem_Ioo`: a trajectory of `v` along which `w = v` is a trajectory
   of `w`.
 * `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: fields agreeing along a closed orbit have the same
@@ -56,15 +68,116 @@ public section
 
 noncomputable section
 
-open Function Manifold Set Filter
+open Function Manifold Set Filter TauCeti
 open scoped Manifold Topology
-
-namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {v w : (x : M) → TangentSpace I x} {U : Set M} {x : M} {t : ℝ}
+
+section Straightening
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+
+/-- An integral curve segment inside an open set is the selected flow there when a differentiable
+injection on the set carries its field to a field with local uniqueness. Only the target field
+must be C¹, along the image of the curve. Only the source must be Hausdorff. -/
+theorem IsMIntegralCurveOn.flowOf_eq_of_injOn [T2Space M] [IsManifold I' 1 M']
+    {γ : ℝ → M} {l r : ℝ} {X : (x : M) → TangentSpace I x}
+    {Y : (y : M') → TangentSpace I' y} {V : Set M} {f : M → M'}
+    (hγ : IsMIntegralCurveOn γ X (Ioo l r)) (h0 : (0 : ℝ) ∈ Ioo l r) (hγ0 : γ 0 = x)
+    (ht : t ∈ Ioo l r) (hV : IsOpen V) (hγV : MapsTo γ (uIcc 0 t) V) (hinj : InjOn f V)
+    (hf : ∀ z ∈ V, MDifferentiableAt I I' f z)
+    (hXY : ∀ z ∈ V, mfderiv I I' f z (X z) = Y (f z))
+    (hY : ∀ s ∈ uIcc 0 t, CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f (γ s))) :
+    (t, x) ∈ flowDomain X ∧ flowOf X t x = γ t := by
+  have htx := hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht
+  refine ⟨mem_flowDomain.mpr htx, ?_⟩
+  rw [flowOf_apply]
+  obtain ⟨δ, a, b, hδ, hδ0, ha, hb, he⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq htx
+  have hsub := ordConnected_Ioo.uIcc_subset h0 ht
+  have hsub' := ordConnected_Ioo.uIcc_subset ha hb
+  -- Near a meeting time both curves stay in the source. Their images solve the same equation
+  -- for `Y`, so the meeting times form an open and closed subset of the segment.
+  let U := uIcc 0 t
+  have : PreconnectedSpace U := Subtype.preconnectedSpace isPreconnected_uIcc
+  have hc : IsClosed {s : U | δ s = γ s} :=
+    isClosed_eq (hδ.continuousOn.mono hsub').domRestrict (hγ.continuousOn.mono hsub).domRestrict
+  have ho : IsOpen {s : U | δ s = γ s} := by
+    rw [isOpen_iff_mem_nhds]
+    intro s hs
+    change δ s = γ s at hs
+    have hVγ := hγ.continuousOn.isOpen_inter_preimage isOpen_Ioo hV
+    have hVδ := hδ.continuousOn.isOpen_inter_preimage isOpen_Ioo hV
+    have hδs : δ s ∈ V := hs.symm ▸ hγV s.property
+    obtain ⟨c, d, hcd, hsub''⟩ := mem_nhds_iff_exists_Ioo_subset.mp
+      ((hVγ.inter hVδ).mem_nhds (x := (s : ℝ))
+        ⟨⟨hsub s.property, hγV s.property⟩, hsub' s.property, hδs⟩)
+    have hγ' := (hγ.mono fun _ hw ↦ (hsub'' hw).1.1).map_of_mfderiv_eq
+      (fun _ hw ↦ hf _ (hsub'' hw).1.2) (fun _ hw ↦ hXY _ (hsub'' hw).1.2)
+    have hδ' := (hδ.mono fun _ hw ↦ (hsub'' hw).2.1).map_of_mfderiv_eq
+      (fun _ hw ↦ hf _ (hsub'' hw).2.2) (fun _ hw ↦ hXY _ (hsub'' hw).2.2)
+    have hEq := hγ'.eventuallyEq_of_isPreconnected hδ' isPreconnected_Ioo hcd
+      (hY s s.property) (congrArg f hs.symm)
+    rw [nhdsWithin_eq_nhds.mpr (isOpen_Ioo.mem_nhds hcd)] at hEq
+    filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
+      (inter_mem (isOpen_Ioo.mem_nhds hcd) hEq)] with w hw
+    exact hinj (hsub'' hw.1).2.2 (hsub'' hw.1).1.2 hw.2.symm
+  have hall := IsClopen.eq_univ ⟨hc, ho⟩ ⟨⟨0, left_mem_uIcc⟩, hδ0.trans hγ0.symm⟩
+  exact he.trans (Set.eq_univ_iff_forall.mp hall ⟨t, right_mem_uIcc⟩)
+
+/-- If a differentiable injection straightens a family of integral curves into translations,
+the selected flow of any field agreeing on an open set follows those curves as long as they
+stay in the set. No regularity of either field is needed. -/
+theorem TauCeti.flowOf_eq_of_eqOn_of_straightening {v w : E → E} {φ : ℝ → E → E}
+    {f : E → E'} {u : E'} {z : E} {V : Set E}
+    (hφ : ∀ y ∈ V, ∀ s, φ s y ∈ V → HasDerivAt (fun r ↦ φ r y) (v (φ s y)) s)
+    (h0 : ∀ y ∈ V, φ 0 y = y) (hf : ∀ y ∈ V, DifferentiableAt ℝ f y) (hi : InjOn f V)
+    (he : ∀ y ∈ V, ∀ᶠ s in 𝓝 0, f (φ s y) = f y + s • u)
+    (hV : IsOpen V) (hw : EqOn w v V) (hz₀ : z ∈ V) (hz : ∀ s ∈ uIcc 0 t, φ s z ∈ V) :
+    (t, z) ∈ flowDomain (I := 𝓘(ℝ, E)) w ∧ flowOf (I := 𝓘(ℝ, E)) w t z = φ t z := by
+  have hS : IsOpen {s | φ s z ∈ V} := isOpen_iff_mem_nhds.mpr fun s hs ↦
+    (hφ z hz₀ s hs).continuousAt.eventually (hV.mem_nhds hs)
+  obtain ⟨l, r, hseg, hstay⟩ := hS.exists_Ioo_subset_of_uIcc_subset fun s hs ↦ hz s hs
+  have hγ : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) (fun s ↦ φ s z) w (Ioo l r) := by
+    apply isMIntegralCurveOn_iff_isIntegralCurveOn.mpr
+    intro s hs
+    exact ((hφ z hz₀ s (hstay hs)).congr_deriv (hw (hstay hs)).symm).hasDerivWithinAt
+  refine hγ.flowOf_eq_of_injOn (hseg left_mem_uIcc) (h0 z hz₀) (hseg right_mem_uIcc) hV
+    (fun s hs ↦ hz s hs) hi (fun y hy ↦ (hf y hy).mdifferentiableAt) (Y := fun _ ↦ u) ?_
+    (fun _ _ ↦ (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const).contMDiffAt)
+  intro y hy
+  have hD := (hf y hy).hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
+    (hφ y hy 0 (by rwa [h0 y hy])) (h0 y hy).symm
+  rw [h0 y hy] at hD
+  rw [mfderiv_eq_fderiv, hw hy]
+  change fderiv ℝ f y (v y) = u
+  have ha : HasDerivAt (fun s : ℝ ↦ f y + s • u) u 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add (f y)
+  exact hD.unique (ha.congr_of_eventuallyEq (he y hy))
+
+end Straightening
+
+namespace TauCeti
+
+/-- A continuous family of curves computes a fixed time map near `x` if it does so
+for nearby initial points whenever the corresponding curve stays in an open set. Joint
+continuity is only needed along the given segment. -/
+theorem eventually_flowOf_eq_of_mapsTo {φ : ℝ → M → M} (hU : IsOpen U)
+    (h : ∀ᶠ y in 𝓝 x, MapsTo (fun s ↦ φ s y) (uIcc 0 t) U →
+      (t, y) ∈ flowDomain w ∧ flowOf w t y = φ t y)
+    (hc : ∀ s ∈ uIcc 0 t, ContinuousAt (fun q : M × ℝ ↦ φ q.2 q.1) (x, s))
+    (htU : MapsTo (fun s ↦ φ s x) (uIcc 0 t) U) :
+    ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain w ∧ flowOf w t y = φ t y := by
+  have hev : ∀ᶠ y in 𝓝 x, ∀ s ∈ uIcc 0 t, φ s y ∈ U :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
+      (hc s hs).eventually (hU.mem_nhds (htU hs))
+  filter_upwards [h, hev] with y hy hyU using hy (fun s hs ↦ hyU s hs)
+
+variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- **A trajectory along which two fields agree.** If `w` agrees with `v` at the points of the
 trajectory of `x` under `v` for the times of an open interval around `0` on which this trajectory
