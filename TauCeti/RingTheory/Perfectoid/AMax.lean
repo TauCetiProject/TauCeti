@@ -684,6 +684,7 @@ theorem frobenius_algebraMap_wittVector (ε : S) (a : WittVector p S) :
 
 /-- The iterates of `BMaxPlus.frobenius` restrict to those of the Witt vector Frobenius on
 `W(S)`. -/
+@[simp]
 theorem iterate_frobenius_algebraMap_wittVector (ε : S) (k : ℕ) (a : WittVector p S) :
     (frobenius p ε)^[k] (algebraMap (WittVector p S) (BMaxPlus p ε) a) =
       algebraMap (WittVector p S) (BMaxPlus p ε) ((frobeniusEquiv p S)^[k] a) :=
