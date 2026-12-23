@@ -42,6 +42,8 @@ coweight spaces covariantly.
 * `RootPairing.Equiv.baseChangeHom_reflection` and
   `RootPairing.Equiv.baseChangeHom_mem_weylGroup`: extension carries reflections to reflections and
   the Weyl group into the Weyl group.
+* `RootPairing.Equiv.dualBaseChange_id`, `RootPairing.Equiv.dualBaseChange_comp` and
+  `RootPairing.Equiv.dualBaseChange_symm`: the equivalence of dual pairings is functorial.
 * `RootPairing.Base.baseChangeHom_mem_basedAut_iff`: the extension of an automorphism preserves the
   extended base exactly when the automorphism preserves the base.
 
@@ -288,12 +290,34 @@ theorem weightEquiv_dualBaseChange (e : P.Equiv Q) (x : S ⊗[R] N) :
       (e.coweightEquiv.symm : N →ₗ[R] N₂).baseChange S x := by
   rw [weightEquiv_apply, weightMap_dualBaseChange]
 
-/-- Composing `e` with an automorphism `w` of the target composes the induced equivalences. -/
-theorem dualBaseChange_comp_aut (e : P.Equiv Q) (w : Q.Aut) :
-    (Equiv.comp w e).dualBaseChange S =
-      Equiv.comp (baseChangeHom Q.flip S (autFlip Q w)) (e.dualBaseChange S) := by
-  rw [dualBaseChange_def, flip_comp, symm_comp, baseChange_comp, dualBaseChange_def, autFlip_apply,
-    baseChangeHom_apply, flip_inv, inv_eq_symm]
+/-- The identity equivalence induces the identity on the dual pairing over `S`. -/
+@[simp]
+theorem dualBaseChange_id : (Equiv.id P).dualBaseChange S = Equiv.id (P.flip.baseChange S) := by
+  rw [dualBaseChange_def, flip_id, ← id_comp _ _ (Equiv.symm _ _ _), symm_comp_self, baseChange_id]
+
+/-- The equivalence of dual pairings induced by a composite is the composite of the induced
+equivalences. -/
+@[simp]
+theorem dualBaseChange_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
+    [Module R N₃] [Free R M₃] [Module.Finite R M₃] {T : RootPairing ι₃ R M₃ N₃}
+    (f : Q.Equiv T) (e : P.Equiv Q) :
+    (Equiv.comp f e).dualBaseChange S = Equiv.comp (f.dualBaseChange S) (e.dualBaseChange S) := by
+  rw [dualBaseChange_def, flip_comp, symm_comp, baseChange_comp, dualBaseChange_def,
+    dualBaseChange_def]
+
+/-- The equivalence of dual pairings induced by the inverse of `e` is the inverse of the induced
+equivalence. -/
+@[simp]
+theorem dualBaseChange_symm (e : P.Equiv Q) :
+    (Equiv.symm P Q e).dualBaseChange S =
+      Equiv.symm (P.flip.baseChange S) (Q.flip.baseChange S) (e.dualBaseChange S) := by
+  rw [dualBaseChange_def, flip_symm, baseChange_symm, dualBaseChange_def]
+
+/-- For an automorphism `w`, the induced equivalence of dual pairings is the extension of the dual
+automorphism. -/
+theorem dualBaseChange_aut (w : P.Aut) :
+    dualBaseChange S w = baseChangeHom P.flip S (autFlip P w) := by
+  rw [dualBaseChange_def, autFlip_apply, baseChangeHom_apply, flip_inv, inv_eq_symm]
 
 /-- **Automorphisms which correspond up to the Weyl group still do so on the dual pairings over
 `S`**: if `g'` and the conjugate `e g e⁻¹` differ by the Weyl group of `Q`, then the extensions of

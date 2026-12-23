@@ -192,12 +192,12 @@ theorem fundamentalGroupEquiv_fundamentalGroupRepresentation (e : P.Equiv Q) {μ
   -- The action of `ν σ` on cocharacters is that of `μ σ`, transported along `e`, followed by an
   -- element of the Weyl group.
   have hy := (Equiv.symm Q.flip P.flip e.flip).autCongr_smul (dualGaloisAction μ σ) y
-  have hw := e.autFlip_mul_inv_mem_weylGroup h
-  rw [← dualGaloisAction_apply, ← dualGaloisAction_apply] at hw
+  have hσ : dualGaloisAction ν σ =
+      ((⟨_, e.autFlip_mul_inv_mem_weylGroup h⟩ : Q.flip.weylGroup) : Q.flip.Aut) *
+        (Equiv.symm Q.flip P.flip e.flip).autCongr (dualGaloisAction μ σ) := by
+    rw [dualGaloisAction_apply, dualGaloisAction_apply, inv_mul_cancel_right]
   rw [weightEquiv_symm_flip] at hy
-  rw [← hy, ← inv_mul_cancel_right (dualGaloisAction ν σ)
-    ((Equiv.symm Q.flip P.flip e.flip).autCongr (dualGaloisAction μ σ)), mul_smul, ← rootSpan_flip]
-  exact (weylGroup.mk_rootSpan_smul (P := Q.flip) ⟨_, hw⟩ _).symm
+  rw [hσ, mul_smul, ← Subgroup.smul_def, hy, ← rootSpan_flip, weylGroup.mk_rootSpan_smul]
 
 end Equiv
 

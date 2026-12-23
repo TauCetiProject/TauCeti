@@ -73,6 +73,8 @@ of `P.flip.baseChange ℚ` and `b.flip.baseChange ℚ`. As in
 * `RootPairing.NewtonOrbit.fundamentalGroupClass_eq_of_le` and
   `RootPairing.NewtonOrbit.fundamentalGroupClass_mem_invariants`: the image in `ℚ ⊗ π₁` is fixed by
   `Γ`, and comparable orbits have the same image.
+* `RootPairing.NewtonOrbit.twist_id`, `RootPairing.NewtonOrbit.twist_comp` and
+  `RootPairing.NewtonOrbit.twist_symm`: the transport is functorial.
 * `RootPairing.NewtonOrbit.twist_comp_of_mem_weylGroup`: the transport does not depend on the
   representative of the inner twisting.
 * `RootPairing.NewtonOrbit.le_iff_eq_of_isEmpty`: for a torus, dominance is equality.
@@ -432,6 +434,57 @@ theorem orbit_twist_symm (y : NewtonOrbit ν) :
     ((twist e h).symm y).orbit = (e.dualBaseChange ℚ).weylOrbitEquiv.symm y.orbit :=
   (rfl)
 
+include h in
+/-- If `Γ` carries `x` into its Weyl orbit, then it does so for the image of `x` under `e`. -/
+theorem dualGaloisRepresentation_coweightEquiv_symm_mem_orbit {x : ℚ ⊗[ℤ] N}
+    (hx : ∀ σ, (P.dualGaloisRepresentation μ).baseChange ℚ σ x ∈
+      MulAction.orbit (P.flip.baseChange ℚ).weylGroup x) (σ : Γ) :
+    (Q.dualGaloisRepresentation ν).baseChange ℚ σ
+        ((e.coweightEquiv.symm : N →ₗ[ℤ] N₂).baseChange ℚ x) ∈
+      MulAction.orbit (Q.flip.baseChange ℚ).weylGroup
+        ((e.coweightEquiv.symm : N →ₗ[ℤ] N₂).baseChange ℚ x) :=
+  (twist e h (ofCocharacter x hx)).dualGaloisRepresentation_mem_orbit (by
+    rw [orbit_twist, orbit_ofCocharacter, Equiv.weylOrbitEquiv_mk,
+      Equiv.weightEquiv_dualBaseChange]) σ
+
+/-- The transport sends the Newton orbit of `x` to the Newton orbit of the image of `x`. -/
+@[simp]
+theorem twist_ofCocharacter {x : ℚ ⊗[ℤ] N}
+    (hx : ∀ σ, (P.dualGaloisRepresentation μ).baseChange ℚ σ x ∈
+      MulAction.orbit (P.flip.baseChange ℚ).weylGroup x) :
+    twist e h (ofCocharacter x hx) =
+      ofCocharacter ((e.coweightEquiv.symm : N →ₗ[ℤ] N₂).baseChange ℚ x)
+        (dualGaloisRepresentation_coweightEquiv_symm_mem_orbit e h hx) :=
+  NewtonOrbit.ext <| by
+    rw [orbit_twist, orbit_ofCocharacter, orbit_ofCocharacter, Equiv.weylOrbitEquiv_mk,
+      Equiv.weightEquiv_dualBaseChange]
+
+/-- The transport of Newton orbits along the identity equivalence is the identity. -/
+@[simp]
+theorem twist_id (h : ∀ σ, μ σ * ((Equiv.id P).autCongr (μ σ))⁻¹ ∈ P.weylGroup) :
+    twist (Equiv.id P) h = OrderIso.refl (NewtonOrbit μ) := by
+  refine OrderIso.ext (funext fun x ↦ NewtonOrbit.ext ?_)
+  rw [orbit_twist, Equiv.dualBaseChange_id, Equiv.weylOrbitEquiv_id, Equiv.refl_apply,
+    OrderIso.refl_apply]
+
+/-- The transport of Newton orbits along a composite is the composite of the transports. -/
+theorem twist_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [AddCommGroup N₃] [Module.Free ℤ M₃]
+    [Module.Finite ℤ M₃] {T : RootPairing ι₃ ℤ M₃ N₃} {ρ : Γ →* T.Aut} (f : Q.Equiv T)
+    (h' : ∀ σ, ρ σ * (f.autCongr (ν σ))⁻¹ ∈ T.weylGroup) :
+    twist (Equiv.comp f e)
+        (fun σ ↦ e.mul_inv_autCongr_comp_mem_weylGroup f (h σ) (h' σ)) =
+      (twist e h).trans (twist f h') := by
+  refine OrderIso.ext (funext fun x ↦ NewtonOrbit.ext ?_)
+  rw [orbit_twist, Equiv.dualBaseChange_comp, Equiv.weylOrbitEquiv_comp, Equiv.trans_apply,
+    OrderIso.trans_apply, orbit_twist, orbit_twist]
+
+/-- The transport of Newton orbits along the inverse equivalence is the inverse transport. -/
+theorem twist_symm :
+    twist (Equiv.symm P Q e) (fun σ ↦ e.mul_inv_autCongr_symm_mem_weylGroup (h σ)) =
+      (twist e h).symm := by
+  refine OrderIso.ext (funext fun y ↦ NewtonOrbit.ext ?_)
+  rw [orbit_twist, orbit_twist_symm, Equiv.dualBaseChange_symm, Equiv.weylOrbitEquiv_symm]
+
 /-- **The transport of Newton orbits does not depend on the representative of the inner twisting**:
 equivalences which differ by the Weyl group induce the same map. The actions correspond under
 `w ∘ e` because they do under `e`
@@ -440,7 +493,7 @@ theorem twist_comp_of_mem_weylGroup {w : Q.Aut} (hw : w ∈ Q.weylGroup) :
     twist (Equiv.comp w e)
       (fun σ ↦ (e.mul_inv_autCongr_comp_mem_weylGroup_iff hw).mpr (h σ)) = twist e h := by
   refine OrderIso.ext (funext fun x ↦ NewtonOrbit.ext ?_)
-  rw [orbit_twist, orbit_twist, Equiv.dualBaseChange_comp_aut,
+  rw [orbit_twist, orbit_twist, Equiv.dualBaseChange_comp, Equiv.dualBaseChange_aut,
     Equiv.weylOrbitEquiv_comp_of_mem_weylGroup _
       (Equiv.baseChangeHom_mem_weylGroup ℚ (Equiv.autFlip_mem_weylGroup hw))]
 
@@ -455,9 +508,8 @@ theorem fundamentalGroupClass_twist (x : NewtonOrbit μ) :
     LinearMap.ext fun y ↦ e.fundamentalGroupEquiv_mk y
   have hbase := congr(LinearMap.baseChange ℚ $hcomm x)
   simp only [LinearMap.baseChange_comp, LinearMap.comp_apply] at hbase
-  rw [fundamentalGroupClass_ofCocharacter, hbase, fundamentalGroupClass, orbit_twist,
-    orbit_ofCocharacter, Equiv.weylOrbitEquiv_mk, MulAction.orbitRelQuotientLift_mk,
-    Equiv.weightEquiv_dualBaseChange]
+  rw [twist_ofCocharacter, fundamentalGroupClass_ofCocharacter, fundamentalGroupClass_ofCocharacter,
+    hbase]
 
 end Twist
 
