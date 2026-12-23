@@ -195,9 +195,10 @@ private theorem coefficientMatrix_mem_iSup_weightSpace (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) (i j : ι) :
     coefficientMatrix (C := A) b i j ∈ ⨆ r, h.weightSpace r := by
   obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
-  rw [← Matrix.map_mul_map_mul_of_mul_eq_one (algebraMap ℂ A)
-    (Matrix.mem_unitary_iff_conjTranspose.mp hU).2 (coefficientMatrix (C := A) b),
-    Matrix.mul_apply]
+  -- `u = U * (Uᴴ * u)`, since `U * Uᴴ = 1` and entrywise images keep this.
+  rw [← Matrix.one_mul (coefficientMatrix (C := A) b),
+    ← Matrix.map_mul_map_eq_one U (algebraMap ℂ A) (Matrix.mem_unitary_iff_conjTranspose.mp hU).2,
+    Matrix.mul_assoc, Matrix.mul_apply]
   refine Submodule.sum_mem _ fun k _ ↦ ?_
   rw [Matrix.map_apply, ← Algebra.smul_def]
   exact Submodule.smul_mem _ _ <| Submodule.mem_iSup_of_mem ⟨d k, hd k⟩ <|
@@ -328,8 +329,10 @@ theorem map_woronowiczCharacter_coefficientMatrix (z : ℂ) (b : Basis ι ℂ M)
     simp [Matrix.mul_apply, ← Algebra.smul_def]
   ext i j
   rw [Matrix.map_apply]
-  conv_lhs => rw [← Matrix.map_mul_map_mul_of_mul_eq_one (algebraMap ℂ A)
-    (Matrix.mem_unitary_iff_conjTranspose.mp hU).2 u]
+  -- `u = U * (Uᴴ * u)`, since `U * Uᴴ = 1` and entrywise images keep this.
+  conv_lhs => rw [← Matrix.one_mul u,
+    ← Matrix.map_mul_map_eq_one U (algebraMap ℂ A) (Matrix.mem_unitary_iff_conjTranspose.mp hU).2,
+    Matrix.mul_assoc]
   -- Both sides are sums over `k`: on the left of `f_z (U i k • w k j)`.
   rw [Matrix.mul_apply, map_sum, Matrix.mul_assoc, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_

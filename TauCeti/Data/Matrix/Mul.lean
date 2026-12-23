@@ -116,8 +116,6 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
 * `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
   `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
-* `Matrix.map_mul_map_mul_of_mul_eq_one`: if `B * A = 1`, then
-  `B.map f * (A.map f * X) = X` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
   of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
@@ -515,13 +513,6 @@ theorem map_mulVec_map_mulVec_of_mul_eq_one {R S F m : Type*} [NonAssocSemiring 
     [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
     {B : Matrix n m R} (hBA : B * A = 1) (z : n → S) : B.map f *ᵥ (A.map f *ᵥ z) = z := by
   rw [mulVec_mulVec, ← Matrix.map_mul, hBA, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
-
-/-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
-cancel on matrices: `B.map f * (A.map f * X) = X`. -/
-theorem map_mul_map_mul_of_mul_eq_one {R S F m o : Type*} [NonAssocSemiring R]
-    [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
-    {B : Matrix n m R} (hBA : B * A = 1) (X : Matrix n o S) : B.map f * (A.map f * X) = X := by
-  rw [← Matrix.mul_assoc, map_mul_map_eq_one B f hBA, Matrix.one_mul]
 
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/
