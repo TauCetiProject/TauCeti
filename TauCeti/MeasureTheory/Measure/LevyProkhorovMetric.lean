@@ -23,6 +23,8 @@ that Borel measures at zero Lévy–Prokhorov edistance are equal when the first
 * `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if two a.e.-measurable maps are
   almost everywhere at distance at most `δ`, then the Lévy–Prokhorov distance between the
   pushforwards of a measure along them is at most `δ`.
+* `MeasureTheory.Measure.levyProkhorovEDist_smul_add_smul_le`: a convex combination
+  `s • μ + t • ν` of probability measures is at Lévy–Prokhorov distance at most `t` from `μ`.
 * `LipschitzWith.levyProkhorovEDist_map_le`: pushforward along a measurable `1`-Lipschitz map
   does not increase Lévy–Prokhorov edistance.
 * `MeasureTheory.eq_of_levyProkhorovEDist_eq_zero`: Borel measures at zero Lévy–Prokhorov
@@ -103,6 +105,30 @@ theorem levyProkhorovEDist_map_le_of_edist_le
     filter_upwards [hδ] with x hx using edist_comm (F x) (G x) ▸ hx
   exact levyProkhorovEDist_le_of_forall _ _ _ fun ε B hδε hε hB ↦
     ⟨key hF hG hδ hδε hε hB, key hG hF hδ' hδε hε hB⟩
+
+/-- A convex combination `s • μ + t • ν` of two measures, each a probability measure or zero, is at
+Lévy–Prokhorov edistance at most `t` from `μ`. -/
+theorem levyProkhorovEDist_smul_add_smul_le {Z : Type*} [PseudoEMetricSpace Z] [MeasurableSpace Z]
+    (μ ν : Measure Z) [IsZeroOrProbabilityMeasure μ] [IsZeroOrProbabilityMeasure ν] {s t : ℝ≥0∞}
+    (h : s + t = 1) : levyProkhorovEDist (s • μ + t • ν) μ ≤ t := by
+  refine levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε hε' _ ↦ ?_
+  have hB : B ⊆ thickening ε.toReal B :=
+    self_subset_thickening (ENNReal.toReal_pos (pos_of_gt hε).ne' hε'.ne) B
+  simp only [add_apply, smul_apply, smul_eq_mul]
+  constructor
+  · calc s * μ B + t * ν B ≤ 1 * μ B + t * 1 := by
+          gcongr
+          exacts [le_self_add.trans_eq h, prob_le_one]
+      _ ≤ μ (thickening ε.toReal B) + ε := by
+          rw [one_mul, mul_one]
+          gcongr
+  · calc μ B = s * μ B + t * μ B := by rw [← add_mul, h, one_mul]
+      _ ≤ s * μ (thickening ε.toReal B) + t * 1 := by
+          gcongr
+          exact prob_le_one
+      _ ≤ s * μ (thickening ε.toReal B) + t * ν (thickening ε.toReal B) + ε := by
+          rw [mul_one]
+          exact add_le_add le_self_add hε.le
 
 end MeasureTheory.Measure
 

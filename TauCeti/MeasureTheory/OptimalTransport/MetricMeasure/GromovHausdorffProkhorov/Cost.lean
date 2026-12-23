@@ -37,6 +37,8 @@ count through the Hausdorff term.
   coupling whose cost is at most the cost computed in that space
   (`TauCeti.ghpCost_of_isometry_le`), so allowing arbitrary common spaces would not lower the
   infimum of the costs (Abraham–Delmas–Hoscheit, Lemma 4.1).
+* A map moving almost every point by at most `δ` across a coupling moves the measure at cost at
+  most the Hausdorff term of the coupling plus `δ` (`TauCeti.IsMetricCoupling.ghpCost_map_le`).
 * For the coupling of a space with itself by its own distance, the cost is the Lévy–Prokhorov
   edistance (`TauCeti.ghpCost_isMetricCoupling_edist`).
 * Exchanging the two spaces does not change the cost (`TauCeti.ghpCost_swap`), and placing two
@@ -136,6 +138,22 @@ theorem ghpCost_of_isometry_le [PseudoEMetricSpace X] [MeasurableSpace X] [Pseud
   refine add_le_add ?_ ?_
   · rw [IsMetricCoupling.hausdorffEDist_range_inl_inr, hausdorffEDist_range_eq_max]
   · exact levyProkhorovEDist_map_inl_inr_le_of_isometry hT hS hTm hSm
+
+/-- If `T` sends almost every point to a point at cross distance at most `δ`, then the metric
+coupling compares a measure with its image under `T` at cost at most its Hausdorff term plus
+`δ`. -/
+theorem IsMetricCoupling.ghpCost_map_le [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
+    {μ : Measure X} {T : X → Y} (hT : AEMeasurable T μ) {δ : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, f x (T x) ≤ δ) :
+    ghpCost hf μ (μ.map T) ≤
+      @hausdorffEDist (X ⊕ Y) hf.pseudoEMetricSpace (range Sum.inl) (range Sum.inr) + δ := by
+  let := hf.pseudoEMetricSpace
+  rw [ghpCost_def, AEMeasurable.map_map_of_aemeasurable measurable_inr.aemeasurable hT]
+  gcongr
+  refine μ.levyProkhorovEDist_map_le_of_edist_le measurable_inl.aemeasurable
+    (measurable_inr.comp_aemeasurable hT) ?_
+  simpa only [Function.comp_apply, hf.pseudoEMetricSpace_edist_inl_inr] using h
 
 /-- For the coupling of `X` with itself by its own distance, the Hausdorff term vanishes and the
 cost is the Lévy–Prokhorov edistance of the two measures. -/
