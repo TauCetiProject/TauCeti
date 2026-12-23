@@ -61,7 +61,7 @@ variable {R n d}
 
 /-- An injective index function makes the monomial basis read the coefficients of a group-algebra
 element off the image of its basis vector: this is the mechanism behind faithfulness. -/
-theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
+theorem repr_permTensorActionAlgHom_tensorPowerBasis_of_injective
     (a : MonoidAlgebra R (Equiv.Perm (Fin d))) {f : Fin d → Fin n} (hf : Function.Injective f)
     (ρ : Equiv.Perm (Fin d)) :
     (tensorPowerBasis R n d).repr
@@ -83,8 +83,8 @@ theorem permTensorActionAlgHom_injective_of_le (h : d ≤ n) :
   intro a b hab
   rw [← MonoidAlgebra.coeff_inj]
   ext ρ
-  rw [← repr_permTensorActionAlgHom_apply_tensorPowerBasis a (Fin.castLE_injective h) ρ,
-    ← repr_permTensorActionAlgHom_apply_tensorPowerBasis b (Fin.castLE_injective h) ρ, hab]
+  rw [← repr_permTensorActionAlgHom_tensorPowerBasis_of_injective a (Fin.castLE_injective h) ρ,
+    ← repr_permTensorActionAlgHom_tensorPowerBasis_of_injective b (Fin.castLE_injective h) ρ, hab]
 
 end CommSemiring
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.SignedMurphy.Basis
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Faithful
 
-import TauCeti.Combinatorics.Young.StandardTableau.Separation
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Span.Basic
@@ -52,7 +51,7 @@ the image of the place action, whose rank over a nontrivial ring is `∑_{μ₁ 
   Murphy elements lies in the kernel of the place action.
 * `TauCeti.ker_permTensorActionAlgHom_eq_span_signedMurphy`: **Härterich's lemma**, the kernel of
   the place action is exactly this span.
-* `TauCeti.linearIndependent_permTensorActionAlgHom_signedMurphyElement` and
+* `TauCeti.linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le` and
   `TauCeti.span_range_permTensorActionAlgHom_signedMurphyElement`: the operators of the signed
   Murphy elements with first row of length at most `d` form a basis of the image of the place
   action.
@@ -175,7 +174,7 @@ variable (R d n) in
 /-- **The signed Murphy elements with a short first row act independently.** Over every
 commutative ring `R`, the operators on `(R^d)^{⊗n}` given by Murphy's signed elements `y_st` whose
 common shape has first row of length at most `d` are linearly independent. -/
-theorem linearIndependent_permTensorActionAlgHom_signedMurphyElement :
+theorem linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le :
     LinearIndependent R fun x : {x : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
         StandardYoungTableau (ofPartition μ) // (ofPartition x.1).rowLen 0 ≤ d} =>
       permTensorActionAlgHom R d n (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2) := by
@@ -226,7 +225,7 @@ theorem ker_permTensorActionAlgHom_eq_span_signedMurphy :
     (isCompl_compl (x := {x | d < (ofPartition x.1).rowLen 0})).codisjoint
   -- The short part meets the kernel trivially, as its operators are linearly independent.
   have hdisj := Submodule.range_ker_disjoint (f := (permTensorActionAlgHom R d n).toLinearMap)
-    (linearIndependent_permTensorActionAlgHom_signedMurphyElement R d n)
+    (linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le R d n)
   refine (le_iff_eq_of_codisjoint_of_disjoint ?_ hdisj).mp
     (span_signedMurphyElement_le_ker_permTensorActionAlgHom R d n)
   convert hcod using 2
@@ -238,7 +237,8 @@ theorem ker_permTensorActionAlgHom_eq_span_signedMurphy :
 variable (R d n) in
 /-- The image of the place action of `R[𝔖_n]` on `(R^d)^{⊗n}` is spanned by the operators of
 Murphy's signed elements whose common shape has first row of length at most `d`; by
-`TauCeti.linearIndependent_permTensorActionAlgHom_signedMurphyElement` they form a basis of it. -/
+`TauCeti.linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le` they form a
+basis of it. -/
 theorem span_range_permTensorActionAlgHom_signedMurphyElement :
     Submodule.span R (Set.range fun x : {x : Σ μ : n.Partition,
         StandardYoungTableau (ofPartition μ) × StandardYoungTableau (ofPartition μ) //
@@ -264,7 +264,8 @@ theorem finrank_range_permTensorActionAlgHom [Nontrivial R] :
         Fintype.card (StandardYoungTableau (ofPartition μ)) ^ 2 := by
   classical
   rw [← span_range_permTensorActionAlgHom_signedMurphyElement,
-    finrank_span_eq_card (linearIndependent_permTensorActionAlgHom_signedMurphyElement R d n),
+    finrank_span_eq_card
+      (linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le R d n),
     Fintype.card_congr (Equiv.subtypeSigmaEquiv
       (fun μ : n.Partition => StandardYoungTableau (ofPartition μ) ×
         StandardYoungTableau (ofPartition μ)) fun μ => (ofPartition μ).rowLen 0 ≤ d),

@@ -7,23 +7,15 @@ module
 
 public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.Combinatorics.Young.Partitions
-public import TauCeti.Combinatorics.Young.RowStandardTableau.Basic
 public import TauCeti.Combinatorics.Young.StandardTableau.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Order
 
 /-!
-# Separation of standard tableaux by transformed contents and by row counts
+# Separation of standard tableaux by transformed contents
 
 A function on integer contents which separates the addable cells of every smaller Young
 diagram also separates standard tableaux, including tableaux of different shapes. This gives a
 combinatorial criterion for distinguishing simultaneous tableau eigenvalues.
-
-The row counts of a row-standard tableau (`TauCeti.YoungTableau.rowCount`), which define the
-dominance order on tabloids, also determine the tableau together with its shape
-(`TauCeti.RowStandardTableau.sigma_rowCount_injective`). In particular this holds for standard
-tableaux (`TauCeti.StandardYoungTableau.sigma_rowCount_injective`), which are also determined by the
-row counts of their transposes (`TauCeti.StandardYoungTableau.sigma_rowCount_transpose_injective`).
-Hence dominance is antisymmetric on row-standard tableaux even across shapes.
 
 ## References
 
@@ -34,11 +26,9 @@ Hence dominance is antisymmetric on row-standard tableaux even across shapes.
 
 public section
 
-namespace TauCeti
+namespace TauCeti.StandardYoungTableau
 
 open YoungTableau
-
-namespace StandardYoungTableau
 
 variable {n : ℕ}
 
@@ -124,54 +114,4 @@ theorem sigma_comp_labelContent_injective_of_injOn_addables {A : Type*} (f : ℤ
   simpa only [cell, Fin.cast_cast, Fin.cast_refl, id_eq, rowIndex_def, colIndex_def, Prod.mk.eta]
     using hcell (Fin.cast (YoungDiagram.card_ofPartition p) i)
 
-end StandardYoungTableau
-
-/-- **The row counts determine a row-standard tableau and its shape.** Counting all the labels in
-the first rows gives the row lengths of the shape, and then the counts give the row of each
-label. -/
-theorem RowStandardTableau.sigma_rowCount_injective :
-    Function.Injective fun T : Σ μ : YoungDiagram, RowStandardTableau μ =>
-      rowCount T.2.toTableau := by
-  rintro ⟨μ, T⟩ ⟨ν, U⟩ h
-  replace h (m i : ℕ) : rowCount T.toTableau m i = rowCount U.toTableau m i :=
-    congrFun₂ h m i
-  -- Once the cutoff exceeds every label, the row counts are the partial sums of the row lengths.
-  have hsum {κ : YoungDiagram} (V : YoungTableau κ) {m : ℕ} (hm : κ.card ≤ m) (i : ℕ) :
-      rowCount V m i = (κ.rowLens.take (i + 1)).sum := by
-    simp only [rowCount_def, ← card_filter_rowIndex_lt V, Nat.lt_succ_iff,
-      fun k : Fin κ.card => k.isLt.trans_le hm, true_and]
-  have htake (i : ℕ) : (μ.rowLens.take i).sum = (ν.rowLens.take i).sum := by
-    cases i with
-    | zero => simp
-    | succ i => rw [← hsum T.toTableau (le_max_left _ ν.card),
-        ← hsum U.toTableau (le_max_right μ.card _), h]
-  obtain rfl : μ = ν := YoungDiagram.rowLen_injective <| funext fun i => by
-    have := htake (i + 1)
-    rwa [YoungDiagram.sum_take_succ_rowLens, YoungDiagram.sum_take_succ_rowLens, htake i,
-      Nat.add_left_cancel_iff] at this
-  obtain rfl : T = U :=
-    rowIndex_injective (rowIndex_eq_of_rowCount_eq fun m _ i _ => h m i)
-  rfl
-
-namespace StandardYoungTableau
-
-/-- **The row counts determine a standard tableau and its shape.** -/
-theorem sigma_rowCount_injective :
-    Function.Injective fun T : Σ μ : YoungDiagram, StandardYoungTableau μ =>
-      rowCount T.2.toTableau := by
-  simpa only [Function.comp_def, Sigma.map, id_eq, toRowStandard_toTableau] using
-    RowStandardTableau.sigma_rowCount_injective.comp
-      (Function.injective_id.sigma_map fun _ => toRowStandard_injective)
-
-/-- **The row counts of the transpose determine a standard tableau and its shape.** -/
-theorem sigma_rowCount_transpose_injective :
-    Function.Injective fun T : Σ μ : YoungDiagram, StandardYoungTableau μ =>
-      rowCount T.2.transpose.toTableau := by
-  simpa only [Function.comp_def, Sigma.map, transposeEquiv_apply] using
-    sigma_rowCount_injective.comp
-      ((Function.Involutive.injective YoungDiagram.transpose_transpose).sigma_map
-        fun μ => (transposeEquiv μ).injective)
-
-end StandardYoungTableau
-
-end TauCeti
+end TauCeti.StandardYoungTableau
