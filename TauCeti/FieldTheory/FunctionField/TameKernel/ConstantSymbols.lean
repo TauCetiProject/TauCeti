@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -83,6 +84,13 @@ noncomputable def constantEntrySymbols : AddSubgroup (MilnorK.degree K 2) :=
   .closure <| Set.range fun hc : Kˣ × kˣ ↦
     toK2 (Finsupp.single (hc.1, Units.map (algebraMap k K : k →* K) hc.2) 1)
 
+/-- A subgroup contains `constantEntrySymbols k K` exactly when it contains every symbol `{h, c}`
+with `h ∈ Kˣ` and `c ∈ kˣ`. -/
+theorem constantEntrySymbols_le_iff {H : AddSubgroup (MilnorK.degree K 2)} :
+    constantEntrySymbols k K ≤ H ↔ ∀ (h : Kˣ) (c : kˣ),
+      toK2 (Finsupp.single (h, Units.map (algebraMap k K : k →* K) c) 1) ∈ H := by
+  simp [constantEntrySymbols, AddSubgroup.closure_le, Set.range_subset_iff]
+
 /-- A multiple of a symbol `{h, c}` with `c ∈ kˣ` lies in `constantEntrySymbols k K`. -/
 theorem SymbolCandidate.toK2_single_map_algebraMap_right_mem (h : Kˣ) (c : kˣ) (n : ℤ) :
     toK2 (Finsupp.single (h, Units.map (algebraMap k K : k →* K) c) n) ∈
@@ -137,10 +145,9 @@ private theorem constantEntryHom_tmul (h : Additive Kˣ) (c : Additive kˣ) :
 
 private theorem exists_constantEntryHom_eq {x : MilnorK.degree K 2}
     (hx : x ∈ constantEntrySymbols k K) : ∃ y, constantEntryHom (k := k) y = x := by
-  suffices h : constantEntrySymbols k K ≤ (constantEntryHom (k := k)).toAddMonoidHom.range from h hx
-  refine (AddSubgroup.closure_le _).2 ?_
-  rintro _ ⟨⟨h, c⟩, rfl⟩
-  exact ⟨.ofMul h ⊗ₜ .ofMul c, constantEntryHom_tmul _ _⟩
+  have h : constantEntrySymbols k K ≤ (constantEntryHom (k := k)).toAddMonoidHom.range :=
+    constantEntrySymbols_le_iff.2 fun h c ↦ ⟨.ofMul h ⊗ₜ .ofMul c, constantEntryHom_tmul _ _⟩
+  exact h hx
 
 /-- The tame symbol of `∑ {h_i, c_i}` at `P` is the inverse of the coefficient at `P` of
 `∑ div h_i ⊗ c_i`. -/
@@ -154,10 +161,7 @@ private theorem tameHom_constantEntryHom [DecidableEq (Place k K)] (hK : IsFunct
   | tmul h c =>
     have hP : Divisor.principalHom hK h P = P.ord (h.toMul : K) := by
       rw [Divisor.principalHom_apply, ← Divisor.coeff_principal hK, WeilDivisor.coeff_eq_apply]
-    rw [constantEntryHom_tmul, Place.tameHom_toK2, tame_single, zpow_one,
-      Place.tameValue_map_algebraMap_right, LinearMap.rTensor_tmul,
-      finsuppScalarLeft_apply_tmul_apply, map_zsmul, ← neg_zsmul, AddMonoidHom.coe_toIntLinearMap,
-      hP, ofMul_zpow, MonoidHom.toAdditive_apply_apply]
+    simp [constantEntryHom_tmul, tame_single, Place.tameValue_map_algebraMap_right, hP]
   | add y z hy hz => simp only [map_add, hy, hz, add_apply, neg_add]
 
 /-- **An unramified combination of symbols `{h, c}` with `c ∈ kˣ` comes from `K₂(k)` up to
