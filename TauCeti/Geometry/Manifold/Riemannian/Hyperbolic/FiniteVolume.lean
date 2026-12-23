@@ -103,7 +103,7 @@ def IsFiniteVolumeHyperbolic : Prop :=
 finite volume, computed for any Borel measurable structure. -/
 theorem isFiniteVolumeHyperbolic_iff [MeasurableSpace M] [BorelSpace M] :
     IsFiniteVolumeHyperbolic I M ↔ ∃ g : HyperbolicMetric (I := I) (M := M), g.HasFiniteVolume := by
-  obtain rfl := BorelSpace.measurable_eq (α := M)
+  obtain rfl := BorelSpace.measurable_eq (X := M)
   exact Iff.rfl
 
 /-- A manifold that is hyperbolic of finite volume is hyperbolic. -/

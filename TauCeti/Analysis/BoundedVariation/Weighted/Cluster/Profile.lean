@@ -330,7 +330,7 @@ private theorem annulus_spec (hW : ContDiff ℝ 1 W) [IsFiniteMeasure (weightedM
   refine ⟨hBm.diff hAm, ?_, ?_⟩
   · rw [annulus, measure_sdiff hsub hAm.nullMeasurableSet (measure_ne_top _ _), hAμ, hBμ,
       ENNReal.ofReal_sub _ ha]
-  -- The frontier lies in the frontiers of the two sublevel sets, on which `e^{−W}` is bounded.
+  -- The frontier lies in the frontiers of the two sublevel sets, which are bounded.
   have hfr : frontier (annulus W a b) ⊆ closedBall 0 (max R R') := by
     rw [annulus, sdiff_eq]
     refine (frontier_inter_subset _ _).trans (union_subset ?_ ?_)
@@ -338,16 +338,11 @@ private theorem annulus_spec (hW : ContDiff ℝ 1 W) [IsFiniteMeasure (weightedM
     · refine inter_subset_right.trans ?_
       rw [frontier_compl]
       exact hR.trans (closedBall_subset_closedBall (le_max_left _ _))
-  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) (max R R')).exists_bound_of_continuousOn
-    hW.continuous.neg.rexp.continuousOn
-  have hP : perimeter volume ⊤ (annulus W a b) ≠ ⊤ :=
-    ((perimeter_diff_le hBm.nullMeasurableSet hAm.nullMeasurableSet).trans_lt
-      (ENNReal.add_lt_top.2 ⟨hBP.lt_top, hAP.lt_top⟩)).ne
-  have hCb (x : E) (hx : x ∈ frontier (annulus W a b) ∩ (⊤ : TopologicalSpace.Opens E)) :
-      Real.exp (-W x) ≤ C := by
-    simpa [Real.norm_of_nonneg (Real.exp_pos _).le] using hC x (hfr hx.1)
-  exact (weightedPerimeter_le_ofReal_mul_perimeter hW (hBm.diff hAm).nullMeasurableSet
-    hCb).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hP.lt_top)
+  have hP : perimeter volume ⊤ (annulus W a b) < ⊤ :=
+    (perimeter_diff_le hBm.nullMeasurableSet hAm.nullMeasurableSet).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hBP.lt_top, hAP.lt_top⟩)
+  exact weightedPerimeter_lt_top_of_isBounded_frontier_inter hW (hBm.diff hAm).nullMeasurableSet
+    (isBounded_closedBall.subset (inter_subset_left.trans hfr)) hP
 
 /-- **Clusters with prescribed cell measures.** In dimension at least one, for a `C¹` weight whose
 measure `μ` is finite, every nonnegative `v` with `Σ v_i = μ(E)` is the vector of cell measures of

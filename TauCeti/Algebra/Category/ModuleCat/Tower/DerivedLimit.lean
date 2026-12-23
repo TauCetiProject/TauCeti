@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Product
 public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
+public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # Derived limits of towers of complexes of modules
@@ -72,6 +73,8 @@ with localization.
 * `TauCeti.ModuleTower.derivedLimitIsoLimComplex`: the isomorphism `Rlim K ≅ lim K` in that case,
   compatible with the projections
   (`TauCeti.ModuleTower.derivedLimitIsoLimComplex_inv_comp_derivedLimitπ`).
+* `TauCeti.ModuleTower.constLimComplexIso`: the termwise limit of the constant tower on a complex
+  `K` is `K`; its levels are identified with `K` by `TauCeti.ModuleTower.constComplexEvalIso`.
 
 ## References
 
@@ -226,6 +229,30 @@ variable {R}
 theorem limComplexι_app_f (K : CochainComplex (ModuleTower.{v} R) ℤ) (i : ℤ) :
     ((limComplexι R).app K).f i = (limι R).app (K.X i) :=
   (rfl)
+
+variable (R) in
+/-- The termwise limit of the constant tower on a complex `K` is `K`, naturally in `K`. -/
+def constLimComplexIso : 𝟭 (CochainComplex (ModuleCat.{v} R) ℤ) ≅
+    (Functor.const ℕᵒᵖ).mapHomologicalComplex _ ⋙ limComplexFunctor R :=
+  (Functor.mapHomologicalComplexCompIso constLimIso.symm _ ≪≫
+    Functor.mapHomologicalComplexIdIso _ _).symm
+
+/-- In each degree, `constLimComplexIso` is the isomorphism `constLimIso` for modules. -/
+@[simp]
+theorem constLimComplexIso_hom_app_f (K : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℤ) :
+    ((constLimComplexIso R).hom.app K).f n = constLimIso.hom.app (K.X n) :=
+  -- By definition, the left side is the identity, from `Functor.mapHomologicalComplexIdIso`,
+  -- followed by the right side.
+  Category.id_comp _
+
+/-- The `n`-th level of the constant tower on a complex `K` is `K`, by the identity in each
+degree. -/
+@[expose, simps! hom_f inv_f]
+def constComplexEvalIso (n : ℕ) (K : CochainComplex (ModuleCat.{v} R) ℤ) :
+    (((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapHomologicalComplex _).obj
+      (((Functor.const ℕᵒᵖ).mapHomologicalComplex (.up ℤ)).obj K) ≅ K :=
+  (Functor.mapHomologicalComplexCompIso (Functor.constCompEvaluationObj _ (op n)) _ ≪≫
+    Functor.mapHomologicalComplexIdIso _ _).app K
 
 /-- The termwise limit is killed by the shift: `lim K → ∏ₙ Kₙ → ∏ₙ Kₙ` vanishes. -/
 @[reassoc (attr := simp)]

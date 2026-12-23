@@ -145,11 +145,11 @@ private noncomputable abbrev residueMap (p : PrimeSpectrum R) :
   Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
 
 private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBaseChange_zero
-    {K : Type u} [Field K] [Algebra R K]
+    {K : Type u} [CommRing K] [Algebra R K]
     {Y : Scheme.{u}} [Y.Over (Spec (.of K))] {i : Y ⟶ X}
-    (H : IsPullback i (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
+    (H : CommSq i (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R K))))
-    (L : InvertibleSheaf X) (j : Spec (.of K) ⟶ Y)
+    (L : InvertibleSheaf X) {Z : Scheme.{u}} [Nonempty Z] (j : Z ⟶ Y)
     (hL : LineBundleClass.mk ((InvertibleSheaf.pullback i).obj L) = 1)
     (hBC : Function.Surjective (cohomologyBaseChange H L.obj 0)) :
     ∃ s : Γ(L.obj, ⊤),
@@ -234,7 +234,7 @@ private theorem exists_nonzero_residueEvaluation (L : InvertibleSheaf X)
       ((InvertibleSheaf.pullback (pullback.fst (X ↘ Spec (.of R)) (residueMap p))).obj L) = 1)
     (hBC : Function.Surjective
       (cohomologyBaseChange (R := R) (R' := p.asIdeal.ResidueField)
-        (IsPullback.of_hasPullback (X ↘ Spec (.of R)) (residueMap p)) L.obj 0)) :
+        (IsPullback.of_hasPullback (X ↘ Spec (.of R)) (residueMap p)).toCommSq L.obj 0)) :
     ∃ s : Γ(L.obj, ⊤), (residueMap p).pullbackSections ((Scheme.Modules.pullback e).obj L.obj) ⊤
       (e.pullbackSections L.obj ⊤ s) ≠ 0 := by
   let f := X ↘ Spec (.of R)
@@ -245,7 +245,7 @@ private theorem exists_nonzero_residueEvaluation (L : InvertibleSheaf X)
     pullbackSection f t (t ≫ e) (by simp [f, Category.assoc, he])
   have hj : j ≫ i = t ≫ e := pullbackSection_fst _ _ _ _
   obtain ⟨s, hs⟩ := exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBaseChange_zero
-    (IsPullback.of_hasPullback f t) L j hL hBC
+    (IsPullback.of_hasPullback f t).toCommSq L j hL hBC
   refine ⟨s, fun hz ↦ hs ?_⟩
   -- Compare the two composites through the base-changed section.
   have hz' : (t ≫ e).pullbackSections L.obj ⊤ s = 0 := by
@@ -301,7 +301,7 @@ theorem pullbackSections_surjective_of_fiberwise_trivial (L : InvertibleSheaf X)
     (hBC : ∀ p : PrimeSpectrum R, Function.Surjective
       (cohomologyBaseChange (R := R) (R' := p.asIdeal.ResidueField)
         (IsPullback.of_hasPullback (X ↘ Spec (.of R))
-          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) L.obj 0)) :
+          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))).toCommSq L.obj 0)) :
     Function.Surjective (e.pullbackSections L.obj ⊤) := by
   let N : InvertibleSheaf (Spec (.of R)) := ⟨(Scheme.Modules.pullback e).obj L.obj, inferInstance⟩
   obtain ⟨F, hF⟩ := exists_sectionPullbackLinear L he
@@ -387,9 +387,12 @@ theorem mk_eq_one_of_fiberwise_trivial (L : InvertibleSheaf X)
       LineBundleClass.mk_eq_mk_iff.mpr ⟨(eqToIso (InvertibleSheaf.pullback_obj_obj i L)).symm⟩
     exact M.finrank_cohomology_zero_eq_one_of_mk_eq_one K (hM.trans (hclass p))
   have H := L.pullbackSections_surjective_of_fiberwise_trivial he hclass fun p ↦
-    (bijective_cohomologyBaseChange_zero_of_isLocallyConstant L.obj hflat
+    (bijective_cohomologyBaseChange_of_isLocallyConstant (n := 0) L.obj hflat
       (L.obj.finite_cohomology_of_isProper R)
-      (IsLocallyConstant.of_constant _ fun p q ↦ (hrank p).trans (hrank q).symm)
+      (IsLocallyConstant.of_constant _ fun p q ↦ by
+        rw [fiberCohomologyFinrank_eq_finrank_cohomology_pullback,
+          fiberCohomologyFinrank_eq_finrank_cohomology_pullback]
+        exact (hrank p).trans (hrank q).symm)
       (IsPullback.of_hasPullback f (residueMap p))).surjective
   exact L.mk_eq_one_of_fiberwise_trivial_of_surjective_sections he hL heL H
 
@@ -478,21 +481,16 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
   let R := Γ(S, U)
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   let Y := (π ⁻¹ᵁ U).toScheme
-  let : Y.Over (Spec (.of R)) := ⟨π ∣_ U ≫ hU.isoSpec.hom⟩
-  -- The structure morphism of `Y` over `Spec R` is the one given just above.
-  have hY : (Y ↘ Spec (.of R)) = π ∣_ U ≫ hU.isoSpec.hom := rfl
-  have : IsProper (Y ↘ Spec (.of R)) := by
-    rw [hY]
-    infer_instance
-  have : Flat (Y ↘ Spec (.of R)) := by
-    rw [hY]
-    infer_instance
+  let := π.preimageOverAffineOpen hU
+  have hY := π.preimageOverAffineOpen_over hU
+  have : IsProper (Y ↘ Spec (.of R)) :=
+    π.property_preimageOverAffineOpen hU @IsProper inferInstance
+  have : Flat (Y ↘ Spec (.of R)) :=
+    π.property_preimageOverAffineOpen hU @Flat inferInstance
   have : GeometricallyIntegral (Y ↘ Spec (.of R)) := by
-    rw [hY]
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso
       (P := (@GeometricallyIntegral : MorphismProperty Scheme.{u}))
-    exact MorphismProperty.RespectsIso.postcomp
-      (@GeometricallyIntegral : MorphismProperty Scheme.{u}) _ _ inferInstance
+    exact π.property_preimageOverAffineOpen hU @GeometricallyIntegral inferInstance
   have hUe := (preimage_preimage_of_comp_eq_id π he U).ge
   let eU : Spec (.of R) ⟶ Y := hU.isoSpec.inv ≫ e.resLE (π ⁻¹ᵁ U) U hUe
   have hres : e.resLE (π ⁻¹ᵁ U) U hUe ≫ π ∣_ U = 𝟙 _ := by
@@ -506,13 +504,13 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
       by simp [eU], ← LineBundleClass.pullback_comp, hec, LineBundleClass.pullback_one,
       LineBundleClass.pullback_one]
   · -- A geometric fibre of `π⁻¹ U ⟶ Spec R` maps to the geometric fibre of `π` at the same point.
-    let b' : Spec (.of K) ⟶ S := b ≫ hU.isoSpec.inv ≫ U.ι
+    let b' : Spec (.of K) ⟶ S := b ≫ hU.fromSpec
+    have H : IsPullback (π ⁻¹ᵁ U).ι (Y ↘ Spec (.of R)) π hU.fromSpec := by
+      rw [hY]
+      exact hU.isPullback_morphismRestrict_isoSpec π
     have hw : (Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ (π ⁻¹ᵁ U).ι) ≫ π =
-        Limits.pullback.snd _ b ≫ b' := by
-      have hc : Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ π ∣_ U ≫ hU.isoSpec.hom =
-          Limits.pullback.snd _ b ≫ b := Limits.pullback.condition
-      simp only [b', Category.assoc, ← morphismRestrict_ι]
-      rw [← reassoc_of% hc, Iso.hom_inv_id_assoc]
+        Limits.pullback.snd _ b ≫ b' :=
+      ((IsPullback.of_hasPullback (Y ↘ Spec (.of R)) b).paste_horiz H).w
     rw [LineBundleClass.pullback_comp, ← Limits.pullback.lift_fst _ _ hw,
       ← LineBundleClass.pullback_comp, hC K b', LineBundleClass.pullback_one]
 
