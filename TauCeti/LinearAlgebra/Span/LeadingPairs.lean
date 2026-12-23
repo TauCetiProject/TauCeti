@@ -18,12 +18,21 @@ consecutive steps, those linear forms kill every term in a shifted relation exce
 leading terms. This permits lifting coefficient pairs without choosing bases for the flag
 intersections.
 
+A relation between the two families with nonzero coefficients has a leading pair, at the largest
+index where a coefficient is nonzero (`TauCeti.exists_pairOccursInColumnsAt_of_sum_eq`). Over `Fin`,
+a pair that passes from each index to the next occurs at every later index: this is
+`Fin.monotone_iff_le_succ` for the predicate `fun i ↦ PairOccursInColumnsAt v w i a b`.
+
 If pairs with unit leading coefficients occur at every index from `j` on, descending induction
 prescribes the coefficients of a common vector from `j` on
 (`TauCeti.exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt`).
 
 The dual test and shift are the algebraic steps in `pairOccursInColumnsAt_of_forall_mul_vecMul_eq`
 and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.lean` at `72fead1`.
+The leading pair of a relation is adapted from `New.IsTopIndex`, `New.exists_isTopIndex` and
+`New.IsTopIndex.ne_zero_or_ne_zero` in `src/New/Spanning/Unfolding/Climbing.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean.
 -/
 
 public section
@@ -247,5 +256,51 @@ theorem exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt {j : ℕ} {a b : Fin
       exact hk hi
 
 end Prescribe
+
+end TauCeti
+
+namespace TauCeti
+
+open Finset
+
+variable {K V ι : Type*}
+
+section Semiring
+
+variable [Semiring K] [AddCommMonoid V] [Module K V]
+
+/-- Scaling a common vector of two flags by `c` multiplies both leading coefficients by `c` on the
+left. -/
+theorem PairOccursInColumnsAt.mul_left [PartialOrder ι] [LocallyFiniteOrderBot ι] {v w : ι → V}
+    {j : ι} {a b : K} (c : K) (h : PairOccursInColumnsAt v w j a b) :
+    PairOccursInColumnsAt v w j (c * a) (c * b) := by
+  obtain ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
+  refine pairOccursInColumnsAt_iff.2 ⟨fun i ↦ c * x i, fun i ↦ c * y i, ?_⟩
+  simpa only [mul_smul, ← smul_sum, ← smul_add] using congrArg (c • ·) hxy
+
+/-- A relation `∑ x i • v i = ∑ y i • w i` with `x` or `y` nonzero has a leading pair: at the
+largest index `j` where `x` or `y` is nonzero, the pair `(x j, y j)` occurs, and both vanish above
+`j`. -/
+theorem exists_pairOccursInColumnsAt_of_sum_eq [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    [Fintype ι] {v w : ι → V} {x y : ι → K} (h : ∑ i, x i • v i = ∑ i, y i • w i)
+    (hxy : x ≠ 0 ∨ y ≠ 0) :
+    ∃ j, (x j ≠ 0 ∨ y j ≠ 0) ∧ (∀ i, j < i → x i = 0 ∧ y i = 0) ∧
+      PairOccursInColumnsAt v w j (x j) (y j) := by
+  classical
+  set s := univ.filter fun i ↦ x i ≠ 0 ∨ y i ≠ 0
+  have hs : s.Nonempty := by
+    obtain hx | hy := hxy
+    · obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+      exact ⟨i, mem_filter.2 ⟨mem_univ i, .inl hi⟩⟩
+    · obtain ⟨i, hi⟩ := Function.ne_iff.1 hy
+      exact ⟨i, mem_filter.2 ⟨mem_univ i, .inr hi⟩⟩
+  have habove (i : ι) (hi : s.max' hs < i) : x i = 0 ∧ y i = 0 := by
+    by_contra hne
+    exact hi.not_ge (le_max' s i (mem_filter.2 ⟨mem_univ i, not_and_or.1 hne⟩))
+  exact ⟨s.max' hs, (mem_filter.1 (max'_mem s hs)).2, habove,
+    pairOccursInColumnsAt_iff_exists_sum_eq.2
+      ⟨x, y, h, rfl, rfl, fun i hi ↦ habove i (not_le.1 hi)⟩⟩
+
+end Semiring
 
 end TauCeti

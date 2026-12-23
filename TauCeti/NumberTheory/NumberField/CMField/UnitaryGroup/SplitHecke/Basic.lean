@@ -68,6 +68,7 @@ which a subgroup integral at `w` and `conj w` acts through a character.
   level containing `K_w`, with a character trivial on `K_w`, are spherical at `w`.
 * `Representation.splitHeckeOperator_eq`, `Representation.exists_splitHeckeOperator_eq`:
   `T_{w,j}` for any uniformizer and existence of a realizing uniformizer.
+* `Representation.splitHeckeOperator_of_le`: `T_{w,j} = T_{w,n}` for `n ≤ j`.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
   `Representation.splitHeckeOperator_apply_eq_finsum`,
@@ -370,6 +371,13 @@ theorem exists_splitHeckeOperator_eq :
     IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
       (w.adicCompletionIntegers E) (w.adicCompletion E)
   exact ⟨ϖ, π, hϖ, hπ, fun j ↦ splitHeckeOperator_eq hw ρ hϖ hπ j⟩
+
+/-- For `n ≤ j`, `T_{w,j} = T_{w,n}`: both are the double coset operator of the scalar matrix
+`ϖ_w`. -/
+theorem splitHeckeOperator_of_le {j : ℕ} (hj : n ≤ j) :
+    ρ.splitHeckeOperator w hw j = ρ.splitHeckeOperator w hw n := by
+  obtain ⟨-, π, -, -, h⟩ := exists_splitHeckeOperator_eq hw ρ
+  rw [h, h, minusculeDiag_of_le π hj, minusculeDiag_of_le π le_rfl]
 
 variable {ρ}
 
