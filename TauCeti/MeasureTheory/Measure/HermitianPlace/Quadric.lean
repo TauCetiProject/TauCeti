@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
 import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Topology.Instances.ENNReal
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -69,6 +70,8 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
 * `TauCeti.HermitianPlace.IsDisintegration.integrable_toReal_lintegral`: the fibre integrals are
   integrable over the skew elements, if `μ` is finite on compact sets.
 * `TauCeti.HermitianPlace.IsDisintegration.regular`: the fibres of a disintegration are regular.
+* `TauCeti.HermitianPlace.IsDisintegration.continuous_integral`: the integral of a continuous
+  function of compact support against the fibre at `β` is continuous in `β`.
 * `TauCeti.HermitianPlace.IsDisintegration.unique`: a measure has at most one disintegration
   along a form.
 * `TauCeti.HermitianPlace.IsDisintegration.lintegral_eq_zero`,
@@ -240,6 +243,43 @@ theorem IsDisintegration.regular [PolishSpace A] [BorelSpace A] {J : Matrix ι �
     (β : skewAdjoint A) : (l β).Regular :=
   have := isFiniteMeasureOnCompacts_of_lintegral_lt_top fun f ↦ hl.lintegral_lt_top f β
   Measure.Regular.of_sigmaCompactSpace_of_isLocallyFiniteMeasure _
+
+/-- A continuous function of compact support is integrable against each fibre of a
+disintegration. -/
+theorem IsDisintegration.integrable_of_hasCompactSupport [PolishSpace A] [BorelSpace A]
+    {E : Type*} [NormedAddCommGroup E] {J : Matrix ι ι A} {μ : Measure (ι → A)}
+    {l : skewAdjoint A → Measure (ι → A)} (hl : P.IsDisintegration J μ l) {f : (ι → A) → E}
+    (hf : Continuous f) (hs : HasCompactSupport f) (β : skewAdjoint A) : Integrable f (l β) :=
+  have := hl.regular P β
+  hf.integrable_of_hasCompactSupport hs
+
+/-- For a continuous real function `u` of compact support, the integral of `u⁺` against the fibre
+at `β` of a disintegration is finite and continuous in `β`. -/
+theorem IsDisintegration.continuous_toReal_lintegral {J : Matrix ι ι A} {μ : Measure (ι → A)}
+    {l : skewAdjoint A → Measure (ι → A)} (hl : P.IsDisintegration J μ l) {u : (ι → A) → ℝ}
+    (hu : Continuous u) (hs : HasCompactSupport u) :
+    Continuous fun β ↦ (∫⁻ x, ENNReal.ofReal (u x) ∂l β).toReal := by
+  let g : C_c(ι → A, ℝ≥0) := ⟨⟨fun x ↦ (u x).toNNReal, by fun_prop⟩,
+    hs.comp_left Real.toNNReal_zero⟩
+  exact (hl.continuous_lintegral g).ennreal_toReal fun β ↦ (hl.lintegral_lt_top g β).ne
+
+/-- For a continuous complex function `f` of compact support, the integral of `f` against the fibre
+at `β` of a disintegration is continuous in `β`. -/
+theorem IsDisintegration.continuous_integral [PolishSpace A] [BorelSpace A] {J : Matrix ι ι A}
+    {μ : Measure (ι → A)} {l : skewAdjoint A → Measure (ι → A)} (hl : P.IsDisintegration J μ l)
+    {f : (ι → A) → ℂ} (hf : Continuous f) (hs : HasCompactSupport f) :
+    Continuous fun β ↦ ∫ x, f x ∂l β := by
+  -- Split `f` into real and imaginary parts, and each of these into positive and negative parts.
+  have real_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun β ↦ φ (∫ x, f x ∂l β) := by
+    have hu : Continuous (φ ∘ f) := φ.continuous.comp hf
+    have hus : HasCompactSupport (φ ∘ f) := hs.comp_left φ.map_zero
+    refine ((hl.continuous_toReal_lintegral P hu hus).sub
+      (hl.continuous_toReal_lintegral P hu.neg hus.neg)).congr fun β ↦ ?_
+    rw [← φ.integral_comp_comm (hl.integrable_of_hasCompactSupport P hf hs β)]
+    exact (integral_eq_lintegral_pos_part_sub_lintegral_neg_part
+      (hl.integrable_of_hasCompactSupport P hu hus β)).symm
+  exact Complex.equivRealProdCLM.symm.continuous.comp
+    ((real_part Complex.reCLM).prodMk (real_part Complex.imCLM))
 
 /-- **Disintegrations are unique**: two families that disintegrate the same measure along the
 same form agree at every skew element. -/
