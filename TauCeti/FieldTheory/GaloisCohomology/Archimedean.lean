@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.NormIndex
+public import TauCeti.FieldTheory.GaloisCohomology.Norm.Index
 public import TauCeti.FieldTheory.Galois.Complex
 public import TauCeti.RingTheory.Norm.Archimedean
 import Mathlib.Analysis.Complex.Polynomial.Basic
