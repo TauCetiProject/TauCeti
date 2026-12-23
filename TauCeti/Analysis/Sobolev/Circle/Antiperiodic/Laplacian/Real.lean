@@ -39,7 +39,9 @@ theorem mem_realAntiperiodicLaplacianEigenspace_iff {μ : ℝ} {a : H[2]} :
       a ∈ antiperiodicLaplacianEigenspace μ ∧ ∀ n : ℤ, a.coeff (-n) = star (a.coeff n) := by
   simp [realAntiperiodicLaplacianEigenspace, LinearMap.mem_eqLocus, funext_iff]
 
-private theorem eq_opposite_single_of_mem (j : ℕ) {a : H[2]}
+/-- An element of the real eigenspace is the sum of its positive and negative modes, whose
+coefficients are conjugate. -/
+theorem eq_opposite_single_of_mem (j : ℕ) {a : H[2]}
     (ha : a ∈ realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
     a = single (2 * (j : ℤ) + 1) (a.coeff (2 * (j : ℤ) + 1)) +
       single (-(2 * (j : ℤ) + 1)) (star (a.coeff (2 * (j : ℤ) + 1))) := by

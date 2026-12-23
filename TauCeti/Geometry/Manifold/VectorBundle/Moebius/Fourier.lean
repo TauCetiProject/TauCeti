@@ -8,12 +8,11 @@ module
 public import TauCeti.Analysis.Sobolev.Circle.Antiperiodic.Laplacian.Real
 public import TauCeti.Geometry.Manifold.VectorBundle.Moebius.Sections
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Sobolev.Circle.OfContinuousMap
 
 /-!
@@ -190,17 +189,6 @@ theorem coeff_smoothAntiperiodicFourier_neg (f : smoothTwoPiAntiperiodicFunction
   rw [h, neg_neg] at hstar
   simpa only [coeff_smoothAntiperiodicFourier] using hstar
 
-private theorem angularSymbol_sq (n : ℤ) :
-    (2 * π * I * n / Tₘ : ℂ) ^ 2 = -Complex.ofReal (((n : ℝ) / 2) ^ 2) := by
-  have h : (2 * π * I * n / Tₘ : ℂ) = (n : ℂ) / 2 * I := by
-    push_cast
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    field_simp
-    ring
-  rw [h, mul_pow, I_sq]
-  push_cast
-  ring
-
 private theorem deriv_ofReal_of_contDiff {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) :
     deriv (fun x ↦ (f x : ℂ)) = fun x ↦ Complex.ofReal (deriv f x) :=
   funext fun x ↦ ((hf.differentiable (by simp) x).hasDerivAt.ofReal_comp).deriv
@@ -217,15 +205,18 @@ private theorem secondDerivLoop_apply (f : smoothTwoPiAntiperiodicFunctions) (t 
     deriv_ofReal_of_contDiff (smoothTwoPiAntiperiodicFunctions_contDiff f),
     deriv_ofReal_of_contDiff ((smoothTwoPiAntiperiodicFunctions_contDiff f).deriv' (n := ∞))]
 
-private theorem fourierCoeff_secondDerivLoop (f : smoothTwoPiAntiperiodicFunctions) (n : ℤ) :
-    AddCircle.fourierCoeff (secondDerivLoop f) n =
-      -(((n : ℝ) / 2) ^ 2 : ℝ) * (smoothAntiperiodicFourier f).coeff n := by
-  rw [secondDerivLoop, fourierCoeff_periodicComplexLoop_deriv
+private theorem ofContinuousMap_secondDerivLoop_eq_derivative
+    (f : smoothTwoPiAntiperiodicFunctions) :
+    ofContinuousMap Tₘ (secondDerivLoop f) =
+      derivative Tₘ (le_refl ((0 : ℝ) + 1))
+        (derivative Tₘ (by norm_num : (0 : ℝ) + 1 + 1 ≤ 2) (smoothAntiperiodicFourier f)) := by
+  apply CircleSobolev.coeff_injective
+  funext n
+  rw [coeff_ofContinuousMap, secondDerivLoop, fourierCoeff_periodicComplexLoop_deriv
     ((contDiff_ofReal_smoothAntiperiodic f).deriv' (n := ∞))
     (periodic_ofReal_smoothAntiperiodic f).deriv, fourierCoeff_periodicComplexLoop_deriv
-    (contDiff_ofReal_smoothAntiperiodic f) (periodic_ofReal_smoothAntiperiodic f), smul_smul,
-    ← sq, angularSymbol_sq, coeff_smoothAntiperiodicFourier, smul_eq_mul]
-  rfl
+    (contDiff_ofReal_smoothAntiperiodic f) (periodic_ofReal_smoothAntiperiodic f),
+    coeff_derivative, coeff_derivative, coeff_smoothAntiperiodicFourier, smoothAntiperiodicLoop]
 
 private theorem neg_deriv_deriv_eq_iff (f : smoothTwoPiAntiperiodicFunctions) (μ : ℝ) :
     (-deriv (deriv (f : ℝ → ℝ)) = μ • (f : ℝ → ℝ)) ↔
@@ -249,26 +240,6 @@ private theorem neg_deriv_deriv_eq_iff (f : smoothTwoPiAntiperiodicFunctions) (�
     simp at ht
     linarith
 
-private theorem angularEquation_iff_fourierCoeff (f : smoothTwoPiAntiperiodicFunctions) (μ : ℝ) :
-    (-deriv (deriv (f : ℝ → ℝ)) = μ • (f : ℝ → ℝ)) ↔
-      ∀ n : ℤ, (smoothAntiperiodicFourier f).coeff n ≠ 0 → μ = ((n : ℝ) / 2) ^ 2 := by
-  have hC (n : ℤ) : AddCircle.fourierCoeff (⇑((-(μ : ℂ)) • smoothAntiperiodicLoop f)) n =
-      -(μ : ℂ) * (smoothAntiperiodicFourier f).coeff n := by
-    rw [FunLike.coe_smul, AddCircle.fourierCoeff_const_smul,
-      coeff_smoothAntiperiodicFourier, smul_eq_mul]
-  rw [neg_deriv_deriv_eq_iff]
-  constructor
-  · intro h n hn
-    have hc := congrArg (fun U : C(AddCircle Tₘ, ℂ) ↦ AddCircle.fourierCoeff U n) h
-    simp only [fourierCoeff_secondDerivLoop, hC] at hc
-    exact (Complex.ofReal_injective (neg_injective (mul_right_cancel₀ hn hc))).symm
-  · intro h
-    refine ofContinuousMap_injective Tₘ (CircleSobolev.coeff_injective (funext fun n ↦ ?_))
-    rw [coeff_ofContinuousMap, coeff_ofContinuousMap, fourierCoeff_secondDerivLoop, hC]
-    by_cases hn : (smoothAntiperiodicFourier f).coeff n = 0
-    · rw [hn, mul_zero, mul_zero]
-    · rw [h n hn]
-
 /-- **The angular eigenvalue equation in Fourier coefficients.** A smooth `2π`-antiperiodic
 function satisfies `-f'' = μ f` exactly when its Fourier series lies in the real eigenspace of the
 antiperiodic Fourier Laplacian for `μ`. -/
@@ -276,12 +247,22 @@ theorem smoothAntiperiodicFourier_mem_eigenspace_iff (f : smoothTwoPiAntiperiodi
     (μ : ℝ) :
     smoothAntiperiodicFourier f ∈ realAntiperiodicLaplacianEigenspace μ ↔
       -deriv (deriv (f : ℝ → ℝ)) = μ • (f : ℝ → ℝ) := by
-  rw [mem_realAntiperiodicLaplacianEigenspace_iff, mem_antiperiodicLaplacianEigenspace_iff,
-    angularEquation_iff_fourierCoeff]
-  refine ⟨fun h n hn ↦ (h.1 n hn).2, fun h ↦ ⟨fun n hn ↦ ⟨?_, h n hn⟩,
-    coeff_smoothAntiperiodicFourier_neg f⟩⟩
-  exact Int.not_even_iff_odd.1 fun he ↦ hn
-    ((mem_antiperiodic_iff.1 (smoothAntiperiodicFourier_mem_antiperiodic f)) n he)
+  have hloop : toContinuousMap Tₘ (by norm_num : (1 / 2 : ℝ) < 2)
+      (smoothAntiperiodicFourier f) = smoothAntiperiodicLoop f :=
+    (exists_smoothAntiperiodicFourier f).choose_spec
+  have hrep : ofContinuousMap Tₘ (smoothAntiperiodicLoop f) =
+      inclusion (by norm_num : (0 : ℝ) ≤ 2) (smoothAntiperiodicFourier f) := by
+    rw [← hloop, ofContinuousMap_toContinuousMap]
+  have hlap : laplacian Tₘ (by norm_num : (0 : ℝ) + 2 ≤ 2) (smoothAntiperiodicFourier f) =
+      (μ : ℂ) • inclusion (by norm_num : (0 : ℝ) ≤ 2) (smoothAntiperiodicFourier f) ↔
+      secondDerivLoop f = (-(μ : ℂ)) • smoothAntiperiodicLoop f := by
+    rw [laplacian_apply, ← ofContinuousMap_secondDerivLoop_eq_derivative, ← hrep,
+      neg_eq_iff_eq_neg, ← neg_smul, ← map_smul]
+    exact (ofContinuousMap_injective Tₘ).eq_iff
+  rw [mem_realAntiperiodicLaplacianEigenspace_iff,
+    mem_antiperiodicLaplacianEigenspace_iff_laplacian, hlap, neg_deriv_deriv_eq_iff]
+  exact ⟨fun h ↦ h.1.2, fun h ↦
+    ⟨⟨smoothAntiperiodicFourier_mem_antiperiodic f, h⟩, coeff_smoothAntiperiodicFourier_neg f⟩⟩
 
 private theorem smoothAntiperiodicFourier_injective : Injective smoothAntiperiodicFourier := by
   intro f g h
@@ -290,11 +271,6 @@ private theorem smoothAntiperiodicFourier_injective : Injective smoothAntiperiod
   apply Complex.ofReal_injective
   rw [← toContinuousMap_smoothAntiperiodicFourier_apply f t,
     ← toContinuousMap_smoothAntiperiodicFourier_apply g t, h]
-
-private theorem contDiff_fourier_mode (n : ℤ) :
-    ContDiff ℝ ∞ (fun t : ℝ ↦ AddCircle.fourier n (t : AddCircle Tₘ)) := by
-  simp only [AddCircle.fourier_coe_apply]
-  exact ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _).cexp
 
 private theorem exists_smoothAntiperiodicFourier_eq {μ : ℝ} {a : H[2]}
     (ha : a ∈ realAntiperiodicLaplacianEigenspace μ) :
@@ -311,21 +287,14 @@ private theorem exists_smoothAntiperiodicFourier_eq {μ : ℝ} {a : H[2]}
       exact (toContinuousMap_im_eq_zero_of_mem_realAntiperiodicLaplacianEigenspace j ha _).symm
   have hw : ContDiff ℝ ∞ (fun t : ℝ ↦ w t) := by
     dsimp only [w]
-    have h := congrArg Subtype.val
-      ((realAntiperiodicLaplacianEigenspaceEquiv j).symm_apply_apply ⟨a, ha⟩)
-    simp only [realAntiperiodicLaplacianEigenspaceEquiv_symm_apply,
-      realAntiperiodicLaplacianEigenspaceEquiv_apply] at h
-    rw [h.symm, map_add,
-      toContinuousMap_single, toContinuousMap_single]
+    rw [eq_opposite_single_of_mem j ha, map_add, toContinuousMap_single, toContinuousMap_single]
     simp only [smul_eq_mul, add_apply, mul_apply, ContinuousMap.const_apply]
-    exact ((contDiff_fourier_mode _).mul contDiff_const).add
-      ((contDiff_fourier_mode _).mul contDiff_const)
+    exact ((contDiff_fourier_coe _).mul contDiff_const).add
+      ((contDiff_fourier_coe _).mul contDiff_const)
   have hf : ContDiff ℝ ∞ f := Complex.reCLM.contDiff.comp hw
-  have hanti : a ∈ antiperiodic 2 ℂ := by
-    refine mem_antiperiodic_iff.2 fun n he ↦ ?_
-    by_contra hne
-    have hspec := (mem_realAntiperiodicLaplacianEigenspace_iff.1 ha).1
-    exact (Int.not_even_iff_odd.2 ((mem_antiperiodicLaplacianEigenspace_iff.1 hspec) n hne).1) he
+  have hanti : a ∈ antiperiodic 2 ℂ :=
+    (mem_antiperiodicLaplacianEigenspace_iff_laplacian.1
+      (mem_realAntiperiodicLaplacianEigenspace_iff.1 ha).1).1
   have hfa : Antiperiodic f (2 * π) := fun t ↦ by
     have h := (mem_antiperiodic_iff_toContinuousMap (T := Tₘ)
       (by norm_num : (1 / 2 : ℝ) < 2)).1 hanti (t : AddCircle Tₘ)
@@ -352,18 +321,9 @@ theorem mem_smoothAntiperiodicLaplacianEigenspace_iff {μ : ℝ}
 /-- Fourier coefficients give a real-linear equivalence of the smooth angular and Fourier
 antiperiodic eigenspaces. -/
 def smoothAntiperiodicLaplacianEigenspaceEquiv (μ : ℝ) :
-    smoothAntiperiodicLaplacianEigenspace μ ≃ₗ[ℝ] realAntiperiodicLaplacianEigenspace μ := by
-  let L := LinearMap.codRestrict (realAntiperiodicLaplacianEigenspace μ)
-    (smoothAntiperiodicFourier.comp (smoothAntiperiodicLaplacianEigenspace μ).subtype)
-    fun f ↦ f.property
-  refine LinearEquiv.ofBijective L ⟨?_, ?_⟩
-  · intro f g h
-    exact Subtype.ext (smoothAntiperiodicFourier_injective (congrArg Subtype.val h))
-  · intro a
-    obtain ⟨f, hf⟩ := exists_smoothAntiperiodicFourier_eq a.property
-    have hm : f ∈ smoothAntiperiodicLaplacianEigenspace μ :=
-      Submodule.mem_comap.2 (hf ▸ a.property)
-    exact ⟨⟨f, hm⟩, Subtype.ext hf⟩
+    smoothAntiperiodicLaplacianEigenspace μ ≃ₗ[ℝ] realAntiperiodicLaplacianEigenspace μ :=
+  Submodule.comap_equiv_self_of_inj_of_le smoothAntiperiodicFourier_injective
+    (fun _ ha ↦ exists_smoothAntiperiodicFourier_eq ha)
 
 /-- The equivalence of the smooth and Fourier eigenspaces is the Fourier series. -/
 @[simp]
