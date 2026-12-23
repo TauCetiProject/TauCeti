@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.CellRan
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.RowPad
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Shared vectors of a Bessel translate of a given cell rank
@@ -26,16 +28,21 @@ coordinates along the `e*_a` either.
 
 ## Main definitions and results
 
-* `TauCeti.BesselHasCellRank.exists_mulVec_eq_col_inv_rowPad`: for `b ≥ j`, column `b` of `Y⁻¹`
-  gives a combination of `γ f` in the span of `f`.
+* `TauCeti.det_rowPad_frameGram`: `det Y = δ_j(γ)`, for any middle block `T`.
 * `TauCeti.besselSharedVectors`: the coordinates along `e₀, …, e_{ϱ-1}` of the columns `k ≥ j` of
-  `γ f · adj Y`.
-* `TauCeti.BesselHasCellRank.besselSharedVectors_mul_of_mem_frameFixingSubgroup`: they do not
-  change under `γ ↦ u γ` for `u` fixing the frame.
-* `TauCeti.BesselHasCellRank.mulVec_col_inv_rowPad_apply_eStar`: for `k ≥ j` or `k = z`, the
-  combination of `γ f` with column `k` of `Y⁻¹` has no `e*`-coordinates.
-* `TauCeti.sub_mul_adjugate_rowPad_apply_eq_zero`: equal shared vectors give the hypothesis on
-  `adj Y` of the frame moves in `Bessel/Frame/Move.lean`.
+  `γ f · adj Y`, and `0` in the columns `k < j`.
+* `TauCeti.BesselHasCellRank.exists_mulVec_eq_mulVec_col_inv_rowPad`: for `b ≥ j`, column `b` of
+  `Y⁻¹` gives a combination of `γ f` in the span of `f`.
+* `TauCeti.BesselHasCellRank.exists_mulVec_eq_mulVec_col_adjugate_rowPad`: for `k ≥ j`, column `k`
+  of `γ f · adj Y` is `f w`, where `w` has the entries of column `k` of `besselSharedVectors`
+  as its coordinates along `e₀, …, e_{ϱ-1}`.
+* `TauCeti.BesselHasCellRank.besselSharedVectors_mul_of_mem_frameFixingSubgroup`: the shared
+  vectors do not change under `γ ↦ u γ` for `u` fixing the frame.
+* `TauCeti.BesselHasCellRank.mulVec_col_inv_rowPad_apply_eStar_eq_zero`: for `k ≥ j` or `k = z`,
+  the combination of `γ f` with column `k` of `Y⁻¹` has no `e*`-coordinates.
+* `TauCeti.sub_mul_adjugate_rowPad_apply_eq_zero`: equal shared vectors give the hypothesis
+  `h_shared` of `Matrix.exists_besselEichler_zero_mul_submatrix_besselFrame_eq`
+  (`Bessel/Frame/Move.lean`).
 
 ## References
 
@@ -58,25 +65,83 @@ open Matrix
 
 namespace TauCeti
 
-section CellRankBasic
+section SharedVectors
+
+variable {K : Type*} [CommRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+omit [DecidableEq κ] in
+/-- The determinant of the first `j` rows of the frame Gram matrix of `γ`, completed by rows of
+`1`, is the leading minor `δ_j(γ)`. -/
+theorem det_rowPad_frameGram (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K)
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) (j : Fin (ϱ + 2)) :
+    (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ)).det = frameMinor T γ j := by
+  rw [det_rowPad, frameMinor_eq_det_toBlock]
+
+/-- **Shared vectors.** Let `Y` be the first `j` rows of the frame Gram matrix of `γ` completed by
+rows of `1`. This matrix holds the coordinates along `e₀, …, e_{ϱ-1}` of the columns `k ≥ j` of
+`γ f · adj Y`, and `0` in the columns `k < j`. For `γ` of cell rank `j` these columns lie in the
+span of the frame `f` (`TauCeti.BesselHasCellRank.exists_mulVec_eq_mulVec_col_adjugate_rowPad`). -/
+noncomputable def besselSharedVectors (N : K) (j : Fin (ϱ + 2))
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) : Matrix (Fin ϱ) (Fin (ϱ + 1)) K :=
+  of fun a k ↦ if j.val ≤ k.val then
+    (γ.submatrix id besselFrame *
+      (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ)).adjugate) (.inl a) k
+    else 0
+
+/-- Unfolding lemma for `TauCeti.besselSharedVectors`. -/
+theorem besselSharedVectors_apply (N : K) (j : Fin (ϱ + 2))
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) (a : Fin ϱ) (k : Fin (ϱ + 1)) :
+    besselSharedVectors N j γ a k = if j.val ≤ k.val then
+      (γ.submatrix id besselFrame *
+        (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ)).adjugate) (.inl a) k
+      else 0 :=
+  (rfl)
+
+/-- The column `k ≥ j` of `TauCeti.besselSharedVectors` is read off `γ f · adj Y`. -/
+@[simp]
+theorem besselSharedVectors_apply_of_le {N : K} {j : Fin (ϱ + 2)}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (a : Fin ϱ) {k : Fin (ϱ + 1)}
+    (hk : j.val ≤ k.val) :
+    besselSharedVectors N j γ a k = (γ.submatrix id besselFrame *
+      (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j)
+        (frameGram (middleGram N) γ)).adjugate) (.inl a) k := by
+  simp only [besselSharedVectors_apply, hk, ↓reduceIte]
+
+/-- The columns `k < j` of `TauCeti.besselSharedVectors` vanish. -/
+@[simp]
+theorem besselSharedVectors_apply_of_lt {N : K} {j : Fin (ϱ + 2)}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (a : Fin ϱ) {k : Fin (ϱ + 1)}
+    (hk : k.val < j.val) : besselSharedVectors N j γ a k = 0 := by
+  simp only [besselSharedVectors_apply, not_le.2 hk, ↓reduceIte]
+
+/-- If `γ` and `γ'` have the same frame Gram matrix and the same shared vectors of rank `j`, then
+the columns `k ≥ j` of `ξ adj Y` vanish, where `ξ` is the first block of rows (the rows `.inl i`)
+of `γ' f - γ f` and `Y` the first `j` rows of the frame Gram matrix completed by rows of `1`. This
+is the hypothesis `h_shared` of `Matrix.exists_besselEichler_zero_mul_submatrix_besselFrame_eq`. -/
+theorem sub_mul_adjugate_rowPad_apply_eq_zero {N : K} {j : Fin (ϱ + 2)}
+    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hZ : frameGram (middleGram N) γ' = frameGram (middleGram N) γ)
+    (hS : besselSharedVectors N j γ' = besselSharedVectors N j γ) (i : Fin ϱ) {k : Fin (ϱ + 1)}
+    (hk : j.val ≤ k.val) :
+    ((γ'.submatrix Sum.inl besselFrame - γ.submatrix Sum.inl besselFrame) *
+      (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ)).adjugate) i k =
+      0 := by
+  have h := congrFun₂ hS i k
+  rw [besselSharedVectors_apply_of_le i hk, besselSharedVectors_apply_of_le i hk, hZ] at h
+  rw [Matrix.sub_mul, Matrix.sub_apply, sub_eq_zero]
+  simpa only [Matrix.mul_apply, submatrix_apply, id_eq] using h
+
+end SharedVectors
+
+section CellRank
 
 variable {K : Type*} [Field K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-omit [StarRing K] in
-/-- The leading minor `δ_j` of `Z` is the determinant of the row-padded matrix of its first `j`
-rows, so it is nonzero exactly when that matrix is invertible. -/
-theorem isUnit_det_toBlock_frameGram_of_frameMinor_ne_zero {N : K} {j : Fin (ϱ + 2)}
-    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (h : frameMinor (middleGram N) γ j ≠ 0) :
-    IsUnit ((frameGram (middleGram N) γ).toBlock (fun i : Fin (ϱ + 1) ↦ i.val < j)
-      (fun i : Fin (ϱ + 1) ↦ i.val < j)).det := by
-  rw [← det_rowPad, det_rowPad_lt (Nat.lt_succ_iff.1 j.isLt), ← frameMinor_def]
-  exact isUnit_iff_ne_zero.2 h
 
 /-- **Shared vectors of a translate of cell rank `j`.** Let `γ` have cell rank `j`, and let `Y` be
 the first `j` rows of the frame Gram matrix `Z` of `γ`, completed by rows of `1`. For `b ≥ j`, the
 combination of the columns of `γ f` with the coefficients of column `b` of `Y⁻¹` lies in the span of
 the frame `f`. -/
-theorem BesselHasCellRank.exists_mulVec_eq_col_inv_rowPad {N : K} {j : Fin (ϱ + 2)}
+theorem BesselHasCellRank.exists_mulVec_eq_mulVec_col_inv_rowPad {N : K} {j : Fin (ϱ + 2)}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (h : BesselHasCellRank N j γ)
     {b : Fin (ϱ + 1)} (hb : j.val ≤ b.val) :
     ∃ w : Fin (ϱ + 1) → K,
@@ -97,62 +162,53 @@ theorem BesselHasCellRank.exists_mulVec_eq_col_inv_rowPad {N : K} {j : Fin (ϱ +
     rw [← hg, ← mulVec_mulVec, ← hγF, ← hxx', mulVec_mulVec, hs,
       single_mulVec_eq, Pi.smul_single_one]
   refine ⟨x, ?_⟩
-  rw [col_inv_rowPad_eq_of_mulVec_eq_zero (isUnit_det_toBlock_frameGram_of_frameMinor_ne_zero
-    h.frameMinor_ne_zero) (not_lt.2 hb) (fun i hi ↦ ?_) (fun i hi ↦ hx' i (not_lt.1 hi)), hxx']
+  have hY : IsUnit ((frameGram (middleGram N) γ).toBlock (fun i : Fin (ϱ + 1) ↦ i.val < j)
+      (fun i : Fin (ϱ + 1) ↦ i.val < j)).det := by
+    rw [← frameMinor_eq_det_toBlock]
+    exact isUnit_iff_ne_zero.2 h.frameMinor_ne_zero
+  rw [col_inv_rowPad_eq_of_mulVec_eq_zero hY (not_lt.2 hb) (fun i hi ↦ ?_)
+    (fun i hi ↦ hx' i (not_lt.1 hi)), hxx']
   -- A row `i < j ≤ b ≤ ϱ` is not the last one.
   have hi_last : i ≠ Fin.last ϱ := Fin.ne_of_val_ne (by have := b.isLt; simp; omega)
   rw [hZ, Pi.single_eq_of_ne hi_last]
 
-end CellRankBasic
-
-section CellRank
-
-variable {K : Type*} [Field K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-/-- **Shared vectors.** For `γ` of cell rank `j`, let `Y` be the first `j` rows of the frame Gram
-matrix of `γ` completed by rows of `1`. The columns `k ≥ j` of `γ f · adj Y` lie in the span of the
-frame `f`; this matrix holds their coordinates along `e₀, …, e_{ϱ-1}`, and `0` in the columns
-`k < j`. -/
-noncomputable def besselSharedVectors (N : K) (j : Fin (ϱ + 2))
-    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) : Matrix (Fin ϱ) (Fin (ϱ + 1)) K :=
-  of fun a k ↦ if j.val ≤ k.val then
-    (γ.submatrix id besselFrame *
-      (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ)).adjugate) (.inl a) k
-    else 0
-
-omit [StarRing K] in
-/-- Unfolding lemma for `TauCeti.besselSharedVectors`. -/
-theorem besselSharedVectors_apply (N : K) (j : Fin (ϱ + 2))
-    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) (a : Fin ϱ) (k : Fin (ϱ + 1)) :
-    besselSharedVectors N j γ a k = if j.val ≤ k.val then
-      (γ.submatrix id besselFrame *
-        (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ)).adjugate) (.inl a) k
-      else 0 :=
-  (rfl)
-
-/-- For `γ` of cell rank `j` and `k ≥ j`, column `k` of `γ f · adj Y` lies in the span of the frame
-`f`. Here `Y` is the first `j` rows of the frame Gram matrix of `γ`, completed by rows of `1`. -/
-theorem BesselHasCellRank.exists_mulVec_eq_col_adjugate_rowPad {N : K} {j : Fin (ϱ + 2)}
+/-- For `γ` of cell rank `j` and `k ≥ j`, column `k` of `γ f · adj Y` is a combination `f w` of
+the frame `f`, whose coordinates `w a` along `e₀, …, e_{ϱ-1}` are the entries of column `k` of
+`TauCeti.besselSharedVectors`. Here `Y` is the first `j` rows of the frame Gram matrix of `γ`,
+completed by rows of `1`. -/
+theorem BesselHasCellRank.exists_mulVec_eq_mulVec_col_adjugate_rowPad {N : K} {j : Fin (ϱ + 2)}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (h : BesselHasCellRank N j γ)
     {k : Fin (ϱ + 1)} (hk : j.val ≤ k.val) :
     ∃ w : Fin (ϱ + 1) → K,
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ w =
         γ.submatrix id besselFrame *ᵥ
           (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j)
-            (frameGram (middleGram N) γ)).adjugate.col k := by
-  obtain ⟨w, hw⟩ := h.exists_mulVec_eq_col_inv_rowPad hk
-  set Y := rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ)
-  -- `adj Y = det Y • Y⁻¹`, as `det Y = δ_j ≠ 0`.
+            (frameGram (middleGram N) γ)).adjugate.col k ∧
+      ∀ a : Fin ϱ, w a.castSucc = besselSharedVectors N j γ a k := by
+  obtain ⟨w, hw⟩ := h.exists_mulVec_eq_mulVec_col_inv_rowPad hk
+  set Y := rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ) with hYdef
+  have hY : IsUnit Y.det := by
+    rw [hYdef, det_rowPad_frameGram]
+    exact isUnit_iff_ne_zero.2 h.frameMinor_ne_zero
+  -- `adj Y = det Y • Y⁻¹`.
   have h_adj : Y.adjugate.col k = Y.det • Y⁻¹.col k := by
-    have hY : IsUnit Y.det := by
-      rw [det_rowPad]
-      exact isUnit_det_toBlock_frameGram_of_frameMinor_ne_zero h.frameMinor_ne_zero
-    ext i
-    simp [Matrix.inv_def, ← mul_assoc, mul_inv_cancel₀ hY.ne_zero]
-  exact ⟨Y.det • w, by rw [h_adj, mulVec_smul, mulVec_smul, hw]⟩
+    rw [adjugate_eq_det_smul_of_mul_eq_one (mul_nonsing_inv Y hY), col_smul,
+      Pi.smul_apply]
+  have hw' : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ
+      (Y.det • w) = γ.submatrix id besselFrame *ᵥ Y.adjugate.col k := by
+    rw [h_adj, mulVec_smul, mulVec_smul, hw]
+  refine ⟨Y.det • w, hw', fun a ↦ ?_⟩
+  have hF : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame =
+      besselFrameMatrix := by
+    rw [besselFrameMatrix_eq_submatrix, Equiv.coe_refl]
+  have h_entry : besselSharedVectors N j γ a k =
+      (γ.submatrix id besselFrame *ᵥ Y.adjugate.col k) (.inl a) := by
+    rw [besselSharedVectors_apply_of_le a hk, ← hYdef]
+    simp only [Matrix.mul_apply, mulVec, dotProduct, col_apply]
+  rw [h_entry, ← hw', hF, besselFrameMatrix_mulVec]
+  simp
 
-/-- An isometry `u` fixing the frame does not change the shared vectors of `γ` of cell rank `j`:
-the columns `k ≥ j` of `γ f · adj Y` lie in the span of the frame, which `u` fixes. -/
+/-- An isometry `u` fixing the frame does not change the shared vectors of `γ` of cell rank `j`. -/
 theorem BesselHasCellRank.besselSharedVectors_mul_of_mem_frameFixingSubgroup {N : K}
     {j : Fin (ϱ + 2)} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
     (h : BesselHasCellRank N j γ) {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
@@ -169,23 +225,20 @@ theorem BesselHasCellRank.besselSharedVectors_mul_of_mem_frameFixingSubgroup {N 
   ext a k
   simp only [besselSharedVectors, of_apply, hZ]
   split_ifs with hk
-  · obtain ⟨w, hw⟩ := h.exists_mulVec_eq_col_adjugate_rowPad hk
+  · obtain ⟨w, hw, -⟩ := h.exists_mulVec_eq_mulVec_col_adjugate_rowPad hk
     -- `(U γ) f x = U (γ f x) = U (f w) = f w = γ f x` for `x` the column `k` of `adj Y`.
     set x := (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j)
       (frameGram (middleGram N) γ)).adjugate.col k with hx
-    have h_sub : (U * γ).submatrix id besselFrame = U * γ.submatrix id besselFrame := by
-      ext; simp [Matrix.mul_apply]
     have h_col : (U * γ).submatrix id besselFrame *ᵥ x = γ.submatrix id besselFrame *ᵥ x := by
-      rw [h_sub, ← mulVec_mulVec, ← hw, mulVec_mulVec, hUF]
+      rw [← mul_submatrix_id_left, ← mulVec_mulVec, ← hw, mulVec_mulVec, hUF]
     simpa [mulVec, dotProduct, Matrix.mul_apply, hx] using congrFun h_col (.inl a)
   · rfl
 
 /-- **The shared vectors have no `e*`-coordinates.** Let `γ` have cell rank `j`, let `Y` be the
 first `j` rows of its frame Gram matrix completed by rows of `1`, and let `k ≥ j` or `k` be the last
 index. The combination of `γ f` with the coefficients of column `k` of `Y⁻¹` has no coordinates
-along the vectors `e*_a`. For `k ≥ j` it lies in the span of the frame; otherwise `k = z` and its
-products with the `e_a` are entries of `Y Y⁻¹ = 1` off the diagonal. -/
-theorem BesselHasCellRank.mulVec_col_inv_rowPad_apply_eStar {N : K} {j : Fin (ϱ + 2)}
+along the vectors `e*_a`. -/
+theorem BesselHasCellRank.mulVec_col_inv_rowPad_apply_eStar_eq_zero {N : K} {j : Fin (ϱ + 2)}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (h : BesselHasCellRank N j γ)
     {k : Fin (ϱ + 1)} (hk : k.val < j → k = Fin.last ϱ) (a : Fin ϱ) :
     (γ.submatrix id besselFrame *ᵥ
@@ -194,15 +247,15 @@ theorem BesselHasCellRank.mulVec_col_inv_rowPad_apply_eStar {N : K} {j : Fin (ϱ
   set Y := rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ) with hY
   obtain hjk | hkj := le_or_gt j.val k.val
   · -- The vector is a combination of the frame, which has no `e*`-coordinates.
-    obtain ⟨w, hw⟩ := h.exists_mulVec_eq_col_inv_rowPad hjk
-    rw [← hw]
-    simp [mulVec, dotProduct, Fin.sum_univ_castSucc, Matrix.one_apply, BesselIndex.z]
+    obtain ⟨w, hw⟩ := h.exists_mulVec_eq_mulVec_col_inv_rowPad hjk
+    rw [← hw, ← Equiv.coe_refl, ← besselFrameMatrix_eq_submatrix, besselFrameMatrix_mulVec]
+    simp
   · -- Here `k = z`, so `j = ϱ + 1`, and the coordinate is the product with `e_a`, an entry of
     -- `Z Y⁻¹ e_z = Y Y⁻¹ e_z = e_z` at the row `a ≠ z`.
     obtain rfl := hk hkj
     have hY_unit : IsUnit Y.det := by
-      rw [hY, det_rowPad]
-      exact isUnit_det_toBlock_frameGram_of_frameMinor_ne_zero h.frameMinor_ne_zero
+      rw [hY, det_rowPad_frameGram]
+      exact isUnit_iff_ne_zero.2 h.frameMinor_ne_zero
     -- All rows of `Y` are rows of `Z`, so `Z Y⁻¹ e_z = Y Y⁻¹ e_z = e_z`.
     have hZ : frameGram (middleGram N) γ *ᵥ Y⁻¹.col (Fin.last ϱ) = Pi.single (Fin.last ϱ) 1 := by
       ext i
@@ -218,24 +271,6 @@ theorem BesselHasCellRank.mulVec_col_inv_rowPad_apply_eStar {N : K} {j : Fin (ϱ
       simp
     rw [h_conv]
     exact apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hZ a
-
-omit [StarRing K] in
-/-- If `γ` and `γ'` have the same frame Gram matrix and the same shared vectors of rank `j`, then
-the columns `k ≥ j` of `ξ adj Y` vanish, where `ξ` is the first block of rows (the rows `.inl i`)
-of `γ' f - γ f` and `Y` the first `j` rows of the frame Gram matrix completed by rows of `1`. This
-is the hypothesis on `adj Y` of `Matrix.exists_besselEichler_zero_mul_submatrix_besselFrame_eq`. -/
-theorem sub_mul_adjugate_rowPad_apply_eq_zero {N : K} {j : Fin (ϱ + 2)}
-    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (hZ : frameGram (middleGram N) γ' = frameGram (middleGram N) γ)
-    (hS : besselSharedVectors N j γ' = besselSharedVectors N j γ) (i : Fin ϱ) {k : Fin (ϱ + 1)}
-    (hk : j.val ≤ k.val) :
-    ((γ'.submatrix id besselFrame - γ.submatrix id besselFrame) *
-      (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram (middleGram N) γ)).adjugate)
-        (.inl i) k = 0 := by
-  have h := congrFun₂ hS i k
-  rw [besselSharedVectors_apply, besselSharedVectors_apply, hZ] at h
-  simp only [hk, ↓reduceIte] at h
-  rw [Matrix.sub_mul, Matrix.sub_apply, h, sub_self]
 
 end CellRank
 

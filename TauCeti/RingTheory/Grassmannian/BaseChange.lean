@@ -24,6 +24,8 @@ quotient keeps the quotient finite projective, with the pulled-back stalk ranks,
 kernels are transitive along towers of coefficient algebras.
 
 The extended kernel is spanned by the tensors `1 ⊗ x` (`toSubmodule_baseChange_eq_span`).
+Extension of scalars commutes with transport along a linear equivalence
+(`grassmannianCongr_baseChange`).
 
 Let `f : M → N` be linear over `R`, and let `V` be a point of `M` over `R` and `V'` a point of
 `N` over `A` of the same quotient rank. Suppose the kernel of `V'` contains `f(V)`. If the map
@@ -103,6 +105,17 @@ theorem grassmannianCongr_lid_baseChange (P : G(k, M; R)) :
     (TensorProduct.lid R M).grassmannianCongr (P.baseChange R) = P := by
   ext : 1
   simp [Submodule.baseChange_eq_span, ← TensorProduct.toLinearMap_symm_lid, ← Submodule.map_comp]
+
+variable (A) in
+/-- Transport along a linear equivalence commutes with extension of scalars. -/
+theorem grassmannianCongr_baseChange {M' : Type*} [AddCommGroup M'] [Module R M']
+    (e : M ≃ₗ[R] M') (P : G(k, M; R)) :
+    (e.baseChange R A M M').grassmannianCongr (P.baseChange A) =
+      (e.grassmannianCongr P).baseChange A := by
+  ext : 1
+  rw [LinearEquiv.toSubmodule_grassmannianCongr_apply, LinearEquiv.coe_baseChange,
+    toSubmodule_baseChange, toSubmodule_baseChange,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.baseChange_map]
 
 section Span
 

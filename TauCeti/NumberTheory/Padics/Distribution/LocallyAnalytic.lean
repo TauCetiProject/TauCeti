@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Colimit.Module
+public import TauCeti.Algebra.Colimit.Module.Range
 public import TauCeti.NumberTheory.Padics.Distribution.Polynomial
 
 /-!
@@ -94,10 +94,8 @@ theorem ofStage_transitionLE {h k : ℕ} (hhk : h ≤ k) (c : AnalyticStage p h 
 
 /-- Every locally analytic function comes from a vector of a stage of level at least `n`. -/
 theorem exists_ofStage_ge (n : ℕ) (f : LocallyAnalytic p S E) :
-    ∃ h, n ≤ h ∧ ∃ c : AnalyticStage p h E, ofStage S h c = f := by
-  obtain ⟨h, c, rfl⟩ := exists_ofStage S f
-  exact ⟨max h n, le_max_right h n, AnalyticStage.transitionLE S (le_max_left h n) c,
-    ofStage_transitionLE S _ c⟩
+    ∃ h, n ≤ h ∧ ∃ c : AnalyticStage p h E, ofStage S h c = f :=
+  Module.DirectLimit.exists_of_ge n f
 
 /-- Adjacent re-expansion does not change a direct-limit element. -/
 @[simp]
@@ -107,10 +105,8 @@ theorem ofStage_transition {h : ℕ} (c : AnalyticStage p h E) :
 
 /-- With p-regular coefficients, each stage maps faithfully into the algebraic direct limit. -/
 theorem ofStage_injective (hpE : IsSMulRegular E (p : ℤ_[p])) (h : ℕ) :
-    Function.Injective (ofStage (p := p) (E := E) S h) := by
-  intro c d hcd
-  obtain ⟨k, hhk, hcd⟩ := Module.DirectLimit.exists_eq_of_of_eq hcd
-  exact AnalyticStage.transitionLE_injective S hpE hhk hcd
+    Function.Injective (ofStage (p := p) (E := E) S h) :=
+  Module.DirectLimit.of_injective (fun _ _ hhk ↦ AnalyticStage.transitionLE_injective S hpE hhk) h
 
 /-- Stage evaluation descends to the algebraic direct limit. -/
 noncomputable def eval : LocallyAnalytic p S E →ₗ[S] C(ℤ_[p], E) :=
@@ -156,28 +152,14 @@ theorem ofInjective_eval_symm_apply (hpE : IsSMulRegular E (p : ℤ_[p])) {h : �
 injectivity assertion. -/
 theorem range_eval :
     Set.range (eval (p := p) (E := E) S) =
-      ⋃ h, Set.range (AnalyticStage.eval (p := p) (h := h) (E := E) S) := by
-  ext f
-  constructor
-  · rintro ⟨z, rfl⟩
-    obtain ⟨h, c, rfl⟩ := exists_ofStage S z
-    exact Set.mem_iUnion.mpr ⟨h, c, (eval_ofStage S h c).symm⟩
-  · intro hf
-    obtain ⟨h, c, rfl⟩ := Set.mem_iUnion.mp hf
-    exact ⟨ofStage S h c, eval_ofStage S h c⟩
+      ⋃ h, Set.range (AnalyticStage.eval (p := p) (h := h) (E := E) S) :=
+  Module.DirectLimit.range_lift _ _
 
 /-- The evaluation range is the supremum of the stage evaluation submodules. -/
 theorem range_eval_eq_iSup :
     LinearMap.range (eval (p := p) (E := E) S) =
-      ⨆ h, LinearMap.range (AnalyticStage.eval (p := p) (h := h) (E := E) S).toLinearMap := by
-  have hmono : Monotone (fun h ↦
-      LinearMap.range (AnalyticStage.eval (p := p) (h := h) (E := E) S).toLinearMap) := by
-    intro h k hhk f ⟨c, hc⟩
-    exact ⟨AnalyticStage.transitionLE S hhk c, (AnalyticStage.eval_transitionLE S hhk c).trans hc⟩
-  apply SetLike.coe_injective
-  rw [Submodule.coe_iSup_of_directed _ hmono.directed_le]
-  simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using
-    range_eval (p := p) (E := E) S
+      ⨆ h, LinearMap.range (AnalyticStage.eval (p := p) (h := h) (E := E) S).toLinearMap :=
+  Module.DirectLimit.range_lift_eq_iSup _ _
 
 /-- Locally analytic functions are dense in the continuous functions. A continuous function is
 uniformly approximated by the function equal to its value at `a.val` on each disc `a + pʰℤ_p`,

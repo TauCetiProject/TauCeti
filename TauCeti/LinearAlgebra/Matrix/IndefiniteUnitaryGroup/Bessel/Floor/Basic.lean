@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
+import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
 # Floor groups and the Bessel subgroup of the split unitary group
@@ -45,6 +46,7 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.besselSimpleRootSum γ`: the sum `σ(γ)` of the entries `γ_{f_a, f_{a+1}}`.
 * `TauCeti.besselTraceMatrix ϱ T`: the matrix `C` with `tr(C u) = σ(u) + star σ(u⁻¹)`.
 * `Matrix.frameMinor T γ j`: the leading principal minor `δ_j(γ)` of the frame Gram matrix.
+  `Matrix.frameMinor_eq_det_toBlock`: it is the determinant of the block on the indices `i < j`.
 
 ## Main results
 
@@ -589,6 +591,12 @@ theorem frameMinor_eq_det_submatrix (j : Fin (ϱ + 2)) :
   congr 1
   ext a b
   simp
+
+/-- `δ_j(γ)` is the determinant of the block of the frame Gram matrix on the indices `i < j`. -/
+theorem frameMinor_eq_det_toBlock (j : Fin (ϱ + 2)) :
+    frameMinor T γ j = ((frameGram T γ).toBlock (fun i : Fin (ϱ + 1) ↦ i.val < j)
+      (fun i : Fin (ϱ + 1) ↦ i.val < j)).det := by
+  rw [frameMinor_def, det_submatrix_castLE_eq_det_toSquareBlockProp]
 
 @[simp]
 theorem frameMinor_zero : frameMinor T γ 0 = 1 := by
