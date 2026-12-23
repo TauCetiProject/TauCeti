@@ -43,7 +43,7 @@ integers on the closed unit ball. The Ax–Sen–Tate approximation of main's
   `A = 𝒪[ℂ_p]`, the valuation ring of the norm, with the Galois action of
   `TauCeti.NumberTheory.Padics.Complex.GaloisAction`.
 
-Along the way: naturality `θ_n ∘ W(τ♭) = τ ∘ θ_n` (`TauCeti.WittVector.fontaineThetaShifted_map`),
+Along the way: naturality `θ_n ∘ W(τ♭) = τ ∘ θ_n` (`WittVector.fontaineThetaShifted_map`),
 algebraicity of the values of `θ_n` on `S`
 (`TauCeti.Perfectoid.Chart.isIntegral_fontaineThetaShifted`), and surjectivity of `θ` for the
 valuation ring of a complete perfectoid field
@@ -71,32 +71,32 @@ public section
 open Filter Polynomial
 open scoped NormedField Valued
 
-namespace TauCeti.WittVector
+namespace WittVector
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A]
 
 /-- The shifted Fontaine map `θ_n` undoes `n` Frobenius steps: `θ_n(φⁿ x) = θ(x)`. -/
-theorem fontaineThetaShifted_iterate_frobenius (n : ℕ) (x : _root_.WittVector p (PreTilt A p)) :
-    TauCeti.WittVector.fontaineThetaShifted A p n (_root_.WittVector.frobenius^[n] x) =
-      _root_.WittVector.fontaineTheta A p x := by
+theorem fontaineThetaShifted_iterate_frobenius (n : ℕ) (x : WittVector p (PreTilt A p)) :
+    TauCeti.WittVector.fontaineThetaShifted A p n (WittVector.frobenius^[n] x) =
+      WittVector.fontaineTheta A p x := by
   induction n generalizing x with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', fontaineThetaShifted_succ_frobenius, ih]
+    rw [Function.iterate_succ_apply', TauCeti.WittVector.fontaineThetaShifted_succ_frobenius, ih]
 
 /-- **Naturality of the shifted Fontaine maps**: `θ_n ∘ W(τ♭) = τ ∘ θ_n` for a ring endomorphism
 `τ` of `A`. -/
-theorem fontaineThetaShifted_map (τ : A →+* A) (n : ℕ) (x : _root_.WittVector p (PreTilt A p)) :
-    TauCeti.WittVector.fontaineThetaShifted A p n (_root_.WittVector.map (PreTilt.map p τ) x) =
+theorem fontaineThetaShifted_map (τ : A →+* A) (n : ℕ) (x : WittVector p (PreTilt A p)) :
+    TauCeti.WittVector.fontaineThetaShifted A p n (WittVector.map (PreTilt.map p τ) x) =
       τ (TauCeti.WittVector.fontaineThetaShifted A p n x) := by
   obtain ⟨y, rfl⟩ :=
-    ((_root_.WittVector.frobenius_bijective p (PreTilt A p)).surjective.iterate n) x
-  rw [Function.Semiconj.iterate_right (_root_.WittVector.map_frobenius _) n y,
+    ((WittVector.frobenius_bijective p (PreTilt A p)).surjective.iterate n) x
+  rw [Function.Semiconj.iterate_right (WittVector.map_frobenius _) n y,
     fontaineThetaShifted_iterate_frobenius, fontaineThetaShifted_iterate_frobenius,
-    _root_.WittVector.theta_natural]
+    WittVector.theta_natural]
 
-end TauCeti.WittVector
+end WittVector
 
 namespace TauCeti.Perfectoid.Chart
 
@@ -137,7 +137,7 @@ theorem exists_fontaineThetaShifted_seriesMap_C_eq (n : ℕ)
     (frobeniusFixedSubring (PreTilt A p) p f)).surjective.iterate n) a
   refine ⟨b, ?_⟩
   rw [c.seriesMap_C, Function.Semiconj.iterate_right (_root_.WittVector.map_frobenius _) n b,
-    TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius, thetaConst_apply]
+    _root_.WittVector.fontaineThetaShifted_iterate_frobenius, thetaConst_apply]
 
 /-- Modulo `φⁿ(E)`, the value `θ_n(s)` of `s ∈ S` is a polynomial of degree `< pⁿ e` in `θ_n(z)`
 with coefficients the values of `θ_n` on constants. -/
@@ -216,7 +216,7 @@ theorem exists_fontaineThetaShifted_eq_padicInt (n : ℕ) (a : ℤ_[p]) :
       ← c.seriesMap_C]
     exact c.seriesMap_mem_S _
   refine ⟨c.frobenius^[n] ⟨_, hmem⟩, ?_⟩
-  rw [coe_frobenius_iterate_apply, TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius, hj0]
+  rw [coe_frobenius_iterate_apply, _root_.WittVector.fontaineThetaShifted_iterate_frobenius, hj0]
 
 omit [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A] [IsDomain (PreTilt A p)]
   hj0 in
@@ -268,7 +268,7 @@ theorem map_eq_self_of_forall_fixed (hj : Function.Injective j) {τ : A →+* A}
   have : IsDomain A := hj.isDomain j
   refine sub_eq_zero.mp (TauCeti.WittVector.eq_zero_of_forall_fontaineThetaShifted_eq_zero
     (mem_nonZeroDivisors_of_ne_zero (natCast_ne_zero_of_ringHom (p := p) j)) fun n ↦ hj ?_)
-  rw [map_sub, TauCeti.WittVector.fontaineThetaShifted_map, map_sub, hτ, map_zero, sub_eq_zero]
+  rw [map_sub, _root_.WittVector.fontaineThetaShifted_map, map_sub, hτ, map_zero, sub_eq_zero]
   exact hg n _ (Subring.mem_map.mpr ⟨s, hs, rfl⟩)
 
 /-- **Approximation of Galois-fixed elements of the tilt by values on a chart.** Let `j : A → ℂ_p`
@@ -306,7 +306,7 @@ theorem eventually_exists_coeff_eq_of_fixed (hj : Function.Injective j)
       exact Subring.mem_map.mpr ⟨α, α.property, hα⟩⟩)
     (fun n _ ha _ hz hmem ↦ c.mem_map_fontaineThetaShifted_of_mul_mem j hj0 hj hθ hjs n ha hz hmem)
     (hjn _ : ‖t‖ ≤ 1) (fun g hg ↦ by
-      rw [← hτ, ← TauCeti.WittVector.fontaineThetaShifted_map (p := p),
+      rw [← hτ, ← _root_.WittVector.fontaineThetaShifted_map (p := p),
         _root_.WittVector.map_teichmuller,
         hy g fun s hs ↦ c.map_eq_self_of_forall_fixed j hj (hτ g) hg hs])
     hpos] with n ⟨b, hb, hbt⟩
