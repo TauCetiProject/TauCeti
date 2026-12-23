@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.Supported
+
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
@@ -175,6 +177,51 @@ theorem principalSupport_finite {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
   unfold gaugeCoeff
   exact TauCeti.UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg
     (h := 1) (f := gaugeFunction e F j) (k := N) (n := -(m : ℤ)) hN (by omega)
+
+/-- Principal parts whose Laurent exponents lie between `-N` and `0` in every row. -/
+abbrev PrincipalPartsAtCutoff (d N : ℕ) :=
+  Fin d → Finsupp.supported ℂ ℂ {r : ℕ | r < N + 1}
+
+/-- Restrict an arbitrary principal part to the coefficients of degrees `0` through `N`. -/
+def principalPartCoordinates (d N : ℕ) : PrincipalParts d →ₗ[ℂ] (Fin d → Fin (N + 1) → ℂ) where
+  toFun P j r := P j r.val
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The truncated coordinate is the coefficient at the designated degree. -/
+theorem principalPartCoordinates_apply {d N : ℕ} (P : PrincipalParts d)
+    (j : Fin d) (r : Fin (N + 1)) :
+    principalPartCoordinates d N P j r = P j r.val := by
+  unfold principalPartCoordinates
+  rfl
+
+/-- At fixed cutoff, every coordinate vector specifies a unique supported principal part. -/
+def principalPartCutoffEquiv (d N : ℕ) :
+    PrincipalPartsAtCutoff d N ≃ₗ[ℂ] (Fin d → Fin (N + 1) → ℂ) :=
+  LinearEquiv.piCongrRight fun _ ↦
+    (Finsupp.supportedEquivFinsupp (R := ℂ) (M := ℂ) {r : ℕ | r < N + 1}).trans
+      ((Finsupp.linearEquivFunOnFinite ℂ ℂ _).trans
+        (LinearEquiv.piCongrLeft' ℂ (fun _ ↦ ℂ) Fin.equivSubtype.symm))
+
+/-- In the supported space, the forward map reads the same coefficient at each degree. -/
+theorem principalPartCutoffEquiv_apply {d N : ℕ} (P : PrincipalPartsAtCutoff d N)
+    (j : Fin d) (r : Fin (N + 1)) :
+    principalPartCutoffEquiv d N P j r = (P j : ℕ →₀ ℂ) r.val := by
+  unfold principalPartCutoffEquiv
+  rfl
+
+/-- At each retained degree, the reconstructed principal part recovers the given coordinate. -/
+theorem principalPartCutoffEquiv_symm_apply {d N : ℕ}
+    (c : Fin d → Fin (N + 1) → ℂ) (j : Fin d) (r : Fin (N + 1)) :
+    ((principalPartCutoffEquiv d N).symm c j : ℕ →₀ ℂ) r.val = c j r := by
+  rw [← principalPartCutoffEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The inverse coordinate map extends by zero outside the chosen cutoff. -/
+theorem principalPartCutoffEquiv_symm_apply_of_lt {d N : ℕ}
+    (c : Fin d → Fin (N + 1) → ℂ) (j : Fin d) {r : ℕ} (hr : N < r) :
+    ((principalPartCutoffEquiv d N).symm c j : ℕ →₀ ℂ) r = 0 :=
+  (Finsupp.mem_supported' ℂ _).mp ((principalPartCutoffEquiv d N).symm c j).property r
+    (Nat.not_lt_of_ge (Nat.succ_le_iff.mpr hr))
 
 /-- The finite family of nonpositive Laurent coefficients of a vector-valued function. -/
 def principalPart {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (F : Values d) : PrincipalParts d :=
