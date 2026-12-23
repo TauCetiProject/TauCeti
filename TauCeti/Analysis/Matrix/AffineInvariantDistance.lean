@@ -81,6 +81,32 @@ positive definite matrices. -/
 def riemDist (A B : Matrix n n 𝕜) : ℝ :=
   ‖cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)‖
 
+/-! ### Length of a path
+
+The following definition uses the ambient derivative, which is zero at points where the derivative
+does not exist.  On a `C¹` path in the positive definite cone it is the length integral for the
+affine-invariant metric.
+-/
+
+/-- The affine-invariant length of a path of square matrices on `[0, 1]`.
+
+For a positive definite path `γ`, the integrand is the Frobenius norm of
+`γ t ^ (-1/2) (γ' t) γ t ^ (-1/2)`. -/
+def pathLength (γ : ℝ → Matrix n n 𝕜) : ℝ :=
+  ∫ t in (0 : ℝ)..1,
+    ‖(CFC.sqrt (γ t))⁻¹ * (fderiv ℝ γ t) 1 * (CFC.sqrt (γ t))⁻¹‖
+
+/-- Path length is nonnegative. -/
+theorem pathLength_nonneg (γ : ℝ → Matrix n n 𝕜) : 0 ≤ pathLength γ := by
+  rw [pathLength]
+  exact intervalIntegral.integral_nonneg (by norm_num) (fun _ _ ↦ norm_nonneg _)
+
+/-- A constant path has zero affine-invariant length. -/
+@[simp]
+theorem pathLength_const (A : Matrix n n 𝕜) : pathLength (fun _ : ℝ ↦ A) = 0 := by
+  rw [pathLength]
+  simp
+
 theorem riemDist_def (A B : Matrix n n 𝕜) :
     riemDist A B = ‖cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)‖ :=
   (rfl)
