@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Coefficients
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.InverseColumn
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 
 /-!
 # The moved Bessel frame of the split form
@@ -33,6 +34,8 @@ therefore continuous and invariant under the frame-fixing subgroup.
 * `TauCeti.linearIndependent_besselFrameVector`, `TauCeti.continuous_besselFrameVector`.
 * `TauCeti.besselFrameVector_mul_of_mem_frameFixingSubgroup`: invariance under the isometries
   that fix the frame.
+* `TauCeti.continuous_gramSchmidt_besselFrameVector`: the Gram–Schmidt residuals of the moved
+  frame are continuous.
 * `TauCeti.continuous_gramSchmidtCoeffs_besselFrameVector`: the Gram–Schmidt coefficients of the
   moved frame are continuous.
 
@@ -92,6 +95,13 @@ theorem besselFrameVector_mul_of_mem_frameFixingSubgroup {s : G}
   funext b
   rw [besselFrameVector_eq_toLp_frameOrbitPoint, besselFrameVector_eq_toLp_frameOrbitPoint,
     frameOrbitPoint_mul_of_mem_frameFixingSubgroup b hs]
+
+/-- The Gram–Schmidt residuals of the moved frame depend continuously on the isometry. -/
+theorem continuous_gramSchmidt_besselFrameVector (b : Fin (ϱ + 1)) :
+    Continuous fun y : G ↦ gramSchmidt 𝕜 (besselFrameVector y) b :=
+  Continuous.gramSchmidt (v := fun j y ↦ besselFrameVector y j) b
+    (fun j _ ↦ continuous_besselFrameVector j)
+    (fun y ↦ (linearIndependent_besselFrameVector y).linearIndepOn _)
 
 /-- The Gram–Schmidt coefficients of the moved frame depend continuously on the isometry. -/
 theorem continuous_gramSchmidtCoeffs_besselFrameVector :
