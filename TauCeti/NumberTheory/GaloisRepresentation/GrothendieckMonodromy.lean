@@ -303,9 +303,11 @@ theorem exists_hasExpMonodromy_inertiaSubgroup [Module ℚ V] (hρ : ∀ v, Cont
     (U.isOpen'.preimage continuous_subtypeVal) hker fun σ hσ ↦ ?_
   -- Conjugation by a Frobenius lift is the `q`-th power map modulo the kernel of `t`.
   set τ : inertiaSubgroup K := MulAut.conjNormal φ σ * (σ ^ Nat.card 𝓀[K])⁻¹
-  have hτ : ρ τ = 1 := hker τ (J.mul_mem (U.isNormal'.conj_mem _ hσ φ)
-    (J.inv_mem (J.pow_mem hσ _))) <| by
-      rw [map_mul, map_inv, tameCoordinate_conj_of_isArithFrobeniusLift hℓ T hφ, mul_inv_cancel]
+  have hconj : MulAut.conjNormal φ σ ∈ J := by
+    rw [Subgroup.mem_subgroupOf, MulAut.conjNormal_apply]
+    exact U.isNormal'.conj_mem _ hσ φ
+  have hτ : ρ τ = 1 := hker τ (J.mul_mem hconj (J.inv_mem (J.pow_mem hσ _))) <| by
+    rw [map_mul, map_inv, tameCoordinate_conj_of_isArithFrobeniusLift hℓ T hφ, mul_inv_cancel]
   have hrel : ρ σ * ρ φ⁻¹ = ρ φ⁻¹ * ρ σ ^ Nat.card 𝓀[K] := by
     calc ρ σ * ρ φ⁻¹ = ρ φ⁻¹ * (ρ τ * ρ (σ ^ Nat.card 𝓀[K])) := by
           rw [← map_mul, ← map_mul, ← map_mul]
