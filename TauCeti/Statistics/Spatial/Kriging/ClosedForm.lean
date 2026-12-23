@@ -147,7 +147,7 @@ theorem dotProduct_inv_mulVec_gls_residual_le {K : Matrix ι ι ℝ} (hK : K.Pos
     (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) ≤
       (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) := by
   rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
-    hK.inv.isHermitian.eq y β]
+    hK.inv.isHermitian.isSymm y β]
   simpa only [star_trivial, le_add_iff_nonneg_right] using
     hK.inv.posSemidef.dotProduct_mulVec_nonneg (X *ᵥ (glsMatrix K X *ᵥ y - β))
 
@@ -162,7 +162,7 @@ theorem dotProduct_inv_mulVec_gls_residual_lt {K : Matrix ι ι ℝ} (hK : K.Pos
   have hd : X *ᵥ (glsMatrix K X *ᵥ y - β) ≠ 0 := fun h ↦
     hβ (sub_eq_zero.1 (hX (h.trans (mulVec_zero X).symm))).symm
   rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
-    hK.inv.isHermitian.eq y β]
+    hK.inv.isHermitian.isSymm y β]
   simpa only [star_trivial, lt_add_iff_pos_right] using hK.inv.dotProduct_mulVec_pos hd
 
 /-- For a symmetric `𝐊⁻¹`, the transpose of the generalized least-squares matrix is
