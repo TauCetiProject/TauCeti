@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fin.Mk
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -117,12 +117,10 @@ theorem pull_obj_frobenius (D : FiniteIsocrystal.{u} σ) (x : D) :
     ((pull hσ).obj D).frobenius x = D.frobenius^[f] x := (rfl)
 
 /-- The `n`-th iterate of the Frobenius of the pull is the `f * n`-th iterate of the Frobenius. -/
+@[simp]
 theorem pull_obj_frobenius_iterate (D : FiniteIsocrystal.{u} σ) (n : ℕ) (x : D) :
-    ((pull hσ).obj D).frobenius^[n] x = D.frobenius^[f * n] x := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih =>
-    rw [iterate_succ_apply, ih, pull_obj_frobenius, ← iterate_add_apply, Nat.mul_add_one]
+    ((pull hσ).obj D).frobenius^[n] x = D.frobenius^[f * n] x :=
+  congrFun (Function.iterate_mul (D.frobenius : D → D) f n).symm x
 
 @[simp]
 theorem pull_map_hom {D₁ D₂ : FiniteIsocrystal.{u} σ} (φ : D₁ ⟶ D₂) :
@@ -444,14 +442,16 @@ theorem indFrobenius_iterate_degree_single_zero [NeZero f]
   simp
 
 /-- The `f * n`-th iterate of the induced Frobenius maps every copy to itself by `Φ' ^ n`. -/
-theorem indFrobenius_iterate_degree_mul_single [NeZero f]
-    (Φ' : V →ₛₗ[τ] V) (n : ℕ) (i : Fin f) (v : V) :
+@[simp]
+theorem indFrobenius_iterate_degree_mul_single (Φ' : V →ₛₗ[τ] V) (n : ℕ) (i : Fin f)
+    (v : V) :
     (indFrobenius hτ Φ')^[f * n] (IndSpace.single i v) = IndSpace.single i (Φ'^[n] v) := by
+  have : NeZero f := i.neZero
   have h : Semiconj (IndSpace.single (σ := σ) (0 : Fin f)) Φ' (indFrobenius hτ Φ')^[f] :=
     fun v => (indFrobenius_iterate_degree_single_zero hτ Φ' v).symm
-  rw [← indFrobenius_iterate_single_zero hτ Φ' v i, ← iterate_add_apply,
-    Nat.add_comm (f * n), iterate_add_apply, iterate_mul, ← (h.iterate_right n).eq v,
-    indFrobenius_iterate_single_zero]
+  rw [← indFrobenius_iterate_single_zero hτ Φ' v i,
+    (Function.Commute.iterate_iterate_self (indFrobenius hτ Φ') (f * n) i).eq, iterate_mul,
+    ← (h.iterate_right n).eq v, indFrobenius_iterate_single_zero]
 
 /-- If `σ` fixes `π` and `Φ'` has Newton slopes `s`, then the induced Frobenius has the Newton
 slopes `s k / f`, each repeated for the `f` copies. -/
@@ -509,11 +509,12 @@ include hσπ
 /-- **Pull multiplies Newton slopes by `f`**, if `σ` fixes `π`. -/
 theorem hasNewtonSlopes_pull {D : FiniteIsocrystal.{u} σ} (h : D.frobenius.HasNewtonSlopes π s) :
     ((pull hσ).obj D).frobenius.HasNewtonSlopes π fun i => f * s i := by
-  obtain ⟨e, n, a, hn, ha, he⟩ := h.exists_basis_iterate_mul (by rwa [RingHom.coe_coe])
-  refine LinearMap.hasNewtonSlopes_iff.2 ⟨e, n, fun i => a i * f, hn, fun i => ?_, fun i => ?_⟩
-  · rw [Int.cast_mul, ha, Int.cast_natCast]
-    ring
-  · rw [pull_obj_frobenius_iterate, Nat.mul_comm f n, he]
+  have hf : ((σ : L →+* L) : L → L)^[f] = (σ' : L →+* L) :=
+    funext fun a => (apply_eq_iterate_of_eq_pow hσ a).symm
+  have hpull : ((pull hσ).obj D).frobenius = D.frobenius.semilinearIterate hf :=
+    LinearMap.ext fun x => by rw [pull_obj_frobenius, LinearMap.semilinearIterate_apply]
+  rw [hpull]
+  exact h.semilinearIterate (by rwa [RingHom.coe_coe]) hf
 
 /-- **Induction divides Newton slopes by `f`**, if `σ` fixes `π` and `f > 0`. Each slope of `D'`
 occurs once for each of the `f` copies of `D'`. -/

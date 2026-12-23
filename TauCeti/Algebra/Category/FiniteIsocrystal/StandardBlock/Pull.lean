@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Induction
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
-import Mathlib.LinearAlgebra.Basis.SMul
-import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.Data.Nat.GCD
 import TauCeti.Data.Nat.ModEq
 
 /-!
@@ -48,6 +47,11 @@ arithmetic Frobenius `σ` and a uniformizer `π` of `E`, this is the coefficient
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, after Proposition 8.2.8.
+
+The construction of the isomorphism follows the one of
+`TauCeti.FiniteIsocrystal.standardBlockTensorIso` in
+`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Tensor`: a sum of maps out of standard
+blocks that carries the standard basis to nonzero multiples of a permuted standard basis.
 -/
 
 public section
@@ -68,9 +72,6 @@ section Pull
 variable (hσ : (σ' : L →+* L) = (σ : L →+* L) ^ f) (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) (r : ℕ)
   [NeZero r]
 
-private theorem neZero_div_gcd (f r : ℕ) [NeZero r] : NeZero (r / f.gcd r) :=
-  ⟨(Nat.div_gcd_pos_of_pos_right f (NeZero.pos r)).ne'⟩
-
 include hσπ
 
 /-- For `j < g = gcd(f, r)`, the vector `Φ ^ j e_0 = e_j` of the pull of `D(s, r)` is multiplied by
@@ -84,9 +85,8 @@ private theorem pull_frobenius_iterate_div_gcd (j : Fin (f.gcd r)) :
       Pi.single (j.castLE (Nat.le_of_dvd (NeZero.pos r) (Nat.gcd_dvd_right f r))) 1 :=
     standardBlock_frobenius_iterate_single_zero
       (j.castLE (Nat.le_of_dvd (NeZero.pos r) (Nat.gcd_dvd_right f r)))
-  have hmul : f * (r / f.gcd r) = r * (f / f.gcd r) := by
-    rw [← Nat.mul_div_assoc f (Nat.gcd_dvd_right f r), Nat.mul_comm f r,
-      Nat.mul_div_assoc r (Nat.gcd_dvd_left f r)]
+  have hmul : f * (r / f.gcd r) = r * (f / f.gcd r) :=
+    (Nat.mul_div_gcd_eq_div_gcd_mul f r).trans (Nat.mul_comm _ _)
   rw [hj, pull_obj_frobenius_iterate, hmul, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_of_dvd (σ := σ.toRingEquiv) hσπ (Nat.dvd_mul_right r _),
     Nat.mul_div_cancel_left _ (NeZero.pos r)]
@@ -96,17 +96,18 @@ whose `j`-th component sends `e_0` to `Φ ^ j e_0 = e_j`. -/
 private noncomputable def pullHom :
     pi (fun _ : Fin (f.gcd r) => standardBlock σ' hπ (s * (f / f.gcd r : ℕ)) (r / f.gcd r)) ⟶
       (pull hσ).obj (standardBlock σ hπ s r) :=
-  have := neZero_div_gcd f r
   ∑ j, piπ _ j ≫ standardBlockLift _ (pull_frobenius_iterate_div_gcd hσ hπ hσπ s r j)
 
 private theorem pullHom_hom_single (j : Fin (f.gcd r)) (k : Fin (r / f.gcd r)) :
     (pullHom hσ hπ hσπ s r).hom (Pi.single j (Pi.single k 1)) =
       (Pi.single ((f * k + j : ℕ) : Fin r) (π ^ (s * ((f * k + j) / r : ℕ))) : Fin r → L) := by
-  have := neZero_div_gcd f r
-  simp only [pullHom, hom_sum, hom_comp, LinearMap.sum_apply, LinearMap.comp_apply, piπ_hom,
-    LinearMap.proj_apply]
-  rw [Finset.sum_eq_single j (fun i _ hi => by simp [hi]) (by simp),
-    Pi.single_eq_same, standardBlockLift_hom_single, pull_obj_frobenius_iterate,
+  have h : (pullHom hσ hπ hσπ s r).hom = LinearMap.lsum L (fun _ => Fin (r / f.gcd r) → L) L
+      fun i => (standardBlockLift (hπ := hπ) (D := (pull hσ).obj (standardBlock σ hπ s r)) _
+        (pull_frobenius_iterate_div_gcd hσ hπ hσπ s r i)).hom := by
+    rw [LinearMap.lsum_apply, pullHom, hom_sum]
+    exact Finset.sum_congr rfl fun i _ =>
+      (hom_comp _ _).trans (congrArg (LinearMap.comp _) (piπ_hom _ i))
+  rw [h, LinearMap.lsum_piSingle, standardBlockLift_hom_single, pull_obj_frobenius_iterate,
     ← iterate_add_apply, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_zero_eq_single_natCast (σ := σ.toRingEquiv) hσπ]
 
@@ -149,6 +150,7 @@ noncomputable def standardBlockPullIso :
 
 /-- The isomorphism `standardBlockPullIso` sends the `k`-th basis vector of the `j`-th summand to
 `Φ ^ (f * k + j) e_0`, that is, to `π ^ (s * ((f * k + j) / r)) e_((f * k + j) mod r)`. -/
+@[simp]
 theorem standardBlockPullIso_hom_hom_single (j : Fin (f.gcd r)) (k : Fin (r / f.gcd r)) :
     (standardBlockPullIso hσ hπ hσπ s r).hom.hom (Pi.single j (Pi.single k 1)) =
       (Pi.single ((f * k + j : ℕ) : Fin r) (π ^ (s * ((f * k + j) / r : ℕ))) : Fin r → L) :=
