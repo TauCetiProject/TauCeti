@@ -162,7 +162,7 @@ theorem mem_range_stableSymmetricToQuasisymmetric_iff {f : stableQuasisymmetricS
         coeff_eq_coeff_partWeight
           (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n n g).prop).1
           (γ.degree_sum_single_blocksFun _),
-        ← Nat.Partition.ofComposition_ofFinsupp, γ.ofFinsupp_sum_single hφ]
+        ← Finsupp.ofComposition_ofFinsupp, γ.ofFinsupp_sum_single hφ]
     rw [key, key, h]
   · intro h
     obtain ⟨c, hc⟩ := (Function.factorsThrough_iff _).mp fun α β => h α β

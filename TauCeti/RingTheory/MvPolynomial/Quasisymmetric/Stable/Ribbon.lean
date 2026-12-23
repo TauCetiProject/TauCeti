@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Ribbon
 import TauCeti.RingTheory.NoncommSymmetricFunction.Pairing
 

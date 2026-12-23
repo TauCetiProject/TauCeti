@@ -35,8 +35,8 @@ the symmetric functions into the quasisymmetric functions. For example,
 
 ## Main results
 
-* `Nat.Partition.ofComposition_ofFinsupp`: the parts of the composition of an exponent vector form
-  the partition of that exponent vector.
+* `Finsupp.ofComposition_ofFinsupp`: the parts of the composition of an exponent vector form the
+  partition of that exponent vector.
 * `TauCeti.msymm_eq_sum_monomialQuasisymmetric`: `m_μ = ∑_α M_α` over the compositions `α` whose
   multiset of parts is that of `μ`.
 * `TauCeti.hsymm_eq_sum_monomialQuasisymmetric`: `h_n = ∑_α M_α` over all compositions `α` of `n`.
@@ -49,7 +49,7 @@ the symmetric functions into the quasisymmetric functions. For example,
 
 public section
 
-namespace Nat.Partition
+namespace Finsupp
 
 /-- **The partition of an exponent vector is formed by the parts of its composition**: the
 composition of the nonzero exponents of `t`, read in the order of the variables, has as its parts
@@ -57,11 +57,12 @@ those of the partition `TauCeti.weightPartition t h` of the exponents of `t`. -/
 @[simp]
 theorem ofComposition_ofFinsupp {σ : Type*} [LinearOrder σ] {n : ℕ} (t : σ →₀ ℕ)
     (h : t.degree = n) :
-    ofComposition n (Composition.ofFinsupp t h) = TauCeti.weightPartition t h :=
+    Nat.Partition.ofComposition n (Composition.ofFinsupp t h) = TauCeti.weightPartition t h :=
   Nat.Partition.ext <| by
-    rw [ofComposition_parts, Composition.coe_ofFinsupp_blocks, TauCeti.weightPartition_parts]
+    rw [Nat.Partition.ofComposition_parts, Composition.coe_ofFinsupp_blocks,
+      TauCeti.weightPartition_parts]
 
-end Nat.Partition
+end Finsupp
 
 namespace TauCeti
 
@@ -83,7 +84,7 @@ theorem msymm_eq_sum_monomialQuasisymmetric (μ : n.Partition) :
   · -- The only `M_α` with a monomial at `t` is that of the composition of `t`.
     simp only [coeff_msymm R μ ht, coeff_monomialQuasisymmetric_eq_ite_ofFinsupp _ t ht,
       Finset.sum_ite_eq', Finset.mem_filter, Finset.mem_univ, true_and,
-      Nat.Partition.ofComposition_ofFinsupp]
+      Finsupp.ofComposition_ofFinsupp]
   · rw [coeff_msymm_eq_zero_of_degree_ne R μ ht]
     exact (Finset.sum_eq_zero fun α _ =>
       (isHomogeneous_monomialQuasisymmetric α).coeff_eq_zero ht).symm
