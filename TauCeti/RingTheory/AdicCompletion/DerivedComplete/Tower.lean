@@ -31,7 +31,7 @@ and the projections of the limit. No hypothesis on `M` or `A` is needed.
 For the proof, replace `M` by a K-injective complex `J` of injective modules. The derived completion
 at `Tₙ` is the cone of evaluation at `1`, `Hom_A(Tₙ⁻¹A, J) ⟶ J`, and these cones form a tower
 (`TauCeti.ModuleTower.coneToConst`). Since `S⁻¹A` is the colimit of the `Tₙ⁻¹A`
-(`Submonoid.localizationDiagramCoconeIsColimit`), the termwise limit of the tower is the cone of
+(`TauCeti.localizationDiagramCoconeIsColimit`), the termwise limit of the tower is the cone of
 `Hom_A(S⁻¹A, J) ⟶ J`, which is the derived completion of `J` at `S`. It is also the derived limit,
 because `lim¹` of the towers `Hom_A(Tₙ⁻¹A, Jⁱ)` vanishes for the injective modules `Jⁱ`
 (`TauCeti.ModuleTower.subsingleton_limOne_ihomTower`).
@@ -50,7 +50,7 @@ because `lim¹` of the towers `Hom_A(Tₙ⁻¹A, Jⁱ)` vanishes for the injecti
 
 * `TauCeti.derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app_comp_transition`:
   the transitions of the tower are compatible with the units of the derived completions.
-* `TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitProj_app`: the projections of
+* `TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app`: the projections of
   the limit are compatible with the units of the derived completions.
 * `TauCeti.isIso_toDerivedLimitCompletionTower_app_iff`: `M` is derived complete at `S` if and only
   if it is the derived limit of its derived completions at the `Tₙ`.
@@ -73,7 +73,7 @@ universe w w' u
 
 namespace TauCeti
 
-open ModuleTower Submonoid
+open ModuleTower
 
 variable {A : Type u} [CommRing A] (T : ℕ → Submonoid A)
   (hT : Monotone fun n ↦ (T n).saturation)
@@ -88,9 +88,10 @@ def localizationTowerEval :
     { app n := (localizationEval (T n.unop)).app Y
       naturality m n f := ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
         localizationEval_app_ofHom_comp (localizationLift (Localization (T m.unop))
-          (le_saturation_of_monotone T hT (leOfHom f.unop))) φ }
+          (Submonoid.saturation_le_iff_le.1 (hT (leOfHom f.unop)))) φ }
   naturality Y Z g := by
     refine NatTrans.ext (funext fun n ↦ ?_)
+    -- In level `n`, the map of towers induced by `g` is `(ihom _).map g` (`ihomTower_map_app`).
     exact (localizationEval (T n.unop)).naturality g
 
 /-- In level `n`, `localizationTowerEval` is evaluation at `1` on `Hom_A(Tₙ⁻¹A, Y)`. -/
@@ -126,6 +127,7 @@ private theorem localizationEval_app_comp_constLimIso_hom_app (Y : ModuleCat.{u}
         ((congrArg ((localizationEval (T n)).app Y) (ihomToLim_apply_coe c Y φ n)).symm.trans
           hn.symm))
   rw [constLimIso_hom_app, ihomIsoLim_hom_app]
+  -- By `ModuleCat.hom_comp`, the linear maps underlying the two sides are those of `key`.
   exact ModuleCat.hom_ext key
 
 end Limit
@@ -152,9 +154,14 @@ def derivedCompletionTowerEvalIso (n : ℕ) : derivedCompletionAt (T n) ≅
     derivedCompletionTower T hT ⋙
       ((evaluation ℕᵒᵖ (ModuleCat.{u} A)).obj (op n)).mapDerivedCategory :=
   derivedCompletionAtIsoOfMappingCone (T n)
-    (toDerivedLimitCompletionTower T hT ≫ Functor.whiskerLeft _ (derivedLimitProj A n))
+    (toDerivedLimitCompletionTower T hT ≫ Functor.whiskerLeft _ (derivedLimitNatπ A n))
+    -- The `n`-th level of `ihomTower` is `ihom (Tₙ⁻¹A)` by definition, on objects and on maps
+    -- (`ihomTower_obj_obj`, `ihomTower_map_app`), so that the identities are an isomorphism of
+    -- functors. It identifies `localizationTowerEval` with evaluation at `1`, by
+    -- `localizationTowerEval_app_app`.
     fun J _ _ ↦ exists_Q_obj_mappingCone_iso_eval _ (localizationEvalComplex_f (T n) J)
-      (NatIso.ofComponents fun _ ↦ Iso.refl _) fun _ ↦ (Category.id_comp _).symm
+      (NatIso.ofComponents fun _ ↦ Iso.refl _) fun Y ↦
+        (localizationTowerEval_app_app T hT Y n).trans (Category.id_comp _).symm
 
 /-- The unit of the derived completion at `Tₙ` is the map from `M` to the derived limit of its
 derived completions, followed by the projection to the `n`-th level. -/
@@ -162,7 +169,7 @@ derived completions, followed by the projection to the `n`-th level. -/
 theorem derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app (n : ℕ)
     (M : DerivedCategory (ModuleCat.{u} A)) :
     (derivedCompletionAtUnit (T n)).app M ≫ (derivedCompletionTowerEvalIso T hT n).hom.app M =
-      (toDerivedLimitCompletionTower T hT).app M ≫ (derivedLimitProj A n).app _ :=
+      (toDerivedLimitCompletionTower T hT).app M ≫ (derivedLimitNatπ A n).app _ :=
   derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoOfMappingCone_hom_app ..
 
 /-- The units of the derived completions at the `Tₙ` are compatible with the transitions of the
@@ -178,7 +185,7 @@ theorem derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app_c
       (derivedCompletionAtUnit (T n)).app M ≫ (derivedCompletionTowerEvalIso T hT n).hom.app M := by
   rw [← Category.assoc, derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app,
     derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app, Category.assoc,
-    derivedLimitProj_app_comp_transition]
+    derivedLimitNatπ_app_comp_transition]
 
 variable (S : Submonoid A) (hS : ∀ n, T n ≤ S.saturation.toSubmonoid)
   (h : ∀ s ∈ S, ∃ n, s ∈ (T n).saturation)
@@ -210,17 +217,18 @@ theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoDerivedLimitTower
 /-- The unit of the derived completion at `S`, followed by the projection from the derived limit to
 the derived completion at `Tₙ`, is the unit of the derived completion at `Tₙ`. By the universal
 property of the derived completion at `S`, this determines the projection. -/
-theorem derivedCompletionAtUnit_app_comp_derivedLimitProj_app
+@[reassoc]
+theorem derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app
     (M : DerivedCategory (ModuleCat.{u} A)) (n : ℕ) :
     (derivedCompletionAtUnit S).app M ≫
         (derivedCompletionAtIsoDerivedLimitTower T hT S hS h).hom.app M ≫
-          (derivedLimitProj A n).app _ ≫ (derivedCompletionTowerEvalIso T hT n).inv.app M =
+          (derivedLimitNatπ A n).app _ ≫ (derivedCompletionTowerEvalIso T hT n).inv.app M =
       (derivedCompletionAtUnit (T n)).app M := by
   rw [← Category.assoc,
     derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoDerivedLimitTower_hom_app,
     ← Category.assoc, ← derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app,
     Category.assoc, Iso.hom_inv_id_app]
-  exact Category.comp_id _
+  simp
 
 include hS h in
 /-- `M` is derived complete at `S` if and only if it is the derived limit of its derived completions

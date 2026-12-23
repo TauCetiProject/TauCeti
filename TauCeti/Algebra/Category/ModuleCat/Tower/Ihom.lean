@@ -126,12 +126,15 @@ theorem ihomToLim_bijective {c : Cocone F} (hc : IsColimit c) (Y : ModuleCat.{u}
   · let y' (n : ℕ) : F.obj n ⟶ Y := y.val n
     have hy (n : ℕ) : F.map (homOfLE n.le_succ) ≫ y' (n + 1) = y' n :=
       (ihomTower_transition_apply F Y n _).symm.trans ((mem_lim _).1 y.property n)
+    -- The transitions of the constant functor on `Y` are identities, by definition.
     let s : Cocone F := ⟨Y, NatTrans.ofSequence y' fun n ↦ (hy n).trans (Category.comp_id _).symm⟩
     exact ⟨hc.desc s, Subtype.ext (funext fun n ↦
       (ihomToLim_apply_coe c Y _ n).trans (hc.fac s n))⟩
 
 /-- **`Hom_A(colim Fₙ, Y)` is the limit of the tower `Hom_A(Fₙ, Y)`**, naturally in `Y`. -/
 def ihomIsoLim {c : Cocone F} (hc : IsColimit c) : ihom c.pt ≅ ihomTower F ⋙ limFunctor A :=
+  -- By `ModuleCat.hom_comp`, the linear maps underlying the naturality square are those of
+  -- `ihomToLim_natural`.
   NatIso.ofComponents (fun Y ↦ (LinearEquiv.ofBijective _ (ihomToLim_bijective hc Y)).toModuleIso)
     fun f ↦ ModuleCat.hom_ext (ihomToLim_natural c f)
 

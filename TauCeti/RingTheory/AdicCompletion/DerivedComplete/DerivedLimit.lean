@@ -86,6 +86,7 @@ private theorem localizationEval_app_comp_constLimIso_hom_app (Y : ModuleCat.{u}
     refine (localizationEval_app_apply S Y φ).trans ?_
     exact (congrArg φ.hom h₁).symm.trans (map_smul φ.hom _ _)
   rw [constLimIso_hom_app, ihomLocalizationIsoLim_hom_app]
+  -- By `ModuleCat.hom_comp`, the linear maps underlying the two sides are those of `key`.
   exact ModuleCat.hom_ext key
 
 /-- The cone of evaluation at `1`, `Hom_A(S⁻¹A, K) ⟶ K`, is the termwise limit of the tower of
@@ -98,8 +99,9 @@ private def mappingConeLocalizationEvalIso (K : CochainComplex (ModuleCat.{u} A)
 
 private theorem inr_comp_mappingConeLocalizationEvalIso (K : CochainComplex (ModuleCat.{u} A) ℤ) :
     mappingCone.inr (localizationEvalComplex S K) ≫ (mappingConeLocalizationEvalIso a h K).hom =
-      (toLimQuotientTowerComplex fun n ↦ (a n : A)).app K :=
-  (inr_comp_mappingConeIsoLimConeToConst_hom _ _ _ _).trans (toLimQuotientTowerComplex_app _ K).symm
+      (toLimQuotientTowerComplex fun n ↦ (a n : A)).app K := by
+  rw [toLimQuotientTowerComplex_app, quotientTowerComplexInr_app, ← coneToConstInr_app]
+  exact inr_comp_mappingConeIsoLimConeToConst_hom _ _ _ _
 
 end Comparison
 

@@ -98,7 +98,6 @@ instance quasiIso_quotientTowerComplex_map {K L : CochainComplex (ModuleCat.{v} 
 
 /-- The maps `K ⟶ K / (a₀ ⋯ aₙ₋₁)`, as a natural map from the constant tower on `K` to the tower of
 derived quotients. -/
-@[expose]
 def quotientTowerComplexInr :
     (Functor.const ℕᵒᵖ : ModuleCat.{v} A ⥤ ModuleTower.{v} A).mapHomologicalComplex (.up ℤ) ⟶
       quotientTowerComplex a :=

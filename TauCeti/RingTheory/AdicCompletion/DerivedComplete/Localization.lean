@@ -137,6 +137,7 @@ theorem localizationEval_app_ofHom_comp {T : Submonoid A}
     (φ : ModuleCat.of A (Localization S) ⟶ Y) :
     dsimp% (localizationEval T).app Y (ModuleCat.ofHom f.toLinearMap ≫ φ) =
       (localizationEval S).app Y φ :=
+  -- The composite sends `1` to `φ (f 1)`, by `ModuleCat.hom_comp` and `ModuleCat.hom_ofHom`.
   (localizationEval_app_apply T Y _).trans
     ((congrArg φ.hom (map_one f)).trans (localizationEval_app_apply S Y φ).symm)
 

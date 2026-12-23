@@ -69,7 +69,7 @@ with localization.
   computed on complexes, computed by homotopy limits.
 * `TauCeti.ModuleTower.derivedLimitπ`: the projections `Rlim K → Kₙ`, compatible with the
   transitions (`TauCeti.ModuleTower.derivedLimitπ_comp_transition`); in functorial form on the
-  derived category of towers they are `TauCeti.ModuleTower.derivedLimitProj`.
+  derived category of towers they are `TauCeti.ModuleTower.derivedLimitNatπ`.
 * `TauCeti.ModuleTower.homotopyLimitLift`: the natural comparison map `lim K → holim K`, whose
   projections are the inclusion of `lim K` and zero, a quasi-isomorphism when every term has
   vanishing `lim¹` (`TauCeti.ModuleTower.quasiIso_homotopyLimitLift`).
@@ -450,7 +450,7 @@ theorem derivedLimitπ_comp_transition (K : CochainComplex (ModuleTower.{v} R) �
 variable (R) in
 /-- The projection `Rlim M → Mₙ` of the derived limit onto the `n`-th level, as a natural
 transformation of functors on the derived category of towers. -/
-def derivedLimitProj (n : ℕ) :
+def derivedLimitNatπ (n : ℕ) :
     derivedLimit R ⟶ ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory :=
   Localization.liftNatTrans DerivedCategory.Q
     (HomologicalComplex.quasiIso (ModuleTower.{v} R) (ComplexShape.up ℤ))
@@ -463,27 +463,27 @@ def derivedLimitProj (n : ℕ) :
         simp only [Functor.comp_map, ← Functor.map_comp, Category.assoc,
           homotopyLimitFunctor_map_comp_homotopyLimitFst_assoc, NatTrans.naturality] }
 
-/-- On a complex of towers, `derivedLimitProj` is the projection `derivedLimitπ`. -/
-theorem derivedLimitProj_app_Q_obj (K : CochainComplex (ModuleTower.{v} R) ℤ) (n : ℕ) :
-    (derivedLimitProj R n).app (DerivedCategory.Q.obj K) = derivedLimitπ K n ≫
+/-- On a complex of towers, `derivedLimitNatπ` is the projection `derivedLimitπ`. -/
+theorem derivedLimitNatπ_app_Q_obj (K : CochainComplex (ModuleTower.{v} R) ℤ) (n : ℕ) :
+    (derivedLimitNatπ R n).app (DerivedCategory.Q.obj K) = derivedLimitπ K n ≫
       ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategoryFactors.inv.app K := by
-  rw [derivedLimitProj, Localization.liftNatTrans_app, derivedLimitπ_def, Category.assoc]
+  rw [derivedLimitNatπ, Localization.liftNatTrans_app, derivedLimitπ_def, Category.assoc]
   -- The two lifting isomorphisms are `derivedLimitFactors` and `mapDerivedCategoryFactors`, by
   -- definition of the instances.
   rfl
 
 /-- The projections of the derived limit are compatible with the transitions of the tower. -/
 @[reassoc (attr := simp)]
-theorem derivedLimitProj_app_comp_transition (M : DerivedCategory (ModuleTower.{v} R)) (n : ℕ) :
-    (derivedLimitProj R (n + 1)).app M ≫ (NatTrans.mapDerivedCategory
+theorem derivedLimitNatπ_app_comp_transition (M : DerivedCategory (ModuleTower.{v} R)) (n : ℕ) :
+    (derivedLimitNatπ R (n + 1)).app M ≫ (NatTrans.mapDerivedCategory
       ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).map (homOfLE (Nat.le_succ n)).op)).app M =
-        (derivedLimitProj R n).app M := by
-  suffices h : derivedLimitProj R (n + 1) ≫ NatTrans.mapDerivedCategory
+        (derivedLimitNatπ R n).app M := by
+  suffices h : derivedLimitNatπ R (n + 1) ≫ NatTrans.mapDerivedCategory
       ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).map (homOfLE (Nat.le_succ n)).op) =
-        derivedLimitProj R n from congr_app h M
+        derivedLimitNatπ R n from congr_app h M
   refine Localization.natTrans_ext DerivedCategory.Q
     (HomologicalComplex.quasiIso (ModuleTower.{v} R) (ComplexShape.up ℤ)) fun K ↦ ?_
-  rw [NatTrans.comp_app, derivedLimitProj_app_Q_obj, derivedLimitProj_app_Q_obj,
+  rw [NatTrans.comp_app, derivedLimitNatπ_app_Q_obj, derivedLimitNatπ_app_Q_obj,
     NatTrans.mapDerivedCategory_app_Q_obj, Category.assoc, Iso.inv_hom_id_app_assoc,
     ← derivedLimitπ_comp_transition K n, Category.assoc]
 
@@ -596,22 +596,22 @@ theorem constDerivedLimitIso_hom_app_Q_obj (K : CochainComplex (ModuleCat.{v} R)
 
 /-- On a complex `K`, the composite of `K ≅ Rlim K` with the projection to the `n`-th level of the
 constant tower is the identification of that level with `K`. -/
-theorem constDerivedLimitIso_hom_app_comp_derivedLimitProj_app_Q_obj
+theorem constDerivedLimitIso_hom_app_comp_derivedLimitNatπ_app_Q_obj
     (K : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℕ) :
-    (constDerivedLimitIso R).hom.app (DerivedCategory.Q.obj K) ≫ (derivedLimitProj R n).app _ =
+    (constDerivedLimitIso R).hom.app (DerivedCategory.Q.obj K) ≫ (derivedLimitNatπ R n).app _ =
       DerivedCategory.Q.map (constComplexEvalIso n K).inv ≫
         ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategoryFactors.inv.app _ ≫
           ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory.map
             ((Functor.const ℕᵒᵖ).mapDerivedCategoryFactors.inv.app K) := by
   have h : (derivedLimit R).map ((Functor.const ℕᵒᵖ).mapDerivedCategoryFactors.inv.app K) ≫
-      (derivedLimitProj R n).app _ = (derivedLimitProj R n).app _ ≫
+      (derivedLimitNatπ R n).app _ = (derivedLimitNatπ R n).app _ ≫
         ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory.map
           ((Functor.const ℕᵒᵖ).mapDerivedCategoryFactors.inv.app K) :=
-    (derivedLimitProj R n).naturality _
+    (derivedLimitNatπ R n).naturality _
   rw [constDerivedLimitIso_hom_app_Q_obj, Category.assoc, Category.assoc]
   refine (congrArg (_ ≫ _ ≫ ·) h).trans ?_
   dsimp only [Functor.comp_obj]
-  rw [derivedLimitProj_app_Q_obj, derivedLimitπ_def, ← constLimComplexIso_hom_app_comp_productπ]
+  rw [derivedLimitNatπ_app_Q_obj, derivedLimitπ_def, ← constLimComplexIso_hom_app_comp_productπ]
   simp only [Category.assoc, Iso.inv_hom_id_app_assoc, ← Functor.map_comp_assoc,
     homotopyLimitLift_comp_homotopyLimitFst_assoc]
 
