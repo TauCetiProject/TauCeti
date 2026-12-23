@@ -13,12 +13,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
-import TauCeti.Data.Fintype.Fiber
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The diagonal torus of the unitary group
@@ -68,6 +67,8 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `Matrix.UnitaryGroup.isSquare`: every element of `U(n)` is a square.
 * `Matrix.UnitaryGroup.isConj_iff_charpoly_eq`: two elements of `U(n)` are conjugate in `U(n)`
   exactly when they have the same characteristic polynomial.
+* `Matrix.UnitaryGroup.exists_conj_eq_of_charpoly_eq`: two continuous homomorphisms `U(1) → U(n)`
+  with the same characteristic polynomials pointwise are conjugate by one unitary matrix.
 * `Matrix.UnitaryGroup.detCircle_unitaryTorusHom`: the determinant of `diag (z₁, …, zₙ)` is
   `∏ i, zᵢ`.
 * `Matrix.UnitaryGroup.detCircle_surjective`: for a nonempty index type the determinant of `U(n)`
@@ -255,14 +256,9 @@ theorem isConj_unitaryTorusHom_comp_perm (z : n → Circle) (σ : Equiv.Perm n) 
   rfl
 
 /-- **Conjugacy in `U(n)` is detected by the characteristic polynomial.** Two unitary matrices are
-conjugate by a unitary matrix exactly when they have the same characteristic polynomial: both are
-conjugate to the diagonal matrices of their eigenvalues, and diagonal matrices with the same
-eigenvalues differ by a permutation of the diagonal entries.
+conjugate by a unitary matrix exactly when they have the same characteristic polynomial.
 
-This is the `U(n)` analogue of `TauCeti.SatoTate.isConj_USp_iff_charpolyRev_eq` for `USp(2g)`,
-and follows the same argument: diagonalise both elements, compare the roots of the
-characteristic polynomials of the diagonal forms, and match the diagonal entries by a
-permutation. -/
+This is the `U(n)` analogue of `TauCeti.SatoTate.isConj_USp_iff_charpolyRev_eq` for `USp(2g)`. -/
 theorem isConj_iff_charpoly_eq {x y : unitaryGroup n ℂ} :
     IsConj x y ↔ (x : Matrix n n ℂ).charpoly = (y : Matrix n n ℂ).charpoly := by
   have hconj {a b : unitaryGroup n ℂ} (h : IsConj a b) :
@@ -270,16 +266,33 @@ theorem isConj_iff_charpoly_eq {x y : unitaryGroup n ℂ} :
     obtain ⟨c, rfl⟩ := isConj_iff.1 h
     exact (charpoly_mul_mul_inv c a).symm
   refine ⟨hconj, fun h ↦ ?_⟩
+  -- Diagonalise both elements; the diagonal entries are then their eigenvalues, which agree up to
+  -- a permutation.
   obtain ⟨z, hz⟩ := exists_isConj_unitaryTorusHom x
   obtain ⟨w, hw⟩ := exists_isConj_unitaryTorusHom y
-  -- The eigenvalues of `x` and `y`, read off from the conjugate diagonal matrices, agree.
-  have hroots := congrArg Polynomial.roots ((hconj hz).symm.trans (h.trans (hconj hw)))
-  rw [coe_unitaryTorusHom, coe_unitaryTorusHom, roots_charpoly_diagonal,
-    roots_charpoly_diagonal] at hroots
-  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq (u := z) (v := w) <|
-    Multiset.map_injective (f := fun c : Circle ↦ (c : ℂ)) Circle.coe_injective <| by
-      simpa only [Multiset.map_map, Function.comp_def] using hroots
-  exact hz.trans ((hσ ▸ isConj_unitaryTorusHom_comp_perm w σ).trans hw.symm)
+  obtain ⟨σ, hσ⟩ := Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C
+    (y := fun i ↦ (w i : ℂ)) (y' := fun i ↦ (z i : ℂ)) <| by
+      simpa only [coe_unitaryTorusHom, charpoly_diagonal] using
+        (hconj hw).symm.trans (h.symm.trans (hconj hz))
+  obtain rfl : z = w ∘ σ := funext fun i ↦ Circle.ext (hσ i)
+  exact hz.trans ((isConj_unitaryTorusHom_comp_perm w σ).trans hw.symm)
+
+/-- **Circles in `U(n)` with the same characteristic polynomials are conjugate.** Two continuous
+homomorphisms `U(1) → U(n)` whose values have the same characteristic polynomial at every point
+are conjugate by a single unitary matrix. -/
+theorem exists_conj_eq_of_charpoly_eq {φ ψ : Circle →ₜ* unitaryGroup n ℂ}
+    (h : ∀ u, (φ u : Matrix n n ℂ).charpoly = (ψ u : Matrix n n ℂ).charpoly) :
+    ∃ P : unitaryGroup n ℂ, ∀ u, P * φ u * P⁻¹ = ψ u := by
+  obtain ⟨c, hc⟩ := Circle.exists_not_isOfFinOrder
+  -- The values at a point `c` of infinite order are conjugate in `U(n)`.
+  obtain ⟨P, hP⟩ := isConj_iff.1 (isConj_iff_charpoly_eq.2 (h c))
+  -- Both sides are continuous homomorphisms of `u` agreeing on the dense powers of `c`.
+  refine ⟨P, congrFun <| Continuous.ext_on (Circle.denseRange_zpow_of_not_isOfFinOrder hc)
+    (f := fun u ↦ P * φ u * P⁻¹) (g := fun u ↦ ψ u) (by fun_prop) (by fun_prop) ?_⟩
+  rintro _ ⟨k, rfl⟩
+  simp only [map_zpow]
+  rw [← hP]
+  exact map_zpow (MulAut.conj P) _ k
 
 end charpoly
 

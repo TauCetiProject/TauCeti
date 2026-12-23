@@ -40,16 +40,14 @@ everything here transports along isomorphisms `G ≃ₜ* K` preserving character
 particular along conjugation by `U(d)` (`hodgeCondition_conj_iff`). The characteristic
 polynomials determine a Hodge circle only up to unitary conjugacy: any two Hodge circles for the
 same Hodge numbers are conjugate by a single unitary matrix (`IsHodgeCircle.exists_conj_eq`).
-Indeed, their values at a point `c` of infinite order of the circle have the same characteristic
-polynomial, hence are conjugate in `U(d)` (`Matrix.UnitaryGroup.isConj_iff_charpoly_eq`), and the
-powers of `c` are dense.
 
 If every nonzero Hodge number sits in the middle, `2 p = w`, the trivial homomorphism is the only
 Hodge circle and the Hodge condition says exactly that `G` is finite
 (`hodgeCondition_iff_finite`). If some nonzero `h p` has `2 p ≠ w`, as in every odd weight in
-positive degree, Hodge circles are nontrivial, so a finite group fails the Hodge condition
-(`not_hodgeCondition_of_finite`) and the identity component of a group satisfying it is
-nontrivial (`IsHodgeCircle.identityComponent_ne_bot`).
+positive degree (`HodgeNumbers.exists_ne_zero_and_two_mul_ne_of_odd`), Hodge circles are
+nontrivial, so a finite group fails the Hodge condition (`not_hodgeCondition_of_finite`) and the
+identity component of a group satisfying it is nontrivial
+(`HodgeCondition.identityComponent_ne_bot`).
 
 ## Main definitions
 
@@ -126,12 +124,8 @@ theorem isHodgeCircle_conj {H : HodgeNumbers w d} {G K : ClosedSubgroup (U d)}
     (hconj : ∀ u, (ψ u : U d) = g * (θ u : U d) * g⁻¹)
     (hθ : IsHodgeCircle H G θ) : IsHodgeCircle H K ψ := by
   refine (isHodgeCircle_iff_charpoly H K ψ).2 fun u ↦ ?_
-  have hpoly :
-      ((ψ u : U d) : Matrix (Fin d) (Fin d) ℂ).charpoly =
-        ((θ u : U d) : Matrix (Fin d) (Fin d) ℂ).charpoly := by
-    rw [hconj u, Submonoid.coe_mul, Matrix.charpoly_mul_comm, ← Submonoid.coe_mul,
-      inv_mul_cancel_left]
-  exact hpoly.trans (hθ.charpoly_eq u)
+  rw [hconj u, Matrix.UnitaryGroup.charpoly_mul_mul_inv]
+  exact hθ.charpoly_eq u
 
 variable {H : HodgeNumbers w d} {G K : ClosedSubgroup (U d)} {θ : Circle →ₜ* G.toSubgroup}
 
@@ -244,14 +238,9 @@ the conjugates `g x g⁻¹` of the members `x` of `G`, then `K` satisfies the Ho
 when `G` does. -/
 theorem hodgeCondition_conj_iff (g : U d) (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) :
     HodgeCondition H K ↔ HodgeCondition H G := by
-  have hmap : G.toSubgroup.map (ContinuousAut.conj g).toMulEquiv.toMonoidHom = K.toSubgroup := by
-    ext x
-    have hconj (y : U d) : (ContinuousAut.conj g).toMulEquiv.toMonoidHom y = g * y * g⁻¹ :=
-      ContinuousAut.conj_apply g y
-    simp only [Subgroup.mem_map, hconj]
-    refine ⟨?_, fun hx ↦ ⟨g⁻¹ * x * g, (hK x).1 hx, by group⟩⟩
-    rintro ⟨y, hy, rfl⟩
-    exact (hK _).2 (by rwa [show g⁻¹ * (g * y * g⁻¹) * g = y by group])
+  have hmap : G.toSubgroup.map (ContinuousAut.conj g).toMulEquiv.toMonoidHom = K.toSubgroup :=
+    Subgroup.ext fun x ↦ Subgroup.mem_map_equiv.trans <|
+      (ContinuousAut.conj_symm_apply g x ▸ hK x).symm
   refine (((ContinuousAut.conj g).ofSubgroups _ _ hmap).hodgeCondition_congr fun x ↦ ?_).symm
   rw [ContinuousMulEquiv.coe_ofSubgroups_apply, ContinuousAut.conj_apply,
     Matrix.UnitaryGroup.charpoly_mul_mul_inv]
@@ -273,18 +262,11 @@ instance hodgeSubgroup_normal : (hodgeSubgroup H G).Normal := by
 different closed subgroups of `U(d)`, are conjugate by a single unitary matrix. -/
 theorem IsHodgeCircle.exists_conj_eq {ψ : Circle →ₜ* K.toSubgroup}
     (hθ : IsHodgeCircle H G θ) (hψ : IsHodgeCircle H K ψ) :
-    ∃ P : U d, ∀ u, P * (θ u : U d) * P⁻¹ = ψ u := by
-  obtain ⟨c, hc⟩ := Circle.exists_not_isOfFinOrder
-  -- The values at `c` have the same characteristic polynomial, so they are conjugate in `U(d)`.
-  obtain ⟨P, hP⟩ := isConj_iff.1 <| Matrix.UnitaryGroup.isConj_iff_charpoly_eq.2 <|
-    (hθ.charpoly_eq c).trans (hψ.charpoly_eq c).symm
-  -- Both sides are continuous homomorphisms of `u` agreeing on the dense powers of `c`.
-  refine ⟨P, congrFun <| Continuous.ext_on (Circle.denseRange_zpow_of_not_isOfFinOrder hc)
-    (f := fun u ↦ P * (θ u : U d) * P⁻¹) (g := fun u ↦ (ψ u : U d)) (by fun_prop) (by fun_prop) ?_⟩
-  rintro _ ⟨n, rfl⟩
-  simp only [map_zpow, Subgroup.coe_zpow]
-  rw [← hP]
-  exact map_zpow (MulAut.conj P) _ n
+    ∃ P : U d, ∀ u, P * (θ u : U d) * P⁻¹ = ψ u :=
+  Matrix.UnitaryGroup.exists_conj_eq_of_charpoly_eq
+    (φ := (⟨G.toSubgroup.subtype, continuous_subtypeVal⟩ : G.toSubgroup →ₜ* U d).comp θ)
+    (ψ := (⟨K.toSubgroup.subtype, continuous_subtypeVal⟩ : K.toSubgroup →ₜ* U d).comp ψ)
+    fun u ↦ (hθ.charpoly_eq u).trans (hψ.charpoly_eq u).symm
 
 /-! ### Middle weight and finite groups -/
 
@@ -327,7 +309,8 @@ theorem IsHodgeCircle.eq_one (hH : ∀ p : Fin (w + 1), H.h p ≠ 0 → 2 * (p :
   rw [hθ.charpoly_eq u, ← h1.charpoly_eq u]
   simp
 
-/-- Off the middle weight a Hodge circle is nontrivial. -/
+/-- Off the middle weight a Hodge circle is nontrivial. The hypothesis `hH` holds in every odd
+weight in positive degree by `HodgeNumbers.exists_ne_zero_and_two_mul_ne_of_odd`. -/
 theorem IsHodgeCircle.ne_one (hH : ∃ p : Fin (w + 1), H.h p ≠ 0 ∧ 2 * (p : ℕ) ≠ w)
     (hθ : IsHodgeCircle H G θ) : θ ≠ 1 := by
   rintro rfl
@@ -352,8 +335,9 @@ theorem HodgeCondition.identityComponent_ne_bot
   hθ.identityComponent_ne_bot hH
 
 /-- **Finite groups fail the Hodge condition off the middle weight**: if some nonzero Hodge
-number `h p` has `2 p ≠ w`, as in every odd weight in positive degree, a finite closed subgroup
-of `U(d)` does not satisfy the Hodge condition. -/
+number `h p` has `2 p ≠ w`, as in every odd weight in positive degree
+(`HodgeNumbers.exists_ne_zero_and_two_mul_ne_of_odd`), a finite closed subgroup of `U(d)` does not
+satisfy the Hodge condition. -/
 theorem not_hodgeCondition_of_finite (hH : ∃ p : Fin (w + 1), H.h p ≠ 0 ∧ 2 * (p : ℕ) ≠ w)
     [Finite G.toSubgroup] : ¬HodgeCondition H G := fun h ↦
   h.identityComponent_ne_bot hH Subgroup.connectedComponentOfOne_eq_bot
