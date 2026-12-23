@@ -17,42 +17,45 @@ import TauCeti.LinearAlgebra.Matrix.Module
 Let `M` be a module over a commutative ring `R` with a finite basis `b`, and let `B` be an
 invertible matrix with inverse `C`. Then `M` is its own dual in the category of `R`-modules: the
 evaluation is the bilinear form with `bᵢ ⊗ bⱼ ↦ Bᵢⱼ`, and the coevaluation sends `1` to
-`∑ᵢⱼ Cᵢⱼ • (bᵢ ⊗ bⱼ)`. The composite of the coevaluation and the evaluation is multiplication by
+`∑ᵢⱼ Cᵢⱼ • (bᵢ ⊗ bⱼ)`. The coevaluation followed by the evaluation is multiplication by
 `∑ᵢⱼ Cᵢⱼ Bᵢⱼ`.
 
 Such a self-duality is the datum which determines a representation of the Temperley–Lieb algebras
-on the tensor powers of `M`. The composite of the coevaluation and the evaluation is the value of a
-closed loop, and the evaluation followed by the coevaluation is the action of a generator on two
+on the tensor powers of `M`. The coevaluation followed by the evaluation is the parameter `δ` of
+these algebras, and the evaluation followed by the coevaluation is the action of a generator on two
 neighbouring tensor factors.
 
-In rank two there are two self-dualities which depend on a unit of `R`. For a unit `q`, the matrix
-`!![0, q; 1, 0]` gives the loop value `q + q⁻¹`. For a unit `A`, the matrix `!![0, A; -A⁻¹, 0]`
-gives the loop value `-A² - A⁻²`. At `q = -A²` the evaluation followed by the coevaluation is the
-same for both, so the two self-dualities give the same action of the generators.
+In rank two there are two self-dualities which depend on a unit of `R`. For a unit `q` and the
+matrix `!![0, q; 1, 0]`, the coevaluation followed by the evaluation is multiplication by `q + q⁻¹`.
+For a unit `A` and the matrix `!![0, A; -A⁻¹, 0]`, it is multiplication by `-A² - A⁻²`. At `q = -A²`
+the evaluation followed by the coevaluation is the same for both, so the two self-dualities give the
+same action of the generators.
 
 ## Main definitions
 
 * `Module.Basis.matrixPairing`: the exact pairing of `M` with itself given by a matrix.
 * `Module.Basis.finTwoPairing`, `Module.Basis.finTwoPairingNeg`: the two examples in rank two,
-  with loop values `q + q⁻¹` and `-A² - A⁻²`.
+  given by the matrices `!![0, q; 1, 0]` and `!![0, A; -A⁻¹, 0]`.
 
 ## Main results
 
 * `Module.Basis.matrixPairing_evaluation_apply_tmul`,
   `Module.Basis.matrixPairing_coevaluation_apply`: the evaluation and the coevaluation.
-* `Module.Basis.matrixPairing_circle`: the composite of the coevaluation and the evaluation.
+* `Module.Basis.matrixPairing_coevaluation_comp_evaluation`: the coevaluation followed by the
+  evaluation is multiplication by `∑ᵢⱼ Cᵢⱼ Bᵢⱼ`.
 * `Module.Basis.matrixPairing_evaluation_comp_coevaluation_eq`: rescaling `B` by a unit does not
-  change the composite of the evaluation and the coevaluation.
-* `Module.Basis.finTwoPairing_circle`, `Module.Basis.finTwoPairingNeg_circle`: the loop values
-  `q + q⁻¹` and `-A² - A⁻²`.
+  change the evaluation followed by the coevaluation.
+* `Module.Basis.finTwoPairing_coevaluation_comp_evaluation`,
+  `Module.Basis.finTwoPairingNeg_coevaluation_comp_evaluation`: in the two examples, the
+  coevaluation followed by the evaluation is multiplication by `q + q⁻¹` and by `-A² - A⁻²`.
 * `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
   at `q = -A²`.
 
 ## References
 
 * P. Tingley, *A minus sign that used to annoy me but now I know why it is there*,
-  [arXiv:1002.0555](https://arxiv.org/abs/1002.0555), for the two sign conventions of the loop
-  value.
+  [arXiv:1002.0555](https://arxiv.org/abs/1002.0555), for the two sign conventions in rank
+  two.
 -/
 
 public section
@@ -175,10 +178,10 @@ theorem matrixPairing_evaluation_apply_basis_tmul (h : B * C = 1) (i j : ι) :
       B i j :=
   matrixCap_basis b B i j
 
-/-- **The closed circle** of the self-duality given by a matrix `B` with inverse `C` is
-`∑ᵢⱼ Cᵢⱼ Bᵢⱼ`. -/
+/-- For the self-duality given by a matrix `B` with inverse `C`, the coevaluation followed by the
+evaluation is multiplication by `∑ᵢⱼ Cᵢⱼ Bᵢⱼ`. -/
 @[simp]
-theorem matrixPairing_circle (h : B * C = 1) :
+theorem matrixPairing_coevaluation_comp_evaluation (h : B * C = 1) :
     @ExactPairing.coevaluation _ _ _ _ _ (matrixPairing b h) ≫
         @ExactPairing.evaluation _ _ _ _ _ (matrixPairing b h) =
       (∑ i, ∑ j, C i j * B i j) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
@@ -213,14 +216,15 @@ section FinTwo
 variable (b : Module.Basis (Fin 2) R M)
 
 /-- For a unit `q`, the self-duality of a free module of rank two given by the matrix
-`!![0, q; 1, 0]`. Its closed circle is `q + q⁻¹`. -/
+`!![0, q; 1, 0]`. The coevaluation followed by the evaluation is multiplication by `q + q⁻¹`. -/
 @[instance_reducible]
 noncomputable def finTwoPairing (q : Rˣ) : ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) :=
   matrixPairing b (B := !![0, (q : R); 1, 0]) (C := !![0, 1; ((q⁻¹ : Rˣ) : R), 0]) <| by
     simp [Matrix.one_fin_two]
 
 /-- For a unit `A`, the self-duality of a free module of rank two given by the matrix
-`!![0, A; -A⁻¹, 0]`. Its closed circle is `-A² - A⁻²`. -/
+`!![0, A; -A⁻¹, 0]`. The coevaluation followed by the evaluation is multiplication by
+`-A² - A⁻²`. -/
 @[instance_reducible]
 noncomputable def finTwoPairingNeg (A : Rˣ) : ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) :=
   matrixPairing b (B := !![0, (A : R); -((A⁻¹ : Rˣ) : R), 0])
@@ -263,27 +267,29 @@ theorem finTwoPairingNeg_evaluation_apply_tmul (A : Rˣ) (x y : M) :
     Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
   ring
 
-/-- The closed circle of `finTwoPairing b q` is `q + q⁻¹`. -/
+/-- For `finTwoPairing b q`, the coevaluation followed by the evaluation is multiplication by
+`q + q⁻¹`. -/
 @[simp high]
-theorem finTwoPairing_circle (q : Rˣ) :
+theorem finTwoPairing_coevaluation_comp_evaluation (q : Rˣ) :
     @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairing b q) ≫
         @ExactPairing.evaluation _ _ _ _ _ (finTwoPairing b q) =
       ((q : R) + ((q⁻¹ : Rˣ) : R)) • 𝟙 (𝟙_ (ModuleCat.{u} R)) :=
-  (matrixPairing_circle b _).trans (by simp [Fin.sum_univ_two])
+  (matrixPairing_coevaluation_comp_evaluation b _).trans (by simp [Fin.sum_univ_two])
 
-/-- The closed circle of `finTwoPairingNeg b A` is `-A² - A⁻²`. -/
+/-- For `finTwoPairingNeg b A`, the coevaluation followed by the evaluation is multiplication by
+`-A² - A⁻²`. -/
 @[simp high]
-theorem finTwoPairingNeg_circle (A : Rˣ) :
+theorem finTwoPairingNeg_coevaluation_comp_evaluation (A : Rˣ) :
     @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairingNeg b A) ≫
         @ExactPairing.evaluation _ _ _ _ _ (finTwoPairingNeg b A) =
       (-(A : R) ^ 2 - ((A⁻¹ : Rˣ) : R) ^ 2) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
-  refine (matrixPairing_circle b _).trans (congrArg (· • _) ?_)
+  refine (matrixPairing_coevaluation_comp_evaluation b _).trans (congrArg (· • _) ?_)
   simp only [Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val', Matrix.cons_val_fin_one]
   ring
 
-/-- At `q = -A²` the two self-dualities in rank two have the same composite of the evaluation and
-the coevaluation. -/
+/-- At `q = -A²` the evaluation followed by the coevaluation is the same for the two self-dualities
+in rank two. -/
 theorem finTwoPairing_evaluation_comp_coevaluation_eq (A : Rˣ) :
     @ExactPairing.evaluation _ _ _ _ _ (finTwoPairing b (-A ^ 2)) ≫
         @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairing b (-A ^ 2)) =
