@@ -77,6 +77,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
   have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
+* `TauCeti.blockUnitriangular_submatrix_besselFrame_of_mem_besselS`: the frame block
+  `s (f_a, f_b)` of `s ∈ S` is upper unitriangular, so it has determinant `1`.
 * `TauCeti.transpose_submatrix_mul_sub_mem_span_of_mem_besselS`: for `s ∈ S` and any matrix `A`,
   `A s f_b - A f_b` is a combination of the `A f_c` with `c < b`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
@@ -270,6 +272,15 @@ theorem mem_partialUnitriangularSubgroup_iff_frame {l : ℕ} (hl : l ≤ ϱ + 1)
   refine h b hb i fun c hc ↦ ?_
   simpa [hc] using hji
 
+/-- The frame block `s (f_a, f_b)` of an element `s` of the Bessel subgroup `S` is upper
+unitriangular: `s f_b - f_b` is a combination of the `f_a` with `a < b`. -/
+theorem blockUnitriangular_submatrix_besselFrame_of_mem_besselS
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :
+    (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+      besselFrame besselFrame).BlockUnitriangular id :=
+  blockUnitriangular_submatrix_of_apply_eq_one_apply _ besselFrame_injective
+    fun _ b hk ↦ apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hs b.isLt hk
+
 /-- An element `s` of the Bessel subgroup `S` moves each frame vector `f_b` by earlier frame
 vectors; so for every matrix `A`, the vector `A s f_b - A f_b` is a combination of the `A f_c` with
 `c < b`. -/
@@ -284,7 +295,7 @@ theorem transpose_submatrix_mul_sub_mem_span_of_mem_besselS
   have hcol (k : BesselIndex ϱ κ) (b : Fin (ϱ + 1)) (hk : ∀ a, besselFrame a = k → b ≤ a) :
       S k (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame b) :=
     apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hs b.isLt hk
-  have hU := blockUnitriangular_submatrix_of_apply_eq_one_apply S besselFrame_injective hcol
+  have hU := blockUnitriangular_submatrix_besselFrame_of_mem_besselS hs
   rw [submatrix_mul_of_apply_eq_one_apply A S id besselFrame_injective hcol]
   set A' := A.submatrix id besselFrame
   set S' := S.submatrix besselFrame besselFrame
@@ -1047,19 +1058,17 @@ theorem besselSimpleRootSum_mul {s u : unitaryGroupOf (splitGram ϱ T)} (hs : s 
   -- The column `f_b` of an element of `S` is that of `1` outside the earlier frame vectors, so the
   -- frame blocks of the elements of `S` are unitriangular, and the frame block of `s u` is the
   -- product of those of `s` and `u`.
-  have h_col {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) (k : BesselIndex ϱ κ)
-      (b : Fin (ϱ + 1)) :=
-    apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hv b.isLt (k := k)
-  have h_tri {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) :=
-    blockUnitriangular_submatrix_of_apply_eq_one_apply _ besselFrame_injective (h_col hv)
+  have h_col (k : BesselIndex ϱ κ) (b : Fin (ϱ + 1)) :=
+    apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hu b.isLt (k := k)
   have h_block := submatrix_mul_of_apply_eq_one_apply
     ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) _ besselFrame
-    besselFrame_injective (h_col hu)
+    besselFrame_injective h_col
   -- One step above the diagonal, the product of unitriangular matrices adds the entries.
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   simpa only [← h_block, submatrix_apply] using
-    (h_tri hs).mul_apply_of_covBy (h_tri hu) (i := a.castSucc) (j := a.succ)
-      (by simp)
+    (blockUnitriangular_submatrix_besselFrame_of_mem_besselS hs).mul_apply_of_covBy
+      (blockUnitriangular_submatrix_besselFrame_of_mem_besselS hu) (i := a.castSucc)
+      (j := a.succ) (by simp)
 
 /-- `σ(s⁻¹) = -σ(s)` on the Bessel subgroup. -/
 theorem besselSimpleRootSum_inv {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :
