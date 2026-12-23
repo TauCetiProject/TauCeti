@@ -16,7 +16,7 @@ public import Mathlib.RingTheory.Smooth.Basic
 A quotient of a formally smooth algebra is formally étale if the differentials of the
 defining equations form a basis of the base-changed module of Kähler differentials.
 For a finite family, it suffices that the differentials generate and that this module is
-free on an index set of the same cardinality. These are the affine criteria used in
+admits an independent family of the same size. These are the affine criteria used in
 [Stacks, Theorem 101.21.6](https://stacks.math.columbia.edu/tag/06N3).
 
 Adapted from Claude, GromovWitten, `GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean`,
@@ -71,57 +71,85 @@ theorem formallyEtale_of_span_eq_ker_of_basis_D [FormallySmooth A P.Ring] {ι : 
     ⟨(hsection.rightInverse_of_surjective hs).injective, hsection.surjective⟩
   exact P.formallyEtale_iff_bijective_cotangentComplex.mpr hbij
 
-/-- In a formally smooth extension, a finite family of defining equations cuts out a formally
-étale quotient if their differentials generate a free cotangent space of the same rank. -/
+private theorem independent_of_span_eq_top {R M ι : Type*} [Semiring R] [OrzechProperty R]
+    [AddCommMonoid M] [Module R M] [Module.Finite R M]
+    {v d : ι → M} (hv : LinearIndependent R v)
+    (hs : Submodule.span R (Set.range d) = ⊤) : LinearIndependent R d := by
+  rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top] at hs
+  exact OrzechProperty.injective_of_surjective_of_injective (Finsupp.linearCombination R v) _ hv hs
+
+/-- If the cotangent space contains an independent family as large as the finite family of
+defining equations, it suffices that their differentials span the cotangent space. -/
 theorem formallyEtale_of_span_eq_ker_of_span_D_eq_top [FormallySmooth A P.Ring] {ι : Type*}
-    [Finite ι]
-    (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
-    (bas : Module.Basis ι C P.CotangentSpace)
+    [Finite ι] (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
+    {v : ι → P.CotangentSpace} (hv : LinearIndependent C v)
     (hspan : Submodule.span C
       (Set.range fun i ↦ (1 : C) ⊗ₜ[P.Ring] D A P.Ring (b i)) = ⊤) :
     FormallyEtale A C := by
-  let f := bas.constr C fun i ↦ (1 : C) ⊗ₜ[P.Ring] D A P.Ring (b i)
-  have hfin : Module.Finite C P.CotangentSpace := Module.Finite.of_basis bas
-  have hsurj : Function.Surjective f := by
-    rw [← LinearMap.range_eq_top, Module.Basis.constr_range]
-    exact hspan
-  let e := LinearEquiv.ofBijective f (OrzechProperty.bijective_of_surjective_endomorphism _ hsurj)
-  exact P.formallyEtale_of_span_eq_ker_of_basis_D b hker (bas.map e) fun i ↦ by
-    simp [e, f]
+  have : Module.Finite C P.CotangentSpace :=
+    ⟨by rw [← hspan]; exact Submodule.fg_span (Set.finite_range _)⟩
+  have hd := independent_of_span_eq_top hv hspan
+  exact P.formallyEtale_of_span_eq_ker_of_basis_D b hker (Module.Basis.mk hd hspan.ge)
+    fun i ↦ Module.Basis.mk_apply _ _ i
+
+/-- For a smooth presentation, a basis of differentials of defining equations also gives
+finite presentation of the quotient, hence étaleness. -/
+theorem etale_of_span_eq_ker_of_basis_D [Smooth A P.Ring] {ι : Type*}
+    (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
+    (bas : Module.Basis ι C P.CotangentSpace)
+    (hbas : ∀ i, bas i = (1 : C) ⊗ₜ[P.Ring] D A P.Ring (b i)) : Etale A C := by
+  have hfg : P.ker.FG := by
+    cases subsingleton_or_nontrivial C with
+    | inl h =>
+      have hk : P.ker = ⊤ := RingHom.ker_eq_top_of_subsingleton _
+      exact hk.symm ▸ Ideal.fg_top _
+    | inr h =>
+      have : Module.Finite C P.CotangentSpace := Module.Finite.base_change P.Ring C Ω[P.Ring⁄A]
+      have : Finite ι := Module.Finite.finite_basis bas
+      rw [← hker]
+      exact Submodule.fg_span (Set.finite_range b)
+  exact ⟨P.formallyEtale_of_span_eq_ker_of_basis_D b hker bas hbas,
+    Algebra.FinitePresentation.of_surjective (f := IsScalarTower.toAlgHom A P.Ring C)
+      P.algebraMap_surjective hfg⟩
+
+/-- For a smooth presentation, spanning differentials suffice if the cotangent space contains
+an independent family indexed by the same set as the defining equations. -/
+theorem etale_of_span_eq_ker_of_span_D_eq_top [Smooth A P.Ring] {ι : Type*}
+    (b : ι → P.Ring) (hker : Ideal.span (Set.range b) = P.ker)
+    {v : ι → P.CotangentSpace} (hv : LinearIndependent C v)
+    (hspan : Submodule.span C
+      (Set.range fun i ↦ (1 : C) ⊗ₜ[P.Ring] D A P.Ring (b i)) = ⊤) : Etale A C := by
+  have : Module.Finite C P.CotangentSpace := Module.Finite.base_change P.Ring C Ω[P.Ring⁄A]
+  have hd := independent_of_span_eq_top hv hspan
+  exact P.etale_of_span_eq_ker_of_basis_D b hker (Module.Basis.mk hd hspan.ge)
+    fun i ↦ Module.Basis.mk_apply _ _ i
 
 end Algebra.Extension
 
 namespace Module.Basis
 
 /-- **The common zero locus of étale coordinates is étale over the base.** If `W` is smooth over
-`A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]`, then `W ⧸ (x)` is étale over
-`A`. This is the finite presentation case of
-`Algebra.Extension.formallyEtale_of_span_eq_ker_of_basis_D`. -/
+`A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]` before base change, then
+`W ⧸ (x)` is étale over `A`. This is a special case of
+`Algebra.Extension.etale_of_span_eq_ker_of_basis_D`: the basis base-changes to the relative
+cotangent space of the quotient presentation, and the family generates the quotient
+kernel. -/
 theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algebra A W]
     [Algebra.Smooth A W] {ι : Type*} {x : ι → W}
     (b : Basis ι W Ω[W⁄A]) (hb : ∀ i, b i = D A W (x i)) :
     Algebra.Etale A (W ⧸ Ideal.span (Set.range x)) := by
   let I := Ideal.span (Set.range x)
-  let P := Algebra.Extension.ofSurjective (Ideal.Quotient.mkₐ A I)
-    (Ideal.Quotient.mkₐ_surjective A I)
+  let P : Algebra.Extension A (W ⧸ I) := {
+    Ring := W
+    σ := Quotient.out
+    algebraMap_σ x := by rw [Ideal.Quotient.algebraMap_eq, Ideal.Quotient.mk_out] }
   have hker : Ideal.span (Set.range x) = P.ker := by
-    exact (Ideal.mk_ker (I := I)).symm
-  have : Algebra.FormallySmooth A P.Ring :=
-    (inferInstance : Algebra.FormallySmooth A W)
-  have hformally : Algebra.FormallyEtale A (W ⧸ I) := by
-    apply P.formallyEtale_of_span_eq_ker_of_basis_D x hker (b.baseChange (W ⧸ I))
+    simp only [P, Algebra.Extension.ker, Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, I]
+  let bas : Module.Basis ι (W ⧸ I) P.CotangentSpace := b.baseChange (W ⧸ I)
+  have hbas : ∀ i, bas i = (1 : W ⧸ I) ⊗ₜ[W] D A W (x i) := by
     intro i
-    change (b.baseChange (W ⧸ I)) i = (1 : W ⧸ I) ⊗ₜ[W] D A W (x i)
+    dsimp only [bas, P]
     rw [Basis.baseChange_apply, hb]
-  have hfg : I.FG := by
-    by_cases hW : Subsingleton W
-    · have := hW
-      have : I = ⊤ := Subsingleton.elim _ _
-      rw [this]
-      exact Ideal.fg_top _
-    · have := not_subsingleton_iff_nontrivial.mp hW
-      have : Finite ι := Module.Finite.finite_basis b
-      exact Submodule.fg_span (Set.finite_range x)
-  exact ⟨hformally, Algebra.FinitePresentation.quotient hfg⟩
+  exact P.etale_of_span_eq_ker_of_basis_D x hker bas hbas
 
 end Module.Basis
