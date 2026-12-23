@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
-import Mathlib.Analysis.Normed.Group.Pointwise
+import TauCeti.Analysis.Normed.Group.Pointwise
 import Mathlib.Data.Nat.Pairing
 
 /-!
@@ -26,7 +26,7 @@ public section
 namespace TauCeti
 
 open Set
-open scoped ENNReal Pointwise
+open scoped ENNReal
 
 variable {F G : ℝ → ℝ} {E : Set ℝ}
 
@@ -35,11 +35,7 @@ private lemma sum_ediam_add_le (p : ℕ × (ℕ → ℝ × ℝ)) :
       (∑ i ∈ Finset.range p.1, Metric.ediam (F '' Icc (p.2 i).1 (p.2 i).2)) +
       ∑ i ∈ Finset.range p.1, Metric.ediam (G '' Icc (p.2 i).1 (p.2 i).2) := by
   rw [← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  let s := Icc (p.2 i).1 (p.2 i).2
-  refine le_trans (Metric.ediam_mono ?_) (ediam_add_le (F '' s) (G '' s))
-  rintro _ ⟨x, hx, rfl⟩
-  exact Set.add_mem_add (mem_image_of_mem F hx) (mem_image_of_mem G hx)
+  exact Finset.sum_le_sum fun _ _ ↦ ediam_image_add_le F G _
 
 /-- Restricted variation is subadditive, including for infinite variation. -/
 theorem eVariationStarOn_add_le :
@@ -80,10 +76,6 @@ theorem IsACGStarOn.add (hF : IsACGStarOn F E) (hG : IsACGStarOn G E) :
   refine ⟨hc.add hd, fun n ↦ S n.unpair.1 ∩ T n.unpair.2, ?_, fun n ↦ ?_⟩
   · rw [iUnion_unpair (fun i j ↦ S i ∩ T j), ← iUnion_inter_iUnion, hS, hT, inter_self]
   exact ((h₁ _).mono inter_subset_left).add ((h₂ _).mono inter_subset_right)
-
-private lemma ediam_image_neg (s : Set ℝ) :
-    Metric.ediam ((-F) '' s) = Metric.ediam (F '' s) := by
-  rw [Pi.neg_def, ← image_image (fun x : ℝ ↦ -x) F, isometry_neg.ediam_image]
 
 /-- Negation preserves restricted variation. -/
 @[simp] theorem eVariationStarOn_neg : eVariationStarOn (-F) E = eVariationStarOn F E := by

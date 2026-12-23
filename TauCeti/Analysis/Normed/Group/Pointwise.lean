@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Pointwise
 
 /-!
-# Pointwise sums with closed balls in seminormed groups
+# Pointwise sums and image diameters in seminormed groups
 
 A point lies outside `s + closedBall 0 r` whenever the closed ball of radius `r` around it misses
 `s`. This locates the support of a convolution with a kernel supported in `closedBall 0 r`.
@@ -23,6 +23,8 @@ frequencies in a ball and a function with frequencies in an annulus.
 
 ## Main declarations
 
+* `TauCeti.ediam_image_add_le` bounds the oscillation of a sum by the sum of the oscillations.
+* `TauCeti.ediam_image_neg` shows that negation preserves oscillation.
 * `TauCeti.notMem_add_closedBall_zero_of_disjoint`: a point whose closed `r`-ball misses `s` is
   not in `s + closedBall 0 r`.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
@@ -66,5 +68,18 @@ theorem sub_mem_cthickening {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {
   refine mem_cthickening_of_dist_le _ x _ _ hx ?_
   rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
   exact mem_closedBall_zero_iff.1 ht
+
+/-- The oscillation of a sum on a set is at most the sum of the two oscillations. -/
+theorem ediam_image_add_le {α E : Type*} [SeminormedAddCommGroup E] (F G : α → E) (s : Set α) :
+    ediam ((F + G) '' s) ≤ ediam (F '' s) + ediam (G '' s) := by
+  refine le_trans (ediam_mono ?_) (ediam_add_le (F '' s) (G '' s))
+  rintro _ ⟨x, hx, rfl⟩
+  exact Set.add_mem_add (mem_image_of_mem F hx) (mem_image_of_mem G hx)
+
+/-- Negating a function preserves its oscillation on any set. -/
+theorem ediam_image_neg {α E : Type*} [AddGroup E] [PseudoEMetricSpace E]
+    [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] (F : α → E) (s : Set α) :
+    ediam ((-F) '' s) = ediam (F '' s) := by
+  rw [Pi.neg_def, ← image_image (fun x : E ↦ -x) F, isometry_neg.ediam_image]
 
 end TauCeti
