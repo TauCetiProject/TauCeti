@@ -36,6 +36,7 @@ This file develops the power series, full-period circle integrals and polar plan
   `K_ν' = (ν / z) K_ν - c K_{ν+1}` on `Complex.slitPlane`
   (`Complex.hasDerivAt_cpow_mul_besselJEntire`) and `z K_ν = 2 (ν + 1) K_{ν+1} - c z K_{ν+2}`
   (`Complex.mul_cpow_mul_besselJEntire`).
+  In particular `J_ν` is measurable (`Complex.measurable_besselJ`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -58,7 +59,7 @@ This file develops the power series, full-period circle integrals and polar plan
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
-  `Complex.besselJ_eq_cpow_mul_besselJEntire`
+  `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.measurable_besselJ`
 * `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
@@ -193,6 +194,14 @@ theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
     rw [← ofNat_mul_cpow, mul_div_cancel₀ _ two_ne_zero]
   rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
   field_simp
+
+/-- `J_ν` is measurable on `ℂ` for every complex order `ν`, although it need not be continuous
+across the cut of `zᵛ`. -/
+@[fun_prop]
+theorem measurable_besselJ (ν : ℂ) : Measurable (besselJ ν) := by
+  rw [funext (besselJ_eq_cpow_mul_besselJEntire ν)]
+  have hE := (differentiable_besselJEntire ν).continuous.measurable
+  fun_prop
 
 /-! ### Circle-integral representations -/
 

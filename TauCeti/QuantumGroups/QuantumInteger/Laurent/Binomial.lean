@@ -283,6 +283,17 @@ theorem signedLaurentQuantumBinomial_mul_laurentQuantumFactorial (m : ℤ) (r : 
     push_cast
     ring
 
+/-- The absorption identity `[m choose r + 1]_v [r + 1]_v = [m choose r]_v [m - r]_v`, for every
+integer `m`. -/
+theorem signedLaurentQuantumBinomial_succ_right_eq (m : ℤ) (r : ℕ) :
+    signedLaurentQuantumBinomial m (r + 1) * laurentQuantumInteger (r + 1) =
+      signedLaurentQuantumBinomial m r * laurentQuantumInteger (m - r) := by
+  refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero r) ?_
+  have h := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m (r + 1)
+  rw [prod_range_succ, ← signedLaurentQuantumBinomial_mul_laurentQuantumFactorial,
+    laurentQuantumFactorial_succ] at h
+  linear_combination h
+
 /-- The reflection identity `[-m choose r]_v = (-1)^r [m + r - 1 choose r]_v` for every integer
 `m`. -/
 theorem signedLaurentQuantumBinomial_neg (m : ℤ) (r : ℕ) :

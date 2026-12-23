@@ -28,6 +28,7 @@ the value `f a`, and not the derivative.
 
 ## Main results
 
+* `TauCeti.finiteHankelTransform_zero_radius`: the transform vanishes when the radius is zero.
 * `TauCeti.finiteHankelTransform_add`, `TauCeti.finiteHankelTransform_sub`,
   `TauCeti.finiteHankelTransform_const_mul`, `TauCeti.finiteHankelTransform_neg`: linearity, with
   `TauCeti.intervalIntegrable_finiteHankelTransform_integrand` for the integrability hypotheses
@@ -77,7 +78,7 @@ theorem finiteHankelTransform_def (ν : ℂ) (a : ℝ) (f : ℝ → ℂ) (k : �
 
 /-- The finite Hankel transform on the empty interval is `0`. -/
 @[simp]
-theorem finiteHankelTransform_of_radius_eq_zero (ν : ℂ) (f : ℝ → ℂ) (k : ℝ) :
+theorem finiteHankelTransform_zero_radius (ν : ℂ) (f : ℝ → ℂ) (k : ℝ) :
     finiteHankelTransform ν 0 f k = 0 := by
   rw [finiteHankelTransform_def, intervalIntegral.integral_same]
 
@@ -173,10 +174,9 @@ private theorem tendsto_besselJEntire_kernel (m c : ℂ) :
 private theorem tendsto_kernel_zero {m : ℂ} (hm : 0 < m.re) (c : ℂ) :
     Tendsto (kernel m c) (𝓝[>] 0) (𝓝 0) := by
   have hpow : Tendsto (fun r : ℝ ↦ (r : ℂ) ^ m) (𝓝[>] 0) (𝓝 0) := by
-    have h := (continuousAt_cpow_const_of_re_pos (z := ((0 : ℝ) : ℂ)) (by simp) hm).comp
-      continuous_ofReal.continuousAt
+    have h := continuousAt_ofReal_cpow_const 0 m (.inl hm)
     have hm0 : m ≠ 0 := fun h ↦ by simp [h] at hm
-    simpa [ContinuousAt, zero_cpow hm0, Function.comp_def] using
+    simpa [ContinuousAt, zero_cpow hm0] using
       h.tendsto.mono_left nhdsWithin_le_nhds
   rw [funext (kernel_def m c)]
   simpa using hpow.mul (tendsto_besselJEntire_kernel m c)
@@ -269,11 +269,9 @@ private theorem integrableOn_mul_kernel_mul (hν : 0 ≤ ν.re)
     ⟨_, Ioc_mem_nhdsGT ha, hcont.aestronglyMeasurable measurableSet_Ioc⟩
     (volume.finiteAt_nhdsWithin 0 (Ioi 0)) hbdd
   obtain ⟨b, hb0, hbs⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 hs
-  have hsub : Icc b a ⊆ Ioc 0 a := fun r hr ↦ ⟨lt_of_lt_of_le hb0 hr.1, hr.2⟩
-  refine ((hint.mono_set hbs).union (hcont.mono hsub).integrableOn_Icc).mono_set fun r hr ↦ ?_
-  rcases le_total r b with h | h
-  · exact .inl ⟨hr.1, h⟩
-  · exact .inr ⟨h, hr.2⟩
+  have hsub : Icc b a ⊆ Ioc 0 a := Icc_subset_Ioc hb0 le_rfl
+  exact ((hint.mono_set hbs).union (hcont.mono hsub).integrableOn_Icc).mono_set
+    Ioc_subset_Ioc_union_Icc
 
 /-- The integrand of the finite Hankel transform of a function continuous on `(0, a]` and bounded
 near `0` is interval integrable on `0..a`, for `0 ≤ re ν` and every real `k`. -/

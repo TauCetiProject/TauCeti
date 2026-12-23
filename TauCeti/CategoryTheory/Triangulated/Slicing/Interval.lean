@@ -110,6 +110,13 @@ theorem interval_Icc_iff (hE : ¬ IsZero E) {a b : ℝ} :
   rw [s.interval_iff_of_ordConnected hE, mem_Icc, mem_Icc]
   exact ⟨fun h' ↦ ⟨h'.1.1, h'.2.2⟩, fun h' ↦ ⟨⟨h'.1, h.trans h'.2⟩, h'.1.trans h, h'.2⟩⟩
 
+/-- A nonzero object lies in `P((a, b])` exactly when `a < φ⁻(E)` and `φ⁺(E) ≤ b`. -/
+theorem interval_Ioc_iff (hE : ¬ IsZero E) {a b : ℝ} :
+    s.interval (Ioc a b) E ↔ a < s.phiMinus E ∧ s.phiPlus E ≤ b := by
+  have h := s.phiMinus_le_phiPlus E
+  rw [s.interval_iff_of_ordConnected hE, mem_Ioc, mem_Ioc]
+  exact ⟨fun h' ↦ ⟨h'.1.1, h'.2.2⟩, fun h' ↦ ⟨⟨h'.1, h.trans h'.2⟩, h'.1.trans_le h, h'.2⟩⟩
+
 
 @[simp]
 theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by

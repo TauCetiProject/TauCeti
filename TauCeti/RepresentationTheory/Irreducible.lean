@@ -123,6 +123,8 @@ an algebra are those of the whole algebra.
   a nonzero space are multiplicative.
 * `Representation.IsIrreducible.exists_unit_smul_of_intertwines`: two equivariant isomorphisms
   out of an irreducible representation differ by a unit scalar.
+* `Representation.IsIrreducible.exists_unit_smul_of_equiv`: the same for two equivalences of
+  representations.
 * `Representation.IsIrreducible.span_range_apply_eq_top`: an irreducible representation is
   spanned by the orbit of any nonzero vector, so it has countable dimension when that orbit is
   countable (`Representation.IsIrreducible.rank_le_aleph0`).
@@ -625,6 +627,16 @@ theorem IsIrreducible.exists_unit_smul_of_intertwines [IsAlgClosed k] [FiniteDim
   refine Representation.exists_unit_smul_of_intertwines (fun f hf ↦ ?_) a b ha hb
   obtain ⟨c, hc⟩ := exists_forall_apply_eq_smul (ρ := ρ) f fun g v ↦ LinearMap.congr_fun (hf g) v
   exact ⟨c, LinearMap.ext fun v ↦ by simp [hc]⟩
+
+/-- **Two equivalences out of an irreducible representation differ by a unit scalar**: the form
+of `Representation.IsIrreducible.exists_unit_smul_of_intertwines` for Mathlib's bundled
+`Representation.Equiv`. -/
+theorem IsIrreducible.exists_unit_smul_of_equiv [IsAlgClosed k] [FiniteDimensional k V]
+    {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V} [ρ.IsIrreducible]
+    {σ : Representation k G W} (φ ψ : ρ.Equiv σ) : ∃ c : kˣ, ∀ v, ψ v = (c : k) • φ v := by
+  simpa only [Equiv.toLinearEquiv_apply, Equiv.coe_toIntertwiningMap] using
+    exists_unit_smul_of_intertwines ψ.toLinearEquiv φ.toLinearEquiv
+      ψ.toIntertwiningMap.isIntertwining φ.toIntertwiningMap.isIntertwining
 
 /-- **A representation with a nonzero `G`-finite vector contains an irreducible
 subrepresentation.**  The vector lies in a nonzero finite-dimensional subrepresentation, which

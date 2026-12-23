@@ -24,6 +24,8 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
 * `TauCeti.interpolate_apply_of_mem_Icc`: the affine formula on each grid interval.
 * `TauCeti.interpolate_apply_of_mul_eq`: the interpolation takes the value `f k` at the grid
   point `k / n`.
+* `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
+  below between `j / n` and `k / n`.
 * `TauCeti.dist_projIcc_div_lt_of_hatFunction_ne_zero`: a grid point whose hat function does not
   vanish at `t` is at distance less than `1 / n` from `t`.
 * `TauCeti.tendsto_interpolate`: the interpolations of a continuous path at the points `k / n`
@@ -103,6 +105,32 @@ theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
       (by exact_mod_cast hj.1) (by exact_mod_cast hj.2)
     push_cast at h
     simp [h]
+
+/-- For `k ≤ n` the grid point `k / n`, projected to `[0, 1]`, is the time `s` with `n * s = k`, as
+in `interpolate_apply_of_mul_eq` (for `n = 0`, where `k = 0`, it is `0`). -/
+theorem natCast_mul_projIcc_div {n k : ℕ} (hk : k ≤ n) :
+    (n : ℝ) * (projIcc (0 : ℝ) 1 zero_le_one ((k : ℝ) / n) : I) = k := by
+  have hkn : (k : ℝ) ≤ n := by exact_mod_cast hk
+  rw [projIcc_of_mem _ ⟨by positivity, div_le_one_of_le₀ hkn n.cast_nonneg⟩]
+  exact mul_div_cancel_of_imp' fun hn ↦ by
+    obtain rfl : n = 0 := by exact_mod_cast hn
+    simpa using hk
+
+/-- A lower bound for the values `f j, …, f k` is a lower bound for the interpolation between the
+grid points `j / n` and `k / n`. -/
+theorem le_interpolate_apply {n j k : ℕ} {f : ℕ → ℝ} {c : ℝ} (h : ∀ i ∈ Set.Icc j k, c ≤ f i)
+    {s : I} (hj : (j : ℝ) ≤ n * s) (hk : (n : ℝ) * s ≤ k) : c ≤ interpolate n f s := by
+  have hs : (0 : ℝ) ≤ n * s := j.cast_nonneg.trans hj
+  have hl := Nat.floor_le hs
+  have hjl : j ≤ ⌊(n : ℝ) * s⌋₊ := Nat.le_floor hj
+  have hlk : ⌊(n : ℝ) * s⌋₊ ≤ k := Nat.floor_le_of_le hk
+  have hfl := h _ ⟨hjl, hlk⟩
+  rcases hlk.eq_or_lt with hlk | hlk
+  · rwa [interpolate_apply_of_mul_eq f (hk.antisymm (hlk ▸ hl)), ← hlk]
+  · have hl' := (Nat.lt_floor_add_one ((n : ℝ) * s)).le
+    rw [interpolate_apply_of_mem_Icc f ⟨hl, hl'⟩]
+    -- the value is an average of two consecutive terms of `f`
+    nlinarith [h _ ⟨hjl.trans (Nat.le_succ _), hlk⟩]
 
 /-- If the hat function centred at the grid point `k / n` does not vanish at `t`, then `t` is at
 distance less than `1 / n` from that grid point, projected to `[0, 1]`. -/
