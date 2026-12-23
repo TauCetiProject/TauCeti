@@ -107,12 +107,6 @@ theorem maxGenEigenspace_le_ker_rieszIdempotent {ν : ℂ}
 
 section FiniteDimensional
 
-/-- The range of a Riesz idempotent of `T` is invariant under `T`. -/
-theorem mapsTo_range_rieszIdempotent :
-    ∀ x ∈ (rieszIdempotent T K).range, T x ∈ (rieszIdempotent T K).range :=
-  (mem_invtSubmodule_iff_forall_mem_of_mem _).mp
-    ((Commute.refl T).range_rieszIdempotent_mem_invtSubmodule K)
-
 variable [FiniteDimensional ℂ (rieszIdempotent T K).range]
 
 /-- On a finite-dimensional range of the Riesz idempotent of `K`, every point of `K` is an
@@ -234,13 +228,11 @@ theorem trace_restrict_range_rieszIdempotent_eq_finsum_finrank_mul :
   have hs (ν : ℂ) (hν : f.HasEigenvalue ν) : ν ∈ hfin.toFinset := by
     rw [Set.Finite.mem_toFinset]
     by_contra hνK
-    obtain ⟨x, hx⟩ := hν.exists_hasEigenvector
-    have hxT : (x : E) ∈ maxGenEigenspace (T : E →ₗ[ℂ] E) ν :=
-      ((hmap ν).le ⟨x, (f.genEigenspace ν).monotone le_top hx.1, rfl⟩).2
     have h := (isTopCompl_range_rieszIdempotent_range_rieszIdempotent_compl T K).isCompl
     rw [← ker_rieszIdempotent] at h
-    exact hx.2 (Subtype.ext (Submodule.disjoint_def.mp h.disjoint x x.property
-      (maxGenEigenspace_le_ker_rieszIdempotent T K hνK hxT)))
+    exact hasEigenvalue_iff.mp hν (eigenspace_restrict_eq_bot (mapsTo_range_rieszIdempotent T K)
+      (h.disjoint.symm.mono_left (eigenspace_le_maxGenEigenspace.trans
+        (maxGenEigenspace_le_ker_rieszIdempotent T K hνK))))
   rw [← pow_one f, trace_pow_eq_sum_finrank f hfin.toFinset hs 1,
     finsum_mem_eq_finite_toFinset_sum _ hfin]
   refine Finset.sum_congr rfl fun ν hν ↦ ?_

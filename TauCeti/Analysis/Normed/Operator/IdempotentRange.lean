@@ -101,9 +101,11 @@ of `p` by at most `c ‖(T - S)|_{range p}‖`. The bound does not involve `‖p
 theorem ContinuousLinearMap.IsIdempotentElem.exists_eventually_norm_conj_restrict_sub_restrict_le
     {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [CompleteSpace F] {p : F →L[𝕜] F} (hp : IsIdempotentElem p) :
-    ∃ c : ℝ, ∀ᶠ q in 𝓝 p, IsIdempotentElem q → ∃ e : p.range ≃L[𝕜] q.range,
-      ∀ (T S : F →L[𝕜] F) (hT : ∀ x ∈ p.range, T x ∈ p.range) (hS : ∀ x ∈ q.range, S x ∈ q.range),
-        Commute S q → ‖e.conjContinuousAlgEquiv.symm (S.restrict hS) - T.restrict hT‖ ≤
+    ∃ c : ℝ, ∀ᶠ q in 𝓝 p, ∀ hq : IsIdempotentElem q, ∃ e : p.range ≃L[𝕜] q.range,
+      ∀ (T S : F →L[𝕜] F) (hT : ∀ x ∈ p.range, T x ∈ p.range) (hSq : Commute S q),
+        ‖e.conjContinuousAlgEquiv.symm (S.restrict
+            ((Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
+              ((commute_iff hq).1 hSq.symm).1)) - T.restrict hT‖ ≤
           c * ‖(T - S) ∘L p.range.subtypeL‖ := by
   have hU₀ : IsUnit (intertwiner p p) := hp.isUnit_intertwiner_self
   have hcont : ContinuousAt (fun q ↦ ‖(intertwiner p q)⁻¹ʳ‖ * ‖q‖) p :=
@@ -113,7 +115,9 @@ theorem ContinuousLinearMap.IsIdempotentElem.exists_eventually_norm_conj_restric
   refine ⟨‖(intertwiner p p)⁻¹ʳ‖ * ‖p‖ + 1, ?_⟩
   filter_upwards [(isOpen_setOf_isUnit_intertwiner continuous_id p).mem_nhds hU₀,
     hcont.eventually_le_const (lt_add_one _)] with q (hU : IsUnit (intertwiner p q)) hc hq
-  refine ⟨rangeEquiv hp hq hU, fun T S hT hS hSq ↦ ?_⟩
+  refine ⟨rangeEquiv hp hq hU, fun T S hT hSq ↦ ?_⟩
+  have hS : ∀ x ∈ q.range, S x ∈ q.range :=
+    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 ((commute_iff hq).1 hSq.symm).1
   -- On the range of `p` the intertwiner `U` is `q`, so `U⁻¹ S U - T = U⁻¹ q (S - T)` there.
   have hUp (x : p.range) : intertwiner p q x = q x := by
     simp [intertwiner_def, apply_coe_range hp x]
