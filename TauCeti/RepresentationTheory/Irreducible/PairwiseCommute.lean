@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 public import TauCeti.RepresentationTheory.Irreducible
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
+import TauCeti.LinearAlgebra.Eigenspace.Split
 
 /-!
 # Irreducible representations with commuting operators
@@ -29,6 +31,9 @@ The result cannot sit next to `Representation.lineSubrepresentation` in
 * `Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute`: a finite-dimensional
   irreducible representation whose operators commute and have all their eigenvalues in `k` is a
   line.
+* `Representation.IsIrreducible.exists_nonempty_equiv_ofLinearCharacter_of_pow_eq_one`: when the
+  operators have exponent `n` and `k` contains a primitive `n`-th root of unity, such a
+  representation of a group is a linear character.
 -/
 
 public section
@@ -51,5 +56,27 @@ theorem IsIrreducible.finrank_eq_one_of_pairwise_commute (h : ρ.IsIrreducible)
     TauCeti.exists_jointEigenvector_of_pairwise_commute (fun g ↦ ρ g) hc htri
   exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦
     ⟨χ g, Module.End.mem_eigenspace_iff.1 (hχ g)⟩
+
+/-- **An irreducible representation by commuting operators of exponent `n` is a linear character**,
+over a field containing a primitive `n`-th root of unity: `Xⁿ - 1` splits into distinct linear
+factors, so the operators have a common eigenvector. -/
+theorem IsIrreducible.exists_nonempty_equiv_ofLinearCharacter_of_pow_eq_one {G : Type*} [Group G]
+    {ρ : Representation k G V} (h : ρ.IsIrreducible)
+    (hc : Pairwise fun g g' : G ↦ Commute (ρ g) (ρ g')) {n : ℕ} [NeZero n] {ζ : k}
+    (hζ : IsPrimitiveRoot ζ n) (hn : ∀ g, ρ g ^ n = 1) :
+    ∃ χ : G →* kˣ, Nonempty (ρ.Equiv (ofLinearCharacter χ)) := by
+  have := h.nontrivial
+  have htri (g : G) : ⨆ μ, Module.End.maxGenEigenspace (ρ g) μ = ⊤ :=
+    eq_top_iff.2 ((Module.End.iSup_eigenspace_eq_top_of_pow_eq_one hζ (hn g)).ge.trans
+      (iSup_mono fun _ ↦ Module.End.eigenspace_le_maxGenEigenspace))
+  obtain ⟨χ, v, hv, hχ⟩ :=
+    TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute ρ hc htri
+  refine ⟨χ, (h.nonempty_equiv_ofLinearCharacter_iff χ).mpr fun g ↦ LinearMap.ext fun w ↦ ?_⟩
+  refine h.forall_apply_eq_smul_of_hasEigenvalue (ρ g) (fun g' w ↦ ?_)
+    (Module.End.hasEigenvalue_of_hasEigenvector
+      ⟨Module.End.mem_eigenspace_iff.mpr (hχ g), hv⟩) w
+  rcases eq_or_ne g g' with rfl | hg
+  · rfl
+  · exact LinearMap.congr_fun (hc hg) w
 
 end Representation

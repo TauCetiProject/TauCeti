@@ -45,7 +45,9 @@ This file constructs them and proves:
   (`TauCeti.nonempty_equiv_serreWeight_iff`), so the `ℓ (ℓ - 1)` weights are pairwise
   non-isomorphic.
 
-That every irreducible smooth representation is some `σ_{n,m}` is not proved here.
+That every irreducible smooth representation is some `σ_{n,m}` is
+`TauCeti.exists_nonempty_equiv_serreWeight`, in
+`TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Classification`.
 
 ## Main definitions
 

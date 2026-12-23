@@ -23,11 +23,11 @@ multiplicatively on the matrix. For `m₁ m₂ : ℤ` the **Iwahori character**
 `χ_{m₁,m₂} : !![a, b; c, d] ↦ r(a) ^ m₁ * r(d) ^ m₂`
 
 is a character of `U₀(ℓ)` with values in `kˣ` (`TauCeti.iwahoriCharacter`). It is trivial on the
-pro-`ℓ` Iwahori subgroup `TauCeti.iwahoriOne`, the kernel of `U₀(ℓ) → (𝔽_ℓ^×)²`. Over an algebraic
-closure of `𝔽_ℓ`, these characters are the irreducible smooth representations of `U₀(ℓ)`
-(BCDT, §1.3); that completeness statement is not proved here. They are the building blocks of the
-irreducible representations of the normaliser of `U₀(ℓ)` in `GL₂(ℚ_ℓ)`, which exchanges
-`χ_{m₁,m₂}` and `χ_{m₂,m₁}`.
+pro-`ℓ` Iwahori subgroup `TauCeti.iwahoriOne`, the kernel of `U₀(ℓ) → (𝔽_ℓ^×)²`. These characters
+are the irreducible smooth representations of `U₀(ℓ)` over `k` (BCDT, §1.3), as proved in
+`TauCeti.NumberTheory.Padics.GeneralLinearGroup.Iwahori.Classification`. They are the building
+blocks of the irreducible representations of the normaliser of `U₀(ℓ)` in `GL₂(ℚ_ℓ)`, which
+exchanges `χ_{m₁,m₂}` and `χ_{m₂,m₁}`.
 
 This file proves:
 
