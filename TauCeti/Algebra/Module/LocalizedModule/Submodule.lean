@@ -41,6 +41,8 @@ This file proves the following facts about submodules and localized modules:
   `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
+* `IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient`: a localized module is finite
+  exactly when the original module has a finitely generated submodule with torsion quotient.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
   `S`, the inclusion of an `R`-submodule spanning an `F`-module is a localization at `S`.
 * `Submodule.isBaseChange_subtype_of_span_eq_top`: the same inclusion exhibits the ambient
@@ -330,3 +332,21 @@ theorem localized'_fg_iff (N : Submodule R M) (p : Submonoid R) [IsLocalization 
     exact hN₀eq ▸ localized'_fg S p f hN₀
 
 end Submodule
+
+section QuotientTorsionFinite
+
+variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
+  [IsScalarTower R A N]
+
+/-- Let `f : M → N` be a localization at `S`, with `A` the localization of `R` at `S`. Then `N`
+is finite over `A` exactly when `M` has a finitely generated submodule `P` such that the
+quotient `M ⧸ P` is `S`-torsion. -/
+theorem IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient (S : Submonoid R)
+    [IsLocalization S A] (f : M →ₗ[R] N) [IsLocalizedModule S f] :
+    Module.Finite A N ↔ ∃ P : Submodule R M, P.FG ∧ Module.IsTorsion' (M ⧸ P) S := by
+  rw [Module.finite_def, ← Submodule.localized'_top A S f, Submodule.localized'_fg_iff]
+  simp only [le_top, true_and, Submodule.localized'_top,
+    Submodule.isTorsion'_quotient_iff_localized'_eq_top (A := A) _ S f]
+
+end QuotientTorsionFinite
