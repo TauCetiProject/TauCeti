@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
@@ -105,6 +106,12 @@ theorem rootLevel_of_coprime {i : ι} (h : ℓ.Coprime (d i)) : rootLevel d ℓ 
 theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d i = ℓ := by
   rw [← Nat.gcd_eq_right h]
   exact rootLevel_mul_gcd i
+
+/-- **The multiples of the level of a root**: `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
+theorem natCast_rootLevel_dvd_iff [NeZero ℓ] (i : ι) (n : ℤ) :
+    (rootLevel d ℓ i : ℤ) ∣ n ↔ (ℓ : ℤ) ∣ d i * n := by
+  simp only [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast, rootLevel_def]
+  exact (Nat.dvd_mul_left_iff_div_gcd_dvd (NeZero.ne ℓ)).symm
 
 end TauCeti
 
