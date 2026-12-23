@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
-import TauCeti.Analysis.Normed.Lp.Finsupp
+public import TauCeti.Analysis.Normed.Lp.Finsupp
 
 /-!
 # The minimal and maximal Jacobi operators on `ℓ²`
@@ -34,7 +34,9 @@ extensions are all read off from these facts.
 ## Main statements
 
 * `TauCeti.JacobiMatrix.jacobiMin_domain`: the domain of the minimal operator is the span of the
-  unit vectors, and `TauCeti.JacobiMatrix.dense_jacobiMin_domain`: it is dense.
+  unit vectors, that is, the finitely supported sequences
+  (`TauCeti.JacobiMatrix.mem_jacobiMin_domain`), and `TauCeti.JacobiMatrix.dense_jacobiMin_domain`:
+  it is dense.
 * `TauCeti.JacobiMatrix.jacobiMin_isFormalAdjoint`: the minimal operator is symmetric.
 * `TauCeti.JacobiMatrix.inner_jacobiMin_single`: `⟪T_min eₙ, v⟫ = (τ v)ₙ` for every `v ∈ ℓ²`.
 * `TauCeti.JacobiMatrix.adjoint_jacobiMin`: the adjoint of the minimal operator is the maximal
@@ -130,11 +132,25 @@ theorem jacobiMin_domain :
 theorem jacobiMin_le_jacobiMax : jacobiMin a b ≤ jacobiMax a b :=
   LinearPMap.domRestrict_le
 
+/-- The minimal operator acts as the maximal operator on its domain. -/
+theorem jacobiMin_apply (u : (jacobiMin a b).domain) :
+    jacobiMin a b u = jacobiMax a b ⟨u, (jacobiMin_le_jacobiMax a b).1 u.property⟩ :=
+  LinearPMap.apply_comp_inclusion (jacobiMin_le_jacobiMax a b) u
+
 @[simp]
 theorem coe_jacobiMin_apply (u : (jacobiMin a b).domain) :
     ⇑(jacobiMin a b u) = jacobiExpr a b ⇑(u : ℓ²(ℕ, ℂ)) := by
-  rw [(jacobiMin_le_jacobiMax a b).2 (y := ⟨u, (jacobiMin_le_jacobiMax a b).1 u.property⟩) rfl,
-    coe_jacobiMax_apply]
+  rw [jacobiMin_apply, coe_jacobiMax_apply]
+
+/-- The domain of the minimal operator is the submodule of finitely supported sequences. -/
+theorem jacobiMin_domain_eq_finiteSupport :
+    (jacobiMin a b).domain = lp.finiteSupport ℂ ℕ ℂ 2 := by
+  rw [jacobiMin_domain, lp.span_range_single_one]
+
+/-- A sequence lies in the domain of the minimal operator iff it is finitely supported. -/
+theorem mem_jacobiMin_domain {u : ℓ²(ℕ, ℂ)} :
+    u ∈ (jacobiMin a b).domain ↔ (⇑u).HasFiniteSupport := by
+  rw [jacobiMin_domain_eq_finiteSupport, lp.mem_finiteSupport]
 
 /-- The unit vectors lie in the domain of the minimal operator. -/
 theorem single_mem_jacobiMin_domain (n : ℕ) : lp.single 2 n (1 : ℂ) ∈ (jacobiMin a b).domain := by
@@ -143,12 +159,19 @@ theorem single_mem_jacobiMin_domain (n : ℕ) : lp.single 2 n (1 : ℂ) ∈ (jac
 
 /-- The minimal operator is densely defined: the unit vectors span a dense subspace of `ℓ²`. -/
 theorem dense_jacobiMin_domain : Dense ((jacobiMin a b).domain : Set ℓ²(ℕ, ℂ)) := by
-  have hb : ⇑(default : HilbertBasis ℕ ℂ ℓ²(ℕ, ℂ)) = fun n ↦ lp.single 2 n (1 : ℂ) :=
-    funext fun n ↦ (HilbertBasis.repr_symm_single _ n).symm
-  rw [jacobiMin_domain, Submodule.dense_iff_topologicalClosure_eq_top, ← hb]
-  exact HilbertBasis.dense_span _
+  rw [jacobiMin_domain_eq_finiteSupport]
+  exact lp.dense_finiteSupport ENNReal.ofNat_ne_top
 
 /-! ### Symmetry and the adjoint -/
+
+-- If `x ∈ ℓ²` vanishes from index `M` on, then `⟪x, y⟫` is the finite sum of its first `M` terms.
+private theorem inner_eq_sum_range_of_eq_zero {x : ℓ²(ℕ, ℂ)} {M : ℕ}
+    (hx : ∀ k, M ≤ k → x k = 0) (y : ℓ²(ℕ, ℂ)) :
+    ⟪x, y⟫_ℂ = ∑ k ∈ range M, conj (x k) * y k := by
+  rw [lp.inner_eq_tsum, tsum_eq_sum (s := range M) fun k hk ↦ ?_]
+  · exact sum_congr rfl fun k _ ↦ RCLike.inner_apply' _ _
+  · rw [mem_range, not_lt] at hk
+    rw [hx k hk, inner_zero_left]
 
 -- For `u` in the maximal domain vanishing beyond `N`, the inner product `⟪T u, v⟫` is a finite
 -- sum against `τ v`, for every `v ∈ ℓ²`; this is where the formal symmetry of `τ` enters.
@@ -157,12 +180,11 @@ private theorem inner_jacobiMax_eq_sum (u : (jacobiMax a b).domain) {N : ℕ}
     ⟪jacobiMax a b u, v⟫_ℂ =
       ∑ k ∈ range (N + 2), conj ((u : ℓ²(ℕ, ℂ)) k) * jacobiExpr a b ⇑v k := by
   have hu' : ∀ k, N < k → conj ((u : ℓ²(ℕ, ℂ)) k) = 0 := fun k hk ↦ by rw [hu k hk, map_zero]
-  rw [lp.inner_eq_tsum, tsum_eq_sum (s := range (N + 2)) fun k hk ↦ ?_,
+  rw [inner_eq_sum_range_of_eq_zero (fun k hk ↦ by
+      rw [coe_jacobiMax_apply, jacobiExpr_apply_eq_zero a b hu hk]) v,
     ← sum_jacobiExpr_mul_eq_sum_mul_jacobiExpr a b hu' ⇑v]
-  · refine sum_congr rfl fun k _ ↦ ?_
-    rw [RCLike.inner_apply', coe_jacobiMax_apply, jacobiExpr_conj_apply]
-  · rw [mem_range, not_lt] at hk
-    rw [coe_jacobiMax_apply, jacobiExpr_apply_eq_zero a b hu hk, inner_zero_left]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [coe_jacobiMax_apply, jacobiExpr_conj_apply]
 
 /-- The minimal operator is a formal adjoint of the maximal operator:
 `⟪T_min u, v⟫ = ⟪u, T_max v⟫` for `u` finitely supported and `v` in the maximal domain. -/
@@ -170,37 +192,25 @@ theorem jacobiMin_isFormalAdjoint_jacobiMax :
     (jacobiMin a b).IsFormalAdjoint (jacobiMax a b) := by
   intro u v
   -- `u` is finitely supported, hence vanishes beyond some index `N`.
-  have hu : (u : ℓ²(ℕ, ℂ)) ∈ lp.finiteSupport ℂ ℕ ℂ 2 := by
-    refine Submodule.span_le.2 ?_ ((jacobiMin_domain a b).le u.property)
-    rintro _ ⟨n, rfl⟩
-    have := Finsupp.hasFiniteSupport_toLp (p := 2) (Finsupp.single n (1 : ℂ))
-    rw [Finsupp.toLp_single] at this
-    exact lp.mem_finiteSupport.2 this
-  obtain ⟨N, hN'⟩ := Set.Finite.bddAbove (lp.mem_finiteSupport.1 hu)
+  obtain ⟨N, hN'⟩ := Set.Finite.bddAbove ((mem_jacobiMin_domain a b).1 u.property)
   have hN : ∀ k, N < k → (u : ℓ²(ℕ, ℂ)) k = 0 := fun k hk ↦
     Function.notMem_support.1 fun hk' ↦ (hN' hk').not_gt hk
-  rw [(jacobiMin_le_jacobiMax a b).2 (y := ⟨u, (jacobiMin_le_jacobiMax a b).1 u.property⟩) rfl,
-    inner_jacobiMax_eq_sum a b _ hN, lp.inner_eq_tsum,
-    tsum_eq_sum (s := range (N + 2)) fun k hk ↦ ?_]
-  · refine sum_congr rfl fun k _ ↦ ?_
-    rw [RCLike.inner_apply', coe_jacobiMax_apply]
-  · rw [mem_range, not_lt] at hk
-    rw [hN k (by omega), inner_zero_left]
+  rw [jacobiMin_apply, inner_jacobiMax_eq_sum a b _ hN,
+    inner_eq_sum_range_of_eq_zero (M := N + 2) (fun k hk ↦ hN k (by omega))]
+  rfl
 
 /-- The minimal operator is symmetric. -/
 theorem jacobiMin_isFormalAdjoint : (jacobiMin a b).IsFormalAdjoint (jacobiMin a b) := by
   intro u v
   rw [jacobiMin_isFormalAdjoint_jacobiMax a b u ⟨v, (jacobiMin_le_jacobiMax a b).1 v.property⟩,
-    (jacobiMin_le_jacobiMax a b).2
-      (y := ⟨v, (jacobiMin_le_jacobiMax a b).1 v.property⟩) rfl]
+    jacobiMin_apply]
 
 /-- The minimal operator against a unit vector reads off the Jacobi expression:
 `⟪T_min eₙ, v⟫ = (τ v)ₙ` for every `v ∈ ℓ²`, whether or not `τ v ∈ ℓ²`. -/
 theorem inner_jacobiMin_single (n : ℕ) (v : ℓ²(ℕ, ℂ)) :
     ⟪jacobiMin a b ⟨lp.single 2 n 1, single_mem_jacobiMin_domain a b n⟩, v⟫_ℂ =
       jacobiExpr a b ⇑v n := by
-  rw [(jacobiMin_le_jacobiMax a b).2 (y := ⟨lp.single 2 n 1, single_mem_jacobiMaxDomain a b n⟩)
-      rfl,
+  rw [jacobiMin_apply,
     inner_jacobiMax_eq_sum a b _ (N := n) fun k hk ↦ lp.single_apply_ne 2 n 1 hk.ne',
     sum_eq_single_of_mem n (mem_range.2 (by omega)) fun k _ hk ↦ ?_]
   · rw [lp.single_apply_self, map_one, one_mul]
@@ -218,6 +228,7 @@ private theorem coe_adjoint_jacobiMin_apply (v : (jacobiMin a b).adjoint.domain)
 
 /-- The adjoint of the minimal Jacobi operator is the maximal Jacobi operator (Schmüdgen 2017,
 Proposition 6.5; Schmüdgen 2012, Proposition 16.7). -/
+@[simp]
 theorem adjoint_jacobiMin : (jacobiMin a b).adjoint = jacobiMax a b := by
   have hle := (jacobiMin_isFormalAdjoint_jacobiMax a b).le_adjoint (dense_jacobiMin_domain a b)
   refine LinearPMap.ext (le_antisymm (fun v hv ↦ ?_) hle.1) fun v hv hv' ↦ lp.ext ?_
