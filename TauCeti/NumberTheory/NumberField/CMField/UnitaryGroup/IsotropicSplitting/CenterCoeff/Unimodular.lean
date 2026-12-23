@@ -131,7 +131,8 @@ block upper triangular `b ∈ GL(𝔸_f)`, with invertible lower diagonal block 
 acts on the finite adelic frame `(k_A, k)` of `C`, and a point `Y` with `f⁺(Y) ≠ 0` that agrees on
 `S` with a point `Z` acting on the finite adelic frames `k_A`, `l_A` and `k` by `b₁₁`, `b₁₁⁻*` and
 `γ`. -/
-theorem exists_agreesOnCut_partialMean_ne_zero_of_toBlocks {ζ₄ ζ₇ : E}
+theorem exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_and_partialMean_ne_zero
+    {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (hj : star (j : E) = -j)
     (hA : A.k = D.ι * u) (hC : C.k = fromCols (D.ι * u) D.k)
     (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g) (hf : Continuous f) (hU : U.Nonempty)
@@ -198,8 +199,8 @@ theorem exists_agreesOnCut_partialMean_ne_zero {ζ₄ ζ₇ : E} (h₄ : IsPrimi
         D.finiteSplitting.k = D.finiteSplitting.k * (γ : Matrix p p 𝔸ᶠ[E]) ∧
       D.partialMean hj u T f Y ≠ 0 := by
   obtain ⟨-, -, _, γ, -, -, -, Y, Z, hYZ, h₁, h₂, h₃, hY⟩ :=
-    exists_agreesOnCut_partialMean_ne_zero_of_toBlocks (C := C) h₄ h₇ hj hA hC hΓ hf hU hK hAD
-      h_shear hX h_ne
+    exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_and_partialMean_ne_zero (C := C)
+      h₄ h₇ hj hA hC hΓ hf hU hK hAD h_shear hX h_ne
   exact ⟨Y, Z, _, γ, hYZ, h₁, h₂, h₃, hY⟩
 
 /-- **Rows at a maximal lattice.** Let `E` contain primitive fourth and seventh roots of unity, let
@@ -246,8 +247,8 @@ theorem inv_mul_smul_mem_sIntegralAdeles_of_shiftedMean_ne_zero {ζ₄ ζ₇ : E
   set M : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E] := fromBlocks α 0 (a.2ᴴ * α) γ
   have hGM := D.finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks hj hA hC hvu hα hγ a
   obtain ⟨κ, hκ, b, γ', hB₂₁, hγ', hbk, Y', Z', hYZ', hZ'k, hZ'l, hZ', hY'⟩ :=
-    exists_agreesOnCut_partialMean_ne_zero_of_toBlocks h₄ h₇ hj hA hC hΓ hf hU hK hAD h_shear
-      (hYZ.adelicLineShift_mul hj v a) (by rwa [shiftedMean_def] at ha)
+    exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_and_partialMean_ne_zero h₄ h₇ hj hA
+      hC hΓ hf hU hK hAD h_shear (hYZ.adelicLineShift_mul hj v a) (by rwa [shiftedMean_def] at ha)
   set B := (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E])
   -- `R = B⁻¹ M` is the action of `κ⁻¹ ∈ K₀`, so it is integral, and `M = B R`
   set R := ((b⁻¹ : GL (Unit ⊕ p) 𝔸ᶠ[E]) : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]) * M
