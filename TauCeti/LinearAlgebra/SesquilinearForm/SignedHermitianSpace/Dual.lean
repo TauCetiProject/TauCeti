@@ -26,6 +26,7 @@ the adjoint as an equivalence.
 
 ## Main definitions
 
+* `TauCeti.scalarSesqForm R a`: the sesquilinear form `star x * a * y` on `R`, for any `a`.
 * `TauCeti.SignedHermitianSpace.line a`: the rank-one space `K` with form `star x * a * y`, for
   a non-zero-divisor `a` with `star a = ε • a`.
 * `TauCeti.SignedHermitianSpace.toDual`: over a field, for finite-dimensional `V`, the
@@ -55,6 +56,24 @@ open Module
 
 namespace TauCeti
 
+section ScalarSesqForm
+
+variable (R : Type*) [CommSemiring R] [StarRing R]
+
+/-- The sesquilinear form `(x, y) ↦ star x * a * y` on the ring `R`. -/
+def scalarSesqForm (a : R) : R →ₛₗ[starRingEnd R] R →ₗ[R] R :=
+  LinearMap.mk₂'ₛₗ (starRingEnd R) (RingHom.id R) (fun x y => star x * a * y)
+    (fun _ _ _ => by simp [add_mul])
+    (fun _ _ _ => by simp only [smul_eq_mul, star_mul', starRingEnd_apply]; ring)
+    (fun _ _ _ => by simp [mul_add])
+    (fun _ _ _ => by simp only [smul_eq_mul, RingHom.id_apply]; ring)
+
+@[simp]
+theorem scalarSesqForm_apply (a x y : R) : scalarSesqForm R a x y = star x * a * y :=
+  (rfl)
+
+end ScalarSesqForm
+
 namespace SignedHermitianSpace
 
 section CommRing
@@ -72,19 +91,15 @@ theorem star_form (x y : V) : star (h.form x y) = ε • h.form y x := by
 is the line `⟨a⟩` for any nonzero `a`. -/
 def line (a : K) (ha : star a = ε • a) (ha₀ : a ∈ nonZeroDivisors K) :
     SignedHermitianSpace K K (starRingEnd K) ε where
-  form := LinearMap.mk₂'ₛₗ (starRingEnd K) (RingHom.id K) (fun x y => star x * a * y)
-    (fun _ _ _ => by simp [add_mul])
-    (fun _ _ _ => by simp only [smul_eq_mul, star_mul', starRingEnd_apply]; ring)
-    (fun _ _ _ => by simp [mul_add])
-    (fun _ _ _ => by simp only [smul_eq_mul, RingHom.id_apply]; ring)
+  form := scalarSesqForm K a
   form_swap x y := by
     have hε : ((ε : ℤ) : K) ^ 2 = 1 := by rw [← Int.cast_pow, Int.isUnit_sq ε.isUnit, Int.cast_one]
-    simp only [LinearMap.mk₂'ₛₗ_apply, starRingEnd_apply, star_mul', star_star, ha,
+    simp only [scalarSesqForm_apply, starRingEnd_apply, star_mul', star_star, ha,
       Units.smul_def, zsmul_eq_mul]
     linear_combination (-(star y * a * x)) * hε
   separatingLeft x hx := by
     have := hx 1
-    rw [LinearMap.mk₂'ₛₗ_apply, mul_one, mul_right_mem_nonZeroDivisors_eq_zero_iff ha₀,
+    rw [scalarSesqForm_apply, mul_one, mul_right_mem_nonZeroDivisors_eq_zero_iff ha₀,
       star_eq_zero] at this
     exact this
 
