@@ -11,6 +11,11 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
+public import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
@@ -282,3 +287,46 @@ theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [Line
     _ = (a 0 * ∏ i, a i) ^ 2 := by rw [Fin.prod_univ_castSucc a, ← mul_pow]; congr 1; ac_rfl
 
 end Fin
+
+open Finset
+
+section Weighted
+
+variable {n : ℕ}
+
+/-- Each pair contributes its later entry to the index-weighted sum, hence at least
+the smaller of the two entries. The double sum also includes the diagonal. -/
+theorem Fin.sum_sum_min_le_sum_add_two_mul_sum
+    {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] (s : Fin n → K) :
+    (∑ i, ∑ j, min (s i) (s j)) ≤ ∑ i, s i + 2 * ∑ i, (i.val : K) * s i := by
+  let f (i j : Fin n) := if j < i then s i else 0
+  have he (i : Fin n) : (∑ j, f i j) = (i.val : K) * s i := by
+    have hh : (univ.filter fun j ↦ j < i) = Iio i := by ext; simp
+    simp [f, ← sum_filter, hh]
+  calc
+    _ ≤ ∑ i, ∑ j, ((if j = i then s i else 0) + f i j + f j i) := by
+      refine sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ ?_
+      rcases lt_trichotomy j i with h | rfl | h
+      · simp [f, h, h.ne, h.not_gt]
+      · simp [f]
+      · simp [f, h, h.ne', h.not_gt]
+    _ = _ := by
+      simp only [sum_add_distrib, sum_ite_eq', mem_univ, ite_true]
+      rw [sum_comm (f := fun i j ↦ f j i)]
+      simp_rw [he]
+      ring
+
+/-- Symmetric lower bound for an index-weighted sum in terms of pairwise distances. -/
+theorem Fin.sum_sub_sum_abs_sub_le_sum_mul
+    {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] (s : Fin n → K) :
+    ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 ≤
+      ∑ i, (i.val : K) * s i := by
+  have he (i j : Fin n) : |s i - s j| = s i + s j - 2 * min (s i) (s j) := by
+    rcases le_total (s i) (s j) with h | h
+    · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)]; ring
+    · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]; ring
+  simp_rw [he, sum_sub_distrib, sum_add_distrib, ← mul_sum]
+  simp only [sum_const, nsmul_eq_mul, ← mul_sum]
+  linarith [Fin.sum_sum_min_le_sum_add_two_mul_sum s]
+
+end Weighted

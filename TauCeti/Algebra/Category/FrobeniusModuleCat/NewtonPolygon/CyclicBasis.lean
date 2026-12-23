@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon
-public import TauCeti.LinearAlgebra.Matrix.Determinant.AddValuation
+public import TauCeti.LinearAlgebra.Determinant.AddValuation
 import TauCeti.LinearAlgebra.Determinant.Update
 import Mathlib.Tactic.Linarith
 
@@ -57,7 +57,7 @@ theorem le_valuation_det_mul_cyclicOperator_coeff (B : Basis (Fin n) K M.carrier
     ← Basis.coord_apply, Basis.det_mul_coord_eq_det_update, Basis.det_apply]
   let d : Fin n → ℝ := fun k ↦ if k = j then ((n : ℝ) - j.val) * t else 0
   rw [show ((n : ℝ) - j.val) * t = ∑ k, d k by simp [d]]
-  apply Matrix.le_addValuation_det_of_affine_le_add v.val _ b s d
+  apply Matrix.le_addValuation_det_of_affine_le_add _ v.val b s d
   intro i k
   have hg := B.le_addValuation_repr_iterate v.val (σ : K →+* K)
     (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
@@ -185,13 +185,16 @@ private theorem sum_cyclic_weights (n : ℕ) (t : ℝ) :
     simp only [Fin.val_castSucc, Fin.val_last, Nat.cast_succ]
     linarith
 
-/-- At slope `t`, a cyclic basis has weights `-i * t` making Frobenius raise the
+/-- If slope `t` has full multiplicity `n`, the cyclic basis has weights `-i * t`
+making Frobenius raise the
 weight cutoff by `t`. -/
 theorem le_valuation_frobenius_cyclicBasis_of_slopeMultiplicity_eq (t : ℝ)
     (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) t = n)
-    (i j : Fin n) (hne : h.basis.repr (M.frobenius (h.basis j)) i ≠ 0) :
+    (i j : Fin n) :
     ↑(-((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t) ≤
       v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
+  by_cases hne : h.basis.repr (M.frobenius (h.basis j)) i = 0
+  · simp [hne]
   rw [h.basis_apply_frobenius, ← Function.iterate_succ_apply' M.frobenius j.val x] at hne ⊢
   by_cases hj : j.val + 1 < n
   · let k : Fin n := ⟨j.val + 1, hj⟩
@@ -206,15 +209,15 @@ theorem le_valuation_frobenius_cyclicBasis_of_slopeMultiplicity_eq (t : ℝ)
       rw [← congrArg (Nat.cast : ℕ → ℝ) he, Nat.cast_succ]; ring]
     exact H
 
-/-- A cyclic module has full multiplicity at `t` exactly when the endpoint has degree
-`n * t` and there is a weighted basis with Frobenius growth at least `t` for which
+/-- A cyclic module has full multiplicity at `t` exactly when the constant coefficient of
+the cyclic operator has valuation `n * t` and there is a weighted basis
+with Frobenius growth at least `t` for which
 the cyclic determinant attains the valuation bound. -/
 theorem slopeMultiplicity_eq_iff_exists_weighted_basis (t : ℝ) :
     M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) t = n ↔
       v.val ((cyclicOperator h).coeff 0) = ↑((n : ℝ) * t) ∧
       ∃ (B : Basis (Fin n) K M.carrier) (b : Fin n → ℝ),
-        (∀ i j, B.repr (M.frobenius (B j)) i ≠ 0 →
-          ↑(b i - b j + t) ≤ v.val (B.repr (M.frobenius (B j)) i)) ∧
+        (∀ i j, ↑(b i - b j + t) ≤ v.val (B.repr (M.frobenius (B j)) i)) ∧
         (∀ i, ↑(b i) ≤ v.val (B.repr x i)) ∧
         v.val (B.det h.basis) = ↑((∑ i, b i) + ((n : ℝ) - 1) / 2 * (n * t)) := by
   constructor
@@ -232,7 +235,7 @@ theorem slopeMultiplicity_eq_iff_exists_weighted_basis (t : ℝ) :
     · rw [Basis.det_self, AddValuation.map_one, sum_cyclic_weights, WithTop.coe_zero]
   · rintro ⟨h0, B, b, hD, hx, hd⟩
     obtain ⟨d, _, he, hc⟩ := exists_nonneg_le_valuation_cyclicOperator_coeff v h B b
-      (fun _ ↦ t) (fun i j hne ↦ ⟨hD i j hne, le_rfl⟩) hx t (fun _ ↦ le_rfl)
+      (fun _ ↦ t) (fun i j _ ↦ ⟨hD i j, le_rfl⟩) hx t (fun _ ↦ le_rfl)
     simp only [hd, sub_self, abs_zero, Finset.sum_const_zero, zero_div, sub_zero,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       WithTop.coe_eq_coe] at he
@@ -258,13 +261,11 @@ theorem slopeMultiplicity_zero_eq_iff_cyclicBasis :
     · rw [hc, WithTop.untop₀_zero, neg_eq_zero] at he
       exact (WithTop.untop₀_eq_zero.mp he).resolve_right hdet
     intro i j
-    by_cases hz : h.basis.repr (M.frobenius (h.basis j)) i = 0
-    · simp [hz]
-    simpa using le_valuation_frobenius_cyclicBasis_of_slopeMultiplicity_eq v h 0 hm i j hz
+    simpa using le_valuation_frobenius_cyclicBasis_of_slopeMultiplicity_eq v h 0 hm i j
   · rintro ⟨hd, hF⟩
     rw [hd, WithTop.untop₀_zero, neg_zero] at he
     apply (slopeMultiplicity_eq_iff_exists_weighted_basis v h 0).mpr
-    refine ⟨?_, h.basis, fun _ ↦ 0, fun i j _ ↦ by simpa using hF i j, ?_, ?_⟩
+    refine ⟨?_, h.basis, fun _ ↦ 0, fun i j ↦ by simpa using hF i j, ?_, ?_⟩
     · rw [mul_zero, WithTop.coe_zero]
       exact (WithTop.untop₀_eq_zero.mp he.symm).resolve_right hconst
     · intro i

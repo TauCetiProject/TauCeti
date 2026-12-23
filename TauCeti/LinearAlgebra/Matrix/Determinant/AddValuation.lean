@@ -5,42 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.RingTheory.Valuation.AddValuation
+public import TauCeti.Algebra.Order.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.WithTop
-import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
-# Additive valuations of determinants and semilinear iterates
+# Additive valuations of determinants
 
-Assign each basis vector an initial weight `b i` and a slope `s i`. An entry in row `i`
-and column `j` of a semilinear operator has weight at least `b i - b j + s i` if it
-carries the initial filtration into the filtration shifted by the row slope.
-If the scalar endomorphism never decreases valuations and the operator only sends
-vectors towards weakly smaller slopes, the coordinates of the iterates of a vector
-starting in the initial filtration have bounds `b i + m * s i` at step `m`.
-In the determinant of the first `n` iterates, each pair of slopes contributes at least
-its minimum, independently of row order. The bound also holds when leading terms cancel.
-
-## Main results
-
-* `Matrix.le_addValuation_det_of_affine_le_add` allows an additional column weight.
-* `Matrix.le_addValuation_det_of_affine_le` gives the bound for affine row estimates.
-* `Module.Basis.le_addValuation_det_iterate` applies this to the cyclic determinant.
+Affine lower bounds on the entries of each row give a determinant bound independent
+of the row order. Column weights allow shifts of individual columns.
 -/
 
 public section
 
-open Finset Module
+open Finset
 variable {R Γ : Type*} [CommRing R] [LinearOrderedAddCommMonoidWithTop Γ] {n : ℕ}
 
 variable {ι : Type*}
 
 /-- A common lower bound for all permutation sums bounds the valuation of the determinant. -/
 theorem Matrix.le_addValuation_det_of_forall_perm [Fintype ι] [DecidableEq ι]
-    (v : AddValuation R Γ) (A : Matrix ι ι R) (b : Γ)
+    (A : Matrix ι ι R) (v : AddValuation R Γ) (b : Γ)
     (h : ∀ σ : Equiv.Perm ι, b ≤ ∑ i, v (A (σ i) i)) : b ≤ v A.det := by
   rw [Matrix.det_apply']
   apply AddValuation.map_le_sum
@@ -50,42 +37,9 @@ theorem Matrix.le_addValuation_det_of_forall_perm [Fintype ι] [DecidableEq ι]
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- Each pair contributes its later entry to the index-weighted sum, hence at least
-the smaller of the two entries. The double sum also includes the diagonal. -/
-theorem Fin.sum_sum_min_le_sum_add_two_mul_sum (s : Fin n → K) :
-    (∑ i, ∑ j, min (s i) (s j)) ≤ ∑ i, s i + 2 * ∑ i, (i.val : K) * s i := by
-  let f (i j : Fin n) := if j < i then s i else 0
-  have he (i : Fin n) : (∑ j, f i j) = (i.val : K) * s i := by
-    have hh : (univ.filter fun j ↦ j < i) = Iio i := by ext; simp
-    simp [f, ← sum_filter, hh]
-  calc
-    _ ≤ ∑ i, ∑ j, ((if j = i then s i else 0) + f i j + f j i) := by
-      refine sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ ?_
-      rcases lt_trichotomy j i with h | rfl | h
-      · simp [f, h, h.ne, h.not_gt]
-      · simp [f]
-      · simp [f, h, h.ne', h.not_gt]
-    _ = _ := by
-      simp only [sum_add_distrib, sum_ite_eq', mem_univ, ite_true]
-      rw [sum_comm (f := fun i j ↦ f j i)]
-      simp_rw [he]
-      ring
-
-/-- Symmetric lower bound for an index-weighted sum in terms of pairwise distances. -/
-theorem Fin.sum_sub_sum_abs_sub_le_sum_mul (s : Fin n → K) :
-    ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 ≤
-      ∑ i, (i.val : K) * s i := by
-  have he (i j : Fin n) : |s i - s j| = s i + s j - 2 * min (s i) (s j) := by
-    rcases le_total (s i) (s j) with h | h
-    · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)]; ring
-    · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]; ring
-  simp_rw [he, sum_sub_distrib, sum_add_distrib, ← mul_sum]
-  simp only [sum_const, nsmul_eq_mul, ← mul_sum]
-  linarith [Fin.sum_sum_min_le_sum_add_two_mul_sum s]
-
 /-- Affine row bounds with an extra weight per column give a determinant bound. -/
 theorem Matrix.le_addValuation_det_of_affine_le_add
-    (v : AddValuation R (WithTop K)) (A : Matrix (Fin n) (Fin n) R)
+    (A : Matrix (Fin n) (Fin n) R) (v : AddValuation R (WithTop K))
     (b s d : Fin n → K)
     (h : ∀ i j, ↑(b i + (j.val : K) * s i + d j) ≤ v (A i j)) :
     ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 +
@@ -105,55 +59,9 @@ theorem Matrix.le_addValuation_det_of_affine_le_add
 
 /-- A lower bound for the determinant when the entry bounds vary affinely along each row. -/
 theorem Matrix.le_addValuation_det_of_affine_le
-    (v : AddValuation R (WithTop K)) (A : Matrix (Fin n) (Fin n) R)
+    (A : Matrix (Fin n) (Fin n) R) (v : AddValuation R (WithTop K))
     (b s : Fin n → K)
     (h : ∀ i j, ↑(b i + (j.val : K) * s i) ≤ v (A i j)) :
     ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4) ≤ v A.det := by
-  simpa using Matrix.le_addValuation_det_of_affine_le_add v A b s (fun _ ↦ 0)
+  simpa using Matrix.le_addValuation_det_of_affine_le_add A v b s (fun _ ↦ 0)
     (by simpa using h)
-
-variable {V : Type*} [AddCommGroup V] [Module R V]
-
-/-- The valuation of each coordinate grows at least at its row slope when nonzero
-matrix entries carry larger slopes to smaller ones or preserve them. -/
-theorem Module.Basis.le_addValuation_repr_iterate
-    (v : AddValuation R (WithTop K)) (B : Basis ι R V)
-    (σ : R →+* R) (hv : ∀ z, v z ≤ v (σ z)) (D : V →ₛₗ[σ] V)
-    (b s : ι → K)
-    (hD : ∀ i j, B.repr (D (B j)) i ≠ 0 →
-      ↑(b i - b j + s i) ≤ v (B.repr (D (B j)) i) ∧ s i ≤ s j)
-    (x : V) (hx : ∀ i, ↑(b i) ≤ v (B.repr x i)) (m : ℕ) (i : ι) :
-    ↑(b i + (m : K) * s i) ≤ v (B.repr (D^[m] x) i) := by
-  induction m generalizing i with
-  | zero => simpa using hx i
-  | succ m ih =>
-    rw [Function.iterate_succ_apply', ← B.linearCombination_repr (D^[m] x),
-      Finsupp.linearCombination_apply, Finsupp.sum]
-    simp only [map_sum, map_smulₛₗ, RingHom.id_apply, sum_apply, smul_apply,
-      smul_eq_mul]
-    apply AddValuation.map_le_sum
-    intro j _
-    by_cases hz : B.repr (D (B j)) i = 0
-    · simp [hz]
-    obtain ⟨hl, hs⟩ := hD i j hz
-    rw [AddValuation.map_mul]
-    refine le_trans ?_ (add_le_add ((ih j).trans (hv _)) hl)
-    rw [← WithTop.coe_add, WithTop.coe_le_coe, Nat.cast_succ]
-    linarith [mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg (α := K) m)]
-
-/-- Lower bound for the valuation of the determinant of the first `n` iterates of `x`,
-starting at the zeroth iterate. No linear independence assumption is needed. -/
-theorem Module.Basis.le_addValuation_det_iterate
-    (v : AddValuation R (WithTop K)) (B : Basis (Fin n) R V)
-    (σ : R →+* R) (hv : ∀ z, v z ≤ v (σ z)) (D : V →ₛₗ[σ] V)
-    (b s : Fin n → K)
-    (hD : ∀ i j, B.repr (D (B j)) i ≠ 0 →
-      ↑(b i - b j + s i) ≤ v (B.repr (D (B j)) i) ∧ s i ≤ s j)
-    (x : V) (hx : ∀ i, ↑(b i) ≤ v (B.repr x i)) :
-    ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4) ≤
-      v (B.det fun i ↦ D^[i.val] x) := by
-  rw [Basis.det_apply]
-  apply Matrix.le_addValuation_det_of_affine_le
-  intro i j
-  rw [Basis.toMatrix_apply]
-  exact Module.Basis.le_addValuation_repr_iterate v B σ hv D b s hD x hx j.val i
