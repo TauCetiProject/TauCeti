@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluin
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.OutputEnd.W1p
 
 /-!
 # Capped surfaces converging to a configuration broken at the recentred output end
@@ -70,8 +71,16 @@ applies, and with right inverses of the linearized operators along `w_R` bounded
 attaches to small kernel elements (in the same namespace,
 `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_`
 `cappedLimit`).
-The right inverses exist when `u` and `v` are regular (`TauCeti.SymplecticForm.`
+
+**Regular pieces.** The right inverses exist when `u` and `v` are regular, with a bound
+independent of `R` (`TauCeti.SymplecticForm.`
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain`).
+So capped surfaces converging to a configuration of regular pieces broken at the recentred output
+end are eventually glued solutions, with no hypothesis on the operators along the pre-glued maps
+(`TauCeti.SymplecticForm.`
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedRegular`).
+Its counterpart for existence is `TauCeti.SymplecticForm.`
+`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`.
 
 This is the counterpart on the capped surface of the statement for pairs of pants in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`. The target is a symplectic vector
@@ -87,6 +96,9 @@ In the namespace `TauCeti.SymplecticForm`:
   `cappedLimit`:
   capped surfaces converging to a configuration broken at the recentred
   output end are eventually glued solutions.
+* `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_`
+  `cappedRegular`: the same for regular `u` and `v`, with the right inverses along the pre-glued
+  maps constructed instead of assumed.
 
 ## References
 
@@ -661,5 +673,273 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
     (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
     huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR
     (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim
+
+/-- **The zeroth-order term along the capped surface and the derivatives of the data are
+continuous.** For Hamiltonians of period one and class `C³`, a neck length `L > 4` and structures
+`J` of class `C¹` on the capped surface, the zeroth-order term of the linearized operators of the
+capped datum `K_c` in the cylindrical metric of the capped surface is continuous there, and so are
+the derivatives `J'` of `J` and `G'` of that term in the target point, since `K_c` is `C²` on the
+capped surface. -/
+private theorem continuousOn_floerConformalZerothOrder_and_fderiv_cappedExchange
+    {H : Puncture → ℝ → V → ℝ} (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r)))
+    (hHper : ∀ r, Periodic (H r) 1) {L c : ℝ} (hL : 4 < L)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ₁ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (cappedDomain ×ˢ univ)) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
+      (G' z y) y) :
+    ContinuousOn (uncurry (ω.floerConformalZerothOrder cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)))
+      (cappedDomain ×ˢ univ) ∧
+    ContinuousOn (uncurry J') (cappedDomain ×ˢ univ) ∧
+      ContinuousOn (uncurry G') (cappedDomain ×ˢ univ) := by
+  -- The capped datum is `C²` on the capped surface.
+  have hK₂ (w : ℂ) : ContDiffOn ℝ 2
+      (uncurry fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x w)
+      (cappedDomain ×ˢ univ) := fun q hq ↦
+    (contDiffAt_uncurry_cappedExchangePerturbation (n := 2) hHper
+      (fun r ↦ (hH r).of_le (by norm_num)) hL c (mem_cappedDomain.1 hq.1) q.2 w).contDiffWithinAt
+  have hρ := hasBoundedGeometry_cappedCylindricalWeight.isWeight
+  exact ⟨ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
+    (ω.contDiffOn_uncurry_floerZerothOrder isOpen_cappedDomain hJ₁ (hK₂ 1)
+      (hK₂ Complex.I)).continuousOn,
+    ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_cappedDomain
+      hρ.continuousOn hρ.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)⟩
+
+/-- **Capped surfaces converging to a configuration broken at the recentred output end are glued
+solutions, for regular pieces.** Under the hypotheses of
+`TauCeti.SymplecticForm.`
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedLimit`,
+with every Hamiltonian `H_r` of period one and `C³` and the neck length `L > 4`, as in the
+existence theorem from regular pieces, the structures `J` of class `C¹` on the capped surface, and
+essentially bounded coefficients of the linearized operators along `u` and `v`, suppose instead
+of uniformly bounded right inverses along the pre-glued maps `w_R = preglueAffineEnd c 1 ∞ x u v R`
+that `u` and `v` are regular: the linearized operators
+`D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` of `K_c` in the cylindrical metric of the
+capped surface and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` of the end data `(J_∞, H'_∞)` have bounded right
+inverses.
+
+Let `w_k` be solutions of the Floer equation of `K_c` and `R_k → ∞` gluing parameters converging
+to the broken configuration `(u, v)` as in that theorem. Then there are `C₁` and `r > 0` such that
+for every `ε > 0` and every large `k` the following holds for some right inverse `Q` of
+`D_{w_{R_k}}` of norm at most `C₁`. The class `ξ` of the orthonormal jet of `w_k - w_{R_k}` has
+norm at most `ε`, its kernel component `ξ - Q (D_{w_{R_k}} ξ)` has norm at most `ε`,
+`w_{R_k} + ξ` solves the Floer equation of `K_c` in the orthonormal frame, and `ξ` is the only such
+solution of norm at most `r` with that kernel component: `w_k` is eventually a glued solution.
+
+The right inverses along `w_R` are those of `TauCeti.SymplecticForm.`
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange`.
+The capped datum is `C³` on the capped surface because the Hamiltonians are, so the continuity of
+the zeroth-order term of the linearized operators and of the derivatives `J'` and `G'` of the data
+in the target point is derived rather than assumed; so is the regularity of the end structures
+`J_∞(t)`, which are `J` far out on the recentred output end
+(`TauCeti.Floer.contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add`). This is the
+surjectivity counterpart of `TauCeti.SymplecticForm.`
+`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`. -/
+theorem
+exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedRegular
+    {H : Puncture → ℝ → V → ℝ} (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r)))
+    (hHper : ∀ r, Periodic (H r) 1) {L c : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} (hW : IsOpen W)
+    (hJe : ∀ r ∈ ({inf, one} : Set Puncture), ContDiffOn ℝ 2
+      (fun p : ℝ × V ↦ (Je r p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJeper : ∀ r ∈ ({inf, one} : Set Puncture), Periodic (Je r) 1) (hK : IsCompact K)
+    (hKW : univ ×ˢ K ⊆ W)
+    (hJet : ∀ r ∈ ({inf, one} : Set Puncture), ∀ t, ∀ y ∈ K, ω.Tames (Je r t y))
+    {Λ : Puncture → ℝ≥0} (hΛ : ∀ r ∈ ({inf, one} : Set Puncture), LipschitzWith (Λ r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r (hr : r ∈ ({inf, one} : Set Puncture)), ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ K) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hΛ r hr) 0 1) (y 0))
+    {R₁ : ℝ} (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    (hJeq₁ : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2) {x xp y : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
+    (hxper : Periodic x 1) (hxK : ∀ t, x t ∈ K)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (xp t)) t)
+    (hxpper : Periodic xp 1) (hxpK : ∀ t, xp t ∈ K)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H one t) (y t)) t)
+    (hyper : Periodic y 1) (hyK : ∀ t, y t ∈ K) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 2 u cappedDomain) (huF : ∀ z ∈ cappedDomain,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z = 0)
+    (hv : ContDiff ℝ 2 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je inf p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0) {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (positiveEndChart inf (s, t) + (c, 0)) - x t‖ +
+      ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C₀ * exp (-(κ₀ * s)))
+    (huy : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart one) (s, t) - y t‖ +
+      ‖fderiv ℝ (u ∘ positiveEndChart one) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H one t) (y t))‖ ≤ C₀ * exp (-(κ₀ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ +
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C₀ * exp (κ₀ * s))
+    (hvxp : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (xp t))‖ ≤ C₀ * exp (-(κ₀ * s)))
+    {B : ℝ} (huB : ∀ z ∈ cappedDomain, ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
+    (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je inf p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v ζ‖ ≤ Bv)
+    (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u) ∞ (volume.restrict cappedDomain)) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJ₁ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (cappedDomain ×ˢ univ)) {CJ : ℝ} {K₀ L₀ M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K₀) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
+      (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
+    {Qu : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
+      W1p V cappedDomain cappedCylindricalWeight p}
+    (hQu : (ω.floerConformalW1pOperator cappedDomain cappedCylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u).comp Qu = ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Je inf p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v).comp Qv =
+        ContinuousLinearMap.id ℝ _)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} {R : ι → ℝ}
+    (hR : Tendsto R l atTop) (hw : ∀ k, ContDiffOn ℝ 3 (w k) cappedDomain)
+    (hwF : ∀ k, ∀ z ∈ cappedDomain,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (w k) z = 0)
+    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → w k (positiveEndChart inf ζ + (c, 0)) ∈ K)
+    (hwKy : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ positiveEndChart one) ζ ∈ K)
+    (hAwxp : ∀ᶠ k in l, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H inf)
+      (fun t ↦ w k (positiveEndChart inf (s, t) + (c, 0)))) atTop
+      (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H inf) xp)))
+    (hAwy : ∀ᶠ k in l, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H one)
+      (fun t ↦ (w k ∘ positiveEndChart one) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H one) y)))
+    (hwu : TendstoLocallyUniformlyOn w u l cappedDomain)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l cappedDomain)
+    (hwv : TendstoLocallyUniformly
+      (fun k z ↦ w k (positiveEndChart inf (z + (2 * R k, 0)) + (c, 0))) v l)
+    (hdwv : TendstoLocallyUniformly (fun k z ↦
+      fderiv ℝ (fun ζ ↦ w k (positiveEndChart inf ζ + (c, 0))) (z + (2 * R k, 0))) (fderiv ℝ v)
+        l) :
+    ∃ C₁ r : ℝ, 0 < r ∧ ∀ ε > 0, ∀ᶠ k in l,
+      ∃ Q : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
+          W1p V cappedDomain cappedCylindricalWeight p,
+        (ω.floerConformalW1pOperator cappedDomain cappedCylindricalWeight p
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦
+              cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+            (preglueAffineEnd c 1 inf x u v (R k))).comp Q = ContinuousLinearMap.id ℝ _ ∧
+          ‖Q‖ ≤ C₁ ∧
+        ∃ ξ : W1p V cappedDomain cappedCylindricalWeight p,
+          (ξ : Lp (V × V × V) p (areaMeasure cappedDomain cappedCylindricalWeight))
+              =ᵐ[areaMeasure cappedDomain cappedCylindricalWeight]
+            orthonormalJet cappedCylindricalWeight (w k - preglueAffineEnd c 1 inf x u v (R k)) ∧
+          ‖ξ‖ ≤ ε ∧
+          ‖ξ - Q (ω.floerConformalW1pOperator cappedDomain cappedCylindricalWeight p
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦
+              cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+            (preglueAffineEnd c 1 inf x u v (R k)) ξ)‖ ≤ ε ∧
+          (∀ᵐ z ∂(areaMeasure cappedDomain cappedCylindricalWeight),
+            (√(cappedCylindricalWeight z))⁻¹ •
+                  fderiv ℝ (preglueAffineEnd c 1 inf x u v (R k)) z (1, 0) +
+                ((ξ : Lp (V × V × V) p
+                  (areaMeasure cappedDomain cappedCylindricalWeight)) z).2.1 +
+              (J z (preglueAffineEnd c 1 inf x u v (R k) z +
+                  continuousValue p hasBoundedGeometry_cappedCylindricalWeight ξ z)).toLinearMap
+                ((√(cappedCylindricalWeight z))⁻¹ •
+                    fderiv ℝ (preglueAffineEnd c 1 inf x u v (R k)) z (0, 1) +
+                  ((ξ : Lp (V × V × V) p
+                    (areaMeasure cappedDomain cappedCylindricalWeight)) z).2.2) +
+              ω.floerConformalZerothOrder cappedCylindricalWeight
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+                (fun z x ↦
+                  cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z
+                (preglueAffineEnd c 1 inf x u v (R k) z +
+                  continuousValue p hasBoundedGeometry_cappedCylindricalWeight ξ z) = 0) ∧
+          ∀ η : W1p V cappedDomain cappedCylindricalWeight p, ‖η‖ ≤ r →
+            (∀ᵐ z ∂(areaMeasure cappedDomain cappedCylindricalWeight),
+              (√(cappedCylindricalWeight z))⁻¹ •
+                    fderiv ℝ (preglueAffineEnd c 1 inf x u v (R k)) z (1, 0) +
+                  ((η : Lp (V × V × V) p
+                    (areaMeasure cappedDomain cappedCylindricalWeight)) z).2.1 +
+                (J z (preglueAffineEnd c 1 inf x u v (R k) z +
+                    continuousValue p hasBoundedGeometry_cappedCylindricalWeight η z)).toLinearMap
+                  ((√(cappedCylindricalWeight z))⁻¹ •
+                      fderiv ℝ (preglueAffineEnd c 1 inf x u v (R k)) z (0, 1) +
+                    ((η : Lp (V × V × V) p
+                      (areaMeasure cappedDomain cappedCylindricalWeight)) z).2.2) +
+                ω.floerConformalZerothOrder cappedCylindricalWeight
+                  (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                  (fun z x ↦
+                    cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+                  (fun z x ↦
+                    cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+                      Complex.I) z
+                  (preglueAffineEnd c 1 inf x u v (R k) z +
+                    continuousValue p hasBoundedGeometry_cappedCylindricalWeight η z) = 0) →
+            η - Q (ω.floerConformalW1pOperator cappedDomain cappedCylindricalWeight p
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+                (fun z x ↦
+                  cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+                (preglueAffineEnd c 1 inf x u v (R k)) η) =
+              ξ - Q (ω.floerConformalW1pOperator cappedDomain cappedCylindricalWeight p
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+                (fun z x ↦
+                  cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+                (preglueAffineEnd c 1 inf x u v (R k)) ξ) →
+            η = ξ := by
+  -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
+  obtain ⟨C₁, hQ⟩ :=
+exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange
+      ω hHper (fun r ↦ (hH r).of_le (by norm_num)) hL hc₀ hc₁ (hJeper inf (mem_insert _ _))
+      hJ₁ hJeq hx hxper (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hvBv hκ₀
+      (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
+      (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+      (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
+      (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+      hM hp.le hpt hQu hQv
+  obtain ⟨hGc, hJ'c, hG'c⟩ :=
+    continuousOn_floerConformalZerothOrder_and_fderiv_cappedExchange hH hHper hL hJ₁ hJ hG
+  -- The end structures of the recentred output end are `J` far out, so they are `C¹` as `J` is.
+  have hJinf := contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add hJ₁
+    (fun _ ↦ thricePuncturedSphereReal_subset_cappedDomain
+      (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
+        (zero_lt_one.trans_le (le_max_right R₁ 1)))) fun _ ↦ hJeq _ (le_max_left _ _)
+  exact ⟨C₁,
+exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedLimit
+      (fun r _ ↦ hH r) (fun r _ ↦ hHper r) (by linarith) hc₀ hc₁ hW hJe hJinf.continuous hJeper hK
+      hKW hJet hΛ hnd hJeq hJeq₁ hx hxper hxK hxp hxpper hxpK hy hyper hyK hu huF hv hvp hvF hκ₀
+      hux huy hvx hvxp huB hvB hp hpt hJ₁.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L
+      hKs hKt hQ hR hw hwF hwK hwKy hAwxp hAwy hwu hdwu hwv hdwv⟩
 
 end TauCeti.SymplecticForm

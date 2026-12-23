@@ -130,12 +130,8 @@ theorem BiorthogonalAt.isClosed_range_synthesisLp {b : ι → Ω → 𝕜}
   let := NormedSpace.restrictScalars ℝ 𝕜 Y
   rw [range_synthesisLp]
   exact isClosed_span_toSpanSingleton_compLp
-    (fun i ↦ (hab.memLp_left i).toLp (a i)) (fun i ↦ (hab.memLp_right i).toLp (b i)) (by
-      intro i j
-      rw [← hab.integral_mul_conj i j]
-      apply integral_congr_ae
-      filter_upwards [(hab.memLp_left i).coeFn_toLp, (hab.memLp_right j).coeFn_toLp] with ω h₁ h₂
-      rw [h₁, h₂])
+    (fun i ↦ (hab.memLp_left i).toLp (a i)) (fun i ↦ (hab.memLp_right i).toLp (b i))
+    hab.integral_toLp_mul_conj
 
 /-- A dense isometric embedding into a Banach vector space identifies the completion of a
 finite biorthogonal coefficient space with the coefficient space over the Banach target. -/

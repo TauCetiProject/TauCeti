@@ -29,6 +29,7 @@ arithmetic facts used about it:
 * `TauCeti.num_natCast_sub_one_div_twelve` and `TauCeti.den_natCast_sub_one_div_twelve`:
   `n` is the numerator of the reduced rational `(P - 1) / 12`, whose denominator is
   `12 / gcd(P - 1, 12)`;
+* `TauCeti.cuspidalIndex_eq_one_iff_eq`: `n = 1` exactly at `P = 2, 3, 4, 5, 7, 13`;
 * `TauCeti.cuspidalIndex_eq_one_iff_of_prime`: for prime `P`, `n = 1` exactly at the five
   genus-zero levels `P = 2, 3, 5, 7, 13`, and `TauCeti.one_lt_cuspidalIndex_iff_of_prime`
   gives the complementary inequality `1 < n`.
@@ -125,19 +126,27 @@ theorem cuspidalIndex_eq_one_iff {P : ℕ} : cuspidalIndex P = 1 ↔ P - 1 ∣ 1
     have hP : P - 1 ≠ 0 := by rintro hP; simp [hP] at h
     rw [cuspidalIndex_def, Nat.gcd_eq_left h, Nat.div_self (Nat.pos_of_ne_zero hP)]
 
-/-- For prime `P`, the cuspidal index is `1` exactly at the five genus-zero levels
-`2, 3, 5, 7, 13`. -/
-theorem cuspidalIndex_eq_one_iff_of_prime {P : ℕ} (hP : P.Prime) :
-    cuspidalIndex P = 1 ↔ P = 2 ∨ P = 3 ∨ P = 5 ∨ P = 7 ∨ P = 13 := by
+/-- The cuspidal index is `1` exactly at the levels `2, 3, 4, 5, 7, 13`, those with
+`P - 1 ∣ 12`. -/
+theorem cuspidalIndex_eq_one_iff_eq {P : ℕ} :
+    cuspidalIndex P = 1 ↔ P = 2 ∨ P = 3 ∨ P = 4 ∨ P = 5 ∨ P = 7 ∨ P = 13 := by
   rw [cuspidalIndex_eq_one_iff]
   constructor
   · intro h
     have : P ≤ 13 := by have := Nat.le_of_dvd (by norm_num) h; omega
-    -- Revert so that `interval_cases` substitutes each value into `hP` and `h`, which
-    -- `norm_num` then decides together with the goal.
-    revert hP h
+    -- Revert so that `interval_cases` substitutes each value into `h`, which `norm_num` then
+    -- decides together with the goal.
+    revert h
     interval_cases P <;> norm_num
-  · rintro (rfl | rfl | rfl | rfl | rfl) <;> norm_num
+  · rintro (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num
+
+/-- For prime `P`, the cuspidal index is `1` exactly at the five genus-zero levels
+`2, 3, 5, 7, 13`: the level `4` of `TauCeti.cuspidalIndex_eq_one_iff_eq` is not prime. -/
+theorem cuspidalIndex_eq_one_iff_of_prime {P : ℕ} (hP : P.Prime) :
+    cuspidalIndex P = 1 ↔ P = 2 ∨ P = 3 ∨ P = 5 ∨ P = 7 ∨ P = 13 := by
+  have h4 : P ≠ 4 := by rintro rfl; norm_num at hP
+  rw [cuspidalIndex_eq_one_iff_eq]
+  omega
 
 /-- For prime `P` outside the five genus-zero levels `2, 3, 5, 7, 13`, the cuspidal index
 exceeds `1`, and conversely. -/

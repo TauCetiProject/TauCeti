@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Bialgebra
 
 /-!
 # Skewing for the deformed Hall inner products
@@ -23,7 +24,9 @@ which is the only one when every weight `c(r)`, `r ≥ 1`, is a non-zero-divisor
 Let `psumScale c` be the algebra endomorphism `pᵣ ↦ c(r) pᵣ` of `Λ_R`. Since
 `⟨x, y⟩_c = ⟨x, psumScale c y⟩`, the operator `f^⊥_c` is the skewing operator `(psumScale c f)^⊥`
 for the Hall inner product. In particular `f ↦ f^⊥_c` is an algebra homomorphism, and
-`pᵣ^⊥_c = c(r) pᵣ^⊥`.
+`pᵣ^⊥_c = c(r) pᵣ^⊥`. Since `psumScale c` is moreover a morphism of bialgebras
+(`TauCeti.SymmetricFunction.comul_psumScale`), the operators `f^⊥_c` satisfy the Leibniz rule
+`f^⊥_c(g h) = ∑ (f₁^⊥_c g)(f₂^⊥_c h)` for `Δ f = ∑ f₁ ⊗ f₂`, as the Hall skewing operators do.
 
 For the weight `c(r) = (1 - qʳ) / (1 - tʳ)` these are the operators that define Macdonald's skew
 functions. If `(P_λ)` and `(Q_λ)` are bases of `Λ` dual to each other for the `(q, t)`-scalar
@@ -36,7 +39,9 @@ the Macdonald functions:
   the product in the basis `(P_λ)`;
 * `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥_c x`. As `Δ` is the substitution of a disjoint union of two alphabets,
   this is the addition formula `Q_λ(x, z) = ∑_μ Q_μ(x) Q_(λ/μ)(z)`, and likewise for `P`. Since
-  `Δ` is cocommutative, the alphabets `x` and `z` may be exchanged.
+  `Δ` is cocommutative, the alphabets `x` and `z` may be exchanged;
+* `Δ(f^⊥_c x) = ∑ᵢ f^⊥_c bᵢ ⊗ b'ᵢ^⊥_c x`, which is the addition formula
+  `Q_(λ/μ)(x, z) = ∑_ν Q_(ν/μ)(x) Q_(λ/ν)(z)` for skew functions.
 
 No claim is made that the structure constants are integers or positive.
 
@@ -55,19 +60,33 @@ No claim is made that the structure constants are integers or positive.
 * `TauCeti.SymmetricFunction.weightedSkew_of_of_apply_eq_zero`: `f^⊥_c` lowers degrees by the degree
   of `f`.
 * `TauCeti.SymmetricFunction.counit_weightedSkew_apply`: `ε(f^⊥_c x) = ⟨f, x⟩_c`.
+* `TauCeti.SymmetricFunction.weightedSkew_apply_mul`,
+  `TauCeti.SymmetricFunction.weightedSkew_comp_mulLeft`: the Leibniz rule
+  `f^⊥_c(g h) = ∑ (f₁^⊥_c g)(f₂^⊥_c h)`, and its form as an identity of operators.
 * `TauCeti.SymmetricFunction.repr_weightedSkew`: the coordinates of `f^⊥_c g`.
 * `TauCeti.SymmetricFunction.comul_eq_sum_tmul_weightedSkew`,
   `TauCeti.SymmetricFunction.comul_of_eq_sum_tmul_weightedSkew`: `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥_c x`, with the
   range of summation made explicit for homogeneous `x` and homogeneous `b'ᵢ`.
+* `TauCeti.SymmetricFunction.comul_weightedSkew_apply_eq_sum_tmul`:
+  `Δ(f^⊥_c x) = ∑ᵢ f^⊥_c bᵢ ⊗ b'ᵢ^⊥_c x`.
 * `TauCeti.SymmetricFunction.macdonaldHallInner_macdonaldSkew`,
   `TauCeti.SymmetricFunction.eq_macdonaldSkew_iff`,
   `TauCeti.SymmetricFunction.macdonaldSkew_of_of_apply_eq_zero`,
   `TauCeti.SymmetricFunction.counit_macdonaldSkew_apply`,
+  `TauCeti.SymmetricFunction.macdonaldSkew_apply_mul`,
+  `TauCeti.SymmetricFunction.macdonaldSkew_comp_mulLeft`,
   `TauCeti.SymmetricFunction.repr_macdonaldSkew`,
-  `TauCeti.SymmetricFunction.comul_of_eq_sum_tmul_macdonaldSkew`: the same for the
+  `TauCeti.SymmetricFunction.comul_of_eq_sum_tmul_macdonaldSkew`,
+  `TauCeti.SymmetricFunction.comul_macdonaldSkew_apply_eq_sum_tmul`: the same for the
   `(q, t)`-scalar product.
 * `TauCeti.SymmetricFunction.macdonaldSkew_self`: for `q = t` not a root of unity these are the
   skewing operators of the Hall inner product.
+
+## Implementation notes
+
+The Leibniz rule is transported from its Hall version `TauCeti.SymmetricFunction.skew_apply_mul`
+along the coalgebra map `psumScale c`, by `Coalgebra.Repr.induced`. The addition formula for
+skewed functions follows the Hall formula `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor`.
 
 ## References
 
@@ -150,6 +169,30 @@ theorem counit_weightedSkew_apply (c : ℕ → R) (f x : SymmetricFunction R) :
     Coalgebra.counit (R := R) (weightedSkew c f x) = weightedHallInner R c f x := by
   rw [weightedSkew_apply, counit_skew_apply, hallInner_psumScale_left]
 
+/-- **The Leibniz rule for weighted skewing**: `f^⊥_c(g h) = ∑ (f₁^⊥_c g)(f₂^⊥_c h)` for any
+representation `Δ f = ∑ f₁ ⊗ f₂` of the coproduct of `f`. -/
+theorem weightedSkew_apply_mul {ι : Type*} (c : ℕ → R) {f : SymmetricFunction R}
+    (𝓡 : Coalgebra.Repr R f ι) (g h : SymmetricFunction R) :
+    weightedSkew c f (g * h) =
+      ∑ i ∈ 𝓡.index, weightedSkew c (𝓡.left i) g * weightedSkew c (𝓡.right i) h := by
+  -- `psumScale c` is a coalgebra map, so it carries `𝓡` to a representation of `Δ(psumScale c f)`.
+  have h𝓡 := skew_apply_mul (𝓡.induced (psumScaleBialgHom c).toCoalgHom) g h
+  simp only [Coalgebra.Repr.induced_index, Coalgebra.Repr.induced_left,
+    Coalgebra.Repr.induced_right, Function.comp_apply, BialgHom.toCoalgHom_apply,
+    psumScaleBialgHom_apply] at h𝓡
+  simp only [weightedSkew_apply, h𝓡]
+
+/-- **The Leibniz rule as an operator identity**: `f^⊥_c ∘ x = ∑ (f₁^⊥_c x) ∘ f₂^⊥_c` for any
+representation `Δ f = ∑ f₁ ⊗ f₂` of the coproduct of `f`, where `x` and `f₁^⊥_c x` stand for
+multiplication by them. -/
+theorem weightedSkew_comp_mulLeft {ι : Type*} (c : ℕ → R) {f : SymmetricFunction R}
+    (𝓡 : Coalgebra.Repr R f ι) (x : SymmetricFunction R) :
+    weightedSkew c f ∘ₗ LinearMap.mulLeft R x =
+      ∑ i ∈ 𝓡.index, LinearMap.mulLeft R (weightedSkew c (𝓡.left i) x) ∘ₗ
+        weightedSkew c (𝓡.right i) := by
+  ext g
+  simp [weightedSkew_apply_mul c 𝓡]
+
 /-- For `f` of degree `n`, `f^⊥_c` is the Hall skewing operator of a function of degree `n`. -/
 private theorem weightedSkew_of (c : ℕ → R) {n : ℕ} (f : stableSymmetricSubmodule R n) :
     weightedSkew c (of _ n f) = skew R (of _ n (psumScale c (of _ n f) n)) := by
@@ -217,6 +260,21 @@ theorem comul_of_eq_sum_tmul_weightedSkew {c : ℕ → R}
     (S := (Finset.range (n + 1)).sigma fun _ => Finset.univ) fun μ hμ => ?_, Finset.sum_sigma]
   exact weightedSkew_of_of_eq_zero_of_lt c _ g (by simpa using hμ)
 
+/-- **The coproduct of a skewed function in a pair of dual families**: if `(b'ᵢ)` is dual to the
+basis `(bᵢ)`, that is `⟨bᵢ, b'ⱼ⟩_c = δ_(ij)`, then `Δ(f^⊥_c x) = ∑ᵢ f^⊥_c bᵢ ⊗ b'ᵢ^⊥_c x`, the sum
+running over any finite set `S` of indices outside of which `b'ᵢ^⊥_c x` vanishes. As `Δ` is the
+substitution of a disjoint union of two alphabets, this is the addition formula
+`Q_(λ/μ)(x, z) = ∑_ν Q_(ν/μ)(x) Q_(λ/ν)(z)` for skew functions. -/
+theorem comul_weightedSkew_apply_eq_sum_tmul {ι : Type*} [DecidableEq ι] {c : ℕ → R}
+    {b : Module.Basis ι R (SymmetricFunction R)} {b' : ι → SymmetricFunction R}
+    (hb : ∀ i j, weightedHallInner R c (b i) (b' j) = if i = j then 1 else 0)
+    (f x : SymmetricFunction R) {S : Finset ι} (hS : ∀ i ∉ S, weightedSkew c (b' i) x = 0) :
+    Coalgebra.comul (R := R) (weightedSkew c f x) =
+      ∑ i ∈ S, weightedSkew c f (b i) ⊗ₜ[R] weightedSkew c (b' i) x := by
+  rw [weightedSkew_apply c f, comul_skew_apply_eq_rTensor, comul_eq_sum_tmul_weightedSkew hb x hS,
+    map_sum]
+  simp only [LinearMap.rTensor_tmul]
+
 end Weighted
 
 /-! ### The skewing operators for the `(q, t)`-scalar product -/
@@ -281,6 +339,28 @@ theorem counit_macdonaldSkew_apply (q t : F) (f x : SymmetricFunction F) :
     Coalgebra.counit (R := F) (macdonaldSkew q t f x) = macdonaldHallInner F q t f x := by
   rw [macdonaldSkew_def, counit_weightedSkew_apply, macdonaldHallInner_def]
 
+/-- **The Leibniz rule for Macdonald's skewing operators**: for any representation
+`Δ f = ∑ f₁ ⊗ f₂` of the coproduct of `f`, the operator `macdonaldSkew q t f` sends `g h` to
+`∑ (macdonaldSkew q t f₁ g)(macdonaldSkew q t f₂ h)`. -/
+theorem macdonaldSkew_apply_mul {ι : Type*} (q t : F) {f : SymmetricFunction F}
+    (𝓡 : Coalgebra.Repr F f ι) (g h : SymmetricFunction F) :
+    macdonaldSkew q t f (g * h) =
+      ∑ i ∈ 𝓡.index, macdonaldSkew q t (𝓡.left i) g * macdonaldSkew q t (𝓡.right i) h := by
+  rw [macdonaldSkew_def]
+  exact weightedSkew_apply_mul _ 𝓡 g h
+
+/-- **The Leibniz rule for Macdonald's skewing operators, as an operator identity**: for any
+representation `Δ f = ∑ f₁ ⊗ f₂` of the coproduct of `f`, the composite of multiplication by `x`
+and `macdonaldSkew q t f` is `∑ (macdonaldSkew q t f₁ x) ∘ macdonaldSkew q t f₂`, where
+`macdonaldSkew q t f₁ x` stands for multiplication by it. -/
+theorem macdonaldSkew_comp_mulLeft {ι : Type*} (q t : F) {f : SymmetricFunction F}
+    (𝓡 : Coalgebra.Repr F f ι) (x : SymmetricFunction F) :
+    macdonaldSkew q t f ∘ₗ LinearMap.mulLeft F x =
+      ∑ i ∈ 𝓡.index, LinearMap.mulLeft F (macdonaldSkew q t (𝓡.left i) x) ∘ₗ
+        macdonaldSkew q t (𝓡.right i) := by
+  rw [macdonaldSkew_def]
+  exact weightedSkew_comp_mulLeft _ 𝓡 x
+
 /-- **Skewing by a function of degree `n` lowers degrees by `n`**, for the `(q, t)`-scalar product:
 `P_(λ/μ)` and `Q_(λ/μ)` have no component in degrees other than `|λ| - |μ|`. -/
 theorem macdonaldSkew_of_of_apply_eq_zero (q t : F) {n m k : ℕ}
@@ -335,6 +415,22 @@ theorem comul_of_eq_sum_tmul_macdonaldSkew {q t : F}
   rw [macdonaldHallInner_def] at hb
   rw [macdonaldSkew_def]
   exact comul_of_eq_sum_tmul_weightedSkew hb g
+
+/-- **The addition formula for Macdonald's skew functions of two alphabets**: if `(b'ᵢ)` is dual to
+the basis `(bᵢ)` for the `(q, t)`-scalar product, then
+`Δ(macdonaldSkew q t f x) = ∑ᵢ macdonaldSkew q t f bᵢ ⊗ macdonaldSkew q t b'ᵢ x`, the sum running
+over any finite set `S` of indices outside of which `macdonaldSkew q t b'ᵢ x` vanishes. For
+`bᵢ = Q_ν`, `b'ᵢ = P_ν`, `f = P_μ` and `x = Q_λ` this is
+`Q_(λ/μ)(x, z) = ∑_ν Q_(ν/μ)(x) Q_(λ/ν)(z)`. -/
+theorem comul_macdonaldSkew_apply_eq_sum_tmul {ι : Type*} [DecidableEq ι] {q t : F}
+    {b : Module.Basis ι F (SymmetricFunction F)} {b' : ι → SymmetricFunction F}
+    (hb : ∀ i j, macdonaldHallInner F q t (b i) (b' j) = if i = j then 1 else 0)
+    (f x : SymmetricFunction F) {S : Finset ι} (hS : ∀ i ∉ S, macdonaldSkew q t (b' i) x = 0) :
+    Coalgebra.comul (R := F) (macdonaldSkew q t f x) =
+      ∑ i ∈ S, macdonaldSkew q t f (b i) ⊗ₜ[F] macdonaldSkew q t (b' i) x := by
+  rw [macdonaldHallInner_def] at hb
+  rw [macdonaldSkew_def] at hS ⊢
+  exact comul_weightedSkew_apply_eq_sum_tmul hb f x hS
 
 end Macdonald
 

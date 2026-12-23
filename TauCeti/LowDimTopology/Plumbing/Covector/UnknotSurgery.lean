@@ -29,9 +29,11 @@ horizontal map `h_s` to `U ^ (s - m) x`. For the genus-zero diagram of the unkno
 `𝔻 = ∏ v_s + ∏ h_s` of the surgery mapping cone (`TauCeti.surgeryConeMap`) built from these
 multiplications is `TauCeti.unknotSurgeryConeMap R n`
 (`TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Unknot`). It is defined directly by the
-multiplications: their match with the completions of the knot-side maps is justified informally by
-`TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, and the completion of `A_s` is not
-formalized. It satisfies
+multiplications; for `R = 𝔽₂` it is the completed surgery map of the knot complexes of the
+genus-zero diagram (`TauCeti.HeegaardRegionSystem.completedKnotSurgeryConeMap_genusZero_apply`),
+whose completed differentials vanish
+(`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_genusZero`,
+`TauCeti.HeegaardRegionSystem.aevalFullDifferential_genusZero`). It satisfies
 
 `(𝔻 a)_t = U ^ max(0, -t) a_t + U ^ max(0, t - n) a_{t - n}`
 (`TauCeti.unknotSurgeryConeMap_apply`),

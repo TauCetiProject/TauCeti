@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 
 /-!
 # The characteristic of the residue field of a valuation subring
@@ -45,8 +46,8 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   prime subfield of the residue field.
 * `ValuationSubring.isAlgebraic_residueField_of_subsingleton`: the residue field of a valuation
   subring of a prime field is algebraic over its prime subfield.
-* `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
-  isomorphism does not change the characteristic of its residue field.
+* `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a
+  homomorphism of fields does not change the characteristic of its residue field.
 * `ValuationSubring.ringChar_residueField_eq_of_le`,
   `ValuationSubring.ringExpChar_residueField_eq_of_le`: a coarsening with residue characteristic
   `q > 0` forces residue characteristic `q`.
@@ -169,11 +170,12 @@ theorem isAlgebraic_residueField_of_subsingleton [Subsingleton (Subfield K)] :
     exact Subfield.mem_top _
   exact isAlgebraic_algebraMap (⟨_, O.residue_mem_bot hx⟩ : (⊥ : Subfield (ResidueField O)))
 
-/-- The residue fields of `O.comap e` and of `O` have the same characteristic, for a field
-isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
-theorem ringChar_residueField_comap {L : Type*} [Field L] (e : K ≃+* L) (O : ValuationSubring L) :
-    ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
-  letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
+/-- The residue fields of `O.comap f` and of `O` have the same characteristic, for a
+homomorphism of fields `f : K →+* L` and a valuation subring `O` of `L`: the residue field of
+`O.comap f` embeds in that of `O` (`ValuationSubring.residueFieldMapComap`). -/
+theorem ringChar_residueField_comap {L : Type*} [Field L] (f : K →+* L) (O : ValuationSubring L) :
+    ringChar (ResidueField (O.comap f)) = ringChar (ResidueField O) :=
+  letI := (O.residueFieldMapComap f).toAlgebra
   Algebra.ringChar_eq _ _
 
 /-- **A positive residue characteristic persists under refinement.** If `B` is a coarsening of a

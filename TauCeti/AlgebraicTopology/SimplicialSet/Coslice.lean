@@ -326,6 +326,14 @@ lemma homEquiv_comp_map_coe (F : X ⟶ coslice p) (i : L ⟶ K) (g : C ⟶ D) (h
     ← join.map_comp_assoc, ← join.map_comp_assoc]
   simp
 
+/-- Postcomposition with a monomorphism induces a monomorphism of coslices. -/
+instance mono_map_id {q' : K ⟶ D} (g : C ⟶ D) [Mono g] (h : 𝟙 K ≫ p ≫ g = q') :
+    Mono (map (𝟙 K) g h) where
+  right_cancellation f f' hf := by
+    apply hom_ext
+    apply (cancel_mono g).1
+    simpa using congrArg (fun F ↦ (homEquiv F).val) hf
+
 /-- The map of coslices induced by `i` and `g` sends a simplex `σ : K ⋆ Δ[n] ⟶ C` to its
 restriction along `i ⋆ Δ[n]`, composed with `g`. -/
 @[simp]

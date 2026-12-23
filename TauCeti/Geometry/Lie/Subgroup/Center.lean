@@ -86,6 +86,8 @@ nontrivial monodromy.
   many components, for instance compact, the adjoint orbit of a central vector is finite.
 * `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
   vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
+* `TauCeti.Lie.invariants_adjointRepresentation_le_center`: conversely, for any `G`, a vector
+  fixed by the adjoint action is central.
 * `TauCeti.Lie.centerSubrepresentation` and `TauCeti.Lie.componentGroupCenterRepresentation`: the
   centre as a subrepresentation of the adjoint representation, and the induced representation of
   the component group `G ⧸ G⁰` on it.
@@ -502,5 +504,22 @@ theorem center_le_invariants_adjointRepresentation_comp [PreconnectedSpace G] {�
   have hγ : ρ γ ∈ Subgroup.connectedComponentOfOne G := by simp
   rw [MonoidHom.comp_apply, adjointRepresentation_apply]
   exact adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne hγ hX
+
+/-- **Vectors fixed by the adjoint action are central**, for any Lie group, connected or not: if
+`Ad_g Y = Y` for every `g ∈ G`, then differentiating `Ad_(exp (s X)) Y = Y` at `s = 0` gives
+`⁅X, Y⁆ = 0`. For a connected group this is the converse of
+`TauCeti.Lie.center_le_invariants_adjointRepresentation_comp` with `ρ = id`. -/
+theorem invariants_adjointRepresentation_le_center :
+    (adjointRepresentation ℝ I G).invariants ≤ (center ℝ (GroupLieAlgebra I G)).toSubmodule := by
+  intro Y hY
+  rw [mem_invariants_adjointRepresentation_iff] at hY
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  refine (LieModule.mem_maxTrivSubmodule ℝ _ _ Y).2 fun X ↦ ?_
+  have h : ⁅e.symm X, e.symm Y⁆ = 0 := Ad_lieExp_smul_apply_eq_self_iff.1 fun s ↦
+    e.injective <| (leftInvariantDerivationLieEquivGroupLieAlgebra_Ad _ _).trans <| by
+      rw [e.apply_symm_apply, tangentAd_apply, hY]
+      exact (e.apply_symm_apply Y).symm
+  simpa only [LieEquiv.map_lie, LieEquiv.apply_symm_apply, map_zero] using congrArg e h
 
 end TauCeti.Lie

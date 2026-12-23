@@ -131,6 +131,11 @@ lemma mk₀_comp_mk₀ (f : X ⟶ Y) (g : Y ⟶ Z) : comp (mk₀ f) (mk₀ g) = 
 lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f := by
   rw [mk₀, Ext.mk₀_nsmul, map_nsmul]
 
+/-- `TotalExt.mk₀` takes negatives to negatives. -/
+@[simp]
+lemma mk₀_neg (f : X ⟶ Y) : mk₀.{w} (-f) = -mk₀.{w} f := by
+  rw [mk₀, Ext.mk₀_neg, map_neg]
+
 /-- The class of the identity is a right unit for the product. -/
 @[simp]
 lemma comp_mk₀_id (x : TotalExt X Y) : comp x (mk₀ (𝟙 Y)) = x := by

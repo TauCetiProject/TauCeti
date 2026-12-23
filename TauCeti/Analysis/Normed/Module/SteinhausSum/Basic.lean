@@ -197,6 +197,22 @@ theorem IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment {Ω ι X : 
     simp
   rw [hsum, steinhausMoment_def, ENNReal.ofReal_toReal (eLpNorm_steinhausSum_ne_top _)]
 
+/-- A moment comparison of the independent phase sums on a finite torus is the same comparison
+of Steinhaus moments. -/
+theorem steinhausMoment_le_mul_of_eLpNorm_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {p q C : ℝ} (hC : 0 ≤ C) {n : ℕ} (x : Fin n → E)
+    (h : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦ ∑ i, ((ω i).toCircle : ℂ) • x i)
+        (.ofReal q) volume ≤ ENNReal.ofReal C *
+      eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦ ∑ i, ((ω i).toCircle : ℂ) • x i)
+        (.ofReal p) volume) :
+    steinhausMoment q x ≤ C * steinhausMoment p x := by
+  rw [(independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+      (Equiv.refl _) x q,
+    (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+      (Equiv.refl _) x p, ← ENNReal.ofReal_mul hC] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC (steinhausMoment_nonneg x))).1 (by
+    simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using h)
+
 /-- The Steinhaus moment of the zero family vanishes. -/
 @[simp]
 theorem steinhausMoment_zero (p : ℝ) (n : ℕ) :

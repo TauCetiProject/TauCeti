@@ -43,6 +43,9 @@ number of standard tableaux of shape `μ`.
 At a group-algebra parameter `q = q⁻¹`, comparing the canonical trace with the trace of the
 regular representation gives `c_μ = n! / f^μ`. So `z_μ = (f^μ / n!) ∑_w χ^μ(w⁻¹) w`, the
 classical formula for the central idempotents of the group algebra of the symmetric group.
+In characteristic zero the rank of an idempotent is its trace, so on a finite-dimensional module
+whose character is a multiplicity-free sum of seminormal block characters, the sum of `χ^μ` over
+a set of shapes `μ`, the image of `z_Λ` has dimension `f^Λ` or `0`.
 
 ## Main definitions
 
@@ -52,6 +55,8 @@ classical formula for the central idempotents of the group algebra of the symmet
 
 ## Main results
 
+* `TauCeti.TypeAHeckeAlgebra.trace_seminormalBlockRep`: `χ^μ` is the trace of the seminormal
+  block representation of shape `μ`.
 * `TauCeti.TypeAHeckeAlgebra.canonicalTrace_eq_sum_inv_schurElement_mul_seminormalCharacter`:
   `τ = ∑_μ c_μ⁻¹ χ^μ`.
 * `TauCeti.TypeAHeckeAlgebra.schurElement_ne_zero`: the Schur elements are nonzero.
@@ -60,6 +65,10 @@ classical formula for the central idempotents of the group algebra of the symmet
 * `TauCeti.TypeAHeckeAlgebra.sum_seminormalCharacter_Tw_mul_seminormalCharacter_Tw_inv`: the
   orthogonality relations of the characters.
 * `TauCeti.TypeAHeckeAlgebra.schurElement_of_eq_inv`: `c_μ = n! / f^μ` when `q = q⁻¹`.
+* `TauCeti.TypeAHeckeAlgebra.finrank_range_seminormalCentralIdempotent_of_character_eq_sum`: when
+  `q = q⁻¹` in characteristic zero, the image of `z_Λ` on a finite-dimensional module whose
+  character is a sum of seminormal block characters over a set of shapes has dimension `f^Λ` or
+  `0` according as `Λ` lies in the set.
 
 ## References
 
@@ -88,6 +97,14 @@ noncomputable def seminormalCharacter (μ : n.Partition) : TypeAHeckeAlgebra K q
 theorem seminormalCharacter_apply (μ : n.Partition) (x : TypeAHeckeAlgebra K q n) :
     seminormalCharacter hn μ x = (seminormalPiEquiv hn x μ).trace :=
   (rfl)
+
+/-- The trace of a Hecke element on the seminormal block of a shape is the seminormal character
+of that shape. -/
+@[simp]
+theorem trace_seminormalBlockRep (μ : n.Partition) (a : TypeAHeckeAlgebra K q n) :
+    LinearMap.trace K _ (seminormalBlockRep hn μ a) = seminormalCharacter hn μ a := by
+  rw [seminormalCharacter_apply, ← Matrix.trace_mulVecLin_eq]
+  exact congrArg _ (LinearMap.ext fun v => seminormalBlockRep_apply hn μ a v)
 
 /-- The seminormal characters are trace forms. -/
 theorem seminormalCharacter_mul_comm (μ : n.Partition) (x y : TypeAHeckeAlgebra K q n) :
@@ -299,5 +316,31 @@ theorem basisTw_repr_seminormalCentralIdempotent_of_eq_inv (hq : q = q⁻¹) (μ
       standardCount (YoungDiagram.ofPartition μ) / n.factorial *
         seminormalCharacter hn μ (Tw q (permCoxeterSystem n) w⁻¹) := by
   rw [basisTw_repr_seminormalCentralIdempotent, schurElement_of_eq_inv hn hq, inv_div]
+
+/-- At a group-algebra parameter in characteristic zero, the image of a central shape idempotent
+on a finite-dimensional module whose character is a sum of seminormal block characters over a
+finite set of shapes has dimension the number of standard tableaux of the shape if it occurs in
+the set, and zero otherwise. -/
+theorem finrank_range_seminormalCentralIdempotent_of_character_eq_sum [CharZero K] {W : Type*}
+    [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) (hq : q = q⁻¹)
+    {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    (φ : TypeAHeckeAlgebra K q n →ₐ[K] Module.End K V) (s : Finset n.Partition)
+    (h : (groupRepresentationEquiv cs hq φ).character =
+      ∑ μ ∈ s, (groupRepresentationEquiv cs hq (seminormalBlockRep
+        (additiveContent_sq_ne_zero_of_eq_inv hq) μ)).character)
+    (Λ : n.Partition) :
+    Module.finrank K (LinearMap.range (φ (seminormalCentralIdempotent
+        (additiveContent_sq_ne_zero_of_eq_inv hq) Λ))) =
+      if Λ ∈ s then standardCount (YoungDiagram.ofPartition Λ) else 0 := by
+  set hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0 :=
+    additiveContent_sq_ne_zero_of_eq_inv hq
+  have hP : IsIdempotentElem (φ (seminormalCentralIdempotent hn Λ)) :=
+    ((completeOrthogonalIdempotents_seminormalCentralIdempotent hn).idem Λ).map φ
+  apply Nat.cast_injective (R := K)
+  rw [← (LinearMap.IsIdempotentElem.isProj_range _ hP).trace,
+    trace_eq_sum_trace_of_character_eq_sum cs s hq φ _ h]
+  simp_rw [trace_seminormalBlockRep, seminormalCharacter_seminormalCentralIdempotent,
+    Finset.sum_ite_eq']
+  split_ifs <;> simp
 
 end TauCeti.TypeAHeckeAlgebra
