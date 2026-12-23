@@ -16,12 +16,38 @@ For a solvable group, each simple factor contributes at most one derived-series 
 Non-solvable groups have derived length zero, so the bound needs no solvability hypothesis
 or finiteness assumption. The Jordan–Hölder API is not required.
 
-The factors of a composition series of a solvable group are cyclic
-(`TauCeti.GroupCompositionSeries.isCyclic_quotient`): each is simple and solvable, hence
-commutative.
+A composition step of a solvable group has a cyclic factor of prime order
+(`Subgroup.IsCompositionStep.isCyclic_quotient`, `Subgroup.IsCompositionStep.prime_relIndex`): the
+factor is simple and solvable, hence commutative. So the factors of a composition series of a
+solvable group are cyclic (`TauCeti.GroupCompositionSeries.isCyclic_quotient`), and a solvable group
+with a composition series is finite (`TauCeti.GroupCompositionSeries.finite`).
 -/
 
 public section
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] [Group.IsSolvable G] {H K : Subgroup G}
+
+/-- The factor of a composition step of a solvable group is cyclic: it is simple and solvable,
+hence commutative. -/
+theorem IsCompositionStep.isCyclic_quotient [(H.subgroupOf K).Normal] (h : H.IsCompositionStep K) :
+    IsCyclic (K ⧸ H.subgroupOf K) := by
+  have := h.isSimpleGroup_quotient
+  let : CommGroup (K ⧸ H.subgroupOf K) :=
+    { mul_comm := IsSimpleGroup.comm_iff_isSolvable.2 inferInstance }
+  exact IsSimpleGroup.isCyclic
+
+/-- The index of a composition step of a solvable group is prime. -/
+theorem IsCompositionStep.prime_relIndex (h : H.IsCompositionStep K) : (H.relIndex K).Prime := by
+  have := h.normal
+  have := h.isSimpleGroup_quotient
+  let : CommGroup (K ⧸ H.subgroupOf K) :=
+    { mul_comm := IsSimpleGroup.comm_iff_isSolvable.2 inferInstance }
+  rw [relIndex, index_eq_card]
+  exact IsSimpleGroup.prime_card
+
+end Subgroup
 
 namespace TauCeti
 
@@ -60,10 +86,22 @@ theorem GroupCompositionSeries.derivedLength_le_length {G : Type*} [Group G]
 solvable, hence commutative. -/
 theorem GroupCompositionSeries.isCyclic_quotient {G : Type*} [Group G] [Group.IsSolvable G]
     (s : GroupCompositionSeries G) (i : Fin s.length) :
-    IsCyclic (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) := by
-  have := s.isSimpleGroup_quotient i
-  let : CommGroup (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) :=
-    { mul_comm := IsSimpleGroup.comm_iff_isSolvable.2 inferInstance }
-  exact IsSimpleGroup.isCyclic
+    IsCyclic (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) :=
+  (s.step i).isCyclic_quotient
+
+/-- A solvable group with a composition series is finite: each factor has prime order. -/
+theorem GroupCompositionSeries.finite {G : Type*} [Group G] [Group.IsSolvable G]
+    (s : GroupCompositionSeries G) : Finite G := by
+  have key (i : Fin (s.length + 1)) : Finite (s i) := by
+    induction i using Fin.induction with
+    | zero => rw [s.apply_zero]; infer_instance
+    | succ i ih =>
+      refine Nat.finite_of_card_ne_zero ?_
+      rw [← Subgroup.relIndex_bot_left, ← Subgroup.relIndex_mul_relIndex ⊥ (s i.castSucc) _
+        bot_le (s.step i).lt.le, Subgroup.relIndex_bot_left]
+      exact mul_ne_zero Nat.card_pos.ne' (s.step i).prime_relIndex.ne_zero
+  have h := key (Fin.last _)
+  rw [s.apply_last] at h
+  exact .of_equiv _ (Subgroup.topEquiv (G := G)).toEquiv
 
 end TauCeti
