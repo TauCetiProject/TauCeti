@@ -52,6 +52,10 @@ For a star pair, `b ↦ (eᵢ')^(εᵢ'(b)) b ⊗ bᵢ(-εᵢ'(b))` is a strict 
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.IsStarPair.embedding_apply`: the formula for `Ψᵢ`.
+* `TauCeti.KashiwaraCrystal.IsStarPair.embedding_apply_of_iterate_f_eq_some`: the element which `Ψᵢ`
+  sends to `b₀ ⊗ bᵢ(-n)` is `(fᵢ')ⁿ b₀`, if `εᵢ'(b₀) = 0`.
+* `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`,
+  `TauCeti.KashiwaraCrystal.ε_eq_of_iterate_f_eq_some`: the value of `εᵢ` at `fᵢⁿ x₀`.
 * `TauCeti.KashiwaraCrystal.IsStarPair.isStrict_embedding`,
   `TauCeti.KashiwaraCrystal.IsStarPair.isEmbedding_embedding`: `Ψᵢ` is a strict embedding.
 * `TauCeti.KashiwaraCrystal.IsStarPair.exists_embedding_eq_some_iff`: its image.
@@ -120,6 +124,26 @@ structure IsStarPair (c c' : KashiwaraCrystal D B) : Prop where
   f_comm {i : ι} {x : B} : 2 ≤ c.ε i x + c'.φ i x →
     (c'.f i x).bind (c.f i) = (c.f i x).bind (c'.f i)
 
+/-- Applying `fᵢ` to `x₀` a number `n` of times increases `εᵢ` by `n`. -/
+theorem ε_of_iterate_f_eq_some (c : KashiwaraCrystal D B) {i : ι} {n : ℕ} {x₀ x : B}
+    (hx : Option.iterate (c.f i) n x₀ = some x) :
+    c.ε i x = c.ε i x₀ + ((n : ℤ) : WithBot ℤ) := by
+  induction n generalizing x with
+  | zero =>
+    obtain rfl := Option.some_injective _ ((Option.iterate_zero _ _).symm.trans hx)
+    simp
+  | succ n ih =>
+    rw [Option.iterate_succ'] at hx
+    obtain ⟨y, hy, hyx⟩ := Option.bind_eq_some_iff.1 hx
+    rw [c.ε_of_f_eq_some hyx, ih hy, add_assoc]
+    norm_cast
+
+/-- If `εᵢ(x₀) = 0`, then `εᵢ(fᵢⁿ x₀) = n`. -/
+theorem ε_eq_of_iterate_f_eq_some (c : KashiwaraCrystal D B) {i : ι} {n : ℕ} {x₀ x : B}
+    (hx₀ : c.ε i x₀ = 0) (hx : Option.iterate (c.f i) n x₀ = some x) :
+    c.ε i x = ((n : ℤ) : WithBot ℤ) := by
+  rw [c.ε_of_iterate_f_eq_some hx, hx₀, zero_add]
+
 namespace IsStarPair
 
 variable {c c' : KashiwaraCrystal D B}
@@ -153,6 +177,17 @@ private inductive IsString (c' : KashiwaraCrystal D B) (i : ι) : ℕ → B → 
   | zero {x : B} (hx : c'.ε i x = 0) : IsString c' i 0 x x
   | succ {n : ℕ} {x₀ x y : B} (hx : IsString c' i n x₀ x) (hy : c'.f i x = some y) :
     IsString c' i (n + 1) x₀ y
+
+private theorem IsString.of_iterate_f {i : ι} {n : ℕ} {x₀ x : B} (hx₀ : c'.ε i x₀ = 0)
+    (hx : Option.iterate (c'.f i) n x₀ = some x) : IsString c' i n x₀ x := by
+  induction n generalizing x with
+  | zero =>
+    obtain rfl := Option.some_injective _ ((Option.iterate_zero _ _).symm.trans hx)
+    exact .zero hx₀
+  | succ n ih =>
+    rw [Option.iterate_succ'] at hx
+    obtain ⟨y, hy, hyx⟩ := Option.bind_eq_some_iff.1 hx
+    exact (ih hy).succ hyx
 
 private theorem IsString.ε_eq {i : ι} {n : ℕ} {x₀ x : B} (hs : IsString c' i n x₀ x) :
     c'.ε i x = ((n : ℤ) : WithBot ℤ) := by
@@ -418,6 +453,12 @@ theorem embedding_apply {n : ℕ} {x : B} (hn : c'.ε i x = ((n : ℤ) : WithBot
   obtain ⟨m, x₀, hs⟩ := h.exists_isString i x
   obtain rfl : m = n := by exact_mod_cast hs.ε_eq.symm.trans hn
   rw [hs.iterate_e, h.embedding_apply_of_isString i hs, Option.map_some]
+
+/-- `Ψᵢ((fᵢ')ⁿ b₀) = b₀ ⊗ bᵢ(-n)` if `εᵢ'(b₀) = 0`. -/
+theorem embedding_apply_of_iterate_f_eq_some {n : ℕ} {x₀ x : B} (hx₀ : c'.ε i x₀ = 0)
+    (hx : Option.iterate (c'.f i) n x₀ = some x) :
+    h.embedding i x = some (x₀, -(n : ℤ)) :=
+  h.embedding_apply_of_isString i (.of_iterate_f hx₀ hx)
 
 /-- `Ψᵢ(b) = b ⊗ bᵢ(0)` if `εᵢ'(b) = 0`. -/
 theorem embedding_apply_of_ε_eq_zero {x : B} (hx : c'.ε i x = 0) :
