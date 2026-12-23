@@ -31,6 +31,9 @@ cokernels of monomorphisms between its members. The last point is the five lemma
 long exact sequences of `Ext`-groups, the first of which stays exact after `B ⊗[A] -` since `B`
 is flat over `A`.
 
+For a ring map `f : A' →+* A` and an action `ρ'` of `A'` on `F` with `ρ' a = ρ (f a)`, the identity
+of `Ext P F n` is `f`-semilinear (`TauCeti.Abelian.ExtWithAction.restrictScalars`).
+
 This is the algebraic core of flat base change for the cohomology of quasi-coherent modules,
 where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short exact sequence
 `0 ⟶ ℤ_{U ∩ V} ⟶ ℤ_U ⊕ ℤ_V ⟶ ℤ_{U ∪ V} ⟶ 0` gives the Mayer–Vietoris sequence.
@@ -42,6 +45,9 @@ where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short
   `TauCeti.Abelian.ExtWithAction.bijective_X₁_of_shortExact`: two-out-of-three on short exact
   sequences for any family of additive maps `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n`
   commuting with `precompLinearMap`, with `M` flat over `A`.
+- `TauCeti.Abelian.ExtWithAction.restrictScalars`: for actions `ρ` of `A` and `ρ'` of `A'` on `F`
+  with `ρ' a = ρ (f a)` along `f : A' →+* A`, the identity of `Ext P F n` as an `f`-semilinear
+  map, with `TauCeti.Abelian.ExtWithAction.restrictScalars_bijective`.
 - `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_iso`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_biprod`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_shortExact`: the closure
@@ -174,6 +180,39 @@ lemma exact_precompLinearMap_extClass_mk₀_g {S : ShortComplex C} (hS : S.Short
       (precompLinearMap ρ (mk₀ S.g) (zero_add (n + 1))) :=
   (ShortComplex.ab_exact_iff_function_exact _).1
     (contravariant_sequence_exact₃' hS F n (n + 1) (add_comm 1 n))
+
+section RestrictScalars
+
+variable {A' : Type*} [Semiring A'] (f : A' →+* A) {ρ' : A' →+* End F}
+
+/-- For an action `ρ'` of `A'` on `F` with `ρ' a = ρ (f a)`, the identity of `Ext P F n`, as an
+`f`-semilinear map from the `A'`-module `ExtWithAction ρ' P n` to the `A`-module
+`ExtWithAction ρ P n`. -/
+noncomputable def restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) :
+    ExtWithAction ρ' P n →ₛₗ[f] ExtWithAction ρ P n where
+  toFun x := (toExt ρ).symm (toExt ρ' x)
+  map_add' x y := by simp only [map_add]
+  map_smul' a x := by rw [smul_toExt_symm, toExt_smul, h]
+
+/-- `restrictScalars` is the identity of `Ext P F n`. -/
+lemma restrictScalars_apply (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) (x : ExtWithAction ρ' P n) :
+    restrictScalars ρ f h P n x = (toExt ρ).symm (toExt ρ' x) :=
+  (rfl)
+
+/-- `restrictScalars` does not change the underlying `Ext` class. -/
+@[simp]
+lemma toExt_restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ)
+    (x : ExtWithAction ρ' P n) : toExt ρ (restrictScalars ρ f h P n x) = toExt ρ' x := by
+  rw [restrictScalars_apply, AddEquiv.apply_symm_apply]
+
+/-- `restrictScalars` is bijective. -/
+lemma restrictScalars_bijective (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) :
+    Function.Bijective (restrictScalars ρ f h P n) := by
+  rw [show ⇑(restrictScalars ρ f h P n) = ⇑(toExt ρ).symm ∘ ⇑(toExt ρ') from
+    funext (restrictScalars_apply ρ f h P n)]
+  exact (toExt ρ).symm.bijective.comp (toExt ρ').bijective
+
+end RestrictScalars
 
 end ExtWithAction
 
