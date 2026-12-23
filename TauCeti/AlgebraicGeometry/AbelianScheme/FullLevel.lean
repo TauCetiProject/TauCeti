@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
-public import TauCeti.AlgebraicGeometry.GroupScheme.Constant
+public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
