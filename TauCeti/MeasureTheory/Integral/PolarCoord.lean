@@ -38,9 +38,7 @@ integrable on the polar chart exactly when the planar function is integrable
 (`TauCeti.integrableOn_comp_complexPolarCoord_symm_iff`). For a radial function,
 `TauCeti.integral_fun_norm_complex` reduces the integral over `ℂ` to `2π` times its radial
 integral against `r`; for instance, the integral of `(1 + |w|²)⁻¹` over the closed disc of
-radius `a` is `π log (1 + a²)` (`TauCeti.setIntegral_closedBall_inv_one_add_sq_norm`), and the
-lower Lebesgue integral of `‖z - c‖⁻¹` over the disc of radius `ρ` about `c` is `2πρ`
-(`TauCeti.setLIntegral_ball_ofReal_inv_norm_sub`).
+radius `a` is `π log (1 + a²)` (`TauCeti.setIntegral_closedBall_inv_one_add_sq_norm`).
 For a function of `|w|²` times a monomial `w ^ a * conj w ^ b`,
 `TauCeti.integral_fun_sq_norm_mul_pow_mul_conj_pow` separates the angle from the radius: the
 integral vanishes unless `a = b`, and is then `π` times an integral in `t = |w|²`;
@@ -424,44 +422,5 @@ theorem setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow (g : ℝ → ℂ) (a b
   rw [← integral_indicator Metric.isOpen_ball.measurableSet, hind,
     integral_fun_sq_norm_mul_pow_mul_conj_pow, hind', setIntegral_indicator measurableSet_Iio,
     Ioi_inter_Iio]
-
-/-- The lower Lebesgue integral of `‖z - c‖⁻¹` over the disc of radius `ρ` about `c` is `2πρ`: in
-polar coordinates about `c` the integrand `r⁻¹` against the area element `r dr dθ` is `1` on
-`(0, ρ) × (-π, π)`. For `ρ ≤ 0` both sides vanish. -/
-theorem setLIntegral_ball_ofReal_inv_norm_sub (c : ℂ) (ρ : ℝ) :
-    ∫⁻ z in Metric.ball c ρ, ENNReal.ofReal ‖z - c‖⁻¹ = ENNReal.ofReal (2 * π * ρ) := by
-  set F : ℂ → ENNReal := (Metric.ball (0 : ℂ) ρ).indicator fun z ↦ ENNReal.ofReal ‖z‖⁻¹
-  -- Translate the disc to the origin.
-  have htrans : ∫⁻ z in Metric.ball c ρ, ENNReal.ofReal ‖z - c‖⁻¹ = ∫⁻ z, F z := by
-    rw [← lintegral_indicator Metric.isOpen_ball.measurableSet,
-      ← lintegral_sub_right_eq_self F c]
-    refine lintegral_congr fun z ↦ ?_
-    have hmem : z - c ∈ Metric.ball (0 : ℂ) ρ ↔ z ∈ Metric.ball c ρ := by
-      rw [mem_ball_zero_iff, mem_ball_iff_norm]
-    simp only [F]
-    by_cases h : z ∈ Metric.ball c ρ
-    · rw [indicator_of_mem h, indicator_of_mem (hmem.2 h)]
-    · rw [indicator_of_notMem h, indicator_of_notMem (mt hmem.1 h)]
-  -- In polar coordinates the integrand is the indicator of `(0, ρ) × (-π, π)`.
-  have hpolar : ∀ p ∈ polarCoord.target, ENNReal.ofReal p.1 • F (Complex.polarCoord.symm p) =
-      (Iio ρ ×ˢ univ).indicator 1 p := by
-    intro p hp
-    have hp1 : 0 < p.1 := hp.1
-    have hnorm : ‖Complex.polarCoord.symm p‖ = p.1 := by
-      rw [norm_polarCoord_symm, abs_of_pos hp1]
-    simp only [F]
-    by_cases h : p.1 < ρ
-    · rw [indicator_of_mem (mem_ball_zero_iff.2 (hnorm ▸ h)), indicator_of_mem
-        (mk_mem_prod h (mem_univ p.2)), hnorm, smul_eq_mul, ← ENNReal.ofReal_mul hp1.le,
-        mul_inv_cancel₀ hp1.ne', ENNReal.ofReal_one, Pi.one_apply]
-    · rw [indicator_of_notMem (fun h' ↦ h (hnorm ▸ mem_ball_zero_iff.1 h')),
-        indicator_of_notMem fun (h' : p ∈ Iio ρ ×ˢ univ) ↦ h h'.1, smul_zero]
-  rw [htrans, ← Complex.lintegral_comp_polarCoord_symm,
-    setLIntegral_congr_fun polarCoord.open_target.measurableSet hpolar,
-    lintegral_indicator_one (measurableSet_Iio.prod MeasurableSet.univ),
-    Measure.restrict_apply (measurableSet_Iio.prod MeasurableSet.univ), polarCoord_target,
-    prod_inter_prod, Iio_inter_Ioi, univ_inter, Measure.volume_eq_prod, Measure.prod_prod,
-    Real.volume_Ioo, Real.volume_Ioo, ← ENNReal.ofReal_mul' (by linarith [Real.pi_pos])]
-  ring_nf
 
 end TauCeti
