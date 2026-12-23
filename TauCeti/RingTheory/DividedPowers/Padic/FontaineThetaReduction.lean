@@ -25,12 +25,12 @@ For example, `D = A_max` with the Frobenius-twisted structure map
 
 ## Main definitions and results
 
-* `TauCeti.WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta`: the map `A →+* D ⧸ 𝔡(D)`.
-* `TauCeti.WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_fontaineTheta`: it sends `θ a` to
+* `WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta`: the map `A →+* D ⧸ 𝔡(D)`.
+* `WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_fontaineTheta`: it sends `θ a` to
   the class of `f a`.
-* `TauCeti.WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_unique`: it is the only ring
+* `WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_unique`: it is the only ring
   homomorphism with this property.
-* `TauCeti.WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_untilt`: it sends `t♯` to the
+* `WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_untilt`: it sends `t♯` to the
   class of `f [t]`.
 
 ## Provenance
@@ -43,9 +43,9 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, co
 
 public section
 
-open _root_.WittVector
+open TauCeti
 
-namespace TauCeti.WittVector
+namespace WittVector
 
 variable (p : ℕ) [Fact p.Prime] {A D : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A] [CommRing D]
@@ -92,4 +92,4 @@ theorem toQuotFactorialDvdPowIdealOfFontaineTheta_untilt (t : PreTilt A p) :
       Ideal.Quotient.mk (factorialDvdPowIdeal D) (f (teichmuller p t)) := by
   rw [← fontaineTheta_teichmuller, toQuotFactorialDvdPowIdealOfFontaineTheta_fontaineTheta]
 
-end TauCeti.WittVector
+end WittVector

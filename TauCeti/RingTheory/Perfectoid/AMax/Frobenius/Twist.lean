@@ -27,7 +27,7 @@ in `A_max`. In particular, `frobeniusTwistHom p ε k` sends `ξ` into `(p)` and 
 `(p ^ (k + 1))` (hence into `(p ^ 3)` once `2 ≤ k`). When `S = PreTilt A p` for a `p`-adically
 complete ring `A` with `¬IsUnit (p : A)` and Fontaine's map `θ : W(A♭) →+* A` surjective with
 `ker θ ≤ (ξ)`, the composite `W(A♭) → A_max → A_max ⧸ factorialDvdPowIdeal (A_max)` factors
-uniquely through `θ` (`TauCeti.WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta`). If
+uniquely through `θ` (`WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta`). If
 moreover `A` is integral perfectoid, then for any `y : A` with `p ∣ y ^ N` this quotient map
 kills `y` whenever `N ≤ p ^ k`.
 
@@ -176,7 +176,7 @@ theorem toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero
     [IsIntegralPerfectoid p A] (k N : ℕ) (hk : N ≤ p ^ k)
     (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
     {y : A} (hy : (p : A) ∣ y ^ N) :
-    TauCeti.WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta p (frobeniusTwistHom p ε k)
+    WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta p (frobeniusTwistHom p ε k)
       IsIntegralPerfectoid.surjective_fontaineTheta hker
       (natCast_dvd_frobeniusTwistHom_xi p ε k) y = 0 := by
   -- `ξ₀♯ ∣ g₀♯ ∣ p` for a distinguished generator `g` of `ker θ`, which `ξ` divides.
@@ -200,7 +200,7 @@ theorem toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero
   obtain ⟨c, hc⟩ := hpt
   rw [← sub_add_cancel (WittVector.fontaineTheta A p x) t.untilt, hc, map_add, map_mul,
     map_natCast, hp, zero_mul, zero_add,
-    TauCeti.WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_untilt,
+    WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_untilt,
     frobeniusTwistHom_teichmuller, ← map_pow, ← map_pow]
   have hdvd_untilt : ((xi p ε).coeff 0).untilt ∣ (t ^ p ^ k).untilt := by
     rw [map_pow]
