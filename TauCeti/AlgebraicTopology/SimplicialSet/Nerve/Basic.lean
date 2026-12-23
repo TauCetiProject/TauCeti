@@ -67,6 +67,8 @@ with a constant simplicial set.
   faces of an outer `3`-horn.
 * `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`: simplex equivalence for
   `nerve C` and nerve of a discrete category.
+* `TauCeti.mono_nerveMap`: the nerve of a faithful functor that is injective on objects is a
+  monomorphism.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
@@ -447,6 +449,16 @@ theorem nerveMap_injective {C D : Type u} [Category.{v} C] [Category.{v} D] :
     rw [← ComposableArrows.mk₁_eq_mk₁_iff, ← nerveMap_app_mk₁, ← nerveMap_app_mk₁, h]
   refine CategoryTheory.Functor.ext (fun X ↦ congr($(h₁ (𝟙 X)).left)) fun X Y f ↦ ?_
   obtain ⟨_, _, hf⟩ := (Arrow.mk_eq_mk_iff _ _).1 (h₁ f); exact hf
+
+/-- The nerve of a faithful functor that is injective on objects is a monomorphism. -/
+theorem mono_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D) [F.Faithful]
+    (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
+  refine (NatTrans.mono_iff_mono_app _).2 fun ⟨⟨n⟩⟩ ↦ (mono_iff_injective _).2 fun s t h ↦ ?_
+  have h : s ⋙ F = t ⋙ F := h
+  refine CategoryTheory.Functor.ext (fun i ↦ hF (CategoryTheory.Functor.congr_obj h i))
+    fun i j f ↦ F.map_injective ?_
+  rw [F.map_comp, F.map_comp, eqToHom_map, eqToHom_map]
+  exact CategoryTheory.Functor.congr_hom h f
 
 /-- `nerveFunctor` is faithful in arbitrary object and morphism universes. -/
 instance : nerveFunctor.{v, u}.Faithful where
