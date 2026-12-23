@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Extension
 public import TauCeti.Analysis.Normed.Module.UMD.Hilbert
-import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Transference
+import TauCeti.Analysis.Normed.Module.UMD.FiniteRepresentability
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
+import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 
 /-!
 # M. Riesz's theorem on the circle and norm convergence of Fourier series
@@ -24,9 +25,10 @@ the symmetric partial sums `∑_{|n| ≤ N} f̂(n) e_n` converge to `f` in the `
 `f ∈ Lᵖ`.
 
 The equivalence, and the transference of multiplier bounds between the line and the circle, hold
-for every complex Banach space. This file proves the bound when `E` has a finite UMD cube
-constant `C` at the exponent `p` (`TauCeti.UMD.CubeBound`): then the bound `2 C²` of the Hilbert
-transform on the line, from the randomized martingale constants of `E`, transfers to the circle.
+for every complex Banach space. This file proves the bound when `E` has a finite real-sign UMD
+cube constant `C` at the exponent `p` (`TauCeti.UMD.CubeBound ℝ`): then the bound `2 C²` of the
+Hilbert transform on the line, from the randomized martingale constants of the completion of `E`,
+transfers to the circle.
 Every complex Hilbert space, for instance `ℂ`, has a finite cube constant
 (`TauCeti.UMD.exists_cubeBound_hilbert`), which gives the statements for Hilbert spaces. At
 `p = 1` and at `p = ∞` all of them fail, unless the space is trivial.
@@ -34,7 +36,8 @@ Every complex Hilbert space, for instance `ℂ`, has a finite cube constant
 ## Main results
 
 * `TauCeti.eLpNorm_periodicHilbertSum_le_of_cubeBound`: the bound on trigonometric polynomials with
-  values in a UMD space, with constant `2 C²` for all positive periods;
+  values in a normed space with a UMD cube bound, complete or not, with constant `2 C²` for all
+  positive periods;
   `TauCeti.exists_forall_eLpNorm_periodicHilbertSum_le`: the same for a complex inner product
   space, complete or not.
 * `TauCeti.exists_periodicHilbertTransform_of_cubeBound`, `TauCeti.exists_periodicHilbertTransform`:
@@ -66,59 +69,69 @@ namespace TauCeti
 
 section UMD
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {p : ℝ≥0∞}
-  {C : ℝ≥0}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- **M. Riesz's inequality on trigonometric polynomials, UMD spaces.** Let `1 < p < ∞` and let
-the complex Banach space `E` have the UMD cube bound `C` at `p`. Multiplying the coefficients of a
-trigonometric polynomial with values in `E` by `-i sign n` increases its `Lᵖ` norm at most by the
-factor `2 C²`, on the circle of every positive period. -/
-theorem eLpNorm_periodicHilbertSum_le_of_cubeBound (hE : UMD.CubeBound ℂ E p C) (hp : 1 < p)
+the complex normed space `E` have the real-sign UMD cube bound `C` at `p`. Multiplying the
+coefficients of a trigonometric polynomial with values in `E` by `-i sign n` increases its `Lᵖ`
+norm at most by the factor `2 C²`, on the circle of every positive period. A complex-phase cube
+bound gives a real-sign one with the same constant (`TauCeti.UMD.CubeBound.real`). -/
+theorem eLpNorm_periodicHilbertSum_le_of_cubeBound (hE : UMD.CubeBound ℝ E p C) (hp : 1 < p)
     (hp_top : p ≠ ∞) (T : ℝ) [Fact (0 < T)] (s : Finset ℤ) (c : ℤ → E) :
     eLpNorm (periodicHilbertSum (T := T) s c) p haarAddCircle ≤
       (2 * (C * C) : ℝ≥0) * eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • c n)
         p haarAddCircle := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
-  -- The bound `2 C²` on the line, transferred to the circle of period `1`.
+  let j : E →ₗᵢ[ℂ] UniformSpace.Completion E := UniformSpace.Completion.toComplₗᵢ
+  have hE' : UMD.CubeBound ℝ (UniformSpace.Completion E) p C :=
+    UMD.cubeBound_completion_iff.mpr hE
+  -- The bound `2 C²` on the line, transferred to the circle of period `1`, in the completion.
   have h := (fourierMultiplierBound_hilbert_iff_periodicHilbertSum hp hp_top).mp
-    (fourierMultiplierBound_hilbert_two_mul_of_randomBound (hE.randomBound hp.le hp_top false)
-      (hE.randomBound hp.le hp_top true) hp_top) s c
-  -- The change of period does not affect the norm of a polynomial.
+    (fourierMultiplierBound_hilbert_two_mul_of_randomBound (hE'.randomBound hp.le hp_top false)
+      (hE'.randomBound hp.le hp_top true) hp_top) s (j ∘ c)
+  -- Neither the change of period nor the completion affects the norm of a polynomial.
   have hpoly (d : ℤ → E) :
       eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • d n) p haarAddCircle =
-        eLpNorm (fun t : AddCircle (1 : ℝ) ↦ ∑ n ∈ s, AddCircle.fourier n t • d n)
+        eLpNorm (fun t : AddCircle (1 : ℝ) ↦ ∑ n ∈ s, AddCircle.fourier n t • j (d n))
           p haarAddCircle := by
     rw [← eLpNorm_comp_measurePreserving (by fun_prop)
       (measurePreserving_equivAddCircle (T := T) (T' := 1))]
-    simp only [Function.comp_def, fourier_equivAddCircle]
-  simpa only [Finset.periodicHilbertSum_def, hpoly] using h
+    exact eLpNorm_congr_norm_ae (by fun_prop) (by fun_prop) (.of_forall fun t ↦ by
+      simp only [Function.comp_apply, fourier_equivAddCircle, ← map_smul, ← map_sum, j.norm_map])
+  simpa only [Finset.periodicHilbertSum_def, hpoly, Function.comp_apply, map_smul] using h
 
 variable {T : ℝ} [Fact (0 < T)]
 
-/-- **M. Riesz's theorem on the circle, UMD spaces.** For `1 < p < ∞` and a complex Banach space
-`E` with a UMD cube bound at `p`, there is a bounded operator on `Lᵖ(AddCircle T; E)` that
-multiplies the `n`-th Fourier coefficient by `-i sign n`, for every `n`. -/
-theorem exists_periodicHilbertTransform_of_cubeBound [Fact (1 ≤ p)] (hE : UMD.CubeBound ℂ E p C)
+/-- **M. Riesz's theorem on the circle, UMD spaces.** For `1 < p < ∞` and a complex normed space
+`E` with a real-sign UMD cube bound at `p`, there is a bounded operator on `Lᵖ(AddCircle T; E)`
+that multiplies the `n`-th Fourier coefficient by `-i sign n`, for every `n`. Completeness of `E`
+is not assumed, but the statement has no content without it, since all Fourier coefficients are
+then `0` by convention. -/
+theorem exists_periodicHilbertTransform_of_cubeBound [Fact (1 ≤ p)] (hE : UMD.CubeBound ℝ E p C)
     (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ S : Lp E p (haarAddCircle (T := T)) →L[ℂ] Lp E p (haarAddCircle (T := T)),
       ∀ f n, AddCircle.fourierCoeff (S f) n =
-        periodicHilbertSymbol n • AddCircle.fourierCoeff f n :=
-  (exists_periodicHilbertTransform_iff_bound hp_top).mpr
-    ⟨_, eLpNorm_periodicHilbertSum_le_of_cubeBound hE hp hp_top T⟩
+        periodicHilbertSymbol n • AddCircle.fourierCoeff f n := by
+  by_cases hE' : CompleteSpace E
+  · exact (exists_periodicHilbertTransform_iff_bound hp_top).mpr
+      ⟨_, eLpNorm_periodicHilbertSum_le_of_cubeBound hE hp hp_top T⟩
+  · exact ⟨0, fun f n ↦ by simp [AddCircle.fourierCoeff, integral_of_not_completeSpace hE']⟩
+
+variable [CompleteSpace E]
 
 /-- **Fourier series converge in `Lᵖ`, UMD spaces**, `1 < p < ∞`: for `f` in `Lᵖ` with values in
-a complex Banach space with a UMD cube bound at `p`, the symmetric Fourier partial sums of `f`
-converge to `f` in `Lᵖ`. -/
-theorem tendsto_fourierPartialSumCLM_of_cubeBound [Fact (1 ≤ p)] (hE : UMD.CubeBound ℂ E p C)
+a complex Banach space with a real-sign UMD cube bound at `p`, the symmetric Fourier partial sums
+of `f` converge to `f` in `Lᵖ`. -/
+theorem tendsto_fourierPartialSumCLM_of_cubeBound [Fact (1 ≤ p)] (hE : UMD.CubeBound ℝ E p C)
     (hp : 1 < p) (hp_top : p ≠ ∞) (f : Lp E p (haarAddCircle (T := T))) :
     Tendsto (fun N ↦ fourierPartialSumCLM p N f) atTop (𝓝 f) :=
   (exists_periodicHilbertTransform_iff_tendsto_fourierPartialSumCLM hp_top).mp
     (exists_periodicHilbertTransform_of_cubeBound hE hp hp_top) f
 
 /-- **Fourier series converge in `Lᵖ`, UMD spaces**, `1 < p < ∞`, for functions: if
-`f : AddCircle T → E` is in `Lᵖ`, where `E` is a complex Banach space with a UMD cube bound at
-`p`, then `‖∑_{|n| ≤ N} f̂(n) e_n - f‖_p → 0` as `N → ∞`. -/
-theorem tendsto_eLpNorm_fourierPartialSum_sub_of_cubeBound (hE : UMD.CubeBound ℂ E p C)
+`f : AddCircle T → E` is in `Lᵖ`, where `E` is a complex Banach space with a real-sign UMD cube
+bound at `p`, then `‖∑_{|n| ≤ N} f̂(n) e_n - f‖_p → 0` as `N → ∞`. -/
+theorem tendsto_eLpNorm_fourierPartialSum_sub_of_cubeBound (hE : UMD.CubeBound ℝ E p C)
     (hp : 1 < p) (hp_top : p ≠ ∞) {f : AddCircle T → E} (hf : MemLp f p haarAddCircle) :
     Tendsto (fun N : ℕ ↦ eLpNorm (fun x ↦ ∑ n ∈ Finset.Icc (-(N : ℤ)) N,
       AddCircle.fourier n x • AddCircle.fourierCoeff f n - f x) p haarAddCircle) atTop (𝓝 0) := by
@@ -146,37 +159,22 @@ theorem exists_forall_eLpNorm_periodicHilbertSum_le (hp : 1 < p) (hp_top : p ≠
     ∃ C : ℝ≥0, ∀ (T : ℝ) [Fact (0 < T)] (s : Finset ℤ) (c : ℤ → H),
       eLpNorm (periodicHilbertSum (T := T) s c) p haarAddCircle ≤
         C * eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • c n)
-          p haarAddCircle := by
-  have : Fact (1 ≤ p) := ⟨hp.le⟩
-  let j : H →ₗᵢ[ℂ] UniformSpace.Completion H := UniformSpace.Completion.toComplₗᵢ
-  obtain ⟨C, hC⟩ := UMD.exists_cubeBound_hilbert (𝕜 := ℂ) (E := UniformSpace.Completion H)
-    hp hp_top
-  refine ⟨2 * (C * C), fun T _ s c ↦ ?_⟩
-  -- The bound in the completion of `H`, which has a finite UMD cube constant.
-  have h := eLpNorm_periodicHilbertSum_le_of_cubeBound hC hp hp_top T s (j ∘ c)
-  -- The completion does not affect the norm of a polynomial.
-  have hpoly (d : ℤ → H) :
-      eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • d n) p haarAddCircle =
-        eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • j (d n))
           p haarAddCircle :=
-    eLpNorm_congr_norm_ae (by fun_prop) (by fun_prop) (.of_forall fun t ↦ by
-      simp only [← map_smul, ← map_sum, j.norm_map])
-  simpa only [Finset.periodicHilbertSum_def, hpoly, Function.comp_apply, map_smul] using h
+  (UMD.exists_cubeBound_hilbert (𝕜 := ℂ) (E := H) hp hp_top).elim fun _ hC ↦
+    ⟨_, eLpNorm_periodicHilbertSum_le_of_cubeBound hC.real hp hp_top⟩
 
 variable {T : ℝ} [Fact (0 < T)]
 
-/-- **M. Riesz's theorem on the circle.** For `1 < p < ∞` and a complex Hilbert space `H` there
-is a bounded operator on `Lᵖ(AddCircle T; H)` that multiplies the `n`-th Fourier coefficient by
-`-i sign n`, for every `n`. Completeness of `H` is not assumed, but the statement has no content
-without it, since all Fourier coefficients are then `0` by convention. -/
+/-- **M. Riesz's theorem on the circle.** For `1 < p < ∞` and a complex inner product space `H`
+there is a bounded operator on `Lᵖ(AddCircle T; H)` that multiplies the `n`-th Fourier
+coefficient by `-i sign n`, for every `n`. Completeness of `H` is not assumed, but the statement
+has no content without it, since all Fourier coefficients are then `0` by convention. -/
 theorem exists_periodicHilbertTransform [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ S : Lp H p (haarAddCircle (T := T)) →L[ℂ] Lp H p (haarAddCircle (T := T)),
       ∀ f n, AddCircle.fourierCoeff (S f) n =
-        periodicHilbertSymbol n • AddCircle.fourierCoeff f n := by
-  by_cases hH : CompleteSpace H
-  · exact (exists_periodicHilbertTransform_iff_bound hp_top).mpr <|
-      (exists_forall_eLpNorm_periodicHilbertSum_le hp hp_top).imp fun _ hC ↦ hC T
-  · exact ⟨0, fun f n ↦ by simp [AddCircle.fourierCoeff, integral_of_not_completeSpace hH]⟩
+        periodicHilbertSymbol n • AddCircle.fourierCoeff f n :=
+  (UMD.exists_cubeBound_hilbert (𝕜 := ℂ) (E := H) hp hp_top).elim fun _ hC ↦
+    exists_periodicHilbertTransform_of_cubeBound hC.real hp hp_top
 
 variable [CompleteSpace H]
 
@@ -186,7 +184,7 @@ theorem tendsto_fourierPartialSumCLM [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p �
     (f : Lp H p (haarAddCircle (T := T))) :
     Tendsto (fun N ↦ fourierPartialSumCLM p N f) atTop (𝓝 f) :=
   (UMD.exists_cubeBound_hilbert (𝕜 := ℂ) (E := H) hp hp_top).elim fun _ hC ↦
-    tendsto_fourierPartialSumCLM_of_cubeBound hC hp hp_top f
+    tendsto_fourierPartialSumCLM_of_cubeBound hC.real hp hp_top f
 
 /-- **Fourier series converge in `Lᵖ`**, `1 < p < ∞`, for functions: if `f : AddCircle T → H` is
 in `Lᵖ`, where `H` is a complex Hilbert space, then
@@ -196,7 +194,7 @@ theorem tendsto_eLpNorm_fourierPartialSum_sub (hp : 1 < p) (hp_top : p ≠ ∞) 
     Tendsto (fun N : ℕ ↦ eLpNorm (fun x ↦ ∑ n ∈ Finset.Icc (-(N : ℤ)) N,
       AddCircle.fourier n x • AddCircle.fourierCoeff f n - f x) p haarAddCircle) atTop (𝓝 0) :=
   (UMD.exists_cubeBound_hilbert (𝕜 := ℂ) (E := H) hp hp_top).elim fun _ hC ↦
-    tendsto_eLpNorm_fourierPartialSum_sub_of_cubeBound hC hp hp_top hf
+    tendsto_eLpNorm_fourierPartialSum_sub_of_cubeBound hC.real hp hp_top hf
 
 end Hilbert
 
