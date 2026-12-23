@@ -12,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 
 /-!
-# Norms and trace pairing of a function of the modulus behind the polar factor
+# Singular values, norms and trace pairing of a function of the modulus behind the polar factor
 
 Let `X : E →ₗ[𝕜] F` be a linear map between finite-dimensional inner product spaces, with
 canonical polar factor `U`, modulus `|X|`, singular values `σᵢ` and rank `r`. For a real function
@@ -25,16 +25,20 @@ values `σ₀, …, σ_{r-1}`, and the left singular vectors `u₀, …, u_{r-1}
 * `‖U f(|X|)‖_F² = ∑ᵢ<r f(σᵢ)²`,
 * `⟪U f(|X|), X⟫ = ∑ᵢ<r σᵢ f(σᵢ)` for the real trace pairing `LinearMap.traceInner`.
 
-No hypothesis on `f` is needed, not even `f 0 = 0`. Odd polynomial iterations of Newton–Schulz
-type have the form `U p(|X|)`, and so does their deviation from `U`, which is `U (p - 1)(|X|)`;
-these formulas turn their operator-norm and Frobenius errors, and their alignment with `X`, into
-finite computations on the singular values.
+No hypothesis on `f` is needed for these formulas, not even `f 0 = 0`. When `f 0 = 0`, the
+singular values of `U f(|X|)` are the values `|f(σᵢ)|`, for `i` below the dimension of the source,
+sorted in decreasing order. Odd polynomial iterations of Newton–Schulz type have the form
+`U p(|X|)`, and so does their deviation from `U`, which is `U (p - 1)(|X|)`;
+these formulas turn their singular values, their operator-norm and Frobenius errors, and their
+alignment with `X`, into finite computations on the singular values of `X`.
 
 ## Main statements
 
 * `LinearMap.polarFactor_rightSingularBasis`: `U vᵢ = uᵢ`.
 * `LinearMap.polarFactor_comp_cfc_congr`: `U f(|X|)` only depends on `f` at the nonzero
   singular values of `X`.
+* `LinearMap.singularValues_polarFactor_comp_cfc`: if `f 0 = 0`, the singular values of
+  `U f(|X|)` are the values `|f(σᵢ)|` sorted in decreasing order.
 * `LinearMap.opNorm_polarFactor_comp_cfc_le_iff`, `LinearMap.opNorm_polarFactor_comp_cfc`: the
   operator norm of `U f(|X|)` is the largest `|f(σᵢ)|` over the nonzero singular values.
 * `LinearMap.sq_frobenius_polarFactor_comp_cfc`: `‖U f(|X|)‖_F² = ∑ᵢ<r f(σᵢ)²`.
@@ -92,6 +96,34 @@ theorem norm_polarFactor_comp_cfc_rightSingularBasis {i : Fin (finrank 𝕜 E)}
       |f (X.singularValues i)| := by
   rw [polarFactor_comp_cfc_rightSingularBasis, norm_smul, RCLike.norm_ofReal,
     X.norm_leftSingularVector hi, mul_one]
+
+/-- **The singular values of `U f(|X|)`.** If `f 0 = 0`, the singular values of `U f(|X|)` are
+the values `|f(σᵢ)|`, for `i` below the dimension of the source, sorted in decreasing order: the
+`k`-th is `|f(σ_{π k})|` for the sorting permutation `π = Tuple.sortDesc (i ↦ |f(σᵢ)|)`. The
+values at `i ≥ rank X` are `|f 0| = 0`, so this list is the sorted list of `|f(σᵢ)|` over
+`i < rank X` followed by zeros. Without `f 0 = 0` the statement fails: for `X = 0` and `f = 1`
+the map `U f(|X|)` is `0`. -/
+theorem singularValues_polarFactor_comp_cfc (hf : f 0 = 0) (k : Fin (finrank 𝕜 E)) :
+    (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f).singularValues k =
+      |f (X.singularValues
+        (Tuple.sortDesc (fun i : Fin (finrank 𝕜 E) ↦ |f (X.singularValues i)|) k))| := by
+  set g : Fin (finrank 𝕜 E) → ℝ := fun i ↦ |f (X.singularValues i)|
+  set π := Tuple.sortDesc g
+  -- The right singular vectors of `X` are eigenvectors of the Gram operator `f²(|X|)` of
+  -- `U f(|X|)`; reorder them so that the eigenvalues `g(π k)²` decrease.
+  have he (k : Fin (finrank 𝕜 E)) :
+      (adjoint (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) ∘ₗ
+          (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f))
+          ((X.rightSingularBasis.reindex π.symm) k) =
+        ((g (π k) ^ 2 : ℝ) : 𝕜) • (X.rightSingularBasis.reindex π.symm) k := by
+    rw [X.adjoint_comp_self_polarFactor_comp_cfc hf, OrthonormalBasis.reindex_apply,
+      Equiv.symm_symm, X.isSymmetric_operatorAbs.cfc_apply_of_apply_eq_smul _
+        (X.operatorAbs_rightSingularBasis (π k))]
+    simp [g, sq_abs]
+  have hsq := sq_singularValues_eq_of_adjoint_comp_self_eigenbasis _
+    (X.rightSingularBasis.reindex π.symm)
+    (fun _ _ hab ↦ pow_le_pow_left₀ (abs_nonneg _) (Tuple.antitone_sortDesc g hab) 2) he k
+  exact (sq_eq_sq₀ (singularValues_nonneg _ _) (abs_nonneg _)).1 hsq
 
 /-- Replacing the value of `f` at `0` by `0` does not change `U f(|X|)`. -/
 private theorem polarFactor_comp_cfc_eq_ite :

@@ -20,6 +20,9 @@ These checks pin down the conventions of `TauCeti.oddStep`.
 * A step with three coefficients is `a X + b (X X†) X + c (X X†)² X`, the form in which the Muon
   step is usually written.
 * The iterates of the zero map are zero, as is the spectral form `U p^[k](|X|)` at `X = 0`.
+* The singular values of an iterate are the values `|p^[k](σᵢ)|` re-sorted: for singular values
+  `√3` and `1/2`, the cubic step gives `g(√3) = 0` and `g(1/2) = 11/16`, so the singular values
+  of the step are `11/16` and `0`, in the opposite order.
 -/
 
 public section
@@ -77,5 +80,40 @@ example {n : ℕ} (c : Fin n → ℝ) (k : ℕ) :
         (0 : E →ₗ[𝕜] F).isSymmetric_operatorAbs.cfc (oddScalar c)^[k] = 0 := by
   rw [← oddStep_iterate_eq_polarFactor_comp_cfc, and_self]
   exact Function.iterate_fixed (oddStep_zero c) k
+
+
+/-- The singular values of an odd polynomial step are re-sorted: if `X` has singular values `√3`
+and `1/2` on a plane, the cubic step has singular values `g(1/2) = 11/16` and `g(√3) = 0`. -/
+example {X : E →ₗ[𝕜] F} (hE : Module.finrank 𝕜 E = 2) (h0 : X.singularValues 0 = √3)
+    (h1 : X.singularValues 1 = 1 / 2) :
+    (oddStep cubicCoeffs X).singularValues 0 = 11 / 16 ∧
+      (oddStep cubicCoeffs X).singularValues 1 = 0 := by
+  set π := Tuple.sortDesc
+    (fun i : Fin (Module.finrank 𝕜 E) ↦ |(oddScalar cubicCoeffs)^[1] (X.singularValues i)|)
+  have hσ (i : Fin (Module.finrank 𝕜 E)) :
+      (oddStep cubicCoeffs X).singularValues (π.symm i) =
+        |oddScalar cubicCoeffs (X.singularValues i)| := by
+    simpa [π] using singularValues_oddStep_iterate cubicCoeffs 1 X (π.symm i)
+  -- The singular value `√3` goes to `0`, and `1/2` goes to `11/16`.
+  have ha := hσ ⟨0, by omega⟩
+  have hb := hσ ⟨1, by omega⟩
+  rw [h0, oddScalar_cubicCoeffs_sqrt_three, abs_zero] at ha
+  rw [h1, oddScalar_cubicCoeffs] at hb
+  norm_num at hb
+  have hab : (π.symm ⟨0, by omega⟩ : ℕ) ≠ π.symm ⟨1, by omega⟩ := fun h ↦ by
+    simpa using π.symm.injective (Fin.ext h)
+  have hanti := (oddStep cubicCoeffs X).singularValues_antitone (zero_le_one' ℕ)
+  rcases Nat.lt_or_ge (π.symm ⟨0, by omega⟩ : ℕ) 1 with h | h
+  · -- Then `0` would be the larger singular value, contradicting the ordering.
+    have h0' : (π.symm ⟨0, by omega⟩ : ℕ) = 0 := by omega
+    have h1' : (π.symm ⟨1, by omega⟩ : ℕ) = 1 := by omega
+    rw [h0'] at ha
+    rw [h1'] at hb
+    linarith
+  · have h0' : (π.symm ⟨0, by omega⟩ : ℕ) = 1 := by omega
+    have h1' : (π.symm ⟨1, by omega⟩ : ℕ) = 0 := by omega
+    rw [h0'] at ha
+    rw [h1'] at hb
+    exact ⟨hb, ha⟩
 
 end TauCeti.Examples.NewtonSchulzStep
