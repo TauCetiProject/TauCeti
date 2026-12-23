@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.PrimeAvoidance
+import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 import TauCeti.RingTheory.OrderOfVanishing
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Valuation.Surjective
@@ -46,7 +47,7 @@ discrete valuation ring `A_P` it comes from.
 
 public section
 
-open scoped WithZero nonZeroDivisors
+open scoped WithZero
 
 variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
   {P : Ideal A} [P.IsPrime]
@@ -88,12 +89,6 @@ theorem ord_algebraMap_eq_toNat_ringOrd [IsDomain A] (v : Valuation K ℤᵐ⁰)
     {a : A} (ha : a ≠ 0) :
     v.ord (algebraMap A K a) =
       ((Ring.ord (Localization.AtPrime P) (algebraMap A _ a)).toNat : ℤ) := by
-  let := IsLocalization.localizationAlgebraOfSubmonoidLe (Localization.AtPrime P) K P.primeCompl A⁰
-    P.primeCompl_le_nonZeroDivisors
-  have := IsLocalization.localization_isScalarTower_of_submonoid_le
-    (Localization.AtPrime P) K P.primeCompl A⁰ P.primeCompl_le_nonZeroDivisors
-  have := IsFractionRing.isFractionRing_of_isDomain_of_isLocalization P.primeCompl
-    (Localization.AtPrime P) K
   have ha' : algebraMap A (Localization.AtPrime P) a ≠ 0 :=
     (map_ne_zero_iff _ (IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors)).2 ha
   rw [v.eq_valuation_of_isCenteredAt hv h (Localization.AtPrime P), ord_def,
