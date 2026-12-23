@@ -97,24 +97,28 @@ theorem isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation (hA : M
     (N : TauCeti.NeighborhoodDeformation B) (H : C(I × X, X)) (H₀ : ∀ x, H (0, x) = x)
     (hH : ∀ t x, f (H (t, x)) = N.deformation (t, f x)) (n : ℕ) :
     IsIso (TopPair.singularHomologyMap (ofSubsetMap f hA) R n) := by
-  let r : X ⟶ X := TopCat.ofHom (H.comp (.prodMk (.const X 1) (.id X)))
+  let r : X ⟶ X := TopCat.ofHom (H.curry 1)
   let r' : Y ⟶ Y := TopCat.ofHom N.endpoint
   let V : Set Y := N.endpoint ⁻¹' B
   have hBV : B ⊆ interior V := subset_interior_iff_mem_nhdsSet.2 N.preimage_endpoint_mem_nhdsSet
-  have hr : f ≫ r' = r ≫ f := TopCat.ext fun x ↦ (N.endpoint_apply _).trans (hH 1 x).symm
+  have hfr (x : X) : f (r x) = N.endpoint (f x) :=
+    (congrArg f (H.curry_apply 1 x)).trans ((hH 1 x).trans (N.endpoint_apply _).symm)
+  have hr : f ≫ r' = r ≫ f := TopCat.ext fun x ↦ (hfr x).symm
   have hHA (t : I) (x : X) (hx : x ∈ A) : H (t, x) ∈ A :=
     hAB ((hH t x).symm ▸ N.mapsTo_deformation t (hA hx) : f (H (t, x)) ∈ B)
   have hiY : MapsTo (𝟙 Y) B V := hBV.trans interior_subset
   have hiX : MapsTo (𝟙 X) A (f ⁻¹' V) := fun _ hx ↦ hiY (hA hx)
   have hrX : MapsTo r (f ⁻¹' V) A := fun x hx ↦
-    hAB (ConcreteCategory.congr_hom hr x ▸ hx : f (r x) ∈ B)
-  have hrY : MapsTo r' V B := fun _ hy ↦ hy
+    hAB (mem_preimage.2 (mem_of_eq_of_mem (hfr x) hx))
+  have hrY : MapsTo r' V B := mapsTo_preimage N.endpoint B
   have := isIso_singularHomologyMap_ofSubsetMap_preimage R f (hB.closure_eq.trans_subset hBV) hf n
   let FX : (𝟙 X : X ⟶ X).hom.Homotopy (𝟙 X ≫ r).hom :=
-    { toContinuousMap := H, map_zero_left := H₀, map_one_left := fun _ ↦ rfl }
+    .ofApplyZero (f := .id X) H H₀
   let FY : (𝟙 Y : Y ⟶ Y).hom.Homotopy (𝟙 Y ≫ r').hom := N.homotopy
+  have hFX (t : I) (x : X) (hx : x ∈ A) : FX (t, x) ∈ A :=
+    mem_of_eq_of_mem (ContinuousMap.Homotopy.ofApplyZero_apply _ _ (t, x)) (hHA t x hx)
   have hFY (t : I) (y : Y) (hy : y ∈ B) : FY (t, y) ∈ B :=
-    (N.homotopy_apply (t, y)).symm ▸ N.mapsTo_deformation t hy
+    mem_of_eq_of_mem (N.homotopy_apply (t, y)) (N.mapsTo_deformation t hy)
   refine isIso_singularHomologyMap_of_retract
     (g := ofSubsetMap f (mapsTo_preimage f V)) (i := ofSubsetMap (𝟙 X) hiX) (r := ofSubsetMap r hrX)
     (i' := ofSubsetMap (𝟙 Y) hiY) (r' := ofSubsetMap r' hrY) ?_ ?_ ?_ ?_ R n
@@ -122,7 +126,7 @@ theorem isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation (hA : M
   · exact ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ hr.symm
   · rw [ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ (hrX.comp hiX) rfl,
       ← ofSubsetMap_id (mapsTo_id A)]
-    exact ⟨(ofSubsetHomotopy FX hHA).symm⟩
+    exact ⟨(ofSubsetHomotopy FX hFX).symm⟩
   · rw [ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ (hrY.comp hiY) rfl,
       ← ofSubsetMap_id (mapsTo_id B)]
     exact ⟨(ofSubsetHomotopy FY hFY).symm⟩
@@ -168,6 +172,8 @@ theorem isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation
   let p₂ (p : P.prodSubspace Q) : Q.fst := (p.val : P.fst × Q.fst).2
   have hp₁ : Continuous p₁ := continuous_fst.comp continuous_subtypeVal
   have hp₂ : Continuous p₂ := continuous_snd.comp continuous_subtypeVal
+  -- The subspace is defined as the set of points satisfying this condition.
+  have hmem (p : P.prodSubspace Q) : p₁ p ∈ range P.map ∨ p₂ p ∈ range Q.map := p.property
   have hrange (p : P.prodSubspace Q) :
       p ∈ range (P.prodExcisionPair Q).map ↔ p₂ p ∈ range Q.map := by
     refine ⟨?_, fun ⟨b, hb⟩ ↦ ⟨(p₁ p, b), Subtype.ext
@@ -177,7 +183,7 @@ theorem isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation
   let N' : TauCeti.NeighborhoodDeformation (range (P.prodExcisionPair Q).map) :=
     { deformation :=
         ⟨fun p ↦ ⟨(p₁ p.2, N.deformation (p.1, p₂ p.2)),
-          p.2.property.imp_right (N.mapsTo_deformation p.1 ·)⟩,
+          (hmem p.2).imp_right (N.mapsTo_deformation p.1 ·)⟩,
           ((hp₁.comp continuous_snd).prodMk (N.deformation.continuous.comp
             (continuous_fst.prodMk (hp₂.comp continuous_snd)))).subtype_mk _⟩
       deformation_zero := fun p ↦ Subtype.ext (Prod.ext rfl (N.deformation_zero _))
@@ -201,7 +207,7 @@ theorem isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation
   · refine isHomeomorph_iff_isEmbedding_surjective.2 ⟨.restrictPreimage _ ?_, fun ⟨p, hp⟩ ↦ ?_⟩
     · rw [prodExcisionMap_fst]
       exact P.isEmbedding_prodSubspaceInl Q
-    · obtain ⟨a, ha⟩ := p.property.resolve_right fun h ↦ hp ((hrange p).2 h)
+    · obtain ⟨a, ha⟩ := (hmem p).resolve_right fun h ↦ hp ((hrange p).2 h)
       have hap : Hom.fst (P.prodExcisionMap Q) (a, p₂ p) = p :=
         Subtype.ext ((hmap _).trans (Prod.ext ha rfl))
       have hap' : Hom.fst (P.prodExcisionMap Q) (a, p₂ p) ∈

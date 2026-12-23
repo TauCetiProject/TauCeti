@@ -235,8 +235,9 @@ theorem filtrationMulLetter_mem_iff {r : ℕ} (z : filtrationProdLetter X x₀ (
     (filtrationMulLetter X x₀ (r + 1) z : JamesReducedProduct X x₀) ∈ filtration X x₀ (r + 1) ↔
       filtrationProdCounit X x₀ r z ∈ filtrationProdSubspace X x₀ r := by
   rw [coe_filtrationMulLetter, filtrationProdCounit_apply]
-  -- `rw` cannot apply `TopCat.fst_apply` and `TopCat.snd_apply` to `equiv z`, whose type is the product
-  -- type and not the carrier of `⊗`. By definition the projections of `⊗` are those of the product.
+  -- `rw` cannot apply `TopCat.fst_apply` and `TopCat.snd_apply` to `equiv z`, whose type is the
+  -- product type and not the carrier of `⊗`. By definition the projections of `⊗` are those of the
+  -- product.
   exact mul_letter_mem_filtration_iff (WithGeneratedByTopology.equiv z).1.property
 
 /-- Multiplication by a letter carries `J_r X × X ∪ J_(r+1) X × {x₀}` into `J_(r+1) X`. -/
@@ -444,7 +445,8 @@ theorem filtrationProdPairHomologyIso_hom_naturality (hy : IsClosed ({y₀} : Se
   -- Both sides apply `f` to every letter of the word and to the appended letter.
   refine (coe_filtrationMap f hf _ _).trans
     ((congrArg (map f hf) (coe_filtrationMulLetter z)).trans ?_)
-  rw [map_mul, map_letter, ← filtrationProdCounit_apply]
+  rw [map_mul, map_letter, ← filtrationProdCounit_apply, ConcreteCategory.comp_apply,
+    TopCat.tensor_apply]
   exact congrArg (· * letter _) (coe_filtrationMap f hf (r + 1) _).symm
 
 end Naturality
@@ -751,9 +753,8 @@ theorem reducedHomologyTensorPowIso_hom_naturality {Y : Type u} [TopologicalSpac
     rw [reducedHomologyTensorPowIso_hom_succ, reducedHomologyTensorPowIso_hom_succ,
       ← cancel_epi (tensorPowSuccIso (gradedReducedHomology X x₀ k) (r + 1)).hom,
       ← tensorPowSuccIso_hom_naturality_assoc, Iso.hom_inv_id_assoc, Category.assoc, Category.assoc,
-      Iso.hom_inv_id_assoc, ← tensorHom_id, ← tensorHom_id, tensorHom_comp_tensorHom_assoc, ih,
-      Category.comp_id, ← Category.id_comp φ,
-      ← tensorHom_comp_tensorHom_assoc]
+      Iso.hom_inv_id_assoc, tensorHom_comp_whiskerRight_assoc, ih,
+      ← whiskerRight_comp_tensorHom_assoc]
     -- In each degree the monoidal product of morphisms of graded modules is
     -- `GradedObject.Monoidal.tensorHom` by definition.
     exact congrArg (_ ≫ ·) (funext fun n ↦ filtrationHomologyMul_naturality h hx₀ k f hf hy hy₀ r n)

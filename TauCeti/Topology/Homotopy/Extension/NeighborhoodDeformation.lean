@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.Extension.NDRPair
+public import TauCeti.Topology.Homotopy.OfApplyZero
 
 /-!
 # Deformations of a neighbourhood into a subspace
@@ -69,19 +70,19 @@ variable (N : NeighborhoodDeformation A)
 
 /-- The map `X → X` at the end of a neighbourhood deformation. It carries a neighbourhood of `A`
 into `A`. -/
-def endpoint : C(X, X) := N.deformation.comp (.prodMk (.const X 1) (.id X))
+def endpoint : C(X, X) := N.deformation.curry 1
 
 @[simp]
-theorem endpoint_apply (x : X) : N.endpoint x = N.deformation (1, x) := (rfl)
+theorem endpoint_apply (x : X) : N.endpoint x = N.deformation (1, x) :=
+  N.deformation.curry_apply 1 x
 
 /-- A neighbourhood deformation, as a homotopy from the identity to its endpoint. -/
-def homotopy : (ContinuousMap.id X).Homotopy N.endpoint where
-  toContinuousMap := N.deformation
-  map_zero_left := N.deformation_zero
-  map_one_left x := (N.endpoint_apply x).symm
+def homotopy : (ContinuousMap.id X).Homotopy N.endpoint :=
+  .ofApplyZero (f := .id X) N.deformation N.deformation_zero
 
 @[simp]
-theorem homotopy_apply (p : I × X) : N.homotopy p = N.deformation p := (rfl)
+theorem homotopy_apply (p : I × X) : N.homotopy p = N.deformation p :=
+  ContinuousMap.Homotopy.ofApplyZero_apply _ _ p
 
 /-- The endpoint of a neighbourhood deformation carries a neighbourhood of `A` into `A`. -/
 theorem preimage_endpoint_mem_nhdsSet : N.endpoint ⁻¹' A ∈ 𝓝ˢ A :=
