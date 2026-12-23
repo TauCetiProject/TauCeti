@@ -43,7 +43,7 @@ terms of the Leibniz rule are products of an `Lᵖ` derivative and a bounded fac
 stays in `G^{1,p}`. At orders `k ≥ 2` the Leibniz rule produces products of intermediate
 derivatives of both factors, and membership of the product in `G^{k,p}` at the critical exponent
 `p = d / k` rests on the Sobolev embeddings of these derivatives; this file treats the product at
-order one.
+order one. For order two see `TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo`.
 
 ## Main declarations
 
