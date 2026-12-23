@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Filtration.BaseChange
 
 /-!

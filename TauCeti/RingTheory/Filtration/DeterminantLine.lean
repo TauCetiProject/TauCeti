@@ -76,7 +76,7 @@ a sign.
 * `Ideal.Filtration.detLineExtend_self_tmul`, `Ideal.Filtration.detLineExtend_succ_tmul`: the
   recursion that computes `Ideal.Filtration.detLineExtend`.
 * `Ideal.Filtration.detLineEquivDetSubquotient_detLineSuccEquiv_tmul`,
-  `Ideal.Filtration.detLineEquivDetSubquotient_tprod`: the recursion that computes
+  `Ideal.Filtration.detLineEquivDetSubquotient_one_tprod`: the recursion that computes
   `Ideal.Filtration.detLineEquivDetSubquotient`, and its value for one step.
 * `Ideal.Filtration.detLineRefine_zero_tmul`, `Ideal.Filtration.detLineRefine_succ_tmul`: the
   recursion that computes `Ideal.Filtration.detLineRefine`.
@@ -242,7 +242,7 @@ theorem detLineEquivDetSubquotient_detLineSuccEquiv_tmul {h : ℕ} (hh : I • F
 
 /-- For one step, `Ideal.Filtration.detLineEquivDetSubquotient` returns the only factor. -/
 @[simp]
-theorem detLineEquivDetSubquotient_tprod
+theorem detLineEquivDetSubquotient_one_tprod
     (x : ∀ i : Fin 1, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) :
     detLineEquivDetSubquotient (F.smul_le 0) (PiTensorProduct.tprod (A ⧸ I) x) = x 0 := by
   have hx : PiTensorProduct.tprod (A ⧸ I) x =

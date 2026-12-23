@@ -117,7 +117,7 @@ theorem detLineEquivOfForallLeOne_detLineEquivOfForallLe_symm_tprod (hμ : ∀ j
     F.detLineEquivOfForallLeOne hμ
       ((F.detLineEquivOfForallLe hμ).symm (PiTensorProduct.tprod (A ⧸ I) x)) = x 0 := by
   rw [detLineEquivOfForallLeOne_apply, LinearEquiv.apply_symm_apply,
-    Filtration.detLineEquivDetSubquotient_tprod]
+    Filtration.detLineEquivDetSubquotient_one_tprod]
 
 /-- **The determinant line does not depend on the filtration where `I` kills `M`.** If `I • M = 0`,
 any two Demazure filtrations of `M`, possibly of different types, have isomorphic determinant
