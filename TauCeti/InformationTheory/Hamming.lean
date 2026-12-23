@@ -60,10 +60,10 @@ The Hamming weight of a Boolean word counts its true coordinates
 (`TauCeti.hammingNorm_eq_card_filter`). Among words of positive length, exactly half have even
 weight (`TauCeti.natCard_even_hammingNorm`).
 
-Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
-`∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
-radius `D` and word `a` a greedy code through `a` has distinct words at distance more than `D` and
-meets every closed ball of radius `D`
+Finally, for a word `c : ι → A` over a finite alphabet and any `x` in a commutative semiring,
+`∑ y, x ^ hammingDist y c = (1 + (|A| - 1) x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and
+for every radius `D` and word `a` a greedy code through `a` has distinct words at distance more
+than `D` and meets every closed ball of radius `D`
 (`TauCeti.exists_finset_pairwise_lt_hammingDist_forall_exists`). Both are adapted from the
 lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
 `CKSD/Nonparametric/LowerBounds/Testing.lean` (`CKSD.sum_pow_hammingDist_eq`,
@@ -465,7 +465,7 @@ Hamming weight. -/
   simpa only [Pi.zero_apply, hammingDist_zero_right] using
     prod_ite_eq_pow_mul_pow_hammingDist x 0 a b
 
-/-! ### Binary words and greedy codes -/
+/-! ### Binary words, exponential moments and greedy codes -/
 
 section Codes
 
@@ -487,19 +487,23 @@ theorem natCard_even_hammingNorm [Fintype ι] :
   refine (Nat.card_congr (Fintype.finsetEquivSet.subtypeEquiv fun s ↦ ?_)).symm
   rw [Fintype.finsetEquivSet_apply, Set.ncard_coe_finset]
 
-/-- The exponential moment of the Hamming distance to a fixed binary word:
-`∑ y, x ^ hammingDist y c = (1 + x) ^ n` over the words `y : ι → Bool`, with `n = card ι`. -/
-theorem sum_pow_hammingDist_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
-    (c : ι → Bool) (x : R) : ∑ y : ι → Bool, x ^ hammingDist y c = (1 + x) ^ Fintype.card ι := by
-  have h (y : ι → Bool) : x ^ hammingDist y c = ∏ i, if y i ≠ c i then x else 1 := by
-    rw [prod_ite, prod_const, prod_const_one, mul_one, hammingDist]
-  have hb (i : ι) : ∑ b : Bool, (if b ≠ c i then x else 1) = 1 + x := by
-    cases c i <;> simp [add_comm]
-  calc ∑ y : ι → Bool, x ^ hammingDist y c
-      = ∏ i, ∑ b : Bool, (if b ≠ c i then x else 1) := by
+/-- The exponential moment of the Hamming distance to a fixed word over a finite alphabet `A`:
+`∑ y, x ^ hammingDist y c = (1 + (|A| - 1) x) ^ n` over the words `y : ι → A`, with `n = card ι`.
+For binary words the factor `|A| - 1` is `1`. -/
+theorem sum_pow_hammingDist_eq {ι A R : Type*} [Fintype ι] [DecidableEq ι] [Fintype A]
+    [DecidableEq A] [CommSemiring R] (c : ι → A) (x : R) :
+    ∑ y : ι → A, x ^ hammingDist y c =
+      (1 + ((Fintype.card A - 1 : ℕ) : R) * x) ^ Fintype.card ι := by
+  have h (y : ι → A) : x ^ hammingDist y c = ∏ i, if y i = c i then 1 else x := by
+    rw [prod_ite_eq_pow_mul_pow_hammingDist, one_pow, one_mul]
+  have hb (i : ι) :
+      ∑ b : A, (if b = c i then 1 else x) = 1 + ((Fintype.card A - 1 : ℕ) : R) * x := by
+    simp [sum_ite, filter_eq', filter_ne', card_erase_of_mem, nsmul_eq_mul]
+  calc ∑ y : ι → A, x ^ hammingDist y c
+      = ∏ i, ∑ b : A, (if b = c i then 1 else x) := by
         simp only [h]
-        exact (Fintype.prod_sum fun i (b : Bool) ↦ if b ≠ c i then x else 1).symm
-    _ = (1 + x) ^ Fintype.card ι := by simp only [hb, prod_const, card_univ]
+        exact (Fintype.prod_sum fun i (b : A) ↦ if b = c i then 1 else x).symm
+    _ = _ := by simp only [hb, prod_const, card_univ]
 
 /-- A greedy code: for every radius `D` and word `a`, some finite code containing `a` has distinct
 words at distance more than `D` and meets the closed ball of radius `D` about every word. -/

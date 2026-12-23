@@ -17,8 +17,11 @@ sections `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` are all monomorphisms is an epimorphism
 presheafed-space criterion `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`.
 We also record left/right cancellation of global-section maps of an isomorphism
 (`iso_inv_c_app_top_comp_hom`, `iso_hom_c_app_top_comp_inv`) and stalk locality inherited from a
-factorization (`isLocalHom_stalkMap_of_comp_eq`). Descent along quotient maps is in
-`TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
+factorization (`isLocalHom_stalkMap_of_comp_eq`). The range on points of a composite is the image
+of the range of the first morphism (`range_comp_base`), so it lies in the range of the second one
+(`range_comp_base_subset`). The points of `X` sent into a subset by a composite are described
+through the factors (`range_base_subset_preimage_iff`, `base_mem_iff_of_comp_eq`). Descent along
+quotient maps is in `TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
 -/
 
 public section
@@ -28,6 +31,31 @@ open CategoryTheory Opposite
 namespace AlgebraicGeometry
 
 namespace LocallyRingedSpace
+
+/-- The range on points of a composite `f ≫ g` of morphisms of locally ringed spaces is the image
+under `g` of the range of `f`. -/
+theorem range_comp_base {X Y Z : LocallyRingedSpace} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    Set.range (f ≫ g).base = g.base '' Set.range f.base := by
+  rw [comp_base, TopCat.coe_comp, Set.range_comp]
+
+/-- The range on points of a composite `f ≫ g` of morphisms of locally ringed spaces lies in the
+range of `g`. -/
+theorem range_comp_base_subset {X Y Z : LocallyRingedSpace} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    Set.range (f ≫ g).base ⊆ Set.range g.base := by
+  rw [range_comp_base]
+  exact Set.image_subset_range _ _
+
+/-- The range on points of `f` lies in the preimage under `g` of a subset `W` exactly when the
+range of `f ≫ g` lies in `W`. -/
+theorem range_base_subset_preimage_iff {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {W : Set Z} : Set.range f.base ⊆ g.base ⁻¹' W ↔ Set.range (f ≫ g).base ⊆ W := by
+  rw [range_comp_base, Set.image_subset_iff]
+
+/-- If `f ≫ g = h`, then `g` sends the image of a point under `f` into `W` exactly when `h` sends
+the point into `W`. -/
+theorem base_mem_iff_of_comp_eq {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (e : f ≫ g = h) {W : Set Z} {x : X} : g.base (f.base x) ∈ W ↔ h.base x ∈ W := by
+  rw [← e, comp_base, ConcreteCategory.comp_apply]
 
 /-- **A morphism of locally ringed spaces which is surjective on points and a monomorphism on
 sections is an epimorphism.** -/

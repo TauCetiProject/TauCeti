@@ -10,10 +10,8 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 
 /-!
@@ -173,36 +171,10 @@ variable [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [Mea
 coordinate vectors, when `det T` is a unit `u` of modulus `distribHaarChar A u = 1`. -/
 theorem measurePreserving_mulVec (P : HermitianPlace A) (hu : T.det = u)
     (h_mod : distribHaarChar A u = 1) :
-    MeasurePreserving (F.basisMatrix *ᵥ ·) := by
-  -- Reindex the columns by `e` to get a square matrix `M`. Its Gram matrix has square one.
-  have := P.sigmaFinite_volume
-  let e : μ ≃ SplitIndex 1 (SplitIndex m ι) := Fintype.equivOfCardEq F.card_eq
-  let M : Matrix μ μ A := F.basisMatrix.submatrix id e
-  have h_gram : Mᴴ * T * M = (splitGram 1 (splitGram m (1 : Matrix ι ι A))).submatrix e e := by
-    rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, F.gram_eq]
-  have h_sq : (Mᴴ * T * M) * (Mᴴ * T * M) = 1 := by
-    rw [h_gram, submatrix_mul_equiv, splitGram_mul_splitGram, splitGram_mul_splitGram]
-    simp [fromBlocks_one, submatrix_one_equiv]
-  have h_det : star M.det * u * M.det * (star M.det * u * M.det) = 1 := by
-    simpa [det_mul, det_conjTranspose, hu] using congrArg det h_sq
-  have h_unit : IsUnit M.det :=
-    IsUnit.of_mul_eq_one (star M.det * u * (star M.det * u * M.det)) (by linear_combination h_det)
-  -- Taking moduli, `distribHaarChar A M.det ^ 4 = 1`.
-  have h_md : distribHaarChar A h_unit.unit = 1 := by
-    have h_one : (star h_unit.unit * u * h_unit.unit) ^ 2 = 1 := by
-      ext
-      simpa [sq] using h_det
-    have h4 : (distribHaarChar A h_unit.unit * distribHaarChar A h_unit.unit) ^ 2 = 1 := by
-      simpa [distribHaarChar_star, h_mod] using congrArg (distribHaarChar A) h_one
-    exact (pow_eq_one_iff_of_nonneg zero_le four_ne_zero).1 (by rw [← h4]; ring)
-  have h_vol : (volume : Measure (μ → A)).map M.mulVec = volume := by
-    rw [P.map_mulVec_volume M h_unit.unit rfl, h_md, inv_one, one_smul]
-  have h_eq : (F.basisMatrix *ᵥ ·) = M.mulVec ∘ fun x ↦ x ∘ e := by
-    ext x i
-    simp [M, submatrix_mulVec_equiv, comp_def]
-  rw [h_eq]
-  exact MeasurePreserving.comp ⟨by fun_prop, h_vol⟩
-    (measurePreserving_pi_comp_equiv (fun _ ↦ volume) e)
+    MeasurePreserving (F.basisMatrix *ᵥ ·) :=
+  P.measurePreserving_mulVec_of_gram_mul_self_eq_one hu h_mod F.card_eq F.gram_eq <| by
+    rw [splitGram_mul_splitGram, splitGram_mul_splitGram]
+    simp [fromBlocks_one]
 
 /-- If `b ≤ ϱ` and `det T` is a unit of modulus `1`, the matrix `F.floorBasis ϱ b`
 carries the volume of its coordinates to the volume of `V_b`. -/

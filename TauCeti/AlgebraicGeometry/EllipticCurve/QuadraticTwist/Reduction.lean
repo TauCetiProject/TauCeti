@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Henselian
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Character
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.SplitMultiplicative
@@ -44,9 +44,10 @@ and additive reduction is the remaining case. All of this holds in residue chara
 the reduction is always computed on a minimal equation, never on the twisted equation by `d`.
 
 The intended `W` is a Tate curve `E_q`, which has split multiplicative reduction
-(`TauCeti.hasSplitMultiplicativeReduction_tateCurveAt`, stated over the valuation ring of the norm)
-and of which every curve with the same nonintegral `j`-invariant is the twist by a unique character
-(`TauCeti.existsUnique_isQuadraticTwistBy_tateCurveAt`).
+(`TauCeti.hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer` over a local field) and of
+which every curve with the same nonintegral `j`-invariant is the twist by a unique character
+(`TauCeti.existsUnique_isQuadraticTwistBy_tateCurveAt`); the resulting classification is
+`WeierstrassCurve.existsUnique_tateTwist_and_reduction`.
 
 Independently of the reduction type of `W`, no twist of a curve whose `j`-invariant is not
 integral has good reduction, since twisting preserves `j` and good reduction makes it integral.
@@ -61,6 +62,8 @@ integral has good reduction, since twisting preserves `j` and good reduction mak
   multiplicative reduction exactly for the trivial character.
 * `WeierstrassCurve.IsQuadraticTwistBy.hasMultiplicativeReduction_minimal_iff`: multiplicative
   reduction exactly for a character trivial on inertia.
+* `WeierstrassCurve.IsQuadraticTwistBy.hasNonsplitMultiplicativeReduction_minimal_iff`:
+  nonsplit multiplicative reduction exactly for a nontrivial unramified character.
 * `WeierstrassCurve.IsQuadraticTwistBy.hasAdditiveReduction_minimal_iff`: additive reduction
   exactly for a ramified character.
 
@@ -228,6 +231,17 @@ theorem IsQuadraticTwistBy.hasMultiplicativeReduction_minimal_iff
     [W.HasSplitMultiplicativeReduction 𝒪[K]] (h : W.IsQuadraticTwistBy E η) :
     (E.minimal 𝒪[K]).HasMultiplicativeReduction 𝒪[K] ↔ ∀ g ∈ inertiaSubgroup K, η g = 1 :=
   ⟨fun _ ↦ h.forall_mem_inertiaSubgroup_eq_one, h.hasMultiplicativeReduction_minimal⟩
+
+/-- **Nonsplit multiplicative reduction of a twist.** Over a nonarchimedean local field, let `W`
+have split multiplicative reduction and let `E` be the quadratic twist of `W` by `η`. Then a minimal
+equation of `E` has nonsplit multiplicative reduction exactly when `η` is unramified and
+nontrivial. -/
+theorem IsQuadraticTwistBy.hasNonsplitMultiplicativeReduction_minimal_iff
+    [W.HasSplitMultiplicativeReduction 𝒪[K]] (h : W.IsQuadraticTwistBy E η) :
+    (E.minimal 𝒪[K]).HasMultiplicativeReduction 𝒪[K] ∧
+        ¬ (E.minimal 𝒪[K]).HasSplitMultiplicativeReduction 𝒪[K] ↔
+      (∀ g ∈ inertiaSubgroup K, η g = 1) ∧ η ≠ 1 := by
+  rw [h.hasMultiplicativeReduction_minimal_iff, h.hasSplitMultiplicativeReduction_minimal_iff 𝒪[K]]
 
 /-- **Additive reduction of a twist.** Over a nonarchimedean local field, let `W` have split
 multiplicative reduction and let `E` be the quadratic twist of `W` by `η`. Then a minimal equation

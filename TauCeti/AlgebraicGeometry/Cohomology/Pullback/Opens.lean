@@ -74,6 +74,16 @@ lemma cohomologyOnPullbackι_apply (M : X.Modules) (n : ℕ) (x : cohomologyOn M
       cohomologyOnRes _ n W.ι_preimage_self.ge (W.ι.cohomologyOnPullback M n W x) :=
   (rfl)
 
+/-- **Global functions act through the open subscheme.** Pullback along the inclusion of an open
+`W` is semilinear along `W.ι.appTop`: a global function `r` of `X` acting on `Hⁿ(W, M)` becomes
+its restriction, a global function of the open subscheme `W`, acting on `Hⁿ(W, M|_W)`. -/
+lemma cohomologyOnPullbackι_smul (M : X.Modules) (n : ℕ) (r : Γ(X, ⊤))
+    (x : cohomologyOn M n W) :
+    W.cohomologyOnPullbackι M n (r • x) = W.ι.appTop r • W.cohomologyOnPullbackι M n x := by
+  rw [cohomologyOnPullbackι_apply, cohomologyOnPullbackι_apply,
+    Scheme.Hom.cohomologyOnPullback_smul, ← Scheme.Modules.coe_cohomologyOnResLinear]
+  exact (Scheme.Modules.cohomologyOnResLinear _ n W.ι_preimage_self.ge).map_smul _ _
+
 /-- Pullback along the inclusion of an open `W` sends the class of a section `s` of the term `Pⁿ`
 of an injective resolution to the class of the pullback of `s`, restricted to all of `W`. -/
 lemma cohomologyOnPullbackι_resolutionClass {M : X.Modules} (P : InjectiveResolution M) {n : ℕ}

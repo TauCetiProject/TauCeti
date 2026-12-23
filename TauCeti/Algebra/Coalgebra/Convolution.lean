@@ -67,6 +67,8 @@ injective.
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
+* `AlgHom.toConv_mul_toConv`: the convolution product of two algebra-map points `f` and `g` is
+  the point `μ ∘ (f ⊗ g) ∘ Δ`.
 * `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
   distributes over the convolution product of algebra maps, for a source that need not be
   commutative.
@@ -257,6 +259,17 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
   rw [← ofConv_toConv Coalgebra.comul, Coalgebra.comul_eq_convMul_includeLeft_includeRight,
     LinearMap.algHom_comp_convMul_distrib, toConv_ofConv]
   simp only [AlgHom.comp_toLinearMap]
+
+/-- **The convolution product of two points** `f g : H →ₐ[R] A` with values in a commutative
+algebra is `μ ∘ (f ⊗ g) ∘ Δ`, written as the point of `H ⊗[R] H` that `f` and `g` induce composed
+with the comultiplication. Together with `AlgHom.convOne_def`, this turns `f * g = 1` into the
+identity `μ ∘ (f ⊗ g) ∘ Δ = η ∘ ε` of algebra maps. -/
+theorem _root_.AlgHom.toConv_mul_toConv {A : Type*} [CommSemiring A] [Algebra R A]
+    (f g : H →ₐ[R] A) :
+    toConv f * toConv g = toConv ((Algebra.TensorProduct.lift f g fun _ _ ↦ .all _ _).comp
+      (Bialgebra.comulAlgHom R H)) := by
+  rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.lift_comp_includeLeft,
+    Algebra.TensorProduct.lift_comp_includeRight']
 
 /-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
 `(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and

@@ -197,6 +197,56 @@ noncomputable instance instHopfAlgebraPositiveBorel : HopfAlgebra K (positiveBor
 noncomputable instance instHopfAlgebraNegativeBorel : HopfAlgebra K (negativeBorel D q) :=
   (isHopfSubalgebra_negativeBorel D q).hopfAlgebra
 
+/-! ### The coproduct and counit on generators -/
+
+/-- `Δ Eᵢ = Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ` in `B₊ ⊗ B₊`, with `Kᵢ = K_(dᵢhᵢ)`. -/
+theorem comul_positiveBorel_e (i : ι) :
+    Coalgebra.comul (R := K) (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) =
+      ⟨e D q i, e_mem_positiveBorel D q i⟩ ⊗ₜ[K] 1 +
+        ⟨k D q (D.simpleTorus i), k_mem_positiveBorel D q _⟩ ⊗ₜ[K]
+          ⟨e D q i, e_mem_positiveBorel D q i⟩ :=
+  ((isHopfSubalgebra_positiveBorel D q).comul_eq_iff _ _).mpr (by simp [simpleK_def])
+
+/-- `Δ K_y = K_y ⊗ K_y` in `B₊ ⊗ B₊`. -/
+theorem comul_positiveBorel_k (y : Y) :
+    Coalgebra.comul (R := K) (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) =
+      ⟨k D q y, k_mem_positiveBorel D q y⟩ ⊗ₜ[K] ⟨k D q y, k_mem_positiveBorel D q y⟩ :=
+  ((isHopfSubalgebra_positiveBorel D q).comul_eq_iff _ _).mpr (by simp)
+
+/-- `Δ Fᵢ = Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ` in `B₋ ⊗ B₋`, with `Kᵢ⁻¹ = K_(-dᵢhᵢ)`. -/
+theorem comul_negativeBorel_f (i : ι) :
+    Coalgebra.comul (R := K) (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q) =
+      ⟨f D q i, f_mem_negativeBorel D q i⟩ ⊗ₜ[K]
+          ⟨k D q (-D.simpleTorus i), k_mem_negativeBorel D q _⟩ +
+        1 ⊗ₜ[K] ⟨f D q i, f_mem_negativeBorel D q i⟩ :=
+  ((isHopfSubalgebra_negativeBorel D q).comul_eq_iff _ _).mpr (by simp [simpleKInv_def])
+
+/-- `Δ K_y = K_y ⊗ K_y` in `B₋ ⊗ B₋`. -/
+theorem comul_negativeBorel_k (y : Y) :
+    Coalgebra.comul (R := K) (⟨k D q y, k_mem_negativeBorel D q y⟩ : negativeBorel D q) =
+      ⟨k D q y, k_mem_negativeBorel D q y⟩ ⊗ₜ[K] ⟨k D q y, k_mem_negativeBorel D q y⟩ :=
+  ((isHopfSubalgebra_negativeBorel D q).comul_eq_iff _ _).mpr (by simp)
+
+/-- `ε(Eᵢ) = 0` in `B₊`. -/
+theorem counit_positiveBorel_e (i : ι) :
+    Coalgebra.counit (R := K) (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) = 0 := by
+  simp [(isHopfSubalgebra_positiveBorel D q).counit_apply]
+
+/-- `ε(K_y) = 1` in `B₊`. -/
+theorem counit_positiveBorel_k (y : Y) :
+    Coalgebra.counit (R := K) (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) = 1 := by
+  simp [(isHopfSubalgebra_positiveBorel D q).counit_apply]
+
+/-- `ε(Fᵢ) = 0` in `B₋`. -/
+theorem counit_negativeBorel_f (i : ι) :
+    Coalgebra.counit (R := K) (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q) = 0 := by
+  simp [(isHopfSubalgebra_negativeBorel D q).counit_apply]
+
+/-- `ε(K_y) = 1` in `B₋`. -/
+theorem counit_negativeBorel_k (y : Y) :
+    Coalgebra.counit (R := K) (⟨k D q y, k_mem_negativeBorel D q y⟩ : negativeBorel D q) = 1 := by
+  simp [(isHopfSubalgebra_negativeBorel D q).counit_apply]
+
 /-- **The Chevalley involution maps the positive Borel subalgebra onto the negative one.** -/
 theorem map_chevalleyInvolution_positiveBorel :
     (positiveBorel D q).map (chevalleyInvolution D q).toAlgHom = negativeBorel D q := by

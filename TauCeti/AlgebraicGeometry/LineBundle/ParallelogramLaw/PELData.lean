@@ -33,13 +33,20 @@ Picard group is written multiplicatively in the code, so `+` above is `*` there.
 ## Main results
 
 * `TauCeti.PELData.HasClassLaws.pairing_pow_beta`: `⟨βᵏ x, y⟩_c = ⟨x, (1 - β)ᵏ y⟩_c`.
+* `TauCeti.PELData.HasClassLaws.eq_pullback_of_pairing_eq`: a homomorphism that commutes with `β`
+  and respects the pairings of two classes with the class laws, both trivial along the unit
+  section, pulls one class back to the other.
 
 ## Provenance
 
 The definition follows `New.PEL.HasClassLaws` (with `New.PEL.HasClassLaws.parallelogramLaw`,
 `pairing_smul_beta` and `atPoint_eq`) in `Lib/Shimura/ThetaModuli/PELThetaTori.lean` of the folder
 `grh` of https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
-(Apache 2.0, Copyright 2026 Anthropic, PBC). The derived identities are new.
+(Apache 2.0, Copyright 2026 Anthropic, PBC). The derived identities are new, except
+`eq_pullback_of_pairing_eq`, adapted from
+`New.ThetaObject.HasSpanningCoords.eq_and_comp_toFamily_eq_of_hom` in
+`src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -94,6 +101,24 @@ theorem pairing_pow_beta (h : D.HasClassLaws ρ c) {T : Over S} (k : ℕ) (x y :
   have := pairing_comp_pow_eq_of_adjoint c (f := φ (ρ D.beta)) (g := φ (ρ (1 - D.beta)))
     (fun x y ↦ by simpa only [hφ] using h.pairing_beta x y) k x y
   rwa [← map_pow φ, ← map_pow φ, ← map_pow ρ, ← map_pow ρ, hφ, hφ] at this
+
+/-- **The pairing determines a class with the class laws.** Let `c` and `c'` have the class laws for
+`D` on commutative group schemes `G` and `G'` over `S`, both trivial along the unit section. A
+homomorphism `f : G ⟶ G'` that commutes with `β` and carries the pairing of `c` to the pairing of
+`c'` pulls `c'` back to `c`. Over a base with trivial Picard group, for instance a local ring, the
+conditions on the unit sections hold automatically. -/
+theorem eq_pullback_of_pairing_eq {G' : Over S} [GrpObj G'] [IsCommMonObj G']
+    {ρ' : 𝓞 E →+* End (CommGrp.mk G')} {c' : AlgebraicGeometry.LineBundleClass G'.left}
+    (h : D.HasClassLaws ρ c) (h' : D.HasClassLaws ρ' c') (hunit : pullback η[G].left c = 1)
+    (hunit' : pullback η[G'].left c' = 1) (f : G ⟶ G')
+    (hf : (ρ D.beta).asHom.hom.hom.hom ≫ f = f ≫ (ρ' D.beta).asHom.hom.hom.hom)
+    (hpair : ∀ ⦃T : Over S⦄ (x y : T ⟶ G), pairing c x y = pairing c' (x ≫ f) (y ≫ f)) :
+    c = pullback f.left c' := by
+  have hc := h.pullback_eq (𝟙 G)
+  have hc' := h'.pullback_eq f
+  rw [Over.id_left, pullback_id, Category.id_comp, hpair, Category.id_comp, hf] at hc
+  -- the pull-backs along the unit points are trivial
+  rw [hc, hc', pullback_one_point hunit, pullback_one_point hunit']
 
 end HasClassLaws
 

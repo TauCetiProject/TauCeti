@@ -79,8 +79,12 @@ length*.
   module.
 * `TauCeti.sub_mem_cocycleSelmerModule`: the Selmer module is closed under subtraction, also over
   a semiring `O`.
+* `TauCeti.apply_inv_eq_neg_of_mem_cocycleSelmerModule`: a member takes opposite values at `g`
+  and `g⁻¹` when `ρ g` acts trivially.
 * `TauCeti.mem_cocycleSelmerModule_insert_iff`: adding a relation adds the condition that the
   cocycle obeys it.
+* `TauCeti.mem_cocycleSelmerModule_union_iff`: enlarging the vanishing set `X` by `Y` adds the
+  condition that the cocycle vanishes on `Y`.
 * `TauCeti.smul_sub_mem_cocycleSelmerModule`: for multiplicative `ρ`, the coboundaries
   `g ↦ ρ g • v - v` are cocycles.
 * `TauCeti.isTorsion_cocycleSelmerModule`: on a compact space `G`, the Selmer module with values
@@ -224,6 +228,13 @@ theorem mem_cocycleSelmerModule_insert_iff {R : G →₀ A} :
   simp only [mem_cocycleSelmerModule_iff, Set.forall_mem_insert]
   tauto
 
+/-- Adding a set `Y` to the vanishing set `X` adds the condition that `c` vanishes on `Y`. -/
+theorem mem_cocycleSelmerModule_union_iff {Y : Set G} :
+    c ∈ cocycleSelmerModule O V ρ (X ∪ Y) L ↔
+      c ∈ cocycleSelmerModule O V ρ X L ∧ ∀ g ∈ Y, c g = 0 := by
+  simp only [mem_cocycleSelmerModule_iff, Set.mem_union, or_imp, forall_and]
+  tauto
+
 end Definition
 
 section Coboundary
@@ -258,6 +269,28 @@ theorem sub_mem_cocycleSelmerModule {X : Set G} {L : Set (G →₀ A)} {c c' : G
     simp only [Pi.sub_apply, smul_sub, Finsupp.sum_sub, h₁, h₂, sub_zero]
 
 end Coboundary
+
+section Inverse
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {O : Type*} {A : Type*} [CommSemiring O]
+  [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
+  [IsScalarTower O A V] {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
+
+/-- **Values at inverses.** A member `c` of the Selmer module has `c g⁻¹ = -c g` at every `g` with
+`ρ g` acting trivially on `V`. -/
+theorem apply_inv_eq_neg_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g : G} (hg : ∀ x : V, ρ g • x = x) : c g⁻¹ = -c g := by
+  -- `c g = c (g * 1) = c g + c 1`, so `c 1 = 0`
+  have h1 : c 1 = 0 := by
+    have := apply_mul_of_mem_cocycleSelmerModule hc g 1
+    rw [mul_one, hg] at this
+    simpa using this
+  -- `0 = c (g * g⁻¹) = c g + c g⁻¹`
+  have := apply_mul_of_mem_cocycleSelmerModule hc g g⁻¹
+  rw [mul_inv_cancel, h1, hg] at this
+  exact (neg_eq_of_add_eq_zero_right this.symm).symm
+
+end Inverse
 
 section Eigen
 

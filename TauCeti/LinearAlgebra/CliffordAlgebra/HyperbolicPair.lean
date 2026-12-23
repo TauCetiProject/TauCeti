@@ -55,7 +55,7 @@ this file does not define that group.
   or `f e` extracts the corresponding coordinate of `b e f + a f e`.
 * `CliffordAlgebra.ι_mul_ι_ne_zero_of_polar_eq_one`,
   `CliffordAlgebra.ι_mul_ι_swap_ne_zero_of_polar_eq_one`: `e f` and `f e` are nonzero when the
-  Clifford algebra is nontrivial.
+  Clifford algebra is nontrivial, for any pair with `B e f = 1`.
 * `CliffordAlgebra.hyperbolicPairScaling_mem_even`: `u(a)` lies in the even subalgebra.
 * `CliffordAlgebra.hyperbolicPairScaling_mul`: `u(a b) = u(a) u(b)`.
 * `CliffordAlgebra.hyperbolicPairUnitsHom_mul_ι_left_mul_inv`,
@@ -132,24 +132,22 @@ theorem smul_add_smul_mul_ι_mul_ι_swap_of_polar_eq_one (he : Q e = 0) (hef : p
   obtain ⟨-, hF, hEF, -⟩ := hyperbolic_relations he hef
   rw [add_mul, smul_mul_assoc, smul_mul_assoc, hF, hEF, smul_zero, zero_add]
 
-/-- For a hyperbolic pair, `e f` is nonzero in a nontrivial Clifford algebra (for instance that of
-a free module over a nontrivial ring, by `CliffordAlgebra.algebraMap_injective_of_free`). -/
-theorem ι_mul_ι_ne_zero_of_polar_eq_one [Nontrivial (CliffordAlgebra Q)] (he : Q e = 0)
+/-- For a pair with `polar Q e f = 1`, `e f` is nonzero in a nontrivial Clifford algebra (for
+instance that of a free module over a nontrivial ring, by
+`CliffordAlgebra.algebraMap_injective_of_free`). -/
+theorem ι_mul_ι_ne_zero_of_polar_eq_one [Nontrivial (CliffordAlgebra Q)]
     (hef : polar Q e f = 1) : ι Q e * ι Q f ≠ 0 := by
   intro h
-  have he0 : ι Q e = 0 :=
-    calc ι Q e = ι Q e * (ι Q e * ι Q f + ι Q f * ι Q e) := by
-          rw [ι_mul_ι_add_swap_of_polar_eq_one hef, mul_one]
-      _ = 0 := by
-          rw [mul_add, ← mul_assoc, ι_sq_scalar, he, map_zero, zero_mul, zero_add, ← mul_assoc, h,
-            zero_mul]
-  apply one_ne_zero (α := CliffordAlgebra Q)
-  rw [← ι_mul_ι_add_swap_of_polar_eq_one hef, he0, zero_mul, mul_zero, add_zero]
+  -- If `e f = 0`, then `f e = 1`, so `e = e (f e) = (e f) e = 0`.
+  have hfe := ι_mul_ι_add_swap_of_polar_eq_one hef
+  rw [h, zero_add] at hfe
+  have he0 : ι Q e = 0 := by rw [← mul_one (ι Q e), ← hfe, ← mul_assoc, h, zero_mul]
+  exact one_ne_zero (hfe.symm.trans (by rw [he0, mul_zero]))
 
-/-- For a hyperbolic pair, `f e` is nonzero in a nontrivial Clifford algebra. -/
-theorem ι_mul_ι_swap_ne_zero_of_polar_eq_one [Nontrivial (CliffordAlgebra Q)] (hf : Q f = 0)
+/-- For a pair with `polar Q e f = 1`, `f e` is nonzero in a nontrivial Clifford algebra. -/
+theorem ι_mul_ι_swap_ne_zero_of_polar_eq_one [Nontrivial (CliffordAlgebra Q)]
     (hef : polar Q e f = 1) : ι Q f * ι Q e ≠ 0 :=
-  ι_mul_ι_ne_zero_of_polar_eq_one hf (by rw [polar_comm, hef])
+  ι_mul_ι_ne_zero_of_polar_eq_one (by rw [polar_comm, hef])
 
 variable (Q) in
 /-- The element `u(a) = a e f + f e` of the Clifford algebra attached to a pair of vectors. For a

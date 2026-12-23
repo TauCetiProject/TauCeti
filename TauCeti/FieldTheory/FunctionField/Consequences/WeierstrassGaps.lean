@@ -9,6 +9,8 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 -- Proof-only: a rational place forces the constant field to be exact.
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
+-- Proof-only: the places over the field of constants are the places over the base field.
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 
 /-!
 # Weierstrass gaps
@@ -48,6 +50,8 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
   one-place Riemann--Roch filtration.
 * `TauCeti.Place.card_gapNumbersUpTo_add_dim`: among `1, ..., n`, the number of gaps plus
   `ℓ(nP)` is `n + 1`.
+* `TauCeti.Place.eventually_isPoleNumber`: at a place of any algebraic function field, every
+  sufficiently large integer is a pole number.
 * `TauCeti.Place.card_weierstrassGaps`: the Weierstrass gap theorem: a rational place of a
   function field with integrally closed constants and genus `g` has exactly `g` gaps.
 * `TauCeti.Place.one_mem_weierstrassGaps`: the first gap is `1`.
@@ -281,6 +285,20 @@ theorem not_isGap_of_two_mul_genus_le (hF : IsFunctionField k F)
     ¬ P.IsGap n := by
   rw [isGap_iff_not_isPoleNumber, not_not]
   exact P.exists_ord_eq_neg_and_forall_ne_ord_nonneg hF hex hn
+
+/-- **Every sufficiently large integer is a pole number** at a place of an algebraic function
+field, with no hypothesis on its constants. -/
+theorem eventually_isPoleNumber (hF : IsFunctionField k F) (P : Place k F) :
+    ∀ᶠ n in Filter.atTop, P.IsPoleNumber n := by
+  -- over the field of constants `k' = algebraicClosure k F` the places of `F` are those of `F / k`,
+  -- with the same orders, and there every `n ≥ 2 g` is a pole number, `g` the genus of `F / k'`
+  let e := constantsEquiv k (algebraicClosure k F) F
+  have he (Q : Place k F) (x : F) : (e Q).ord x = Q.ord x := by
+    simp only [ord_def, e, valuation_constantsEquiv]
+  refine Filter.eventually_atTop.2 ⟨2 * genus (algebraicClosure k F) F, fun n hn ↦ ?_⟩
+  obtain ⟨x, hx0, hxP, hx⟩ :=
+    (e P).exists_ord_eq_neg_and_forall_ne_ord_nonneg hF.algebraicClosure inferInstance hn
+  exact ⟨x, hx0, he P x ▸ hxP, fun Q hQ ↦ he Q x ▸ hx (e Q) (e.injective.ne hQ)⟩
 
 /-- The displayed finite set captures every gap at a place of a function field with integrally
 closed constants. -/

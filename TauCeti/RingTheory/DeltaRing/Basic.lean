@@ -69,7 +69,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 * `TauCeti.DeltaRing.isEmpty_of_natCast_eq_zero`: a nonzero ring in which `p = 0` has no
   `δ`-structure.
 * `TauCeti.DeltaRing.delta_natCast_mul_notMem`: for a radical ideal `m ∋ p` and `w ∉ m`,
-  `δ (p w) ∉ m`; consequently `p w ≠ e c` when `e, c ∈ m` (`natCast_mul_ne_mul`).
+  `δ (p w) ∉ m`; consequently `p w ≠ e c` when `e, c ∈ m` (`natCast_mul_ne_mul`), and
+  `p w ≠ e a + φ(e) b` when `e, a, b ∈ m` (`natCast_mul_ne_mul_add_frobenius_mul`).
 
 ## References
 
@@ -845,6 +846,19 @@ theorem natCast_mul_ne_mul {m : Ideal A} (hm : m.IsRadical) (hpm : (p : A) ∈ m
   exact m.add_mem (m.add_mem (m.mul_mem_right _ (m.pow_mem_of_mem hem _ hp.out.pos))
     (m.mul_mem_right _ (m.pow_mem_of_mem hcm _ hp.out.pos)))
     (m.mul_mem_right _ (m.mul_mem_right _ hpm))
+
+/-- If `p` lies in a radical ideal `m` of a `δ`-ring, then `p v ≠ e a + φ(e) b` for `e, a, b ∈ m`
+and `v ∉ m`: substituting `φ(e) = e ^ p + p δ(e)` turns the equation into
+`p (v - δ(e) b) = e (a + e ^ (p - 1) b)`, which `natCast_mul_ne_mul` excludes. -/
+theorem natCast_mul_ne_mul_add_frobenius_mul {m : Ideal A} (hm : m.IsRadical)
+    (hpm : (p : A) ∈ m) {e a b v : A} (hem : e ∈ m) (ham : a ∈ m) (hbm : b ∈ m) (hvm : v ∉ m) :
+    (p : A) * v ≠ e * a + frobenius p A e * b := by
+  intro h
+  refine natCast_mul_ne_mul hm hpm hem (m.add_mem ham (m.mul_mem_left (e ^ (p - 1)) hbm))
+    (w := v - delta p e * b) (fun hw ↦ hvm ?_) ?_
+  · simpa using m.add_mem hw (m.mul_mem_left (delta p e) hbm)
+  · have hep : e * e ^ (p - 1) = e ^ p := mul_pow_sub_one hp.out.ne_zero e
+    linear_combination h + b * frobenius_apply (p := p) e - b * hep
 
 omit [DeltaRing p A] in
 /-- A nonzero ring in which `p = 0`, for instance a nonzero ring of characteristic `p`, has no

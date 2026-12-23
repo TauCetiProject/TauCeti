@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
+public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -109,6 +110,17 @@ theorem isotropicQuotientCycle_eq_span :
 @[simp] theorem isotropicQuotientComp_mem_isotropicQuotientCycle (i : ZMod n) :
     C.isotropicQuotientComp i ∈ C.isotropicQuotientCycle :=
   Submodule.subset_span ⟨i, rfl⟩
+
+/-- The projected components span an even sublattice, including in lengths one and two. -/
+theorem isotropicQuotientCycle_le_evenSubmodule :
+    C.isotropicQuotientCycle ≤ (L.isotropicQuotient C.nullClass).evenSubmodule := by
+  rw [C.isotropicQuotientCycle_eq_span, span_le]
+  rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, mem_evenSubmodule_iff, integralNorm_apply,
+    C.integralForm_isotropicQuotientComp, C.integralForm_comp]
+  have h : i = i - 1 ↔ i = i + 1 := by rw [eq_sub_iff_add_eq, eq_comm]
+  simp only [h, ↓reduceIte]
+  split <;> norm_num
 
 /-- `Mbar` is the image of `M` under `isotropicQuotientMap`. -/
 theorem isotropicQuotientCycle_eq_map :

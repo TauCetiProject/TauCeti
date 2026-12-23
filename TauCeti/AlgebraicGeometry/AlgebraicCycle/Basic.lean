@@ -21,6 +21,10 @@ This file records basic support and coefficient lemmas for Mathlib's pushforward
 
 * `AlgebraicCycle.support_map_subset_range` and `AlgebraicCycle.map_apply_eq_zero_of_notMem_range`:
   a pushforward is supported on the image of the morphism.
+* `AlgebraicCycle.support_map_subschemeι_subset` and
+  `AlgebraicCycle.support_map_subschemeι_vanishingIdeal_subset`: a pushforward from the closed
+  subscheme of an ideal sheaf is supported on the support of the ideal sheaf, which is `Z` for the
+  reduced subscheme on a closed subset `Z`.
 * `AlgebraicCycle.finite_preimage_singleton_inter_support` and `AlgebraicCycle.map_add`: a cycle
   has finitely many points of nonzero coefficient in each fibre, and the pushforward is additive.
 * `AlgebraicCycle.map_comp`: the pushforward is functorial when the multiplicities are
@@ -57,6 +61,22 @@ lemma support_map_subset_range (c : AlgebraicCycle X R) :
     (map f wx wy c).support ⊆ Set.range f :=
   Function.locallyFinsupp.support_map_subset_of_forall_mem _ _ c Set.univ _
     (Set.subset_univ _) fun x _ _ ↦ Set.mem_range_self x
+
+/-- The pushforward of a cycle from the closed subscheme of an ideal sheaf `I` is supported on the
+support of `I`. -/
+lemma support_map_subschemeι_subset (I : Y.IdealSheafData) (w : I.subscheme → N)
+    (c : AlgebraicCycle I.subscheme R) :
+    (map I.subschemeι w wy c).support ⊆ I.support :=
+  (support_map_subset_range I.subschemeι w wy c).trans I.range_subschemeι.le
+
+/-- The pushforward of a cycle from the reduced closed subscheme on a closed subset `Z` is supported
+on `Z`. -/
+lemma support_map_subschemeι_vanishingIdeal_subset (Z : TopologicalSpace.Closeds Y)
+    (w : (Scheme.IdealSheafData.vanishingIdeal Z).subscheme → N)
+    (c : AlgebraicCycle (Scheme.IdealSheafData.vanishingIdeal Z).subscheme R) :
+    (map (Scheme.IdealSheafData.vanishingIdeal Z).subschemeι w wy c).support ⊆ Z := by
+  simpa only [Scheme.IdealSheafData.coe_support_vanishingIdeal] using
+    support_map_subschemeι_subset wy (Scheme.IdealSheafData.vanishingIdeal Z) w c
 
 /-- The pushforward of a cycle vanishes off the image of the morphism. -/
 lemma map_apply_eq_zero_of_notMem_range (c : AlgebraicCycle X R) {y : Y}

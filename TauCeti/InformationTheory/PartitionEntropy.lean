@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.MeasureTheory.Measure.Real
@@ -45,6 +46,9 @@ of two labels `a`, `b` is the pair label `x ↦ (a x, b x)`.
 * `TauCeti.countablePartitionEntropy_comp_of_measurePreserving`,
   `TauCeti.conditionalPartitionEntropy_comp_of_measurePreserving`: pulling labels back along a
   measure-preserving map does not change their entropy or conditional entropy.
+* `TauCeti.conditionalPartitionEntropy_smul_smul`: under a measure-preserving group action, the
+  conditional entropy of one translate of a label given another depends only on the quotient of the
+  two group elements.
 * `TauCeti.countablePartitionEntropy_pair_of_indepFun`: independent labels have additive entropy;
   `TauCeti.countablePartitionEntropy_prod` is the case of a label on each factor of a product of
   probability measures, `H_{μ × ν}((a, b)) = H_μ(a) + H_ν(b)`.
@@ -480,6 +484,22 @@ theorem conditionalPartitionEntropy_comp_of_measurePreserving {Y : Type*} [Measu
     hT.measureReal_preimage
       ((ha (measurableSet_singleton _)).inter (hb (measurableSet_singleton _))).nullMeasurableSet,
     hT.measureReal_preimage (hb (measurableSet_singleton _)).nullMeasurableSet]
+
+/-- Under a measure-preserving group action, the conditional entropy of the translate of a label by
+`g` given the translate of another by `h` depends only on `g / h`. -/
+@[to_additive /-- Under a measure-preserving additive group action, the conditional entropy of the
+translate of a label by `g` given the translate of another by `h` depends only on `g - h`. -/]
+theorem conditionalPartitionEntropy_smul_smul {G : Type*} [Group G] [MulAction G X]
+    [MeasurableConstSMul G X] [SMulInvariantMeasure G X μ] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace κ] [MeasurableSingletonClass κ] {a : X → ι}
+    {b : X → κ} (ha : Measurable a) (hb : Measurable b) (g h : G) :
+    conditionalPartitionEntropy μ (a ∘ (g • ·)) (b ∘ (h • ·)) =
+      conditionalPartitionEntropy μ (a ∘ ((g / h) • ·)) b := by
+  rw [← conditionalPartitionEntropy_comp_of_measurePreserving (measurePreserving_smul h μ)
+    (ha.comp (measurable_const_smul (g / h))) hb]
+  congr 1
+  funext x
+  simp [smul_smul]
 
 open Filter Topology in
 /-- **Truncation.** Under a probability measure (or the zero measure), a label `a : X → ℕ` of

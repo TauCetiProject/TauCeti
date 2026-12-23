@@ -94,11 +94,7 @@ def splitJ : X ⟶ ∐ fun _ : ι ↦ C.Xbar :=
 theorem ι_splitJ (i : ι) :
     Scheme.Opens.ι (φ.fiberClopens i).toOpens ≫ C.splitJ φ =
       Scheme.Opens.ι (φ.fiberClopens i).toOpens ≫ C.j ≫ Sigma.ι (fun _ : ι ↦ C.Xbar) i := by
-  have h : Scheme.Opens.ι (φ.fiberClopens i).toOpens ≫
-      inv (Sigma.desc fun i ↦ Scheme.Opens.ι (φ.fiberClopens i).toOpens) =
-        Sigma.ι (fun i ↦ Scheme.Opens.toScheme (φ.fiberClopens i).toOpens) i := by
-    rw [IsIso.comp_inv_eq, Sigma.ι_comp_desc]
-  rw [splitJ, reassoc_of% h, Sigma.ι_map, Category.assoc]
+  rw [splitJ, LocallyConstant.ι_inv_sigmaDesc_fiberClopens_assoc, Sigma.ι_map, Category.assoc]
 
 /-- Folding the copies of `C.Xbar` together turns `C.splitJ φ` into `C.j`. -/
 @[reassoc (attr := simp)]
@@ -113,7 +109,7 @@ theorem sigmaIndex_splitJ (x : X) :
     AlgebraicGeometry.sigmaIndex (fun _ : ι ↦ C.Xbar) (C.splitJ φ x) = φ x := by
   generalize hi : φ x = i
   obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens i).toOpens) :=
-    (φ.range_ι_fiberClopens i).symm.subset hi
+    (φ.mem_range_ι_fiberClopens i).mpr hi
   rw [← Scheme.Hom.comp_apply, ι_splitJ, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact AlgebraicGeometry.sigmaIndex_ι _ _ _
 

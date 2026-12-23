@@ -67,15 +67,16 @@ theorem InvertibleSheaf.subsingleton_cohomology_one_and_finrank_cohomology_zero_
           finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) := by
   let K := p.asIdeal.ResidueField
   let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  let : Y.Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
   let y := Y ↘ Spec (.of K)
   have hf := hX.isPullback_residueFiber p
-  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
-  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
   have : IsProper y := MorphismProperty.of_isPullback hf inferInstance
   have : SmoothOfRelativeDimension 1 y := MorphismProperty.of_isPullback hf inferInstance
   have : GeometricallyConnected y := MorphismProperty.of_isPullback hf inferInstance
-  have hgenus := finrank_cohomology_trivial_eq_of_isPullback (k := k) (K := K)
-    (X := C) (Y := Y) hf 1
+  have : CompactSpace C := compactSpace_of_universallyClosed (C ↘ Spec (.of k))
+  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
+  have hgenus := finrank_cohomology_trivial_eq_of_isPullback
+    (k := k) (K := K) (X := C) (Y := Y) hf 1
   have hbound : 2 * (finrank K (Cohomology (InvertibleSheaf.trivial Y).obj 1) : ℤ) - 2 <
       (L.residueFiber p).eulerDegree K := by rwa [hgenus]
   refine ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
@@ -166,21 +167,9 @@ theorem InvertibleSheaf.exists_section_fiberι_ne_zero (L : InvertibleSheaf X)
     (hL : ∀ q : PrimeSpectrum R, q.asIdeal.IsMaximal →
       2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
         (L.residueFiber q).eulerDegree q.asIdeal.ResidueField) :
-    ∃ s : Γ(L.obj, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0 := by
-  let y : Spec (.of R) := p
-  let π := X ↘ Spec (.of R)
-  let K := (Spec (.of R)).residueField y
-  let _ := π.fiberOverSpecResidueField y
-  let _ : Algebra R K := (Spec.preimage ((Spec (.of R)).fromSpecResidueField y)).hom.toAlgebra
-  have hmap : Spec.algebraMap R K = (Spec (.of R)).fromSpecResidueField y :=
-    Spec.map_preimage _
-  have HF : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) := by
-    rw [hmap]
-    exact IsPullback.of_hasPullback _ _
-  have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj L.obj) 0) :=
-    Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def L.obj π 0 y) ▸ hp)
-  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero HF.toCommSq L.obj
-    (L.bijective_cohomologyBaseChange_zero_of_curve_baseChange hX HF hL).surjective
+    ∃ s : Γ(L.obj, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0 :=
+  exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChange_zero L.obj p hp
+    fun H ↦ (L.bijective_cohomologyBaseChange_zero_of_curve_baseChange hX H hL).surjective
 
 /-- At a high-degree residue fibre the rank of zeroth cohomology is its degree plus one
 minus the genus. The degree condition is imposed at the chosen prime. -/

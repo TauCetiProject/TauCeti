@@ -97,6 +97,9 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
   quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
+* `FixedPoints.apply_mem_subgroup_iff` and `FixedPoints.map_subgroup`: an isomorphism of groups
+  intertwining two actions along a surjection of the acting monoids identifies their fixed
+  subgroups.
 * `MonoidHom.map_fixedPointsSubgroup_of_commute`: an automorphism commuting with an action
   `ρ : E →* MulAut Γ` maps its fixed subgroup onto itself.
 * `MonoidHom.fixedSecondSubgroup`, `MonoidHom.firstFactorActionOnFixed`, and
@@ -555,6 +558,29 @@ theorem _root_.FixedPoints.subgroup_subgroupOf {U T : Subgroup G} (h : U ≤ T) 
   exact ⟨fun ha u hu ↦ ha u (h hu) hu, fun ha u _ hu ↦ ha u hu⟩
 
 end Group
+
+section MulEquiv
+
+variable {S S' Γ Γ' : Type*} [Monoid S] [Monoid S'] [Group Γ] [Group Γ']
+  [MulDistribMulAction S Γ] [MulDistribMulAction S' Γ'] {f : Γ ≃* Γ'} {φ : S →* S'}
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = φ s • f g` for a surjection `φ : S →* S'`, then `f g`
+is fixed by `S'` exactly when `g` is fixed by `S`. -/
+theorem _root_.FixedPoints.apply_mem_subgroup_iff (hφ : Function.Surjective φ)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = φ s • f g) (g : Γ) :
+    f g ∈ FixedPoints.subgroup S' Γ' ↔ g ∈ FixedPoints.subgroup S Γ := by
+  simp only [FixedPoints.mem_subgroup, hφ.forall, ← hf, f.injective.eq_iff]
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = φ s • f g` for a surjection `φ : S →* S'`, then `f` maps
+the fixed subgroup of `S` onto the fixed subgroup of `S'`. -/
+theorem _root_.FixedPoints.map_subgroup (hφ : Function.Surjective φ)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = φ s • f g) :
+    (FixedPoints.subgroup S Γ).map (f : Γ →* Γ') = FixedPoints.subgroup S' Γ' := by
+  ext g'
+  obtain ⟨g, rfl⟩ := f.surjective g'
+  simpa using (FixedPoints.apply_mem_subgroup_iff hφ hf g).symm
+
+end MulEquiv
 
 section Functoriality
 

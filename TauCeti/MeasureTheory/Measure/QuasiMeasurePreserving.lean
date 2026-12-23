@@ -40,6 +40,8 @@ neighborhood of the limit.
   conull when `A` and `B` are.
 * `MeasureTheory.QuasiMeasurePreserving.comp_iterate_ae_eq`: an almost-everywhere intertwining
   `π ∘ T =ᵐ[μ] S ∘ π` by a quasi-measure-preserving `T` passes to all iterates.
+* `MeasureTheory.QuasiMeasurePreserving.comp_ae_eq_self_congr`: almost everywhere invariance of a
+  function under a quasi-measure-preserving map depends only on its almost everywhere class.
 * `MeasureTheory.QuasiMeasurePreserving.of_comp_ae_eq`,
   `MeasureTheory.QuasiMeasurePreserving.iff_of_comp_ae_eq`: quasi-measure-preservation transfers
   along almost-everywhere intertwining quasi-measure-preserving maps with an almost-everywhere
@@ -90,6 +92,14 @@ theorem QuasiMeasurePreserving.comp_iterate_ae_eq {γ : Type*} {T : α → α} {
     have h₂ : S^[k] ∘ (π ∘ T) =ᵐ[μ] S^[k] ∘ (S ∘ π) := h.fun_comp _
     rw [Function.iterate_succ, Function.iterate_succ]
     exact h₁.trans h₂
+
+/-- Almost everywhere invariance of a function under a quasi-measure-preserving map depends only on
+the almost everywhere class of the function. -/
+theorem QuasiMeasurePreserving.comp_ae_eq_self_congr {γ : Type*} {T : α → α} {g g' : α → γ}
+    (hT : QuasiMeasurePreserving T μ μ) (h : g =ᵐ[μ] g') :
+    (fun x ↦ g (T x)) =ᵐ[μ] g ↔ (fun x ↦ g' (T x)) =ᵐ[μ] g' :=
+  ⟨fun hg ↦ (hT.ae_eq_comp h).symm.trans (hg.trans h),
+    fun hg' ↦ (hT.ae_eq_comp h).trans (hg'.trans h.symm)⟩
 
 /-- If quasi-measure-preserving maps `f : α → β` and `g : β → α` satisfy `f ∘ g =ᵐ[ν] id` and
 `f ∘ T =ᵐ[μ] S ∘ f`, then quasi-measure-preservation transfers from `T` to `S`. -/

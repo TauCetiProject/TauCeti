@@ -98,6 +98,16 @@ theorem toralBinomialPolynomial_eq_zero_of_lt {u : K} {s m : ℕ} (hs : s < m)
     toralBinomialPolynomial u c m = 0 :=
   prod_eq_zero (mem_range.mpr hs) (by rw [h, inv_zero, map_zero, zero_mul])
 
+/-- The toral binomial polynomial `[T; c choose m]_u` vanishes when `[m]_u! = 0`, as one of its
+inverted denominators is then `0⁻¹ = 0`. -/
+theorem toralBinomialPolynomial_eq_zero_of_quantumFactorial_eq_zero {u : K} {m : ℕ}
+    (hm : quantumFactorial u m = 0) (c : ℤ) : toralBinomialPolynomial u c m = 0 := by
+  obtain ⟨s, hs, h⟩ := quantumFactorial_eq_zero_iff.mp hm
+  rw [quantumInteger_def, div_eq_zero_iff] at h
+  rcases h with h | h
+  · exact toralBinomialPolynomial_eq_zero_of_lt hs h c
+  · exact toralBinomialPolynomial_eq_zero_of_lt (Nat.zero_lt_of_lt hs) (by simpa using h) c
+
 /-- The reflection `T ↦ T⁻¹` sends `[T; c choose m]` to `(-1)^m [T; m-1-c choose m]`. -/
 theorem invert_toralBinomialPolynomial (u : K) (c : ℤ) (m : ℕ) :
     invert (toralBinomialPolynomial u c m) =

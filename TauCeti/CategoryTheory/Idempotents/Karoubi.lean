@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Idempotents.Biproducts
+public import Mathlib.CategoryTheory.Preadditive.Mat
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -17,6 +18,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 * `CategoryTheory.Idempotents.Karoubi.retract_i_eq_decompId_i` and
   `CategoryTheory.Idempotents.Karoubi.retract_r_eq_decompId_p` identify the maps exhibiting
   `P` as a retract of `(toKaroubi C).obj P.X` with `P.decompId_i` and `P.decompId_p`.
+* `CategoryTheory.Idempotents.Karoubi.exists_sum_comp_eq_id_toKaroubi_embedding`: every object of
+  `Karoubi (Mat_ C)` is a retract of a finite sum of objects of `C`.
 * `HasZeroObject (Karoubi C)` when `C` has a zero object or is nonempty with zero morphisms.
 * For preadditive `C`, a binary biproduct of `P.X` and `Q.X` gives one of `P` and `Q`.
   Thus binary biproducts in `C` give binary biproducts in `Karoubi C`, and even finite
@@ -149,6 +152,29 @@ instance (priority := 100) [HasBinaryBiproducts C] [HasZeroObject (Karoubi C)] :
   TauCeti.hasFiniteBiproducts_of_hasBinaryBiproducts
 
 end Biproducts
+
+/-- **Every object of the idempotent completion of the matrix category of `C` is a retract of a
+finite sum of objects of `C`**: the object `(X, p)` is a retract of `X`, which is the sum of its
+entries `X.X i`. -/
+theorem exists_sum_comp_eq_id_toKaroubi_embedding [Preadditive C] (Y : Karoubi (Mat_ C)) :
+    ∃ (ι : Type) (_ : Fintype ι) (Z : ι → C)
+      (p : ∀ i, Y ⟶ (toKaroubi _).obj ((Mat_.embedding C).obj (Z i)))
+      (q : ∀ i, (toKaroubi _).obj ((Mat_.embedding C).obj (Z i)) ⟶ Y), ∑ i, p i ≫ q i = 𝟙 Y := by
+  let F (i : Y.X.ι) := (Mat_.embedding C).obj (Y.X.X i)
+  let e : Y.X ≅ ⨁ F := Mat_.isoBiproductEmbedding Y.X
+  refine ⟨Y.X.ι, inferInstance, Y.X.X,
+    fun i ↦ Y.decompId_i ≫ (toKaroubi _).map (e.hom ≫ biproduct.π F i),
+    fun i ↦ (toKaroubi _).map (biproduct.ι F i ≫ e.inv) ≫ Y.decompId_p, ?_⟩
+  have : ∑ i, (e.hom ≫ biproduct.π F i) ≫ biproduct.ι F i ≫ e.inv = 𝟙 Y.X := by
+    simp only [← Category.assoc, ← Preadditive.sum_comp]
+    simp only [Category.assoc, ← Preadditive.comp_sum, biproduct.total, Category.comp_id,
+      e.hom_inv_id]
+  calc _ = Y.decompId_i ≫ (toKaroubi _).map
+        (∑ i, (e.hom ≫ biproduct.π F i) ≫ biproduct.ι F i ≫ e.inv) ≫ Y.decompId_p := by
+        simp [Preadditive.comp_sum, Preadditive.sum_comp]
+    _ = 𝟙 Y := by
+        rw [this, Functor.map_id]
+        simp
 
 end Karoubi
 

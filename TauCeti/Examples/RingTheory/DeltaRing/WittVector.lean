@@ -12,7 +12,16 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.DeltaRing.WittVector
 
 /-!
-# Checks for perfect `δ`-rings and Witt vectors
+# Checks for `δ`-rings and Witt vectors
+
+Checks for the `δ`-structure on `W(R)` (`TauCeti.instDeltaRingWittVector`) and its unit
+`TauCeti.DeltaRing.toWittVector`, over coefficient rings both with and without `p`-torsion:
+
+* at `p = 2`, in `W(𝔽₂)`, `δ (V 1)` has zeroth coordinate `1`, although `p = 0` in `𝔽₂`;
+* for the `p`-torsion-free ring `ℤ` with its unique `δ`-structure, every ghost component of
+  `w(n)` is `n`, where `w : ℤ → W(ℤ)` is the unit of the cofree `δ`-ring;
+* at `p = 2`, over `ℤ`, `w(2)` is not the Teichmüller representative `[2]`: its first coordinate is
+  `δ 2 = -1`.
 
 Checks for `TauCeti.instUniqueDeltaRingWittVector` (Bhatt and Scholze, Corollary 2.31):
 
@@ -33,6 +42,23 @@ namespace TauCeti.Examples.DeltaRingWittVector
 open DeltaRing
 
 variable (p : ℕ) [Fact p.Prime]
+
+/-- At `p = 2`, `δ (V 1)` has zeroth coordinate `1` in `W(𝔽₂)`. -/
+example : (delta 2 (WittVector.verschiebung (1 : WittVector 2 (ZMod 2)))).coeff 0 = 1 := by
+  simp [WittVector.verschiebung_coeff_succ]
+
+/-- For `ℤ`, whose Frobenius lift is the identity, every ghost component of `w(n)` is `n`. -/
+example (n : ℤ) (k : ℕ) : WittVector.ghostComponent k (toWittVector p ℤ n) = n := by
+  simp
+
+/-- At `p = 2`, the unit `w : ℤ → W(ℤ)` sends `2` to a Witt vector with first coordinate
+`δ 2 = -1`, so not to the Teichmüller representative `[2]`, whose first coordinate is `0`. -/
+example : (toWittVector 2 ℤ 2).coeff 1 = -1 ∧ toWittVector 2 ℤ 2 ≠ WittVector.teichmuller 2 2 := by
+  have h : (toWittVector 2 ℤ 2).coeff 1 = -1 := by
+    rw [coeff_one_toWittVector, delta_int_two]
+  refine ⟨h, fun h' ↦ ?_⟩
+  rw [h', WittVector.teichmuller_coeff_pos (p := 2) (2 : ℤ) 1 one_pos] at h
+  exact absurd h (by norm_num)
 
 /-- For `k = 𝔽_p`, every `δ`-structure on `W(𝔽_p)` has identity Frobenius. -/
 example (d : DeltaRing p (WittVector p (ZMod p))) :

@@ -672,6 +672,17 @@ theorem coe_coe_invariantsSmoothVectorsEquiv_symm_apply {U : Subgroup G}
     ((ρ.invariantsSmoothVectorsEquiv hU).symm v : V) = v.val :=
   (rfl)
 
+/-- If `ρ` is isomorphic to the smooth part of `τ`, then for an open subgroup `U` the map `ρ → τ`
+restricts to a bijection between the `U`-invariants. -/
+theorem Equiv.bijOn_invariants_of_isOpen {W : Type*} [AddCommGroup W] [Module A W]
+    {τ : Representation A G W} (e : ρ.Equiv τ.smoothVectors.toRepresentation) {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) :
+    Set.BijOn (τ.smoothVectors.subtype.comp e.toIntertwiningMap) (invariants (ρ.comp U.subtype))
+      (invariants (τ.comp U.subtype)) :=
+  IntertwiningMap.bijOn_invariants (Φ := τ.smoothVectors.subtype.comp e.toIntertwiningMap)
+    (τ.smoothVectors.subtype_injective.comp (EquivLike.injective e)) fun w hw ↦
+      ⟨e.symm ⟨w, invariants_le_toSubmodule_smoothVectors hU hw⟩, by simp⟩
+
 variable (ρ) in
 /-- Every vector of a smooth representation of a compact group is fixed by an open normal
 subgroup, the normal core of its stabilizer. -/

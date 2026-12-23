@@ -52,6 +52,8 @@ the two valuative topologies.
 * `ValuativeExtension.valuation_algebraMap_le_one_iff` and
   `ValuativeExtension.valuation_algebraMap_lt_one_iff`: a compatible extension preserves and
   reflects `valuation · ≤ 1` and `valuation · < 1`.
+* `ValuativeExtension.comap_valuationSubring`: the valuation subring of `L` lies over that of
+  `K`.
 * `ValuativeExtension.residueField_algebraMap_residue`: the induced map on residue fields
   intertwines the residue maps.
 * `IsAlgebraic.exists_ne_zero_vle`: a nonzero algebraic element has value at least that of some
@@ -121,6 +123,15 @@ theorem valuation_algebraMap_lt_one_iff (x : A) :
     valuation B (algebraMap A B x) < 1 ↔ valuation A x < 1 := by
   rw [← mapValueGroupWithZero_valuation, ← map_one (mapValueGroupWithZero A B),
     (mapValueGroupWithZero_strictMono (A := A) (B := B)).lt_iff_lt]
+
+/-- In a compatible extension of fields, the valuation subring of `L` lies over that of `K`. -/
+@[simp]
+theorem comap_valuationSubring (K L : Type*) [Field K] [ValuativeRel K] [Field L]
+    [ValuativeRel L] [Algebra K L] [ValuativeExtension K L] :
+    (valuation L).valuationSubring.comap (algebraMap K L) = (valuation K).valuationSubring := by
+  ext x
+  rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
+    Valuation.mem_valuationSubring_iff, valuation_algebraMap_le_one_iff]
 
 end ValuativeExtension
 

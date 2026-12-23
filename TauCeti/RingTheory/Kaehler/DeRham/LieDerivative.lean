@@ -66,6 +66,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
   commuting Lie derivatives on `ExteriorAlgebra S Ω[S⁄R]`.
+* `Derivation.deRhamLieDeriv_pPow`: in exponential characteristic `p`, the Lie derivative along
+  `δ.pPow p` is the `p`-th power of the Lie derivative along `δ`.
 * `Derivation.evalForm D E`: the `S`-linear form on `ExteriorAlgebra S Ω[S⁄R]` evaluating a
   `2`-form on two `R`-derivations `D` and `E`.
 * `Derivation.evalForm_ι_mul_ι` and `Derivation.pairingDual_ιMulti_two_eq_evalForm`: the value
@@ -92,6 +94,8 @@ is obtained from `ExteriorAlgebra.liftTwistedDerivation` with untwisted endomorp
 
 * N. Bourbaki, *Algebra*, Chapter III, §10.
 * I. M. Anderson, *The Variational Bicomplex*, Chapter 1.
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1--118, (3.4.2.3).
 -/
 
 public section
@@ -406,6 +410,29 @@ theorem deRhamLieDeriv_commutator {δ₁ δ₂ : Derivation k S S}
   refine deRhamLieDeriv_unique ⁅δ₁, δ₂⁆ _ ⁅L₁, L₂⁆.property (fun s ↦ ?_) (fun s ↦ ?_)
   · simp [hbr, Derivation.commutator_apply]
   · simp [hbr]
+
+/-- **The `p`-th power identity `(L_δ)^p = L_{δ^p}`.** In exponential characteristic `p`, the
+Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` along the `p`-th power `δ.pPow p` of `δ` is the
+`p`-th power of the Lie derivative along `δ` (Katz, (3.4.2.3)). Here `δ` need not vanish on `R`,
+so this also covers the relative Lie derivative of a compatible pair of derivations. -/
+theorem deRhamLieDeriv_pPow (p : ℕ) [ExpChar S p] (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
+    (δ.pPow p).deRhamLieDeriv (D_pPow_algebraMap_eq_zero p hδ) = δ.deRhamLieDeriv hδ ^ p := by
+  symm
+  refine deRhamLieDeriv_unique _ _ ?_ (fun s ↦ ?_) (fun s ↦ ?_)
+  · rcases expChar_is_prime_or_one S p with hp | rfl
+    · have : CharP S p := (expChar_prime_iff S hp).mp ‹ExpChar S p›
+      have : Fact p.Prime := ⟨hp⟩
+      exact TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero
+        ⟨_, δ.deRhamLieDeriv_mem_derivationLieAlgebra hδ⟩
+        (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero S p))
+    · rw [pow_one]
+      exact δ.deRhamLieDeriv_mem_derivationLieAlgebra hδ
+  · rw [pow_apply_eq_iterate, pPow_apply]
+    exact (Function.Semiconj.iterate_right
+      (fun s ↦ (δ.deRhamLieDeriv_algebraMap hδ s).symm) p s).symm
+  · rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
+    exact Function.Semiconj.iterate_right (δ.extDeriv_deRhamLieDeriv hδ) p _
 
 /-- **Commuting derivations lift to commuting Lie derivatives** on the algebraic de Rham complex. -/
 theorem commute_deRhamLieDeriv_of_lie_eq_zero {δ₁ δ₂ : Derivation k S S}

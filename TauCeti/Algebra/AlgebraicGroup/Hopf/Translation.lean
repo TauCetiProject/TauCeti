@@ -31,6 +31,8 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom`: pullback by right translation by a point, as a
   monoid homomorphism from the convolution group of points to algebra endomorphisms.
+* `TauCeti.Comodule.lid_endOfPoint_regular`: under the tensor unitor, a base-valued point acts
+  on the regular comodule by right translation.
 * `TauCeti.HopfAlgebra.rightTranslationAlgAut`: right translation as a monoid homomorphism
   into the group of algebra automorphisms.
 * `TauCeti.HopfAlgebra.comp_rightTranslationAlgHom`: on points with values in any algebra,
@@ -147,6 +149,16 @@ theorem rightTranslationAlgHom_apply (g : WithConv (H →ₐ[k] k)) (x : H) :
       TensorProduct.rid k H
         (TensorProduct.map LinearMap.id g.ofConv.toLinearMap (Coalgebra.comul x)) :=
   rightTranslationFun_apply g x
+
+/-- **Base-valued points act on the regular comodule by right translation.** Under
+`k ⊗[k] H ≃ H`, the action of a rational point `g` on `f` for the regular coaction `Δ` is the
+pullback of `f` along right translation by `g`, that is, the function `x ↦ f(x g)`. -/
+theorem _root_.TauCeti.Comodule.lid_endOfPoint_regular (g : WithConv (H →ₐ[k] k)) (f : H) :
+    TensorProduct.lid k H (Comodule.endOfPoint H g.ofConv (1 ⊗ₜ f)) =
+      HopfAlgebra.rightTranslationAlgHom g f := by
+  rw [Comodule.endOfPoint_tmul, one_smul, Comodule.instSelf_coact,
+    HopfAlgebra.rightTranslationAlgHom_apply]
+  simp only [TensorProduct.lid_comm, LinearMap.lTensor_def]
 
 /-- Right translation by a point contracts the comultiplication against the point:
 `ρ_g x = ∑ x₍₁₎ g(x₍₂₎)`. -/

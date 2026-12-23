@@ -286,14 +286,16 @@ theorem sgd_convex_ae_tendsto [FiniteDimensional ℝ E] (h : IsSGD ℱ P f η σ
 /-- **Almost sure convergence of stochastic gradient descent on strongly convex functions.** Let
 `f` be `μ`-strongly convex with `0 < μ` and `K`-smooth on a real Hilbert space, with minimizer
 `xstar`, and let the step sizes satisfy the Robbins–Monro conditions `0 ≤ η n`,
-`∑ n, η n = ∞` and `∑ n, η n ^ 2 < ∞`. Then the iterates of stochastic gradient descent started
-in `L²` converge to `xstar` almost surely. -/
+`∑ n, η n = ∞` and `∑ n, η n ^ 2 < ∞`. Then the iterates of stochastic gradient descent converge
+to `xstar` almost surely. No integrability of the start is assumed: by strong convexity the
+start is in `L²` (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`). -/
 theorem sgd_strongConvex_ae_tendsto [CompleteSpace E] {μ : ℝ} (h : IsSGD ℱ P f η σ x g) (hμ : 0 < μ)
     (hs : StrongConvexOn univ μ f) (hf : LipschitzSmoothWith ℝ K f) {xstar : E}
-    (hmin : ∀ y, f xstar ≤ f y) (hx : MemLp (x 0) 2 P) (hη : ∀ n, 0 ≤ η n)
+    (hmin : ∀ y, f xstar ≤ f y) (hη : ∀ n, 0 ≤ η n)
     (hdiv : ¬ Summable η) (hsq : Summable fun n ↦ η n ^ 2) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ x n ω) atTop (𝓝 xstar) := by
   have hc : ConvexOn ℝ univ f := strongConvexOn_zero.mp (hs.mono hμ.le)
+  have hx := h.memLp_iterate_of_strongConvexOn hμ hs hf.differentiable 0
   -- Quadratic growth around the minimizer.
   have hgrowth (y : E) : μ / 2 * ‖y - xstar‖ ^ 2 ≤ f y - f xstar := by
     rw [norm_sub_rev]

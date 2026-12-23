@@ -1,0 +1,345 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
+public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Dilation
+
+/-!
+# The energy of a rough connection potential
+
+Let `S` be a compact matrix structure group with Lie algebra `𝔤`, whose norm is that of the
+`Ad`-invariant inner product of `S`, and let `A` be a `𝔤`-valued one-form on an open subset `Ω` of a
+real inner product space `E` of finite dimension `d`. The pointwise size of its curvature `F` is
+
+`|F|² = ½ ∑_{j,k} ⟨F_{jk}, F_{jk}⟩ = ∑_{j<k} ⟨F_{jk}, F_{jk}⟩`, `F_{jk} = F(eⱼ, eₖ)`,
+
+for any orthonormal basis `(eⱼ)` of `E`, that is half the Hilbert–Schmidt energy
+`ContinuousLinearMap.bilinearHilbertSchmidtEnergy` of `F`, and its energy is
+
+`ℰ(A) = ∫_Ω |F|²`,
+
+an element of `[0, ∞]` (`TauCeti.CompactMatrixStructureGroup.energy`). The density
+`|F|²` is the pairing `LinearMap.BilinForm.vectorFormInner` of `F` with itself, in which the
+pointwise Bogomol'nyi inequality of dimension four is stated
+(`ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner`).
+
+A potential has **finite energy** on `Ω` when it is a rough potential, that is, of class
+`W^{1,d/2}_loc(Ω)`, and its energy is finite
+(`TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`). On `Ω = E = ℝ⁴`, the
+energy-critical dimension, these are the potentials in `W^{1,2}_loc(ℝ⁴)` with curvature in `L²(ℝ⁴)`,
+the finite-energy connections of Oh and Tataru
+(`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff_of_finrank_eq_four`).
+
+The energy is invariant under translations and constant gauge transformations, and in dimension four
+under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it by `|c|^{4-d}`.
+
+## Main declarations
+
+* `TauCeti.CompactMatrixStructureGroup.energy`: the energy, computed from any version of the
+  curvature by `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`.
+* `TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`: finite-energy potentials, which
+  are the rough potentials with square integrable curvature
+  (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
+* `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
+* `TauCeti.CompactMatrixStructureGroup.energy_Ad`: invariance under constant gauge
+  transformations.
+* `TauCeti.CompactMatrixStructureGroup.energy_comp_add_right`: invariance under translations.
+
+## References
+
+* S.-J. Oh and D. Tataru, *The hyperbolic Yang–Mills equation for connections in an arbitrary
+  topological class*, Comm. Math. Phys. 365 (2019), arXiv:1709.08604, Section 1.
+* S.-J. Oh and D. Tataru, *The Yang–Mills heat flow and the caloric gauge*, Astérisque 436
+  (2022), arXiv:1709.08599, Section 1.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Module Set TopologicalSpace
+open scoped ENNReal
+
+namespace TauCeti
+
+namespace CompactMatrixStructureGroup
+
+variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+
+/-- The **energy** `∫_Ω |F|²` on `Ω` of a potential `A` with values in the Lie algebra of `S`, where
+`F` is the weak curvature of `A` and `|F|²` is half the Hilbert–Schmidt energy of `F`. It does not
+depend on the choice of `F` among the functions that agree almost everywhere
+(`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`), and it is `∞` if `A` has no weak
+curvature on `Ω`. -/
+def energy (Ω : Opens E) (A : E → E →L[ℝ] S.NormedLieAlgebra) (μ : Measure E := by volume_tac) :
+    ℝ≥0∞ :=
+  ⨅ (F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (_ : S.HasCurvatureOn Ω A F μ),
+    ∫⁻ x in Ω, ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) ∂μ
+
+/-- `S.IsFiniteEnergyPotential Ω A μ` says that `A` is the potential on `Ω` of a **finite-energy
+connection** on the trivial bundle: it is a rough potential, that is, of class `W^{1,d/2}_loc(Ω)`
+with `d = dim E`, and its curvature is square integrable on `Ω`. -/
+structure IsFiniteEnergyPotential (Ω : Opens E) (A : E → E →L[ℝ] S.NormedLieAlgebra)
+    (μ : Measure E := by volume_tac) : Prop where
+  /-- The potential is of class `W^{1,d/2}_loc`. -/
+  isRoughPotential : S.IsRoughPotential Ω A μ
+  /-- The energy is finite. -/
+  energy_lt_top : S.energy Ω A μ < ∞
+
+variable {S} {μ : Measure E} {Ω Ω' : Opens E} {A A' : E → E →L[ℝ] S.NormedLieAlgebra}
+  {F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+
+/-- The energy is at most the integral of `|F|²` for a curvature `F`; there is equality by
+`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.energy_eq`. -/
+theorem HasCurvatureOn.energy_le (h : S.HasCurvatureOn Ω A F μ) :
+    S.energy Ω A μ ≤ ∫⁻ x in Ω, ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) ∂μ :=
+  iInf₂_le F h
+
+variable [BorelSpace E]
+
+/-- **The energy is `∫_Ω |F|²`** for every version `F` of the curvature. -/
+theorem HasCurvatureOn.energy_eq (h : S.HasCurvatureOn Ω A F μ) :
+    S.energy Ω A μ = ∫⁻ x in Ω, ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) ∂μ := by
+  refine le_antisymm h.energy_le (le_iInf₂ fun F' h' => ?_)
+  exact (lintegral_congr_ae ((h.ae_eq h').mono fun x hx => by simp only [hx])).le
+
+omit [BorelSpace E] in
+/-- The energy only depends on the almost-everywhere class of the potential. -/
+theorem energy_congr_ae (h : A =ᵐ[μ.restrict Ω] A') : S.energy Ω A μ = S.energy Ω A' μ :=
+  iInf_congr fun _ => iInf_congr_Prop
+    ⟨fun hF => hF.congr_ae h, fun hF => hF.congr_ae h.symm⟩ fun _ => rfl
+
+omit [BorelSpace E] in
+/-- The energy increases with the domain. -/
+theorem energy_mono (hΩ : Ω' ≤ Ω) : S.energy Ω' A μ ≤ S.energy Ω A μ :=
+  le_iInf₂ fun _ hF => (hF.mono hΩ).energy_le.trans (lintegral_mono_set hΩ)
+
+omit [BorelSpace E] in
+/-- A potential without a curvature has infinite energy. -/
+theorem energy_eq_top (h : ¬∃ F, S.HasCurvatureOn Ω A F μ) : S.energy Ω A μ = ∞ :=
+  iInf₂_eq_top.2 fun F hF => (h ⟨F, hF⟩).elim
+
+omit [BorelSpace E] in
+/-- The zero potential has zero energy. -/
+@[simp]
+theorem energy_zero : S.energy Ω 0 μ = 0 :=
+  nonpos_iff_eq_zero.1 (hasCurvatureOn_zero.energy_le.trans_eq (by simp))
+
+/-- **Finite energy in terms of the operator norm**: the energy is finite exactly when the
+curvature is square integrable. -/
+theorem HasCurvatureOn.energy_lt_top_iff
+    (h : S.HasCurvatureOn Ω A F μ) : S.energy Ω A μ < ∞ ↔ MemLp F 2 (μ.restrict Ω) := by
+  have hF : MemLp F 2 (μ.restrict Ω) ↔ ∫⁻ x in Ω, ENNReal.ofReal (‖F x‖ ^ 2) ∂μ < ∞ := by
+    rw [h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top]
+    simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  have hc {f g : E → ℝ} (c : ℝ) (hc : 0 ≤ c) (hfg : ∀ x, f x ≤ c * g x)
+      (hg : ∫⁻ x in Ω, ENNReal.ofReal (g x) ∂μ < ∞) :
+      ∫⁻ x in Ω, ENNReal.ofReal (f x) ∂μ < ∞ :=
+    calc ∫⁻ x in Ω, ENNReal.ofReal (f x) ∂μ
+        ≤ ∫⁻ x in Ω, ENNReal.ofReal c * ENNReal.ofReal (g x) ∂μ :=
+          lintegral_mono fun x => (ENNReal.ofReal_le_ofReal (hfg x)).trans_eq
+            (ENNReal.ofReal_mul hc)
+      _ = ENNReal.ofReal c * ∫⁻ x in Ω, ENNReal.ofReal (g x) ∂μ :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg
+  rw [h.energy_eq, hF]
+  exact ⟨hc 2 two_pos.le fun x => by
+      simpa using (F x).sq_norm_le_bilinearHilbertSchmidtEnergy,
+    hc (2⁻¹ * (finrank ℝ E * finrank ℝ E)) (by positivity) fun x => by
+      rw [mul_assoc]
+      gcongr
+      exact (F x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm⟩
+
+private theorem energy_Ad_le (g : S.group) (A : E → E →L[ℝ] S.NormedLieAlgebra) :
+    S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ ≤
+      S.energy Ω A μ := by
+  refine le_iInf₂ fun F hF => (hF.Ad g).energy_le.trans_eq ?_
+  refine lintegral_congr fun x => ?_
+  congr 2
+  exact ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_norm_eq _ _ fun v w => by simp
+
+/-- **The energy is invariant under constant gauge transformations.** -/
+theorem energy_Ad (g : S.group) :
+    S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ =
+      S.energy Ω A μ := by
+  refine le_antisymm (energy_Ad_le g A) ?_
+  have hA : A = fun x => (S.Ad g⁻¹).toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      ((S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) := by
+    have hg (y : S.NormedLieAlgebra) : S.Ad g⁻¹ (S.Ad g y) = y := by simp [map_inv]
+    ext1 x; ext1 v
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
+  conv_lhs => rw [hA]
+  exact energy_Ad_le g⁻¹ _
+
+section HaarMeasure
+
+variable [μ.IsAddHaarMeasure]
+
+private theorem energy_comp_add_right_le {b : E} (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω)
+    (A : E → E →L[ℝ] S.NormedLieAlgebra) :
+    S.energy Ω' (fun x => A (x + b)) μ ≤ S.energy Ω A μ := by
+  refine le_iInf₂ fun F hF => (hF.comp_add_right hΩ.subset).energy_le.trans_eq ?_
+  rw [hΩ]
+  exact (measurePreserving_add_right μ b).setLIntegral_comp_preimage_emb
+    (measurableEmbedding_addRight b)
+    (fun x => ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) Ω
+
+/-- **The energy is invariant under translations**: the energy of `x ↦ A (x + b)` on `Ω - b` is the
+energy of `A` on `Ω`. -/
+theorem energy_comp_add_right {b : E} (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω) :
+    S.energy Ω' (fun x => A (x + b)) μ = S.energy Ω A μ := by
+  refine le_antisymm (energy_comp_add_right_le hΩ A) ?_
+  have h := energy_comp_add_right_le (S := S) (μ := μ) (Ω := Ω') (Ω' := Ω) (b := -b)
+    (by ext x; simp [hΩ]) fun x => A (x + b)
+  simpa only [neg_add_cancel_right] using h
+
+/-- The change of variables `x ↦ c x` in a weighted lower integral over `Ω' = c⁻¹ Ω`. -/
+private theorem setLIntegral_ofReal_mul_comp_smul {c : ℝ} (hc : c ≠ 0)
+    (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) (t : ℝ) (f : E → ℝ≥0∞) :
+    ∫⁻ x in Ω', ENNReal.ofReal t * f (c • x) ∂μ =
+      ENNReal.ofReal (|(c ^ finrank ℝ E)⁻¹| * t) * ∫⁻ x in Ω, f x ∂μ := by
+  have h := Measure.setLIntegral_comp_add_smul μ f 0 hc Ω
+  simp only [zero_add] at h
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hΩ, h, ENNReal.ofReal_mul (abs_nonneg _)]
+  ring
+
+/-- **Scaling of the energy.** In dimension `d` the dilation `A ↦ c A(c ·)` multiplies the energy by
+`c⁴ / |c|^d = |c|^{4-d}`. -/
+theorem energy_dilate {c : ℝ} (hc : c ≠ 0)
+    (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
+    S.energy Ω' (fun x => c • A (c • x)) μ =
+      ENNReal.ofReal (|c| ^ (4 - finrank ℝ E : ℤ)) * S.energy Ω A μ := by
+  by_cases hF : ∃ F, S.HasCurvatureOn Ω A F μ
+  swap
+  · rw [energy_eq_top hF, ENNReal.mul_top (by simpa using zpow_pos (abs_pos.2 hc) _)]
+    refine energy_eq_top fun ⟨F, h⟩ => hF ⟨fun x => c⁻¹ ^ 2 • F (c⁻¹ • x), ?_⟩
+    have h' := h.dilate (c := c⁻¹) (Ω' := Ω) fun x hx => by simpa [hΩ, smul_smul, hc] using hx
+    simpa only [smul_smul, inv_mul_cancel₀ hc, mul_inv_cancel₀ hc, one_smul] using h'
+  obtain ⟨F, h⟩ := hF
+  rw [h.energy_eq, (h.dilate fun x hx => by rwa [hΩ] at hx).energy_eq]
+  have h1 (x : E) : ENNReal.ofReal (2⁻¹ * (c ^ 2 • F (c • x)).bilinearHilbertSchmidtEnergy) =
+      ENNReal.ofReal (c ^ 4) * ENNReal.ofReal (2⁻¹ * (F (c • x)).bilinearHilbertSchmidtEnergy) := by
+    rw [← ENNReal.ofReal_mul (by positivity),
+      ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul]
+    congr 1
+    simp only [norm_pow, Real.norm_eq_abs, sq_abs]
+    ring
+  simp only [h1]
+  rw [setLIntegral_ofReal_mul_comp_smul hc hΩ _
+    fun x => ENNReal.ofReal (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)]
+  congr 2
+  simp [zpow_sub₀ (abs_ne_zero.2 hc), Even.pow_abs (show Even 4 by decide), div_eq_inv_mul]
+
+/-- **In dimension four the energy is invariant under dilations.** -/
+theorem energy_dilate_of_finrank_eq_four (hE : finrank ℝ E = 4) {c : ℝ}
+    (hc : c ≠ 0) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
+    S.energy Ω' (fun x => c • A (c • x)) μ = S.energy Ω A μ := by
+  simp [energy_dilate hc hΩ, hE]
+
+/-- **The critical norm of the curvature is invariant under dilations**: in every dimension `d`,
+`∫ |c² F(c x)|^{d/2} dx = ∫ |F|^{d/2} dx`. -/
+theorem setLIntegral_enorm_rpow_dilate {c : ℝ} (hc : c ≠ 0)
+    (F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
+    ∫⁻ x in Ω', ‖c ^ 2 • F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) ∂μ =
+      ∫⁻ x in Ω, ‖F x‖ₑ ^ (finrank ℝ E / 2 : ℝ) ∂μ := by
+  have hc2 : ‖c ^ 2‖ₑ ^ (finrank ℝ E / 2 : ℝ) = ENNReal.ofReal (|c| ^ finrank ℝ E) := by
+    rw [eNorm_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Real.eNorm_eq_ofReal_abs,
+      ENNReal.ofReal_pow (abs_nonneg c), ← ENNReal.rpow_natCast]
+    congr 1
+    push_cast
+    ring
+  -- A shortcut, not found by instance search through the nested spaces of linear maps.
+  have : NormSMulClass ℝ (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :=
+    NormedSpace.toNormSMulClass (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+  have h1 (x : E) : ‖c ^ 2 • F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) =
+      ENNReal.ofReal (|c| ^ finrank ℝ E) * ‖F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) := by
+    rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ (by positivity), hc2]
+  simp only [h1]
+  rw [setLIntegral_ofReal_mul_comp_smul hc hΩ _ fun x => ‖F x‖ₑ ^ (finrank ℝ E / 2 : ℝ)]
+  simp [abs_pow, hc]
+
+end HaarMeasure
+
+omit [BorelSpace E] in
+/-- The zero potential has finite energy. -/
+@[simp]
+theorem isFiniteEnergyPotential_zero : S.IsFiniteEnergyPotential Ω 0 μ :=
+  ⟨isRoughPotential_zero, by simp⟩
+
+namespace IsFiniteEnergyPotential
+
+omit [BorelSpace E] in
+/-- A finite-energy potential may be changed on a null set. -/
+theorem congr_ae (hA : S.IsFiniteEnergyPotential Ω A μ) (h : A =ᵐ[μ.restrict Ω] A') :
+    S.IsFiniteEnergyPotential Ω A' μ :=
+  ⟨hA.isRoughPotential.congr_ae h, energy_congr_ae h ▸ hA.energy_lt_top⟩
+
+omit [BorelSpace E] in
+/-- Finite-energy potentials restrict to smaller open sets. -/
+theorem mono (hA : S.IsFiniteEnergyPotential Ω A μ) (hΩ : Ω' ≤ Ω) :
+    S.IsFiniteEnergyPotential Ω' A μ :=
+  ⟨hA.isRoughPotential.mono hΩ, (energy_mono hΩ).trans_lt hA.energy_lt_top⟩
+
+/-- Constant gauge transformations preserve finite-energy potentials. -/
+theorem Ad (hA : S.IsFiniteEnergyPotential Ω A μ) (g : S.group) :
+    S.IsFiniteEnergyPotential Ω
+      (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ :=
+  ⟨hA.isRoughPotential.Ad g, (energy_Ad g).trans_lt hA.energy_lt_top⟩
+
+/-- Translations preserve finite-energy potentials. -/
+theorem comp_add_right [μ.IsAddHaarMeasure] {b : E} (hA : S.IsFiniteEnergyPotential Ω A μ)
+    (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) :
+    S.IsFiniteEnergyPotential Ω' (fun x => A (x + b)) μ := by
+  let V : Opens E := Ω.comap ⟨(· + b), continuous_add_const b⟩
+  have hV : S.IsFiniteEnergyPotential V (fun x => A (x + b)) μ :=
+    ⟨hA.isRoughPotential.comp_add_right (mapsTo_preimage _ _),
+      (energy_comp_add_right (Opens.coe_comap _ _)).trans_lt hA.energy_lt_top⟩
+  exact hV.mono hΩ
+
+/-- Dilations preserve finite-energy potentials. -/
+theorem dilate [μ.IsAddHaarMeasure] {c : ℝ} (hA : S.IsFiniteEnergyPotential Ω A μ)
+    (hΩ : MapsTo (c • ·) (Ω' : Set E) Ω) :
+    S.IsFiniteEnergyPotential Ω' (fun x => c • A (c • x)) μ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp only [zero_smul]
+    exact isFiniteEnergyPotential_zero
+  let V : Opens E := Ω.comap ⟨(c • ·), continuous_const_smul c⟩
+  have hV : S.IsFiniteEnergyPotential V (fun x => c • A (c • x)) μ := by
+    refine ⟨hA.isRoughPotential.dilate (mapsTo_preimage _ _), ?_⟩
+    rw [energy_dilate hc (Opens.coe_comap _ _)]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA.energy_lt_top
+  exact hV.mono hΩ
+
+end IsFiniteEnergyPotential
+
+/-- **Finite-energy potentials** are the rough potentials with square integrable curvature. -/
+theorem isFiniteEnergyPotential_iff : S.IsFiniteEnergyPotential Ω A μ ↔
+    S.IsRoughPotential Ω A μ ∧ ∃ F, S.HasCurvatureOn Ω A F μ ∧ MemLp F 2 (μ.restrict Ω) := by
+  constructor
+  · intro h
+    obtain ⟨F, hF⟩ := h.isRoughPotential.exists_hasCurvatureOn
+    exact ⟨h.isRoughPotential, F, hF, hF.energy_lt_top_iff.1 h.energy_lt_top⟩
+  · rintro ⟨hA, F, hF, hF2⟩
+    exact ⟨hA, hF.energy_lt_top_iff.2 hF2⟩
+
+/-- **Finite-energy potentials in dimension four** are the potentials of class `W^{1,2}_loc` with
+square integrable curvature. -/
+theorem isFiniteEnergyPotential_iff_of_finrank_eq_four
+    (hE : finrank ℝ E = 4) : S.IsFiniteEnergyPotential Ω A μ ↔
+      MemW1pLoc 2 Ω A μ ∧ ∃ F, S.HasCurvatureOn Ω A F μ ∧ MemLp F 2 (μ.restrict Ω) := by
+  have h2 : ((finrank ℝ E : ℕ) / 2 : ℝ≥0∞) = 2 := by
+    rw [hE, eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
+    norm_num
+  rw [isFiniteEnergyPotential_iff, isRoughPotential_iff, h2]
+
+end CompactMatrixStructureGroup
+
+end TauCeti

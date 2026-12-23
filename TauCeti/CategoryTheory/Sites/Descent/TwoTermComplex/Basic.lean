@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwoTermComplex.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # The prestack of quotient groupoids of a presheaf of two-term complexes
@@ -104,6 +105,11 @@ lemma app_right_map_right (φ : K ⟶ K') (f : U ⟶ V) (x : (K.obj U).right) :
     (φ.app V).right.hom ((K.map f).right.hom x) = (K'.map f).right.hom ((φ.app U).right.hom x) :=
   congr($(congrArg Arrow.Hom.right (φ.naturality f)).hom x)
 
+/-- Restricting twice in degree one is restricting along the composite. -/
+lemma map_right_map_right {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (x : (K.obj X).right) :
+    (K.map g).right.hom ((K.map f).right.hom x) = (K.map (f ≫ g)).right.hom x := by
+  simp
+
 end TauCeti.TwoTermComplex
 
 open TauCeti.TwoTermComplex
@@ -127,6 +133,10 @@ def quotientGroupoid : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, w} :=
 namespace quotientGroupoid
 
 variable {K} {X : LocallyDiscrete Cᵒᵖ}
+
+/-- The fibres of `quotientGroupoid K` are groupoids. -/
+instance isGroupoid_obj (X : LocallyDiscrete Cᵒᵖ) : IsGroupoid ((quotientGroupoid K).obj X) :=
+  inferInstanceAs (IsGroupoid (K.obj X.as).hom.hom.QuotientGroupoid)
 
 variable (X) in
 /-- The objects of the fibre of `quotientGroupoid K` over `X` are the elements of `E¹(X)`. -/
@@ -179,6 +189,16 @@ theorem label_id (M : (quotientGroupoid K).obj X) : label (𝟙 M) = 0 :=
 theorem label_comp {M N P : (quotientGroupoid K).obj X} (φ : M ⟶ N) (ψ : N ⟶ P) :
     label (φ ≫ ψ) = label φ + label ψ :=
   AddMonoidHom.QuotientGroupoid.label_comp (d := (K.obj X.as).hom.hom) φ ψ
+
+/-- Precomposing with an arrow labelled by `0` does not change the label. -/
+theorem label_comp_of_left {M N P : (quotientGroupoid K).obj X} {φ : M ⟶ N} (ψ : N ⟶ P)
+    (h : label φ = 0) : label (φ ≫ ψ) = label ψ := by
+  rw [label_comp, h, zero_add]
+
+/-- Postcomposing with an arrow labelled by `0` does not change the label. -/
+theorem label_comp_of_right {M N P : (quotientGroupoid K).obj X} (φ : M ⟶ N) {ψ : N ⟶ P}
+    (h : label ψ = 0) : label (φ ≫ ψ) = label φ := by
+  rw [label_comp, h, add_zero]
 
 /-- The arrows `eqToHom h` are labelled by `0`. -/
 @[simp]
@@ -409,7 +429,9 @@ def quotientGroupoidMap (φ : K ⟶ K') : StrongTrans (quotientGroupoid K) (quot
     simp
   naturality_id X := by
     ext M
-    simp [label_mapApp_map]
+    -- `Cat.leftUnitor_hom` and `Cat.rightUnitor_inv` would rewrite the unitors to identities of
+    -- `1`-morphisms before their components are evaluated.
+    simp [label_mapApp_map, -Cat.leftUnitor_hom, -Cat.rightUnitor_inv]
   naturality_comp f g := by
     ext M
     simp [label_mapApp_map]
@@ -444,6 +466,21 @@ theorem label_quotientGroupoidMap_naturality_inv_app (φ : K ⟶ K') {X Y : Loca
     (f : X ⟶ Y) (M : (quotientGroupoid K).obj X) :
     label (((quotientGroupoidMap φ).naturality f).inv.toNatTrans.app M) = 0 := by
   simp [quotientGroupoidMap]
+
+/-- The image `StrongTrans.mapPullHom` of a local arrow under the strong transformation induced by
+`φ` is labelled by the image of its label under `φ⁰`. -/
+@[simp]
+theorem label_quotientGroupoidMap_mapPullHom (φ : K ⟶ K') ⦃X₁ X₂ : C⦄
+    ⦃M₁ : (quotientGroupoid K).obj (.mk (op X₁))⦄ ⦃M₂ : (quotientGroupoid K).obj (.mk (op X₂))⦄
+    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (ψ : ((quotientGroupoid K).map f₁.op.toLoc).toFunctor.obj M₁ ⟶
+      ((quotientGroupoid K).map f₂.op.toLoc).toFunctor.obj M₂) :
+    label (X := .mk (op Y)) ((quotientGroupoidMap φ).mapPullHom ψ) =
+      (φ.app (op Y)).left.hom (label (X := .mk (op Y)) ψ) := by
+  rw [StrongTrans.mapPullHom_def,
+    label_comp_of_left _ (label_quotientGroupoidMap_naturality_inv_app φ _ _),
+    label_comp_of_right _ (label_quotientGroupoidMap_naturality_hom_app φ _ _),
+    label_quotientGroupoidMap_app_map]
 
 /-- **Quasi-isomorphism invariance.** The functor between the fibres over `X` induced by `φ` is an
 equivalence exactly when `φ` is a quasi-isomorphism over `X`: `φ⁰` restricts to a bijection

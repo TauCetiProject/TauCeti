@@ -68,7 +68,9 @@ base change is its composite with the first pullback projection
 `Over.map g ⊣ Over.pullback g` is an isomorphism
 (`CategoryTheory.Over.isIso_mapPullbackAdj_unit_app`). Base change along `f` is bijective on
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
-at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`).
+at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`), and two
+morphisms agree after base change along `f` exactly when they agree after precomposition with this
+counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`).
 
 When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` followed by the
 forgetful functor is a left adjoint
@@ -638,6 +640,17 @@ theorem bijective_pullback_map_iff_bijective_counit_comp {X Y : C} (f : X ⟶ Y)
     rw [Function.comp_apply, Adjunction.homEquiv_counit]
     exact ((mapPullbackAdj f).counit.naturality u).symm
   rw [key, (Equiv.bijective _).of_comp_iff']
+
+/-- Two morphisms `A ⟶ B` agree after base change along `f` exactly when they agree after
+precomposition with the counit `(Over.map f).obj ((Over.pullback f).obj A) ⟶ A` of
+`Over.map f ⊣ Over.pullback f`. -/
+theorem pullback_map_eq_map_iff_counit_comp_eq {X Y : C} (f : X ⟶ Y) [HasPullbacksAlong f]
+    {A B : Over Y} (u v : A ⟶ B) :
+    (pullback f).map u = (pullback f).map v ↔
+      (mapPullbackAdj f).counit.app A ≫ u = (mapPullbackAdj f).counit.app A ≫ v := by
+  -- Both sides are the transposes of the two base changes under the adjunction bijection.
+  rw [← ((mapPullbackAdj f).homEquiv _ _).symm.injective.eq_iff, Adjunction.homEquiv_counit,
+    Adjunction.homEquiv_counit, Adjunction.counit_naturality, Adjunction.counit_naturality]
 
 section HasBinaryProducts
 

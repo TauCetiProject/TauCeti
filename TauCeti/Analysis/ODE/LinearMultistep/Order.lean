@@ -96,6 +96,14 @@ theorem OrderConditions.mono {p q : ℕ} (h : m.OrderConditions p) (hqp : q ≤ 
 theorem OrderConditions.rho_eval_one {p : ℕ} (h : m.OrderConditions p) : m.rho.eval 1 = 0 := by
   simpa [rho_eval_one] using h 0 (Nat.zero_le p)
 
+/-- A method whose newest state coefficient `α k` is nonzero and which satisfies the order
+conditions has at least one step: for `k = 0` the condition `∑ j, α j = 0` says `α 0 = 0`. -/
+theorem OrderConditions.pos_of_ne_zero {p : ℕ} (h : m.OrderConditions p)
+    (hα : m.α (Fin.last k) ≠ 0) : 0 < k := by
+  refine Nat.pos_of_ne_zero fun hk ↦ hα ?_
+  subst hk
+  simpa using h.rho_eval_one
+
 variable (m)
 
 /-- **Exactness on polynomials.** The order conditions up to `p` hold if and only if

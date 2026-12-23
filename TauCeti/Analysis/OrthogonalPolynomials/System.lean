@@ -52,6 +52,7 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 * `IsOrthogonal.nextCoeff_zero`, `IsOrthogonal.nextCoeff_succ`: `k'₀ = 0`, and `k'_{n+1}` is the
   coefficient of `xⁿ` in `p (n + 1)`.
 * `IsOrthogonal.coeff_self`: the coefficient of `xⁿ` in `p n` is its leading coefficient `k_n`.
+* `IsOrthogonal.eq_C_leadingCoeff_zero`: `p 0` is the constant `k_0`.
 
 ## References
 
@@ -245,6 +246,10 @@ theorem nextCoeff_succ (n : ℕ) : (p (n + 1)).nextCoeff = (p (n + 1)).coeff n :
 /-- The coefficient of `xⁿ` in `p n` is its leading coefficient `k_n`. -/
 theorem coeff_self (n : ℕ) : (p n).coeff n = (p n).leadingCoeff :=
   (congrArg (p n).coeff (hp.natDegree_eq n)).symm.trans coeff_natDegree
+
+/-- The constant member `p 0` of an orthogonal system is its leading coefficient `k_0`. -/
+theorem eq_C_leadingCoeff_zero : p 0 = C (p 0).leadingCoeff :=
+  (eq_C_of_natDegree_eq_zero (hp.natDegree_eq 0)).trans (by rw [hp.coeff_self])
 
 end IsOrthogonal
 

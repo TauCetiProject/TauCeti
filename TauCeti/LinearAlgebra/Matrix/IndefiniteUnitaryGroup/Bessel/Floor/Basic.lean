@@ -66,10 +66,13 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `H_{ϱ+1}`; `TauCeti.inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z`: if `s, g ∈ H_ϱ` agree
   on `z`, then `g⁻¹ s ∈ H_{ϱ+1}`; `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an
   element of `U` fixing every `e*_b` is `1`.
+* `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `𝒩_a` fixes `e_a`.
 * `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
   have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
+* `TauCeti.transpose_submatrix_mul_sub_mem_span_of_mem_besselS`: for `s ∈ S` and any matrix `A`,
+  `A s f_b - A f_b` is a combination of the `A f_c` with `c < b`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
@@ -121,6 +124,10 @@ The compatibility with ring maps follows `New.Filling.ratToFin_mem_besselU_iff` 
 `72fead102f663d5c7a407964a13dc0cf9d977207`, generalised to `Q_l` and arbitrary ring maps.
 The ring-map lemmas are adapted from
 [Tau Ceti PR #51784](https://github.com/TauCetiProject/TauCeti/pull/51784) by sqrt-of-2.
+That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem_floorUnipotent` in
+`src/New/Spanning/Frames/RealPlaceGauge.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -244,6 +251,35 @@ theorem mem_partialUnitriangularSubgroup_iff_frame {l : ℕ} (hl : l ≤ ϱ + 1)
   obtain ⟨b, hb, rfl⟩ := exists_besselFrame_eq_of_besselFloor_lt hjf hjl hl
   refine h b hb i fun c hc ↦ ?_
   simpa [hc] using hji
+
+/-- An element `s` of the Bessel subgroup `S` moves each frame vector `f_b` by earlier frame
+vectors; so for every matrix `A`, the vector `A s f_b - A f_b` is a combination of the `A f_c` with
+`c < b`. -/
+theorem transpose_submatrix_mul_sub_mem_span_of_mem_besselS
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T)
+    (A : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (b : Fin (ϱ + 1)) :
+    ((A * ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)).submatrix
+        id besselFrame)ᵀ b - (A.submatrix id besselFrame)ᵀ b ∈
+      Submodule.span R ((A.submatrix id besselFrame)ᵀ '' Set.Iio b) := by
+  set S := ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  -- On the frame, `S` is unitriangular: its column `f_b` is `f_b` plus earlier `e_c`.
+  have hcol (k : BesselIndex ϱ κ) (b : Fin (ϱ + 1)) (hk : ∀ a, besselFrame a = k → b ≤ a) :
+      S k (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame b) :=
+    apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hs b.isLt hk
+  have hU := blockUnitriangular_submatrix_of_apply_eq_one_apply S besselFrame_injective hcol
+  rw [submatrix_mul_of_apply_eq_one_apply A S id besselFrame_injective hcol]
+  set A' := A.submatrix id besselFrame
+  set S' := S.submatrix besselFrame besselFrame
+  have hsum : (A' * S')ᵀ b = ∑ a, S' a b • A'ᵀ a := by
+    ext i
+    simp [Matrix.mul_apply, Finset.sum_apply, mul_comm]
+  rw [hsum, ← Finset.sum_erase_add _ _ (Finset.mem_univ b), hU.apply_of_eq rfl, one_apply_eq,
+    one_smul, add_sub_cancel_right]
+  refine Submodule.sum_mem _ fun a ha ↦ ?_
+  rcases lt_or_gt_of_ne (Finset.ne_of_mem_erase ha) with h | h
+  · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, h, rfl⟩)
+  · rw [hU.blockTriangular h, zero_smul]
+    exact Submodule.zero_mem _
 
 /-! ### The tower of floor groups -/
 
@@ -432,6 +468,20 @@ theorem inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z {s g : unitaryGroupOf (
   rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Subgroup.coe_inv,
     Units.inv_mul, one_mulVec]
 
+/-- An element of `𝒩_a` fixes `e_a`: its column `e_a` is that of `1`. -/
+theorem apply_inl_of_mem_floorUnipotent {a : Fin ϱ} {g : unitaryGroupOf (splitGram ϱ T)}
+    (hg : g ∈ floorUnipotent ϱ T a) (i : BesselIndex ϱ κ) :
+    ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
+  obtain ⟨h_floor, h_unip⟩ := mem_floorUnipotent.1 hg
+  by_cases hi : besselFloor i < a
+  · -- the rows of floor below `a` are those of `1`
+    exact apply_row_of_mem_floorFixingSubgroup a.isLt.le h_floor hi _
+  · -- in the other rows the level is at least that of `e_a`, and `g` is unitriangular
+    refine mem_unipotentBelow.1 h_unip i _ ?_
+    have ha := a.isLt
+    rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> split_ifs <;> omega
+
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}
     {g : unitaryGroupOf (splitGram ϱ T)} (hg : g ∈ floorFixingSubgroup ϱ T a)
@@ -545,6 +595,20 @@ theorem frameMinor_zero : frameMinor T γ 0 = 1 := by
   rw [frameMinor_def]
   have : IsEmpty (Fin ((0 : Fin (ϱ + 2)) : ℕ)) := by simp only [Fin.val_zero]; infer_instance
   exact det_isEmpty
+
+/-- The leading minor of full order `ϱ + 1` is the determinant of the frame Gram matrix. -/
+theorem frameMinor_last : frameMinor T γ (Fin.last (ϱ + 1)) = (frameGram T γ).det :=
+  -- At `j = Fin.last (ϱ + 1)`, `Fin.castLE j.is_le` is the identity of `Fin (ϱ + 1)` by
+  -- definition; the dependent index `Fin ↑j` blocks rewriting it with `Fin.castLE_rfl`.
+  frameMinor_def T γ _
+
+/-- The leading minor of order `ϱ` omits the last frame vector `z`. -/
+theorem frameMinor_castSucc_last :
+    frameMinor T γ (Fin.last ϱ).castSucc =
+      ((frameGram T γ).submatrix Fin.castSucc Fin.castSucc).det :=
+  -- At `j = (Fin.last ϱ).castSucc`, `Fin.castLE j.is_le` is `Fin.castSucc` by definition; the
+  -- dependent index `Fin ↑j` blocks a rewrite.
+  frameMinor_def T γ _
 
 end FrameMinor
 

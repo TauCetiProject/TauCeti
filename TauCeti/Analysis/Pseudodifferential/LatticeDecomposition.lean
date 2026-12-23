@@ -373,7 +373,7 @@ theorem isBallFamily_smulLeft (z : ι → CoordinateSpace n) (r : ℝ)
   have hf (s : List (Fin n)) : ‖coordinateDeriv s (fun y ↦ L (φ i y)) x‖ ≤ max (B s.length) 0 :=
     calc ‖coordinateDeriv s (fun y ↦ L (φ i y)) x‖
         ≤ ‖iteratedFDeriv ℝ s.length (L ∘ φ i) x‖ :=
-          norm_coordinateDeriv_le s (hLφ.of_le (by exact_mod_cast le_top)) x
+          norm_coordinateDeriv_le s (hLφ.of_le (by exact_mod_cast le_top)).contDiffAt
       _ ≤ ‖L‖ * ‖iteratedFDeriv ℝ s.length (φ i) x‖ :=
           L.norm_iteratedFDeriv_comp_left (hφ i).contDiffAt (by exact_mod_cast le_top)
       _ ≤ 1 * max (B s.length) 0 := mul_le_mul hL ((hB _ i x).trans (le_max_left _ _))

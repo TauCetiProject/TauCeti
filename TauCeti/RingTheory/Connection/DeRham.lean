@@ -144,14 +144,21 @@ theorem isGriffithsTransversal_iff (c : ModuleConnection d M) (F : ℤ → Submo
   Iff.rfl
 
 omit [IsScalarTower R A Ω] in
+/-- Every connection is transversal to the constant filtration `F j = M`, whose filtered de Rham
+complex is the whole de Rham complex `M ⊗ ⋀•Ω`. -/
+theorem isGriffithsTransversal_top (c : ModuleConnection d M) :
+    c.IsGriffithsTransversal fun _ ↦ ⊤ :=
+  fun _ m _ ↦ LinearMap.rTensor_surjective Ω (g := (⊤ : Submodule A M).subtype)
+    (fun x ↦ ⟨⟨x, Submodule.mem_top⟩, rfl⟩) (c m)
+
+omit [IsScalarTower R A Ω] in
 /-- Every connection is transversal to the filtration that is `M` up to `k` and `0` above `k`,
 the filtration of the twist `O(-k)` of a module with connection. -/
 theorem isGriffithsTransversal_ite (c : ModuleConnection d M) (k : ℤ) :
     c.IsGriffithsTransversal fun j ↦ if j ≤ k then ⊤ else ⊥ := by
   intro j m hm
   by_cases hj : j ≤ k
-  · obtain ⟨z, hz⟩ := LinearMap.rTensor_surjective Ω (g := (⊤ : Submodule A M).subtype)
-      (fun x ↦ ⟨⟨x, Submodule.mem_top⟩, rfl⟩) (c m)
+  · obtain ⟨z, hz⟩ := c.isGriffithsTransversal_top j m Submodule.mem_top
     have hle : (⊤ : Submodule A M) ≤ if j - 1 ≤ k then ⊤ else ⊥ := by simp [show j - 1 ≤ k by omega]
     refine ⟨(Submodule.inclusion hle).rTensor Ω z, ?_⟩
     rw [← hz, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, Submodule.subtype_comp_inclusion]
@@ -366,10 +373,8 @@ theorem IsHorizontal.rTensor_extDeriv {c : ModuleConnection d M} {c' : ModuleCon
     (x : M ⊗[A] ExteriorAlgebra A Ω) :
     f.rTensor (ExteriorAlgebra A Ω) (c.extDeriv hD x) =
       c'.extDeriv hD (f.rTensor (ExteriorAlgebra A Ω) x) := by
-  have hF : ExteriorAlgebra.semilinearMapLinear (LinearMap.id : Ω →ₗ[A] Ω) = LinearMap.id :=
-    LinearMap.ext fun ξ ↦ by simp
   have h := ((isSemilinearHorizontal_id_iff c c' f).mpr hf).map_extDeriv hD hD (by simp) x
-  rwa [hF, ← LinearMap.rTensor_def] at h
+  rwa [ExteriorAlgebra.semilinearMapLinear_id, ← LinearMap.rTensor_def] at h
 
 /-- Horizontal maps commute with the curvatures of the connections. -/
 theorem IsHorizontal.rTensor_curvature {c : ModuleConnection d M} {c' : ModuleConnection d N}

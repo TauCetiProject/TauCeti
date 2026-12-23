@@ -88,6 +88,8 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
 * `LinearMap.pow_finrank_le_normDet_of_mul_norm_le`, `LinearMap.normDet_le_pow_finrank_of_norm_le`,
   `LinearMap.normDet_eq_pow_finrank_of_norm_eq`: uniform lower, upper, and exact norm bounds on a
   linear map control its `normDet` by the `finrank`-th power of the factor.
+* `ContinuousLinearMap.normDet_domRestrict_le_norm_pow`: the `normDet` of the restriction of `L` to
+  a submodule `S` is at most `‖L‖ ^ dim S`.
 * `LinearMap.normDet_comp_comp_le_prod_singularValues`: cutting a map `A` down by contractions on
   both sides to a source of dimension `k` leaves a `normDet` of at most `∏_{i < k} σᵢ(A)`.
 * `LinearMap.normDet_eq_mul_normDet_orthogonal`,
@@ -657,6 +659,23 @@ theorem normDet_eq_norm_mul_normDet_orthogonal (f : E →ₗ[𝕜] F) {u : E} (h
   rw [f.normDet_eq_div_mul_normDet_orthogonal hu0 horth, hu, div_one]
 
 end Orthogonal
+
+/-- The norm determinant of the restriction of a map to a submodule depends only on the submodule,
+not on how it is written. -/
+theorem normDet_domRestrict_congr {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (M : E →ₗ[𝕜] F)
+    {R R' : Submodule 𝕜 E} [FiniteDimensional 𝕜 R] [FiniteDimensional 𝕜 R'] (h : R = R') :
+    (M.domRestrict R).normDet = (M.domRestrict R').normDet := by
+  subst h
+  rfl
+
+/-- The norm determinant of the restriction of a continuous linear map `L` to a finite-dimensional
+submodule `S` is at most `‖L‖ ^ dim S`. -/
+theorem _root_.ContinuousLinearMap.normDet_domRestrict_le_norm_pow {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (L : E →L[𝕜] F) (S : Submodule 𝕜 E) [FiniteDimensional 𝕜 S] :
+    (L.toLinearMap.domRestrict S).normDet ≤ ‖L‖ ^ Module.finrank 𝕜 S :=
+  normDet_le_pow_finrank_of_norm_le _ fun u ↦ by simpa using L.le_opNorm (u : E)
 
 /-- Postcomposition by an operator with norm bounded by r scales the norm determinant by
 at most the corresponding power of r. -/

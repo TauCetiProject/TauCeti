@@ -34,6 +34,11 @@ the lattice spanned by `c` at `S` lies in its dual for `t₀⁻¹ T`.
   `f_{D,T}(X · cut_S(z_D(M))) = ψ_f(-e_S tr(T c M_f c*)) f_{D,T}(X)`.
 * `TauCeti.IsotropicSplitting.siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero`:
   if `f_{D,T}(X) ≠ 0`, then `T[c]` is integral at the places of `S`.
+* `TauCeti.IsotropicSplitting.siegelBracket_mem_matrix_sIntegralAdeles_of_shiftedMean_ne_zero`:
+  if `X` has the cut along `S` of a point acting on the frame by `c`, and the shifted mean
+  `a ↦ φ⁺_X(a) = f⁺(n_v(a) X)` is not identically zero, then `T[c]` is integral at `S`: some
+  `φ⁺_X(a)`, a mean over `b` of `f_{D,T}(n_u(b) n_v(a) X)`, has a nonzero term, and the line
+  shifts fix the frame.
 * `TauCeti.IsotropicSplitting.inv_siegelBracket_mem_matrix_sIntegralAdeles`: if a shifted mean
   `φ⁺_g` does not vanish, and `φ⁺_g` and `φ⁻_g` are supported on the lattice of `γ` up to scalars
   `t`, `t'` with `conj t' · t = 1`, then `T[γ]⁻¹` is integral at `S`: the lattice of `γ` contains
@@ -43,7 +48,9 @@ the lattice spanned by `c` at `S` lies in its dual for `t₀⁻¹ T`.
 ## Attribution
 
 Adapted from `New.Exchange.centreCoeff_mul_radicalCentre`,
-`New.Exchange.isIntMatrix_siegelBracket` and
+`New.Exchange.isIntMatrix_siegelBracket`,
+`New.Exchange.StraightPoint.exists_centreCoeff_ne_zero`,
+`New.Exchange.StraightPoint.isIntMatrix_siegelBracket` and
 `New.Exchange.StraightPoint.isIntMatrix_inv_siegelBracket` in
 `src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
 leanprover-community/riemann-hypothesis
@@ -53,6 +60,8 @@ the character is taken at an inverse different idele `δ`, and the frame of `D` 
 because `D` is composed of base-adapted splittings; here `S` is stable under conjugation and the
 integrality of the finite frame is the hypothesis. The inverse is stated there for straight
 points; here for any point and any `γ`, `t`, `t'` on whose lattice the shifted means live.
+Likewise the nonzero shifted mean is taken there at a straight point; here at any point with the
+cut along `S` of a point acting on the frame.
 -/
 
 public section
@@ -155,6 +164,43 @@ theorem siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero {Φ : CM
     exact Circle.coe_eq_one.1 h_one
   exact (indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles S _).1
     ((W.forall_selfDualAddChar_mul_eq_one_iff _).1 h_char)
+
+/-- **A nonzero shifted mean bounds the lattice by its dual.** Let `f` be left invariant under the
+rational points and right invariant under the points of `K₀` supported on `S`, let the finite
+adelic frame of `D` be integral, and let `X` have the same components at the places of `S` as a
+point `g` whose finite component acts on that frame by `c`. If the shifted mean `a ↦ φ⁺_X(a)` is not
+identically zero, then the Siegel bracket `T[c] = t₀⁻¹ c* T c` is integral at the places of `S`. -/
+theorem siegelBracket_mem_matrix_sIntegralAdeles_of_shiftedMean_ne_zero {Φ : CMType E}
+    (W : WeilData Φ) (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
+    (hK : ∀ h ∈ integralAdelicUnitaryGroup E n ⊓ finiteAdelicUnitaryGroup.supportedOn E n S,
+      ∀ x, f (x * adelicUnitaryGroup.ofFinite E s h) = f x)
+    (hk : ∀ i j, D.finiteSplitting.k i j ∈ integralAdeles (𝓞 E) E) {j : Eˣ}
+    (hj : star (j : E) = -j) (u v : Matrix n₀ Unit E) {T : Matrix p p E}
+    {X g : adelicUnitaryGroup E s}
+    (hX : adelicUnitaryGroup.cut E s S hS X = adelicUnitaryGroup.cut E s S hS g)
+    {c : Matrix p p 𝔸ᶠ[E]}
+    (hg : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * c)
+    (h_ne : D.shiftedMean hj u v T f X ≠ 0) :
+    W.siegelBracket T c ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix := by
+  obtain ⟨a, ha⟩ := Function.ne_iff.1 h_ne
+  -- a mean of zeros is zero, so the mean `φ⁺_X(a)` has a nonzero term
+  obtain ⟨b, hb⟩ : ∃ b, D.centerCoeff T f
+      (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * X)) ≠ 0 := by
+    by_contra h
+    push Not at h
+    refine ha ?_
+    simp only [Pi.zero_apply, shiftedMean_def, partialMean_def, h,
+      AddSubgroup.quotientMean_const]
+  -- the term is at `n_u(b) n_v(a) X`, which has the cut of `n_u(b) n_v(a) g`; the line shifts fix
+  -- the frame, so that point acts on it by `c`
+  refine D.siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero hS W hΓ hK hk
+    (g := D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g))
+    (by simp only [map_mul, hX]) ?_ hb
+  rw [map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul,
+    Matrix.mul_assoc, Matrix.mul_assoc, hg, ← Matrix.mul_assoc _ D.finiteSplitting.k,
+    D.finitePart_adelicLineShift_mul_k hj v a, ← Matrix.mul_assoc,
+    D.finitePart_adelicLineShift_mul_k hj u b]
 
 include hS in
 /-- Let `T[γ] x` be the unit column at `k`, `conj t' · t = 1`, and let `γ⁻¹ (t' b_f*)` be integral

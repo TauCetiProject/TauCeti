@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing
 import TauCeti.Algebra.Coalgebra.Basic
 
@@ -46,6 +47,21 @@ the smash product.
   satisfying the exchange rule.
 * `SkewHopfPairing.isCompatible_iff_cross` and `Double.cross_rule`: the exchange rule is
   equivalent to the cross rule, through the convolution inverse `SkewHopfPairing.convPairingInv`.
+* `SkewHopfPairing.isCompatible_of_subcoalgebra`: compatibility can be checked by the cross rule
+  on subcoalgebras generating `A` and `B`.
+* `SkewHopfPairing.isCompatible_of_adjoin_eq_top`: compatibility can be checked by the cross rule
+  on generators of `A` and `B` whose spans are subcoalgebras.
+
+## Compatibility on generators
+
+To check compatibility on subcoalgebras `M` and `N` generating `A` and `B`, write `F` for the
+linear map `a ⊗ b ↦ f(a) g(b)` on the double; `(f, g)` is compatible exactly when `F` is
+multiplicative, and `F((a ⊗ 1) x) = f(a) F(x)` and `F(x (1 ⊗ b)) = F(x) g(b)` always hold. The
+cross rule on `M × N` gives the exchange rule there, as the legs of the coproducts stay in `M` and
+`N`. For generators `u x` of `A` and `v y` of `B` whose spans are subcoalgebras, the cross rule on
+the generators extends to the spans by bilinearity. The elements `b` with
+`F((1 ⊗ b)(m ⊗ 1)) = g(b) f(m)` for all `m ∈ M` form a subalgebra, since `B ⊗ Bᶜᵒᵖ` preserves `M`;
+so do the elements `a` with `F(x (a ⊗ 1)) = F(x) f(a)` for all `x`.
 
 ## References
 
@@ -629,7 +645,233 @@ theorem coe_liftEquiv_symm_apply (F : Double φ →ₐ[R] C) :
     ((liftEquiv (φ := φ)).symm F).val = (F.comp includeA, F.comp includeB) :=
   (rfl)
 
+/-! ### Compatibility on generators -/
+
+/-- `F((a ⊗ 1) x) = f(a) F(x)` for the linear map `F(a ⊗ b) = f(a) g(b)`. -/
+private theorem liftLinear_includeA_mul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A)
+    (x : Double φ) : liftLinear f g (includeA a * x) = f a * liftLinear f g x := by
+  induction x using inductionOn with
+  | pure a' b =>
+    rw [← includeA_mul_includeB, ← mul_assoc, ← map_mul, includeA_mul_includeB,
+      includeA_mul_includeB, liftLinear_pure, liftLinear_pure, map_mul, mul_assoc]
+  | add x y hx hy => rw [mul_add, map_add, map_add, hx, hy, mul_add]
+
+/-- `F(x (1 ⊗ b)) = F(x) g(b)` for the linear map `F(a ⊗ b) = f(a) g(b)`. -/
+private theorem liftLinear_mul_includeB (f : A →ₐ[R] C) (g : B →ₐ[R] C) (x : Double φ)
+    (b : B) : liftLinear f g (x * includeB b) = liftLinear f g x * g b := by
+  induction x using inductionOn with
+  | pure a b' =>
+    rw [← includeA_mul_includeB, mul_assoc, ← map_mul, includeA_mul_includeB,
+      includeA_mul_includeB, liftLinear_pure, liftLinear_pure, map_mul, mul_assoc]
+  | add x y hx hy => rw [add_mul, map_add, map_add, hx, hy, add_mul]
+
+private theorem liftLinear_includeA (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) :
+    liftLinear (φ := φ) f g (includeA a) = f a := by
+  rw [includeA_eq_pure, liftLinear_pure, map_one, mul_one]
+
+private theorem liftLinear_includeB (f : A →ₐ[R] C) (g : B →ₐ[R] C) (b : B) :
+    liftLinear (φ := φ) f g (includeB b) = g b := by
+  rw [includeB_eq_pure, liftLinear_pure, map_one, one_mul]
+
+/-- `F((1 ⊗ b)(a ⊗ 1))` is the right-hand side of the exchange rule in `IsCompatible`. -/
+private theorem liftLinear_includeB_mul_includeA (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A)
+    (b : B) :
+    liftLinear f g (includeB (φ := φ) b * includeA a) =
+      LinearMap.mul' R C (TensorProduct.map
+        (f.toLinearMap ∘ₗ LinearMap.applyₗ a ∘ₗ φ.contractBoth.action.toLinearMap ∘ₗ
+          TensorProduct.map LinearMap.id (Coop.linearEquiv R B).symm.toLinearMap) g.toLinearMap
+        (TensorProduct.rightComm R B B B ((comul (R := R) (A := B)).rTensor B (comul b)))) := by
+  let r := ℛ R b
+  let s := fun i ↦ ℛ R (r.left i)
+  rw [includeB_mul_includeA r s, ← r.eq]
+  simp [map_sum, ← (s _).eq, TensorProduct.sum_tmul, liftLinear_pure]
+
+private theorem isCompatible_iff_liftLinear {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
+    φ.IsCompatible f g ↔ ∀ a b, g b * f a = liftLinear f g (includeB (φ := φ) b * includeA a) := by
+  simp only [IsCompatible, liftLinear_includeB_mul_includeA]
+
+/-- `F((1 ⊗ b)(a ⊗ 1))` as a convolution product. -/
+private theorem liftLinear_includeB_mul_includeA_eq_conv (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A)
+    (b : B) :
+    liftLinear f g (includeB (φ := φ) b * includeA a) =
+      (φ.convPairingInv C * (convAB f g * φ.convPairing C)) (a ⊗ₜ[R] b) := by
+  rw [liftLinear_includeB_mul_includeA, conv_apply_tmul,
+    compatRHS_eq (ℛ R b) (fun i ↦ ℛ R ((ℛ R b).right i))]
+
 end Double
+
+/-- The cross rule at `a ⊗ b` gives the exchange rule there, provided it holds at the right legs
+of representations of `Δ a` and `Δ b`. -/
+private theorem convBA_apply_tmul_eq {f : A →ₐ[R] C} {g : B →ₐ[R] C} {a : A} {b : B}
+    {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ)
+    (h : ∀ i ∈ ra.index, ∀ j ∈ rb.index,
+      (φ.convPairing C * convBA f g) (ra.right i ⊗ₜ[R] rb.right j) =
+        (convAB f g * φ.convPairing C) (ra.right i ⊗ₜ[R] rb.right j)) :
+    convBA f g (a ⊗ₜ[R] b) =
+      (φ.convPairingInv C * (convAB f g * φ.convPairing C)) (a ⊗ₜ[R] b) := by
+  rw [← one_mul (convBA f g), ← φ.convPairingInv_mul_convPairing C, mul_assoc,
+    (ra.tmul rb).convMul_apply, (ra.tmul rb).convMul_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  simp only [Repr.tmul_index, Finset.mem_product] at hp
+  simp only [Repr.tmul_right, h _ hp.1 _ hp.2]
+
+/-- The cross rule on generators `u x`, `v y`, computed in representations `ru x` and `rv y`,
+extends to the spans of the generators by bilinearity. -/
+private theorem cross_of_mem_span {f : A →ₐ[R] C} {g : B →ₐ[R] C} {α β : Type*} {u : α → A}
+    {v : β → B} {ι : α → Type*} (ru : ∀ x, Repr R (u x) (ι x)) {κ : β → Type*}
+    (rv : ∀ y, Repr R (v y) (κ y))
+    (h : ∀ x y, ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).left i) ((rv y).left j) • (g ((rv y).right j) * f ((ru x).right i)) =
+      ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).right i) ((rv y).right j) • (f ((ru x).left i) * g ((rv y).left j)))
+    {m : A} (hm : m ∈ Submodule.span R (Set.range u)) {n : B}
+    (hn : n ∈ Submodule.span R (Set.range v)) :
+    (φ.convPairing C * convBA f g) (m ⊗ₜ[R] n) = (convAB f g * φ.convPairing C) (m ⊗ₜ[R] n) := by
+  induction hm using Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨x, rfl⟩ := hm
+    induction hn using Submodule.span_induction with
+    | mem n hn =>
+      obtain ⟨y, rfl⟩ := hn
+      rw [convPairing_mul_convBA_apply f g (ru x) (rv y),
+        convAB_mul_convPairing_apply f g (ru x) (rv y)]
+      exact h x y
+    | zero => simp only [TensorProduct.tmul_zero, map_zero]
+    | add n n' _ _ h₁ h₂ => simp only [TensorProduct.tmul_add, map_add, h₁, h₂]
+    | smul c n _ h₁ => simp only [TensorProduct.tmul_smul, map_smul, h₁]
+  | zero => simp only [TensorProduct.zero_tmul, map_zero]
+  | add m m' _ _ h₁ h₂ => simp only [TensorProduct.add_tmul, map_add, h₁, h₂]
+  | smul c m _ h₁ => simp only [← TensorProduct.smul_tmul', map_smul, h₁]
+
+/-- The action of `B ⊗ Bᶜᵒᵖ` on `A` through `φ` preserves every subcoalgebra of `A`. -/
+private theorem contractBoth_action_mem (M : Subcoalgebra R A) {m : A} (hm : m ∈ M) (x z : B) :
+    φ.contractBoth.action (x ⊗ₜ[R] Coop.mk z) m ∈ M := by
+  obtain ⟨r, hr⟩ := M.exists_repr hm
+  choose s hs using fun i ↦ M.exists_repr (hr i).2
+  rw [φ.contractBoth_action_tmul_mk r s]
+  exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
+    Submodule.smul_mem _ _ (hs i j).1
+
+namespace Double
+
+variable {f : A →ₐ[R] C} {g : B →ₐ[R] C}
+
+/-- If the cross rule holds on `M × N` for subcoalgebras `M` and `N`, then so does the exchange
+rule `F((1 ⊗ n)(m ⊗ 1)) = g(n) f(m)`. -/
+private theorem liftLinear_includeB_mul_includeA_of_cross {M : Subcoalgebra R A}
+    {N : Subcoalgebra R B} (hcross : ∀ m ∈ M, ∀ n ∈ N, (φ.convPairing C * convBA f g) (m ⊗ₜ[R] n) =
+      (convAB f g * φ.convPairing C) (m ⊗ₜ[R] n))
+    {m : A} (hm : m ∈ M) {n : B} (hn : n ∈ N) :
+    liftLinear f g (includeB (φ := φ) n * includeA m) = g n * f m := by
+  obtain ⟨rm, hrm⟩ := M.exists_repr hm
+  obtain ⟨rn, hrn⟩ := N.exists_repr hn
+  rw [liftLinear_includeB_mul_includeA_eq_conv, ← convBA_apply_tmul f g m n]
+  exact (convBA_apply_tmul_eq rm rn fun i _ j _ ↦ hcross _ (hrm i).2 _ (hrn j).2).symm
+
+/-- For a subcoalgebra `M` of `A`, the elements `b` with `F((1 ⊗ b)(m ⊗ 1)) = g(b) f(m)` for all
+`m ∈ M` form a subalgebra: if they include a generating set of `B`, they are all of `B`. -/
+private theorem liftLinear_includeB_mul_includeA_of_adjoin {M : Subcoalgebra R A} {s : Set B}
+    (hs : Algebra.adjoin R s = ⊤)
+    (h : ∀ b ∈ s, ∀ m ∈ M, liftLinear f g (includeB (φ := φ) b * includeA m) = g b * f m)
+    (b : B) : ∀ m ∈ M, liftLinear f g (includeB (φ := φ) b * includeA m) = g b * f m := by
+  induction (hs ▸ Algebra.mem_top : b ∈ Algebra.adjoin R s) using Algebra.adjoin_induction with
+  | mem b hb => exact h b hb
+  | algebraMap c =>
+    intro m _
+    rw [AlgHom.commutes, ← Algebra.smul_def, map_smul, liftLinear_includeA, AlgHom.commutes,
+      ← Algebra.smul_def]
+  | add b b' _ _ h₁ h₂ =>
+    intro m hm
+    rw [map_add, add_mul, map_add, h₁ m hm, h₂ m hm, map_add, add_mul]
+  | mul b b' _ _ h₁ h₂ =>
+    intro m hm
+    -- Expand `(1 ⊗ b')(m ⊗ 1) = Σ (mᵢⱼ ⊗ 1)(1 ⊗ bᵢⱼ)` with `mᵢⱼ ∈ M`, and use the rule for `b`
+    -- on each `(1 ⊗ b)(mᵢⱼ ⊗ 1)`.
+    let r := ℛ R b'
+    let s := fun i ↦ ℛ R (r.left i)
+    have hb' := h₂ m hm
+    rw [includeB_mul_includeA r s, map_sum] at hb'
+    simp only [map_sum, includeA_mul_includeB, liftLinear_pure] at hb'
+    rw [map_mul (includeB (φ := φ)) b b', mul_assoc, includeB_mul_includeA r s, Finset.mul_sum,
+      map_sum, map_mul g, mul_assoc, ← hb', Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.mul_sum, map_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [← mul_assoc, liftLinear_mul_includeB, h₁ _ (contractBoth_action_mem M hm _ _), mul_assoc]
+
+/-- The elements `a` with `F(x (a ⊗ 1)) = F(x) f(a)` for all `x` form a subalgebra: if they include
+a generating set of `A`, they are all of `A`. -/
+private theorem liftLinear_mul_includeA_of_adjoin {s : Set A} (hs : Algebra.adjoin R s = ⊤)
+    (h : ∀ a ∈ s, ∀ x : Double φ, liftLinear f g (x * includeA a) = liftLinear f g x * f a)
+    (a : A) : ∀ x : Double φ, liftLinear f g (x * includeA a) = liftLinear f g x * f a := by
+  induction (hs ▸ Algebra.mem_top : a ∈ Algebra.adjoin R s) using Algebra.adjoin_induction with
+  | mem a ha => exact h a ha
+  | algebraMap c =>
+    intro x
+    rw [AlgHom.commutes, AlgHom.commutes, ← Algebra.commutes, ← Algebra.smul_def, map_smul,
+      ← Algebra.commutes, ← Algebra.smul_def]
+  | add a a' _ _ h₁ h₂ =>
+    intro x
+    rw [map_add, mul_add, map_add, h₁, h₂, map_add, mul_add]
+  | mul a a' _ _ h₁ h₂ =>
+    intro x
+    rw [map_mul (includeA (φ := φ)) a a', ← mul_assoc, h₂, h₁, map_mul f, mul_assoc]
+
+end Double
+
+/-- **Compatibility can be checked on generating subcoalgebras.** Let `M` and `N` be subcoalgebras
+that generate `A` and `B` as algebras. If the cross rule
+`Σ φ(m₁, n₁) g(n₂) f(m₂) = Σ f(m₁) g(n₁) φ(m₂, n₂)` holds for all `m ∈ M` and `n ∈ N`, then `f` and
+`g` are compatible with `φ`. -/
+theorem isCompatible_of_subcoalgebra {f : A →ₐ[R] C} {g : B →ₐ[R] C} {M : Subcoalgebra R A}
+    {N : Subcoalgebra R B} (hM : Algebra.adjoin R (M : Set A) = ⊤)
+    (hN : Algebra.adjoin R (N : Set B) = ⊤)
+    (h : ∀ m ∈ M, ∀ n ∈ N, ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
+        φ ((ℛ R m).left i) ((ℛ R n).left j) • (g ((ℛ R n).right j) * f ((ℛ R m).right i)) =
+      ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
+        φ ((ℛ R m).right i) ((ℛ R n).right j) • (f ((ℛ R m).left i) * g ((ℛ R n).left j))) :
+    φ.IsCompatible f g := by
+  -- The exchange rule `F((1 ⊗ b)(m ⊗ 1)) = g(b) f(m)` holds for `m ∈ M` and all `b`.
+  have hB := Double.liftLinear_includeB_mul_includeA_of_adjoin (φ := φ) (f := f) (M := M) hN
+    fun _ hb _ hm ↦ Double.liftLinear_includeB_mul_includeA_of_cross (N := N)
+      (fun m hm n hn ↦ (convPairing_mul_convBA_apply f g (ℛ R m) (ℛ R n)).trans
+        ((h m hm n hn).trans (convAB_mul_convPairing_apply f g _ _).symm)) hm hb
+  -- Hence `F(x (a ⊗ 1)) = F(x) f(a)` for all `x` and `a`.
+  have hA := Double.liftLinear_mul_includeA_of_adjoin (φ := φ) (g := g) hM fun a ha x ↦ by
+    induction x using Double.inductionOn with
+    | pure a' b =>
+      rw [← Double.includeA_mul_includeB, mul_assoc, Double.liftLinear_includeA_mul,
+        hB b a ha, Double.liftLinear_includeA_mul, Double.liftLinear_includeB, mul_assoc]
+    | add x y hx hy => rw [add_mul, map_add, hx, hy, map_add, add_mul]
+  exact Double.isCompatible_iff_liftLinear.mpr fun a b ↦ by
+    rw [hA a, Double.liftLinear_includeB]
+
+/-- **Compatibility can be checked on generators.** Let `u` and `v` generate `A` and `B` as
+algebras, and let `ru x` and `rv y` be representations of `Δ (u x)` and `Δ (v y)` whose legs lie
+in the spans of the `u x` and of the `v y`, so that these spans are subcoalgebras. If the cross
+rule `Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for each `a = u x` and `b = v y`,
+computed in these representations, then `f` and `g` are compatible with `φ`. This is
+`isCompatible_of_subcoalgebra` for the spans of the generators. -/
+theorem isCompatible_of_adjoin_eq_top {f : A →ₐ[R] C} {g : B →ₐ[R] C} {α β : Type*}
+    {u : α → A} {v : β → B} (hu : Algebra.adjoin R (Set.range u) = ⊤)
+    (hv : Algebra.adjoin R (Set.range v) = ⊤) {ι : α → Type*} (ru : ∀ x, Repr R (u x) (ι x))
+    {κ : β → Type*} (rv : ∀ y, Repr R (v y) (κ y))
+    (hru : ∀ x, ∀ i ∈ (ru x).index, (ru x).left i ∈ Submodule.span R (Set.range u) ∧
+      (ru x).right i ∈ Submodule.span R (Set.range u))
+    (hrv : ∀ y, ∀ j ∈ (rv y).index, (rv y).left j ∈ Submodule.span R (Set.range v) ∧
+      (rv y).right j ∈ Submodule.span R (Set.range v))
+    (h : ∀ x y, ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).left i) ((rv y).left j) • (g ((rv y).right j) * f ((ru x).right i)) =
+      ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).right i) ((rv y).right j) • (f ((ru x).left i) * g ((rv y).left j))) :
+    φ.IsCompatible f g :=
+  isCompatible_of_subcoalgebra
+    (M := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span ru hru)
+    (N := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span rv hrv)
+    (top_unique (hu.symm.le.trans (Algebra.adjoin_mono Submodule.subset_span)))
+    (top_unique (hv.symm.le.trans (Algebra.adjoin_mono Submodule.subset_span)))
+    fun m hm n hn ↦ (convPairing_mul_convBA_apply f g (ℛ R m) (ℛ R n)).symm.trans
+      ((cross_of_mem_span ru rv h hm hn).trans (convAB_mul_convPairing_apply f g _ _))
 
 end SkewHopfPairing
 

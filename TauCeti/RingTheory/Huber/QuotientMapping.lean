@@ -20,6 +20,9 @@ mappings, quotient mappings compose, and a morphism with a right inverse morphis
 a quotient mapping. The first isomorphism theorem identifies the target
 with the quotient pair by the kernel: `IsQuotientMapping.quotientKerInverse` is inverse to the
 canonical factorisation, as a continuous morphism preserving the plus rings in both directions.
+Hence a quotient mapping has the universal property of the quotient by its kernel: the morphisms
+that kill the kernel factor uniquely through it
+(`IsQuotientMapping.existsUnique_comp_eq_of_ker_le`).
 No completeness or separation hypothesis is needed for these statements. The inverse uses
 Mathlib's `RingHom.quotientKerEquivOfSurjective` and the topological refinement
 `RingHom.isHomeomorph_kerLift`; the new content is preservation of the quotient plus ring.
@@ -151,6 +154,33 @@ theorem IsQuotientMapping.quotientLift_comp_quotientKerInverse {f : Hom S T}
   ext b
   obtain ⟨a, rfl⟩ := hf.isOpenQuotientMap.surjective b
   simp
+
+/-- A quotient mapping followed by the inverse of the first isomorphism theorem is the canonical map
+to the quotient by the kernel. -/
+@[simp]
+theorem IsQuotientMapping.quotientKerInverse_comp {f : Hom S T} (hf : IsQuotientMapping f) :
+    hf.quotientKerInverse.comp f = S.quotientHom (RingHom.ker f.toRingHom) := by
+  calc hf.quotientKerInverse.comp f
+      = hf.quotientKerInverse.comp ((f.quotientLift (RingHom.ker f.toRingHom) le_rfl).comp
+          (S.quotientHom (RingHom.ker f.toRingHom))) := by rw [quotientLift_comp_quotientHom]
+    _ = S.quotientHom (RingHom.ker f.toRingHom) := by
+      rw [← comp_assoc, hf.quotientKerInverse_comp_quotientLift, id_comp]
+
+/-- Two morphisms out of the target of a quotient mapping are equal if they agree after composing
+with it. -/
+theorem IsQuotientMapping.hom_ext {f : Hom S T} (hf : IsQuotientMapping f) {g₁ g₂ : Hom T U}
+    (h : g₁.comp f = g₂.comp f) : g₁ = g₂ := by
+  refine Hom.ext (RingHom.cancel_right hf.isOpenQuotientMap.surjective |>.mp ?_)
+  simpa only [toRingHom_comp] using congrArg Hom.toRingHom h
+
+/-- **Universal property of a quotient mapping**: a morphism of Huber pairs that kills the kernel of
+a quotient mapping factors uniquely through it. -/
+theorem IsQuotientMapping.existsUnique_comp_eq_of_ker_le {f : Hom S T} (hf : IsQuotientMapping f)
+    (g : Hom S U) (hg : RingHom.ker f.toRingHom ≤ RingHom.ker g.toRingHom) :
+    ∃! k : Hom T U, k.comp f = g := by
+  have h : ((g.quotientLift _ hg).comp hf.quotientKerInverse).comp f = g := by
+    rw [comp_assoc, hf.quotientKerInverse_comp, quotientLift_comp_quotientHom]
+  exact ⟨_, h, fun _ hk ↦ hf.hom_ext (hk.trans h.symm)⟩
 
 /-- Pointwise, the factorisation through the kernel quotient followed by its inverse is the
 identity. -/

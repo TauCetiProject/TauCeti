@@ -54,6 +54,8 @@ modular varieties:
   continuous map, or an open embedding, of rings.
 * `TauCeti.GSp.hasBasis_nhds_one_Gamma`: congruence kernels form a basis of neighbourhoods of `1`.
 * `TauCeti.GSp.isOpen_klingenLevel`: the Klingen level of a ring morphism with open kernel is open.
+* `TauCeti.GSp.isOpen_map_klingenLevel_toZMod`: the Klingen parahoric subgroup is open in
+  `GSp(l ⊕ l, ℚ_p)`.
 * `TauCeti.GSp.hasBasis_nhds_one_Gamma_toZModPow`: the `Γ(pᵐ)` form a basis of neighbourhoods of
   `1` in `GSp_2g(ℤ_p)`.
 * `TauCeti.GSp.isOpen_Gamma_toZModPow`, `TauCeti.GSp.isCompact_Gamma_toZModPow` and their `Γ₁`,
@@ -237,6 +239,16 @@ theorem isCompact_map_Gamma_toZModPow (m : ℕ) :
       Subgroup (GSp l ℚ_[p])) : Set (GSp l ℚ_[p])) := by
   rw [Subgroup.coe_map]
   exact (isCompact_Gamma_toZModPow m).image (isOpenEmbedding_map_coe l p).continuous
+
+/-- The Klingen parahoric subgroup is open in `GSp(l ⊕ l, ℚ_p)`. -/
+theorem isOpen_map_klingenLevel_toZMod (i : l) :
+    IsOpen ((klingenLevel l (PadicInt.toZMod (p := p)) i).map
+      (map l (algebraMap ℤ_[p] ℚ_[p])) : Set (GSp l ℚ_[p])) := by
+  have hker : IsOpen (RingHom.ker (PadicInt.toZMod (p := p)) : Set ℤ_[p]) := by
+    rw [PadicInt.ker_toZMod]
+    exact IsLocalRing.isOpen_maximalIdeal ℤ_[p]
+  rw [Subgroup.coe_map]
+  exact (isOpenEmbedding_map_coe l p).isOpenMap _ (isOpen_klingenLevel hker i)
 
 /-- **Cofinality of the principal congruence levels in `GSp_2g(ℚ_p)`**: every open subgroup of
 `GSp_2g(ℚ_p)` contains the image of `Γ(pᵐ)` for some `m`. -/

@@ -51,7 +51,7 @@ This is the smooth-dependence input for smoothness of the exponential map on its
 
 public section
 
-open Bundle Filter Manifold Set
+open Bundle CovariantDerivative Filter Manifold Set
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -75,12 +75,13 @@ theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M) :
       ∃ Φ : TangentBundle I M → ℝ → TangentBundle I M,
         CMDiffAt ∞ (fun p : TangentBundle I M × ℝ ↦ Φ p.1 p.2) (z, 0) ∧
           ∀ w ∈ U, Φ w 0 = w ∧
-            IsMIntegralCurveOn (Φ w) (geodesicSpray I M) s ∧
+            IsMIntegralCurveOn (Φ w) (leviCivitaConnection I M).geodesicSpray s ∧
             (∀ t ∈ s, ∀ u, Φ w (t + u) = Φ (Φ w t) u) ∧
             IsGeodesicCurveOnFrom I (fun t ↦ (Φ w t).proj) s w.proj w.snd := by
   obtain ⟨U, hU, s, hs, hsopen, Φ, hΦsmooth, hΦ⟩ :=
     exists_contMDiffAt_localFlow (I := I.tangent) (V := univ)
-      (v := geodesicSpray I M) z contMDiff_infty_geodesicSpray.contMDiffOn univ_mem
+      (v := (leviCivitaConnection I M).geodesicSpray) z
+      contMDiff_infty_geodesicSpray.contMDiffOn univ_mem
       BoundarylessManifold.isInteriorPoint
   refine ⟨U, hU, s, hs, hsopen, Φ, hΦsmooth, ?_⟩
   intro w hw
@@ -93,12 +94,10 @@ theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M) :
 /-- The domain of the maximal flow of the geodesic spray consists of the pairs `(z, t)` for which
 `t` lies in the maximal geodesic interval of the initial data encoded by `z`. -/
 theorem maximalIntegralCurveFlowDomain_geodesicSpray :
-    maximalIntegralCurveFlowDomain (geodesicSpray I M) =
+    maximalIntegralCurveFlowDomain (leviCivitaConnection I M).geodesicSpray =
       {q : TangentBundle I M × ℝ | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  ext ⟨z, t⟩
-  rw [mem_maximalIntegralCurveFlowDomain]
-  simp only [Set.mem_ofPred_eq]
-  rw [← maximalIntegralCurveInterval_geodesicSpray]
+  simp only [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+  exact (leviCivitaConnection I M).maximalIntegralCurveFlowDomain_geodesicSpray
 
 variable [T2Space M]
 
@@ -106,19 +105,19 @@ variable [T2Space M]
 time of its maximal geodesic interval form an open subset of `TM × ℝ`. -/
 theorem isOpen_setOfPred_mem_geodesicInterval :
     IsOpen {q : TangentBundle I M × ℝ | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  rw [← maximalIntegralCurveFlowDomain_geodesicSpray]
-  exact isOpen_maximalIntegralCurveFlowDomain contMDiff_one_geodesicSpray
+  simp only [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+  exact (leviCivitaConnection I M).isOpen_setOfPred_mem_geodesicInterval
 
 /-- **The maximal geodesic flow is smooth.**  The maximal integral curves of the geodesic spray
 depend smoothly, jointly in the initial tangent vector and in time, on the domain of the
 geodesic flow. -/
 theorem contMDiffOn_maximalIntegralCurve_geodesicSpray :
     ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I.tangent ∞
-      (fun q : TangentBundle I M × ℝ ↦ maximalIntegralCurve (geodesicSpray I M) q.1 q.2)
+      (fun q : TangentBundle I M × ℝ ↦
+        maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray q.1 q.2)
       {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
-  rw [← maximalIntegralCurveFlowDomain_geodesicSpray]
-  exact contMDiffOn_maximalIntegralCurve (I := I.tangent) (n := (⊤ : ℕ∞)) (by simp)
-    contMDiff_infty_geodesicSpray
+  simp only [geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+  exact (leviCivitaConnection I M).contMDiffOn_maximalIntegralCurve_geodesicSpray (n := ⊤) le_top
 
 /-- **Smooth dependence of maximal geodesics on initial data.**  The maximal geodesic with initial
 point `z.proj` and initial velocity `z.2`, evaluated at time `t`, is a smooth function of
@@ -126,9 +125,10 @@ point `z.proj` and initial velocity `z.2`, evaluated at time `t`, is a smooth fu
 theorem contMDiffOn_maximalGeodesic :
     ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I ∞
       (fun q : TangentBundle I M × ℝ ↦ maximalGeodesic I M q.1.proj q.1.snd q.2)
-      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} :=
-  ((Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x) (n := ∞)).comp_contMDiffOn
-    contMDiffOn_maximalIntegralCurve_geodesicSpray).congr fun _ _ ↦ maximalGeodesic_def _ _ _
+      {q | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
+  simp only [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection,
+    geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+  exact (leviCivitaConnection I M).contMDiffOn_maximalGeodesic (n := ⊤) le_top
 
 /-- **Continuous dependence of maximal geodesics on a parameter.**  Let an initial state `Z` and a
 time `τ` depend on a parameter, continuously at `q`, with `τ q` in the maximal geodesic interval of

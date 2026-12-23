@@ -48,8 +48,8 @@ local notation "fit₀(" M ")" =>
 
 variable {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X} {n : ℕ}
 
-local instance {M N : X.Modules} [M.IsLocallyFree] [M.IsFinitePresentation]
-    [N.IsLocallyFree] [N.IsFinitePresentation] (f : M ⟶ N) :
+local instance {M N : X.Modules} [M.IsFinitePresentation] [N.IsFinitePresentation]
+    (f : M ⟶ N) :
     (cokernel (C := X.Modules) (extPower(X, n).map f)).IsQuasicoherent :=
   isQuasicoherent_cokernel (X := X) (extPower(X, n).map f)
 

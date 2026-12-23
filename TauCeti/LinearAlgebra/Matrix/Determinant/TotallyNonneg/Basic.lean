@@ -61,6 +61,18 @@ protected lemma IsTotallyNonneg.det_nonneg {ι R : Type*} [Fintype ι] [Decidabl
   rw [← det_submatrix_equiv_self e.toEquiv M]
   simpa using h
 
+/-- Reindexing the rows and the columns of a totally nonnegative matrix by strictly antitone maps
+gives a totally nonnegative matrix: reversing both index orders preserves every minor. -/
+protected theorem IsTotallyNonneg.submatrix_of_strictAnti {ι κ R : Type*} [PartialOrder ι]
+    [PartialOrder κ] [CommRing R] [PartialOrder R] {M : Matrix ι ι R} {f g : κ → ι}
+    (hM : M.IsTotallyNonneg) (hf : StrictAnti f) (hg : StrictAnti g) :
+    (M.submatrix f g).IsTotallyNonneg := by
+  intro k rows cols hrows hcols
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin k)) = Fin.rev := funext Fin.revPerm_apply
+  rw [← det_submatrix_equiv_self Fin.revPerm, submatrix_submatrix, submatrix_submatrix, hrev]
+  exact hM ((hf.comp_strictMono hrows).comp Fin.rev_strictAnti)
+    ((hg.comp_strictMono hcols).comp Fin.rev_strictAnti)
+
 variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
 
 /-- A product of totally nonnegative matrices is totally nonnegative. -/

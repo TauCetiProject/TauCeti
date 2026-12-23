@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Projection
+public import TauCeti.CategoryTheory.CosetPresheaf
 
 /-!
 # The fppf quotient projection as a torsor
@@ -65,117 +65,11 @@ universe u
 
 variable {R : Type u} [CommRing R]
 
-private theorem isPullback_pointwiseQuotientMk
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal)
-    (A : CommAlgCat.{u} R) :
-    IsPullback
-      (↾fun p : HopfAlgebra.points (R := R) (H := H) A ×
-        HopfAlgebra.points (R := R) (H := quotient H I) A => p.1)
-      (↾fun p : HopfAlgebra.points (R := R) (H := H) A ×
-        HopfAlgebra.points (R := R) (H := quotient H I) A =>
-          p.1 * quotientPointsHom H I A p.2)
-      (↾fun g => pointwiseQuotientMk H I hI A g)
-      (↾fun g => pointwiseQuotientMk H I hI A g) := by
-  let _ : (quotientPointsSubgroup H I A).Normal :=
-    quotientPointsSubgroup_normal H I hI A
-  rw [CategoryTheory.Limits.Types.isPullback_iff]
-  refine ⟨?_, ?_, ?_⟩
-  · ext p
-    -- `Types.isPullback_iff` exposes bundled concrete maps. There is no rewrite lemma from
-    -- those wrappers to their functions, so reduce that wrapper before using the quotient API.
-    change pointwiseQuotientMk H I hI A p.1 =
-      pointwiseQuotientMk H I hI A (p.1 * quotientPointsHom H I A p.2)
-    have hn : pointwiseQuotientMk H I hI A (quotientPointsHom H I A p.2) = 1 :=
-      (pointwiseQuotientMk_eq_one_iff H I hI A _).2
-        (quotientPointsHom_mem_quotientPointsSubgroup H I A p.2)
-    rw [map_mul, hn, mul_one]
-  · rintro ⟨g, n⟩ ⟨g', n'⟩ ⟨hg, hgn⟩
-    -- As above, reduce the bundled concrete maps to the functions whose injectivity we use.
-    change g = g' at hg
-    -- Reduce the second bundled map separately to expose the pointwise group action.
-    change g * quotientPointsHom H I A n =
-      g' * quotientPointsHom H I A n' at hgn
-    subst g'
-    apply Prod.ext
-    · rfl
-    apply quotientPointsHom_injective H I A
-    exact mul_left_cancel hgn
-  · intro g g' hgg'
-    -- Reduce the bundled quotient map; its stable public formula is `pointwiseQuotientMk_apply`.
-    change pointwiseQuotientMk H I hI A g = pointwiseQuotientMk H I hI A g' at hgg'
-    have hmem : g⁻¹ * g' ∈ quotientPointsSubgroup H I A := by
-      rw [pointwiseQuotientMk_apply, pointwiseQuotientMk_apply] at hgg'
-      exact QuotientGroup.eq.mp hgg'
-    obtain ⟨n, hn⟩ := hmem
-    refine ⟨⟨g, n⟩, rfl, ?_⟩
-    -- Reduce the bundled action map so that the subgroup-membership witness `hn` applies.
-    change g * quotientPointsHom H I A n = g'
-    rw [hn]
-    simp
-
-private theorem isPullback_pointwiseQuotientProjection
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal)
-    (A : CommAlgCat.{u} R) :
-    let q : HopfAlgebra.points (R := R) (H := H) A ⟶
-        (pointwiseQuotientFunctor H I hI).obj A :=
-      (pointwiseQuotientProjection H I hI).app A
-    IsPullback
-      (↾fun p : HopfAlgebra.points (R := R) (H := H) A ×
-        HopfAlgebra.points (R := R) (H := quotient H I) A => p.1)
-      (↾fun p : HopfAlgebra.points (R := R) (H := H) A ×
-        HopfAlgebra.points (R := R) (H := quotient H I) A =>
-          p.1 * quotientPointsHom H I A p.2)
-      (↾fun g => q g) (↾fun g => q g) := by
-  apply (isPullback_pointwiseQuotientMk H I hI A).of_iso
-    (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (eqToIso (congrArg (fun G : GrpCat.{u} => (G : Type u))
-      (pointwiseQuotientFunctor_obj H I hI A)).symm)
-  · rfl
-  · rfl
-  · simp only [Iso.refl_hom, Category.id_comp]
-    -- `of_iso` exposes the underlying type-valued maps, while the public comparison lemma
-    -- `pointwiseQuotientProjection_app` is stated for the bundled `GrpCat` morphism.
-    change (forget GrpCat.{u}).map (pointwiseQuotientMk H I hI A) ≫
-        eqToHom (congrArg (fun G : GrpCat.{u} => (G : Type u))
-          (pointwiseQuotientFunctor_obj H I hI A)).symm =
-      (forget GrpCat.{u}).map ((pointwiseQuotientProjection H I hI).app A)
-    rw [pointwiseQuotientProjection_app, ← eqToHom_map]
-    exact ((forget GrpCat.{u}).map_comp _ _).symm
-  · simp only [Iso.refl_hom, Category.id_comp]
-    -- This is the same underlying-map reduction for the square's second quotient leg.
-    change (forget GrpCat.{u}).map (pointwiseQuotientMk H I hI A) ≫
-        eqToHom (congrArg (fun G : GrpCat.{u} => (G : Type u))
-          (pointwiseQuotientFunctor_obj H I hI A)).symm =
-      (forget GrpCat.{u}).map ((pointwiseQuotientProjection H I hI).app A)
-    rw [pointwiseQuotientProjection_app, ← eqToHom_map]
-    exact ((forget GrpCat.{u}).map_comp _ _).symm
-
-private theorem isPullback_pointwiseQuotientProjection_ulift
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal)
-    (A : CommAlgCat.{u} R) :
-    IsPullback
-      (↾fun p : ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := H) A) ×
-        ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := quotient H I) A) => p.1)
-      (↾fun p : ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := H) A) ×
-        ULift.{u + 1, u} (HopfAlgebra.points (R := R) (H := quotient H I) A) =>
-          (ULift.up (p.1.down * quotientPointsHom H I A p.2.down) :
-            ULift.{u + 1, u} _))
-      (↾fun g => (ULift.up ((pointwiseQuotientProjection H I hI).app A g.down) :
-        ULift.{u + 1, u} _))
-      (↾fun g => (ULift.up ((pointwiseQuotientProjection H I hI).app A g.down) :
-        ULift.{u + 1, u} _)) := by
-  apply ((isPullback_pointwiseQuotientProjection H I hI A).map
-    CategoryTheory.uliftFunctor.{u + 1, u}).of_iso
-      (CartesianMonoidalCategory.prodComparisonIso
-        CategoryTheory.uliftFunctor.{u + 1, u} _ _)
-      (Iso.refl _) (Iso.refl _) (Iso.refl _)
-  all_goals rfl
-
 /-- The inclusion of subgroup points into ambient points, used to define the torsor action. -/
 private noncomputable def quotientSubgroupPointsPresheafGrpInclusion
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
     pointsPresheafGrp (quotient H I) ⟶ pointsPresheafGrp H :=
-  groupFunctorGrpMap <| Functor.whiskerRight
+  Functor.toGrpObjectMap <| Functor.whiskerRight
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
       (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I)))
     GrpCat.uliftFunctor.{u + 1, u}
@@ -201,6 +95,22 @@ theorem pointwiseQuotientTorsorAction_app
   -- these constructions expose no single application lemma for the resulting composite.
   rfl
 
+/-- The action map `(g, n) ↦ gn` is right multiplication by the points of the closed subgroup. -/
+theorem pointwiseQuotientTorsorAction_eq_mulRight
+    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
+    pointwiseQuotientTorsorAction H I =
+      CategoryTheory.cosetPresheaf.mulRight.{u + 1}
+        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
+          (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))) := by
+  ext A ⟨⟨g⟩, ⟨n⟩⟩
+  rw [pointwiseQuotientTorsorAction_app, quotientPointsHom]
+  -- The left side is now `ULift.up (g * φ n)`, where `φ` is the map of points induced by
+  -- `mkQuotient H I` at `A.unop.unop`. This is by definition the component at `A` of the
+  -- whiskered map, which `mulRight_app` uses.
+  exact (CategoryTheory.cosetPresheaf.mulRight_app
+    (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
+      (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))) A g n).symm
+
 /-- The pointwise quotient projection has the expected torsor kernel pair: two ambient points
 have the same quotient class exactly when they differ by a unique point of the closed subgroup
 represented by `H / I`. -/
@@ -221,21 +131,23 @@ theorem isPullback_pointwiseQuotientTorsor
   have hq : IsPullback
       (CartesianMonoidalCategory.fst _ _)
       (pointwiseQuotientTorsorAction H I) q q := by
-    apply IsPullback.of_forall_isPullback_app
-    intro A
-    rw [Functor.Monoidal.fst_app, pointwiseQuotientTorsorAction_app]
-    let qA := (Functor.whiskerRight
-        (Functor.whiskerRight (pointwiseQuotientPresheafProjection H I hI)
-          GrpCat.uliftFunctor.{u + 1, u}) (forget GrpCat.{u + 1})).app A
-    have hqA : qA =
-        (↾fun g : ULift (HopfAlgebra.points (R := R) (H := H) A.unop.unop) =>
-          ULift.up ((pointwiseQuotientProjection H I hI).app A.unop.unop g.down)) := by
-      ext g
-      exact pointwiseQuotientPresheafProjection_ulift_app_apply H I hI A g
-    -- Reduce the local abbreviation `q` at `A` before rewriting it with `hqA`.
-    change IsPullback _ _ qA qA
-    rw [hqA]
-    exact isPullback_pointwiseQuotientProjection_ulift H I hI A.unop.unop
+    -- The projection to the pointwise quotient identifies the points in the same coset.
+    rw [pointwiseQuotientTorsorAction_eq_mulRight]
+    refine CategoryTheory.cosetPresheaf.isPullback_fst_mulRight
+      (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
+        (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I)))
+      (fun A ↦ quotientPointsHom_injective H I A.unop.unop) q fun A g g' ↦ ?_
+    -- At `A`, the transport `eqToHom` in `q` is between types that reduce to the same lift of the
+    -- points of `H`, so it is the identity by definition. The component at `A` of the whiskered
+    -- projection is by definition the component of `pointwiseQuotientProjection` at `A.unop.unop`.
+    have hqA (x : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
+        q.app A (ULift.up x) =
+          ULift.up ((pointwiseQuotientProjection H I hI).app A.unop.unop x) :=
+      pointwiseQuotientPresheafProjection_ulift_app_apply H I hI A (ULift.up x)
+    -- `rw [hqA]` does not match: the lifted points in the goal have the type used by `mulRight`,
+    -- which agrees with the type of sections of `(pointsPresheafGrp H).X` only by unfolding.
+    refine (Eq.congr (hqA g) (hqA g')).trans (ULift.up_injective.eq_iff.trans ?_)
+    exact pointwiseQuotientProjection_app_eq_iff H I hI A.unop.unop g g'
   rw [pointwiseQuotientPresheafGrpProjection_hom_hom]
   apply hq.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (eqToIso (pointwiseQuotientPresheafGrp_X_eq H I hI).symm)

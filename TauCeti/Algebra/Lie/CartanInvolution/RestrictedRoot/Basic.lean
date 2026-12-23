@@ -59,7 +59,9 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   operators `ad H`, `H ∈ 𝔞`, has a linear eigenvalue function.
 * `LieEquiv.map_restrictedRootSpace`: `θ 𝔤_λ = 𝔤_{-λ}` for `𝔞 ⊆ 𝔭`, so that
   `-λ ∈ Σ ↔ λ ∈ Σ` (`LieEquiv.neg_mem_restrictedRoots_iff`) and `m_{-λ} = m_λ`
-  (`LieEquiv.finrank_restrictedRootSpace_neg`).
+  (`LieEquiv.finrank_restrictedRootSpace_neg`); `LieEquiv.map_iSup₂_restrictedRootSpace` is the
+  form for a sum of restricted root spaces, and `LieEquiv.map_iSup_nonneg_restrictedRootSpace`
+  for the sum of the `𝔤_λ` with `λ(X) ≥ 0`.
 * `LieEquiv.twistedKillingForm_eq_zero_of_mem_restrictedRootSpace`: distinct restricted root
   spaces are `B_θ`-orthogonal.
 * `LieEquiv.exists_isMaximalAbelianInP_mem`: every element of `𝔭` lies in a maximal abelian
@@ -114,6 +116,12 @@ theorem restrictedRootSpace_eq_iInf :
     𝔞.restrictedRootSpace μ = ⨅ H : 𝔞, End.eigenspace (ad R L H) (μ H) := by
   rw [restrictedRootSpace]
 
+/-- The restricted root space `𝔤_λ` lies in the eigenspace of `ad H`, `H ∈ 𝔞`, of eigenvalue
+`λ(H)`. -/
+theorem restrictedRootSpace_le_eigenspace_ad (H : 𝔞) (μ : Dual R 𝔞) :
+    𝔞.restrictedRootSpace μ ≤ (ad R L (H : L)).eigenspace (μ H) :=
+  restrictedRootSpace_eq_iInf.trans_le (iInf_le _ H)
+
 @[simp]
 theorem mem_restrictedRootSpace :
     x ∈ 𝔞.restrictedRootSpace μ ↔ ∀ H : 𝔞, ⁅(H : L), x⁆ = μ H • x := by
@@ -122,6 +130,32 @@ theorem mem_restrictedRootSpace :
 @[simp]
 theorem mem_restrictedRoots : μ ∈ 𝔞.restrictedRoots ↔ μ ≠ 0 ∧ 𝔞.restrictedRootSpace μ ≠ ⊥ :=
   Iff.rfl
+
+/-- To bound a sum `⨆ λ (_ : p λ), 𝔤_λ` of restricted root spaces, it suffices to bound `𝔤_0` and
+the `𝔤_λ` with `λ` a restricted root: the restricted root spaces of the other functionals are
+zero. -/
+theorem iSup₂_restrictedRootSpace_le {p : Dual R 𝔞 → Prop} {N : Submodule R L}
+    (h0 : p 0 → 𝔞.restrictedRootSpace 0 ≤ N)
+    (h : ∀ μ ∈ 𝔞.restrictedRoots, p μ → 𝔞.restrictedRootSpace μ ≤ N) :
+    ⨆ (μ : Dual R 𝔞) (_ : p μ), 𝔞.restrictedRootSpace μ ≤ N := by
+  refine iSup₂_le fun μ hμ ↦ ?_
+  by_cases hμ0 : μ = 0
+  · subst hμ0
+    exact h0 hμ
+  by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
+  · exact hbot.le.trans bot_le
+  exact h μ (mem_restrictedRoots.mpr ⟨hμ0, hbot⟩) hμ
+
+/-- If a predicate `p` holds on a restricted root exactly when it lies in `S ⊆ Σ`, the sum of the
+restricted root spaces `𝔤_λ` with `p λ` is the sum over `S`, plus `𝔤_0` when `p 0`. -/
+theorem iSup₂_restrictedRootSpace_eq_sup {p : Dual R 𝔞 → Prop} {S : Set (Dual R 𝔞)}
+    (hS : S ⊆ 𝔞.restrictedRoots) (hp : ∀ μ ∈ 𝔞.restrictedRoots, p μ ↔ μ ∈ S) :
+    ⨆ (μ : Dual R 𝔞) (_ : p μ), 𝔞.restrictedRootSpace μ =
+      (⨆ _ : p 0, 𝔞.restrictedRootSpace 0) ⊔ ⨆ μ ∈ S, 𝔞.restrictedRootSpace μ :=
+  le_antisymm (iSup₂_restrictedRootSpace_le (fun h ↦ le_sup_of_le_left (le_iSup_of_le h le_rfl))
+      fun μ hμ h ↦ le_sup_of_le_right (le_iSup₂_of_le μ ((hp μ hμ).mp h) le_rfl))
+    (sup_le (iSup_le fun h ↦ le_iSup₂_of_le 0 h le_rfl)
+      (iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ ((hp μ (hS hμ)).mpr hμ) le_rfl))
 
 /-- The restricted root space `𝔤_0` is the centralizer of `𝔞`. -/
 theorem mem_restrictedRootSpace_zero :
@@ -272,6 +306,23 @@ theorem map_restrictedRootSpace (h𝔞 : 𝔞 ≤ θ.cartanP) (μ : Dual R 𝔞)
   refine le_antisymm (map_le_iff_le_comap.mpr fun x hx ↦ apply_mem_restrictedRootSpace_neg h𝔞 hx)
     fun y hy ↦ ⟨θ.symm y, ?_, θ.apply_symm_apply y⟩
   simpa using apply_mem_restrictedRootSpace_neg (θ := θ.symm) (cartanP_symm θ ▸ h𝔞) hy
+
+/-- For `𝔞 ⊆ 𝔭`, an automorphism `θ` maps the sum of the restricted root spaces `𝔤_λ` with `p λ`
+onto the sum of those with `p (-λ)`. -/
+theorem map_iSup₂_restrictedRootSpace (h𝔞 : 𝔞 ≤ θ.cartanP) (p : Dual R 𝔞 → Prop) :
+    (⨆ (μ : Dual R 𝔞) (_ : p μ), 𝔞.restrictedRootSpace μ).map (θ : L →ₗ[R] L) =
+      ⨆ (μ : Dual R 𝔞) (_ : p (-μ)), 𝔞.restrictedRootSpace μ := by
+  simp only [Submodule.map_iSup, map_restrictedRootSpace h𝔞]
+  exact le_antisymm (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by rwa [neg_neg]) le_rfl)
+    (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) h (by rw [neg_neg]))
+
+/-- For `𝔞 ⊆ 𝔭`, an automorphism `θ` maps the sum of the restricted root spaces `𝔤_λ` with
+`λ(X) ≥ 0` onto the sum of those with `λ(X) ≤ 0`. -/
+theorem map_iSup_nonneg_restrictedRootSpace [PartialOrder R] [IsOrderedAddMonoid R]
+    (h𝔞 : 𝔞 ≤ θ.cartanP) (X : 𝔞) :
+    (⨆ (μ : Dual R 𝔞) (_ : 0 ≤ μ X), 𝔞.restrictedRootSpace μ).map (θ : L →ₗ[R] L) =
+      ⨆ (μ : Dual R 𝔞) (_ : μ X ≤ 0), 𝔞.restrictedRootSpace μ := by
+  simp only [map_iSup₂_restrictedRootSpace h𝔞, LinearMap.neg_apply, neg_nonneg]
 
 /-- For `𝔞 ⊆ 𝔭`, `-λ` is a restricted root exactly when `λ` is. -/
 theorem neg_mem_restrictedRoots_iff (h𝔞 : 𝔞 ≤ θ.cartanP) :
@@ -447,13 +498,9 @@ theorem exists_isMaximalAbelianInP_ge {𝔟 : Submodule R L} (h𝔟 : 𝔟 ≤ �
 
 /-- Every element of `𝔭` lies in a maximal abelian subspace of `𝔭`. -/
 theorem exists_isMaximalAbelianInP_mem (hx : x ∈ θ.cartanP) :
-    ∃ 𝔞, θ.IsMaximalAbelianInP 𝔞 ∧ x ∈ 𝔞 := by
-  obtain ⟨𝔞, hx𝔞, h𝔞⟩ := exists_isMaximalAbelianInP_ge θ
-    ((span_singleton_le_iff_mem _ _).mpr hx) fun a ha b hb ↦ by
-      obtain ⟨r, rfl⟩ := mem_span_singleton.mp ha
-      obtain ⟨s, rfl⟩ := mem_span_singleton.mp hb
-      simp
-  exact ⟨𝔞, h𝔞, hx𝔞 (mem_span_singleton_self x)⟩
+    ∃ 𝔞, θ.IsMaximalAbelianInP 𝔞 ∧ x ∈ 𝔞 :=
+  (exists_isMaximalAbelianIn_mem hx).imp
+    fun _ h ↦ ⟨isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr h.1, h.2⟩
 
 /-- `𝔭` has a maximal abelian subspace. -/
 theorem exists_isMaximalAbelianInP (θ : L ≃ₗ⁅R⁆ L) : ∃ 𝔞, θ.IsMaximalAbelianInP 𝔞 :=

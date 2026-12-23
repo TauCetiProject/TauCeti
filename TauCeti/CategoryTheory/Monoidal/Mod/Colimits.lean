@@ -5,6 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
+public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
+public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
+
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import Mathlib.CategoryTheory.Limits.Creates
 
@@ -42,7 +46,7 @@ universe v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Mod
 
-open Limits MonoidalCategory MonObj MonoidalLeftAction
+open Limits MonoidalCategory CategoryTheory.MonObj MonoidalLeftAction
 open scoped MonoidalLeftAction
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
@@ -281,5 +285,36 @@ instance hasColimitsOfSize [HasColimitsOfSize.{v₃, u₃} D] :
   hasColimits_of_hasColimits_createsColimits (forget A)
 
 end Size
+
+end CategoryTheory.Mod
+
+/-! ## Colimits of native right modules
+
+Contributed by Jin-Cheng Guu (jcguu95@gmail.com), aided by Muse Spark, Codex, Claude.
+-/
+
+noncomputable section
+open CategoryTheory MonoidalCategory MonoidalOpposite Limits
+namespace CategoryTheory.Mod
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {J : Type u₃} [Category.{v₃} J]
+
+/-- The ambient carrier of native right modules creates colimits of shape `J`
+when tensoring on the right by the monoid object preserves these colimits. -/
+instance forgetRightCreatesColimitsOfShape (A : C) [MonObj A]
+    [PreservesColimitsOfShape J (tensorRight A)] :
+    CreatesColimitsOfShape J
+      (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C) := by
+  let : PreservesColimitsOfShape J (tensorLeft (mop A)) :=
+    preservesColimitsOfShape_of_natIso (tensorLeftMopIso A).symm
+  infer_instance
+
+/-- Native right modules inherit ambient colimits of shape `J` when tensoring
+on the right by the monoid object preserves colimits of that shape. -/
+instance hasColimitsOfShapeRight (A : C) [MonObj A] [HasColimitsOfShape J C]
+    [PreservesColimitsOfShape J (tensorRight A)] :
+    HasColimitsOfShape J (Mod Cᴹᵒᵖ (mop A)) :=
+  hasColimitsOfShape_of_hasColimitsOfShape_createsColimitsOfShape
+    (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C)
 
 end CategoryTheory.Mod

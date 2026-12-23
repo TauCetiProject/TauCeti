@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Determinant
@@ -37,7 +38,8 @@ Bessel potential `x ↦ (1 + ‖c • x‖ ^ 2) ^ r`, together with its multiple
 `x ↦ (a ‖x‖ ^ 2 + c) ^ r` for `0 ≤ a` and `0 < c`. On a real inner product space, so does the
 logarithm `x ↦ log (1 + ‖x‖ ^ 2)` of the squared Japanese bracket, which enters the complex powers
 of the Japanese bracket. So does the exponential `y ↦ exp(i ⟪y, ξ⟫)` of an angular frequency
-`ξ`, which therefore defines a tempered distribution.
+`ξ`, which therefore defines a tempered distribution. More generally `x ↦ exp(i t f(x))` has
+temperate growth for every real function `f` of temperate growth.
 On the real line, so do the functions `x ↦ 1 / (x ± iε)` for `ε ≠ 0`, products of the
 coordinate `x ∓ iε` with `(x² + ε²)⁻¹`.
 
@@ -100,6 +102,8 @@ have temperate growth.
 * `Function.HasTemperateGrowth.prod`: finite products of functions of temperate growth.
 * `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
   temperate growth has temperate growth.
+* `Function.HasTemperateGrowth.aeval`: so does a polynomial in one function of temperate growth
+  with values in a normed algebra, which need not be commutative.
 * `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr`: so does a polynomial in the
   coordinates of a finite basis.
 * `ContinuousLinearEquiv.hasTemperateGrowth_comp_iff`: precomposing with a continuous linear
@@ -107,6 +111,9 @@ have temperate growth.
 * `ContinuousLinearMap.hasTemperateGrowth_det`, `Function.HasTemperateGrowth.det_fderiv`: the
   determinant and the Jacobian determinant have temperate growth.
 * `Function.HasTemperateGrowth.abs`: `|f|` has temperate growth if `f` has no zeros.
+* `Function.HasTemperateGrowth.cexp_mul_I`: `x ↦ exp(i t f(x))` has temperate growth if the real
+  function `f` has. Its derivative is `DifferentiableAt.fderiv_cexp_mul_I_apply`, in
+  `TauCeti.Analysis.Calculus.FDeriv.ExpSmul`.
 * `Function.HasTemperateGrowth.abs_det_fderiv_symm`: the Jacobian factor `|det Dφ⁻¹|` of a
   bijection `φ` such that `φ` and `φ⁻¹` have temperate growth.
 * `Function.HasTemperateGrowth.exists_norm_iteratedFDeriv_abs_det_fderiv_symm_le`: the Jacobian
@@ -296,6 +303,17 @@ theorem mvPolynomial_eval {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R
     simp only [map_mul, MvPolynomial.eval_X]
     exact hp.fun_mul (hf i)
 
+/-- **A polynomial in a function of temperate growth has temperate growth.** The function may take
+values in a noncommutative normed algebra, such as an algebra of matrices. -/
+theorem aeval {R A : Type*} [CommSemiring R] [NormedRing A] [NormedAlgebra ℝ A] [Algebra R A]
+    {f : E → A} (hf : f.HasTemperateGrowth) (p : Polynomial R) :
+    (fun x ↦ Polynomial.aeval (f x) p).HasTemperateGrowth := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simpa only [map_add] using hp.fun_add hq
+  | monomial k a =>
+    simp only [Polynomial.aeval_monomial]
+    exact (HasTemperateGrowth.const _).fun_mul (hf.fun_pow k)
+
 /-- A polynomial `x ↦ P(b.repr x)` in the coordinates of a finite basis `b` has temperate
 growth. -/
 theorem mvPolynomial_eval_basis_repr {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
@@ -322,6 +340,12 @@ by the intermediate value theorem the function has constant sign. -/
 theorem abs {f : E → ℝ} (hf : f.HasTemperateGrowth) (h0 : ∀ x, f x ≠ 0) :
     (fun x ↦ |f x|).HasTemperateGrowth := by
   simpa only [abs_eq_sign_mul hf.1.continuous h0] using (HasTemperateGrowth.const _).fun_mul hf
+
+/-- If a real function `f` has temperate growth, so does `x ↦ exp(i t f(x))` for every real `t`. -/
+theorem cexp_mul_I {f : E → ℝ} (hf : f.HasTemperateGrowth) (t : ℝ) :
+    (fun x ↦ Complex.exp (t * f x * Complex.I)).HasTemperateGrowth := by
+  simpa only [Function.comp_def, Complex.ofReal_mul] using
+    Complex.hasTemperateGrowth_exp_mul_I.comp ((HasTemperateGrowth.const t).fun_mul hf)
 
 end Function.HasTemperateGrowth
 

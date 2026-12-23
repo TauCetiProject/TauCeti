@@ -65,6 +65,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.Hom.mapDart_symm` — a graph homomorphism commutes with reversing a dart;
 * `SimpleGraph.Hom.mapDart_injective` — an injective graph homomorphism acts injectively on darts;
 * `SimpleGraph.Hom.mapDart_id`, `SimpleGraph.Hom.mapDart_comp` — mapping darts is functorial;
+* `SimpleGraph.Iso.symm_mapDart_mapDart`, `SimpleGraph.Iso.comp_symm_mapDart` — mapping darts
+  along an isomorphism is inverted by its inverse and compatible with composition;
 * `SimpleGraph.Hom.map_adj_iff_of_injective` — an injective endomorphism of a graph with finitely
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
@@ -319,6 +321,23 @@ theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G
       apply Subtype.ext
       simp only [Hom.mapNeighborSet_coe, Iso.mapNeighborSet_apply_coe, Embedding.coe_toHom,
         RelIso.coe_toRelEmbedding])
+
+/-- Mapping a dart along a graph isomorphism and then along its inverse recovers the dart. -/
+theorem symm_mapDart_mapDart {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (d : G.Dart) :
+    e.symm.toHom.mapDart (e.toHom.mapDart d) = d := by
+  rw [← Hom.mapDart_comp, e.symm_toHom_comp_toHom]
+  exact Hom.mapDart_id d
+
+/-- Mapping a dart along the inverse of a composite isomorphism maps it along the inverse of each
+factor in turn. -/
+theorem comp_symm_mapDart {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    {I : SimpleGraph X} (e : G ≃g H) (f : H ≃g I) (d : I.Dart) :
+    (f.comp e).symm.toHom.mapDart d = e.symm.toHom.mapDart (f.symm.toHom.mapDart d) := by
+  have h : (f.comp e).symm.toHom = e.symm.toHom.comp f.symm.toHom := by
+    ext v
+    simp
+  rw [h]
+  exact Hom.mapDart_comp _ _ d
 
 /-- The underlying unordered pair of the image of an edge under a graph isomorphism. -/
 theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (e : G.edgeSet) :

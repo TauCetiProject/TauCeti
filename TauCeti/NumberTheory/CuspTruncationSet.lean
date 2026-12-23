@@ -431,24 +431,24 @@ theorem coe_cuspTruncationSet_div_mul (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime
 
 /-! ### The coprime part -/
 
-/-- The coprime part `T(a,b,r) = {m ∈ S(a,b,r) : a ∤ m and b ∤ m}` of the cusp truncation set.
-It is again a truncation set: a divisor of an element of `T(a,b,r)` lies in `S(a,b,r)` and is
-divisible by neither `a` nor `b`. -/
-def cuspCoprimeSet (a b r : ℕ) : TruncationSet where
-  carrier := {m | m ∈ cuspTruncationSet a b r ∧ ¬ a ∣ m ∧ ¬ b ∣ m}
-  positive _ h := (cuspTruncationSet a b r).pos_of_mem h.1
-  divisor_closed hm hd h := ⟨(cuspTruncationSet a b r).divisor_closed hm.1 hd h,
-    fun ha ↦ hm.2.1 (ha.trans h), fun hb ↦ hm.2.2 (hb.trans h)⟩
+/-- The coprime part `T(a,b,r) = {m ∈ S(a,b,r) : a ∤ m and b ∤ m}` of the cusp truncation set. -/
+def cuspCoprimeSet (a b r : ℕ) : TruncationSet :=
+  (cuspTruncationSet a b r).withoutMultiples {a, b}
+
+theorem cuspCoprimeSet_def (a b r : ℕ) :
+    cuspCoprimeSet a b r = (cuspTruncationSet a b r).withoutMultiples {a, b} :=
+  (rfl)
 
 @[simp]
 theorem mem_cuspCoprimeSet :
-    m ∈ cuspCoprimeSet a b r ↔ m ∈ cuspTruncationSet a b r ∧ ¬ a ∣ m ∧ ¬ b ∣ m :=
-  Iff.rfl
+    m ∈ cuspCoprimeSet a b r ↔ m ∈ cuspTruncationSet a b r ∧ ¬ a ∣ m ∧ ¬ b ∣ m := by
+  simp only [cuspCoprimeSet_def, TruncationSet.mem_withoutMultiples, Set.forall_mem_insert,
+    Set.forall_mem_singleton]
 
 /-- `T(a,b,r) ⊆ S(a,b,r)`. -/
 theorem cuspCoprimeSet_le_cuspTruncationSet (a b r : ℕ) :
     cuspCoprimeSet a b r ≤ cuspTruncationSet a b r :=
-  fun _ h ↦ h.1
+  TruncationSet.withoutMultiples_le _ _
 
 /-! ### The cardinality of `S(a,b,r)` -/
 

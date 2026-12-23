@@ -108,6 +108,24 @@ theorem isMixingOfOrder_one_iff : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T
     simp only [hset]
     exact htend.2 (h (hA 0) (hA 1))
 
+/-- **Order one is convergence of correlations.** `T` is mixing of order `1` exactly when it
+preserves `μ` and `μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B` for all measurable `A`, `B`. -/
+theorem isMixingOfOrder_one_iff_tendsto : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T μ μ ∧
+    ∀ ⦃A B : Set X⦄, MeasurableSet A → MeasurableSet B →
+      Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B)) := by
+  rw [isMixingOfOrder_one_iff, mixingAlong_iterateMulAct_iff]
+
+/-- **Strong mixing of one element of an action.** The map `x ↦ m • x` of an action preserving `μ`
+is strongly mixing exactly when the action is mixing along the powers `m ^ n` as `n → ∞`. -/
+@[to_additive isMixingOfOrder_one_vadd_iff /-- **Strong mixing of one element of an additive
+action.** The map `x ↦ m +ᵥ x` of an additive action preserving `μ` is strongly mixing exactly when
+the action is mixing along the multiples `n • m` as `n → ∞`. -/]
+theorem isMixingOfOrder_one_smul_iff {M : Type*} [Monoid M] [MulAction M X]
+    [MeasurableConstSMul M X] [SMulInvariantMeasure M X μ] (m : M) :
+    IsMixingOfOrder (m • · : X → X) μ 1 ↔ MixingAlong M X μ (map (fun n : ℕ ↦ m ^ n) atTop) := by
+  rw [isMixingOfOrder_one_iff_tendsto, and_iff_right (measurePreserving_smul m μ)]
+  simp only [mixingAlong_iff, tendsto_map'_iff, Function.comp_def, smul_iterate]
+
 /-- **Order `k + 1` implies order `k`.** For a probability measure, mixing of order `k + 1`
 implies mixing of order `k`. -/
 theorem IsMixingOfOrder.of_succ [IsProbabilityMeasure μ] (h : IsMixingOfOrder T μ (k + 1)) :

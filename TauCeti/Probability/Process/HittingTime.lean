@@ -22,14 +22,16 @@ import TauCeti.Topology.Order.LeftRight
 
 For right-continuous paths (and in particular continuous paths), the first entrance into a closed
 set is attained whenever it is finite, and is strictly after the starting time whenever the initial
-value lies outside the target. Hitting a clopen set along an everywhere right-continuous adapted
-process on a densely ordered separable time axis is a stopping time on any raw filtration, without
-compact intervals, right continuity, or completion assumptions. Along such a process, the first
-entrance into an open set happens strictly before time `t` on an event observed at time `t`, read
-off a countable dense set of earlier times, so it is a stopping time for every right-continuous
-filtration to which the process is adapted. When a natural-valued right-continuous path starts
-at or below `c` and jumps by at most one from earlier times, each finite closed-ray hit is attained
-with exact value `c` and strictly precedes the next level hit.
+value lies outside the target. At a finite first entrance into an arbitrary set the path lies in the
+closure of the set (`IsRightContinuous.exists_hittingAfter_eq_and_mem_closure`). Hitting a clopen
+set along an everywhere right-continuous adapted process on a densely ordered separable time axis is
+a stopping time on any raw filtration, without compact intervals, right continuity, or completion
+assumptions. Along such a process, the first entrance into an open set happens strictly before time
+`t` on an event observed at time `t`, read off a countable dense set of earlier times, so it is a
+stopping time for every right-continuous filtration to which the process is adapted. When a
+natural-valued right-continuous path starts at or below `c` and jumps by at most one from earlier
+times, each finite closed-ray hit is attained with exact value `c` and strictly precedes the next
+level hit.
 
 For general closed targets of continuous paths on a compact time interval, entrance is equivalent
 to the minimum distance to the target being zero. Measuring that minimum on a second-countable
@@ -91,6 +93,28 @@ end MeasureTheory
 variable {Ω ι E : Type*} [ConditionallyCompleteLinearOrder ι]
   [TopologicalSpace ι] [OrderTopology ι]
 
+/-- At a finite first entrance time of a right-continuous path into any set, the path lies in the
+closure of the set. The returned time is at least the declared starting time. -/
+theorem IsRightContinuous.exists_hittingAfter_eq_and_mem_closure [TopologicalSpace E] {f : ι → E}
+    {s : Set E} {a : ι} (hf : IsRightContinuous f) (hfinite : Function.hittingAfter f s a ≠ ⊤) :
+    ∃ u : ι, Function.hittingAfter f s a = u ∧ a ≤ u ∧ f u ∈ closure s := by
+  classical
+  have hex : ∃ u, a ≤ u ∧ f u ∈ s := by
+    by_contra h
+    exact hfinite (Function.hittingAfter_eq_top_iff.mpr (by simpa using h))
+  let A := {u | a ≤ u ∧ f u ∈ s}
+  have hne : A.Nonempty := hex
+  have hbdd : BddBelow A := ⟨a, fun _ hu ↦ hu.1⟩
+  let u₀ := sInf A
+  refine ⟨u₀, by simp [Function.hittingAfter_def, hex, A, u₀], le_csInf hne fun _ hu ↦ hu.1, ?_⟩
+  by_cases hmem : u₀ ∈ A
+  · exact subset_closure hmem.2
+  · have hA_sub : A ⊆ Ioi u₀ := fun v hv ↦
+      lt_of_le_of_ne (csInf_le hbdd hv) fun h ↦ hmem (h ▸ hv)
+    have : (𝓝[A] u₀).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (csInf_mem_closure hne hbdd)
+    exact mem_closure_of_tendsto ((hf u₀).mono_left (nhdsWithin_mono u₀ hA_sub))
+      (eventually_nhdsWithin_of_forall fun _ hv ↦ hv.2)
+
 namespace IsClosed
 
 variable [TopologicalSpace E] {X : ι → Ω → E} {s : Set E} {a t : ι} {ω : Ω}
@@ -100,22 +124,7 @@ finite. The returned time is at least the declared starting time. -/
 theorem exists_hittingAfter_eq_of_isRightContinuous (hs : IsClosed s)
     (hX : IsRightContinuous (X · ω)) (hfinite : Function.hittingAfter (X · ω) s a ≠ ⊤) :
     ∃ u : ι, Function.hittingAfter (X · ω) s a = u ∧ a ≤ u ∧ X u ω ∈ s := by
-  classical
-  have hex : ∃ u, a ≤ u ∧ X u ω ∈ s := by
-    by_contra h
-    exact hfinite (Function.hittingAfter_eq_top_iff.mpr (by simpa using h))
-  let A := {u | a ≤ u ∧ X u ω ∈ s}
-  have hne : A.Nonempty := hex
-  have hbdd : BddBelow A := ⟨a, fun _ hu ↦ hu.1⟩
-  let u₀ := sInf A
-  refine ⟨u₀, by simp [Function.hittingAfter_def, hex, A, u₀], le_csInf hne fun _ hu ↦ hu.1, ?_⟩
-  by_cases hmem : u₀ ∈ A
-  · exact hmem.2
-  · have hA_sub : A ⊆ Ioi u₀ := fun v hv ↦
-      lt_of_le_of_ne (csInf_le hbdd hv) fun h ↦ hmem (h ▸ hv)
-    have : (𝓝[A] u₀).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (csInf_mem_closure hne hbdd)
-    exact hs.mem_of_tendsto ((hX u₀).mono_left (nhdsWithin_mono u₀ hA_sub))
-      (eventually_nhdsWithin_of_forall fun _ hv ↦ hv.2)
+  simpa only [hs.closure_eq] using hX.exists_hittingAfter_eq_and_mem_closure hfinite
 
 /-- At a finite closed-set entrance of a right-continuous path, the path lies in the target set. -/
 theorem hittingAfter_mem_set_of_isRightContinuous_of_ne_top (hs : IsClosed s)

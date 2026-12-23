@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Grassmannian
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Flat.QuotientIdeal
+import TauCeti.RingTheory.Grassmannian.BaseChange
 
 /-!
 # Grassmannian points of a reduction `M ⧸ I • M`
@@ -15,18 +18,39 @@ Grassmannian `G(k, M ⧸ I • M; A ⧸ I)` is an `(A ⧸ I)`-submodule of the r
 Pulling it back along the quotient map gives a submodule `x.comapMkQ` of `M`, the kernel of
 `M → (M ⧸ I • M) ⧸ x`, which contains `I • M` and maps onto `x`.
 
+For an ideal `J` of a commutative `A`-algebra `A'`, the reduction of `A' ⊗[A] M` modulo `J` is
+`(A' ⧸ J) ⊗[A] M`, so the points of its Grassmannian are the points over `A' ⧸ J` of the
+Grassmannian of `M`, the values of Mathlib's functor `Module.Grassmannian.functor A M k`
+(`Module.Grassmannian.reductionEquiv`). When `J = I A'`, a point `x` of the Grassmannian of
+`M ⧸ I • M` over `A ⧸ I` extends to such a point over `A' ⧸ I A'`, whose kernel in `A' ⊗[A] M` is
+the `A'`-span of the image of `x.comapMkQ`.
+
 ## Main definitions
 
 * `Module.Grassmannian.comapMkQ x`: the kernel of `M → (M ⧸ I • M) ⧸ x`.
+* `Module.Grassmannian.reductionEquiv J`: points of the Grassmannian of `(A' ⊗[A] M) ⧸ J` over
+  `A' ⧸ J` as points of the Grassmannian of `M` over `A' ⧸ J`.
+* `Module.Grassmannian.reductionBaseChange x A'`: the extension of `x` to `A' ⧸ I A'`.
 
 ## Main results
 
 * `Module.Grassmannian.smul_top_le_comapMkQ`: `I • M ≤ x.comapMkQ`.
 * `Module.Grassmannian.map_mkQ_comapMkQ`: the image of `x.comapMkQ` in `M ⧸ I • M` is `x`.
 * `Module.Grassmannian.comapMkQ_injective`: `x` is determined by `x.comapMkQ`.
+* `Module.Grassmannian.rTensor_mem_reductionEquiv`: the kernel of `y` in `A' ⊗[A] M` is the inverse
+  image of the kernel of `reductionEquiv J y`.
+* `Module.Grassmannian.toSubmodule_map_reductionEquiv`: the base change of `reductionEquiv J y`
+  along `A' ⧸ J → B` is spanned by the image of the kernel of `y`.
+* `Module.Grassmannian.lTensor_subtype_comapMkQ_injective`: `A' ⊗[A] x.comapMkQ → A' ⊗[A] M` is
+  injective when `A' ⊗[A] I → A' ⊗[A] A` is.
+* `Module.Grassmannian.map_reductionBaseChange`: `reductionBaseChange` is natural in `A'`.
+* `Module.Grassmannian.reductionEquiv_eq_reductionBaseChange_iff`: `reductionEquiv` sends `y` to the
+  extension of `x` exactly when `y.comapMkQ` is the base change of `x.comapMkQ`.
 -/
 
 public section
+
+universe w
 
 namespace Module.Grassmannian
 
@@ -72,5 +96,142 @@ theorem comapMkQ_injective :
 theorem comapMkQ_inj {x y : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k} :
     x.comapMkQ = y.comapMkQ ↔ x = y :=
   comapMkQ_injective.eq_iff
+
+section Reduction
+
+open TensorProduct
+
+variable {A' : Type*} [CommRing A'] [Algebra A A'] (J : Ideal A')
+
+/-- **Points of the Grassmannian of a reduction.** For an ideal `J` of an `A`-algebra `A'`, the
+points over `A' ⧸ J` of the Grassmannian of `(A' ⊗[A] M) ⧸ J` are the points over `A' ⧸ J` of the
+Grassmannian of `M`, through `(A' ⊗[A] M) ⧸ J ≃ (A' ⧸ J) ⊗[A] M`. -/
+noncomputable def reductionEquiv :
+    G(k, (A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M)); A' ⧸ J) ≃
+      G(k, (A' ⧸ J) ⊗[A] M; A' ⧸ J) :=
+  (J.quotSMulTopBaseChangeEquiv M).grassmannianCongr
+
+variable {J}
+
+/-- The kernel of `y` in `A' ⊗[A] M` is the inverse image of the kernel of `reductionEquiv J y`
+under the reduction map `A' ⊗[A] M → (A' ⧸ J) ⊗[A] M`. -/
+@[simp]
+theorem rTensor_mem_reductionEquiv
+    {y : G(k, (A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M)); A' ⧸ J)} {z : A' ⊗[A] M} :
+    (Ideal.Quotient.mkₐ A J).toLinearMap.rTensor M z ∈ (reductionEquiv J y).toSubmodule ↔
+      z ∈ y.comapMkQ := by
+  rw [← Ideal.quotSMulTopBaseChangeEquiv_mk, reductionEquiv,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, mem_comapMkQ]
+  exact (J.quotSMulTopBaseChangeEquiv M).injective.mem_set_image
+
+/-- The kernel of `reductionEquiv J y` is spanned by the reduction of the kernel of `y`. -/
+theorem toSubmodule_reductionEquiv
+    (y : G(k, (A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M)); A' ⧸ J)) :
+    (reductionEquiv J y).toSubmodule = Submodule.span (A' ⧸ J)
+      ((Ideal.Quotient.mkₐ A J).toLinearMap.rTensor M '' y.comapMkQ) := by
+  refine le_antisymm (fun w hw ↦ ?_) (Submodule.span_le.2 ?_)
+  · obtain ⟨z, rfl⟩ := LinearMap.rTensor_surjective M
+      (g := (Ideal.Quotient.mkₐ A J).toLinearMap) (Ideal.Quotient.mkₐ_surjective A J) w
+    exact Submodule.subset_span ⟨z, rTensor_mem_reductionEquiv.1 hw, rfl⟩
+  · rintro _ ⟨z, hz, rfl⟩
+    exact rTensor_mem_reductionEquiv.2 hz
+
+/-- Base changing `reductionEquiv J y` along `f : A' ⧸ J → B` gives the point whose kernel is
+spanned by the image of the kernel of `y` in `B ⊗[A] M`. -/
+theorem toSubmodule_map_reductionEquiv {A' B : Type w} [CommRing A'] [Algebra A A'] {J : Ideal A'}
+    [CommRing B] [Algebra A B] (f : (A' ⧸ J) →ₐ[A] B)
+    (y : G(k, (A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M)); A' ⧸ J)) :
+    (map f (reductionEquiv J y)).toSubmodule = Submodule.span B
+      ((f.comp (Ideal.Quotient.mkₐ A J)).toLinearMap.rTensor M '' y.comapMkQ) := by
+  rw [map_toSubmodule_eq_span, toSubmodule_reductionEquiv, Submodule.span_rTensor_image_span,
+    ← Set.image_comp, ← LinearMap.coe_comp, ← LinearMap.rTensor_comp, ← AlgHom.comp_toLinearMap]
+
+end Reduction
+
+/-- The kernel `x.comapMkQ` of a point `x` of the Grassmannian of `M ⧸ I • M` embeds after base
+change to any `A'` with `A' ⊗[A] I → A' ⊗[A] A` injective, since its cokernel `(M ⧸ I • M) ⧸ x` is
+projective over `A ⧸ I`. -/
+theorem lTensor_subtype_comapMkQ_injective {A' : Type*} [CommRing A'] [Algebra A A']
+    (x : G(k, M ⧸ I • (⊤ : Submodule A M); A ⧸ I))
+    (hI : Function.Injective (I.subtype.lTensor A')) :
+    Function.Injective (x.comapMkQ.subtype.lTensor A') := by
+  let g : M →ₗ[A] (M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule :=
+    (x.toSubmodule.mkQ.restrictScalars A) ∘ₗ (I • ⊤ : Submodule A M).mkQ
+  have hg : Function.Surjective g :=
+    (Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _)
+  refine LinearMap.lTensor_injective_of_exact_of_projective_quotient I hI g hg _
+    (Submodule.injective_subtype _) (LinearMap.exact_iff.2 ?_)
+  ext m
+  simp [g]
+
+section ReductionBaseChange
+
+open TensorProduct
+
+variable {A' B : Type w} [CommRing A'] [Algebra A A'] [CommRing B] [Algebra A B]
+
+/-- **Extending a point of the Grassmannian of a reduction.** A point `x` of the Grassmannian of
+`M ⧸ I • M` over `A ⧸ I` extends along `A ⧸ I → A' ⧸ I A'` to a point over `A' ⧸ I A'` of the
+Grassmannian of `M`. -/
+noncomputable def reductionBaseChange (x : G(k, M ⧸ I • (⊤ : Submodule A M); A ⧸ I))
+    (A' : Type w) [CommRing A'] [Algebra A A'] :
+    G(k, (A' ⧸ I.map (algebraMap A A')) ⊗[A] M; A' ⧸ I.map (algebraMap A A')) :=
+  (I.isBaseChange_mkQ_smul_top M).grassmannianEquiv _ (x.baseChange _)
+
+variable (x : G(k, M ⧸ I • (⊤ : Submodule A M); A ⧸ I))
+
+/-- The kernel of the extension of `x` is spanned by the tensors `1 ⊗ m` with `m` in the kernel
+of `x`. -/
+theorem toSubmodule_reductionBaseChange :
+    (x.reductionBaseChange A').toSubmodule = Submodule.span (A' ⧸ I.map (algebraMap A A'))
+      (TensorProduct.mk A (A' ⧸ I.map (algebraMap A A')) M 1 '' x.comapMkQ) := by
+  have hx : (x.toSubmodule : Set (M ⧸ I • (⊤ : Submodule A M))) =
+      (I • ⊤ : Submodule A M).mkQ '' x.comapMkQ := by
+    rw [← Submodule.map_coe, map_mkQ_comapMkQ, Submodule.coe_restrictScalars]
+  rw [reductionBaseChange, IsBaseChange.toSubmodule_grassmannianEquiv,
+    toSubmodule_baseChange_eq_span, hx, Submodule.map_span, ← Set.image_comp, ← Set.image_comp]
+  exact congrArg _ (Set.image_congr fun m _ ↦
+    (I.isBaseChange_mkQ_smul_top M).cancelBaseChange_tmul _ 1 m)
+
+/-- The extension of `x` to `A' ⧸ I A'` is natural in the `A`-algebra `A'`. -/
+@[simp]
+theorem map_reductionBaseChange (φ : A' →ₐ[A] B)
+    (h : I.map (algebraMap A A') ≤ (I.map (algebraMap A B)).comap φ) :
+    map (Ideal.quotientMapₐ _ φ h) (x.reductionBaseChange A') = x.reductionBaseChange B := by
+  ext : 1
+  rw [map_toSubmodule_eq_span, toSubmodule_reductionBaseChange, toSubmodule_reductionBaseChange,
+    Submodule.span_rTensor_image_span, ← Set.image_comp]
+  exact congrArg _ (Set.image_congr fun m _ ↦ by simp)
+
+/-- `reductionEquiv` sends `y` to the extension of `x` exactly when the kernel of `y` in
+`A' ⊗[A] M` is the base change of the kernel of `x` in `M`. -/
+theorem reductionEquiv_eq_reductionBaseChange_iff
+    {y : G(k, (A' ⊗[A] M) ⧸ I.map (algebraMap A A') • (⊤ : Submodule A' (A' ⊗[A] M));
+      A' ⧸ I.map (algebraMap A A'))} :
+    reductionEquiv _ y = x.reductionBaseChange A' ↔ y.comapMkQ = x.comapMkQ.baseChange A' := by
+  -- The base change of the kernel of `x` has the same span in `(A' ⧸ I A') ⊗[A] M` as the kernel.
+  have hspan : Submodule.span (A' ⧸ I.map (algebraMap A A'))
+      ((Ideal.Quotient.mkₐ A (I.map (algebraMap A A'))).toLinearMap.rTensor M ''
+        x.comapMkQ.baseChange A') = (x.reductionBaseChange A').toSubmodule := by
+    rw [toSubmodule_reductionBaseChange, Submodule.baseChange_eq_span,
+      Submodule.span_rTensor_image_span, Submodule.map_coe, ← Set.image_comp]
+    exact congrArg _ (Set.image_congr fun m _ ↦ by simp)
+  have hle : I.map (algebraMap A A') • (⊤ : Submodule A' (A' ⊗[A] M)) ≤
+      x.comapMkQ.baseChange A' := by
+    rw [← Submodule.baseChange_top, ← Submodule.baseChange_smul]
+    exact Submodule.baseChange_mono A' x.smul_top_le_comapMkQ
+  refine ⟨fun h ↦ ?_, fun h ↦ Grassmannian.ext ?_⟩
+  · ext z
+    rw [← rTensor_mem_reductionEquiv, h, ← hspan, Ideal.rTensor_mkₐ_mem_span_image_iff hle]
+  · rw [toSubmodule_reductionEquiv, h, hspan]
+
+/-- Read in `A' ⊗[A] M`, the kernel of the extension of `x` is the base change of the kernel of
+`x` in `M`. -/
+@[simp]
+theorem comapMkQ_reductionEquiv_symm_reductionBaseChange :
+    ((reductionEquiv _).symm (x.reductionBaseChange A')).comapMkQ = x.comapMkQ.baseChange A' :=
+  x.reductionEquiv_eq_reductionBaseChange_iff.1 (Equiv.apply_symm_apply _ _)
+
+end ReductionBaseChange
 
 end Module.Grassmannian

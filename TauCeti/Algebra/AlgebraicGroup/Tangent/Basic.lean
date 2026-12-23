@@ -26,10 +26,13 @@ dual-number points lying over the identity (the dictionary applied at `Bialgebra
 
 For `A` a Hopf algebra and `B` commutative, the dual-number points form a convolution
 group, reduction of the infinitesimal part is a group homomorphism
-(`dualNumberReduction`), and its kernel `tangentKer` is multiplicatively equivalent to
+(`dualNumberReduction`) with the section `dualNumberConstantPoint`,
+and its kernel `tangentKer` is multiplicatively equivalent to
 the additive monoid of derivations at the identity
 (`derivationMulEquivTangentKer`); in particular the kernel is a commutative group
 (the `CommGroup (tangentKer R A B)` instance).
+The two coefficients of the product `(1 + ε d) * g` of a tangent point and a constant point are `g`
+and `d ⋆ g` (`Derivation.fstHom_comp_tangentPoint_mul`, `Derivation.sndHom_comp_tangentPoint_mul`).
 
 This identifies counit-valued derivations with the first-order infinitesimal kernel.
 The additive wrapper of the kernel inherits its natural `B`-module structure through this
@@ -443,6 +446,28 @@ instance : SMulCommClass B (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlge
 
 end CommPointScalar
 
+section InclusionComponents
+
+variable {R A C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [CommSemiring C]
+  [Algebra R C]
+
+/-- The first component of the inclusion of a point `g` into the dual-number points is `g`. -/
+lemma _root_.WithConv.fstHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
+    (TrivSqZeroExt.fstHom R C C).toLinearMap ∘ₗ
+        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap =
+      g.ofConv.toLinearMap := by
+  ext x
+  simp [AlgHom.mapValue_apply]
+
+/-- The second component of the inclusion of a point into the dual-number points is `0`. -/
+lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
+    (TrivSqZeroExt.sndHom C C).restrictScalars R ∘ₗ
+        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap = 0 := by
+  ext x
+  simp [AlgHom.mapValue_apply]
+
+end InclusionComponents
+
 section BialgebraCommTarget
 
 variable (R A B : Type*) [CommSemiring R] [Semiring A] [Bialgebra R A]
@@ -479,6 +504,64 @@ lemma dualNumberReduction_apply
         (Bialgebra.CounitAlgebra R A B) (ψ.ofConv x) := by
   simp [dualNumberReduction, AlgHom.mapValue_apply]
 
+/-- The inclusion of the points into the dual-number points, as a homomorphism of convolution
+monoids: postcomposition with `B → B[ε]`. It is a section of `dualNumberReduction`. -/
+noncomputable def dualNumberConstantPoint :
+    WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B) →*
+      WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)) :=
+  AlgHom.mapValue (TrivSqZeroExt.inlAlgHom R (Bialgebra.CounitAlgebra R A B)
+    (Bialgebra.CounitAlgebra R A B))
+
+/-- The constant point is postcomposition with the inclusion into the dual numbers. -/
+lemma dualNumberConstantPoint_def (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    dualNumberConstantPoint R A B g = AlgHom.mapValue
+      (TrivSqZeroExt.inlAlgHom R (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)) g := by
+  unfold dualNumberConstantPoint
+  rfl
+
+/-- The constant point of `g` takes the constant values `g x`. -/
+@[simp]
+lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B))
+    (x : A) :
+    (dualNumberConstantPoint R A B g).ofConv x = TrivSqZeroExt.inl (g.ofConv x) := by
+  simp [dualNumberConstantPoint, AlgHom.mapValue_apply]
+
+/-- The classical component of the constant point of `g` is `g`. -/
+@[simp]
+lemma fstHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.fstHom R (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
+      (dualNumberConstantPoint R A B g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.fstHom_comp_mapValue_inlAlgHom g
+
+/-- The infinitesimal component of a constant point is `0`. -/
+@[simp]
+lemma sndHom_comp_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.sndHom (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
+      (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.sndHom_comp_mapValue_inlAlgHom g
+
+/-- The reduction of the constant point of `g` is `g`. -/
+@[simp]
+lemma dualNumberReduction_dualNumberConstantPoint
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    dualNumberReduction R A B (dualNumberConstantPoint R A B g) = g := by
+  apply WithConv.ofConv_injective
+  ext x
+  simp
+
+/-- The constant point map is a section of the reduction. -/
+@[simp]
+lemma dualNumberReduction_comp_dualNumberConstantPoint :
+    (dualNumberReduction R A B).comp (dualNumberConstantPoint R A B) = MonoidHom.id _ :=
+  MonoidHom.ext (dualNumberReduction_dualNumberConstantPoint R A B)
+
 end BialgebraCommTarget
 
 section BialgebraCommTargetPoint
@@ -496,28 +579,6 @@ lemma Bialgebra.CounitAlgebra.toAlgHom_eq_one_ofConv :
     (AlgHom.convOne_apply a).symm
 
 end BialgebraCommTargetPoint
-
-section InclusionComponents
-
-variable {R A C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [CommSemiring C]
-  [Algebra R C]
-
-/-- The first component of the inclusion of a point `g` into the dual-number points is `g`. -/
-lemma _root_.WithConv.fstHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
-    (TrivSqZeroExt.fstHom R C C).toLinearMap ∘ₗ
-        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap =
-      g.ofConv.toLinearMap := by
-  ext x
-  simp [AlgHom.mapValue_apply]
-
-/-- The second component of the inclusion of a point into the dual-number points is `0`. -/
-lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
-    (TrivSqZeroExt.sndHom C C).restrictScalars R ∘ₗ
-        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap = 0 := by
-  ext x
-  simp [AlgHom.mapValue_apply]
-
-end InclusionComponents
 
 section Hopf
 
@@ -547,6 +608,16 @@ theorem tangentKer_def :
   change ((dualNumberReduction R A B).ker :
     Subgroup (WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))) = _
   rfl
+
+instance : (tangentKer R A B).Normal := by
+  rw [tangentKer_def]
+  infer_instance
+
+/-- A point of the tangent subgroup reduces to the identity point. -/
+@[simp]
+theorem dualNumberReduction_tangentKer (t : tangentKer R A B) :
+    dualNumberReduction R A B t.val = 1 :=
+  MonoidHom.mem_ker.1 (tangentKer_def R A B ▸ t.property)
 
 /-- The classical part of any tangent-kernel point is the identity point: pointwise, the
 first component of its value at `x` is `algebraMap R _ (counit x)`. -/
@@ -630,6 +701,15 @@ noncomputable def derivationMulEquivTangentKer :
       rw [snd_convMul_apply h₁ h₂ a]
       simp
 
+/-- The tangent vector of a point with fixed constant component is uniquely determined. -/
+theorem _root_.WithConv.tangentPoint_mul_dualNumberConstantPoint_injective
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    Function.Injective (fun x : Derivation R A (Bialgebra.CounitAlgebra R A B) ↦
+      (derivationMulEquivTangentKer R A B (.ofAdd x)).val * dualNumberConstantPoint R A B g) := by
+  intro x y h
+  exact Multiplicative.ofAdd.injective ((derivationMulEquivTangentKer R A B).injective
+    (Subtype.ext (mul_right_cancel h)))
+
 variable (R A B) in
 /-- Membership in the tangent subgroup: a dual-number point lies in `tangentKer` iff
 its classical part is the identity point of the tower. -/
@@ -696,6 +776,59 @@ theorem _root_.Derivation.sndHom_comp_derivationMulEquivTangentKer
   ext x
   dsimp
   exact derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) x
+
+/-- The constant coefficient of the product `(1 + ε d) * g` is the point `g`. -/
+theorem _root_.Derivation.fstHom_comp_tangentPoint_mul
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
+      ((derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val *
+        dualNumberConstantPoint R A B g).ofConv.toLinearMap =
+      g.ofConv.toLinearMap := by
+  let q := dualNumberConstantPoint R A B g
+  let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
+  let F := (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap
+  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap :=
+    fstHom_comp_dualNumberConstantPoint R A B g
+  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
+  -- State the goal with the names `p`, `q` and `F`. The linear map of the point `p * q` is the
+  -- convolution product of the linear maps of `p` and `q`, and `F` is multiplicative.
+  change F ∘ₗ (p * q).ofConv.toLinearMap = _
+  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
+  dsimp only [F]
+  rw [LinearMap.algHom_comp_convMul_distrib, hpF, hqF]
+  simp only [toConv_ofConv, one_mul, ofConv_toConv]
+
+/-- The infinitesimal coefficient of the product `(1 + ε d) * g` is the convolution product of
+the tangent vector `d` and the point `g`. -/
+theorem _root_.Derivation.sndHom_comp_tangentPoint_mul
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (sndHom (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
+      ((derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val *
+        dualNumberConstantPoint R A B g).ofConv.toLinearMap =
+      (toConv (↑d : A →ₗ[R] Bialgebra.CounitAlgebra R A B) *
+        toConv g.ofConv.toLinearMap).ofConv := by
+  let q := dualNumberConstantPoint R A B g
+  let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
+  let F := (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap
+  let S := (sndHom (Bialgebra.CounitAlgebra R A B)
+    (Bialgebra.CounitAlgebra R A B)).restrictScalars R
+  let D := toConv (↑d : A →ₗ[R] Bialgebra.CounitAlgebra R A B)
+  let G := toConv g.ofConv.toLinearMap
+  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap :=
+    fstHom_comp_dualNumberConstantPoint R A B g
+  have hqS : S ∘ₗ q.ofConv.toLinearMap = 0 :=
+    sndHom_comp_dualNumberConstantPoint R A B g
+  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
+  have hpS := Derivation.sndHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
+  change S ∘ₗ (p * q).ofConv.toLinearMap = (D * G).ofConv
+  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
+  dsimp only [S]
+  rw [WithConv.snd_comp_convMul, hpF, hqS, hpS, hqF]
+  simp only [toConv_ofConv, toConv_zero, mul_zero, zero_add]
+  rfl
 
 /-- The tangent subgroup is abelian: first-order infinitesimal points commute, because
 multiplication corresponds to addition of derivations under

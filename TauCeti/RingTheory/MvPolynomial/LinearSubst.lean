@@ -695,6 +695,14 @@ theorem eval_aeval_toMvPolynomial {m n R : Type*} [Fintype n] [CommSemiring R]
 
 end Matrix
 
+/-- The partial derivative of the polynomial of an affine functional `ℓ` in the variable `j` is
+the constant `ℓ.linear (Pi.single j 1)`. -/
+@[simp]
+theorem AffineMap.pderiv_toMvPolynomial {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
+    (ℓ : (σ → R) →ᵃ[R] R) (j : σ) :
+    MvPolynomial.pderiv j ℓ.toMvPolynomial = MvPolynomial.C (ℓ.linear (Pi.single j 1)) := by
+  simp [AffineMap.toMvPolynomial_eq_sum, MvPolynomial.pderiv_X, Pi.single_apply]
+
 namespace MvPolynomial
 
 /-- Substituting the rows of a square matrix `M` as linear forms is the linear change of

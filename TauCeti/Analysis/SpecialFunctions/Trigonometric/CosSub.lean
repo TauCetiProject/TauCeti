@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
+import Mathlib.Tactic.Linarith
+
+/-!
+# A lower bound for a difference of cosines
+
+The solutions of `cos x = cos y` are `x = ±y + 2πm`, `m ∈ ℤ`, and if `sin y ≠ 0` they are simple
+zeros of `cos x − cos y`. The bound `|sin y| δ / π ≤ |cos x − cos y|`
+(`Real.abs_sin_mul_div_pi_le_abs_cos_sub_cos`), for `δ` a lower bound for the distance of `x` to
+these solutions, makes this quantitative. It comes from
+`|cos x − cos y| = 2 |sin ((x + y) / 2)| |sin ((x − y) / 2)|`: each factor is at least `δ / π` by
+Jordan's inequality, and as the two angles differ by `y`, the larger one is at least `|sin y| / 2`.
+-/
+
+public section
+
+namespace Real
+
+/-- If `x` has distance at least `δ` from every multiple of `π`, then `2δ/π ≤ |sin x|`. -/
+theorem two_mul_div_pi_le_abs_sin {x δ : ℝ} (h : ∀ m : ℤ, δ ≤ |x - π * m|) :
+    2 * δ / π ≤ |sin x| := by
+  have hj := two_mul_norm_unitAddCircle_le_abs_sin (x / π)
+  rw [mul_div_cancel₀ _ pi_ne_zero, UnitAddCircle.norm_eq] at hj
+  refine le_trans ?_ hj
+  have hx : x - π * round (x / π) = π * (x / π - round (x / π)) := by
+    rw [mul_sub, mul_div_cancel₀ _ pi_ne_zero]
+  have := h (round (x / π))
+  rw [hx, abs_mul, abs_of_pos pi_pos] at this
+  rw [div_le_iff₀ pi_pos]
+  linarith
+
+/-- **A lower bound for `|cos x − cos y|`.** If `x` has distance at least `δ` from every solution
+`±y + 2πm`, `m ∈ ℤ`, of `cos x = cos y`, then `|sin y| δ / π ≤ |cos x − cos y|`. -/
+theorem abs_sin_mul_div_pi_le_abs_cos_sub_cos {x y δ : ℝ}
+    (hsub : ∀ m : ℤ, δ ≤ |x - y - 2 * π * m|) (hadd : ∀ m : ℤ, δ ≤ |x + y - 2 * π * m|) :
+    |sin y| * δ / π ≤ |cos x - cos y| := by
+  have half {z : ℝ} (hz : ∀ m : ℤ, δ ≤ |z - 2 * π * m|) : δ / π ≤ |sin (z / 2)| := by
+    have := two_mul_div_pi_le_abs_sin (x := z / 2) (δ := δ / 2) fun m => by
+      rw [show z / 2 - π * m = (z - 2 * π * m) / 2 by ring, abs_div, abs_two]
+      exact div_le_div_of_nonneg_right (hz m) zero_le_two
+    rwa [mul_div_cancel₀ _ two_ne_zero] at this
+  have ha := half hadd
+  have hb := half hsub
+  have hs : |sin y| ≤ |sin ((x + y) / 2)| + |sin ((x - y) / 2)| := by
+    rw [show y = (x + y) / 2 - (x - y) / 2 by ring, sin_sub,
+      show (x + y) / 2 - (x - y) / 2 = y by ring]
+    refine (abs_sub _ _).trans (add_le_add ?_ ?_) <;> rw [abs_mul]
+    · exact mul_le_of_le_one_right (abs_nonneg _) (abs_cos_le_one _)
+    · exact mul_le_of_le_one_left (abs_nonneg _) (abs_cos_le_one _)
+  rw [cos_sub_cos, abs_mul, abs_mul, abs_neg, abs_two, mul_div_assoc]
+  rcases le_or_gt (δ / π) 0 with hδ | hδ
+  · exact (mul_nonpos_of_nonneg_of_nonpos (abs_nonneg _) hδ).trans (by positivity)
+  · nlinarith [mul_le_mul_of_nonneg_right hs hδ.le,
+      mul_le_mul_of_nonneg_left hb (abs_nonneg (sin ((x + y) / 2))),
+      mul_le_mul_of_nonneg_right ha (abs_nonneg (sin ((x - y) / 2)))]
+
+end Real

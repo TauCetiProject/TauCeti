@@ -20,6 +20,8 @@ of adjoint weights for `SLₙ`.
 
 * `TauCeti.SpecialLinear.tangentMatrix_adDerivation_coe`: identifies the adjoint action
   on `Lie(SLₙ)` with conjugation by its image in `GLₙ`.
+* `TauCeti.SpecialLinear.adDerivation_eq_smul_iff`: eigenvectors of the adjoint action are
+  eigenvectors of matrix conjugation.
 
 ## References
 
@@ -55,5 +57,23 @@ theorem tangentMatrix_adDerivation_coe
   rw [← map_inv Matrix.SpecialLinearGroup.toGL,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
   rw [Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+
+/-- A tangent vector to `SLₙ` is an eigenvector of the adjoint action of a point exactly when its
+trace-zero matrix is an eigenvector, with the same eigenvalue, of conjugation by the matrix of
+the point. -/
+theorem adDerivation_eq_smul_iff
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R]
+      Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B))
+    (d : Derivation R (coordinateHopfAlgebra R n)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B)) (c : B) :
+    Derivation.adDerivation B g d = c • d ↔
+      (counitPointsMulEquiv n g : Matrix (Fin n) (Fin n) B) *
+        (tangentMatrix n d : Matrix (Fin n) (Fin n) B) *
+        ((counitPointsMulEquiv n g)⁻¹ : Matrix.SpecialLinearGroup (Fin n) B) =
+      c • (tangentMatrix n d : Matrix (Fin n) (Fin n) B) := by
+  rw [← tangentMatrix_adDerivation_coe, ← SetLike.val_smul, Subtype.coe_inj, ← map_smul,
+    ← tangentLieEquivSl_apply n (Derivation.adDerivation B g d),
+    ← tangentLieEquivSl_apply n (c • d)]
+  exact (tangentLieEquivSl (R := R) (B := B) n).injective.eq_iff.symm
 
 end TauCeti.SpecialLinear

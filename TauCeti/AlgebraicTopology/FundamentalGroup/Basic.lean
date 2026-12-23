@@ -43,6 +43,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
 * `FundamentalGroup.mapOfEq_congr`: `mapOfEq` depends only on the underlying continuous map.
 * `FundamentalGroup.mapOfEq_fromPath_eq_one_iff`: the induced map kills the class of a loop
   exactly when the image of the loop is nullhomotopic.
+* `FundamentalGroup.mapOfEq_fromPath_trans_symm`: the induced map on the class of a loop which runs
+  along two paths and back along a third.
 * `FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id`: the induced map of a map whose composite
   with `f` is the identity undoes the induced map of `f`.
 * `FundamentalGroup.fromPath_cast_map_refl`: the image of a constant path class is the trivial
@@ -217,6 +219,21 @@ theorem mapOfEq_fromPath_eq_one_iff (f : C(X, Y)) (h : f x = y) (q : Path x x) :
     FundamentalGroup.one_def, ← Path.Homotopic.Quotient.mk_map]
   exact ⟨fun h => Quotient.exact (congrArg CategoryTheory.End.asHom h),
     fun h => congrArg CategoryTheory.End.of (Quotient.sound h)⟩
+
+/-- The homomorphism induced by a pointed map on the class of a loop written as `p · q · r⁻¹`. -/
+theorem mapOfEq_fromPath_trans_symm (f : C(X, Y)) {a₁ a₂ : X} (hf : f x = y)
+    (p : Path.Homotopic.Quotient x a₁) (q : Path.Homotopic.Quotient a₁ a₂)
+    (r : Path.Homotopic.Quotient x a₂) :
+    mapOfEq f hf (fromPath (p.trans (q.trans r.symm))) =
+      fromPath (((p.map f).cast hf.symm rfl).trans
+        ((q.map f).trans ((r.map f).cast hf.symm rfl).symm)) := by
+  subst hf
+  induction p, q using Path.Homotopic.Quotient.ind₂ with | mk p q => ?_
+  induction r using Path.Homotopic.Quotient.ind with | mk r => ?_
+  rw [mapOfEq_apply]
+  simp only [Path.Homotopic.Quotient.cast_rfl_rfl, ← Path.Homotopic.Quotient.mk_trans,
+    ← Path.Homotopic.Quotient.mk_symm, ← Path.Homotopic.Quotient.mk_map, Path.map_trans,
+    Path.map_symm]
 
 /-- If `g ∘ f` is the identity, then the induced map of `g` undoes the induced map of `f`. -/
 theorem mapOfEq_mapOfEq_of_comp_eq_id (g : C(Y, X)) (f : C(X, Y)) (hf : f x = y) (hg : g y = x)

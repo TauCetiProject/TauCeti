@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
@@ -370,6 +371,13 @@ instance : IsTopologicalAddGroup (FixedSupport I G C) :=
 
 instance : ContinuousSMul ℂ (FixedSupport I G C) :=
   (withSeminorms I G C).continuousSMul
+
+/-- The uniform structure of the fixed-support space as a topological additive group. -/
+instance instUniformSpace : UniformSpace (FixedSupport I G C) :=
+  fast_instance% (seminormFamily I G C).addGroupFilterBasis.uniformSpace
+
+instance instIsUniformAddGroup : IsUniformAddGroup (FixedSupport I G C) :=
+  (seminormFamily I G C).addGroupFilterBasis.isUniformAddGroup
 
 /-- **The fixed-support seminorms separate points**: the seminorm of the empty word is the
 supremum norm. -/

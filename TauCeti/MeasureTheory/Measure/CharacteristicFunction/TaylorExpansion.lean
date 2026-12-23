@@ -49,6 +49,8 @@ third absolute central moments makes this expansion uniform over the rows of a t
   `|t|³ E|X - E[X]|³ / 6` for every real `t`.
 * `MeasureTheory.hasDerivAt_charFun_zero`: for a law on `ℝ` with a first moment, `φ'(0)` is `I`
   times the mean.
+* `MeasureTheory.deriv_charFun`: for a law on `ℝ` with a first moment,
+  `φ'(t) = I * ∫ x, x * exp (t x i) ∂μ`.
 * `MeasureTheory.deriv_deriv_charFun`: for a law on `ℝ` with a second moment,
   `φ''(t) = -∫ x, x ^ 2 * exp (t x i) ∂μ`.
 
@@ -187,6 +189,14 @@ theorem hasDerivAt_charFun_zero {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : I
   have hd := ((contDiff_charFun hmem).differentiable (by norm_num) 0).hasDerivAt
   rw [← iteratedDeriv_one, iteratedDeriv_charFun_zero hmem] at hd
   simpa only [pow_one] using hd
+
+/-- The characteristic function of a finite measure `μ` on `ℝ` with integrable identity has
+derivative `I * ∫ x, x * exp (t x i) ∂μ` at `t`. -/
+theorem deriv_charFun {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : Integrable id μ) (t : ℝ) :
+    deriv (charFun μ) t = I * ∫ x, x * cexp (t * x * I) ∂μ := by
+  rw [← iteratedDeriv_one,
+    iteratedDeriv_charFun (by simpa using memLp_one_iff_integrable.2 hμ : MemLp id (1 : ℕ) μ)]
+  simp only [pow_one]
 
 /-- The characteristic function of a finite measure `μ` on `ℝ` with a second moment has second
 derivative `-∫ x, x ^ 2 * exp (t x i) ∂μ` at `t`. -/

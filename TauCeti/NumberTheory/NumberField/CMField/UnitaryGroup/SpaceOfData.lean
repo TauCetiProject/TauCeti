@@ -32,6 +32,8 @@ finite vacuum.
 * `TauCeti.WeilData.adelicVacuum`: the adelic vacuum, read on `E_∞^n × 𝔸_f^n`.
 * `TauCeti.WeilData.adelicOrthogonalSum`: the adelic datum as the orthogonal sum of the Fock
   datum and the finite datum along the real and finite coordinates.
+* `TauCeti.WeilData.adelicVacuum_ne_zero_iff`: the adelic vacuum is supported on the vectors whose
+  finite part lies in `α Ô^n`.
 * `TauCeti.WeilData.isVacuum_adelicVacuum`: the adelic vacuum is a vacuum for `β_s` and `μ`.
 * `TauCeti.WeilData.spaceOfData`: the space of data `𝒮(V)`.
 * `TauCeti.WeilData.dataVacuum`, `TauCeti.WeilData.dataHeisenbergRep`: the vacuum vector and the
@@ -135,6 +137,15 @@ theorem adelicVacuum_coordEquiv (y : InfinitePlace E × n → ℂ) (z : n → �
   split_ifs with h
   · rw [W.finiteVacuum_of_mem (mem_piIntegralAdeles.2 h)]
   · rw [W.finiteVacuum_of_notMem (fun hz ↦ h (mem_piIntegralAdeles.1 hz)), mul_zero]
+
+omit [DecidableEq n] in
+/-- The adelic vacuum is not zero at `x` exactly when the finite part of `x` lies in `α Ô^n`. -/
+theorem adelicVacuum_ne_zero_iff (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    W.adelicVacuum n x ≠ 0 ↔ W.α⁻¹ • x.2 ∈ piIntegralAdeles (𝓞 E) E n := by
+  obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
+  rw [W.adelicVacuum_coordEquiv, W.inv_smul_coordEquiv_snd, mul_ne_zero_iff,
+    W.finiteVacuum_ne_zero_iff]
+  exact and_iff_right (Fock.gaussian_ne_zero _)
 
 /-! ### The adelic datum as an orthogonal sum -/
 

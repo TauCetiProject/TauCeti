@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
+public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
@@ -57,6 +58,8 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd`: the bracket respects the sums of simultaneous
   eigenspaces with eigenvalues in an additive subsemigroup; for the adjoint module, such a sum is
   closed under the bracket.
+* `LieAlgebra.lie_mem_nonnegEigenspaces_ad`: in particular, the sum of the eigenspaces of `ad h`
+  with nonnegative eigenvalue is closed under the bracket.
 * `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd_intCast`: the same for integral eigenvalues in an
   additive subsemigroup.
 * `TauCeti.lie_mem_iSup_iInf_eigenspace_toEnd`: the same for all integral eigenvalues.
@@ -136,6 +139,20 @@ theorem lie_mem_biSup_iInf_eigenspace_toEnd {S : AddSubsemigroup (B → R)} {x :
     | add m₁ m₂ _ _ h₁ h₂ => rw [lie_add]; exact add_mem h₁ h₂
   | zero => simp
   | add x₁ x₂ _ _ h₁ h₂ => rw [add_lie]; exact add_mem h₁ h₂
+
+/-- **The sum of the eigenspaces of `ad h` with nonnegative eigenvalue is closed under the
+bracket**: this is `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd` for the single element `h` and the
+nonnegative eigenvalues. -/
+theorem _root_.LieAlgebra.lie_mem_nonnegEigenspaces_ad [PartialOrder R] [IsOrderedAddMonoid R]
+    {h x y : L} (hx : x ∈ (ad R L h).nonnegEigenspaces) (hy : y ∈ (ad R L h).nonnegEigenspaces) :
+    ⁅x, y⁆ ∈ (ad R L h).nonnegEigenspaces := by
+  have e : (ad R L h).nonnegEigenspaces = ⨆ χ ∈ (⟨{χ : Unit → R | 0 ≤ χ ()},
+      fun ha hb ↦ add_nonneg ha hb⟩ : AddSubsemigroup (Unit → R)),
+      ⨅ _ : Unit, (ad R L h).eigenspace (χ ()) := by
+    simp only [Module.End.nonnegEigenspaces_def, iInf_const]
+    exact ((Equiv.funUnique Unit R).iSup_congr fun _ ↦ rfl).symm
+  rw [e] at hx hy ⊢
+  exact lie_mem_biSup_iInf_eigenspace_toEnd hx hy
 
 /-- For an additive subsemigroup `S` of integral eigenvalue families, the bracket carries the sum of
 the simultaneous eigenspaces of the `ad Hᵢ` with eigenvalues in `S`, applied to the sum of the

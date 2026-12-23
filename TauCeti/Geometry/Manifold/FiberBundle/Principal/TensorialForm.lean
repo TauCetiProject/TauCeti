@@ -26,7 +26,9 @@ These are the forms on `P` that correspond to `k`-forms on `B` with values in th
 `ad(P) = P ×_G 𝔤` (Kobayashi–Nomizu I, Example II.5.2); that correspondence is
 `TauCeti.PrincipalBundle.adTensorialFormsEquivAdjointBundleForms`, in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.AdjointBundle`. They form a real
-vector space: sums, negatives and multiples of tensorial forms are tensorial. So is the image
+vector space: sums, negatives and multiples of tensorial forms are tensorial, and so are their
+products with smooth functions constant along the orbits
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.funSMulₗ`). So is the image
 `L ∘ η` of a tensorial form under a continuous linear map `L` of `𝔤` commuting with the adjoint
 action (`TauCeti.PrincipalBundle.IsAdTensorialForm.mapCoeff`), such as the projection onto the
 centre for a compact group. A tensorial form vanishes on every vertical
@@ -59,7 +61,7 @@ commutative structure group, pullback along `π` identifies the `𝔤`-valued fo
 the tensorial forms (`TauCeti.PrincipalBundle.adTensorialFormsEquiv`).
 
 The connection forms form an affine space over the tensorial one-forms; that is proved in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine`.
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic`.
 
 ## Main definitions
 
@@ -195,6 +197,17 @@ theorem neg (hη : IsAdTensorialForm η) : IsAdTensorialForm (-η) := by
 theorem sub (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
     IsAdTensorialForm (η - η') := by
   simpa only [sub_eq_add_neg] using hη.add hη'.neg
+
+/-- A tensorial form multiplied by a smooth function constant along the orbits is tensorial. -/
+theorem funSMulₗ (hη : IsAdTensorialForm η) (u : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; ℝ⟯)
+    (hu : ∀ (g : G) x, u (op g • x) = u x) : IsAdTensorialForm (SmoothForm.funSMulₗ u η) where
+  apply_update_rightFundamentalVectorField x v i ξ := by
+    rw [SmoothForm.coe_funSMulₗ, smul_apply, hη.apply_update_rightFundamentalVectorField,
+      smul_zero]
+  apply_mfderiv_op_smul g x v := by
+    rw [SmoothForm.coe_funSMulₗ, smul_apply, smul_apply, hη.apply_mfderiv_op_smul, hu]
+    -- The adjoint action is read as a linear map of the model space.
+    exact (map_smul (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
 
 /-- **Equivariant images of tensorial forms are tensorial.** For a continuous linear map `L` of
 the Lie algebra commuting with the adjoint action, `L ∘ Ad(g) = Ad(g) ∘ L`, the form `L ∘ η` is

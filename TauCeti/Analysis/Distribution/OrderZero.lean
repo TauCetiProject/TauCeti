@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.Analysis.Distribution.Mass.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.Analysis.Distribution.TestFunction.Approximation

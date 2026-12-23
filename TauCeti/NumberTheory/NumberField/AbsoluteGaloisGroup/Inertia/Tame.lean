@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Bas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.RelationValue
-public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
+public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology

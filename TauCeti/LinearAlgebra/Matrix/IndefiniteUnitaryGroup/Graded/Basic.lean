@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.PairsOppositeWeights
 
 /-!
 # Graded hermitian forms, the shift and the string map
@@ -511,23 +512,9 @@ theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
 
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
 theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}
-    (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 := by
-  by_cases hJ : IsUnit (gradedGram X s N).det
-  · have hinv := Matrix.mul_nonsing_inv _ hJ
-    cases i with
-    | inl x =>
-      have hne : Sum.inl x ≠ k := by rintro rfl; simp at h
-      simpa [gradedGram_mul_apply_inl, one_apply_ne hne] using congrFun (congrFun hinv (.inl x)) k
-    | inr i =>
-      have hne : Sum.inr i.rev ≠ k := by
-        rintro rfl
-        exact h (by rw [gradedGrade_inr_rev, add_neg_cancel])
-      have hrow j := congrFun (congrFun hinv (.inr i.rev)) j
-      simp only [gradedGram_mul_apply_inr, Fin.rev_rev] at hrow
-      have he := (hrow (.inr i.rev)).trans (one_apply_eq _)
-      have hu := isUnit_of_mul_isUnit_left (he ▸ isUnit_one)
-      exact hu.mul_right_eq_zero.mp ((hrow k).trans (one_apply_ne hne))
-  · simp [nonsing_inv_apply_not_isUnit _ hJ]
+    (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 :=
+  (PairsOppositeWeights.of_apply_eq_zero fun _ _ ↦
+    gradedGram_apply_eq_zero_of_add_ne_zero N).inv.apply_eq_zero h
 
 /-- Taking the form adjoint for a graded Gram matrix preserves the degree raised. -/
 theorem raisesDegree_formAdjoint_gradedGram [CommRing R] [StarRing R] {N : R} {d : ℤ}

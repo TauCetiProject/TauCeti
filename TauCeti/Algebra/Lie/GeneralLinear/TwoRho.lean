@@ -142,12 +142,10 @@ same parity as `Fintype.card n - 1`. -/
 theorem even_twoRhoOn_top_add_card_sub_one {α : Type*} [LinearOrder α] {o : n → α}
     (ho : Function.Injective o) (a : n) :
     Even (twoRhoOn o (fun _ _ ↦ True) a + Fintype.card n - 1) := by
-  classical
   have hcard : (Finset.univ.filter fun b : n ↦ o b < o a).card +
       (Finset.univ.filter fun b : n ↦ o a < o b).card + 1 = Fintype.card n := by
-    simpa [Finset.filter_image, Finset.card_image_of_injective _ ho] using
-      Finset.card_filter_lt_add_card_filter_gt_add_one
-        (Finset.mem_image_of_mem o (Finset.mem_univ a))
+    simpa using Finset.card_filter_apply_lt_add_card_filter_apply_gt_add_one
+      ho.injOn (Finset.mem_univ a)
   refine ⟨(Finset.univ.filter fun b : n ↦ o b < o a).card, ?_⟩
   simp only [twoRhoOn_def, true_and]
   omega

@@ -21,7 +21,8 @@ This file records the resulting two statements: outside `Finset.Icc a b`, the te
 bounded complex vanish, while its cohomology vanishes under the corresponding cohomological
 bounds. They are the finiteness input to alternating-sum (Euler characteristic) computations over
 a bounded complex. It also records that a strict upper bound passes along a morphism which is an
-epimorphism in each degree, and that the canonical truncation `K.truncGE a` keeps an upper bound
+epimorphism in each degree, that the differentials of a complex strictly bounded above by `n` vanish
+out of degrees `≥ n`, and that the canonical truncation `K.truncGE a` keeps an upper bound
 of `K`. It describes the canonical truncation `τ_{≤ n} K` of a complex strictly bounded below by
 `n`, and the cokernel sequence `K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the
 inclusion is a quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in
@@ -37,6 +38,8 @@ differential.
   bounding interval.
 * `CochainComplex.isStrictlyLE_of_epi`: a strict upper bound passes along a morphism which is an
   epimorphism in each degree.
+* `CochainComplex.d_eq_zero_of_isStrictlyLE`: the differentials of a complex strictly bounded
+  above by `n` vanish out of degrees `≥ n`.
 * `CochainComplex.isStrictlyLE_truncGE`: the truncation `K.truncGE a` is strictly bounded above
   by any strict upper bound of `K`.
 * `CochainComplex.isZero_truncLE_X_of_ne`, `CochainComplex.truncLEXIsoHomology`: if `K` is
@@ -89,6 +92,14 @@ strictly bounded above by `n` is strictly bounded above by `n`. -/
 theorem isStrictlyLE_of_epi {K L : CochainComplex A ℤ} (f : K ⟶ L) [∀ i, Epi (f.f i)] (n : ℤ)
     [K.IsStrictlyLE n] : L.IsStrictlyLE n :=
   (L.isStrictlyLE_iff n).2 fun i hi ↦ (K.isZero_of_isStrictlyLE n i hi).of_epi (f.f i)
+
+/-- The differentials of a cochain complex strictly bounded above by `n` vanish out of every
+degree `i ≥ n`, since their target is zero or they are zero by the shape of the complex. -/
+lemma d_eq_zero_of_isStrictlyLE (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrictlyLE n] {i : ℤ}
+    (hi : n ≤ i) (j : ℤ) : K.d i j = 0 := by
+  by_cases hij : (ComplexShape.up ℤ).Rel i j
+  · exact (K.isZero_of_isStrictlyLE n j (by simp at hij; omega)).eq_of_tgt _ _
+  · exact K.shape _ _ hij
 
 /-- The canonical truncation `K.truncGE a` of a complex strictly bounded above by `b` is still
 strictly bounded above by `b`: its terms are those of `K` in degrees `> a`, a quotient of `K.X a`

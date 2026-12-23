@@ -50,7 +50,7 @@ theorem IsNormal.adDerivation_mem_lieSubalgebra (hI : I.IsNormal)
   rw [mem_lieSubalgebra_iff]
   let C := Bialgebra.CounitAlgebra R H B
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
-  let q := AlgHom.mapValue (H := H) (inlAlgHom R C C) g
+  let q := dualNumberConstantPoint R H B g
   let N := CommHopfAlgCat.quotientPointsSubgroup
     (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R (DualNumber C))
   have hp : p ∈ N :=
@@ -61,8 +61,7 @@ theorem IsNormal.adDerivation_mem_lieSubalgebra (hI : I.IsNormal)
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hc
   intro x hx
   have hz := congrArg snd (hc x (mem_toIdeal.mp hx))
-  rw [Derivation.snd_conjugate_tangentPoint] at hz
-  exact hz
+  exact (Derivation.snd_conjugate_tangentPoint d g x).symm.trans hz
 
 /-- Bracketing an ambient tangent vector with a tangent vector of a normal closed subgroup
 again gives a tangent vector of that subgroup. -/

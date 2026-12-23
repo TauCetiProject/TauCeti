@@ -19,7 +19,8 @@ import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Restrict
 Restricting the multiplicative group to the opens of a scheme identifies it with
 the units of its structure sheaf. The map from line-bundle classes to small Zariski
 cohomology takes the class of the restricted frame torsor. This map is bijective
-and sends tensor product to addition.
+and sends tensor product to addition. In particular the line-bundle classes on a scheme in
+universe `u` form a `u`-small type (`TauCeti.AlgebraicGeometry.LineBundleClass.small`).
 
 ## References
 
@@ -64,6 +65,11 @@ theorem LineBundleClass.unitsH1MulEquiv_mk (L : InvertibleSheaf X) :
     restrictMulEquiv_apply, mapMulEquiv_apply, mulEquivSheafH_apply,
     frameTorsorClass_mk, Sheaf.NonabelianH1.restrict_mk,
     Sheaf.NonabelianH1.map_mk]
+
+/-- `LineBundleClass X` is `u`-small for every scheme `X : Scheme.{u}`, since `unitsH1MulEquiv`
+embeds it into the first cohomology of the units. -/
+instance LineBundleClass.small : Small.{u} (LineBundleClass X) :=
+  small_of_injective (LineBundleClass.unitsH1MulEquiv X).injective
 
 end
 

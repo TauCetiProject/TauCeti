@@ -46,6 +46,9 @@ coherence isomorphisms are those of pullback of modules, so they agree with
   `qcohDescentDataHom_self`, `qcohDescentDataHom_comp`,
   `pullbackComp_inv_app_comp_pullback_map_qcohDescentDataHom` (compatibility with pullback) and
   `qcohDescentDataHom_ofObj` (the descent datum of a pulled-back module).
+* `TauCeti.AlgebraicGeometry.Descent.qcohDescentDataIsoOfHEq`: descent data with equal underlying
+  modules and agreeing gluing morphisms on underlying modules are isomorphic; its components are
+  computed by `qcohDescentDataIsoOfHEq_hom_hom_hom` and `qcohDescentDataIsoOfHEq_inv_hom_hom`.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_toDescentData_obj_hom`: a transition of
   canonical descent data is the commutative-square comparison of module pullbacks.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_not_isGroupoid`: on a nonempty scheme the
@@ -556,6 +559,65 @@ lemma qcohDescentDataHom_ofObj (M : QuasicoherentSheaf S) {Y : Scheme.{u}} (u v 
   exact (congrArg₂ (· ≫ ·) h₁ h₂).trans (Category.assoc _ _ _)
 
 end DescentDataHom
+
+/-- **Isomorphisms of quasi-coherent descent data with equal underlying modules.** Two descent data
+`D₁` and `D₂` along a family `d` whose underlying sheaves of modules are equal, and whose gluing
+morphisms agree on underlying sheaves of modules (up to these equalities), are isomorphic; the
+components of the isomorphism are the identifications `eqToIso` of the underlying modules. This
+compares descent data that are equal only up to unfolding, without checking that equality on the
+quasi-coherent sheaves. -/
+noncomputable def qcohDescentDataIsoOfHEq {ι : Type*} {Z : Scheme.{u}} {Y : ι → Scheme.{u}}
+    {d : ∀ i, Y i ⟶ Z} {D₁ D₂ : qcohPseudofunctor.DescentData d}
+    (hobj : ∀ i, (D₁.obj i).obj = (D₂.obj i).obj)
+    (comm : ∀ ⦃W : Scheme.{u}⦄ (r : W ⟶ Z) ⦃i₁ i₂ : ι⦄ (f₁ : W ⟶ Y i₁) (f₂ : W ⟶ Y i₂)
+      (hf₁ : f₁ ≫ d i₁ = r) (hf₂ : f₂ ≫ d i₂ = r),
+      (D₁.hom r f₁ f₂ hf₁ hf₂).hom ≍ (D₂.hom r f₁ f₂ hf₁ hf₂).hom) :
+    D₁ ≅ D₂ :=
+  Pseudofunctor.DescentData.isoMk (fun i ↦ ObjectProperty.isoMk _ (eqToIso (hobj i)))
+    fun _ r i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ ObjectProperty.hom_ext _ <|
+      (ObjectProperty.FullSubcategory.comp_hom _
+        ((qcohPseudofunctor.map f₁.op.toLoc).toFunctor.map
+          (ObjectProperty.isoMk _ (eqToIso (hobj i₁))).hom)
+        (D₂.hom r f₁ f₂ hf₁ hf₂)).trans <| Eq.trans (by
+          -- On underlying modules the two components are pullbacks of `eqToHom`s, and the
+          -- gluing morphisms agree after transport along the equalities of modules.
+          have h {A B : (Y i₁).Modules} {A' B' : (Y i₂).Modules} (hA : A = B) (hA' : A' = B')
+              {x : (Scheme.Modules.pullback f₁).obj A ⟶ (Scheme.Modules.pullback f₂).obj A'}
+              {y : (Scheme.Modules.pullback f₁).obj B ⟶ (Scheme.Modules.pullback f₂).obj B'}
+              (hxy : x ≍ y) :
+              (Scheme.Modules.pullback f₁).map (eqToHom hA) ≫ y =
+                x ≫ (Scheme.Modules.pullback f₂).map (eqToHom hA') := by
+            subst hA hA'
+            rw [eq_of_heq hxy, eqToHom_refl, eqToHom_refl, CategoryTheory.Functor.map_id,
+              CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
+          exact h (hobj i₁) (hobj i₂) (comm r f₁ f₂ hf₁ hf₂))
+        (ObjectProperty.FullSubcategory.comp_hom _ (D₁.hom r f₁ f₂ hf₁ hf₂)
+          ((qcohPseudofunctor.map f₂.op.toLoc).toFunctor.map
+            (ObjectProperty.isoMk _ (eqToIso (hobj i₂))).hom)).symm
+
+section qcohDescentDataIsoOfHEq
+
+variable {ι : Type*} {Z : Scheme.{u}} {Y : ι → Scheme.{u}} {d : ∀ i, Y i ⟶ Z}
+  {D₁ D₂ : qcohPseudofunctor.DescentData d} (hobj : ∀ i, (D₁.obj i).obj = (D₂.obj i).obj)
+  (comm : ∀ ⦃W : Scheme.{u}⦄ (r : W ⟶ Z) ⦃i₁ i₂ : ι⦄ (f₁ : W ⟶ Y i₁) (f₂ : W ⟶ Y i₂)
+    (hf₁ : f₁ ≫ d i₁ = r) (hf₂ : f₂ ≫ d i₂ = r),
+    (D₁.hom r f₁ f₂ hf₁ hf₂).hom ≍ (D₂.hom r f₁ f₂ hf₁ hf₂).hom)
+
+/-- The components of `qcohDescentDataIsoOfHEq` are, on underlying modules, the identifications
+`eqToHom` of the underlying modules. -/
+@[simp]
+lemma qcohDescentDataIsoOfHEq_hom_hom_hom (i : ι) :
+    ((qcohDescentDataIsoOfHEq hobj comm).hom.hom i).hom = eqToHom (hobj i) :=
+  (rfl)
+
+/-- The components of the inverse of `qcohDescentDataIsoOfHEq` are, on underlying modules, the
+identifications `eqToHom` of the underlying modules. -/
+@[simp]
+lemma qcohDescentDataIsoOfHEq_inv_hom_hom (i : ι) :
+    ((qcohDescentDataIsoOfHEq hobj comm).inv.hom i).hom = eqToHom (hobj i).symm :=
+  (rfl)
+
+end qcohDescentDataIsoOfHEq
 
 end Descent
 

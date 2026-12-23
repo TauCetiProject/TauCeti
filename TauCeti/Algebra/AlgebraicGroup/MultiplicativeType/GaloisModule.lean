@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 
 /-!
 # Continuous Galois modules attached to a group of multiplicative type
@@ -101,9 +102,6 @@ theorem stabilizer_cocharacterLattice_isOpen (T : MultiplicativeTypeCommHopfAlgC
     (f : cocharacterLattice T) :
     IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) f :
       Set (Field.absoluteGaloisGroup k)) := by
-  let _ : Module.Finite ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
-    Module.Finite.iff_addGroup_fg.mpr <|
-      CommHopfAlgCat.additiveCharacterGroup_fg_of_multiplicativeType T.obj T.property
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin
     (R := ℤ) (M := CommHopfAlgCat.additiveCharacterGroup T.obj.obj)
   let U : Subgroup (Field.absoluteGaloisGroup k) :=

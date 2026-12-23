@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
+import TauCeti.Logic.Function.Extend
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
@@ -40,6 +41,9 @@ regular case.
 
 ## Main results
 
+* `QuadraticMap.apply_eq_comp_extendByZero_of_mem_radical`: on a coordinate space, subtracting a
+  radical vector with the same `k`-th coordinate moves a vector into the coordinate hyperplane
+  `x k = 0` without changing the value.
 * `QuadraticMap.radical_neg`: negating a quadratic map does not change its radical.
 * `QuadraticMap.nondegenerate_neg`: negating a quadratic map does not change its nondegeneracy.
 * `QuadraticMap.radical_smul`, `QuadraticMap.nondegenerate_smul_iff`: scaling a quadratic map by a
@@ -145,6 +149,23 @@ variable {R M P : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup P]
 its polar pairing with every vector vanishes. -/
 theorem mem_radical_iff {Q : QuadraticMap R M P} {x : M} :
     x ∈ Q.radical ↔ Q x = 0 ∧ Q.polarBilin x = 0 := (Iff.rfl)
+
+/-- On a coordinate space, subtracting from `x` a vector `e` of the radical with the same `k`-th
+coordinate moves `x` into the coordinate hyperplane `x k = 0` without changing the value: `Q x` is
+the value at `x - e` of the restriction of `Q` to that hyperplane. -/
+theorem apply_eq_comp_extendByZero_of_mem_radical {ι : Type*} {Q : QuadraticMap R (ι → M) P}
+    {e x : ι → M} (he : e ∈ Q.radical) {k : ι} (hk : e k = x k) :
+    Q x = Q.comp (Function.ExtendByZero.linearMap R M (Subtype.val (p := (· ≠ k))))
+      ((x - e) ∘ Subtype.val) := by
+  have hext : Function.ExtendByZero.linearMap R M (Subtype.val (p := (· ≠ k)))
+      ((x - e) ∘ Subtype.val) = x - e := by
+    funext j
+    rw [Function.ExtendByZero.linearMap_apply, Function.extend_comp_eq_of_forall_notMem_range]
+    intro i hi
+    obtain rfl : i = k := by simpa using hi
+    rw [Pi.sub_apply, hk, sub_self, Pi.zero_apply]
+  rw [QuadraticMap.comp_apply, hext, sub_eq_neg_add]
+  exact ((mem_radical_iff'.mp (Q.radical.neg_mem he)).2 x).symm
 
 /-- Polarization commutes with restricting a quadratic map to a submodule. -/
 @[simp]

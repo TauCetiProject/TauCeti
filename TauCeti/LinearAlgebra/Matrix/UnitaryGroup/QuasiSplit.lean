@@ -33,7 +33,9 @@ satisfying the cocycle relation; that action is developed over `ℂ` in
 * `Matrix.mem_unitaryGroupOf_J_iff`: the block equations of `U(n, n)`.
 * `Matrix.conjTranspose_blockDenom_mul_blockNum_sub`: for `g ∈ U(n, n)`,
   `J(g, z)ᴴ (A w + B) - (A z + B)ᴴ J(g, w) = w - zᴴ`.
-* `Matrix.conjTranspose_blockFractionalLinear_sub`: for `g ∈ U(n, n)` with `J(g, z)` invertible,
+* `Matrix.isUnit_det_blockDenom_conjTranspose_iff`: for `g ∈ U(n, n)`, `J(g, zᴴ)` is invertible
+  exactly when `J(g, z)` is.
+* `Matrix.conjTranspose_blockFractionalLinear_sub`: for `g ∈ U(n, n)`,
   `(g · z)ᴴ - g · z = J(g, z)⁻ᴴ (zᴴ - z) J(g, z)⁻¹`.
 * `Matrix.blockDenom_mem_unitaryGroup_of_blockNum_eq_mul`: if `g ∈ U(n, n)` fixes `w` and
   `w - wᴴ` is a nonzero scalar, then `J(g, w)` is unitary.
@@ -158,10 +160,9 @@ theorem blockDenom_mem_unitaryGroup_of_blockNum_eq_mul [NoZeroDivisors R]
   mem_unitaryGroup_of_conjTranspose_mul_smul_one_mul hc
     (hwc ▸ conjTranspose_blockDenom_mul_sub_mul_blockDenom hg hw)
 
-/-- If `g ∈ U(n, n)` fixes `z` in the sense `A z + B = z J(g, z)`, with `J(g, z)` invertible, then
-it fixes `zᴴ` in the same sense. -/
+/-- If `g ∈ U(n, n)` fixes `z` in the sense `A z + B = z J(g, z)`, then it fixes `zᴴ` in the same
+sense. -/
 theorem blockNum_conjTranspose_eq_mul (hg : g ∈ unitaryGroupOf (J n R)) {z : Matrix n n R}
-    (hz : IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z).det)
     (hfix : blockNum (g : Matrix (n ⊕ n) (n ⊕ n) R) z =
       z * blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z) :
     blockNum (g : Matrix (n ⊕ n) (n ⊕ n) R) zᴴ =
@@ -171,13 +172,14 @@ theorem blockNum_conjTranspose_eq_mul (hg : g ∈ unitaryGroupOf (J n R)) {z : M
     ← Matrix.mul_zero (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z)ᴴ] at h
   have hz' : IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z)ᴴ := by
     rw [isUnit_iff_isUnit_det, det_conjTranspose]
-    exact hz.star
+    exact (isUnit_det_blockDenom_of_blockNum_eq_mul (isUnits_det_units g) hfix).star
   exact sub_eq_zero.1 (hz'.mul_left_cancel h)
 
-/-- **The imaginary part of the fractional linear map.** For `g ∈ U(n, n)` with `J(g, z)`
-invertible, `(g · z)ᴴ - g · z = J(g, z)⁻ᴴ (zᴴ - z) J(g, z)⁻¹`. -/
+/-- **The imaginary part of the fractional linear map.** For `g ∈ U(n, n)`,
+`(g · z)ᴴ - g · z = J(g, z)⁻ᴴ (zᴴ - z) J(g, z)⁻¹`. If `J(g, z)` is not invertible, both sides
+are `0`. -/
 theorem conjTranspose_blockFractionalLinear_sub (hg : g ∈ unitaryGroupOf (J n R))
-    {z : Matrix n n R} (hz : IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z).det) :
+    (z : Matrix n n R) :
     (blockFractionalLinear (g : Matrix (n ⊕ n) (n ⊕ n) R) z)ᴴ -
         blockFractionalLinear (g : Matrix (n ⊕ n) (n ⊕ n) R) z =
       (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z)⁻¹ᴴ * (zᴴ - z) *
@@ -185,26 +187,50 @@ theorem conjTranspose_blockFractionalLinear_sub (hg : g ∈ unitaryGroupOf (J n 
   have h := conjTranspose_blockDenom_mul_blockNum_sub hg z z
   rw [blockFractionalLinear_def] at ⊢
   generalize blockNum (g : Matrix (n ⊕ n) (n ⊕ n) R) z = P at h ⊢
-  generalize blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z = Q at h hz ⊢
+  generalize blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z = Q at h ⊢
+  by_cases hz : IsUnit Q.det
+  swap
+  · simp [nonsing_inv_apply_not_isUnit _ hz]
   have hQh : IsUnit Qᴴ.det := by rwa [det_conjTranspose, isUnit_star]
   rw [← neg_sub z zᴴ, ← h, neg_sub, conjTranspose_mul, conjTranspose_nonsing_inv, Matrix.mul_sub,
     Matrix.sub_mul]
   simp only [Matrix.mul_assoc]
   rw [mul_nonsing_inv _ hz, Matrix.mul_one, nonsing_inv_mul_cancel_left _ _ hQh]
 
-/-- For `g ∈ U(n, n)` with `J(g, z)` and `J(g, zᴴ)` invertible, `g · zᴴ = (g · z)ᴴ`. -/
-theorem blockFractionalLinear_conjTranspose (hg : g ∈ unitaryGroupOf (J n R)) {z : Matrix n n R}
-    (hz : IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z).det)
-    (hz' : IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) zᴴ).det) :
+/-- For `g ∈ U(n, n)`, the automorphy factor `J(g, zᴴ)` is invertible exactly when `J(g, z)` is. -/
+theorem isUnit_det_blockDenom_conjTranspose_iff (hg : g ∈ unitaryGroupOf (J n R))
+    {z : Matrix n n R} :
+    IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) zᴴ).det ↔
+      IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z).det := by
+  suffices key : ∀ w : Matrix n n R, IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) w).det →
+      IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) wᴴ).det from
+    ⟨fun h ↦ by simpa using key _ h, key z⟩
+  intro w hw
+  have hwh : IsUnit (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) w)ᴴ.det := by
+    rwa [det_conjTranspose, isUnit_star]
+  -- `J(g, w)ᴴ (A wᴴ + B) = (A w + B)ᴴ J(g, wᴴ)`, so `A wᴴ + B` is a left multiple of `J(g, wᴴ)`
+  have h := sub_eq_zero.1 ((conjTranspose_blockDenom_mul_blockNum_sub hg w wᴴ).trans (sub_self _))
+  refine isUnit_det_blockDenom_of_blockNum_eq_mul (isUnits_det_units g)
+    (w := (blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) w)ᴴ⁻¹ *
+      (blockNum (g : Matrix (n ⊕ n) (n ⊕ n) R) w)ᴴ) ?_
+  rw [Matrix.mul_assoc, ← h, nonsing_inv_mul_cancel_left _ _ hwh]
+
+/-- For `g ∈ U(n, n)`, `g · zᴴ = (g · z)ᴴ`. If `J(g, z)` is not invertible, both sides are `0`. -/
+theorem blockFractionalLinear_conjTranspose (hg : g ∈ unitaryGroupOf (J n R)) (z : Matrix n n R) :
     blockFractionalLinear (g : Matrix (n ⊕ n) (n ⊕ n) R) zᴴ =
       (blockFractionalLinear (g : Matrix (n ⊕ n) (n ⊕ n) R) z)ᴴ := by
   -- `J(g, z)ᴴ (A zᴴ + B) = (A z + B)ᴴ J(g, zᴴ)` by the fundamental identity at `w = zᴴ`
   have h := sub_eq_zero.1 ((conjTranspose_blockDenom_mul_blockNum_sub hg z zᴴ).trans (sub_self _))
+  have hiff := isUnit_det_blockDenom_conjTranspose_iff hg (z := z)
   set Q := blockDenom (g : Matrix (n ⊕ n) (n ⊕ n) R) z
+  by_cases hz : IsUnit Q.det
+  swap
+  · simp [blockFractionalLinear_def, Q, nonsing_inv_apply_not_isUnit _ hz,
+      nonsing_inv_apply_not_isUnit _ (mt hiff.1 hz)]
   have hQh : IsUnit Qᴴ.det := by rwa [det_conjTranspose, isUnit_star]
   rw [blockFractionalLinear_def, blockFractionalLinear_def, conjTranspose_mul,
     conjTranspose_nonsing_inv, ← nonsing_inv_mul_cancel_left _
       (blockNum (g : Matrix (n ⊕ n) (n ⊕ n) R) zᴴ) hQh, h, Matrix.mul_assoc, Matrix.mul_assoc,
-    mul_nonsing_inv _ hz', Matrix.mul_one]
+    mul_nonsing_inv _ (hiff.2 hz), Matrix.mul_one]
 
 end Matrix

@@ -13,6 +13,8 @@ import TauCeti.Algebra.Lie.Restricted.Jacobson
 import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.FirstOrder
+import TauCeti.RingTheory.Derivation.Localization
+import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # The `p`-curvature of a rank-one connection
@@ -30,6 +32,13 @@ multiplications by the derivatives `D^[k] a` (`Derivation.add_mulLeft_pow_char`)
 by `a ^ p + D^[p - 1] a - b` (`Derivation.rankOne_pCurvature_eq`), and it vanishes when the
 connection has a horizontal unit (`Derivation.pow_add_iterate_eq_of_unit`).
 
+Clearing denominators in the last statement for the connection `D - x⁻¹ D x`, which kills a unit
+`x`, gives Hochschild's identity
+`D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`, and this holds for every
+`x : A` (`Derivation.iterate_pow_mul_sub_pow_mul_iterate`): the case of a unit applies to the image
+of `X + x` in the localization of `A[X]` at this monic polynomial, with `D` acting
+coefficientwise, and the identity for `X + x` specializes at `X = 0`.
+
 In one variable the converse holds without any smoothness hypothesis. If `A` is a local ring,
 `D^[p] = 0` and `D x = 1` for some `x : A`, then `D + a` kills a unit of `A` if and only if
 `a ^ p + D^[p - 1] a = 0` (`Derivation.exists_unit_horizontal_iff`). This applies to `κ(x)`, to
@@ -42,6 +51,8 @@ operator `d/dx + 1` kills no unit, since `1 ^ p + 0 = 1`.
 * `Derivation.rankOne_pCurvature_eq`: the `p`-curvature of a rank-one connection.
 * `Derivation.pow_add_iterate_eq_of_unit`: a rank-one connection with a horizontal unit has
   vanishing `p`-curvature.
+* `Derivation.iterate_pow_mul_sub_pow_mul_iterate`: Hochschild's identity
+  `D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`.
 * `Derivation.exists_unit_horizontal_iff`: over a local ring with a coordinate `x`, `D x = 1`,
   and `D^[p] = 0`, the operator `D + a` has a horizontal unit if and only if
   `a ^ p + D^[p - 1] a = 0`.
@@ -60,6 +71,8 @@ horizontal elements `P (∇ ^ j 1)` is a unit.
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem: applications of a result of
   Turrittin*, Publ. Math. IHÉS **39** (1970), 175--232, §5 and (5.1.2)--(5.1.6).
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1--118, (3.5.2.4) and (3.5.2.6).
 * N. Jacobson, *Abstract derivation and Lie algebras*, Trans. Amer. Math. Soc. **42** (1937),
   206--224.
 -/
@@ -170,6 +183,87 @@ theorem pow_add_iterate_eq_of_unit (D : Derivation R A A) {a b : A} (u : Aˣ)
   simpa using congr($key 1)
 
 end Jacobson
+
+/-! ### Hochschild's identity -/
+
+section Hochschild
+
+open Polynomial
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- Hochschild's identity for a unit `u`: it is the vanishing `p`-curvature of the rank-one
+connection `D - u⁻¹ D u` killing `u` (`Derivation.pow_add_iterate_eq_of_unit`), multiplied by
+`u ^ p`. -/
+private theorem iterate_pow_mul_sub_pow_mul_iterate_of_unit (p : ℕ) [Fact p.Prime] [CharP A p]
+    (D : Derivation R A A) (u : Aˣ) :
+    D^[p - 1] (u ^ (p - 1) * D u) - u ^ (p - 1) * D^[p] u = -D u ^ p := by
+  obtain ⟨q, hq⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
+  set v : A := ↑u⁻¹
+  have huv : (u : A) * v = 1 := u.mul_inv
+  have key := D.pow_add_iterate_eq_of_unit p (a := -(v * D u)) (b := -(v * D^[p] u)) u
+    (by linear_combination (-D u) * huv) (by rw [pPow_apply]; linear_combination (-D^[p] u) * huv)
+  -- `D` kills `u ^ p`, so `D^[p - 1]` commutes with multiplication by `u ^ p`.
+  have hup : D ((u : A) ^ p) = 0 := by simp [leibniz_pow]
+  have hiter : D^[p - 1] (u ^ (p - 1) * D u) = u ^ p * D^[p - 1] (v * D u) := by
+    rw [← iterate_apply_mul_of_apply_eq_zero D hup, hq, Nat.add_sub_cancel]
+    congr 1
+    linear_combination (-(u : A) ^ q * D u) * huv
+  have hneg : (-(v * D u)) ^ p = -(v ^ p * D u ^ p) := by
+    rw [neg_pow, neg_one_pow_char, mul_pow, neg_one_mul]
+  have hvp : (u : A) ^ p * v ^ p = 1 := by rw [← mul_pow, huv, one_pow]
+  rw [iterate_map_neg D, hneg] at key
+  rw [hiter]
+  subst hq
+  rw [Nat.add_sub_cancel] at key ⊢
+  linear_combination (-(u : A) ^ (q + 1)) * key - D u ^ (q + 1) * hvp +
+    (u : A) ^ q * D^[q + 1] u * huv
+
+/-- A ring homomorphism intertwining two maps carries the Hochschild expression of the first map
+at `b` to that of the second at the image of `b`. -/
+private theorem map_hochschild {B C : Type*} [CommRing B] [CommRing C] (φ : B →+* C) {f : B → B}
+    {g : C → C} (h : Function.Semiconj φ f g) (p : ℕ) (b : B) :
+    φ (f^[p - 1] (b ^ (p - 1) * f b) - b ^ (p - 1) * f^[p] b + f b ^ p) =
+      g^[p - 1] (φ b ^ (p - 1) * g (φ b)) - φ b ^ (p - 1) * g^[p] (φ b) + g (φ b) ^ p := by
+  simp only [map_add, map_sub, map_mul, map_pow, (h.iterate_right _).eq, h.eq]
+
+/-- **Hochschild's identity.** For a derivation `D` of a commutative ring `A` of prime
+characteristic `p` and any `x : A`,
+`D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`.
+When `x` is a unit, dividing by `x ^ p` recovers the vanishing of the `p`-curvature of the
+rank-one connection `D - x⁻¹ D x`, which kills `x` (`Derivation.pow_add_iterate_eq_of_unit`). -/
+theorem iterate_pow_mul_sub_pow_mul_iterate (p : ℕ) [Fact p.Prime] [CharP A p]
+    (D : Derivation R A A) (x : A) :
+    D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -D x ^ p := by
+  -- Pass to `A[X]` with `D` acting coefficientwise, where `y = X + C x` is monic, hence a
+  -- nonzerodivisor, and invert `y`. The identity for the unit `y` pulls back to `A[X]`, and
+  -- evaluating at `0` gives it for `x`.
+  rw [← sub_eq_zero, sub_neg_eq_add]
+  let D' : Derivation ℤ A[X] A[X] := (D.restrictScalars ℤ).mapCoeffsToPolynomial
+  let y : A[X] := X + C x
+  let L := Localization.Away y
+  -- `E` must be a derivation for the `ℤ`-module structure of the `ℤ`-algebra `L`, which
+  -- `Derivation.pow_add_iterate_eq_of_unit` uses; the default `AddCommGroup.toIntModule L` is not
+  -- definitionally equal to it here, since the addition of a localization is not exposed.
+  let : Module ℤ L := Algebra.toModule
+  let E : Derivation ℤ L L :=
+    ((Algebra.linearMap A[X] L).compDer D').extendOfIsLocalization (Submonoid.powers y)
+  have hinj : Function.Injective (algebraMap A[X] L) :=
+    IsLocalization.injective L (Submonoid.powers_le.mpr (monic_X_add_C x).mem_nonZeroDivisors)
+  have : CharP L p := charP_of_injective_algebraMap hinj p
+  have hE : Function.Semiconj (algebraMap A[X] L) D' E := fun f ↦ by
+    simp [E]
+  have hD' : Function.Semiconj (constantCoeff (R := A)) D' D := fun f ↦ by
+    simp [D']
+  have hy := iterate_pow_mul_sub_pow_mul_iterate_of_unit p E
+    (IsLocalization.Away.algebraMap_isUnit (S := L) y).unit
+  rw [IsUnit.unit_spec, ← sub_eq_zero, sub_neg_eq_add, ← map_hochschild _ hE,
+    map_eq_zero_iff _ hinj] at hy
+  have h0 := congr(constantCoeff $hy)
+  rwa [map_hochschild _ hD', map_zero, constantCoeff_apply, coeff_add, coeff_X_zero, coeff_C_zero,
+    zero_add] at h0
+
+end Hochschild
 
 /-! ### Katz's projector in one variable -/
 

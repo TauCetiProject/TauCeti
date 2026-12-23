@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.Discrete.RankOne
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ToAdditive
@@ -43,6 +44,12 @@ normalized by giving uniformizers the value `1`.
   powers and uniformizers.
 * `Valuation.discreteNormalization_surjective` and `Valuation.intAddVal_surjective`: surjectivity on
   division rings.
+* `Valuation.exists_ord_discreteNormalization_eq_one`: on a field, some unit has order one.
+* `Valuation.henselianRing_discreteNormalization`,
+  `Valuation.finite_residueField_discreteNormalization`,
+  `Valuation.natCard_residueField_discreteNormalization` and
+  `Valuation.natCast_residueField_discreteNormalization_ne_zero_iff`: transfer of properties of the
+  valuation ring and the residue field from `v` to `v.discreteNormalization`.
 * `Valuation.Integers.intAddVal_algebraMap_eq_map_addVal` and
   `Valuation.intAddVal_coe_valuationSubring`: compatibility with `IsDiscreteValuationRing.addVal`.
 * `AddValuation.exists_int_of_algebraMap_eq_map_addVal`: a real additive valuation on the fraction
@@ -447,6 +454,38 @@ variable {K R Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
 theorem valuationSubring_discreteNormalization :
     v.discreteNormalization.valuationSubring = v.valuationSubring :=
   (isEquiv_iff_valuationSubring _ _).mp v.isEquiv_discreteNormalization
+
+/-- If the valuation ring of `v` is henselian, so is that of `v.discreteNormalization`. -/
+instance henselianRing_discreteNormalization
+    [HenselianRing v.valuationSubring (IsLocalRing.maximalIdeal v.valuationSubring)] :
+    HenselianRing v.discreteNormalization.valuationSubring
+      (IsLocalRing.maximalIdeal v.discreteNormalization.valuationSubring) := by
+  rwa [valuationSubring_discreteNormalization]
+
+/-- If the residue field of `v` is finite, so is that of `v.discreteNormalization`. -/
+instance finite_residueField_discreteNormalization
+    [Finite (IsLocalRing.ResidueField v.valuationSubring)] :
+    Finite (IsLocalRing.ResidueField v.discreteNormalization.valuationSubring) := by
+  rwa [valuationSubring_discreteNormalization]
+
+/-- The residue fields of `v.discreteNormalization` and `v` have the same cardinality. -/
+theorem natCard_residueField_discreteNormalization :
+    Nat.card (IsLocalRing.ResidueField v.discreteNormalization.valuationSubring) =
+      Nat.card (IsLocalRing.ResidueField v.valuationSubring) := by
+  rw [valuationSubring_discreteNormalization]
+
+/-- A natural number is nonzero in the residue field of `v.discreteNormalization` exactly when it is
+nonzero in that of `v`. -/
+theorem natCast_residueField_discreteNormalization_ne_zero_iff {m : ℕ} :
+    (m : IsLocalRing.ResidueField v.discreteNormalization.valuationSubring) ≠ 0 ↔
+      (m : IsLocalRing.ResidueField v.valuationSubring) ≠ 0 := by
+  rw [valuationSubring_discreteNormalization]
+
+/-- Some unit of `K` has order one for `v.discreteNormalization`: a uniformizer of `v`. -/
+theorem exists_ord_discreteNormalization_eq_one :
+    ∃ t : Kˣ, ord v.discreteNormalization (t : K) = 1 := by
+  obtain ⟨π, hπ⟩ := v.exists_isUniformizer_of_isCyclic_of_nontrivial
+  exact ⟨Units.mk0 π hπ.ne_zero, hπ.ord_discreteNormalization⟩
 
 /-- If `R` is a discrete valuation ring of integers for `v`, every irreducible element of `R` maps
 to a uniformizer of `v` in `K`. -/

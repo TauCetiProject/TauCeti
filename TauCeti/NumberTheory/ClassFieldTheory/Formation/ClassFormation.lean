@@ -60,6 +60,8 @@ In a layer with cyclic Galois group, two-periodicity of Tate cohomology carries 
 to degree zero: the norm quotient `A^U / N_{U/V}(A^V)` has exactly `[U : V]` elements
 (`ClassFormation.natCard_normQuotient`).
 
+The exponent of `H²` of a layer is its degree (`ClassFormation.exponent_H2`).
+
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.ClassFormation`: the class-formation axioms on a formation, with the
@@ -171,6 +173,12 @@ theorem isAddCyclic_H2 (cf : ClassFormation F) (L : NormalLayer G) : IsAddCyclic
   ⟨⟨cf.fundamentalClass L, fun x ↦ AddSubgroup.mem_zmultiples_iff.mp <| by
     rw [cf.zmultiples_fundamentalClass L]
     trivial⟩⟩
+
+/-- The exponent of `H²` of a finite normal layer of a class formation is `[K : F]`. -/
+theorem exponent_H2 (cf : ClassFormation F) (L : NormalLayer G) :
+    AddMonoid.exponent (L.H F 2) = L.degree := by
+  have := cf.isAddCyclic_H2 L
+  rw [IsAddCyclic.exponent_eq_card, cf.natCard_H2 L]
 
 /-- The fundamental class has order exactly `[K : F]`. -/
 @[simp]

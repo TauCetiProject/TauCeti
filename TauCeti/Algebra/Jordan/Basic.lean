@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Jordan.Basic
 public import Mathlib.Algebra.Regular.SMul
+public import Mathlib.Algebra.Ring.IsFormallyReal
 public import TauCeti.Algebra.Regular.SMul
+import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
 # Linearized Jordan identity
@@ -22,6 +24,9 @@ The commutation and annihilation laws at an idempotent,
 `mul_left_comm_of_mul_eq_self_of_mul_eq_zero`, are adapted from Bryan Ehrlich's
 euclidean-jordan (https://github.com/ehrlich-b/euclidean-jordan),
 `EuclideanJordan/PeirceMul.lean` at a83407e4.
+
+In a formally real Jordan ring, an element with `x ∘ (x ∘ x) = x ∘ x` is idempotent
+(`isIdempotentElem_of_mul_mul_self_eq_mul_self`): by the Jordan identity `(x² - x)²` vanishes.
 
 ## References
 
@@ -74,5 +79,15 @@ theorem mul_left_comm_of_mul_eq_self_of_mul_eq_zero {J : Type*} [NonUnitalNonAss
   simp only [mul_eq_zero_of_mul_eq_self_of_mul_eq_zero h2 hc hx hy, mul_comm y c, hx, hy,
     zero_mul, mul_zero, sub_self, zero_add, add_zero] at h
   exact (sub_eq_zero.mp h).symm
+
+/-- **In a formally real Jordan ring, `x³ = x²` forces `x² = x`.** By the Jordan identity,
+`x² ∘ x² = x ∘ (x ∘ x²) = x²`, so `(x² - x) ∘ (x² - x) = x² - 2 x³ + x² = 0`, and in a formally
+real ring a square vanishes only at zero. -/
+theorem isIdempotentElem_of_mul_mul_self_eq_mul_self {J : Type*} [NonUnitalNonAssocCommRing J]
+    [IsCommJordan J] [IsFormallyReal J] {x : J} (h : x * (x * x) = x * x) :
+    IsIdempotentElem x := by
+  have h₂ : x * x * (x * x) = x * x := by rw [IsCommJordan.lmul_comm_rmul_rmul, h, h]
+  refine sub_eq_zero.mp (IsFormallyReal.eq_zero_of_mul_self_eq_zero ?_)
+  rw [sub_mul, mul_sub, mul_sub, h₂, mul_comm (x * x) x, h, sub_self]
 
 end TauCeti.Jordan

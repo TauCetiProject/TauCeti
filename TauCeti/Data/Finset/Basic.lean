@@ -60,6 +60,8 @@ import TauCeti.Data.Set.PowersetCard
   halves of a finset inside an open interval between the split point and an endpoint;
   `Finset.add_one_add_card_erase_eq_zero` and `Finset.neg_card_filter_lt_add_neg_card_filter_gt`
   are the corresponding identities for an integer cancelling the cardinality of the finset.
+* `Finset.card_filter_apply_lt_add_card_filter_apply_gt_add_one` splits a finset at one of its
+  elements by the values of a key that is injective on it.
 * `Finset.card_filter_apply_lt_lt_card_filter_apply_lt`, `Finset.card_filter_apply_lt_lt_card`,
   `Finset.injOn_card_filter_apply_lt` and `Finset.exists_card_filter_apply_lt_eq` describe the
   positions `#{c ∈ s | f a < f c}` of the elements of a finset `s` in the decreasing order of a key
@@ -778,6 +780,15 @@ theorem exists_card_filter_apply_lt_eq [LinearOrder α] (hf : Set.InjOn f s) {j 
   surjOn_of_injOn_of_card_le (fun a ↦ #{c ∈ s | f a < f c})
     (fun _ ha ↦ mem_coe.2 (mem_range.2 (card_filter_apply_lt_lt_card ha)))
     (injOn_card_filter_apply_lt hf) (by simp) (mem_coe.2 (mem_range.2 hj))
+
+/-- For keys `f` injective on `s` and `a ∈ s`, the elements of `s` with a smaller key than `a`,
+those with a larger key and `a` itself make up `s`. -/
+theorem card_filter_apply_lt_add_card_filter_apply_gt_add_one [LinearOrder α]
+    (hf : Set.InjOn f s) {a : ι} (ha : a ∈ s) :
+    #{c ∈ s | f c < f a} + #{c ∈ s | f a < f c} + 1 = #s := by
+  have h := card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem f ha)
+  rwa [filter_image, filter_image, card_image_of_injOn (hf.mono (filter_subset _ _)),
+    card_image_of_injOn (hf.mono (filter_subset _ _)), card_image_of_injOn hf] at h
 
 end Key
 

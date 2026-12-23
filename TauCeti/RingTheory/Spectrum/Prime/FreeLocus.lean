@@ -51,6 +51,8 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
 
 * `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
   after inverting any one of finitely many elements generating the unit ideal.
+* `Module.exists_forall_isUnit_nonempty_basis_tensorProduct`: around a field-valued point, a finite
+  projective module is free of rank the dimension of its fibre there.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the
   minimal primes.
 * `Module.iInter_freeLocus_subquotient_subset_freeLocus`: a filtered module is free wherever all
@@ -158,6 +160,36 @@ theorem exists_finset_span_eq_top_free_tensor_away (M : Type*) [AddCommGroup M] 
   refine ⟨s, hs', fun r hr ↦ ?_⟩
   obtain ⟨p, rfl⟩ := hs hr
   exact hfree p
+
+/-- **A finite projective module is free around a field-valued point**, of rank the dimension of its
+fibre there: some `f : R` which is nonzero at the point `R → K` works for every `R`-algebra `L` in
+which `f` is invertible. -/
+theorem exists_forall_isUnit_nonempty_basis_tensorProduct {M : Type*} (K : Type*)
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] [Field K]
+    [Algebra R K] :
+    ∃ f : R, algebraMap R K f ≠ 0 ∧ ∀ (L : Type*) [CommRing L] [Algebra R L],
+      IsUnit (algebraMap R L f) →
+        Nonempty (Module.Basis (Fin (Module.finrank K (K ⊗[R] M))) L (L ⊗[R] M)) := by
+  obtain ⟨f, hf, hfree⟩ := exists_free_tensor_away {()} (fun _ : Unit ↦ M)
+    (PrimeSpectrum.comap (algebraMap R K) ⊥) fun _ _ ↦
+      ⟨Module.finitePresentation_of_projective R M, by simp [Module.freeLocus_eq_univ]⟩
+  have hf : algebraMap R K f ≠ 0 := by simpa using hf
+  let A := Localization.Away f
+  have : Module.Free A (A ⊗[R] M) := hfree () (Finset.mem_singleton_self _)
+  -- An algebra in which `f` is invertible is an algebra over `A = R[1/f]`.
+  let : Algebra A K := (IsLocalization.Away.lift (S := A) f hf.isUnit).toAlgebra
+  have : IsScalarTower R A K :=
+    .of_algebraMap_eq' (IsLocalization.Away.lift_comp (S := A) f hf.isUnit).symm
+  have : Nontrivial A := (algebraMap A K).domain_nontrivial
+  have hrank : Module.finrank A (A ⊗[R] M) = Module.finrank K (K ⊗[R] M) := by
+    rw [← Module.finrank_baseChange (R := K),
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange R A K K M).finrank_eq]
+  refine ⟨f, hf, fun L _ _ hL ↦ ?_⟩
+  let : Algebra A L := (IsLocalization.Away.lift (S := A) f hL).toAlgebra
+  have : IsScalarTower R A L :=
+    .of_algebraMap_eq' (IsLocalization.Away.lift_comp (S := A) f hL).symm
+  exact ⟨(((Module.finBasis A (A ⊗[R] M)).reindex (finCongr hrank)).baseChange L).map
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R A L L M)⟩
 
 end SimultaneousFreeness
 

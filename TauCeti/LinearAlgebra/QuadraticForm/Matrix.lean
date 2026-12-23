@@ -49,10 +49,14 @@ holds in characteristic two, where `q` is not determined by its polar form.
   `M + Mᵀ`, with no assumption on `2`.
 * `QuadraticForm.baseChangeForm`, `QuadraticForm.baseChangeForm_apply` and
   `QuadraticForm.baseChangeForm_self`: the form with the same coefficients over an `R`-algebra.
+* `QuadraticForm.baseChangeForm_fin_two_apply`: `q_A` of a binary form in terms of the
+  coefficients of `q`.
 * `QuadraticForm.baseChangeForm_algebraMap_comp`: `q_A` restricts to `q` on vectors with
   coordinates in `R`.
 * `QuadraticForm.baseChangeForm_map_mulVec`: a matrix carrying `q` to `q'` over `R` carries `q_A`
   to `q'_A` over every `R`-algebra `A`.
+* `QuadraticForm.baseChangeForm_map_mulVec_of_algHom`: a matrix carrying `q_A` to `q'_A` over `A`
+  carries `q_B` to `q'_B` after mapping along `A →ₐ[R] B`.
 * `QuadraticForm.baseChangeForm_zero`, `QuadraticForm.baseChangeForm_add`,
   `QuadraticForm.baseChangeForm_sum` and `QuadraticForm.baseChangeForm_proj`: `q ↦ q_A` is
   additive and sends the coordinate product `xᵢ xⱼ` to `xᵢ xⱼ`.
@@ -178,6 +182,19 @@ theorem baseChangeForm_self (q : QuadraticForm R (ι → R)) : baseChangeForm q 
     Matrix.map_id, Matrix.toQuadraticForm', LinearMap.toMatrix₂_basisFun,
     Matrix.toLinearMap₂'_toMatrix', QuadraticMap.toQuadraticMap_toBilin]
 
+/-- **The form `q_A` of a binary form `q`**, in terms of the coefficients of `q`: for
+`q(x) = a x₀² + b x₀ x₁ + c x₁²`, the form `q_A` is `a x₀² + b x₀ x₁ + c x₁²` with `a`, `b`, `c`
+read in `A`. -/
+theorem baseChangeForm_fin_two_apply (q : QuadraticForm R (Fin 2 → R)) (A : Type*) [CommRing A]
+    [Algebra R A] (x : Fin 2 → A) :
+    baseChangeForm q A x = algebraMap R A (q (Pi.single 0 1)) * x 0 ^ 2 +
+      algebraMap R A (QuadraticMap.polar q (Pi.single 0 1) (Pi.single 1 1)) * (x 0 * x 1) +
+        algebraMap R A (q (Pi.single 1 1)) * x 1 ^ 2 := by
+  simp only [baseChangeForm_apply, dotProduct, Matrix.mulVec, Matrix.map_apply,
+    coefficientMatrix_apply, Pi.basisFun_apply, Fin.sum_univ_two, Fin.isValue, not_lt_zero,
+    ↓reduceIte, Fin.lt_one_iff, zero_ne_one, one_ne_zero, map_zero, zero_mul, zero_add]
+  ring
+
 /-- **The form `q_A` restricts to `q`**: on a vector with coordinates in `R`, `q_A` takes the value
 of `q`. -/
 theorem baseChangeForm_algebraMap_comp (q : QuadraticForm R (ι → R)) (A : Type*) [CommRing A]
@@ -282,6 +299,18 @@ theorem baseChangeForm_baseChangeForm (q : QuadraticForm R (ι → R)) (A B : Ty
   ext x
   rw [baseChangeForm_apply, baseChangeForm_apply, coefficientMatrix_baseChangeForm, Matrix.map_map,
     ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
+
+/-- **An isometry over `A` stays one along an algebra map.** If `Q` over `A` carries `q_A` to
+`q'_A`, `q'_A(Q x) = q_A(x)`, then its image along `φ : A →ₐ[R] B` carries `q_B` to `q'_B`. -/
+theorem baseChangeForm_map_mulVec_of_algHom {κ : Type*} [Fintype κ] [LinearOrder κ]
+    {q : QuadraticForm R (ι → R)} {q' : QuadraticForm R (κ → R)} {A B : Type*} [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) {Q : Matrix κ ι A}
+    (hQ : ∀ x, baseChangeForm q' A (Q *ᵥ x) = baseChangeForm q A x) (x : ι → B) :
+    baseChangeForm q' B (Q.map φ *ᵥ x) = baseChangeForm q B x := by
+  let _ : Algebra A B := φ.toRingHom.toAlgebra
+  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  have h := baseChangeForm_map_mulVec hQ B x
+  rwa [baseChangeForm_baseChangeForm, baseChangeForm_baseChangeForm] at h
 
 end Coefficients
 

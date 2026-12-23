@@ -76,6 +76,8 @@ not belong to any particular application.
   for `f` commuting with conjugation, it commutes with conjugation in `z`.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_of_mem_Icc`: a function integrable on `(a, b)`
   for a measure without mass at points is interval integrable between any two points of `[a, b]`.
+* `IntervalIntegrable.of_forall_integrableOn_Ioc`: a function integrable on every `(c, x]` is
+  interval integrable between any two points of `[c, ∞)`.
 * `MeasureTheory.MemLp.intervalIntegrable_of_Icc`: an `Lᵖ` function with `1 ≤ p` on a finite
   measure closed interval is interval integrable between its endpoints.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_clm_comp`: for an operator field `P` integrable
@@ -703,6 +705,13 @@ theorem MeasureTheory.IntegrableOn.intervalIntegrable_of_mem_Icc {E : Type*}
     IntervalIntegrable f μ s t :=
   ((integrableOn_Icc_iff_integrableOn_Ioo (f := f)).2 hf |>.mono_set
     (uIcc_subset_Icc hs ht)).intervalIntegrable
+
+/-- A function integrable on `(c, x]` for every `x` is interval integrable between any two points
+`a, b ≥ c`. -/
+theorem IntervalIntegrable.of_forall_integrableOn_Ioc {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {μ : Measure ℝ} {a b c : ℝ} (hf : ∀ x, IntegrableOn f (Ioc c x) μ)
+    (ha : c ≤ a) (hb : c ≤ b) : IntervalIntegrable f μ a b :=
+  intervalIntegrable_iff.2 ((hf (max a b)).mono_set (Ioc_subset_Ioc_left (le_min ha hb)))
 
 /-- For `P` integrable on `[a, b]` and `N` continuous on `[a, b]`, the integrand
 `u ↦ P u ∘L N u` is interval integrable between any two points of `[a, b]`. -/

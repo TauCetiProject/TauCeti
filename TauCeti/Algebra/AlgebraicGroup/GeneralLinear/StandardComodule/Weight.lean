@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 
 /-!
 # Weights of the standard representation of `GL_n`
@@ -19,6 +22,8 @@ coordinate character: `e_l` lies in the weight space of the character `e_l`.
 
 * `TauCeti.GeneralLinear.single_mem_weightSpace_diagonalTorus`: the standard basis vector `e_l`
   has the diagonal-torus weight `e_l`.
+* `TauCeti.GeneralLinear.single_mem_cocharacterWeightSpace_weightCocharacter`: the standard basis
+  vector `e_i` has weight `w i` for the weight cocharacter `t ↦ diag(t ^ w 0, ..., t ^ w (n - 1))`.
 -/
 
 public section
@@ -51,5 +56,13 @@ theorem single_mem_weightSpace_diagonalTorus (l : Fin n) :
   · intro i _ hil
     simp only [TensorProduct.map_tmul, hX, hil, ↓reduceIte, TensorProduct.tmul_zero]
   · simp
+
+/-- The `i`-th standard basis vector has weight `w i` for the weight cocharacter with weights
+`w`. -/
+theorem single_mem_cocharacterWeightSpace_weightCocharacter (w : Fin n → ℤ) (i : Fin n) :
+    (Pi.single i 1 : Fin n → k) ∈
+      (weightCocharacter (R := k) w).cocharacterWeightSpace (Fin n → k) (w i) := by
+  rw [BialgHom.mem_cocharacterWeightSpace, standardComodule_coact, standardCoact_apply_basisFun]
+  simp [weightCocharacter_apply_X, TensorProduct.tmul_ite]
 
 end TauCeti.GeneralLinear

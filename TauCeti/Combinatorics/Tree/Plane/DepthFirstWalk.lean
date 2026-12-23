@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Tree.Plane.HeightFunction
 public import TauCeti.Data.List.CommonPrefix
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Defs
+import TauCeti.Combinatorics.Tree.Plane.ForestContour
 import TauCeti.Data.List.FindIdx
 import TauCeti.Data.List.GetD
 
@@ -32,14 +33,15 @@ vertex, so statements on the vertex visited at a given step need the addresses.
   `TauCeti.PlaneTree.idxOf_contourAddresses_getD_vertices` and
   `TauCeti.PlaneTree.contour_getD_two_mul_sub` state this with the height function `H`: the first
   visit of the `i`-th vertex is at the step `2 * i - H_i`, where the contour equals `H_i`.
-* `TauCeti.PlaneTree.isLeast_contour_Icc_idxOf`: between the first visits of two vertices `u ≤ v`,
+* `TauCeti.PlaneTree.isLeast_contour_Icc`: between two steps at which the walk visits `u` and `v`,
   the least value of the contour is the length of the longest common prefix of `u` and `v`, which
   is the depth of their most recent common ancestor.
+  `TauCeti.PlaneTree.isLeast_contour_Icc_idxOf` states it for the first visits of `u ≤ v`, and
   `TauCeti.PlaneTree.isLeast_contour_commonAncestor` states it for the `i`-th and the `j`-th
   vertices.
 
 So the distance `|u| + |v| - 2 * |u ∧ v|` between two vertices of the tree, with `u ∧ v` their
-longest common prefix, is read on the contour at and between their first visits.
+longest common prefix, is read on the contour at and between any two visits of these vertices.
 
 ## References
 
@@ -257,11 +259,46 @@ theorem idxOf_contourAddresses_getD_vertices (t : PlaneTree α) {i : ℕ} (hi : 
     List.getElem?_eq_getElem hi', Option.map_some, Option.getD_some]
   omega
 
+/-- At each step the walk is at a vertex; steps after the end of the walk are read as visits of the
+root. -/
+theorem contourAddresses_getD_mem_vertices (t : PlaneTree α) (k : ℕ) :
+    t.contourAddresses.getD k [] ∈ t.vertices := by
+  rcases List.getD_mem_or_eq_default t.contourAddresses k [] with h | h
+  · exact mem_contourAddresses.1 h
+  · rw [h]
+    exact t.nil_mem_vertices
+
+/-- Every vertex is visited by the last step `2 * (n - 1)` of the walk around a tree with `n`
+vertices. -/
+theorem idxOf_contourAddresses_le {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    t.contourAddresses.idxOf u ≤ 2 * (t.size - 1) := by
+  have := List.idxOf_lt_length_of_mem (mem_contourAddresses.2 hu)
+  rw [length_contourAddresses] at this
+  omega
+
+/-- At each step the contour is the depth of the vertex visited by the walk; steps after the
+end of the walk are read as visits of the root. -/
+theorem contour_getD (t : PlaneTree α) (k : ℕ) :
+    t.contour.getD k 0 = (t.contourAddresses.getD k []).length := by
+  rw [← map_length_contourAddresses]
+  exact List.getD_map t.contourAddresses [] List.length
+
+/-- From its last step `2 * (n - 1)` on, the walk around a tree with `n` vertices is at the root;
+steps after the end of the walk are read as visits of the root. -/
+theorem contourAddresses_getD_of_le {t : PlaneTree α} {k : ℕ} (hk : 2 * (t.size - 1) ≤ k) :
+    t.contourAddresses.getD k [] = [] := by
+  rw [← List.length_eq_zero_iff, ← contour_getD, contour_getD_of_le hk]
+
+/-- At the first visit of a vertex the walk is at that vertex. -/
+theorem contourAddresses_getD_idxOf {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    t.contourAddresses.getD (t.contourAddresses.idxOf u) [] = u := by
+  rw [List.getD_eq_getElem _ _ (List.idxOf_lt_length_of_mem (mem_contourAddresses.2 hu)),
+    List.getElem_idxOf]
+
 /-- At the first visit of a vertex the contour is at the depth of that vertex. -/
 theorem contour_getD_idxOf {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
     t.contour.getD (t.contourAddresses.idxOf u) 0 = u.length := by
-  have hlt := List.idxOf_lt_length_of_mem (mem_contourAddresses.2 hu)
-  simp [← map_length_contourAddresses, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt]
+  rw [contour_getD, contourAddresses_getD_idxOf hu]
 
 /-- **The height function is read on the contour** at the first visits: at the step `2 * i - H_i`
 the contour equals `H_i`. -/
@@ -275,94 +312,125 @@ theorem contour_getD_two_mul_sub (t : PlaneTree α) {i : ℕ} (hi : i < t.size) 
     heights_eq_map_length_vertices]
   exact (List.getD_map t.vertices [] List.length).symm
 
+/-- Vertices that come later in depth-first order are first visited later. If `v` is not a vertex,
+its first visit is read as the end of the walk. -/
+theorem idxOf_contourAddresses_le_idxOf {t : PlaneTree α} {u v : List ℕ} (hu : u ∈ t.vertices)
+    (h : u ≤ v) : t.contourAddresses.idxOf u ≤ t.contourAddresses.idxOf v := by
+  by_cases hv : v ∈ t.vertices
+  · have hidx : t.vertices.idxOf u ≤ t.vertices.idxOf v := by
+      refine not_lt.1 fun hlt ↦ h.not_gt ?_
+      simpa using List.pairwise_iff_getElem.1 t.pairwise_lt_vertices _ _
+        (List.idxOf_lt_length_of_mem hv) (List.idxOf_lt_length_of_mem hu) hlt
+    -- The first visits of the vertices, listed in depth-first order, are at increasing steps.
+    have hmono := (strictMono_firstVisit fun j ↦ t.degrees.getD j 0).monotone hidx
+    have hvisit {w : List ℕ} (hw : w ∈ t.vertices) : t.contourAddresses.idxOf w =
+        firstVisit (fun j ↦ t.degrees.getD j 0) (t.vertices.idxOf w) := by
+      have hlt := List.idxOf_lt_length_of_mem hw
+      have hlt' : t.vertices.idxOf w < t.size := by rwa [← length_vertices]
+      rw [firstVisit_def, forestHeight_degrees t hlt',
+        ← idxOf_contourAddresses_getD_vertices t hlt', List.getD_eq_getElem _ _ hlt,
+        List.getElem_idxOf]
+    rwa [hvisit hu, hvisit hv]
+  · rw [List.idxOf_of_notMem (mt mem_contourAddresses.1 hv)]
+    exact List.idxOf_le_length
+
 end PlaneTree
 
 /-! ### The most recent common ancestor -/
 
-/-- The depths visited by the walk around a nonempty forest: those of the first tree raised by one,
-then the return to the root, then those of the other trees. -/
-private theorem PlaneForest.map_length_childContourAddresses_cons (t : PlaneTree α)
-    (ts : PlaneForest α) (i : ℕ) :
-    (childContourAddresses (t :: ts) i).map List.length =
-      (t.contour.map Nat.succ ++ [0]) ++ (childContourAddresses ts (i + 1)).map List.length := by
-  simp [map_length_childContourAddresses, -childContourAddresses_cons]
+/-- A vertex in a tree numbered `i` and a vertex visited by the walk around trees numbered from
+`i + 1` have the root as most recent common ancestor. -/
+private theorem PlaneForest.commonPrefixLength_cons_getD_childContourAddresses
+    (ts : PlaneForest α) (i : ℕ) (u : List ℕ) (k : ℕ) :
+    (i :: u).commonPrefixLength (([] :: childContourAddresses ts (i + 1)).getD k []) = 0 := by
+  rcases List.getD_mem_or_eq_default ([] :: childContourAddresses ts (i + 1)) k [] with h | h
+  · rw [List.mem_cons, mem_childContourAddresses] at h
+    rcases h with h | h | h
+    · rw [h, List.commonPrefixLength_nil_right]
+    · obtain ⟨l, v, hl, h⟩ := exists_eq_cons_of_mem_verticesFrom h
+      rw [h, List.commonPrefixLength_cons_cons, ite_eq_right (Nat.lt_of_succ_le hl).ne]
+    · rw [h.1, List.commonPrefixLength_nil_right]
+  · rw [h, List.commonPrefixLength_nil_right]
 
 mutual
+/-- The least depth of the vertices visited between two steps of the walk around a tree. -/
+private theorem PlaneTree.isLeast_length_contourAddresses : ∀ (t : PlaneTree α) {j k : ℕ}, j ≤ k →
+    IsLeast (List.length '' ((t.contourAddresses.getD · []) '' Set.Icc j k))
+      ((t.contourAddresses.getD j []).commonPrefixLength (t.contourAddresses.getD k []))
+  | .node a ts, j, k, hjk => by
+    rw [PlaneTree.contourAddresses_node]
+    exact PlaneForest.isLeast_length_nil_cons_childContourAddresses ts 1 hjk
+/-- The least depth of the vertices visited between two steps of the walk around a tree with
+children numbered from `i`. -/
+private theorem PlaneForest.isLeast_length_nil_cons_childContourAddresses :
+    ∀ (ts : PlaneForest α) (i : ℕ) {j k : ℕ}, j ≤ k →
+      IsLeast (List.length ''
+          ((([] :: PlaneForest.childContourAddresses ts i).getD · []) '' Set.Icc j k))
+        ((([] :: PlaneForest.childContourAddresses ts i).getD j []).commonPrefixLength
+          (([] :: PlaneForest.childContourAddresses ts i).getD k []))
+  | _, _, 0, k, _ => ⟨⟨[], ⟨0, by simp⟩, by simp⟩, fun _ _ ↦ by simp⟩
+  | [], _, j + 1, k + 1, hjk => ⟨⟨[], ⟨j + 1, by simpa using hjk⟩, by simp⟩, fun _ _ ↦ by simp⟩
+  | t :: ts, i, j + 1, k + 1, hjk => by
+    have hjk' : j ≤ k := Nat.le_of_succ_le_succ hjk
+    rw [List.image_getD_cons_Icc, List.getD_cons_succ, List.getD_cons_succ,
+      PlaneForest.childContourAddresses_cons]
+    set A := t.contourAddresses.map (i :: ·) with hA
+    set R := [] :: PlaneForest.childContourAddresses ts (i + 1) with hR
+    have hget {l : ℕ} (hl : l < A.length) :
+        (A ++ R).getD l [] = i :: t.contourAddresses.getD l [] := by
+      have hl' : l < t.contourAddresses.length := by simpa [hA] using hl
+      rw [List.getD_append _ _ _ _ hl, List.getD_eq_getElem _ _ hl, List.getD_eq_getElem _ _ hl']
+      simp [hA]
+    rcases lt_or_ge k A.length with hk | hk
+    · -- Both steps are in the walk around `t`.
+      have hlt : ∀ l ∈ Set.Icc j k, l < t.contourAddresses.length := fun l hl ↦
+        hl.2.trans_lt (by simpa [hA] using hk)
+      -- The addresses visited are those of the walk around `t`, with `i` added in front.
+      have himage : ((A ++ R).getD · []) '' Set.Icc j k =
+          (i :: ·) '' ((t.contourAddresses.getD · []) '' Set.Icc j k) := by
+        rw [List.image_getD_append_left (by simpa [hA] using hlt), hA,
+          List.image_getD_map hlt _ [] []]
+      rw [himage, hget hk, hget (hjk'.trans_lt hk), List.commonPrefixLength_cons_cons,
+        ite_eq_left rfl]
+      simpa only [Set.image_image, List.length_cons] using
+        Monotone.map_isLeast (fun _ _ ↦ Nat.succ_le_succ)
+          (PlaneTree.isLeast_length_contourAddresses t hjk')
+    rcases lt_or_ge j A.length with hj | hj
+    · -- The walk returns to the root between the two steps, after the walk around `t`.
+      rw [hget hj, List.getD_append_right _ _ _ _ hk,
+        PlaneForest.commonPrefixLength_cons_getD_childContourAddresses]
+      exact ⟨⟨[], ⟨A.length, ⟨hj.le, hk⟩, by simp [hR]⟩, rfl⟩, fun _ _ ↦ Nat.zero_le _⟩
+    · -- Both steps come after the walk around `t`.
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hj
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hk
+      rw [List.image_getD_append_right_Icc, List.getD_append_right _ _ _ _ hj,
+        List.getD_append_right _ _ _ _ hk, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
+      exact PlaneForest.isLeast_length_nil_cons_childContourAddresses ts (i + 1)
+        (Nat.le_of_add_le_add_left hjk')
+end
+
+namespace PlaneTree
+
+/-- **The minimum of the contour between two steps is the depth of the most recent common
+ancestor** of the vertices visited at these steps, which is the length of the longest common prefix
+of their addresses. Steps after the end of the walk are read as visits of the root. -/
+theorem isLeast_contour_Icc (t : PlaneTree α) {j k : ℕ} (hjk : j ≤ k) :
+    IsLeast ((t.contour.getD · 0) '' Set.Icc j k)
+      ((t.contourAddresses.getD j []).commonPrefixLength (t.contourAddresses.getD k [])) := by
+  simpa only [contour_getD, Set.image_image] using isLeast_length_contourAddresses t hjk
+
 /-- **The minimum of the contour between two first visits is the depth of the most recent common
 ancestor**: for two vertices `u ≤ v` in depth-first order, the least value of the contour between
 their first visits is the length of the longest common prefix of `u` and `v`. -/
-theorem PlaneTree.isLeast_contour_Icc_idxOf : ∀ {t : PlaneTree α} {u v : List ℕ},
-    u ∈ t.vertices → v ∈ t.vertices → u ≤ v →
-      IsLeast ((t.contour.getD · 0) ''
+theorem isLeast_contour_Icc_idxOf {t : PlaneTree α} {u v : List ℕ} (hu : u ∈ t.vertices)
+    (hv : v ∈ t.vertices) (h : u ≤ v) :
+    IsLeast ((t.contour.getD · 0) ''
         Set.Icc (t.contourAddresses.idxOf u) (t.contourAddresses.idxOf v))
-        (u.commonPrefixLength v)
-  | .node a ts, [], v, _, _, _ => by
-    exact ⟨⟨0, by simp⟩, fun _ _ ↦ by simp⟩
-  | .node a ts, i :: u, [], _, _, h => absurd h (not_le.2 .nil)
-  | .node a ts, i :: u, j :: v, hu, hv, h => by
-    have hu' : i :: u ∈ PlaneForest.verticesFrom ts 1 := by simpa using hu
-    have hv' : j :: v ∈ PlaneForest.verticesFrom ts 1 := by simpa using hv
-    have hidx (k : ℕ) (w : List ℕ) : (PlaneTree.node a ts).contourAddresses.idxOf (k :: w) =
-        (PlaneForest.childContourAddresses ts 1).idxOf (k :: w) + 1 := by
-      simp
-    -- The contour is the depth of the root followed by the depths visited around the forest.
-    have hcontour : (PlaneTree.node a ts).contour =
-        0 :: (PlaneForest.childContourAddresses ts 1).map List.length := by
-      simp
-    rw [hidx, hidx, hcontour, List.image_getD_cons_Icc]
-    exact PlaneForest.isLeast_childContourAddresses hu' hv' h
-/-- The minimum of the contour between the first visits of two vertices of the forest that hangs
-from the root. -/
-private theorem PlaneForest.isLeast_childContourAddresses :
-    ∀ {ts : PlaneForest α} {i : ℕ} {u v : List ℕ}, u ∈ PlaneForest.verticesFrom ts i →
-      v ∈ PlaneForest.verticesFrom ts i → u ≤ v →
-      IsLeast ((((PlaneForest.childContourAddresses ts i).map List.length).getD · 0) ''
-        Set.Icc ((PlaneForest.childContourAddresses ts i).idxOf u)
-          ((PlaneForest.childContourAddresses ts i).idxOf v))
-        (u.commonPrefixLength v)
-  | [], i, u, v, hu, _, _ => by simp at hu
-  | t :: ts, i, u, v, hu, hv, h => by
-    have hsize := t.size_pos
-    have hlen : (t.contour.map Nat.succ ++ [0]).length = 2 * t.size := by
-      rw [List.length_append, List.length_map, PlaneTree.length_contour, List.length_singleton]
-      omega
-    rw [PlaneForest.verticesFrom_cons, List.mem_append, List.mem_map] at hu hv
-    rw [PlaneForest.map_length_childContourAddresses_cons]
-    rcases hu with ⟨u, hu, rfl⟩ | hu <;> rcases hv with ⟨v, hv, rfl⟩ | hv
-    · -- Both vertices are in `t`.
-      have hlt : ∀ k ∈ Set.Icc (t.contourAddresses.idxOf u) (t.contourAddresses.idxOf v),
-          k < t.contour.length := fun k hk ↦ hk.2.trans_lt <| by
-        simpa using List.idxOf_lt_length_of_mem (PlaneTree.mem_contourAddresses.2 hv)
-      -- On the walk around `t`, the contour is the contour of `t` raised by one.
-      have himage := List.image_getD_append_left (l₁ := t.contour.map Nat.succ)
-        (by simpa only [List.length_map] using hlt)
-        ([0] ++ (PlaneForest.childContourAddresses ts (i + 1)).map List.length) 0
-      rw [List.image_getD_map hlt Nat.succ 0 0, ← List.append_assoc] at himage
-      simp only [PlaneForest.idxOf_childContourAddresses_cons_of_mem hu,
-        PlaneForest.idxOf_childContourAddresses_cons_of_mem hv,
-        List.commonPrefixLength_cons_cons, ite_true]
-      rw [himage]
-      exact Monotone.map_isLeast (fun _ _ ↦ Nat.succ_le_succ)
-        (PlaneTree.isLeast_contour_Icc_idxOf hu hv
-          (not_lt.1 fun hlt ↦ h.not_gt (.cons hlt)))
-    · -- The walk returns to the root between the two visits, after the walk around `t`.
-      have hlt := List.idxOf_lt_length_of_mem (PlaneTree.mem_contourAddresses.2 hu)
-      rw [PlaneTree.length_contourAddresses] at hlt
-      rw [PlaneForest.idxOf_childContourAddresses_cons_of_mem hu,
-        PlaneForest.idxOf_childContourAddresses_cons_of_mem_tail hv]
-      obtain ⟨k, w, (hk : i < k), rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hv
-      rw [List.commonPrefixLength_cons_cons, ite_eq_right hk.ne]
-      refine ⟨⟨2 * t.size - 1, ⟨by omega, by omega⟩, ?_⟩, fun _ _ ↦ Nat.zero_le _⟩
-      simp [List.getD_eq_getElem?_getD]
-    · -- The vertices of `t` come first in depth-first order.
-      obtain ⟨k, w, (hk : i < k), rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hu
-      exact absurd h (not_le.2 (.rel hk))
-    · -- Both vertices are in later trees.
-      rw [PlaneForest.idxOf_childContourAddresses_cons_of_mem_tail hu,
-        PlaneForest.idxOf_childContourAddresses_cons_of_mem_tail hv, ← hlen,
-        List.image_getD_append_right_Icc]
-      exact PlaneForest.isLeast_childContourAddresses hu hv h
-end
+      (u.commonPrefixLength v) := by
+  simpa only [contourAddresses_getD_idxOf hu, contourAddresses_getD_idxOf hv] using
+    t.isLeast_contour_Icc (idxOf_contourAddresses_le_idxOf hu h)
+
+end PlaneTree
 
 /-- **The minimum of the contour between two first visits is the depth of the most recent common
 ancestor**, by index: for `i ≤ j`, the least value of the contour between the steps `2 * i - H_i`

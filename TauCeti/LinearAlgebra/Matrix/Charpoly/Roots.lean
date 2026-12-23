@@ -412,6 +412,16 @@ theorem isRoot_charpoly_map_rootEnumeration {φ : R →+* K} {A : Matrix n n R}
   rw [charpoly_map]
   simpa [Polynomial.aeval_def] using h
 
+/-- When the image under `φ` of the characteristic polynomial of `A` splits, the numbered roots
+`Polynomial.rootEnumeration` of that image are exactly the roots of the characteristic polynomial of
+`A.map φ`. -/
+theorem mem_range_rootEnumeration_charpoly_map_iff {φ : R →+* K} {A : Matrix n n R}
+    (hs : (A.charpoly.map φ).Splits) {r : K} :
+    r ∈ Set.range ((A.charpoly.map φ).rootEnumeration K n) ↔ (A.map φ).charpoly.IsRoot r := by
+  rw [(isRootEnumeration_rootEnumeration_charpoly_map hs).range_eq_rootSet,
+    mem_rootSet_of_ne ((charpoly_monic A).map φ).ne_zero, coe_aeval_eq_eval, charpoly_map,
+    IsRoot.def]
+
 /-- **Invertibility of `p(A)`, read on the roots.** For a ring homomorphism `φ` from a field to a
 field in which the image under `φ` of the characteristic polynomial of `A` splits, `p(A)` is
 invertible if and only if `p^φ` vanishes at none of the numbered roots

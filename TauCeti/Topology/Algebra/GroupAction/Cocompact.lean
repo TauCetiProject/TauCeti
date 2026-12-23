@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Cocompact actions
@@ -13,6 +16,16 @@ public import TauCeti.Topology.Algebra.GroupAction.Quotient
 An action on a topological space is cocompact if the translates of a compact set cover
 that space. For group actions this implies compactness of the orbit space. The converse
 holds for actions by homeomorphisms on weakly locally compact spaces.
+
+For a subgroup `Γ` of a topological group `G`, compactness of `G ⧸ Γ` can be read on a space `X` on
+which `G` acts with a proper surjective orbit map, for instance `X = G ⧸ K` with `K` compact.
+
+## Main results
+
+* `TauCeti.compactSpace_quotient_iff_compactSpace_orbitRelQuotient`: if an orbit map `G → X` is
+  proper and surjective, then `G ⧸ Γ` is compact exactly when `Γ \ X` is.
+* `TauCeti.compactSpace_quotient_iff_compactSpace_orbitRelQuotient_quotient`: for `K` compact,
+  `G ⧸ Γ` is compact exactly when the double coset space `Γ \ G / K` is.
 
 ## References
 
@@ -64,5 +77,71 @@ theorem isCocompactAction_iff_compactSpace_orbitRelQuotient {H Y : Type*} [Group
   refine ⟨K, hK, fun x ↦ ?_⟩
   obtain ⟨g, hg⟩ := hcover x
   exact ⟨g⁻¹, g • x, hg, inv_smul_smul g x⟩
+
+/-- **Cocompact subgroups and proper transitive actions.** Let `G` act on a space `X` by
+homeomorphisms, and suppose that the orbit map `g ↦ g • x₀` of some point is proper and surjective,
+so that `X` is `G` modulo a compact subgroup. Then a subgroup `Γ` is cocompact in `G` exactly when
+the orbit space `Γ \ X` is compact. -/
+theorem compactSpace_quotient_iff_compactSpace_orbitRelQuotient {G X : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
+    [ContinuousConstSMul G X] {x₀ : X} (hp : IsProperMap fun g : G ↦ g • x₀)
+    (hs : Function.Surjective fun g : G ↦ g • x₀) (Γ : Subgroup G) :
+    CompactSpace (G ⧸ Γ) ↔ CompactSpace (MulAction.orbitRel.Quotient Γ X) := by
+  have : ContinuousConstSMul Γ X := ⟨fun γ ↦ continuous_const_smul (γ : G)⟩
+  -- The map `P : G ⧸ Γ → Γ \ X` induced by `g ↦ g⁻¹ • x₀` is proper and surjective.
+  have hp' : IsProperMap fun g : G ↦ g⁻¹ • x₀ := hp.comp (Homeomorph.inv G).isProperMap
+  let π : X → MulAction.orbitRel.Quotient Γ X := Quotient.mk _
+  have hπ : IsOpenQuotientMap π := MulAction.isOpenQuotientMap_quotientMk
+  have hπ' {x y : X} : π x = π y ↔ ∃ γ ∈ Γ, γ • y = x := by
+    rw [Quotient.eq, MulAction.orbitRel_apply]
+    simp [MulAction.mem_orbit_iff, Subgroup.smul_def]
+  let P : G ⧸ Γ → MulAction.orbitRel.Quotient Γ X := Quotient.lift (fun g : G ↦ π (g⁻¹ • x₀))
+    fun g h hgh ↦ hπ'.2 ⟨g⁻¹ * h, QuotientGroup.leftRel_apply.1 hgh, by simp [mul_smul]⟩
+  have hP (g : G) : P g = π (g⁻¹ • x₀) := rfl
+  have hPc : Continuous P := (hπ.continuous.comp hp'.continuous).quotient_lift _
+  have hPs : Function.Surjective P := hπ.surjective.forall.2 <| hs.forall.2 fun g ↦
+    ⟨(g⁻¹ : G), by simp [hP]⟩
+  refine ⟨fun _ ↦ hPs.compactSpace hPc, fun _ ↦ ?_⟩
+  suffices h : IsProperMap P from h.compactSpace
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2 ⟨hPc, fun C hC ↦ ?_,
+    hπ.surjective.forall.2 fun x ↦ ?_⟩
+  · have h : π ⁻¹' (P '' C) = (fun g : G ↦ g⁻¹ • x₀) '' ((↑) ⁻¹' C) := by
+      ext x
+      constructor
+      · rintro ⟨q, hq, hx⟩
+        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+        rw [hP] at hx
+        obtain ⟨γ, hγ, hx⟩ := hπ'.1 hx
+        refine ⟨g * γ, ?_, by simp [mul_smul, ← hx]⟩
+        rwa [mem_preimage, QuotientGroup.mk_mul_of_mem g hγ]
+      · rintro ⟨g, hg, rfl⟩
+        exact ⟨g, hg, hP g⟩
+    rw [← hπ.isQuotientMap.isClosed_preimage, h]
+    exact hp'.isClosedMap _ (hC.preimage QuotientGroup.continuous_mk)
+  · have h : P ⁻¹' {π x} = (↑) '' ((fun g : G ↦ g⁻¹ • x₀) ⁻¹' {x}) := by
+      ext q
+      constructor
+      · intro hq
+        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+        rw [mem_preimage, mem_singleton_iff, hP] at hq
+        obtain ⟨γ, hγ, hx⟩ := hπ'.1 hq
+        exact ⟨g * γ, by simp [mul_smul, ← hx], QuotientGroup.mk_mul_of_mem g hγ⟩
+      · rintro ⟨g, rfl, rfl⟩
+        exact hP g
+    rw [h]
+    exact (hp'.isCompact_preimage isCompact_singleton).image QuotientGroup.continuous_mk
+
+/-- For a compact subgroup `K` of a topological group `G`, a subgroup `Γ` is cocompact in `G`
+exactly when the double coset space `Γ \ G / K` is compact. -/
+theorem compactSpace_quotient_iff_compactSpace_orbitRelQuotient_quotient {G : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {K : Subgroup G} (hK : IsCompact (K : Set G))
+    (Γ : Subgroup G) :
+    CompactSpace (G ⧸ Γ) ↔ CompactSpace (MulAction.orbitRel.Quotient Γ (G ⧸ K)) := by
+  have h : (fun g : G ↦ g • ((1 : G) : G ⧸ K)) = (↑) := by
+    funext g
+    rw [MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+  exact compactSpace_quotient_iff_compactSpace_orbitRelQuotient
+    (by rw [h]; exact QuotientGroup.isProperMap_mk_of_isCompact hK)
+    (by rw [h]; exact QuotientGroup.mk_surjective) Γ
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Pi.Interval
 public import Mathlib.Order.Interval.Finset.Nat
@@ -32,7 +33,10 @@ family, Pascal's rule reads
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
 
 The multi-indices of order `|α| = Σᵢ αᵢ ≤ r` form the finite set `TauCeti.multiIndicesLE ι r`
-(`TauCeti.mem_multiIndicesLE`); for `r = 0` it is `{0}` (`TauCeti.multiIndicesLE_zero`).
+(`TauCeti.mem_multiIndicesLE`); for `r = 0` it is `{0}` (`TauCeti.multiIndicesLE_zero`). For
+`ι = Fin n`, a sum over it splits by order into sums over `Finset.Nat.antidiagonalTuple n m`
+(`TauCeti.sum_multiIndicesLE_eq_sum_antidiagonalTuple`). Every nonzero multi-index is obtained
+by raising one entry of a multi-index of smaller order (`TauCeti.exists_eq_add_single`).
 -/
 
 public section
@@ -173,5 +177,24 @@ variable (ι) in
   simp only [mem_multiIndicesLE, Nat.le_zero, sum_eq_zero_iff, mem_univ, true_implies,
     mem_singleton]
   exact ⟨fun h ↦ funext h, fun h i ↦ by simp [h]⟩
+
+/-- Over `Fin n`, a sum over the multi-indices of order at most `r` splits into the sums over the
+multi-indices of each order `m ≤ r`. -/
+theorem sum_multiIndicesLE_eq_sum_antidiagonalTuple {M : Type*} [AddCommMonoid M] (n r : ℕ)
+    (f : (Fin n → ℕ) → M) :
+    ∑ α ∈ multiIndicesLE (Fin n) r, f α =
+      ∑ m ∈ range (r + 1), ∑ α ∈ Nat.antidiagonalTuple n m, f α := by
+  rw [← sum_fiberwise_of_maps_to (s := multiIndicesLE (Fin n) r) (g := fun α ↦ ∑ j, α j)
+    (t := range (r + 1)) fun α hα ↦ mem_range.2 (Nat.lt_succ_of_le (mem_multiIndicesLE.1 hα))]
+  refine sum_congr rfl fun m hm ↦ sum_congr (ext fun α ↦ ?_) fun _ _ ↦ rfl
+  rw [mem_filter, mem_multiIndicesLE, Nat.mem_antidiagonalTuple]
+  exact ⟨And.right, fun h ↦ ⟨h ▸ Nat.le_of_lt_succ (mem_range.1 hm), h⟩⟩
+
+/-- A nonzero multi-index is obtained by raising one entry of a multi-index of smaller order. -/
+theorem exists_eq_add_single {α : ι → ℕ} (hα : α ≠ 0) :
+    ∃ (β : ι → ℕ) (i : ι), α = β + Pi.single i 1 ∧ ∑ j, α j = ∑ j, β j + 1 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hα
+  obtain ⟨β, rfl⟩ := Pi.exists_eq_add_single_one (Nat.pos_of_ne_zero hi)
+  exact ⟨β, i, rfl, by simp [sum_add_distrib]⟩
 
 end TauCeti

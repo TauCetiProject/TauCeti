@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Parabolic normal form for a complete isotropic splitting
@@ -144,13 +145,10 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
       (K := E) (ι := p)
   let e := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
   let leviM : GL p 𝔸[E] → adelicUnitaryGroup E s := fun m ↦ D.adelicLevi (e m, 1)
-  have he_cont : Continuous e :=
-    ((Continuous.generalLinearGroup_map (f := RingHom.fst _ _) continuous_fst).prodMk
-      (Continuous.generalLinearGroup_map (f := RingHom.snd _ _) continuous_snd)).congr
-      fun m ↦ (GeneralLinearGroup.prodEquiv_apply p (InfiniteAdeleRing E) 𝔸ᶠ[E] m).symm
   refine ⟨N ×ˢ ((adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) * leviM '' M)⁻¹,
     hN.prod ((adelicUnitaryGroup.isCompact_maxCompact s).mul
-      (hM.image (D.continuous_adelicLevi.comp (he_cont.prodMk continuous_const)))).inv,
+      (hM.image (D.continuous_adelicLevi.comp
+        (GeneralLinearGroup.continuous_prodEquiv.prodMk continuous_const)))).inv,
     fun g γ ↦ ?_⟩
   -- Iwasawa decomposition of `γ⁻¹ g`, `GL_p` reduction of `a`, and additive shift of `y⁻¹ z (y⁻¹)ᴴ`
   obtain ⟨κ, hκ, a, -, -, c, z, g₀, h_iwa⟩ :=

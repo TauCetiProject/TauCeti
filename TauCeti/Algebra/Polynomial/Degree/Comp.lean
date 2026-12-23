@@ -48,6 +48,10 @@ compositional inverse.
   a two-sided compositional inverse of degree one.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`,
+  `Polynomial.Monic.comp_eq_zero_iff`: over any semiring, composition on the right with a monic
+  polynomial multiplies degrees and, in positive degree, keeps the leading coefficient, so
+  `P(q) = 0` only for `P = 0`.
 * `Polynomial.exists_natDegree_eq_one_monic_comp`: over a field, a nonconstant polynomial becomes
   monic with value `0` at `0` after composition on the left with a polynomial of degree one;
   `Polynomial.Monic.comp_eq_self_of_natDegree_le_one` is the uniqueness of the result.
@@ -112,6 +116,29 @@ theorem comp_left_injective [NoZeroDivisors R] {h : R[X]} (hh : 0 < h.natDegree)
 theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.comp h)
     (hh : 0 < h.natDegree) : p = q :=
   comp_left_injective hh hpq
+
+/-- Composition with a monic polynomial multiplies degrees. Unlike `Polynomial.natDegree_comp`,
+no assumption on zero divisors of `S` is needed. -/
+theorem Monic.natDegree_comp {S : Type*} [Semiring S] {q : S[X]} (hq : q.Monic) (P : S[X]) :
+    (P.comp q).natDegree = P.natDegree * q.natDegree := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  exact natDegree_comp_eq_of_mul_ne_zero (by simpa [hq.leadingCoeff] using hP)
+
+/-- Composition with a monic polynomial of positive degree keeps the leading coefficient. -/
+theorem Monic.leadingCoeff_comp {S : Type*} [Semiring S] {q : S[X]} (hq : q.Monic)
+    (hdeg : q.natDegree ≠ 0) (P : S[X]) : (P.comp q).leadingCoeff = P.leadingCoeff := by
+  rw [Polynomial.leadingCoeff, hq.natDegree_comp, coeff_comp_degree_mul_degree hdeg,
+    hq.leadingCoeff, one_pow, mul_one]
+
+/-- For a monic polynomial `q` of positive degree, `P(q) = 0` only for `P = 0`. -/
+theorem Monic.comp_eq_zero_iff {S : Type*} [Semiring S] {q : S[X]} (hq : q.Monic)
+    (hdeg : q.natDegree ≠ 0) {P : S[X]} : P.comp q = 0 ↔ P = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  by_contra hP
+  have := hq.leadingCoeff_comp hdeg P
+  rw [h, leadingCoeff_zero, eq_comm, leadingCoeff_eq_zero] at this
+  exact hP this
 
 /-- Over a field, a polynomial of degree one has a two-sided inverse under composition, itself
 of degree one. -/

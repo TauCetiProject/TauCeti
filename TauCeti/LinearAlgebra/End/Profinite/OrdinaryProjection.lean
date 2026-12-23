@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.End.OrdinaryProjection
 public import TauCeti.LinearAlgebra.End.QuotientSystem
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Hida's ordinary projector on a profinite module
@@ -332,18 +334,17 @@ theorem ordinaryProjection_apply_comm {f : M →ₗ[R] N} (hfU : V ∘ₗ f = f 
 /-- An equivariant continuous linear map sends the ordinary part into the ordinary part. -/
 theorem map_range_ordinaryProjection_le {f : M →ₗ[R] N} (hfU : V ∘ₗ f = f ∘ₗ U)
     (hf : ∀ k, ∃ i, h.submodule i ≤ (h'.submodule k).comap f) :
-    (range h.ordinaryProjection).map f ≤ range h'.ordinaryProjection := by
-  rw [← range_comp, ← h.ordinaryProjection_comp_eq_comp_ordinaryProjection h' hfU hf]
-  exact range_comp_le_range _ _
+    (range h.ordinaryProjection).map f ≤ range h'.ordinaryProjection :=
+  Submodule.map_le_iff_le_comap.2 (range_le_comap_range_of_comp_eq
+    (h.ordinaryProjection_comp_eq_comp_ordinaryProjection h' hfU hf).symm)
 
 /-- An equivariant continuous linear map sends the non-ordinary part into the non-ordinary
 part. -/
 theorem map_ker_ordinaryProjection_le {f : M →ₗ[R] N} (hfU : V ∘ₗ f = f ∘ₗ U)
     (hf : ∀ k, ∃ i, h.submodule i ≤ (h'.submodule k).comap f) :
-    (ker h.ordinaryProjection).map f ≤ ker h'.ordinaryProjection := by
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker] at hx
-  rw [LinearMap.mem_ker, h.ordinaryProjection_apply_comm h' hfU hf, hx, map_zero]
+    (ker h.ordinaryProjection).map f ≤ ker h'.ordinaryProjection :=
+  Submodule.map_le_iff_le_comap.2 fun _ ↦ map_mem_ker_of_comp_eq f
+    (h.ordinaryProjection_comp_eq_comp_ordinaryProjection h' hfU hf).symm
 
 end Naturality
 
@@ -375,9 +376,9 @@ theorem map_ker_ordinaryProjection_of_exact {f : N →ₗ[R] M} {g : M →ₗ[R]
 of `M` onto the ordinary part of `P`. -/
 theorem map_range_ordinaryProjection_of_surjective {g : M →ₗ[R] P} (hg : Surjective g)
     (hgU : W ∘ₗ g = g ∘ₗ U) (hgc : ∀ k, ∃ i, h.submodule i ≤ (h''.submodule k).comap g) :
-    (range h.ordinaryProjection).map g = range h''.ordinaryProjection := by
-  rw [← range_comp, ← h.ordinaryProjection_comp_eq_comp_ordinaryProjection h'' hgU hgc,
-    range_comp_of_range_eq_top _ (range_eq_top.2 hg)]
+    (range h.ordinaryProjection).map g = range h''.ordinaryProjection :=
+  map_range_eq_range_of_comp_eq _ hg
+    (h.ordinaryProjection_comp_eq_comp_ordinaryProjection h'' hgU hgc)
 
 /-- A surjection intertwining `U` and `W`, continuous for the two systems, maps the non-ordinary
 part of `M` onto the non-ordinary part of `P`. -/

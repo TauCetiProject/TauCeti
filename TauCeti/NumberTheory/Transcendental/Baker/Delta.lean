@@ -73,6 +73,8 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
 
 * `TauCeti.degree_multichoose_X_add_one`: `Δ(X; k)` has degree `k`.
 * `TauCeti.multichoose_X_add_one_ne_zero`: Baker's binomial polynomials are nonzero.
+* `TauCeti.factorial_mul_multichoose_X_add_one`: `k! Δ(X; k)` is the rising factorial
+  `(X + 1) ⋯ (X + k)`.
 * `TauCeti.multichoose_X_add_one_comp_C_add_C_mul_X_mem_lifts`: `Δ(a + L X; k)` has integral
   coefficients.
 * `TauCeti.pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast`: Baker's
@@ -164,6 +166,13 @@ theorem multichoose_X_add_one_ne_zero (k : ℕ) : Ring.multichoose (X + 1 : ℚ[
 theorem natDegree_multichoose_X_add_one (k : ℕ) :
     (Ring.multichoose (X + 1 : ℚ[X]) k).natDegree = k :=
   natDegree_eq_of_degree_eq_some (degree_multichoose_X_add_one k)
+
+/-- `k! Δ(X; k)` is the rising factorial `(X + 1) (X + 2) ⋯ (X + k)`, a monic polynomial with
+integer coefficients. -/
+theorem factorial_mul_multichoose_X_add_one (k : ℕ) :
+    (k ! : ℚ[X]) * Ring.multichoose (X + 1 : ℚ[X]) k = (ascPochhammer ℚ k).comp (X + 1) := by
+  rw [← nsmul_eq_mul, Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
+    ascPochhammer_smeval_eq_eval, ← ascPochhammer_map (C : ℚ →+* ℚ[X]), eval_map, comp]
 
 /-- Composition with `q` is the binomial-ring specialisation `X ↦ q`: `Δ(q; n)` is
 `Ring.multichoose (q + 1) n`. -/

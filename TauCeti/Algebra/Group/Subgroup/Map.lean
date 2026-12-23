@@ -90,6 +90,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   preserves injectivity.
 * `Subgroup.subtype_comp_subgroupOfEquivOfLe`, `TauCeti.Subgroup.subtype_comp_congrOfMapEq`: the
   isomorphisms `subgroupOfEquivOfLe` and `congrOfMapEq` commute with the inclusions of subgroups.
+* `Subgroup.inf_subgroupOf`, `AddSubgroup.inf_addSubgroupOf`: taking the preimage in `L` commutes
+  with intersections.
 * `Subgroup.subgroupOf_smul_eq`: the actions of `V` and of `V.subgroupOf U` through a scalar
   action of `G` agree on elements with the same image in `G`.
 * `MonoidHom.subgroupMap_smul`: the image in `H.map f` of an element `h` of `H` acts as `f h`.
@@ -187,6 +189,15 @@ theorem _root_.Subgroup.subtype_comp_subgroupOfEquivOfLe {A B : Subgroup G} (h :
     A.subtype.comp (Subgroup.subgroupOfEquivOfLe h : A.subgroupOf B →* A) =
       B.subtype.comp (A.subgroupOf B).subtype :=
   MonoidHom.ext <| Subgroup.subgroupOfEquivOfLe_apply_coe h
+
+/-- Taking the preimage in `L` commutes with intersections: `(H ⊓ K).subgroupOf L` is
+`H.subgroupOf L ⊓ K.subgroupOf L`. -/
+@[to_additive /-- Taking the preimage in `L` commutes with intersections:
+`(H ⊓ K).addSubgroupOf L` is `H.addSubgroupOf L ⊓ K.addSubgroupOf L`. -/]
+theorem _root_.Subgroup.inf_subgroupOf (H K L : Subgroup G) :
+    (H ⊓ K).subgroupOf L = H.subgroupOf L ⊓ K.subgroupOf L := by
+  ext
+  simp [Subgroup.mem_subgroupOf]
 
 /-- The actions of a subgroup `V` of `G` and of the subgroup `V.subgroupOf U` of `U` (the preimage
 of `V` in `U`) on a type with a scalar action of `G` agree on elements with the same image in `G`:

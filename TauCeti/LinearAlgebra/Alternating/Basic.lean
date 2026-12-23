@@ -40,6 +40,10 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged.
 * `AlternatingMap.constLinearEquivOfIsEmpty_symm_apply_nil`: the inverse constant-map equivalence
   evaluates an alternating map indexed by `Fin 0` on the empty tuple.
+* `AlternatingMap.domDomCongr_neg`, `AlternatingMap.domDomCongr_sub` and
+  `AlternatingMap.domDomCongr_finCongr_domDomCongr_finCongr`: reindexing the arguments commutes
+  with negation and subtraction, and successive identifications of `Fin n` with `Fin m` along
+  equalities compose.
 -/
 
 public section
@@ -119,6 +123,27 @@ theorem constLinearEquivOfIsEmpty_symm_apply_nil {R M N : Type*}
     (ω : M [⋀^Fin 0]→ₗ[R] N) :
     (constLinearEquivOfIsEmpty (ι := Fin 0)).symm ω = ω ![] := by
   rw [constLinearEquivOfIsEmpty_symm_apply, Subsingleton.elim (0 : Fin 0 → M) ![]]
+
+/-- Reindexing the arguments commutes with negation. -/
+@[simp]
+theorem domDomCongr_neg {N ι' : Type*} [AddCommGroup N] [Module R N] (σ : ι ≃ ι')
+    (f : M [⋀^ι]→ₗ[R] N) : (-f).domDomCongr σ = -f.domDomCongr σ :=
+  map_neg (domDomCongrEquiv σ) f
+
+/-- Reindexing the arguments commutes with subtraction. -/
+@[simp]
+theorem domDomCongr_sub {N ι' : Type*} [AddCommGroup N] [Module R N] (σ : ι ≃ ι')
+    (f g : M [⋀^ι]→ₗ[R] N) : (f - g).domDomCongr σ = f.domDomCongr σ - g.domDomCongr σ :=
+  map_sub (domDomCongrEquiv σ) f g
+
+/-- Two successive identifications of `Fin n` with `Fin m` and of `Fin m` with `Fin p` along
+equalities of the numbers of arguments compose to the identification along `n = p`. -/
+@[simp]
+theorem domDomCongr_finCongr_domDomCongr_finCongr {n m p : ℕ} (h₁ : n = m) (h₂ : m = p)
+    (f : M [⋀^Fin n]→ₗ[R] N) :
+    (f.domDomCongr (finCongr h₁)).domDomCongr (finCongr h₂) =
+      f.domDomCongr (finCongr (h₁.trans h₂)) :=
+  (rfl)
 
 end AlternatingMap
 

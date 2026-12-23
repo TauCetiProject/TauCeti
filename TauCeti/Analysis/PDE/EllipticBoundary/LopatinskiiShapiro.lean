@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.PDE.EllipticBoundary.HalfLineSolution
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # The Lopatinskii–Shapiro condition at one tangential frequency
@@ -29,6 +30,14 @@ boundary operators are replaced by an invertible linear combination of them
 (`Polynomial.isLopatinskiiShapiroAt_sum_C_mul_iff`). The Dirichlet conditions
 `D_t^k v (0)`, `k < m⁺`, always satisfy it (`Polynomial.isLopatinskiiShapiroAt_X_pow`), by
 uniqueness for the initial value problem.
+
+**The algebraic form.** On the solutions of `M⁺(D_t) v = 0` the operator `(q h)(D_t)` only sees
+the remainder of `q h` modulo `M⁺`, and `(r, v) ↦ r(D_t) v (0)` pairs the polynomials of degree
+`< m⁺` perfectly with these solutions. So when there are `m⁺` boundary operators (that is, as
+many as roots of `p` in the upper half-plane, `Polynomial.natDegree_plusFactor_eq_upperRootCount`)
+the condition holds exactly when the remainders `q h %ₘ M⁺` are linearly independent
+(`Polynomial.isLopatinskiiShapiroAt_iff_linearIndependent`), a condition on polynomials that no
+longer mentions the differential equation.
 
 ## References
 
@@ -144,24 +153,81 @@ theorem isLopatinskiiShapiroAt_sum_C_mul_iff [Fintype ι] [DecidableEq ι] {G : 
     simpa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hG] using H (G *ᵥ c)
   · exact fun H c ↦ H _
 
+/-- With `m⁺` boundary operators, the boundary map is bijective as soon as every solution of
+`M⁺(D_t) v = 0` in its kernel has vanishing initial data `D_t^k v (0)`, `k < m⁺`. -/
+private theorem bijective_lopatinskiiShapiroMap_of_iteratedDeriv_eq_zero [Fintype ι]
+    (hm : (plusFactor p).natDegree = Fintype.card ι)
+    (h : ∀ v : polyDerivOpKer (plusFactor p), lopatinskiiShapiroMap p q v = 0 →
+      ∀ k < (plusFactor p).natDegree, iteratedDeriv k (v : ℝ → ℂ) 0 = 0) :
+    Function.Bijective (lopatinskiiShapiroMap p q) := by
+  have := finiteDimensional_polyDerivOpKer (plusFactor_ne_zero p)
+  have hinj : Function.Injective (lopatinskiiShapiroMap p q) := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro v hv
+    have hv' := mem_polyDerivOpKer.mp v.property
+    exact Subtype.ext (eq_zero_of_polyDerivOp_eq_zero_of_iteratedDeriv_eq_zero
+      (plusFactor_ne_zero p) hv'.1 hv'.2 (t₀ := 0) (h v hv))
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
+    rw [finrank_polyDerivOpKer, hm, Module.finrank_fintype_fun_eq_card])).mp hinj⟩
+
 /-- **The Dirichlet conditions.** If `p` has no real root, the conditions `D_t^k v (0) = c_k`,
 `k < m⁺ = deg M⁺`, satisfy the Lopatinskii–Shapiro condition: a solution of `M⁺(D_t) v = 0` is
 determined by its first `m⁺` derivatives at `0`. -/
 theorem isLopatinskiiShapiroAt_X_pow (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) ≠ 0) :
     IsLopatinskiiShapiroAt p fun k : Fin (plusFactor p).natDegree ↦ X ^ (k : ℕ) := by
   rw [isLopatinskiiShapiroAt_iff_bijective hreal]
-  have := finiteDimensional_polyDerivOpKer (plusFactor_ne_zero p)
-  have hinj : Function.Injective
-      (lopatinskiiShapiroMap p fun k : Fin (plusFactor p).natDegree ↦ X ^ (k : ℕ)) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro v hv
-    have hv' := mem_polyDerivOpKer.mp v.property
-    refine Subtype.ext (eq_zero_of_polyDerivOp_eq_zero_of_iteratedDeriv_eq_zero
-      (plusFactor_ne_zero p) hv'.1 hv'.2 (t₀ := 0) fun k hk ↦ ?_)
-    have := congrFun hv ⟨k, hk⟩
-    rw [lopatinskiiShapiroMap_apply, polyDerivOp_X_pow] at this
+  refine bijective_lopatinskiiShapiroMap_of_iteratedDeriv_eq_zero (Fintype.card_fin _).symm
+    fun v hv k hk ↦ ?_
+  have := congrFun hv ⟨k, hk⟩
+  rw [lopatinskiiShapiroMap_apply, polyDerivOp_X_pow] at this
+  simpa using this
+
+/-- The boundary map pairs a combination of the remainders of the `q h` modulo `M⁺` with a solution
+of `M⁺(D_t) v = 0` through the boundary values `(q h)(D_t) v (0)`. -/
+private theorem polyDerivOp_sum_smul_modByMonic_plusFactor [Fintype ι] (g : ι → ℂ)
+    (v : polyDerivOpKer (plusFactor p)) :
+    polyDerivOp (∑ h, g h • (q h %ₘ plusFactor p)) v 0 =
+      ∑ h, g h * lopatinskiiShapiroMap p q v h := by
+  simp only [polyDerivOp_finset_sum, Finset.sum_apply, smul_eq_C_mul, polyDerivOp_C_mul,
+    polyDerivOp_modByMonic_of_mem_polyDerivOpKer v.property, Pi.smul_apply, smul_eq_mul,
+    lopatinskiiShapiroMap_apply]
+
+/-- **The algebraic form.** If `p` has no real root and as many roots in the upper half-plane as
+there are boundary operators, the Lopatinskii–Shapiro condition holds exactly when the remainders
+of the boundary polynomials `q h` modulo `M⁺ = Polynomial.plusFactor p` are linearly independent.
+
+Without the count the condition fails whatever the `q h` are
+(`Polynomial.IsLopatinskiiShapiroAt.natDegree_plusFactor_eq`). -/
+theorem isLopatinskiiShapiroAt_iff_linearIndependent [Fintype ι]
+    (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) ≠ 0) (hm : upperRootCount p = Fintype.card ι) :
+    IsLopatinskiiShapiroAt p q ↔ LinearIndependent ℂ fun h ↦ q h %ₘ plusFactor p := by
+  rw [← natDegree_plusFactor_eq_upperRootCount] at hm
+  rw [isLopatinskiiShapiroAt_iff_bijective hreal]
+  constructor
+  · -- Test a vanishing combination against the solutions with data `Pi.single h 1`.
+    intro hb
+    classical
+    refine Fintype.linearIndependent_iff.mpr fun g hg h ↦ ?_
+    obtain ⟨v, hv⟩ := hb.2 (Pi.single h 1)
+    have := polyDerivOp_sum_smul_modByMonic_plusFactor (q := q) g v
+    rw [hg, polyDerivOp_zero, hv] at this
+    simpa [Pi.single_apply] using this.symm
+  · -- The `m⁺` independent remainders span the polynomials of degree `< m⁺`, so a solution in
+    -- the kernel of the boundary map has vanishing initial data.
+    intro hli
+    have hspan : Submodule.span ℂ (Set.range fun h ↦ q h %ₘ plusFactor p) =
+        degreeLT ℂ (plusFactor p).natDegree := by
+      refine Submodule.eq_of_le_of_finrank_eq (Submodule.span_le.mpr ?_) ?_
+      · rintro _ ⟨h, rfl⟩
+        exact modByMonic_mem_degreeLT (monic_plusFactor p) _
+      · rw [finrank_span_eq_card hli, finrank_degreeLT, hm]
+    refine bijective_lopatinskiiShapiroMap_of_iteratedDeriv_eq_zero hm fun v hv k hk ↦ ?_
+    have hk' : X ^ k ∈ Submodule.span ℂ (Set.range fun h ↦ q h %ₘ plusFactor p) := by
+      rw [hspan, mem_degreeLT, degree_X_pow]
+      exact_mod_cast hk
+    obtain ⟨g, hg⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).mp hk'
+    have := polyDerivOp_sum_smul_modByMonic_plusFactor (q := q) g v
+    rw [hg, hv, polyDerivOp_X_pow] at this
     simpa using this
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
-    rw [finrank_polyDerivOpKer (plusFactor p), Module.finrank_fin_fun])).mp hinj⟩
 
 end Polynomial

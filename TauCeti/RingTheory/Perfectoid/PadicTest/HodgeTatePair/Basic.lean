@@ -214,15 +214,13 @@ theorem exteriorAlg_map_apply (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
   (rfl)
 
 /-- The generic-ring functor `(S, M) ↦ T = S[1/p]` from Hodge–Tate pairs to `AddCommGrpCat`,
-obtained by composing `forgetTest`, `PadicTest.genericFunctor`, and the forgetful functors to
-`AddCommGrpCat`. -/
+obtained by composing `forgetTest` with `PadicTest.genericAddCommGrp`. -/
 -- Marked `@[expose]` so Lean's module system exposes `obj` in the signatures of
 -- `genericAddCommGrp_map_apply` and `exteriorProj_app_apply`.
 @[expose]
 noncomputable def genericAddCommGrp (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
     HodgeTatePair p R ⥤ AddCommGrpCat.{u} :=
-  forgetTest p R ⋙ genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ⋙
-    forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u}
+  forgetTest p R ⋙ PadicTest.genericAddCommGrp p R
 
 @[simp]
 theorem genericAddCommGrp_obj (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]

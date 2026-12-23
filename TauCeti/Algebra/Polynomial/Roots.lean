@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Order.Filter.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Ring.Hom
 
 /-!
@@ -62,7 +63,9 @@ counts of the factors (`Polynomial.card_roots_prod_add_sub_eq_sum`), and pushing
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
 root of `q` does, the roots of `p * q` satisfying it, in any domain extension, are those of `p`
-(`Polynomial.filter_aroots_mul_eq_aroots_left`). Conversely to
+(`Polynomial.filter_aroots_mul_eq_aroots_left`). Along a ring homomorphism `f` into a domain, two
+equal products of linear factors `∏_{a ∈ s} (X - a) = ∏_{a ∈ t} (X - a)` have the same images
+`s.map f = t.map f` (`Polynomial.map_eq_of_multiset_prod_X_sub_C_eq`). Conversely to
 `TauCeti.rootMultiplicity_eq_of_roots_eq_map`, a bijection of the distinct roots of `f` onto those
 of `g` that preserves multiplicities carries `f.roots` onto `g.roots`
 (`Polynomial.roots_eq_map_of_bijOn`). In characteristic zero the derivative of order
@@ -461,6 +464,14 @@ theorem countP_roots_comp_le {K R : Type*} [CommRing K] [IsDomain K] [CommRing R
     f.roots.countP (fun x => P (ι x)) ≤ (f.map ι).roots.countP P := by
   rw [Multiset.countP_eq_card_filter, ← Multiset.countP_map]
   exact Multiset.countP_le_of_le _ (map_roots_le_of_injective f hι)
+
+/-- If `f` maps into a domain, two factorizations into linear factors have the same multiset of
+images of roots under `f`. -/
+theorem map_eq_of_multiset_prod_X_sub_C_eq {R K : Type*} [CommRing R] [CommRing K] [IsDomain K]
+    (f : R →+* K) {s t : Multiset R}
+    (h : (s.map fun a ↦ X - C a).prod = (t.map fun a ↦ X - C a).prod) : s.map f = t.map f := by
+  have h' := congrArg (fun p ↦ (p.map f).roots) h
+  simpa only [map_multiset_prod_X_sub_C, roots_multiset_prod_X_sub_C] using h'
 
 section IsDomain
 

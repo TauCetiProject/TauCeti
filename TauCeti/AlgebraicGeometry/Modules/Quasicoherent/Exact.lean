@@ -7,11 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GeneratingSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.LinearAlgebra.Exact
 
 /-!
-# Exactness of sections of quasicoherent modules over affine opens
+# Exactness of quasicoherent modules and their sections over affine opens
 
 Over an affine open of an arbitrary scheme, taking sections carries a complex
 `M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the category of all module
@@ -28,6 +29,12 @@ sequences split when the quotient has projective sections
 
 This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
 affine opens, as used for pseudo-coherent sheaves.
+
+In the other direction, exactness can be checked on sections over one affine open cover: a complex
+`M₁ ⟶ M₂ ⟶ M₃` of module sheaves is exact if the kernel of `M₂ ⟶ M₃` is quasicoherent, for
+instance if `M₂` and `M₃` are, and the sections over each member of the cover are exact
+(`AlgebraicGeometry.Scheme.Modules.exact_of_forall_exact_app`). The case `M₃ = 0` is
+`AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_surjective_app`.
 
 ## References
 
@@ -72,6 +79,29 @@ theorem exact_app_of_isAffineOpen {S : ShortComplex X.Modules} (hS : S.Exact)
   · rintro ⟨x, rfl⟩
     rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, S.zero, Hom.zero_app]
     simp
+
+/-- **Exactness is detected on an affine open cover.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves
+such that the kernel of `M₂ ⟶ M₃` is quasicoherent is exact if its sections over each member `V i`
+of an affine open cover are exact. The kernel is quasicoherent if `M₂` and `M₃` are
+(`AlgebraicGeometry.Scheme.Modules.isQuasicoherent_kernel`). -/
+theorem exact_of_forall_exact_app {S : ShortComplex X.Modules} [(kernel S.g).IsQuasicoherent]
+    {ι : Type*} {V : ι → X.Opens} (hV : ∀ i, IsAffineOpen (V i)) (hcov : ⨆ i, V i = ⊤)
+    (h : ∀ i, Function.Exact (S.f.app (V i)) (S.g.app (V i))) : S.Exact := by
+  -- It suffices that the map from `S.X₁` to the quasicoherent kernel of `S.g` is surjective on
+  -- sections over each `V i`. Taking sections preserves this kernel.
+  rw [S.exact_iff_epi_kernel_lift]
+  refine Hom.epi_of_forall_surjective_app _ hV hcov fun i ↦ ?_
+  let F := sectionsFunctor (V i)
+  have happ {M N : X.Modules} (φ : M ⟶ N) : ⇑(F.map φ).hom = φ.app (V i) :=
+    funext (sectionsFunctor_map_hom_apply (V i) φ)
+  have hF : Function.Exact (F.map S.f).hom (F.map S.g).hom := by
+    rw [happ, happ]
+    exact h i
+  have hepi : Epi (F.map (kernel.lift S.g S.f S.zero)) := by
+    rw [← epi_comp_iff_of_isIso _ (kernelComparison S.g F), map_lift_kernelComparison]
+    exact (ModuleCat.shortComplex_exact (S.map F) hF).epi_kernelLift
+  rw [← happ]
+  exact (ModuleCat.epi_iff_surjective _).1 hepi
 
 /-- Sections over an affine open take a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of
 module sheaves whose end terms are quasicoherent (so the middle term is quasicoherent too) to a

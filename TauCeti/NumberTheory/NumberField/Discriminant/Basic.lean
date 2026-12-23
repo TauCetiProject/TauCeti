@@ -31,6 +31,7 @@ number field (`1 < Module.finrank ℚ K`) has `|discr K| > 2` by Hermite–Minko
 * `RingEquiv.rootDiscr_eq` and `TauCeti.NumberField.rootDiscr_le_natAbs_discr`: invariance of the
   root discriminant under isomorphism and an upper bound by the absolute discriminant.
 * `TauCeti.NumberField.rootDiscr_le_of_extension`: root discriminants do not decrease in extensions.
+* `NumberField.one_le_abs_cast_discr`: `1 ≤ |(discr K : R)|` in any strict ordered ring.
 * `NumberField.sqrt_abs_cast_discr_pos`: `0 < √|(discr K : ℝ)|`.
 * `NumberField.discr_ne_one`: `discr K ≠ 1` whenever `1 < Module.finrank ℚ K`.
 -/
@@ -60,6 +61,13 @@ theorem abs_cast_discr_pos (K : Type*) [Field K] [NumberField K]
     {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
     0 < |(discr K : R)| :=
   abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
+
+/-- The absolute value of the cast of a number field discriminant into any strict ordered ring is
+at least one, so its logarithm is nonnegative. -/
+theorem one_le_abs_cast_discr (K : Type*) [Field K] [NumberField K]
+    {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
+    1 ≤ |(discr K : R)| := by
+  exact_mod_cast Int.one_le_abs (discr_ne_zero K)
 
 /-- The square root of the absolute value of a number field discriminant is strictly positive. -/
 theorem sqrt_abs_cast_discr_pos (K : Type*) [Field K] [NumberField K] :

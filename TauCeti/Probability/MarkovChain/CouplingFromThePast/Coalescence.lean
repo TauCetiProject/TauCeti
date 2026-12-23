@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
 public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
 import TauCeti.MeasureTheory.Integral.Indicator
@@ -28,7 +30,9 @@ and `⊤` if there is none; the forward coalescence time is the same for `G_t`.
 Once `F_t` is constant, every `F_s` with `s ≥ t` is constant with the same value, since the
 later maps act first. So if `T < ⊤`, the value `F_T x` is the same for every starting state `x`.
 Once `G_t` is constant, every
-`G_s` with `s ≥ t` is constant, but its value can change.
+`G_s` with `s ≥ t` is constant, but its value can change. On a countable state space with
+measurable singletons, for a jointly measurable update driven by independent noise with a common
+law, the two coalescence times nevertheless have the same law, because `F_t` and `G_t` do.
 
 The exactness theorem of Propp and Wilson: if `f` is a jointly measurable random mapping
 representation of a kernel `κ`, the noise is independent and identically distributed, and the
@@ -71,6 +75,10 @@ then `T` is almost surely finite exactly when some `F_t` is constant with positi
   `TauCeti.Probability.measurable_forwardCoalescenceTime`: on a countable state space with
   measurable singletons, the coalescence times of a jointly measurable update depend measurably
   on the noise.
+* `TauCeti.Probability.map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime`: on a
+  countable state space with measurable singletons, for a jointly measurable update driven by
+  independent noise with a common law, the backward and forward coalescence times have the same
+  law.
 * `TauCeti.Probability.measurable_backwardMap_toNat_backwardCoalescenceTime`,
   `TauCeti.Probability.measurable_forwardMap_toNat_forwardCoalescenceTime`: if the update is
   jointly measurable and the coalescence time depends measurably on the noise, then the value of
@@ -326,6 +334,60 @@ private theorem nullMeasurableSet_lt_backwardCoalescenceTime {μ : Measure (ℕ 
   hTm.nullMeasurable (MeasurableSet.of_discrete : MeasurableSet (Set.Ioi (n : ℕ∞)))
 
 end Measurable
+
+/-! ### The laws of the two coalescence times -/
+
+section LawOfTime
+
+variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
+  {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
+
+/-- **The backward and forward coalescence times have the same law.** On a countable state space
+with measurable singletons, for a jointly measurable update driven by independent noise with a
+common law, the backward coalescence time `T` and the forward coalescence time have the same law
+as random elements of `ℕ∞`. Indeed `T ≤ t` and its forward analogue are the events that `F_t`,
+respectively `G_t`, is constant, and `F_t` and `G_t` have the same law. The values of the two
+compositions at their coalescence times need not have the same law. -/
+theorem map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime [Countable S]
+    [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
+    (hlaw : ∀ i, HasLaw (U i) ρ P) :
+    P.map (fun ω => backwardCoalescenceTime f (fun i => U i ω)) =
+      P.map (fun ω => forwardCoalescenceTime f (fun i => U i ω)) := by
+  have := hindep.isProbabilityMeasure
+  have hU : AEMeasurable (fun ω i => U i ω) P :=
+    aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
+  have hTb : AEMeasurable (fun ω => backwardCoalescenceTime f (fun i => U i ω)) P :=
+    (measurable_backwardCoalescenceTime hf).comp_aemeasurable hU
+  have hTf : AEMeasurable (fun ω => forwardCoalescenceTime f (fun i => U i ω)) P :=
+    (measurable_forwardCoalescenceTime hf).comp_aemeasurable hU
+  have := (Measure.isProbabilityMeasure_map_iff hTb).2 ‹_›
+  have := (Measure.isProbabilityMeasure_map_iff hTf).2 ‹_›
+  -- The set of constant self-maps of `S` is measurable.
+  have hC : MeasurableSet {g : S → S | ∀ x y, g x = g y} :=
+    measurableSet_forall_apply_eq measurable_id
+  refine Measure.ext_of_Iic _ _ fun a => ?_
+  induction a using ENat.recTopCoe with
+  | top => simp only [Set.Iic_top, measure_univ]
+  | coe t =>
+    rw [Measure.map_apply_of_aemeasurable hTb .of_discrete,
+      Measure.map_apply_of_aemeasurable hTf .of_discrete]
+    -- `T ≤ t` is the event that `F_t` is constant, and likewise for `G_t`.
+    have hb : (fun ω => backwardCoalescenceTime f (fun i => U i ω)) ⁻¹' Set.Iic (t : ℕ∞) =
+        (fun ω => backwardMap f (fun i => U i ω) t) ⁻¹' {g | ∀ x y, g x = g y} := by
+      ext ω
+      simp
+    have hg : (fun ω => forwardCoalescenceTime f (fun i => U i ω)) ⁻¹' Set.Iic (t : ℕ∞) =
+        (fun ω => forwardMap f (fun i => U i ω) t) ⁻¹' {g | ∀ x y, g x = g y} := by
+      ext ω
+      simp
+    have hFb : AEMeasurable (fun ω => backwardMap f (fun i => U i ω) t) P :=
+      (measurable_backwardMap hf t).comp_aemeasurable hU
+    have hFf : AEMeasurable (fun ω => forwardMap f (fun i => U i ω) t) P :=
+      (measurable_forwardMap hf t).comp_aemeasurable hU
+    rw [hb, hg, ← Measure.map_apply_of_aemeasurable hFb hC,
+      map_backwardMap_eq_map_forwardMap hf hindep hlaw t, Measure.map_apply_of_aemeasurable hFf hC]
+
+end LawOfTime
 
 /-! ### The exactness theorem -/
 

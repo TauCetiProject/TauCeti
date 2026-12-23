@@ -123,6 +123,8 @@ The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` belo
 `src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
 `det_negBlock_transpose` is adapted from the step `Δ_transpose` of `New.flipCoords_map_omega` in
 `src/Lib/Weil/DualPair/Flip.lean` (grh-lean at 72fead1).
+`diagonal_ite_eq_smul_signMatrix` is ported from `New.diagonal_sign_eq` in
+`src/Lib/SiegelWeil/Tower/TestVector.lean` of the community repository at the commit above.
 
 ## References
 
@@ -179,6 +181,19 @@ theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
 @[simp]
 theorem signMatrix_neg : signMatrix (-ε) = -signMatrix ε := by
   simp only [signMatrix_eq_diagonal, Pi.neg_apply, Units.val_neg, Int.cast_neg, diagonal_neg]
+
+/-- The projection on the coordinates of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of the
+signs. -/
+theorem diagonal_ite_eq_smul_signMatrix (σ : ℤˣ) :
+    diagonal (fun i ↦ if ε i = σ then (1 : ℂ) else 0) =
+      (2⁻¹ : ℂ) • (1 + ((σ : ℤ) : ℂ) • signMatrix ε) := by
+  ext i j
+  rw [signMatrix_eq_diagonal]
+  by_cases hij : i = j
+  · subst hij
+    obtain rfl | rfl := Int.units_eq_one_or σ <;> obtain h | h := Int.units_eq_one_or (ε i) <;>
+      simp [h] <;> norm_num
+  · simp [hij]
 
 variable {ε}
 

@@ -10,6 +10,7 @@ import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Lemmas
 
 /-!
@@ -21,6 +22,13 @@ frames `y = [y₁; y₂]` the column block function is `χ⁻¹ (det y₁) * f (
 extended by zero off integral matrices, and vanish unless the square block is invertible.
 Jacobi's identity for complementary minors makes them partners.
 
+Over a finite commutative ring `A`, the block functions over a subring `O` pair simply with
+functions transforming by `χ ∘ det`: if `L (h x) = χ (det h) * L x` for `h ∈ GL_a(O)` and integral
+`x`, then pairing `O.blockRowDatum χ f` with `L` gives `#GL_a(O) * ∑ z, f z * L [z | 1]`
+(`Subring.sum_blockRowDatum_mul`), and if `L' (y h) = χ (det h) * L' y` for `h ∈ GL_b(O)` and
+integral `y`, then pairing `O.blockColDatum χ f` with `L'` gives `#GL_b(O) * ∑ z, f z * L' [1; -z]`
+(`Subring.sum_blockColDatum_mul`).
+
 ## Main results
 
 * `TauCeti.blockRowFunction`: the row block function `χ (det x₂) * f (x₂⁻¹ * x₁)` over the ring
@@ -29,6 +37,9 @@ Jacobi's identity for complementary minors makes them partners.
 * `Subring.areMatrixPartners_blockData`: the block functions of `f` are partners.
 * `Subring.areMatrixPartners_top_blockData`: the case of `χ` and `f` over `A` itself, matched
   over `⊤`.
+* `Subring.sum_blockRowDatum_mul`, `Subring.sum_blockColDatum_mul`: over a finite ring `A`, pairing
+  the block functions over a subring `O` with functions that transform by `χ ∘ det` reduces to a
+  sum over `f`.
 
 The block functions and their matching follow `New.Rows.blockRowDatum`,
 `New.Rows.blockColDatum` and `New.Rows.areMatched_block` in
@@ -145,9 +156,8 @@ private theorem blockRowDatum_toRows₂_inv (g : GL (b ⊕ a) O) :
         Matrix.mul_neg, Matrix.mul_assoc]
     have h_arg : x₂⁻¹ * x₁ = -(y₂ * y₁⁻¹) := by
       rw [hy₂, Matrix.neg_mul, neg_neg, mul_nonsing_inv_cancel_right _ _ hy₁]
-    have h_cancel : χ g.val.det * χ⁻¹ g.val.det = 1 := by
-      rw [MulChar.inv_apply_eq_inv]
-      exact Ring.mul_inverse_cancel _ (g.det.isUnit.map χ)
+    have h_cancel : χ g.val.det * χ⁻¹ g.val.det = 1 :=
+      χ.apply_mul_inv_apply_of_isUnit (isUnits_det_units g)
     rw [h_arg, h_det, map_mul, ← mul_assoc, ← mul_assoc, mul_comm (χ g.val.det),
       mul_assoc (χ⁻¹ x₂.det), h_cancel, mul_one]
   · have hy₁ : ¬IsUnit y₁.det := by
@@ -201,5 +211,108 @@ theorem areMatrixPartners_top_blockData (χ : MulChar A C) (f : Matrix a b A →
     simp only [← Subring.coe_subtype ⊤, ← Subring.subtype_apply, toCols₁_map, toCols₂_map,
       toRows₁_map, toRows₂_map, Matrix.map_mul, Matrix.map_neg _ (map_neg (⊤ : Subring A).subtype),
       map_top_subtype_inv, RingHom.map_det, RingHom.mapMatrix_apply]
+
+end Subring
+
+namespace Subring
+
+section Pairing
+
+variable {A C a b : Type*} [CommRing A] [Fintype A] [CommSemiring C] [Fintype a] [Fintype b]
+  [DecidableEq a] [DecidableEq b]
+
+/-- **Pairing the row block function.** Pairing `O.blockRowDatum χ f` with a function `L` of
+`a × (b ⊕ a)` matrices over `A` that transforms by `χ ∘ det` under `GL_a(O)` acting on the left
+reduces to a sum over `f`: it is `#GL_a(O)` times the sum of `f z * L [z | 1]` over all `a × b`
+matrices `z` with entries in `O`. -/
+theorem sum_blockRowDatum_mul (O : Subring A) [Fintype O] (χ : MulChar O C)
+    (f : Matrix a b O → C) {L : Matrix a (b ⊕ a) A → C}
+    (hL : ∀ (h : GL a O) (x : Matrix a (b ⊕ a) O),
+      L (((h : Matrix a a O) * x).map Subtype.val) =
+        χ (h : Matrix a a O).det * L (x.map Subtype.val)) :
+    ∑ x : Matrix a (b ⊕ a) A, O.blockRowDatum χ f x * L x =
+      Nat.card (GL a O) * ∑ z : Matrix a b O, f z * L ((fromCols z 1).map Subtype.val) := by
+  classical
+  calc ∑ x : Matrix a (b ⊕ a) A, O.blockRowDatum χ f x * L x
+      = ∑ x : Matrix a (b ⊕ a) O,
+          χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) * L (x.map Subtype.val) := by
+        refine (Fintype.sum_of_injective (Matrix.map · Subtype.val)
+          (Matrix.map_injective O.subtype_injective) _ _ (fun x hx ↦ ?_) fun x ↦ ?_).symm
+        · rw [O.blockRowDatum_eq_zero_of_not_integral χ f x hx, zero_mul]
+        · rw [blockRowDatum_map]
+    _ = ∑ x : Matrix a (b ⊕ a) O with IsUnit x.toCols₂.det,
+          χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) * L (x.map Subtype.val) := by
+        refine (Finset.sum_filter_of_ne fun x _ hx ↦ ?_).symm
+        by_contra hu
+        exact hx (by rw [χ⁻¹.map_nonunit hu, zero_mul, zero_mul])
+    _ = ∑ p : GL a O × Matrix a b O, f p.2 * L ((fromCols p.2 1).map Subtype.val) := by
+        refine (Finset.sum_bij (fun p _ ↦ (p.1 : Matrix a a O) * fromCols p.2 1) (fun p _ ↦ ?_)
+          (fun p _ p' _ hpp' ↦ ?_) (fun x hx ↦ ?_) (fun p _ ↦ ?_)).symm
+        · simp [mul_fromCols]
+        · rw [mul_fromCols, mul_fromCols, Matrix.mul_one, Matrix.mul_one] at hpp'
+          obtain ⟨h₂, h₁⟩ := fromCols_inj hpp'
+          refine Prod.ext (Units.ext h₁) ?_
+          rw [h₁] at h₂
+          simpa [nonsing_inv_mul_cancel_left _ _ (isUnits_det_units p'.1)] using
+            congrArg ((p'.1 : Matrix a a O)⁻¹ * ·) h₂
+        · have hu : IsUnit x.toCols₂.det := (Finset.mem_filter.mp hx).2
+          refine ⟨(GeneralLinearGroup.mk'' _ hu, x.toCols₂⁻¹ * x.toCols₁), Finset.mem_univ _, ?_⟩
+          rw [GeneralLinearGroup.val_mk'', mul_fromCols, mul_nonsing_inv_cancel_left _ _ hu,
+            Matrix.mul_one, fromCols_toCols]
+        · -- At `h * [z | 1]` the row block function is `χ⁻¹ (det h) * f z`.
+          rw [hL, mul_fromCols, toCols₁_fromCols, toCols₂_fromCols, Matrix.mul_one,
+            nonsing_inv_mul_cancel_left _ _ (isUnits_det_units p.1), mul_mul_mul_comm,
+            mul_comm (χ⁻¹ _), χ.apply_mul_inv_apply_of_isUnit (isUnits_det_units p.1), one_mul]
+    _ = _ := by
+        simp [Fintype.sum_prod_type, Nat.card_eq_fintype_card]
+
+/-- **Pairing the column block function.** Pairing `O.blockColDatum χ f` with a function `L'` of
+`(b ⊕ a) × b` matrices over `A` that transforms by `χ ∘ det` under `GL_b(O)` acting on the right
+reduces to a sum over `f`: it is `#GL_b(O)` times the sum of `f z * L' [1; -z]` over all `a × b`
+matrices `z` with entries in `O`. -/
+theorem sum_blockColDatum_mul (O : Subring A) [Fintype O] (χ : MulChar O C)
+    (f : Matrix a b O → C) {L' : Matrix (b ⊕ a) b A → C}
+    (hL' : ∀ (h : GL b O) (y : Matrix (b ⊕ a) b O),
+      L' ((y * (h : Matrix b b O)).map Subtype.val) =
+        χ (h : Matrix b b O).det * L' (y.map Subtype.val)) :
+    ∑ y : Matrix (b ⊕ a) b A, O.blockColDatum χ f y * L' y =
+      Nat.card (GL b O) * ∑ z : Matrix a b O, f z * L' ((fromRows 1 (-z)).map Subtype.val) := by
+  classical
+  calc ∑ y : Matrix (b ⊕ a) b A, O.blockColDatum χ f y * L' y
+      = ∑ y : Matrix (b ⊕ a) b O,
+          χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹)) * L' (y.map Subtype.val) := by
+        refine (Fintype.sum_of_injective (Matrix.map · Subtype.val)
+          (Matrix.map_injective O.subtype_injective) _ _ (fun y hy ↦ ?_) fun y ↦ ?_).symm
+        · rw [O.blockColDatum_eq_zero_of_not_integral χ f y hy, zero_mul]
+        · rw [blockColDatum_map]
+    _ = ∑ y : Matrix (b ⊕ a) b O with IsUnit y.toRows₁.det,
+          χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹)) * L' (y.map Subtype.val) := by
+        refine (Finset.sum_filter_of_ne fun y _ hy ↦ ?_).symm
+        by_contra hu
+        exact hy (by rw [χ⁻¹.map_nonunit hu, zero_mul, zero_mul])
+    _ = ∑ p : GL b O × Matrix a b O, f p.2 * L' ((fromRows 1 (-p.2)).map Subtype.val) := by
+        refine (Finset.sum_bij (fun p _ ↦ fromRows 1 (-p.2) * (p.1 : Matrix b b O))
+          (fun p _ ↦ ?_) (fun p _ p' _ hpp' ↦ ?_) (fun y hy ↦ ?_) (fun p _ ↦ ?_)).symm
+        · simp [fromRows_mul]
+        · rw [fromRows_mul, fromRows_mul, Matrix.one_mul, Matrix.one_mul] at hpp'
+          obtain ⟨h₁, h₂⟩ := fromRows_inj hpp'
+          refine Prod.ext (Units.ext h₁) ?_
+          rw [h₁, Matrix.neg_mul, Matrix.neg_mul, neg_inj] at h₂
+          simpa [mul_nonsing_inv_cancel_right _ _ (isUnits_det_units p'.1)] using
+            congrArg (· * (p'.1 : Matrix b b O)⁻¹) h₂
+        · have hu : IsUnit y.toRows₁.det := (Finset.mem_filter.mp hy).2
+          refine ⟨(GeneralLinearGroup.mk'' _ hu, -(y.toRows₂ * y.toRows₁⁻¹)), Finset.mem_univ _,
+            ?_⟩
+          rw [GeneralLinearGroup.val_mk'', fromRows_mul, Matrix.one_mul, neg_neg,
+            nonsing_inv_mul_cancel_right _ _ hu, fromRows_toRows]
+        · -- At `[1; -z] * h` the column block function is `χ⁻¹ (det h) * f z`.
+          rw [hL', fromRows_mul, toRows₁_fromRows, toRows₂_fromRows, Matrix.one_mul,
+            Matrix.neg_mul, Matrix.neg_mul,
+            mul_nonsing_inv_cancel_right _ _ (isUnits_det_units p.1), neg_neg, mul_mul_mul_comm,
+            mul_comm (χ⁻¹ _), χ.apply_mul_inv_apply_of_isUnit (isUnits_det_units p.1), one_mul]
+    _ = _ := by
+        simp [Fintype.sum_prod_type, Nat.card_eq_fintype_card]
+
+end Pairing
 
 end Subring

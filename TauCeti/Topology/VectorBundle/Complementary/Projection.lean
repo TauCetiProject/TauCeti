@@ -22,7 +22,9 @@ import TauCeti.Topology.VectorBundle.Trivialization
 In a finite-dimensional real vector bundle, the projections onto one family of fibre subspaces
 along a complementary family are continuous in every linear trivialization as soon as both
 families have carriers that are closed in the part of the total space over the indexing subset.
-The rank of the first subspace is then locally constant on the indexing subset.
+The rank of the first subspace is then locally constant on the indexing subset, and the fibrewise
+projection is a continuous map on the part of the total space over that subset
+(`TauCeti.BundleSubspace.continuous_mk_projection`).
 
 The proof first shows that the coordinate projections are locally bounded. If their norms were
 unbounded near a point, the normalized projections would accumulate, by compactness of the unit
@@ -268,6 +270,28 @@ theorem continuousOn_projectionInCoordinates
     (e : Trivialization F (π F E)) [e.IsLinear ℝ] :
     ContinuousOn (projectionInCoordinates V W hcompl e) {x : Λ | (x : B) ∈ e.baseSet} :=
   fun _ hx ↦ (continuousAt_projectionInCoordinates V W hcompl hV hW e hx).continuousWithinAt
+
+include hV hW in
+/-- **The fibrewise projection is continuous on the total space.** If both complementary families
+have closed carriers over the indexing subset, then `v ↦ P_x v`, where `P_x` is the projection of
+the fibre over `x` onto the first subspace along the second, is continuous on the part of the total
+space over that subset. -/
+theorem continuous_mk_projection :
+    Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦
+      TotalSpace.mk' F v.val.proj (projection F V W hcompl ⟨v.val.proj, v.property⟩ v.val.snd) := by
+  have hp : Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ v.val.proj :=
+    (FiberBundle.continuous_proj F E).comp continuous_subtypeVal
+  refine continuous_iff_continuousAt.2 fun v₀ ↦ ContinuousAt.clm_apply_of_inCoordinates
+    (ϕ := fun v ↦ projection F V W hcompl ⟨v.val.proj, v.property⟩) (v := fun v ↦ v.val.snd) ?_
+    continuous_subtypeVal.continuousAt hp.continuousAt
+  have h := (continuousAt_projectionInCoordinates V W hcompl hV hW _
+    (mem_baseSet_trivializationAt F E v₀.val.proj)).comp
+      (hp.subtype_mk fun v ↦ v.property).continuousAt
+  -- Read in the trivialization at `v₀`, the projection is `projectionInCoordinates`; unfolding
+  -- both sides avoids an expensive definitional check between the two.
+  unfold projectionInCoordinates at h
+  unfold ContinuousLinearMap.inCoordinates
+  exact h
 
 include hcompl hV hW in
 /-- If both complementary families have closed carriers over the indexing subset, the first

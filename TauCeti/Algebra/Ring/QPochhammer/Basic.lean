@@ -76,6 +76,8 @@ factorial.
 * `TauCeti.qPochhammer_inv`, `TauCeti.qPochhammer_inv_self`: for units `x` and `q`,
   `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`, and in particular
   `(q⁻¹; q⁻¹)_n = (-1) ^ n q^{-n(n+1)/2} (q; q)_n`.
+* `TauCeti.ringInverse_qPochhammer_inv_self`: the same inversion of `q` in the reciprocal of
+  `(q; q)_n`.
 * `TauCeti.prod_div_pow_sub_one_eq`: in a field, with `t = x⁻¹`,
   `∏_{j = 1}^{d} x / (x ^ j - 1) = t^{d(d-1)/2} / (t; t)_d`.
 * `TauCeti.qPochhammerInt_natCast`: on natural indices `(a; q)_j` is the finite product.
@@ -339,6 +341,17 @@ theorem qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
   have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
     simpa [mul_comm, add_comm] using Nat.triangle_succ n
   rw [qPochhammer_inv, hexp, pow_add, mul_assoc ((-1 : R) ^ n)]
+
+/-- Inversion of the parameter in the reciprocal of `(q; q)_n`: for a unit `q`,
+`((q⁻¹; q⁻¹)_n)⁻¹ʳ = (-1) ^ n q ^ (n (n + 1) / 2) ((q; q)_n)⁻¹ʳ`. -/
+theorem ringInverse_qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
+    Ring.inverse (qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n) =
+      (-1) ^ n * (q : R) ^ (n * (n + 1) / 2) * Ring.inverse (qPochhammer (q : R) q n) := by
+  have hu : (-1) ^ n * (↑q⁻¹ : R) ^ (n * (n + 1) / 2) =
+      (((-1) ^ n * q ^ (n * (n + 1) / 2))⁻¹ : Rˣ) := by
+    simp [mul_comm, ← inv_pow]
+  rw [qPochhammer_inv_self, hu, Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit]
+  simp [mul_comm]
 
 /-- At `q = 0`, `(x; 0)_{n + 1} = 1 - x`. -/
 @[simp]

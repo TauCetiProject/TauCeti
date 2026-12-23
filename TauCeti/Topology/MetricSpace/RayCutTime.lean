@@ -173,6 +173,21 @@ theorem mem_rayMinimizingTimes :
 theorem rayCutTime_def : rayCutTime γ S T R = sSup (rayMinimizingTimes γ S T R) := by
   rfl
 
+/-- A negative cap leaves no minimizing times, so the cut time is zero. -/
+@[simp]
+theorem rayCutTime_of_neg (hR : R < 0) : rayCutTime γ S T R = 0 := by
+  have he : rayMinimizingTimes γ S T R = ∅ := by
+    apply eq_empty_iff_forall_notMem.mpr
+    intro s hs
+    exact hR.not_ge (hs.1.1.trans hs.1.2)
+  rw [rayCutTime_def, he, Real.sSup_empty]
+
+/-- A strictly positive cut time forces a nonnegative cap. -/
+theorem nonneg_of_rayCutTime_pos (h : 0 < rayCutTime γ S T R) : 0 ≤ R := by
+  by_contra! hn
+  rw [rayCutTime_of_neg hn] at h
+  exact (lt_irrefl 0) h
+
 /-- The starting time is minimizing. -/
 theorem zero_mem_rayMinimizingTimes (hR : 0 ≤ R) (h0T : 0 ∈ T) (h0S : γ 0 ∈ S) :
     0 ∈ rayMinimizingTimes γ S T R :=

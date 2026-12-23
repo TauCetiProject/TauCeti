@@ -45,10 +45,11 @@ namespace TauCeti
 `g x + L (z - x)` for every `z` in the ball of radius `r` about `x`, and `L'` is a subgradient of
 `g` at a point `x'` within `r / 3` of `x`, on that ball. Then `(L' - L) h ≤ 3 η ‖h‖` for every
 `h`. No convexity of `g` is used. -/
-theorem apply_sub_apply_le_of_forall_add_le (hr : 0 < r)
+theorem apply_sub_apply_le_of_forall_add_le
     (hexp : ∀ z ∈ ball x r, |g z - g x - L (z - x)| ≤ η * ‖z - x‖)
     (hx' : x' ∈ ball x (r / 3)) (hsub : ∀ z ∈ ball x r, g x' + L' (z - x') ≤ g z) (h : E) :
     L' h - L h ≤ 3 * η * ‖h‖ := by
+  have hr : 0 < r := by linarith [dist_nonneg.trans_lt (mem_ball.1 hx')]
   rcases eq_or_ne h 0 with rfl | hh
   · simp
   have hpos : 0 < ‖h‖ := norm_pos_iff.2 hh
@@ -114,8 +115,8 @@ theorem ConvexOn.continuousAt_fderiv {s : Set E} (hg : ConvexOn ℝ s g) (hs : s
       (hball x' hx'r).1.2.hasFDerivAt.hasFDerivWithinAt
   have hbound : ‖fderiv ℝ g x' - fderiv ℝ g x‖ ≤ 3 * η := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h ↦ ?_
-    have h₁ := TauCeti.apply_sub_apply_le_of_forall_add_le hr hexp hx' hsub h
-    have h₂ := TauCeti.apply_sub_apply_le_of_forall_add_le hr hexp hx' hsub (-h)
+    have h₁ := TauCeti.apply_sub_apply_le_of_forall_add_le hexp hx' hsub h
+    have h₂ := TauCeti.apply_sub_apply_le_of_forall_add_le hexp hx' hsub (-h)
     simp only [map_neg, norm_neg] at h₂
     rw [sub_apply, Real.norm_eq_abs, abs_le]
     constructor <;> linarith

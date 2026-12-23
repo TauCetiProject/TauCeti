@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Basic.Sign.Basic
+public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Group.Int.Units
 
 /-!
@@ -49,6 +50,9 @@ distributive negation.
   and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd.
 * `TauCeti.coe_units_eq_sign_iff`: a unit of `ℤ` is the sign of a nonzero `x` exactly when it is
   `1` exactly when `x` is positive.
+* `TauCeti.sum_sign_eq_ncard_pos_sub_ncard_neg`: for a finite family in a preorder, `∑ sign wᵢ`,
+  cast into an additive commutative group with one, is the number of positive `wᵢ` minus the
+  number of negative ones.
 * `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
   `1` or `-1`, is a unit.
 * `SignType.sign_eq_self`: a sign is its own sign.
@@ -177,6 +181,22 @@ theorem coe_units_eq_sign_iff {R : Type*} [Zero R] [LinearOrder R] {u : ℤˣ} {
   have : (-1 : ℤˣ) ≠ 1 := by decide
   rcases Int.units_eq_one_or u with rfl | rfl <;> rcases lt_or_gt_of_ne hx with hx | hx <;>
     simp [sign_neg, sign_pos, hx, lt_asymm hx, this]
+
+/-- For a finite family `w` in a preorder with zero, `∑ sign wᵢ`, cast into an additive
+commutative group with one, is the number of positive `wᵢ` minus the number of negative ones. -/
+theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι α R : Type*} [Fintype ι] [Zero α] [Preorder α]
+    [DecidableLT α] [AddCommGroupWithOne R] (w : ι → α) :
+    ∑ i, (SignType.sign (w i) : R) = ({i | 0 < w i}.ncard : R) - {i | w i < 0}.ncard := by
+  classical
+  have h (i : ι) : (SignType.sign (w i) : R) =
+      (if 0 < w i then 1 else 0) - (if w i < 0 then 1 else 0) := by
+    by_cases hp : 0 < w i
+    · simp [sign_pos hp, hp, hp.not_gt]
+    · by_cases hn : w i < 0
+      · simp [sign_neg hn, hp, hn]
+      · simp [sign_apply, hp, hn]
+  simp only [h, Finset.sum_sub_distrib, Finset.sum_boole, Set.ncard_eq_toFinset_card',
+    Set.toFinset_ofPred]
 
 end TauCeti
 

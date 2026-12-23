@@ -63,6 +63,9 @@ on `V`, whose values need not lie in the universe of the morphism groups `Hom(�
 * `CochainComplex.extAddEquivHomologyOfResolution_naturality`: the equivalence is natural in the
   corepresenting object: precomposition with `a : P' ⟶ P` corresponds to the map induced in
   cohomology by a compatible natural transformation `G ⟶ G'`.
+* `CochainComplex.extAddEquivHomologyOfResolution_comp_mk₀`: the equivalence is natural in
+  morphisms of resolutions: pushforward along `φ : F ⟶ F'` corresponds to the map induced in
+  cohomology by a chain map `K ⟶ K'` lifting `φ`.
 
 ## References
 
@@ -484,6 +487,15 @@ lemma extAddEquivHomologyOfResolution_extMk {n : ℕ} (f : P ⟶ K.X n)
   rw [← cyclesExtClass_eq_extMk ι hι hι' hK G R c f hf hc, extAddEquivHomologyOfResolution,
     AddEquiv.ofBijective_apply, extToHomology_cyclesExtClass]
 
+omit [HasExt C] in
+/-- A cycle of `G(K)` in degree `n` is a cocycle `P ⟶ Kⁿ` of `Hom(P, K)`. -/
+private lemma exists_iCycles_eq_homEquiv {n : ℕ}
+    (c : ((G.mapHomologicalComplex _).obj K).cycles n) :
+    ∃ (f : P ⟶ K.X n) (_ : f ≫ K.d n (n + 1) = 0),
+      ((G.mapHomologicalComplex _).obj K).iCycles n c = R.homEquiv f := by
+  refine ⟨_, ?_, (R.homEquiv.apply_symm_apply _).symm⟩
+  exact K.homEquiv_symm_iCycles_comp_d R n (n + 1) c
+
 section Naturality
 
 /-! ### Naturality in the corepresenting object
@@ -508,17 +520,13 @@ theorem extAddEquivHomologyOfResolution_naturality (n : ℕ) (x : Ext.{w} P F n)
         (extAddEquivHomologyOfResolution ι hι hι' hK hP G R n x) := by
   obtain ⟨c, rfl⟩ := surjective_cyclesExtClass ι hι hι' hK hP G R n x
   -- `c` is the cycle of the cocycle `f : P ⟶ Kⁿ`, and its image under `τ` that of `a ≫ f`
-  obtain ⟨f, hc⟩ : ∃ f : P ⟶ K.X n, ((G.mapHomologicalComplex _).obj K).iCycles n c =
-      R.homEquiv f := ⟨_, (R.homEquiv.apply_symm_apply _).symm⟩
+  obtain ⟨f, hf, hc⟩ := exists_iCycles_eq_homEquiv G R c
   have hc' : ((G'.mapHomologicalComplex _).obj K).iCycles n
       (HomologicalComplex.cyclesMap ((NatTrans.mapHomologicalComplex τ _).app K) n c) =
         R'.homEquiv (a ≫ f) := by
     rw [hτ, ← hc]
     exact ConcreteCategory.congr_hom
       (HomologicalComplex.cyclesMap_i ((NatTrans.mapHomologicalComplex τ _).app K) n) c
-  have hf : f ≫ K.d n (n + 1) = 0 := by
-    rw [← R.homEquiv.symm_apply_apply f, ← hc]
-    exact K.homEquiv_symm_iCycles_comp_d R n (n + 1) c
   rw [cyclesExtClass_eq_extMk ι hι hι' hK G R c f hf hc, mk₀_comp_extMk,
     extAddEquivHomologyOfResolution_extMk ι hι hι' hK hP' G' R' _ _ _ hc',
     extAddEquivHomologyOfResolution_extMk ι hι hι' hK hP G R f hf c hc]
@@ -526,6 +534,43 @@ theorem extAddEquivHomologyOfResolution_naturality (n : ℕ) (x : Ext.{w} P F n)
     (HomologicalComplex.homologyπ_naturality ((NatTrans.mapHomologicalComplex τ _).app K) n) c).symm
 
 end Naturality
+
+section NaturalityResolution
+
+/-! ### Naturality in morphisms of resolutions
+
+Let `ψ : K ⟶ K'` be a chain map between resolutions of `F` and `F'` lifting `φ : F ⟶ F'`, whose
+terms are acyclic for `P`. Pushing classes forward along `φ` corresponds to the map induced by
+`G(ψ)` in cohomology. For the sections functors of a site, this is the naturality of sheaf
+cohomology computed from acyclic resolutions in the coefficient sheaf. -/
+
+variable (hP₁ : ∀ j k, Subsingleton (Ext.{w} P (K'.X j) (k + 1)))
+
+include hψ in
+/-- **Naturality of `Ext` from an acyclic resolution** in morphisms of resolutions: for a chain
+map `ψ : K ⟶ K'` lifting `φ : F ⟶ F'`, `CochainComplex.extAddEquivHomologyOfResolution` carries
+the pushforward along `φ` on `Extⁿ(P, -)` to the map induced by `G(ψ)` in cohomology. -/
+theorem extAddEquivHomologyOfResolution_comp_mk₀ (n : ℕ) (x : Ext.{w} P F n) :
+    extAddEquivHomologyOfResolution ι' hι₁ hι₁' hK' hP₁ G R n (x.comp (Ext.mk₀ φ) (add_zero n)) =
+      HomologicalComplex.homologyMap ((G.mapHomologicalComplex _).map ψ) n
+        (extAddEquivHomologyOfResolution ι hι hι' hK hP G R n x) := by
+  obtain ⟨c, rfl⟩ := surjective_cyclesExtClass ι hι hι' hK hP G R n x
+  -- `c` is the cycle of the cocycle `f : P ⟶ Kⁿ`, and its image under `G(ψ)` that of `f ≫ ψⁿ`
+  obtain ⟨f, hf, hc⟩ := exists_iCycles_eq_homEquiv G R c
+  have hc' : ((G.mapHomologicalComplex _).obj K').iCycles n
+      (HomologicalComplex.cyclesMap ((G.mapHomologicalComplex _).map ψ) n c) =
+        R.homEquiv (f ≫ ψ.f n) := by
+    rw [R.homEquiv_comp, ← hc]
+    exact ConcreteCategory.congr_hom
+      (HomologicalComplex.cyclesMap_i ((G.mapHomologicalComplex _).map ψ) n) c
+  rw [cyclesExtClass_eq_extMk ι hι hι' hK G R c f hf hc,
+    extMk_comp_mk₀ ι hι hι' hK ι' hι₁ hι₁' hK' hψ,
+    extAddEquivHomologyOfResolution_extMk ι' hι₁ hι₁' hK' hP₁ G R _ _ _ hc',
+    extAddEquivHomologyOfResolution_extMk ι hι hι' hK hP G R f hf c hc]
+  exact (ConcreteCategory.congr_hom
+    (HomologicalComplex.homologyπ_naturality ((G.mapHomologicalComplex _).map ψ) n) c).symm
+
+end NaturalityResolution
 
 end Homology
 

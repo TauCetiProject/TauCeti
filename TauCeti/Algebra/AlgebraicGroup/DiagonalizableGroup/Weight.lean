@@ -52,6 +52,8 @@ specialization to the adjoint representation.
   generated as a module has finitely many nonzero weight submodules after corestriction.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
   weight submodule after corestriction.
+* `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
+  the comodule, then every other weight submodule is zero.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`.
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
@@ -175,6 +177,20 @@ theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebr
   have htop := (isInternal_weightSpace V π).submodule_iSup_eq_top
   rw [iSup_eq_bot.mpr h] at htop
   exact bot_ne_top htop
+
+variable {V} in
+/-- If `V` is the whole `x`-weight submodule after corestriction, then no other weight occurs. -/
+theorem weightSpace_eq_bot_of_eq_top {π : C →ₗc[R] MonoidAlgebra R X} {x y : X}
+    (h : weightSpace V π x = ⊤) (hy : y ≠ x) : weightSpace V π y = ⊥ :=
+  disjoint_top.mp (h ▸ (isInternal_weightSpace V π).submodule_iSupIndep.pairwiseDisjoint hy)
+
+variable {V} in
+/-- If a nontrivial `V` is the whole `x`-weight submodule after corestriction, then `x` is the
+only weight whose weight submodule is all of `V`. -/
+theorem weightSpace_eq_top_iff_of_eq_top [Nontrivial V] {π : C →ₗc[R] MonoidAlgebra R X}
+    {x y : X} (h : weightSpace V π x = ⊤) : weightSpace V π y = ⊤ ↔ y = x := by
+  refine ⟨fun hy ↦ by_contra fun hyx ↦ ?_, fun hy ↦ hy ▸ h⟩
+  exact top_ne_bot (hy.symm.trans (weightSpace_eq_bot_of_eq_top h hyx))
 
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the

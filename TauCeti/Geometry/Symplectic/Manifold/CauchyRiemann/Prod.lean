@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
+import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Prod
@@ -127,12 +128,9 @@ theorem normalizedManifoldCauchyRiemannLinearization_prodMk {ξ₁ : ∀ y : S, 
   set w₂ := writtenInExtChartAt 𝓘(ℝ, ℂ) I' x f₂
   set η₁ := Manifold.sectionCoord ℝ (F := E) f₁ ξ₁ (f₁ x) ∘ ψ
   set η₂ := Manifold.sectionCoord ℝ (F := F) f₂ ξ₂ (f₂ x) ∘ ψ
-  have hf (y : S) : f y = (f₁ y, f₂ y) := rfl
   -- In the product chart the curve is the pair of its components read in the charts of the factors.
-  have hw : writtenInExtChartAt 𝓘(ℝ, ℂ) (I.prod I') x f = fun z ↦ (w₁ z, w₂ z) := by
-    funext z
-    simp only [writtenInExtChartAt, extChartAt_prod, PartialEquiv.prod_coe, Function.comp_apply,
-      w₁, w₂, hf]
+  have hw : writtenInExtChartAt 𝓘(ℝ, ℂ) (I.prod I') x f = fun z ↦ (w₁ z, w₂ z) :=
+    writtenInExtChartAt_prodMk
   -- Near the chart image of `x`, the section `ξ = (ξ₁, ξ₂)` has the pair of coordinates of `ξ₁`
   -- and `ξ₂`.
   have hsec : Manifold.sectionCoord ℝ (F := E × F) f ξ (f x) ∘ ψ =ᶠ[𝓝 a]

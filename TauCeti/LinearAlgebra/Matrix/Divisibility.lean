@@ -60,8 +60,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
 * `Matrix.exists_diagonal_mul_eq_mul_diagonal_iff`: `diagonal a * W = v * diagonal a` for some
   matrix `W` exactly when `a i ∣ v i j * a j` for all `i` and `j` (over a domain with every `a i`
   nonzero, this says `diagonal a⁻¹ * v * diagonal a`, computed in the fraction field, is
-  integral); by `Matrix.isUnit_det_of_diagonal_mul_eq_mul_diagonal`, over a domain with every
-  `a i` nonzero, such a `W` has unit determinant when `v` does.
+  integral); by `Matrix.isUnit_det_of_diagonal_mul_eq_mul_diagonal`, over a commutative ring in
+  which no `a i` is a zero divisor, such a `W` has unit determinant when `v` does.
 * `Matrix.dvd_of_forall_dvd_vecMul`: a common divisor of the entries of `r ᵥ* τ`, with `det τ` a
   unit, divides every entry of `r`.
 * `Matrix.dvd_apply_mul_of_dvd_row`: if `a i * b i` divides row `i` of
@@ -175,17 +175,18 @@ theorem exists_diagonal_mul_eq_mul_diagonal_iff [Fintype m] [DecidableEq m] {a :
   choose W hW using h
   exact ⟨Matrix.of W, by ext i j; simp [hW]⟩
 
-/-- An integral conjugate `W` of a matrix `v` of unit determinant by a diagonal matrix with
-nonzero entries, `diagonal a * W = v * diagonal a`, also has unit determinant. -/
-theorem isUnit_det_of_diagonal_mul_eq_mul_diagonal {R : Type*} [CommRing R] [IsDomain R]
-    [Fintype n] [DecidableEq n] {a : n → R} (ha₀ : ∀ i, a i ≠ 0) {v W : Matrix n n R}
-    (hv : IsUnit v.det) (h : diagonal a * W = v * diagonal a) : IsUnit W.det := by
+/-- An integral conjugate `W` of a matrix `v` of unit determinant by a diagonal matrix whose
+entries are not zero divisors, `diagonal a * W = v * diagonal a`, also has unit determinant. -/
+theorem isUnit_det_of_diagonal_mul_eq_mul_diagonal {R : Type*} [CommRing R]
+    [Fintype n] [DecidableEq n] {a : n → R} (ha₀ : ∀ i, a i ∈ nonZeroDivisors R)
+    {v W : Matrix n n R} (hv : IsUnit v.det) (h : diagonal a * W = v * diagonal a) :
+    IsUnit W.det := by
   have hdet := congrArg det h
   rw [det_mul, det_mul, mul_comm v.det] at hdet
-  have hne : (diagonal a).det ≠ 0 := by
+  have hreg : (diagonal a).det ∈ nonZeroDivisors R := by
     rw [det_diagonal]
-    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ ha₀ i
-  rwa [mul_left_cancel₀ hne hdet]
+    exact prod_mem fun i _ ↦ ha₀ i
+  rwa [(mul_cancel_left_mem_nonZeroDivisors hreg).1 hdet]
 
 /-- A common divisor of the entries of `r ᵥ* τ`, for `τ` of unit determinant, divides every
 entry of `r`: `r ᵥ* τ ᵥ* adjugate τ = det τ • r`. -/

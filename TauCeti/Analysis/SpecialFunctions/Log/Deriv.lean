@@ -23,9 +23,9 @@ continuity of `f`. Where `g` is differentiable and nonzero,
 the chain rule for `log (g ^ 2)` gives `dg = (g / 2) d log (g ^ 2)`.
 The derivative of `x / log x ^ n` is also computed wherever `log x ≠ 0`, together with its
 real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n / x` wherever
-`x ≠ 0`, that of `1 / (x log x)` wherever `log x ≠ 0`, that of `r ↦ log (c / r)` wherever
-`c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Real.log` for `k ≥ 1`, together
-with those of `-log t` and of `-log (1 - t)`.
+`x ≠ 0`, those of `1 / (x log x)` and of `(log x)^{-k}` wherever `log x ≠ 0`, that of
+`r ↦ log (c / r)` wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives
+`iteratedDeriv k Real.log` for `k ≥ 1`, together with those of `-log t` and of `-log (1 - t)`.
 
 ## Main results
 
@@ -46,6 +46,8 @@ with those of `-log t` and of `-log (1 - t)`.
   exponent, assuming `x ≠ 0`.
 * `TauCeti.Real.hasDerivAt_inv_div_log`: the derivative `-(1 + log x) / (x log x)²` of
   `1 / (x log x)`, assuming `log x ≠ 0`.
+* `TauCeti.Real.hasDerivAt_inv_log_pow`: the derivative `-k / (x log^{k+1} x)` of
+  `(log x)^{-k}`, assuming `log x ≠ 0`.
 * `Real.hasDerivAt_log_const_div`: the derivative of `log (c / r)` is `-r⁻¹`.
 * `Real.iteratedDeriv_log`: for `k ≥ 1`, `iteratedDeriv k log x = (-1)^(k-1) (k-1)! / x^k`.
 * `Real.iteratedDeriv_neg_log`, `Real.iteratedDeriv_neg_log_one_sub`: for `k ≥ 1`, the `k`-th
@@ -233,6 +235,19 @@ theorem hasDerivAt_inv_div_log {t : ℝ} (ht : Real.log t ≠ 0) :
   convert (hasDerivAt_inv ht₀).div (Real.hasDerivAt_log ht₀) ht using 1
   field_simp
   ring
+
+/-- The derivative of `t ↦ (log t)^{-k}` is `-k / (t log^{k+1} t)` wherever `log t ≠ 0`. -/
+theorem hasDerivAt_inv_log_pow (k : ℕ) {t : ℝ} (ht : Real.log t ≠ 0) :
+    HasDerivAt (fun u ↦ (Real.log u ^ k)⁻¹) (-(k / (t * Real.log t ^ (k + 1)))) t := by
+  have ht₀ : t ≠ 0 := by
+    intro h
+    exact ht (by simp [h])
+  refine (((Real.hasDerivAt_log ht₀).pow k).inv (pow_ne_zero k ht)).congr_deriv ?_
+  rcases k with _ | k
+  · simp
+  · simp only [Pi.pow_apply, Nat.add_sub_cancel]
+    field_simp
+    ring
 
 end TauCeti.Real
 

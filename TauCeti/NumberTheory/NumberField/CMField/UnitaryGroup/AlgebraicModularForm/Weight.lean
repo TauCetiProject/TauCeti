@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
 
 /-!
 # Weight representations of the infinite unitary group
@@ -42,6 +43,8 @@ with a rational Gram matrix and integral structure.
   conjugates of its components on the Weyl modules.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
+* `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
+  coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
 
 ## Provenance
 
@@ -52,6 +55,12 @@ definite space, whose infinite unitary group is `U(n)^Φ`, and through the coeff
 representation of an embedding weight. `TauCeti.CMType.schurWeightRep` follows the same
 `New.Space.weightRep`, read in the tableau coordinates of `New.weylRep` of
 `grh/src/Lib/GLn/SchurModule/SchurMatrix.lean` at the same revision.
+`TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top` is adapted from
+`New.span_translate_highestVector_eq_top` in
+`src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+Apache 2.0; it descends from lsernau/grh-lean). There the vector is the highest vector and the
+action is the conjugate one; here the vector is any nonzero vector.
 -/
 
 public noncomputable section
@@ -132,6 +141,27 @@ theorem coords_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlac
         GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ
           ξ.coords := by
   simp [schurWeightRep, Representation.transport_apply, smul_mulVec]
+
+/-- **Spanning translates of a nonzero vector.** Let `z ∈ U(n)^Φ` act on coordinate vectors by
+`ρ_{μ,e}(z)`, its components being read through the embeddings of the CM type and not conjugated.
+This is the action dual to `TauCeti.CMType.schurWeightRep`. The translates of any nonzero vector
+span the whole space. -/
+theorem span_range_prodSchurRep_unitaryAt_mulVec_eq_top (Φ : CMType E) {n : ℕ}
+    {μ : InfinitePlace E → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
+    (e : InfinitePlace E → ℤ) {v : (∀ τ, BoundedSSYT n (μ τ)) → ℂ} (hv : v ≠ 0) :
+    Submodule.span ℂ (Set.range fun z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ) ↦
+      (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e fun τ ↦
+        (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ v) = ⊤ := by
+  rw [eq_top_iff,
+    ← DualWeylModule.span_range_kroneckerPi_schurRep_mulVec_eq_top (N := fun _ ↦ n) e hv]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨u, rfl⟩
+  -- A family of unitary matrices is the family of components of a point of `U(n)^Φ`.
+  have hu (τ : InfinitePlace E) : Unitary.toUnits (u τ) ∈
+      unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) := by
+    simp [unitaryGroupOf_one]
+  refine ⟨Φ.ofPlaces 1 fun τ ↦ ⟨Unitary.toUnits (u τ), hu τ⟩, ?_⟩
+  simp only [unitaryAt_ofPlaces, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
 
 end CMType
 

@@ -13,10 +13,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.LinearCombination
 import Mathlib.Algebra.Category.Grp.Zero
-import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 import TauCeti.CategoryTheory.Thin
-import TauCeti.Topology.Sets.Opens
 
 /-!
 # Serre's criterion for affineness
@@ -27,9 +26,10 @@ cohomology is affine: Stacks, Lemma 30.3.1 (01XF), (2) implies (1). The proof ha
 * Every closed point `x` of `X` lies in an affine basic open `X_f` of a global function `f`
   (`AlgebraicGeometry.Scheme.exists_isAffineOpen_basicOpen_mem_of_isClosed`). Choose an affine
   open `U ∋ x`, and let `Z = (X ∖ U) ∪ {x}`, a closed subset in which `{x}` is open and closed.
-  With `I` the vanishing ideal of `Z`, the sequence `0 ⟶ I ⟶ 𝒪_X ⟶ i_* 𝒪_Z ⟶ 0` and
-  `H¹(X, I) = 0` lift the global function on `Z` that is `1` at `x` and `0` on `X ∖ U` to a global
-  function `f` on `X`. Then `x ∈ X_f ⊆ U`, so `X_f` is a basic open of the affine open `U`.
+  With `I` the vanishing ideal of `Z`, the vanishing `H¹(X, I) = 0` lifts a global function on `Z`
+  that is nonzero at `x` and zero on `X ∖ U` to a global function `f` on `X`. Then `x ∈ X_f ⊆ U`, so
+  `X_f` is a basic open of the affine open `U`. This is the lifting result for line bundles in
+  `TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology`, applied to `𝒪_X`.
 * A quasi-coherent submodule `M` of a finite free module `𝒪_X^n` has `H¹(X, M) = 0`
   (`AlgebraicGeometry.Scheme.subsingleton_cohomology_one_of_idealSheaf_of_comp_eq_zero_imp`,
   stated for `M` with finitely many jointly injective morphisms to `𝒪_X`). By induction on `n`:
@@ -61,7 +61,7 @@ cohomology is affine: Stacks, Lemma 30.3.1 (01XF), (2) implies (1). The proof ha
 
 public section
 
-open CategoryTheory Limits TopologicalSpace TauCeti.AlgebraicGeometry
+open CategoryTheory Limits MonoidalCategory TopologicalSpace TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -78,33 +78,18 @@ theorem exists_isAffineOpen_basicOpen_mem_of_isClosed (X : Scheme.{u})
     (h : ∀ I : X.IdealSheafData, Subsingleton (Cohomology I.sheaf 1)) {x : X}
     (hx : IsClosed ({x} : Set X)) :
     ∃ f : Γ(X, ⊤), x ∈ X.basicOpen f ∧ IsAffineOpen (X.basicOpen f) := by
-  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := x) trivial
-  -- The closed subscheme `Z = (X ∖ U) ∪ {x}`, in which `{x}` is open and closed.
-  let I := IdealSheafData.vanishingIdeal ⟨(U : Set X)ᶜ ∪ {x}, U.isOpen.isClosed_compl.union hx⟩
-  have hrange : Set.range I.subschemeι = (U : Set X)ᶜ ∪ {x} := by
-    simp [I, IdealSheafData.range_subschemeι]
-  have hUB : IsCompl (I.subschemeι ⁻¹ᵁ U) (I.subschemeι ⁻¹ᵁ ⟨{x}ᶜ, hx.isOpen_compl⟩) :=
-    (Opens.isCompl_comap_iff _ _).mpr <| hrange ▸
-      ⟨fun y hy ↦ hy.elim (fun hyU ↦ .inr (ne_of_mem_of_not_mem hxU hyU).symm) (.inl <| · ▸ hxU),
-        Set.disjoint_left.mpr fun y hy hyUx ↦ hy.elim (· hyUx.1) (hyUx.2 ·)⟩
-  -- The function on `Z` that is `1` at `x` and `0` on `X ∖ U` lifts to `X`, as `H¹(X, I) = 0`.
-  obtain ⟨e, he⟩ := I.subscheme.exists_basicOpen_eq_of_isCompl hUB
-  obtain ⟨g, hg⟩ : ∃ g : Γ(X, ⊤), I.subschemeι.app ⊤ g = e := by
-    obtain ⟨g, hg⟩ := sections_surjective I.shortExact_toPushforwardSubscheme (h I) e
-    exact ⟨g, (I.toPushforwardSubscheme_app g).symm.trans hg⟩
-  have hpre : I.subschemeι ⁻¹ᵁ X.basicOpen g = I.subschemeι ⁻¹ᵁ U := by
-    rw [preimage_basicOpen]
-    exact (congrArg I.subscheme.basicOpen hg).trans he
-  have hle : X.basicOpen g ≤ U := by
-    intro z hz
-    by_contra hzU
-    obtain ⟨y, rfl⟩ : z ∈ Set.range I.subschemeι := hrange ▸ Or.inl hzU
-    exact hzU (I.subschemeι.mem_preimage.mp (hpre ▸ I.subschemeι.mem_preimage.mpr hz))
-  obtain ⟨y, hy⟩ : x ∈ Set.range I.subschemeι := hrange ▸ Or.inr rfl
-  have hyU : y ∈ I.subschemeι ⁻¹ᵁ U := I.subschemeι.mem_preimage.mpr (hy ▸ hxU)
-  refine ⟨g, hy ▸ I.subschemeι.mem_preimage.mp (hpre ▸ hyU), ?_⟩
-  have := hU.basicOpen (X.presheaf.map (homOfLE le_top : U ⟶ ⊤).op g)
-  rwa [basicOpen_res, inf_eq_right.mpr hle] at this
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
+  let Z : Closeds X := ⟨insert x (U : Set X)ᶜ, hx.union U.isOpen.isClosed_compl⟩
+  let I := IdealSheafData.vanishingIdeal Z
+  -- Apply the lifting result for line bundles to `𝒪_X`, where `𝒪_X ⊗ I` is `I`.
+  obtain ⟨f, hxf, -, hf⟩ :=
+    InvertibleSheaf.exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one
+      ⟨𝟙_ X.Modules, inferInstance⟩ hx hU hxU I (IdealSheafData.coe_support_vanishingIdeal Z)
+      ((subsingleton_cohomology_congr (λ_ I.sheaf) 1).mpr (h I))
+  -- The global sections of `𝟙_ X.Modules` are by definition the global functions, and the
+  -- nonvanishing locus of such a section is the basic open of the function.
+  have hloc := nonvanishingLocus_unit (X := X) (U := ⊤) f
+  exact ⟨f, hloc.le hxf, hloc ▸ hf⟩
 
 /-- If the first cohomology of every quasi-coherent ideal sheaf on `X` vanishes, so does that of
 every quasi-coherent `𝒪_X`-module `M` with finitely many jointly injective morphisms

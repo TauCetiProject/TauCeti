@@ -737,14 +737,9 @@ of unity. When the Kubert–Lang conditions fail, the unit is `0` by definition.
 theorem siegelMeromorphicFunction_mem_coeffSubfield [NeZero N] {K : Subfield ℂ}
     (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K)
     (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
-    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
-  -- `2N` divides `12N / gcd(6, N) = 2N (6 / gcd(6, N))`.
-  have h2N : (2 * N : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
-    have hfactor : 12 * N = 2 * N * 6 := by ring
-    rw [hfactor, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
-    exact_mod_cast Nat.dvd_mul_right _ _
-  exact siegelMeromorphicFunction_mem_coeffSubfield_of_two_mul_dvd hK
-    (Finset.dvd_sum fun i hi ↦ (h2N.trans (hm i hi)).mul_right _)
+    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K :=
+  siegelMeromorphicFunction_mem_coeffSubfield_of_two_mul_dvd hK
+    (two_mul_dvd_sum_mul_of_forall_dvd hm _)
 
 /-- **For odd `N`, Siegel modular units lie in `F_N`** (Shin, Proposition 2.1, for odd `N`):
 under the Kubert–Lang conditions, `∏ g_{aᵢ/N}^{mᵢ}` is a modular function of level `N` whose

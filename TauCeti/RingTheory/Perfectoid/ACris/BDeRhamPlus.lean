@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdicCompletion
 public import TauCeti.RingTheory.Perfectoid.ACris.Basic
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
-import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Equivariance
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
+import TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow
 
 /-!
 # The map `A_cris → B_dR⁺`
@@ -30,6 +32,11 @@ from `A_cris`, the `p`-adic completion of the divided-power envelope of `ξ`, to
   envelope the map is the canonical map `A_inf[1/p] → B_dR⁺`.
 * `TauCeti.Perfectoid.ACris.fontaineThetaBDeRhamPlus_toBDeRhamPlus`: `θ_dR` restricts to
   `θ_cris` on `A_cris`.
+* `TauCeti.Perfectoid.ACris.toBDeRhamPlus_logTeichmuller`: the map sends the crystalline
+  logarithm of `[x]` to the de Rham logarithm `log [x]`, for every `x` untilting to one; in
+  particular (`TauCeti.Perfectoid.ACris.toBDeRhamPlus_cyclotomicLogarithm`) it sends the
+  crystalline period `log [ε]` to the de Rham period `t`.
+* `PreTilt.bDeRhamLogarithm_eq_mul`: consequently the de Rham logarithm is `ℤ_p`-linear.
 
 ## References
 
@@ -112,4 +119,156 @@ theorem fontaineThetaBDeRhamPlus_toBDeRhamPlus
     theta_eq_augmentPeriodPDEnvelopeCompletion p hker hp hξ]
   exact h
 
+section Logarithm
+
+open scoped ACris
+
+local notation "L" => Localization.Away (p : _root_.WittVector p (PreTilt R p))
+
+/-- The `m`-th term `(-1)ᵐ m! γₘ₊₁([x] - 1)` of the crystalline logarithm of `[x]`, viewed in
+`A_inf[1/p]`. -/
+private noncomputable abbrev logTerm (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (x : PreTilt R p) (hx : x.untilt = 1) (m : ℕ) : L :=
+  (((-1) ^ m * (m.factorial : periodPDEnvelope p _ ξ) *
+    (periodPDEnvelope.dividedPowers p _ ξ).dpow (m + 1) (teichmullerSubOnePD p hker x hx) :
+      periodPDEnvelope p _ ξ) : L)
+
+/-- In `A_inf[1/p]`, `(m + 1)!` times the `m`-th term of the crystalline logarithm of `[x]` is
+`(-1)ᵐ m! ([x] - 1)ᵐ⁺¹`. -/
+private theorem factorial_mul_logTerm (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (x : PreTilt R p) (hx : x.untilt = 1) (m : ℕ) :
+    ((m + 1).factorial : L) * logTerm hker x hx m =
+      (-1) ^ m * m.factorial * algebraMap _ L (mu p x) ^ (m + 1) := by
+  have h := congrArg Subtype.val ((periodPDEnvelope.dividedPowers p _ ξ).factorial_mul_dpow_eq_pow
+    (n := m + 1) (teichmullerSubOnePD p hker x hx).property)
+  push_cast at h
+  rw [coe_teichmullerSubOnePD, Subalgebra.coe_algebraMap] at h
+  rw [logTerm, coe_teichmullerSubOnePD, ← h]
+  push_cast
+  ring
+
+/-- From degree `n` on, the terms of the crystalline logarithm of `[x]` lie in `ξ ^ n A_inf[1/p]`.
+-/
+private theorem logTerm_mem (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (x : PreTilt R p) (hx : x.untilt = 1) {n m : ℕ} (hm : n ≤ m) :
+    logTerm hker x hx m ∈ span {algebraMap _ L ξ ^ n} := by
+  have hμ : algebraMap _ L (mu p x) ∈ span {algebraMap _ L ξ} := by
+    have h : mu p x ∈ span {ξ} := hker ▸ RingHom.mem_ker.mpr (x.fontaineTheta_mu_eq_zero hx)
+    simpa [Ideal.map_span] using Ideal.mem_map_of_mem (algebraMap _ L) h
+  have h : (-1) ^ m * m.factorial * algebraMap _ L (mu p x) ^ (m + 1) ∈
+      span {algebraMap _ L ξ ^ n} := by
+    rw [← span_singleton_pow]
+    exact mul_mem_left _ _ (Ideal.pow_le_pow_right (by omega) (Ideal.pow_mem_pow hμ (m + 1)))
+  rwa [← factorial_mul_logTerm,
+    Ideal.unit_mul_mem_iff_mem _ (PadicInt.isUnit_factorial_localizationAway p _ (m + 1))] at h
+
+/-- In `B_dR⁺`, the `m`-th term of the crystalline logarithm of `[x]` is the `m`-th term
+`(-1)ᵐ ([x] - 1)ᵐ⁺¹ / (m + 1)` of the logarithm series. -/
+private theorem algebraMap_logTerm (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (x : PreTilt R p) (hx : x.untilt = 1) (m : ℕ) :
+    algebraMap L (BDeRhamPlus R p) (logTerm hker x hx m) =
+      algebraMap ℚ (BDeRhamPlus R p) ((-1) ^ m / (m + 1)) *
+        (TauCeti.toBDeRhamPlus R p (teichmuller p x) - 1) ^ (m + 1) := by
+  have hu : IsUnit ((m + 1).factorial : BDeRhamPlus R p) := by
+    simpa using (IsUnit.mk0 ((m + 1).factorial : ℚ) (by positivity)).map
+      (algebraMap ℚ (BDeRhamPlus R p))
+  have hq : ((m + 1).factorial : ℚ) * ((-1) ^ m / (m + 1)) = (-1) ^ m * m.factorial := by
+    rw [Nat.factorial_succ]
+    push_cast
+    field_simp
+  refine hu.mul_left_cancel ?_
+  calc ((m + 1).factorial : BDeRhamPlus R p) * algebraMap L (BDeRhamPlus R p) (logTerm hker x hx m)
+      _ = algebraMap L (BDeRhamPlus R p) (((m + 1).factorial : L) * logTerm hker x hx m) := by
+        rw [map_mul, map_natCast]
+      _ = (-1) ^ m * m.factorial * (TauCeti.toBDeRhamPlus R p (teichmuller p x) - 1) ^ (m + 1) := by
+        rw [factorial_mul_logTerm]
+        simp [mu_eq, TauCeti.toBDeRhamPlus_apply]
+      _ = _ := by
+        rw [← mul_assoc, ← map_natCast (algebraMap ℚ (BDeRhamPlus R p)) (m + 1).factorial,
+          ← map_mul, hq]
+        simp
+
+variable [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
+
+/-- **`A_cris → B_dR⁺` preserves logarithms.** For a tilt element `x` untilting to one, the map
+`A_cris → B_dR⁺` sends the crystalline logarithm `∑ (-1)ⁿ⁻¹ (n - 1)! γₙ([x] - 1)` to the de Rham
+logarithm `log [x]`. -/
+theorem toBDeRhamPlus_logTeichmuller (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (x : PreTilt R p) (hx : x.untilt = 1) :
+    toBDeRhamPlus hξ hreg (logTeichmuller p hker x hx) = PreTilt.bDeRhamLogarithm x hx := by
+  rw [logTeichmuller_eq_logOneAdd]
+  refine AdicCompletion.ext_evalₐ (I := RingHom.ker (fontaineThetaInvertP R p)) fun n ↦ ?_
+  -- Modulo the `n`-th power of the kernel both logarithms are their first `n` terms.
+  have hcris : AdicCompletion.evalₐ _ n (toBDeRhamPlus hξ hreg
+      (periodPDEnvelopeCompletion.logOneAdd p _ ξ (teichmullerSubOnePD p hker x hx))) =
+        Ideal.Quotient.mk _ (∑ m ∈ Finset.range n, logTerm hker x hx m) :=
+    periodPDEnvelopeCompletion.evalₐ_toAdicCompletion_of_hasSum hreg _
+      (periodPDEnvelopeCompletion.hasSum_logOneAdd p _ ξ _) fun m hm ↦ logTerm_mem hker x hx hm
+  have hdR := (RingHom.ker (fontaineThetaBDeRhamPlus R p)).adicLogOneAdd_sub_sum_mem
+    ⟨_, PreTilt.toBDeRhamPlus_teichmuller_sub_one_mem_ker x hx⟩ n
+  rw [← PreTilt.bDeRhamLogarithm_eq_adicLogOneAdd x hx] at hdR
+  rw [hcris, TauCeti.evalₐ_eq_of_sub_mem_ker_fontaineThetaBDeRhamPlus_pow p
+    (Ideal.pow_le_pow_right n.le_succ hdR)]
+  simp only [← algebraMap_logTerm hker x hx, ← map_sum]
+  -- `BDeRhamPlus R p` is by definition the adic completion of `A_inf[1/p]`, whose algebra map is
+  -- `AdicCompletion.of`.
+  exact (AdicCompletion.evalₐ_of _ n _).symm
+
+end Logarithm
+
+section PerfectoidField
+
+open scoped ACris _root_.NormedField Valued
+
+variable {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C]
+  [IsPerfectoidTateRing p C] [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (span {(p : 𝒪[C])}) 𝒪[C]]
+
+/-- **The crystalline period maps to the de Rham period.** For a primitive compatible system `ε`
+of `p`-power roots of unity over a complete perfectoid field, the map `A_cris → B_dR⁺` sends the
+crystalline period `log [ε]` to the de Rham period `t = log [ε]`, a uniformizer of `B_dR⁺`
+(`PreTilt.irreducible_bDeRhamLogarithm`). -/
+theorem toBDeRhamPlus_cyclotomicLogarithm (ε : PreTilt 𝒪[C] p)
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
+    toBDeRhamPlus (PreTilt.fontaineTheta_xi_eq_zero ε hε)
+        (PreTilt.isRegular_natCast_xi ε hε).toIsWeaklyRegular (cyclotomicLogarithm p ε) =
+      PreTilt.bDeRhamLogarithm ε (PreTilt.untilt_eq_one_of_isPrimitiveRoot ε hε) := by
+  rw [← logTeichmuller_eq_cyclotomicLogarithm p (PreTilt.untilt_eq_one_of_isPrimitiveRoot ε hε)
+    (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)]
+  exact toBDeRhamPlus_logTeichmuller _ _ _ _ _
+
+end PerfectoidField
+
 end TauCeti.Perfectoid.ACris
+
+namespace PreTilt
+
+open TauCeti TauCeti.Perfectoid
+open scoped ACris
+
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (span {(p : R)}) R]
+  [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
+  {ξ : _root_.WittVector p (PreTilt R p)}
+
+/-- **The de Rham logarithm is `ℤ_p`-linear.** Suppose Fontaine's kernel is generated by some `ξ`
+with `(p, ξ)` weakly regular. If the `p ^ k`-th roots of unity `(y ^ (1 / p ^ k))^♯` are the
+`(c mod p ^ k)`-th powers of `(x ^ (1 / p ^ k))^♯` for every `k`, then `log [y] = c log [x]` in
+`B_dR⁺`, where `c ∈ ℤ_p` acts through `ℤ_p → W(R♭) → B_dR⁺`. -/
+theorem bDeRhamLogarithm_eq_mul (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
+    (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
+      [(p : _root_.WittVector p (PreTilt R p)), ξ])
+    (x y : PreTilt R p) (hx : x.untilt = 1) (hy : y.untilt = 1) (c : ℤ_[p])
+    (h : ∀ k, (((_root_.frobeniusEquiv (PreTilt R p) p).symm)^[k] y).untilt =
+      (((_root_.frobeniusEquiv (PreTilt R p) p).symm)^[k] x).untilt ^ (c.toZModPow k).val) :
+    bDeRhamLogarithm y hy =
+      TauCeti.toBDeRhamPlus R p (TauCeti.WittVector.padicIntHom p (PreTilt R p) c) *
+        bDeRhamLogarithm x hx := by
+  have hξ : fontaineTheta R p ξ = 0 := RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ)
+  rw [← ACris.toBDeRhamPlus_logTeichmuller hξ hreg hker y hy,
+    ← ACris.toBDeRhamPlus_logTeichmuller hξ hreg hker x hx,
+    logTeichmuller_eq_mul p hker x y hx hy c h, map_mul,
+    IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt R p)) (ACris p ξ),
+    ACris.toBDeRhamPlus_algebraMap, RingHom.algebraMap_toAlgebra]
+
+end PreTilt

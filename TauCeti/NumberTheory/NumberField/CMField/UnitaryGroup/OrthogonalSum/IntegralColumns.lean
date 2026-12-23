@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.AdeleMatrix
 
 /-!
 # Block-diagonal points of an orthogonal sum modulo the integral subgroup
@@ -21,7 +23,8 @@ entries in `Ô`.
 For the local data of the theta correspondence, the terms of the theta kernel of an orthogonal sum
 `V ⊕ V′` that belong to the summand `V` vanish unless the finite part of such a matrix `g⁻¹ (a; 0)`
 is integral. By the criterion, if the datum is fixed by `K₀`, the remaining values are those at
-points whose finite part is block diagonal.
+points whose finite part is block diagonal. Similarly, if the right columns of `h⁻¹` are integral
+for a point `h` of `G(s ⊕ s′)`, then `diag(u, 1) h` has integral finite part for some `u ∈ G(s)`.
 
 ## Main results
 
@@ -29,6 +32,8 @@ points whose finite part is block diagonal.
 * `TauCeti.adelicUnitaryGroup.exists_finitePart_eq_sumHom_mul_iff`: the criterion for the finite
   part of a point of the adelic unitary group `G(s ⊕ s′)` and the block-diagonal embedding of
   `G(s) × G(s′)`.
+* `TauCeti.adelicUnitaryGroup.exists_finitePart_sumHom_mul_mem`: if the right columns of `h⁻¹` are
+  integral, `diag(u, 1) h` has integral finite part for some `u`.
 
 ## References
 
@@ -38,6 +43,10 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There only the
 implication from integral columns is stated, for a matrix `a = Y k` with `k ∈ GL_m(Ô)`; here it is
 an equivalence, and the first block of the block-diagonal point is `a` itself.
+
+The statement on the right columns is adapted from `New.SiegelWeil.exists_movedFrame_eq` in
+`src/Lib/Weil/Periods/DescentVanishing.lean` of the same repository and commit. There the spaces are
+definite standard spaces; here the signs are arbitrary.
 -/
 
 public section
@@ -147,5 +156,45 @@ theorem adelicUnitaryGroup.exists_finitePart_eq_sumHom_mul_iff {s : ι → ℤˣ
     exact ⟨finitePart E _ d, k, hk, by simpa using congrArg Subtype.val hg⟩
   · rintro ⟨d, k, hk, hg⟩
     exact ⟨ofFinite E s' d, k, hk, Subtype.ext (by simpa using hg)⟩
+
+/-- **Integral right columns.** Let `E` contain a primitive fourth and a primitive seventh root of
+unity. If the finite parts of the right columns of `h⁻¹` are integral, then `diag(u, 1) h` has
+integral finite part for some `u ∈ G(s)`. -/
+theorem adelicUnitaryGroup.exists_finitePart_sumHom_mul_mem {s : ι → ℤˣ} {s' : κ → ℤˣ}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (h : adelicUnitaryGroup E (Sum.elim s s'))
+    (hh : ∀ i j, (toAdeleMatrix E _ h⁻¹ i (Sum.inr j)).2 ∈ integralAdeles (𝓞 E) E) :
+    ∃ u : adelicUnitaryGroup E s,
+      finitePart E _ (sumHom E s s' (u, 1) * h) ∈ integralAdelicUnitaryGroup E (ι ⊕ κ) := by
+  let g := finitePart E _ h⁻¹
+  let Z : Matrix (ι ⊕ κ) κ 𝔸ᶠ[E] := ((g : GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₂
+  have hZ (i : ι ⊕ κ) (j : κ) : Z i j ∈ integralAdeles (𝓞 E) E := by
+    simpa [Z, g] using hh i j
+  have hZZ : Zᴴ * Z = 1 := by
+    have hg : ((g : GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E])ᴴ *
+        ((g : GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) = 1 :=
+      mem_unitaryGroup_iff'.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property)
+    refine Matrix.ext fun i j ↦ ?_
+    simpa [Z, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hg (Sum.inr i) (Sum.inr j)
+  -- By Witt's theorem over `Ô`, `Z` is the right block of columns of an integral `k`.
+  obtain ⟨k, hk, hkZ⟩ := exists_mem_integralAdelicUnitaryGroup_toCols₂_eq h₄ h₇ hZ hZZ
+  -- `a` has the real part of `h⁻¹` and the finite part `k`, hence the same right columns.
+  let a := h⁻¹ * ofFinite E _ (g⁻¹ * k)
+  have ha : finitePart E _ a = k := by simp [a, g]
+  have h_cols : (toAdeleMatrix E _ h⁻¹).toCols₂ = (toAdeleMatrix E _ a).toCols₂ := by
+    refine Matrix.ext fun i j ↦ Prod.ext ?_ ?_
+    · simp only [toCols₂_apply, fst_toAdeleMatrix_apply]
+      simp [a]
+    · have := congrFun₂ hkZ i j
+      rw [← ha] at this
+      simpa [Z, g] using this.symm
+  obtain ⟨u, hu⟩ := (toCols₂_toAdeleMatrix_eq_iff_exists_inv_mul_eq_sumHom _ _).1 h_cols
+  refine ⟨u⁻¹, ?_⟩
+  have : sumHom E s s' (u⁻¹, 1) * h = a⁻¹ := by
+    rw [show ((u⁻¹, 1) : adelicUnitaryGroup E s × adelicUnitaryGroup E s') = (u, 1)⁻¹ by simp,
+      map_inv, ← hu]
+    group
+  rw [this, map_inv, ha]
+  exact inv_mem hk
 
 end TauCeti

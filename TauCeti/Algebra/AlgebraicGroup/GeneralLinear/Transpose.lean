@@ -254,4 +254,35 @@ theorem toConv_rootSubgroupPoints_comp_transposeCoordinateAlgEquiv {A : Type v} 
     Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
     transvectionUnit_inv, inverseTranspose_transvectionUnit, neg_neg]
 
+/-- The point `a ∘ τ` obtained by precomposing a point `a` of `GLₙ` with transposition has the
+transposed matrix. -/
+@[simp]
+theorem pointToGeneralLinear_toConv_comp_transposeCoordinateAlgEquiv {A : Type v} [CommRing A]
+    [Algebra R A] (a : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    (pointToGeneralLinear n (toConv (a.ofConv.comp
+        (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _)))).val =
+      (pointToGeneralLinear n a).valᵀ := by
+  simpa only [pointsMulEquiv_apply, Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv]
+    using congrArg Units.val (pointsMulEquiv_toConv_comp_transposeCoordinateAlgEquiv A a)
+
+/-- **Transposition fixes the powers of the determinant.** The coordinate map of transposition
+fixes `det ^ k` for every integer `k`: `det(gᵀ) = det(g)`. -/
+@[simp]
+theorem transposeCoordinateAlgEquiv_determinantGroupLike_zpow (k : ℤ) :
+    transposeCoordinateAlgEquiv R n
+        ((determinantGroupLike R n ^ k : GroupLike R (coordinateHopfAlgebra R n)) :
+          coordinateHopfAlgebra R n) =
+      ((determinantGroupLike R n ^ k : GroupLike R (coordinateHopfAlgebra R n)) :
+        coordinateHopfAlgebra R n) := by
+  -- Read the powers in the group of units, where transposition fixes the determinant.
+  have h : Units.map (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →* _)
+      (GroupLike.toUnits R (determinantGroupLike R n)) =
+        GroupLike.toUnits R (determinantGroupLike R n) := by
+    refine Units.ext ?_
+    rw [Units.coe_map, GroupLike.val_toUnits_apply, MonoidHom.coe_ofClass, ← det_genericMatrix,
+      AlgEquiv.map_det, AlgEquiv.mapMatrix_apply, map_transposeCoordinateAlgEquiv_genericMatrix,
+      Matrix.det_transpose]
+  rw [← GroupLike.val_toUnits_apply R, map_zpow, ← MonoidHom.coe_ofClass, ← Units.coe_map,
+    map_zpow, h]
+
 end TauCeti.GeneralLinear

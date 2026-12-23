@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 /-!
 # Matrix bounds for real Gaussian sums
 
-Applying a rectangular real matrix to a finite family of vectors increases every positive
-finite Gaussian moment by at most the Euclidean operator norm of the matrix. The vectors may
+Applying a rectangular real matrix to a finite family of vectors increases every Gaussian
+moment by at most the Euclidean operator norm of the matrix. The vectors may
 belong to an incomplete real normed space, and either index type may be empty.
 
 The estimate follows from Gaussian covariance domination, tested on the matrix applied to
@@ -40,10 +40,10 @@ variable {ι κ Y : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 /-- A rectangular real matrix acts on the coefficients of a Gaussian sum with norm at most
-its Euclidean operator norm, for every finite moment exponent, including exponents below one.
-At exponent zero both sides vanish by convention. -/
+its Euclidean operator norm, for every moment exponent, including exponents below one and the
+essential supremum. At exponent zero both sides vanish by convention. -/
 theorem eLpNorm_gaussianSum_le (A : Matrix ι κ ℝ) (y : κ → Y)
-    {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    (p : ℝ≥0∞) :
     eLpNorm (gaussianSumCLM (fun i ↦ ∑ j, A i j • y j)) p
         (stdGaussian (EuclideanSpace ℝ ι)) ≤
       ENNReal.ofReal ‖A‖ * eLpNorm (gaussianSumCLM y) p
@@ -61,7 +61,7 @@ theorem eLpNorm_gaussianSum_le (A : Matrix ι κ ℝ) (y : κ → Y)
   calc
     _ ≤ eLpNorm (gaussianSumCLM (fun j ↦ ‖A‖ • y j)) p
         (stdGaussian (EuclideanSpace ℝ κ)) :=
-      eLpNorm_gaussianSum_le_of_weakTwo_le _ _ hcov hp
+      eLpNorm_gaussianSum_le_of_weakTwo_le _ _ hcov p
     _ = _ := by
       rw [hscale]
       simpa only [FunLike.coe_smul, ← ofReal_norm, Real.norm_of_nonneg

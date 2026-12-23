@@ -356,6 +356,14 @@ theorem IsFutureTimelike.isTimelike (hv : τ.IsFutureTimelike v) :
 theorem IsFutureTimelike.isFutureCausal (hv : τ.IsFutureTimelike v) : τ.IsFutureCausal v :=
   (isFutureTimelike_iff.mp hv).2
 
+/-- A future-directed causal vector is nonzero. -/
+theorem IsFutureCausal.ne_zero (hv : τ.IsFutureCausal v) : v ≠ 0 :=
+  hv.isCausal.ne_zero
+
+/-- A future-directed timelike vector is nonzero. -/
+theorem IsFutureTimelike.ne_zero (hv : τ.IsFutureTimelike v) : v ≠ 0 :=
+  hv.isFutureCausal.ne_zero
+
 /-- A vector is future-directed causal for the opposite orientation iff its negative is
 future-directed causal. -/
 theorem isFutureCausal_neg_iff : (-τ).IsFutureCausal v ↔ τ.IsFutureCausal (-v) := by

@@ -67,6 +67,8 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   a family of finite places.
 * `IsDedekindDomain.FiniteAdeleRing.eventually_map_proj_mem_range`: the component at `v` of a
   matrix of `GL_n(𝔸_f)` lies in `GL_n(𝒪_v)` for all but finitely many finite places `v`.
+* `IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range`: for all but finitely
+  many `v` this holds for all matrices in a compact set at once.
 * `IsDedekindDomain.FiniteAdeleRing.ofLocalIntegralGL`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofLocalIntegralGL`,
   `IsDedekindDomain.FiniteAdeleRing.ofLocalIntegralGL_mem_range_integralGL`: assemble a family of
@@ -80,6 +82,12 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   valuation `1`.
 
 ## Attribution
+
+`IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range` is adapted from
+`New.eventually_mem_spanOn_atPlace_mem_localIntGL` in
+`src/Lib/Adelic/TraceFormula/CuspidalComparison.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean).
 
 `Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem` adapts
 `New.IsSaturating.v_det_saturatingElem` and its application in
@@ -311,6 +319,28 @@ theorem eventually_map_proj_mem_range (g : GL ι 𝔸ᶠ[R, K]) :
     (ValuationSubring.subtype_injective _), hS, ← map_inv, Matrix.GeneralLinearGroup.map_apply,
     Matrix.map_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ContinuousAlgHom.coe_coe,
     proj_apply] using And.intro h₁ h₂
+
+/-- **The matrices in a compact set are integral at almost all places**: for a compact subset `C` of
+`GL_n(𝔸_f)` and all but finitely many finite places `v`, the component at `v` of every matrix in `C`
+lies in `GL_n(𝒪_v)`. -/
+theorem eventually_forall_mem_map_proj_mem_range {C : Set (GL ι 𝔸ᶠ[R, K])} (hC : IsCompact C) :
+    ∀ᶠ v in Filter.cofinite, ∀ g ∈ C, Matrix.GeneralLinearGroup.map (proj K v).toRingHom g ∈
+      (Matrix.GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range := by
+  -- Every `x` has the neighbourhood `x GL_n(Ô)`, on which the components are integral where those
+  -- of `x` are; finitely many of these cover `C`.
+  refine hC.induction_on (p := fun s ↦ ∀ᶠ v in Filter.cofinite, ∀ g ∈ s,
+      Matrix.GeneralLinearGroup.map (proj K v).toRingHom g ∈
+        (Matrix.GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range)
+    (by simp) (fun s t hst ht ↦ ht.mono fun v h g hg ↦ h g (hst hg))
+    (fun s t hs ht ↦ (hs.and ht).mono fun v h g hg ↦ hg.elim (h.1 g) (h.2 g)) fun x _ ↦ ?_
+  have h_open : IsOpen ((x⁻¹ * ·) ⁻¹' (integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) :=
+    (isOpenEmbedding_integralGL K ι).isOpen_range.preimage (continuous_const_mul _)
+  have hx : x ∈ ((x⁻¹ * ·) ⁻¹' (integralGL K ι (R := R)).range : Set (GL ι 𝔸ᶠ[R, K])) :=
+    ⟨1, by simp⟩
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds (h_open.mem_nhds hx),
+    (eventually_map_proj_mem_range x).mono fun v hv g hg ↦ ?_⟩
+  rw [← mul_inv_cancel_left x g, map_mul]
+  exact mul_mem hv (mem_range_integralGL_iff_forall_place.1 hg v)
 
 variable (K ι) in
 /-- Assemble a family of local integral matrices `k v ∈ GL_n(𝒪_v)` into a global matrix in

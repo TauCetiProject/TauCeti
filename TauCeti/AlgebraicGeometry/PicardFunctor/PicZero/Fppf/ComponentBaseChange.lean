@@ -55,6 +55,15 @@ def picardComponentZeroBaseChangeIso :
     (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g
       (picardComponentZeroRepresentableBy f))
 
+/-- A degree-zero Picard component locally of finite type stays locally of finite type after
+base change, since it is the pullback of the original one. -/
+instance locallyOfFiniteType_picardComponent_pullback_fst
+    [LocallyOfFiniteType (picardComponent f 0).hom] :
+    LocallyOfFiniteType (picardComponent (pullback.fst g f) 0).hom := by
+  rw [← Over.w (picardComponentZeroBaseChangeIso f g).hom]
+  simp only [Over.pullback_obj_hom]
+  infer_instance
+
 /-- The base-change isomorphism on `T`-points sends a Picard class to the class on
 `T` viewed over the original base. -/
 theorem picardComponentZeroRepresentableBy_homEquiv_baseChange {T : Over S'}

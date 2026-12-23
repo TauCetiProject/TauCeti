@@ -50,6 +50,8 @@ to `L'` (`ZLattice.IsIsogeny`) if `a L ⊆ L'` and `|a|² covolume (L) = N covol
 * `ZLattice.IsIsogeny`: multiplication by `a` is an isogeny of degree `N`.
 * `ZLattice.isIsogeny_relIndex`, `ZLattice.IsIsogeny.degree_eq_relIndex`: the degree of an
   isogeny by `a` is the index `[L' : a L]`.
+* `ZLattice.IsIsogeny.degree_eq_normSq`, `ZLattice.IsIsogeny.mul_conj_eq_degree`: the degree of an
+  isogeny by `a` from `L` to itself is `|a|² = a conj a`.
 * `ZLattice.IsIsogeny.natCast_mul_mem_smul`, `ZLattice.IsIsogeny.natCast_mul_div_mem`: so
   `N L' ⊆ a L` for an isogeny of degree `N`; `ZLattice.IsIsogeny.degree_ne_zero`: `N ≠ 0` for
   `a ≠ 0`.
@@ -211,6 +213,15 @@ theorem IsIsogeny.degree_ne_zero (hN : IsIsogeny L L' a N) (ha : a ≠ 0) : N �
   have h := hN.norm_sq_mul_covolume
   rw [Nat.cast_zero, zero_mul] at h
   exact ha (by simpa [(covolume_pos L).ne'] using h)
+
+/-- The degree of an isogeny by `a` from a lattice to itself is `|a|²`. -/
+theorem IsIsogeny.degree_eq_normSq (hN : IsIsogeny L L a N) : (N : ℝ) = Complex.normSq a := by
+  rw [← Complex.sq_norm]
+  exact (mul_right_cancel₀ (covolume_pos L).ne' hN.norm_sq_mul_covolume).symm
+
+/-- The degree of an isogeny by `a` from a lattice to itself is `a` times its conjugate. -/
+theorem IsIsogeny.mul_conj_eq_degree (hN : IsIsogeny L L a N) : a * conj a = N := by
+  rw [Complex.mul_conj, ← hN.degree_eq_normSq, Complex.ofReal_natCast]
 
 variable (L) in
 omit [DiscreteTopology L] [IsZLattice ℝ L] in

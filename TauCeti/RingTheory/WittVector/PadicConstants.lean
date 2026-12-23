@@ -44,6 +44,10 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
   `TauCeti.WittVector.algebraMap_eq_padicConstants`), naturality
   `TauCeti.WittVector.map_padicConstants` and the identification
   `TauCeti.WittVector.padicConstants_zmod` of `ι_{𝔽_p}` with `W(𝔽_p) ≅ ℤ_[p]`.
+* `TauCeti.WittVector.isHausdorff_span_p`, `TauCeti.WittVector.isHausdorff_ker_constantCoeff`:
+  `W(k)` is separated for `(p)` and for the ideal `V(W(k))` of Witt vectors with vanishing `0`-th
+  coordinate, as `V(W(k)) ^ (n + 1) ⊆ (p ^ n)`
+  (`TauCeti.WittVector.ker_constantCoeff_pow_succ_le`).
 * `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
@@ -142,6 +146,49 @@ instance isHausdorff_span_p : IsHausdorff (Ideal.span {(p : 𝕎 k)}) (𝕎 k) w
     obtain ⟨u, rfl⟩ := hmem
     rw [mul_comm, zero_coeff]
     exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
+
+omit [CharP k p] in
+/-- The `(n + 1)`-st power of the ideal `V(𝕎 k)` of Witt vectors with vanishing `0`-th coordinate is
+contained in `(p ^ n)`. -/
+theorem ker_constantCoeff_pow_succ_le (n : ℕ) :
+    RingHom.ker (constantCoeff : 𝕎 k →+* k) ^ (n + 1) ≤ Ideal.span {(p : 𝕎 k) ^ n} := by
+  set I := RingHom.ker (constantCoeff : 𝕎 k →+* k)
+  have hV {x : 𝕎 k} (hx : x ∈ I) : ∃ y, verschiebung y = x :=
+    ⟨_, (eq_iterate_verschiebung (n := 1) fun i hi ↦ by
+      rwa [Nat.lt_one_iff.mp hi, ← constantCoeff_apply, ← RingHom.mem_ker]).symm⟩
+  have hI : I * I ≤ Ideal.span {(p : 𝕎 k)} * I := by
+    refine Ideal.mul_le.mpr fun x hx y hy ↦ ?_
+    obtain ⟨a, rfl⟩ := hV hx
+    obtain ⟨b, rfl⟩ := hV hy
+    rw [verschiebung_mul_verschiebung]
+    exact Ideal.mul_mem_mul (Ideal.mem_span_singleton_self _)
+      (RingHom.mem_ker.mpr <| by rw [constantCoeff_apply, verschiebung_coeff_zero])
+  have hpow : I ^ (n + 1) ≤ Ideal.span {(p : 𝕎 k)} ^ n * I := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      calc I ^ (n + 1 + 1) ≤ Ideal.span {(p : 𝕎 k)} ^ n * I * I := by
+            rw [pow_succ]; exact Ideal.mul_mono_left ih
+        _ ≤ Ideal.span {(p : 𝕎 k)} ^ (n + 1) * I := by
+            rw [mul_assoc, pow_succ, mul_assoc]; exact Ideal.mul_mono_right hI
+  exact hpow.trans (Ideal.mul_le_left.trans (Ideal.span_singleton_pow _ _).le)
+
+variable (p k) in
+/-- In characteristic `p`, the `0`-th coordinate of `p : 𝕎 k` vanishes. -/
+theorem natCast_mem_ker_constantCoeff :
+    (p : 𝕎 k) ∈ RingHom.ker (constantCoeff : 𝕎 k →+* k) := by
+  rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]
+
+/-- In characteristic `p`, `𝕎 k` is separated for the ideal of Witt vectors with vanishing `0`-th
+coordinate. For `k` perfect this ideal is `(p)`. -/
+instance isHausdorff_ker_constantCoeff :
+    IsHausdorff (RingHom.ker (constantCoeff : 𝕎 k →+* k)) (𝕎 k) where
+  haus' x hx := by
+    refine IsHausdorff.haus (I := Ideal.span {(p : 𝕎 k)}) inferInstance x fun n ↦ ?_
+    have h := hx (n + 1)
+    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top] at h ⊢
+    rw [Ideal.span_singleton_pow]
+    exact ker_constantCoeff_pow_succ_le n h
 
 /-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`. -/
 theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k :=

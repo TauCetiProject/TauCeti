@@ -5,11 +5,13 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
@@ -17,7 +19,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 On a reduced residue fibre, the pullback of a line bundle section is nonzero exactly when
 the fibre meets its nonvanishing locus. For an open morphism, this is an open condition
-on the base point.
+on the base point. A section whose zero scheme is a relative effective Cartier divisor is nonzero
+on every nonempty residue fibre.
 -/
 
 public section
@@ -103,5 +106,23 @@ theorem pullbackSections_fiberι_ne_zero_iff_of_isPullback {X' S' : Scheme.{u}}
   rw [ht, ← Scheme.IdealSheafData.comap_comp, ← H.toCommSq.fiberBaseChangeMap_comp_fiberι y,
     Scheme.IdealSheafData.comap_comp]
   exact Scheme.IdealSheafData.comap_eq_bot_iff_of_isSchemeTheoreticallyDominant g
+
+omit f in
+/-- A section of a line bundle whose zero scheme is a relative effective Cartier divisor is nonzero
+on every nonempty residue fibre. -/
+theorem pullbackSections_fiberι_ne_zero_of_isRelativeEffectiveCartier {f : X ⟶ S}
+    (s : Γ(L.obj, ⊤)) (hs : (L.zeroIdealSheaf s).IsRelativeEffectiveCartier f) (y : S)
+    [Nonempty (f.fiber y)] :
+    (f.fiberι y).pullbackSections L.obj ⊤ s ≠ 0 := by
+  intro h
+  have hc : ((L.zeroIdealSheaf s).comap (f.fiberι y)).IsEffectiveCartier :=
+    (hs.comap_of_isPullback
+      (IsPullback.of_hasPullback f (S.fromSpecResidueField y))).isEffectiveCartier
+  have h0 : (L.zeroIdealSheaf s).comap (f.fiberι y) = ⊥ := by
+    rw [← L.zeroIdealSheaf_pullbackSections]
+    exact (congrArg _ h).trans (zeroIdealSheaf_zero _)
+  obtain ⟨x⟩ := (inferInstance : Nonempty (f.fiber y))
+  rw [h0] at hc
+  exact hc.stalkIdeal_ne_bot x (Scheme.IdealSheafData.stalkIdeal_bot x)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

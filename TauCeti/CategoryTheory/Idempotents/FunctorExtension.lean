@@ -56,10 +56,40 @@ namespace Functor
 /-- Restriction of the extension to the original category recovers the original functor. -/
 noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F : C ⥤ D) :
     toKaroubi C ⋙ (functorExtension C D).obj F ≅ F :=
-  let E := toKaroubiEquivalence D
-  (Functor.associator _ _ _).symm ≪≫
-    isoWhiskerRight ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) E.inverse ≪≫
-    Functor.associator _ _ _ ≪≫ isoWhiskerLeft F E.unitIso.symm ≪≫ F.rightUnitor
+  (Functor.associator (toKaroubi C) ((functorExtension₂ C D).obj F)
+    (toKaroubiEquivalence D).inverse).symm ≪≫
+    Iso.compInverseIso (G := F) (H := toKaroubiEquivalence D)
+      ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F)
+
+/-- The defining equation: the restriction isomorphism is the associator, followed by the
+isomorphism that `CategoryTheory.Iso.compInverseIso` gives for the equivalence `D ≌ Karoubi D`. -/
+theorem toKaroubiCompFunctorExtensionIso_eq [IsIdempotentComplete D] (F : C ⥤ D) :
+    F.toKaroubiCompFunctorExtensionIso =
+      (Functor.associator (toKaroubi C) ((functorExtension₂ C D).obj F)
+        (toKaroubiEquivalence D).inverse).symm ≪≫
+      Iso.compInverseIso (G := F) (H := toKaroubiEquivalence D)
+        ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) :=
+  (rfl)
+
+@[simp]
+theorem toKaroubiCompFunctorExtensionIso_hom_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
+    F.toKaroubiCompFunctorExtensionIso.hom.app X =
+      (toKaroubiEquivalence D).inverse.map
+          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).hom.app F).app X) ≫
+        (toKaroubiEquivalence D).unitIso.inv.app (F.obj X) := by
+  rw [toKaroubiCompFunctorExtensionIso_eq]
+  -- The components of the associator are identities.
+  exact (Category.id_comp _).trans (Iso.compInverseIso_hom_app ..)
+
+@[simp]
+theorem toKaroubiCompFunctorExtensionIso_inv_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
+    F.toKaroubiCompFunctorExtensionIso.inv.app X =
+      (toKaroubiEquivalence D).unitIso.hom.app (F.obj X) ≫
+        (toKaroubiEquivalence D).inverse.map
+          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).inv.app F).app X) := by
+  rw [toKaroubiCompFunctorExtensionIso_eq]
+  -- The components of the associator are identities.
+  exact (Category.comp_id _).trans (Iso.compInverseIso_inv_app ..)
 
 end Functor
 

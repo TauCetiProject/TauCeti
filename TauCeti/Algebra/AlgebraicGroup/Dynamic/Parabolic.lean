@@ -52,6 +52,9 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 
 * `TauCeti.Cocharacter.parabolic`, `TauCeti.Cocharacter.levi` and
   `TauCeti.Cocharacter.unipotent`: the three dynamic subgroups.
+* `TauCeti.Cocharacter.mem_parabolic_iff_forall_coeff_conjugate_eq_zero` and
+  `TauCeti.Cocharacter.mem_levi_iff_forall_coeff_conjugate_eq_zero`: membership as the vanishing
+  of the negative, respectively the nonzero, Laurent coefficients of the conjugate.
 * `TauCeti.Cocharacter.limit`: the limit homomorphism `P(l)(A) → G(A)`.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
   of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`.
@@ -256,6 +259,28 @@ noncomputable def levi (l : H →ₐc[R] LaurentPolynomial R) :
 theorem mem_levi_iff {g : WithConv (H →ₐ[R] A)} :
     g ∈ levi A l ↔ conjugate A l g = constPoint A g :=
   Iff.rfl
+
+/-- Membership in the dynamic Levi is the vanishing of every nonconstant coefficient of the
+conjugation family. -/
+theorem mem_levi_iff_forall_coeff_conjugate_eq_zero {g : WithConv (H →ₐ[R] A)} :
+    g ∈ levi A l ↔
+      ∀ h : H, ∀ n : ℤ, n ≠ 0 → ((conjugate A l g).ofConv h).coeff n = 0 := by
+  rw [mem_levi_iff]
+  refine ⟨fun hg h n hn ↦ ?_, fun hg ↦ WithConv.ext (AlgHom.ext fun h ↦ ?_)⟩
+  · rw [hg, constPoint_ofConv_apply, LaurentPolynomial.C_apply, ite_eq_right hn]
+  · -- The conjugate of `h` is constant, and its value at `T = 1` is `g h`.
+    have hc : (conjugate A l g).ofConv h =
+        LaurentPolynomial.C (((conjugate A l g).ofConv h).coeff 0) := by
+      ext n
+      rw [LaurentPolynomial.C_apply]
+      split_ifs with hn
+      · rw [hn]
+      · exact hg h n hn
+    have h1 := congrArg (fun x : WithConv (H →ₐ[R] A) ↦ x.ofConv h)
+      (mapValue_laurentEval_one_conjugate l g)
+    simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] at h1
+    rw [constPoint_ofConv_apply, ← h1, hc]
+    simp
 
 /-- The Levi subgroup is contained in the dynamic parabolic: a fixed point extends by a
 constant. -/

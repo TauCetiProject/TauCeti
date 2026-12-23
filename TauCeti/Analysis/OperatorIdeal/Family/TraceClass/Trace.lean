@@ -46,6 +46,13 @@ map.
   basis.
 * `ContinuousLinearMap.trace_eq_tsum_of_hasSum_rankOne`: `Tr T = ∑ₖ ⟪uₖ, vₖ⟫` for every such
   series, and `ContinuousLinearMap.trace_rankOne`: `Tr (⟪y, ·⟫ x) = ⟪y, x⟫`.
+* `ContinuousLinearMap.trace_rankOne_comp` and `ContinuousLinearMap.trace_comp_rankOne`: the
+  pairing of `⟪y, ·⟫ x` with a bounded operator `T` has trace `⟪y, T x⟫`, in either order;
+  `ContinuousLinearMap.trace_sum_rankOne` and `ContinuousLinearMap.trace_sum_rankOne_comp` are the
+  forms for finite sums `∑ᵢ ⟪vᵢ, ·⟫ uᵢ`.
+* `ContinuousLinearMap.trace_sum_smul_rankOne_comp` and
+  `ContinuousLinearMap.trace_sum_smul_rankOne_self`: for `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` a finite sum,
+  `Tr (h T) = ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫` and `Tr h = ∑ᵢ cᵢ ‖eᵢ‖²`.
 * `ContinuousLinearMap.enorm_trace_le`: `|Tr T| ≤ ∑ₙ aₙ(T)`.
 * `ContinuousLinearMap.trace_comp_comm`: `Tr (A T) = Tr (T A)` for bounded `A`.
 * `ContinuousLinearMap.trace_adjoint_eq_conj_trace`: `Tr T† = conj (Tr T)` (the name
@@ -204,6 +211,50 @@ theorem trace_eq_tsum_of_hasSum_rankOne {κ : Type*} {u v : κ → E}
 theorem trace_rankOne (x y : E) : (rankOne 𝕜 x y).trace = ⟪y, x⟫_𝕜 := by
   simpa using trace_eq_tsum_of_hasSum_rankOne (T := rankOne 𝕜 x y) (u := fun _ : Unit ↦ y)
     (v := fun _ ↦ x) .of_finite (by simp)
+
+/-- The trace of a finite sum `∑ᵢ ⟪vᵢ, ·⟫ uᵢ` of rank-one operators is `∑ᵢ ⟪vᵢ, uᵢ⟫`. -/
+theorem trace_sum_rankOne {ι : Type*} (s : Finset ι) (u v : ι → E) :
+    (∑ i ∈ s, rankOne 𝕜 (u i) (v i)).trace = ∑ i ∈ s, ⟪v i, u i⟫_𝕜 := by
+  rw [← s.sum_coe_sort fun i ↦ rankOne 𝕜 (u i) (v i),
+    trace_eq_tsum_of_hasSum_rankOne .of_finite (hasSum_fintype _), tsum_fintype,
+    s.sum_coe_sort fun i ↦ ⟪v i, u i⟫_𝕜]
+
+/-- The trace pairing of the rank-one operator `⟪y, ·⟫ x : F → E` with a bounded operator
+`T : E → F` is `Tr (⟪y, ·⟫ x ∘ T) = ⟪y, T x⟫`. -/
+@[simp]
+theorem trace_rankOne_comp (x : E) (y : F) (T : E →L[𝕜] F) :
+    (rankOne 𝕜 x y ∘L T).trace = ⟪y, T x⟫_𝕜 := by
+  rw [rankOne_comp, trace_rankOne, adjoint_inner_left]
+
+omit [CompleteSpace F] in
+/-- The trace pairing of a bounded operator `T : F → E` with the rank-one operator
+`⟪y, ·⟫ x : E → F` is `Tr (T ∘ ⟪y, ·⟫ x) = ⟪y, T x⟫`. -/
+@[simp]
+theorem trace_comp_rankOne (T : F →L[𝕜] E) (x : F) (y : E) :
+    (T ∘L rankOne 𝕜 x y).trace = ⟪y, T x⟫_𝕜 := by
+  rw [comp_rankOne, trace_rankOne]
+
+/-- The trace pairing of a finite sum of rank-one operators with a bounded operator `T : E → F` is
+`Tr ((∑ᵢ ⟪vᵢ, ·⟫ uᵢ) ∘ T) = ∑ᵢ ⟪vᵢ, T uᵢ⟫`. -/
+theorem trace_sum_rankOne_comp {ι : Type*} (s : Finset ι) (u : ι → E) (v : ι → F)
+    (T : E →L[𝕜] F) :
+    ((∑ i ∈ s, rankOne 𝕜 (u i) (v i)) ∘L T).trace = ∑ i ∈ s, ⟪v i, T (u i)⟫_𝕜 := by
+  have h : (∑ i ∈ s, rankOne 𝕜 (u i) (v i)) ∘L T = ∑ i ∈ s, rankOne 𝕜 (u i) (adjoint T (v i)) := by
+    ext x
+    simp [adjoint_inner_left]
+  simp_rw [h, trace_sum_rankOne, adjoint_inner_left]
+
+/-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the trace of `h T` is `∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫`. -/
+theorem trace_sum_smul_rankOne_comp {ι : Type*} (s : Finset ι) (c : ι → 𝕜) (e : ι → E)
+    (T : E →L[𝕜] E) :
+    ((∑ i ∈ s, c i • rankOne 𝕜 (e i) (e i)) ∘L T).trace = ∑ i ∈ s, c i * ⟪e i, T (e i)⟫_𝕜 := by
+  simpa [inner_smul_right] using trace_sum_rankOne_comp s (fun i ↦ c i • e i) e T
+
+/-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the trace of `h` is `∑ᵢ cᵢ ‖eᵢ‖²`. -/
+theorem trace_sum_smul_rankOne_self {ι : Type*} (s : Finset ι) (c : ι → 𝕜) (e : ι → E) :
+    (∑ i ∈ s, c i • rankOne 𝕜 (e i) (e i)).trace = ∑ i ∈ s, c i * (‖e i‖ : 𝕜) ^ 2 := by
+  simpa [inner_smul_right, inner_self_eq_norm_sq_to_K] using
+    trace_sum_rankOne (𝕜 := 𝕜) s (fun i ↦ c i • e i) e
 
 /-! ### Linearity and the trace-norm bound -/
 

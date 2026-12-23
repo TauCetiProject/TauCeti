@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.Etale.Lifting
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Infinitesimal Fontaine thickenings
@@ -32,6 +33,7 @@ infinitesimal Fontaine thickening `TauCeti.fontaineThickening R p n := W(R♭)[1
   `TauCeti.mul_eq_zero_of_mem_ker_fontaineThickeningProj`: evaluation, surjectivity, kernel
   nilpotency, and square-zero multiplication (`n = 2`).
 * `TauCeti.fontaineThetaInvertP_natural_comp`, `TauCeti.ker_fontaineThetaInvertP_le_comap`,
+  `TauCeti.map_ker_fontaineThetaInvertP_ringEquiv`,
   `TauCeti.fontaineThickeningMap_mk`, `TauCeti.fontaineThickeningMap_algebraMap`,
   `TauCeti.fontaineThickeningMap_id`, `TauCeti.fontaineThickeningMap_comp`,
   `TauCeti.fontaineThickeningProj_comp_fontaineThickeningMap`,
@@ -151,6 +153,37 @@ theorem ker_fontaineThetaInvertP_le_comap (f : R →+* S) :
   have h := RingHom.congr_fun (fontaineThetaInvertP_natural_comp p f) x
   simp only [RingHom.comp_apply] at h
   rw [Ideal.mem_comap, RingHom.mem_ker, h, RingHom.mem_ker.mp hx, map_zero]
+
+/-- A ring isomorphism carries the kernel of `θ` on `W(R♭)[1/p]` onto the kernel of `θ` on
+`W(S♭)[1/p]`. -/
+theorem map_ker_fontaineThetaInvertP_ringEquiv (e : R ≃+* S) :
+    (RingHom.ker (fontaineThetaInvertP R p)).map
+        (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p e.toRingHom))) =
+      RingHom.ker (fontaineThetaInvertP S p) := by
+  refine le_antisymm (Ideal.map_le_iff_le_comap.mpr
+    (ker_fontaineThetaInvertP_le_comap (R := R) (S := S) p e.toRingHom)) ?_
+  have h : (Localization.awayNatCastMap p (WittVector.map (p := p)
+      (PreTilt.map p e.toRingHom))).comp (Localization.awayNatCastMap p
+        (WittVector.map (p := p) (PreTilt.map p e.symm.toRingHom))) = RingHom.id _ := by
+    rw [← Localization.awayNatCastMap_comp, ← WittVector.map_comp, ← PreTilt.map_comp,
+      RingEquiv.toRingHom_comp_symm_toRingHom, PreTilt.map_id, WittVector.map_id,
+      Localization.awayNatCastMap_id]
+  exact (ker_fontaineThetaInvertP_le_comap p e.symm.toRingHom).trans
+    (Ideal.comap_le_map_of_inverse _ _ _ (RingHom.congr_fun h))
+
+/-- An element of `(ker θ_R) ^ n`, mapped along `f` to `W(S♭)[1/p]`, lies in `(ker θ_S[1/p]) ^ n`.
+-/
+theorem algebraMap_map_mem_ker_fontaineThetaInvertP_pow (f : R →+* S) (n : ℕ)
+    {z : WittVector p (PreTilt R p)} (hz : z ∈ RingHom.ker (fontaineTheta R p) ^ n) :
+    algebraMap (WittVector p (PreTilt S p)) (Localization.Away (p : WittVector p (PreTilt S p)))
+        (WittVector.map (PreTilt.map p f) z) ∈ RingHom.ker (fontaineThetaInvertP S p) ^ n := by
+  have h : RingHom.ker (fontaineTheta R p) ≤ (RingHom.ker (fontaineThetaInvertP S p)).comap
+      ((Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f))).comp
+        (algebraMap _ (Localization.Away (p : WittVector p (PreTilt R p))))) := fun w hw ↦
+    ker_fontaineThetaInvertP_le_comap p f <| by
+      rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, RingHom.mem_ker.mp hw, map_zero]
+  have hS := Ideal.map_mem_pow_of_le_comap _ h hz
+  rwa [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap] at hS
 
 /-- The ring homomorphism `fontaineThickening R p n →+* fontaineThickening S p n` induced by `f`. -/
 noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :

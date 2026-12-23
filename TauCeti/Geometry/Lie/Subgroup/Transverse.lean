@@ -51,7 +51,7 @@ theorem eventually_eq_one_of_mem_of_apply_sub_one_eq_zero :
     obtain ⟨z, hz, rfl⟩ := hb
     intro hz'
     have hp' := (hp _).mpr hz'
-    simp only [h.map_linearExp hρ, TauCeti.expUnit_coe] at hp'
+    simp only [h.map_linearExp hρ.injective, TauCeti.expUnit_coe] at hp'
     have he' := he hz hp'
     simp [he', linearExp_zero hρ.injective]
   rw [nhds_subtype] at hh

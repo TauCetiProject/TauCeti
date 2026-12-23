@@ -304,6 +304,16 @@ theorem IsForestCode.sum_add_eq_length {w : List ℕ} {r : ℕ} (h : w.IsForestC
   rw [lukasiewiczPath_length] at this
   omega
 
+/-- No forest code for `r` is a proper prefix of another one: the path reaches `-r` at the end of
+the shorter word, and only there. -/
+theorem IsForestCode.eq_of_prefix {u v : List ℕ} {r : ℕ} (hu : u.IsForestCode r)
+    (hv : v.IsForestCode r) (h : u <+: v) : u = v := by
+  refine h.eq_of_length_le (le_of_not_gt fun hlt ↦ ?_)
+  obtain ⟨w, rfl⟩ := h
+  have := (isForestCode_iff.1 hv).1 u.length hlt
+  rw [lukasiewiczPath_append_of_le_length le_rfl, (isForestCode_iff.1 hu).2] at this
+  exact lt_irrefl _ this
+
 /-- A forest code for `r` followed by a forest code for `s` is a forest code for `r + s`. -/
 theorem IsForestCode.append {u v : List ℕ} {r s : ℕ} (hu : u.IsForestCode r)
     (hv : v.IsForestCode s) : (u ++ v).IsForestCode (r + s) := by

@@ -543,6 +543,13 @@ theorem range_ofRestrict : Set.range (X.ofRestrict U).hom.base = U := by
   rw [ofRestrict_hom, PreAdicSpace.ofRestrict_base]
   exact Opens.set_range_inclusion' U
 
+variable {X U} in
+/-- The image of an isomorphism onto an open adic subspace, followed by the inclusion, is the open
+subset. -/
+theorem range_comp_ofRestrict_of_isIso {T : AdicSpace.{u}} (e : T ⟶ X.restrict U) [IsIso e] :
+    Set.range (e ≫ X.ofRestrict U).hom.base = U := by
+  rw [comp_hom_base, (isHomeomorph_hom_base_of_isIso e).surjective.range_comp, range_ofRestrict]
+
 /-- The open adic subspace on the whole space is the space itself. -/
 noncomputable def restrictTopIso : X.restrict ⊤ ≅ X :=
   ObjectProperty.isoMk _ X.obj.restrictTopIso

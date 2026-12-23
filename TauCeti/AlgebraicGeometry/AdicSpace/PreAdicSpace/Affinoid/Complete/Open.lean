@@ -611,8 +611,8 @@ theorem ringHom_prop_of_forall_rational_chart_discrete
     {R : ∀ {X Y : Type u} [CommRing X] [CommRing Y], (X →+* Y) → Prop}
     (hcomp : RingHom.StableUnderComposition @R) (hiso : RingHom.RespectsIso @R)
     (hloc : RingHom.HoldsForLocalizationAway @R) (hspan : RingHom.OfLocalizationSpanTarget @R)
-    {A B : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A]
-    [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B]
+    {A B : Type u} [CommRing A] [TopologicalSpace A] [DiscreteTopology A]
+    [CommRing B] [TopologicalSpace B] [DiscreteTopology B]
     {S : Pair A} (P : PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus)
     (hsheafA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
       (presentationLimitPresheaf P S.plus))

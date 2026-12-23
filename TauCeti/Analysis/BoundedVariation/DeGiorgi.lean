@@ -118,7 +118,7 @@ private theorem eventually_mul_volume_le_variationMeasure_closedBall (hn : 2 ≤
 /-- At a point `x` of the reduced boundary, let `r > 0` with `ball x (r * R) ⊆ Ω`. For an open set
 `V ⊆ ball 0 R`, the perimeter measure of the rescaled copy `{z | r⁻¹ • (z - x) ∈ V}` of `V` is
 `r ^ (n - 1)` times the perimeter in `V` of the blow-up `(fun y => x + r • y) ⁻¹' s`. -/
-private theorem variationMeasure_preimage_eq_mul_perimeter (hx : x ∈ reducedBoundary volume Ω s)
+theorem variationMeasure_preimage_eq_mul_perimeter (hx : x ∈ reducedBoundary volume Ω s)
     {r R : ℝ} (hr : 0 < r) (hrR : ball x (r * R) ⊆ Ω) {V : Opens E}
     (hV : (V : Set E) ⊆ ball 0 R) :
     variationMeasure volume Ω (s.indicator 1)

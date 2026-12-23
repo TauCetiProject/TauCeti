@@ -617,7 +617,7 @@ theorem eqOn_of_isGeodesicCurveOn_horizontalLift [T2Space M]
   rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply] at htan ⊢
   exact h.totalSpace_eq_of_tangentMap_eq hpt hhor₁ hhor₂ htan
 
-private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [J.Boundaryless] [T2Space N]
+private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [T2Space N]
     {c₀ : ℝ → N} {δ : ℝ} {p : M} {q : N} {w : TangentSpace J q}
     (hδ : 0 < δ) (hq : f p = q) (hc₀ : IsGeodesicCurveOnFrom J c₀ (Ioo (-δ) δ) q w) :
     ∃ a₁ b₁ : ℝ, 0 ∈ Ioo a₁ b₁ ∧ Ioo a₁ b₁ ⊆ Ioo (-δ) δ ∧
@@ -654,7 +654,7 @@ private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [J.Boundaryless]
 `s` which is a neighbourhood of `t₀`, and let `p ∈ M` satisfy `f p = c t₀`. Then there exist an
 open interval `(a, b) ⊆ s` containing `t₀` and a horizontal geodesic `γ` in `M` on `(a, b)` with
 `γ t₀ = p` and `f ∘ γ = c` on `(a, b)`. -/
-theorem exists_Ioo_isGeodesicCurveOn_horizontalLift [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem exists_Ioo_isGeodesicCurveOn_horizontalLift [I.Boundaryless] [T2Space N]
     {c : ℝ → N} {s : Set ℝ} {t₀ : ℝ} {p : M}
     (hc : IsGeodesicCurveOn J c s) (hs : s ∈ 𝓝 t₀) (hp : f p = c t₀) :
     ∃ a b : ℝ, t₀ ∈ Ioo a b ∧ Ioo a b ⊆ s ∧
