@@ -39,7 +39,7 @@ and this isomorphism preserves the zero sections
 Descent data on schemes are not effective in general, and the usual proof for elliptic curves uses
 the relatively ample line bundle `𝒪(3[0])`. The proof here descends Weierstrass equations instead.
 Over an affine open `Spec A` of `S`, some quasi-compact open of the preimage of `Spec A` still
-covers `Spec A`, and `E` has a global Weierstrass equation `W` over an affine étale cover `Spec B`
+covers `Spec A`, and `E` has a global Weierstrass equation `W` over an affine Zariski cover `Spec B`
 of it. Here `B` is a faithfully flat `A`-algebra, although `Spec B` need not cover the preimage of
 `Spec A`.
 
@@ -431,11 +431,17 @@ private theorem exists_localModel
     rw [hV.range_fromSpec]
     exact hsV
   -- a quasi-compact open `U` of the preimage of `V` still covers `V`, and there is a global
-  -- Weierstrass equation over an affine étale cover `q` of `U`
+  -- Weierstrass equation over an affine Zariski cover `q` of `U`
   obtain ⟨U, _, _, _⟩ := IsFpqcCover.exists_opens_quasiCompact (pullback.fst g p)
   have : CompactSpace U := QuasiCompact.compactSpace_of_compactSpace (U.ι ≫ pullback.fst g p)
   obtain ⟨B, _, q, W, κ, _, _, _, hκ, hκz⟩ :=
     (E.baseChange (U.ι ≫ pullback.snd g p)).exists_isPullback_projModel
+  have : Flat q := by
+    let P : MorphismProperty Scheme.{u} := @Flat
+    have : P.IsMultiplicative := inferInstanceAs (MorphismProperty.IsMultiplicative @Flat)
+    have : IsZariskiLocalAtSource P :=
+      HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+    exact IsLocalIso.le_of_isZariskiLocalAtSource P _ _ q inferInstance
   let := (Spec.preimage (q ≫ U.ι ≫ pullback.fst g p)).hom.toAlgebra
   have hqg : Spec.map (CommRingCat.ofHom (algebraMap Γ(S, V) B)) = q ≫ U.ι ≫ pullback.fst g p :=
     Spec.map_preimage _

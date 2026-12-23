@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.LocalIso
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
@@ -14,7 +15,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 
 An elliptic curve `E` over a scheme `S` has a Weierstrass equation Zariski-locally on `S`. If `S`
 is quasi-compact, finitely many charts suffice, and their equations assemble to a single Weierstrass
-equation over the product of the coefficient rings. So there is a surjective étale morphism
+equation over the product of the coefficient rings. So there is a surjective local isomorphism
 `q : T ⟶ S` from an affine scheme such that the base change of `E` to `T` is the projective model of
 an elliptic Weierstrass curve over the ring of `T`, with zero section the point at infinity
 (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isPullback_projModel`). This is the refinement
@@ -27,7 +28,7 @@ disjoint union of the projective models of the charts.
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isPullback_projModel`: an elliptic curve over
-  a quasi-compact scheme has a global Weierstrass equation over an affine étale cover.
+  a quasi-compact scheme has a global Weierstrass equation over an affine Zariski cover.
 -/
 
 public section
@@ -39,13 +40,13 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 /-- **Weierstrass equations over an affine cover.** Let `E` be an elliptic curve over a
-quasi-compact scheme `S`. There is a surjective étale morphism `q : Spec B ⟶ S` such that the base
-change of `E` to `Spec B` is the projective model of an elliptic Weierstrass curve `W` over `B`,
-through a morphism `κ : projModel W ⟶ E` carrying the point at infinity to the zero section. -/
+quasi-compact scheme `S`. There is a surjective local isomorphism `q : Spec B ⟶ S` such that the
+base change of `E` to `Spec B` is the projective model of an elliptic Weierstrass curve `W` over
+`B`, through a morphism `κ : projModel W ⟶ E` carrying the point at infinity to the zero section. -/
 theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactSpace S]
     (E : EllipticCurveGeom S) :
     ∃ (B : Type u) (_ : CommRing B) (q : Spec (.of B) ⟶ S) (W : WeierstrassCurve B)
-      (κ : W.projModel ⟶ E.carrier), Surjective q ∧ Etale q ∧ W.IsElliptic ∧
+      (κ : W.projModel ⟶ E.carrier), Surjective q ∧ IsLocalIso q ∧ W.IsElliptic ∧
         IsPullback κ W.projModelOver E.structureMap q ∧ W.projModelZero ≫ κ = q ≫ E.zero := by
   obtain ⟨A⟩ := E.localModel
   -- finitely many charts cover the base
@@ -81,11 +82,12 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   · obtain ⟨i, x, rfl⟩ := hI.exists_mem s
     exact ⟨j i ((c i).baseIso.hom x), by
       rw [← Scheme.Hom.comp_apply, hjq, ← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc]⟩
-  · have : IsZariskiLocalAtSource (@Etale.{u}) := HasRingHomProperty.instIsZariskiLocalAtSource
-    have : Etale (Sigma.desc q₀) := IsZariskiLocalAtSource.sigmaDesc fun i ↦ inferInstance
-    infer_instance
-  · exact isElliptic_iff_forall_map_evalRingHom.mpr fun i ↦
-      (hWc i).symm ▸ (c i).equation_elliptic
+  · let P : MorphismProperty Scheme.{u} := @IsLocalIso
+    have : P.IsMultiplicative := inferInstanceAs (MorphismProperty.IsMultiplicative @IsLocalIso)
+    have : IsZariskiLocalAtSource P := inferInstanceAs (IsZariskiLocalAtSource @IsLocalIso)
+    exact P.comp_mem _ _ (IsZariskiLocalAtSource.of_isOpenImmersion _)
+      (IsZariskiLocalAtSource.sigmaDesc fun _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _)
+  · exact isElliptic_iff_forall_map_evalRingHom.mpr fun i ↦ (hWc i).symm ▸ (c i).equation_elliptic
   · have hπ : W.projModelOver =
         Cofan.IsColimit.desc hk' fun i ↦ (c i).equation.projModelOver ≫ j i :=
       Cofan.IsColimit.hom_ext hk' _ _ fun i ↦ by rw [Cofan.IsColimit.fac]; exact (hk i).w
@@ -95,7 +97,6 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   · refine Cofan.IsColimit.hom_ext hj _ _ fun i ↦ calc
       _ = (c i).equation.projModelZero ≫ projModelHom _ _ (hW i) ≫ κ :=
         (projModelZero_projModelHom_assoc _ _ (hW i) κ).symm
-      _ = j i ≫ q ≫ E.zero := by
-        rw [hκ, (c i).projModelZero_modelIso_inv_toTotal, reassoc_of% hjq]
+      _ = j i ≫ q ≫ E.zero := by rw [hκ, (c i).projModelZero_modelIso_inv_toTotal, reassoc_of% hjq]
 
 end TauCeti.AlgebraicGeometry
