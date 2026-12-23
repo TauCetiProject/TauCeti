@@ -26,6 +26,7 @@ the vectors directly.
   `⟪v a, w b⟫ = f (a⁻¹ * b)`.
 * `TauCeti.norm_sq_sum_tmul_eq_card_mul_sum`: for `Θ` of positive type, an orthonormal family `c`
   and indices `y` with `y a = y b ↔ P (a⁻¹ * b)`, `‖∑ a, c (y a) ⊗ u a‖² = #G ∑_{P s} Θ s`.
+* `TauCeti.norm_apply_le_re_apply_one_of_inner_eq`: `‖φ s‖ ≤ re (φ 1)` for `φ` of positive type.
 * `TauCeti.le_apply_one_of_inner_eq`: a real function of positive type is largest at `1`.
 
 ## Provenance
@@ -40,7 +41,10 @@ representation.
 `TauCeti.le_apply_one_of_inner_eq` is adapted from `New.le_apply_one_of_inner_eq` in
 `src/New/Spanning/Unfolding/SquareExpansion.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean, where the inner product space is complex.
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean. There the
+inner product space is complex and the function is real; here the bound is first proved for the norm
+of a function with values in any `RCLike` field, in
+`TauCeti.norm_apply_le_re_apply_one_of_inner_eq`.
 -/
 
 public section
@@ -85,18 +89,25 @@ theorem norm_sq_sum_tmul_eq_card_mul_sum {𝕜 X E H : Type*} [RCLike 𝕜] [Nor
   rw [← RCLike.ofReal_sum, ← RCLike.ofReal_natCast, ← RCLike.ofReal_mul, RCLike.ofReal_re]
 
 omit [Fintype G] in
-/-- **Functions of positive type are largest at `1`.** If `β (a⁻¹ * b) = ⟪u a, u b⟫` for vectors
-`u a` of an inner product space, then `β s ≤ β 1` for all `s`. -/
-theorem le_apply_one_of_inner_eq {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+/-- **Functions of positive type are bounded by their value at `1`.** If `φ (a⁻¹ * b) = ⟪u a, u b⟫`
+for vectors `u a` of an inner product space, then `‖φ s‖ ≤ re (φ 1)` for all `s`. -/
+theorem norm_apply_le_re_apply_one_of_inner_eq {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] {φ : G → 𝕜} {u : G → V}
+    (h : ∀ a b, ⟪u a, u b⟫_𝕜 = φ (a⁻¹ * b)) (s : G) : ‖φ s‖ ≤ RCLike.re (φ 1) := by
+  have h_norm (a : G) : ‖u a‖ ^ 2 = RCLike.re (φ 1) := by
+    rw [norm_sq_eq_re_inner (𝕜 := 𝕜), h, inv_mul_cancel]
+  calc ‖φ s‖ = ‖⟪u 1, u s⟫_𝕜‖ := by rw [h, inv_one, one_mul]
+    _ ≤ ‖u 1‖ * ‖u s‖ := norm_inner_le_norm (u 1) (u s)
+    _ ≤ RCLike.re (φ 1) := by nlinarith [sq_nonneg (‖u 1‖ - ‖u s‖), h_norm 1, h_norm s]
+
+omit [Fintype G] in
+/-- **Real functions of positive type are largest at `1`.** If `β (a⁻¹ * b) = ⟪u a, u b⟫` for
+vectors `u a` of an inner product space, then `β s ≤ β 1` for all `s`. -/
+theorem le_apply_one_of_inner_eq {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V]
     [InnerProductSpace 𝕜 V] {β : G → ℝ} {u : G → V}
     (h : ∀ a b, ⟪u a, u b⟫_𝕜 = β (a⁻¹ * b)) (s : G) : β s ≤ β 1 := by
-  have h_norm (a : G) : ‖u a‖ ^ 2 = β 1 := by
-    rw [← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K, h,
-      inv_mul_cancel]
-  have h_re : β s = RCLike.re ⟪u 1, u s⟫_𝕜 := by
-    rw [h, inv_one, one_mul, RCLike.ofReal_re]
-  calc β s = RCLike.re ⟪u 1, u s⟫_𝕜 := h_re
-    _ ≤ ‖u 1‖ * ‖u s‖ := re_inner_le_norm (u 1) (u s)
-    _ ≤ β 1 := by nlinarith [sq_nonneg (‖u 1‖ - ‖u s‖), h_norm 1, h_norm s]
+  have h_bound := norm_apply_le_re_apply_one_of_inner_eq (φ := fun s ↦ (β s : 𝕜)) h s
+  rw [RCLike.norm_ofReal, RCLike.ofReal_re] at h_bound
+  exact (le_abs_self _).trans h_bound
 
 end TauCeti

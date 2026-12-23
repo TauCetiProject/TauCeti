@@ -573,22 +573,16 @@ theorem frameMinor_zero : frameMinor T γ 0 = 1 := by
 variable {γ} in
 /-- **Frames whose first vector spans a fixed line.** Let `ϱ > 0`. If `γ` maps the first frame
 vector `f_0 = e_0` to a multiple of itself, then the leading minors `δ_j(γ)` of positive order
-vanish: the frame is isotropic and orthogonal to `e_0`, so the first column of the frame Gram
-matrix is zero. -/
+vanish: every frame vector, including `e_0` itself, is orthogonal to `e_0`, so the first column of
+the frame Gram matrix is zero. -/
 theorem frameMinor_eq_zero_of_apply_besselFrame_zero (hϱ : 0 < ϱ)
     (hγ : ∀ i, i ≠ besselFrame 0 → γ i (besselFrame 0) = 0) {j : Fin (ϱ + 2)} (hj : 0 < j.val) :
     frameMinor T γ j = 0 := by
-  have h_zero : besselFrame (κ := κ) (0 : Fin (ϱ + 1)) = .inl ⟨0, hϱ⟩ :=
-    besselFrame_castSucc ⟨0, hϱ⟩
   -- The first column of the frame Gram matrix vanishes.
   have h_col (a : Fin (ϱ + 1)) : frameGram T γ a 0 = 0 := by
-    induction a using Fin.lastCases with
-    | last =>
-      rw [frameGram_apply_last]
-      exact Finset.sum_eq_zero fun i _ ↦ by rw [hγ _ (by simp [h_zero]), mul_zero]
-    | cast b =>
-      rw [frameGram_apply_castSucc]
-      exact hγ _ (by simp [h_zero])
+    rw [frameGram_col_congr T γ (δ := 0) 0
+      (fun i ↦ hγ _ (by simp [besselFrame_eq_inl (b := 0) hϱ])) a, frameGram_apply,
+      Matrix.mul_zero, Matrix.zero_apply]
   rw [frameMinor_def]
   exact det_eq_zero_of_column_eq_zero ⟨0, hj⟩ fun a ↦ h_col _
 

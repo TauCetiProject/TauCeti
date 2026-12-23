@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The indefinite unitary group `U(p, q)`
@@ -84,7 +85,8 @@ The basic structure of these groups is recorded here.
 * `Matrix.det_mem_unitary_of_mem_unitaryGroupOf`: `star (det g) * det g = 1`.
 * `Matrix.unitaryGroupOf.scalarHom_injective`: the embedding of the unitary scalars is
   injective.
-* `Matrix.unitaryGroupOf.val_scalarHom_inv_mul`: `ζ⁻¹ g` has the matrix `star ζ • g`.
+* `Matrix.unitaryGroupOf.val_scalarHom_mul`, `Matrix.unitaryGroupOf.val_scalarHom_inv_mul`: `ζ g`
+  has the matrix `ζ • g`, and `ζ⁻¹ g` has the matrix `star ζ • g`.
 * `TauCeti.Matrix.mem_indefiniteUnitaryGroup_iff'`: membership in `U(p, q)` as the equation
   `g * J * star g = J`.
 * `TauCeti.Matrix.val_inv_of_mem_indefiniteUnitaryGroup`: the inverse of `g ∈ U(p, q)` is
@@ -239,13 +241,17 @@ theorem scalarHom_injective [Nonempty n] : Function.Injective (scalarHom A) := f
   rw [unitaryGroupOf.ext_iff, val_scalarHom, val_scalarHom] at h
   exact Subtype.ext (scalar_inj.mp h)
 
+/-- Multiplying an isometry `g` by the unitary scalar `ζ` multiplies its matrix by `ζ`. -/
+theorem val_scalarHom_mul (ζ : unitary R) (g : unitaryGroupOf A) :
+    ((scalarHom A ζ * g : unitaryGroupOf A) : GL n R).val = (ζ : R) • (g : GL n R).val :=
+  GeneralLinearGroup.coe_scalar_mul (Unitary.toUnits ζ) (g : GL n R)
+
 /-- Multiplying an isometry `g` by the inverse of the unitary scalar `ζ` multiplies its matrix by
 `star ζ`. -/
 theorem val_scalarHom_inv_mul (ζ : unitary R) (g : unitaryGroupOf A) :
     (((scalarHom A ζ)⁻¹ * g : unitaryGroupOf A) : GL n R).val =
       (star ζ : R) • (g : GL n R).val := by
-  rw [← map_inv, Subgroup.coe_mul, Units.val_mul, val_scalarHom, ← Unitary.star_eq_inv,
-    Unitary.coe_star, scalar_apply, smul_eq_diagonal_mul]
+  rw [← map_inv, val_scalarHom_mul, ← Unitary.star_eq_inv, Unitary.coe_star]
 
 section Congruence
 
