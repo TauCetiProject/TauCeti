@@ -175,7 +175,7 @@ six.** -/
 theorem six_le_finrank_of_vectorsOfNorm_one_eq_empty [Nontrivial L]
     (h1 : L.vectorsOfNorm 1 = ∅) : 6 ≤ finrank ℤ L := by
   by_contra! hn
-  exact hL.isPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty (n := 1) h1
+  exact minimum_ne_of_vectorsOfNorm_eq_empty (n := 1) h1
     (hL.minimum_eq_one_of_isUnimodular_of_finrank_le_five hU (by omega))
 
 /-- **A nonzero positive definite unimodular lattice of rank at most eight without vectors of norm
@@ -184,8 +184,7 @@ theorem minimum_eq_two_of_vectorsOfNorm_one_eq_empty [Nontrivial L]
     (h1 : L.vectorsOfNorm 1 = ∅) (hn : finrank ℤ L ≤ 8) : L.minimum = 2 := by
   have hle := hL.minimum_le_two_of_isUnimodular_of_finrank_le_eight hU hn
   have hpos := hL.minimum_pos
-  have hne :=
-    hL.isPosSemidef.minimum_ne_of_vectorsOfNorm_eq_empty (n := 1) h1
+  have hne := minimum_ne_of_vectorsOfNorm_eq_empty (n := 1) h1
   omega
 
 /-- **A nonzero even positive definite unimodular lattice of rank at most eight has minimum

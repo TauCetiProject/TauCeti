@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homotopy.Homotopic.Homotopy
 public import TauCeti.Topology.Homotopy.HurewiczFibration.MappingPath
 
 /-!
@@ -30,6 +31,8 @@ is a Hurewicz fibration.
 * `TauCeti.HomotopyPullback`: homotopy pullback with `fst`, `snd`, `pathMap`, `path`, `homotopy`.
 * `TauCeti.HomotopyPullback.lift`, `liftEquiv`, `liftStrict`, `ofPullback`: universal property and
   strict-pullback comparison.
+* `TauCeti.HomotopyPullback.lift_homotopic_lift`: homotopies that are homotopic relative to their
+  ends induce homotopic lifts.
 * `TauCeti.HomotopyPullback.swapHomeomorph`, `map`: symmetry and functoriality in cospan morphisms.
 * `TauCeti.HomotopyPullback.pullbackEndpointLeftHomeomorph`, `isHurewiczFibration_snd`,
   `isHurewiczFibration_fst`, `sndFiberHomeomorph`, `fstFiberHomeomorph`: fibration structure and
@@ -169,6 +172,23 @@ def lift (α : C(X, A)) (β : C(X, C)) (H : (f.comp α).Homotopy (g.comp β)) :
     ((homotopy f g).compContinuousMap (lift α β H)).cast
       (congrArg f.comp (fst_comp_lift α β H)) (congrArg g.comp (snd_comp_lift α β H)) = H := by
   ext ⟨_, _⟩ : 1; rfl
+
+/-- The two projections and the universal homotopy induce the identity. -/
+@[simp] theorem lift_fst_snd_homotopy (f : C(A, B)) (g : C(C, B)) :
+    lift (fst f g) (snd f g) (homotopy f g) = .id (HomotopyPullback f g) := by
+  ext p : 1; exact ext rfl rfl fun _ ↦ rfl
+
+/-- Homotopies `f ∘ α ⇝ g ∘ β` that are homotopic relative to their ends induce homotopic maps into
+the homotopy pullback. -/
+theorem lift_homotopic_lift {α : C(X, A)} {β : C(X, C)} {H H' : (f.comp α).Homotopy (g.comp β)}
+    (h : H.Homotopic H') : (lift α β H).Homotopic (lift α β H') := by
+  obtain ⟨K, hK₀, hK₁⟩ := ContinuousMap.Homotopy.homotopic_iff_exists.1 h
+  let K' : (f.comp (α.comp .snd)).Homotopy (g.comp (β.comp (.snd : C(I × X, X)))) :=
+    K.cast (ContinuousMap.comp_assoc _ _ _) (ContinuousMap.comp_assoc _ _ _)
+  exact ⟨{
+    toContinuousMap := lift (α.comp .snd) (β.comp .snd) K'
+    map_zero_left x := ext (by simp) (by simp) fun t ↦ by simp [K', hK₀]
+    map_one_left x := ext (by simp) (by simp) fun t ↦ by simp [K', hK₁] }⟩
 
 /-- Any continuous map `φ : C(X, HomotopyPullback f g)` is uniquely reconstructed as `lift` from
 its two projections and the pulled-back universal homotopy. -/

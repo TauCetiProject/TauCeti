@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # Galois action on field-valued points
@@ -23,7 +22,7 @@ For a scheme locally of finite type and an algebraic extension, every point has 
 constant orbit map for the Krull topology: on an affine neighbourhood it is determined by
 finitely many coordinates in `L`. The affine neighbourhood comes from
 `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`, and local constancy uses
-`AlgHom.stabilizer_isOpen_of_finiteType`.
+`IsLocallyConstant.of_mul_eq_of_fixes`.
 -/
 
 public section
@@ -115,18 +114,24 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
     [Algebra.IsIntegral K L]
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
     IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
+  classical
   -- The point factors through `Spec A` for a finitely generated `K`-algebra `A`, so every
-  -- automorphism fixing the corresponding `A`-point of `L` fixes the point.
+  -- automorphism fixing the images of finitely many generators of `A` fixes the point.
   obtain ⟨A, _, _, hA, φ, f, -, hfactor⟩ := exists_finiteType_spec_map_comp_eq X x
-  have hle : MulAction.stabilizer (L ≃ₐ[K] L) φ ≤ MulAction.stabilizer (L ≃ₐ[K] L) x := by
-    intro τ hτ
+  obtain ⟨generators, hgen⟩ := hA.out
+  refine IsLocallyConstant.of_mul_eq_of_fixes (generators.image φ)
+    (fun a _ ↦ Algebra.IsIntegral.isIntegral a) fun σ τ hτ ↦ ?_
+  have hfix : τ.toAlgHom.comp φ = φ := by
+    apply AlgHom.ext_of_adjoin_eq_top hgen
+    intro a ha
+    exact hτ (φ a) (Finset.mem_image_of_mem φ ha)
+  have hτx : τ • x = x := by
+    apply Over.OverMorphism.ext
     have hring : (τ : L →+* L).comp φ.toRingHom = φ.toRingHom :=
-      RingHom.ext <| AlgEquiv.smul_algHom_eq_self_iff.mp (MulAction.mem_stabilizer_iff.mp hτ)
-    refine MulAction.mem_stabilizer_iff.mpr (Over.OverMorphism.ext ?_)
+      congrArg AlgHom.toRingHom hfix
     rw [pointGaloisAction_smul_left, ← hfactor, ← Category.assoc, ← Spec.map_comp,
       ← CommRingCat.ofHom_comp, hring]
-  exact TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer <| Subgroup.isOpen_mono hle <|
-    φ.stabilizer_isOpen_of_finiteType fun a ↦ Algebra.IsIntegral.isIntegral (φ a)
+  rw [mul_smul, hτx]
 
 end Krull
 

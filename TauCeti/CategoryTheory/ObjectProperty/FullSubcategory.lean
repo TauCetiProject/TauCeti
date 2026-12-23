@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Limits.FullSubcategory
 
 /-!
@@ -54,6 +55,12 @@ objects satisfy `Q`, is canonically equivalent to restricting to `P ⊓ Q`
 leaves underlying objects and morphisms unchanged, commutes with the inclusions, and is
 linear whenever the ambient category is linear. No closure under isomorphisms is needed.
 The construction uses Mathlib's `ObjectProperty.lift` and `ObjectProperty.ιOfLE`.
+
+For `h : P ≤ Q`, the inclusion `ιOfLE h` is, after such a comparison, the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory`
+(`CategoryTheory.ObjectProperty.ιOfLE_eq_comp_inverseImage_ι`). So it preserves finite limits
+(colimits) when that inclusion does (`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE`,
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`).
 -/
 
 public section
@@ -214,6 +221,36 @@ lemma iteratedFullSubcategoryEquivalence_counitIso_inv_app_hom
     (X : (P ⊓ Q).FullSubcategory) :
     ((P.iteratedFullSubcategoryEquivalence Q).counitIso.inv.app X).hom = 𝟙 X.obj :=
   rfl
+
+section Exactness
+
+open Limits
+
+variable {P Q}
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` of `P.FullSubcategory` in `Q.FullSubcategory` is the
+inclusion of `P.inverseImage Q.ι`, after the equivalence of `P.FullSubcategory` with the full
+subcategory of `Q.FullSubcategory` on the objects in `P`. -/
+lemma ιOfLE_eq_comp_inverseImage_ι (h : P ≤ Q) :
+    ιOfLE h = (fullSubcategoryCongr (inf_eq_right.2 h)).inverse ⋙
+      (Q.iteratedFullSubcategoryEquivalence P).inverse ⋙ (P.inverseImage Q.ι).ι :=
+  (rfl)
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite limits when the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
+instance preservesFiniteLimits_ιOfLE (h : P ≤ Q) [PreservesFiniteLimits (P.inverseImage Q.ι).ι] :
+    PreservesFiniteLimits (ιOfLE h) := by
+  rw [ιOfLE_eq_comp_inverseImage_ι h]
+  infer_instance
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite colimits when the inclusion of
+`P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
+instance preservesFiniteColimits_ιOfLE (h : P ≤ Q)
+    [PreservesFiniteColimits (P.inverseImage Q.ι).ι] : PreservesFiniteColimits (ιOfLE h) := by
+  rw [ιOfLE_eq_comp_inverseImage_ι h]
+  infer_instance
+
+end Exactness
 
 section Linear
 

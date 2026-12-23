@@ -21,6 +21,9 @@ constant scalar (`UniformEquicontinuousOn.const_smul`). A family is uniformly eq
 exactly when the map `S → (ι →ᵤ G)` it defines is uniformly continuous
 (`uniformEquicontinuousOn_iff_uniformContinuousOn`), and the operations of the uniform group
 `ι →ᵤ G` are uniformly continuous.
+
+The iterates of a left translation of a left-uniform group are uniformly equicontinuous
+(`TauCeti.uniformEquicontinuous_iterate_mul_left`).
 -/
 
 public section
@@ -79,6 +82,18 @@ theorem uniformEquicontinuousOn_finsetProd [CommGroup G] [IsUniformGroup G] {F :
   | insert k s hk ih =>
     simp only [Finset.prod_insert hk]
     exact (h k (s.mem_insert_self k)).mul (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+
+/-- The iterates of a left translation of a group with its left uniform structure are uniformly
+equicontinuous. -/
+@[to_additive /-- The iterates of a left translation of an additive group with its left uniform
+structure are uniformly equicontinuous. -/]
+theorem uniformEquicontinuous_iterate_mul_left [Group G] [IsLeftUniformGroup G] (g : G) :
+    UniformEquicontinuous fun n : ℕ ↦ (g * ·)^[n] := by
+  intro U hU
+  rw [IsLeftUniformGroup.uniformity_eq (G := G)] at hU ⊢
+  obtain ⟨V, hV, hVU⟩ := hU
+  refine ⟨V, hV, fun x hx n ↦ hVU ?_⟩
+  simpa [mul_assoc] using hx
 
 end TauCeti
 
