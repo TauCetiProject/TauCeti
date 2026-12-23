@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Affine
 import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
@@ -101,15 +102,13 @@ theorem modularLambda_def (τ : ℂ) :
     modularLambda τ = 16 * (η (τ / 2) * η (2 * τ) ^ 2 / η τ ^ 3) ^ 8 :=
   (rfl)
 
-private theorem im_div_two_pos {τ : ℂ} (hτ : 0 < τ.im) : 0 < (τ / 2).im := by
-  simpa using half_pos hτ
-
 private theorem im_two_mul_pos {τ : ℂ} (hτ : 0 < τ.im) : 0 < (2 * τ).im := by
   simpa using mul_pos two_pos hτ
 
 /-- `λ` does not vanish on the upper half-plane. -/
 theorem modularLambda_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : modularLambda τ ≠ 0 := by
-  have h₁ := _root_.ModularForm.eta_ne_zero (im_div_two_pos hτ)
+  have hτ₂ : 0 < (τ / 2).im := mod_cast im_div_natCast_pos hτ 2
+  have h₁ := _root_.ModularForm.eta_ne_zero hτ₂
   have h₂ := _root_.ModularForm.eta_ne_zero (im_two_mul_pos hτ)
   have h₃ := _root_.ModularForm.eta_ne_zero hτ
   rw [modularLambda_def]
@@ -119,8 +118,9 @@ theorem modularLambda_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : modularLambda τ �
 /-- `λ` is complex differentiable at every point of the upper half-plane. -/
 theorem differentiableAt_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :
     DifferentiableAt ℂ modularLambda τ := by
+  have hτ₂ : 0 < (τ / 2).im := mod_cast im_div_natCast_pos hτ 2
   have h₁ : DifferentiableAt ℂ (fun z ↦ η (z / 2)) τ :=
-    (_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet (im_div_two_pos hτ)).comp
+    (_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hτ₂).comp
       (f := fun z : ℂ ↦ z / 2) τ (by fun_prop)
   have h₂ : DifferentiableAt ℂ (fun z ↦ η (2 * z)) τ :=
     (_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet (im_two_mul_pos hτ)).comp
@@ -265,7 +265,8 @@ private theorem modularLambda_neg_one_div_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
   have hτ0 : τ ≠ 0 := UpperHalfPlane.ne_zero ⟨τ, hτ⟩
   have hη := _root_.ModularForm.eta_ne_zero hτ
   have hA := eta_neg_one_div_sq (im_two_mul_pos hτ)
-  have hB := eta_neg_one_div_sq (im_div_two_pos hτ)
+  have hτ₂ : 0 < (τ / 2).im := mod_cast im_div_natCast_pos hτ 2
+  have hB := eta_neg_one_div_sq hτ₂
   have hC := eta_neg_one_div_sq hτ
   have e₁ : -1 / τ / 2 = -1 / (2 * τ) := by rw [div_div, mul_comm]
   have e₂ : 2 * (-1 / τ) = -1 / (τ / 2) := by field_simp

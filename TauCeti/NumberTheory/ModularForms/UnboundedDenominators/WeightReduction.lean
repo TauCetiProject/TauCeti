@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
+import TauCeti.Analysis.Complex.UpperHalfPlane.Affine
 import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
@@ -82,7 +83,7 @@ theorem weightReductionForm_eq :
 
 /-- The denominator `η(τ / 2)` of `h₀` does not vanish. -/
 private theorem eta_div_two_ne_zero (τ : ℍ) : η ((τ : ℂ) / 2) ≠ 0 :=
-  _root_.ModularForm.eta_ne_zero (by simpa using half_pos τ.im_pos)
+  _root_.ModularForm.eta_ne_zero (mod_cast im_div_natCast_pos τ.im_pos 2)
 
 /-- The denominator `16 η(τ / 2)²` of `h₀` does not vanish. -/
 private theorem smul_eta_div_two_sq_ne_zero (τ : ℍ) :

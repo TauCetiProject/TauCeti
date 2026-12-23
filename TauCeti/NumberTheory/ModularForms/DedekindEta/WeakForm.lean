@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Power
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Affine
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
@@ -35,11 +36,6 @@ open scoped ModularForm MatrixGroups Manifold
 
 namespace TauCeti.ModularForm
 
-/-- `τ / m` lies in the upper half-plane. -/
-private theorem im_div_natCast_pos (m : ℕ) [NeZero m] (τ : ℍ) : 0 < ((τ : ℂ) / m).im := by
-  rw [div_natCast_im]
-  exact div_pos τ.im_pos (by exact_mod_cast NeZero.pos m)
-
 /-- `η(m τ)²` as an eta quotient of level `m`. -/
 private theorem etaQuotient_single_two (m : ℕ) [NeZero m] (τ : ℂ) :
     etaQuotient m (Pi.single m 2) τ = η (m * τ) ^ 2 := by
@@ -56,7 +52,7 @@ private theorem etaQuotient_single_two_slash_S (m : ℕ) [NeZero m] :
     rw [UpperHalfPlane.modular_S_smul, UpperHalfPlane.coe_mk]
     field_simp [τ.ne_zero]
   rw [ModularForm.SL_slash_apply, etaQuotient_single_two, harg,
-    eta_neg_one_div_sq (im_div_natCast_pos m τ), ModularGroup.denom_S,
+    eta_neg_one_div_sq (im_div_natCast_pos τ.im_pos m), ModularGroup.denom_S,
     Pi.smul_apply, smul_eq_mul, zpow_neg_one]
   field_simp [τ.ne_zero]
 
@@ -98,7 +94,7 @@ theorem isWeakForm_eta_div_zpow_two_mul {m N : ℕ} {k : ℤ} (hkN : 12 ∣ k * 
       simp [h₀, hk]
   have : NeZero m := ⟨hm⟩
   have h := (isWeakForm_eta_div_sq m).zpow (fun τ ↦ pow_ne_zero 2 <|
-    _root_.ModularForm.eta_ne_zero (im_div_natCast_pos m τ)) k
+    _root_.ModularForm.eta_ne_zero (im_div_natCast_pos τ.im_pos m)) k
   rw [mul_one] at h
   refine IsWeakForm.of_slash_eq (Γ' := Gamma (m * 12)) ?_
     fun γ hγ ↦ eta_div_zpow_two_mul_slash_of_mem_Gamma hkN hγ
