@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.Basis.NonnegRepr.Incidence
 public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -37,6 +38,7 @@ and `TauCeti.exists_mem_dominantChamber_wallIndices_eq` in
 public noncomputable section
 
 open Module Set Submodule
+open scoped Matrix
 
 namespace RootPairing
 
@@ -69,6 +71,21 @@ def corootSpanBasis : Basis b.support R (P.corootSpan R) :=
     (f := (P.corootSpan R).subtype.restrictScalars ℤ) Subtype.val_injective
   rw [map_span, map_span, ← range_comp, ← range_comp]
   simpa [Function.comp_def, image_eq_range] using b.span_int_coroot_support
+
+/-- The coroot lattice consists of the integral combinations of the simple coroots. -/
+theorem mem_corootSpan_int_iff_exists {y : N} :
+    y ∈ P.corootSpan ℤ ↔ ∃ x : b.support → ℤ, y = ∑ i, x i • P.coroot i := by
+  rw [corootSpan, ← b.span_int_coroot_support, image_eq_range, mem_span_range_iff_exists_fun]
+  exact exists_congr fun _ ↦ eq_comm
+
+/-- A simple root pairs with an integral combination of the simple coroots by the corresponding row
+of the Cartan matrix. -/
+theorem root'_sum_zsmul_coroot [P.IsCrystallographic] (x : b.support → ℤ) (i : b.support) :
+    P.root' i (∑ j, x j • P.coroot j) = ((b.cartanMatrix *ᵥ x) i : R) := by
+  simp only [map_sum, map_zsmul, Matrix.mulVec, dotProduct, Int.cast_sum, Int.cast_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [root'_coroot_eq_pairing, ← b.algebraMap_cartanMatrixIn_apply ℤ, zsmul_eq_mul, mul_comm,
+    eq_intCast]
 
 /-- Every coroot in the coroot span is a natural linear combination of the simple
 coroots or the negative of such a combination. -/
