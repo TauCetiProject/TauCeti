@@ -25,13 +25,12 @@ additional term `k ∫₀^{nk} ‖u''‖`. The norms are those of `L²(Ω)`, `|�
 derivatives of order `r`, and `C` does not depend on `h`, `k`, `u` or `f`.
 
 These are the abstract bounds `TauCeti.semidiscrete_error_le` and `TauCeti.backwardEuler_error_le`
-with the Ritz defects estimated by `TauCeti.exists_ritz_error_le`. They are stated in `ℝ≥0∞`, so
+with the Ritz defects estimated by
+`TauCeti.exists_continuousLinearMap_isRitzProjection_eNorm_sub_le`. They are stated in `ℝ≥0∞`, so
 that no integrability of `|u'|_r` or `‖u''‖` is assumed.
 
 ## Main results
 
-* `TauCeti.exists_continuousLinearMap_isRitzProjection_eNorm_sub_le`: Ritz projections onto `S h`
-  exist, with `L²` error of order `h^r`.
 * `TauCeti.exists_semidiscrete_error_le`: the order `h^r` of the semidiscrete method.
 * `TauCeti.exists_backwardEuler_error_le`: the order `h^r + k` of the backward Euler method.
 
@@ -49,47 +48,6 @@ open scoped ENNReal InnerProductSpace
 namespace TauCeti
 
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-
-/-- Under `H²` regularity of the Dirichlet problem the Dirichlet form is nondegenerate on every
-trial space. Regularity includes solvability for every right side, and the weak equation with right
-side `v`, tested with `v`, reads `⟪∇z, ∇v⟫ = ‖v‖²`; so `∇v = 0` forces `v = 0`. -/
-private theorem eq_zero_of_forall_dirichletFormH1L0_eq_zero {Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : Submodule ℝ (W1p0 volume Ω 2)} :
-    ∀ v ∈ S, (∀ χ ∈ S, dirichletFormH1L0 Ω v χ = 0) → v = 0 := by
-  intro v hv h0
-  have hgrad := h0 v hv
-  obtain ⟨z, hz, -⟩ := hasAdjointH2Regularity_iff.1 hreg (W1p0.valueL v)
-  have hzv := (isWeakSolutionDirichlet_iff_inner _ z).1 hz v
-  simp only [Matrix.transpose_one, energyFormH1_one_zero_zero_eq_inner] at hzv
-  rw [dirichletFormH1L0_self, sq_eq_zero_iff, norm_eq_zero] at hgrad
-  rw [hgrad, inner_zero_right, W1p0.valueL_apply, eq_comm, inner_self_eq_zero] at hzv
-  exact W1p0.valueL_injective (by rw [W1p0.valueL_apply, hzv, map_zero])
-
-/-- **Ritz projections of order `h^r`.** Under `H²` regularity of the Dirichlet problem and
-approximation order `r ≥ 2` there is `C'` such that, for `0 < h < 1` and `S h` finite-dimensional,
-the Ritz projections onto `S h` form a continuous linear map `R` on `H¹₀(Ω)`, and
-`‖R w - w‖ ≤ C' h^r |ws|_{H^r}` whenever the value of `w` is that of `ws ∈ H^r(Ω)`. -/
-theorem exists_continuousLinearMap_isRitzProjection_eNorm_sub_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
-    (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ h ∈ Ioo (0 : ℝ) 1, FiniteDimensional ℝ (S h) →
-      ∃ R : W1p0 volume Ω 2 →L[ℝ] W1p0 volume Ω 2,
-        (∀ w, IsRitzProjection (dirichletFormH1L0 Ω) (S h) w (R w)) ∧
-        ∀ (w : W1p0 volume Ω 2) (ws : Wkp volume Ω 2 r),
-          Wkp.value r ws = W1p.value (w : W1p volume Ω 2) →
-          ‖W1p0.valueL (R w - w)‖ₑ ≤
-            ENNReal.ofReal (C' * h ^ r) * ENNReal.ofReal (Wkp.seminorm r r le_rfl ws) := by
-  obtain ⟨C', hC', hC⟩ := exists_ritz_error_le hr hreg hS
-  refine ⟨C', hC', fun h hh _ ↦ ?_⟩
-  obtain ⟨R, hR⟩ := exists_continuousLinearMap_isRitzProjection (dirichletFormH1L0 Ω) (S h)
-    (eq_zero_of_forall_dirichletFormH1L0_eq_zero hreg)
-  refine ⟨R, hR, fun w ws hws ↦ ?_⟩
-  rw [← ENNReal.ofReal_mul (mul_nonneg hC' (pow_nonneg hh.1.le r)), ← ofReal_norm,
-    W1p0.valueL_apply, Submodule.coe_sub]
-  exact ENNReal.ofReal_le_ofReal ((le_add_of_nonneg_right
-    (mul_nonneg hh.1.le (norm_nonneg _))).trans
-      (hC h hh r (one_le_two.trans hr) le_rfl w ws hws (R w) (hR w)))
 
 /-- The terms of the abstract error bounds that involve a projection `R`, for a curve `u` with
 derivative `u'` and an approximation `x` of `u 0`, are at most the initial error and
@@ -139,7 +97,7 @@ theorem exists_semidiscrete_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
   have := hfin h hh
   obtain ⟨R, hR, hRle⟩ := hC h hh this
   have hnd : ∀ v ∈ S h, (∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) → v = 0 :=
-    eq_zero_of_forall_dirichletFormH1L0_eq_zero hreg
+    fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
   have hnn : ∀ v ∈ S h, 0 ≤ dirichletFormH1L0 Ω v v := fun v _ ↦ dirichletFormH1L0_self_nonneg v
   have key := semidiscrete_error_le hnd hnn hu huh (Ru := fun s ↦ R (u s))
     (Rdu := fun s ↦ R (derivWithin u (Ici 0) s)) (fun s _ ↦ hR (u s)) (fun s _ ↦ hR _) ht
@@ -180,7 +138,7 @@ theorem exists_backwardEuler_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
   have := hfin h hh
   obtain ⟨R, hR, hRle⟩ := hC h hh this
   have hnd : ∀ v ∈ S h, (∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) → v = 0 :=
-    eq_zero_of_forall_dirichletFormH1L0_eq_zero hreg
+    fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
   have hnn : ∀ v ∈ S h, 0 ≤ dirichletFormH1L0 Ω v v := fun v _ ↦ dirichletFormH1L0_self_nonneg v
   have key := backwardEuler_error_le hnd hnn hk hu hu2 hU (Ru := fun s ↦ R (u s))
     (Rdu := fun s ↦ R (derivWithin u (Ici 0) s)) (fun s _ ↦ hR (u s)) (fun s _ ↦ hR _) n
