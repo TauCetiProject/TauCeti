@@ -15,6 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # The Lagrangians of complete splittings
@@ -439,6 +441,25 @@ private theorem form_ι_k (x : n₀ → R) (b : p → R) : star (D.ι *ᵥ x) �
 
 private theorem form_k_k (a b : p → R) : star (D.k *ᵥ a) ⬝ᵥ A *ᵥ D.k *ᵥ b = 0 := by
   rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, D.gram_kk, zero_mulVec, dotProduct_zero]
+
+variable (D) in
+/-- A vector `y` orthogonal to the span of `k` (`star (k a) A y = 0` for every `a`) has coordinate
+`lCoord y = 0`: the orthogonal of the span of `k` is the kernel of `kᴴ A = lCoord`. -/
+theorem lCoord_mulVec_eq_zero_of_orthogonal {y : n → R}
+    (hy : ∀ a, star (D.k *ᵥ a) ⬝ᵥ A *ᵥ y = 0) : D.lCoord *ᵥ y = 0 := by
+  rw [lCoord_def, ← mulVecLin_apply, ← LinearMap.mem_ker, ← orthogonalBilin_range_mulVecLin,
+    Submodule.mem_orthogonalBilin_range]
+  intro a
+  rw [toLinearMap₂'Aux_star_apply]
+  exact hy a
+
+variable (D) in
+/-- A vector `y` orthogonal to the span of `k` is `k (kCoord y) + ι (ιCoord y)`. -/
+theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_of_orthogonal {y : n → R}
+    (hy : ∀ a, star (D.k *ᵥ a) ⬝ᵥ A *ᵥ y = 0) :
+    D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y) = y := by
+  simpa [D.lCoord_mulVec_eq_zero_of_orthogonal hy] using
+    D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec y
 
 variable {L : Submodule R (n → R)} {L₀ : Submodule R (n₀ → R)}
 

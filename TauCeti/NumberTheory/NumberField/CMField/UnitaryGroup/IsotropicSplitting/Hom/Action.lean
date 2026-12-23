@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Action
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
 /-!
 # Splittings of spaces of maps moved by a rational isometry
@@ -44,16 +43,11 @@ has its adelic frame `k` moved by `x ↦ x γ⁻¹`. -/
 theorem smul_homSource_kVec (b : (n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) :
     ((γ • D).homSource T).kVec b =
       adelicUnitaryGroup.onHom E s s' (V.rationalEmbedding γ, 1) • (D.homSource T).kVec b := by
-  have hS := V.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 V.isUnit_gram)
   -- The rational isometry `x ↦ x γ⁻¹` of `Hom(V, T)`, that is `1 ⊗ (γ⁻¹)ᵀ`.
-  let k : unitaryGroupOf (V.hom T).gram :=
-    ⟨GeneralLinearGroup.kroneckerHom ((1 : GL n' E), GeneralLinearGroup.inverseTranspose γ.val), by
-      have h := (unitaryGroupOf.dualPairHom (T := T.gram) hS (γ, 1)).property
-      rwa [unitaryGroupOf.coe_dualPairHom, ← FramedHermitianSpace.gram_hom] at h⟩
-  have hk : (γ • D).homSource T = k • D.homSource T := by
+  have hk : (γ • D).homSource T = V.homIsometry T γ 1 • D.homSource T := by
     refine IsotropicSplitting.ext ?_ ?_ ?_ <;>
-      simp [k, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose,
+      simp [GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose,
         transpose_mul, ← mul_kronecker_mul]
-  rw [hk, smul_kVec, FramedHermitianSpace.rationalEmbedding_hom V T (γ := γ) (γ' := 1) rfl, map_one]
+  rw [hk, smul_kVec, FramedHermitianSpace.rationalEmbedding_homIsometry, map_one]
 
 end TauCeti.IsotropicSplitting
