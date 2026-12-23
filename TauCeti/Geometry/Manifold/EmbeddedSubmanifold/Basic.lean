@@ -45,7 +45,8 @@ lines and half-lines in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.HalfLine`
 * `TauCeti.isEmbeddedSubmanifoldAt_congr`: the predicate depends only on the germ of `A` at `x`.
 * `TauCeti.isOpen_setOf_isEmbeddedSubmanifoldAt`: it holds on an open set of points.
 * `TauCeti.isEmbeddedSubmanifoldAt_preimage_subtypeVal`: restriction to an open submanifold.
-* `Diffeomorph.isEmbeddedSubmanifoldAt_image_iff`: invariance under `C^r` diffeomorphisms.
+* `Diffeomorph.isEmbeddedSubmanifoldAt_preimage_iff`,
+  `Diffeomorph.isEmbeddedSubmanifoldAt_image_iff`: invariance under `C^r` diffeomorphisms.
 * `TauCeti.regularLocus_antitone`, `TauCeti.singularLocus_monotone`: dependence on `r`.
 * `TauCeti.isOpen_preimage_subtypeVal_regularLocus`, `IsClosed.singularLocus`: the regular locus is
   open in `A`, and the singular locus of a closed set is closed.
@@ -100,10 +101,20 @@ theorem congr (h : IsEmbeddedSubmanifoldAt I r k A x) (hAB : A =ᶠ[𝓝 x] B) :
     IsEmbeddedSubmanifoldAt I r k B x := by
   obtain ⟨L, φ, hL, hx, hA, hφ, hφ'⟩ := h
   obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 hAB
-  refine ⟨L, φ.restrOpen U hUo, hL, ⟨hx, hxU⟩, isSliceChart_iff.2 fun y hy ↦ ?_,
-    hφ.mono inter_subset_left, hφ'.mono fun y hy ↦ hy.1⟩
-  rw [φ.coe_restrOpen]
-  exact (hU y hy.2).symm.trans (hA.mem_iff hy.1)
+  have hAU : A ∩ U = B ∩ U := Set.ext fun y ↦ and_congr_left fun hy ↦ hU y hy
+  have hB : IsSliceChart (φ.restrOpen U hUo) L (B ∩ U) := hAU ▸ hA.restrOpen hUo
+  exact ⟨L, (φ.restrOpen U hUo).restrOpen U hUo, hL, ⟨⟨hx, hxU⟩, hxU⟩, hB.of_inter hUo,
+    hφ.mono fun y hy ↦ hy.1.1, hφ'.mono fun y hy ↦ hy.1.1⟩
+
+/-- The preimage of a submanifold under a `C^r` diffeomorphism is a submanifold. -/
+theorem preimage_diffeomorph {A : Set N} {x : M} (f : M ≃ₘ^r⟮I, J⟯ N)
+    (h : IsEmbeddedSubmanifoldAt J r k A (f x)) : IsEmbeddedSubmanifoldAt I r k (f ⁻¹' A) x := by
+  obtain ⟨L, φ, hL, hx, hA, hφ, hφ'⟩ := h
+  refine ⟨L, f.toHomeomorph.toOpenPartialHomeomorph.trans φ, hL, ⟨mem_univ _, hx⟩, ?_,
+    hφ.comp f.contMDiff.contMDiffOn fun y hy ↦ hy.2,
+    f.symm.contMDiff.comp_contMDiffOn (hφ'.mono inter_subset_left)⟩
+  convert hA.comp f.toHomeomorph.toOpenPartialHomeomorph using 1
+  simp
 
 end IsEmbeddedSubmanifoldAt
 
@@ -132,48 +143,39 @@ theorem isEmbeddedSubmanifoldAt_preimage_subtypeVal {U : Opens M} {x : U} :
   have hxι : x ∈ ι.source := by simp [ι]
   constructor
   · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
-    refine ⟨L, ι.symm.trans φ, hL, ?_, isSliceChart_iff.2 fun y hy ↦ ?_, ?_, ?_⟩
-    · exact ⟨ι.map_source hxι, by rwa [← ι.left_inv hxι] at hx⟩
-    · rw [OpenPartialHomeomorph.trans_source] at hy
-      rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hA.mem_iff hy.2, mem_preimage]
-      -- `ι` is the inclusion `U → M`, so `ι.symm y` is `y` read as a point of `U`.
-      have hy' := ι.right_inv hy.1
-      simp only [ι, TopologicalSpace.Opens.openPartialHomeomorphSubtypeCoe_coe] at hy' ⊢
-      rw [hy']
-    · exact hφ.comp (hι.mono inter_subset_left) fun y hy ↦ hy.2
-    · exact contMDiff_subtypeVal.comp_contMDiffOn (hφ'.mono inter_subset_left)
+    have h : IsEmbeddedSubmanifoldAt I r k
+        (ι.symm.source ∩ ι.symm ⁻¹' (Subtype.val ⁻¹' A)) (x : M) :=
+      ⟨L, ι.symm.trans φ, hL, ⟨ι.map_source hxι, by rwa [← ι.left_inv hxι] at hx⟩,
+        hA.comp ι.symm, hφ.comp (hι.mono inter_subset_left) fun y hy ↦ hy.2,
+        contMDiff_subtypeVal.comp_contMDiffOn (hφ'.mono inter_subset_left)⟩
+    refine h.congr ?_
+    filter_upwards [ι.open_target.mem_nhds (ι.map_source hxι)] with y hy
+    -- `ι` is the inclusion `U → M`, so `ι.symm y` is `y` read as a point of `U`.
+    have hy' : (ι.symm y : M) = y := ι.right_inv hy
+    exact (and_iff_right hy).trans <| iff_of_eq (congrArg (· ∈ A) hy')
   · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
-    refine ⟨L, ι.trans φ, hL, ⟨hxι, hx⟩, isSliceChart_iff.2 fun y hy ↦ ?_, ?_, ?_⟩
-    · rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage] at hy
-      rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hA.mem_iff hy.2, mem_preimage]
-      simp only [ι, TopologicalSpace.Opens.openPartialHomeomorphSubtypeCoe_coe]
-    · exact hφ.comp contMDiff_subtypeVal.contMDiffOn fun y hy ↦ hy.2
-    · exact hι.comp (hφ'.mono inter_subset_left) fun y hy ↦ hy.2
+    refine ⟨L, ι.trans φ, hL, ⟨hxι, hx⟩, ?_,
+      hφ.comp contMDiff_subtypeVal.contMDiffOn fun y hy ↦ hy.2,
+      hι.comp (hφ'.mono inter_subset_left) fun y hy ↦ hy.2⟩
+    convert hA.comp ι using 1
+    simp [ι]
+
+/-- **Invariance under diffeomorphisms**, for preimages: `f ⁻¹' A` is a `C^r` embedded
+`k`-submanifold near `x` exactly when `A` is one near `f x`. -/
+theorem _root_.Diffeomorph.isEmbeddedSubmanifoldAt_preimage_iff {A : Set N} {x : M}
+    (f : M ≃ₘ^r⟮I, J⟯ N) :
+    IsEmbeddedSubmanifoldAt I r k (f ⁻¹' A) x ↔ IsEmbeddedSubmanifoldAt J r k A (f x) := by
+  refine ⟨fun h ↦ ?_, .preimage_diffeomorph f⟩
+  rw [← f.symm_apply_apply x] at h
+  have h' := h.preimage_diffeomorph f.symm
+  rwa [← f.image_eq_preimage_symm, ← f.symm_image_eq_preimage, f.image_symm_image] at h'
 
 /-- **Invariance under diffeomorphisms**: a `C^r` diffeomorphism `f` carries the points near which
 `A` is a `C^r` embedded `k`-submanifold to those near which `f '' A` is one. -/
 theorem _root_.Diffeomorph.isEmbeddedSubmanifoldAt_image_iff (f : M ≃ₘ^r⟮I, J⟯ N) :
     IsEmbeddedSubmanifoldAt J r k (f '' A) (f x) ↔ IsEmbeddedSubmanifoldAt I r k A x := by
   have hf : Function.Injective f := f.injective
-  constructor
-  · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
-    refine ⟨L, f.toHomeomorph.transOpenPartialHomeomorph φ, hL, hx,
-      isSliceChart_iff.2 fun y hy ↦ ?_, hφ.comp f.contMDiff.contMDiffOn fun y hy ↦ hy,
-      f.symm.contMDiff.comp_contMDiffOn hφ'⟩
-    rw [Homeomorph.transOpenPartialHomeomorph_source, mem_preimage,
-      Diffeomorph.coe_toHomeomorph] at hy
-    rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
-      Diffeomorph.coe_toHomeomorph, ← hA.mem_iff hy, hf.mem_set_image]
-  · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩
-    refine ⟨L, f.symm.toHomeomorph.transOpenPartialHomeomorph φ, hL, ?_,
-      isSliceChart_iff.2 fun y hy ↦ ?_, hφ.comp f.symm.contMDiff.contMDiffOn fun y hy ↦ hy,
-      f.contMDiff.comp_contMDiffOn hφ'⟩
-    · rw [Homeomorph.transOpenPartialHomeomorph_source, mem_preimage]
-      exact (f.symm_apply_apply x).symm ▸ hx
-    · rw [Homeomorph.transOpenPartialHomeomorph_source, mem_preimage,
-        Diffeomorph.coe_toHomeomorph] at hy
-      rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
-        Diffeomorph.coe_toHomeomorph, ← hA.mem_iff hy, ← hf.mem_set_image, f.apply_symm_apply]
+  rw [← f.isEmbeddedSubmanifoldAt_preimage_iff, hf.preimage_image]
 
 /-! ### The regular and the singular locus -/
 

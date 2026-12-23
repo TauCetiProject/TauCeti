@@ -98,7 +98,7 @@ theorem singularSet_crossingLines (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![
   simp only [singularSet_def, weight_add, weight_smul, Measure.support_add,
     Measure.support_smul_measure _ _ hc, Measure.support_smul_measure _ _ hd,
     support_weight_lineVarifold_zero, Opens.coe_top, inter_univ]
-  exact singularLocus_span_union_span hr hab
+  exact singularLocus_span_singleton_union_span_singleton hr hab
 
 /-- **The triple junction**: the varifold of the three half-lines from `0` in directions `a`, `b`
 and `-(a + b)`, for linearly independent `a` and `b`, is singular exactly at `0`, for every class

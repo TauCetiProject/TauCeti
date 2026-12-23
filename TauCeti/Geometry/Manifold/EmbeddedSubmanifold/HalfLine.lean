@@ -22,8 +22,8 @@ other than `0`, and is not one near `0`. The same holds for the union of two dif
 
 * `TauCeti.singularLocus_iUnion_halfLine`: finitely many half-lines from `0` in pairwise different
   directions, two of them linearly independent, are singular exactly at `0`.
-* `TauCeti.singularLocus_span_union_span`: two crossing lines are singular exactly at the crossing
-  point.
+* `TauCeti.singularLocus_span_singleton_union_span_singleton`: two crossing lines are
+  singular exactly at the crossing point.
 -/
 
 public section
@@ -99,7 +99,8 @@ theorem singularLocus_iUnion_halfLine {ι : Type*} [Finite ι] {u : ι → E} (h
       exact ht0.not_ge (smul_left_injective ℝ (hu m) hst ▸ neg_nonpos.2 hs)
 
 /-- **Two crossing lines** are singular exactly at the crossing point. -/
-theorem singularLocus_span_union_span (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b]) :
+theorem singularLocus_span_singleton_union_span_singleton (hr : 1 ≤ r)
+    (hab : LinearIndependent ℝ ![a, b]) :
     singularLocus 𝓘(ℝ, E) r 1 ((ℝ ∙ a : Set E) ∪ (ℝ ∙ b)) = {0} := by
   have ha : ¬ SameRay ℝ a (-a) := fun h ↦ hab.ne_zero 0 (eq_zero_of_sameRay_self_neg h)
   have hb : ¬ SameRay ℝ b (-b) := fun h ↦ hab.ne_zero 1 (eq_zero_of_sameRay_self_neg h)

@@ -171,20 +171,15 @@ theorem IsEmbeddedSubmanifoldAt.preimage_continuousLinearEquiv {A : Set E'} (e :
   obtain ⟨L, φ, hL, hx, hA, hφ, hφ'⟩ := isEmbeddedSubmanifoldAt_iff.1 h
   rw [contMDiffOn_iff_contDiffOn] at hφ hφ'
   refine isEmbeddedSubmanifoldAt_iff.2 ⟨L.map (e.symm : E' →ₗ[𝕜] E),
-    (e.toHomeomorph.transOpenPartialHomeomorph φ).transHomeomorph e.symm.toHomeomorph, ?_, hx,
-    isSliceChart_iff.2 fun y hy ↦ ?_, ?_, ?_⟩
+    (e.toHomeomorph.toOpenPartialHomeomorph.trans φ).trans
+      e.symm.toHomeomorph.toOpenPartialHomeomorph, ?_, ⟨⟨mem_univ _, hx⟩, mem_univ _⟩, ?_,
+    contMDiffOn_iff_contDiffOn.2 <| e.symm.contDiff.comp_contDiffOn <|
+      hφ.comp e.contDiff.contDiffOn fun y hy ↦ hy.1.2,
+    contMDiffOn_iff_contDiffOn.2 <| e.symm.contDiff.comp_contDiffOn <|
+      hφ'.comp e.contDiff.contDiffOn fun y hy ↦ hy.2.1⟩
   · exact (e.symm.toLinearEquiv.submoduleMap L).rank_eq_natCast_iff.1 hL
-  · rw [OpenPartialHomeomorph.transHomeomorph_source, Homeomorph.transOpenPartialHomeomorph_source,
-      mem_preimage, ContinuousLinearEquiv.coe_toHomeomorph] at hy
-    rw [OpenPartialHomeomorph.transHomeomorph_apply, Homeomorph.transOpenPartialHomeomorph_apply,
-      Function.comp_apply, Function.comp_apply, ContinuousLinearEquiv.coe_toHomeomorph,
-      ContinuousLinearEquiv.coe_toHomeomorph, mem_preimage, hA.mem_iff hy, Submodule.map_coe,
-      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
-      e.symm.injective.mem_set_image]
-  · exact (e.symm.contDiff.comp_contDiffOn
-      (hφ.comp e.contDiff.contDiffOn fun y hy ↦ hy)).contMDiffOn
-  · exact (e.symm.contDiff.comp_contDiffOn
-      (hφ'.comp e.contDiff.contDiffOn fun y hy ↦ hy)).contMDiffOn
+  · convert (hA.comp e.toHomeomorph.toOpenPartialHomeomorph).transHomeomorph
+      e.symm.toHomeomorph using 1 <;> simp
 
 /-- **Invariance under continuous linear equivalences**, between spaces that may be different. -/
 theorem _root_.ContinuousLinearEquiv.isEmbeddedSubmanifoldAt_preimage_iff {A : Set E'}

@@ -48,20 +48,16 @@ theorem Topology.IsEmbedding.isEmbeddedSubmanifoldAt_range [I.Boundaryless] [J.B
   rw [J.range_eq_univ] at hΦ
   let ι : E' →ₗ[𝕜] E := h.equiv.toLinearMap ∘ₗ LinearMap.inl 𝕜 E' F
   have hι : Function.Injective ι := h.equiv.injective.comp LinearMap.inl_injective
+  have hS : (LinearMap.range ι : Set E) =
+      h.equiv.toHomeomorph '' ((univ : Set E') ×ˢ ({0} : Set F)) := by
+    ext y
+    simp [ι]
   refine isEmbeddedSubmanifoldAt_iff.2 ⟨LinearMap.range ι,
-    Φ.transHomeomorph h.equiv.toHomeomorph, ?_, hx, isSliceChart_iff.2 fun y hy ↦ ?_,
-    h.equiv.contDiff.contMDiff.comp_contMDiffOn hs,
-    hs'.comp h.equiv.symm.contDiff.contMDiff.contMDiffOn fun y hy ↦ hy⟩
-  · exact (LinearEquiv.ofInjective ι hι).rank_eq_natCast_iff.1 hk
-  · -- Both sides say that the second coordinate of `Φ y` vanishes.
-    rw [OpenPartialHomeomorph.transHomeomorph_source] at hy
-    rw [hΦ.mem_iff hy, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-      SetLike.mem_coe, LinearMap.mem_range]
-    simp only [ι, LinearMap.coe_comp, Function.comp_apply, LinearMap.inl_apply,
-      ContinuousLinearEquiv.coe_toHomeomorph, LinearEquiv.coe_toLinearMap,
-      ContinuousLinearEquiv.coe_toLinearEquiv, h.equiv.injective.eq_iff, mem_prod, mem_univ,
-      mem_singleton_iff, true_and]
-    exact ⟨fun hy0 ↦ ⟨(Φ y).1, Prod.ext rfl hy0.symm⟩, by rintro ⟨z, hz⟩; rw [← hz]⟩
+    Φ.trans h.equiv.toHomeomorph.toOpenPartialHomeomorph,
+    (LinearEquiv.ofInjective ι hι).rank_eq_natCast_iff.1 hk, ⟨hx, mem_univ _⟩,
+    hS ▸ hΦ.transHomeomorph h.equiv.toHomeomorph,
+    h.equiv.contDiff.contMDiff.comp_contMDiffOn (hs.mono inter_subset_left),
+    hs'.comp h.equiv.symm.contDiff.contMDiff.contMDiffOn fun y hy ↦ hy.2⟩
 
 /-- Every point of the image of a `C^r` embedding of a `k`-dimensional boundaryless manifold into a
 boundaryless manifold is a regular point of this image. -/
