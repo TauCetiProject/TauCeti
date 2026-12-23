@@ -206,7 +206,7 @@ theorem sum_neighborFinset_latticeGraph {M : Type*} [AddCommMonoid M] (x : Fin d
     simp
   rw [h, sum_image (injective_sumElim_add_sub_single x).injOn, Fintype.sum_sum_type,
     sum_add_distrib]
-  rfl
+  simp only [Sum.elim_inl, Sum.elim_inr]
 
 /-- In a subgraph `H` of `ℤ^d`, the neighbours of `x` are those of the `2d` points `x ± eᵢ` that
 are adjacent to `x` in `H`. -/

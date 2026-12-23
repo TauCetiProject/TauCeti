@@ -39,8 +39,10 @@ infinite graph. Consequently
 ## Main declarations
 
 * `SimpleGraph.nonneg_of_sum_neighborFinset_le`: the minimum principle.
-* `SimpleGraph.dirichletMatrix` and `SimpleGraph.posDef_dirichletMatrix`: the matrix `m - Δ_S` and
-  its positivity.
+* `SimpleGraph.dirichletMatrix`: the matrix `m - Δ_S`.
+* `SimpleGraph.posDef_dirichletMatrix_of_pos` and `SimpleGraph.posDef_dirichletMatrix`: it is
+  positive definite, for `m > 0` on every locally finite graph, and for `m ≥ 0` on infinite
+  connected ones.
 * `SimpleGraph.dirichletGreen`: the Dirichlet Green function, extended by zero.
 * `SimpleGraph.dirichletGreen_nonneg`, `SimpleGraph.dirichletGreen_mono`: positivity and
   monotonicity in the volume.
@@ -138,6 +140,7 @@ theorem dirichletMatrix_def (S : Finset V) (m : ℝ) :
       diagonal (fun x : S ↦ (G.degree (x : V) : ℝ) + m) - (G.adjMatrix ℝ).submatrix (↑) (↑) :=
   (rfl)
 
+@[simp]
 theorem dirichletMatrix_apply_self (S : Finset V) (m : ℝ) (x : S) :
     G.dirichletMatrix S m x x = G.degree (x : V) + m := by
   simp [dirichletMatrix_def]
@@ -146,7 +149,7 @@ theorem dirichletMatrix_apply_of_ne (S : Finset V) (m : ℝ) {x y : S} (h : x �
     G.dirichletMatrix S m x y = -G.adjMatrix ℝ (x : V) y := by
   simp [dirichletMatrix_def, h]
 
-theorem dirichletMatrix_apply_nonpos (S : Finset V) (m : ℝ) {x y : S} (h : x ≠ y) :
+theorem dirichletMatrix_apply_nonpos_of_ne (S : Finset V) (m : ℝ) {x y : S} (h : x ≠ y) :
     G.dirichletMatrix S m x y ≤ 0 := by
   rw [dirichletMatrix_apply_of_ne S m h, adjMatrix_apply]
   split_ifs <;> simp
@@ -169,53 +172,57 @@ theorem dirichletMatrix_mulVec_restrict (S : Finset V) (m : ℝ) {u : V → ℝ}
   · rw [Finset.mem_sdiff, mem_neighborFinset, mem_filter] at hy
     exact hy.2 ⟨hyS, hy.1⟩
 
-/-- **Positivity of the Dirichlet matrix.** On an infinite connected locally finite graph the matrix
-`m - Δ_S` is positive definite for every finite set `S` and every `m ≥ 0`, including `m = 0`. -/
-theorem posDef_dirichletMatrix [Infinite V] (hG : G.Connected) (hm : 0 ≤ m) (S : Finset V) :
+private theorem isHermitian_dirichletMatrix (S : Finset V) (m : ℝ) :
+    (G.dirichletMatrix S m).IsHermitian :=
+  isHermitian_iff_isSymm.2 (isSymm_dirichletMatrix S m)
+
+/-- **Positivity of the massive Dirichlet matrix.** On every locally finite graph the matrix
+`m - Δ_S` is positive definite for `m > 0`, since it is strictly diagonally dominant. -/
+theorem posDef_dirichletMatrix_of_pos (hm : 0 < m) (S : Finset V) :
     (G.dirichletMatrix S m).PosDef := by
-  have hherm (r : ℝ) : (G.dirichletMatrix S r).IsHermitian := by
-    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
-    exact isSymm_dirichletMatrix S r
-  -- For `r > 0` the matrix is strictly diagonally dominant.
-  have hpos {r : ℝ} (hr : 0 < r) : (G.dirichletMatrix S r).PosDef := by
-    refine (hherm r).posDef_of_sum_row_lt_diag fun x ↦ ?_
-    have hrow : ∑ y ∈ univ.erase x, ‖G.dirichletMatrix S r x y‖ ≤ G.degree (x : V) := by
-      calc _ = ∑ y ∈ univ.erase x, G.adjMatrix ℝ (x : V) y := by
-            refine sum_congr rfl fun y hy ↦ ?_
-            rw [dirichletMatrix_apply_of_ne S r (ne_of_mem_erase hy).symm, norm_neg,
-              adjMatrix_apply]
-            split_ifs <;> simp
-        _ ≤ ∑ y : S, G.adjMatrix ℝ (x : V) y :=
-            sum_le_sum_of_subset_of_nonneg (erase_subset _ _) fun y _ _ ↦ by
-              rw [adjMatrix_apply]; split_ifs <;> simp
-        _ = #{y ∈ S | G.Adj x y} := by
-            rw [sum_coe_sort S fun y ↦ G.adjMatrix ℝ (x : V) y]
-            simp [adjMatrix_apply]
-        _ ≤ G.degree (x : V) := by
-            rw [← card_neighborFinset_eq_degree]
-            exact_mod_cast card_le_card fun y hy ↦ by simpa using (mem_filter.1 hy).2
-    refine hrow.trans_lt ?_
-    rw [dirichletMatrix_apply_self]
-    simpa using hr
-  -- Hence the matrix is positive semidefinite for `m ≥ 0`.
-  have hsemi : (G.dirichletMatrix S m).PosSemidef := by
-    refine PosSemidef.of_dotProduct_mulVec_nonneg (hherm m) fun v ↦ ?_
-    have hadd (r : ℝ) : G.dirichletMatrix S (m + r) = G.dirichletMatrix S m + r • 1 := by
-      ext x y
-      rcases eq_or_ne x y with rfl | h
-      · simp [dirichletMatrix_apply_self, add_assoc]
-      · simp [dirichletMatrix_apply_of_ne S _ h, h]
-    have hlim : Tendsto (fun r : ℝ ↦ star v ⬝ᵥ G.dirichletMatrix S (m + r) *ᵥ v) (𝓝[>] 0)
-        (𝓝 (star v ⬝ᵥ G.dirichletMatrix S m *ᵥ v)) := by
-      simp only [hadd, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul]
-      refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
-    refine ge_of_tendsto hlim ?_
-    filter_upwards [self_mem_nhdsWithin] with r hr
-    exact (hpos (add_pos_of_nonneg_of_pos hm hr)).posSemidef.dotProduct_mulVec_nonneg v
-  -- It is invertible, by the uniqueness of decaying solutions.
-  refine hsemi.posDef_iff_isUnit.2 ?_
-  rw [← mulVec_injective_iff_isUnit]
-  refine (injective_iff_map_eq_zero (G.dirichletMatrix S m).mulVecLin).2 fun v hv ↦ ?_
+  refine (isHermitian_dirichletMatrix S m).posDef_of_sum_row_lt_diag fun x ↦ ?_
+  have hrow : ∑ y ∈ univ.erase x, ‖G.dirichletMatrix S m x y‖ ≤ G.degree (x : V) := by
+    calc _ = ∑ y ∈ univ.erase x, G.adjMatrix ℝ (x : V) y := by
+          refine sum_congr rfl fun y hy ↦ ?_
+          rw [dirichletMatrix_apply_of_ne S m (ne_of_mem_erase hy).symm, norm_neg, adjMatrix_apply]
+          split_ifs <;> simp
+      _ ≤ ∑ y : S, G.adjMatrix ℝ (x : V) y :=
+          sum_le_sum_of_subset_of_nonneg (erase_subset _ _) fun y _ _ ↦ by
+            rw [adjMatrix_apply]; split_ifs <;> simp
+      _ = #{y ∈ S | G.Adj x y} := by
+          rw [sum_coe_sort S fun y ↦ G.adjMatrix ℝ (x : V) y]
+          simp [adjMatrix_apply]
+      _ ≤ G.degree (x : V) := by
+          rw [← card_neighborFinset_eq_degree]
+          exact_mod_cast card_le_card fun y hy ↦ by simpa using (mem_filter.1 hy).2
+  refine hrow.trans_lt ?_
+  rw [dirichletMatrix_apply_self]
+  simpa using hm
+
+/-- The Dirichlet matrix `m - Δ_S` of a locally finite graph is positive semidefinite for
+`m ≥ 0`. -/
+theorem posSemidef_dirichletMatrix (hm : 0 ≤ m) (S : Finset V) :
+    (G.dirichletMatrix S m).PosSemidef := by
+  -- Let an added mass tend to zero.
+  refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_dirichletMatrix S m) fun v ↦ ?_
+  have hadd (r : ℝ) : G.dirichletMatrix S (m + r) = G.dirichletMatrix S m + r • 1 := by
+    ext x y
+    rcases eq_or_ne x y with rfl | h
+    · simp [add_assoc]
+    · simp [dirichletMatrix_apply_of_ne S _ h, h]
+  have hlim : Tendsto (fun r : ℝ ↦ star v ⬝ᵥ G.dirichletMatrix S (m + r) *ᵥ v) (𝓝[>] 0)
+      (𝓝 (star v ⬝ᵥ G.dirichletMatrix S m *ᵥ v)) := by
+    simp only [hadd, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul]
+    refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [self_mem_nhdsWithin] with r hr
+  exact (posDef_dirichletMatrix_of_pos (add_pos_of_nonneg_of_pos hm hr)
+    S).posSemidef.dotProduct_mulVec_nonneg v
+
+/-- On an infinite connected locally finite graph the matrix `m - Δ_S`, `m ≥ 0`, has trivial kernel:
+a vector in the kernel, extended by zero, is a decaying solution of `(m - Δ) u = 0` on `S`. -/
+private theorem eq_zero_of_dirichletMatrix_mulVec_eq_zero [Infinite V] (hG : G.Connected)
+    (hm : 0 ≤ m) {S : Finset V} {v : S → ℝ} (hv : G.dirichletMatrix S m *ᵥ v = 0) : v = 0 := by
   set u : V → ℝ := fun x ↦ if h : x ∈ S then v ⟨x, h⟩ else 0
   have hu0 (x : V) (hx : x ∉ S) : u x = 0 := by simp [u, hx]
   have huv : (fun y : S ↦ u y) = v := by ext y; simp [u]
@@ -231,8 +238,21 @@ theorem posDef_dirichletMatrix [Infinite V] (hG : G.Connected) (hm : 0 ≤ m) (S
   have h₂ : 0 ≤ -u := nonneg_of_sum_neighborFinset_le hG hm
     (by have h := hulim.neg; rw [neg_zero] at h; exact h) (S := S)
     (fun x hx ↦ by simp [sub_eq_zero.1 (hsol x hx)]) fun x hx ↦ by simp [hu0 x hx]
-  rw [← huv, le_antisymm (neg_nonneg.1 h₂) h₁]
-  rfl
+  have hu : u = 0 := le_antisymm (neg_nonneg.1 h₂) h₁
+  rw [← huv, hu]
+  ext y
+  rw [Pi.zero_apply, Pi.zero_apply]
+
+/-- **Positivity of the Dirichlet matrix.** On an infinite connected locally finite graph the matrix
+`m - Δ_S` is positive definite for every finite set `S` and every `m ≥ 0`, including `m = 0`. For
+`m > 0` see also `SimpleGraph.posDef_dirichletMatrix_of_pos`, which needs neither hypothesis on the
+graph. -/
+theorem posDef_dirichletMatrix [Infinite V] (hG : G.Connected) (hm : 0 ≤ m) (S : Finset V) :
+    (G.dirichletMatrix S m).PosDef := by
+  refine (posSemidef_dirichletMatrix hm S).posDef_iff_isUnit.2 ?_
+  rw [← mulVec_injective_iff_isUnit]
+  exact (injective_iff_map_eq_zero (G.dirichletMatrix S m).mulVecLin).2 fun v hv ↦
+    eq_zero_of_dirichletMatrix_mulVec_eq_zero hG hm hv
 
 /-! ### The Dirichlet Green function -/
 
@@ -248,10 +268,12 @@ theorem dirichletGreen_coe_coe (S : Finset V) (m : ℝ) (x y : S) :
     G.dirichletGreen S m x y = (G.dirichletMatrix S m)⁻¹ x y := by
   simp [dirichletGreen]
 
+@[simp]
 theorem dirichletGreen_of_notMem_left {S : Finset V} {x : V} (hx : x ∉ S) (m : ℝ) (y : V) :
     G.dirichletGreen S m x y = 0 := by
   simp [dirichletGreen, hx]
 
+@[simp]
 theorem dirichletGreen_of_notMem_right {S : Finset V} {y : V} (hy : y ∉ S) (m : ℝ) (x : V) :
     G.dirichletGreen S m x y = 0 := by
   simp [dirichletGreen, hy]
@@ -300,7 +322,7 @@ theorem dirichletGreen_nonneg (S : Finset V) (x y : V) : 0 ≤ G.dirichletGreen 
   rw [dirichletGreen]
   split_ifs with h
   · exact (posDef_dirichletMatrix hG hm S).posSemidef.inv_apply_nonneg_of_offDiag_nonpos
-      (fun _ _ ↦ dirichletMatrix_apply_nonpos S m) _ _
+      (fun _ _ ↦ dirichletMatrix_apply_nonpos_of_ne S m) _ _
   · exact le_rfl
 
 /-- **Comparison with supersolutions.** If `H ≥ 0` tends to `0` at infinity and `(m - Δ) H ≥ δ_y` on

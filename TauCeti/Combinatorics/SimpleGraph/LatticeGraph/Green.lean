@@ -9,7 +9,7 @@ public import Mathlib.Data.Pi.Interval
 public import TauCeti.Analysis.Fourier.LatticeGreen
 public import TauCeti.Combinatorics.SimpleGraph.DirichletGreen
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
-import Mathlib.Order.Filter.AtTopBot.Finset
+import TauCeti.Data.Pi.Interval
 
 /-!
 # Dirichlet Green functions of the lattice `ℤ^d` converge
@@ -103,26 +103,12 @@ theorem tendsto_dirichletGreen_latticeGraph (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ 
   tendsto_dirichletGreen connected_latticeGraph hm (H := fun x ↦ latticeGreen m (x - y))
     (tendsto_latticeGreen_sub_cofinite hm h y) (fun z ↦ latticeGreen_sub_eq hm h z y) x
 
-omit [NeZero d] in
-/-- The boxes `[-R, R]^d` increase to `ℤ^d`. -/
-theorem tendsto_Icc_neg_natCast_atTop :
-    Tendsto (fun R : ℕ ↦ Icc (-(R : Fin d → ℤ)) R) atTop atTop := by
-  refine tendsto_atTop_finset_of_monotone (fun R T hRT ↦ ?_) fun x ↦
-    ⟨∑ j, (x j).natAbs, mem_Icc.2 ?_⟩
-  · have h : (R : Fin d → ℤ) ≤ T := fun j ↦ by simpa using hRT
-    exact Icc_subset_Icc (neg_le_neg h) h
-  · have hj (j : Fin d) : |x j| ≤ ((∑ i, (x i).natAbs : ℕ) : ℤ) := by
-      rw [Int.abs_eq_natAbs]
-      exact_mod_cast single_le_sum (f := fun i ↦ (x i).natAbs) (fun _ _ ↦ Nat.zero_le _)
-        (mem_univ j)
-    exact ⟨fun j ↦ (abs_le.1 (hj j)).1, fun j ↦ (abs_le.1 (hj j)).2⟩
-
 /-- **Convergence along boxes.** For `m > 0`, or `m = 0` and `d ≥ 3`, the Dirichlet Green functions
 of the boxes `[-R, R]^d` converge to `G_m (x - y)`. -/
 theorem tendsto_dirichletGreen_latticeGraph_box (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d)
     (x y : Fin d → ℤ) :
     Tendsto (fun R : ℕ ↦ (latticeGraph d).dirichletGreen (Icc (-(R : Fin d → ℤ)) R) m x y) atTop
       (𝓝 (latticeGreen m (x - y))) :=
-  (tendsto_dirichletGreen_latticeGraph hm h x y).comp tendsto_Icc_neg_natCast_atTop
+  (tendsto_dirichletGreen_latticeGraph hm h x y).comp Pi.tendsto_Icc_neg_natCast_atTop
 
 end TauCeti

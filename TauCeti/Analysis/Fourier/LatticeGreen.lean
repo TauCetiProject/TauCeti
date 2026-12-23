@@ -10,12 +10,11 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Data.Pi.Interval
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacterCube
 
 /-!
 # The Green function of the lattice Laplacian
@@ -64,10 +63,17 @@ def latticeLaplacianSymbol (p : Fin d → ℝ) : ℝ := 2 * ∑ j, (1 - cos (p j
 theorem latticeLaplacianSymbol_def (p : Fin d → ℝ) :
     latticeLaplacianSymbol p = 2 * ∑ j, (1 - cos (p j)) := (rfl)
 
+/-- The symbol `E p = 2d - 2 ∑ⱼ cos pⱼ`. -/
+theorem latticeLaplacianSymbol_eq_sub (p : Fin d → ℝ) :
+    latticeLaplacianSymbol p = 2 * d - 2 * ∑ j, cos (p j) := by
+  rw [latticeLaplacianSymbol_def, sum_sub_distrib]
+  simp [mul_sub]
+
 @[simp]
 theorem latticeLaplacianSymbol_zero : latticeLaplacianSymbol (0 : Fin d → ℝ) = 0 := by
   simp [latticeLaplacianSymbol_def]
 
+@[simp]
 theorem latticeLaplacianSymbol_neg (p : Fin d → ℝ) :
     latticeLaplacianSymbol (-p) = latticeLaplacianSymbol p := by
   simp [latticeLaplacianSymbol_def]
@@ -158,57 +164,6 @@ theorem latticeGreen_def (m : ℝ) (x : Fin d → ℤ) :
 theorem latticeGreen_neg (m : ℝ) (x : Fin d → ℤ) : latticeGreen m (-x) = latticeGreen m x := by
   simp [latticeGreen_def]
 
-/-- `∫_{-π}^{π} e^{i n t} dt` is `2π` for `n = 0` and `0` for the other integers `n`. -/
-private theorem integral_exp_int_mul (n : ℤ) :
-    ∫ t in Set.Icc (-π) π, Complex.exp (t * n * Complex.I) = if n = 0 then (2 * π : ℂ) else 0 := by
-  rw [integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by linarith [pi_pos] : -π ≤ π)]
-  split_ifs with hn
-  · simp only [hn, Int.cast_zero, mul_zero, zero_mul, Complex.exp_zero,
-      intervalIntegral.integral_const, Complex.real_smul, mul_one]
-    push_cast
-    ring
-  · have hc : (n * Complex.I : ℂ) ≠ 0 := by simp [hn]
-    have hperiod : Complex.exp (n * Complex.I * (π : ℝ)) =
-        Complex.exp (n * Complex.I * (-π : ℝ)) := by
-      rw [Complex.exp_eq_exp_iff_exists_int]
-      exact ⟨n, by push_cast; ring⟩
-    simp_rw [mul_assoc, mul_comm ((_ : ℝ) : ℂ)]
-    rw [integral_exp_mul_complex hc, hperiod, sub_self, zero_div]
-
-/-- `∫_{[-π,π]^d} e^{i p·x} dp` is `(2π)^d` for `x = 0` and `0` for the other points of `ℤ^d`. -/
-private theorem integral_exp_sum_mul (x : Fin d → ℤ) :
-    ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π, Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) =
-      if x = 0 then (2 * π : ℂ) ^ d else 0 := by
-  have hprod (p : Fin d → ℝ) : Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) =
-      ∏ j, Complex.exp (p j * x j * Complex.I) := by
-    rw [← Complex.exp_sum, ← sum_mul]
-    push_cast
-    rfl
-  simp_rw [hprod]
-  rw [← Set.pi_univ_Icc, volume_pi, Measure.restrict_pi_pi,
-    integral_fintype_prod_eq_prod fun (j : Fin d) (t : ℝ) ↦ Complex.exp (t * x j * Complex.I)]
-  simp_rw [integral_exp_int_mul]
-  split_ifs with hx
-  · simp [hx]
-  · obtain ⟨j, hj⟩ := Function.ne_iff.1 hx
-    exact prod_eq_zero (mem_univ j) (by simpa using hj)
-
-/-- `∫_{[-π,π]^d} cos (p·x) dp` is `(2π)^d` for `x = 0` and `0` for the other points of `ℤ^d`. -/
-private theorem integral_cos_sum_mul (x : Fin d → ℤ) :
-    ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π, cos (∑ j, p j * x j) =
-      if x = 0 then (2 * π) ^ d else 0 := by
-  have hint : IntegrableOn (fun p : Fin d → ℝ ↦ Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I))
-      (Set.Icc (fun _ ↦ -π) fun _ ↦ π) :=
-    Continuous.integrableOn_Icc (by fun_prop)
-  have h := congrArg Complex.re (integral_exp_sum_mul x)
-  rw [← RCLike.re_eq_complex_re, ← integral_re hint] at h
-  simp only [RCLike.re_eq_complex_re, Complex.exp_ofReal_mul_I_re] at h
-  rw [h]
-  split_ifs
-  · norm_cast
-  · simp
-
 /-- Linearity of the integral, for the combination in the equation of the lattice Green
 function. -/
 private theorem const_mul_integral_sub_sum {α ι : Type*} [Fintype ι] {_ : MeasurableSpace α}
@@ -221,10 +176,49 @@ private theorem const_mul_integral_sub_sum {α ι : Type*} [Fintype ι] {_ : Mea
     integral_const_mul, integral_finsetSum univ fun i _ ↦ hgk i]
   simp only [integral_add (hg _) (hk _)]
 
+/-- The combination of the integrands in the equation of the lattice Green function is
+`cos (p·x) (E p + m) / (E p + m)`. -/
+private theorem mul_cos_sub_sum_cos_eq (m : ℝ) (p : Fin d → ℝ) (x : Fin d → ℤ) :
+    (2 * d + m) * (cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹) -
+      ∑ i, (cos (∑ j, p j * ((x + Pi.single i 1 : Fin d → ℤ) j : ℝ)) *
+          (latticeLaplacianSymbol p + m)⁻¹ +
+        cos (∑ j, p j * ((x - Pi.single i 1 : Fin d → ℤ) j : ℝ)) *
+          (latticeLaplacianSymbol p + m)⁻¹) =
+      cos (∑ j, p j * x j) *
+        ((latticeLaplacianSymbol p + m) * (latticeLaplacianSymbol p + m)⁻¹) := by
+  have hshift (i : Fin d) (a : ℤ) :
+      ∑ j, p j * ((x + Pi.single i a : Fin d → ℤ) j : ℝ) = ∑ j, p j * x j + p i * a := by
+    simp only [Pi.add_apply, Int.cast_add, mul_add, sum_add_distrib, add_right_inj]
+    rw [sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+    simp
+  have hi (i : Fin d) : cos (∑ j, p j * ((x + Pi.single i 1 : Fin d → ℤ) j : ℝ)) +
+      cos (∑ j, p j * ((x - Pi.single i 1 : Fin d → ℤ) j : ℝ)) =
+        2 * cos (∑ j, p j * x j) * cos (p i) := by
+    rw [sub_eq_add_neg, ← Pi.single_neg, hshift, hshift]
+    push_cast
+    rw [mul_one, mul_neg_one, ← sub_eq_add_neg, cos_add, cos_sub]
+    ring
+  simp_rw [← add_mul, hi]
+  rw [← sum_mul, ← mul_sum]
+  linear_combination (-cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹) *
+    latticeLaplacianSymbol_eq_sub p
+
 section
 
 variable {m : ℝ} (hm : 0 ≤ m) (h : 0 < m ∨ 3 ≤ d)
 include hm h
+
+/-- The resolvent symbol `1 / (E p + m)` inverts `E p + m` for almost every `p ∈ [-π, π]^d`. -/
+private theorem ae_latticeLaplacianSymbol_add_mul_inv :
+    ∀ᵐ p ∂volume.restrict (Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π),
+      (latticeLaplacianSymbol p + m) * (latticeLaplacianSymbol p + m)⁻¹ = 1 := by
+  rcases hm.lt_or_eq with hm | rfl
+  · exact ae_of_all _ fun p ↦
+      mul_inv_cancel₀ (add_pos_of_nonneg_of_pos (latticeLaplacianSymbol_nonneg p) hm).ne'
+  have : NeZero d := ⟨by have := h.resolve_left (lt_irrefl _); omega⟩
+  filter_upwards [ae_restrict_mem measurableSet_Icc,
+    ae_restrict_of_ae (Measure.ae_ne volume (0 : Fin d → ℝ))] with p hp h0
+  rw [add_zero, mul_inv_cancel₀ (latticeLaplacianSymbol_pos hp h0).ne']
 
 /-- The integrand of the lattice Green function is integrable. -/
 theorem integrableOn_cos_mul_inv_latticeLaplacianSymbol_add (x : Fin d → ℤ) :
@@ -241,42 +235,6 @@ theorem latticeGreen_eq (x : Fin d → ℤ) :
       ∑ i, (latticeGreen m (x + Pi.single i 1) + latticeGreen m (x - Pi.single i 1)) =
         if x = 0 then 1 else 0 := by
   have hint := integrableOn_cos_mul_inv_latticeLaplacianSymbol_add hm h
-  have hshift (p : Fin d → ℝ) (i : Fin d) (a : ℤ) :
-      ∑ j, p j * ((x + Pi.single i a : Fin d → ℤ) j : ℝ) = ∑ j, p j * x j + p i * a := by
-    simp only [Pi.add_apply, Int.cast_add, mul_add, sum_add_distrib, add_right_inj]
-    rw [sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-    simp
-  -- The integrand of the left-hand side is `cos (p·x) (E p + m) / (E p + m)`.
-  have hpt (p : Fin d → ℝ) :
-      (2 * d + m) * (cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹) -
-      ∑ i, (cos (∑ j, p j * ((x + Pi.single i 1 : Fin d → ℤ) j : ℝ)) *
-          (latticeLaplacianSymbol p + m)⁻¹ +
-        cos (∑ j, p j * ((x - Pi.single i 1 : Fin d → ℤ) j : ℝ)) *
-          (latticeLaplacianSymbol p + m)⁻¹) =
-      cos (∑ j, p j * x j) *
-        ((latticeLaplacianSymbol p + m) * (latticeLaplacianSymbol p + m)⁻¹) := by
-    have hi (i : Fin d) : cos (∑ j, p j * ((x + Pi.single i 1 : Fin d → ℤ) j : ℝ)) +
-        cos (∑ j, p j * ((x - Pi.single i 1 : Fin d → ℤ) j : ℝ)) =
-          2 * cos (∑ j, p j * x j) * cos (p i) := by
-      rw [sub_eq_add_neg, ← Pi.single_neg, hshift, hshift]
-      push_cast
-      rw [mul_one, mul_neg_one, ← sub_eq_add_neg, cos_add, cos_sub]
-      ring
-    have hE : latticeLaplacianSymbol p = 2 * d - 2 * ∑ i, cos (p i) := by
-      rw [latticeLaplacianSymbol_def, sum_sub_distrib]
-      simp [mul_sub]
-    simp_rw [← add_mul, hi]
-    rw [← sum_mul, ← mul_sum]
-    linear_combination (-cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹) * hE
-  have hae : ∀ᵐ p ∂volume.restrict (Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π),
-      (latticeLaplacianSymbol p + m) * (latticeLaplacianSymbol p + m)⁻¹ = 1 := by
-    rcases hm.lt_or_eq with hm | rfl
-    · exact ae_of_all _ fun p ↦
-        mul_inv_cancel₀ (add_pos_of_nonneg_of_pos (latticeLaplacianSymbol_nonneg p) hm).ne'
-    have : NeZero d := ⟨by have := h.resolve_left (lt_irrefl _); omega⟩
-    filter_upwards [ae_restrict_mem measurableSet_Icc,
-      ae_restrict_of_ae (Measure.ae_ne volume (0 : Fin d → ℝ))] with p hp h0
-    rw [add_zero, mul_inv_cancel₀ (latticeLaplacianSymbol_pos hp h0).ne']
   have hsum : (2 * d + m) * (∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
       cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹) -
       ∑ i, ((∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
@@ -285,12 +243,13 @@ theorem latticeGreen_eq (x : Fin d → ℤ) :
         ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
           cos (∑ j, p j * ((x - Pi.single i 1 : Fin d → ℤ) j : ℝ)) *
             (latticeLaplacianSymbol p + m)⁻¹) = if x = 0 then (2 * π) ^ d else 0 := by
-    rw [← integral_cos_sum_mul x]
+    rw [show (if x = 0 then (2 * π) ^ d else 0 : ℝ) = _ by
+      simpa using (integral_Icc_cos_sum_mul_intCast x).symm]
     refine (const_mul_integral_sub_sum (hint x) (fun i ↦ hint (x + Pi.single i 1))
       (fun i ↦ hint (x - Pi.single i 1)) _).trans ?_
     refine integral_congr_ae ?_
-    filter_upwards [hae] with p hp
-    exact (hpt p).trans (by rw [hp, mul_one])
+    filter_upwards [ae_latticeLaplacianSymbol_add_mul_inv hm h] with p hp
+    exact (mul_cos_sub_sum_cos_eq m p x).trans (by rw [hp, mul_one])
   simp only [latticeGreen_def, ← mul_add, ← mul_sum]
   rw [mul_left_comm, ← mul_sub, hsum]
   split_ifs
@@ -313,7 +272,8 @@ theorem ofReal_latticeGreen (x : Fin d → ℤ) :
   have hodd : ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
       sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹ = 0 := by
     have hneg := (Measure.measurePreserving_neg
-      (volume : Measure (Fin d → ℝ))).setIntegral_preimage_emb (MeasurableEquiv.neg _).measurableEmbedding
+      (volume : Measure (Fin d → ℝ))).setIntegral_preimage_emb
+      (MeasurableEquiv.neg _).measurableEmbedding
       (fun p : Fin d → ℝ ↦ sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹)
       (Set.Icc (fun _ ↦ -π) fun _ ↦ π)
     have hset : Neg.neg ⁻¹' Set.Icc (fun _ : Fin d ↦ -π) (fun _ ↦ π) =

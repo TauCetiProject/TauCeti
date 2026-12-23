@@ -16,8 +16,7 @@ For `m > 0` the Green function of `m - Δ` on `ℤ` is explicit,
 
 where `r ∈ (0, 1)` is a root of `r² - (2 + m) r + 1 = 0`. In particular
 `G_m 0 = (2π)⁻¹ ∫_{-π}^{π} dp / (2 - 2 cos p + m) = 1 / √(m (4 + m))`, which is
-`1 / (μ √(4 + μ²))` for `m = μ²`. It tends to `∞` as `m → 0`, so in dimension one the free lattice field has no massless
-infinite-volume limit.
+`1 / (μ √(4 + μ²))` for `m = μ²`. It tends to `∞` as `m → 0⁺`.
 -/
 
 public section
@@ -52,8 +51,20 @@ theorem decayRate_lt_one (hm : 0 < m) : decayRate m < 1 := by
   rw [decayRate]
   linarith
 
+/-- The sum of the values of `k ↦ r ^ |k|` at the two neighbours of an integer `k ≠ 0`. -/
+private theorem pow_natAbs_add_one_add_pow_natAbs_sub_one (r : ℝ) {k : ℤ} (hk : k ≠ 0) :
+    r ^ (k + 1).natAbs + r ^ (k - 1).natAbs = r ^ (k.natAbs - 1) * (r ^ 2 + 1) := by
+  wlog h : 0 < k generalizing k
+  · have := this (neg_ne_zero.2 hk) (by omega)
+    rwa [show (-k + 1).natAbs = (k - 1).natAbs by omega,
+      show (-k - 1).natAbs = (k + 1).natAbs by omega, Int.natAbs_neg, add_comm] at this
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Int.natAbs_ne_zero.2 hk)
+  rw [show (k + 1).natAbs = n + 2 by omega, show (k - 1).natAbs = n by omega,
+    show k.natAbs - 1 = n by omega]
+  ring
+
 /-- **The lattice Green function of `ℤ`**: `G_m x = r^{|x|} / √(m (4 + m))` for `m > 0`. -/
-theorem latticeGreen_one (hm : 0 < m) (x : Fin 1 → ℤ) :
+theorem latticeGreen_fin_one (hm : 0 < m) (x : Fin 1 → ℤ) :
     latticeGreen m x = decayRate m ^ (x 0).natAbs / √(m * (4 + m)) := by
   set r := decayRate m with hr
   set s := √(m * (4 + m))
@@ -76,37 +87,28 @@ theorem latticeGreen_one (hm : 0 < m) (x : Fin 1 → ℤ) :
       simp [funext_iff]
     simp only [Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, Finset.sum_singleton,
       Pi.add_apply, Pi.sub_apply, Pi.single_eq_same, h0, Nat.cast_one, mul_one]
-    obtain ⟨n, hn | hn⟩ := (x 0).eq_nat_or_neg
-    all_goals
-      rw [hn]
-      rcases n with _ | n
-      · simp only [Nat.cast_zero, neg_zero, zero_add, zero_sub, Int.natAbs_zero, Int.natAbs_neg,
-          Int.natAbs_one, pow_zero, pow_one, ite_true]
-        field_simp
-        linear_combination -hrs
-    · have h₁ : (((n + 1 : ℕ) : ℤ) + 1).natAbs = n + 2 := by omega
-      have h₂ : (((n + 1 : ℕ) : ℤ) - 1).natAbs = n := by omega
-      rw [h₁, h₂, Int.natAbs_natCast, ite_eq_right (by omega)]
+    rcases eq_or_ne (x 0) 0 with h | h
+    · simp only [h, zero_add, zero_sub, Int.natAbs_zero, Int.natAbs_neg, Int.natAbs_one, pow_zero,
+        pow_one, ite_true]
       field_simp
-      linear_combination -r ^ n * hr2
-    · have h₁ : (-((n + 1 : ℕ) : ℤ) + 1).natAbs = n := by omega
-      have h₂ : (-((n + 1 : ℕ) : ℤ) - 1).natAbs = n + 2 := by omega
-      rw [h₁, h₂, Int.natAbs_neg, Int.natAbs_natCast, ite_eq_right (by omega)]
-      field_simp
-      linear_combination -r ^ n * hr2
+      linear_combination -hrs
+    · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Int.natAbs_ne_zero.2 h)
+      rw [← add_div, pow_natAbs_add_one_add_pow_natAbs_sub_one r h, hn, ite_eq_right h,
+        Nat.succ_eq_add_one, add_tsub_cancel_right]
+      linear_combination (-r ^ n / s) * hr2
 
 /-- In dimension one `G_m 0 = 1 / √(m (4 + m))` for `m > 0`. -/
-theorem latticeGreen_one_zero (hm : 0 < m) :
+theorem latticeGreen_fin_one_zero (hm : 0 < m) :
     latticeGreen m (0 : Fin 1 → ℤ) = 1 / √(m * (4 + m)) := by
-  simp [latticeGreen_one hm]
+  simp [latticeGreen_fin_one hm]
 
 /-- In dimension one with mass `μ > 0`, that is `m = μ²`, `G 0 = 1 / (μ √(4 + μ²))`. -/
-theorem latticeGreen_one_sq_zero {μ : ℝ} (hμ : 0 < μ) :
+theorem latticeGreen_fin_one_sq_zero {μ : ℝ} (hμ : 0 < μ) :
     latticeGreen (μ ^ 2) (0 : Fin 1 → ℤ) = 1 / (μ * √(4 + μ ^ 2)) := by
-  rw [latticeGreen_one_zero (by positivity), sqrt_mul (sq_nonneg μ), sqrt_sq hμ.le]
+  rw [latticeGreen_fin_one_zero (by positivity), sqrt_mul (sq_nonneg μ), sqrt_sq hμ.le]
 
 /-- In dimension one the Green function at the origin diverges in the massless limit. -/
-theorem tendsto_latticeGreen_one_zero :
+theorem tendsto_latticeGreen_fin_one_zero :
     Tendsto (fun m : ℝ ↦ latticeGreen m (0 : Fin 1 → ℤ)) (𝓝[>] 0) atTop := by
   have h : Tendsto (fun m : ℝ ↦ √(m * (4 + m))) (𝓝[>] 0) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
@@ -116,6 +118,6 @@ theorem tendsto_latticeGreen_one_zero :
       exact sqrt_pos.2 (by positivity)
   refine (tendsto_inv_nhdsGT_zero.comp h).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with m hm
-  rw [latticeGreen_one_zero hm, Function.comp_apply, one_div]
+  rw [latticeGreen_fin_one_zero hm, Function.comp_apply, one_div]
 
 end TauCeti.Examples.FreeField
