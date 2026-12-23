@@ -80,11 +80,12 @@ diagonal block of `x` is the Gauss sum, by `AddChar.IsPrimitive.exists_traceFour
 
 ## References
 
-* `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `src/New/Determinant/Chain/SquareLaw.lean` (declarations `New.Exchange.SquareLaw`,
-  `New.Exchange.SquareLaw.sum_eq_nextDatum`,
+* [`grh-lean`, `grh/src/New/Determinant/Chain/SquareLaw.lean` at revision `72fead1`][short-proof]
+  (declarations `New.Exchange.SquareLaw`, `New.Exchange.SquareLaw.sum_eq_nextDatum`,
   `New.Exchange.SquareLaw.exists_sum_matrixFourier_eq_sum_nextDatum`); Apache 2.0, Copyright 2026
   Anthropic, PBC. The statements follow these declarations.
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Chain/SquareLaw.lean
 -/
 
 public section
@@ -144,12 +145,10 @@ theorem SquareLaw.card_mul_apply_eq [CommSemiring Λ] {χ : MulChar R Λ} {c : �
     Subring.sum_blockRowDatum_mul ⊤ (χ.domRestrict ⊤) f hrow] at h
   have hz₁ : (fromRows (1 : Matrix b b (⊤ : Subring R)) (-z')).map Subtype.val =
       fromRows 1 (-z) := by
-    ext (i | i) j <;> simp [z', Matrix.one_apply]
-    split_ifs <;> rfl
+    ext (i | i) j <;> simp [z', Matrix.one_apply, apply_ite Subtype.val]
   have hz₂ : (fromCols z' (1 : Matrix a a (⊤ : Subring R))).map Subtype.val =
       fromCols z 1 := by
-    ext i (j | j) <;> simp [z', Matrix.one_apply]
-    split_ifs <;> rfl
+    ext i (j | j) <;> simp [z', Matrix.one_apply, apply_ite Subtype.val]
   rw [Nat.card_congr
       (Units.mapEquiv ((Subring.topEquiv (R := R)).mapMatrix (m := b)).toMulEquiv).toEquiv,
     Nat.card_congr
