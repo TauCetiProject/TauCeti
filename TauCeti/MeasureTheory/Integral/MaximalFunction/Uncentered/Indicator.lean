@@ -18,12 +18,22 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
-# The uncentred maximal function of the indicator of an interval or a ball
+# The uncentred maximal function of an indicator
 
-The uncentred maximal function `M_u f` (`TauCeti.uncenteredMaximalFunction`) is at most `2ⁿ` times
-the centred one `M f` (`TauCeti.maximalFunction`) for an additive Haar measure on a real normed
-space of dimension `n` (`TauCeti.uncenteredMaximalFunction_le_two_pow_mul_maximalFunction`). This
-file shows that the constant `2ⁿ` cannot be lowered, by testing indicators.
+**Density of the complement.** The uncentred maximal function `M_u 1_s`
+(`TauCeti.uncenteredMaximalFunction`) of the indicator of a measurable set `s` controls how much of
+a ball `B` of finite measure `s` can cover: for every point `x` of `B`,
+`μ B ≤ μ B * M_u 1_s x + μ (B \ s)`
+(`TauCeti.measure_ball_le_measure_mul_uncenteredMaximalFunction_indicator_add_measure_sdiff`). In
+particular, if `M_u 1_s x ≤ 1 / 2` at one point `x` of `B`, then `μ B ≤ 2 * μ (B \ s)`
+(`TauCeti.measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half`).
+This holds for every measure on a pseudometric space.
+
+**Sharpness of the comparison constant.** The uncentred maximal function `M_u f` is at most
+`2ⁿ` times the centred one `M f` (`TauCeti.maximalFunction`) for an additive Haar measure on a real
+normed space of dimension `n`
+(`TauCeti.uncenteredMaximalFunction_le_two_pow_mul_maximalFunction`). This file also shows that the
+constant `2ⁿ` cannot be lowered, by testing indicators.
 
 * **Dimension one, exactly.** For `f = 1_{[a, b]}` on `ℝ` and `x ≥ b`, the intervals `(a, x + ε)`
   contain `x` and give `M_u f x = (b - a) / (x - a)`
@@ -53,6 +63,57 @@ namespace TauCeti
 
 open MeasureTheory Metric Module Set Filter Topology
 open scoped ENNReal
+
+section MeasurableSet
+
+variable {X G : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [SeminormedAddCommGroup G] [One G]
+  [NormOneClass G] {μ : Measure X} {s : Set X} {x y : X} {r : ℝ}
+
+/-- Let `s` be a measurable set and `B` an open ball of finite measure. For every point `x` of `B`,
+the measure of `B` is at most `μ B` times the uncentred maximal function
+`TauCeti.uncenteredMaximalFunction` of the indicator of `s` at `x`, plus the measure of the part of
+`B` outside `s`. -/
+theorem measure_ball_le_measure_mul_uncenteredMaximalFunction_indicator_add_measure_sdiff
+    (hs : MeasurableSet s) (hμ : μ (ball y r) ≠ ∞) (hx : x ∈ ball y r) :
+    μ (ball y r) ≤
+      μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x +
+        μ (ball y r \ s) := by
+  have hzero : μ (ball y r) = 0 → μ (s ∩ ball y r) = 0 := measure_mono_null inter_subset_right
+  have hinter : μ (ball y r ∩ s) ≤
+      μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x :=
+    calc μ (ball y r ∩ s) = μ (ball y r) * (μ (s ∩ ball y r) / μ (ball y r)) := by
+          rw [inter_comm (ball y r) s, ENNReal.mul_div_cancel' hzero fun h => absurd h hμ]
+      _ = μ (ball y r) * ⨍⁻ z in ball y r, ‖s.indicator (1 : X → G) z‖ₑ ∂μ := by
+          rw [setLAverage_enorm_indicator_one hs]
+      _ ≤ μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x := by
+          gcongr
+          exact setLAverage_le_uncenteredMaximalFunction μ _ hx
+  calc μ (ball y r) ≤ μ (ball y r ∩ s) + μ (ball y r \ s) :=
+        measure_le_inter_add_sdiff μ (ball y r) s
+    _ ≤ μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x +
+          μ (ball y r \ s) := by
+        gcongr
+
+/-- Let `s` be a measurable set and `B` an open ball of finite measure. If the uncentred maximal
+function `TauCeti.uncenteredMaximalFunction` of the indicator of `s` is at most `1 / 2` at some
+point `x` of `B`, then at least half of `B` lies outside `s`: `μ B ≤ 2 * μ (B \ s)`. -/
+theorem measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half
+    (hs : MeasurableSet s) (hμ : μ (ball y r) ≠ ∞) (hx : x ∈ ball y r)
+    (hM : uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x ≤ 1 / 2) :
+    μ (ball y r) ≤ 2 * μ (ball y r \ s) := by
+  have hhalf : μ (ball y r) / 2 ≤ μ (ball y r \ s) := by
+    refine (ENNReal.add_le_add_iff_left (ENNReal.div_ne_top hμ two_ne_zero)).1 ?_
+    calc μ (ball y r) / 2 + μ (ball y r) / 2 = μ (ball y r) := ENNReal.add_halves _
+      _ ≤ μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x +
+            μ (ball y r \ s) :=
+          measure_ball_le_measure_mul_uncenteredMaximalFunction_indicator_add_measure_sdiff hs hμ hx
+      _ ≤ μ (ball y r) * (1 / 2) + μ (ball y r \ s) := by gcongr
+      _ = μ (ball y r) / 2 + μ (ball y r \ s) := by rw [mul_one_div]
+  calc μ (ball y r) = 2 * (μ (ball y r) / 2) :=
+        (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
+    _ ≤ 2 * μ (ball y r \ s) := by gcongr
+
+end MeasurableSet
 
 section Interval
 
