@@ -189,6 +189,12 @@ theorem pointCoeffEquiv_symm_pointCoeffMap (φ : A ⟶ B) (P : A.PointCoeff L) :
       Points.mapHom _ φ ((A.pointCoeffEquiv L).symm P) :=
   (rfl)
 
+/-- The map induced by `φ` on a point of `A` over `Lˢ`, read in `A.PointCoeff L`. -/
+@[simp]
+theorem pointCoeffMap_pointCoeffEquiv (φ : A ⟶ B) (P : A.Points (SeparableClosure L)) :
+    pointCoeffMap L φ (A.pointCoeffEquiv L P) = B.pointCoeffEquiv L (Points.mapHom _ φ P) :=
+  (rfl)
+
 @[simp]
 theorem pointCoeffMap_id : pointCoeffMap L (𝟙 A) = .id _ :=
   DistribMulActionHom.ext fun P ↦ (A.pointCoeffEquiv L).symm.injective <| by
@@ -202,6 +208,21 @@ theorem pointCoeffMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     rw [DistribMulActionHom.comp_apply, pointCoeffEquiv_symm_pointCoeffMap, Points.mapHom_comp,
       pointCoeffEquiv_symm_pointCoeffMap, pointCoeffEquiv_symm_pointCoeffMap,
       AddMonoidHom.comp_apply]
+
+/-- The product of two homomorphisms in the pointwise group law induces the sum of their maps on
+points over `Lˢ`. -/
+@[simp]
+theorem pointCoeffMap_mul (φ ψ : A ⟶ B) (P : A.PointCoeff L) :
+    pointCoeffMap L (φ * ψ) P = pointCoeffMap L φ P + pointCoeffMap L ψ P :=
+  (B.pointCoeffEquiv L).symm.injective <| by
+    simp only [map_add, pointCoeffEquiv_symm_pointCoeffMap, Points.mapHom_mul, add_apply]
+
+/-- The trivial homomorphism induces the zero map on points over `Lˢ`. -/
+@[simp]
+theorem pointCoeffMap_one : pointCoeffMap L (1 : A ⟶ B) = 0 :=
+  DistribMulActionHom.ext fun P ↦ (B.pointCoeffEquiv L).symm.injective <| by
+    rw [pointCoeffEquiv_symm_pointCoeffMap, Points.mapHom_one, zero_apply,
+      DistribMulActionHom.zero_apply, map_zero]
 
 /-- The endomorphism `[n]` multiplies the points over `Lˢ` by `n`. -/
 @[simp]
@@ -264,8 +285,9 @@ theorem coe_basePointEquivInvariants (P : A.Points L) :
 /-- The action of a homomorphism on `A(Lˢ)` extends its action on `A(L)`. -/
 @[simp]
 theorem pointCoeffMap_basePointCoeff (φ : A ⟶ B) (P : A.Points L) :
-    pointCoeffMap L φ (A.basePointCoeff L P) = B.basePointCoeff L (Points.mapHom L φ P) :=
-  congrArg (B.pointCoeffEquiv L) (Points.map_mapHom _ φ P).symm
+    pointCoeffMap L φ (A.basePointCoeff L P) = B.basePointCoeff L (Points.mapHom L φ P) := by
+  rw [basePointCoeff_apply, basePointCoeff_apply, pointCoeffMap_pointCoeffEquiv,
+    Points.map_mapHom]
 
 /-! ### Change of field -/
 
@@ -515,6 +537,23 @@ theorem pointRepMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_comp]
     exact ((congrArg _ (pointRepMap_hom_pointRepEquiv φ P)).trans
       (pointRepMap_hom_pointRepEquiv ψ _)).symm
+
+/-- The product of two homomorphisms in the pointwise group law induces the sum of their maps of
+representations. -/
+@[simp]
+theorem pointRepMap_mul (φ ψ : A ⟶ B) : pointRepMap (φ * ψ) = pointRepMap φ + pointRepMap ψ :=
+  pointRep_hom_ext fun P ↦ by
+    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_mul, map_add, TopRep.hom_add]
+    exact congrArg₂ (· + ·) (pointRepMap_hom_pointRepEquiv φ P).symm
+      (pointRepMap_hom_pointRepEquiv ψ P).symm
+
+/-- The trivial homomorphism induces the zero map of representations. -/
+@[simp]
+theorem pointRepMap_one : pointRepMap (1 : A ⟶ B) = 0 :=
+  pointRep_hom_ext fun P ↦ by
+    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_one, DistribMulActionHom.zero_apply, map_zero,
+      TopRep.hom_zero]
+    rfl
 
 /-- The endomorphism `[n]` acts on `A(Kˢ)` as multiplication by `n`. -/
 @[simp]

@@ -23,8 +23,8 @@ of `K_v` acts through that of `K`. The classical definition uses the module `A(K
 two agree because `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` is an isomorphism, which is not proved here;
 see Milne, *Arithmetic Duality Theorems*, I, Remark 3.10.
 
-A homomorphism `A ⟶ B` induces `Sha(A/K) → Sha(B/K)`, functorially, and `[n]` induces multiplication
-by `n`.
+A homomorphism `A ⟶ B` induces `Sha(A/K) → Sha(B/K)`, functorially and additively in the
+homomorphism, and `[n]` induces multiplication by `n`.
 
 ## Main definitions
 
@@ -53,6 +53,7 @@ open CategoryTheory AlgebraicGeometry
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 open TauCeti.ContCohomology TauCeti.GlobalNumberFields
+open scoped Hom
 
 universe u
 
@@ -111,6 +112,19 @@ theorem shaMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     shaMap (φ ≫ ψ) = (shaMap ψ).comp (shaMap φ) := by
   rw [shaMap, pointRepMap_comp]
   exact ContinuousCohomology.tateShafarevichMap_comp _ _ _ _
+
+/-- The product of two homomorphisms in the pointwise group law induces the sum of their maps on
+`Sha`. -/
+@[simp]
+theorem shaMap_mul (φ ψ : A ⟶ B) : shaMap (φ * ψ) = shaMap φ + shaMap ψ := by
+  rw [shaMap, pointRepMap_mul]
+  exact ContinuousCohomology.tateShafarevichMap_add _ _ _ _
+
+/-- The trivial homomorphism induces the zero map on `Sha`. -/
+@[simp]
+theorem shaMap_one : shaMap (1 : A ⟶ B) = 0 := by
+  rw [shaMap, pointRepMap_one]
+  exact ContinuousCohomology.tateShafarevichMap_zero _ _
 
 /-- **The endomorphism `[n]` acts on `Sha(A/K)` as multiplication by `n`.** -/
 @[simp]

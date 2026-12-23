@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
+import TauCeti.CategoryTheory.Monoidal.Cartesian.LocalizedYoneda
 
 /-!
 # The group of points of an abelian variety
@@ -88,15 +89,12 @@ theorem ext {P Q : A.Points L} (h : P.toMul.left = Q.toMul.left) : P = Q :=
 /-- **The map `A(L) → A(M)`** induced by a homomorphism `f : L →ₐ[K] M`: precomposition with
 `Spec f`. -/
 noncomputable def map (f : L →ₐ[K] M) : A.Points L →+ A.Points M :=
-  MonoidHom.toAdditive
-    { toFun := (specOverMap f ≫ ·)
-      map_one' := MonObj.comp_one _
-      map_mul' := MonObj.comp_mul _ }
+  CommGrp.pointsPrecomp (CommGrp.mk A.toOver) (specOverMap f)
 
 /-- The point `map f P` is `P` precomposed with the morphism `Spec M ⟶ Spec L` over `Spec K`. -/
 theorem toMul_map (f : L →ₐ[K] M) (P : A.Points L) :
     (map f P).toMul = specOverMap f ≫ P.toMul :=
-  (rfl)
+  congrArg Additive.toMul (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) _ P)
 
 /-- On underlying morphisms of schemes, `map f` is precomposition with `Spec f`. -/
 @[simp]
@@ -234,11 +232,8 @@ variable (A) (L M : Type u) [Field L] [Algebra K L] [CommRing M] [Algebra K M] [
 `K → L → M`, the group `(A.baseChange L)(M)` is `A(M)`, by projection to `A`. -/
 noncomputable def baseChangeEquiv : (A.baseChange L).Points M ≃+ A.Points M :=
   ((baseChangePointMulEquiv A L _).trans
-    { toFun x := (overMapObjOverMkIsoOverMk K L M).inv ≫ x
-      invFun x := (overMapObjOverMkIsoOverMk K L M).hom ≫ x
-      left_inv _ := Iso.hom_inv_id_assoc _ _
-      right_inv _ := Iso.inv_hom_id_assoc _ _
-      map_mul' := MonObj.comp_mul _ }).toAdditive
+    ((yonedaGrpObj A.toOver).mapIso
+      (overMapObjOverMkIsoOverMk K L M).symm.op).groupIsoToMulEquiv).toAdditive
 
 variable {A L M}
 

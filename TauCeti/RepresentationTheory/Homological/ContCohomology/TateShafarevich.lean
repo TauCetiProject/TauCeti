@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Sha
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 
 /-!
 # Functoriality of Tate–Shafarevich groups of Galois modules
@@ -14,7 +15,7 @@ Let `K` be a field, `f v` a family of field extensions of `K` and `A` a topologi
 of the absolute Galois group of `K`. Mathlib's `ContinuousCohomology.tateShafarevich f A n` consists
 of the classes in `Hⁿ(K, A)` whose restriction to `Hⁿ(f v, A)` vanishes for every `v`.
 Restriction is natural in the coefficients, so a morphism `A ⟶ B` of representations induces a map
-of these groups, functorially.
+of these groups, functorially and additively in the morphism.
 
 ## Main definitions
 
@@ -49,7 +50,7 @@ theorem map_mem_tateShafarevich (φ : A ⟶ B) {x : continuousCohomology n A}
   -- Evaluate the naturality square at `x`, whose restriction vanishes.
   have hx' := congr(($h).hom x)
   rw [TopModuleCat.hom_comp, TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, hx v, map_zero] at hx'
+    ContinuousLinearMap.comp_apply, hx v, _root_.map_zero] at hx'
   exact hx'
 
 /-- **The map of Tate–Shafarevich groups** of a morphism of representations. -/
@@ -80,5 +81,20 @@ theorem tateShafarevichMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     rw [AddMonoidHom.comp_apply, coe_tateShafarevichMap, coe_tateShafarevichMap,
       coe_tateShafarevichMap, CategoryTheory.Functor.map_comp, TopModuleCat.hom_comp,
       ContinuousLinearMap.comp_apply]
+
+/-- The map of Tate–Shafarevich groups is additive in the morphism of representations. -/
+@[simp]
+theorem tateShafarevichMap_add (φ ψ : A ⟶ B) :
+    tateShafarevichMap f n (φ + ψ) = tateShafarevichMap f n φ + tateShafarevichMap f n ψ :=
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    rw [add_apply, AddSubgroup.coe_add, coe_tateShafarevichMap, coe_tateShafarevichMap,
+      coe_tateShafarevichMap, Functor.map_add, TopModuleCat.hom_add, add_apply]
+
+/-- The zero morphism of representations induces the zero map of Tate–Shafarevich groups. -/
+@[simp]
+theorem tateShafarevichMap_zero : tateShafarevichMap f n (0 : A ⟶ B) = 0 :=
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    rw [zero_apply, AddSubgroup.coe_zero, coe_tateShafarevichMap, Functor.map_zero,
+      TopModuleCat.hom_zero_apply]
 
 end TauCeti.ContinuousCohomology
