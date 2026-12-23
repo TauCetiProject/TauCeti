@@ -82,7 +82,13 @@ theorem FourierMultiplierBound.eLpNorm_sum_latticeFourier_smul_symbol_dualLattic
       (b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL.adjointEquiv 0 s c
       (by simpa only [Module.Basis.dualLatticePoint_def, add_zero] using hc)
 
+end TauCeti
+
 /-! ### Reverse transference -/
+
+namespace Module.Basis
+
+open TauCeti
 
 variable (b : Module.Basis d ℤ L.toIntSubmodule)
 
@@ -127,18 +133,11 @@ theorem fourierMultiplierBound_of_eLpNorm_sum_latticeFourier_smul_le [Nonempty d
     FourierMultiplierBound p m C := by
   rw [fourierMultiplierBound_iff_norm_le]
   simpa only [liminf_const] using
-    fourierMultiplierNorm_le_liminf_of_eLpNorm_sum_latticeFourier_smul_le
-      b hp1 hp hε hε0 hm hC
-
-end TauCeti
+    b.fourierMultiplierNorm_le_liminf_of_eLpNorm_sum_latticeFourier_smul_le hp1 hp hε hε0 hm hC
 
 /-! ### Homogeneous symbols -/
 
-namespace Module.Basis
-
-open TauCeti
-
-variable (b : Module.Basis d ℤ L.toIntSubmodule) {C : ℝ≥0}
+variable {C : ℝ≥0}
   (hhom : ∀ r : ℝ, 0 < r → ∀ ξ, m (r • ξ) = m ξ)
   (hm : ∀ x, ContinuousOn (fun ξ ↦ m ξ x) {0}ᶜ)
 
