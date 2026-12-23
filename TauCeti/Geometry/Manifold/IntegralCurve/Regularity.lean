@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Geometry.Manifold.IntegralCurve.Velocity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
@@ -23,10 +24,9 @@ within-set ODE regularity theorem then gives `C^(n + 1)` regularity. Applied to 
 spray, this removes the separate regularity assumption on the projected curve in the spray
 characterization of geodesics.
 
-Let `σ` be an integral curve of `X` on a parameter set with unique derivatives. Its image under a
-map `f` differentiable at the points of `σ` has velocity `df X`. If moreover `X` is continuous and
-`df X` is, along `σ`, a tangent field along `f` which is `C¹` at the points of `σ`, then the image
-is `C²`, also where the curve meets the boundary.
+Let `σ` be an integral curve of `X` on a parameter set with unique derivatives, and let `f` be a
+map. If `X` is continuous and `df X` is, along `σ`, a tangent field along `f` which is `C¹` at the
+points of `σ`, then `f ∘ σ` is `C²`, also where the curve meets the boundary.
 
 ## Main results
 
@@ -34,9 +34,8 @@ is `C²`, also where the curve meets the boundary.
 * `TauCeti.Manifold.contMDiffAt_two_of_isMIntegralCurveAt`: local `C²` regularity.
 * `TauCeti.Manifold.contMDiff_succ_of_isMIntegralCurve` and
   `TauCeti.Manifold.contMDiff_of_isMIntegralCurve`: all-time finite-order and smooth regularity.
-* `TauCeti.Manifold.curveVelocityWithin_comp_of_isMIntegralCurveOn` and
-  `TauCeti.Manifold.contMDiffOn_comp_of_isMIntegralCurveOn`: the velocity and the `C²` regularity
-  of the image of an integral curve under a map.
+* `TauCeti.Manifold.contMDiffOn_comp_of_isMIntegralCurveOn`: `C²` regularity of the image of an
+  integral curve under a map.
 
 ## References
 
@@ -188,14 +187,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {f : N → M} {X : Π y : N, TangentSpace J y} {σ : ℝ → N} {s : Set ℝ}
-
-/-- Let `σ` be an integral curve of `X` on `s`. If `f` is differentiable at `σ t` and `s` has unique
-derivatives at `t ∈ s`, then `f ∘ σ` has velocity `df X` at `t`. -/
-theorem curveVelocityWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
-    {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t) (ht : t ∈ s) (hf : MDifferentiableAt J I f (σ t)) :
-    curveVelocityWithin I (f ∘ σ) s t = mfderiv J I f (σ t) (X (σ t)) := by
-  rw [curveVelocityWithin_map hf hs (hσ t ht).mdifferentiableWithinAt,
-    curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) hs]
 
 /-- Let `σ` be an integral curve, on a set with unique derivatives, of a vector field `X` which is
 continuous at the points of `σ`, and let `df X = V` along `σ` for a tangent field `V` along `f`

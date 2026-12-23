@@ -15,6 +15,7 @@ import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
+import TauCeti.Geometry.Manifold.IntegralCurve.Velocity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.NondegenerateMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity

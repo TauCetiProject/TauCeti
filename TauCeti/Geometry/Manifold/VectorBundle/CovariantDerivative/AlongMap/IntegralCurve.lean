@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Pregeodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
+import TauCeti.Geometry.Manifold.IntegralCurve.Velocity
 
 /-!
 # Images of integral curves as geodesics and pregeodesics
