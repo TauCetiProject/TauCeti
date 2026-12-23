@@ -6,5 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.HolomorphicFrameDualModule.PolynomialModule
+public import TauCeti.NumberTheory.ModularForms.Terry.HolomorphicFrameDualModule.PrincipalPart
 
-/-! # Dual modules from an invertible holomorphic frame -/
+/-! # Dual modules of holomorphic frames and principal-part bases of weak forms -/
