@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.Subbundle
 public import TauCeti.RingTheory.Grassmannian.Interval.BaseChange
 
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
+
 /-!
 # The bundle between two flag steps
 
@@ -29,7 +31,9 @@ this gives the vector bundle `flagIntervalBundle` of rank `e` in which to choose
 intermediate steps of a refinement. The ambient sheaf need not be finite locally free.
 
 Each compatible step is locally split (`IsCompatibleFlagStep.isLocallySplit`) and has finite
-locally free quotient (`IsCompatibleFlagStep.isFiniteLocallyFree_quotient`). When the ambient
+locally free quotient (`IsCompatibleFlagStep.isFiniteLocallyFree_quotient`). So its inclusion
+stays a monomorphism after pullback along any morphism
+(`IsCompatibleFlagStep.mono_pullback_map_flagStepData_ι`). When the ambient
 sheaf is finite locally free, `AffineSubmoduleData.isFiniteLocallyFree_sheaf` therefore gives
 a subbundle. For nested steps, `AffineSubmoduleData.shortExact_subquotient` gives the exact
 sequence with third term `flagIntervalSheaf`. Equal quotient ranks make the inclusion an
@@ -110,6 +114,13 @@ theorem isFiniteLocallyFree_quotient : isFiniteLocallyFree X (E.flagStepData U h
   (isFiniteLocallyFree_iff_forall_isAffineOpen _).mpr fun W hW ↦
     let f := (E.flagStepData U hU).sectionsQuotientEquiv ⟨W, hW⟩
     ⟨Module.Finite.equiv f.symm, Module.Projective.of_equiv f.symm⟩
+
+/-- The pullback of the inclusion of a compatible step along any morphism is a monomorphism, since
+the quotient by the step is locally free. -/
+instance mono_pullback_map_flagStepData_ι {Y : Scheme.{u}} (g : Y ⟶ X) :
+    Mono ((pullback g).map (E.flagStepData U hU).ι) :=
+  (shortExact_map_pullback_of_isFiniteLocallyFree_X₃ g (E.flagStepData U hU).shortExact_ι_π
+    hU.isFiniteLocallyFree_quotient).mono_f
 
 variable (h : ∀ W, (U W).toSubmodule ≤ (V W).toSubmodule)
 

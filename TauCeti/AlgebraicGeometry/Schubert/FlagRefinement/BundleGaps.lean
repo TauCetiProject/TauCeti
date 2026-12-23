@@ -14,7 +14,8 @@ public import TauCeti.AlgebraicGeometry.Schubert.FlagRefinement.SectionLift
 For a section `F` of a partial flag bundle, let `U ≤ V` be the consecutive
 kernels on either side of a gap. At the ends use zero and the ambient bundle.
 The successive quotient `E.flagGapBundle hE F hF hp hb t` is `V / U`, of rank
-the difference of the two neighboring quotient ranks.
+the difference of the two neighboring quotient ranks. It is the last term of the
+short exact sequence `0 ⟶ U ⟶ V ⟶ V / U ⟶ 0` (`shortExact_flagGapShortComplex`).
 
 `FiniteLocallyFreeSheaf.flagGapIso` identifies the scheme of refinements
 inserting the selected missing steps in gap `t` with the flag bundle of this quotient.
@@ -57,6 +58,13 @@ theorem AlgebraicGeometry.Scheme.Hom.isCompatibleFlagStep_gapUpper
   rw [← funext (sectionsRestrictionLinearMap_apply M i (fun _ ↦ rfl))]
   exact hf.span_range_eq_top
 
+/-- The kernel after gap `t` of a section of a flag bundle, or the whole module in the last
+gap. -/
+abbrev AlgebraicGeometry.Scheme.Hom.flagGapUpper
+    {M : X.Modules} [M.IsQuasicoherent] (F : X ⟶ M.flagBundle p)
+    (hF : F ≫ M.flagBundleToBase p = 𝟙 X) (t : Fin (m + 1)) : M.AffineSubmoduleData :=
+  M.flagStepData _ (F.isCompatibleFlagStep_gapUpper hF t)
+
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 variable (E : FiniteLocallyFreeSheaf X) (hE : ∀ x : X, E.rank x = N)
@@ -83,6 +91,18 @@ theorem isCompatibleFlagStep_gapLower {k : ℕ}
   exact (F.sectionsFlag hF W).toSubmodule_gapLower_eq_span t (F.sectionsFlag hF W')
     (rankOn W) hk (rankOn W') hk _ (map_zero _) (F.toSubmodule_sectionsFlag_eq_span hF i)
 
+/-- The kernel before gap `t`, or zero in the first gap. Its corank is `N` in the first gap and
+the preceding entry of `p` in the others. The equality `hk` permits writing it as `k`. -/
+abbrev flagGapLower {k : ℕ} (hk : Fin.cons (α := fun _ ↦ ℕ) N p t = k) :
+    E.obj.AffineSubmoduleData :=
+  E.obj.flagStepData _ (E.isCompatibleFlagStep_gapLower hE F hF t hk)
+
+/-- The kernels on either side of a gap are nested. -/
+theorem flagGapLower_le_flagGapUpper {k : ℕ} (hk : Fin.cons (α := fun _ ↦ ℕ) N p t = k)
+    (W : X.affineOpens) :
+    (E.flagGapLower hE F hF t hk).submodule W ≤ (F.flagGapUpper hF t).submodule W :=
+  (F.sectionsFlag hF W).toSubmodule_gapLower_le_gapUpper t (rankOn W) hk
+
 local notation "hk" => Eq.symm (Nat.sub_add_cancel
   (hp.snoc_le_cons hb (fun _ ↦ Nat.zero_le _) (Nat.zero_le N) t))
 
@@ -93,7 +113,18 @@ This abbreviation lets the chart formula for `flagGapLift` use the interval shea
 abbrev flagGapBundle : FiniteLocallyFreeSheaf X :=
   E.obj.flagIntervalBundle _ _
     (E.isCompatibleFlagStep_gapLower hE F hF t hk) (F.isCompatibleFlagStep_gapUpper hF t)
-    (fun W ↦ (F.sectionsFlag hF W).toSubmodule_gapLower_le_gapUpper t (rankOn W) hk)
+    (E.flagGapLower_le_flagGapUpper hE F hF t hk)
+
+/-- The sequence `U ⟶ V ⟶ V / U` for the kernels `U ≤ V` on either side of gap `t`. Its last
+term is `E.flagGapBundle hE F hF hp hb t`. -/
+abbrev flagGapShortComplex : ShortComplex X.Modules :=
+  .mk (X₃ := (E.flagGapBundle hE F hF hp hb t).obj) _ _
+    ((E.flagGapLower hE F hF t hk).inclusion_π (F.flagGapUpper hF t)
+      (E.flagGapLower_le_flagGapUpper hE F hF t hk))
+
+/-- The sequence `0 ⟶ U ⟶ V ⟶ V / U ⟶ 0` of a gap is exact. -/
+theorem shortExact_flagGapShortComplex : (E.flagGapShortComplex hE F hF hp hb t).ShortExact :=
+  AffineSubmoduleData.shortExact_subquotient _ _ _
 
 end Bundle
 
