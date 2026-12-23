@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Meromorphic.Ramification
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
+import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 import TauCeti.RingTheory.TotallySplit
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
@@ -181,13 +182,10 @@ theorem frobenius_pureNormalFormBasis (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp :
   have hu : Ramified.parameter 𝕜 r ^ (a + (j : ℤ)) =
       algebraMap K (Ramified 𝕜 r) (coordinate (0 : 𝕜) ^ ((a + (j : ℤ)) / (r : ℤ))) *
         Ramified.parameter 𝕜 r ^ (Equiv.addLeft (a : Fin r) j : ℕ) := by
-    have hrem : ((Equiv.addLeft (a : Fin r) j : ℕ) : ℤ) = (a + (j : ℤ)) % (r : ℤ) := by
-      have ha := Int.emod_nonneg a (Int.natCast_ne_zero.mpr r.ne_zero)
-      simp [Fin.val_add, Fin.val_intCast, Int.natCast_emod, Int.toNat_of_nonneg ha,
-        Int.emod_add_emod]
     have hdiv : a + (j : ℤ) = (r : ℤ) * ((a + (j : ℤ)) / (r : ℤ)) +
         ((Equiv.addLeft (a : Fin r) j : ℕ) : ℤ) := by
-      rw [hrem, Int.mul_ediv_add_emod]
+      simpa only [Equiv.coe_addLeft, add_comm (a : Fin r)] using
+        (Int.mul_ediv_add_val_add_intCast a j).symm
     conv_lhs => rw [hdiv]
     rw [zpow_add₀ (Ramified.parameter_ne_zero 𝕜 r), zpow_mul, zpow_natCast,
       Ramified.parameter_pow, ← map_zpow₀, zpow_natCast]

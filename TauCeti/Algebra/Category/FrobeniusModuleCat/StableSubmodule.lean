@@ -383,10 +383,9 @@ theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K ≃+* K}
   have := (FrobeniusModuleCat.forget (σ : K →+* K)).mono_of_mono_map hi
   have : IsIso i := isIso_of_mono_of_ne_zero (by
     intro he
-    obtain ⟨w, hw, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
     have hh := congrArg (fun f : N ⟶ M => ((FrobeniusModuleCat.forget (σ : K →+* K)).map f).hom) he
     rw [hi', (FrobeniusModuleCat.forget (σ : K →+* K)).map_zero, ModuleCat.hom_zero] at hh
-    exact hne (LinearMap.congr_fun hh ⟨w, hw⟩))
+    exact hn ((Submodule.range_subtype W).symm.trans (LinearMap.range_eq_bot.mpr hh)))
   have hs := ModuleCat.range_eq_top_of_epi ((FrobeniusModuleCat.forget (σ : K →+* K)).map i)
   rw [hi'] at hs
   exact Submodule.range_subtype W |>.symm.trans hs

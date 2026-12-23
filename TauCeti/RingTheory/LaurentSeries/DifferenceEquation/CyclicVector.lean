@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CyclicVector
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.RingTheory.LaurentSeries.Level.Valuation
 import TauCeti.RingTheory.Valuation.LinearIndependent
 
@@ -59,8 +60,7 @@ theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs 
           (fun _ _ h => add_le_add le_rfl h) (by simp)]
       conv_lhs => rw [← Finset.map_univ_equiv e, Finset.inf_map]
       exact Finset.inf_congr rfl fun i _ => hD y i) x
-    ((Level.addVal r (k := k)).ne_top_iff.mpr (fun h => hx
-      ((B).equivFun.symm.injective (h.trans (map_zero _).symm))))
+    ((Level.addVal r (k := k)).ne_top_iff.mpr ((B).equivFun.symm.map_ne_zero_iff.mpr hx))
   have hr : finrank k⸨X⸩ (Fin r → k⸨X⸩) = r.val := by simp
   have hh : IsCyclicVector k⸨X⸩ D (finrank k⸨X⸩ (Fin r → k⸨X⸩)) x :=
     IsCyclicVector.of_linearIndependent_iterate (by rw [hr]; exact hi)
@@ -75,13 +75,9 @@ theorem isCyclicVector_of_rescale_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r
     (x : Fin r → k⸨X⸩) (hx : x ≠ 0) : IsCyclicVector k⸨X⸩ D r.val x := by
   refine isCyclicVector_of_orderTop_shift r a hcop D (Equiv.addRight (a : Fin r)) ?_ x hx
   intro y i
-  have he : (r : ℤ) * ((a + (i : ℤ)) / (r : ℤ)) +
-      ((i + (a : Fin r) : Fin r) : ℤ) = a + (i : ℤ) := by
-    have hc : i + (a : Fin r) = ((a + (i : ℤ) : ℤ) : Fin r) := by simp [add_comm]
-    rw [hc, Fin.val_intCast, Int.toNat_of_nonneg (Int.emod_nonneg _
-      (Int.natCast_ne_zero.mpr r.ne_zero)), Int.mul_ediv_add_emod]
   simp only [Equiv.coe_addRight, hD, orderTop_mul, hu, orderTop_rescale, smul_add,
     ← WithTop.coe_nsmul, nsmul_eq_mul]
-  rw [add_right_comm, ← WithTop.coe_add, he, WithTop.coe_add, add_assoc, add_comm _ (_ • _)]
+  rw [add_right_comm, ← WithTop.coe_add, Int.mul_ediv_add_val_add_intCast,
+    WithTop.coe_add, add_assoc, add_comm _ (_ • _)]
 
 end TauCeti.LaurentSeries
