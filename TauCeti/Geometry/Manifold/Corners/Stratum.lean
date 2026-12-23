@@ -30,7 +30,7 @@ the boundary, an L-shaped union of two half-axes, is not a smooth submanifold of
 origin, where it has a corner, whereas its strata, the two open half-axes, of depth `1`, and the
 origin, of depth `2`, are. The depth-`k` stratum of a `C^1` manifold over a region model on `ℝⁿ`
 is a manifold modelled on `ℝⁿ⁻ᵏ` (`TauCeti.depthStratumChartedSpaceOfRangeEq`), of class `C^r`
-whenever the ambient manifold is (`TauCeti.isManifold_depthStratumChartedSpaceOfRangeEq`), and its
+whenever the ambient manifold is (`TauCeti.isManifold_depthStratum_of_range_eq`), and its
 inclusion is a `C^r` smooth embedding
 (`TauCeti.isSmoothEmbedding_subtypeVal_depthStratum_of_range_eq`).
 On the quadrant this structure is an instance (`TauCeti.depthStratumChartedSpace`,
@@ -75,7 +75,7 @@ and composed with linear coordinate maps, so it is `C^r`.
   chart; on the quadrant, exactly `k` vanishing coordinates.
 * `TauCeti.depthStratumChartedSpaceOfRangeEq_atlas`,
   `TauCeti.depthStratumChartedSpaceOfRangeEq_chartAt_source` and its companions,
-  `TauCeti.isManifold_depthStratumChartedSpaceOfRangeEq`,
+  `TauCeti.isManifold_depthStratum_of_range_eq`,
   `TauCeti.isImmersion_subtypeVal_depthStratum_of_range_eq`,
   `TauCeti.isSmoothEmbedding_subtypeVal_depthStratum_of_range_eq`: the charts of the stratum over a
   region model, and the stratum is a boundaryless `C^r` manifold whose inclusion is a `C^r` smooth
@@ -229,6 +229,18 @@ open scoped Classical in
 /-- The coordinates of `S` vanishing at the image of `x` in its preferred chart, read in `J`. -/
 private def zeroCoords (x : M) : Finset (Fin n) :=
   {i | i ∈ S ∧ J (chartAt H x x) i = 0}
+
+variable (J S) in
+open scoped Classical in
+private theorem zeroCoords_eq (x : M) :
+    zeroCoords J S x = ({i | i ∈ S ∧ J (chartAt H x x) i = 0} : Finset (Fin n)) :=
+  rfl
+
+private theorem finsetComplEquivProd_congr {m : ℕ} {Z Z' : Finset (Fin n)} (h : Z = Z')
+    (hZ : #Z = m) (hZ' : #Z' = m) :
+    finsetComplEquivProd ℝ Z hZ = finsetComplEquivProd ℝ Z' hZ' := by
+  subst h
+  rfl
 
 private theorem mem_zeroCoords {x : M} {i : Fin n} :
     i ∈ zeroCoords J S x ↔ i ∈ S ∧ J (chartAt H x x) i = 0 := by
@@ -528,7 +540,7 @@ theorem depthStratumChartedSpaceOfRangeEq_atlas (hJ : range J = {z | ∀ i ∈ S
 
 /-- **The depth-`k` stratum of a `C^1` manifold over a region model that is `C^r` is a `C^r`
 manifold without boundary**, modelled on `ℝⁿ⁻ᵏ`. -/
-theorem isManifold_depthStratumChartedSpaceOfRangeEq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
+theorem isManifold_depthStratum_of_range_eq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
     {r : WithTop ℕ∞} [IsManifold J r M] :
     letI := depthStratumChartedSpaceOfRangeEq k M hJ
     IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) r (J.depthStratum M k) := by
@@ -576,9 +588,8 @@ theorem depthStratumChartedSpaceOfRangeEq_chartAt_target (hJ : range J = {z | �
           (chartAt H p.val).target} := by
   ext w
   rw [depthStratumChartedSpaceOfRangeEq_chartAt, stratumChart_target, mem_preimage]
-  change _ ↔ (∀ i ∈ S, i ∉ zeroCoords J S p.val → 0 < (finsetComplEquivProd ℝ _
-    (card_zeroCoords_eq hJ p)).symm (w, 0) i) ∧ J.symm ((finsetComplEquivProd ℝ _
-    (card_zeroCoords_eq hJ p)).symm (w, 0)) ∈ (chartAt H p.val).target
+  rw [finsetComplEquivProd_congr (zeroCoords_eq J S p.val).symm _ (card_zeroCoords_eq hJ p),
+    ← zeroCoords_eq]
   refine ⟨fun hw ↦ ⟨fun i hiS hiZ ↦ pos_of_mem_target hJ hw hiS hiZ, ?_⟩, fun ⟨hpos, hw⟩ ↦ ?_⟩
   · rw [← stratumParam_eq_of_mem_target hJ hw]
     exact (mem_stratumAmbientChart_target.1 hw).1
@@ -602,8 +613,8 @@ theorem depthStratumChartedSpaceOfRangeEq_chartAt_apply (hJ : range J = {z | ∀
       (finsetComplEquivProd ℝ _
         (card_filter_chartAt_eq_of_mem_depthStratum_of_range_eq hJ p.prop)
         (J (chartAt H p.val q.val))).1 := by
-  rw [depthStratumChartedSpaceOfRangeEq_chartAt, stratumChart_apply, stratumProj]
-  dsimp only [zeroCoords]
+  rw [depthStratumChartedSpaceOfRangeEq_chartAt, stratumChart_apply, stratumProj,
+    finsetComplEquivProd_congr (zeroCoords_eq J S p.val)]
 
 /-- On its target, the inverse of the preferred chart of the depth-`k` stratum at `p` inserts zeros
 at the `k` coordinates vanishing at `p` and applies the inverses of `J` and of the preferred
@@ -619,8 +630,8 @@ theorem depthStratumChartedSpaceOfRangeEq_chartAt_symm_apply
   intro hw
   rw [depthStratumChartedSpaceOfRangeEq_chartAt] at hw ⊢
   rw [coe_stratumChart_symm_apply hJ p hw,
-    stratumParam_eq_of_mem_target hJ (by rwa [stratumChart_target] at hw)]
-  dsimp only [zeroCoords]
+    stratumParam_eq_of_mem_target hJ (by rwa [stratumChart_target] at hw),
+    finsetComplEquivProd_congr (zeroCoords_eq J S p.val)]
 
 /-- The inclusion of the depth-`k` stratum of a `C^1` manifold over a region model that is `C^r` is
 a `C^r` immersion. -/
@@ -630,7 +641,7 @@ theorem isImmersion_subtypeVal_depthStratum_of_range_eq (hJ : range J = {z | ∀
     Manifold.IsImmersion 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) J r
       (Subtype.val : J.depthStratum M k → M) := by
   let _ := depthStratumChartedSpaceOfRangeEq k M hJ
-  have := isManifold_depthStratumChartedSpaceOfRangeEq (k := k) (M := M) hJ (r := r)
+  have := isManifold_depthStratum_of_range_eq (k := k) (M := M) hJ (r := r)
   -- In the stratum chart and the ambient chart at a point, the inclusion is the coordinate
   -- insertion `ℝⁿ⁻ᵏ → ℝⁿ`, with complement `ℝᵏ`.
   apply Manifold.IsImmersionOfComplement.isImmersion (F := EuclideanSpace ℝ (Fin k))
@@ -685,11 +696,6 @@ opaque; use `TauCeti.depthStratumChartedSpace_atlas`,
     ChartedSpace (EuclideanSpace ℝ (Fin (n - k))) ((𝓡c n).depthStratum M k) :=
   depthStratumChartedSpaceOfRangeEq k M
     (ModelWithCorners.range_modelWithCornersEuclideanQuadrant_eq n)
-
-private theorem finsetComplEquivProd_congr {Z Z' : Finset (Fin n)} (h : Z = Z') (hZ : #Z = k)
-    (hZ' : #Z' = k) : finsetComplEquivProd ℝ Z hZ = finsetComplEquivProd ℝ Z' hZ' := by
-  subst h
-  rfl
 
 variable (M k) in
 /-- The atlas of the depth-`k` stratum is the range of its preferred charts. -/
@@ -765,7 +771,7 @@ is a `C^r` manifold without boundary**, modelled on `ℝⁿ⁻ᵏ`. Both `[IsMan
 instance isManifold_depthStratum {r : WithTop ℕ∞} [IsManifold (𝓡c n) r M] :
     IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) r ((𝓡c n).depthStratum M k) := by
   unfold depthStratumChartedSpace
-  exact isManifold_depthStratumChartedSpaceOfRangeEq _
+  exact isManifold_depthStratum_of_range_eq _
 
 /-- The inclusion of the depth-`k` stratum of a `C^1` manifold modelled on the quadrant `[0, ∞)ⁿ`
 that is `C^r` is a `C^r` immersion. -/
