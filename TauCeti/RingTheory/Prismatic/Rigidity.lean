@@ -55,7 +55,7 @@ namespace TauCeti
 
 open DeltaRing TensorProduct
 
-variable {p : ℕ} [hpf : Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B] [DeltaRing p A]
+variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B] [DeltaRing p A]
   [DeltaRing p B]
 
 /-- Let `m` be a prime ideal of a `δ`-ring containing `p` and `e`, and `K` an ideal with
@@ -86,14 +86,9 @@ private theorem DeltaRing.natCast_notMem_sup_map_frobenius {m K : Ideal B} [hm :
   obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp (Submodule.mem_colon_singleton.mp (hle hpK))
   obtain ⟨a, ha, rfl⟩ := Ideal.mem_span_singleton_mul.mp hy
   obtain ⟨b, hb, rfl⟩ := Ideal.mem_span_singleton_mul.mp hz
-  -- Rewrite as `p w = e c` with `w ∉ m` and `c ∈ m`.
-  refine natCast_mul_ne_mul hm.isRadical hpm hem (m.add_mem ha (m.mul_mem_left (e ^ (p - 1)) hb))
-    (w := v - delta p e * b) (fun h ↦ hm.mul_notMem hs hφs ?_) ?_
-  · simpa [v] using m.add_mem h (m.mul_mem_left (delta p e) hb)
-  · have he : e ^ p = e * e ^ (p - 1) := by
-      rw [← pow_succ', Nat.sub_add_cancel hpf.out.one_le]
-    rw [smul_eq_mul, frobenius_apply, he] at hyz
-    linear_combination -hyz
+  rw [smul_eq_mul] at hyz
+  exact natCast_mul_ne_mul_add_frobenius_mul hm.isRadical hpm hem ha hb (hm.mul_notMem hs hφs)
+    hyz.symm
 
 /-- The `δ`-ring core of the rigidity of prisms: if `K ⊆ J` are ideals of a `δ`-ring `B` with
 `J` invertible, `J` and `p` in the Jacobson radical of `B`, and `p ∈ K + φ(K) B`, then `K = J`. -/
