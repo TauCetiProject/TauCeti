@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
+public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.CategoryTheory.ObjectProperty.Resolved
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 public import TauCeti.CategoryTheory.Sites.Hypercover.One
@@ -85,16 +86,10 @@ private lemma sigmaMk_congr {W : C} {i : E.I₀} {s t : W ⟶ E.X i} (h : s = t)
   congrArg _ h
 
 /-- The presheaf whose sections over `W` are the morphisms from `W` to a member of the family `E`:
-the coproduct of the presheaves represented by the members. -/
-@[expose, simps]
-def cechLifts : Cᵒᵖ ⥤ Type v where
-  obj W := Σ i : E.I₀, (W.unop ⟶ E.X i)
-  map r := TypeCat.ofHom fun x ↦ ⟨x.1, r.unop ≫ x.2⟩
-  map_id _ := by
-    exact ConcreteCategory.hom_ext _ _ fun x ↦ sigmaMk_congr (Category.id_comp x.2)
-  map_comp r s := by
-    exact ConcreteCategory.hom_ext _ _ fun x ↦
-      sigmaMk_congr (Category.assoc s.unop r.unop x.2)
+the coproduct of the presheaves represented by the members
+(`CategoryTheory.FunctorToTypes.isColimitCofanSigma`). -/
+abbrev cechLifts : Cᵒᵖ ⥤ Type v :=
+  FunctorToTypes.sigma fun i ↦ yoneda.obj (E.X i)
 
 /-- A morphism to a member of the family `E` gives a morphism to `U`. -/
 def cechLiftsπ : cechLifts E ⟶ yoneda.obj U where
