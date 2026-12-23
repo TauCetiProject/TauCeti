@@ -336,9 +336,10 @@ theorem ae_limsup_sum_div_sqrt_two_mul_log_log_le_of_identDistrib
   exact ge_of_tendsto' hlim fun m ↦ limsup_le_of_le (by isBoundedDefault)
     ((hω m).mono fun n hn ↦ EReal.coe_le_coe_iff.2 hn)
 
-/-- **The lower half of the bound in the Hartman–Wintner law.** Let `X 0, X 1, …` be independent
-and identically distributed with `E[X 0] = 0` and `E[X 0 ^ 2] = σ ^ 2 < ∞`. Then almost surely the
-lower limit of `(∑ k < n, X k) / √(2 * n * log (log n))`, taken in `EReal`, is at least `-σ`. -/
+/-- **The lower limit in the Hartman–Wintner law is at least `-σ`.** Let `X 0, X 1, …` be
+independent and identically distributed with `E[X 0] = 0` and `E[X 0 ^ 2] = σ ^ 2 < ∞`. Then
+almost surely the lower limit of `(∑ k < n, X k) / √(2 * n * log (log n))`, taken in `EReal`, is
+at least `-σ`. -/
 theorem ae_neg_le_liminf_sum_div_sqrt_two_mul_log_log_of_identDistrib
     (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : MemLp (X 0) 2 P)
     (hmean : ∫ ω, X 0 ω ∂P = 0) (hindep : iIndepFun X P) :

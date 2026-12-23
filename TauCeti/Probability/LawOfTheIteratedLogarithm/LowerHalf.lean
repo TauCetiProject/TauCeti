@@ -10,7 +10,6 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.FloorPow
 import TauCeti.Probability.Independence.BorelCantelli
-import TauCeti.Probability.Independence.Process.PartialSums
 import TauCeti.Probability.LawOfTheIteratedLogarithm.BoundedParts
 import TauCeti.Probability.Moments.KolmogorovExponential
 
@@ -93,12 +92,8 @@ private theorem inv_log_lt_measureReal_mul_sqrt_lt_sum_sub (h_indep : iIndepFun 
   set B := ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P
   set L := log (log (N : ℝ))
   -- `log (log N) > 0` forces `log N > 1`, hence `N > 0`.
-  have hln : 1 < log (N : ℝ) := by
-    by_contra h
-    exact (not_lt.2 (log_nonpos (log_natCast_nonneg N) (not_lt.1 h))) hL
-  have hN : 0 < (N : ℝ) := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h ↦ by
-    rw [h, Nat.cast_zero, log_zero] at hln
-    linarith)
+  have hln : 1 < log (N : ℝ) := (log_pos_iff (log_natCast_nonneg N)).1 hL
+  have hN : 0 < (N : ℝ) := one_pos.trans ((log_pos_iff N.cast_nonneg).1 (one_pos.trans hln))
   have hB0 : 0 < B := lt_of_lt_of_le (by positivity) hB
   -- The block is nonempty, since its variance is positive.
   have hmN : m ≤ N := by
@@ -180,9 +175,8 @@ private theorem eventually_inv_le_measureReal_mul_sqrt_lt_sum_sub (h_indep : iIn
   have hlog : log (n (j + 1) : ℝ) ≤ (j + 1) * log θ := by
     rw [← Nat.cast_succ, ← log_pow]
     exact log_le_log hN' (hn_le (j + 1))
-  have hlogN : 0 < log (n (j + 1) : ℝ) := by
-    by_contra h
-    exact (not_lt.2 (log_nonpos (log_natCast_nonneg _) (by linarith))) hL
+  have hlogN : 0 < log (n (j + 1) : ℝ) :=
+    one_pos.trans ((log_pos_iff (log_natCast_nonneg _)).1 hL)
   exact (inv_anti₀ hlogN hlog).trans (inv_log_lt_measureReal_mul_sqrt_lt_sum_sub h_indep hX
     hmean hc hε hε1 hL hbj (by rw [hBj]; linarith) (by rw [hBj]; nlinarith)
     (by rw [hBj]; nlinarith)).le
@@ -228,50 +222,25 @@ theorem ae_frequently_mul_sqrt_two_mul_log_log_lt_sum_sub (h_indep : iIndepFun X
   obtain ⟨n, hn⟩ : ∃ n : ℕ → ℕ, n = fun j ↦ ⌊θ ^ j⌋₊ := ⟨_, rfl⟩
   simp only [show ∀ j, ⌊θ ^ j⌋₊ = n j from fun j ↦ by rw [hn]] at hn_mono hprob ⊢
   set x : ℕ → ℝ := fun j ↦ c * √(2 * n (j + 1) * log (log (n (j + 1) : ℝ)))
-  set D : ℕ → Ω → ℝ := fun j ω ↦ ∑ k ∈ range (n (j + 1)), X k ω - ∑ k ∈ range (n j), X k ω
-  -- The block sums are independent, and their probabilities of exceeding `x j` are not
-  -- summable since `∑ 1 / (j + 1)` diverges: the second Borel–Cantelli lemma applies.
-  have hD_indep : iIndepFun D P :=
-    (h_indep.hasIndepIncrements_finsetSum hX (S := fun j ↦ range (n j))
-      fun _ _ hij ↦ range_mono (hn_mono hij)).nat monotone_id
-  have hDm (j : ℕ) : AEMeasurable (D j) P :=
-    (aemeasurable_fun_sum _ fun k _ ↦ hX k).sub (aemeasurable_fun_sum _ fun k _ ↦ hX k)
-  have hdiv : ¬Summable fun j ↦ P.real (D j ⁻¹' Set.Ioi (x j)) := fun h ↦ by
-    have hg : Summable fun j : ℕ ↦ (((j : ℝ) + 1) * log θ)⁻¹ := by
-      refine h.of_norm_bounded_eventually_nat ?_
-      filter_upwards [hprob] with j hj
-      rwa [Real.norm_of_nonneg (inv_nonneg.2 (by positivity))]
-    refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
-    refine (hg.mul_left (log θ)).congr fun j ↦ ?_
-    push_cast
-    field_simp
-  exact hD_indep.ae_frequently_mem_of_not_summable hDm (fun _ ↦ measurableSet_Ioi) hdiv
+  -- The probabilities of exceeding `x j` are not summable since `∑ 1 / (j + 1)` diverges: the
+  -- second Borel–Cantelli lemma for block sums applies.
+  refine h_indep.ae_frequently_sum_sub_mem_of_not_summable hX (S := fun j ↦ range (n j))
+    (fun _ _ hij ↦ range_mono (hn_mono hij)) (s := fun j ↦ Set.Ioi (x j))
+    (fun _ ↦ measurableSet_Ioi) fun h ↦ ?_
+  have hg : Summable fun j : ℕ ↦ (((j : ℝ) + 1) * log θ)⁻¹ := by
+    refine h.of_norm_bounded_eventually_nat ?_
+    filter_upwards [hprob] with j hj
+    rwa [Real.norm_of_nonneg (inv_nonneg.2 (by positivity))]
+  refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
+  refine (hg.mul_left (log θ)).congr fun j ↦ ?_
+  push_cast
+  field_simp
 
 end ProbabilityTheory.iIndepFun
 
 namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
-
-/-- At indices with `log (log m) > 0`, if `m ≤ p ^ 2 * N` with `0 ≤ p ≤ 1`, then
-`√(2 * m * log (log m)) ≤ p * √(2 * N * log (log N))`. -/
-private theorem sqrt_two_mul_log_log_le_mul_of_le {p : ℝ} {m N : ℕ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
-    (hm : 0 < log (log (m : ℝ))) (hmN : (m : ℝ) ≤ p ^ 2 * N) :
-    √(2 * m * log (log m)) ≤ p * √(2 * N * log (log N)) := by
-  -- `log (log m) > 0` forces `log m > 1`, hence `m > 0`.
-  have hm1 : 1 < log (m : ℝ) := by
-    by_contra h
-    exact (not_lt.2 (log_nonpos (log_natCast_nonneg m) (not_lt.1 h))) hm
-  have hm0 : (0 : ℝ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h ↦ by
-    rw [h, Nat.cast_zero, log_zero] at hm1
-    linarith)
-  have hmN' : (m : ℝ) ≤ N := hmN.trans (mul_le_of_le_one_left N.cast_nonneg (pow_le_one₀ hp hp1))
-  have hLmN : log (log (m : ℝ)) ≤ log (log (N : ℝ)) :=
-    log_le_log (by linarith) (log_le_log hm0 hmN')
-  calc √(2 * m * log (log m)) ≤ √(p ^ 2 * (2 * N * log (log N))) :=
-        sqrt_le_sqrt (by nlinarith [mul_le_mul_of_nonneg_left hLmN hm0.le])
-    _ = p * √(2 * N * log (log N)) := by
-        rw [sqrt_mul (by positivity), sqrt_sq hp]
 
 /-- **The deterministic step of the lower half.** Let `a n = √(2 * n * log (log n))`, `σ > 0`,
 `0 < q ≤ 1 / 3` and `n j = ⌊(q ^ 2)⁻¹ ^ j⌋₊`. Let `S` and `T` be real sequences such that
@@ -320,9 +289,11 @@ private theorem frequently_mul_le_div_of_frequently_lt_sub {σ q : ℝ} {S T : �
   generalize ⌊((q ^ 2)⁻¹) ^ j⌋₊ = m at hTj hLm hSm hRm hmN
   generalize ⌊((q ^ 2)⁻¹) ^ (j + 1)⌋₊ = N at hTj hLN hRN hmN ⊢
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hLN)
+  have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hLm)
   rw [div_lt_iff₀ hN0] at hmN
   -- `a m ≤ (3 / 2) * q * a N ≤ a N / 2`.
-  have ham := sqrt_two_mul_log_log_le_mul_of_le (by positivity) (by linarith) hLm hmN.le
+  have ham := TauCeti.sqrt_two_mul_log_log_le_mul_of_le (by positivity) (by linarith) hm1
+    hmN.le
   have haN : 0 < √(2 * N * log (log N)) := by positivity
   have h1 : 2 * σ * √(2 * m * log (log m)) ≤ 3 * (σ * q) * √(2 * N * log (log N)) := by
     nlinarith [mul_le_mul_of_nonneg_left ham (by positivity : (0 : ℝ) ≤ 2 * σ)]

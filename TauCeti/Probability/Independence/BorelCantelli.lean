@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Probability.BorelCantelli
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Process.PartialSums
 
 /-!
 # Borel–Cantelli for independent observations
@@ -24,6 +25,9 @@ even on a probability space that is not complete.
 
 * `ProbabilityTheory.iIndepFun.ae_frequently_mem_of_not_summable`: the second Borel–Cantelli
   lemma for independent, almost everywhere measurable observations;
+* `ProbabilityTheory.iIndepFun.ae_frequently_sum_sub_mem_of_not_summable`: the second
+  Borel–Cantelli lemma for the block sums of an independent family between consecutive members
+  of an increasing sequence of finite sets;
 * `ProbabilityTheory.iIndepFun.summable_measureReal_preimage_iff`: the visit probabilities are
   summable if and only if almost surely only finitely many visits occur.
 -/
@@ -57,6 +61,22 @@ theorem iIndepFun.ae_frequently_mem_of_not_summable {Ω : Type*} [MeasurableSpac
       (measure_limsup_eq_one hA ((hind.congr heq).iIndepSet_preimage hs) htop) |> mem_ae_iff.2,
     ae_all_iff.2 heq] with ω hω hxy
   simpa only [A, Set.mem_preimage, hxy] using mem_limsup_iff_frequently_mem.1 hω
+
+/-- **The second Borel–Cantelli lemma for block sums.** Let `X` be an independent family and
+`S 0 ⊆ S 1 ⊆ …` finite sets of indices. If the probabilities that the block sums
+`∑ i ∈ S (j + 1), X i - ∑ i ∈ S j, X i` lie in `s j` are not summable, then almost surely
+infinitely many of these events occur. -/
+theorem iIndepFun.ae_frequently_sum_sub_mem_of_not_summable {ι Ω E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace E] [AddCommGroup E] [MeasurableAdd₂ E] {μ : Measure Ω} {X : ι → Ω → E}
+    (hind : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) {S : ℕ → Finset ι} (hS : Monotone S)
+    {s : ℕ → Set E} (hs : ∀ j, MeasurableSet (s j))
+    (hsum : ¬Summable fun j ↦ μ.real {ω | ∑ i ∈ S (j + 1), X i ω - ∑ i ∈ S j, X i ω ∈ s j}) :
+    ∀ᵐ ω ∂μ, ∃ᶠ j in atTop, ∑ i ∈ S (j + 1), X i ω - ∑ i ∈ S j, X i ω ∈ s j := by
+  classical
+  refine ((hind.hasIndepIncrements_finsetSum hX hS).nat
+    monotone_id).ae_frequently_mem_of_not_summable (fun j ↦ ?_) hs hsum
+  simp_rw [id, ← Finset.sum_sdiff_eq_sub (hS j.le_succ)]
+  exact Finset.aemeasurable_fun_sum _ fun i _ ↦ hX i
 
 /-- **Borel–Cantelli for independent observations.** The probabilities of the events
 `X i ∈ s i` are summable if and only if almost surely only finitely many of them occur. -/
