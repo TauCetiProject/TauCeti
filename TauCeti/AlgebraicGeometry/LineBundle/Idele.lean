@@ -1,0 +1,157 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Curves.Basic
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard
+public import TauCeti.FieldTheory.FunctionField.Idele.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Separated
+
+/-!
+# Ideles of local generators of a line bundle on a curve
+
+Fix a rational trivialization of a line bundle on a proper integral curve whose local rings
+at closed points are discrete valuation rings. A frame idele has the orders of the local basis
+sections in this trivialization. The associated sheaf is therefore `𝒪(-div x)` for a frame
+idele `x`. For example, a simple pole at a rational point contributes one to the degree.
+
+* `InvertibleSheaf.exists_isFrameIdele` gives a frame idele for every rational trivialization.
+* `InvertibleSheaf.IsFrameIdele.eulerDegree` computes the degree from its local orders.
+* `InvertibleSheaf.IsFrameIdele.nonempty_iso_iff` tests isomorphism by idele divisor classes.
+-/
+
+public noncomputable section
+
+open CategoryTheory AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry Scheme.Modules SchemeWeilDivisor
+
+universe u
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+
+namespace InvertibleSheaf
+
+variable (L : InvertibleSheaf X) {U : X.Opens}
+  (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ L.obj.over U)
+  (hU : Dense (U : Set X))
+
+/-- The order of the idele at each point is the order of the local generator expressed in
+the rational trivialization. Units of the completed local ring do not affect this condition. -/
+def IsFrameIdele (x : IdeleGroup k X.functionField) : Prop :=
+  ∀ (V : X.Opens) [Nonempty V]
+    (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
+    (y : CodimensionOnePoint X), (y : X) ∈ V →
+    (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
+      (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _)
+
+/-- A rational trivialization determines an idele up to local units. -/
+theorem exists_isFrameIdele : ∃ x : IdeleGroup k X.functionField, IsFrameIdele L e hU x := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  obtain ⟨D, hD⟩ := exists_coeff_eq_neg_ord L.obj e hU
+  obtain ⟨x, hx⟩ := IdeleGroup.divisor_surjective
+    (-equivFunctionFieldDivisor (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+      (Scheme.IsCurveOver.coheight_le_one (k := k)) D)
+  refine ⟨x, ?_⟩
+  intro V _ t y hy
+  rw [hx, WeilDivisor.coeff_neg, coeff_equivFunctionFieldDivisor_toPlace, hD V t y hy, neg_neg,
+    CodimensionOnePoint.toPlace_ord]
+
+/-- It suffices to check one local generator at each closed point. -/
+theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
+    IsFrameIdele L e hU z ↔ ∀ y : CodimensionOnePoint X, ∃ (V : X.Opens) (hy : (y : X) ∈ V)
+      (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V),
+      letI : Nonempty V := ⟨⟨y, hy⟩⟩
+      (IdeleGroup.divisor z).coeff (X.toPlace (k := k) (y : X)) =
+        (X.toPlace (k := k) (y : X)).ord
+          (trivializationGeneratorRationalUnit L.obj e hU t : _) := by
+  constructor
+  · intro hz y
+    obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
+    have : Nonempty V := ⟨⟨y, hy⟩⟩
+    exact ⟨V, hy, t, hz V t y hy⟩
+  · intro h V _ t y hy
+    obtain ⟨x, hx⟩ := exists_isFrameIdele (k := k) L e hU
+    obtain ⟨W, hw, s, hs⟩ := h y
+    have : Nonempty W := ⟨⟨y, hw⟩⟩
+    rw [hs, ← hx W s y hw, hx V t y hy]
+
+variable {L e hU} {x : IdeleGroup k X.functionField}
+
+namespace IsFrameIdele
+
+/-- Local orders recover the line bundle as the sheaf of the negative idele divisor. -/
+def isoSheaf (hx : IsFrameIdele L e hU x) :
+    letI : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+    letI : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+    L.obj ≅ sheaf ((equivFunctionFieldDivisor (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+      (Scheme.IsCurveOver.coheight_le_one (k := k))).symm (-IdeleGroup.divisor x)) := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  letI : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  refine isoSheafOfCoeffEq (e := e) (hU := hU)
+    (Scheme.IsCurveOver.coheight_le_one (k := k)) ?_
+  intro V _ t y hy
+  rw [coeff_equivFunctionFieldDivisor_symm, WeilDivisor.coeff_neg, hx V t y hy,
+    CodimensionOnePoint.toPlace_ord]
+
+/-- Once a rational trivialization is fixed, exactly the local units may vary. -/
+theorem iff_div_mem_unitIdeles (hx : IsFrameIdele L e hU x) (z : IdeleGroup k X.functionField) :
+    IsFrameIdele L e hU z ↔ z / x ∈ IdeleGroup.unitIdeles k X.functionField := by
+  rw [← IdeleGroup.divisor_eq_zero_iff, IdeleGroup.divisor_div, sub_eq_zero]
+  refine ⟨fun hz => WeilDivisor.ext fun P => ?_, fun h V _ t y hy => ?_⟩
+  · have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+    obtain ⟨y, rfl⟩ := (CodimensionOnePoint.equivPlace
+      (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+      (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
+    obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
+    have : Nonempty V := ⟨⟨y, hy⟩⟩
+    rw [CodimensionOnePoint.equivPlace_apply, hz V t y hy, hx V t y hy]
+  · rw [h, hx V t y hy]
+
+/-- Allowing different rational trivializations, equality of idele divisor classes detects
+isomorphism of the two line bundles. -/
+theorem nonempty_iso_iff (hx : IsFrameIdele L e hU x) {M : InvertibleSheaf X}
+    {V : X.Opens} {f : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ M.obj.over V}
+    {hV : Dense (V : Set X)} {z : IdeleGroup k X.functionField} (hz : IsFrameIdele M f hV z) :
+    Nonempty (L.obj ≅ M.obj) ↔ IdeleGroup.divisorClassHom
+      (Scheme.IsCurveOver.isFunctionField (k := k)) x =
+        IdeleGroup.divisorClassHom (Scheme.IsCurveOver.isFunctionField (k := k)) z := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  have h := Scheme.IsCurveOver.coheight_le_one (X := X) (k := k)
+  have ex := Scheme.IsCurveOver.valuativeCriterion_existence k X
+  let d := equivFunctionFieldDivisor ex h
+  have he : Nonempty (L.obj ≅ M.obj) ↔ Nonempty
+      (sheaf (d.symm (-IdeleGroup.divisor x)) ≅ sheaf (d.symm (-IdeleGroup.divisor z))) :=
+    ⟨fun ⟨a⟩ => ⟨hx.isoSheaf.symm ≪≫ a ≪≫ hz.isoSheaf⟩,
+      fun ⟨a⟩ => ⟨hx.isoSheaf ≪≫ a ≪≫ hz.isoSheaf.symm⟩⟩
+  rw [he, nonempty_iso_sheaf_iff_linearlyEquivalent
+    (isLocallyPrincipal_of_forall_coheight_le_one h _)
+    (isLocallyPrincipal_of_forall_coheight_le_one h _),
+    ← linearlyEquivalent_equivFunctionFieldDivisor_iff ex h
+      (Scheme.IsCurveOver.isFunctionField (k := k))]
+  simp only [d, AddEquiv.apply_symm_apply, ← WeilDivisor.OrderSystem.divisorClass_eq_iff,
+    map_neg, neg_inj, IdeleGroup.divisorClassHom_apply, Multiplicative.ofAdd.injective.eq_iff]
+
+/-- The degree is the negative sum of local generator orders weighted by residue degrees. -/
+theorem eulerDegree (hx : IsFrameIdele L e hU x) :
+    L.eulerDegree k = -Divisor.degree (IdeleGroup.divisor x) := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  have := finite_cohomology_of_isProper k (InvertibleSheaf.trivial X).obj 1
+  rw [eulerDegree_eq_relativeDegree k (Scheme.IsCurveOver.coheight_le_one (k := k)) hx.isoSheaf,
+    relativeDegree_equivFunctionFieldDivisor_symm, map_neg]
+
+end IsFrameIdele
+end InvertibleSheaf
+end TauCeti.AlgebraicGeometry
