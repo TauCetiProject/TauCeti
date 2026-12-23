@@ -138,12 +138,16 @@ theorem _root_.TauCeti.IsSubmanifoldStratification.isMostlyLagrangian [SecondCou
 
 omit [FiniteDimensional ℝ E] in
 /-- **Invariance under symplectomorphisms.** If a diffeomorphism `ψ` pulls `σ₂` back to `σ`, then
-`ψ '' A` is mostly Lagrangian for `σ₂` exactly when `A` is mostly Lagrangian for `σ`. -/
-theorem _root_.Diffeomorph.isMostlyLagrangian_image_iff {M₂ : Type*} [TopologicalSpace M₂]
-    [ChartedSpace H M₂] [IsManifold I ∞ M₂] {σ₂ : SmoothTwoForm I M₂} {hσ₂ : σ₂.IsNondegenerate}
-    (ψ : M ≃ₘ⟮I, I⟯ M₂) (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) :
-    hσ₂.IsMostlyLagrangian (ψ '' A) ↔ hσ.IsMostlyLagrangian A :=
-  ψ.isMostlySubmanifold_image_iff fun x L ↦ by
+`ψ '' A` is mostly Lagrangian for `σ₂` exactly when `A` is mostly Lagrangian for `σ`. The models of
+the two manifolds may differ by a continuous linear equivalence `B`. -/
+theorem _root_.Diffeomorph.isMostlyLagrangian_image_iff {E₂ H₂ M₂ : Type*}
+    [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
+    [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] {σ₂ : SmoothTwoForm I₂ M₂}
+    {hσ₂ : σ₂.IsNondegenerate} (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (B : E ≃L[ℝ] E₂)
+    (hB : B '' range I = range I₂) (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) :
+    hσ₂.IsMostlyLagrangian (ψ '' A) ↔ hσ.IsMostlyLagrangian A := by
+  rw [IsMostlyLagrangian, ← B.toLinearEquiv.finrank_eq]
+  exact ψ.isMostlySubmanifold_image_iff B hB fun x L ↦ by
     rw [← ψ.mfderivToContinuousLinearEquiv_toLinearMap (by simp),
       ← hσ.symplecticFormAt_transport ψ hψ, SymplecticForm.isLagrangian_map_transport_iff]
 

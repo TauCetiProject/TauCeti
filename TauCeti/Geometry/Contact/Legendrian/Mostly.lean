@@ -81,13 +81,16 @@ theorem isMostlyLegendrian_iff_of_finrank_eq_one [I.Boundaryless] [IsManifold I 
 
 /-- **Invariance under contactomorphisms.** If the differential of a diffeomorphism `ψ` carries `D`
 onto `D₂`, then `ψ '' A` is mostly Legendrian for `D₂` exactly when `A` is mostly Legendrian for
-`D`. -/
-theorem _root_.Diffeomorph.isMostlyLegendrian_image_iff {M₂ : Type*} [TopologicalSpace M₂]
-    [ChartedSpace H M₂] [IsManifold I ∞ M] [IsManifold I ∞ M₂]
-    {D₂ : Π x : M₂, Submodule ℝ (TangentSpace I x)} (ψ : M ≃ₘ⟮I, I⟯ M₂)
-    (hψ : ∀ x (v : TangentSpace I x), v ∈ D x ↔ mfderiv I I ψ x v ∈ D₂ (ψ x)) :
-    IsMostlyLegendrian D₂ (ψ '' A) ↔ IsMostlyLegendrian D A :=
-  ψ.isMostlySubmanifold_image_iff fun x L ↦ by
+`D`. The models of the two manifolds may differ by a continuous linear equivalence `B`. -/
+theorem _root_.Diffeomorph.isMostlyLegendrian_image_iff {E₂ H₂ M₂ : Type*}
+    [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
+    [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I ∞ M] [IsManifold I₂ ∞ M₂]
+    {D₂ : Π x : M₂, Submodule ℝ (TangentSpace I₂ x)} (ψ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (B : E ≃L[ℝ] E₂) (hB : B '' range I = range I₂)
+    (hψ : ∀ x (v : TangentSpace I x), v ∈ D x ↔ mfderiv I I₂ ψ x v ∈ D₂ (ψ x)) :
+    IsMostlyLegendrian D₂ (ψ '' A) ↔ IsMostlyLegendrian D A := by
+  rw [IsMostlyLegendrian, ← B.toLinearEquiv.finrank_eq]
+  exact ψ.isMostlySubmanifold_image_iff B hB fun x L ↦ by
     rw [Submodule.map_le_iff_le_comap]
     exact forall₂_congr fun v _ ↦ (hψ x v).symm
 

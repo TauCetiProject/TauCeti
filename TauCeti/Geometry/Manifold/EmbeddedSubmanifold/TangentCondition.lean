@@ -10,9 +10,10 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Embedding
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Immersion.ModelChange
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Parametrization
 
 /-!
@@ -282,52 +283,61 @@ theorem IsEmbeddedSubmanifoldWith.sdiff_subset_submanifoldLocus {C : Set M} (hC 
     submanifoldLocus_inter_of_isOpen hC.isOpen_compl] at h
   exact h.trans inter_subset_left
 
-/-! ### Transport by diffeomorphisms -/
+/-! ### Transport by diffeomorphisms
+
+The two manifolds may have different models `I` and `I₂`, related by a continuous linear equivalence
+`B` with `B '' range I = range I₂`. For a single model take the identity for `B`, and for models
+without boundary any continuous linear equivalence. -/
 
 section Transport
 
-variable {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H M₂] [IsManifold I ∞ M]
-  [IsManifold I ∞ M₂] {P₂ : ∀ x : M₂, Submodule ℝ (TangentSpace I x) → Prop}
+variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
+  {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I ∞ M]
+  [IsManifold I₂ ∞ M₂] {P₂ : ∀ x : M₂, Submodule ℝ (TangentSpace I₂ x) → Prop}
 
 /-- **Transport of the submanifold locus.** If the differential of a diffeomorphism `Φ` matches the
 condition `P` with the condition `P₂`, then `Φ x` lies in the submanifold locus of `Φ '' S` for
 `P₂` exactly when `x` lies in the submanifold locus of `S` for `P`. -/
-theorem _root_.Diffeomorph.apply_mem_submanifoldLocus_image_iff (Φ : M ≃ₘ⟮I, I⟯ M₂)
-    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I Φ x).toLinearMap) ↔ P x L) :
-    Φ x ∈ submanifoldLocus I d P₂ (Φ '' S) ↔ x ∈ submanifoldLocus I d P S := by
+theorem _root_.Diffeomorph.apply_mem_submanifoldLocus_image_iff (Φ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (B : E ≃L[ℝ] E₂) (hB : B '' range I = range I₂)
+    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I₂ Φ x).toLinearMap) ↔ P x L) :
+    Φ x ∈ submanifoldLocus I₂ d P₂ (Φ '' S) ↔ x ∈ submanifoldLocus I d P S := by
   have hrange (g : EuclideanSpace ℝ (Fin d) → M) (y) : P₂ ((Φ ∘ g) y)
-      (mfderiv (𝓡 d) I (Φ ∘ g) y).range ↔ P (g y) (mfderiv (𝓡 d) I g y).range := by
+      (mfderiv (𝓡 d) I₂ (Φ ∘ g) y).range ↔ P (g y) (mfderiv (𝓡 d) I g y).range := by
     rw [Φ.range_mfderiv_diffeomorph_comp (by simp), Φ.mfderivToContinuousLinearEquiv_toLinearMap]
     exact hP _ _
   refine and_congr (EquivLike.injective Φ).mem_set_image ⟨?_, ?_⟩
   · rintro ⟨U, hU, hxU, f, hf, hfU, hfP⟩
     obtain ⟨g, rfl⟩ : ∃ g, f = Φ ∘ g := ⟨Φ.symm ∘ f, funext fun y ↦ by simp⟩
     refine ⟨Φ ⁻¹' U, hU.preimage Φ.continuous, hxU, g,
-      (isSmoothEmbedding_diffeomorph_comp_iff Φ).1 hf, (EquivLike.injective Φ).image_injective ?_,
-      fun y ↦ (hrange g y).1 (hfP y)⟩
+      (isSmoothEmbedding_diffeomorph_comp_iff_of_image_range_eq B hB Φ le_rfl).1 hf,
+      (EquivLike.injective Φ).image_injective ?_, fun y ↦ (hrange g y).1 (hfP y)⟩
     rw [← range_comp, hfU, image_inter_preimage]
   · rintro ⟨U, hU, hxU, f, hf, hfU, hfP⟩
     refine ⟨Φ '' U, Φ.toHomeomorph.isOpenMap U hU, mem_image_of_mem Φ hxU, Φ ∘ f,
-      (isSmoothEmbedding_diffeomorph_comp_iff Φ).2 hf, ?_, fun y ↦ (hrange f y).2 (hfP y)⟩
+      (isSmoothEmbedding_diffeomorph_comp_iff_of_image_range_eq B hB Φ le_rfl).2 hf, ?_,
+      fun y ↦ (hrange f y).2 (hfP y)⟩
     rw [range_comp, hfU, image_inter (EquivLike.injective Φ)]
 
 /-- If the differential of a diffeomorphism `Φ` matches the condition `P` with the condition `P₂`,
 then the submanifold locus of `Φ '' S` for `P₂` is the image of the submanifold locus of `S` for
 `P`. -/
-theorem _root_.Diffeomorph.submanifoldLocus_image (Φ : M ≃ₘ⟮I, I⟯ M₂)
-    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I Φ x).toLinearMap) ↔ P x L) :
-    submanifoldLocus I d P₂ (Φ '' S) = Φ '' submanifoldLocus I d P S := by
+theorem _root_.Diffeomorph.submanifoldLocus_image (Φ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (B : E ≃L[ℝ] E₂) (hB : B '' range I = range I₂)
+    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I₂ Φ x).toLinearMap) ↔ P x L) :
+    submanifoldLocus I₂ d P₂ (Φ '' S) = Φ '' submanifoldLocus I d P S := by
   ext y
   obtain ⟨x, rfl⟩ := (EquivLike.surjective Φ) y
-  rw [Φ.apply_mem_submanifoldLocus_image_iff hP, (EquivLike.injective Φ).mem_set_image]
+  rw [Φ.apply_mem_submanifoldLocus_image_iff B hB hP, (EquivLike.injective Φ).mem_set_image]
 
 /-- If the differential of a diffeomorphism `Φ` matches the condition `P` with the condition `P₂`,
 then `Φ '' S` is an embedded submanifold for `P₂` exactly when `S` is one for `P`. -/
-theorem _root_.Diffeomorph.isEmbeddedSubmanifoldWith_image_iff (Φ : M ≃ₘ⟮I, I⟯ M₂)
-    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I Φ x).toLinearMap) ↔ P x L) :
-    IsEmbeddedSubmanifoldWith I d P₂ (Φ '' S) ↔ IsEmbeddedSubmanifoldWith I d P S := by
+theorem _root_.Diffeomorph.isEmbeddedSubmanifoldWith_image_iff (Φ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (B : E ≃L[ℝ] E₂) (hB : B '' range I = range I₂)
+    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I₂ Φ x).toLinearMap) ↔ P x L) :
+    IsEmbeddedSubmanifoldWith I₂ d P₂ (Φ '' S) ↔ IsEmbeddedSubmanifoldWith I d P S := by
   rw [isEmbeddedSubmanifoldWith_iff_eq, isEmbeddedSubmanifoldWith_iff_eq,
-    Φ.submanifoldLocus_image hP, (EquivLike.injective Φ).image_injective.eq_iff]
+    Φ.submanifoldLocus_image B hB hP, (EquivLike.injective Φ).image_injective.eq_iff]
 
 end Transport
 

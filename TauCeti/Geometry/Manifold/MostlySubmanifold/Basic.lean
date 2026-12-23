@@ -155,14 +155,17 @@ theorem IsMostlySubmanifold.union (hA : IsMostlySubmanifold I d P A)
 
 /-- **Transport by diffeomorphisms.** If the differential of a diffeomorphism `Φ` matches the
 condition `P` with the condition `P₂`, then `Φ '' A` is mostly a submanifold for `P₂` exactly when
-`A` is mostly a submanifold for `P`. -/
-theorem _root_.Diffeomorph.isMostlySubmanifold_image_iff {M₂ : Type*} [TopologicalSpace M₂]
-    [ChartedSpace H M₂] [IsManifold I ∞ M] [IsManifold I ∞ M₂]
-    {P₂ : ∀ x : M₂, Submodule ℝ (TangentSpace I x) → Prop} (Φ : M ≃ₘ⟮I, I⟯ M₂)
-    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I Φ x).toLinearMap) ↔ P x L) :
-    IsMostlySubmanifold I d P₂ (Φ '' A) ↔ IsMostlySubmanifold I d P A := by
+`A` is mostly a submanifold for `P`. The models of the two manifolds may differ by a continuous
+linear equivalence `B`. -/
+theorem _root_.Diffeomorph.isMostlySubmanifold_image_iff {E₂ H₂ M₂ : Type*}
+    [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
+    [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I ∞ M] [IsManifold I₂ ∞ M₂]
+    {P₂ : ∀ x : M₂, Submodule ℝ (TangentSpace I₂ x) → Prop} (Φ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (B : E ≃L[ℝ] E₂) (hB : B '' range I = range I₂)
+    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I₂ Φ x).toLinearMap) ↔ P x L) :
+    IsMostlySubmanifold I₂ d P₂ (Φ '' A) ↔ IsMostlySubmanifold I d P A := by
   rw [isMostlySubmanifold_iff_isLowerDimensional, isMostlySubmanifold_iff_isLowerDimensional,
-    Φ.submanifoldLocus_image hP, ← image_sdiff (EquivLike.injective Φ)]
+    Φ.submanifoldLocus_image B hB hP, ← image_sdiff (EquivLike.injective Φ)]
   refine and_congr Φ.toHomeomorph.isClosed_image ⟨fun h ↦ ?_, fun h ↦ h.image Φ.contMDiff⟩
   simpa only [image_image, Φ.symm_apply_apply, image_id'] using h.image Φ.symm.contMDiff
 
