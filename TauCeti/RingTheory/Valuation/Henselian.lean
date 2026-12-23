@@ -5,22 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Trace.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Newton
+import TauCeti.RingTheory.Henselian.PrincipalUnits
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 
 /-!
 # Henselian valuation subrings
@@ -29,7 +33,9 @@ A henselian valuation subring `A` of `K` admits a unique prolongation to each al
 extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is the
 integral closure of `A` in `L`. Uniqueness means equality of valuation subrings, independent
 of value groups or normalizations. This applies in particular to complete discrete valuation
-rings. In a finite extension, the trace maps the prolongation into `A`
+rings. For a valuative relation on `L` extending one on `K` whose valuation subring is henselian,
+the prolongation is the valuation subring of `L` (`TauCeti.eq_valuationSubring_of_comap_eq`).
+In a finite extension, the trace maps the prolongation into `A`
 (`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
 prolongation, so the decomposition group for its ramification action is the full group. When
 every ideal of `A` is principal and `L / K` is finite separable, the prolongation is free of rank
@@ -39,7 +45,8 @@ every ideal of `A` is principal and `L / K` is finite separable, the prolongatio
 If a natural number `q` is invertible in the residue field of `A`, every principal unit of `A`
 is the `q`-th power of a principal unit, by Hensel's lemma for `X ^ q - a`
 (`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`). Thus the principal units become
-trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`.
+trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`. The root is
+unique among the principal units (`ValuationSubring.perfectRing_principalUnitGroup`).
 
 Newton's lemma holds in a henselian valuation subring: a polynomial `f` over `A` with
 `|f(a)| < |f'(a)| ^ 2` has a root `b` with `|b - a| |f'(a)| ≤ |f(a)|`
@@ -182,6 +189,17 @@ theorem exists_pow_eq_of_mem_principalUnitGroup (A : ValuationSubring K)
   refine ⟨Units.mk0 _ (ne_zero_pow hq0 (hcK ▸ a.ne_zero)), ?_, Units.ext (by simpa using hcK)⟩
   simpa [mem_principalUnitGroup_iff] using (A.valuation_lt_one_iff _).1 hc1
 
+/-- In a henselian valuation subring `A`, every principal unit has a unique `q`-th root among the
+principal units, for every natural number `q` that is invertible in the residue field of `A`. This
+is `Ideal.perfectRing_principalUnitGroup` for the maximal ideal, read in `Kˣ`. -/
+theorem perfectRing_principalUnitGroup (A : ValuationSubring K) [HenselianRing A (maximalIdeal A)]
+    {q : ℕ} (hq : (q : ResidueField A) ≠ 0) : PerfectRing A.principalUnitGroup q := by
+  have h := ((maximalIdeal A).perfectRing_principalUnitGroup
+    ((residue_ne_zero_iff_isUnit (q : A)).1 (by simpa using hq))).bijective_frobenius
+  rw [← ker_residue, Ideal.principalUnitGroup_ker] at h
+  let e := A.principalUnitGroupEquiv
+  exact ⟨by simpa [Function.comp_def] using (e.symm.bijective.comp h).comp e.bijective⟩
+
 /-- **Newton's lemma for a henselian valuation subring.** If `f ∈ A[X]` and `a ∈ A` satisfy
 `|f(a)| < |f'(a)| ^ 2`, then `f` has a root `b ∈ A` with `|b - a| |f'(a)| ≤ |f(a)|`. -/
 theorem exists_isRoot_of_valuation_eval_lt_sq (A : ValuationSubring K)
@@ -236,3 +254,24 @@ theorem natCard_quotient_span_singleton_of_comap_eq (B : ValuationSubring L)
     TauCeti.natCard_quotient_span_singleton_algebraMap, IsIntegralClosure.rank A K L C]
 
 end ValuationSubring
+
+namespace TauCeti
+
+open ValuativeRel
+
+variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L] [Algebra K L]
+  [ValuativeExtension K L]
+
+/-- **The prolongation of a henselian valuation subring is the valuation subring.** Let `L` be an
+algebraic extension of `K`, with a valuative relation extending that of `K`, and suppose the
+valuation subring of `K` is henselian. A valuation subring `B` of `L` lying over the valuation
+subring of `K` is the valuation subring of `L`: the valuation subring of `K` has only one
+prolongation to `L`, and the valuation subring of `L` lies over it. -/
+theorem eq_valuationSubring_of_comap_eq [HenselianLocalRing (valuation K).valuationSubring]
+    [Algebra.IsAlgebraic K L] {B : ValuationSubring L}
+    (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring) :
+    B = (valuation L).valuationSubring :=
+  (ValuationSubring.existsUnique_comap_eq_of_henselianRing (L := L)
+    (valuation K).valuationSubring).unique hB (ValuativeExtension.comap_valuationSubring K L)
+
+end TauCeti

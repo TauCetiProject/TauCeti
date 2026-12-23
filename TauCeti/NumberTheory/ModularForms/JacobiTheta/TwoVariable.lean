@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.TwoVariable
+public import TauCeti.Analysis.Complex.ExpSeries
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -16,13 +17,17 @@ Mathlib's two-variable theta function `θ(z, τ) = jacobiTheta₂ z τ` is `1`-p
 quasi-periodic with period `τ` in `z`. This file gives the translations by a lattice point
 `m + nτ` and the effect of `τ ↦ τ + 1`. For a nonzero integer `k`, the function
 `x ↦ θ(kx + w, τ)` is `1`-periodic, and its Fourier series is its theta series
-`∑_n e^{2πinw + πin²τ} e^{2πiknx}`.
+`∑_n e^{2πinw + πin²τ} e^{2πiknx}`. For `0 < τ.im` these coefficients decay faster than every
+geometric sequence in `n`, so the theta series in `z` can be differentiated termwise any number of
+times (`TauCeti.SuperGeometricDecay`).
 
 ## Main results
 
 * `TauCeti.jacobiTheta₂_add_intCast`, `TauCeti.jacobiTheta₂_add_intCast_mul`: for integers `m`,
   `n`, `θ(z + m, τ) = θ(z, τ)` and `θ(z + nτ, τ) = e^{-πin(nτ + 2z)} θ(z, τ)`.
 * `TauCeti.jacobiTheta₂_add_one_right`: `θ(z, τ + 1) = θ(z + 1/2, τ)`.
+* `TauCeti.superGeometricDecay_jacobiTheta₂_term`: for `0 < τ.im` the terms
+  `e^{2πinw + πin²τ}` decay super-geometrically in `n`.
 * `TauCeti.integral_cexp_mul_jacobiTheta₂_mul_add`: the Fourier coefficients of `x ↦ θ(kx + w, τ)`
   for a nonzero integer `k`, by termwise integration of the theta series.
 -/
@@ -63,6 +68,25 @@ theorem jacobiTheta₂_add_one_right (z τ : ℂ) :
   refine ⟨k, ?_⟩
   have hk' : (n : ℂ) * (n - 1) = k + k := by exact_mod_cast hk
   linear_combination π * I * hk'
+
+/-! ### Decay of the terms -/
+
+/-- For `0 < τ.im`, the terms `e^{2πinw + πin²τ}` of the theta series decay faster than every
+geometric sequence in `n`. -/
+theorem superGeometricDecay_jacobiTheta₂_term (w : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
+    SuperGeometricDecay (jacobiTheta₂_term · w τ) := by
+  refine SuperGeometricDecay.of_summable_norm_mul_zpow fun ρ hρ ↦ ?_
+  -- Multiplying the `n`-th term by `ρ ^ n` shifts `w` by `-i log ρ / (2π)`.
+  refine (summable_norm_iff.2 ((summable_jacobiTheta₂_term_iff
+    (w - (Real.log ρ / (2 * π) : ℝ) * I) τ).2 hτ)).congr fun n ↦ ?_
+  have hρn : ρ ^ n = Real.exp (n * Real.log ρ) := by rw [Real.exp_intCast_mul, Real.exp_log hρ]
+  rw [norm_jacobiTheta₂_term, norm_jacobiTheta₂_term, hρn, ← Real.exp_add]
+  congr 1
+  simp only [sub_im, mul_I_im, ofReal_re]
+  field_simp
+  ring
+
+/-! ### Fourier coefficients -/
 
 /-- **Fourier coefficients of a rescaled theta function.** For a nonzero integer `k`, the function
 `x ↦ θ(kx + w, τ)` is `1`-periodic with Fourier series `∑_n e^{2πinw + πin²τ} e^{2πiknx}`, so its
