@@ -96,8 +96,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 namespace IsLiouvilleDomain
 
-variable [T2Space M]
-
 /-- **The Liouville flow never enters a Liouville domain.** Let `Z` be the Liouville field,
 `ι_Z ω = α`. If `x` is not an interior point of the Liouville domain `W`, then its trajectory under
 the flow of `Z` lies outside `W` at every positive time `t` at which it is defined. -/
@@ -105,14 +103,15 @@ theorem flowOf_notMem (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z
     {x : M}
     (hx : x ∉ interior W) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain Z) :
     flowOf Z t x ∉ W := by
-  have hZs : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
   -- The open set `{f < c}` lies in the interior of `W = {f ≤ c}`, so `c ≤ f x`.
   have hcx : c ≤ f x := not_lt.1 fun hlt ↦ hx <|
     interior_maximal (fun _ hy ↦ le_of_lt hy) (isOpen_lt hf continuous_const) hlt
   -- The trajectory crosses the level `f⁻¹(c)` only upwards.
-  exact not_le.2 <| lt_apply_flowOf_of_le_apply hZs hf
-    (fun y hy ↦ ⟨(hfc y hy).1.mdifferentiableAt (by simp), (hfc y hy).2⟩) hcx ht htx
+  exact not_le.2 <| lt_apply_flowOf_of_le_apply hf
+    (fun y hy ↦ (hfc y hy).2) hcx ht htx
+
+variable [T2Space M]
 
 /-- **The Liouville trajectories through the boundary are disjoint.** If the Liouville field `Z`
 of a Liouville domain `W` is complete, then `(y, t) ↦ ψ_t(y)` is injective on `∂W × ℝ`, where `ψ`

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Parametric
 public import TauCeti.Topology.VectorBundle.ZeroSection
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ZeroSectionCompl
 

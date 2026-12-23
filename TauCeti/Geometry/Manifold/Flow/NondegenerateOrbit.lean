@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.Persistence
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 
 /-!
 # Nondegenerate closed orbits are isolated

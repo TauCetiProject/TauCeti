@@ -128,7 +128,8 @@ theorem orderedGlobalFlowDiffeotopy_apply (p : unitInterval × M) :
 theorem orderedGlobalFlowDiffeotopy_apply_of_forall_eq_zero {x : M} (hx : ∀ i, v i x = 0)
     (t : unitInterval) : orderedGlobalFlowDiffeotopy hn v hv hc A hA hA₀ (t, x) = x := by
   rw [orderedGlobalFlowDiffeotopy_apply]
-  exact orderedFlowOf_eq_self_of_forall_eq_zero (fun i ↦ (hv i).of_le (by exact_mod_cast hn)) hx _
+  exact orderedFlowOf_eq_self_of_forall_eq_zero
+    (fun i ↦ (hv i).contMDiffAt.of_le (by exact_mod_cast hn)) hx _
 
 namespace Diffeotopy
 

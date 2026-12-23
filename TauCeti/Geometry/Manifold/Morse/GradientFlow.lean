@@ -75,7 +75,8 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   `TauCeti.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt`: a trajectory crosses a band
   on which the gradient is bounded away from zero in bounded time.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
-  the sublevel of its initial point.
+  the sublevel of its initial point. This only needs a differentiable potential and pointwise
+  metric on a `C¹` manifold, without uniqueness of trajectories.
 * `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: the orbits of a flow of `-grad f`
   are its maximal integral curves.
 * `ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
@@ -125,11 +126,27 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
-  [BoundarylessManifold I M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {x : M} {K : Set M} {t : ℝ}
+
+/-- **A forward trajectory stays in the sublevel of its initial point.** Differentiability of
+the potential and a pointwise metric suffice. Every solution through `x` stays in the sublevel
+at nonnegative times, and outside the domain the maximal curve takes the value `x`. -/
+theorem mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic [IsManifold I 1 M]
+    (hf : MDifferentiable I 𝓘(ℝ) f) :
+    MapsTo (maximalIntegralCurve (-mgradient I f) x) (Ici 0) (f ⁻¹' Iic (f x)) := by
+  intro s hs
+  change f (maximalIntegralCurve (-mgradient I f) x s) ≤ f x
+  by_cases ht : s ∈ maximalIntegralCurveInterval (-mgradient I f) x
+  · obtain ⟨γ, a, b, hγ, hx, h0, hs', he⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+    rw [he, ← hx]
+    exact hγ.antitoneOn_comp_neg_mgradient isPreconnected_Ioo (fun _ _ ↦ hf _) h0 hs' hs
+  · rw [maximalIntegralCurve_eq_of_not_mem ht]
+
+variable [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The maximal integral curve of `-grad f` is `C¹` on its interval of definition. -/
 theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f) :
@@ -210,18 +227,6 @@ theorem antitoneOn_comp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I �
   (isMIntegralCurveOn_maximalIntegralCurve
     (contMDiff_neg_mgradient_one hf)).antitoneOn_comp_neg_mgradient
       isPreconnected_maximalIntegralCurveInterval fun _ _ ↦ hf.mdifferentiableAt two_ne_zero
-
-/-- **A forward trajectory stays in the sublevel of its initial point.** The forward part of the
-maximal integral curve of `-grad f` through `x` lies in the sublevel `{y | f y ≤ f x}`. -/
-theorem mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (hf : ContMDiff I 𝓘(ℝ) 2 f) :
-    MapsTo (maximalIntegralCurve (-mgradient I f) x)
-      (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) (f ⁻¹' Iic (f x)) := by
-  rintro s ⟨hs, hs0⟩
-  have h0 := zero_mem_maximalIntegralCurveInterval_of_mem hs
-  have h : f (maximalIntegralCurve (-mgradient I f) x s) ≤
-      f (maximalIntegralCurve (-mgradient I f) x 0) :=
-    antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf h0 hs hs0
-  rwa [maximalIntegralCurve_zero] at h
 
 section Flow
 
@@ -336,7 +341,7 @@ theorem comp_maximalIntegralCurve_neg_mgradient_lt (hf : ContMDiff I 𝓘(ℝ) 2
       c ≤ ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x s)‖ ^ 2 := by
     intro s hs
     have hle : f (maximalIntegralCurve (-mgradient I f) x s) ≤ f x :=
-      mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf ⟨hsub hs, hs.1⟩
+      mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (hf.mdifferentiable two_ne_zero) hs.1
     exact hc _ (h.trans (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf (hsub hs) ht hs.2))
       (hle.trans hx)
   linarith [comp_maximalIntegralCurve_neg_mgradient_le_sub_mul hf ht ht0 hband]
@@ -511,7 +516,8 @@ theorem IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient
   have hmem : MapsTo (maximalIntegralCurve (-mgradient I f) x)
       (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) (f ⁻¹' Icc m (f x)) :=
     fun s hs ↦
-      ⟨hm (mem_range_self _), mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2 hs⟩
+      ⟨hm (mem_range_self _), mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
+          (hf2.mdifferentiable two_ne_zero) hs.2⟩
   obtain ⟨p, hp, htend⟩ := TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient
     (hp.isCompact_preimage isCompact_Icc) hmem hf2
     (hf.finite_criticalPoints_inter (hp.isCompact_preimage isCompact_Icc))

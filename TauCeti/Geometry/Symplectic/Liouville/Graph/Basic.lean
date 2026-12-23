@@ -131,7 +131,7 @@ theorem liouvilleGraph_one : liouvilleGraph Z ι (fun _ ↦ 1) = ι :=
 
 section Domain
 
-variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
   {W : Set M}
 
 namespace IsLiouvilleDomain
@@ -147,7 +147,7 @@ theorem liouvilleGraph_notMem (h : IsLiouvilleDomain ω α W)
 
 /-- **A graph over the boundary of a Liouville domain is injective** when the boundary map `ι` is,
 since the Liouville flow-out `(t, s) ↦ φₜ(ι s)` of the boundary is injective. -/
-theorem injective_liouvilleGraph (h : IsLiouvilleDomain ω α W)
+theorem injective_liouvilleGraph [T2Space M] (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (hι : Injective ι)
     (hιW : ∀ s, ι s ∈ frontier W) : Injective (liouvilleGraph Z ι f) := fun s s' hss' ↦
   congrArg Prod.snd (h.injective_flowOf_comp hZ hc hι hιW
@@ -159,7 +159,7 @@ end IsLiouvilleDomain
 the Liouville domain `W`, the radial coordinate of the Liouville graph of `f` at a boundary point
 `ι s` is `f s`, as soon as `f s ≥ 1`. -/
 theorem IsLiouvilleCompletion.liouvilleRadialCoordinate_liouvilleGraph [FiniteDimensional ℝ E]
-    [I.Boundaryless] (h : IsLiouvilleCompletion ω α W)
+    [I.Boundaryless] [T2Space M] (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {s : S} (hιW : ι s ∈ frontier W) (hfs : 1 ≤ f s) :
     liouvilleRadialCoordinate Z W (liouvilleGraph Z ι f s) = f s := by
   rw [liouvilleGraph_apply, h.liouvilleRadialCoordinate_flowOf hZ hιW (Real.log_nonneg hfs),

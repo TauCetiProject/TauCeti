@@ -53,8 +53,6 @@ nondegeneracy there.
 
 ## Main results
 
-* `TauCeti.mem_flowDomain_of_eq_zero`, `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow is defined
-  at a rest point for all time and fixes it if the field is C¹ there.
 * `ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne`: a closed orbit of positive least period is not a
   rest point.
 * `TauCeti.mdifferentiableAt_flowOf_of_eq_zero`: the time-`t` maps are differentiable at a rest
@@ -90,17 +88,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {v : (x : M) → TangentSpace I x} {p : M}
-
-/-- **The flow is defined at a rest point for all time.** -/
-theorem mem_flowDomain_of_eq_zero (hp : v p = 0) (t : ℝ) : (t, p) ∈ flowDomain v :=
-  mem_flowDomain.2 ((isMIntegralCurve_const hp).maximalIntegralCurveInterval_eq_univ rfl ▸
-    mem_univ t)
-
-/-- The flow fixes a rest point at which the vector field is C¹. -/
-theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
-    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) (t : ℝ) :
-    flowOf v t p = p := by
-  rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
 
 /-- If the flow does not return to `p` at any time in `(0, T₀)`, with `T₀ > 0`, and the field
 is C¹ at `p`, then it does not vanish there. -/
