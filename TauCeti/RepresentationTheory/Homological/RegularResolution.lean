@@ -52,8 +52,8 @@ a projective resolution of `k` to `C` gives one over `C`, and it computes `Hⁿ(
 
 * `Rep.prop_trivial`: a finite projective `k`-module with the trivial action lies in every class
   containing the unit and closed under finite direct sums and retracts.
-* `Rep.prop_leftRegular_tensor`: `k[G] ⊗ A` lies in every such class which is also monoidal and
-  contains `k[G]`, if `A` is finite projective over `k`.
+* `Rep.prop_leftRegular_tensor`: `k[G] ⊗ A` lies in every class containing `k[G]` and closed under
+  finite direct sums and retracts, if `A` is finite projective over `k`.
 * `Rep.prop_diagonal`: `k[Gⁿ]` lies in every monoidal class containing `k[G]` and closed under
   isomorphisms.
 * `Rep.tensorStandardResolution_complex`, `Rep.tensorStandardResolution_π_f_zero`: the complex of
@@ -119,12 +119,17 @@ end Monoid
 
 variable {k G : Type u} [CommRing k] [Group G] {P : ObjectProperty (Rep k G)}
 
-/-- If `A` is finite projective over `k`, then `k[G] ⊗ A` lies in every monoidal class of
-representations which contains `k[G]` and is closed under finite direct sums and retracts. -/
-theorem prop_leftRegular_tensor [P.IsMonoidal] [P.IsClosedUnderFiniteProducts]
-    [P.IsStableUnderRetracts] (hP : P (leftRegular k G)) (A : Rep k G) [Module.Finite k A.V]
-    [Module.Projective k A.V] : P (leftRegular k G ⊗ A) :=
-  P.prop_of_iso (leftRegularTensorIso A).symm (P.prop_tensor hP (prop_trivial (P := P) A.V))
+/-- If `A` is finite projective over `k`, then `k[G] ⊗ A` lies in every class of representations
+which contains `k[G]` and is closed under finite direct sums and retracts. -/
+theorem prop_leftRegular_tensor [P.IsClosedUnderFiniteProducts] [P.IsStableUnderRetracts]
+    (hP : P (leftRegular k G)) (A : Rep k G) [Module.Finite k A.V] [Module.Projective k A.V] :
+    P (leftRegular k G ⊗ A) := by
+  -- `k[G] ⊗ A ≅ k[G] ⊗ A₀`, and the representations `X` with `P (k[G] ⊗ X)` contain the unit and
+  -- are closed under finite direct sums and retracts.
+  let Q := P.inverseImage (tensorLeft (leftRegular k G))
+  have : Q.ContainsUnit := ⟨P.prop_of_iso (ρ_ _).symm hP⟩
+  have : Q.IsClosedUnderFiniteProducts := ⟨fun _ _ ↦ inferInstance⟩
+  exact P.prop_of_iso (leftRegularTensorIso A).symm (prop_trivial (P := Q) A.V)
 
 end Class
 
