@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Algebra.Module.Torsion.Domain
@@ -178,5 +179,29 @@ theorem locallyFiniteSubmodule_unit_smul {R V : Type*} [CommRing R] [IsNoetheria
       LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
         (T := T) (U := u • T) (c := (u : R)) LinearMap.id
         (fun x ↦ by simp [Units.smul_def]) h
+
+end Module.End
+
+namespace Module.End
+
+open Polynomial
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+
+/-- If a polynomial annihilates a vector, only finitely many eigenfunctionals with
+pairwise distinct eigenvalues can be nonzero on it, provided the polynomial is nonzero. -/
+theorem finite_setOf_apply_ne_zero_of_aeval_apply_eq_zero {ι : Type*}
+    (T : Module.End k V) (L : ι → V →ₗ[k] k) (u : ι → k)
+    (hu : Function.Injective u) (h : ∀ i v, L i (T v) = u i * L i v)
+    {P : k[X]} (hp : P ≠ 0) {v : V} (hv : aeval T P v = 0) :
+    {i | L i v ≠ 0}.Finite := by
+  refine ((finite_setOfPred_isRoot hp).preimage hu.injOn).subset ?_
+  intro i hi
+  let S : Module.End k k := u i • LinearMap.id
+  have he : S.comp (L i) = (L i).comp T := LinearMap.ext fun x ↦ (h i x).symm
+  have ha := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq he P) v
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hv, map_zero,
+    Module.End.aeval_apply_of_mem_apply_eq_smul (μ := u i) (by simp [S]), smul_eq_mul] at ha
+  exact (mul_eq_zero.mp ha).resolve_right hi
 
 end Module.End
