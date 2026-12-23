@@ -107,20 +107,24 @@ theorem one_le_size (b : Size) (t : ButcherTree) : 1 ≤ size b t := by
 /-- The root split of a rooted tree: the multiset of the sizes of the children of its root. -/
 noncomputable def rootSplit (b : Size) (t : ButcherTree) : Multiset ℕ := t.children.map (size b)
 
+/-- The root split of `t` is the multiset of the sizes of the children of the root of `t`. -/
+theorem rootSplit_def (b : Size) (t : ButcherTree) : rootSplit b t = t.children.map (size b) :=
+  (rfl)
+
 /-- The root split of `[t₁, …, t_m]` is the multiset of the sizes of `t₁, …, t_m`. -/
 @[simp] theorem rootSplit_node (b : Size) (s : Multiset ButcherTree) :
     rootSplit b (node s) = s.map (size b) := by
-  rw [rootSplit, children_node]
+  rw [rootSplit_def, children_node]
 
 /-- The root split has one part for each child of the root. -/
 @[simp] theorem card_rootSplit (b : Size) (t : ButcherTree) :
-    (rootSplit b t).card = t.children.card :=
-  Multiset.card_map _ _
+    (rootSplit b t).card = t.children.card := by
+  rw [rootSplit_def, Multiset.card_map]
 
 /-- The root split is empty exactly for the single vertex. -/
 @[simp] theorem rootSplit_eq_zero_iff {b : Size} {t : ButcherTree} :
     rootSplit b t = 0 ↔ t = node 0 := by
-  rw [rootSplit, Multiset.map_eq_zero, ← node_inj, node_children]
+  rw [rootSplit_def, Multiset.map_eq_zero, ← node_inj, node_children]
 
 /-- A multiset `s` is an allowed split of the size `n` with admissible sizes `A` when its parts
 lie in `A`, and either `1 + ∑_{i ∈ s} i = n` in the vertex convention, or in the leaf convention
