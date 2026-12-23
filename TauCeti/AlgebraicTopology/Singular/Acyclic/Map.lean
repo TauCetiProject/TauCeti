@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.Space
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Comparison
-public import TauCeti.Topology.Homotopy.HurewiczFibration.WeakHomotopyEquivalence
+public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 public import TauCeti.Topology.Homotopy.MappingPath.Homotopy
 public import TauCeti.Topology.Homotopy.MappingPath.PathFibration
 
@@ -25,14 +25,16 @@ This file proves the basic closure properties of acyclic maps.
 
 * Weak homotopy equivalences are acyclic
   (`ContinuousMap.IsWeakHomotopyEquivalence.isAcyclicMap`); in particular homotopy equivalences
-  and the identity are. The homotopy fibres of a weak homotopy equivalence are the fibres of its
-  endpoint fibration, which is again a weak homotopy equivalence, so they are weakly contractible.
+  and the identity are. The homotopy fibres of a weak homotopy equivalence are weakly equivalent
+  to those of the identity, which are contractible.
 * Acyclicity depends only on the homotopy class of the map
   (`ContinuousMap.Homotopic.isAcyclicMap_iff`), since homotopic maps have homotopy equivalent
   homotopy fibres.
 * A map to a point is acyclic exactly when its source is an acyclic space
   (`ContinuousMap.isAcyclicMap_iff_isAcyclicSpace`).
-* Composites of acyclic maps are acyclic (`ContinuousMap.IsAcyclicMap.comp`).
+* Composites of acyclic maps are acyclic (`ContinuousMap.IsAcyclicMap.comp`). More precisely,
+  precomposing with an acyclic map preserves and reflects acyclicity
+  (`ContinuousMap.IsAcyclicMap.precomp_iff`).
 * Acyclic maps induce isomorphisms on integral homology
   (`ContinuousMap.IsAcyclicMap.isIso_singularHomologyMap`). The converse fails: the inclusion of
   a point into the Poincaré homology sphere with a point removed is an integral homology
@@ -44,8 +46,8 @@ fibres are acyclic induces isomorphisms on integral homology
 this applies to the endpoint fibration of the mapping-path replacement of `f`. For a composite
 `g ∘ f`, replacing `f` by that endpoint fibration `e` does not change the homotopy fibres of
 `g ∘ f` up to weak homotopy equivalence, and the map `hofib(g ∘ e, z) → hofib(g, z)` induced by
-`e` is a Hurewicz fibration whose fibres are the homotopy fibres of `f`. Its base `hofib(g, z)` is
-acyclic, hence so is its total space.
+`e` is a Hurewicz fibration whose fibres are the homotopy fibres of `f`. It is therefore an
+integral homology isomorphism, so its total space is acyclic exactly when its base `hofib(g, z)` is.
 
 All spaces lie in a single universe `u`, and integral homology is taken with coefficients in
 `ULift ℤ`, as for `TauCeti.IsAcyclicSpace`.
@@ -64,7 +66,8 @@ All spaces lie in a single universe `u`, and integral homology is taken with coe
 * `ContinuousMap.Homotopic.isAcyclicMap_iff`: homotopy invariance.
 * `ContinuousMap.isAcyclicMap_iff_isAcyclicSpace`: a map to a point is acyclic exactly when its
   source is acyclic.
-* `ContinuousMap.IsAcyclicMap.comp`: composites of acyclic maps are acyclic.
+* `ContinuousMap.IsAcyclicMap.precomp_iff`, `ContinuousMap.IsAcyclicMap.comp`: precomposing with
+  an acyclic map preserves and reflects acyclicity; composites of acyclic maps are acyclic.
 * `ContinuousMap.IsAcyclicMap.isIso_singularHomologyMap`: acyclic maps are integral homology
   isomorphisms.
 
@@ -138,23 +141,11 @@ theorem IsAcyclicMap.isIso_singularHomologyMap {f : C(X, Y)} (hf : f.IsAcyclicMa
   infer_instance
 
 /-- **Weak homotopy equivalences are acyclic.** The homotopy fibres of a weak homotopy equivalence
-are weakly contractible, hence acyclic. -/
+are weakly equivalent to those of the identity, which are contractible, hence acyclic. -/
 theorem IsWeakHomotopyEquivalence.isAcyclicMap {f : C(X, Y)} (hf : f.IsWeakHomotopyEquivalence) :
-    f.IsAcyclicMap := by
-  intro y
-  -- The endpoint fibration of `f` is a weak homotopy equivalence over `Y`, so its fibre over `y`
-  -- is weakly equivalent to a point.
-  have he : (MappingPathSpace.endpoint f).IsWeakHomotopyEquivalence :=
-    (MappingPathSpace.isWeakHomotopyEquivalence_incl f).of_precomp
-      (by rwa [MappingPathSpace.endpoint_comp_incl])
-  have hfib := ((MappingPathSpace.isHurewiczFibration_endpoint.{0} f
-    ).isWeakHomotopyEquivalence_iff_forall_fiberMap isHurewiczFibration_id.{0}
-      (ContinuousMap.id_comp _)).1 he y
-  have : Subsingleton {y' : Y // ContinuousMap.id Y y' = y} :=
-    ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
-  have : Nonempty {y' : Y // ContinuousMap.id Y y' = y} := ⟨⟨y, rfl⟩⟩
-  have := hfib.isAcyclicSpace_iff.2 inferInstance
-  exact (MappingPathFiber.endpointHomeomorph f y).symm.toHomotopyEquiv.isAcyclicSpace
+    f.IsAcyclicMap := fun y ↦
+  (MappingPathFiber.isWeakHomotopyEquivalence_map hf (ContinuousMap.id_comp f).symm
+    y).isAcyclicSpace_iff.2 inferInstance
 
 /-- **Homotopy equivalences are acyclic.** -/
 theorem HomotopyEquiv.isAcyclicMap (e : X ≃ₕ Y) : e.toFun.IsAcyclicMap :=
@@ -178,10 +169,11 @@ theorem isAcyclicMap_iff_isAcyclicSpace [Unique Y] (f : C(X, Y)) :
     (MappingPathFiber.projHomeomorph f default).toHomotopyEquiv.isAcyclicSpace, fun _ y ↦
     (MappingPathFiber.projHomeomorph f y).symm.toHomotopyEquiv.isAcyclicSpace⟩
 
-/-- **Composites of acyclic maps are acyclic.** -/
-theorem IsAcyclicMap.comp {f : C(X, Y)} {g : C(Y, Z)} (hg : g.IsAcyclicMap) (hf : f.IsAcyclicMap) :
-    (g.comp f).IsAcyclicMap := by
-  intro z
+/-- **Precomposing with an acyclic map preserves and reflects acyclicity.** If `f` is acyclic,
+then `g ∘ f` is acyclic exactly when `g` is. -/
+theorem IsAcyclicMap.precomp_iff {f : C(X, Y)} {g : C(Y, Z)} (hf : f.IsAcyclicMap) :
+    (g.comp f).IsAcyclicMap ↔ g.IsAcyclicMap := by
+  refine forall_congr' fun z ↦ ?_
   -- Replacing `f` by its endpoint fibration `e` changes the homotopy fibre of `g ∘ f` only up to
   -- weak homotopy equivalence.
   let e := MappingPathSpace.endpoint f
@@ -190,14 +182,18 @@ theorem IsAcyclicMap.comp {f : C(X, Y)} {g : C(Y, Z)} (hg : g.IsAcyclicMap) (hf 
   rw [(MappingPathFiber.isWeakHomotopyEquivalence_map
     (MappingPathSpace.isWeakHomotopyEquivalence_incl f) hgf z).isAcyclicSpace_iff]
   -- The map `hofib(g ∘ e, z) → hofib(g, z)` induced by `e` is a fibration whose fibres are the
-  -- homotopy fibres of `f`, and its base is acyclic.
+  -- homotopy fibres of `f`, so it is an integral homology isomorphism.
   have hm := MappingPathFiber.isHurewiczFibration_map.{0} z g
     (MappingPathSpace.isHurewiczFibration_endpoint.{0} f)
-  have := hg z
-  refine (isAcyclicSpace_iff_of_isIso_singularHomologyMap _
+  refine ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap _
     (TauCeti.TopCat.isIso_singularHomologyMap_of_isAcyclicSpace_fiber hm.mem_serreFibrations
-      fun w ↦ ?_)).2 inferInstance
+      fun w ↦ ?_)
   have := hf.isAcyclicSpace_fiber_endpoint (MappingPathFiber.proj g z w)
-  exact (MappingPathFiber.mapFiberHomeomorph e g w).symm.toHomotopyEquiv.isAcyclicSpace
+  exact (MappingPathFiber.mapFiberHomeomorph e w).symm.toHomotopyEquiv.isAcyclicSpace
+
+/-- **Composites of acyclic maps are acyclic.** -/
+theorem IsAcyclicMap.comp {f : C(X, Y)} {g : C(Y, Z)} (hg : g.IsAcyclicMap) (hf : f.IsAcyclicMap) :
+    (g.comp f).IsAcyclicMap :=
+  hf.precomp_iff.2 hg
 
 end ContinuousMap

@@ -13,7 +13,11 @@ public import TauCeti.Topology.Homotopy.MappingPath.Fiber
 A commutative square, together with a map of the chosen endpoints, induces a continuous map
 of mapping-path fibres. It sends the source point along the top of the square and postcomposes
 the path along the bottom. These maps preserve identities and composition and agree with the
-maps of mapping-path replacements under the literal endpoint-fibre comparison.
+maps of mapping-path replacements under the literal endpoint-fibre comparison. The map
+`hofib(f ∘ q, k) → hofib(f, k)` induced by a map of sources `q` is the projection of the pullback
+identification `TauCeti.MappingPathFiber.compPullbackHomeomorph`
+(`TauCeti.MappingPathFiber.map_eq_comp_compPullbackHomeomorph`), and its fibre over `x` is the
+fibre of `q` over the source point of `x` (`TauCeti.MappingPathFiber.mapFiberHomeomorph`).
 
 A homotopy of commutative squares fixing the chosen target endpoint induces a homotopy of
 these fibre maps, continuous jointly in the homotopy parameter and the entire fibre. Thus the
@@ -123,6 +127,59 @@ theorem map_comp (a : C(B, B')) (b : C(K, K')) (h : b.comp f = f'.comp a)
   intro p
   apply Subtype.ext
   simp
+
+/-! ### Maps induced by a map of sources over a fixed target -/
+
+section Comp
+
+variable {E : Type*} [TopologicalSpace E]
+
+/-- The map `hofib(f ∘ q, k) → hofib(f, k)`, `(e, γ) ↦ (q e, γ)`, induced by `q` is the first
+projection of the pullback identification `compPullbackHomeomorph f k q`. -/
+theorem map_eq_comp_compPullbackHomeomorph (q : C(E, B)) :
+    ⇑(map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) :
+      C(MappingPathFiber (f.comp q) k, MappingPathFiber f k)) =
+      (fun x ↦ x.val.1) ∘ compPullbackHomeomorph f k q := by
+  funext x
+  apply Subtype.ext
+  rw [map_val, ContinuousMap.id_comp, Function.comp_apply, compPullbackHomeomorph_val_fst_val]
+
+/-- The fibre over `x` of the map `hofib(f ∘ q, k) → hofib(f, k)` induced by `q` is the fibre of
+`q` over the source point of `x`: a point `(e, γ)` of the fibre is determined by `e`, and `γ` is
+the path of `x`. -/
+def mapFiberHomeomorph (q : C(E, B)) (x : MappingPathFiber f k) :
+    {y : MappingPathFiber (f.comp q) k //
+      map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x} ≃ₜ
+      {e : E // q e = proj f k x} where
+  toFun y := ⟨y.val.val.1, ((congrArg Prod.fst (map_val _ _ _ _ y.val)).symm.trans
+    (congrArg (fun z : MappingPathFiber f k ↦ z.val.1) y.property)).trans (proj_apply f k x).symm⟩
+  invFun e := ⟨⟨(e.val, x.val.2),
+    x.property.1.trans (congrArg f ((proj_apply f k x).symm.trans e.property.symm)),
+    x.property.2⟩, by
+      apply Subtype.ext
+      rw [map_val, ContinuousMap.id_comp]
+      exact Prod.ext (e.property.trans (proj_apply f k x)) rfl⟩
+  left_inv y := Subtype.ext <| Subtype.ext <| Prod.ext rfl <|
+    (congrArg (fun z : MappingPathFiber f k ↦ z.val.2) y.property).symm.trans
+      ((congrArg Prod.snd (map_val _ _ _ _ y.val)).trans (ContinuousMap.id_comp _))
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem coe_mapFiberHomeomorph (q : C(E, B)) (x : MappingPathFiber f k)
+    (y : {y : MappingPathFiber (f.comp q) k //
+      map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x}) :
+    (mapFiberHomeomorph q x y : E) = y.val.val.1 :=
+  (rfl)
+
+@[simp]
+theorem mapFiberHomeomorph_symm_val (q : C(E, B)) (x : MappingPathFiber f k)
+    (e : {e : E // q e = proj f k x}) :
+    ((mapFiberHomeomorph q x).symm e).val.val = (e.val, x.val.2) :=
+  (rfl)
+
+end Comp
 
 section Homotopy
 

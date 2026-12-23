@@ -18,8 +18,8 @@ space. This file checks the definition on three maps between a point, the real l
 * **The circle to a point** is not acyclic, although the circle is path-connected: its homotopy
   fibre is the circle itself, which is not acyclic.
 * **A point into the circle** is not acyclic: an acyclic map is an isomorphism on integral
-  homology, but the first integral homology group of the circle is `ℤ`, while that of a point
-  vanishes.
+  homology, and integral homology isomorphisms preserve acyclicity, so the circle would be acyclic
+  like the point.
 
 ## References
 
@@ -41,14 +41,12 @@ theorem not_isAcyclicMap_const_circle : ¬ (ContinuousMap.const Circle PUnit.uni
   fun h ↦ AcyclicSpace.not_isAcyclicSpace_circle
     ((ContinuousMap.isAcyclicMap_iff_isAcyclicSpace _).1 h)
 
-/-- **The inclusion of a point into the circle is not acyclic**: it is not an isomorphism on the
-first integral homology group, which is `ℤ` for the circle and zero for a point. -/
+/-- **The inclusion of a point into the circle is not acyclic**: it would be an integral homology
+isomorphism, and these preserve acyclicity, but the circle is not acyclic. -/
 theorem not_isAcyclicMap_const_point_circle :
-    ¬ (ContinuousMap.const PUnit.{1} (1 : Circle)).IsAcyclicMap := fun h ↦ by
-  have := h.isIso_singularHomologyMap 1
-  exact not_subsingleton (ULift.{0} ℤ) <| ModuleCat.subsingleton_of_isZero <|
-    (isZero_singularHomologyFunctor_of_contractibleSpace _ (TopCat.of PUnit.{1})
-      one_ne_zero).of_iso ((Circle.singularHomologyOneIso
-        (ModuleCat.of (ULift.{0} ℤ) (ULift.{0} ℤ))).symm ≪≫ (@asIso _ _ _ _ _ this).symm)
+    ¬ (ContinuousMap.const PUnit.{1} (1 : Circle)).IsAcyclicMap := fun h ↦
+  AcyclicSpace.not_isAcyclicSpace_circle
+    ((ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap _
+      h.isIso_singularHomologyMap).1 inferInstance)
 
 end TauCeti.Examples.AcyclicMap

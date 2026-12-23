@@ -32,6 +32,8 @@ equivalences and strict-vs.-homotopy pullback comparisons along Hurewicz and Ser
 * `ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_forall_mappingPathFiber`,
   `TauCeti.isHomotopyCartesian_fiber_iff_ofFiber`: mapping-path fibre criteria.
+* `TauCeti.MappingPathFiber.isWeakHomotopyEquivalence_map`: homotopy fibres are invariant under
+  weak homotopy equivalences of the source.
 * `TauCeti.HomotopyPullback.isWeakHomotopyEquivalence_fst_of_right`,
   `ContinuousMap.Homotopy.isHomotopyCartesian_iff_top_of_bot`: homotopy base change of weak
   homotopy equivalences.
@@ -340,6 +342,20 @@ theorem isHomotopyCartesian_fiber_iff_ofFiber [Unique B']
     HomotopyPullback.uniqueRightHomeomorph_comp_liftStrict_eq_ofFiber]
 
 end StrictSquare
+
+/-- **Homotopy fibres are invariant under weak equivalences of the source.** If `a : B → B'` is a
+weak homotopy equivalence and `f = f' ∘ a`, then the map `hofib(f, k) → hofib(f', k)`,
+`(b, γ) ↦ (a b, γ)`, induced by `a` is a weak homotopy equivalence: the strict square
+`f' ∘ a = id ∘ f` has weak homotopy equivalences as horizontal maps, so it is
+homotopy-cartesian. -/
+theorem MappingPathFiber.isWeakHomotopyEquivalence_map {B : Type u} {B' : Type u'} {K : Type v}
+    [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace K] {f : C(B, K)} {f' : C(B', K)}
+    {a : C(B, B')} (ha : a.IsWeakHomotopyEquivalence) (h : f = f'.comp a) (k : K) :
+    (map a (.id K) ((ContinuousMap.id_comp f).trans h) (ContinuousMap.id_apply k) :
+      C(MappingPathFiber f k, MappingPathFiber f' k)).IsWeakHomotopyEquivalence :=
+  (isHomotopyCartesian_iff_forall_mappingPathFiber (h.symm.trans (ContinuousMap.id_comp f).symm)).1
+    ((isHomotopyCartesian_iff_homotopy _).2 <|
+      ContinuousMap.Homotopy.isHomotopyCartesian_of_horiz _ ha .id) k
 
 /-! ### Comparison with the strict pullback along a Hurewicz fibration -/
 
