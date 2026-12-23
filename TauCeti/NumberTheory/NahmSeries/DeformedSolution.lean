@@ -114,6 +114,7 @@ private theorem subst_deformedNahmKernel [Algebra R S] (A : Matrix ι ι ℤ)
     simp only [map_zpow, hunit]
   rw [← substAlgHom_apply hz, deformedNahmKernel, map_neg, map_mul, map_intCast, hprod]
 
+variable (R) in
 /-- **The deformed Nahm equations with general parameters.** Let `s i` be power series, in any
 variables and over any `R`-algebra, that can be substituted into power series: since there are
 finitely many, this means that their constant coefficients are nilpotent. The equations
@@ -155,7 +156,7 @@ theorem eq_deformedNahmSolution_iff {A : Matrix ι ι ℤ} {z : ι → (MvPowerS
     z = deformedNahmSolution R A ↔
       ∀ i, 1 - (z i : MvPowerSeries ι R) = ((nahmSign A i : ℤ) : MvPowerSeries ι R) * X i *
         ((∏ j, z j ^ A i j : (MvPowerSeries ι R)ˣ) : MvPowerSeries ι R) := by
-  rw [← eq_subst_deformedNahmSolution_iff (R := R) A HasSubst.X, funext_iff]
+  rw [← eq_subst_deformedNahmSolution_iff R A HasSubst.X, funext_iff]
   simp only [subst_self, id_eq, Units.ext_iff]
 
 /-- The deformed Nahm solution satisfies the deformed Nahm equations. -/
