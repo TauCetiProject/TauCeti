@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.Algebra.Algebra.Equiv
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.Galois.Basic
 
 /-!
 # Galois groups over a quadratic subextension
@@ -52,20 +53,6 @@ namespace AlgEquiv
 variable {F E Ω : Type*} [Field F] [Field E] [Field Ω] [Algebra F E] [Algebra E Ω] [Algebra F Ω]
   [IsScalarTower F E Ω] [Algebra.IsQuadraticExtension F E]
 
-/-- In a group with at most two elements, the product of two elements other than `1` is `1`. -/
-private theorem mul_eq_one_of_natCard_le_two {G : Type*} [Group G] [Finite G]
-    (hG : Nat.card G ≤ 2) {a b : G} (ha : a ≠ 1) (hb : b ≠ 1) : a * b = 1 := by
-  classical
-  by_contra hab
-  have : Fintype G := Fintype.ofFinite G
-  have h3 : ({1, a, a * b} : Finset G).card = 3 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_pair]
-    · exact fun h ↦ hb (by simpa using h)
-    · simp [Ne.symm ha, Ne.symm hab]
-  have := Finset.card_le_univ ({1, a, a * b} : Finset G)
-  rw [h3, ← Nat.card_eq_fintype_card] at this
-  omega
-
 /-- **`Gal(Ω/E)` has index at most `2` in `Gal(Ω/F)`**: the product of two automorphisms of `Ω/F`
 that do not come from `Gal(Ω/E)` comes from it. -/
 theorem mul_mem_range_restrictScalarsHom_of_notMem {g h : Gal(Ω/F)}
@@ -73,10 +60,9 @@ theorem mul_mem_range_restrictScalarsHom_of_notMem {g h : Gal(Ω/F)}
     (hh : h ∉ (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range) :
     g * h ∈ (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range := by
   rw [mem_range_restrictScalarsHom_iff_restrictNormal_eq_one] at hg hh ⊢
-  have hcard : Nat.card Gal(E/F) ≤ 2 := by
-    rw [Nat.card_eq_fintype_card, ← Algebra.IsQuadraticExtension.finrank_eq_two F E]
-    exact AlgEquiv.card_le
-  have h := mul_eq_one_of_natCard_le_two hcard hg hh
+  have h : g.restrictNormal E * h.restrictNormal E = 1 := by
+    rw [(Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq F E hg _).resolve_left hh,
+      Algebra.IsQuadraticExtension.algEquiv_mul_self]
   rwa [← restrictNormalHom_apply_eq_restrictNormal, ← restrictNormalHom_apply_eq_restrictNormal,
     ← map_mul, restrictNormalHom_apply_eq_restrictNormal] at h
 
@@ -124,6 +110,12 @@ theorem restrictScalarsRetraction_restrictScalars (τ : Gal(Ω/E)) :
     rw [restrictScalarsHom_restrictScalarsRetraction_of_mem hc (σ := τ.restrictScalars F)
       ⟨τ, by rw [restrictScalarsHom_apply]⟩, restrictScalarsHom_apply]
 
+/-- The retraction sends `1` to `1`. -/
+@[simp]
+theorem restrictScalarsRetraction_one : restrictScalarsRetraction hc 1 = 1 :=
+  restrictScalarsHom_injective F <| by
+    rw [restrictScalarsHom_restrictScalarsRetraction_of_mem hc (one_mem _), map_one]
+
 /-- On an automorphism coming from `Gal(Ω/E)`, the retraction is multiplicative. -/
 theorem restrictScalarsRetraction_mul_of_mem {g : Gal(Ω/F)}
     (hg : g ∈ (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range) (h : Gal(Ω/F)) :
@@ -142,8 +134,6 @@ theorem restrictScalarsRetraction_mul_of_mem {g : Gal(Ω/F)}
 /-- The retraction is continuous for the Krull topologies. -/
 theorem continuous_restrictScalarsRetraction : Continuous (restrictScalarsRetraction hc) := by
   classical
-  have : FiniteDimensional F E :=
-    .of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two F E)
   -- the image of `Gal(Ω/E)` is open, hence closed
   have hopen := isOpen_range_restrictScalarsHom F E Ω
   have hS : IsClopen ((restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range : Set Gal(Ω/F)) :=
@@ -159,16 +149,6 @@ theorem continuous_restrictScalarsRetraction : Continuous (restrictScalarsRetrac
   refine continuous_id.if (fun σ hσ ↦ ?_) (continuous_id.mul continuous_const)
   rw [SetLike.setOfPred_mem_eq, hS.frontier_eq] at hσ
   simp at hσ
-
-omit hc in
-/-- Conjugation by `c` (`RingEquiv.algAutCongr` along `c` and its restriction to `E`) restricts to
-conjugation by `c` in `Gal(Ω/F)`. -/
-theorem restrictScalarsHom_algAutCongr (c : Gal(Ω/F)) (τ : Gal(Ω/E)) :
-    restrictScalarsHom F ((c.restrictNormal E).toRingEquiv.algAutCongr c.toRingEquiv
-        (fun x ↦ (c.restrictNormal_commutes E x).symm) τ) =
-      c * restrictScalarsHom F τ * c⁻¹ := by
-  ext x
-  simp [RingEquiv.algAutCongr_apply]
 
 variable (hcc : c * c = 1)
 include hcc
@@ -195,10 +175,7 @@ theorem restrictScalarsRetraction_restrictScalars_mul (τ : Gal(Ω/E)) :
 /-- For `c * c = 1`, the retraction sends `c` to `1`. -/
 @[simp]
 theorem restrictScalarsRetraction_self : restrictScalarsRetraction hc c = 1 := by
-  have h1 : (1 : Gal(Ω/F)) = (1 : Gal(Ω/E)).restrictScalars F := by
-    rw [← restrictScalarsHom_apply, map_one]
-  have h := restrictScalarsRetraction_restrictScalars_mul hc hcc 1
-  rwa [← h1, one_mul] at h
+  simpa using restrictScalarsRetraction_mul_self hc hcc 1
 
 /-- For `c * c = 1`, on an automorphism `g` not coming from `Gal(Ω/E)` the retraction is
 multiplicative up to conjugating the second factor by `c`. -/

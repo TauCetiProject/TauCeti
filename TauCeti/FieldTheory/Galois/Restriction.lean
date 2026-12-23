@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Galois.Infinite
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
@@ -86,6 +87,8 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one` and
   `AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom`: the restriction kernel is
   the image of restriction of scalars.
+* `AlgEquiv.restrictScalarsHom_algAutCongr`: for a normal intermediate field, conjugation by an
+  automorphism `c` of the top field restricts to conjugation by `c`.
 * `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
   tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open and
   restriction of scalars is an open embedding.
@@ -647,6 +650,17 @@ theorem AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom :
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     AlgEquiv.ker_restrictNormalHom]
+
+variable {K L M} in
+/-- **Conjugation on `Gal(M/L)` restricts to conjugation in `Gal(M/K)`**, for `L/K` normal: the
+conjugate of `τ` by `c ∈ Gal(M/K)`, that is `RingEquiv.algAutCongr` along `c` and its restriction to
+`L`, restricts to `c τ c⁻¹`. -/
+theorem AlgEquiv.restrictScalarsHom_algAutCongr (c : Gal(M/K)) (τ : Gal(M/L)) :
+    restrictScalarsHom K ((c.restrictNormal L).toRingEquiv.algAutCongr c.toRingEquiv
+        (fun x ↦ (c.restrictNormal_commutes L x).symm) τ) =
+      c * restrictScalarsHom K τ * c⁻¹ := by
+  ext x
+  simp [RingEquiv.algAutCongr_apply]
 
 /-- Multiplying by an automorphism of `M/L` does not change the restriction to `L`. -/
 @[simp]
