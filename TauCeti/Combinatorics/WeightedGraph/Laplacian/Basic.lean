@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Weighted graphs and their Laplacians
@@ -40,6 +41,9 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`: with nonnegative degrees, the
   substitution `u = D^{1/2} Y` carries the degree-weighted inner product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot
   product.
+* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul` and
+  `TauCeti.WeightedGraph.dotProduct_normalizedLaplacian_mulVec_sqrt_mul`: the substitutions
+  `f = D^{-1/2} u` and `u = D^{1/2} g` carry the quadratic forms of `L` and `𝓛` to each other.
 * `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
   degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
 * `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
@@ -358,8 +362,21 @@ theorem dotProduct_laplacian_mulVec_inv_sqrt_mul (W : Matrix V V ℝ) (u : V →
       (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = u ⬝ᵥ (normalizedLaplacian W *ᵥ u) := by
   have hD : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ u = fun i ↦ (√(degree W i))⁻¹ * u i :=
     funext fun i ↦ mulVec_diagonal _ _ i
-  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec u,
-    ← mulVec_transpose, diagonal_transpose, hD]
+  have h := dotProduct_transpose_mul_mul_mulVec (diagonal fun i ↦ (√(degree W i))⁻¹)
+    (laplacian W) (diagonal fun i ↦ (√(degree W i))⁻¹) u u
+  rw [diagonal_transpose, ← normalizedLaplacian_def, hD] at h
+  exact h.symm
+
+/-- With positive degrees, the substitution `u = D^{1/2} g` carries the Laplacian quadratic form
+to that of the normalized Laplacian: `uᵀ 𝓛 u = gᵀ L g`. -/
+theorem dotProduct_normalizedLaplacian_mulVec_sqrt_mul {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) (g : V → ℝ) :
+    (fun i ↦ √(degree W i) * g i) ⬝ᵥ
+      (normalizedLaplacian W *ᵥ fun i ↦ √(degree W i) * g i) =
+      g ⬝ᵥ (laplacian W *ᵥ g) := by
+  simpa only [inv_mul_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne'] using
+    (dotProduct_laplacian_mulVec_inv_sqrt_mul W fun i ↦ √(degree W i) * g i).symm
+
 
 omit [DecidableEq V] in
 /-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner

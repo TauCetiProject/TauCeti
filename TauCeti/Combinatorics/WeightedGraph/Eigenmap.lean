@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Variational
-import TauCeti.Combinatorics.WeightedGraph.SpectralGap
 
 /-!
 # Laplacian eigenmaps of a weighted graph
