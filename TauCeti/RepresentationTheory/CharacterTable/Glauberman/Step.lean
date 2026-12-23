@@ -11,6 +11,7 @@ import TauCeti.GroupTheory.GroupAction.Stabilizer.Normalizer
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import TauCeti.GroupTheory.Solvable.Composition.Series
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.ModPrime
+import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Transport
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.ModPrime
 import TauCeti.RingTheory.IntegralClosure.ModPrime
@@ -30,6 +31,10 @@ derives the invariance of the stages of the construction along a series of norma
   `f` of `Γ` satisfying `f (s • g) = e s • f g`, which carry it to the step between the preimages
   of `T` and `U` under `e`.
 * `TauCeti.glaubermanStep_comp_smul`: a step commutes with elements of `S` normalizing `U` and `T`.
+* `TauCeti.glaubermanStep_apply_of_equivariant`: steps correspond under equivariant isomorphisms.
+  In particular (`TauCeti.glaubermanStep_map_subtype`) a step between subgroups of a subgroup `M` of
+  `S` is the step between their images in `S`, and (`TauCeti.glaubermanStep_comap_mk'`) a step
+  between subgroups of `S ⧸ N`, acting on `C_Γ(N)`, is the step between their preimages in `S`.
 * `TauCeti.glaubermanStep_smul_of_mem`: a step from `T` takes values in the `T`-invariant functions.
 * `TauCeti.exists_glaubermanStep_eq`: every `T`-invariant irreducible character of `C_Γ(U)` is
   the step of an irreducible character of `C_Γ(T)`.
@@ -91,6 +96,109 @@ section Cyclic
 
 variable [IsCyclic (T ⧸ U.subgroupOf T)]
 
+/-- **Steps correspond under equivariant isomorphisms.** Let `U ≤ T` be subgroups of `S` acting on
+`Γ`, and `U' ≤ T'` subgroups of `S'` acting on `Γ'`. If `f : C_Γ(U) ≃* C_Γ'(U')` is equivariant
+along a surjection `φ : T ⧸ U →* T' ⧸ U'` and the functions `μ` and `μ'` correspond under `f` on
+`C_Γ(T)`, then so do their steps on `C_Γ(U)`. -/
+theorem glaubermanStep_apply_of_equivariant {Γ' S' : Type*} [Group Γ'] [Group S']
+    [MulDistribMulAction S' Γ'] {U' T' : Subgroup S'} [(U'.subgroupOf T').Normal]
+    (hcop : (Nat.card Γ).Coprime (Nat.card T))
+    {f : FixedPoints.subgroup (U.subgroupOf T) Γ ≃* FixedPoints.subgroup (U'.subgroupOf T') Γ'}
+    {φ : T ⧸ U.subgroupOf T →* T' ⧸ U'.subgroupOf T'} (hφ : Function.Surjective φ)
+    (hf : ∀ q x, f (q • x) = φ q • f x) {μ : Γ → k} {μ' : Γ' → k}
+    (hμ' : (fun x : FixedPoints.subgroup T' Γ' ↦ μ' x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T' Γ'))
+    (h : ∀ x : FixedPoints.subgroup (U.subgroupOf T) Γ, (x : Γ) ∈ FixedPoints.subgroup T Γ →
+      μ x = μ' (f x)) (x : FixedPoints.subgroup (U.subgroupOf T) Γ) :
+    glaubermanStep U T μ x = glaubermanStep U' T' μ' (f x) := by
+  rw [glaubermanStep_apply_coe, glaubermanStep_apply_coe,
+    cyclicCorrespondentInv_comp_mulEquiv (FixedPoints.coprime_natCard_quotient hcop) hφ hf
+      (restrict_quotientFixedPoints_mem_irreducibleCharacters U' T' hμ')
+      fun x x' hx ↦ by rw [h x (FixedPoints.mem_subgroup_quotient_iff.1 x.property), hx],
+    Function.comp_apply]
+
+/-- **Steps inside a subgroup**: for subgroups `U ≤ T` of a subgroup `M` of `S`, the step between
+their images in `S` is the step for `M` acting on `Γ`. -/
+theorem glaubermanStep_map_subtype {M : Subgroup S} {U T : Subgroup M} [Finite T]
+    [(U.subgroupOf T).Normal] [IsCyclic (T ⧸ U.subgroupOf T)] (hUT : U ≤ T)
+    (hcop : (Nat.card Γ).Coprime (Nat.card T)) {μ : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
+    glaubermanStep (U.map M.subtype) (T.map M.subtype) μ = glaubermanStep U T μ := by
+  have heq : FixedPoints.subgroup (U.subgroupOf T) Γ =
+      FixedPoints.subgroup ((U.map M.subtype).subgroupOf (T.map M.subtype)) Γ := by
+    rw [FixedPoints.subgroup_subgroupOf hUT, FixedPoints.subgroup_subgroupOf (map_mono hUT),
+      FixedPoints.subgroup_map_subtype]
+  let e := mapSubtypeSubquotientEquiv U T
+  have hf (q : T ⧸ U.subgroupOf T) (x : FixedPoints.subgroup (U.subgroupOf T) Γ) :
+      MulEquiv.subgroupCongr heq (q • x) = e q • MulEquiv.subgroupCongr heq x := by
+    induction q using QuotientGroup.induction_on with
+    | H t =>
+      refine Subtype.ext ?_
+      rw [mapSubtypeSubquotientEquiv_mk, coe_quotient_smul_fixedPoints_subgroup]
+      simp [Subgroup.smul_def]
+  have hμ' := (restrict_mem_irreducibleCharacters_congr (FixedPoints.subgroup_map_subtype T)).2 hμ
+  funext x
+  by_cases hx : x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ
+  · exact (glaubermanStep_apply_of_equivariant (φ := e.toMonoidHom) hcop e.surjective hf hμ'
+      (fun _ _ ↦ by simp) ⟨x, hx⟩).symm
+  · rw [glaubermanStep_apply_of_notMem U T μ hx, glaubermanStep_apply_of_notMem _ _ μ (heq ▸ hx)]
+
+/-- **Steps inside a quotient**: for a normal subgroup `N` of `S` and subgroups `U ≤ T` of `S ⧸ N`,
+the step between their preimages in `S` agrees on `C_Γ(N)` with the step for `S ⧸ N` acting on
+`C_Γ(N)`. -/
+theorem glaubermanStep_comap_mk' {N : Subgroup S} [N.Normal] {U T : Subgroup (S ⧸ N)}
+    [Finite (T.comap (QuotientGroup.mk' N))] [(U.subgroupOf T).Normal]
+    [IsCyclic (T ⧸ U.subgroupOf T)] (hUT : U ≤ T)
+    (hcop : (Nat.card Γ).Coprime (Nat.card (T.comap (QuotientGroup.mk' N)))) {μ : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup T (FixedPoints.subgroup N Γ) ↦
+      μ (x : FixedPoints.subgroup N Γ)) ∈
+        irreducibleCharacters k (FixedPoints.subgroup T (FixedPoints.subgroup N Γ)))
+    (x : FixedPoints.subgroup N Γ) :
+    glaubermanStep (U.comap (QuotientGroup.mk' N)) (T.comap (QuotientGroup.mk' N)) μ x =
+      glaubermanStep U T (fun y : FixedPoints.subgroup N Γ ↦ μ y) x := by
+  let π := QuotientGroup.mk' N
+  let e := π.comapSubquotientEquivOfSurjective (QuotientGroup.mk'_surjective N) U T
+  have : IsCyclic (T.comap π ⧸ (U.comap π).subgroupOf (T.comap π)) :=
+    isCyclic_of_surjective e.symm e.symm.surjective
+  have heq : (FixedPoints.subgroup (U.subgroupOf T) (FixedPoints.subgroup N Γ)).map
+      (FixedPoints.subgroup N Γ).subtype =
+        FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ := by
+    rw [FixedPoints.subgroup_subgroupOf hUT, FixedPoints.subgroup_subgroupOf (comap_mono hUT),
+      FixedPoints.subgroup_quotient_map_subtype_eq_comap_mk']
+  let f : FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ ≃*
+      FixedPoints.subgroup (U.subgroupOf T) (FixedPoints.subgroup N Γ) :=
+    ((equivMapOfInjective _ _ (FixedPoints.subgroup N Γ).subtype_injective).trans
+      (MulEquiv.subgroupCongr heq)).symm
+  have hfcoe (x : FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ) :
+      ((f x : FixedPoints.subgroup N Γ) : Γ) = x := by
+    obtain ⟨y, rfl⟩ := f.symm.surjective x
+    rw [MulEquiv.apply_symm_apply]
+    simp [f]
+  have hf (q : T.comap π ⧸ (U.comap π).subgroupOf (T.comap π))
+      (x : FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ) :
+      f (q • x) = e q • f x := by
+    induction q using QuotientGroup.induction_on with
+    | H t =>
+      refine Subtype.ext (Subtype.ext ?_)
+      rw [hfcoe, coe_quotient_smul_fixedPoints_subgroup,
+        MonoidHom.comapSubquotientEquivOfSurjective_mk, coe_quotient_smul_fixedPoints_subgroup,
+        Subgroup.smul_def, Subgroup.smul_def]
+      -- The class of `t` in `S ⧸ N` acts on `C_Γ(N)` as `t` does.
+      exact (congrArg _ (hfcoe x).symm).trans
+        (coe_quotient_smul_fixedPoints_subgroup (t : S) (f x : FixedPoints.subgroup N Γ)).symm
+  have hmem : (x : Γ) ∈ FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ ↔
+      x ∈ FixedPoints.subgroup (U.subgroupOf T) (FixedPoints.subgroup N Γ) := by
+    rw [FixedPoints.subgroup_subgroupOf hUT, FixedPoints.subgroup_subgroupOf (comap_mono hUT),
+      FixedPoints.mem_subgroup_quotient_iff_comap_mk']
+  by_cases hx : (x : Γ) ∈ FixedPoints.subgroup ((U.comap π).subgroupOf (T.comap π)) Γ
+  · rw [glaubermanStep_apply_of_equivariant (φ := e.toMonoidHom)
+      (μ' := fun y : FixedPoints.subgroup N Γ ↦ μ y) hcop e.surjective hf hμ
+      (fun y _ ↦ by rw [hfcoe]) ⟨x, hx⟩]
+    exact congrArg _ (Subtype.ext (hfcoe ⟨x, hx⟩))
+  · rw [glaubermanStep_apply_of_notMem _ _ μ hx,
+      glaubermanStep_apply_of_notMem U T _ (mt hmem.2 hx)]
+
 /-- **Steps are compatible with automorphisms of the action** (Glauberman 1968, Lemma 4,
 p. 1476): if automorphisms `e` of `S` and `f` of `Γ` satisfy `f (s • g) = e s • f g`, the step
 from `e⁻¹(T)` to `e⁻¹(U)` of `μ ∘ f` is the step from `T` to `U` of `μ`, read through `f`. -/
@@ -134,20 +242,14 @@ theorem glaubermanStep_comp_mulEquiv (hUT : U ≤ T) (hcop : (Nat.card Γ).Copri
       refine Subtype.ext (f.injective ?_)
       rw [hFcoe]
       simp [φ, Subgroup.smul_def, hf, hcT, hFcoe]
-  have hstep := cyclicCorrespondentInv_comp_mulEquiv (f := F) (φ := φ)
-    (β := fun t ↦ μ ((t : FixedPoints.subgroup (U.subgroupOf T) Γ) : Γ))
-    (β' := fun t ↦ (μ ∘ f) ((t : FixedPoints.subgroup (U'.subgroupOf T') Γ) : Γ))
-    (FixedPoints.coprime_natCard_quotient hcop) hφ hF
-    (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters (μ := μ ∘ f) U' T'
-      (comp_mulEquiv_mem_irreducibleCharacters hf hμ))
-    (fun x x' hx ↦ by rw [← hx, Function.comp_apply, hFcoe])
   funext x
   by_cases hx : x ∈ FixedPoints.subgroup (U'.subgroupOf T') Γ
   · obtain ⟨y, hy⟩ := F.surjective ⟨x, hx⟩
     have hyx : (y : Γ) = f x := by rw [← hFcoe y, hy]
-    rw [glaubermanStep_apply_coe U' T' _ ⟨x, hx⟩, ← hy, Function.comp_apply, ← hyx,
-      glaubermanStep_apply_coe U T μ y]
-    exact (congrFun hstep y).symm
+    have hstep := glaubermanStep_apply_of_equivariant (μ' := μ ∘ f) hcop hφ hF
+      (comp_mulEquiv_mem_irreducibleCharacters hf hμ)
+      (fun z _ ↦ by rw [Function.comp_apply, hFcoe]) y
+    rw [Function.comp_apply, ← hyx, hstep, hy]
   · rw [glaubermanStep_apply_of_notMem U' T' _ hx, Function.comp_apply,
       glaubermanStep_apply_of_notMem U T μ fun h ↦ hx ?_]
     have hmem := (F ⟨f x, h⟩).property
@@ -169,13 +271,9 @@ theorem glaubermanStep_comp_smul (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
       (T.comap (MulAut.conj b).toMonoidHom)).Normal := by
     rw [hcomap hbU, hcomap hbT]
     infer_instance
-  have key : ∀ (U₀ T₀ : Subgroup S) [(U₀.subgroupOf T₀).Normal], U₀ = U → T₀ = T →
-      glaubermanStep (k := k) (Γ := Γ) U₀ T₀ = glaubermanStep U T := by
-    rintro _ _ _ rfl rfl
-    rfl
   have h := glaubermanStep_comp_mulEquiv hUT hcop (e := MulAut.conj b)
     (f := MulDistribMulAction.toMulEquiv Γ b) (fun s g ↦ by simp [← mul_smul]) hμ
-  rwa [key _ _ (hcomap hbU) (hcomap hbT)] at h
+  rwa [glaubermanStep_congr_subgroup (hcomap hbU) (hcomap hbT)] at h
 
 /-- An invariance of the input under an element normalizing `U` and `T` passes to the step. -/
 theorem glaubermanStep_smul_of_mem_normalizer (hUT : U ≤ T)

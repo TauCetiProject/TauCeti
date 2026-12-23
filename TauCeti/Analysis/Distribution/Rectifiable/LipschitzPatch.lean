@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.OrientedFrame
 import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 import TauCeti.Analysis.Holder.Jet.Bounds
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 
@@ -76,7 +76,7 @@ evaluation is the integral of the pulled-back test form over the measurable para
 theorem exists_isIntegerRectifiable_massMeasure_of_bilipschitz_of_injective_fderiv {Ω : Opens V}
     {f : D → V} {s : Set D} {K L : ℝ≥0} (hf : LipschitzOnWith K f s) (hs : MeasurableSet s)
     (hi : AntilipschitzWith L (s.domRestrict f))
-    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) (hD : ∀ x ∈ s, Injective (fderiv ℝ f x)) :
+    (hD : ∀ x ∈ s, Injective (fderiv ℝ f x)) :
     ∃ T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ, IsIntegerRectifiable T ∧
       massMeasure T = (μHE[k].restrict (f '' s)).comap ((↑) : Ω → V) ∧
       ∀ ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ),
@@ -110,7 +110,8 @@ theorem exists_isIntegerRectifiable_massMeasure_of_bilipschitz_of_injective_fder
       obtain ⟨x, hx, rfl⟩ := hS.subset hy
       rw [(hτ x hx).1]
       simpa only [finrank_euclideanSpace_fin] using
-        (hd x hx).hasFDerivAt.hasFDerivWithinAt.densityZeroOutsideCones_range
+        (differentiableAt_of_fderiv_injective
+          (hD x hx)).hasFDerivAt.hasFDerivWithinAt.densityZeroOutsideCones_range
           (E := f '' s) hi hx (by simp)
   · rw [massMeasure_frameCurrent_intCast hθi hτm hθo]
     have hθabs : (fun y ↦ ((θ y).natAbs : ℝ≥0∞)) = (f '' s).indicator 1 := by
@@ -119,7 +120,7 @@ theorem exists_isIntegerRectifiable_massMeasure_of_bilipschitz_of_injective_fder
     simp [hθabs, withDensity_indicator hm]
   · intro ω
     rw [hθ, frameCurrent_indicator_one_apply hm (hθ ▸ hθi) hτm hτo]
-    have ha := integral_image_eq_integral_normDet_fderiv_smul hs hd hD hfi (fun y ↦ ω y (τ y))
+    have ha := integral_image_eq_integral_normDet_fderiv_smul hs hD hfi (fun y ↦ ω y (τ y))
     simp only [finrank_euclideanSpace_fin] at ha
     exact ha.trans (setIntegral_congr_fun hs fun x hx ↦ ((hτ x hx).2 (ω (f x))).symm)
 
@@ -140,7 +141,7 @@ theorem exists_isIntegerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} 
   obtain ⟨T, hT, _, hω⟩ :=
     exists_isIntegerRectifiable_massMeasure_of_bilipschitz_of_injective_fderiv
       (Ω := Ω) hf.lipschitzOnWith
-      ht hi' (fun x hx ↦ hx.2.1) (fun x hx ↦
+      ht hi' (fun x hx ↦
         ((fderiv ℝ f x).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hx.2.2)
   refine ⟨T, hT, fun ω ↦ (hω ω).trans ?_⟩
   symm
@@ -169,8 +170,6 @@ theorem exists_isIntegerRectifiable_massMeasure_of_contDiffOn {Ω : Opens V}
     ((hf.locallyLipschitzOn_of_isOpen hU).mono hsU).exists_lipschitzOnWith_of_compact hs
   obtain ⟨L, hL⟩ := hs.exists_antilipschitzWith_of_contDiffOn_injOn hU hsU hf hi hD
   exact exists_isIntegerRectifiable_massMeasure_of_bilipschitz_of_injective_fderiv
-    hK hs.measurableSet hL
-    (fun x hx ↦ (hf.contDiffAt (hU.mem_nhds (hsU hx))).differentiableAt
-      one_ne_zero) hD
+    hK hs.measurableSet hL hD
 
 end Distribution

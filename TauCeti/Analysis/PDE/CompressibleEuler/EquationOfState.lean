@@ -453,6 +453,25 @@ theorem mul_pos_of_pressure_eq (e : EquationOfState) {k γ s : ℝ}
   have h := e.densityDerivative_pos (hdom 1 one_pos)
   rwa [e.densityDerivative_of_pressure_eq hP one_pos, Real.one_rpow, mul_one] at h
 
+/-- For a pressure law `k ρ ^ γ`, `γ ≠ 1`, at entropy `s` with every positive density admissible,
+the density derivative at the density `(c ^ 2 / (k γ)) ^ (1 / (γ - 1))`, `c ≠ 0`, is `c ^ 2`. -/
+theorem densityDerivative_eq_sq_of_pressure_eq (e : EquationOfState) {k γ s c : ℝ}
+    (hdom : ∀ ρ, 0 < ρ → (ρ, s) ∈ e.domain) (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s) = k * ρ ^ γ)
+    (hγ : γ ≠ 1) (hc : c ≠ 0) :
+    e.densityDerivative ((c ^ 2 / (k * γ)) ^ (γ - 1)⁻¹, s) = c ^ 2 := by
+  have hkγ := e.mul_pos_of_pressure_eq hdom hP
+  have hρ : 0 < c ^ 2 / (k * γ) := div_pos (by positivity) hkγ
+  rw [e.densityDerivative_of_pressure_eq hP (Real.rpow_pos_of_pos hρ _),
+    Real.rpow_inv_rpow hρ.le (sub_ne_zero.2 hγ), mul_div_cancel₀ _ hkγ.ne']
+
+/-- For a pressure law `k ρ ^ γ`, `γ ≠ 1`, at entropy `s` with every positive density admissible,
+the sound speed at the density `(c ^ 2 / (k γ)) ^ (1 / (γ - 1))`, `c ≠ 0`, is `|c|`. -/
+theorem soundSpeed_eq_abs_of_pressure_eq (e : EquationOfState) {k γ s c : ℝ}
+    (hdom : ∀ ρ, 0 < ρ → (ρ, s) ∈ e.domain) (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s) = k * ρ ^ γ)
+    (hγ : γ ≠ 1) (hc : c ≠ 0) :
+    e.soundSpeed ((c ^ 2 / (k * γ)) ^ (γ - 1)⁻¹, s) = |c| := by
+  rw [soundSpeed_def, e.densityDerivative_eq_sq_of_pressure_eq hdom hP hγ hc, Real.sqrt_sq_eq_abs]
+
 end EquationOfState
 
 namespace BarotropicEquationOfState
