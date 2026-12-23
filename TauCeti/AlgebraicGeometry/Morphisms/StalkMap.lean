@@ -106,9 +106,7 @@ the stalk map is faithfully flat, so `𝒪_{Y, f x}` is Noetherian exactly when 
 (`AlgebraicGeometry.Scheme.Hom.isNoetherianRing_stalk_iff_of_flat_of_locallyOfFiniteType`).
 For `f` formally unramified and locally of finite type, the maximal ideal of `𝒪_{Y, f x}`
 generates the maximal ideal of `𝒪_{X, x}` along the stalk map
-(`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_of_formallyUnramified`). For a composite
-`a ≫ b`, the ideal of the fibre through `x` is computed in two steps
-(`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_comp`).
+(`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_of_formallyUnramified`).
 
 The passage from the stalk to a neighbourhood follows Mathlib's
 `AlgebraicGeometry.exists_smooth_of_formallySmooth_stalk`: Mathlib's
@@ -588,17 +586,6 @@ theorem map_maximalIdeal_stalkMap_of_formallyUnramified [FormallyUnramified f]
   have := essFiniteType_stalkMap_toAlgebra f x
   have := formallyUnramified_stalkMap_toAlgebra f x
   exact Algebra.FormallyUnramified.map_maximalIdeal
-
-/-- The ideal `𝔪_{(a ≫ b) x} 𝒪_{U,x}` of the fibre of a composite `a ≫ b` through `x` is the image
-under the stalk map of `a` of the ideal `𝔪_{b (a x)} 𝒪_{V,a x}` of the fibre of `b`. -/
-theorem map_maximalIdeal_stalkMap_comp {U V W : Scheme.{u}} (a : U ⟶ V) (b : V ⟶ W) (x : U) :
-    (maximalIdeal (W.presheaf.stalk ((a ≫ b) x))).map ((a ≫ b).stalkMap x).hom =
-      ((maximalIdeal (W.presheaf.stalk (b (a x)))).map (b.stalkMap (a x)).hom).map
-        (a.stalkMap x).hom :=
-  -- The stalks of `W` at `(a ≫ b) x` and at `b (a x)` agree by definition, as in the statement of
-  -- `Scheme.Hom.stalkMap_comp`. The type of `φ` puts the maximal ideal in the second one.
-  (congrArg (fun φ : W.presheaf.stalk (b (a x)) ⟶ _ ↦ Ideal.map φ.hom _)
-    (Scheme.Hom.stalkMap_comp a b x)).trans (Ideal.map_map _ _).symm
 
 end StalkAlgebra
 
