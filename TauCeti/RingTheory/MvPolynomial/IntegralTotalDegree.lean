@@ -152,6 +152,7 @@ theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F]
     {S : Set L} (m : ℕ) (hS : ∀ x ∈ S, ∃ Q : (MvPolynomial ι k)[X], Q.Monic ∧
       (∀ i, (Q.coeff i).totalDegree ≤ m) ∧ Polynomial.aeval x Q = 0) :
     (Submodule.span k S).FG := by
+  classical
   let : Algebra k F := ((algebraMap (MvPolynomial ι k) F).comp (algebraMap k _)).toAlgebra
   have : IsScalarTower k (MvPolynomial ι k) F := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower k F L := .to₁₃₄ k (MvPolynomial ι k) F L
@@ -161,18 +162,9 @@ theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F]
   obtain ⟨n, hn⟩ := Finite.exists_le d
   -- the coordinates `x ↦ tr (x * b j)` in the basis dual to `b` for the trace form; on `S` they are
   -- polynomials of bounded total degree
-  let Φ : L →ₗ[k] s → F :=
-    LinearMap.pi fun j ↦ ((Algebra.traceForm F L).flip (b j)).restrictScalars k
-  have hΦ (x : L) (j : s) : Φ x j = Algebra.trace F L (x * b j) := by
-    simp [Φ, Algebra.traceForm_apply]
-  have hinj : Function.Injective Φ := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    refine (traceForm_nondegenerate F L).1 x fun y ↦ ?_
-    have : (Algebra.traceForm F L x) = 0 := b.ext fun j ↦ by
-      simpa [hΦ, Algebra.traceForm_apply] using congrFun hx j
-    simp [this]
-  refine Submodule.fg_of_fg_map_injective Φ hinj ?_
+  let Φ : L →ₗ[k] s → F := b.traceDual.equivFun.toLinearMap.restrictScalars k
+  have hΦ (x : L) (j : s) : Φ x j = Algebra.trace F L (x * b j) := by simp [Φ]
+  refine Submodule.fg_of_fg_map_injective Φ (by simpa [Φ] using b.traceDual.equivFun.injective) ?_
   let W : Submodule k F := (restrictTotalDegree ι k (m + n)).map
     (IsScalarTower.toAlgHom k (MvPolynomial ι k) F).toLinearMap
   have hW : W.FG := (Module.Finite.iff_fg.1 inferInstance).map _

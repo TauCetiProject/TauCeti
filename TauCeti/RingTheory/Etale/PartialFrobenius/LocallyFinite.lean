@@ -124,10 +124,7 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
   have : Module.Finite P R := RingHom.finite_algebraMap.1 hf
   have : Module.Finite P B := .trans R B
   -- `B` is torsion-free over `P`, being flat over the torsion-free algebra `R`
-  have : Module.IsTorsionFree P B := ⟨fun c hc ↦ by
-    have hcR : IsRegular (algebraMap P R c) := (isLeftRegular_iff_isRegular).1 fun x y hxy ↦
-      hc.isSMulRegular (M := R) (by simpa [Algebra.smul_def] using hxy)
-    exact (isSMulRegular_algebraMap_iff R).1 (Module.Flat.isSMulRegular_of_isRegular hcR)⟩
+  have : Module.IsTorsionFree P B := .trans R
   have : IsReduced R := isReduced_of_injective (Algebra.IsPushout.equiv K Ω A R).symm
     (Algebra.IsPushout.equiv K Ω A R).symm.injective
   have : IsReduced B := isReduced_of_smooth R B
