@@ -30,6 +30,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.InvLog
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integrability of logarithms
@@ -92,6 +93,8 @@ logarithmic derivative of a gamma factor.
 
 * `TauCeti.locallyIntegrable_log_norm_pow`: `x ↦ (log ‖x‖) ^ k` is locally integrable.
 * `TauCeti.locallyIntegrable_log_norm`: `x ↦ log ‖x‖` is locally integrable.
+* `TauCeti.integrable_log_norm_sub_of_notMem`: the log kernel is integrable against a finite
+  measure when the pole lies outside a compact carrier.
 * `TauCeti.locallyIntegrable_log_norm_sub`: the translated kernel `w ↦ log ‖z - w‖` is locally
   integrable.
 * `TauCeti.integrableOn_closedBall_log_norm_sub`, `TauCeti.integrableOn_ball_log_norm_sub`: the
@@ -392,6 +395,16 @@ theorem locallyIntegrable_log_norm {E : Type*} [NormedAddCommGroup E] [NormedSpa
     [μ.IsAddHaarMeasure] :
     LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) μ := by
   simpa using locallyIntegrable_log_norm_pow (μ := μ) 1
+
+/-- The logarithmic kernel is integrable at every point outside a compact carrier. -/
+theorem integrable_log_norm_sub_of_notMem {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ]
+    {K : Set E} (hK : IsCompact K) (hμ : μ Kᶜ = 0)
+    {z : E} (hz : z ∉ K) : Integrable (fun w ↦ Real.log ‖z - w‖) μ := by
+  have hc : ContinuousOn (fun w ↦ Real.log ‖z - w‖) K :=
+    (continuous_const.sub continuous_id).norm.continuousOn.log fun w hw ↦
+      norm_ne_zero_iff.mpr (sub_ne_zero.mpr (ne_of_mem_of_not_mem hw hz).symm)
+  exact TauCeti.integrable_of_continuousOn_of_measure_compl_eq_zero hK hμ hc
 
 /-- On a finite-dimensional real normed space with an additive Haar measure, the logarithmic
 kernel `w ↦ log ‖z - w‖` with pole `z`, the integrand of logarithmic potentials, is locally
