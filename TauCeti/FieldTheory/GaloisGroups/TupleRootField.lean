@@ -222,10 +222,10 @@ theorem map_tupleRootQuotient_fin_one (x : Fin 1 ↪ f.rootSet f.SplittingField)
   have hgen : equivOfEq (f.tupleRootField_fin_one x)
       ⟨(x 0 : f.SplittingField), f.coe_mem_tupleRootField x 0⟩ =
         AdjoinSimple.gen F (x 0 : f.SplittingField) :=
-    Subtype.ext (AdjoinSimple.algebraMap_gen F (x 0 : f.SplittingField)).symm
-  rw [tupleRootQuotient, map_divByMonic _ (monic_prod_X_sub_C _ _), map_map,
-    ← AlgEquiv.toAlgHom_toRingHom, AlgHom.comp_algebraMap, Fin.prod_univ_one,
-    Polynomial.map_sub, map_X, map_C, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom, hgen]
+    Subtype.ext (by simp [equivOfEq_apply, AdjoinSimple.coe_gen])
+  rw [tupleRootQuotient, map_divByMonic _ (monic_prod_X_sub_C _ _)]
+  -- Viewing the equivalence as an algebra map lets `AlgHom.comp_algebraMap` merge the base changes.
+  simp [map_map, hgen, ← AlgEquiv.toAlgHom_toRingHom]
 
 /-- With one root selected, the quotient is irreducible exactly when the quotient of `f` by
 `X - x₀` over the simple extension `F⟮x₀⟯` is, the form used by
