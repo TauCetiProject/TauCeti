@@ -342,7 +342,6 @@ theorem idKernel_apply (o c : Fin C) (a b : Fin 1) :
 theorem convSymbol_embedKernel_idKernel (u : ZMod n) (v : ZMod n') :
     convSymbol (embedKernel n n' (idKernel C)) u v = 1 := by
   ext o c
-  rw [convSymbol_embedKernel]
   simp [Matrix.one_apply, apply_ite]
 
 /-- With at least one channel, the largest operator norm `σ` of the symbols of the identity kernel

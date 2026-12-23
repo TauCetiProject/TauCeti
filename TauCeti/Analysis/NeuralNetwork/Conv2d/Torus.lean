@@ -174,7 +174,9 @@ theorem sum_embedKernel_mul [NonUnitalNonAssocSemiring R] {n n' : ℕ} [NeZero n
 /-- The symbol of the wrapped kernel is the two-dimensional Fourier transform of the kernel
 window: its entry `(o, c)` at the frequency `(u, v)` is the sum over the taps `(a, b)` of
 `W o c a b e(u a / n) e(v b / n')`. No size condition is needed, since taps with the same residues
-add up in both the wrapped kernel and the sum. -/
+add up in both the wrapped kernel and the sum. The priority `high` makes `simp` use this formula
+before the general `TauCeti.convSymbol_apply`. -/
+@[simp high]
 theorem convSymbol_embedKernel {n n' : ℕ} [NeZero n] [NeZero n']
     (W : Fin O → Fin C → Fin kh → Fin kw → ℝ) (u : ZMod n) (v : ZMod n') (o : Fin O) (c : Fin C) :
     convSymbol (embedKernel n n' W) u v o c = ∑ a : Fin kh, ∑ b : Fin kw,
