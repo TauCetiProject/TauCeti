@@ -77,15 +77,6 @@ theorem bijective_zsmul_of_ne_zero (K : Type*) {M : Type*} [DivisionRing K] [Cha
 
 end TauCeti
 
-/-- Every `ℤ`-linear map `ℚ → ℤ` is zero: its value at `q` is divisible by every nonzero integer
-`n`, as `n` times its value at `q / n`. -/
-theorem LinearMap.rat_to_int_eq_zero (f : ℚ →ₗ[ℤ] ℤ) : f = 0 := by
-  ext q
-  have h (n : ℤ) (hn : n ≠ 0) : n ∣ f q := ⟨f (q / n), by
-    rw [← smul_eq_mul, ← f.map_smul, zsmul_eq_mul, mul_div_cancel₀ _ (by exact_mod_cast hn)]⟩
-  exact Int.eq_zero_of_abs_lt_dvd (h (|f q| + 1) ((abs_nonneg _).trans_lt (Int.lt_succ _)).ne')
-    (Int.lt_succ _)
-
 /-- An additive map from a `ℚ`-module to a division ring of characteristic zero whose values are all
 integers is zero: if its value at `v` were an integer `k ≠ 0`, its value at `(2k)⁻¹ • v` would be
 `1 / 2`. -/
@@ -107,3 +98,12 @@ theorem AddMonoidHom.eq_zero_of_forall_mem_range_intCast {V K : Type*} [AddCommG
   have h2 : 2 * m = 1 := mul_left_cancel₀ hk0 <| by
     rw [mul_one, mul_left_comm, ← mul_assoc, ← hkm]
   omega
+
+/-- Every `ℤ`-linear map `ℚ → ℤ` is zero: followed by the inclusion `ℤ → ℚ`, it is an additive map
+from `ℚ` to `ℚ` with integer values (`AddMonoidHom.eq_zero_of_forall_mem_range_intCast`). -/
+theorem LinearMap.rat_to_int_eq_zero (f : ℚ →ₗ[ℤ] ℤ) : f = 0 := by
+  ext q
+  have := DFunLike.congr_fun
+    (((Int.castAddHom ℚ).comp f.toAddMonoidHom).eq_zero_of_forall_mem_range_intCast
+      fun v ↦ ⟨f v, rfl⟩) q
+  simpa using this
