@@ -142,7 +142,7 @@ theorem hasPartitions_locallyConstant :
 corepresented by `B`: maps of test rings are the ring maps between them. -/
 noncomputable def corepresentableByUliftCoyoneda (B : TestRingCat.{u}) :
     (CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj)).CorepresentableBy B :=
-  ((Functor.CorepresentableBy.equivUliftCoyonedaIso _ _).symm (Iso.refl _)).whiskerLeft
+  (Functor.CorepresentableBy.uliftCoyoneda (op B.obj)).whiskerLeft
     CommRingCat.isTestRing.fullyFaithfulι
 
 /-- The corepresentation of `Hom(B, -)|_Test` by `B` sends a map of test rings to the underlying
@@ -154,8 +154,7 @@ lemma corepresentableByUliftCoyoneda_homEquiv (B : TestRingCat.{u}) {C : TestRin
     DFunLike.coe (F := (B ⟶ C) ≃ ULift.{w} (B.obj ⟶ C.obj))
       (corepresentableByUliftCoyoneda.{w} B).homEquiv f = ULift.up f.hom := by
   rw [corepresentableByUliftCoyoneda, Functor.CorepresentableBy.whiskerLeft_homEquiv]
-  -- The corepresentation of `Hom(B, -)` by `B` itself classifies a ring map by itself.
-  rfl
+  exact Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply _ _
 
 /-- The functor `Hom(B, -)` on rings represented by a test ring `B`, restricted to test rings, is
 corepresentable. -/
