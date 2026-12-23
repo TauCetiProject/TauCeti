@@ -32,7 +32,7 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The closed unit ball `𝔉_N` of `𝓢(E, G)`, defined as the closed unit ball of the finite
 supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N`. -/
-def schwartzUnitClosedBall (E G : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+noncomputable def schwartzUnitClosedBall (E G : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup G] [NormedSpace ℝ G] (N : ℕ) : Set 𝓢(E, G) :=
   Seminorm.closedBall ((Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E G)) 0 1
 
@@ -43,7 +43,7 @@ theorem mem_schwartzUnitClosedBall {N : ℕ} {φ : 𝓢(E, G)} :
       ∀ k ≤ N, ∀ m ≤ N, SchwartzMap.seminorm ℝ k m φ ≤ 1 := by
   rw [schwartzUnitClosedBall, Seminorm.closedBall_finset_sup_eq_iInter _ _ _ zero_le_one]
   simp only [Set.mem_iInter, Finset.mem_Iic, Seminorm.mem_closedBall_zero, Prod.forall,
-    Prod.le_def, and_imp, schwartzSeminormFamily_apply]
+    Prod.le_def, and_imp, SchwartzMap.schwartzSeminormFamily_apply]
   exact ⟨fun h k hk m hm => h k m hk hm, fun h k m hk hm => h k hk m hm⟩
 
 /-- `schwartzUnitClosedBall` is antitone in the order `N`. -/
@@ -59,7 +59,7 @@ theorem one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_mem_schwartzUnitClosedBal
     {N : ℕ} {φ : 𝓢(E, G)} (hφ : φ ∈ schwartzUnitClosedBall E G N) {m : ℕ} (hm : m ≤ N) (x : E) :
     (1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ (2 : ℝ) ^ N :=
   (φ.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (N, N)) le_rfl hm x).trans <|
-    mul_le_of_le_one_right (by positivity) (Seminorm.mem_closedBall_zero.1 hφ)
+    mul_le_of_le_one_right (by positivity) ((Seminorm.mem_closedBall_zero _).1 hφ)
 
 /-- Every Schwartz function satisfying `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 1` for all
 `m ≤ N` and `x : E` belongs to `schwartzUnitClosedBall E G N`. -/
