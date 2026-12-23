@@ -86,6 +86,14 @@ theorem norm_entryA_sq_sub_norm_entryB_sq (g : SU11) :
   apply Complex.ofReal_injective
   simpa [Complex.mul_conj, Complex.sq_norm] using h
 
+open scoped ComplexConjugate in
+/-- The determinant of `g` in terms of its top row: `a conj a - b conj b = 1`. -/
+theorem entryA_mul_conj_sub_entryB_mul_conj (g : SU11) :
+    entryA g * conj (entryA g) - entryB g * conj (entryB g) = 1 := by
+  have h := g.val.det_coe
+  rw [coe_eq_matrix, det_fin_two] at h
+  exact h
+
 /-- An element of `SU(1,1)` is determined by its top row. -/
 @[ext]
 theorem ext {g h : SU11} (ha : g.entryA = h.entryA) (hb : g.entryB = h.entryB) : g = h :=

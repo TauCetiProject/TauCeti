@@ -13,6 +13,8 @@ public import TauCeti.RepresentationTheory.Multiplier.Basic
 public import TauCeti.RepresentationTheory.SU11.Euler
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Poisson
+import TauCeti.Analysis.Calculus.Deriv.Mobius
+import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -182,7 +184,7 @@ theorem diskAct_mul (g h : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
 
 /-! ### The fractional linear map on the unit disc -/
 
-/-- The fractional linear map of `g` scales the distance to the unit circle by `|d|⁻²`:
+/-- The fractional linear map of `g` scales `1 - |z|²` by `|d|⁻²`:
 `1 - |diskAct g z|² = (1 - |z|²) / |d|²` with `d = circleDenominator g z ≠ 0`. -/
 theorem one_sub_norm_diskAct_sq (g : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
     1 - ‖diskAct g z‖ ^ 2 = (1 - ‖z‖ ^ 2) / ‖circleDenominator g z‖ ^ 2 := by
@@ -200,16 +202,23 @@ theorem norm_diskAct_lt_one (g : SU11) {z : ℂ} (hz : ‖z‖ < 1) : ‖diskAct
   have hd := circleDenominator_ne_zero g hz.le
   have h : 0 < 1 - ‖diskAct g z‖ ^ 2 := by
     rw [one_sub_norm_diskAct_sq g hd]
-    have : ‖z‖ ^ 2 < 1 := pow_lt_one₀ (norm_nonneg z) hz two_ne_zero
-    have := sub_pos.2 this
+    have := one_sub_sq_norm_pos_of_norm_lt_one hz
     positivity
   exact (sq_lt_one_iff₀ (norm_nonneg _)).1 (sub_pos.1 h)
 
-/-- The determinant of `g` in terms of its top row: `a conj a - b conj b = 1`. -/
-theorem entryA_mul_conj_sub_entryB_mul_conj (g : SU11) :
-    entryA g * conj (entryA g) - entryB g * conj (entryB g) = 1 := by
-  rw [mul_conj, mul_conj, normSq_eq_norm_sq, normSq_eq_norm_sq]
-  exact_mod_cast g.norm_entryA_sq_sub_norm_entryB_sq
+/-- The Bergman kernel with centre `diskAct g 0` at the moved point `diskAct g z`, in terms of the
+denominators. -/
+theorem one_sub_diskAct_zero_mul_conj_diskAct (g : SU11) {z : ℂ}
+    (hz : g.circleDenominator z ≠ 0) :
+    conj (g.entryA) * (1 - g.diskAct 0 * conj (g.diskAct z)) =
+      (conj (g.circleDenominator z))⁻¹ := by
+  have ha : conj g.entryA ≠ 0 := (map_ne_zero _).2 (norm_ne_zero_iff.1 g.norm_entryA_pos.ne')
+  have hz' : conj (g.circleDenominator z) ≠ 0 := (map_ne_zero _).2 hz
+  refine eq_inv_of_mul_eq_one_left ?_
+  rw [SU11.diskAct_def, SU11.diskAct_def, map_div₀]
+  simp only [SU11.circleDenominator_def, mul_zero, zero_add, map_add, map_mul, conj_conj] at hz' ⊢
+  field_simp
+  linear_combination g.entryA_mul_conj_sub_entryB_mul_conj
 
 /-- The derivative of the denominator `b z + conj a` is `b`. -/
 theorem hasDerivAt_circleDenominator (g : SU11) (z : ℂ) :
@@ -231,17 +240,14 @@ theorem measurable_diskAct (g : SU11) : Measurable (diskAct g) := by
 /-- The derivative of the fractional linear map of `g` is `(b z + conj a)⁻²`. -/
 theorem hasDerivAt_diskAct (g : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
     HasDerivAt (diskAct g) ((circleDenominator g z ^ 2)⁻¹) z := by
-  have hnum : HasDerivAt (fun w ↦ entryA g * w + conj (entryB g)) (entryA g) z := by
-    simpa using ((hasDerivAt_id z).const_mul (entryA g)).add_const (conj (entryB g))
-  rw [funext (diskAct_def g)]
-  refine (hnum.fun_div (hasDerivAt_circleDenominator g z) hz).congr_deriv ?_
-  rw [inv_eq_one_div]
-  congr 1
-  rw [circleDenominator_def]
-  linear_combination entryA_mul_conj_sub_entryB_mul_conj g
+  rw [funext (diskAct_def g), funext (circleDenominator_def g)]
+  rw [circleDenominator_def] at hz
+  simpa only [mul_comm (conj (entryB g)) (entryB g), entryA_mul_conj_sub_entryB_mul_conj,
+    one_div] using hasDerivAt_mul_add_div_mul_add (k := entryA g) (l := conj (entryB g)) hz
 
 /-- The fractional linear map of `g⁻¹` undoes that of `g`, at every point where the denominator
 does not vanish. -/
+@[simp]
 theorem diskAct_inv_diskAct (g : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
     diskAct g⁻¹ (diskAct g z) = z := by
   rw [← diskAct_mul g g⁻¹ hz, mul_inv_cancel, diskAct_one]
@@ -257,7 +263,7 @@ theorem bijOn_diskAct_ball (g : SU11) :
 
 /-- Every point of the open unit disc is the image of the centre under an element of `SU(1,1)`. -/
 theorem exists_diskAct_zero_eq {w : ℂ} (hw : ‖w‖ < 1) : ∃ g : SU11, diskAct g 0 = w := by
-  have hpos : 0 < 1 - ‖w‖ ^ 2 := sub_pos.2 (pow_lt_one₀ (norm_nonneg w) hw two_ne_zero)
+  have hpos := one_sub_sq_norm_pos_of_norm_lt_one hw
   set s : ℝ := (√(1 - ‖w‖ ^ 2))⁻¹
   have hs : s ^ 2 * (1 - ‖w‖ ^ 2) = 1 := by
     rw [inv_pow, Real.sq_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']

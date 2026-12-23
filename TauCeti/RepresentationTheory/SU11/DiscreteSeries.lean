@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
-public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc
+public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc.Basic
 public import TauCeti.RepresentationTheory.SU11.CircleModel
 import TauCeti.Analysis.Complex.Conformal.Area
 
@@ -18,8 +17,6 @@ An element `g` of `SU(1,1)` with top row `(a, b)` acts on the unit disc on the r
 functions on the disc by `(T(g) h)(z) = (b z + conj a) ^ (-k) h(z · g)`, and the antiholomorphic one
 with the conjugate factor. Both preserve the square norm for the weighted Bergman measure
 `TauCeti.bergmanMeasure k`, and the holomorphic one preserves holomorphy, the other antiholomorphy.
-The transformation law of the measure and the mean value property give the Bergman kernel
-`(1 - z conj w) ^ (-k)` of the disc.
 
 ## Main definitions
 
@@ -35,10 +32,6 @@ The transformation law of the measure and the mean value property give the Bergm
 * `TauCeti.SU11.antiDiscreteAction_spec`: the same for the antiholomorphic action.
 * `TauCeti.SU11.discreteAction_rotation`: the monomials `z ^ j` have weight `k / 2 + j`, the
   monomials `conj z ^ j` have weight `-(k / 2 + j)`.
-* `TauCeti.integral_kernel_mul_bergmanMeasure`: the reproducing property
-  `∫ (1 - w conj z) ^ (-k) h(z) dμ(z) = h(w)` for `k ≥ 2` and integrable holomorphic `h`.
-* `TauCeti.kernel_weightedBergmanSpace_unitBall`: the reproducing kernel of the weighted Bergman
-  space of the disc is `(1 - z conj w) ^ (-k)`.
 
 ## References
 
@@ -78,6 +71,30 @@ def antiDiscreteAction (k : ℕ) (g : SU11) (h : ℂ → ℂ) (z : ℂ) : ℂ :=
 theorem antiDiscreteAction_def (k : ℕ) (g : SU11) (h : ℂ → ℂ) (z : ℂ) :
     antiDiscreteAction k g h z = conj (circleDenominator g z ^ (-(k : ℤ))) * h (diskAct g z) :=
   (rfl)
+
+/-- The holomorphic action preserves addition. -/
+theorem discreteAction_add (k : ℕ) (g : SU11) (f h : ℂ → ℂ) :
+    discreteAction k g (f + h) = discreteAction k g f + discreteAction k g h := by
+  funext z
+  simp only [discreteAction_def, Pi.add_apply, mul_add]
+
+/-- The holomorphic action commutes with complex scalar multiplication. -/
+theorem discreteAction_smul (k : ℕ) (g : SU11) (c : ℂ) (h : ℂ → ℂ) :
+    discreteAction k g (c • h) = c • discreteAction k g h := by
+  funext z
+  simp only [discreteAction_def, Pi.smul_apply, smul_eq_mul, mul_left_comm]
+
+/-- The antiholomorphic action preserves addition. -/
+theorem antiDiscreteAction_add (k : ℕ) (g : SU11) (f h : ℂ → ℂ) :
+    antiDiscreteAction k g (f + h) = antiDiscreteAction k g f + antiDiscreteAction k g h := by
+  funext z
+  simp only [antiDiscreteAction_def, Pi.add_apply, mul_add]
+
+/-- The antiholomorphic action commutes with complex scalar multiplication. -/
+theorem antiDiscreteAction_smul (k : ℕ) (g : SU11) (c : ℂ) (h : ℂ → ℂ) :
+    antiDiscreteAction k g (c • h) = c • antiDiscreteAction k g h := by
+  funext z
+  simp only [antiDiscreteAction_def, Pi.smul_apply, smul_eq_mul, mul_left_comm]
 
 /-- The antiholomorphic action is the holomorphic one conjugated by complex conjugation of the
 values. -/
@@ -151,14 +168,17 @@ theorem lintegral_comp_diskAct (k : ℕ) (g : SU11) (f : ℂ → ℝ≥0∞) :
     (bijOn_diskAct_ball g).injOn]
   refine setLIntegral_congr_fun measurableSet_ball fun z hz ↦ ?_
   have hd : ‖circleDenominator g z‖ ≠ 0 := norm_ne_zero_iff.2 (hne z hz)
-  rw [(hasDerivAt_diskAct g (hne z hz)).deriv, ← mul_assoc, ← mul_assoc, ← ofReal_norm,
-    ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    one_sub_norm_diskAct_sq g (hne z hz)]
-  congr 2
-  simp only [norm_inv, norm_pow, inv_pow, Nat.add_sub_cancel, div_pow]
-  field_simp
-  ring
+  have hdensity (c : ℝ) :
+      c * (1 - ‖z‖ ^ 2) ^ m * ‖(circleDenominator g z)⁻¹‖ ^ (2 * (m + 2)) =
+        ‖(circleDenominator g z ^ 2)⁻¹‖ ^ 2 * (c * (1 - ‖diskAct g z‖ ^ 2) ^ m) := by
+    rw [one_sub_norm_diskAct_sq g (hne z hz)]
+    simp only [norm_inv, norm_pow, inv_pow, div_pow]
+    field_simp
+    ring
+  rw [(hasDerivAt_diskAct g (hne z hz)).deriv, ← mul_assoc, ← mul_assoc]
+  apply congrArg (· * f (diskAct g z))
+  simp only [Nat.add_sub_cancel, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  rw [← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_mul (by positivity), hdensity]
 
 /-- **Transformation law of the weighted Bergman measure.** The map `z ↦ z · g` carries the
 measure with density `|b z + conj a| ^ (-2 k)` for the weighted Bergman measure to the weighted
@@ -236,10 +256,17 @@ theorem discreteAction_rotation (k j : ℕ) (α : ℝ) :
     have hconj : conj (Complex.exp (((α / 2 : ℝ) : ℂ) * I)) = Complex.exp (-((α / 2 : ℝ) * I)) := by
       rw [← Complex.exp_conj]
       simp [Complex.conj_ofNat]
-    rw [discreteAction_def, diskAct_def, circleDenominator_def, entryA_rotation, entryB_rotation,
-      Circle.coe_exp, hconj, zero_mul, zero_add, map_zero, add_zero, ← Complex.exp_intCast_mul,
-      mul_div_right_comm, ← Complex.exp_sub, mul_pow, ← Complex.exp_natCast_mul, ← mul_assoc,
-      ← Complex.exp_add]
+    have hden : circleDenominator (rotation α) z = Complex.exp (-((α / 2 : ℝ) * I)) := by
+      simp only [circleDenominator_def, entryA_rotation, entryB_rotation, Circle.coe_exp,
+        zero_mul, zero_add, hconj]
+    have hact : diskAct (rotation α) z = Complex.exp (α * I) * z := by
+      simp only [diskAct_def, hden, entryA_rotation, entryB_rotation, Circle.coe_exp,
+        map_zero, add_zero]
+      rw [mul_div_right_comm, ← Complex.exp_sub]
+      push_cast
+      ring_nf
+    rw [discreteAction_def, hden, hact, mul_pow, ← Complex.exp_intCast_mul,
+      ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.exp_add]
     congr 2
     push_cast
     ring
@@ -249,117 +276,5 @@ theorem discreteAction_rotation (k j : ℕ) (α : ℝ) :
   simpa [Complex.conj_ofNat] using h
 
 end SU11
-
-/-! ### The Bergman kernel of the unit disc -/
-
-/-- The Bergman kernel with one variable in the disc is essentially bounded on the disc. -/
-private theorem memLp_top_kernel (k : ℕ) {w : ℂ} (hw : ‖w‖ < 1) :
-    MemLp (fun z : ℂ ↦ (1 - w * conj z) ^ (-(k : ℤ))) ∞ (bergmanMeasure k) := by
-  refine memLp_top_of_bound (Measurable.aestronglyMeasurable (by fun_prop)) ((1 - ‖w‖)⁻¹ ^ k) ?_
-  filter_upwards [ae_mem_bergmanMeasure k] with z hz
-  rw [zpow_neg, zpow_natCast, ← inv_pow, norm_pow, norm_inv]
-  have hle : 1 - ‖w‖ ≤ ‖1 - w * conj z‖ := by
-    have h1 := norm_sub_norm_le 1 (w * conj z)
-    have h2 : ‖w * conj z‖ ≤ ‖w‖ := by
-      rw [norm_mul, Complex.norm_conj]
-      exact mul_le_of_le_one_right (norm_nonneg w) (mem_ball_zero_iff.1 hz).le
-    rw [norm_one] at h1
-    linarith
-  have := sub_pos.2 hw
-  gcongr
-
-/-- The Bergman kernel with centre `diskAct g 0` at the moved point `diskAct g z`, in terms of the
-denominators. -/
-private theorem one_sub_diskAct_zero_mul_conj_diskAct (g : SU11) {z : ℂ}
-    (hz : g.circleDenominator z ≠ 0) :
-    conj (g.entryA) * (1 - g.diskAct 0 * conj (g.diskAct z)) =
-      (conj (g.circleDenominator z))⁻¹ := by
-  have ha : conj g.entryA ≠ 0 := (map_ne_zero _).2 (norm_ne_zero_iff.1 g.norm_entryA_pos.ne')
-  have hz' : conj (g.circleDenominator z) ≠ 0 := (map_ne_zero _).2 hz
-  refine eq_inv_of_mul_eq_one_left ?_
-  rw [SU11.diskAct_def, SU11.diskAct_def, map_div₀]
-  simp only [SU11.circleDenominator_def, mul_zero, zero_add, map_add, map_mul, conj_conj] at hz' ⊢
-  field_simp
-  linear_combination g.entryA_mul_conj_sub_entryB_mul_conj
-
-/-- **Reproducing property of the Bergman kernel.** For `k ≥ 2`, a function `h` holomorphic on the
-unit disc and integrable for the weighted Bergman measure satisfies
-`∫ (1 - w conj z) ^ (-k) h(z) dμ(z) = h(w)` for `|w| < 1`. -/
-theorem integral_kernel_mul_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) {h : ℂ → ℂ}
-    (hh : DifferentiableOn ℂ h (ball 0 1)) (hint : Integrable h (bergmanMeasure k)) {w : ℂ}
-    (hw : ‖w‖ < 1) :
-    ∫ z, (1 - w * conj z) ^ (-(k : ℤ)) * h z ∂bergmanMeasure k = h w := by
-  obtain ⟨g, rfl⟩ := SU11.exists_diskAct_zero_eq hw
-  have ha : conj g.entryA ^ (-(k : ℤ)) ≠ 0 :=
-    zpow_ne_zero _ ((map_ne_zero _).2 (norm_ne_zero_iff.1 g.norm_entryA_pos.ne'))
-  set f : ℂ → ℂ := fun z ↦
-    conj g.entryA ^ (-(k : ℤ)) * ((1 - g.diskAct 0 * conj z) ^ (-(k : ℤ)) * h z) with hf
-  have hfint : Integrable f (bergmanMeasure k) :=
-    (hint.mul_of_top_right (memLp_top_kernel k hw)).const_mul _
-  have hd : Measurable fun z ↦ ‖(g.circleDenominator z)⁻¹‖ₑ ^ (2 * k) := by fun_prop
-  have hfin : ∀ᵐ z ∂bergmanMeasure k, ‖(g.circleDenominator z)⁻¹‖ₑ ^ (2 * k) < ∞ :=
-    ae_of_all _ fun z ↦ by finiteness
-  -- The factor of the transformation law turns `f` at the moved point into `T(g) h`.
-  have hkey : (fun z ↦ (‖(g.circleDenominator z)⁻¹‖ₑ ^ (2 * k)).toReal • f (g.diskAct z))
-      =ᵐ[bergmanMeasure k] SU11.discreteAction k g h := by
-    filter_upwards [ae_mem_bergmanMeasure k] with z hz
-    have hz0 := g.circleDenominator_ne_zero (mem_ball_zero_iff.1 hz).le
-    have hz0' : conj (g.circleDenominator z) ≠ 0 := (map_ne_zero _).2 hz0
-    simp only [hf, SU11.discreteAction_def]
-    rw [← mul_assoc, ← mul_zpow, one_sub_diskAct_zero_mul_conj_diskAct g hz0, ENNReal.toReal_pow,
-      toReal_eNorm, pow_mul, ← normSq_eq_norm_sq, Complex.real_smul, ofReal_pow, ← mul_conj,
-      ← mul_assoc, inv_zpow, zpow_neg, zpow_neg, inv_inv, zpow_natCast, zpow_natCast, mul_pow,
-      map_inv₀, inv_pow, inv_pow, mul_assoc _ (_)⁻¹, inv_mul_cancel₀ (pow_ne_zero k hz0'),
-      mul_one]
-  have hmp := SU11.measurePreserving_diskAct k g
-  have hTint : Integrable (SU11.discreteAction k g h) (bergmanMeasure k) :=
-    ((integrable_withDensity_iff_integrable_smul' hd hfin).1
-      ((hmp.integrable_comp hfint.aestronglyMeasurable).2 hfint)).congr hkey
-  have hmain : ∫ z, f z ∂bergmanMeasure k = SU11.discreteAction k g h 0 := by
-    rw [← integral_bergmanMeasure_of_differentiableOn hk
-      (SU11.differentiableOn_discreteAction k g hh) hTint, ← integral_congr_ae hkey,
-      ← integral_withDensity_eq_integral_toReal_smul hd hfin,
-      ← integral_map hmp.measurable.aemeasurable (by rw [hmp.map_eq]; exact hfint.1),
-      hmp.map_eq]
-  rw [hf, integral_const_mul, SU11.discreteAction_def, SU11.circleDenominator_def, mul_zero,
-    zero_add] at hmain
-  exact mul_left_cancel₀ ha hmain
-
-/-- **The Bergman kernel of the unit disc.** When the weighted Bergman measure of exponent `k` is a
-Bergman measure for the disc, that is for `k ≥ 2`
-(`TauCeti.isBergmanMeasure_bergmanMeasure_iff`), the reproducing kernel of the weighted Bergman
-space of the disc is `(1 - z conj w) ^ (-k)`. -/
-theorem kernel_weightedBergmanSpace_unitBall (k : ℕ)
-    [IsBergmanMeasure (unitBallOpens ℂ) (bergmanMeasure k)] (z w : unitBallOpens ℂ) :
-    RKHS.kernel (weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k)) z w 1 =
-      (1 - (z : ℂ) * conj (w : ℂ)) ^ (-(k : ℤ)) := by
-  have hk : 2 ≤ k := isBergmanMeasure_bergmanMeasure_iff.1 inferInstance
-  have hw : ‖(w : ℂ)‖ < 1 := mem_unitBallOpens.1 w.property
-  set K : ℂ → ℂ := fun x ↦ (1 - x * conj (w : ℂ)) ^ (-(k : ℤ)) with hK
-  have hconj (x : ℂ) : conj (K x) = (1 - (w : ℂ) * conj x) ^ (-(k : ℤ)) := by
-    simp [hK, mul_comm]
-  have hKd : DifferentiableOn ℂ K (unitBallOpens ℂ) := by
-    refine DifferentiableOn.zpow (by fun_prop) (Or.inl fun x hx ↦ sub_ne_zero.2 fun h ↦ ?_)
-    have h1 := congrArg norm h
-    rw [norm_one, norm_mul, Complex.norm_conj] at h1
-    exact ((mul_le_of_le_one_right (norm_nonneg x) hw.le).trans_lt (mem_unitBallOpens.1 hx)).ne' h1
-  have hKm : MemLp K 2 (bergmanMeasure k) :=
-    ((memLp_top_kernel k hw).mono_exponent le_top).congr_norm
-      (Measurable.aestronglyMeasurable (by fun_prop))
-      (ae_of_all _ fun x ↦ by rw [← hconj, Complex.norm_conj])
-  have hker : RKHS.kerFun (weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k)) w 1 =
-      WeightedBergmanSpace.of K hKd hKm := by
-    refine ext_inner_right ℂ fun u ↦ ?_
-    have hu := WeightedBergmanSpace.coeFn_ae_eq_representative u
-    have hint : Integrable (WeightedBergmanSpace.representative u) (bergmanMeasure k) :=
-      (((Lp.memLp (u : Lp ℂ 2 (bergmanMeasure k))).ae_eq hu).integrable one_le_two)
-    rw [WeightedBergmanSpace.kerFun_one_inner, Submodule.coe_inner, L2.inner_def,
-      ← integral_kernel_mul_bergmanMeasure hk (by
-        simpa using WeightedBergmanSpace.differentiableOn_representative u) hint hw]
-    refine integral_congr_ae ?_
-    filter_upwards [hu, WeightedBergmanSpace.coeFn_of K hKd hKm] with x hx hx'
-    rw [hx, hx', RCLike.inner_apply, hconj, mul_comm]
-  rw [← WeightedBergmanSpace.representative_kerFun, hker,
-    WeightedBergmanSpace.representative_of _ _ _ z.property]
 
 end TauCeti
