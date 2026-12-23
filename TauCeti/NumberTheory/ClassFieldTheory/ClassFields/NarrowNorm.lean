@@ -22,6 +22,8 @@ Madapusi Pera, *Faltings heights of abelian varieties with complex multiplicatio
 * `AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm` identifies this fixed field
   for every extension. If there are no proper intermediate fields, ramification at a
   finite prime forces surjectivity.
+* `AlgEquiv.range_narrowClassGroup_relNorm_eq_bot` shows that the norm image on narrow
+  classes is trivial when the extension is the narrow Hilbert class field up to isomorphism.
 * `AlgHom.range_relNormToNarrow_eq_ker_quadraticCharacter` gives the character kernel for a totally
   complex quadratic extension unramified at finite primes. The index is two by
   `ClassGroup.range_relNormToNarrow` and `index_range_narrowClassGroup_relNorm_of_unramified`.
@@ -148,6 +150,16 @@ theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_ker [Normal K L]
     ← AlgHom.ker_restrictNormalHom] at he
   rw [← MonoidHom.comap_ker, ← he, Subgroup.comap_map_eq_self_of_injective
     (narrowHilbertClassArtinEquiv K).injective]
+
+/-- If `L` is isomorphic over `K` to the narrow Hilbert class field of `K`, every narrow
+ideal class of `L` has trivial norm in the narrow class group of `K`. -/
+theorem _root_.AlgEquiv.range_narrowClassGroup_relNorm_eq_bot
+    (e : L ≃ₐ[K] narrowHilbertClassField K) :
+    (NarrowClassGroup.relNorm K (L := L)).range = ⊥ := by
+  have := IsAbelianGalois.of_algHom e.toAlgHom
+  rw [e.toAlgHom.range_narrowClassGroup_relNorm_eq_ker, ← MonoidHom.comap_ker,
+    AlgHom.ker_restrictNormalHom, e.fieldRange_eq_top, fixingSubgroup_top, MonoidHom.comap_bot]
+  exact MonoidHom.ker_eq_bot _ (narrowHilbertClassArtinEquiv K).injective
 
 /-- If there are no proper intermediate fields and a finite prime ramifies, the norm
 on narrow classes is surjective. -/
