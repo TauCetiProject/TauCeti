@@ -8,13 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
-public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
-public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
@@ -35,8 +32,6 @@ All in the namespace `TauCeti.SymmetricAlgebra`:
 
 * `two_mul_eulerCharBelow_subscheme_projectivePlane`: `2χ(C, 𝒪_C) = d(3 - d)` for a plane
   curve of degree `d`.
-* `eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane`: the restriction of `𝒪(m)` to a
-  plane curve of degree `d` has degree `md`.
 * `finrank_cohomology_zero_subscheme_projectivePlane`: `dim_k H⁰(C, 𝒪_C) = 1` for a plane
   curve of degree `d > 0`.
 * `two_mul_genus_subscheme_projectivePlane`: `2p_a(C) = (d - 1)(d - 2)` for a plane
@@ -73,29 +68,6 @@ theorem two_mul_eulerCharBelow_subscheme_projectivePlane (hV : finrank k V = 3)
   rw [zpow_zero] at h₀
   rw [hI.eulerCharBelow_one_subscheme k (n := 1) (by exact_mod_cast hdim), hd]
   linear_combination h₀ - hd'
-
-/-- **The degree of `𝒪(m)` on a plane curve.** Let `C = V(I)` be an effective Cartier divisor on
-the projective plane `Proj (Sym V)`, with `V` of dimension three over `k`, whose ideal sheaf has
-the class of `𝒪(-d)`. Then the restriction of `𝒪(m)` to `C` has degree `md`. The curve may be
-singular, reducible or nonreduced. -/
-theorem eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane (hV : finrank k V = 3)
-    {I : (Proj 𝒮).IdealSheafData} (hI : I.IsEffectiveCartier) {d : ℤ}
-    (hd : LineBundleClass.mk hI.toInvertibleSheaf =
-      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ (-d)) (m : ℤ) :
-    LineBundleClass.eulerDegree k (LineBundleClass.pullback I.subschemeι
-      (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m)) = m * d := by
-  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
-  have hC : topologicalKrullDim I.subscheme < (2 : ℕ) :=
-    (hI.topologicalKrullDim_subscheme_le (d := 1)
-      (by exact_mod_cast topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV)).trans_lt
-        (by exact_mod_cast one_lt_two)
-  have hχ := two_mul_eulerCharBelow_zpow_twistingSheaf_one hV
-  have hC₁ := two_mul_eulerCharBelow_subscheme_projectivePlane hV hI hd
-  rw [LineBundleClass.eulerDegree_eq_eulerCharBelow_sub,
-    ← hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hC, hd, ← zpow_add]
-  linarith [hχ m, hχ (m + -d)]
 
 /-- **A plane curve has constant global functions.** Let `C = V(I)` be an effective Cartier divisor
 on the projective plane `Proj (Sym V)`, with `V` of dimension three over `k`, whose ideal sheaf has
