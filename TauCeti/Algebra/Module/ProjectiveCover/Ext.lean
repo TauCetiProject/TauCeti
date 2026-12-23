@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Detecting extensions on the support of a finite-length module
