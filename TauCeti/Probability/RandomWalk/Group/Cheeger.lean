@@ -93,6 +93,13 @@ private theorem max_sub_eq_ite_add_max_sub [DecidableEq G] (K : Finset G) {t : �
     rw [max_eq_right (by linarith), max_eq_right (by linarith)]
   · simp [h1, h2, hg'K _ h1, hg'K _ h2]
 
+/-- For summable `ν` and `T` with `0 ≤ T s ≤ C`, the weighted sum `∑ₛ ν(s) T(s)` converges. -/
+private theorem summable_mul_of_nonneg_of_le {ι : Type*} {ν T : ι → ℝ} {C : ℝ} (hν : Summable ν)
+    (hT0 : ∀ s, 0 ≤ T s) (hT : ∀ s, T s ≤ C) : Summable fun s ↦ ν s * T s :=
+  (hν.abs.mul_right C).of_norm_bounded fun s ↦ by
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hT0 s)]
+    exact mul_le_mul_of_nonneg_left (hT s) (abs_nonneg _)
+
 /-- One step of the induction behind `TauCeti.expansionConst_mul_tsum_le`: subtracting `t 1_K`
 from `g`, the total drop of `g` is `t · edgeBoundary μ K` plus the total drop of the remainder. -/
 private theorem tsum_mul_tsum_max_sub_eq (hμ : Summable μ) (K : Finset G) {t : ℝ} (ht : 0 ≤ t)
@@ -109,11 +116,8 @@ private theorem tsum_mul_tsum_max_sub_eq (hμ : Summable μ) (K : Finset G) {t :
   have hle (s : G) : ∑' x, max (g' x - g' (s * x)) 0 ≤ ∑ x ∈ K, g' x := by
     rw [tsum_eq_sum fun x hx ↦ hzero s x hx]
     exact sum_le_sum fun x _ ↦ max_le (by linarith [hg'0 (s * x)]) (hg'0 x)
-  have hsum' : Summable fun s ↦ μ s * ∑' x, max (g' x - g' (s * x)) 0 := by
-    refine (hμ.abs.mul_right (∑ x ∈ K, g' x)).of_norm_bounded fun s ↦ ?_
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (show 0 ≤ ∑' x, max (g' x - g' (s * x)) 0 from
-      tsum_nonneg fun _ ↦ le_max_right _ _)]
-    exact mul_le_mul_of_nonneg_left (hle s) (abs_nonneg _)
+  have hsum' : Summable fun s ↦ μ s * ∑' x, max (g' x - g' (s * x)) 0 :=
+    summable_mul_of_nonneg_of_le hμ (fun _ ↦ tsum_nonneg fun _ ↦ le_max_right _ _) hle
   -- for each step `s`, the inner sum splits
   have hinner (s : G) : ∑' x, max (g x - g (s * x)) 0 =
       t * #((s • K) \ K) + ∑' x, max (g' x - g' (s * x)) 0 := by
@@ -217,10 +221,8 @@ private theorem summable_mul_tsum_sq (hμ : Summable μ) {f : G → ℝ}
     ((hfs s).mul_left 2).add (hf.mul_left 2)
   have hin (s : G) : Summable fun x ↦ w s x ^ 2 :=
     (hb s).of_nonneg_of_le (fun _ ↦ sq_nonneg _) (hw s)
-  refine ⟨hin, (hμ.abs.mul_right (4 * ∑' x, f x ^ 2)).of_norm_bounded fun s ↦ ?_⟩
-  rw [Real.norm_eq_abs, abs_mul,
-    abs_of_nonneg (show 0 ≤ ∑' x, w s x ^ 2 from tsum_nonneg fun _ ↦ sq_nonneg _)]
-  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  refine ⟨hin, summable_mul_of_nonneg_of_le hμ (C := 4 * ∑' x, f x ^ 2)
+    (fun _ ↦ tsum_nonneg fun _ ↦ sq_nonneg _) fun s ↦ ?_⟩
   have he : ∑' x, f (s * x) ^ 2 = ∑' x, f x ^ 2 := (Equiv.mulLeft s).tsum_eq fun x ↦ f x ^ 2
   calc ∑' x, w s x ^ 2 ≤ ∑' x, (2 * f (s * x) ^ 2 + 2 * f x ^ 2) :=
         (hin s).tsum_le_tsum (hw s) (hb s)
@@ -228,9 +230,9 @@ private theorem summable_mul_tsum_sq (hμ : Summable μ) {f : G → ℝ}
         rw [((hfs s).mul_left 2).tsum_add (hf.mul_left 2), tsum_mul_left, tsum_mul_left, he]
         ring
 
-/-- For nonnegative summable `μ` and square-summable `f`, the drops of `f²` in the two directions
+/-- For summable `μ` and square-summable `f`, the drops of `f²` in the two directions
 along the edges add up to `∑ₛ μ(s) ∑ₓ |f(sx) - f(x)| |f(sx) + f(x)|`. -/
-private theorem tsum_mul_tsum_max_sq_sub_add_eq (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ)
+private theorem tsum_mul_tsum_max_sq_sub_add_eq (hμ : Summable μ)
     {f : G → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
     ∑' s, μ s * ∑' x, max (f x ^ 2 - f (s * x) ^ 2) 0 +
         ∑' s, μ s * ∑' x, max (f (s * x) ^ 2 - f x ^ 2) 0 =
@@ -242,17 +244,14 @@ private theorem tsum_mul_tsum_max_sq_sub_add_eq (h0 : ∀ g, 0 ≤ μ g) (hμ : 
   have hB (s : G) : Summable fun x ↦ max (f (s * x) ^ 2 - f x ^ 2) 0 :=
     (hfs s).of_nonneg_of_le (fun _ ↦ le_max_right _ _)
       fun x ↦ max_le (by linarith [sq_nonneg (f x)]) (sq_nonneg _)
-  -- both outer sums are dominated by `μ(s) ‖f‖₂²`
-  have hout {F : G → G → ℝ} (hF0 : ∀ s x, 0 ≤ F s x) (hF : ∀ s, ∑' x, F s x ≤ ∑' x, f x ^ 2) :
-      Summable fun s ↦ μ s * ∑' x, F s x :=
-    (hμ.mul_right (∑' x, f x ^ 2)).of_nonneg_of_le
-      (fun s ↦ mul_nonneg (h0 s) (tsum_nonneg (hF0 s)))
-      fun s ↦ mul_le_mul_of_nonneg_left (hF s) (h0 s)
-  have hA' := hout (fun _ _ ↦ le_max_right _ _) fun s ↦ (hA s).tsum_le_tsum
-    (fun x ↦ max_le (by linarith [sq_nonneg (f (s * x))]) (sq_nonneg _)) hf
-  have hB' := hout (fun _ _ ↦ le_max_right _ _) fun s ↦ ((hB s).tsum_le_tsum
-    (fun x ↦ max_le (by linarith [sq_nonneg (f x)]) (sq_nonneg _)) (hfs s)).trans_eq
-      ((Equiv.mulLeft s).tsum_eq fun x ↦ f x ^ 2)
+  -- both outer sums are dominated by `|μ(s)| ‖f‖₂²`
+  have hA' := summable_mul_of_nonneg_of_le hμ (fun _ ↦ tsum_nonneg fun _ ↦ le_max_right _ _)
+    fun s ↦ (hA s).tsum_le_tsum
+      (fun x ↦ max_le (by linarith [sq_nonneg (f (s * x))]) (sq_nonneg _)) hf
+  have hB' := summable_mul_of_nonneg_of_le hμ (fun _ ↦ tsum_nonneg fun _ ↦ le_max_right _ _)
+    fun s ↦ ((hB s).tsum_le_tsum
+      (fun x ↦ max_le (by linarith [sq_nonneg (f x)]) (sq_nonneg _)) (hfs s)).trans_eq
+        ((Equiv.mulLeft s).tsum_eq fun x ↦ f x ^ 2)
   have hpt (s x : G) : max (f x ^ 2 - f (s * x) ^ 2) 0 + max (f (s * x) ^ 2 - f x ^ 2) 0 =
       |f (s * x) - f x| * |f (s * x) + f x| := by
     rw [← abs_mul, show (f (s * x) - f x) * (f (s * x) + f x) = f (s * x) ^ 2 - f x ^ 2 by ring]
@@ -299,7 +298,7 @@ theorem abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul (h0 : 
       (fun x ↦ sq_nonneg _) hsupp
   -- Cauchy–Schwarz for `|f(sx)² - f(x)²| = |f(sx) - f(x)| |f(sx) + f(x)|`
   have hCS := sq_tsum_mul_tsum_abs_mul_abs_le h0 hu hv hU hV
-  rw [hE, hE', ← tsum_mul_tsum_max_sq_sub_add_eq h0 hμ.summable hf] at hCS
+  rw [hE, hE', ← tsum_mul_tsum_max_sq_sub_add_eq hμ.summable hf] at hCS
   -- so `(Φ N)² ≤ (m N - Q) (m N + Q)`, that is `Q² ≤ (m² - Φ²) N²`
   have hΦN : 0 ≤ Φ * N := mul_nonneg (expansionConst_nonneg h0) hN0
   have hsq : Q ^ 2 ≤ (m ^ 2 - Φ ^ 2) * N ^ 2 := by

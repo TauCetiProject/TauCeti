@@ -619,16 +619,11 @@ theorem l2Norm_ringConvolution_le_of_forall_abs_tsum_mul_le (hμ : Summable μ)
     · have h := key 1
       rw [← hc0] at h ⊢
       nlinarith
-    · have h := key c⁻¹
+    · -- `key c⁻¹` is `c⁻¹ A ≤ c ‖φ‖₂²`, with `A = ∑ x ∈ S, u x ^ 2`
       have hcc : c * c⁻¹ = 1 := mul_inv_cancel₀ hc0.ne'
-      have e : c * (l2Norm ⇑φ ^ 2 + c⁻¹ ^ 2 * ∑ x ∈ S, u x ^ 2) =
-          c * l2Norm ⇑φ ^ 2 + c⁻¹ * ∑ x ∈ S, u x ^ 2 := by
-        field_simp
-      rw [e] at h
-      have h' := mul_le_mul_of_nonneg_left (show c⁻¹ * ∑ x ∈ S, u x ^ 2 ≤ c * l2Norm ⇑φ ^ 2 by
-        linarith) hc0.le
-      rw [← mul_assoc, hcc, one_mul, ← mul_assoc, ← sq] at h'
-      exact h'
+      have h : c⁻¹ * ∑ x ∈ S, u x ^ 2 ≤ c * l2Norm ⇑φ ^ 2 := by
+        linear_combination key c⁻¹ + c⁻¹ * (∑ x ∈ S, u x ^ 2) * hcc
+      exact ((inv_mul_le_iff₀ hc0).1 h).trans_eq (by ring)
   refine le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg hc0 (l2Norm_nonneg _)) ?_
   rw [sq_l2Norm, mul_pow]
   exact Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) hS
