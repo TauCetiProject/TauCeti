@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Center.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompletedGroupAlgebra
-import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Smooth.Center.Level
 
 /-!
@@ -23,8 +22,9 @@ The main result is that they identify the smooth centre with the inverse limit o
 `Z(G, A) ≃ lim_U A[G ⧸ U]`,
 
 where the limit over the open subgroups `U` is `TauCeti.completedGroupAlgebra A G`. In the other
-direction an element `x` of the limit acts on a vector `v` fixed by `U` through its component at
-`U`, by the action `Representation.completedAsAlgebraHom` of `A[G ⧸ U]` on the `U`-invariants.
+direction an element `x` of the limit acts on every smooth representation by the action
+`Representation.completedSMul` of the completed group algebra: on a vector fixed by `U`, through the
+component of `x` at `U`.
 
 For a general group the smooth centre is the limit of the centres of the Hecke algebras
 `End_G(A[G ⧸ K])` when `K` runs through a cofinal family of compact open subgroups of invertible
@@ -45,7 +45,7 @@ subgroups when `G` is locally profinite.
 * `TauCeti.SmoothCenter.app_ofMulAction_quotient_apply`: `z` acts on `A[G ⧸ U]` as the
   multiplication by its component.
 * `TauCeti.SmoothCenter.equivCompletedGroupAlgebra_symm_app_apply`: the action of an element of the
-  limit on a vector fixed by `U`.
+  limit on a smooth representation.
 * `TauCeti.SmoothCenter.proj_equivCompletedGroupAlgebra_ofCenter`,
   `TauCeti.SmoothCenter.equivCompletedGroupAlgebra_ofCenter_single`: the images of the elements of
   the group algebra and of the group elements.
@@ -74,63 +74,29 @@ section Action
 
 variable (x : completedGroupAlgebra A G) (V : SmoothRep.{max u v} A G)
 
-/-- The stabilizer of a vector of a smooth representation, an open subgroup. It is normal because
-`G` is abelian. -/
-private abbrev stabilizerLevel {V : SmoothRep.{max u v} A G} (v : V.obj) : OpenNormalSubgroup G :=
-  ⟨⟨V.obj.ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩, inferInstance⟩
-
-/-- A vector is invariant under its stabilizer. -/
-private theorem mem_invariants_stabilizerLevel {V : SmoothRep.{max u v} A G} (v : V.obj) :
-    v ∈ invariants (V.obj.ρ.comp (stabilizerLevel v).toSubgroup.subtype) :=
-  mem_invariants_comp_subtype_iff.2 le_rfl
-
-/-- The action of `x` on `v`, through the component of `x` at the stabilizer of `v`. -/
-private def familyFun (v : V.obj) : V.obj :=
-  V.obj.ρ.completedAsAlgebraHom (stabilizerLevel v) x ⟨v, mem_invariants_stabilizerLevel v⟩
-
-/-- The action of `x` on `v` can be computed at every level `U` that fixes `v`. -/
-private theorem familyFun_eq {U : OpenNormalSubgroup G} {v : V.obj}
-    (hv : v ∈ invariants (V.obj.ρ.comp U.toSubgroup.subtype)) :
-    familyFun x V v = V.obj.ρ.completedAsAlgebraHom U x ⟨v, hv⟩ :=
-  V.obj.ρ.coe_completedAsAlgebraHom_eq x _ hv
-
-/-- Intertwining maps commute with the action of `x`. -/
-private theorem map_familyFun {V W : SmoothRep.{max u v} A G}
-    (f : IntertwiningMap V.obj.ρ W.obj.ρ) (v : V.obj) :
-    f (familyFun x V v) = familyFun x W (f v) :=
-  (IntertwiningMap.map_coe_completedAsAlgebraHom _ _ f _ x _).trans (familyFun_eq x W _).symm
-
-/-- The action of `x` on a smooth representation is an intertwining map. -/
-private def familyHom : IntertwiningMap V.obj.ρ V.obj.ρ where
-  toFun := familyFun x V
-  map_add' v w := by
-    have hv := invariants_comp_subtype_antitone (ρ := V.obj.ρ)
-      (inf_le_left : stabilizerLevel v ⊓ stabilizerLevel w ≤ _) (mem_invariants_stabilizerLevel v)
-    have hw := invariants_comp_subtype_antitone (ρ := V.obj.ρ)
-      (inf_le_right : stabilizerLevel v ⊓ stabilizerLevel w ≤ _) (mem_invariants_stabilizerLevel w)
-    rw [familyFun_eq x V (add_mem hv hw), familyFun_eq x V hv, familyFun_eq x V hw,
-      ← Submodule.coe_add, ← map_add, AddMemClass.mk_add_mk]
-  map_smul' c v :=
-    (familyFun_eq x V (Submodule.smul_mem _ c (mem_invariants_stabilizerLevel v))).trans <|
-      congrArg Subtype.val (map_smul (V.obj.ρ.completedAsAlgebraHom (stabilizerLevel v) x) c
-        ⟨v, mem_invariants_stabilizerLevel v⟩)
+/-- The action `Representation.completedSMul` of `x` on a smooth representation of an abelian group
+is an intertwining map. -/
+private def completedSMulHom : IntertwiningMap V.obj.ρ V.obj.ρ where
+  toFun := V.obj.ρ.completedSMul x
+  map_add' := V.obj.ρ.completedSMul_add x
+  map_smul' := V.obj.ρ.completedSMul_smul x
   -- Each group element is central, so its action is an intertwining map.
   isIntertwining' g := LinearMap.ext fun v ↦
-    (map_familyFun x (IntertwiningMap.centralMul V.obj.ρ g
-      (Submonoid.mem_center_iff.2 fun h ↦ mul_comm h g)) v).symm
+    ((IntertwiningMap.centralMul V.obj.ρ g
+      (Submonoid.mem_center_iff.2 fun h ↦ mul_comm h g)).map_completedSMul x v).symm
 
 /-- An element of the limit, acting on every smooth representation, as an element of the smooth
 centre. -/
 private def ofCompletedGroupAlgebra : SmoothCenter.{max u v} A G :=
   .of
-    { app V := ObjectProperty.homMk (Rep.ofHom (familyHom x V))
+    { app V := ObjectProperty.homMk (Rep.ofHom (completedSMulHom x V))
       naturality V W f := by
         ext v
-        exact (map_familyFun x f.hom.hom v).symm }
+        exact (f.hom.hom.map_completedSMul x v).symm }
 
 /-- The element of the smooth centre given by `x` acts on `v` as `x` does. -/
 private theorem ofCompletedGroupAlgebra_app_hom_hom_apply (v : V.obj) :
-    ((ofCompletedGroupAlgebra x).app V).hom.hom v = familyFun x V v :=
+    ((ofCompletedGroupAlgebra x).app V).hom.hom v = V.obj.ρ.completedSMul x v :=
   (rfl)
 
 end Action
@@ -175,9 +141,12 @@ private theorem mapDomain_evalSingleOne {U V : OpenNormalSubgroup G} (hUV : U �
     MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hUV) (evalSingleOne U z) =
       evalSingleOne V z := by
   have hle : U.toSubgroup ≤ V.toSubgroup := hUV
-  have hV := hle.trans (le_stabilizer_ofMulAction_single_one A V.toSubgroup)
-  rw [evalSingleOne_apply V, app_apply_eq_cosetLift_evalSingleOne z _ (U := U) hV]
-  exact (cosetLift_ofMulAction_single_one hle hV _).symm
+  -- The action of `z` commutes with the projection `A[G ⧸ U] → A[G ⧸ V]`.
+  have h := congr($(comp_levelCenter U.toOpenSubgroup z
+    (SmoothRep.of (ofMulAction A G (G ⧸ V.toSubgroup))) (cosetProjection A hle))
+      (MonoidAlgebra.single ((1 : G) : G ⧸ U.toSubgroup) 1))
+  rw [evalSingleOne_apply, evalSingleOne_apply, ← cosetProjection_apply_eq_mapDomain hle]
+  simpa only [IntertwiningMap.comp_apply, coe_levelCenter, cosetProjection_single] using h
 
 variable (A G) in
 /-- **The smooth centre of an abelian group is the inverse limit of the group algebras of its
@@ -190,18 +159,21 @@ def equivCompletedGroupAlgebra :
   invFun := ofCompletedGroupAlgebra
   left_inv z := by
     ext V v
-    rw [ofCompletedGroupAlgebra_app_hom_hom_apply, familyFun, completedAsAlgebraHom_apply,
-      coe_asAlgebraHom_quotientToInvariants_apply _ _ _ le_rfl,
-      app_apply_eq_cosetLift_evalSingleOne z V (U := stabilizerLevel v) le_rfl]
+    obtain ⟨U, hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := V.obj.ρ) v
+    have hU := mem_invariants_comp_subtype_iff.1 hv
+    rw [ofCompletedGroupAlgebra_app_hom_hom_apply, completedSMul_eq_completedAsAlgebraHom _ _ hv,
+      completedAsAlgebraHom_apply, coe_asAlgebraHom_quotientToInvariants_apply _ _ _ hU,
+      app_apply_eq_cosetLift_evalSingleOne z V hU]
     exact congrArg _ (completedGroupAlgebra.proj_lift A G _ _ _ z)
   right_inv x := completedGroupAlgebra.ext fun U ↦ by
     have hU := le_stabilizer_ofMulAction_single_one A U.toSubgroup
     refine (completedGroupAlgebra.proj_lift A G _ _ U _).trans ?_
     rw [evalSingleOne_apply, ofCompletedGroupAlgebra_app_hom_hom_apply,
-      familyFun_eq x _ (U := U) (mem_invariants_comp_subtype_iff.2 hU), completedAsAlgebraHom_apply,
-      coe_asAlgebraHom_quotientToInvariants_apply _ _ _ hU]
-    exact congr($((IntertwiningMap.id
-      (ofMulAction A G (G ⧸ U.toSubgroup))).eq_cosetLift.symm) _)
+      completedSMul_eq_completedAsAlgebraHom _ _ (mem_invariants_comp_subtype_iff.2 hU),
+      completedAsAlgebraHom_apply, coe_asAlgebraHom_quotientToInvariants_apply _ _ _ hU]
+    -- The coset lift of the unit coset is the identity.
+    simpa only [IntertwiningMap.id_apply] using
+      congr($((IntertwiningMap.id (ofMulAction A G (G ⧸ U.toSubgroup))).eq_cosetLift.symm) _)
 
 /-- The component at `U` of the image of `z` is the value of `z` at the unit coset of
 `A[G ⧸ U]`. -/
@@ -213,15 +185,16 @@ theorem proj_equivCompletedGroupAlgebra (z : SmoothCenter.{max u v} A G)
         (MonoidAlgebra.single ((1 : G) : G ⧸ U.toSubgroup) 1) :=
   (completedGroupAlgebra.proj_lift A G _ _ U z).trans (evalSingleOne_apply U z)
 
-/-- The element of the smooth centre given by an element `x` of the limit acts on a vector `v` fixed
-by `U` through the component of `x` at `U`, by the action of `A[G ⧸ U]` on the `U`-invariants. -/
+/-- The element of the smooth centre given by an element `x` of the limit acts on every smooth
+representation by the action `Representation.completedSMul` of the completed group algebra. On a
+vector fixed by `U` this is the action of the component of `x` at `U`
+(`Representation.completedSMul_eq_completedAsAlgebraHom`). -/
 @[simp]
 theorem equivCompletedGroupAlgebra_symm_app_apply (x : completedGroupAlgebra A G)
-    (V : SmoothRep.{max u v} A G) (U : OpenNormalSubgroup G)
-    (v : invariants (V.obj.ρ.comp U.toSubgroup.subtype)) :
+    (V : SmoothRep.{max u v} A G) (v : V.obj) :
     (((equivCompletedGroupAlgebra A G).symm x).app V).hom.hom v =
-      V.obj.ρ.completedAsAlgebraHom U x v :=
-  familyFun_eq x V v.property
+      V.obj.ρ.completedSMul x v :=
+  ofCompletedGroupAlgebra_app_hom_hom_apply x V v
 
 /-- An element `z` of the smooth centre of an abelian group acts on the group algebra `A[G ⧸ U]` as
 the multiplication by its component at `U`. -/
@@ -239,7 +212,9 @@ theorem proj_equivCompletedGroupAlgebra_ofCenter (c : Subalgebra.center A (Monoi
     completedGroupAlgebra.proj A G U (equivCompletedGroupAlgebra A G (ofCenter c)) =
       MonoidAlgebra.mapDomain (QuotientGroup.mk : G → G ⧸ U.toSubgroup) c.val := by
   rw [proj_equivCompletedGroupAlgebra, ofCenter_app_hom_hom_apply]
-  exact MonoidAlgebra.coeff_injective (MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one _ _)
+  exact MonoidAlgebra.coeff_injective
+    ((MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one _ _).trans
+      (MonoidAlgebra.coeff_mapDomain _ _).symm)
 
 /-- The action of a group element `g` on all smooth representations corresponds to the group element
 `g` of the limit. -/

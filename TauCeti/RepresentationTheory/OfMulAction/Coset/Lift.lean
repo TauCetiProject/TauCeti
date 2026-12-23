@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
-public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.QuotientGroup.Basic
@@ -50,8 +49,6 @@ multiplications.
   the coset `U` in `A[G ⧸ U]` to the coset function `∑_g a(g) [g U]` of `a`.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
-* `Representation.cosetLift_ofMulAction_single_one`: for normal subgroups `U' ≤ U`, the coset lift
-  `A[G ⧸ U'] → A[G ⧸ U]` of the coset `U` is the map of group algebras of the quotient groups.
 * `Representation.ofMulAction_quotient_apply_eq_single_mul`: for `U` normal, `g` acts on
   `A[G ⧸ U]` as the left multiplication by its class.
 * `Representation.IntertwiningMap.apply_eq_mul_apply_single_mk_one`: for `U` normal, an
@@ -193,22 +190,6 @@ end CommRing
 section Normal
 
 variable {A G : Type*} [Semiring A] [Group G] {U : Subgroup G} [U.Normal]
-
-/-- For normal subgroups `U' ≤ U`, the intertwining map `A[G ⧸ U'] → A[G ⧸ U]` sending the coset
-`U'` to the coset `U` is the map of group algebras induced by the quotient homomorphism. -/
-theorem cosetLift_ofMulAction_single_one {U' : Subgroup G} [U'.Normal] (h : U' ≤ U)
-    (hU : U' ≤ (ofMulAction A G (G ⧸ U)).stabilizer (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1))
-    (x : MonoidAlgebra A (G ⧸ U')) :
-    (ofMulAction A G (G ⧸ U)).cosetLift U' _ hU x =
-      MonoidAlgebra.mapDomain (TauCeti.QuotientGroup.mapOfLE h) x := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [map_add, MonoidAlgebra.mapDomain_add, hx, hy]
-  | single q c =>
-    induction q using QuotientGroup.induction_on with | H g =>
-    rw [cosetLift_single, ofMulAction_single, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one,
-      MonoidAlgebra.smul_single', mul_one, MonoidAlgebra.mapDomain_single,
-      TauCeti.QuotientGroup.mapOfLE_mk]
 
 /-- For a normal subgroup `U`, an element `g` acts on the permutation representation `A[G ⧸ U]` as
 the left multiplication by the class of `g` in the group algebra of `G ⧸ U`. -/
