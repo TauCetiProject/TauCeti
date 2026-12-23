@@ -49,6 +49,7 @@ coefficients `map f` acts on the constant coefficient.
   `(1 - X) H_a = H_c - X H_b`.
 * `PowerSeries.instCharZero`: power series over a semiring of characteristic zero have
   characteristic zero.
+* `PowerSeries.coeff_add_C_pow`: the binomial expansion of a power after adding a constant.
 * `PowerSeries.coeff_mul_of_ne_zero`: for `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` is
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
@@ -81,6 +82,17 @@ public section
 open scoped PowerSeries
 
 namespace PowerSeries
+
+/-- The coefficients of the binomial expansion of `(h + ε) ^ k` for a constant `ε`. -/
+theorem coeff_add_C_pow {S : Type*} [CommSemiring S] (h : S⟦X⟧) (ε : S) (k n : ℕ) :
+    coeff n ((h + C ε) ^ k) =
+      ∑ m ∈ Finset.range (k + 1), coeff n (h ^ m) * (ε ^ (k - m) * (k.choose m : S)) := by
+  rw [add_pow, map_sum]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  -- The constant factor `εᵏ⁻ᵐ (k choose m)` is a constant series.
+  have hC : C ε ^ (k - m) * (k.choose m : S⟦X⟧) = C (ε ^ (k - m) * (k.choose m : S)) := by
+    rw [map_mul, map_pow, map_natCast]
+  rw [mul_assoc, hC, coeff_mul_C]
 
 section CoeffZ
 

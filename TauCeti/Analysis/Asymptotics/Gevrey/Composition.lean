@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Composition of Gevrey series
@@ -42,38 +44,6 @@ section Power
 
 variable {S : Type*} [SeminormedCommRing S] {s : ℝ}
 
-/-- One more factor without constant coefficient: the factorial of the number of factors is
-absorbed by the multinomial coefficient. -/
-private theorem succ_factorial_rpow_mul_le (hs : 0 ≤ s) {k i n : ℕ} (hki : k ≤ i) (hin : i < n) :
-    ((k + 1)! : ℝ) ^ s * (i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s ≤ (k ! : ℝ) ^ s * (n ! : ℝ) ^ s := by
-  have h : (k + 1)! * i ! * (n - i)! ≤ k ! * n ! := by
-    have hc : k + 1 ≤ n.choose i :=
-      (Nat.succ_le_succ hki).trans ((Nat.choose_succ_self_right i).symm.trans_le
-        (Nat.choose_le_choose i hin))
-    calc (k + 1)! * i ! * (n - i)! = k ! * ((k + 1) * i ! * (n - i)!) := by
-          rw [Nat.factorial_succ]; ring
-      _ ≤ k ! * (n.choose i * i ! * (n - i)!) := by gcongr
-      _ = k ! * n ! := by rw [Nat.choose_mul_factorial_mul_factorial hin.le]
-  rw [← Real.mul_rpow (by positivity) (by positivity), ← Real.mul_rpow (by positivity)
-    (by positivity), ← Real.mul_rpow (by positivity) (by positivity)]
-  exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast h) hs
-
-/-- The factorials of `m` and `N` control that of `k ≤ m + N`. -/
-private theorem factorial_rpow_le (hs : 0 ≤ s) {m k N : ℕ} (hN : k - m ≤ N) :
-    (k ! : ℝ) ^ s ≤ (2 ^ s) ^ k * (m ! : ℝ) ^ s * (N ! : ℝ) ^ s := by
-  have h : k ! ≤ 2 ^ k * m ! * N ! := by
-    rcases le_total m k with hmk | hkm
-    · rw [← Nat.choose_mul_factorial_mul_factorial hmk]
-      gcongr
-      exact Nat.choose_le_two_pow k m
-    · calc k ! ≤ 1 * m ! * 1 := by simpa using Nat.factorial_le hkm
-        _ ≤ 2 ^ k * m ! * N ! := by
-          gcongr
-          exacts [Nat.one_le_two_pow, N.factorial_pos]
-  rw [Real.rpow_pow_comm zero_le_two, ← Real.mul_rpow (by positivity) (by positivity),
-    ← Real.mul_rpow (by positivity) (by positivity)]
-  exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast h) hs
-
 variable {h : S⟦X⟧} {K A : ℝ≥0}
 
 /-- One summand of the Cauchy product `h ^ k * h`, given the bound for `h ^ k`. -/
@@ -88,8 +58,7 @@ private theorem norm_coeff_mul_coeff_mul_le (hs : 0 ≤ s) (h0 : constantCoeff h
       zero_mul]
     positivity
   rcases lt_or_ge i k with hik | hki
-  · rw [coeff_of_lt_order i ((Nat.cast_lt.2 hik).trans_le
-      (le_order_pow_of_constantCoeff_eq_zero k h0)), zero_mul, norm_zero, zero_mul]
+  · rw [coeff_pow_eq_zero_of_lt h0 hik, zero_mul, norm_zero, zero_mul]
     positivity
   refine le_of_mul_le_mul_right ?_ (by positivity : (0 : ℝ) < (k ! : ℝ) ^ s)
   calc ‖coeff i (h ^ k) * coeff (n - i) h‖ * ((k + 1)! : ℝ) ^ s * (k ! : ℝ) ^ s
@@ -104,7 +73,7 @@ private theorem norm_coeff_mul_coeff_mul_le (hs : 0 ≤ s) (h0 : constantCoeff h
     _ = D * K * (A ^ i * A ^ (n - i)) * 2 ^ i *
           (((k + 1)! : ℝ) ^ s * (i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s) := by ring
     _ ≤ D * K * (A ^ i * A ^ (n - i)) * 2 ^ i * ((k ! : ℝ) ^ s * (n ! : ℝ) ^ s) :=
-        mul_le_mul_of_nonneg_left (succ_factorial_rpow_mul_le hs hki hin) (by positivity)
+        mul_le_mul_of_nonneg_left (Real.succ_factorial_rpow_mul_le hs hki hin) (by positivity)
     _ = D * K * A ^ n * (n ! : ℝ) ^ s * 2 ^ i * (k ! : ℝ) ^ s := by
         rw [← pow_add, Nat.add_sub_cancel' hin.le]; ring
 
@@ -140,28 +109,6 @@ private theorem norm_coeff_pow_mul_le (hs : 0 ≤ s) (h0 : constantCoeff h = 0)
           gcongr
       _ = _ := by rw [mul_pow]; ring
 
-/-- The coefficients of the binomial expansion of `(h + ε) ^ k` for a constant `ε`. -/
-private theorem coeff_add_C_pow (ε : S) (k n : ℕ) :
-    coeff n ((h + C ε) ^ k) =
-      ∑ m ∈ range (k + 1), coeff n (h ^ m) * (ε ^ (k - m) * (k.choose m : S)) := by
-  rw [add_pow, map_sum]
-  refine sum_congr rfl fun m _ ↦ ?_
-  -- The constant factor `εᵏ⁻ᵐ (k choose m)` is a constant series.
-  have hC : C ε ^ (k - m) * (k.choose m : S⟦X⟧) = C (ε ^ (k - m) * (k.choose m : S)) := by
-    rw [map_mul, map_pow, map_natCast]
-  rw [mul_assoc, hC, coeff_mul_C]
-
-/-- The binomial expansion of `(h + ε) ^ k`, where `ε ^ N = 0`: the coefficients vanish for
-`k ≥ n + N`. -/
-private theorem coeff_add_C_pow_eq_zero (h0 : constantCoeff h = 0) {ε : S} {N : ℕ}
-    (hε : ε ^ N = 0) {k n : ℕ} (hk : n + N ≤ k) : coeff n ((h + C ε) ^ k) = 0 := by
-  rw [coeff_add_C_pow]
-  refine sum_eq_zero fun m _ ↦ ?_
-  rcases le_or_gt m n with hmn | hnm
-  · rw [pow_eq_zero_of_le (by lia) hε, zero_mul, mul_zero]
-  · rw [coeff_of_lt_order n ((Nat.cast_lt.2 hnm).trans_le
-      (le_order_pow_of_constantCoeff_eq_zero m h0)), zero_mul]
-
 /-- One summand of the binomial expansion of `(h + ε) ^ k`, where `h` is a Gevrey series without
 constant coefficient and `ε ^ N = 0`. -/
 private theorem norm_coeff_pow_mul_pow_mul_choose_mul_le (hs : 0 ≤ s) (h0 : constantCoeff h = 0)
@@ -183,7 +130,7 @@ private theorem norm_coeff_pow_mul_pow_mul_choose_mul_le (hs : 0 ≤ s) (h0 : co
     single_le_sum (f := fun j ↦ ‖ε ^ j‖) (fun _ _ ↦ norm_nonneg _) (mem_range.2 hN)
   calc ‖coeff n (h ^ m) * (ε ^ (k - m) * (k.choose m : S))‖ * (k ! : ℝ) ^ s
       ≤ ‖coeff n (h ^ m)‖ * (2 ^ k * E) * ((2 ^ s) ^ k * (m ! : ℝ) ^ s * (N ! : ℝ) ^ s) := by
-        have hfac := factorial_rpow_le hs hN.le
+        have hfac := Real.factorial_rpow_le hs hN.le
         gcongr
         refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
         rw [mul_comm, ← nsmul_eq_mul]
@@ -256,8 +203,8 @@ private theorem exists_norm_coeff_pow_mul_le (hs : 0 ≤ s) {g : S⟦X⟧}
     nlinarith [Real.one_le_rpow one_le_two hs]
   · conv_lhs => rw [hgh]
     exact norm_coeff_add_C_pow_mul_le hs h0 (by simp) hh' hN k n
-  · rw [hgh]
-    exact coeff_add_C_pow_eq_zero h0 hN hk
+  · exact MvPowerSeries.coeff_eq_zero_of_constantCoeff_nilpotent hN
+      (by rw [Finsupp.degree_single, add_comm]; exact hk)
 
 end Power
 
