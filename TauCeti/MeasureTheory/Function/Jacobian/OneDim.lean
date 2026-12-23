@@ -8,20 +8,20 @@ module
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
-import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
 
 Mathlib's one-dimensional change of variables formula
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul` asks for `f` to be injective on the set
-of integration. On a convex subset `s` of `ℝ`, a derivative that never vanishes already forces
-this: by Darboux's theorem the derivative has a constant sign on `s`, so `f` is strictly monotone
-there. Hence the integral of `g` over `f '' s` is the integral of `|f'| • g ∘ f` over `s`
+of integration. On the interior of a convex subset `s` of `ℝ`, a nonvanishing derivative
+already forces this by Darboux's theorem. The endpoints and their images are negligible.
+Hence the integral of `g` over `f '' s` is the integral of `|f'| • g ∘ f` over `s`
 (`MeasureTheory.integral_image_eq_integral_abs_deriv_smul_of_ne_zero`). No continuity of the
 derivative is needed.
 
@@ -60,22 +60,36 @@ namespace MeasureTheory
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set ℝ} {f f' : ℝ → ℝ}
 
-/-- **Change of variables for a nonvanishing derivative.** If `f` has a nonvanishing derivative
-`f'` within a convex set `s ⊆ ℝ` at each point of `s`, then the integral of `g` over `f '' s` is
-the integral of `|f'| • g ∘ f` over `s`. -/
+/-- **Change of variables for a derivative nonvanishing in the interior.** If `f` has
+nonvanishing derivative `f'` in the interior of an interval `s`, then the integral of `g` over
+`f '' s` is the integral of `|f'| • g ∘ f` over `s`. Endpoint values are arbitrary. -/
 theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
-    (hf' : ∀ x ∈ s, HasDerivWithinAt f (f' x) s x) (hf'0 : ∀ x ∈ s, f' x ≠ 0) (g : ℝ → F) :
+    (hf' : ∀ x ∈ interior s, HasDerivWithinAt f (f' x) (interior s) x)
+    (hf'0 : ∀ x ∈ interior s, f' x ≠ 0) (g : ℝ → F) :
     ∫ x in f '' s, g x = ∫ x in s, |f' x| • g (f x) := by
-  have hc : ContinuousOn f s := fun x hx ↦ (hf' x hx).continuousWithinAt
-  have hi (x : ℝ) (hx : x ∈ interior s) : HasDerivWithinAt f (f' x) (interior s) x :=
-    (hf' x (interior_subset hx)).mono interior_subset
-  have hinj : InjOn f s := by
-    rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hs hf' hf'0 with hneg | hpos
-    · exact (strictAntiOn_of_hasDerivWithinAt_neg hs hc hi
-        fun x hx ↦ hneg x (interior_subset hx)).injOn
-    · exact (strictMonoOn_of_hasDerivWithinAt_pos hs hc hi
-        fun x hx ↦ hpos x (interior_subset hx)).injOn
-  exact integral_image_eq_integral_abs_deriv_smul hs.ordConnected.measurableSet hf' hinj g
+  have hinj := hs.interior.injOn_of_hasDerivWithinAt_ne_zero
+    (fun x hx ↦ (hf' x hx).continuousWithinAt)
+    (fun x hx ↦ (hf' x (interior_subset hx)).mono interior_subset)
+    (fun x hx ↦ hf'0 x (interior_subset hx))
+  -- Only the least or greatest point can lie outside the interior.
+  have hfin : (s \ interior s).Finite := by
+    refine ((finite_singleton (sSup s)).insert (sInf s)).subset ?_
+    rintro x ⟨hx, hn⟩
+    by_cases hl : ∀ y ∈ s, x ≤ y
+    · exact Or.inl (IsLeast.csInf_eq ⟨hx, fun _ hy ↦ hl _ hy⟩).symm
+    by_cases hu : ∀ y ∈ s, y ≤ x
+    · exact Or.inr (IsGreatest.csSup_eq ⟨hx, fun _ hy ↦ hu _ hy⟩).symm
+    push Not at hl hu
+    obtain ⟨l, hl, hlx⟩ := hl
+    obtain ⟨u, hu, hxu⟩ := hu
+    exact (hn (mem_interior.mpr
+      ⟨Ioo l u, Ioo_subset_Icc_self.trans (hs.ordConnected.out hl hu), isOpen_Ioo, hlx, hxu⟩)).elim
+  have him (p : ℝ → ℝ) : p '' s =ᵐ[volume] p '' interior s := by
+    conv_lhs => rw [← union_sdiff_cancel (interior_subset : interior s ⊆ s), image_union]
+    exact union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.mpr ((hfin.image p).measure_zero _))
+  have he : s =ᵐ[volume] interior s := by simpa using him id
+  rw [setIntegral_congr_set (him f), setIntegral_congr_set he]
+  exact integral_image_eq_integral_abs_deriv_smul isOpen_interior.measurableSet hf' hinj g
 
 /-- **Change of variables along a monotone map with Lusin's property `(N)`.** If `f : ℝ → ℝ` is
 monotone and maps null sets to null sets, then `∫_{range f} g = ∫ f' · g ∘ f` for every
@@ -190,7 +204,8 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
     · obtain ⟨h₁, h₂⟩ := hmaps ⟨left_lt_add_div_two.2 ht', add_div_two_lt_right.2 ht'⟩
       exact (h₁.trans h₂).le
   rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo, ← himage,
-    integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂) hf' hf'0 g]
+    integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂)
+      (by rwa [isOpen_Ioo.interior_eq]) (by rwa [isOpen_Ioo.interior_eq]) g]
 
 /-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
 theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :

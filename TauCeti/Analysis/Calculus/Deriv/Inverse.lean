@@ -10,8 +10,8 @@ import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Order.Monotone.InvFunOn
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Order.IntermediateValue
@@ -82,16 +82,13 @@ theorem Set.InjOn.hasDerivWithinAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' 
     (eventually_mem_nhdsWithin.mono fun _ hz ↦ invFunOn_eq hz)
 
 /-- A surjective real function with nowhere vanishing derivative has a two-sided inverse with
-derivative `1 / f' (g y)` at each `y`. Rolle's theorem gives injectivity in either orientation. -/
+derivative `1 / f' (g y)` at each `y`. Injectivity holds in either orientation. -/
 theorem Function.Surjective.exists_inverse_hasDerivAt {f f' : ℝ → ℝ} (hs : Surjective f)
     (hf : ∀ x, HasDerivAt f (f' x) x) (hne : ∀ x, f' x ≠ 0) :
     ∃ g : ℝ → ℝ, LeftInverse g f ∧ RightInverse g f ∧ ∀ y, HasDerivAt g (f' (g y))⁻¹ y := by
   have hc : Continuous f := continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt
-  have hsep {x y : ℝ} (hlt : x < y) (hxy : f x = f y) : False := by
-    obtain ⟨z, -, hz⟩ := exists_hasDerivAt_eq_zero hlt hc.continuousOn hxy (fun z _ ↦ hf z)
-    exact hne z hz
-  have hinj : Injective f := fun _ _ hxy ↦
-    le_antisymm (le_of_not_gt fun h ↦ hsep h hxy.symm) (le_of_not_gt fun h ↦ hsep h hxy)
+  have hinj : Injective f := injOn_univ.mp <| ordConnected_univ.injOn_of_deriv_ne_zero
+    fun x _ ↦ by rw [(hf x).deriv]; exact hne x
   let e := Equiv.ofBijective f ⟨hinj, hs⟩
   refine ⟨e.symm, e.leftInverse_symm, e.rightInverse_symm, fun y ↦ ?_⟩
   exact HasDerivAt.of_local_left_inverse

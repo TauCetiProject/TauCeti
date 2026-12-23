@@ -90,7 +90,7 @@ private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0
   have hzpos : ∀ t ∈ Icc 0 T, 0 < k + ∫ s in 0..t, f s * w (u s) := fun t ht ↦
     hk.trans_le (le_add_integral_mul hu0 hf0 hw hwpos t ht)
   have hwinv := continuousOn_inv_Ioi hw hwpos
-  have hGc := hwinv.continuousOn_primitive_of_ordConnected ordConnected_Ioi k
+  have hGc := hwinv.continuousOn_primitive_of_ordConnected (μ := volume) ordConnected_Ioi k
   -- `H t = G (z t) - ∫₀ᵗ f` is continuous on `[0, T]` with derivative `≤ 0` inside.
   have hHc : ContinuousOn (fun t ↦ (∫ r in k..(k + ∫ s in 0..t, f s * w (u s)), (w r)⁻¹) -
       ∫ s in 0..t, f s) (Icc 0 T) :=
@@ -132,7 +132,7 @@ private theorem bihari_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0 < k)
   intro t ht
   have hzt := hk.trans_le (hz t ht)
   -- `max (u t) k ≤ z t`, and the primitive of `1 / w` is increasing on `(0, ∞)`.
-  have hmono := hwinv.strictMonoOn_primitive ordConnected_Ioi hk
+  have hmono := hwinv.strictMonoOn_primitive (μ := volume) ordConnected_Ioi hk
     fun r hr ↦ inv_pos.mpr (hwpos r (interior_subset hr))
   exact (hmono.monotoneOn (hk.trans_le (le_max_right _ _)) hzt
     (max_le (h t ht) (hz t ht))).trans (integral_inv_le_of_pos hk hu hu0 hf hf0 hw hwm hwpos h t ht)

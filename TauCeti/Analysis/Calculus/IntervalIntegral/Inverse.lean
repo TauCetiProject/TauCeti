@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -110,14 +110,9 @@ theorem ContDiffOn.contDiffOn_invFunOn_primitive {n : ℕ∞} (hw : ContDiffOn �
     rintro _ ⟨t, ht, rfl⟩
     exact congrArg (invFunOn f s) (hz ht)
   have hf : ContinuousOn f s := hw.continuousOn.continuousOn_primitive_of_ordConnected hc a
-  have hi : InjOn f s := by
-    have hdi (t : ℝ) (ht : t ∈ interior s) : HasDerivWithinAt f (w t) (interior s) t :=
-      (hd t (interior_subset ht)).mono interior_subset
-    rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hc.convex hd hne with hn | hp
-    · exact (strictAntiOn_of_hasDerivWithinAt_neg hc.convex hf hdi
-        (fun t ht ↦ hn t (interior_subset ht))).injOn
-    · exact (strictMonoOn_of_hasDerivWithinAt_pos hc.convex hf hdi
-        (fun t ht ↦ hp t (interior_subset ht))).injOn
+  have hi : InjOn f s := hc.convex.injOn_of_hasDerivWithinAt_ne_zero hf
+    (fun t ht ↦ (hd t (interior_subset ht)).mono interior_subset)
+    (fun t ht ↦ hne t (interior_subset ht))
   exact TauCeti.contDiffOn_succ_of_hasDerivWithinAt_comp (v := fun t ↦ (w t)⁻¹)
     (hw.inv hne) (surjOn_image _ _).mapsTo_invFunOn fun _ hy ↦
       hi.hasDerivWithinAt_invFunOn hf hc hy (hd _ (invFunOn_mem hy)) (hne _ (invFunOn_mem hy))
