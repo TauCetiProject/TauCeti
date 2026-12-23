@@ -10,6 +10,7 @@ public import TauCeti.Topology.Homeomorph.Semiconj
 public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 /-!
 # Wandering open sets
@@ -186,20 +187,17 @@ of `e` is a covering map whose deck action is the action of these powers. -/
 theorem isQuotientCoveringMap_quotientMk_of_nonwanderingSet_eq_empty (e : X ≃ₜ X)
     (he : nonwanderingSet e = ∅) :
     IsQuotientCoveringMap (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers e) X))
-      (Subgroup.zpowers e) where
-  toIsQuotientMap := isQuotientMap_quotient_mk'
-  toContinuousConstSMul := inferInstance
-  apply_eq_iff_mem_orbit := Quotient.eq.trans MulAction.orbitRel_apply
-  disjoint x := by
-    obtain ⟨U, hU, hxU⟩ := notMem_nonwanderingSet_iff.1 (he ▸ notMem_empty x)
-    refine ⟨U, hU.isOpen.mem_nhds hxU, ?_⟩
-    rintro ⟨_, n, rfl⟩ h
-    by_contra hn
-    have hn0 : n ≠ 0 := by
-      rintro rfl
-      exact hn (by simp)
-    have hd := (e.isWanderingOpen_iff_pairwise_disjoint_zpow.1 hU).2 hn0
-    exact not_disjoint_iff_nonempty_inter.2 h (by simpa [onFun, Subgroup.smul_def] using hd)
+      (Subgroup.zpowers e) := by
+  refine isQuotientCoveringMap_quotientMk_of_smul_disjoint fun x ↦ ?_
+  obtain ⟨U, hU, hxU⟩ := notMem_nonwanderingSet_iff.1 (he ▸ notMem_empty x)
+  refine ⟨U, hU.isOpen.mem_nhds hxU, ?_⟩
+  rintro ⟨_, n, rfl⟩ h
+  by_contra hn
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact hn (by simp)
+  have hd := (e.isWanderingOpen_iff_pairwise_disjoint_zpow.1 hU).2 hn0
+  exact not_disjoint_iff_nonempty_inter.2 h (by simpa [onFun, Subgroup.smul_def] using hd)
 
 /-- A homeomorphism and its inverse have the same wandering open sets. -/
 @[simp]
