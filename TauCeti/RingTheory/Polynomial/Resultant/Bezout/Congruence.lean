@@ -23,8 +23,8 @@ coefficients of `q`. This is the Euclidean step for the Bézoutian quadratic for
 
 * `Polynomial.bezout_mul_right_mul_right`: the Bézout matrix of `f h` and `g h` is
   `A * bezout f g d * Aᵀ`, where column `j` of `A` holds the coefficients of `X ^ j * h`.
-* `Polynomial.bezout_one_right`: the Bézout matrix of `f` and `1` is the Hankel matrix
-  `(f_{i+j+1})`.
+* `Polynomial.bezout_one_right`, `Polynomial.bezout_one_left`: the Bézout matrix of `f` and `1`
+  is the Hankel matrix `(f_{i+j+1})`, and that of `1` and `f` is its negative.
 * `Polynomial.bezout_mul_add_eq_sylvester_mul_mul_transpose`: the block diagonalization of the
   Bézout matrix of `q g + r` and `g` by the Sylvester matrix of `g` and `1`, whose determinant is
   `g_m ^ d` by `Polynomial.resultant_one_right`.
@@ -49,6 +49,20 @@ theorem bezout_one_right {R : Type*} [Ring R] (f : R[X]) (d : ℕ) :
     bezout f 1 d = hankelMatrix (fun k ↦ f.coeff (k + 1)) d := by
   ext i j
   rw [bezout_apply, hankelMatrix_apply, Finset.sum_eq_single 0]
+  · simp [coeff_one]
+  · intro k hk hk0
+    rw [Finset.mem_range] at hk
+    rw [coeff_one, coeff_one, ite_eq_right (by omega), ite_eq_right (by omega)]
+    simp
+  · simp
+
+/-- The Bézout matrix of `1` and `f` is the negated Hankel matrix `(-f_{i+j+1})_{i,j<d}`. -/
+@[simp]
+theorem bezout_one_left {R : Type*} [Ring R] (f : R[X]) (d : ℕ) :
+    bezout 1 f d = -hankelMatrix (fun k ↦ f.coeff (k + 1)) d := by
+  -- `bezout_comm` needs a commutative ring; the entrywise computation works over any ring.
+  ext i j
+  rw [bezout_apply, Matrix.neg_apply, hankelMatrix_apply, Finset.sum_eq_single 0]
   · simp [coeff_one]
   · intro k hk hk0
     rw [Finset.mem_range] at hk
@@ -95,10 +109,10 @@ private theorem bezout_mul_right_mul_right_of_le {f g h : R[X]} {d n : ℕ} (hf 
     (natDegree_mul_le.trans (by omega))).2 ?_).symm
   rw [hform, Matrix.map_mul, Matrix.map_mul, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     Matrix.dotProduct_mulVec, hX, Matrix.transpose_map, Matrix.mulVec_transpose, hY,
-    Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, ← hform, smul_eq_mul, smul_eq_mul,
-    mul_left_comm, mul_left_comm _ (h.map C), X_sub_Y_mul_sum_bezout hf hg]
+    Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, ← hform, smul_eq_mul, smul_eq_mul]
+  -- the identity for `f h` and `g h` is the one for `f` and `g` times `h(X) h(Y)`
   simp only [map_mul, Polynomial.map_mul]
-  ring
+  linear_combination (C h * h.map C) * X_sub_Y_mul_sum_bezout hf hg
 
 /-- **The Bézout matrix of two multiples of a polynomial.** If `deg f, deg g ≤ d`, the Bézout
 matrix of `f h` and `g h` at any size `n` is `A * bezout f g d * Aᵀ`, where column `j` of the
