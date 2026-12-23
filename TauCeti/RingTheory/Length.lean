@@ -1211,6 +1211,10 @@ theorem length_quotient_comap_subtype_restrictScalars (A B : Submodule O M) :
       Module.length O (A ⧸ B.comap A.subtype) *
         Module.length (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField O) := by
   rw [← IsLocalRing.length_restrictScalars S O]
+  -- `A.restrictScalars S` and `A` have the same elements, so the submodule `A ⊓ B` of the first is
+  -- by definition the restriction of scalars of the submodule `A ⊓ B` of the second. This is an
+  -- identification of types, which Mathlib's `Submodule.restrictScalarsEquiv` also makes by
+  -- definitional equality, so there is no lemma to rewrite with.
   exact (Quotient.restrictScalarsEquiv S (B.comap A.subtype)).length_eq
 
 end RestrictScalars

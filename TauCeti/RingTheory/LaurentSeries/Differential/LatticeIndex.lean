@@ -163,14 +163,18 @@ private theorem exists_laurentLattice_le_map [CharZero k] [Module.Finite k⸨X�
   set n := finrank k⸨X⸩ V
   have hv' : IsCyclicVector k⸨X⸩ D.toAddMonoidHom n v := .of_linearIndependent_iterate hv
   let e := hv'.basis
-  have he (i : Fin n) : e i = D^[i] v := hv'.basis_apply i
+  have he (i : Fin n) : e i = D^[i] v := by
+    have hcoe : ⇑(D.toAddMonoidHom : AddMonoid.End V) = D := D.toAddMonoidHom_coe
+    rw [← hcoe]
+    exact hv'.basis_apply i
   -- The monic relation `∑ cᵢ Dⁱ v = 0`.
   let c (i : ℕ) : k⸨X⸩ := if h : i < n then -e.repr (D^[n] v) ⟨i, h⟩ else 1
   have hc : ∑ i ∈ Finset.range (n + 1), c i • D^[i] v = 0 := by
     rw [Finset.sum_range_succ, Finset.sum_range]
     simp only [c, Fin.is_lt, dite_true, lt_irrefl, dite_false, one_smul, neg_smul, Fin.eta, ← he,
       Finset.sum_neg_distrib, e.sum_repr, neg_add_cancel]
-  obtain ⟨r, hr⟩ := hD.exists_map_sum_smul_iterate_eq (by simp [c]) hc
+  obtain ⟨r, hr⟩ := hD.exists_map_sum_smul_iterate_eq (c := c) (v := v) (n := n) (by simp [c])
+    (by simpa only [LinearMap.toAddMonoidHom_coe] using hc)
   refine ⟨e, fun i ↦ r + 1 + (i : ℕ), fun y hy ↦ ?_⟩
   rw [restrictScalars_mem, Module.Basis.mem_laurentLattice] at hy
   obtain ⟨x, hx, hxy⟩ := hr (fun i ↦ if h : i < n then e.repr y ⟨i, h⟩ else 0) (by simp) fun i ↦ by
@@ -207,7 +211,8 @@ private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k�
   have := (finite_ker_and_finrank_ker_le hD).1
   let b₀ := finBasisOfFinrankEq k (LinearMap.ker D) h
   have hb₀ (i) : D (b₀ i) = 0 := LinearMap.mem_ker.1 (b₀ i).property
-  have hli := hD.linearIndependent_of_map_eq_zero k hb₀
+  have hli := hD.linearIndependent_of_map_eq_zero k
+    (by simpa only [LinearMap.toAddMonoidHom_coe, Function.comp_apply, subtype_apply] using hb₀)
     (b₀.linearIndependent.map' _ (LinearMap.ker D).ker_subtype)
   let b := basisOfLinearIndependentOfCardEqFinrank' _ hli (Fintype.card_fin _)
   have hleib (f : k⸨X⸩) (v : V) : D (f • v) = f′ • v + f • D v := by
@@ -217,13 +222,14 @@ private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k�
     rw [map_sum]
     simp [b, hleib, hb₀, deriv_eq_derivative]
   refine ⟨b.laurentLattice 0, inferInstance, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · have hx := Module.Basis.mem_laurentLattice.1 hx
+  · rw [restrictScalars_mem, Module.Basis.mem_laurentLattice] at hx
     have hp (i) := (mem_range_laurentSeries_derivative_iff k (b.repr x i)).2
       (coeff_eq_zero_of_mem_lattice (hx i) (by simp))
     choose g hg using hp
     exact ⟨∑ i, g i • b i, by rw [hDb]; simp only [hg, b.sum_repr]⟩
-  · have hx := Module.Basis.mem_laurentLattice.1 hx
-    refine Module.Basis.mem_laurentLattice.2 fun i ↦ ?_
+  · rw [restrictScalars_mem, Module.Basis.mem_laurentLattice] at hx
+    rw [mem_comap, restrictScalars_mem, Module.Basis.mem_laurentLattice]
+    intro i
     rw [← b.sum_repr x, hDb, b.repr_sum_self]
     have := zero_le_orderTop_derivative (R := k) (f := b.repr x i) <| by
       simpa [mem_lattice_iff_le_orderTop] using hx i
