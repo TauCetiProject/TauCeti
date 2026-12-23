@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
+import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
 import TauCeti.RingTheory.Valuation.FinsetDvd
 

@@ -111,7 +111,7 @@ theorem holomorphicCalculus_ofScalarsSum (c : ℕ → ℂ) (z₀ : ℂ) {a : A}
         ((analyticOnNhd_ofScalarsSum_sub c z₀).mono ha)) =
       FormalMultilinearSeries.ofScalarsSum c (a - algebraMap ℂ A z₀) := by
   nontriviality A
-  obtain ⟨w, hw⟩ := spectrum.nonempty a
+  obtain ⟨w, hw⟩ := Complex.nonempty_spectrum a
   have hr := Metric.pos_of_mem_eball (ha hw)
   rw [holomorphicCalculus_eq_tsum_of_hasFPowerSeriesOnBall a
       (hasFPowerSeriesOnBall_ofScalarsSum_sub c z₀ hr) ha,

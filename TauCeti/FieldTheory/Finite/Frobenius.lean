@@ -49,9 +49,12 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
 * `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
   `(x - y) ^ q = x ^ q - y ^ q`.
-* `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation.
+* `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation, in every
+  `K`-algebra.
 * `TauCeti.FiniteField.add_mul_pow_natCard`: the `q`-power map fixes coefficients from `K`,
   `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
+* `TauCeti.FiniteField.pow_natCard_sq_eq_self_of_sq_eq_algebraMap`: in a ring without zero
+  divisors, a square root of an element of `K` is fixed by the `q ^ 2`-power map.
 * `TauCeti.FiniteField.mem_frobeniusFixedSubalgebra`: membership in the fixed subalgebra is the
   equation `a ^ q ^ n = a`.
 * `TauCeti.FiniteField.finite_frobeniusFixedSubalgebra`: in a domain, a positive iterate fixes
@@ -92,6 +95,10 @@ same `q`-power map.
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], II.2.
+
+`pow_natCard_sq_eq_self_of_sq_eq_algebraMap` generalizes `pow_prime_sq_eq_self_of_sq_eq` from
+B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/Zassenhaus.lean`
+(<https://github.com/bjbraams/lean-POLY>), from `ZMod p` to any finite field.
 -/
 
 public section
@@ -109,13 +116,14 @@ theorem sub_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra
     map_sub (_root_.FiniteField.frobeniusAlgHom K A) x y
 
 /-- **Raising to the order of a finite base field commutes with negation**: in a `K`-algebra,
-`(-x) ^ q = -x ^ q` for `q` the number of elements of `K`. -/
+not necessarily commutative, `(-x) ^ q = -x ^ q` for `q` the number of elements of `K`, since
+`(-1) ^ q = -1` in `K`. -/
 -- Not `@[simp]`, for the same reason as `sub_pow_natCard`.
-theorem neg_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra K A] (x : A) :
+theorem neg_pow_natCard (K A : Type*) [Field K] [Finite K] [Ring A] [Algebra K A] (x : A) :
     (-x) ^ Nat.card K = -x ^ Nat.card K := by
   let _ := Fintype.ofFinite K
-  simpa only [_root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
-    map_neg (_root_.FiniteField.frobeniusAlgHom K A) x
+  rw [neg_pow, ← map_one (algebraMap K A), ← map_neg, ← map_pow, Nat.card_eq_fintype_card,
+    _root_.FiniteField.pow_card, map_neg, map_one, neg_one_mul]
 
 /-- In a commutative algebra `L` over a finite field `K` of cardinality `q`, raising
 `algebraMap K L m + algebraMap K L n * e` to the `q`-th power fixes `m` and `n`. -/
@@ -127,6 +135,21 @@ theorem add_mul_pow_natCard {K L : Type*} [Field K] [Finite K] [CommRing L] [Alg
   simpa only [map_mul, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card,
     AlgHom.commutes] using
     map_add (_root_.FiniteField.frobeniusAlgHom K L) (algebraMap K L m) (algebraMap K L n * e)
+
+/-- In a ring `L` without zero divisors over a finite field `K` of cardinality `q`, a square root
+of an element of `K` is fixed by the `q ^ 2`-power map: `r ^ q = r` or `r ^ q = -r`. -/
+theorem pow_natCard_sq_eq_self_of_sq_eq_algebraMap {K L : Type*} [Field K] [Finite K]
+    [Ring L] [NoZeroDivisors L] [Algebra K L] {r : L} {c : K} (hr : r ^ 2 = algebraMap K L c) :
+    r ^ Nat.card K ^ 2 = r := by
+  let _ := Fintype.ofFinite K
+  have hK (a : K) : a ^ Nat.card K = a := by
+    rw [Nat.card_eq_fintype_card, _root_.FiniteField.pow_card]
+  have hrq : (r ^ Nat.card K) ^ 2 = r ^ 2 := by
+    rw [← pow_mul, mul_comm, pow_mul, hr, ← map_pow, hK]
+  rw [sq, pow_mul]
+  rcases ((Commute.refl r).pow_left _).sq_eq_sq_iff_eq_or_eq_neg.mp hrq with h | h
+  · rw [h, h]
+  · rw [h, neg_pow_natCard, h, neg_neg]
 
 variable (K A : Type*) [Field K] [Fintype K] [CommRing A] [Algebra K A]
 

@@ -8,7 +8,10 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowNeOne
+import TauCeti.GroupTheory.IsPerfect
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
 
 /-!
 # Perfectness of special linear groups
@@ -20,7 +23,9 @@ a commutator, and transvections generate the special linear group. The hypothesi
 every infinite field and every finite field with at least four elements; it excludes the
 small-field exceptions in rank two. Even at `𝔽₃`, where `SL₂(𝔽₃)` is solvable rather than
 perfect, `2 ≠ 0` makes every transvection a square, so `SL(ι, F)` has no subgroup of index `2`
-over any field of characteristic other than `2`.
+over any field of characteristic other than `2`. Over every field `F`, the special linear group
+has no nontrivial homomorphism to `Fˣ`: an infinite field gives a perfect group, and over a finite
+field the order of `Fˣ` is invertible in `F`.
 
 On three or more coordinates no hypothesis on the field is needed: for distinct `i`, `k`, `j` the
 type-`A` commutator relation `⁅xᵢₖ(c), xₖⱼ(1)⁆ = xᵢⱼ(c)` exhibits every transvection as a
@@ -43,6 +48,8 @@ coordinate types. Generation is reused from
   coordinates over every field.
 * `Subgroup.index_specialLinearGroup_ne_two`: absence of index-two subgroups over a field of
   characteristic other than `2`.
+* `Matrix.SpecialLinearGroup.instSubsingletonMonoidHomUnits`: triviality of every homomorphism
+  `SL(ι, F) →* Fˣ`, over every field.
 
 ## References
 
@@ -139,6 +146,21 @@ theorem commutator_eq_top_of_three_le_card (h : 3 ≤ Fintype.card ι) :
     ENat.exists_ne_ne_of_three_le (by simpa [ENat.card_eq_coe_fintype_card] using h) i j
   rw [TransvectionStruct.toSpecialLinearGroup_mk]
   exact transvection_mem_commutator_of_ne hij hki.symm hkj c
+
+/-- **The special linear group has no nontrivial character with values in the units of its
+field**, in every finite rank and over every field. Over an infinite field the group is perfect.
+Over a finite field with `q` elements the unit group has `q - 1` elements, a number that is `-1`
+in the field, so `MonoidHom.eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero` applies. -/
+instance instSubsingletonMonoidHomUnits : Subsingleton (SpecialLinearGroup ι F →* Fˣ) := by
+  suffices h : ∀ ψ : SpecialLinearGroup ι F →* Fˣ, ψ = 1 from
+    ⟨fun ψ ψ' ↦ (h ψ).trans (h ψ').symm⟩
+  intro ψ
+  cases finite_or_infinite F
+  · ext g
+    simpa using DFunLike.congr_fun
+      (((Units.coeHom F).comp ψ).eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero
+        (TauCeti.FiniteField.natCast_natCard_units_ne_zero F)) g
+  · exact Subsingleton.elim ψ 1
 
 end Matrix.SpecialLinearGroup
 

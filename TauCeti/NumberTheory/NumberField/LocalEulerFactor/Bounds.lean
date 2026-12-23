@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.LocalEulerFactor.Basic
 public import TauCeti.NumberTheory.NumberField.PrimeIdeal
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Bounds for local Euler factors at one
@@ -41,7 +41,8 @@ variable (K : Type*) [Field K] [NumberField K]
 theorem one_le_localEulerFactorAtOne (p : ℕ) : 1 ≤ localEulerFactorAtOne K p := by
   rw [localEulerFactorAtOne_eq_finprod]
   refine one_le_finprod fun P ↦ one_le_finprod fun _ ↦ ?_
-  have hP : 1 < (absNorm P.asIdeal : ℝ) := by exact_mod_cast P.one_lt_absNorm
+  have hP : 1 < (absNorm P.asIdeal : ℝ) := by
+    exact_mod_cast Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   exact (one_le_inv₀ (sub_pos.mpr (inv_lt_one_of_one_lt₀ hP))).mpr
     (sub_le_self _ (inv_nonneg.mpr (by positivity)))
 
@@ -67,7 +68,8 @@ theorem localEulerFactorAtOne_le_pow_card :
   have hp1 : 1 < (p : ℝ) := by exact_mod_cast hp.out.one_lt
   rw [localEulerFactorAtOne_eq_prod, ← Finset.prod_const]
   refine Finset.prod_le_prod₀ (fun P _ ↦ ?_) fun P hP ↦ ?_
-  · have hP : 1 < (absNorm P.asIdeal : ℝ) := by exact_mod_cast P.one_lt_absNorm
+  · have hP : 1 < (absNorm P.asIdeal : ℝ) := by
+      exact_mod_cast Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
     exact (inv_pos.mpr (sub_pos.mpr (inv_lt_one_of_one_lt₀ hP))).le
   · have := liesOver_of_mem_heightOneSpectrumPrimesOverFinset hP
     have hnorm : p ≤ absNorm P.asIdeal := by

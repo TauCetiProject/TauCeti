@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!

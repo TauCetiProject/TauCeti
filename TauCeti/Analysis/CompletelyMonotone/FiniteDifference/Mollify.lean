@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Smoothing a finite-difference completely monotone function
@@ -126,10 +127,7 @@ theorem IsDifferenceCompletelyMonotone.exists_isCompletelyMonotone_between_shift
   set F : ℝ → ℝ := fun t => f (max t 0) with hFdef
   have hFeq : ∀ t : ℝ, 0 ≤ t → F t = f t := fun t ht => by simp only [hFdef, max_eq_left ht]
   have hFcm : IsDifferenceCompletelyMonotone F := hf.congr hFeq
-  have hFanti : Antitone F := by
-    intro a b hab
-    exact hf.antitoneOn (mem_Ici.mpr (le_max_right a 0)) (mem_Ici.mpr (le_max_right b 0))
-      (max_le_max hab le_rfl)
+  have hFanti : Antitone F := hf.antitoneOn.comp_sup_right
   have hFloc : LocallyIntegrable F volume := hFanti.locallyIntegrable
   -- A smooth probability density supported in `(-ε, 0)`.
   set φ : ContDiffBump (-(ε / 2) : ℝ) := ⟨ε / 4, ε / 2, by positivity, by linarith⟩ with hφdef

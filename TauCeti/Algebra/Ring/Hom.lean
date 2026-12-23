@@ -59,6 +59,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   root of `D`.
 * `TauCeti.mul_self_map_of_mul_self_eq_neg_one`: the image of a square root of `-1` is a square
   root of `-1`.
+* `TauCeti.map_eq_self_of_mul_self_eq_one`: an additive map from a ring without zero divisors to
+  itself that fixes `1` fixes the square roots of `1`.
 * `TauCeti.one_sub_map_one_mul_apply` and `TauCeti.apply_mul_one_sub_map_one`: `1 - f 1`
   annihilates `f a` on the left and right for any multiplicative map `f`.
 * `MulHom.unitize`: the unitization `a ↦ f a + (1 - f 1)` of a multiplicative map from a monoid
@@ -161,6 +163,13 @@ theorem sq_map_of_sq_eq_intCast {R S F : Type*} [Ring R] [Ring S] [FunLike F R S
 theorem mul_self_map_of_mul_self_eq_neg_one {R S F : Type*} [NonAssocRing R] [NonAssocRing S]
     [FunLike F R S] [RingHomClass F R S] (f : F) {i : R} (hi : i * i = -1) : f i * f i = -1 := by
   rw [← map_mul, hi, map_neg, map_one]
+
+/-- An additive map from a ring without zero divisors to itself that fixes `1`, such as a ring
+endomorphism, fixes the square roots of `1`, which are `1` and `-1`. -/
+theorem map_eq_self_of_mul_self_eq_one {R F : Type*} [NonAssocRing R] [NoZeroDivisors R]
+    [FunLike F R R] [AddMonoidHomClass F R R] [OneHomClass F R R] (σ : F) {ε : R}
+    (hε : ε * ε = 1) : σ ε = ε := by
+  rcases mul_self_eq_one_iff.mp hε with rfl | rfl <;> simp
 
 /-- For any multiplicative map `f` from a unital magma into a (possibly non-associative) ring,
 the complementary idempotent `1 - f 1` annihilates `f a` on the left. -/

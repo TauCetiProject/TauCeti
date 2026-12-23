@@ -264,7 +264,7 @@ def addLogDeriv : continuousAddHom (Additive Kˣ) E E →ₗ[E] K →ₗ[ℚ_[p]
     obtain ⟨j, hj⟩ := (exists_linearization (p := p) φ).choose_spec
     obtain ⟨k, hk⟩ := (exists_linearization (p := p) (ψ + φ)).choose_spec
     refine linearMap_eq_of_forall_unitFiltration (p := p) hk (j := max i j) fun u hu ↦ ?_
-    rw [Submodule.coe_add, AddMonoidHom.add_apply, LinearMap.add_apply,
+    rw [Submodule.coe_add, add_apply, LinearMap.add_apply,
       hi u (unitFiltration_antitone (le_max_left _ _) hu),
       hj u (unitFiltration_antitone (le_max_right _ _) hu)]
   map_smul' c ψ := by

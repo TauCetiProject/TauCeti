@@ -36,6 +36,8 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
   the points highest in their fiber form an open set.
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
+* `IsProperMap.compactSpace_of_isInducing_of_range_eq`: a space mapped by an inducing map onto a
+  fiber of a proper map is compact.
 * `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
   map proper into a subset of its codomain is continuous, and pulls back the compact sets
   contained in that subset to compact sets.
@@ -155,6 +157,12 @@ theorem IsProperMap.compactSpace [CompactSpace Y] (hf : IsProperMap f) : Compact
   refine ⟨?_⟩
   simpa only [Set.preimage_univ] using
     hf.isCompact_preimage (isCompact_univ : IsCompact (Set.univ : Set Y))
+
+/-- A space mapped by an inducing map onto a fiber `f ⁻¹' {y}` of a proper map is compact. -/
+theorem IsProperMap.compactSpace_of_isInducing_of_range_eq (hf : IsProperMap f) {i : Z → X}
+    (hi : IsInducing i) {y : Y} (hiy : Set.range i = f ⁻¹' {y}) : CompactSpace Z := by
+  rw [← isCompact_univ_iff, hi.isCompact_iff, Set.image_univ, hiy]
+  exact hf.isCompact_preimage isCompact_singleton
 
 /-- The domain of a proper map to a sigma-compact space is sigma-compact. No separation axiom is
 needed. -/

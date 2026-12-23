@@ -16,17 +16,17 @@ For a bijective antipode, the left contragredient acts by
 `AlgHom.hopfDual`. Taking these two contragredients in either order gives
 the original representation on its double dual, under ordinary evaluation.
 For reflexive modules, evaluation is therefore an intertwining linear
-equivalence, natural in intertwiners. These are the representation-level
-comparisons underlying left and right Hopf-module duality.
+equivalence. These are the representation-level comparisons underlying
+left and right Hopf-module duality.
 
 For modules rather than representations, `TauCeti.BialgebraModule.LeftDual` is a type synonym of
 the native dual carrying the inverse-antipode contragredient action. On a reflexive module,
 `TauCeti.BialgebraModule.leftDualEvalEquiv` is evaluation as an `H`-linear equivalence with the
 `S`-contragredient `TauCeti.BialgebraModule.Dual` of this left contragredient. It identifies the
 module with the right dual of its left dual, from which left duals of finite-dimensional
-modules are obtained. Over a cocommutative Hopf algebra, where `S⁻¹ = S`,
-`TauCeti.BialgebraModule.leftDualEquivDual` identifies `LeftDual` with `Dual` as `H`-modules by
-the identity of the native dual.
+modules are obtained. When the antipode is involutive (for example over a commutative or
+cocommutative Hopf algebra), `S⁻¹ = S`, and `TauCeti.BialgebraModule.leftDualEquivDual` identifies
+`LeftDual` with `Dual` as `H`-modules by the identity of the native dual.
 
 The construction follows `AlgHom.hopfDual`, reusing Mathlib's
 `Module.Dual.transpose` and `Module.evalEquiv`. See C. Kassel,
@@ -38,6 +38,8 @@ public noncomputable section
 open Module TauCeti.HopfAlgebra
 
 namespace AlgHom
+
+section HopfLeftDual
 
 variable {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
   [AddCommMonoid V] [Module R V]
@@ -75,6 +77,8 @@ theorem hopfLeftDual_hopfDual_eval (ρ : H →ₐ[R] Module.End R V)
   ext φ
   simp
 
+section Reflexive
+
 variable [Module.IsReflexive R V]
 
 /-- On a reflexive module, inverse evaluation intertwines the mixed double dual with the
@@ -101,18 +105,22 @@ theorem hopfLeftDual_hopfDual_evalEquiv_symm (ρ : H →ₐ[R] Module.End R V)
   simp only [Module.evalEquiv_apply, hopfLeftDual_hopfDual_eval]
   simp only [← Module.evalEquiv_apply, LinearEquiv.symm_apply_apply]
 
+end Reflexive
+
+end HopfLeftDual
+
 end AlgHom
 
 namespace LinearMap
 
-variable {R H V W : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
-  {ρ : H →ₐ[R] Module.End R V} {σ : H →ₐ[R] Module.End R W}
-
-/-- Transposing an intertwiner intertwines the inverse-antipode contragredients. -/
-theorem hopfLeftDual_intertwines (f : V →ₗ[R] W)
-    (hf : ∀ (a : H) (v : V), f (ρ a v) = σ a (f v))
-    (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) (a : H) (φ : Dual R W) :
+/-- The transpose of a map intertwining `S⁻¹(a)` intertwines the inverse-antipode contragredient
+actions of `a` in the reverse direction. -/
+theorem hopfLeftDual_intertwines {R H V W : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    {ρ : H →ₐ[R] Module.End R V} {σ : H →ₐ[R] Module.End R W} (f : V →ₗ[R] W)
+    (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) (a : H)
+    (hf : ∀ v : V, f (ρ (inverseAntipode hS a) v) = σ (inverseAntipode hS a) (f v))
+    (φ : Dual R W) :
     f.dualMap (σ.hopfLeftDual hS a φ) = ρ.hopfLeftDual hS a (f.dualMap φ) := by
   ext v
   simp [hf]
@@ -132,18 +140,22 @@ def LeftDual (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
     (_hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) :=
   Module.Dual R M
 
-variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-  [AddCommMonoid M] [Module R M]
-  (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
+instance (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H] [AddCommMonoid M]
+    [Module R M] (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) :
+    AddCommMonoid (LeftDual R H M hS) :=
+  inferInstanceAs (AddCommMonoid (Module.Dual R M))
 
-instance : AddCommMonoid (LeftDual R H M hS) := inferInstanceAs (AddCommMonoid (Module.Dual R M))
-
-instance (R H M : Type*) [CommRing R] [Semiring H] [HopfAlgebra R H] [AddCommGroup M]
+instance (R H M : Type*) [CommRing R] [Semiring H] [HopfAlgebra R H] [AddCommMonoid M]
     [Module R M] (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) :
     AddCommGroup (LeftDual R H M hS) :=
   inferInstanceAs (AddCommGroup (Module.Dual R M))
 
-variable [Module H M] [IsScalarTower R H M]
+section Action
+
+variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid M] [Module R M]
+  (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
+  [Module H M] [IsScalarTower R H M]
 
 /-- The inverse-antipode contragredient module structure on the dual carrier. -/
 @[no_expose] noncomputable instance : Module H (LeftDual R H M hS) :=
@@ -171,44 +183,77 @@ theorem leftDualEquiv_smul_apply (h : H) (φ : LeftDual R H M hS) (m : M) :
     leftDualEquiv R H M hS (h • φ) m = leftDualEquiv R H M hS φ (inverseAntipode hS h • m) :=
   (rfl)
 
-/-- The inverse-antipode dual of a finite projective module is finite. -/
-instance [Module.Projective R M] [Module.Finite R M] : Module.Finite R (LeftDual R H M hS) :=
+/-- Two elements of the inverse-antipode contragredient agree if their underlying functionals agree
+pointwise. -/
+@[ext]
+theorem LeftDual.ext {R H M : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+    [AddCommMonoid M] [Module R M]
+    {hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)}
+    [Module H M] [IsScalarTower R H M]
+    {φ ψ : LeftDual R H M hS}
+    (h : ∀ m, leftDualEquiv R H M hS φ m = leftDualEquiv R H M hS ψ m) : φ = ψ :=
+  (leftDualEquiv R H M hS).injective (LinearMap.ext h)
+
+/-- The inverse-antipode contragredient module is finite over the base when the native dual is. -/
+instance [Module.Finite R (Module.Dual R M)] : Module.Finite R (LeftDual R H M hS) :=
   Module.Finite.equiv (leftDualEquiv R H M hS).symm
 
-/-- Over a cocommutative Hopf algebra, `S⁻¹ = S`, so the inverse-antipode contragredient
-`LeftDual R H M hS` agrees `H`-linearly with the contragredient `Dual R H M` by the identity of
-the underlying linear dual. -/
-noncomputable def leftDualEquivDual [Coalgebra.IsCocomm R H] :
-    LeftDual R H M hS ≃ₗ[H] Dual R H M :=
-  let e : LeftDual R H M hS ≃ₗ[R] Dual R H M :=
-    (leftDualEquiv R H M hS).trans (dualEquiv R H M).symm
-  e.toAddEquiv.toLinearEquiv fun h φ =>
-    (dualEquiv R H M).injective <| LinearMap.ext fun m => by
-      simp [e]
+/-- The inverse-antipode contragredient is projective over the base when the native dual is. -/
+instance [Module.Projective R (Module.Dual R M)] : Module.Projective R (LeftDual R H M hS) :=
+  Module.Projective.of_equiv (leftDualEquiv R H M hS).symm
+
+end Action
+
+section Involutive
+
+variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
+
+/-- When the antipode is involutive, `S⁻¹ = S`, so the inverse-antipode contragredient
+`LeftDual R H M hinv.bijective` agrees `H`-linearly with the contragredient `Dual R H M` by the
+identity of the underlying linear dual. -/
+noncomputable def leftDualEquivDual
+    (hinv : Function.Involutive (HopfAlgebra.antipode R : H →ₗ[R] H)) :
+    LeftDual R H M hinv.bijective ≃ₗ[H] Dual R H M :=
+  { (leftDualEquiv R H M hinv.bijective).trans (dualEquiv R H M).symm with
+    map_smul' h φ := by
+      ext m
+      simp [inverseAntipode_eq_antipode_of_involutive hinv] }
 
 /-- On underlying linear functionals, `leftDualEquivDual` is the identity. -/
 @[simp]
-theorem dualEquiv_leftDualEquivDual [Coalgebra.IsCocomm R H] (φ : LeftDual R H M hS) :
-    dualEquiv R H M (leftDualEquivDual R H M hS φ) = leftDualEquiv R H M hS φ :=
+theorem dualEquiv_leftDualEquivDual
+    (hinv : Function.Involutive (HopfAlgebra.antipode R : H →ₗ[R] H))
+    (φ : LeftDual R H M hinv.bijective) :
+    dualEquiv R H M (leftDualEquivDual R H M hinv φ) =
+      leftDualEquiv R H M hinv.bijective φ :=
   (dualEquiv R H M).apply_symm_apply _
 
 /-- On underlying linear functionals, the inverse of `leftDualEquivDual` is the identity. -/
 @[simp]
-theorem leftDualEquiv_leftDualEquivDual_symm [Coalgebra.IsCocomm R H] (φ : Dual R H M) :
-    leftDualEquiv R H M hS ((leftDualEquivDual R H M hS).symm φ) = dualEquiv R H M φ :=
-  (leftDualEquiv R H M hS).apply_symm_apply _
+theorem leftDualEquiv_leftDualEquivDual_symm
+    (hinv : Function.Involutive (HopfAlgebra.antipode R : H →ₗ[R] H)) (φ : Dual R H M) :
+    leftDualEquiv R H M hinv.bijective ((leftDualEquivDual R H M hinv).symm φ) =
+      dualEquiv R H M φ :=
+  (leftDualEquiv R H M hinv.bijective).apply_symm_apply _
 
-variable [Module.IsReflexive R M]
+end Involutive
+
+section Evaluation
+
+variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid M] [Module R M]
+  (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
+  [Module H M] [IsScalarTower R H M] [Module.IsReflexive R M]
 
 /-- Evaluation identifies a reflexive module with the antipode contragredient of its
 inverse-antipode contragredient: `m` is sent to the functional `φ ↦ φ m`. -/
 noncomputable def leftDualEvalEquiv : M ≃ₗ[H] Dual R H (LeftDual R H M hS) :=
-  let e : M ≃ₗ[R] Dual R H (LeftDual R H M hS) :=
-    (Module.evalEquiv R M).trans
-      ((leftDualEquiv R H M hS).dualMap.trans (dualEquiv R H (LeftDual R H M hS)).symm)
-  e.toAddEquiv.toLinearEquiv fun h m =>
-    (dualEquiv R H (LeftDual R H M hS)).injective <| LinearMap.ext fun φ => by
-      simp [e]
+  { (Module.evalEquiv R M).trans
+      ((leftDualEquiv R H M hS).dualMap.trans (dualEquiv R H (LeftDual R H M hS)).symm) with
+    map_smul' h m := by
+      ext φ
+      simp }
 
 /-- The evaluation equivalence sends `m` to the functional `φ ↦ φ m`. -/
 @[simp]
@@ -216,5 +261,7 @@ theorem dualEquiv_leftDualEvalEquiv_apply (m : M) (φ : LeftDual R H M hS) :
     dualEquiv R H (LeftDual R H M hS) (leftDualEvalEquiv R H M hS m) φ =
       leftDualEquiv R H M hS φ m := by
   simp [leftDualEvalEquiv]
+
+end Evaluation
 
 end TauCeti.BialgebraModule

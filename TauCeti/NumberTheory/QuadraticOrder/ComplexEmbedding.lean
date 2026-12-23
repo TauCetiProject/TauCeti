@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
-public import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
+public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 public import TauCeti.NumberTheory.QuadraticOrder.Basic
@@ -50,6 +50,9 @@ see `map_toSubalgebra_intAddMulOrder_eq_complexOrder`).
   `TauCeti.QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder`:
   span presentation `ℤ + ℤ · (f · complexGenerator D)` of `complexOrder (f² D)` and comparison with
   `ℤ + f 𝓞 K` for any imaginary quadratic field `K` and complex embedding `K →+* ℂ`.
+* `TauCeti.QuadraticOrder.conj_complexGenerator`, `TauCeti.QuadraticOrder.conj_mem_complexOrder`:
+  the conjugate of `complexGenerator D` is `D - complexGenerator D`, so `complexOrder D` is stable
+  under complex conjugation.
 * `RingHom.norm_le_one_of_mem_complexOrder`: a ring homomorphism from `ℂ` to
   an ultrametric seminormed ring with power-multiplicative norm maps `complexOrder D` into the
   closed unit ball.
@@ -85,6 +88,13 @@ theorem complexGenerator_def (D : ℤ) :
 /-- Imaginary part of `complexGenerator D`. -/
 @[simp] theorem im_complexGenerator (D : ℤ) : (complexGenerator D).im = √(-(D : ℝ)) / 2 := by
   simp [complexGenerator]
+
+/-- The complex conjugate of `complexGenerator D` is `D - complexGenerator D`. -/
+@[simp] theorem conj_complexGenerator (D : ℤ) :
+    (starRingEnd ℂ) (complexGenerator D) = D - complexGenerator D := by
+  simp only [complexGenerator_def, map_div₀, map_add, map_mul, map_intCast, Complex.conj_ofReal,
+    Complex.conj_I, map_ofNat]
+  ring
 
 /-- For `D < 0`, `complexGenerator D` lies strictly in the upper half-plane. -/
 theorem im_complexGenerator_pos {D : ℤ} (hD0 : D < 0) : 0 < (complexGenerator D).im :=
@@ -139,6 +149,16 @@ theorem mem_complexOrder_iff (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4
     (hD : D % 4 = 0 ∨ D % 4 = 1) : complexGenerator D ∈ complexOrder D hD0 hD :=
   (mem_complexOrder_iff D hD0 hD).mpr ⟨0, 1, by simp⟩
 
+/-- Complex conjugation preserves the embedded quadratic order `complexOrder D`. -/
+theorem conj_mem_complexOrder {D : ℤ} {hD0 : D ≤ 0} {hD : D % 4 = 0 ∨ D % 4 = 1} {z : ℂ}
+    (hz : z ∈ complexOrder D hD0 hD) :
+    (starRingEnd ℂ) z ∈ complexOrder D hD0 hD := by
+  obtain ⟨m, k, rfl⟩ := (mem_complexOrder_iff D hD0 hD).1 hz
+  refine (mem_complexOrder_iff D hD0 hD).2 ⟨m + k * D, -k, ?_⟩
+  rw [map_add, map_mul, map_intCast, map_intCast, conj_complexGenerator]
+  push_cast
+  ring
+
 /-- `complexOrder D` is generated over `ℤ` by `complexGenerator D`. -/
 theorem complexOrder_eq_adjoin (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     complexOrder D hD0 hD = Algebra.adjoin ℤ {complexGenerator D} := by
@@ -160,7 +180,7 @@ theorem map_toSubalgebra_eq_complexOrder {D : ℤ} (hD0 : D ≤ 0) (hD : D % 4 =
       have := AlgHom.congr_fun h (generator D)
       simp only [RingHom.toRatAlgHom_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         starAlgEquiv_apply, complexEmbedding_star, complexEmbedding_generator] at this
-      rw [this, complexGenerator_def]; simp [Complex.conj_ofReal, map_ofNat]; ring
+      rw [this, conj_complexGenerator]
     rw [RingHom.toIntAlgHom_apply, hφ]
     refine le_antisymm ?_ ?_ <;> rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
     · exact sub_mem (Subalgebra.intCast_mem _ D) (Algebra.self_mem_adjoin_singleton ℤ _)
@@ -326,14 +346,14 @@ theorem map_toSubalgebra_intAddMulOrder_eq_complexOrder {K : Type*} [Field K] [N
       complexOrder ((f : ℤ) ^ 2 * NumberField.discr K)
         (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hD0)
         (Int.sq_mul_emod_four_eq_zero_or_one
-          (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) f) := by
+          (NumberField.discr_emod_four_eq_zero_or_one K) f) := by
   set D := (f : ℤ) ^ 2 * NumberField.discr K
   have hDlt : D < 0 := mul_neg_of_pos_of_neg
     (sq_pos_of_pos (Nat.cast_pos.mpr (NeZero.pos f)))
     (lt_of_le_of_ne hD0 (NumberField.discr_ne_zero K))
   have : Fact (¬ IsSquare D) := ⟨fun ⟨r, hr⟩ ↦ by nlinarith [sq_nonneg r]⟩
   have hD4 := Int.sq_mul_emod_four_eq_zero_or_one
-    (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) f
+    (NumberField.discr_emod_four_eq_zero_or_one K) f
   have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
   obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = (D : K) := by rw [mul_pow, hδ]; push_cast [D]; ring
@@ -353,7 +373,7 @@ theorem apply_coe_mem_complexOrder {K : Type*} [Field K] [NumberField K]
     (hK : Module.finrank ℚ K = 2) (hD0 : NumberField.discr K ≤ 0) (φ : K →+* ℂ)
     (x : NumberField.RingOfIntegers K) :
     φ x ∈ complexOrder (NumberField.discr K) hD0
-      (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) := by
+      (NumberField.discr_emod_four_eq_zero_or_one K) := by
   have hx : φ x ∈ ((GlobalNumberFields.intAddMulOrder K 1).toSubalgebra).map φ.toIntAlgHom :=
     ⟨x, by
       simp only [GlobalNumberFields.NumberFieldOrder.intAddMulOrder_one,

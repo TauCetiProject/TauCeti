@@ -33,7 +33,9 @@ admissible moment multiplier from `u` to `2` and `b` one from `2` to `v`: for in
 phases or Gaussians these are the Khintchine inequalities, and the conclusions are the
 corresponding square function estimates in `Lˢ`. The exponents are arbitrary, including `p < 1`.
 For such product laws the comparisons assumed here follow from the scalar moment comparisons
-together with the second-moment identity `‖∑ᵢ ξᵢ cᵢ‖_{L²(P)} = (∑ᵢ ‖cᵢ‖²)^{1/2}`.
+together with the second-moment identity `‖∑ᵢ ξᵢ cᵢ‖_{L²(P)} = (∑ᵢ ‖cᵢ‖²)^{1/2}`; this form of the
+estimates, and the necessity of the scalar comparisons, is in
+`TauCeti.Probability.RandomSums.SquareFunction.MomentBound`.
 
 The comparisons apply pointwise in `t ∈ A` to the coefficients `fᵢ(t)`. The two `Lˢ(μ)` and
 `Lᵖ(P)` norms are then exchanged by Minkowski's inequality for mixed norms
@@ -43,7 +45,7 @@ and `u` or `v` by monotonicity of moment norms on a probability space.
 ## Main declarations
 
 * `TauCeti.squareFunctionNorm μ s f`: the norm `‖(∑ᵢ ‖fᵢ‖²)^{1/2}‖_{Lˢ(μ)}`, with
-  `TauCeti.squareFunctionNorm_congr_ae`.
+  `TauCeti.squareFunctionNorm_congr_ae` and `TauCeti.squareFunctionNorm_comp_equiv`.
 * `TauCeti.squareFunctionNorm_le_mul_eLpNorm_eLpNorm_sum_smul`,
   `TauCeti.eLpNorm_eLpNorm_sum_smul_le_mul_squareFunctionNorm`: the two estimates for functions
   on an s-finite measure space, for all exponents.
@@ -85,6 +87,15 @@ theorem squareFunctionNorm_congr_ae {g : ι → A → E} (h : ∀ i, f i =ᵐ[μ
   refine eLpNorm_congr_ae ?_
   filter_upwards [ae_all_iff.2 h] with t ht
   simp only [ht]
+
+/-- Relabelling a finite family does not change its square function. -/
+@[simp]
+theorem squareFunctionNorm_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) :
+    squareFunctionNorm μ s (f ∘ e) = squareFunctionNorm μ s f := by
+  simp only [squareFunctionNorm_def, Function.comp_apply]
+  congr 1
+  ext t
+  rw [e.sum_comp fun i ↦ ‖f i t‖ ^ 2]
 
 /-- The random sum `(ω, t) ↦ ∑ᵢ ξᵢ(ω) fᵢ(t)` is jointly almost everywhere strongly measurable. -/
 private theorem aestronglyMeasurable_sum_smul

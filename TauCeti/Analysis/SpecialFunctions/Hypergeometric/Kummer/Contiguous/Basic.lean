@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 
 /-!
@@ -42,6 +43,8 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
   `𝐌(a, b, z) - b 𝐌(a + 1, b + 1, z) = (a - b) z 𝐌(a + 1, b + 2, z)`.
 * `Complex.regularizedHGFun_singleton_ode` — Kummer's equation
   `z w'' + (b - z) w' - a w = 0` for `w = 𝐌(a, b, ·)` (DLMF 13.2.1).
+* `Complex.exp_neg_mul_regularizedHGFun_singleton_ode` — Kummer's equation with an exponential
+  factor: `u(x) = e^{−cx} 𝐌(a, b, 2cx)` satisfies `x u'' + b u' + (c (b − 2a) − c² x) u = 0`.
 
 ## References
 
@@ -151,5 +154,37 @@ theorem regularizedHGFun_singleton_ode (a b z : ℂ) :
   have hb : b + 1 + 1 = b + 2 := by ring
   rw [h2, deriv_regularizedHGFun_singleton, hb]
   linear_combination (-a) * h1 + a * h3
+
+/-- **Kummer's equation with an exponential factor**: for all `a, b, c : ℂ`, the function
+`u(x) = e^{−cx} 𝐌(a, b, 2cx)` satisfies `x u''(x) + b u'(x) + (c (b − 2a) − c² x) u(x) = 0`
+at every complex `x`. It is `2c e^{−cx}` times Kummer's equation at `2cx`. -/
+theorem exp_neg_mul_regularizedHGFun_singleton_ode (a b c x : ℂ) :
+    x * deriv (deriv fun y ↦ cexp (-c * y) * regularizedHGFun {a} {b} (2 * c * y)) x +
+        b * deriv (fun y ↦ cexp (-c * y) * regularizedHGFun {a} {b} (2 * c * y)) x +
+      (c * (b - 2 * a) - c ^ 2 * x) * (cexp (-c * x) * regularizedHGFun {a} {b} (2 * c * x)) =
+      0 := by
+  set M := regularizedHGFun {a} {b}
+  set M₁ := regularizedHGFun {a + 1} {b + 1}
+  set M₂ := regularizedHGFun {a + 1 + 1} {b + 1 + 1}
+  -- `y ↦ e^{−cy} g(2cy)` has derivative `c e^{−cy} (2 g'(2cy) − g(2cy))`
+  have hE {g g' : ℂ → ℂ} (hg : ∀ y, HasDerivAt g (g' y) y) (y : ℂ) :
+      HasDerivAt (fun y ↦ cexp (-c * y) * g (2 * c * y))
+        (c * (cexp (-c * y) * (2 * g' (2 * c * y) - g (2 * c * y)))) y :=
+    (hg (2 * c * y)).cexp_neg_mul_comp_const_mul.congr_deriv (by ring)
+  have hM : ∀ y, HasDerivAt M (a * M₁ y) y := hasDerivAt_regularizedHGFun_singleton a b
+  have hG : ∀ y, HasDerivAt (fun y ↦ 2 * (a * M₁ y) - M y)
+      (2 * (a * ((a + 1) * M₂ y)) - a * M₁ y) y := fun y ↦
+    (((hasDerivAt_regularizedHGFun_singleton (a + 1) (b + 1) y).const_mul a).const_mul 2).sub
+      (hM y)
+  have hu' : deriv (fun y ↦ cexp (-c * y) * M (2 * c * y)) =
+      fun y ↦ c * (cexp (-c * y) * (2 * (a * M₁ (2 * c * y)) - M (2 * c * y))) :=
+    funext fun y ↦ (hE hM y).deriv
+  have hu'' := ((hE hG x).const_mul c).deriv
+  -- Kummer's equation at `2cx`
+  have hK := regularizedHGFun_singleton_ode a b (2 * c * x)
+  rw [Function.iterate_succ_apply', Function.iterate_one, deriv_regularizedHGFun_singleton,
+    ((hasDerivAt_regularizedHGFun_singleton (a + 1) (b + 1) _).const_mul a).deriv] at hK
+  rw [hu', hu'']
+  linear_combination (2 * c * cexp (-c * x)) * hK
 
 end Complex

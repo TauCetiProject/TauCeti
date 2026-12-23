@@ -275,7 +275,8 @@ theorem vertexLift_snd_of_notMem
     (vertexLift hv hi w).2 j = 0 := by
   simp only [vertexLift, PiLp.toLp_apply, dite_eq_right_of_eq_false (eq_false hj)]
 
-private theorem continuous_vertexLift : Continuous (vertexLift hv hi) := by
+/-- The lift `w ↦ vertexLift w` of the inverse vertex chart is continuous. -/
+theorem continuous_vertexLift : Continuous (vertexLift hv hi) := by
   refine Continuous.prodMk (PiLp.continuous_toLp _ _ |>.comp (continuous_pi fun j ↦ ?_))
     (PiLp.continuous_toLp _ _ |>.comp (continuous_pi fun j ↦ ?_)) <;>
   by_cases hj : j ∈ activeSet (facetPairing i u) c v <;> simp only [hj, dite_true, dite_false] <;>

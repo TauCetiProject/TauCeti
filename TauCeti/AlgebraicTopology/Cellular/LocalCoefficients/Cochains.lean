@@ -33,10 +33,12 @@ With values in the local system of fibre cohomology of a fibration over a CW com
 (`TauCeti.TopCat.serreFiberCohomologyLocalSystem`), this is the complex through which the second
 page `E₂^{p,q} = H^p(B; H^q(F; M))` of the cohomological Serre spectral sequence is to be read,
 the first page being the product of the fibre cohomology groups over the cells
-(`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`). Neither that identification nor
-the comparison of the cohomology of this complex with singular cohomology with values in `L` is
-made here; the coboundary is read through the skeleta relative to the base, the input of that
-comparison, in `TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cohomology`.
+(`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`). That identification is not
+made here. The coboundary is read through the skeleta relative to the base in
+`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cohomology`, and the cohomology of this
+complex is identified with the singular cohomology `Hⁿ(C, X⁻¹; L)` of the complex relative to its
+base by `TauCeti.directCellularSingularCohomologyIso` in
+`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.SingularCohomology`.
 
 ## Main definitions
 
