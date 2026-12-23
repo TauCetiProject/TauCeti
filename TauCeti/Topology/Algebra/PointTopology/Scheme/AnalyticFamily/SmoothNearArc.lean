@@ -172,7 +172,7 @@ private lemma eq_zero_of_arc_algebraMap_eq_zero (h_inj : Function.Injective (alg
     (h_spec : ∀ᶠ w in 𝓝 w₀, (φ w₀).val (closedPoint ℂ) ⤳ (φ w).val (closedPoint ℂ))
     {V : Type} [CommRing V] {ι : V →+* ℂ} {arc : Spec (.of V) ⟶ X}
     (h_arc : Spec.map (CommRingCat.ofHom ι) ≫ arc = (φ w₀).val) {W : X.Opens}
-    (hW : IsAffineOpen W) (h_arcW : arc ⁻¹ᵁ W = ⊤) [Algebra R Γ(X, W)]
+    (hW : IsAffineOpen W) [Algebra R Γ(X, W)]
     (hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s)
     {α : Γ(X, W) ⟶ CommRingCat.of V} (hα : Spec.map α ≫ hW.fromSpec = arc)
     [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] [IsScalarTower R (MvPolynomial (Fin d) R) Γ(X, W)]
@@ -184,7 +184,8 @@ private lemma eq_zero_of_arc_algebraMap_eq_zero (h_inj : Function.Injective (alg
     -- `α ≫ CommRingCat.ofHom ι` applied to `b` is `ι (α b)`
     rfl
   have h_pre₀ : (φ w₀).val ⁻¹ᵁ W = ⊤ := by
-    rw [← h_arc, Scheme.Hom.comp_preimage, h_arcW, Scheme.Hom.preimage_top]
+    rw [← h_arc, ← hα, Scheme.Hom.comp_preimage, Scheme.Hom.comp_preimage,
+      hW.fromSpec_preimage_self, Scheme.Hom.preimage_top, Scheme.Hom.preimage_top]
   -- membership of `closedPoint ℂ` in the preimage is membership of its image in `W`
   have hW₀ : closedPoint ℂ ∈ (φ w₀).val ⁻¹ᵁ W := by
     rw [h_pre₀]
@@ -204,7 +205,7 @@ private lemma exists_smoothOfRelativeDimension_of_away {W : X.Opens} (hW : IsAff
     [Algebra R Γ(X, W)] (hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s)
     {f : Γ(X, W)} {g : Localization.Away f}
     [Algebra.IsStandardSmoothOfRelativeDimension d R (Localization.Away g)]
-    {T : CommRingCat.{0}} [IsLocalRing T] (α : Γ(X, W) ⟶ T) (γ : Localization.Away g →+* T)
+    {T : CommRingCat.{0}} (α : Γ(X, W) ⟶ T) (γ : Localization.Away g →+* T)
     (hγ : ∀ b, γ (algebraMap (Localization.Away f) (Localization.Away g)
       (algebraMap Γ(X, W) (Localization.Away f) b)) = α b) :
     ∃ U : X.Opens, (Spec.map α ≫ hW.fromSpec) ⁻¹ᵁ U = ⊤ ∧
@@ -224,23 +225,21 @@ private lemma exists_smoothOfRelativeDimension_of_away {W : X.Opens} (hW : IsAff
     simp only [c, ← Spec.map_comp_assoc]
     congr 2
     exact CommRingCat.hom_ext (RingHom.ext fun b ↦ (hγ b).symm)
-  refine Scheme.preimage_eq_top_of_closedPoint_mem _ ?_
-  rw [h_fac]
-  exact ⟨Spec.map (CommRingCat.ofHom γ) (closedPoint T), rfl⟩
+  rw [h_fac, Scheme.Hom.comp_preimage, Scheme.Hom.preimage_opensRange, Scheme.Hom.preimage_top]
 
 /-- **Smoothness criterion.** Let `s : X ⟶ Spec R` be locally of finite type over a normal domain
 `R ⊆ ℂ`, and let `φ` be a family of complex points with `d` parameters that is an analytic immersion
 at `w₀`, whose point at `w₀` specialises to its points nearby. Let `arc : Spec V ⟶ X`, for a
-local domain `V` with a map `ι : V → ℂ`, extend `φ w₀`, and let `ϑ : V → k` be a local map to a
-field, giving the point `t = Spec ϑ ≫ arc` at the closed point of the arc. Suppose that
-`finrank k M ≤ d` whenever a first-order deformation `τ` of `t` over `k ⊕ M*`, constant over
-`Spec R`, is constant along `l : M` only for `l = 0`. Then `s` is smooth of relative dimension `d`
-on an open set through which the arc factors. -/
+domain `V` with a map `ι : V → ℂ`, extend `φ w₀`, and let `ϑ : V → k` be a local map to a
+field (so `V` is local), giving the point `t = Spec ϑ ≫ arc` at the closed point of the arc.
+Suppose that `finrank k M ≤ d` whenever a first-order deformation `τ` of `t` over `k ⊕ M*`,
+constant over `Spec R`, is constant along `l : M` only for `l = 0`. Then `s` is smooth of relative
+dimension `d` on an open set through which the arc factors. -/
 theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyClosed R]
     (h_inj : Function.Injective (algebraMap R ℂ)) [LocallyOfFiniteType s]
     (h_imm : IsAnalyticImmersionAt φ w₀)
     (h_spec : ∀ᶠ w in 𝓝 w₀, (φ w₀).val (closedPoint ℂ) ⤳ (φ w).val (closedPoint ℂ))
-    {V : Type} [CommRing V] [IsDomain V] [IsLocalRing V] {ι : V →+* ℂ} {arc : Spec (.of V) ⟶ X}
+    {V : Type} [CommRing V] [IsDomain V] {ι : V →+* ℂ} {arc : Spec (.of V) ⟶ X}
     (h_arc : Spec.map (CommRingCat.ofHom ι) ≫ arc = (φ w₀).val)
     {k : Type} [Field k] (ϑ : V →+* k) [IsLocalHom ϑ]
     (h_tangent : ∀ (M : Type) [AddCommGroup M] [Module k M]
@@ -255,7 +254,7 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
       Module.finrank k M ≤ d) :
     ∃ U : X.Opens, arc ⁻¹ᵁ U = ⊤ ∧ SmoothOfRelativeDimension d (U.ι ≫ s) := by
   -- An affine chart `W` at the closed point of the arc, given by `α : Γ(X, W) → V` on the arc.
-  have : IsDomain R := h_inj.isDomain _
+  obtain ⟨_, _⟩ : IsDomain R ∧ IsLocalRing V := ⟨h_inj.isDomain _, ϑ.domain_isLocalRing⟩
   obtain ⟨W, hW, hW_mem, -⟩ :=
     exists_isAffineOpen_mem_and_subset (x := arc (closedPoint V)) (U := ⊤) trivial
   have h_arcW := Scheme.preimage_eq_top_of_closedPoint_mem arc hW_mem
@@ -297,7 +296,7 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
     .of_algebraMap_eq fun _ ↦ rfl
   have h_injV : Function.Injective (algebraMap (MvPolynomial (Fin d) R) V) :=
     (injective_iff_map_eq_zero _).mpr fun Q hQ ↦ eq_zero_of_arc_algebraMap_eq_zero h_inj h_imm
-      h_spec h_arc hW h_arcW hρ hα hαf (by rw [← hβ, ← IsScalarTower.algebraMap_apply]; exact hQ)
+      h_spec h_arc hW hρ hα hαf (by rw [← hβ, ← IsScalarTower.algebraMap_apply]; exact hQ)
   obtain ⟨g, hg, h_smooth⟩ :=
     Algebra.exists_isStandardSmoothOfRelativeDimension_away (R := R) h_injV C π hπ
   obtain ⟨U, hU, h_smoothU⟩ := exists_smoothOfRelativeDimension_of_away (d := d) hW hρ (g := g)
