@@ -49,8 +49,8 @@ back from the base generate the vertical motions:
   Hamiltonian vector field of every smooth pulled-back function is complete
   (`IsLagrangianFibration.isCompleteVectorField_hamiltonianVectorField_comp`).
 
-* for a proper `π`, the flow of `g ∘ π` moves a point `x` in a way that depends only on the
-  differential of `g` at `π x`
+* for `C²` functions on the base, even without properness, the flow of `g ∘ π` at `x` depends
+  only on the differential of `g` at `π x`
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`), since along the fibre through
   `x` its Hamiltonian vector field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`.
 
@@ -213,6 +213,16 @@ theorem contMDiff_hamiltonianVectorField_comp [FiniteDimensional ℝ E] {g : B �
   hσ.contMDiff_hamiltonianVectorField (by simp)
     (by rw [one_add_one_eq_two]; exact hg.comp (h.contMDiff.of_le (by simp)))
 
+/-- Every solution of the Hamiltonian equation for a pulled-back differentiable function
+stays in one fibre on an open interval. -/
+theorem apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp [FiniteDimensional ℝ E]
+    [IsManifold J 1 B] {g : B → ℝ} (hg : MDifferentiable J 𝓘(ℝ) g) {γ : ℝ → M} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
+    (hs : IsOpen s) (hc : IsPreconnected s) {u t : ℝ} (hu : u ∈ s) (ht : t ∈ s) :
+    π (γ t) = π (γ u) :=
+  hγ.apply_eq_of_mfderiv_apply_eq_zero hs hc (fun _ _ ↦ h.mdifferentiableAt _)
+    (fun _ _ ↦ h.mfderiv_hamiltonianVectorField_comp_eq_zero (hg _)) hu ht
+
 /-- **Vertical Hamiltonian flows stay in their fibre.** For differentiable `g`, each solution
 of the Hamiltonian equation for `g ∘ π` projects to its initial value. Outside the interval of
 existence the maximal curve takes its initial value as well. -/
@@ -222,9 +232,8 @@ theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp [FiniteDimensiona
   by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x
   · obtain ⟨γ, a, b, hγ, hx, h0, ht', he⟩ :=
       exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    rw [he, hγ.apply_eq_of_mfderiv_apply_eq_zero isOpen_Ioo isPreconnected_Ioo
-      (fun _ _ ↦ h.mdifferentiableAt _)
-      (fun _ _ ↦ h.mfderiv_hamiltonianVectorField_comp_eq_zero (hg _)) h0 ht', hx]
+    rw [he, h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hg hγ
+      isOpen_Ioo isPreconnected_Ioo h0 ht', hx]
   · rw [maximalIntegralCurve_eq_of_not_mem ht]
 
 /-- **Vertical Hamiltonian flows of a proper Lagrangian fibration are complete.** If the projection
@@ -238,35 +247,38 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ
     fun x t _ ↦ h.apply_maximalIntegralCurve_hamiltonianVectorField_comp
       (hg.mdifferentiable (by simp)) x t
 
-/-- **Vertical Hamiltonian flows depend only on the differential at the base point.** Let `π` be
-proper. If two `C²` functions `g` and `g'` on the base have the same differential at `π x`, the
-Hamiltonian flows of `g ∘ π` and `g' ∘ π` move `x` alike: both flow lines stay in the fibre through
-`x`, along which `d(g ∘ π) = dg_(π x) ∘ dπ` and `d(g' ∘ π)` agree, so the two fields agree there. -/
+/-- **Vertical Hamiltonian flows depend only on the differential at the base point.**
+If a differentiable function `g` and a `C²` function `g'` have the same differential at `π x`,
+the pulled-back Hamiltonians have the same solutions through `x`. Uniqueness for `g' ∘ π`
+identifies their flows wherever defined. Elsewhere both return `x`. -/
 theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space M]
-    [BoundarylessManifold I M] [IsManifold J 1 B] (hπ : IsProperMap π) {g g' : B → ℝ}
-    (hg : ContMDiff J 𝓘(ℝ) 2 g) (hg' : ContMDiff J 𝓘(ℝ) 2 g') {x : M}
+    [IsManifold J 1 B] {g g' : B → ℝ}
+    (hg : MDifferentiable J 𝓘(ℝ) g) (hg' : ContMDiff J 𝓘(ℝ) 2 g') {x : M}
     (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
       flowOf (σ.hamiltonianVectorField (g' ∘ π)) t x := by
-  have hc := h.isCompleteVectorField_hamiltonianVectorField_comp hπ hg
-  set γ := maximalIntegralCurve (σ.hamiltonianVectorField (g ∘ π)) x
-  have hγ : IsMIntegralCurve γ (σ.hamiltonianVectorField (g ∘ π)) :=
-    isMIntegralCurve_maximalIntegralCurve_of_eq_univ (h.contMDiff_hamiltonianVectorField_comp hg)
-      (hc.maximalIntegralCurveInterval_eq_univ x)
-  -- The flow line of `g ∘ π` through `x` is also an integral curve of `g' ∘ π`.
-  have hγ' : IsMIntegralCurve γ (σ.hamiltonianVectorField (g' ∘ π)) := by
-    intro s
-    have hπγ : π (γ s) = π x :=
-      h.apply_maximalIntegralCurve_hamiltonianVectorField_comp (hg.mdifferentiable (by simp)) x s
+  have transfer {u v : B → ℝ} (hu : MDifferentiable J 𝓘(ℝ) u) (hv : MDifferentiable J 𝓘(ℝ) v)
+      (he : mvfderiv J u (π x) = mvfderiv J v (π x)) {γ : ℝ → M} {a b : ℝ}
+      (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (u ∘ π)) (Set.Ioo a b))
+      (h0 : (0 : ℝ) ∈ Set.Ioo a b) (hx : γ 0 = x) :
+      IsMIntegralCurveOn γ (σ.hamiltonianVectorField (v ∘ π)) (Set.Ioo a b) := by
+    intro s hs
+    have hπγ := h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hu hγ
+      isOpen_Ioo isPreconnected_Ioo h0 hs
     rw [← hamiltonianVectorField_comp_eq_of_mvfderiv_eq (h.mdifferentiableAt _)
-      ((hg _).mdifferentiableAt (by simp)) ((hg' _).mdifferentiableAt (by simp))
-      (by rw [hπγ]; exact hgg')]
-    exact hγ s
-  have h0 : γ 0 = x := maximalIntegralCurve_zero
-  have h1 := hγ'.maximalIntegralCurve_eq
-    (fun _ ↦ (h.contMDiff_hamiltonianVectorField_comp hg').contMDiffAt) t
-  rw [h0] at h1
-  rw [flowOf_apply, flowOf_apply, h1]
+      (hu _) (hv _) (by rw [hπγ, hx]; exact he)]
+    exact hγ s hs
+  have hg₁ := hg'.mdifferentiable (by simp)
+  rw [flowOf_apply, flowOf_apply]
+  by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x
+  · obtain ⟨γ, a, b, hγ, hx, h0, ht', he⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+    exact he.trans ((transfer hg hg₁ hgg' hγ h0 hx).eqOn_maximalIntegralCurve
+      (h.contMDiff_hamiltonianVectorField_comp hg') h0 hx ht').symm
+  rw [maximalIntegralCurve_eq_of_not_mem ht, maximalIntegralCurve_eq_of_not_mem]
+  intro ht'
+  obtain ⟨γ, a, b, hγ, hx, h0, ht'', -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht'
+  exact ht ((transfer hg₁ hg hgg'.symm hγ h0 hx).subset_maximalIntegralCurveInterval h0 hx ht'')
 
 section Transport
 

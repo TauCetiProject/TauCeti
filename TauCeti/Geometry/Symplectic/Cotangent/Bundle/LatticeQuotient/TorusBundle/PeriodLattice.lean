@@ -121,7 +121,7 @@ theorem coe_fiberAction_mk {b : B} (β p : E →L[ℝ] ℝ) (hp : mk hΛ ⟨b, p
       mk hΛ ⟨b, p - β⟩ := by
   obtain ⟨g, -, hgβ⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
   rw [(isLagrangianTorusFibration_proj hΛ hc).coe_fiberAction_eq_flowOf _ b
-      (g.contMDiff.of_le (by simp)) hgβ,
+      (g.contMDiff.mdifferentiable (by simp)) hgβ,
     flowOf_hamiltonianVectorField_comp_proj_mk hΛ hc (g.contMDiff.of_le (by simp)), one_smul]
   exact congrArg (fun q : E →L[ℝ] ℝ ↦ mk hΛ ⟨b, p - q⟩) hgβ
 

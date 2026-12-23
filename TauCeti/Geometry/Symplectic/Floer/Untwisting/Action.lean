@@ -124,8 +124,8 @@ theorem isSmoothCylinder_timeDependentFlowOf_iff {γ γ₀ : ℝ → M} {v : ℝ
         (fun t ↦ timeDependentFlowOf X 0 t (γ₀ t)) (fun z ↦ timeDependentFlowOf X 0 z.2 (v z)) ↔
       IsSmoothSeamedCylinder I (timeDependentFlowOf X 1 0) γ γ₀ v := by
   have hX₁ := hX.of_le (m := 1) (by simp)
-  have hsm := contMDiff_timeDependentFlowOf_comp_iff (by simp) hX (contMDiff_const (c := 0))
-    contDiff_snd.contMDiff (v := v) (fun _ ↦ mem_timeDependentFlowDomain.2 (hc.mem_flowDomain _ _))
+  have hsm := contMDiff_timeDependentFlowOf_comp_iff hc (by simp) hX 0 (v := v)
+    contDiff_snd.contMDiff
   refine ⟨fun hw ↦ ⟨hsm.1 hw.contMDiff,
       fun t ↦ timeDependentFlowOf_injective hc hX₁ 0 t (hw.apply_zero t),
       fun t ht ↦ timeDependentFlowOf_injective hc hX₁ 0 t (hw.apply_one t ht), fun s hs ↦ ?_⟩,
@@ -189,9 +189,7 @@ theorem rectangleIntegral_timeDependentFlowOf (r : ℝ) {v : ℝ × ℝ → M}
   set w : ℝ × ℝ → M :=
     fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r z.2 (v z) with hw_def
   have hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w :=
-    (contMDiff_timeDependentFlowOf_comp_iff le_rfl hX (contMDiff_const (c := r))
-      contDiff_snd.contMDiff (v := v)
-      (fun _ ↦ mem_timeDependentFlowDomain.2 (hc.mem_flowDomain _ _))).2 hv
+    (contMDiff_timeDependentFlowOf_comp_iff hc le_rfl hX r contDiff_snd.contMDiff).2 hv
   have hHt (t : ℝ) : ContMDiff I 𝓘(ℝ) 2 (H t) :=
     hH.comp (contMDiff_const.prodMk contMDiff_id)
   have hab' : ((a, 0) : ℝ × ℝ) ≤ (b, 1) := Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩
@@ -277,9 +275,8 @@ theorem vanishesOnSeamedTori_iff_vanishesOnTori :
     have hvw : (fun z ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 z.2
         (v z)) = w := funext fun z ↦ timeDependentFlowOf_symm hc hX₁ z.2 0 (w z)
     have hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ v :=
-      (contMDiff_timeDependentFlowOf_comp_iff (by simp) hX (contMDiff_const (c := 0))
-        contDiff_snd.contMDiff (v := v)
-        (fun _ ↦ mem_timeDependentFlowDomain.2 (hc.mem_flowDomain _ _))).1 (hvw ▸ hw)
+      (contMDiff_timeDependentFlowOf_comp_iff hc (by simp) hX 0 contDiff_snd.contMDiff).1
+        (hvw ▸ hw)
     have hv₁ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : v (1, t) = v (0, t) := by
       simp only [hv_def, h₁ t ht]
     rw [← hvw, harea hv hv₁]

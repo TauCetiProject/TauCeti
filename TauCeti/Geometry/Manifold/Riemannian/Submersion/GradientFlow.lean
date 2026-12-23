@@ -35,8 +35,9 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   the same Riemannian length on every time interval
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`). Projection and lifting
   hold also for manifolds with boundary.
-* **Lifting.** Suppose `M` and `N` are Hausdorff. When `V` is complete, its global trajectories
-  correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
+* **Lifting.** Suppose `M` and `N` are Hausdorff and each lift starting over a global trajectory
+  of `W` exists for all time. The global trajectories of `V` correspond bijectively to pairs
+  consisting of a global trajectory `c` of `W` and a point of the fibre
   over `c 0` (`TauCeti.IsRiemannianSubmersion.liftIntegralCurveEquiv`): a trajectory `γ` of `V`
   goes to `(f ∘ γ, γ 0)`, and `(c, z)` to the trajectory of `V` through `z`, which lies over `c`.
 * **Convergence into the critical fibres.** Assume no boundary. If the trajectory of `W`
@@ -222,12 +223,13 @@ theorem pathELength_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M
 /-! ### Lifting trajectories -/
 
 /-- **Horizontal lifting of trajectories.** Suppose `M` and `N` are Hausdorff.
-If `-grad (g ∘ f)` is complete, as on a compact
-boundaryless manifold, its global trajectories correspond to the pairs of a global trajectory `c`
-of `-grad g` and a point of the fibre of `f` over `c 0`: a trajectory `γ` corresponds to
-`(f ∘ γ, γ 0)`, and `(c, z)` to the maximal trajectory through `z`, which lies over `c`. -/
+Assume the trajectory through `z` exists for all time whenever the trajectory through `f z` does.
+Each global trajectory `γ` of `-grad (g ∘ f)` corresponds to its projection `f ∘ γ` and initial
+point `γ 0`. Conversely a global trajectory `c` of `-grad g` and a point `z` of the fibre over
+`c 0` determine the maximal trajectory through `z`, which lies over `c`. -/
 def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
-    (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) :
+    (hV : ∀ z, maximalIntegralCurveInterval (-mgradient J g) (f z) = univ →
+      maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z = univ) :
     {γ : ℝ → M // IsMIntegralCurve γ (-mgradient I (g ∘ f))} ≃
       Σ c : {c : ℝ → N // IsMIntegralCurve c (-mgradient J g)}, f ⁻¹' {c.val 0} where
   toFun γ := ⟨⟨f ∘ γ.val, by
@@ -239,7 +241,7 @@ def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
     isMIntegralCurve_maximalIntegralCurve_of_eq_univ
       (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))
-      (hV.maximalIntegralCurveInterval_eq_univ _)⟩
+      (hV p.2 (p.1.property.maximalIntegralCurveInterval_eq_univ p.2.property.symm))⟩
   left_inv γ := by
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
     exact Subtype.ext (funext (γ.property.maximalIntegralCurve_eq
@@ -247,13 +249,15 @@ def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
   right_inv p := Sigma.subtype_ext
     (Subtype.ext
       (h.comp_maximalIntegralCurve_of_isMIntegralCurve hg
-        (hV.maximalIntegralCurveInterval_eq_univ _) p.1.property p.2.property))
+        (hV p.2 (p.1.property.maximalIntegralCurveInterval_eq_univ p.2.property.symm))
+        p.1.property p.2.property))
     maximalIntegralCurve_zero
 
 /-- The trajectory on the base attached to a lifted trajectory is its projection. -/
 @[simp]
 theorem coe_liftIntegralCurveEquiv_fst (hg : ContMDiff J 𝓘(ℝ) 2 g)
-    (hV : IsCompleteVectorField (-mgradient I (g ∘ f)))
+    (hV : ∀ z, maximalIntegralCurveInterval (-mgradient J g) (f z) = univ →
+      maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z = univ)
     (γ : {γ : ℝ → M // IsMIntegralCurve γ (-mgradient I (g ∘ f))}) :
     ((h.liftIntegralCurveEquiv hg hV γ).1 : ℝ → N) = f ∘ γ :=
   (rfl)
@@ -261,7 +265,8 @@ theorem coe_liftIntegralCurveEquiv_fst (hg : ContMDiff J 𝓘(ℝ) 2 g)
 /-- The fibre point attached to a lifted trajectory is its value at time `0`. -/
 @[simp]
 theorem coe_liftIntegralCurveEquiv_snd (hg : ContMDiff J 𝓘(ℝ) 2 g)
-    (hV : IsCompleteVectorField (-mgradient I (g ∘ f)))
+    (hV : ∀ z, maximalIntegralCurveInterval (-mgradient J g) (f z) = univ →
+      maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z = univ)
     (γ : {γ : ℝ → M // IsMIntegralCurve γ (-mgradient I (g ∘ f))}) :
     ((h.liftIntegralCurveEquiv hg hV γ).2 : M) = γ.val 0 :=
   (rfl)
@@ -270,7 +275,8 @@ theorem coe_liftIntegralCurveEquiv_snd (hg : ContMDiff J 𝓘(ℝ) 2 g)
 maximal trajectory of `-grad (g ∘ f)` through `z`. -/
 @[simp]
 theorem coe_liftIntegralCurveEquiv_symm (hg : ContMDiff J 𝓘(ℝ) 2 g)
-    (hV : IsCompleteVectorField (-mgradient I (g ∘ f)))
+    (hV : ∀ z, maximalIntegralCurveInterval (-mgradient J g) (f z) = univ →
+      maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z = univ)
     (p : Σ c : {c : ℝ → N // IsMIntegralCurve c (-mgradient J g)}, f ⁻¹' {c.val 0}) :
     ((h.liftIntegralCurveEquiv hg hV).symm p : ℝ → M) =
       maximalIntegralCurve (-mgradient I (g ∘ f)) p.2 :=

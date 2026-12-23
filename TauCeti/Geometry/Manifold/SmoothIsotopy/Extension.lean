@@ -135,7 +135,8 @@ theorem SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem {n m : ℕ∞}
     rw [hYX t x hx]
     exact hvel t x hx
   have hY₁ := hY.of_le (m := 1) (by exact_mod_cast hm)
-  have hcomplete := isCompleteVectorField_timeDependentSuspensionField hY₁ hK hYK
+  have hcomplete := isCompleteVectorField_timeDependentSuspensionField hY₁ fun _ _ ↦
+    ⟨K, hK, fun u _ ↦ hYK u⟩
   refine ⟨timeDependentFlowDiffeotopy hm hY hcomplete, K, hK,
     fun t y hy => timeDependentFlowDiffeotopy_apply_of_forall_eq_zero hm hY hcomplete
       (fun u => hYK u y hy) t, fun t x hx => ?_, fun t y hy =>

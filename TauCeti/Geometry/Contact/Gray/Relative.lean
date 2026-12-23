@@ -412,8 +412,8 @@ variable [CompactSpace M]
 complete suspension: its time-dependent flow is defined for all times. -/
 theorem isCompleteVectorField_timeDependentSuspensionField_distributionGrayVectorField :
     IsCompleteVectorField (timeDependentSuspensionField (distributionGrayVectorField ξ)) :=
-  isCompleteVectorField_timeDependentSuspensionField
-    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) isCompact_univ (by simp)
+  isCompleteVectorField_timeDependentSuspensionField_of_compactSpace
+    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
 
 /-- **Gray's isotopy** of a smooth family of contact structures on a compact manifold without
 boundary: the time-dependent flow of its Gray vector field from time `s` to time `t`, as a

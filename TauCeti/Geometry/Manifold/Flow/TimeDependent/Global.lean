@@ -8,18 +8,20 @@ module
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
-# Invertibility and regularity of time-dependent flows
+# Time-dependent flows with complete suspension
 
-Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M`, with flow
-`φ_{s, t}` from time `s` to time `t`.
+Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M` whose
+suspension is complete, so that its time-dependent flow `φ_{s, t}` is defined at all times. This
+file records consequences of the composition law `φ_{s, t} ∘ φ_{r, s} = φ_{r, t}`
+(`TauCeti.timeDependentFlowOf_trans`) for the individual time maps and for maps moved by the flow.
 
-* If the suspension is complete, flowing from `s` to `t` and back is the identity
+* Flowing from `s` to `t` and back is the identity
   (`TauCeti.timeDependentFlowOf_symm`), so every time map is injective
   (`TauCeti.timeDependentFlowOf_injective`). These are the complete-suspension forms of
   `TauCeti.timeDependentFlowOf_symm_of_mem`.
-* On a boundaryless manifold with complete model space, for a `C^n` field and `C^n` time
-  functions `σ`, `τ`, where `1 ≤ n`, moving a map `v` by the flow, `z ↦ φ_{σ z, τ z} (v z)`,
-  preserves and reflects `C^n` regularity if each of these trajectories exists
+* On a boundaryless manifold with complete model, for a `C^n` field, `1 ≤ n`, and a `C^n` time
+  function `τ`, moving a map `v` by the flow,
+  `z ↦ φ_{r, τ z} (v z)`, preserves and reflects `C^n` regularity
   (`TauCeti.contMDiff_timeDependentFlowOf_comp_iff`).
 
 ## References
@@ -38,13 +40,14 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
   [IsManifold I 1 M] {X : ℝ → (x : M) → TangentSpace I x}
+  (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
+include hcomplete
 
 section Inverse
 
-variable (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
-  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+variable (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-include hcomplete hX
+include hX
 
 /-- **Flowing back undoes the flow.** If the suspension is complete, flowing from time `s` to
 time `t` and then from `t` back to `s` is the identity. -/
@@ -58,23 +61,20 @@ theorem timeDependentFlowOf_injective (s t : ℝ) : Injective (timeDependentFlow
 
 end Inverse
 
-/-- **Moving a map by the flow.** Let `X` be jointly `C^n`, with `1 ≤ n`, on a boundaryless
-Hausdorff manifold modelled on a complete normed space. If `σ` and `τ` are `C^n` and the flow
-from `v z` at time `σ z` exists at time `τ z` for every `z`, the transported map is `C^n` exactly
-when `v` is: flowing back from `τ z` to `σ z` recovers `v z`. -/
+/-- **Moving a map by the flow.** If the suspension of a `C^n` time-dependent field, `1 ≤ n`, on a
+manifold modelled on a complete normed space is complete, and `τ` is a `C^n` time function, then
+moving a map `v` by the flow, `z ↦ φ_{r, τ z} (v z)`, preserves and reflects `C^n` regularity:
+`v` is recovered by flowing back from `τ z` to `r`. -/
 theorem contMDiff_timeDependentFlowOf_comp_iff [CompleteSpace E] [BoundarylessManifold I M]
     {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
-    {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
-    {σ τ : N → ℝ} (hσ : ContMDiff J 𝓘(ℝ, ℝ) n σ) (hτ : ContMDiff J 𝓘(ℝ, ℝ) n τ)
-    {v : N → M} (h : ∀ z, ((σ z, τ z), v z) ∈ timeDependentFlowDomain X) :
-    ContMDiff J I n (fun z ↦ timeDependentFlowOf X (σ z) (τ z) (v z)) ↔ ContMDiff J I n v := by
-  have hback := fun z ↦ timeDependentFlowOf_symm_of_mem (hX.of_le (by exact_mod_cast hn)) (h z)
-  refine ⟨fun hw ↦ ContMDiff.congr (f := fun z ↦
-    timeDependentFlowOf X (τ z) (σ z) (timeDependentFlowOf X (σ z) (τ z) (v z))) ?_
-      (fun z ↦ (hback z).2.symm), fun hv z ↦ ?_⟩
-  · exact fun z ↦ contMDiffAt_timeDependentFlowOf_comp hn hX (hτ z) (hσ z) (hw z) (hback z).1
-  · exact contMDiffAt_timeDependentFlowOf_comp hn hX (hσ z) (hτ z) (hv z) (h z)
+    {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] (r : ℝ)
+    {τ : N → ℝ} (hτ : ContMDiff J 𝓘(ℝ, ℝ) n τ) {v : N → M} :
+    ContMDiff J I n (fun z ↦ timeDependentFlowOf X r (τ z) (v z)) ↔ ContMDiff J I n v := by
+  have hΦ := contMDiff_timeDependentFlowOf hcomplete hn hX
+  refine ⟨fun hw ↦ (hΦ.comp ((hτ.prodMk (contMDiff_const (c := r))).prodMk hw)).congr
+    fun z ↦ ?_, fun hv ↦ hΦ.comp ((contMDiff_const.prodMk hτ).prodMk hv)⟩
+  exact (timeDependentFlowOf_symm hcomplete (hX.of_le (by exact_mod_cast hn)) r (τ z) (v z)).symm
 
 end TauCeti

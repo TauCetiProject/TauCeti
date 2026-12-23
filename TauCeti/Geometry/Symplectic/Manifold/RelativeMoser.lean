@@ -561,7 +561,8 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff {σ₀ σ₁ : 
     timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ hx s t
   have hXρ (u : ℝ) (y : M) (hy : y ∉ tsupport ρ) : moserField σ₀ σ₁ β ρ u y = 0 := by
     simp [moserField, image_eq_zero_of_notMem_tsupport hy]
-  have hc := isCompleteVectorField_timeDependentSuspensionField hX₁ hρc hXρ
+  have hc := isCompleteVectorField_timeDependentSuspensionField hX₁ fun _ _ ↦
+    ⟨tsupport ρ, hρc, fun u _ ↦ hXρ u⟩
   let Φ := timeDependentFlowDiffeomorph hc le_top hX 0 1
   have hΦ : ⇑Φ = timeDependentFlowOf (moserField σ₀ σ₁ β ρ) 0 1 :=
     funext (timeDependentFlowDiffeomorph_apply hc le_top hX 0 1)

@@ -458,9 +458,9 @@ theorem flowOf_smul (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)
   funext x
   have hcv := ContMDiff.const_smul_section (a := c) hv
   by_cases hc : c = 0
-  · rw [hc, mul_zero, flowOf_zero]
-    exact flowOf_eq_of_isMIntegralCurve (fun _ ↦ hc ▸ hcv.contMDiffAt)
-      (isMIntegralCurve_const (x := x) (by simp)) t
+  · subst c
+    rw [mul_zero, flowOf_zero]
+    exact hcv.contMDiffAt.flowOf_eq_self_of_eq_zero (by simp) t
   by_cases ht : (t * c, x) ∈ flowDomain v
   · obtain ⟨γ, a, b, hγ, hx, h0, hta, heq⟩ :=
       exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
@@ -1169,9 +1169,9 @@ theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
     (isMIntegralCurveAt_flowOf hv (hdom s)).continuousAt
   -- Nonzero velocity isolates the initial point in the fibre of the trajectory at time zero.
   have hinj : Function.Injective (mfderiv 𝓘(ℝ) I (fun s ↦ flowOf v s x) 0) := by
-    refine (injective_iff_map_eq_zero _).2 fun (a : ℝ) ha ↦ ?_
-    rw [mfderiv_flowOf_trajectory_apply hv (hdom 0)] at ha
-    exact (smul_eq_zero.mp ha).resolve_right (by rw [flowOf_zero]; exact hvx)
+    rw [Manifold.injective_mfderiv_iff_curveVelocity_ne_zero, curveVelocity_flowOf hv (hdom 0),
+      flowOf_zero]
+    exact hvx
   obtain ⟨ε, hε, hne⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
     ((eventually_ne_of_mfderiv_injective hinj).filter_mono (nhdsGT_le_nhdsNE 0))
   have hbx (s : ℝ) (hs : 0 < s) (he : flowOf v s x = x) : ε ≤ s :=

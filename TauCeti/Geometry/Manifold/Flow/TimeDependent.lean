@@ -78,7 +78,7 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
   open interval for a `C^n` field are `C^n` there.
 * `TauCeti.mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero` and
   `TauCeti.timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero`: a point where the field vanishes
-  between two times is fixed by the time map on a Hausdorff manifold. On a boundaryless
+  between two times is fixed by the time map. On a boundaryless
   manifold with complete model space the point also lies in the domain.
 * `TauCeti.timeDependentFlowOf_trans_of_mem` and `TauCeti.timeDependentFlowOf_symm_of_mem`: the
   two-time composition and inverse laws wherever their terms are defined.
@@ -302,13 +302,11 @@ theorem exists_Ioo_of_mem_timeDependentFlowDomain (h : ((s, t), x) ∈ timeDepen
   rw [mem_timeDependentFlowDomain, mem_flowDomain]
   exact hγ.subset_maximalIntegralCurveInterval h0 hγ0 ⟨by linarith [hu.1], by linarith [hu.2]⟩
 
-/-- **The clock of the suspension runs at unit speed.** Along the maximal integral curve of the
-suspension through `(s, x)`, the time coordinate at flow time `τ` is `s + τ`. -/
-theorem fst_flowOf_timeDependentSuspensionField {τ : ℝ}
-    (hτ : (τ, (s, x)) ∈ flowDomain (timeDependentSuspensionField X)) :
-    (flowOf (timeDependentSuspensionField X) τ (s, x)).1 = s + τ := by
-  obtain ⟨γ, a, b, hγ, hγ0, h0, hτab, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 hτ)
+/-- The clock coordinate of every solution of the suspension increases at unit speed. -/
+private theorem fst_eq_add_of_isMIntegralCurveOn {γ : ℝ → ℝ × M} {a b τ : ℝ}
+    (hγ : IsMIntegralCurveOn γ (timeDependentSuspensionField X) (Ioo a b))
+    (hγ0 : γ 0 = (s, x)) (h0 : (0 : ℝ) ∈ Ioo a b) (hτab : τ ∈ Ioo a b) :
+    (γ τ).1 = s + τ := by
   -- On the open interval `Ioo a b`, the clock coordinate minus the flow time has derivative zero.
   have hderiv (u : ℝ) (hu : u ∈ Ioo a b) : HasDerivAt (fun r ↦ (γ r).1 - r) 0 u := by
     have hc := (hγ.isMIntegralCurveAt (Ioo_mem_nhds hu.1 hu.2)).hasMFDerivAt
@@ -323,8 +321,17 @@ theorem fst_flowOf_timeDependentSuspensionField {τ : ℝ}
     (fun u hu ↦ (hderiv u hu).differentiableAt.differentiableWithinAt)
     (fun u hu ↦ (hderiv u hu).deriv) hτab h0
   rw [hγ0] at hconst
-  rw [flowOf_apply, heq]
   linarith
+
+/-- **The clock of the suspension runs at unit speed.** Along the maximal integral curve of the
+suspension through `(s, x)`, the time coordinate at flow time `τ` is `s + τ`. -/
+theorem fst_flowOf_timeDependentSuspensionField {τ : ℝ}
+    (hτ : (τ, (s, x)) ∈ flowDomain (timeDependentSuspensionField X)) :
+    (flowOf (timeDependentSuspensionField X) τ (s, x)).1 = s + τ := by
+  obtain ⟨γ, a, b, hγ, hγ0, h0, hτab, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 hτ)
+  rw [flowOf_apply, heq]
+  exact fst_eq_add_of_isMIntegralCurveOn hγ hγ0 h0 hτab
 
 /-- **The flow of the suspension** through `(s, x)` reaches the point
 `(t, timeDependentFlowOf X s t x)` after time `t - s`. -/
@@ -406,10 +413,70 @@ private theorem mfderiv_clockShift (X : ℝ → (x : M) → TangentSpace I x) (�
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M]
+variable [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
+
+/-- A trajectory reaches a point stationary throughout the segment exactly when it starts
+there. This holds even on a non-Hausdorff manifold and outside the flow domain. -/
+theorem timeDependentFlowOf_eq_iff_of_forall_mem_uIcc_eq_zero {y : M}
+    (hy : ∀ u ∈ uIcc s t, X u y = 0) : timeDependentFlowOf X s t x = y ↔ x = y := by
+  by_cases ht : ((s, t), x) ∈ timeDependentFlowDomain X
+  case neg => rw [timeDependentFlowOf_of_notMem ht]
+  obtain ⟨γ, a, b, hγ, hγ0, h0, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+  -- Read this particular solution in clock time. It need not be the selected solution
+  -- at every intermediate time.
+  let δ := γ ∘ (· + -s)
+  have hsub (r : ℝ) (hr : r ∈ uIcc s t) : r + -s ∈ Ioo a b :=
+    (ordConnected_Ioo.uIcc_subset h0 ht') (by
+      have hmono : Monotone (fun z : ℝ ↦ z + -s) := fun _ _ h ↦ by dsimp; gcongr
+      simpa only [sub_eq_add_neg, add_neg_cancel] using hmono.mapsTo_uIcc hr)
+  have hδ : IsMIntegralCurveOn δ (timeDependentSuspensionField X) (uIcc s t) :=
+    (hγ.comp_add (-s)).mono hsub
+  have hc : IsMIntegralCurveOn (fun u ↦ (u, y))
+      (timeDependentSuspensionField X) (uIcc s t) := fun u hu ↦
+    (hasMFDerivAt_lift (γ := fun _ ↦ y)
+      (isMIntegralCurve_const (v := X u) (hy u hu) u)).hasMFDerivWithinAt
+  have : T1Space M := I.t1Space M
+  have hloc (u : ℝ) (hu : u ∈ uIcc s t) :
+      ∀ᶠ r in 𝓝[uIcc s t] u, ((δ r).2 = y) = ((δ u).2 = y) := by
+    by_cases h : (δ u).2 = y
+    · have he : δ u = (u, y) := Prod.ext
+        ((fst_eq_add_of_isMIntegralCurveOn hγ hγ0 h0 (hsub u hu)).trans (by dsimp; ring)) h
+      have ha := hδ.eventuallyEq_of_isPreconnected hc isPreconnected_uIcc hu
+        (contMDiff_timeDependentSuspensionField hX).contMDiffAt he
+      exact ha.mono fun r hr ↦ propext (iff_of_true (congrArg Prod.snd hr) h)
+    · have ha := (hδ.continuousWithinAt hu).snd.eventually (isOpen_ne.mem_nhds h)
+      exact ha.mono fun _ hr ↦ propext (iff_of_false hr h)
+  have he := isPreconnected_uIcc.apply_eq_of_eventually_eq (f := fun r ↦ (δ r).2 = y)
+    hloc right_mem_uIcc left_mem_uIcc
+  rw [timeDependentFlowOf_def, flowOf_apply, heq]
+  simpa only [δ, Function.comp_apply, add_neg_cancel, hγ0, sub_eq_add_neg] using Iff.of_eq he
+
+/-- The time-dependent flow fixes a point where the field vanishes between the two times.
+This also holds outside the domain, where the flow returns its initial point. -/
+theorem timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero (s t : ℝ)
+    (hx : ∀ u ∈ uIcc s t, X u x = 0) : timeDependentFlowOf X s t x = x :=
+  (timeDependentFlowOf_eq_iff_of_forall_mem_uIcc_eq_zero hX hx).mpr rfl
+
+/-- A point at which `X` vanishes at all times is fixed by the time-dependent flow. -/
+theorem timeDependentFlowOf_eq_self_of_forall_eq_zero (hx : ∀ u, X u x = 0) (s t : ℝ) :
+    timeDependentFlowOf X s t x = x :=
+  timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero hX s t fun u _ ↦ hx u
+
+/-- If the time-dependent field vanishes outside `K` between `s` and `t`, the flow keeps
+each point `x` in `insert x K`, including at times outside its domain. -/
+theorem timeDependentFlowOf_mem_insert {K : Set M} {s t : ℝ}
+    (hXK : ∀ u ∈ uIcc s t, ∀ y ∉ K, X u y = 0) (x : M) :
+    timeDependentFlowOf X s t x ∈ insert x K := by
+  by_contra hy
+  rw [mem_insert_iff, not_or] at hy
+  exact hy.1 ((timeDependentFlowOf_eq_iff_of_forall_mem_uIcc_eq_zero hX
+    (fun u hu ↦ hXK u hu _ hy.2) (x := x)).mp rfl).symm
+
+variable [T2Space M]
 
 /-- **The curves of the time-dependent flow solve the equation.** At every time `t` at which it is
 defined, the curve `u ↦ timeDependentFlowOf X s u x` has velocity
@@ -482,30 +549,6 @@ theorem eq_of_forall_hasMFDerivAt_timeDependent_of_apply_eq {γ δ : ℝ → M}
   rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ s t,
     ← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hδ s t, hs]
 
-/-- The time-dependent flow fixes a point where the field vanishes between the two times.
-This also holds outside the domain, where the flow returns its initial point. -/
-theorem timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero (s t : ℝ)
-    (hx : ∀ u ∈ uIcc s t, X u x = 0) : timeDependentFlowOf X s t x = x := by
-  by_cases ht : ((s, t), x) ∈ timeDependentFlowDomain X
-  · have hγ : IsMIntegralCurveOn (fun u ↦ (u, timeDependentFlowOf X s u x))
-        (timeDependentSuspensionField X) (uIcc s t) := fun u hu ↦
-      (hasMFDerivAt_lift (γ := fun w ↦ timeDependentFlowOf X s w x)
-        (hasMFDerivAt_timeDependentFlowOf hX
-          (uIcc_subset_setOf_mem_timeDependentFlowDomain ht hu))).hasMFDerivWithinAt
-    have hc : IsMIntegralCurveOn (fun u ↦ (u, x))
-        (timeDependentSuspensionField X) (uIcc s t) := fun u hu ↦
-      (hasMFDerivAt_lift (γ := fun _ ↦ x)
-        (isMIntegralCurve_const (v := X u) (hx u hu) u)).hasMFDerivWithinAt
-    exact (Prod.mk.inj (hγ.eqOn_of_isPreconnected hc isPreconnected_uIcc left_mem_uIcc
-      (fun _ _ ↦ (contMDiff_timeDependentSuspensionField hX).contMDiffAt)
-      (by simp only [timeDependentFlowOf_self]) right_mem_uIcc)).2
-  · exact timeDependentFlowOf_of_notMem ht
-
-/-- A point at which `X` vanishes at all times is fixed by the time-dependent flow. -/
-theorem timeDependentFlowOf_eq_self_of_forall_eq_zero (hx : ∀ u, X u x = 0) (s t : ℝ) :
-    timeDependentFlowOf X s t x = x :=
-  timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero hX s t fun u _ ↦ hx u
-
 /-- **The two-time composition law.** Flowing from time `r` to time `s` and then from `s` to `t`
 is flowing from `r` to `t`, provided both steps are defined; the composite is then defined. -/
 theorem timeDependentFlowOf_trans_of_mem {r : ℝ} (hrs : ((r, s), x) ∈ timeDependentFlowDomain X)
@@ -531,21 +574,6 @@ theorem timeDependentFlowOf_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDo
   have hback := mem_timeDependentFlowDomain_symm h
   exact ⟨hback, (timeDependentFlowOf_trans_of_mem hX h hback).2.trans
     (timeDependentFlowOf_self X s x)⟩
-
-/-- If the time-dependent field vanishes outside `K` between `s` and `t`, the flow keeps
-each point `x` in `insert x K`, including at times outside its domain. -/
-theorem timeDependentFlowOf_mem_insert {K : Set M} {s t : ℝ}
-    (hXK : ∀ u ∈ uIcc s t, ∀ y ∉ K, X u y = 0) (x : M) :
-    timeDependentFlowOf X s t x ∈ insert x K := by
-  by_cases h : ((s, t), x) ∈ timeDependentFlowDomain X
-  · by_contra hy
-    rw [mem_insert_iff, not_or] at hy
-    have hback := (timeDependentFlowOf_symm_of_mem hX h).2
-    have hfix := timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero hX t s
-      (fun u hu ↦ hXK u (uIcc_comm t s ▸ hu) _ hy.2)
-    exact hy.1 (hfix.symm.trans hback)
-  · rw [timeDependentFlowOf_of_notMem h]
-    exact mem_insert _ _
 
 /-- **Shifting time.** The flow of the shifted field `u ↦ X (u + θ)` from time `s` to time `t` is
 the flow of `X` from `s + θ` to `t + θ`. Both sides take the junk value `x` outside the domains of
@@ -885,14 +913,11 @@ theorem exists_timeDependentFlow [FiniteDimensional ℝ E] [T2Space M]
       ((isOpen_timeDependentFlowDomain hX).mem_nhds (mem_timeDependentFlowDomain_self hX _ _))
   exact hdom.mono fun _ ht ↦ hasMFDerivAt_timeDependentFlowOf hX ht
 
-/-- A point where the field vanishes throughout the closed interval between `s` and `t` belongs
-to the domain of the time-dependent flow from `s` to `t`. No stationarity outside that interval
-is required. -/
-theorem mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero [CompleteSpace E]
-    [IsManifold I 1 M] [BoundarylessManifold I M]
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-    {x : M} (s t : ℝ) (hx : ∀ u ∈ uIcc s t, X u x = 0) :
+/-- If the field vanishes at `x` between two times, local solutions through `x` at both
+endpoints suffice for existence across the interval. -/
+theorem mem_timeDependentFlowDomain_of_mem_of_forall_mem_uIcc_eq_zero
+    (hs : ((s, s), x) ∈ timeDependentFlowDomain X)
+    (ht : ((t, t), x) ∈ timeDependentFlowDomain X) (hx : ∀ u ∈ uIcc s t, X u x = 0) :
     ((s, t), x) ∈ timeDependentFlowDomain X := by
   let a := min s t
   let b := max s t
@@ -904,15 +929,20 @@ theorem mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero [CompleteSpace E]
     have hsub : uIcc s t ⊆ Ioo l r := Icc_subset_Ioo hl hr
     exact hγ.sub_mem_maximalIntegralCurveInterval (hsub left_mem_uIcc) (hsub right_mem_uIcc)
   -- Glue local suspension solutions onto the lifted constant segment at both endpoints.
-  have hW := contMDiff_timeDependentSuspensionField hX
-  obtain ⟨w, hw, ε, hε, hf⟩ := exists_mem_nhds_forall_exists_isMIntegralCurveOn_Ioo
-    (x₀ := (a, x)) hW.contMDiffAt
-  obtain ⟨f, hfa, hf⟩ := hf a (a, x) (mem_of_mem_nhds hw)
-  obtain ⟨w, hw, η, hη, hg⟩ := exists_mem_nhds_forall_exists_isMIntegralCurveOn_Ioo
-    (x₀ := (b, x)) hW.contMDiffAt
-  obtain ⟨g, hgb, hg⟩ := hg b (b, x) (mem_of_mem_nhds hw)
+  have hlocal (u : ℝ) (hu : u = s ∨ u = t) :
+      ∃ (f : ℝ → ℝ × M) (l r : ℝ), u ∈ Ioo l r ∧ f u = (u, x) ∧
+        IsMIntegralCurveOn f (timeDependentSuspensionField X) (Ioo l r) := by
+    have hm : ((u, u), x) ∈ timeDependentFlowDomain X := hu.elim (· ▸ hs) (· ▸ ht)
+    obtain ⟨f, l, r, hf, hf0, hl, -, -⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp hm)
+    refine ⟨f ∘ (· + -u), l - -u, r - -u, ⟨by linarith [hl.1], by linarith [hl.2]⟩,
+      by simpa using hf0, ?_⟩
+    rw [← preimage_add_const_Ioo]
+    exact hf.comp_add (-u)
+  obtain ⟨f, l, _, hl, hfa, hf⟩ := hlocal a (min_choice s t)
+  obtain ⟨g, _, r, hr, hgb, hg⟩ := hlocal b (max_choice s t)
   let γ : ℝ → ℝ × M := fun u ↦ if u ≤ a then f u else if u ≤ b then (u, x) else g u
-  refine ⟨γ, a - ε, b + η, by linarith, by linarith, ?_, ?_⟩
+  refine ⟨γ, l, r, hl.1, hr.2, ?_, ?_⟩
   · have ha : a ≤ s := min_le_left _ _
     have hb : s ≤ b := le_max_left _ _
     simp only [γ, ite_eq_left hb]
@@ -925,7 +955,7 @@ theorem mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero [CompleteSpace E]
       (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
     · rw [hfa, ite_eq_left hab]
     · intro hua
-      exact (hf.isMIntegralCurveAt (Ioo_mem_nhds hu.1 (by linarith))).hasMFDerivAt
+      exact (hf.isMIntegralCurveAt (Ioo_mem_nhds hu.1 (hua.trans_lt hl.2))).hasMFDerivAt
     · intro hau
       apply Manifold.hasMFDerivAt_if_le (c := b)
         (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
@@ -934,6 +964,18 @@ theorem mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero [CompleteSpace E]
         apply hasMFDerivAt_lift (γ := fun _ ↦ x)
         exact isMIntegralCurve_const (v := X u) (hx u ⟨hau, hub⟩) u
       · intro hbu
-        exact (hg.isMIntegralCurveAt (Ioo_mem_nhds (by linarith) hu.2)).hasMFDerivAt
+        exact (hg.isMIntegralCurveAt (Ioo_mem_nhds (hr.1.trans_le hbu) hu.2)).hasMFDerivAt
+
+/-- A point where the field vanishes throughout the closed interval between `s` and `t` belongs
+to the domain of the time-dependent flow from `s` to `t`. No stationarity outside that interval
+is required. -/
+theorem mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero [CompleteSpace E]
+    [IsManifold I 1 M] [BoundarylessManifold I M]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {x : M} (s t : ℝ) (hx : ∀ u ∈ uIcc s t, X u x = 0) :
+    ((s, t), x) ∈ timeDependentFlowDomain X :=
+  mem_timeDependentFlowDomain_of_mem_of_forall_mem_uIcc_eq_zero
+    (mem_timeDependentFlowDomain_self hX s x) (mem_timeDependentFlowDomain_self hX t x) hx
 
 end TauCeti

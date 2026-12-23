@@ -188,8 +188,7 @@ theorem exists_isotopy_mpullback_eq_of_uIcc_subset [CompactSpace M]
     (fun t ↦ (hσ t).isNondegenerate) α hab
   -- On a compact manifold the suspension of `X` is complete.
   have hc : IsCompleteVectorField (timeDependentSuspensionField X) :=
-    isCompleteVectorField_timeDependentSuspensionField (hX.of_le (by simp)) isCompact_univ
-      fun _ _ hy ↦ (hy (mem_univ _)).elim
+    isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hX.of_le (by simp))
   refine ⟨fun t ↦ timeDependentFlowDiffeomorph hc (n := ⊤) le_top hX a t, ?_, fun x ↦ ?_,
     fun t ht ↦ Subtype.ext ?_⟩
   · simp only [timeDependentFlowDiffeomorph_apply]

@@ -327,7 +327,7 @@ private theorem hasFDerivAt_timeDependentFlowOf_chart_of_jet_eq_zero
   simpa only [hφ₀, sub_self, sub_zero, φ, one_mul, add_sub_cancel] using hres
 
 
-omit [CompleteSpace E] [BoundarylessManifold I M] in
+omit [CompleteSpace E] [BoundarylessManifold I M] [T2Space M] in
 /-- A time-dependent field with zero first jet at `x` between two times fixes `x`
 under the corresponding time map. No vanishing assumption is needed outside that interval. -/
 theorem timeDependentFlowOf_eq_self_of_jet_eq_zero

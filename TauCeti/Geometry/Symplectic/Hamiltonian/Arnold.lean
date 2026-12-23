@@ -51,8 +51,8 @@ to the whole manifold), and `c(M)` is finite (`TauCeti.minCriticalCount_ne_top`)
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `timeDependentFlowOf_hamiltonianVectorField_eq_self`: points critical for every `H t` are fixed
-  by the time-dependent Hamiltonian flow.
+* `timeDependentFlowOf_hamiltonianVectorField_eq_self`: the flow fixes points critical at
+  every time between the start and the end.
 * `criticalPoints_subset_fixedPoints_timeDependentFlowOf`: the critical points of an autonomous
   Hamiltonian are fixed points of each of its time maps.
 * `minCriticalCount_le_encard_fixedPoints_timeDependentFlowOf`: the time maps of an autonomous
@@ -123,19 +123,19 @@ theorem DegenerateArnoldCriticalNumberStatement.minCriticalCount_le_encard_fixed
 
 namespace IsNondegenerate
 
-variable [FiniteDimensional ℝ E] [T2Space M] (h : σ.IsNondegenerate)
+variable [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)
 include h
 
 /-- **Common critical points are fixed by a time-dependent Hamiltonian flow.** For a jointly `C²`
-time-dependent Hamiltonian `H`, a point that is critical for every `H t` is fixed by the
-time-dependent flow of `X_H` from any time `s` to any time `t`. -/
+time-dependent Hamiltonian `H`, a point critical for each `H u` between `s` and `t` is fixed by the
+time-dependent flow of `X_H` from `s` to `t`. -/
 theorem timeDependentFlowOf_hamiltonianVectorField_eq_self {H : ℝ → M → ℝ}
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) {x : M}
-    (hx : ∀ u, x ∈ criticalPoints I (H u)) (s t : ℝ) :
+    (s t : ℝ) (hx : ∀ u ∈ uIcc s t, x ∈ criticalPoints I (H u)) :
     timeDependentFlowOf (fun u ↦ σ.hamiltonianVectorField (H u)) s t x = x :=
-  timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (h.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp) hH)
-    (fun u ↦ h.hamiltonianVectorField_eq_zero_iff.2 (mem_criticalPoints.1 (hx u))) s t
+  timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero
+    (h.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp) hH) s t
+    (fun u hu ↦ h.hamiltonianVectorField_eq_zero_iff.2 (mem_criticalPoints.1 (hx u hu)))
 
 /-- **The critical points of an autonomous Hamiltonian are fixed points of its flow.** For a `C²`
 function `f`, every critical point of `f` is a fixed point of each time map of the Hamiltonian
@@ -145,7 +145,7 @@ theorem criticalPoints_subset_fixedPoints_timeDependentFlowOf {f : M → ℝ}
     criticalPoints I f ⊆
       fixedPoints (timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField f) s t) :=
   fun _ hx ↦ h.timeDependentFlowOf_hamiltonianVectorField_eq_self (H := fun _ ↦ f)
-    (hf.comp contMDiff_snd) (fun _ ↦ hx) s t
+    (hf.comp contMDiff_snd) s t (fun _ _ ↦ hx)
 
 /-- **The autonomous degenerate Arnold comparison.** Each time map of the Hamiltonian flow of a
 smooth time-independent Hamiltonian `f` has at least `c(M)` fixed points, counted in `ℕ∞`: there

@@ -293,7 +293,8 @@ theorem exists_isotopy_mpullback_eq_of_isCompact (σ : SmoothForm (𝓘(ℝ, ℝ
   obtain ⟨X, hX, -, hX0, hXσ⟩ := exists_contMDiff_mpullback_timeDependentFlowOf_apply_eq σ α hσ hα
   have hX₁ := hX.of_le (m := 1) (by simp)
   have hc : IsCompleteVectorField (timeDependentSuspensionField X) :=
-    isCompleteVectorField_timeDependentSuspensionField hX₁ hK fun u y hy ↦ (hX0 u y).2 (hαK u y hy)
+    isCompleteVectorField_timeDependentSuspensionField hX₁ fun _ _ ↦
+      ⟨K, hK, fun u _ y hy ↦ (hX0 u y).2 (hαK u y hy)⟩
   refine ⟨fun t ↦ timeDependentFlowDiffeomorph hc (n := ⊤) le_top hX 0 t, ?_, fun x ↦ ?_,
     fun t x hx ↦ ?_, fun t ↦ Subtype.ext ?_⟩
   · simp only [timeDependentFlowDiffeomorph_apply]

@@ -21,10 +21,10 @@ Throughout the following discussion, assume that `M` is a Hausdorff boundaryless
 and that the field is jointly `C¹`.
 The **escape criterion** says a solution can fail to reach a finite time only by leaving every
 compact subset. It follows from the autonomous escape criteria applied to the suspension
-`TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A time-dependent field vanishing outside a
-fixed compact subset of `M` at all times has a complete suspension (providing the ambient
-diffeomorphisms used in isotopy extension), and on a compact manifold every jointly `C¹`
-time-dependent field has a complete suspension.
+`TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A time-dependent field has a complete
+suspension if on each compact time interval it vanishes outside a compact subset of `M`.
+That subset may depend on the interval. In particular, on a compact manifold every jointly
+`C¹` time-dependent field has a complete suspension.
 
 When the suspension of a jointly `C^n` time-dependent field (`1 ≤ n`) on a boundaryless manifold
 modelled on a complete normed space is complete, the time-dependent flow is defined everywhere,
@@ -50,7 +50,8 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
   `TauCeti.exists_lt_Icc_subset_setOf_mem_timeDependentFlowDomain`: such a solution extends across
   the endpoint.
 * `TauCeti.isCompleteVectorField_timeDependentSuspensionField`: on a boundaryless Banach manifold,
-  a jointly `C¹` field vanishing outside a fixed compact set has a complete suspension.
+  a jointly `C¹` field with compact spatial support on each compact time interval has a complete
+  suspension.
 * `TauCeti.isCompleteVectorField_timeDependentSuspensionField_of_compactSpace`: on a compact
   boundaryless manifold every `C¹` time-dependent field has a complete suspension.
 * `TauCeti.hasMFDerivAt_timeDependentFlowOf_of_compactSpace`: on a compact boundaryless manifold
@@ -176,25 +177,25 @@ theorem exists_lt_Icc_subset_setOf_mem_timeDependentFlowDomain {K : Set M} (hK :
   exact ⟨d, hda, (ordConnected_setOf_mem_timeDependentFlowDomain s x).out
     (hsub d ⟨hcd, hda.trans hac.2⟩) (mem_timeDependentFlowDomain_self_of_mem ha)⟩
 
-/-- **A jointly `C¹` field vanishing outside a fixed compact set has a complete suspension.**
-The suspension need not have compact support in the time direction. -/
-theorem isCompleteVectorField_timeDependentSuspensionField {K : Set M} (hK : IsCompact K)
-    (hXK : ∀ u, ∀ y ∉ K, X u y = 0) :
+/-- **Compact spatial support on each compact time interval gives a complete suspension.**
+The compact bound on the support may grow with the interval. -/
+theorem isCompleteVectorField_timeDependentSuspensionField
+    (hXK : ∀ s t, ∃ K : Set M, IsCompact K ∧ ∀ u ∈ uIcc s t, ∀ y ∉ K, X u y = 0) :
     IsCompleteVectorField (timeDependentSuspensionField X) := by
   rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
   rintro ⟨s, x⟩
   refine eq_univ_of_forall fun τ ↦ ?_
-  -- Every solution stays in the compact set `insert x K`, so the escape criterion applies.
+  obtain ⟨K, hK, hbound⟩ := hXK s (s + τ)
   have h := mem_timeDependentFlowDomain_of_isCompact_of_mapsTo hX (s := s) (t := s + τ)
-    (hK.insert x) fun u _ ↦ timeDependentFlowOf_mem_insert hX (fun r _ ↦ hXK r) x
+    (hK.insert x) fun u hu ↦ timeDependentFlowOf_mem_insert hX
+      (fun r hr ↦ hbound r (uIcc_subset_uIcc_left hu.2 hr)) x
   rwa [mem_timeDependentFlowDomain, add_sub_cancel_left, mem_flowDomain] at h
 
 /-- **On a compact boundaryless manifold every `C¹` time-dependent field has a complete
 suspension.** -/
 theorem isCompleteVectorField_timeDependentSuspensionField_of_compactSpace [CompactSpace M] :
     IsCompleteVectorField (timeDependentSuspensionField X) :=
-  isCompleteVectorField_timeDependentSuspensionField hX isCompact_univ fun _ _ hy ↦
-    absurd (mem_univ _) hy
+  isCompleteVectorField_timeDependentSuspensionField hX fun _ _ ↦ ⟨univ, isCompact_univ, by simp⟩
 
 /-- **On a compact boundaryless manifold the curves of the time-dependent flow solve the equation
 at all times.** For every `s` and `x`, the curve `u ↦ timeDependentFlowOf X s u x` has velocity
