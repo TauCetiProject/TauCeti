@@ -18,6 +18,8 @@ double cosets of the coordinates.
 
 ## Main definitions and results
 
+* `DoubleCoset.doubleCoset_pi`: a double coset in a product is the product of the double cosets of
+  the coordinates.
 * `DoubleCoset.quotientPiEquiv`: the double cosets of the product subgroups are the tuples of
   coordinate double cosets, with `DoubleCoset.quotientPiEquiv_mk` and
   `DoubleCoset.quotientPiEquiv_symm_apply_mk`.
@@ -38,6 +40,22 @@ public section
 namespace DoubleCoset
 
 variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+
+/-- **A double coset in a product is the product of the double cosets of the coordinates**:
+`(∏ S i) g (∏ T i) = ∏ S i g_i T i`. The sets `S i` and `T i` are arbitrary, so this covers the
+double cosets of the product subgroups, through `Subgroup.coe_pi`. -/
+@[simp]
+theorem doubleCoset_pi (g : ∀ i, G i) (S T : ∀ i, Set (G i)) :
+    doubleCoset g (Set.pi Set.univ S) (Set.pi Set.univ T) =
+      Set.pi Set.univ fun i ↦ doubleCoset (g i) (S i) (T i) := by
+  ext x
+  simp only [mem_doubleCoset, Set.mem_univ_pi]
+  constructor
+  · rintro ⟨a, ha, b, hb, rfl⟩ i
+    exact ⟨a i, ha i, b i, hb i, rfl⟩
+  · intro h
+    choose a ha b hb hab using h
+    exact ⟨a, ha, b, hb, funext hab⟩
 
 /-- Two tuples lie in one double coset of the product subgroups `∏ Γ i` and `∏ K i` exactly when,
 for every `i`, their coordinates lie in one double coset of `Γ i` and `K i`. -/

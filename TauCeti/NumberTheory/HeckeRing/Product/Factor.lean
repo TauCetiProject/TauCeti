@@ -1,0 +1,324 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
+public import TauCeti.NumberTheory.HeckeRing.NormalSubgroup
+public import TauCeti.NumberTheory.HeckeRing.Product.Prod
+
+import TauCeti.NumberTheory.HeckeRing.Normalizer
+import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
+
+/-!
+# The Hecke ring of a factor inside the Hecke ring of a product
+
+Let `(G, H)` and `(G', H')` be Hecke pairs of whole groups. The Hecke ring of `(G, H)` is a
+subalgebra of the Hecke ring of `(G × G', H × H')`, by `[H g H] ↦ [(H × H') (g, 1) (H × H')]`. Its
+image consists of the functions supported on `G × H'`, and the inverse isomorphism is restriction of
+functions to `G`.
+
+Restriction of functions to `G` is not multiplicative on the whole Hecke ring of the product: for
+`g' ∉ H'` normalizing `H'`, the double cosets of `(1, g')` and `(1, g'⁻¹)` restrict to `0`, while
+their product is `1`. So comparisons of the two Hecke rings go through the subalgebra.
+
+If `H'` is the kernel of a surjection `v : G' → ℤ`, then the Hecke ring of the product is the
+Laurent polynomial algebra over the Hecke ring of `(G, H)`, the double coset of `(g, g')`
+corresponding to `[H g H] T ^ v(g')`.
+
+This is the structure of the spherical Hecke ring of a similitude group `G × ℚ_qˣ` at a split prime
+`q`: the subalgebra is that of functions supported on elements of unit similitude.
+
+## Main definitions
+
+* `HeckeCosetModule.inlAlgHom`: the Hecke ring of a factor, in the Hecke ring of the product.
+* `HeckeCosetModule.leftFactor`: its image.
+* `HeckeCosetModule.leftFactorAlgEquiv`: restriction of functions, an isomorphism from the image to
+  the Hecke ring of the factor.
+* `HeckeCosetModule.prodLaurentAlgEquiv`: the Laurent presentation of the Hecke ring of a product
+  whose second factor is the kernel of a surjection to `ℤ`.
+
+## Main results
+
+* `HeckeCosetModule.mem_leftFactor_iff`: the image is the set of functions supported on `G × H'`.
+* `HeckeCosetModule.single_mk_mem_leftFactor_iff`: the double coset of `(g, g')` lies in the image
+  exactly when `g' ∈ H'`.
+* `HeckeCosetModule.single_mk_apply_mk_one_of_notMem`: the double coset of `(x, g')` with `g' ∉ H'`
+  restricts to `0`.
+* `HeckeCosetModule.inv_inlAlgHom`, `HeckeCosetModule.inv_mem_leftFactor_iff`,
+  `HeckeCosetModule.leftFactorAlgEquiv_inv`: the involution induced by inversion preserves the image
+  and commutes with restriction.
+
+## References
+
+* [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
+  §3.1.
+-/
+
+public section
+
+open DoubleCoset Subgroup
+open scoped HeckeCosetModule LaurentPolynomial TensorProduct
+
+namespace HeckeCosetModule
+
+variable {G G' : Type*} [Group G] [Group G'] {H : Subgroup G} {H' : Subgroup G'}
+  (R : Type*) [CommSemiring R] [IsHeckeTriple (⊤ : Submonoid G) H H]
+  [IsHeckeTriple (⊤ : Submonoid G') H' H']
+
+variable (H') in
+/-- **The Hecke ring of a factor maps to the Hecke ring of the product**, by
+`[H g H] ↦ [(H × H') (g, 1) (H × H')]`. As functions, this is extension by zero from `G × H'` of
+the `H'`-invariant extension. -/
+noncomputable def inlAlgHom :
+    𝕋 (⊤ : Submonoid G) H R →ₐ[R] 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R :=
+  (tensorTopAlgEquiv (H := H) (H' := H') R).toAlgHom.comp Algebra.TensorProduct.includeLeft
+
+/-- `inlAlgHom H' R f` is the image of `f ⊗ 1` in the Hecke ring of the product. -/
+theorem inlAlgHom_eq_tensorTopAlgEquiv (f : 𝕋 (⊤ : Submonoid G) H R) :
+    inlAlgHom H' R f = tensorTopAlgEquiv R (f ⊗ₜ 1) :=
+  (rfl)
+
+/-- `inlAlgHom` sends the double coset of `g` to that of `(g, 1)`. -/
+@[simp]
+theorem inlAlgHom_single_mk (g : (⊤ : Submonoid G)) (a : R) :
+    inlAlgHom H' R (single R (HeckeCoset.mk H H g) a) =
+      single R (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, 1), Submonoid.mem_top _⟩) a := by
+  rw [inlAlgHom_eq_tensorTopAlgEquiv, one_def, HeckeCoset.one_def,
+    tensorTopAlgEquiv_single_mk_tmul_single_mk, _root_.mul_one]
+
+/-- The value of `inlAlgHom H' R f` at `(g, g')` with `g' ∈ H'` is the value of `f` at `g`. -/
+theorem inlAlgHom_apply_mk_of_mem (f : 𝕋 (⊤ : Submonoid G) H R) {g : (⊤ : Submonoid (G × G'))}
+    (hg : g.val.2 ∈ H') :
+    inlAlgHom H' R f (HeckeCoset.mk (H.prod H') (H.prod H') g) =
+      f (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) := by
+  classical
+  have h1 : (1 : HeckeCoset (⊤ : Submonoid G') H' H') =
+      HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩ := by
+    rw [HeckeCoset.one_def]
+    exact HeckeCoset.mk_eq_mk_of_mem
+      (mem_doubleCoset.mpr ⟨(g.val.2)⁻¹, inv_mem hg, 1, one_mem _, by simp⟩)
+  rw [inlAlgHom_eq_tensorTopAlgEquiv, tensorTopAlgEquiv_tmul_apply_mk, one_def, single_apply,
+    ite_eq_left h1, _root_.mul_one]
+
+/-- The value of `inlAlgHom H' R f` at `(g, g')` with `g' ∉ H'` is zero. -/
+theorem inlAlgHom_apply_mk_of_notMem (f : 𝕋 (⊤ : Submonoid G) H R)
+    {g : (⊤ : Submonoid (G × G'))} (hg : g.val.2 ∉ H') :
+    inlAlgHom H' R f (HeckeCoset.mk (H.prod H') (H.prod H') g) = 0 := by
+  classical
+  have h1 : (1 : HeckeCoset (⊤ : Submonoid G') H' H') ≠
+      HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩ := fun h ↦ hg <| by
+    have hmem := HeckeCoset.mem_toSet_iff.mpr h.symm
+    rw [HeckeCoset.one_def, HeckeCoset.toSet_mk] at hmem
+    obtain ⟨x, hx, y, hy, hxy⟩ := mem_doubleCoset.mp hmem
+    have h2 : g.val.2 = x * 1 * y := hxy
+    exact h2 ▸ mul_mem (mul_mem hx (one_mem H')) hy
+  rw [inlAlgHom_eq_tensorTopAlgEquiv, tensorTopAlgEquiv_tmul_apply_mk, one_def, single_apply,
+    ite_eq_right h1, MulZeroClass.mul_zero]
+
+/-- The Hecke ring of a factor embeds in the Hecke ring of the product. -/
+theorem inlAlgHom_injective :
+    Function.Injective (inlAlgHom H' R : 𝕋 (⊤ : Submonoid G) H R →ₐ[R] _) := fun f f' h ↦ by
+  ext D
+  induction D using HeckeCoset.induction with | h g =>
+  have hg := DFunLike.congr_fun h
+    (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, 1), Submonoid.mem_top _⟩)
+  rwa [inlAlgHom_apply_mk_of_mem R f (one_mem H'), inlAlgHom_apply_mk_of_mem R f' (one_mem H')]
+    at hg
+
+variable (H H') in
+/-- **The Hecke ring of a factor as a subalgebra of the Hecke ring of the product.** It is the
+algebra of functions supported on `G × H'` (`mem_leftFactor_iff`). -/
+noncomputable def leftFactor : Subalgebra R (𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) :=
+  (inlAlgHom H' R : 𝕋 (⊤ : Submonoid G) H R →ₐ[R] _).range
+
+/-- The image of the Hecke ring of a factor lies in `leftFactor`. -/
+@[simp]
+theorem inlAlgHom_mem_leftFactor (f : 𝕋 (⊤ : Submonoid G) H R) :
+    inlAlgHom H' R f ∈ leftFactor H H' R :=
+  AlgHom.mem_range_self _ f
+
+/-- **The image of the Hecke ring of a factor is characterized by support**: it consists of the
+functions on `G × G'` that vanish outside `G × H'`. In particular those functions are closed under
+convolution. -/
+theorem mem_leftFactor_iff {F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R} :
+    F ∈ leftFactor H H' R ↔ ∀ g : (⊤ : Submonoid (G × G')), g.val.2 ∉ H' →
+      F (HeckeCoset.mk (H.prod H') (H.prod H') g) = 0 := by
+  refine ⟨?_, fun hF ↦ ?_⟩
+  · rintro ⟨f, rfl⟩ g hg
+    exact inlAlgHom_apply_mk_of_notMem R f hg
+  -- `F` is a sum of basis elements in its support, each of which is in the image
+  · rw [← sum_single R F, sum_def]
+    refine sum_mem fun D hD ↦ ?_
+    induction D using HeckeCoset.induction with | h g =>
+    have hg : g.val.2 ∈ H' := not_not.mp fun h ↦ mem_support_iff.mp hD (hF g h)
+    have hmk : HeckeCoset.mk (H.prod H') (H.prod H') g =
+        HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g.val.1, 1), Submonoid.mem_top _⟩ :=
+      HeckeCoset.mk_eq_mk_of_mem (mem_doubleCoset.mpr
+        ⟨1, one_mem _, (1, g.val.2), ⟨one_mem H, hg⟩, by simp⟩)
+    rw [hmk]
+    exact ⟨single R (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) _,
+      inlAlgHom_single_mk R _ _⟩
+
+/-- **The double coset of `(g, g')` lies in the Hecke ring of the first factor exactly when
+`g' ∈ H'`.** -/
+theorem single_mk_mem_leftFactor_iff {g : (⊤ : Submonoid (G × G'))} {a : R} (ha : a ≠ 0) :
+    single R (HeckeCoset.mk (H.prod H') (H.prod H') g) a ∈ leftFactor H H' R ↔ g.val.2 ∈ H' := by
+  classical
+  rw [mem_leftFactor_iff]
+  refine ⟨fun h ↦ not_not.mp fun hg ↦ ha (by simpa using h g hg), fun hg x hx ↦ ?_⟩
+  rw [single_apply, ite_eq_right fun h ↦ hx ?_]
+  have hmem := HeckeCoset.mem_toSet_iff.mpr h.symm
+  rw [HeckeCoset.toSet_mk] at hmem
+  obtain ⟨y, hy, z, hz, hyz⟩ := mem_doubleCoset.mp hmem
+  rw [hyz]
+  exact mul_mem (mul_mem hy.2 hg) hz.2
+
+omit [IsHeckeTriple (⊤ : Submonoid G) H H] [IsHeckeTriple (⊤ : Submonoid G') H' H'] in
+/-- **The double coset of `(x, g')` with `g' ∉ H'` restricts to `0`** on the first factor. When `g'`
+normalizes `H'` this double coset can be a unit, so restriction of functions is not multiplicative
+on the whole Hecke ring of the product. -/
+theorem single_mk_apply_mk_one_of_notMem {x : (⊤ : Submonoid (G × G'))} (hx : x.val.2 ∉ H') (a : R)
+    (g : (⊤ : Submonoid G)) :
+    single R (HeckeCoset.mk (H.prod H') (H.prod H') x) a
+      (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
+  classical
+  rw [single_apply, ite_eq_right fun h ↦ hx ?_]
+  have hmem := HeckeCoset.mem_toSet_iff.mpr h
+  rw [HeckeCoset.toSet_mk] at hmem
+  obtain ⟨y, hy, z, hz, hyz⟩ := mem_doubleCoset.mp hmem
+  rw [hyz]
+  exact mul_mem (mul_mem hy.2 (one_mem H')) hz.2
+
+variable (H H') in
+/-- **Restriction of functions to a factor is an isomorphism of algebras** from the functions on
+`G × G'` supported on `G × H'` onto the Hecke ring of `(G, H)`. Its inverse is `inlAlgHom`. -/
+noncomputable def leftFactorAlgEquiv : leftFactor H H' R ≃ₐ[R] 𝕋 (⊤ : Submonoid G) H R :=
+  (AlgEquiv.ofInjective (inlAlgHom H' R) (inlAlgHom_injective R)).symm
+
+/-- The inverse of `leftFactorAlgEquiv` is `inlAlgHom`. -/
+@[simp]
+theorem coe_leftFactorAlgEquiv_symm_apply (f : 𝕋 (⊤ : Submonoid G) H R) :
+    ((leftFactorAlgEquiv H H' R).symm f : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) =
+      inlAlgHom H' R f :=
+  (rfl)
+
+/-- `inlAlgHom` recovers an element of `leftFactor` from its restriction. -/
+@[simp]
+theorem inlAlgHom_leftFactorAlgEquiv (F : leftFactor H H' R) :
+    inlAlgHom H' R (leftFactorAlgEquiv H H' R F) = F := by
+  rw [← coe_leftFactorAlgEquiv_symm_apply, AlgEquiv.symm_apply_apply]
+
+/-- **`leftFactorAlgEquiv` is restriction of functions**: its value at `g` is the value at
+`(g, 1)`. -/
+@[simp]
+theorem leftFactorAlgEquiv_apply_mk (F : leftFactor H H' R) (g : (⊤ : Submonoid G)) :
+    leftFactorAlgEquiv H H' R F (HeckeCoset.mk H H g) =
+      (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R)
+        (HeckeCoset.mk (H.prod H') (H.prod H') ⟨(g, 1), Submonoid.mem_top _⟩) := by
+  conv_rhs => rw [← inlAlgHom_leftFactorAlgEquiv R F, inlAlgHom_apply_mk_of_mem R _ (one_mem H')]
+
+section Inversion
+
+open HeckeAntiInvolution hiding inv
+
+/-- **Inversion on the Hecke ring of a product is inversion on each factor.** -/
+theorem inv_tensorTopAlgEquiv_tmul (f : 𝕋 (⊤ : Submonoid G) H R)
+    (f' : 𝕋 (⊤ : Submonoid G') H' R) :
+    (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R (tensorTopAlgEquiv R (f ⊗ₜ f')) =
+      tensorTopAlgEquiv R ((HeckeAntiInvolution.inv H).heckeLinearEquiv R f ⊗ₜ
+        (HeckeAntiInvolution.inv H').heckeLinearEquiv R f') := by
+  ext D
+  induction D using HeckeCoset.induction with | h g =>
+  simp only [heckeLinearEquiv_apply, onHeckeCoset_mk, tensorTopAlgEquiv_tmul_apply_mk, inv_bar,
+    Prod.fst_inv, Prod.snd_inv]
+
+/-- The embedding of the Hecke ring of a factor commutes with inversion. -/
+@[simp]
+theorem inv_inlAlgHom (f : 𝕋 (⊤ : Submonoid G) H R) :
+    (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R (inlAlgHom H' R f) =
+      inlAlgHom H' R ((HeckeAntiInvolution.inv H).heckeLinearEquiv R f) := by
+  rw [inlAlgHom_eq_tensorTopAlgEquiv, inv_tensorTopAlgEquiv_tmul, heckeLinearEquiv_one,
+    inlAlgHom_eq_tensorTopAlgEquiv]
+
+/-- **Inversion preserves the Hecke ring of a factor.** -/
+@[simp]
+theorem inv_mem_leftFactor_iff {F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R} :
+    (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R F ∈ leftFactor H H' R ↔
+      F ∈ leftFactor H H' R := by
+  have h (F : 𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R) (hF : F ∈ leftFactor H H' R) :
+      (HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R F ∈ leftFactor H H' R := by
+    obtain ⟨f, rfl⟩ := hF
+    exact ⟨_, (inv_inlAlgHom R f).symm⟩
+  exact ⟨fun hF ↦ by simpa using h _ hF, h F⟩
+
+/-- **Restriction to a factor commutes with inversion.** -/
+theorem leftFactorAlgEquiv_inv (F : leftFactor H H' R) :
+    leftFactorAlgEquiv H H' R
+        ⟨(HeckeAntiInvolution.inv (H.prod H')).heckeLinearEquiv R F,
+          (inv_mem_leftFactor_iff R).mpr F.property⟩ =
+      (HeckeAntiInvolution.inv H).heckeLinearEquiv R (leftFactorAlgEquiv H H' R F) := by
+  refine inlAlgHom_injective (H' := H') R ?_
+  rw [inlAlgHom_leftFactorAlgEquiv, ← inv_inlAlgHom, inlAlgHom_leftFactorAlgEquiv]
+
+end Inversion
+
+section Laurent
+
+variable {v : G' →* Multiplicative ℤ}
+
+/-- **The Laurent presentation of the Hecke ring of a product.** If `H'` is the kernel of a
+surjection `v : G' → ℤ`, then the Hecke ring of `H × H'` in `G × G'` is the Laurent polynomial
+algebra over the Hecke ring of `H` in `G`, the double coset of `(g, g')` corresponding to
+`[H g H] T ^ v(g')`. The coefficients need not commute. -/
+noncomputable def prodLaurentAlgEquiv (hv : Function.Surjective v) (hH' : v.ker = H') :
+    𝕋 (⊤ : Submonoid (G × G')) (H.prod H') R ≃ₐ[R] (𝕋 (⊤ : Submonoid G) H R)[T;T⁻¹] :=
+  (tensorTopAlgEquiv (H := H) (H' := H') R).symm.trans <|
+    (Algebra.TensorProduct.congr AlgEquiv.refl ((laurentAlgEquiv R hv hH').trans
+      (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R ℤ))).trans <|
+        (MonoidAlgebra.tensorCommAlgEquiv R _ _).trans
+          (AddMonoidAlgebra.toMultiplicativeAlgEquiv R _ ℤ).symm
+
+/-- `prodLaurentAlgEquiv` sends the double coset of `(g, g')` to `[H g H] T ^ v(g')`. -/
+@[simp]
+theorem prodLaurentAlgEquiv_single_mk (hv : Function.Surjective v) (hH' : v.ker = H')
+    (g : (⊤ : Submonoid (G × G'))) (a : R) :
+    prodLaurentAlgEquiv R hv hH' (single R (HeckeCoset.mk (H.prod H') (H.prod H') g) a) =
+      LaurentPolynomial.C (single R (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) a) *
+        LaurentPolynomial.T (v g.val.2).toAdd := by
+  have h := tensorTopAlgEquiv_single_mk_tmul_single_mk (H := H) (H' := H') R
+    ⟨g.val.1, Submonoid.mem_top _⟩ ⟨g.val.2, Submonoid.mem_top _⟩ a 1
+  rw [_root_.mul_one] at h
+  have hv' : ((laurentAlgEquiv R hv hH').trans (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R ℤ))
+      (single R (HeckeCoset.mk H' H' ⟨g.val.2, Submonoid.mem_top _⟩) 1) =
+        MonoidAlgebra.single (v g.val.2) 1 := by
+    rw [AlgEquiv.trans_apply, laurentAlgEquiv_single_mk, ← LaurentPolynomial.single_eq_C_mul_T,
+      AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, ofAdd_toAdd]
+  rw [prodLaurentAlgEquiv, AlgEquiv.trans_apply, ← h, AlgEquiv.symm_apply_apply,
+    AlgEquiv.trans_apply, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
+    Algebra.TensorProduct.map_tmul]
+  rw [AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
+    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single]
+  refine (congrArg (fun x ↦ MonoidAlgebra.tensorCommAlgEquiv R _ (Multiplicative ℤ)
+    (single R (HeckeCoset.mk H H ⟨g.val.1, Submonoid.mem_top _⟩) a ⊗ₜ x)) hv').trans ?_
+  rw [MonoidAlgebra.tensorCommAlgEquiv_tmul, MonoidAlgebra.mapAlgHom_single, map_one,
+    MonoidAlgebra.smul_single, smul_eq_mul, _root_.mul_one, ofAdd_toAdd]
+
+/-- `prodLaurentAlgEquiv` sends the Hecke ring of the first factor to the constants. -/
+@[simp]
+theorem prodLaurentAlgEquiv_inlAlgHom (hv : Function.Surjective v) (hH' : v.ker = H')
+    (f : 𝕋 (⊤ : Submonoid G) H R) :
+    prodLaurentAlgEquiv R hv hH' (inlAlgHom H' R f) = LaurentPolynomial.C f := by
+  induction f using HeckeCosetModule.induction_linear with
+  | h0 => simp only [map_zero]
+  | hadd _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
+  | hsingle D a =>
+  induction D using HeckeCoset.induction with | h g =>
+  rw [inlAlgHom_single_mk, prodLaurentAlgEquiv_single_mk, map_one, toAdd_one,
+    LaurentPolynomial.T_zero, _root_.mul_one]
+
+end Laurent
+
+end HeckeCosetModule
