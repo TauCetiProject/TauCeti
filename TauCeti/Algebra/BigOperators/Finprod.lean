@@ -66,6 +66,8 @@ support is infinite.
   over `i` and the fiber `κ i`.
 * `TauCeti.finprod_mem_fiberwise`: regroup a product over a preimage `g ⁻¹' t` by the fibers of
   `g` over `t`.
+* `TauCeti.finprod_mem_fiberwise_of_mapsTo`: regroup a product over a set `s` by the values of a
+  map sending `s` to `t`.
 * `TauCeti.finprod_mul_eq_right_of_finprod_eq_one`: multiplying by a finitely supported family
   with product `1` preserves a product, without any finiteness assumption on the other factor.
 * `TauCeti.finprod_mem_Ioo_eq_mul` and `TauCeti.finsum_mem_Ioo_eq_add`: a product over an open
@@ -272,6 +274,20 @@ theorem finprod_mem_fiberwise {α β M : Type*} [CommMonoid M] (g : α → β) (
     split_ifs with ha
     · exact mulIndicator_of_notMem (by simp_all) f
     · rfl
+
+/-- Regroup a product over a set `s` by the values in `t` of a map `g` that sends `s` to `t`, when
+only finitely many factors over `s` differ from `1`. -/
+@[to_additive /-- Regroup a sum over a set `s` by the values in `t` of a map `g` that sends `s` to
+`t`, when only finitely many terms over `s` are nonzero. -/]
+theorem finprod_mem_fiberwise_of_mapsTo {α β M : Type*} [CommMonoid M] {g : α → β} {s : Set α}
+    {t : Set β} (h : MapsTo g s t) {f : α → M} (hf : (s ∩ mulSupport f).Finite) :
+    ∏ᶠ b ∈ t, ∏ᶠ a ∈ s ∩ g ⁻¹' {b}, f a = ∏ᶠ a ∈ s, f a := by
+  have h' := finprod_mem_fiberwise g t (s.mulIndicator f) (by
+    rw [mulSupport_mulIndicator]
+    exact hf.subset inter_subset_right)
+  simp only [finprod_mem_def, mulIndicator_mulIndicator,
+    inter_eq_right.mpr h.subset_preimage] at h' ⊢
+  simp only [← h', inter_comm]
 
 /-- Multiplying a family by a finitely supported family whose product is `1` does not change its
 product. The other family need not have finite multiplicative support: if it does not, neither

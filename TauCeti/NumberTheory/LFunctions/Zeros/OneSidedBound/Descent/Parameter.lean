@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Pair
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 
 /-!
 # The doubled target row as the parameter of the descent spaces
@@ -26,7 +25,8 @@ rank `r` is at most every cutoff weight (`rank_le_cutoffWeight`).
 * `TauCeti.OneSidedBound.AdmissibleData.strictAnti_targetRow`: the target row decreases strictly.
 * `TauCeti.OneSidedBound.AdmissibleData.abs_targetRow_le`: `|ς_τ i| ≤ κ_m` for `i < r`.
 * `TauCeti.OneSidedBound.AdmissibleData.hasGap_paramW`: `paramW` has gap `2 r ^ 8` for the signs
-  of `W_j`.
+  `signsW j` of `W_j`.
+* `TauCeti.OneSidedBound.AdmissibleData.strictAnti_paramW`: `paramW` decreases strictly.
 
 ## Provenance
 
@@ -61,31 +61,22 @@ theorem strictAnti_targetRow (τ : InfinitePlace E) : StrictAnti (D.targetRow τ
   exact strictAnti_targetParameter_iff.2 ⟨hg, fun _ ↦ by omega⟩ hab
 
 /-- On the indices below the rank `r`, the target row is at most the lift weight `κ_m` in
-modulus. -/
+absolute value. -/
 theorem abs_targetRow_le (τ : InfinitePlace E) {i : ℕ} (hi : i < 3 ^ D.e') :
     |D.targetRow τ i| ≤ D.liftWeight (2 ^ D.e) (P.hostPlaceEquiv s τ) := by
   have hκ := D.rank_le_cutoffWeight (P.hostPlaceEquiv s τ)
-  have hm := Nat.one_le_two_pow (n := D.e)
   have hmr := D.chainLength_le_rank
-  have hL : ((D.cutoffWeight (P.hostPlaceEquiv s τ) : ℕ) : ℤ) +
-      ((2 ^ D.e : ℕ) : ℤ) * (2 * (((3 ^ D.e') ^ 8 : ℕ) : ℤ)) ≤
-        (D.liftWeight (2 ^ D.e) (P.hostPlaceEquiv s τ) : ℤ) := by
-    rw [D.liftWeight_eq_cutoffWeight_add]
-    push_cast
-    nlinarith [show (0 : ℤ) ≤ ((3 : ℤ) ^ D.e') ^ 8 by positivity]
-  have hg : (0 : ℤ) ≤ 2 * (((3 ^ D.e') ^ 8 : ℕ) : ℤ) := by positivity
-  have hmg : (0 : ℤ) ≤ ((2 ^ D.e : ℕ) : ℤ) * (2 * (((3 ^ D.e') ^ 8 : ℕ) : ℤ)) := by positivity
+  have hm := Nat.one_le_two_pow (n := D.e)
+  have hk : 3 ^ D.e' + 1 - 2 ^ D.e ≤
+      (3 ^ D.e' + 1 - 2 ^ D.e) / 2 + D.cutoffWeight (P.hostPlaceEquiv s τ) + 1 := by omega
+  have h := abs_targetParameter_le (g := (3 ^ D.e') ^ 8) hk
+    (show i + 2 ≤ 3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e by omega)
+  have hG : (0 : ℤ) ≤ ((3 : ℤ) ^ D.e') ^ 8 := by positivity
   rw [targetRow_def]
-  by_cases hik : i + 1 < 3 ^ D.e' + 1 - 2 ^ D.e
-  · rw [targetParameter_of_succ_lt _ _ hik, abs_le]
-    constructor <;> omega
-  · rw [targetParameter_of_le_succ _ _ (not_lt.1 hik)]
-    have h1 : (0 : ℤ) ≤ (i : ℤ) + 2 - ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℤ) := by omega
-    have h2 : (i : ℤ) + 2 - ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℤ) ≤ ((2 ^ D.e : ℕ) : ℤ) := by omega
-    have h3 := mul_le_mul_of_nonneg_right h2 hg
-    have h4 := mul_nonneg h1 hg
-    rw [abs_le]
-    constructor <;> omega
+  refine h.trans ?_
+  rw [D.liftWeight_eq_cutoffWeight_add]
+  push_cast
+  nlinarith
 
 /-- The doubled target row `2 ς_τ` of `D` at the infinite place `τ`, on the coordinates of the
 descent spaces: the parameter of the forms on `W_j`. -/
@@ -100,9 +91,7 @@ theorem paramW_def (τ : InfinitePlace E) (i : Fin (3 ^ D.e')) :
 /-- For the signs of the descent space `W_j`, positive before the cut `k + j - 1` and negative
 from it on, the doubled target row has gap `2 r ^ 8`. -/
 theorem hasGap_paramW (τ : InfinitePlace E) (j : ℕ) :
-    HasGap (2 * (3 ^ D.e') ^ 8)
-      (fun i : Fin (3 ^ D.e') ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i)
-      (D.paramW τ) := by
+    HasGap (2 * (3 ^ D.e') ^ 8) (D.signsW j) (D.paramW τ) := by
   have hκ := D.rank_le_cutoffWeight (P.hostPlaceEquiv s τ)
   have hk : 3 ^ D.e' + 1 - 2 ^ D.e ≤ 3 ^ D.e' :=
     Nat.sub_le_iff_le_add.mpr (Nat.add_le_add_left Nat.one_le_two_pow _)
@@ -112,11 +101,10 @@ theorem hasGap_paramW (τ : InfinitePlace E) (j : ℕ) :
   rw [hparam]
   exact hasGap_targetParameter_cut (Odd.pow (by decide)) (by positivity) (by omega) (by omega)
 
-/-- The doubled target row decreases strictly in the number of the basis vector. -/
-theorem paramW_lt_of_lt {τ : InfinitePlace E} {a b : Fin (3 ^ D.e')} (h : (b : ℕ) < a) :
-    D.paramW τ a < D.paramW τ b := by
+/-- The doubled target row decreases strictly. -/
+theorem strictAnti_paramW (τ : InfinitePlace E) : StrictAnti (D.paramW τ) := fun a b h ↦ by
   rw [paramW_def, paramW_def]
-  have := D.strictAnti_targetRow τ h
+  have := D.strictAnti_targetRow τ (Fin.lt_def.1 h)
   omega
 
 end TauCeti.OneSidedBound.AdmissibleData
