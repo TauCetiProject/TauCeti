@@ -965,10 +965,7 @@ theorem christoffelMap_congr
     christoffelMap b hcov₁ x = christoffelMap b hcov₂ x := by
   by_cases hx : x ∈ e.baseSet
   · ext v u
-    have hread : (fun y ↦ (e ⟨y, e.symm y v⟩).2) =ᶠ[𝓝 x] fun _ ↦ v :=
-      e.snd_apply_symm_eventuallyEq hx _
-    have hσ : MDiffAt (T% (fun y ↦ e.symm y v)) x := (e.mdifferentiableAt_section_iff I _ hx).2
-      (mdifferentiableAt_const.congr_of_eventuallyEq hread)
+    have hσ := mdifferentiableAt_symm_of_mem_baseSet (I := I) v hx
     simpa only [e.apply_mk_symm hx] using congrArg (fun w ↦ (e ⟨x, w⟩).2)
       ((covariantDerivative_symm_apply_symm b hcov₁ hx v u).symm.trans <|
         (DFunLike.congr_fun (h hx hσ) (e.symm x u)).trans
