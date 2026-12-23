@@ -237,8 +237,8 @@ theorem mem_reducedK0_iff_exists {x : SplitK0.{u} (finiteProjectiveModules R).Fu
 
 variable {R} in
 /-- The class `[L] - 1` of an invertible module `L` has rank zero. -/
-theorem of_invertible_sub_one_mem_reducedK0 (L : Type u) [AddCommGroup L] [Module R L] [Module.Invertible R L] :
-    SplitK0.of.{u} (of R L) - 1 ∈ reducedK0 R := by
+theorem of_invertible_sub_one_mem_reducedK0 (L : Type u) [AddCommGroup L] [Module R L]
+    [Module.Invertible R L] : SplitK0.of.{u} (of R L) - 1 ∈ reducedK0 R := by
   simp
 
 /-- **Splitting of `K₀(proj R)`.** The rank homomorphism and its clopen section split
