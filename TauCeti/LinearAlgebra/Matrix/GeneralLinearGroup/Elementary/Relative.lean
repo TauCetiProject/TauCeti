@@ -152,7 +152,8 @@ theorem relativeElementarySubgroupGL_eq_map_normalClosure :
         Subgroup.normalClosure ((elementarySubgroup n R).subtype ⁻¹'
           {g | ∃ (i j : n) (hij : i ≠ j), ∃ x ∈ I, transvectionUnit hij x = g}) :=
       Subgroup.subset_normalClosure ⟨i, j, hij, x, hx, rfl⟩
-    exact ⟨_, Subgroup.normalClosure_normal.conj_mem _ ht ⟨e, he⟩, rfl⟩
+    exact ⟨_, Subgroup.normalClosure_normal.conj_mem _ ht ⟨e, he⟩, by
+      simp only [Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv]⟩
   · rintro ⟨_, _⟩ ⟨i, j, hij, x, hx, rfl⟩
     exact transvectionUnit_mem_relativeElementarySubgroupGL hij hx
 
@@ -189,7 +190,7 @@ theorem relativeElementarySubgroupGL_top :
     relativeElementarySubgroupGL n (⊤ : TwoSidedIdeal R) = elementarySubgroup n R :=
   le_antisymm relativeElementarySubgroupGL_le_elementarySubgroup <|
     elementarySubgroup_le_iff.2 fun _ _ hij _ ↦
-      transvectionUnit_mem_relativeElementarySubgroupGL hij trivial
+      transvectionUnit_mem_relativeElementarySubgroupGL hij (mem_top R)
 
 /-- **Relative commutator formula.** In size at least three, the relative elementary subgroup is its
 own commutator with the elementary subgroup: `eᵢⱼ(x)` is the commutator `⁅eᵢₗ(x), eₗⱼ(1)⁆` for an
@@ -198,10 +199,9 @@ index `l` distinct from `i` and `j`. For `I = R` this is
 theorem commutator_elementarySubgroup_relativeElementarySubgroupGL (hn : 3 ≤ Fintype.card n) :
     ⁅elementarySubgroup n R, relativeElementarySubgroupGL n I⁆ =
       relativeElementarySubgroupGL n I := by
-  refine le_antisymm (Subgroup.commutator_le.2 fun e he g hg ↦ ?_)
+  refine le_antisymm (Subgroup.le_normalizer_iff_commutator_le_right.1
+    elementarySubgroup_le_normalizer_relativeElementarySubgroupGL)
     (relativeElementarySubgroupGL_le_iff.2 fun e he i j hij x hx ↦ ?_)
-  · rw [commutatorElement_def]
-    exact mul_mem (conj_mem_relativeElementarySubgroupGL he hg) (inv_mem hg)
   -- A third index `l`, distinct from `i` and `j`.
   obtain ⟨l, hli, hlj⟩ := Cardinal.exists_ne_ne_of_three_le (by simpa using hn) i j
   rw [Subgroup.commutator_comm, ← mul_one x,

@@ -289,7 +289,7 @@ theorem relativeElementarySubgroup_top :
   obtain ⟨n, u, hu, rfl⟩ := mem_elementarySubgroup_iff.1 hx
   refine (TauCeti.elementarySubgroup_le_iff
     (H := (relativeElementarySubgroup ⊤).comap (of R n))).2 (fun i j hij a ↦ ?_) hu
-  exact of_transvectionUnit_mem_relativeElementarySubgroup hij trivial
+  exact of_transvectionUnit_mem_relativeElementarySubgroup hij (mem_top R)
 
 /-- A morphism of pairs `(R, I) → (S, J)` carries `E_∞(R, I)` into `E_∞(S, J)`. -/
 theorem map_relativeElementarySubgroup_le {J : TwoSidedIdeal S} (f : R →+* S)
@@ -402,7 +402,7 @@ theorem relativeElementarySubgroup_eq_iSup :
     (map_stabilizeGL_elementarySubgroup_le (le_max_left _ _) ⟨e, he, rfl⟩)
     (i := ⟨_, hi⟩) (j := ⟨_, hj⟩) (fun h ↦ p.property (Fin.ext_iff.1 h)) ha, ?_⟩
   rw [map_mul, map_mul, map_inv, of_stabilizeGL, ← stableTransvection_eq_of p a hi hj, hp]
-  rfl
+  simp only [Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv]
 
 /-- An element of `GL_∞(R)` lies in `E_∞(R, I)` exactly when it is represented by a relative
 elementary matrix of some finite size. -/
