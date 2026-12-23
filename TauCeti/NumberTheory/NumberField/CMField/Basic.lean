@@ -672,9 +672,10 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {κ ι : Type*} [Fi
 /-- `w.embedding ((yᴴ * y) i i)` is the real number `∑ k, w (y k i) ^ 2`. -/
 theorem embedding_conjTranspose_mul_self_apply (y : Matrix κ ι E) (w : InfinitePlace E) (i : ι) :
     w.embedding ((yᴴ * y) i i) = ((∑ k, w (y k i) ^ 2 : ℝ) : ℂ) := by
-  rw [Matrix.mul_apply']
-  exact (RingHom.map_star_dotProduct_self w.embedding fun k ↦ y k i).trans
-    (by simp only [w.norm_embedding_eq])
+  rw [Matrix.mul_apply',
+    show yᴴ i = star (fun k ↦ y k i) from funext fun k ↦ conjTranspose_apply y k i,
+    RingHom.map_star_dotProduct_self]
+  simp only [w.norm_embedding_eq]
 
 /-- At every infinite place `w`, `w ((yᴴ * y) i i)` is the squared length at `w` of the `i`-th
 column of `y`. -/
