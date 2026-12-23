@@ -9,12 +9,11 @@ public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.Algebra.Lie.CategoryO.HighestWeight
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 -- Non-public: the central-character orbit theorem, the finite-dimensionality of the weight spaces
--- of highest weight modules, the lifting of weight vectors, quotient and finiteness bridges and the
+-- of highest weight modules, the lifting of weight vectors, the quotient bridge and the
 -- chain-condition criterion, used only in the proofs.
 import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Isomorphism
-import TauCeti.Algebra.Lie.HighestWeight.Weight.Verma
+import TauCeti.Algebra.Lie.HighestWeight.Multiplicity
 import TauCeti.Algebra.Lie.Quotient
-import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.Order.ModularLattice.ChainCondition
 
@@ -129,7 +128,9 @@ theorem IsHighestWeightVector.wellFoundedLT {lam : Dual K H} {v : M}
   have : FiniteDimensional K V := by
     have (w : (IsKilling.rootSystem H).weylGroup) : FiniteDimensional K (weightSpace M
         ((dotAction (IsKilling.rootSystem H) b w lam : Dual K H) : H → K)).toSubmodule :=
-      LieSubmodule.finite_toSubmodule.mpr (hv.finiteDimensional_weightSpace hgen _)
+      have := finiteDimensional_genWeightSpace_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen
+        ((dotAction (IsKilling.rootSystem H) b w lam : Dual K H) : H → K)
+      Submodule.finiteDimensional_of_le (weightSpace_le_genWeightSpace M _)
     infer_instance
   refine StrictMono.wellFoundedLT
     (f := fun B : LieSubmodule K L M ↦ finrank K ↥(B.toSubmodule ⊓ V)) fun B B' hBB' ↦ ?_
