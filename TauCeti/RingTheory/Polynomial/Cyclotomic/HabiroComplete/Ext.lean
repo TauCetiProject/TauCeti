@@ -16,12 +16,13 @@ import TauCeti.RingTheory.Localization.BassModule
 Let `R` be a commutative ring and `S⁻¹R[q]` the localization of `R[q]` at all `q ^ m - 1` with
 `m ≥ 1`. An `R[q]`-module `M` is Habiro-complete (`TauCeti.IsHabiroComplete`) if and only if
 `Hom(S⁻¹R[q], M) = 0` and `Ext¹(S⁻¹R[q], M) = 0`
-(`TauCeti.isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one`); the higher `Ext`
-groups vanish for every `M`, since `S⁻¹R[q]` is a sequential colimit of free modules of rank one and
-so has projective dimension at most one (`ModuleCat.hasProjectiveDimensionLT_succ_of_isColimit`).
+(`TauCeti.isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one`).
 For a module over the Laurent polynomials `R[q, q⁻¹]` one can compute `Hom` and `Ext¹` over
 `R[q, q⁻¹]`, out of the localization of `R[q, q⁻¹]`
 (`TauCeti.isHabiroComplete_iff_subsingleton_hom_and_subsingleton_ext_one_laurent`).
+This localization has projective dimension at most one
+(`TauCeti.LaurentLocalization.hasProjectiveDimensionLE_one`), so the higher `Ext` groups out of it
+vanish.
 
 ## References
 
