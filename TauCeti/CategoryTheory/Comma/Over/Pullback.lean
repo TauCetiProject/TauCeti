@@ -47,9 +47,11 @@ base change along `b` agree after base change along `d`
 (`CategoryTheory.Over.pullback_map_eq_map_of_comp_eq`). For a cone `c` over a diagram `D`, the
 predicate `CategoryTheory.Limits.Cone.LiftsAlong` says that a morphism between base changes to the
 cone point is, up to these identifications, the base change of a morphism between base changes to a
-member of `D`; lifts are stable under passage to later members
+member of `D`. Lifts are stable under passage to later members
 (`CategoryTheory.Limits.Cone.LiftsAlong.precomp`) and under composition
-(`CategoryTheory.Limits.Cone.liftsAlong_comp`).
+(`CategoryTheory.Limits.Cone.liftsAlong_comp`). For a chosen lift,
+`CategoryTheory.Limits.Cone.overPullback_map_comp_eq_precomp` gives the comparison equation
+for its base change to a later member.
 
 It also establishes faithfulness and epimorphism preservation for the base-change functors
 `Over.pullback f : Over Y ⥤ Over X` and `Over.star X : C ⥤ Over X`:
@@ -535,6 +537,18 @@ theorem pullbackCompIsoOfEq_hom_app_left_snd (h : a ≫ b = d) (A : Over Z) :
       pullback.snd (pullback.snd A.hom b) a :=
   Over.w ((pullbackCompIsoOfEq h).hom.app A)
 
+/-- For a triangle `a ≫ b = d`, exchanging the pullback factors identifies the projection
+from the iterated pullback to the pullback along `b` with the map induced by `a`. -/
+@[reassoc]
+theorem pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (h : a ≫ b = d) (A : Over Z)
+    [HasPullback d A.hom] [HasPullback b A.hom] :
+    ((pullbackCompIsoOfEq h).hom.app A).left ≫ (pullbackSymmetry d A.hom).inv ≫
+        pullback.map d A.hom b A.hom a (𝟙 _) (𝟙 _) (by simp [h]) (by simp) =
+      pullback.fst (pullback.snd A.hom b) a ≫ (pullbackSymmetry b A.hom).inv := by
+  apply pullback.hom_ext
+  · simp [pullback.condition]
+  · simp
+
 /-- The inverse of `pullbackCompIsoOfEq` commutes with the projections to `A`. -/
 @[reassoc (attr := simp)]
 theorem pullbackCompIsoOfEq_inv_app_left_fst_fst (h : a ≫ b = d) (A : Over Z) :
@@ -725,19 +739,34 @@ theorem liftsAlong_comp {i : J} {A B E : Over (D.obj i)}
   obtain ⟨v', hv'⟩ := hu'
   exact ⟨v ≫ v', by simp [hv', reassoc_of% hv]⟩
 
+omit [HasPullbacks C] in
+variable (c) in
+/-- If `v` lifts `u` along `g`, its base change along `h`, transported by the comparison
+isomorphism for `D.map (h ≫ g)`, pulls back to `u` over the cone point. -/
+theorem overPullback_map_comp_eq_precomp {i k l : J} {g : k ⟶ i} (h : l ⟶ k)
+    [HasPullbacksAlong (c.π.app i)] [HasPullbacksAlong (c.π.app k)]
+    [HasPullbacksAlong (c.π.app l)] [HasPullbacksAlong (D.map g)]
+    [HasPullbacksAlong (D.map h)] [HasPullbacksAlong (D.map (h ≫ g))]
+    {A B : Over (D.obj i)}
+    {u : (Over.pullback (c.π.app i)).obj A ⟶ (Over.pullback (c.π.app i)).obj B}
+    {v : (Over.pullback (D.map g)).obj A ⟶ (Over.pullback (D.map g)).obj B}
+    (hv : (Over.pullback (c.π.app k)).map v ≫ (Over.pullbackCompIsoOfEq (c.w g)).hom.app B =
+      (Over.pullbackCompIsoOfEq (c.w g)).hom.app A ≫ u) :
+    (Over.pullback (c.π.app l)).map
+        ((Over.pullbackCompIsoOfEq (D.map_comp h g).symm).inv.app A ≫
+          (Over.pullback (D.map h)).map v ≫
+          (Over.pullbackCompIsoOfEq (D.map_comp h g).symm).hom.app B) ≫
+      (Over.pullbackCompIsoOfEq (c.w (h ≫ g))).hom.app B =
+        (Over.pullbackCompIsoOfEq (c.w (h ≫ g))).hom.app A ≫ u := by
+  simp [Over.pullbackCompIsoOfEq_hom_app_eq (c.w h) (D.map_comp h g).symm
+    (c.w g) (c.w (h ≫ g)), ← hv, ← (Over.pullbackCompIsoOfEq (c.w h)).hom.naturality_assoc v]
+
 /-- A lift along `g` base changes to a lift along `h ≫ g`. -/
 theorem LiftsAlong.precomp {i : J} {A B : Over (D.obj i)}
     {u : (Over.pullback (c.π.app i)).obj A ⟶ (Over.pullback (c.π.app i)).obj B} {k l : J}
     {g : k ⟶ i} (h : l ⟶ k) (hg : c.LiftsAlong u g) : c.LiftsAlong u (h ≫ g) := by
   obtain ⟨v, hv⟩ := hg
-  let C := Over.pullbackCompIsoOfEq (D.map_comp h g).symm
-  refine ⟨C.inv.app A ≫ (Over.pullback (D.map h)).map v ≫ C.hom.app B, ?_⟩
-  have hcoh (Z : Over (D.obj i)) := Over.pullbackCompIsoOfEq_hom_app_eq (c.w h)
-    (D.map_comp h g).symm (c.w g) (c.w (h ≫ g)) Z
-  have hnat := (Over.pullbackCompIsoOfEq (c.w h)).hom.naturality v
-  dsimp only [Functor.comp_map] at hnat
-  rw [hcoh, hcoh]
-  simp [C, reassoc_of% hnat, hv]
+  exact ⟨_, c.overPullback_map_comp_eq_precomp h hv⟩
 
 end LiftsAlong
 

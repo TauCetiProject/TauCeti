@@ -35,6 +35,11 @@ statements through which scheme-theoretic conditions, such as level structures, 
 
 * `CategoryTheory.Limits.IsLimit.exists_isClosedImmersion_baseChange`: closed immersions over the
   limit are closed immersions at a finite stage.
+* `CategoryTheory.Limits.IsLimit.exists_isClosedImmersion_overPullback_map_comp_eq` descends
+  a prescribed closed immersion and gives the comparison equation recovering it. Here the stages
+  are quasi-compact and quasi-separated with affine transitions. Over the starting stage both
+  models are quasi-compact and quasi-separated, the source is locally of finite type and the
+  target is locally of finite presentation.
 * `CategoryTheory.Limits.IsLimit.exists_comap_le_comap`: inclusions of finitely presented closed
   subschemes spread out.
 * `CategoryTheory.Limits.IsLimit.exists_comap_eq_comap`: equalities of finitely presented closed
@@ -82,11 +87,12 @@ theorem exists_isClosedImmersion_baseChange
   · rw [he, D.map_comp]
     exact MorphismProperty.overPullbackMap_comp P (D.map kb) (D.map b) f₀ hj
 
-/-- If there is a closed immersion between the pullbacks of two schemes to a cofiltered
-limit, there is a later stage at which the base changes of the schemes admit a closed
-immersion. Over the original stage, both schemes are quasi-compact and quasi-separated,
-the source is locally of finite type, and the target is locally of finite presentation. -/
-theorem exists_isClosedImmersion_at_stage
+/-- Let `D` be a cofiltered diagram of quasi-compact quasi-separated schemes with affine
+transition maps. Let `A` and `B` be quasi-compact and quasi-separated over `Dᵢ`, with `A` locally
+of finite type and `B` locally of finite presentation over `Dᵢ`. A closed immersion between
+their pullbacks to the limit descends to a closed immersion over some `Dⱼ`. Its pullback
+recovers the given immersion under the comparison isomorphisms. -/
+theorem exists_isClosedImmersion_overPullback_map_comp_eq
     {I : Type u} [SmallCategory I] [IsCofiltered I]
     {D : I ⥤ Scheme.{u}} [hDaff : ∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
     [hDcompact : ∀ i, CompactSpace (D.obj i)] [hDqs : ∀ i, QuasiSeparatedSpace (D.obj i)]
@@ -98,20 +104,16 @@ theorem exists_isClosedImmersion_at_stage
     (hu : IsClosedImmersion u.left) :
     ∃ (j : I) (f : j ⟶ i)
       (v : (Over.pullback (D.map f)).obj A ⟶ (Over.pullback (D.map f)).obj B),
-        IsClosedImmersion v.left := by
-  obtain ⟨j, f, h⟩ := hc.exists_overPullback_map_comp_eq u
-  obtain ⟨v, hv⟩ := (Cone.liftsAlong_iff u f).mp h
-  have hbase : IsClosedImmersion ((Over.pullback (c.π.app j)).map v).left := by
-    rw [(Iso.eq_comp_inv ((Over.pullbackCompIsoOfEq (c.w f)).app B)).mpr hv]
-    exact (MorphismProperty.overPullback_comp_hom_iff (@IsClosedImmersion) (c.w f) u).2 hu
-  have hft : LocallyOfFiniteType v.left := by
-    have : LocallyOfFiniteType (v.left ≫ ((Over.pullback (D.map f)).obj B).hom) := by
-      rw [Over.w]
-      infer_instance
-    exact locallyOfFiniteType_of_comp v.left ((Over.pullback (D.map f)).obj B).hom
-  obtain ⟨k, g, hg⟩ := hc.exists_isClosedImmersion_baseChange v hbase
-  exact ⟨k, g ≫ f, (MorphismProperty.exists_overPullback_comp_iff
-    (@IsClosedImmersion) (D.map_comp g f).symm).2 ⟨_, hg⟩⟩
+        IsClosedImmersion v.left ∧
+          (Over.pullback (c.π.app j)).map v ≫ (Over.pullbackCompIsoOfEq (c.w f)).hom.app B =
+            (Over.pullbackCompIsoOfEq (c.w f)).hom.app A ≫ u := by
+  refine hc.exists_overPullback_map_comp_eq_with_property (@IsClosedImmersion) ?_ u hu
+  intro j f v hbase
+  have : LocallyOfFiniteType (v.left ≫ ((Over.pullback (D.map f)).obj B).hom) := by
+    rw [Over.w]
+    infer_instance
+  have := locallyOfFiniteType_of_comp v.left ((Over.pullback (D.map f)).obj B).hom
+  exact hc.exists_isClosedImmersion_baseChange v hbase
 
 section IdealSheaf
 
