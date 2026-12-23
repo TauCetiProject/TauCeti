@@ -155,11 +155,20 @@ theorem groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff
   -- The restriction over `L`, on `L ⊗[K] (K ⊗[k] H)` and labelled by the characters over `K`.
   let π := (MonoidAlgebra.domCongrBialgEquiv L L e.symm).toBialgHom.comp
     ((f.characterRestriction hL).comp t.toBialgHom)
+  -- Relabelling the characters along `e` and back is the identity, as one checks on characters.
+  have he (y : MonoidAlgebra L (GroupLike K (K ⊗[k] A))) :
+      MonoidAlgebra.domCongrBialgEquiv L L e.symm (MonoidAlgebra.domCongr L L e y) = y := by
+    induction y using MonoidAlgebra.induction_linear with
+    | zero => simp only [map_zero]
+    | add y z hy hz => simp only [map_add, hy, hz]
+    | single χ a =>
+      rw [MonoidAlgebra.domCongr_single, MonoidAlgebra.domCongrBialgEquiv_single,
+        MulEquiv.symm_apply_apply]
   have hπ (x : K ⊗[k] H) : π (1 ⊗ₜ x) =
       MonoidAlgebra.mapAlgHom _ (Algebra.ofId K L) (f.characterRestriction hK x) := by
     simp only [π, t, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
       TensorProduct.baseChangeTowerBialgEquiv_one_tmul, characterRestriction_baseChange f hK hL]
-    exact (MonoidAlgebra.domCongr L L e).symm_apply_apply _
+    exact he _
   have hspace : Derivation.adjointWeightSpace π χ =
       Derivation.adjointWeightSpace ((f.characterRestriction hL).comp t.toBialgHom) (e χ) := by
     simpa only [MulEquiv.symm_apply_apply] using
@@ -255,11 +264,12 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
   obtain ⟨g, u, hu, hg⟩ := hw
   refine ⟨CommHopfAlgCat.scalarConjGroundPoint (H := CommHopfAlgCat.of k H) σ g, u.scalarConj σ,
     fun χ ↦ ?_, fun x ↦ ?_⟩
-  · rw [scalarConj_apply, ← ScalarAut.val_smul, hu, ← ScalarAut.val_smul, ← map_inv,
-      MulAut.mul_apply, MulAut.mul_apply, MulDistribMulAction.toMulAut_apply,
-      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-      MulDistribMulAction.toMulEquiv_apply]
+  · rw [← map_inv]
+    simp only [scalarConj_apply, ← ScalarAut.val_smul, hu, MulAut.mul_apply,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
   · let F := CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.ofHom f)
+    have hF : F.hom = Bialgebra.TensorProduct.map (BialgHom.id K K) f :=
+      CommHopfAlgCat.hom_baseChangeMap _
     -- Apply `σ` to the normalization equation for `g`; the restriction map is defined over `k`.
     have hcomp : F.hom.comp ((CommHopfAlgCat.baseChange (K := K)
         (CommHopfAlgCat.of k H)).innerConjugationIso g⁻¹).hom.hom = u.comp F.hom :=
@@ -267,10 +277,9 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
         rw [comp_toAlgHom, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
         exact AlgHom.ext hg
     have h := congrArg toAlgHom (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation σ g⁻¹ F)
-    rw [CommHopfAlgCat.hom_comp, hcomp, scalarConj_comp, CommHopfAlgCat.hom_comp,
-      comp_toAlgHom _ (CommHopfAlgCat.Hom.hom _),
-      CommHopfAlgCat.innerConjugationIso_hom_toAlgHom, CommHopfAlgCat.hom_ofHom,
-      scalarConj_baseChange, map_inv] at h
+    rw [CommHopfAlgCat.hom_comp, hcomp, scalarConj_comp, hF, scalarConj_baseChange] at h
+    simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, comp_toAlgHom, map_inv] at h
+    rw [CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
     exact (AlgHom.congr_fun h x).symm
 
 end Weyl

@@ -173,8 +173,13 @@ theorem cocharacterLatticeLinearEquivDual_cocharacterEquiv (x : X) (y : Y) :
       (D.characterEquiv x) = D.rootDatum.toLinearMap x y := by
   have h : MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
       D.torusObj.toMultiplicativeTypeCommHopfAlgCat (D.cocharacterEquiv y) =
-        D.characterEquiv.symm.dualMap (D.rootDatum.flip.toLinearMap.toPerfPair y) :=
-    LinearEquiv.apply_symm_apply _ _
+        D.characterEquiv.symm.dualMap (D.rootDatum.flip.toLinearMap.toPerfPair y) := by
+    rw [cocharacterEquiv]
+    -- The last factor of this composite is the inverse of `cocharacterLatticeLinearEquivDual`.
+    -- Rewriting with `LinearEquiv.trans_apply` fails, because the characters of `D.torusObj` are
+    -- those of the quotient by `D.torus` only after unfolding `torusObj`.
+    exact (MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
+      D.torusObj.toMultiplicativeTypeCommHopfAlgCat).apply_symm_apply _
   have h' : D.characterEquiv.symm.dualMap (D.rootDatum.flip.toLinearMap.toPerfPair y)
       (D.characterEquiv x) = D.rootDatum.toLinearMap x y := by
     simp
