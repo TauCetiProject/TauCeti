@@ -248,20 +248,10 @@ theorem isIrreducible_piExternalTensor_of_algebraMap_intertwiningMap_surjective 
   rw [Subrepresentation.toSubmodule_top, eq_top_iff, ← PiTensorProduct.span_tprod_eq_top,
     Submodule.span_le]
   rintro _ ⟨v, rfl⟩
-  -- The possible entries in the slot `j` form a subrepresentation, which contains `u ≠ 0`.
-  let M : Subrepresentation (ρ j) :=
-    { toSubmodule := N.toSubmodule.comap (piExternalTensorSlot ρ v j).toLinearMap
-      apply_mem_toSubmodule g w hw := by
-        have := N.apply_mem_toSubmodule (Pi.mulSingle j g) (Submodule.mem_comap.1 hw)
-        rwa [Submodule.mem_comap, IntertwiningMap.toLinearMap_apply,
-          IntertwiningMap.isIntertwining] }
-  have hmem {w : V j} :
-      w ∈ M.toSubmodule ↔ PiTensorProduct.tprod k (update v j w) ∈ N.toSubmodule := by simp [M]
-  have hM : M = ⊤ := ((hρ j).eq_bot_or_eq_top M).resolve_left fun h ↦ hφ <| by
-    have : TauCeti.PiTensorProduct.contractExcept φ j x ∈ M.toSubmodule := hmem.2 (hu v)
-    simpa [h] using this
-  have : v j ∈ M.toSubmodule := by simp [hM]
-  simpa [hmem] using this
+  -- As `ρ j` is irreducible and `N` allows the entry `u ≠ 0` in the slot `j`, it allows any other.
+  have := (piExternalTensorSlot ρ v j).apply_mem_of_apply_mem
+    (P := N.res (MonoidHom.mulSingle G j)) hφ (by simpa using hu v) (v j)
+  simpa using this
 
 /-- Over an algebraically closed field, the external tensor product of a finite family of
 finite-dimensional irreducible representations is irreducible. -/

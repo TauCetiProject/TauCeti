@@ -96,9 +96,12 @@ theorem contractExcept_tprod (φ : ∀ i, Dual R (V i)) (j : ι) (v : ∀ i, V i
     contractExcept φ j (tprod R v) = (∏ i ∈ Finset.univ.erase j, φ i (v i)) • v j := by
   rw [Finset.prod_subtype (Finset.univ.erase j) (p := (· ∈ ({j}ᶜ : Set ι))) (by simp)
     fun i ↦ φ i (v i), ← dualDistrib_apply]
-  simp only [contractExcept, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    equivPiTensorComplSingletonTensor_tprod]
-  exact (congrArg _ (LinearMap.rTensor_tmul ..)).trans (TensorProduct.lid_tmul ..)
+  -- Mathlib states this over `(Set.singleton j)ᶜ`, which is `{j}ᶜ` by definition of the singleton.
+  have h : equivPiTensorComplSingletonTensor R V j (tprod R v) =
+      tprod R (fun i : ({j}ᶜ : Set ι) ↦ v i) ⊗ₜ[R] v j :=
+    equivPiTensorComplSingletonTensor_tprod R V j v
+  rw [contractExcept, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, h, LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
 
 /-- The contraction of all slots but `j` intertwines an endomorphism acting in the slot `j` with
 the endomorphism itself. -/

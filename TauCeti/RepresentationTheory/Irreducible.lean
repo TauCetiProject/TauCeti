@@ -131,9 +131,11 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt`: Schur's
   lemma for an irreducible representation of dimension less than the cardinality of an
   algebraically closed field, with no finite-dimensionality hypothesis.
-* `IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap`:
-  Schur's lemma over an algebraically closed field for an irreducible representation, of any
-  dimension, with finite-dimensional endomorphism algebra.
+* `Representation.IntertwiningMap.apply_mem_of_apply_mem`: an intertwining map from an irreducible
+  representation which sends one nonzero vector into a subrepresentation sends every vector there.
+* `IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap`, in the
+  namespace `Representation`: Schur's lemma over an algebraically closed field for an irreducible
+  representation, of any dimension, with finite-dimensional endomorphism algebra.
 -/
 
 public section
@@ -660,6 +662,20 @@ theorem IsIrreducible.span_range_apply_eq_top [ρ.IsIrreducible] {v : V} (hv : v
   rcases eq_bot_or_eq_top (cyclicSubrepresentation ρ v) with h | h
   · exact absurd (h ▸ mem_cyclicSubrepresentation_self v) (by simpa using hv)
   · simp [h]
+
+/-- **One nonzero vector decides where an irreducible representation is mapped.** If an intertwining
+map from an irreducible representation sends some nonzero vector into a subrepresentation `P` of the
+target, then it sends every vector into `P`. -/
+theorem IntertwiningMap.apply_mem_of_apply_mem [ρ.IsIrreducible] {W : Type*} [AddCommGroup W]
+    [Module k W] {σ : Representation k G W} (T : IntertwiningMap ρ σ) {P : Subrepresentation σ}
+    {u : V} (hu : u ≠ 0) (huP : T u ∈ P) (v : V) : T v ∈ P := by
+  have hle : Submodule.span k (Set.range fun g ↦ ρ g u) ≤ P.toSubmodule.comap T.toLinearMap := by
+    rw [Submodule.span_le]
+    rintro _ ⟨g, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, IntertwiningMap.toLinearMap_apply, T.isIntertwining]
+    exact P.apply_mem_toSubmodule g huP
+  rw [IsIrreducible.span_range_apply_eq_top hu] at hle
+  exact hle Submodule.mem_top
 
 /-- **Translates of a nonzero subspace span an irreducible representation.** If `ρ` is
 irreducible and `W` is a nonzero subspace of `V`, then the translates `ρ g W` span `V`. -/

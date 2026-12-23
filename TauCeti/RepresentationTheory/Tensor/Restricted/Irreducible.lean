@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Restricted
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Irreducible
@@ -183,20 +184,9 @@ theorem IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle {U : Typ
   have hinj : Injective F := fun x y hxy ↦
     ofFinite_injective (v := w') S (fun i hi h ↦ hi (by simp [S, h])) (by rwa [hF, hF] at hxy)
   -- As `τ` is irreducible, `T` takes all its values in that stage.
-  let N : Subrepresentation τ :=
-    { toSubmodule := F.range.toSubmodule.comap T.toLinearMap
-      apply_mem_toSubmodule g v hv := by
-        have := F.range.apply_mem_toSubmodule g (Submodule.mem_comap.1 hv)
-        rwa [IntertwiningMap.toLinearMap_apply, ← T.isIntertwining] at this }
-  have hmem {v : U} : v ∈ N.toSubmodule ↔ T v ∈ F.range.toSubmodule := Submodule.mem_comap
-  have hN : N = ⊤ := (eq_bot_or_eq_top N).resolve_left fun h ↦ hu <| by
-    have : u ∈ N.toSubmodule := hmem.2
-      ⟨stageMap k w' Finset.subset_union_left y₀, by
-        rw [IntertwiningMap.toLinearMap_apply, hF, ofFinite_stageMap, hy₀]⟩
-    rw [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at this
-    rw [this, map_zero]
-  have hrange (v : U) : T v ∈ F.range.toSubmodule :=
-    hmem.1 (by simp [hN])
+  have hrange : ∀ v, T v ∈ F.range := T.apply_mem_of_apply_mem (ne_zero_of_map hu)
+    ⟨stageMap k w' Finset.subset_union_left y₀, by
+      rw [IntertwiningMap.toLinearMap_apply, hF, ofFinite_stageMap, hy₀]⟩
   let T' := (F.equivOfRange hinj (P := F.range) rfl).symm.toIntertwiningMap.comp
     (T.codRestrict F.range hrange)
   have hT' (v : U) : F (T' v) = T v := by
@@ -273,9 +263,9 @@ theorem nonempty_equiv_restrictedTensor_iff [∀ i, (ρ i).IsIrreducible]
     · obtain ⟨c, hc⟩ := hc
       refine ⟨.mk (e.toLinearEquiv.trans (LinearEquiv.smulOfUnit c⁻¹)) fun g ↦ ?_, fun _ ↦ ?_⟩
       · ext v
-        have := e.toIntertwiningMap.isIntertwining _ _ g v
-        simp_all [LinearEquiv.smulOfUnit]
-      · simp [hc, LinearEquiv.smulOfUnit]
+        have hg : e (ρ i g v) = σ i g (e v) := e.toIntertwiningMap.isIntertwining _ _ g v
+        simp [hg]
+      · simp [hc, Units.smul_def]
     · exact ⟨e, fun h ↦ absurd (h e) hc⟩
   choose e he using this
   exact ⟨.restrictedTensor hw hw' e <| eventually_cofinite.1 <|

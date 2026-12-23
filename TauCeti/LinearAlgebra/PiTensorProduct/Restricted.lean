@@ -409,7 +409,8 @@ theorem tprod_ne_zero {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) (hf0 : �
     tprod R w f hf ≠ 0 := by
   intro h
   -- The tensor already vanishes at a finite stage, where it is a pure tensor of nonzero vectors.
-  rw [tprod, ← map_zero (ofFinite R W w hf.toFinset), ofFinite_eq_ofFinite_iff] at h
+  rw [tprod_eq_ofFinite f hf hf.toFinset (by simp), ← map_zero (ofFinite R W w hf.toFinset),
+    ofFinite_eq_ofFinite_iff] at h
   obtain ⟨U, hSU, hTU, h⟩ := h
   rw [map_zero, stageMap_tprod] at h
   refine PiTensorProduct.tprod_ne_zero (fun i ↦ ?_) h
