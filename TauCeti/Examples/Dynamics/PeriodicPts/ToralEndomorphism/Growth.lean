@@ -8,10 +8,9 @@ module
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism.Growth
 import Mathlib.Data.Int.NatAbs
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.Analysis.Matrix.Charpoly.Roots
 import TauCeti.Analysis.SpecificLimits.LogOneSubPow
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # Fixed-point growth on the torus: examples and a counterexample
@@ -28,28 +27,12 @@ Every even iterate fixes a whole circle, so its `Nat.card` and hence its logarit
 
 public section
 
-open Filter Function Matrix Polynomial Topology
+open Filter Function Matrix Topology
 open scoped Real
 
 namespace TauCeti
 
 /-! ### Arnold's cat map -/
-
-/-- The eigenvalues of the cat map are `(3 + √5) / 2` and its reciprocal, with multiplicity one. -/
-theorem aroots_charpoly_catMap :
-    catMap.charpoly.aroots ℂ = {↑((3 + √5) / 2 : ℝ), ↑(((3 + √5) / 2 : ℝ)⁻¹)} := by
-  have hP : catMap.charpoly = C 1 * X ^ 2 + C (-3) * X + C 1 := by
-    rw [charpoly_fin_two, det_catMap]
-    norm_num [catMap_def, trace_fin_two, sub_eq_add_neg]
-  rw [hP, aroots_quadratic_eq_pair_iff_of_ne_zero' (by simp)]
-  set r := (3 + √5) / 2
-  have hr : r ≠ 0 := by unfold r; positivity
-  have hsum : r + r⁻¹ = 3 := by
-    unfold r
-    field_simp
-    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)]
-  norm_num
-  exact ⟨mod_cast hsum, mod_cast mul_inv_cancel₀ hr⟩
 
 /-- With `r = (3 + √5) / 2`, the `n`-th iterate of the cat map has `rⁿ + r⁻ⁿ - 2`
 fixed points for `n > 0`. At `n = 0` both sides are zero by the `Nat.card` convention. -/
@@ -72,10 +55,9 @@ of its expanding eigenvalue. -/
 theorem tendsto_log_natCard_fixedPoints_iterate_toralEndomorphism_catMap :
     Tendsto (fun n : ℕ ↦ Real.log (Nat.card (fixedPoints (⇑(toralEndomorphism catMap))^[n])) / n)
       atTop (𝓝 (Real.log ((3 + √5) / 2))) := by
-  have h := tendsto_log_natCard_fixedPoints_iterate_toralEndomorphism catMap fun _ hz ↦
-    norm_ne_one_of_mem_aroots_catMap (by rwa [aroots_charpoly_map_intCast])
-  rw [logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots,
-    (charpoly_monic _).leadingCoeff, ← algebraMap_int_eq, roots_charpoly_map_eq_aroots,
+  have h := tendsto_log_natCard_fixedPoints_iterate_toralEndomorphism catMap
+    isSpectrallyHyperbolic_catMap
+  rw [← algebraMap_int_eq, catMap.logMahlerMeasure_charpoly_map_eq_sum_aroots,
     aroots_charpoly_catMap] at h
   set r := (3 + √5) / 2
   have hr : 1 ≤ r := by unfold r; linarith [Real.sqrt_nonneg 5]
