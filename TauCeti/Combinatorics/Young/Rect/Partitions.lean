@@ -180,6 +180,28 @@ theorem colLen_rectComplement (μ : Set.Iic (rect d m)) {j : ℕ} (hj : j < m) :
   dsimp only
   omega
 
+/-- If `μ` has fewer than `d` rows, then its half-turned complement in the rectangle with `d` rows
+and `m` columns has a full first row, of length `m`. -/
+theorem rowLen_zero_rectComplement (μ : Set.Iic (rect d m)) (hμ : μ.val.colLen 0 < d) :
+    (rectComplement μ).val.rowLen 0 = m := by
+  have hd : 0 < d := (Nat.zero_le _).trans_lt hμ
+  -- The first row of the complement is what the last row of `μ`, which is empty, leaves of `m`.
+  have h0 : μ.val.rowLen (Fin.rev ⟨0, hd⟩ : Fin d) = 0 := rowLen_eq_zero_iff.mpr <| by
+    simp only [Fin.val_rev]
+    omega
+  exact (rowLen_rectComplement μ ⟨0, hd⟩).trans (by rw [h0, Nat.sub_zero])
+
+/-- The columns of the half-turned complement of `μ` in the rectangle with `d` rows, read in
+reversed order, complete those of `μ` to height `d`. -/
+theorem colLen_rectComplement_rev_add_colLen (μ : Set.Iic (rect d m)) (j : Fin m) :
+    (rectComplement μ).val.colLen j.rev + μ.val.colLen j = d := by
+  -- Reversing the columns twice gives back the column `j`.
+  have hj : m - 1 - j.rev = j := by
+    rw [Fin.val_rev]
+    omega
+  rw [colLen_rectComplement μ j.rev.isLt, hj, Nat.sub_add_cancel]
+  exact (μ.val.colLen_anti 0 j (Nat.zero_le _)).trans (le_rect_iff.mp μ.property).1
+
 /-- Taking the rotated complement twice recovers the original diagram. -/
 @[simp] theorem rectComplement_rectComplement (μ : Set.Iic (rect d m)) :
     rectComplement (rectComplement μ) = μ := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Rect.Partitions
 import TauCeti.Combinatorics.Young.OfRowLens
+import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Young diagrams from column counts
@@ -28,6 +29,7 @@ of height `h` leaves a column of height `n - h`.
 ## Main results
 
 * `YoungDiagram.rowLen_ofColCounts`: its row lengths are `∑ h ∈ Ioo i n, c h`.
+* `YoungDiagram.colLen_zero_ofColCounts_lt`: it has fewer than `n` rows.
 * `YoungDiagram.rowLen_ofColCounts_add`: adding column counts adds the rows.
 * `YoungDiagram.rectComplement_ofColCounts`: the half-turned complement of the diagram of `c` is
   the diagram of `h ↦ c (n - h)`.
@@ -53,6 +55,15 @@ theorem rowLen_ofColCounts (n : ℕ) (c : ℕ → ℕ) (i : ℕ) :
     (ofColCounts n c).rowLen i = ∑ h ∈ Ioo i n, c h :=
   rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i ↦ ∑ h ∈ Ioo i n, c h) _
     (fun _ hi ↦ by rw [Ioo_eq_empty_of_le hi, sum_empty]) i
+
+/-- The diagram of column counts has fewer than `n` rows, since its columns have heights below
+`n`. -/
+theorem colLen_zero_ofColCounts_lt {n : ℕ} (hn : 0 < n) (c : ℕ → ℕ) :
+    (ofColCounts n c).colLen 0 < n := by
+  have h : (ofColCounts n c).colLen 0 ≤ n - 1 := rowLen_eq_zero_iff.mp <| by
+    rw [rowLen_ofColCounts]
+    exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
+  omega
 
 /-- Adding column counts adds the rows of the diagrams. (Not `@[simp]`: `rowLen_ofColCounts`
 already rewrites the left-hand side to a sum.) -/
@@ -80,18 +91,15 @@ theorem rectComplement_ofColCounts (n : ℕ) (c : ℕ → ℕ) :
   · have hrow := rowLen_rectComplement ⟨ofColCounts n c, ofColCounts_le_rect n c⟩ ⟨i, hi⟩
     simp only [Fin.val_rev, rowLen_ofColCounts] at hrow
     -- The columns of height less than `n - i` are the reflections of those of height above `i`.
-    have hreflect : ∑ h ∈ Ioo i n, c (n - h) = ∑ h ∈ Ioo 0 (n - i), c h :=
-      sum_nbij' (n - ·) (n - ·) (fun h hh ↦ by rw [mem_Ioo] at hh ⊢; omega)
-        (fun h hh ↦ by rw [mem_Ioo] at hh ⊢; omega) (fun h hh ↦ by rw [mem_Ioo] at hh; omega)
-        (fun h hh ↦ by rw [mem_Ioo] at hh; omega) fun _ _ ↦ rfl
+    have hreflect : ∑ h ∈ Ioo i n, c (n - h) = ∑ h ∈ Ico 1 (n - i), c h := by
+      rw [← Ico_add_one_left_eq_Ioo, sum_Ico_reflect c (i + 1) (Nat.le_succ n),
+        Nat.add_sub_cancel_left, Nat.add_sub_add_right]
     -- The other columns are those higher than the reflected row `n - (i + 1)`.
     have hsplit : ∑ h ∈ Ioo 0 n, c h =
-        ∑ h ∈ Ioo 0 (n - i), c h + ∑ h ∈ Ioo (n - (i + 1)) n, c h := by
-      rw [← sum_union (disjoint_left.mpr fun h h₁ h₂ ↦ by rw [mem_Ioo] at h₁ h₂; omega)]
-      congr 1
-      ext h
-      simp only [mem_union, mem_Ioo]
-      omega
+        ∑ h ∈ Ico 1 (n - i), c h + ∑ h ∈ Ioo (n - (i + 1)) n, c h := by
+      have hstart : n - (i + 1) + 1 = n - i := by omega
+      rw [← Ico_add_one_left_eq_Ioo 0, ← Ico_add_one_left_eq_Ioo (n - (i + 1)), hstart, zero_add]
+      exact (sum_Ico_consecutive c (by omega) (Nat.sub_le n i)).symm
     rw [hrow, hsplit, hreflect, Nat.add_sub_cancel]
   · rw [Ioo_eq_empty_of_le hi, sum_empty, rowLen_eq_zero_iff]
     exact (le_rect_iff.mp (rectComplement _).property).1.trans hi

@@ -18,7 +18,7 @@ basis `r`, signs `ε`, a numbering of the basis of `W`, `V = I_n`, and column co
 The forms on `V` have the weight with column counts `c_O(τ, i) = k⁺(τ, i) + k⁻(τ, n - i)`. At
 each infinite place `τ` this file attaches Young diagrams (`YoungDiagram.ofColCounts`) to `k⁺`,
 `k⁻` and `c_O`. The diagram of `c_O` is the row-wise sum of that of `k⁺` and of the complement of
-that of `k⁻`, so the mixed Cartan matrix `TauCeti.DualWeylModule.mixedCartanMatrix` embeds the
+that of `k⁻`, so the mixed Cartan matrix `TauCeti.DualWeylModule.prodMixedCartanMatrix` embeds the
 Weyl module of `c_O` integrally into the tensor product of those of `k⁺` and `k⁻`.
 
 The *Fock polynomial* `P_ξ` of a vector `ξ` of the Weyl module of `c_O` is a polynomial in the
@@ -153,15 +153,11 @@ theorem rowLen_weightShape (τ : InfinitePlace E) (i : ℕ) :
 /-- The complement of the diagram of `k⁻` has as many columns as that diagram. -/
 theorem rowLen_zero_complementShape (τ : InfinitePlace E) :
     (O.complementShape τ).rowLen 0 = (O.minusShape τ).rowLen 0 := by
-  have hn : 0 < n := (Nat.zero_le _).trans_lt O.card_lt
-  have h0 : (O.minusShape τ).rowLen (n - (0 + 1)) = 0 := by
-    rw [minusShape, YoungDiagram.rowLen_ofColCounts]
-    exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
-  have h := YoungDiagram.rowLen_rectComplement
-    ⟨O.minusShape τ, O.minusShape_le_rect τ⟩ ⟨0, hn⟩
-  simp only [Fin.val_rev] at h
+  have h : (O.minusShape τ).colLen 0 < n := by
+    rw [minusShape_def]
+    exact YoungDiagram.colLen_zero_ofColCounts_lt ((Nat.zero_le _).trans_lt O.card_lt) _
   rw [complementShape_def]
-  exact h.trans (by rw [h0, Nat.sub_zero])
+  exact YoungDiagram.rowLen_zero_rectComplement _ h
 
 /-- The columns of the complement of the diagram of `k⁻`, read in reversed order, complete those
 of that diagram to height `n`. -/
@@ -169,34 +165,23 @@ theorem colLen_complementShape_add_colLen_minusShape (τ : InfinitePlace E)
     (j : Fin ((O.minusShape τ).rowLen 0)) :
     (O.complementShape τ).colLen (j.rev.cast (O.rowLen_zero_complementShape τ).symm) +
       (O.minusShape τ).colLen j = n := by
-  have hle := ((O.minusShape τ).colLen_anti 0 j (Nat.zero_le _)).trans
-    (YoungDiagram.le_rect_iff.mp (O.minusShape_le_rect τ)).1
-  have hc : (O.complementShape τ).colLen j.rev =
-      n - (O.minusShape τ).colLen ((O.minusShape τ).rowLen 0 - 1 - j.rev) := by
-    rw [complementShape_def]
-    exact YoungDiagram.colLen_rectComplement _ j.rev.isLt
-  -- Reversing the columns twice gives back the column `j`.
-  have hj : (O.minusShape τ).rowLen 0 - 1 - j.rev = j := by
-    have := j.isLt
-    rw [Fin.val_rev]
-    omega
-  rw [Fin.val_cast, hc, hj, Nat.sub_add_cancel hle]
+  have h := YoungDiagram.colLen_rectComplement_rev_add_colLen
+    ⟨O.minusShape τ, O.minusShape_le_rect τ⟩ j
+  rw [← complementShape_def] at h
+  rwa [Fin.val_cast]
 
 /-! ### The integral embedding of the mixed weight -/
 
 open Classical in
 /-- The integer matrix embedding the Weyl module of the weight `c_O` into the tensor product of
-the Weyl modules of `k⁺` and `k⁻`: the Kronecker product `Matrix.kroneckerPi` over the infinite
-places of the mixed Cartan matrices `TauCeti.DualWeylModule.mixedCartanMatrix`, the multiplication
-matrix splitting the diagram of `c_O` into that of `k⁺` and the complement of that of `k⁻`,
-followed by the duality between the complement and the diagram of `k⁻`. Its rows are reindexed
-from families of pairs of tableaux to pairs of families (`Equiv.arrowProdEquivProdArrow`). -/
+the Weyl modules of `k⁺` and `k⁻`: the mixed Cartan matrix
+`TauCeti.DualWeylModule.prodMixedCartanMatrix` over the infinite places, for the splitting of the
+diagram of `c_O` into that of `k⁺` and the complement of that of `k⁻`. -/
 def fockMatrix :
     Matrix ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)))
       (∀ τ, BoundedSSYT n (O.weightShape τ)) ℤ :=
-  (kroneckerPi fun τ ↦ mixedCartanMatrix (O.rowLen_zero_complementShape τ)
-    (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ)).submatrix
-    (Equiv.arrowProdEquivProdArrow _ _ _).symm id
+  prodMixedCartanMatrix (N := fun _ ↦ n) O.rowLen_zero_complementShape
+    O.colLen_complementShape_add_colLen_minusShape O.rowLen_weightShape
 
 open Classical in
 /-- The entry of `fockMatrix` at a pair `p` of families of tableaux and a family `U` is the product
@@ -208,23 +193,15 @@ theorem fockMatrix_apply
     O.fockMatrix p U = ∏ τ, mixedCartanMatrix (O.rowLen_zero_complementShape τ)
       (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ) (p.1 τ, p.2 τ)
       (U τ) := by
-  simp only [fockMatrix, submatrix_apply, kroneckerPi_apply, id,
-    Equiv.arrowProdEquivProdArrow_symm_apply]
+  rw [fockMatrix, prodMixedCartanMatrix_apply]
 
 open Classical in
 /-- **`fockMatrix` is split over `ℤ`.** It has a left inverse with integer entries. -/
 theorem exists_mul_fockMatrix_eq_one :
     ∃ L : Matrix (∀ τ, BoundedSSYT n (O.weightShape τ))
       ((∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ))) ℤ,
-      L * O.fockMatrix = 1 := by
-  -- The left inverse is the Kronecker product of left inverses of the mixed Cartan matrices, with
-  -- its columns reindexed.
-  choose L hL using fun τ ↦ exists_mul_mixedCartanMatrix_eq_one
-    (O.rowLen_zero_complementShape τ) (O.colLen_complementShape_add_colLen_minusShape τ)
-    (O.rowLen_weightShape τ)
-  refine ⟨(kroneckerPi L).submatrix id (Equiv.arrowProdEquivProdArrow _ _ _).symm, ?_⟩
-  rw [fockMatrix, submatrix_mul_equiv, ← kroneckerPi_mul]
-  simp only [hL, kroneckerPi_one, submatrix_id_id]
+      L * O.fockMatrix = 1 :=
+  exists_mul_prodMixedCartanMatrix_eq_one (N := fun _ ↦ n) _ _ _
 
 /-! ### The Fock polynomial -/
 

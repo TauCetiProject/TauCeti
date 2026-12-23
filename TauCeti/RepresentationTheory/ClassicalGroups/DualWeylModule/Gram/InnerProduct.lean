@@ -28,6 +28,8 @@ Its complexification makes the Weyl module a Hermitian inner product space.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.WeylCoord.coords_arrowCongr_toLin'`: a matrix, as a linear map between two
+  coordinate spaces, multiplies the coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq` and `TauCeti.DualWeylModule.WeylCoord.norm_sq_eq`:
   `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` and `‖x‖ ^ 2 = re (star x ⬝ᵥ (G *ᵥ x))` in coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq_map_rat`: the same with `G` the rational Gram matrix
@@ -134,6 +136,17 @@ instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=
   (toCoords N μ).symm.finiteDimensional
 
 variable [Fintype Φ] [DecidableEq Φ]
+
+/-- **A matrix as a linear map between coordinate spaces.** The linear map
+`WeylCoord N μ → WeylCoord N' μ'` that a matrix `M` gives through `WeylCoord.toCoords` multiplies
+the coordinates by `M`. -/
+theorem coords_arrowCongr_toLin' {N' : Φ → ℕ} {μ' : Φ → YoungDiagram}
+    [DecidableEq (∀ τ, BoundedSSYT (N τ) (μ τ))]
+    (M : Matrix (∀ τ, BoundedSSYT (N' τ) (μ' τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ)
+    (x : WeylCoord N μ) :
+    ((toCoords N μ).symm.arrowCongr (toCoords N' μ').symm (toLin' M) x).coords = M *ᵥ x.coords := by
+  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, toLin'_apply', mulVecLin_apply,
+    toCoords_apply, toCoords_symm_apply]
 
 variable (N μ) in
 /-- The inner product core `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` of `WeylCoord N μ` in coordinates, for
