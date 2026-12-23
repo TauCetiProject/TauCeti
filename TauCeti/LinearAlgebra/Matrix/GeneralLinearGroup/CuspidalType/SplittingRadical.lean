@@ -53,6 +53,8 @@ element `j` of `J` in the splitting radical of `g` with `χ j ≠ 1`
   radical, as `a - 1` being an upper-right block for `p(g)`.
 * `Matrix.GeneralLinearGroup.splittingIdempotent_conj`,
   `Matrix.GeneralLinearGroup.mem_range_splittingRadicalHom_conj`: compatibility with conjugation.
+* `Matrix.GeneralLinearGroup.splittingRadicalHom_splittingIdempotent_conj`: an element `a` of the
+  splitting radical of `g` is the element with parameter `p(a⁻¹ g a)`.
 * `Matrix.GeneralLinearGroup.exists_splittingRadicalHom_conj`: a translate of `g` by its splitting
   radical is conjugate to `g` under the splitting radical.
 * `Matrix.GeneralLinearGroup.range_splittingRadicalHom_conj_self`: conjugating `g` by an element of
@@ -67,7 +69,8 @@ The section `Splitting` of `Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` in
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC): `New.Variety.splittingIdempotent`, `New.Variety.splittingRadical`,
 `New.Variety.coe_splittingRadical`, `New.Variety.mem_range_splittingRadical_conj`,
-`New.Variety.exists_splittingRadical_conj`, `New.Variety.range_splittingRadical_conj_self` and
+`New.Variety.splittingRadical_aeval_conj`, `New.Variety.exists_splittingRadical_conj`,
+`New.Variety.range_splittingRadical_conj_self` and
 `New.Variety.IsCuspidalType.exists_mem_range_splittingRadical`. Here `splittingRadical` is renamed
 `splittingRadicalHom`, since it is a homomorphism whose range is the radical, and the lemmas about
 it are renamed accordingly. A cuspidal type lives on a subgroup of `GL n R` and is read in an
@@ -193,6 +196,27 @@ theorem mem_range_splittingRadicalHom_conj {b g a : GL n F}
   refine ⟨.ofAdd (innerAut b⁻¹ Y.toAdd), Units.ext ?_⟩
   rw [splittingRadicalHom_def, ← h, splittingRadicalHom_def]
   simp [innerAut_apply, -map_inv]
+
+/-- **An element of the splitting radical is recovered from its conjugate**: if `a` lies in the
+splitting radical of `g`, it is the element with parameter `p(a⁻¹ g a)`, for `p` the chosen
+polynomial of `g`. -/
+theorem splittingRadicalHom_splittingIdempotent_conj {g a : GL n F}
+    (ha : a ∈ (splittingRadicalHom g).range) :
+    splittingRadicalHom g (.ofAdd (splittingIdempotent (a⁻¹ * g * a))) = a := by
+  obtain ⟨Y, rfl⟩ := ha
+  have he := isIdempotentElem_splittingIdempotent g
+  -- `a` fixes `e = p(g)` on the left, so `a⁻¹ e a = e a`
+  have h_self : (splittingRadicalHom g Y : Matrix n n F) * splittingIdempotent g =
+      splittingIdempotent g := by
+    rw [splittingRadicalHom_def]
+    exact he.coe_radicalHom_mul_self Y
+  have h_inv : (((splittingRadicalHom g Y)⁻¹ : GL n F) : Matrix n n F) * splittingIdempotent g =
+      splittingIdempotent g := by
+    conv_lhs => rw [← h_self, ← mul_assoc, Units.inv_mul, one_mul]
+  apply Units.ext
+  rw [splittingIdempotent_conj, h_inv, coe_splittingRadicalHom, toAdd_ofAdd,
+    coe_splittingRadicalHom, ← mul_assoc, he.eq, mul_add, mul_one, add_mul, he.mul_one_sub_self,
+    zero_add, ← mul_assoc, ← mul_assoc, he.eq, mul_assoc _ (1 - _), he.one_sub.eq]
 
 /-- A translate `j * g` of `g` by an element `j` of its splitting radical is conjugate to `g`
 under the splitting radical. -/
