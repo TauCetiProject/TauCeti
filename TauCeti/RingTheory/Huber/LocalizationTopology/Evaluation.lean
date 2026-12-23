@@ -15,10 +15,6 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
 public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Basic
 
-import TauCeti.RingTheory.Huber.OpenMapping
-import TauCeti.Topology.Algebra.GroupCompletion
-import Mathlib.Topology.Baire.CompleteMetrizable
-
 /-!
 # Evaluating `A⟨X₁, …, Xₖ⟩` at the fractions of a rational localisation
 
@@ -63,8 +59,8 @@ by this module — chiefly `TauCeti.Huber.polyEvalHom` and
   to the completions is.
 * `TauCeti.Huber.PairOfDefinition.isOpenMap_rationalEvalHom` and
   `TauCeti.Huber.PairOfDefinition.isOpenQuotientMap_rationalEvalHom`: under the same hypotheses
-  that evaluation is also open, hence an open quotient map. Over a Tate ring openness is a
-  consequence of the surjectivity, not a further hypothesis.
+  that evaluation is also open, hence an open quotient map. Openness needs only that the fractions
+  cover those of `T`.
 * `TauCeti.Huber.PairOfDefinition.isStrictlyTopologicallyFiniteType_toCompletionLoc`: consequently
   `A → A⟨T/s⟩` is strictly topologically of finite type — Wedhorn's Definition 6.28 at
   Example 6.38. Its only hypothesis is the rational-subset condition, that `T` together with `s`
@@ -331,10 +327,10 @@ theorem isOpenMap_polyEvalHom_locUniformSpace {k : ℕ} (t : Fin k → A)
 onto the completion of `Aₛ`.
 
 The hypotheses are those under which the polynomial evaluation is an open quotient map: the
-numerators generate the unit ideal with `s`, and their fractions cover those of `T`. Countable
-generation of `𝓝 (0 : A)` is what makes the completions metrisable, and is a hypothesis rather
-than a background assumption. -/
-theorem completion_polyEvalHom_surjective [(nhds (0 : A)).IsCountablyGenerated] {k : ℕ}
+numerators generate the unit ideal with `s`, and their fractions cover those of `T`. The
+completions are metrisable because the powers of the ideal of definition are a countable basis of
+neighbourhoods of `0` in `A`. -/
+theorem completion_polyEvalHom_surjective {k : ℕ}
     (t : Fin k → A) (ht : ∀ i, t i ∈ T) (hspan : Ideal.span (insert s (Set.range t)) = ⊤)
     (hTt : Set.range (fun y : ↥T ↦ (divBy (y : A) s : S))
       ⊆ Set.range fun i ↦ (divBy (t i) s : S)) :
@@ -346,9 +342,9 @@ theorem completion_polyEvalHom_surjective [(nhds (0 : A)).IsCountablyGenerated] 
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
-  have _ : (nhds (0 : weightedPolynomials (fun _ : Fin k ↦ ({1} : Set A))
-      isWeightFamily_one_weight)).IsCountablyGenerated := by
-    rw [nhds_induced, ZeroMemClass.coe_zero]; infer_instance
+  have _ : (nhds (0 : A)).IsCountablyGenerated := P.hasBasis_nhds_zero.isCountablyGenerated
+  have _ := isCountablyGenerated_nhds_zero_weightedPolynomials
+    (hT := isWeightFamily_one_weight (A := A) (k := k))
   exact AddMonoidHom.surjective_completion _ _ (polyEvalHom_surjective s S t hspan)
     (isOpenMap_polyEvalHom_locUniformSpace P T s S hden t hTt)
 
@@ -398,7 +394,7 @@ Every element of `A⟨T/s⟩` is thus the value of a restricted power series in 
 `tᵢ/s`. This is the surjectivity half of exhibiting `A⟨T/s⟩` as a quotient of `A⟨X₁, …, Xₖ⟩`;
 openness is the other half, and
 `TauCeti.Huber.PairOfDefinition.isOpenMap_rationalEvalHom` supplies it. -/
-theorem rationalEvalHom_surjective [(nhds (0 : A)).IsCountablyGenerated] {k : ℕ}
+theorem rationalEvalHom_surjective {k : ℕ}
     (t : Fin k → A) (ht : ∀ i, t i ∈ T) (hspan : Ideal.span (insert s (Set.range t)) = ⊤)
     (hTt : Set.range (fun y : ↥T ↦ (divBy (y : A) s : S))
       ⊆ Set.range fun i ↦ (divBy (t i) s : S)) :
@@ -419,44 +415,30 @@ theorem rationalEvalHom_surjective [(nhds (0 : A)).IsCountablyGenerated] {k : �
   rw [← hz]
   exact congrFun (rationalEvalHom_comp_completionMap P T s S hden t ht) z
 
-/-- **The evaluation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩` is open**, under the hypotheses that make it
-surjective.
+/-- **The evaluation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩` is open**, for numerators whose fractions cover
+those of `T`.
 
-Over a Tate ring openness is not an independent hypothesis: it already follows from the
-surjectivity and continuity of the same map. The hypotheses are therefore exactly those of
-`TauCeti.Huber.PairOfDefinition.rationalEvalHom_surjective`, with `A` additionally Tate; the
-countable basis of neighbourhoods of zero required there then holds automatically. -/
-theorem isOpenMap_rationalEvalHom [IsTateRing A] {k : ℕ}
-    (t : Fin k → A) (ht : ∀ i, t i ∈ T) (hspan : Ideal.span (insert s (Set.range t)) = ⊤)
+The polynomial evaluation is open, hence so is its completion, which factors through this map by
+`TauCeti.Huber.PairOfDefinition.rationalEvalHom_comp_completionMap`. Neither surjectivity nor a
+Tate hypothesis is needed. -/
+theorem isOpenMap_rationalEvalHom {k : ℕ} (t : Fin k → A) (ht : ∀ i, t i ∈ T)
     (hTt : Set.range (fun y : ↥T ↦ (divBy (y : A) s : S))
       ⊆ Set.range fun i ↦ (divBy (t i) s : S)) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    letI : UniformContinuousConstSMul A S :=
-      uniformContinuousConstSMul_of_continuousConstSMul A S
     IsOpenMap (rationalEvalHom P T s S hden t ht) := by
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   have _ := isHuberRing_locUniformSpace P T s S hden
-  let _ : UniformContinuousConstSMul A S :=
-    uniformContinuousConstSMul_of_continuousConstSMul A S
-  have _ : (nhds (0 : S)).IsCountablyGenerated := by
-    have h := (hasBasis_nhds_zero_locTopology P T s S hden).isCountablyGenerated
-    rwa [← locUniformSpace_toTopologicalSpace P T s S hden] at h
-  have _ : (uniformity (Completion S)).IsCountablyGenerated :=
-    IsUniformAddGroup.uniformity_countably_generated
-  have _ : (uniformity (restrictedMvPowerSeriesCompletion k A)).IsCountablyGenerated :=
-    IsUniformAddGroup.uniformity_countably_generated
-  exact LinearMap.isOpenMap_of_isTateRing
-    ({ rationalEvalHom P T s S hden t ht with
-        commutes' := fun a ↦ by
-          have h := congrArg (fun f ↦ f a) (rationalEvalHom_comp_algebraMap P T s S hden t ht)
-          rw [toCompletionLoc_apply] at h
-          exact h } : restrictedMvPowerSeriesCompletion k A →ₐ[A] Completion S).toLinearMap
-    (rationalEvalHom_surjective P T s S hden t ht hspan hTt)
-    (continuous_rationalEvalHom P T s S hden t ht).continuousAt
+  have _ : (nhds (0 : A)).IsCountablyGenerated := P.hasBasis_nhds_zero.isCountablyGenerated
+  have _ := isCountablyGenerated_nhds_zero_weightedPolynomials
+    (hT := isWeightFamily_one_weight (A := A) (k := k))
+  exact AddMonoidHom.isOpenMap_of_comp_completionMap_eq _ uniformContinuous_subtypeVal rfl _
+    (continuous_polyEvalHom_locUniformSpace P T s S hden t ht)
+    (isOpenMap_polyEvalHom_locUniformSpace P T s S hden t hTt)
+    (congrFun (rationalEvalHom_comp_completionMap P T s S hden t ht))
 
 /-- **The evaluation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩` is an open quotient map**: it presents `A⟨T/s⟩`
 as a topological quotient of the restricted power series ring.
@@ -466,24 +448,20 @@ This is the form Wedhorn's Definition 6.28 asks for, and the form
 `TauCeti.Huber.PairOfDefinition.rationalEvalHom_surjective`,
 `TauCeti.Huber.PairOfDefinition.continuous_rationalEvalHom` and
 `TauCeti.Huber.PairOfDefinition.isOpenMap_rationalEvalHom` with no further hypotheses. -/
-theorem isOpenQuotientMap_rationalEvalHom [IsTateRing A] {k : ℕ}
+theorem isOpenQuotientMap_rationalEvalHom {k : ℕ}
     (t : Fin k → A) (ht : ∀ i, t i ∈ T) (hspan : Ideal.span (insert s (Set.range t)) = ⊤)
     (hTt : Set.range (fun y : ↥T ↦ (divBy (y : A) s : S))
       ⊆ Set.range fun i ↦ (divBy (t i) s : S)) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
-    letI : UniformContinuousConstSMul A S :=
-      uniformContinuousConstSMul_of_continuousConstSMul A S
     IsOpenQuotientMap (rationalEvalHom P T s S hden t ht) :=
   letI := locUniformSpace P T s S hden
   letI := isUniformAddGroup_locUniformSpace P T s S hden
   letI := isTopologicalRing_locUniformSpace P T s S hden
-  letI : UniformContinuousConstSMul A S :=
-    uniformContinuousConstSMul_of_continuousConstSMul A S
   ⟨rationalEvalHom_surjective P T s S hden t ht hspan hTt,
     continuous_rationalEvalHom P T s S hden t ht,
-    isOpenMap_rationalEvalHom P T s S hden t ht hspan hTt⟩
+    isOpenMap_rationalEvalHom P T s S hden t ht hTt⟩
 
 /-- **A rational localisation is strictly topologically of finite type over `A`**, whenever the
 numerators together with the denominator `s` generate the unit ideal.
@@ -497,7 +475,7 @@ weaker notion of Definition 6.29.
 
 Strict finite type is the hypothesis under which strong noetherianity descends from `A` to
 `A⟨T/s⟩`; `TauCeti.Huber.PairOfDefinition.isStronglyNoetherian_completion` is that consequence. -/
-theorem isStrictlyTopologicallyFiniteType_toCompletionLoc [IsTateRing A]
+theorem isStrictlyTopologicallyFiniteType_toCompletionLoc
     (hspan : Ideal.span (insert s (T : Set A)) = ⊤) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
