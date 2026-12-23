@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
@@ -40,6 +41,10 @@ infinity, used when the moment method and the resolvent method are compared for 
 * `MeasureTheory.norm_resolventTransform_add_sum_le`: the bound on the remainder.
 * `MeasureTheory.tendsto_mul_I_pow_mul_resolventTransform_add_sum`: the sharp asymptotic of the
   remainder along the imaginary axis.
+* `MeasureTheory.tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le` gives
+  a uniform expansion through order `n` given a uniform bound on the next absolute moment.
+* `MeasureTheory.tendstoUniformlyOn_pow_mul_resolventTransform_add_sum` gives this expansion
+  for measures sharing moments through order `2 * (n + 1)`.
 * `MeasureTheory.tendsto_mul_I_mul_resolventTransform`: the total-mass asymptotic.
 * `MeasureTheory.isProbabilityMeasure_of_tendsto_mul_im_resolventTransform`: mass-one
   recovery from the positive imaginary axis, without assuming finite mass.
@@ -47,6 +52,8 @@ infinity, used when the moment method and the resolvent method are compared for 
   second-moment recovery from an eventually bounded rescaled remainder.
 
 ## References
+
+* K. Schmüdgen, *The Moment Problem*, Proposition 7.12 (i), p. 153.
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*,
   Cambridge University Press, 2010, §2.4.1 and Appendix B.
@@ -296,5 +303,61 @@ theorem integrable_sq_of_eventually_mul_sub_mul_im_resolventTransform_le [IsFini
   filter_upwards [eventually_ne_atTop (0 : ℝ), h] with t ht hbound
   simpa only [G, integral_const_mul,
     integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform ht] using hbound
+
+variable {s : ℕ → ℝ}
+
+/-- On the positive imaginary axis, the resolvent remainder
+`y^(n+1) (m_μ(iy) + ∑_{k ≤ n} sₖ (iy)^{-(k+1)})` tends to zero as `y → ∞`, uniformly
+over finite measures sharing moments through order `n` with uniformly bounded absolute
+moment of order `n + 1`. -/
+theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le
+    (n : ℕ) {S : Set (Measure ℝ)} {C : ℝ}
+    (hS : ∀ μ ∈ S, IsFiniteMeasure μ ∧ (∀ k ≤ n, ∫ x, x ^ k ∂μ = s k) ∧
+      Integrable (fun x : ℝ ↦ x ^ (n + 1)) μ ∧ (∫ x, |x| ^ (n + 1) ∂μ) ≤ C) :
+    TendstoUniformlyOn (fun (y : ℝ) (μ : Measure ℝ) ↦ (y : ℂ) ^ (n + 1) *
+      (resolventTransform μ (y * I) + ∑ k ∈ range (n + 1), (s k : ℂ) * (y * I)⁻¹ ^ (k + 1)))
+      (fun _ ↦ 0) atTop S := by
+  let r := n + 1
+  have ht : Tendsto (fun y : ℝ ↦ C / y) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  refine Metric.tendstoUniformlyOn_iff.mpr fun ε hε ↦ ?_
+  filter_upwards [ht.eventually_lt_const hε, eventually_gt_atTop 0] with y hy hy₀
+  intro ν hν
+  obtain ⟨hfin, hm, hr, hbound⟩ := hS ν hν
+  have hz : (y * I : ℂ).im ≠ 0 := by simpa using hy₀.ne'
+  have hb := norm_resolventTransform_add_sum_le hr hz
+  rw [sum_congr (s₁ := range r) rfl (fun k hk ↦ congrArg
+    (fun t : ℝ ↦ (t : ℂ) * (y * I)⁻¹ ^ (k + 1))
+    (hm k (Nat.le_of_lt_succ (mem_range.mp hk))))] at hb
+  simp only [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hy₀, norm_I, mul_one,
+    mul_I_im, ofReal_re] at hb
+  rw [dist_zero_left, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, abs_of_pos hy₀]
+  refine lt_of_le_of_lt ((mul_le_mul_of_nonneg_left hb (pow_nonneg hy₀.le (n + 1))).trans ?_) hy
+  field_simp
+  exact hbound
+
+/-- **Uniform moment expansion.** On the positive imaginary axis the resolvent remainder
+`y^(n+1) (m_μ(iy) + ∑_{k ≤ n} sₖ (iy)^{-(k+1)})` tends to zero as `y → ∞`, uniformly over
+measures with moments `sₖ` through order `2 * (n + 1)`. This includes the full solution set
+of a Hamburger moment problem, even when the solution is not unique. -/
+theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum
+    (n : ℕ) {S : Set (Measure ℝ)}
+    (hS : ∀ μ ∈ S, TauCeti.RepresentsUpTo μ s (2 * (n + 1))) :
+    TendstoUniformlyOn (fun (y : ℝ) (μ : Measure ℝ) ↦ (y : ℂ) ^ (n + 1) *
+      (resolventTransform μ (y * I) + ∑ k ∈ range (n + 1), (s k : ℂ) * (y * I)⁻¹ ^ (k + 1)))
+      (fun _ ↦ 0) atTop S := by
+  let r := n + 1
+  apply tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le n
+    (C := s 0 + s (2 * r))
+  intro ν hν
+  have h := hS ν hν
+  have hr := h.integrable_pow (k := r) (by omega)
+  refine ⟨h.isFiniteMeasure, fun k hk ↦ h.integral_pow (by omega), hr, ?_⟩
+  have h₀ := h.integrable_pow (Nat.zero_le _)
+  have h₂ := h.integrable_pow le_rfl
+  rw [← h.integral_pow (Nat.zero_le _), ← h.integral_pow le_rfl, ← integral_add h₀ h₂]
+  refine integral_mono (by simpa only [abs_pow] using hr.abs) (h₀.add h₂) fun x ↦ ?_
+  rw [pow_zero, mul_comm 2, pow_mul, ← abs_pow]
+  nlinarith [sq_abs (x ^ r), sq_nonneg (|x ^ r| - 1)]
 
 end MeasureTheory
