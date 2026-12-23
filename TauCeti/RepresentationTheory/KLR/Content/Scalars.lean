@@ -175,6 +175,43 @@ theorem contentPolynomialFamilyMapOfEquiv_single {n : ℕ} {S : Type*} [Decidabl
     (show Function.Injective (fun s => (E s).val) from
       Subtype.val_injective.comp E.injective).extend_single, polynomialFamilyMap_single]
 
+/-- A family equivariant under strand permutations in any presentation of the content
+subtype evaluates to a central element of the content corner. -/
+theorem contentPolynomialFamilyMapOfEquiv_mem_center {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν}) {f : S → MvPolynomial (Fin n) k}
+    (hf : ∀ (w : Equiv.Perm (Fin n)) s t,
+      (E t).val = (E s).val ∘ ⇑w⁻¹ → f t = MvPolynomial.rename w (f s)) :
+    contentPolynomialFamilyMapOfEquiv P ν E f ∈ Subalgebra.center k
+      (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner := by
+  classical
+  have hinj : Function.Injective (fun s => (E s).val) :=
+    Subtype.val_injective.comp E.injective
+  have hfamily : Function.extend (fun s => (E s).val) f 0 ∈
+      invariantPolynomialFamilies I (Fin n) k := by
+    rw [mem_invariantPolynomialFamilies]
+    intro w j
+    by_cases hj : content j = ν
+    · obtain ⟨s, hs⟩ := E.surjective ⟨j, hj⟩
+      obtain ⟨t, ht⟩ := E.surjective ⟨j ∘ ⇑w⁻¹, by rwa [content_comp_perm]⟩
+      have hs' : (E s).val = j := congrArg Subtype.val hs
+      have ht' : (E t).val = j ∘ ⇑w⁻¹ := congrArg Subtype.val ht
+      have hjs : Function.extend (fun s => (E s).val) f 0 j = f s := by
+        rw [← hs', hinj.extend_apply]
+      rw [← ht', hinj.extend_apply, hjs]
+      apply hf w s t
+      rw [hs', ht']
+    · have hout : ∀ j, content j ≠ ν → ¬∃ s, (E s).val = j := by
+        rintro j hj ⟨s, rfl⟩
+        exact hj (E s).property
+      rw [Function.extend_apply' _ _ _ (hout j hj),
+        Function.extend_apply' _ _ _ (hout _ (by rwa [content_comp_perm])),
+        Pi.zero_apply, Pi.zero_apply, map_zero]
+  rw [contentPolynomialFamilyMapOfEquiv_apply]
+  exact Subalgebra.map_center_le_center
+    ((isIdempotentElem_contentIdempotent ν).compressAlgHom_surjective k
+      (isMulCentral_contentIdempotent ν))
+    ⟨_, polynomialFamilyMap_mem_center hfamily, rfl⟩
+
 /-- Evaluate a fixed-content polynomial family at the dots in the content corner. -/
 def contentPolynomialFamilyMap : (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[k]
     (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
@@ -237,13 +274,12 @@ theorem contentPolynomialFamilyMap_single (i : Seq ν) (p : MvPolynomial (Fin ν
 theorem contentPolynomialFamilyMap_mem_center (f : contentPolynomialInvariants ν k) :
     contentPolynomialFamilyMap P ν f.val ∈ Subalgebra.center k
       (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner := by
-  obtain ⟨g, rfl⟩ := restrictInvariantPolynomialFamilies_surjective f
-  rw [val_restrictInvariantPolynomialFamilies,
-    contentPolynomialFamilyMap_restrict]
-  exact Subalgebra.map_center_le_center
-    ((isIdempotentElem_contentIdempotent (P := P) ν).compressAlgHom_surjective
-      k (isMulCentral_contentIdempotent ν))
-    ⟨_, polynomialFamilyMap_mem_center g.property, rfl⟩
+  apply contentPolynomialFamilyMapOfEquiv_mem_center
+  intro w s t h
+  have ht : t = w • s := Seq.ext fun r => by
+    simpa only [Seq.coe_equivSubtypeContent_apply, Function.comp_apply, Seq.smul_apply,
+      Equiv.Perm.inv_def] using congrFun h r
+  rw [ht, mem_contentPolynomialInvariants.mp f.property w s]
 
 /-- The central scalar structure of a fixed-content quiver Hecke algebra over its invariant
 polynomial families. -/

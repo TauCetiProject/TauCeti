@@ -53,40 +53,6 @@ namespace TauCeti.KLR.ContentQuiverHeckeAlgebra
 
 open QuiverHeckeAlgebra
 
-section Sequences
-
-variable {I k : Type*} [CommSemiring k] {ν : I →₀ ℕ}
-
-variable (ν) in
-/-- Extension by zero of a fixed-content family to all support-valued sequences. -/
-private def supportFamily (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
-    (Fin ν.degree → ν.support) → MvPolynomial (Fin ν.degree) k :=
-  Function.extend Seq.toSupport f 0
-
-private theorem supportFamily_toSupport (f : Seq ν → MvPolynomial (Fin ν.degree) k)
-    (i : Seq ν) : supportFamily ν f i.toSupport = f i :=
-  Seq.toSupport_injective.extend_apply _ _ _
-
-/-- Extending an invariant family by zero gives an invariant family on all support-valued
-sequences. -/
-private theorem supportFamily_mem_invariantPolynomialFamilies
-    {f : Seq ν → MvPolynomial (Fin ν.degree) k} (hf : f ∈ contentPolynomialInvariants ν k) :
-    supportFamily ν f ∈ invariantPolynomialFamilies ν.support (Fin ν.degree) k := by
-  classical
-  rw [mem_invariantPolynomialFamilies]
-  intro w j
-  by_cases hj : ∃ i : Seq ν, i.toSupport = j
-  · obtain ⟨i, rfl⟩ := hj
-    rw [← Seq.toSupport_smul, supportFamily_toSupport, supportFamily_toSupport,
-      mem_contentPolynomialInvariants.mp hf w i]
-  · have hj' : ¬∃ i : Seq ν, i.toSupport = j ∘ ⇑w⁻¹ := by
-      rw [Seq.exists_toSupport_eq_iff, content_comp_perm, ← Seq.exists_toSupport_eq_iff]
-      exact hj
-    rw [supportFamily, Function.extend_apply' _ _ _ hj,
-      Function.extend_apply' _ _ _ hj', Pi.zero_apply, Pi.zero_apply, map_zero]
-
-end Sequences
-
 variable {I k : Type*} [DecidableEq I] [CommRing k] {A : SymmetrizableDatum I}
   (P : Parameters A k) (ν : I →₀ ℕ)
 
@@ -134,14 +100,12 @@ theorem polynomialFamilyMap_single (i : Seq ν) (p : MvPolynomial (Fin ν.degree
 
 /-- Invariant fixed-content families evaluate to central elements of `R(ν)`. -/
 theorem polynomialFamilyMap_mem_center (f : contentPolynomialInvariants ν k) :
-    polynomialFamilyMap P ν f.val ∈ Subalgebra.center k (ContentQuiverHeckeAlgebra P ν) :=
-  Subalgebra.map_center_le_center
-    ((isIdempotentElem_contentIdempotent _).compressAlgHom_surjective k
-      (isMulCentral_contentIdempotent _))
-    ⟨_, QuiverHeckeAlgebra.polynomialFamilyMap_mem_center
-      (supportFamily_mem_invariantPolynomialFamilies f.property), by
-      simp only [polynomialFamilyMap, contentPolynomialFamilyMapOfEquiv_apply, supportFamily,
-        Seq.val_supportSeqEquiv_apply, RingHom.coe_coe]⟩
+    polynomialFamilyMap P ν f.val ∈ Subalgebra.center k (ContentQuiverHeckeAlgebra P ν) := by
+  apply contentPolynomialFamilyMapOfEquiv_mem_center
+  intro w s t h
+  have ht : t = w • s := Seq.toSupport_injective (by
+    simpa only [Seq.val_supportSeqEquiv_apply, Seq.toSupport_smul] using h)
+  rw [ht, mem_contentPolynomialInvariants.mp f.property w s]
 
 /-- The central scalar structure of `R(ν)` over the invariant fixed-content polynomial
 families. -/
