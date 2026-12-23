@@ -194,12 +194,7 @@ theorem forall_ne_infty_unop_modularFunctionFieldGLAction_iff
         (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
   -- `γ` acts by the fractional linear map of its special linear factor, then by `diag(1, d)`.
   obtain ⟨σ, hσ⟩ := (det γ).exists_ringEquiv_apply_stdAddChar_one
-  have e : unop (modularFunctionFieldGLAction N γ) F = modularFunctionFieldDiagAction N (det γ)
-      (unop (modularFunctionFieldActionZMod N γ.slFactor) F) := by
-    conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
-    rw [map_mul, unop_mul, RingAut.mul_apply, unop_modularFunctionFieldGLAction_diagGL,
-      modularFunctionFieldGLAction_toGL]
-  rw [e, coe_modularFunctionFieldDiagAction_apply (σ := σ) hσ,
+  rw [unop_modularFunctionFieldGLAction_apply, coe_modularFunctionFieldDiagAction_apply (σ := σ) hσ,
     forall_ne_infty_modularFunctionCoeffAction_iff, coe_unop_modularFunctionFieldActionZMod_apply,
     ← mem_holomorphicSubalgebra_range_ofQuotient_iff,
     unop_modularFunctionActionZMod_mem_holomorphicSubalgebra_iff,
