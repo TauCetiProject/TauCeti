@@ -26,6 +26,8 @@ rings, give an ample line bundle.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isAmple_and_pullback_projectiveMap_eq`: the
+  projective map pulls the ample twisting sheaf `𝒪(1)` back to `L`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_isAffineHom_projectiveMap`: a line
   bundle whose projective map is affine is ample.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_mono_projectiveMap`: on a scheme proper
@@ -35,6 +37,12 @@ rings, give an ample line bundle.
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Theorem 7.6: a very ample line bundle on a
   scheme of finite type over a noetherian ring is ample.
+* The pull-back of `𝒪(1)` along the projective map was the last step of
+  `TauCeti.AlgebraicGeometry.InvertibleSheaf.IsGloballyGenerated.isAmple_mk`
+  (`TauCeti.AlgebraicGeometry.IntersectionNumber.Ample`), which now uses this file; that proof is
+  adapted from
+  [QPainleve's ampleness of globally generated line bundles positive on curves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IntersectionNumber/Ample.lean)
+  (Apache 2.0).
 -/
 
 public section
@@ -50,24 +58,31 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I R : Type u} [Finite I] [CommRing R]
   (s : I → Γ(L.obj, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
 
+/-- **The projective map pulls an ample `𝒪(1)` back to `L`.** If finitely many global sections
+`s i` of `L` without common zero define the morphism to projective space over `R`, for any
+coefficient map `c : R →+* Γ(X, ⊤)`, then some ample line bundle on projective space (the twisting
+sheaf `𝒪(1)`) pulls back to `L`. -/
+theorem exists_isAmple_and_pullback_projectiveMap_eq (c : R →+* Γ(X, ⊤)) :
+    ∃ M : InvertibleSheaf (Proj (MvPolynomial.homogeneousSubmodule I R)),
+      (LineBundleClass.mk M).IsAmple ∧
+        LineBundleClass.pullback (L.projectiveMap s c hcover) (LineBundleClass.mk M) =
+          LineBundleClass.mk L := by
+  let A := MvPolynomial.homogeneousSubmodule I R
+  have : CompactSpace (Proj A) := QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff A)
+  refine ⟨⟨Proj.twistingSheaf A ((1 : ℕ) : ℤ), Proj.isInvertible_twistingSheaf_of_iSup_eq_top
+      MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top R I) 1⟩,
+    Proj.isAmple_twistingSheaf MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule
+      (Proj.iSup_basicOpen_X_eq_top R I) one_pos, ?_⟩
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
+    L.projectiveMapPullbackTwistingSheafIso s c hcover⟩
+
 /-- **A line bundle with an affine projective map is ample.** If finitely many global sections
 `s i` of `L` without common zero define an affine morphism to projective space over `R`, for any
 coefficient map `c : R →+* Γ(X, ⊤)`, then `L` is ample. -/
 theorem isAmple_mk_of_isAffineHom_projectiveMap (c : R →+* Γ(X, ⊤))
     [IsAffineHom (L.projectiveMap s c hcover)] : (LineBundleClass.mk L).IsAmple := by
-  let A := MvPolynomial.homogeneousSubmodule I R
-  have : CompactSpace (Proj A) := QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff A)
-  -- The twisting sheaf `𝒪(1)` is ample and pulls back to `L`.
-  let M : InvertibleSheaf (Proj A) :=
-    ⟨Proj.twistingSheaf A ((1 : ℕ) : ℤ), Proj.isInvertible_twistingSheaf_of_iSup_eq_top
-      MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top R I) 1⟩
-  have hM : (LineBundleClass.mk M).IsAmple := Proj.isAmple_twistingSheaf MvPolynomial.X
-    MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top R I) one_pos
-  have hpM : LineBundleClass.pullback (L.projectiveMap s c hcover) (LineBundleClass.mk M) =
-      LineBundleClass.mk L := by
-    rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
-    exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ M) ≪≫
-      L.projectiveMapPullbackTwistingSheafIso s c hcover⟩
+  obtain ⟨M, hM, hpM⟩ := L.exists_isAmple_and_pullback_projectiveMap_eq s hcover c
   exact hpM ▸ hM.pullback _
 
 /-- **A line bundle with a monomorphic projective map on a proper scheme is ample.** Let `X` be
