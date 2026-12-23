@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Separated
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.StandardCover
 public import TauCeti.RingTheory.Affinoid.Subdomain.Rational.Refinement
 
+import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!

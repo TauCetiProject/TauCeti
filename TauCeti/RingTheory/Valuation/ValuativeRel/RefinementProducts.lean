@@ -47,13 +47,18 @@ public section
 
 namespace TauCeti
 
-variable {A ι : Type*} [CommRing A] [DecidableEq A] [Fintype ι] [DecidableEq ι]
+variable {A ι : Type*} [DecidableEq A] [Fintype ι] [DecidableEq ι]
+
+section CommMonoid
+
+variable [CommMonoid A]
 
 /-- **Huber's products** of finitely many presentations `(T i, s i)`: the products `∏ i, σ i` with
 `σ i ∈ insert (s i) (T i)` for every `i` and `σ k = s k` for at least one `k`. -/
 def refinementProducts (T : ι → Finset A) (s : ι → A) : Finset A :=
   {σ ∈ Fintype.piFinset fun i ↦ insert (s i) (T i) | ∃ i, σ i = s i}.image fun σ ↦ ∏ i, σ i
 
+@[simp]
 theorem mem_refinementProducts {T : ι → Finset A} {s : ι → A} {f : A} :
     f ∈ refinementProducts T s ↔ ∃ σ : ι → A, (∀ i, σ i ∈ insert (s i) (T i)) ∧ (∃ i, σ i = s i) ∧
       ∏ i, σ i = f := by
@@ -66,7 +71,11 @@ theorem prod_update_update_mem_refinementProducts {T : ι → Finset A} {s : ι 
     ∏ i, Function.update (Function.update σ l (s l)) k t i ∈ refinementProducts T s :=
   mem_refinementProducts.mpr ⟨_, fun i ↦ by grind, ⟨l, by simp [hlk]⟩, rfl⟩
 
+end CommMonoid
+
 namespace ValuativeRel
+
+variable [CommSemiring A]
 
 /-- **Huber's products refine the cover, pointwise.** Let `∏ i, σ i` be one of Huber's products
 whose `k`-th factor is the denominator `s k`. For a valuative relation at which this product has
