@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
@@ -55,6 +56,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.pow_mul_gaussianBinomial_inv`: reciprocity, `t^(m k) [m+k k]_(t⁻¹) = [m+k k]_t` for a
   unit `t`.
 * `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
+* `IsPrimitiveRoot.gaussianBinomial_eq_zero`: `[n k]_ζ = 0` for `0 < k < n` at a primitive `n`-th
+  root of unity `ζ`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
@@ -439,6 +442,19 @@ theorem gaussianBinomial_eq_prod_div {K : Type*} [Field K] {t : K} {n k : ℕ} (
     exact ht i (mem_range.2 hi) (by rwa [pow_succ'])
   rw [prod_div_distrib, ← qPochhammer_self, eq_div_iff hden, gaussianBinomial_mul_qPochhammer,
     ← prod_range_add_sub_eq (fun j ↦ 1 - t ^ j), Nat.sub_add_cancel h]
+
+/-- At a primitive `n`-th root of unity `ζ` in a commutative ring without zero divisors,
+`[n k]_ζ = 0` for `0 < k < n`. -/
+theorem _root_.IsPrimitiveRoot.gaussianBinomial_eq_zero {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {ζ : R} {n k : ℕ} (hζ : IsPrimitiveRoot ζ n) (hk : k ≠ 0) (hkn : k < n) :
+    gaussianBinomial ζ n k = 0 := by
+  have := nontrivial_of_ne _ _ (hζ.pow_ne_one_of_pos_of_lt hk hkn)
+  have := NoZeroDivisors.to_isDomain R
+  have h := gaussianBinomial_mul_qPochhammer ζ n k
+  rw [prod_eq_zero (mem_range.2 (Nat.pos_of_ne_zero hk)) (by simp [hζ.pow_eq_one])] at h
+  refine (mul_eq_zero.1 h).resolve_right fun h0 ↦ ?_
+  obtain ⟨i, hi, hi1⟩ := qPochhammer_eq_zero_iff.1 h0
+  exact hζ.pow_ne_one_of_pos_of_lt i.succ_ne_zero (by have := hi; omega) (by rwa [pow_succ'])
 
 /-- The weighted Gaussian coefficient at the inverse parameter factors into a product
 independent of `n` and a correction that vanishes for `n < d`. -/

@@ -22,6 +22,12 @@ proves the uniqueness statement for the systems `f - σ_j f = c_j t_j σ^{a_j} f
 each variable: if no `1 - q ^ n` with `n > 0` is a zero divisor, a solution is determined by its
 constant coefficient.
 
+The quotients `F a = σ^a f / f` of a solution satisfy the cocycle law `F (a + b) = F a * σ^a (F b)`
+and the equations `1 - F e_j = c_j t_j F a_j`, where `e_j` is the unit vector of the index `j`. The
+last section studies the families `F` with these two properties by themselves. It needs no
+hypothesis on `q`, which may be a root of unity. All coefficients of `F` lie in every subring that
+contains `q`, `q⁻¹` and the coefficients of the `c_j t_j`, and `F` is determined by the equations.
+
 ## Main definitions
 
 * `MvPowerSeries.torusScale q a`: the ring endomorphism `t i ↦ q ^ a i * t i`.
@@ -35,6 +41,10 @@ constant coefficient.
   for the coefficients.
 * `MvPowerSeries.eq_of_sub_torusScale_single_eq`: a solution of a first order `q`-difference
   system is determined by its constant coefficient.
+* `MvPowerSeries.coeff_mem_of_torusScale_cocycle`: the coefficients of a multiplicative cocycle `F`
+  with `1 - F e_j = s_j * F (v_j)` lie in every subring containing `q`, `q⁻¹` and the coefficients
+  of the `s_j`.
+* `MvPowerSeries.eq_of_torusScale_cocycle`: these equations determine the cocycle.
 -/
 
 public section
@@ -84,6 +94,21 @@ theorem torusScale_X (q : Rˣ) (a : σ → ℤ) (i : σ) :
 theorem torusScale_zero (q : Rˣ) : torusScale q (0 : σ → ℤ) = RingHom.id (MvPowerSeries σ R) := by
   ext
   simp
+
+/-- The `q`-shift by `a` is the identity if every `q ^ a i` is `1`, for instance if `q ^ m = 1` and
+every `a i` is divisible by `m`. -/
+theorem torusScale_eq_id {q : Rˣ} {a : σ → ℤ} (h : ∀ i, q ^ a i = 1) :
+    torusScale q a = RingHom.id (MvPowerSeries σ R) := by
+  rw [torusScale_def, ← rescale_one]
+  congr 1
+  ext i
+  simp [h]
+
+/-- The `1`-shifts are the identity. -/
+@[simp]
+theorem torusScale_one_left (a : σ → ℤ) :
+    torusScale (1 : Rˣ) a = RingHom.id (MvPowerSeries σ R) :=
+  torusScale_eq_id fun i ↦ one_zpow (a i)
 
 /-- Two `q`-shifts compose to the shift by the sum of the vectors. -/
 @[simp]
@@ -178,5 +203,148 @@ theorem eq_of_sub_torusScale_single_eq [DecidableEq σ] {q : Rˣ}
     rw [coeff_torusScale, coeff_torusScale, hm]
 
 end CommRing
+
+/-! ### Multiplicative cocycles for the `q`-shifts -/
+
+section Cocycle
+
+variable {σ R : Type*} [CommRing R]
+
+/-- If `s` has no constant term and coefficients in `S` up to `n`, and the coefficients of `g` in
+degrees less than that of `n` lie in `S`, then so does the coefficient of `s * g` at `n`. -/
+private theorem coeff_mul_mem_of_degree_lt {S : Subring R} {s g : MvPowerSeries σ R} {n : σ →₀ ℕ}
+    (hs0 : constantCoeff s = 0) (hs : ∀ m ≤ n, coeff m s ∈ S)
+    (hg : ∀ m, m.degree < n.degree → coeff m g ∈ S) : coeff n (s * g) ∈ S := by
+  classical
+  rw [coeff_mul]
+  refine sum_mem fun p hp ↦ ?_
+  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+  by_cases h0 : p.1 = 0
+  · simp [h0, hs0]
+  · refine mul_mem (hs _ (hp ▸ le_self_add)) (hg _ ?_)
+    have : p.1.degree ≠ 0 := mt (Finsupp.degree_eq_zero_iff _).1 h0
+    rw [← hp, map_add]
+    omega
+
+/-- The `q`-shifts preserve membership of a coefficient in a subring that contains `q` and `q⁻¹`. -/
+theorem coeff_torusScale_mem {S : Subring R} {q : Rˣ} (hq : (q : R) ∈ S)
+    (hq' : ((q⁻¹ : Rˣ) : R) ∈ S) (a : σ → ℤ) {f : MvPowerSeries σ R} {n : σ →₀ ℕ}
+    (hf : coeff n f ∈ S) : coeff n (torusScale q a f) ∈ S := by
+  rw [coeff_torusScale]
+  refine mul_mem ?_ hf
+  obtain ⟨k, hk | hk⟩ := (n.sum fun i m ↦ a i * m).eq_nat_or_neg
+  · simpa [hk] using pow_mem hq k
+  · simpa [hk] using pow_mem hq' k
+
+/-- The unit vectors generate the additive group of integer vectors. -/
+private theorem mem_of_single_mem [Finite σ] [DecidableEq σ] {H : AddSubgroup (σ → ℤ)}
+    (h : ∀ j, Pi.single j 1 ∈ H) (a : σ → ℤ) : a ∈ H := by
+  cases nonempty_fintype σ
+  rw [← Finset.univ_sum_single a]
+  refine sum_mem fun j _ ↦ ?_
+  rw [show Pi.single j (a j) = a j • (Pi.single j 1 : σ → ℤ) by rw [← Pi.single_smul]; simp]
+  exact zsmul_mem (h j) _
+
+/-- A multiplicative cocycle for the `q`-shifts has constant coefficients `1` if it does so at the
+unit vectors. -/
+theorem constantCoeff_eq_one_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {q : Rˣ}
+    {F : (σ → ℤ) → MvPowerSeries σ R} (hF : ∀ a b, F (a + b) = F a * torusScale q a (F b))
+    (h0 : F 0 = 1) (h1 : ∀ j, constantCoeff (F (Pi.single j 1)) = 1) (a : σ → ℤ) :
+    constantCoeff (F a) = 1 := by
+  have hc (a b) : constantCoeff (F (a + b)) = constantCoeff (F a) * constantCoeff (F b) := by
+    rw [hF, map_mul, constantCoeff_torusScale]
+  let H : AddSubgroup (σ → ℤ) :=
+    { carrier := {a | constantCoeff (F a) = 1}
+      zero_mem' := by simp [h0]
+      add_mem' := fun {a b} (ha : _ = _) (hb : _ = _) ↦ by simp [hc, ha, hb]
+      neg_mem' := fun {a} (ha : _ = _) ↦ by simpa [ha, h0] using (hc a (-a)).symm }
+  exact mem_of_single_mem (H := H) h1 a
+
+/-- **Integrality of a cocycle.** Let `F` be a multiplicative cocycle for the `q`-shifts, that is
+`F (a + b) = F a * σ^a (F b)`, with `1 - F e_j = s_j * F (v_j)` at every unit vector `e_j`, where
+the series `s_j` have no constant term. Then all coefficients of all `F a` lie in every subring that
+contains `q`, `q⁻¹` and the coefficients of the `s_j`. Negative entries of `a` are included. -/
+theorem coeff_mem_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {S : Subring R} {q : Rˣ}
+    (hq : (q : R) ∈ S) (hq' : ((q⁻¹ : Rˣ) : R) ∈ S) {s : σ → MvPowerSeries σ R} {v : σ → σ → ℤ}
+    (hs0 : ∀ j, constantCoeff (s j) = 0) (hs : ∀ j n, coeff n (s j) ∈ S)
+    {F : (σ → ℤ) → MvPowerSeries σ R} (hF : ∀ a b, F (a + b) = F a * torusScale q a (F b))
+    (h0 : F 0 = 1) (h1 : ∀ j, 1 - F (Pi.single j 1) = s j * F (v j)) (a : σ → ℤ) (n : σ →₀ ℕ) :
+    coeff n (F a) ∈ S := by
+  have hc := constantCoeff_eq_one_of_torusScale_cocycle hF h0 fun j ↦
+    (sub_eq_zero.1 (by simpa [hs0] using congrArg constantCoeff (h1 j))).symm
+  induction hd : n.degree using Nat.strong_induction_on generalizing a n with
+  | _ d ih =>
+  subst hd
+  replace ih (m : σ →₀ ℕ) (hm : m.degree < n.degree) (a) : coeff m (F a) ∈ S := ih _ hm a m rfl
+  have hone (m : σ →₀ ℕ) : coeff m (1 : MvPowerSeries σ R) ∈ S := by
+    classical
+    rw [coeff_one]
+    split_ifs <;> simp
+  -- Multiplication by `F a` does not leave `S` in degree `n` if `F a` has its coefficient in `S`.
+  have hmul {a : σ → ℤ} (ha : coeff n (F a) ∈ S) (b : σ → ℤ) :
+      coeff n ((F a - 1) * torusScale q a (F b)) ∈ S := by
+    refine coeff_mul_mem_of_degree_lt (by simp [hc]) (fun m hm ↦ ?_)
+      fun m hm ↦ coeff_torusScale_mem hq hq' a (ih m hm b)
+    rw [map_sub]
+    obtain rfl | hlt := hm.eq_or_lt
+    · exact sub_mem ha (hone _)
+    · exact sub_mem (ih m (Finsupp.degree_strictMono hlt) a) (hone _)
+  -- The vectors `a` for which the coefficient of `F a` at `n` lies in `S` form a subgroup.
+  let H : AddSubgroup (σ → ℤ) :=
+    { carrier := {a | coeff n (F a) ∈ S}
+      zero_mem' := by simpa [h0] using hone n
+      add_mem' := fun {a b} ha hb ↦ by
+        rw [Set.mem_ofPred_eq, show F (a + b) =
+          (F a - 1) * torusScale q a (F b) + torusScale q a (F b) by rw [hF]; ring, map_add]
+        exact add_mem (hmul ha b) (coeff_torusScale_mem hq hq' a hb)
+      neg_mem' := fun {a} ha ↦ by
+        have h : F a * torusScale q a (F (-a)) = 1 := by rw [← hF, add_neg_cancel, h0]
+        rw [Set.mem_ofPred_eq,
+          show F (-a) = torusScale q (-a) (1 - (F a - 1) * torusScale q a (F (-a))) by
+            rw [sub_mul, h, one_mul, sub_sub_cancel, torusScale_torusScale, neg_add_cancel,
+              torusScale_zero, RingHom.id_apply]]
+        exact coeff_torusScale_mem hq hq' _ (by rw [map_sub]; exact sub_mem (hone n) (hmul ha _)) }
+  refine mem_of_single_mem (H := H) (fun j ↦ ?_) a
+  -- Unfold the membership in `H`, which is the membership of this coefficient in `S`.
+  change coeff n (F (Pi.single j 1)) ∈ S
+  rw [← sub_sub_cancel 1 (F _), h1, map_sub]
+  exact sub_mem (hone n)
+    (coeff_mul_mem_of_degree_lt (hs0 j) (fun m _ ↦ hs j m) fun m hm ↦ ih m hm _)
+
+/-- **Uniqueness of a cocycle.** A multiplicative cocycle `F` for the `q`-shifts is determined by
+the equations `1 - F e_j = s_j * F (v_j)` at the unit vectors `e_j`, where the series `s_j` have no
+constant term. There is no hypothesis on the unit `q`. -/
+theorem eq_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {q : Rˣ}
+    {s : σ → MvPowerSeries σ R} {v : σ → σ → ℤ} (hs0 : ∀ j, constantCoeff (s j) = 0)
+    {F G : (σ → ℤ) → MvPowerSeries σ R}
+    (hF : ∀ a b, F (a + b) = F a * torusScale q a (F b)) (hF0 : F 0 = 1)
+    (hF1 : ∀ j, 1 - F (Pi.single j 1) = s j * F (v j))
+    (hG : ∀ a b, G (a + b) = G a * torusScale q a (G b)) (hG0 : G 0 = 1)
+    (hG1 : ∀ j, 1 - G (Pi.single j 1) = s j * G (v j)) : F = G := by
+  -- Apply the previous theorem to `(F, G)` over `R × R` and to the diagonal subring.
+  let S : Subring (R × R) := (RingHom.fst R R).eqLocus (RingHom.snd R R)
+  let P (f g : MvPowerSeries σ R) : MvPowerSeries σ (R × R) := fun n ↦ (coeff n f, coeff n g)
+  -- `map` and the pairing `P` both act on each coefficient, so these hold by definition.
+  have hfst (f g) : map (RingHom.fst R R) (P f g) = f := rfl
+  have hsnd (f g) : map (RingHom.snd R R) (P f g) = g := rfl
+  have hext {f g : MvPowerSeries σ (R × R)} (h1 : map (RingHom.fst R R) f = map (RingHom.fst R R) g)
+      (h2 : map (RingHom.snd R R) f = map (RingHom.snd R R) g) : f = g := by
+    ext n
+    · exact congrArg (coeff n) h1
+    · exact congrArg (coeff n) h2
+  let q' : (R × R)ˣ := MulEquiv.prodUnits.symm (q, q)
+  have hq1 : Units.map (RingHom.fst R R : R × R →* R) q' = q := by ext; rfl
+  have hq2 : Units.map (RingHom.snd R R : R × R →* R) q' = q := by ext; rfl
+  funext a
+  ext n
+  exact coeff_mem_of_torusScale_cocycle (S := S) (q := q') (s := fun j ↦ P (s j) (s j)) (v := v)
+    (F := fun a ↦ P (F a) (G a)) rfl rfl (fun j ↦ Prod.ext (hs0 j) (hs0 j)) (fun _ _ ↦ rfl)
+    (fun a b ↦ hext (by simp only [map_mul, map_torusScale, hfst, hq1, hF])
+      (by simp only [map_mul, map_torusScale, hsnd, hq2, hG]))
+    (hext (by simp only [hfst, hF0, map_one]) (by simp only [hsnd, hG0, map_one]))
+    (fun j ↦ hext (by simp only [map_sub, map_one, map_mul, hfst, hF1])
+      (by simp only [map_sub, map_one, map_mul, hsnd, hG1])) a n
+
+end Cocycle
 
 end MvPowerSeries
