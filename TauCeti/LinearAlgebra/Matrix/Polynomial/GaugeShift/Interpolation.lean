@@ -15,23 +15,18 @@ import Mathlib.LinearAlgebra.Matrix.Diagonal
 /-!
 # Interpolation for the inverse right-factor gauge shift
 
-To construct the gauge, choose one point `z i` for each matrix index `i` and assume that
-each evaluation `A(z i)`
-has a one-dimensional kernel. This holds in particular at simple determinant zeros.
-Write `H i` for the evaluation images. For the shifted construction both `q` and all
-chosen points are nonzero. The section `x - t⁻¹ y` has prescribed value `x` at infinity.
-Its values at `q * z i` must lie in `H i`. The intersection of these hyperplanes vanishes
-exactly when each value at infinity determines a unique section of this form.
+Let `H i` be hyperplanes of `n → K`, indexed by `i : n`, with trivial intersection.
+For any nonzero nodes `u i`, there is a unique matrix `B` such that the image of
+`I - (u i)⁻¹ B` lies in `H i` for every `i`. The nodes may coincide.
 
-In that case the sections are the columns and linear combinations of columns of a unique
-gauge `I - t⁻¹ B`.
+In the intended application, the hyperplanes are the images of the evaluations
+`A(z i)` of a polynomial matrix, and the nodes are `q * z i`.
 
-Once a gauge is given, factorization needs only the trivial intersection and the
-image conditions. The nodes can be indexed by any type and the images can have any
-codimension. Even zero values of the nodes or multiplier are allowed in this algebraic
-step. The constant remainder of left division has every column in every image, so it
-vanishes. With this factorization, the transport to the shifted system is given
-by `Matrix.map_rescale_rightFactorGaugeRatFunc_mul_mul_inv`.
+For the factorization result alone, the evaluation images may have arbitrary
+codimension and the index type is unrestricted. If the images intersect trivially
+and contain the images of the gauge at the shifted nodes, then
+`A = charmatrix (q⁻¹ • B) * M` for some polynomial matrix `M`. This implication also
+allows zero nodes or a zero multiplier.
 
 ## References
 

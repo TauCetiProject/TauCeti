@@ -12,8 +12,9 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 /-!
 # Left characteristic matrix factors from evaluation images
 
-The constant remainder vanishes when each of its columns belongs to every evaluation
-image and those images have trivial intersection.
+Suppose the images of the evaluations `A(z i)` of a polynomial matrix intersect
+trivially. If the image of `scalar n (z i) - D` lies in the image of `A(z i)` for
+every `i`, then `A = charmatrix D * M` for some polynomial matrix `M`.
 -/
 
 public section
