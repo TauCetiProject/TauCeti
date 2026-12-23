@@ -61,7 +61,8 @@ every place of `Kᵃˡᵍ` above `v` for `n` prime to `p`.
 * `TauCeti.PadicAlgCl.natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker` and
   `ValuationSubring.LiesOver.natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker`:
   `#H¹(D_A, M) ≤ #H⁰(D_A, M) · #ker(γ - 1)` for `γ ∈ I_A`.
-* `ValuationSubring.LiesOver.length_H1_decompositionSubgroup_le_length_invariants_add_length_ker`:
+* `TauCeti.PadicAlgCl.length_H1_decompositionSubgroup_le_length_invariants_add_length_ker` and
+  `ValuationSubring.LiesOver.length_H1_decompositionSubgroup_le_length_invariants_add_length_ker`:
   `length_O H¹(D_A, M) ≤ length_O H⁰(D_A, M) + length_O ker(γ - 1)` for `γ ∈ I_A`.
 
 ## References
@@ -129,17 +130,13 @@ private theorem toAlgebraicClosureAdicCompletion_kummerCoeffEquivRootsOfUnity {n
         SeparableClosure Kᵥ) : AlgebraicClosure Kᵥ) := by
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
   have : CharZero Kᵥ := charZero_of_injective_algebraMap (algebraMap K Kᵥ).injective
-  have h₁ := val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe
-    (algebraMap (SeparableClosure Kᵥ) (AlgebraicClosure Kᵥ)).injective
-    (HasEnoughRootsOfUnity.primitiveRoots_nonempty _ n) y.toMul
-  have h := val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe
-    (toAlgebraicClosureAdicCompletion K e).injective
-    (HasEnoughRootsOfUnity.primitiveRoots_nonempty _ n) ((kummerCoeffEquivRootsOfUnity K e y).toMul)
-  -- both sides are the image in `K_vᵃˡᵍ` of the same root of unity of `K_vᵃˡᵍ`: unfolded, the
-  -- correspondence is `y ↦ g⁻¹ (f y)` for the two maps `f`, `g` into `μₙ(K_vᵃˡᵍ)`
-  refine h.symm.trans (Eq.trans ?_ h₁)
+  -- Unfolded, the correspondence is `y ↦ g⁻¹ (f y)` for the two maps `f`, `g` into `μₙ(K_vᵃˡᵍ)`
   simp only [kummerCoeffEquivRootsOfUnity, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
-    MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
+    MulEquiv.trans_apply]
+  exact (rootsOfUnityEquivOfPrimitiveRoots_symm_apply
+    (toAlgebraicClosureAdicCompletion K e).injective
+    (HasEnoughRootsOfUnity.primitiveRoots_nonempty _ n) _).trans
+      (val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe _ _ _)
 
 /-- The correspondence of roots of unity is equivariant along `G_{K_v} ≃ D_A`. -/
 private theorem kummerCoeffEquivRootsOfUnity_smul {n : ℕ} [NeZero n] (τ : AbsoluteGaloisGroup Kᵥ)
@@ -181,8 +178,7 @@ theorem natCard_H1_decompositionSubgroup_eq_natCard_H0_mul_natCard_H0_internalHo
   let : DistribMulAction (AbsoluteGaloisGroup Kᵥ) M :=
     DistribMulAction.compHom M (ψ : AbsoluteGaloisGroup Kᵥ →* D)
   have hact (τ : AbsoluteGaloisGroup Kᵥ) (m : M) : ψ τ • m = τ • m := rfl
-  have : ContinuousSMul (AbsoluteGaloisGroup Kᵥ) M :=
-    ⟨(continuous_smul (M := D) (X := M)).comp (ψ.continuous.prodMap continuous_id)⟩
+  have : ContinuousSMul (AbsoluteGaloisGroup Kᵥ) M := MulAction.continuousSMul_compHom ψ.continuous
   have h1 : Nat.card (H1 D M) = Nat.card (H1 (AbsoluteGaloisGroup Kᵥ) M) :=
     Nat.card_congr (explicitMap1Equiv D M (AbsoluteGaloisGroup Kᵥ) M ψ (AddEquiv.refl M)
       continuous_id continuous_id hact).toEquiv
@@ -221,6 +217,34 @@ theorem natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker
       smul_kummerCoeff_eq_self_of_mem_separableClosureInertiaSubgroup (by rwa [ringChar.eq _ p]) hτ]
   exact Nat.mul_le_mul_left _ (InternalHom.natCard_fixedPoints_le_natCard_ker
     ((kummerCoeffEquivRootsOfUnity K e).symm.trans (kummerCoeffAddEquivZMod hn.isUnit)) hγμ)
+
+/-- **The length of `H¹` of a decomposition group with coefficients prime to the place.** Let `M`
+be moreover a module over a local ring `O`, on which `D_A` acts `O`-linearly. For `M` killed by `n`
+with `p ∤ n` and any `γ` in the inertia group `I_A`,
+`length_O H¹(D_A, M) ≤ length_O H⁰(D_A, M) + length_O ker(γ - 1)`, where `H⁰(D_A, M) = M^{D_A}` is
+the `O`-submodule of invariants. -/
+theorem length_H1_decompositionSubgroup_le_length_invariants_add_length_ker (O : Type)
+    [CommRing O] [IsLocalRing O] [Module O M] [SMulCommClass D O M] [ContinuousConstSMul O M]
+    (hpn : ¬ p ∣ n) (hM : ∀ x : M, n • x = 0) {γ : D}
+    (hγ : γ ∈ ((PadicAlgCl.integerValuationSubring p).comap e).inertiaSubgroup K) :
+    Module.length O (H1 D M) ≤
+      Module.length O (Representation.ofDistribMulAction O D M).invariants +
+        Module.length O (LinearMap.ker (DistribSMul.toLinearMap O M γ - LinearMap.id)) := by
+  have : NeZero n := ⟨fun h ↦ hpn (h ▸ dvd_zero p)⟩
+  have : Finite (H1 D M) := by
+    refine Nat.finite_of_card_ne_zero ?_
+    rw [natCard_H1_decompositionSubgroup_eq_natCard_H0_mul_natCard_H0_internalHom K e hpn hM]
+    exact mul_ne_zero Nat.card_pos.ne' Nat.card_pos.ne'
+  refine TauCeti.length_le_length_add_length_of_natCard_le_mul ?_
+  -- The invariants and the kernel are the same subsets of `M` as `H⁰` and `ker(γ - 1)`.
+  have h0 : Nat.card (H0 D M) = Nat.card (Representation.ofDistribMulAction O D M).invariants :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun m ↦ by
+      simp [H0, FixedPoints.mem_addSubgroup, Representation.mem_invariants])
+  have hker : Nat.card (DistribSMul.toAddMonoidHom M γ - AddMonoidHom.id M).ker =
+      Nat.card (LinearMap.ker (DistribSMul.toLinearMap O M γ - LinearMap.id)) :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun m ↦ by simp)
+  rw [← h0, ← hker]
+  exact natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker K e hpn hM hγ
 
 end TauCeti.PadicAlgCl
 
@@ -271,21 +295,8 @@ theorem length_H1_decompositionSubgroup_le_length_invariants_add_length_ker (O :
       Module.length O
           (Representation.ofDistribMulAction O (A.decompositionSubgroup K) M).invariants +
         Module.length O (LinearMap.ker (DistribSMul.toLinearMap O M γ - LinearMap.id)) := by
-  have : NeZero n := ⟨fun h ↦ hpn (h ▸ dvd_zero p)⟩
-  have : Finite (H1 (A.decompositionSubgroup K) M) := by
-    refine Nat.finite_of_card_ne_zero ?_
-    rw [natCard_H1_decompositionSubgroup_eq_natCard_H0_mul_natCard_H0_internalHom p hA hv hpn hM]
-    exact mul_ne_zero Nat.card_pos.ne' Nat.card_pos.ne'
-  refine TauCeti.length_le_length_add_length_of_natCard_le_mul ?_
-  -- The invariants and the kernel are the same subsets of `M` as `H⁰` and `ker(γ - 1)`.
-  have h0 : Nat.card (H0 (A.decompositionSubgroup K) M) =
-      Nat.card (Representation.ofDistribMulAction O (A.decompositionSubgroup K) M).invariants :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun m ↦ by
-      simp [H0, FixedPoints.mem_addSubgroup, Representation.mem_invariants])
-  have hker : Nat.card (DistribSMul.toAddMonoidHom M γ - AddMonoidHom.id M).ker =
-      Nat.card (LinearMap.ker (DistribSMul.toLinearMap O M γ - LinearMap.id)) :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun m ↦ by simp)
-  rw [← h0, ← hker]
-  exact natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker p hA hv hpn hM hγ
+  obtain ⟨e, rfl⟩ := hA.exists_comap_integerValuationSubring_eq p hv
+  exact PadicAlgCl.length_H1_decompositionSubgroup_le_length_invariants_add_length_ker K e O hpn hM
+    hγ
 
 end ValuationSubring.LiesOver

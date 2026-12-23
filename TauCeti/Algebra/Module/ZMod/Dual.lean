@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZMod
 
 import Mathlib.GroupTheory.FiniteAbelian.Duality
+import Mathlib.LinearAlgebra.FreeModule.ModN
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.ZMod.Extend
 import TauCeti.Algebra.Module.ZMod.Injective
@@ -108,23 +109,16 @@ omit [NeZero n] in
 elements, for every `n`, including `n = 0`. -/
 theorem natCard_addMonoidHom_zmod_le [Finite M] : Nat.card (M →+ ZMod n) ≤ Nat.card M := by
   -- For `n = 0` the only homomorphism is `0`; for `n ≠ 0` they factor through `M ⧸ nM`, which is
-  -- killed by `n`.
+  -- killed by `n` (Mathlib's `ModN`).
   rcases eq_or_ne n 0 with rfl | hn
   · exact (Finite.card_le_one_iff_subsingleton.mpr inferInstance).trans Nat.card_pos
   have : NeZero n := ⟨hn⟩
-  let S := (nsmulAddMonoidHom (α := M) n).range
-  have hS (f : M →+ ZMod n) : S ≤ f.ker := by
-    rintro _ ⟨m, rfl⟩
-    simp [AddMonoidHom.mem_ker, nsmul_eq_mul]
-  have hQ (x : M ⧸ S) : n • x = 0 := by
-    induction x using QuotientAddGroup.induction_on with
-    | H m => exact (QuotientAddGroup.eq_zero_iff _).mpr ⟨m, rfl⟩
   calc Nat.card (M →+ ZMod n)
-      ≤ Nat.card (M ⧸ S →+ ZMod n) :=
-        Nat.card_le_card_of_injective (fun f ↦ QuotientAddGroup.lift S f (hS f)) fun f g hfg ↦
-          AddMonoidHom.ext fun m ↦ DFunLike.congr_fun hfg (QuotientAddGroup.mk m)
-    _ = Nat.card (M ⧸ S) := natCard_addMonoidHom_zmod hQ
-    _ ≤ Nat.card M := Nat.card_le_card_of_surjective _ (QuotientAddGroup.mk_surjective)
+      = Nat.card (ModN M n →+ ZMod n) :=
+        Nat.card_congr ((Equiv.subtypeUnivEquiv fun f m ↦
+          ZModModule.char_nsmul_eq_zero n (f m)).symm.trans ModN.liftEquiv.symm)
+    _ = Nat.card (ModN M n) := natCard_addMonoidHom_zmod (ZModModule.char_nsmul_eq_zero n)
+    _ ≤ Nat.card M := Nat.card_le_card_of_surjective _ (Submodule.mkQ_surjective _)
 
 /-- For `e : N ≃+ ZMod n` with `n ≠ 0` and a monoid `G` acting trivially on `N` and on an
 additive commutative group `M` killed by `n`, the equivariant maps `M → N` detect every nonzero

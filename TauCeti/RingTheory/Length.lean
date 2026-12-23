@@ -560,6 +560,7 @@ theorem length_quotient_comap_subtype_eq_add {P Q N : Submodule A M} (hPQ : P �
     Submodule.map_comap_subtype, inf_eq_right.2 hQN, inf_eq_right.2 (hPQ.trans hQN)]
 
 /-- A finite module has finite length, so its length is the cast of a natural number. -/
+@[simp]
 theorem natCast_length_toNat_of_finite [Finite M] :
     ((Module.length A M).toNat : ℕ∞) = Module.length A M :=
   have : IsArtinian A M := isArtinian_of_finite
