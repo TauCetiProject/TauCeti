@@ -390,12 +390,12 @@ variable (hσ : σ.IsSymplectic)
 include hσ
 
 /-- **Local Hamiltonian flows carry the Hamiltonian vector fields of local first integrals to
-themselves.** Let `σ` be symplectic, let `f` be a `C³` function and let `g` be a function
+themselves.** Let `σ` be symplectic, let `f` be a `C²` function and let `g` be a function
 differentiable on an open set `W` on which `{g, f} = 0`. If the maximal flow `φ` of the Hamiltonian
 vector field of `f` through `x` is defined at time `s` and stays in `W` at every time between `0`
 and `s`, then the differential of `φₛ` at `x` sends `X_g(x)` to `X_g(φₛ x)`. The flow need not be
 complete. -/
-theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 3 f)
+theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 2 f)
     {W : Set M} (hW : IsOpen W) (hg : ∀ y ∈ W, MDifferentiableAt I 𝓘(ℝ) g y)
     (hfg : ∀ y ∈ W, σ.poissonBracket g f y = 0) {s : ℝ} {x : M}
     (hx : (s, x) ∈ flowDomain (σ.hamiltonianVectorField f))
@@ -404,10 +404,9 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 
       σ.hamiltonianVectorField g (flowOf (σ.hamiltonianVectorField f) s x) := by
   set φ := flowOf (σ.hamiltonianVectorField f) s
   set D := mfderiv I I φ x
-  have hv : ContMDiff I I.tangent 2
+  have hv1 : ContMDiff I I.tangent 1
       (fun y ↦ (⟨y, σ.hamiltonianVectorField f y⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (by norm_num [hf])
-  have hv1 := hv.of_le one_le_two
   have hφ : MDifferentiableAt I I φ x :=
     (contMDiffAt_flowOf_comp (n := 1) le_rfl hv1 contMDiffAt_const contMDiffAt_id
       hx).mdifferentiableAt one_ne_zero
@@ -416,7 +415,7 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 
       SmoothBundleForm.eval₂ σ (φ x) (D u) (D v) = SmoothBundleForm.eval₂ σ x u v := by
     rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair,
       (hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField f).mpullback_flowOf_apply
-        hσ.isClosed (hf.of_le (by norm_num)) hv1 hx]
+        hσ.isClosed hf hv1 hx]
   -- It preserves `g` near `x`: the trajectories over `[0, s]` of the points near `x` stay in `W`,
   -- where `g` is stationary along `X_f`. So `dg_{φₛ x} ∘ D = dg_x`.
   have hgφ : g ∘ φ =ᶠ[𝓝 x] g := by
@@ -433,11 +432,11 @@ theorem mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen (hf : ContMDiff I 
     (hσ.isNondegenerate.surjective_of_eval₂_map hσφ _) hσφ hdg
 
 /-- **Local Hamiltonian flows carry the Hamiltonian vector fields of first integrals to
-themselves.** Let `σ` be symplectic, let `f` be a `C³` function and let `g` be a differentiable
+themselves.** Let `σ` be symplectic, let `f` be a `C²` function and let `g` be a differentiable
 first integral of `f`. Wherever the maximal flow `φ` of the Hamiltonian vector field of `f`
 through `x` is defined at time `s`, the differential of `φₛ` at `x` sends `X_g(x)` to `X_g(φₛ x)`.
 The flow need not be complete. -/
-theorem mfderiv_flowOf_apply_hamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ) 3 f)
+theorem mfderiv_flowOf_apply_hamiltonianVectorField (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hg : MDifferentiable I 𝓘(ℝ) g) (hfg : σ.IsFirstIntegral f g) {s : ℝ} {x : M}
     (hx : (s, x) ∈ flowDomain (σ.hamiltonianVectorField f)) :
     mfderiv I I (flowOf (σ.hamiltonianVectorField f) s) x (σ.hamiltonianVectorField g x) =

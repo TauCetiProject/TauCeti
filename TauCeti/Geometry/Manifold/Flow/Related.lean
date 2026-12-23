@@ -31,8 +31,10 @@ completeness lifts from `Y` to `X` (`MDifferentiable.isCompleteVectorField_of_is
 Naturality is also local. A map that is differentiable at the points of a trajectory segment of
 a `C¹` field `X` and relates `X` to a `C¹` field `Y` there carries this segment to the trajectory
 segment of `Y` of the same length, which is therefore defined
-(`TauCeti.mem_flowDomain_and_apply_flowOf`): by uniqueness the trajectory of `Y` follows the image
-segment while it is defined, so it stays in a compact set and cannot escape before the end. This
+(`TauCeti.mem_flowDomain_and_apply_flowOf`). This rests on the fact that an integral curve of a
+`C¹` field on a closed time segment is a trajectory of its maximal flow
+(`IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq`): by uniqueness the trajectory follows the
+curve while it is defined, so it stays in a compact set and cannot escape before the end. This
 is how a time map of one flow that preserves a second field commutes with the flow of that field.
 
 The proofs use `IsMIntegralCurveOn.map_of_mfderiv_eq` and the witness and uniqueness
@@ -182,6 +184,33 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
   {f : M → M'} {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
 
+/-- **An integral curve on a closed time segment is a trajectory of the maximal flow.** Let `Y` be
+a `C¹` field on a manifold modelled on a complete space, with maximal flow `ψ`. If `γ` is an
+integral curve of `Y` on `[[0, t]]` with `γ 0 = y`, then `ψₜ y` is defined and equals `γ t`. -/
+theorem _root_.IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq {γ : ℝ → M'} {t : ℝ} {y : M'}
+    (hγ : IsMIntegralCurveOn γ Y (uIcc 0 t))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M'))) (h0 : γ 0 = y) :
+    (t, y) ∈ flowDomain Y ∧ flowOf Y t y = γ t := by
+  -- By uniqueness, the trajectory of `Y` through `y` agrees with `γ` wherever it is defined.
+  have heq : EqOn (fun τ ↦ flowOf Y τ y) γ ({τ | (τ, y) ∈ flowDomain Y} ∩ uIcc 0 t) :=
+    ((isMIntegralCurveOn_flowOf hY y).mono inter_subset_left).eqOn_of_isPreconnected
+      (hγ.mono inter_subset_right)
+      ((ordConnected_setOf_mem_flowDomain Y y).inter ordConnected_uIcc).isPreconnected
+      ⟨mem_flowDomain_zero (hY y), left_mem_uIcc⟩ (fun _ _ ↦ hY _) (by rw [flowOf_zero, h0])
+  -- So it stays in the compact set `γ [[0, t]]` and cannot escape before time `t`.
+  have hmaps : MapsTo (maximalIntegralCurve Y y) (maximalIntegralCurveInterval Y y ∩ uIcc 0 t)
+      (γ '' uIcc 0 t) := fun τ hτ ↦
+    ⟨τ, hτ.2, (heq ⟨mem_flowDomain.2 hτ.1, hτ.2⟩).symm.trans (flowOf_apply Y τ y)⟩
+  have hK := isCompact_uIcc.image_of_continuousOn hγ.continuousOn
+  have ht : (t, y) ∈ flowDomain Y := by
+    rw [mem_flowDomain]
+    rcases le_total 0 t with h | h
+    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hY hK h
+        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc ⟨hτ.1, hτ.2.le⟩))
+    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hY hK h
+        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc' ⟨hτ.1.le, hτ.2⟩))
+  exact ⟨ht, heq ⟨ht, right_mem_uIcc⟩⟩
+
 /-- **Local naturality of maximal flows.** Let `X` and `Y` be `C¹` fields, with `Y` on a manifold
 modelled on a complete space, and let `φ` and `ψ` be their maximal flows. If `φₜ x` is defined and
 `f` is differentiable at every point `φ_τ x` with `τ ∈ [[0, t]]` and relates `X` to `Y` there, then
@@ -194,31 +223,10 @@ theorem mem_flowDomain_and_apply_flowOf
     (hXY : ∀ τ ∈ uIcc 0 t,
       mfderiv I I' f (flowOf X τ x) (X (flowOf X τ x)) = Y (f (flowOf X τ x))) :
     (t, f x) ∈ flowDomain Y ∧ f (flowOf X t x) = flowOf Y t (f x) := by
-  -- The image under `f` of the trajectory segment is an integral curve `γ` of `Y` on `[[0, t]]`.
-  have hγ : IsMIntegralCurveOn (f ∘ fun τ ↦ flowOf X τ x) Y (uIcc 0 t) :=
-    ((isMIntegralCurveOn_flowOf hX x).mono (uIcc_subset_setOf_mem_flowDomain ht)
-      ).map_of_mfderiv_eq hf hXY
-  have hx : (f ∘ fun τ ↦ flowOf X τ x) 0 = f x := by rw [comp_apply, flowOf_zero]
-  -- By uniqueness, the trajectory of `Y` through `f x` agrees with `γ` wherever it is defined.
-  have heq : EqOn (fun τ ↦ flowOf Y τ (f x)) (f ∘ fun τ ↦ flowOf X τ x)
-      ({τ | (τ, f x) ∈ flowDomain Y} ∩ uIcc 0 t) :=
-    ((isMIntegralCurveOn_flowOf hY (f x)).mono inter_subset_left).eqOn_of_isPreconnected
-      (hγ.mono inter_subset_right)
-      ((ordConnected_setOf_mem_flowDomain Y (f x)).inter ordConnected_uIcc).isPreconnected
-      ⟨mem_flowDomain_zero (hY (f x)), left_mem_uIcc⟩ (fun _ _ ↦ hY _) (by rw [flowOf_zero, hx])
-  -- So it stays in the compact set `γ [[0, t]]` and cannot escape before time `t`.
-  have hmaps : MapsTo (maximalIntegralCurve Y (f x))
-      (maximalIntegralCurveInterval Y (f x) ∩ uIcc 0 t)
-      ((f ∘ fun τ ↦ flowOf X τ x) '' uIcc 0 t) := fun τ hτ ↦
-    ⟨τ, hτ.2, (heq ⟨mem_flowDomain.2 hτ.1, hτ.2⟩).symm.trans (flowOf_apply Y τ (f x))⟩
-  have hK := isCompact_uIcc.image_of_continuousOn hγ.continuousOn
-  have ht' : (t, f x) ∈ flowDomain Y := by
-    rw [mem_flowDomain]
-    rcases le_total 0 t with h | h
-    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hY hK h
-        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc ⟨hτ.1, hτ.2.le⟩))
-    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hY hK h
-        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc' ⟨hτ.1.le, hτ.2⟩))
-  exact ⟨ht', (heq ⟨ht', right_mem_uIcc⟩).symm⟩
+  -- The image under `f` of the trajectory segment is an integral curve of `Y` on `[[0, t]]`.
+  have h := (((isMIntegralCurveOn_flowOf hX x).mono (uIcc_subset_setOf_mem_flowDomain ht)
+      ).map_of_mfderiv_eq hf hXY).mem_flowDomain_and_flowOf_eq hY
+    (by rw [comp_apply, flowOf_zero])
+  exact ⟨h.1, h.2.symm⟩
 
 end TauCeti
