@@ -255,6 +255,15 @@ theorem reducedMap_bijective_baseChange (S : Type*) [CommRing S] [Algebra R S]
   rw [he]
   exact e.bijective
 
+/-- If `R ⧸ I → B ⧸ I B` is bijective and `𝔪` is an ideal of an `R`-algebra `A` containing
+`I A`, then base change to `A ⊗[R] B` does not change the quotient by `𝔪`:
+`A ⧸ 𝔪 → (A ⊗[R] B) ⧸ 𝔪 (A ⊗[R] B)` is bijective. -/
+theorem reducedMap_bijective_baseChange_of_le {A : Type*} [CommRing A] [Algebra R A]
+    (B : Type v) [CommRing B] [Algebra R B] (hB : Function.Bijective (reducedMap I B))
+    {𝔪 : Ideal A} (h𝔪 : I.map (algebraMap R A) ≤ 𝔪) :
+    Function.Bijective (reducedMap 𝔪 (A ⊗[R] B)) :=
+  reducedMap_bijective_of_le _ h𝔪 _ (reducedMap_bijective_baseChange I A B hB)
+
 /-- If `R ⧸ J → R' ⧸ J R'` is bijective and `𝔪` is a maximal ideal of an `R`-algebra `A`
 containing `J A`, then `𝔪 (A ⊗[R] R')` is a maximal ideal of `A ⊗[R] R'`. -/
 theorem _root_.Ideal.IsMaximal.map_tensorProduct {R' A : Type*} [CommRing R'] [CommRing A]
@@ -265,8 +274,7 @@ theorem _root_.Ideal.IsMaximal.map_tensorProduct {R' A : Type*} [CommRing R'] [C
     (𝔪.map (algebraMap A (A ⊗[R] R'))).IsMaximal :=
   -- the residue ring of `𝔪 (A ⊗[R] R')` is isomorphic to the field `A ⧸ 𝔪`
   isMaximal_map_of_reducedMap_bijective 𝔪 <|
-    reducedMap_bijective_of_le _ h𝔪 _
-      (reducedMap_bijective_baseChange J A R' (by rwa [reducedMap_eq_quotientMap]))
+    reducedMap_bijective_baseChange_of_le J R' (by rwa [reducedMap_eq_quotientMap]) h𝔪
 
 /-- The tensor product of two algebras inducing isomorphisms modulo `I` has the same property. -/
 theorem reducedMap_bijective_tensor (B C : Type v) [CommRing B] [CommRing C]
@@ -293,8 +301,7 @@ theorem isNeighbourhood_baseChange {S : Type v} [CommRing S] [Algebra R S] {J : 
     IsNeighbourhood J (CommAlgCat.of S (S ⊗[R] B)) := by
   obtain ⟨hEtale, hBij⟩ := (isNeighbourhood_iff I B).mp hB
   let := hEtale
-  exact ⟨inferInstance, reducedMap_bijective_of_le _ hIJ _
-    (reducedMap_bijective_baseChange I S B hBij)⟩
+  exact ⟨inferInstance, reducedMap_bijective_baseChange_of_le I B hBij hIJ⟩
 
 /-- Any two étale neighbourhoods admit maps to a common étale neighbourhood. -/
 theorem exists_common_target (B C : Neighbourhood.{u, v} I) :

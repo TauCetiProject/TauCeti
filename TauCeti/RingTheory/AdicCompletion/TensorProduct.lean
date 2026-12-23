@@ -27,8 +27,10 @@ Indeed, base change keeps the reductions identified
 (`TauCeti.Henselization.reducedMap_bijective_baseChange`):
 `A ⧸ J ^ n A → (A ⊗[R] R') ⧸ J ^ n (A ⊗[R] R')` is bijective. Since `J ^ n A ≤ 𝔪 ^ n`, the same
 holds for the further quotients `A ⧸ 𝔪 ^ n → (A ⊗[R] R') ⧸ 𝔪' ^ n`
-(`TauCeti.Henselization.reducedMap_bijective_of_le`), and the completions, which are the inverse
-limits of these quotients, agree. No Noetherian, finiteness or flatness hypothesis is needed.
+(`TauCeti.Henselization.reducedMap_bijective_of_le`; together,
+`TauCeti.Henselization.reducedMap_bijective_baseChange_of_le`), and the completions, which are
+the inverse limits of these quotients, agree. No Noetherian, finiteness or flatness hypothesis is
+needed.
 
 When `𝔪` is maximal, so is `𝔪'` (`Ideal.IsMaximal.map_tensorProduct`), and combining with the
 comparison of completions of a ring and of its local ring at a maximal ideal
@@ -74,9 +76,9 @@ variable {J : Ideal R}
 
 include hJ h𝔪 in
 /-- Base change identifies the infinitesimal neighbourhoods `A ⧸ 𝔪 ^ n` and
-`(A ⊗[R] R') ⧸ (𝔪 (A ⊗[R] R')) ^ n`: modulo `J ^ n`, base change does not change `A`
-(`TauCeti.Henselization.reducedMap_bijective_baseChange`), and `J ^ n A ≤ 𝔪 ^ n`
-(`TauCeti.Henselization.reducedMap_bijective_of_le`). -/
+`(A ⊗[R] R') ⧸ (𝔪 (A ⊗[R] R')) ^ n`: this is
+`TauCeti.Henselization.reducedMap_bijective_baseChange_of_le` for `J ^ n A ≤ 𝔪 ^ n`, restated
+with `Ideal.quotientMap` and `(𝔪 (A ⊗[R] R')) ^ n`. -/
 private theorem quotientMap_pow_tensorProduct_bijective (n : ℕ) :
     Function.Bijective (Ideal.quotientMap ((𝔪.map (algebraMap A (A ⊗[R] R'))) ^ n)
       (Algebra.ofId A (A ⊗[R] R')).toRingHom
@@ -86,9 +88,8 @@ private theorem quotientMap_pow_tensorProduct_bijective (n : ℕ) :
   have hle : (J ^ n).map (algebraMap R A) ≤ 𝔪 ^ n := by
     rw [Ideal.map_pow]
     exact Ideal.pow_right_mono h𝔪 n
-  have h := TauCeti.Henselization.reducedMap_bijective_of_le _ hle _
-    (TauCeti.Henselization.reducedMap_bijective_baseChange (J ^ n) A R'
-      (by rw [TauCeti.Henselization.reducedMap_eq_quotientMap]; exact hJ n))
+  have h := TauCeti.Henselization.reducedMap_bijective_baseChange_of_le (J ^ n) R'
+    (by rw [TauCeti.Henselization.reducedMap_eq_quotientMap]; exact hJ n) hle
   rw [TauCeti.Henselization.reducedMap_eq_quotientMap] at h
   simp only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId]
   exact Ideal.quotientMap_bijective_of_eq (Ideal.map_pow _ 𝔪 n) h
