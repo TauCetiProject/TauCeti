@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Basic
+import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
@@ -52,8 +53,9 @@ is invertible, and already surjective, exactly when the entries are bounded away
 * `ZeroAtInftyContinuousMap.diagonalCLM_injective_iff`: a diagonal operator is injective exactly
   when its entries are right regular.
 * `ZeroAtInftyContinuousMap.denseRange_diagonalCLM`: unit entries give dense range.
-* `ZeroAtInftyContinuousMap.isUnit_diagonalCLM_iff`: over Tate scalars a diagonal operator is
-  invertible exactly when its family is a unit of the ring of bounded families.
+* `ZeroAtInftyContinuousMap.isUnit_diagonalCLM_iff`: over scalars with a pseudouniformiser, such
+  as Tate scalars, a diagonal operator is invertible exactly when its family is a unit of the ring
+  of bounded families.
 * `ZeroAtInftyContinuousMap.diagonalCLM_surjective_iff`,
   `ZeroAtInftyContinuousMap.isUnit_diagonalCLM_iff_exists_pos_le_norm`: over a normed division ring
   a diagonal operator is surjective, equivalently invertible, exactly when its entries are bounded
@@ -219,24 +221,37 @@ theorem isUnit_diagonalCLM {d : I →ᵇ R} (hd : IsUnit d) : IsUnit (diagonalCL
   exact ⟨⟨diagonalCLM u, diagonalCLM ↑u⁻¹, by simp [← diagonalCLM_mul],
     by simp [← diagonalCLM_mul]⟩, rfl⟩
 
-/-- **Invertible diagonal operators over Tate scalars**: the diagonal operator of `d` is invertible
-exactly when `d` is a unit of the ring of bounded families, that is, when every entry is a unit
-and the inverses are bounded. -/
-theorem isUnit_diagonalCLM_iff [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R} :
+/-- **Invertible diagonal operators**: over scalars with a pseudouniformiser, such as Tate scalars,
+the diagonal operator of `d` is invertible exactly when `d` is a unit of the ring of bounded
+families, that is, when every entry is a unit and the inverses are bounded. -/
+theorem isUnit_diagonalCLM_iff {ϖ : R} (hϖ : TauCeti.Huber.IsPseudoUniformizer ϖ) {d : I →ᵇ R} :
     IsUnit (diagonalCLM d) ↔ IsUnit d := by
   classical
   refine ⟨?_, isUnit_diagonalCLM⟩
   rintro ⟨u, hu⟩
   -- the inverse family is the diagonal of the matrix of the inverse operator
   let v : C₀(I, R) →L[R] C₀(I, R) := ↑u⁻¹
-  let e : I →ᵇ R := .ofNormedAddCommGroupDiscrete (fun i ↦ v.matrixCoeff i i) ‖v‖
-    fun i ↦ v.norm_matrixCoeff_le i i
+  -- by continuity, `v` maps every `single i (ϖ ^ n)` into the unit ball for a suitable `n`
+  obtain ⟨δ, hδ, hv⟩ := Metric.continuousAt_iff.1 (v.continuous.continuousAt (x := 0)) 1 one_pos
+  obtain ⟨n, hn⟩ := (NormedAddGroup.tendsto_nhds_zero.1 hϖ.isTopologicallyNilpotent δ hδ).exists
+  obtain ⟨w, hw⟩ := hϖ.isUnit.pow n
+  have hbound (i : I) : ‖v.matrixCoeff i i‖ ≤ ‖(↑w⁻¹ : R)‖ := by
+    have hsmall : ‖v (single i (w : R))‖ < 1 := by
+      simpa using @hv (single i (w : R)) (by simpa [hw] using hn)
+    have h : v (single i (w : R)) i = w * v.matrixCoeff i i := by
+      rw [← smul_single_one i (w : R), map_smul]
+      simp [ContinuousLinearMap.matrixCoeff_apply]
+    calc ‖v.matrixCoeff i i‖ = ‖↑w⁻¹ * v (single i (w : R)) i‖ := by
+          rw [h, Units.inv_mul_cancel_left]
+      _ ≤ ‖(↑w⁻¹ : R)‖ * 1 :=
+        norm_mul_le_of_le le_rfl ((norm_coe_le_norm _ i).trans hsmall.le)
+      _ = ‖(↑w⁻¹ : R)‖ := mul_one _
+  let e : I →ᵇ R := .ofNormedAddCommGroupDiscrete (fun i ↦ v.matrixCoeff i i) ‖(↑w⁻¹ : R)‖ hbound
   have h₁ (i : I) : d i * v.matrixCoeff i i = 1 := by
     have h : v (diagonalCLM d (single i 1)) = single i 1 := by
       rw [← hu]
       exact congr($(u.inv_mul) (single i 1))
-    rw [diagonalCLM_single, one_mul, ← mul_one (d i), ← smul_eq_mul, ← smul_single_one,
-      map_smul] at h
+    rw [diagonalCLM_single, one_mul, ← smul_single_one i (d i), map_smul] at h
     simpa [ContinuousLinearMap.matrixCoeff_apply] using congr($h i)
   have h₂ (i : I) : v.matrixCoeff i i * d i = 1 := by
     have h : diagonalCLM d (v (single i 1)) = single i 1 := by
@@ -320,19 +335,16 @@ theorem diagonalCLM_surjective_iff {d : I →ᵇ K} :
     obtain ⟨s, hs'⟩ := exists_seq_tendsto (comap (fun i ↦ ‖d i‖) (𝓝 0))
     have hds : Tendsto (fun n ↦ ‖d (s n)‖) atTop (𝓝 0) :=
       (tendsto_comap (f := fun i ↦ ‖d i‖)).comp hs'
-    have hnull : Tendsto ((Set.range s).indicator d) cofinite (𝓝 0) := by
-      refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-      obtain ⟨N, hN⟩ := eventually_atTop.1 (hds.eventually_lt_const hε)
-      filter_upwards [((Set.finite_Iio N).image s).compl_mem_cofinite] with i hi
-      by_cases his : i ∈ Set.range s
-      · obtain ⟨n, rfl⟩ := his
-        simpa using hN n (not_lt.1 fun hn ↦ hi ⟨n, hn, rfl⟩)
-      · simpa [his] using hε
+    have hnull : Tendsto (Function.extend s (d ∘ s) fun _ ↦ 0) cofinite (𝓝 0) := by
+      refine Tendsto.extend_cofinite ?_ s (pure_le_nhds 0)
+      rw [Nat.cofinite_eq_atTop]
+      exact tendsto_zero_iff_norm_tendsto_zero.2 hds
     -- a preimage of this null family would be `1` on the range of `s`, which is infinite
     obtain ⟨x, hx⟩ := hs (mkOfDiscrete _ hnull)
     have hx1 (n : ℕ) : x (s n) = 1 := by
+      have hfac : (d ∘ s).FactorsThrough s := fun _ _ h ↦ congrArg d h
       have h := congr($hx (s n))
-      simpa [h0 (s n)] using h
+      simpa [hfac.extend_apply, h0 (s n)] using h
     have hfin : (Set.range s).Finite := by
       have h := NormedAddGroup.tendsto_nhds_zero.1 x.tendsto_cofinite 1 one_pos
       refine (eventually_cofinite.1 h).subset ?_
@@ -342,7 +354,7 @@ theorem diagonalCLM_surjective_iff {d : I →ᵇ K} :
       .of_forall fun n ↦ Set.mem_image_of_mem _ ⟨n, rfl⟩
     exact h0 i (norm_eq_zero.1 hi)
   · have h := isUnit_diagonalCLM (BoundedContinuousFunction.isUnit_iff_exists_pos_le_norm.2 hd)
-    exact ((Module.End.isUnit_iff _).1 (h.map ContinuousLinearMap.toLinearMapRingHom)).2
+    exact (ContinuousLinearMap.isHomeomorph_of_isUnit h).surjective
 
 /-- **Invertible diagonal operators**: over a normed division ring, the diagonal operator of `d` is
 invertible exactly when the entries of `d` are bounded away from zero, equivalently when `d` is a
@@ -352,7 +364,7 @@ theorem isUnit_diagonalCLM_iff_exists_pos_le_norm {d : I →ᵇ K} :
     IsUnit (diagonalCLM d) ↔ ∃ c > 0, ∀ i, c ≤ ‖d i‖ := by
   refine ⟨fun h ↦ diagonalCLM_surjective_iff.1 ?_, fun h ↦
     isUnit_diagonalCLM (BoundedContinuousFunction.isUnit_iff_exists_pos_le_norm.2 h)⟩
-  exact ((Module.End.isUnit_iff _).1 (h.map ContinuousLinearMap.toLinearMapRingHom)).2
+  exact (ContinuousLinearMap.isHomeomorph_of_isUnit h).surjective
 
 end NormedDivisionRing
 

@@ -106,6 +106,7 @@ theorem exists_eq_congrLeft_iff [DiscreteTopology I] [NormedRing R] [Nontrivial 
   · rintro ⟨e, he⟩
     refine ⟨e.symm.toHomeomorphOfDiscrete, matrixCoeff_injective ?_⟩
     rw [he, matrixCoeff_congrLeft]
-    rfl
+    ext i j
+    simp [Equiv.toHomeomorphOfDiscrete]
 
 end ContinuousLinearMap

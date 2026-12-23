@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Diagonal
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Reindex
+import Mathlib.Data.Matrix.Reflection
 
 /-!
 # Reindexing and diagonal operators on model spaces: worked examples
@@ -35,12 +36,13 @@ section Cyclic
 variable {R : Type*} [SeminormedRing R]
 
 /-- Reindexing along `0 ↦ 1 ↦ 2 ↦ 0` sends the coordinate vector at `0` to the one at `1`. -/
-example : congrLeft R R (finRotate 3).toHomeomorphOfDiscrete (single 0 1) = single 1 1 :=
-  congrLeft_single _ 0 1
+example : congrLeft R R (finRotate 3).toHomeomorphOfDiscrete (single 0 1) = single 1 1 := by
+  simp [Equiv.toHomeomorphOfDiscrete]
 
 /-- The matrix of the reindexing along `0 ↦ 1 ↦ 2 ↦ 0`. -/
-example : (congrLeft R R (finRotate 3).toHomeomorphOfDiscrete :
-    C₀(Fin 3, R) →L[R] C₀(Fin 3, R)).matrixCoeff = !![0, 0, 1; 1, 0, 0; 0, 1, 0] := by
+theorem matrixCoeff_congrLeft_finRotate_three :
+    (congrLeft R R (finRotate 3).toHomeomorphOfDiscrete :
+      C₀(Fin 3, R) →L[R] C₀(Fin 3, R)).matrixCoeff = !![0, 0, 1; 1, 0, 0; 0, 1, 0] := by
   ext i j
   rw [ContinuousLinearMap.matrixCoeff_congrLeft_apply]
   fin_cases i <;> fin_cases j <;> simp [Equiv.toHomeomorphOfDiscrete]
@@ -48,10 +50,8 @@ example : (congrLeft R R (finRotate 3).toHomeomorphOfDiscrete :
 /-- The inverse reindexing has the transposed matrix. -/
 example : ((congrLeft R R (finRotate 3).toHomeomorphOfDiscrete).symm :
     C₀(Fin 3, R) →L[R] C₀(Fin 3, R)).matrixCoeff = !![0, 1, 0; 0, 0, 1; 1, 0, 0] := by
-  rw [ContinuousLinearMap.matrixCoeff_congrLeft_symm]
-  ext i j
-  rw [Matrix.transpose_apply, ContinuousLinearMap.matrixCoeff_congrLeft_apply]
-  fin_cases i <;> fin_cases j <;> simp [Equiv.toHomeomorphOfDiscrete]
+  rw [ContinuousLinearMap.matrixCoeff_congrLeft_symm, matrixCoeff_congrLeft_finRotate_three]
+  exact (Matrix.transposeᵣ_eq _).symm
 
 end Cyclic
 

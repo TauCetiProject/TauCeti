@@ -509,8 +509,8 @@ theorem ringInverse_apply {α R : Type*} [TopologicalSpace α] [SeminormedRing R
       ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R)))
 
 /-- **Units among bounded functions**: a bounded continuous function with values in a normed
-division ring is a unit exactly when it is bounded away from zero, that is, when its pointwise
-inverse is bounded. -/
+division ring is a unit exactly when it is bounded away from zero, that is, when it is nowhere zero
+and its pointwise inverse is bounded. -/
 theorem isUnit_iff_exists_pos_le_norm {α K : Type*} [TopologicalSpace α] [NormedDivisionRing K]
     {f : α →ᵇ K} : IsUnit f ↔ ∃ c > 0, ∀ x, c ≤ ‖f x‖ := by
   constructor
