@@ -204,7 +204,7 @@ omit [Fintype n] [DecidableEq n] in
 private theorem analyticAt_addMonoidAlgebraLift_expPoint [Finite n] (t : n → ℝ)
     (R : AddMonoidAlgebra ℂ (n → ℤ)) (w : ℂ) :
     AnalyticAt ℂ (fun w ↦ (Pi.basisFun ℤ n).addMonoidAlgebraLift (expPoint ε t w) R) w :=
-  Module.Basis.analyticAt_addMonoidAlgebraLift_basisFun
+  (Pi.basisFun ℤ n).analyticAt_addMonoidAlgebraLift
     (fun a ↦ by simp only [coe_expPoint]; fun_prop) R
 
 private theorem signMatrix_mul_diagonal_expPoint (t : n → ℝ) (w : ℂ) :
