@@ -724,7 +724,7 @@ private theorem mul_mul_ofEnd_term (F G H : HallAlgebra k) (g : Module.End k V)
       ∑ U ∈ Finset.univ.filter (fun U : g.invtSubmodule ↦ U.val ≤ W.val),
         chainTerm F G H g U W := by
   rw [mul_ofEnd_invtRestrict, Finset.sum_mul]
-  rfl
+  simp only [chainTerm]
 
 open scoped Classical in
 /-- `(A ∗ (B ∗ C))(g)` is the sum of `chainTerm` over the chains `U ≤ W`, grouped by `U`. -/
@@ -873,10 +873,9 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
       moebius (ofEnd (g.invtRestrict U.prop)) = if W = ⊥ then 1 else 0 := by
   have h := congrArg (· (ofEnd (g.invtRestrict W.prop))) (moebius_mul_constOne (k := k))
   simp only [mul_ofEnd_invtRestrict, constOne_apply, mul_one, one_apply, dim_ofEnd,
-    Submodule.finrank_eq_zero] at h
+    Submodule.finrank_eq_zero, Subtype.coe_le_coe] at h
   have hW : W = ⊥ ↔ (W : Submodule k V) = ⊥ := Module.End.invtSubmodule.mk_eq_bot_iff g W.prop
   simp only [hW, ← h]
-  rfl
 
 /-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
 value of the unit `1`. -/
