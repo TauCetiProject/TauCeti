@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import TauCeti.Topology.Instances.RealVectorSpace
-import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 
 /-!
@@ -121,21 +121,6 @@ variable {𝕜 X E F : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace X]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] {μ : Measure X}
 
-/-- An operator-family bound controls every weighted vector integral. -/
-theorem norm_integral_smul_apply_le_of_opNorm_le (K : X → E →L[𝕜] F)
-    {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖K x‖ ≤ C) {f : X → 𝕜} (hf : Integrable (fun x => ‖f x‖) μ) (v : E) :
-    ‖∫ x, f x • K x v ∂μ‖ ≤ C * (∫ x, ‖f x‖ ∂μ) * ‖v‖ := by
-  calc
-    ‖∫ x, f x • K x v ∂μ‖ ≤ ∫ x, ‖f x‖ * (C * ‖v‖) ∂μ := by
-      refine norm_integral_le_of_norm_le (hf.mul_const _) ?_
-      filter_upwards [hC] with x hx
-      rw [norm_smul]
-      gcongr
-      exact (K x).le_of_opNorm_le hx v
-    _ = C * (∫ x, ‖f x‖ ∂μ) * ‖v‖ := by
-      rw [integral_mul_const]
-      ring
-
 variable (K : X → E →L[𝕜] F)
 
 /-- Integrate a bounded operator family with integrable weighted vector orbits. -/
@@ -163,7 +148,8 @@ def weightedStrongIntegralL1 (μ : Measure X)
         simp_rw [map_smul, smul_comm c]))
     hbdd.choose fun f v => by
       simpa [L1.norm_eq_integral_norm] using
-        norm_integral_smul_apply_le_of_opNorm_le K hbdd.choose_spec (L1.integrable_coeFn f).norm v
+        (norm_integral_smul_le (L1.integrable_coeFn f)
+          (hbdd.choose_spec.mono fun x hx ↦ (K x).le_of_opNorm_le hx v)).trans_eq (by ring)
 
 /-- The weighted strong integral retains the actual vectorwise integral formula. -/
 @[simp]
@@ -209,6 +195,7 @@ theorem norm_weightedStrongIntegralL1_le (μ : Measure X)
     have hC0 : 0 ≤ C := (norm_nonneg _).trans hx
     refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hC0 (norm_nonneg f)) fun v => ?_
     simpa [weightedStrongIntegralL1_apply, L1.norm_eq_integral_norm] using
-      norm_integral_smul_apply_le_of_opNorm_le K hC (L1.integrable_coeFn f).norm v
+      (norm_integral_smul_le (L1.integrable_coeFn f)
+        (hC.mono fun x hx ↦ (K x).le_of_opNorm_le hx v)).trans_eq (by ring)
 
 end TauCeti

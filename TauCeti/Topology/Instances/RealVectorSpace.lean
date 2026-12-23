@@ -28,7 +28,7 @@ a real normed space satisfies `‖r • x‖ ≤ C * ‖r‖ * ‖x‖` for some
 
 For a Hausdorff real topological vector space with separately continuous ring multiplication,
 `map_real_smul` gives scalar compatibility in both slots:
-`NonUnitalNonAssocRing.isScalarTower_real` and `NonUnitalNonAssocRing.smulCommClass_real`.
+`NonUnitalNonAssocRing.isScalarTower_real`.
 Likewise, a scalar type acting on a Hausdorff real topological vector space by continuous additive maps
 acts by real-linear maps, so its action commutes with real scalars
 (`ContinuousConstSMul.smulCommClass_real`), and a ring that is a real topological vector space
@@ -75,13 +75,6 @@ theorem isScalarTower_real : IsScalarTower ℝ A A := by
   constructor
   intro r a b
   exact map_real_smul (AddMonoidHom.mulRight b) (continuous_mul_const b) r a
-
-/-- On a Hausdorff real topological vector space, separately continuous ring multiplication
-is real-linear in its second argument. -/
-theorem smulCommClass_real : SMulCommClass ℝ A A := by
-  constructor
-  intro r a b
-  exact (map_real_smul (AddMonoidHom.mulLeft a) (continuous_const_mul a) r b).symm
 
 end NonUnitalNonAssocRing
 
