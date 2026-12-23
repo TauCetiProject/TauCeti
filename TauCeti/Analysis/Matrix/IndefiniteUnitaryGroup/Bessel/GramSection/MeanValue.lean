@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
