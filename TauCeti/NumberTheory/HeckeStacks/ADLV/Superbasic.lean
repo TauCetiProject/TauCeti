@@ -55,23 +55,19 @@ variable {K : Type*} [Field K] {h : ℕ}
 
 /-! ### The superbasic element -/
 
-/-- For `σ = id`, the superbasic Frobenius is a linear automorphism. -/
-private theorem superbasicFrobenius_id_bijective [NeZero h] (m : ℕ) (ϖ : Kˣ) :
-    Function.Bijective (superbasicFrobenius (h := h) m (RingHom.id K) (ϖ : K)) :=
-  have hsurj := superbasicFrobenius_surjective Function.surjective_id ϖ.ne_zero
-  ⟨LinearMap.injective_iff_surjective.mpr hsurj, hsurj⟩
-
 /-- The *superbasic element* `b` of `GL_h(K)` of slope `m / h` ([Vie06, §2]): `b e_i = e_{i+m}`,
 where `e_{i+h} = ϖ e_i`. -/
 noncomputable def superbasicElement [NeZero h] (m : ℕ) (ϖ : Kˣ) : GL (Fin h) K :=
   (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
-    (superbasicFrobenius_id_bijective m ϖ)).toMatrixGLₛₗ (Pi.basisFun K (Fin h))
+    (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero)).toMatrixGLₛₗ
+      (Pi.basisFun K (Fin h))
 
 /-- `b σ(x)` is the superbasic Frobenius of `x`. -/
 theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ) (x : Fin h → K) :
     (superbasicElement m ϖ : GL (Fin h) K).val *ᵥ (σ ∘ x) = superbasicFrobenius m σ (ϖ : K) x := by
   refine (LinearEquiv.toMatrixGLₛₗ_mulVec_repr (LinearEquiv.ofBijective _
-    (superbasicFrobenius_id_bijective m ϖ)) (Pi.basisFun K (Fin h)) (σ ∘ x)).trans ?_
+    (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))
+    (Pi.basisFun K (Fin h)) (σ ∘ x)).trans ?_
   ext k
   simp
 

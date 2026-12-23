@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.HodgeType
 public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.Algebra.Module.LinearMap.DivisionRing
-import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Colength
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
@@ -205,8 +205,8 @@ private theorem mem_superlevel_iff (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1
   rw [← hu, Basis.mem_span_integer_iff] at hx
   refine forall_congr' fun i => ?_
   have hi := hx i
-  simp only [map_smul, smul_apply, smul_eq_mul, u.repr_map_of_forall_map_eq_smul e hue, v.map_mul,
-    v.map_inv, hσ, AddValuation.map_pow_of_map_eq_one hϖ]
+  simp only [map_smul, smul_apply, smul_eq_mul, LinearMap.repr_apply_of_forall_apply_eq_smul hue,
+    v.map_mul, v.map_inv, hσ, AddValuation.map_pow_of_map_eq_one hϖ]
   generalize v (u.repr x i) = w at hi ⊢
   induction w using WithTop.recTopCoe with
   | top => simp

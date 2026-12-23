@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.RingTheory.Valuation.AddValuation
-import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 
 /-!
 # Hodge types of lattices for a semilinear map
@@ -95,7 +95,7 @@ theorem HasHodgeType.apply_mem (hM : HasHodgeType v Φ ϖ μ M) (hσ : ∀ c, v 
   rw [← hu, Basis.mem_span_integer_iff] at hx
   rw [← he, Basis.mem_span_integer_iff]
   intro i
-  rw [u.repr_map_of_forall_map_eq_smul e hue, v.map_mul, hσ, v.map_pow]
+  rw [LinearMap.repr_apply_of_forall_apply_eq_smul hue, v.map_mul, hσ, v.map_pow]
   exact add_nonneg (hx i) (nsmul_nonneg hϖ _)
 
 end Semilinear
@@ -106,21 +106,6 @@ section Locus
 
 variable {K Γ : Type*} [Field K] [LinearOrderedAddCommGroupWithTop Γ] {v : AddValuation K Γ}
   {σ : K →+* K} {n : Type*} [Fintype n] [DecidableEq n] {b g : GL n K} {ϖ : Kˣ} {μ : n → ℕ}
-
-/-- The columns of `b σ(P) = Q ϖ^μ`: the map `x ↦ b σ(x)` takes the `i`-th column of `P` to
-`ϖ ^ μ i` times the `i`-th column of `Q`. -/
-private theorem mul_map_eq_mul_diagonal_iff {P Q : GL n K} :
-    b * GeneralLinearGroup.map σ P =
-        Q * GeneralLinearGroup.diagonal (fun i => ϖ ^ μ i) ↔
-      ∀ i, b.val.mulVecSemilinear σ ((P • Pi.basisFun K n) i) =
-        (ϖ : K) ^ μ i • (Q • Pi.basisFun K n) i := by
-  rw [← Units.val_inj, ← col_inj, funext_iff]
-  refine forall_congr' fun i => ?_
-  rw [Units.val_mul, col_mul_eq_mulVec_col, GeneralLinearGroup.val_map_apply, col_map,
-    ← mulVecSemilinear_apply, Units.val_mul _ (GeneralLinearGroup.diagonal _),
-    col_mul_eq_mulVec_col, GeneralLinearGroup.coe_diagonal_apply, col_diagonal, mulVec_single,
-    op_smul_eq_smul, GeneralLinearGroup.coe_smul_basisFun, GeneralLinearGroup.coe_smul_basisFun,
-    Units.val_pow_eq_pow_val]
 
 /-- If the lattice `g O^n` has Hodge type `μ`, then the coset of `g` lies in the affine
 Deligne–Lusztig locus of `b` and `ϖ^μ`. Nothing is assumed on `σ` or `ϖ`. -/
@@ -135,13 +120,16 @@ theorem HasHodgeType.mk_mem_affineDeligneLusztigPoints
   obtain ⟨P, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective u
   obtain ⟨Q, rfl⟩ := GeneralLinearGroup.smul_basisFun_surjective e
   rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice] at hu he
+  have hPQ : b * GeneralLinearGroup.map σ P =
+      Q * GeneralLinearGroup.diagonal fun i => ϖ ^ μ i :=
+    GeneralLinearGroup.mul_map_eq_mul_diagonal_iff.mpr fun i => by
+      simpa only [Units.val_pow_eq_pow_val] using hue i
   -- `P` represents the coset of `g`, and `P⁻¹ b σ(P) = (P⁻¹ Q) ϖ^μ`.
   refine mem_affineDeligneLusztigPoints_iff.mpr ⟨P, DoubleCoset.mem_doubleCoset.mpr
     ⟨P⁻¹ * Q, GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff.mp
       (hu.trans he.symm), 1, one_mem _, ?_⟩,
     QuotientGroup.eq.mpr (GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff.mp hu)⟩
-  rw [MonoidHom.twistedConjugate_apply, mul_assoc, mul_map_eq_mul_diagonal_iff.mpr hue,
-    mul_one, mul_assoc]
+  rw [MonoidHom.twistedConjugate_apply, mul_assoc, hPQ, mul_one, mul_assoc]
 
 /-- **Hodge types and relative positions.** Let `σ` be surjective and preserve `v`. The lattice
 `g O^n` has Hodge type `μ` exactly when the coset of `g` lies in the affine Deligne–Lusztig locus of
@@ -182,8 +170,9 @@ theorem hasHodgeType_coefficientLattice_iff (hσ : ∀ c, v (σ c) = v c)
     group
   refine hasHodgeType_iff.mpr
     ⟨(g * GeneralLinearGroup.map (algebraMap _ K) k₃) • Pi.basisFun K n,
-      (g * GeneralLinearGroup.map (algebraMap _ K) k₁) • Pi.basisFun K n, ?_, ?_,
-      mul_map_eq_mul_diagonal_iff.mp hmul⟩
+      (g * GeneralLinearGroup.map (algebraMap _ K) k₁) • Pi.basisFun K n, ?_, ?_, fun i => by
+      simpa only [Units.val_pow_eq_pow_val] using
+        GeneralLinearGroup.mul_map_eq_mul_diagonal_iff.mp hmul i⟩
   · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
     exact GeneralLinearGroup.coefficientLattice_mul g k₃
   · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]

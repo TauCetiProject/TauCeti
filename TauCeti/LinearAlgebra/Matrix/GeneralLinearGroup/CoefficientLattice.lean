@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
-import TauCeti.Algebra.Module.ProjectiveLattice
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -17,7 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.Range
 
 For `K` an algebra over `R`, `coefficientLattice` is the image of the coefficient vectors
 under an invertible matrix over `K`, or equivalently the `R`-span of the columns of the matrix
-(`Matrix.GeneralLinearGroup.span_range_col_eq_coefficientLattice`).
+(`Matrix.GeneralLinearGroup.span_range_col_eq_coefficientLattice`). For `R → K` injective it is the
+translate of `TauCeti.ProjectiveLattice.standard` by the matrix
+(`Matrix.GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice`).
 The polynomial-lattice specialization takes `R := k[X]`
 and `K := RatFunc.CompletionAtInfty k`, with the algebra structure given by `RingHom.toAlgebra`
 on the composite of the algebra maps through `RatFunc k`. The completion is defined in
@@ -112,21 +114,26 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
   simpa only [Matrix.mulVecLin_apply] using
     (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
 
+/-- If `R → K` is injective, the coefficient lattice of `M` is the image of the standard lattice
+under `M`. -/
+theorem toSubmodule_smul_standard_eq_coefficientLattice {R K : Type*} [CommRing R]
+    [CommRing K] [Algebra R K] [FaithfulSMul R K] (M : GL n K) :
+    (M • TauCeti.ProjectiveLattice.standard R K n).toSubmodule = coefficientLattice M := by
+  have hmap : (Algebra.linearMap R K).compLeft n = Pi.algebraMap n R K :=
+    LinearMap.ext fun x => funext fun i => by simp [Pi.algebraMap]
+  rw [TauCeti.ProjectiveLattice.toSubmodule_GL_smul, TauCeti.ProjectiveLattice.toSubmodule_standard,
+    ← LinearMap.range_comp, hmap, coefficientLattice]
+
 /-- If `R → K` is injective, two invertible matrices over `K` have the same coefficient lattice
 exactly when they lie in the same left coset of the image of `GL n R`. -/
 theorem coefficientLattice_eq_coefficientLattice_iff {R K : Type*} [CommRing R]
     [CommRing K] [Algebra R K] [FaithfulSMul R K] {M N : GL n K} :
     (coefficientLattice M : Submodule R (n → K)) = coefficientLattice N ↔
       M⁻¹ * N ∈ (GeneralLinearGroup.map (algebraMap R K)).range := by
-  have hsmul (g : GL n K) : (g • TauCeti.ProjectiveLattice.standard R K n).toSubmodule =
-      coefficientLattice g := by
-    have hmap : (Algebra.linearMap R K).compLeft n = Pi.algebraMap n R K :=
-      LinearMap.ext fun x => funext fun i => by simp [Pi.algebraMap]
-    rw [TauCeti.ProjectiveLattice.toSubmodule_GL_smul,
-      TauCeti.ProjectiveLattice.toSubmodule_standard, ← LinearMap.range_comp, hmap,
-      coefficientLattice]
   rw [← TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff,
-    ← TauCeti.ProjectiveLattice.toSubmodule_injective.eq_iff, hsmul, hsmul]
+    ← TauCeti.ProjectiveLattice.toSubmodule_injective.eq_iff,
+    toSubmodule_smul_standard_eq_coefficientLattice,
+    toSubmodule_smul_standard_eq_coefficientLattice]
 
 /-- **The stabilizer of a coefficient lattice.** The conjugate `g M_n(R) g⁻¹` of the matrices with
 entries in `R` consists of the matrices preserving the column lattice `g Rⁿ`. -/

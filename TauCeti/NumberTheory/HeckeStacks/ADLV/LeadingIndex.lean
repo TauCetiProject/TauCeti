@@ -80,8 +80,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   leading index is unchanged by adding a vector of larger leading index, and multiplying by `c`
   adds `h v(c)`.
 * `TauCeti.ADLV.leadingIndex_superbasicFrobenius`: `b σ` raises leading indices by `m`; it is
-  surjective when `σ` is (`TauCeti.ADLV.superbasicFrobenius_surjective`), and replacing `b` by
-  `ϖ ^ k b` replaces `m` by `m + k h` (`TauCeti.ADLV.superbasicFrobenius_add_mul`).
+  bijective when `σ` is surjective (`TauCeti.ADLV.superbasicFrobenius_bijective`), and replacing
+  `b` by `ϖ ^ k b` replaces `m` by `m + k h` (`TauCeti.ADLV.superbasicFrobenius_add_mul`).
 * `Submodule.coe_le_superbasicPhi_iff`: if `A(M)` is bounded below, `n ≤ φ_M(a)` exactly
   when some `x ∈ M` of leading index `a` satisfies `b σ(x) ∈ ϖ^n M`.
 * `TauCeti.ADLV.isSemiModule_leadingIndices`: `A(M)` is a semi-module for every nonzero
@@ -432,6 +432,16 @@ theorem superbasicFrobenius_surjective [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ
   ext k
   obtain ⟨j, rfl⟩ : ∃ j, k = j + Fin.ofNat h m := ⟨k - Fin.ofNat h m, (sub_add_cancel _ _).symm⟩
   rw [superbasicFrobenius_apply_add, Function.surjInv_eq hσ, mul_div_cancel₀ _ (pow_ne_zero _ hϖ)]
+
+/-- The superbasic Frobenius `b σ` is bijective when `σ` is surjective and `ϖ ≠ 0`. -/
+theorem superbasicFrobenius_bijective [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
+    (hσ : Function.Surjective σ) (hϖ : ϖ ≠ 0) :
+    Function.Bijective (superbasicFrobenius (h := h) m σ ϖ) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx => funext fun j => ?_,
+    superbasicFrobenius_surjective hσ hϖ⟩
+  have hj := congrFun hx (j + Fin.ofNat h m)
+  rw [superbasicFrobenius_apply_add] at hj
+  simpa [hϖ] using hj
 
 /-- Multiplying the superbasic element `b` by `ϖ ^ k` replaces `m` by `m + k h`. -/
 theorem superbasicFrobenius_add_mul [NeZero h] (m k : ℕ) (σ : K →+* K) (ϖ : K)
