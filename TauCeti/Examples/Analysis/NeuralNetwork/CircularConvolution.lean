@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.Circulant
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Worked examples: the spectrum of circular convolution layers
@@ -156,11 +157,6 @@ end Shift
 
 section TwoTaps
 
-/-- A sum over `ZMod 2` has two terms. -/
-private theorem sum_zmod_two {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) :
-    ∑ x, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The character `e(r / 2)` of `ZMod 2` takes the value `-1` at `1`. -/
 private theorem stdAddChar_one_zmod_two : ZMod.stdAddChar (1 : ZMod 2) = -1 := by
   simpa using ZMod.stdAddChar_natCast_self 1
@@ -183,7 +179,7 @@ theorem convSymbol_zmod_two (v : ZMod 1) :
       convSymbol K 1 v = of (fun _ _ ↦ ((K 0 0 0 0 - K 0 0 1 0 : ℝ) : ℂ)) := by
   rw [convSymbol_single_channel, convSymbol_single_channel]
   constructor <;> ext o c <;>
-    simp [sum_zmod_two, stdAddChar_one_zmod_two, sub_eq_add_neg]
+    simp [ZMod.sum_univ_two, stdAddChar_one_zmod_two, sub_eq_add_neg]
 
 /-- On `ZMod 2`, the `ℓ²` operator norm of the circular convolution with the kernel `(K₀, K₁)` is
 `max (|K₀ + K₁|, |K₀ - K₁|)`. -/
@@ -192,9 +188,9 @@ theorem l2_opNorm_circularConvMatrix_zmod_two :
   rw [l2_opNorm_circularConvMatrix_single_channel]
   set P := fun u : ZMod 2 ↦ ∑ p, (K 0 0 p 0 : ℂ) * ZMod.stdAddChar (u * p)
   have h₀ : ‖P 0‖ = |K 0 0 0 0 + K 0 0 1 0| := by
-    simp [P, sum_zmod_two, ← Complex.ofReal_add, Complex.norm_real]
+    simp [P, ZMod.sum_univ_two, ← Complex.ofReal_add, Complex.norm_real]
   have h₁ : ‖P 1‖ = |K 0 0 0 0 - K 0 0 1 0| := by
-    simp [P, sum_zmod_two, stdAddChar_one_zmod_two, ← sub_eq_add_neg, ← Complex.ofReal_sub,
+    simp [P, ZMod.sum_univ_two, stdAddChar_one_zmod_two, ← sub_eq_add_neg, ← Complex.ofReal_sub,
       Complex.norm_real]
   refine le_antisymm ((pi_norm_le_iff_of_nonneg (le_max_of_le_left (abs_nonneg _))).2 fun u ↦ ?_)
     (max_le (h₀ ▸ norm_le_pi_norm P 0) (h₁ ▸ norm_le_pi_norm P 1))
@@ -224,7 +220,7 @@ theorem circularConvMatrix_twoChannelKernel_mulVec (x : Fin 2 × (ZMod 2 × ZMod
 theorem convSymbol_twoChannelKernel (u : ZMod 2) (v : ZMod 1) :
     convSymbol twoChannelKernel u v = replicateRow (Fin 1) ![1, ZMod.stdAddChar u] := by
   ext o c
-  fin_cases c <;> simp [twoChannelKernel, Unique.default_eq (0 : ZMod 1), sum_zmod_two]
+  fin_cases c <;> simp [twoChannelKernel, Unique.default_eq (0 : ZMod 1), ZMod.sum_univ_two]
 
 /-- The Gram matrix `Pᴴ P` of each symbol of `twoChannelKernel` has characteristic polynomial
 `X² - 2X`: its eigenvalues are `2` and `0`. -/
