@@ -381,6 +381,20 @@ theorem equivalence_iff_refl_and_euclidean :
 
 end Pow
 
+/-- Inclusion of predecessor-closed sets in reverse order implies inclusion of the
+reflexive transitive closures after projecting both relations along any map. -/
+theorem reflTransGen_map_le_of_lower {I Λ : Type*} (ρ : I → Λ) {r q : I → I → Prop}
+    (h : ∀ s : Set I, (∀ i ∉ s, ∀ j ∈ s, ¬q i j) → ∀ i ∉ s, ∀ j ∈ s, ¬r i j) :
+    ReflTransGen (Relation.Map r ρ ρ) ≤ ReflTransGen (Relation.Map q ρ ρ) := by
+  refine reflTransGen_le_of_le ?_
+  rintro _ _ ⟨i, j, hij, rfl, rfl⟩
+  let s := {k | ReflTransGen (Relation.Map q ρ ρ) (ρ k) (ρ j)}
+  have hs : ∀ a ∉ s, ∀ b ∈ s, ¬q a b := by
+    intro a ha b hb hab
+    exact ha (ReflTransGen.head ⟨a, b, hab, rfl, rfl⟩ hb)
+  by_contra hn
+  exact h s hs i hn j ReflTransGen.refl hij
+
 end Relation
 
 /-- An element accessible for `r` is not related to itself. -/

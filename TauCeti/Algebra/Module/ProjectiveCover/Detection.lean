@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Category.ModuleCat.Quotient
-import Mathlib.RingTheory.FiniteLength
+import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
+import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 
 /-!
 # Detecting support by morphisms to extensions of simple modules
@@ -86,18 +87,29 @@ vanishing from any finite-length module with that bound, in every degree. -/
 theorem ext_eq_zero_of_supportedOn {n : ℕ} (hM : D.supportedOn s M)
     (he : ∀ j ∈ s, ∀ x : Ext.{t} (D.L j) N n, x = 0) (x : Ext.{t} M N n) :
     x = 0 := by
-  revert hM x
-  refine D.induction_simple_quotient (M := M) (fun X ↦
-    D.supportedOn s X → ∀ y : Ext.{t} X N n, y = 0) ?_ ?_
-  · intro X hz _ y
-    have := subsingleton_ext_of_isZero_left.{t} hz N n
+  let Q := ObjectProperty.ofObj fun _ : Unit ↦ N
+  have hfl : IsFiniteLength R M :=
+    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
+  suffices D.supportedOn s M → Q.extLeftOrthogonal n M from
+    ObjectProperty.extLeftOrthogonal_iff.mp (this hM) ⟨()⟩ x
+  refine ModuleCat.prop_of_isFiniteLength M hfl
+    (fun X ↦ D.supportedOn s X → Q.extLeftOrthogonal n X) ?_ ?_ ?_
+  · intro X hz _
+    rw [ObjectProperty.extLeftOrthogonal_iff]
+    intro Y _ y
+    have := subsingleton_ext_of_isZero_left.{t} hz Y n
     exact Subsingleton.elim _ _
-  intro S hS j e ih h y
-  have := hS.epi_g
+  · intro X hX h
+    rw [ObjectProperty.extLeftOrthogonal_iff]
+    rintro _ ⟨_⟩ y
+    obtain ⟨j, ⟨e⟩⟩ := D.complete (ModuleCat.of R X)
+    have hj := (D.supportedOn_simple_iff s j).mp ((D.supportedOn s).prop_of_epi e.hom h)
+    exact ext_eq_zero_of_iso e (he j hj) y
+  intro S hS h₁ h₃ h
   have := hS.mono_f
-  have hj := (D.supportedOn_simple_iff s j).mp ((D.supportedOn s).prop_of_epi (S.g ≫ e.hom) h)
-  obtain ⟨z, hz⟩ := Ext.contravariant_sequence_exact₂ hS N y
-    (ih ((D.supportedOn s).prop_of_mono S.f h) _)
-  rw [← hz, ext_eq_zero_of_iso e (he j hj) z, Ext.comp_zero]
+  have := hS.epi_g
+  exact (Q.isExtensionClosed_extLeftOrthogonal n).prop_X₂
+    ((ExactStructure.abelian_conflation S).mpr hS)
+    (h₁ ((D.supportedOn s).prop_of_mono S.f h)) (h₃ ((D.supportedOn s).prop_of_epi S.g h))
 
 end TauCeti.LabelledCovers

@@ -132,7 +132,8 @@ private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
       exact he k hk (D.mem_of_supportedOn_of_ne_zero (supportedOn_standardQuotient D j) f hf)
     exact ⟨he j hj le_rfl i hi, h.simple_ext_two hι hΔ (fun k hk hkj ↦ he k hk hkj i hi)⟩
 
-/-- Proper costandards detect the same lower sets, with the arrows reversed.
+/-- A set supports its standards and proper costandards exactly when all maps and
+first extensions from its proper costandards to those outside the set vanish.
 Only the two testing families need to have finite length. -/
 theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratified D)
     (hι : ∀ i, IsEssentialMono (ι i)) (s : Set I) :

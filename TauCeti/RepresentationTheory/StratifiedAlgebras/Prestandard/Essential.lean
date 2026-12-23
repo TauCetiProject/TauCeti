@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Standa
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.ProperCut
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Essential
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Comparison
+import TauCeti.Logic.Relation
 import Mathlib.CategoryTheory.HomCongr
 
 /-!
@@ -16,9 +17,16 @@ import Mathlib.CategoryTheory.HomCongr
 
 An edge of the essential order records an occurrence of a simple in a standard
 or a proper costandard. Project the edges to the fixed strata before taking
-reflexive transitive closure. The resulting relation is unchanged if one uses
-nonzero maps and first extensions between standards, or the reverse arrows
-between proper costandards.
+reflexive transitive closure. For prestandard stratifications with essential
+injective envelopes of the simples, nonzero maps and first extensions between
+standards generate this relation. If standards and proper costandards have finite
+length, the reversed arrows between proper costandards also generate it.
+
+For preservation of prestandard stratification in S4.4, every essential upper
+set is closed under outgoing first extensions of standards. Thus
+`hasFiniteFlag_P_of_ext_eq_zero` restricts the standard flag of each projective
+cover to the essential upper set of its label. The reversed description tests
+the same cuts using proper costandards, without computing standard supports.
 
 The proof compares lower sets. Since the inverse image of a set of strata is
 a set of labels, the comparison works for any map of labels. Taking that map
@@ -53,10 +61,37 @@ def stratumEssentialLE [Preorder I] (D : LabelledCovers.{u, v} R I)
 
 /-- Unfold the relation to introduce generating pairs or induct on a path of strata. -/
 theorem stratumEssentialLE_def [Preorder I] (D : LabelledCovers.{u, v} R I)
-    (ι : ∀ i, D.L i ⟶ E i) (ρ : I → Λ) :
-    stratumEssentialLE D ι ρ = ReflTransGen (Relation.Map (fun i j ↦
+    (ι : ∀ i, D.L i ⟶ E i) (ρ : I → Λ) (a b : Λ) :
+    stratumEssentialLE D ι ρ a b ↔ ReflTransGen (Relation.Map (fun i j ↦
       (∃ f : D.P i ⟶ standardQuotient D.P j, f ≠ 0) ∨
-      ∃ f : D.P i ⟶ properCostandard ι j, f ≠ 0) ρ ρ) := Eq.refl _
+      ∃ f : D.P i ⟶ properCostandard ι j, f ≠ 0) ρ ρ) a b := Iff.rfl
+
+section Steps
+
+variable [Preorder I] {ρ : I → Λ}
+
+/-- Every stratum is related to itself. -/
+theorem stratumEssentialLE_refl (a : Λ) : stratumEssentialLE D ι ρ a a :=
+  ReflTransGen.refl
+
+/-- Concatenate two paths of strata. -/
+theorem stratumEssentialLE_trans {a b c : Λ} (h : stratumEssentialLE D ι ρ a b)
+    (k : stratumEssentialLE D ι ρ b c) : stratumEssentialLE D ι ρ a c :=
+  ReflTransGen.trans h k
+
+/-- A simple occurring in a standard gives an essential inequality. -/
+theorem stratumEssentialLE_of_standardQuotient {i j : I}
+    (f : D.P i ⟶ standardQuotient D.P j) (hf : f ≠ 0) :
+    stratumEssentialLE D ι ρ (ρ i) (ρ j) :=
+  ReflTransGen.single ⟨i, j, Or.inl ⟨f, hf⟩, rfl, rfl⟩
+
+/-- A simple occurring in a proper costandard gives an essential inequality. -/
+theorem stratumEssentialLE_of_properCostandard {i j : I}
+    (f : D.P i ⟶ properCostandard ι j) (hf : f ≠ 0) :
+    stratumEssentialLE D ι ρ (ρ i) (ρ j) :=
+  ReflTransGen.single ⟨i, j, Or.inr ⟨f, hf⟩, rfl, rfl⟩
+
+end Steps
 
 section Bounds
 
@@ -78,6 +113,21 @@ theorem stratumEssentialLE_antisymm [PartialOrder Λ] (hρ : Monotone ρ)
     (hab : stratumEssentialLE D ι ρ a b) (hba : stratumEssentialLE D ι ρ b a) : a = b :=
   le_antisymm (stratumEssentialLE_le hρ hι _ _ hab) (stratumEssentialLE_le hρ hι _ _ hba)
 
+/-- The essential partial order on the fixed strata. -/
+@[instance_reducible] def stratumEssentialOrder [PartialOrder Λ] (hρ : Monotone ρ)
+    (hι : ∀ i, IsEssentialMono (ι i)) : PartialOrder Λ where
+  le := stratumEssentialLE D ι ρ
+  lt i j := stratumEssentialLE D ι ρ i j ∧ ¬ stratumEssentialLE D ι ρ j i
+  le_refl := stratumEssentialLE_refl
+  le_trans _ _ _ := stratumEssentialLE_trans
+  le_antisymm _ _ := stratumEssentialLE_antisymm hρ hι
+
+@[simp]
+theorem stratumEssentialOrder_le [PartialOrder Λ] (hρ : Monotone ρ)
+    (hι : ∀ i, IsEssentialMono (ι i)) (a b : Λ) :
+    (stratumEssentialOrder hρ hι).le a b ↔ stratumEssentialLE D ι ρ a b :=
+  Iff.rfl
+
 end Bounds
 
 private theorem lower_iff_supportedOn [Preorder I] (ι : ∀ i, D.L i ⟶ E i) (s : Set I) :
@@ -91,26 +141,16 @@ private theorem lower_iff_supportedOn [Preorder I] (ι : ∀ i, D.L i ⟶ E i) (
 
 /-- A relation on labels gives the essential relation after projection and closure
 if its lower sets are precisely the sets supporting their standards and proper
-costandards. Apply the lower-set test to inverse images of principal lower sets. -/
+costandards. -/
 theorem stratumEssentialLE_eq_of_supportedOn [Preorder I] (ι : ∀ i, D.L i ⟶ E i)
     (ρ : I → Λ) {q : I → I → Prop}
     (h : ∀ s : Set I, (∀ j ∈ s, D.supportedOn s (standardQuotient D.P j) ∧
       D.supportedOn s (properCostandard ι j)) ↔ ∀ i ∉ s, ∀ j ∈ s, ¬q i j) :
     stratumEssentialLE D ι ρ = ReflTransGen (Relation.Map q ρ ρ) := by
-  have step {r q : I → I → Prop}
-      (h : ∀ s : Set I, (∀ i ∉ s, ∀ j ∈ s, ¬q i j) → ∀ i ∉ s, ∀ j ∈ s, ¬r i j) :
-      ReflTransGen (Relation.Map r ρ ρ) ≤ ReflTransGen (Relation.Map q ρ ρ) := by
-    refine reflTransGen_le_of_le ?_
-    rintro _ _ ⟨i, j, hij, rfl, rfl⟩
-    let s := {k | ReflTransGen (Relation.Map q ρ ρ) (ρ k) (ρ j)}
-    have hs : ∀ a ∉ s, ∀ b ∈ s, ¬q a b := by
-      intro a ha b hb hab
-      exact ha (ReflTransGen.head ⟨a, b, hab, rfl, rfl⟩ hb)
-    by_contra hn
-    exact h s hs i hn j ReflTransGen.refl hij
-  rw [stratumEssentialLE_def]
-  exact le_antisymm (step fun s ↦ ((lower_iff_supportedOn ι s).trans (h s)).mpr)
-    (step fun s ↦ ((lower_iff_supportedOn ι s).trans (h s)).mp)
+  unfold stratumEssentialLE
+  exact le_antisymm
+    (reflTransGen_map_le_of_lower ρ fun s ↦ ((lower_iff_supportedOn ι s).trans (h s)).mpr)
+    (reflTransGen_map_le_of_lower ρ fun s ↦ ((lower_iff_supportedOn ι s).trans (h s)).mp)
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
@@ -123,7 +163,8 @@ theorem homExtStep_iff (X Y : ModuleCat.{v} R) :
     homExtStep.{t} X Y ↔ (∃ f : X ⟶ Y, f ≠ 0) ∨ ∃ x : Ext.{t} X Y 1, x ≠ 0 :=
   Iff.rfl
 
-private theorem not_homExtStep (X Y : ModuleCat.{v} R) :
+/-- Absence of a step means vanishing in degrees zero and one. -/
+theorem not_homExtStep_iff (X Y : ModuleCat.{v} R) :
     ¬homExtStep.{t} X Y ↔ (∀ f : X ⟶ Y, f = 0) ∧ ∀ x : Ext.{t} X Y 1, x = 0 := by
   simp only [homExtStep_iff, not_or, not_exists, ne_eq, not_not]
 
@@ -133,14 +174,16 @@ section Preorder
 
 variable [Preorder I]
 
-/-- Mazorchuk's criterion with fixed strata, for prestandard stratifications. -/
-theorem IsPrestandardlyStratified.stratumEssentialLE_eq_standard
+/-- For a prestandard stratification, nonzero maps and first extensions between
+standards generate the essential relation on strata. This extends Mazorchuk's
+quasihereditary criterion (Külshammer, Lemma 43). -/
+theorem IsPrestandardlyStratified.stratumEssentialLE_eq_standardQuotient
     (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i)) (ρ : I → Λ) :
     stratumEssentialLE D ι ρ = ReflTransGen (Relation.Map (fun i j ↦
       homExtStep.{t} (standardQuotient D.P i) (standardQuotient D.P j)) ρ ρ) := by
   refine stratumEssentialLE_eq_of_supportedOn ι ρ fun s ↦ ?_
-  simp only [not_homExtStep]
-  exact h.supportedOn_iff_standard_vanishing hι s
+  simp only [not_homExtStep_iff]
+  exact h.supportedOn_iff_standardQuotient_vanishing hι s
 
 variable [∀ i, IsNoetherian R (standardQuotient D.P i)]
   [∀ i, IsArtinian R (standardQuotient D.P i)]
@@ -153,7 +196,7 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_eq_properCostandard
     stratumEssentialLE D ι ρ = ReflTransGen (Relation.Map (fun i j ↦
       homExtStep.{t} (properCostandard ι j) (properCostandard ι i)) ρ ρ) := by
   refine stratumEssentialLE_eq_of_supportedOn ι ρ fun s ↦ ?_
-  simp only [not_homExtStep]
+  simp only [not_homExtStep_iff]
   exact h.supportedOn_iff_properCostandard_vanishing hι s
 
 end Preorder
@@ -179,29 +222,33 @@ theorem HasDivisionStandardEnds.stratumEssentialLE_id (hd : HasDivisionStandardE
 
 /-- Mazorchuk's description of the essential order by the first two degrees
 of the extension algebra of standards. -/
-theorem IsQuasihereditary.essentialLE_eq_standard (h : IsQuasihereditary D)
+theorem IsQuasihereditary.essentialLE_eq_standardQuotient (h : IsQuasihereditary D)
     (hι : ∀ i, IsEssentialMono (ι i)) :
     essentialLE D E = ReflTransGen (fun i j ↦
       homExtStep.{t} (standardQuotient D.P i) (standardQuotient D.P j)) := by
   obtain ⟨hs, hd⟩ := (isQuasihereditary_def D).mp h
-  rw [← hd.stratumEssentialLE_id hι, hs.stratumEssentialLE_eq_standard hι id, map_id_id]
+  rw [← hd.stratumEssentialLE_id hι, hs.stratumEssentialLE_eq_standardQuotient hι id, map_id_id]
 
 /-- The essential order can also be read from costandards, in the opposite direction. -/
 theorem IsQuasihereditary.essentialLE_eq_costandard
     [∀ i, IsNoetherian R (standardQuotient D.P i)]
     [∀ i, IsArtinian R (standardQuotient D.P i)]
-    [∀ i, IsNoetherian R (properCostandard ι i)]
-    [∀ i, IsArtinian R (properCostandard ι i)]
+    [∀ i, IsNoetherian R (costandard E i)]
+    [∀ i, IsArtinian R (costandard E i)]
     (h : IsQuasihereditary D) (hι : ∀ i, IsEssentialMono (ι i)) :
     essentialLE D E = ReflTransGen (fun i j ↦
       homExtStep.{t} (costandard E j) (costandard E i)) := by
   obtain ⟨hs, hd⟩ := (isQuasihereditary_def D).mp h
+  let e := hd.properCostandardIsoCostandard hι
+  let : ∀ i, IsNoetherian R (properCostandard ι i) :=
+    fun i ↦ isNoetherian_of_linearEquiv (e i).symm.toLinearEquiv
+  let : ∀ i, IsArtinian R (properCostandard ι i) :=
+    fun i ↦ isArtinian_of_linearEquiv (e i).symm.toLinearEquiv
   rw [← hd.stratumEssentialLE_id hι,
     hs.stratumEssentialLE_eq_properCostandard hι id, map_id_id]
   apply congrArg ReflTransGen
   funext i j
   apply propext
-  let e := hd.properCostandardIsoCostandard hι
   unfold homExtStep
   simp only [← nontrivial_iff_exists_ne]
   exact or_congr ((e j).homCongr (e i)).nontrivial_congr
