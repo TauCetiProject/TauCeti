@@ -16,11 +16,12 @@ of the Weyl elements `w_a(p_a)` of the floors `a < l` (`TauCeti.floorWeylElement
 (`TauCeti.splitWeylElement_zero`).
 
 The diagonal entry `h(f_a, w_a(c) f_a)` of the frame Gram matrix of `w_a(c)` is `c`
-(`TauCeti.frameGram_floorWeylElement`); `simp` evaluates it through the entry of `w_a(c)` at
-`(e*_a, e_a)` (`TauCeti.floorWeylElement_apply_eStar_inl`). Since `h(f_a, y f_a)` is unchanged
-when `y` is multiplied on either side by an element of `Q_{a+1} ∩ H_a`
-(`TauCeti.frameGram_mul_left_castSucc`, `TauCeti.frameGram_mul_right_castSucc`), these are the
-coordinates in which the form of floor `a + 1` descends to floor `a`.
+(`TauCeti.frameGram_floorWeylElement_castSucc_castSucc`); `simp` evaluates it through the entry
+of `w_a(c)` at `(e*_a, e_a)` (`TauCeti.floorWeylElement_apply_eStar_inl`). Since `h(f_a, y f_a)`
+is unchanged when `y` is multiplied on either side by an element of `Q_{a+1} ∩ H_a`
+(`TauCeti.frameGram_mul_left_castSucc_castSucc`,
+`TauCeti.frameGram_mul_right_castSucc_castSucc`), these are the coordinates in which the form of
+floor `a + 1` descends to floor `a`.
 
 ## References
 
@@ -52,7 +53,7 @@ theorem floorWeylElement_apply_eStar_inl (a : Fin ϱ) (c : Rˣ) :
 
 /-- The diagonal entry `h(f_a, w_a(c) f_a)` of the frame Gram matrix of the Weyl element of floor
 `a` is `c`. -/
-theorem frameGram_floorWeylElement (a : Fin ϱ) (c : Rˣ) :
+theorem frameGram_floorWeylElement_castSucc_castSucc (a : Fin ϱ) (c : Rˣ) :
     frameGram T ((floorWeylElement T a c : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) a.castSucc a.castSucc = c := by
   rw [frameGram_apply_castSucc, besselFrame_castSucc, floorWeylElement_apply_eStar_inl]

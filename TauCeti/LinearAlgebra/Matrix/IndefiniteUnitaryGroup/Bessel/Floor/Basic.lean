@@ -69,8 +69,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.apply_inl_of_mem_partialUnitriangularSubgroup_succ`,
   `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `Q_{a+1} ∩ H_a`, in particular of `𝒩_a`,
   fixes `e_a`.
-* `TauCeti.frameGram_mul_left_castSucc`, `TauCeti.frameGram_mul_right_castSucc`: multiplying
-  `y` on either side by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`.
+* `TauCeti.frameGram_mul_left_castSucc_castSucc`,
+  `TauCeti.frameGram_mul_right_castSucc_castSucc`: multiplying `y` on either side by an element of
+  `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`.
 * `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
@@ -502,7 +503,7 @@ theorem apply_inl_of_mem_floorUnipotent {a : Fin ϱ} {g : unitaryGroupOf (splitG
 
 /-- Left multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`
 of the frame Gram matrix. -/
-theorem frameGram_mul_left_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
+theorem frameGram_mul_left_castSucc_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
     (hQ : x ∈ partialUnitriangularSubgroup ϱ T (a + 1)) (hH : x ∈ floorFixingSubgroup ϱ T a)
     (y : unitaryGroupOf (splitGram ϱ T)) :
     frameGram T (((x * y : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
@@ -520,7 +521,7 @@ theorem frameGram_mul_left_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram 
 
 /-- Right multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry
 `h(f_a, y f_a)` of the frame Gram matrix. -/
-theorem frameGram_mul_right_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
+theorem frameGram_mul_right_castSucc_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
     (hQ : x ∈ partialUnitriangularSubgroup ϱ T (a + 1)) (hH : x ∈ floorFixingSubgroup ϱ T a)
     (y : unitaryGroupOf (splitGram ϱ T)) :
     frameGram T (((y * x : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
