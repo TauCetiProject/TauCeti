@@ -129,8 +129,7 @@ theorem morseLevelPoint_comp_mem_morseBrokenTrajectoryRecords (hf : IsMorse 𝓘
 
 /-- **Reading a recorded unbroken trajectory on other levels** gives a record of the same unbroken
 trajectory. -/
-theorem morseLevelPoint_comp_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ, E) f)
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+theorem morseLevelPoint_comp_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ, E) f) (hpr : p ≠ r)
     (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hw : w ∈ hX.morseTrajectoryRecords p r c)
     (hc' : ∀ i', c' i' ∈ Ioo (f r) (f p))
     (hreg' : ∀ i' (q : criticalPoints 𝓘(ℝ, E) f), c' i' ≠ f q) :
@@ -138,7 +137,11 @@ theorem morseLevelPoint_comp_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ, 
   obtain ⟨y, hy, hrec⟩ := hX.mem_morseTrajectoryRecords.1 hw
   -- An unbroken trajectory is a broken one with the single component `y`.
   have hchain := morseLevelPoint_comp_chain (k := 1) (x := ![p, r]) (z := ![y]) hf hdense hc'
-    hreg' rfl rfl (fun j ↦ by fin_cases j <;> assumption) (fun j ↦ by fin_cases j; exact hpr)
+    hreg' rfl rfl (fun j ↦ by
+      fin_cases j
+      exacts [hX.mfderiv_eq_zero_of_mem_unstableSet hy.1,
+        hX.mfderiv_eq_zero_of_mem_stableSet hy.2])
+    (fun j ↦ by fin_cases j; exact hpr)
     (fun j ↦ by fin_cases j; exact hy) fun i ↦ ⟨(hrec i).1, 0, (hrec i).2⟩
   refine hX.mem_morseTrajectoryRecords.2 ⟨y, hy, fun i' ↦ ?_⟩
   obtain ⟨h, j, t, ht⟩ := hchain i'
@@ -231,18 +234,17 @@ theorem morseLevelPath_morseBrokenTrajectoryRecordsHomeomorph
     rw [morseLevelPath_apply, morseLevelPath_apply,
       morseLevelPoint_morseBrokenTrajectoryRecordsHomeomorph]
 
-/-- **A change of levels keeps the unbroken trajectories**, between distinct critical points. -/
-theorem morseBrokenTrajectoryRecordsHomeomorph_mem_morseTrajectoryRecords_iff
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+/-- **A change of levels keeps the unbroken trajectories**, between distinct points. -/
+theorem morseBrokenTrajectoryRecordsHomeomorph_mem_morseTrajectoryRecords_iff (hpr : p ≠ r)
     (w : hX.morseBrokenTrajectoryRecords p r c) :
     (hX.morseBrokenTrajectoryRecordsHomeomorph hf hdense hdense' hc hreg hc' hreg' w : ι' → M) ∈
         hX.morseTrajectoryRecords p r c' ↔ (w : ι → M) ∈ hX.morseTrajectoryRecords p r c := by
   refine ⟨fun h ↦ ?_, fun h ↦
-    morseLevelPoint_comp_mem_morseTrajectoryRecords hf hp hr hpr hdense h hc' hreg'⟩
+    morseLevelPoint_comp_mem_morseTrajectoryRecords hf hpr hdense h hc' hreg'⟩
   rw [← congrArg Subtype.val
     ((hX.morseBrokenTrajectoryRecordsHomeomorph hf hdense hdense' hc hreg hc'
       hreg').symm_apply_apply w)]
-  exact morseLevelPoint_comp_mem_morseTrajectoryRecords hf hp hr hpr hdense' h hc hreg
+  exact morseLevelPoint_comp_mem_morseTrajectoryRecords hf hpr hdense' h hc hreg
 
 end Records
 
@@ -355,8 +357,6 @@ theorem morseBrokenTrajectorySpaceHomeomorph_mem_morseBrokenTrajectorySpaceBound
     (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))
     (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense' x y)) (fun i ↦ i.property)
     (fun i ↦ hc i) (fun i ↦ i.property) (fun i ↦ hc' i)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property)
     (mem_morseBrokenTrajectorySpace.1 w.property).1
     (inclusion (morseBrokenTrajectorySpace_subset _ _) w)
 

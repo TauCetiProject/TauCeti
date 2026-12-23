@@ -176,8 +176,7 @@ theorem morseBrokenTrajectorySpaceBoundary_subset_iUnion_range (x y : criticalPo
     exact fun h ↦ (hanti Fin.one_lt_last).ne' (congrArg f h)
   refine mem_iUnion.2 ⟨⟨xs 1, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc 1)⟩,
     ⟨⟨w₁, mem_morseBrokenTrajectorySpace.2 ⟨hx1,
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) (hxc 1) hx1 _ h₁⟩⟩,
+      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx1 _ h₁⟩⟩,
       ⟨w₂, mem_morseBrokenTrajectorySpace.2 ⟨hy1, h₂⟩⟩⟩, Subtype.ext ?_⟩
   rw [coe_morseBrokenTrajectorySpaceComp_apply]
   exact hw'
@@ -378,12 +377,10 @@ theorem exists_isOpenEmbedding_orbitQuotient [Countable ι] {x y : criticalPoint
   have : Nonempty (c ⁻¹' Ioo (f y) (f x)) := ⟨⟨i, hi⟩⟩
   obtain ⟨Φ⟩ := hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient
     (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) fun i ↦ i.property
-  have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
-  have hy := mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property
   let j : Quotient (Flow.connectingOrbitSetoid hX.flow x y) →
       hX.morseBrokenTrajectorySpace c x y := fun q ↦
     ⟨Φ.symm q, mem_morseBrokenTrajectorySpace.2 ⟨hxy',
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hy hxy' _
+      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hxy' _
         (Φ.symm q).property⟩⟩
   have hrange : range j = (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
     ext w
@@ -442,7 +439,7 @@ theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countabl
 
 /-- **Between consecutive indices the trajectory space is discrete.** For critical points `x` and
 `y` with `ind x ≤ ind y + 1`, no trajectory of `L(x, y)` is broken
-(`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one`), and the unbroken
+(`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`), and the unbroken
 trajectories form a manifold of dimension zero. So `L(x, y)` is discrete: in index difference one
 it is the finite set of rigid trajectories. -/
 theorem discreteTopology_morseBrokenTrajectorySpace [Countable ι]
@@ -454,7 +451,7 @@ theorem discreteTopology_morseBrokenTrajectorySpace [Countable ι]
   have := ChartedSpace.discreteTopology (H := EuclideanSpace ℝ (Fin 0))
     (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ)
   exact ((Homeomorph.setCongr (s := (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) (t := univ)
-    (by rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy, compl_empty])).trans
+    (by rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hxy, compl_empty])).trans
     (Homeomorph.Set.univ _)).discreteTopology
 
 end IsMorseSmale

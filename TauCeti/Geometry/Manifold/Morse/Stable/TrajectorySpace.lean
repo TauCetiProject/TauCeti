@@ -75,15 +75,15 @@ theorem isProperMap_restrict_pair (hab : a ≠ b) :
     hf.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy) hex
 
-/-- **Unparametrized trajectories are a level slice.** For distinct points `a` and `b`, the space of
+/-- **Unparametrized trajectories are a level slice.** The space of
 unparametrized trajectories from `a` to `b` is homeomorphic to its level slice at any value `c`
 strictly between `f b` and `f a`, by a homeomorphism sending a point of the slice to its orbit
 class. -/
-theorem exists_orbitQuotient_homeomorph_levelSlice
-    (hab : a ≠ b) (hc : f b < c ∧ c < f a) :
+theorem exists_orbitQuotient_homeomorph_levelSlice (hc : f b < c ∧ c < f a) :
     ∃ e : Quotient (Flow.connectingOrbitSetoid hX.flow a b) ≃ₜ
         ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}),
       ∀ y, e.symm y = Quotient.mk _ ⟨y.val, y.property.1⟩ :=
+  have hab : a ≠ b := ne_of_apply_ne f (hc.1.trans hc.2).ne'
   ⟨_, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply
     (hX.flow.isInvariant_unstableSet_inter_stableSet a b) hX.mdifferentiable.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)
@@ -112,7 +112,7 @@ theorem exists_isManifold_orbitQuotient (hab : a ≠ b)
   have hc := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hab hy
   obtain ⟨L, hL, C, hC, -⟩ := h.exists_unstableSet_inter_stableSet_level_isManifold hf hab
     ⟨y, hy, rfl⟩
-  obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice hab hc
+  obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice hc
   let := C
   exact ⟨L, hL, e.pullbackChartedSpace, Homeomorph.pullback_isManifold _ _ e⟩
 

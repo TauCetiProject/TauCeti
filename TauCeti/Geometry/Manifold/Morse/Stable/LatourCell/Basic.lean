@@ -415,11 +415,11 @@ private theorem mem_iUnion_image2_concatUnstableRecords_of_chain {k : ℕ}
     · rw [concatUnstableRecords_of_lt _ _ _ h]
 
 /-- **A broken half-trajectory is unbroken, or a concatenation at its first breaking point.** Let
-no level of `c` be a critical value of `f`. A broken half-trajectory leaving the critical point
-`p`, recorded on the levels of `c` below `f p`, is either unbroken, or the concatenation at a
+no level of `c` be a critical value of `f`. A broken half-trajectory leaving `p`,
+recorded on the levels of `c` below `f p`, is either unbroken, or the concatenation at a
 critical point `q ≠ p` of an unbroken trajectory from `p` to `q` and a broken half-trajectory
 leaving `q`; conversely all of these are broken half-trajectories leaving `p`. -/
-theorem morseBrokenUnstableRecords_eq_union (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
+theorem morseBrokenUnstableRecords_eq_union
     (hc : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → ∀ i, c i ≠ f y) :
     hX.morseBrokenUnstableRecords p ((c ⁻¹' Iio (f p)).domRestrict c) =
       hX.morseUnstableRecords p ((c ⁻¹' Iio (f p)).domRestrict c) ∪
@@ -431,7 +431,7 @@ theorem morseBrokenUnstableRecords_eq_union (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ)
     (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords fun i ↦ i.property)
     (iUnion₂_subset fun q ⟨hq, hqp⟩ ↦ image2_subset_iff.2 fun w₁ h₁ yw h₂ ↦
       concatUnstableRecords_mem (hc q hq)
-        (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hp hq hqp.symm _ h₁) h₂))
+        (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hqp.symm _ h₁) h₂))
   rintro ⟨y, w⟩ hyw
   obtain ⟨k, x, z, hx0, hxc, hne, hz, hy, hw⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
   -- A broken half-trajectory with no break is unbroken, and otherwise it splits at its first
@@ -566,14 +566,13 @@ theorem exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
       (b : hX.morseLatourCell c z),
       a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z ∧
         hX.morseLatourCellComp hc x z (a, b) = w := by
-  have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
-  obtain h | h := (hX.morseBrokenUnstableRecords_eq_union hx fun y hy i ↦
+  obtain h | h := (hX.morseBrokenUnstableRecords_eq_union fun y hy i ↦
     hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy⟩).subset (mem_morseLatourCell.1 w.property)
   · exact absurd h (mem_morseLatourCellBoundary.1 hw)
   obtain ⟨q, ⟨hq, hqx⟩, w₁, h₁, yw₂, h₂, heq⟩ := mem_iUnion₂.1 h
   exact ⟨⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩,
     ⟨w₁, mem_morseBrokenTrajectorySpace.2 ⟨hqx.symm,
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hq hqx.symm _ h₁⟩⟩,
+      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hqx.symm _ h₁⟩⟩,
     ⟨yw₂, mem_morseLatourCell.2 h₂⟩, notMem_morseBrokenTrajectorySpaceBoundary.2 h₁,
     Subtype.ext (by rw [coe_morseLatourCellComp_apply]; exact heq)⟩
 

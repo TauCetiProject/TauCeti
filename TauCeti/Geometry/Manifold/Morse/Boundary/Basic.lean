@@ -227,8 +227,8 @@ theorem natCard_orbitQuotient_eq_ncard_morseTrajectorySlice {p q : M} :
     exact (Nat.card_congr (Equiv.ofBijective (Quotient.mk (Flow.connectingOrbitSetoid hX.flow p p))
       ⟨fun a b _ ↦ Subsingleton.elim a b, Quotient.mk_surjective⟩).symm)
   by_cases hlt : f q < f p
-  · obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice hpq
-      (c := (f p + f q) / 2) ⟨by linarith, by linarith⟩
+  · obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice
+      (a := p) (b := q) (c := (f p + f q) / 2) ⟨by linarith, by linarith⟩
     exact (Nat.card_congr e.toEquiv).trans (Nat.card_coe_set_eq _)
   · -- Without a drop in value there are no trajectories at all.
     have hC : hX.flow.unstableSet p ∩ hX.flow.stableSet q = ∅ :=

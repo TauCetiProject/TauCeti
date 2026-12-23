@@ -261,9 +261,7 @@ theorem exists_isRepresentingChain_and_span_eq_top_sphereHeight
     exact hX.nonempty_morseBrokenTrajectorySpace_sphereHeight
       (by simpa only [hp, hq] using hdense p q) (by omega)
   have hw : w ∈ (hX.morseBrokenTrajectorySpaceBoundary c p q)ᶜ := by
-    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property), compl_empty]
+    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c p q, compl_empty]
     exact mem_univ w
   exact ⟨μ', hμ'S, ⟨w, hw⟩, (isFundamentalClassRel_compl_range_iff μ').1 hμ' ⟨w, hw⟩⟩
 

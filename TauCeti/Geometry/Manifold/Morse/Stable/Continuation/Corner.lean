@@ -383,7 +383,7 @@ private theorem faces_of_source_source {x z z₂ : criticalPoints 𝓘(ℝ, E) f
     have hz₃z' := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a₄.property
     have hz'r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d''⟩
     have ha₄ : a₄ ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ z₃ z' := by
-      rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₀ (by omega)]
+      rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty hf₀ (by omega)]
       exact notMem_empty _
     exact Or.inr (eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha₄ ha' hq')
   · exact Or.inl (eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha'' ha hq)
@@ -416,7 +416,7 @@ private theorem faces_of_source_target {x z : criticalPoints 𝓘(ℝ, E) f₀}
       -- corner.
       have hxz' : manifoldMorseIndex 𝓘(ℝ, E) f₀ z' + 1 < manifoldMorseIndex 𝓘(ℝ, E) f₀ x := by
         by_contra hle
-        rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₀ (by omega)] at ha''
+        rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty hf₀ (by omega)] at ha''
         exact ha''
       have hz'r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d''⟩
       exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image_sourceComp
@@ -429,7 +429,7 @@ private theorem faces_of_source_target {x z : criticalPoints 𝓘(ℝ, E) f₀}
       -- corner.
       have hw'r : manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 < manifoldMorseIndex 𝓘(ℝ, E') f₁ w' := by
         by_contra hle
-        rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₁ (by omega)] at hb''
+        rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty hf₁ (by omega)] at hb''
         exact hb''
       have hxw' := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨e''⟩
       exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp
@@ -473,7 +473,7 @@ private theorem faces_of_target_target {x : criticalPoints 𝓘(ℝ, E) f₀}
     have hww₃ := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b₃.property
     have hw₃r := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b₄.property
     have hb₄ : b₄ ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₃ r := by
-      rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₁ (by omega)]
+      rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty hf₁ (by omega)]
       exact notMem_empty _
     rw [← morseContinuationSpaceTargetComp_assoc] at hq
     obtain rfl := eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb₄ hb hq

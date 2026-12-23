@@ -233,7 +233,7 @@ private theorem nonempty_chartedSpace_compl_range {x y : criticalPoints 𝓘(ℝ
   by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x
   · exact hchart hxy
   · have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c x y) := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
+      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (by omega)]
       infer_instance
     exact ⟨ChartedSpace.empty _ _⟩
 
@@ -635,7 +635,7 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
   -- The trajectory space is discrete with empty boundary.
   have := h.discreteTopology_morseBrokenTrajectorySpace hf hc hdense hxy
   have hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y := by
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy]
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hxy]
     exact notMem_empty w
   -- The class has degree `(ind x - ind y - 1).toNat = 0`.
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -

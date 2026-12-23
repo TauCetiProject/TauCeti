@@ -291,7 +291,7 @@ theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary [Countable ι]
     with h₁ | h₁
   · -- Between consecutive indices the boundary is empty.
     have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c x y) := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf h₁]
+      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf h₁]
       infer_instance
     exact ⟨ChartedSpace.empty _ _⟩
   have hd' := hd h₁

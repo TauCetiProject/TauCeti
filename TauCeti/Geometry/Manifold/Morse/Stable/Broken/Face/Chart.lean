@@ -232,14 +232,10 @@ private theorem exists_morseBox_morseBrokenTrajectorySpaceComp (h : hX.IsMorseSm
     ?_, ?_⟩
   · rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc (hdense p r) (hdense p x) hf _
       (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpx hy₁).1.le]
-    exact hX.morseLevelPoint_eq_of_orbit hf hd₁
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hpx hza hzaw (Or.inr (Or.inr ⟨T₁, rfl⟩))
+    exact hX.morseLevelPoint_eq_of_orbit hf hd₁ hpx hza hzaw (Or.inr (Or.inr ⟨T₁, rfl⟩))
   · rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r) (hdense x r) hf _
       (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr hy₂).2.le]
-    exact hX.morseLevelPoint_eq_of_orbit hf hd₂
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hxr hzb hzbw (Or.inr (Or.inr ⟨T₂, rfl⟩))
+    exact hX.morseLevelPoint_eq_of_orbit hf hd₂ hxr hzb hzbw (Or.inr (Or.inr ⟨T₂, rfl⟩))
 
 include hf hc hdense in
 /-- **Near a trajectory broken once at `x`, every trajectory is unbroken or broken exactly at
@@ -563,9 +559,7 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
       rw [Flow.map_add, Flow.map_add, hfl₁, hfl₃, ← hfl₂, Flow.map_neg_apply_map]⟩
     have hm₁r : m₁ ∈ hX.flow.stableSet r := (Flow.apply_mem_stableSet_iff _ τ).1 (hτ ▸ hm₂s)
     obtain ⟨w, -, hwℓ⟩ :=
-      hX.exists_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense p r)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr ⟨hm₁u, hm₁r⟩
+      hX.exists_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense p r) hpr ⟨hm₁u, hm₁r⟩
     have hΘ₁ : (Θ w).1 = m₁ := by
       have := hwℓ 0
       rwa [Flow.map_zero_apply, hm₁f] at this

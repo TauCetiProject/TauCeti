@@ -132,7 +132,7 @@ theorem isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrient
   have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one (c := c) hf hxy
   -- No trajectory of index difference one is broken, so the trajectory space is the space of
   -- unbroken trajectories, which is discrete as a manifold modelled on the zero space `F`.
-  have hB := h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one (c := c) hf hxy.le
+  have hB := h.morseBrokenTrajectorySpaceBoundary_eq_empty (c := c) hf hxy.le
   have : Subsingleton F := finrank_zero_iff.1 hF
   have := ChartedSpace.discreteTopology (H := F)
     (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ)

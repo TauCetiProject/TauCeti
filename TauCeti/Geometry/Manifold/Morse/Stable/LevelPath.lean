@@ -604,13 +604,16 @@ theorem morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f) (hdense : Ioo (f r) (f 
 point `m` of that trajectory, or of one of its ends, is `m`: the case of one component of
 `TauCeti.IsAdaptedPseudoGradient.morseLevelPoint_eq`. -/
 theorem morseLevelPoint_eq_of_orbit {y : M} (hf : IsMorse 𝓘(ℝ, E) f)
-    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hpr : p ≠ r)
     (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r)
     (hw : ∀ i, f (w i) = c i ∧ ∃ t, hX.flow t y = w i)
     (hm : m = p ∨ m = r ∨ ∃ t, hX.flow t y = m) : hX.morseLevelPoint p r c w (f m) = m := by
   refine hX.morseLevelPoint_eq (k := 1) (x := ![p, r]) (z := ![y]) hf hdense rfl rfl
-    (fun j ↦ by fin_cases j; exacts [hp, hr]) (fun j ↦ by fin_cases j; exact hpr)
+    (fun j ↦ by
+      fin_cases j
+      exacts [hX.mfderiv_eq_zero_of_mem_unstableSet hy.1,
+        hX.mfderiv_eq_zero_of_mem_stableSet hy.2])
+    (fun j ↦ by fin_cases j; exact hpr)
     (fun j ↦ by fin_cases j; exact hy) (fun i ↦ ⟨(hw i).1, 0, (hw i).2⟩) ?_
   rcases hm with rfl | rfl | ⟨t, rfl⟩
   · exact Or.inl ⟨0, rfl⟩
@@ -676,8 +679,7 @@ theorem morseLevelPoint_mem_of_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ
   obtain ⟨y, hy, hwy⟩ := hX.mem_morseTrajectoryRecords.1 hw
   obtain ⟨t, rfl⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy ha.1 ha.2).exists
-  rw [hX.morseLevelPoint_eq_of_orbit hf hdense (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
-    (hX.mfderiv_eq_zero_of_mem_stableSet hy.2) (ne_of_apply_ne f (ha.1.trans ha.2).ne') hy hwy
+  rw [hX.morseLevelPoint_eq_of_orbit hf hdense (ne_of_apply_ne f (ha.1.trans ha.2).ne') hy hwy
     (Or.inr (Or.inr ⟨t, rfl⟩))]
   exact hX.flow.isInvariant_unstableSet_inter_stableSet p r t hy
 
@@ -838,8 +840,7 @@ theorem morseLevelPath_eq_ofLevel (hpr : p ≠ r) {y : M}
     (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpr
       (hX.flow.isInvariant_unstableSet_inter_stableSet p r s hy)).2.le
   rw [morseLevelPath_apply, Real.coe_toNNReal _ (sub_nonneg.2 hle), sub_sub_cancel]
-  exact hX.morseLevelPoint_eq_of_orbit hf hdense (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
-    (hX.mfderiv_eq_zero_of_mem_stableSet hy.2) hpr hy
+  exact hX.morseLevelPoint_eq_of_orbit hf hdense hpr hy
     (fun i ↦ ⟨hX.value_apply_eq_of_mem_morseBrokenTrajectoryRecords w.property i, hwy i⟩)
     (Or.inr (Or.inr ⟨s, rfl⟩))
 

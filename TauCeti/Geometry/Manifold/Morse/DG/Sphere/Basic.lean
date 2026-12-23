@@ -78,17 +78,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fintype (criticalPoints (𝓡 n) (sphereHeight v))] {k : Type (max u v)} [CommRing k]
 include hc hdense
 
-omit hc hdense [Fintype (criticalPoints (𝓡 n) (sphereHeight v))] in
-/-- Every trajectory space of the height function on the sphere has empty boundary, in the form
-of the hypothesis of
-`exists_isRepresenting_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty`. -/
-private theorem forall_morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty
-    (x y : criticalPoints (𝓡 n) (sphereHeight v)) :
-    hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ :=
-  hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property)
-
 /-- **Representing chain systems of the height function on the sphere exist** in every dimension:
 for every pseudo-gradient adapted to the height function on `Sⁿ`, every family of classes of
 `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)`, such as a fundamental class of the trajectory space
@@ -111,7 +100,7 @@ theorem exists_isRepresenting_sphereHeight
         (ι := hX.morseBrokenTrajectorySpaceComp hc)
         (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
   exists_isRepresenting_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty hc hdense
-    (fun x y _ ↦ forall_morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty hX x y) μ
+    (fun x y _ ↦ hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x y) μ
 
 /-- **Representing chain systems of the height function on the sphere are unique up to homotopy**
 in every dimension: two twisting chain systems on its trajectory spaces representing the same
@@ -140,7 +129,7 @@ theorem nonempty_homotopy_sphereHeight
       (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ) :
     Nonempty (S.Homotopy S') :=
   nonempty_homotopy_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty hc hdense
-    (fun x y _ ↦ forall_morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty hX x y) hS hS'
+    (fun x y _ ↦ hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x y) hS hS'
 
 /-- **The DG Morse complex of the height function on the sphere does not depend on the
 representing chain system**, in every dimension: two twisting chain systems representing the same
@@ -172,7 +161,7 @@ theorem nonempty_dgMorseComplex_iso_sphereHeight
     Nonempty (hX.dgMorseComplex (isMorse_sphereHeight v) hdense hθ hc S 𝓕 ≅
       hX.dgMorseComplex (isMorse_sphereHeight v) hdense hθ hc S' 𝓕) :=
   nonempty_dgMorseComplex_iso_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty hc hdense
-    (fun x y _ ↦ forall_morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty hX x y)
+    (fun x y _ ↦ hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x y)
     (isMorseSmale_sphereHeight hX) (isMorse_sphereHeight v) hS hS' hθ 𝓕
 
 /-- **The chains of a twisting chain system of the height function on the sphere are cycles.** No
@@ -192,7 +181,7 @@ theorem cubicalChainDifferential_chain_sphereHeight_eq_zero {R : Type*} [CommRin
       0 :=
   S.cubicalChainDifferential_chain_eq_zero_of_eq_empty
     (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense)
-    (forall_morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty hX x y)
+    (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x y)
 
 end
 
@@ -238,7 +227,7 @@ theorem exists_isRepresenting_of_subsingleton_units_sphereHeight :
           (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
   hX.isMorseSmale_sphereHeight.exists_isRepresenting_of_subsingleton_units_of_forall_eq_empty
     (isMorse_sphereHeight v) hc hdense k fun x y _ ↦
-      forall_morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty hX x y
+      hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x y
 
 end FundamentalClass
 

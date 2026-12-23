@@ -229,14 +229,12 @@ private theorem morseTrajectoryPairs_subset_range_readings
   intro y hy
   obtain ⟨hy₁, hf₁, hf₂, t, ht⟩ := hX.mem_morseTrajectoryPairs.1 hy
   -- The record of the trajectory through `y.1`.
-  obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords hpr
+  obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords
     (c := (c ⁻¹' Ioo (f r) (f p)).domRestrict c) (fun i ↦ i.property) j₁
   set w := Φ.symm ⟨y.1, hy₁, hf₁⟩
   have hw₁ : (w : c ⁻¹' Ioo (f r) (f p) → M) j₁ = y.1 := by
     rw [← hΦ, Homeomorph.apply_symm_apply]
-  have hwB := hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr _ w.property
+  have hwB := hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hpr _ w.property
   refine ⟨⟨w, mem_morseBrokenTrajectorySpace.2 ⟨hpr, hwB⟩⟩, Prod.ext hw₁ ?_⟩
   -- Its point on the level `c j₂` lies on the orbit of `y.1`, as `y.2` does.
   obtain ⟨t', ht'⟩ := hX.exists_flow_eq_of_apply_mem_unstableSet_inter_stableSet hwB
@@ -326,7 +324,7 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMo
     IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
       hX.morseBrokenTrajectorySpace c p r) := by
   have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c p r) := by
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hind]
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hind]
     infer_instance
   exact isCollared_of_isEmpty _
 

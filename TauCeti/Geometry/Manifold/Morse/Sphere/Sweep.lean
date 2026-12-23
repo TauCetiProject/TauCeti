@@ -202,7 +202,7 @@ theorem exists_sphereHeightSweep_eq {x : sphere (0 : E) 1} (hx : x ≠ v ∧ x �
     rw [← hX.unstableSet_inter_stableSet_inter_setOf_sphereHeight_eq hh] at hx'
     exact hx'.1
   obtain ⟨w, -, hw⟩ := hX.exists_notMem_morseBrokenTrajectorySpaceBoundary (c := c)
-    (isMorse_sphereHeight v) hdense (by simp) (by simp) (ne_neg_of_mem_unit_sphere ℝ v) hm
+    (isMorse_sphereHeight v) hdense (ne_neg_of_mem_unit_sphere ℝ v) hm
   refine ⟨(⟨(1 - sphereHeight v x) / 2, ?_, ?_⟩, w), ?_, ?_⟩
   · linarith [hh.2]
   · linarith [hh.1]
@@ -330,7 +330,7 @@ theorem mapsTo_sphereHeightCubeSweep_prodSubspace
     exact h₁ ((mem_singleton_iff.1 heq) ▸ h₂)
   · -- The trajectory space of the height function has no boundary.
     refine hq ⟨⟨w', ?_⟩, rfl⟩
-    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty c]
+    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c]
     exact notMem_empty _
 
 /-- **The local degree of the sweep of the trajectories of the height function is a unit.** Let `μ`
@@ -402,7 +402,7 @@ theorem mapsTo_sphereHeightCubeSweep_prodSubspace_poles :
     rcases hi with hi | hi <;> simp [hi] at ht
   · -- The trajectory space of the height function has no boundary.
     refine absurd ⟨⟨w', ?_⟩, rfl⟩ hq
-    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty c]
+    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c]
     exact notMem_empty _
 
 /-- **The sweep of a fundamental class of the trajectories is a generator relative to the poles.**

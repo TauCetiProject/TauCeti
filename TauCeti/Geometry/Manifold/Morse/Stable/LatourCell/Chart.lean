@@ -312,7 +312,7 @@ theorem eq_or_eq_of_morseLatourCellComp_eq {x z₁ z₂ z : criticalPoints 𝓘(
     -- The trajectory `r'` from `z₁` to `z` is rigid, so unbroken.
     have hz₁z := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf r'.property
     have hr' : r' ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
+      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (by omega)]
       exact notMem_empty _
     exact hX.eq_of_morseLatourCellComp_eq hc hdense hr' hr hru
   · exact Or.inl (hX.eq_of_morseLatourCellComp_eq hc hdense ha' ha hp)
