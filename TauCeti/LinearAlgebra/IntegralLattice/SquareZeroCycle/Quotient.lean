@@ -333,6 +333,11 @@ theorem natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSat
 
 variable [L.IsNondegenerate]
 
+/-- The double orthogonal of the span of the components is its saturation. -/
+theorem orthogonal_cycleOrthogonal_eq_saturationSubmodule :
+    L.integralForm.orthogonal C.cycleOrthogonal = C.saturationSubmodule := by
+  rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation, C.saturationSubmodule_def]
+
 /-- The radical of the orthogonal complement of the components is the null line. -/
 theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
     C.cycleOrthogonal ⊓ L.integralForm.orthogonal C.cycleOrthogonal = ℤ ∙ C.nullClass := by
@@ -344,8 +349,7 @@ theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
     have hw : w ∈ C.isotropicQuotientOrthogonal := by
       rw [C.isotropicQuotientOrthogonal_eq_map]
       exact ⟨⟨x, hxP⟩, hx, rfl⟩
-    rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation,
-      ← C.saturationSubmodule_def] at hx'
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule] at hx'
     have hw' : w ∈ C.isotropicQuotientSaturation := by
       rw [C.isotropicQuotientSaturation_eq_map]
       exact ⟨⟨x, hxP⟩, hx', rfl⟩
@@ -355,8 +359,7 @@ theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
       (L.isotropicQuotient C.nullClass)
       C.isotropicQuotientOrthogonal) w hw hw'
   · refine (span_le.mpr ∘ Set.singleton_subset_iff.mpr) ⟨C.nullClass_mem_cycleOrthogonal, ?_⟩
-    rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation,
-      ← C.saturationSubmodule_def]
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule]
     exact C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule
 
 end SquareZeroCycle

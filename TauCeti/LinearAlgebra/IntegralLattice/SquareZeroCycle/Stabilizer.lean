@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
-public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
+public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Restriction
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
 /-!
@@ -19,8 +19,9 @@ the isometry. Indeed, an element of the joint kernel moves each vector by a mult
 displacement for any vector pairing nontrivially with `δ`, and these vectors span.
 
 * `rotationStabilizer` is the group of isometries rotating the components.
-* `cycleOrthogonalAction_prod_rotationHom_injective` gives the faithful action.
-* The pointwise stabilizer of `K` embeds in the cyclic group of rotations.
+* `cycleOrthogonalRestrictHom_prod_rotationHom_injective` gives the faithful action.
+* Isometries rotating the components and fixing `K` pointwise embed in the cyclic group
+  of rotations by `rotationHom_comp_ker_cycleOrthogonalRestrictHom_subtype_injective`.
 -/
 
 public section
@@ -107,103 +108,111 @@ noncomputable def rotationHom : C.rotationStabilizer →* Multiplicative (ZMod n
     exact H.symm
 
 /-- The rotation records the shift on every component. -/
-@[simp] theorem carrierEquiv_comp_eq_add_rotationHom (g : C.rotationStabilizer) (i : ZMod n) :
+@[simp] theorem carrierEquiv_comp_eq_comp_add_rotationHom (g : C.rotationStabilizer) (i : ZMod n) :
     g.val.carrierEquiv (C.comp i) = C.comp (i + (C.rotationHom g).toAdd) :=
   g.property.choose_spec i
+
+/-- A prescribed rotation is detected by its values on the components. -/
+theorem rotationHom_eq_ofAdd_iff (g : C.rotationStabilizer) (k : ZMod n) :
+    C.rotationHom g = .ofAdd k ↔ ∀ i, g.val.carrierEquiv (C.comp i) = C.comp (i + k) := by
+  constructor
+  · intro h i
+    rw [C.carrierEquiv_comp_eq_comp_add_rotationHom, h, toAdd_ofAdd]
+  · intro h
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_ofAdd]
+    apply C.linearIndependent.injective
+    simpa only [zero_add] using
+      (C.carrierEquiv_comp_eq_comp_add_rotationHom g 0).symm.trans (h 0)
+
+theorem toAdd_rotationHom_mk (g : Isometry L L) (k : ZMod n)
+    (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
+    (C.rotationHom ⟨g, (C.mem_rotationStabilizer_iff g).mpr ⟨k, hk⟩⟩).toAdd = k := by
+  rw [(C.rotationHom_eq_ofAdd_iff _ k).mpr hk, toAdd_ofAdd]
+
+/-- Package a rotation with its known shift. Keeping the shift as an explicit argument
+lets the simplifier recover it without matching inside a proof of subgroup membership. -/
+def mkRotation (g : Isometry L L) (k : ZMod n)
+    (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) : C.rotationStabilizer :=
+  ⟨g, (C.mem_rotationStabilizer_iff g).mpr ⟨k, hk⟩⟩
+
+@[simp] theorem coe_mkRotation (g : Isometry L L) (k : ZMod n)
+    (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
+    (C.mkRotation g k hk).val = g := (rfl)
+
+@[simp] theorem toAdd_rotationHom_mkRotation (g : Isometry L L) (k : ZMod n)
+    (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
+    (C.rotationHom (C.mkRotation g k hk)).toAdd = k := by
+  rw [mkRotation, C.toAdd_rotationHom_mk g k hk]
 
 /-- An isometry rotating the components preserves their orthogonal complement. -/
 theorem carrierEquiv_mem_cycleOrthogonal (g : C.rotationStabilizer) {x : L}
     (hx : x ∈ C.cycleOrthogonal) : g.val.carrierEquiv x ∈ C.cycleOrthogonal := by
   rw [C.mem_cycleOrthogonal_iff] at hx ⊢
   intro i
-  have hi := C.carrierEquiv_comp_eq_add_rotationHom g (i - (C.rotationHom g).toAdd)
+  have hi := C.carrierEquiv_comp_eq_comp_add_rotationHom g (i - (C.rotationHom g).toAdd)
   rw [sub_add_cancel] at hi
   rw [← hi, Isometry.carrierEquiv_map_integralForm, hx]
 
+theorem rotationStabilizer_le_submoduleStabilizer :
+    C.rotationStabilizer ≤ Isometry.submoduleStabilizer C.cycleOrthogonal := by
+  intro g hg
+  rw [Isometry.mem_submoduleStabilizer_iff]
+  apply le_antisymm
+  · rintro _ ⟨x, hx, rfl⟩
+    exact C.carrierEquiv_mem_cycleOrthogonal ⟨g, hg⟩ hx
+  · intro x hx
+    exact ⟨_, C.carrierEquiv_mem_cycleOrthogonal (⟨g, hg⟩ : C.rotationStabilizer)⁻¹ hx, by
+      simp [Isometry.carrierEquiv_inv]⟩
+
 /-- Restriction of a cycle-preserving isometry to the orthogonal complement of the components. -/
-noncomputable def cycleOrthogonalAction :
+noncomputable def cycleOrthogonalRestrictHom :
     C.rotationStabilizer →* Isometry (L.restrict C.cycleOrthogonal)
-      (L.restrict C.cycleOrthogonal) where
-  toFun g := by
-    let e := L.restrictCarrierEquiv C.cycleOrthogonal
-    let f := g.val.carrierEquiv.ofSubmodules _ _ (by
-      apply le_antisymm
-      · rintro _ ⟨x, hx, rfl⟩
-        exact C.carrierEquiv_mem_cycleOrthogonal g hx
-      · intro x hx
-        exact ⟨_, C.carrierEquiv_mem_cycleOrthogonal g⁻¹ hx, by
-          simp [Isometry.carrierEquiv_inv]⟩)
-    refine Isometry.ofCarrierEquiv (e.symm.trans (f.trans e)) ?_
-    intro x y
-    obtain ⟨x, rfl⟩ := e.surjective x
-    obtain ⟨y, rfl⟩ := e.surjective y
-    simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-    rw [L.integralForm_restrictCarrierEquiv, L.integralForm_restrictCarrierEquiv]
-    exact g.val.carrierEquiv_map_integralForm x y
-  map_one' := by
-    apply Isometry.carrierEquiv_injective
-    ext x : 1
-    obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv C.cycleOrthogonal).surjective x
-    simp only [OneMemClass.coe_one, Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
-      LinearEquiv.symm_apply_apply, Isometry.carrierEquiv_one_apply, EmbeddingLike.apply_eq_iff_eq]
-    exact Subtype.ext (Isometry.carrierEquiv_one_apply _)
-  map_mul' g h := by
-    apply Isometry.carrierEquiv_injective
-    ext x : 1
-    obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv C.cycleOrthogonal).surjective x
-    simp only [Subgroup.coe_mul, Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
-      LinearEquiv.symm_apply_apply, Isometry.carrierEquiv_mul_apply, EmbeddingLike.apply_eq_iff_eq]
-    exact Subtype.ext (Isometry.carrierEquiv_mul_apply g.val h.val _)
+      (L.restrict C.cycleOrthogonal) :=
+  (Isometry.restrictHom C.cycleOrthogonal).comp
+    (Subgroup.inclusion C.rotationStabilizer_le_submoduleStabilizer)
 
 /-- On the integral carrier the action is the restriction of the ambient isometry. -/
-@[simp] theorem cycleOrthogonalAction_apply (g : C.rotationStabilizer) (x : C.cycleOrthogonal) :
-    (C.cycleOrthogonalAction g).carrierEquiv (L.restrictCarrierEquiv C.cycleOrthogonal x) =
+@[simp]
+theorem cycleOrthogonalRestrictHom_apply (g : C.rotationStabilizer) (x : C.cycleOrthogonal) :
+    (C.cycleOrthogonalRestrictHom g).carrierEquiv (L.restrictCarrierEquiv C.cycleOrthogonal x) =
       L.restrictCarrierEquiv C.cycleOrthogonal
         ⟨g.val.carrierEquiv x, C.carrierEquiv_mem_cycleOrthogonal g x.property⟩ := by
-  simp [cycleOrthogonalAction]
-  rfl
+  rw [cycleOrthogonalRestrictHom, MonoidHom.comp_apply, Isometry.restrictHom_apply]
+  exact congrArg _ (Subtype.ext (LinearEquiv.ofSubmodules_apply _ _ _))
 
 /-- The kernel consists of the isometries fixing the orthogonal complement pointwise. -/
-theorem mem_ker_cycleOrthogonalAction_iff (g : C.rotationStabilizer) :
-    g ∈ C.cycleOrthogonalAction.ker ↔ ∀ x ∈ C.cycleOrthogonal, g.val.carrierEquiv x = x := by
-  rw [MonoidHom.mem_ker]
-  constructor
-  · intro hg x hx
-    have h := C.cycleOrthogonalAction_apply g ⟨x, hx⟩
-    rw [hg, Isometry.carrierEquiv_one_apply] at h
-    exact congrArg Subtype.val ((L.restrictCarrierEquiv _).injective h.symm)
-  · intro hg
-    apply Isometry.carrierEquiv_injective
-    ext x : 1
-    obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv C.cycleOrthogonal).surjective x
-    rw [C.cycleOrthogonalAction_apply, Isometry.carrierEquiv_one_apply]
-    exact congrArg _ (Subtype.ext (hg x x.property))
+theorem mem_ker_cycleOrthogonalRestrictHom_iff (g : C.rotationStabilizer) :
+    g ∈ C.cycleOrthogonalRestrictHom.ker ↔ ∀ x ∈ C.cycleOrthogonal, g.val.carrierEquiv x = x := by
+  exact Isometry.mem_ker_restrictHom_iff _
+    (Subgroup.inclusion C.rotationStabilizer_le_submoduleStabilizer g)
 
 variable [L.IsNondegenerate]
 
 /-- An isometry rotating the cycle is determined by its restriction to `K` and its rotation. -/
-theorem cycleOrthogonalAction_prod_rotationHom_injective :
-    Function.Injective (C.cycleOrthogonalAction.prod C.rotationHom) := by
+theorem cycleOrthogonalRestrictHom_prod_rotationHom_injective :
+    Function.Injective (C.cycleOrthogonalRestrictHom.prod C.rotationHom) := by
   refine (injective_iff_map_eq_one _).mpr ?_
   intro g h
   obtain ⟨hk, hr⟩ := Prod.mk.inj h
   apply Subtype.ext
   apply C.eq_one_of_fixes_comp_of_fixes_cycleOrthogonal
   · intro i
-    rw [C.carrierEquiv_comp_eq_add_rotationHom, hr]
+    rw [C.carrierEquiv_comp_eq_comp_add_rotationHom, hr]
     exact congrArg C.comp (add_zero i)
-  · exact (C.mem_ker_cycleOrthogonalAction_iff g).mp hk
+  · exact (C.mem_ker_cycleOrthogonalRestrictHom_iff g).mp hk
 
-/-- Rotation embeds the pointwise stabilizer of the orthogonal complement in `ℤ/n`. -/
-theorem rotationHom_injective_ker_cycleOrthogonalAction :
-    Function.Injective (C.rotationHom.comp C.cycleOrthogonalAction.ker.subtype) := by
+/-- Rotation embeds the isometries rotating the cycle and fixing its orthogonal complement
+pointwise in `ℤ/n`. -/
+theorem rotationHom_comp_ker_cycleOrthogonalRestrictHom_subtype_injective :
+    Function.Injective (C.rotationHom.comp C.cycleOrthogonalRestrictHom.ker.subtype) := by
   intro g h he
   apply Subtype.ext
-  apply C.cycleOrthogonalAction_prod_rotationHom_injective
+  apply C.cycleOrthogonalRestrictHom_prod_rotationHom_injective
   exact Prod.ext (g.property.trans h.property.symm) he
 
 /-- The isometries rotating the cycle and fixing its orthogonal complement form a cyclic group. -/
-instance isCyclic_ker_cycleOrthogonalAction : IsCyclic C.cycleOrthogonalAction.ker :=
-  isCyclic_of_injective _ C.rotationHom_injective_ker_cycleOrthogonalAction
+instance isCyclic_ker_cycleOrthogonalRestrictHom : IsCyclic C.cycleOrthogonalRestrictHom.ker :=
+  isCyclic_of_injective _ C.rotationHom_comp_ker_cycleOrthogonalRestrictHom_subtype_injective
 
 end TauCeti.IntegralLattice.SquareZeroCycle
