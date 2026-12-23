@@ -503,7 +503,7 @@ private theorem summable_seeleyCoeff_smul_seeleyCutoff [CompleteSpace F] {f : �
   exact hC.self_of_nhds hz k
 
 /-- Dyadic reflections of a negative time eventually reach beyond any cutoff. -/
-theorem exists_reflection_gt {t : ℝ} (T : ℝ) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
+theorem exists_lt_neg_two_pow_mul {t : ℝ} (T : ℝ) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
   obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (T / -t) one_lt_two
   refine ⟨N, ?_⟩
   rw [neg_mul, ← mul_neg]
@@ -514,7 +514,7 @@ extension are nonzero, so it is summable for every input. -/
 private theorem summable_seeleyCoeff_smul_of_neg (f : ℝ × E → F) {z : ℝ × E} (hz : z.1 < 0) :
     Summable fun k ↦
       seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * z.1) • f (timeScale (-2 ^ k) z) := by
-  obtain ⟨N, hN⟩ := exists_reflection_gt 2 hz
+  obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul 2 hz
   refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk ↦ ?_
   have hkN : N ≤ k := by simpa using hk
   have h2 : 2 < -2 ^ k * z.1 := hN.trans_le

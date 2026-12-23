@@ -58,11 +58,9 @@ theorem contMDiffOn_seeleySlabExtension_section (hT : 0 < T) (hU : IsOpen U)
     ⟨contMDiff_snd.contMDiffOn, ?_⟩
   refine (he.mono (t := (Iic T ×ˢ U) ∩ (univ ×ˢ e.baseSet))
     (fun p hp ↦ ⟨hp.1.1, hp.1.2, hp.2.2⟩)).congr fun p hp ↦ ?_
-  -- Reading a section in this frame at a fixed point is a linear map on all sections.
-  let L : ((x : M) → V x) →ₗ[ℝ] F := (e.linearMapAt ℝ p.2).comp (LinearMap.proj p.2)
-  have hL (s : (x : M) → V x) : L s = (e (TotalSpace.mk' F p.2 (s p.2))).2 := by
-    simp [L, hp.2.2]
-  rw [← hL]
-  exact L.map_seeleySlabExtension hT (fun s _ ↦ hL (σ s)) hp.1.1
+  rw [seeleySlabExtension_apply_apply]
+  simpa [hp.2.2] using
+    (seeleySlabExtension_comp_linearMap (T := T) (t := p.1)
+      (fun s ↦ σ s p.2) (e.linearMapAt ℝ p.2)).symm
 
 end TauCeti.HalfSpaceExtension
