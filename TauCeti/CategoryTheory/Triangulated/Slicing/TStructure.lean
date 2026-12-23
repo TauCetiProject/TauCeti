@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Interval
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # The t-structures of a slicing
@@ -19,7 +22,8 @@ heart is `P((a, a + 1])` (Bridgeland, the paragraph after Lemma 3.4; boundedness
 in §5, proof of Proposition 5.3).
 Each slice `P(φ)` with `a < φ ≤ a + 1` lies in the heart. There it is closed under extensions,
 since it is closed under extensions in distinguished triangles
-(`CategoryTheory.Triangulated.TStructure.isClosedUnderExtensions_inverseImage_heart_ι`).
+(`CategoryTheory.Triangulated.TStructure.isClosedUnderExtensions_inverseImage_heart_ι`). The top
+slice `P(a + 1)` is also closed under quotients in the heart.
 
 The truncation triangle `τ_{≤ n} E ⟶ E ⟶ τ_{≥ n + 1} E ⟶ …` of `s.tStructure a` cuts the phases
 of `E` at `a - n`, and every distinguished triangle doing so is isomorphic to it by an isomorphism
@@ -43,7 +47,10 @@ which is the identity of `E`. So the truncation triangles of
   to `a + 1` moves the aisles and coaisles by one degree; `TauCeti.Slicing.tStructure_shift`
   relates moving `a` to moving the phases of `s`.
 * `TauCeti.Slicing.P_le_heart_tStructure`: each slice `P(φ)` with `a < φ ≤ a + 1` lies in the
-  heart.
+  heart; `TauCeti.Slicing.P_le_heart_tStructure_sub_one`: `P(φ)` is the top slice of the heart
+  `P((φ - 1, φ])`.
+* `TauCeti.Slicing.isClosedUnderQuotients_inverseImage_heart_ι`: the top slice `P(φ)` of the
+  heart `P((φ - 1, φ])` is closed under quotients there (Bridgeland, proof of Lemma 5.2).
 * `TauCeti.Slicing.interval_Ioi_truncLE_obj`, `TauCeti.Slicing.interval_Iic_truncGE_obj`,
   `TauCeti.Slicing.exists_iso_triangleLEGE`: the truncations `τ_{≤ n}` and `τ_{≥ n + 1}` of
   `s.tStructure a` have phases above `a - n` and at most `a - n`, and every distinguished triangle
@@ -52,8 +59,8 @@ which is the identity of `E`. So the truncation triangles of
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
-  §3, the paragraph after Lemma 3.4, and §5, proof of Proposition 5.3, which shows that `P((0, ∞))`
-  gives a bounded t-structure.
+  §3, the paragraph after Lemma 3.4; §5, proof of Proposition 5.3, which shows that
+  `P((0, ∞))` gives a bounded t-structure; and §5, proof of Lemma 5.2.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `PhaseTruncation.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Foundation/Slicing/`
@@ -191,6 +198,31 @@ theorem P_le_heart_tStructure {φ : ℝ} (hφ : φ ∈ Ioc a (a + 1)) :
     s.P φ ≤ (s.tStructure a).heart := by
   rw [heart_tStructure]
   exact s.P_le_interval hφ
+
+/-- The slice `P(φ)` lies in the heart `P((φ - 1, φ])` of `s.tStructure (φ - 1)`, as its top
+slice. -/
+theorem P_le_heart_tStructure_sub_one (φ : ℝ) : s.P φ ≤ (s.tStructure (φ - 1)).heart :=
+  s.P_le_heart_tStructure (φ - 1) (mem_Ioc.2 ⟨sub_one_lt φ, (sub_add_cancel φ 1).ge⟩)
+
+/-- The top slice `P(φ)` of the heart `P((φ - 1, φ])` of `s.tStructure (φ - 1)` is closed under
+quotients there (Bridgeland, proof of Lemma 5.2): an object of the heart which is a quotient of an
+object of `P(φ)` lies in `P(φ)`. -/
+instance isClosedUnderQuotients_inverseImage_heart_ι (φ : ℝ) :
+    ((s.P φ).inverseImage (s.tStructure (φ - 1)).heart.ι).IsClosedUnderQuotients where
+  prop_of_epi {X Y} f _ hX := by
+    let := (s.tStructure (φ - 1)).hasHeartFullSubcategory
+    -- The short exact sequence `0 ⟶ ker f ⟶ X ⟶ Y ⟶ 0` of the heart is a distinguished triangle.
+    obtain ⟨δ, hT⟩ := (s.tStructure (φ - 1)).exists_distTriang_of_shortExact
+      (TauCeti.kernelSequence_shortExact f)
+    have hK : s.interval (Ioc (φ - 1) φ) (kernel f).obj := by simpa using (kernel f).property
+    have hY : s.interval (Ioc (φ - 1) φ) Y.obj := by simpa using Y.property
+    refine ((s.P φ).prop_inverseImage_iff _ _).2 ?_
+    -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition, so
+    -- the vertices of `hT` are `(kernel f).obj`, `X.obj` and `Y.obj`.
+    exact s.P_obj₃_of_distTriang _ hT
+      (s.interval_mono (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) _ hK)
+      (s.P_le_interval self_mem_Ici _ (((s.P φ).prop_inverseImage_iff _ _).1 hX))
+      (s.interval_mono Ioc_subset_Iic_self _ hY)
 
 /-- The truncation `τ_{≤ n} E` for `s.tStructure a` has all its phases above `a - n`. -/
 theorem interval_Ioi_truncLE_obj (n : ℤ) (E : C) :
