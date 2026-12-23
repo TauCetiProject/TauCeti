@@ -21,10 +21,10 @@ Let `ρ : G →* GL(n, k)` be a homomorphism, `f : k →+* S` a change of coeffi
 `SL(n, R)` in `GL(n, S)`. For instance, `ρ` may be a residual Galois representation whose image is
 conjugate to `SL(2, 𝔽_p)` over an algebraic closure of `k`.
 
-* `Matrix.SpecialLinearGroup.exists_innerAut_map_eq_of_mapGL_range_le`: if the conjugated image
+* `Matrix.SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le`: if the conjugated image
   contains that of `SL(n, R)`, every matrix of `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`.
-* `TauCeti.natCard_range_eq_of_range_eq_mapGL`: if the two images are equal and `R → S` and `f`
-  are injective, the image of `ρ` has the order of `SL(n, R)`.
+* `TauCeti.natCard_range_eq_of_range_eq_range_mapGL`: if the two images are equal and
+  `R → S` and `f` are injective, the image of `ρ` has the order of `SL(n, R)`.
 -/
 
 public section
@@ -41,7 +41,7 @@ theorem mapGL_map_algebraMap (g : SpecialLinearGroup n R) :
 
 /-- If the image of `ρ`, after `f` and conjugation by `Q`, contains that of `SL(n, R)`, then every
 matrix of `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`. -/
-theorem exists_innerAut_map_eq_of_mapGL_range_le {k G : Type*} [CommRing k] [Group G]
+theorem exists_innerAut_map_eq_of_range_mapGL_le {k G : Type*} [CommRing k] [Group G]
     {ρ : G →* GL n k} {f : k →+* S} {Q : GL n S}
     (hρ : (mapGL S : SpecialLinearGroup n R →* GL n S).range ≤
       ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range)
@@ -61,7 +61,7 @@ open Matrix SpecialLinearGroup
 /-- **An image conjugate to `SL(n, R)` has its order.** If `R → S` and `f : k →+* S` are injective
 and the image of `ρ`, after `f` and conjugation by `Q`, is that of `SL(n, R)`, then the image of
 `ρ` has `|SL(n, R)|` elements. -/
-theorem natCard_range_eq_of_range_eq_mapGL {n R S k G : Type*} [Fintype n] [DecidableEq n]
+theorem natCard_range_eq_of_range_eq_range_mapGL {n R S k G : Type*} [Fintype n] [DecidableEq n]
     [CommRing R] [CommRing S] [Algebra R S] [FaithfulSMul R S] [CommRing k] [Group G]
     {ρ : G →* GL n k} {f : k →+* S} {Q : GL n S} (hf : Function.Injective f)
     (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
