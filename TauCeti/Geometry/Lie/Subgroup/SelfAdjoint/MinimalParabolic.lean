@@ -609,7 +609,9 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
     G.linearLieSubalgebra.toSubmodule ≤
       (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra.toSubmodule ⊔
         (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule := by
-  refine h𝔞.linearLieSubalgebra_le_of_forall_eigenvector hH₀.mem fun c Z hZ hZc ↦ ?_
+  refine linearLieSubalgebra_le_of_forall_eigenvector
+    (mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)) (h𝔞.isSymm H₀ hH₀.mem)
+    fun c Z hZ hZc ↦ ?_
   rcases lt_or_ge c 0 with hc | hc
   · -- `Z = (Z - Zᵀ) + Zᵀ`, and `Zᵀ` is an eigenvector of eigenvalue `-c > 0`.
     have hZT := transpose_mem_linearLieSubalgebra_of_star_mem hstar hZ
@@ -633,7 +635,9 @@ theorem linearLieSubalgebra_le_sup_dynamicUnipotent_neg (hstar : ∀ g ∈ G, st
     G.linearLieSubalgebra.toSubmodule ≤
       (G.dynamicUnipotent (-H₀)).linearLieSubalgebra.toSubmodule ⊔
         (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule := by
-  refine h𝔞.linearLieSubalgebra_le_of_forall_eigenvector hH₀.mem fun c Z hZ hZc ↦ ?_
+  refine linearLieSubalgebra_le_of_forall_eigenvector
+    (mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)) (h𝔞.isSymm H₀ hH₀.mem)
+    fun c Z hZ hZc ↦ ?_
   rcases lt_or_ge c 0 with hc | hc
   · refine Submodule.mem_sup_left (mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2
       (expUnit_smul_mem_dynamicUnipotent (mem_linearLieSubalgebra_iff.1 hZ) (neg_pos.2 hc) ?_))

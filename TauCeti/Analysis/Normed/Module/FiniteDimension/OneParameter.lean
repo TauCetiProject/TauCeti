@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Decaying orbits of one-parameter groups of linear maps
@@ -27,7 +28,7 @@ finite-dimensional space the convergence is uniform on bounded sets.
 
 public section
 
-open Filter Topology Module
+open Filter Topology
 
 namespace TauCeti
 
@@ -51,15 +52,11 @@ theorem eventually_forall_mem_span_norm_apply_le (hF : ∀ s r, F (s + r) = F s 
     | zero => simpa using tendsto_const_nhds
     | add x y _ _ hx hy => simpa using hx.add hy
     | smul a x _ hx => simpa using hx.const_smul a
-  let b := finBasis ℝ W
-  obtain ⟨C, hC, hb⟩ := b.exists_opNorm_le (F := E)
-  have hsmall : ∀ᶠ i in l, ∀ j, ‖F (t i) (b j)‖ ≤ ε / C :=
-    eventually_all.2 fun j ↦ ((hW _ (b j).property).norm.eventually
-      (ge_mem_nhds (by rw [norm_zero]; positivity)))
-  filter_upwards [hsmall] with i hi w hw
-  have h1 := (LinearMap.toContinuousLinearMap ((F (t i)).domRestrict W)).le_of_opNorm_le
-    (hb (div_pos hε hC).le hi) ⟨w, hw⟩
-  rwa [mul_div_cancel₀ _ hC.ne'] at h1
+  -- On the finite-dimensional `W`, pointwise convergence is convergence in the operator norm.
+  have hop := ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero
+    (T := fun i ↦ LinearMap.toContinuousLinearMap ((F (t i)).domRestrict W)) fun w ↦ hW w w.property
+  filter_upwards [hop.eventually (ge_mem_nhds hε)] with i hi w hw
+  exact ContinuousLinearMap.le_of_opNorm_le _ hi ⟨w, hw⟩
 
 /-- If a continuous orbit `t ↦ F t v` of a one-parameter group of linear maps tends to `0` along
 some times `t i → ∞`, then it tends to `0` as `t → ∞`. -/

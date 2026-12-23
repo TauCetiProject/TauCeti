@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Module.FiniteDimension.OneParameter
@@ -167,7 +168,7 @@ private lemma flowHom_apply (X A : Matrix m m ℝ) (t : ℝ) : flowHom X t A = f
 private lemma flowHom_add (X : Matrix m m ℝ) (s t : ℝ) :
     flowHom X (s + t) = flowHom X s * flowHom X t := by
   have h (a b : ℝ) : exp ((a + b) • X) = exp (a • X) * exp (b • X) := by
-    rw [add_smul, Matrix.exp_add_of_commute _ _ (((Commute.refl X).smul_left a).smul_right b)]
+    open scoped Matrix.Norms.Operator in exact exp_add_smul X a b
   refine LinearMap.ext fun A ↦ ?_
   simp only [mul_apply_eq_comp, flowHom_apply, flow]
   rw [neg_add, h, add_comm s t, h]
