@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Corepresentable
 public import TauCeti.Topology.LocallyConstant.DirectSum
 
+import TauCeti.CategoryTheory.Yoneda
+
 /-!
 # Leray–Hirsch bases from residue fields
 
@@ -71,11 +73,6 @@ local notation "ρ[" c ", " P "]" =>
   Functor.whiskerRight (uliftCoyoneda.map (Quiver.Hom.op (toResidueField c P)))
     AddCommGrpCat.free
 
-/-- `Hom(c, -)`, lifted to the universe of the coefficients, is corepresented by `c`. -/
-private noncomputable def corepresentableBy (c : TestRingOver.{v} A) :
-    (uliftCoyoneda.{w}.obj (op c)).CorepresentableBy c :=
-  (Functor.CorepresentableBy.equivUliftCoyonedaIso _ _).symm (Iso.refl _)
-
 omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
 /-- Restriction to the residue fields, read on a total class through its components. -/
 private theorem comp_mk₀_eq_zero_iff {c : TestRingOver.{v} A} (P : PrimeSpectrum c.obj)
@@ -92,7 +89,7 @@ private noncomputable def lhLC (c : TestRingOver.{v} A) :
     (⨁ _ : I, LocallyConstant (PrimeSpectrum c.obj) Λ) →+ TotalExt.{t'} (g ⋙ ℤh[c]) F :=
   (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c]).comp
     (DirectSum.map fun _ ↦
-      ((corepresentableBy.{u, v, w} c).totalExtAddEquiv.{t}
+      ((Functor.CorepresentableBy.uliftCoyoneda.{w} c).totalExtAddEquiv.{t}
         (locallyConstant Λ)).toAddMonoidHom)
 
 /-- `lhLC` is bijective exactly when the Leray–Hirsch map at `ℤ[h_c]` is. -/
@@ -111,7 +108,7 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
         (DirectSum.map (fun _ ↦
           FunLike.evalAddMonoidHom (LocallyConstant (PrimeSpectrum c.obj) Λ) P) m)) := by
   have h := congrArg (· (DirectSum.map (fun _ ↦
-    ((corepresentableBy.{u, v, w} c).totalExtAddEquiv.{t}
+    ((Functor.CorepresentableBy.uliftCoyoneda.{w} c).totalExtAddEquiv.{t}
       (locallyConstant Λ)).toAddMonoidHom) m))
     (TotalExt.lerayHirsch_comp_mk₀ ((Functor.whiskeringLeft D _ _).obj g) θ ρ[c, P])
   simp only [AddMonoidHom.comp_apply] at h
@@ -120,10 +117,10 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
   congr 1
   refine DFinsupp.ext fun i ↦ ?_
   simp only [DirectSum.map_apply, AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
-  rw [(corepresentableBy.{u, v, w} c).mk₀_comp_totalExtAddEquiv _
-    (corepresentableBy.{u, v, w} _)]
+  rw [(Functor.CorepresentableBy.uliftCoyoneda.{w} c).mk₀_comp_totalExtAddEquiv _
+    (Functor.CorepresentableBy.uliftCoyoneda.{w} _)]
   congr 1
-  refine (congrArg (fun f ↦ (locallyConstant Λ).map f (m i)) (Category.comp_id _)).trans ?_
+  rw [Functor.CorepresentableBy.uliftCoyoneda_homEquiv_symm_map_app_homEquiv_id]
   exact locallyConstant_map_toResidueField Λ c P (m i)
 
 omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
