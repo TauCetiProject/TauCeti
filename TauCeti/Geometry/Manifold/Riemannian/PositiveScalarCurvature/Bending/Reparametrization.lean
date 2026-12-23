@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Analysis.Calculus.Deriv.Growth
 
 /-!
 # Reparametrising a bending curve
@@ -133,34 +134,22 @@ private theorem tendsto_integral_speed_div_radius_atBot
   simp only [intervalIntegral.integral_same, zero_add] at this
   linarith
 
-/-- For `u ≥ 0`, `∫₀ᵘ v / r ≥ h(u) / r(0)`, since `u ↦ ∫₀ᵘ v / r - h(u) / r(0)` has derivative
-`v / r - v sin θ / r(0)`, which is nonnegative because `r` is nonincreasing and `sin θ = 0` for
-`u ≤ 0`; so the integral tends to `+∞` at `+∞`. -/
+/-- For `u ≥ 0`, the derivative `v / r` of `∫₀ᵘ v / r` is at least the derivative
+`v sin θ / r(0)` of `h(u) / r(0)`, because `r` is nonincreasing; so the integral tends to `+∞` at
+`+∞`. -/
 private theorem tendsto_integral_speed_div_radius_atTop
     (hγ : IsGromovLawsonBendingCurve q R₀ C r₀ r h θ v) :
     Tendsto (fun u ↦ ∫ t in (0 : ℝ)..u, v t / r t) atTop atTop := by
-  have hs' (u : ℝ) : HasDerivAt (fun u ↦ ∫ t in (0 : ℝ)..u, v t / r t) (v u / r u) u :=
-    ((hγ.contDiff_speed.div hγ.contDiff_radius fun t ↦ (hγ.radius_pos t).ne').continuous
-      |>.integral_hasStrictDerivAt 0 u).hasDerivAt
-  have hG' (u : ℝ) : HasDerivAt (fun u ↦ (∫ t in (0 : ℝ)..u, v t / r t) - h u / r 0)
-      (v u / r u - v u * sin (θ u) / r 0) u :=
-    (hs' u).sub ((hγ.hasDerivAt_height u).div_const _)
-  have hG : Monotone fun u ↦ (∫ t in (0 : ℝ)..u, v t / r t) - h u / r 0 := by
-    refine monotone_of_deriv_nonneg (fun u ↦ (hG' u).differentiableAt) fun u ↦ ?_
-    rw [(hG' u).deriv, sub_nonneg]
-    rcases le_total u 0 with hu | hu
-    · rw [hγ.angle_of_nonpos hu, sin_zero, mul_zero, zero_div]
-      exact (div_pos (hγ.speed_pos u) (hγ.radius_pos u)).le
-    · calc v u * sin (θ u) / r 0 ≤ v u / r 0 := div_le_div_of_nonneg_right
-            (mul_le_of_le_one_right (hγ.speed_pos u).le (sin_le_one _)) (hγ.radius_pos 0).le
-        _ ≤ v u / r u := div_le_div_of_nonneg_left (hγ.speed_pos u).le (hγ.radius_pos u)
-            (hγ.antitone_radius hu)
-  refine tendsto_atTop_mono' _ ?_ (hγ.tendsto_height_atTop.atTop_div_const (hγ.radius_pos 0))
+  refine tendsto_atTop_atTop_of_hasDerivAt_le (.of_forall fun u ↦
+      ((hγ.contDiff_speed.div hγ.contDiff_radius fun t ↦ (hγ.radius_pos t).ne').continuous
+        |>.integral_hasStrictDerivAt 0 u).hasDerivAt)
+    (.of_forall fun u ↦ (hγ.hasDerivAt_height u).div_const _) ?_
+    (hγ.tendsto_height_atTop.atTop_div_const (hγ.radius_pos 0))
   filter_upwards [eventually_ge_atTop 0] with u hu
-  have := hG hu
-  simp only [intervalIntegral.integral_same, hγ.height_of_nonpos le_rfl, zero_div,
-    sub_zero] at this
-  linarith
+  calc v u * sin (θ u) / r 0 ≤ v u / r 0 := div_le_div_of_nonneg_right
+        (mul_le_of_le_one_right (hγ.speed_pos u).le (sin_le_one _)) (hγ.radius_pos 0).le
+    _ ≤ v u / r u := div_le_div_of_nonneg_left (hγ.speed_pos u).le (hγ.radius_pos u)
+        (hγ.antitone_radius hu)
 
 /-- **Reparametrising by a weight.** Let `a` be a smooth positive function on `ℝ` whose integral
 `s u = ∫₀ᵘ a` tends to `-∞` at `-∞` and to `+∞` at `+∞`. The inverse `ψ` of `s` is an increasing
@@ -236,24 +225,17 @@ private theorem tendsto_integral_speed_atBot
   simp only [Function.comp_apply]
   linarith
 
-/-- For `u ≥ 0`, the arc length `∫₀ᵘ v` is at least the height `h(u)`, since
-`u ↦ ∫₀ᵘ v - h(u)` has derivative `v (1 - sin θ) ≥ 0`; so it tends to `+∞` at `+∞`. -/
+/-- The derivative `v` of the arc length `∫₀ᵘ v` is at least the derivative `v sin θ` of the height
+`h(u)`; so the arc length tends to `+∞` at `+∞`. -/
 private theorem tendsto_integral_speed_atTop
     (hγ : IsGromovLawsonBendingCurve q R₀ C r₀ r h θ v) :
-    Tendsto (fun u ↦ ∫ t in (0 : ℝ)..u, v t) atTop atTop := by
-  have hF' (u : ℝ) : HasDerivAt (fun u ↦ (∫ t in (0 : ℝ)..u, v t) - h u)
-      (v u - v u * sin (θ u)) u :=
-    (hγ.contDiff_speed.continuous.integral_hasStrictDerivAt 0 u).hasDerivAt.sub
-      (hγ.hasDerivAt_height u)
-  have hF : Monotone fun u ↦ (∫ t in (0 : ℝ)..u, v t) - h u := by
-    refine monotone_of_deriv_nonneg (fun u ↦ (hF' u).differentiableAt) fun u ↦ ?_
-    rw [(hF' u).deriv]
-    linarith [mul_le_of_le_one_right (hγ.speed_pos u).le (sin_le_one (θ u))]
-  refine tendsto_atTop_mono' _ ?_ hγ.tendsto_height_atTop
-  filter_upwards [eventually_ge_atTop 0] with u hu
-  have := hF hu
-  simp only [intervalIntegral.integral_same, hγ.height_of_nonpos le_rfl, sub_zero] at this
-  linarith
+    Tendsto (fun u ↦ ∫ t in (0 : ℝ)..u, v t) atTop atTop :=
+  tendsto_atTop_atTop_of_hasDerivAt_le
+    (.of_forall fun u ↦
+      (hγ.contDiff_speed.continuous.integral_hasStrictDerivAt 0 u).hasDerivAt)
+    (.of_forall hγ.hasDerivAt_height)
+    (.of_forall fun u ↦ mul_le_of_le_one_right (hγ.speed_pos u).le (sin_le_one _))
+    hγ.tendsto_height_atTop
 
 /-- **Unit speed.** Every bending curve has an increasing reparametrisation `ψ` fixing `0` with
 unit speed, the parametrisation by arc length. The inverse of `ψ` is `u ↦ ∫₀ᵘ v`. -/
