@@ -557,17 +557,17 @@ theorem Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mul
       ξ ⬝ᵥ (A *ᵥ ξ) + v ⬝ᵥ (b *ᵥ ξ) + v ⬝ᵥ (c *ᵥ v) := by
   have hξ := dotProduct_self_nonneg ξ
   have hv := dotProduct_self_nonneg v
-  set Y := ε * (ξ ⬝ᵥ ξ) + K ^ 2 / (4 * ε) * (v ⬝ᵥ v)
-  -- Young's inequality `|v ⬝ b ξ| ≤ Y`, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
-  have hsq : (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ Y ^ 2 := by
-    calc (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) :=
-          dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
-      _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
-      _ = 4 * (ε * (ξ ⬝ᵥ ξ)) * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v)) := by field_simp
-      _ ≤ Y ^ 2 := four_mul_le_sq_add _ _
-  have hYb := (abs_le_of_sq_le_sq' hsq
-    (add_nonneg (mul_nonneg hε.le hξ) (mul_nonneg (by positivity) hv))).1
-  simp only [Y] at hYb
+  -- Young's inequality for the cross term, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
+  have hY := two_mul_le_add_of_sq_le_mul (r := -(v ⬝ᵥ (b *ᵥ ξ)))
+    (a := 2 * (ε * (ξ ⬝ᵥ ξ))) (b := 2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v)))
+    (by positivity) (by positivity) <| by
+      calc (-(v ⬝ᵥ (b *ᵥ ξ))) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) := by
+            rw [neg_sq]
+            exact dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+        _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
+        _ = 2 * (ε * (ξ ⬝ᵥ ξ)) * (2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v))) := by
+            field_simp
+            ring
   linarith
 
 /-! ### Signed coordinate vectors -/
