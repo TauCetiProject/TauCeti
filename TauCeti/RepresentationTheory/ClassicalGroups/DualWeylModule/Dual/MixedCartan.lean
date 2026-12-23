@@ -441,8 +441,9 @@ variable {Φ : Type*} [Fintype Φ] {N : Φ → ℕ} {μ μ' μ'' ν : Φ → You
   (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen i + (μ' τ).rowLen i)
 
 /-- The mixed Cartan matrix for a finite family `Φ` of places: the Kronecker product
-`Matrix.kroneckerPi` over the places `τ` of the matrices `mixedCartanMatrix` splitting `ν τ` into
-`μ τ` and the complementary diagram `μ'' τ`. Its rows are reindexed from families of pairs of
+`Matrix.kroneckerPi` over the places `τ` of the matrices `mixedCartanMatrix` for the splitting of
+`ν τ` into `μ τ` and `μ' τ`. Here `μ' τ` is complementary to `μ'' τ` in `N τ` rows, and tableaux of
+shape `μ'' τ` index the second tensor factor. The rows are reindexed from families of pairs of
 tableaux to pairs of families (`Equiv.arrowProdEquivProdArrow`). -/
 noncomputable def prodMixedCartanMatrix :
     Matrix ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ)))
