@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RimHook
+import Mathlib.Data.Int.CardIntervalMod
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Range
 
@@ -27,6 +28,7 @@ For `p = 0` there are no moves and the core is the starting diagram.
 * `YoungDiagram.existsUnique_core`: existence and uniqueness of the terminal diagram
   `YoungDiagram.core`.
 * `YoungDiagram.core_eq_iff_card_runnerLevels_eq`: the runner-count criterion for equal cores.
+* `YoungDiagram.core_eq_self_iff`: the diagrams that are their own cores are the terminal ones.
 
 The abacus description follows James and Kerber, *The Representation Theory of the Symmetric
 Group*, §2.7. The positions are the unbounded analogue of `YoungDiagram.rectBetaSet` in
@@ -64,6 +66,13 @@ theorem card_runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) :
   apply card_image_of_injOn
   intro x hx y hy he
   exact Nat.ext_div_mod he ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm)
+
+/-- On the abacus of the empty diagram with `p ∣ r`, each runner holds `r / p` beads. -/
+theorem card_runnerLevels_bot (hpr : p ∣ r) (i : Fin p) :
+    ((⊥ : YoungDiagram).runnerLevels r i).card = r / p := by
+  have h := Nat.count_modEq_card (b := r) (Nat.zero_lt_of_lt i.isLt) i
+  rw [Nat.count_eq_card_filter_range, Nat.mod_eq_zero_of_dvd hpr] at h
+  simpa [card_runnerLevels, Nat.ModEq, Nat.mod_eq_of_lt i.isLt] using h
 
 /-- For `0 < p`, the runners together recover a diagram if `r` covers all rows of both
 compared diagrams. -/
@@ -175,6 +184,14 @@ noncomputable def core (p : ℕ) (μ : YoungDiagram) : YoungDiagram :=
 /-- Every terminal diagram reached by removals of size `p` is the canonical `p`-core. -/
 theorem IsCoreOf.eq_core (h : IsCoreOf p κ μ) : κ = core p μ :=
   (existsUnique_core μ p).unique h (isCoreOf_core p μ)
+
+/-- A diagram is its own `p`-core exactly when no rim hook of size `p` can be removed. -/
+theorem core_eq_self_iff : core p κ = κ ↔ ∀ ν, ¬ RemovesHook p κ ν :=
+  ⟨fun h ↦ h ▸ (isCoreOf_core p κ).terminal, fun h ↦ (IsCoreOf.eq_core ⟨.refl, h⟩).symm⟩
+
+/-- The `p`-core of a `p`-core is itself. -/
+@[simp] theorem core_core (p : ℕ) (μ : YoungDiagram) : core p (core p μ) = core p μ :=
+  core_eq_self_iff.mpr (isCoreOf_core p μ).terminal
 
 /-- Removing hooks of size zero leaves the diagram unchanged. -/
 @[simp] theorem core_zero (μ : YoungDiagram) : core 0 μ = μ :=
