@@ -20,10 +20,12 @@ continuous `f` vanishing on a neighbourhood of `0`,
 
 `t⁻¹ E f(X t) → ∫ f dν` as `t ↓ 0`.
 
-So the Lévy measure is the rate at which the process makes jumps of each size, and for a set `s`
-bounded away from the origin with `ν`-null frontier, `t⁻¹ P(X t ∈ s) → ν s`. This is the bridge
-from the triplet to the paths: estimates of the increments `X_{k/n} - X_{(k-1)/n}` over a grid of
-mesh `1/n` go through `n P(X_{1/n} ∈ s) → ν s`.
+So the Lévy measure is the limiting rate, per unit time, at which the increments of the process
+land away from the origin: for a set `s` bounded away from the origin with `ν`-null frontier,
+`t⁻¹ P(X t ∈ s) → ν s`. This is a statement about laws only; reading `ν` as the rate of the
+jumps of the paths needs a càdlàg version of the process. It is the bridge from the triplet to
+such path properties: estimates of the increments `X_{k/n} - X_{(k-1)/n}` over a grid of mesh
+`1/n` go through `n P(X_{1/n} ∈ s) → ν s`.
 
 The characteristic function of `μ_t` is `exp (t ψ)`, so `t⁻¹ (φ_{μ_t} - 1) → ψ`, the derivative
 of `t ↦ exp (t ψ)` at `0`. The compound Poisson laws with rate `t⁻¹` and jump law `μ_t` therefore
