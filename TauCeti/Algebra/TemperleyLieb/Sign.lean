@@ -849,6 +849,11 @@ theorem neg_eq_neg_unit_add_inv {q : Rˣ} (hq : δ = -((q : R) + ((q⁻¹ : Rˣ)
   rw [hq, inv_neg, Units.val_neg, Units.val_neg]
   ring
 
+/-- The loop values parametrized by the units `q` and `-q` are opposite. -/
+theorem loopValue_add_loopValue_neg {δ' : R} (q : Rˣ) (hδ : δ = -((q : R) + ((q⁻¹ : Rˣ) : R)))
+    (hδ' : δ' = -(((-q : Rˣ) : R) + (((-q)⁻¹ : Rˣ) : R))) : δ + δ' = 0 :=
+  add_eq_zero_iff_neg_eq.2 ((neg_eq_neg_unit_add_inv hδ).trans hδ'.symm)
+
 /-- **Sign transformation of the spin-model Markov trace.** For any units `q` and `q'`
 parametrizing `δ` and `-δ`, the sign isomorphism multiplies `markovTrace` on `n` strands by
 `(-1) ^ n`. -/
