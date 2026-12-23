@@ -23,6 +23,8 @@ commutative ring.
   characteristic roots as bases is a solution.
 * `LinearRecurrence.finrank_solSpace` and `LinearRecurrence.finrank_solSpace_eq_natDegree_charPoly`:
   the solution-space dimension equals the recurrence order and the characteristic degree.
+* `LinearRecurrence.exists_charPoly_eq_of_monic`: every monic polynomial is the characteristic
+  polynomial of a linear recurrence of order its degree.
 * `LinearRecurrence.map`: mapping the coefficients along a ring homomorphism also maps the
   solutions and the characteristic polynomial.
 -/
@@ -104,5 +106,15 @@ theorem isSolution_sum_mul_pow (s : Finset R) (hs : ∀ θ ∈ s, E.charPoly.IsR
 theorem finrank_solSpace_eq_natDegree_charPoly [Nontrivial R] :
     Module.finrank R E.solSpace = E.charPoly.natDegree := by
   rw [E.finrank_solSpace, natDegree_eq_of_degree_eq_some E.charPoly_degree_eq_order]
+
+/-- Every monic polynomial `q` is the characteristic polynomial of a linear recurrence of order
+`q.natDegree`, namely `u (n + d) = -∑_{i<d} q.coeff i * u (n + i)` with `d = q.natDegree`. -/
+theorem exists_charPoly_eq_of_monic {q : R[X]} (hq : q.Monic) :
+    ∃ E : LinearRecurrence R, E.order = q.natDegree ∧ E.charPoly = q := by
+  refine ⟨⟨q.natDegree, fun i => -q.coeff i⟩, rfl, ?_⟩
+  conv_rhs => rw [hq.as_sum]
+  simp only [charPoly, ← C_mul_X_pow_eq_monomial, map_one, one_mul, map_neg,
+    Finset.sum_neg_distrib, sub_neg_eq_add]
+  rw [Fin.sum_univ_eq_sum_range (fun i => C (q.coeff i) * X ^ i)]
 
 end LinearRecurrence

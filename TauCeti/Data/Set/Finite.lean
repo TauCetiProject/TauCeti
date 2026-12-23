@@ -38,6 +38,9 @@ below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
 hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
 
+If two families agree with a third one at all but finitely many indices, then they agree with each
+other at all but finitely many indices (`Set.Finite.setOf_ne_trans`).
+
 A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
 finite (`Set.Finite.of_finite_residue_classes`).
 
@@ -129,6 +132,12 @@ theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonem
   -- A common upper bound of the finitely many witnesses `f i` is a common witness.
   obtain ⟨b, hb⟩ := (hs.image f).bddAbove
   exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
+
+/-- If the families `f` and `u` agree at all but finitely many indices, and so do `u` and `v`, then
+so do `f` and `v`. -/
+theorem setOf_ne_trans {δ : α → Type*} {f u v : ∀ i, δ i} (h : {i | f i ≠ u i}.Finite)
+    (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
+  (h.union h').subset fun _ hi ↦ not_and_or.1 fun hn ↦ hi (hn.1.trans hn.2)
 
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/

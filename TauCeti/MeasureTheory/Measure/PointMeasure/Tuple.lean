@@ -29,6 +29,8 @@ whose `p`th point `x (a p)` lies in the window `B (c p)`.
 ## Main statements
 
 * `TauCeti.PointMeasure.toMeasure_ofTuple`: the underlying measure is `configurationMeasure`.
+* `TauCeti.PointMeasure.ofTuple_eq_sum_map_dirac`: the point measure as a sum over the multiset of
+  entries of the tuple.
 * `TauCeti.PointMeasure.count_ofTuple`: the count on a measurable set is the number of entries of
   the tuple in the set.
 * `TauCeti.PointMeasure.ofTuple_comp_equiv`: reindexing the tuple by a bijection does not change
@@ -69,6 +71,13 @@ def ofTuple {n : ℕ} (x : Fin n → S) : PointMeasure S :=
 /-- The point measure of a tuple is the superposition of the Dirac point measures at its
 entries. -/
 theorem ofTuple_def {n : ℕ} (x : Fin n → S) : ofTuple x = ∑ i, PointMeasure.dirac (x i) := (rfl)
+
+/-- The point measure of a tuple is the sum of the Dirac point measures over the multiset of its
+entries. -/
+theorem ofTuple_eq_sum_map_dirac {n : ℕ} (x : Fin n → S) :
+    ofTuple x = ((Finset.univ.val.map x).map PointMeasure.dirac).sum := by
+  rw [ofTuple_def, Multiset.map_map, Finset.sum_eq_multiset_sum]
+  simp only [Function.comp_def]
 
 /-- The underlying measure of the point measure of a tuple is the measure of the
 configuration. -/
