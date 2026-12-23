@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
 public import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The quadratic residue symbol over `ℚ` is the Jacobi symbol
@@ -33,21 +35,17 @@ namespace Ideal
 private theorem powerResidueSymbol_two_natCast_rat (a : ℤ) {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
     [(span {(p : 𝓞 ℚ)}).IsMaximal] :
     powerResidueSymbol (span {(p : 𝓞 ℚ)}) 2 (a : 𝓞 ℚ ⧸ span {(p : 𝓞 ℚ)}) = legendreSym p a := by
-  have hN : absNorm (span {(p : 𝓞 ℚ)}) = p := by
-    rw [absNorm_span_natCast, RingOfIntegers.rank, Module.finrank_self, pow_one]
-  have hdvd (m : ℤ) : (m : 𝓞 ℚ ⧸ span {(p : 𝓞 ℚ)}) = 0 ↔ (p : ℤ) ∣ m := by
-    rw [← map_intCast (Quotient.mk (span {(p : 𝓞 ℚ)})), Quotient.eq_zero_iff_mem,
-      mem_span_singleton, ← Int.cast_natCast (R := 𝓞 ℚ) p,
-      ← map_dvd_iff Rat.ringOfIntegersEquiv, map_intCast, map_intCast, Int.cast_id, Int.cast_id]
+  have hN : absNorm (span {(p : 𝓞 ℚ)}) = p :=
+    RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) p
+  obtain ⟨e⟩ := nonempty_ringEquiv_zmod_of_absNorm_eq hN
   by_cases ha : (a : ZMod p) = 0
-  · rw [(legendreSym.eq_zero_iff p a).mpr ha, Int.cast_zero,
-      (hdvd a).mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd a p).mp ha), MulChar.map_zero]
+  · rw [(legendreSym.eq_zero_iff p a).mpr ha, Int.cast_zero, ← map_intCast e, ha, map_zero,
+      MulChar.map_zero]
   · rw [powerResidueSymbol_eq_iff (by
         rw [hN]; exact (Nat.coprime_primes Fact.out Nat.prime_two).mpr hp)
-        (by exact_mod_cast legendreSym.sq_one p ha), hN, map_intCast, ← sub_eq_zero,
-        ← Int.cast_pow, ← Int.cast_sub, hdvd, ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub,
-        legendreSym.eq_pow, Int.cast_pow, sub_eq_zero]
-    congr 1
+        (by exact_mod_cast legendreSym.sq_one p ha), hN, map_intCast, ← map_intCast e,
+      ← map_intCast e a, ← map_pow, legendreSym.eq_pow]
+    congr 2
     have := (Fact.out : p.Prime).odd_of_ne_two hp
     grind
 
@@ -62,11 +60,8 @@ theorem powerResidueSymbolIdeal_two_natCast_rat (a : ℤ) {b : ℕ} (hb : Odd b)
       Int.cast_one]
   | prime p hp =>
     have : Fact p.Prime := ⟨hp⟩
-    have : (span {(p : 𝓞 ℚ)}).IsMaximal := by
-      refine ((span_singleton_prime (by exact_mod_cast hp.ne_zero)).mpr ?_).isMaximal
-        (by simpa using hp.ne_zero)
-      rw [← MulEquiv.prime_iff Rat.ringOfIntegersEquiv, map_natCast]
-      exact Nat.prime_iff_prime_int.mp hp
+    have : (span {(p : 𝓞 ℚ)}).IsMaximal := isMaximal_of_prime_absNorm <| by
+      rwa [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)]
     rw [powerResidueSymbolIdeal_of_isMaximal, ← jacobiSym.legendreSym.to_jacobiSym]
     exact powerResidueSymbol_two_natCast_rat a (by rintro rfl; exact absurd hb (by decide))
   | mul m k ihm ihk =>

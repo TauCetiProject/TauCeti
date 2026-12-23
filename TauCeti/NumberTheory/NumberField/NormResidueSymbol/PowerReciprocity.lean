@@ -65,14 +65,6 @@ private theorem multiplicity_span_singleton_eq_zero {v : HeightOneSpectrum (𝓞
     (ha : a ∉ v.asIdeal) : multiplicity v.asIdeal (span {a}) = 0 :=
   multiplicity_eq_zero_of_not_dvd (dvd_span_singleton.not.mpr ha)
 
-omit [NumberField K] in
-/-- A prime containing one of two coprime elements does not contain the other. -/
-private theorem notMem_of_isCoprime {x y : 𝓞 K} (h : IsCoprime x y) {v : HeightOneSpectrum (𝓞 K)}
-    (hy : y ∈ v.asIdeal) : x ∉ v.asIdeal := fun hx ↦ by
-  obtain ⟨r, s, hrs⟩ := h
-  exact v.isPrime.ne_top ((eq_top_iff_one _).mpr
-    (hrs ▸ add_mem (mul_mem_left _ _ hx) (mul_mem_left _ _ hy)))
-
 variable (n a b) in
 /-- The factor `(b / v)_n ^ v(a)` of `(b / a)_n` at the prime `v`, read in `K`. -/
 private noncomputable def tamePart (v : HeightOneSpectrum (𝓞 K)) : K :=
@@ -101,7 +93,7 @@ private theorem coe_normResidueSymbolAtFinitePlace_of_isCoprime (ha : a ≠ 0) (
         (Units.mk0 (b : K) (coe_ne_zero_iff.mpr hb)) : Kˣ) : K) =
       tamePart n a b v * (tamePart n b a v)⁻¹ := by
   by_cases hbv : b ∈ v.asIdeal
-  · have hav := notMem_of_isCoprime hab hbv
+  · have hav := Ideal.IsPrime.notMem_of_isCoprime_of_mem hab.symm hbv
     rw [normResidueSymbolAtFinitePlace_swap, InvMemClass.coe_inv, Units.val_inv_eq_inv_val,
       v.coe_normResidueSymbolAtFinitePlace_of_notMem_right hn _ hav rfl, Units.val_mk0,
       ord_valuation_coe v hb, tamePart_eq_one hav, one_mul, zpow_natCast, tamePart]
@@ -133,8 +125,10 @@ theorem powerResidueSymbolIdeal_mul_inv_eq (ha : a ≠ 0) (hb : b ≠ 0) (hab : 
   have hsplit (v : HeightOneSpectrum (𝓞 K)) : φ (F v) =
       tamePart n a b v * (tamePart n b a v)⁻¹ * φ (S.mulIndicator F v) := by
     by_cases hv : v ∈ S
-    · rw [Set.mulIndicator_of_mem hv, tamePart_eq_one (notMem_of_isCoprime han hv),
-        tamePart_eq_one (notMem_of_isCoprime hbn hv), inv_one, one_mul, one_mul]
+    · rw [Set.mulIndicator_of_mem hv,
+        tamePart_eq_one (Ideal.IsPrime.notMem_of_isCoprime_of_mem han.symm hv),
+        tamePart_eq_one (Ideal.IsPrime.notMem_of_isCoprime_of_mem hbn.symm hv), inv_one, one_mul,
+        one_mul]
     · rw [Set.mulIndicator_of_notMem hv, map_one, mul_one]
       exact coe_normResidueSymbolAtFinitePlace_of_isCoprime ha hb hab hv
   -- The tame parts multiply to the two power residue symbols.

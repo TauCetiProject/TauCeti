@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -55,13 +56,11 @@ private theorem unitsMap_div_mem_unitFiltration_one_iff {s t : Kˣ}
     (ht : v.valuation K (t : K) = 1) :
     Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom (s / t) ∈
         unitFiltration (v.adicCompletion K) 1 ↔ v.valuation K ((s : K) - t) < 1 := by
-  have hval (x : K) : Valued.v (algebraMap K (v.adicCompletion K) x) = v.valuation K x := by
-    rw [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
-      Algebra.algebraMap_self_apply]
   have hst : v.valuation K ((s / t : K) - 1) = v.valuation K ((s : K) - t) := by
     rw [div_sub_one t.ne_zero, map_div₀, ht, div_one]
   rw [v.mem_unitFiltration_adicCompletion_iff, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub, hval, hval,
+    MonoidHom.coe_ofClass, ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub,
+    v.valuedAdicCompletion_algebraMap, v.valuedAdicCompletion_algebraMap,
     Nat.cast_one, ← lt_one_iff_le_exp_neg_one, Units.val_div_eq_div_val, hst, map_div₀, ht,
     div_one, and_iff_right_iff_imp]
   intro h
@@ -174,8 +173,8 @@ theorem coe_normResidueSymbolAtFinitePlace_of_notMem_right (hn : (n : 𝓞 K) �
   have h2 := v.valuation_zpow_sub_zpow_lt_one (s := (μ : Kˣ))
     (t := b ^ ((Ideal.absNorm v.asIdeal - 1) / n)) (by simp [hbv])
     (by simpa [μ, ← hb] using h1) ((v.valuation K).ord (a : K))
-  have hc : (v.valuation K).tameUnit b a = b ^ (v.valuation K).ord (a : K) := by
-    simp [Valuation.tameUnit_def, Valuation.ord_def, hbv]
+  have hc : (v.valuation K).tameUnit b a = b ^ (v.valuation K).ord (a : K) :=
+    (v.valuation K).tameUnit_coe_left ⟨b, (Valuation.mem_unitGroup_iff ..).mpr hbv⟩ a
   rw [(v.normResidueSymbolAtFinitePlace_eq_iff hn a b (μ ^ (v.valuation K).ord (a : K))).mpr]
   · simp [μ]
   · rw [hc, ← Units.val_pow_eq_pow_val, ← zpow_natCast, zpow_comm, zpow_natCast]
