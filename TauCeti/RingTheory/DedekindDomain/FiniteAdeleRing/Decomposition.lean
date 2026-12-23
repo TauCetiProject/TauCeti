@@ -406,6 +406,12 @@ theorem mem_piIntegers {y : ∀ v : S, v.val.adicCompletion K} :
     y ∈ piIntegers K S ↔ ∀ v, y v ∈ v.val.adicCompletionIntegers K :=
   Iff.rfl
 
+/-- `∏_{v ∈ S} 𝒪_v` is the product of the sets `𝒪_v`. -/
+theorem coe_piIntegers_eq_pi : (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) =
+    Set.univ.pi fun v : S ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)) := by
+  ext x
+  simp
+
 /-- The restriction `𝔸_f → ∏_{v ∈ S} K_v` to the components at a set `S` of places. -/
 def restrictAt : FiniteAdeleRing R K →+* ∀ v : S, v.val.adicCompletion K :=
   RingHom.pi fun v ↦ RestrictedProduct.evalRingHom _ v.val
