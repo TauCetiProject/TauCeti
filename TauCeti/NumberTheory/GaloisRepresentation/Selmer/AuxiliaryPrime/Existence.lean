@@ -17,7 +17,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CharacterExtension
 public import TauCeti.RingTheory.Valuation.Discrete.DiscreteLog
 
-import TauCeti.FieldTheory.Kummer.FixedRoots
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Kummer
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
@@ -45,15 +47,17 @@ conjugate, in the anticyclotomic setting. The construction is the following.
 
 1. Choose a finite `T ⊇ S ∪ conj S ∪ {w ∣ q}`, meeting `R` only there, such that the finite ideles
    that are units off `T` and `Eˣ` generate all finite ideles. The `T`-units are finitely
-   generated; fix `q`-th roots of generators and a primitive `q`-th root of unity `ζ`.
+   generated, so their `q`-th roots generate a finite extension `L` of `E`, the Kummer field
+   `TauCeti.kummerField` of the `T`-units.
 2. The inertia groups above the places of `R` off `T` fix every `q`-th root of a `T`-unit, and
-   these elements form a normal subgroup, so `z` fixes them
+   these elements form a normal subgroup, so `z` fixes `L`
    (`TauCeti.GaloisRep.apply_eq_self_of_mem_normalClosure_inertiaAbove`).
 3. Chebotarev gives a split place `P` of prime norm off `T ∪ R ∪ conj R` and a prime `Q` above it
-   at which every arithmetic Frobenius element fixes `ζ` and the chosen roots and lies in `W`
-   (`NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem`). Then
+   at which every arithmetic Frobenius element fixes `L` and lies in `W`
+   (`NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem`): fixing
+   `L` is an open condition, as `L` is finite over `E`. Then
    `N P ≡ 1 (mod q)` (`TauCeti.GaloisRep.exists_natCard_eq_one_add_mul_of_apply_eq_self`) and a
-   Frobenius element `σ` at `Q` fixes a `q`-th root of every `T`-unit.
+   Frobenius element `σ` at `Q` fixes every `q`-th root of every `T`-unit.
 4. Let `γ` be a tame generator at `Q` and `u` a unit at `P` with `Art_P(u) = γ`, whose residue
    generates (`TauCeti.GaloisRep.exists_unit_finiteIdeleArtinMap_eq_of_isTameGeneratorAt`). The
    discrete logarithm at `P` sending `u` to `1` kills the `T`-units, since `σ` fixes their roots, so
@@ -72,9 +76,6 @@ conjugate, in the anticyclotomic setting. The construction is the following.
   the finite ideles and a Frobenius element at `P` fixes a `q`-th root of every `T`-unit.
 * `TauCeti.GaloisRep.exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime`: auxiliary prime data
   at a given Frobenius prime.
-
-Step 3 uses that fixing the roots chosen in step 1 is an open condition
-(`TauCeti.exists_isOpen_forall_exists_pow_eq_apply_eq_self`).
 
 ## Provenance
 
@@ -226,6 +227,20 @@ theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k :
 
 /-! ### Auxiliary primes from Chebotarev's theorem -/
 
+/-- In a CM field, the split places of prime norm outside a finite set have Dirichlet density
+one. -/
+private theorem hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem [IsCMField E]
+    {F : Set (HeightOneSpectrum (𝓞 E))} (hF : F.Finite) :
+    NumberField.Set.HasDirichletDensity {w : HeightOneSpectrum (𝓞 E) |
+      (Ideal.absNorm w.asIdeal).Prime ∧ w.conjPlace ≠ w ∧ w ∉ F} 1 := by
+  have hdeg := TauCeti.hasDirichletDensity_compl_higherDegreePrimes (K := E)
+  rw [TauCeti.compl_higherDegreePrimes] at hdeg
+  refine hdeg.of_finite_symmDiff
+    (((TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E).union hF).subset
+      fun w hw ↦ ?_)
+  simp only [Set.mem_symmDiff, Set.mem_ofPred_eq, Set.mem_union] at hw ⊢
+  tauto
+
 open FiniteAdeleRing in
 /-- **Auxiliary primes with a prescribed Frobenius element.** Let `E` be a CM field, `q ≠ 0`, `S`
 and `R` finite sets of finite places, and `z ∈ G_E` in the normal closure of the inertia above the
@@ -244,50 +259,54 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
         (φ γ : Field.absoluteGaloisGroup E)
         (χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)), φ ∈ W ∧ χ φ = 1 ∧
         ∀ T ⊆ S ∪ {w | (q : 𝓞 E) ∈ w.asIdeal}, IsAuxPrimeData T P q Q φ γ χ := by
-  have : NeZero (q : E) := ⟨Nat.cast_ne_zero.2 hq⟩
   set Lq : Set (HeightOneSpectrum (𝓞 E)) := {w | (q : 𝓞 E) ∈ w.asIdeal}
   have hLconj : HeightOneSpectrum.conjPlace ⁻¹' Lq ⊆ Lq :=
     (HeightOneSpectrum.preimage_conjPlace_setOf_natCast_mem (E := E) q).subset
   obtain ⟨T, hTfin, hS₀T, hTR, hT⟩ := exists_finite_sIntegralUnits_sup_range_unitEmbedding_eq_top E
     (hS.union_preimage_conjPlace.union (finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hq))) hR
-  -- `z` fixes the `q`-th roots of the `T`-units, which is an open condition
+  -- the field generated by the `q`-th roots of the `T`-units is finite over `E`, and `z` fixes it
   have : Finite T := hTfin.to_subtype
-  obtain ⟨ζ, hζ, O₀, hO₀, hzO₀, hO₀fix⟩ :=
-    exists_isOpen_forall_exists_pow_eq_apply_eq_self (U := T.unit E) fun x hx t ht ↦
+  have : NeZero q := ⟨hq⟩
+  have := Subgroup.isFiniteRelIndex_map_powMonoidHom_of_fg (B := T.unit E)
+    ((Group.fg_iff_subgroup_fg _).1 inferInstance) hq
+  have := Subgroup.isFiniteRelIndex_of_le_left (T.unit E)
+    (Subgroup.map_le_range (powMonoidHom q : Eˣ →* Eˣ) (T.unit E))
+  let L := kummerField (AlgebraicClosure E) q (T.unit E)
+  have hzL : L ≤ FixedBy.intermediateField E (AlgebraicClosure E)
+      (M := AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) z :=
+    kummerField_le_iff.2 fun x hx t ht ↦
       apply_eq_self_of_mem_normalClosure_inertiaAbove (Ω := AlgebraicClosure E)
         (fun w (hw : w ∈ R \ _) hwT ↦ hw.2 (hTR ⟨hwT, hw.1⟩))
         (fun w (hw : w ∈ R \ _) h ↦ hw.2 (Or.inr h)) hz hx ht
   -- Chebotarev: a split place `w` of prime norm off `T ∪ R ∪ conj R`
-  have hPl : NumberField.Set.HasDirichletDensity ((TauCeti.higherDegreePrimes E)ᶜ ∩
-      {w | w ∉ T ∧ w ∉ R ∧ w.conjPlace ∉ R ∧
-        ¬((Ideal.absNorm w.asIdeal).Prime ∧ w.conjPlace = w)}) 1 := by
-    refine TauCeti.hasDirichletDensity_compl_higherDegreePrimes.inter_of_hasDirichletDensity_one
-      (NumberField.Set.hasDirichletDensity_one_of_finite_compl ?_)
-    refine ((hTfin.union hR.union_preimage_conjPlace).union
-      (TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E)).subset fun w hw ↦ ?_
-    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hw
-    simp only [Set.mem_union, Set.mem_preimage, Set.mem_ofPred_eq]
-    tauto
-  obtain ⟨w, ⟨hwdeg, hwT, hwR, hwcR, hwc⟩, Q, hQ, hQw, hO_frob⟩ :=
-    hPl.exists_forall_isArithFrobAtIntegralPrime_mem (hO₀.inter isOpen_interior)
-      ⟨hzO₀, mem_interior_iff_mem_nhds.2 hW⟩
+  obtain ⟨w, ⟨habs, hwc, hwF⟩, Q, hQ, hQw, hO_frob⟩ :=
+    (hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem
+      (hTfin.union hR.union_preimage_conjPlace)).exists_forall_isArithFrobAtIntegralPrime_mem
+      (L.fixingSubgroup_isOpen.inter isOpen_interior)
+      ⟨(L.mem_fixingSubgroup_iff _).2 fun _ ht ↦ hzL ht, mem_interior_iff_mem_nhds.2 hW⟩
+  simp only [Set.mem_union, Set.mem_preimage, not_or] at hwF
+  obtain ⟨hwT, hwR, hwcR⟩ := hwF
   have := hQ.isPrime
   have : Q.LiesOver w.asIdeal := ⟨hQw.symm⟩
   obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
     (Ideal.ne_bot_of_liesOver_of_ne_bot w.ne_bot Q)
-  obtain ⟨hσζ, hσroot⟩ := hO₀fix σ (hO_frob σ hσ).1
-  have habs : (Ideal.absNorm w.asIdeal).Prime := TauCeti.compl_higherDegreePrimes.subset hwdeg
+  -- `σ` fixes every `q`-th root of every `T`-unit
+  have hσL {x : Eˣ} (hx : x ∈ T.unit E) {t : AlgebraicClosure E}
+      (ht : t ^ q = algebraMap E _ (x : E)) :
+      DFunLike.coe (F := AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) σ t = t :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).1 (hO_frob σ hσ).1 t
+      (mem_kummerField_of_pow_eq hx ht)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure E) q
   obtain ⟨k, hk⟩ := exists_natCard_eq_one_add_mul_of_apply_eq_self hQw hσ
-    (fun h ↦ hwT (hS₀T (Or.inr h))) hζ hσζ
+    (fun h ↦ hwT (hS₀T (Or.inr h))) hζ (hσL (one_mem _) (by simp [hζ.pow_eq_one]))
   -- the character and the corrected Frobenius element
   obtain ⟨φ, γ, χ, hφW, hχφ, hdata⟩ := exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime hT hwT
-    (fun h ↦ hwc ⟨habs, h⟩) hk hσ hσroot (W := W) fun τ hτ ↦ interior_subset (hO_frob τ hτ).2
+    hwc hk hσ (fun x hx ↦
+      (IsAlgClosed.exists_pow_nat_eq _ (NeZero.pos q)).imp fun t ht ↦ ⟨ht, hσL hx ht⟩)
+    (W := W) fun τ hτ ↦ interior_subset (hO_frob τ hτ).2
   refine ⟨w, hwR, hwcR, by rwa [← Ideal.absNorm_eq_natCard], Q,
     inferInstance, φ, γ, χ, hφW, hχφ, fun T' hT' ↦ hdata T' (Set.union_subset
-      (fun v hv ↦ hS₀T ?_) (fun v hv ↦ hS₀T ?_))⟩
-  · rcases hT' hv with h | h
-    exacts [Or.inl (Or.inl h), Or.inr h]
-  · rcases hT' hv with h | h
-    exacts [Or.inl (Or.inr h), Or.inr (hLconj h)]
+      (fun v hv ↦ hS₀T ((hT' hv).imp_left Or.inl))
+      (fun v hv ↦ hS₀T ((hT' hv).imp Or.inr (@hLconj v))))⟩
 
 end TauCeti.GaloisRep
