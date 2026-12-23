@@ -12,6 +12,9 @@ public import Mathlib.Topology.Sets.Opens
 /-!
 # Reading neighbourhoods, limits and inverses through an inducing restriction
 
+Joint continuity on a product with the image of a set under an inducing map can be tested
+on the original set (`Topology.IsInducing.continuousOn_uncurry_prod_image_iff`).
+
 If the restriction of a map `f` to a set `K` is inducing, then at every point `x ∈ K` the
 within-neighbourhood filter `𝓝[K] x` is the pullback `comap f (𝓝 (f x)) ⊓ 𝓟 K`
 (`Topology.IsInducing.nhdsWithin_eq_comap_inf_principal_of_domRestrict`), generalizing
@@ -51,6 +54,21 @@ open Filter Function Set Topology
 namespace Topology.IsInducing
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- Test joint continuity on the image of a set by parametrizing the second coordinate
+with the restriction of an inducing map. -/
+theorem continuousOn_uncurry_prod_image_iff {Y P M : Type*}
+    [TopologicalSpace Y] [TopologicalSpace P] [TopologicalSpace M]
+    {e : X → Y} (he : IsInducing e) (s : Set X) {φ : P → Y → M} :
+    ContinuousOn (uncurry φ) (univ ×ˢ (e '' s)) ↔
+      Continuous fun q : P × s ↦ φ q.1 (e q.2) := by
+  let F := Prod.map (id : P → P) (s.domRestrict e)
+  have hF : IsInducing F := IsInducing.id.prodMap (he.comp .subtypeVal)
+  have him : F '' univ = univ ×ˢ (e '' s) := by
+    rw [image_univ, range_prodMap, range_id, range_domRestrict]
+  rw [← him, hF.continuousOn_image_iff, continuousOn_univ]
+  -- Unfolding uncurry, Prod.map and domRestrict gives φ q.1 (e q.2) on both sides.
+  rfl
 
 /-- If `f` restricts to a topologically inducing map on `s`, then at every `x ∈ s` the
 within-neighbourhood filter `𝓝[s] x` is the pullback along `f` of `𝓝 (f x)` restricted to `s`. -/
