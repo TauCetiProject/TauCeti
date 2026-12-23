@@ -53,8 +53,9 @@ which needs no finiteness of `F` over `L`: `F` is spanned over `L` by `F₀`
   field over `k`.
 * `TauCeti.GaloisDescent.finrank_fixedField_over_adjoin_simple`: degrees over rational subfields
   `k(x)` descend.
-* `TauCeti.GaloisDescent.degree_restrict_fixedField_eq_one`: a rational place of `F / L` with
-  invariant valuation restricts to a rational place of the fixed field.
+* `TauCeti.GaloisDescent.degree_restrict_fixedField_eq_one`: if `F` is algebraic over the fixed
+  field, a rational place of `F / L` with invariant valuation restricts to a rational place of the
+  fixed field.
 * `TauCeti.GaloisDescent.finrank_ratFunc_fixedField` and
   `TauCeti.GaloisDescent.finiteDimensional_ratFunc_fixedField`: degree and finiteness over `k(t)`
   descend.
@@ -196,9 +197,11 @@ theorem finrank_fixedField_over_adjoin_simple [IsGalois k L]
     rw [Module.finrank_of_not_finite hfin₀, Module.finrank_of_not_finite hfin]
 
 /-- **Rational places descend along a semilinear Galois action.** Let `L / k` be Galois, possibly of
-infinite degree, and let `ρ` be a semilinear action of `Gal(L/k)` on `F`. A place `Q` of `F / L` of
+infinite degree, and let `ρ` be a semilinear action of `Gal(L/k)` on `F` such that `F` is algebraic
+over the fixed field of `ρ`, as it is when `ρ` is discrete
+(`TauCeti.GaloisDescent.constantCompositum_fixedField_eq_top_of_isOpen`). A place `Q` of `F / L` of
 degree one whose valuation is invariant under `ρ` restricts to a place of degree one of the fixed
-field of `ρ` over `k`. -/
+field over `k`. -/
 theorem degree_restrict_fixedField_eq_one [IsGalois k L] {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
     (hρ : ∀ σ a, ρ σ (algebraMap L F a) = algebraMap L F (σ a))
     [Algebra.IsIntegral (fixedField ρ.range) F] {Q : Place L F} (hQ : Q.degree = 1)
@@ -217,9 +220,9 @@ theorem degree_restrict_fixedField_eq_one [IsGalois k L] {ρ : (L ≃ₐ[k] L) �
   obtain ⟨c₀, rfl⟩ := mem_bot.mp ((InfiniteGalois.mem_bot_iff_fixed c).mpr hfix)
   have hlt : Q.valuation (algebraMap (fixedField ρ.range) F (f - algebraMap k _ c₀)) < 1 := by
     rwa [map_sub, ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply k L F]
-  refine ⟨c₀, lt_of_not_ge fun h ↦ ?_⟩
-  rw [Place.valuation_algebraMap_restrict k (fixedField ρ.range) Q] at hlt
-  exact (one_le_pow_of_one_le h _).not_gt hlt
+  refine ⟨c₀, ?_⟩
+  rwa [Place.valuation_algebraMap_restrict k (fixedField ρ.range) Q,
+    pow_lt_one_iff_of_nonneg zero_le (Place.ramificationIdx_pos _ Q).ne'] at hlt
 
 section RatFunc
 

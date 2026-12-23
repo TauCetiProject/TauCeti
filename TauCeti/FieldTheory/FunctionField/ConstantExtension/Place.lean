@@ -314,13 +314,15 @@ theorem equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq
     (hQ' : Q'.integers.comap (algebraMap F F') = Q.integers) :
     equivOfRingEquiv σ τ hτ Q' = Q' := by
   refine eq_of_degree_eq_one_of_integers_comap_eq H hcomp hQ ?_ hQ'
-  rw [← hQ']
   ext a
+  have hle (x : F) : Q'.valuation (algebraMap F F' x) ≤ 1 ↔ Q.valuation x ≤ 1 := by
+    simpa only [ValuationSubring.mem_comap, mem_integers_iff] using SetLike.ext_iff.mp hQ' x
   have hsymm : τ.symm (algebraMap F F' a) = algebraMap F F' (u.symm a) :=
     τ.symm_apply_eq.mpr (by rw [hτF, u.apply_symm_apply])
-  rw [ValuationSubring.mem_comap, ValuationSubring.mem_comap, mem_integers_iff,
-    valuation_equivOfRingEquiv, hsymm, ← mem_integers_iff, ← ValuationSubring.mem_comap, hQ',
-    ← ValuationSubring.mem_comap, hQ', mem_integers_iff, mem_integers_iff, ← hu, u.apply_symm_apply]
+  have husymm : Q.valuation (u.symm a) = Q.valuation a := by
+    simpa only [u.apply_symm_apply] using (hu (u.symm a)).symm
+  simp only [ValuationSubring.mem_comap, mem_integers_iff, valuation_equivOfRingEquiv, hsymm, hle,
+    husymm]
 
 private theorem linearDisjoint_of_integers_comap_eq [PerfectField k] (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {Q : Place k F} {Q' : Place K F'}

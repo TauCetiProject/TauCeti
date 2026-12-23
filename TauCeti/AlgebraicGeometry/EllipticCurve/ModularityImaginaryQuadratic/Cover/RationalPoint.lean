@@ -29,9 +29,10 @@ exactly one place of `L` over `O` at which `y = 1`
 (`WeierstrassCurve.Affine.coverOriginPlace`): the point `(O, 1)` of the cover. It is rational over
 `F`, and the reflection `w(P, Y) = (-P, Y⁻¹)` fixes it, since `w` fixes `O` and `1⁻¹ = 1`.
 
-A twist of `C_m` by the cocycle with values in `{1, w}` therefore keeps a rational point. In
-particular the reflection twist `C_m^δ` of `WeierstrassCurve.Affine.coverReflectionTwist` has a
-place of degree one over `F`
+A twist of `C_m` by a cocycle of a finite Galois extension with values in `{1, w}` therefore keeps
+a rational point. In particular, when the extension `M / F` defining it is finite Galois, the
+reflection twist `C_m^δ` of `WeierstrassCurve.Affine.coverReflectionTwist` has a place of degree
+one over `F`
 (`WeierstrassCurve.Affine.exists_degree_eq_one_of_algEquiv_coverReflectionTwist`).
 
 ## Main definitions
@@ -88,7 +89,7 @@ place of `L` over the origin `O` of the curve at which `y = 1`
 noncomputable def coverOriginPlace : Place F L :=
   haveI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
     (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
-  (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).exists.choose
+  (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).choose
 
 /-- The point `(O, 1)` lies over the origin of the curve. -/
 @[simp]
@@ -96,23 +97,20 @@ theorem restrict_coverOriginPlace [Algebra.IsIntegral W.FunctionField L] :
     (coverOriginPlace hgen hy hS hR hnegR hm).restrict F W.FunctionField = Place.infinity W :=
   haveI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
     (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
-  (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).exists.choose_spec.1
+  (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).choose_spec.1.1
 
 /-- The generator takes the value `1` at the point `(O, 1)`. -/
 theorem valuation_coverOriginPlace_sub_one_lt :
     (coverOriginPlace hgen hy hS hR hnegR hm).valuation (y - 1) < 1 :=
   haveI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
     (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
-  (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).exists.choose_spec.2
+  (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).choose_spec.1.2
 
 /-- **The point `(O, 1)` is the only place over the origin at which `y = 1`.** -/
 theorem eq_coverOriginPlace_iff [Algebra.IsIntegral W.FunctionField L] (P : Place F L) :
     P = coverOriginPlace hgen hy hS hR hnegR hm ↔
-      P.restrict F W.FunctionField = Place.infinity W ∧ P.valuation (y - 1) < 1 := by
-  have hP := And.intro (restrict_coverOriginPlace hgen hy hS hR hnegR hm)
-    (valuation_coverOriginPlace_sub_one_lt hgen hy hS hR hnegR hm)
-  refine ⟨fun h ↦ h ▸ hP, fun h ↦ ?_⟩
-  exact (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).unique h hP
+      P.restrict F W.FunctionField = Place.infinity W ∧ P.valuation (y - 1) < 1 :=
+  eq_comm.trans (existsUnique_coverOriginPlace hgen hy hS hR hnegR hm).choose_eq_iff
 
 /-- **The point `(O, 1)` is rational over `F`.** -/
 @[simp]
@@ -121,9 +119,7 @@ theorem degree_coverOriginPlace : (coverOriginPlace hgen hy hS hR hnegR hm).degr
     (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR) hy hgen
   rw [Place.degree_eq_degree_restrict_mul_relativeDegree F W.FunctionField,
     restrict_coverOriginPlace, Place.degree_infinity,
-    Place.relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one W.isFunctionField hgen hy
-      (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR) hm
-      (W.valuation_coverFunction_sub_one_lt n R) (restrict_coverOriginPlace ..)
+    Place.relativeDegree_eq_one_of_pow_eq_of_valuation_sub_one_lt_one W.isFunctionField hgen hy hm
       (valuation_coverOriginPlace_sub_one_lt ..), one_mul]
 
 /-- **The reflection fixes the point `(O, 1)`.** -/
@@ -153,17 +149,17 @@ variable [NeZero m] {M : Type*} [Field M] [Algebra F M] {N : ℕ} {ξ : M}
   (e : E ≃ₐ[F] coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace)
 
 include e in
-/-- **The reflection twist has a rational point** (Le Hung, §3.2): for `m` invertible in `F`, every
-model of the reflection twist has a place of degree one lying over the point `(O, 1)` of the
-cover. A function `x` of the cover fixed by the reflection, viewed in the twist as `x ⊗ 1`, is
-regular there exactly when it is regular at `(O, 1)`. -/
+/-- **The reflection twist has a rational point** (Le Hung, §3.2): for `m` invertible in `F` and
+`M / F` finite Galois, every model of the reflection twist has a place of degree one lying over the
+point `(O, 1)` of the cover. A function `x` of the cover fixed by the reflection, viewed in the
+twist as `x ⊗ 1`, is regular there exactly when it is regular at `(O, 1)`. -/
 theorem exists_degree_eq_one_of_algEquiv_coverReflectionTwist [IsGalois F M]
     [FiniteDimensional F M] (hm : (m : F) ≠ 0) :
     ∃ P : Place F E, P.degree = 1 ∧
       ∀ (z : coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace) (x : L),
         (z : L ⊗[F] M) = x ⊗ₜ[F] 1 → (P.valuation (e.symm z) ≤ 1 ↔
           (coverOriginPlace hgen hy hS hR hnegR hm).valuation x ≤ 1) :=
-  Place.exists_degree_eq_one_of_algEquiv_quadraticTwist _ _ _ e
+  AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist _ _ _ e
     (isFunctionField_of_pow_eq_coverFunction hgen hy hS hR hnegR)
     (degree_coverOriginPlace hgen hy hS hR hnegR hm)
     (coverReflection_eq_kummerReflection hgen hy hS hR hnegR ▸
