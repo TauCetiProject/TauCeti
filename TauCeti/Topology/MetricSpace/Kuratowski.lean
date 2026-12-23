@@ -24,9 +24,15 @@ closed linear span of the image of Mathlib's Kuratowski embedding of its metric 
 `ℓ^∞(ℕ)`. This transfers statements proved for separable Banach spaces, such as those resting on
 Polish path spaces, to separable pseudometric spaces.
 
+For a nonempty compact metric space, Mathlib's Kuratowski embedding into `ℓ^∞(ℕ, ℝ)` is an
+isometry onto the nonempty compact set `NonemptyCompacts.kuratowskiEmbedding X`. This replaces a
+compact metric space in any universe by an isometric copy in `Type`.
+
 ## Main definitions
 
 * `TauCeti.kuratowskiEmbedding x₀`: the Fréchet–Kuratowski embedding `X → X →ᵇ ℝ` based at `x₀`.
+* `TauCeti.kuratowskiMap X`: the isometry of a nonempty compact metric space `X` onto its copy in
+  `ℓ^∞(ℕ, ℝ)`.
 
 ## Main results
 
@@ -79,5 +85,17 @@ theorem exists_isometry_separableSpace_completeSpace (Y : Type*) [PseudoMetricSp
   exact ⟨K, inferInstance, inferInstance, inferInstance, hK.separableSpace,
     fun y ↦ ⟨_, Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨y, rfl⟩)⟩,
     Isometry.of_dist_eq hι.dist_eq⟩
+
+/-- The Kuratowski embedding of a nonempty compact metric space, as an isometry onto its image
+`NonemptyCompacts.kuratowskiEmbedding X`, a nonempty compact subset of `ℓ^∞(ℕ, ℝ)`. -/
+noncomputable def kuratowskiMap (X : Type*) [MetricSpace X] [CompactSpace X] [Nonempty X] :
+    X ≃ᵢ NonemptyCompacts.kuratowskiEmbedding X :=
+  (kuratowskiEmbedding.isometry X).isometryEquivOnRange
+
+/-- The point of `ℓ^∞(ℕ, ℝ)` underlying `kuratowskiMap X x` is the Kuratowski embedding of `x`. -/
+@[simp]
+theorem coe_kuratowskiMap (X : Type*) [MetricSpace X] [CompactSpace X] [Nonempty X] (x : X) :
+    (kuratowskiMap X x : ℓ^∞(ℕ, ℝ)) = _root_.kuratowskiEmbedding X x :=
+  (rfl)
 
 end TauCeti
