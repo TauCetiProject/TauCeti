@@ -49,16 +49,9 @@ variable {m α : Type*} [Finite m] [LinearOrder α] {R : Type*} [Semiring R] [To
 topology. -/
 instance isModuleTopology_strictBlockTriangularSubmodule :
     IsModuleTopology R (strictBlockTriangularSubmodule R b) :=
-  .iso (A := {p : m × m // b p.1 < b p.2} → R)
-    { (strictBlockTriangularEquiv R b).symm with
-      continuous_toFun := continuous_induced_rng.2 <| continuous_matrix fun i j ↦ by
-        by_cases h : b i < b j
-        · simpa [h] using continuous_apply _
-        · simpa [h] using continuous_const
-      continuous_invFun := continuous_pi fun p ↦ by
-        have h : Continuous fun X : strictBlockTriangularSubmodule R b ↦
-            (X : Matrix m m R) p.val.1 p.val.2 := continuous_subtypeVal.matrix_elem _ _
-        simpa using h }
+  .submodule_of_retraction _ ((strictBlockTriangularEquiv R b).symm.toLinearMap ∘ₗ
+    LinearMap.pi fun p ↦ entryLinearMap R R p.val.1 p.val.2)
+    fun X ↦ (strictBlockTriangularEquiv R b).symm_apply_eq.2 <| funext fun p ↦ by simp
 
 end ModuleTopology
 

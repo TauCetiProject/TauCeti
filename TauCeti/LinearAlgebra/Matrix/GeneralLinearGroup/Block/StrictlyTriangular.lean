@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.ModulusChar
 import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of its unipotent radical
@@ -57,12 +58,12 @@ variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (R : Type*)
 /-- **The adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of its unipotent
 radical**: a block upper triangular `p` sends a strictly block upper triangular `X` to
 `p X p⁻¹`. -/
-def blockRadicalAd :
-    Representation R (blockTriangularGroup R b) (strictBlockTriangularSubmodule R b) where
-  toFun p := (mem_blockTriangularGroup_iff.1 p.property).strictMulLeftRight
-    (mem_blockTriangularGroup_iff.1 (inv_mem p.property))
-  map_one' := LinearMap.ext fun X ↦ Subtype.ext (by simp)
-  map_mul' p q := LinearMap.ext fun X ↦ Subtype.ext (by simp [Matrix.mul_assoc])
+noncomputable def blockRadicalAd :
+    Representation R (blockTriangularGroup R b) (strictBlockTriangularSubmodule R b) :=
+  (adRepresentation (blockTriangularGroup R b).subtype).subrepresentation _ fun p X hX ↦ by
+    simpa using ((mem_blockTriangularGroup_iff.1 p.property).mul_strictBlockTriangular
+      (mem_strictBlockTriangularSubmodule.1 hX)).mul_blockTriangular
+        (mem_blockTriangularGroup_iff.1 (inv_mem p.property))
 
 variable {R b}
 
@@ -71,7 +72,13 @@ variable {R b}
 theorem coe_blockRadicalAd_apply (p : blockTriangularGroup R b)
     (X : strictBlockTriangularSubmodule R b) :
     (blockRadicalAd R b p X : Matrix m m R) = (p : GL m R).val * X * (p : GL m R)⁻¹.val :=
-  BlockTriangular.coe_strictMulLeftRight_apply _ _ X
+  adRepresentation_apply _ p _
+
+/-- `blockRadicalAd R b p` is the endomorphism `X ↦ g X h` for `g = p` and `h = p⁻¹`. -/
+theorem blockRadicalAd_apply_eq_strictMulLeftRight (p : blockTriangularGroup R b) :
+    blockRadicalAd R b p = (mem_blockTriangularGroup_iff.1 p.property).strictMulLeftRight
+      (mem_blockTriangularGroup_iff.1 (inv_mem p.property)) :=
+  LinearMap.ext fun X ↦ Subtype.ext <| by simp
 
 variable (R b) in
 /-- The determinant of the adjoint action of a parabolic subgroup of `GL_n` on the Lie algebra of
@@ -94,17 +101,17 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
         GeneralLinearGroup.det (diagBlock b x.1 p) ^ Fintype.card {j // b j = x.2} *
           (GeneralLinearGroup.det (diagBlock b x.2 p) ^ Fintype.card {i // b i = x.1})⁻¹ := by
   refine Units.ext ?_
-  rw [val_blockRadicalAdDet_apply]
-  refine (BlockTriangular.det_strictMulLeftRight (mem_blockTriangularGroup_iff.1 p.property)
-    (mem_blockTriangularGroup_iff.1 (inv_mem p.property))).trans ?_
+  rw [val_blockRadicalAdDet_apply, blockRadicalAd_apply_eq_strictMulLeftRight,
+    BlockTriangular.det_strictMulLeftRight]
   simp only [Units.coe_prod, Units.val_mul, Units.val_pow_eq_pow_val, ← inv_pow, ← map_inv,
     GeneralLinearGroup.val_det_apply, coe_diagBlock, InvMemClass.coe_inv]
 
 /-- The determinant of the adjoint action is trivial on the unipotent radical. -/
 theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangularGroup R b)
     (hp : (p : GL m R) ∈ unitriangularSubgroup b R) : blockRadicalAdDet R b p = 1 :=
-  Units.ext <| (val_blockRadicalAdDet_apply p).trans <|
-    BlockUnitriangular.det_strictMulLeftRight_eq_one ((mem_unitriangularSubgroup b).1 hp)
+  Units.ext <| by
+    rw [val_blockRadicalAdDet_apply, blockRadicalAd_apply_eq_strictMulLeftRight, Units.val_one]
+    exact BlockUnitriangular.det_strictMulLeftRight_eq_one ((mem_unitriangularSubgroup b).1 hp)
       ((mem_unitriangularSubgroup b).1 (inv_mem hp))
 
 end Radical
