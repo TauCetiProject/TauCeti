@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Ring.Action.ConjAct
+-- `Submonoid.units` occurs in `units_toSubmonoid_map_innerAut`.
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.LinearAlgebra.Matrix.Trace
 -- Non-public: `forall_conj_eq_iff_exists_scalar_mul_eq` is used only in a proof.
@@ -47,6 +49,8 @@ fppf quotient of `GLₙ` by its center.
   conjugation preserves the trace and commutes with entrywise ring homomorphisms.
 * `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, for instance
   for `Λ = M_n(S)`.
+* `Matrix.GeneralLinearGroup.units_toSubmonoid_map_innerAut`: the unit group of `g Λ g⁻¹` is
+  `g Λˣ g⁻¹`.
 * `AlgHom.exists_span_eq_top_forall_map_eq_innerAut`: endomorphisms are Zariski-locally inner.
 * `AlgHom.exists_innerAut_eq_of_isLocalRing`: every algebra endomorphism of a matrix algebra over
   a local semiring is inner, and in particular bijective
@@ -148,6 +152,18 @@ theorem map_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra 
       Λ.map ((innerAut (b * a)).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) := by
   ext x
   simp only [mem_map_innerAut_iff, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
+
+/-- The unit group of the conjugate `g Λ g⁻¹` of a subalgebra of the matrix algebra is the
+conjugate `g Λˣ g⁻¹` of its unit group in `GL n K`. -/
+theorem units_toSubmonoid_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K]
+    [Algebra R K] (Λ : Subalgebra R (Matrix n n K)) (g : GL n K) :
+    (Λ.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K)).toSubmonoid.units =
+      Λ.toSubmonoid.units.map (MulAut.conj g).toMonoidHom := by
+  ext h
+  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, Submonoid.mem_units_iff,
+    Submonoid.mem_units_iff]
+  simp only [_root_.mul_inv_rev, inv_inv, Units.val_mul, ← Matrix.mul_assoc]
+  exact and_congr (mem_map_innerAut_iff Λ g) (mem_map_innerAut_iff Λ g)
 
 variable [CommRing R]
 
