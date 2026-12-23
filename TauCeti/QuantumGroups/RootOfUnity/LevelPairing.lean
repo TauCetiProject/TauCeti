@@ -260,9 +260,8 @@ theorem corootSpan_levelPairing : (P.levelPairing hd ℓ).corootSpan K = P.rootS
   P.flip.corootSpan_rescale _ _ _
 
 /-- **The level-`ℓ` pairing of a root system is a root system.** -/
-instance instLevelPairingIsRootSystem [P.IsRootSystem] : (P.levelPairing hd ℓ).IsRootSystem where
-  span_root_eq_top := (P.rootSpan_levelPairing hd ℓ).trans IsRootSystem.span_coroot_eq_top
-  span_coroot_eq_top := (P.corootSpan_levelPairing hd ℓ).trans IsRootSystem.span_root_eq_top
+instance instLevelPairingIsRootSystem [P.IsRootSystem] : (P.levelPairing hd ℓ).IsRootSystem :=
+  P.flip.instRescaleIsRootSystem _ _ _
 
 /-- If `d_β` is prime to `ℓ`, the root `β^∨/ℓ_β` of the level-`ℓ` pairing is `β^∨/ℓ`. -/
 theorem levelPairing_root_of_coprime {i : ι} (h : ℓ.Coprime (d i)) :

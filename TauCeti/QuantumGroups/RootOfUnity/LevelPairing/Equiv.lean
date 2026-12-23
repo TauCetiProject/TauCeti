@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 
 /-!
 # Equivalences of the level-`ℓ` pairing in two extreme cases
