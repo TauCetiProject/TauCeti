@@ -392,10 +392,11 @@ theorem IsSobolevCRCoefficients.integral_inner_crFormalAdjoint [FiniteDimensiona
   rw [hc.integral_inner_crFormalAdjoint_eq_terms hpq hξq φ, hrhs, hξ1, hJξI]
   ring
 
-/-- **Weak solutions with a weak derivative.** If `ξ` has weak derivative `Dξ` on `Ω`, with `ξ`
-and `Dξ` locally `L^q`, `1/p + 1/q ≤ 1` and `p, q` finite, then `ξ` is a weak solution of
-`∂_s ξ + J ∂_t ξ + S ξ = η` exactly when `Dξ 1 + J (Dξ I) + S ξ = η` almost everywhere on
-`Ω`. The equation forces `η` to be locally integrable on `Ω`. -/
+/-- **Weak solutions with a weak derivative.** Let `(J, DJ, S)` be Sobolev coefficients on `Ω`
+with exponent `p`. If `ξ` has weak derivative `Dξ` on `Ω`, with `ξ` and `Dξ` locally `L^q`,
+`1/p + 1/q ≤ 1` and `p, q` finite, then `ξ` is a weak solution of `∂_s ξ + J ∂_t ξ + S ξ = η`
+exactly when `Dξ 1 + J (Dξ I) + S ξ = η` almost everywhere on `Ω`. For such coefficients the
+equation forces `η` to be locally integrable on `Ω`. -/
 theorem IsSobolevCRCoefficients.isWeakCRSolution_iff_ae [FiniteDimensional ℝ V]
     (hc : IsSobolevCRCoefficients p Ω J DJ S) (hpq : p⁻¹ + q⁻¹ ≤ 1) (hp : p ≠ ⊤) (hq : q ≠ ⊤)
     {Dξ : ℂ → ℂ →L[ℝ] V} (hξ : HasWeakFDerivOn volume Ω ξ Dξ) (hξq : MemLpLoc q Ω ξ)

@@ -155,8 +155,7 @@ private theorem eLpNormWkp_partial_t_le [FiniteDimensional ℝ V] {p q : ℝ≥0
     (h : IsWeakCRSolution q Ω J DJ S ξ η) (hco : IsSobolevCRCoefficients p Ω J DJ S)
     (hJ2 : ∀ᵐ z ∂volume.restrict Ω, J z * J z = -1) (hJk : eLpNormWkp p Ω (max k 1) J ≤ M)
     (hSM : eLpNormWkp p Ω (k + 1) S ≤ M) (hξ : MemWkpLoc q Ω (k + 1) ξ)
-    (hDξ : HasWeakFDerivOn volume Ω ξ Dξ) (hDξk : MemWkpLoc q Ω k Dξ)
-    (hDS : HasWeakFDerivOn volume Ω S DS) (hDSk : MemWkpLoc p Ω k DS)
+    (hDξ : HasWeakFDerivOn volume Ω ξ Dξ) (hDS : HasWeakFDerivOn volume Ω S DS)
     (hDη : HasWeakFDerivOn volume Ω η Dη) (hDηk : MemWkpLoc q Ω k Dη)
     (hDJM : eLpNormWkp p Ω k DJ ≤ M) (ha : eLpNormWkp q Ω (k + 1) η ≤ ↑(1 : ℝ≥0) * A)
     (hX : eLpNormWkp q W (k + 1) ξ ≤ ↑Ca * A) :
@@ -165,6 +164,9 @@ private theorem eLpNormWkp_partial_t_le [FiniteDimensional ℝ V] {p q : ℝ≥0
   have hq : 1 < q := by exact_mod_cast ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
   have hq1 : (1 : ℝ≥0∞) ≤ q := by exact_mod_cast hq.le
   have hW₁Ω : W₁ ≤ Ω := hW₁le.trans hWle
+  have hDξk := hξ.memWkpLoc_of_hasWeakFDerivOn hDξ
+  have hDSk := (memWkpLoc_of_eLpNormWkp_ne_top
+    (ne_top_of_le_ne_top ENNReal.coe_ne_top hSM)).memWkpLoc_of_hasWeakFDerivOn hDS
   have hT := (h.apply_I_of_hasWeakFDerivOn hco hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hDS
     hDSk.memLpLoc hDξ hDξk.memLpLoc hDη).mono hW₁Ω
   have hDSξ : MemWkpLoc q Ω k (fun z => DS z I (ξ z)) :=
@@ -190,7 +192,7 @@ private theorem eLpNormWkp_partial_t_le [FiniteDimensional ℝ V] {p q : ℝ≥0
     ((eLpNormWkp_mono_set hW₁Ω).trans (hJk.trans (by push_cast; exact le_self_add))) ?_
     (((hDηk.clm_comp (apply ℝ V I)).sub hDSξ).mono hW₁Ω)).trans ?_
   · refine (eLpNormWkp_add_le (f := S) (g := fun z => DJ z I)
-      (by exact_mod_cast hq.le.trans hqp)).trans ?_
+      (ENNReal.one_le_left_of_inv_add_inv_le_one hpq.le)).trans ?_
     push_cast
     exact add_le_add ((eLpNormWkp_mono_set hW₁Ω).trans
       ((eLpNormWkp_mono_order k.le_succ).trans hSM))
@@ -204,7 +206,8 @@ private theorem eLpNormWkp_partial_t_le [FiniteDimensional ℝ V] {p q : ℝ≥0
 finite-dimensional, `1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`. If the uniform interior estimate
 of order `k` holds for every open set and every bound, then so does the estimate of order `k + 1`:
 for `U` with compact closure in `Ω` and every `M`, there is one constant `C` such that
-`‖ξ‖_{W^{k+2,q}(U)} ≤ C (‖η‖_{W^{k+1,q}(Ω)} + ‖ξ‖_{L^q(Ω)})` for all weak solutions with
+`‖ξ‖_{W^{k+2,q}(U)} ≤ C (‖η‖_{W^{k+1,q}(Ω)} + ‖ξ‖_{L^q(Ω)})` for all weak solutions
+`ξ ∈ L^q_loc(Ω)` with Sobolev coefficients, `J² = -1` almost everywhere, `η ∈ W^{k+1,q}_loc(Ω)`,
 `‖J‖_{W^{k+1,p}(Ω)} ≤ M` and `‖S‖_{W^{k+1,p}(Ω)} ≤ M`. -/
 theorem CRInteriorEstimate.succ [FiniteDimensional ℝ V] {p q : ℝ≥0}
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) {k : ℕ}
@@ -239,7 +242,7 @@ theorem CRInteriorEstimate.succ [FiniteDimensional ℝ V] {p q : ℝ≥0}
     (memWkpLoc_of_eLpNormWkp_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top hJM)).of_succ
     hS1.of_succ hη.of_succ
   obtain ⟨Dξ, hDξ, hDξk⟩ := hξ.exists_weakFDeriv_of_isOpen
-  obtain ⟨DS, hDS, hDSk⟩ := hS1.exists_weakFDeriv_of_isOpen
+  obtain ⟨DS, hDS, -⟩ := hS1.exists_weakFDeriv_of_isOpen
   obtain ⟨Dη, hDη, hDηk⟩ := hη.exists_weakFDeriv_of_isOpen
   set A := eLpNormWkp q Ω (k + 1) η + eLpNorm ξ q (volume.restrict Ω)
   have ha : eLpNormWkp q Ω (k + 1) η ≤ ↑(1 : ℝ≥0) * A := by simp [A]
@@ -248,7 +251,7 @@ theorem CRInteriorEstimate.succ [FiniteDimensional ℝ V] {p q : ℝ≥0}
     (mul_le_mul_right (add_le_add (eLpNormWkp_mono_order k.le_succ) le_rfl) _)
   -- `∂_t ξ` on `W₂`, `∂_s ξ` on `U`, and the two partial derivatives bound `ξ` on `U`.
   have hT₂ := eLpNormWkp_partial_t_le hqp hpq hWle hW₁le hCb hCp h hco hJ2 hJk hSM hξ hDξ
-    hDξk hDS hDSk hDη hDηk ((eLpNormWkp_le_eLpNormWkp_succ_of_hasWeakFDerivOn
+    hDS hDη hDηk ((eLpNormWkp_le_eLpNormWkp_succ_of_hasWeakFDerivOn
       hco.hasWeakFDerivOn).trans hJM) ha hX
   have hDξ1 := eLpNormWkp_partial_s_le hq1.le hCq
     (Filter.Eventually.filter_mono (ae_mono (Measure.restrict_mono hUle le_rfl))
@@ -263,20 +266,20 @@ theorem CRInteriorEstimate.succ [FiniteDimensional ℝ V] {p q : ℝ≥0}
     (ENNReal.add_le_coe_mul (ENNReal.coe_mul_le_coe_mul hDξ1) (ENNReal.coe_mul_le_coe_mul
       ((eLpNormWkp_mono_set (subset_closure.trans hUW₂)).trans hT₂))))
 
-/-- **The interior estimate of order `0`.** Let `V` be finite-dimensional, `1/p + 1/q < 1` and
-`q ≤ p`, so that `p > 2`. For `U` with compact closure in `Ω` and every `M`, there is one constant
-`C` with `‖ξ‖_{W^{1,q}(U)} ≤ C (‖η‖_{L^q(Ω)} + ‖ξ‖_{L^q(Ω)})` for all weak solutions with
-`‖J‖_{W^{1,p}(Ω)} ≤ M` and `‖S‖_{Lᵖ(Ω)} ≤ M`. This is the estimate ladder
+/-- **The interior estimate of order `0`.** Let `V` be finite-dimensional, `q` finite,
+`1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`; here `p = ∞` is allowed. For `U` with compact closure
+in `Ω` and every `M`, there is one constant `C` with
+`‖ξ‖_{W^{1,q}(U)} ≤ C (‖η‖_{L^q(Ω)} + ‖ξ‖_{L^q(Ω)})` for all weak solutions `ξ ∈ L^q_loc(Ω)` with
+Sobolev coefficients, `J² = -1` almost everywhere, `η ∈ L^q_loc(Ω)`, `‖J‖_{W^{1,p}(Ω)} ≤ M` and
+`‖S‖_{Lᵖ(Ω)} ≤ M`. This is the estimate ladder
 `TauCeti.exists_eLpNormWkp_one_le_of_isWeakCRSolution_of_le` at `r = q`. -/
-theorem crInteriorEstimate_zero [FiniteDimensional ℝ V] {p q : ℝ≥0}
-    (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) {Ω : Opens ℂ} {U : Set ℂ}
+theorem crInteriorEstimate_zero [FiniteDimensional ℝ V] {p : ℝ≥0∞} {q : ℝ≥0}
+    (hpq : p⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : (q : ℝ≥0∞) ≤ p) {Ω : Opens ℂ} {U : Set ℂ}
     (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (M : ℝ≥0) :
     CRInteriorEstimate V p q 0 M Ω U := by
-  have hp : 2 < p := mod_cast ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le hpq (mod_cast hqp)
-  have hq1 : (1 : ℝ≥0∞) < q := ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
   obtain ⟨C, hC⟩ := exists_eLpNormWkp_one_le_of_isWeakCRSolution_of_le (V := V)
-    (by exact_mod_cast hp) hpq hq1
-    ENNReal.coe_ne_top (by exact_mod_cast hqp) hUc hUΩ M
+    (ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le hpq hqp) hpq
+    (ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq) ENNReal.coe_ne_top hqp hUc hUΩ M
   refine ⟨C, fun J S DJ ξ η h hco hJ2 hJ hS hη => ?_⟩
   rw [eLpNormWkp_zero] at hS ⊢
   exact hC J S DJ ξ η h hco hJ2 hJ hS (memWkpLoc_zero_iff.1 hη)
@@ -293,7 +296,7 @@ theorem crInteriorEstimate [FiniteDimensional ℝ V] {p q : ℝ≥0}
     (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (M : ℝ≥0) :
     CRInteriorEstimate V p q k M Ω U := by
   induction k generalizing Ω U M with
-  | zero => exact crInteriorEstimate_zero hpq hqp hUc hUΩ M
+  | zero => exact crInteriorEstimate_zero hpq (ENNReal.coe_le_coe.2 hqp) hUc hUΩ M
   | succ k ih =>
     exact CRInteriorEstimate.succ hpq hqp (fun _ _ M hUc hUΩ => ih hUc hUΩ M) hUc hUΩ M
 

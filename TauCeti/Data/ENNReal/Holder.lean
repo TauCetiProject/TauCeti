@@ -70,6 +70,8 @@ and `2 / θ`.
   for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
   increases.
 * `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
+* `ENNReal.exists_le_and_inv_add_inv_lt_one`: for `q > 1` in `ℝ≥0` there is `p ≥ q` in `ℝ≥0`
+  with `1/p + 1/q < 1`.
 * `ENNReal.exists_holderTriple_natCast`: for `1 < p` and `d : ℕ`, a Hölder triple `(N, p, s)` with
   `d + 1 < N` and a finite exponent `1 < s ≤ p`.
 * `ENNReal.holderConjugate_inv_four_add_inv_two`, `ENNReal.fact_one_le_inv_four_add_inv_two`: the
@@ -321,6 +323,19 @@ theorem two_lt_left_of_inv_add_inv_lt_one_of_le (hpq : p⁻¹ + q⁻¹ < 1) (hqp
 theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
   rw [← ENNReal.inv_two_add_inv_two]
   exact ENNReal.add_lt_add (ENNReal.inv_lt_inv.2 hp) (ENNReal.inv_lt_inv.2 hp)
+
+/-- For every exponent `q > 1` in `ℝ≥0` there is an exponent `p ≥ q` in `ℝ≥0` with
+`1/p + 1/q < 1`. -/
+theorem exists_le_and_inv_add_inv_lt_one {q : ℝ≥0} (hq : 1 < q) :
+    ∃ p : ℝ≥0, q ≤ p ∧ (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1 := by
+  have hqi : (q : ℝ≥0∞)⁻¹ < 1 := ENNReal.inv_lt_one.2 (by exact_mod_cast hq)
+  obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (ne_of_gt (tsub_pos_of_lt hqi))
+  have hpn : (n : ℝ≥0∞) ≤ (max q n : ℝ≥0) := by exact_mod_cast le_max_right q (n : ℝ≥0)
+  refine ⟨max q n, le_max_left q (n : ℝ≥0), ?_⟩
+  calc
+    _ < (1 - (q : ℝ≥0∞)⁻¹) + (q : ℝ≥0∞)⁻¹ :=
+      ENNReal.add_lt_add_right hqi.ne_top ((ENNReal.inv_le_inv.2 hpn).trans_lt hn)
+    _ = 1 := tsub_add_cancel_of_le hqi.le
 
 /-- For `1 < p` and every `d : ℕ` there are `N ≠ 0` with `1/N < 1/(d + 1)` and a finite exponent
 `1 < s ≤ p` with `1/s = 1/N + 1/p`, so that `(N, p, s)` is a Hölder triple; the last conjunct
