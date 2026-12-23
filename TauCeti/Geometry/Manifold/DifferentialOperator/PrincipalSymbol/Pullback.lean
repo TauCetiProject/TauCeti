@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -113,8 +114,7 @@ theorem sectionCommutatorSymbol_comp_mfderiv_of_intertwining {y : N} (hy : J.IsI
   have hd (i : Fin m) : (mvfderiv I (f i) (g y)).comp (mfderiv J I g y) =
       mvfderiv J (ContMDiffMap.compRightAlgHom ℝ ℝ g (f i)) y := by
     rw [ContMDiffMap.compRightAlgHom_apply]
-    exact (mvfderiv_comp y ((f i).contMDiff.mdifferentiable (by simp) _)
-      (g.contMDiff.mdifferentiable (by simp) y)).symm
+    exact (ContMDiffMap.mvfderiv_comp (by simp) (f i) g y).symm
   have key := commutatorSymbol_apply_of_intertwining
     (ContMDiffSection.pullbackSemilinearMap I F ∞ V g)
     (ContMDiffSection.pullbackSemilinearMap I F' ∞ W g) (D := P) (D' := P')

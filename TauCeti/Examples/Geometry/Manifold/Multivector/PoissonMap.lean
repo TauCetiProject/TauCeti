@@ -34,20 +34,6 @@ section ConstWedge
 variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
 
-/-- The value of the constant bivector field `∂_u ∧ ∂_v` on two covectors. -/
-theorem constWedge_apply (u v z : E) (α : Fin 2 → (E →L[ℝ] ℝ)) :
-    constWedge u v z α = α 0 u * α 1 v - α 1 u * α 0 v := by
-  rw [← constWedge_poissonBracket_apply u v (α 0) (α 1) z, poissonBracket_apply]
-  -- What remains after `simp` is `NormedSpace.fromTangentSpace z w = w`, true by definition.
-  refine congrArg _ (funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;> ext w <;> simp <;> rfl
-
-/-- Exchanging `u` and `v` changes the sign of `∂_u ∧ ∂_v`. -/
-theorem constWedge_swap (u v : E) : constWedge v u = -constWedge u v := by
-  ext z α
-  refine (constWedge_apply v u z α).trans
-    (Eq.trans ?_ (congrArg (fun r : ℝ ↦ -r) (constWedge_apply u v z α)).symm)
-  ring
-
 /-- A linear map `A` is a Poisson map from `(E, ∂_u ∧ ∂_v)` to `(E', ∂_{A u} ∧ ∂_{A v})`. -/
 theorem isPoissonMap_constWedge (A : E →L[ℝ] E') (u v : E) :
     IsPoissonMap (.ofContDiff A A.contDiff) (constWedge u v) (constWedge (A u) (A v)) := by
@@ -56,21 +42,6 @@ theorem isPoissonMap_constWedge (A : E →L[ℝ] E') (u v : E) :
   exact (constWedge_apply u v z _).trans (constWedge_apply (A u) (A v) (A z) α).symm
 
 end ConstWedge
-
-/-- The coordinate covectors `dx` and `dp` on the plane. -/
-abbrev planeCovectors : Fin 2 → (ℝ × ℝ →L[ℝ] ℝ) :=
-  ![ContinuousLinearMap.fst ℝ ℝ ℝ, ContinuousLinearMap.snd ℝ ℝ ℝ]
-
-/-- The canonical bivector field `∂_x ∧ ∂_p` takes the value `1` on `dx`, `dp`. -/
-theorem planeBivector_apply_planeCovectors (z : ℝ × ℝ) : planeBivector z planeCovectors = 1 :=
-  (constWedge_apply _ _ z planeCovectors).trans (by simp)
-
-/-- The canonical bivector field `∂_x ∧ ∂_p` on the plane is nonzero. -/
-theorem planeBivector_ne_zero : planeBivector ≠ 0 := by
-  intro h
-  have h₁ := planeBivector_apply_planeCovectors 0
-  rw [h] at h₁
-  exact zero_ne_one h₁
 
 /-- The first projection of `(ℝ² × ℝ², π + π)` is a Poisson map to `(ℝ², π)`. -/
 example : IsPoissonMap ContMDiffMap.fst (planeBivector.prod planeBivector) planeBivector :=

@@ -45,6 +45,20 @@ theorem constWedge_poissonBracket_apply (u v : E) (ℓ₁ ℓ₂ : E →L[ℝ] �
       ℓ₁ u * ℓ₂ v - ℓ₂ u * ℓ₁ v := by
   simp [constWedge]
 
+/-- The value of the constant bivector field `∂_u ∧ ∂_v` on two covectors. -/
+theorem constWedge_apply (u v z : E) (α : Fin 2 → (E →L[ℝ] ℝ)) :
+    constWedge u v z α = α 0 u * α 1 v - α 1 u * α 0 v := by
+  rw [← constWedge_poissonBracket_apply u v (α 0) (α 1) z, poissonBracket_apply]
+  -- What remains after `simp` is `NormedSpace.fromTangentSpace z w = w`, true by definition.
+  refine congrArg _ (funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;> ext w <;> simp <;> rfl
+
+/-- Exchanging `u` and `v` changes the sign of `∂_u ∧ ∂_v`. -/
+theorem constWedge_swap (u v : E) : constWedge v u = -constWedge u v := by
+  ext z α
+  refine (constWedge_apply v u z α).trans
+    (Eq.trans ?_ (congrArg (fun r : ℝ ↦ -r) (constWedge_apply u v z α)).symm)
+  ring
+
 /-- The sharp map of the constant bivector field `∂_u ∧ ∂_v` takes the differential of a linear
 function `ℓ` to the constant vector field `ℓ(u) ∂_v - ℓ(v) ∂_u`. -/
 theorem sharp_constWedge_mvfderivDerivation (u v : E) (ℓ : E →L[ℝ] ℝ) :
@@ -72,6 +86,21 @@ abbrev planeX : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ :=
 /-- The momentum coordinate `p` on the plane. -/
 abbrev planeP : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ :=
   .ofContDiff (ContinuousLinearMap.snd ℝ ℝ ℝ) (ContinuousLinearMap.snd ℝ ℝ ℝ).contDiff
+
+/-- The coordinate covectors `dx` and `dp` on the plane. -/
+abbrev planeCovectors : Fin 2 → (ℝ × ℝ →L[ℝ] ℝ) :=
+  ![ContinuousLinearMap.fst ℝ ℝ ℝ, ContinuousLinearMap.snd ℝ ℝ ℝ]
+
+/-- The canonical bivector field `∂_x ∧ ∂_p` takes the value `1` on `dx`, `dp`. -/
+theorem planeBivector_apply_planeCovectors (z : ℝ × ℝ) : planeBivector z planeCovectors = 1 :=
+  (constWedge_apply _ _ z planeCovectors).trans (by simp)
+
+/-- The canonical bivector field `∂_x ∧ ∂_p` on the plane is nonzero. -/
+theorem planeBivector_ne_zero : planeBivector ≠ 0 := by
+  intro h
+  have h₁ := planeBivector_apply_planeCovectors 0
+  rw [h] at h₁
+  exact zero_ne_one h₁
 
 /-- `{x, p} = 1` for the bivector field `∂_x ∧ ∂_p`. -/
 example : planeBivector.poissonBracket planeX planeP = 1 := by

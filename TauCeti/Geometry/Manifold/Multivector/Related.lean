@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Multivector.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap.Comp
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!
@@ -26,10 +27,11 @@ the pointwise condition for `φ` to be a Poisson map, see
 `TauCeti.Geometry.Manifold.Multivector.PoissonMap`.
 
 A multivector field cannot be pushed forward along a general smooth map, but along a local
-diffeomorphism `φ` it can be pulled back: `TauCeti.MultivectorField.comap φ hφ Q` is the unique
+diffeomorphism `φ` it can be pulled back: `TauCeti.MultivectorField.mpullback Q φ hφ` is the unique
 multivector field on `M` that is `φ`-related to `Q`
-(`TauCeti.MultivectorField.isRelated_iff_eq_comap`). For the inclusion of an open subset this is the
-restriction of `Q` (`TauCeti.MultivectorField.restrict`).
+(`TauCeti.MultivectorField.isRelated_iff_eq_mpullback`). For the inclusion of an open subset this is
+the restriction of `Q` (`TauCeti.MultivectorField.restrict`), which has the same values as `Q`
+(`TauCeti.MultivectorField.restrict_apply`).
 
 ## References
 
@@ -181,7 +183,7 @@ theorem isRelated_degreeOneEquiv_symm_iff [FiniteDimensional ℝ E] [FiniteDimen
 
 /-! ### Pulling multivector fields back along local diffeomorphisms -/
 
-section Comap
+section MPullback
 
 omit [IsManifold I 1 M] in
 /-- Two pushforwards of an alternating map along linear maps to tangent spaces at the same point
@@ -200,8 +202,8 @@ private theorem mk_compContinuousLinearMap_precomp_eq {V : Type*} [AddCommGroup 
 /-- The pullback of a multivector field `Q` on `N` along a local diffeomorphism `φ : M → N`: at `x`
 it evaluates covectors `α₁, …, α_k` as `Q` at `φ x` evaluates `α₁ ∘ (dφ_x)⁻¹, …, α_k ∘ (dφ_x)⁻¹`.
 It is the only multivector field on `M` that is `φ`-related to `Q`, see
-`TauCeti.MultivectorField.isRelated_iff_eq_comap`. -/
-def comap (Q : MultivectorField J N k) (φ : C^∞⟮I, M; J, N⟯) (hφ : IsLocalDiffeomorph I J ∞ φ) :
+`TauCeti.MultivectorField.isRelated_iff_eq_mpullback`. -/
+def mpullback (Q : MultivectorField J N k) (φ : C^∞⟮I, M; J, N⟯) (hφ : IsLocalDiffeomorph I J ∞ φ) :
     MultivectorField I M k where
   toFun x := (Q (φ x)).compContinuousLinearMap (ContinuousLinearMap.precomp ℝ
     (((hφ x).mfderivToContinuousLinearEquiv (by simp)).symm :
@@ -223,16 +225,16 @@ variable (hφ : IsLocalDiffeomorph I J ∞ φ)
 
 /-- The pullback of `Q` evaluates covectors of `M` at `x` as `Q` at `φ x` evaluates their
 compositions with `(dφ_x)⁻¹`. -/
-theorem comap_apply (x : M) (α : Fin k → (TangentSpace I x →L[ℝ] ℝ)) :
-    Q.comap φ hφ x α = Q (φ x) (fun i ↦ α i ∘L
+theorem mpullback_apply (x : M) (α : Fin k → (TangentSpace I x →L[ℝ] ℝ)) :
+    Q.mpullback φ hφ x α = Q (φ x) (fun i ↦ α i ∘L
       (((hφ x).mfderivToContinuousLinearEquiv (by simp)).symm :
         TangentSpace J (φ x) →L[ℝ] TangentSpace I x)) :=
   (rfl)
 
 /-- A local diffeomorphism relates the pullback of `Q` to `Q`. -/
-theorem isRelated_comap (Q : MultivectorField J N k) : IsRelated φ (Q.comap φ hφ) Q :=
+theorem isRelated_mpullback (Q : MultivectorField J N k) : IsRelated φ (Q.mpullback φ hφ) Q :=
   isRelated_iff.2 fun x α ↦ by
-    rw [comap_apply]
+    rw [mpullback_apply]
     congr 1
     funext i
     ext v
@@ -241,10 +243,10 @@ theorem isRelated_comap (Q : MultivectorField J N k) : IsRelated φ (Q.comap φ 
 
 /-- For a local diffeomorphism `φ`, the pullback of `Q` is the only multivector field that is
 `φ`-related to `Q`. -/
-theorem isRelated_iff_eq_comap : IsRelated φ P Q ↔ P = Q.comap φ hφ := by
-  refine ⟨fun h ↦ ?_, by rintro rfl; exact isRelated_comap hφ Q⟩
+theorem isRelated_iff_eq_mpullback : IsRelated φ P Q ↔ P = Q.mpullback φ hφ := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; exact isRelated_mpullback hφ Q⟩
   ext x α
-  rw [comap_apply, ← h]
+  rw [mpullback_apply, ← h]
   congr 1
   funext i
   ext v
@@ -255,7 +257,7 @@ theorem isRelated_iff_eq_comap : IsRelated φ P Q ↔ P = Q.comap φ hφ := by
 theorem IsRelated.symm {Φ : M ≃ₘ⟮I, J⟯ N} (h : IsRelated Φ.toContMDiffMap P Q) :
     IsRelated Φ.symm.toContMDiffMap Q P := by
   -- The pullback `Q'` of `P` along `Φ⁻¹` is related to `Q` by `Φ ∘ Φ⁻¹ = id`, so `Q' = Q`.
-  have hQ := isRelated_comap (φ := Φ.symm.toContMDiffMap) Φ.symm.isLocalDiffeomorph P
+  have hQ := isRelated_mpullback (φ := Φ.symm.toContMDiffMap) Φ.symm.isLocalDiffeomorph P
   have hid : Φ.toContMDiffMap.comp Φ.symm.toContMDiffMap = ContMDiffMap.id :=
     ContMDiffMap.ext fun y ↦ Φ.apply_symm_apply y
   have := h.comp hQ
@@ -270,19 +272,28 @@ theorem isRelated_symm_iff (Φ : M ≃ₘ⟮I, J⟯ N) :
 /-- The restriction of a multivector field on `M` to an open subset `U`. -/
 def restrict (P : MultivectorField I M k) (U : TopologicalSpace.Opens M) :
     MultivectorField I U k :=
-  P.comap ⟨Subtype.val, contMDiff_subtypeVal⟩ isLocalDiffeomorph_subtype_val
+  P.mpullback ⟨Subtype.val, contMDiff_subtypeVal⟩ isLocalDiffeomorph_subtype_val
 
 /-- The restriction to an open subset is the pullback along its inclusion. -/
 theorem restrict_def (P : MultivectorField I M k) (U : TopologicalSpace.Opens M) :
-    P.restrict U = P.comap (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, M⟯)
+    P.restrict U = P.mpullback (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, M⟯)
       isLocalDiffeomorph_subtype_val :=
   (rfl)
 
 /-- The inclusion of an open subset `U` relates the restriction of `P` to `P`. -/
 theorem isRelated_restrict (P : MultivectorField I M k) (U : TopologicalSpace.Opens M) :
     IsRelated (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, M⟯) (P.restrict U) P :=
-  isRelated_comap _ P
+  isRelated_mpullback _ P
 
-end Comap
+/-- The restriction of `P` to an open subset `U` has the same values as `P`: the tangent spaces of
+`U` and `M` at a point `x` of `U` are the same, see `TauCeti.Manifold.tangentSpaceOpenEquiv`. -/
+@[simp]
+theorem restrict_apply (P : MultivectorField I M k) (U : TopologicalSpace.Opens M) (x : U)
+    (α : Fin k → (TangentSpace I x →L[ℝ] ℝ)) : P.restrict U x α = P x α := by
+  refine Eq.trans (congrArg _ (funext fun i ↦ ?_)) (isRelated_iff.1 (P.isRelated_restrict U) x α)
+  ext v
+  exact (congrArg (α i) (Manifold.mfderiv_subtype_val_apply x v)).symm
+
+end MPullback
 
 end TauCeti.MultivectorField

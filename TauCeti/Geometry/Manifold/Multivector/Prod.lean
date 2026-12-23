@@ -75,36 +75,6 @@ theorem prod_apply (P : MultivectorField I M k) (Q : MultivectorField J N k) (z 
         Q z.2 (fun i ↦ α i ∘L mfderiv J (I.prod J) (fun y ↦ (z.1, y)) z.2) :=
   (rfl)
 
-section Slices
-
-omit [IsManifold I 1 M] [IsManifold J 1 N]
-
-/-! The slice inclusions are right inverse to the projections, and the other projection is constant
-on each slice. After the derivatives are rewritten, each identity is the evaluation of `inl`, `inr`,
-`fst` and `snd` on the product `E × E'` of the model spaces. -/
-
-private theorem mfderiv_fst_mfderiv_prodMkLeft (z : M × N) (v : TangentSpace I z.1) :
-    mfderiv (I.prod J) I Prod.fst z (mfderiv I (I.prod J) (fun x ↦ (x, z.2)) z.1 v) = v := by
-  rw [mfderiv_fst, mfderiv_prod_left]
-  rfl
-
-private theorem mfderiv_snd_mfderiv_prodMkLeft (z : M × N) (v : TangentSpace I z.1) :
-    mfderiv (I.prod J) J Prod.snd z (mfderiv I (I.prod J) (fun x ↦ (x, z.2)) z.1 v) = 0 := by
-  rw [mfderiv_snd, mfderiv_prod_left]
-  rfl
-
-private theorem mfderiv_fst_mfderiv_prodMkRight (z : M × N) (v : TangentSpace J z.2) :
-    mfderiv (I.prod J) I Prod.fst z (mfderiv J (I.prod J) (fun y ↦ (z.1, y)) z.2 v) = 0 := by
-  rw [mfderiv_fst, mfderiv_prod_right]
-  rfl
-
-private theorem mfderiv_snd_mfderiv_prodMkRight (z : M × N) (v : TangentSpace J z.2) :
-    mfderiv (I.prod J) J Prod.snd z (mfderiv J (I.prod J) (fun y ↦ (z.1, y)) z.2 v) = v := by
-  rw [mfderiv_snd, mfderiv_prod_right]
-  rfl
-
-end Slices
-
 /-- `P + Q` evaluates the covectors `αᵢ ∘ d pr₁ + βᵢ ∘ d pr₂` at `(x, y)` to
 `P_x(α₁, …, α_k) + Q_y(β₁, …, β_k)`. -/
 theorem prod_apply_add (P : MultivectorField I M k) (Q : MultivectorField J N k) (z : M × N)
@@ -113,11 +83,11 @@ theorem prod_apply_add (P : MultivectorField I M k) (Q : MultivectorField J N k)
         β i ∘L mfderiv (I.prod J) J Prod.snd z) = P z.1 α + Q z.2 β := by
   rw [prod_apply]
   congr 2 <;> funext i <;> ext v
-  · refine (congrArg₂ (fun a b ↦ α i a + β i b) (mfderiv_fst_mfderiv_prodMkLeft z v)
-      (mfderiv_snd_mfderiv_prodMkLeft z v)).trans ?_
+  · refine (congrArg₂ (fun a b ↦ α i a + β i b) (mfderiv_fst_mfderiv_prodMkLeft z.1 z.2 v)
+      (mfderiv_snd_mfderiv_prodMkLeft z.1 z.2 v)).trans ?_
     rw [map_zero, add_zero]
-  · refine (congrArg₂ (fun a b ↦ α i a + β i b) (mfderiv_fst_mfderiv_prodMkRight z v)
-      (mfderiv_snd_mfderiv_prodMkRight z v)).trans ?_
+  · refine (congrArg₂ (fun a b ↦ α i a + β i b) (mfderiv_fst_mfderiv_prodMkRight z.1 z.2 v)
+      (mfderiv_snd_mfderiv_prodMkRight z.1 z.2 v)).trans ?_
     rw [map_zero, zero_add]
 
 variable {P P₁ P₂ : MultivectorField I M k} {Q Q₁ Q₂ : MultivectorField J N k}
