@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.RingTheory.Frobenius.PowerResidue
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Frobenius action on radicals
@@ -52,16 +53,18 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
       FaithfulSMul.algebraMap_eq_zero_iff (𝓞 K) L] at hβL
     exact ha (hβL ▸ P.zero_mem)
   -- The radical moves by a root of unity from the base field.
-  obtain ⟨u, hu⟩ := TauCeti.exists_eq_algebraMap_mul_of_pow_eq (K := 𝓞 K)
-    (x := σ (β : L)) (y := (β : L)) (by rw [← map_pow, hβL,
-      IsScalarTower.algebraMap_apply (𝓞 K) K L, σ.commutes])
-  have huPow : (u : 𝓞 K) ^ n = 1 := by
-    apply FaithfulSMul.algebraMap_injective (𝓞 K) L
-    rw [map_pow, map_one]
-    apply mul_right_cancel₀ (pow_ne_zero n hβ0)
-    rw [one_mul, ← mul_pow, ← hu, ← map_pow, hβL,
-      IsScalarTower.algebraMap_apply (𝓞 K) K L, σ.commutes]
-  have huInt : σ • β = algebraMap (𝓞 K) (𝓞 L) (u : 𝓞 K) * β := by
+  let : HasEnoughRootsOfUnity K n := HasEnoughRootsOfUnity.of_injective
+    (n := n) (FaithfulSMul.algebraMap_injective (𝓞 K) K)
+  let e := rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective (𝓞 K) L)
+    (HasEnoughRootsOfUnity.primitiveRoots_nonempty (𝓞 K) n)
+  have hβK : (β : L) ^ n = algebraMap K L (a : K) := by
+    rw [hβL, IsScalarTower.algebraMap_apply (𝓞 K) K L, ← RingOfIntegers.coe_eq_algebraMap]
+  let u := e.symm (TauCeti.kummerCharacterOfPowEq hβ0 hβK σ)
+  have huPow : ((u : (𝓞 K)ˣ) : 𝓞 K) ^ n = 1 := (mem_rootsOfUnity' n _).mp u.property
+  have hu : σ (β : L) = algebraMap (𝓞 K) L (u : (𝓞 K)ˣ) * (β : L) := by
+    simp only [u, e, rootsOfUnityEquivOfPrimitiveRoots_symm_apply,
+      TauCeti.coe_kummerCharacterOfPowEq_apply, div_mul_cancel₀ _ hβ0]
+  have huInt : σ • β = algebraMap (𝓞 K) (𝓞 L) (u : (𝓞 K)ˣ) * β := by
     apply FaithfulSMul.algebraMap_injective (𝓞 L) L
     rw [map_mul, ← IsScalarTower.algebraMap_apply, ← RingOfIntegers.coe_eq_algebraMap,
       RingOfIntegers.coe_smul', AlgEquiv.smul_def, ← RingOfIntegers.coe_eq_algebraMap]
@@ -81,7 +84,7 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
     ← (Ideal.LiesOver.over (P := Q) (p := P)), ← Submodule.cardQuot_apply,
     ← Ideal.absNorm_apply] at hfrob
   have hquot := mul_right_cancel₀ hβQ hfrob
-  have heq : powerResidueSymbol P n (Ideal.Quotient.mk P a) = (u : 𝓞 K) := by
+  have heq : powerResidueSymbol P n (Ideal.Quotient.mk P a) = ((u : (𝓞 K)ˣ) : 𝓞 K) := by
     apply (powerResidueSymbol_eq_iff hP huPow).2
     apply Ideal.quotientMap_injective' (I := Q) (f := algebraMap (𝓞 K) (𝓞 L))
       (H := (Ideal.LiesOver.over (P := Q) (p := P)).le)

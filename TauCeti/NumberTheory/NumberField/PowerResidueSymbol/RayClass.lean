@@ -56,10 +56,9 @@ variable {K : Type*} [Field K] [NumberField K]
 outside the modulus agrees on every nonzero integral ideal prime to it. -/
 theorem RayClassCharacter.coe_idealClass_eq_powerResidueSymbolIdeal_of_prime
     {𝔪 : Modulus K} (χ : RayClassCharacter 𝔪) (ι : 𝓞 K →+* ℂ) (a : 𝓞 K)
-    (hprime : ∀ (v : HeightOneSpectrum (𝓞 K)), v ∉ 𝔪.support →
-      ∀ h : v.asIdeal ∈ integralIdealsPrimeTo 𝔪,
-        (χ (idealClass 𝔪 ⟨v.asIdeal, h⟩) : ℂ) =
-          ι (powerResidueSymbolIdeal v.asIdeal n (Ideal.Quotient.mk _ a)))
+    (hprime : ∀ (v : HeightOneSpectrum (𝓞 K)) (h : v.asIdeal ∈ integralIdealsPrimeTo 𝔪),
+      (χ (idealClass 𝔪 ⟨v.asIdeal, h⟩) : ℂ) =
+        ι (powerResidueSymbolIdeal v.asIdeal n (Ideal.Quotient.mk _ a)))
     (I : integralIdealsPrimeTo 𝔪) :
     (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
       (Ideal.Quotient.mk _ a)) := by
@@ -76,8 +75,7 @@ theorem RayClassCharacter.coe_idealClass_eq_powerResidueSymbolIdeal_of_prime
     intro v hv
     simp only [MonoidHom.comp_apply, Units.coeHom_apply, onIdeals_apply, symbol,
       MonoidHom.coe_mk, OneHom.coe_mk]
-    exact hprime v (Ideal.isPrimeTo_asIdeal_iff.mp
-      (NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp hv)) hv
+    exact hprime v hv
   simpa only [MonoidHom.comp_apply, Units.coeHom_apply, onIdeals_apply, symbol,
     MonoidHom.coe_mk, OneHom.coe_mk] using DFunLike.congr_fun heq I
 
@@ -114,11 +112,11 @@ theorem _root_.RingHom.exists_rayClassCharacter_of_pow_eq [IsAbelianGalois K L]
   let κ := e.symm.toMonoidHom.comp (kummerCharacterOfPowEq hβ0 hβL)
   let χ : RayClassCharacter 𝔪 := (Units.map ι).comp ((rootsOfUnity n (𝓞 K)).subtype.comp
     (κ.comp (rayClassArtinMap 𝔪 hm)))
-  have hprime (v : HeightOneSpectrum (𝓞 K)) (hv : v ∉ 𝔪.support) :
-      ∀ h : v.asIdeal ∈ integralIdealsPrimeTo 𝔪,
-        (χ (idealClass 𝔪 ⟨v.asIdeal, h⟩) : ℂ) =
-          ι (powerResidueSymbolIdeal v.asIdeal n (Ideal.Quotient.mk _ a)) := by
-    intro h
+  have hprime (v : HeightOneSpectrum (𝓞 K)) (h : v.asIdeal ∈ integralIdealsPrimeTo 𝔪) :
+      (χ (idealClass 𝔪 ⟨v.asIdeal, h⟩) : ℂ) =
+        ι (powerResidueSymbolIdeal v.asIdeal n (Ideal.Quotient.mk _ a)) := by
+    have hv : v ∉ 𝔪.support := Ideal.isPrimeTo_asIdeal_iff.mp
+      (NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp h)
     have hna : (n : 𝓞 K) * a ∉ v.asIdeal := fun hmem ↦ hv (hs v hmem)
     have hn : (n : 𝓞 K) ∉ v.asIdeal := fun hmem ↦ hna (v.asIdeal.mul_mem_right a hmem)
     have ha' : a ∉ v.asIdeal := fun hmem ↦ hna (v.asIdeal.mul_mem_left _ hmem)
@@ -221,6 +219,25 @@ theorem RayClassCharacter.coe_mul_idealClass_eq_powerResidueSymbolIdeal
     ((χ * ψ) (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
       (Ideal.Quotient.mk _ (a * b))) := by
   rw [mul_apply, Units.val_mul, hχ, hψ, map_mul, map_mul, map_mul]
+
+/-- On a common modulus, a character representing the symbol of `a * b` equals the product
+of characters representing the individual symbols of `a` and `b`. -/
+theorem RayClassCharacter.eq_mul_of_powerResidueSymbolIdeal
+    {𝔪 : Modulus K} (χ ψ η : RayClassCharacter 𝔪) (ι : 𝓞 K →+* ℂ) {a b : 𝓞 K}
+    (hχ : ∀ I : integralIdealsPrimeTo 𝔪,
+      (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+        (Ideal.Quotient.mk _ a)))
+    (hψ : ∀ I : integralIdealsPrimeTo 𝔪,
+      (ψ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+        (Ideal.Quotient.mk _ b)))
+    (hη : ∀ I : integralIdealsPrimeTo 𝔪,
+      (η (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+        (Ideal.Quotient.mk _ (a * b)))) : η = χ * ψ := by
+  apply RayClassCharacter.ext
+  intro I
+  apply Units.ext
+  simp only [RayClassCharacter.onIdeals_apply]
+  rw [hη I, χ.coe_mul_idealClass_eq_powerResidueSymbolIdeal ψ ι I (hχ I) (hψ I)]
 
 /-- Multiplying the numerator by an `n`-th power leaves its ray class character unchanged on a
 common modulus. -/
