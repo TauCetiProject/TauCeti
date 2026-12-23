@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.Module.LocalizedModule.Lift
+import TauCeti.LinearAlgebra.LinearIndependent.SpanUpToTorsion
 
 /-!
 # The rank of a module tensored with a localization
@@ -39,9 +40,9 @@ after multiplying by a non-zero-divisor of `R`, provided `M` is finitely generat
 embedding.
 
 A finitely generated module over a domain contains a free submodule of full rank whose quotient is
-torsion. This repackages Mathlib's `exists_linearIndepOn_smul_mem_span`, which selects a linearly
-independent subfamily of a generating family, with `Fin n`-indexing and the rank equality, the
-latter read off `rank_quotient_add_rank_of_isDomain`.
+torsion: a finite generating family has a linearly independent subfamily of the rank of `M`
+whose span has torsion quotient
+(`TauCeti.exists_linearIndependent_comp_fin_finrank_and_smul_mem_span`).
 
 ## Main results
 
@@ -202,29 +203,13 @@ variable {A M : Type*} [CommRing A] [IsDomain A] [AddCommGroup M] [Module A M]
 /-- A finitely generated module `M` over a domain contains a free submodule `F` of
 the rank of `M` with `M ⧸ F` torsion: some nonzero `c` multiplies `M` into `F`.
 
-This repackages Mathlib's `exists_linearIndepOn_smul_mem_span` with `Fin n`-indexing and the
-rank equality. -/
+This applies `TauCeti.exists_linearIndependent_comp_fin_finrank_and_smul_mem_span` to a finite
+generating family of `M`. -/
 theorem exists_linearIndependent_smul_mem_span [Module.Finite A M] :
     ∃ (n : ℕ) (v : Fin n → M) (c : A), LinearIndependent A v ∧ c ≠ 0 ∧
       (∀ m : M, c • m ∈ Submodule.span A (Set.range v)) ∧ Module.finrank A M = n := by
-  classical
   obtain ⟨n, v, hv⟩ := Module.Finite.exists_fin (R := A) (M := M)
-  obtain ⟨s, hs, c, hc, hcM⟩ := exists_linearIndepOn_smul_mem_span hv
-  rw [Set.image_eq_range] at hcM
-  set F := Submodule.span A (Set.range fun i : s ↦ v i)
-  -- `F` is free on `s`, of the rank of `M`, since `M ⧸ F` is torsion.
-  have hrank : Module.finrank A M = Fintype.card s := by
-    have htors : Module.rank A (M ⧸ F) = 0 := by
-      rw [rank_eq_zero_iff]
-      rintro ⟨m⟩
-      exact ⟨c, hc, (Submodule.Quotient.mk_eq_zero F).2 (hcM m)⟩
-    have h := rank_quotient_add_rank_of_isDomain F
-    rw [htors, zero_add] at h
-    rw [← Module.finrank_eq_card_basis (Module.Basis.span hs), Module.finrank, Module.finrank, h]
-  let e := (Fintype.equivFin s).symm
-  refine ⟨Fintype.card s, fun i ↦ v (e i), c, hs.comp e e.injective, hc, fun m ↦ ?_, hrank⟩
-  have hrange : Set.range (fun i ↦ v (e i)) = Set.range fun i : s ↦ v i :=
-    e.surjective.range_comp fun i : s ↦ v i
-  exact hrange ▸ hcM m
+  obtain ⟨f, hf, c, hc, hcM⟩ := exists_linearIndependent_comp_fin_finrank_and_smul_mem_span hv
+  exact ⟨_, v ∘ f, c, hf, hc, hcM, rfl⟩
 
 end TauCeti

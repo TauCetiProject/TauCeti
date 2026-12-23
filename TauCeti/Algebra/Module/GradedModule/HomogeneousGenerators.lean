@@ -10,7 +10,6 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanUpToTorsion
 
@@ -104,14 +103,9 @@ theorem exists_linearIndependent_homogeneous_and_smul_mem_span {B M ι σM : Typ
       (∀ j, η j ∈ ℳ (e j)) ∧ LinearIndependent B η ∧
         ∃ a : B, a ≠ 0 ∧ ∀ x, a • x ∈ Submodule.span B (Set.range η) := by
   obtain ⟨G, hG, hspan⟩ := exists_finset_homogeneous_span (B := B) ℳ
-  obtain ⟨s, hs, hcard, a, ha, has⟩ :=
-    exists_linearIndepOn_ncard_eq_finrank_and_smul_mem_span hspan
-  let f : Fin (Module.finrank B M) ≃ s :=
-    (Finite.equivFinOfCardEq ((Nat.card_coe_set_eq s).trans hcard)).symm
-  refine ⟨fun j ↦ (f j).val.val.2, fun j ↦ (f j).val.val.1, fun j ↦ hG _ (f j).val.property,
-    hs.comp f f.injective, a, ha, fun x ↦ ?_⟩
-  have hx := has x
-  rwa [Set.image_eq_range, ← f.surjective.range_comp (fun i : s ↦ i.val.val.2)] at hx
+  obtain ⟨f, hf, a, ha, has⟩ :=
+    exists_linearIndependent_comp_fin_finrank_and_smul_mem_span hspan
+  exact ⟨fun j ↦ (f j).val.2, fun j ↦ (f j).val.1, fun j ↦ hG _ (f j).property, hf, a, ha, has⟩
 
 /-- Let `ℬ` be an `ℕ`-indexed decomposition of `B` and `ℳ` a `ℤ`-indexed decomposition of the
 `B`-module `M`, both into additive subobjects, such that a scalar of degree `i` sends `ℳ j` into
