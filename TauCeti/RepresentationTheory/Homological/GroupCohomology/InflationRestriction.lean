@@ -178,18 +178,13 @@ theorem finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul
   have := isIso_HInfRes_f_of_bijective_nsmul (S := S) A h n
   (asIso (HInfRes A S (n + 1)).f).toLinearEquiv.finrank_eq
 
-omit [S.Normal] in
-/-- If the order of `S` is a unit of `k`, then multiplication by it is bijective on `A`. -/
-private theorem bijective_natCard_nsmul (h : IsUnit (Nat.card S : k)) :
-    Function.Bijective fun a : A ↦ Nat.card S • a := by
-  simpa only [Units.smul_def, IsUnit.unit_spec, Nat.cast_smul_eq_nsmul] using
-    MulAction.bijective (β := A) h.unit
-
 /-- **Inflation is an isomorphism in positive degrees** when the order of the normal subgroup `S` is
 a unit of `k`. -/
 theorem isIso_HInfRes_f_of_isUnit_natCard (h : IsUnit (Nat.card S : k)) (n : ℕ) :
     IsIso (HInfRes A S (n + 1)).f :=
-  isIso_HInfRes_f_of_bijective_nsmul A (bijective_natCard_nsmul A h) n
+  isIso_HInfRes_f A n fun i _ ↦
+    have := subsingleton_of_isUnit_natCard (res S.subtype A) h i
+    ModuleCat.isZero_of_subsingleton _
 
 /-- `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(G, A)` have the same rank over `k` when the order of the normal
 subgroup `S` is a unit of `k`. -/
@@ -197,8 +192,8 @@ theorem finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
     (h : IsUnit (Nat.card S : k)) (n : ℕ) :
     Module.finrank k (groupCohomology (A.quotientToInvariants S) (n + 1)) =
       Module.finrank k (groupCohomology A (n + 1)) :=
-  finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul A
-    (bijective_natCard_nsmul A h) n
+  have := isIso_HInfRes_f_of_isUnit_natCard (S := S) A h n
+  (asIso (HInfRes A S (n + 1)).f).toLinearEquiv.finrank_eq
 
 /-- **Counting along the inflation-restriction sequence.** If `Hⁱ(S, A) = 0` for `0 < i ≤ n`, the
 order of `Hⁿ⁺¹(G, A)` divides the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
