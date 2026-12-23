@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.JacobsonNoether
 import TauCeti.FieldTheory.RadicalExtension
 import TauCeti.RingTheory.Commutativity.PeriodicCommutator
