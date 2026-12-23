@@ -24,22 +24,22 @@ point.
 This file records the events (`TauCeti.MorseEvent`), their Morse indices
 (`TauCeti.MorseEvent.index`) and the *Morse Euler count*
 `#births − #saddles + #deaths = ∑ (−1) ^ index` of the word of events of a movie, read in
-increasing time (`TauCeti.morseEulerCount`). Since `Σ` is built from a collar of its incoming
-boundary by one handle per critical point, of the event's index, the count of a movie presenting
-`Σ` is the Euler characteristic of `Σ` relative to its incoming boundary: `χ(Σ)` for a link
-cobordism, since a link has Euler characteristic `0`, and `χ(Σ) − |E| / 2` for a tangle
+increasing time (`TauCeti.KnotTheory.morseEulerCount`). Since `Σ` is built from a collar of its
+incoming boundary by one handle per critical point, of the event's index, the count of a movie
+presenting `Σ` is the Euler characteristic of `Σ` relative to its incoming boundary: `χ(Σ)` for a
+link cobordism, since a link has Euler characteristic `0`, and `χ(Σ) − |E| / 2` for a tangle
 cobordism whose incoming tangle has `|E| / 2` arcs. That identification needs the realization of
 movies as surfaces and is not proved in this file, which proves the combinatorial behaviour of
 the count that the identification refines:
 
-* it is additive under concatenation of movies (`TauCeti.morseEulerCount_append`);
-* it is `#births − #saddles + #deaths` (`TauCeti.morseEulerCount_eq_count`);
+* it is additive under concatenation of movies (`TauCeti.KnotTheory.morseEulerCount_append`);
+* it is `#births − #saddles + #deaths` (`TauCeti.KnotTheory.morseEulerCount_eq_count`);
 * it is unchanged by reordering the events (`List.Perm.morseEulerCount_eq`), in particular by
   interchanging two consecutive events with disjoint supports;
 * it is unchanged by deleting two consecutive events of adjacent indices
-  (`TauCeti.morseEulerCount_append_cons_cons`), as in the cancellation of a birth against a
-  saddle or of a saddle against a death;
-* it has the parity of the number of events (`TauCeti.morseEulerCount_emod_two`).
+  (`TauCeti.KnotTheory.morseEulerCount_append_cons_cons`), as in the cancellation of a birth
+  against a saddle or of a saddle against a death;
+* it has the parity of the number of events (`TauCeti.KnotTheory.morseEulerCount_emod_two`).
 
 The examples at the end compute the count of the standard movies of the sphere, the torus, the
 projective plane and the pair of pants.
@@ -96,6 +96,8 @@ theorem index_injective : Function.Injective index := by
 
 end MorseEvent
 
+namespace KnotTheory
+
 open MorseEvent
 
 /-- The **Morse Euler count** `#births − #saddles + #deaths` of the word of Morse events of a
@@ -149,15 +151,17 @@ theorem morseEulerCount_emod_two (w : List MorseEvent) :
     rw [morseEulerCount_cons, List.length_cons]
     rcases neg_one_pow_eq_or ℤ e.index with h | h <;> omega
 
+end KnotTheory
+
 end TauCeti
 
 /-- Reordering the events of a movie, for instance by interchanging consecutive events with
 disjoint supports, does not change its Morse Euler count. -/
 theorem List.Perm.morseEulerCount_eq {w₁ w₂ : List TauCeti.MorseEvent} (h : w₁.Perm w₂) :
-    TauCeti.morseEulerCount w₁ = TauCeti.morseEulerCount w₂ :=
+    TauCeti.KnotTheory.morseEulerCount w₁ = TauCeti.KnotTheory.morseEulerCount w₂ :=
   (h.map _).sum_eq
 
-namespace TauCeti
+namespace TauCeti.KnotTheory
 
 open MorseEvent
 
@@ -175,4 +179,4 @@ example : morseEulerCount [birth, saddle, death] = 1 := by simp
 
 example : morseEulerCount [saddle] = -1 := by simp
 
-end TauCeti
+end TauCeti.KnotTheory
