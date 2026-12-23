@@ -92,9 +92,9 @@ theorem neronModel_extend_mulBy (hdim : topologicalKrullDim S ≤ 1) (A : Abelia
     (A.neronModel hdim).extend A.toOver A.smooth
       ((A.baseChange (S.fromSpecStalk (genericPoint S))).mulBy n) = A.mulBy n := by
   refine Eq.symm ((A.neronModel hdim).eq_extend_iff.mpr ?_)
-  -- The marking is the identity. `pullback_map_mulBy` identifies the base change of `A` along the
-  -- generic point, as an object over `Spec K(S)`, with `(Over.pullback _).obj A.toOver`, which it is
-  -- by the definition of `AbelianScheme.baseChange`.
+  -- The marking is the identity. `pullback_map_mulBy` identifies the base change of `A` along
+  -- the generic point, as an object over `Spec K(S)`, with `(Over.pullback _).obj A.toOver`, which
+  -- it is by the definition of `AbelianScheme.baseChange`.
   rw [neronModel_genericIso, Iso.refl_hom]
   exact (Category.comp_id _).trans (A.pullback_map_mulBy _ n)
 

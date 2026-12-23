@@ -24,25 +24,24 @@ For a base `Spec R`, uniqueness without the reducedness hypothesis is
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.ext_of_pullback_fst_comp_eq`: uniqueness of extensions.
-* `AlgebraicGeometry.Scheme.exists_pullback_fst_comp_eq_of_forall_exists_opens`: local extensions
+* `TauCeti.AlgebraicGeometry.ext_of_pullback_fst_comp_eq`: uniqueness of extensions.
+* `TauCeti.AlgebraicGeometry.exists_pullback_fst_comp_eq_of_forall_exists_opens`: local extensions
   glue.
 -/
 
 public section
 
-open CategoryTheory Limits
-open TauCeti.AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry
 
 variable {X S : Scheme.{u}}
 
 /-- A morphism from a flat and reduced scheme over an irreducible scheme `S` to a separated
 `S`-scheme is determined by its restriction to the generic fibre. -/
-theorem Hom.ext_of_pullback_fst_comp_eq [IrreducibleSpace S] [IsReduced X] (sX : X ⟶ S) [Flat sX]
+theorem ext_of_pullback_fst_comp_eq [IrreducibleSpace S] [IsReduced X] (sX : X ⟶ S) [Flat sX]
     {Y : Scheme.{u}} (sY : Y ⟶ S) [IsSeparated sY] {g h : X ⟶ Y}
     (hg : g ≫ sY = sX) (hh : h ≫ sY = sX)
     (hgh : pullback.fst sX (S.fromSpecStalk (genericPoint S)) ≫ g =
@@ -76,7 +75,7 @@ theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IrreducibleSpace S] 
     let t : pullback (q ≫ sX) j ⟶ pullback sX j :=
       pullback.lift (pullback.fst _ _ ≫ q) (pullback.snd _ _) (by simp [pullback.condition])
     have ht : t ≫ pullback.fst sX j = pullback.fst _ _ ≫ q := pullback.lift_fst _ _ _
-    refine (q ≫ sX).ext_of_pullback_fst_comp_eq sY ?_ ?_ ?_
+    refine ext_of_pullback_fst_comp_eq (q ≫ sX) sY ?_ ?_ ?_
     · rw [Category.assoc, hg, Category.assoc]
     · rw [Category.assoc, hg, ← pullback.condition_assoc, Category.assoc]
     · rw [← Category.assoc, ← Category.assoc, hgv a _ t (ht.trans (Category.assoc _ _ _).symm),
@@ -87,11 +86,11 @@ theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IrreducibleSpace S] 
   let G : X ⟶ Y := 𝒰.glueMorphisms g hcompat
   have hG (x : X) : (V x).ι ≫ G = g x := 𝒰.ι_glueMorphisms g hcompat x
   refine ⟨G, 𝒰.hom_ext _ _ fun (x : X) ↦ ?_,
-    Cover.hom_ext (𝒰.pullback₁ (pullback.fst sX j)) _ _ fun (x : X) ↦ ?_⟩
+    Scheme.Cover.hom_ext (𝒰.pullback₁ (pullback.fst sX j)) _ _ fun (x : X) ↦ ?_⟩
   · exact (Category.assoc _ _ _).symm.trans (congr($(hG x) ≫ sY).trans (hg x))
   · refine Eq.trans ?_ (hgv x (pullback.snd (pullback.fst sX j) (V x).ι) (pullback.fst _ _)
       pullback.condition)
     rw [← hG]
     exact pullback.condition_assoc _
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry

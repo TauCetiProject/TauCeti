@@ -16,18 +16,18 @@ pair of morphisms on `U` and `V` which agree on `U ⊓ V`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.hom_ext_sup`: morphisms on `U ⊔ V` are determined by their
+* `TauCeti.AlgebraicGeometry.hom_ext_sup`: morphisms on `U ⊔ V` are determined by their
   restrictions to `U` and `V`.
-* `AlgebraicGeometry.Scheme.exists_homOfLE_sup_comp_eq`: compatible morphisms on `U` and `V` glue.
+* `TauCeti.AlgebraicGeometry.exists_homOfLE_sup_comp_eq`: compatible morphisms on `U` and `V` glue.
 -/
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry
 
 variable {X Y : Scheme.{u}}
 
@@ -37,7 +37,7 @@ theorem hom_ext_sup {U V : X.Opens} {g h : (U ⊔ V).toScheme ⟶ Y}
     (hV : X.homOfLE le_sup_right ≫ g = X.homOfLE le_sup_right ≫ h) : g = h := by
   have e : ⨆ b : Bool, cond b U V = U ⊔ V := iSup_bool_eq
   rw [← cancel_epi (X.isoOfEq e).hom, Scheme.isoOfEq_hom]
-  refine (Opens.iSupOpenCover fun b ↦ cond b U V).hom_ext _ _ fun b ↦ ?_
+  refine (Scheme.Opens.iSupOpenCover fun b ↦ cond b U V).hom_ext _ _ fun b ↦ ?_
   cases b
   · exact (X.homOfLE_homOfLE_assoc (le_iSup _ false) e.le g).trans
       (hV.trans (X.homOfLE_homOfLE_assoc (le_iSup _ false) e.le h).symm)
@@ -51,7 +51,7 @@ theorem exists_homOfLE_sup_comp_eq {U V : X.Opens} (g : U.toScheme ⟶ Y) (h : V
     ∃ G : (U ⊔ V).toScheme ⟶ Y,
       X.homOfLE le_sup_left ≫ G = g ∧ X.homOfLE le_sup_right ≫ G = h := by
   have e : ⨆ b : Bool, cond b U V = U ⊔ V := iSup_bool_eq
-  let 𝒰 := Opens.iSupOpenCover fun b ↦ cond b U V
+  let 𝒰 := Scheme.Opens.iSupOpenCover fun b ↦ cond b U V
   have hpb := isPullback_opens_inf_le (le_iSup (fun b ↦ cond b U V) true) (le_iSup _ false)
   let k : ∀ b : Bool, 𝒰.X b ⟶ Y
     | true => g
@@ -73,4 +73,4 @@ theorem exists_homOfLE_sup_comp_eq {U V : X.Opens} (g : U.toScheme ⟶ Y) (h : V
     exact (hpb.flip.isoPullback_hom_fst_assoc h).trans
       (hgh.symm.trans (hpb.flip.isoPullback_hom_snd_assoc g).symm)
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry

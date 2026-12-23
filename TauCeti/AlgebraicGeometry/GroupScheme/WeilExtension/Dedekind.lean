@@ -33,7 +33,7 @@ include the generic points of all fibres, because `S` has dimension at most one,
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.existsUnique_hom_of_isProper_of_grpObj`: the extension theorem.
+* `TauCeti.AlgebraicGeometry.existsUnique_hom_of_isProper_of_grpObj`: the extension theorem.
 
 ## References
 
@@ -43,12 +43,11 @@ include the generic points of all fibres, because `S` has dimension at most one,
 
 public section
 
-open CategoryTheory Limits
-open TauCeti.AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry AlgebraicGeometry.Scheme
 
 universe u
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry
 
 variable {X S : Scheme.{u}} {G : Over S}
 
@@ -130,6 +129,6 @@ theorem existsUnique_hom_of_isProper_of_grpObj [GrpObj G] [IsProper G.hom]
     have hc' : c' ≫ t = c := by ext <;> simp [t, c', hbc]
     rw [← hc', Category.assoc, ← hgv, pullback.lift_fst_assoc]
   exact ⟨g, ⟨hg, hgv⟩, fun h ⟨hh, hhv⟩ ↦
-    sX.ext_of_pullback_fst_comp_eq G.hom hh hg (hhv.trans hgv.symm)⟩
+    ext_of_pullback_fst_comp_eq sX G.hom hh hg (hhv.trans hgv.symm)⟩
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry
