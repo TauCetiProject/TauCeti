@@ -154,11 +154,9 @@ theorem rogers_add_rogers_one_sub (x : ℝ) : rogers x + rogers (1 - x) = π ^ 2
     rcases le_total 0 x with hx | hx
     · rw [Complex.arg_ofReal_of_nonneg hx, zero_mul]
     · rw [Complex.arg_ofReal_of_nonneg (x := 1 - x) (by linarith), mul_zero]
-  have hpi : ((π : ℂ) ^ 2 / 6) = ((π ^ 2 / 6 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_ofNat]
-  rw [← Complex.ofReal_one, ← Complex.ofReal_sub, hpi, Complex.add_re, Complex.sub_re,
-    Complex.ofReal_re, Complex.mul_re, Complex.log_ofReal_re, Complex.log_ofReal_re,
-    Complex.log_im, Complex.log_im, harg] at h
+  rw [← Complex.ofReal_one, ← Complex.ofReal_sub] at h
+  simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.log_ofReal_re,
+    Complex.log_im, harg, Complex.div_ofNat_re, ← Complex.ofReal_pow, Complex.ofReal_re] at h
   rw [rogers_def, rogers_def, sub_sub_cancel]
   linarith
 
@@ -214,12 +212,12 @@ theorem rogers_half : rogers (1 / 2) = π ^ 2 / 12 := by
   rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
   linarith
 
-/-- For `x, y ∈ (0, 1)`, the pentagon argument `x(1 - y)/(1 - xy)` lies in `(0, 1)`. -/
+/-- For `x ∈ (0, 1)` and `y < 1`, the pentagon argument `x(1 - y)/(1 - xy)` lies in `(0, 1)`. -/
 private theorem mul_one_sub_div_one_sub_mul_mem_Ioo {x y : ℝ} (hx : x ∈ Ioo 0 1)
-    (hy : y ∈ Ioo 0 1) : x * (1 - y) / (1 - x * y) ∈ Ioo 0 1 := by
-  have hxy : x * y < 1 := (mul_lt_of_lt_one_right hx.1 hy.2).trans hx.2
+    (hy : y < 1) : x * (1 - y) / (1 - x * y) ∈ Ioo 0 1 := by
+  have hxy : x * y < 1 := (mul_lt_of_lt_one_right hx.1 hy).trans hx.2
   have hden : 0 < 1 - x * y := by linarith
-  refine ⟨div_pos (mul_pos hx.1 (by linarith [hy.2])) hden, (div_lt_one hden).2 ?_⟩
+  refine ⟨div_pos (mul_pos hx.1 (by linarith)) hden, (div_lt_one hden).2 ?_⟩
   nlinarith [hx.2]
 
 /-- The derivative of the defect of the pentagon relation in its first variable vanishes. -/
@@ -232,9 +230,9 @@ private theorem hasDerivAt_rogers_pentagon_defect {x y : ℝ} (hx : x ∈ Ioo 0 
   have hxy : x * y < 1 := (mul_lt_of_lt_one_right hx0 hy1).trans hx1
   have hE : 1 - x * y ≠ 0 := by linarith
   have hu : x * y ∈ Ioo 0 1 := ⟨mul_pos hx0 hy0, hxy⟩
-  have hv := mul_one_sub_div_one_sub_mul_mem_Ioo ⟨hx0, hx1⟩ ⟨hy0, hy1⟩
+  have hv := mul_one_sub_div_one_sub_mul_mem_Ioo ⟨hx0, hx1⟩ hy1
   have hw : y * (1 - x) / (1 - x * y) ∈ Ioo 0 1 := by
-    simpa [mul_comm] using mul_one_sub_div_one_sub_mul_mem_Ioo ⟨hy0, hy1⟩ ⟨hx0, hx1⟩
+    simpa [mul_comm] using mul_one_sub_div_one_sub_mul_mem_Ioo ⟨hy0, hy1⟩ hx1
   have hden : HasDerivAt (fun t : ℝ ↦ 1 - t * y) (-y) x := by
     simpa using ((hasDerivAt_id x).mul_const y).const_sub 1
   have hdu := (hasDerivAt_rogers hu.1.ne' hu.2).comp x ((hasDerivAt_id x).mul_const y)
@@ -291,7 +289,7 @@ theorem rogers_pentagon {x y : ℝ} (hx : x ∈ Ioo 0 1) (hy : y ∈ Ioo 0 1) :
   have h3 := harg (fun t ↦ t * (1 - y) / (1 - t * y))
     (by simpa using (by fun_prop (disch := simp) :
       ContinuousAt (fun t ↦ t * (1 - y) / (1 - t * y)) 0).tendsto)
-    fun t ht ↦ mul_one_sub_div_one_sub_mul_mem_Ioo ht hy
+    fun t ht ↦ mul_one_sub_div_one_sub_mul_mem_Ioo ht hy.2
   have h4 : Tendsto (fun t ↦ rogers (y * (1 - t) / (1 - t * y))) (𝓝[>] 0) (𝓝 (rogers y)) := by
     refine (hasDerivAt_rogers hy.1.ne' hy.2).continuousAt.tendsto.comp
       (Tendsto.mono_left ?_ nhdsWithin_le_nhds)
@@ -307,15 +305,11 @@ theorem rogers_pentagon {x y : ℝ} (hx : x ∈ Ioo 0 1) (hy : y ∈ Ioo 0 1) :
 
 /-! ### The golden-ratio values -/
 
-/-- `ρ = φ⁻¹ = (√5 - 1) / 2` lies in `(0, 1)`. -/
-private theorem inv_goldenRatio_mem_Ioo : φ⁻¹ ∈ Ioo 0 1 :=
-  ⟨inv_pos.2 goldenRatio_pos, inv_lt_one_of_one_lt₀ one_lt_goldenRatio⟩
-
 /-- At `x = y = ρ = φ⁻¹` the pentagon relation reads `2 R(ρ) = 3 R(ρ²)`, and reflection reads
 `R(ρ) + R(ρ²) = π² / 6`. -/
 private theorem rogers_inv_goldenRatio_and_sq :
     rogers φ⁻¹ = π ^ 2 / 10 ∧ rogers (φ⁻¹ ^ 2) = π ^ 2 / 15 := by
-  have hP := rogers_pentagon inv_goldenRatio_mem_Ioo inv_goldenRatio_mem_Ioo
+  have hP := rogers_pentagon TauCeti.inv_goldenRatio_mem_Ioo TauCeti.inv_goldenRatio_mem_Ioo
   have hq : φ⁻¹ * (1 - φ⁻¹) / (1 - φ⁻¹ * φ⁻¹) = φ⁻¹ ^ 2 := by
     rw [← sq, TauCeti.inv_goldenRatio_sq, sub_sub_cancel,
       mul_div_cancel_left₀ _ (inv_ne_zero goldenRatio_ne_zero)]
@@ -337,25 +331,23 @@ theorem rogers_inv_goldenRatio_sq : rogers (φ⁻¹ ^ 2) = π ^ 2 / 15 :=
 /-- **The dilogarithm at the inverse golden ratio.** `Li₂(φ⁻¹) = π² / 10 - log² φ`. -/
 theorem polylog_two_inv_goldenRatio :
     polylog 2 (φ : ℂ)⁻¹ = (π : ℂ) ^ 2 / 10 - (Real.log φ : ℂ) ^ 2 := by
-  have h := ofReal_rogers (inv_goldenRatio_mem_Ioo.2.le)
+  have h := ofReal_rogers (TauCeti.inv_goldenRatio_mem_Ioo.2.le)
   rw [rogers_inv_goldenRatio, ← TauCeti.inv_goldenRatio_sq, Real.log_pow, Real.log_inv,
     Complex.ofReal_inv] at h
-  rw [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_mul, Complex.ofReal_neg,
-    Complex.ofReal_natCast, Complex.ofReal_ofNat, Nat.cast_ofNat] at h
+  push_cast at h ⊢
   linear_combination -h
 
 /-- **The dilogarithm at the square of the inverse golden ratio.**
 `Li₂(φ⁻²) = π² / 15 - log² φ`. -/
 theorem polylog_two_inv_goldenRatio_sq :
     polylog 2 ((φ : ℂ)⁻¹ ^ 2) = (π : ℂ) ^ 2 / 15 - (Real.log φ : ℂ) ^ 2 := by
-  have h := ofReal_rogers (x := φ⁻¹ ^ 2) (by nlinarith [inv_goldenRatio_mem_Ioo.1,
-    inv_goldenRatio_mem_Ioo.2])
+  have h := ofReal_rogers (x := φ⁻¹ ^ 2) (by nlinarith [TauCeti.inv_goldenRatio_mem_Ioo.1,
+    TauCeti.inv_goldenRatio_mem_Ioo.2])
   rw [rogers_inv_goldenRatio_sq,
     (by rw [TauCeti.inv_goldenRatio_sq, sub_sub_cancel] : (1 : ℝ) - φ⁻¹ ^ 2 = φ⁻¹),
     Real.log_pow, Real.log_inv,
     Complex.ofReal_pow, Complex.ofReal_inv] at h
-  rw [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_mul, Complex.ofReal_neg,
-    Complex.ofReal_natCast, Complex.ofReal_ofNat, Nat.cast_ofNat] at h
+  push_cast at h ⊢
   linear_combination -h
 
 end TauCeti.Polylog
