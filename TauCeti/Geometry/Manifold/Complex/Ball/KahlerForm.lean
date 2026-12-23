@@ -42,8 +42,9 @@ formalized here.
 
 * `TauCeti.ComplexUnitBall.eval₂_kahlerForm`, `TauCeti.ComplexUnitBall.inner_def`: the closed forms
   of `ω` and `g`.
-* `TauCeti.ComplexUnitBall.isKahler_kahlerForm`, `TauCeti.ComplexUnitBall.isKahlerMetric`: `ω` is a
-  Kähler form, in particular closed, and `g` is a Kähler metric with fundamental form `ω`.
+* `TauCeti.ComplexUnitBall.isKahler_kahlerForm`,
+  `TauCeti.ComplexUnitBall.isKahlerMetric_riemannianMetric`: `ω` is a Kähler form, in particular
+  closed, and `g` is a Kähler metric with fundamental form `ω`.
 * `TauCeti.ComplexUnitBall.ddbarSmoothForm_neg_log_det`: `-i∂∂bar log det h = -(n + 1) ω`, for `h`
   the matrix of the Levi form of the potential in an orthonormal basis.
 * `TauCeti.ComplexUnitBall.mpullback_map_kahlerForm`: the restriction of `ω` to a sub-ball through
@@ -187,13 +188,14 @@ theorem riemannianMetric_inner (x : ComplexUnitBall E) (v w : E) :
     isManifoldStrictlyPlurisubharmonicAt_kahlerPotential x v w
 
 /-- **The complex hyperbolic metric is a Kähler metric.** -/
-theorem isKahlerMetric : IsKahlerMetric (riemannianMetric (E := E)) :=
+theorem isKahlerMetric_riemannianMetric : IsKahlerMetric (riemannianMetric (E := E)) :=
   isKahlerMetric_potentialMetric contMDiff_kahlerPotential
     isManifoldStrictlyPlurisubharmonicAt_kahlerPotential
 
 /-- The fundamental form of the complex hyperbolic metric is the Kähler form `ω`. -/
 theorem fundamentalForm_riemannianMetric :
-    (riemannianMetric (E := E)).fundamentalForm isKahlerMetric.inner_I_smul = kahlerForm :=
+    (riemannianMetric (E := E)).fundamentalForm isKahlerMetric_riemannianMetric.inner_I_smul =
+      kahlerForm :=
   fundamentalForm_potentialMetric contMDiff_kahlerPotential
     isManifoldStrictlyPlurisubharmonicAt_kahlerPotential _
 
