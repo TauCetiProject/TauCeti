@@ -160,24 +160,12 @@ theorem exists_sliceDatum_homTarget_planeRowDatum_eq_setIntegral [MeasurableSpac
   rw [sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec W μ h hμ
     (planeRowDatum hD h σ y χ hχ).val.continuous.measurable _ f _ y' c h_prod]
   -- The character pairs `a lCoord_D` with the frame variable only along the first line.
-  have h_int (j : Unit × n') : ∫ w in (O : Set F), (h.addChar W.selfDualAddChar ((∑ i, π (star
-      (a * D.finiteSplitting.lCoord () i.2)) *
-        ((PA.transpose.toGL (Equiv.punitProd n') e : Matrix (Unit × n') (Unit × n') O) i j :
-          F)) * w) : ℂ) * f j w ∂μ =
-        if e j = .inl () then ∫ w in (O : Set F), O.invExtend χ w *
-          (h.addChar W.selfDualAddChar (π (star a) * w) : ℂ) ∂μ else 1 := by
-    rw [sum_star_finiteSplitting_lCoord_mul_toGL hD h e a j]
-    by_cases hj : e j = .inl ()
-    · simp only [hj, ↓reduceIte]
-      exact setIntegral_congr_fun h.isOpen.measurableSet fun w _ ↦ by
-        simp only [f, hj, ↓reduceIte]
-        exact mul_comm _ _
-    · simp [f, hj, measureReal_def, hμ]
-  simp only [h_int]
-  rw [← e.symm.prod_comp]
-  simp only [Equiv.apply_symm_apply, ReadsAt.addChar_apply, Finset.prod_ite_eq', Finset.mem_univ,
-    ↓reduceIte, ite_mul, one_mul, zero_mul, mul_ite, mul_zero, c]
-  split_ifs <;> ring
+  have hj (j : Unit × n') : e j = .inl () ↔ j = e.symm (.inl ()) := e.eq_symm_apply.symm
+  rw [h.prod_setIntegral_addChar_mul_eq_of_ne W.selfDualAddChar hμ (e.symm (.inl ()))
+    (fun j hj' ↦ by rw [sum_star_finiteSplitting_lCoord_mul_toGL hD h e a j]; simp [hj, hj'])
+    (fun j hj' ↦ funext fun w ↦ by simp [f, hj, hj']), sum_star_finiteSplitting_lCoord_mul_toGL]
+  simp only [f, c, Equiv.apply_symm_apply, ↓reduceIte, ReadsAt.addChar_apply]
+  ring
 
 open scoped Classical in
 include hD hX in

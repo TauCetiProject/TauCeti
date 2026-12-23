@@ -73,6 +73,19 @@ namespace ReadsAt
 variable {E : Type} [Field E] [NumberField E] {F : Type*} [CommRing F] [TopologicalSpace F]
   {O : Subring F} {P : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
 
+/-- **A product of integrals over `O` with one nontrivial factor.** Let `π` read `P`, let `ψ_F`
+be the character of `F` induced by a character `ψ₀` of `𝔸_f`, and let `μ` be a measure on `F`
+with `μ O = 1`. For a finite family of `t_j ∈ F` and functions `f_j` on `F` with `t_j = 0` and
+`f_j = 1` for `j ≠ j₀`, the product over `j` of `∫_O ψ_F(t_j w) f_j(w) dμ(w)` is
+`∫_O f_{j₀}(w) ψ_F(t_{j₀} w) dμ(w)`. -/
+theorem prod_setIntegral_addChar_mul_eq_of_ne (h : ReadsAt O P π) (ψ₀ : AddChar 𝔸ᶠ[E] Circle)
+    [MeasurableSpace F] {μ : Measure F} (hμ : μ O = 1) {ι : Type*} [Fintype ι] (j₀ : ι)
+    {t : ι → F} {f : ι → F → ℂ} (ht : ∀ j ≠ j₀, t j = 0) (hf : ∀ j ≠ j₀, f j = 1) :
+    ∏ j, ∫ w in (O : Set F), (h.addChar ψ₀ (t j * w) : ℂ) * f j w ∂μ =
+      ∫ w in (O : Set F), f j₀ w * (h.addChar ψ₀ (t j₀ * w) : ℂ) ∂μ := by
+  rw [Fintype.prod_eq_single j₀ fun j hj ↦ by simp [ht j hj, hf j hj, measureReal_def, hμ]]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun w ↦ mul_comm _ _)
+
 open scoped Classical in
 /-- **The tame Gauss sum of `ψ_F`, up to a unit.** Let `π` read `P`, let `ψ₀` be a character of
 `𝔸_f` for which `Ô` is self-dual, with induced character `ψ_F` of `F`, and let `μ` be a left
@@ -212,24 +225,13 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpac
   rw [sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec W μ h hμ
     (planeRowDatum hD h σ y χ hχ).val.continuous.measurable _ f _ y' c h_prod]
   -- The character pairs `k_X a` with the frame variable only along the last line.
-  have h_int (j : m' × Unit) : ∫ w in (O : Set F), (h.addChar W.selfDualAddChar ((∑ i, π (star
-      (X.finiteSplitting.k i.1 () * a)) *
-        ((PX.toGL (Equiv.prodPUnit m') e : Matrix (m' × Unit) (m' × Unit) O) i j : F)) * w) : ℂ) *
-          f j w ∂μ =
-        if e j = .inr (.inr ()) then ∫ w in (O : Set F), O.invExtend χ w *
-          (h.addChar W.selfDualAddChar (π (star a) * w) : ℂ) ∂μ else 1 := by
-    rw [sum_star_finiteSplitting_k_mul_toGL hX h e a j]
-    by_cases hj : e j = .inr (.inr ())
-    · simp only [hj, ↓reduceIte]
-      exact setIntegral_congr_fun h.isOpen.measurableSet fun w _ ↦ by
-        simp only [f, hj, ↓reduceIte]
-        exact mul_comm _ _
-    · simp [f, hj, measureReal_def, hμ]
-  simp only [h_int]
-  rw [← e.symm.prod_comp]
-  simp only [Equiv.apply_symm_apply, ReadsAt.addChar_apply, Finset.prod_ite_eq', Finset.mem_univ,
-    ↓reduceIte, ite_mul, one_mul, zero_mul, mul_ite, mul_zero, c]
-  split_ifs <;> ring
+  have hj (j : m' × Unit) : e j = .inr (.inr ()) ↔ j = e.symm (.inr (.inr ())) :=
+    e.eq_symm_apply.symm
+  rw [h.prod_setIntegral_addChar_mul_eq_of_ne W.selfDualAddChar hμ (e.symm (.inr (.inr ())))
+    (fun j hj' ↦ by rw [sum_star_finiteSplitting_k_mul_toGL hX h e a j]; simp [hj, hj'])
+    (fun j hj' ↦ funext fun w ↦ by simp [f, hj, hj']), sum_star_finiteSplitting_k_mul_toGL]
+  simp only [f, c, Equiv.apply_symm_apply, ↓reduceIte, ReadsAt.addChar_apply]
+  ring
 
 open scoped Classical in
 include hD hX in
