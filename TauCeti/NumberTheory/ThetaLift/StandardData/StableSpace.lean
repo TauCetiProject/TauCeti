@@ -21,21 +21,21 @@ import TauCeti.Topology.LocallyConstant.Compact
 /-!
 # Stable spaces containing a standard column datum
 
-Let `O` be a compact subring of a Hausdorff topological ring `A` with finitely many maximal ideals,
-such as the integers of a finite product of nonarchimedean local fields, and `χ` a character of
-`O`. A function `Ψ` on `(b ⊕ a) × b` matrices has a matched function `Φ` over `O`
-(`Subring.AreMatrixPartners`) when both are supported on blocks of `GL_{b ⊕ a}(O)` and
-`Φ (rows of k⁻¹) = χ (det k) Ψ (columns of k)`. The standard column datum `Ψ_s` of an integral
-matrix `s` is `χ⁻¹ (det (s y))` at integral `y` and `0` elsewhere (`Subring.standardColDatum`).
+Let `O` be a compact subring of a Hausdorff topological ring `A`, such as the integers of a finite
+product of nonarchimedean local fields, and `χ` a character of `O`. A function `Ψ` on `(b ⊕ a) × b`
+matrices has a matched function `Φ` over `O` (`Subring.AreMatrixPartners`) when both are supported
+on blocks of `GL_{b ⊕ a}(O)` and `Φ (rows of k⁻¹) = χ (det k) Ψ (columns of k)`. The standard column
+datum `Ψ_s` of an integral matrix `s` is `χ⁻¹ (det (s y))` at integral `y` and `0` elsewhere
+(`Subring.standardColDatum`).
 
 Let `P` be a space of functions that is stable under translation by `GL_{b ⊕ a}(A)`. If `P`
 contains a locally constant function that agrees with `Ψ_s` wherever it does not vanish and does
-not vanish at some `x` with `s x = 1`, then `P` contains every locally constant `Ψ` with a matched
-function. The proof averages the translates of that function over `GL_{b ⊕ a}(O)`, with weights
-`Ψ (k x)`; the average is a positive multiple of `Ψ`. With the Gauss sums of shears of
-`Subring.exists_mem_span_shear_standardColDatum`, this gives the vanishing criterion of
-Determinants of theta lift chains §3.4: a space that contains whatever the shear characters
-off `GL_b(O)` kill in the span of the shears of `Ψ_s` contains every such `Ψ`.
+not vanish at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)` with `s x = 1`, then `P` contains
+every locally constant `Ψ` with a matched function. The proof averages the translates of that
+function over `GL_{b ⊕ a}(O)`, with weights `Ψ (k x)`; the average is a positive multiple of `Ψ`.
+With the Gauss sums of shears of `Subring.exists_mem_span_shear_standardColDatum`, this gives the
+vanishing criterion of Determinants of theta lift chains §3.4: a space that contains whatever the
+shear characters off `GL_b(O)` kill in the span of the shears of `Ψ_s` contains every such `Ψ`.
 
 ## Main results
 
@@ -277,19 +277,20 @@ private theorem match_mul_translate_eq {χ : MulChar O ℂ} {Φ : Matrix a (b �
   rw [hpz, ← hz₀, standardColDatum_map, ← hg, ← map_val_mul, ← hcol, mul_comm (χ _), mul_assoc,
     mul_inv_cancel₀ ((hdet.map χ).ne_zero), mul_one]
 
-/-- Let `O` be a compact subring of a Hausdorff topological ring `A` with finitely many maximal
-ideals, let `ϖ` be a unit whose powers tend to `0`, and let `P` be a space of functions on
-`(b ⊕ a) × b` matrices that is stable under translation by `GL_{b ⊕ a}(A)`. Suppose that `P`
-contains a locally constant function `p` that takes at every point either the value `0` or the
-value of the standard column datum of `s`, and that does not vanish at an integral `x` with
-`s x = 1`. Then `P` contains every locally constant `Ψ` that has a matched function over `O`. -/
-theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A] [Finite (MaximalSpectrum O)]
+/-- Let `O` be a compact subring of a Hausdorff topological ring `A`, let `ϖ` be a unit whose
+powers tend to `0`, and let `P` be a space of functions on `(b ⊕ a) × b` matrices that is stable
+under translation by `GL_{b ⊕ a}(A)`. Suppose that `P` contains a locally constant function `p`
+that takes at every point either the value `0` or the value of the standard column datum of `s`,
+and that does not vanish at the first columns `x` of some `j ∈ GL_{b ⊕ a}(O)` with `s x = 1`. Then
+`P` contains every locally constant `Ψ` that has a matched function over `O`. -/
+theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A]
     (hOc : IsCompact (O : Set A)) {ϖ : Aˣ} (hϖ : Tendsto (fun c : ℕ ↦ (ϖ : A) ^ c) atTop (𝓝 0))
     {P : Submodule ℂ (Matrix (b ⊕ a) b A → ℂ)}
     (hP : ∀ g : GL (b ⊕ a) A, ∀ f ∈ P, (fun y ↦ f (g.val * y)) ∈ P)
     {χ : MulChar O ℂ} {Φ : Matrix a (b ⊕ a) A → ℂ} {Ψ : Matrix (b ⊕ a) b A → ℂ}
     (h : O.AreMatrixPartners χ Φ Ψ) (hΨ : IsLocallyConstant Ψ)
-    {s : Matrix b (b ⊕ a) O} {x : Matrix (b ⊕ a) b O} (hsx : s * x = 1)
+    {s : Matrix b (b ⊕ a) O} {x : Matrix (b ⊕ a) b O} {j : GL (b ⊕ a) O}
+    (hj : (j : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁ = x) (hsx : s * x = 1)
     {p : Matrix (b ⊕ a) b A → ℂ} (hpP : p ∈ P) (hpc : IsLocallyConstant p)
     (hp : ∀ y, p y = 0 ∨ p y = O.standardColDatum χ s y) (hpx : p (x.map Subtype.val) ≠ 0) :
     Ψ ∈ P := by
@@ -306,7 +307,6 @@ theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A] [Finite (Maxima
     rw [hX, ← map_val_mul, hsx, Matrix.map_one _ rfl rfl]
   -- `d = u⁻¹ (1 - (1 - u) x s)` fixes `x` and expands the kernel of `s` by `u⁻¹`.
   obtain ⟨d, hd, hdX⟩ := exists_smul_val_eq_one_sub hSX u
-  obtain ⟨j, hj⟩ := (Matrix.exists_toCols₁_eq_iff x).2 ⟨s, hsx⟩
   -- Average the translates `T k = p (d k⁻¹ ·)` over `k ∈ GL_{b ⊕ a}(O)`, with weights `Ψ (k x)`.
   let φ := Matrix.GeneralLinearGroup.map (n := b ⊕ a) O.subtype
   let T (k : GL (b ⊕ a) O) (y : Matrix (b ⊕ a) b A) : ℂ := p ((d * φ k⁻¹).val * y)
@@ -373,14 +373,15 @@ theorem mem_of_areMatrixPartners_of_shear [T2Space A] [Finite (MaximalSpectrum O
   obtain ⟨G, hG, hGΛ, hG_val, hG_one⟩ := exists_mem_span_shear_standardColDatum hϖO hπ hker hη hχ
     hψ hsu hs'u hS
   -- `p = G (-ϖ⁻¹ ·)` lies in `P` and takes the values `0` and `Ψ_{s'}` only.
+  have hs'x : s' * (u - (⟨ϖ, hϖO⟩ : O) • k) = 1 := by
+    rw [Matrix.mul_sub, Matrix.mul_smul, hs'u, hs'k, smul_zero, sub_zero]
+  obtain ⟨j, hj⟩ := (Matrix.exists_toCols₁_eq_iff _).2 ⟨s', hs'x⟩
   let g : GL (b ⊕ a) A := Matrix.GeneralLinearGroup.scalar (b ⊕ a) (-ϖ⁻¹)
   have hg (y : Matrix (b ⊕ a) b A) : g.val * y = -((ϖ⁻¹ : Aˣ) : A) • y := by
     simp [g, Matrix.smul_eq_diagonal_mul, ← Matrix.diagonal_neg]
   have hpP : (fun y ↦ G (g.val * y)) ∈ P := hP g G (h_kill G hG hGΛ)
-  refine mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP h hΨ
-    (s := s') (x := u - (⟨ϖ, hϖO⟩ : O) • k) ?_ hpP (hP_lc _ hpP)
+  exact mem_of_areMatrixPartners_of_standardColDatum hOc hϖ hP h hΨ hj hs'x hpP (hP_lc _ hpP)
     (fun y ↦ by simpa only [hg] using hG_val y) (by simpa only [hg, hG_one k hsk] using one_ne_zero)
-  rw [Matrix.mul_sub, Matrix.mul_smul, hs'u, hs'k, smul_zero, sub_zero]
 
 end Average
 
