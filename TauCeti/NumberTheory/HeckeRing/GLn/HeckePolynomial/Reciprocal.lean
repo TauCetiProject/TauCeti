@@ -34,8 +34,8 @@ This is the root rule relating a Hecke eigensystem to its dual.
   `TauCeti.scaleRoots_glnHeckePolynomial_eq_mul_prod_X_sub_C_of_eval`: factorization of the
   twisted / root-scaled Hecke polynomial induced by a `q`-Pochhammer relation on reciprocal Hecke
   polynomials.
-* `TauCeti.zero_mem_roots_glnHeckePolynomial_iff`: over a field, `0` is a root of the Hecke
-  polynomial exactly when `q^{n-1} Tₙ = 0`.
+* `TauCeti.zero_mem_roots_glnHeckePolynomial_iff`: over an integral domain, if `T₀ ≠ 0`, then `0`
+  is a root of the Hecke polynomial exactly when `q^{n-1} Tₙ = 0`.
 * `TauCeti.roots_glnHeckePolynomial_of_mul_eq_rev`: the root rule `λ ↦ q^{n-1} λ⁻¹` for the
   inverted Hecke operators.
 
@@ -122,16 +122,11 @@ theorem scaleRoots_glnHeckePolynomial_eq_mul_prod_X_sub_C_of_eval [IsDomain A] [
   simpa only [Set.mem_ofPred_eq, eval_mul, eval_comp, eval_qPochhammer, eval_C, eval_X] using
     h_eval x
 
-end CommRing
-
-section Field
-
-variable {K : Type*} [Field K] {n : ℕ} {q : K} {T : Fin (n + 1) → K}
-
-/-- **The root `0` of a Hecke polynomial.** Over a field, if `T₀ ≠ 0`, then `0` is a root of the
-Hecke polynomial exactly when its constant coefficient `(-1)^n q^{n(n-1)/2} Tₙ` vanishes, that is
-when `Tₙ = 0`, or when `n ≥ 2` and `q = 0`. -/
-theorem zero_mem_roots_glnHeckePolynomial_iff (hT : T 0 ≠ 0) :
+/-- **The root `0` of a Hecke polynomial.** Over an integral domain, if `T₀ ≠ 0`, then `0` is a
+root of the Hecke polynomial exactly when its constant coefficient `(-1)^n q^{n(n-1)/2} Tₙ`
+vanishes, that is when `Tₙ = 0`, or when `n ≥ 2` and `q = 0`. -/
+theorem zero_mem_roots_glnHeckePolynomial_iff [IsDomain A] {n : ℕ} {q : A} {T : Fin (n + 1) → A}
+    (hT : T 0 ≠ 0) :
     0 ∈ (glnHeckePolynomial n q T).roots ↔ q ^ (n - 1) = 0 ∨ T (Fin.last n) = 0 := by
   have hP : glnHeckePolynomial n q T ≠ 0 := fun h ↦ hT <| by
     rw [← leadingCoeff_glnHeckePolynomial (q := q) hT, h, leadingCoeff_zero]
@@ -143,12 +138,18 @@ theorem zero_mem_roots_glnHeckePolynomial_iff (hT : T 0 ≠ 0) :
   rw [mem_roots hP, IsRoot.def, ← coeff_zero_eq_eval_zero, coeff_zero_glnHeckePolynomial,
     mul_eq_zero, mul_eq_zero, ← hpow, or_iff_right (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))]
 
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K] {n : ℕ} {q : K} {T : Fin (n + 1) → K}
+
 /-- **Roots of the dual Hecke polynomial.** Over a field, let `T'` satisfy `T'ᵢ Tₙ = T_{n-i}`,
 as do the images `Tₙ⁻¹ T_{n-i}` of the Hecke operators `Tᵢ` under the involution
 `[K g K] ↦ [K g⁻¹ K]`. If `T₀ ≠ 0` and `q^{n-1} ≠ 0`, the roots of the Hecke polynomial of `T'`
 are the `q^{n-1} λ⁻¹` for the roots `λ` of the Hecke polynomial of `T`, with multiplicity; these
 `λ` are nonzero (`TauCeti.zero_mem_roots_glnHeckePolynomial_iff`). This is the effect on
-Frobenius eigenvalues of passing from a Galois representation `r` to `r^∨ ⊗ ε^{1-n}`. -/
+geometric Frobenius eigenvalues of passing from a Galois representation `r` to `r^∨ ⊗ ε^{1-n}`. -/
 theorem roots_glnHeckePolynomial_of_mul_eq_rev (hq : q ^ (n - 1) ≠ 0) (hT : T 0 ≠ 0)
     {T' : Fin (n + 1) → K} (hT' : ∀ i, T' i * T (Fin.last n) = T i.rev) :
     (glnHeckePolynomial n q T').roots =

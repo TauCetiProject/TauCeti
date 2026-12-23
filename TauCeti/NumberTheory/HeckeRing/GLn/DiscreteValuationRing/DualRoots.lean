@@ -56,15 +56,15 @@ open scoped HeckeCosetModule
 namespace HeckeRing.GLn
 
 variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
-  {S k : Type*} [Field k] {n : ℕ}
+  {S : Type*} {n : ℕ}
 
 /-- **The root `0` of the local Hecke polynomial.** In the local Hecke ring of `GL_n`, `0` is a
-root of the Hecke polynomial `∑ (-1)^j q^{j(j-1)/2} T^{(j)} X^{n-j}` under a character `χ` to a
-field exactly when `q^{n-1}` vanishes in that field: the constant coefficient is
+root of the Hecke polynomial `∑ (-1)^j q^{j(j-1)/2} T^{(j)} X^{n-j}` under a character `χ` to an
+integral domain exactly when `q^{n-1}` vanishes there: the constant coefficient is
 `(-1)^n q^{n(n-1)/2} T^{(n)}`, and `T^{(n)}` is a unit. This needs of `R` only that `K` is its
 fraction field and that its quotients by nonzero ideals are finite. -/
 theorem zero_mem_roots_map_glnHeckePolynomial_iff [Ring.HasFiniteQuotients R] [Ring S]
-    (π : Kˣ) (q : ℕ)
+    {k : Type*} [CommRing k] [IsDomain k] (π : Kˣ) (q : ℕ)
     (χ : 𝕋 (⊤ : Submonoid (GL (Fin n) K)) (integralGL R K (Fin n)) S →+* k) :
     0 ∈ ((glnHeckePolynomial n (q : 𝕋 ⊤ (integralGL R K (Fin n)) S)
         fun j ↦ single S (minusculeCoset R π n j) 1).map χ).roots ↔ (q : k) ^ (n - 1) = 0 := by
@@ -77,7 +77,8 @@ involution `[K g K] ↦ [K g⁻¹ K]` and `χ` a character to a field in which `
 of the Hecke polynomial `∑ (-1)^j q^{j(j-1)/2} T^{(j)} X^{n-j}` under the dual character `χ ∘ ι`
 are the `q^{n-1} λ⁻¹` for its roots `λ` under `χ`, with multiplicity. -/
 theorem roots_map_comp_heckeRingEquivOfMulComm_glnHeckePolynomial [IsDomain R]
-    [IsDiscreteValuationRing R] [Finite (IsLocalRing.ResidueField R)] [CommRing S] (π : Kˣ) (q : ℕ)
+    [IsDiscreteValuationRing R] [Finite (IsLocalRing.ResidueField R)] [CommRing S]
+    {k : Type*} [Field k] (π : Kˣ) (q : ℕ)
     (χ : 𝕋 (⊤ : Submonoid (GL (Fin n) K)) (integralGL R K (Fin n)) S →+* k)
     (hq : (q : k) ^ (n - 1) ≠ 0) :
     ((glnHeckePolynomial n (q : 𝕋 ⊤ (integralGL R K (Fin n)) S)
