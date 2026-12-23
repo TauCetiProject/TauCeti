@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Nuclear
-public import TauCeti.Analysis.Matrix.Polar.Rectangular
+public import TauCeti.Analysis.Matrix.Polar.Norm
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Nuclear.Maximizers
 import TauCeti.Analysis.Matrix.L2OpNorm
 
@@ -15,14 +15,13 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 
 For a real or complex matrix `A : Matrix m n 𝕜`, write `‖A‖₁` for its nuclear norm, the nuclear
 seminorm of `A.toEuclideanLin` (the convention of `TauCeti.Analysis.Matrix.Nuclear`), and `‖D‖`
-for the `ℓ²` operator norm. The real trace pairing `re (tr (Dᴴ A))` puts the two norms in duality,
-and this file identifies the maximizers on the operator-norm unit ball in terms of the canonical
-polar factor `Matrix.polarFactor`:
+for the `ℓ²` operator norm. The nuclear norm `‖A‖₁` is the greatest value of the real trace pairing
+`re (tr (Dᴴ A))` over `‖D‖ ≤ 1` (`Matrix.isGreatest_re_trace_conjTranspose_mul`), and this file
+identifies the maximizers in terms of the canonical polar factor `U` of `A`, `Matrix.polarFactor`,
+which is a contraction (`Matrix.l2_opNorm_polarFactor_le_one`):
 
-* the polar factor `U` of `A` is a contraction, of norm one unless `A = 0`, and
-  `tr (Uᴴ A) = tr (Aᴴ U) = ‖A‖₁`;
-* `‖A‖₁` is the greatest value of `re (tr (Dᴴ A))` over `‖D‖ ≤ 1`, attained at `U`;
-* a contraction `D` attains it exactly when it factors `A` through the modulus `Uᴴ A = √(Aᴴ A)`,
+* `U` is a maximizer, as `tr (Uᴴ A) = tr (Aᴴ U) = ‖A‖₁`;
+* a contraction `D` is a maximizer exactly when it factors `A` through the modulus `Uᴴ A = √(Aᴴ A)`,
   `D (Uᴴ A) = A`;
 * the maximizer is unique exactly when `A` is injective or surjective;
 * every other maximizer has strictly greater Frobenius norm than `U`.
@@ -34,12 +33,8 @@ norm: the matrix form of the duality behind spectral steepest descent and the Mu
 
 ## Main results
 
-* `Matrix.l2_opNorm_polarFactor_le_one`, `Matrix.l2_opNorm_polarFactor_of_ne_zero`: the operator
-  norm of the polar factor.
 * `Matrix.trace_conjTranspose_polarFactor_mul`, `Matrix.trace_conjTranspose_mul_polarFactor`: the
   trace pairings of `A` with its polar factor are its nuclear norm.
-* `Matrix.isGreatest_re_trace_conjTranspose_mul`: the nuclear norm is the greatest real trace
-  pairing over the operator-norm unit ball.
 * `Matrix.re_trace_conjTranspose_mul_eq_nuclear_iff`: the maximizing contractions.
 * `Matrix.existsUnique_l2_opNorm_le_one_re_trace_conjTranspose_mul_eq_nuclear_iff`: uniqueness of
   the maximizer.
@@ -62,18 +57,6 @@ namespace Matrix
 
 variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
 
-/-- The canonical polar factor of a matrix is a contraction for the `ℓ²` operator norm. -/
-theorem l2_opNorm_polarFactor_le_one (A : Matrix m n 𝕜) : ‖A.polarFactor‖ ≤ 1 := by
-  rw [← opNorm_toEuclideanLin, toEuclideanLin_polarFactor]
-  exact (toEuclideanLin A).opNorm_polarFactor_le_one
-
-/-- The canonical polar factor of a nonzero matrix has `ℓ²` operator norm one. -/
-theorem l2_opNorm_polarFactor_of_ne_zero {A : Matrix m n 𝕜} (hA : A ≠ 0) :
-    ‖A.polarFactor‖ = 1 := by
-  rw [← opNorm_toEuclideanLin, toEuclideanLin_polarFactor]
-  exact LinearMap.opNorm_polarFactor_of_ne_zero
-    ((LinearEquiv.map_ne_zero_iff toEuclideanLin).2 hA)
-
 /-- The trace pairing of the canonical polar factor of a matrix with the matrix is its nuclear
 norm: `tr (Uᴴ A) = ‖A‖₁`. Here `Uᴴ A` is the modulus `√(Aᴴ A)` of `A`. -/
 @[simp]
@@ -91,20 +74,6 @@ theorem trace_conjTranspose_mul_polarFactor (A : Matrix m n 𝕜) :
       (nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) A.toEuclideanLin : 𝕜) := by
   rw [← trace_adjoint_comp_toEuclideanLin, toEuclideanLin_polarFactor,
     LinearMap.trace_adjoint_comp_polarFactor]
-
-/-- **Operator–nuclear trace duality for matrices**: the nuclear norm of `A` is the greatest real
-trace pairing `re (tr (Dᴴ A))` over matrices `D` of `ℓ²` operator norm at most one, attained at the
-canonical polar factor of `A`. -/
-theorem isGreatest_re_trace_conjTranspose_mul (A : Matrix m n 𝕜) :
-    IsGreatest {r : ℝ | ∃ D : Matrix m n 𝕜, ‖D‖ ≤ 1 ∧ RCLike.re (Dᴴ * A).trace = r}
-      (nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) A.toEuclideanLin) := by
-  refine ⟨⟨A.polarFactor, A.l2_opNorm_polarFactor_le_one, by simp⟩, ?_⟩
-  rintro r ⟨D, hD, rfl⟩
-  calc
-    _ ≤ ‖(Dᴴ * A).trace‖ := RCLike.re_le_norm _
-    _ ≤ ‖D‖ * nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) A.toEuclideanLin :=
-      norm_trace_conjTranspose_mul_le_l2_opNorm_mul_nuclear D A
-    _ ≤ _ := mul_le_of_le_one_left (apply_nonneg _ _) hD
 
 /-- A matrix `D` of `ℓ²` operator norm at most one attains the nuclear norm of `A` in the real
 trace pairing exactly when it factors `A` through its modulus `Uᴴ A = √(Aᴴ A)`, where `U` is the
@@ -126,13 +95,14 @@ theorem existsUnique_l2_opNorm_le_one_re_trace_conjTranspose_mul_eq_nuclear_iff
       RCLike.re (Dᴴ * A).trace =
         nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) A.toEuclideanLin) ↔
       Function.Injective A.mulVec ∨ Function.Surjective A.mulVec := by
-  rw [← injective_toEuclideanLin_iff, ← surjective_toEuclideanLin_iff,
+  rw [← injective_toEuclideanLin_iff, ← surjective_toLpLin_iff 2 2,
     ← (toEuclideanLin A).existsUnique_opNorm_le_one_re_trace_adjoint_comp_eq_nuclear_iff,
     ← (toEuclideanLin (m := m) (n := n) (𝕜 := 𝕜)).toEquiv.existsUnique_congr_right]
   simp only [LinearEquiv.coe_toEquiv, opNorm_toEuclideanLin, trace_adjoint_comp_toEuclideanLin]
 
 /-- The canonical polar factor is the unique maximizer of least Frobenius norm: every other matrix
-`D` with `‖D‖ ≤ 1` and `re (tr (Dᴴ A)) = ‖A‖₁` has a strictly greater sum of squared entries. -/
+`D` with `‖D‖ ≤ 1` and `re (tr (Dᴴ A)) = ‖A‖₁` has a strictly greater sum of squared
+absolute values of the entries. -/
 theorem sum_norm_sq_polarFactor_lt_of_re_trace_conjTranspose_mul_eq_nuclear {D A : Matrix m n 𝕜}
     (hD : ‖D‖ ≤ 1)
     (ht : RCLike.re (Dᴴ * A).trace =

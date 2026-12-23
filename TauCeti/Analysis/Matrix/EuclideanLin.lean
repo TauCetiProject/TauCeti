@@ -374,15 +374,12 @@ theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
   · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
 
 omit [Fintype κ] [DecidableEq κ] in
-/-- The Euclidean linear map of a matrix is surjective exactly when its matrix-vector
-multiplication map is surjective. -/
-theorem surjective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
-    Function.Surjective (toEuclideanLin A) ↔ Function.Surjective A.mulVec := by
-  refine ⟨fun h y ↦ ?_, fun h y ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := h (WithLp.toLp 2 y)
-    exact ⟨x.ofLp, by simpa using congrArg WithLp.ofLp hx⟩
-  · obtain ⟨x, hx⟩ := h y.ofLp
-    exact ⟨WithLp.toLp 2 x, WithLp.ofLp_injective 2 (by simpa using hx)⟩
+/-- The linear map of a matrix between `ℓᵖ` and `ℓ^q` coordinate spaces is surjective exactly when
+its matrix-vector multiplication map is surjective. -/
+theorem surjective_toLpLin_iff {R : Type*} [CommRing R] (p q : ENNReal) (A : Matrix κ ι R) :
+    Function.Surjective (toLpLin p q A) ↔ Function.Surjective A.mulVec :=
+  ((WithLp.equiv q (κ → R)).symm.comp_surjective (A.mulVec ∘ WithLp.equiv p (ι → R))).trans
+    ((WithLp.equiv p (ι → R)).surjective_comp A.mulVec)
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean
