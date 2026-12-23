@@ -27,11 +27,13 @@ all of which a construction transporting a group of matrices along a change of s
   of lemmas stated for semiring homomorphisms.
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
-* `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
-  `Matrix.GeneralLinearGroup.det_piEquiv_mapEquiv`: after a coefficient ring isomorphism to a
-  product, the component and its determinant are obtained by the composite evaluation map.
 * `Matrix.GeneralLinearGroup.piEquivOfRingEquiv`: identifies invertible matrices over a ring
-  presented as a product with families of invertible matrices over the factors.
+  presented as a product with families of invertible matrices over the factors;
+  `Matrix.GeneralLinearGroup.piEquivOfRingEquiv_apply` and
+  `Matrix.GeneralLinearGroup.det_piEquivOfRingEquiv_apply`: a component and its determinant are
+  obtained by the composite evaluation map, and
+  `Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm`: that map recovers the components of an
+  assembled matrix.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
@@ -131,24 +133,6 @@ theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRi
   ext j k
   simp
 
-/-- Evaluation after transporting along a ring isomorphism to a product is the matrix
-map for the composite coefficient homomorphism. -/
-theorem piEquiv_mapEquiv_apply_eq_map {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
-    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
-    piEquiv A (mapEquiv n e g) i = map ((Pi.evalRingHom A i).comp e.toRingHom) g := by
-  rw [piEquiv_apply_eq_map_eval]
-  ext j k
-  simp
-
-/-- The determinant in a product factor is the image of the determinant under the corresponding
-coefficient homomorphism. -/
-theorem det_piEquiv_mapEquiv {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
-    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
-    det (piEquiv A (mapEquiv n e g) i) =
-      Units.map ((Pi.evalRingHom A i).comp e.toRingHom).toMonoidHom (det g) := by
-  rw [piEquiv_mapEquiv_apply_eq_map]
-  exact Matrix.GeneralLinearGroup.map_det _ _
-
 /-- A ring equivalence to a product identifies an invertible matrix with its family of invertible
 components. -/
 @[expose] def piEquivOfRingEquiv {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
@@ -159,22 +143,26 @@ components. -/
 @[simp]
 theorem piEquivOfRingEquiv_apply {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
     (e : R ≃+* Π i, A i) (g : GL n R) (i : ι) :
-    piEquivOfRingEquiv e g i = map ((Pi.evalRingHom A i).comp e.toRingHom) g :=
-  piEquiv_mapEquiv_apply_eq_map A e g i
-
-/-- Projecting the underlying matrix of an assembled invertible matrix recovers the underlying
-matrix of the corresponding component. -/
-@[simp]
-theorem map_piEquivOfRingEquiv_symm_val {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
-    (e : R ≃+* Π i, A i) (g : ∀ i, GL n (A i)) (i : ι) :
-    ((piEquivOfRingEquiv e).symm g).val.map (⇑(Pi.evalRingHom A i) ∘ ⇑e) =
-      (g i).val := by
+    piEquivOfRingEquiv e g i = map ((Pi.evalRingHom A i).comp e.toRingHom) g := by
+  rw [piEquivOfRingEquiv, MulEquiv.trans_apply, piEquiv_apply_eq_map_eval]
   ext j k
-  have h := congrArg (fun u : GL n (A i) ↦ u j k)
-    (congrFun ((piEquivOfRingEquiv e).apply_symm_apply g) i)
-  simp only [piEquivOfRingEquiv_apply, GeneralLinearGroup.map_apply, RingHom.comp_apply,
-    Pi.evalRingHom_apply] at h
-  exact h
+  simp
+
+/-- The determinant in a product factor is the image of the determinant under the corresponding
+coefficient homomorphism. -/
+theorem det_piEquivOfRingEquiv_apply {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+    (e : R ≃+* Π i, A i) (g : GL n R) (i : ι) :
+    det (piEquivOfRingEquiv e g i) =
+      Units.map ((Pi.evalRingHom A i).comp e.toRingHom).toMonoidHom (det g) := by
+  rw [piEquivOfRingEquiv_apply]
+  exact Matrix.GeneralLinearGroup.map_det _ _
+
+/-- The coefficient homomorphism of a factor recovers that component of an assembled invertible
+matrix. It is not a `simp` lemma: `simp` splits `map (g.comp f)` by `map_comp`. -/
+theorem map_piEquivOfRingEquiv_symm {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+    (e : R ≃+* Π i, A i) (g : ∀ i, GL n (A i)) (i : ι) :
+    map ((Pi.evalRingHom A i).comp e.toRingHom) ((piEquivOfRingEquiv e).symm g) = g i := by
+  rw [← piEquivOfRingEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- **Entrywise application of an injective ring hom is injective on `GL n`.** A matrix over `R`
 is determined by its image over `S`, and a unit by its underlying matrix. -/

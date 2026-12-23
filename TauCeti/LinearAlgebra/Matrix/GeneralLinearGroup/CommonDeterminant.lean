@@ -41,20 +41,20 @@ variable {K A ι n : Type*} [CommRing K] [CommRing A] [Algebra K A]
 factor of the splitting. -/
 theorem det_eq_algebraMap_iff_forall (e : A ≃ₐ[K] (ι → K)) (g : GL n A) (t : Kˣ) :
     det g = Units.map (algebraMap K A).toMonoidHom t ↔
-      ∀ i, det (piEquiv (fun _ : ι ↦ K) (mapEquiv n e.toRingEquiv g) i) = t := by
+      ∀ i, det (piEquivOfRingEquiv e.toRingEquiv g i) = t := by
   have hscalar (i : ι) :
       Units.map ((Pi.evalRingHom (fun _ : ι ↦ K) i).comp e.toRingHom).toMonoidHom
         (Units.map (algebraMap K A).toMonoidHom t) = t :=
     Units.ext (congrFun (e.commutes (t : K)) i)
   constructor
   · intro h i
-    rw [det_piEquiv_mapEquiv (fun _ : ι ↦ K) e.toRingEquiv g i, h, hscalar]
+    rw [det_piEquivOfRingEquiv_apply e.toRingEquiv g i, h, hscalar]
   · intro h
     apply Units.ext
     apply e.injective
     funext i
     exact congrArg Units.val
-      (((det_piEquiv_mapEquiv _ _ _ _).symm.trans (h i)).trans (hscalar i).symm)
+      (((det_piEquivOfRingEquiv_apply _ _ _).symm.trans (h i)).trans (hscalar i).symm)
 
 variable [Nonempty ι] (e : A ≃ₐ[K] (ι → K))
 
