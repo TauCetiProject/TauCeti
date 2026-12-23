@@ -60,15 +60,26 @@ private noncomputable def realPointsToPSL2 : WithConv (coordSL2 →ₐ[ℚ] ℝ)
   (QuotientTopGroup.mk (Subgroup.center SL(2, ℝ))).comp
     (ContinuousMonoidHom.ofClass realPointsSL2)
 
-private theorem surjective_realPointsToPSL2 : Function.Surjective realPointsToPSL2 :=
-  QuotientGroup.mk_surjective.comp realPointsSL2.surjective
+/-- As a homomorphism of abstract groups, `realPointsToPSL2` is the isomorphism with `SL(2, ℝ)`
+followed by the quotient homomorphism. This holds by unfolding `ContinuousMonoidHom.comp`,
+`ContinuousMonoidHom.ofClass` and `QuotientTopGroup.mk`; the proofs below rewrite with it instead of
+unfolding them. -/
+private theorem realPointsToPSL2_toMonoidHom :
+    realPointsToPSL2.toMonoidHom =
+      (QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).comp
+        (realPointsSL2.toMulEquiv : _ →* SL(2, ℝ)) :=
+  rfl
+
+private theorem surjective_realPointsToPSL2 : Function.Surjective realPointsToPSL2 := by
+  rw [← MonoidHom.coe_ofClass realPointsToPSL2, ← ContinuousMonoidHom.coe_toMonoidHom,
+    realPointsToPSL2_toMonoidHom, MonoidHom.coe_comp, MonoidHom.coe_ofClass]
+  exact (QuotientGroup.mk'_surjective _).comp realPointsSL2.toMulEquiv.surjective
 
 private theorem isCompact_ker_realPointsToPSL2 :
     IsCompact (realPointsToPSL2.toMonoidHom.ker : Set (WithConv (coordSL2 →ₐ[ℚ] ℝ))) := by
   have h : realPointsToPSL2.toMonoidHom.ker =
-      (Subgroup.center SL(2, ℝ)).map (realPointsSL2.symm.toMulEquiv : SL(2, ℝ) →* _) :=
-    (MonoidHom.ker_comp_mulEquiv (QuotientGroup.mk' (Subgroup.center SL(2, ℝ)))
-      realPointsSL2.toMulEquiv).trans (congrArg _ (QuotientGroup.ker_mk' _))
+      (Subgroup.center SL(2, ℝ)).map (realPointsSL2.toMulEquiv.symm : SL(2, ℝ) →* _) := by
+    rw [realPointsToPSL2_toMonoidHom, MonoidHom.ker_comp_mulEquiv, QuotientGroup.ker_mk']
   rw [h, Subgroup.coe_map]
   exact Matrix.SpecialLinearGroup.isCompact_center.image realPointsSL2.symm.continuous
 
@@ -98,17 +109,20 @@ private theorem map_globalPointsSL2_realPointsToPSL2 :
   have hcomp : realPointsToPSL2.toMonoidHom.comp (AdelicPoints.rationalToReal ℚ coordSL2) =
       ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).comp
         (Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ))).comp
-          (rationalPointsSL2 : _ →* SL(2, ℚ)) :=
-    MonoidHom.ext fun g ↦ congrArg (QuotientGroup.mk' (Subgroup.center SL(2, ℝ))) <|
-      (SpecialLinear.pointsContinuousMulEquiv_apply 2 _).trans
-        (AdelicPoints.pointsMulEquiv_rationalToReal ℚ 2 g)
+          (rationalPointsSL2 : _ →* SL(2, ℚ)) := by
+    rw [realPointsToPSL2_toMonoidHom, MonoidHom.comp_assoc, MonoidHom.comp_assoc]
+    congr 1
+    ext g : 1
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
+      SpecialLinear.coe_pointsContinuousMulEquiv, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass]
+    exact AdelicPoints.pointsMulEquiv_rationalToReal ℚ 2 g
   rw [Subgroup.map_map, hcomp, ← Subgroup.map_map,
     map_globalPointsSL2, ← MonoidHom.range_comp,
     ← range_sl2zToPSL2R_eq_range_psl2zToPSL2R]
   congr 1
   ext g : 1
-  rw [sl2zToPSL2R_apply]
-  refine congrArg (QuotientGroup.mk' (Subgroup.center SL(2, ℝ))) ?_
+  rw [sl2zToPSL2R_apply, MonoidHom.comp_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+  refine congrArg QuotientGroup.mk ?_
   ext i j
   simp
 

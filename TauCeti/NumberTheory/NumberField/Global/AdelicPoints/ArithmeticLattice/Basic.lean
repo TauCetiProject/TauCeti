@@ -235,11 +235,15 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
   coord := C.coord
   semisimple := C.semisimple
   hom := (ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp C.hom
-  surjective_hom := e.connectedComponentOfOneCongr.surjective.comp C.surjective_hom
+  surjective_hom := by
+    rw [ContinuousMonoidHom.coe_comp, ContinuousMonoidHom.coe_ofClass]
+    exact e.connectedComponentOfOneCongr.surjective.comp C.surjective_hom
   isCompact_ker_hom := by
     have h : ((ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp
-        C.hom).toMonoidHom.ker = C.hom.toMonoidHom.ker :=
-      MonoidHom.ker_mulEquiv_comp C.hom.toMonoidHom e.connectedComponentOfOneCongr.toMulEquiv
+        C.hom).toMonoidHom.ker = C.hom.toMonoidHom.ker := by
+      rw [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.toMonoidHom_comp,
+        ContinuousMonoidHom.toMonoidHom_ofClass, ContinuousMonoidHom.coe_toMonoidHom]
+      exact MonoidHom.ker_comp_of_injective _ _ e.connectedComponentOfOneCongr.injective
     exact h ▸ C.isCompact_ker_hom
 
 /-- The coordinate Hopf algebra of a transported presentation is unchanged. -/
@@ -258,6 +262,9 @@ theorem map_hom_apply (e : G ≃ₜ* G') (x : connectedComponentOfOne (WithConv 
 theorem image_map (e : G ≃ₜ* G') (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
     (C.map e).image Λ =
       (C.image Λ).map (e.connectedComponentOfOneCongr : _ →* connectedComponentOfOne G') :=
+  -- The homomorphism of `C.map e` is by definition the composite of that of `C` with `e` on
+  -- identity components. This cannot be a rewrite: `Λ` is a subgroup of the rational points of
+  -- `C.map e` only because `(C.map e).coord` unfolds to `C.coord`.
   (Subgroup.map_map _ _ _).symm
 
 end RationalSemisimplePresentation
