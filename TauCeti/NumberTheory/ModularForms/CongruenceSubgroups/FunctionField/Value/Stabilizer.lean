@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Weber
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Separation
 
 /-!
@@ -38,8 +39,10 @@ even of degree two, `x ≡ ± u` modulo `N`, so `M` is the reduction of the unit
 (`TauCeti.mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq`). At the exceptional
 points this yields the larger unit groups of `ℤ[i]` and `ℤ[(1 + √-3) / 2]`, not just `± 1`.
 
-The same argument applies to a general `g ∈ GL(2, ℤ/Nℤ)` that divides every division value at
-`τ` by `c²` for some `c` preserving `ℤ τ + ℤ`: it is the reduction of a unit
+The matrix of a unit with image `c` divides every division value at `τ` by `c²`
+(`TauCeti.EisensteinSeries.weightedG2_single_vecMul_unitPeriodMatrixHom_apply`). Conversely, the
+same argument applies to a general `g ∈ GL(2, ℤ/Nℤ)` that divides every division value at `τ` by
+`c²` for some `c` preserving `ℤ τ + ℤ`: it is the reduction of a unit
 (`TauCeti.exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_eq_div`). At the
 exceptional points, where the Fricke values vanish, the matrices preserving the values of the
 regularized products `f_a f_b / (j - 1728)`, respectively `f_a f_b² / j`, are therefore exactly
@@ -86,11 +89,8 @@ theorem mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq (τ : ℍ)
     exact one_mem _
   have : Nontrivial (ZMod N) := ZMod.nontrivial_iff.mpr hN
   have hne (g : GL (Fin 2) (ZMod N)) :
-      ![0, 1] ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
-    intro h0
-    have h1 := congrFun (Matrix.vecMul_injective_of_isUnit g.isUnit (h0.trans
-      (Matrix.zero_vecMul _).symm)) 1
-    simp at h1
+      ![0, 1] ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 :=
+    g.vecMul_ne_zero fun h0 ↦ by simpa using congrFun h0 1
   rcases (EisensteinSeries.weightedG2_single_apply_eq_iff (hne _) (hne _) τ).mp h with h | h
   · rwa [periodMatrixGroup.ext_of_vecMul_eq h]
   · obtain ⟨u, rfl⟩ := mem_unitPeriodMatrixSubgroup_iff.mp hU
@@ -150,15 +150,11 @@ private theorem exists_lattice_smul_eq_and_weightedG2_eq_div {τ : ℍ}
   have hπ : (2 * π * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
   by_cases h₄ : ModularForm.E₄ τ = 0
   · -- `j(τ) = 0`: the regularized cubes give equal cubes of the division values.
-    have h₆ : ModularForm.E₆ τ ≠ 0 := by
-      intro h₆
-      have h0 := (ModularForm.j_eq_zero_iff τ).mpr h₄
-      rw [(ModularForm.j_eq_1728_iff τ).mpr h₆] at h0
-      norm_num at h0
-    have hF := h (frickeCubeModularFunction ![0, 1])
-    simp only [unop_modularFunctionFieldGLAction_frickeCubeModularFunction,
-      coe_frickeCubeModularFunction, frickeCubeMeromorphicFunction_ofQuotient_mk,
-      OnePoint.coe_eq_coe, frickeCubeFunction_def] at hF
+    have h₆ := ModularForm.E₆_ne_zero_of_E₄_eq_zero h₄
+    have hF := h (frickeTripleModularFunction ![0, 1] ![0, 1] ![0, 1])
+    simp only [unop_modularFunctionFieldGLAction_frickeTripleModularFunction,
+      coe_frickeTripleModularFunction, frickeTripleMeromorphicFunction_ofQuotient_mk,
+      OnePoint.coe_eq_coe, frickeTripleFunction_def, ← pow_three'] at hF
     have hc : ModularForm.E₆ τ ^ 3 / _root_.ModularForm.discriminant τ ^ 2 ≠ 0 := by
       simp [h₆, hΔ]
     rw [div_left_inj₀ (pow_ne_zero 6 hπ), mul_right_inj' hc] at hF
@@ -166,10 +162,10 @@ private theorem exists_lattice_smul_eq_and_weightedG2_eq_div {τ : ℍ}
       (by rw [UpperHalfPlane.g₂_periodPair, h₄, mul_zero]) hF
   by_cases h₆ : ModularForm.E₆ τ = 0
   · -- `j(τ) = 1728`: the regularized squares give equal squares of the division values.
-    have hF := h (frickeSquareModularFunction ![0, 1])
-    simp only [unop_modularFunctionFieldGLAction_frickeSquareModularFunction,
-      coe_frickeSquareModularFunction, frickeSquareMeromorphicFunction_ofQuotient_mk,
-      OnePoint.coe_eq_coe, frickeSquareFunction_def] at hF
+    have hF := h (frickePairModularFunction ![0, 1] ![0, 1])
+    simp only [unop_modularFunctionFieldGLAction_frickePairModularFunction,
+      coe_frickePairModularFunction, frickePairMeromorphicFunction_ofQuotient_mk,
+      OnePoint.coe_eq_coe, frickePairFunction_def, ← pow_two] at hF
     have hc : ModularForm.E₄ τ ^ 2 / _root_.ModularForm.discriminant τ ≠ 0 := by
       simp [h₄, hΔ]
     rw [div_left_inj₀ (pow_ne_zero 4 hπ), mul_right_inj' hc] at hF
@@ -181,6 +177,26 @@ private theorem exists_lattice_smul_eq_and_weightedG2_eq_div {τ : ℍ}
       coe_frickeModularFunction, frickeMeromorphicFunction_ofQuotient_mk,
       OnePoint.coe_eq_coe] at hF
     exact ⟨1, by rw [one_smul], by simp [(frickeFunction_apply_eq_iff h₄ h₆ _ _).mp hF]⟩
+
+/-- **The matrix of a unit rescales division values.** Let `τ ∈ ℍ` satisfy `τ² + B τ + C = 0` and
+let `u` be a unit of `QuadraticAlgebra ℤ (-C) (-B)`, with image `s = u.re + u.im τ`. Its
+level-`N` matrix `unitPeriodMatrixHom (-C) (-B) N u` divides every division value at `τ` by
+`s²`. -/
+theorem EisensteinSeries.weightedG2_single_vecMul_unitPeriodMatrixHom_apply {τ : ℍ} {B C : ℤ}
+    (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (u : (QuadraticAlgebra ℤ (-C) (-B))ˣ)
+    (a : Fin 2 → ZMod N) :
+    EisensteinSeries.weightedG2
+        (Pi.single (a ᵥ* ((unitPeriodMatrixHom (-C) (-B) N u : GL (Fin 2) (ZMod N)) :
+          Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ =
+      EisensteinSeries.weightedG2 (Pi.single a (1 : ℂ)) τ /
+        (((u : QuadraticAlgebra ℤ (-C) (-B)).re : ℂ) +
+          (u : QuadraticAlgebra ℤ (-C) (-B)).im * τ) ^ 2 := by
+  have hU : ((unitPeriodMatrixHom (-C) (-B) N u : GL (Fin 2) (ZMod N)) :
+      Matrix (Fin 2) (Fin 2) (ZMod N)) =
+        (u : QuadraticAlgebra ℤ (-C) (-B)).periodMulMatrix.map (Int.castRingHom (ZMod N)) := by
+    simp [coe_unitPeriodMatrixHom]
+  rw [hU, EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply_of_isUnit hτ
+    u.isUnit]
 
 /-- **The common stabilizer of the values at a quadratic point.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0`. A level-`N` multiplication matrix `M` in the basis `(τ, 1)` satisfies
@@ -203,12 +219,7 @@ theorem forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff_mem_unitPeri
   obtain ⟨u, hu⟩ := (τ.lattice_smul_periodPair_eq_iff_exists_unit hτ c).mp hc
   refine mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq τ
     (U := unitPeriodMatrixHom (-C) (-B) N u) (mem_unitPeriodMatrixSubgroup_iff.mpr ⟨u, rfl⟩) ?_
-  have hU : ((unitPeriodMatrixHom (-C) (-B) N u : GL (Fin 2) (ZMod N)) :
-      Matrix (Fin 2) (Fin 2) (ZMod N)) =
-        (u : QuadraticAlgebra ℤ (-C) (-B)).periodMulMatrix.map (Int.castRingHom (ZMod N)) := by
-    simp [coe_unitPeriodMatrixHom]
-  rw [hv, hU, EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply_of_isUnit hτ
-    u.isUnit, hu]
+  rw [hv, EisensteinSeries.weightedG2_single_vecMul_unitPeriodMatrixHom_apply hτ, hu]
 
 /-- **A uniform rescaling of the division values comes from a unit.** Let `τ² + B τ + C = 0`, and
 let `c ∈ ℂˣ` preserve the lattice `ℤ τ + ℤ`. If `g ∈ GL(2, ℤ/Nℤ)` divides every nonzero division
@@ -230,20 +241,14 @@ theorem exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_e
           (Pi.single (a ᵥ* ((U : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))
             (1 : ℂ)) τ =
         EisensteinSeries.weightedG2 (Pi.single a (1 : ℂ)) τ / (c : ℂ) ^ 2 := by
-    have hU : ((U : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) =
-        (u : QuadraticAlgebra ℤ (-C) (-B)).periodMulMatrix.map (Int.castRingHom (ZMod N)) := by
-      simp [U, coe_unitPeriodMatrixHom]
-    rw [hU, EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply_of_isUnit hτ
-      u.isUnit, hu]
+    rw [← hu]
+    exact EisensteinSeries.weightedG2_single_vecMul_unitPeriodMatrixHom_apply hτ u a
   -- `U⁻¹ g` fixes every nonzero division value, so it is `± 1`.
   have hpm : (U : GL (Fin 2) (ZMod N))⁻¹ * g = 1 ∨ (U : GL (Fin 2) (ZMod N))⁻¹ * g = -1 := by
     refine (Matrix.GeneralLinearGroup.forall_weightedG2_single_vecMul_apply_eq_iff _ τ).mp
       fun a ha ↦ ?_
-    have ha' : a ᵥ* (((U : GL (Fin 2) (ZMod N))⁻¹ : GL (Fin 2) (ZMod N)) :
-        Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 :=
-      (map_ne_zero_iff (Matrix.vecMulLinear _)
-        (Matrix.vecMul_injective_of_isUnit ((U : GL (Fin 2) (ZMod N))⁻¹).isUnit)).2 ha
-    rw [Units.val_mul, ← Matrix.vecMul_vecMul, h _ ha', ← hUa, Matrix.vecMul_vecMul,
+    rw [Units.val_mul, ← Matrix.vecMul_vecMul,
+      h _ (((U : GL (Fin 2) (ZMod N))⁻¹).vecMul_ne_zero ha), ← hUa, Matrix.vecMul_vecMul,
       ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.vecMul_one]
   rcases hpm with h1 | h1
   · exact ⟨U, mem_unitPeriodMatrixSubgroup_iff.mpr ⟨u, rfl⟩, inv_mul_eq_one.mp h1⟩
@@ -267,13 +272,9 @@ theorem forall_frickePairFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
   refine ⟨fun h ↦ ?_, ?_⟩
   · rcases eq_or_ne N 1 with rfl | hN
     · exact ⟨1, one_mem _, Subsingleton.elim _ _⟩
-    have h₄ : ModularForm.E₄ τ ≠ 0 := by
-      intro h₄
-      have h0 := (ModularForm.j_eq_zero_iff τ).mpr h₄
-      rw [(ModularForm.j_eq_1728_iff τ).mpr h₆] at h0
-      norm_num at h0
     have hκ : ModularForm.E₄ τ ^ 2 / _root_.ModularForm.discriminant τ ≠ 0 :=
-      div_ne_zero (pow_ne_zero 2 h₄) (_root_.ModularForm.discriminant_ne_zero τ)
+      div_ne_zero (pow_ne_zero 2 (ModularForm.E₄_ne_zero_of_E₆_eq_zero h₆))
+        (_root_.ModularForm.discriminant_ne_zero τ)
     have hπ : ((2 * π * Complex.I) ^ 4 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
     -- `g` preserves the products of two division values.
     have hG (a b : Fin 2 → ZMod N) (ha : a ≠ 0) (hb : b ≠ 0) :
@@ -321,13 +322,9 @@ theorem forall_frickeTripleFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
   refine ⟨fun h ↦ ?_, ?_⟩
   · rcases eq_or_ne N 1 with rfl | hN
     · exact ⟨1, one_mem _, Subsingleton.elim _ _⟩
-    have h₆ : ModularForm.E₆ τ ≠ 0 := by
-      intro h₆
-      have h0 := (ModularForm.j_eq_zero_iff τ).mpr h₄
-      rw [(ModularForm.j_eq_1728_iff τ).mpr h₆] at h0
-      norm_num at h0
     have hκ : ModularForm.E₆ τ ^ 3 / _root_.ModularForm.discriminant τ ^ 2 ≠ 0 :=
-      div_ne_zero (pow_ne_zero 3 h₆) (pow_ne_zero 2 (_root_.ModularForm.discriminant_ne_zero τ))
+      div_ne_zero (pow_ne_zero 3 (ModularForm.E₆_ne_zero_of_E₄_eq_zero h₄))
+        (pow_ne_zero 2 (_root_.ModularForm.discriminant_ne_zero τ))
     have hπ : ((2 * π * Complex.I) ^ 6 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
     -- `g` preserves the products `G_a G_b²` of three division values.
     have hG (a b : Fin 2 → ZMod N) (ha : a ≠ 0) (hb : b ≠ 0) :

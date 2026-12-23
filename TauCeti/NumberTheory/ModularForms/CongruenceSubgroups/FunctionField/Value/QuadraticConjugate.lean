@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Galois
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Conjugate
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Stabilizer
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 
 /-!
 # Galois conjugates of values at quadratic points act through multiplication matrices
@@ -179,12 +180,8 @@ private theorem exists_mem_periodMatrixGroup_forall_frickePairFunction_apply_eq 
             (b ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ := by
   -- Rescale `ℤ τ + ℤ` to the lattice with `g₂ = 1` and `g₃ = 0`, whose invariants `σ` fixes.
   have hg₂ : τ.periodPair.g₂ ≠ 0 := by
-    have hΔ := _root_.ModularForm.discriminant_ne_zero τ
-    have hj := (ModularForm.j_eq_1728_iff τ).mpr h₆
-    rw [ModularForm.j_apply, div_eq_iff hΔ] at hj
     rw [UpperHalfPlane.g₂_periodPair]
-    refine mul_ne_zero (by simp [Real.pi_ne_zero]) fun h₄ ↦ hΔ ?_
-    simpa [h₄] using hj.symm
+    exact mul_ne_zero (by simp [Real.pi_ne_zero]) (ModularForm.E₄_ne_zero_of_E₆_eq_zero h₆)
   obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq τ.periodPair.g₂ (n := 4) (by norm_num)
   have hc0 : c ≠ 0 := by
     rintro rfl
@@ -213,12 +210,8 @@ private theorem exists_mem_periodMatrixGroup_forall_frickeTripleFunction_apply_e
             (c ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ := by
   -- Rescale `ℤ τ + ℤ` to the lattice with `g₂ = 0` and `g₃ = 1`, whose invariants `σ` fixes.
   have hg₃ : τ.periodPair.g₃ ≠ 0 := by
-    have hΔ := _root_.ModularForm.discriminant_ne_zero τ
-    have hj := ModularForm.j_sub_1728 τ
-    rw [(ModularForm.j_eq_zero_iff τ).mpr h₄, eq_div_iff hΔ] at hj
     rw [UpperHalfPlane.g₃_periodPair]
-    refine mul_ne_zero (by simp [Real.pi_ne_zero]) fun h₆ ↦ hΔ ?_
-    simpa [h₆] using hj
+    exact mul_ne_zero (by simp [Real.pi_ne_zero]) (ModularForm.E₆_ne_zero_of_E₄_eq_zero h₄)
   obtain ⟨d, hd⟩ := IsAlgClosed.exists_pow_nat_eq τ.periodPair.g₃ (n := 6) (by norm_num)
   have hd0 : d ≠ 0 := by
     rintro rfl
@@ -265,6 +258,41 @@ private theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_
   rw [← hγ F hF z hz, ← eq_inv_mul_iff_mul_eq.mp hUγ, map_mul, unop_mul, RingAut.mul_apply,
     modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup hτ hU]
 
+/-- Let `σ` act on the values at `τ` of the functions of `F_N` without poles on `ℍ` through
+`γ ∈ GL(2, ℤ/Nℤ)`. Let `P a b ∈ F_N` be a family without poles on `ℍ`, with values `p a b` at the
+interior points and permuted by the general linear action, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy
+`σ(p a b (τ)) = p (a M) (b M) (τ)` for all nonzero `a`, `b`. Then `M⁻¹ γ` fixes the values
+`p a b (τ)`. -/
+private theorem apply_vecMul_inv_mul_eq_of_forall_map_apply_eq {τ : ℍ} {σ : ℂ →+* ℂ}
+    {M γ : GL (Fin 2) (ZMod N)}
+    (hγ : ∀ F : modularFunctionField N,
+      (∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ')) ≠ ∞) → ∀ z : ℂ,
+      (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) = z →
+        (unop (modularFunctionFieldGLAction N γ) F :
+            MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+            (ofQuotient (Quotient.mk _ τ)) = σ z)
+    (P : (Fin 2 → ZMod N) → (Fin 2 → ZMod N) → modularFunctionField N)
+    (p : (Fin 2 → ZMod N) → (Fin 2 → ZMod N) → ℍ → ℂ)
+    (hp : ∀ a b τ', (P a b : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+      (ofQuotient (Quotient.mk _ τ')) = p a b τ')
+    (hP : ∀ (g : GL (Fin 2) (ZMod N)) a b, unop (modularFunctionFieldGLAction N g) (P a b) =
+      P (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))))
+    (hM : ∀ a b : Fin 2 → ZMod N, a ≠ 0 → b ≠ 0 →
+      σ (p a b τ) = p (a ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N)))
+        (b ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ)
+    {a b : Fin 2 → ZMod N} (ha : a ≠ 0) (hb : b ≠ 0) :
+    p (a ᵥ* ((M⁻¹ * γ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))
+      (b ᵥ* ((M⁻¹ * γ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = p a b τ := by
+  set m : Matrix (Fin 2) (Fin 2) (ZMod N) :=
+    ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) with hm
+  have h := hγ (P (a ᵥ* m) (b ᵥ* m)) (fun τ' ↦ by simp [hp]) _ (hp _ _ τ)
+  rw [hP, hp, hM _ _ ((M⁻¹).vecMul_ne_zero ha) ((M⁻¹).vecMul_ne_zero hb),
+    OnePoint.coe_eq_coe] at h
+  simpa only [Matrix.vecMul_vecMul, hm, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+    Matrix.vecMul_one] using h
+
 /-- **The value law at `j = 1728` follows from the regularized products.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0` and `j(τ) = 1728`, where every Fricke value vanishes, let `σ` be a ring
 endomorphism of `ℂ`, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy
@@ -288,21 +316,10 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickePa
   refine unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_exists_unit hτ
     (by rw [(ModularForm.j_eq_1728_iff τ).mpr h₆, map_ofNat]) (fun γ hγ ↦ ?_) hF hz
   -- `M⁻¹ γ` fixes the regularized products, so it is the reduction of a unit.
-  refine (forall_frickePairFunction_vecMul_apply_eq_iff hτ h₆ (M⁻¹ * γ)).mp fun a b ha hb ↦ ?_
-  set m : Matrix (Fin 2) (Fin 2) (ZMod N) :=
-    ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) with hm
-  have hinv {a : Fin 2 → ZMod N} (ha : a ≠ 0) :
-      a ᵥ* ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 :=
-    (map_ne_zero_iff (Matrix.vecMulLinear _)
-      (Matrix.vecMul_injective_of_isUnit (M⁻¹).isUnit)).2 ha
-  have hpair := hγ (frickePairModularFunction (a ᵥ* m) (b ᵥ* m)) (fun τ' ↦ by simp)
-    (frickePairFunction (a ᵥ* m) (b ᵥ* m) τ) (by simp)
-  simp only [unop_modularFunctionFieldGLAction_frickePairModularFunction,
-    coe_frickePairModularFunction, frickePairMeromorphicFunction_ofQuotient_mk,
-    OnePoint.coe_eq_coe, hM _ _ (hinv ha) (hinv hb),
-    Matrix.vecMul_vecMul, hm, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-    Matrix.vecMul_one] at hpair
-  exact hpair
+  exact (forall_frickePairFunction_vecMul_apply_eq_iff hτ h₆ (M⁻¹ * γ)).mp fun a b ha hb ↦
+    apply_vecMul_inv_mul_eq_of_forall_map_apply_eq hγ frickePairModularFunction
+      frickePairFunction (by simp) unop_modularFunctionFieldGLAction_frickePairModularFunction
+      hM ha hb
 
 /-- **The value law at `j = 0` follows from the regularized products.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0` and `j(τ) = 0`, where every Fricke value vanishes, let `σ` be a ring
@@ -328,22 +345,9 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeTr
   refine unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_exists_unit hτ
     (by rw [(ModularForm.j_eq_zero_iff τ).mpr h₄, map_zero]) (fun γ hγ ↦ ?_) hF hz
   -- `M⁻¹ γ` fixes the regularized products, so it is the reduction of a unit.
-  refine (forall_frickeTripleFunction_vecMul_apply_eq_iff hτ h₄ (M⁻¹ * γ)).mp
-    fun a b ha hb ↦ ?_
-  set m : Matrix (Fin 2) (Fin 2) (ZMod N) :=
-    ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) with hm
-  have hinv {a : Fin 2 → ZMod N} (ha : a ≠ 0) :
-      a ᵥ* ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 :=
-    (map_ne_zero_iff (Matrix.vecMulLinear _)
-      (Matrix.vecMul_injective_of_isUnit (M⁻¹).isUnit)).2 ha
-  have htriple := hγ (frickeTripleModularFunction (a ᵥ* m) (b ᵥ* m) (b ᵥ* m))
-    (fun τ' ↦ by simp) (frickeTripleFunction (a ᵥ* m) (b ᵥ* m) (b ᵥ* m) τ) (by simp)
-  simp only [unop_modularFunctionFieldGLAction_frickeTripleModularFunction,
-    coe_frickeTripleModularFunction, frickeTripleMeromorphicFunction_ofQuotient_mk,
-    OnePoint.coe_eq_coe, hM _ _ (hinv ha) (hinv hb),
-    Matrix.vecMul_vecMul, hm, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-    Matrix.vecMul_one] at htriple
-  exact htriple
+  exact (forall_frickeTripleFunction_vecMul_apply_eq_iff hτ h₄ (M⁻¹ * γ)).mp fun a b ha hb ↦
+    apply_vecMul_inv_mul_eq_of_forall_map_apply_eq hγ (fun a b ↦ frickeTripleModularFunction a b b)
+      (fun a b ↦ frickeTripleFunction a b b) (by simp) (fun g a b ↦ by simp) hM ha hb
 
 /-! ### All quadratic algebraic integers in `ℍ` -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.CyclotomicJ
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -211,13 +212,8 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFu
       OnePoint.coe_eq_coe] using h
   have hpm : M⁻¹ * γ = 1 ∨ M⁻¹ * γ = -1 := by
     refine (forall_frickeFunction_vecMul_apply_eq_iff h₄ h₆ (M⁻¹ * γ)).mp fun a ha ↦ ?_
-    have ha' : a ᵥ* ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
-      intro h0
-      apply ha
-      simpa [Matrix.vecMul_vecMul] using
-        congrArg (· ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) h0
-    rw [Units.val_mul, ← Matrix.vecMul_vecMul, hfricke, hM _ ha', Matrix.vecMul_vecMul,
-      ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.vecMul_one]
+    rw [Units.val_mul, ← Matrix.vecMul_vecMul, hfricke, hM _ ((M⁻¹).vecMul_ne_zero ha),
+      Matrix.vecMul_vecMul, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.vecMul_one]
   have hMγ : modularFunctionFieldGLAction N γ = modularFunctionFieldGLAction N M := by
     rcases hpm with h | h
     · rw [inv_mul_eq_one.mp h]

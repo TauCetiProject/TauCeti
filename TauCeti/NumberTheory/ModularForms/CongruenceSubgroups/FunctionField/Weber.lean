@@ -22,11 +22,12 @@ zero at `j = 1728` and `j = 0`, respectively. Both quotients are holomorphic on 
 half-plane. Their division-value formulas remain valid at these exceptional points, where direct
 pointwise division of Fricke values would give `0 / 0`.
 
-The regularized squares `f_a² / (j - 1728)` and cubes `f_a³ / j` are their diagonals, and their
-API is derived from that of the products. Unlike the square and the cube, the products keep the
-sign, respectively the cube root of unity, of a division value relative to another one. At
-`j = 1728` and `j = 0` the products are, up to the constants `144` and `-13824`, products of the
-division values rescaled to the lattice with invariants `(1, 0)`, respectively `(0, 1)`
+The regularized squares `f_a² / (j - 1728)` and cubes `f_a³ / j` are their diagonals
+`frickePairFunction a a` and `frickeTripleFunction a a a`. Unlike the square and the cube, the
+products keep the sign, respectively the cube root of unity, of a division value relative to
+another one. At `j = 1728` and `j = 0` the products are, up to the constants `144` and `-13824`,
+products of the division values rescaled to the lattice with invariants `(1, 0)`, respectively
+`(0, 1)`
 (`TauCeti.frickePairFunction_eq_of_E₆_eq_zero`, `TauCeti.frickeTripleFunction_eq_of_E₄_eq_zero`).
 
 These functions belong to the arithmetic field `F_N`. The `GL₂(ℤ/Nℤ)` action permutes their
@@ -55,14 +56,15 @@ variable {N : ℕ} [NeZero N]
 /-! ### Regularized products -/
 
 /-- The regularized product `f_a f_b / (j - 1728)`, given by its holomorphic division-value
-formula even at points where `j = 1728`. Its diagonal `a = b` is `frickeSquareFunction a`. -/
+formula even at points where `j = 1728`. Its diagonal `a = b` is the regularized square
+`f_a² / (j - 1728)`. -/
 def frickePairFunction (a b : Fin 2 → ZMod N) (τ : ℍ) : ℂ :=
   ModularForm.E₄ τ ^ 2 / _root_.ModularForm.discriminant τ *
     (EisensteinSeries.weightedG2 (Pi.single a 1) τ *
       EisensteinSeries.weightedG2 (Pi.single b 1) τ) / (2 * π * Complex.I) ^ 4
 
 /-- The regularized product `f_a f_b f_c / j`, given by its holomorphic division-value formula
-even at points where `j = 0`. Its diagonal `a = b = c` is `frickeCubeFunction a`. -/
+even at points where `j = 0`. Its diagonal `a = b = c` is the regularized cube `f_a³ / j`. -/
 def frickeTripleFunction (a b c : Fin 2 → ZMod N) (τ : ℍ) : ℂ :=
   ModularForm.E₆ τ ^ 3 / _root_.ModularForm.discriminant τ ^ 2 *
     (EisensteinSeries.weightedG2 (Pi.single a 1) τ *
@@ -397,7 +399,7 @@ theorem frickePairFunction_eq_of_E₆_eq_zero {τ : ℍ} (h₆ : ModularForm.E�
   have hΔ := _root_.ModularForm.discriminant_ne_zero τ
   have hj := (ModularForm.j_eq_1728_iff τ).mpr h₆
   rw [ModularForm.j_apply, div_eq_iff hΔ] at hj
-  have h₄ : ModularForm.E₄ τ ≠ 0 := fun h₄ ↦ hΔ (by simpa [h₄] using hj.symm)
+  have h₄ := ModularForm.E₄_ne_zero_of_E₆_eq_zero h₆
   have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   rw [UpperHalfPlane.g₂_periodPair] at hc
   rw [frickePairFunction_def, mul_pow, Complex.I_pow_four,
@@ -421,7 +423,7 @@ theorem frickeTripleFunction_eq_of_E₄_eq_zero {τ : ℍ} (h₄ : ModularForm.E
   have hΔ := _root_.ModularForm.discriminant_ne_zero τ
   have hj := ModularForm.j_sub_1728 τ
   rw [(ModularForm.j_eq_zero_iff τ).mpr h₄, eq_div_iff hΔ] at hj
-  have h₆ : ModularForm.E₆ τ ≠ 0 := fun h₆ ↦ hΔ (by simpa [h₆] using hj)
+  have h₆ := ModularForm.E₆_ne_zero_of_E₄_eq_zero h₄
   have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have hI : Complex.I ^ 6 = -1 := by
     rw [show (6 : ℕ) = 2 * 3 by rfl, pow_mul, Complex.I_sq]
@@ -440,299 +442,114 @@ theorem frickeTripleFunction_eq_of_E₄_eq_zero {τ : ℍ} (h₄ : ModularForm.E
       EisensteinSeries.weightedG2 (Pi.single d (1 : ℂ)) τ *
         (ModularForm.E₆ τ ^ 2 - 1728 * _root_.ModularForm.discriminant τ)) * hj
 
-/-! ### Regularized squares and cubes -/
+/-! ### Zeros, algebraic values and multiplication matrices
 
-/-- The regularized square `f_a² / (j - 1728)`, the diagonal `b = a` of
-`frickePairFunction a b`, given by its holomorphic division-value formula even at points where
-`j = 1728`. -/
-def frickeSquareFunction (a : Fin 2 → ZMod N) (τ : ℍ) : ℂ :=
-  frickePairFunction a a τ
+The regularized squares `f_a² / (j - 1728)` and cubes `f_a³ / j` are the diagonals
+`frickePairFunction a a` and `frickeTripleFunction a a a`.
+-/
 
-/-- The regularized cube `f_a³ / j`, the diagonal `b = c = a` of `frickeTripleFunction a b c`,
-given by its holomorphic division-value formula even at points where `j = 0`. -/
-def frickeCubeFunction (a : Fin 2 → ZMod N) (τ : ℍ) : ℂ :=
-  frickeTripleFunction a a a τ
-
-/-- The diagonal of the regularized products of two Fricke functions is the regularized
-square. -/
+/-- A regularized product of two Fricke functions vanishes precisely at the zeros of `E₄` and of
+its two division values. In particular vanishing of `E₆` causes no additional zeros. -/
 @[simp]
-theorem frickePairFunction_self (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickePairFunction a a τ = frickeSquareFunction a τ :=
-  (rfl)
-
-/-- The diagonal of the regularized products of three Fricke functions is the regularized
-cube. -/
-@[simp]
-theorem frickeTripleFunction_self (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeTripleFunction a a a τ = frickeCubeFunction a τ :=
-  (rfl)
-
-/-- The division-value formula for the regularized square. -/
-theorem frickeSquareFunction_def (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeSquareFunction a τ =
-      ModularForm.E₄ τ ^ 2 / _root_.ModularForm.discriminant τ *
-        EisensteinSeries.weightedG2 (Pi.single a 1) τ ^ 2 / (2 * π * Complex.I) ^ 4 := by
-  rw [← frickePairFunction_self, frickePairFunction_def]
-  ring
-
-/-- The division-value formula for the regularized cube. -/
-theorem frickeCubeFunction_def (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeCubeFunction a τ =
-      ModularForm.E₆ τ ^ 3 / _root_.ModularForm.discriminant τ ^ 2 *
-        EisensteinSeries.weightedG2 (Pi.single a 1) τ ^ 3 / (2 * π * Complex.I) ^ 6 := by
-  rw [← frickeTripleFunction_self, frickeTripleFunction_def]
-  ring
-
-/-- The regularized square satisfies the Fricke square identity without excluding elliptic
-points. -/
-theorem frickeSquareFunction_mul_j_sub (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeSquareFunction a τ * (ModularForm.j τ - 1728) = frickeFunction a τ ^ 2 := by
-  rw [← frickePairFunction_self, frickePairFunction_mul_j_sub, sq]
-
-/-- The regularized cube satisfies the Fricke cube identity without excluding elliptic
-points. -/
-theorem frickeCubeFunction_mul_j (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeCubeFunction a τ * ModularForm.j τ = frickeFunction a τ ^ 3 := by
-  rw [← frickeTripleFunction_self, frickeTripleFunction_mul_j, pow_three']
-
-/-- The regularized squares are holomorphic throughout the upper half-plane. -/
-theorem mdifferentiable_frickeSquareFunction (a : Fin 2 → ZMod N) :
-    MDiff (frickeSquareFunction a) :=
-  mdifferentiable_frickePairFunction a a
-
-/-- The regularized cubes are holomorphic throughout the upper half-plane. -/
-theorem mdifferentiable_frickeCubeFunction (a : Fin 2 → ZMod N) :
-    MDiff (frickeCubeFunction a) :=
-  mdifferentiable_frickeTripleFunction a a a
-
-/-- Integral special linear matrices permute the regularized squares by right multiplication
-on residue rows. -/
-theorem frickeSquareFunction_smul (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) (τ : ℍ) :
-    frickeSquareFunction a (γ • τ) =
-      frickeSquareFunction (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) τ :=
-  frickePairFunction_smul a a γ τ
-
-/-- Integral special linear matrices permute the regularized cubes by right multiplication
-on residue rows. -/
-theorem frickeCubeFunction_smul (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) (τ : ℍ) :
-    frickeCubeFunction a (γ • τ) =
-      frickeCubeFunction (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) τ :=
-  frickeTripleFunction_smul a a a γ τ
-
-/-- The regularized squares are `O(exp(2π Im τ))` at infinity. -/
-theorem isBigO_frickeSquareFunction_atImInfty (a : Fin 2 → ZMod N) :
-    frickeSquareFunction a =O[atImInfty] fun τ ↦ Real.exp (2 * π * τ.im) :=
-  isBigO_frickePairFunction_atImInfty a a
-
-/-- The regularized cubes are `O(exp(4π Im τ))` at infinity. -/
-theorem isBigO_frickeCubeFunction_atImInfty (a : Fin 2 → ZMod N) :
-    frickeCubeFunction a =O[atImInfty] fun τ ↦ Real.exp (4 * π * τ.im) :=
-  isBigO_frickeTripleFunction_atImInfty a a a
-
-/-- The regularized square as a meromorphic function on the compactified curve `X(N)`, the
-diagonal of `frickePairMeromorphicFunction`. -/
-def frickeSquareMeromorphicFunction (a : Fin 2 → ZMod N) :
-    MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
-  frickePairMeromorphicFunction a a
-
-/-- The regularized cube as a meromorphic function on the compactified curve `X(N)`, the
-diagonal of `frickeTripleMeromorphicFunction`. -/
-def frickeCubeMeromorphicFunction (a : Fin 2 → ZMod N) :
-    MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
-  frickeTripleMeromorphicFunction a a a
-
-/-- The diagonal of the meromorphic regularized products of two Fricke functions is the
-meromorphic regularized square. -/
-@[simp]
-theorem frickePairMeromorphicFunction_self (a : Fin 2 → ZMod N) :
-    frickePairMeromorphicFunction a a = frickeSquareMeromorphicFunction a :=
-  (rfl)
-
-/-- The diagonal of the meromorphic regularized products of three Fricke functions is the
-meromorphic regularized cube. -/
-@[simp]
-theorem frickeTripleMeromorphicFunction_self (a : Fin 2 → ZMod N) :
-    frickeTripleMeromorphicFunction a a a = frickeCubeMeromorphicFunction a :=
-  (rfl)
-
-/-- The regularized square has the holomorphic division-value formula at every interior point,
-including the zeros of `j - 1728`. -/
-@[simp]
-theorem frickeSquareMeromorphicFunction_ofQuotient_mk (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeSquareMeromorphicFunction a (ofQuotient (Quotient.mk _ τ)) =
-      (frickeSquareFunction a τ : OnePoint ℂ) :=
-  frickePairMeromorphicFunction_ofQuotient_mk a a τ
-
-/-- The regularized cube has the holomorphic division-value formula at every interior point,
-including the zeros of `j`. -/
-@[simp]
-theorem frickeCubeMeromorphicFunction_ofQuotient_mk (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeCubeMeromorphicFunction a (ofQuotient (Quotient.mk _ τ)) =
-      (frickeCubeFunction a τ : OnePoint ℂ) :=
-  frickeTripleMeromorphicFunction_ofQuotient_mk a a a τ
-
-/-- The regularized square, as an arithmetic modular function of level `N`: the diagonal of
-`frickePairModularFunction`. -/
-def frickeSquareModularFunction (a : Fin 2 → ZMod N) : modularFunctionField N :=
-  frickePairModularFunction a a
-
-/-- The regularized cube, as an arithmetic modular function of level `N`: the diagonal of
-`frickeTripleModularFunction`. -/
-def frickeCubeModularFunction (a : Fin 2 → ZMod N) : modularFunctionField N :=
-  frickeTripleModularFunction a a a
-
-/-- The diagonal of the arithmetic regularized products of two Fricke functions is the
-arithmetic regularized square. -/
-@[simp]
-theorem frickePairModularFunction_self (a : Fin 2 → ZMod N) :
-    frickePairModularFunction a a = frickeSquareModularFunction a :=
-  (rfl)
-
-/-- The diagonal of the arithmetic regularized products of three Fricke functions is the
-arithmetic regularized cube. -/
-@[simp]
-theorem frickeTripleModularFunction_self (a : Fin 2 → ZMod N) :
-    frickeTripleModularFunction a a a = frickeCubeModularFunction a :=
-  (rfl)
-
-/-- The arithmetic regularized square agrees with its holomorphic construction on the modular
-curve, including above `j = 1728`. -/
-@[simp]
-theorem coe_frickeSquareModularFunction (a : Fin 2 → ZMod N) :
-    (frickeSquareModularFunction a :
-      MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) =
-        frickeSquareMeromorphicFunction a :=
-  coe_frickePairModularFunction a a
-
-/-- The arithmetic regularized cube agrees with its holomorphic construction on the modular
-curve, including above `j = 0`. -/
-@[simp]
-theorem coe_frickeCubeModularFunction (a : Fin 2 → ZMod N) :
-    (frickeCubeModularFunction a :
-      MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) =
-        frickeCubeMeromorphicFunction a :=
-  coe_frickeTripleModularFunction a a a
-
-/-- The general linear action permutes the arithmetic regularized squares by right
-multiplication on residue rows. -/
-@[simp]
-theorem unop_modularFunctionFieldGLAction_frickeSquareModularFunction
-    (γ : GL (Fin 2) (ZMod N)) (a : Fin 2 → ZMod N) :
-    unop (modularFunctionFieldGLAction N γ) (frickeSquareModularFunction a) =
-      frickeSquareModularFunction (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) (ZMod N))) :=
-  unop_modularFunctionFieldGLAction_frickePairModularFunction γ a a
-
-/-- The general linear action permutes the arithmetic regularized cubes by right
-multiplication on residue rows. -/
-@[simp]
-theorem unop_modularFunctionFieldGLAction_frickeCubeModularFunction
-    (γ : GL (Fin 2) (ZMod N)) (a : Fin 2 → ZMod N) :
-    unop (modularFunctionFieldGLAction N γ) (frickeCubeModularFunction a) =
-      frickeCubeModularFunction (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) (ZMod N))) :=
-  unop_modularFunctionFieldGLAction_frickeTripleModularFunction γ a a a
-
-/-- Opposite residue vectors give the same arithmetic regularized square. -/
-@[simp]
-theorem frickeSquareModularFunction_neg (a : Fin 2 → ZMod N) :
-    frickeSquareModularFunction (-a) = frickeSquareModularFunction a := by
-  rw [← frickePairModularFunction_self, ← frickePairModularFunction_self,
-    frickePairModularFunction_neg_left, frickePairModularFunction_neg_right]
-
-/-- Opposite residue vectors give the same arithmetic regularized cube. -/
-@[simp]
-theorem frickeCubeModularFunction_neg (a : Fin 2 → ZMod N) :
-    frickeCubeModularFunction (-a) = frickeCubeModularFunction a := by
-  rw [← frickeTripleModularFunction_self, ← frickeTripleModularFunction_self,
-    frickeTripleModularFunction_neg_left, frickeTripleModularFunction_neg_middle,
-    frickeTripleModularFunction_neg_right]
-
-/-- The regularized square vanishes precisely at the zeros of `E₄` and of its division value.
-In particular vanishing of `E₆` causes no additional zeros. -/
-@[simp]
-theorem frickeSquareFunction_eq_zero_iff (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeSquareFunction a τ = 0 ↔ ModularForm.E₄ τ = 0 ∨
-      EisensteinSeries.weightedG2 (Pi.single a 1) τ = 0 := by
-  rw [frickeSquareFunction_def]
+theorem frickePairFunction_eq_zero_iff (a b : Fin 2 → ZMod N) (τ : ℍ) :
+    frickePairFunction a b τ = 0 ↔ ModularForm.E₄ τ = 0 ∨
+      EisensteinSeries.weightedG2 (Pi.single a 1) τ = 0 ∨
+        EisensteinSeries.weightedG2 (Pi.single b 1) τ = 0 := by
+  rw [frickePairFunction_def]
   simp [_root_.ModularForm.discriminant_ne_zero, Real.pi_ne_zero]
 
-/-- The regularized cube vanishes precisely at the zeros of `E₆` and of its division value.
-In particular vanishing of `E₄` causes no additional zeros. -/
+/-- A regularized product of three Fricke functions vanishes precisely at the zeros of `E₆` and
+of its three division values. In particular vanishing of `E₄` causes no additional zeros. -/
 @[simp]
-theorem frickeCubeFunction_eq_zero_iff (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeCubeFunction a τ = 0 ↔ ModularForm.E₆ τ = 0 ∨
-      EisensteinSeries.weightedG2 (Pi.single a 1) τ = 0 := by
-  rw [frickeCubeFunction_def]
-  simp [_root_.ModularForm.discriminant_ne_zero, Real.pi_ne_zero]
+theorem frickeTripleFunction_eq_zero_iff (a b c : Fin 2 → ZMod N) (τ : ℍ) :
+    frickeTripleFunction a b c τ = 0 ↔ ModularForm.E₆ τ = 0 ∨
+      EisensteinSeries.weightedG2 (Pi.single a 1) τ = 0 ∨
+        EisensteinSeries.weightedG2 (Pi.single b 1) τ = 0 ∨
+          EisensteinSeries.weightedG2 (Pi.single c 1) τ = 0 := by
+  rw [frickeTripleFunction_def]
+  simp [_root_.ModularForm.discriminant_ne_zero, Real.pi_ne_zero, or_assoc]
 
-/-- Regularized square values at imaginary quadratic points are algebraic, including the
-nonvanishing values at `j = 1728`. No maximal-order hypothesis is required. -/
-theorem isAlgebraic_frickeSquareFunction_of_quadratic (r : Fin 2 → ZMod N) {τ : ℍ}
+/-- Values of the regularized products of two Fricke functions at imaginary quadratic points are
+algebraic, including the nonvanishing values at `j = 1728`. No maximal-order hypothesis is
+required. -/
+theorem isAlgebraic_frickePairFunction_of_quadratic (r s : Fin 2 → ZMod N) {τ : ℍ}
     {a b c : ℤ} (ha : a ≠ 0) (hτ : (a : ℂ) * τ ^ 2 + b * τ + c = 0) :
-    IsAlgebraic ℚ (frickeSquareFunction r τ) :=
+    IsAlgebraic ℚ (frickePairFunction r s τ) :=
   isAlgebraic_of_mem_modularFunctionField_of_quadratic
-    (frickeSquareModularFunction r).property ha hτ (by simp)
+    (frickePairModularFunction r s).property ha hτ (by simp)
 
-/-- Regularized cube values at imaginary quadratic points are algebraic, including the
-nonvanishing values at `j = 0`. No maximal-order hypothesis is required. -/
-theorem isAlgebraic_frickeCubeFunction_of_quadratic (r : Fin 2 → ZMod N) {τ : ℍ}
+/-- Values of the regularized products of three Fricke functions at imaginary quadratic points
+are algebraic, including the nonvanishing values at `j = 0`. No maximal-order hypothesis is
+required. -/
+theorem isAlgebraic_frickeTripleFunction_of_quadratic (r s t : Fin 2 → ZMod N) {τ : ℍ}
     {a b c : ℤ} (ha : a ≠ 0) (hτ : (a : ℂ) * τ ^ 2 + b * τ + c = 0) :
-    IsAlgebraic ℚ (frickeCubeFunction r τ) :=
+    IsAlgebraic ℚ (frickeTripleFunction r s t τ) :=
   isAlgebraic_of_mem_modularFunctionField_of_quadratic
-    (frickeCubeModularFunction r).property ha hτ (by simp)
+    (frickeTripleModularFunction r s t).property ha hτ (by simp)
 
-/-- At every level `N > 1`, some regularized square has a nonzero value at the Gaussian CM
-point, where every ordinary Fricke value is zero. -/
-theorem exists_frickeSquareFunction_I_ne_zero (hN : N ≠ 1) :
-    ∃ a : Fin 2 → ZMod N, a ≠ 0 ∧ frickeSquareFunction a UpperHalfPlane.I ≠ 0 := by
+/-- At every level `N > 1`, some regularized square `f_a² / (j - 1728)` has a nonzero value at
+the Gaussian CM point, where every ordinary Fricke value is zero. -/
+theorem exists_frickePairFunction_self_I_ne_zero (hN : N ≠ 1) :
+    ∃ a : Fin 2 → ZMod N, a ≠ 0 ∧ frickePairFunction a a UpperHalfPlane.I ≠ 0 := by
   obtain ⟨a, ha, hv⟩ := EisensteinSeries.exists_weightedG2_single_ne_zero hN UpperHalfPlane.I
   exact ⟨a, ha, by simpa [ModularForm.E₄_I_ne_zero] using hv⟩
 
-/-- At every level `N > 1`, some regularized cube has a nonzero value at the Eisenstein CM
-point, where every ordinary Fricke value is zero. -/
-theorem exists_frickeCubeFunction_ρ_ne_zero (hN : N ≠ 1) :
-    ∃ a : Fin 2 → ZMod N, a ≠ 0 ∧ frickeCubeFunction a ρ ≠ 0 := by
+/-- At every level `N > 1`, some regularized cube `f_a³ / j` has a nonzero value at the
+Eisenstein CM point, where every ordinary Fricke value is zero. -/
+theorem exists_frickeTripleFunction_self_ρ_ne_zero (hN : N ≠ 1) :
+    ∃ a : Fin 2 → ZMod N, a ≠ 0 ∧ frickeTripleFunction a a a ρ ≠ 0 := by
   obtain ⟨a, ha, hv⟩ := EisensteinSeries.exists_weightedG2_single_ne_zero hN ρ
   exact ⟨a, ha, by simpa [ModularForm.E₆_ρ_ne_zero] using hv⟩
 
 open PeriodPair in
-/-- A multiplication matrix acts on a regularized square value by multiplying its division
-point. The formula is valid at `j = 1728`, where the ordinary Fricke values all vanish. -/
-theorem unop_modularFunctionFieldGLAction_frickeSquareModularFunction_apply_of_quadratic
+/-- A multiplication matrix acts on a value of a regularized product of two Fricke functions by
+multiplying both division points. The formula is valid at `j = 1728`, where the ordinary Fricke
+values all vanish. -/
+theorem unop_modularFunctionFieldGLAction_frickePairModularFunction_apply_of_quadratic
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0)
     (z : QuadraticAlgebra ℤ (-C) (-B)) {M : GL (Fin 2) (ZMod N)}
     (hM : (M : Matrix (Fin 2) (Fin 2) (ZMod N)) =
-      z.periodMulMatrix.map (Int.castRingHom (ZMod N))) (a : Fin 2 → ZMod N) :
-    (unop (modularFunctionFieldGLAction N M) (frickeSquareModularFunction a) :
+      z.periodMulMatrix.map (Int.castRingHom (ZMod N))) (a b : Fin 2 → ZMod N) :
+    (unop (modularFunctionFieldGLAction N M) (frickePairModularFunction a b) :
       MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) =
       ((ModularForm.E₄ τ ^ 2 / _root_.ModularForm.discriminant τ *
         ((((N : ℂ) ^ 2)⁻¹ * ℘[τ.periodPair]
-          ((z.re + z.im * τ) * (((a 0).val * (τ : ℂ) + (a 1).val) / N))) ^ 2) /
+          ((z.re + z.im * τ) * (((a 0).val * (τ : ℂ) + (a 1).val) / N))) *
+        (((N : ℂ) ^ 2)⁻¹ * ℘[τ.periodPair]
+          ((z.re + z.im * τ) * (((b 0).val * (τ : ℂ) + (b 1).val) / N)))) /
         (2 * π * Complex.I) ^ 4 : ℂ) : OnePoint ℂ) := by
-  rw [unop_modularFunctionFieldGLAction_frickeSquareModularFunction,
-    coe_frickeSquareModularFunction, frickeSquareMeromorphicFunction_ofQuotient_mk,
-    frickeSquareFunction_def, hM,
+  rw [unop_modularFunctionFieldGLAction_frickePairModularFunction,
+    coe_frickePairModularFunction, frickePairMeromorphicFunction_ofQuotient_mk,
+    frickePairFunction_def, hM,
+    EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply hτ,
     EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply hτ]
 
 open PeriodPair in
-/-- A multiplication matrix acts on a regularized cube value by multiplying its division
-point. The formula is valid at `j = 0`, where the ordinary Fricke values all vanish. -/
-theorem unop_modularFunctionFieldGLAction_frickeCubeModularFunction_apply_of_quadratic
+/-- A multiplication matrix acts on a value of a regularized product of three Fricke functions
+by multiplying all three division points. The formula is valid at `j = 0`, where the ordinary
+Fricke values all vanish. -/
+theorem unop_modularFunctionFieldGLAction_frickeTripleModularFunction_apply_of_quadratic
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0)
     (z : QuadraticAlgebra ℤ (-C) (-B)) {M : GL (Fin 2) (ZMod N)}
     (hM : (M : Matrix (Fin 2) (Fin 2) (ZMod N)) =
-      z.periodMulMatrix.map (Int.castRingHom (ZMod N))) (a : Fin 2 → ZMod N) :
-    (unop (modularFunctionFieldGLAction N M) (frickeCubeModularFunction a) :
+      z.periodMulMatrix.map (Int.castRingHom (ZMod N))) (a b c : Fin 2 → ZMod N) :
+    (unop (modularFunctionFieldGLAction N M) (frickeTripleModularFunction a b c) :
       MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) =
       ((ModularForm.E₆ τ ^ 3 / _root_.ModularForm.discriminant τ ^ 2 *
         ((((N : ℂ) ^ 2)⁻¹ * ℘[τ.periodPair]
-          ((z.re + z.im * τ) * (((a 0).val * (τ : ℂ) + (a 1).val) / N))) ^ 3) /
+          ((z.re + z.im * τ) * (((a 0).val * (τ : ℂ) + (a 1).val) / N))) *
+        (((N : ℂ) ^ 2)⁻¹ * ℘[τ.periodPair]
+          ((z.re + z.im * τ) * (((b 0).val * (τ : ℂ) + (b 1).val) / N))) *
+        (((N : ℂ) ^ 2)⁻¹ * ℘[τ.periodPair]
+          ((z.re + z.im * τ) * (((c 0).val * (τ : ℂ) + (c 1).val) / N)))) /
         (2 * π * Complex.I) ^ 6 : ℂ) : OnePoint ℂ) := by
-  rw [unop_modularFunctionFieldGLAction_frickeCubeModularFunction,
-    coe_frickeCubeModularFunction, frickeCubeMeromorphicFunction_ofQuotient_mk,
-    frickeCubeFunction_def, hM,
+  rw [unop_modularFunctionFieldGLAction_frickeTripleModularFunction,
+    coe_frickeTripleModularFunction, frickeTripleMeromorphicFunction_ofQuotient_mk,
+    frickeTripleFunction_def, hM,
+    EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply hτ,
+    EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply hτ,
     EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply hτ]
-
 
 end TauCeti
