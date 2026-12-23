@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Complex.Basic
-public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Map
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Center
-import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.SepClosed
 
 /-!
@@ -33,8 +33,10 @@ This file records the facts that make it a model of `Spin₇(ℂ)`:
 * every nondegenerate quadratic form on a seven-dimensional complex vector space is isometric to it
   (`QuadraticForm.equivalent_sumSquaresSeven_iff_finrank_eq`), so the Spin group of any such form
   is isomorphic to `spinGroup sumSquaresSeven`
-  (`QuadraticForm.nonempty_spinGroup_mulEquiv_spinGroup_sumSquaresSeven`), and nothing stated for
-  `sumSquaresSeven` depends on the choice of form;
+  (`QuadraticForm.nonempty_spinGroup_mulEquiv_spinGroup_sumSquaresSeven`), so the isomorphism
+  class of `spinGroup sumSquaresSeven`, and every group-theoretic property invariant under
+  isomorphism, does not depend on the choice of form (coordinate formulas such as
+  `TauCeti.sumSquaresSeven_apply` of course do);
 * the center of `spinGroup sumSquaresSeven` is `{1, -1}`
   (`TauCeti.mem_center_spinGroup_sumSquaresSeven_iff`), the kernel of the projection to
   `SO₇(ℂ)`. This is the group in which a central twist `η` of a `Spin₇(ℂ)`-valued homomorphism
@@ -45,8 +47,10 @@ The projection is surjective with kernel `{1, -1}` by the general theory: it is 
 
 ## References
 
-* G. Chenevier and W. T. Gan, *Spin(7) is unacceptable*, §§3–4, where the form and the group are
-  used to exhibit homomorphisms that are conjugate element by element but not globally.
+* G. Chenevier and W. T. Gan, *Spin(7) is unacceptable*, §§3–4, where homomorphisms into the
+  compact group `Spin(7)` that are conjugate element by element but not globally are constructed;
+  composing with the inclusion of `Spin(7)` into its complexification `Spin₇(ℂ)` passes to the
+  complex group modelled here.
 -/
 
 public section
@@ -71,10 +75,11 @@ theorem sumSquaresSeven_apply (x : Fin 7 → ℂ) : sumSquaresSeven x = ∑ i, x
 @[simp]
 theorem polar_sumSquaresSeven (x y : Fin 7 → ℂ) :
     polar sumSquaresSeven x y = 2 * ∑ i, x i * y i := by
-  simp only [polar, sumSquaresSeven_apply, Pi.add_apply, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  rw [sumSquaresSeven_def, ← Matrix.toQuadraticForm'_diagonal, Matrix.diagonal_one',
+    polar_toQuadraticForm'_one, dotProduct]
 
 /-- The sum of seven squares is nondegenerate. -/
+@[simp]
 theorem nondegenerate_sumSquaresSeven : sumSquaresSeven.Nondegenerate :=
   nondegenerate_weightedSumSquares_iff.mpr fun _ => isRegular_one
 
@@ -82,7 +87,7 @@ theorem nondegenerate_sumSquaresSeven : sumSquaresSeven.Nondegenerate :=
 theorem mem_center_spinGroup_sumSquaresSeven_iff (z : spinGroup sumSquaresSeven) :
     z ∈ Subgroup.center (spinGroup sumSquaresSeven) ↔
       (z : CliffordAlgebra sumSquaresSeven) = 1 ∨ (z : CliffordAlgebra sumSquaresSeven) = -1 :=
-  CliffordAlgebra.mem_center_spinGroup_iff sumSquaresSeven nondegenerate_sumSquaresSeven
+  sumSquaresSeven.mem_center_spinGroup_iff nondegenerate_sumSquaresSeven
     (by rw [finrank_fin_fun]; decide) z
 
 end TauCeti

@@ -22,10 +22,10 @@ trivial center (`QuadraticMap.center_specialOrthogonalGroup_eq_bot_of_odd_finran
 Over such a field `Q` is isometric to the standard sum of squares
 (`QuadraticForm.equivalent_weightedSumSquares_one_iff_finrank_eq`), which identifies `SO(Q)` with
 the matrix group `SO(n)` (`TauCeti.specialOrthogonalGroupEquivMatrix`). In odd dimension the
-latter has trivial center (`Matrix.SpecialOrthogonalGroup.eq_one_of_mem_center_of_odd`): a matrix
-commuting with `SO(n)` is a scalar `c` with `c² = 1`, and its determinant `cⁿ = 1` with `n` odd
-forces `c = 1`. In positive even dimension `-1` is a nontrivial central element, so oddness is
-needed.
+latter has trivial center (`Matrix.SpecialOrthogonalGroup.eq_one_of_mem_center_of_odd`): an
+element of `SO(n)` commuting with every element of `SO(n)` is a scalar `c`, orthogonality gives
+`c² = 1`, and its determinant `cⁿ = 1` with `n` odd forces `c = 1`. In positive even dimension
+`-1` is a nontrivial central element, so oddness is needed.
 
 This is the input that makes the center of an odd-dimensional Spin group the kernel `{1, -1}` of
 its double cover of `SO(Q)`.
