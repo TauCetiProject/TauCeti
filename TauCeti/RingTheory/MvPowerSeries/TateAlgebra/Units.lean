@@ -71,8 +71,8 @@ completeness of `R`. When `R` is complete, `f` itself is invertible and `f⁻¹(
   other coefficient of `f`.
 * `MvPowerSeries.isNormMulUnit_restrictedEval₂_of_norm_sub_C_lt`,
   `MvPowerSeries.norm_restrictedEval₂_of_norm_sub_C_lt` and
-  `MvPowerSeries.restrictedEval₂_inverse_of_norm_sub_C_lt`: under the Neumann series criterion, the
-  values `f(b)` are multiplicative units (of norm `‖a‖` when `S` is nontrivial), and
+  `MvPowerSeries.restrictedEval₂_ringInverse_of_norm_sub_C_lt`: under the Neumann series
+  criterion, the values `f(b)` are multiplicative units (of norm `‖a‖` when `S` is nontrivial), and
   `f⁻¹(b) = f(b)⁻¹`.
 
 ## References
@@ -335,7 +335,8 @@ private theorem norm_restrictedEval₂_sub_lt_of_norm_sub_C_lt [Nontrivial S] {a
     (ha : IsNormMulUnit a) {f : IsRestricted.subring (R := R) c}
     (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
     ‖restrictedEval₂ φ b hφ hb f - φ a‖ < ‖φ a‖ := by
-  rw [← restrictedEval₂_C φ b hφ hb a, ← map_sub, restrictedEval₂_C]
+  rw [← restrictedEval₂_algebraMap φ b hφ hb a, ← map_sub, restrictedEval₂_algebraMap,
+    algebraMap_isRestrictedSubring_eq_mk_C]
   exact (norm_restrictedEval₂_le φ b hφ hb _).trans_lt
     (hf.trans_eq (ha.norm_map φ.toMonoidHom hφ).symm)
 
@@ -364,8 +365,9 @@ theorem norm_restrictedEval₂_of_norm_sub_C_lt [Nontrivial S] {a : R} (ha : IsN
 /-- **Evaluation commutes with the Neumann inverse**: over a complete ring, if `‖f - a‖ < ‖a‖` for a
 constant multiplicative unit `a`, then `f⁻¹(b) = f(b)⁻¹` at every point `b` of the closed polydisc.
 Here `f(b)` is a unit by `MvPowerSeries.isNormMulUnit_restrictedEval₂_of_norm_sub_C_lt`. -/
-theorem restrictedEval₂_inverse_of_norm_sub_C_lt [CompleteSpace R] {a : R} (ha : IsNormMulUnit a)
-    {f : IsRestricted.subring (R := R) c} (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
+theorem restrictedEval₂_ringInverse_of_norm_sub_C_lt [CompleteSpace R] {a : R}
+    (ha : IsNormMulUnit a) {f : IsRestricted.subring (R := R) c}
+    (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
     restrictedEval₂ φ b hφ hb (Ring.inverse f) = Ring.inverse (restrictedEval₂ φ b hφ hb f) :=
   (isNormMulUnit_of_norm_sub_C_lt ha hf).isUnit.map_ringInverse _
 
