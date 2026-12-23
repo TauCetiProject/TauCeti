@@ -21,11 +21,15 @@ topology `K` on `D`, provided that `P` preserves covers and that for each `S : D
 `Over.post P : Over S ⥤ Over (P.obj S)` is an equivalence
 (`CategoryTheory.Pseudofunctor.isPrestack_comp`, `CategoryTheory.Pseudofunctor.isStack_comp`).
 
-The condition on slices holds for equivalences, for the forgetful functors `Over.forget U` of
-slices, and for the functors `Over.map g : Over Y ⥤ Over X` given by a morphism `g : Y ⟶ X`. The
-last case is the base change of a stack on a slice: if `F` is a stack for `J.over X`, then its
-restriction along `Over.map g` is a stack for `J.over Y`. These cases are in
-`TauCeti.CategoryTheory.Sites.Descent.Over`.
+The condition on slices holds for equivalences, by Mathlib's instances for `Over.post`. It also
+holds for the forgetful functors `Over.forget U` of slices and for the functors
+`Over.map g : Over Y ⥤ Over X` given by a morphism `g : Y ⟶ X`: these are the instances
+`CategoryTheory.Over.isEquivalence_post_forget` and `CategoryTheory.Over.isEquivalence_post_map` of
+`TauCeti.CategoryTheory.Comma.Over.IteratedSlice`. The results for these two functors are
+`isPrestack_over`, `isStack_over`, `isPrestack_overMap` and `isStack_overMap` in
+`TauCeti.CategoryTheory.Sites.Descent.Over`. The last one is the base change of a stack on a slice:
+if `F` is a stack for `J.over X`, then its restriction along `Over.map g` is a stack for
+`J.over Y`.
 
 The proof compares descent data. For a family `f i : X i ⟶ S` of morphisms of `D`, a descent datum
 for `F` relative to the family `P.map (f i)` restricts to a descent datum for the restriction of
