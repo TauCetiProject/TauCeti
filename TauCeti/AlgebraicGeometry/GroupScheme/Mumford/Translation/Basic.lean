@@ -42,6 +42,8 @@ suffice: on an elliptic curve `E` over `K` whose only `K`-point is its origin `0
 
 ## Main results
 
+* `TauCeti.GroupScheme.mumfordClass_eq_one_of_geometrically_fiberwise_trivial`: over any field, the
+  Mumford class is trivial once it is trivial on every geometric fibre of the first projection.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_mem_pairingKernel`: the Mumford class of
   `c` is trivial exactly when every `K`-point lies in the kernel `K(c)(K)` of the pairing.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mulLeft`: the Mumford
@@ -63,6 +65,41 @@ open AlgebraicGeometry TauCeti.AlgebraicGeometry LineBundleClass
 universe u
 
 namespace TauCeti.GroupScheme
+
+section Seesaw
+
+variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
+  [GeometricallyIntegral G.hom]
+
+/-- **Seesaw for the Mumford class.** Let `G` be a proper geometrically integral monoid scheme over
+a field `K`. If the Mumford class of a line-bundle class `c` on `G` is trivial on the fibre of the
+first projection `G ×_K G ⟶ G` over every geometric point of `G`, then it is trivial. -/
+theorem mumfordClass_eq_one_of_geometrically_fiberwise_trivial {c : LineBundleClass G.left}
+    (h : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ G.left),
+      pullback (pullback.fst (pullback.fst G.hom G.hom) s) (mumfordClass G c) = 1) :
+    mumfordClass G c = 1 := by
+  -- The seesaw principle is stated for schemes over `Spec K`; give `G.left` the structure
+  -- morphism of `G`.
+  let : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
+  have : IsProper (G.left ↘ Spec (.of K)) := inferInstanceAs (IsProper G.hom)
+  have : GeometricallyIntegral (G.left ↘ Spec (.of K)) :=
+    inferInstanceAs (GeometricallyIntegral G.hom)
+  have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom
+  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
+  have he₀ : η[G].left ≫ (G.left ↘ Spec (.of K)) = 𝟙 (Spec (.of K)) :=
+    η[G].w.trans Over.tensorUnit_hom
+  -- By the seesaw principle, the Mumford class is pulled back from its restriction along the
+  -- section `x ↦ (x, e)`, which is the underlying morphism of `lift (𝟙 G) (toUnit G ≫ η[G])`.
+  have he : pullback.lift (f := G.left ↘ Spec (.of K)) (g := G.left ↘ Spec (.of K)) (𝟙 G.left)
+      ((G.left ↘ Spec (.of K)) ≫ η[G].left)
+      (by rw [Category.assoc, he₀, Category.comp_id, Category.id_comp]) =
+        (lift (𝟙 G) (toUnit G ≫ η[G])).left :=
+    (Over.lift_left (𝟙 G) (toUnit G ≫ η[G])).symm
+  rw [eq_pullback_fst_of_geometrically_fiberwise_trivial he₀ _ h, he]
+  -- `(G ⊗ G).left` is the fibre product `G ×_K G`, so the restriction is the trivial one.
+  exact (congrArg _ (pullback_lift_id_unit_mumfordClass G c)).trans (pullback_one _)
+
+end Seesaw
 
 variable {K : Type u} [Field K] [IsAlgClosed K] {G : Over (Spec (.of K))} [GrpObj G]
   [IsProper G.hom] [GeometricallyIntegral G.hom]
@@ -93,17 +130,9 @@ theorem mumfordClass_eq_one_iff_forall_mem_pairingKernel {c : LineBundleClass G.
     have hcl := closure_minimal hclosed (isClosed_setOf_pullback_fiberι_eq_one M π)
     rw [closure_closedPoints] at hcl
     exact hcl (Set.mem_univ s)
-  -- By the seesaw principle, `M` is pulled back from its restriction to `G × {e}`, which is
-  -- trivial.
-  let : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
-  have : IsProper (G.left ↘ Spec (.of K)) := inferInstanceAs (IsProper G.hom)
-  have : GeometricallyIntegral (G.left ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyIntegral G.hom)
-  rw [LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial (x₀ := η[G].left)
-    (Over.w η[G]) M ((M.fiberwise_trivial_iff_geometrically_fiberwise_trivial π).mp hfib)]
-  refine (congrArg _ ?_).trans (pullback_one _)
-  -- The section `s ↦ (s, e)` is the underlying morphism of `lift (𝟙 G) (toUnit G ≫ η[G])`.
-  exact pullback_lift_id_unit_mumfordClass G c
+  -- Hence on every geometric fibre, and the seesaw principle concludes.
+  exact mumfordClass_eq_one_of_geometrically_fiberwise_trivial
+    ((M.fiberwise_trivial_iff_geometrically_fiberwise_trivial π).mp hfib)
 
 /-- **Mumford's `Pic⁰`.** On a proper geometrically integral group scheme over an algebraically
 closed field `K`, for instance an abelian variety, a class `c` has trivial Mumford class exactly

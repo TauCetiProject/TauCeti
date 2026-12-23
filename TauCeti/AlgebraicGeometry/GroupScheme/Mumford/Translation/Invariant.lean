@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -116,28 +116,13 @@ theorem mumfordClass_eq_one_iff_forall_pullback_mul_eq [IsProper G.hom]
       inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of Ω))))
     exact LineBundleClass.pairing_fst_comp_snd_eq_one_iff.mp
       (mem_ker_mumfordClass_iff_forall_pairing_eq_one.mp (MonoidHom.mem_ker.mpr h) _ _ _)
-  · -- The seesaw principle is stated for schemes over `Spec K`; give `G.left` the structure
-    -- morphism of `G` and transport the hypotheses on `G.hom` to it.
-    let : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
-    have hG : (G.left ↘ Spec (.of K)) = G.hom := rfl
-    have : IsProper (G.left ↘ Spec (.of K)) := hG ▸ ‹IsProper G.hom›
-    have : GeometricallyIntegral (G.left ↘ Spec (.of K)) := hG ▸ ‹GeometricallyIntegral G.hom›
-    have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom
-    have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
-    have he : η[G].left ≫ (G.left ↘ Spec (.of K)) = 𝟙 _ := by
-      rw [hG]
-      exact η[G].w.trans Over.tensorUnit_hom
-    -- The seesaw principle for the first projection, with the unit as base point of the fibres.
-    have key := LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial
-      (S := G.left) (X := G.left) he (mumfordClass G c) (fun Ω _ _ s ↦ by
-        have : Subsingleton (LineBundleClass (Over.mk (s ≫ G.hom)).left) :=
-          inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of Ω))))
-        exact pullback_fst_mumfordClass_eq_one s
-          (LineBundleClass.pairing_fst_comp_snd_eq_one_iff.mpr (h Ω _ _)))
-    -- The restriction along `x ↦ (x, 1)` is trivial.
-    rw [key]
-    exact (congrArg _ (pullback_lift_id_unit_mumfordClass G c)).trans
-      (LineBundleClass.pullback_one _)
+  · -- By the seesaw principle, it suffices that the Mumford class is trivial on the fibre of the
+    -- first projection over every geometric point.
+    refine mumfordClass_eq_one_of_geometrically_fiberwise_trivial fun Ω _ _ s ↦ ?_
+    have : Subsingleton (LineBundleClass (Over.mk (s ≫ G.hom)).left) :=
+      inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of Ω))))
+    exact pullback_fst_mumfordClass_eq_one s
+      (LineBundleClass.pairing_fst_comp_snd_eq_one_iff.mpr (h Ω _ _))
 
 /-- **`K(c)` and geometric points.** Let `G` be a proper geometrically integral group scheme over a
 field `K`, for instance an abelian variety. The Mumford class of a line-bundle class `c` on `G` is
