@@ -102,7 +102,8 @@ theorem mul_meas_lt_uncenteredMaximalFunction_le [OpensMeasurableSpace X] (hD : 
     (f : X → F) (t : ℝ≥0∞) :
     t * μ {x | t < uncenteredMaximalFunction μ f x} ≤ D ^ 2 * ∫⁻ x, ‖f x‖ₑ ∂μ := by
   rw [← lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
-  refine mul_measure_lt_uncenteredMaximalFunction_le_lintegral (τ := 4) (by norm_num) .rfl f
+  refine mul_measure_lt_uncenteredMaximalFunction_le_lintegral (τ := 4) (by norm_num)
+    (fun _ _ h ↦ h) f
     fun y r _ ht ↦ ?_
   rw [lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
   calc t * μ (ball y (4 * r))

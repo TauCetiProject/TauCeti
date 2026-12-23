@@ -67,7 +67,8 @@ private theorem rpow_mul_withDensity_lt_uncenteredMaximalFunction_le (hD : IsDou
   have hc : (D : ℝ≥0∞) ^ (2 * p) * C ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (by simp)) hC
   rw [← lintegral_const_mul' _ _ hc]
-  refine mul_measure_lt_uncenteredMaximalFunction_le_lintegral (τ := 4) (by norm_num) hμw f
+  refine mul_measure_lt_uncenteredMaximalFunction_le_lintegral (τ := 4) (by norm_num)
+    (fun _ _ h ↦ hμw h) f
     fun y r hr ht ↦ ?_
   rw [lintegral_const_mul' _ _ hc]
   have hle : t ≤ (D : ℝ≥0∞) ^ 2 * ⨍⁻ z in ball y (4 * r), (ball y r).indicator (‖f ·‖ₑ) z ∂μ := by

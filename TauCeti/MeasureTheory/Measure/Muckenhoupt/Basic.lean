@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
--- `TauCeti.MeasureTheory.Integral.MeanInequalities` is imported privately: it supplies the
--- weighted Hölder inequality `TauCeti.rpow_lintegral_le_weighted`, used only in a proof.
+-- `TauCeti.MeasureTheory.Integral.MeanInequalities` and
+-- `TauCeti.MeasureTheory.Measure.WithDensity.Restrict` are imported privately: they supply
+-- `AEMeasurable.rpow_lintegral_le_weighted` and `MeasureTheory.withDensity_apply_of_ne_top`,
+-- used only in proofs.
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # Muckenhoupt weights `A_p` and `A₁`
@@ -172,8 +175,6 @@ theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le
     (hw : μ.IsMuckenhouptAp p w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
     (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤
       μ.muckenhouptApConst p w * ∫⁻ z in ball x r, g z ^ p * w z ∂μ := by
-  have : SigmaFinite μ := ⟨⟨⟨fun n ↦ ball x n, fun _ ↦ trivial,
-    fun n ↦ hw.measure_ball_lt_top x n, Metric.iUnion_ball_nat x⟩⟩⟩
   have hfin := (hw.measure_ball_lt_top x r).ne
   -- The weighted Hölder inequality for the normalised measure of the ball.
   have hH : (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤ (⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
@@ -186,7 +187,7 @@ theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le
   calc (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p
       ≤ (μ (ball x r) * ⨍⁻ z in ball x r, w z ∂μ) * ((⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
           (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) := by
-        rw [withDensity_apply' w (ball x r), measure_mul_setLAverage _ hfin]
+        rw [withDensity_apply_of_ne_top w hfin, measure_mul_setLAverage _ hfin]
         gcongr
     _ = ((⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) *
           (μ (ball x r) * ⨍⁻ z in ball x r, g z ^ p * w z ∂μ) := by ring
@@ -257,8 +258,6 @@ theorem IsMuckenhouptA1.measure_mul_setLAverage_le
     (hw : μ.IsMuckenhouptA1 w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
     (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ ≤
       μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ := by
-  have : SigmaFinite μ := ⟨⟨⟨fun n ↦ ball x n, fun _ ↦ trivial,
-    fun n ↦ hw.measure_ball_lt_top x n, Metric.iUnion_ball_nat x⟩⟩⟩
   have hfin := (hw.measure_ball_lt_top x r).ne
   have hae : ∀ᵐ z ∂μ.restrict (ball x r),
       ⨍⁻ y in ball x r, w y ∂μ ≤ μ.muckenhouptA1Const w * w z :=
@@ -268,7 +267,7 @@ theorem IsMuckenhouptA1.measure_mul_setLAverage_le
         (setLAverage_le_uncenteredMaximalFunction μ w hzb).trans hz
   calc (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ
       = (⨍⁻ z in ball x r, w z ∂μ) * ∫⁻ z in ball x r, g z ∂μ := by
-        rw [withDensity_apply' w (ball x r), ← measure_mul_setLAverage w hfin,
+        rw [withDensity_apply_of_ne_top w hfin, ← measure_mul_setLAverage w hfin,
           mul_assoc, mul_left_comm, measure_mul_setLAverage g hfin]
     _ ≤ ∫⁻ z in ball x r, (⨍⁻ y in ball x r, w y ∂μ) * g z ∂μ := lintegral_const_mul_le _ _
     _ ≤ ∫⁻ z in ball x r, μ.muckenhouptA1Const w * (g z * w z) ∂μ := by
