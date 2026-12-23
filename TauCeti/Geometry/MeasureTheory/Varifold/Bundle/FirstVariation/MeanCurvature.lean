@@ -1,0 +1,408 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
+public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Measure
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.CompactlySupportedSection
+import TauCeti.MeasureTheory.Function.LpSection.Measurable.WithDensity
+import TauCeti.MeasureTheory.Integral.InnerSection
+import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.MeasureTheory.OuterMeasure.AE
+
+/-!
+# The generalized mean curvature and boundary measure on a Riemannian manifold
+
+Let `M` be a Hausdorff, second-countable Riemannian manifold without boundary and `V` a `k`-varifold
+on `M` with locally bounded first variation, with weight `‖V‖`
+(`TauCeti.grassmannBundle.weight`). Let `‖δV‖` and `η` be the total variation measure and the polar
+vector field of its first variation (`TauCeti.grassmannBundle.firstVariationMeasure`,
+`TauCeti.grassmannBundle.firstVariationVector`). The Lebesgue decomposition of `‖δV‖` with respect
+to `‖V‖` gives
+
+* the **generalized boundary measure** `σ_V`
+  (`TauCeti.grassmannBundle.generalizedBoundaryMeasure`), the part of `‖δV‖` singular to `‖V‖`, on
+  which `|η| = 1` almost everywhere;
+* the **generalized mean curvature** `H_V = -(D_{‖V‖}‖δV‖) η`
+  (`TauCeti.grassmannBundle.generalizedMeanCurvature`), a measurable vector field, `‖V‖`-integrable
+  on compact sets;
+
+and the **Riesz decomposition of the first variation**
+
+`δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V`
+
+for compactly supported `C¹` fields `X`
+(`TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral`). Moreover
+`‖δV‖ = |H_V| ‖V‖ + σ_V` (`TauCeti.grassmannBundle.firstVariationMeasure_eq_withDensity_add`). The
+triple `(H_V, σ_V, η)` is determined by the decomposition
+(`TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure`,
+`TauCeti.grassmannBundle.ae_eq_generalizedMeanCurvature`,
+`TauCeti.grassmannBundle.ae_eq_firstVariationVector_of_eq_neg_integral_add_integral`), and `V` is
+stationary exactly when `H_V = 0` almost everywhere and `σ_V = 0`
+(in the namespace `TauCeti.grassmannBundle`,
+`isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoundaryMeasure_eq_zero`).
+Also `|H_V| ≤ Λ` almost everywhere with `σ_V = 0` exactly when `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every
+`X` (`TauCeti.grassmannBundle.forall_enorm_firstVariation_le_iff`).
+The mean curvature is that of the trace convention, `k` times the averaged one.
+
+The Euclidean case, for varifolds on open sets of a Euclidean space, is
+`Euclidean.generalizedMeanCurvature` and `Euclidean.generalizedBoundaryMeasure`.
+
+## References
+
+* W. K. Allard, *On the first variation of a varifold*, Ann. of Math. 95 (1972), Section 4.
+* L. Simon, *Lectures on Geometric Measure Theory*, §39.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle MeasureTheory Set
+open scoped ContDiff ENNReal Manifold NNReal RealInnerProductSpace
+
+namespace TauCeti.grassmannBundle
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] {k : ℕ}
+
+local notation "G" => grassmannBundle E (TangentSpace I : M → Type _)
+
+/-- A smooth manifold is a `C²` manifold. -/
+private local instance : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+
+private local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+    (F := E) (V := (TangentSpace I : M → Type _))
+
+/-! ### The generalized boundary measure and mean curvature -/
+
+/-- The **generalized boundary measure** `σ_V` of a varifold `V` on a Riemannian manifold: the
+singular part of the total variation measure `‖δV‖` with respect to the weight `‖V‖`. The polar
+vector field of `δV` has norm one at `σ_V`-almost every point, where it is the generalized outward
+co-normal (Simon, *Lectures on Geometric Measure Theory*, 39.4). -/
+def generalizedBoundaryMeasure (V : Measure (G k)) : Measure M :=
+  (firstVariationMeasure I V).singularPart (weight V)
+
+/-- Unfolding lemma for `TauCeti.grassmannBundle.generalizedBoundaryMeasure`. -/
+theorem generalizedBoundaryMeasure_def (V : Measure (G k)) :
+    generalizedBoundaryMeasure I V = (firstVariationMeasure I V).singularPart (weight V) :=
+  (rfl)
+
+/-- The **generalized mean curvature** `H_V` of a varifold `V` on a Riemannian manifold: the vector
+field `-(D_{‖V‖}‖δV‖) η`, where `D_{‖V‖}‖δV‖` is the Radon–Nikodym derivative of the total variation
+measure with respect to the weight and `η` is the polar vector field of `δV`. If `V` has locally
+bounded first variation, then `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V`
+(`TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral`; Simon, *Lectures on
+Geometric Measure Theory*, 39.4). -/
+def generalizedMeanCurvature (V : Measure (G k)) : (x : M) → TangentSpace I x := fun x ↦
+  -((firstVariationMeasure I V).rnDeriv (weight V) x).toReal • firstVariationVector I V x
+
+/-- Unfolding lemma for `TauCeti.grassmannBundle.generalizedMeanCurvature`. -/
+theorem generalizedMeanCurvature_apply (V : Measure (G k)) (x : M) :
+    generalizedMeanCurvature I V x =
+      -((firstVariationMeasure I V).rnDeriv (weight V) x).toReal • firstVariationVector I V x :=
+  (rfl)
+
+/-- The generalized boundary measure is singular to the weight. -/
+theorem mutuallySingular_generalizedBoundaryMeasure (V : Measure (G k)) :
+    generalizedBoundaryMeasure I V ⟂ₘ weight V := by
+  rw [generalizedBoundaryMeasure_def]
+  exact Measure.mutuallySingular_singularPart _ _
+
+/-- The generalized boundary measure is at most the total variation measure: `σ_V ≤ ‖δV‖`. -/
+theorem generalizedBoundaryMeasure_le (V : Measure (G k)) :
+    generalizedBoundaryMeasure I V ≤ firstVariationMeasure I V := by
+  rw [generalizedBoundaryMeasure_def]
+  exact Measure.singularPart_le _ _
+
+/-- The generalized boundary measure is finite on compact sets. -/
+instance (V : Measure (G k)) : IsFiniteMeasureOnCompacts (generalizedBoundaryMeasure I V) :=
+  isFiniteMeasureOnCompacts_of_le _ (generalizedBoundaryMeasure_le I V)
+
+variable {I}
+
+/-- Without locally bounded first variation, the generalized boundary measure is `0` by
+convention. -/
+@[simp]
+theorem generalizedBoundaryMeasure_of_not_hasLocallyBoundedFirstVariation {V : Measure (G k)}
+    (hV : ¬HasLocallyBoundedFirstVariation I V) : generalizedBoundaryMeasure I V = 0 := by
+  rw [generalizedBoundaryMeasure_def,
+    firstVariationMeasure_of_not_hasLocallyBoundedFirstVariation hV, Measure.singularPart_zero]
+
+/-- Without locally bounded first variation, the generalized mean curvature is `0` by
+convention. -/
+@[simp]
+theorem generalizedMeanCurvature_of_not_hasLocallyBoundedFirstVariation {V : Measure (G k)}
+    (hV : ¬HasLocallyBoundedFirstVariation I V) : generalizedMeanCurvature I V = 0 := by
+  ext x
+  simp [generalizedMeanCurvature_apply, hV]
+
+/-- The polar vector field of `δV` has norm one at `σ_V`-almost every point. -/
+theorem ae_norm_firstVariationVector_eq_one_generalizedBoundaryMeasure {V : Measure (G k)} :
+    ∀ᵐ x ∂generalizedBoundaryMeasure I V, ‖firstVariationVector I V x‖ = 1 :=
+  Measure.absolutelyContinuous_of_le (generalizedBoundaryMeasure_le I V)
+    ae_norm_firstVariationVector_eq_one
+
+/-- The polar vector field of `δV` is a measurable section for `σ_V`. -/
+theorem aestronglyMeasurableSection_firstVariationVector_generalizedBoundaryMeasure
+    {V : Measure (G k)} :
+    AEStronglyMeasurableSection ℝ E (generalizedBoundaryMeasure I V) (firstVariationVector I V) :=
+  aestronglyMeasurableSection_firstVariationVector.mono_measure (generalizedBoundaryMeasure_le I V)
+
+variable [T2Space M] [SecondCountableTopology M] [BorelSpace M]
+
+omit [T2Space M] [BorelSpace M] in
+/-- **The norm of the generalized mean curvature is the density of `‖δV‖`.** At `‖V‖`-almost every
+point, `|H_V| = D_{‖V‖}‖δV‖`. -/
+theorem ae_enorm_generalizedMeanCurvature_eq_rnDeriv {V : Measure (G k)} :
+    ∀ᵐ x ∂weight V, ‖generalizedMeanCurvature I V x‖ₑ =
+      (firstVariationMeasure I V).rnDeriv (weight V) x := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  filter_upwards [Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv (ν := weight V)
+    (η := fun x ↦ ‖firstVariationVector I V x‖)
+    (ae_norm_firstVariationVector_eq_one.mono fun x hx ↦ by rw [norm_norm, hx])] with x hx
+  rw [← hx, generalizedMeanCurvature_apply, neg_smul, eNorm_neg, eNorm_smul, eNorm_smul,
+    eNorm_norm]
+
+/-- **The total variation measure splits as `‖δV‖ = |H_V| ‖V‖ + σ_V`.** -/
+theorem firstVariationMeasure_eq_withDensity_add {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] :
+    firstVariationMeasure I V = (weight V).withDensity (fun x ↦ ‖generalizedMeanCurvature I V x‖ₑ) +
+      generalizedBoundaryMeasure I V := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  rw [withDensity_congr_ae ae_enorm_generalizedMeanCurvature_eq_rnDeriv,
+    generalizedBoundaryMeasure_def, Measure.rnDeriv_add_singularPart]
+
+omit [T2Space M] in
+/-- The generalized mean curvature is a measurable section of the tangent bundle. -/
+theorem aestronglyMeasurableSection_generalizedMeanCurvature {V : Measure (G k)} :
+    AEStronglyMeasurableSection ℝ E (weight V) (generalizedMeanCurvature I V) := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  refine (((aestronglyMeasurableSection_firstVariationVector (V := V)).mono_measure
+    (Measure.withDensity_rnDeriv_le _ (weight V))).toReal_smul_of_withDensity
+      (Measure.measurable_rnDeriv _ _) (Measure.rnDeriv_lt_top _ _)).neg.congr
+      (.of_forall fun x ↦ ?_)
+  rw [generalizedMeanCurvature_apply, neg_smul]
+
+/-- The generalized mean curvature is integrable for the weight on compact sets. -/
+theorem setLIntegral_enorm_generalizedMeanCurvature_lt_top {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] {K : Set M} (hK : IsCompact K) :
+    ∫⁻ x in K, ‖generalizedMeanCurvature I V x‖ₑ ∂weight V < ⊤ := by
+  rw [← withDensity_apply _ hK.measurableSet]
+  refine lt_of_le_of_lt ?_ (hK.measure_lt_top (μ := firstVariationMeasure I V))
+  conv_rhs => rw [firstVariationMeasure_eq_withDensity_add]
+  exact Measure.le_add_right le_rfl K
+
+/-! ### The Riesz decomposition -/
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The inner product of a unit field with a compactly supported `C¹` field is integrable. -/
+private theorem integrable_inner {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {η X : (x : M) → TangentSpace I x} (hηm : AEStronglyMeasurableSection ℝ E μ η)
+    (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1)
+    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hXc : HasCompactSupport (β := E) X) : Integrable (fun x ↦ ⟪η x, X x⟫) μ :=
+  integrable_inner_compactlySupportedSections hηm (hη.mono fun _ h ↦ h.le)
+    ⟨X, ContMDiffSection.coe_mem_compactlySupportedSections (E := fun x : M ↦ TangentSpace I x)
+      ((ContMDiffSection.mk_mem_compactlySupported_tangentSpace_iff hX).2 hXc)⟩
+
+variable [I.Boundaryless]
+
+/-- **The total first variation on open sets.** If `V` has locally bounded first variation, then
+`sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1} = ∫_U |H_V| d‖V‖ + σ_V(U)` for every open `U`. -/
+theorem firstVariationMass_eq_setLIntegral_add {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
+    (hV : HasLocallyBoundedFirstVariation I V) {U : Set M} (hU : IsOpen U) :
+    firstVariationMass I V U = ∫⁻ x in U, ‖generalizedMeanCurvature I V x‖ₑ ∂weight V +
+      generalizedBoundaryMeasure I V U := by
+  rw [← firstVariationMeasure_apply hV hU, firstVariationMeasure_eq_withDensity_add,
+    add_apply, withDensity_apply _ hU.measurableSet]
+
+/-- **The Riesz decomposition of the first variation.** If `V` has locally bounded first variation,
+then `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V` for every compactly supported `C¹` vector field `X`
+(Simon, *Lectures on Geometric Measure Theory*, 39.4). -/
+theorem firstVariation_eq_neg_integral_add_integral {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] (hV : HasLocallyBoundedFirstVariation I V)
+    {X : (x : M) → TangentSpace I x}
+    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hXc : HasCompactSupport (β := E) X) :
+    firstVariation I V X = -∫ x, ⟪generalizedMeanCurvature I V x, X x⟫ ∂weight V +
+      ∫ x, ⟪firstVariationVector I V x, X x⟫ ∂generalizedBoundaryMeasure I V := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  rw [firstVariation_eq_integral_inner hV hX hXc,
+    integral_inner_eq_neg_integral_add_integral_singularPart (μ := weight V)
+      (integrable_inner aestronglyMeasurableSection_firstVariationVector
+        ae_norm_firstVariationVector_eq_one hX hXc)]
+  simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
+
+/-! ### Stationary varifolds -/
+
+/-- A stationary varifold has generalized boundary measure `0`. -/
+theorem IsStationary.generalizedBoundaryMeasure_eq_zero {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] (h : IsStationary I V) : generalizedBoundaryMeasure I V = 0 := by
+  rw [generalizedBoundaryMeasure_def, h.firstVariationMeasure_eq_zero, Measure.singularPart_zero]
+
+/-- A stationary varifold has generalized mean curvature `0` at `‖V‖`-almost every point. -/
+theorem IsStationary.generalizedMeanCurvature_ae_eq_zero {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] (h : IsStationary I V) :
+    ∀ᵐ x ∂weight V, generalizedMeanCurvature I V x = 0 := by
+  filter_upwards [Measure.rnDeriv_zero (weight V)] with x hx
+  simp [generalizedMeanCurvature_apply, h.firstVariationMeasure_eq_zero, hx]
+
+/-- **Stationarity through the Riesz decomposition.** A varifold with locally bounded first
+variation is stationary if and only if `H_V = 0` at `‖V‖`-almost every point and `σ_V = 0`. -/
+theorem isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoundaryMeasure_eq_zero
+    {V : Measure (G k)} [IsFiniteMeasureOnCompacts V] (hV : HasLocallyBoundedFirstVariation I V) :
+    IsStationary I V ↔ (∀ᵐ x ∂weight V, generalizedMeanCurvature I V x = 0) ∧
+      generalizedBoundaryMeasure I V = 0 := by
+  refine ⟨fun h ↦ ⟨h.generalizedMeanCurvature_ae_eq_zero, h.generalizedBoundaryMeasure_eq_zero⟩,
+    fun ⟨hH, hσ⟩ ↦ (isStationary_iff I V).2 fun X hX hXc ↦ ?_⟩
+  rw [firstVariation_eq_neg_integral_add_integral hV hX hXc, hσ, integral_zero_measure, add_zero,
+    integral_eq_zero_of_ae (hH.mono fun x hx ↦ by simp [hx]), neg_zero]
+
+/-! ### Bounded generalized mean curvature -/
+
+/-- **Bounded generalized mean curvature.** Let `V` have locally bounded first variation and
+`Λ ≥ 0`. Then `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every compactly supported `C¹` vector field `X` if and
+only if `|H_V| ≤ Λ` at `‖V‖`-almost every point and `σ_V = 0`. -/
+theorem forall_enorm_firstVariation_le_iff {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
+    (hV : HasLocallyBoundedFirstVariation I V) (Λ : ℝ≥0) :
+    (∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X →
+          ‖firstVariation I V X‖ₑ ≤ Λ * ∫⁻ x, ‖X x‖ₑ ∂weight V) ↔
+      (∀ᵐ x ∂weight V, ‖generalizedMeanCurvature I V x‖ ≤ Λ) ∧
+        generalizedBoundaryMeasure I V = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hH, hσ⟩ X hX hXc ↦ ?_⟩
+  · have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+    have hle : firstVariationMeasure I V ≤ Λ • weight V :=
+      firstVariationMeasure_le fun X hX hXc ↦ by
+        simpa only [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] using h X hX hXc
+    refine ⟨?_, Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular ?_
+      (mutuallySingular_generalizedBoundaryMeasure I V)⟩
+    · filter_upwards [Measure.rnDeriv_le_of_le_smul (μ := firstVariationMeasure I V) (c := Λ)
+        (by rwa [ENNReal.smul_def] at hle), ae_enorm_generalizedMeanCurvature_eq_rnDeriv]
+        with x hx hH
+      rwa [← hH, eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at hx
+    · exact (Measure.absolutelyContinuous_of_le
+        ((generalizedBoundaryMeasure_le I V).trans hle)).trans
+        (Measure.AbsolutelyContinuous.rfl.smul_left _)
+  · rw [firstVariation_eq_neg_integral_add_integral hV hX hXc, hσ, integral_zero_measure, add_zero,
+      eNorm_neg, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
+    filter_upwards [hH] with x hx
+    grw [eNorm_inner_le_eNorm, eNorm_le_coe.2 (by exact_mod_cast hx)]
+
+/-! ### Uniqueness of the decomposition -/
+
+section Uniqueness
+
+variable {h' : (x : M) → TangentSpace I x} {σ : Measure M} {η' : (x : M) → TangentSpace I x}
+
+/-- A decomposition `δV(X) = -∫ ⟪h', X⟫ d‖V‖ + ∫ ⟪η', X⟫ dσ` with `σ` concentrated on a `‖V‖`-null
+set `Zᶜ` represents `δV` against `|h'| ‖V‖ + σ` by the unit field that is `-h'/|h'|` on `Z` and `η'`
+off `Z`. Uniqueness of the Riesz representation identifies the measure with `‖δV‖` and the field
+with the polar vector field. -/
+private theorem firstVariationMeasure_eq_and_ae_eq_of_eq {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] [IsFiniteMeasureOnCompacts σ]
+    {Z : Set M} [DecidablePred (· ∈ Z)] (hσZ : σ Z = 0) (hμZ : weight V Zᶜ = 0)
+    (hm : AEStronglyMeasurableSection ℝ E (weight V) h')
+    (hi : ∀ K, IsCompact K → ∫⁻ x in K, ‖h' x‖ₑ ∂weight V < ⊤)
+    (hηm : AEStronglyMeasurableSection ℝ E σ η') (hη1 : ∀ᵐ x ∂σ, ‖η' x‖ = 1)
+    (h : ∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X →
+          firstVariation I V X = -∫ x, ⟪h' x, X x⟫ ∂weight V + ∫ x, ⟪η' x, X x⟫ ∂σ) :
+    firstVariationMeasure I V = (weight V).withDensity (fun x ↦ ‖h' x‖ₑ) + σ ∧
+      ∀ᵐ x ∂firstVariationMeasure I V, firstVariationVector I V x =
+        Z.piecewise (fun x ↦ -(‖h' x‖⁻¹ • h' x)) η' x := by
+  set μ := weight V
+  set ζ := Z.piecewise (fun x ↦ -(‖h' x‖⁻¹ • h' x)) η'
+  have hf : AEMeasurable (fun x ↦ ‖h' x‖ₑ) μ := by
+    simpa using hm.aestronglyMeasurable_norm.eNorm
+  have : IsFiniteMeasureOnCompacts (μ.withDensity fun x ↦ ‖h' x‖ₑ) := ⟨fun K hK ↦ by
+    rw [withDensity_apply _ hK.measurableSet]
+    exact hi K hK⟩
+  have hζm : AEStronglyMeasurableSection ℝ E (μ.withDensity (fun x ↦ ‖h' x‖ₑ) + σ) ζ :=
+    (((hm.smul hm.aestronglyMeasurable_norm.aemeasurable.inv.aestronglyMeasurable).neg.congr
+      ((ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)).mono_ac
+        (withDensity_absolutelyContinuous _ _)).add_measure
+      (hηm.congr ((ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
+  have hζ1 := ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
+  refine firstVariationMeasure_eq_and_ae_eq_firstVariationVector hζm hζ1 fun X hX hXc ↦ ?_
+  rw [h X hX hXc, integral_inner_piecewise_withDensity_add hσZ hμZ hf
+    (integrable_inner hζm hζ1 hX hXc)]
+
+/-- **Uniqueness of the generalized boundary measure.** If
+`δV(X) = -∫ ⟪h', X⟫ d‖V‖ + ∫ ⟪η', X⟫ dσ` for every compactly supported `C¹` field `X`, with `h'`
+measurable and `‖V‖`-integrable on compact sets, `σ` finite on compact sets and singular to `‖V‖`,
+and `η'` measurable of norm one `σ`-almost everywhere, then `σ = σ_V`. -/
+theorem eq_generalizedBoundaryMeasure {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
+    [IsFiniteMeasureOnCompacts σ] (hσ : σ ⟂ₘ weight V)
+    (hm : AEStronglyMeasurableSection ℝ E (weight V) h')
+    (hi : ∀ K, IsCompact K → ∫⁻ x in K, ‖h' x‖ₑ ∂weight V < ⊤)
+    (hηm : AEStronglyMeasurableSection ℝ E σ η') (hη1 : ∀ᵐ x ∂σ, ‖η' x‖ = 1)
+    (h : ∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X →
+          firstVariation I V X = -∫ x, ⟪h' x, X x⟫ ∂weight V + ∫ x, ⟪η' x, X x⟫ ∂σ) :
+    σ = generalizedBoundaryMeasure I V := by
+  classical
+  have hf : AEMeasurable (fun x ↦ ‖h' x‖ₑ) (weight V) := by
+    simpa using hm.aestronglyMeasurable_norm.eNorm
+  rw [generalizedBoundaryMeasure_def]
+  refine Measure.eq_singularPart hf.measurable_mk hσ ?_
+  rw [← withDensity_congr_ae hf.ae_eq_mk, add_comm]
+  exact (firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet hσ.measure_compl_nullSet hm hi
+    hηm hη1 h).1
+
+/-- **Uniqueness of the generalized mean curvature.** Under the hypotheses of
+`TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure`, `h' = H_V` at `‖V‖`-almost every point. -/
+theorem ae_eq_generalizedMeanCurvature {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
+    [IsFiniteMeasureOnCompacts σ] (hσ : σ ⟂ₘ weight V)
+    (hm : AEStronglyMeasurableSection ℝ E (weight V) h')
+    (hi : ∀ K, IsCompact K → ∫⁻ x in K, ‖h' x‖ₑ ∂weight V < ⊤)
+    (hηm : AEStronglyMeasurableSection ℝ E σ η') (hη1 : ∀ᵐ x ∂σ, ‖η' x‖ = 1)
+    (h : ∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X →
+          firstVariation I V X = -∫ x, ⟪h' x, X x⟫ ∂weight V + ∫ x, ⟪η' x, X x⟫ ∂σ) :
+    ∀ᵐ x ∂weight V, h' x = generalizedMeanCurvature I V x := by
+  classical
+  obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
+    hσ.measure_compl_nullSet hm hi hηm hη1 h
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  simp only [generalizedMeanCurvature_apply]
+  exact ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ hσ.measure_compl_nullSet
+    (by simpa using hm.aestronglyMeasurable_norm.eNorm) hν hζ
+
+/-- **Uniqueness of the generalized co-normal.** Under the hypotheses of
+`TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure`, `η'` is the polar vector field of `δV` at
+`σ`-almost every point. -/
+theorem ae_eq_firstVariationVector_of_eq_neg_integral_add_integral {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] [IsFiniteMeasureOnCompacts σ] (hσ : σ ⟂ₘ weight V)
+    (hm : AEStronglyMeasurableSection ℝ E (weight V) h')
+    (hi : ∀ K, IsCompact K → ∫⁻ x in K, ‖h' x‖ₑ ∂weight V < ⊤)
+    (hηm : AEStronglyMeasurableSection ℝ E σ η') (hη1 : ∀ᵐ x ∂σ, ‖η' x‖ = 1)
+    (h : ∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X →
+          firstVariation I V X = -∫ x, ⟪h' x, X x⟫ ∂weight V + ∫ x, ⟪η' x, X x⟫ ∂σ) :
+    ∀ᵐ x ∂σ, η' x = firstVariationVector I V x := by
+  classical
+  obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
+    hσ.measure_compl_nullSet hm hi hηm hη1 h
+  exact ae_eq_of_eq_withDensity_add_of_ae_eq_piecewise hσ.measure_nullSet hν hζ
+
+end Uniqueness
+
+end TauCeti.grassmannBundle
