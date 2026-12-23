@@ -230,10 +230,9 @@ theorem range_unitsLog :
   refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
   · rw [range_unitsLog_eq_span, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, toSubmodule_augmentationSubrepresentation, LinearMap.mem_ker,
-      Module.Basis.coe_sumCoords]
-    simp only [MonoidAlgebra.basis_repr, Finsupp.sum_fintype, id_eq, implies_true,
-      coeff_logVector]
+    rw [SetLike.mem_coe, Subrepresentation.mem_toSubmodule,
+      mem_augmentationSubrepresentation_iff_sum_coeff]
+    simp only [coeff_logVector]
     rw [← map_sum, sum_logSpaceExtend, map_zero]
   · rw [finrank_range_unitsLog, finrank_augmentationSubrepresentation,
       NumberField.Units.rank]
