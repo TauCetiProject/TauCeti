@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.QuadraticAlgebra.UnitMatrix
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Galois
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Conjugate
-import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 
 /-!
 # Galois conjugates of values at quadratic points act through multiplication matrices
@@ -38,16 +37,16 @@ proved here.
 Where `j(τ) ≠ 0, 1728` the Fricke values determine the action on the values at `τ` of every
 function of `F_N` without poles on `ℍ`
 (`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFunction`), so
-the same multiplication matrix `M` gives `σ(F(τ)) = F^M(τ)` for all of them
-(`TauCeti.exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_eq`).
+the same multiplication matrix `M` gives `σ(F(τ)) = F^M(τ)` for all of them, by
+`TauCeti.exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`.
 
 ## Main results
 
-* `TauCeti.frickeFunction_eq_mul_weierstrassP`: the Fricke function as a Weber function value.
 * `TauCeti.exists_mem_periodMatrixGroup_forall_frickeFunction_apply_eq`: `σ` acts on the Fricke
   values at a quadratic point through a multiplication matrix.
-* `TauCeti.exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_eq`: the
-  same for the values of the functions of `F_N` without poles on `ℍ`, when `j(τ) ≠ 0, 1728`.
+* `exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`
+  (in `TauCeti`): the same for the values of the functions of `F_N` without poles on `ℍ`, when
+  `j(τ) ≠ 0, 1728`.
 
 ## References
 
@@ -67,27 +66,6 @@ open scoped Matrix MatrixGroups PeriodPair Real
 namespace TauCeti
 
 variable {N : ℕ} [NeZero N]
-
-/-- **The Fricke function is a Weber function.** The Fricke function `f_a` at `τ` is `-2592 / N²`
-times the value of the Weber function `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` of the lattice `ℤ τ + ℤ` at
-the division point `(a₀ τ + a₁) / N`. -/
-theorem frickeFunction_eq_mul_weierstrassP (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeFunction a τ = -2592 / (N : ℂ) ^ 2 *
-      (τ.periodPair.g₂ * τ.periodPair.g₃ / (τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2) *
-        ℘[τ.periodPair] (((a 0).val * (τ : ℂ) + (a 1).val) / N)) := by
-  have hΔ : τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2 =
-      (2 * π) ^ 12 * _root_.ModularForm.discriminant τ := by
-    rw [← PeriodPair.weierstrassCurve_Δ, weierstrassCurve_Δ_periodPair]
-  have hI : (2 * π * Complex.I : ℂ) ^ 2 = -(4 * π ^ 2) := by
-    rw [mul_pow, Complex.I_sq]
-    ring
-  have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  have hD := _root_.ModularForm.discriminant_ne_zero τ
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [frickeFunction_def, EisensteinSeries.weightedG2_single_apply, hΔ, g₂_periodPair,
-    g₃_periodPair, hI]
-  field_simp
-  ring
 
 /-- **Galois conjugates of Fricke values at a quadratic point.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0`, and let `σ` be a ring endomorphism of `ℂ` fixing `τ` and `j(τ)`. Then `σ` acts
@@ -122,7 +100,7 @@ theorem exists_mem_periodMatrixGroup_forall_frickeFunction_apply_eq {τ : ℍ} {
 `τ² + B τ + C = 0` and `j(τ) ≠ 0, 1728`, and let `σ` be a ring endomorphism of `ℂ` fixing `τ` and
 `j(τ)`. Then there is a multiplication matrix `M ∈ periodMatrixGroup (-C) (-B)` with
 `σ(F(τ)) = F^M(τ)` for every `F ∈ F_N` without poles on the upper half-plane. -/
-theorem exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_eq
+theorem exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (h₄ : ModularForm.E₄ τ ≠ 0)
     (h₆ : ModularForm.E₆ τ ≠ 0) {σ : ℂ →+* ℂ}
     (hj : σ (ModularForm.j τ) = ModularForm.j τ) (hσ : σ τ = τ) :

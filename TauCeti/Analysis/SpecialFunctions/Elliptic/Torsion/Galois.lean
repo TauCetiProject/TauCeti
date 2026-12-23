@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.GaloisConjugate
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Endomorphism
 
 /-!
 # Galois conjugates of division values of `℘`
@@ -70,7 +70,7 @@ private def fixedCurve (h₂ : σ L.g₂ = L.g₂) (h₃ : σ L.g₃ = L.g₃) :
 
 private theorem baseChange_fixedCurve (h₂ : σ L.g₂ = L.g₂) (h₃ : σ L.g₃ = L.g₃) :
     (L.fixedCurve σ h₂ h₃)⁄ℂ = L.weierstrassCurve := by
-  ext <;> simp [fixedCurve] <;> rfl
+  ext <;> simp [fixedCurve, Algebra.algebraMap_ofSubsemiring_apply]
 
 private theorem isElliptic_fixedCurve (h₂ : σ L.g₂ = L.g₂) (h₃ : σ L.g₃ = L.g₃) :
     (L.fixedCurve σ h₂ h₃).IsElliptic := by
@@ -95,8 +95,7 @@ private theorem cast_pointMap_periodLatticeEquivHom {E : WeierstrassCurve ℂ} [
   subst hE
   have h : L.weierstrassCurve.periodLatticeEquivHom α = L.leftOrderEquivHom ⟨α, hα⟩ :=
     L.weierstrassCurve.endomorphism_ext (by simp)
-  rw [h]
-  rfl
+  rw [h, AddEquiv.cast_apply, AddEquiv.cast_apply, cast_eq, cast_eq]
 
 /-- **The coordinatewise action of `σ` on `E_Λ(ℂ)`.** If `σ` fixes `g₂` and `g₃`, applying `σ` to
 the coordinates of points is an injective additive endomorphism of `E_Λ(ℂ)` which commutes with
@@ -142,89 +141,6 @@ private theorem exists_pointHom (h₂ : σ L.g₂ = L.g₂) (h₃ : σ L.g₃ = 
 
 variable (N : ℕ) [NeZero N]
 
-/-- An injective additive endomorphism of `E_Λ(ℂ)` acts on the `N`-division points, in the
-coordinates `PeriodPair.torsionEquivCoordinates`, through a matrix `γ ∈ GL(2, ℤ/Nℤ)`. -/
-private theorem exists_gl_forall_torsionEquivCoordinates_symm
-    (Φ : L.weierstrassCurve.toAffine.Point →+ L.weierstrassCurve.toAffine.Point)
-    (hinj : Function.Injective Φ) :
-    ∃ γ : GL (Fin 2) (ZMod N), ∀ a : Fin 2 → ZMod N,
-      ((L.torsionEquivCoordinates N).symm (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) (ZMod N))) :
-        L.weierstrassCurve.toAffine.Point) = Φ ((L.torsionEquivCoordinates N).symm a) := by
-  set c := L.torsionEquivCoordinates N
-  have hmem (a : Fin 2 → ZMod N) :
-      Φ (c.symm a : L.weierstrassCurve.toAffine.Point) ∈
-        AddSubgroup.torsionBy L.weierstrassCurve.toAffine.Point (N : ℤ) := by
-    rw [AddSubgroup.torsionBy.nsmul_iff, ← map_nsmul,
-      AddSubgroup.torsionBy.nsmul_iff.mp (c.symm a).property, map_zero]
-  -- the action of `Φ` on the `N`-torsion, in coordinates
-  let T : (Fin 2 → ZMod N) →+ (Fin 2 → ZMod N) :=
-    { toFun a := c ⟨Φ (c.symm a), hmem a⟩
-      map_zero' := by
-        rw [← c.map_zero]
-        congr 1
-        ext
-        simp
-      map_add' a b := by
-        rw [← map_add]
-        congr 1
-        ext
-        simp }
-  have hTa (a : Fin 2 → ZMod N) : T a = c ⟨Φ (c.symm a), hmem a⟩ := rfl
-  have hT (a : Fin 2 → ZMod N) :
-      (c.symm (T a) : L.weierstrassCurve.toAffine.Point) = Φ (c.symm a) := by
-    rw [hTa, LinearEquiv.symm_apply_apply]
-  have hTinj : Function.Injective T := by
-    intro a b hab
-    apply c.symm.injective
-    apply Subtype.ext
-    apply hinj
-    rw [← hT, ← hT, hab]
-  -- `T` is `ℤ/Nℤ`-linear, so it is right multiplication by a matrix, invertible as `T` is bijective
-  set A := (LinearMap.toMatrix' (T.toZModLinearMap N))ᵀ
-  have hA (a : Fin 2 → ZMod N) : a ᵥ* A = T a := by
-    rw [vecMul_transpose, LinearMap.toMatrix'_mulVec, AddMonoidHom.coe_toZModLinearMap]
-  have hunit : IsUnit A := by
-    rw [← vecMul_surjective_iff_isUnit]
-    intro b
-    obtain ⟨a, ha⟩ := (Finite.injective_iff_surjective.mp hTinj) b
-    exact ⟨a, (hA a).trans ha⟩
-  exact ⟨hunit.unit, fun a ↦ by rw [hunit.unit_spec, hA, hT]⟩
-
-/-- A complex number `α` with `α ω₁, α ω₂ ∈ Λ` is a multiplier of `Λ`. -/
-private theorem mem_leftOrder_of_mul_ω {α : ℂ} {A : Matrix (Fin 2) (Fin 2) ℤ}
-    (h₁ : α * L.ω₁ = A 0 0 * L.ω₁ + A 0 1 * L.ω₂) (h₂ : α * L.ω₂ = A 1 0 * L.ω₁ + A 1 1 * L.ω₂) :
-    α ∈ L.lattice.leftOrder := by
-  refine Submodule.mem_leftOrder_iff.mpr fun z hz ↦ ?_
-  obtain ⟨m, n, rfl⟩ := mem_lattice.mp hz
-  refine mem_lattice.mpr ⟨m * A 0 0 + n * A 1 0, m * A 0 1 + n * A 1 1, ?_⟩
-  push_cast
-  linear_combination -(m : ℂ) * h₁ - (n : ℂ) * h₂
-
-/-- A multiplier `α` of `Λ` with integer matrix `A` in the basis `(ω₁, ω₂)` acts on the
-`N`-division points by the reduction of `A` modulo `N`. -/
-private theorem pointMap_leftOrderEquivHom_torsionEquivCoordinates_symm {α : ℂ}
-    {A : Matrix (Fin 2) (Fin 2) ℤ} (hα : α ∈ L.lattice.leftOrder)
-    (h₁ : α * L.ω₁ = A 0 0 * L.ω₁ + A 0 1 * L.ω₂) (h₂ : α * L.ω₂ = A 1 0 * L.ω₁ + A 1 1 * L.ω₂)
-    (a : Fin 2 → ZMod N) :
-    (L.leftOrderEquivHom ⟨α, hα⟩).pointMap
-        ((L.torsionEquivCoordinates N).symm a : L.weierstrassCurve.toAffine.Point) =
-      (L.torsionEquivCoordinates N).symm (a ᵥ* A.map (Int.castRingHom (ZMod N))) := by
-  rw [coe_torsionEquivCoordinates_symm, coe_torsionEquivCoordinates_symm,
-    pointMap_leftOrderEquivHom_weierstrassPoint]
-  have hz : α * (((a 0).val * L.ω₁ + (a 1).val * L.ω₂) / N) =
-      ((((a 0).val * A 0 0 + (a 1).val * A 1 0 : ℤ) : ℂ) * L.ω₁ +
-        (((a 0).val * A 0 1 + (a 1).val * A 1 1 : ℤ) : ℂ) * L.ω₂) / N := by
-    push_cast
-    linear_combination ((a 0).val / N : ℂ) * h₁ + ((a 1).val / N : ℂ) * h₂
-  set b := a ᵥ* A.map (Int.castRingHom (ZMod N))
-  have hb : ((b 0).val * L.ω₁ + (b 1).val * L.ω₂) / (N : ℂ) =
-      ((((b 0).val : ℤ) : ℂ) * L.ω₁ + (((b 1).val : ℤ) : ℂ) * L.ω₂) / N := by
-    push_cast
-    rfl
-  rw [hz, hb]
-  apply L.weierstrassPoint_div_eq_of_intCast_eq <;>
-    simp [b, vecMul, dotProduct, Fin.sum_univ_two]
-
 /-- **Galois conjugation of division values of `℘`.** Let `σ` be a ring endomorphism of `ℂ` fixing
 the invariants `g₂` and `g₃` of a period lattice `Λ = ℤ ω₁ + ℤ ω₂`, and write
 `z_a = (a₀ ω₁ + a₁ ω₂) / N` for `a ∈ (ℤ/Nℤ)²`. There is `γ ∈ GL(2, ℤ/Nℤ)` with
@@ -266,7 +182,7 @@ theorem exists_forall_map_weierstrassP_div_eq (h₂ : σ L.g₂ = L.g₂) (h₃ 
     rw [map_div₀, map_ofNat] at h2
     exact (div_left_inj₀ two_ne_zero).mp h2.symm
   · -- `σ` commutes with `[α]`, which acts on division points by `A`
-    have hα := L.mem_leftOrder_of_mul_ω h₁ h₂'
+    have hα := mem_leftOrder_lattice_of_mul_ω h₁ h₂'
     set Ā := A.map (Int.castRingHom (ZMod N))
     have hαP := L.pointMap_leftOrderEquivHom_torsionEquivCoordinates_symm N hα h₁ h₂'
     have hmul (a : Fin 2 → ZMod N) : a ᵥ* Ā ᵥ* (γ : Matrix (Fin 2) (Fin 2) (ZMod N)) =
@@ -276,24 +192,6 @@ theorem exists_forall_map_weierstrassP_div_eq (h₂ : σ L.g₂ = L.g₂) (h₃ 
       rw [hγ, ← hαP, hcomm ⟨α, hα⟩ hσα, ← hγ, hαP]
     refine (ext_iff_vecMul.mpr fun a ↦ ?_).symm
     rw [← vecMul_vecMul, ← vecMul_vecMul, hmul]
-
-/-- A lattice with `g₂ g₃ ≠ 0` is homothetic to one with `g₂ = g₃ = g₂³ / g₃²`. -/
-private theorem exists_smul_g₂_eq_and_g₃_eq (hg₂ : L.g₂ ≠ 0) (hg₃ : L.g₃ ≠ 0) :
-    ∃ c : ℂˣ, (c • L).g₂ = L.g₂ ^ 3 / L.g₃ ^ 2 ∧ (c • L).g₃ = L.g₂ ^ 3 / L.g₃ ^ 2 := by
-  -- rescale by `c` with `c² = g₃ / g₂`
-  set c := (L.g₃ / L.g₂) ^ (2⁻¹ : ℂ)
-  have hc : c ^ 2 = L.g₃ / L.g₂ := Complex.cpow_ofNat_inv_pow _ 2
-  have hc0 : c ≠ 0 := by
-    intro h
-    rw [h, zero_pow two_ne_zero] at hc
-    exact div_ne_zero hg₃ hg₂ hc.symm
-  have hc4 : c ^ 4 = (L.g₃ / L.g₂) ^ 2 := by rw [← hc]; ring
-  have hc6 : c ^ 6 = (L.g₃ / L.g₂) ^ 3 := by rw [← hc]; ring
-  refine ⟨Units.mk0 c hc0, ?_, ?_⟩
-  · rw [g₂_smul, Units.val_mk0, hc4]
-    field_simp
-  · rw [g₃_smul, Units.val_mk0, hc6]
-    field_simp
 
 /-- If `σ` fixes the `j`-invariant `1728 g₂³ / (g₂³ - 27 g₃²)` of a lattice with `g₃ ≠ 0`, it fixes
 `g₂³ / g₃² = 27 j / (j - 1728)`. -/
@@ -314,21 +212,6 @@ private theorem map_g₂_pow_three_div_g₃_sq (hg₃ : L.g₃ ≠ 0)
     rw [hjsub, L.weierstrassCurve_j]
     field_simp
   rw [hkj, map_div₀, map_mul, map_sub, hj, map_ofNat, map_ofNat]
-
-/-- The Weber function `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` is unchanged when the lattice and the
-argument are scaled together. -/
-private theorem g₂_mul_g₃_div_mul_weierstrassP_smul (c : ℂˣ) (z : ℂ) :
-    (c • L).g₂ * (c • L).g₃ / ((c • L).g₂ ^ 3 - 27 * (c • L).g₃ ^ 2) * ℘[c • L] (c * z) =
-      L.g₂ * L.g₃ / (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) * ℘[L] z := by
-  have hΔ : L.g₂ ^ 3 - 27 * L.g₃ ^ 2 ≠ 0 := by
-    rw [← L.weierstrassCurve_Δ]
-    exact L.weierstrassCurve_Δ_ne_zero
-  have hc := c.ne_zero
-  have hΔc : (c • L).g₂ ^ 3 - 27 * (c • L).g₃ ^ 2 = (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) / (c : ℂ) ^ 12 := by
-    rw [g₂_smul, g₃_smul]
-    field_simp
-  rw [hΔc, weierstrassP_smul, g₂_smul, g₃_smul]
-  field_simp
 
 /-- **Galois conjugation of division values of the Weber function.** Let `σ` be a ring
 endomorphism of `ℂ` fixing the `j`-invariant of a period lattice `Λ = ℤ ω₁ + ℤ ω₂`, and write
