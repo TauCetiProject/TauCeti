@@ -134,8 +134,8 @@ instance isPreprimitive : IsPreprimitive (AffineGroup F) F :=
 `|F| (|F| - 1)`. -/
 theorem natCard_range_toPermHom :
     Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * (Nat.card F - 1) :=
-  (Nat.card_congr (MonoidHom.ofInjective (f := toPermHom (AffineGroup F) F)
-    toPerm_injective).toEquiv.symm).trans (card_affineGroup F)
+  (Nat.card_range_of_injective (f := toPermHom (AffineGroup F) F) toPerm_injective).trans
+    (card_affineGroup F)
 
 /-- **`AGL(1, F)` does not contain the alternating group** once `F` has at least five elements:
 its order `q (q - 1)` is smaller than `q! / 2`. -/

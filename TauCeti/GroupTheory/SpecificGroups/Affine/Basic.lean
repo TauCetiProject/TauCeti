@@ -398,16 +398,14 @@ theorem isComplement'_affineTranslationSubgroup_affineLinearSubgroup
 /-- The translation subgroup of an affine group has the same natural cardinality as the ring. -/
 theorem card_affineTranslationSubgroup (F : Type*) [Ring F] :
     Nat.card (affineTranslationSubgroup F) = Nat.card F := by
-  rw [affineTranslationSubgroup_eq_ker_rightHom]
-  exact (Nat.card_congr SemidirectProduct.mulEquivKerRightHom.toEquiv.symm).trans
-    (Nat.card_congr Multiplicative.toAdd)
+  rw [affineTranslationSubgroup_eq_ker_rightHom, SemidirectProduct.card_ker_rightHom]
+  exact Nat.card_congr Multiplicative.toAdd
 
 /-- The linear factor of an affine group has the same natural cardinality as the unit group. -/
 theorem card_affineLinearSubgroup_eq_card_units (F : Type*) [Ring F] :
     Nat.card (affineLinearSubgroup F) = Nat.card Fˣ :=
-  Nat.card_congr (MonoidHom.ofInjective
-      (f := (SemidirectProduct.inr : Fˣ →* AffineGroup F))
-      SemidirectProduct.inr_injective).toEquiv.symm
+  Nat.card_range_of_injective (f := (SemidirectProduct.inr : Fˣ →* AffineGroup F))
+    SemidirectProduct.inr_injective
 
 /-- The linear factor of an affine group has natural cardinality one less than the ring. -/
 theorem card_affineLinearSubgroup (F : Type*) [DivisionRing F] :
