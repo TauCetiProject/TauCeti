@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.TrajectorySpace
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.StrictAnti
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Compactified spaces of trajectories, recorded on countably many levels
@@ -350,7 +351,7 @@ theorem exists_homeomorph_morseTrajectoryRecords {p r : M} {c : ι → ℝ}
     ∃ Φ : hX.morseTrajectoryRecords p r c ≃ₜ
         ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c i₀}),
       ∀ w, (Φ w : M) = (w : ι → M) i₀ := by
-  have hpr : p ≠ r := ne_of_apply_ne f ((hc i₀).1.trans (hc i₀).2).ne'
+  have hpr : p ≠ r := Set.ne_of_mem_preimage_Ioo (c := c) ⟨i₀, hc i₀⟩
   set C := hX.flow.unstableSet p ∩ hX.flow.stableSet r
   set S := C ∩ {y | f y = c i₀}
   -- The orbit of each point of `W^u(p) ∩ W^s(r)` meets the level `c i` at the unique time

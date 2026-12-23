@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Spaces of unparametrized trajectories on a compact manifold
@@ -83,7 +84,7 @@ theorem exists_orbitQuotient_homeomorph_levelSlice (hc : f b < c ∧ c < f a) :
     ∃ e : Quotient (Flow.connectingOrbitSetoid hX.flow a b) ≃ₜ
         ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}),
       ∀ y, e.symm y = Quotient.mk _ ⟨y.val, y.property.1⟩ :=
-  have hab : a ≠ b := ne_of_apply_ne f (hc.1.trans hc.2).ne'
+  have hab : a ≠ b := Set.ne_of_mem_preimage_Ioo (c := id) ⟨c, hc⟩
   ⟨_, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply
     (hX.flow.isInvariant_unstableSet_inter_stableSet a b) hX.mdifferentiable.continuous.continuousOn
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)

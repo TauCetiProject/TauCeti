@@ -314,8 +314,8 @@ theorem IsMorseSmale.natCard_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
   have : Nonempty (c ⁻¹' Ioo (f y) (f x)) := ⟨⟨i, hi⟩⟩
   obtain ⟨Φ⟩ := hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient
     (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) fun i ↦ i.property
-  have hxy : x ≠ y := ne_of_apply_ne f (hi.1.trans hi.2).ne'
-  rw [h.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords hf hxy hind]
+  rw [h.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords hf
+    (ne_of_mem_preimage_Ioo (c := c) ⟨i, hi⟩) hind]
   exact Nat.card_congr Φ.toEquiv
 
 /-- **Between consecutive indices a trajectory space is finite.** Under the Morse–Smale condition,
@@ -399,7 +399,7 @@ theorem exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem {x y : M}
     ∃ Φ : hX.morseBrokenTrajectorySpace c x y ≃ₜ
         ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i₀}),
       ∀ w, (Φ w : M) = (w : c ⁻¹' Ioo (f y) (f x) → M) i₀ := by
-  have hxy : x ≠ y := ne_of_apply_ne f (i₀.property.1.trans i₀.property.2).ne'
+  have hxy : x ≠ y := ne_of_mem_preimage_Ioo i₀
   obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords
     (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun i ↦ i.property) i₀
   have hrec := hX.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem (c := c)

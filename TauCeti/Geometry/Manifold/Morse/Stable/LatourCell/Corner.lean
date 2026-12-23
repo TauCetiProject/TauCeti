@@ -142,7 +142,7 @@ private theorem morseStopRecord_mem_morseUnstableRecords
   have horb (s : ℝ) : hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ
       (f (hX.flow s y₀)) = hX.flow s y₀ :=
     hX.morseLevelPoint_eq_of_orbit hf (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
-      (ne_of_apply_ne f (hτ.1.trans hτ.2).ne') hy₀ hρy (Or.inr (Or.inr ⟨s, rfl⟩))
+      (ne_of_mem_preimage_Ioo (c := id) ⟨τ, hτ⟩) hy₀ hρy (Or.inr (Or.inr ⟨s, rfl⟩))
   obtain ⟨t, ht⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy₀ hτ.1 hτ.2).exists
   have hyU : hX.flow t y₀ ∈ hX.flow.unstableSet x := (Flow.apply_mem_unstableSet_iff _ _).2 hy₀.1
