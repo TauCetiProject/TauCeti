@@ -12,10 +12,12 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.OfMulAction
 public import TauCeti.RepresentationTheory.WeightSpace
 public import TauCeti.GroupTheory.GroupAction.PiTransport
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Coinduction: exactness and coextension of scalars
@@ -45,6 +47,11 @@ representations with open kernel (`Representation.isOpen_ker_coind`): the kernel
 coinduced action contains the open set of `x` with `t x t⁻¹ ∈ φ(ker ρ)` for `t` in a finite set of
 coset representatives. The stabilizer of a coinduced function is its right-translation
 stabilizer `TauCeti.rightTranslationStabilizer` (`Representation.stabilizer_coind_eq`).
+
+Evaluation at `1` is an equivariant map `Representation.coindEvalOne` from the coinduced
+representation to the inducing one. The value of a coinduced function `f` at `g` is that of `g • f`
+at `1`, so evaluation at `1` vanishes on no nonzero subrepresentation
+(`Representation.eq_bot_of_forall_mem_coindEvalOne_eq_zero`).
 
 `Representation.coindSupport` gives the support modulo a subgroup in the ordinary coset space.
 The action on this support is described by `Representation.coindSupport_coind_apply` using
@@ -101,12 +108,37 @@ end Rep
 
 namespace Representation
 
-section Apply
+section EvalOne
 
-variable {k G H V : Type*} [Semiring k] [Monoid G] [Monoid H] [AddCommMonoid V] [Module k V]
+variable {A G H V W : Type*} [Semiring A] [Monoid G] [Monoid H] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W]
 
+/-- **Evaluation at `1`** on the representation coinduced from a representation `σ` of `H` along
+`φ : H →* G`, as an `H`-map to `σ`. -/
+def coindEvalOne (φ : H →* G) (σ : Representation A H W) :
+    IntertwiningMap ((σ.coind φ).comp φ) σ where
+  toLinearMap := LinearMap.proj 1 ∘ₗ (σ.coindV φ).subtype
+  isIntertwining' h := by
+    ext f
+    simpa [coe_coind_apply] using f.property h 1
 
-end Apply
+/-- `Representation.coindEvalOne` evaluates functions at `1`. -/
+@[simp]
+theorem coindEvalOne_apply (φ : H →* G) (σ : Representation A H W) (f : σ.coindV φ) :
+    σ.coindEvalOne φ f = f.val 1 :=
+  (rfl)
+
+/-- The kernel of the composition of evaluation at `1` with an injective `G`-map to a coinduced
+representation contains no nonzero subrepresentation. -/
+theorem eq_bot_of_forall_mem_coindEvalOne_eq_zero {φ : H →* G} {ρ : Representation A G V}
+    {σ : Representation A H W} {Φ : IntertwiningMap ρ (σ.coind φ)} (hΦ : Function.Injective Φ)
+    {P : Subrepresentation ρ} (hP : ∀ v ∈ P, (σ.coindEvalOne φ).comp (Φ.res φ) v = 0) :
+    P = ⊥ := by
+  refine eq_bot_iff.2 fun v hv ↦ Subrepresentation.mem_bot.2 (hΦ (Subtype.ext (funext fun g ↦ ?_)))
+  -- The value of `Φ v` at `g` is that of `Φ (ρ(g) v)` at `1`.
+  simpa [Φ.isIntertwining, coe_coind_apply] using hP _ (P.apply_mem_toSubmodule g hv)
+
+end EvalOne
 
 section Range
 
