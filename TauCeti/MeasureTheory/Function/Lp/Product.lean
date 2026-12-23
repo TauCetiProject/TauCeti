@@ -301,6 +301,7 @@ theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c d : A) :
 
 /-- Precomposition with the product of two measure-preserving maps acts on a product vector factor
 by factor: `(F ⊗ G) ∘ (φ × ψ) = (F ∘ φ) ⊗ (G ∘ ψ)`. -/
+@[simp]
 theorem compMeasurePreserving_prodMul {γ δ : Type*} {mγ : MeasurableSpace γ}
     {mδ : MeasurableSpace δ} {ξ : Measure γ} {η : Measure δ} [SFinite ξ] [SFinite η] {φ : γ → α}
     {ψ : δ → β} (hφ : MeasurePreserving φ ξ μ) (hψ : MeasurePreserving ψ η ν) (F : Lp A p μ)

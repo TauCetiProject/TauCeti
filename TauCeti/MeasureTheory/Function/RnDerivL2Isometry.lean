@@ -73,6 +73,7 @@ theorem coeFn_rnDerivL2Isometry (h : ν ≪ μ) (g : Lp E 2 ν) :
   ((Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).2 (Lp.memLp g)).coeFn_toLp
 
 /-- The isometry `L²(ν; E) → L²(μ; E)` commutes with the star operation, as `√(dν/dμ)` is real. -/
+@[simp]
 theorem star_rnDerivL2Isometry [StarAddMonoid E] [NormedStarGroup E] [StarModule ℝ E] (h : ν ≪ μ)
     (g : Lp E 2 ν) : star (rnDerivL2Isometry 𝕜 h g) = rnDerivL2Isometry 𝕜 h (star g) := by
   refine Lp.ext ((Lp.coeFn_star _).trans ?_)
@@ -127,6 +128,7 @@ variable {α β A : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
 /-- The isometry of a product measure acts on a product vector factor by factor: if `U₁`, `U₂` and
 `U` are the isometries of `ν₁ ≪ μ₁`, `ν₂ ≪ μ₂` and `ν₁ ⊗ ν₂ ≪ μ₁ ⊗ μ₂`, then
 `U (f ⊗ g) = U₁ f ⊗ U₂ g`. -/
+@[simp]
 theorem rnDerivL2Isometry_prodMul (h₁ : ν₁ ≪ μ₁) (h₂ : ν₂ ≪ μ₂) (f : Lp A 2 ν₁) (g : Lp A 2 ν₂) :
     rnDerivL2Isometry 𝕜 (h₁.prod h₂) (Lp.prodMul f g) =
       Lp.prodMul (rnDerivL2Isometry 𝕜 h₁ f) (rnDerivL2Isometry 𝕜 h₂ g) := by

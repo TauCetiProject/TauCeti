@@ -192,11 +192,16 @@ variable (hm₁ : m₁ ≤ mα₁) (hm₂ : m₂ ≤ mα₂)
 
 /-- **Kernels over a sub-σ-algebra.** Let `V` and `W` be the inclusions of the classes measurable
 for `m₁` and `m₂`. The kernel of `V A W†` is the kernel of `A`, as a class for the larger
-σ-algebra. -/
-theorem kernel_compCompₗ_trimInclusion [SigmaFinite μ₁] [SigmaFinite μ₂]
+σ-algebra. The kernel of `V A W†` is defined because `μ₁` and `μ₂` are σ-finite, as their
+restrictions to `m₁` and `m₂` are. -/
+theorem kernel_compCompₗ_trimInclusion
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (μ₂.trim hm₂)) (Lp 𝕜 2 (μ₁.trim hm₁))) :
+    haveI := SigmaFinite.of_trim (μ := μ₁) hm₁
+    haveI := SigmaFinite.of_trim (μ := μ₂) hm₂
     kernel (compCompₗ (trimInclusion 𝕜 hm₁).toContinuousLinearMap
         ((trimInclusion 𝕜 hm₂).toContinuousLinearMap†) A) =ᵐ[μ₁.prod μ₂] kernel A := by
+  have := SigmaFinite.of_trim (μ := μ₁) hm₁
+  have := SigmaFinite.of_trim (μ := μ₂) hm₂
   rw [trimInclusion_eq_compMeasurePreservingₗᵢ, trimInclusion_eq_compMeasurePreservingₗᵢ]
   exact kernel_compCompₗ_compMeasurePreservingₗᵢ (measurePreserving_id_trim hm₁ μ₁)
     (measurePreserving_id_trim hm₂ μ₂) A
@@ -204,11 +209,15 @@ theorem kernel_compCompₗ_trimInclusion [SigmaFinite μ₁] [SigmaFinite μ₂]
 /-- **Kernels of compressions to a sub-σ-algebra.** Let `V` and `W` be the inclusions of the
 classes measurable for `m₁` and `m₂`. The kernel of `V† B W` is the `L²` conditional expectation
 of the kernel of `B` given `m₁ ⊗ m₂`. -/
-theorem kernel_compCompₗ_adjoint_left_trimInclusion [SigmaFinite μ₁] [SigmaFinite μ₂]
+theorem kernel_compCompₗ_adjoint_left_trimInclusion
     (B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ₂) (Lp 𝕜 2 μ₁)) :
+    haveI := SigmaFinite.of_trim (μ := μ₁) hm₁
+    haveI := SigmaFinite.of_trim (μ := μ₂) hm₂
     kernel (compCompₗ ((trimInclusion 𝕜 hm₁).toContinuousLinearMap†)
         (trimInclusion 𝕜 hm₂).toContinuousLinearMap B) =ᵐ[μ₁.prod μ₂]
       condExpL2 𝕜 𝕜 (MeasurableSpace.prod_mono hm₁ hm₂) (kernel B) := by
+  have := SigmaFinite.of_trim (μ := μ₁) hm₁
+  have := SigmaFinite.of_trim (μ := μ₂) hm₂
   rw [trimInclusion_eq_compMeasurePreservingₗᵢ, trimInclusion_eq_compMeasurePreservingₗᵢ]
   exact kernel_compCompₗ_adjoint_left_compMeasurePreservingₗᵢ (measurePreserving_id_trim hm₁ μ₁)
     (measurePreserving_id_trim hm₂ μ₂) MeasurableSpace.comap_id.symm MeasurableSpace.comap_id.symm
