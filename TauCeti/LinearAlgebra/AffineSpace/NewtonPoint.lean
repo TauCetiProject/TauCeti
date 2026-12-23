@@ -49,6 +49,8 @@ periodic under `σ` and the linear parts form a finite group
 
 * `MonoidHom.IsNormTranslation.newtonPoint_eq`: every admissible exponent computes the Newton point.
 * `MonoidHom.newtonPoint_mul_mul_inv`: covariance for twisted conjugation by periodic elements.
+* `MonoidHom.baseChange_newtonPoint_eq_newtonPoint_map`: functoriality, for elements with
+  admissible exponents.
 * `MonoidHom.IsNormTranslation.baseChange_newtonPoint`: compatibility with invariant homomorphisms,
   for an element with an admissible exponent.
 * `MonoidHom.newtonPoint_map_of_injective`: invariance under isomorphism.
@@ -125,19 +127,6 @@ theorem newtonPoint_eq (h : ρ.IsNormTranslation σ w n x) :
   rw [← inv_natCast_mul_tmul_nsmul hn, ← h.nsmul_eq_nsmul hp, mul_comm,
     inv_natCast_mul_tmul_nsmul hm]
 
-/-- **Compatibility with invariant homomorphisms.** Let `κ : G →* Multiplicative B` satisfy
-`κ ∘ σ = κ` and be computed on translation parts by an additive map `f : N → B`. If `w` has an
-admissible exponent, `f` carries the Newton point of `w` to the image of `κ w` in `ℚ ⊗[ℤ] B`. -/
-theorem baseChange_newtonPoint {B : Type*} [AddCommGroup B] (h : ρ.IsNormTranslation σ w n x)
-    (f : N →ₗ[ℤ] B) (κ : G →* Multiplicative B) (hσ : ∀ g, κ (σ g) = κ g)
-    (hκ : ∀ g, f (ρ g 0) = (κ g).toAdd) :
-    f.baseChange ℚ (ρ.newtonPoint σ w) = 1 ⊗ₜ (κ w).toAdd := by
-  have hx : f x = n • (κ w).toAdd := by
-    rw [← toAdd_pow, ← map_twistedNorm_eq_pow κ hσ, ← hκ, h.map_twistedNorm_eq]
-    simp
-  rw [h.newtonPoint_eq, LinearMap.baseChange_tmul, hx,
-    inv_natCast_tmul_nsmul (Nat.cast_ne_zero.mpr h.ne_zero)]
-
 /-- The Newton point vanishes exactly when the translation vector of an admissible exponent has
 finite order. -/
 theorem newtonPoint_eq_zero_iff (h : ρ.IsNormTranslation σ w n x) :
@@ -148,7 +137,13 @@ theorem newtonPoint_eq_zero_iff (h : ρ.IsNormTranslation σ w n x) :
 
 /-- An element with an admissible exponent is periodic. -/
 theorem mem_periodicPts (h : ρ.IsNormTranslation σ w n x) : w ∈ periodicPts σ :=
-  ⟨n, Nat.pos_of_ne_zero h.ne_zero, h.isPeriodicPt⟩
+  mk_mem_periodicPts (Nat.pos_of_ne_zero h.ne_zero) h.isPeriodicPt
+
+/-- For an element fixed by `σ` which acts by the translation by `x`, the exponent `1` is
+admissible, with translation vector `x`. -/
+theorem of_eq_constVAdd (hσ : σ w = w) (hx : ρ w = AffineEquiv.constVAdd ℤ N x) :
+    ρ.IsNormTranslation σ w 1 x :=
+  ⟨one_ne_zero, IsFixedPt.isPeriodicPt hσ 1, by simpa using hx⟩
 
 end IsNormTranslation
 
@@ -162,8 +157,7 @@ theorem newtonPoint_of_not_exists (h : ¬ ∃ n x, ρ.IsNormTranslation σ w n x
 /-- An element fixed by `σ` which acts by the translation by `x` has Newton point `x`. -/
 theorem newtonPoint_of_eq_constVAdd (hσ : σ w = w) (hx : ρ w = AffineEquiv.constVAdd ℤ N x) :
     ρ.newtonPoint σ w = 1 ⊗ₜ x := by
-  have h : ρ.IsNormTranslation σ w 1 x := ⟨one_ne_zero, hσ, by simpa using hx⟩
-  simpa using h.newtonPoint_eq
+  simpa using (IsNormTranslation.of_eq_constVAdd hσ hx).newtonPoint_eq
 
 variable (ρ σ) in
 /-- The Newton point of `1` is `0`. -/
@@ -172,11 +166,12 @@ theorem newtonPoint_one : ρ.newtonPoint σ 1 = 0 := by
   simpa using ρ.newtonPoint_of_eq_constVAdd (x := 0) (map_one σ) (by ext; simp)
 
 /-- **Functoriality.** Let `φ : G →* H` intertwine `σ` with `σ'`, and let `f : N → N'` be additive
-and equivariant for the affine actions `ρ` and `ρ'` along `φ`. If `w` and `φ w` have admissible
-exponents, `f` carries the Newton point of `w` to that of `φ w`. -/
+and carry the translation part `ρ g 0` of each `g : G` to the translation part `ρ' (φ g) 0` of
+`φ g`, for instance because `f` is equivariant for the affine actions `ρ` and `ρ'` along `φ`. If `w`
+and `φ w` have admissible exponents, `f` carries the Newton point of `w` to that of `φ w`. -/
 theorem baseChange_newtonPoint_eq_newtonPoint_map {H N' : Type*} [Monoid H] [AddCommGroup N']
     {ρ' : H →* N' ≃ᵃ[ℤ] N'} {σ' : H →* H} (φ : G →* H) (hφ : ∀ g, φ (σ g) = σ' (φ g))
-    (f : N →ₗ[ℤ] N') (hf : ∀ g y, f (ρ g y) = ρ' (φ g) (f y))
+    (f : N →ₗ[ℤ] N') (hf : ∀ g, f (ρ g 0) = ρ' (φ g) 0)
     (hw : ∃ n x, ρ.IsNormTranslation σ w n x) (hw' : ∃ n x, ρ'.IsNormTranslation σ' (φ w) n x) :
     f.baseChange ℚ (ρ.newtonPoint σ w) = ρ'.newtonPoint σ' (φ w) := by
   obtain ⟨n, x, h⟩ := hw
@@ -185,10 +180,24 @@ theorem baseChange_newtonPoint_eq_newtonPoint_map {H N' : Type*} [Monoid H] [Add
   have hy := h'.mul_right h.ne_zero
   rw [mul_comm] at hy
   have hxy : f (m • x) = n • y := by
-    have := hf (σ.twistedNorm (n * m) w) 0
+    have := hf (σ.twistedNorm (n * m) w)
     rw [map_twistedNorm φ hφ, hx.map_twistedNorm_eq, hy.map_twistedNorm_eq] at this
     simpa using this
   rw [hx.newtonPoint_eq, hy.newtonPoint_eq, LinearMap.baseChange_tmul, hxy]
+
+/-- **Compatibility with invariant homomorphisms.** Let `κ : G →* Multiplicative B` satisfy
+`κ ∘ σ = κ` and be computed on translation parts by an additive map `f : N → B`. If `w` has an
+admissible exponent, `f` carries the Newton point of `w` to the image of `κ w` in `ℚ ⊗[ℤ] B`. This
+is functoriality for the action of `B` on itself by translations. -/
+theorem IsNormTranslation.baseChange_newtonPoint {B : Type*} [AddCommGroup B]
+    (h : ρ.IsNormTranslation σ w n x) (f : N →ₗ[ℤ] B) (κ : G →* Multiplicative B)
+    (hσ : ∀ g, κ (σ g) = κ g) (hκ : ∀ g, f (ρ g 0) = (κ g).toAdd) :
+    f.baseChange ℚ (ρ.newtonPoint σ w) = 1 ⊗ₜ (κ w).toAdd := by
+  have hid : MonoidHom.id _ (κ w) = κ w := id_apply _ _
+  have hw := AffineEquiv.constVAddHom_apply ℤ B (κ w)
+  rw [baseChange_newtonPoint_eq_newtonPoint_map κ (fun g ↦ by rw [hσ, id_apply]) f
+    (fun g ↦ by simp [hκ]) ⟨n, x, h⟩ ⟨1, _, .of_eq_constVAdd hid hw⟩,
+    newtonPoint_of_eq_constVAdd hid hw]
 
 /-- **Invariance under isomorphism.** Let the injective homomorphism `φ : G →* H` intertwine `σ`
 with `σ'`, and let `e : N ≃ N'` be equivariant for the affine actions `ρ` and `ρ'` along `φ`. Then
@@ -247,7 +256,7 @@ theorem newtonPoint_pow (hσ : σ w = w) (r : ℕ) :
   · simp
   have hfix (k : ℕ) : IsFixedPt σ (w ^ k) := by rw [IsFixedPt, map_pow, hσ]
   have hnorm (n k : ℕ) : σ.twistedNorm n (w ^ k) = w ^ (k * n) := by
-    simpa [pow_mul] using σ.twistedNorm_mul_eq_pow (m := 1) (hfix k) n
+    simpa [pow_mul] using σ.twistedNorm_mul_eq_pow ((hfix k).isPeriodicPt 1).eq n
   have hnorm_w (n : ℕ) : σ.twistedNorm n w = w ^ n := by simpa using hnorm n 1
   by_cases hw : ∃ n x, ρ.IsNormTranslation σ w n x
   · obtain ⟨n, x, h⟩ := hw

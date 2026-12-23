@@ -161,7 +161,7 @@ theorem weylOrbitEquivDominantChamber_symm_apply (x : dominantChamber P b) :
 /-- Taking the dominant representative commutes with nonnegative scaling. -/
 theorem dominantRepresentative_smul_of_nonneg [PosMulMono R] {t : R} (ht : 0 ≤ t) (x : M) :
     P.dominantRepresentative b (t • x) = t • P.dominantRepresentative b x := by
-  obtain ⟨w, hw⟩ := P.dominantRepresentative_mem_orbit b x
+  obtain ⟨w, hw⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
   refine (eq_dominantRepresentative_iff.mpr ⟨⟨w, ?_⟩, smul_mem_dominantChamber P b ht
     (P.dominantRepresentative_mem_dominantChamber b x)⟩).symm
   exact (smul_comm w t x).trans congr(t • $hw)
@@ -187,7 +187,7 @@ theorem dominantRepresentative_baseChange_tmul {a : ℚ} (ha : 0 ≤ a) (x : M) 
       a ⊗ₜ P.dominantRepresentative b x := by
   obtain rfl | ha := ha.eq_or_lt
   · simp
-  obtain ⟨⟨w, hw⟩, h⟩ := P.dominantRepresentative_mem_orbit b x
+  obtain ⟨⟨w, hw⟩, h⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
   refine (eq_dominantRepresentative_iff.mpr ⟨?_, (tmul_mem_dominantChamber_baseChange_iff P b ha
     _).mpr (P.dominantRepresentative_mem_dominantChamber b x)⟩).symm
   rw [← h]
@@ -197,9 +197,12 @@ theorem dominantRepresentative_baseChange_tmul {a : ℚ} (ha : 0 ≤ a) (x : M) 
   | mem i =>
     refine ⟨weylGroup.ofIdx (P.baseChange ℚ) i, ?_⟩
     simp [Subgroup.smul_def]
-  | one => exact mem_orbit_self _
+  | one =>
+    rw [← Submonoid.one_def, one_smul]
+    exact mem_orbit_self _
   | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
-    exact orbit_eq_iff.mpr (ih₂ x) ▸ ih₁ _
+    rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, ← orbit_eq_iff.mpr (ih₂ x)]
+    exact ih₁ _
 
 end BaseChange
 

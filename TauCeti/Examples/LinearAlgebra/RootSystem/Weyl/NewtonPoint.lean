@@ -51,7 +51,8 @@ example (x : ULift.{0} (Fin 2) → ℤ) :
 example : (diagonalRootBase.{0} 1).dominantNewtonPoint (.id _) glTwoReflection = 0 := by
   have h : (diagonalRootDatum.{0} 2).extendedAffineWeylGroup.subtype.IsNormTranslation (.id _)
       glTwoReflection 2 0 := by
-    refine ⟨two_ne_zero, rfl, AffineEquiv.ext fun x ↦ ?_⟩
+    refine ⟨two_ne_zero, IsFixedPt.isPeriodicPt (MonoidHom.id_apply _ _) 2,
+      AffineEquiv.ext fun x ↦ ?_⟩
     simp only [MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_zero, MonoidHom.id_apply, mul_one,
       map_mul, Subgroup.subtype_apply, AffineEquiv.coe_mul, comp_apply,
       LinearEquiv.coe_toAffineEquiv, coreflection_same, AffineEquiv.constVAdd_zero,
@@ -61,7 +62,7 @@ example : (diagonalRootBase.{0} 1).dominantNewtonPoint (.id _) glTwoReflection =
 /-- The dominant Newton point of the translation by `(1, 0)` is `(1, 0)`. -/
 example : (diagonalRootBase.{0} 1).dominantNewtonPoint (.id _) glTwoTranslation =
     1 ⊗ₜ glTwoCocharacter := by
-  rw [Base.dominantNewtonPoint_of_eq_constVAdd _ rfl rfl,
+  rw [Base.dominantNewtonPoint_of_eq_constVAdd _ (MonoidHom.id_apply _ _) rfl,
     dominantRepresentative_eq_self_iff.mpr glTwoCocharacter_mem_dominantChamber]
 
 /-- The dominant Newton point of `x ↦ (x₂ + 1, x₁)` is `(1/2, 1/2)`. -/
@@ -69,7 +70,8 @@ example : (diagonalRootBase.{0} 1).dominantNewtonPoint (.id _)
     (glTwoTranslation * glTwoReflection) = (1 / 2 : ℚ) ⊗ₜ 1 := by
   have h : (diagonalRootDatum.{0} 2).extendedAffineWeylGroup.subtype.IsNormTranslation (.id _)
       (glTwoTranslation * glTwoReflection) 2 1 := by
-    refine ⟨two_ne_zero, rfl, AffineEquiv.ext fun x ↦ ?_⟩
+    refine ⟨two_ne_zero, IsFixedPt.isPeriodicPt (MonoidHom.id_apply _ _) 2,
+      AffineEquiv.ext fun x ↦ ?_⟩
     simp only [MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_zero, MonoidHom.id_apply, mul_one,
       map_mul, Subgroup.subtype_apply, AffineEquiv.coe_mul, comp_apply]
     ext ⟨i⟩
@@ -105,8 +107,7 @@ example (b : P.Base) (w : P.extendedAffineWeylGroup)
       dualGaloisRepresentation_normOneTorusAction_neg_one, LinearMap.neg_apply, one_apply_eq_self]
   have hσ : P.conjExtendedAffineWeylGroup (normOneTorusAction P (-1)) w = w⁻¹ := by
     refine Subtype.ext ?_
-    rw [coe_conjExtendedAffineWeylGroup_apply, Subgroup.coe_inv, hw,
-      AffineEquiv.mul_constVAdd_mul_inv, linear_coweightAffineHom, hneg]
+    rw [coe_conjExtendedAffineWeylGroup_of_eq_constVAdd _ hw, hneg, Subgroup.coe_inv, hw]
     ext
     simp [AffineEquiv.inv_def]
   have h : P.extendedAffineWeylGroup.subtype.IsNormTranslation

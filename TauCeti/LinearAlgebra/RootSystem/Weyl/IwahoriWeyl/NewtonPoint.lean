@@ -221,7 +221,8 @@ theorem extendedAffineWeylGroupToCoinvariants_apply (f : P.extendedAffineWeylGro
     P.extendedAffineWeylGroupToCoinvariants μ f = .ofAdd (P.hodgeSharp μ (f.val 0)) := by
   simp [extendedAffineWeylGroupToCoinvariants, hodgeSharp_apply]
 
-/-- Every coinvariant class is the Kottwitz class of a translation. -/
+/-- The Kottwitz homomorphism is surjective: every coinvariant class is the Kottwitz class of an
+element of `N ⋊ W`. -/
 theorem extendedAffineWeylGroupToCoinvariants_surjective :
     Surjective (P.extendedAffineWeylGroupToCoinvariants μ) := fun c ↦ by
   obtain ⟨x, hx⟩ := P.hodgeSharp_surjective μ c.toAdd
@@ -241,11 +242,9 @@ applies before the homomorphism and the action are unfolded. -/
 theorem extendedAffineWeylGroupToCoinvariants_conj (γ : Γ) (f : P.extendedAffineWeylGroup) :
     P.extendedAffineWeylGroupToCoinvariants μ (P.conjExtendedAffineWeylGroup (μ γ) f) =
       P.extendedAffineWeylGroupToCoinvariants μ f := by
-  have h := P.conjExtendedAffineWeylGroup_apply_coweightEquiv_symm (μ γ) f 0
-  rw [map_zero, ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply,
-    ← dualGaloisRepresentation_apply] at h
-  rw [extendedAffineWeylGroupToCoinvariants_apply, h, hodgeSharp_dualGaloisRepresentation,
-    extendedAffineWeylGroupToCoinvariants_apply]
+  rw [extendedAffineWeylGroupToCoinvariants_apply, conjExtendedAffineWeylGroup_apply_zero,
+    ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply, ← dualGaloisRepresentation_apply,
+    hodgeSharp_dualGaloisRepresentation, extendedAffineWeylGroupToCoinvariants_apply]
 
 variable {μ} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
   (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
