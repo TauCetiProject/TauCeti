@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Galilean
+public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Galilean
+import Mathlib.Analysis.Normed.Module.Normalize
 
 /-!
 # The domain of dependence of a ball for a constant cone field
@@ -40,8 +41,8 @@ theorem futureDomainOfDependence_static_ball [FiniteDimensional ℝ E] [Nontrivi
       rcases eq_or_ne (p.2 - y) 0 with h0 | h0
       · obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
         exact ⟨e, he, by simp [h0]⟩
-      · exact ⟨‖p.2 - y‖⁻¹ • (p.2 - y), norm_smul_inv_norm h0,
-          (smul_inv_smul₀ (norm_ne_zero_iff.2 h0) _).symm⟩
+      · exact ⟨NormedSpace.normalize (p.2 - y), NormedSpace.norm_normalize h0,
+          (NormedSpace.norm_smul_normalize _).symm⟩
     have hx := isPastCausalCurve_segment (u := -(c₀ • e)) (v₀ := 0) (c₀ := c₀)
       (D := Ico 0 T ×ˢ univ) (by simp [norm_smul, he, abs_of_pos hc]) hp.1.1
       fun t ht ↦ ⟨⟨ht.1, ht.2.trans_lt hp.1.2⟩, mem_univ _⟩

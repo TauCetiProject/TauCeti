@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Affine.Galilean
-public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence
+public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -65,10 +65,9 @@ theorem IsCausalCurve.galilean (hx : IsCausalCurve κ D J x) (R : E ≃ₗᵢ[�
       simpa [Function.comp_def] using
         (ContinuousLinearMap.toSpanSingleton ℝ w).lipschitzWith.comp hshift
     rw [hcurve]
-    intro s hs
-    obtain ⟨K, t, ht, hK⟩ := hcomp hs
-    exact ⟨_, t, ht, ((R.isometry.lipschitzWith.comp_lipschitzOnWith hK).add
-      hmotion.lipschitzOnWith).add (LipschitzWith.const a.2).lipschitzOnWith⟩
+    exact ((R.isometry.lipschitzWith.locallyLipschitz.locallyLipschitzOn.comp hcomp
+      (mapsTo_univ _ _)).add hmotion.locallyLipschitz.locallyLipschitzOn).add
+        (LocallyLipschitz.const a.2).locallyLipschitzOn
   · filter_upwards [(measurePreserving_sub_right volume a.1).quasiMeasurePreserving.ae
       hx.ae_norm_sub_le, hJ.convex.ae_mem_interior] with s hs hint hsJ
     obtain ⟨hd, hw⟩ := hs hsJ
