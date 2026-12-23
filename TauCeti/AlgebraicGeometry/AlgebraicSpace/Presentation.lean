@@ -18,7 +18,7 @@ Definition 65.9.3 (0263)): every algebraic space has a presentation by an étale
 on a scheme.
 
 The quotient is `TauCeti.AlgebraicGeometry.Spaces.quotientSpace s t`, a presheaf of `Type u` like
-`F`. The proof is `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isoOfIsKernelPair`: the atlas is
+`F`. The proof is `TauCeti.CategoryTheory.quotientSheaf.isoOfIsKernelPair`: the atlas is
 fppf locally surjective (`TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`), and its
 kernel pair is `h_R`.
 
@@ -64,7 +64,8 @@ noncomputable def spacePresentation (hF : Presheaf.IsSheaf Scheme.fppfTopology F
     (ha : EtaleAtlas a) :
     quotientSpace (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) ≅ F :=
   have := ha.isLocallySurjective
-  quotientSpace.isoOfIsKernelPair hF a (ha.relativelyRepresentable.isPullback' a)
+  TauCeti.CategoryTheory.quotientSheaf.isoOfIsKernelPair hF a
+    (ha.relativelyRepresentable.isPullback' a)
 
 /-- The projection `h_U ⟶ U/(U ×_F U)` followed by `spacePresentation hF ha` is the atlas. -/
 @[reassoc (attr := simp)]
@@ -73,7 +74,8 @@ theorem π_spacePresentation_hom (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     quotientSpace.π (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) ≫
       (spacePresentation hF ha).hom = a :=
   have := ha.isLocallySurjective
-  quotientSpace.π_isoOfIsKernelPair_hom hF a (ha.relativelyRepresentable.isPullback' a)
+  TauCeti.CategoryTheory.quotientSheaf.yonedaπ_isoOfIsKernelPair_hom hF a
+    (ha.relativelyRepresentable.isPullback' a)
 
 /-- The atlas followed by the inverse of `spacePresentation hF ha` is the projection
 `h_U ⟶ U/(U ×_F U)`. -/

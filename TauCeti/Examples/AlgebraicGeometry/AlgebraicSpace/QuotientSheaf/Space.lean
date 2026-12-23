@@ -35,7 +35,7 @@ variable {X U : Scheme.{u}}
 theorem isAlgebraicSpace_kernelPair (q : U ⟶ X) [Flat q] [LocallyOfFinitePresentation q]
     [Surjective q] : IsAlgebraicSpace (quotientSpace (pullback.snd q q) (pullback.fst q q)) :=
   (IsAlgebraicSpace.yoneda_obj X).of_iso
-    (quotientSpace.isoOfQuotientSheafIso (quotientSheaf.kernelPairIso q)).symm
+    (TauCeti.CategoryTheory.quotientSheaf.yonedaIso (quotientSheaf.kernelPairIso q)).symm
 
 /-- For the kernel pair of an étale surjective morphism, the projection onto the quotient is an
 étale atlas. -/
@@ -52,12 +52,14 @@ theorem isAlgebraicSpace_fold (X : Scheme.{u}) (ι : Type*) [Small.{u} ι] [None
       (pullback.snd (Sigma.desc fun _ : ι ↦ 𝟙 X) (Sigma.desc fun _ : ι ↦ 𝟙 X))
       (pullback.fst (Sigma.desc fun _ : ι ↦ 𝟙 X) (Sigma.desc fun _ : ι ↦ 𝟙 X))) :=
   (IsAlgebraicSpace.yoneda_obj X).of_iso
-    (quotientSpace.isoOfQuotientSheafIso (quotientSheaf.sigmaDescIdKernelPairIso X ι)).symm
+    (TauCeti.CategoryTheory.quotientSheaf.yonedaIso
+      (quotientSheaf.sigmaDescIdKernelPairIso X ι)).symm
 
 /-- The quotient of a scheme by the diagonal relation is an algebraic space. -/
 theorem isAlgebraicSpace_id (X : Scheme.{u}) : IsAlgebraicSpace (quotientSpace (𝟙 X) (𝟙 X)) :=
-  (IsAlgebraicSpace.yoneda_obj X).of_iso (quotientSpace.isoOfQuotientSheafIso
-    (QuotientSheafExample.diagonalQuotientSheafIso X).symm).symm
+  (IsAlgebraicSpace.yoneda_obj X).of_iso
+    (TauCeti.CategoryTheory.quotientSheaf.yonedaIso
+      (QuotientSheafExample.diagonalQuotientSheafIso X).symm).symm
 
 /-- For the diagonal relation, the projection onto the quotient is an étale atlas. -/
 theorem etaleAtlas_π_id (X : Scheme.{u}) : EtaleAtlas (quotientSpace.π (𝟙 X) (𝟙 X)) :=
