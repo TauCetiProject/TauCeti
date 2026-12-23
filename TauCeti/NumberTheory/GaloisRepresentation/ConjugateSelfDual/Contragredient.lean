@@ -40,14 +40,16 @@ semiprime span is conjugate to it
 * `TauCeti.ConjSelfDual.isConjSelfDual_iff`: the equivalence of the two forms of the notion in
   characteristic zero.
 * `TauCeti.ConjSelfDual.IsConjSelfDual.exists_apply_inv_eq_innerAut`: in characteristic zero,
-  `R(c s⁻¹)` is conjugate to the transpose of `χ(s⁻¹)^(t - 1) • R(s)`; so the two have the same
-  characteristic polynomial (`TauCeti.ConjSelfDual.IsConjSelfDual.charpoly_apply_inv`) and are
-  killed by the same polynomials
-  (`TauCeti.ConjSelfDual.IsConjSelfDual.aeval_apply_inv_eq_zero_iff`). When
-  `χ(s)^(t - 1) = 1`, `R(c s⁻¹)` and `R(s)` are killed by the same polynomials
-  (`TauCeti.ConjSelfDual.IsConjSelfDual.aeval_apply_inv_eq_zero_iff_of_pow_eq_one`) and
+  one `P` conjugates `R(c s⁻¹)` to the transpose of `χ(s⁻¹)^(t - 1) • R(s)` for every `s`; so the
+  two have the same characteristic polynomial
+  (`TauCeti.ConjSelfDual.IsConjSelfDual.charpoly_apply_inv`) and are killed by the same
+  polynomials (`TauCeti.ConjSelfDual.IsConjSelfDual.aeval_apply_inv_eq_zero_iff`). When
+  `χ(s)^(t - 1) = 1`, `R(c s⁻¹)` and `R(s)` have the same characteristic polynomial
+  (`TauCeti.ConjSelfDual.IsConjSelfDual.charpoly_apply_inv_of_pow_eq_one`), so
   `det (R(c s⁻¹) - 1) = det (R(s) - 1)`
-  (`TauCeti.ConjSelfDual.IsConjSelfDual.det_apply_inv_sub_one_of_pow_eq_one`).
+  (`TauCeti.ConjSelfDual.IsConjSelfDual.det_apply_inv_sub_one_of_pow_eq_one`), and are killed by
+  the same polynomials
+  (`TauCeti.ConjSelfDual.IsConjSelfDual.aeval_apply_inv_eq_zero_iff_of_pow_eq_one`).
 
 ## References
 
@@ -135,12 +137,12 @@ theorem isConjSelfDual_iff [CharZero K] :
   ⟨fun h ↦ ⟨h.continuous, h.isSemisimpleRepresentation, h.exists_mul_eq_mul⟩,
     fun ⟨hcont, _, P, hP⟩ ↦ IsConjSelfDual.of_mul_eq_mul hcont P hP⟩
 
-/-- Over a field of characteristic zero, if `R` is conjugate self-dual with twist `t`, then
-`R(c s⁻¹)` is conjugate to the transpose of `χ(s⁻¹)^(t - 1) • R(s)`. -/
-theorem IsConjSelfDual.exists_apply_inv_eq_innerAut [CharZero K] (h : IsConjSelfDual c χ t R)
-    (s : G) : ∃ P : GL ι K, R (c s⁻¹) = GeneralLinearGroup.innerAut P (χ s⁻¹ ^ (t - 1) • R s)ᵀ := by
+/-- Over a field of characteristic zero, if `R` is conjugate self-dual with twist `t`, then one
+`P ∈ GL_ι(K)` conjugates `R(c s⁻¹)` to the transpose of `χ(s⁻¹)^(t - 1) • R(s)` for every `s`. -/
+theorem IsConjSelfDual.exists_apply_inv_eq_innerAut [CharZero K] (h : IsConjSelfDual c χ t R) :
+    ∃ P : GL ι K, ∀ s, R (c s⁻¹) = GeneralLinearGroup.innerAut P (χ s⁻¹ ^ (t - 1) • R s)ᵀ := by
   obtain ⟨P, hP⟩ := h.exists_mul_eq_mul
-  refine ⟨P, ?_⟩
+  refine ⟨P, fun s ↦ ?_⟩
   have hPs := hP s⁻¹
   rw [inv_inv] at hPs
   rw [GeneralLinearGroup.innerAut_apply, transpose_smul, ← hPs, mul_assoc, Units.mul_inv, mul_one]
@@ -149,28 +151,34 @@ theorem IsConjSelfDual.exists_apply_inv_eq_innerAut [CharZero K] (h : IsConjSelf
 `R(c s⁻¹)` and `χ(s⁻¹)^(t - 1) • R(s)` have the same characteristic polynomial. -/
 theorem IsConjSelfDual.charpoly_apply_inv [CharZero K] (h : IsConjSelfDual c χ t R) (s : G) :
     (R (c s⁻¹)).charpoly = (χ s⁻¹ ^ (t - 1) • R s).charpoly := by
-  obtain ⟨P, hP⟩ := h.exists_apply_inv_eq_innerAut s
-  rw [hP, GeneralLinearGroup.innerAut_apply, coe_units_inv, charpoly_units_conj, charpoly_transpose]
+  obtain ⟨P, hP⟩ := h.exists_apply_inv_eq_innerAut
+  rw [hP s, GeneralLinearGroup.innerAut_apply, coe_units_inv, charpoly_units_conj,
+    charpoly_transpose]
+
+/-- Over a field of characteristic zero, if `R` is conjugate self-dual with twist `t` and
+`χ(s)^(t - 1) = 1`, then `R(c s⁻¹)` and `R(s)` have the same characteristic polynomial. -/
+theorem IsConjSelfDual.charpoly_apply_inv_of_pow_eq_one [CharZero K]
+    (h : IsConjSelfDual c χ t R) {s : G} (hs : χ s ^ (t - 1) = 1) :
+    (R (c s⁻¹)).charpoly = (R s).charpoly := by
+  rw [h.charpoly_apply_inv, map_inv, inv_pow, hs, inv_one, one_smul]
 
 /-- Over a field of characteristic zero, if `R` is conjugate self-dual with twist `t` and
 `χ(s)^(t - 1) = 1`, then `det (R(c s⁻¹) - 1) = det (R(s) - 1)`. -/
 theorem IsConjSelfDual.det_apply_inv_sub_one_of_pow_eq_one [CharZero K]
     (h : IsConjSelfDual c χ t R) {s : G} (hs : χ s ^ (t - 1) = 1) :
     (R (c s⁻¹) - 1).det = (R s - 1).det := by
-  obtain ⟨P, hP⟩ := h.exists_apply_inv_eq_innerAut s
-  have h1 :
-      GeneralLinearGroup.innerAut P (R s)ᵀ - 1 = GeneralLinearGroup.innerAut P (R s - 1)ᵀ := by
-    rw [transpose_sub, transpose_one, map_sub, map_one]
-  rw [hP, map_inv, inv_pow, hs, inv_one, one_smul, h1, GeneralLinearGroup.innerAut_apply,
-    det_units_conj, det_transpose]
+  -- evaluate the characteristic polynomials at `1`
+  have h1 := congrArg (Polynomial.eval 1) (h.charpoly_apply_inv_of_pow_eq_one hs)
+  rw [eval_charpoly, eval_charpoly, map_one] at h1
+  rw [← neg_sub, det_neg, h1, ← det_neg, neg_sub]
 
 open Polynomial in
 /-- Over a field of characteristic zero, if `R` is conjugate self-dual with twist `t`, a polynomial
 kills `R(c s⁻¹)` exactly when it kills `χ(s⁻¹)^(t - 1) • R(s)`. -/
 theorem IsConjSelfDual.aeval_apply_inv_eq_zero_iff [CharZero K] (h : IsConjSelfDual c χ t R)
     (s : G) (Q : K[X]) : aeval (R (c s⁻¹)) Q = 0 ↔ aeval (χ s⁻¹ ^ (t - 1) • R s) Q = 0 := by
-  obtain ⟨P, hP⟩ := h.exists_apply_inv_eq_innerAut s
-  rw [hP, aeval_algEquiv, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+  obtain ⟨P, hP⟩ := h.exists_apply_inv_eq_innerAut
+  rw [hP s, aeval_algEquiv, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
     EmbeddingLike.map_eq_zero_iff, aeval_transpose, transpose_eq_zero]
 
 open Polynomial in
