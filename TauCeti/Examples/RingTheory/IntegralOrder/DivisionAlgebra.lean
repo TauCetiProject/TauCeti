@@ -49,9 +49,6 @@ example (F : Type*) [Field F] [NumberField F] (v : HeightOneSpectrum (𝓞 F))
       ∀ x, x ∈ Λ ↔ normForm a 0 b x ∈
         (algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F)).range := by
   have := (isDomain_iff_anisotropic_normForm _ _ _).2 h
-  have : IsAdicComplete (maximalIdeal (v.adicCompletionIntegers F)) (v.adicCompletionIntegers F) :=
-    (v.isAdic_maximalIdeal_adicCompletionIntegers (K := F)).isAdicComplete_iff.mpr
-      ⟨inferInstance, inferInstance⟩
   exact QuaternionAlgebra.isMaximalOrder_iff_forall_mem_iff
 
 /-! ### Hamilton's quaternions over `ℚ_2` -/

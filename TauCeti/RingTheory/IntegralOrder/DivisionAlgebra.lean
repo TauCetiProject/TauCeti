@@ -19,7 +19,9 @@ import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.Flat.ResidueBasis
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
 # The maximal order of a division algebra over a complete discrete valuation ring
@@ -190,15 +192,13 @@ theorem mem_integralElements {x : D} : x ∈ integralElements R K D ↔ IsIntegr
 exactly when it is integral over `R`. -/
 theorem le_integralElements_iff_isIntegral {S : Subalgebra R D} :
     S ≤ integralElements R K D ↔ Algebra.IsIntegral R S :=
-  ⟨fun h ↦ ⟨fun x ↦ (isIntegral_algHom_iff S.val Subtype.val_injective).1 (h x.property)⟩,
-    fun h x hx ↦ (h.isIntegral ⟨x, hx⟩).map S.val⟩
+  S.isIntegral_iff.symm
 
 variable {K} in
 /-- Every `R`-order of `D` lies in the valuation ring of `D`. -/
 theorem IsOrder.le_integralElements {Λ : Subalgebra R D} (h : IsOrder K Λ) :
     Λ ≤ integralElements R K D :=
-  have := h.finite
-  (le_integralElements_iff_isIntegral K).2 (.of_finite R Λ)
+  fun _ hx ↦ h.isIntegral hx
 
 /-- **The valuation ring is stable under conjugation**: every unit of `D` normalizes it. -/
 theorem units_conj_mem_integralElements_iff (u : Dˣ) {x : D} :
@@ -209,12 +209,8 @@ theorem units_conj_mem_integralElements_iff (u : Dˣ) {x : D} :
 
 /-- The integral elements of `D` span `D` over `K`. -/
 theorem span_integralElements_eq_top :
-    Submodule.span K (integralElements R K D : Set D) = ⊤ := by
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  obtain ⟨c, hc, hcx⟩ := ((IsAlgebraic.of_finite K x).restrictScalars R).exists_integral_multiple
-  have hc' : algebraMap R K c ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hc
-  rw [← inv_smul_smul₀ hc' x, algebraMap_smul]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span hcx)
+    Submodule.span K (integralElements R K D : Set D) = ⊤ :=
+  span_setOf_isIntegral_eq_top
 
 /-- The valuation ring of `D` is separated for the topology of the maximal ideal of `R`. -/
 instance isHausdorff_integralElements :
@@ -227,9 +223,9 @@ instance isHausdorff_integralElements :
   -- if `x = ϖ ^ n z`, then `c / ϖ ^ n = (c x⁻¹) z` is integral, so `ϖ ^ n` divides `c`
   have key (n : ℕ) : c ∈ maximalIdeal R ^ n := by
     have h := SModEq.zero.mp (hx n)
-    rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-      Submodule.mem_smul_pointwise_iff_exists] at h
-    obtain ⟨z, -, hz⟩ := h
+    rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow,
+      Submodule.mem_span_singleton_smul_top_iff] at h
+    obtain ⟨z, hz⟩ := h
     have hp : algebraMap R K (ϖ ^ n) ≠ 0 :=
       (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 (pow_ne_zero n hϖ.ne_zero)
     have hzu : (z : D) = (algebraMap R K (ϖ ^ n))⁻¹ • (u : D) := by
