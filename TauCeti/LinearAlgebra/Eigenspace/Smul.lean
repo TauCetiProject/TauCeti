@@ -141,8 +141,9 @@ theorem countable_setOf_exists_hasEigenvalue_one_pow_smul [FiniteDimensional K V
   · simp
   · exact (finite_setOf_hasEigenvalue_one_pow_smul f hm).countable.mono fun _ hc ↦ hc.2
 
-/-- For a family of rescalings of `f` with injectively parametrized scalars, only countably
-many parameters give a positive power of the operator the eigenvalue `1`. -/
+/-- Let `f` be an endomorphism of a finite-dimensional vector space. If `g i = c i • f` and `c`
+is injective, only countably many parameters `i` give a positive power of `g i` the eigenvalue
+`1`. -/
 theorem countable_setOf_exists_hasEigenvalue_one_pow_of_eq_smul [FiniteDimensional K V]
     (f : End K V) {ι : Type*} {c : ι → K} {g : ι → End K V} (hc : Function.Injective c)
     (hg : ∀ i, g i = c i • f) :

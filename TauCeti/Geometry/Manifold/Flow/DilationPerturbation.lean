@@ -452,11 +452,14 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     rfl) hσ.le (fun t ht ↦ (hrO (hball t ht)).1) hF_axis hF_deriv
   let A : TangentSpace I p →L[ℝ] E := mfderiv I 𝓘(ℝ, E) φ p
   have hA : A.IsInvertible := φ.isInvertible_mfderiv hn hpφ
+  -- The tangent space of `E` at `φ p` is definitionally `E`, so `hφv p hpφ` gives `A (v p) = u`.
+  have hAu : A.inverse u = v p :=
+    (congrArg A.inverse (hφv p hpφ).symm).trans (hA.inverse_apply_self _)
   simpa only [add_sub_cancel] using returnDerivative_eq_smul_of_eqOn_compl hv1 hP hp
     (hv_axis σ hσσ).1 hw (hw_axis σ hσσ).1 ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
     (fun ξ ↦ Submodule.mem_span_singleton.2 ⟨_, by
-      simpa only [← show A (v p) = u from hφv p hpφ, hA.inverse_apply_self] using!
-        (hA.inverse_dilation_apply_sub_smul ℓ u (Real.exp a) ξ).symm⟩)
+      rw [← hAu]
+      exact (hA.inverse_dilation_apply_sub_smul ℓ u (Real.exp a) ξ).symm⟩)
     (fun ξ ↦ (hw_deriv ξ).trans
       ((congrArg _ (hA.self_apply_inverse _).symm).trans (hv_deriv _).symm)) hK.isClosed
     (fun x hx ↦ (by simp [hWK x hx] : (v + a • W) x = v x))
