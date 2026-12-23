@@ -48,8 +48,9 @@ the submanifold locus is contained in the `C^∞` regular locus, whatever `P` is
 * `TauCeti.submanifoldLocus_inter_of_isOpen`: the locus is local in the ambient manifold.
 * `TauCeti.exists_isOpen_submanifoldLocus_eq_inter`: the locus of `S` is open in `S`.
 * `TauCeti.isEmbeddedSubmanifoldWith_submanifoldLocus`: the locus is an embedded submanifold.
-* `Diffeomorph.submanifoldLocus_image`: the locus is transported by diffeomorphisms whose
-  differential matches the conditions on tangent spaces.
+* `Diffeomorph.submanifoldLocus_image`, `Diffeomorph.isEmbeddedSubmanifoldWith_image_iff`: the
+  locus and embedded submanifolds are transported by diffeomorphisms whose differential matches the
+  conditions on tangent spaces.
 -/
 
 public section
@@ -120,6 +121,12 @@ theorem IsEmbeddedSubmanifoldWith.submanifoldLocus_eq (h : IsEmbeddedSubmanifold
   isEmbeddedSubmanifoldWith_iff_eq.1 h
 
 variable (I d P) in
+/-- The submanifold locus of the empty set is empty. -/
+@[simp]
+theorem submanifoldLocus_empty : submanifoldLocus I d P (∅ : Set M) = ∅ :=
+  subset_empty_iff.1 submanifoldLocus_subset
+
+variable (I d P) in
 /-- The empty set is an embedded submanifold of every dimension. -/
 @[simp]
 theorem isEmbeddedSubmanifoldWith_empty : IsEmbeddedSubmanifoldWith I d P (∅ : Set M) :=
@@ -140,6 +147,20 @@ theorem submanifoldLocus_congr
     submanifoldLocus I d P S = submanifoldLocus I d Q S :=
   (submanifoldLocus_mono_condition fun x L hL ↦ (h x L hL).1).antisymm
     (submanifoldLocus_mono_condition fun x L hL ↦ (h x L hL).2)
+
+/-- Weakening the condition on `d`-dimensional tangent spaces preserves embedded submanifolds. -/
+theorem IsEmbeddedSubmanifoldWith.mono_condition (hS : IsEmbeddedSubmanifoldWith I d P S)
+    (h : ∀ x (L : Submodule ℝ (TangentSpace I x)), finrank ℝ L = d → P x L → Q x L) :
+    IsEmbeddedSubmanifoldWith I d Q S :=
+  isEmbeddedSubmanifoldWith_iff_subset.2
+    ((isEmbeddedSubmanifoldWith_iff_subset.1 hS).trans (submanifoldLocus_mono_condition h))
+
+/-- Being an embedded submanifold depends only on the condition on `d`-dimensional tangent
+spaces. -/
+theorem isEmbeddedSubmanifoldWith_congr
+    (h : ∀ x (L : Submodule ℝ (TangentSpace I x)), finrank ℝ L = d → (P x L ↔ Q x L)) :
+    IsEmbeddedSubmanifoldWith I d P S ↔ IsEmbeddedSubmanifoldWith I d Q S := by
+  rw [isEmbeddedSubmanifoldWith_iff_eq, isEmbeddedSubmanifoldWith_iff_eq, submanifoldLocus_congr h]
 
 /-- In a manifold whose model has no boundary, points of the submanifold locus, for any condition on
 the tangent spaces, are points near which the set is a `C^∞` embedded submanifold in the sense of
@@ -299,6 +320,14 @@ theorem _root_.Diffeomorph.submanifoldLocus_image (Φ : M ≃ₘ⟮I, I⟯ M₂)
   ext y
   obtain ⟨x, rfl⟩ := (EquivLike.surjective Φ) y
   rw [Φ.apply_mem_submanifoldLocus_image_iff hP, (EquivLike.injective Φ).mem_set_image]
+
+/-- If the differential of a diffeomorphism `Φ` matches the condition `P` with the condition `P₂`,
+then `Φ '' S` is an embedded submanifold for `P₂` exactly when `S` is one for `P`. -/
+theorem _root_.Diffeomorph.isEmbeddedSubmanifoldWith_image_iff (Φ : M ≃ₘ⟮I, I⟯ M₂)
+    (hP : ∀ x L, P₂ (Φ x) (L.map (mfderiv I I Φ x).toLinearMap) ↔ P x L) :
+    IsEmbeddedSubmanifoldWith I d P₂ (Φ '' S) ↔ IsEmbeddedSubmanifoldWith I d P S := by
+  rw [isEmbeddedSubmanifoldWith_iff_eq, isEmbeddedSubmanifoldWith_iff_eq,
+    Φ.submanifoldLocus_image hP, (EquivLike.injective Φ).image_injective.eq_iff]
 
 end Transport
 

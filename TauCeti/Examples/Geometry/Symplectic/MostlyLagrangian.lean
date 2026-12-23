@@ -52,8 +52,7 @@ theorem isMostlyLagrangian_range_smul {v : ℂ} (hv : v ≠ 0) :
     Complex.finrank_real_complex).isMostlyLagrangian_range
       (isClosedEmbedding_smul_left hv).isClosed_range
 
-/-- **The union of the two axes of `ℂ` is mostly Lagrangian**, although it is not a submanifold at
-the origin. -/
+/-- **The union of the two axes of `ℂ` is mostly Lagrangian.** -/
 theorem isMostlyLagrangian_axes : hσ.IsMostlyLagrangian {z : ℂ | z.im = 0 ∨ z.re = 0} := by
   have h : {z : ℂ | z.im = 0 ∨ z.re = 0} =
       range (fun t : ℝ ↦ t • (1 : ℂ)) ∪ range (fun t : ℝ ↦ t • Complex.I) := by

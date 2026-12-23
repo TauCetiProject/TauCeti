@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Stratification
 public import TauCeti.Geometry.Manifold.LowerDimensional
 import TauCeti.Geometry.Manifold.Baire
-import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 
 /-!
 # Closed sets which are submanifolds off a lower-dimensional subset
@@ -98,6 +98,14 @@ theorem IsMostlySubmanifold.isLowerDimensional_sdiff (h : IsMostlySubmanifold I 
     IsLowerDimensional I d (A \ submanifoldLocus I d P A) :=
   (isMostlySubmanifold_iff_isLowerDimensional.1 h).2
 
+/-- Weakening the condition on `d`-dimensional tangent spaces preserves the sets which are mostly a
+submanifold. -/
+theorem IsMostlySubmanifold.mono_condition (hA : IsMostlySubmanifold I d P A)
+    (h : ∀ x (L : Submodule ℝ (TangentSpace I x)), finrank ℝ L = d → P x L → Q x L) :
+    IsMostlySubmanifold I d Q A :=
+  isMostlySubmanifold_iff_isLowerDimensional.2 ⟨hA.isClosed,
+    hA.isLowerDimensional_sdiff.mono (sdiff_subset_sdiff_right (submanifoldLocus_mono_condition h))⟩
+
 /-- The condition on tangent spaces matters only for `d`-dimensional subspaces. -/
 theorem isMostlySubmanifold_congr
     (h : ∀ x (L : Submodule ℝ (TangentSpace I x)), finrank ℝ L = d → (P x L ↔ Q x L)) :
@@ -175,14 +183,8 @@ theorem isMostlySubmanifold_zero_iff [FiniteDimensional ℝ E] [I.Boundaryless] 
     exact ((subsingleton_range f).eq_singleton_of_mem (hfU.superset ⟨hx, hxU⟩))
   · obtain ⟨U, hU, hUA⟩ := h x hx
     have hxU : x ∈ U := (hUA.superset (mem_singleton x)).1
-    have hinj (y : EuclideanSpace ℝ (Fin 0)) :
-        Injective (mfderiv (𝓡 0) I (fun _ : EuclideanSpace ℝ (Fin 0) ↦ x) y) :=
-      have : Subsingleton (TangentSpace (𝓡 0) y) :=
-        inferInstanceAs (Subsingleton (EuclideanSpace ℝ (Fin 0)))
-      injective_of_subsingleton _
     refine mem_submanifoldLocus.2 ⟨hx, U, hU, hxU, fun _ ↦ x,
-      ⟨contMDiff_const.isImmersion_of_injective_mfderiv (by simp) hinj, .of_subsingleton _⟩, ?_,
-      fun y ↦ ?_⟩
+      isSmoothEmbedding_const_of_subsingleton (by simp) x, ?_, fun y ↦ ?_⟩
     · rw [range_const, inter_comm, hUA]
     · rw [mfderiv_const, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
       exact hP x

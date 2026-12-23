@@ -26,8 +26,14 @@ open scoped Manifold
 
 namespace TauCeti.Examples.MostlyLegendrian
 
+/-- The set `{0} ∪ {1 / (k + 1) | k : ℕ}`, a convergent sequence with its limit, is closed. -/
+theorem isClosed_insert_zero_range :
+    IsClosed (insert 0 (range fun k : ℕ ↦ 1 / ((k : ℝ) + 1))) :=
+  (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).isCompact_insert_range.isClosed
+
 /-- **A convergent sequence with its limit is not mostly Legendrian on a line.** The set
-`{0} ∪ {1 / (k + 1) | k : ℕ}` is closed, but it is not discrete at `0`. -/
+`{0} ∪ {1 / (k + 1) | k : ℕ}` is closed (`isClosed_insert_zero_range`), but it is not discrete at
+`0`. -/
 theorem not_isMostlyLegendrian_insert_zero_range
     (D : Π x : ℝ, Submodule ℝ (TangentSpace 𝓘(ℝ) x)) :
     ¬ IsMostlyLegendrian D (insert 0 (range fun k : ℕ ↦ 1 / ((k : ℝ) + 1))) := by

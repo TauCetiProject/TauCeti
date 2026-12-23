@@ -33,9 +33,9 @@ instance `TauCeti.isMostlySubmanifold_iff_isLowerDimensional`,
 * `TauCeti.mem_legendrianLocus_iff`: the Legendrian locus in terms of Legendrian embeddings.
 * `TauCeti.IsLegendrianEmbedding.isMostlyLegendrian_range`: the closed image of a Legendrian
   embedding of a manifold without boundary is mostly Legendrian.
-* `TauCeti.IsContactDistribution.isMostlyLegendrian_of_isSubmanifoldStratification`: a closed
-  subset of a second-countable contact manifold with a finite stratification by isotropic
-  submanifolds is mostly Legendrian.
+* `TauCeti.IsSubmanifoldStratification.isMostlyLegendrian`: a closed subset of a
+  second-countable contact manifold with a finite stratification by isotropic submanifolds is
+  mostly Legendrian.
 * `TauCeti.isMostlyLegendrian_iff_of_finrank_eq_one`: in dimension one, if the model has no
   boundary, the mostly Legendrian subsets are the closed discrete ones.
 * `Diffeomorph.isMostlyLegendrian_image_iff`: invariance under contactomorphisms.
@@ -148,11 +148,10 @@ theorem IsEmbeddedSubmanifoldWith.le_finrank_div_two_of_isContactDistribution {k
 contact manifold, with a finite stratification by submanifolds tangent to the contact structure in
 which the closure of a stratum meets the other strata only in strictly smaller dimension, is mostly
 Legendrian. -/
-theorem IsContactDistribution.isMostlyLegendrian_of_isSubmanifoldStratification
-    [SecondCountableTopology M] (hD : IsContactDistribution I 1 D)
+theorem IsSubmanifoldStratification.isMostlyLegendrian [SecondCountableTopology M]
     {ι : Type*} [Finite ι] {S : ι → Set M} {dim : ι → ℕ}
-    (h : IsSubmanifoldStratification I (fun x L ↦ L ≤ D x) S dim A) (hA : IsClosed A) :
-    IsMostlyLegendrian D A :=
+    (h : IsSubmanifoldStratification I (fun x L ↦ L ≤ D x) S dim A)
+    (hD : IsContactDistribution I 1 D) (hA : IsClosed A) : IsMostlyLegendrian D A :=
   h.isMostlySubmanifold hA fun i ↦
     (h.isEmbeddedSubmanifoldWith i).le_finrank_div_two_of_isContactDistribution hD
 

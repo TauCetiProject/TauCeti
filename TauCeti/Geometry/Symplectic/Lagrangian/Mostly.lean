@@ -33,9 +33,9 @@ instance `TauCeti.isMostlySubmanifold_iff_isLowerDimensional`,
   Lagrangian embeddings.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianEmbedding.isMostlyLagrangian_range`: the closed
   image of a Lagrangian embedding of a manifold without boundary is mostly Lagrangian.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.isMostlyLagrangian_of_isSubmanifoldStratification`: a
-  closed subset of a second-countable manifold with a finite stratification by isotropic
-  submanifolds is mostly Lagrangian.
+* `TauCeti.IsSubmanifoldStratification.isMostlyLagrangian`: a closed subset of a
+  second-countable manifold with a finite stratification by isotropic submanifolds is mostly
+  Lagrangian.
 * `Diffeomorph.isMostlyLagrangian_image_iff`: invariance under symplectomorphisms.
 
 ## References
@@ -123,7 +123,7 @@ theorem _root_.TauCeti.IsEmbeddedSubmanifoldWith.le_finrank_div_two_of_isIsotrop
 manifold with a nondegenerate two-form, with a finite stratification by isotropic submanifolds in
 which the closure of a stratum meets the other strata only in strictly smaller dimension, is mostly
 Lagrangian. -/
-theorem isMostlyLagrangian_of_isSubmanifoldStratification [SecondCountableTopology M]
+theorem _root_.TauCeti.IsSubmanifoldStratification.isMostlyLagrangian [SecondCountableTopology M]
     {ι : Type*} [Finite ι] {S : ι → Set M} {dim : ι → ℕ}
     (h : IsSubmanifoldStratification I (fun x L ↦ (hσ.symplecticFormAt x).IsIsotropic L) S dim A)
     (hA : IsClosed A) : hσ.IsMostlyLagrangian A := by
