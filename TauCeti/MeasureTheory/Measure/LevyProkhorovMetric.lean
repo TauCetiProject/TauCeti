@@ -139,21 +139,12 @@ theorem levyProkhorovEDist_map_le_of_edist_le
     (ρ : Measure X) {F G : X → Z} (hF : AEMeasurable F ρ) (hG : AEMeasurable G ρ)
     {δ : ℝ≥0∞} (hδ : ∀ᵐ x ∂ρ, edist (F x) (G x) ≤ δ) :
     levyProkhorovEDist (ρ.map F) (ρ.map G) ≤ δ := by
-  -- Both inequalities have the same shape, with the roles of `F` and `G` swapped.
-  have key {F G : X → Z} (hF : AEMeasurable F ρ) (hG : AEMeasurable G ρ)
-      (hδ : ∀ᵐ x ∂ρ, edist (F x) (G x) ≤ δ) {ε : ℝ≥0∞} (hδε : δ < ε) (hε : ε < ∞)
-      {B : Set Z} (hB : MeasurableSet B) :
-      ρ.map F B ≤ ρ.map G (thickening ε.toReal B) + ε := by
-    rw [Measure.map_apply_of_aemeasurable hF hB]
-    refine (measure_mono_ae ?_).trans ((Measure.le_map_apply hG _).trans le_self_add)
-    filter_upwards [hδ] with x hx hxB
-    refine (mem_thickening_iff_exists_edist_lt _ _).2 ⟨F x, hxB, ?_⟩
-    rw [edist_comm, ENNReal.ofReal_toReal hε.ne]
-    exact hx.trans_lt hδε
-  have hδ' : ∀ᵐ x ∂ρ, edist (G x) (F x) ≤ δ := by
-    filter_upwards [hδ] with x hx using edist_comm (F x) (G x) ▸ hx
-  exact levyProkhorovEDist_le_of_forall _ _ _ fun ε B hδε hε hB ↦
-    ⟨key hF hG hδ hδε hε hB, key hG hF hδ' hδε hε hB⟩
+  refine le_of_forall_gt_imp_ge_of_dense fun ε hδε ↦
+    TauCeti.levyProkhorovEDist_map_le_of_forall hF hG (fun A _ ↦ ?_) fun A _ ↦ ?_
+  · refine (measure_mono_ae ?_).trans le_self_add
+    exact hδ.mono fun x hx hxA ↦ ⟨x, hxA, hx.trans_lt hδε⟩
+  · refine (measure_mono_ae ?_).trans le_self_add
+    exact hδ.mono fun x hx hxA ↦ ⟨x, hxA, edist_comm (F x) (G x) ▸ hx.trans_lt hδε⟩
 
 end MeasureTheory.Measure
 
