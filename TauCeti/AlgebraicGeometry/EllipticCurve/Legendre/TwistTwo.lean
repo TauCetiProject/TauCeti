@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
 public import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # An order-four point on the Legendre twist by two
@@ -72,8 +73,8 @@ private theorem twistTwo_add_ne_zero (hi : i ^ 2 = -1) (htv : 2 * t ^ 2 + 2 * v 
   have : (1 : K) = 0 := by linear_combination 2 * (t - i * v) * h + 2 * v ^ 2 * hi - htv
   exact one_ne_zero this
 
-private theorem twistTwo_four_ne_zero (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) : (4 : K) ≠ 0 := by
-  simpa only [show (2 : K) ^ 2 = 4 by norm_num] using pow_ne_zero 2 (twistTwo_two_ne_zero htv)
+private theorem twistTwo_four_ne_zero (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) : (4 : K) ≠ 0 :=
+  mt four_eq_zero_iff_two_eq_zero.1 (twistTwo_two_ne_zero htv)
 
 private theorem twistTwoHalf_y_ne_zero (ht : t ≠ 0) (hv : v ≠ 0) (hi : i ^ 2 = -1)
     (htv : 2 * t ^ 2 + 2 * v ^ 2 = 1) : 8 * i * t * v * (t + i * v) ≠ 0 := by
@@ -157,7 +158,9 @@ theorem scaledLegendreSquareClassEquiv_μ₀_scaledLegendreTwistTwoHalf
   have hx₁ : 4 * t ^ 2 + 4 * i * t * v - 2 = 4 * i * v * (t + i * v) := by
     rw [twistTwoHalf_sub_two hi htv]
     ring
-  have hx₂ : 4 * t ^ 2 + 4 * i * t * v - 2 * (2 * t ^ 2) = 4 * i * t * v := by ring
+  have hx₂ : 4 * t ^ 2 + 4 * i * t * v - 2 * (2 * t ^ 2) = 4 * i * t * v := by
+    simpa only [scaledLegendreTwistTwoHalf_eq_some, Point.xCoord_some] using
+      xCoord_scaledLegendreTwistTwoHalf_sub ht hv hi htv
   rw [scaledLegendreTwistTwoHalf_eq_some, μ₀_some, scaledLegendreSquareClassEquiv_μX_of_ne _ _ _
     (by rw [hx₀]; simp [h4, ht, hsum])
     (sub_ne_zero.mp (by rw [hx₁]; simp [h4, hi₀, hv, hsum]))
