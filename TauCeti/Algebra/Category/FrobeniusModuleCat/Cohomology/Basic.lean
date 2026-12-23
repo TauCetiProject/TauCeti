@@ -183,6 +183,15 @@ theorem kerEquivOfIsoOfAlgebra_apply_val (x : LinearMap.ker (M.frobeniusSubOneOf
     (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom) x).trans
     (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x.val)
 
+@[simp] theorem kerEquivOfIsoOfAlgebra_symm_apply_val
+    (x : LinearMap.ker (N.frobeniusSubOneOfAlgebra hσ)) :
+    ((kerEquivOfIsoOfAlgebra hσ e).symm x).val = e.inv.hom.f x.val := by
+  have he := kerEquivOfIsoOfAlgebra_apply_val hσ e ((kerEquivOfIsoOfAlgebra hσ e).symm x)
+  rw [LinearEquiv.apply_symm_apply] at he
+  exact (((forget σ).mapIso e).hom_inv_id_apply
+    ((kerEquivOfIsoOfAlgebra hσ e).symm x).val).symm.trans
+    (congrArg e.inv.hom.f he.symm)
+
 /-- Transport obstruction classes along a horizontal isomorphism over the constants. -/
 noncomputable def cokerEquivOfIsoOfAlgebra :
     (M.carrier ⧸ LinearMap.range (M.frobeniusSubOneOfAlgebra hσ)) ≃ₗ[k]
@@ -197,6 +206,14 @@ theorem cokerEquivOfIsoOfAlgebra_mk (x : M.carrier) :
   exact (LinearMap.cokerEquivOfComp_mk _ _
     (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom) x).trans
     (congrArg Submodule.Quotient.mk (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x))
+
+@[simp] theorem cokerEquivOfIsoOfAlgebra_symm_mk (x : N.carrier) :
+    (cokerEquivOfIsoOfAlgebra hσ e).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (e.inv.hom.f x) := by
+  apply (cokerEquivOfIsoOfAlgebra hσ e).injective
+  rw [LinearEquiv.apply_symm_apply, cokerEquivOfIsoOfAlgebra_mk]
+  exact congrArg Submodule.Quotient.mk
+    (((forget σ).mapIso e).inv_hom_id_apply x).symm
 
 end IsoOfAlgebra
 
