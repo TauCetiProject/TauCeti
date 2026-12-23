@@ -92,20 +92,6 @@ local instance isArtinianRing_groupAlgebra {k G : Type u} [Field k] [Monoid G] [
     IsArtinianRing k[G] :=
   IsArtinianRing.of_finite k k[G]
 
-section OfModule
-
-variable {k G : Type u} [Field k] [Monoid G] [Finite G]
-
-/-- The finitely generated group-algebra module of the representation built
-from a module `M`. -/
-private noncomputable def fgModuleCatOfModule (M : Type u) [AddCommGroup M] [Module k[G] M]
-    [Module.Finite k[G] M] : FGModuleCat.{u} k[G] :=
-  letI : AddCommGroup (Representation.ofModule (k := k) (G := G) M).asModule :=
-    inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M))
-  FGModuleCat.of k[G] (Representation.ofModule (k := k) (G := G) M).asModule
-
-end OfModule
-
 section FamilyBaseChange
 
 variable {k L G : Type u} [Field k] [Field L] [Algebra k L]
@@ -144,27 +130,10 @@ private theorem isSimpleModule_asModule_repOfSimple (i : I) :
     ((Representation.isSimpleModule_iff_irreducible_ofModule (k := k) (G := G)
       (S i : Type u)).mp inferInstance)
 
-/-- The finitely generated module over `L[G]` of the base-changed
-representation built from a `k[G]`-module `M`. -/
-noncomputable def fgModuleCatOfBaseChangeModule (M : Type u) [AddCommGroup M]
-    [Module k[G] M] [Module.Finite k[G] M] : FGModuleCat.{u} L[G] :=
-  FGModuleCat.of L[G]
-    (Representation.baseChange L (Representation.ofModule (k := k) (G := G) M)).asModule
-
-omit [∀ i, IsSimpleModule k[G] (S i : Type u)] in
-/-- The carrier of `fgModuleCatOfBaseChangeModule M` is the module of the
-base-changed representation of `M`. -/
-@[simp]
-theorem coe_fgModuleCatOfBaseChangeModule (M : Type u) [AddCommGroup M]
-    [Module k[G] M] [Module.Finite k[G] M] :
-    (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) M : Type u)
-      = (Representation.baseChange L (Representation.ofModule (k := k) (G := G) M)).asModule :=
-  (rfl)
-
 /-- The family of scalar extensions of the simple family `S`: its `i`-th
 member is the module of the base-changed representation of `S i`. -/
 noncomputable def baseChangeSimpleFamily (i : I) : FGModuleCat.{u} L[G] :=
-  fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (S i : Type u)
+  fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (S i : Type u)
 
 omit [∀ i, IsSimpleModule k[G] (S i : Type u)] in
 /-- The carrier of the `i`-th base-changed family member is the module of the
@@ -173,39 +142,7 @@ base-changed representation of `S i`. -/
 theorem coe_baseChangeSimpleFamily (i : I) :
     (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u)
       = (Representation.baseChange L (repOfSimple S i)).asModule :=
-  (rfl)
-
-/-- The class formula `TauCeti.groupAlgebraBaseChangeK0_of_asModule`, stated
-for the finitely generated module built from a general module `M`. -/
-private theorem groupAlgebraBaseChangeK0_of_fgModuleCatOfModule (M : Type u)
-    [AddCommGroup M] [Module k[G] M] [Module.Finite k[G] M] :
-    groupAlgebraBaseChangeK0 (k := k) L (G := G) (ExactK0.of (fgModuleCatOfModule M))
-      = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) M) :=
-  @TauCeti.groupAlgebraBaseChangeK0_of_asModule k L _ _ _ G _ _
-    (RestrictScalars k k[G] M)
-    (inferInstanceAs (AddCommGroup (RestrictScalars k k[G] M)))
-    (RestrictScalars.module k k[G] M) (moduleFiniteRestrictScalars M)
-    (Representation.ofModule (k := k) (G := G) M)
-
-/-- **The class formula for the base-changed module built from a general
-`k[G]`-module.** Scalar extension carries the Grothendieck class of a finitely
-generated `k[G]`-module `N₀` to the class of its base-changed module; the
-`Rep.counitIso` comparison between `N₀` and the module read off its
-representation is folded in. This is the general-`N₀` form specialised at the
-family members to `groupAlgebraBaseChangeK0_exactK0OfFamily`. -/
-theorem groupAlgebraBaseChangeK0_of_fgModuleCatOfBaseChangeModule (N₀ : FGModuleCat.{u} k[G]) :
-    groupAlgebraBaseChangeK0 (k := k) L (G := G) (ExactK0.of N₀)
-      = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (N₀ : Type u)) := by
-  have h1 : (ExactK0.of N₀ : ExactK0 (finiteModulesExactStructure k[G]))
-      = ExactK0.of (fgModuleCatOfModule (N₀ : Type u)) := by
-    have : Module.Finite k[G] ↑((Rep.ofModuleMonoidAlgebra ⋙ Rep.toModuleMonoidAlgebra).obj
-        (ModuleCat.of k[G] (N₀ : Type u))) :=
-      Module.Finite.equiv
-        (Rep.counitIso (ModuleCat.of k[G] (N₀ : Type u))).toLinearEquiv.symm
-    exact ExactK0.of_congr
-      ((Rep.counitIso (ModuleCat.of k[G] (N₀ : Type u))).toLinearEquiv).toFGModuleCatIso.symm
-  rw [h1]
-  exact groupAlgebraBaseChangeK0_of_fgModuleCatOfModule (N₀ : Type u)
+  coe_fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (S i : Type u)
 
 omit [∀ (i : I), IsSimpleModule k[G] (S i : Type u)] in
 /-- Scalar extension sends the class of the `i`-th member of `S` to the class
@@ -215,7 +152,7 @@ theorem groupAlgebraBaseChangeK0_exactK0OfFamily (i : I) :
     groupAlgebraBaseChangeK0 (k := k) L (G := G) (exactK0OfFamily S i)
       = exactK0OfFamily (baseChangeSimpleFamily S) i := by
   rw [exactK0OfFamily_apply, exactK0OfFamily_apply]
-  exact groupAlgebraBaseChangeK0_of_fgModuleCatOfBaseChangeModule (k := k) (L := L) (S i)
+  exact groupAlgebraBaseChangeK0_of_fgModuleCatOfBaseChangeModule (k := k) (K := L) (S i)
 
 /-- **The members of the base-changed family are simple.** Each `S i` is a
 Schurian simple module over `k`, so its scalar extension is
@@ -223,14 +160,28 @@ simple by absolute simplicity
 (`Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`).
 The Schurian hypothesis `hEnd` is stated for the endomorphism ring of the
 module of the representation of `S i`. -/
-theorem isSimpleModule_baseChangeSimpleFamily
-    (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1) (i : I) :
+theorem isSimpleModule_baseChangeSimpleFamily (i : I)
+    (hEnd : Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1) :
     IsSimpleModule L[G] (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u) :=
-  @Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
-    k L G (RestrictScalars k k[G] (S i : Type u)) _ _ _ _ _
-    (RestrictScalars.module k k[G] (S i : Type u))
-    (moduleFiniteRestrictScalars (S i : Type u)) (repOfSimple S i)
-    (isSimpleModule_asModule_repOfSimple S i) (hEnd i)
+  @IsSimpleModule.congr L[G] _
+    (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u)
+    inferInstance
+    inferInstance
+    (Representation.baseChange L (repOfSimple S i)).asModule
+    (@Representation.instAddCommGroupAsModule L G
+      (L ⊗[k] RestrictScalars k k[G] (S i : Type u)) _ _ inferInstance inferInstance
+      (Representation.baseChange L (repOfSimple S i)))
+    (@Representation.instModuleMonoidAlgebraAsModule L G
+      (L ⊗[k] RestrictScalars k k[G] (S i : Type u)) _ _
+      inferInstance inferInstance
+      (Representation.baseChange L (repOfSimple S i)))
+    (fgModuleCatOfBaseChangeModuleLinearEquiv (k := k) (K := L) (G := G)
+      (S i : Type u))
+    (@Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
+      k L G (RestrictScalars k k[G] (S i : Type u)) _ _ _ _ _
+      (RestrictScalars.module k k[G] (S i : Type u))
+      (moduleFiniteRestrictScalars (S i : Type u)) (repOfSimple S i)
+      (isSimpleModule_asModule_repOfSimple S i) hEnd)
 
 omit [∀ (i : I), IsSimpleModule k[G] (S i : Type u)] in
 /-- **The members of the base-changed family are Schurian**: the endomorphism
@@ -240,14 +191,14 @@ Schurian condition passes to scalar extensions
 Schurian hypothesis). The carrier is the module of the base-changed
 representation, which is the `i`-th family member by
 `coe_baseChangeSimpleFamily`. -/
-theorem finrank_end_baseChangeSimpleFamily_eq_one
-    (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1) (i : I) :
+theorem finrank_end_baseChangeSimpleFamily_eq_one (i : I)
+    (hEnd : Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1) :
     Module.finrank L
       (Module.End L[G] (Representation.baseChange L (repOfSimple S i)).asModule) = 1 :=
   (@Representation.finrank_end_asModule_baseChange
     k L G (RestrictScalars k k[G] (S i : Type u)) _ _ _ _ _ _
     (RestrictScalars.module k k[G] (S i : Type u))
-    (moduleFiniteRestrictScalars (S i : Type u)) (repOfSimple S i)).trans (hEnd i)
+    (moduleFiniteRestrictScalars (S i : Type u)) (repOfSimple S i)).trans hEnd
 
 end FamilyBaseChange
 
@@ -299,11 +250,10 @@ private noncomputable def linearEquiv_asModule_of_intertwiningMap_ne_zero {i j :
         (repOfSimple S i) (repOfSimple S j)).map_eq_zero_iff.mp h)))
 
 omit [Finite G] in
-/-- Intertwiners between two distinct members of a pairwise nonisomorphic
-simple family vanish: a nonzero intertwiner would be an isomorphism. -/
+/-- Intertwiners between two nonisomorphic members of a simple family
+vanish: a nonzero intertwiner would be an isomorphism. -/
 theorem finrank_intertwiningMap_repOfSimple_eq_zero
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
-    {i j : I} (hij : i ≠ j) :
+    {i j : I} (h : IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j)) :
     Module.finrank k (Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j)) = 0 := by
   have hzero : ∀ f : Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j),
       f = 0 := by
@@ -316,7 +266,7 @@ theorem finrank_intertwiningMap_repOfSimple_eq_zero
     obtain ⟨e⟩ : Nonempty
         ((repOfSimple S i).asModule ≃ₗ[k[G]] (repOfSimple S j).asModule) :=
       ⟨linearEquiv_asModule_of_intertwiningMap_ne_zero S f hf⟩
-    exact (hnoniso hij).false (ei.symm.trans (e.trans ej))
+    exact h.false (ei.symm.trans (e.trans ej))
   have hsub : Subsingleton
       (Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j)) :=
     ⟨fun f g ↦ by rw [hzero f, hzero g]⟩
@@ -326,8 +276,7 @@ theorem finrank_intertwiningMap_repOfSimple_eq_zero
 dimension zero: scalar extension preserves intertwiner dimensions, and
 intertwiners between distinct members of the original family vanish. -/
 theorem finrank_intertwiningMap_baseChange_repOfSimple_eq_zero
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
-    {i j : I} (hij : i ≠ j) :
+    {i j : I} (h : IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j)) :
     Module.finrank L (Representation.IntertwiningMap
         (Representation.baseChange L (repOfSimple S i))
         (Representation.baseChange L (repOfSimple S j))) = 0 :=
@@ -338,20 +287,19 @@ theorem finrank_intertwiningMap_baseChange_repOfSimple_eq_zero
     (repOfSimple S i) (repOfSimple S j)
     (inferInstanceAs (Module.Finite k[G]
       (Representation.ofModule (k := k) (G := G) (S i : Type u)).asModule))).trans
-    (finrank_intertwiningMap_repOfSimple_eq_zero S hnoniso hij)
+    (finrank_intertwiningMap_repOfSimple_eq_zero S h)
 
 /-- Every intertwiner between two distinct base-changed simples is zero,
 since their intertwining space has dimension zero. -/
 theorem intertwiningMap_baseChange_repOfSimple_eq_zero
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
-    {i j : I} (hij : i ≠ j) :
+    {i j : I} (h : IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j)) :
     ∀ f : Representation.IntertwiningMap
         (Representation.baseChange L (repOfSimple S i))
         (Representation.baseChange L (repOfSimple S j)), f = 0 := by
   have hfin : Module.finrank L (Representation.IntertwiningMap
       (Representation.baseChange L (repOfSimple S i))
       (Representation.baseChange L (repOfSimple S j))) = 0 :=
-    finrank_intertwiningMap_baseChange_repOfSimple_eq_zero S hnoniso hij
+    finrank_intertwiningMap_baseChange_repOfSimple_eq_zero S h
   have : IsNoetherian L (L ⊗[k] RestrictScalars k k[G] (S j : Type u)) :=
     isNoetherian_of_isNoetherianRing_of_finite L _
   have : Module.Finite L (Representation.IntertwiningMap
@@ -378,30 +326,36 @@ theorem pairwise_isEmpty_linearEquiv_baseChangeSimpleFamily
   intro i j hij
   constructor
   intro e
+  have eAs : (Representation.baseChange L (repOfSimple S i)).asModule ≃ₗ[L[G]]
+      (Representation.baseChange L (repOfSimple S j)).asModule :=
+    (fgModuleCatOfBaseChangeModuleLinearEquiv (k := k) (K := L) (G := G)
+      (S i : Type u)).symm.trans
+      (e.trans (fgModuleCatOfBaseChangeModuleLinearEquiv (k := k) (K := L) (G := G)
+        (S j : Type u)))
   have hzero : ∀ f : Representation.IntertwiningMap
       (Representation.baseChange L (repOfSimple S i))
       (Representation.baseChange L (repOfSimple S j)), f = 0 :=
-    intertwiningMap_baseChange_repOfSimple_eq_zero S hnoniso hij
-  have he0 : e.toLinearMap = 0 :=
+    intertwiningMap_baseChange_repOfSimple_eq_zero S (hnoniso hij)
+  have he0 : eAs.toLinearMap = 0 :=
     (Representation.IntertwiningMap.equivLinearMapAsModule
       (Representation.baseChange L (repOfSimple S i))
       (Representation.baseChange L (repOfSimple S j))).symm.map_eq_zero_iff.mp
       (hzero ((Representation.IntertwiningMap.equivLinearMapAsModule
         (Representation.baseChange L (repOfSimple S i))
-        (Representation.baseChange L (repOfSimple S j))).symm e.toLinearMap))
+        (Representation.baseChange L (repOfSimple S j))).symm eAs.toLinearMap))
   -- `L ⊗[k] S j` is nontrivial because `S j` is, and `L` is faithfully flat
   -- over `k`; the module instances are pinned since they do not synthesise
   -- through the `RestrictScalars` carrier here.
   have hntj : Nontrivial (RestrictScalars k k[G] (S j : Type u)) :=
     IsSimpleModule.nontrivial (R := k[G]) (M := (S j : Type u))
-  have : Nontrivial (baseChangeSimpleFamily (k := k) (L := L) (G := G) S j : Type u) :=
+  have : Nontrivial (Representation.baseChange L (repOfSimple S j)).asModule :=
     @Module.FaithfullyFlat.lTensor_nontrivial k L _ _ _ _
       (RestrictScalars k k[G] (S j : Type u))
       (instAddCommGroupRestrictScalars k k[G] (S j : Type u))
       (RestrictScalars.module k k[G] (S j : Type u)) hntj
   obtain ⟨y, hy⟩ := exists_ne
-    (0 : (baseChangeSimpleFamily (k := k) (L := L) (G := G) S j : Type u))
-  have hxy : e.toLinearMap (e.symm y) = y := LinearEquiv.apply_symm_apply e y
+    (0 : (Representation.baseChange L (repOfSimple S j)).asModule)
+  have hxy : eAs.toLinearMap (eAs.symm y) = y := LinearEquiv.apply_symm_apply eAs y
   rw [he0, LinearMap.zero_apply] at hxy
   exact hy hxy.symm
 
@@ -420,7 +374,7 @@ on `G₀`, is the `k`-coordinate at the original simple. Both sides agree on
 the simple-class basis, since scalar extension sends the `j`-th basis
 vector to the `j`-th base-changed basis vector and the coordinates of a
 simple class are the Kronecker delta in either family. -/
-theorem toIntLinearMap_jordanHolderCoordinate_comp_baseChange
+theorem toIntLinearMap_jordanHolderCoordinate_comp_groupAlgebraBaseChangeK0
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1)
     (hexhaustive : IsExhaustiveSimpleFamily S) (i : I) :
@@ -431,7 +385,7 @@ theorem toIntLinearMap_jordanHolderCoordinate_comp_baseChange
   classical
   have hSimple : ∀ i, IsSimpleModule L[G]
       (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u) :=
-    fun i ↦ isSimpleModule_baseChangeSimpleFamily S hEnd i
+    fun i ↦ isSimpleModule_baseChangeSimpleFamily S i (hEnd i)
   have hpair : Pairwise fun i j ↦ IsEmpty
       ((baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u) ≃ₗ[L[G]]
       (baseChangeSimpleFamily (k := k) (L := L) (G := G) S j : Type u)) :=
@@ -467,7 +421,7 @@ theorem jordanHolderCoordinate_baseChangeSimpleFamily
   have hcoe : ∀ x, (groupAlgebraBaseChangeK0 (k := k) L (G := G)).toAddMonoidHom x
       = groupAlgebraBaseChangeK0 (k := k) L (G := G) x := fun _ ↦ rfl
   have h := LinearMap.congr_fun
-    (toIntLinearMap_jordanHolderCoordinate_comp_baseChange (k := k) (L := L) (G := G)
+    (toIntLinearMap_jordanHolderCoordinate_comp_groupAlgebraBaseChangeK0 (k := k) (L := L) (G := G)
       S hnoniso hEnd hexhaustive i) x
   simpa only [LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap, hcoe] using h
 
@@ -488,13 +442,13 @@ theorem jordanHolderCoordinate_of_fgModuleCatOfBaseChangeModule
     (hexh : IsExhaustiveSimpleFamily S)
     {T : FGModuleCat.{u} L[G]} (N₀ : FGModuleCat.{u} k[G]) :
     jordanHolderCoordinate L[G] (T : Type u)
-        (ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (N₀ : Type u)))
+        (ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (N₀ : Type u)))
       = ((simpleClassBasis S hnoniso hexh).repr (ExactK0.of N₀)).sum
         (fun i c ↦ c • jordanHolderCoordinate L[G] (T : Type u)
           (ExactK0.of (baseChangeSimpleFamily S i))) := by
   have hclass : groupAlgebraBaseChangeK0 (k := k) L (G := G) (ExactK0.of N₀)
-      = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (N₀ : Type u)) :=
-    groupAlgebraBaseChangeK0_of_fgModuleCatOfBaseChangeModule (k := k) (L := L) N₀
+      = ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (N₀ : Type u)) :=
+    groupAlgebraBaseChangeK0_of_fgModuleCatOfBaseChangeModule (k := k) (K := L) N₀
   have hN : ((simpleClassBasis S hnoniso hexh).repr (ExactK0.of N₀)).sum
       (fun i c ↦ c • exactK0OfFamily S i) = ExactK0.of N₀ := by
     have h := (simpleClassBasis S hnoniso hexh).linearCombination_repr (ExactK0.of N₀)
@@ -528,7 +482,7 @@ theorem exists_linearEquiv_baseChangeSimpleFamily_of_surjective
       (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u)) := by
   classical
   have hmult : (1 : ℤ) ≤ jordanHolderCoordinate L[G] (T : Type u)
-      (ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (N₀ : Type u))) := by
+      (ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (N₀ : Type u))) := by
     rw [jordanHolderCoordinate_of]
     have h1 : jordanHolderMultiplicity L[G] (T : Type u) (T : Type u) = 1 :=
       @jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv (L[G]) _
@@ -536,14 +490,22 @@ theorem exists_linearEquiv_baseChangeSimpleFamily_of_surjective
         (LinearEquiv.refl L[G] (T : Type u))
     have h2 : jordanHolderMultiplicity L[G] (T : Type u) (T : Type u)
         ≤ jordanHolderMultiplicity L[G]
-          ((fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G)
+          ((fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G)
             (N₀ : Type u)) : Type u)
           (T : Type u) :=
-      jordanHolderMultiplicity_le_of_surjective Φ hΦ
+      by
+        have eN : (fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G)
+            (N₀ : Type u) : Type u) ≃ₗ[L[G]]
+            (Representation.baseChange L
+              (Representation.ofModule (k := k) (G := G) (N₀ : Type u))).asModule :=
+          fgModuleCatOfBaseChangeModuleLinearEquiv (k := k) (K := L) (G := G)
+            (N₀ : Type u)
+        exact jordanHolderMultiplicity_le_of_surjective (Φ.comp eN.toLinearMap)
+          (by simpa using hΦ.comp eN.surjective)
     rw [h1] at h2
     exact_mod_cast h2
   have hsum : jordanHolderCoordinate L[G] (T : Type u)
-        (ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (N₀ : Type u)))
+        (ExactK0.of (fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (N₀ : Type u)))
       = ((simpleClassBasis S hnoniso hexh).repr (ExactK0.of N₀)).sum
         (fun i c ↦ c • jordanHolderCoordinate L[G] (T : Type u)
           (ExactK0.of (baseChangeSimpleFamily S i))) :=
@@ -567,7 +529,7 @@ theorem exists_linearEquiv_baseChangeSimpleFamily_of_surjective
     ⟨fun e ↦ hne ⟨e.symm⟩⟩
   have h0 := @jordanHolderCoordinate_eq_zero_of_isEmpty_linearEquiv (L[G]) _ _
     (T : Type u) _ _ (baseChangeSimpleFamily S i : Type u) _ _ _
-    (isSimpleModule_baseChangeSimpleFamily S hEnd i) hEmpty
+    (isSimpleModule_baseChangeSimpleFamily S i (hEnd i)) hEmpty
   exact hi h0
 
 omit [Finite G] in
@@ -778,7 +740,7 @@ noncomputable def simpleClassBasisBaseChangeSimpleFamily
     Module.Basis I ℤ (ExactK0 (finiteModulesExactStructure L[G])) :=
   haveI : ∀ i, IsSimpleModule L[G]
       (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u) :=
-    fun i ↦ isSimpleModule_baseChangeSimpleFamily S hEnd i
+    fun i ↦ isSimpleModule_baseChangeSimpleFamily S i (hEnd i)
   simpleClassBasis (baseChangeSimpleFamily (k := k) (L := L) (G := G) S)
     (pairwise_isEmpty_linearEquiv_baseChangeSimpleFamily S hnoniso)
     (isExhaustiveSimpleFamily_baseChangeSimpleFamily S hnoniso hexh hEnd)
@@ -794,7 +756,7 @@ theorem simpleClassBasisBaseChangeSimpleFamily_apply
       = ExactK0.of (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i) :=
   haveI : ∀ i, IsSimpleModule L[G]
       (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u) :=
-    fun i ↦ isSimpleModule_baseChangeSimpleFamily S hEnd i
+    fun i ↦ isSimpleModule_baseChangeSimpleFamily S i (hEnd i)
   simpleClassBasis_apply (baseChangeSimpleFamily (k := k) (L := L) (G := G) S)
     (pairwise_isEmpty_linearEquiv_baseChangeSimpleFamily S hnoniso)
     (isExhaustiveSimpleFamily_baseChangeSimpleFamily S hnoniso hexh hEnd) i
