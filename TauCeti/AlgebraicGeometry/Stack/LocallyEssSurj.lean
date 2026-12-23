@@ -68,9 +68,13 @@ private lemma exists_fiber_of_surjective (g : Y' ⟶ Y)
   rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff] at hp
   obtain ⟨L, _, i, j, ⟨e⟩⟩ := FieldValuedObject.related_iff.1 hp
   let ℓ : Spec (CommRingCat.of L) ⟶ T := Spec.map (CommRingCat.ofHom j) ≫ q
+  -- An object of the 2-fibre product over `Spec L` is by definition one of a categorical pullback.
   refine ⟨L, inferInstance, ℓ, ⟨⟨⟨ℓ⟩⟩, x'.restrict i, ?_⟩, rfl, ?_⟩
-  · exact Y.compIso q.op (Spec.map (CommRingCat.ofHom j)).op ℓ.op rfl z ≪≫
-      e.symm ≪≫ (g.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x'.obj).symm
+  · -- The morphism `h_T ⟶ Y` given by `z` sends `ℓ` to the pullback of `z` along `ℓ`.
+    rw [Pseudofunctor.yonedaPullbackObj_app]
+    exact eqToIso (Pseudofunctor.yonedaPullbackApp_toFunctor_obj _ _ _ _ _) ≪≫
+      Y.compIso q.op (Spec.map (CommRingCat.ofHom j)).op ℓ.op rfl z ≪≫ e.symm ≪≫
+        (g.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x'.obj).symm
   · have h : ℓ default ∈ Set.range q := ⟨_, (Scheme.Hom.comp_apply _ _ _).symm⟩
     rw [T.range_fromSpecResidueField] at h
     rw [Set.range_unique, Set.mem_singleton_iff.1 h]
@@ -89,10 +93,15 @@ private lemma fst_app_obj_eq
     (hα : φ ≫ Stack.twoFiberProduct.fst.{u + 1, u}
       (Y.yonedaPullbackObj.{u + 1} T z) g = ofSheafMap α)
     {V : Scheme.{u}} (s : F.obj.obj (op V)) :
-    ((φ.app (.mk (op V))).toFunctor.obj ⟨⟨s⟩⟩).fst.down.as = α.hom.app (op V) s :=
-  (congrArg (fun β : (ofSheaf F).Hom (ofScheme T) ↦
-    ((β.app (.mk (op V))).toFunctor.obj ⟨⟨s⟩⟩).down.as) hα).trans
-      (congrArg (·.down.as) (ofSheafMap_app_toFunctor_obj α (.mk (op V)) ⟨⟨s⟩⟩))
+    ((φ.app (.mk (op V))).toFunctor.obj ⟨⟨s⟩⟩).fst.down.as = α.hom.app (op V) s := by
+  have h := congrArg (fun β : (ofSheaf F).Hom (ofScheme T) ↦
+    ((β.app (.mk (op V))).toFunctor.obj ⟨⟨s⟩⟩).down.as) hα
+  simp only [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
+    Stack.twoFiberProduct.fst_app_toFunctor] at h
+  -- The left side of `h` is now the value of `(φ.app _).toFunctor ⋙ π₁` at `s`. The fibres of the
+  -- 2-fibre product are categorical pullbacks only by definition, so `Functor.comp_obj` and
+  -- `π₁_obj` do not rewrite it, and it is identified with the first component by unfolding.
+  exact h.trans (congrArg (·.down.as) (ofSheafMap_app_toFunctor_obj α (.mk (op V)) ⟨⟨s⟩⟩))
 
 /-- Let `φ : F ≃ T ×_Y Y'` be an equivalence over `T` and `a : h_U ⟶ F` an étale atlas. If
 `g : Y' ⟶ Y` is surjective on points, then the composite `r : U ⟶ T` is surjective. -/
@@ -107,6 +116,7 @@ private lemma surjective_of_etaleAtlas (hs : Function.Surjective (pointSetMap g)
   have := hφ (.mk (op (Spec (CommRingCat.of L))))
   let Φ := (φ.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor
   let s : F.obj.obj (op (Spec (CommRingCat.of L))) := (Φ.objPreimage w).down.as
+  -- The isomorphism `Φ s ≅ w` gives an equality of first components, as `h_T` has discrete fibres.
   have hs' : α.hom.app _ s = ℓ :=
     ((fst_app_obj_eq hα s).symm.trans (Pseudofunctor.ofPresheaf.eq_of_hom (X := op _)
       (Φ.objObjPreimageIso w).hom.fst)).trans hw
@@ -139,8 +149,14 @@ private lemma localImageSieve_of_comp_eq
   let w := (φ.app (.mk (op U))).toFunctor.obj ⟨⟨s⟩⟩
   have hw : w.fst.down.as = r := (fst_app_obj_eq hα s).trans (by
     rw [← yonedaEquiv_comp, ← hr, yonedaEquiv_yoneda_map])
-  exact (g.mem_localImageSieve_iff z r).2 ⟨w.snd, ⟨w.iso.symm ≪≫ eqToIso (congrArg (fun k : U ⟶ T ↦
-    (Y.map k.op.toLoc).toFunctor.obj z) hw)⟩⟩
+  -- The morphism `h_T ⟶ Y` given by `z` sends `w.fst`, which is `r`, to the pullback of `z` along
+  -- `r`. Rewriting with `yonedaPullbackObj_app` fails, as the type of `w` depends on that morphism.
+  have hz : ((Y.yonedaPullbackObj.{u + 1} T z).app (.mk (op U))).toFunctor.obj w.fst =
+      (Y.map r.op.toLoc).toFunctor.obj z :=
+    (congrArg (fun β ↦ β.toFunctor.obj w.fst) (Pseudofunctor.yonedaPullbackObj_app _ _ _ _)).trans
+      ((Pseudofunctor.yonedaPullbackApp_toFunctor_obj _ _ _ _ _).trans
+        (congrArg (fun k : U ⟶ T ↦ (Y.map k.op.toLoc).toFunctor.obj z) hw))
+  exact (g.mem_localImageSieve_iff z r).2 ⟨w.snd, ⟨w.iso.symm ≪≫ eqToIso hz⟩⟩
 
 end Presentation
 
