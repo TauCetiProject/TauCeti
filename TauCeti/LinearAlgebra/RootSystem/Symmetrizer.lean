@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.Base
 public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
-import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.RootSystem.Irreducible
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
 
 /-!
@@ -38,8 +37,6 @@ reflections permute the roots of each length.
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
 * `RootPairing.IsSymmetrizer.restrictScalars'`: a symmetrizer of `P` is a symmetrizer of the root
   system `P.restrictScalars' K` on the spans of the roots and of the coroots over a subfield `K`.
-* `RootPairing.IsSymmetrizer.exists_linearMap`: for a finite reduced pairing over a field with a
-  base, some linear map `ψ : M → N` sends every root `β` to `d_β β^∨`.
 * `RootPairing.IsSymmetrizer.root'_weightEquivCoweight`: the isomorphism `ψ = weightEquivCoweight`
   satisfies `⟨β, ψ x⟩ = d_β ⟨x, β^∨⟩` for every weight `x`.
 * `RootPairing.IsSymmetrizer.eq_weightEquivCoweight`: `weightEquivCoweight` is the only linear map
@@ -110,37 +107,6 @@ theorem root'_apply_of_mem_rootSpan {ψ : M →ₗ[R] N}
   simpa [g, hψ] using h.symm
 
 end IsSymmetrizer
-
-/-- **A symmetrizer is the scaling of a linear map from roots to coroots**: for a finite reduced
-pairing over a field with a base, some linear map `ψ : M → N` satisfies `ψ β = d_β β^∨` for every
-root `β`. -/
-theorem IsSymmetrizer.exists_linearMap [Finite ι] {K : Type*} [Field K] [CharZero K] [Module K M]
-    [Module K N] {Q : RootPairing ι K M N} [Q.IsCrystallographic] [Q.IsReduced] {d : ι → ℕ}
-    (hd : Q.IsSymmetrizer d) (b : Q.Base) :
-    ∃ ψ : M →ₗ[K] N, ∀ i, ψ (Q.root i) = (d i : K) • Q.coroot i := by
-  -- define `ψ` on the span of the simple roots, extend it to `M`, and propagate the identity from
-  -- the simple roots to all roots along simple reflections
-  let B := Module.Basis.span b.linearIndepOn_root.linearIndependent
-  obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend (B.constr K fun i ↦ (d i : K) • Q.coroot i)
-  refine ⟨ψ, fun i ↦ ?_⟩
-  have hsymm : ∀ j k, Q.pairing j k * d k = d j * Q.pairing k j := fun j k ↦ by
-    have h := congrArg (algebraMap ℤ K) (hd.mul_pairingIn j k)
-    simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
-    linear_combination -h
-  have hrefl : ∀ j k, ψ (Q.root j) = (d j : K) • Q.coroot j →
-      ψ (Q.root k) = (d k : K) • Q.coroot k →
-      ψ (Q.root (Q.reflectionPerm k j)) = (d (Q.reflectionPerm k j) : K) •
-        Q.coroot (Q.reflectionPerm k j) := fun j k hj hk ↦ by
-    rw [root_reflectionPerm, reflection_apply_root, coroot_reflectionPerm,
-      coreflection_apply_coroot, hd.apply_reflectionPerm, map_sub, map_smul, hj, hk]
-    -- the `αₖ^∨` coefficients agree by the symmetrizer identity
-    linear_combination (norm := module) -(hsymm j k) • Q.coroot k
-  have hsimple : ∀ j ∈ b.support, ψ (Q.root j) = (d j : K) • Q.coroot j := fun j hj ↦ by
-    have h := LinearMap.congr_fun hψ (B ⟨j, hj⟩)
-    rwa [LinearMap.comp_apply, Submodule.subtype_apply, Module.Basis.constr_basis,
-      Module.Basis.coe_span_apply] at h
-  exact b.induction_reflect (p := fun j ↦ ψ (Q.root j) = (d j : K) • Q.coroot j) i
-    (fun j hj ↦ hrefl j j hj hj) hsimple fun j k hj hk ↦ hrefl j k hj (hsimple k hk)
 
 /-- **A symmetrizer of a root pairing is a symmetrizer of its restriction to the spans** of the
 roots and of the coroots over a subfield `K` in which the pairings take values. -/
