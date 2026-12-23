@@ -133,6 +133,7 @@ variable [DaggerMonoidalCategory C]
 
 /-- With respect to the dagger pairings, the mate of the dagger of the mate of `h` is the dagger
 of `h`. -/
+@[simp]
 theorem rightMate_dagger {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
     (h : Y ⟶ X) :
     rightMate pY.dagger pX.dagger (dagger (rightMate pY pX h)) = dagger h := by
