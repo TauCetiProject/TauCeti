@@ -115,6 +115,8 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
   the lower bound `t f* t ≤ ∫₀ᵗ f*`, and
   `MeasureTheory.Measure.integratedDecreasingRearrangement_eq_zero_iff`: for `t > 0`,
   `∫₀ᵗ f* = 0` exactly when `f = 0` almost everywhere.
+* `MeasureTheory.Measure.integratedDecreasingRearrangement_eq_lintegral_of_measure_univ_le`:
+  `∫₀ᵗ f* = ∫ f` once `t` is at least the total mass.
 * `MeasureTheory.Measure.integratedDecreasingRearrangement_eq_iInf_lintegral_sub`: the formula
   `∫₀ᵗ f* = inf_c (∫ (f - c) + t c)`, and
   `MeasureTheory.Measure.integratedDecreasingRearrangement_add_le`, the subadditivity
@@ -974,6 +976,13 @@ theorem integratedDecreasingRearrangement_eq_lintegral_sub (hf : AEMeasurable f 
     ← μ.lintegral_decreasingRearrangement (hf.sub_const c), ← Ioc_union_Ioi_eq_Ioi ht.le,
     lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl)]
   simp_rw [μ.decreasingRearrangement_sub_const f c, htail, add_zero]
+
+/-- Once `t` is at least the total mass, `∫₀ᵗ f*` is the full integral of `f`. -/
+theorem integratedDecreasingRearrangement_eq_lintegral_of_measure_univ_le
+    (hf : AEMeasurable f μ) {t : ℝ} (h : μ univ ≤ ENNReal.ofReal t) :
+    μ.integratedDecreasingRearrangement f t = ∫⁻ y, f y ∂μ := by
+  simp [μ.integratedDecreasingRearrangement_eq_lintegral_sub hf t,
+    μ.decreasingRearrangement_eq_zero_of_measure_univ_le f h]
 
 /-- `∫₀ᵗ f*` is the infimum over levels `c` of `∫ (f - c) + t c`. -/
 theorem integratedDecreasingRearrangement_eq_iInf_lintegral_sub (hf : AEMeasurable f μ)

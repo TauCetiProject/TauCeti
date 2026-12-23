@@ -33,7 +33,7 @@ that quantity is the weak `Lᵖ` quasi-norm `sup_{t > 0} t ^ (1 / p) f*(t)`.
 * `TauCeti.FunctionNorm.marcinkiewicz`: the Marcinkiewicz norm `‖·‖_{M_ψ}` on `μ`.
 * `TauCeti.FunctionNorm.marcinkiewicz_le_iff`: `‖f‖_{M_ψ} ≤ C` exactly when
   `∫₀ᵗ f* ≤ C ψ(t)` for all `t > 0`, for finite `C`.
-* `TauCeti.FunctionNorm.marcinkiewicz_le_of_le`,
+* `TauCeti.FunctionNorm.marcinkiewicz_anti`,
   `TauCeti.FunctionNorm.marcinkiewicz_le_mul_of_le_on_Ioc`: comparison of norms from gauge
   inequalities on the positive half-line or up to the total mass.
 * `TauCeti.FunctionNorm.hasFatouProperty_marcinkiewicz`,
@@ -113,16 +113,17 @@ theorem marcinkiewicz_le_iff {C : ℝ≥0∞} (hC : C ≠ ∞) :
   simp only [marcinkiewicz_apply, iSup₂_le_iff,
     ENNReal.div_le_iff_le_mul (Or.inr hC) (Or.inl ENNReal.ofReal_ne_top)]
 
-/-- Increasing the gauge on the positive half-line decreases the Marcinkiewicz norm. -/
-theorem marcinkiewicz_le_of_le {φ : ℝ → ℝ} (h : ∀ t, 0 < t → ψ t ≤ φ t)
+/-- The Marcinkiewicz norm is antitone in the gauge: if `ψ ≤ φ` on the positive half-line, then
+`‖f‖_{M_φ} ≤ ‖f‖_{M_ψ}`. -/
+theorem marcinkiewicz_anti {φ : ℝ → ℝ} (h : ∀ t, 0 < t → ψ t ≤ φ t)
     (f : α →ₘ[μ] ℝ≥0∞) : marcinkiewicz μ φ f ≤ marcinkiewicz μ ψ f := by
   rw [marcinkiewicz_apply, marcinkiewicz_apply]
   exact iSup₂_mono fun t ht ↦ ENNReal.div_le_div_left (ENNReal.ofReal_le_ofReal (h t ht)) _
 
-/-- Comparison up to the total mass suffices for Marcinkiewicz norms. Beyond the cutoff
-the integrated rearrangement is constant, so only the lower bound on the tail of ψ matters. -/
+/-- If `μ univ ≤ b`, `φ ≤ C ψ` on `(0, b]` and `ψ(b) ≤ ψ(t)` for all `t ≥ b`, then
+`‖f‖_{M_ψ} ≤ C ‖f‖_{M_φ}`. No condition on `φ` beyond `b` is needed. -/
 theorem marcinkiewicz_le_mul_of_le_on_Ioc {φ : ℝ → ℝ} {b C : ℝ}
-    (hb : 0 < b) (hμ : μ univ ≤ ENNReal.ofReal b) (hC : 0 < C)
+    (hμ : μ univ ≤ ENNReal.ofReal b) (hC : 0 < C)
     (htail : ∀ t, b ≤ t → ψ b ≤ ψ t)
     (h : ∀ t ∈ Ioc 0 b, φ t ≤ C * ψ t) (f : α →ₘ[μ] ℝ≥0∞) :
     marcinkiewicz μ ψ f ≤ ENNReal.ofReal C * marcinkiewicz μ φ f := by
@@ -131,25 +132,22 @@ theorem marcinkiewicz_le_mul_of_le_on_Ioc {φ : ℝ → ℝ} {b C : ℝ}
     exact le_top
   apply (marcinkiewicz_le_iff (ENNReal.mul_ne_top ENNReal.ofReal_ne_top htop)).2
   intro t ht
-  have hs : min t b ∈ Ioc 0 b := ⟨lt_min ht hb, min_le_right _ _⟩
-  have hψ : ψ (min t b) ≤ ψ t := by
-    rcases le_total t b with htb | hbt
-    · rw [min_eq_left htb]
-    · rw [min_eq_right hbt]
-      exact htail t hbt
-  have heq : μ.integratedDecreasingRearrangement f t =
-      μ.integratedDecreasingRearrangement f (min t b) := by
-    rcases le_total t b with htb | hbt
-    · rw [min_eq_left htb]
-    rw [min_eq_right hbt, μ.integratedDecreasingRearrangement_eq_lintegral_sub f.aemeasurable t,
-      μ.integratedDecreasingRearrangement_eq_lintegral_sub f.aemeasurable b,
-      μ.decreasingRearrangement_eq_zero_of_measure_univ_le f
-        (hμ.trans (ENNReal.ofReal_le_ofReal hbt)),
-      μ.decreasingRearrangement_eq_zero_of_measure_univ_le f hμ, mul_zero, mul_zero]
-  rw [heq, mul_comm (ENNReal.ofReal C), mul_assoc, ← ENNReal.ofReal_mul hC.le]
-  exact ((marcinkiewicz_le_iff htop).1 le_rfl (min t b) hs.1).trans
-    (mul_le_mul_of_nonneg_left (ENNReal.ofReal_le_ofReal
-      ((h _ hs).trans (mul_le_mul_of_nonneg_left hψ hC.le))) zero_le)
+  have key : ∀ s ∈ Ioc 0 b, ψ s ≤ ψ t → μ.integratedDecreasingRearrangement f s ≤
+      ENNReal.ofReal C * marcinkiewicz μ φ f * ENNReal.ofReal (ψ t) := fun s hs hψ ↦ by
+    rw [mul_comm (ENNReal.ofReal C), mul_assoc, ← ENNReal.ofReal_mul hC.le]
+    exact ((marcinkiewicz_le_iff htop).1 le_rfl s hs.1).trans
+      (mul_le_mul_of_nonneg_left (ENNReal.ofReal_le_ofReal
+        ((h s hs).trans (mul_le_mul_of_nonneg_left hψ hC.le))) zero_le)
+  rcases le_total t b with htb | hbt
+  · exact key t ⟨ht, htb⟩ le_rfl
+  -- Beyond the total mass the integrated rearrangement is constant.
+  rw [μ.integratedDecreasingRearrangement_eq_lintegral_of_measure_univ_le f.aemeasurable
+      (hμ.trans (ENNReal.ofReal_le_ofReal hbt)),
+    ← μ.integratedDecreasingRearrangement_eq_lintegral_of_measure_univ_le f.aemeasurable hμ]
+  rcases le_or_gt b 0 with hb | hb
+  · rw [μ.integratedDecreasingRearrangement_of_nonpos f hb]
+    exact zero_le
+  · exact key b ⟨hb, le_rfl⟩ (htail t hbt)
 
 /-- `∫₀ᵗ f* ≤ ‖f‖_{M_ψ} ψ(t)` wherever `ψ(t) > 0`. -/
 theorem integratedDecreasingRearrangement_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ≥0∞)
