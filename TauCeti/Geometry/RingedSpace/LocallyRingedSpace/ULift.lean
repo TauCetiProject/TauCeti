@@ -207,6 +207,11 @@ theorem uliftΓIso_inv_apply (f : CommRingCat.uliftFunctor.{v}.obj (Γ.obj (op X
     (uliftΓIso.{v} X).inv f = (ULift.up f.down : (ulift.{v} X).presheaf.obj (op ⊤)) :=
   (rfl)
 
+/-- Lifting global sections of `X` to global sections of the universe lift is injective. -/
+theorem uliftΓIso_inv_up_injective :
+    Function.Injective fun s : X.presheaf.obj (op ⊤) ↦ (uliftΓIso.{v} X).inv (ULift.up s) :=
+  (ConcreteCategory.bijective_of_isIso (uliftΓIso.{v} X).inv).1.comp ULift.up_injective
+
 /-! ### Morphisms -/
 
 section Hom

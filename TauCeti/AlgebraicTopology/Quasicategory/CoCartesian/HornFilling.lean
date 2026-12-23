@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Extension
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.UnionProd
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
@@ -58,6 +59,8 @@ parametrized form of Joyal's theorem, `SSet.Quasicategory.exists_lift_pre_horn_z
   with respect to monomorphisms.
 * `SSet.exists_lift_tensor_horn_zero`: families of horns `Λ[m + 2, 0]` with coCartesian initial
   edges, parametrized by a simplicial set, lift along an inner fibration.
+* `SSet.Homotopy.exists_lift_stdSimplex_two_of_isCoCartesian`: a family of lifts parametrized by a
+  simplicial set factors through a family of coCartesian lifts with the same initial map.
 
 ## References
 
@@ -299,5 +302,55 @@ theorem exists_lift_tensor_horn_zero [InnerFibration p] {Z : SSet.{u}}
   · rw [Category.assoc, (ihomOver.homEquiv l).property, braiding_hom_fst_assoc]
 
 end relative
+
+open MonoidalClosed in
+/-- **Factorization through a family of coCartesian lifts.** Let `p : X ⟶ S` be an inner fibration
+and `τ` a `2`-simplex of `S`. Let `H` and `H'` be homotopies `K ⊗ Δ[1] ⟶ X` with the same initial
+map, lying over the faces `2` and `1` of `τ`, such that the edges `{x} × Δ[1]` of `H` are
+`p`-coCartesian. Then `H` and `H'` are the faces `2` and `1` of a family `K ⊗ Δ[2] ⟶ X` of
+`2`-simplices over `τ`. Its face `0` factors `H'` through `H`. No condition is imposed on the
+edges of `H'`. -/
+theorem _root_.SSet.Homotopy.exists_lift_stdSimplex_two_of_isCoCartesian {X S K : SSet.{u}}
+    {p : X ⟶ S} [InnerFibration p] {f g g' : K ⟶ X} (H : Homotopy f g) (H' : Homotopy f g')
+    (τ : Δ[2] ⟶ S)
+    (hH : H.h ≫ p = snd _ _ ≫ stdSimplex.δ 2 ≫ τ)
+    (hH' : H'.h ≫ p = snd _ _ ≫ stdSimplex.δ 1 ≫ τ)
+    (hc : ∀ x : K _⦋0⦌,
+      (Edge.mk' (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h))).IsCoCartesian p) :
+    ∃ l : K ⊗ Δ[2] ⟶ X, K ◁ stdSimplex.δ 2 ≫ l = H.h ∧ K ◁ stdSimplex.δ 1 ≫ l = H'.h ∧
+      l ≫ p = snd _ _ ≫ τ := by
+  -- The family of horns `Λ[2, 0]` with faces the two homotopies, over `τ`.
+  let σ : (Λ[2, 0] : SSet) ⟶ (ihom K).obj X :=
+    horn₂₀.isPushout.desc (curry H.h) (curry H'.h) (by
+      rw [← curry_natural_left, ← curry_natural_left, whiskerLeft_stdSimplex_δ_one,
+        Category.assoc, Category.assoc, H.h₀, H'.h₀])
+  have hσ₀₁ : horn₂₀.ι₀₁ ≫ σ = curry H.h := horn₂₀.isPushout.inl_desc _ _ _
+  have hσ₀₂ : horn₂₀.ι₀₂ ≫ σ = curry H'.h := horn₂₀.isPushout.inr_desc _ _ _
+  have hσp : σ ≫ (ihom K).map p = curry (snd _ _ ≫ Λ[2, 0].ι ≫ τ) := by
+    refine horn₂₀.isPushout.hom_ext ?_ ?_
+    · rw [reassoc_of% hσ₀₁, ← curry_natural_right, ← curry_natural_left, hH,
+        whiskerLeft_snd_assoc, horn.ι_ι_assoc]
+    · rw [reassoc_of% hσ₀₂, ← curry_natural_right, ← curry_natural_left, hH',
+        whiskerLeft_snd_assoc, horn.ι_ι_assoc]
+  have hface₀₁ : K ◁ horn₂₀.ι₀₁ ≫ uncurry σ = H.h := by
+    rw [← uncurry_natural_left, hσ₀₁, uncurry_curry]
+  have hface₀₂ : K ◁ horn₂₀.ι₀₂ ≫ uncurry σ = H'.h := by
+    rw [← uncurry_natural_left, hσ₀₂, uncurry_curry]
+  -- Its initial edges are the coCartesian edges of `H`.
+  obtain ⟨l, hl, hlp⟩ := exists_lift_tensor_horn_zero p τ (uncurry σ)
+    (by rw [← uncurry_natural_right, hσp, uncurry_curry]) fun z ↦ by
+      refine (hc z).of_edge_eq ?_
+      rw [Edge.mk'_edge, Edge.mk'_edge, horn.edge_two_zero_eq_ι_app,
+        ← Category.id_comp (lift (const z) (𝟙 Δ[1])), Category.assoc, yonedaEquiv_comp]
+      -- Both sides are `H.h` applied to the `1`-simplex `(s₀ z, 𝟙)` of `K ⊗ Δ[1]`.
+      change H.h.app _ ((lift (const z) (𝟙 Δ[1])).app _ _) =
+        (K ◁ horn₂₀.ι₀₁ ≫ uncurry σ).app _ (K.σ 0 z, yonedaEquiv (𝟙 Δ[1]))
+      rw [hface₀₁]
+      exact congrArg (H.h.app _) (lift_const_id_app_one z _)
+  refine ⟨l, ?_, ?_, hlp⟩
+  · rw [← horn.ι_ι (0 : Fin 3) 2 (by decide), MonoidalCategory.whiskerLeft_comp_assoc, hl,
+      hface₀₁]
+  · rw [← horn.ι_ι (0 : Fin 3) 1 (by decide), MonoidalCategory.whiskerLeft_comp_assoc, hl,
+      hface₀₂]
 
 end SSet
