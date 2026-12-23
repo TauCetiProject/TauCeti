@@ -13,11 +13,13 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 /-!
 # Matrix traces and polynomial trace elements in a submodule or subalgebra
 
-Let `K` be a commutative `R`-algebra and `S` an index type. This file shows that families of
-matrices indexed by `S` have their traces in a given `R`-submodule `𝕋` of `S → K`, and, when `𝕋` is
-an `R`-subalgebra, packages the traces of a family of representations as elements of `𝕋`. The model
-case is a Hecke algebra `𝕋`, viewed as functions on its systems of eigenvalues `x ∈ S`, and the
-Galois representations `ρ x` attached to them.
+Let `K` be an `R`-algebra, `S` an index type and `𝕋` an `R`-submodule of `S → K`. This file shows
+that the traces of a family of matrices indexed by `S` lie in `𝕋` if the coefficients of degree
+`card n - 1` of their characteristic polynomials do. It also shows that, if the traces of a family
+of representations `ρ x`, `x ∈ S`, lie in `𝕋`, then so do the traces of the `P(ρ x h) * ρ x g` for
+polynomials `P` over `R`. When `𝕋` is an `R`-subalgebra, it packages the latter as elements of `𝕋`.
+The model case is a Hecke algebra `𝕋`, viewed as functions on its systems of eigenvalues `x ∈ S`,
+and the Galois representations `ρ x` attached to them.
 
 * `TauCeti.trace_mem_submodule_of_charpoly_coeff_mem`: if the degree-`(card n - 1)` coefficient of
   `(M x).charpoly` lies in `𝕋`, then `fun x ↦ (M x).trace` lies in `𝕋`.
@@ -69,9 +71,9 @@ theorem trace_mem_submodule_of_charpoly_coeff_mem [Ring R] [CommRing K] [Module 
 
 variable [Monoid G]
 
-section CommSemiring
+section Semiring
 
-variable [CommSemiring R] [CommSemiring K] [Algebra R K]
+variable [CommSemiring R] [Semiring K] [Algebra R K]
 
 /-- For a family of matrix representations `ρ : S → G →* Matrix n n K` whose traces lie in an
 `R`-submodule `𝕋` of `S → K`, the polynomial trace function
@@ -124,11 +126,11 @@ theorem traceElement_smul (r : R) (P : R[X]) (h g : G) :
   ext x
   simp
 
-end CommSemiring
+end Semiring
 
-section CommRing
+section Ring
 
-variable [CommRing R] [CommRing K] [Algebra R K] {𝕋 : Subalgebra R (S → K)}
+variable [CommRing R] [Ring K] [Algebra R K] {𝕋 : Subalgebra R (S → K)}
   {ρ : S → G →* Matrix n n K} (hρ : ∀ g : G, (fun x ↦ (ρ x g).trace) ∈ 𝕋)
 
 /-- The trace element is compatible with subtraction of polynomials. -/
@@ -150,6 +152,6 @@ theorem traceElement_one_mul_sub_eq (h γ g : G) :
     traceElement hρ 1 h (γ * g) - traceElement hρ 1 h g = traceElement hρ (X - 1) γ g := by
   simpa using (traceElement_X_sub_one_mul hρ 1 γ g).symm
 
-end CommRing
+end Ring
 
 end TauCeti

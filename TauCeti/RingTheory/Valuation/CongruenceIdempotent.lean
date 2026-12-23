@@ -23,8 +23,9 @@ If the points of `X` are systems of Hecke eigenvalues and `𝕋` is a Hecke alge
 the class consists of the systems congruent to a given one, and the idempotent cuts out the factor
 of `𝕋` supported on it. It is analogous to the idempotents that decompose a finite algebra over a
 henselian local ring into local factors. Here `v.integer` need not be henselian and `𝕋` need not be
-finite over it: because `X` is finite, a point outside the class is separated from the class by one
-explicit element of `𝕋`.
+finite over it. Each point outside the class is separated from the class by an explicit element of
+`𝕋`, and because `X` is finite, these elements can be multiplied to a single element of `𝕋` from
+which the idempotent is formed.
 
 ## Main results
 
