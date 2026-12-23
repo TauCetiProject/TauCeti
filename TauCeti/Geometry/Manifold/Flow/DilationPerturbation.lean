@@ -451,10 +451,9 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
     exists_partialDiffeomorph_axis hv
       (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
-  have hσσ : σ ∈ Icc 0 σ := ⟨hσ.le, le_rfl⟩
+  obtain ⟨hvσ, hvσ_eq⟩ := hv_axis σ ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
-    exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3)
-      (by linarith)
+    exists_contDiff_hasFDerivAt_flowOf_add_smul hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3) (by linarith)
   -- Least period keeps the dilation segment disjoint from this compact tail.
   have hR : IsCompact ((fun t ↦ flowOf v t p) '' Icc σ T₀) :=
     isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv1 hP hp hT₀.ne')
@@ -479,15 +478,16 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     hZout (fun z ↦ (congrFun (hZa a).1 z).symm) (hχ.of_le (by simp)) hχ1 hball
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) (fun _ _ ↦ rfl)
   have hw : CMDiff 1 (T% (v + a • W)) := (hv.add_section hW.const_smul_section).of_le (by simp)
-  obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis hn φ hpφ hφp hw hF (fun y hy ↦ by
-    rw [Pi.add_apply, Pi.smul_apply, map_add, map_smul, hφv y hy, hWφ y hy]
-    -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
-    rfl) hσ.le (fun t ht ↦ (hrO (hball t ht)).1) hF_axis hF_deriv
+  obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis hn φ hpφ hφp (w := v + a • W)
+    hF (fun y hy ↦ by
+      rw [Pi.add_apply, Pi.smul_apply, map_add, map_smul, hφv y hy, hWφ y hy]
+      -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
+      rfl) (σ := σ) (by rw [uIcc_of_le hσ.le]; exact fun t ht ↦ (hrO (hball t ht)).1)
+    (by rwa [uIcc_of_le hσ.le]) hF_deriv
   let A : TangentSpace I p →L[ℝ] E := mfderiv I 𝓘(ℝ, E) φ p
   have hA : A.IsInvertible := φ.isInvertible_mfderiv hn hpφ
   simpa only [add_sub_cancel] using returnDerivative_eq_smul_of_eqOn_compl hv1 hP hp
-    (hv_axis σ hσσ).1 hw
-    (hw_axis σ hσσ).1 ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
+    hvσ hw (hw_axis σ right_mem_uIcc).1 ((hw_axis σ right_mem_uIcc).2.trans hvσ_eq.symm)
     (inverse_dilation_sub_smul_mem_span hA (hφv p hpφ) ℓ (Real.exp a)) (fun ξ ↦ (hw_deriv ξ).trans
       ((congrArg _ (hA.self_apply_inverse _).symm).trans (hv_deriv _).symm)) hK.isClosed
     (fun x hx ↦ (by simp only [Pi.add_apply, Pi.smul_apply, hWK x hx, smul_zero, add_zero] :

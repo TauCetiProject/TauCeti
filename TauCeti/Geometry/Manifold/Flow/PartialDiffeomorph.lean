@@ -20,14 +20,17 @@ let it carry a vector field `X` on `M` to a vector field `Y` on `M'` on its sour
 `dΦ_x (X x) = Y (Φ x)` for `x ∈ Φ.source`. Then `Φ⁻¹` carries `Y` back to `X` on the target
 (`PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`), and so it carries the pieces of
 trajectories of `Y` that stay in the target to trajectories of `X`. Hence the flows correspond for
-as long as the trajectory of `Y` stays in the target:
+as long as the trajectory of `Y` stays in the target. Suppose both manifolds are Hausdorff and
+`Y` is `C¹`. Uniqueness for `Y` determines the trajectory of `X` in the source without any
+regularity assumption on `X`. For `x ∈ Φ.source` and `(t, Φ x) ∈ flowDomain Y` we obtain
 
-`flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))` if `flowOf Y s (Φ x) ∈ Φ.target` for `s ∈ [0, t]`
+`flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))` if `flowOf Y s (Φ x) ∈ Φ.target` for `s ∈ uIcc 0 t`
 
 (`PartialDiffeomorph.flowOf_eq_symm_flowOf`). In contrast with a global diffeomorphism
 (`Diffeomorph.apply_flowOf`), the flow of `X` may exist longer than the trajectory of `Y` stays in
-the target, so only this direction holds in general. Since the trajectories of points near `x`
-stay in the target for the same times, the identity holds near `x`
+the target, so only this direction holds in general. For the next two comparisons, assume the
+target manifold is boundaryless with complete model space. The trajectories of points near
+`Φ x` stay in the target for the same times, so the identity holds near `x`
 (`PartialDiffeomorph.eventually_flowOf_eq_symm_flowOf`), and the time-`t` maps have corresponding
 derivatives (`PartialDiffeomorph.hasMFDerivAt_flowOf`).
 
@@ -68,49 +71,58 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   (Φ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0)
   {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
-  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] [CompleteSpace E']
+  [T2Space M] [T2Space M'] [IsManifold I' 1 M']
 
 include hn
 
-/-- **The flow read through a partial diffeomorphism.** Let `Φ` carry the `C¹` field `X` to the
-`C¹` field `Y` on its source, and let `x ∈ Φ.source`. If the trajectory of `Y` through `Φ x` is
+/-- **The flow read through a partial diffeomorphism.** Let `Φ` carry `X` to a `C¹` field
+`Y` and let `x ∈ Φ.source`. If the trajectory of `Y` through `Φ x` is
 defined up to time `t` and stays in the target of `Φ` for the times between `0` and `t`, then the
-flow of `X` is defined at `(t, x)` and `flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))`. -/
-theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+flow of `X` is defined at `(t, x)` and `flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))`. Both manifolds
+may have boundary, and no regularity of `X` is assumed. -/
+theorem flowOf_eq_symm_flowOf
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x ∈ Φ.source, mfderiv I I' Φ x (X x) = Y (Φ x)) {t : ℝ} {x : M}
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
     (htarget : ∀ s ∈ uIcc 0 t, flowOf Y s (Φ x) ∈ Φ.target) :
     (t, x) ∈ flowDomain X ∧ flowOf X t x = Φ.symm (flowOf Y t (Φ x)) := by
-  -- The times at which the trajectory of `Y` is defined and in the target form an open set
-  -- containing the compact interval between `0` and `t`, so they contain an open interval
-  -- around it.
-  set S := {s : ℝ | (s, Φ x) ∈ flowDomain Y ∧ flowOf Y s (Φ x) ∈ Φ.target}
-  have hS : IsOpen S := (isOpen_setOf_mem_flowDomain_and_flowOf_mem hY Φ.open_target).preimage
-    (continuous_id.prodMk continuous_const)
-  have hIcc : uIcc 0 t ⊆ S := fun s hs ↦ ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htarget s hs⟩
+  -- Use the identity map to compare the selected values with one target integral curve.
+  -- This comparison of existing solutions works even at the boundary.
+  obtain ⟨η, a, b, hη, hη0, ha, hb, -⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+  have hseg := ordConnected_Ioo.uIcc_subset ha hb
+  have heq (s : ℝ) (hs : s ∈ uIcc 0 t) : flowOf Y s (Φ x) = η s :=
+    (hη.flowOf_eq_of_locallyInjective ha hη0 (hseg hs) isOpen_univ (mapsTo_univ _ _)
+      (f := id) (Y := Y) (fun _ _ ↦ ⟨univ, univ_mem, injOn_id _⟩)
+      (fun _ _ ↦ mdifferentiableAt_id)
+      (fun _ _ ↦ by rw [mfderiv_id, ContinuousLinearMap.id_apply, id_eq])
+      (fun _ _ ↦ hY.contMDiffAt)).2
+  have hIcc : uIcc 0 t ⊆ Ioo a b ∩ η ⁻¹' Φ.target := fun s hs ↦
+    ⟨hseg hs, by rw [mem_preimage, ← heq s hs]; exact htarget s hs⟩
+  -- Pull the trajectory back on an open interval around the whole segment.
+  have hS := hη.continuousOn.isOpen_inter_preimage isOpen_Ioo Φ.open_target
   obtain ⟨l, r, hlr, hsub⟩ := hS.exists_Ioo_subset_of_uIcc_subset hIcc
   have h0 : (0 : ℝ) ∈ Ioo l r := hlr left_mem_uIcc
   have ht' : t ∈ Ioo l r := hlr right_mem_uIcc
-  -- On that interval, `Φ⁻¹` carries the trajectory of `Y` to an integral curve of `X` through `x`.
-  have hγ : IsMIntegralCurveOn (Φ.symm ∘ fun s ↦ flowOf Y s (Φ x)) X (Ioo l r) :=
-    ((isMIntegralCurveOn_flowOf hY (Φ x)).mono fun s hs ↦ (hsub hs).1).map_of_mfderiv_eq
+  have hγ : IsMIntegralCurveOn (Φ.symm ∘ η) X (Ioo l r) :=
+    (hη.mono fun _ hs ↦ (hsub hs).1).map_of_mfderiv_eq
       (fun s hs ↦ Φ.symm.mdifferentiableAt hn (hsub hs).2)
       (fun s hs ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY (hsub hs).2)
-  have hγ0 : (Φ.symm ∘ fun s ↦ flowOf Y s (Φ x)) 0 = x := by
-    simp only [comp_apply, flowOf_zero]
-    exact Φ.left_inv hx
-  refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht'), ?_⟩
-  rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hX h0 hγ0 ht'
+  have hγ0 : (Φ.symm ∘ η) 0 = x := (congrArg Φ.symm hη0).trans (Φ.left_inv hx)
+  rw [heq t right_mem_uIcc]
+  exact hγ.flowOf_eq_of_locallyInjective h0 hγ0 ht' Φ.open_source
+    (fun _ hw ↦ Φ.map_target (hIcc hw).2)
+    (fun _ hw ↦ ⟨_, Φ.open_source.mem_nhds (Φ.map_target (hIcc hw).2), Φ.injOn⟩)
+    (fun _ hw ↦ Φ.mdifferentiableAt hn hw) hXY (fun _ _ ↦ hY.contMDiffAt)
+
+variable [BoundarylessManifold I' M'] [CompleteSpace E']
 
 /-- **The flow read through a partial diffeomorphism, near the initial point.** Under the
-hypotheses of `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, the identity
+hypotheses of `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, assume also that the target
+manifold is boundaryless with complete model space. Then the identity
 `flowOf X t z = Φ⁻¹ (flowOf Y t (Φ z))` holds for every `z` near `x`, with the flow of `X` defined
 at `(t, z)`. -/
 theorem eventually_flowOf_eq_symm_flowOf
-    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x ∈ Φ.source, mfderiv I I' Φ x (X x) = Y (Φ x)) {t : ℝ} {x : M}
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
@@ -121,12 +133,13 @@ theorem eventually_flowOf_eq_symm_flowOf
   filter_upwards [(Φ.toOpenPartialHomeomorph.continuousAt hx).eventually
     (eventually_mem_flowDomain_and_mapsTo_flowOf hY Φ.open_target ht htarget),
     Φ.open_source.mem_nhds hx] with z hz hzs
-  exact Φ.flowOf_eq_symm_flowOf hn hX hY hXY hzs hz.1 hz.2
+  exact Φ.flowOf_eq_symm_flowOf hn hY hXY hzs hz.1 hz.2
 
-/-- **The derivative of the flow read through a partial diffeomorphism.** Under the hypotheses of
+/-- **The derivative of the flow read through a partial diffeomorphism.** Assume the target
+manifold is boundaryless with complete model space. Under the hypotheses of
 `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, if the time-`t` map of `Y` has derivative `L` at
 `Φ x`, then the time-`t` map of `X` has derivative `dΦ⁻¹ ∘ L ∘ dΦ_x` at `x`. -/
-theorem hasMFDerivAt_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+theorem hasMFDerivAt_flowOf
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x ∈ Φ.source, mfderiv I I' Φ x (X x) = Y (Φ x)) {t : ℝ} {x : M}
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
@@ -137,6 +150,6 @@ theorem hasMFDerivAt_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBun
       ((mfderiv I' I Φ.symm (flowOf Y t (Φ x))).comp (L.comp (mfderiv I I' Φ x))) :=
   ((Φ.symm.mdifferentiableAt hn (htarget t right_mem_uIcc)).hasMFDerivAt.comp x
     (hL.comp x (Φ.mdifferentiableAt hn hx).hasMFDerivAt)).congr_of_eventuallyEq
-    ((Φ.eventually_flowOf_eq_symm_flowOf hn hX hY hXY hx ht htarget).mono fun _ hz ↦ hz.2)
+    ((Φ.eventually_flowOf_eq_symm_flowOf hn hY hXY hx ht htarget).mono fun _ hz ↦ hz.2)
 
 end PartialDiffeomorph

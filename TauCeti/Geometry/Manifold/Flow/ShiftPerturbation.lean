@@ -34,8 +34,8 @@ shift fields of `TauCeti.Geometry.Manifold.Flow.Transverse.Shift` form a smooth 
 `W x = (dφ_x)⁻¹ ∘ Z (φ x)` (`PartialDiffeomorph.exists_contMDiff_mfderiv_apply_apply_eq`), whose
 time-`σ` maps are `φ⁻¹ z ↦ φ⁻¹ (z + σ • u + P w)`
 (`TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`). The transplantation step
-also works with a supplied `C^n` chart on a boundaryless `C¹` manifold, giving `C^m` vector fields
-for `1 ≤ m` and `m + 1 ≤ n`.
+also works with a supplied `C^n` chart on a `C¹` manifold, giving `C^m` vector fields
+for `m + 1 ≤ n`. Only the model field needs to be `C¹` to identify the flow in the chart.
 
 The support of `W` avoids the rest of the trajectory, `{Φ_t(p) : σ ≤ t ≤ T₀}`: this is where the
 absence of returns to `p` enters, since the trajectory then meets each point of the axis segment
@@ -65,7 +65,7 @@ linearized return map, so they do not move the time-`T₀` image of `p`.
 ## Main results
 
 * `TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`: in a `C^n` chart straightening `v`, a
-  compactly supported linear family of `C^m` perturbations for `1 ≤ m` and `m + 1 ≤ n`.
+  compactly supported linear family of `C^m` perturbations for `m + 1 ≤ n`.
   The perturbed time-`σ` maps translate by `w - ℓ w • u` transversely across the flow box.
 * `TauCeti.exists_linearMap_flowOf_add_eq_flowOf_add_sub`: a smooth compactly supported linear
   family `W` of vector fields near `p` such that the time-`T₀` map of `v + W · w` near `p` is the
@@ -95,17 +95,18 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M]
 
-/-- **Flow-box shifts on a boundaryless C¹ manifold.** Let a `C^n` partial diffeomorphism `φ` onto
-an open subset of the model space carry a `C¹` vector field `v` to the constant field `u`. Suppose
+/-- **Flow-box shifts on a C¹ manifold.** Let a `C^n` partial diffeomorphism `φ` onto
+an open subset of the model space carry a vector field `v` to the constant field `u`. Suppose
 `ℓ u = 1`, `σ > 0`, and the open sets `U ⊆ φ.target` and `V` contain the axis segments `[0, σ] • u`
-and `(0, σ) • u`, respectively. For `1 ≤ m` and `m + 1 ≤ n`, there is a family
+and `(0, σ) • u`, respectively. For `m + 1 ≤ n`, there is a family
 `W x : E →L[ℝ] T_x M` such that every `x ↦ W x w` is a `C^m` vector field and `W` vanishes
 outside a compact subset of `φ⁻¹ (U ∩ V)`. For all small `w` and `z` the time-`σ` map of
 `v + W · w` carries `φ⁻¹ z` to `φ⁻¹ (z + σ • u + (w - ℓ w • u))`. Taking `m = n = ∞`
-gives smooth perturbations in a smooth chart. -/
-theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M] [BoundarylessManifold I M]
-    {m : ℕ∞} {n : ℕ∞ω} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) + 1 ≤ n)
-    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (T% v))
+gives smooth perturbations in a smooth chart. A `C¹` chart already gives continuous
+perturbations, without any global regularity or boundary condition on `v`. -/
+theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
+    {m : ℕ∞} {n : ℕ∞ω} (hmn : (m : ℕ∞ω) + 1 ≤ n)
+    {v : (x : M) → TangentSpace I x}
     (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {u : E}
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
     {σ : ℝ} (hσ : 0 < σ) {U V : Set E} (hU : IsOpen U) (hUφ : U ⊆ φ.target)
@@ -156,7 +157,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M] [Boundar
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
   have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
   obtain ⟨hdom, heq⟩ := φ.flowOf_eq_symm_flowOf hn (X := fun x ↦ v x + W x w)
-    (hv.add_section ((hW w).of_le (by exact_mod_cast hm))) hF (fun x hx ↦ by
+    hF (fun x hx ↦ by
       rw [map_add, hφv x hx, hWφ x hx w]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
@@ -265,7 +266,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
           flowOf (fun x ↦ v x + W x w) T₀ (φ.symm z) =
             flowOf v T₀ (φ.symm (z + (w - ℓ w • u))) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
+  have hv1 : CMDiff 1 (T% v) := hv.of_le (by simp)
   -- In a chart `φ` centred at `p`, `v` is the constant field `u` and the trajectory of `p` runs
   -- along the axis segment `[0, σ] • u` up to time `σ`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, -⟩ :=
@@ -277,7 +278,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
     (fun τ hτ ↦ (hrO (hball τ (Ioo_subset_Icc_self hτ))).1)
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
-    exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) (by simp) hv1 φ
+    exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) φ
       hφv hℓ hσ isOpen_ball (fun z hz ↦ (hrO hz).1) hball hV hσV
   obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv1 φ hK.isClosed
     hσ.le hσT.le hP (fun z hz ↦ (hrO hz).1) hball (hv_axis σ ⟨hσ.le, le_rfl⟩).2
@@ -291,22 +292,21 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   · obtain ⟨z, hz, rfl⟩ := hKUV hx
     exact interior_subset (hrO hz.1).2
   -- The translated point `y = z + P w` is small.
-  set y := z + (w - ℓ w • u) with hy_def
+  set y := z + P w with hy_def
   have hy : ‖y‖ < ε := calc
-    ‖y‖ ≤ ‖z‖ + ‖P‖ * ‖w‖ := by
-      rw [hy_def, show w - ℓ w • u = P w by simp [P]]
-      exact (norm_add_le _ _).trans (by gcongr; exact P.le_opNorm w)
+    ‖y‖ ≤ ‖z‖ + ‖P‖ * ‖w‖ := (norm_add_le _ _).trans (add_le_add_right (P.le_opNorm w) _)
     _ < ε / (1 + ‖P‖) + ‖P‖ * (ε / (1 + ‖P‖)) := add_lt_add_of_lt_of_le
       (hz.trans_le (min_le_right _ _)) (by gcongr; exact (hw.trans_le (min_le_right _ _)).le)
     _ = ε := by field_simp
   obtain ⟨hy_box, hy_dom, hy_K⟩ := hεy y hy
   -- Both fields carry their initial points through the box to `φ⁻¹ (y + σ • u)`, and from there
   -- the perturbed field agrees with `v` along the trajectory.
-  obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hv1 hφv hσ.le hy_box
+  obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hφv
+    (t := σ) (z := y) (by simpa only [uIcc_of_le hσ.le] using hy_box)
   obtain ⟨hv_dom', hv_eq'⟩ := flowOf_add hv1 hv_dom (hv_eq ▸ hy_dom)
   obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))
     (hz.trans_le (min_le_left _ _))
-  rw [show z + σ • u + (w - ℓ w • u) = y + σ • u by rw [hy_def]; abel] at hw_eq
+  rw [show z + σ • u + (w - ℓ w • u) = y + σ • u by simp [hy_def, P, add_right_comm]] at hw_eq
   obtain ⟨hw_dom', hw_eq', -⟩ := mfderiv_flowOf_add_eq_of_eqOn hv1 (w := fun x ↦ v x + W x w)
     (hv1.add_section ((hW w).of_le (by simp))) hK.isClosed.isOpen_compl
     (fun x hx ↦ by dsimp only; rw [hWK x hx, zero_apply, add_zero]) hw_dom hw_eq hy_dom hy_K
