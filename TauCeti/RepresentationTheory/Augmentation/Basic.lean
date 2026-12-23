@@ -569,8 +569,7 @@ noncomputable def ofMulActionEquivProdAugmentation (h : IsUnit (Fintype.card X :
       haveI : IsEmpty X := not_nonempty_iff.mp hX
       haveI : Subsingleton k := subsingleton_of_zero_eq_one
         (isUnit_zero_iff.mp (by simpa using h))
-      exact Representation.Equiv.mk (LinearEquiv.ofSubsingleton _ _)
-        fun _ => Subsingleton.elim _ _
+      exact .ofSubsingleton _ _
 
 /-- The splitting adds a multiple of the sum of the standard basis to a vector of the augmentation
 subrepresentation. -/

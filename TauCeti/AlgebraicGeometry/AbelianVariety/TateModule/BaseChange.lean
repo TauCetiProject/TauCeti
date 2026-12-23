@@ -9,25 +9,26 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Galois
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Torsion
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricLift
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
-import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Tate modules under extension of the base field
 
 Let `A` be an abelian variety over a field `K`, let `L` be a field extension of `K`, and let
 `σ : Kˢᵉᵖ →ₐ[K] Lˢᵉᵖ` be an embedding of separable closures over `K`. A point of `A` with values
-in `Kˢᵉᵖ` gives, by precomposition with `Spec σ`, a point of `A` with values in `Lˢᵉᵖ`, that is a
-point of the base change `A_L` with values in `Lˢᵉᵖ`. This file studies the resulting map
+in `Kˢᵉᵖ` gives, by extension of scalars along `σ` (`AbelianVariety.Points.map`), a point of `A`
+with values in `Lˢᵉᵖ`, that is a point of the base change `A_L` with values in `Lˢᵉᵖ`
+(`AbelianVariety.Points.baseChangeEquiv`). This file studies the resulting map
 `A(Kˢᵉᵖ) → A_L(Lˢᵉᵖ)` and the map it induces on Tate modules.
 
 * `AbelianVariety.geometricPointsBaseChange`: the additive map `A(Kˢᵉᵖ) → A_L(Lˢᵉᵖ)` on
   geometric points. It is injective (`geometricPointsBaseChange_injective`), because `Spec σ` is
-  an epimorphism of schemes.
+  an epimorphism of schemes. It is natural in homomorphisms of abelian varieties
+  (`geometricPointsBaseChange_mapHom`) and Galois-equivariant
+  (`geometricPointsBaseChange_map_absoluteGaloisGroupMap`).
 * `AbelianVariety.bijective_levelMap_geometricPointsBaseChange`: for an integer `ℓ` invertible
   in `K`, the map is a bijection on `ℓ ^ n`-torsion. The scheme-theoretic torsion
   `A[ℓ ^ n]` is finite étale over `K`, and the points of a finite étale `K`-scheme are the same
@@ -67,37 +68,27 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
 /-! ### Geometric points -/
 
 /-- The map `A(Kˢᵉᵖ) → A_L(Lˢᵉᵖ)` on geometric points induced by a `K`-embedding
-`σ : Kˢᵉᵖ → Lˢᵉᵖ`. A point `x : Spec Kˢᵉᵖ → A` goes to the `Lˢᵉᵖ`-point of the base change
-`A_L` corresponding to `Spec σ ≫ x` under `AbelianVariety.baseChangePointMulEquiv`. -/
+`σ : Kˢᵉᵖ → Lˢᵉᵖ`: extension of scalars `AbelianVariety.Points.map σ` to `A(Lˢᵉᵖ)`, followed by
+the identification `AbelianVariety.Points.baseChangeEquiv` of `A(Lˢᵉᵖ)` with `A_L(Lˢᵉᵖ)`. -/
 noncomputable def geometricPointsBaseChange (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
-    A.geometricPoints →+ (A.baseChange L).geometricPoints where
-  toFun x :=
-    .ofMul ((A.baseChangePointMulEquiv L _).symm (specOverMapOfIsScalarTower σ ≫ x.toMul))
-  map_zero' := by
-    rw [toMul_zero, MonObj.comp_one, map_one, ofMul_one]
-  map_add' x y := by
-    rw [toMul_add, MonObj.comp_mul, map_mul, ofMul_mul]
+    A.Points (SeparableClosure K) →+ (A.baseChange L).Points (SeparableClosure L) :=
+  (Points.baseChangeEquiv A L (SeparableClosure L)).symm.toAddMonoidHom.comp (Points.map σ)
 
-/-- Under the point comparison of the base change, the image of a geometric point `x` is
-`Spec σ ≫ x`. -/
+/-- Under the identification of `A_L(Lˢᵉᵖ)` with `A(Lˢᵉᵖ)`, the image of a geometric point `x` is
+its extension of scalars along `σ`. -/
 @[simp]
-theorem baseChangePointMulEquiv_geometricPointsBaseChange (A : AbelianVariety K)
-    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.geometricPoints) :
-    A.baseChangePointMulEquiv L _ (A.geometricPointsBaseChange σ x).toMul =
-      specOverMapOfIsScalarTower σ ≫ x.toMul :=
-  MulEquiv.apply_symm_apply _ _
+theorem baseChangeEquiv_geometricPointsBaseChange (A : AbelianVariety K)
+    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.Points (SeparableClosure K)) :
+    Points.baseChangeEquiv A L _ (A.geometricPointsBaseChange σ x) = Points.map σ x :=
+  AddEquiv.apply_symm_apply _ _
 
 /-- The map on geometric points induced by an embedding of separable closures is injective:
 `Spec σ` is an epimorphism of schemes. -/
 theorem geometricPointsBaseChange_injective (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
-    Function.Injective (A.geometricPointsBaseChange σ) := by
-  intro x y hxy
-  have h := congrArg (fun z ↦ (A.baseChangePointMulEquiv L _ z.toMul).left) hxy
-  simp only [baseChangePointMulEquiv_geometricPointsBaseChange, Over.comp_left,
-    specOverMapOfIsScalarTower_left, cancel_epi] at h
-  exact Additive.toMul.injective (Over.OverMorphism.ext h)
+    Function.Injective (A.geometricPointsBaseChange σ) :=
+  (Points.baseChangeEquiv A L _).symm.injective.comp (Points.map_injective σ)
 
 /-- **Torsion points do not change under extension of the separably closed field.** For an
 integer `ℓ` invertible in `K`, the map `A(Kˢᵉᵖ) → A_L(Lˢᵉᵖ)` induced by a `K`-embedding
@@ -108,45 +99,41 @@ theorem bijective_levelMap_geometricPointsBaseChange (A : AbelianVariety K)
       (TateModule.levelMap (p := ℓ) (A.geometricPointsBaseChange σ) n) := by
   refine ⟨fun x y hxy ↦ Subtype.ext (A.geometricPointsBaseChange_injective σ
     (by simpa only [TateModule.levelMap_apply] using congrArg Subtype.val hxy)), fun y ↦ ?_⟩
-  let G := CommGrp.mk A.toOver
   have hn : (((ℓ : ℤ) ^ n : ℤ) : K) ≠ 0 := by
     simpa only [Int.cast_pow, Int.cast_natCast] using pow_ne_zero n hℓ
   -- The scheme-theoretic `ℓ ^ n`-torsion is finite étale over `K`.
   let X : FiniteEtaleScheme (Spec (.of K)) :=
-    ⟨(GroupScheme.torsion G ((ℓ : ℤ) ^ n)).X, (finiteEtaleSchemeProperty_iff _).mpr
-      ⟨A.isFinite_torsion_hom_of_intCast_ne_zero hn,
-        GroupScheme.etale_torsion_hom_of_intCast_ne_zero G hn⟩⟩
+    ⟨(GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X,
+      (finiteEtaleSchemeProperty_iff _).mpr ⟨A.isFinite_torsion_hom_of_intCast_ne_zero hn,
+        GroupScheme.etale_torsion_hom_of_intCast_ne_zero (CommGrp.mk A.toOver) hn⟩⟩
   -- The point of `A` attached to `y` is `ℓ ^ n`-torsion, so it is a point of `A[ℓ ^ n]`.
-  let p := A.baseChangePointMulEquiv L _ (y : (A.baseChange L).geometricPoints).toMul
+  let p := (Points.baseChangeEquiv A L _
+    (y : (A.baseChange L).Points (SeparableClosure L))).toMul
   have hp : p ^ ((ℓ : ℤ) ^ n) = 1 := by
-    have hy : ℓ ^ n • (y : (A.baseChange L).geometricPoints) = 0 :=
+    have hy : ℓ ^ n • (y : (A.baseChange L).Points (SeparableClosure L)) = 0 :=
       AddSubgroup.torsionBy.nsmul_iff.mp y.property
-    rw [← map_zpow, ← Int.natCast_pow, zpow_natCast, ← toMul_nsmul, hy, toMul_zero, map_one]
+    rw [← Int.natCast_pow, zpow_natCast, ← toMul_nsmul, ← map_nsmul, hy, map_zero, toMul_zero]
   -- It comes from a point of `A[ℓ ^ n]` with values in `Kˢᵉᵖ`.
-  have hw : Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L)) ≫
-      Spec.algebraMap K (SeparableClosure K) =
-        Spec.algebraMap L (SeparableClosure L) ≫ Spec.algebraMap K L := by
-    simp only [Spec.map_algHom_comp_map_algebraMap, Spec.algebraMap_comp_algebraMap]
-  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.bijective_homMk_comp _ _ hw X).2
-    (GroupScheme.torsionLift p hp)
+  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.bijective_homMk_comp _ _
+    (Spec.map_algHom_comp_map_algebraMap σ) X).2 (GroupScheme.torsionLift p hp)
   -- Both sides of `hq'` have underlying scheme morphism `Spec σ ≫ q.left`.
-  have hq' : specOverMapOfIsScalarTower (L := L) σ ≫ q = GroupScheme.torsionLift p hp := by
+  have hq' : specOverMap σ ≫ q = GroupScheme.torsionLift p hp := by
     rw [← hq]
     ext
-    simp only [Over.comp_left, Over.homMk_left, specOverMapOfIsScalarTower_left]
+    simp only [Over.comp_left, Over.homMk_left, specOverMap_left, AlgHom.toRingHom_eq_coe]
   refine ⟨A.tateModuleLevelEquiv ℓ n (.ofMul q), Subtype.ext ?_⟩
+  apply (Points.baseChangeEquiv A L _).injective
   apply Additive.toMul.injective
-  apply (A.baseChangePointMulEquiv L _).injective
-  rw [TateModule.levelMap_apply, baseChangePointMulEquiv_geometricPointsBaseChange,
-    coe_tateModuleLevelEquiv_apply, toMul_ofMul, ← Category.assoc, hq',
-    GroupScheme.torsionLift_ι]
+  rw [TateModule.levelMap_apply, baseChangeEquiv_geometricPointsBaseChange, Points.toMul_map,
+    coe_tateModuleLevelEquiv_apply, toMul_ofMul, ← Category.assoc, hq', GroupScheme.torsionLift_ι]
 
 /-- For an integer `ℓ` invertible in `K`, the `ℓ ^ n`-torsion points of `A` over `Kˢᵉᵖ`
 and of the base change `A_L` over `Lˢᵉᵖ` are identified by a `K`-embedding of separable
 closures. -/
 noncomputable def tateModuleLevelBaseChangeEquiv (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) {ℓ : ℕ} (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
-    TateModuleLevel ℓ A.geometricPoints n ≃+ TateModuleLevel ℓ (A.baseChange L).geometricPoints n :=
+    TateModuleLevel ℓ (A.Points (SeparableClosure K)) n ≃+
+      TateModuleLevel ℓ ((A.baseChange L).Points (SeparableClosure L)) n :=
   AddEquiv.ofBijective _ (A.bijective_levelMap_geometricPointsBaseChange σ hℓ n)
 
 /-- The torsion-point identification `tateModuleLevelBaseChangeEquiv` is the map on geometric
@@ -154,42 +141,33 @@ points. -/
 @[simp]
 theorem coe_tateModuleLevelBaseChangeEquiv_apply (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) {ℓ : ℕ} (hℓ : (ℓ : K) ≠ 0) (n : ℕ)
-    (x : TateModuleLevel ℓ A.geometricPoints n) :
-    (A.tateModuleLevelBaseChangeEquiv σ hℓ n x : (A.baseChange L).geometricPoints) =
+    (x : TateModuleLevel ℓ (A.Points (SeparableClosure K)) n) :
+    (A.tateModuleLevelBaseChangeEquiv σ hℓ n x : (A.baseChange L).Points (SeparableClosure L)) =
       A.geometricPointsBaseChange σ x := by
   rw [tateModuleLevelBaseChangeEquiv, AddEquiv.ofBijective_apply, TateModule.levelMap_apply]
 
 /-- The map on geometric points is natural in homomorphisms of abelian varieties: the image of
-`x ≫ f` is the image of `x` followed by the base change of `f`. -/
-theorem geometricPointsBaseChange_ofMul_comp {A B : AbelianVariety K} (f : A ⟶ B)
-    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.geometricPoints) :
-    (B.geometricPointsBaseChange σ (.ofMul (x.toMul ≫ Hom.toOverHom f))).toMul =
-      (A.geometricPointsBaseChange σ x).toMul ≫ Hom.toOverHom (Hom.baseChange f L) := by
-  apply (B.baseChangePointMulEquiv L _).injective
-  rw [baseChangePointMulEquiv_geometricPointsBaseChange, baseChangePointMulEquiv_postcomp,
-    baseChangePointMulEquiv_geometricPointsBaseChange, toMul_ofMul, Category.assoc]
+`f(x)` is the image of `x` under the base change of `f`. -/
+theorem geometricPointsBaseChange_mapHom {A B : AbelianVariety K} (f : A ⟶ B)
+    (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.Points (SeparableClosure K)) :
+    B.geometricPointsBaseChange σ (Points.mapHom _ f x) =
+      Points.mapHom _ (Hom.baseChange f L) (A.geometricPointsBaseChange σ x) := by
+  apply (Points.baseChangeEquiv B L _).injective
+  rw [Points.baseChangeEquiv_mapHom, baseChangeEquiv_geometricPointsBaseChange,
+    baseChangeEquiv_geometricPointsBaseChange, Points.map_mapHom]
 
 /-- The map on geometric points is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, the image of
 `x` acted on by the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` is `τ` applied to
 the image of `x`. -/
-theorem geometricPointsBaseChange_ofMul_smul (A : AbelianVariety K)
+theorem geometricPointsBaseChange_map_absoluteGaloisGroupMap (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (τ : AbsoluteGaloisGroup L)
-    (x : A.geometricPoints) :
-    (A.geometricPointsBaseChange σ (.ofMul (absoluteGaloisGroupMap σ τ • x.toMul))).toMul =
-      τ • (A.geometricPointsBaseChange σ x).toMul := by
-  apply (A.baseChangePointMulEquiv L _).injective
-  rw [baseChangePointMulEquiv_geometricPointsBaseChange, toMul_ofMul,
-    Over.pointGaloisAction_smul_eq_specOverMap_comp,
-    Over.pointGaloisAction_smul_eq_specOverMap_comp, baseChangePointMulEquiv_naturality_left, baseChangePointMulEquiv_geometricPointsBaseChange,
-    ← Category.assoc, ← Category.assoc]
-  congr 1
-  apply Over.OverMorphism.ext
-  -- On underlying schemes, both sides are spectra of the composite ring maps.
-  simp only [Over.comp_left, Over.map_map_left, specOverMap_left, specOverMapOfIsScalarTower_left,
-    ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 2
-  ext a
-  exact congrArg Subtype.val (absoluteGaloisGroupMap_commutes σ τ a)
+    (x : A.Points (SeparableClosure K)) :
+    A.geometricPointsBaseChange σ (Points.map (absoluteGaloisGroupMap σ τ).toAlgHom x) =
+      Points.map τ.toAlgHom (A.geometricPointsBaseChange σ x) := by
+  apply (Points.baseChangeEquiv A L _).injective
+  rw [Points.baseChangeEquiv_map, baseChangeEquiv_geometricPointsBaseChange,
+    baseChangeEquiv_geometricPointsBaseChange, Points.map_map, Points.map_map]
+  exact Points.map_congr (fun a ↦ absoluteGaloisGroupMap_commutes σ τ a) x
 
 /-! ### Tate modules -/
 
@@ -207,7 +185,8 @@ points. -/
 @[simp]
 theorem coe_proj_tateModuleBaseChange (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.tateModule ℓ) (n : ℕ) :
-    (TateModule.proj n (A.tateModuleBaseChange ℓ σ x) : (A.baseChange L).geometricPoints) =
+    (TateModule.proj n (A.tateModuleBaseChange ℓ σ x) :
+        (A.baseChange L).Points (SeparableClosure L)) =
       A.geometricPointsBaseChange σ (TateModule.proj n x) := by
   rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, TateModule.proj_map,
     TateModule.levelMap_apply]
@@ -253,9 +232,12 @@ theorem tateMap_homBaseChange_tateModuleBaseChange {A B : AbelianVariety K} (f :
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.tateModule ℓ) :
     tateMap ℓ (Hom.baseChange f L) (A.tateModuleBaseChange ℓ σ x) =
       B.tateModuleBaseChange ℓ σ (tateMap ℓ f x) := by
+  have h (n : ℕ) : (TateModule.proj n (tateMap ℓ f x) : B.Points (SeparableClosure K)) =
+      Points.mapHom _ f (TateModule.proj n x) :=
+    Additive.toMul.injective (by rw [coe_proj_tateMap, Points.toMul_mapHom])
   refine TateModule.ext fun n ↦ Subtype.ext (Additive.toMul.injective ?_)
-  rw [coe_proj_tateMap, coe_proj_tateModuleBaseChange, coe_proj_tateModuleBaseChange,
-    ← geometricPointsBaseChange_ofMul_comp, ← coe_proj_tateMap, ofMul_toMul]
+  rw [coe_proj_tateMap, coe_proj_tateModuleBaseChange, coe_proj_tateModuleBaseChange, h,
+    geometricPointsBaseChange_mapHom, Points.toMul_mapHom]
 
 /-- The base-change map of Tate modules is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, it
 intertwines the action of the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` on
@@ -266,9 +248,14 @@ theorem tateModuleBaseChange_tateModuleGaloisRepresentation (A : AbelianVariety 
     A.tateModuleBaseChange ℓ σ
         (A.tateModuleGaloisRepresentation ℓ (absoluteGaloisGroupMap σ τ) x) =
       (A.baseChange L).tateModuleGaloisRepresentation ℓ τ (A.tateModuleBaseChange ℓ σ x) := by
+  have h (n : ℕ) : (TateModule.proj n (A.tateModuleGaloisRepresentation ℓ
+      (absoluteGaloisGroupMap σ τ) x) : A.Points (SeparableClosure K)) =
+        Points.map (absoluteGaloisGroupMap σ τ).toAlgHom (TateModule.proj n x) :=
+    Additive.toMul.injective (by
+      rw [coe_proj_tateModuleGaloisRepresentation, Points.toMul_map_algEquiv])
   refine TateModule.ext fun n ↦ Subtype.ext (Additive.toMul.injective ?_)
   rw [coe_proj_tateModuleBaseChange, coe_proj_tateModuleGaloisRepresentation,
-    coe_proj_tateModuleBaseChange, ← A.geometricPointsBaseChange_ofMul_smul σ τ,
-    ← coe_proj_tateModuleGaloisRepresentation, ofMul_toMul]
+    coe_proj_tateModuleBaseChange, h, geometricPointsBaseChange_map_absoluteGaloisGroupMap,
+    Points.toMul_map_algEquiv]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

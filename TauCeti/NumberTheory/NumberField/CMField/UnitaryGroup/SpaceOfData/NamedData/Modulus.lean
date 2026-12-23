@@ -31,6 +31,8 @@ bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real inse
   `TauCeti.WeilData.modDatum_eq_realIntegrated`: it is named by the lift of `Ψ`.
 * `TauCeti.WeilData.modDatum_one_left`: the datum modulo `𝔪` of the constant function `1` is the
   real insertion of the Fock vector into the vacuum, so the vacuum is a datum modulo every `𝔪`.
+* `TauCeti.WeilData.modDatum_of_isEmpty`: on the zero space the datum modulo `𝔪` of `Ψ` and `v` is
+  `v(0) Ψ(0) vac`.
 * `TauCeti.WeilData.modDatum_add_left`, `TauCeti.WeilData.modDatum_smul_left`,
   `TauCeti.WeilData.modDatum_add_right`, `TauCeti.WeilData.modDatum_smul_right`: the datum modulo
   `𝔪` is complex bilinear in `(Ψ, v)`.
@@ -118,6 +120,16 @@ theorem modDatum_one_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) 
     exact Subtype.ext ((W.coe_integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot 1).trans
       (integralBoxResidueLift_one _ _))
   rw [modDatum_def, h₁, projOn_dataVacuum]
+
+/-- On the zero space the datum modulo `𝔪` of `Ψ` and `v` is `v(0) Ψ(0)` times the vacuum. -/
+@[simp]
+theorem modDatum_of_isEmpty [IsEmpty ι]
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 Ψ v = (v 0 * Ψ 0) • W.dataVacuum ε := by
+  rw [modDatum_def, schrodingerOp_of_isEmpty, realIntegrated_of_isEmpty, smul_smul,
+    coe_integralBoxResidueLiftRange, integralBoxResidueLift_of_mem _ _ _ (by simp)]
+  exact congrArg (fun r ↦ (v 0 * Ψ r) • W.dataVacuum ε) (funext isEmptyElim)
 
 /-- The datum modulo `𝔪` is additive in the function of residues. -/
 theorem modDatum_add_left (Ψ Ψ' : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
