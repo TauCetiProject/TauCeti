@@ -79,10 +79,10 @@ private theorem lintegral_pi_sum_erase {ν : Measure S} [SigmaFinite ν] [NullSi
     ∫⁻ x, ∑ ξ ∈ toConfig x, g ξ ((toConfig x).erase ξ) ∂Measure.pi (fun _ : Fin (n + 1) ↦ ν) =
       (n + 1 : ℝ≥0∞) * ∫⁻ a, ∫⁻ x, g a (toConfig x) ∂Measure.pi (fun _ : Fin n ↦ ν) ∂ν := by
   have ha (i : Fin (n + 1)) : Measurable
-      (fun x : Fin (n + 1) → S ↦ g (x i) (toConfig (i.removeNth x))) :=
-    (hg n).comp (f := fun x : Fin (n + 1) → S ↦ (x i, i.removeNth x)) <|
-      (measurable_pi_apply i).prodMk <| measurable_pi_iff.2 fun j ↦ by
-        simpa only [Fin.removeNth_apply] using measurable_pi_apply (i.succAbove j)
+      (fun x : Fin (n + 1) → S ↦ g (x i) (toConfig (i.removeNth x))) := by
+    simpa only [Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply,
+      Fin.insertNthEquiv_symm_apply] using
+        (hg n).comp (MeasurableEquiv.piFinSuccAbove (fun _ ↦ S) i).measurable
   calc _ = ∫⁻ x : Fin (n + 1) → S, ∑ i, g (x i) (toConfig (i.removeNth x))
         ∂Measure.pi (fun _ ↦ ν) := by
         refine lintegral_congr_ae ?_

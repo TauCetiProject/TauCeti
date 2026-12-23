@@ -82,6 +82,7 @@ theorem misclassRisk_def (D : Measure (E × ℝ)) (p : E × ℝ) :
   (rfl)
 
 /-- Scaling a classifier by a positive number does not change its misclassification risk. -/
+@[simp]
 theorem misclassRisk_smul_of_pos (D : Measure (E × ℝ)) (p : E × ℝ) {c : ℝ} (hc : 0 < c) :
     misclassRisk D (c • p) = misclassRisk D p := by
   have h (z : E × ℝ) : z.2 * (⟪(c • p).1, z.1⟫ + (c • p).2) =
@@ -154,9 +155,9 @@ private theorem lintegral_misclassRisk_le_of_measurable (D : Measure (E × ℝ))
     refine le_trans (le_of_eq ?_) (Nat.cast_le.2 hcount)
     simp [B, indicator_apply]
   · intro i _
-    exact (measurable_one.indicator hB).comp <| (measurable_pi_apply i).prodMk <|
-      measurable_pi_iff.2 fun j => by
-        simpa only [Fin.removeNth_apply] using measurable_pi_apply (i.succAbove j)
+    simpa only [Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply,
+      Fin.insertNthEquiv_symm_apply] using (measurable_one.indicator hB).comp
+        (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) => E × ℝ) i).measurable
 
 /-- **The leave-one-out bound**, for arbitrary real labels. Let `D` be a σ-finite measure on
 labelled points and `m ≠ 0`. Let `A` be an almost everywhere measurable map giving a hard-margin
