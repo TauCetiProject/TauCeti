@@ -78,7 +78,8 @@ theorem exists_map_restrict_preimage_orthogonalProjectionOnto_eq_smul_volume (S 
 /-- If the normal projection of `x` lies in the interior of a compact normal strip, and
 `μ (ball x ε)` is at least the plane volume of a radius-`ε` ball for arbitrarily small
 `ε > 0`, then the horizontal marginal on that strip dominates the volume of the plane. -/
-theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass (S : Submodule ℝ V)
+theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_frequently_le_measure_ball
+    (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ} (hD : IsCompact D)
     {x : V} (hx : Sᗮ.orthogonalProjectionOnto x ∈ interior D)
@@ -161,7 +162,8 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : M
 positive radii about each of two points, their normal projections coincide if, at arbitrarily
 large radii, the mass of the ball about the origin is bounded by a fixed coefficient below two
 times the plane ball volume. -/
-theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule ℝ V)
+theorem orthogonalProjectionOnto_eq_of_growth_lt_two_of_frequently_le_measure_ball
+    (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {m : ℝ≥0} (hm : m < 2)
     (hupper : ∃ᶠ R in atTop, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R))
@@ -190,9 +192,11 @@ theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule
   have hxD : q x ∈ interior D := ball_subset_interior_closedBall (mem_ball_self hε)
   have hyE : q y ∈ interior E := ball_subset_interior_closedBall (mem_ball_self hε)
   have hlowD :=
-    S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hD hxD hx
+    S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_frequently_le_measure_ball
+      μ hμ hD hxD hx
   have hlowE :=
-    S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hE hyE hy
+    S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_frequently_le_measure_ball
+      μ hμ hE hyE hy
   exact not_disjoint_of_ball_growth_lt_two S μ hE.measurableSet hdis
     (hfit (q x) (le_max_left ..)) (hfit (q y) (le_max_right ..)) hlowD hlowE hm hupper
 
