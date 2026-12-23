@@ -36,10 +36,12 @@ open _root_.AlgebraicGeometry Scheme.Modules SchemeWeilDivisor
 
 universe u
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
-  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
-
 namespace InvertibleSheaf
+
+section Integral
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
 
 variable (L : InvertibleSheaf X) {U : X.Opens}
   (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ L.obj.over U)
@@ -75,20 +77,20 @@ theorem IsFrameIdele.coeff_divisor {x : IdeleGroup k X.functionField}
   hx V t y hy
 
 /-- Every rational trivialization admits a frame idele. -/
-theorem exists_isFrameIdele : ∃ x : IdeleGroup k X.functionField, IsFrameIdele L e hU x := by
-  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+theorem exists_isFrameIdele [IsNoetherian X] [X.IsSeparated] :
+    ∃ x : IdeleGroup k X.functionField, IsFrameIdele L e hU x := by
   obtain ⟨D, hD⟩ := exists_coeff_eq_neg_ord L.obj e hU
-  obtain ⟨x, hx⟩ := IdeleGroup.divisor_surjective
-    (-equivFunctionFieldDivisor (Scheme.IsCurveOver.valuativeCriterion_existence k X)
-      (Scheme.IsCurveOver.coheight_le_one (k := k)) D)
+  let f := Function.Embedding.mk _ (CodimensionOnePoint.toPlace_injective (X := X) (k := k))
+  obtain ⟨x, hx⟩ := IdeleGroup.divisor_surjective (-Finsupp.embDomain f D)
   refine ⟨x, ?_⟩
   intro V _ t y hy
-  rw [hx, WeilDivisor.coeff_neg, coeff_equivFunctionFieldDivisor_toPlace, hD V t y hy, neg_neg,
-    CodimensionOnePoint.toPlace_ord]
+  rw [hx, WeilDivisor.coeff_neg, CodimensionOnePoint.toPlace_ord]
+  change -(Finsupp.embDomain f D (f y)) = _
+  rw [Finsupp.embDomain_apply_self]
+  exact neg_eq_iff_eq_neg.mpr (hD V t y hy)
 
-/-- It suffices to check one local generator at each closed point. -/
-theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
+/-- It suffices to check one local generator at each codimension-one point. -/
+theorem isFrameIdele_iff_exists_generator [IsNoetherian X] (z : IdeleGroup k X.functionField) :
     IsFrameIdele L e hU z ↔ ∀ y : CodimensionOnePoint X, ∃ (V : X.Opens) (hy : (y : X) ∈ V)
       (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V),
       letI : Nonempty V := ⟨⟨y, hy⟩⟩
@@ -101,12 +103,20 @@ theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
     have : Nonempty V := ⟨⟨y, hy⟩⟩
     exact ⟨V, hy, t, hz.coeff_divisor t hy⟩
   · intro h V _ t y hy
-    obtain ⟨x, hx⟩ := exists_isFrameIdele (k := k) L e hU
+    obtain ⟨D, hD⟩ := exists_coeff_eq_neg_ord L.obj e hU
     obtain ⟨W, hw, s, hs⟩ := h y
     have : Nonempty W := ⟨⟨y, hw⟩⟩
-    rw [hs, ← hx W s y hw, hx V t y hy]
+    rw [hs, CodimensionOnePoint.toPlace_ord, CodimensionOnePoint.toPlace_ord]
+    exact neg_injective ((hD W s y hw).symm.trans (hD V t y hy))
 
-variable {L e hU} {x : IdeleGroup k X.functionField}
+end Integral
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+
+variable {L : InvertibleSheaf X} {U : X.Opens}
+  {e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ L.obj.over U}
+  {hU : Dense (U : Set X)} {x : IdeleGroup k X.functionField}
 
 namespace IsFrameIdele
 
@@ -123,6 +133,17 @@ def isoSheaf (hx : IsFrameIdele L e hU x) :
   intro V _ t y hy
   rw [coeff_equivFunctionFieldDivisor_symm, WeilDivisor.coeff_neg, hx V t y hy,
     CodimensionOnePoint.toPlace_ord]
+
+/-- The isomorphism recovers the chosen rational trivialization after inclusion. -/
+@[reassoc (attr := simp)]
+lemma isoSheaf_hom_sheafι (hx : IsFrameIdele L e hU x) :
+    letI : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+    letI : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+    hx.isoSheaf.hom ≫ sheafι _ = rationalTrivializationHom L.obj e hU := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  unfold isoSheaf
+  apply isoSheafOfCoeffEq_hom_sheafι
 
 /-- Once a rational trivialization is fixed, exactly the local units may vary. -/
 theorem iff_div_mem_unitIdeles (hx : IsFrameIdele L e hU x) (z : IdeleGroup k X.functionField) :

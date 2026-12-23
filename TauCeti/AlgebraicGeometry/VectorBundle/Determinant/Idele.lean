@@ -25,7 +25,9 @@ namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank
 
 universe u
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
+section Integral
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
   {r s : ℕ} (E : FixedRank X r)
 
@@ -53,11 +55,18 @@ theorem _root_.TauCeti.AlgebraicGeometry.InvertibleSheaf.IsFrameIdele.isDetermin
   (isDeterminantIdele_iff E x).mpr ⟨U, e, hU, h⟩
 
 /-- Every vector bundle has a determinant idele. -/
-theorem exists_isDeterminantIdele : ∃ x : IdeleGroup k X.functionField, IsDeterminantIdele E x := by
+theorem exists_isDeterminantIdele [IsNoetherian X] [X.IsSeparated] :
+    ∃ x : IdeleGroup k X.functionField, IsDeterminantIdele E x := by
   let L := (determinant X r).obj E
   obtain ⟨U, _, hU, ⟨e⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
   obtain ⟨x, hx⟩ := InvertibleSheaf.exists_isFrameIdele (k := k) L e hU
   exact ⟨x, hx.isDeterminantIdele⟩
+
+end Integral
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+  {r s : ℕ} (E : FixedRank X r)
 
 namespace IsDeterminantIdele
 

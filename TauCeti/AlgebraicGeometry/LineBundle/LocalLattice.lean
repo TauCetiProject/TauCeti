@@ -126,6 +126,7 @@ theorem eulerDegree_eq_neg_degree_of_localLattice (hE : SheafOfModules.isInverti
   let L : InvertibleSheaf X := ⟨E.obj, hE⟩
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   obtain ⟨W, _, hw, ⟨t⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
   obtain ⟨z, hz⟩ := InvertibleSheaf.exists_isFrameIdele (k := k) L t hw
   obtain ⟨c, hc⟩ := E.exists_map_localLattice_eq_span t hw p
   have hf := Scheme.IsCurveOver.isFunctionField (X := X) (k := k)

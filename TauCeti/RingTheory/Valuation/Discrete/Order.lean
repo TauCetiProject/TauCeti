@@ -494,6 +494,7 @@ theorem mem_span_singleton_iff_ord_le (v : _root_.Valuation F ℤᵐ⁰) (a b : 
     (a : F) ∈ Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v b ≤ ord v a := by
   rw [← sub_nonneg, ← ord_div v a.ne_zero b.ne_zero, ← mem_valuationSubring_iff_ord_nonneg v,
     Submodule.mem_span_singleton]
+  simp only [Subring.smul_def, smul_eq_mul]
   constructor
   · rintro ⟨r, hr⟩
     rw [show (a : F) / b = (r : F) from (div_eq_iff b.ne_zero).mpr hr.symm]
@@ -504,10 +505,9 @@ theorem mem_span_singleton_iff_ord_le (v : _root_.Valuation F ℤᵐ⁰) (a b : 
 theorem span_singleton_eq_iff_ord_eq (v : _root_.Valuation F ℤᵐ⁰) (a b : Fˣ) :
     Submodule.span v.valuationSubring.toSubring {(a : F)} =
       Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v a = ord v b := by
-  rw [le_antisymm_iff, Submodule.span_le, Submodule.span_le, Set.singleton_subset_iff,
-    Set.singleton_subset_iff, SetLike.mem_coe, SetLike.mem_coe,
-    mem_span_singleton_iff_ord_le v, mem_span_singleton_iff_ord_le v,
-    and_comm, ← le_antisymm_iff]
+  rw [le_antisymm_iff]
+  simp only [Submodule.span_singleton_le_iff_mem, mem_span_singleton_iff_ord_le]
+  omega
 
 end Field
 
