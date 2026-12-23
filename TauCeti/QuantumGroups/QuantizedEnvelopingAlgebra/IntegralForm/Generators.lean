@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
-import TauCeti.RingTheory.TensorProduct.Generators
+import TauCeti.RingTheory.Adjoin.Tower
 
 /-!
 # Generators of the specialized integral form
@@ -163,9 +163,11 @@ theorem one_tmul_smul_mem_of_mem_adjoin {S : Submodule R M}
       Algebra.adjoin ℤ[T;T⁻¹] ((integralForm D K₀).val ⁻¹' g) := by
     rwa [← Algebra.comap_val_adjoin (Algebra.adjoin_le hgU), Subalgebra.mem_comap,
       Subalgebra.coe_val]
-  refine S.smul_mem_of_mem_adjoin ?_ (Algebra.TensorProduct.one_tmul_mem_adjoin_image hx') hs
+  have hx'' := (Algebra.TensorProduct.includeRight (A := R)).apply_mem_adjoin_image R hx'
+  rw [Algebra.TensorProduct.includeRight_apply] at hx''
+  refine S.smul_mem_of_mem_adjoin ?_ hx'' hs
   rintro _ ⟨y, hy, rfl⟩
-  exact hg y hy
+  simpa only [Algebra.TensorProduct.includeRight_apply] using hg y hy
 
 end Stable
 
