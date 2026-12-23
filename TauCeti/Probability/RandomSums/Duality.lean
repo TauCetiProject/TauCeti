@@ -175,60 +175,48 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory.Measure
 
-variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
+variable {𝕜 E F ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p : ℝ≥0∞}
 
-/-- For nonzero scalars `zᵢ`, averaging `(∑ m, wₘ zₘ⁻¹ • Vₘ) (∑ n, zₙ wₙ • yₙ)` over all sign
-vectors `w` recovers `∑ i, Vᵢ yᵢ`. -/
+/-- For nonzero scalars `zᵢ`, averaging `(∑ m, wₘ • zₘ⁻¹ • Vₘ) (∑ n, wₙ • zₙ • yₙ)` over all sign
+vectors `w` recovers `∑ i, Vᵢ yᵢ`. This is the sign-cube coefficient transfer
+`TauCeti.sum_bilinear_rademacherCoeff` for the evaluation pairing. -/
 private theorem card_smul_sum_apply_eq [DecidableEq ι] (V : ι → E →L[𝕜] F) (y : ι → E)
     {z : ι → 𝕜} (hz : ∀ i, z i ≠ 0) :
     (Fintype.card (ι → ℤˣ) : 𝕜) • ∑ i, V i (y i) =
-      ∑ w : ι → ℤˣ, (∑ m, (((w m : ℤ) : 𝕜) * (z m)⁻¹) • V m)
-        (∑ n, z n • (((w n : ℤ) : 𝕜) • y n)) := by
-  calc
-    (Fintype.card (ι → ℤˣ) : 𝕜) • ∑ i, V i (y i) =
-        ∑ m, (Fintype.card (ι → ℤˣ) : 𝕜) • V m (y m) := Finset.smul_sum
-    _ = ∑ m, ∑ n, ∑ w : ι → ℤˣ,
-          w m • w n • (((z m)⁻¹ * z n) • V m (y n)) := by
-      refine Finset.sum_congr rfl fun m _ ↦ ?_
-      simp only [TauCeti.sum_units_smul_units_smul, Finset.sum_ite_eq,
-        Finset.mem_univ, ite_true, inv_mul_cancel₀ (hz m), one_smul,
-        Nat.cast_smul_eq_nsmul 𝕜]
-    _ = ∑ w : ι → ℤˣ, ∑ m, ∑ n,
-          w m • w n • (((z m)⁻¹ * z n) • V m (y n)) :=
-      (Finset.sum_comm.trans (Finset.sum_congr rfl fun m _ ↦ Finset.sum_comm)).symm
-    _ = _ := by
-      refine Finset.sum_congr rfl fun w _ ↦ ?_
-      simp only [_root_.sum_apply, _root_.smul_apply, _root_.map_sum, _root_.map_smul,
-        Finset.smul_sum, Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜, smul_smul]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun n _ ↦ ?_
-      congr 1
-      ring
+      ∑ w : ι → ℤˣ, (∑ m, w m • (z m)⁻¹ • V m) (∑ n, w n • z n • y n) := by
+  have h := TauCeti.sum_bilinear_rademacherCoeff (ContinuousLinearMap.coeLM 𝕜)
+    (fun w : ι → ℤˣ ↦ ∑ m, w m • (z m)⁻¹ • V m) (fun n ↦ z n • y n)
+  simp only [TauCeti.rademacherCoeff_sum_units_smul, ContinuousLinearMap.coeLM_apply,
+    ContinuousLinearMap.coe_coe, _root_.map_smul, LinearMap.smul_apply, smul_inv_smul₀ (hz _)]
+    at h
+  rw [h, smul_inv_smul₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
 
 /-- For unimodular scalars `zᵢ`, the bound `B` on unimodular sums of the `Vᵢ` bounds
 `‖∑ i, Vᵢ yᵢ‖`, times the number of sign vectors, by the sum over sign vectors `w` of
-`B * ‖∑ i, zᵢ wᵢ • yᵢ‖`. -/
+`B * ‖∑ i, zᵢ • wᵢ • yᵢ‖`. -/
 private theorem card_mul_eNorm_sum_apply_le [DecidableEq ι] {V : ι → E →L[𝕜] F} {B : ℝ≥0∞}
     (hV : ∀ a : ι → 𝕜, (∀ i, ‖a i‖ = 1) → ‖∑ i, a i • V i‖ₑ ≤ B) (y : ι → E) {z : ι → 𝕜}
     (hz : ∀ i, ‖z i‖ = 1) :
     (Fintype.card (ι → ℤˣ) : ℝ≥0∞) * ‖∑ i, V i (y i)‖ₑ ≤
-      ∑ w : ι → ℤˣ, B * ‖∑ i, z i • (((w i : ℤ) : 𝕜) • y i)‖ₑ := by
+      ∑ w : ι → ℤˣ, B * ‖∑ i, z i • w i • y i‖ₑ := by
   have hz0 (i : ι) : z i ≠ 0 := fun h ↦ by simpa [h] using hz i
-  have hunit (w : ι → ℤˣ) (m : ι) : ‖((w m : ℤ) : 𝕜) * (z m)⁻¹‖ = 1 := by
+  have hunit (w : ι → ℤˣ) (m : ι) : ‖w m • (z m)⁻¹‖ = 1 := by
     rcases Int.units_eq_one_or (w m) with h | h <;> simp [h, hz m]
   calc
     (Fintype.card (ι → ℤˣ) : ℝ≥0∞) * ‖∑ i, V i (y i)‖ₑ =
         ‖(Fintype.card (ι → ℤˣ) : 𝕜) • ∑ i, V i (y i)‖ₑ := by
       rw [eNorm_smul, RCLike.eNorm_natCast]
-    _ ≤ ∑ w : ι → ℤˣ, ‖(∑ m, (((w m : ℤ) : 𝕜) * (z m)⁻¹) • V m)
-          (∑ n, z n • (((w n : ℤ) : 𝕜) • y n))‖ₑ := by
+    _ ≤ ∑ w : ι → ℤˣ, ‖(∑ m, w m • (z m)⁻¹ • V m) (∑ n, w n • z n • y n)‖ₑ := by
       rw [card_smul_sum_apply_eq V y hz0]
       exact eNorm_sum_le _ _
-    _ ≤ ∑ w : ι → ℤˣ, B * ‖∑ i, z i • (((w i : ℤ) : 𝕜) • y i)‖ₑ :=
-      Finset.sum_le_sum fun w _ ↦ (ContinuousLinearMap.le_opENorm _ _).trans
-        (mul_le_mul_left (hV _ (hunit w)) _)
+    _ ≤ ∑ w : ι → ℤˣ, B * ‖∑ i, z i • w i • y i‖ₑ := by
+      refine Finset.sum_le_sum fun w _ ↦ ?_
+      have hw : ‖∑ m, w m • (z m)⁻¹ • V m‖ₑ ≤ B := by
+        simpa only [smul_assoc] using hV _ (hunit w)
+      rw [Finset.sum_congr rfl fun n _ ↦ smul_comm (w n) (z n) (y n)]
+      exact (ContinuousLinearMap.le_opENorm _ _).trans (mul_le_mul_left hw _)
 
 /-- **Sums of operators with unimodular coefficients.** For a sign-symmetric unimodular probability
 law, such as uniform signs or phases, and `1 ≤ p`, if every sum `∑ i, aᵢ • Vᵢ` of the operators
@@ -241,7 +229,7 @@ theorem eNorm_sum_apply_le_mul_lawNorm [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν
   classical
   set N := Fintype.card (ι → ℤˣ)
   have hN0 : (N : ℝ≥0∞) ≠ 0 := by simp [N]
-  set f : (ι → ℤˣ) → (ι → 𝕜) → ℝ≥0∞ := fun w z ↦ B * ‖∑ i, z i • (((w i : ℤ) : 𝕜) • y i)‖ₑ
+  set f : (ι → ℤˣ) → (ι → 𝕜) → ℝ≥0∞ := fun w z ↦ B * ‖∑ i, z i • w i • y i‖ₑ
   -- Bound the constant `N * ‖∑ i, Vᵢ yᵢ‖` pointwise in the unimodular coefficients `zᵢ`, then
   -- take the `Lᵖ` norm in the `zᵢ`; each sign vector contributes `B * lawNorm ν p y`.
   have hpt : ∀ᵐ z ∂(Measure.pi fun _ : ι ↦ ν), (N : ℝ≥0∞) * ‖∑ i, V i (y i)‖ₑ ≤
@@ -251,9 +239,7 @@ theorem eNorm_sum_apply_le_mul_lawNorm [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν
   have hw (w : ι → ℤˣ) : eLpNorm (f w) p (Measure.pi fun _ : ι ↦ ν) = B * lawNorm ν p y := by
     rw [eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le hp),
       eLpNorm_eNorm _ (by fun_prop : Continuous fun z : ι → 𝕜 ↦
-        ∑ i, z i • (((w i : ℤ) : 𝕜) • y i)).aestronglyMeasurable, ← lawNorm_def]
-    simpa [Units.smul_def, Int.cast_smul_eq_zsmul] using
-      congrArg (B * ·) (lawNorm_units_smul (ν := ν) (p := p) w y)
+        ∑ i, z i • w i • y i).aestronglyMeasurable, ← lawNorm_def, lawNorm_units_smul]
   refine (ENNReal.mul_le_mul_iff_right hN0 (ENNReal.natCast_ne_top N)).1 ?_
   calc
     (N : ℝ≥0∞) * ‖∑ i, V i (y i)‖ₑ =

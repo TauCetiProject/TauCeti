@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # Random norms of arrays with product coefficients
@@ -63,21 +64,15 @@ theorem doubleNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι × κ → E)
 theorem doubleNorm_zero : doubleNorm ν s (0 : ι × κ → E) = 0 := by
   simp [doubleNorm_def]
 
-section Normed
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
 /-- Scaling an array scales its double random norm by the norm of the scalar. -/
 @[simp]
-theorem doubleNorm_smul (c : 𝕜) (x : ι × κ → F) :
+theorem doubleNorm_smul (c : 𝕜) (x : ι × κ → E) :
     doubleNorm ν s (c • x) = ‖c‖ₑ * doubleNorm ν s x := by
   have h : (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • (c • x) (i, j)) =
       c • fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j) := by
     ext z
     simp [Finset.smul_sum, smul_comm c]
-  rw [doubleNorm_def, doubleNorm_def, h, eLpNorm_const_smul]
-
-end Normed
+  rw [doubleNorm_def, doubleNorm_def, h, eLpNorm_const_smul']
 
 /-- The double random norm satisfies the triangle inequality at moments at least one. -/
 theorem doubleNorm_add_le (hs : 1 ≤ s) (x y : ι × κ → E) :
