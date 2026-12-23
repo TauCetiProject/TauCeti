@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Iwasawa.RootMultiplicity
 import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Zeros
@@ -48,9 +49,10 @@ This file proves four facts about these primes.
   character. The description of the kernel holds more generally over an integrally closed domain
   complete for an ideal containing `p`, in which `p` is a prime element.
 * **Over a ramified base, for generators with coefficients in an unramified subring.** Let `O`
-  be a complete discrete valuation ring, possibly ramified, containing a subring `A` in which `p`
-  is prime: for instance the rings of integers of a finite extension of `F` and of `F`, for `F`
-  finite and unramified over `ℚ_p`. The primes `P_ρ` and `P_{ρ⁻¹}` of `O⟦X⟧` may differ, but a
+  be a complete discrete valuation ring, possibly ramified, containing a subring `A` that is an
+  integrally closed domain, complete for an ideal containing `p`, in which `p` is a prime element:
+  for instance the rings of integers of a finite extension of `F` and of `F`, for `F` finite and
+  unramified over `ℚ_p`. The primes `P_ρ` and `P_{ρ⁻¹}` of `O⟦X⟧` may differ, but a
   power series `f` with coefficients in `A` lies in each of them to the same order: the
   multiplicity of `P_ρ` in `f` is the multiplicity of `Φ_{p ^ r}(1 + X)` in `f` over `A`. Hence
   `ord_ρ char(M) = ord_{ρ⁻¹} char(M)` for every torsion `O⟦X⟧`-module `M` whose characteristic
@@ -77,8 +79,9 @@ minimal polynomial of `ζ - 1`, and it does not vanish at `ζ⁻¹ - 1`. The cha
   characteristic polynomial is the same at any two characters of the same order, in particular at
   `ρ` and `ρ⁻¹`.
 * `TauCeti.Iwasawa.emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic`: over a ramified
-  base, the multiplicity of `P_ρ` in a series with coefficients in a subring in which `p` is prime
-  is the multiplicity of `Φ_{p ^ r}(1 + X)` in it over that subring.
+  base, the multiplicity of `P_ρ` in a series with coefficients in a subring `A` is the
+  multiplicity of `Φ_{p ^ r}(1 + X)` in it over `A`, when `A` is an integrally closed domain,
+  complete for an ideal containing `p`, in which `p` is a prime element.
 * `TauCeti.Iwasawa.charDivisor_apply_eq_emultiplicity_cyclotomic`,
   `TauCeti.Iwasawa.rootMultiplicity_charPoly_sub_one_eq_of_charIdeal_eq_span_map` and
   `TauCeti.Iwasawa.rootMultiplicity_charPoly_inv_sub_one_of_charIdeal_eq_span_map`: for a module
@@ -158,13 +161,6 @@ section Unramified
 
 variable [Fact p.Prime] {r : ℕ} {ζ : L} {ζ' : L'}
 
-/-- A character of order `p ^ r` sends `X` to a root of `Φ_{p ^ r}(1 + X)`. -/
-private theorem aeval_cyclotomic_comp_X_add_one {S : Type*} [CommRing S] [Algebra S L]
-    (hζ : IsPrimitiveRoot ζ (p ^ r)) {φ : S⟦X⟧ →ₐ[S] L} (hφ : φ PowerSeries.X = ζ - 1) :
-    aeval (φ PowerSeries.X) ((cyclotomic (p ^ r) S).comp (X + 1)) = 0 := by
-  rw [hφ, aeval_comp, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
-  simpa using hζ.isRoot_cyclotomic (NeZero.pos _)
-
 section Kernel
 
 variable {A : Type*} [CommRing A] [IsDomain A] [IsIntegrallyClosed A] {I : Ideal A}
@@ -182,7 +178,7 @@ theorem ker_eq_span_cyclotomic_prime_pow_comp_X_add_one (hpI : (p : A) ∈ I)
     RingHom.ker (φ : A⟦X⟧ →+* L) =
       Ideal.span {(((cyclotomic (p ^ r) A).comp (X + 1) : A[X]) : A⟦X⟧)} := by
   rw [(cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpI r).ker_eq_span_minpoly
-    (aeval_cyclotomic_comp_X_add_one hζ hφ), hφ,
+    (hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one), hφ,
     hζ.minpoly_sub_one_eq_cyclotomic_comp_of_prime A hpA]
 
 /-- **Characters of the same order have the same prime** over an integrally closed domain `A`,
@@ -198,6 +194,21 @@ theorem ker_eq_ker_of_isPrimitiveRoot (hpI : (p : A) ∈ I) (hpA : Prime (p : A)
 
 end Kernel
 
+/-- Over a base of characteristic zero, the order of vanishing at `ζ - 1` of the characteristic
+polynomial of a torsion `O⟦X⟧`-module is the multiplicity of the prime of a character sending `X`
+to `ζ - 1`, for a primitive `p ^ r`-th root of unity `ζ`. -/
+private theorem exists_rootMultiplicity_charPoly_sub_one_eq_charDivisor [CharZero O]
+    (hpO : (p : O) ∈ maximalIdeal O) (hM : Module.IsTorsion O⟦X⟧ M)
+    (hζ : IsPrimitiveRoot ζ (p ^ r)) :
+    ∃ φ : O⟦X⟧ →ₐ[O] L, φ PowerSeries.X = ζ - 1 ∧
+      ((charPoly O M).map (algebraMap O L)).rootMultiplicity (ζ - 1) =
+        charDivisor O⟦X⟧ M ⟨_, RingHom.ker_isPrime (φ : O⟦X⟧ →+* L)⟩ := by
+  let := FractionRing.liftAlgebra O L
+  have H := TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one (R := O) Fact.out hpO r
+  have hroot : aeval (ζ - 1) ((1 + X) ^ p ^ r - 1 : O[X]) = 0 := by simp [hζ.pow_eq_one]
+  exact ⟨H.aevalRoot hroot, H.aevalRoot_X hroot, (charDivisor_apply_eq_rootMultiplicity_sub_one
+    (K := FractionRing O) Fact.out hpO hζ.pow_eq_one (H.aevalRoot_X hroot) rfl hM).symm⟩
+
 /-- **The order of vanishing at a character only depends on its order** over a complete discrete
 valuation ring in which `p` is a prime element: for primitive `p ^ r`-th roots of unity `ζ` and
 `ζ'`, possibly in different fields, the characteristic polynomial of an `O⟦X⟧`-module has the same
@@ -210,20 +221,13 @@ theorem rootMultiplicity_charPoly_sub_one_eq_of_isPrimitiveRoot (hpO : Prime (p 
   -- of the torsion submodule. That comparison is made over the fraction field of `O`, which has
   -- characteristic zero: in characteristic `q > 0` the cast of `p` would be zero or a unit.
   have : CharZero O := charZero_of_natCast_ne_zero_of_not_isUnit hpO.ne_zero hpO.not_isUnit
-  let := FractionRing.liftAlgebra O L
-  let := FractionRing.liftAlgebra O L'
   have hpm : (p : O) ∈ maximalIdeal O := (mem_maximalIdeal _).mpr hpO.not_isUnit
-  have H := TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one (R := O) Fact.out hpm r
-  have hroot : aeval (ζ - 1) ((1 + X) ^ p ^ r - 1 : O[X]) = 0 := by simp [hζ.pow_eq_one]
-  have hroot' : aeval (ζ' - 1) ((1 + X) ^ p ^ r - 1 : O[X]) = 0 := by simp [hζ'.pow_eq_one]
   have hT := Submodule.torsion_isTorsion (R := O⟦X⟧) (M := M)
-  rw [← charPoly_torsion,
-    ← charDivisor_apply_eq_rootMultiplicity_sub_one (K := FractionRing O)
-      (𝔭 := ⟨_, RingHom.ker_isPrime _⟩) Fact.out hpm hζ.pow_eq_one (H.aevalRoot_X hroot) rfl hT,
-    ← charDivisor_apply_eq_rootMultiplicity_sub_one (K := FractionRing O)
-      (𝔭 := ⟨_, RingHom.ker_isPrime _⟩) Fact.out hpm hζ'.pow_eq_one (H.aevalRoot_X hroot') rfl hT]
+  obtain ⟨φ, hφ, h⟩ := exists_rootMultiplicity_charPoly_sub_one_eq_charDivisor (L := L) hpm hT hζ
+  obtain ⟨ψ, hψ, h'⟩ := exists_rootMultiplicity_charPoly_sub_one_eq_charDivisor (L := L') hpm hT hζ'
+  rw [← charPoly_torsion, h, h']
   congr 2
-  exact ker_eq_ker_of_isPrimitiveRoot hpm hpO hζ hζ' (H.aevalRoot_X hroot) (H.aevalRoot_X hroot')
+  exact ker_eq_ker_of_isPrimitiveRoot hpm hpO hζ hζ' hφ hψ
 
 /-- **`ord_ρ = ord_{ρ⁻¹}` over an unramified base.** Over a complete discrete valuation ring in
 which `p` is a prime element, the characteristic polynomial of an `O⟦X⟧`-module has the same root
@@ -238,11 +242,12 @@ section CoefficientExtension
 
 /-! ### Generators with coefficients in an unramified subring
 
-Let `B` be a coefficient ring over a subring `A` in which `p` is prime, such as the ring of
-integers of a finite, possibly ramified, extension of an unramified extension of `ℚ_p`. Over `B`
-two characters of the same order can have different primes, but a power series with coefficients
-in `A` vanishes to the same order at both: its order at a character of exact order `p ^ r` is the
-multiplicity of `Φ_{p ^ r}(1 + X)` in it over `A`. -/
+Let `B` be a coefficient ring over a subring `A`, both integrally closed domains complete for
+ideals containing `p`, with `p` a prime element of `A`: for instance the ring of integers of a
+finite, possibly ramified, extension of an unramified extension `F` of `ℚ_p`, over that of `F`.
+Over `B` two characters of the same order can have different primes, but a power series with
+coefficients in `A` vanishes to the same order at both: its order at a character of exact order
+`p ^ r` is the multiplicity of `Φ_{p ^ r}(1 + X)` in it over `A`. -/
 
 variable {A B : Type*} [CommRing A] [IsDomain A] [IsIntegrallyClosed A] {I : Ideal A}
   [IsAdicComplete I A] [CommRing B] [IsDomain B] [IsIntegrallyClosed B] {J : Ideal B}
@@ -253,8 +258,16 @@ private theorem minpoly_dvd_iff [Algebra B L] [Module.IsTorsionFree B L] (hpJ : 
     (hζ : IsPrimitiveRoot ζ (p ^ r)) {φ : B⟦X⟧ →ₐ[B] L} (hφ : φ PowerSeries.X = ζ - 1)
     (x : B⟦X⟧) : (minpoly B (φ PowerSeries.X) : B⟦X⟧) ∣ x ↔ φ x = 0 := by
   rw [← Ideal.mem_span_singleton, ← (cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpJ
-    r).ker_eq_span_minpoly (aeval_cyclotomic_comp_X_add_one hζ hφ), RingHom.mem_ker,
+    r).ker_eq_span_minpoly (hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one), RingHom.mem_ker,
     RingHom.coe_coe]
+
+/-- The derivative of `Φ_n(X + 1)` at `ζ - 1` is the derivative of `Φ_n` at `ζ`. -/
+private theorem aeval_sub_one_derivative_cyclotomic_comp_X_add_one {S : Type*} [CommRing S]
+    [Algebra S L] (n : ℕ) (ζ : L) :
+    aeval (ζ - 1) (derivative ((cyclotomic n S).comp (X + 1))) =
+      aeval ζ (derivative (cyclotomic n L)) := by
+  rw [← map_cyclotomic n (algebraMap S L), derivative_map, aeval_map_algebraMap]
+  simp [derivative_comp, aeval_comp]
 
 /-- **`Φ_{p ^ r}(1 + X)` lies exactly once in the prime of a character of order `p ^ r`.** Let
 `B` be an integrally closed domain, complete for an ideal containing `p`, and let `φ : B⟦X⟧ → L`
@@ -267,12 +280,10 @@ theorem emultiplicity_minpoly_cyclotomic_comp_X_add_one [Algebra B L] [Module.Is
     emultiplicity (minpoly B (φ PowerSeries.X) : B⟦X⟧)
       (((cyclotomic (p ^ r) B).comp (X + 1) : B[X]) : B⟦X⟧) = 1 := by
   set m : B⟦X⟧ := (minpoly B (φ PowerSeries.X) : B⟦X⟧)
-  have hroot := aeval_cyclotomic_comp_X_add_one hζ hφ
   have hker := minpoly_dvd_iff hpJ hζ hφ
-  have := (emultiplicity_eq_coe (a := m) (n := 1)
-    (b := (((cyclotomic (p ^ r) B).comp (X + 1) : B[X]) : B⟦X⟧))).mpr
-  rw [Nat.cast_one, pow_one, hker, PowerSeries.algHom_coe_eq_aeval] at this
-  refine this ⟨hroot, ?_⟩
+  refine (emultiplicity_eq_coe (n := 1)).mpr ⟨?_, ?_⟩
+  · rw [pow_one, hker, PowerSeries.algHom_coe_eq_aeval, hφ]
+    exact hζ.aeval_sub_one_cyclotomic_comp_X_add_one
   -- If `m ^ 2` divides `Φ_{p ^ r}(1 + X)`, then `φ` kills its derivative, so `ζ` is a common root
   -- of `Φ_{p ^ r}` and its derivative over `L`.
   rintro ⟨w, hw⟩
@@ -281,13 +292,35 @@ theorem emultiplicity_minpoly_cyclotomic_comp_X_add_one [Algebra B L] [Module.Is
   have hd := congrArg (fun x ↦ φ (PowerSeries.derivative (R := B) x)) hw
   simp only [PowerSeries.derivative_coe, PowerSeries.algHom_coe_eq_aeval, Derivation.leibniz,
     smul_eq_mul, map_add, map_mul, hmφ, zero_mul, add_zero] at hd
-  rw [derivative_comp, derivative_add, derivative_X, derivative_one, add_zero, one_mul,
-    aeval_comp, hφ, map_add, aeval_X, map_one, sub_add_cancel, ← aeval_map_algebraMap L,
-    ← derivative_map, map_cyclotomic] at hd
+  rw [hφ, aeval_sub_one_derivative_cyclotomic_comp_X_add_one] at hd
   have := hζ.neZero'
-  refine (separable_cyclotomic (p ^ r) L).aeval_derivative_ne_zero ?_ (by rwa [coe_aeval_eq_eval])
-  rw [coe_aeval_eq_eval]
-  exact hζ.isRoot_cyclotomic (NeZero.pos _)
+  exact (separable_cyclotomic (p ^ r) L).aeval_derivative_ne_zero hζ.aeval_cyclotomic hd
+
+/-- **Comparing multiplicities along a ring map.** Let `g : R → S` be a ring map and `φ : S → T` a
+map to a domain such that divisibility by `m` is vanishing under `φ`, and divisibility by `Φ` is
+vanishing under `φ ∘ g`. If `g Φ = m * c` with `φ c ≠ 0`, then `m` divides `g f` exactly as often
+as `Φ` divides `f`. -/
+private theorem emultiplicity_map_eq_of_dvd_iff {R S T F : Type*} [CommRing R] [CommRing S]
+    [IsDomain S] [CommRing T] [IsDomain T] [FunLike F S T] [RingHomClass F S T] (g : R →+* S)
+    (φ : F) {Φ : R} {m c : S} (hm0 : m ≠ 0) (hc : g Φ = m * c) (hc0 : φ c ≠ 0)
+    (hΦ : ∀ x, Φ ∣ x ↔ φ (g x) = 0) (hm : ∀ y, m ∣ y ↔ φ y = 0) (f : R) :
+    emultiplicity m (g f) = emultiplicity Φ f := by
+  rw [emultiplicity_eq_emultiplicity_iff]
+  intro n
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · induction n with
+    | zero => simp
+    | succ n ih =>
+      obtain ⟨y, rfl⟩ := ih (dvd_trans (pow_dvd_pow m n.le_succ) h)
+      rw [pow_succ]
+      refine mul_dvd_mul_left _ ((hΦ y).mpr ?_)
+      rw [map_mul, map_pow, hc, mul_pow, pow_succ, mul_assoc] at h
+      have h' := (hm _).mp ((mul_dvd_mul_iff_left (pow_ne_zero n hm0)).mp h)
+      rw [map_mul, map_pow] at h'
+      exact (mul_eq_zero.mp h').resolve_left (pow_ne_zero n hc0)
+  · rintro ⟨y, rfl⟩
+    rw [map_mul, map_pow, hc, mul_pow, mul_assoc]
+    exact dvd_mul_right _ _
 
 /-- **The order of vanishing of an `A`-coefficient series at a character.** Let `A ⊆ B` be
 integrally closed domains, complete for ideals `I` and `J` containing `p`, with `p` a prime element
@@ -307,13 +340,11 @@ theorem emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic [Algebra B L]
   have hker := minpoly_dvd_iff hpJ hζ hφ
   have hm0 : m ≠ 0 := Polynomial.coe_eq_zero_iff.not.mpr <| minpoly.ne_zero <|
     (cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpJ r).isIntegral
-      (aeval_cyclotomic_comp_X_add_one hζ hφ)
+      (hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one)
   -- Over `A`, divisibility by `Φ` is vanishing under the restriction `ψ` of `φ` to `A⟦X⟧`.
   let : Algebra A L := ((algebraMap B L).comp (algebraMap A B)).toAlgebra
   have : IsScalarTower A B L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : Module.IsTorsionFree A L := Module.isTorsionFree_iff_algebraMap_injective.mpr <|
-    (Module.isTorsionFree_iff_algebraMap_injective (R := B) (A := L)).mp inferInstance |>.comp
-      ((Module.isTorsionFree_iff_algebraMap_injective (R := A) (A := B)).mp inferInstance)
+  have := Module.IsTorsionFree.trans_faithfulSMul A B L
   let ψ : A⟦X⟧ →ₐ[A] L := (φ.restrictScalars A).comp (PowerSeries.mapAlgHom (Algebra.ofId A B))
   have hψ (x : A⟦X⟧) : ψ x = φ (PowerSeries.map (algebraMap A B) x) := by
     simp [ψ, PowerSeries.mapAlgHom_apply]
@@ -331,23 +362,7 @@ theorem emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic [Algebra B L]
   have hc0 : φ c ≠ 0 := fun hc0 ↦ h2 <| by
     rw [hc, one_add_one_eq_two, pow_two]
     exact mul_dvd_mul_left m ((hker c).mpr hc0)
-  -- Compare `m ^ n ∣ map f` with `Φ ^ n ∣ f` for every `n`.
-  rw [emultiplicity_eq_emultiplicity_iff]
-  intro n
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · induction n with
-    | zero => simp
-    | succ n ih =>
-      obtain ⟨g, rfl⟩ := ih (dvd_trans (pow_dvd_pow m n.le_succ) h)
-      rw [pow_succ]
-      refine mul_dvd_mul_left _ ((hΦ g).mpr ?_)
-      rw [map_mul, map_pow, hc, mul_pow, pow_succ, mul_assoc] at h
-      have h' := (hker _).mp ((mul_dvd_mul_iff_left (pow_ne_zero n hm0)).mp h)
-      rw [map_mul, map_pow] at h'
-      exact (mul_eq_zero.mp h').resolve_left (pow_ne_zero n hc0)
-  · rintro ⟨g, rfl⟩
-    rw [map_mul, map_pow, hc, mul_pow, mul_assoc]
-    exact dvd_mul_right _ _
+  exact emultiplicity_map_eq_of_dvd_iff _ φ hm0 hc hc0 hΦ hker f
 
 /-- **Characters of the same order give the same multiplicity in an `A`-coefficient series.**
 With `A ⊆ B` as in `TauCeti.Iwasawa.emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic`, if
@@ -387,7 +402,7 @@ theorem charDivisor_apply_eq_emultiplicity_cyclotomic (hpI : (p : A) ∈ I) (hpA
       emultiplicity (((cyclotomic (p ^ r) A).comp (X + 1) : A[X]) : A⟦X⟧) f := by
   rw [← emultiplicity_minpoly_eq_charDivisor_apply
       (cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpO r)
-      (aeval_cyclotomic_comp_X_add_one hζ hφ) h𝔭 hf,
+      (hφ ▸ hζ.aeval_sub_one_cyclotomic_comp_X_add_one) h𝔭 hf,
     emultiplicity_minpoly_map_eq_emultiplicity_cyclotomic hpI hpA hpO hζ hφ]
 
 /-- **The order of vanishing at a character only depends on its order, for a characteristic
@@ -405,20 +420,12 @@ theorem rootMultiplicity_charPoly_sub_one_eq_of_charIdeal_eq_span_map (hpI : (p 
       ((charPoly O M).map (algebraMap O L')).rootMultiplicity (ζ' - 1) := by
   -- The fraction field of `O` has characteristic zero, since `p` is not zero in `A ⊆ O`.
   have : CharZero A := charZero_of_natCast_ne_zero_of_not_isUnit hpA.ne_zero hpA.not_isUnit
-  have : CharZero O := charZero_of_injective_algebraMap
-    ((Module.isTorsionFree_iff_algebraMap_injective (R := A) (A := O)).mp inferInstance)
-  let := FractionRing.liftAlgebra O L
-  let := FractionRing.liftAlgebra O L'
-  have H := TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one (R := O) Fact.out hpO r
-  have hroot : aeval (ζ - 1) ((1 + X) ^ p ^ r - 1 : O[X]) = 0 := by simp [hζ.pow_eq_one]
-  have hroot' : aeval (ζ' - 1) ((1 + X) ^ p ^ r - 1 : O[X]) = 0 := by simp [hζ'.pow_eq_one]
-  rw [← charDivisor_apply_eq_rootMultiplicity_sub_one (K := FractionRing O)
-      (𝔭 := ⟨_, RingHom.ker_isPrime _⟩) Fact.out hpO hζ.pow_eq_one (H.aevalRoot_X hroot) rfl hM,
-    ← charDivisor_apply_eq_rootMultiplicity_sub_one (K := FractionRing O)
-      (𝔭 := ⟨_, RingHom.ker_isPrime _⟩) Fact.out hpO hζ'.pow_eq_one (H.aevalRoot_X hroot') rfl hM]
-  exact_mod_cast (charDivisor_apply_eq_emultiplicity_cyclotomic hpI hpA hpO hζ
-    (H.aevalRoot_X hroot) rfl hf).trans (charDivisor_apply_eq_emultiplicity_cyclotomic hpI hpA hpO
-      hζ' (H.aevalRoot_X hroot') rfl hf).symm
+  have : CharZero O := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective A O)
+  obtain ⟨φ, hφ, h⟩ := exists_rootMultiplicity_charPoly_sub_one_eq_charDivisor (L := L) hpO hM hζ
+  obtain ⟨ψ, hψ, h'⟩ := exists_rootMultiplicity_charPoly_sub_one_eq_charDivisor (L := L') hpO hM hζ'
+  rw [h, h']
+  exact_mod_cast (charDivisor_apply_eq_emultiplicity_cyclotomic hpI hpA hpO hζ hφ rfl hf).trans
+    (charDivisor_apply_eq_emultiplicity_cyclotomic hpI hpA hpO hζ' hψ rfl hf).symm
 
 /-- **`ord_ρ = ord_{ρ⁻¹}` for a characteristic ideal coming from a subring.** Over a complete
 discrete valuation ring `O`, possibly ramified, containing an integrally closed domain `A` in
