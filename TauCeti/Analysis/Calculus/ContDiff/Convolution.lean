@@ -42,8 +42,9 @@ for the bilinear map `L_n` sending `(a, B)` to the multilinear map `m ↦ L a (B
 For an integrable left kernel `f` with compact support, the right factor `g` can be differentiated
 under the integral whenever open sets are measurable. At each point, continuity bounds the
 derivatives of `g` on a neighbourhood of the translated support of `f`. Without compact support,
-the same holds when `g` and its derivative are bounded: then `‖L‖ ‖f‖` times those bounds
-dominates the integrands.
+the same holds when `g` and its derivative are bounded, provided the domain is second-countable
+(or both the codomain of `g` and the space of continuous linear maps `G →L[𝕜] E'` are): then
+`‖L‖ ‖f‖` times those bounds dominates the integrands.
 
 For a compactly supported `C^N` factor,
 `HasCompactSupport.iteratedFDeriv_convolution_right` computes the `n`-th derivative for `n ≤ N`
@@ -263,8 +264,9 @@ theorem _root_.HasCompactSupport.hasFDerivAt_convolution_right_of_integrable
       ((hasFDerivAt_id x).sub_const t)
 
 /-- Differentiate the right factor of a convolution against an integrable left kernel, when the
-right factor is `C¹`, bounded, and has a bounded derivative. Neither factor needs compact
-support, and the measure need not be translation invariant. -/
+right factor is `C¹`, bounded, and has a bounded derivative, and the domain is second-countable
+(or both the codomain of `g` and `G →L[𝕜] E'` are). Neither factor needs compact support, and
+the measure need not be translation invariant. -/
 theorem hasFDerivAt_convolution_right_of_integrable_of_bounded
     [SecondCountableTopologyEither G E'] [SecondCountableTopologyEither G (G →L[𝕜] E')]
     {M M' : ℝ} (hf : Integrable f μ) (hg : ContDiff 𝕜 1 g) (hgM : ∀ x, ‖g x‖ ≤ M)

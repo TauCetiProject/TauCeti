@@ -18,7 +18,6 @@ import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Density
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.MeasureTheory.Group.Convolution.Translation
@@ -78,11 +77,8 @@ denoising score matching, which express it as a conditional expectation of the n
   its Laplacian when the noise level stays in a window away from zero.
 * `TauCeti.Probability.exists_bound_smoothedDensity`: `p` and its gradient are bounded.
 * `TauCeti.Probability.smoothedDensity_conv_eq_convolution`: for independent `X ∼ μ`, `Y ∼ ν` and
-  `s, u > 0`, the density of `X + Y + √(s + u) • Z` is the convolution of the densities of
-  `X + √s • Z₁` and `Y + √u • Z₂`.
-* `TauCeti.Probability.gradient_smoothedDensity_conv_eq_integral_left` and
-  `TauCeti.Probability.gradient_smoothedDensity_conv_eq_integral_right`: its gradient is obtained
-  by differentiating either factor under the integral.
+  `s, u > 0`, the density of `c • (X + Y) + √(s + u) • Z` is the convolution of the densities of
+  `c • X + √s • Z₁` and `c • Y + √u • Z₂`.
 * `TauCeti.Probability.exists_abs_laplacian_smoothedDensity_le` bounds `|Δp|` by a fixed
   multiple of the density at noise level `2s₀` whenever `s₀² / 2 < s² ≤ 2s₀²`.
 * `TauCeti.Probability.exists_abs_log_smoothedDensity_le` bounds `|log p|` by a quadratic
@@ -654,9 +650,8 @@ theorem continuousOn_smoothedDensity [IsFiniteMeasure μ₀] :
 /-! ### The density of a sum -/
 
 open ContinuousLinearMap in
-/-- **The smoothed density of a sum.** For finite measures `μ`, `ν` and `s, u > 0`, the density of
-`X + Y + √(s + u) • Z` is the convolution of the densities of `X + √s • Z₁` and `Y + √u • Z₂`. -/
-theorem smoothedDensity_conv_eq_convolution {μ ν : Measure (EuclideanSpace ℝ ι)}
+/-- The signal level `1` case of `TauCeti.Probability.smoothedDensity_conv_eq_convolution`. -/
+private theorem smoothedDensity_one_conv_eq_convolution {μ ν : Measure (EuclideanSpace ℝ ι)}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] {s u : ℝ} (hs : 0 < s) (hu : 0 < u) :
     smoothedDensity (μ ∗ ν) 1 √(s + u) =
       smoothedDensity μ 1 √s ⋆[mul ℝ ℝ] smoothedDensity ν 1 √u := by
@@ -701,44 +696,20 @@ theorem smoothedDensity_conv_eq_convolution {μ ν : Measure (EuclideanSpace ℝ
             (hp.ae_convolution_exists _ (integrable_smoothedDensity hu'))]
 
 open ContinuousLinearMap in
-/-- **The gradient of the smoothed density of a sum**, with the derivative on the second factor:
-`∇r(z) = ∫ p(y) ∇q(z - y) dy`, for `p`, `q`, `r` the densities of `X + √s • Z₁`, `Y + √u • Z₂`
-and `X + Y + √(s + u) • Z`. -/
-theorem gradient_smoothedDensity_conv_eq_integral_right {μ ν : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {s u : ℝ} (hs : 0 < s) (hu : 0 < u)
-    (z : EuclideanSpace ℝ ι) :
-    ∇ (smoothedDensity (μ ∗ ν) 1 √(s + u)) z =
-      ∫ y, smoothedDensity μ 1 √s y • ∇ (smoothedDensity ν 1 √u) (z - y) := by
-  have hs' : √s ≠ 0 := (Real.sqrt_pos.2 hs).ne'
-  have hu' : √u ≠ 0 := (Real.sqrt_pos.2 hu).ne'
-  obtain ⟨C, hC⟩ := exists_bound_smoothedDensity (μ₀ := ν) (c := 1) hu'
-  have h := hasFDerivAt_convolution_right_of_integrable_of_bounded (mul ℝ ℝ)
-    (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs')
-    ((contDiff_smoothedDensity hu').of_le (by simp))
-    (fun x ↦ (Real.norm_eq_abs _).trans_le (hC x).1)
-    (fun x ↦ (norm_gradient_eq_norm_fderiv _ x).symm.trans_le (hC x).2) z
-  rw [← smoothedDensity_conv_eq_convolution hs hu] at h
-  refine (hasGradientAt_iff_hasFDerivAt.2 (h.congr_fderiv ?_)).gradient
-  have hcomm := (toDual ℝ (EuclideanSpace ℝ ι)).toContinuousLinearEquiv.integral_comp_comm
-    (μ := volume) fun y ↦ smoothedDensity μ 1 √s y • ∇ (smoothedDensity ν 1 √u) (z - y)
-  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
-  rw [← hcomm, convolution_def]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  ext v
-  simp [gradient]
-
-/-- **The gradient of the smoothed density of a sum**, with the derivative on the first factor:
-`∇r(z) = ∫ q(z - y) ∇p(y) dy`, for `p`, `q`, `r` the densities of `X + √s • Z₁`, `Y + √u • Z₂`
-and `X + Y + √(s + u) • Z`. -/
-theorem gradient_smoothedDensity_conv_eq_integral_left {μ ν : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {s u : ℝ} (hs : 0 < s) (hu : 0 < u)
-    (z : EuclideanSpace ℝ ι) :
-    ∇ (smoothedDensity (μ ∗ ν) 1 √(s + u)) z =
-      ∫ y, smoothedDensity ν 1 √u (z - y) • ∇ (smoothedDensity μ 1 √s) y := by
-  rw [Measure.conv_comm, add_comm,
-    gradient_smoothedDensity_conv_eq_integral_right (μ := ν) (ν := μ) hu hs,
-    ← integral_sub_left_eq_self _ volume z]
-  simp only [sub_sub_cancel]
+/-- **The smoothed density of a sum.** For finite measures `μ`, `ν`, a signal level `c` and
+`s, u > 0`, the density of `c • (X + Y) + √(s + u) • Z` is the convolution of the densities of
+`c • X + √s • Z₁` and `c • Y + √u • Z₂`. -/
+theorem smoothedDensity_conv_eq_convolution {μ ν : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c s u : ℝ} (hs : 0 < s) (hu : 0 < u) :
+    smoothedDensity (μ ∗ ν) c √(s + u) =
+      smoothedDensity μ c √s ⋆[mul ℝ ℝ] smoothedDensity ν c √u := by
+  -- Scaling the signal by `c` is the push-forward by `x ↦ c • x`, which commutes with `∗`.
+  have hmap : (μ ∗ ν).map (c • ·) = μ.map (c • ·) ∗ ν.map (c • ·) := by
+    have hL : ⇑(c • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι)) = (c • ·) := rfl
+    rw [← hL, Measure.map_conv_continuousLinearMap]
+  have h := smoothedDensity_one_conv_eq_convolution (μ := μ.map (c • ·)) (ν := ν.map (c • ·)) hs hu
+  rw [← hmap] at h
+  simpa only [smoothedDensity_map_smul, one_mul] using h
 
 /-! ### The score -/
 

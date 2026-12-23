@@ -43,8 +43,8 @@ with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_s
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
 
-Against an almost everywhere nonnegative weight `k` of positive mass, for a function `w` with
-values in a real normed space, `‖∫ k • w‖² / ∫ k ≤ ∫⁻ k ‖w‖²`
+Against an almost everywhere nonnegative weight `k`, for a function `w` with values in a real
+normed space, `‖∫ k • w‖² / ∫ k ≤ ∫⁻ k ‖w‖²`
 (`TauCeti.ofReal_norm_integral_smul_sq_div_le_lintegral`).
 -/
 
@@ -167,14 +167,17 @@ theorem setIntegral_norm_le_sqrt_mul_sqrt {Ω E : Type*} [MeasurableSpace Ω] [N
   exact Real.le_sqrt_of_sq_le (hcs.trans (mul_le_mul_of_nonneg_left hmono measureReal_nonneg))
 
 /-- **Cauchy–Schwarz against a weight.** For an almost everywhere nonnegative weight `k` of
-positive total mass `R = ∫ k` and a function `w` with values in a real normed space,
-`‖∫ k • w‖² / R ≤ ∫⁻ k ‖w‖²`. This is the bound `‖∫ w dν‖² ≤ ν(univ) ∫⁻ ‖w‖² dν` of
-`TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul` for the measure `ν` with density `k`. -/
+total mass `R = ∫ k` and a function `w` with values in a real normed space,
+`‖∫ k • w‖² / R ≤ ∫⁻ k ‖w‖²`. When `R` is positive, this is the bound
+`‖∫ w dν‖² ≤ ν(univ) ∫⁻ ‖w‖² dν` of `TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul` for
+the measure `ν` with density `k`; when `R = 0`, the left side is `0`. -/
 theorem ofReal_norm_integral_smul_sq_div_le_lintegral {α E : Type*} [MeasurableSpace α]
     {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : α → ℝ} {w : α → E}
-    (hk : 0 ≤ᵐ[μ] k) (hR : 0 < ∫ a, k a ∂μ) :
+    (hk : 0 ≤ᵐ[μ] k) :
     ENNReal.ofReal (‖∫ a, k a • w a ∂μ‖ ^ 2 / ∫ a, k a ∂μ) ≤
       ∫⁻ a, ENNReal.ofReal (k a * ‖w a‖ ^ 2) ∂μ := by
+  obtain hR | hR := (integral_nonneg_of_ae hk).eq_or_lt
+  · simp [← hR]
   have hki : Integrable k μ := Integrable.of_integral_ne_zero hR.ne'
   have h := enorm_integral_rpow_le_measure_univ_rpow_mul
     (μ := μ.withDensity fun a ↦ ENNReal.ofReal (k a)) w one_le_two
