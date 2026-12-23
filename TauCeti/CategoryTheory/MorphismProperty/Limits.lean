@@ -43,6 +43,8 @@ functors preserving the relevant pushouts or pullbacks.
   `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.inverseImage`: the inverse
   images of `P` and `P'` under a functor preserving the pushouts (pullbacks) of spans (cospans)
   with legs in `P` and `P'` inherit stability under cobase change (base change).
+* `CategoryTheory.MorphismProperty.HasPullbacksAgainst.symm`: the existence of pullbacks of `P`
+  against `P'` is symmetric.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
@@ -203,6 +205,12 @@ instance IsStableUnderBaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
 instance IsStableUnderCobaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
     [P.IsStableUnderCobaseChangeAgainst P'] : P.unop.IsStableUnderBaseChangeAgainst P'.unop :=
   (isStableUnderCobaseChangeAgainst_op_iff P.unop P'.unop).1 ‹_›
+
+/-- The existence of pullbacks of `P` against `P'` is symmetric in `P` and `P'`. -/
+theorem HasPullbacksAgainst.symm [P.HasPullbacksAgainst P'] : P'.HasPullbacksAgainst P where
+  hasPullbacksAlong _ _ _ hf := ⟨fun _ hg ↦
+    have := hasPullback_ofHasPullbacksAgainst (P := P) (P' := P') hf hg
+    hasPullback_symmetry _ _⟩
 
 variable {D : Type*} [Category* D] (F : C ⥤ D)
 

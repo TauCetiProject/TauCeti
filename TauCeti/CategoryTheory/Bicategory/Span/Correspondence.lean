@@ -1,0 +1,463 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Bicategory.Span.Adjunction
+public import TauCeti.CategoryTheory.Bicategory.Truncation
+public import TauCeti.CategoryTheory.MorphismProperty.Limits
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
+
+/-!
+# The category of correspondences
+
+Let `Wₗ` and `Wᵣ` be classes of morphisms of a category `C` such that Mathlib's bicategory
+`CategoryTheory.Span.SpanBicat C Wₗ Wᵣ` is defined. This file studies its 1-truncation, the category
+of correspondences. The objects are those of `C`. A morphism `X ⟶ Y` is a span `X ⟵ M ⟶ Y` with left
+leg in `Wₗ` and right leg in `Wᵣ`, up to an isomorphism of `M` over both legs. Spans compose by
+pullback. For a class `E` of morphisms, `CorrespondenceCat C ⊤ E` is the homotopy category of the
+`∞`-category of correspondences on which a six-functor formalism is defined. Quillen's
+`Q`-construction is the case of the deflations and the inflations of an exact category.
+
+## Main definitions
+
+* `CategoryTheory.Span.CorrespondenceCat C Wₗ Wᵣ`: the category of correspondences.
+* `CategoryTheory.Span.CorrespondenceCat.homMk`, `CategoryTheory.Span.CorrespondenceCat.homLift`:
+  the class of a span, and the descent of a function on spans.
+* `CategoryTheory.Span.CorrespondenceCat.ofHom`, `CategoryTheory.Span.CorrespondenceCat.ofHomRev`:
+  the correspondence `X = X ⟶ Y` and the reversed correspondence `Y ⟵ X = X` of a morphism `X ⟶ Y`.
+* `CategoryTheory.Span.CorrespondenceCat.ofHomFunctor`,
+  `CategoryTheory.Span.CorrespondenceCat.ofHomRevFunctor`: the covariant and the contravariant
+  functor to correspondences.
+* `CategoryTheory.Span.CorrespondenceCat.opEquivalence`: reversing spans exchanges the two classes.
+* `CategoryTheory.Span.CorrespondenceCat.equivalenceOfLEIsomorphisms`: if all right legs are
+  isomorphisms, the category of correspondences is `Cᵒᵖ`.
+
+## Main results
+
+* `CategoryTheory.Span.CorrespondenceCat.homMk_comp_homMk`: a composite is computed by any pullback.
+* `CategoryTheory.Span.CorrespondenceCat.ofHomRev_comp_ofHom`: each correspondence is a reversed
+  morphism followed by a morphism.
+* `CategoryTheory.Span.CorrespondenceCat.ofHom_comp_ofHomRev_eq_iff_isPullback`: a square of
+  morphisms exchanges the two functors exactly when it is a pullback square.
+* `CategoryTheory.Span.CorrespondenceCat.isIso_homMk_iff`: a correspondence is invertible exactly
+  when both its legs are.
+
+## References
+
+* C. Heyer, L. Mann, *6-functor formalisms and smooth representations*,
+  [arXiv:2410.13038](https://arxiv.org/abs/2410.13038), Section 2.
+* D. Quillen, *Higher algebraic K-theory: I*, Lecture Notes in Mathematics 341 (1973), §2.
+-/
+
+public section
+
+namespace CategoryTheory
+
+open Limits Bicategory MorphismProperty TauCeti.CategoryTheory.Bicategory
+
+universe v u
+
+variable {C : Type u} [Category.{v} C]
+
+namespace Span
+
+variable (C) in
+/-- The **category of correspondences**. Its objects are those of `C`, and its morphisms `X ⟶ Y` are
+the isomorphism classes of spans `X ⟵ M ⟶ Y` with left leg in `Wₗ` and right leg in `Wᵣ`. -/
+-- An abbreviation, so that the category structure of `Truncation` is found.
+abbrev CorrespondenceCat (Wₗ Wᵣ : MorphismProperty C) : Type u :=
+  Truncation (SpanBicat C Wₗ Wᵣ)
+
+namespace CorrespondenceCat
+
+variable (Wₗ Wᵣ : MorphismProperty C)
+
+/-- The object of the category of correspondences attached to an object of `C`. -/
+-- An abbreviation, so that `(mk Wₗ Wᵣ X).obj` and `mk Wₗ Wᵣ Z.obj` reduce to `X` and `Z`.
+abbrev mk (X : C) : CorrespondenceCat C Wₗ Wᵣ :=
+  ⟨⟨X⟩⟩
+
+variable {Wₗ Wᵣ}
+
+/-- The object of `C` underlying an object of the category of correspondences. -/
+-- An abbreviation for the same reason as `mk`.
+abbrev obj (Z : CorrespondenceCat C Wₗ Wᵣ) : C :=
+  Z.as.of
+
+variable [Wₗ.ContainsIdentities] [Wᵣ.ContainsIdentities] [Wₗ.HasPullbacksAgainst Wᵣ]
+  [Wₗ.IsStableUnderBaseChangeAgainst Wᵣ] [Wᵣ.IsStableUnderBaseChangeAgainst Wₗ]
+  [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition]
+
+section Hom
+
+variable {X Y Z M M' N P : C}
+
+/-- The correspondence `X ⟶ Y` represented by a span `X ⟵ M ⟶ Y`. -/
+noncomputable def homMk (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r) :
+    mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y :=
+  Truncation.homMk (SpanBicat.mkHom (X := ⟨X⟩) (Y := ⟨Y⟩) l r hl hr)
+
+/-- Every correspondence is represented by a span. -/
+theorem homMk_surjective (f : mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) :
+    ∃ (M : C) (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r), homMk l hl r hr = f := by
+  obtain ⟨S, rfl⟩ := Truncation.homMk_surjective f
+  exact ⟨S.apex, S.l, S.wl, S.r, S.wr, (rfl)⟩
+
+/-- A function on spans `X ⟵ M ⟶ Y` that takes the same value on isomorphic spans descends to the
+correspondences `X ⟶ Y`. -/
+noncomputable def homLift {α : Sort*}
+    (F : ∀ (M : C) (l : M ⟶ X), Wₗ l → ∀ r : M ⟶ Y, Wᵣ r → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃l : M ⟶ X⦄ (hl : Wₗ l) ⦃r : M ⟶ Y⦄ (hr : Wᵣ r)
+      ⦃l' : M' ⟶ X⦄ (hl' : Wₗ l') ⦃r' : M' ⟶ Y⦄ (hr' : Wᵣ r'),
+      e.hom ≫ l' = l → e.hom ≫ r' = r → F M l hl r hr = F M' l' hl' r' hr') :
+    (mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) → α :=
+  Truncation.homLift (a := (⟨X⟩ : SpanBicat C Wₗ Wᵣ)) (b := ⟨Y⟩)
+    (fun S ↦ F S.apex S.l S.wl S.r S.wr)
+    fun _ _ e ↦ hF (SpanBicat.apexIso e) _ _ _ _ e.hom.hom_l e.hom.hom_r
+
+@[simp]
+theorem homLift_homMk {α : Sort*}
+    (F : ∀ (M : C) (l : M ⟶ X), Wₗ l → ∀ r : M ⟶ Y, Wᵣ r → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃l : M ⟶ X⦄ (hl : Wₗ l) ⦃r : M ⟶ Y⦄ (hr : Wᵣ r)
+      ⦃l' : M' ⟶ X⦄ (hl' : Wₗ l') ⦃r' : M' ⟶ Y⦄ (hr' : Wᵣ r'),
+      e.hom ≫ l' = l → e.hom ≫ r' = r → F M l hl r hr = F M' l' hl' r' hr')
+    (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r) :
+    homLift F hF (homMk l hl r hr) = F M l hl r hr :=
+  Truncation.homLift_homMk _ _ _
+
+/-- Two spans represent the same correspondence exactly when there is an isomorphism of their
+middle objects over both legs. -/
+theorem homMk_eq_homMk_iff {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y} {hr : Wᵣ r} {l' : M' ⟶ X}
+    {hl' : Wₗ l'} {r' : M' ⟶ Y} {hr' : Wᵣ r'} :
+    homMk l hl r hr = homMk l' hl' r' hr' ↔ ∃ e : M ≅ M', e.hom ≫ l' = l ∧ e.hom ≫ r' = r :=
+  Truncation.homMk_eq_homMk_iff.trans
+    ⟨fun ⟨e⟩ ↦ ⟨SpanBicat.apexIso e, e.hom.hom_l, e.hom.hom_r⟩,
+      fun ⟨e, hl, hr⟩ ↦ ⟨SpanBicat.mkIso₂ e hl hr⟩⟩
+
+/-- The span of two identities represents the identity. -/
+theorem homMk_id (X : C) :
+    homMk (𝟙 X) (Wₗ.id_mem X) (𝟙 X) (Wᵣ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) :=
+  Truncation.homMk_id (B := SpanBicat C Wₗ Wᵣ) ⟨X⟩
+
+/-- **Composition of correspondences.** The composite of `X ⟵ M ⟶ Y` and `Y ⟵ N ⟶ Z` is
+represented by the outer span of any pullback `P` of `M ⟶ Y ⟵ N`. -/
+@[reassoc]
+theorem homMk_comp_homMk {l : M ⟶ X} (hl : Wₗ l) {r : M ⟶ Y} (hr : Wᵣ r) {l' : N ⟶ Y} (hl' : Wₗ l')
+    {r' : N ⟶ Z} (hr' : Wᵣ r') {a : P ⟶ M} {b : P ⟶ N} (sq : IsPullback a b r l') :
+    homMk l hl r hr ≫ homMk l' hl' r' hr' =
+      homMk
+        (a ≫ l) (Wₗ.comp_mem _ _ ((isStableUnderBaseChangeAgainst_iff Wₗ Wᵣ).1 ‹_› sq hr hl') hl)
+        (b ≫ r') (Wᵣ.comp_mem _ _
+          ((isStableUnderBaseChangeAgainst_iff Wᵣ Wₗ).1 ‹_› sq.flip hl' hr) hr') := by
+  let S₁ : (⟨X⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨Y⟩ := SpanBicat.mkHom l r hl hr
+  let S₂ : (⟨Y⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨Z⟩ := SpanBicat.mkHom l' r' hl' hr'
+  have sq' : IsPullback (SpanBicat.πₗ S₁ S₂) (SpanBicat.πᵣ S₁ S₂) r l' :=
+    SpanBicat.isPullback_compPullbackCone S₁ S₂
+  refine (Truncation.homMk_comp S₁ S₂).symm.trans (Truncation.homMk_eq_of_iso ?_)
+  exact SpanBicat.mkIso₂ (sq'.isoIsPullback _ _ sq) (by simp [S₁]) (by simp [S₂])
+
+end Hom
+
+section Graph
+
+variable {X Y Z M N P : C}
+
+/-- The correspondence `X = X ⟶ Y` of a morphism `f : X ⟶ Y` in `Wᵣ`. -/
+noncomputable def ofHom (f : X ⟶ Y) (hf : Wᵣ f) : mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y :=
+  homMk (𝟙 X) (Wₗ.id_mem X) f hf
+
+/-- The reversed correspondence `Y ⟵ X = X` of a morphism `f : X ⟶ Y` in `Wₗ`. -/
+noncomputable def ofHomRev (f : X ⟶ Y) (hf : Wₗ f) : mk Wₗ Wᵣ Y ⟶ mk Wₗ Wᵣ X :=
+  homMk f hf (𝟙 X) (Wᵣ.id_mem X)
+
+@[simp]
+theorem homMk_id_left (hl : Wₗ (𝟙 X)) (r : X ⟶ Y) (hr : Wᵣ r) : homMk (𝟙 X) hl r hr = ofHom r hr :=
+  (rfl)
+
+@[simp]
+theorem homMk_id_right (l : X ⟶ Y) (hl : Wₗ l) (hr : Wᵣ (𝟙 X)) :
+    homMk l hl (𝟙 X) hr = ofHomRev l hl :=
+  (rfl)
+
+@[simp]
+theorem ofHom_id (X : C) : ofHom (𝟙 X) (Wᵣ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) :=
+  homMk_id X
+
+@[simp]
+theorem ofHomRev_id (X : C) : ofHomRev (𝟙 X) (Wₗ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) :=
+  homMk_id X
+
+/-- A reversed morphism followed by a span has the composite as left leg. -/
+@[reassoc (attr := simp)]
+theorem ofHomRev_comp_homMk {f : X ⟶ Y} (hf : Wₗ f) {l : M ⟶ X} (hl : Wₗ l) {r : M ⟶ Z}
+    (hr : Wᵣ r) : ofHomRev f hf ≫ homMk l hl r hr = homMk (l ≫ f) (Wₗ.comp_mem _ _ hl hf) r hr := by
+  rw [ofHomRev, homMk_comp_homMk _ _ _ _ (IsPullback.id_vert l)]
+  simp only [Category.id_comp]
+
+/-- A span followed by a morphism has the composite as right leg. -/
+@[reassoc (attr := simp)]
+theorem homMk_comp_ofHom {l : M ⟶ X} (hl : Wₗ l) {r : M ⟶ Y} (hr : Wᵣ r) {f : Y ⟶ Z} (hf : Wᵣ f) :
+    homMk l hl r hr ≫ ofHom f hf = homMk l hl (r ≫ f) (Wᵣ.comp_mem _ _ hr hf) := by
+  rw [ofHom, homMk_comp_homMk _ _ _ _ (IsPullback.id_horiz r)]
+  simp only [Category.id_comp]
+
+@[simp]
+theorem ofHom_comp {f : X ⟶ Y} (hf : Wᵣ f) {g : Y ⟶ Z} (hg : Wᵣ g) :
+    (ofHom (f ≫ g) (Wᵣ.comp_mem _ _ hf hg) : mk Wₗ Wᵣ X ⟶ _) = ofHom f hf ≫ ofHom g hg :=
+  (homMk_comp_ofHom _ hf hg).symm
+
+@[simp]
+theorem ofHomRev_comp {f : X ⟶ Y} (hf : Wₗ f) {g : Y ⟶ Z} (hg : Wₗ g) :
+    (ofHomRev (f ≫ g) (Wₗ.comp_mem _ _ hf hg) : mk Wₗ Wᵣ Z ⟶ _) = ofHomRev g hg ≫ ofHomRev f hf :=
+  (ofHomRev_comp_homMk hg hf _).symm
+
+/-- **Normal form.** The correspondence of a span `X ⟵ M ⟶ Y` is the reversed left leg followed by
+the right leg. -/
+@[reassoc (attr := simp)]
+theorem ofHomRev_comp_ofHom {l : M ⟶ X} (hl : Wₗ l) {r : M ⟶ Y} (hr : Wᵣ r) :
+    ofHomRev l hl ≫ ofHom r hr = homMk l hl r hr := by
+  rw [ofHom, ofHomRev_comp_homMk]
+  simp only [Category.id_comp]
+
+/-- A morphism followed by a reversed morphism is represented by any pullback of the two. -/
+@[reassoc]
+theorem ofHom_comp_ofHomRev {f : X ⟶ Y} (hf : Wᵣ f) {g : N ⟶ Y} (hg : Wₗ g) {a : P ⟶ X} {b : P ⟶ N}
+    (sq : IsPullback a b f g) :
+    ofHom f hf ≫ ofHomRev g hg =
+      homMk a ((isStableUnderBaseChangeAgainst_iff Wₗ Wᵣ).1 ‹_› sq hf hg)
+        b ((isStableUnderBaseChangeAgainst_iff Wᵣ Wₗ).1 ‹_› sq.flip hg hf) := by
+  rw [ofHom, ofHomRev, homMk_comp_homMk _ _ _ _ sq]
+  simp only [Category.comp_id]
+
+/-- **Exchange characterizes pullback squares.** For `f : X ⟶ Y` in `Wᵣ` and `g : N ⟶ Y` in `Wₗ`,
+the correspondence `X ⟶ Y ⟵ N` is represented by the span `X ⟵ P ⟶ N` exactly when `P` is a pullback
+of `f` and `g`. -/
+theorem ofHom_comp_ofHomRev_eq_iff_isPullback {f : X ⟶ Y} {hf : Wᵣ f} {g : N ⟶ Y} {hg : Wₗ g}
+    {a : P ⟶ X} {ha : Wₗ a} {b : P ⟶ N} {hb : Wᵣ b} :
+    ofHom f hf ≫ ofHomRev g hg = homMk a ha b hb ↔ IsPullback a b f g := by
+  refine ⟨fun h ↦ ?_, fun sq ↦ ofHom_comp_ofHomRev hf hg sq⟩
+  have : HasPullback g f := hasPullback_ofHasPullbacksAgainst hg hf
+  have sq := (IsPullback.of_hasPullback g f).flip
+  rw [ofHom_comp_ofHomRev hf hg sq, homMk_eq_homMk_iff] at h
+  obtain ⟨e, ha', hb'⟩ := h
+  exact .of_iso sq e (Iso.refl _) (Iso.refl _) (Iso.refl _) (by simp [ha']) (by simp [hb'])
+    (by simp) (by simp)
+
+@[simp]
+theorem ofHom_inj {f g : X ⟶ Y} {hf : Wᵣ f} {hg : Wᵣ g} :
+    (ofHom f hf : mk Wₗ Wᵣ X ⟶ _) = ofHom g hg ↔ f = g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
+  obtain ⟨e, he, rfl⟩ := homMk_eq_homMk_iff.1 h
+  rw [Category.comp_id] at he
+  simp [he]
+
+@[simp]
+theorem ofHomRev_inj {f g : X ⟶ Y} {hf : Wₗ f} {hg : Wₗ g} :
+    (ofHomRev f hf : mk Wₗ Wᵣ Y ⟶ _) = ofHomRev g hg ↔ f = g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
+  obtain ⟨e, rfl, he⟩ := homMk_eq_homMk_iff.1 h
+  rw [Category.comp_id] at he
+  simp [he]
+
+end Graph
+
+section Functor
+
+variable {D : Type*} [Category* D]
+
+/-- The covariant functor to correspondences: a functor `F` to `C` whose values are in `Wᵣ` gives
+the functor that sends `f` to the correspondence `X = X ⟶ Y` of `F.map f`. For the inclusion of the
+wide subcategory of `Wᵣ` this is the functor `C_E ⥤ Corr(C, E)`. -/
+-- The body is exposed for the lemmas of `simps`.
+@[expose, simps]
+noncomputable def ofHomFunctor (F : D ⥤ C) (hF : ∀ ⦃X Y : D⦄ (f : X ⟶ Y), Wᵣ (F.map f)) :
+    D ⥤ CorrespondenceCat C Wₗ Wᵣ where
+  obj X := mk Wₗ Wᵣ (F.obj X)
+  map f := ofHom (F.map f) (hF f)
+  map_id X := by simp only [F.map_id, ofHom_id]
+  map_comp f g := by simp only [F.map_comp, ofHom_comp (hF f) (hF g)]
+
+/-- The contravariant functor to correspondences: a functor `F` to `C` whose values are in `Wₗ`
+gives the functor that sends `f : X ⟶ Y` to the correspondence `Y ⟵ X = X` of `F.map f`. For the
+identity functor and `Wₗ = ⊤` this is the functor `Cᵒᵖ ⥤ Corr(C, E)`. -/
+-- The body is exposed for the lemmas of `simps`.
+@[expose, simps]
+noncomputable def ofHomRevFunctor (F : D ⥤ C) (hF : ∀ ⦃X Y : D⦄ (f : X ⟶ Y), Wₗ (F.map f)) :
+    Dᵒᵖ ⥤ CorrespondenceCat C Wₗ Wᵣ where
+  obj X := mk Wₗ Wᵣ (F.obj X.unop)
+  map f := ofHomRev (F.map f.unop) (hF f.unop)
+  map_id X := by simp only [unop_id, F.map_id, ofHomRev_id]
+  map_comp f g := by simp only [unop_comp, F.map_comp, ofHomRev_comp (hF g.unop) (hF f.unop)]
+
+instance (F : D ⥤ C) [F.Faithful] (hF : ∀ ⦃X Y : D⦄ (f : X ⟶ Y), Wᵣ (F.map f)) :
+    (ofHomFunctor (Wₗ := Wₗ) F hF).Faithful where
+  map_injective h := F.map_injective (ofHom_inj.1 h)
+
+instance (F : D ⥤ C) [F.Faithful] (hF : ∀ ⦃X Y : D⦄ (f : X ⟶ Y), Wₗ (F.map f)) :
+    (ofHomRevFunctor (Wᵣ := Wᵣ) F hF).Faithful where
+  map_injective h := Quiver.Hom.unop_inj (F.map_injective (ofHomRev_inj.1 h))
+
+end Functor
+
+section Opposite
+
+variable [Wᵣ.HasPullbacksAgainst Wₗ]
+
+variable (Wₗ Wᵣ) in
+/-- Reversing spans, as a functor. -/
+-- The body is exposed for the lemmas of `simps`.
+@[expose, simps obj]
+noncomputable def opFunctor : (CorrespondenceCat C Wₗ Wᵣ)ᵒᵖ ⥤ CorrespondenceCat C Wᵣ Wₗ where
+  obj X := mk Wᵣ Wₗ X.unop.obj
+  map {X Y} f := homLift (X := Y.unop.obj) (Y := X.unop.obj) (fun _ l hl r hr ↦ homMk r hr l hl)
+    (fun _ _ e _ _ _ _ _ _ _ _ hl hr ↦ homMk_eq_homMk_iff.2 ⟨e, hr, hl⟩) f.unop
+  map_id X := by
+    rw [unop_id, ← homMk_id X.unop.obj]
+    exact (homLift_homMk _ _ _ _ _ _).trans (homMk_id _)
+  map_comp {X Y Z} f g := by
+    obtain ⟨M, l, hl, r, hr, hf⟩ := homMk_surjective (X := Y.unop.obj) (Y := X.unop.obj) f.unop
+    obtain ⟨N, l', hl', r', hr', hg⟩ := homMk_surjective (X := Z.unop.obj) (Y := Y.unop.obj) g.unop
+    have := hasPullback_ofHasPullbacksAgainst hl hr'
+    have sq := IsPullback.of_hasPullback l r'
+    have h : (f ≫ g).unop = _ := (congrArg₂ (· ≫ ·) hg hf).symm.trans
+      (homMk_comp_homMk hl' hr' hl hr sq.flip)
+    rw [h, ← hf, ← hg]
+    simp only [homLift_homMk]
+    exact (homMk_comp_homMk hr hl hr' hl' sq).symm
+
+/-- Reversing spans sends the class of `X ⟵ M ⟶ Y` to the class of `Y ⟵ M ⟶ X`. -/
+@[simp]
+theorem opFunctor_map_op_homMk {X Y M : C} (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r) :
+    (opFunctor Wₗ Wᵣ).map (homMk l hl r hr).op = homMk r hr l hl :=
+  homLift_homMk (fun _ l hl r hr ↦ homMk r hr l hl)
+    (fun _ _ e _ _ _ _ _ _ _ _ hl hr ↦ homMk_eq_homMk_iff.2 ⟨e, hr, hl⟩) l hl r hr
+
+/-- Reversing a correspondence twice gives the same correspondence. -/
+@[simp]
+theorem opFunctor_map_op_opFunctor_map_op {X Y : CorrespondenceCat C Wₗ Wᵣ} (f : X ⟶ Y) :
+    (opFunctor Wᵣ Wₗ).map ((opFunctor Wₗ Wᵣ).map f.op).op = f := by
+  obtain ⟨M, l, hl, r, hr, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) f
+  rw [opFunctor_map_op_homMk l hl r hr]
+  exact opFunctor_map_op_homMk r hr l hl
+
+variable (Wₗ Wᵣ) in
+/-- **Duality.** Reversing spans is an equivalence, the identity on objects, between the opposite of
+the category of correspondences for `(Wₗ, Wᵣ)` and the category of correspondences for
+`(Wᵣ, Wₗ)`. -/
+-- The body is exposed for the lemmas of `simps`.
+@[expose, simps functor inverse]
+noncomputable def opEquivalence :
+    (CorrespondenceCat C Wₗ Wᵣ)ᵒᵖ ≌ CorrespondenceCat C Wᵣ Wₗ where
+  functor := opFunctor Wₗ Wᵣ
+  inverse := (opFunctor Wᵣ Wₗ).rightOp
+  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦
+    (Category.comp_id _).trans ((congrArg Quiver.Hom.op
+      (opFunctor_map_op_opFunctor_map_op f.unop)).symm.trans (Category.id_comp _).symm)
+  counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦
+    (Category.comp_id _).trans ((opFunctor_map_op_opFunctor_map_op f).trans
+      (Category.id_comp _).symm)
+  functor_unitIso_comp X :=
+    (Category.comp_id _).trans ((opFunctor Wₗ Wᵣ).map_id X)
+
+end Opposite
+
+section Iso
+
+variable {X Y M : C}
+
+/-- The left leg of an invertible correspondence is an isomorphism. -/
+private theorem isIso_left {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y} {hr : Wᵣ r}
+    [IsIso (homMk l hl r hr)] : IsIso l := by
+  obtain ⟨N, l', hl', r', hr', hg⟩ := homMk_surjective (inv (homMk l hl r hr))
+  have h₁ := IsIso.hom_inv_id (homMk l hl r hr)
+  have h₂ := IsIso.inv_hom_id (homMk l hl r hr)
+  rw [← hg] at h₁ h₂
+  have := hasPullback_ofHasPullbacksAgainst hl' hr
+  have := hasPullback_ofHasPullbacksAgainst hl hr'
+  rw [homMk_comp_homMk _ _ _ _ (IsPullback.of_hasPullback l' r).flip, ← homMk_id,
+    homMk_eq_homMk_iff] at h₁
+  rw [homMk_comp_homMk _ _ _ _ (IsPullback.of_hasPullback l r').flip, ← homMk_id,
+    homMk_eq_homMk_iff] at h₂
+  obtain ⟨e₁, he₁, -⟩ := h₁
+  obtain ⟨e₂, he₂, -⟩ := h₂
+  rw [Category.comp_id] at he₁ he₂
+  -- The second identity splits `l'`, hence also its base change along `r`.
+  have : IsSplitEpi l' := ⟨⟨{ section_ := e₂.inv ≫ pullback.snd l r', id := by simp [← he₂] }⟩⟩
+  -- The first identity makes `pullback.snd l' r ≫ l` an isomorphism, so the base change is also a
+  -- split monomorphism.
+  have : IsSplitMono (pullback.snd l' r) :=
+    ⟨⟨{ retraction := l ≫ e₁.inv, id := by rw [← Category.assoc, ← he₁, e₁.hom_inv_id] }⟩⟩
+  have := isIso_of_mono_of_isSplitEpi (pullback.snd l' r)
+  have : IsIso (pullback.snd l' r ≫ l) := he₁ ▸ inferInstance
+  exact IsIso.of_isIso_comp_left (pullback.snd l' r) l
+
+/-- **Invertible correspondences.** A correspondence is an isomorphism exactly when both its legs
+are isomorphisms. -/
+@[simp]
+theorem isIso_homMk_iff {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y}
+    {hr : Wᵣ r} : IsIso (homMk l hl r hr) ↔ IsIso l ∧ IsIso r := by
+  constructor
+  · intro h
+    have : Wᵣ.HasPullbacksAgainst Wₗ := HasPullbacksAgainst.symm Wₗ Wᵣ
+    have : IsIso (homMk r hr l hl) := by
+      rw [← opFunctor_map_op_homMk l hl r hr]
+      exact Functor.map_isIso _ _
+    exact ⟨isIso_left (r := r) (hr := hr) (hl := hl), isIso_left (r := l) (hr := hl) (hl := hr)⟩
+  · rintro ⟨_, _⟩
+    have sq : IsPullback (𝟙 M) (𝟙 M) l l := .of_horiz_isIso ⟨rfl⟩
+    have sq' : IsPullback (𝟙 M) (𝟙 M) r r := .of_horiz_isIso ⟨rfl⟩
+    -- Base change of an identity along an identity gives every isomorphism.
+    have hr' : Wₗ r := (isStableUnderBaseChangeAgainst_iff Wₗ Wᵣ).1 ‹_›
+      (.of_horiz_isIso ⟨rfl⟩ : IsPullback r r (𝟙 Y) (𝟙 Y)) (Wᵣ.id_mem Y) (Wₗ.id_mem Y)
+    have hl' : Wᵣ l := (isStableUnderBaseChangeAgainst_iff Wᵣ Wₗ).1 ‹_›
+      (.of_horiz_isIso ⟨rfl⟩ : IsPullback l l (𝟙 X) (𝟙 X)) (Wₗ.id_mem X) (Wᵣ.id_mem X)
+    refine ⟨homMk r hr' l hl', ?_, ?_⟩
+    · rw [homMk_comp_homMk _ _ _ _ sq', ← homMk_id, homMk_eq_homMk_iff]
+      exact ⟨asIso l, by simp, by simp⟩
+    · rw [homMk_comp_homMk _ _ _ _ sq, ← homMk_id, homMk_eq_homMk_iff]
+      exact ⟨asIso r, by simp, by simp⟩
+
+@[simp]
+theorem isIso_ofHom_iff {f : X ⟶ Y} {hf : Wᵣ f} :
+    IsIso (ofHom f hf : mk Wₗ Wᵣ X ⟶ _) ↔ IsIso f :=
+  isIso_homMk_iff.trans (and_iff_right inferInstance)
+
+@[simp]
+theorem isIso_ofHomRev_iff {f : X ⟶ Y} {hf : Wₗ f} :
+    IsIso (ofHomRev f hf : mk Wₗ Wᵣ Y ⟶ _) ↔ IsIso f :=
+  isIso_homMk_iff.trans (and_iff_left inferInstance)
+
+end Iso
+
+section Isomorphisms
+
+variable {E : MorphismProperty C} [E.ContainsIdentities] [E.IsStableUnderComposition]
+  [(⊤ : MorphismProperty C).HasPullbacksAgainst E] [E.IsStableUnderBaseChangeAgainst ⊤]
+
+/-- If all right legs are isomorphisms, each correspondence is a reversed morphism of `C`. -/
+theorem isEquivalence_ofHomRevFunctor (hE : E ≤ isomorphisms C) :
+    (ofHomRevFunctor (Wₗ := ⊤) (Wᵣ := E) (𝟭 C) fun _ _ _ ↦ trivial).IsEquivalence where
+  full := ⟨fun {X Y} f ↦ by
+    obtain ⟨M, l, hl, r, hr, rfl⟩ := homMk_surjective (X := X.unop) (Y := Y.unop) f
+    have : IsIso r := hE _ hr
+    exact ⟨(inv r ≫ l).op, homMk_eq_homMk_iff.2 ⟨(asIso r).symm, by simp, by simp⟩⟩⟩
+  essSurj := ⟨fun X ↦ ⟨.op X.obj, ⟨Iso.refl X⟩⟩⟩
+
+/-- If all right legs are isomorphisms, the category of correspondences is `Cᵒᵖ`. -/
+-- The body is exposed for the lemmas of `simps`.
+@[expose, simps! functor]
+noncomputable def equivalenceOfLEIsomorphisms (hE : E ≤ isomorphisms C) :
+    Cᵒᵖ ≌ CorrespondenceCat C ⊤ E :=
+  have := isEquivalence_ofHomRevFunctor hE
+  (ofHomRevFunctor (𝟭 C) fun _ _ _ ↦ trivial).asEquivalence
+
+end Isomorphisms
+
+end CorrespondenceCat
+
+end Span
+
+end CategoryTheory

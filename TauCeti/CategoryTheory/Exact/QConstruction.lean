@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Truncation
+public import TauCeti.CategoryTheory.Bicategory.Span.Correspondence
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Split
-public import Mathlib.CategoryTheory.Bicategory.Span.Basic
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
@@ -23,9 +22,9 @@ taken up to an isomorphism of `M` compatible with both legs. The composite of `X
 because deflations are stable under base change, and its projection to `N` is an inflation
 because inflations are stable under base change along deflations.
 
-We obtain `Q(E)` as the 1-truncation of Mathlib's bicategory `CategoryTheory.Span.SpanBicat` of
-spans whose left legs are deflations and whose right legs are inflations. The classifying space
-of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
+We obtain `Q(E)` as the category of correspondences `CategoryTheory.Span.CorrespondenceCat` whose
+left legs are deflations and whose right legs are inflations. The classifying space of `Q(E)` is
+the space whose loop space is the algebraic K-theory of `E`.
 
 ## Main definitions
 
@@ -99,13 +98,13 @@ variable (E : ExactStructure C)
 morphisms `X ⟶ Y` are the isomorphism classes of spans `X ↞ M ↣ Y` whose left leg is a
 deflation and whose right leg is an inflation. -/
 @[expose] def QConstruction : Type u :=
-  Truncation (SpanBicat C E.deflations E.inflations)
+  CorrespondenceCat C E.deflations E.inflations
 
 namespace QConstruction
 
 /-- The category structure on the Q-construction, in which spans compose by pullback. -/
 noncomputable instance : Category.{max u v} E.QConstruction :=
-  inferInstanceAs (Category (Truncation (SpanBicat C E.deflations E.inflations)))
+  inferInstanceAs (Category (CorrespondenceCat C E.deflations E.inflations))
 
 /-- The object of the Q-construction attached to an object of `C`. -/
 @[expose] noncomputable def mk (X : C) : E.QConstruction :=
@@ -147,14 +146,13 @@ variable {E}
 and whose right leg `i` is an inflation. -/
 noncomputable def homMk {X Y M : C} (p : M ⟶ X) (hp : E.IsDeflation p) (i : M ⟶ Y)
     (hi : E.IsInflation i) : mk E X ⟶ mk E Y :=
-  Truncation.homMk (SpanBicat.mkHom (X := ⟨X⟩) (Y := ⟨Y⟩) p i hp hi)
+  CorrespondenceCat.homMk p hp i hi
 
 /-- Every Q-morphism is represented by a span. -/
 theorem homMk_surjective {X Y : C} (f : mk E X ⟶ mk E Y) :
     ∃ (M : C) (p : M ⟶ X) (hp : E.IsDeflation p) (i : M ⟶ Y) (hi : E.IsInflation i),
-      homMk p hp i hi = f := by
-  obtain ⟨S, rfl⟩ := Truncation.homMk_surjective f
-  exact ⟨S.apex, S.l, S.wl, S.r, S.wr, (rfl)⟩
+      homMk p hp i hi = f :=
+  CorrespondenceCat.homMk_surjective f
 
 /-- Induction principle for Q-morphisms: a property holding for the Q-morphism of every span holds
 for every Q-morphism. -/
@@ -175,9 +173,7 @@ noncomputable def homLift {X Y : C} {α : Sort*}
       (hi' : E.IsInflation i'), e.hom ≫ p' = p → e.hom ≫ i' = i →
         F M p hp i hi = F M' p' hp' i' hi') :
     (mk E X ⟶ mk E Y) → α :=
-  Truncation.homLift (a := (⟨X⟩ : SpanBicat C E.deflations E.inflations)) (b := ⟨Y⟩)
-    (fun S => F S.apex S.l S.wl S.r S.wr)
-    fun _ _ e => hF (SpanBicat.apexIso e) _ _ _ _ e.hom.hom_l e.hom.hom_r
+  CorrespondenceCat.homLift F hF
 
 /-- Evaluating a function descended with `homLift` on the Q-morphism of a span returns its value
 on that span. -/
@@ -190,22 +186,20 @@ theorem homLift_homMk {X Y M : C} {α : Sort*}
         F M p hp i hi = F M' p' hp' i' hi')
     (p : M ⟶ X) (hp : E.IsDeflation p) (i : M ⟶ Y) (hi : E.IsInflation i) :
     homLift F hF (homMk p hp i hi) = F M p hp i hi :=
-  Truncation.homLift_homMk _ _ _
+  CorrespondenceCat.homLift_homMk (Wₗ := E.deflations) (Wᵣ := E.inflations) F hF p hp i hi
 
 /-- Two spans represent the same Q-morphism exactly when there is an isomorphism of their middle
 objects compatible with both legs. -/
 theorem homMk_eq_homMk_iff {X Y M M' : C} {p : M ⟶ X} {hp : E.IsDeflation p} {i : M ⟶ Y}
     {hi : E.IsInflation i} {p' : M' ⟶ X} {hp' : E.IsDeflation p'} {i' : M' ⟶ Y}
     {hi' : E.IsInflation i'} :
-    homMk p hp i hi = homMk p' hp' i' hi' ↔ ∃ e : M ≅ M', e.hom ≫ p' = p ∧ e.hom ≫ i' = i := by
-  refine Truncation.homMk_eq_homMk_iff.trans ⟨fun ⟨e⟩ => ?_, fun ⟨e, hl, hr⟩ => ?_⟩
-  · exact ⟨SpanBicat.apexIso e, e.hom.hom_l, e.hom.hom_r⟩
-  · exact ⟨SpanBicat.mkIso₂ e hl hr⟩
+    homMk p hp i hi = homMk p' hp' i' hi' ↔ ∃ e : M ≅ M', e.hom ≫ p' = p ∧ e.hom ≫ i' = i :=
+  CorrespondenceCat.homMk_eq_homMk_iff
 
 /-- The identity Q-morphism is represented by the span of two identities. -/
 theorem homMk_id (X : C) :
     homMk (𝟙 X) (E.isDeflation_id X) (𝟙 X) (E.isInflation_id X) = 𝟙 (mk E X) :=
-  Truncation.homMk_id (B := SpanBicat C E.deflations E.inflations) ⟨X⟩
+  CorrespondenceCat.homMk_id X
 
 /-- A span whose two legs are the same isomorphism represents an identity Q-morphism. -/
 @[simp]
@@ -223,61 +217,49 @@ theorem homMk_comp_homMk {X Y Z M N P : C} {p : M ⟶ X} (hp : E.IsDeflation p) 
     homMk p hp i hi ≫ homMk q hq j hj =
       homMk (a ≫ p) (E.isDeflation_comp a p
           (E.isStableUnderBaseChange_deflations.of_isPullback sq.flip hq) hp)
-        (b ≫ j) (E.isInflation_comp b j (E.isInflation_of_isPullback sq.flip hi hq) hj) := by
-  let S₁ : (⟨X⟩ : SpanBicat C E.deflations E.inflations) ⟶ ⟨Y⟩ := SpanBicat.mkHom p i hp hi
-  let S₂ : (⟨Y⟩ : SpanBicat C E.deflations E.inflations) ⟶ ⟨Z⟩ := SpanBicat.mkHom q j hq hj
-  refine (Truncation.homMk_comp S₁ S₂).symm.trans (Truncation.homMk_eq_of_iso ?_)
-  refine SpanBicat.mkIso₂
-    { hom := sq.lift (SpanBicat.πₗ S₁ S₂) (SpanBicat.πᵣ S₁ S₂) (SpanBicat.comp_comm S₁ S₂)
-      inv := SpanBicat.compLiftApex (S₁ := S₁) (S₂ := S₂) a b sq.w
-      hom_inv_id := SpanBicat.comp_hom_ext_apex (by simp) (by simp)
-      inv_hom_id := sq.hom_ext (by simp) (by simp) } ?_ ?_
-  · simp [S₁]
-  · simp [S₂]
+        (b ≫ j) (E.isInflation_comp b j (E.isInflation_of_isPullback sq.flip hi hq) hj) :=
+  CorrespondenceCat.homMk_comp_homMk (Wₗ := E.deflations) (Wᵣ := E.inflations) hp hi hq hj sq
 
 /-- The Q-morphism `X ⟶ Y` of an inflation `i : X ↣ Y`, represented by the span `X ↞ X ↣ Y`. -/
 noncomputable def ofInflation {X Y : C} (i : X ⟶ Y) (hi : E.IsInflation i) : mk E X ⟶ mk E Y :=
-  homMk (𝟙 X) (E.isDeflation_id X) i hi
+  CorrespondenceCat.ofHom i hi
 
 /-- The reversed Q-morphism `Y ⟶ X` of a deflation `p : X ↠ Y`, represented by the span
 `Y ↞ X ↣ X`. -/
 noncomputable def ofDeflation {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) : mk E Y ⟶ mk E X :=
-  homMk p hp (𝟙 X) (E.isInflation_id X)
+  CorrespondenceCat.ofHomRev p hp
 
 /-- The Q-morphism of the identity inflation is the identity. -/
 @[simp]
 theorem ofInflation_id (X : C) : ofInflation (𝟙 X) (E.isInflation_id X) = 𝟙 (mk E X) :=
-  homMk_id X
+  CorrespondenceCat.ofHom_id X
 
 /-- The reversed Q-morphism of the identity deflation is the identity. -/
 @[simp]
 theorem ofDeflation_id (X : C) : ofDeflation (𝟙 X) (E.isDeflation_id X) = 𝟙 (mk E X) :=
-  homMk_id X
+  CorrespondenceCat.ofHomRev_id X
 
 /-- The Q-morphism of a composite of inflations is the composite of their Q-morphisms. -/
 @[simp]
 theorem ofInflation_comp {X Y Z : C} {i : X ⟶ Y} (hi : E.IsInflation i) {j : Y ⟶ Z}
     (hj : E.IsInflation j) :
-    ofInflation (i ≫ j) (E.isInflation_comp i j hi hj) = ofInflation i hi ≫ ofInflation j hj := by
-  rw [ofInflation, ofInflation, ofInflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_horiz i)]
-  simp
+    ofInflation (i ≫ j) (E.isInflation_comp i j hi hj) = ofInflation i hi ≫ ofInflation j hj :=
+  CorrespondenceCat.ofHom_comp (Wₗ := E.deflations) (Wᵣ := E.inflations) hi hj
 
 /-- The reversed Q-morphism of a composite of deflations is the composite of their reversed
 Q-morphisms, in the opposite order. -/
 @[simp]
 theorem ofDeflation_comp {X Y Z : C} {p : X ⟶ Y} (hp : E.IsDeflation p) {q : Y ⟶ Z}
     (hq : E.IsDeflation q) :
-    ofDeflation (p ≫ q) (E.isDeflation_comp p q hp hq) = ofDeflation q hq ≫ ofDeflation p hp := by
-  rw [ofDeflation, ofDeflation, ofDeflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_vert p)]
-  simp
+    ofDeflation (p ≫ q) (E.isDeflation_comp p q hp hq) = ofDeflation q hq ≫ ofDeflation p hp :=
+  CorrespondenceCat.ofHomRev_comp (Wₗ := E.deflations) (Wᵣ := E.inflations) hp hq
 
 /-- **Normal form of a Q-morphism.** The Q-morphism of a span `X ↞ M ↣ Y` is the reversed
 deflation `X ⟶ M` followed by the inflation `M ⟶ Y`. -/
 @[reassoc (attr := simp)]
 theorem ofDeflation_comp_ofInflation {X Y M : C} {p : M ⟶ X} (hp : E.IsDeflation p)
-    {i : M ⟶ Y} (hi : E.IsInflation i) : ofDeflation p hp ≫ ofInflation i hi = homMk p hp i hi := by
-  rw [ofDeflation, ofInflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_vert (𝟙 M))]
-  simp
+    {i : M ⟶ Y} (hi : E.IsInflation i) : ofDeflation p hp ≫ ofInflation i hi = homMk p hp i hi :=
+  CorrespondenceCat.ofHomRev_comp_ofHom (Wₗ := E.deflations) (Wᵣ := E.inflations) hp hi
 
 /-- An inflation followed by a reversed deflation is the reversed deflation followed by the
 inflation of any pullback square of the two. -/
@@ -287,63 +269,49 @@ theorem ofInflation_comp_ofDeflation {X Y N P : C} {i : X ⟶ Y} (hi : E.IsInfla
     ofInflation i hi ≫ ofDeflation q hq =
       ofDeflation a (E.isStableUnderBaseChange_deflations.of_isPullback sq.flip hq) ≫
         ofInflation b (E.isInflation_of_isPullback sq.flip hi hq) := by
-  rw [ofInflation, ofDeflation, homMk_comp_homMk _ _ _ _ sq, ofDeflation_comp_ofInflation]
-  simp
+  rw [ofDeflation_comp_ofInflation]
+  exact CorrespondenceCat.ofHom_comp_ofHomRev (Wₗ := E.deflations) (Wᵣ := E.inflations) hi hq sq
 
 /-- A span whose deflation leg is an identity represents the Q-morphism of its inflation leg. -/
 @[simp]
 theorem homMk_id_left {X Y : C} (hp : E.IsDeflation (𝟙 X)) (i : X ⟶ Y) (hi : E.IsInflation i) :
     homMk (𝟙 X) hp i hi = ofInflation i hi :=
-  (rfl)
+  CorrespondenceCat.homMk_id_left (Wₗ := E.deflations) (Wᵣ := E.inflations) hp i hi
 
 /-- A span whose inflation leg is an identity represents the reversed Q-morphism of its deflation
 leg. -/
 @[simp]
 theorem homMk_id_right {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) (hi : E.IsInflation (𝟙 X)) :
     homMk p hp (𝟙 X) hi = ofDeflation p hp :=
-  (rfl)
+  CorrespondenceCat.homMk_id_right (Wₗ := E.deflations) (Wᵣ := E.inflations) p hp hi
 
 /-- Distinct inflations give distinct Q-morphisms. -/
 @[simp]
 theorem ofInflation_inj {X Y : C} {i i' : X ⟶ Y} {hi : E.IsInflation i}
-    {hi' : E.IsInflation i'} : ofInflation i hi = ofInflation i' hi' ↔ i = i' := by
-  rw [ofInflation, ofInflation, homMk_eq_homMk_iff]
-  constructor
-  · rintro ⟨e, he, rfl⟩
-    have he' : e.hom = 𝟙 X := by simpa using he
-    simp [he']
-  · rintro rfl
-    exact ⟨Iso.refl X, by simp, by simp⟩
+    {hi' : E.IsInflation i'} : ofInflation i hi = ofInflation i' hi' ↔ i = i' :=
+  CorrespondenceCat.ofHom_inj
 
 /-- Distinct deflations give distinct reversed Q-morphisms. -/
 @[simp]
 theorem ofDeflation_inj {X Y : C} {p p' : X ⟶ Y} {hp : E.IsDeflation p}
-    {hp' : E.IsDeflation p'} : ofDeflation p hp = ofDeflation p' hp' ↔ p = p' := by
-  rw [ofDeflation, ofDeflation, homMk_eq_homMk_iff]
-  constructor
-  · rintro ⟨e, rfl, he⟩
-    have he' : e.hom = 𝟙 X := by simpa using he
-    simp [he']
-  · rintro rfl
-    exact ⟨Iso.refl X, by simp, by simp⟩
+    {hp' : E.IsDeflation p'} : ofDeflation p hp = ofDeflation p' hp' ↔ p = p' :=
+  CorrespondenceCat.ofHomRev_inj
 
 /-- A reversed deflation followed by the Q-morphism of a span is the Q-morphism of the span whose
 deflation leg is the composite deflation. -/
 @[reassoc (attr := simp)]
 theorem ofDeflation_comp_homMk {X X' Y M : C} {q : X' ⟶ X} (hq : E.IsDeflation q) {p : M ⟶ X'}
     (hp : E.IsDeflation p) {i : M ⟶ Y} (hi : E.IsInflation i) :
-    ofDeflation q hq ≫ homMk p hp i hi = homMk (p ≫ q) (E.isDeflation_comp p q hp hq) i hi := by
-  rw [ofDeflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_vert p)]
-  simp
+    ofDeflation q hq ≫ homMk p hp i hi = homMk (p ≫ q) (E.isDeflation_comp p q hp hq) i hi :=
+  CorrespondenceCat.ofHomRev_comp_homMk (Wₗ := E.deflations) (Wᵣ := E.inflations) hq hp hi
 
 /-- The Q-morphism of a span followed by an inflation is the Q-morphism of the span whose
 inflation leg is the composite inflation. -/
 @[reassoc (attr := simp)]
 theorem homMk_comp_ofInflation {X Y Y' M : C} {p : M ⟶ X} (hp : E.IsDeflation p) {i : M ⟶ Y}
     (hi : E.IsInflation i) {j : Y ⟶ Y'} (hj : E.IsInflation j) :
-    homMk p hp i hi ≫ ofInflation j hj = homMk p hp (i ≫ j) (E.isInflation_comp i j hi hj) := by
-  rw [ofInflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_horiz i)]
-  simp
+    homMk p hp i hi ≫ ofInflation j hj = homMk p hp (i ≫ j) (E.isInflation_comp i j hi hj) :=
+  CorrespondenceCat.homMk_comp_ofHom (Wₗ := E.deflations) (Wᵣ := E.inflations) hp hi hj
 
 /-- A span represents an identity Q-morphism exactly when its two legs are one and the same
 isomorphism. -/
@@ -358,68 +326,24 @@ theorem homMk_eq_id_iff {X M : C} {p i : M ⟶ X} {hp : E.IsDeflation p} {hi : E
   · rintro ⟨_, rfl⟩
     exact homMk_self p
 
-/-- If the Q-morphism of an inflation `i` has a section `f`, that is `f ≫ ofInflation i = 𝟙`,
-then `i` is an isomorphism. -/
-private theorem isIso_of_comp_ofInflation_eq_id {X Y : C} {i : X ⟶ Y} (hi : E.IsInflation i)
-    {f : mk E Y ⟶ mk E X} (hf : f ≫ ofInflation i hi = 𝟙 _) : IsIso i := by
-  obtain ⟨N, p, hp, j, hj, rfl⟩ := homMk_surjective f
-  rw [ofInflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_horiz j), ← homMk_id,
-    homMk_eq_homMk_iff] at hf
-  obtain ⟨e, -, he⟩ := hf
-  have := hi.mono
-  have : IsSplitEpi i := ⟨⟨{ section_ := e.inv ≫ j, id := by simp [← he] }⟩⟩
-  exact isIso_of_mono_of_isSplitEpi i
-
-/-- If the reversed Q-morphism of a deflation `p` has a retraction `f`, that is
-`ofDeflation p ≫ f = 𝟙`, then `p` is an isomorphism. -/
-private theorem isIso_of_ofDeflation_comp_eq_id {X Y : C} {p : X ⟶ Y} (hp : E.IsDeflation p)
-    {f : mk E X ⟶ mk E Y} (hf : ofDeflation p hp ≫ f = 𝟙 _) : IsIso p := by
-  obtain ⟨N, q, hq, j, hj, rfl⟩ := homMk_surjective f
-  rw [ofDeflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_vert q), ← homMk_id,
-    homMk_eq_homMk_iff] at hf
-  obtain ⟨e, he, -⟩ := hf
-  rw [Category.comp_id] at he
-  have := hq.epi
-  have : IsSplitMono q :=
-    ⟨⟨{ retraction := p ≫ e.inv, id := by rw [← Category.assoc, ← he, Iso.hom_inv_id] }⟩⟩
-  have := isIso_of_epi_of_isSplitMono q
-  have : IsIso (q ≫ p) := he ▸ inferInstance
-  exact IsIso.of_isIso_comp_left q p
-
 /-- **Isomorphisms of the Q-construction come from isomorphisms of `C`.** The Q-morphism of a
 span is invertible exactly when both legs of the span are isomorphisms. -/
 @[simp]
 theorem isIso_homMk_iff {X Y M : C} {p : M ⟶ X} {hp : E.IsDeflation p} {i : M ⟶ Y}
-    {hi : E.IsInflation i} : IsIso (homMk p hp i hi) ↔ IsIso p ∧ IsIso i := by
-  constructor
-  · intro h
-    rw [← ofDeflation_comp_ofInflation] at h
-    exact ⟨isIso_of_ofDeflation_comp_eq_id hp
-      (f := ofInflation i hi ≫ inv (ofDeflation p hp ≫ ofInflation i hi))
-      (by rw [← Category.assoc, IsIso.hom_inv_id]),
-      isIso_of_comp_ofInflation_eq_id hi
-      (f := inv (ofDeflation p hp ≫ ofInflation i hi) ≫ ofDeflation p hp)
-      (by rw [Category.assoc, IsIso.inv_hom_id])⟩
-  · rintro ⟨_, _⟩
-    have hi' : E.IsInflation p := E.isInflation_of_isIso p
-    have hp' : E.IsDeflation i := E.isDeflation_of_isIso i
-    refine ⟨homMk i hp' p hi', ?_, ?_⟩
-    · rw [homMk_comp_homMk _ _ _ _ (IsPullback.of_horiz_isIso (fst := 𝟙 M) (snd := 𝟙 M) ⟨rfl⟩)]
-      simp
-    · rw [homMk_comp_homMk _ _ _ _ (IsPullback.of_horiz_isIso (fst := 𝟙 M) (snd := 𝟙 M) ⟨rfl⟩)]
-      simp
+    {hi : E.IsInflation i} : IsIso (homMk p hp i hi) ↔ IsIso p ∧ IsIso i :=
+  CorrespondenceCat.isIso_homMk_iff
 
 /-- The Q-morphism of an inflation is invertible exactly when the inflation is. -/
 @[simp]
 theorem isIso_ofInflation_iff {X Y : C} {i : X ⟶ Y} {hi : E.IsInflation i} :
     IsIso (ofInflation i hi) ↔ IsIso i :=
-  isIso_homMk_iff.trans ⟨fun h => h.2, fun h => ⟨inferInstance, h⟩⟩
+  CorrespondenceCat.isIso_ofHom_iff
 
 /-- The reversed Q-morphism of a deflation is invertible exactly when the deflation is. -/
 @[simp]
 theorem isIso_ofDeflation_iff {X Y : C} {p : X ⟶ Y} {hp : E.IsDeflation p} :
     IsIso (ofDeflation p hp) ↔ IsIso p :=
-  isIso_homMk_iff.trans ⟨fun h => h.1, fun h => ⟨h, inferInstance⟩⟩
+  CorrespondenceCat.isIso_ofHomRev_iff
 
 /-- The isomorphism of the Q-construction attached to an isomorphism `e` of `C`: the Q-morphism
 of the inflation `e.hom`, with inverse the Q-morphism of the inflation `e.inv`. -/
@@ -463,14 +387,16 @@ theorem ofIso_symm {X Y : C} (e : X ≅ Y) :
 @[simp]
 theorem ofDeflation_hom {X Y : C} (e : X ≅ Y) :
     ofDeflation e.hom (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).inv := by
-  rw [ofDeflation, ofIso_inv, ofInflation, homMk_eq_homMk_iff]
+  rw [ofIso_inv, ← homMk_id_right _ _ (E.isInflation_id _),
+    ← homMk_id_left (E.isDeflation_id _), homMk_eq_homMk_iff]
   exact ⟨e, by simp, by simp⟩
 
 /-- For an isomorphism `e` of `C`, the reversed deflation `e.inv` is `ofIso e`. -/
 @[simp]
 theorem ofDeflation_inv {X Y : C} (e : X ≅ Y) :
     ofDeflation e.inv (E.isDeflation_of_isIso _) = (ofIso e : mk E X ≅ mk E Y).hom := by
-  rw [ofDeflation, ofIso_hom, ofInflation, homMk_eq_homMk_iff]
+  rw [ofIso_hom, ← homMk_id_right _ _ (E.isInflation_id _),
+    ← homMk_id_left (E.isDeflation_id _), homMk_eq_homMk_iff]
   exact ⟨e.symm, by simp, by simp⟩
 
 /-- **The isomorphisms of the Q-construction are those of `C`.** A Q-morphism is an isomorphism
@@ -481,7 +407,7 @@ theorem isIso_iff_exists_iso {X Y : C} (f : mk E X ⟶ mk E Y) :
   obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
   obtain ⟨_, _⟩ := isIso_homMk_iff.1 hf
   refine ⟨asIso (inv p ≫ i), ?_⟩
-  rw [ofIso_hom, ofInflation, homMk_eq_homMk_iff]
+  rw [ofIso_hom, ← homMk_id_left (E.isDeflation_id _), homMk_eq_homMk_iff]
   exact ⟨asIso p, by simp, by simp⟩
 
 open ZeroObject
@@ -549,23 +475,26 @@ theorem homFromZeroEquiv_symm_apply {Y : C} (P : {P : Subobject Y // E.IsInflati
 `Y`. -/
 @[simp]
 theorem homFromZeroEquiv_ofInflation {Y : C} {i : 0 ⟶ Y} {hi : E.IsInflation i} :
-    (homFromZeroEquiv Y (ofInflation i hi) : Subobject Y) = ⊥ :=
-  haveI := hi.mono
-  homFromZeroEquiv_homMk.trans (Subobject.mk_eq_bot_iff_zero.2 ((isZero_zero C).eq_of_src _ _))
+    (homFromZeroEquiv Y (ofInflation i hi) : Subobject Y) = ⊥ := by
+  have := hi.mono
+  rw [← homMk_id_left (E.isDeflation_id 0), homFromZeroEquiv_homMk]
+  exact Subobject.mk_eq_bot_iff_zero.2 ((isZero_zero C).eq_of_src _ _)
 
 /-- `homFromZeroEquiv` sends the reversed Q-morphism of a deflation `Y ↠ 0` to the whole
 subobject `⊤` of `Y`. -/
 @[simp]
 theorem homFromZeroEquiv_ofDeflation {Y : C} {p : Y ⟶ 0} {hp : E.IsDeflation p} :
-    (homFromZeroEquiv Y (ofDeflation p hp) : Subobject Y) = ⊤ :=
-  homFromZeroEquiv_homMk.trans (Subobject.top_eq_id Y).symm
+    (homFromZeroEquiv Y (ofDeflation p hp) : Subobject Y) = ⊤ := by
+  rw [← homMk_id_right p hp (E.isInflation_id Y), homFromZeroEquiv_homMk]
+  exact (Subobject.top_eq_id Y).symm
 
 /-- The two Q-morphisms `0 ⟶ Y` given by the zero subobject `0 ↣ Y` and by the whole subobject
 `Y ↣ Y` agree only when `Y` is a zero object. -/
 theorem ofInflation_zero_eq_ofDeflation_zero_iff (Y : C) :
     ofInflation (0 : 0 ⟶ Y) (E.isInflation_zero Y) = ofDeflation (0 : Y ⟶ 0) (E.isDeflation_zero Y)
       ↔ IsZero Y := by
-  rw [ofInflation, ofDeflation, homMk_eq_homMk_iff]
+  rw [← homMk_id_left (E.isDeflation_id _), ← homMk_id_right _ _ (E.isInflation_id _),
+    homMk_eq_homMk_iff]
   constructor
   · rintro ⟨e, -, he⟩
     simpa [IsZero.iff_id_eq_zero] using congrArg (e.inv ≫ ·) he
