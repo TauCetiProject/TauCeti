@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Nat.Factorial.BigOperators
 public import Mathlib.Data.Pi.Interval
@@ -206,6 +207,44 @@ public section
 namespace TauCeti
 
 open Finset Matrix Polynomial
+
+/-- The evaluation matrix of descending factorials at the natural-number nodes `ν`. -/
+@[expose] noncomputable def fallingFactorialMatrix {s : ℕ} (ν : Fin s → ℕ) :
+    Matrix (Fin s) (Fin s) ℂ := fun i j ↦ ((ν i).descFactorial j : ℂ)
+
+@[simp] theorem fallingFactorialMatrix_apply {s : ℕ} (ν : Fin s → ℕ) (i j : Fin s) :
+    fallingFactorialMatrix ν i j = ((ν i).descFactorial j : ℂ) :=
+  rfl
+
+theorem fallingFactorialMatrix_eq_eval {s : ℕ} (ν : Fin s → ℕ) :
+    fallingFactorialMatrix ν =
+      Matrix.of (fun (i j : Fin s) ↦ (descPochhammer ℂ j).eval (ν i : ℂ)) := by
+  ext i j
+  exact (descPochhammer_eval_eq_descFactorial ℂ (ν i) j).symm
+
+theorem det_fallingFactorialMatrix_eq_det_vandermonde {s : ℕ} (ν : Fin s → ℕ) :
+    (fallingFactorialMatrix ν).det = (Matrix.vandermonde (fun i ↦ (ν i : ℂ))).det := by
+  rw [fallingFactorialMatrix_eq_eval]
+  symm
+  exact Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde
+    (fun i ↦ (ν i : ℂ)) (fun j ↦ descPochhammer ℂ j)
+    (fun j ↦ descPochhammer_natDegree (R := ℂ) j)
+    (fun j ↦ monic_descPochhammer (R := ℂ) j)
+
+theorem det_fallingFactorialMatrix_ne_zero_iff {s : ℕ} (ν : Fin s → ℕ) :
+    (fallingFactorialMatrix ν).det ≠ 0 ↔ Function.Injective ν := by
+  rw [det_fallingFactorialMatrix_eq_det_vandermonde, Matrix.det_vandermonde_ne_zero_iff]
+  constructor
+  · intro h i j hij
+    apply h
+    exact congrArg (fun n : ℕ ↦ (n : ℂ)) hij
+  · intro h i j hij
+    apply h
+    exact Nat.cast_injective hij
+
+theorem det_fallingFactorialMatrix_ne_zero_of_strictMono {s : ℕ} (ν : Fin s → ℕ)
+    (hν : StrictMono ν) : (fallingFactorialMatrix ν).det ≠ 0 :=
+  (det_fallingFactorialMatrix_ne_zero_iff ν).2 hν.injective
 
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
