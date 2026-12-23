@@ -33,7 +33,8 @@ The action of a point is invertible, so it transports fibres of `X` to fibres of
 * `TauCeti.DescentDatum.Hom.smul_comp`: morphisms of descent data are equivariant on points.
 * `TauCeti.DescentDatum.Hom.lift_comp_hom_left`: a morphism from a canonical descent datum is
   determined by its value at one point of each fibre of `X₀ ×_S S' ⟶ X₀`.
-* `TauCeti.DescentDatum.baseChange_smul_fst`: the action of a canonical descent datum on points.
+* `TauCeti.DescentDatum.baseChange_smul_fst`, `TauCeti.DescentDatum.baseChange_smul_snd`: the
+  action of a canonical descent datum on points.
 
 ## References
 
@@ -132,12 +133,20 @@ theorem Hom.smul_comp {Y : Over S'} {E : DescentDatum p Y} (f : Hom D E)
   apply pullback.hom_ext <;> simp
 
 /-- The canonical descent datum on `X₀ ×_S S'` acts trivially on the first factor:
-`s · (x, s₀) = (x, s)`. The second factor is given by `smul_hom`. -/
+`s · (x, s₀) = (x, s)`. -/
 @[reassoc (attr := simp)]
 theorem baseChange_smul_fst {X₀ : Over S} {e : Z ⟶ pullback X₀.hom p}
     (h : s ≫ p = e ≫ ((Over.pullback p).obj X₀).hom ≫ p) :
     (baseChange p X₀).smul s e h ≫ pullback.fst X₀.hom p = e ≫ pullback.fst X₀.hom p := by
   rw [smul_def, Category.assoc, baseChange_act_fst, pullback.lift_snd_assoc]
+
+/-- The canonical descent datum on `X₀ ×_S S'` replaces the second factor:
+`s · (x, s₀) = (x, s)`. -/
+@[reassoc (attr := simp)]
+theorem baseChange_smul_snd {X₀ : Over S} {e : Z ⟶ pullback X₀.hom p}
+    (h : s ≫ p = e ≫ ((Over.pullback p).obj X₀).hom ≫ p) :
+    (baseChange p X₀).smul s e h ≫ pullback.snd X₀.hom p = s := by
+  rw [smul_def, Category.assoc, baseChange_act_snd, pullback.lift_fst]
 
 variable {D} in
 /-- **Values of a morphism from a canonical descent datum.** A morphism `f` of descent data from the

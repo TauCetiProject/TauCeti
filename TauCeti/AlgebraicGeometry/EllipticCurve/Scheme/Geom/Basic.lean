@@ -297,14 +297,11 @@ noncomputable def ofAffineOpen (hzero : zero ≫ π = 𝟙 S) (U : S.affineOpens
   pulledZero_toTotal := pullback.lift_fst _ _ _
   modelIso_zero := by simp [← hzero']
 
--- The body is exposed so that the lemmas on the fields typecheck: the types of the later fields
--- depend on the values of the earlier ones.
 /-- The pointed Weierstrass chart given by an elliptic Weierstrass curve `W` over `R` and a pullback
 square exhibiting its projective model as the base change of `π` along an open immersion
 `g : Spec R ⟶ S`, through a morphism `k` which carries the zero section `[0 : 1 : 0]` to the
 restriction of `zero`. The base of the chart is `Spec R`, and its identifications with `Spec R` and
 with the projective model are identities. -/
-@[expose, simps]
 noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S) [IsOpenImmersion g]
     (W : WeierstrassCurve R) [W.IsElliptic] (k : W.projModel ⟶ X)
     (hk : IsPullback k W.projModelOver π g) (hz : W.projModelZero ≫ k = g ≫ zero) :
@@ -326,6 +323,14 @@ noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S
   pulledZero_toBase := W.projModelZero_projModelOver
   pulledZero_toTotal := hz
   modelIso_zero := by simp
+
+/-- The chart `ofIsPullback g W k hk hz` covers the range of `g`. -/
+@[simp]
+theorem range_baseMap_ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S)
+    [IsOpenImmersion g] (W : WeierstrassCurve R) [W.IsElliptic] (k : W.projModel ⟶ X)
+    (hk : IsPullback k W.projModelOver π g) (hz : W.projModelZero ≫ k = g ≫ zero) :
+    Set.range (ofIsPullback g W k hk hz).baseMap = Set.range g :=
+  (rfl)
 
 section Restrict
 

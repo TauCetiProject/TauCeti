@@ -107,7 +107,7 @@ theorem exists_hom_of_cover (hk : k ≫ X.hom ≫ p = b ≫ P.hom)
     ∃ f : Hom (baseChange p P) D,
       pullback.lift b (k ≫ X.hom) (by rw [Category.assoc, hk]) ≫ f.hom.left = k := by
   obtain ⟨l, hlX, hl⟩ := exists_lift_comp_eq_smul D hk H
-  refine ⟨⟨Over.homMk l hlX, ?_⟩, ?_⟩
+  refine ⟨⟨Over.homMk l hlX, ?_⟩, ?_⟩ <;> simp only [Over.homMk_left]
   · have hmap : pullback.map p (((Over.pullback p).obj P).hom ≫ p) p (X.hom ≫ p) (𝟙 S') l (𝟙 S)
         (by simp) (by simp [reassoc_of% hlX]) ≫ D.act =
           D.smul (pullback.fst _ _) (pullback.snd _ _ ≫ l) (by
@@ -136,7 +136,6 @@ theorem exists_hom_of_cover (hk : k ≫ X.hom ≫ p = b ≫ P.hom)
     refine (D.smul_congr rfl (((Category.assoc _ _ _).symm.trans
       (congrArg (· ≫ l) h₀)).trans (hl a _ hs₀)) _).trans ?_
     rw [D.smul_smul, ← hl a _ hs, ← h₁, Category.assoc]
-    simp
   · refine Eq.trans ?_ ((hl (𝟙 P') (k ≫ X.hom) (by simp [hk])).trans ?_)
     · exact congrArg (· ≫ l) (by apply pullback.hom_ext <;> simp)
     · exact (D.smul_congr rfl (Category.id_comp k) _).trans (D.smul_comp_hom_self k)

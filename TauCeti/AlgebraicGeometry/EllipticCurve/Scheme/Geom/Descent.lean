@@ -119,27 +119,42 @@ private theorem projModelHom_comp_inj {V : WeierstrassCurve R} {y : B →+* R}
     (H : projModelHom y C h ≫ κ = projModelHom y C' h' ≫ κ) : C = C' :=
   (projModelHom_inj h h').mp (hκ.hom_ext H (by simp))
 
+-- Transitions are compatible with extensions of coefficients `ψ` and with changes of variables `C₀`
+-- in the source.
+private theorem IsTransition.smul_projModelHom {x y : B →ₐ[A] R} {C : VariableChange R}
+    (H : IsTransition D ht hκ x y C) {R' : Type u} [CommRing R'] [Algebra A R'] (ψ : R →ₐ[A] R')
+    {V : WeierstrassCurve R'} {C₀ : VariableChange R'}
+    (h₀ : C₀ • W.map (ψ.comp x : B →+* R') = V) :
+    D.smul (V.projModelOver ≫ Spec.map (CommRingCat.ofHom (ψ.comp y : B →+* R')) ≫ t)
+        (projModelHom (ψ.comp x : B →+* R') C₀ h₀ ≫ κ) (point_comp_eq ht hκ _ _ h₀) =
+      projModelHom (ψ.comp y : B →+* R') (C₀ * C.map (ψ : R →+* R')) (by
+        rw [mul_smul, map_smul_map_of_comp_eq H.choose (AlgHom.comp_toRingHom ψ y).symm
+          (AlgHom.comp_toRingHom ψ x).symm, h₀]) ≫ κ := by
+  obtain ⟨h, hC⟩ := H
+  have h₁ : C₀ • (W.map (x : B →+* R)).map (ψ : R →+* R') = V := by
+    rw [W.map_map, ← AlgHom.comp_toRingHom, h₀]
+  calc
+    _ = projModelHom (ψ : R →+* R') C₀ h₁ ≫
+        D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+          (projModelHom (x : B →+* R) 1 (one_smul _ _) ≫ κ)
+          (point_comp_eq ht hκ x y (one_smul _ _)) := by
+      rw [D.comp_smul]
+      refine D.smul_congr ?_ ?_ _
+      · rw [projModelHom_projModelOver_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+          ← AlgHom.comp_toRingHom]
+      · rw [projModelHom_comp_assoc, projModelHom_congr (AlgHom.comp_toRingHom ψ x).symm
+          (by rw [VariableChange.map_one, mul_one])]
+    _ = _ := (congrArg (_ ≫ ·) hC).trans (by
+      rw [projModelHom_comp_assoc, projModelHom_congr (AlgHom.comp_toRingHom ψ y).symm rfl])
+
 private theorem IsTransition.smul_eq {x y : B →ₐ[A] R} {C : VariableChange R}
     (H : IsTransition D ht hκ x y C) {V : WeierstrassCurve R} {C₀ : VariableChange R}
     (h₀ : C₀ • W.map (x : B →+* R) = V) :
     D.smul (V.projModelOver ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
         (projModelHom (x : B →+* R) C₀ h₀ ≫ κ) (point_comp_eq ht hκ x y h₀) =
       projModelHom (y : B →+* R) (C₀ * C) (by rw [mul_smul, H.choose, h₀]) ≫ κ := by
-  have hid := projModelHom_projModelOver (.id R) C₀ (W := W.map (x : B →+* R)) (V := V)
-    (by rwa [WeierstrassCurve.map_id])
-  rw [CommRingCat.ofHom_id, Spec.map_id] at hid
-  obtain ⟨h, hC⟩ := H
-  calc
-    _ = projModelHom (.id R) C₀ (by rwa [WeierstrassCurve.map_id]) ≫
-        D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
-          (projModelHom (x : B →+* R) 1 (one_smul _ _) ≫ κ)
-          (point_comp_eq ht hκ x y (one_smul _ _)) := by
-      rw [D.comp_smul]
-      refine D.smul_congr ?_ ?_ _
-      · rw [reassoc_of% hid]
-      · rw [projModelHom_id_comp_assoc (one_smul _ _) h₀]
-        rw [projModelHom_congr rfl (mul_one C₀)]
-    _ = _ := (congrArg (_ ≫ ·) hC).trans (projModelHom_id_comp_assoc h h₀ κ)
+  simpa only [AlgHom.id_comp, AlgHom.id_toRingHom, VariableChange.map_id] using
+    H.smul_projModelHom D ht hκ (.id A R) (C₀ := C₀) (V := V) (by rwa [AlgHom.id_comp])
 
 private theorem IsTransition.unique {x y : B →ₐ[A] R} {C C' : VariableChange R}
     (H : IsTransition D ht hκ x y C) (H' : IsTransition D ht hκ x y C') : C = C' :=
@@ -157,32 +172,10 @@ private theorem IsTransition.mul {x y z : B →ₐ[A] R} {C C' : VariableChange 
 
 private theorem IsTransition.map {x y : B →ₐ[A] R} {C : VariableChange R}
     (H : IsTransition D ht hκ x y C) {R' : Type u} [CommRing R'] [Algebra A R'] (ψ : R →ₐ[A] R') :
-    IsTransition D ht hκ (ψ.comp x) (ψ.comp y) (C.map (ψ : R →+* R')) := by
-  obtain ⟨h, hC⟩ := H
-  have key {z : B →ₐ[A] R} {V : WeierstrassCurve R} {V' : WeierstrassCurve R'}
-      {C₀ : VariableChange R} (h : C₀ • W.map (z : B →+* R) = V)
-      (h' : (1 : VariableChange R') • V.map (ψ : R →+* R') = V') :
-      projModelHom (ψ : R →+* R') 1 h' ≫ projModelHom (z : B →+* R) C₀ h =
-        projModelHom (ψ.comp z : B →+* R') (C₀.map (ψ : R →+* R')) (by
-          rw [AlgHom.comp_toRingHom, ← W.map_map, map_variableChange, h, ← h', one_smul]) := by
-    rw [projModelHom_comp]
-    exact projModelHom_congr (AlgHom.comp_toRingHom ψ z).symm (one_mul _) _
-  refine ⟨map_smul_map_of_comp_eq h (AlgHom.comp_toRingHom ψ y).symm
-    (AlgHom.comp_toRingHom ψ x).symm, ?_⟩
-  calc
-    _ = projModelHom (ψ : R →+* R') 1 (one_smul_map_map (AlgHom.comp_toRingHom ψ x).symm) ≫
-        D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
-          (projModelHom (x : B →+* R) 1 (one_smul _ _) ≫ κ)
-          (point_comp_eq ht hκ x y (one_smul _ _)) := by
-      rw [D.comp_smul]
-      refine D.smul_congr ?_ ?_ _
-      · rw [projModelHom_projModelOver_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-          ← AlgHom.comp_toRingHom]
-      · rw [reassoc_of% (key (one_smul _ (W.map (x : B →+* R)))
-          (one_smul_map_map (AlgHom.comp_toRingHom ψ x).symm)),
-          projModelHom_congr rfl (VariableChange.map_one _)]
-    _ = _ := by
-      rw [hC, reassoc_of% (key h (one_smul_map_map (AlgHom.comp_toRingHom ψ x).symm))]
+    IsTransition D ht hκ (ψ.comp x) (ψ.comp y) (C.map (ψ : R →+* R')) :=
+  ⟨map_smul_map_of_comp_eq H.choose (AlgHom.comp_toRingHom ψ y).symm
+    (AlgHom.comp_toRingHom ψ x).symm, by
+      simpa only [one_mul] using H.smul_projModelHom D ht hκ ψ (one_smul _ _)⟩
 
 -- The action of `y` on the fibre over `x` is a pointed isomorphism, hence a change of variables.
 private theorem exists_isTransition {z : S' ⟶ X.left} (hκz : W.projModelZero ≫ κ = t ≫ z)
@@ -469,7 +462,7 @@ private theorem exists_localModel
 private theorem exists_hom_isIso
     (hD : ∀ {Z : Scheme.{u}} (s s' : Z ⟶ S') (h : s ≫ p = s' ≫ p),
       D.smul s (s' ≫ E.zero) (by simp [h]) = s ≫ E.zero) :
-    ∃ (Y : Over S) (f : Hom (baseChange p Y) D), IsIso f.hom := by
+    ∃ (Y : Scheme.{u}) (π : Y ⟶ S) (f : Hom (baseChange p (Over.mk π)) D), IsIso f.hom := by
   choose A' _ g' W₀ φ hg' hs _ hφ _ using exists_localModel D hD
   have (s : S) : IsOpenImmersion (φ s).hom.left :=
     MorphismProperty.of_isPullback (hφ s).flip inferInstance
@@ -480,8 +473,11 @@ private theorem exists_hom_isIso
     obtain ⟨y', -, hy'⟩ := Scheme.Pullback.exists_preimage_pullback y (E.structureMap x) hy
     obtain ⟨x', hx', -⟩ := Scheme.exists_preimage_of_isPullback (hφ s) x y' hy'.symm
     exact ⟨s, x', hx'⟩
-  exact exists_baseChange_hom_isIso_of_iSup_eq_top _ hU (fun s ↦ (φ s).isStable_opensRange)
+  obtain ⟨Y, f, hf⟩ := exists_baseChange_hom_isIso_of_iSup_eq_top _ hU
+    (fun s ↦ (φ s).isStable_opensRange)
     fun s ↦ ⟨_, _, (φ s).isIso_codRestrict_hom (φ s).isStable_opensRange rfl⟩
+  obtain ⟨Y, π, rfl⟩ := Over.mk_surjective Y
+  exact ⟨Y, π, f, hf⟩
 
 -- The local model over `S`: the presentation `φ` of `D` over `Spec A'`, compared with an effective
 -- presentation `f`, descends to a presentation of `Y` over `Spec A'`.
@@ -527,7 +523,7 @@ private theorem nonempty_atlas
   exact ⟨{
     index := S
     chart s := .ofIsPullback (g' s) (W₀ s) (k s) (hk s) (hkz s)
-    covers s := ⟨s, hs s⟩ }⟩
+    covers s := ⟨s, by simpa [← Set.mem_range] using hs s⟩ }⟩
 
 end Main
 
@@ -558,25 +554,25 @@ theorem exists_baseChange_hom_isIso [IsFpqcCover p] (E : EllipticCurveGeom S')
     have := pullback.lift s s' h ≫= hD
     rw [D.comp_smul, pullback.lift_fst_assoc] at this
     exact (D.smul_congr (by simp) (by simp) _).trans this
-  obtain ⟨Y, f, hf⟩ := exists_hom_isIso D hD'
-  have hfz : (E.zero ≫ (inv f.hom).left) ≫ pullback.snd Y.hom p = 𝟙 S' := by
-    have h : (inv f.hom).left ≫ pullback.snd Y.hom p = E.structureMap := by
+  obtain ⟨Y, π, f, hf⟩ := exists_hom_isIso D hD'
+  have hfz : (E.zero ≫ (inv f.hom).left) ≫ pullback.snd π p = 𝟙 S' := by
+    have h : (inv f.hom).left ≫ pullback.snd π p = E.structureMap := by
       simpa only [Over.pullback_obj_hom, Over.mk_hom] using Over.w (inv f.hom)
     rw [Category.assoc, h, E.zero_comp]
-  have hs : pullback.fst p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p =
-      pullback.snd p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p := by
+  have hs : pullback.fst p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst π p =
+      pullback.snd p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst π p := by
     have h := f.inv.smul_comp (s := pullback.fst p p) (e := pullback.snd p p ≫ E.zero)
-      (by simp [pullback.condition]) =≫ pullback.fst Y.hom p
+      (by simp [pullback.condition]) =≫ pullback.fst (Over.mk π).hom p
     rw [hD, baseChange_smul_fst] at h
     simpa using h
-  let zero : S ⟶ Y.left := descendSection p Y.hom (E.zero ≫ (inv f.hom).left) hs
-  have hzero : p ≫ zero = E.zero ≫ (inv f.hom).left ≫ pullback.fst Y.hom p :=
+  let zero : S ⟶ Y := descendSection p π (E.zero ≫ (inv f.hom).left) hs
+  have hzero : p ≫ zero = E.zero ≫ (inv f.hom).left ≫ pullback.fst π p :=
     (comp_descendSection _ _ _ _).trans (Category.assoc _ _ _)
-  refine ⟨⟨Y.left, Y.hom, zero, nonempty_atlas D hD' f hzero⟩, f, hf, ?_⟩
-  have h : pullbackSection Y.hom p (p ≫ zero) (by
-      rw [Category.assoc, descendSection_comp _ _ _ hfz, Category.comp_id]) =
+  refine ⟨⟨Y, π, zero, nonempty_atlas D hD' f hzero⟩, f, hf, ?_⟩
+  have h : pullbackSection π p (p ≫ zero) (by
+      rw [Category.assoc, descendSection_comp p π _ hfz, Category.comp_id]) =
         E.zero ≫ (inv f.hom).left :=
-    pullbackSection_descendSection p Y.hom _ hfz hs
+    pullbackSection_descendSection p π _ hfz hs
   refine (congrArg (· ≫ f.hom.left) h).trans ?_
   rw [Category.assoc, ← Hom.inv_hom, Hom.inv_hom_left_comp_hom_left]
   simp only [Over.mk_left, Category.comp_id]
