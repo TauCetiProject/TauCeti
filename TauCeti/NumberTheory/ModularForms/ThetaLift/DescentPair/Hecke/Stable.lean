@@ -28,7 +28,7 @@ places.
 * `TauCeti.ThetaLift.DescentPair.formsPairing_formsHeckePolynomialOperator_left`:
   `⟨H_w(X) y, z⟩ = ⟨y, H_{conj w}(conj X) z⟩`.
 * `TauCeti.ThetaLift.DescentPair.orthogonalBilin_mem_invtSubmodule_formsHeckePolynomialOperator`:
-  the orthogonal complement of a space stable under every `H_w(X)` is stable under every `H_w(X)`.
+  the orthogonal complement of a space stable under `H_{conj w}(conj X)` is stable under `H_w(X)`.
 * `TauCeti.ThetaLift.DescentPair.finiteDimensional_formsV`: `F(O)` is finite-dimensional.
 * `TauCeti.ThetaLift.DescentPair.le_of_forall_isSphericalOff_mem_of_formsHeckePolynomialOperator`:
   a space `Z` of forms stable under every `H_w(X)` lies in any space `N` that contains the forms
@@ -125,16 +125,19 @@ theorem formsPairing_formsHeckePolynomialOperator_left (w : O.liftPlaces) (X : �
     (hw' := O.conjPlace_ne_of_mem_liftPlaces (O.conjPlace_mem_liftPlaces w.property))
     (O.inclusion_mem_splitSphericalVectors w y) (O.inclusion_mem_splitSphericalVectors w z) X
 
-/-- **The orthogonal complement of a Hecke-stable space of forms is Hecke stable**: if `Z` is
-stable under every `H_w(X)`, `w` off the level, so is its orthogonal complement for the pairing. -/
+/-- **The orthogonal complement of a Hecke-stable space of forms is Hecke stable**: for a place `w`
+off the level, if `Z` is stable under `H_{conj w}(conj X)`, then its orthogonal complement for the
+pairing is stable under `H_w(X)`. In particular, if `Z` is stable under every `H_w(X)`, so is its
+orthogonal complement. -/
 theorem orthogonalBilin_mem_invtSubmodule_formsHeckePolynomialOperator
-    {Z : Submodule ℂ O.formsV} (hZ : ∀ w X, Z ∈ (O.formsHeckePolynomialOperator w X).invtSubmodule)
-    (w : O.liftPlaces) (X : ℂ) :
+    (w : O.liftPlaces) (X : ℂ) {Z : Submodule ℂ O.formsV}
+    (hZ : Z ∈ (O.formsHeckePolynomialOperator ⟨_, O.conjPlace_mem_liftPlaces w.property⟩
+      (starRingEnd ℂ X)).invtSubmodule) :
     Z.orthogonalBilin (O.formsPairing hB).flip ∈
       (O.formsHeckePolynomialOperator w X).invtSubmodule := by
   refine (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).2 fun y hy z hz ↦ ?_
   rw [LinearMap.flip_apply, formsPairing_formsHeckePolynomialOperator_left]
-  exact hy _ ((Module.End.mem_invtSubmodule _).1 (hZ _ _) hz)
+  exact hy _ ((Module.End.mem_invtSubmodule _).1 hZ hz)
 
 /-- The forms of the pair make up a finite-dimensional space. -/
 instance finiteDimensional_formsV : FiniteDimensional ℂ O.formsV := by
