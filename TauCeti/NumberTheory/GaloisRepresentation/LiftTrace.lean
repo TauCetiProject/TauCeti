@@ -123,16 +123,15 @@ variable [Monoid G] {O : Type*} [CommRing O]
 
 /-- The block-diagonal representation `g ↦ diag(ψ(g) R(g), χ(g)^0, …, χ(g)^(t-1))` of the twist
 `R ⊗ ψ` and the first `t` powers of `χ`, over a commutative ring `O`. -/
-def liftBlockRep (χ ψ : G →* O) (R : G →* Matrix ι ι O) (t : ℕ) :
-    G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) O where
-  toFun g := fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g)
-  map_one' := by simp
-  map_mul' g h := by simp [fromBlocks_multiply, mul_pow, mul_comm (ψ g), mul_smul]
+noncomputable def liftBlockRep (χ ψ : G →* O) (R : G →* Matrix ι ι O) (t : ℕ) :
+    G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) O :=
+  (fromBlocksRingHom ι (Fin t) O).toMonoidHom.comp
+    ((smulMonoidHom.comp (ψ.prod R)).prod (χ.diagonalRep t))
 
 /-- Evaluation of `MonoidHom.liftBlockRep`. -/
 theorem liftBlockRep_apply (χ ψ : G →* O) (R : G →* Matrix ι ι O) (g : G) :
-    liftBlockRep χ ψ R t g = fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g) :=
-  (rfl)
+    liftBlockRep χ ψ R t g = fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g) := by
+  simp [liftBlockRep]
 
 variable [CommRing K] [Algebra O K]
 
