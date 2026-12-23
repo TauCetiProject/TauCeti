@@ -17,7 +17,7 @@ algebraic spaces, flat and locally of finite presentation, and surjective on poi
 Lemma 101.28.5 where `g` is representable by algebraic spaces.
 
 Such a `g` is fppf-locally essentially surjective
-(`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isLocallyEssSurj_of_flat_of_surjective`), and
+(`TauCeti.AlgebraicGeometry.SchPseudofunctor.isLocallyEssSurj_of_flat_of_surjective`), and
 gerbes descend along locally essentially surjective morphisms.
 
 ## Main results
@@ -55,7 +55,7 @@ theorem isGerbeOver_fst_iff_of_flat (g : Hom Y' Y)
     (hs : Function.Surjective (pointSetMap g)) (f : Hom X Y) :
     Hom.IsGerbeOver (X := twoFiberProduct g f) (Stack.twoFiberProduct.fst.{u + 1, u} g f) ↔
       f.IsGerbeOver :=
-  have := g.isLocallyEssSurj_of_flat_of_surjective hg hs
+  have := isLocallyEssSurj_of_flat_of_surjective g hg hs
   ⟨isGerbeOver_of_fst g f, isGerbeOver_fst g f⟩
 
 /-- **Descent of gerbes along flat surjections** (the case of Stacks, Lemma 101.28.5 where `g` is
@@ -67,7 +67,7 @@ theorem isGerbeOver_snd_iff_of_flat (g : Hom Y' Y)
     (hs : Function.Surjective (pointSetMap g)) (f : Hom X Y) :
     Hom.IsGerbeOver (X := twoFiberProduct f g) (Stack.twoFiberProduct.snd.{u + 1, u} f g) ↔
       f.IsGerbeOver :=
-  have := g.isLocallyEssSurj_of_flat_of_surjective hg hs
+  have := isLocallyEssSurj_of_flat_of_surjective g hg hs
   ⟨isGerbeOver_of_snd f g, isGerbeOver_snd f g⟩
 
 end twoFiberProduct
