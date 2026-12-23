@@ -22,12 +22,12 @@ Nahm equations* are the equations
 for power series `z i` in the variables `t i`, with coefficients in `R`. At `t = 1` they are the
 signed Nahm equations `TauCeti.SignedNahmEq` with the signs `TauCeti.nahmSign A` of the formal Nahm
 series `TauCeti.formalNahmSeries`. Unlike those, they have exactly one solution over every `R` and
-for every `A`: the *deformed Nahm solution* `TauCeti.deformedNahmSolution R A`, whose coordinates are
-power series with constant coefficient `1`. Negative exponents make sense since such series are
+for every `A`: the *deformed Nahm solution* `TauCeti.deformedNahmSolution R A`, whose coordinates
+are power series with constant coefficient `1`. Negative exponents make sense since such series are
 units. The *deformed Nahm discriminant* is the Nahm discriminant of this solution, again a power
 series with constant coefficient `1`.
 
-For symmetric `A` the products over the rows and over the columns of `A` agree. The deformed solution
+For symmetric `A` the products over the rows and the columns of `A` agree. The deformed solution
 describes the values at roots of unity of the `q`-shift ratios of the formal Nahm series, where the
 variables `t i` are replaced by `t i ^ m`. The characterization
 `TauCeti.eq_subst_deformedNahmSolution_iff` is therefore stated for arbitrary power series `s i`
@@ -177,8 +177,8 @@ private theorem one_sub_ringHom_deformedNahmSolution (f : MvPowerSeries ι R →
 
 /-! ### The coefficients -/
 
-/-- **The recursion for the coefficients.** The coefficient of `X i * X ^ n` in the `i`-th coordinate
-of the deformed Nahm solution is, up to the sign `-(-1) ^ A i i`, the coefficient of `X ^ n` in
+/-- **The recursion for the coefficients.** The coefficient of `X i * X ^ n` in the `i`-th
+coordinate of the deformed Nahm solution is, up to the sign `-(-1) ^ A i i`, the coefficient of `X ^ n` in
 `∏ j, z j ^ A i j`, which involves only coefficients of `z` of total degree at most that of `n`. -/
 theorem coeff_single_add_deformedNahmSolution (A : Matrix ι ι ℤ) (i : ι) (n : ι →₀ ℕ) :
     coeff (Finsupp.single i 1 + n) (deformedNahmSolution R A i : MvPowerSeries ι R) =
@@ -208,7 +208,8 @@ theorem coeff_deformedNahmSolution_of_apply_eq_zero (A : Matrix ι ι ℤ) {i : 
 @[simp]
 theorem map_deformedNahmSolution (f : R →+* S) (A : Matrix ι ι ℤ) (i : ι) :
     map f (deformedNahmSolution R A i : MvPowerSeries ι R) = deformedNahmSolution S A i := by
-  have h : (fun i ↦ Units.map (map f : MvPowerSeries ι R →* MvPowerSeries ι S)
+  have h : (fun i ↦ Units.map
+      ((map f : MvPowerSeries ι R →+* MvPowerSeries ι S) : MvPowerSeries ι R →* MvPowerSeries ι S)
       (deformedNahmSolution R A i)) = deformedNahmSolution S A :=
     eq_deformedNahmSolution_iff.2 fun i ↦ by rw [one_sub_ringHom_deformedNahmSolution, map_X]
   simp [← h]
@@ -260,8 +261,8 @@ theorem deformedNahmSolution_fromBlocks_inr (A : Matrix ι ι ℤ) (B : Matrix �
       rename Function.Embedding.inr (deformedNahmSolution R B k : MvPowerSeries κ R) := by
   simp [deformedNahmSolution_fromBlocks]
 
-/-- Reindexing a formal Nahm datum permutes the coordinates of its deformed Nahm solution and renames
-the variables. -/
+/-- Reindexing a formal Nahm datum permutes the coordinates of its deformed Nahm solution and
+renames the variables. -/
 theorem FormalNahmDatum.deformedNahmSolution_reindex (e : ι ≃ κ) (F : FormalNahmDatum ι) (k : κ) :
     (deformedNahmSolution R (F.reindex e).A k : MvPowerSeries κ R) =
       rename e (deformedNahmSolution R F.A (e.symm k) : MvPowerSeries ι R) :=
@@ -386,11 +387,13 @@ theorem FormalNahmDatum.deformedNahmDiscriminant_blockSum (F : FormalNahmDatum �
   deformedNahmDiscriminant_fromBlocks F.A F'.A
 
 /-- For `A = 0` the deformed Nahm discriminant is `∏ j, (1 - X j)`. -/
+@[simp]
 theorem deformedNahmDiscriminant_zero :
     deformedNahmDiscriminant R (0 : Matrix ι ι ℤ) = ∏ j, (1 - X j) := by
   simp [deformedNahmDiscriminant_def]
 
 /-- For `A = 1` the deformed Nahm discriminant is `∏ j, (1 - X j)`. -/
+@[simp]
 theorem deformedNahmDiscriminant_one :
     deformedNahmDiscriminant R (1 : Matrix ι ι ℤ) = ∏ j, (1 - X j) := by
   rw [deformedNahmDiscriminant_def, nahmDiscriminant_one_left, ← Finset.prod_inv_distrib,

@@ -82,29 +82,12 @@ private theorem X_dvd_iterate (φ : σ → MvPowerSeries σ R) (n : ℕ) (i : σ
     rw [Function.iterate_succ_apply']
     exact dvd_mul_right _ _
 
-/-- If the series `s`, `aᵢ` and `bᵢ` have zero constant coefficient and `aᵢ - bᵢ` has order at
-least `n` for every `i`, then `s H(a) - s H(b)` has order at least `n + 1`. -/
-private theorem le_order_mul_subst_sub (H : MvPowerSeries σ R) {s : MvPowerSeries τ S}
-    (hs : constantCoeff s = 0) {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b)
-    (ha₀ : ∀ i, constantCoeff (a i) = 0) (hb₀ : ∀ i, constantCoeff (b i) = 0) {n : ℕ}
-    (hab : ∀ i, (n : ℕ∞) ≤ (a i - b i).order) :
-    ((n + 1 : ℕ) : ℕ∞) ≤ (s * H.subst a - s * H.subst b).order := by
-  -- removing the constant term of `H` does not change the difference
-  have h := le_order_subst_sub_subst (H := H - C (constantCoeff H)) (k := 1)
-    (by simp [one_le_order_iff_constCoeff_eq_zero]) ha hb ha₀ hb₀ hab
-  have hC {c : σ → MvPowerSeries τ S} (hc : HasSubst c) :
-      (C (constantCoeff H) : MvPowerSeries σ R).subst c = C (algebraMap R S (constantCoeff H)) := by
-    simpa [algebraMap_apply] using (substAlgHom hc).commutes (constantCoeff H)
-  rw [subst_sub ha, subst_sub hb, hC ha, hC hb, sub_sub_sub_cancel_right, Nat.add_sub_cancel] at h
-  rw [← mul_sub, add_comm, Nat.cast_add, Nat.cast_one]
-  exact (add_le_add (one_le_order_iff_constCoeff_eq_zero.mpr hs) h).trans le_order_mul
-
 /-- If `Xᵢ` divides `aᵢ` and `bᵢ`, and `aᵢ - bᵢ` has order at least `n` for every `i`, then
 `Xᵢ φᵢ(a) - Xᵢ φᵢ(b)` has order at least `n + 1`. -/
 private theorem le_order_X_mul_subst_sub (φ : σ → MvPowerSeries σ R) {a b : σ → MvPowerSeries σ R}
     (ha : ∀ i, X i ∣ a i) (hb : ∀ i, X i ∣ b i) {n : ℕ} (hab : ∀ i, (n : ℕ∞) ≤ (a i - b i).order)
     (i : σ) : ((n + 1 : ℕ) : ℕ∞) ≤ (X i * (φ i).subst a - X i * (φ i).subst b).order :=
-  le_order_mul_subst_sub (φ i) (constantCoeff_X i) (.of_X_dvd ha) (.of_X_dvd hb)
+  le_order_mul_subst_sub_mul_subst (φ i) (constantCoeff_X i) (.of_X_dvd ha) (.of_X_dvd hb)
     (fun j ↦ X_dvd_iff.mp (ha j) 0 rfl) (fun j ↦ X_dvd_iff.mp (hb j) 0 rfl) hab
 
 /-- Consecutive iterates of `f ↦ (Xᵢ φᵢ(f))ᵢ` from `0` agree in total degrees below the index of
@@ -195,7 +178,8 @@ theorem eq_subst_lagrangeSolution_iff {φ : σ → MvPowerSeries σ R} {s f : σ
     | succ n ih =>
       intro i
       rw [h i, hsol i]
-      exact le_order_mul_subst_sub (φ i) (hs₀ i) (hsubst h) (hsubst hsol) (hzero h) (hzero hsol) ih
+      exact le_order_mul_subst_sub_mul_subst (φ i) (hs₀ i) (hsubst h) (hsubst hsol) (hzero h)
+        (hzero hsol) ih
   funext i
   exact sub_eq_zero.mp (order_eq_top_iff.mp (ENat.eq_top_iff_forall_ge.mpr fun n ↦ horder n i))
 

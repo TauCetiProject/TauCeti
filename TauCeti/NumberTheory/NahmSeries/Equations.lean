@@ -318,6 +318,7 @@ theorem nahmDiscriminant_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (z : ι 
 /-- For a block upper triangular matrix the Nahm discriminant is the product of the Nahm
 discriminants of the two diagonal blocks. In particular it is multiplicative for block diagonal
 sums. -/
+@[simp]
 theorem nahmDiscriminant_fromBlocks_zero₂₁ (A : Matrix ι ι ℤ) (B : Matrix ι κ ℤ)
     (D : Matrix κ κ ℤ) (z : ι ⊕ κ → Rˣ) :
     nahmDiscriminant (fromBlocks A B 0 D) z =
