@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 
 /-!
@@ -143,9 +143,9 @@ theorem levelPairingEquivOfLinearEquiv_indexEquiv (h : ∀ i, d i ∣ ℓ) (ψ :
 
 variable {ℓ} in
 /-- **If every `d_β` divides `ℓ`, the level-`ℓ` pairing is equivalent to `P`.** The roots need not
-span: for a root system the equivalence is `RootPairing.levelPairingEquivSelf`, and in general it
-depends on the choice of an isomorphism between complements of the spans of the coroots and of the
-roots. -/
+span. For a root system, a canonical equivalence is `RootPairing.levelPairingEquivSelf`; in general
+`RootPairing.levelPairingEquivOfLinearEquiv` gives one for each linear isomorphism `ψ : M ≃ N` that
+satisfies its two conditions. -/
 theorem nonempty_levelPairing_equiv_self_of_dvd (h : ∀ i, d i ∣ ℓ) :
     Nonempty ((P.levelPairing hd ℓ).Equiv P) :=
   let ⟨ψ, hψ, hψ'⟩ := hd.exists_linearEquiv
