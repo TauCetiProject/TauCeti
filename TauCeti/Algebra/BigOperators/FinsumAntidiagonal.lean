@@ -15,11 +15,11 @@ import TauCeti.Algebra.BigOperators.Finprod
 /-!
 # Cauchy products and shifts of finitely supported families
 
-Let `F` and `G` be finitely supported families indexed by an additive monoid `A` with finite
+Let `F` and `G` be finitely supported families indexed by a type `A` with an addition and finite
 antidiagonals, with values in a semiring `E`, which need not be associative or have a unit. The
-product of their sums is the sum of their Cauchy products `∑_(a + b = c) F a * G b`. If `A` is a
-canonically ordered cancellative commutative monoid, for instance `ι →₀ ℕ`, this file also treats
-the shifts `ν ↦ F (ν - κ)`.
+product of their sums is the sum of their Cauchy products `∑_(a + b = c) F a * G b`. The addition
+of `A` need not be associative or have a zero. If `A` is a canonically ordered cancellative
+commutative monoid, for instance `ι →₀ ℕ`, this file also treats the shifts `ν ↦ F (ν - κ)`.
 
 `finsum_mul_sum_eq_sum_mul_finsum` turns an intertwining relation that holds in each degree `ν` into
 a relation for the sum `∑ᶠ ν, F ν`. This is how the coproduct relations of the quasi-R-matrix of a
@@ -43,7 +43,7 @@ variable {A E : Type*}
 
 namespace Function.HasFiniteSupport
 
-variable [AddMonoid A] [HasAntidiagonal A] [NonUnitalNonAssocSemiring E] {F G : A → E}
+variable [Add A] [HasAntidiagonal A] [NonUnitalNonAssocSemiring E] {F G : A → E}
 
 /-- The Cauchy products of two finitely supported families are finitely supported. -/
 @[fun_prop]
@@ -68,13 +68,8 @@ theorem finsum_mul_finsum_eq_finsum_sum_antidiagonal (hF : F.HasFiniteSupport)
     · exact hF.mem_toFinset.2 (left_ne_zero_of_mul h0)
     · exact hG.mem_toFinset.2 (right_ne_zero_of_mul h0)
   symm
-  rw [finsum_congr h, finsum_eq_sum_of_support_subset _ (s := s.image fun r => r.1 + r.2),
-    sum_fiberwise_of_maps_to (g := fun r : A × A => r.1 + r.2)
-      fun r hr => mem_image_of_mem _ hr, finsum_eq_sum F hF,
+  rw [finsum_congr h, finsum_sum_filter (fun r : A × A => r.1 + r.2) s, finsum_eq_sum F hF,
     finsum_eq_sum G hG, sum_mul_sum, sum_product]
-  intro ν hν
-  obtain ⟨r, hr, -⟩ := exists_ne_zero_of_sum_ne_zero hν
-  exact mem_coe.2 (mem_image.2 ⟨r, (mem_filter.1 hr).1, (mem_filter.1 hr).2⟩)
 
 end Function.HasFiniteSupport
 
