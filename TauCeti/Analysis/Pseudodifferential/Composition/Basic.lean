@@ -251,23 +251,6 @@ theorem HasCompactSpatialSupport.integrable_sharpIntegrand (hb : b.HasCompactSpa
       (continuous_const.prodMk continuous_id)).aestronglyMeasurable
     (.of_forall fun η ↦ hC s le_rfl p.1 rfl p.2 η)
 
-/-- `‖∫ sharpIntegrand a b s (x, ξ) η dη‖ ≤ C ⟨ξ⟩ ^ (m' + m)`, uniformly for `|s| ≤ R` and
-positions in any set on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`. -/
-theorem HasCompactSpatialSupport.exists_norm_integral_sharpIntegrand_le
-    (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)}
-    (ha : ∃ C, ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
-    (R : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ,
-      ‖∫ η, sharpIntegrand a b s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_sharpIntegrand_le ha ((n : ℝ) + 1) R
-  set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
-  have hI : 0 ≤ I := integral_nonneg fun η ↦ by positivity
-  refine ⟨C * I, mul_nonneg hC0 hI, fun s hs x hx ξ ↦ ?_⟩
-  refine (norm_integral_le_of_norm_le (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
-    (C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall fun η ↦ hC s hs x hx ξ η)).trans_eq ?_
-  rw [integral_const_mul]
-  ring
-
 /-- **The shifted composition integrals, with explicit constants.** If `‖a(x, ζ)‖ ≤ A ⟨ζ⟩ ^ m'`
 for every `ζ`, `‖b̂(η, ξ)‖ ≤ B ⟨ξ⟩ ^ m ⟨η⟩ ^ (-(n + 1 + |m'|))` for every `η`, and `|s| ≤ R`, then
 `‖∫ sharpIntegrand a b s (x, ξ) η dη‖` is at most
@@ -292,6 +275,24 @@ theorem norm_integral_sharpIntegrand_le_of_le {A B R s : ℝ} (hs : |s| ≤ R)
     (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul _) (.of_forall hpt)).trans_eq ?_
   rw [integral_const_mul]
   ring
+
+/-- `‖∫ sharpIntegrand a b s (x, ξ) η dη‖ ≤ C ⟨ξ⟩ ^ (m' + m)`, uniformly for `|s| ≤ R` and
+positions in any set on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`. -/
+theorem HasCompactSpatialSupport.exists_norm_integral_sharpIntegrand_le
+    (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)}
+    (ha : ∃ C, ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
+    (R : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ,
+      ‖∫ η, sharpIntegrand a b s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
+  obtain ⟨Ca, hCa⟩ := ha
+  obtain ⟨Cb, hCb0, hCb⟩ := hb.exists_norm_fourier_slice_le ((n : ℝ) + 1 + |m'|)
+  set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
+  have : 0 ≤ I := integral_nonneg fun η ↦ by positivity
+  refine ⟨max 0 Ca * 2 ^ (|m'| / 2) * (1 + R ^ 2) ^ (|m'| / 2) * Cb * I, by positivity,
+    fun s hs x hx ξ ↦ ?_⟩
+  refine norm_integral_sharpIntegrand_le_of_le hs (fun ζ ↦ (hCa x hx ζ).trans ?_) (hCb · ξ)
+  gcongr
+  exact le_max_right 0 Ca
 
 /-- **The shifted composition integrals, bounded by seminorms.** For compact sets `K` and `L` of
 positions and `R : ℝ` there are finitely many words `γ` and a constant `C` such that
