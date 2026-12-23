@@ -44,6 +44,7 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
+* `TauCeti.not_isDegenerate_of_nullSingletonClass` — a measure without atoms is not degenerate.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
   implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
@@ -297,6 +298,13 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
     {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+/-- A measure that gives mass `0` to every point is not a point mass. -/
+theorem not_isDegenerate_of_nullSingletonClass (μ : Measure α) [NullSingletonClass μ] :
+    ¬ IsDegenerate μ := by
+  rintro ⟨c, rfl⟩
+  have h : Measure.dirac c {c} = 1 := Measure.dirac_apply_of_mem (Set.mem_singleton c)
+  exact one_ne_zero (h.symm.trans (measure_singleton c))
 
 end Degenerate
 

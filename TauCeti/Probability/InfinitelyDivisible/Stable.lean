@@ -44,6 +44,7 @@ reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is 
   characteristic function.
 * `TauCeti.not_isDegenerate_iidSumLaw`: the sum of `k ≥ 1` independent draws from a
   nondegenerate law is nondegenerate.
+* `TauCeti.IsStableLawWithIndex.index_unique`: a law is stable with at most one index.
 * `TauCeti.isStableLawWithIndex_two_gaussianReal`: a normal law with nonzero variance is stable
   with index `2`.
 * `TauCeti.isStableLawWithIndex_one_cauchyMeasure`: a Cauchy law with nonzero scale is stable
@@ -190,6 +191,21 @@ theorem not_isDegenerate_iidSumLaw [SigmaFinite μ] (hμ : ¬ IsDegenerate μ) {
   refine fun h ↦ hμ (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
   have := h.norm_charFun_eq_one t
   rwa [charFun_iidSumLaw, norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) hk.ne'] at this
+
+/-! ### Uniqueness of the index -/
+
+/-- A law is stable with at most one index. -/
+theorem IsStableLawWithIndex.index_unique {α' : ℝ} (h : IsStableLawWithIndex α μ)
+    (h' : IsStableLawWithIndex α' μ) : α = α' := by
+  have := h.isProbabilityMeasure
+  obtain ⟨b, hb⟩ := h.exists_iidSumLaw_eq_map two_pos
+  obtain ⟨b', hb'⟩ := h'.exists_iidSumLaw_eq_map two_pos
+  -- The law of a sum of two independent draws determines the factor `2 ^ (1 / α)`.
+  have heq : ((2 : ℕ) : ℝ) ^ α⁻¹ = ((2 : ℕ) : ℝ) ^ α'⁻¹ :=
+    (eq_and_eq_of_affineMap_eq (μ := μ.toProbabilityMeasure) h.not_isDegenerate
+      (by positivity) (by positivity) (ProbabilityMeasure.toMeasure_injective
+        (by simpa only [toMeasure_affineMap] using! hb.symm.trans hb'))).1
+  exact inv_injective ((Real.rpow_right_inj (by norm_num) (by norm_num)).1 heq)
 
 /-! ### Examples -/
 

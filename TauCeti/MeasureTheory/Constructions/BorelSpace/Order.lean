@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.VectorMeasure.Basic
 
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Order.Cofinal
 import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
@@ -54,6 +55,8 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
   the law of `X` has.
 * `MeasureTheory.Measure.ext_of_Iic'`: measures finite on initial intervals are determined by
   their masses on those intervals, without a finite-total-mass assumption.
+* `MeasureTheory.Measure.ext_of_Iio_of_Ioi`: measures are determined by their masses on a point
+  `c` and on the rays that stay away from `c`, when the rays have finite mass.
 * `MeasureTheory.VectorMeasure.ext_of_Iic`: vector measures are determined by their values on the
   initial intervals and on the whole space.
 -/
@@ -190,6 +193,52 @@ theorem ext_of_Iic' {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (image_subset_range _ _) (hs.image _)
     ((sUnion_image _ _).trans (isCofinal_iff_iUnion_Iic_eq_univ.1 hcof))
     (forall_mem_image.2 fun a _ => hμ a) (forall_mem_range.2 h)
+
+section Rays
+
+variable {α : Type*} [TopologicalSpace α] [MeasurableSpace α] [SecondCountableTopology α]
+  [LinearOrder α] [OrderTopology α] [BorelSpace α] [DenselyOrdered α] {μ ν : Measure α}
+
+/-- Two measures that agree on the rays `(x, ∞)` with `x > c`, with finite masses there, agree on
+`(c, ∞)`, even when the mass of `(c, ∞)` is infinite. -/
+theorem restrict_Ioi_eq_of_forall_Ioi {c : α}
+    (hμ : ∀ x, c < x → μ (Ioi x) ≠ ∞) (h : ∀ x, c < x → μ (Ioi x) = ν (Ioi x)) :
+    μ.restrict (Ioi c) = ν.restrict (Ioi c) := by
+  have hfin (x : α) (hx : c < x) : μ.restrict (Ioi x) = ν.restrict (Ioi x) := by
+    have := isFiniteMeasure_restrict.2 (hμ x hx)
+    have := isFiniteMeasure_restrict.2 (h x hx ▸ hμ x hx)
+    refine ext_of_Iic _ _ fun a ↦ ?_
+    rw [← compl_Ioi, measure_compl measurableSet_Ioi (measure_ne_top _ _),
+      measure_compl measurableSet_Ioi (measure_ne_top _ _)]
+    simp only [restrict_apply_univ, restrict_apply measurableSet_Ioi, Ioi_inter_Ioi,
+      h x hx, h _ (hx.trans_le (le_max_right a x))]
+  rcases (Ioi c).eq_empty_or_nonempty with hc | ⟨b, hb⟩
+  · simp [hc]
+  obtain ⟨u, hanti, hu, hlim⟩ := exists_seq_strictAnti_tendsto' hb
+  rw [← (isGLB_of_tendsto_atTop hanti.antitone hlim).iUnion_Ioi_eq, restrict_iUnion_congr]
+  exact fun n ↦ hfin _ (hu n).1
+
+/-- Two measures that agree on the rays `(-∞, x)` with `x < c`, with finite masses there, agree on
+`(-∞, c)`, even when the mass of `(-∞, c)` is infinite. -/
+theorem restrict_Iio_eq_of_forall_Iio {c : α}
+    (hμ : ∀ x, x < c → μ (Iio x) ≠ ∞) (h : ∀ x, x < c → μ (Iio x) = ν (Iio x)) :
+    μ.restrict (Iio c) = ν.restrict (Iio c) :=
+  restrict_Ioi_eq_of_forall_Ioi (α := αᵒᵈ) hμ h
+
+/-- **Extensionality away from a point.** Two measures are equal if they give the same mass to
+`{c}` and to every ray `(-∞, x)` with `x < c` and `(x, ∞)` with `c < x`, the masses of the rays
+being finite. The measures may be infinite near `c`, as Lévy measures are near `0`. -/
+theorem ext_of_Iio_of_Ioi (c : α)
+    (hc : μ {c} = ν {c}) (hμ_Iio : ∀ x, x < c → μ (Iio x) ≠ ∞)
+    (hμ_Ioi : ∀ x, c < x → μ (Ioi x) ≠ ∞) (hIio : ∀ x, x < c → μ (Iio x) = ν (Iio x))
+    (hIoi : ∀ x, c < x → μ (Ioi x) = ν (Ioi x)) : μ = ν := by
+  have h : (univ : Set α) = {c} ∪ (Iio c ∪ Ioi c) := by
+    rw [Iio_union_Ioi, union_compl_self]
+  rw [← restrict_univ (μ := μ), ← restrict_univ (μ := ν), h, restrict_union_congr,
+    restrict_union_congr, restrict_singleton, restrict_singleton, hc]
+  exact ⟨rfl, restrict_Iio_eq_of_forall_Iio hμ_Iio hIio, restrict_Ioi_eq_of_forall_Ioi hμ_Ioi hIoi⟩
+
+end Rays
 
 end MeasureTheory.Measure
 

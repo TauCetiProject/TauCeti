@@ -42,6 +42,8 @@ determines the measure outright.
   when it has positive measure;
 * `MeasureTheory.sum_sq_mul_measureReal_singleton_pos` — on a finite space, a nonzero function
   has positive weighted squared norm under a finite measure charging every point;
+* `MeasureTheory.measureReal_preimage_of_smul_eq_map` — if `c μ` is the image of `μ` under `f`,
+  then taking the preimage under `f` multiplies the mass of a set by `c`;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
   measurable families of sets of finite measure;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
@@ -66,7 +68,7 @@ determines the measure outright.
 public section
 
 open MeasureTheory Set
-open scoped Pointwise ENNReal
+open scoped Pointwise ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -255,6 +257,13 @@ theorem measureReal_pos_iff {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure 
     (h : μ s ≠ ∞ := by finiteness) : 0 < μ.real s ↔ 0 < μ s := by
   rw [measureReal_def, ENNReal.toReal_pos_iff]
   exact ⟨And.left, fun hs => ⟨hs, h.lt_top⟩⟩
+
+/-- If `c μ` is the image of `μ` under `f`, then taking the preimage under `f` multiplies the mass
+of a measurable set by `c`. Infinite masses count as `0` on both sides. -/
+theorem measureReal_preimage_of_smul_eq_map {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
+    {c : ℝ≥0} {f : Ω → Ω} (hf : AEMeasurable f μ) (h : c • μ = μ.map f) {s : Set Ω}
+    (hs : MeasurableSet s) : μ.real (f ⁻¹' s) = c * μ.real s := by
+  rw [← map_measureReal_apply_of_aemeasurable hf hs, ← h, measureReal_nnreal_smul_apply]
 
 /-- On a finite space, the weighted squared norm `Σ_x f(x)² μ {x}` of a nonzero real function is
 positive under a finite measure that charges every point. -/

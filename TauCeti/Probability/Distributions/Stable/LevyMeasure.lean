@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Pareto.PDF
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Pareto.Basic
 
@@ -20,7 +21,8 @@ negative half-lines. It has no atom at zero. Parameters outside this non-Gaussia
 give the zero measure.
 
 Restricting to either tail gives a multiple of a Pareto law or its reflection, and at full
-skewness `|β| = 1` the measure lives on a single half-line. In particular,
+skewness `|β| = 1` the measure lives on a single half-line. Dilation by `s > 0` multiplies the
+measure by `s ^ α`. In particular,
 removing a positive neighbourhood of zero leaves positive finite mass, and conditioning on
 that set gives a probability jump law for compound Poisson approximations. The absolute jump
 size under this conditioned law is Pareto, independently of skewness.
@@ -222,6 +224,39 @@ theorem stableLevyMeasure_Iio (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) (hε : 0
   have := isProbabilityMeasure_paretoMeasure hε hα.1
   simpa [Measure.map_apply measurable_neg] using congrArg (fun μ : Measure ℝ ↦ μ univ)
     (stableLevyMeasure_restrict_Iio hα hβ hε)
+
+/-- **Self-similarity of the stable Lévy measure.** Dilation by `s > 0` multiplies it by `s ^ α`.
+This holds for all parameters, since the measure is zero outside `0 < α < 2`, `|β| ≤ 1`. -/
+theorem map_const_mul_stableLevyMeasure (α β : ℝ) {s : ℝ} (hs : 0 < s) :
+    (stableLevyMeasure α β).map (s * ·) = ENNReal.ofReal (s ^ α) • stableLevyMeasure α β := by
+  by_cases h : 0 < α ∧ α < 2 ∧ |β| ≤ 1
+  swap
+  · simp [stableLevyMeasure_eq_zero_of_not h]
+  have hα : α ∈ Ioo 0 2 := ⟨h.1, h.2.1⟩
+  -- Dilation multiplies the mass `C / (α x ^ α)` of a tail by `s ^ α`.
+  have hC (C : ℝ) {x : ℝ} (hx : 0 < x) : ENNReal.ofReal (C / (α * (x / s) ^ α)) =
+      ENNReal.ofReal (s ^ α) * ENNReal.ofReal (C / (α * x ^ α)) := by
+    rw [← ENNReal.ofReal_mul (by positivity), div_rpow hx.le hs.le]
+    congr 1
+    field_simp
+  have hIoi (x : ℝ) (hx : 0 < x) : (stableLevyMeasure α β).map (s * ·) (Ioi x) =
+      ENNReal.ofReal (s ^ α) * stableLevyMeasure α β (Ioi x) := by
+    rw [Measure.map_apply (by fun_prop) measurableSet_Ioi, preimage_const_mul_Ioi₀ _ hs,
+      stableLevyMeasure_Ioi hα h.2.2 (div_pos hx hs), hC _ hx, stableLevyMeasure_Ioi hα h.2.2 hx]
+  have hIio (x : ℝ) (hx : 0 < x) : (stableLevyMeasure α β).map (s * ·) (Iio (-x)) =
+      ENNReal.ofReal (s ^ α) * stableLevyMeasure α β (Iio (-x)) := by
+    rw [Measure.map_apply (by fun_prop) measurableSet_Iio, preimage_const_mul_Iio₀ _ hs, neg_div,
+      stableLevyMeasure_Iio hα h.2.2 (div_pos hx hs), hC _ hx, stableLevyMeasure_Iio hα h.2.2 hx]
+  refine Measure.ext_of_Iio_of_Ioi 0 ?_ (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_) hIoi
+  · have h0 : (s * ·) ⁻¹' {(0 : ℝ)} = {0} := by
+      ext x
+      simp [hs.ne']
+    simp [Measure.map_apply (measurable_const_mul s) (measurableSet_singleton 0), h0]
+  · rw [← neg_neg x, hIio _ (neg_pos.2 hx), stableLevyMeasure_Iio hα h.2.2 (neg_pos.2 hx)]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+  · rw [hIoi _ hx, stableLevyMeasure_Ioi hα h.2.2 hx]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+  · simpa using hIio (-x) (neg_pos.2 hx)
 
 /-- At full skewness the stable Lévy measure lives on one half-line: if `β * t ≤ 0`, then
 `t * x ≤ 0` for almost every jump `x`. -/
