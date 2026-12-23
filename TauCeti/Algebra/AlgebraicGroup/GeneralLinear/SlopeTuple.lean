@@ -35,6 +35,8 @@ group in place of `ℚ`.
 * `TauCeti.GeneralLinear.slopeTuple`: the decreasing slope tuple of a representation of `GLₙ`.
 * `TauCeti.GeneralLinear.dominates_slopeTuple`: `ν ≤ ν'` gives the inequality of slope tuples in
   every representation.
+* `TauCeti.GeneralLinear.slopeTuple_standardComodule`: the slopes of the standard representation
+  are the entries of `ν`.
 * `TauCeti.GeneralLinear.dominates_slopeTuple_standardComodule_iff`: the standard representation
   detects the dominance order.
 * `TauCeti.GeneralLinear.dominates_iff_forall_dominates_slopeTuple`: `ν ≤ ν'` exactly when the slope
@@ -139,12 +141,14 @@ theorem dominates_slopeTuple [IsOrderedAddMonoid M] {ν ν' : Fin n → M} (hν 
 
 end Representation
 
-attribute [local instance] standardComodule in
-/-- **The standard representation of `GLₙ` detects the dominance order.** Its slopes for `ν` are the
+section StandardComodule
+
+attribute [local instance] standardComodule
+
+/-- **The slopes of the standard representation of `GLₙ`** for a decreasing tuple `ν` are the
 entries of `ν`. -/
-theorem dominates_slopeTuple_standardComodule_iff [IsOrderedAddMonoid M] {ν ν' : Fin n → M}
-    (hν : Antitone ν) (hν' : Antitone ν') :
-    Dominates (slopeTuple k (Fin n → k) ν) (slopeTuple k (Fin n → k) ν') ↔ Dominates ν ν' := by
+theorem slopeTuple_standardComodule {ν : Fin n → M} (hν : Antitone ν) :
+    slopeTuple k (Fin n → k) ν = ν ∘ Fin.cast (finrank_fin_fun k) := by
   let : Comodule k (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))) (Fin n → k) :=
     Comodule.Corestrict (M := Fin n → k)
       (diagonalTorusCoordinateMap (R := k) (N := n)).hom.toCoalgHom
@@ -152,10 +156,28 @@ theorem dominates_slopeTuple_standardComodule_iff [IsOrderedAddMonoid M] {ν ν'
       (Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} a) (1 : ℤ))) := by
     rw [Pi.basisFun_apply, ← DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace]
     exact single_mem_weightSpace_diagonalTorus a
-  rw [slopeTuple_def, slopeTuple_def, Comodule.dominates_slopeTuple_iff_majorizes _ hb]
-  simp only [tupleCocharacter_ofAdd_single, toAdd_ofAdd]
-  rw [majorizes_iff_prefixSum_of_antitone hν hν', dominates_iff_forall_prefixSum_le, and_comm,
-    eq_comm]
+  -- The standard basis, indexed by `Fin (finrank k (Fin n → k))`.
+  let e : Fin (finrank k (Fin n → k)) ≃ Fin n := finCongr (finrank_fin_fun k)
+  have hs : (fun i ↦ (tupleCocharacter ν
+      (Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} (e i)) (1 : ℤ)))).toAdd) =
+        ν ∘ Fin.cast (finrank_fin_fun k) :=
+    funext fun i ↦ by rw [tupleCocharacter_ofAdd_single, toAdd_ofAdd]; rfl
+  rw [slopeTuple_def, Comodule.slopeTuple_eq_of_antitone ((Pi.basisFun k (Fin n)).reindex e.symm)
+    (fun i ↦ by rw [Basis.reindex_apply]; exact hb (e i)), hs]
+  exact hs ▸ hν.comp_monotone (Fin.cast_strictMono _).monotone
+
+/-- **The standard representation of `GLₙ` detects the dominance order.** -/
+theorem dominates_slopeTuple_standardComodule_iff {ν ν' : Fin n → M}
+    (hν : Antitone ν) (hν' : Antitone ν') :
+    Dominates (slopeTuple k (Fin n → k) ν) (slopeTuple k (Fin n → k) ν') ↔ Dominates ν ν' := by
+  rw [slopeTuple_standardComodule k hν, slopeTuple_standardComodule k hν']
+  have hcast (m : ℕ) (h : m = n) :
+      Dominates (ν ∘ Fin.cast h) (ν' ∘ Fin.cast h) ↔ Dominates ν ν' := by
+    subst h
+    rfl
+  exact hcast _ _
+
+end StandardComodule
 
 /-- **Representations of `GLₙ` detect dominance.** For decreasing tuples `ν` and `ν'` in a linearly
 ordered additive group, for instance rational Newton points, `ν ≤ ν'` in the dominance order exactly

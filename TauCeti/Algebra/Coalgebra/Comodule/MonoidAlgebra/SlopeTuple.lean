@@ -49,37 +49,9 @@ universe u v w x
 variable {k : Type u} {G : Type v} [Field k]
 variable {V : Type w} [AddCommGroup V] [Module k V] [Comodule k (MonoidAlgebra k G) V]
 
-/-- **Weight bases and symmetries of the weight multiplicities.** Let `σ` be a permutation of `G`
-that keeps the dimensions of the weight spaces of `V`. For two finite bases of weight vectors, with
-weights `wt` and `wt'`, the tuple `σ ∘ wt` is a rearrangement of `wt'`. For `σ = 1` this says that
-the weights of a basis of weight vectors do not depend on the basis, up to order. -/
-theorem _root_.Module.Basis.exists_equiv_comoduleWeight_eq {ι κ : Type*} [Finite ι] [Finite κ]
-    (b : Basis ι k V) {wt : ι → G} (hb : ∀ i, b i ∈ weightSpace k G V (wt i))
-    (b' : Basis κ k V) {wt' : κ → G} (hb' : ∀ j, b' j ∈ weightSpace k G V (wt' j))
-    (σ : Equiv.Perm G)
-    (hσ : ∀ g, finrank k (weightSpace k G V (σ g)) = finrank k (weightSpace k G V g)) :
-    ∃ e : ι ≃ κ, ∀ i, wt' (e i) = σ (wt i) := by
-  have hcard (g : G) : Nat.card {i // σ (wt i) = g} = Nat.card {j // wt' j = g} := by
-    rw [← b'.finrank_comoduleWeightSpace_eq_card wt' hb', ← σ.apply_symm_apply g, hσ,
-      b.finrank_comoduleWeightSpace_eq_card wt hb]
-    exact Nat.card_congr (Equiv.subtypeEquivRight fun i ↦ σ.injective.eq_iff)
-  exact ⟨Equiv.ofFiberEquiv fun g ↦ Classical.choice (Finite.card_eq.mp (hcard g)),
-    fun i ↦ Equiv.ofFiberEquiv_map _ i⟩
-
 section SlopeTuple
 
 variable [FiniteDimensional k V]
-
-variable (k G V) in
-/-- A finite-dimensional comodule over `k[G]` has a basis of weight vectors that is indexed by
-`Fin (finrank k V)`. -/
-theorem exists_basis_fin_mem_weightSpace :
-    ∃ (b : Basis (Fin (finrank k V)) k V) (wt : Fin (finrank k V) → G),
-      ∀ i, b i ∈ weightSpace k G V (wt i) := by
-  obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace k G V
-  let e := Fintype.equivFinOfCardEq (finrank_eq_card_basis b).symm
-  exact ⟨b.reindex e, wt ∘ e.symm, fun i ↦ by
-    simpa only [Basis.reindex_apply, Function.comp_apply] using hb (e.symm i)⟩
 
 section Monoid
 
@@ -133,15 +105,15 @@ theorem dominates_slopeTuple_iff_majorizes [IsOrderedAddMonoid M] {ι : Type*} [
     (ν ν' : G →* Multiplicative M) :
     Dominates (slopeTuple k G V ν) (slopeTuple k G V ν') ↔
       Majorizes (fun i ↦ (ν (wt i)).toAdd) fun i ↦ (ν' (wt i)).toAdd := by
-  obtain ⟨e, he⟩ := exists_equiv_slopeTuple_eq b hb ν
-  obtain ⟨e', he'⟩ := exists_equiv_slopeTuple_eq b hb ν'
-  have h : slopeTuple k G V ν = (fun i ↦ (ν (wt i)).toAdd) ∘ e := funext he
-  have h' : slopeTuple k G V ν' = ((fun i ↦ (ν' (wt i)).toAdd) ∘ e) ∘ (e'.trans e.symm) :=
-    funext fun i ↦ by simp [he']
-  rw [dominates_iff_forall_prefixSum_le, and_comm, eq_comm,
-    ← majorizes_iff_prefixSum_of_antitone (antitone_slopeTuple k G V ν)
-      (antitone_slopeTuple k G V ν'), h, h', majorizes_comp_perm_right_iff,
-    majorizes_comp_equiv_iff]
+  let wt₀ := (exists_basis_fin_mem_weightSpace k G V).choose_spec.choose
+  obtain ⟨e, he⟩ := Basis.exists_equiv_comoduleWeight_eq _
+    (exists_basis_fin_mem_weightSpace k G V).choose_spec.choose_spec b hb 1 fun _ ↦ rfl
+  have h (μ : G →* Multiplicative M) :
+      (fun i ↦ (μ (wt i)).toAdd) ∘ e = fun i ↦ (μ (wt₀ i)).toAdd :=
+    funext fun i ↦ congrArg (fun g ↦ (μ g).toAdd) (he i)
+  -- The slope tuples are the decreasing rearrangements of the slopes of the weights `wt₀`.
+  rw [← majorizes_comp_equiv_iff e, h, h]
+  exact (majorizes_iff_dominates (fun i ↦ (ν (wt₀ i)).toAdd) fun i ↦ (ν' (wt₀ i)).toAdd).symm
 
 end Monoid
 

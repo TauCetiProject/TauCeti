@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.FormalCharacter
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.SlopeTuple
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -52,7 +53,7 @@ group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the simpl
 `ν' = ν + ∑ cᵢ αᵢ^∨` with `cᵢ ≥ 0`, the sum over the simple coroots. Then the slope tuple of `ν` in
 a finite-dimensional representation `V` of `G` lies below that of `ν'`. -/
 theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [AddCommGroup Y]
-    {P : RootPairing ι ℤ X Y} [P.IsCrystallographic] [P.IsReduced] [Finite P.weylGroup]
+    {P : RootPairing ι ℤ X Y} [P.IsCrystallographic] [P.IsReduced]
     (b : P.Base)
     (hW : ∀ w : P.weylGroup, ∃ σ ∈ weylGroup π hπ,
       ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (w • x))
@@ -67,6 +68,7 @@ theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [A
   let : Comodule k (MonoidAlgebra k (Multiplicative X)) V :=
     Comodule.Corestrict (M := V) π.toCoalgHom
   refine Comodule.dominates_slopeTuple_of_forall_exists_mulEquiv fun g ↦ ?_
+  have : Finite P.weylGroup := P.finite_weylGroup_of_base b
   -- Move the weight `x` to a dominant weight `w • x`.
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective g
   obtain ⟨w, hw⟩ := P.exists_mem_dominantChamber_of_finite_weylGroup b x
