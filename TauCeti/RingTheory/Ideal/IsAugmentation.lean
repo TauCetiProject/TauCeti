@@ -371,17 +371,18 @@ theorem smul_sub_smul_mem_smul_top {N : Type*} [AddCommGroup N] [Module A N] [Mo
 
 open scoped Polynomial
 
-variable (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+variable (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
 
 include h in
 /-- Divisibility by a generator of the augmentation ideal detects vanishing. -/
 theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
-  rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
+  rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker,
     AlgHom.coe_toRingHom]
 
 /-- The scalars represent every class modulo the kernel of an augmentation. -/
 theorem surjective_mk_ker_comp_algebraMap :
-    Function.Surjective ((Ideal.Quotient.mk (RingHom.ker ε.toRingHom)).comp (algebraMap R A)) := by
+    Function.Surjective
+      ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) := by
   intro z
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
   refine ⟨ε y, ?_⟩
@@ -398,22 +399,20 @@ include h in
 theorem exists_pow_dvd_sub_aeval_of_ker_eq_span (x : A) (n : ℕ) :
     ∃ p : R[X], t ^ n ∣ x - Polynomial.aeval t p := by
   have hs : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp
-      (Polynomial.aeval (R := R) t).toRingHom) := by
+      (Polynomial.aeval (R := R) t : R[X] →+* A)) := by
     rw [← h]
     intro z
     obtain ⟨r, hr⟩ := ε.surjective_mk_ker_comp_algebraMap z
     refine ⟨Polynomial.C r, ?_⟩
-    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe (Polynomial.aeval (R := R) t),
-      AlgHom.coe_toRingHom, Polynomial.aeval_C]
-    rw [RingHom.comp_apply] at hr
-    exact hr
-  have hmap : (Ideal.span {Polynomial.X}).map (Polynomial.aeval (R := R) t).toRingHom =
+    simpa only [RingHom.coe_comp, Function.comp_apply, AlgHom.coe_toRingHom,
+      Polynomial.aeval_C] using hr
+  have hmap : (Ideal.span {Polynomial.X}).map (Polynomial.aeval (R := R) t : R[X] →+* A) =
       Ideal.span {t} := by
-    rw [Ideal.map_span, Set.image_singleton, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    rw [Ideal.map_span, Set.image_singleton, AlgHom.coe_toRingHom,
       Polynomial.aeval_X]
-  have hn := Ideal.mk_map_pow_comp_surjective (f := (Polynomial.aeval (R := R) t).toRingHom)
+  have hn := Ideal.mk_map_pow_comp_surjective (f := (Polynomial.aeval (R := R) t : R[X] →+* A))
     (J := Ideal.span {Polynomial.X}) (by rw [hmap]; exact hs) n
-  rw [hmap, Ideal.span_singleton_pow, RingHom.coe_comp, AlgHom.toRingHom_eq_coe,
+  rw [hmap, Ideal.span_singleton_pow, RingHom.coe_comp,
     AlgHom.coe_toRingHom] at hn
   obtain ⟨p, hp⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
     (J := Ideal.span {t ^ n}) (f := Polynomial.aeval t) hn x

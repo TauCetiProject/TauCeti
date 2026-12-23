@@ -30,12 +30,12 @@ open PowerSeries
 namespace AlgHom
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+  (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
 
 variable (ht : IsLeftRegular t)
 
 /-- Take the jet of an element in the coordinate given by a regular generator of the kernel. -/
-private noncomputable def principalJet (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+private noncomputable def principalJet (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) (n : ℕ) : A →ₐ[R] AdjoinRoot (Polynomial.X ^ n : R[X]) :=
   (jetEquivOfKer ε h ht n).symm.toAlgHom.comp (Ideal.Quotient.mkₐ R _)
 
@@ -56,7 +56,7 @@ private theorem exists_expansion :
     ((pow_dvd_pow t n.le_succ).trans hp)).symm
 
 /-- The expansion in a regular generator of the kernel of an algebra retraction. -/
-noncomputable def expansionOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+noncomputable def expansionOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : A →ₐ[R] R⟦X⟧ :=
   (exists_expansion ε h ht).choose
 
@@ -113,7 +113,9 @@ theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
   · exact dvd_of_eq (expansionOfKer_parameter ε h ht).symm
 
-private noncomputable def completionRingEquiv (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+-- PowerSeries R is MvPowerSeries Unit R by definition, with X indexed by ()
+-- and the same map on constants. This identifies both hypotheses below.
+private noncomputable def completionRingEquiv (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃+* R⟦X⟧ :=
   TauCeti.adicCompletionEquivMvPowerSeries (ι := Unit) (z := fun _ ↦ t)
     (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
@@ -123,10 +125,13 @@ private noncomputable def completionRingEquiv (h : RingHom.ker ε.toRingHom = Id
 private theorem completionRingEquiv_of (x : A) :
     completionRingEquiv ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
       ε.expansionOfKer h ht x := by
-  simp [completionRingEquiv]
+  exact TauCeti.adicCompletionEquivMvPowerSeries_of (ι := Unit) (z := fun _ ↦ t)
+    (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
+    (ε.expansionOfKer h ht).comp_algebraMap (fun _ ↦ ε.expansionOfKer_parameter h ht)
+    (by rw [Set.range_const]) (by rw [← h]; exact ε.surjective_mk_ker_comp_algebraMap) x
 
 /-- The completion along a regular generator of the augmentation ideal is a power series algebra. -/
-noncomputable def completionEquivOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+noncomputable def completionEquivOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃ₐ[R] R⟦X⟧ :=
   AlgEquiv.ofCommutes (completionRingEquiv ε h ht) fun x ↦
     (completionRingEquiv_of ε h ht (algebraMap R A x)).trans ((ε.expansionOfKer h ht).commutes x)
@@ -159,7 +164,7 @@ theorem constantCoeff_expansionOfKer (x : A) :
 /-- Base change and rescaling of the parameter act by coefficient change and rescaling
 on the expansion. The scale need not be a unit. -/
 theorem expansionOfKer_apply_eq_rescale_map {S B : Type*} [CommRing S] [CommRing B] [Algebra S B]
-    (δ : B →ₐ[S] S) {u : B} (h' : RingHom.ker δ.toRingHom = Ideal.span {u})
+    (δ : B →ₐ[S] S) {u : B} (h' : RingHom.ker (δ : B →+* S) = Ideal.span {u})
     (hu : IsLeftRegular u) (φ : R →+* S) (f : A →+* B)
     (hc : f.comp (algebraMap R A) = (algebraMap S B).comp φ)
     (q : S) (hf : f t = algebraMap S B q * u) (x : A) :

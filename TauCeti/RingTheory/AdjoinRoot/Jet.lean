@@ -22,7 +22,7 @@ open Polynomial
 namespace AdjoinRoot
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+  (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
 
 variable (R) in
 /-- Evaluate a truncated polynomial at the class of `t` modulo its corresponding power. -/
@@ -55,7 +55,7 @@ namespace AlgHom
 open AdjoinRoot
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+  (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
 
 include h in
 /-- Generation of the augmentation ideal suffices for surjectivity of evaluation at every order. -/
@@ -78,7 +78,7 @@ theorem evalJet_injective (he : ε t = 0) (ht : IsLeftRegular t) (n : ℕ) :
   exact id
 
 /-- The order-`n` quotient at a regular generator is the truncated polynomial algebra. -/
-noncomputable def jetEquivOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+noncomputable def jetEquivOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) (n : ℕ) :
     AdjoinRoot (Polynomial.X ^ n : R[X]) ≃ₐ[R] A ⧸ Ideal.span ({t ^ n} : Set A) :=
   AlgEquiv.ofBijective (evalJet R t n)
