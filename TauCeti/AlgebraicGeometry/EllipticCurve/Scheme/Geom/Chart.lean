@@ -29,7 +29,8 @@ three charts and compatible with pulling back along `Y' ⟶ Y`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.coeffRingHom`: the ring map
   `c.ring ⟶ Γ(Y, ⊤)` of a morphism `Y ⟶ c.base`, characterised by
   `PointedWeierstrassChart.toSpecΓ_specMap_coeffRingHom` and
-  `PointedWeierstrassChart.eq_coeffRingHom`.
+  `PointedWeierstrassChart.eq_coeffRingHom`, and compatible with composition by
+  `PointedWeierstrassChart.coeffRingHom_comp`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.toProjModel`: for a base change `P` of `X`
   along `f ≫ c.baseMap`, the morphism from `P` to the projective model of the equation of `c` with
   coefficients extended to `Γ(Y, ⊤)`.
@@ -104,11 +105,10 @@ theorem eq_coeffRingHom {φ : c.ring →+* Γ(Y, ⊤)}
   have hc := Scheme.toSpecΓ_SpecMap_eq_iff.mp (c.toSpecΓ_specMap_coeffRingHom f)
   exact CommRingCat.hom_ext_iff.mp (h.trans hc.symm)
 
--- Coefficient extension of `c.coeffRingHom f` along `g : Y' ⟶ Y` lies under `g ≫ f`.
-private theorem toSpecΓ_specMap_comp_coeffRingHom {Y' : Scheme.{u}} (g : Y' ⟶ Y)
-    (f : Y ⟶ c.base) :
-    Y'.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (g.appTop.hom.comp (c.coeffRingHom f))) =
-      (g ≫ f) ≫ c.baseIso.hom := by
+/-- The ring map of a composite `g ≫ f` is that of `f` followed by `g.appTop`. -/
+theorem coeffRingHom_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) (f : Y ⟶ c.base) :
+    c.coeffRingHom (g ≫ f) = g.appTop.hom.comp (c.coeffRingHom f) := by
+  refine (c.eq_coeffRingHom ?_).symm
   rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom g.appTop, Spec.map_comp,
     ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_specMap_coeffRingHom, Category.assoc]
 
@@ -407,8 +407,9 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
     exact hsq.paste_horiz hP₂
   have hφ₁ := c₁.toSpecΓ_specMap_coeffRingHom f₁
   have hφ₂ := c₂.toSpecΓ_specMap_coeffRingHom f₂
-  have hφ₁' := c₁.toSpecΓ_specMap_comp_coeffRingHom g f₁
-  have hφ₂' := c₂.toSpecΓ_specMap_comp_coeffRingHom g f₂
+  have hφ₁' := c₁.toSpecΓ_specMap_coeffRingHom (g ≫ f₁)
+  have hφ₂' := c₂.toSpecΓ_specMap_coeffRingHom (g ≫ f₂)
+  rw [coeffRingHom_comp] at hφ₁' hφ₂'
   obtain ⟨hW, hm⟩ := variableChange_spec c₁ c₂ h hP₁ hP₂ hφ₁ hφ₂
   obtain ⟨h', hk⟩ := exists_eq_comp_projModelVariableChangeIso_map_hom g.appTop.hom hW hm
     (c₁.equation.map_map _ _).symm (c₂.equation.map_map _ _).symm

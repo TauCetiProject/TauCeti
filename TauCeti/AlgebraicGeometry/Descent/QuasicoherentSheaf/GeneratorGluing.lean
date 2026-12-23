@@ -47,12 +47,12 @@ namespace TauCeti.AlgebraicGeometry.Descent
 
 open Scheme.Modules
 
-/-- **Morphisms glue along free generators.** Let `gᵢ : Uᵢ ⟶ X` be an fpqc covering family, let
-`sᵢ` be free generators of `gᵢ^* M` and `tᵢ` global sections of `gᵢ^* N`. If on every fibre product
-`Uᵢ ×_X Uⱼ` there is a function `r` with `sᵢ = r sⱼ` and `tᵢ = r tⱼ`, there is a unique morphism
-`M ⟶ N` whose pullbacks carry `sᵢ` to `tᵢ`. -/
+/-- **Morphisms glue along free generators.** Let `gᵢ : Uᵢ ⟶ X` be an fpqc covering family and
+`N` quasi-coherent, let `sᵢ` be free generators of `gᵢ^* M` and `tᵢ` global sections of `gᵢ^* N`.
+If on every fibre product `Uᵢ ×_X Uⱼ` there is a function `r` with `sᵢ = r sⱼ` and `tᵢ = r tⱼ`,
+there is a unique morphism `M ⟶ N` whose pullbacks carry `sᵢ` to `tᵢ`. -/
 theorem existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M N : X.Modules}
-    [M.IsQuasicoherent] [N.IsQuasicoherent] {ι : Type v} {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
+    [N.IsQuasicoherent] {ι : Type v} {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
     (hg : Sieve.ofArrows U g ∈ Scheme.fpqcTopology X)
     (s : ∀ i, Γ((Scheme.Modules.pullback (g i)).obj M, ⊤))
     (t : ∀ i, Γ((Scheme.Modules.pullback (g i)).obj N, ⊤))
@@ -95,8 +95,8 @@ theorem existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
   exact hom_ext_of_epi_unitHomEquivTop_symm (s i) (IsIso.epi_of_iso (C := (U i).Modules) _)
     ((hθ' i).trans (hφ i).symm)
 
-/-- **Isomorphisms glue along free generators.** Let `gᵢ : Uᵢ ⟶ X` be an fpqc covering family, and
-let `sᵢ` and `tᵢ` be free generators of `gᵢ^* M` and `gᵢ^* N`. If on every fibre product
+/-- **Isomorphisms glue along free generators.** Let `gᵢ : Uᵢ ⟶ X` be an fpqc covering family, `M`
+and `N` quasi-coherent, and let `sᵢ` and `tᵢ` be free generators of `gᵢ^* M` and `gᵢ^* N`. If on every fibre product
 `Uᵢ ×_X Uⱼ` there is a function `r` with `sᵢ = r sⱼ` and `tᵢ = r tⱼ`, there is a unique isomorphism
 `M ≅ N` whose pullbacks carry `sᵢ` to `tᵢ`. -/
 theorem existsUnique_iso_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M N : X.Modules}

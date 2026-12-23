@@ -22,6 +22,9 @@ of restrictions act on sections.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_id` and
+  `AlgebraicGeometry.Scheme.Modules.modulesPullHom_modulesPullHom`: restriction along the identity
+  and along a composite.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul`: restricting multiplication by
   `r` along `g` gives multiplication by `g^♯ r`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul_comp`: the same, composed with a
@@ -61,6 +64,28 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
+
+/-- Restricting a morphism of pullbacks along the identity does nothing. -/
+@[simp]
+lemma modulesPullHom_id {X₁ X₂ Y : Scheme.{u}} {M₁ : X₁.Modules} {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁}
+    {f₂ : Y ⟶ X₂} (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂) :
+    modulesPullHom φ (𝟙 Y) f₁ f₂ (Category.id_comp f₁) (Category.id_comp f₂) = φ :=
+  (modulesPullHom_eq_pullHom ..).trans
+    (pullHom_id (F := modulesPseudofunctor) φ)
+
+/-- Restricting a morphism of pullbacks along `a` and then along `b` is restricting it along
+`b ≫ a`. -/
+lemma modulesPullHom_modulesPullHom {X₁ X₂ Y Y' Y'' : Scheme.{u}} {M₁ : X₁.Modules}
+    {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂) (a : Y' ⟶ Y)
+    (p₁ : Y' ⟶ X₁) (p₂ : Y' ⟶ X₂) (b : Y'' ⟶ Y') (q₁ : Y'' ⟶ X₁) (q₂ : Y'' ⟶ X₂)
+    (h₁ : a ≫ f₁ = p₁) (h₂ : a ≫ f₂ = p₂) (h₁' : b ≫ p₁ = q₁) (h₂' : b ≫ p₂ = q₂) :
+    modulesPullHom (modulesPullHom φ a p₁ p₂ h₁ h₂) b q₁ q₂ h₁' h₂' =
+      modulesPullHom φ (b ≫ a) q₁ q₂ (by rw [Category.assoc, h₁, h₁'])
+        (by rw [Category.assoc, h₂, h₂']) := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
+  exact pullHom_pullHom (F := modulesPseudofunctor) φ a p₁ p₂ b
+    q₁ q₂ h₁ h₂ h₁' h₂'
 
 /-- Multiplication by a global function commutes with the restriction maps `pullHom` of the
 presheaves of morphisms of the pullback pseudofunctor of modules: restricting multiplication by
