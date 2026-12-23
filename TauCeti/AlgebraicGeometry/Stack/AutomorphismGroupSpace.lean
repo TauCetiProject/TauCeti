@@ -402,12 +402,9 @@ end automorphismGroupSpace
 representable by algebraic spaces. -/
 theorem isAlgebraicSpaceOver_automorphismPresheafOfSets
     (h : IsRepresentableBySpaces (diagonal X)) :
-    Spaces.IsAlgebraicSpaceOver T (automorphismPresheafOfSets x) := by
-  let P := automorphismPresheafOfSets x
-  let e := (overYonedaEquivPresheafOver T).counitIso.app P
-  exact ((Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff _).2
-    ((automorphismGroupSpace.isAlgebraicSpace x h).of_iso ((Over.sigmaPresheafMapIso e).symm ≪≫
-      Over.sigmaPresheafOverYonedaEquivPresheafOverIso _))).of_iso e
+    Spaces.IsAlgebraicSpaceOver T (automorphismPresheafOfSets x) :=
+  (Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).2
+    (automorphismGroupSpace.isAlgebraicSpace x h)
 
 /-! ### Morphisms inducing isomorphisms of automorphism groups -/
 
