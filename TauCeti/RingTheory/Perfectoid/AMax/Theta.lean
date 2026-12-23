@@ -30,12 +30,16 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`, with `ξ = xi p ε
   `A_max = W(S) + (ξ / p - b) A_max` for every `b ∈ W(S)`.
 * `TauCeti.Perfectoid.AMax.exists_natCast_pow_mul_eq_algebraMap_add`: if `ν ∣ ξ - p b` in `W(S)`,
   then `p ^ n y ∈ W(S) + ν ^ n A_max` for every `y ∈ A_max`.
+* `TauCeti.Perfectoid.AMax.exists_algebraMap_eq_natCast_pow_mul_sub`: every element of `A_max` is
+  congruent modulo `p ^ n` to an element with a multiple `p ^ d y` in `W(S)`.
 * `TauCeti.Perfectoid.AMax.exists_natCast_sq_mul_eq_algebraMap_add_mu_mul`: `p ^ 2 A_max` lies in
   `W(S) + μ A_max`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_mul`: every
   `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ B⁺_max`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul`: more
   generally, every `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ ^ m B⁺_max`, for every `m`.
+* `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_natCast_pow_mul`: every
+  `y ∈ B⁺_max` has a multiple `p ^ K y` in `W(S) + p ^ (K + n) A_max`, for every `n`.
 * `TauCeti.Perfectoid.BMaxPlus.theta_surjective`: `θ : B⁺_max → A[1/p]` is surjective when
   Fontaine's map `W(A♭) → A` is.
 * `TauCeti.Perfectoid.BMaxPlus.ker_theta`: the kernel of `θ` on `B⁺_max` is `ξ B⁺_max` when the
@@ -162,6 +166,28 @@ theorem exists_natCast_sq_mul_eq_algebraMap_add_mu_mul (ε : S) (y : AMax p ε) 
   rw [pow_one] at h₁ h₂
   linear_combination (p : AMax p ε) * h₁ + algebraMap (WittVector p S) (AMax p ε) τ * h₂
 
+/-- Every element of `A_max` is congruent modulo `p ^ n` to an element with a `p`-power multiple
+in the image of `W(S)`. -/
+theorem exists_algebraMap_eq_natCast_pow_mul_sub (ε : S) (n : ℕ) (y : AMax p ε) :
+    ∃ (d : ℕ) (a : WittVector p S) (w : AMax p ε),
+      algebraMap (WittVector p S) (AMax p ε) a =
+        (p : AMax p ε) ^ d * (y - (p : AMax p ε) ^ n * w) := by
+  -- `y` is congruent modulo `p ^ n` to the image of some `y₀ ∈ W(S)[ξ/p]`
+  obtain ⟨y₀, hy₀⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
+    (Submodule.fg_span_singleton _) n y
+  rw [Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
+    Ideal.mem_span_singleton'] at hy₀
+  obtain ⟨w, hw⟩ := hy₀
+  -- `y₀` lies in `W(S)[1/p]`, so a `p`-power multiple of it lies in `W(S)`
+  obtain ⟨⟨a, ⟨_, d, rfl⟩⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : WittVector p S))
+    (y₀ : Localization.Away (p : WittVector p S))
+  refine ⟨d, a, w, ?_⟩
+  have h : algebraMap (WittVector p S) (AMaxPre p ε) a = (p : AMaxPre p ε) ^ d * y₀ := by
+    apply Subtype.ext
+    simpa [mul_comm] using ha.symm
+  rw [IsScalarTower.algebraMap_apply (WittVector p S) (AMaxPre p ε) (AMax p ε), h, map_mul,
+    map_pow, map_natCast, mul_comm ((p : AMax p ε) ^ n) w, hw, sub_sub_cancel]
+
 end AMax
 
 namespace BMaxPlus
@@ -196,6 +222,22 @@ theorem exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul (ε : S) (m : ℕ) (
     simp only [map_add, map_mul, map_pow, map_natCast]
     linear_combination (p : BMaxPlus p ε) ^ k * hz +
       algebraMap (WittVector p S) (BMaxPlus p ε) (mu p ε) ^ m * hw
+
+/-- Every `y ∈ B⁺_max` satisfies `p ^ K y = a + p ^ (K + n) w` for some `K`, `a ∈ W(S)` and
+`w ∈ A_max`. -/
+theorem exists_natCast_pow_mul_eq_algebraMap_add_natCast_pow_mul (ε : S) (n : ℕ)
+    (y : BMaxPlus p ε) :
+    ∃ (K : ℕ) (a : WittVector p S) (w : AMax p ε),
+      (p : BMaxPlus p ε) ^ K * y = algebraMap (WittVector p S) (BMaxPlus p ε) a +
+        (p : BMaxPlus p ε) ^ (K + n) * algebraMap (AMax p ε) (BMaxPlus p ε) w := by
+  obtain ⟨⟨y', _, k, rfl⟩, hy⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) y
+  obtain ⟨d, a, w, h⟩ := AMax.exists_algebraMap_eq_natCast_pow_mul_sub p ε (k + n) y'
+  refine ⟨d + k, a, w, ?_⟩
+  have h' := congrArg (algebraMap (AMax p ε) (BMaxPlus p ε)) h
+  dsimp only at hy
+  simp only [map_pow, map_natCast, map_mul, map_sub, ← IsScalarTower.algebraMap_apply] at h' hy
+  rw [h', ← hy]
+  ring
 
 end BMaxPlus
 
