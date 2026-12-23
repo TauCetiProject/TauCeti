@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 
 /-!
 # Closed immersions to projective space defined by sections
@@ -34,12 +36,17 @@ coefficients come from a given morphism to `Spec R`.
   proper over `Spec R`, a monomorphism to projective space with the coefficients of the structure
   morphism is a closed immersion.
 
+Surjectivity of the charts is the input to Serre's theorem on finite generation, used to show that
+sections of high tensor powers are spanned by forms in the coordinates.
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, Chapter II, Proposition 7.2.
+
 ## Provenance
 
-Written for AbelianSchemesWithThetaStructures 6.4, as the input of Serre's theorem that the
-charts are polynomial in the coordinates. In
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean) the same input is
+In https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean) the surjectivity of the charts is
 `New.LineBundle.IsProjEmbedding.exists_affine_chart` in
 `src/Lib/General/Geometry/ProjectiveSpace.lean`, used by
 `New.Variety.exists_mul_pow_mem_formSpan_of_isSection` in
@@ -83,6 +90,7 @@ theorem surjective_coordinateRingHom_of_isClosedImmersion
     obtain ⟨a, ha⟩ := happ ((L.obj.nonvanishingLocus (s i)).topIso.hom b)
     obtain ⟨a', rfl⟩ := (ConcreteCategory.bijective_of_isIso
       (Proj.basicOpenIsoAway A (MvPolynomial.X i) hX one_pos).hom).2 a
+    rw [Proj.basicOpenIsoAway_hom] at ha
     refine ⟨a', (ConcreteCategory.bijective_of_isIso
       (L.obj.nonvanishingLocus (s i)).topIso.hom).1 ?_⟩
     rw [← L.projectiveMap_appLE_awayToSection s c hcover]
@@ -105,10 +113,7 @@ theorem isClosedImmersion_projectiveMap_appTop (f : X ⟶ Spec (.of R)) [IsPrope
     [Mono (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover)] :
     IsClosedImmersion
       (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover) := by
-  have : IsProper (X.toSpecΓ ≫
-      Spec.map (CommRingCat.ofHom ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom)) := by
-    rw [← L.projectiveMap_toSpecCoeff s _ hcover, L.projectiveMap_appTop_toSpecCoeff]
-    infer_instance
-  exact L.isClosedImmersion_projectiveMap s _ hcover
+  have := L.isProper_projectiveMap_appTop s hcover f
+  exact (IsClosedImmersion.iff_isProper_and_mono _).mpr ⟨inferInstance, inferInstance⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
