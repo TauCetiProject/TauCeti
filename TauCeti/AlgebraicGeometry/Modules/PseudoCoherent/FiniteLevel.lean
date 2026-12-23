@@ -182,19 +182,25 @@ theorem isPseudoCoherentGE_shift {m : ℤ} {E : DerivedCategory X.Modules}
   obtain ⟨U, hx, P, hP, f, hf⟩ := hE x
   let := HasDerivedCategory.standard U.toScheme.Modules
   obtain ⟨hf₁, hf₂⟩ := (homologyEpiIsoAbove_iff f).1 hf
-  -- Cohomology of the shifted morphism in degree `a` is cohomology of `f` in degree `k + a`.
-  have key (a a' : ℤ) (ha : k + a = a') : (homologyFunctor _ a).map (f⟦k⟧') =
-      ((homologyFunctor _ 0).shiftIso k a a' ha).hom.app _ ≫ (homologyFunctor _ a').map f ≫
-        ((homologyFunctor _ 0).shiftIso k a a' ha).inv.app _ :=
+  -- Cohomology of the shifted morphism in degree `a` is cohomology of `f` in degree `k + a`. These
+  -- are the shifts of `H⁰`, which are the functors `Hᵃ` by `shift_homologyFunctor`.
+  have key (a a' : ℤ) (ha : k + a = a') : ((homologyFunctor _ 0).shift a).map (f⟦k⟧') =
+      ((homologyFunctor _ 0).shiftIso k a a' ha).hom.app _ ≫
+        ((homologyFunctor _ 0).shift a').map f ≫
+          ((homologyFunctor _ 0).shiftIso k a a' ha).inv.app _ :=
     (NatIso.naturality_2 ((homologyFunctor _ 0).shiftIso k a a' ha) f).symm
   refine ⟨U, hx, P⟦k⟧, (isStrictlyPerfect U).le_shift k P hP, _,
     MorphismProperty.RespectsIso.precomp _ ((Q.commShiftIso k).app P).hom _
       (MorphismProperty.RespectsIso.postcomp _ ((U.ι.derivedRestrict.commShiftIso k).app E).inv
         (f⟦k⟧') ((homologyEpiIsoAbove_iff _).2 ⟨?_, fun i hi ↦ ?_⟩))⟩
-  · rw [key n m (by omega)]
+  · have : Epi (((homologyFunctor _ 0).shift m).map f) := by
+      rwa [shift_homologyFunctor]
+    rw [← shift_homologyFunctor _ n, key n m (by omega)]
     infer_instance
-  · have := hf₂ (k + i) (by omega)
-    rw [key i (k + i) rfl]
+  · have : IsIso (((homologyFunctor _ 0).shift (k + i)).map f) := by
+      rw [shift_homologyFunctor]
+      exact hf₂ (k + i) (by omega)
+    rw [← shift_homologyFunctor _ i, key i (k + i) rfl]
     infer_instance
 
 /-- **Shifts of `m`-pseudo-coherent objects** (Stacks, Section 20.47): `E[k]` is

@@ -280,16 +280,20 @@ theorem exists_restrict_derivedRestrict_lift (hb : bounded X.Modules P)
         j.derivedRestrict.obj A, h ≫ j.derivedRestrict.map f = j.derivedRestrict.map g := by
   obtain ⟨C, v, w, hT⟩ := Pretriangulated.distinguished_cocone_triangle f
   let H := DerivedCategory.homologyFunctor X.Modules 0
-  -- The cone of `f` has no cohomology in degrees `≥ a`, by the long exact sequence.
+  -- The cone of `f` has no cohomology in degrees `≥ a`, by the long exact sequence. The shifts of
+  -- `H = H⁰` are the functors `Hⁱ` by `DerivedCategory.shift_homologyFunctor`.
   have hC (i : ℤ) (hi : a ≤ i) : IsZero ((DerivedCategory.homologyFunctor X.Modules i).obj C) := by
     have h₁ : Epi ((H.shift i).map f) := by
+      rw [DerivedCategory.shift_homologyFunctor]
       rcases hi.eq_or_lt with rfl | hlt
       · exact hepi
       · have := hiso i hlt
-        exact (inferInstance : Epi ((DerivedCategory.homologyFunctor X.Modules i).map f))
+        infer_instance
     have h₂ : Mono ((H.shift (i + 1)).map f) := by
       have := hiso (i + 1) (by lia)
-      exact (inferInstance : Mono ((DerivedCategory.homologyFunctor X.Modules (i + 1)).map f))
+      rw [DerivedCategory.shift_homologyFunctor]
+      infer_instance
+    rw [← DerivedCategory.shift_homologyFunctor]
     exact (H.homologySequence_exact₃ _ hT i (i + 1) rfl).isZero_X₂
       ((H.homologySequence_epi_shift_map_mor₁_iff _ hT i).1 h₁)
       ((H.homologySequence_mono_shift_map_mor₁_iff _ hT i (i + 1) rfl).1 h₂)

@@ -121,15 +121,23 @@ lemma homologyEpiIsoAbove_hom₃ {T T' : Triangle (DerivedCategory C)} (hT : T �
     (hT' : T' ∈ distTriang _) (φ : T ⟶ T') {m : ℤ}
     (h₁ : homologyEpiIsoAbove C (m + 1) φ.hom₁) (h₂ : homologyEpiIsoAbove C m φ.hom₂) :
     homologyEpiIsoAbove C m φ.hom₃ := by
-  let H := homologyFunctor C 0
-  have hmono (i : ℤ) (hi : m < i) : Mono ((H.shift i).map φ.hom₂) := by
+  -- Compare the long exact cohomology sequences of the two triangles. The four and five lemmas
+  -- are stated for the shifts of `H⁰`, which are the functors `Hⁱ` by `shift_homologyFunctor`.
+  have hmono (i : ℤ) (hi : m < i) : Mono (((homologyFunctor C 0).shift i).map φ.hom₂) := by
     have := h₂.2 i hi
-    exact (inferInstance : Mono ((homologyFunctor C i).map φ.hom₂))
-  -- Compare the long exact cohomology sequences of the two triangles.
-  exact ⟨H.epi_shift_map_hom₃ hT hT' φ m (m + 1) rfl h₂.1 h₁.1 (hmono _ (by omega)),
-    fun i hi ↦ H.isIso_shift_map_hom₃ hT hT' φ i (i + 1) rfl
-      (homologyEpiIsoAbove_monotone (show m + 1 ≤ i by omega) _ h₁).1 (h₂.2 i hi)
-      (h₁.2 (i + 1) (by omega)) (hmono _ (by omega))⟩
+    rw [shift_homologyFunctor]
+    infer_instance
+  refine ⟨?_, fun i hi ↦ ?_⟩
+  · simpa only [shift_homologyFunctor] using
+      (homologyFunctor C 0).epi_shift_map_hom₃ hT hT' φ m (m + 1) rfl
+        (by simpa only [shift_homologyFunctor] using h₂.1)
+        (by simpa only [shift_homologyFunctor] using h₁.1) (hmono _ (by omega))
+  · simpa only [shift_homologyFunctor] using
+      (homologyFunctor C 0).isIso_shift_map_hom₃ hT hT' φ i (i + 1) rfl
+        (by simpa only [shift_homologyFunctor] using
+          (homologyEpiIsoAbove_monotone (show m + 1 ≤ i by omega) _ h₁).1)
+        (by simpa only [shift_homologyFunctor] using h₂.2 i hi)
+        (by simpa only [shift_homologyFunctor] using h₁.2 (i + 1) (by omega)) (hmono _ (by omega))
 
 end DerivedCategory
 

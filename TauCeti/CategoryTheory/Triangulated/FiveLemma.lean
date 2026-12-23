@@ -55,33 +55,33 @@ noncomputable def homologySequenceComposableArrows₅Map :
 
 @[simp]
 lemma homologySequenceComposableArrows₅Map_app_zero :
-    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 0 = (F.shift n₀).map φ.hom₁ := by
-  rw [homologySequenceComposableArrows₅Map]; rfl
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 0 = (F.shift n₀).map φ.hom₁ :=
+  homMk₅_app_zero _ _ _ _ _ _ _ _ _ _ _
 
 @[simp]
 lemma homologySequenceComposableArrows₅Map_app_one :
-    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 1 = (F.shift n₀).map φ.hom₂ := by
-  rw [homologySequenceComposableArrows₅Map]; rfl
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 1 = (F.shift n₀).map φ.hom₂ :=
+  homMk₅_app_one _ _ _ _ _ _ _ _ _ _ _
 
 @[simp]
 lemma homologySequenceComposableArrows₅Map_app_two :
-    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 2 = (F.shift n₀).map φ.hom₃ := by
-  rw [homologySequenceComposableArrows₅Map]; rfl
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 2 = (F.shift n₀).map φ.hom₃ :=
+  homMk₅_app_two' _ _ _ _ _ _ _ _ _ _ _
 
 @[simp]
 lemma homologySequenceComposableArrows₅Map_app_three :
-    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 3 = (F.shift n₁).map φ.hom₁ := by
-  rw [homologySequenceComposableArrows₅Map]; rfl
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 3 = (F.shift n₁).map φ.hom₁ :=
+  homMk₅_app_three' _ _ _ _ _ _ _ _ _ _ _
 
 @[simp]
 lemma homologySequenceComposableArrows₅Map_app_four :
-    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 4 = (F.shift n₁).map φ.hom₂ := by
-  rw [homologySequenceComposableArrows₅Map]; rfl
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 4 = (F.shift n₁).map φ.hom₂ :=
+  homMk₅_app_four' _ _ _ _ _ _ _ _ _ _ _
 
 @[simp]
 lemma homologySequenceComposableArrows₅Map_app_five :
-    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 5 = (F.shift n₁).map φ.hom₃ := by
-  rw [homologySequenceComposableArrows₅Map]; rfl
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 5 = (F.shift n₁).map φ.hom₃ :=
+  homMk₅_app_five' _ _ _ _ _ _ _ _ _ _ _
 
 end
 
