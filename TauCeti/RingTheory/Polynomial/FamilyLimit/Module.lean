@@ -15,6 +15,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Algebra.OpenMapping.Complete
 import TauCeti.Topology.Discrete
 
 /-!
@@ -90,6 +91,9 @@ divisibility, the kernels of the single projections already form such a basis, a
   kernels of the projections form a basis of neighborhoods of `0`.
 * `TauCeti.PolyFamilyLimitModule.summable_iff_forall_eventually_proj_eq_zero`: a family is summable
   exactly when, for every index `i`, all but finitely many of its members vanish modulo `g i`.
+* `TauCeti.PolyFamilyLimitModule.summable_of_forall_eventually_dvd`: the images of the products
+  `p a • c a` are summable when, for every index `i`, all but finitely many of the `p a` are
+  multiples of `g i`.
 * `TauCeti.PolyFamilyLimitModule.hasBasis_nhds`, `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero`:
   for a directed family, the elements that agree with `x` at one index form a basis of
   neighborhoods of `x`.
@@ -108,6 +112,11 @@ divisibility, the kernels of the single projections already form such a basis, a
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
   `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
   of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
+* `TauCeti.PolyFamilyLimitModule.continuous_map`: the induced map is continuous.
+* `TauCeti.PolyFamilyLimitModule.map_zero`, `TauCeti.PolyFamilyLimitModule.map_add`,
+  `TauCeti.PolyFamilyLimitModule.map_sum`: the induced map is additive in the linear map.
+* `TauCeti.PolyFamilyLimitModule.map_surjective`: for a directed family with a countable cofinal
+  subfamily, a surjective linear map induces a surjective map of limits.
 
 ## References
 
@@ -388,6 +397,15 @@ theorem summable_iff_forall_eventually_proj_eq_zero {α : Type*}
   rw [nhds_eq_iInf, tendsto_iInf]
   simp only [tendsto_principal, Set.mem_ofPred_eq, map_zero]
 
+/-- The images of the products `p a • c a` are summable, for any elements `c a` of `N`, if for every
+index `i` all but finitely many of the polynomials `p a` are multiples of `g i`. -/
+theorem summable_of_forall_eventually_dvd {α : Type*} {p : α → R[X]}
+    (hp : ∀ i, ∀ᶠ a in cofinite, g i ∣ p a) (c : α → N) :
+    Summable fun a ↦ of g N (p a • c a) := by
+  refine summable_iff_forall_eventually_proj_eq_zero.2 fun i ↦ (hp i).mono fun a ⟨d, hd⟩ ↦ ?_
+  rw [proj_of, Submodule.Quotient.mk_eq_zero, hd, mul_smul]
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
+
 /-- For a directed family, the elements with the same coordinate as `x` at one index form a
 neighborhood basis of `x`. -/
 theorem hasBasis_nhds [Nonempty ι] (hg : Directed (· ∣ ·) g) (x : PolyFamilyLimitModule g N) :
@@ -469,6 +487,14 @@ theorem projSemilinearMap_apply (i : ι) (x : PolyFamilyLimitModule g N) :
 theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
   ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
+
+/-- The actions of `R` and of the polynomial-family limit, which is an `R`-algebra, are
+compatible. -/
+instance [Module R N] [IsScalarTower R R[X] N] :
+    IsScalarTower R (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
+  smul_assoc r a x := by
+    rw [← algebraMap_smul R[X] r (a • x), ← fromPoly_smul, Algebra.smul_def, mul_smul,
+      AlgHom.commutes]
 
 /-- The action of the polynomial-family limit is continuous: each coordinate of `a • x` depends only
 on the coordinates of `a` and of `x` at the same index. -/
@@ -578,6 +604,16 @@ theorem proj_map (φ : N →ₗ[R[X]] N') (i : ι) (x : PolyFamilyLimitModule g 
 theorem map_of (φ : N →ₗ[R[X]] N') (n : N) : map g φ (of g N n) = of g N' (φ n) :=
   ext fun i ↦ by simp only [proj_map, proj_of, Submodule.mapQ_apply]
 
+/-- The induced map is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_map (φ : N →ₗ[R[X]] N') : Continuous (map g φ) :=
+  continuous_iff.2 fun i ↦ by
+    have h : proj i ∘ map g φ =
+        Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) ∘ proj i :=
+      funext fun x ↦ proj_map φ i x
+    rw [h]
+    exact (isLocallyConstant_proj i).comp _
+
 /-- The identity induces the identity. -/
 @[simp]
 theorem map_id : map g (LinearMap.id : N →ₗ[R[X]] N) = LinearMap.id :=
@@ -590,6 +626,68 @@ theorem map_comp (ψ : N' →ₗ[R[X]] N'') (φ : N →ₗ[R[X]] N') :
   LinearMap.ext fun x ↦ ext fun i ↦ by
     rw [LinearMap.comp_apply, proj_map, proj_map, proj_map,
       ← LinearMap.comp_apply (Submodule.mapQ _ _ ψ _), ← Submodule.mapQ_comp]
+
+/-- The zero map induces the zero map. -/
+@[simp]
+protected theorem map_zero : map g (0 : N →ₗ[R[X]] N') = 0 :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    rw [proj_map, Submodule.mapQ_zero, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+
+/-- The induced map is additive in the linear map. -/
+protected theorem map_add (φ ψ : N →ₗ[R[X]] N') : map g (φ + ψ) = map g φ + map g ψ :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+    simp only [LinearMap.add_apply, map_add, proj_map, ← hn, Submodule.mapQ_apply,
+      Submodule.Quotient.mk_add]
+
+/-- A finite sum of linear maps induces the sum of the induced maps. -/
+protected theorem map_sum {κ : Type*} (s : Finset κ) (φ : κ → N →ₗ[R[X]] N') :
+    map g (∑ k ∈ s, φ k) = ∑ k ∈ s, map g (φ k) :=
+  map_sum (⟨⟨map g, PolyFamilyLimitModule.map_zero⟩, PolyFamilyLimitModule.map_add⟩ : _ →+ _) φ s
+
+/-- **A surjective linear map induces a surjective map of limits**, for a family that is directed
+for divisibility and has a countable cofinal subfamily. -/
+theorem map_surjective (hg : Directed (· ∣ ·) g) {u : ℕ → ι} (hu : ∀ i, ∃ n, g i ∣ g (u n))
+    {φ : N →ₗ[R[X]] N'} (hφ : Function.Surjective φ) : Function.Surjective (map g φ) := by
+  have : Nonempty ι := ⟨u 0⟩
+  -- The limit for `N` is first countable: the kernels of the projections at the `u n` are a basis.
+  have : (𝓝 (0 : PolyFamilyLimitModule g N)).IsCountablyGenerated := by
+    refine ((hasBasis_nhds_zero hg).to_hasBasis (p' := fun _ : ℕ ↦ True) (fun i _ ↦ ?_)
+      fun n _ ↦ ⟨u n, trivial, subset_rfl⟩).isCountablyGenerated
+    obtain ⟨n, hn⟩ := hu i
+    refine ⟨n, trivial, fun y hy ↦ ?_⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker] at hy ⊢
+    rw [← factor_proj hn, hy, map_zero]
+  -- By successive approximation, the induced map is open as soon as the image of the kernel of the
+  -- projection at `i` is dense in the corresponding kernel.
+  have hopen : IsOpenMap (map g φ) := by
+    refine isOpenMap_of_closure_image_mem_nhds _ (continuous_map φ).continuousAt fun U hU ↦ ?_
+    obtain ⟨i, -, hi⟩ := (hasBasis_nhds_zero hg).mem_iff.1 hU
+    refine mem_of_superset ((hasBasis_nhds_zero hg).mem_of_mem (i := i) trivial) fun y hy ↦
+      closure_mono (Set.image_mono hi) ?_
+    rw [SetLike.mem_coe, LinearMap.mem_ker] at hy
+    refine (mem_closure_iff_nhds_basis (hasBasis_nhds hg y)).2 fun j _ ↦ ?_
+    obtain ⟨k, hik, hjk⟩ := hg i j
+    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj k y)
+    rw [← proj_of] at hn
+    have hni : proj i (of g N' n) = 0 := by rw [← factor_proj hik, hn, factor_proj hik, hy]
+    rw [proj_of, Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton_smul_top_iff] at hni
+    obtain ⟨z, rfl⟩ := hni
+    obtain ⟨w, rfl⟩ := hφ z
+    refine ⟨_, ⟨of g N (g i • w), ?_, rfl⟩, ?_⟩
+    · rw [SetLike.mem_coe, LinearMap.mem_ker, proj_of, Submodule.Quotient.mk_eq_zero]
+      exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨w, rfl⟩
+    · rw [Set.mem_ofPred_eq, map_of, map_smul, ← factor_proj hjk, hn, factor_proj hjk]
+  -- So the range contains the kernel of some projection, and every element differs from the image
+  -- of a vector of `N` by an element of that kernel.
+  intro x
+  obtain ⟨i, -, hi⟩ := (hasBasis_nhds_zero hg).mem_iff.1
+    (hopen.isOpen_range.mem_nhds ⟨0, map_zero _⟩)
+  obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+  obtain ⟨m, rfl⟩ := hφ n
+  obtain ⟨y, hy⟩ := hi (a := x - map g φ (of g N m)) (by
+    rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub (proj i) x, map_of, proj_of, hn, sub_self])
+  exact ⟨y + of g N m, by rw [map_add, hy, sub_add_cancel x]⟩
 
 end Map
 
