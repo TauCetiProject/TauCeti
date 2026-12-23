@@ -29,9 +29,9 @@ The coordinate surfaces are confocal quadrics of revolution about the `z`-axis. 
   half `0 ≤ c η z` of the one-sheeted hyperboloid `ρ² / (c² (1 - η²)) - z² / (c² η²) = 1` for
   `0 < |η| < 1`.
 
-The surfaces here include their points on the `z`-axis and, for the oblate hyperboloids, on the
-focal circle: the coordinate that varies runs over the closed range `[-1, 1]`, `[1, ∞)` or
-`[0, ∞)`.
+The spheroids and the prolate hyperboloids here include their points on the `z`-axis, and the
+oblate hyperboloids include their waist circle `z = 0`, `ρ = |c| √(1 - η²)` in the focal disk:
+the coordinate that varies runs over the closed range `[-1, 1]`, `[1, ∞)` or `[0, ∞)`.
 
 ## Main definitions
 
@@ -107,25 +107,6 @@ private theorem prolate_radicand_nonneg {ξ η : ℝ} (hξ : 1 ≤ |ξ|) (hη : 
     0 ≤ (ξ ^ 2 - 1) * (1 - η ^ 2) :=
   mul_nonneg (sub_nonneg.2 ((one_le_sq_iff_one_le_abs _).2 hξ))
     (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 hη))
-
-/-- A point `(u, v)` of the plane with `u² + v² = c² q` is `c √q (cos φ, sin φ)` for some
-`φ ∈ [0, 2π)`. -/
-private theorem exists_mul_sqrt_mul_cos_eq {c q u v : ℝ}
-    (h : u ^ 2 + v ^ 2 = c ^ 2 * q) :
-    ∃ φ ∈ Ico 0 (2 * π), c * √q * cos φ = u ∧ c * √q * sin φ = v := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · rw [zero_pow two_ne_zero, zero_mul] at h
-    obtain ⟨hu, hv⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg u) (sq_nonneg v)).1 h
-    exact ⟨0, left_mem_Ico.2 two_pi_pos, by simp [pow_eq_zero_iff two_ne_zero |>.1 hu],
-      by simp [pow_eq_zero_iff two_ne_zero |>.1 hv]⟩
-  obtain ⟨φ, hφ, hu, hv⟩ :=
-    Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq 0 (u / c) (v / c)
-  have hq : (u / c) ^ 2 + (v / c) ^ 2 = q := by
-    rw [div_pow, div_pow, ← add_div, h, mul_div_cancel_left₀ _ (pow_ne_zero 2 hc)]
-  rw [hq] at hu hv
-  rw [zero_add] at hφ
-  exact ⟨φ, hφ, by rw [mul_assoc, hu, mul_div_cancel₀ _ hc],
-    by rw [mul_assoc, hv, mul_div_cancel₀ _ hc]⟩
 
 /-! ### The focal distances -/
 
@@ -208,6 +189,7 @@ theorem prolateMapInv_mem {c : ℝ} (hc : 0 < c) (x : EuclideanSpace ℝ (Fin 3)
 
 /-- The focal-distance formulas invert the prolate coordinates: for `c > 0`, every point of
 space, on the `z`-axis or not, is the point with the coordinates `prolateMapInv c x`. -/
+@[simp]
 theorem prolateMap_prolateMapInv {c : ℝ} (hc : 0 < c) (x : EuclideanSpace ℝ (Fin 3)) :
     prolateMap c (prolateMapInv c x) = x := by
   have hp2 : dist x !₂[0, 0, c] ^ 2 = x 0 ^ 2 + x 1 ^ 2 + (x 2 - c) ^ 2 := by
@@ -229,8 +211,8 @@ theorem prolateMap_prolateMapInv {c : ℝ} (hc : 0 < c) (x : EuclideanSpace ℝ 
         ring
       linear_combination (1 / 2 : ℝ) * hsum + (1 / 2 : ℝ) * hp2 + (1 / 2 : ℝ) * hm2 -
         (c * (prolateMapInv c x).1 * (prolateMapInv c x).2.1 + x 2) * hz
-    rw [← sqrt_sq hc.le, ← sqrt_mul (sq_nonneg c), sqrt_sq hc.le, hrad, Complex.norm_def,
-      Complex.normSq_mk, sq, sq]
+    rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, ← hrad, sqrt_mul (sq_nonneg c),
+      sqrt_sq hc.le]
   have hφ : ((prolateMapInv c x).2.2 : Real.Angle) = Complex.arg ⟨x 0, x 1⟩ := by
     rw [prolateMapInv_snd_snd, Real.Angle.coe_toIcoMod]
   have h0 : prolateMap c (prolateMapInv c x) 0 = x 0 := by
@@ -290,22 +272,29 @@ private theorem spheroid_eq_one_iff {a c ξ ξ' η' : ℝ} (hc : c ≠ 0) (hξ :
     or_iff_left (div_ne_zero hne (mul_ne_zero ha (pow_ne_zero 2 hξ))), sub_eq_zero,
     sq_eq_sq_iff_abs_eq_abs]
 
-/-- The equation of a hyperboloid of parameter `η` at the point of coordinates `(ξ', η')`,
-factored. The prolate case is `a = -1` and the oblate case is `a = 1`. -/
-private theorem hyperboloid_sub_eq {a c η ξ' η' : ℝ} (ha : a ^ 2 = 1) (hc : c ≠ 0) (hη : η ≠ 0)
-    (hη₁ : 1 - η ^ 2 ≠ 0) :
+/-- With `E = η'²` and `B = η²`, the points of coordinates `(ξ', η')` on the hyperboloid of
+parameter `η` are those with `E = B`. The prolate case is `a = -1` and the oblate case is
+`a = 1`. -/
+private theorem hyperboloid_eq_one_iff {a c η ξ' η' : ℝ} (ha : a ^ 2 = 1) (hc : c ≠ 0)
+    (hη : η ≠ 0) (hη₁ : 1 - η ^ 2 ≠ 0) (hne : a * ξ' ^ 2 + η ^ 2 ≠ 0) :
     a * (c ^ 2 * ((ξ' ^ 2 + a) * (1 - η' ^ 2)) / (c ^ 2 * (1 - η ^ 2)) -
+      (c * ξ' * η') ^ 2 / (c ^ 2 * η ^ 2)) = 1 ↔ |η'| = |η| := by
+  have key : a * (c ^ 2 * ((ξ' ^ 2 + a) * (1 - η' ^ 2)) / (c ^ 2 * (1 - η ^ 2)) -
       (c * ξ' * η') ^ 2 / (c ^ 2 * η ^ 2)) - 1 =
         (η' ^ 2 - η ^ 2) * -((a * ξ' ^ 2 + η ^ 2) / ((1 - η ^ 2) * η ^ 2)) := by
-  field_simp
-  linear_combination (1 - η' ^ 2) * η ^ 2 * ha
+    field_simp
+    linear_combination (1 - η' ^ 2) * η ^ 2 * ha
+  rw [← sub_eq_zero, key, mul_eq_zero,
+    or_iff_left (neg_ne_zero.2 (div_ne_zero hne (mul_ne_zero hη₁ (pow_ne_zero 2 hη)))),
+    sub_eq_zero, sq_eq_sq_iff_abs_eq_abs]
 
 /-- If `x = (u, v, c ξ η)` with `u² + v² = c² (ξ² - 1) (1 - η²)`, then `x` has prolate
 coordinates `(ξ, η, φ)` for some `φ ∈ [0, 2π)`. -/
 private theorem exists_prolateMap_eq {c ξ η : ℝ} {x : EuclideanSpace ℝ (Fin 3)}
     (h : x 0 ^ 2 + x 1 ^ 2 = c ^ 2 * ((ξ ^ 2 - 1) * (1 - η ^ 2))) (hz : c * ξ * η = x 2) :
     ∃ φ ∈ Ico 0 (2 * π), prolateMap c (ξ, η, φ) = x := by
-  obtain ⟨φ, hφ, h0, h1⟩ := exists_mul_sqrt_mul_cos_eq h
+  obtain ⟨φ, hφ, h0, h1⟩ := Real.exists_mem_Ico_mul_sqrt_mul_cos_eq_and_mul_sqrt_mul_sin_eq 0 h
+  rw [zero_add] at hφ
   refine ⟨φ, hφ, ?_⟩
   ext i; fin_cases i
   exacts [(prolateMap_apply_zero c _).trans h0, (prolateMap_apply_one c _).trans h1,
@@ -316,7 +305,8 @@ coordinates `(ξ, η, φ)` for some `φ ∈ [0, 2π)`. -/
 private theorem exists_oblateMap_eq {c ξ η : ℝ} {x : EuclideanSpace ℝ (Fin 3)}
     (h : x 0 ^ 2 + x 1 ^ 2 = c ^ 2 * ((ξ ^ 2 + 1) * (1 - η ^ 2))) (hz : c * ξ * η = x 2) :
     ∃ φ ∈ Ico 0 (2 * π), oblateMap c (ξ, η, φ) = x := by
-  obtain ⟨φ, hφ, h0, h1⟩ := exists_mul_sqrt_mul_cos_eq h
+  obtain ⟨φ, hφ, h0, h1⟩ := Real.exists_mem_Ico_mul_sqrt_mul_cos_eq_and_mul_sqrt_mul_sin_eq 0 h
+  rw [zero_add] at hφ
   refine ⟨φ, hφ, ?_⟩
   ext i; fin_cases i
   exacts [(oblateMap_apply_zero c _).trans h0, (oblateMap_apply_one c _).trans h1,
@@ -374,13 +364,11 @@ theorem prolateMap_hyperboloid_iff {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0) 
     refine iff_of_false (fun h ↦ ?_) (hη₁.trans hp₂).ne'
     have hmul := sq_mul_sq_eq_of_div_eq_one h
     linarith [le_mul_of_one_le_left (sq_nonneg p.2.1) hξ1]
-  have key := hyperboloid_sub_eq (a := -1) (ξ' := p.1) (η' := p.2.1) (by norm_num) hc hη
-    (by linarith)
-  have hne : -((-1 * p.1 ^ 2 + η ^ 2) / ((1 - η ^ 2) * η ^ 2)) ≠ 0 :=
-    neg_ne_zero.2 (div_ne_zero (by linarith) (mul_ne_zero (by linarith) (pow_ne_zero 2 hη)))
+  have key := hyperboloid_eq_one_iff (a := -1) (ξ' := p.1) (η' := p.2.1) (by norm_num) hc hη
+    (by linarith) (by linarith)
   rw [neg_one_mul, neg_sub, ← sub_eq_add_neg] at key
-  rw [prolateMap_sq_add_sq c (prolate_radicand_nonneg hp hp₂), prolateMap_apply_two,
-    ← sub_eq_zero, key, mul_eq_zero, or_iff_left hne, sub_eq_zero, sq_eq_sq_iff_abs_eq_abs]
+  rw [prolateMap_sq_add_sq c (prolate_radicand_nonneg hp hp₂), prolateMap_apply_two]
+  exact key
 
 /-- For `c ≠ 0` and `|ξ| > 1`, the prolate coordinate surface of parameter `ξ`, with `η` in
 `[-1, 1]`, is the spheroid `ρ² / (c² (ξ² - 1)) + z² / (c² ξ²) = 1`. -/
@@ -498,12 +486,11 @@ theorem oblateMap_hyperboloid_iff {c η : ℝ} (hc : c ≠ 0) (hη : η ≠ 0) (
     rw [hρ, zero_div, zero_sub]
     have : 0 ≤ oblateMap c p 2 ^ 2 / (c ^ 2 * η ^ 2) := by positivity
     exact iff_of_false (by linarith) (hη₁.trans hp).ne'
-  have key := hyperboloid_sub_eq (a := 1) (ξ' := p.1) (η' := p.2.1) (one_pow 2) hc hη hη1
-  have hne : -((1 * p.1 ^ 2 + η ^ 2) / ((1 - η ^ 2) * η ^ 2)) ≠ 0 :=
-    neg_ne_zero.2 (div_ne_zero (by positivity) (mul_ne_zero hη1 (pow_ne_zero 2 hη)))
+  have key := hyperboloid_eq_one_iff (a := 1) (ξ' := p.1) (η' := p.2.1) (one_pow 2) hc hη hη1
+    (by positivity)
   rw [one_mul] at key
-  rw [oblateMap_sq_add_sq c hp, oblateMap_apply_two, ← sub_eq_zero, key, mul_eq_zero,
-    or_iff_left hne, sub_eq_zero, sq_eq_sq_iff_abs_eq_abs]
+  rw [oblateMap_sq_add_sq c hp, oblateMap_apply_two]
+  exact key
 
 /-- For `c ≠ 0` and `ξ ≠ 0`, the oblate coordinate surface of parameter `ξ`, with `η` in
 `[-1, 1]`, is the spheroid `ρ² / (c² (ξ² + 1)) + z² / (c² ξ²) = 1`. -/
