@@ -52,6 +52,7 @@ theorem co3Gen_def (i : Fin 7) :
     co3Gen i = PresentedGroup.of (i.cast co3Presentation_generatorCount.symm) := (rfl)
 
 /-- The seven generators generate the presented group of `Co₃`. -/
+@[simp]
 theorem closure_range_co3Gen : Subgroup.closure (Set.range co3Gen) = ⊤ := by
   rw [eq_top_iff, ← PresentedGroup.closure_range_of]
   refine Subgroup.closure_mono ?_
