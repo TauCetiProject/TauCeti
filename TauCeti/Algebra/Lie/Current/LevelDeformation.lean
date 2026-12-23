@@ -112,8 +112,10 @@ abbrev levelDeformationTower : ModuleTower UE :=
 
 /-- **The deformation of the completed enveloping algebra in the level**: the completion
 `A_ℏ = lim_n U(ĝ) / (J_n + ℏⁿ U(ĝ))` of `U(ĝ)` for `ℏ = ι K - a`. Here the central element `K` acts
-by `a + ℏ`, and the specialization at `ℏ = 0` is the completed enveloping algebra at the central
-value `a`. -/
+by `a + ℏ`. Over any commutative ring the specialization at `ℏ = 0`
+(`TauCeti.CurrentAlgebra.levelSpecialization`) is an open and surjective algebra morphism onto the
+completed enveloping algebra `Û_a` at the central value `a`. Over a field its kernel is `ℏ A_ℏ`, so
+that the reduction of `A_ℏ` modulo `ℏ` is `Û_a`. -/
 abbrev LevelDeformation : Type _ :=
   (levelDeformationTower Φ hΦ hΦs a).lim
 
@@ -196,77 +198,30 @@ theorem denseRange_toLevelDeformation : DenseRange (toLevelDeformation Φ hΦ h�
 
 variable {Φ hΦ hΦs a} in
 /-- The action of `U(ĝ)` on the deformation is left multiplication by the canonical image. -/
-theorem smul_eq_toLevelDeformation_mul (b : UE) (x : LevelDeformation Φ hΦ hΦs a) :
+theorem _root_.UniversalEnvelopingAlgebra.smul_eq_toLevelDeformation_mul (b : UE)
+    (x : LevelDeformation Φ hΦ hΦs a) :
     b • x = toLevelDeformation Φ hΦ hΦs a b * x := by
   rw [coe_toLevelDeformation]
   exact ModuleTower.smul_eq_limMul _ b x
 
 instance : IsScalarTower R UE (LevelDeformation Φ hΦ hΦs a) :=
   .of_algebraMap_smul fun r x ↦ by
-    rw [smul_eq_toLevelDeformation_mul, AlgHom.commutes, Algebra.smul_def]
-
-variable {Φ hΦ hΦs a} in
-/-- The `n`-th coordinate of the image of `b ∈ U(ĝ)` in the deformation is the class of `b`. -/
-theorem limπ_toLevelDeformation (n : ℕ) (b : UE) :
-    (levelDeformationTower Φ hΦ hΦs a).limπ n (toLevelDeformation Φ hΦ hΦs a b) =
-      ModuleTower.quotientsπ _ (ModuleTower.supPow_antitone (ℏ)
-        (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) n b := by
-  rw [coe_toLevelDeformation, ← LinearMap.comp_apply, ModuleTower.limπ_comp_toLimQuotients]
+    rw [UniversalEnvelopingAlgebra.smul_eq_toLevelDeformation_mul, AlgHom.commutes,
+      Algebra.smul_def]
 
 /-! ### The kernels of the projections -/
 
 /-- **The kernel of the projection** `A_ℏ → U(ĝ) / (J_n + ℏⁿ U(ĝ))`, a left ideal of the
-deformation. -/
-def levelDeformationLeftIdeal (n : ℕ) :
-    Submodule (LevelDeformation Φ hΦ hΦs a) (LevelDeformation Φ hΦ hΦs a) where
-  carrier := LinearMap.ker ((levelDeformationTower Φ hΦ hΦs a).limπ n)
-  add_mem' := add_mem
-  zero_mem' := zero_mem _
-  smul_mem' x _ hy := ModuleTower.limπ_limMul_eq_zero _ x hy
-
-variable {Φ hΦ hΦs a} in
-@[simp]
-theorem mem_levelDeformationLeftIdeal {n : ℕ} {x : LevelDeformation Φ hΦ hΦs a} :
-    x ∈ levelDeformationLeftIdeal Φ hΦ hΦs a n ↔
-      (levelDeformationTower Φ hΦ hΦs a).limπ n x = 0 :=
-  Iff.rfl
-
-variable {Φ hΦ hΦs a} in
-/-- The image of `b ∈ U(ĝ)` lies in the kernel of the `n`-th projection exactly when `b` lies in
-`J_n + ℏⁿ U(ĝ)`. -/
-theorem toLevelDeformation_mem_levelDeformationLeftIdeal_iff {n : ℕ} {b : UE} :
-    toLevelDeformation Φ hΦ hΦs a b ∈ levelDeformationLeftIdeal Φ hΦ hΦs a n ↔
-      b ∈ ModuleTower.supPow (fun n : ℕ ↦ extensionOrderLeftIdeal Φ hΦ hΦs n) (ℏ) n := by
-  rw [mem_levelDeformationLeftIdeal, limπ_toLevelDeformation, ModuleTower.quotientsπ_eq_zero_iff]
-
-variable {Φ hΦ hΦs a} in
-/-- **The right-shift estimate in the deformation.** For every `y ∈ A_ℏ` and every `n` there is `m`
-such that `x y` lies in the kernel of the `n`-th projection whenever `x` lies in that of the
-`m`-th one. -/
-theorem exists_forall_mul_mem_levelDeformationLeftIdeal (y : LevelDeformation Φ hΦ hΦs a)
-    (n : ℕ) : ∃ m, ∀ x ∈ levelDeformationLeftIdeal Φ hΦ hΦs a m,
-      x * y ∈ levelDeformationLeftIdeal Φ hΦ hΦs a n :=
-  ModuleTower.exists_forall_limπ_limMul_eq_zero _ y n
-
-/-- The kernels of the projections form a basis of neighbourhoods of zero in the deformation. -/
-theorem hasBasis_nhds_zero_levelDeformationLeftIdeal :
-    (𝓝 (0 : LevelDeformation Φ hΦ hΦs a)).HasBasis (fun _ : ℕ ↦ True)
-      fun n ↦ (levelDeformationLeftIdeal Φ hΦ hΦs a n : Set (LevelDeformation Φ hΦ hΦs a)) :=
-  (levelDeformationTower Φ hΦ hΦs a).hasBasis_nhds_zero
+deformation: the left ideal `TauCeti.ModuleTower.limLeftIdeal`, whose general lemmas apply. In
+particular these left ideals satisfy the right-shift estimate, are open and closed, and form a basis
+of neighbourhoods of zero. -/
+abbrev levelDeformationLeftIdeal (n : ℕ) :
+    Submodule (LevelDeformation Φ hΦ hΦs a) (LevelDeformation Φ hΦ hΦs a) :=
+  ModuleTower.limLeftIdeal (exists_forall_mul_mem_supPow_extensionOrderLeftIdeal Φ hΦ hΦs a) n
 
 /-- The topology of the deformation is linear for its left ideals. -/
 instance : IsLinearTopology (LevelDeformation Φ hΦ hΦs a) (LevelDeformation Φ hΦ hΦs a) :=
-  .mk_of_hasBasis _ (hasBasis_nhds_zero_levelDeformationLeftIdeal Φ hΦ hΦs a)
-
-/-- The kernels of the projections are open. -/
-theorem isOpen_levelDeformationLeftIdeal (n : ℕ) :
-    IsOpen (levelDeformationLeftIdeal Φ hΦ hΦs a n : Set (LevelDeformation Φ hΦ hΦs a)) :=
-  (levelDeformationTower Φ hΦ hΦs a).isOpen_ker_limπ n
-
-/-- The kernels of the projections are closed. -/
-theorem isClosed_levelDeformationLeftIdeal (n : ℕ) :
-    IsClosed (levelDeformationLeftIdeal Φ hΦ hΦs a n : Set (LevelDeformation Φ hΦ hΦs a)) :=
-  (levelDeformationTower Φ hΦ hΦs a).isClosed_ker_limπ n
+  ModuleTower.isLinearTopology_lim _
 
 /-! ### The deformation parameter -/
 
@@ -280,6 +235,9 @@ theorem levelParameter_def :
   (rfl)
 
 /-- In `A_ℏ` the central element `K` is `a + ℏ`. -/
+-- A pre-simplification rule, since `coe_toLevelDeformation` and
+-- `UniversalEnvelopingAlgebra.ι_apply` rewrite the subterms of the left-hand side.
+@[simp↓]
 theorem toLevelDeformation_ι_centralElement :
     toLevelDeformation Φ hΦ hΦs a (ιE (centralElement c)) =
       algebraMap R _ a + levelParameter Φ hΦ hΦs a := by
@@ -289,13 +247,13 @@ variable {Φ hΦ hΦs a} in
 /-- Multiplication by `ℏⁿ` in `A_ℏ` is the action of `(ι K - a)ⁿ`. -/
 theorem levelParameter_pow_mul (n : ℕ) (x : LevelDeformation Φ hΦ hΦs a) :
     levelParameter Φ hΦ hΦs a ^ n * x = (ℏ) ^ n • x := by
-  rw [levelParameter_def, ← map_pow, smul_eq_toLevelDeformation_mul]
+  rw [levelParameter_def, ← map_pow, UniversalEnvelopingAlgebra.smul_eq_toLevelDeformation_mul]
 
 variable {Φ hΦ hΦs a} in
 /-- Multiplication by `ℏ` in `A_ℏ` is the action of `ι K - a`. -/
 theorem levelParameter_mul (x : LevelDeformation Φ hΦ hΦs a) :
     levelParameter Φ hΦ hΦs a * x = (ℏ) • x := by
-  rw [levelParameter_def, smul_eq_toLevelDeformation_mul]
+  rw [levelParameter_def, UniversalEnvelopingAlgebra.smul_eq_toLevelDeformation_mul]
 
 /-- The deformation parameter is central. -/
 theorem levelParameter_mem_center :
@@ -355,23 +313,22 @@ variable (Φ hΦ hΦs a)
 
 /-- **The specialization at `ℏ = 0`**: the extension `A_ℏ → Û_a` to the completions of the quotient
 map from `U(ĝ)` to the enveloping algebra at the central value `a`. -/
-def levelSpecialization : LevelDeformation Φ hΦ hΦs a →ₐ[R] CompletedEnveloping Φ hΦ hΦs a where
-  toFun := ModuleTower.limQuotientsMap _ _ (CentralQuotient.mk (centralElement c) a :
-    UE →+* UK).toSemilinearMap (ModuleTower.exists_supPow_le_comap
+def levelSpecialization : LevelDeformation Φ hΦ hΦs a →ₐ[R] CompletedEnveloping Φ hΦ hΦs a :=
+  ModuleTower.limQuotientsMapAlgHom _
+    (exists_forall_mul_mem_supPow_extensionOrderLeftIdeal Φ hΦ hΦs a)
+    (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
+    (CentralQuotient.mk (centralElement c) a)
+    (ModuleTower.exists_supPow_le_comap (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
+      fun n ↦ (comap_mk_orderLeftIdeal Φ hΦ hΦs a n).ge)
+
+private theorem coe_levelSpecialization :
+    ⇑(levelSpecialization Φ hΦ hΦs a) = ModuleTower.limQuotientsMap
+      (ModuleTower.supPow_antitone (ℏ) (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs))
       (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
-      (fun n ↦ comap_mk_orderLeftIdeal Φ hΦ hΦs a n))
-  map_one' := by
-    rw [← map_one (toLevelDeformation Φ hΦ hΦs a), ← map_one (toCompletedEnveloping Φ hΦ hΦs a),
-      coe_toLevelDeformation, coe_toCompletedEnveloping,
-      ModuleTower.limQuotientsMap_toLimQuotients, RingHom.coe_toSemilinearMap, map_one]
-  map_mul' := ModuleTower.limQuotientsMap_limMul _ _ _ _ _
-  map_zero' := map_zero _
-  map_add' := map_add _
-  commutes' r := by
-    rw [← (toLevelDeformation Φ hΦ hΦs a).commutes, ← (toCompletedEnveloping Φ hΦ hΦs a).commutes,
-      coe_toLevelDeformation, coe_toCompletedEnveloping,
-      ModuleTower.limQuotientsMap_toLimQuotients, RingHom.coe_toSemilinearMap, RingHom.coe_coe,
-      AlgHom.commutes]
+      (CentralQuotient.mk (centralElement c) a : UE →+* UK).toSemilinearMap
+      (ModuleTower.exists_supPow_le_comap (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
+        fun n ↦ (comap_mk_orderLeftIdeal Φ hΦ hΦs a n).ge) := by
+  rw [levelSpecialization, ModuleTower.coe_limQuotientsMapAlgHom]
 
 /-- The specialization extends the quotient map from `U(ĝ)` to the enveloping algebra at the
 central value `a`, along the canonical maps to the completions in the simp normal form
@@ -381,15 +338,9 @@ theorem levelSpecialization_toLimQuotients (x : UE) :
     levelSpecialization Φ hΦ hΦs a (ModuleTower.toLimQuotients _
         (ModuleTower.supPow_antitone (ℏ) (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)) x) =
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
-        (CentralQuotient.mk (centralElement c) a x) :=
-  ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
-
-/-- **The specialization extends the quotient map** from `U(ĝ)` to the enveloping algebra at the
-central value `a`. -/
-theorem levelSpecialization_toLevelDeformation (x : UE) :
-    levelSpecialization Φ hΦ hΦs a (toLevelDeformation Φ hΦ hΦs a x) =
-      toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement c) a x) := by
-  rw [coe_toLevelDeformation, levelSpecialization_toLimQuotients, coe_toCompletedEnveloping]
+        (CentralQuotient.mk (centralElement c) a x) := by
+  rw [coe_levelSpecialization]
+  exact ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
 
 variable {Φ hΦ hΦs a} in
 /-- **Uniqueness of the specialization.** A continuous algebra morphism `A_ℏ → Û_a` which extends
@@ -400,10 +351,8 @@ theorem eq_levelSpecialization
     (h : ∀ x, φ (toLevelDeformation Φ hΦ hΦs a x) =
       toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement c) a x)) :
     φ = levelSpecialization Φ hΦ hΦs a :=
-  DFunLike.coe_injective (ModuleTower.eq_limQuotientsMap _ _ _ _ hφ fun x ↦ by
-    have hx := h x
-    rw [coe_toLevelDeformation, coe_toCompletedEnveloping] at hx
-    exact hx)
+  ModuleTower.eq_limQuotientsMapAlgHom _ _ _ _ _ hφ <| by
+    simpa only [coe_toLevelDeformation, coe_toCompletedEnveloping] using h
 
 /-- **The coordinates of the specialization**: if `b ∈ U(ĝ)` represents the coordinate of `x` of
 index `n + 1`, the coordinate of its specialization of that index is the class of the image of `b`
@@ -414,15 +363,17 @@ theorem limπ_levelSpecialization {x : LevelDeformation Φ hΦ hΦs a} {n : ℕ}
         (levelDeformationTower Φ hΦ hΦs a).limπ (n + 1) x) :
     (orderQuotientTower Φ hΦ hΦs a).limπ (n + 1) (levelSpecialization Φ hΦ hΦs a x) =
       ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) (n + 1)
-        (CentralQuotient.mk (centralElement c) a b) :=
-  ModuleTower.limπ_limQuotientsMap _ _ _ _ (ModuleTower.supPow_succ_le_comap
-    (fun n ↦ comap_mk_orderLeftIdeal Φ hΦ hΦs a n) n) hb
+        (CentralQuotient.mk (centralElement c) a b) := by
+  rw [coe_levelSpecialization]
+  exact ModuleTower.limπ_limQuotientsMap _ _ _ _
+    (ModuleTower.supPow_succ_le_comap (fun n ↦ (comap_mk_orderLeftIdeal Φ hΦ hΦs a n).ge) n) hb
 
 /-- **The specialization is an open quotient map.** In particular it is continuous and surjective,
 and `Û_a` has the quotient topology of `A_ℏ`. -/
 theorem isOpenQuotientMap_levelSpecialization :
-    IsOpenQuotientMap (levelSpecialization Φ hΦ hΦs a) :=
-  ModuleTower.isOpenQuotientMap_limQuotientsMap_supPow
+    IsOpenQuotientMap (levelSpecialization Φ hΦ hΦs a) := by
+  rw [coe_levelSpecialization]
+  exact ModuleTower.isOpenQuotientMap_limQuotientsMap_supPow
     (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
     (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
     (fun n ↦ comap_mk_orderLeftIdeal Φ hΦ hΦs a n) (CentralQuotient.mk_surjective _ a)
@@ -447,26 +398,33 @@ local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 local notation "E" => ofTwoCocycle c
 local notation "UE" => UniversalEnvelopingAlgebra K E
 
+variable {Φ hΦ hΦs a} in
+/-- The regularity of `ℏ` on the left ideals `J_n`, in the form used for the completion. -/
+private theorem mem_extensionOrderLeftIdeal_of_mul_mem_succ (n : ℕ) (x : UE)
+    (hx : (UniversalEnvelopingAlgebra.ι K (centralElement c) - algebraMap K UE a) * x ∈
+      extensionOrderLeftIdeal Φ hΦ hΦs (n + 1 : ℕ)) : x ∈ extensionOrderLeftIdeal Φ hΦ hΦs n :=
+  extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs n.le_succ
+    ((ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff Φ hΦ hΦs a).1 hx)
+
 /-- **The deformation parameter is not a zero divisor**, over a field. -/
 theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs a) := by
   intro x y hxy
   refine ModuleTower.smul_lim_supPow_injective
     (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
-    (fun _ _ ↦
-      (ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff Φ hΦ hΦs a).1) ?_
+    mem_extensionOrderLeftIdeal_of_mul_mem_succ ?_
   simpa only [levelParameter_mul] using hxy
 
 variable {Φ hΦ hΦs a} in
 /-- **The kernel of the specialization is `ℏ A_ℏ`**, over a field. -/
 theorem levelSpecialization_eq_zero_iff {x : LevelDeformation Φ hΦ hΦs a} :
     levelSpecialization Φ hΦ hΦs a x = 0 ↔ levelParameter Φ hΦ hΦs a ∣ x := by
+  rw [coe_levelSpecialization]
   refine (ModuleTower.limQuotientsMap_supPow_eq_zero_iff
     (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs) _
     (fun n ↦ comap_mk_orderLeftIdeal Φ hΦ hΦs a n)
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
-    fun _ _ ↦ (ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff
-      Φ hΦ hΦs a).1).trans ?_
+    mem_extensionOrderLeftIdeal_of_mul_mem_succ).trans ?_
   rw [dvd_def]
   exact exists_congr fun y ↦ by rw [levelParameter_mul, eq_comm]
 
