@@ -10,8 +10,10 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Four
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.InnerProductSpace.ProdL2
+import Mathlib.Data.Int.GCD
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
 /-!
@@ -21,8 +23,9 @@ Identify `ℂ²` with `ℝ⁴` by `TauCeti.complexProdToEuclideanFour`. The map 
 a proper closed embedding of `ℂ` into `ℝ⁴` whose image is the complex cuspidal curve
 `{(a, b) : a³ = b²}`. Removing the origin, it is a proper closed embedding of the punctured plane
 into the punctured space, and the closure of the image of the punctured plane is the whole
-cuspidal curve: it adds exactly the origin. Its coordinates are harmonic, and it is conformal
-with `⟨d cusp v, d cusp w⟩ = (4|z|² + 9|z|⁴) ⟨v, w⟩`, so the induced metric is
+cuspidal curve: it adds exactly the origin. Its coordinates are harmonic. The map is weakly
+conformal everywhere and conformal away from the origin, with
+`⟨d cusp v, d cusp w⟩ = (4|z|² + 9|z|⁴) ⟨v, w⟩`. The induced metric is
 `(4|z|² + 9|z|⁴)|dz|²`, nondegenerate away from the origin.
 
 The cusp is the standard example showing that the removable-singularity theorem for minimal
@@ -61,19 +64,19 @@ namespace TauCeti.Manifold.Cusp
 local notation "E₄" => EuclideanSpace ℝ (Fin 4)
 
 /-- The cuspidal map `z ↦ (z², z³)`, in the real coordinates of `ℂ² = ℝ⁴`. -/
-@[expose] def cusp (z : ℂ) : E₄ := complexProdToEuclideanFour (toLp 2 (z ^ 2, z ^ 3))
+def cusp (z : ℂ) : E₄ := complexProdToEuclideanFour (toLp 2 (z ^ 2, z ^ 3))
 
 /-- The defining formula of `cusp`. -/
-theorem cusp_def (z : ℂ) : cusp z = complexProdToEuclideanFour (toLp 2 (z ^ 2, z ^ 3)) := rfl
+theorem cusp_def (z : ℂ) : cusp z = complexProdToEuclideanFour (toLp 2 (z ^ 2, z ^ 3)) := (rfl)
 
 /-- `|cusp z|² = |z|⁴ + |z|⁶`. -/
-theorem norm_cusp_sq (z : ℂ) : ‖cusp z‖ ^ 2 = ‖z‖ ^ 4 + ‖z‖ ^ 6 := by
+@[simp] theorem norm_cusp_sq (z : ℂ) : ‖cusp z‖ ^ 2 = ‖z‖ ^ 4 + ‖z‖ ^ 6 := by
   rw [cusp, LinearIsometryEquiv.norm_map, prod_norm_sq_eq_of_L2, toLp_fst, toLp_snd, norm_pow,
     norm_pow]
   ring
 
 /-- The cuspidal map vanishes only at the origin. -/
-theorem cusp_eq_zero_iff {z : ℂ} : cusp z = 0 ↔ z = 0 := by
+@[simp] theorem cusp_eq_zero_iff {z : ℂ} : cusp z = 0 ↔ z = 0 := by
   rw [← norm_eq_zero, ← sq_eq_zero_iff (a := ‖cusp z‖), norm_cusp_sq]
   constructor
   · intro h
@@ -87,26 +90,11 @@ theorem injective_cusp : Injective cusp := by
   intro z w h
   obtain ⟨h2, h3⟩ := Prod.ext_iff.1 ((toLp_injective 2).eq_iff.1
     (complexProdToEuclideanFour.injective h))
-  by_cases hz : z = 0
-  · subst hz
-    exact (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (by simpa using h2.symm)).symm
-  have hw : w ≠ 0 := by
-    rintro rfl
-    exact hz (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (by simpa using h2))
-  calc
-    z = z ^ 3 / z ^ 2 := by field_simp
-    _ = w ^ 3 / w ^ 2 := by simp only at h2 h3; rw [h2, h3]
-    _ = w := by field_simp
+  exact TauCeti.eq_of_pow_eq_of_pow_succ_eq h2 h3
 
-/-- The real-linear map `ℂ × ℂ → ℝ⁴` underlying `complexProdToEuclideanFour`. -/
-private def complexProdL : ℂ × ℂ →L[ℝ] E₄ :=
-  complexProdToEuclideanFour.toContinuousLinearEquiv.toContinuousLinearMap.comp
-    (prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.toContinuousLinearMap
-
-private theorem complexProdL_apply (p : ℂ × ℂ) :
-    complexProdL p = complexProdToEuclideanFour (toLp 2 p) := rfl
-
-private theorem cusp_eq_comp : cusp = complexProdL ∘ fun z : ℂ ↦ (z ^ 2, z ^ 3) := rfl
+private theorem cusp_eq_comp : cusp = complexProdL ∘ fun z : ℂ ↦ (z ^ 2, z ^ 3) := by
+  funext z
+  rw [cusp_def, Function.comp_apply, complexProdL_apply]
 
 /-- The cuspidal map is smooth. -/
 theorem contDiff_cusp {n : WithTop ℕ∞} : ContDiff ℝ n cusp := by
@@ -135,10 +123,14 @@ theorem isClosedEmbedding_cusp : IsClosedEmbedding cusp :=
   IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_cusp injective_cusp
     isProperMap_cusp.isClosedMap
 
+/-- The only point sent to the origin by the cuspidal map is the origin. -/
+@[simp] theorem preimage_cusp_zero : cusp ⁻¹' ({0} : Set E₄) = {0} := by
+  ext z
+  simp
+
 /-- The cuspidal map sends exactly the punctured plane to the punctured space. -/
 theorem preimage_cusp_compl_zero : cusp ⁻¹' {0}ᶜ = {0}ᶜ := by
-  ext z
-  simp [cusp_eq_zero_iff]
+  rw [preimage_compl, preimage_cusp_zero]
 
 /-- **A proper embedding of the punctured plane into the punctured space.** Restricted to the
 complement of the origin, the cuspidal map is a closed embedding of `ℂ ∖ {0}` into `ℝ⁴ ∖ {0}`. -/
@@ -157,9 +149,14 @@ theorem cusp_mem_ball_zero_iff {z : ℂ} {ρ : ℝ} (hρ : 0 ≤ ρ) :
   rw [mem_ball_zero_iff, ← norm_cusp_sq, sq_lt_sq₀ (norm_nonneg _) hρ]
 
 /-- The complex cuspidal curve `{(a, b) ∈ ℂ² : a³ = b²}`, as a subset of `ℝ⁴`. -/
-@[expose] def cuspCurve : Set E₄ :=
+def cuspCurve : Set E₄ :=
   {x | (ofLp (complexProdToEuclideanFour.symm x)).1 ^ 3 =
     (ofLp (complexProdToEuclideanFour.symm x)).2 ^ 2}
+
+/-- A point lies on the cuspidal curve if its complex coordinates satisfy the cusp equation. -/
+@[simp] theorem mem_cuspCurve_iff {x : E₄} : x ∈ cuspCurve ↔
+    (ofLp (complexProdToEuclideanFour.symm x)).1 ^ 3 =
+      (ofLp (complexProdToEuclideanFour.symm x)).2 ^ 2 := (Iff.rfl)
 
 /-- The cuspidal map parametrizes the cuspidal curve. -/
 theorem range_cusp : range cusp = cuspCurve := by
@@ -173,15 +170,8 @@ theorem range_cusp : range cusp = cuspCurve := by
   · rintro ⟨z, rfl, rfl⟩
     ring
   · intro hx
-    by_cases ha : a = 0
-    · subst ha
-      have hb : b = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (by simpa using hx.symm)
-      exact ⟨0, by simp, by simp [hb]⟩
-    · refine ⟨b / a, ?_, ?_⟩
-      · field_simp
-        rw [← hx]
-      · field_simp
-        rw [show b ^ 3 = b * b ^ 2 by ring, ← hx]
+    obtain ⟨z, ha, hb⟩ := (pow_eq_pow_iff_of_coprime (by norm_num : Nat.Coprime 3 2)).mp hx
+    exact ⟨z, ha.symm, hb.symm⟩
 
 /-- **The closure of the punctured cusp is the cuspidal curve.** The closure of the image of
 `ℂ ∖ {0}` is the image of `ℂ`, which adds exactly the origin. -/
@@ -199,18 +189,18 @@ private theorem hasFDerivAt_cusp (z : ℂ) : HasFDerivAt cusp (complexProdL.comp
   simp [mul_comm]
 
 /-- The derivative of the cuspidal map: `d cusp(z) v = (2 z v, 3 z² v)`. -/
-theorem fderiv_cusp_apply (z v : ℂ) :
+@[simp] theorem fderiv_cusp_apply (z v : ℂ) :
     fderiv ℝ cusp z v = complexProdToEuclideanFour (toLp 2 (2 * z * v, 3 * z ^ 2 * v)) := by
   rw [(hasFDerivAt_cusp z).fderiv]
   simp [complexProdL_apply]
 
-/-- **The induced metric is `(4|z|² + 9|z|⁴)|dz|²`.** The cuspidal map is conformal. -/
+/-- The induced metric is `(4|z|² + 9|z|⁴)|dz|²`. The map is weakly conformal everywhere
+and conformal wherever `z ≠ 0`. -/
 theorem inner_fderiv_cusp (z v w : ℂ) :
     ⟪fderiv ℝ cusp z v, fderiv ℝ cusp z w⟫_ℝ = (4 * ‖z‖ ^ 2 + 9 * ‖z‖ ^ 4) * ⟪v, w⟫_ℝ := by
-  rw [fderiv_cusp_apply, fderiv_cusp_apply, LinearIsometryEquiv.inner_map_map, prod_inner_apply,
-    ofLp_toLp, ofLp_toLp, ← smul_eq_mul (2 * z) v, ← smul_eq_mul (2 * z) w,
-    ← smul_eq_mul (3 * z ^ 2) v, ← smul_eq_mul (3 * z ^ 2) w,
-    TauCeti.real_inner_smul_smul, TauCeti.real_inner_smul_smul, norm_mul, norm_mul, norm_pow]
+  rw [fderiv_cusp_apply, fderiv_cusp_apply, LinearIsometryEquiv.inner_map_map, prod_inner_apply]
+  simp only [← smul_eq_mul (2 * z), ← smul_eq_mul (3 * z ^ 2),
+    TauCeti.real_inner_smul_smul, norm_mul, norm_pow]
   norm_num
   ring
 

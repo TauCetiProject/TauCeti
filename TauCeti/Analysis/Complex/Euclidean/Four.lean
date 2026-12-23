@@ -54,4 +54,13 @@ theorem complexProdToEuclideanFour_symm_apply (y : EuclideanSpace ℝ (Fin 4)) :
   ext i
   fin_cases i <;> simp
 
+/-- The real-linear map `ℂ × ℂ → ℝ⁴` underlying `complexProdToEuclideanFour`. -/
+def complexProdL : ℂ × ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+  complexProdToEuclideanFour.toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.toContinuousLinearMap
+
+/-- The linear map agrees with the isometric coordinates after switching to the `L²` product. -/
+theorem complexProdL_apply (p : ℂ × ℂ) :
+    complexProdL p = complexProdToEuclideanFour (WithLp.toLp 2 p) := (rfl)
+
 end TauCeti
