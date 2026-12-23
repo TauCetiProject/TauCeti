@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 
 /-!
 # Symmetric operators from unitary representations
@@ -30,7 +31,8 @@ real-valued linear characters.
 * `Representation.adjoint_eq_inv`: on a finite-dimensional space, the adjoint of `σ g` is `σ g⁻¹`
   when `σ g` preserves norms.
 * `Representation.isSymmetric_asAlgebraHom`: a conjugate-symmetric group-algebra element acts by a
-  symmetric operator in a unitary representation.
+  symmetric operator in a unitary representation. This is the case of the inner product in
+  `Representation.IsInvariantSesqForm.apply_asAlgebraHom_left`.
 * `Representation.isSymmetricProjection_asAlgebraHom`: a conjugate-symmetric idempotent acts by a
   symmetric projection.
 -/
@@ -53,17 +55,10 @@ representation.** If every `σ g` preserves the inner product, the adjoint of `�
 `∑_g a(g) σ(g)` is symmetric as soon as `a(g⁻¹) = conj (a(g))` for every `g`. -/
 theorem isSymmetric_asAlgebraHom (hσ : ∀ g v w, ⟪σ g v, σ g w⟫_𝕜 = ⟪v, w⟫_𝕜) {a : 𝕜[G]}
     (ha : ∀ g, a.coeff g⁻¹ = star (a.coeff g)) : (σ.asAlgebraHom a).IsSymmetric := by
-  intro v w
-  -- The support of `a` is closed under inversion, so inversion reindexes the two sums.
-  have hsupp : ∀ g ∈ a.coeff.support, g⁻¹ ∈ a.coeff.support := fun g hg => by
-    rw [Finsupp.mem_support_iff, ha, star_ne_zero]
-    exact Finsupp.mem_support_iff.mp hg
-  simp only [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, LinearMap.sum_apply,
-    LinearMap.smul_apply, sum_inner, inner_sum, inner_smul_left, inner_smul_right]
-  refine Finset.sum_nbij' (·⁻¹) (·⁻¹) hsupp hsupp (by simp) (by simp) fun g _ => ?_
-  have hinv : ⟪v, σ g⁻¹ w⟫_𝕜 = ⟪σ g v, w⟫_𝕜 := by
-    rw [← hσ g, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-  simp [ha, hinv]
+  -- the inner product is a sesquilinear form invariant under `σ`
+  have hH : IsInvariantSesqForm σ (innerₛₗ 𝕜 : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) :=
+    isInvariantSesqForm_iff.2 fun g v w ↦ by simpa using hσ g v w
+  exact fun v w ↦ by simpa using hH.apply_asAlgebraHom_left ha v w
 
 /-- **A conjugate-symmetric idempotent of the group algebra acts by a symmetric projection** in a
 unitary representation, that is, by an orthogonal projection
