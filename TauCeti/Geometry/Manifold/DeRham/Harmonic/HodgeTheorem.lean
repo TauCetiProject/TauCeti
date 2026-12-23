@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.DeRham.Map
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.HodgeStar
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.CompactResolvent
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.Topology
@@ -437,10 +438,12 @@ theorem hodge_theorem_deRham {E H M : Type*} [NormedAddCommGroup E] [NormedSpace
       fun y : BoundarylessModel (I.transContinuousLinearEquiv e) M ↦
         TangentSpace 𝓘(ℝ, CoordinateSpace m) y :=
     Bundle.instIsContMDiffRiemannianBundle g
-  have hΦ : IsLocalRiemannianIsometry 𝓘(ℝ, CoordinateSpace m) I Φ :=
-    ⟨Φ.contMDiff, hdΦ, fun y v w ↦
-      (ContMDiffRiemannianMetric.pullback_ofIsContMDiffRiemannianBundle_inner (n := ∞) (F := E)
-        Φ Φ.contMDiff _ y v w).symm⟩
+  have hΦ : IsLocalRiemannianIsometry 𝓘(ℝ, CoordinateSpace m) I Φ := by
+    have h := (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E)
+      (V := fun x : M ↦ TangentSpace I x)).isLocalRiemannianIsometry_pullback_of_isInvertible
+        Φ.contMDiff hdΦ
+    -- `h` installs the metric of `M` repackaged as a `RiemannianBundle`; unpack it.
+    rwa [ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle] at h
   let o' := o.pullback (Φ.contMDiff.of_le (by simp)) hdΦ (by simp)
   exact hodge_theorem_deRham_of_diffeomorph Φ hΦ
     (Manifold.Orientation.isOrientationPreservingAt_pullback o _ hdΦ _) hkl

@@ -231,8 +231,8 @@ def interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞�
 theorem coe_interiorDiffeomorphOfContinuousLinearEquiv (e : E ≃L[𝕜] F) (n : ℕ∞ω) :
     ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n) =
       homeomorph (I.transContinuousLinearEquiv e) M := by
-  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.coe_trans, coe_interiorDiffeomorph]
-  rfl
+  rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.coe_trans, coe_interiorDiffeomorph,
+    e.coe_toTransContinuousLinearEquiv I M, Function.comp_id]
 
 /-- The inverse model-change diffeomorphism has the inverse identity homeomorphism as its map. -/
 @[simp]
@@ -240,8 +240,8 @@ theorem coe_interiorDiffeomorphOfContinuousLinearEquiv_symm (e : E ≃L[𝕜] F)
     ⇑(interiorDiffeomorphOfContinuousLinearEquiv I (M := M) e n).symm =
       (homeomorph (I.transContinuousLinearEquiv e) M).symm := by
   rw [interiorDiffeomorphOfContinuousLinearEquiv, Diffeomorph.symm_trans',
-    Diffeomorph.coe_trans, coe_interiorDiffeomorph_symm]
-  rfl
+    Diffeomorph.coe_trans, coe_interiorDiffeomorph_symm,
+    e.coe_toTransContinuousLinearEquiv_symm I M, Function.id_comp]
 
 end ContinuousLinearEquiv
 
