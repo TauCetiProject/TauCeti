@@ -69,6 +69,8 @@ Everything here concerns one completion. The comparison of two completions along
   membership in `𝔪 ^ n`, and
   `IsDedekindDomain.HeightOneSpectrum.exists_algebraMap_sub_mem_span_singleton` states the same
   approximation modulo any nonzero principal ideal of `𝒪_v`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_valued_sub_algebraMap_le`: every element of `K_v` is
+  approximated by an element of `K` to any integer precision.
 * `IsDedekindDomain.HeightOneSpectrum.quotientMap_maximalIdeal_pow_bijective`: consequently the
   maps `R ⧸ v ^ n → 𝒪_v ⧸ 𝔪 ^ n` are bijective.
 * `IsDedekindDomain.HeightOneSpectrum.denseRange_algebraMap_adicCompletionIntegers`: the
@@ -576,6 +578,15 @@ theorem exists_valued_sub_le (x : v.adicCompletionIntegers K) (n : ℕ) :
     exact ha.le
   rw [← sub_add_sub_cancel _ (y : v.adicCompletion K)]
   exact Valuation.map_add_le _ hxy hza
+
+/-- **`K` is dense in `K_v`, with precision**: every element of the completion is approximated by an
+element of `K` to any prescribed integer precision `N`, which may be negative. -/
+theorem exists_valued_sub_algebraMap_le (x : v.adicCompletion K) (N : ℤ) :
+    ∃ c : K, Valued.v (x - algebraMap K (v.adicCompletion K) c) ≤ exp (-N) :=
+  -- the elements of `K_v` that approximate `x` to precision `N` form an open set containing `x`
+  (denseRange_algebraMap (K := K) v).exists_mem_open
+    ((v.isOpen_setOf_valued_le (K := K) (γ := exp (-N)) exp_ne_zero).preimage
+      (continuous_sub_left x)) ⟨x, by simp⟩
 
 /-- Every element of `𝒪_v` is congruent to the image of an element of `R` modulo any power
 `𝔪 ^ n` of the maximal ideal: `exists_valued_sub_le` stated as ideal membership in `𝒪_v`. -/
