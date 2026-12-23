@@ -212,6 +212,13 @@ theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g :
 
 namespace IsWeakForm
 
+/-- A weak form is invariant under a translation whose matrix belongs to its group. -/
+theorem apply_T_zpow_smul {n : ℤ}
+    (hf : IsWeakForm Γ k f) (hT : ModularGroup.T ^ n ∈ Γ) (z : ℍ) :
+    f (ModularGroup.T ^ n • z) = f z := by
+  have h := congrFun (hf.slash_eq (ModularGroup.T ^ n) hT) z
+  rwa [ModularForm.slash_T_zpow_apply, ← UpperHalfPlane.modular_T_zpow_smul] at h
+
 /-- Slashing a weak form on `Γ` by `g ∈ SL₂(ℤ)` gives a weak form on the conjugate
 `g⁻¹ Γ g`, in the same weight. -/
 theorem slash (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :

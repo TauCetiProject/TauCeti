@@ -141,6 +141,16 @@ def weakWeightDecompositionMul (left right : List (WeakWeightTerm Γ)) :
   left.flatMap fun f ↦ right.map f.mul
 
 @[simp]
+theorem weakWeightDecompositionMul_nil (right : List (WeakWeightTerm Γ)) :
+    weakWeightDecompositionMul Γ [] right = [] := by
+  simp [weakWeightDecompositionMul]
+
+@[simp]
+theorem weakWeightDecompositionMul_nil_right (left : List (WeakWeightTerm Γ)) :
+    weakWeightDecompositionMul Γ left [] = [] :=
+  List.flatMap_eq_nil_iff.mpr fun _ _ ↦ rfl
+
+@[simp]
 theorem weakWeightDecompositionMul_cons (f : WeakWeightTerm Γ)
     (left right : List (WeakWeightTerm Γ)) :
     weakWeightDecompositionMul Γ (f :: left) right =
@@ -167,6 +177,17 @@ theorem weakWeightDecompositionValue_mul (left right : List (WeakWeightTerm Γ))
       rw [weakWeightDecompositionValue_map_mul]
       rw [ih, add_mul]
 
+/-- The sum represented by a finite homogeneous decomposition belongs to the weak-form algebra. -/
+theorem weakWeightDecompositionValue_mem_weakFormAlgebra (terms : List (WeakWeightTerm Γ)) :
+    weakWeightDecompositionValue Γ terms ∈ weakFormAlgebra Γ := by
+  induction terms with
+  | nil =>
+      rw [weakWeightDecompositionValue_nil]
+      exact (weakFormAlgebra Γ).zero_mem
+  | cons term terms ih =>
+      rw [weakWeightDecompositionValue_cons]
+      exact (weakFormAlgebra Γ).add_mem (weakForm_mem_weakFormAlgebra Γ term.isWeakForm) ih
+
 /-- Every element of the generated weak-form algebra is an actual finite sum of homogeneous
 weak forms. -/
 theorem weakFormAlgebra_exists_finite_weight_decomposition
@@ -187,6 +208,13 @@ theorem weakFormAlgebra_exists_finite_weight_decomposition
   · rintro f g _ _ ⟨left, rfl⟩ ⟨right, rfl⟩
     exact ⟨weakWeightDecompositionMul Γ left right,
       weakWeightDecompositionValue_mul Γ left right⟩
+
+/-- Membership in the weak-form algebra is equivalent to a finite homogeneous decomposition. -/
+theorem mem_weakFormAlgebra_iff_exists_weight_decomposition {f : ℍ → ℂ} :
+    f ∈ weakFormAlgebra Γ ↔
+      ∃ terms : List (WeakWeightTerm Γ), weakWeightDecompositionValue Γ terms = f :=
+  ⟨weakFormAlgebra_exists_finite_weight_decomposition Γ,
+    fun ⟨terms, h⟩ ↦ h ▸ weakWeightDecompositionValue_mem_weakFormAlgebra Γ terms⟩
 
 /-- The Serre derivative of a weak form of weight `k` on a finite-index subgroup is a weak form
 of weight `k + 2`. -/
@@ -401,6 +429,16 @@ def weakQuasiDecompositionMul (left right : List (WeakQuasiTerm Γ)) :
   left.flatMap fun f ↦ right.map f.mul
 
 @[simp]
+theorem weakQuasiDecompositionMul_nil (right : List (WeakQuasiTerm Γ)) :
+    weakQuasiDecompositionMul Γ [] right = [] := by
+  simp [weakQuasiDecompositionMul]
+
+@[simp]
+theorem weakQuasiDecompositionMul_nil_right (left : List (WeakQuasiTerm Γ)) :
+    weakQuasiDecompositionMul Γ left [] = [] :=
+  List.flatMap_eq_nil_iff.mpr fun _ _ ↦ rfl
+
+@[simp]
 theorem weakQuasiDecompositionMul_cons (f : WeakQuasiTerm Γ)
     (left right : List (WeakQuasiTerm Γ)) :
     weakQuasiDecompositionMul Γ (f :: left) right =
@@ -437,6 +475,22 @@ theorem weakFormAlgebra_le_quasiModularWeakAlgebra :
 theorem E2_mem_quasiModularWeakAlgebra : E2 ∈ quasiModularWeakAlgebra Γ :=
   Algebra.subset_adjoin (Set.mem_union_right _ (Set.mem_singleton E2))
 
+/-- A finite polynomial in `E₂` with homogeneous weak coefficients belongs to the
+weak quasimodular algebra. -/
+theorem weakQuasiDecompositionValue_mem_quasiModularWeakAlgebra (terms : List (WeakQuasiTerm Γ)) :
+    weakQuasiDecompositionValue Γ terms ∈ quasiModularWeakAlgebra Γ := by
+  induction terms with
+  | nil =>
+      rw [weakQuasiDecompositionValue_nil]
+      exact (quasiModularWeakAlgebra Γ).zero_mem
+  | cons term terms ih =>
+      rw [weakQuasiDecompositionValue_cons]
+      have hcoeff := weakFormAlgebra_le_quasiModularWeakAlgebra Γ
+        (weakForm_mem_weakFormAlgebra Γ term.coefficient.isWeakForm)
+      have hpow := (quasiModularWeakAlgebra Γ).pow_mem (E2_mem_quasiModularWeakAlgebra Γ) term.e2Power
+      exact (quasiModularWeakAlgebra Γ).add_mem
+        ((quasiModularWeakAlgebra Γ).mul_mem hcoeff hpow) ih
+
 private theorem weakQuasiDecompositionValue_map_zero
     (terms : List (WeakWeightTerm Γ)) :
     weakQuasiDecompositionValue Γ
@@ -472,6 +526,14 @@ theorem quasiModularWeakAlgebra_exists_polynomial_decomposition
   · rintro f g _ _ ⟨left, rfl⟩ ⟨right, rfl⟩
     exact ⟨weakQuasiDecompositionMul Γ left right,
       weakQuasiDecompositionValue_mul Γ left right⟩
+
+/-- Membership in the weak quasimodular algebra is equivalent to a finite polynomial
+decomposition in `E₂` with homogeneous weak coefficients. -/
+theorem mem_quasiModularWeakAlgebra_iff_exists_polynomial_decomposition {f : ℍ → ℂ} :
+    f ∈ quasiModularWeakAlgebra Γ ↔
+      ∃ terms : List (WeakQuasiTerm Γ), weakQuasiDecompositionValue Γ terms = f :=
+  ⟨quasiModularWeakAlgebra_exists_polynomial_decomposition Γ,
+    fun ⟨terms, h⟩ ↦ h ▸ weakQuasiDecompositionValue_mem_quasiModularWeakAlgebra Γ terms⟩
 
 /-- In the polynomial decomposition, every coefficient is represented by a native modular form
 after clearing a discriminant power. -/
@@ -554,6 +616,16 @@ private theorem weakFormAlgebra_mdifferentiable_and_derivative_mem [Γ.FiniteInd
 def IsNormalizedDerivativeClosed (A : Subalgebra ℂ (ℍ → ℂ)) : Prop :=
   ∀ f, f ∈ A → Derivative.normalizedDerivOfComplex f ∈ A
 
+/-- Unfolds closure as preservation of membership. -/
+theorem isNormalizedDerivativeClosed_iff {A : Subalgebra ℂ (ℍ → ℂ)} :
+    IsNormalizedDerivativeClosed A ↔ ∀ f ∈ A, Derivative.normalizedDerivOfComplex f ∈ A :=
+  Iff.rfl
+
+/-- Applying the derivative to a member of a closed algebra gives another member. -/
+theorem IsNormalizedDerivativeClosed.mem {A : Subalgebra ℂ (ℍ → ℂ)} (hA : IsNormalizedDerivativeClosed A)
+    {f : ℍ → ℂ} (hf : f ∈ A) : Derivative.normalizedDerivOfComplex f ∈ A :=
+  isNormalizedDerivativeClosed_iff.mp hA f hf
+
 /-- For a finite-index subgroup, the weak quasimodular algebra is closed under
 `D = (2πi)⁻¹ d/dτ`. -/
 theorem isNormalizedDerivativeClosed_quasiModularWeakAlgebra [Γ.FiniteIndex] :
@@ -615,25 +687,28 @@ theorem thetaQ_eq_two_smul_normalizedDerivOfComplex (f : ℍ → ℂ) :
 def IsThetaQClosed (A : Subalgebra ℂ (ℍ → ℂ)) : Prop :=
   ∀ f, f ∈ A → thetaQ f ∈ A
 
+/-- Unfolds closure as preservation of membership. -/
+theorem isThetaQClosed_iff {A : Subalgebra ℂ (ℍ → ℂ)} :
+    IsThetaQClosed A ↔ ∀ f ∈ A, thetaQ f ∈ A :=
+  Iff.rfl
+
+/-- Applying the derivative to a member of a closed algebra gives another member. -/
+theorem IsThetaQClosed.mem {A : Subalgebra ℂ (ℍ → ℂ)} (hA : IsThetaQClosed A)
+    {f : ℍ → ℂ} (hf : f ∈ A) : thetaQ f ∈ A :=
+  isThetaQClosed_iff.mp hA f hf
+
 theorem isThetaQClosed_iff_isNormalizedDerivativeClosed (A : Subalgebra ℂ (ℍ → ℂ)) :
     IsThetaQClosed A ↔ IsNormalizedDerivativeClosed A := by
   constructor
-  · intro h f hf
-    have h2 := A.smul_mem (h f hf) (2 : ℂ)⁻¹
+  · refine fun h ↦ isNormalizedDerivativeClosed_iff.mpr fun f hf ↦ ?_
+    have h2 := A.smul_mem (h.mem hf) (2 : ℂ)⁻¹
     convert h2 using 1
     ext z
     rw [thetaQ_eq_two_smul_normalizedDerivOfComplex]
     simp
-  · intro h f hf
+  · refine fun h ↦ isThetaQClosed_iff.mpr fun f hf ↦ ?_
     rw [thetaQ_eq_two_smul_normalizedDerivOfComplex]
-    exact A.smul_mem (h f hf) (2 : ℂ)
-
-private theorem WeakWeightTerm.periodic (term : WeakWeightTerm (⊤ : Subgroup SL(2, ℤ)))
-    (n : ℤ) (z : ℍ) :
-    term.function (ModularGroup.T ^ n • z) = term.function z := by
-  have h := congrFun (term.isWeakForm.slash_eq (ModularGroup.T ^ n) (Subgroup.mem_top _)) z
-  rw [ModularForm.SL_slash_apply] at h
-  simpa [ModularGroup.denom_apply, ModularGroup.coe_T_zpow, -map_zpow] using h
+    exact A.smul_mem (h.mem hf) (2 : ℂ)
 
 private theorem WeakWeightTerm.slash_two_S (term : WeakWeightTerm (⊤ : Subgroup SL(2, ℤ)))
     (z : ℍ) :
@@ -671,7 +746,8 @@ private theorem weakWeightDecomposition_periodic
   induction terms with
   | nil => simp
   | cons term terms ih =>
-      rw [weakWeightDecompositionValue_cons, Pi.add_apply, term.periodic, ih]
+      rw [weakWeightDecompositionValue_cons, Pi.add_apply,
+        term.isWeakForm.apply_T_zpow_smul (Subgroup.mem_top _), ih]
       simp only [List.map_cons, List.sum_cons]
 
 private def e2Correction : ℂ :=
@@ -724,7 +800,7 @@ private theorem weakWeightDecomposition_weighted_periodic
   | nil => simp
   | cons term terms ih =>
       simp only [List.map_cons, List.sum_cons]
-      rw [term.periodic, ih]
+      rw [term.isWeakForm.apply_T_zpow_smul (Subgroup.mem_top _), ih]
 
 private theorem weakWeightDecomposition_sum_mul_sub
     (terms : List (WeakWeightTerm (⊤ : Subgroup SL(2, ℤ)))) (z : ℂ) :
@@ -815,38 +891,34 @@ theorem E2_notMem_weakFormAlgebra :
   rw [e2SeparationTerms_coeff_neg_one, zero_add, e2Correction_coeff_neg_one] at hcoeff
   simp [e2Correction, riemannZeta_two] at hcoeff
 
-/-- The native Eisenstein series `E₂` is not a weak modular form of weight two for the full
-modular group: its slash by `S` has the canonical nonzero correction term. -/
-theorem not_isWeakForm_E2 : ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) 2 E2 := by
-  exact E2_notMem_weakFormAlgebra ∘ weakForm_mem_weakFormAlgebra _
+/-- The native Eisenstein series `E₂` is not a weak modular form of any integral weight for
+the full modular group. -/
+theorem not_isWeakForm_E2 (k : ℤ) : ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) k E2 :=
+  E2_notMem_weakFormAlgebra ∘ weakForm_mem_weakFormAlgebra _
 
 private theorem E2_mul_discriminant_mul_inv :
     E2 * discriminant * discriminant⁻¹ = E2 := by
   ext τ
   simp [discriminant_ne_zero τ]
 
-/-- The discriminant is weak, but its normalized derivative is not a weak form of the expected
-weight.  Multiplication by `Δ⁻¹` would otherwise make `E₂` weak. -/
-theorem not_isWeakForm_normalizedDerivOfComplex_discriminant :
-    ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) 14
+/-- The normalized derivative of the discriminant is not weak modular in any integral
+weight. Multiplication by `Δ⁻¹` would otherwise make `E₂` weak. -/
+theorem not_isWeakForm_normalizedDerivOfComplex_discriminant (k : ℤ) :
+    ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) k
       (Derivative.normalizedDerivOfComplex discriminant) := by
   intro hD
   have hquotient := hD.mul isWeakForm_inv_discriminant
-  apply not_isWeakForm_E2
-  convert hquotient using 1
-  · norm_num
-  · rw [ModularForm.normalizedDerivOfComplex_discriminant,
-      E2_mul_discriminant_mul_inv]
+  rw [ModularForm.normalizedDerivOfComplex_discriminant, E2_mul_discriminant_mul_inv] at hquotient
+  exact not_isWeakForm_E2 (k + -12) hquotient
 
-/-- The discriminant gives a concrete failure of closure of homogeneous weak forms
-under `D`: it is weak of weight twelve, while its derivative is not weak of weight fourteen. -/
+/-- The discriminant is a homogeneous weak form whose normalized derivative is not weak
+modular at any integral weight. -/
 theorem exists_isWeakForm_and_not_isWeakForm_normalizedDerivOfComplex :
     ∃ k : ℤ, ∃ f : ℍ → ℂ, IsWeakForm (⊤ : Subgroup SL(2, ℤ)) k f ∧
-      ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (k + 2)
-        (Derivative.normalizedDerivOfComplex f) := by
-  refine ⟨12, discriminant, isWeakForm_discriminant, ?_⟩
-  norm_num
-  exact not_isWeakForm_normalizedDerivOfComplex_discriminant
+      ∀ j : ℤ, ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) j
+        (Derivative.normalizedDerivOfComplex f) :=
+  ⟨12, discriminant, isWeakForm_discriminant,
+    not_isWeakForm_normalizedDerivOfComplex_discriminant⟩
 
 theorem thetaQ_discriminant : thetaQ discriminant = (2 : ℂ) • (E2 * discriminant) := by
   rw [thetaQ_eq_two_smul_normalizedDerivOfComplex,
