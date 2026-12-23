@@ -180,11 +180,11 @@ theorem exists_eq_smul_sub_of_forall_mem_sahGroup {z : (Ω ≃ₐ[E] Ω) → n �
     ∃ m : n → V, ∀ g, z g = T.ρ g • m - m := by
   -- view `Vⁿ` as a `G_E`-module through `ρ`
   let := DistribMulAction.compHom (n → V) T.ρ
-  have smul_def (g : Ω ≃ₐ[E] Ω) (m : n → V) : g • m = T.ρ g • m := rfl
   have : SMulCommClass (Ω ≃ₐ[E] Ω) O (n → V) := ⟨fun g r m ↦ smul_comm (T.ρ g) r m⟩
   have hc : groupCohomology.IsCocycle₁ z := fun g h ↦ (hz g h).trans (add_comm _ _)
   obtain ⟨m, hm⟩ := hc.isCoboundary₁_of_smul_eq (fun g ↦ hH _ (T.inv_mul_mul_mem_sahGroup g))
-    (r := T.ζ) (fun m ↦ by rw [smul_def, T.ρ_γ, smul_one_smul]) T.isUnit_ζ_sub_one
+    (r := T.ζ) (fun m ↦ by rw [MulAction.compHom_smul_def, T.ρ_γ, smul_one_smul])
+    T.isUnit_ζ_sub_one
   exact ⟨m, fun g ↦ (hm g).symm⟩
 
 /-- A cocycle `z : G_E → Vⁿ` for `ρ` that vanishes at `γ_*` and on `H_T` is zero. -/
@@ -209,43 +209,45 @@ theorem apply_conj_of_mem_sahGroup {z : (Ω ≃ₐ[E] Ω) → n → V}
   let := DistribMulAction.compHom (n → V) T.ρ
   have hc : groupCohomology.IsCocycle₁ z := fun g h ↦ (hz g h).trans (add_comm _ _)
   have hfix : (g * h * g⁻¹) • z g = z g := by
-    change T.ρ (g * h * g⁻¹) • z g = z g
-    rw [T.ρ_eq_one_of_mem_sahGroup ((inferInstance : T.sahGroup.Normal).conj_mem h hh g), one_smul]
+    rw [MulAction.compHom_smul_def,
+      T.ρ_eq_one_of_mem_sahGroup ((inferInstance : T.sahGroup.Normal).conj_mem h hh g), one_smul]
   have hconj := groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁ hc g (g * h * g⁻¹)
   rw [hfix, sub_self, zero_add, show g⁻¹ * (g * h * g⁻¹) * g = h by group] at hconj
   exact hconj.symm
 
 end Cocycles
 
+omit [IsDomain O] [IsDiscreteValuationRing O] in
+/-- For an `O`-algebra `S`, a matrix `A` over `O` acts on `Sⁿ` by its image over `S`. -/
+private theorem smul_eq_toLin'_map {S : Type*} [CommRing S] [Algebra O S] (A : Matrix n n O)
+    (m : n → S) : A • m = Matrix.toLin' (A.map (algebraMap O S)) m := by
+  ext i
+  simp [Matrix.mulVec_apply_eq_sum, Algebra.smul_def]
+
 /-- **Values on `H_T` span `(O ⧸ a)ⁿ`.** Let `z : G_E → (O ⧸ a)ⁿ` be a cocycle for `ρ` vanishing at
 `γ_*` with a value having a unit coordinate. Then the values of `z` on `H_T` span `(O ⧸ a)ⁿ`. -/
 theorem span_image_sahGroup_eq_top {a : O} {z : (Ω ≃ₐ[E] Ω) → n → O ⧸ Ideal.span {a}}
     (hz : ∀ g h, z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0) {g : Ω ≃ₐ[E] Ω} {j : n}
     (hj : IsUnit (z g j)) : Submodule.span O (z '' T.sahGroup) = ⊤ := by
-  let π := Ideal.Quotient.mk (Ideal.span {a})
+  let π := algebraMap O (O ⧸ Ideal.span {a})
   -- view `(O ⧸ a)ⁿ` as a `G_E`-module through `ρ`; `g` acts by the reduction of `ρ g`
   let := DistribMulAction.compHom (n → O ⧸ Ideal.span {a}) T.ρ
-  have smul_def (g : Ω ≃ₐ[E] Ω) (m : n → O ⧸ Ideal.span {a}) : g • m = T.ρ g • m := rfl
   have smul_eq (g : Ω ≃ₐ[E] Ω) (m : n → O ⧸ Ideal.span {a}) :
       g • m = Matrix.toLin' ((T.ρ g).map π) m := by
-    ext i
-    simp [smul_def, Matrix.mulVec, dotProduct, Algebra.smul_def, π]
+    rw [MulAction.compHom_smul_def, smul_eq_toLin'_map]
   have : SMulCommClass (Ω ≃ₐ[E] Ω) (O ⧸ Ideal.span {a}) (n → O ⧸ Ideal.span {a}) :=
     ⟨fun g r m ↦ by rw [smul_eq, smul_eq, map_smul]⟩
   have hc : groupCohomology.IsCocycle₁ z := fun g h ↦ (hz g h).trans (add_comm _ _)
   have hscalar (m : n → O ⧸ Ideal.span {a}) : T.γ • m = π T.ζ • m := by
-    rw [smul_def, T.ρ_γ, smul_one_smul]
+    rw [MulAction.compHom_smul_def, T.ρ_γ, smul_one_smul]
     exact algebra_compatible_smul (O ⧸ Ideal.span {a}) T.ζ m
   have hr : IsUnit (1 - π T.ζ) := by
     simpa using (T.isUnit_ζ_sub_one.map π).neg
   -- the reductions of the `ρ g` span the endomorphisms of `(O ⧸ a)ⁿ`
   have hspan : Submodule.span (O ⧸ Ideal.span {a}) (Set.range (DistribSMul.toLinearMap
       (O ⧸ Ideal.span {a}) (n → O ⧸ Ideal.span {a}) : (Ω ≃ₐ[E] Ω) → _)) = ⊤ := by
-    have hfun : (DistribSMul.toLinearMap (O ⧸ Ideal.span {a}) (n → O ⧸ Ideal.span {a}) :
-        (Ω ≃ₐ[E] Ω) → _) = Matrix.toLin' ∘ fun g ↦ (T.ρ g).map π :=
-      funext fun g ↦ LinearMap.ext (smul_eq g)
-    rw [hfun, Set.range_comp, ← LinearEquiv.coe_toLinearMap, Submodule.span_image,
-      Matrix.span_range_map_eq_top π T.span_range_eq_top, Submodule.map_top, LinearEquiv.range]
+    rw [← Matrix.span_range_toLin'_map_eq_top π T.span_range_eq_top]
+    exact congrArg _ (congrArg _ (funext fun g ↦ LinearMap.ext (smul_eq g)))
   rw [← Submodule.restrictScalars_span O (O ⧸ Ideal.span {a}) Ideal.Quotient.mk_surjective,
     hc.span_image_eq_top_of_commutatorElement_mem T.commutatorElement_γ_mem_sahGroup hscalar hr hγ
       hspan hj.isUnimodular_pi, Submodule.restrictScalars_top]
