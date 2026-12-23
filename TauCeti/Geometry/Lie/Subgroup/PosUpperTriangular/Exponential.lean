@@ -92,8 +92,7 @@ exactly of upper-triangular matrices with real diagonal. -/
 theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_posUpperTriangular_iff (A : Mat) :
     (matrixEquiv).symm A ∈ lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Mat)) AN ↔
       A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0 := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
-    (isClosed_posUpperTriangularGroup ι 𝕜)]
+  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff]
   constructor
   · intro h
     have hc (t : ℝ) := PosUpperTriangularGroup.mem_iff.mp (h t)
