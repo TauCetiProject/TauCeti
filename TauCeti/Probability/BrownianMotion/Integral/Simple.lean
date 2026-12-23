@@ -310,9 +310,7 @@ theorem exists_simpleHoldingApprox
     (Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T)
     (hW.memLp_simpleGains (hτ m).monotoneOn (ha m) (ha₂ m) T)
   rw [hmem]
-  exact Lp.ext ((MemLp.coeFn_toLp _).trans
-    ((EventuallyEq.of_eq (congrArg (fun f ↦ f T) (hV_int m).symm)).trans
-      (MemLp.coeFn_toLp _).symm))
+  exact MemLp.toLp_congr _ _ (.of_eq (congrFun (hV_int m).symm T))
 
 end IsFilteredPreBrownianReal
 

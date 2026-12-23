@@ -32,6 +32,8 @@ read as the default value zero of a divergent Bochner integral. The heights need
 bounded approximants are a special case, and under `[IsFiniteMeasure P]` clipping yields
 real simple processes `TauCeti.SimpleProcess` as witnesses
 (`IsItoIntegral.exists_simpleProcess_approx` and `isItoIntegral_iff_exists_simpleProcess_approx`).
+Conversely, for every measure, approximation by real simple processes gives an Itô integral
+(`isItoIntegral_of_exists_simpleProcess_approx`).
 
 Against a pre-Brownian motion relative to the filtration, the elementary integrals of any simple
 holdings on nondecreasing deterministic grids (allowing repeated dates) with left-measurable heights
@@ -243,32 +245,37 @@ theorem isItoIntegral_simpleGains {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → 
   exists_approx t := ⟨fun _ ↦ n, fun _ ↦ τ, fun _ ↦ a, fun _ ↦ hτ, fun _ ↦ ha,
     fun ε hε ↦ by simp [hε.ne'], fun ε hε ↦ by simp [hε.ne']⟩
 
-/-- A real simple process is, at almost every time of each horizon, a simple holding on a
-nondecreasing grid, with the same elementary integrals. -/
-private theorem exists_simpleHolding_ae_eq (V : SimpleProcess ℝ ℱ) :
-    ∃ (n : ℕ) (τ : ℕ → ℝ≥0) (a : ℕ → Ω → ℝ), MonotoneOn τ (Iic n) ∧
-      (∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j)) ∧
-      (∀ t ω, (V · ω) =ᵐ[timeMeasure t] (Finance.simpleHolding τ n a · ω)) ∧
-      ∀ X, (V ● X) = Finance.simpleGains τ n a X := by
-  obtain ⟨n, τ, a, hτ, ha, hb, -, hV, hVX⟩ := V.exists_ofGridSeq_apply_eq_and_integral_eq
-  refine ⟨n, τ, a, hτ.monotoneOn, ha, fun t ω ↦ ?_,
-    fun X ↦ by rw [hVX, SimpleProcess.integral_ofGridSeq]⟩
-  filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
-  rw [hV s hs.1.ne', SimpleProcess.coe_ofGridSeq]
+/-- **Simple-process criterion for Itô integrals.** If `H` is strongly predictable, `I` has almost
+surely continuous paths, and at every horizon `t` a sequence of real simple processes approximates
+`H` in square energy in probability while its elementary integrals at `t` converge in probability
+to `I t`, then `I` is an Itô integral of `H` against `W`. The measure `P` is arbitrary; for finite
+`P` the converse holds (`isItoIntegral_iff_exists_simpleProcess_approx`). -/
+theorem isItoIntegral_of_exists_simpleProcess_approx (hH : IsStronglyPredictable ℱ H)
+    (hIcont : ∀ᵐ ω ∂P, Continuous fun t ↦ I t ω)
+    (hV : ∀ t : ℝ≥0, ∃ V : ℕ → SimpleProcess ℝ ℱ,
+      (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
+        ∫⁻ s, ‖V k s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
+      TendstoInMeasure P (fun k ↦ (V k ● W) t) atTop (I t)) :
+    IsItoIntegral ℱ P W H I where
+  isStronglyPredictable := hH
+  ae_continuous := hIcont
+  exists_approx t := by
+    obtain ⟨V, hE, hG⟩ := hV t
+    choose n τ a hτ ha hb _ hVa hVW using fun k ↦ (V k).exists_ofGridSeq_apply_eq_and_integral_eq
+    refine ⟨n, τ, a, fun k ↦ (hτ k).monotoneOn, ha, fun ε hε ↦ (hE ε hε).congr fun k ↦ ?_,
+      by simpa only [hVW, SimpleProcess.integral_ofGridSeq] using hG⟩
+    congr! 4 with ω
+    refine lintegral_congr_ae ?_
+    filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
+    rw [hVa k s hs.1.ne', SimpleProcess.coe_ofGridSeq]
 
 /-- The elementary integral of a real simple process is its Itô integral against every process
 with almost surely continuous paths. -/
 theorem _root_.TauCeti.SimpleProcess.isItoIntegral (V : SimpleProcess ℝ ℱ)
-    (hW : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) : IsItoIntegral ℱ P W V (V ● W) where
-  isStronglyPredictable := V.isStronglyPredictable
-  ae_continuous := hW.mono fun _ hω ↦ V.continuous_integral hω
-  exists_approx t := by
-    obtain ⟨n, τ, a, hτ, ha, hV, hVW⟩ := exists_simpleHolding_ae_eq V
-    refine ⟨fun _ ↦ n, fun _ ↦ τ, fun _ ↦ a, fun _ ↦ hτ, fun _ ↦ ha, fun ε hε ↦ ?_,
-      fun ε hε ↦ by simp [hVW, hε.ne']⟩
-    have h0 (ω : Ω) : ∫⁻ s, ‖Finance.simpleHolding τ n a s ω - V s ω‖ₑ ^ 2 ∂timeMeasure t = 0 :=
-      (lintegral_congr_ae ((hV t ω).mono fun s hs ↦ by simp [hs])).trans lintegral_zero
-    simp [h0, hε.ne']
+    (hW : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) : IsItoIntegral ℱ P W V (V ● W) :=
+  isItoIntegral_of_exists_simpleProcess_approx V.isStronglyPredictable
+    (hW.mono fun _ hω ↦ V.continuous_integral hω) fun _ ↦
+      ⟨fun _ ↦ V, fun ε hε ↦ by simp [hε.ne'], fun ε hε ↦ by simp [hε.ne']⟩
 
 /-- Clip finitely many left-measurable heights at levels with small tail mass so the clipped
 heights are uniformly bounded and agree with the original heights outside bad events of
@@ -324,7 +331,7 @@ private theorem exists_clipped_heights [IsFiniteMeasure P]
 
 /-- Under a finite measure `P`, every Itô integral can be approximated at each horizon `t` by real
 simple processes, whose heights are bounded: they are obtained by clipping the heights of an
-approximating simple strategy on events whose complements have vanishing measure. -/
+approximating simple strategy, which changes them only on events of vanishing measure. -/
 theorem IsItoIntegral.exists_simpleProcess_approx [IsFiniteMeasure P]
     (hI : IsItoIntegral ℱ P W H I) (t : ℝ≥0) :
     ∃ V : ℕ → SimpleProcess ℝ ℱ,
@@ -363,15 +370,9 @@ theorem isItoIntegral_iff_exists_simpleProcess_approx [IsFiniteMeasure P] :
         ∀ t : ℝ≥0, ∃ V : ℕ → SimpleProcess ℝ ℱ,
           (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
             ∫⁻ s, ‖V k s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
-          TendstoInMeasure P (fun k ↦ (V k ● W) t) atTop (I t) := by
-  refine ⟨fun hI ↦ ⟨hI.isStronglyPredictable, hI.ae_continuous,
-      fun t ↦ hI.exists_simpleProcess_approx t⟩,
-    fun ⟨hH, hIcont, hV⟩ ↦ ⟨hH, hIcont, fun t ↦ ?_⟩⟩
-  obtain ⟨V, hE, hG⟩ := hV t
-  choose n τ a hτ ha hVa hVW using fun k ↦ exists_simpleHolding_ae_eq (V k)
-  refine ⟨n, τ, a, hτ, ha, fun ε hε ↦ (hE ε hε).congr fun k ↦ ?_, by simpa only [hVW] using hG⟩
-  congr! 4 with ω
-  exact lintegral_congr_ae ((hVa k t ω).mono fun s hs ↦ by simp only [hs])
+          TendstoInMeasure P (fun k ↦ (V k ● W) t) atTop (I t) :=
+  ⟨fun hI ↦ ⟨hI.isStronglyPredictable, hI.ae_continuous, hI.exists_simpleProcess_approx⟩,
+    fun ⟨hH, hIcont, hV⟩ ↦ isItoIntegral_of_exists_simpleProcess_approx hH hIcont hV⟩
 
 namespace IsItoIntegral
 

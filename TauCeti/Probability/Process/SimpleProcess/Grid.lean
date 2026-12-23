@@ -31,11 +31,12 @@ these are the holding `TauCeti.Finance.simpleHolding τ n a` and the gains
 `integral_ofGridSeq`), so that the results on simple strategies apply to the simple processes
 built on a grid, and conversely.
 
-Every real simple process is of this form, up to its value at `⊥` and to the choice of a
-presentation: overlapping intervals are cut at all the endpoints
+When the time index is a linear order with a least element, every real simple process is of this
+form, up to its value at `⊥` and to the choice of a presentation: overlapping intervals are cut at
+all the endpoints, which gives a grid strictly increasing on `0, …, n`
 (`exists_ofGridSeq_apply_eq_and_integral_eq`). So the results on simple strategies apply to all
-real simple processes. In particular, on `ℝ≥0`, the path of the elementary integral depends only on
-the path of the simple process, up to a Lebesgue-null set of times
+real simple processes over such a time index. In particular, on `ℝ≥0`, the path of the elementary
+integral depends only on the path of the simple process, up to a Lebesgue-null set of times
 (`integral_apply_congr_of_ae_eq_nnvolume`).
 
 ## Main definitions
@@ -49,12 +50,13 @@ the path of the simple process, up to a Lebesgue-null set of times
   process and the elementary integral of `ofGridSeq τ n a`.
 * `TauCeti.SimpleProcess.coe_ofGridSeq`, `TauCeti.SimpleProcess.integral_ofGridSeq`: for real
   heights, they are the simple holding and the simple gains of `TauCeti.Finance`.
-* `TauCeti.SimpleProcess.exists_ofGridSeq_apply_eq_and_integral_eq`: every real simple process has
-  the same values away from `⊥`, and the same elementary integrals, as some `ofGridSeq τ n a` with
-  `τ` strictly increasing and starting at `⊥`.
+* `TauCeti.SimpleProcess.exists_ofGridSeq_apply_eq_and_integral_eq`: over a linearly ordered time
+  index with a least element, every real simple process has the same values away from `⊥`, and the
+  same elementary integrals, as some `ofGridSeq τ n a` with `τ 0 = ⊥` and `τ` strictly increasing
+  on `0, …, n`.
 * `TauCeti.SimpleProcess.integral_apply_congr_of_ae_eq_nnvolume`: on `ℝ≥0`, two real simple
-  processes whose paths agree at almost every time have the same elementary integrals against every
-  real process.
+  processes, possibly for different filtrations, whose paths agree at almost every time have the
+  same elementary integrals against every real process.
 
 ## References
 
@@ -185,10 +187,11 @@ theorem integral_ofGridSeq (X : ι → Ω → ℝ) :
   rw [integral_ofGridSeq_apply, Finance.simpleGains_def]
   simp
 
-/-- **Grid presentation of a real simple process.** Every real simple process `V` has, away from
-`⊥`, the values of a simple process `ofGridSeq τ n a` on a strictly increasing grid starting at
-`⊥`, and the same elementary integral against every real process. The value of `V` at `⊥` is
-lost, since `ofGridSeq τ n a` vanishes there. -/
+/-- **Grid presentation of a real simple process.** Over a linearly ordered time index with a least
+element, every real simple process `V` has, away from `⊥`, the values of a simple process
+`ofGridSeq τ n a` on a grid with `τ 0 = ⊥` which is strictly increasing on `0, …, n`, and the same
+elementary integral against every real process. The value of `V` at `⊥` is lost, since
+`ofGridSeq τ n a` vanishes there. -/
 theorem exists_ofGridSeq_apply_eq_and_integral_eq (V : SimpleProcess ℝ 𝓕) :
     ∃ (n : ℕ) (τ : ℕ → ι) (a : ℕ → Ω → ℝ) (hτ : StrictMonoOn τ (Set.Iic n))
       (ha : ∀ j < n, StronglyMeasurable[𝓕 (τ j)] (a j)) (hb : ∀ j < n, ∃ C, ∀ ω, ‖a j ω‖ ≤ C),
@@ -206,9 +209,11 @@ theorem exists_ofGridSeq_apply_eq_and_integral_eq (V : SimpleProcess ℝ 𝓕) :
     exact Finset.sum_congr rfl fun p hp ↦ by simp [V.le_of_mem_support_value p hp]
 
 /-- On `ℝ≥0`, if the paths at `ω` of two real simple processes agree at almost every time, then
-their elementary integrals against any real process agree at `ω`, at every time. -/
-theorem integral_apply_congr_of_ae_eq_nnvolume {𝓕 : Filtration ℝ≥0 mΩ} {V W : SimpleProcess ℝ 𝓕}
-    {ω : Ω} (h : (V · ω) =ᵐ[nnvolume] (W · ω)) (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) :
+their elementary integrals against any real process agree at `ω`, at every time. The two processes
+may be simple for different filtrations. -/
+theorem integral_apply_congr_of_ae_eq_nnvolume {𝓕 𝓖 : Filtration ℝ≥0 mΩ}
+    {V : SimpleProcess ℝ 𝓕} {W : SimpleProcess ℝ 𝓖} {ω : Ω}
+    (h : (V · ω) =ᵐ[nnvolume] (W · ω)) (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) :
     (V ● X) t ω = (W ● X) t ω := by
   obtain ⟨n, τ, a, hτ, ha, hb, -, hV, hVX⟩ := V.exists_ofGridSeq_apply_eq_and_integral_eq
   obtain ⟨m, σ, b, hσ, hb', hc, -, hW, hWX⟩ := W.exists_ofGridSeq_apply_eq_and_integral_eq

@@ -96,9 +96,8 @@ private theorem isItoIntegral_of_tendstoInMeasure
     (h : SimpleHoldingApprox ℱ P W H hW hH) (hIcont : ∀ᵐ ω ∂P, Continuous fun t ↦ I t ω)
     (hT : ∀ T : ℝ≥0, TendstoInMeasure P (fun m ↦ (h.elem m ● W) T) atTop (I T)) :
     IsItoIntegral ℱ P W H I :=
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  isItoIntegral_iff_exists_simpleProcess_approx.2
-    ⟨hH.isStronglyPredictable, hIcont, fun T ↦ ⟨h.elem, h.tendsto_energy T, hT T⟩⟩
+  isItoIntegral_of_exists_simpleProcess_approx hH.isStronglyPredictable hIcont
+    fun T ↦ ⟨h.elem, h.tendsto_energy T, hT T⟩
 
 private theorem exists_itoIntegralApprox
     (hW : IsFilteredPreBrownianReal ℱ W P)
