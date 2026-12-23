@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
+import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Prod
 import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyGroup.Product
 
 /-!
 # Homotopy groups of classifying spaces
@@ -24,6 +26,10 @@ morphism induces the identity, and the pairs `(F, f)` and `(G, g)` compose to
 `(F, η.app c ≫ f)` and `(F', f)`, because the homotopy from `BF` to `BF'` that `η` induces moves the
 vertex of `c` along the edge of `η.app c`.
 
+A constant functor induces the trivial homomorphism, and an equivalence of categories induces
+bijections. If two functors `F : E ⥤ C` and `G : E ⥤ D` form an equivalence `E ≌ C × D`, then
+together they identify the homotopy groups of `BE` with the products of those of `BC` and of `BD`.
+
 ## Main definitions
 
 * `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom`: the homomorphism of homotopy groups
@@ -37,6 +43,10 @@ vertex of `c` along the edge of `η.app c`.
   homomorphisms.
 * `CategoryTheory.NatTrans.classifyingSpaceHomotopyGroupHom_app_comp`: a natural transformation
   `η : F ⟶ F'` identifies the homomorphisms of `(F, η.app c ≫ f)` and `(F', f)`.
+* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_bijective`: an equivalence of categories
+  induces bijections.
+* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_prod_bijective`: two functors which form
+  an equivalence onto a product category induce a bijection onto the product of homotopy groups.
 -/
 
 public section
@@ -99,6 +109,73 @@ theorem classifyingSpaceHomotopyGroupHom_comp (F : C ⥤ D) (G : D ⥤ E) {c : C
     homotopyGroupTransport_cast_map (f₁ := (F ⋙ G).classifyingSpaceMap.hom)
       (by rw [Functor.classifyingSpaceMap_comp, TopCat.hom_comp])
       ((F ⋙ G).classifyingSpaceMap_vertex c)]
+
+/-- A constant functor induces the trivial homomorphism of homotopy groups. -/
+@[simp]
+theorem classifyingSpaceHomotopyGroupHom_const {c : C} {d d' : D} (f : d ⟶ d') :
+    ((Functor.const C).obj d).classifyingSpaceHomotopyGroupHom (N := N) (c := c) f = 1 := by
+  have h : ((Functor.const C).obj d).classifyingSpaceMap.hom.Nullhomotopic := by
+    rw [Functor.classifyingSpaceMap_const]
+    exact ContinuousMap.nullhomotopic_of_constant _
+  refine MonoidHom.ext fun a ↦ ?_
+  rw [classifyingSpaceHomotopyGroupHom, MonoidHom.comp_apply, HomotopyGroup.mapHom_apply,
+    HomotopyGroup.map_eq_one_of_nullhomotopic h, map_one, one_apply]
+
+/-- The map of classifying spaces induced by an equivalence of categories is a weak homotopy
+equivalence. -/
+theorem isWeakHomotopyEquivalence_classifyingSpaceMap (F : C ⥤ D) [F.IsEquivalence] :
+    F.classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
+  have h : F.classifyingSpaceMap.hom = F.asEquivalence.classifyingSpaceHomotopyEquiv.toFun :=
+    ContinuousMap.ext fun x ↦ (F.asEquivalence.classifyingSpaceHomotopyEquiv_apply x).symm
+  rw [h]
+  exact ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence _
+
+/-- **An equivalence of categories induces bijections of homotopy groups** of classifying spaces,
+for every morphism `f : F c ⟶ d` used to move the base point. -/
+theorem classifyingSpaceHomotopyGroupHom_bijective (F : C ⥤ D) [F.IsEquivalence] {c : C} {d : D}
+    (f : F.obj c ⟶ d) : Function.Bijective (F.classifyingSpaceHomotopyGroupHom (N := N) f) := by
+  rw [classifyingSpaceHomotopyGroupHom, MonoidHom.coe_comp]
+  exact (MulEquiv.bijective _).comp
+    ((HomotopyGroup.bijective_map_congr rfl rfl _).1
+      (F.isWeakHomotopyEquivalence_classifyingSpaceMap.map_bijective N _))
+
+/-- **Homotopy groups of a category equivalent to a product.** If `F : E ⥤ C` and `G : E ⥤ D` form
+an equivalence `E ≌ C × D`, the homomorphisms they induce identify the homotopy groups of `BE` with
+the products of those of `BC` and of `BD`. -/
+theorem classifyingSpaceHomotopyGroupHom_prod_bijective (F : E ⥤ C) (G : E ⥤ D)
+    [(F.prod' G).IsEquivalence] {e : E} {c : C} {d : D} (f : F.obj e ⟶ c) (g : G.obj e ⟶ d) :
+    Function.Bijective ((F.classifyingSpaceHomotopyGroupHom (N := N) f).prod
+      (G.classifyingSpaceHomotopyGroupHom g)) := by
+  let w := F.classifyingSpaceMap.hom.prodMk G.classifyingSpaceMap.hom
+  -- `w` is `B(F, G)` followed by the comparison map `B(C × D) → BC × BD`.
+  have hw : w.IsWeakHomotopyEquivalence := by
+    have h : w = (prodMap C D).comp (F.prod' G).classifyingSpaceMap.hom := by
+      -- The composites of `(F, G)` with the two projections are `F` and `G` by definition.
+      have hF : F.prod' G ⋙ CategoryTheory.Prod.fst C D = F := rfl
+      have hG : F.prod' G ⋙ CategoryTheory.Prod.snd C D = G := rfl
+      refine ContinuousMap.ext fun p ↦ ?_
+      rw [ContinuousMap.comp_apply, prodMap_apply, mapOfFunctor_eq_classifyingSpaceMap,
+        mapOfFunctor_eq_classifyingSpaceMap, ← ContinuousMap.comp_apply, ← TopCat.hom_comp,
+        ← ContinuousMap.comp_apply, ← TopCat.hom_comp, ← Functor.classifyingSpaceMap_comp,
+        ← Functor.classifyingSpaceMap_comp, hF, hG, ContinuousMap.prod_eval]
+    rw [h]
+    exact (isWeakHomotopyEquivalence_prodMap C D).comp
+      (F.prod' G).isWeakHomotopyEquivalence_classifyingSpaceMap
+  have hFe := F.classifyingSpaceMap_vertex e
+  have hGe := G.classifyingSpaceMap_vertex e
+  have h : ⇑((F.classifyingSpaceHomotopyGroupHom (N := N) f).prod
+      (G.classifyingSpaceHomotopyGroupHom g)) =
+      Prod.map (homotopyGroupMulEquivOfPath (edge f)) (homotopyGroupMulEquivOfPath (edge g)) ∘
+        HomotopyGroup.prodEquiv _ _ ∘ HomotopyGroup.map w (Prod.ext hFe hGe) := by
+    funext a
+    rw [Function.comp_apply, Function.comp_apply, HomotopyGroup.map_prodMk _ _ hFe hGe,
+      HomotopyGroup.prodEquiv_apply, HomotopyGroup.map_fst_prod, HomotopyGroup.map_snd_prod]
+    -- Both sides are now pairs of transports along `edge f` and `edge g`, by definition.
+    rfl
+  rw [h]
+  exact ((MulEquiv.bijective _).prodMap (MulEquiv.bijective _)).comp
+    ((Equiv.bijective _).comp
+      ((HomotopyGroup.bijective_map_congr rfl rfl _).1 (hw.map_bijective N _)))
 
 end CategoryTheory.Functor
 

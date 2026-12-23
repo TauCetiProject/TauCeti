@@ -60,6 +60,8 @@ is contractible and all K-groups vanish.
   conflation-exact functors induce homotopic maps of classifying spaces.
 * `TauCeti.ExactStructure.KGroup.map_eq_of_iso`: isomorphic conflation-exact functors induce the
   same maps of K-groups.
+* `TauCeti.ExactStructure.KGroup.map_eq_one_of_isZero`: a functor with zero values induces the
+  trivial maps of K-groups.
 * `TauCeti.ExactStructure.contractibleSpace_classifyingSpaceQ`,
   `TauCeti.ExactStructure.subsingleton_kGroup`: when every object is zero, `BQ(E)` is contractible
   and the K-groups vanish.
@@ -218,7 +220,7 @@ theorem QConstruction.homotopic_classifyingSpaceMap_map_of_iso (hF : E.IsConflat
 /-- Functors `Q(E) ⥤ Q(E')` joined by a natural transformation induce the same homomorphism from
 the homotopy groups at the base point of `BQ(E)` to those at the base point of `BQ(E')`. The
 Q-morphisms that move the base point into `0` play no role, as there is only one. -/
-private theorem classifyingSpaceHomotopyGroupHom_eq_of_natTrans
+theorem QConstruction.classifyingSpaceHomotopyGroupHom_eq_of_natTrans
     {Φ Ψ : E.QConstruction ⥤ E'.QConstruction} (η : Φ ⟶ Ψ)
     {N : Type*} [Fintype N] [DecidableEq N] [Nonempty N]
     (f : Φ.obj (QConstruction.mk E 0) ⟶ QConstruction.mk E' 0)
@@ -256,8 +258,9 @@ variable (E) in
 @[simp]
 theorem KGroup.map_id (n : ℕ) :
     KGroup.map (IsConflationExact.id (E := E)) n = MonoidHom.id (E.KGroup n) :=
-  (classifyingSpaceHomotopyGroupHom_eq_of_natTrans (eqToHom (QConstruction.map_id E)) _
-    (𝟙 (QConstruction.mk E 0))).trans (Functor.classifyingSpaceHomotopyGroupHom_id _)
+  (QConstruction.classifyingSpaceHomotopyGroupHom_eq_of_natTrans
+    (eqToHom (QConstruction.map_id E)) _ (𝟙 (QConstruction.mk E 0))).trans
+      (Functor.classifyingSpaceHomotopyGroupHom_id _)
 
 /-- **Functoriality.** A composite of conflation-exact functors induces the composite of the maps
 of K-groups. -/
@@ -265,13 +268,26 @@ theorem KGroup.map_comp {K : Type u} [Category.{v} K] [Preadditive K] [HasZeroOb
     [HasBinaryBiproducts K] {E'' : ExactStructure K} {H : D ⥤ K} [H.Additive]
     (hF : E.IsConflationExact E' F) (hH : E'.IsConflationExact E'' H) (n : ℕ) :
     KGroup.map (hF.comp hH) n = (KGroup.map hH n).comp (KGroup.map hF n) :=
-  (classifyingSpaceHomotopyGroupHom_eq_of_natTrans (eqToHom (QConstruction.map_comp hF hH)) _
-    _).trans (Functor.classifyingSpaceHomotopyGroupHom_comp _ _ _ _)
+  (QConstruction.classifyingSpaceHomotopyGroupHom_eq_of_natTrans
+    (eqToHom (QConstruction.map_comp hF hH)) _ _).trans
+      (Functor.classifyingSpaceHomotopyGroupHom_comp _ _ _ _)
 
 /-- **Isomorphic exact functors induce the same maps of K-groups.** -/
 theorem KGroup.map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact E' G)
     (e : F ≅ G) (n : ℕ) : KGroup.map hF n = KGroup.map hG n :=
-  classifyingSpaceHomotopyGroupHom_eq_of_natTrans (QConstruction.mapNatIso hF hG e).hom _ _
+  QConstruction.classifyingSpaceHomotopyGroupHom_eq_of_natTrans
+    (QConstruction.mapNatIso hF hG e).hom _ _
+
+/-- **A functor whose values are zero objects induces the trivial maps of K-groups.** The functor it
+induces on Q-constructions maps to the constant functor at the zero object. -/
+theorem KGroup.map_eq_one_of_isZero (hF : E.IsConflationExact E' F) (h : ∀ X, IsZero (F.obj X))
+    (n : ℕ) : KGroup.map hF n = 1 :=
+  (QConstruction.classifyingSpaceHomotopyGroupHom_eq_of_natTrans
+    (Ψ := (Functor.const _).obj (QConstruction.mk E' 0))
+    { app := fun Z ↦ (QConstruction.ofIso (h Z.obj).isoZero).hom
+      naturality := fun Z _ _ ↦
+        (QConstruction.subsingleton_hom_of_isZero (F.obj Z.obj) (isZero_zero D)).elim _ _ }
+    _ (𝟙 _)).trans (Functor.classifyingSpaceHomotopyGroupHom_const _)
 
 end Map
 

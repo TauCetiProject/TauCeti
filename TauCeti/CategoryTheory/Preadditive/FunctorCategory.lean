@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
@@ -12,7 +13,7 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 Additivity of a functor into a functor category can be checked by evaluating at each object.
 Flipping a bifunctor twice keeps the additivity of its slices. The functor sending an object to the
-constant functor on it is additive.
+constant functor on it is additive. The biproduct of two additive functors is additive.
 -/
 
 public section
@@ -42,5 +43,26 @@ instance additive_flip_flip_obj {A B D : Type*} [Category* A] [Category* B] [Cat
 /-- The functor sending an object to the constant functor on it is additive. -/
 instance additive_const {J D : Type*} [Category* J] [Category* D] [Preadditive D] :
     (Functor.const J : D ⥤ J ⥤ D).Additive where
+
+section Biproduct
+
+open Limits
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  [HasBinaryBiproducts D] (F G : C ⥤ D) [F.Additive] [G.Additive]
+
+/-- The pointwise biproduct `X ↦ F X ⊞ G X` of two additive functors is additive. -/
+instance additive_pointwiseBinaryBicone_pt : (pointwiseBinaryBicone F G).pt.Additive where
+  map_add {X Y f g} := by
+    have h : biprod.map (F.map f + F.map g) (G.map f + G.map g) =
+        biprod.map (F.map f) (G.map f) + biprod.map (F.map g) (G.map g) := by ext <;> simp
+    -- The value of the pointwise biproduct at a morphism is this `biprod.map` by definition.
+    exact (congrArg₂ biprod.map F.map_add G.map_add).trans h
+
+/-- The biproduct of two additive functors is additive. -/
+instance additive_biprod : (F ⊞ G).Additive :=
+  additive_of_iso (biprod.uniqueUpToIso F G (pointwiseBinaryBicone.isBilimit F G))
+
+end Biproduct
 
 end CategoryTheory.Functor
