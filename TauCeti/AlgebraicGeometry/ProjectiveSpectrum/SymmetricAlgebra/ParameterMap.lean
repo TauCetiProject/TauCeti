@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.ParameterMap
 
 /-!
@@ -35,7 +36,9 @@ namespace AlgebraicGeometry.Proj
 
 universe u
 
-variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+section CommSemiring
+
+variable {R S T : Type u} [CommSemiring R] [CommRing S] [CommRing T]
   [Algebra R S] [Algebra R T] (M : Type u) [AddCommMonoid M] [Module R M]
 
 /-- The projective morphism induced by changing the parameter algebra. -/
@@ -54,7 +57,7 @@ theorem symmetricAlgebraParameterMap_def (φ : S →ₐ[R] T) :
 theorem symmetricAlgebraParameterMap_toSpecCoeff (φ : S →ₐ[R] T) :
     symmetricAlgebraParameterMap M φ ≫ toSpecCoeff (homogeneousSubmodule S (S ⊗[R] M)) =
       toSpecCoeff (homogeneousSubmodule T (T ⊗[R] M)) ≫
-        Spec.map (CommRingCat.ofHom φ.toRingHom) := by
+        Spec.map (CommRingCat.ofHom (φ : S →+* T)) := by
   simp only [symmetricAlgebraParameterMap_def, parameterGradedMap_def]
   exact map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff _ _
 
@@ -73,6 +76,32 @@ theorem symmetricAlgebraParameterMap_comp {U : Type u} [CommRing U] [Algebra R U
   rw [symmetricAlgebraParameterMap_def, symmetricAlgebraParameterMap_def,
     symmetricAlgebraParameterMap_def, ← map_comp]
   exact map_congr (parameterGradedMap_comp M φ ψ) _ _
+
+/-- Parameter change intertwines projective pullback whenever it intertwines the linear maps.
+The equality includes the induced maps on structure sheaves. -/
+@[reassoc]
+theorem symmetricAlgebraParameterMap_mapIso (φ : S →ₐ[R] T)
+    (e : (S ⊗[R] M) ≃ₗ[S] (S ⊗[R] M))
+    (d : (T ⊗[R] M) ≃ₗ[T] (T ⊗[R] M))
+    (h : ∀ z, LinearMap.rTensor M φ.toLinearMap (e z) =
+      d (LinearMap.rTensor M φ.toLinearMap z)) :
+    symmetricAlgebraParameterMap M φ ≫ (symmetricAlgebraMapIso S e).hom =
+      (symmetricAlgebraMapIso T d).hom ≫ symmetricAlgebraParameterMap M φ := by
+  rw [symmetricAlgebraMapIso_hom, symmetricAlgebraMapIso_hom,
+    symmetricAlgebraParameterMap_def, ← map_comp, ← map_comp]
+  refine map_congr (GradedRingHom.ext fun x ↦ ?_) _ _
+  simp only [← LinearMap.symmetricAlgebraGradedMapₛₗ_eq_gradedMap, parameterGradedMap_def,
+    GradedRingHom.comp_apply, LinearMap.symmetricAlgebraGradedMapₛₗ_apply]
+  refine _root_.SymmetricAlgebra.mapₛₗ_mapₛₗ_eq e.toLinearMap _ _ d.toLinearMap (fun _ ↦ rfl)
+    (fun z ↦ ?_) x
+  simpa only [LinearEquiv.coe_toLinearMap, LinearMap.coe_baseChangeₛₗ_id] using h z
+
+end CommSemiring
+
+section CommRing
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+  [Algebra R S] [Algebra R T] (M : Type u) [AddCommMonoid M] [Module R M]
 
 /-- The coefficient projection is unchanged when parameters are changed. -/
 @[reassoc]
@@ -102,31 +131,13 @@ theorem symmetricAlgebraParameterMap_baseChangeProjection (φ : S →ₐ[R] T) :
 theorem symmetricAlgebraParameterMap_baseChangeIso (φ : S →ₐ[R] T) :
     symmetricAlgebraParameterMap M φ ≫ (symmetricAlgebraBaseChangeIso R S M).hom =
       (symmetricAlgebraBaseChangeIso R T M).hom ≫
-        pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
-          (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap φ).symm) := by
+        pullback.mapSnd _ _ _ (Spec.map (CommRingCat.ofHom (φ : S →+* T)))
+          (Spec.map_algHom_comp_map_algebraMap φ) := by
   apply pullback.hom_ext
-  · simp only [Category.assoc, symmetricAlgebraBaseChangeIso_hom_fst,
-      pullback.map, pullback.lift_fst, Category.comp_id]
+  · simp only [Category.assoc, symmetricAlgebraBaseChangeIso_hom_fst, pullback.mapSnd_fst]
     exact symmetricAlgebraParameterMap_baseChangeProjection M φ
   · simp
 
-/-- Parameter change intertwines projective pullback whenever it intertwines the linear maps.
-The equality includes the induced maps on structure sheaves. -/
-@[reassoc]
-theorem symmetricAlgebraParameterMap_mapIso (φ : S →ₐ[R] T)
-    (e : (S ⊗[R] M) ≃ₗ[S] (S ⊗[R] M))
-    (d : (T ⊗[R] M) ≃ₗ[T] (T ⊗[R] M))
-    (h : ∀ z, LinearMap.rTensor M φ.toLinearMap (e z) =
-      d (LinearMap.rTensor M φ.toLinearMap z)) :
-    symmetricAlgebraParameterMap M φ ≫ (symmetricAlgebraMapIso S e).hom =
-      (symmetricAlgebraMapIso T d).hom ≫ symmetricAlgebraParameterMap M φ := by
-  rw [symmetricAlgebraMapIso_hom, symmetricAlgebraMapIso_hom,
-    symmetricAlgebraParameterMap_def, ← map_comp, ← map_comp]
-  refine map_congr (GradedRingHom.ext fun x ↦ ?_) _ _
-  simp only [← LinearMap.symmetricAlgebraGradedMapₛₗ_eq_gradedMap, parameterGradedMap_def,
-    GradedRingHom.comp_apply, LinearMap.symmetricAlgebraGradedMapₛₗ_apply]
-  refine _root_.SymmetricAlgebra.mapₛₗ_mapₛₗ_eq e.toLinearMap _ _ d.toLinearMap (fun _ ↦ rfl)
-    (fun z ↦ ?_) x
-  simpa only [LinearEquiv.coe_toLinearMap, LinearMap.coe_baseChangeₛₗ_id] using h z
+end CommRing
 
 end AlgebraicGeometry.Proj

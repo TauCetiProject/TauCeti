@@ -41,12 +41,12 @@ theorem symmetricAlgebraFamilyAut_naturality (φ : S →ₐ[R] T)
     (d : (T ⊗[R] M) ≃ₗ[T] (T ⊗[R] M))
     (h : ∀ z, LinearMap.rTensor M φ.toLinearMap (e z) =
       d (LinearMap.rTensor M φ.toLinearMap z)) :
-    pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
-        (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap φ).symm) ≫
+    pullback.mapSnd _ _ _ (Spec.map (CommRingCat.ofHom (φ : S →+* T)))
+        (Spec.map_algHom_comp_map_algebraMap φ) ≫
         (symmetricAlgebraFamilyAut R S M e).asIso.hom =
       (symmetricAlgebraFamilyAut R T M d).asIso.hom ≫
-        pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
-          (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap φ).symm) := by
+        pullback.mapSnd _ _ _ (Spec.map (CommRingCat.ofHom (φ : S →+* T)))
+          (Spec.map_algHom_comp_map_algebraMap φ) := by
   have hinv : ∀ z, LinearMap.rTensor M φ.toLinearMap (e.symm z) =
       d.symm (LinearMap.rTensor M φ.toLinearMap z) :=
     Function.Semiconj.inverses_right h e.apply_symm_apply d.symm_apply_apply
