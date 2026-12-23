@@ -42,7 +42,7 @@ theorem castLpₗᵢ_ofMeasureLE_restrict (hs : MeasurableSet[m] s)
   refine Filter.EventuallyEq.trans (.of_forall (coeFn_castLpₗᵢ (𝕜 := ℝ) _ _)) ?_
   exact ((coeFn_ofMeasureLE _ f).filter_mono hle).trans (LpToLpRestrictCLM_coeFn ℝ s f).symm
 
-/-- Every class on the restricted measure extends by zero to the whole space. -/
+/-- Every class on the restricted measure extends to the whole space. -/
 theorem surjective_ofMeasureLE_restrict (hs : MeasurableSet[m] s) :
     Surjective (ofMeasureLE (E := E) (p := p)
       (trim_mono hm (Measure.restrict_le_self (μ := ν) (s := s)))) := by

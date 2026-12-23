@@ -54,7 +54,7 @@ theorem castLpₗᵢ_ofMeasureLE_restrict (hs : MeasurableSet[𝓕.predictable] 
   simp only [ofMeasureLE_eq]
   exact Lp.castLpₗᵢ_ofMeasureLE_restrict 𝓕.predictable_le_prod hs f
 
-/-- Every predictable integrand on a predictable set extends by zero to the whole space. -/
+/-- Every predictable integrand on a predictable set extends to the whole space. -/
 theorem surjective_ofMeasureLE_restrict (hs : MeasurableSet[𝓕.predictable] s) :
     Surjective (ofMeasureLE E 𝓕 (Measure.restrict_le_self (μ := ν) (s := s))) := by
   simp only [ofMeasureLE_eq]
