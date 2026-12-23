@@ -23,9 +23,9 @@ In the application `c` is a label of a descent pair after its roots have been sc
 unity (`Polynomial.scaleRoots`), and the roots of `c` are the reductions of eigenvalues of inertia
 on a Galois representation with coefficients in a field of residue characteristic `l`. The second
 condition says that these eigenvalues stay distinct after any `l ^ u`-th power, so that their lifts
-are pairwise incongruent (`TauCeti.norm_sub_eq_one_of_forall_pow_prime_pow_ne`). The common power
-`y` is the reduction of a determinant, and the third condition bounds from below the order of that
-determinant: `N` is the order to be detected and `j` an exponent by which it was multiplied.
+are pairwise incongruent. The common power `y` is the reduction of a determinant, and the third
+condition bounds from below the order of that determinant: `N` is the order to be detected and `j`
+an exponent by which it was multiplied.
 
 ## Main definitions
 

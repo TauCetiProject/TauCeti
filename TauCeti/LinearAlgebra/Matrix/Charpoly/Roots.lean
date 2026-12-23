@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.Vieta
-import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
@@ -168,14 +168,12 @@ polynomial `p` with `p(Z) = 0`. -/
 theorem isRoot_of_mem_roots_charpoly_of_aeval_eq_zero {n R : Type*} [Fintype n] [DecidableEq n]
     [CommRing R] [IsDomain R] {Z : Matrix n n R} {p : R[X]} (h : aeval Z p = 0) {x : R}
     (hx : x ∈ Z.charpoly.roots) : p.IsRoot x := by
-  -- `p(x) - p = (x - X) q` gives `p(x) • 1 = (x • 1 - Z) q(Z)`, whose determinant vanishes.
-  obtain ⟨q, hq⟩ := X_sub_C_dvd_sub_C_eval (a := x) (p := p)
-  have h1 : C (p.eval x) - p = (C x - X) * q := by rw [← neg_sub, hq, ← neg_mul, neg_sub]
-  have h2 := congrArg (fun r ↦ (aeval Z r).det) h1
-  simp only [map_sub, map_mul, aeval_C, aeval_X, h, sub_zero, det_mul] at h2
-  rw [show algebraMap R (Matrix n n R) x = scalar n x by simp [algebraMap_eq_diagonal],
-    ← eval_charpoly, (mem_roots'.1 hx).2, zero_mul, algebraMap_eq_diagonal, det_diagonal] at h2
-  exact eq_zero_of_pow_eq_zero (by simpa using h2)
+  -- `p(Z) = 0` has characteristic polynomial `X ^ n`, so `Z.charpoly` divides `p ^ n`.
+  have hd := Z.charpoly_dvd_charpoly_aeval_comp p
+  rw [h, charpoly_zero (R := R), pow_comp, X_comp] at hd
+  have hr := (isRoot_of_mem_roots hx).dvd hd
+  rw [IsRoot.def, eval_pow] at hr
+  exact eq_zero_of_pow_eq_zero hr
 
 /-- Over an integral domain, the characteristic roots of a matrix `Z` killed by
 `∏_{y ∈ μ} (X - y)` lie in `μ`. -/
