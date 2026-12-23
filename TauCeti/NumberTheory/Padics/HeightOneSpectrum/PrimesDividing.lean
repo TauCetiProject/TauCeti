@@ -144,7 +144,7 @@ abbrev ratPrimePlace : PrimesDividingNat R p :=
       (⟨p, Fact.out⟩ : Nat.Primes) := (rfl)
 
 /-- In a ring of integers of `ℚ`, a rational prime has just one prime divisor. -/
-instance uniqueRatPrimePlace : Unique (PrimesDividingNat R p) where
+instance instUniquePrimesDividingNat : Unique (PrimesDividingNat R p) where
   default := ratPrimePlace R p
   uniq v := by
     apply Subtype.ext

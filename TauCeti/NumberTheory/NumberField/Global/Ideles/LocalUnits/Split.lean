@@ -81,7 +81,7 @@ theorem algebraMap_equivPiPadicIntUnitsOfSplit_apply (u : LocalUnitsAt (𝓞 K) 
 end
 
 /-- At a split prime of a quadratic field the two local factors are both `ℤ_[p]ˣ`. -/
-theorem nonempty_equiv_prod_padicInt_units_of_split (hK : Module.finrank ℚ K = 2)
+theorem nonempty_continuousMulEquiv_prod_padicInt_units_of_split (hK : Module.finrank ℚ K = 2)
     (hs : (Ideal.primesOver (Ideal.span {(p : ℤ)}) (𝓞 K)).ncard = 2) :
     Nonempty (LocalUnitsAt (𝓞 K) K p ≃ₜ* ℤ_[p]ˣ × ℤ_[p]ˣ) := by
   let e := equivPiPadicIntUnitsOfSplit (hs.trans hK.symm)
