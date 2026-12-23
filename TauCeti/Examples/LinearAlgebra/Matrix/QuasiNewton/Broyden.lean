@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Broyden
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Broyden's class with exact line searches on two quadratics
@@ -46,12 +47,11 @@ namespace TauCeti.Examples.BroydenClass
 /-! ### Termination in two steps on `diag(1, 2)` -/
 
 /-- The inverse of `diag(1, 2)` is `diag(1, 1/2)`. -/
-theorem inv_diagonal_one_two : (diagonal ![(1 : ℝ), 2])⁻¹ = diagonal ![1, 1 / 2] :=
-  inv_eq_left_inv <| by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    ext i
-    fin_cases i <;> simp
+theorem inv_diagonal_one_two : (diagonal ![(1 : ℝ), 2])⁻¹ = diagonal ![1, 1 / 2] := by
+  rw [inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])]
+  congr 1
+  ext i
+  fin_cases i <;> simp
 
 /-- The minimizer of `xᵀ diag(1, 2) x / 2 - (1, 1)ᵀ x` is `(1, 1/2)`. -/
 theorem inv_diagonal_one_two_mulVec : (diagonal ![(1 : ℝ), 2])⁻¹ *ᵥ ![1, 1] = ![1, 1 / 2] := by
@@ -59,8 +59,9 @@ theorem inv_diagonal_one_two_mulVec : (diagonal ![(1 : ℝ), 2])⁻¹ *ᵥ ![1, 
   ext i
   fin_cases i <;> simp [mulVec_diagonal]
 
-/-- The first step on `xᵀ diag(1, 2) x / 2 - (1, 1)ᵀ x` from `(0, 1)` reaches `(2/3, 2/3)` with
-the matrix `(1/45) [[51 + 4 φ₀, -3 - 2 φ₀], [-3 - 2 φ₀, 24 + φ₀]]`, for every parameter `φ₀`. -/
+/-- The first step on `xᵀ diag(1, 2) x / 2 - (1, 1)ᵀ x` from `x₀ = 0` with `H₀ = 1` reaches
+`(2/3, 2/3)` with the matrix `(1/45) [[51 + 4 φ₀, -3 - 2 φ₀], [-3 - 2 φ₀, 24 + φ₀]]`, for every
+parameter `φ₀`. -/
 theorem quadraticSeq_one_eq (φ : ℕ → ℝ) :
     quadraticSeq (diagonal ![1, 2]) ![1, 1] φ 0 1 1 =
       (![2 / 3, 2 / 3],
@@ -170,8 +171,9 @@ private theorem bfgsInvUpdate_second (φ₀ : ℝ) :
     norm_num [bfgsInvUpdate_def, dotProduct, Fin.sum_univ_two, Matrix.mul_apply,
       Matrix.one_apply, vecMulVec_apply] <;> ring
 
-/-- **Termination in two steps.** On `xᵀ diag(1, 2) x / 2 - (1, 1)ᵀ x` from `(0, 1)`, for every
-`φ₀ ≠ -9` and every `φ₁`, the second step reaches the minimizer `A⁻¹ b` with the matrix `A⁻¹`. -/
+/-- **Termination in two steps.** On `xᵀ diag(1, 2) x / 2 - (1, 1)ᵀ x` from `x₀ = 0` with `H₀ = 1`,
+for every `φ₀ ≠ -9` and every `φ₁`, the second step reaches the minimizer `A⁻¹ b` with the matrix
+`A⁻¹`. -/
 theorem quadraticSeq_two_eq {φ : ℕ → ℝ} (hφ : φ 0 ≠ -9) :
     quadraticSeq (diagonal ![1, 2]) ![1, 1] φ 0 1 2 =
       ((diagonal ![(1 : ℝ), 2])⁻¹ *ᵥ ![1, 1], (diagonal ![(1 : ℝ), 2])⁻¹) := by
@@ -183,8 +185,12 @@ theorem quadraticSeq_two_eq {φ : ℕ → ℝ} (hφ : φ 0 ≠ -9) :
       (by ext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two] <;> ring)
       (by
         ext i
-        fin_cases i <;> simp [dotProduct, Fin.sum_univ_two, mulVec_diagonal] <;> field_simp
-        norm_num),
+        fin_cases i
+        · simp [dotProduct, Fin.sum_univ_two, mulVec_diagonal]
+          field_simp
+        · simp [dotProduct, Fin.sum_univ_two, mulVec_diagonal]
+          field_simp
+          norm_num),
     inv_diagonal_one_two_mulVec, inv_diagonal_one_two]
   have hy : diagonal ![(1 : ℝ), 2] *ᵥ ![1 / 3, -1 / 6] = ![1 / 3, -1 / 3] := by
     ext i; fin_cases i <;> norm_num [mulVec_diagonal]
@@ -228,15 +234,15 @@ theorem quadraticSeq_fst_ne_of_eq_neg_nine {φ : ℕ → ℝ} (hφ : φ 0 = -9) 
 /-! ### Early termination on `diag(1, 3)` -/
 
 /-- The inverse of `diag(1, 3)` is `diag(1, 1/3)`. -/
-theorem inv_diagonal_one_three : (diagonal ![(1 : ℝ), 3])⁻¹ = diagonal ![1, 1 / 3] :=
-  inv_eq_left_inv <| by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    ext i
-    fin_cases i <;> simp
+theorem inv_diagonal_one_three : (diagonal ![(1 : ℝ), 3])⁻¹ = diagonal ![1, 1 / 3] := by
+  rw [inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])]
+  congr 1
+  ext i
+  fin_cases i <;> simp
 
-/-- On `xᵀ diag(1, 3) x / 2 - (1, 0)ᵀ x` from `(0, 1)`, for every choice of parameters, the first
-step reaches the minimizer `A⁻¹ b = (1, 0)` with the matrix `1`, and the sequence stays there. -/
+/-- On `xᵀ diag(1, 3) x / 2 - (1, 0)ᵀ x` from `x₀ = 0` with `H₀ = 1`, for every choice of
+parameters, the first step reaches the minimizer `A⁻¹ b = (1, 0)` with the matrix `1`, and the
+sequence stays there. -/
 theorem quadraticSeq_diagonal_one_three {φ : ℕ → ℝ} {k : ℕ} (hk : 1 ≤ k) :
     quadraticSeq (diagonal ![1, 3]) ![1, 0] φ 0 1 k =
       ((diagonal ![(1 : ℝ), 3])⁻¹ *ᵥ ![1, 0], 1) := by
@@ -265,8 +271,8 @@ theorem quadraticSeq_diagonal_one_three {φ : ℕ → ℝ} {k : ℕ} (hk : 1 ≤
     simp [hy]
 
 /-- **Quadratic termination needs the earlier iterates to miss the minimizer.** On
-`xᵀ diag(1, 3) x / 2 - (1, 0)ᵀ x` from `(0, 1)`, every matrix after the first step is `1`, which is
-not `A⁻¹`. -/
+`xᵀ diag(1, 3) x / 2 - (1, 0)ᵀ x` from `x₀ = 0` with `H₀ = 1`, every matrix after the first step is
+`1`, which is not `A⁻¹`. -/
 theorem quadraticSeq_snd_ne_inv_diagonal_one_three {φ : ℕ → ℝ} {k : ℕ} (hk : 1 ≤ k) :
     (quadraticSeq (diagonal ![1, 3]) ![1, 0] φ 0 1 k).2 ≠ (diagonal ![(1 : ℝ), 3])⁻¹ := by
   rw [quadraticSeq_diagonal_one_three hk, inv_diagonal_one_three]
