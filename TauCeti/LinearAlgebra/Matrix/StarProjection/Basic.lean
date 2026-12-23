@@ -21,8 +21,8 @@ Applying a star ring homomorphism to the entries of a matrix projection gives a 
 conversely, along an injective star ring homomorphism, a matrix projection whose entries lie in
 its range is the image of a matrix projection. The flattening `M_k(M_n(R)) ≅ M_{k × n}(R)` of
 Mathlib's `Matrix.comp` preserves and reflects matrix projections.
-Over a field, a matrix projection of rank one is `θ θᴴ` for any vector `θ` with `θᴴ θ = 1` that
-it fixes.
+Over a field, a self-adjoint matrix of rank one, such as a matrix projection of rank one, is
+`θ θᴴ` for any vector `θ` with `θᴴ θ = 1` that it fixes.
 If `a` is self-adjoint and `a * b = 0`, then rectangular matrices whose columns lie in the ranges
 of `a` and `b` are orthogonal: `vᴴ * w = 0`, and likewise for rows.
 Over a star-ordered proper star ring, such as `ℂ` or a C⋆-algebra with its spectral order,
@@ -50,8 +50,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
   every rank `r ≤ card m`.
-* `IsStarProjection.eq_vecMulVec_of_rank_eq_one`: over a field, a star projection of rank one
-  fixing a vector `θ` with `θᴴ θ = 1` is `θ θᴴ`.
+* `IsSelfAdjoint.eq_vecMulVec_of_rank_eq_one`: over a field, a self-adjoint matrix of rank one
+  fixing a vector `θ` with `θᴴ θ = 1`, such as a star projection of rank one, is `θ θᴴ`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
   projection are nonnegative.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
@@ -130,10 +130,10 @@ theorem exists_isStarProjection_rank_eq {K : Type*} [Field K] [StarRing K] {r : 
   rw [rank_diagonal_indicator_one, ← hs]
   exact Fintype.card_coe s
 
-/-- A star projection of rank one is the projection `θ θᴴ` onto the line of any vector `θ` with
-`θᴴ θ = 1` that it fixes. -/
-theorem _root_.IsStarProjection.eq_vecMulVec_of_rank_eq_one {K : Type*} [Field K] [StarRing K]
-    {p : Matrix m m K} (hp : IsStarProjection p) (hrank : p.rank = 1) {θ : m → K}
+/-- A self-adjoint matrix of rank one is the projection `θ θᴴ` onto the line of any vector `θ`
+with `θᴴ θ = 1` that it fixes. In particular this applies to star projections of rank one. -/
+theorem _root_.IsSelfAdjoint.eq_vecMulVec_of_rank_eq_one {K : Type*} [Field K] [StarRing K]
+    {p : Matrix m m K} (hp : IsSelfAdjoint p) (hrank : p.rank = 1) {θ : m → K}
     (hθ : p *ᵥ θ = θ) (hnorm : star θ ⬝ᵥ θ = 1) : p = vecMulVec θ (star θ) := by
   refine mulVec_injective (funext fun v ↦ ?_)
   -- The range of `p` is a line through `θ ≠ 0`, so `p v` is a multiple of `θ`.
@@ -146,7 +146,7 @@ theorem _root_.IsStarProjection.eq_vecMulVec_of_rank_eq_one {K : Type*} [Field K
   have ha' : a • θ = p *ᵥ v := congrArg Subtype.val ha
   -- The coefficient is `θᴴ v`, since `θᴴ p = (p θ)ᴴ = θᴴ`.
   have hθp : star θ ᵥ* p = star θ := by
-    rw [← hp.isSelfAdjoint.star_eq, star_eq_conjTranspose, ← star_mulVec, hθ]
+    rw [← hp.star_eq, star_eq_conjTranspose, ← star_mulVec, hθ]
   have hcoef : a = star θ ⬝ᵥ v := by
     simpa [dotProduct_smul, hnorm, dotProduct_mulVec, hθp] using congrArg (star θ ⬝ᵥ ·) ha'
   rw [vecMulVec_mulVec, op_smul_eq_smul, ← ha', hcoef]

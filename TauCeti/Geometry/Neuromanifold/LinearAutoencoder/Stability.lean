@@ -59,7 +59,7 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti.Neuromanifold
 
-variable {n : ℕ} {ι : Type*} [Fintype ι]
+variable {n : ℕ} {ι ι' : Type*} [Fintype ι] [Fintype ι']
 
 /-- A unit eigenvector of `X Xᴴ` in `EuclideanSpace`, for an eigenvalue `γ` with exactly one
 eigenvalue at least `γ`, determines the global minimizers for one hidden unit. -/
@@ -80,7 +80,7 @@ global minimizers of the square loss of the linear autoencoder of hidden width o
 parameters with `B A X = θ θᵀ X`, and there is a unit vector `θ̂` with `⟪θ̂, θ⟫ ≥ 0` and
 `‖θ̂ - θ‖ ≤ √2 ‖P θ - ⟪θ, P θ⟫ θ‖ / (ν - 2 ‖P‖)`, for `P = X' X'ᴴ - X Xᴴ`, such that the global
 minimizers on `X'` are the parameters with `B A X' = θ̂ θ̂ᵀ X'`. -/
-theorem rankOne_minimizers_perturbation (X X' : Matrix (Fin n) ι ℝ)
+theorem rankOne_minimizers_perturbation (X : Matrix (Fin n) ι ℝ) (X' : Matrix (Fin n) ι' ℝ)
     {θ : EuclideanSpace ℝ (Fin n)} (hθ : ‖θ‖ = 1) {γ ν : ℝ}
     (hγ : toEuclideanCLM (𝕜 := ℝ) (X * Xᴴ) θ = γ • θ)
     (hgap : ∀ u, ⟪u, θ⟫ = 0 → ⟪u, toEuclideanCLM (𝕜 := ℝ) (X * Xᴴ) u⟫ ≤ (γ - ν) * ‖u‖ ^ 2)

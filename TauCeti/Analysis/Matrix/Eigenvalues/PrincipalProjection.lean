@@ -168,7 +168,7 @@ with eigenvalue at least `c` and `θᴴ θ = 1`. -/
 theorem principalProjection_eq_vecMulVec (hS : S.IsHermitian) {c : ℝ}
     (hc : #{i | c ≤ hS.eigenvalues i} = 1) {γ : ℝ} {θ : κ → 𝕜} (hθ : S *ᵥ θ = (γ : 𝕜) • θ)
     (hγ : c ≤ γ) (hnorm : star θ ⬝ᵥ θ = 1) : S.principalProjection c = vecMulVec θ (star θ) :=
-  (S.isStarProjection_principalProjection c).eq_vecMulVec_of_rank_eq_one
+  (S.isStarProjection_principalProjection c).isSelfAdjoint.eq_vecMulVec_of_rank_eq_one
     (by rw [hS.rank_principalProjection, hc])
     (by simp [hS.principalProjection_mulVec_of_mulVec_eq_smul c hθ, hγ]) hnorm
 
