@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.Algebra.Module.ZLattice.Quotient.Torsion
 public import TauCeti.Topology.Algebra.Module.Submodule
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immersion
@@ -17,6 +16,7 @@ import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
+import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
 
 /-!
 # Uniformisations of a group scheme
@@ -77,8 +77,8 @@ nonzero integer `m`.
   (`TauCeti.SchemePointTopology.IsUniformization.latticeMap`, with `latticeMap_id` and
   `latticeMap_comp`). Both are additive in `g` (`linearLift_mul`, `latticeMap_mul`), and the map
   of kernels determines the action of `g` on points (`latticeMap_eq_iff`).
-* `TauCeti.SchemePointTopology.IsUniformization.quotientKerEquiv`: for a separated `A` over
-  `Spec ℂ` and a finite-dimensional `V`, the induced isomorphism of topological groups
+* `TauCeti.SchemePointTopology.IsUniformization.quotientKerEquiv`: for a uniformisation `e` of
+  the complex points by a finite-dimensional `V`, the induced isomorphism of topological groups
   `V / ker e ≃ A(ℂ)`.
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
@@ -430,8 +430,9 @@ theorem latticeMap_eq_iff (h : IsUniformization e) (h' : IsUniformization e') (g
   refine ⟨fun hg x ↦ ?_, fun hg ↦ ?_⟩
   · -- The linear lifts agree on the kernel, which spans `V` over `ℝ`.
     have hF : (h.linearLift h' g₁).restrictScalars ℝ = (h.linearLift h' g₂).restrictScalars ℝ :=
-      LinearMap.ext_on h.span_ker_eq_top fun v hv ↦
-        congrArg Subtype.val (LinearMap.congr_fun hg ⟨v, hv⟩)
+      LinearMap.ext_on h.span_ker_eq_top fun v hv ↦ by
+        simpa only [coe_latticeMap_apply, LinearMap.restrictScalars_apply] using
+          congrArg Subtype.val (LinearMap.congr_fun hg ⟨v, hv⟩)
     obtain ⟨v, hv⟩ := h.surjective (.ofMul x)
     have := congrArg e' (LinearMap.congr_fun hF v)
     simpa [hv] using this
@@ -442,21 +443,22 @@ theorem latticeMap_eq_iff (h : IsUniformization e) (h' : IsUniformization e') (g
 end Map
 
 /-- A uniformisation of the complex points is continuous. -/
-theorem continuous_of_complex {A : Over (Spec (.of ℂ))} [GrpObj A]
-    {e : V →+ Additive (Points (R := ℂ) A.hom)} (h : IsUniformization e) : Continuous e :=
+theorem continuous_of_complex {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) : Continuous e :=
   continuous_iff_continuousAt.2 fun z ↦ by
     obtain ⟨-, -, -, hz, -⟩ := isUniformization_complex_iff.1 h
     exact (hz z).isAnalyticFamilyAt.continuousAt
 
-/-- **The complex points as a torus.** A uniformisation `e` of the complex points of a separated
-group scheme `A` over `Spec ℂ`, by a finite-dimensional space `V`, induces an isomorphism of
-topological groups `V / ker e ≃ A(ℂ)`. -/
-noncomputable def quotientKerEquiv {A : Over (Spec (.of ℂ))} [GrpObj A] [IsSeparated A.hom]
-    [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
-    (h : IsUniformization e) : V ⧸ e.ker ≃ₜ+ Additive (Points (R := ℂ) A.hom) :=
+/-- **The complex points as a torus.** A uniformisation `e` of the complex points of a group
+scheme `A`, by a finite-dimensional space `V`, induces an isomorphism of topological groups
+`V / ker e ≃ A(ℂ)`. -/
+noncomputable def quotientKerEquiv [FiniteDimensional ℂ V]
+    {e : V →+ Additive (Points (R := ℂ) A.hom)} (h : IsUniformization e) :
+    V ⧸ e.ker ≃ₜ+ Additive (Points (R := ℂ) A.hom) :=
   have := h.discreteTopology_ker
   have := h.isZLattice_toIntSubmodule_ker
   have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
+  -- The points are a Kolmogorov topological group, hence Hausdorff.
   have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
     inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
   let E := QuotientAddGroup.quotientKerEquivOfSurjective e h.surjective
@@ -467,8 +469,7 @@ noncomputable def quotientKerEquiv {A : Over (Spec (.of ℂ))} [GrpObj A] [IsSep
 
 /-- The isomorphism `V / ker e ≃ A(ℂ)` sends the class of `v` to `e v`. -/
 @[simp]
-theorem quotientKerEquiv_mk {A : Over (Spec (.of ℂ))} [GrpObj A] [IsSeparated A.hom]
-    [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
+theorem quotientKerEquiv_mk [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
     (h : IsUniformization e) (v : V) : h.quotientKerEquiv (QuotientAddGroup.mk v) = e v :=
   (rfl)
 

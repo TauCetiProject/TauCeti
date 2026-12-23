@@ -21,7 +21,7 @@ Let `A` be an abelian scheme over `Spec ℂ` of relative dimension `g`, uniformi
 
 Both have Hodge numbers `(g, g)`, and both are functorial for homomorphisms of abelian schemes, the
 first covariantly and the second contravariantly; a homomorphism is determined by the morphism of
-homological Hodge structures it induces.
+homological Hodge structures it induces, and by the morphism of cohomological ones.
 
 The period lattice is the kernel of a chosen uniformisation, but the Hodge structures do not depend
 on the choice: for every uniformisation `e` of `A` by a finite-dimensional space, the comparison
@@ -47,7 +47,8 @@ identification of `Λ` with the first homology group of `A(ℂ)` is not proved h
 * `TauCeti.AlgebraicGeometry.AbelianScheme.hodgeNumber_homologicalHodgeStructure`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.hodgeNumber_cohomologicalHodgeStructure`: the Hodge
   numbers.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.homologicalHodgeMap_injective`: faithfulness.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.homologicalHodgeMap_injective`,
+  `TauCeti.AlgebraicGeometry.AbelianScheme.cohomologicalHodgeMap_injective`: faithfulness.
 
 ## References
 
@@ -143,14 +144,16 @@ theorem homologicalHodgeMap_toIntLinearMap (f : A ⟶ B) :
 /-- The identity induces the identity of the homological Hodge structure. -/
 @[simp]
 theorem homologicalHodgeMap_id :
-    homologicalHodgeMap hℂ hℂ (𝟙 A) = Hodge.HodgeStructure.Hom.id _ :=
-  Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp
+    homologicalHodgeMap hℂ hℂ (𝟙 A) = Hodge.HodgeStructure.Hom.id _ := by
+  simp only [homologicalHodgeMap, toOverHom_id]
+  exact IsUniformization.homologicalHodgeHom_id ..
 
 /-- A composite induces the composite of the morphisms of homological Hodge structures. -/
 theorem homologicalHodgeMap_comp (f : A ⟶ B) (g : B ⟶ C) :
     homologicalHodgeMap hℂ hℂ'' (f ≫ g) =
-      (homologicalHodgeMap hℂ' hℂ'' g).comp (homologicalHodgeMap hℂ hℂ' f) :=
-  Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp [periodLatticeMap_comp]
+      (homologicalHodgeMap hℂ' hℂ'' g).comp (homologicalHodgeMap hℂ hℂ' f) := by
+  simp only [homologicalHodgeMap, toOverHom_comp]
+  exact IsUniformization.homologicalHodgeHom_comp ..
 
 /-- **A homomorphism of complex abelian schemes is determined by its morphism of homological Hodge
 structures.** -/
@@ -178,16 +181,24 @@ theorem cohomologicalHodgeMap_toIntLinearMap (f : A ⟶ B) :
 /-- The identity induces the identity of the cohomological Hodge structure. -/
 @[simp]
 theorem cohomologicalHodgeMap_id :
-    cohomologicalHodgeMap hℂ hℂ (𝟙 A) = Hodge.HodgeStructure.Hom.id _ :=
-  Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp
+    cohomologicalHodgeMap hℂ hℂ (𝟙 A) = Hodge.HodgeStructure.Hom.id _ := by
+  simp only [cohomologicalHodgeMap, toOverHom_id]
+  exact IsUniformization.cohomologicalHodgeHom_id ..
 
 /-- A composite induces the composite, in the opposite order, of the morphisms of cohomological
 Hodge structures. -/
 theorem cohomologicalHodgeMap_comp (f : A ⟶ B) (g : B ⟶ C) :
     cohomologicalHodgeMap hℂ hℂ'' (f ≫ g) =
-      (cohomologicalHodgeMap hℂ hℂ' f).comp (cohomologicalHodgeMap hℂ' hℂ'' g) :=
-  Hodge.HodgeStructure.Hom.ext fun _ ↦ by
-    simp [periodLatticeMap_comp, LinearMap.dualMap_comp_dualMap]
+      (cohomologicalHodgeMap hℂ hℂ' f).comp (cohomologicalHodgeMap hℂ' hℂ'' g) := by
+  simp only [cohomologicalHodgeMap, toOverHom_comp]
+  exact IsUniformization.cohomologicalHodgeHom_comp ..
+
+/-- **A homomorphism of complex abelian schemes is determined by its morphism of cohomological
+Hodge structures.** -/
+theorem cohomologicalHodgeMap_injective :
+    Function.Injective (cohomologicalHodgeMap (A := A) (B := B) hℂ hℂ') := fun f g h ↦
+  periodLatticeMap_injective <| (Module.dualMap_dualMap_eq_iff ℤ _).1 <| congrArg _ <| by
+    simpa using congrArg Hodge.HodgeStructure.Hom.toIntLinearMap h
 
 end Map
 
@@ -249,12 +260,11 @@ theorem homologicalHodgeComparison_comp_homologicalHodgeComparisonInv :
 /-- **The comparison of homological Hodge structures is natural** in the abelian scheme. -/
 theorem homologicalHodgeComparison_comp_homologicalHodgeMap (f : A ⟶ B) :
     (homologicalHodgeComparison h' hℂ' hj').comp (homologicalHodgeMap hℂ hℂ' f) =
-      (h.homologicalHodgeHom h' hj hj' (toOverHom f)).comp (homologicalHodgeComparison h hℂ hj) :=
-  Hodge.HodgeStructure.Hom.ext fun _ ↦ by
-    simp only [Hodge.HodgeStructure.Hom.comp_toIntLinearMap, homologicalHodgeMap_toIntLinearMap,
-      homologicalHodgeComparison_toIntLinearMap,
-      IsUniformization.homologicalHodgeHom_toIntLinearMap, periodLatticeMap_def,
-      ← IsUniformization.latticeMap_comp, Category.comp_id, Category.id_comp]
+      (h.homologicalHodgeHom h' hj hj' (toOverHom f)).comp
+        (homologicalHodgeComparison h hℂ hj) := by
+  unfold homologicalHodgeComparison homologicalHodgeMap homologicalHodgeStructure
+  rw [← IsUniformization.homologicalHodgeHom_comp, ← IsUniformization.homologicalHodgeHom_comp]
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- **Comparison of the cohomological Hodge structure with any uniformisation**: the morphism from
 the cohomological Hodge structure of `A` to that of a uniformisation `e` of `A`, induced by the
@@ -327,12 +337,9 @@ theorem cohomologicalHodgeComparison_comp_cohomologicalHodgeMap (f : A ⟶ B) :
   have := h.finite_toIntSubmodule_ker
   have := h'.free_toIntSubmodule_ker
   have := h'.finite_toIntSubmodule_ker
-  refine Hodge.HodgeStructure.Hom.ext fun φ ↦ ?_
-  -- Both sides are the transposes of the map of kernels of `f`.
-  simp only [Hodge.HodgeStructure.Hom.comp_toIntLinearMap, cohomologicalHodgeMap_toIntLinearMap,
-    cohomologicalHodgeComparison_toIntLinearMap,
-    IsUniformization.cohomologicalHodgeHom_toIntLinearMap, LinearMap.dualMap_comp_dualMap,
-    periodLatticeMap_def, ← IsUniformization.latticeMap_comp, Category.comp_id, Category.id_comp]
+  unfold cohomologicalHodgeComparison cohomologicalHodgeMap cohomologicalHodgeStructure
+  rw [← IsUniformization.cohomologicalHodgeHom_comp, ← IsUniformization.cohomologicalHodgeHom_comp]
+  simp only [Category.comp_id, Category.id_comp]
 
 end Independence
 

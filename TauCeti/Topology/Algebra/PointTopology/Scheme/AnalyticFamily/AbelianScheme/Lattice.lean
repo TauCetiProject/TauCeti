@@ -83,6 +83,12 @@ noncomputable abbrev periodLattice :
     Submodule ℤ (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) :=
   A.uniformization.ker.toIntSubmodule
 
+/-- The periods of `A` are the vectors that the uniformisation sends to zero. -/
+@[simp]
+theorem mem_periodLattice_iff {v : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ} :
+    v ∈ A.periodLattice ↔ A.uniformization v = 0 :=
+  AddMonoidHom.mem_ker
+
 /-- The period lattice is discrete. -/
 instance discreteTopology_periodLattice : DiscreteTopology A.periodLattice :=
   have := A.isUniformization_uniformization.discreteTopology_ker
@@ -150,13 +156,14 @@ theorem coe_periodLatticeMap_apply (f : A ⟶ B) (x : A.periodLattice) :
 
 /-- The identity induces the identity of the period lattice. -/
 @[simp]
-theorem periodLatticeMap_id : periodLatticeMap (𝟙 A) = LinearMap.id :=
-  A.isUniformization_uniformization.latticeMap_id
+theorem periodLatticeMap_id : periodLatticeMap (𝟙 A) = LinearMap.id := by
+  simp only [periodLatticeMap_def, toOverHom_id, IsUniformization.latticeMap_id]
 
 /-- A composite induces the composite of the maps of period lattices. -/
 theorem periodLatticeMap_comp (f : A ⟶ B) (g : B ⟶ C) :
-    periodLatticeMap (f ≫ g) = periodLatticeMap g ∘ₗ periodLatticeMap f :=
-  A.isUniformization_uniformization.latticeMap_comp B.isUniformization_uniformization
+    periodLatticeMap (f ≫ g) = periodLatticeMap g ∘ₗ periodLatticeMap f := by
+  simp only [periodLatticeMap_def, toOverHom_comp]
+  exact A.isUniformization_uniformization.latticeMap_comp B.isUniformization_uniformization
     C.isUniformization_uniformization (toOverHom f) (toOverHom g)
 
 /-- **A homomorphism of complex abelian schemes is determined by its map of period lattices.** -/
@@ -164,19 +171,20 @@ theorem periodLatticeMap_injective :
     Function.Injective (periodLatticeMap : (A ⟶ B) → A.periodLattice →ₗ[ℤ] B.periodLattice) := by
   intro f g hfg
   have h := (A.isUniformization_uniformization.latticeMap_eq_iff
-    B.isUniformization_uniformization (toOverHom f) (toOverHom g)).1 hfg
-  have hfg' : toOverHom f = toOverHom g :=
-    Over.OverMorphism.ext <| A.toOver.hom.ext_of_points (K := ℂ) B.toOver.hom
-      ((Over.w (toOverHom f)).trans (Over.w (toOverHom g)).symm) fun x ↦ by
-        simpa only [map_val] using congrArg Subtype.val (h x)
-  exact toOverFunctor.map_injective hfg'
+    B.isUniformization_uniformization (toOverHom f) (toOverHom g)).1 <| by
+      simpa only [periodLatticeMap_def] using hfg
+  exact hom_ext <| A.toOver.hom.ext_of_points (K := ℂ) B.toOver.hom
+    ((Over.w (toOverHom f)).trans (Over.w (toOverHom g)).symm) fun x ↦ by
+      simpa only [map_val] using congrArg Subtype.val (h x)
 
 variable (A) in
 /-- **Multiplication by `n` on an abelian scheme is multiplication by `n` on its period
 lattice.** -/
-theorem latticeMap_mulBy [IsCommMonObj A.toOver] (n : ℤ) :
+theorem latticeMap_mulBy (n : ℤ) :
+    haveI : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
     A.isUniformization_uniformization.latticeMap A.isUniformization_uniformization (A.mulBy n) =
       n • LinearMap.id := by
+  have : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
   have : IsMonHom (𝟙 A.toOver ^ n) := A.mulBy_eq_zpow n ▸ A.isMonHom_mulBy n
   simp only [mulBy_eq_zpow, IsUniformization.latticeMap_zpow, IsUniformization.latticeMap_id]
 
