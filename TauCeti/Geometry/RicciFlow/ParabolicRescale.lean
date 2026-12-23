@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Rescale
 public import TauCeti.Geometry.RicciFlow.Equation
 
 /-!
@@ -15,8 +16,9 @@ public import TauCeti.Geometry.RicciFlow.Equation
 
 A positive factor `Q` multiplies the metric by `Q` and replaces the time parameter
 `s` by `t₀ + s / Q`. The rescaled pairing is multiplied by `Q`, and terminal
-distances by its square root. The Ricci tensor is unchanged, and scalar and
-sectional curvatures are divided by `Q`. The affine change of time cancels the metric
+distances by its square root. At time zero, ball volumes at radius `r` scale by
+`(√Q)^dim` from the original radius `r / √Q`. The Ricci tensor is unchanged, and
+scalar and sectional curvatures are divided by `Q`. The affine change of time cancels the metric
 factor in the Ricci-flow equation, including for derivatives within a prescribed time set.
 
 ## References
@@ -29,8 +31,8 @@ factor in the Ricci-flow equation, including for derivatives within a prescribed
 
 public noncomputable section
 
-open Bundle Manifold Set TauCeti.WithMetric
-open scoped ContDiff Manifold
+open Bundle Manifold MeasureTheory Set TauCeti.WithMetric
+open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti.Manifold
 
@@ -86,6 +88,19 @@ theorem riemannianEDist_parabolicRescale_zero (t₀ : ℝ) {Q : ℝ} (hQ : 0 < Q
         riemannianEDist I (toWithMetric (g t₀) x) (toWithMetric (g t₀) y) := by
   rw [parabolicRescale_def, zero_div, add_zero, ← (g t₀).rescale_const_sqrt_sq hQ,
     (g t₀).riemannianEDist_rescale_const_sq (Real.sqrt_pos.mpr hQ)]
+
+/-- The terminal volume of a ball after parabolic rescaling is the original ball volume at
+the radius divided by `√Q`, multiplied by `√Q` to the dimension. -/
+theorem riemannianVolume_eball_parabolicRescale_zero [T3Space M] [LindelofSpace M]
+    (t₀ : ℝ) {Q : ℝ} (hQ : 0 < Q) (x : M) (r : ℝ≥0∞) :
+    letI : EMetricSpace (WithMetric (g t₀)) := .ofRiemannianMetric I _
+    letI : EMetricSpace (WithMetric (parabolicRescale g t₀ hQ 0)) := .ofRiemannianMetric I _
+    riemannianVolume I _ (Metric.eball (toWithMetric (parabolicRescale g t₀ hQ 0) x) r) =
+      ENNReal.ofReal (Real.sqrt Q ^ Module.finrank ℝ E) *
+        riemannianVolume I _
+          (Metric.eball (toWithMetric (g t₀) x) (r / ENNReal.ofReal (Real.sqrt Q))) := by
+  rw [parabolicRescale_def, zero_div, add_zero]
+  exact (g t₀).riemannianVolume_eball_rescale_const hQ x r
 
 variable [T2Space M]
 

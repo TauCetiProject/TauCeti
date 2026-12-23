@@ -359,7 +359,7 @@ theorem posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
 
 /-- A Pick matrix on finitely many points whose point `z none` and value `w none` are `0` is
 positive definite exactly when the Pick matrix of the other points and the values `w j / z j` is. -/
-theorem posDef_pickMatrix_option_zero_iff [Finite ι] {z w : Option ι → ℂ}
+theorem posDef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
     (hz₀ : z none = 0) (hw₀ : w none = 0) (hz : ∀ j, z (some j) ≠ 0)
     (hz₁ : ∀ j, ‖z (some j)‖ < 1) :
     (pickMatrix z w).PosDef ↔
@@ -603,7 +603,7 @@ private def UniqueIff (α : Type*) : Prop :=
     (InterpolantUnique z w ↔ ¬(pickMatrix z w).PosDef)
 
 /-- The inductive step of the uniqueness criterion, with the new point at `0`. -/
-private lemma uniqueIff_option_of_apply_none_eq_zero {α : Type*} [Finite α] (IH : UniqueIff α)
+private lemma uniqueIff_option_of_apply_none_eq_zero {α : Type*} (IH : UniqueIff α)
     {z : Option α → ℂ} (w : Option α → ℂ) (hinj : Injective z) (hz : ∀ i, ‖z i‖ < 1)
     (hz₀ : z none = 0) :
     InterpolantUnique z w ↔ ¬(pickMatrix z w).PosDef := by

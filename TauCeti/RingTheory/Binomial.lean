@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.Data.Nat.Choose.Central
 public import TauCeti.Algebra.Ring.Subgroup
@@ -16,6 +17,7 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 import Mathlib.Algebra.Module.Torsion.Field
 -- Proof-only: `ℕ`-scalars associate with multiplication in a nonassociative semiring.
 import Mathlib.GroupTheory.GroupAction.Ring
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Products of generalized binomial coefficients
@@ -68,6 +70,8 @@ span. This gives independence of integral toral constructions from a choice of l
   element `ε` satisfy `(n + 1) • (ε choose (n + 1)) = (-1) ^ n * ε`.
 * `TauCeti.Ring.choose_succ_smul_of_sq_eq_zero`: over a rational module, `ε choose (j + 1)` acts
   as `ε • ((-1) ^ j / (j + 1))` for a square-zero element `ε`.
+* `TauCeti.Ring.finsum_choose_zero_mul_smul`: a sum weighted by the coefficients `(0 choose i)`
+  is its term at `i = 0`.
 * `TauCeti.Ring.choose_intCast`: generalized binomial coefficients commute with integer casts.
 * `TauCeti.Ring.choose_add_intCast_mem`: additive subgroups containing the coefficients of `r`
   up to degree `n` contain the degree-`n` coefficient of every integer translate of `r`.
@@ -569,6 +573,20 @@ theorem choose_mul_add_one_eq (r : R) (k : ℕ) :
     Polynomial.smeval_C] at h
   simpa using h.symm
 
+/-- Generalized binomial coefficients satisfy
+`(r + 1 choose i + 1) (-i) + r (r choose i) = (r choose i + 1)`: the coefficient form of
+integration by parts against `(1 + z)^{r+1} / z`. It is the weighted Pascal identity
+`mul_weighted_choose_add_mul_choose` at `r + 1` with weight `c = -1`. -/
+theorem choose_succ_mul_neg_add_mul_choose (r : R) (i : ℕ) :
+    _root_.Ring.choose (r + 1) (i + 1) * -(i : R) + r * _root_.Ring.choose r i =
+      _root_.Ring.choose r (i + 1) := by
+  have h := mul_weighted_choose_add_mul_choose (r + 1) (-1) i
+  rw [add_sub_cancel_right, add_neg_cancel_right, succ_nsmul, nsmul_eq_mul, neg_one_mul,
+    neg_one_mul] at h
+  -- Natural-number casts commute with everything, so no commutativity of `R` is needed.
+  rw [mul_neg, ← Nat.cast_comm]
+  linear_combination (norm := abel) h
+
 end WeightedPascal
 
 /-! ## The product recursion for multiset coefficients -/
@@ -687,6 +705,16 @@ theorem multichoose_natCast {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPow
     | succ k ihk =>
       rw [Nat.cast_succ, _root_.Ring.multichoose_succ_succ, ← Nat.cast_succ, ihn, ihk,
         Nat.multichoose_succ_succ, Nat.cast_add]
+
+/-! ## The coefficients of zero -/
+
+/-- A sum weighted by the binomial coefficients `(0 choose i)` is its term at `i = 0`. -/
+theorem finsum_choose_zero_mul_smul {R X : Type*} [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] [AddCommMonoid X] [SMulWithZero R X] (c : ℕ → R) (f : ℕ → X) :
+    (∑ᶠ i : ℕ, (c i * _root_.Ring.choose (0 : R) i) • f i) = c 0 • f 0 := by
+  rw [finsum_eq_single _ 0 (fun i hi ↦ by
+    simp [_root_.Ring.choose_zero_pos R (Nat.pos_of_ne_zero hi)])]
+  simp
 
 /-! ## The coefficients of one -/
 
@@ -952,7 +980,8 @@ theorem intCast_choose_add_one_three {R : Type*} [Ring R] [Algebra ℚ R] (m : �
       (1 / 6 : ℚ) * ((m : ℚ) ^ 3 - m) := by
     rw [← TauCeti.Ring.choose_intCast,
       TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
-    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ, Nat.factorial]
+    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ,
+      Nat.factorial_succ, Nat.factorial_zero]
     ring
   have hR := congrArg (algebraMap ℚ R) hQ
   simpa only [map_intCast, map_mul, map_sub, map_pow] using hR

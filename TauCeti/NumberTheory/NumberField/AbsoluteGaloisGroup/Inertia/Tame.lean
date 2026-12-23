@@ -5,16 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.RelationValue
-public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
+public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cocycle
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Continuous `H¹` detection at tamely ramified places
@@ -37,6 +43,14 @@ on inertia and decomposition groups at tamely ramified places:
   trivially on a discrete `p`-torsion-free `G_E`-module `M`, `H1.evalCoinvariants γ x = 0` detects
   unramifiedness at every prime above `P`, and for classes unramified above `P`,
   `H1.evalCoinvariants φ x = 0` at an arithmetic Frobenius `φ` at `Q` detects vanishing on `D_Q`.
+* `TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt`: for `G_E` acting on
+  `V` through a homomorphism `ρ`, with the inertia above `P` acting trivially and `V` killed by an
+  integer prime to `P`, a locally constant cocycle vanishing at one tame generator above `P`
+  vanishes on the inertia above `P` (`TauCeti.GaloisRep.inertiaAbove`).
+* `TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt`: let
+  `c` be a ring automorphism of `E^alg` restricting to an automorphism `τ` of `E`. The same holds
+  on the inertia above `τ(P)` for a cocycle vanishing at `(c γ c⁻¹)⁻¹`, where `γ` is a tame
+  generator above `P`.
 
 ## References
 
@@ -53,6 +67,14 @@ Adapted from [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit
 `New.Selmer.eq_zero_on_inertiaGroup_of_tameGenerator`,
 `New.Selmer.eq_zero_on_inertiaAbove`, `New.Selmer.eq_zero_on_decompGroup`). The statements are
 adapted to `TauCeti.ContCohomology.H1` with new proofs.
+`TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt` and
+`TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt` are the
+steps at one place and at its conjugate of
+`New.Selmer.IsTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero`, in the folder `grh` of
+leanprover-community/riemann-hypothesis at bc0e48a9c6, file
+`src/New/Congruences/FirstOrder/EvenClasses.lean` (Apache 2.0, descended from grh-lean), stated
+here for cocycles with values in a module on which `G_E` acts through a homomorphism, and the
+second for any automorphism of `E` in place of complex conjugation.
 -/
 
 public section
@@ -212,5 +234,100 @@ theorem evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_at_place {M : Type*}
   exact (explicitRes1_inertiaGroup_eq_zero_iff_of_under_eq hQQ'' x).mp (hiff.mpr hγ0)
 
 end TameH1
+
+section TameAbove
+
+variable {E : Type} [Field E] [NumberField E] {Λ V : Type*} [Monoid Λ] [AddCommGroup V]
+  [DistribMulAction Λ V] {ρ : (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) →* Λ}
+  {z : (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) → V}
+
+/-- **Killing a tame generator removes the ramification at a place.** Let `v` be a finite place of
+the number field `E`, `A` a place of `E^alg` above `v` and `γ` a tame generator of inertia at `A`.
+Let `G_E` act on `V` through `ρ`, with every element of the inertia above `v` acting trivially, and
+let `V` be killed by an integer `N` prime to `v`. A locally constant cocycle `z` with `z γ = 0`
+vanishes on the inertia groups of all places of `E^alg` above `v`. -/
+theorem apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt {v : HeightOneSpectrum (𝓞 E)}
+    {N : ℕ} (hN : (N : 𝓞 E) ∉ v.asIdeal) (hV : ∀ x : V, N • x = 0)
+    (hρ : ∀ g ∈ inertiaAbove E (AlgebraicClosure E) {v}, ∀ x : V, ρ g • x = x)
+    (hlc : IsLocallyConstant z) (hz : ∀ g h, z (g * h) = z g + ρ g • z h)
+    {A : ValuationSubring (AlgebraicClosure E)} (hA : A.IsCenteredAt v.asIdeal)
+    {γ : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E} (hγ : A.IsTameGeneratorAt v γ)
+    (hzγ : z γ = 0) {g : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
+    (hg : g ∈ inertiaAbove E (AlgebraicClosure E) {v}) : z g = 0 := by
+  -- the action through `ρ`, for which `z` is a cocycle
+  let : DistribMulAction (Field.absoluteGaloisGroup E) V := DistribMulAction.compHom V ρ
+  -- `DistribMulAction.compHom` lets `g` act as `ρ g`, by definition
+  have hsmul (g : Field.absoluteGaloisGroup E) (x : V) : g • x = ρ g • x := (rfl)
+  have hcoc : IsCocycle₁ (G := Field.absoluteGaloisGroup E) z := fun g h ↦ by
+    rw [hsmul]
+    exact (hz g h).trans (add_comm _ _)
+  -- the inertia group of a prime of the integral closure centring a place above `v`
+  have hinertia {B : ValuationSubring (AlgebraicClosure E)} (hB : B.IsCenteredAt v.asIdeal)
+      {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime] (hBQ : B.IsCenteredAt Q)
+      {i : Field.absoluteGaloisGroup E} (hi : i ∈ inertiaGroup E Q) :
+      i ∈ inertiaAbove E (AlgebraicClosure E) {v} := by
+    rw [inertiaGroup_eq_map_inertiaSubgroup Q, ← hBQ.eq_valuationSubringAtPrime] at hi
+    exact map_inertiaSubgroup_subset_inertiaAbove (Set.mem_singleton v) hB hi
+  -- `A` is the localization of the integral closure at its centre `Q`, a prime over `v`
+  set Q := A.valuation.centerIdeal (integralClosure (𝓞 E) (AlgebraicClosure E))
+    A.valuation_algebraMap_integralClosure_le_one
+  have hAQ : A.IsCenteredAt Q := A.isCenteredAt_centerIdeal _
+  have : Q.IsPrime := hAQ.isPrime
+  have : Q.LiesOver v.asIdeal := ⟨(hAQ.under.unique hA).symm⟩
+  have hexp : ∀ i ∈ inertiaGroup E Q, ∀ x : V, i ^ 1 • x = x := fun i hi x ↦ by
+    rw [pow_one, hsmul]
+    exact hρ i (hinertia hA hAQ hi) x
+  have hM : ∀ x : V, ringChar (𝓞 E ⧸ v.asIdeal) • x = 0 → x = 0 := fun x hx ↦
+    Ideal.eq_zero_of_pow_smul_eq_zero_of_ringChar_smul_eq_zero (r := 1) hN
+      (by rw [pow_one]; exact hV x) hx
+  have h1 : ((1 : ℕ) : 𝓞 E) ∉ v.asIdeal := by
+    rw [Nat.cast_one]
+    exact v.isPrime.one_notMem
+  -- `z` vanishes on the inertia group of `Q`
+  have hzQ : ∀ i ∈ inertiaGroup E Q, z i = 0 := fun i hi ↦
+    apply_eq_zero_of_mem_inertiaGroup_of_isTameGeneratorAt hM h1 hexp
+      (fun x ↦ Filter.Eventually.of_forall fun i hi ↦ by simpa using hexp i hi x)
+      hcoc hlc (by rw [← hAQ.eq_valuationSubringAtPrime]; exact hγ) hzγ hi
+  -- the place of `g` is centred at a prime `Q'` over `v`, to which the vanishing passes
+  obtain ⟨w, hw, A', hA', hgA'⟩ := mem_inertiaAbove_iff.mp hg
+  rw [Set.mem_singleton_iff] at hw
+  subst hw
+  set Q' := A'.valuation.centerIdeal (integralClosure (𝓞 E) (AlgebraicClosure E))
+    A'.valuation_algebraMap_integralClosure_le_one
+  have hA'Q' : A'.IsCenteredAt Q' := A'.isCenteredAt_centerIdeal _
+  have : Q'.IsPrime := hA'Q'.isPrime
+  have hg' : g ∈ inertiaGroup E Q' := by
+    rw [inertiaGroup_eq_map_inertiaSubgroup Q', ← hA'Q'.eq_valuationSubringAtPrime]
+    exact hgA'
+  exact hcoc.apply_eq_zero_of_mem_inertiaGroup_of_under_eq
+    ((hAQ.under.unique hA).trans (hA'Q'.under.unique hA').symm) hzQ
+    (fun i hi x ↦ by rw [hsmul]; exact hρ i (hinertia hA' hA'Q' hi) x) hg'
+
+/-- **Killing a transported tame generator removes the ramification at the transported place.** Let
+`c` be a ring automorphism of `E^alg` restricting to an automorphism `τ` of the number field `E`,
+`A` a place of `E^alg` above a finite place `v` and `γ` a tame generator of inertia at `A`. Then
+`c γ c⁻¹` and its inverse are tame generators at the place `c • A` above `τ(v)`. So if `G_E` acts
+on `V` through `ρ`, with every element of the inertia above `τ(v)` acting trivially, and `V` is
+killed by an integer `N` prime to `v`, a locally constant cocycle `z` with `z ((c γ c⁻¹)⁻¹) = 0`
+vanishes on the inertia groups of all places of `E^alg` above `τ(v)`. -/
+theorem apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt {τ : E ≃+* E}
+    {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
+    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) = algebraMap E (AlgebraicClosure E) (τ x))
+    {v : HeightOneSpectrum (𝓞 E)} {N : ℕ} (hN : (N : 𝓞 E) ∉ v.asIdeal) (hV : ∀ x : V, N • x = 0)
+    (hρ : ∀ g ∈ inertiaAbove E (AlgebraicClosure E)
+      {HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) v},
+      ∀ x : V, ρ g • x = x)
+    (hlc : IsLocallyConstant z) (hz : ∀ g h, z (g * h) = z g + ρ g • z h)
+    {A : ValuationSubring (AlgebraicClosure E)} (hA : A.IsCenteredAt v.asIdeal)
+    {γ : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E} (hγ : A.IsTameGeneratorAt v γ)
+    (hzγ : z (τ.algAutCongr c hc γ)⁻¹ = 0) {g : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
+    (hg : g ∈ inertiaAbove E (AlgebraicClosure E)
+      {HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) v}) : z g = 0 :=
+  apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt
+    ((HeightOneSpectrum.natCast_mem_asIdeal_equivOfRingEquiv_iff _ v N).not.mpr hN) hV hρ hlc hz
+    (hA.ringEquiv_smul_equivOfRingEquiv hc)
+    (hγ.of_semiconj hc (τ.valuation_equivOfRingEquiv v) (τ.semiconj_algAutCongr c hc γ)).inv hzγ hg
+
+end TameAbove
 
 end TauCeti.GaloisRep

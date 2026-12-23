@@ -8,8 +8,8 @@ module
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 public import TauCeti.Order.Grade.FlagVector
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Finset.Max
 import TauCeti.Order.Chain
 import TauCeti.Order.Grade
 import TauCeti.Order.LTSeries
@@ -25,8 +25,8 @@ whose label word has shifted descent set `S`.
 The proof builds a bijection between chains of grade set `T` and maximal chains whose shifted
 descent set is contained in `T`, via `refineChain` (inserting the unique increasing saturated chain
 on each interval between consecutive nodes) and `restrictChain` (keeping the nodes of grades in
-`T`), giving `flagF_eq_sum_numChainsWithDescents`, and then applies Möbius inversion on the Boolean
-lattice (`IncidenceAlgebra.sum_Iic_eq_iff` and `Finset.mu_eq_neg_one_pow_card_sdiff`).
+`T`), giving `flagF_eq_sum_numChainsWithDescents`, and then inverts this relation over the subsets
+of `S` (`TauCeti.flagH_eq_of_forall_flagF_eq_sum`).
 
 See `TauCeti.Order.Grade.FlagVector` for flag vectors,
 `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic` for the R-labeling definitions,
@@ -49,7 +49,7 @@ public section
 
 namespace TauCeti
 
-open Finset IncidenceAlgebra
+open Finset
 
 namespace RLabeling
 
@@ -1025,25 +1025,9 @@ variable (P : Type*) [PartialOrder P] [Finite P] [BoundedOrder P] [GradeMinOrder
 word has (shifted) descent set `S`. -/
 theorem flagH_eq_numChainsWithDescents {lab : P → P → ℤ} (hlab : IsRLabeling P lab)
     {S : Finset ℕ} (hS : S ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
-    flagH P S = numChainsWithDescents P lab S := by
-  classical
-  let f : Finset ℕ → ℤ := fun U =>
-    if U ⊆ S then (numChainsWithDescents P lab U : ℤ) else 0
-  let g : Finset ℕ → ℤ := fun T => ∑ U ∈ Iic T, f U
-  have hg : ∀ T ⊆ S, g T = flagF P T := fun T hT => by
-    rw [flagF_eq_sum_numChainsWithDescents hlab (hT.trans hS)]
-    simpa [g, f, Finset.Iic_eq_powerset] using
-      Finset.sum_congr rfl fun U hU => ite_eq_left ((mem_powerset.1 hU).trans hT)
-  have hinv := ((IncidenceAlgebra.sum_Iic_eq_iff f g).1 (fun _ => rfl) S).symm
-  rw [Finset.Iic_eq_powerset] at hinv
-  rw [flagH_def]
-  calc
-    ∑ T ∈ S.powerset, (-1 : ℤ) ^ (S \ T).card * (flagF P T : ℤ)
-      = ∑ T ∈ S.powerset, IncidenceAlgebra.mu ℤ T S * g T := by
-        refine Finset.sum_congr rfl fun T hT => ?_
-        rw [Finset.mu_eq_neg_one_pow_card_sdiff (mem_powerset.1 hT), hg T (mem_powerset.1 hT)]
-    _ = f S := hinv
-    _ = numChainsWithDescents P lab S := ite_eq_left Subset.rfl
+    flagH P S = numChainsWithDescents P lab S :=
+  flagH_eq_of_forall_flagF_eq_sum P _ fun _ hT =>
+    flagF_eq_sum_numChainsWithDescents hlab (hT.trans hS)
 
 end RLabelingTheorem
 

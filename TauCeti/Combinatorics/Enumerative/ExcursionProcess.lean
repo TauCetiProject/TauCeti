@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.List.Intervals
 public import TauCeti.Combinatorics.Enumerative.LoopWord
 public import TauCeti.Combinatorics.Enumerative.SuccessorArray
+import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Data.List.Intervals
 
 /-!
 # The excursion process of a sequence
@@ -46,6 +48,9 @@ excursions is nothing but a prescribed finite path.
 * `TauCeti.not_mem_excursion`: an excursion does not visit its base state.
 * `TauCeti.loopPath_excursionPrefix`: the first excursions reconstruct the corresponding segment
   of the original sequence.
+* `TauCeti.sum_Ico_visitTime_eq_add_sum_excursion` and
+  `TauCeti.sum_range_visitTime_eq_add_sum_excursion`: a sum along the sequence up to a visit splits
+  into the sum before the first visit and the sums over the completed return cycles.
 * `TauCeti.loopSteps_excursionPrefix`: the number of reconstructed transitions is the difference
   of the endpoint visit times.
 * `TauCeti.visitCount_loopPathAt`: a loop visits its base state once per excursion.
@@ -170,6 +175,37 @@ theorem forall_not_mem_excursionPrefix (x : ℕ → α) (a : α) (m : ℕ) :
   rw [excursionPrefix_def] at he
   obtain ⟨k, -, rfl⟩ := List.mem_map.1 he
   exact not_mem_excursion x a k
+
+/-! ## Sums along a sequence, cycle by cycle -/
+
+/-- **The sum over one return cycle.** If the `(k + 1)`-st visit of `x` to `a` exists, the sum of
+`f (x i)` over the times from the `k`-th visit up to, but excluding, the `(k + 1)`-st is `f a` plus
+the sum of `f` over the `k`-th excursion. -/
+theorem sum_Ico_visitTime_eq_add_sum_excursion {M : Type*} [AddCommMonoid M]
+    (h : ∃ n, x n = a ∧ visitCount x a n = k + 1) (f : α → M) :
+    ∑ i ∈ Finset.Ico (visitTime x a k) (visitTime x a (k + 1)), f (x i) =
+      f a + ((excursion x a k).map f).sum := by
+  have hlt := visitTime_lt_visitTime_of_le h (Nat.lt_succ_self k) le_rfl
+  rw [Finset.sum_eq_sum_Ico_succ_bot hlt, apply_visitTime_of_le h k.le_succ, excursion_def,
+    List.map_map, List.sum_map_Ico]
+  rfl
+
+/-- **Cutting a sum along a sequence at its visits.** If the `m`-th visit of `x` to `a` exists, the
+sum of `f (x i)` over the times before that visit is the sum over the times before the first visit
+plus, for each of the `m` completed return cycles, `f a` and the sum of `f` over the corresponding
+excursion. -/
+theorem sum_range_visitTime_eq_add_sum_excursion {M : Type*} [AddCommMonoid M]
+    (h : ∃ n, x n = a ∧ visitCount x a n = m) (f : α → M) :
+    ∑ i ∈ Finset.range (visitTime x a m), f (x i) =
+      ∑ i ∈ Finset.range (visitTime x a 0), f (x i) +
+        ∑ j ∈ Finset.range m, (f a + ((excursion x a j).map f).sum) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hm := exists_visitCount_of_le h m.le_succ
+    rw [← Finset.sum_range_add_sum_Ico _
+        (visitTime_lt_visitTime_of_le h (Nat.lt_succ_self m) le_rfl).le,
+      sum_Ico_visitTime_eq_add_sum_excursion h, ih hm, Finset.sum_range_succ, add_assoc]
 
 /-- **A loop visits its base state once per excursion.** Counting the visits a loop makes to its
 base letter over its whole span counts its excursions, because an excursion never returns there. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.OptionalSampling
 public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -152,10 +153,10 @@ theorem Martingale.stoppedProcess_of_countable_range (hX : Martingale X ℱ μ)
 /-- The indicator-stopped form appearing in `ProbabilityTheory.IsStable` and
 `ProbabilityTheory.Locally` for a countable-range stopping time. On paths stopped at the bottom
 time the whole process is zero. -/
-theorem Martingale.stoppedProcess_indicator_of_countable_range [OrderBot ι]
+theorem Martingale.stopIndicator_of_countable_range [OrderBot ι]
     (hX : Martingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
-    Martingale (stoppedProcess (fun t ↦ {ω | ⊥ < τ ω}.indicator (X t)) τ) ℱ μ := by
-  rw [stoppedProcess_indicator_comm']
+    Martingale (stopIndicator τ X) ℱ μ := by
+  rw [stopIndicator_eq_indicator']
   refine (hX.stoppedProcess_of_countable_range hτ hc).indicator (fun t ↦ ℱ.mono bot_le _ ?_)
   simpa only [Set.compl_ofPred, not_le, WithTop.coe_bot] using (hτ ⊥).compl
 
@@ -172,14 +173,13 @@ variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- Countable-range stopping preserves native local martingales on a raw filtration.
 The native positive-time indicator is retained, and no path regularity is required. -/
-theorem martingale_stoppedProcess_indicator_of_countable_range
+theorem martingale_stopIndicator_of_countable_range
     (hX : Locally (fun Y ↦ MeasureTheory.Martingale Y ℱ P) ℱ X P)
     {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
-    Locally (fun Y ↦ MeasureTheory.Martingale Y ℱ P) ℱ
-      (MeasureTheory.stoppedProcess (fun t ↦ {ω | ⊥ < τ ω}.indicator (X t)) τ) P := by
-  refine ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
-  have hm := (hX.stoppedProcess_localSeq n).stoppedProcess_indicator_of_countable_range hτ hc
-  simpa only [MeasureTheory.stoppedProcess_indicator_comm', Set.indicator_indicator,
-    MeasureTheory.stoppedProcess_stoppedProcess, Set.inter_comm, inf_comm] using hm
+    Locally (fun Y ↦ MeasureTheory.Martingale Y ℱ P) ℱ (stopIndicator τ X) P := by
+  refine locally_iff_stopIndicator.mpr
+    ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
+  have hm := (hX.stopIndicator_localSeq n).stopIndicator_of_countable_range hτ hc
+  simpa only [stopIndicator_stopIndicator, inf_comm] using hm
 
 end ProbabilityTheory.Locally

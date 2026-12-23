@@ -65,7 +65,9 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   `|(σ^{1/2})'| ≤ (‖γ'‖ / ‖γ‖) σ^{1/2}` (`TauCeti.eventually_abs_deriv_sqrt_tailWeight_le`), and
   the lower bound
   `s⁻² = O(‖γ‖)` with `γ' = O(s⁻³)` makes `‖γ'‖ / ‖γ‖` of order `s⁻¹`, hence bounded, at `+∞`
-  (`TauCeti.isBigO_norm_div_norm_inv`, `TauCeti.isBigO_norm_mul_inv_norm_one`). So for a `C¹`
+  (`TauCeti.isBigO_norm_div_norm_inv`, `TauCeti.isBigO_norm_mul_inv_norm_one`); on a far tail the
+  fold estimates give the pointwise bounds `k ≤ s ‖γ‖^{1/2} ≤ K` and `s ‖γ'‖ ≤ K ‖γ‖`
+  (`TauCeti.exists_eventually_le_mul_sqrt_norm_and_le_of_fold`). So for a `C¹`
   velocity that does not vanish on `[a, ∞)`, these two fold estimates give
   `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line
   (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`), since `σ` is constant on `(-∞, a]`.
@@ -216,6 +218,43 @@ theorem isBigO_norm_mul_inv_norm_one (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[at
     (fun s ↦ ‖γ' s‖ * ‖γ s‖⁻¹) =O[atTop] fun _ ↦ (1 : ℝ) := by
   simpa only [div_eq_mul_inv] using
     (isBigO_norm_div_norm_inv hγ hγ').trans (tendsto_inv_atTop_zero.isBigO_one ℝ)
+
+/-- **Pointwise fold bounds on a tail.** Under the fold estimates `‖γ‖ ≍ s⁻²` and `γ' = O(s⁻³)`,
+there are constants `0 < k` and `K` such that eventually `k ≤ s ‖γ‖^{1/2} ≤ K`,
+`s ‖γ'‖ ≤ K ‖γ‖` and `‖γ‖ ≤ 1`: the asymptotic fold estimates become pointwise bounds on a far
+tail, the form in which estimates on a tail `(b, ∞)` take them. -/
+theorem exists_eventually_le_mul_sqrt_norm_and_le_of_fold {F : Type*} [SeminormedAddCommGroup F]
+    {γ γ' : ℝ → F}
+    (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ k K : ℝ, 0 < k ∧ ∀ᶠ s in atTop, k ≤ s * √‖γ s‖ ∧ s * √‖γ s‖ ≤ K ∧
+      s * ‖γ' s‖ ≤ K * ‖γ s‖ ∧ ‖γ s‖ ≤ 1 := by
+  obtain ⟨C₁, hC₁, h₁⟩ := hγ.2.exists_pos
+  obtain ⟨C₂, -, h₂⟩ := hγ.1.exists_pos
+  obtain ⟨C₃, hC₃, h₃⟩ := hγ'.exists_pos
+  have hγ0 : Tendsto (fun s ↦ ‖γ s‖) atTop (𝓝 0) :=
+    hγ.1.trans_tendsto ((tendsto_pow_atTop two_ne_zero).inv_tendsto_atTop)
+  refine ⟨(√C₁)⁻¹, max √C₂ (C₃ * C₁), by positivity, ?_⟩
+  filter_upwards [h₁.bound, h₂.bound, h₃.bound, eventually_gt_atTop 0,
+    hγ0.eventually (ge_mem_nhds one_pos)] with s hs₁ hs₂ hs₃ hs hγ1
+  simp only [norm_inv, norm_pow, Real.norm_of_nonneg hs.le, norm_norm] at hs₁ hs₂ hs₃
+  have hsγ : s * √‖γ s‖ = √(s ^ 2 * ‖γ s‖) := by
+    rw [Real.sqrt_mul (sq_nonneg s), Real.sqrt_sq hs.le]
+  refine ⟨?_, ?_, ?_, hγ1⟩
+  · rw [hsγ, ← Real.sqrt_inv]
+    refine Real.sqrt_le_sqrt ?_
+    rw [inv_le_iff_one_le_mul₀ hC₁]
+    calc (1 : ℝ) = (s ^ 2)⁻¹ * s ^ 2 := by field_simp
+      _ ≤ C₁ * ‖γ s‖ * s ^ 2 := by gcongr
+      _ = s ^ 2 * ‖γ s‖ * C₁ := by ring
+  · rw [hsγ]
+    refine (Real.sqrt_le_sqrt ?_).trans (le_max_left _ _)
+    calc s ^ 2 * ‖γ s‖ ≤ s ^ 2 * (C₂ * (s ^ 2)⁻¹) := by gcongr
+      _ = C₂ := by field_simp
+  · calc s * ‖γ' s‖ ≤ s * (C₃ * (s ^ 3)⁻¹) := by gcongr
+      _ = C₃ * (s ^ 2)⁻¹ := by field_simp
+      _ ≤ C₃ * (C₁ * ‖γ s‖) := by gcongr
+      _ ≤ max √C₂ (C₃ * C₁) * ‖γ s‖ := by rw [← mul_assoc]; gcongr; exact le_max_right _ _
 
 /-- **The fold estimates at `-∞` in the reversed coordinate.** If `s⁻² = O(‖γ s‖)` and
 `γ' = O(|s|⁻³)` as `s → -∞`, then `s⁻² = O(‖γ (-s)‖)` and `γ' (-s) = O(s⁻³)` as `s → ∞`. -/

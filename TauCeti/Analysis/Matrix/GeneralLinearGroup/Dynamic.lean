@@ -11,11 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -90,7 +89,10 @@ is not made here.
   `Subgroup.isClosed_dynamicUnipotent`: closedness, the last two for symmetric `X`.
 * `Subgroup.dynamicParabolic_inf_map_inverseTranspose`: for symmetric `X` and `θ`-stable `G`, the
   parabolic subgroup meets its `θ`-image in the Levi subgroup.
-* `Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`: the Levi decomposition `l * u`.
+* `Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`: the Levi decomposition `l * u`, for
+  `G` normalized by every `exp (t • X)`, as `GL m ℝ` is
+  (`Subgroup.exists_mem_top_eq_exp_mul_mul_exp`).
+* `Subgroup.exists_continuous_dynamicLevi_factor`: the factor `l` depends continuously on `l * u`.
 
 ## References
 
@@ -186,7 +188,7 @@ open scoped Matrix.Norms.Operator
 private lemma bddFlow_of_tendsto {X A L : Matrix m m ℝ} (h : Tendsto (flow X A) atTop (𝓝 L)) :
     BddFlow X A := by
   obtain ⟨C, hC⟩ :=
-    TauCeti.exists_forall_ge_norm_le_of_tendsto (continuous_flow X A).continuousOn h
+    (continuous_flow X A).continuousOn.exists_forall_ge_norm_le_of_tendsto h
   exact ⟨C, fun t ht i j ↦ (norm_apply_le_linfty_opNorm (flow X A t) i j).trans (hC t ht)⟩
 
 end Norm
@@ -302,6 +304,21 @@ theorem dynamicUnipotent_le (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
 theorem dynamicLevi_le (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) : G.dynamicLevi X ≤ G :=
   fun _ hg ↦ hg.1
 
+/-- The dynamic parabolic subgroup is monotone in the ambient subgroup. -/
+theorem dynamicParabolic_mono {G G' : Subgroup (GL m ℝ)} (h : G ≤ G') (X : Matrix m m ℝ) :
+    G.dynamicParabolic X ≤ G'.dynamicParabolic X := fun _ hg ↦
+  mem_dynamicParabolic.2 ((mem_dynamicParabolic.1 hg).imp_left (@h _))
+
+/-- The dynamic unipotent subgroup is monotone in the ambient subgroup. -/
+theorem dynamicUnipotent_mono {G G' : Subgroup (GL m ℝ)} (h : G ≤ G') (X : Matrix m m ℝ) :
+    G.dynamicUnipotent X ≤ G'.dynamicUnipotent X := fun _ hg ↦
+  mem_dynamicUnipotent.2 ((mem_dynamicUnipotent.1 hg).imp_left (@h _))
+
+/-- The dynamic Levi subgroup is monotone in the ambient subgroup. -/
+theorem dynamicLevi_mono {G G' : Subgroup (GL m ℝ)} (h : G ≤ G') (X : Matrix m m ℝ) :
+    G.dynamicLevi X ≤ G'.dynamicLevi X := fun _ hg ↦
+  mem_dynamicLevi.2 ((mem_dynamicLevi.1 hg).imp_left (@h _))
+
 /-- The dynamic unipotent subgroup lies in the dynamic parabolic subgroup: conjugates that
 converge are bounded. -/
 theorem dynamicUnipotent_le_dynamicParabolic (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
@@ -352,6 +369,17 @@ theorem dynamicLevi_inf_dynamicUnipotent (G : Subgroup (GL m ℝ)) (X : Matrix m
   have hflow : flow X g = fun _ ↦ (g : Matrix m m ℝ) := funext (flow_of_commute hg.1.2)
   have h : Tendsto (fun _ : ℝ ↦ (g : Matrix m m ℝ)) atTop (𝓝 1) := hflow ▸ hg.2.2
   exact Units.ext (tendsto_const_nhds_iff.1 h)
+
+/-- **The Levi factor is unique**: if `l` and `l'` lie in the dynamic Levi and `u` and
+`l'⁻¹ * (l * u)` in the dynamic unipotent subgroup, then `l' = l`. -/
+theorem eq_of_inv_mul_mul_mem_dynamicUnipotent {l l' u : GL m ℝ} (hl : l ∈ G.dynamicLevi X)
+    (hl' : l' ∈ G.dynamicLevi X) (hu : u ∈ G.dynamicUnipotent X)
+    (h : l'⁻¹ * (l * u) ∈ G.dynamicUnipotent X) : l' = l := by
+  have h1 : l'⁻¹ * l ∈ G.dynamicLevi X ⊓ G.dynamicUnipotent X := by
+    refine mem_inf.2 ⟨mul_mem (inv_mem hl') hl, ?_⟩
+    have := mul_mem h (inv_mem hu)
+    rwa [← mul_assoc, mul_inv_cancel_right] at this
+  rwa [dynamicLevi_inf_dynamicUnipotent, mem_bot, inv_mul_eq_one] at h1
 
 /-- If `l` lies in the dynamic Levi and `u` in the dynamic unipotent subgroup, the conjugates
 `exp (-t • X) * (l * u) * exp (t • X)` tend to `l` as `t → +∞`. So the Levi factor of an element
@@ -568,6 +596,24 @@ private lemma tendsto_flow_diagonal {B : Matrix m m ℝ} (h : ∀ i j, d i < d j
     simpa using (Real.tendsto_exp_atBot.comp
       (tendsto_id.atTop_mul_const_of_neg (sub_neg.2 hij))).mul_const (B i j)
 
+/-- For `X = O * diagonal d * O⁻¹`, the conjugates of an element `g` of the dynamic parabolic
+subgroup converge to its block-diagonal part in the basis `O`. -/
+private lemma tendsto_flow_of_mem_dynamicParabolic
+    (hX : X = O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)) (hg : g ∈ G.dynamicParabolic X) :
+    Tendsto (flow X g) atTop (𝓝 (O * diagonalPart d (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * g * O) *
+      ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))) := by
+  rw [tendsto_flow_iff_diagonal hX]
+  simpa only [inv_conj_conj] using
+    tendsto_flow_diagonal ((bddFlow_diagonal_iff _).1 ((bddFlow_iff_diagonal hX _).1 hg.2))
+
+omit [Fintype m] [DecidableEq m] in
+private lemma continuous_diagonalPart (d : m → ℝ) : Continuous (diagonalPart d) := by
+  refine continuous_matrix fun i j ↦ ?_
+  simp only [diagonalPart, of_apply]
+  split_ifs
+  · exact continuous_id.matrix_elem i j
+  · exact continuous_const
+
 private lemma tendsto_flow_diagonal_one_iff (B : Matrix m m ℝ) :
     Tendsto (flow (diagonal d) B) atTop (𝓝 1) ↔
       ∀ i j, d i ≤ d j → B i j = (1 : Matrix m m ℝ) i j := by
@@ -600,12 +646,9 @@ private lemma exists_mem_dynamicLevi_tendsto_flow (hG : IsClosed (G : Set (GL m 
     ∃ l ∈ G.dynamicLevi X, Tendsto (flow X g) atTop (𝓝 (l : Matrix m m ℝ)) := by
   obtain ⟨O, d, -, hXd⟩ := hX.exists_orthogonal_diagonal
   set Oi : Matrix m m ℝ := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)
-  have hB := (bddFlow_diagonal_iff _).1 ((bddFlow_iff_diagonal hXd _).1 hg.2)
   -- The limit is the block-diagonal part of `g` in an eigenbasis of `X`, read back.
   set L : Matrix m m ℝ := O * diagonalPart d (Oi * g * O) * Oi
-  have hlim : Tendsto (flow X g) atTop (𝓝 L) := by
-    rw [tendsto_flow_iff_diagonal hXd]
-    simpa only [L, Oi, inv_conj_conj] using tendsto_flow_diagonal hB
+  have hlim : Tendsto (flow X g) atTop (𝓝 L) := tendsto_flow_of_mem_dynamicParabolic hXd hg
   -- The conjugates all have determinant `det g`, so the limit is invertible.
   have hdet : L.det = (g : Matrix m m ℝ).det := by
     have h := (continuous_id.matrix_det.tendsto L).comp hlim
@@ -615,10 +658,8 @@ private lemma exists_mem_dynamicLevi_tendsto_flow (hG : IsClosed (G : Set (GL m 
   refine ⟨hunit.unit, ⟨?_, ?_⟩, by rwa [IsUnit.unit_spec]⟩
   · -- The conjugates lie in the closed subgroup `G`, so their limit does too.
     let F : ℝ → GL m ℝ := fun t ↦ (isUnit_exp ((-t) • X)).unit * g * (isUnit_exp (t • X)).unit
-    have hemb : IsOpenEmbedding (Units.val : GL m ℝ → Matrix m m ℝ) := by
-      open scoped Matrix.Norms.Operator in exact Units.isOpenEmbedding_val
     have hF : Tendsto F atTop (𝓝 hunit.unit) := by
-      rw [hemb.isEmbedding.tendsto_nhds_iff]
+      rw [(IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix m m ℝ)).isEmbedding.tendsto_nhds_iff]
       simp only [F, Function.comp_def, Units.val_mul, IsUnit.unit_spec]
       exact hlim
     refine hG.mem_of_tendsto hF (Eventually.of_forall fun t ↦ ?_)
@@ -757,6 +798,15 @@ theorem dynamicParabolic_inf_map_inverseTranspose
     rw [GeneralLinearGroup.coe_inverseTranspose, commute_iff_eq, ← hX.eq, ← transpose_mul,
       ← transpose_mul, hc.eq]
 
+/-- `GL m ℝ` is normalized by every `exp (t • X)`: the hypothesis on `G` of
+`Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent` and
+`Subgroup.exists_continuous_dynamicLevi_factor` holds for `G = ⊤`. -/
+theorem exists_mem_top_eq_exp_mul_mul_exp (X : Matrix m m ℝ) :
+    ∀ t : ℝ, ∀ g ∈ (⊤ : Subgroup (GL m ℝ)), ∃ h ∈ (⊤ : Subgroup (GL m ℝ)),
+      (h : Matrix m m ℝ) = exp ((-t) • X) * g * exp (t • X) := fun t g _ ↦
+  ⟨(isUnit_exp ((-t) • X)).unit * g * (isUnit_exp (t • X)).unit, mem_top _, by
+    simp only [Units.val_mul, IsUnit.unit_spec]⟩
+
 /-- **The Levi decomposition of the dynamic parabolic subgroup.** Let `X` be symmetric and let
 `G` be closed and normalized by every `exp (t • X)`. Then every element of the dynamic parabolic
 subgroup of `X` is uniquely `l * u` with `l` in the dynamic Levi subgroup and `u` in the dynamic
@@ -778,12 +828,34 @@ theorem existsUnique_dynamicLevi_mul_dynamicUnipotent (hG : IsClosed (G : Set (G
     exact h.congr key
   refine ⟨(l, l⁻¹ * g), ⟨hl, hu, mul_inv_cancel_left l g⟩, ?_⟩
   rintro ⟨l', u'⟩ ⟨hl', hu', rfl⟩
-  have h : l⁻¹ * l' ∈ G.dynamicLevi X ⊓ G.dynamicUnipotent X := by
-    refine mem_inf.2 ⟨(G.dynamicLevi X).mul_mem ((G.dynamicLevi X).inv_mem hl) hl', ?_⟩
-    rw [show l⁻¹ * l' = l⁻¹ * (l' * u') * u'⁻¹ by group]
-    exact (G.dynamicUnipotent X).mul_mem hu ((G.dynamicUnipotent X).inv_mem hu')
-  rw [dynamicLevi_inf_dynamicUnipotent, mem_bot, inv_mul_eq_one] at h
-  subst h
+  obtain rfl := eq_of_inv_mul_mul_mem_dynamicUnipotent hl' hl hu' hu
   simp
+
+/-- **The Levi factor is continuous.** Let `X` be symmetric and let `G` be closed and normalized by
+every `exp (t • X)`. The factor `l` of the Levi decomposition `g = l * u` of an element `g` of the
+dynamic parabolic subgroup (`Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`) is a
+continuous function of `g`. -/
+theorem exists_continuous_dynamicLevi_factor (hG : IsClosed (G : Set (GL m ℝ))) (hX : X.IsSymm)
+    (hGX : ∀ t : ℝ, ∀ g ∈ G, ∃ h ∈ G, (h : Matrix m m ℝ) = exp ((-t) • X) * g * exp (t • X)) :
+    ∃ L : G.dynamicParabolic X → GL m ℝ, Continuous L ∧
+      ∀ q, L q ∈ G.dynamicLevi X ∧ (L q)⁻¹ * q ∈ G.dynamicUnipotent X := by
+  have h (q : G.dynamicParabolic X) :=
+    (existsUnique_dynamicLevi_mul_dynamicUnipotent hG hX hGX q.property).exists
+  choose p hl hu hp using h
+  refine ⟨fun q ↦ (p q).1, ?_, fun q ↦ ⟨hl q, by
+    rw [← eq_inv_mul_iff_mul_eq.2 (hp q)]
+    exact hu q⟩⟩
+  obtain ⟨O, d, -, hXd⟩ := hX.exists_orthogonal_diagonal
+  have hemb : IsOpenEmbedding (Units.val : GL m ℝ → Matrix m m ℝ) := by
+    open scoped Matrix.Norms.Operator in exact Units.isOpenEmbedding_val
+  rw [hemb.isEmbedding.continuous_iff]
+  -- The Levi factor and the block-diagonal part of `q` are both the limit of its conjugates.
+  refine ((continuous_const.matrix_mul ((continuous_diagonalPart d).comp
+    ((continuous_const.matrix_mul (Units.continuous_val.comp continuous_subtypeVal)).matrix_mul
+      continuous_const))).matrix_mul continuous_const).congr fun q ↦
+        tendsto_nhds_unique (tendsto_flow_of_mem_dynamicParabolic hXd q.property) ?_
+  have hlim := tendsto_dynamicLevi_mul_dynamicUnipotent (hl q) (hu q)
+  rw [hp q] at hlim
+  exact hlim
 
 end Subgroup
