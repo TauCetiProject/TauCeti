@@ -224,13 +224,12 @@ theorem sub_mul_mul_integral_infDist_complexLineCone_le
     (c₀ - ε * B) * ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
       c₀ * ∫ x, infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ +
         ε * B * ∫ x, ‖ξ x‖ ∂μ := by
-  rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
-    ← integral_add (hD.const_mul _) (hξ.const_mul _)]
-  refine integral_mono_of_nonneg
-    (Filter.Eventually.of_forall fun x ↦ mul_nonneg (sub_nonneg.2 hc) infDist_nonneg)
-    ((hD.const_mul _).add (hξ.const_mul _)) ?_
-  filter_upwards [hΩ, hB, hε] with x hΩx hBx hεx
-  exact sub_mul_mul_infDist_complexLineCone_le hΩx hBx hεx hc (ξ x)
+  have h := mul_integral_infDist_complexLineCone_le (J := J) (J' := J') (sub_nonneg.2 hc)
+    (by
+      filter_upwards [hΩ, hB, hε] with x hΩx hBx hεx
+      exact sub_mul_mul_norm_sq_le_inner_ιMulti hΩx hBx hεx)
+    hB (hε.mono fun x h v ↦ norm_sub_rev (J' x v) (J x v) ▸ h v) hD hξ
+  rwa [sub_add_cancel] at h
 
 /-- **The cone defect for a tamed almost complex structure, up to `1 + O(ε)` and `O(ε)` times the
 mass.** Let `Ω x` tame `J' x` with constant `c₀ > 0`, with `‖Ω x‖ ≤ B`, and let `J x` be almost
