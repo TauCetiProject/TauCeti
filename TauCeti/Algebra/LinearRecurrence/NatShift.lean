@@ -19,16 +19,16 @@ vanishes for all large `n`.
 ## Main results
 
 * `TauCeti.funLeft_succ_pow_apply`: `(E ^ i f) n = f (n + i)` for the shift `E`.
-* `TauCeti.aeval_funLeft_succ_apply`: `(p(E) f) n = ∑ pᵢ • f (n + i)` for the shift `E`.
+* `Polynomial.aeval_funLeft_succ_apply`: `(p(E) f) n = ∑ pᵢ • f (n + i)` for the shift `E`.
 * `TauCeti.eq_zero_of_aeval_funLeft_succ_eq_zero`: if `p(E) f = 0`, the constant coefficient `p₀`
   satisfies `p₀ • x = 0 → x = 0` for `x : M`, and `f n = 0` for all large `n`, then `f = 0`.
 -/
 
 public section
 
-namespace TauCeti
-
 open Finset Polynomial
+
+namespace TauCeti
 
 /-- The `i`-th power of the shift of sequences sends `f` to `n ↦ f (n + i)`. -/
 theorem funLeft_succ_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
@@ -40,11 +40,15 @@ theorem funLeft_succ_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Mod
     congr 1
     omega
 
+end TauCeti
+
 /-- A polynomial `p` in the shift of sequences sends `f` to `n ↦ ∑ pᵢ • f (n + i)`. -/
-theorem aeval_funLeft_succ_apply {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    (p : R[X]) (f : ℕ → M) (n : ℕ) : aeval (LinearMap.funLeft R M Nat.succ) p f n =
+theorem Polynomial.aeval_funLeft_succ_apply {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (p : R[X]) (f : ℕ → M) (n : ℕ) : aeval (LinearMap.funLeft R M Nat.succ) p f n =
       ∑ i ∈ range (p.natDegree + 1), p.coeff i • f (n + i) := by
-  simp [aeval_eq_sum_range, funLeft_succ_pow_apply]
+  simp [aeval_eq_sum_range, TauCeti.funLeft_succ_pow_apply]
+
+namespace TauCeti
 
 /-- The factor `X - a` acts on sequences through the shift by `f ↦ (n ↦ f (n + 1) - a • f n)`. -/
 theorem aeval_funLeft_succ_X_sub_C_apply {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
