@@ -23,7 +23,8 @@ The sign convention and the diagonal comparison are those of `New.Data.gridSigns
 `grh/src/New/UpperBound/Objects/Parameters.lean` of lsernau/grh-lean (revision `72fead1`). The
 count around a square is `New.Data.negCount_gridSigns_add` in
 `src/New/Determinant/Chain/ChainNorms.lean` of leanprover-community/riemann-hypothesis (commit
-`bc0e48a9c6`).
+`bc0e48a9c6`), and the bound by the number of base indices is `h_neg` in the proof of
+`New.Data.negCount_gridSigns_add_lt` there.
 -/
 
 public section
@@ -141,8 +142,7 @@ private theorem occCount_gridSign_neg_one_eq_sum {enlarged : Bool} {r t i j : �
         (-1) =
       ∑ b : Fin (r + enlarged.toNat),
         if (o + (b + 1 - k) + min (b + 1 - k - o) j) % 2 = 1 then 1 else 0 := by
-  rw [Function.occCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
-    Fintype.sum_sum_type]
+  rw [Function.occCount_eq_sum, Fintype.sum_sum_type]
   have h1 : (1 : ℤˣ) ≠ -1 := by decide
   simp only [gridSign_inl_eq_neg_one_iff, Nat.odd_iff, gridSign_inr, h1, ↓reduceIte,
     Finset.sum_const_zero, add_zero]
