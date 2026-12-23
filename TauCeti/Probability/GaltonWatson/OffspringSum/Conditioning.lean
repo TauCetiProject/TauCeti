@@ -187,10 +187,11 @@ theorem tendsto_cond_offspring_frequency (ν : Measure ℕ) (hcrit : ν.offsprin
     (tendsto_exp_div_measureReal_sum ν hcrit (m := fun j ↦ ν.offspringSpan * j + 1) (K := 1)
       (fun j ↦ by omega) hε)
   have h := hind.cond_real_le_abs_card_filter_sub_le (s := range (ν.offspringSpan * j + 1))
-    (fun i _ ↦ measurable_pi_apply i .of_discrete)
-    (fun i _ ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).measureReal_preimage
-      MeasurableSet.of_discrete.nullMeasurableSet) hε.le
+    (fun i _ ↦ measurable_pi_apply i .of_discrete) hε.le
     {x : ℕ → ℕ | ∑ i ∈ range (ν.offspringSpan * j + 1), x i + 1 = ν.offspringSpan * j + 1}
+  have hp (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).measureReal_preimage
+    (MeasurableSet.of_discrete (s := A)).nullMeasurableSet
+  rw [Finset.sum_congr rfl fun i _ ↦ hp i, sum_const, nsmul_eq_mul] at h
   simpa only [card_range, Set.mem_preimage, measureReal_def] using h
 
 /-- Given that the first `n` offspring numbers add up to `n - 1`, all the blocks of `ℓ` successive

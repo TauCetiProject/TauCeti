@@ -14,6 +14,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Elementary theory of the geometric distribution
@@ -176,8 +177,7 @@ theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
 /-- The geometric law with parameter `½` has mass `2^(-k-1)` at `k`. -/
 theorem geometricMeasure_half_singleton (k : ℕ) :
     geometricMeasure unitInterval.half {k} = 2⁻¹ ^ (k + 1) := by
-  have h0 : unitInterval.half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
-  rw [geometricMeasure_singleton h0]
+  rw [geometricMeasure_singleton unitInterval.half_ne_zero]
   have : (1 - (unitInterval.half : ℝ)) ^ k * (unitInterval.half : ℝ) = (2⁻¹ : ℝ) ^ (k + 1) := by
     simp only [unitInterval.coe_half, pow_succ]
     norm_num

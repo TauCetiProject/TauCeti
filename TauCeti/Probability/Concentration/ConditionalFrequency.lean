@@ -13,21 +13,21 @@ import TauCeti.Probability.Concentration.SubgaussianTail
 /-!
 # Frequencies of independent events given a rare event
 
-Let `E i` be independent events of the same probability `p`. By Hoeffding's inequality, the
-proportion of the events `E i`, `i ∈ s`, that occur is at distance at least `ε` from `p` with
-probability at most `2 exp (-2 ε² #s)`. Conditioning on an event `A` multiplies this bound by at
-most `1 / P(A)`. So as long as `P(A)` is not exponentially small in `#s`, the proportion is still
-close to `p` given `A`.
+Let `E i` be independent events. By Hoeffding's inequality, the proportion of the events `E i`,
+`i ∈ s`, that occur is at distance at least `ε` from its mean, the average of the probabilities
+`P(E i)`, with probability at most `2 exp (-2 ε² #s)`. Conditioning on an event `A` multiplies this
+bound by at most `1 / P(A)`. So as long as `P(A)` is not exponentially small in `#s`, the proportion
+is still close to its unconditional mean given `A`.
 
-If moreover all the events `E i` have the same conditional probability given `A`, this conditional
-probability is the conditional mean of the proportion, hence it is close to `p`: conditioning on
-`A` barely changes the probability of `E i`. This is how laws conditioned on the value of a sum are
-compared with product laws.
+If moreover all the events `E i` have the same probability `p`, and the same conditional probability
+given `A`, this conditional probability is the conditional mean of the proportion, hence it is close
+to `p`: conditioning on `A` barely changes the probability of `E i`. This is how laws conditioned on
+the value of a sum are compared with product laws.
 
 ## Main results
 
 * `ProbabilityTheory.iIndepSet.measureReal_le_abs_card_filter_sub_le`: Hoeffding's inequality for
-  the number of independent events of probability `p` that occur.
+  the number of independent events that occur.
 * `ProbabilityTheory.iIndepSet.cond_real_le_abs_card_filter_sub_le`: its conditional form.
 * `ProbabilityTheory.iIndepSet.abs_cond_real_sub_le`: the comparison of the conditional and the
   unconditional probabilities.
@@ -47,28 +47,28 @@ namespace ProbabilityTheory
 variable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {E : ι → Set Ω}
 
 open Classical in
-/-- **Hoeffding's inequality for a number of events.** Among independent events `E i`, `i ∈ s`, of
-probability `p`, the number of those that occur differs from `#s p` by at least `ε #s` with
+/-- **Hoeffding's inequality for a number of events.** Among independent events `E i`, `i ∈ s`, the
+number of those that occur differs from its mean `∑ i ∈ s, P(E i)` by at least `ε #s` with
 probability at most `2 exp (-2 ε² #s)`. -/
 theorem iIndepSet.measureReal_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s : Finset ι}
-    (hM : ∀ i ∈ s, MeasurableSet (E i)) {p : ℝ} (hp : ∀ i ∈ s, P.real (E i) = p) {ε : ℝ}
-    (hε : 0 ≤ ε) :
-    P.real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - #s * p|} ≤
+    (hM : ∀ i ∈ s, MeasurableSet (E i)) {ε : ℝ} (hε : 0 ≤ ε) :
+    P.real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i)|} ≤
       2 * Real.exp (-(2 * ε ^ 2 * #s)) := by
   have := hE.isProbabilityMeasure
-  let Y (i : ι) (ω : Ω) : ℝ := (E i).indicator (fun _ ↦ 1) ω - p
+  let Y (i : ι) (ω : Ω) : ℝ := (E i).indicator (fun _ ↦ 1) ω - P.real (E i)
   have hY : iIndepFun Y P :=
-    (hE.iIndepFun_indicator (β := ℝ)).comp (fun _ x ↦ x - p) fun _ ↦ measurable_id.sub_const p
+    (hE.iIndepFun_indicator (β := ℝ)).comp (fun i x ↦ x - P.real (E i)) fun _ ↦
+      measurable_id.sub_const _
   have hsub : ∀ i ∈ s, HasSubgaussianMGF (Y i) ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2) P := fun i hi ↦ by
-    have hmean : ∫ ω, (E i).indicator (fun _ ↦ (1 : ℝ)) ω ∂P = p := by
-      rw [← hp i hi]
-      exact integral_indicator_one (hM i hi)
+    have hmean : ∫ ω, (E i).indicator (fun _ ↦ (1 : ℝ)) ω ∂P = P.real (E i) :=
+      integral_indicator_one (hM i hi)
     have h := hasSubgaussianMGF_of_mem_Icc (μ := P) (a := 0) (b := 1)
       (measurable_const.indicator (hM i hi)).aemeasurable
       (.of_forall fun ω ↦ ⟨Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω,
         Set.indicator_le_self' (fun _ _ ↦ zero_le_one) ω⟩)
     rwa [hmean] at h
-  have hsum (ω : Ω) : ∑ i ∈ s, Y i ω = (#{i ∈ s | ω ∈ E i} : ℝ) - #s * p := by
+  have hsum (ω : Ω) : ∑ i ∈ s, Y i ω =
+      (#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i) := by
     simp [Y, Finset.sum_sub_distrib, Set.indicator_apply]
   have h := (HasSubgaussianMGF.sum_of_iIndepFun hY hsub).measureReal_abs_ge_le
     (mul_nonneg hε (Nat.cast_nonneg #s))
@@ -83,19 +83,19 @@ theorem iIndepSet.measureReal_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s 
 
 open Classical in
 /-- **The frequency of independent events given a rare event.** Given an event `A`, the number of
-the independent events `E i`, `i ∈ s`, of probability `p` that occur differs from `#s p` by at least
-`ε #s` with conditional probability at most `2 exp (-2 ε² #s) / P(A)`. The set `A` is arbitrary
-and need not be measurable; when `P(A) = 0` both sides are `0`. -/
+the independent events `E i`, `i ∈ s`, that occur differs from its unconditional mean
+`∑ i ∈ s, P(E i)` by at least `ε #s` with conditional probability at most
+`2 exp (-2 ε² #s) / P(A)`. The set `A` is arbitrary and need not be measurable; when `P(A) = 0` both
+sides are `0`. -/
 theorem iIndepSet.cond_real_le_abs_card_filter_sub_le (hE : iIndepSet E P) {s : Finset ι}
-    (hM : ∀ i ∈ s, MeasurableSet (E i)) {p : ℝ} (hp : ∀ i ∈ s, P.real (E i) = p) {ε : ℝ}
-    (hε : 0 ≤ ε) (A : Set Ω) :
-    P[|A].real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - #s * p|} ≤
+    (hM : ∀ i ∈ s, MeasurableSet (E i)) {ε : ℝ} (hε : 0 ≤ ε) (A : Set Ω) :
+    P[|A].real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i)|} ≤
       2 * Real.exp (-(2 * ε ^ 2 * #s)) / P.real A := by
   have := hE.isProbabilityMeasure
   rw [cond, measureReal_ennreal_smul_apply, ENNReal.toReal_inv, ← measureReal_def, inv_mul_eq_div]
   gcongr
   exact (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.restrict_apply_le _ _)).trans
-    (hE.measureReal_le_abs_card_filter_sub_le hM hp hε)
+    (hE.measureReal_le_abs_card_filter_sub_le hM hε)
 
 /-- **Conditioning on an event that is not too rare.** Let the independent events `E i`, `i ∈ s`,
 have probability `p`, and let them have the same conditional probability `q` given a set `A` of
@@ -148,7 +148,8 @@ theorem iIndepSet.abs_cond_real_sub_le (hE : iIndepSet E P) {s : Finset ι} (hs 
       rw [integral_add (integrable_const _) hBint, integral_const, probReal_univ, one_smul,
         integral_indicator₀ hB, setIntegral_const, smul_eq_mul]
       ring
-  exact (le_of_mul_le_mul_left hdev hs0).trans
-    (add_le_add_right (hE.cond_real_le_abs_card_filter_sub_le hM hp hε A) ε)
+  have hBle := hE.cond_real_le_abs_card_filter_sub_le hM hε A
+  rw [sum_congr rfl hp, sum_const, nsmul_eq_mul] at hBle
+  exact (le_of_mul_le_mul_left hdev hs0).trans (add_le_add_right hBle ε)
 
 end ProbabilityTheory

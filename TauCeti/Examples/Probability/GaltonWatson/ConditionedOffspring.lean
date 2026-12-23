@@ -15,6 +15,7 @@ import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 import TauCeti.Probability.Distributions.Sums
 import TauCeti.Probability.GaltonWatson.OffspringSum.LowerBound
 import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: offspring numbers conditioned on their sum
@@ -40,14 +41,12 @@ illustrate `MeasureTheory.Measure.tendsto_cond_offspring_prefix` and its hypothe
 public section
 
 open MeasureTheory MeasureTheory.Measure ProbabilityTheory Filter Finset
-open unitInterval (half)
+open unitInterval (half half_ne_zero)
 open scoped ENNReal Topology
 
 namespace TauCeti.Examples.ConditionedOffspring
 
 open Probability (geometricMeasure_half_singleton)
-
-theorem half_ne_zero : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
 
 /-! ### Geometric offspring -/
 
@@ -146,8 +145,7 @@ to `n - 1` is `0` with probability `1 / n`. Here `n = m + 1`. -/
 theorem cond_apply_zero_bernoulliMeasure_half (m : ℕ) :
     (infinitePi fun _ : ℕ ↦ bernoulliMeasure (1 : ℕ) 0 half)[|{x : ℕ → ℕ |
       ∑ i ∈ range (m + 1), x i + 1 = m + 1}] {x : ℕ → ℕ | x 0 = 0} = ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-  have h0 : bernoulliMeasure (1 : ℕ) 0 half {0} = 2⁻¹ := by
-    simpa using convolutionPower_bernoulliMeasure_half 1 0
+  have h0 : bernoulliMeasure (1 : ℕ) 0 half {0} = 2⁻¹ := by simp
   have hpow : (2⁻¹ : ℝ≥0∞) ^ (m + 1) ≠ 0 := by simp
   have hpow' : (2⁻¹ : ℝ≥0∞) ^ (m + 1) ≠ ∞ := by simp
   rw [cond_offspring_zero_eq, convolutionPower_bernoulliMeasure_half,
