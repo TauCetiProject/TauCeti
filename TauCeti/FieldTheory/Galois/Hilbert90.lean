@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.GroupTheory.GroupAction.Involution
 
 /-!
 # Hilbert's Theorem 90 for cyclic extensions in every universe
@@ -43,12 +44,12 @@ pair `{α, -α}` gives such an `a α`, and the existence of equivariant maps
 * `TauCeti.exists_smul_div_eq_iff_norm_eq_one`: Hilbert's Theorem 90 for a cyclic Galois
   extension, together with its converse.
 * `TauCeti.exists_apply_sub_eq_iff_trace_eq_zero`: its additive form.
-* `TauCeti.isMulCoboundary₁_of_isMulCocycle₁_of_faithfulSMul`: Noether's form of Hilbert 90 for
-  a finite group acting faithfully on a field.
+* `groupCohomology.IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul`: Noether's form of Hilbert 90
+  for a finite group acting faithfully on a field.
 * `MonoidHom.exists_smul_eq_mul_of_injective`: a character `χ` of a finite group `H`, embedded
   by `π` in such a group, with fixed values has an eigenvector: `π h • x = χ h * x`.
-* `TauCeti.exists_apply_smul_eq_and_apply_neg_eq`: an equivariant family of units on a set with
-  a free involution that changes sign under the involution.
+* `Function.Involutive.exists_apply_smul_eq_and_apply_neg_eq`: an equivariant family of units on
+  a set with a free involution that changes sign under the involution.
 
 ## References
 
@@ -146,13 +147,16 @@ section Faithful
 `Units.mulDistribMulActionRight`, which is not a global instance. -/
 attribute [local instance] Units.mulDistribMulActionRight
 
-variable {G E : Type*} [Group G] [Field E] [MulSemiringAction G E] [FaithfulSMul G E]
+variable {G E : Type*} [Field E]
 
 /-- **Noether's form of Hilbert's Theorem 90 for a faithful action.** Let a finite group `G` act
 faithfully on a field `E` by ring automorphisms. Every multiplicative `1`-cocycle `f : G → Eˣ`,
 that is `f (g * h) = g • f h * f g`, is a coboundary: `f g = g • x / x` for some `x : Eˣ`. -/
-theorem isMulCoboundary₁_of_isMulCocycle₁_of_faithfulSMul [Finite G] {f : G → Eˣ}
-    (hf : IsMulCocycle₁ f) : IsMulCoboundary₁ f := by
+theorem _root_.groupCohomology.IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul [Group G] [Finite G]
+    [MulSemiringAction G E] [FaithfulSMul G E] {f : G → Eˣ} (hf : IsMulCocycle₁ f) :
+    IsMulCoboundary₁ f := by
+  -- The transport argument follows
+  -- `TauCeti.IsProfiniteGaloisGroup.isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant`.
   -- `G` is the Galois group of `E` over its fixed field.
   let e := FixedPoints.toAlgAutMulEquiv G E
   have he (g : G) (y : Eˣ) : (e g : E ≃ₐ[FixedPoints.subfield G E] E) • y = g • y :=
@@ -164,57 +168,21 @@ theorem isMulCoboundary₁_of_isMulCocycle₁_of_faithfulSMul [Finite G] {f : G 
   exact ⟨x, fun g ↦ by simpa [he] using hx (e g)⟩
 
 /-- **Eigenvectors of a character.** Let `π : H →* G` be an injective homomorphism from a finite
-group `H` to a group `G` that acts faithfully on a field `E`. Let `χ : H →* Eˣ` be a character
+group `H` to a monoid `G` that acts faithfully on a field `E`. Let `χ : H →* Eˣ` be a character
 whose values are fixed by the elements `π g`. Then some unit `x` satisfies `π h • x = χ h * x`
 for every `h`. -/
-theorem _root_.MonoidHom.exists_smul_eq_mul_of_injective {H : Type*} [Group H] [Finite H]
+theorem _root_.MonoidHom.exists_smul_eq_mul_of_injective [Monoid G] [MulSemiringAction G E]
+    [FaithfulSMul G E] {H : Type*} [Group H] [Finite H]
     (π : H →* G) (hπ : Function.Injective π) (χ : H →* Eˣ) (hχ : ∀ g h : H, π g • χ h = χ h) :
     ∃ x : Eˣ, ∀ h, π h • x = χ h * x := by
   let _ : MulSemiringAction H E := MulSemiringAction.compHom E π
   have : FaithfulSMul H E := ⟨fun h ↦ hπ (eq_of_smul_eq_smul h)⟩
   -- A character with fixed values is a cocycle.
-  obtain ⟨x, hx⟩ := isMulCoboundary₁_of_isMulCocycle₁_of_faithfulSMul (f := χ) fun g h ↦
+  obtain ⟨x, hx⟩ := IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul (f := χ) fun g h ↦
     (map_mul χ g h).trans ((mul_comm _ _).trans (congrArg (· * χ g) (hχ g h).symm))
-  exact ⟨x, fun h ↦ (div_mul_cancel _ x).symm.trans (congrArg (· * x) (hx h))⟩
+  exact ⟨x, fun h ↦ div_eq_iff_eq_mul.mp (hx h)⟩
 
 end Faithful
-
-section Involution
-
-variable {X : Type*} {ε : X → X}
-
-/-- The action of `ℤˣ` through an involution `ε`: the unit `-1` acts by `ε`. -/
-def _root_.Function.Involutive.toPermHom (hε : Function.Involutive ε) : ℤˣ →* Equiv.Perm X where
-  toFun u := if u = 1 then 1 else hε.toPerm
-  map_one' := by simp
-  map_mul' u v := by
-    rcases Int.units_eq_one_or u with rfl | rfl <;>
-      rcases Int.units_eq_one_or v with rfl | rfl <;> ext <;> simp [hε _]
-
-/-- The unit `1` acts trivially and `-1` acts by `ε`. -/
-@[simp]
-theorem _root_.Function.Involutive.toPermHom_apply (hε : Function.Involutive ε) (u : ℤˣ) (x : X) :
-    hε.toPermHom u x = if u = 1 then x else ε x := by
-  split_ifs <;> simp [Function.Involutive.toPermHom, *]
-
-/-- If the involution `ε` has no fixed point, then the units `1` and `-1` move each point to
-two different points. -/
-theorem _root_.Function.Involutive.toPermHom_apply_left_injective (hε : Function.Involutive ε)
-    (hfix : ∀ x, ε x ≠ x) (x : X) : Function.Injective (hε.toPermHom · x) := fun u v h ↦ by
-  simp only [Function.Involutive.toPermHom_apply] at h
-  rcases Int.units_eq_one_or u with rfl | rfl <;>
-    rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [Ne.symm (hfix x)]
-
-/-- If the involution `ε` commutes with an action of `G`, then so does the action of `ℤˣ`
-through `ε`. -/
-theorem _root_.Function.Involutive.commute_toPermHom {G : Type*} [Group G] [MulAction G X]
-    (hε : Function.Involutive ε) (hG : ∀ (σ : G) x, ε (σ • x) = σ • ε x) (σ : G) (u : ℤˣ) :
-    Commute (MulAction.toPermHom G X σ) (hε.toPermHom u) := Equiv.ext fun x ↦ by
-  simp only [Equiv.Perm.mul_apply, MulAction.toPermHom_apply, MulAction.toPerm_apply,
-    Function.Involutive.toPermHom_apply]
-  split_ifs <;> simp [hG]
-
-end Involution
 
 section AData
 
@@ -227,26 +195,27 @@ open _root_.MulAction in
 by ring automorphisms, and act on a set `R`. Let `neg` be an involution of `R` without fixed
 points that commutes with the action. Then there is `a : R → Eˣ` with `a (σ • α) = σ • a α` and
 `a (neg α) = -a α`. For the roots of a maximal torus this is the existence of a-data. -/
-theorem exists_apply_smul_eq_and_apply_neg_eq [Finite G] {R : Type*} [MulAction G R]
-    {neg : R → R} (hneg : Function.Involutive neg) (hcomm : ∀ (σ : G) α, neg (σ • α) = σ • neg α)
+theorem _root_.Function.Involutive.exists_apply_smul_eq_and_apply_neg_eq [Finite G] {R : Type*}
+    [MulAction G R] {neg : R → R} (hneg : Function.Involutive neg)
+    (hcomm : ∀ (σ : G) α, neg (σ • α) = σ • neg α)
     (hfix : ∀ α, neg α ≠ α) :
     ∃ a : R → Eˣ, (∀ (σ : G) α, a (σ • α) = σ • a α) ∧ ∀ α, a (neg α) = -a α := by
   let ψ : ℤˣ →* Eˣ := Units.map (Int.castRingHom E).toMonoidHom
-  have hψ (σ : G) (u : ℤˣ) : σ • ψ u = ψ u := by
-    rcases Int.units_eq_one_or u with rfl | rfl <;> ext <;> simp [ψ]
-  let _ : MulAction (G × ℤˣ) R := MulAction.compHom R <|
-    (MulAction.toPermHom G R).noncommCoprod hneg.toPermHom (hneg.commute_toPermHom hcomm)
-  let _ : MulAction (G × ℤˣ) Eˣ := MulAction.compHom Eˣ <|
-    (MulAction.toPermHom G Eˣ).noncommCoprod ((MulAction.toPermHom Eˣ Eˣ).comp ψ)
-      fun σ u ↦ Equiv.ext fun y ↦ by simp [smul_mul', hψ]
-  have hR (g : G × ℤˣ) (β : R) : g • β = g.1 • hneg.toPermHom g.2 β := rfl
-  have hE (g : G × ℤˣ) (y : Eˣ) : g • y = g.1 • (ψ g.2 * y) := rfl
+  have hψ (σ : G) (u : ℤˣ) : σ • ψ u = ψ u :=
+    Units.ext (map_intCast (MulSemiringAction.toRingHom G E σ) (u : ℤ))
+  let _ : MulAction (G × ℤˣ) R := compHom R <| (toPermHom G R).noncommCoprod hneg.toPermHom
+    fun σ ↦ hneg.commute_toPermHom _ (hcomm σ)
+  let _ : MulAction (G × ℤˣ) Eˣ := compHom Eˣ <| (toPermHom G Eˣ).noncommCoprod
+    ((toPermHom Eˣ Eˣ).comp ψ) fun σ u ↦
+      Equiv.Perm.commute_iff_functionCommute.2 fun y ↦ by simp [smul_mul', hψ]
+  have hR (g : G × ℤˣ) (β : R) : g • β = g.1 • hneg.toPermHom g.2 β := by simp [compHom_smul_def]
+  have hE (g : G × ℤˣ) (y : Eˣ) : g • y = g.1 • (ψ g.2 * y) := by simp [compHom_smul_def]
   obtain ⟨f⟩ := (MulAction.nonempty_mulActionHom_iff (G := G × ℤˣ) (Y := Eˣ)).2 fun (α : R) ↦ by
     have hinj : Function.Injective ((MonoidHom.fst G ℤˣ).comp (stabilizer (G × ℤˣ) α).subtype) :=
       fun h k (h1 : (h : G × ℤˣ).1 = (k : G × ℤˣ).1) ↦ by
         have h2 := (mem_stabilizer_iff.1 h.property).trans (mem_stabilizer_iff.1 k.property).symm
         rw [hR, hR, h1, smul_left_cancel_iff] at h2
-        exact Subtype.ext (Prod.ext h1 (hneg.toPermHom_apply_left_injective hfix α h2))
+        exact Subtype.ext (Prod.ext h1 (hneg.toPermHom_apply_left_injective α (hfix α) h2))
     obtain ⟨x, hx⟩ := MonoidHom.exists_smul_eq_mul_of_injective _ hinj
       ((ψ.comp (MonoidHom.snd G ℤˣ)).comp (stabilizer (G × ℤˣ) α).subtype) fun _ _ ↦ hψ _ _
     refine ⟨x, fun g hg ↦ ?_⟩
