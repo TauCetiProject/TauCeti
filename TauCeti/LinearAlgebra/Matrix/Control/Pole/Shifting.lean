@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Control.Feedback
 import TauCeti.LinearAlgebra.Matrix.Control.Pole.Placement
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Pole placement with several inputs
@@ -134,10 +135,7 @@ theorem exists_feedback_reachableSubspace_replicateCol {K : Type*} [Field K]
     rw [hx]
     have h := mulVec_mem_reachableSubspace (A := A + B * F)
       (B := replicateCol Unit (B *ᵥ v)) (Pi.single () 1)
-    have hcol : (replicateCol Unit (B *ᵥ v)).col () = B *ᵥ v := by
-      ext i
-      rw [col_apply, replicateCol_apply]
-    simpa only [SetLike.mem_coe, mulVec_single_one, hcol] using h
+    simpa only [SetLike.mem_coe, mulVec_single_one, col_replicateCol] using h
   | succ i ih =>
     have h := mulVec_mem_reachableSubspace_of_mem ih
     rw [add_mulVec, ← mulVec_mulVec, hF, hu] at h

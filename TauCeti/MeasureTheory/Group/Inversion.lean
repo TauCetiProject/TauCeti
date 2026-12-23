@@ -25,6 +25,8 @@ The intended use is the change of variables `∫ f g⁻¹ dg = ∫ f g dg` in in
 equal to `2` this map preserves the inner product, which is what turns a statement about a function
 into the corresponding statement about its inverse-translate.
 
+For additive groups, `negLpₗᵢ` gives the corresponding reflection `f ↦ (x ↦ f (−x))`.
+
 ## Main definitions
 
 * `TauCeti.invLpₗᵢ`: precomposition with inversion, as a linear isometric equivalence of `Lp E p μ`.
@@ -57,6 +59,8 @@ variable [InvolutiveInv G] [MeasurableInv G] [μ.IsInvInvariant]
 
 /-- **Precomposition with inversion on `Lp`**, for a measure invariant under inversion. It is a
 linear isometric equivalence because `g ↦ g⁻¹` preserves `μ` and is its own inverse. -/
+@[to_additive /-- Reflection by negation as a linear isometric equivalence on `Lp`
+for a negation-invariant measure. -/]
 noncomputable def invLpₗᵢ : Lp E p μ ≃ₗᵢ[𝕜] Lp E p μ :=
   Lp.compMeasurePreservingₗᵢEquiv 𝕜 (Measure.measurePreserving_inv μ)
     (Measure.measurePreserving_inv μ) (.of_eq (funext inv_inv))
@@ -68,18 +72,21 @@ variable {𝕜}
 Not a `simp` lemma: unfolding to `Lp.compMeasurePreserving` dissolves the abstraction, and it
 would take `TauCeti.invLpₗᵢ_invLpₗᵢ` out of simp normal form (the `simpNF` linter rejects the
 pair). Use it to rewrite by hand where the underlying precomposition is wanted. -/
+@[to_additive /-- Reflection is precomposition with negation. -/]
 theorem invLpₗᵢ_apply (f : Lp E p μ) :
     invLpₗᵢ 𝕜 f = Lp.compMeasurePreserving Inv.inv (Measure.measurePreserving_inv μ) f :=
   Lp.compMeasurePreservingₗᵢEquiv_apply 𝕜 _ _ _ f
 
 /-- The inverse-translate of a class of functions is represented by `g ↦ f g⁻¹`. -/
+@[to_additive /-- The reflected function agrees almost everywhere with
+`g ↦ f (−g)`. -/]
 theorem coeFn_invLpₗᵢ (f : Lp E p μ) : invLpₗᵢ 𝕜 f =ᵐ[μ] fun g ↦ f g⁻¹ :=
   Lp.coeFn_compMeasurePreservingₗᵢEquiv 𝕜 (Measure.measurePreserving_inv μ)
     (Measure.measurePreserving_inv μ) _ f
 
 /-- **Inverting twice is the identity.**  The two precompositions compose to precomposition with
 `g ↦ (g⁻¹)⁻¹`, which is the identity on the nose. -/
-@[simp]
+@[to_additive (attr := simp) /-- Reflecting twice returns the original function. -/]
 theorem invLpₗᵢ_invLpₗᵢ (f : Lp E p μ) : invLpₗᵢ 𝕜 (invLpₗᵢ 𝕜 f) = f := by
   simpa only [invLpₗᵢ_apply] using
     Lp.leftInverse_compMeasurePreserving (E := E) (p := p)
@@ -87,7 +94,7 @@ theorem invLpₗᵢ_invLpₗᵢ (f : Lp E p μ) : invLpₗᵢ 𝕜 (invLpₗᵢ 
     (.of_eq (funext inv_inv)) f
 
 /-- The inversion equivalence is its own inverse: it is an equivalence and an involution. -/
-@[simp]
+@[to_additive (attr := simp) /-- Reflection is its own inverse. -/]
 theorem invLpₗᵢ_symm : (invLpₗᵢ 𝕜 (E := E) (p := p) (μ := μ)).symm = invLpₗᵢ 𝕜 := by
   refine LinearIsometryEquiv.ext fun f ↦ ?_
   rw [LinearIsometryEquiv.symm_apply_eq, invLpₗᵢ_invLpₗᵢ]

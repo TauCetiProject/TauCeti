@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Height-one primes of rings of integers of `ℚ`
@@ -34,6 +36,13 @@ along `Rat.IsIntegralClosure.intEquiv R`).
   primes.
 * `Rat.HeightOneSpectrum.liesOver_asIdeal_iff`: a proper ideal of an `R`-algebra lies over `v`
   exactly when it contains `natGenerator v`.
+* `Rat.HeightOneSpectrum.intValuation_intCast_le_exp_neg_iff`: the `v`-adic valuation of an integer
+  is at most `exp (-k)` exactly when `(natGenerator v) ^ k` divides it.
+* `Rat.HeightOneSpectrum.valuation_natGenerator` and
+  `Rat.HeightOneSpectrum.valuation_natGenerator_of_ne`: the rational prime `natGenerator v` has
+  valuation `exp (-1)` at `v` and `1` at every other height-one prime.
+* `Rat.HeightOneSpectrum.exp_neg_one_le_valuation_intCast`: a squarefree integer has valuation at
+  least `exp (-1)` at every height-one prime of any Dedekind domain with fraction field `ℚ`.
 * `Rat.HeightOneSpectrum.valuation_eq_one_iff_padicValRat_eq_zero`: a nonzero rational number is
   a unit at `v` exactly when its `p`-adic valuation vanishes.
 * `Rat.HeightOneSpectrum.valuation_eq_one_iff_not_dvd`: a rational number is a unit at `v` exactly
@@ -119,7 +128,43 @@ end PrimesEquiv
 
 section Valuation
 
+/-- The valuation of an integer at a height-one prime `v` of `R` is at most `exp (-k)` exactly when
+the `k`-th power of the rational prime of `v` divides it. -/
+theorem intValuation_intCast_le_exp_neg_iff [IsDedekindDomain R] (v : HeightOneSpectrum R)
+    {n : ℤ} {k : ℕ} :
+    v.intValuation (n : R) ≤ WithZero.exp (-(k : ℤ)) ↔ (natGenerator v : ℤ) ^ k ∣ n := by
+  simp [v.intValuation_le_pow_iff_mem, asIdeal_eq_span_natGenerator v, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton, ← map_dvd_iff (IsIntegralClosure.intEquiv R)]
+
 variable [IsDedekindDomain R] [IsFractionRing R ℚ]
+
+/-- The rational prime of a height-one prime `v` of `R` is a uniformizer at `v`: its valuation
+there is `exp (-1)`. -/
+@[simp]
+theorem valuation_natGenerator (v : HeightOneSpectrum R) :
+    v.valuation ℚ (natGenerator v) = WithZero.exp (-1) := by
+  rw [← map_natCast (algebraMap R ℚ), v.valuation_of_algebraMap]
+  refine v.intValuation_singleton ?_ (asIdeal_eq_span_natGenerator v)
+  intro h
+  exact (prime_natGenerator v).ne_zero (by simpa using congrArg (IsIntegralClosure.intEquiv R) h)
+
+/-- The rational prime of a height-one prime `v` of `R` has valuation `1` at every other
+height-one prime of `R`. -/
+theorem valuation_natGenerator_of_ne {v w : HeightOneSpectrum R} (hw : w ≠ v) :
+    w.valuation ℚ (natGenerator v) = 1 := by
+  rw [← map_natCast (algebraMap R ℚ), w.valuation_of_algebraMap]
+  exact w.intValuation_eq_one_of_span_singleton_eq_pow hw (n := 1)
+    (by rw [pow_one, asIdeal_eq_span_natGenerator])
+
+omit [IsIntegralClosure R ℤ ℚ] in
+/-- A squarefree integer vanishes to order at most one at every height-one prime of any Dedekind
+domain `R` with fraction field `ℚ`: its valuation there is at least `exp (-1)`. -/
+theorem exp_neg_one_le_valuation_intCast (v : HeightOneSpectrum R) {n : ℤ}
+    (hn : Squarefree n) : WithZero.exp (-1) ≤ v.valuation ℚ (n : ℚ) := by
+  obtain ⟨u, hu, -⟩ := Valuation.existsUnique_heightOneSpectrum_valuation_eq ℤ
+    (v.valuation_surjective ℚ) (fun r ↦ by simpa using (v.valuation ℚ).map_intCast_le_one r)
+  rw [← hu, ← map_intCast (algebraMap ℤ ℚ), u.valuation_of_algebraMap, Int.cast_id]
+  exact u.exp_neg_one_le_intValuation_of_squarefree hn
 
 /-- A nonzero rational number is a unit at the height-one prime `v` exactly when its `p`-adic
 valuation vanishes, for `p` the rational prime corresponding to `v`. -/

@@ -359,9 +359,6 @@ theorem contMDiffOn_orthonormalBasis_of_mem_maximalAtlas
       (if hy : y ∈ e.baseSet then e.orthonormalBasis c ⟨y, hy⟩ i else 0 : E y) =
         InnerProductSpace.gramSchmidtNormed ℝ (fun j ↦ e.symm y (c j)) i := by
     simp only [hy, ↓reduceDIte, e.orthonormalBasis_apply c ⟨y, hy⟩ i]
-    congr 1
-    funext j
-    exact e.symmL_apply hy (c j)
   intro x hx
   refine ((ContMDiffAt.gramSchmidtNormed_bundle i (fun j _ ↦ hfr.contMDiffAt e.open_baseSet hx j)
     ((hfr.linearIndependent hx).linearIndepOn _)).contMDiffWithinAt).congr (fun y hy ↦ ?_) ?_
