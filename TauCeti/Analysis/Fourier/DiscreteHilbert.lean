@@ -29,7 +29,7 @@ vanish, so no index needs to be excluded from the sums.
 The proof uses the Fourier coefficients of the sawtooth wave. The first Bernoulli function
 `B₁(α) = α - 1/2` has `∫₀¹ B₁(α) e^{2πimα} dα = 1 / (2πim)` for every integer `m ≠ 0`, and
 `0` for `m = 0` (`TauCeti.inv_intCast_eq_integral_bernoulliFun_one_mul_exp`). The finite form
-of the Hilbert transform is therefore the bilinear form of the symbol `-2πi B₁`. This symbol is
+of the Hilbert transform is therefore the sesquilinear form of the symbol `-2πi B₁`. This symbol is
 bounded by `π` on `[0, 1]`, and Parseval's identity for trigonometric polynomials then gives the
 bound.
 
