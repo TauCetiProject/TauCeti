@@ -12,8 +12,10 @@ import Mathlib.Data.Finsupp.MonomialOrder
 import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Meeting
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Data.Fin.Basic
 import TauCeti.Order.WellFounded.Injective
 import TauCeti.RingTheory.MvPolynomial.Basic
+import TauCeti.RingTheory.MvPolynomial.HasLeadingTerm
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.AlternantQuotient
 
@@ -78,14 +80,13 @@ private theorem sum_le_of_mem_support_numerator (A : Finset (Fin N)) {d : Fin N 
   have hDsingle (i : Fin N) (e : ℕ) : D (Finsupp.single i e) = if i ∈ A then e else 0 := by
     simp [D, Finsupp.single_apply]
   refine (le_sup (f := D) hd).trans ?_
-  rw [hallLittlewoodNumerator_def, ← finsupp_support_eq_support]
+  rw [hallLittlewoodNumerator_def, prod_univ_X_pow_eq_monomial, ← finsupp_support_eq_support]
   refine (AddMonoidAlgebra.sup_support_coeff_mul_le hDadd _ _).trans (add_le_add ?_ ?_)
   · -- The factor `x^λ` contributes `∑_{i ∈ A} λᵢ`.
-    refine (AddMonoidAlgebra.sup_support_coeff_finsetProd_le hD0 hDadd _ _).trans
-      ((sum_le_sum (g := fun i ↦ if i ∈ A then lam i else 0) fun i _ ↦
-        Finset.sup_le fun m hm ↦ ?_).trans_eq (by rw [sum_ite_mem, univ_inter]))
-    rw [finsupp_support_eq_support, X_pow_eq_monomial] at hm
-    rw [mem_singleton.mp (support_monomial_subset hm), hDsingle]
+    refine Finset.sup_le fun m hm ↦ ?_
+    rw [finsupp_support_eq_support] at hm
+    rw [mem_singleton.mp (support_monomial_subset hm)]
+    simp only [D, Finsupp.equivFunOnFinite_symm_apply_apply, le_refl]
   · -- Each factor `xᵢ` or `xᵢ - t xⱼ` contributes the largest value of `D` on its monomials.
     refine (AddMonoidAlgebra.sup_support_coeff_finsetProd_le hD0 hDadd _ _).trans
       (sum_le_sum fun i _ ↦ (AddMonoidAlgebra.sup_support_coeff_finsetProd_le hD0 hDadd _ _).trans
@@ -110,8 +111,7 @@ private theorem sum_eq_of_mem_support_numerator {d : Fin N →₀ ℕ}
     (hd : d ∈ (hallLittlewoodNumerator t lam).support) :
     ∑ i, d i = ∑ i : Fin N, (lam i + (N - 1 - i)) := by
   have hstair : ∑ i : Fin N, (N - 1 - (i : ℕ)) = N.choose 2 := by
-    rw [Fin.sum_univ_eq_sum_range fun i ↦ N - 1 - i, sum_range_reflect (fun i ↦ i), sum_range_id,
-      Nat.choose_two_right]
+    simpa [Fin.val_rev, Nat.sub_sub, add_comm] using Fin.sum_rev_castLE N N le_rfl
   rw [sum_add_distrib, hstair, add_comm,
     (isHomogeneous_hallLittlewoodNumerator t lam).degree_eq_sum_deg_support hd,
     ← Finsupp.degree_apply, Finsupp.degree_eq_sum]
@@ -125,39 +125,31 @@ private theorem coeff_numerator :
   classical
   nontriviality R
   let m : MonomialOrder (Fin N) := MonomialOrder.lex
-  -- Each factor is monic with leading monomial `xᵢ`.
-  have hfac (i j : Fin N) (hj : j ∈ Ioi i) :
-      m.Monic (if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) ∧
-        m.degree (if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) =
-          Finsupp.single i 1 := by
+  -- Each factor has leading term `xᵢ`.
+  have hfac (i j : Fin N) (hj : j ∈ Ioi i) : m.HasLeadingTerm
+      (if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R)
+      (Finsupp.single i 1) 1 := by
     split_ifs
-    · exact ⟨m.monic_X, m.degree_X⟩
+    · simpa only [m.degree_X, m.leadingCoeff_X] using
+        MonomialOrder.hasLeadingTerm_degree_leadingCoeff (m := m) (X i : MvPolynomial (Fin N) R)
     · have hq : (C t * X j : MvPolynomial (Fin N) R) =
           (Polynomial.C t * Polynomial.X).toMvPolynomial j := by simp
-      rw [hq]
-      exact ⟨MonomialOrder.lex_monic_X_sub_toMvPolynomial (mem_Ioi.mp hj) _,
-        MonomialOrder.lex_degree_X_sub_toMvPolynomial (mem_Ioi.mp hj) _⟩
-  have hinner (i : Fin N) : m.Monic (∏ j ∈ Ioi i,
-      if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) :=
-    MonomialOrder.Monic.prod fun j hj ↦ (hfac i j hj).1
-  have hQ : m.Monic (∏ i, ∏ j ∈ Ioi i,
-      if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) :=
-    MonomialOrder.Monic.prod fun i _ ↦ hinner i
-  have hdeg : m.degree (hallLittlewoodNumerator t lam) =
-      Finsupp.equivFunOnFinite.symm fun j ↦ lam j + (N - 1 - j) := by
-    rw [hallLittlewoodNumerator_def, prod_univ_X_pow_eq_monomial,
-      m.degree_mul_of_isRegular_left (by simpa using isRegular_one) hQ.ne_zero,
-      m.degree_monomial, m.degree_prod_of_regular fun i _ ↦ by
-        simpa [(hinner i).leadingCoeff_eq_one] using isRegular_one]
-    rw [Finset.sum_congr rfl fun i _ ↦ m.degree_prod_of_regular fun j hj ↦ by
-      simpa [(hfac i j hj).1.leadingCoeff_eq_one] using isRegular_one]
-    rw [sum_congr rfl fun i _ ↦ sum_congr rfl fun j hj ↦ (hfac i j hj).2]
+      have h := MonomialOrder.hasLeadingTerm_degree_leadingCoeff (m := m)
+        (X i - (Polynomial.C t * Polynomial.X).toMvPolynomial j)
+      rwa [MonomialOrder.lex_degree_X_sub_toMvPolynomial (mem_Ioi.mp hj),
+        (MonomialOrder.lex_monic_X_sub_toMvPolynomial (mem_Ioi.mp hj) _).leadingCoeff_eq_one,
+        ← hq] at h
+  have hexp : (Finsupp.equivFunOnFinite.symm fun j : Fin N ↦ lam j + (N - 1 - j)) =
+      Finsupp.equivFunOnFinite.symm lam + ∑ i, ∑ _j ∈ Ioi i, Finsupp.single i 1 := by
     ext l
-    simp only [one_ne_zero, ↓reduceIte, sum_const, Fin.card_Ioi, Finsupp.smul_single, smul_eq_mul,
-      mul_one, add_apply, Finsupp.equivFunOnFinite_symm_apply_apply, sum_apply,
-      Finsupp.single_apply, sum_ite_eq, mem_univ]
-  rw [← hdeg, hallLittlewoodNumerator_def, prod_univ_X_pow_eq_monomial]
-  exact (m.monic_monomial_one.mul hQ).coeff_degree
+    simp only [sum_const, Fin.card_Ioi, Finsupp.smul_single, smul_eq_mul, mul_one, add_apply,
+      Finsupp.equivFunOnFinite_symm_apply_apply, sum_apply, Finsupp.single_apply, sum_ite_eq,
+      mem_univ, ↓reduceIte]
+  rw [hexp, hallLittlewoodNumerator_def, prod_univ_X_pow_eq_monomial]
+  simpa only [prod_const_one, mul_one] using
+    ((MonomialOrder.hasLeadingTerm_monomial (m := m) _ 1).mul
+      (MonomialOrder.HasLeadingTerm.prod fun i _ ↦
+        MonomialOrder.HasLeadingTerm.prod (hfac i))).coeff_eq
 
 end Numerator
 

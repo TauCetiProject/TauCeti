@@ -10,7 +10,8 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Order.Interval.Finset.Fin
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fintype.Fin
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Counting the increasing pairs that meet a finite set
@@ -56,24 +57,18 @@ theorem sum_sum_Ioi_mem_or_mem_add_choose_card_compl {ι : Type*} [Fintype ι] [
 theorem sum_sum_Ioi_mem_or_mem_eq_prefixSum {n : ℕ} (s : Finset (Fin n)) :
     (∑ i, ∑ j ∈ Ioi i, if i ∈ s ∨ j ∈ s then 1 else 0) =
       TauCeti.prefixSum #s fun j : Fin n ↦ n - 1 - (j : ℕ) := by
-  -- By the count over the complement, `s` can be replaced by the first `#s` indices.
-  set t := univ.filter fun j : Fin n ↦ (j : ℕ) < #s
-  have ht : #t = #s := by
-    rw [Fin.card_filter_val_lt, min_eq_right (by simpa using card_le_univ s)]
-  have hs := sum_sum_Ioi_mem_or_mem_add_choose_card_compl s
-  rw [← sum_sum_Ioi_mem_or_mem_add_choose_card_compl t, card_compl, card_compl, ht,
-    add_left_inj] at hs
-  rw [hs, TauCeti.prefixSum_def, sum_filter]
-  refine sum_congr rfl fun i _ ↦ ?_
-  split_ifs with hi
-  · rw [sum_congr rfl fun j _ ↦ (by simp [t, hi] : (if i ∈ t ∨ j ∈ t then 1 else 0) = 1)]
-    simp [Fin.card_Ioi]
-  · refine sum_eq_zero fun j hj ↦ ?_
-    have hij : (i : ℕ) < j := Fin.lt_def.mp (mem_Ioi.mp hj)
-    simp only [t, mem_filter, mem_univ, true_and]
-    split_ifs with h
-    · omega
-    · rfl
+  have hs : #s ≤ n := by simpa using card_le_univ s
+  have hprefix : TauCeti.prefixSum #s (fun j : Fin n ↦ n - 1 - (j : ℕ)) =
+      (#s).choose 2 + #s * (n - #s) := by
+    simpa [TauCeti.prefixSum_eq_sum_castLE hs, Fin.val_rev, Nat.sub_sub, add_comm] using
+      Fin.sum_rev_castLE n #s hs
+  -- Compare with the count over the complement.
+  have hcompl := sum_sum_Ioi_mem_or_mem_add_choose_card_compl s
+  have hn := Nat.add_choose_two #s (n - #s)
+  rw [Nat.add_sub_cancel' hs] at hn
+  rw [card_compl, Fintype.card_fin] at hcompl
+  rw [hprefix]
+  omega
 
 /-- Counting the pairs `i < j` that satisfy `p i j` only when `i ∈ s`, and the others when they
 meet `s`, gives at most the number of increasing pairs meeting `s`. -/

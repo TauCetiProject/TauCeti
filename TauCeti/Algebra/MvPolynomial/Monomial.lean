@@ -70,7 +70,8 @@ theorem _root_.MvPolynomial.prod_univ_X_pow_eq_monomial {σ R : Type*} [CommSemi
     [Fintype σ] (e : σ → ℕ) :
     (∏ i, X i ^ e i : MvPolynomial σ R) = monomial (Finsupp.equivFunOnFinite.symm e) 1 := by
   rw [prod_X_pow]
-  exact congrArg (monomial · 1) (Finsupp.ext fun i ↦ Finsupp.indicator_of_mem (Finset.mem_univ i) _)
+  exact congrArg (monomial · 1) <| Finsupp.ext fun i ↦ by
+    rw [Finsupp.indicator_of_mem (Finset.mem_univ i), Finsupp.equivFunOnFinite_symm_apply_apply]
 
 /-- A power of the product of all variables is the monomial with all exponents equal to that
 power. -/
