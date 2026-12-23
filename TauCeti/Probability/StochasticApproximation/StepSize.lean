@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Matrix.PositivelyStable
+public import TauCeti.Analysis.Matrix.SchurStable
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -43,10 +44,11 @@ slowly decaying. The constant condition says that every eigenvalue `1 - η μ` o
 `2 / Re μ = 2`. The bound `η < 2 / min Re μ` does not suffice either: for `A = diag(1, 10)` and
 `η = 1` the step matrix has the eigenvalue `-9`. A constant schedule is
 admissible exactly when it satisfies the constant condition
-(`Matrix.isAdmissibleStepSize_const_iff`), so a constant schedule is admissible only for a
-positively stable `A` (`Matrix.IsAdmissibleStepSize.isPositivelyStable_of_const`), and then every
-small enough positive constant is admissible
-(`Matrix.IsPositivelyStable.eventually_isAdmissibleStepSize_const`).
+(`Matrix.isAdmissibleStepSize_const_iff`), that is, exactly when `η > 0` and the step matrix
+`1 - η A` is Schur stable (`Matrix.isAdmissibleStepSize_const_iff_isSchurStable`). So a constant
+schedule is admissible only for a positively stable `A`
+(`Matrix.IsAdmissibleStepSize.isPositivelyStable_of_const`), and then every small enough positive
+constant is admissible (`Matrix.IsPositivelyStable.eventually_isAdmissibleStepSize_const`).
 
 ## Main definitions
 
@@ -297,6 +299,21 @@ theorem isAdmissibleStepSize_const_iff {η : ℝ} :
   · obtain rfl : η = η' := hγη 0
     exact ⟨hη', h⟩
   · exact absurd (tendsto_nhds_unique tendsto_const_nhds hγ.tendsto_zero) (hγ.pos 0).ne'
+
+/-- A constant schedule `η` is admissible for `A` exactly when `η > 0` and the step matrix
+`1 - η • A` is Schur stable: its complex eigenvalues are the numbers `1 - η μ`. -/
+theorem isAdmissibleStepSize_const_iff_isSchurStable {η : ℝ} :
+    A.IsAdmissibleStepSize (fun _ ↦ η) ↔ 0 < η ∧ (1 - η • A).IsSchurStable := by
+  rw [isAdmissibleStepSize_const_iff, isSchurStable_iff]
+  refine and_congr_right fun hη ↦ ?_
+  -- The complexified step matrix is `1 - e • A` for the complex unit `e = η`.
+  let e : ℂˣ := Units.mk0 (η : ℂ) (by exact_mod_cast hη.ne')
+  have hM : (1 - η • A).map (algebraMap ℝ ℂ) =
+      algebraMap ℂ (Matrix n n ℂ) 1 - e • A.map (algebraMap ℝ ℂ) := by
+    ext i j
+    by_cases hij : i = j <;> simp [e, hij]
+  rw [hM, ← spectrum.singleton_sub_eq, spectrum.unit_smul_eq_smul]
+  simp [Set.mem_smul_set, e]
 
 /-- A matrix that admits a constant step schedule is positively stable. -/
 theorem IsAdmissibleStepSize.isPositivelyStable_of_const {η : ℝ}
