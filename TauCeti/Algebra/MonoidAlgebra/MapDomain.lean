@@ -57,7 +57,8 @@ and the algebra map `lift F` out of `k[N]` induced by a monoid homomorphism `F` 
 * `MonoidHom.singleSMulLinearMap`: for `ι : M →* N` and `n` commuting with the image of `ι`, the
   action of `single n 1` on an `R[N]`-module on which `R[M]` acts through `mapDomain ι`, as an
   `R[M]`-linear endomorphism.
-* `MonoidAlgebra.lift_mapDomain`: `lift F ∘ mapDomain φ = lift (F ∘ φ)`.
+* `MonoidAlgebra.lift_mapDomain`: `lift F ∘ mapDomain φ = lift (F ∘ φ)`, with additive form
+  `AddMonoidAlgebra.lift_mapDomain`.
 * `MonoidAlgebra.mapDomainRingEquiv_eq_mapDomain`: the ring isomorphism induced by a monoid
   isomorphism `e` is `mapDomain e`, with additive form
   `AddMonoidAlgebra.mapDomainRingEquiv_eq_mapDomain`.
@@ -314,6 +315,17 @@ end Group
 end MonoidAlgebra
 
 namespace AddMonoidAlgebra
+
+/-- The algebra map out of `k[N]` induced by `F : Multiplicative N →* A`, after the map induced by
+`φ : M →+ N`, is the algebra map induced by `F ∘ φ`. -/
+@[simp]
+theorem lift_mapDomain {k A M N : Type*} [CommSemiring k] [AddMonoid M] [AddMonoid N] [Semiring A]
+    [Algebra k A] (F : Multiplicative N →* A) (φ : M →+ N) (x : AddMonoidAlgebra k M) :
+    lift k A N F (mapDomain φ x) = lift k A M (F.comp (AddMonoidHom.toMultiplicative φ)) x := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [mapDomain_add, map_add, map_add, hx, hy]
+  | single m r => simp [lift_single]
 
 section ComapSMul
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import TauCeti.Algebra.MonoidAlgebra.MapDomain.Lift
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Evaluating a group algebra through a pairing
