@@ -10,7 +10,8 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Restricted
-import TauCeti.LinearAlgebra.PiTensorProduct.Slot
+import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
 import TauCeti.RepresentationTheory.Tensor.Pi.External
@@ -23,13 +24,14 @@ with references `w i` that are fixed by the subgroups `K i` and nonzero for almo
 intertwining endomorphisms of the `ρ i` are scalars, then the representation of the restricted
 product `Πʳ i, [G i, K i]` on the restricted tensor product is irreducible
 (`Representation.isIrreducible_restrictedTensor`). By Schur's lemma this applies to irreducible
-admissible representations over an algebraically closed field
-(`Representation.isIrreducible_restrictedTensor_of_isAdmissible`). Nothing else is needed about the
-spaces of `K i`-fixed vectors; that they are one-dimensional for almost all `i` is what makes the
-restricted tensor product admissible (`Representation.isAdmissible_restrictedTensor`).
+admissible representations over an algebraically closed field, if each `G i` is a topological group
+with a compact open subgroup (`Representation.isIrreducible_restrictedTensor_of_isAdmissible`).
+Nothing else is needed about the spaces of `K i`-fixed vectors. That they are one-dimensional for
+almost all `i` is used, for open `K i`, to show that the restricted tensor product is admissible
+(`Representation.isAdmissible_restrictedTensor`).
 
 The restricted tensor product determines its irreducible factors up to equivalence
-(`Representation.nonempty_equiv_of_restrictedTensor_equiv`), over any field. If the `K i`-fixed
+(`Representation.Equiv.nonempty_equiv_of_restrictedTensor`), over any field. If the `K i`-fixed
 vectors of the factors are the lines spanned by the references for almost all `i`, then the
 references are determined up to scalars at almost all places
 (`Representation.eventually_exists_smul_ref_eq`), and two restricted tensor products of irreducible
@@ -67,13 +69,21 @@ variable {ι : Type*} [DecidableEq ι] {k : Type*} [Field k]
   {ρ : ∀ i, Representation k (G i) (W i)} {w : ∀ i, W i}
   (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i)
 
-/-- An element of one factor `G j` acts on a stage `S` containing `j` through the external tensor
-product of the factors in `S`. -/
-private theorem restrictedTensor_mulSingle_ofFinite_eq_piExternalTensor {S : Finset ι} (j : S)
-    (g : G j) (y : ⨂[k] i : S, W i) :
-    restrictedTensor ρ w hw (RestrictedProduct.mulSingle K (j : ι) g) (ofFinite k W w S y) =
-      ofFinite k W w S (piExternalTensor (fun i : S ↦ ρ i) (Pi.mulSingle j g) y) := by
-  rw [restrictedTensor_mulSingle_ofFinite, piExternalTensor_mulSingle]
+variable (ρ w) in
+/-- The inclusion of a stage `S` containing `j`, as an intertwining map for the actions of the factor
+`G j` on the external tensor product of the factors in `S` and on the restricted tensor product. -/
+private def stageInclusion {S : Finset ι} (j : S) :
+    IntertwiningMap
+      ((piExternalTensor fun i : S ↦ ρ i).comp (MonoidHom.mulSingle (fun i : S ↦ G i) j))
+      ((restrictedTensor ρ w hw).comp (RestrictedProduct.mulSingleMonoidHom K (j : ι))) :=
+  (ofFinite k W w S).intertwiningMap_of_isIntertwiningMap _ _ fun g y ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.mulSingle_apply,
+      RestrictedProduct.mulSingleMonoidHom_apply, restrictedTensor_mulSingle_ofFinite,
+      piExternalTensor_mulSingle]
+
+private theorem stageInclusion_apply {S : Finset ι} (j : S) (y : ⨂[k] i : S, W i) :
+    stageInclusion ρ w hw j y = ofFinite k W w S y :=
+  rfl
 
 section Irreducible
 
@@ -153,7 +163,7 @@ theorem IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle {U : Typ
       ((restrictedTensor σ w' hw').comp (RestrictedProduct.mulSingleMonoidHom K j))} (hT : T ≠ 0) :
     Nonempty (τ.Equiv (σ j)) := by
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hT
-  replace hu : T u ≠ 0 := hu
+  replace hu : T u ≠ 0 := by simpa using hu
   have h0 : {i | w' i = 0}.Finite := Set.not_infinite.1 fun h0 ↦
     have := subsingleton_of_infinite_setOf_ref_eq_zero (R := k) h0
     hu (Subsingleton.elim _ _)
@@ -161,37 +171,34 @@ theorem IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle {U : Typ
   obtain ⟨S₀, y₀, hy₀⟩ := exists_ofFinite (T u)
   let S := S₀ ∪ insert j h0.toFinset
   have hjS : j ∈ S := by simp [S]
-  have hinj : Injective (ofFinite k W' w' S) :=
-    ofFinite_injective S fun i hi h ↦ hi (by simp [S, h])
-  have hstage := restrictedTensor_mulSingle_ofFinite_eq_piExternalTensor hw' (⟨j, hjS⟩ : S)
+  let F := stageInclusion σ w' hw' (⟨j, hjS⟩ : S)
+  have hF (y : ⨂[k] i : S, W' i) : F y = ofFinite k W' w' S y := stageInclusion_apply hw' _ y
+  have hinj : Injective F := fun x y hxy ↦
+    ofFinite_injective (v := w') S (fun i hi h ↦ hi (by simp [S, h])) (by rwa [hF, hF] at hxy)
   -- As `τ` is irreducible, `T` takes all its values in that stage.
   let N : Subrepresentation τ :=
-    { toSubmodule := (LinearMap.range (ofFinite k W' w' S)).comap T.toLinearMap
-      apply_mem_toSubmodule := by
-        rintro g v ⟨y, hy⟩
-        refine ⟨piExternalTensor (fun i : S ↦ σ i) (Pi.mulSingle ⟨j, hjS⟩ g) y, ?_⟩
-        rw [← hstage, hy, IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply,
-          T.isIntertwining]
-        rfl }
+    { toSubmodule := F.range.toSubmodule.comap T.toLinearMap
+      apply_mem_toSubmodule g v hv := by
+        have := F.range.apply_mem_toSubmodule g hv
+        rwa [IntertwiningMap.toLinearMap_apply, ← T.isIntertwining] at this }
   have hN : N = ⊤ := (eq_bot_or_eq_top N).resolve_left fun h ↦ hu <| by
     have : u ∈ N.toSubmodule :=
-      ⟨stageMap k w' Finset.subset_union_left y₀, by rw [ofFinite_stageMap]; exact hy₀⟩
+      ⟨stageMap k w' Finset.subset_union_left y₀, by
+        rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply, hF,
+          ofFinite_stageMap, hy₀]⟩
     rw [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at this
     rw [this, map_zero]
-  have hrange (v : U) : T v ∈ LinearMap.range (ofFinite k W' w' S) := by
+  have hrange (v : U) : T v ∈ F.range.toSubmodule := by
     have : v ∈ N.toSubmodule := by simp [hN]
     exact this
-  let T' : U →ₗ[k] ⨂[k] i : S, W' i :=
-    (LinearEquiv.ofInjective _ hinj).symm ∘ₗ T.toLinearMap.codRestrict _ hrange
-  have hT' (v : U) : ofFinite k W' w' S (T' v) = T v :=
-    congrArg Subtype.val ((LinearEquiv.ofInjective _ hinj).apply_symm_apply ⟨T v, hrange v⟩)
+  let T' := (F.equivOfRange hinj (P := F.range) rfl).symm.toIntertwiningMap.comp
+    (T.codRestrict F.range hrange)
+  have hT' (v : U) : F (T' v) = T v := by
+    rw [← F.equivOfRange_apply_coe hinj (P := F.range) rfl]
+    simp [T']
   refine IsIrreducible.nonempty_equiv_of_piExternalTensor_comp_mulSingle
-    (σ := fun i : S ↦ σ i) (j := ⟨j, hjS⟩) (T := T'.intertwiningMap_of_isIntertwiningMap τ
-      ((piExternalTensor fun i : S ↦ σ i).comp (MonoidHom.mulSingle (fun i : S ↦ G i) ⟨j, hjS⟩))
-      fun g v ↦ hinj ?_) fun h ↦ hu ?_
-  · rw [hT', T.isIntertwining, ← hT', MonoidHom.comp_apply, MonoidHom.comp_apply]
-    exact hstage g _
-  · rw [← hT', show T' u = 0 from DFunLike.congr_fun h u, map_zero]
+    (σ := fun i : S ↦ σ i) (j := ⟨j, hjS⟩) (T := T') fun h ↦ hu ?_
+  rw [← hT', h, IntertwiningMap.coe_zero, Pi.zero_apply, map_zero]
 
 variable {hw}
 
@@ -199,9 +206,9 @@ variable {hw}
 over a field are nonzero and equivalent, then their factors at `j` are equivalent if they are
 irreducible. The references of the two may be unrelated, and nothing is assumed about the other
 factors. -/
-theorem nonempty_equiv_of_restrictedTensor_equiv [Nontrivial (RestrictedTensor k W w)]
-    (e : (restrictedTensor ρ w hw).Equiv (restrictedTensor σ w' hw')) (j : ι)
-    [(ρ j).IsIrreducible] [(σ j).IsIrreducible] : Nonempty ((ρ j).Equiv (σ j)) := by
+theorem Equiv.nonempty_equiv_of_restrictedTensor [Nontrivial (RestrictedTensor k W w)]
+    (e : (Representation.restrictedTensor ρ w hw).Equiv (Representation.restrictedTensor σ w' hw'))
+    (j : ι) [(ρ j).IsIrreducible] [(σ j).IsIrreducible] : Nonempty ((ρ j).Equiv (σ j)) := by
   -- A stage `S` which contains `j` and has nonzero image, and a pure tensor `v` witnessing this.
   obtain ⟨z, hz⟩ := exists_ne (0 : RestrictedTensor k W w)
   obtain ⟨S₀, x₀, rfl⟩ := exists_ofFinite z
@@ -211,18 +218,14 @@ theorem nonempty_equiv_of_restrictedTensor_equiv [Nontrivial (RestrictedTensor k
   obtain ⟨v, hv⟩ : ∃ v, ofFinite k W w S (PiTensorProduct.tprod k v) ≠ 0 := by
     by_contra! h
     exact hS (PiTensorProduct.ext (MultilinearMap.ext h))
-  let E := piExternalTensorSlot (fun i : S ↦ ρ i) v ⟨j, hjS⟩
-  let T : IntertwiningMap (ρ j)
-      ((restrictedTensor ρ w hw).comp (RestrictedProduct.mulSingleMonoidHom K j)) :=
-    (ofFinite k W w S ∘ₗ E.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _ fun g u ↦ by
-      have := E.isIntertwining _ _ g u
-      rw [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, this]
-      exact (restrictedTensor_mulSingle_ofFinite_eq_piExternalTensor hw (⟨j, hjS⟩ : S) g _).symm
+  let T := (stageInclusion ρ w hw (⟨j, hjS⟩ : S)).comp
+    (piExternalTensorSlot (fun i : S ↦ ρ i) v ⟨j, hjS⟩)
   refine IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle (hw' := hw')
     (T := (e.toIntertwiningMap.res (RestrictedProduct.mulSingleMonoidHom K j)).comp T) fun h ↦
       hv ?_
   have := DFunLike.congr_fun h (v ⟨j, hjS⟩)
-  simpa [T, E] using this
+  rw [← stageInclusion_apply hw ⟨j, hjS⟩]
+  simpa [T] using this
 
 omit [DecidableEq ι] in
 /-- **The reference line is unique at almost all places.** If for almost all `i` the reference
@@ -233,10 +236,9 @@ theorem eventually_exists_smul_ref_eq (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i,
     (hline : ∀ᶠ i in cofinite, invariants ((σ i).comp (K i).subtype) = k ∙ w' i) :
     ∀ᶠ i in cofinite, ∀ e : (ρ i).Equiv (σ i), ∃ c : kˣ, e (w i) = c • w' i := by
   filter_upwards [hw, hw0, hline] with i hi hi0 hli e
-  have hmem : e (w i) ∈ invariants ((σ i).comp (K i).subtype) := fun g ↦ by
-    rw [MonoidHom.comp_apply, Subgroup.subtype_apply]
-    exact (e.toIntertwiningMap.isIntertwining _ _ g (w i)).symm.trans
-      (congrArg e (hi g g.property))
+  have hmem : e (w i) ∈ invariants ((σ i).comp (K i).subtype) := by
+    rw [← e.res_apply (K i).subtype, Equiv.apply_mem_invariants_iff]
+    exact fun g ↦ hi g g.property
   rw [hli] at hmem
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hmem
   have hc0 : c ≠ 0 := by
@@ -256,7 +258,7 @@ theorem nonempty_restrictedTensor_equiv_iff [∀ i, (ρ i).IsIrreducible]
   have (i : ι) : Nontrivial (W i) := IsIrreducible.nontrivial (ρ := ρ i) inferInstance
   have : Nontrivial (RestrictedTensor k W w) :=
     nontrivial_iff.2 (by simpa using eventually_cofinite.1 hw0)
-  refine ⟨fun ⟨e⟩ i ↦ nonempty_equiv_of_restrictedTensor_equiv e i, fun h ↦ ?_⟩
+  refine ⟨fun ⟨e⟩ i ↦ e.nonempty_equiv_of_restrictedTensor i, fun h ↦ ?_⟩
   -- Rescale the equivalences of the factors so that they match the references when they can.
   have (i : ι) : ∃ e : (ρ i).Equiv (σ i),
       (∀ e' : (ρ i).Equiv (σ i), ∃ c : kˣ, e' (w i) = c • w' i) → e (w i) = w' i := by

@@ -9,11 +9,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
-import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
-import TauCeti.LinearAlgebra.PiTensorProduct.Slot
+import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Density
 
@@ -204,7 +203,11 @@ theorem IsIrreducible.map_update_mem_of_forall_mem [DecidableEq ι] {H : Type*} 
 /-- **External tensor products of irreducibles are irreducible**, for a finite family of
 irreducible representations of any dimension over any field, if at most one of them has
 intertwining endomorphisms other than the scalars. Two such factors cannot be allowed: for the
-rotation representation of the circle group on `ℝ²`, the external tensor square is reducible. -/
+rotation representation of the circle group on `ℝ²`, the external tensor square is reducible.
+
+The argument is modelled on that for two factors, `Representation.isIrreducible_externalTensor`, with
+Jacobson density in each slot (`Representation.IsIrreducible.map_update_mem_of_forall_mem`) in place
+of Burnside's theorem, which needs finite dimension. -/
 theorem isIrreducible_piExternalTensor_of_algebraMap_intertwiningMap_surjective [Finite ι]
     (ρ : ∀ i, Representation k (G i) (V i)) (hρ : ∀ i, (ρ i).IsIrreducible)
     (hEnd : {i | ¬ Surjective (algebraMap k (IntertwiningMap (ρ i) (ρ i)))}.Subsingleton) :
@@ -281,14 +284,14 @@ theorem IsIrreducible.nonempty_equiv_of_piExternalTensor_comp_mulSingle [Decidab
     Nonempty (τ.Equiv (σ j)) := by
   have := Fintype.ofFinite ι
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hT
-  obtain ⟨φ, hφ⟩ := PiTensorProduct.exists_contractExcept_ne_zero (x := T u) hu j
-  refine nonempty_equiv_of_ne_zero
-    ((PiTensorProduct.contractExcept φ j ∘ₗ T.toLinearMap).intertwiningMap_of_isIntertwiningMap
-      τ (σ j) fun g v ↦ ?_) fun h ↦ hφ (DFunLike.congr_fun h u)
-  rw [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, T.isIntertwining,
-    MonoidHom.comp_apply, MonoidHom.mulSingle_apply, piExternalTensor_mulSingle,
-    PiTensorProduct.contractExcept_map_update]
-  rfl
+  obtain ⟨φ, hφ⟩ := PiTensorProduct.exists_contractExcept_ne_zero (x := T u) (by simpa using hu) j
+  -- Contracting the other slots intertwines the action of `G j` with `σ j`.
+  let C : IntertwiningMap ((piExternalTensor σ).comp (MonoidHom.mulSingle G j)) (σ j) :=
+    (PiTensorProduct.contractExcept φ j).intertwiningMap_of_isIntertwiningMap _ _ fun g y ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.mulSingle_apply, piExternalTensor_mulSingle,
+        PiTensorProduct.contractExcept_map_update]
+  refine nonempty_equiv_of_ne_zero (C.comp T) fun h ↦ hφ ?_
+  simpa [C] using DFunLike.congr_fun h u
 
 variable {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
   {ρ : ∀ i, Representation k (G i) (V i)} {σ : ∀ i, Representation k (G i) (W i)}
@@ -296,9 +299,9 @@ variable {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
 /-- **The factors of an external tensor product are unique.** If the external tensor products of two
 finite families over a field are nonzero and equivalent, then the factors at `j` are equivalent if
 they are irreducible. Nothing is assumed about dimensions or the other factors. -/
-theorem nonempty_equiv_of_piExternalTensor_equiv [Nontrivial (⨂[k] i, V i)]
-    (e : (piExternalTensor ρ).Equiv (piExternalTensor σ)) (j : ι) [(ρ j).IsIrreducible]
-    [(σ j).IsIrreducible] : Nonempty ((ρ j).Equiv (σ j)) := by
+theorem Equiv.nonempty_equiv_of_piExternalTensor [Nontrivial (⨂[k] i, V i)]
+    (e : (Representation.piExternalTensor ρ).Equiv (Representation.piExternalTensor σ))
+    (j : ι) [(ρ j).IsIrreducible] [(σ j).IsIrreducible] : Nonempty ((ρ j).Equiv (σ j)) := by
   classical
   obtain ⟨v, hv⟩ : ∃ v, PiTensorProduct.tprod k v ≠ (0 : ⨂[k] i, V i) := by
     by_contra! h
@@ -323,7 +326,7 @@ theorem nonempty_piExternalTensor_equiv_iff [∀ i, (ρ i).IsIrreducible]
   choose v hv using fun i ↦ exists_ne (0 : V i)
   have : Nontrivial (⨂[k] i, V i) :=
     nontrivial_of_ne _ _ (PiTensorProduct.tprod_ne_zero (R := k) hv)
-  exact nonempty_equiv_of_piExternalTensor_equiv e i
+  exact e.nonempty_equiv_of_piExternalTensor i
 
 end Factors
 

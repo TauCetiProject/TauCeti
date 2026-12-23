@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.PiTensorProduct.Dual
+import Mathlib.Algebra.Group.Submonoid.Finite
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 
 /-!
@@ -44,25 +46,14 @@ under the tensor map of the family `f`. -/
 theorem mapsTo_map_of_mapsTo_map_update [Finite ι] {f : ∀ i, V i →ₗ[R] V i} {P : Set (⨂[R] i, V i)}
     (h : ∀ i, Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i (f i))) P P) :
     Set.MapsTo (map f) P P := by
-  have := Fintype.ofFinite ι
-  -- Apply the maps `f i` one slot at a time.
-  have key (s : Finset ι) :
-      Set.MapsTo (map fun i ↦ if i ∈ s then f i else LinearMap.id) P P := by
-    induction s using Finset.induction_on with
-    | empty => simpa using Set.mapsTo_id P
-    | insert i s hi ih =>
-      have : (map fun j ↦ if j ∈ insert i s then f j else LinearMap.id) =
-          map (update (fun _ ↦ LinearMap.id) i (f i)) ∘ₗ
-            map fun j ↦ if j ∈ s then f j else LinearMap.id := by
-        rw [← map_comp]
-        congr 1
-        funext j
-        obtain rfl | hj := eq_or_ne j i
-        · simp [hi]
-        · simp [hj]
-      rw [this, LinearMap.coe_comp]
-      exact (h i).comp ih
-  simpa using key Finset.univ
+  -- The families whose tensor map preserves `P` form a submonoid of `∀ i, End (V i)`.
+  let H : Submonoid (∀ i, End R (V i)) :=
+    { carrier := {f | Set.MapsTo (map f) P P}
+      one_mem' := fun x hx ↦ by simpa [Pi.one_def, PiTensorProduct.map_one] using hx
+      mul_mem' := fun {f g} hf hg x hx ↦ by
+        simpa [Pi.mul_def, PiTensorProduct.map_mul] using hf (hg hx) }
+  exact Submonoid.pi_mem_of_mulSingle_mem (H := H) f fun i x hx ↦ by
+    simpa [Pi.mulSingle, Pi.one_def, Module.End.one_eq_id] using h i hx
 
 /-- The action of an endomorphism in the slot `j` on a given tensor depends only on its values at
 finitely many vectors. -/
@@ -94,27 +85,19 @@ variable [Fintype ι]
 `φ i` in the slots `i ≠ j`, so `⨂ₜ i, v i ↦ (∏ i ≠ j, φ i (v i)) • v j`. The form `φ j` is not
 used. -/
 noncomputable def contractExcept (φ : ∀ i, Dual R (V i)) (j : ι) : (⨂[R] i, V i) →ₗ[R] V j :=
-  lift <| MultilinearMap.mk' (fun v ↦ (∏ i ∈ Finset.univ.erase j, φ i (v i)) • v j)
-    (fun v i x y ↦ by
-      obtain rfl | hij := eq_or_ne i j
-      · simp +contextual [Finset.prod_congr, smul_add]
-      · have hi : i ∈ Finset.univ.erase j := by simp [hij]
-        simp only [← Finset.mul_prod_erase _ _ hi, update_self, update_of_ne hij.symm, map_add,
-          add_mul, add_smul]
-        simp +contextual [Finset.prod_congr])
-    fun v i c x ↦ by
-      obtain rfl | hij := eq_or_ne i j
-      · simp +contextual [Finset.prod_congr, smul_comm c]
-      · have hi : i ∈ Finset.univ.erase j := by simp [hij]
-        simp only [← Finset.mul_prod_erase _ _ hi, update_self, update_of_ne hij.symm, map_smul,
-          smul_eq_mul, mul_assoc, mul_smul]
-        simp +contextual [Finset.prod_congr]
+  TensorProduct.lid R (V j) ∘ₗ
+    (dualDistrib (tprod R fun i : ({j}ᶜ : Set ι) ↦ φ i)).rTensor (V j) ∘ₗ
+      (equivPiTensorComplSingletonTensor R V j).toLinearMap
 
 /-- The contraction of a pure tensor. -/
 @[simp]
 theorem contractExcept_tprod (φ : ∀ i, Dual R (V i)) (j : ι) (v : ∀ i, V i) :
     contractExcept φ j (tprod R v) = (∏ i ∈ Finset.univ.erase j, φ i (v i)) • v j := by
-  simp [contractExcept]
+  rw [Finset.prod_subtype (Finset.univ.erase j) (p := (· ∈ ({j}ᶜ : Set ι))) (by simp)
+    fun i ↦ φ i (v i), ← dualDistrib_apply]
+  simp only [contractExcept, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    equivPiTensorComplSingletonTensor_tprod]
+  exact (congrArg _ (LinearMap.rTensor_tmul ..)).trans (TensorProduct.lid_tmul ..)
 
 /-- The contraction of all slots but `j` intertwines an endomorphism acting in the slot `j` with
 the endomorphism itself. -/

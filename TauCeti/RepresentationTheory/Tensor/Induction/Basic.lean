@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.GroupTheory.Perm.WreathProduct.Monomial
-public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
+public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
 /-!

@@ -35,7 +35,9 @@ smooth (`Representation.isSmooth_restrictedTensor`).
   pure tensors and on finite stages.
 * `Representation.restrictedTensor_mulSingle_ofFinite`: the action of one factor on a finite stage.
 * `Representation.Equiv.restrictedTensor`: equivalences of the factors matching almost all
-  references induce an equivalence of restricted tensor products.
+  references induce an equivalence of restricted tensor products, computed on pure tensors and on
+  finite stages by `Representation.Equiv.restrictedTensor_tprod` and
+  `Representation.Equiv.restrictedTensor_ofFinite`.
 * `Representation.isSmooth_restrictedTensor`: smoothness.
 
 ## References
@@ -141,6 +143,16 @@ theorem Equiv.restrictedTensor_tprod (hw' : ∀ᶠ i in cofinite, ∀ g ∈ K i,
       RestrictedTensor.tprod R w' (fun i ↦ e i (f i))
         (finite_setOf_map_ne (fun i ↦ (e i).toLinearMap) he hf) := by
   simp [Equiv.restrictedTensor]
+
+/-- On a stage containing the places where the references do not match, the induced equivalence is
+the tensor map of the factors. -/
+theorem Equiv.restrictedTensor_ofFinite
+    (hw' : ∀ᶠ i in cofinite, ∀ g ∈ K i, σ i g (w' i) = w' i) (e : ∀ i, (ρ i).Equiv (σ i))
+    (he : {i | e i (w i) ≠ w' i}.Finite) {S : Finset ι} (hS : ∀ i ∉ S, e i (w i) = w' i)
+    (y : ⨂[R] i : S, W i) :
+    Equiv.restrictedTensor hw hw' e he (ofFinite R W w S y) =
+      ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (e i).toLinearMap) y) := by
+  simp [Equiv.restrictedTensor, changeRef_ofFinite _ hS]
 
 end Equiv
 

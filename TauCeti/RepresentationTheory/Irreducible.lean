@@ -13,9 +13,9 @@ public import Mathlib.RingTheory.SimpleModule.Rank
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 -- Private: the range of a representation's monoid-algebra action is used only inside proofs.
 import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.Irreducible.Density
 -- Private: the general finrank-one simplicity criterion is used only inside a proof.
 import TauCeti.RingTheory.SimpleModule.Endomorphism
-import TauCeti.RingTheory.Semisimple.DoubleCentralizer
 import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
@@ -338,29 +338,17 @@ open scoped MonoidAlgebra in
 equivariant endomorphisms are all scalars, over any field, has monoid algebra exhausting the full
 endomorphism algebra: it is absolutely irreducible.
 
-Jacobson density gives all endomorphisms linear over the representation's commuting endomorphism
-ring, and these are the `k`-linear ones when that ring is `k`. -/
+This is the finite-dimensional case of
+`Representation.IsIrreducible.exists_forall_mem_asAlgebraHom_apply_eq`, applied to a finite spanning
+set. -/
 theorem asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective [FiniteDimensional k V]
     (ρ : Representation k G V) (hρ : ρ.IsIrreducible)
     (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
     Function.Surjective ρ.asAlgebraHom := by
-  have : ρ.IsIrreducible := hρ
-  have : IsSimpleModule k[G] ρ.asModule := inferInstance
-  have hscalar (f : Module.End k[G] ρ.asModule) :
-      ∃ c : k, ∀ x : ρ.asModule, f x = c • x := by
-    obtain ⟨c, hc⟩ := h ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm f)
-    have hf : f = algebraMap k _ c := by
-      rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)) c, hc,
-        AlgEquiv.apply_symm_apply]
-    exact ⟨c, fun x ↦ by rw [hf, Module.algebraMap_end_apply]⟩
   intro T
-  let T' : Module.End k ρ.asModule :=
-    ρ.asModuleEquiv.symm.toLinearMap.comp (T.comp ρ.asModuleEquiv.toLinearMap)
-  obtain ⟨a, ha⟩ := Algebra.lsmul_surjective_of_forall_end_eq_smul hscalar T'
-  refine ⟨a, LinearMap.ext fun x ↦ ?_⟩
-  have hx := congrArg ρ.asModuleEquiv (LinearMap.congr_fun ha (ρ.asModuleEquiv.symm x))
-  simpa only [Algebra.lsmul_apply, Representation.asModuleEquiv_map_smul, T',
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using hx
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := k) (M := V)
+  obtain ⟨a, ha⟩ := hρ.exists_forall_mem_asAlgebraHom_apply_eq h T s
+  exact ⟨a, LinearMap.ext_on hs ha⟩
 
 /-- **Density for a scalar commutant, spanning form.** Over any field, the image of a
 finite-dimensional irreducible representation whose equivariant endomorphisms are all scalars

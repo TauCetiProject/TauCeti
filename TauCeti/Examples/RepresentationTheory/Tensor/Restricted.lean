@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Tensor.Restricted.Irreducible
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 
 /-!
 # Checks for irreducible restricted tensor products
 
 * Rescaling the references by units does not change the restricted tensor product up to equivalence,
-  so the references are not determined by it, only their lines are.
+  so it does not determine the references.
 * For trivial groups, an irreducible restricted tensor product and all its irreducible factors are
   one-dimensional.
 -/
@@ -24,19 +24,6 @@ open scoped RestrictedProduct
 
 namespace Representation
 
-/-- An irreducible representation of a trivial group is one-dimensional. -/
-theorem IsIrreducible.finrank_eq_one_of_subsingleton {k G V : Type*} [Field k] [Group G]
-    [Subsingleton G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
-    (hρ : ρ.IsIrreducible) : Module.finrank k V = 1 := by
-  have := hρ.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have h := IsIrreducible.span_range_apply_eq_top (ρ := ρ) hv
-  have hr : (Set.range fun g ↦ ρ g v) = {v} := by
-    ext x
-    simp [Subsingleton.elim _ (1 : G), eq_comm]
-  rw [hr] at h
-  rw [← finrank_top k V, ← h, finrank_span_singleton hv]
-
 variable {ι : Type*} [DecidableEq ι] {k : Type*} [Field k]
   {G : ι → Type*} [∀ i, Group (G i)] {K : ∀ i, Subgroup (G i)}
   {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
@@ -44,9 +31,10 @@ variable {ι : Type*} [DecidableEq ι] {k : Type*} [Field k]
   (hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i)
 
 -- Rescaling the references gives an equivalent restricted tensor product.
-example (c : ι → kˣ) (hw' : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (c i • w i) = c i • w i) :
-    Nonempty ((restrictedTensor ρ w hw).Equiv (restrictedTensor ρ (fun i ↦ c i • w i) hw')) :=
-  ⟨.restrictedTensor hw hw' (fun i ↦ .mk (LinearEquiv.smulOfUnit (c i)) fun g ↦ by
+example (c : ι → kˣ) :
+    Nonempty ((restrictedTensor ρ w hw).Equiv (restrictedTensor ρ (fun i ↦ c i • w i)
+      (hw.mono fun i hi g hg ↦ by simp [Units.smul_def, hi g hg]))) :=
+  ⟨.restrictedTensor hw _ (fun i ↦ .mk (LinearEquiv.smulOfUnit (c i)) fun g ↦ by
     ext v; simp [LinearEquiv.smulOfUnit]) (by simp [LinearEquiv.smulOfUnit])⟩
 
 -- For trivial groups, irreducible factors give a one-dimensional restricted tensor product.

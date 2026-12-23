@@ -130,13 +130,8 @@ field, for a group with a compact open subgroup, every intertwining endomorphism
 admissible representation is multiplication by a unique scalar. -/
 theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible [IsAlgClosed k]
     [ρ.IsIrreducible] [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
-    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
-  have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
-  have : FiniteDimensional k (Module.End k[G] ρ.asModule) :=
-    (IntertwiningMap.equivAlgEnd (ρ := ρ)).toLinearEquiv.finiteDimensional
-  have : Function.Bijective (algebraMap k (Module.End k[G] ρ.asModule)) := by
-    classical exact IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)
-  exact (Function.Bijective.of_comp_iff' (IntertwiningMap.equivAlgEnd (ρ := ρ)).bijective _).1 this
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) :=
+  (IsAdmissible.hasFiniteMultiplicities hG).algebraMap_intertwiningMap_bijective
 
 /-- Over a finite field, for a group with a compact open subgroup, there are only finitely many
 intertwining maps from an irreducible representation to an admissible one. -/

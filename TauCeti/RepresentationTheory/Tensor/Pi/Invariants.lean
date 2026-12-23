@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
-import TauCeti.LinearAlgebra.PiTensorProduct.Slot
+import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 
 /-!
 # Invariants of external tensor products

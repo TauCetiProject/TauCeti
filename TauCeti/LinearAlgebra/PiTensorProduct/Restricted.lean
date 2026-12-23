@@ -68,10 +68,11 @@ product (`TauCeti.RestrictedTensor.finiteEquiv`).
   they agree on pure tensors.
 * `TauCeti.RestrictedTensor.subsingleton_of_infinite_setOf_ref_eq_zero`: a restricted tensor product
   with infinitely many zero references is zero.
-* `TauCeti.RestrictedTensor.tprod_ne_zero`, `TauCeti.RestrictedTensor.tprod_eq_zero_iff`: for vector
-  spaces, a pure tensor vanishes exactly when one of its entries does.
-* `TauCeti.RestrictedTensor.nontrivial_iff`: a restricted tensor product of nonzero vector spaces is
-  nonzero exactly when only finitely many references vanish.
+* `TauCeti.RestrictedTensor.tprod_ne_zero`, `TauCeti.RestrictedTensor.tprod_eq_zero_iff`: for
+  projective modules over an integral domain, a pure tensor vanishes exactly when one of its entries
+  does.
+* `TauCeti.RestrictedTensor.nontrivial_iff`: a restricted tensor product of nonzero projective
+  modules over an integral domain is nonzero exactly when only finitely many references vanish.
 * `TauCeti.RestrictedTensor.tprod_update_add`, `TauCeti.RestrictedTensor.tprod_update_smul`,
   `TauCeti.RestrictedTensor.tprod_coord_zero`: pure tensors are multilinear in the entries.
 * `TauCeti.RestrictedTensor.map_id`, `TauCeti.RestrictedTensor.map_comp`: the induced maps are
@@ -397,48 +398,52 @@ theorem subsingleton_of_infinite_setOf_ref_eq_zero (h : {i | w i = 0}.Infinite) 
   obtain ⟨i, hi, hif⟩ := h.exists_notMem_finite hf
   exact tprod_coord_zero f hf i ((not_not.1 hif).trans hi)
 
-section Field
+section Projective
 
-variable {K : Type*} [Field K] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
-  {v : ∀ i, V i}
+variable [Nontrivial R] [NoZeroDivisors R] [∀ i, Module.Projective R (W i)]
 
-/-- **A pure tensor of nonzero vectors is nonzero** in a restricted tensor product of vector
-spaces. -/
-theorem tprod_ne_zero {f : ∀ i, V i} (hf : {i | f i ≠ v i}.Finite) (hf0 : ∀ i, f i ≠ 0) :
-    tprod K v f hf ≠ 0 := by
-  have hinj : Function.Injective (ofFinite K V v hf.toFinset) :=
-    ofFinite_injective _ fun i hi ↦ by
-      have : f i = v i := by simpa using hi
-      exact this ▸ hf0 i
-  rw [tprod, ne_eq, map_eq_zero_iff _ hinj]
-  exact PiTensorProduct.tprod_ne_zero fun i ↦ hf0 i
+/-- **A pure tensor of nonzero vectors is nonzero** in a restricted tensor product of projective
+modules over a nontrivial commutative semiring without zero divisors, such as an integral domain.
+The references are arbitrary. -/
+theorem tprod_ne_zero {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) (hf0 : ∀ i, f i ≠ 0) :
+    tprod R w f hf ≠ 0 := by
+  intro h
+  -- The tensor already vanishes at a finite stage, where it is a pure tensor of nonzero vectors.
+  rw [tprod, ← map_zero (ofFinite R W w hf.toFinset), ofFinite_eq_ofFinite_iff] at h
+  obtain ⟨U, hSU, hTU, h⟩ := h
+  rw [map_zero, stageMap_tprod] at h
+  refine PiTensorProduct.tprod_ne_zero (fun i ↦ ?_) h
+  by_cases hi : (i : ι) ∈ hf.toFinset
+  · simpa [Finset.restrict, Function.updateFinset_apply_of_mem hi] using hf0 i
+  · have hfi : f i = w i := by simpa using hi
+    simpa [Finset.restrict, Function.updateFinset_apply_of_notMem hi, ← hfi] using hf0 i
 
-/-- A pure tensor in a restricted tensor product of vector spaces is zero exactly when one of its
-entries is zero. -/
+/-- A pure tensor in a restricted tensor product of projective modules over a nontrivial commutative
+semiring without zero divisors is zero exactly when one of its entries is zero. -/
 @[simp]
-theorem tprod_eq_zero_iff {f : ∀ i, V i} (hf : {i | f i ≠ v i}.Finite) :
-    tprod K v f hf = 0 ↔ ∃ i, f i = 0 := by
+theorem tprod_eq_zero_iff {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) :
+    tprod R w f hf = 0 ↔ ∃ i, f i = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ tprod_coord_zero f hf i hi⟩
   by_contra! h0
   exact tprod_ne_zero hf h0 h
 
-/-- A restricted tensor product of nonzero vector spaces is nonzero exactly when only finitely many
-of the references vanish. -/
-theorem nontrivial_iff [∀ i, Nontrivial (V i)] :
-    Nontrivial (RestrictedTensor K V v) ↔ {i | v i = 0}.Finite := by
+/-- A restricted tensor product of nonzero projective modules over a nontrivial commutative semiring
+without zero divisors is nonzero exactly when only finitely many of the references vanish. -/
+theorem nontrivial_iff [∀ i, Nontrivial (W i)] :
+    Nontrivial (RestrictedTensor R W w) ↔ {i | w i = 0}.Finite := by
   classical
   refine ⟨fun h ↦ Set.not_infinite.1 fun h0 ↦
-    not_subsingleton _ (subsingleton_of_infinite_setOf_ref_eq_zero (R := K) h0), fun h ↦ ?_⟩
-  choose u hu using fun i ↦ exists_ne (0 : V i)
+    not_subsingleton _ (subsingleton_of_infinite_setOf_ref_eq_zero (R := R) h0), fun h ↦ ?_⟩
+  choose u hu using fun i ↦ exists_ne (0 : W i)
   -- Replace the references that vanish by nonzero vectors.
-  refine nontrivial_of_ne _ _ (tprod_ne_zero (K := K) (v := v)
-    (f := fun i ↦ if v i = 0 then u i else v i) (h.subset fun i hi ↦ ?_) fun i ↦ ?_)
+  refine nontrivial_of_ne _ _ (tprod_ne_zero (R := R) (w := w)
+    (f := fun i ↦ if w i = 0 then u i else w i) (h.subset fun i hi ↦ ?_) fun i ↦ ?_)
   · by_contra h0
     simp_all
   · split_ifs with h0
     exacts [hu i, h0]
 
-end Field
+end Projective
 
 section map
 
