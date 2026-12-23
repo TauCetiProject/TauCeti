@@ -199,16 +199,20 @@ theorem ofEvenOdd_edge_of_even (hk : Even k) : (ofEvenOdd h φX φG φE).edge k 
 theorem ofEvenOdd_edge_of_odd (hk : Odd k) : (ofEvenOdd h φX φG φE).edge k = φE := by
   simp [ofEvenOdd, Nat.not_even_iff_odd.2 hk]
 
-/-- At an even index `k`, the two words of the even/odd data agree, and they are the word of `I`
-of length `k`. -/
-theorem ofEvenOdd_word_of_even (hk : Even k) :
-    ((ofEvenOdd h φX φG φE).word k).2 = ((ofEvenOdd h φX φG φE).word k).1 ∧
-      ((ofEvenOdd h φX φG φE).word k).1.toList ∈ I := by
+/-- At an even index `k`, the two words of the even/odd data agree. -/
+theorem ofEvenOdd_word_snd_eq_fst_of_even (hk : Even k) :
+    ((ofEvenOdd h φX φG φE).word k).2 = ((ofEvenOdd h φX φG φE).word k).1 := by
+  simp only [ofEvenOdd, hk, ↓reduceDIte]
+  rfl
+
+/-- At an even index `k`, the first word of the even/odd data is the word of `I` of length `k`. -/
+theorem ofEvenOdd_word_fst_mem_of_even (hk : Even k) :
+    ((ofEvenOdd h φX φG φE).word k).1.toList ∈ I := by
   simp only [ofEvenOdd, hk, ↓reduceDIte, List.Vector.toList_mk]
-  exact ⟨rfl, (h.existsUnique_I (k / 2)).exists.choose_spec.1⟩
+  exact (h.existsUnique_I (k / 2)).exists.choose_spec.1
 
 /-- At an odd index `k`, the two words of the even/odd data form the pair of `J` of length `k`. -/
-theorem ofEvenOdd_word_of_odd (hk : Odd k) :
+theorem ofEvenOdd_word_mem_of_odd (hk : Odd k) :
     (((ofEvenOdd h φX φG φE).word k).1.toList, ((ofEvenOdd h φX φG φE).word k).2.toList) ∈ J := by
   simp only [ofEvenOdd, Nat.not_even_iff_odd.2 hk, ↓reduceDIte, List.Vector.toList_mk]
   exact (h.existsUnique_J (k / 2)).exists.choose_spec.1
