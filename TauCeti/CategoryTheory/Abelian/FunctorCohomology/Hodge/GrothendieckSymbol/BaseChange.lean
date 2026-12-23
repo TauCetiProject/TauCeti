@@ -223,7 +223,7 @@ private lemma symbolHComparison_fromRelative :
   rfl
 
 /-- On generators, restricting `𝔸^d` over `E` to square-zero extensions of Hodge pairs over `k`
-factors through `affineSpaceRestrictScalars` and `affineSpaceHRestrictScalars`. -/
+factors through `f.affineSpaceRestrictScalarsIso` and `affineSpaceHRestrictScalars`. -/
 private lemma whiskerRight_inv_affineSpace_free :
     Functor.whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv
       ((opOp (_root_.CommAlgCat.{u} E) ⋙ affineSpaceFunctor.{u, 0, u} E (Fin d)) ⋙
