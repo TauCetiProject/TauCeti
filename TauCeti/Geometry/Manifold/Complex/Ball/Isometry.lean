@@ -23,8 +23,8 @@ homogeneous Kähler manifold, the ball model of complex hyperbolic space.
 ## Main definitions
 
 * `TauCeti.ComplexUnitBall.instMulAction`: the action of `U(1, q)` on the ball.
-* `TauCeti.ComplexUnitBall.isomHom`: the homomorphism from `U(1, q)` to the group of Riemannian
-  isometries of the ball.
+* `TauCeti.ComplexUnitBall.unitaryToIsom`: the homomorphism from `U(1, q)` to the group of
+  Riemannian isometries of the ball.
 
 ## Main results
 
@@ -115,7 +115,8 @@ private theorem manifoldLeviForm_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x v)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x w) =
       manifoldLeviForm (EuclideanSpace ℂ q) kahlerPotential x v w := by
-  rw [manifoldLeviForm_kahlerPotential_eq, manifoldLeviForm_kahlerPotential_eq, coe_smul]
+  rw [manifoldLeviForm_kahlerPotential_eq_leviForm, manifoldLeviForm_kahlerPotential_eq_leviForm,
+    coe_smul]
   exact leviForm_neg_log_one_sub_norm_sq_ballMap g.property x.norm_coe_lt_one v w
 
 /-- **The Kähler form of the ball is `U(1, q)`-invariant**: `g^* ω = ω` for `g ∈ U(1, q)`. -/
@@ -126,9 +127,8 @@ theorem mpullback_smul_kahlerForm (g : indefiniteUnitaryGroup (Fin 1) q ℂ) :
   have h (x : ComplexUnitBall (EuclideanSpace ℂ q)) (v w : EuclideanSpace ℂ q) :
       kahlerForm.eval₂ (g • x) (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x v)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x w) = kahlerForm.eval₂ x v w := by
-    rw [eval₂_kahlerForm, eval₂_kahlerForm, ← manifoldLeviForm_kahlerPotential,
-      ← manifoldLeviForm_kahlerPotential, manifoldLeviForm_smul]
-  -- `TangentSpace 𝓘(ℝ, E) x` is the model space `E` only by definition. The closed forms are
+    simp only [eval₂_kahlerForm_eq_manifoldLeviForm, manifoldLeviForm_smul]
+  -- `TangentSpace 𝓘(ℝ, E) x` is the model space `E` only by definition. The Levi forms are
   -- rewritten for vectors of `E` in `h`, and the final `exact` identifies the two types.
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   rw [SmoothForm.eval₂_mpullback, mfderiv_smul_apply g x v, mfderiv_smul_apply g x w]
@@ -145,8 +145,7 @@ theorem inner_mfderiv_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x v)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x w) =
       riemannianMetric.inner x v w := by
-    rw [riemannianMetric_inner, riemannianMetric_inner, ← manifoldLeviForm_kahlerPotential,
-      ← manifoldLeviForm_kahlerPotential, manifoldLeviForm_smul]
+    simp only [riemannianMetric_inner_eq_manifoldLeviForm, manifoldLeviForm_smul]
   rw [inner_eq_riemannianMetric_inner, inner_eq_riemannianMetric_inner,
     mfderiv_smul_apply g x v, mfderiv_smul_apply g x w]
   -- `h` is stated for vectors of the model space, which `TangentSpace` is by definition.
@@ -154,14 +153,14 @@ theorem inner_mfderiv_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
 
 /-- The action of `U(1, q)` on the ball, as a homomorphism to the group of Riemannian isometries of
 the complex hyperbolic metric. -/
-def isomHom : indefiniteUnitaryGroup (Fin 1) q ℂ →*
+def unitaryToIsom : indefiniteUnitaryGroup (Fin 1) q ℂ →*
     Isom 𝓘(ℝ, EuclideanSpace ℂ q) (ComplexUnitBall (EuclideanSpace ℂ q)) :=
   RiemannianIsometry.constSMulHom inner_mfderiv_smul
 
 /-- The isometry given by `g ∈ U(1, q)` sends `x` to `g • x`. -/
 @[simp]
-theorem isomHom_apply (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
-    (x : ComplexUnitBall (EuclideanSpace ℂ q)) : isomHom g x = g • x := by
-  rw [isomHom, RiemannianIsometry.constSMulHom_apply, RiemannianIsometry.constSMul_apply]
+theorem unitaryToIsom_apply (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
+    (x : ComplexUnitBall (EuclideanSpace ℂ q)) : unitaryToIsom g x = g • x := by
+  rw [unitaryToIsom, RiemannianIsometry.constSMulHom_apply, RiemannianIsometry.constSMul_apply]
 
 end TauCeti.ComplexUnitBall

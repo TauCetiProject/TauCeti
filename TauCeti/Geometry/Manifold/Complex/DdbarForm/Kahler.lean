@@ -29,8 +29,8 @@ metric `g(v, w) = (i∂∂bar u)(v, i w)` of this form is twice the real part of
 
 ## Main results
 
-* `TauCeti.ddbarSmoothForm_add`, `TauCeti.ddbarSmoothForm_neg`, `TauCeti.ddbarSmoothForm_smul`:
-  `i∂∂bar` is real linear on smooth functions.
+* `TauCeti.ddbarSmoothForm_const`, `TauCeti.ddbarSmoothForm_add`, `TauCeti.ddbarSmoothForm_neg`,
+  `TauCeti.ddbarSmoothForm_smul`: `i∂∂bar c = 0` and `i∂∂bar` is real linear on smooth functions.
 * `TauCeti.isClosed_ddbarSmoothForm`: `i∂∂bar u` is closed.
 * `TauCeti.isKahler_ddbarSmoothForm_iff`: `i∂∂bar u` is a Kähler form exactly when `u` is strictly
   plurisubharmonic at every point.
@@ -94,6 +94,12 @@ theorem val_ddbarSmoothForm : (ddbarSmoothForm u hu).val = ddbarForm E u :=
 theorem ddbarSmoothForm_congr {w : M → ℝ} (h : u = w) :
     ddbarSmoothForm u hu = ddbarSmoothForm w (h ▸ hu) :=
   Subtype.ext <| by rw [val_ddbarSmoothForm, val_ddbarSmoothForm, h]
+
+/-- `i∂∂bar c = 0` for every constant `c`. -/
+@[simp]
+theorem ddbarSmoothForm_const (c : ℝ) :
+    ddbarSmoothForm (E := E) (fun _ : M ↦ c) contMDiff_const = 0 :=
+  Subtype.ext (ddbarForm_const c)
 
 /-- `i∂∂bar (u + w) = i∂∂bar u + i∂∂bar w`. -/
 @[simp]

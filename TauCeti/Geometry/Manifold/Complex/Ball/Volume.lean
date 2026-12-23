@@ -56,9 +56,7 @@ private theorem det_riemannianMetric {κ : Type*} [Fintype κ] [DecidableEq κ]
       Matrix.of fun i j ↦ (((2 : ℂ) • manifoldLeviForm (EuclideanSpace ℂ ι) kahlerPotential x)
         (b i) (b j)).re := by
     ext i j
-    rw [Matrix.of_apply, Matrix.of_apply, riemannianMetric_inner,
-      ← manifoldLeviForm_kahlerPotential]
-    simp
+    simp [riemannianMetric_inner_eq_manifoldLeviForm]
   rw [h, LinearMap.det_re_eq_normSq_det_toMatrix₂ b (EuclideanSpace.basisFun ι ℂ), map_smul,
     Matrix.det_smul, det_toMatrix₂_manifoldLeviForm_kahlerPotential, Complex.normSq_mul]
   simp only [map_pow, Complex.normSq_ofNat, Complex.normSq_ofReal, mul_pow]

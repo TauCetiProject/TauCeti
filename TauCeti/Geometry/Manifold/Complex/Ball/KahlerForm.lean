@@ -40,6 +40,9 @@ formalized here.
 
 ## Main results
 
+* `TauCeti.ComplexUnitBall.eval₂_kahlerForm_eq_manifoldLeviForm`,
+  `TauCeti.ComplexUnitBall.riemannianMetric_inner_eq_manifoldLeviForm`: `ω = 2 Im h` and
+  `g = 2 Re h`, for the Levi form `h` of the potential.
 * `TauCeti.ComplexUnitBall.eval₂_kahlerForm`, `TauCeti.ComplexUnitBall.inner_def`: the closed forms
   of `ω` and `g`.
 * `TauCeti.ComplexUnitBall.isKahler_kahlerForm`,
@@ -87,7 +90,7 @@ theorem contMDiff_kahlerPotential :
 omit [InnerProductSpace ℂ E] in
 /-- The Levi form of the Kähler potential of the ball at `x` is the Levi form of
 `z ↦ -log (1 - ‖z‖²)` on `E` at `x`. -/
-theorem manifoldLeviForm_kahlerPotential_eq [NormedSpace ℂ E] (x : ComplexUnitBall E) :
+theorem manifoldLeviForm_kahlerPotential_eq_leviForm [NormedSpace ℂ E] (x : ComplexUnitBall E) :
     manifoldLeviForm E kahlerPotential x =
       leviForm (fun z : E ↦ -Real.log (1 - ‖z‖ ^ 2)) (x : E) := by
   rw [← manifoldLeviForm_comp_coe]
@@ -95,11 +98,11 @@ theorem manifoldLeviForm_kahlerPotential_eq [NormedSpace ℂ E] (x : ComplexUnit
 
 /-- **The Levi form of the Kähler potential of the ball**:
 `h_x(v, w) = ⟪v, w⟫ / (1 - ‖x‖²) + ⟪v, x⟫ ⟪x, w⟫ / (1 - ‖x‖²)²`. -/
-theorem manifoldLeviForm_kahlerPotential (x : ComplexUnitBall E) (v w : E) :
+theorem manifoldLeviForm_kahlerPotential_apply (x : ComplexUnitBall E) (v w : E) :
     manifoldLeviForm E kahlerPotential x v w =
       inner ℂ v w / (1 - ‖(x : E)‖ ^ 2 : ℂ) +
         inner ℂ v (x : E) * inner ℂ (x : E) w / (1 - ‖(x : E)‖ ^ 2 : ℂ) ^ 2 := by
-  rw [manifoldLeviForm_kahlerPotential_eq,
+  rw [manifoldLeviForm_kahlerPotential_eq_leviForm,
     leviForm_neg_log_one_sub_norm_sq_apply x.norm_coe_lt_one]
 
 /-- On the diagonal the Levi form of the Kähler potential of the ball is the real number
@@ -111,7 +114,7 @@ theorem re_manifoldLeviForm_kahlerPotential_self (x : ComplexUnitBall E) (v : E)
     rw [← inner_conj_symm v (x : E), conj_mul', ofReal_pow]
   have h0 : inner ℂ v v = ((‖v‖ ^ 2 : ℝ) : ℂ) := by simp [inner_self_eq_norm_sq_to_K]
   have h1 : (1 - ‖(x : E)‖ ^ 2 : ℂ) = ((1 - ‖(x : E)‖ ^ 2 : ℝ) : ℂ) := by simp
-  rw [manifoldLeviForm_kahlerPotential, h, h0, h1]
+  rw [manifoldLeviForm_kahlerPotential_apply, h, h0, h1]
   norm_cast
 
 /-- The function `-log (1 - ‖x‖²)` is strictly plurisubharmonic on the ball. -/
@@ -137,14 +140,18 @@ theorem val_kahlerForm :
     (kahlerForm : SmoothTwoForm 𝓘(ℝ, E) (ComplexUnitBall E)).val = ddbarForm E kahlerPotential :=
   val_ddbarSmoothForm contMDiff_kahlerPotential
 
+/-- `ω_x(v, w) = 2 Im h_x(v, w)`, for the Levi form `h` of the Kähler potential. -/
+theorem eval₂_kahlerForm_eq_manifoldLeviForm (x : ComplexUnitBall E) (v w : E) :
+    kahlerForm.eval₂ x v w = 2 * (manifoldLeviForm E kahlerPotential x v w).im :=
+  eval₂_ddbarSmoothForm contMDiff_kahlerPotential x v w
+
 /-- **The Kähler form of the ball in closed form**:
 `ω_x(v, w) = 2 Im (⟪v, w⟫ / (1 - ‖x‖²) + ⟪v, x⟫ ⟪x, w⟫ / (1 - ‖x‖²)²)`. -/
 theorem eval₂_kahlerForm (x : ComplexUnitBall E) (v w : E) :
     kahlerForm.eval₂ x v w =
       2 * (inner ℂ v w / (1 - ‖(x : E)‖ ^ 2 : ℂ) +
         inner ℂ v (x : E) * inner ℂ (x : E) w / (1 - ‖(x : E)‖ ^ 2 : ℂ) ^ 2).im := by
-  rw [← manifoldLeviForm_kahlerPotential]
-  exact eval₂_ddbarSmoothForm contMDiff_kahlerPotential x v w
+  rw [eval₂_kahlerForm_eq_manifoldLeviForm, manifoldLeviForm_kahlerPotential_apply]
 
 /-- At the origin the Kähler form of the ball is `ω₀(v, w) = 2 Im ⟪v, w⟫`, which is
 `i Σ dx_j ∧ dxbar_j` in orthonormal coordinates. -/
@@ -177,15 +184,19 @@ def riemannianMetric :
   potentialMetric kahlerPotential contMDiff_kahlerPotential
     isManifoldStrictlyPlurisubharmonicAt_kahlerPotential
 
+/-- `g_x(v, w) = 2 Re h_x(v, w)`, for the Levi form `h` of the Kähler potential. -/
+theorem riemannianMetric_inner_eq_manifoldLeviForm (x : ComplexUnitBall E) (v w : E) :
+    riemannianMetric.inner x v w = 2 * (manifoldLeviForm E kahlerPotential x v w).re :=
+  potentialMetric_inner contMDiff_kahlerPotential
+    isManifoldStrictlyPlurisubharmonicAt_kahlerPotential x v w
+
 /-- **The complex hyperbolic metric in closed form**:
 `g_x(v, w) = 2 Re (⟪v, w⟫ / (1 - ‖x‖²) + ⟪v, x⟫ ⟪x, w⟫ / (1 - ‖x‖²)²)`. -/
 theorem riemannianMetric_inner (x : ComplexUnitBall E) (v w : E) :
     riemannianMetric.inner x v w =
       2 * (inner ℂ v w / (1 - ‖(x : E)‖ ^ 2 : ℂ) +
         inner ℂ v (x : E) * inner ℂ (x : E) w / (1 - ‖(x : E)‖ ^ 2 : ℂ) ^ 2).re := by
-  rw [← manifoldLeviForm_kahlerPotential]
-  exact potentialMetric_inner contMDiff_kahlerPotential
-    isManifoldStrictlyPlurisubharmonicAt_kahlerPotential x v w
+  rw [riemannianMetric_inner_eq_manifoldLeviForm, manifoldLeviForm_kahlerPotential_apply]
 
 /-- **The complex hyperbolic metric is a Kähler metric.** -/
 theorem isKahlerMetric_riemannianMetric : IsKahlerMetric (riemannianMetric (E := E)) :=
@@ -240,8 +251,10 @@ theorem norm_sq_def (x : ComplexUnitBall E) (v : TangentSpace 𝓘(ℝ, E) x) :
     ‖v‖ ^ 2 = 2 * (‖tangentSpaceCastModel 𝓘(ℝ, E) x v‖ ^ 2 / (1 - ‖(x : E)‖ ^ 2) +
       ‖inner ℂ (x : E) (tangentSpaceCastModel 𝓘(ℝ, E) x v)‖ ^ 2 /
         (1 - ‖(x : E)‖ ^ 2) ^ 2) := by
-  rw [← real_inner_self_eq_norm_sq, inner_def, ← manifoldLeviForm_kahlerPotential,
-    re_manifoldLeviForm_kahlerPotential_self]
+  rw [← real_inner_self_eq_norm_sq, inner_eq_riemannianMetric_inner,
+    ← re_manifoldLeviForm_kahlerPotential_self]
+  -- As in `inner_def`, `tangentSpaceCastModel` is the identity of the model space by definition.
+  exact riemannianMetric_inner_eq_manifoldLeviForm x v v
 
 end Metric
 
@@ -253,7 +266,7 @@ theorem det_toMatrix₂_manifoldLeviForm_kahlerPotential {ι : Type*} [Fintype �
     (b : OrthonormalBasis ι ℂ E) (x : ComplexUnitBall E) :
     (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det =
       (((1 - ‖(x : E)‖ ^ 2) ^ (Fintype.card ι + 1))⁻¹ : ℝ) := by
-  rw [manifoldLeviForm_kahlerPotential_eq,
+  rw [manifoldLeviForm_kahlerPotential_eq_leviForm,
     det_toMatrix₂_leviForm_neg_log_one_sub_norm_sq b x.norm_coe_lt_one]
   norm_cast
 
