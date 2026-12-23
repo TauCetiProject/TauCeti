@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Filtered.Final
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Desc
+import TauCeti.CategoryTheory.Limits.Final
 
 /-!
 # Restriction of a filtered 2-colimit along a final functor
@@ -35,22 +36,6 @@ open _root_.CategoryTheory Bicategory Pseudofunctor
 variable {J : Type u} [Category.{v} J] [IsFilteredOrEmpty J]
   (F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}) {J' : Type u₁} [Category.{v₁} J'] (u : J' ⥤ J)
 
-omit [IsFilteredOrEmpty J] in
-/-- The coherence isomorphism of composition of the restriction of `F` along `u` is that of `F`. -/
-private lemma mapComp'_restrict {i j k : J'} (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k)
-    (h₁ : a.toLoc ≫ b.toLoc = ab.toLoc)
-    (h₂ : (u.map a).toLoc ≫ (u.map b).toLoc = (u.map ab).toLoc) :
-    (u.toPseudofunctor.comp F).mapComp' a.toLoc b.toLoc ab.toLoc h₁ =
-      F.mapComp' (u.map a).toLoc (u.map b).toLoc (u.map ab).toLoc h₂ := by
-  refine Iso.ext ?_
-  change F.map₂ (u.toPseudofunctor.map₂ (eqToHom h₁.symm)) ≫
-      F.map₂ (u.toPseudofunctor.mapComp a.toLoc b.toLoc).hom ≫
-        (F.mapComp (u.map a).toLoc (u.map b).toLoc).hom =
-    F.map₂ (eqToHom h₂.symm) ≫ (F.mapComp (u.map a).toLoc (u.map b).toLoc).hom
-  exact (Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ (F.mapComp (u.map a).toLoc (u.map b).toLoc).hom)
-      ((F.map₂_comp _ _).symm.trans (congrArg F.map₂ (Subsingleton.elim _ _))))
-
 /-- The pseudo-cocone on the restriction of `F` along `u` that consists of the stage functors of
 `F`. It is exposed because the types of the values of the induced functor mention its functors. -/
 @[expose, simps]
@@ -62,46 +47,29 @@ noncomputable def restrictionCocone :
     refine (ιCompIso_comp_hom_app (u.map a) (u.map b) (u.map ab)
       (by rw [← u.map_comp, h]) X).trans ?_
     have h₁ : a.toLoc ≫ b.toLoc = ab.toLoc := by rw [← Quiver.Hom.comp_toLoc, h]
-    have h₂ : (u.map a).toLoc ≫ (u.map b).toLoc = (u.map ab).toLoc := by
-      rw [← Quiver.Hom.comp_toLoc, ← u.map_comp, h]
-    rw [Pseudofunctor.compIso_hom, mapComp'_restrict F u a b ab h₁ h₂]
+    rw [Pseudofunctor.compIso_hom,
+      Pseudofunctor.comp_mapComp'_eq_mapComp' u.toPseudofunctor F a.toLoc b.toLoc ab.toLoc h₁]
+    -- Both sides agree by definition: the restriction of `F` sends `a` to `F.map (u.map a).toLoc`,
+    -- and the functors of the cocone are the stage functors of `F`.
     rfl
 
 variable [IsFilteredOrEmpty J'] [u.Final]
-
-omit [IsFilteredOrEmpty J] in
-/-- Two arrows from values of a final functor `u` to the same object become, after one arrow, values
-of `u` on two arrows with the same target. -/
-private lemma exists_comp_eq_map {i j : J'} {k : J} (a : u.obj i ⟶ k) (b : u.obj j ⟶ k) :
-    ∃ (l : J') (a' : i ⟶ l) (b' : j ⟶ l) (d : k ⟶ u.obj l),
-      a ≫ d = u.map a' ∧ b ≫ d = u.map b' := by
-  obtain ⟨h₁, h₂⟩ := (Functor.final_iff_of_isFiltered u).1 inferInstance
-  obtain ⟨m, ⟨e⟩⟩ := h₁ k
-  obtain ⟨n, p, q, -⟩ := IsFilteredOrEmpty.cocone_objs i j
-  obtain ⟨l, r, s, -⟩ := IsFilteredOrEmpty.cocone_objs n m
-  obtain ⟨l₁, t, ht⟩ := h₂ (a ≫ e ≫ u.map s) (u.map (p ≫ r))
-  obtain ⟨l₂, t', ht'⟩ := h₂ (b ≫ e ≫ u.map s ≫ u.map t) (u.map (q ≫ r ≫ t))
-  refine ⟨l₂, p ≫ r ≫ t ≫ t', q ≫ r ≫ t ≫ t', e ≫ u.map s ≫ u.map t ≫ u.map t', ?_, ?_⟩
-  · simpa only [Functor.map_comp, Category.assoc] using congrArg (· ≫ u.map t') ht
-  · simpa only [Functor.map_comp, Category.assoc] using ht'
 
 /-- The functor induced by the stage functors of `F` on the 2-colimit of the restriction of `F`
 along a final functor is an equivalence. -/
 instance isEquivalence_desc_restrictionCocone : (desc (restrictionCocone F u)).IsEquivalence := by
   refine (isEquivalence_desc_iff _).2 ⟨fun k X Y f g h ↦ ?_, fun i j X Y g ↦ ?_, fun d ↦ ?_⟩
   · obtain ⟨l, c, hc⟩ := ι_map_eq_ι_map_iff.1 h
-    obtain ⟨m, a, -, d, ha, -⟩ := exists_comp_eq_map u c c
+    obtain ⟨m, a, -, d, ha, -⟩ := Functor.Final.exists_comp_eq_map u c c
     refine ⟨m, a, ?_⟩
-    have key : (F.map (c ≫ d).toLoc).toFunctor.map f = (F.map (c ≫ d).toLoc).toFunctor.map g := by
-      let e := Cat.Hom.toNatIso (F.mapComp' c.toLoc d.toLoc (c ≫ d).toLoc (by simp))
-      rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g]
-      exact congrArg (fun φ ↦ e.hom.app X ≫ φ ≫ e.inv.app Y)
-        (congrArg (F.map d.toLoc).toFunctor.map hc)
-    rw [ha] at key
+    have key := congrArg (fun φ ↦ pushHom φ d (u.map a) (u.map a) ha ha) hc
+    -- Here and below, the restriction of `F` along `u` at a stage or arrow of `J'` is by definition
+    -- `F` at its image under `u`, and the cocone consists of the stage functors of `F`.
+    rw [pushHom_map (F := F) f d (u.map a) ha, pushHom_map (F := F) g d (u.map a) ha] at key
     exact key
   · obtain ⟨f, hf⟩ : ∃ f : (ι F (u.obj i)).obj X ⟶ (ι F (u.obj j)).obj Y, f = g := ⟨g, rfl⟩
     obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
-    obtain ⟨l, a', b', d, ha, hb⟩ := exists_comp_eq_map u a b
+    obtain ⟨l, a', b', d, ha, hb⟩ := Functor.Final.exists_comp_eq_map u a b
     refine ⟨l, a', b', pushHom φ d (u.map a') (u.map b') ha hb, ?_⟩
     rw [← hf]
     exact (homMk_eq_ιCompIso_comp (X := ⟨u.obj i, X⟩) (Y := ⟨u.obj j, Y⟩) _ _ _).symm.trans
