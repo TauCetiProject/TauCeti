@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Topology.VectorBundle.OrthonormalTrivialization
 
 /-!
 # The Möbius line bundle over the circle
@@ -49,7 +50,7 @@ public section
 noncomputable section
 
 open Bundle Filter Module Real Set
-open scoped Topology Real
+open scoped Topology Real InnerProductSpace RealInnerProductSpace
 
 namespace TauCeti
 
@@ -222,6 +223,39 @@ theorem norm_moebiusCore_coordChange (i j : Bool) (z : Circle) (v : ℝ) :
   · rfl
   · unfold moebiusSign
     split_ifs <;> simp
+
+/-- The standard Möbius trivializations preserve the fibre norm. -/
+theorem moebiusLocalTriv_norm (i : Bool) (z : Circle) (_hz : z ∈ (moebiusCore.localTriv i).baseSet)
+    (v : moebiusCore.Fiber z) : ‖(moebiusCore.localTriv i ⟨z, v⟩).2‖ = ‖v‖ := by
+  simp only [VectorBundleCore.localTriv_apply]
+  exact norm_moebiusCore_coordChange (moebiusCore.indexAt z) i z v
+
+/-- The standard Möbius trivializations preserve the fibre inner product on their base sets. -/
+theorem moebiusLocalTriv_inner (i : Bool) {z : Circle}
+    (hz : z ∈ (moebiusCore.localTriv i).baseSet) (u v : moebiusCore.Fiber z) :
+    ⟪(moebiusCore.localTriv i ⟨z, u⟩).2, (moebiusCore.localTriv i ⟨z, v⟩).2⟫_ℝ =
+      ⟪u, v⟫_ℝ := by
+  rw [← (moebiusCore.localTriv i).inner_symm_apply_left (moebiusLocalTriv_norm i) hz,
+    (moebiusCore.localTriv i).symm_apply_apply_mk hz]
+
+/-- The unit section on the base set of a standard Möbius trivialization. -/
+def moebiusUnitSection (i : Bool) (z : Circle) : moebiusCore.Fiber z :=
+  (moebiusCore.localTriv i).symm z 1
+
+/-- The standard Möbius unit section is the inverse coordinate of `1`. -/
+theorem moebiusUnitSection_apply (i : Bool) (z : Circle) :
+    moebiusUnitSection i z = (moebiusCore.localTriv i).symm z 1 := (rfl)
+
+/-- The standard unit section has norm one on the chart domain. -/
+theorem norm_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
+    ‖moebiusUnitSection i z‖ = 1 := by
+  rw [moebiusUnitSection_apply, (moebiusCore.localTriv i).norm_symm_apply
+    (moebiusLocalTriv_norm i) ((moebiusCore_localTriv_baseSet i).symm ▸ hz), norm_one]
+
+/-- The real coordinate of the standard unit section has absolute value one on its chart. -/
+@[simp] theorem abs_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
+    abs (α := ℝ) (moebiusUnitSection i z) = 1 := by
+  simpa only [norm_moebiusCore_fiber] using norm_moebiusUnitSection i hz
 
 /-- **The fibre norm of the Möbius line bundle is continuous on the total space**, because its
 transition functions are isometries. -/

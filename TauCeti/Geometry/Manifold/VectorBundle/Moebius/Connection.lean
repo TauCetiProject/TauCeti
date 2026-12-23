@@ -6,38 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Moebius.Sections
-public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Circle.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Circle
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Tactic.Ring
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
-import TauCeti.Topology.VectorBundle.UnitSection
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # The flat metric connection on the Möbius line
 
-The two standard trivializations of the Möbius line over the unit circle are isometric for its
-fibre metric, which is therefore smooth. In the unit section of either trivialization, a metric
-connection differentiates the real coefficient, so the connection is flat. Along the unit rotation
-field of the circle, the covariant derivative of a smooth section is the derivative of its
-angular coefficient, and the connection Laplacian, taken with the Levi-Civita connection of the
-round circle, is minus the second derivative of the angular coefficient.
+The two standard Möbius trivializations are isometric for the fibre metric. A metric-compatible
+connection annihilates their unit sections and differentiates the real coefficient along the
+unit rotation field. With a smooth metric-compatible bundle connection and the round circle's
+Levi-Civita connection, the angular lift of the rough Laplacian is the negative second
+derivative of the angular lift of the section.
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.instIsContMDiffRiemannianBundleMoebiusCore`: the fibre metric is smooth.
-* `TauCeti.covariantDerivative_moebiusUnitSection_eq_zero`: a metric connection kills the unit
-  section of a standard trivialization.
-* `TauCeti.moebiusAngularLift_covariantDerivative_rotationField`: `∇_∂ₓ s` has angular coefficient
-  `f'`, where `f` is the angular coefficient of `s`.
-* `TauCeti.moebiusAngularLift_roughLaplacian`: `∇*∇ s` has angular coefficient `-f''`.
+* `CovariantDerivative.IsMetricCompatible.covariantDerivative_moebiusUnitSection_eq_zero`:
+  a metric-compatible connection annihilates the unit section on its chart.
+* `CovariantDerivative.IsMetricCompatible.moebiusAngularLift_covariantDerivative_rotationField`:
+  the angular coefficient of the derivative along the rotation field is the angular derivative.
+* `CovariantDerivative.IsMetricCompatible.moebiusAngularLift_roughLaplacian`:
+  the rough Laplacian has angular coefficient `-f''`, where `f` is the angular lift.
 -/
 
 public noncomputable section
@@ -46,7 +40,9 @@ open Bundle CovariantDerivative Filter Function Manifold Metric Module Real Set
 open scoped Bundle ContDiff InnerProductSpace Manifold Real RealInnerProductSpace
   TauCeti.RoundCircle Topology
 
-namespace TauCeti
+namespace CovariantDerivative.IsMetricCompatible
+
+open TauCeti
 
 attribute [local instance] finrank_real_complex_fact'
 
@@ -56,143 +52,63 @@ local notation "S" => Cₛ^∞⟮𝓡 1; ℝ, Vₘ⟯
 local notation "rotField" =>
   (circleRotationField : Cₛ^∞⟮𝓡 1; EuclideanSpace ℝ (Fin 1), fun z : Circle ↦ TangentSpace (𝓡 1) z⟯)
 
-private theorem moebiusLocalTriv_inner (i : Bool) {z : Circle}
-    (hz : z ∈ (moebiusCore.localTriv i).baseSet) (u v : Vₘ z) :
-    ⟪(moebiusCore.localTriv i ⟨z, u⟩).2, (moebiusCore.localTriv i ⟨z, v⟩).2⟫_ℝ =
-      ⟪u, v⟫_ℝ := by
-  let e := moebiusCore.localTriv i
-  let L : Vₘ z →ₗᵢ[ℝ] ℝ :=
-    { toLinearMap := (e.continuousLinearMapAt ℝ z).toLinearMap
-      norm_map' := by
-        intro w
-        rw [ContinuousLinearMap.coe_coe, moebiusCore.localTriv_continuousLinearMapAt hz]
-        exact norm_moebiusCore_coordChange _ _ _ _ }
-  simpa only [L, e, LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe,
-    Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hz] using L.inner_map_map u v
-
-/-- The native fibre metric of the Möbius line is smooth. -/
-instance instIsContMDiffRiemannianBundleMoebiusCore :
-    IsContMDiffRiemannianBundle (𝓡 1) ∞ ℝ Vₘ where
-  exists_contMDiff := by
-    refine ⟨fun z ↦ innerSL ℝ (E := Vₘ z), ?_, fun _ _ _ ↦ rfl⟩
-    refine contMDiff_hom_bundle_of_inCoordinates_eq_const (c := fun _ ↦ innerSL ℝ (E := ℝ)) ?_
-    intro z y hy _
-    let e := trivializationAt ℝ Vₘ z
-    apply ContinuousLinearMap.ext
-    intro v
-    apply ContinuousLinearMap.ext
-    intro w
-    rw [inCoordinates_apply_eq₂ hy hy (by simp)]
-    have he : e = moebiusCore.localTriv (moebiusCore.indexAt z) := moebiusCore.trivializationAt z
-    have h := moebiusLocalTriv_inner (moebiusCore.indexAt z) (he ▸ hy) (e.symm y v) (e.symm y w)
-    rw [← he, e.apply_mk_symm hy v, e.apply_mk_symm hy w] at h
-    simpa only [innerSL_apply_apply ℝ, Trivial.fiberBundle_trivializationAt',
-      Trivial.linearMapAt_trivialization, LinearMap.id_apply] using h.symm
-
-/-- The unit section on the base set of a standard Möbius trivialization. -/
-def moebiusUnitSection (i : Bool) (z : Circle) : Vₘ z :=
-  (moebiusCore.localTriv i).symm z 1
-
-private theorem moebiusCoordinate_unit (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
-    moebiusCoordinate i (moebiusUnitSection i) z = 1 := by
-  have hz' : z ∈ (moebiusCore.localTriv i).baseSet :=
-    (moebiusCore_localTriv_baseSet i).symm ▸ hz
-  rw [moebiusCoordinate_apply, moebiusUnitSection, (moebiusCore.localTriv i).apply_mk_symm hz' 1]
-
-/-- The unit section of a standard Möbius trivialization is smooth on its base set. -/
-theorem contMDiffAt_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
-    ContMDiffAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' ℝ x (moebiusUnitSection i x)) z := by
-  let e := moebiusCore.localTriv i
-  have hz' : z ∈ e.baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
-  exact (Manifold.contMDiffOn_symm_baseSet (I := 𝓡 1) (e := e) (n := ∞) (1 : ℝ)).contMDiffAt
-    (e.open_baseSet.mem_nhds hz')
-
-private theorem norm_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
-    ‖moebiusUnitSection i z‖ = 1 := by
+/-- A metric-compatible connection annihilates the standard unit section at every point of
+its chart, by `apply_eq_zero_of_finrank_eq_one_of_eventually_norm_eq_one`. -/
+@[simp] theorem covariantDerivative_moebiusUnitSection_eq_zero
+    {cov : CovariantDerivative (𝓡 1) ℝ Vₘ} (hcov : cov.IsMetricCompatible) (i : Bool)
+    {z : Circle} (hz : z ∈ moebiusBaseSet i) : cov (moebiusUnitSection i) z = 0 := by
   have hz' := (moebiusCore_localTriv_baseSet i).symm ▸ hz
-  have h := moebiusLocalTriv_inner i hz' (moebiusUnitSection i z) (moebiusUnitSection i z)
-  rw [← moebiusCoordinate_apply i (moebiusUnitSection i), moebiusCoordinate_unit i hz,
-    real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, norm_one] at h
-  nlinarith [norm_nonneg (moebiusUnitSection i z)]
-
-/-- In a standard unit section, the connection of the real Möbius line is flat. -/
-theorem covariantDerivative_moebiusUnitSection_eq_zero {cov : CovariantDerivative (𝓡 1) ℝ Vₘ}
-    (hcov : cov.IsMetricCompatible) (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
-    cov (moebiusUnitSection i) z = 0 := by
-  let e := moebiusCore.localTriv i
-  have hz' : z ∈ e.baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
   have hunit : ∀ᶠ y in 𝓝 z, ‖moebiusUnitSection i y‖ = 1 := by
-    filter_upwards [e.open_baseSet.mem_nhds hz'] with y hy
-    exact norm_moebiusUnitSection i ((moebiusCore_localTriv_baseSet i) ▸ hy)
-  ext v
-  have hb : MDifferentiableAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ))
-      (fun x ↦ TotalSpace.mk' ℝ x (moebiusUnitSection i x)) z :=
-    Manifold.mdifferentiableAt_symm_of_mem_baseSet (I := 𝓡 1) (e := e) (1 : ℝ) hz'
-  have h := hcov.inner_apply_self_eq_zero_of_eventually_norm_eq_one hb hunit v
-  have he := VectorBundle.inner_smul_eq_of_finrank_eq_one ℝ (Module.finrank_self ℝ)
-    (norm_moebiusUnitSection i hz) (cov (moebiusUnitSection i) z v)
-  rw [h, zero_smul] at he
-  simpa only [zero_apply] using he.symm
+    filter_upwards [(moebiusCore.localTriv i).open_baseSet.mem_nhds hz'] with y hy
+    exact norm_moebiusUnitSection i (moebiusCore_localTriv_baseSet i ▸ hy)
+  exact hcov.apply_eq_zero_of_finrank_eq_one_of_eventually_norm_eq_one (Module.finrank_self ℝ)
+    ((contMDiffAt_moebiusUnitSection i hz 1).mdifferentiableAt one_ne_zero) hunit
 
 private theorem moebiusCoordinate_covariantDerivative {cov : CovariantDerivative (𝓡 1) ℝ Vₘ}
-    (hcov : cov.IsMetricCompatible) (s : S) (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i)
+    (hcov : cov.IsMetricCompatible) {s : ∀ z, Vₘ z} (i : Bool) {z : Circle}
+    (hz : z ∈ moebiusBaseSet i) (hs : MDifferentiableAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ))
+      (fun y ↦ TotalSpace.mk' ℝ y (s y)) z)
     (X : ∀ x : Circle, TangentSpace (𝓡 1) x) :
     moebiusCoordinate i (fun x ↦ cov s x (X x)) z =
       mvfderiv (𝓡 1) (moebiusCoordinate i (fun x ↦ s x)) z (X z) := by
   let e := moebiusCore.localTriv i
   let g := moebiusCoordinate i (fun x ↦ s x)
-  let b := moebiusUnitSection i
+  let b := Module.Basis.singleton Unit ℝ
   have hz' : z ∈ e.baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
-  have hg := (contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate i hz _).1 (s.contMDiff z)
-  have hs : ∀ᶠ y in 𝓝 z, s y = (g • b) y := by
+  have hg : MDiffAt g z := by
+    simpa only [g, e, funext (moebiusCoordinate_apply i s)] using
+      (e.mdifferentiableAt_section_iff (𝓡 1) s hz').mp hs
+  have hcoeff (k : Unit) :
+      (fun y ↦ e.localFrameCoeff (𝓡 1) b k y (s y)) =ᶠ[𝓝 z] fun y ↦ b.coord k (g y) := by
     filter_upwards [e.open_baseSet.mem_nhds hz'] with y hy
-    calc
-      s y = e.symm y (g y) := by
-        dsimp only [g]
-        rw [moebiusCoordinate_apply, e.symm_apply_apply_mk hy]
-      _ = e.symmL ℝ y (g y • (1 : ℝ)) := by rw [smul_eq_mul, mul_one, e.symmL_apply (R := ℝ) hy]
-      _ = (g • b) y := by
-        rw [map_smul, e.symmL_apply (R := ℝ) hy]
-        rfl
-  have hcovz := cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem
-    s.mdifferentiableAt hs
-  have hb : MDifferentiableAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ))
-      (fun x ↦ TotalSpace.mk' ℝ x (b x)) z :=
-    Manifold.mdifferentiableAt_symm_of_mem_baseSet (I := 𝓡 1) (e := e) (1 : ℝ) hz'
-  have hvalue : cov s z (X z) = mvfderiv (𝓡 1) g z (X z) • b z := by
-    rw [hcovz, cov.isCovariantDerivativeOnUniv.leibniz_apply hb
-      (hg.mdifferentiableAt (by simp)),
-      covariantDerivative_moebiusUnitSection_eq_zero hcov i hz, zero_apply,
-      smul_zero, zero_add]
-  rw [moebiusCoordinate_apply]
-  rw [hvalue, ← e.continuousLinearMapAt_apply_of_mem ℝ hz', map_smul,
-    e.continuousLinearMapAt_apply_of_mem ℝ hz',
-    ← moebiusCoordinate_apply i b z, moebiusCoordinate_unit i hz, smul_eq_mul, mul_one]
-
-private theorem mfderiv_circleExp_one (t : ℝ) :
-    mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp t (1 : ℝ) = rotField (Circle.exp t) := by
-  apply injective_mvfderiv_subtypeVal_sphere (Circle.exp t)
-  have hc : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : Circle → ℂ) (Circle.exp t) :=
-    contMDiff_coe_sphere.mdifferentiableAt one_ne_zero
-  have he : MDifferentiableAt 𝓘(ℝ) (𝓡 1) Circle.exp t :=
-    contMDiff_circleExp.mdifferentiableAt one_ne_zero
-  have hchain := Manifold.deriv_comp_curve hc he
-  have hderiv : deriv (((↑) : Circle → ℂ) ∘ Circle.exp) t = Complex.I * (Circle.exp t : ℂ) := by
-    change deriv (fun u : ℝ ↦ ((Circle.exp u : Circle) : ℂ)) t = _
-    exact (hasDerivAt_coe_circleExp t).deriv
-  have hv := congrArg (mvfderiv (𝓡 1) ((↑) : Circle → ℂ) (Circle.exp t))
-    (Manifold.curveVelocity_apply (I := 𝓡 1) (γ := Circle.exp) (t := t)).symm
-  exact hv.trans (hchain.symm.trans
-    (hderiv.trans (mvfderiv_coe_circleRotationField (Circle.exp t)).symm))
+    rw [e.localFrameCoeff_eq_coeff (b := b) (s := s) hy]
+    rw [Module.Basis.coord_apply]
+    change b.repr ((e ⟨y, s y⟩).2) k = b.repr (moebiusCoordinate i s y) k
+    rw [moebiusCoordinate_apply]
+  have hframe (k : Unit) : cov (e.localFrame b k) z = 0 := by
+    have heq : moebiusUnitSection i =ᶠ[𝓝 z] e.localFrame b k := by
+      filter_upwards [e.open_baseSet.mem_nhds hz'] with y hy
+      rw [moebiusUnitSection_apply, e.localFrame_apply_of_mem_baseSet b hy,
+        Manifold.basisAt_apply, e.symmL_apply hy, Module.Basis.singleton_apply]
+    have hunit := (contMDiffAt_moebiusUnitSection i hz 1).mdifferentiableAt one_ne_zero
+    rw [← cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem hunit heq,
+      hcov.covariantDerivative_moebiusUnitSection_eq_zero i hz]
+  have hcov' := cov.isCovariantDerivativeOnUniv.mono (subset_univ e.baseSet)
+  rw [moebiusCoordinate_apply,
+    TauCeti.Manifold.covariantDerivative_eq_frameCovariantDerivative_add_sum b hcov' hz' hs,
+    TauCeti.Manifold.frameCovariantDerivative_eq_symmL_comp b hg.hasMFDerivAt hcoeff]
+  simp only [hframe, smul_zero, Finset.sum_const_zero, add_zero]
+  change (e ⟨z, e.symmL ℝ z (mvfderiv (𝓡 1) g z (X z))⟩).2 = mvfderiv (𝓡 1) g z (X z)
+  rw [e.symmL_apply hz', e.apply_mk_symm hz']
 
 /-- In the base-angle coordinate the metric covariant derivative along the rotation field is
-the ordinary derivative of the angular coefficient. -/
+the ordinary derivative of the angular coefficient. Use the local lift formula
+`moebiusAngularLift_eq_coordinate` from the proof of `contDiff_moebiusAngularLift`. -/
 theorem moebiusAngularLift_covariantDerivative_rotationField
-    {cov : CovariantDerivative (𝓡 1) ℝ Vₘ} (hcov : cov.IsMetricCompatible) (s : S) :
-    moebiusAngularLift (fun z ↦ cov s z (rotField z)) =
-      deriv (moebiusAngularLift s) := by
-  funext t
+    {cov : CovariantDerivative (𝓡 1) ℝ Vₘ} (hcov : cov.IsMetricCompatible)
+    {s : ∀ z, Vₘ z} (t : ℝ) (hs : MDifferentiableAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ))
+      (fun y ↦ TotalSpace.mk' ℝ y (s y)) (Circle.exp t)) :
+    moebiusAngularLift (fun z ↦ cov s z (rotField z)) t = deriv (moebiusAngularLift s) t := by
   let z := Circle.exp t
   let i := moebiusCore.indexAt z
   let g := moebiusCoordinate i (fun x ↦ s x)
@@ -202,12 +118,14 @@ theorem moebiusAngularLift_covariantDerivative_rotationField
     filter_upwards [Circle.exp.continuous.continuousAt.eventually_mem
       ((moebiusCore.isOpen_baseSet i).mem_nhds hi)] with u hu
     exact (moebiusCore_baseSet i) ▸ hu
-  have hg := (contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate i hz _).1 (s.contMDiff z)
+  have hgc : MDiffAt g z := by
+    simpa only [g, funext (moebiusCoordinate_apply i s)] using
+      ((moebiusCore.localTriv i).mdifferentiableAt_section_iff
+        (𝓡 1) s ((moebiusCore_localTriv_baseSet i).symm ▸ hz)).mp hs
   have hexp : MDifferentiableAt 𝓘(ℝ) (𝓡 1) Circle.exp t :=
     (contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero
-  have hgc := hg.mdifferentiableAt (by simp : (∞ : ℕ∞ω) ≠ 0)
   have hchain : deriv (g ∘ Circle.exp) t = mvfderiv (𝓡 1) g z (rotField z) := by
-    rw [Manifold.deriv_comp_curve hgc hexp, Manifold.curveVelocity_apply, mfderiv_circleExp_one]
+    rw [Manifold.deriv_comp_curve hgc hexp, curveVelocity_circleExp]
   have hθ := (contMDiffAt_moebiusAngle i hz ∞).comp t contMDiff_circleExp.contMDiffAt
   have hdθ := hθ.contDiffAt.differentiableAt (by simp)
   have hsign : HasDerivAt (fun u ↦ moebiusLiftSign u (moebiusAngle i (Circle.exp u))) 0 t := by
@@ -223,10 +141,12 @@ theorem moebiusAngularLift_covariantDerivative_rotationField
     (hnear.mono fun u hu ↦ moebiusAngularLift_eq_coordinate s i hu)
   rw [hderiv.deriv, zero_mul, zero_add, hchain, moebiusAngularLift_eq_coordinate _ i hz]
   exact congrArg (moebiusLiftSign t (moebiusAngle i z) * ·)
-    (moebiusCoordinate_covariantDerivative hcov s i hz rotField)
+    (moebiusCoordinate_covariantDerivative hcov i hz hs rotField)
 
-/-- The native smooth connection Laplacian becomes the negative second derivative in the
-base-angle coordinate on the double cover of circumference `4π`. -/
+/-- For a smooth metric-compatible connection with the round circle's Levi-Civita connection,
+the rough Laplacian lifts to the negative second angular derivative. The rank-one rough-Laplacian
+formula `roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul` uses
+`eq_inner_circleRotationField_smul` and `divergence_circleRotationField`. -/
 theorem moebiusAngularLift_roughLaplacian {cov : CovariantDerivative (𝓡 1) ℝ Vₘ}
     [ContMDiffCovariantDerivative cov ∞] (hcov : cov.IsMetricCompatible) (s : S) :
     moebiusAngularLift (cov.roughLaplacian (leviCivitaConnection (𝓡 1) Circle) s) =
@@ -250,10 +170,12 @@ theorem moebiusAngularLift_roughLaplacian {cov : CovariantDerivative (𝓡 1) �
     rw [hrank, hdiv, neg_zero, zero_smul, zero_sub, Pi.neg_apply, hdds]
   have h₁ : moebiusAngularLift ds = deriv (moebiusAngularLift s) := by
     rw [hds]
-    exact moebiusAngularLift_covariantDerivative_rotationField hcov s
+    funext t
+    exact hcov.moebiusAngularLift_covariantDerivative_rotationField t s.mdifferentiableAt
   have h₂ : moebiusAngularLift dds = deriv (moebiusAngularLift ds) := by
     rw [hdds]
-    exact moebiusAngularLift_covariantDerivative_rotationField hcov ds
+    funext t
+    exact hcov.moebiusAngularLift_covariantDerivative_rotationField t ds.mdifferentiableAt
   rw [h, ← h₁, ← h₂]
   have hneg := congrArg (fun f : smoothTwoPiAntiperiodicFunctions ↦ (f : ℝ → ℝ))
     (map_neg moebiusSmoothSectionEquiv dds)
@@ -261,4 +183,56 @@ theorem moebiusAngularLift_roughLaplacian {cov : CovariantDerivative (𝓡 1) �
   simpa only [ContMDiffSection.coe_neg, moebiusSmoothSectionEquiv_apply, Pi.neg_apply,
     Submodule.coe_neg] using congrFun hneg t
 
-end TauCeti
+/-- The bundled directional derivative acts by angular differentiation. -/
+theorem moebiusSmoothSectionEquiv_alongVectorField
+    {cov : CovariantDerivative (𝓡 1) ℝ Vₘ} [ContMDiffCovariantDerivative cov ∞]
+    (hcov : cov.IsMetricCompatible) (s : S) (t : ℝ) :
+    (moebiusSmoothSectionEquiv (cov.alongVectorField rotField s) : ℝ → ℝ) t =
+      deriv (moebiusSmoothSectionEquiv s : ℝ → ℝ) t := by
+  have hs : (moebiusSmoothSectionEquiv s : ℝ → ℝ) = moebiusAngularLift s :=
+    funext (moebiusSmoothSectionEquiv_apply s)
+  rw [moebiusSmoothSectionEquiv_apply, hs]
+  rw [show (⇑(cov.alongVectorField rotField s)) = fun z ↦ cov s z (rotField z) from
+    funext (alongVectorField_apply cov rotField s)]
+  exact hcov.moebiusAngularLift_covariantDerivative_rotationField t s.mdifferentiableAt
+
+/-- The bundled rough Laplacian acts by negative second angular differentiation. -/
+theorem moebiusSmoothSectionEquiv_smoothRoughLaplacian
+    {cov : CovariantDerivative (𝓡 1) ℝ Vₘ} [ContMDiffCovariantDerivative cov ∞]
+    (hcov : cov.IsMetricCompatible) (s : S) (t : ℝ) :
+    (moebiusSmoothSectionEquiv (cov.smoothRoughLaplacian
+      (leviCivitaConnection (𝓡 1) Circle) s) : ℝ → ℝ) t =
+        -deriv (deriv (moebiusSmoothSectionEquiv s : ℝ → ℝ)) t := by
+  have hs : (moebiusSmoothSectionEquiv s : ℝ → ℝ) = moebiusAngularLift s :=
+    funext (moebiusSmoothSectionEquiv_apply s)
+  rw [moebiusSmoothSectionEquiv_apply, hs]
+  rw [show (⇑(cov.smoothRoughLaplacian (leviCivitaConnection (𝓡 1) Circle) s)) =
+      cov.roughLaplacian (leviCivitaConnection (𝓡 1) Circle) s from
+        funext (smoothRoughLaplacian_apply cov (leviCivitaConnection (𝓡 1) Circle) s)]
+  simpa only [Pi.neg_apply] using
+    congrFun (hcov.moebiusAngularLift_roughLaplacian s) t
+
+/-- The angular lift of the bundled derivative along the rotation field is the angular
+derivative of the section lift. -/
+@[simp] theorem moebiusAngularLift_alongVectorField
+    {cov : CovariantDerivative (𝓡 1) ℝ Vₘ} [ContMDiffCovariantDerivative cov ∞]
+    (hcov : cov.IsMetricCompatible) (s : S) (t : ℝ) :
+    moebiusAngularLift (cov.alongVectorField rotField s) t = deriv (moebiusAngularLift s) t := by
+  have hs : (moebiusSmoothSectionEquiv s : ℝ → ℝ) = moebiusAngularLift s :=
+    funext (moebiusSmoothSectionEquiv_apply s)
+  simpa only [moebiusSmoothSectionEquiv_apply, hs] using
+    hcov.moebiusSmoothSectionEquiv_alongVectorField s t
+
+/-- The angular lift of the bundled rough Laplacian is the negative second angular derivative
+of the section lift. -/
+@[simp] theorem moebiusAngularLift_smoothRoughLaplacian
+    {cov : CovariantDerivative (𝓡 1) ℝ Vₘ} [ContMDiffCovariantDerivative cov ∞]
+    (hcov : cov.IsMetricCompatible) (s : S) (t : ℝ) :
+    moebiusAngularLift (cov.smoothRoughLaplacian (leviCivitaConnection (𝓡 1) Circle) s) t =
+      -deriv (deriv (moebiusAngularLift s)) t := by
+  have hs : (moebiusSmoothSectionEquiv s : ℝ → ℝ) = moebiusAngularLift s :=
+    funext (moebiusSmoothSectionEquiv_apply s)
+  simpa only [moebiusSmoothSectionEquiv_apply, hs] using
+    hcov.moebiusSmoothSectionEquiv_smoothRoughLaplacian s t
+
+end CovariantDerivative.IsMetricCompatible

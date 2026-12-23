@@ -9,7 +9,10 @@ public import TauCeti.Topology.VectorBundle.Moebius
 public import TauCeti.Topology.VectorBundle.Coordinates
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.LocalFrame
 
 /-!
 # The smooth Möbius line bundle
@@ -22,7 +25,7 @@ on their chart domains (`contMDiffAt_moebiusAngle`).
 public noncomputable section
 
 open Bundle Filter Manifold Real Set
-open scoped ContDiff Manifold Real Topology
+open scoped ContDiff Manifold Real InnerProductSpace RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -49,6 +52,30 @@ instance instIsContMDiffMoebiusCore (n : ℕ∞ω) : moebiusCore.IsContMDiff (�
   contMDiffOn_coordChange i j _ hz :=
     (contMDiffAt_const.congr_of_eventuallyEq
       (eventuallyEq_moebiusCoordChange i j hz)).contMDiffWithinAt
+
+/-- The fibre metric of the Möbius line is analytic. The singleton local frame has constant
+Gram matrix because `moebiusLocalTriv_inner` identifies it with the unit frame of `ℝ`. -/
+instance instIsContMDiffRiemannianBundleMoebiusCore (n : ℕ∞ω) :
+    IsContMDiffRiemannianBundle (𝓡 1) n ℝ moebiusCore.Fiber := by
+  classical
+  refine isContMDiffRiemannianBundle_of_contMDiffOn_inner_localFrame
+    (Module.Basis.singleton Unit ℝ) fun x i j ↦ ?_
+  cases i
+  cases j
+  refine contMDiffOn_const (c := (1 : ℝ)) |>.congr fun z hz ↦ ?_
+  let e := trivializationAt ℝ moebiusCore.Fiber x
+  have he : e = moebiusCore.localTriv (moebiusCore.indexAt x) := moebiusCore.trivializationAt x
+  have hz' : z ∈ (moebiusCore.localTriv (moebiusCore.indexAt x)).baseSet := he ▸ hz
+  have h := moebiusLocalTriv_inner (moebiusCore.indexAt x) hz'
+    (e.localFrame (Module.Basis.singleton Unit ℝ) () z)
+    (e.localFrame (Module.Basis.singleton Unit ℝ) () z)
+  rw [← he, e.localFrame_apply_of_mem_baseSet _ hz, Manifold.basisAt_apply, e.symmL_apply hz,
+    e.apply_mk_symm hz] at h
+  change ⟪e.localFrame (Module.Basis.singleton Unit ℝ) () z,
+    e.localFrame (Module.Basis.singleton Unit ℝ) () z⟫_ℝ = 1
+  rw [e.localFrame_apply_of_mem_baseSet _ hz, Manifold.basisAt_apply, e.symmL_apply hz]
+  simpa only [real_inner_self_eq_norm_sq, Module.Basis.singleton_apply, norm_one, one_pow]
+    using h.symm
 
 /-- The selected angle is Cⁿ at every point of its chart domain. -/
 theorem contMDiffAt_moebiusAngle (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i)
