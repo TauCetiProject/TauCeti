@@ -104,7 +104,8 @@ leaving the Sobolev space.
   restricted by a linear threshold, with constant and linear weights.
 
 * `TauCeti.setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add`: the rescaling step of a good-`λ`
-  estimate, bounding `∫₀ᴺ m(t) t^(p-1) dt` by half of itself plus a layer cake integral.
+  estimate, bounding `∫₀ᴺ m(t) t^(p-1) dt` by half of itself plus `2^p` times the integral of the
+  error term.
 * `TauCeti.setLIntegral_Ioc_ite_rpow_le`: an upper-tail bound for a negative power restricted by
   a linear threshold.
 * `TauCeti.setLIntegral_Ioc_rpow_mul_ite_le`: the same bound with constant and linear weights.
@@ -544,20 +545,17 @@ theorem setLIntegral_comp_mul_left_mul_rpow (g : ℝ → ℝ≥0∞) {c : ℝ} (
         rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_neg_one, ← Real.rpow_add hc,
           neg_add]
 
-/-- The rescaling step of the truncated Fefferman–Stein estimate. If `m (2 s)` is bounded by the
-good-`λ` inequality `K γ m s + σ (γ s)`, with `2^p K γ ≤ 1 / 2` and `σ` measurable, then
-substituting `t = 2 s` bounds `∫₀ᴺ m(t) t^(p-1) dt` by half of itself plus `2^p γ^(-p) J`,
-where `γ^(-p) J` is an upper bound for `∫₀^∞ σ(γ s) s^(p-1) ds`; for `γ > 0` the layer cake integral
-`J = ∫₀^∞ σ(t) t^(p-1) dt` gives equality there. -/
+/-- The rescaling step of the truncated Fefferman–Stein estimate. If `m (2 s) ≤ c m(s) + τ(s)` for
+all `s > 0`, with `2^p c ≤ 1 / 2` and `τ` measurable, then substituting `t = 2 s` bounds
+`∫₀ᴺ m(t) t^(p-1) dt` by half of itself plus `2^p ∫₀^∞ τ(s) s^(p-1) ds`. In the good-`λ` inequality
+`c` is `K γ` and `τ(s)` is `σ(γ s)`. -/
 theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
-    {m σ : ℝ → ℝ≥0∞} {p γ N : ℝ} {K J : ℝ≥0∞} (hσ : Measurable σ)
-    (hlevel : ∀ s : ℝ, 0 < s → m (2 * s) ≤ K * ENNReal.ofReal γ * m s + σ (γ * s))
-    (hJ : ∫⁻ s in Ioi (0 : ℝ), σ (γ * s) * ENNReal.ofReal (s ^ (p - 1)) ≤
-      ENNReal.ofReal (γ ^ (-p)) * J)
-    (hconst : ENNReal.ofReal (2 ^ p) * (K * ENNReal.ofReal γ) ≤ 2⁻¹) :
+    {m τ : ℝ → ℝ≥0∞} {p N : ℝ} {c : ℝ≥0∞} (hτ : Measurable τ)
+    (hlevel : ∀ s : ℝ, 0 < s → m (2 * s) ≤ c * m s + τ s)
+    (hconst : ENNReal.ofReal (2 ^ p) * c ≤ 2⁻¹) :
     ∫⁻ t in Ioo 0 N, m t * ENNReal.ofReal (t ^ (p - 1)) ≤
       2⁻¹ * (∫⁻ t in Ioo 0 N, m t * ENNReal.ofReal (t ^ (p - 1))) +
-        ENNReal.ofReal (2 ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J) := by
+        ENNReal.ofReal (2 ^ p) * ∫⁻ s in Ioi (0 : ℝ), τ s * ENNReal.ofReal (s ^ (p - 1)) := by
   rcases le_or_gt N 0 with hN | hN
   · simp [Ioo_eq_empty hN.not_gt]
   set w : ℝ → ℝ≥0∞ := fun t => ENNReal.ofReal (t ^ (p - 1))
@@ -572,32 +570,27 @@ theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
   have h2p : ENNReal.ofReal (2 ^ p) * ENNReal.ofReal (2 ^ (-p)) = 1 := by
     rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add two_pos]
     simp
-  have hKγ : K * ENNReal.ofReal γ ≠ ∞ :=
+  have hc : c ≠ ∞ :=
     (ENNReal.lt_top_of_mul_ne_top_right
       (ne_top_of_le_ne_top (ENNReal.inv_ne_top.2 two_ne_zero) hconst)
       (ENNReal.ofReal_pos.2 (by positivity)).ne').ne
-  have hσw : Measurable fun s => σ (γ * s) * w s :=
-    (hσ.comp (measurable_id.const_mul γ)).mul hw
+  have hτw : Measurable fun s => τ s * w s := hτ.mul hw
   -- fold the `set` abbreviations `I`, `w` in the goal; `set` cannot abstract under the binder
-  change I N ≤ 2⁻¹ * I N + ENNReal.ofReal (2 ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J)
+  change I N ≤ 2⁻¹ * I N + ENNReal.ofReal (2 ^ p) * ∫⁻ s in Ioi (0 : ℝ), τ s * w s
   calc I N = ENNReal.ofReal (2 ^ p) * ∫⁻ s in Ioo 0 (N / 2), m (2 * s) * w s := by
         rw [hscale, ← mul_assoc, h2p, one_mul]
-    _ ≤ ENNReal.ofReal (2 ^ p) * ∫⁻ s in Ioo 0 (N / 2),
-          (K * ENNReal.ofReal γ * (m s * w s) + σ (γ * s) * w s) := by
+    _ ≤ ENNReal.ofReal (2 ^ p) * ∫⁻ s in Ioo 0 (N / 2), (c * (m s * w s) + τ s * w s) := by
         refine mul_le_mul' le_rfl (setLIntegral_mono' measurableSet_Ioo fun s hs => ?_)
         rw [← mul_assoc, ← add_mul]
         gcongr
         exact hlevel s hs.1
-    _ = ENNReal.ofReal (2 ^ p) * (K * ENNReal.ofReal γ * I (N / 2) +
-          ∫⁻ s in Ioo 0 (N / 2), σ (γ * s) * w s) := by
-        rw [lintegral_add_right' _ hσw.aemeasurable,
-          lintegral_const_mul' _ _ hKγ]
-    _ ≤ ENNReal.ofReal (2 ^ p) * (K * ENNReal.ofReal γ * I N +
-          ∫⁻ s in Ioi (0 : ℝ), σ (γ * s) * w s) := by
+    _ = ENNReal.ofReal (2 ^ p) * (c * I (N / 2) + ∫⁻ s in Ioo 0 (N / 2), τ s * w s) := by
+        rw [lintegral_add_right' _ hτw.aemeasurable, lintegral_const_mul' _ _ hc]
+    _ ≤ ENNReal.ofReal (2 ^ p) * (c * I N + ∫⁻ s in Ioi (0 : ℝ), τ s * w s) := by
         gcongr
         · exact lintegral_mono_set (Ioo_subset_Ioo_right (by linarith))
         · exact Ioo_subset_Ioi_self
-    _ ≤ 2⁻¹ * I N + ENNReal.ofReal (2 ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J) := by
+    _ ≤ 2⁻¹ * I N + ENNReal.ofReal (2 ^ p) * ∫⁻ s in Ioi (0 : ℝ), τ s * w s := by
         rw [mul_add, ← mul_assoc]
         gcongr
 
