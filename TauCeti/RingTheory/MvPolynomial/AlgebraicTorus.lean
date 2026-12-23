@@ -52,6 +52,8 @@ theorem eval_algebraicTorusEquations (z : ι ⊕ ι → R) (i : ι) :
   simp [algebraicTorusEquations_apply]
 
 /-- A point lies on the algebraic torus exactly when `xᵢ yᵢ = 1` for every `i`. -/
+-- High priority, so that `simp` uses it before the general `TauCeti.mem_affineZeroLocus`.
+@[simp high]
 theorem mem_affineZeroLocus_algebraicTorusEquations {z : ι ⊕ ι → R} :
     z ∈ affineZeroLocus (algebraicTorusEquations R ι) ↔
       ∀ i, z (Sum.inl i) * z (Sum.inr i) = 1 := by
