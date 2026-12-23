@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Distribution.DixmierMalliavin.ExponentialKernel
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Topology.Algebra.Support.Tendsto
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # A one-variable parametrix with prescribed small parameters
