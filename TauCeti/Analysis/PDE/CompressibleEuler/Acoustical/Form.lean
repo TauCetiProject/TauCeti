@@ -34,8 +34,8 @@ The symbol is definite of one sign exactly when `ker ζ`, a hyperplane for `ζ �
 * `posDef_quasilinearSystem_symbol_iff_isTimelike_and_pos` and
   `posSemidef_quasilinearSystem_symbol_iff_forall_isCausal`, in the same namespace: the covectors
   with positive definite and positive semidefinite symbol.
-* `posDef_or_posDef_neg_symbol_iff_isSpacelike_ker`, in the same namespace: the covectors with
-  definite symbol, in terms of their kernels.
+* `posDef_or_posDef_neg_quasilinearSystem_symbol_iff_forall_isSpacelike_ker`, in the same
+  namespace: the covectors with definite symbol, in terms of their kernels.
 
 ## References
 
@@ -95,8 +95,8 @@ theorem det_quasilinearSystem_symbol_eq_zero_iff_isNull_or_apply_eq_zero
 /-- **Kernels of characteristic covectors.** At an admissible state the symbol of the Euler system
 at `ζ` is singular exactly when the acoustical form is degenerate on the kernel of `ζ` or this
 kernel contains the material direction `(1, v)`. For `ζ ≠ 0` the kernel is a hyperplane. -/
-theorem det_quasilinearSystem_symbol_eq_zero_iff_ker (hU : (U.1, U.2.2) ∈ e.domain)
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+theorem det_quasilinearSystem_symbol_eq_zero_iff_not_nondegenerate_restrict_ker_or_apply_eq_zero
+    (hU : (U.1, U.2.2) ∈ e.domain) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).det = 0 ↔
       ¬((e.acousticalForm U).restrict
           (LinearMap.ker (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] ℝ))).Nondegenerate ∨
@@ -131,8 +131,8 @@ theorem posSemidef_quasilinearSystem_symbol_iff_forall_isCausal (hU : (U.1, U.2.
 /-- **Spacelike kernels.** At an admissible state the symbol of the Euler system at `ζ` is positive
 or negative definite exactly when every vector of the kernel of `ζ` is spacelike for the acoustical
 form. For `ζ ≠ 0` the kernel is a hyperplane. -/
-theorem posDef_or_posDef_neg_symbol_iff_isSpacelike_ker (hU : (U.1, U.2.2) ∈ e.domain)
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+theorem posDef_or_posDef_neg_quasilinearSystem_symbol_iff_forall_isSpacelike_ker
+    (hU : (U.1, U.2.2) ∈ e.domain) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosDef ∨
         (-(e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosDef ↔
       ∀ p, ζ p = 0 → (e.acousticalForm U).IsSpacelike p := by
