@@ -53,8 +53,10 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   basis is a complex-valued continuous real-linear form of norm at most one.
 * `OrthonormalBasis.subsingleton_of_isEmpty`: a space with an orthonormal basis indexed by an
   empty type is trivial.
-* `OrthonormalBasis.tendsto_iff_repr`: a family of vectors converges exactly when each of its
-  coordinates in an orthonormal basis converges.
+* `OrthonormalBasis.tendsto_iff_forall_repr_tendsto`: a family of vectors converges exactly when
+  each of its coordinates in an orthonormal basis converges.
+* `OrthonormalBasis.norm_sq_eq_sum_sq_norm_repr`: the squared norm of a vector is the sum of the
+  squared norms of its coordinates in an orthonormal basis.
 * `OrthonormalBasis.repr_apply_of_eigenbasis`: in an orthonormal eigenbasis of a linear map `S`,
   the coordinates of `S x` are those of `x` scaled by the eigenvalues.
 * `OrthonormalBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq`: linear maps
@@ -155,12 +157,19 @@ theorem subsingleton_of_isEmpty [IsEmpty ι] (b : OrthonormalBasis ι 𝕜 E) : 
 open Filter Topology in
 /-- A family of vectors converges exactly when each of its coordinates in an orthonormal basis
 converges. -/
-theorem tendsto_iff_repr {α : Type*} {l : Filter α} (b : OrthonormalBasis ι 𝕜 E) {u : α → E}
-    {v : E} : Tendsto u l (𝓝 v) ↔ ∀ i, Tendsto (fun n ↦ b.repr (u n) i) l (𝓝 (b.repr v i)) := by
+theorem tendsto_iff_forall_repr_tendsto {α : Type*} {l : Filter α} (b : OrthonormalBasis ι 𝕜 E)
+    {u : α → E} {v : E} :
+    Tendsto u l (𝓝 v) ↔ ∀ i, Tendsto (fun n ↦ b.repr (u n) i) l (𝓝 (b.repr v i)) := by
   rw [b.repr.toHomeomorph.isInducing.tendsto_nhds_iff,
     (PiLp.homeomorph 2 fun _ : ι ↦ 𝕜).isInducing.tendsto_nhds_iff, tendsto_pi_nhds]
   simp only [Function.comp_apply, LinearIsometryEquiv.coe_toHomeomorph]
   simp only [← Homeomorph.coe_toEquiv, PiLp.toEquiv_homeomorph, WithLp.equiv_apply]
+
+/-- The squared norm of a vector is the sum of the squared norms of its coordinates in an
+orthonormal basis. -/
+theorem norm_sq_eq_sum_sq_norm_repr (b : OrthonormalBasis ι 𝕜 E) (x : E) :
+    ‖x‖ ^ 2 = ∑ i, ‖b.repr x i‖ ^ 2 := by
+  rw [← b.repr.norm_map, EuclideanSpace.norm_sq_eq]
 
 /-- The coordinates of `S x` in an orthonormal eigenbasis of `S` are the coordinates of `x`
 scaled by the eigenvalues. -/

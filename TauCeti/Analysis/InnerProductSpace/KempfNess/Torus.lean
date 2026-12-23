@@ -122,7 +122,7 @@ private theorem tendsto_exp_apply_mask
     {u : ℕ → V} {A : ℕ → V →L[ℝ] V} (hA : ∀ n, A n ∈ 𝔱) (hu : Tendsto u atTop (𝓝 x))
     (hy : Tendsto (fun n ↦ exp (A n) (u n)) atTop (𝓝 y)) :
     Tendsto (fun n ↦ exp (A n) x) atTop (𝓝 (mask b x y)) := by
-  rw [b.tendsto_iff_repr] at hu hy ⊢
+  rw [b.tendsto_iff_forall_repr_tendsto] at hu hy ⊢
   intro i
   simp only [repr_mask, hb _ (hA _)] at hy ⊢
   split_ifs with hx
@@ -162,7 +162,7 @@ private theorem mask_mem_closure
   refine ⟨mem_closure_expOrbit_iff.2 ⟨_, hneg, h1⟩,
     mem_closure_expOrbit_iff.2 ⟨A, hA, tendsto_exp_apply_mask hb hA hu hy⟩,
     mem_closure_expOrbit_iff.2 ⟨_, hneg, ?_⟩⟩
-  rw [b.tendsto_iff_repr] at h1 ⊢
+  rw [b.tendsto_iff_forall_repr_tendsto] at h1 ⊢
   intro i
   have h := h1 i
   simp only [repr_mask, hb _ (hneg _)] at h ⊢
@@ -187,7 +187,7 @@ private theorem mask_eq_self_of_isLeast
     (hm : ∀ z ∈ closure (expOrbit 𝔱 m), ‖m‖ ≤ ‖z‖) {z : V}
     (hz' : mask b z m ∈ closure (expOrbit 𝔱 m)) : mask b z m = m := by
   have h := pow_le_pow_left₀ (norm_nonneg _) (hm _ hz') 2
-  simp only [← b.sum_sq_inner_right, ← b.repr_apply_apply] at h
+  simp only [b.norm_sq_eq_sum_sq_norm_repr, Real.norm_eq_abs, sq_abs] at h
   have hle : ∀ i ∈ Finset.univ, b.repr (mask b z m) i ^ 2 ≤ b.repr m i ^ 2 := fun i _ ↦ by
     rw [repr_mask]
     split_ifs
@@ -208,7 +208,7 @@ private theorem sign_mul_abs_repr_of_mem_closure
     (hx : x ∈ closure (expOrbit 𝔱 v)) (i : κ) :
     SignType.sign (b.repr v i) * |b.repr x i| = b.repr x i := by
   obtain ⟨A, hA, hAx⟩ := mem_closure_expOrbit_iff.1 hx
-  have hAi := b.tendsto_iff_repr.1 hAx i
+  have hAi := b.tendsto_iff_forall_repr_tendsto.1 hAx i
   refine tendsto_nhds_unique (hAi.abs.const_mul _) (hAi.congr fun n ↦ ?_)
   rw [hb _ (hA n), abs_mul, Real.abs_exp, mul_left_comm, sign_mul_abs]
 
@@ -220,7 +220,7 @@ private theorem exists_mem_closure_norm_sq_le
     ∃ g ∈ closure (expOrbit 𝔱 v), ‖g‖ ^ 2 ≤ ∑ i, |b.repr x i| * |b.repr y i| := by
   obtain ⟨A, hA, hAx⟩ := mem_closure_expOrbit_iff.1 hx
   obtain ⟨B, hB, hBy⟩ := mem_closure_expOrbit_iff.1 hy
-  rw [b.tendsto_iff_repr] at hAx hBy
+  rw [b.tendsto_iff_forall_repr_tendsto] at hAx hBy
   simp only [hb _ (hA _), hb _ (hB _)] at hAx hBy
   let g : V := b.repr.symm (WithLp.toLp 2 fun i ↦
     SignType.sign (b.repr v i) * √(|b.repr x i| * |b.repr y i|))
@@ -229,7 +229,7 @@ private theorem exists_mem_closure_norm_sq_le
   refine ⟨g, ?_, ?_⟩
   · -- The geometric mean is the limit of the vectors `exp ((A n + B n) / 2) v`.
     have hAB (n) : (2⁻¹ : ℝ) • (A n + B n) ∈ 𝔱 := 𝔱.smul_mem _ (add_mem (hA n) (hB n))
-    refine mem_closure_expOrbit_iff.2 ⟨_, hAB, b.tendsto_iff_repr.2 fun i ↦ ?_⟩
+    refine mem_closure_expOrbit_iff.2 ⟨_, hAB, b.tendsto_iff_forall_repr_tendsto.2 fun i ↦ ?_⟩
     simp only [hb _ (hAB _), hg]
     refine (((hAx i).abs.mul (hBy i).abs).sqrt.const_mul _).congr fun n ↦ ?_
     have hexp : Real.exp (α (A n) i) * Real.exp (α (B n) i) =
@@ -241,7 +241,7 @@ private theorem exists_mem_closure_norm_sq_le
       rw [abs_mul, abs_mul, Real.abs_exp, Real.abs_exp, mul_pow, ← hexp]
       ring
     rw [hsq, Real.sqrt_sq (by positivity), mul_left_comm, sign_mul_abs]
-  · simp only [← b.sum_sq_inner_right, ← b.repr_apply_apply]
+  · simp only [b.norm_sq_eq_sum_sq_norm_repr, Real.norm_eq_abs, sq_abs]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [hg, mul_pow, Real.sq_sqrt (by positivity)]
     refine mul_le_of_le_one_left (by positivity) ?_
@@ -258,7 +258,7 @@ private theorem eq_of_mem_closure_expOrbit_of_norm_le
   have hsum : ∑ i, (|b.repr x i| - |b.repr y i|) ^ 2 ≤ 0 := by
     have h2 := pow_le_pow_left₀ (norm_nonneg _) (hx' g hgv) 2
     have h3 := pow_le_pow_left₀ (norm_nonneg _) (hy' g hgv) 2
-    simp only [← b.sum_sq_inner_right, ← b.repr_apply_apply] at h2 h3 hg
+    simp only [b.norm_sq_eq_sum_sq_norm_repr, Real.norm_eq_abs, sq_abs] at h2 h3 hg
     simp only [sub_sq, sq_abs, Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_assoc,
       ← Finset.mul_sum]
     linarith
@@ -280,7 +280,7 @@ theorem hasPolarDecomposition_expSubgroup (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
     (𝔱.expSubgroup hC).HasPolarDecomposition := by
   refine Subgroup.hasPolarDecomposition_iff.2 fun g hg ↦ ?_
   obtain ⟨A, hA, hgA⟩ := mem_expSubgroup.1 hg
-  exact ⟨1, one_mem _, fun _ ↦ rfl, A,
+  exact ⟨1, one_mem _, fun _ ↦ by simp, A,
     Subgroup.mem_symmetricPart.2 ⟨hs A hA, subset_linearLieAlgebra_expSubgroup hA⟩, by simp [hgA]⟩
 
 end CompleteSpace
@@ -515,7 +515,7 @@ theorem isClosed_orbit_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) (v
   have hz0 (i) (hi : b.repr m i ≠ 0) : b.repr z i ≠ 0 := fun h ↦ hi <| by
     rw [← hzm, repr_mask, ite_eq_left h]
   obtain ⟨A, hA, hAz⟩ := mem_closure_expOrbit_iff.1 hz
-  rw [b.tendsto_iff_repr] at hAz
+  rw [b.tendsto_iff_forall_repr_tendsto] at hAz
   simp only [hb _ (hA _)] at hAz
   -- The weights of `A n` on the support of `m` converge, and their limit is attained on `𝔱`.
   let β : 𝔱 →ₗ[ℝ] {i // b.repr m i ≠ 0} → ℝ :=
