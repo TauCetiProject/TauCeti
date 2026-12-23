@@ -15,13 +15,14 @@ import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 
 Pairing with the kernel vector `RKHS.kerFun H x 1` of a real or complex RKHS evaluates at `x`
 (`RKHS.kerFun_one_inner`). The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate
-symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the
-kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of
-`‖h x‖²` over the unit ball of `H` (`RKHS.isGreatest_norm_apply_sq`). For a space of functions
-with values in any Hilbert space, a bound `‖K(x, x)‖ ≤ r²` gives `‖f x‖ ≤ ‖f‖ |r|`
-(`RKHS.norm_apply_le_of_norm_kernel_le`), so composing evaluation at `x` with a `G`-Lipschitz map
-moves values by at most `G ‖f - g‖ |r|` (`RKHS.dist_comp_apply_le_of_norm_kernel_le`). For a real
-space, composing evaluation with a convex function is convex (`RKHS.convexOn_comp_apply`).
+symmetric (`RKHS.kernel_one_eq_conj`), hence symmetric for real scalars (`RKHS.kernel_one_comm`),
+and its diagonal value at `x` is the squared norm of the kernel vector `RKHS.kerFun H x 1`
+(`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of `‖h x‖²` over the unit ball of `H`
+(`RKHS.isGreatest_norm_apply_sq`). For a space of functions with values in any Hilbert space, a
+bound `‖K(x, x)‖ ≤ r²` gives `‖f x‖ ≤ ‖f‖ |r|` (`RKHS.norm_apply_le_of_norm_kernel_le`), so
+composing evaluation at `x` with a `G`-Lipschitz map moves values by at most `G ‖f - g‖ |r|`
+(`RKHS.dist_comp_apply_le_of_norm_kernel_le`). For a real space, composing evaluation with a convex
+function is convex (`RKHS.convexOn_comp_apply`).
 
 Its expansion over an orthonormal or Hilbert basis is Mathlib's `RKHS.sum_outerKernel` and
 `RKHS.hasSum_outerKernel_apply`, evaluated at `1`.
@@ -149,6 +150,17 @@ theorem convexOn_comp_apply {s : Set V} {c : V → ℝ} (hc : ConvexOn ℝ s c) 
   simpa only [he, Function.comp_def] using hc.comp_linearMap (eval H x).toLinearMap
 
 end Convex
+
+section Real
+
+variable {H X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [RKHS ℝ H X ℝ]
+
+/-- **Symmetry of a real scalar reproducing kernel**: `K(x, y) = K(y, x)`. -/
+theorem kernel_one_comm (x y : X) : kernel H x y 1 = kernel H y x 1 := by
+  simpa using kernel_one_eq_conj (H := H) x y
+
+end Real
 
 section MinimalNorm
 
