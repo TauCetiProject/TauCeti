@@ -151,7 +151,7 @@ private theorem eLpNorm_toLp_top_mul_le_two_mul (hq : 1 ≤ q) (hqr : q < r) (hr
     eLpNorm (fun z : Fin n → 𝕜 ↦ WithLp.toLp ∞ (z * fun k : Fin n ↦
         ((((k + 1 : ℕ) : ℝ) ^ (-((q.toReal⁻¹ - r.toReal⁻¹) / 2)) : ℝ) : 𝕜))) q
       (Measure.pi fun _ ↦ ν) ≤ eLpNorm id (3 * r * q / (r - q)) ν * 2 := by
-  set s := 3 * r * q / (r - q)
+  set s := 3 * r * q / (r - q) with hs
   have hqs : q ≤ s := le_three_mul_mul_div_sub hqr hr
   have : Fact (1 ≤ s) := ⟨hq.trans hqs⟩
   calc
@@ -169,7 +169,7 @@ private theorem eLpNorm_toLp_top_mul_le_two_mul (hq : 1 ≤ q) (hqr : q < r) (hr
       refine ENNReal.ofReal_le_ofReal (norm_toLp_rpow_neg_le_two ?_ ?_)
       · linarith [three_mul_toReal_le_toReal hqr hr]
       · have hr₀ : r.toReal ≠ 0 := by linarith
-        rw [show s = _ from three_mul_mul_div_sub_eq_ofReal hqr hr,
+        rw [hs, three_mul_mul_div_sub_eq_ofReal hqr hr,
           ENNReal.toReal_ofReal (by positivity)]
         field_simp
 

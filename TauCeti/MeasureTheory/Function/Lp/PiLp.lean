@@ -367,9 +367,10 @@ theorem eLpNorm_toLp_top_mul_pi_le {𝕜 ι : Type*} [NormedField 𝕜] [Measura
   have hmeas : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * w))
       (Measure.pi fun _ ↦ ν) := .of_eval_piLp fun i ↦
     (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)).mul_const (w i)
-  have hpt (z : ι → 𝕜) : ‖WithLp.toLp ∞ (z * w)‖ ≤ ‖WithLp.toLp s fun i ↦ z i • w i‖ :=
-    PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp s fun i ↦ z i • w i)
-      (zero_lt_one.trans_le Fact.out).ne' le_top
+  have hpt (z : ι → 𝕜) : ‖WithLp.toLp ∞ (z * w)‖ ≤ ‖WithLp.toLp s fun i ↦ z i • w i‖ := by
+    simpa only [WithLp.ofLp_toLp, smul_eq_mul, ← Pi.mul_def] using
+      PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp s fun i ↦ z i • w i)
+        (zero_lt_one.trans_le Fact.out).ne' le_top
   calc
     _ ≤ eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp s fun i ↦ z i • w i) s (Measure.pi fun _ ↦ ν) :=
       (eLpNorm_mono hmeas hpt).trans (eLpNorm_le_eLpNorm_of_exponent_le hqs)

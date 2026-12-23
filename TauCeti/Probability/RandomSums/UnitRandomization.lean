@@ -172,8 +172,9 @@ theorem lawNorm_smul_le_eLpNorm_mul_lawNorm (hg : TauCeti.SymmetricLaw 𝕜 id g
     funext i
     simp only [Pi.smul_apply', Pi.mul_apply, smul_smul]
   rw [eNorm_eq_self, hza]
-  exact (lawNorm_smul_le_of_forall_norm_le hus hp (a := z * a) (M := ‖WithLp.toLp ∞ (z * a)‖₊)
-    (fun i ↦ PiLp.norm_apply_le (WithLp.toLp ∞ (z * a)) i) y).trans_eq (mul_comm _ _)
+  have hle (i : ι) : ‖(z * a) i‖ ≤ (‖WithLp.toLp ∞ (z * a)‖₊ : ℝ) := by
+    simpa only [PiLp.toLp_apply, coe_nnNorm] using PiLp.norm_apply_le (WithLp.toLp ∞ (z * a)) i
+  exact (lawNorm_smul_le_of_forall_norm_le hus hp hle y).trans_eq (mul_comm _ _)
 
 end MeasureTheory.Measure
 

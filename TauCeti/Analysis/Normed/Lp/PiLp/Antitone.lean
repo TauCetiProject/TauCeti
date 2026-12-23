@@ -59,8 +59,9 @@ theorem norm_le_norm_toLp_smul_mul_rpow_of_antitone (x : Fin n → E)
         have hjk : j ≤ k := Finset.mem_Iic.mp hj
         refine Real.rpow_le_rpow (by positivity)
           (mul_le_mul ?_ (hx hjk) (norm_nonneg _) (by positivity)) hq.le
+        have hjk' : (j : ℕ) ≤ k := Fin.le_iff_val_le_val.1 hjk
         exact Real.rpow_le_rpow_of_nonpos (by positivity)
-          (by simpa [m] using (Nat.cast_le (α := ℝ)).2 (Nat.succ_le_succ hjk))
+          (by simpa [m] using (Nat.cast_le (α := ℝ)).2 (Nat.succ_le_succ hjk'))
           (neg_nonpos.2 hb)
       _ ≤ S := Finset.sum_le_univ_sum_of_nonneg fun j ↦ by positivity
   have h₂ : m ^ (-b) * ‖x k‖ ≤ (S / m) ^ q.toReal⁻¹ :=
