@@ -137,14 +137,8 @@ theorem ramificationIdx_eq_one_of_forall_exists_map_sub_lt [CommRing K] [Ring L]
     {w : Valuation L Γ} (h : ∀ c : L, w c ≠ 0 → ∃ a : K, w (c - algebraMap K L a) < w c) :
     w.ramificationIdx K = 1 := by
   rw [ramificationIdx_eq_one_iff]
-  rcases subsingleton_or_nontrivial Γ with _ | _
-  · exact Subsingleton.elim _ _
-  refine le_antisymm (w.valueGroup_comap_le _) (Subgroup.closure_mono fun γ hγ ↦ ?_)
-  simp only [SetLike.mem_coe, MonoidWithZeroHom.mem_valueMonoid_iff, Set.mem_preimage,
-    Set.mem_range, coe_toMonoidWithZeroHom, comap_apply] at hγ ⊢
-  obtain ⟨c, hc⟩ := hγ
-  obtain ⟨a, ha⟩ := h c (hc ▸ γ.ne_zero)
-  exact ⟨a, (w.map_eq_of_sub_lt (by rwa [w.map_sub_swap])).trans hc⟩
+  exact w.valueGroup_comap_eq_of_forall_exists_map_eq fun c hc ↦
+    (h c hc).imp fun _ ha ↦ w.map_eq_of_sub_lt (by rwa [w.map_sub_swap])
 
 /-- Pulling back a valuation along a surjective `K`-algebra homomorphism preserves its ramification
 index over `K`. -/
