@@ -47,7 +47,8 @@ theorem isHaarMeasure_map_unitriangularHomeomorph_symm {m α : Type*} [Fintype m
     refine (forall_measure_preimage_mul_iff _).1 fun u s hs ↦ ?_
     have hu := (mem_unitriangularSubgroup b).1 u.property
     let f := hu.blockTriangular.strictMulLeftRight (blockTriangular_one (R := F))
-    have hf : f.det = 1 := BlockUnitriangular.det_strictMulLeftRight hu blockUnitriangular_one
+    have hf : f.det = 1 :=
+      BlockUnitriangular.det_strictMulLeftRight_eq_one hu blockUnitriangular_one
     let T := LinearMap.equivOfIsUnitDet (f := f) (hf ▸ isUnit_one)
     have hT : (T : _ →ₗ[F] _) = f := LinearMap.coe_equivOfIsUnitDet _
     have hTμ : MeasurePreserving T μ μ :=

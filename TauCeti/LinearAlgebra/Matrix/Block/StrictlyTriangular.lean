@@ -30,8 +30,8 @@ determinant of `X ↦ g X h` on it is
 ## Main results
 
 * `Matrix.BlockTriangular.det_strictMulLeftRight`: the determinant of `X ↦ g X h`.
-* `Matrix.BlockUnitriangular.det_strictMulLeftRight`: it is `1` for block upper unitriangular `g`
-  and `h`.
+* `Matrix.BlockUnitriangular.det_strictMulLeftRight_eq_one`: it is `1` for block upper
+  unitriangular `g` and `h`.
 -/
 
 public section
@@ -219,7 +219,7 @@ theorem BlockTriangular.det_strictMulLeftRight (hg : g.BlockTriangular b)
     exact det_toSquareBlock_toMatrix_strictMulLeftRight hg hh p.property
 
 /-- The determinant of `X ↦ u X v` is `1` for block upper unitriangular `u` and `v`. -/
-theorem BlockUnitriangular.det_strictMulLeftRight (hg : g.BlockUnitriangular b)
+theorem BlockUnitriangular.det_strictMulLeftRight_eq_one (hg : g.BlockUnitriangular b)
     (hh : h.BlockUnitriangular b) :
     LinearMap.det (hg.blockTriangular.strictMulLeftRight hh.blockTriangular) = 1 := by
   simp [BlockTriangular.det_strictMulLeftRight, hg.toSquareBlock_eq_one, hh.toSquareBlock_eq_one]

@@ -102,7 +102,7 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
 /-- The determinant of the adjoint action is trivial on the unipotent radical. -/
 theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangularGroup R b)
     (hp : (p : GL m R) ∈ unitriangularSubgroup b R) : blockRadicalAdDet R b p = 1 :=
-  Units.ext <| BlockUnitriangular.det_strictMulLeftRight ((mem_unitriangularSubgroup b).1 hp)
+  Units.ext <| BlockUnitriangular.det_strictMulLeftRight_eq_one ((mem_unitriangularSubgroup b).1 hp)
     ((mem_unitriangularSubgroup b).1 (inv_mem hp))
 
 end Radical
