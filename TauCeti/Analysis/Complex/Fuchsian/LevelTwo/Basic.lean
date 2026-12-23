@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.CoarseQuotient
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-! # The free effective level-two action and its quotient covering -/
 
@@ -29,20 +30,16 @@ abbrev YTwo := orbitRel.Quotient GammaTwoPSL ℍ
 theorem conjugate_S_not_mem_Gamma_two (γ : SL(2, ℤ)) :
     γ * ModularGroup.S * γ⁻¹ ∉ CongruenceSubgroup.Gamma 2 := by
   intro h
-  have hS : ModularGroup.S ∈ CongruenceSubgroup.Gamma 2 := by
-    simpa [mul_assoc] using (CongruenceSubgroup.Gamma_normal 2).conj_mem _ h γ⁻¹
-  rw [CongruenceSubgroup.Gamma_mem] at hS
-  revert hS
+  have hdvd := CongruenceSubgroup.dvd_apply_one_zero_of_conj_mem_Gamma h
+  revert hdvd
   decide
 
 /-- No conjugate of `T⁻¹ * S` lies in the level-two principal subgroup. -/
 theorem conjugate_T_inv_mul_S_not_mem_Gamma_two (γ : SL(2, ℤ)) :
     γ * (ModularGroup.T⁻¹ * ModularGroup.S) * γ⁻¹ ∉ CongruenceSubgroup.Gamma 2 := by
   intro h
-  have hTS : ModularGroup.T⁻¹ * ModularGroup.S ∈ CongruenceSubgroup.Gamma 2 := by
-    simpa [mul_assoc] using (CongruenceSubgroup.Gamma_normal 2).conj_mem _ h γ⁻¹
-  rw [CongruenceSubgroup.Gamma_mem] at hTS
-  revert hTS
+  have hdvd := CongruenceSubgroup.dvd_apply_one_zero_of_conj_mem_Gamma h
+  revert hdvd
   decide
 
 /-- The effective `Γ(2)` action on the upper half-plane is free. -/

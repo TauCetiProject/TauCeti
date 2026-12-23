@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Terry.ObservableComponentContinu
 public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Order.Filter.Germ.Basic
+public import Mathlib.Order.Filter.Germ.Algebra
 public import Mathlib.Topology.Perfect
 
 /-!
@@ -48,26 +48,16 @@ variable {k V : Type*} [CommRing k]
 /-- Send a dual vector to the germ of its scalar component at `z₀`. -/
 noncomputable def componentGermMap (z₀ : X) (F : X → V) :
     Module.Dual k V →ₗ[k] Filter.Germ (𝓝 z₀) k :=
-  let toGerm : (X → k) →ₗ[k] Filter.Germ (𝓝 z₀) k := {
-    toFun f := f
-    map_add' _ _ := (rfl)
-    map_smul' _ _ := (rfl) }
-  toGerm.comp (componentMap F)
-
-private theorem componentGermMap_eq_coe_componentMap (z₀ : X) (F : X → V)
-    (a : Module.Dual k V) :
-    componentGermMap z₀ F a = (componentMap F a : Filter.Germ (𝓝 z₀) k) :=
-  (rfl)
+  (Filter.Germ.coeAlgHom k (𝓝 z₀)).toLinearMap ∘ₗ componentMap F
 
 /-- The germ map is represented by scalar component evaluation. -/
 @[simp]
 theorem componentGermMap_apply (z₀ : X) (F : X → V) (a : Module.Dual k V) :
     componentGermMap z₀ F a = ((fun z ↦ a (F z)) : Filter.Germ (𝓝 z₀) k) :=
   by
-    rw [componentGermMap_eq_coe_componentMap]
-    congr 1
-    funext z
-    exact componentMap_apply F a z
+    have heval : componentMap F a = fun z ↦ a (F z) := funext (componentMap_apply F a)
+    simp only [componentGermMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      heval, Filter.Germ.coe_coeAlgHom]
 
 /-- A component germ is zero exactly when its representative vanishes near the base point. -/
 theorem componentGermMap_eq_zero_iff (z₀ : X) (F : X → V) (a : Module.Dual k V) :
@@ -87,8 +77,7 @@ theorem componentGermMap_transport (e : V ≃ₗ[k] W) (z₀ : X)
     (F : X → V) (a : Module.Dual k V) :
     componentGermMap z₀ (fun z ↦ e (F z)) (e.symm.dualMap a) =
       componentGermMap z₀ F a := by
-  simpa only [componentGermMap_eq_coe_componentMap] using congrArg
-    (fun f : X → k ↦ (f : Filter.Germ (𝓝 z₀) k)) (componentMap_transport e F a)
+  exact congrArg (Filter.Germ.coeAlgHom k (𝓝 z₀)) (componentMap_transport e F a)
 
 end BasisChange
 
@@ -103,8 +92,8 @@ theorem componentGermMap_prod (z₀ : X) (F : X → V) (H : X → W)
     (a : Module.Dual k V) (b : Module.Dual k W) :
     componentGermMap z₀ (fun z ↦ (F z, H z)) ((a.coprod b)) =
       componentGermMap z₀ F a + componentGermMap z₀ H b := by
-  simpa only [componentGermMap_eq_coe_componentMap, Filter.Germ.coe_add] using congrArg
-    (fun f : X → k ↦ (f : Filter.Germ (𝓝 z₀) k)) (componentMap_prod F H a b)
+  simpa only [componentGermMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_add] using
+    congrArg (Filter.Germ.coeAlgHom k (𝓝 z₀)) (componentMap_prod F H a b)
 
 end Product
 
@@ -233,15 +222,7 @@ theorem dualOrbitGermSet_transport (e : V ≃ₗ[k] W)
   unfold dualOrbitGermSet
   congr 1
   funext g
-  have he (b : Module.Dual k V) : (rho.transportEquiv e).dual b = e.symm.dualMap b :=
-    LinearMap.ext fun w ↦ by
-      simp [Representation.Equiv.dual_apply_apply, LinearEquiv.dualMap_apply]
-  have h : e.symm.dualMap (rho.dual g ell) =
-      (rho.transport e).dual g (e.symm.dualMap ell) := by
-    simpa only [Representation.Equiv.coe_toIntertwiningMap, he] using
-      Representation.IntertwiningMap.isIntertwining _ _
-        (rho.transportEquiv e).dual.toIntertwiningMap g ell
-  rw [← h, componentGermMap_transport]
+  rw [← Representation.dualTransport_intertwines e rho g ell, componentGermMap_transport]
 
 end BasisChangeCyclicGerms
 
@@ -251,16 +232,9 @@ theorem cyclicGermRange_eq_span_branches
     (z₀ : X) (F : X → V) :
     cyclicGermRange rho ell z₀ F =
       Submodule.span k (dualOrbitGermSet rho ell z₀ F) := by
-  apply le_antisymm
-  · rintro _ ⟨a, rfl⟩
-    exact rho.dual.mem_of_mem_cyclicSubrepresentation
-      (p := (Submodule.span k (dualOrbitGermSet rho ell z₀ F)).comap
-        (componentGermMap z₀ F))
-      (fun g ↦ Submodule.subset_span ⟨g, rfl⟩) a.property
-  · refine Submodule.span_le.mpr ?_
-    rintro _ ⟨g, rfl⟩
-    exact ⟨⟨rho.dual g ell, (rho.dual.cyclicSubrepresentation ell).apply_mem_toSubmodule g
-      (rho.dual.mem_cyclicSubrepresentation_self ell)⟩, rfl⟩
+  rw [cyclicGermRange, cyclicGermMap, LinearMap.range_domRestrict,
+    Representation.toSubmodule_cyclicSubrepresentation, Submodule.map_span, ← Set.range_comp',
+    dualOrbitGermSet]
 
 section ProductGermSpace
 
@@ -350,13 +324,10 @@ theorem component_eventuallyEq_iff_sub_mem_vanishingSubmodule
       a - b ∈ vanishingSubmodule (fun z : U ↦ F z) := by
   rw [← component_eventuallyEq_zero_iff_mem_vanishingSubmodule
     hUopen hUconn hz₀ F (a - b) hab]
-  constructor
-  · intro h
-    filter_upwards [h] with z hz
-    simp only [LinearMap.sub_apply, Pi.zero_apply, sub_eq_zero, hz]
-  · intro h
-    filter_upwards [h] with z hz
-    simpa only [LinearMap.sub_apply, Pi.zero_apply, sub_eq_zero] using hz
+  have hsub : (fun z ↦ (a - b) (F z)) = (fun z ↦ a (F z)) - (fun z ↦ b (F z)) :=
+    funext fun z ↦ LinearMap.sub_apply a b (F z)
+  rw [hsub]
+  exact Filter.eventuallyEq_iff_sub
 
 section AnalyticGerms
 

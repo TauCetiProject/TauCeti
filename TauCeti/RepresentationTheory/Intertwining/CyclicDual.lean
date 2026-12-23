@@ -64,8 +64,8 @@ end Dual
 
 variable {W : Type*} [AddCommGroup W] [Module k W]
 
--- Match the underlying linear maps without unfolding the bundled dual equivalence.
-private theorem dualTransport_intertwines (e : V ≃ₗ[k] W)
+/-- Transport by the inverse dual equivalence intertwines the two dual actions. -/
+theorem dualTransport_intertwines (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (g : G) (a : Module.Dual k V) :
     e.symm.dualMap (rho.dual g a) = (rho.transport e).dual g (e.symm.dualMap a) := by
   have he (b : Module.Dual k V) : (rho.transportEquiv e).dual b = e.symm.dualMap b :=
@@ -81,28 +81,9 @@ theorem map_dualMap_cyclicSubrepresentation (e : V ≃ₗ[k] W) (rho : Represent
     (ell : Module.Dual k V) :
     Submodule.map e.symm.dualMap.toLinearMap ((rho.dual.cyclicSubrepresentation ell)).toSubmodule =
       ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule := by
-  apply le_antisymm
-  · rintro _ ⟨a, ha, rfl⟩
-    exact rho.dual.mem_of_mem_cyclicSubrepresentation
-      (p := ((rho.transport e).dual.cyclicSubrepresentation
-        (e.symm.dualMap ell)).toSubmodule.comap e.symm.dualMap.toLinearMap)
-      (fun g ↦ by
-        -- Membership in the comap means membership after applying the dual transport.
-        change e.symm.dualMap (rho.dual g ell) ∈
-          ((rho.transport e).dual.cyclicSubrepresentation (e.symm.dualMap ell)).toSubmodule
-        rw [dualTransport_intertwines e rho]
-        exact ((rho.transport e).dual.cyclicSubrepresentation
-          (e.symm.dualMap ell)).apply_mem_toSubmodule g
-          ((rho.transport e).dual.mem_cyclicSubrepresentation_self _)) ha
-  · rw [Representation.toSubmodule_cyclicSubrepresentation]
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨g, rfl⟩
-    -- The spanning generator is the dual translate by this same group element.
-    change ((rho.transport e)).dual g (e.symm.dualMap ell) ∈
-      Submodule.map e.symm.dualMap.toLinearMap ((rho.dual.cyclicSubrepresentation ell)).toSubmodule
-    rw [← dualTransport_intertwines e rho]
-    exact ⟨rho.dual g ell, (rho.dual.cyclicSubrepresentation ell).apply_mem_toSubmodule g
-      (rho.dual.mem_cyclicSubrepresentation_self ell), rfl⟩
+  rw [Representation.toSubmodule_cyclicSubrepresentation, Submodule.map_span,
+    Representation.toSubmodule_cyclicSubrepresentation, ← Set.range_comp']
+  simp only [LinearEquiv.coe_toLinearMap, dualTransport_intertwines]
 
 /-- Membership in the cyclic dual is unchanged by simultaneous constant basis transport. -/
 theorem dualMap_mem_cyclicSubrepresentation_iff (e : V ≃ₗ[k] W)
