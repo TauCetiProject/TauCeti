@@ -65,12 +65,8 @@ variable {R : Type*} [CommSemiring R]
 
 /-- An operator moved one strand to the right: it does not touch the first spin. -/
 def shift : End R (SpinFun R) →ₐ[R] End R (SpinFun R) where
-  toFun T :=
-    { toFun := fun f s ↦ T (fun t ↦ f (Stream'.cons s.head t)) s.tail
-      map_add' := fun f g ↦ funext fun s ↦
-        congrFun (map_add T (fun t ↦ f (Stream'.cons s.head t)) _) s.tail
-      map_smul' := fun r f ↦ funext fun s ↦
-        congrFun (map_smul T r (fun t ↦ f (Stream'.cons s.head t))) s.tail }
+  toFun T := LinearMap.pi fun s ↦
+    (LinearMap.proj s.tail).comp (T.comp (LinearMap.funLeft R R (Stream'.cons s.head)))
   map_one' := by
     ext f s
     exact congrArg f (Stream'.eta s)
@@ -96,16 +92,12 @@ variable {R : Type*} [CommRing R]
 variable (q : Rˣ)
 
 /-- Insert a cup in front of the first strand. -/
-def cupZero : End R (SpinFun R) where
-  toFun f s := spinCup q s.head s.tail.head * f s.tail.tail
-  map_add' _ _ := funext fun _ ↦ mul_add _ _ _
-  map_smul' _ _ := funext fun _ ↦ mul_left_comm _ _ _
+def cupZero : End R (SpinFun R) :=
+  LinearMap.pi fun s ↦ spinCup q s.head s.tail.head • LinearMap.proj s.tail.tail
 
 /-- Contract the first two strands by the cap. -/
-def capZero : End R (SpinFun R) where
-  toFun f s := ∑ b, ∑ c, spinCap q b c * f (.cons b (.cons c s))
-  map_add' f g := funext fun s ↦ by simp [mul_add, Finset.sum_add_distrib]
-  map_smul' r f := funext fun s ↦ by simp; ring
+def capZero : End R (SpinFun R) :=
+  ∑ b, ∑ c, spinCap q b c • LinearMap.funLeft R R fun s ↦ .cons b (.cons c s)
 
 /-- The value of a function after a cup has been inserted in front. -/
 theorem cupZero_apply (f : SpinFun R) (s : Stream' Bool) :
@@ -113,7 +105,9 @@ theorem cupZero_apply (f : SpinFun R) (s : Stream' Bool) :
 
 /-- The value of a function after its first two strands have been contracted. -/
 theorem capZero_apply (f : SpinFun R) (s : Stream' Bool) :
-    capZero q f s = ∑ b, ∑ c, spinCap q b c * f (.cons b (.cons c s)) := (rfl)
+    capZero q f s = ∑ b, ∑ c, spinCap q b c * f (.cons b (.cons c s)) := by
+  simp only [capZero, LinearMap.sum_apply, LinearMap.smul_apply, Finset.sum_apply, Pi.smul_apply,
+    LinearMap.funLeft_apply, smul_eq_mul]
 
 /-- The first zigzag relation on the first three strands. -/
 theorem capZero_mul_shift_cupZero : capZero q * shift (cupZero q) = 1 := by
@@ -156,12 +150,11 @@ theorem cupZero_mul (T : End R (SpinFun R)) :
 theorem capZero_mul (T : End R (SpinFun R)) :
     capZero q * shift (shift T) = T * capZero q := by
   ext f s
-  have h : capZero q f = ∑ b, ∑ c, spinCap q b c • fun t ↦ f (.cons b (.cons c t)) := by
-    ext t
-    simp [capZero_apply]
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, h, capZero_apply]
-  simp only [shift_apply, Stream'.head_cons, Stream'.tail_cons, map_sum, map_smul,
-    Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  have h (b c : Bool) : LinearMap.funLeft R R (fun t ↦ Stream'.cons b (.cons c t)) f =
+      fun t ↦ f (.cons b (.cons c t)) := funext fun t ↦ LinearMap.funLeft_apply R R _ f t
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, capZero_apply]
+  simp only [capZero, shift_apply, Stream'.head_cons, Stream'.tail_cons, LinearMap.sum_apply,
+    LinearMap.smul_apply, h, map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- Insert a cup in front of the strand `i`. -/
 def cupAt (i : ℕ) : End R (SpinFun R) := shift^[i] (cupZero q)
