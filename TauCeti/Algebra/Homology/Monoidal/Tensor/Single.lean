@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 import TauCeti.Algebra.Homology.Bifunctor.Single
+import TauCeti.Algebra.Homology.Monoidal.Summand
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 /-!
@@ -16,8 +17,9 @@ import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 Let `K` be a homological complex in a preadditive monoidal category and `M` an object. The tensor
 product `K ⊗ M[0]` with the complex concentrated in degree `0` is the complex with terms `Kₙ ⊗ M`
-and differentials `d ⊗ M` (`HomologicalComplex.tensorSingleIso`). So the statements about tensor
-products of complexes, such as the Künneth theorem, apply to a complex with coefficients in `M`.
+and differentials `d ⊗ M` (`HomologicalComplex.tensorSingleIso`), naturally in `K` and in `M`. So
+the statements about tensor products of complexes, such as the Künneth theorem, apply to a complex
+with coefficients in `M`.
 
 This is Mathlib's `HomologicalComplex.rightUnitor` with an arbitrary object in place of the
 monoidal unit.
@@ -83,5 +85,46 @@ lemma ιTensorObj_tensorSingleIso_inv_f (n : I) :
       Category.id_comp]
   rw [h, Category.assoc]
   exact (congrArg _ (congr_hom (tensorSingleIso K M).hom_inv_id n)).trans (Category.comp_id _)
+
+section Naturality
+
+variable {K M}
+
+/-- `HomologicalComplex.tensorSingleIso` is natural in the complex. -/
+@[reassoc]
+lemma tensorSingleIso_hom_naturality_left {K' : HomologicalComplex C c}
+    [HasTensor K' ((single C c 0).obj M)] (φ : K ⟶ K') :
+    (tensorSingleIso K M).hom ≫ tensorHom φ (𝟙 ((single C c 0).obj M)) =
+      ((tensorRight M).mapHomologicalComplex c).map φ ≫ (tensorSingleIso K' M).hom := by
+  refine hom_ext _ _ fun n ↦ ?_
+  have h : (K.X n ◁ (singleObjXSelf c 0 M).inv) ≫
+        (φ.f n ⊗ₘ (𝟙 _ : (single C c 0).obj M ⟶ (single C c 0).obj M).f 0) =
+      (φ.f n ▷ M) ≫ (K'.X n ◁ (singleObjXSelf c 0 M).inv) := by
+    rw [id_f, tensorHom_id, whisker_exchange]
+  simp only [comp_f, tensorSingleIso_hom_f, Category.assoc]
+  rw [ι_tensorHom]
+  -- the component in degree `n` of the image of `φ` is `φ.f n ▷ M` by definition of `tensorRight M`
+  exact (reassoc_of% h) _
+
+/-- `HomologicalComplex.tensorSingleIso` is natural in the object. -/
+@[reassoc]
+lemma tensorSingleIso_hom_naturality_right {M' : C} [HasTensor K ((single C c 0).obj M')]
+    (f : M ⟶ M') :
+    (tensorSingleIso K M).hom ≫ tensorHom (𝟙 K) ((single C c 0).map f) =
+      (NatTrans.mapHomologicalComplex ((tensoringRight C).map f) c).app K ≫
+        (tensorSingleIso K M').hom := by
+  refine hom_ext _ _ fun n ↦ ?_
+  have h : (K.X n ◁ (singleObjXSelf c 0 M).inv) ≫
+        ((𝟙 K : K ⟶ K).f n ⊗ₘ ((single C c 0).map f).f 0) =
+      (K.X n ◁ f) ≫ (K.X n ◁ (singleObjXSelf c 0 M').inv) := by
+    rw [id_f, id_tensorHom, ← whiskerLeft_comp, ← whiskerLeft_comp, single_map_f_self,
+      Iso.inv_hom_id_assoc]
+  simp only [comp_f, tensorSingleIso_hom_f, Category.assoc]
+  rw [ι_tensorHom]
+  -- the component in degree `n` of the image of `f` is `K.X n ◁ f` by definition of
+  -- `tensoringRight`
+  exact (reassoc_of% h) _
+
+end Naturality
 
 end HomologicalComplex
