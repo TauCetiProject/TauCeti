@@ -37,6 +37,10 @@ Its column-support input is `New.IsValuationPair.exists_firstCols_iff` in
 [grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean).
 The proofs here are independent.
 
+`Subring.standardRowDatum_fromCols_zero` computes the standard row datum of block rows `(x₀ | 0)`
+through the standard column datum of `1`, and `Subring.standardColDatum_one_transpose` says that
+the latter is invariant under transposition.
+
 `Subring.standardColDatum_add_mul` is adapted from
 `New.Exchange.IntegralFrame.stdColDatum_shear_of_isIntMatrix` in
 `src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
@@ -287,5 +291,42 @@ theorem areMatrixPartners_standardData [Finite (MaximalSpectrum O)] :
   ⟨fun _ ↦ O.exists_toRows₂_inv_eq_of_standardRowDatum_ne_zero χ s,
     (fun _ ↦ O.exists_toCols₁_eq_of_standardColDatum_ne_zero χ s),
     O.standardRowDatum_map_toRows₂_inv_eq_mul_standardColDatum χ s⟩
+
+open scoped Classical in
+/-- **The standard row datum of `(x₀ | 0)`.** For the first rows `(x₀ | 0)`, the standard row
+datum of `M = (M₁ | M₂)` is `χ(det x₀)⁻¹` times the standard column datum of `1` at `M₂` if `M₁`
+is integral, and `0` otherwise. -/
+theorem standardRowDatum_fromCols_zero (x₀ : Matrix b b O) (M : Matrix a (b ⊕ a) A) :
+    O.standardRowDatum χ (fromCols x₀ 0) M = if ∀ i j, M i (Sum.inl j) ∈ O then
+      (χ x₀.det)⁻¹ * O.standardColDatum χ 1 (M.submatrix id Sum.inr) else 0 := by
+  rw [standardRowDatum_eq_dite, standardColDatum_eq_dite]
+  by_cases h₁ : ∀ i j, M i (Sum.inl j) ∈ O
+  · by_cases h₂ : ∀ i j, M.submatrix id Sum.inr i j ∈ O
+    · have h : ∀ i j, M i j ∈ O := fun i j ↦ by
+        rcases j with j | j
+        exacts [h₁ i j, h₂ i j]
+      have h_blocks : fromRows (fromCols x₀ 0) (of fun i j ↦ (⟨M i j, h i j⟩ : O)) =
+          fromBlocks x₀ 0 (of fun i j ↦ (⟨M i (Sum.inl j), h₁ i j⟩ : O))
+            (of fun i j ↦ (⟨M.submatrix id Sum.inr i j, h₂ i j⟩ : O)) := by
+        ext (i | i) (j | j) <;> rfl
+      rw [dite_eq_left h, ite_eq_left h₁, dite_eq_left h₂, h_blocks, det_fromBlocks_zero₁₂, map_mul,
+        mul_inv, Matrix.one_mul]
+    · have h : ¬ ∀ i j, M i j ∈ O := fun h ↦ h₂ fun i j ↦ h i _
+      rw [dite_eq_right h, ite_eq_left h₁, dite_eq_right h₂, mul_zero]
+  · have h : ¬ ∀ i j, M i j ∈ O := fun h ↦ h₁ fun i j ↦ h i _
+    rw [dite_eq_right h, ite_eq_right h₁]
+
+/-- The standard column datum of `1` is invariant under transposition. -/
+theorem standardColDatum_one_transpose (N : Matrix a a A) :
+    O.standardColDatum χ 1 Nᵀ = O.standardColDatum χ 1 N := by
+  classical
+  rw [standardColDatum_eq_dite, standardColDatum_eq_dite]
+  by_cases h : ∀ i j, N i j ∈ O
+  · have hT : ∀ i j, Nᵀ i j ∈ O := fun i j ↦ h j i
+    rw [dite_eq_left hT, dite_eq_left h, Matrix.one_mul, Matrix.one_mul,
+      show (of fun i j ↦ (⟨Nᵀ i j, hT i j⟩ : O)) = (of fun i j ↦ (⟨N i j, h i j⟩ : O))ᵀ from rfl,
+      det_transpose]
+  · have hT : ¬ ∀ i j, Nᵀ i j ∈ O := fun hT ↦ h fun i j ↦ hT j i
+    rw [dite_eq_right hT, dite_eq_right h]
 
 end Subring
