@@ -9,14 +9,19 @@ public import Mathlib.LinearAlgebra.Reflection
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.FrobeniusForm
+import TauCeti.LinearAlgebra.Matrix.Trace.Positive
+import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
 # Restricted root reflections in a self-adjoint linear group
 
-Let `G` be a subgroup of `GL m ℝ` stable under transposition, with Lie algebra `𝔤`, and `𝔞` a
+Let `G` be a subgroup of `GL m ℝ` whose Lie algebra `𝔤` is stable under transposition, and `𝔞` a
 maximal abelian subspace of the symmetric part of `𝔤`. A restricted root is a nonzero linear form
 `μ` on `𝔞` with a root vector: a nonzero `X ∈ 𝔤` with `H * X - X * H = μ H • X` for all `H ∈ 𝔞`.
 This file shows that the reflection of `𝔞` in the hyperplane `μ = 0`, orthogonal for the trace form,
@@ -39,10 +44,11 @@ action of `N_K(𝔞)` can be larger than `W(Σ)` when `G` is not connected.
 
 ## Main results
 
+* `Subgroup.exists_reflection_mem_restrictedWeylGroup`: every restricted root on a space `𝔞` of
+  symmetric matrices has a reflection.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_mem_orthogonalNormalizer_eq_reflection`: the reflection
-  in a restricted root is the action of an element of `N_K(𝔞) ∩ K⁰`.
-* `Subgroup.IsMaximalAbelianSymmetric.exists_reflection_mem_restrictedWeylGroup`: every restricted
-  root has a reflection.
+  in a restricted root with root vector `X` is the action of an element `exp (c (X - Xᵀ))` of
+  `N_K(𝔞) ∩ K⁰`.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizerRepresentation_eq`: every element
   of `W(Σ)` is the action of an element of `N_K(𝔞) ∩ K⁰`.
 
@@ -102,220 +108,192 @@ theorem restrictedWeylGroup_le_iff {W : Subgroup (𝔞 ≃ₗ[ℝ] 𝔞)} :
   rintro hW _ ⟨μ, h, hμ, hZ, hh, rfl⟩
   exact hW μ h hμ hZ hh
 
-/-- **Exponentials of the skew part of a root vector.** Suppose that `Z * T - T * Z = -(b • S)` and
-`Z * S - S * Z = 2 • T`, with `ω ^ 2 = 2 * b` and `ω ≠ 0`. Then conjugation by `exp ((π / ω) Z)`
-sends `T` to `-T`. -/
-private theorem exp_conj_eq_neg {Z T S : Matrix m m ℝ} {b ω : ℝ} (hω : ω ≠ 0)
-    (hb : ω ^ 2 = 2 * b) (hT : Z * T - T * Z = -(b • S)) (hS : Z * S - S * Z = (2 : ℝ) • T) :
-    NormedSpace.exp ((Real.pi / ω) • Z) * T * NormedSpace.exp (-((Real.pi / ω) • Z)) = -T := by
-  have hb' : b = ω ^ 2 / 2 := by linarith
-  have h := ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul
-    (TauCeti.Lie.continuousCommutator ℝ ((Real.pi / ω) • Z)) (x := T) (y := (-(ω / 2)) • S)
-    (a := Real.pi) ?_ ?_
-  · rwa [TauCeti.Lie.exp_continuousCommutator_apply, Real.cos_pi, Real.sin_pi, zero_smul, add_zero,
-      neg_one_smul] at h
-  · rw [TauCeti.Lie.continuousCommutator_apply, smul_mul_assoc, mul_smul_comm, ← smul_sub, hT, hb',
-      smul_neg, smul_smul, smul_smul, ← neg_smul]
-    congr 1
-    field_simp
-  · rw [map_smul, TauCeti.Lie.continuousCommutator_apply, smul_mul_assoc, mul_smul_comm,
-      ← smul_sub, hS, smul_smul, smul_smul, ← neg_smul]
-    congr 1
-    field_simp
+/-- The restricted Weyl group is the closure of the set of reflections in the restricted roots. -/
+theorem restrictedWeylGroup_def : G.restrictedWeylGroup 𝔞 =
+    closure {s | ∃ (μ : Dual ℝ 𝔞) (h : 𝔞) (hμ : μ h = 2), (∃ Z ∈ G.linearLieAlgebra, Z ≠ 0 ∧
+      ∀ H : 𝔞, (H : Matrix m m ℝ) * Z - Z * H = μ H • Z) ∧
+        (∀ H : 𝔞, μ H = 0 → (h * H : Matrix m m ℝ).trace = 0) ∧ s = reflection hμ} := by
+  rw [restrictedWeylGroup]
 
-/-- Conjugation by the exponential of `Z` fixes the matrices commuting with `Z`. -/
-private theorem exp_conj_eq_self {Z A : Matrix m m ℝ} (h : Commute Z A) :
-    NormedSpace.exp Z * A * NormedSpace.exp (-Z) = A := by
-  rw [h.exp_left.eq, mul_assoc, Matrix.exp_mul_exp_neg, mul_one]
+/-- An automorphism of `𝔞` lies in the restricted Weyl group exactly when it lies in every subgroup
+containing the reflections in the restricted roots. -/
+theorem mem_restrictedWeylGroup_iff {w : 𝔞 ≃ₗ[ℝ] 𝔞} :
+    w ∈ G.restrictedWeylGroup 𝔞 ↔ ∀ W : Subgroup (𝔞 ≃ₗ[ℝ] 𝔞),
+      (∀ (μ : Dual ℝ 𝔞) (h : 𝔞) (hμ : μ h = 2),
+        (∃ Z ∈ G.linearLieAlgebra, Z ≠ 0 ∧
+          ∀ H : 𝔞, (H : Matrix m m ℝ) * Z - Z * H = μ H • Z) →
+        (∀ H : 𝔞, μ H = 0 → (h * H : Matrix m m ℝ).trace = 0) → reflection hμ ∈ W) → w ∈ W :=
+  ⟨fun hw _ hW ↦ restrictedWeylGroup_le_iff.2 hW hw,
+    fun h ↦ h _ (restrictedWeylGroup_le_iff.1 le_rfl)⟩
 
-/-- The skew matrix `X - Xᵀ`, for `X` in the Lie algebra of a transpose-stable `G`, generates a
-one-parameter subgroup of orthogonal elements of `G`. -/
-private theorem expUnit_smul_sub_transpose_mem (hstar : ∀ g ∈ G, star g ∈ G) {X : Matrix m m ℝ}
-    (hX : X ∈ G.linearLieAlgebra) (t : ℝ) :
-    TauCeti.expUnit (t • (X - Xᵀ)) ∈ G ⊓ unitarySubgroup (GL m ℝ) := by
-  have hXT := star_mem_linearLieSubalgebra hstar (mem_linearLieSubalgebra_iff.2 hX)
-  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at hXT
-  refine mem_linearLieAlgebra_iff.1 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
-    ⟨mem_linearLieSubalgebra_iff.1 (sub_mem (mem_linearLieSubalgebra_iff.2 hX) hXT), ?_⟩) t
-  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_sub,
-    transpose_transpose, neg_sub]
+/-- Every restricted root `μ` of `G` on a space `𝔞` of symmetric matrices has a reflection in the
+restricted Weyl group. -/
+theorem exists_reflection_mem_restrictedWeylGroup (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm)
+    {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) (hX0 : X ≠ 0)
+    (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) :
+    ∃ (h : 𝔞) (hh : μ h = 2), reflection hh ∈ G.restrictedWeylGroup 𝔞 := by
+  -- The trace form is positive definite on `𝔞`, so it represents `μ` by some `A ∈ 𝔞`.
+  let B : LinearMap.BilinForm ℝ 𝔞 := (frobeniusForm (LinearMap.id : ℝ →ₗ[ℝ] ℝ)).restrict 𝔞
+  have hBpos : B.toQuadraticMap.PosDef := fun A hA ↦ by
+    have h := posDef_frobeniusForm (τ := (LinearMap.id : ℝ →ₗ[ℝ] ℝ))
+      (fun a ha ↦ by simpa using mul_self_pos.2 ha) (A : Matrix m m ℝ) fun h ↦ hA (Subtype.ext h)
+    simpa only [B, LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.BilinForm.restrict_apply,
+      LinearMap.domRestrict_apply] using h
+  have hB : B.Nondegenerate :=
+    ((LinearMap.BilinForm.posDef_toQuadraticMap_iff_isPosSemidef_and_nondegenerate B
+      (isSymm_frobeniusForm.restrict 𝔞)).1 hBpos).2
+  have hB2 (A H : 𝔞) : B A H = 2 * (A * H : Matrix m m ℝ).trace := by
+    simp [B, frobeniusForm_apply, (h𝔞 _ A.property).eq, (h𝔞 _ H.property).eq,
+      trace_mul_comm (H : Matrix m m ℝ), two_mul]
+  obtain ⟨A, rfl⟩ := (B.toDual hB).surjective μ
+  set μ := B.toDual hB A
+  have hA (H : 𝔞) : μ H = 2 * (A * H : Matrix m m ℝ).trace :=
+    (LinearMap.BilinForm.toDual_def hB).trans (hB2 A H)
+  have hA0 : 0 < μ A := by
+    rw [LinearMap.BilinForm.toDual_def, ← LinearMap.BilinMap.toQuadraticMap_apply]
+    exact hBpos A fun h ↦ hμ (by simp only [μ, h, map_zero])
+  have hh : μ ((2 / μ A) • A) = 2 := by
+    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hA0.ne']
+  refine ⟨_, hh, reflection_mem_restrictedWeylGroup hX hX0 hXμ hh fun H hH ↦ ?_⟩
+  have h0 : (A * H : Matrix m m ℝ).trace = 0 := by linarith [hA H]
+  rw [Submodule.coe_smul, smul_mul_assoc, trace_smul, h0, smul_zero]
 
 namespace IsMaximalAbelianSymmetric
 
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
 include h𝔞
 
-/-- The transpose of a root vector for `μ` is a root vector for `-μ`. -/
-private theorem transpose_rootVector {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
-    (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) (H : 𝔞) :
-    (H : Matrix m m ℝ) * Xᵀ - Xᵀ * H = -(μ H • Xᵀ) := by
-  have h := congrArg transpose (hXμ H)
-  rw [transpose_sub, transpose_mul, transpose_mul, h𝔞.isSymm H H.property, transpose_smul] at h
-  rw [← h, neg_sub]
-
 /-- For a root vector `X`, the matrix `T = X * Xᵀ - Xᵀ * X` lies in `𝔞`. -/
-private theorem mul_transpose_sub_mem (hstar : ∀ g ∈ G, star g ∈ G) {μ : Dual ℝ 𝔞}
-    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra)
+private theorem mul_transpose_sub_mem {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
+    (hX : X ∈ G.linearLieAlgebra) (hXT : Xᵀ ∈ G.linearLieAlgebra)
     (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) : X * Xᵀ - Xᵀ * X ∈ 𝔞 := by
-  have hX' := mem_linearLieSubalgebra_iff.2 hX
-  have hXT : Xᵀ ∈ G.linearLieSubalgebra := by
-    have h := star_mem_linearLieSubalgebra hstar hX'
-    rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-  refine h𝔞.mem_of_forall_commute _ (mem_linearLieSubalgebra_iff.1
-    (G.linearLieSubalgebra.lie_mem hX' hXT))
+  -- `X` and `Xᵀ` are root vectors for `μ` and `-μ`, so their bracket commutes with `𝔞`.
+  have h1 : X ∈ 𝔞.restrictedRootSpace μ := Submodule.mem_restrictedRootSpace.2 fun H ↦ by
+    rw [LieRing.of_associative_ring_bracket, hXμ]
+  have h2 : Xᵀ ∈ 𝔞.restrictedRootSpace (-μ) := Submodule.mem_restrictedRootSpace.2 fun H ↦ by
+    rw [LieRing.of_associative_ring_bracket, LinearMap.neg_apply, neg_smul,
+      (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul (hXμ H)]
+  have h3 := Submodule.lie_mem_restrictedRootSpace h1 h2
+  rw [add_neg_cancel, Submodule.mem_restrictedRootSpace_zero] at h3
+  refine h𝔞.mem_of_forall_commute _ (commutator_mem_linearLieAlgebra hX hXT)
     ((isSymm_mul_transpose_self X).sub (isSymm_transpose_mul_self X)) fun H hH ↦ ?_
-  -- `ad H` is a derivation, with eigenvalues `μ H` on `X` and `-μ H` on `Xᵀ`.
-  have h1 := sub_eq_iff_eq_add.1 (hXμ ⟨H, hH⟩)
-  have h2 := sub_eq_iff_eq_add.1 (h𝔞.transpose_rootVector hXμ ⟨H, hH⟩)
-  have h3 : H * (X * Xᵀ) = X * Xᵀ * H := by
-    rw [← mul_assoc, h1, add_mul, mul_assoc, h2, mul_add, smul_mul_assoc, mul_neg,
-      mul_smul_comm, ← mul_assoc]
-    abel
-  have h4 : H * (Xᵀ * X) = Xᵀ * X * H := by
-    rw [← mul_assoc, h2, add_mul, mul_assoc, h1, mul_add, neg_mul, smul_mul_assoc,
-      mul_smul_comm, ← mul_assoc]
-    abel
-  exact (commute_iff_eq _ _).2 (by rw [sub_mul, mul_sub, h3, h4])
-
-omit h𝔞 [DecidableEq m] in
-/-- `tr (T * H) = μ H * tr (Xᵀ * X)` for a root vector `X` and `T = X * Xᵀ - Xᵀ * X`. -/
-private theorem trace_mul_eq {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
-    (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) (H : 𝔞) :
-    ((X * Xᵀ - Xᵀ * X) * H : Matrix m m ℝ).trace = μ H * (Xᵀ * X).trace := by
-  have h := congrArg (fun A ↦ (Xᵀ * A).trace) (hXμ H)
-  simp only [mul_sub, trace_sub, mul_smul_comm, trace_smul, smul_eq_mul] at h
-  rw [sub_mul, trace_sub, ← h, mul_assoc, trace_mul_comm, mul_assoc, mul_assoc]
+  have h := h3 ⟨H, hH⟩
+  rw [← commute_iff_lie_eq, LieRing.of_associative_ring_bracket] at h
+  exact h.symm
 
 /-- `μ T > 0` for a root vector `X` of `μ ≠ 0` and `T = X * Xᵀ - Xᵀ * X`. -/
 private theorem apply_mul_transpose_sub_pos {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) {X : Matrix m m ℝ}
     (hX0 : X ≠ 0) (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X)
     (hT : X * Xᵀ - Xᵀ * X ∈ 𝔞) : 0 < μ ⟨_, hT⟩ := by
-  have hpos {A : Matrix m m ℝ} (hA : A ≠ 0) : 0 < (Aᵀ * A).trace := by
-    rw [← conjTranspose_eq_transpose_of_trivial]
-    exact lt_of_le_of_ne (posSemidef_conjTranspose_mul_self A).trace_nonneg
-      fun h ↦ hA (trace_conjTranspose_mul_self_eq_zero_iff.1 h.symm)
+  have hpos := trace_mul_transpose_pos hX0
   have hT0 : X * Xᵀ - Xᵀ * X ≠ 0 := by
     intro h0
     refine hμ (LinearMap.ext fun H ↦ ?_)
-    have h := trace_mul_eq hXμ H
+    have h := trace_commutator_mul_of_commutator_eq_smul (hXμ H) Xᵀ
     rw [h0, zero_mul, trace_zero, eq_comm, mul_eq_zero] at h
-    exact h.resolve_right (hpos hX0).ne'
-  have h := trace_mul_eq hXμ ⟨_, hT⟩
-  have h1 := hpos hT0
-  rw [h𝔞.isSymm _ hT, h] at h1
-  exact pos_of_mul_pos_left h1 (hpos hX0).le
+    exact h.resolve_right hpos.ne'
+  have h := (h𝔞.isSymm _ hT).trace_mul_self_pos hT0
+  rw [trace_commutator_mul_of_commutator_eq_smul (hXμ ⟨_, hT⟩)] at h
+  exact pos_of_mul_pos_left h hpos.le
 
 /-- **Representatives of restricted root reflections in `K⁰`.** Let `X` be a root vector for the
 restricted root `μ`: a nonzero element of the Lie algebra of `G` with `H * X - X * H = μ H • X` for
-all `H ∈ 𝔞`, where `μ ≠ 0`. Then there are `h ∈ 𝔞` with `μ h = 2`, orthogonal to the kernel of `μ`
-for the trace form, and an element `k` of `N_K(𝔞)` in the identity component `K⁰` of
-`K = G ⊓ unitarySubgroup (GL m ℝ)`, such that `k` acts on `𝔞` by the reflection
-`H ↦ H - μ H • h`. -/
-theorem exists_mem_orthogonalNormalizer_eq_reflection (hstar : ∀ g ∈ G, star g ∈ G)
-    {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) (hX0 : X ≠ 0)
+all `H ∈ 𝔞`, where `μ ≠ 0`, and suppose that `Xᵀ` lies in the Lie algebra of `G` too. Then there are
+`h ∈ 𝔞` with `μ h = 2`, orthogonal to the kernel of `μ` for the trace form, and a real `c` such that
+`k = exp (c (X - Xᵀ))` lies in `N_K(𝔞)` and in the identity component `K⁰` of
+`K = G ⊓ unitarySubgroup (GL m ℝ)`, and acts on `𝔞` by the reflection `H ↦ H - μ H • h`. -/
+theorem exists_mem_orthogonalNormalizer_eq_reflection {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0)
+    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) (hXT : Xᵀ ∈ G.linearLieAlgebra) (hX0 : X ≠ 0)
     (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) :
     ∃ (h : 𝔞) (hh : μ h = 2), (∀ H : 𝔞, μ H = 0 → (h * H : Matrix m m ℝ).trace = 0) ∧
-      ∃ k : G.orthogonalNormalizer 𝔞,
+      ∃ (c : ℝ) (k : G.orthogonalNormalizer 𝔞), (k : GL m ℝ) = TauCeti.expUnit (c • (X - Xᵀ)) ∧
         (k : GL m ℝ) ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne ∧
           G.orthogonalNormalizerRepresentation 𝔞 k = (reflection hh : 𝔞 →ₗ[ℝ] 𝔞) := by
-  have hT := h𝔞.mul_transpose_sub_mem hstar hX hXμ
+  have hT := h𝔞.mul_transpose_sub_mem hX hXT hXμ
   set T : 𝔞 := ⟨_, hT⟩
   have hb : 0 < μ T := h𝔞.apply_mul_transpose_sub_pos hμ hX0 hXμ hT
   have hh : μ ((2 / μ T) • T) = 2 := by
     rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hb.ne']
   refine ⟨_, hh, fun H hH ↦ ?_, ?_⟩
-  · rw [Submodule.coe_smul, smul_mul_assoc, trace_smul, trace_mul_eq hXμ, hH, zero_mul, smul_zero]
+  · rw [Submodule.coe_smul, smul_mul_assoc, trace_smul,
+      trace_commutator_mul_of_commutator_eq_smul (hXμ H), hH, zero_mul, smul_zero]
   set Z := X - Xᵀ
-  set r := Real.pi / √(2 * μ T)
-  -- `exp (r Z)` lies in `K⁰`, since `Z` is a skew element of the Lie algebra.
-  have hZ := expUnit_smul_sub_transpose_mem hstar hX
-  have hK : TauCeti.expUnit (r • Z) ∈
-      (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne :=
-    mem_ambientConnectedComponentOfOne_of_continuous
-      (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)) hZ (x₀ := 0)
-      (by simp) r
+  -- `exp (t Z)` lies in `K`, since `Z` is a skew element of the Lie algebra.
+  have hZ : Z ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieAlgebra := by
+    have h := sub_star_mem_linearLieAlgebra_inf_unitarySubgroup hX
+    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+    exact h hXT
   -- `ad Z` kills the kernel of `μ`, and rotates the plane of `T` and `X + Xᵀ`.
-  have hZH (H : 𝔞) : Z * H - H * Z = -(μ H • (X + Xᵀ)) := by
-    have h1 := hXμ H
-    have h2 := h𝔞.transpose_rootVector hXμ H
+  have hZH (H : 𝔞) : Z * H - H * Z = -μ H • (X + Xᵀ) := by
+    have h := (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul (hXμ H)
     calc Z * H - H * Z = (H * Xᵀ - Xᵀ * H) - (H * X - X * H) := by
           simp only [Z, sub_mul, mul_sub]; abel
-      _ = _ := by rw [h1, h2, smul_add]; abel
-  have hZT := exp_conj_eq_neg (Real.sqrt_pos.2 (by positivity)).ne'
-    (Real.sq_sqrt (by positivity)) (hZH T) (by
-      simp only [Z, T, sub_mul, mul_add, mul_sub, add_mul, two_smul]; abel)
+      _ = _ := by rw [h, hXμ]; module
+  have hZT := TauCeti.Lie.exp_smul_mul_mul_exp_neg_smul_eq_neg (b := -2) (by linarith) (hZH T) (by
+    simp only [Z, T, sub_mul, mul_add, mul_sub, add_mul, neg_smul, two_smul]; abel)
+  set r := Real.pi / √(-μ T * -2)
+  have hr := mem_linearLieAlgebra_iff.1 hZ r
   have hact (H : 𝔞) : (TauCeti.expUnit (r • Z) : Matrix m m ℝ) * H *
       (TauCeti.expUnit (r • Z) : Matrix m m ℝ)ᵀ = (reflection hh H : 𝔞) := by
     set H₁ : 𝔞 := H - (μ H / μ T) • T
     have hH₁ : Commute (r • Z) (H₁ : Matrix m m ℝ) := by
       refine Commute.smul_left (sub_eq_zero.1 ?_) r
-      rw [hZH, map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hb.ne', sub_self, zero_smul,
-        neg_zero]
+      rw [hZH, map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hb.ne', sub_self, neg_zero,
+        zero_smul]
+    have hfix := hH₁.symm.neg_right.exp_neg_mul_mul_exp_eq_self
+    rw [neg_neg] at hfix
     have hH : (H : Matrix m m ℝ) = H₁ + (μ H / μ T) • (T : Matrix m m ℝ) := by simp [H₁]
-    rw [← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup (mem_inf.1 (hZ r)).2,
+    rw [← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup (mem_inf.1 hr).2,
       TauCeti.expUnit_conj_eq]
     nth_rewrite 1 [hH]
-    rw [mul_add, add_mul, exp_conj_eq_self hH₁, mul_smul_comm, smul_mul_assoc, hZT,
-      reflection_apply]
+    rw [mul_add, add_mul, hfix, mul_smul_comm, smul_mul_assoc, hZT, reflection_apply]
     simp only [H₁, Submodule.coe_sub, Submodule.coe_smul]
     module
   have hkN : TauCeti.expUnit (r • Z) ∈ G.orthogonalNormalizer 𝔞 :=
-    mem_orthogonalNormalizer.2 ⟨(mem_inf.1 (hZ r)).1, (mem_inf.1 (hZ r)).2, fun H hH ↦ by
+    mem_orthogonalNormalizer.2 ⟨(mem_inf.1 hr).1, (mem_inf.1 hr).2, fun H hH ↦ by
       rw [hact ⟨H, hH⟩]
       exact Subtype.property _⟩
-  refine ⟨⟨_, hkN⟩, hK, LinearMap.ext fun H ↦ Subtype.ext ?_⟩
-  rw [coe_orthogonalNormalizerRepresentation_apply]
-  exact hact H
+  refine ⟨r, ⟨_, hkN⟩, rfl, ?_, LinearMap.ext fun H ↦ Subtype.ext ?_⟩
+  · exact mem_ambientConnectedComponentOfOne_of_continuous
+      (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))
+      (mem_linearLieAlgebra_iff.1 hZ) (x₀ := 0) (by simp) r
+  · rw [coe_orthogonalNormalizerRepresentation_apply]
+    exact hact H
 
-/-- Every restricted root `μ` of `G` has a reflection in the restricted Weyl group. -/
-theorem exists_reflection_mem_restrictedWeylGroup (hstar : ∀ g ∈ G, star g ∈ G)
-    {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) (hX0 : X ≠ 0)
-    (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) :
-    ∃ (h : 𝔞) (hh : μ h = 2), reflection hh ∈ G.restrictedWeylGroup 𝔞 := by
-  obtain ⟨h, hh, htr, -⟩ := h𝔞.exists_mem_orthogonalNormalizer_eq_reflection hstar hμ hX hX0 hXμ
-  exact ⟨h, hh, reflection_mem_restrictedWeylGroup hX hX0 hXμ hh htr⟩
-
-/-- **`N_{K⁰}(𝔞)` realizes the restricted Weyl group**: every element of `W(Σ)` is
-`H ↦ k * H * kᵀ` for an element `k` of `N_K(𝔞)` in the identity component `K⁰` of
-`K = G ⊓ unitarySubgroup (GL m ℝ)`. -/
-theorem exists_orthogonalNormalizerRepresentation_eq (hstar : ∀ g ∈ G, star g ∈ G)
+/-- **`N_{K⁰}(𝔞)` realizes the restricted Weyl group**: if the Lie algebra of `G` is stable under
+transposition, every element of `W(Σ)` is `H ↦ k * H * kᵀ` for an element `k` of `N_K(𝔞)` in the
+identity component `K⁰` of `K = G ⊓ unitarySubgroup (GL m ℝ)`. -/
+theorem exists_orthogonalNormalizerRepresentation_eq
+    (hstar : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra)
     {w : 𝔞 ≃ₗ[ℝ] 𝔞} (hw : w ∈ G.restrictedWeylGroup 𝔞) :
     ∃ k : G.orthogonalNormalizer 𝔞,
       (k : GL m ℝ) ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne ∧
         G.orthogonalNormalizerRepresentation 𝔞 k = (w : 𝔞 →ₗ[ℝ] 𝔞) := by
   set K₀ := (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne
-  let W : Subgroup (𝔞 ≃ₗ[ℝ] 𝔞) :=
-    { carrier := {w | ∃ k : G.orthogonalNormalizer 𝔞, (k : GL m ℝ) ∈ K₀ ∧
-        G.orthogonalNormalizerRepresentation 𝔞 k = (w : 𝔞 →ₗ[ℝ] 𝔞)}
-      one_mem' := ⟨1, one_mem _, map_one _⟩
-      mul_mem' := by
-        rintro w w' ⟨k, hk, hkw⟩ ⟨k', hk', hkw'⟩
-        exact ⟨k * k', mul_mem hk hk', by rw [map_mul, hkw, hkw']; rfl⟩
-      inv_mem' := by
-        rintro w ⟨k, hk, hkw⟩
-        refine ⟨k⁻¹, inv_mem hk, LinearMap.ext fun H ↦ w.injective ?_⟩
-        have h : G.orthogonalNormalizerRepresentation 𝔞 k
-            (G.orthogonalNormalizerRepresentation 𝔞 k⁻¹ H) = H := by
-          rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-        rw [hkw] at h
-        exact h.trans (w.apply_symm_apply H).symm }
-  refine (restrictedWeylGroup_le_iff.2 fun μ h hμ ⟨X, hX, hX0, hXμ⟩ hh ↦ ?_ :
-    G.restrictedWeylGroup 𝔞 ≤ W) hw
+  let φ : G.orthogonalNormalizer 𝔞 →* 𝔞 ≃ₗ[ℝ] 𝔞 :=
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ 𝔞).toMonoidHom.comp
+      (G.orthogonalNormalizerRepresentation 𝔞).asGroupHom
+  have hφ (k : G.orthogonalNormalizer 𝔞) :
+      (φ k : 𝔞 →ₗ[ℝ] 𝔞) = G.orthogonalNormalizerRepresentation 𝔞 k := by
+    simp [φ, Representation.asGroupHom_apply]
+  suffices h : G.restrictedWeylGroup 𝔞 ≤ (K₀.subgroupOf (G.orthogonalNormalizer 𝔞)).map φ by
+    obtain ⟨k, hk, rfl⟩ := mem_map.1 (h hw)
+    exact ⟨k, mem_subgroupOf.1 hk, (hφ k).symm⟩
+  refine restrictedWeylGroup_le_iff.2 fun μ h hμ ⟨X, hX, hX0, hXμ⟩ hh ↦ ?_
   have hμ0 : μ ≠ 0 := by
     rintro rfl
     simp at hμ
-  obtain ⟨h', hh', htr, k, hk, hkw⟩ :=
-    h𝔞.exists_mem_orthogonalNormalizer_eq_reflection hstar hμ0 hX hX0 hXμ
+  obtain ⟨h', hh', htr, -, k, -, hk, hkw⟩ :=
+    h𝔞.exists_mem_orthogonalNormalizer_eq_reflection hμ0 hX (hstar X hX) hX0 hXμ
   -- `h' - h` lies in the kernel of `μ` and is orthogonal to it, so it vanishes.
   have h0 : h' - h = 0 := by
+    by_contra hne
     have hker : μ (h' - h) = 0 := by rw [map_sub, hh', hμ, sub_self]
-    have h1 : ((h' - h : 𝔞) * (h' - h : 𝔞) : Matrix m m ℝ).trace = 0 := by
-      nth_rewrite 1 [Submodule.coe_sub]
-      rw [sub_mul, trace_sub, htr _ hker, hh _ hker, sub_zero]
-    refine Subtype.ext (trace_conjTranspose_mul_self_eq_zero_iff.1 ?_)
-    rwa [h𝔞.isHermitian (h' - h : 𝔞).property]
+    refine ((h𝔞.isSymm _ (h' - h).property).trace_mul_self_pos fun h ↦ hne (Subtype.ext h)).ne' ?_
+    nth_rewrite 1 [Submodule.coe_sub]
+    rw [sub_mul, trace_sub, htr _ hker, hh _ hker, sub_zero]
   obtain rfl := sub_eq_zero.1 h0
-  exact ⟨k, hk, hkw⟩
+  exact mem_map.2 ⟨k, mem_subgroupOf.2 hk, LinearEquiv.toLinearMap_injective ((hφ k).trans hkw)⟩
 
 end IsMaximalAbelianSymmetric
 
