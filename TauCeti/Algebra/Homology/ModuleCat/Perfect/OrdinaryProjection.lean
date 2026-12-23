@@ -109,7 +109,7 @@ theorem existsUnique_ordinaryIdempotent (C : CochainComplex (ModuleCat.{v} R) �
   let hR := TauCeti.kernelIdSubRetract hTI.ordinaryProjection_comp_ordinaryProjection
   let D := kernel (𝟙 C - hTI.ordinaryProjection)
   let h (i : ℤ) : Retract (D.X i) (C.X i) := hR.map (HomologicalComplex.eval _ _ i)
-  refine ⟨D, hR.isStrictlyGE a, hR.isStrictlyLE b,
+  refine ⟨D, hR.isStrictlySupported _, hR.isStrictlySupported _,
     fun i ↦ ⟨(h i).moduleFinite, (h i).moduleProjective⟩, hR.map K, ?_⟩
   rw [Retract.map_r, Retract.map_i, ← Functor.map_comp, TauCeti.kernelIdSubRetract_i,
     TauCeti.kernelIdSubRetract_r_ι, hTI.quotient_map_ordinaryProjection hC]

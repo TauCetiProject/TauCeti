@@ -23,8 +23,9 @@ maps, so they are noetherian as well (`HomotopyCategory.isNoetherian_hom`).
 
 Over a noetherian ring this says that the chain and homotopy endomorphism algebras of a bounded
 complex of finite modules are finite algebras. For instance, over a complete noetherian local
-ring they are then complete, which is what makes factorial powers `t ^ n !` of an endomorphism
-converge to an idempotent.
+ring with finite residue field they are then complete with finite quotients modulo the powers of
+the maximal ideal, which is what makes the factorial powers `t ^ n !` of an endomorphism converge
+to an idempotent.
 
 Both finiteness conditions are needed. Over a field `K`, the complex with `K` in every degree and
 zero differentials has the infinite product `∏ K` as its chain endomorphisms, and the complex `V`
