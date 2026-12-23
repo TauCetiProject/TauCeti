@@ -138,17 +138,13 @@ theorem BadlyApproximable.exists_partQuot_le {α : ℝ} (hα : BadlyApproximable
 theorem _root_.Irrational.one_div_add_two_lt_mul_abs_mul_sub_round {ξ : ℝ} (hξ : Irrational ξ)
     {K : ℕ} (hK : ∀ k, ξ.partQuot k ≤ K) {q : ℕ} (hq : 0 < q) :
     1 / (K + 2 : ℝ) < q * |q * ξ - round (q * ξ)| := by
-  -- Choose the least `n` with `q < qₙ₊₁`; then `qₙ ≤ q`, since `q₀ = 1`.
-  have hex : ∃ n, q < ξ.convDen (n + 1) := by
-    simpa only [Real.convDen_def, Function.comp_apply] using (((Real.tendsto_den_convergent hξ).comp
-      (tendsto_add_atTop_nat 1)).eventually_gt_atTop q).exists
-  have hqn : ξ.convDen (Nat.find hex) ≤ q := by
-    rcases h : Nat.find hex with _ | n
-    · rw [Real.convDen_zero]
-      exact hq
-    · exact not_lt.mp (Nat.find_min hex (by omega : n < Nat.find hex))
+  -- Since `q₀ = 1 ≤ q` and `qₙ → ∞`, some `n` has `qₙ ≤ q < qₙ₊₁`.
+  have ht : Tendsto ξ.convDen atTop atTop := by
+    simpa only [← Real.convDen_def] using Real.tendsto_den_convergent hξ
+  obtain ⟨n, -, hqn, hqn'⟩ := ht.exists_le_lt_succ (a := 0) (x := q)
+    (by rw [Real.convDen_zero]; exact hq)
   refine (one_div_le_one_div_of_le (by positivity) ?_).trans_lt
-    (Real.one_div_partQuot_add_two_lt_mul_abs_mul_sub_round hqn (Nat.find_spec hex))
+    (Real.one_div_partQuot_add_two_lt_mul_abs_mul_sub_round hqn hqn')
   exact_mod_cast Nat.add_le_add_right (hK _) 2
 
 /-- An irrational number is badly approximable exactly when its partial quotients are bounded. -/

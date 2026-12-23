@@ -313,10 +313,9 @@ theorem abs_convErr_succ_le_neg_one_pow_mul_sub {ξ : ℝ} {n q : ℕ} (hq : 0 <
     omega
 
 /-- **Best approximation with an explicit constant.** If `qₙ ≤ q < qₙ₊₁`, then
-`q |q ξ - round (q ξ)| > 1 / (aₙ₊₁ + 2)`, where `aₙ₊₁ = ξ.partQuot n`. It combines the best
-approximation property with the lower bound `|qₙ ξ - pₙ| > 1 / (qₙ + qₙ₊₁)` and the recurrence
-bound `qₙ₊₁ ≤ (aₙ₊₁ + 1) qₙ`. Once the expansion has terminated at `n`, `qₙ₊₁ = qₙ` and there is
-no such `q`. -/
+`q |q ξ - round (q ξ)| > 1 / (aₙ₊₁ + 2)`, where `aₙ₊₁ = ξ.partQuot n`. When every partial
+quotient is at most `K`, this gives the uniform constant `1 / (K + 2)`. Once the expansion has
+terminated at `n`, `qₙ₊₁ = qₙ` and there is no such `q`. -/
 theorem one_div_partQuot_add_two_lt_mul_abs_mul_sub_round {ξ : ℝ} {n q : ℕ}
     (hqn : ξ.convDen n ≤ q) (hq : q < ξ.convDen (n + 1)) :
     1 / (ξ.partQuot n + 2 : ℝ) < q * |q * ξ - round (q * ξ)| := by
