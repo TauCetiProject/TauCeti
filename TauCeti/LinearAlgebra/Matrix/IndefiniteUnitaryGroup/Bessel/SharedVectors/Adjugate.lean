@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.CellRank
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors.Basic
 public import TauCeti.LinearAlgebra.Matrix.RowPad
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -16,7 +17,8 @@ Let `J` be the split form of `ϱ` hyperbolic planes and a middle block `T`, with
 `f = (e₀, …, e_{ϱ-1}, z)`, and let norm-one pairs occur for `γ` from `j`
 (`TauCeti.BesselNormOnePairOccursFrom`), as they do when `γ` has cell rank `j`
 (`TauCeti.BesselHasCellRank.normOnePairOccursFrom`). Let `Z` be the frame Gram matrix of `γ` and
-`Y` its first `j` rows completed by rows of `1` (`Matrix.rowPad`), so that `det Y = δ_j(γ)`.
+`Y` its first `j` rows completed by rows of `1` (`Matrix.rowPad`), so that `det Y` is the leading
+minor `δ_j(γ)` of `Z` (`Matrix.det_rowPad_lt`).
 
 For `b ≥ j` the combination of `γ f` with the coefficients of column `b` of `adj Y`, or of `Y⁻¹`,
 lies in the span of `f`: these are the vectors shared by the two frames. Their coordinates along
@@ -27,7 +29,6 @@ any commutative ring.
 
 ## Main definitions and results
 
-* `Matrix.det_rowPad_frameGram`: `det Y = δ_j(γ)`, for any middle block `T`.
 * `TauCeti.besselSharedVectors`: the coordinates along `e₀, …, e_{ϱ-1}` of the columns `k ≥ j` of
   `γ f · adj Y`, and `0` in the columns `k < j`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_mulVec_col_adjugate_rowPad`: for `k ≥ j`,
@@ -68,13 +69,6 @@ namespace TauCeti
 section SharedVectors
 
 variable {K : Type*} [CommRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-
-/-- The determinant of the first `j` rows of the frame Gram matrix of `γ`, completed by rows of
-`1`, is the leading minor `δ_j(γ)`. -/
-theorem _root_.Matrix.det_rowPad_frameGram (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K)
-    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) (j : Fin (ϱ + 2)) :
-    (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ)).det = frameMinor T γ j := by
-  rw [det_rowPad, frameMinor_eq_det_toBlock]
 
 /-- **Shared vectors.** Let `Y` be the first `j` rows of the frame Gram matrix of `γ` completed by
 rows of `1`. This matrix holds the coordinates along `e₀, …, e_{ϱ-1}` of the columns `k ≥ j` of
