@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.LocallyConstant.Distribution.Basic
@@ -22,12 +21,13 @@ Let `G` be a Hausdorff topological group acting on the test functions `C_c^∞(G
 translation, `(g • f)(x) = f(g⁻¹ x)`, and let `χ : G →* kˣ` be a smooth character. A
 **`χ`-eigendistribution** is a linear form `T` on `C_c^∞(G, k)` in the `χ`-eigensubmodule of the
 contragredient, that is with `T(g • f) = χ(g)⁻¹ T(f)` for all `g` and `f`
-(`Representation.mem_charEigenspace_dual_iff`). Multiplying test functions by the values of `χ`
-identifies the `χ`-eigendistributions with the invariant ones, and these are the Haar measures
+(`Representation.mem_charEigenspace_dual_iff`). Over any commutative ring `k`, multiplying test
+functions by the values of `χ` identifies the `χ`-eigendistributions with the invariant ones
+(`TauCeti.charEigenspaceDualEquivInvariants`), and these are the Haar measures
 (`TauCeti.HaarMeasureWithValues.equivDualInvariants`), unique up to a scalar when `G` has a
 compact open subgroup whose pro-order is invertible in `k`. Hence the `χ`-eigendistributions form a
-line (`TauCeti.finrank_charEigenspace_dual_compactlySupportedRep`), spanned by any nonzero one
-(`TauCeti.charEigenspace_dual_compactlySupportedRep_eq_span`).
+line (`TauCeti.finrank_charEigenspace_dual_compactlySupportedRep`), spanned, when `k` is a field,
+by any nonzero one (`TauCeti.charEigenspace_dual_compactlySupportedRep_eq_span`).
 
 Over `ℂ`, with `ν` a Haar measure on a weakly locally compact nonarchimedean group `G` (a locally
 profinite group, such as the multiplicative group of a nonarchimedean local field) and
@@ -44,14 +44,16 @@ by `ω` under scaling are the multiples of `ω(x) d^×x`.
 
 ## Main definitions
 
+* `TauCeti.charEigenspaceDualEquivInvariants`: twisting by a smooth character `χ` identifies the
+  `χ`-eigendistributions with the invariant distributions.
 * `TauCeti.charIntegral ν ω`: the distribution `f ↦ ∫ f(x) ω(x) dν(x)` on `C_c^∞(G, ℂ)`.
 
 ## Main results
 
 * `TauCeti.charEigenspace_dual_compactlySupportedRep_eq_span`: a nonzero `χ`-eigendistribution
   spans all of them, when `G` has a compact open subgroup of pro-order invertible in `k`.
-* `TauCeti.finrank_charEigenspace_dual_compactlySupportedRep`: the `χ`-eigendistributions form a
-  line.
+* `TauCeti.finrank_charEigenspace_dual_compactlySupportedRep`: the `χ`-eigendistributions have
+  rank one over a nontrivial commutative ring `k`, under the same hypothesis.
 * `TauCeti.charIntegral_mem_charEigenspace`: for a left-invariant `ν`, `f ↦ ∫ f ω dν` is an
   `ω⁻¹`-eigendistribution for the contragredient, that is `T(g • f) = ω(g) T(f)`.
 * `TauCeti.charIntegral_ne_zero`: it is nonzero for a Haar measure `ν`.
@@ -79,7 +81,7 @@ variable {G : Type*} [TopologicalSpace G]
 
 section Twist
 
-variable {k : Type*} [Field k]
+variable {k : Type*} [CommRing k]
 
 /-- Multiplying the test functions by a locally constant `w`, read on linear forms: the action
 `T ↦ w • T` of `LocallyConstant G k` on `TauCeti.LocallyConstantDistribution k G k`, transported
@@ -98,6 +100,12 @@ private theorem twist_apply (w : LocallyConstant G k) (T : Module.Dual k (compac
 private theorem twist_zero (w : LocallyConstant G k) : twist w 0 = 0 := by
   simp [twist]
 
+/-- Twisting is additive. -/
+private theorem twist_add (w : LocallyConstant G k)
+    (T T' : Module.Dual k (compactlySupported k G k)) :
+    twist w (T + T') = twist w T + twist w T' := by
+  simp [twist]
+
 /-- Twisting commutes with scalars of `k`. -/
 private theorem twist_smul (w : LocallyConstant G k) (c : k)
     (T : Module.Dual k (compactlySupported k G k)) : twist w (c • T) = c • twist w T := by
@@ -107,9 +115,9 @@ end Twist
 
 variable [Group G]
 
-section Field
+section CommRing
 
-variable [IsTopologicalGroup G] {k : Type*} [Field k] {χ : G →* kˣ}
+variable [SeparatelyContinuousMul G] {k : Type*} [CommRing k] {χ : G →* kˣ}
 
 /-- Twisting by `χ` undoes twisting by `χ⁻¹`. -/
 private theorem twist_toLocallyConstant_inv (hχ : IsSmoothCharacter χ)
@@ -157,7 +165,61 @@ private theorem twist_inv_mem_charEigenspace (hχ : IsSmoothCharacter χ)
   rw [twist_apply, twist_apply, smulLocallyConstant_compactlySupportedRep hχ.inv, map_smul,
     Representation.apply_of_mem_invariants_dual hS, smul_eq_mul, _root_.inv_apply]
 
-variable {U₀ : OpenSubgroup G}
+/-- **Eigendistributions are twisted invariant distributions.** For a smooth character `χ`,
+multiplying the test functions by the values of `χ`, `T ↦ (f ↦ T(f χ))`, is an isomorphism from
+the `χ`-eigendistributions for the contragredient of left translation on `C_c^∞(G, k)` to the
+invariant distributions, with inverse multiplication by the values of `χ⁻¹`. -/
+def charEigenspaceDualEquivInvariants (hχ : IsSmoothCharacter χ) :
+    (compactlySupportedRep k G G k).dual.charEigenspace χ ≃ₗ[k]
+      (compactlySupportedRep k G G k).dual.invariants where
+  toFun T := ⟨twist hχ.toLocallyConstant T, twist_mem_invariants hχ T.property⟩
+  invFun S := ⟨twist hχ.inv.toLocallyConstant S, twist_inv_mem_charEigenspace hχ S.property⟩
+  map_add' T T' := Subtype.ext <| by simp only [Submodule.coe_add, twist_add]
+  map_smul' c T := Subtype.ext <| by simp only [Submodule.coe_smul, RingHom.id_apply, twist_smul]
+  left_inv T := Subtype.ext (twist_inv_toLocallyConstant hχ T)
+  right_inv S := Subtype.ext (twist_toLocallyConstant_inv hχ S)
+
+/-- The invariant distribution attached to a `χ`-eigendistribution `T` evaluates `T` on `f χ`. -/
+@[simp]
+theorem charEigenspaceDualEquivInvariants_apply_apply (hχ : IsSmoothCharacter χ)
+    (T : (compactlySupportedRep k G G k).dual.charEigenspace χ) (f : compactlySupported k G k) :
+    (charEigenspaceDualEquivInvariants hχ T : Module.Dual k (compactlySupported k G k)) f =
+      (T : Module.Dual k (compactlySupported k G k)) (smulLocallyConstant f hχ.toLocallyConstant) :=
+  twist_apply _ _ f
+
+/-- The `χ`-eigendistribution attached to an invariant distribution `S` evaluates `S` on
+`f χ⁻¹`. -/
+@[simp]
+theorem charEigenspaceDualEquivInvariants_symm_apply_apply (hχ : IsSmoothCharacter χ)
+    (S : (compactlySupportedRep k G G k).dual.invariants) (f : compactlySupported k G k) :
+    ((charEigenspaceDualEquivInvariants hχ).symm S : Module.Dual k (compactlySupported k G k)) f =
+      (S : Module.Dual k (compactlySupported k G k))
+        (smulLocallyConstant f hχ.inv.toLocallyConstant) :=
+  twist_apply _ _ f
+
+end CommRing
+
+section TopologicalGroup
+
+variable [IsTopologicalGroup G] {k : Type*} [CommRing k] {χ : G →* kˣ}
+
+/-- **The eigendistributions of a smooth character form a line.** If `G` has a compact open
+subgroup of pro-order invertible in the nontrivial commutative ring `k`, the
+`χ`-eigendistributions for the contragredient of left translation on `C_c^∞(G, k)` have
+`Module.finrank` one over `k`. -/
+theorem finrank_charEigenspace_dual_compactlySupportedRep [T2Space G] [Nontrivial k]
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder k U₀)
+    (hχ : IsSmoothCharacter χ) :
+    Module.finrank k ((compactlySupportedRep k G G k).dual.charEigenspace χ) = 1 := by
+  rw [(charEigenspaceDualEquivInvariants hχ).finrank_eq,
+    ← (HaarMeasureWithValues.equivDualInvariants k G).finrank_eq,
+    HaarMeasureWithValues.finrank_eq_one hU₀ h]
+
+end TopologicalGroup
+
+section Field
+
+variable [IsTopologicalGroup G] {k : Type*} [Field k] {χ : G →* kˣ} {U₀ : OpenSubgroup G}
 
 /-- **Uniqueness of eigendistributions.** If `G` has a compact open subgroup `U₀` of pro-order
 invertible in the field `k` and `χ` is a smooth character, every `χ`-eigendistribution for the
@@ -184,26 +246,6 @@ theorem charEigenspace_dual_compactlySupportedRep_eq_span [T2Space G]
     exact h0 (hΦ (by rw [ha₀, zero_smul, twist_zero]))
   refine Submodule.mem_span_singleton.2 ⟨a / a₀, hΦ ?_⟩
   rw [twist_smul, ha, ha₀, smul_smul, div_mul_cancel₀ _ hne]
-
-/-- **The eigendistributions of a smooth character form a line.** If `G` has a compact open
-subgroup of pro-order invertible in the field `k`, the `χ`-eigendistributions for the contragredient
-of left translation on `C_c^∞(G, k)` form a `k`-vector space of dimension one. -/
-theorem finrank_charEigenspace_dual_compactlySupportedRep [T2Space G]
-    (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder k U₀) (hχ : IsSmoothCharacter χ) :
-    Module.finrank k ((compactlySupportedRep k G G k).dual.charEigenspace χ) = 1 := by
-  -- Twisting the normalised Haar integral by `χ⁻¹` gives a nonzero `χ`-eigendistribution.
-  set J : Module.Dual k (compactlySupported k G k) :=
-    (HaarMeasureWithValues.normalized k U₀ hU₀ h).integral
-  have hJ : J ≠ 0 := fun hJ ↦ by
-    have := LinearMap.congr_fun hJ ⟨compactOpenIndicator (U₀.toCompactOpens hU₀) 1,
-      compactOpenIndicator_mem_compactlySupported _ 1⟩
-    simp [J, CompactOpensAddContent.integral_compactOpenIndicator,
-      HaarMeasureWithValues.normalized_apply_self] at this
-  have h0 : twist hχ.inv.toLocallyConstant J ≠ 0 := fun h0 ↦
-    hJ (by rw [← twist_toLocallyConstant_inv hχ J, h0, twist_zero])
-  rw [charEigenspace_dual_compactlySupportedRep_eq_span hU₀ h hχ
-    (twist_inv_mem_charEigenspace hχ (HaarMeasureWithValues.integral_mem_invariants_dual _)) h0,
-    finrank_span_singleton h0]
 
 end Field
 
