@@ -81,11 +81,11 @@ theorem normResidueOrOne_div_normResidueOrOne_of_principal_eq {f : (RatFunc k)ˣ
   rw [he, mul_div_assoc, ← Finset.prod_zpow_eq_zpow_sum, ← Finset.prod_div_distrib]
   simp_rw [← div_zpow]
   have hi (a : kˣ) := Place.normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic
-    (monic_X_sub_C a.val) monic_X (by simp)
+    (monic_X_sub_C a.val) monic_X
   rw [Place.normResidueOrOne_map_algebraMap_mul_prod_zpow (Place.infty k) s
       (fun i ↦ RatFunc.polyUnit (X - C (t i).val) (X_sub_C_ne_zero _) /
         RatFunc.polyUnit X X_ne_zero) x
-      (fun i _ ↦ Place.ord_infty_polyUnit_div_polyUnit_eq_zero _ _ (by simp)) c,
+      (fun i _ ↦ (Place.ord_infty_polyUnit_div_polyUnit_eq_zero_iff _ _).mpr (by simp)) c,
     Place.normResidueOrOne_map_algebraMap_mul_prod_zpow (Place.adicOfIrreducible irreducible_X) s
       (fun i ↦ RatFunc.polyUnit (X - C (t i).val) (X_sub_C_ne_zero _)) x (fun i _ ↦ ord_factor _) c,
     Place.degree_infty, Place.degree_adicOfIrreducible, natDegree_X, mul_div_mul_left_eq_div]

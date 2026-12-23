@@ -196,13 +196,15 @@ theorem ord_infty_X_sub_C (a : k) : (infty k).ord (RatFunc.X - RatFunc.C a) = -1
   rw [ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
     RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
 
-/-- A quotient of nonzero polynomials of equal degree has order zero at infinity. -/
-theorem ord_infty_polyUnit_div_polyUnit_eq_zero {A B : k[X]}
-    (hA : A ≠ 0) (hB : B ≠ 0) (h : A.natDegree = B.natDegree) :
+/-- A quotient of nonzero polynomials has order zero at infinity exactly for equal degrees. -/
+theorem ord_infty_polyUnit_div_polyUnit_eq_zero_iff {A B : k[X]}
+    (hA : A ≠ 0) (hB : B ≠ 0) :
     (infty k).ord ((RatFunc.polyUnit A hA / RatFunc.polyUnit B hB : (RatFunc k)ˣ) :
-        RatFunc k) = 0 := by
-  rw [ord_infty, neg_eq_zero]
-  simpa [h] using RatFunc.intDegree_algebraMap_div_pow hA hB 1
+        RatFunc k) = 0 ↔ A.natDegree = B.natDegree := by
+  have hd := RatFunc.intDegree_algebraMap_div_pow hA hB 1
+  rw [pow_one, Nat.cast_one, one_mul] at hd
+  rw [ord_infty, neg_eq_zero, Units.val_div_eq_div_val, RatFunc.coe_polyUnit,
+    RatFunc.coe_polyUnit, hd, sub_eq_zero, Nat.cast_inj]
 
 /-- `X - a` vanishes to order at least one at the place `X = a`. -/
 theorem X_sub_C_mem_filtration_one_adicOfIrreducible (a : k) :

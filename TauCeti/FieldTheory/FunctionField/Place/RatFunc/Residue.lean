@@ -26,7 +26,7 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
 
 * `coe_normResidueOrOne_adicOfIrreducible_X_polyUnit` gives the constant term at zero.
 * `normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic` gives one at infinity for
-  the quotient of monic polynomials of equal degree.
+  the quotient of monic polynomials, including the default branch.
 * `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible`: at the place of a monic irreducible `q`,
   the local factor of a function `f` regular and nonvanishing there is
   `Res(q, f.num) / Res(q, f.denom)`.
@@ -127,20 +127,24 @@ theorem coe_normResidueOrOne_infty_polyUnit_div_polyUnit {A B : k[X]}
     (hA : A ≠ 0) (hB : B ≠ 0) (h : A.natDegree = B.natDegree) :
     ((infty k).normResidueOrOne (RatFunc.polyUnit A hA / RatFunc.polyUnit B hB) : k) =
       A.leadingCoeff / B.leadingCoeff := by
-  have hdeg := ord_infty_polyUnit_div_polyUnit_eq_zero hA hB h
+  have hdeg := (ord_infty_polyUnit_div_polyUnit_eq_zero_iff hA hB).mpr h
   rw [ord_infty, neg_eq_zero] at hdeg
   rw [coe_normResidueOrOne_infty hdeg, ← RatFunc.leadingCoeffHom_apply,
     Units.val_div_eq_div_val, RatFunc.coe_polyUnit, RatFunc.coe_polyUnit,
     RatFunc.leadingCoeffHom_div_algebraMap]
 
-/-- Monic polynomials of equal degree give residue norm one at infinity. -/
+/-- For a quotient of monic polynomials the total residue norm at infinity is one.
+Unequal degrees use the default value. -/
 theorem normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic {A B : k[X]}
-    (hA : A.Monic) (hB : B.Monic) (h : A.natDegree = B.natDegree) :
+    (hA : A.Monic) (hB : B.Monic) :
     (infty k).normResidueOrOne (RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero) =
       1 := by
-  apply Units.ext
-  rw [coe_normResidueOrOne_infty_polyUnit_div_polyUnit _ _ h, hA.leadingCoeff,
-    hB.leadingCoeff, div_one, Units.val_one]
+  by_cases h : A.natDegree = B.natDegree
+  · apply Units.ext
+    rw [coe_normResidueOrOne_infty_polyUnit_div_polyUnit _ _ h, hA.leadingCoeff,
+      hB.leadingCoeff, div_one, Units.val_one]
+  · apply normResidueOrOne_of_ord_ne_zero
+    exact mt (ord_infty_polyUnit_div_polyUnit_eq_zero_iff hA.ne_zero hB.ne_zero).mp h
 
 end Place
 

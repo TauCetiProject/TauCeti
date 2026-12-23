@@ -98,8 +98,10 @@ private theorem coe_normUnits_tameValue_infty {q r : k[X]} (hq : q.Monic) (hr : 
     simp [zpow_neg, div_eq_mul_inv, mul_comm, mul_left_comm]
   have hd : (r ^ q.natDegree).natDegree = (q ^ r.natDegree).natDegree := by
     rw [hr.natDegree_pow, hq.natDegree_pow, mul_comm]
-  have hord := ord_infty_polyUnit_div_polyUnit_eq_zero (hr.pow _).ne_zero (hq.pow _).ne_zero hd
-  have hone := normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic (hr.pow _) (hq.pow _) hd
+  have hord := (ord_infty_polyUnit_div_polyUnit_eq_zero_iff
+    (hr.pow _).ne_zero (hq.pow _).ne_zero).mpr hd
+  have hone := normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic
+    (hr.pow q.natDegree) (hq.pow r.natDegree)
   have hneg : (infty k).normResidueOrOne (-1) = -1 := by
     simpa [degree_infty] using normResidueOrOne_map_algebraMap (infty k) (-1 : kˣ)
   rw [← normResidueOrOne_tameUnit, htame,
