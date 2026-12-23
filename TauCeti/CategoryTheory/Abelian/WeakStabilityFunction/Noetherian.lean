@@ -297,7 +297,7 @@ theorem isWF_range_im_of_discreteTopology
   rw [hH] at h
   rw [Set.isWF_iff_no_descending_seq]
   intro f hf hmem
-  -- A strictly decreasing sequence of imaginary parts would be an infinite subset of `H ∩ [0, f 0]`.
+  -- A strictly decreasing sequence of imaginary parts is an infinite subset of `H ∩ [0, f 0]`.
   refine Set.infinite_range_of_injective hf.injective
     ((H.finite_inter (Metric.isBounded_Icc 0 (f 0))).subset ?_)
   rintro _ ⟨n, rfl⟩

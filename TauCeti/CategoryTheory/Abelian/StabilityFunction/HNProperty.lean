@@ -119,8 +119,7 @@ private lemma centralCharge_subobject_cokernel_ofLE {K X : Subobject E} (h : K â
     (S : Subobject (cokernel (Subobject.ofLE K X h))) :
     Z.centralCharge (AbelianK0.of (S : C)) =
       ch Z ((SubquotientPresentation.quotient K X h).preimage S) - ch Z K := by
-  rw [ch, ch, AbelianK0.of_preimage, SubquotientPresentation.quotient_B, map_add,
-    add_sub_cancel_left]
+  simp [ch, AbelianK0.of_preimage]
 
 /-- The phase of a subquotient `X / K`. -/
 private lemma phase_cokernel_ofLE {K X : Subobject E} (h : K â‰¤ X) :
