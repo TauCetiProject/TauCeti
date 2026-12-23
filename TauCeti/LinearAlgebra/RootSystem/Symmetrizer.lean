@@ -29,6 +29,8 @@ reflections permute the roots of each length.
 
 ## Main results
 
+* `RootPairing.isSymmetrizer_one_of_pairing_comm`: if the pairing of roots and coroots is symmetric,
+  then the constant family `1` is a symmetrizer.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
@@ -50,6 +52,14 @@ root, with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩`. -/
 structure IsSymmetrizer [CharZero R] (d : ι → ℕ) : Prop where
   pos (i : ι) : 0 < d i
   mul_pairingIn (i j : ι) : (d i : ℤ) * P.pairingIn ℤ j i = d j * P.pairingIn ℤ i j
+
+/-- If the pairing of roots and coroots is symmetric, as in the simply laced types, then the
+constant family `1` is a symmetrizer. -/
+theorem isSymmetrizer_one_of_pairing_comm [CharZero R]
+    (h : ∀ i j, P.pairing i j = P.pairing j i) : P.IsSymmetrizer fun _ ↦ 1 where
+  pos _ := one_pos
+  mul_pairingIn i j := congrArg _ <| (algebraMap ℤ R).injective_int <| by
+    rw [P.algebraMap_pairingIn, P.algebraMap_pairingIn, h]
 
 namespace IsSymmetrizer
 
