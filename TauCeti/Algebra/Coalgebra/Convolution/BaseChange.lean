@@ -24,6 +24,8 @@ different module structures.
 
 * `LinearMap.map_convMul_apply_one_tmul`: restriction along `c ↦ 1 ⊗ c` is multiplicative for
   convolution.
+* `LinearMap.toConv_baseChange_convMul`: scalar extension `f ↦ S ⊗ f` is multiplicative for
+  convolution.
 -/
 
 public section
@@ -48,5 +50,15 @@ theorem map_convMul_apply_one_tmul (ψ : B₁ →+* B₂)
   induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
   | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
   | tmul a b => simp [h₁, h₂]
+
+/-- **Scalar extension of linear maps is multiplicative for convolution.** -/
+@[simp]
+theorem toConv_baseChange_convMul {R C A : Type*} (S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid C] [Module R C] [CoalgebraStruct R C] [Semiring A] [Algebra R A]
+    (f g : WithConv (C →ₗ[R] A)) :
+    toConv ((f * g).ofConv.baseChange S) =
+      toConv (f.ofConv.baseChange S) * toConv (g.ofConv.baseChange S) := by
+  refine ofConv_injective (TensorProduct.AlgebraTensorModule.ext fun s c ↦ ?_)
+  simp [convMul_def, ← (Coalgebra.Repr.arbitrary R c).eq, TensorProduct.tmul_sum]
 
 end LinearMap
