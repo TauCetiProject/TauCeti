@@ -13,8 +13,6 @@ public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.AsModule.Projective
-import TauCeti.RepresentationTheory.AsModule.Projective.Character
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BrauerCharacter.Lattice
@@ -24,7 +22,6 @@ import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.LinHom.Basic
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Henselian.Basic
-import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.RootsOfUnity.Henselian
 import TauCeti.RingTheory.RootsOfUnity.Transfer
 
@@ -62,8 +59,6 @@ and `U` gives the sum `1`, while `|G| dim_k End(k) = 2`.
 
 ## Main results
 
-* `Representation.brauerCharacter_baseChange_eq_character_of_projective`: the ordinary character of
-  a projective lattice is the Brauer character of its reduction, at every element.
 * `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`,
   `Representation.sum_brauerCharacter_ofModule'_inv_mul_eq`: the pairing formula, for
   representations and for modules.
@@ -82,36 +77,6 @@ open IsLocalRing Module TauCeti
 open scoped MonoidAlgebra
 
 namespace Representation
-
-/-! ### Projective lattices -/
-
-section Lattice
-
-variable {O k L G M : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [Field k] [Algebra O k]
-  [CommRing L] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity O m] [AddCommGroup M] [Module O M]
-  [Module.Finite O M] [Group G] [Finite G] (p : ℕ) [Fact p.Prime]
-  (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
-
-/-- **Projective characters.** Let `G` be a finite group and let `O` be a local domain in which `p`
-is not a unit, containing a primitive `m`-th root of unity, where `m` is divisible by the order of
-every `p`-regular element of `G`. Let `ξ` be a representation of `G` on a finitely generated
-`O`-module, projective over `O[G]`. The module is then free over `O`, and its ordinary character,
-read through a ring homomorphism `ι` compatible with the identification `τ` of roots of unity, is
-the Brauer character of its reduction at every element of `G`: at the `p`-singular elements both
-vanish. -/
-theorem brauerCharacter_baseChange_eq_character_of_projective (hp : ¬IsUnit (p : O))
-    (ξ : Representation O G M) [Module.Projective O[G] ξ.asModule] (ι : O →+* L)
-    (hι : ∀ x : O, x ^ m = 1 → rootsOfUnityLift τ (algebraMap O k x) = ι x)
-    (hm : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) (g : G) :
-    (ξ.baseChange k).brauerCharacter p τ g = ι (LinearMap.trace O M (ξ g)) := by
-  have := ξ.moduleProjective_of_asModule
-  have : Module.Free O M := Module.free_of_projective_of_isLocalRing
-  by_cases hg : p.Coprime (orderOf g)
-  · exact ξ.brauerCharacter_baseChange_eq_character p τ ι hι hg (hm g hg)
-  · rw [brauerCharacter_of_not_coprime p τ _ hg, ξ.trace_eq_zero_of_dvd_orderOf hp
-      (((Fact.out : p.Prime).dvd_iff_not_coprime).mpr hg), map_zero]
-
-end Lattice
 
 /-! ### The pairing formula -/
 
