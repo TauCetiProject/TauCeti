@@ -410,7 +410,6 @@ theorem IsCompletelySplitStronglyGenericPrime.absNorm_of_mem_frobeniusPrimeSet
 end Chebotarev
 
 omit [NumberField F] [IsGalois F L] in
-open Polynomial in
 /-- **The Chebotarev step.** Let `ℓ > 0` and let `p` be a prime. Suppose that, for every finite
 Galois extension `N / ℚ` containing `L` and a primitive `ℓ`-th root of unity and every Frobenius
 element `σ` at a prime of `N` above `p`, the norms other than `ℓ` of the primes in the Frobenius
@@ -423,40 +422,24 @@ private theorem infinite_setOf_of_forall_mem_frobeniusPrimeSet {P : ℕ → Prop
       ∀ v ∈ Chebotarev.frobeniusPrimeSet ℚ N (ConjClasses.mk σ), absNorm v.asIdeal ≠ ℓ →
         P (absNorm v.asIdeal)) :
     {p | P p}.Infinite := by
-  -- Embed `L` in the splitting field `N` over `ℚ` of `g = m_θ · Φ_ℓ`, with `θ` a primitive
-  -- element of `L / ℚ`; `N` is Galois over `ℚ` and contains a primitive `ℓ`-th root of unity.
-  obtain ⟨θ, hθ⟩ := Field.exists_primitive_element ℚ L
-  set g : ℚ[X] := minpoly ℚ θ * cyclotomic ℓ ℚ
-  have hg : g ≠ 0 :=
-    mul_ne_zero (minpoly.ne_zero (Algebra.IsIntegral.isIntegral θ)) (cyclotomic_ne_zero _ _)
-  have hsplits (f : ℚ[X]) (hf : f ∣ g) : (f.map (algebraMap ℚ g.SplittingField)).Splits :=
-    (SplittingField.splits g).of_dvd (Polynomial.map_ne_zero hg) (Polynomial.map_dvd _ hf)
-  obtain ⟨i⟩ : Nonempty (L →ₐ[ℚ] g.SplittingField) :=
-    IntermediateField.nonempty_algHom_of_adjoin_splits (fun s hs ↦ by
-      rw [Set.mem_singleton_iff.mp hs]
-      exact ⟨Algebra.IsIntegral.isIntegral θ, hsplits _ (dvd_mul_right _ _)⟩) hθ
-  let _ : Algebra L g.SplittingField := i.toRingHom.toAlgebra
-  let _ : Algebra F g.SplittingField :=
-    ((algebraMap L g.SplittingField).comp (algebraMap F L)).toAlgebra
-  have : IsScalarTower F L g.SplittingField := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : IsGalois ℚ g.SplittingField := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
-  obtain ⟨ζ, hζ⟩ := (hsplits _ (dvd_mul_left _ _)).exists_eval_eq_zero (by
-    rw [degree_map]
-    exact (degree_cyclotomic_pos _ ℚ (NeZero.pos _)).ne')
-  rw [map_cyclotomic, ← IsRoot.def, isRoot_cyclotomic_iff] at hζ
+  -- Embed `L` in a finite Galois extension `N / ℚ` containing a primitive `ℓ`-th root of unity.
+  obtain ⟨N, _, _, _, i, ζ, hζ⟩ := exists_isGalois_algHom_isPrimitiveRoot L ℓ
+  let _ : Algebra L N := i.toRingHom.toAlgebra
+  let _ : Algebra F N := ((algebraMap L N).comp (algebraMap F L)).toAlgebra
+  have : IsScalarTower F L N := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   -- The norms of the primes of the Frobenius fibre of a Frobenius element above `p`, other than
   -- `ℓ`, all satisfy `P`.
   have : Fact p.Prime := ⟨hp⟩
-  obtain ⟨Q₀, hQ₀⟩ : ((span {(p : ℤ)}).primesOver (𝓞 g.SplittingField)).Nonempty :=
+  obtain ⟨Q₀, hQ₀⟩ : ((span {(p : ℤ)}).primesOver (𝓞 N)).Nonempty :=
     Set.nonempty_coe_sort.mp inferInstance
   have := hQ₀.1
   have := hQ₀.2
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAt_int_of_liesOver (K := g.SplittingField) (p := p) Q₀
-  refine (((Chebotarev.infinite_frobeniusPrimeSet ℚ g.SplittingField (ConjClasses.mk σ)).image
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobAt_int_of_liesOver (K := N) (p := p) Q₀
+  refine (((Chebotarev.infinite_frobeniusPrimeSet ℚ N (ConjClasses.mk σ)).image
     Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).sdiff
       (Set.finite_singleton ℓ)).mono ?_
   rintro _ ⟨⟨v, hv, rfl⟩, hvk⟩
-  exact h g.SplittingField hζ Q₀ hσ v hv hvk
+  exact h N hζ Q₀ hσ v hv hvk
 
 /-- **Infinitely many decomposed generic primes** (ACC+ Lemma 4.3.2). If the coefficient field
 `k` has positive characteristic and `r : Gal(L/F) →* GL n k` is decomposed generic, then there are
