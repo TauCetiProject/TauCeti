@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
@@ -13,6 +15,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
+import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
 /-!
 # Weight spaces by corestriction to a monoid algebra
@@ -89,6 +93,8 @@ specialization to the adjoint representation.
 * `TauCeti.DiagonalizableGroup.map_det_coefficientMatrix_of_forall_mem_weightSpace`: the
   determinant of a finite free comodule of pure weight `x` restricts to `x ^ n`, where `n` is the
   rank.
+* `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace_and_eigenspace`: joint eigenbases of a
+  diagonalizable group and a semisimple endomorphism preserving its weight spaces.
 
 ## References
 
@@ -546,6 +552,39 @@ theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing R] [CommRi
     Finset.prod_const, Finset.card_univ, MonoidAlgebra.single_pow, one_pow]
 
 end MatrixCoefficient
+
+section JointEigenbasis
+
+variable {k A V X : Type*} [Field k] [IsAlgClosed k] [CommRing A] [Bialgebra k A]
+variable [AddCommGroup V] [Module k V] [FiniteDimensional k V] [Comodule k A V]
+
+/-- **Joint eigenbases.** A semisimple endomorphism `f` of a finite-dimensional representation of a
+diagonalizable group which preserves every weight space has a basis of eigenvectors which are also
+weight vectors. -/
+theorem exists_basis_mem_weightSpace_and_eigenspace
+    (π : A →ₗc[k] MonoidAlgebra k X) {f : Module.End k V} (hf : f.IsSemisimple)
+    (hfπ : ∀ x, ∀ v ∈ weightSpace V π x, f v ∈ weightSpace V π x) :
+    ∃ (b : Module.Basis (Fin (Module.finrank k V)) k V) (χ : Fin (Module.finrank k V) → X)
+      (μ : Fin (Module.finrank k V) → k),
+      ∀ i, b i ∈ weightSpace V π (χ i) ∧ f (b i) = μ i • b i := by
+  have hfe : ⨆ μ, f.genEigenspace μ 1 = ⊤ := hf.iSup_eigenspace_eq_top
+  let s : Set V := {v | (∃ x, v ∈ weightSpace V π x) ∧ ∃ μ : k, f v = μ • v}
+  have hs : ⊤ ≤ Submodule.span k s := by
+    rw [← (isInternal_weightSpace V π).submodule_iSup_eq_top]
+    refine iSup_le fun x ↦ ?_
+    rw [Submodule.eq_iSup_inf_genEigenspace 1 (hfπ x) hfe]
+    exact iSup_le fun μ v hv ↦ Submodule.subset_span
+      ⟨⟨x, hv.1⟩, μ, Module.End.mem_eigenspace_iff.mp hv.2⟩
+  let b₀ := Module.Basis.ofSpan hs
+  have : Finite _ := Module.Finite.finite_basis b₀
+  let := Fintype.ofFinite ((linearIndepOn_empty k id).extend (Set.empty_subset s))
+  let b := b₀.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b₀).symm)
+  have hb (i) : b i ∈ s := Module.Basis.ofSpan_subset hs ⟨_, (b₀.reindex_apply _ i).symm⟩
+  choose χ hχ using fun i ↦ (hb i).1
+  choose μ hμ using fun i ↦ (hb i).2
+  exact ⟨b, χ, μ, fun i ↦ ⟨hχ i, hμ i⟩⟩
+
+end JointEigenbasis
 
 end DiagonalizableGroup
 

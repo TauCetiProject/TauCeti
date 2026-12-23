@@ -48,17 +48,6 @@ open _root_.LieAlgebra LieModule Module
 variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [LieAlgebra.HasCentralRadical K L]
 
-omit [IsAlgClosed K] in
-private theorem ad_derivedSeriesProj_isSemisimple {t : L} (ht : (ad K L t).IsSemisimple) :
-    (ad K (derivedSeries K L 1) (derivedSeriesProj K L t)).IsSemisimple := by
-  have hD : ∀ d ∈ (derivedSeries K L 1).toSubmodule,
-      ad K L t d ∈ (derivedSeries K L 1).toSubmodule := fun d hd ↦ (derivedSeries K L 1).lie_mem hd
-  convert ht.restrict hD using 1
-  ext d
-  have h := derivedSeriesProj_derivedSeries K L ⟨⁅t, (d : L)⁆, hD d d.property⟩
-  rw [LieHom.map_lie, derivedSeriesProj_derivedSeries] at h
-  exact congrArg Subtype.val h
-
 /-- **An abelian subalgebra containing the semisimple centralizer of a semisimple element is
 `z(L) ⊕ H` for a Cartan subalgebra `H` of `[L, L]`.** Here `ρ` is a faithful representation of the
 reductive Lie algebra `L` in which the centre acts semisimply, `t` is `ad`-semisimple, and `S`
@@ -71,7 +60,7 @@ theorem exists_isCartanSubalgebra_eq_comap {V : Type*} [AddCommGroup V] [Module 
     ∃ H : LieSubalgebra K (derivedSeries K L 1), H.IsCartanSubalgebra ∧
       S = H.comap (derivedSeriesProj K L) := by
   obtain ⟨H, hH, htH⟩ := exists_isCartanSubalgebra_mem_of_isSemisimple_ad
-    (ad_derivedSeriesProj_isSemisimple ht)
+    (isSemisimple_ad_derivedSeriesProj K L ht)
   refine ⟨H, hH, ?_⟩
   have hle : H.comap (derivedSeriesProj K L) ≤ S := by
     intro x hx

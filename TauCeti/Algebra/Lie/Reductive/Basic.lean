@@ -147,6 +147,7 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
   maps sending the centre into the centre (`TauCeti.centerDerivedEquiv_map`), and its second
   component, the projection `TauCeti.derivedSeriesProj : L → [L, L]` along the centre, with
   kernel the centre (`TauCeti.ker_derivedSeriesProj`).
+* `TauCeti.isSemisimple_ad_derivedSeriesProj`: this projection preserves `ad`-semisimplicity.
 * `TauCeti.isLieAbelian_comap_derivedSeriesProj` and
   `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: for a Cartan subalgebra `H` of `[L, L]`,
   its preimage `z(L) ⊕ H` under the projection is an abelian Cartan subalgebra of `L`.
@@ -628,6 +629,17 @@ variable {K L} in
 theorem coe_mem_comap_derivedSeriesProj_iff {S : LieSubalgebra K (derivedSeries K L 1)}
     {d : derivedSeries K L 1} : (d : L) ∈ S.comap (derivedSeriesProj K L) ↔ d ∈ S := by
   simp
+
+/-- The projection `L → [L, L]` along the centre preserves `ad`-semisimplicity. -/
+theorem isSemisimple_ad_derivedSeriesProj {t : L} (ht : (ad K L t).IsSemisimple) :
+    (ad K (derivedSeries K L 1) (derivedSeriesProj K L t)).IsSemisimple := by
+  have hD : ∀ d ∈ (derivedSeries K L 1).toSubmodule,
+      ad K L t d ∈ (derivedSeries K L 1).toSubmodule := fun d hd ↦ (derivedSeries K L 1).lie_mem hd
+  convert ht.restrict hD using 1
+  ext d
+  have h := derivedSeriesProj_derivedSeries K L ⟨⁅t, (d : L)⁆, hD d d.property⟩
+  rw [LieHom.map_lie, derivedSeriesProj_derivedSeries] at h
+  exact congrArg Subtype.val h
 
 /-- **`z(L) ⊕ H` is abelian** for every Cartan subalgebra `H` of the derived ideal `[L, L]`. -/
 instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))

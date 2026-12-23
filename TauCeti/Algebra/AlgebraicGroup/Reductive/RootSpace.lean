@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
-import TauCeti.Algebra.AlgebraicGroup.Torus.Differential
 import TauCeti.Algebra.Lie.Reductive.Toral
 
 /-!
@@ -29,10 +29,6 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 
 ## Main declarations
 
-* `Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace`: a tangent vector
-  of a diagonalizable group acts on an adjoint weight space through the differential of its weight.
-* `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal`: `Lie T` is the image of the differential
-  of the inclusion of `T`.
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
 
@@ -52,64 +48,7 @@ universe u
 attribute [local instance] Derivation.adjointComodule
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-namespace Derivation
-
-/-- A tangent vector coming from a diagonalizable group brackets with an adjoint weight vector
-through the differential of its weight. -/
-theorem lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace {R H M : Type u}
-    [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
-    [Module.Projective R (Bialgebra.CotangentSpace R H)] [CommGroup M]
-    (π : H →ₐc[R] MonoidAlgebra R M)
-    (e : Derivation R (MonoidAlgebra R M) (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) R))
-    {α : M} {x : Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
-    ⁅cotangentDualLieEquiv.symm (derivationComp (B := R) π e), x⁆ =
-      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R M) R
-        (e (MonoidAlgebra.single α 1)) • x := by
-  rw [← differential_adjointComodule]
-  exact DiagonalizableGroup.differential_of_mem_weightSpace _ π e
-    ((adjointWeightSpace_eq_weightSpace π α).le hx)
-
-/-- The bracket formula `[dπ(e), x] = α(e) • x` for an adjoint weight vector `x` of weight `α`, in
-the derivation model of the Lie algebra. -/
-theorem lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace {R H M : Type u}
-    [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
-    [Module.Projective R (Bialgebra.CotangentSpace R H)] [CommGroup M]
-    (π : H →ₐc[R] MonoidAlgebra R M)
-    (e : Derivation R (MonoidAlgebra R M) (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) R))
-    {α : M} {x : Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
-    ⁅derivationComp (B := R) π e, cotangentLinearEquiv (B := R) x⁆ =
-      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R M) R
-        (e (MonoidAlgebra.single α 1)) • cotangentLinearEquiv (B := R) x := by
-  have h := congrArg (cotangentDualLieEquiv (R := R) (H := H))
-    (lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace π e hx)
-  rw [LieEquiv.map_lie, LieEquiv.apply_symm_apply, cotangentDualLieEquiv_apply,
-    cotangentDualLieEquiv_apply] at h
-  exact h.trans ((cotangentLinearEquiv (R := R) (A := H) (B := R)).map_smul _ x)
-
-end Derivation
-
 namespace TauCeti.SplitMaximalTorus
-
-/-- The Lie algebra of a split maximal torus is the image of the differential of its inclusion. -/
-theorem lieSubalgebra_definingIdeal {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
-    [Algebra.FiniteType R H] {r : ℕ} (T : SplitMaximalTorus R H r) :
-    T.definingIdeal.lieSubalgebra (B := R) =
-      (derivationCompLieHom (B := R) T.coordinateMap.hom).range := by
-  rw [← HopfIdeal.lieSubalgebra_kerOfSurjective _ T.surjective]
-  congr 1
-  ext x
-  simp
-
-/-- The Lie algebra of a split maximal torus is abelian: two of its tangent vectors commute. -/
-theorem lie_eq_zero_of_mem_lieSubalgebra_definingIdeal {R : Type u} [CommRing R]
-    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ} (T : SplitMaximalTorus R H r)
-    {x y : Derivation R H (Bialgebra.CounitAlgebra R H R)}
-    (hx : x ∈ T.definingIdeal.lieSubalgebra (B := R))
-    (hy : y ∈ T.definingIdeal.lieSubalgebra (B := R)) : ⁅x, y⁆ = 0 := by
-  rw [lieSubalgebra_definingIdeal, LieHom.mem_range] at hx hy
-  obtain ⟨x, rfl⟩ := hx
-  obtain ⟨y, rfl⟩ := hy
-  rw [← LieHom.map_lie, trivial_lie_zero, map_zero]
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
@@ -164,7 +103,7 @@ private theorem exists_regular (T : SplitMaximalTorus k H r) :
   rw [Derivation.adjointWeightSpace_eq_weightSpace,
     DiagonalizableGroup.weightSpace_eq_eigenspace_differential_of_injOn _ π e (fun y hy ↦ ?_) he
       (Set.mem_insert 1 _), End.mem_eigenspace_iff, Derivation.differential_adjointComodule, hx,
-    ← MonoidAlgebra.one_def, Derivation.map_one_eq_zero, map_zero, zero_smul]
+    DiagonalizableGroup.algEquivSelf_derivation_single_one, zero_smul]
   rw [Set.mem_insert_iff, not_or] at hy
   exact (Derivation.adjointWeightSpace_eq_weightSpace π y).symm.trans
     (Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights hy.1 hy.2)
@@ -218,7 +157,7 @@ theorem mem_adjointWeightSpace_one_iff
     rw [← hTC, mem_toral_iff] at hy
     obtain ⟨d, rfl⟩ := hy
     rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ d hx,
-      ← MonoidAlgebra.one_def, Derivation.map_one_eq_zero, map_zero, zero_smul]
+      DiagonalizableGroup.algEquivSelf_derivation_single_one, zero_smul]
     exact zero_mem _
   · intro hx
     obtain ⟨e, he⟩ := T.exists_regular
@@ -235,10 +174,10 @@ theorem finrank_adjointWeightSpace_eq_one
   have := hH.hasCentralRadical_dual_cotangentSpace
   obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
   rw [Derivation.mem_nontrivialAdjointWeights] at hα
-  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_injOn (K := k) (s := {1, α}) (Set.toFinite _)
+  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_ne_zero (R := k) (B := k) hα.1
   refine le_antisymm (finrank_le_one_of_forall_exists_lie_eq_smul C _ (fun x hx ↦ ?_)
     (t := Derivation.cotangentDualLieEquiv.symm (derivationComp (B := k) T.coordinateMap.hom e))
-    ?_ (fun h ↦ ?_) fun w hw ↦
+    ?_ he fun w hw ↦
       Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ e hw) ?_
   · rw [← hTC, mem_toral_iff] at hx
     obtain ⟨d, rfl⟩ := hx
@@ -246,9 +185,6 @@ theorem finrank_adjointWeightSpace_eq_one
       Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ d hw⟩
   · rw [← hTC, mem_toral_iff]
     exact ⟨e, rfl⟩
-  · refine hα.1 (he (Set.mem_insert_of_mem _ rfl) (Set.mem_insert _ _) (h.trans ?_))
-    exact (((congrArg (fun y ↦ Bialgebra.CounitAlgebra.algEquivSelf k _ k (e y))
-      MonoidAlgebra.one_def.symm).trans (congrArg _ e.map_one_eq_zero)).trans (map_zero _)).symm
   · exact Submodule.one_le_finrank_iff.mpr hα.2
 
 end TauCeti.SplitMaximalTorus

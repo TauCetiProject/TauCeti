@@ -35,6 +35,8 @@ the corresponding dimension identity.
   vanishes exactly on derivations annihilating the kernel Hopf ideal.
 * `TauCeti.CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal`: the closed-subgroup Lie algebra cut out by
   the kernel Hopf ideal is the kernel of the differential.
+* `TauCeti.CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso`: a section of a
+  homomorphism splits the Lie algebra into the kernel and the image of the section.
 * `TauCeti.CommHopfAlgCat.kernelLieEquiv`: the Lie algebra of the scheme-theoretic kernel is
   canonically Lie-equivalent to the kernel of the differential.
 * `TauCeti.CommHopfAlgCat.finrank_kernelLie`: the resulting equality of Lie algebra dimensions over
@@ -189,6 +191,35 @@ theorem lieSubalgebra_kernelHopfIdeal (f : H ⟶ K) :
   rw [HopfIdeal.mem_lieSubalgebra_iff, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker,
     derivationCompLieHom_apply]
   exact (derivationComp_eq_zero_iff_vanishes_kernelHopfIdeal f d).symm
+
+/-- If a closed subgroup `T` of `G`, cut out by `J`, maps isomorphically to the target of a
+homomorphism `G → Q`, given in coordinates by `ι`, then the Lie algebra of `G` is spanned by those
+of the kernel and of `T`. -/
+theorem lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso {k : Type u} [CommRing k]
+    {Q G : _root_.CommHopfAlgCat.{u} k} (ι : Q ⟶ G) (J : HopfIdeal k G)
+    [IsIso (ι ≫ CommHopfAlgCat.mkQuotient G J)] :
+    ((kernelHopfIdeal ι).lieSubalgebra (B := k)).toSubmodule ⊔
+      (J.lieSubalgebra (B := k)).toSubmodule = ⊤ := by
+  let q := CommHopfAlgCat.mkQuotient G J
+  let e := asIso (ι ≫ q)
+  rw [eq_top_iff]
+  intro d _
+  -- The tangent vector of `T` with the same image as `d` in the Lie algebra of `Q`.
+  let t := derivationComp (B := k) q.hom (derivationComp (B := k) e.inv.hom
+    (derivationComp (B := k) ι.hom d))
+  have ht : t ∈ J.lieSubalgebra (B := k) := by
+    rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range]
+    exact ⟨_, J.quotientLieHom_apply _⟩
+  have hιt : derivationComp (B := k) ι.hom t = derivationComp (B := k) ι.hom d := by
+    have h : (e.inv.hom.comp (q.hom.comp ι.hom)) = BialgHom.id k _ :=
+      congrArg CommHopfAlgCat.Hom.hom e.hom_inv_id
+    have h' := derivationComp_derivationComp_eq_self_of_comp_eq_id (B := k) e.inv.hom
+      (q.hom.comp ι.hom) h (derivationComp (B := k) ι.hom d)
+    rwa [derivationComp_comp, LinearMap.comp_apply] at h'
+  have hN : d - t ∈ (kernelHopfIdeal ι).lieSubalgebra (B := k) := by
+    rw [lieSubalgebra_kernelHopfIdeal, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker,
+      derivationCompLieHom_apply, map_sub, hιt, sub_self]
+  exact Submodule.mem_sup.mpr ⟨d - t, hN, t, ht, sub_add_cancel d t⟩
 
 /-- The subtype of a Lie ideal and the subtype of its underlying Lie subalgebra are canonically
 Lie-equivalent. -/

@@ -5,27 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import Mathlib.LinearAlgebra.Eigenspace.Semisimple
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
 /-!
 # Tangent vectors of a maximal torus
 
-Let `T` be a split maximal torus of an affine group `G` over an algebraically closed field of
-characteristic zero. This file shows that `T` accounts for all semisimple tangent vectors which
-commute with it: a tangent vector `d` of `G` that is fixed by the adjoint action of `T` and acts
-semisimply in a faithful representation `V` lies in the Lie algebra of `T`.
+The Lie algebra of a split maximal torus `T` of an affine group `G` is the image of the differential
+of the inclusion of `T`, and it is abelian. This holds over every commutative ring.
+
+Over an algebraically closed field of characteristic zero, `T` accounts for all semisimple tangent
+vectors which commute with it: a tangent vector `d` of `G` that is fixed by the adjoint action of
+`T` and acts semisimply in a faithful representation `V` lies in the Lie algebra of `T`.
 
 For the proof, `T` and `d` have a joint eigenbasis in `V`. The closed subgroup of `G` acting
 diagonally in this basis is diagonalizable, contains `T`, and has `d` as a tangent vector. In
@@ -34,12 +36,9 @@ by maximality.
 
 ## Main declarations
 
-* `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace_and_eigenspace`: joint eigenbases of a
-  diagonalizable group and a semisimple endomorphism preserving its weight spaces.
-* `TauCeti.torus_quotient_identityComponent`: the identity component of a diagonalizable closed
-  subgroup is a torus.
-* `TauCeti.SplitMaximalTorus.isMaximalTorus`: a split maximal torus over an algebraically closed
-  field is a maximal torus.
+* `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal`: `Lie T` is the image of the differential
+  of the inclusion of `T`.
+* `TauCeti.SplitMaximalTorus.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal`: `Lie T` is abelian.
 * `TauCeti.SplitMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential`: semisimple tangent
   vectors fixed by a maximal torus are tangent to it.
 
@@ -55,96 +54,47 @@ open CategoryTheory Module TauCeti
 
 universe u
 
-variable {k : Type u} [Field k]
-
 namespace TauCeti
 
-section JointEigenbasis
-
-variable {A V X : Type*} [CommRing A] [Bialgebra k A]
-variable [AddCommGroup V] [Module k V] [FiniteDimensional k V] [Comodule k A V]
-
-/-- **Joint eigenbases.** A semisimple endomorphism `f` of a finite-dimensional representation of a
-diagonalizable group which preserves every weight space has a basis of eigenvectors which are also
-weight vectors. -/
-theorem DiagonalizableGroup.exists_basis_mem_weightSpace_and_eigenspace
-    [IsAlgClosed k] (π : A →ₗc[k] MonoidAlgebra k X) {f : Module.End k V} (hf : f.IsSemisimple)
-    (hfπ : ∀ x, ∀ v ∈ weightSpace V π x, f v ∈ weightSpace V π x) :
-    ∃ (b : Basis (Fin (finrank k V)) k V) (χ : Fin (finrank k V) → X) (μ : Fin (finrank k V) → k),
-      ∀ i, b i ∈ weightSpace V π (χ i) ∧ f (b i) = μ i • b i := by
-  classical
-  have hfe : ⨆ μ, f.genEigenspace μ 1 = ⊤ := hf.iSup_eigenspace_eq_top
-  let s : Set V := {v | (∃ x, v ∈ weightSpace V π x) ∧ ∃ μ : k, f v = μ • v}
-  have hs : ⊤ ≤ Submodule.span k s := by
-    rw [← (isInternal_weightSpace V π).submodule_iSup_eq_top]
-    refine iSup_le fun x ↦ ?_
-    rw [Submodule.eq_iSup_inf_genEigenspace 1 (hfπ x) hfe]
-    exact iSup_le fun μ v hv ↦ Submodule.subset_span
-      ⟨⟨x, hv.1⟩, μ, End.mem_eigenspace_iff.mp hv.2⟩
-  let b₀ := Basis.ofSpan hs
-  have : Finite _ := Module.Finite.finite_basis b₀
-  let := Fintype.ofFinite ((linearIndepOn_empty k id).extend (Set.empty_subset s))
-  let b := b₀.reindex (Fintype.equivFinOfCardEq (finrank_eq_card_basis b₀).symm)
-  have hb (i) : b i ∈ s := Basis.ofSpan_subset hs ⟨_, (b₀.reindex_apply _ i).symm⟩
-  choose χ hχ using fun i ↦ (hb i).1
-  choose μ hμ using fun i ↦ (hb i).2
-  exact ⟨b, χ, μ, fun i ↦ ⟨hχ i, hμ i⟩⟩
-
-end JointEigenbasis
-
-section IdentityComponent
-
-variable {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-/-- **The identity component of a diagonalizable closed subgroup is a torus** in characteristic
-zero. -/
-theorem torus_quotient_identityComponent [CharZero k] {I : HopfIdeal k G}
-    (hI : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient G I)) :
-    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I.identityComponent) := by
-  have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.quotient G I.identityComponent)) :=
-    I.geometricallyConnected_identityComponent.connectedSpace
-  have : IsReduced (FiniteTypeCommHopfAlgCat.quotient G I.identityComponent) :=
-    HopfAlgebra.isReduced_of_charZero k _
-  refine splitTorusCommHopfAlgProperty.torus k _
-    (splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top _ ?_)
-  exact (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp
-    (DiagonalizableGroup.groupLikeSpannedProperty.of_surjective k _ _
-      (FiniteTypeCommHopfAlgCat.quotientMapOfLe G I.le_identityComponent)
-      (FiniteTypeCommHopfAlgCat.quotientMapOfLe_surjective G I.le_identityComponent) hI)
-
-private theorem groupLikeSpanned_quotient_map (G : FiniteTypeCommHopfAlgCat.{u, u} k) {n : ℕ}
+/-- The elements of a closed subgroup `G` of `GLₙ` which are diagonal matrices form a
+diagonalizable group. This is separate from the proof below, where unifying the coordinate algebra
+of `GLₙ` with a finite-type Hopf algebra is slow. -/
+private theorem groupLikeSpanned_quotient_map_diagonalTorus {k : Type u} [Field k]
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) {n : ℕ}
     (φ : GeneralLinear.coordinateHopfAlgebra k n →ₐc[k] G) (hφ : Function.Surjective φ) :
     DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient G
-      ((GeneralLinear.diagonalTorusDefiningIdeal k n).map φ)) := by
-  let L := FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k n)
-  let f : L ⟶ G := ObjectProperty.homMk (CommHopfAlgCat.ofHom φ)
-  let D := GeneralLinear.diagonalTorusDefiningIdeal k n
-  let q : FiniteTypeCommHopfAlgCat.quotient L D ⟶ FiniteTypeCommHopfAlgCat.quotient G (D.map φ) :=
-    ObjectProperty.homMk (CommHopfAlgCat.quotientMap D (D.map φ) f.hom le_rfl)
-  exact DiagonalizableGroup.groupLikeSpannedProperty.of_surjective k _ _ q
-    (CommHopfAlgCat.quotientMap_surjective D (D.map φ) f.hom le_rfl hφ)
+      ((GeneralLinear.diagonalTorusDefiningIdeal k n).map φ)) :=
+  DiagonalizableGroup.groupLikeSpannedProperty.quotient_map k
+    (Q := FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k n))
+    (CommHopfAlgCat.ofHom φ) hφ
     ((GeneralLinear.splitTorusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal
-        k _).groupLikeSpanned k _)
-
-end IdentityComponent
+      k _).groupLikeSpanned k _)
 
 namespace SplitMaximalTorus
 
-variable [IsAlgClosed k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+/-- The Lie algebra of a split maximal torus is the image of the differential of its inclusion. -/
+theorem lieSubalgebra_definingIdeal {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
+    [Algebra.FiniteType R H] {r : ℕ} (T : SplitMaximalTorus R H r) :
+    T.definingIdeal.lieSubalgebra (B := R) =
+      (derivationCompLieHom (B := R) T.coordinateMap.hom).range := by
+  rw [← HopfIdeal.lieSubalgebra_kerOfSurjective _ T.surjective]
+  congr 1
+  ext x
+  simp
 
-/-- A chosen split maximal torus over an algebraically closed field is a maximal torus. -/
-theorem isMaximalTorus (T : SplitMaximalTorus k H r) :
-    HopfIdeal.IsMaximalTorus k H T.definingIdeal := by
-  let e : FiniteTypeCommHopfAlgCat.of k H ≅
-      FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H) :=
-    ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeSelfIso H).symm
-  have h := (T.isMaximalTorus_geometricFiber k).comapOfIso e
-  have hT := congrArg SplitMaximalTorus.definingIdeal T.comapOfIso_baseChange_self
-  rw [definingIdeal_comapOfIso, definingIdeal_baseChange] at hT
-  rw [← hT]
-  exact h
+/-- The Lie algebra of a split maximal torus is abelian: two of its tangent vectors commute. -/
+theorem lie_eq_zero_of_mem_lieSubalgebra_definingIdeal {R : Type u} [CommRing R]
+    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ} (T : SplitMaximalTorus R H r)
+    {x y : Derivation R H (Bialgebra.CounitAlgebra R H R)}
+    (hx : x ∈ T.definingIdeal.lieSubalgebra (B := R))
+    (hy : y ∈ T.definingIdeal.lieSubalgebra (B := R)) : ⁅x, y⁆ = 0 := by
+  rw [lieSubalgebra_definingIdeal, LieHom.mem_range] at hx hy
+  obtain ⟨x, rfl⟩ := hx
+  obtain ⟨y, rfl⟩ := hy
+  rw [← LieHom.map_lie, trivial_lie_zero, map_zero]
 
-variable [CharZero k]
+variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] {r : ℕ}
 
 /-- **A semisimple tangent vector commuting with a maximal torus is tangent to the torus.** Here
 commuting means that the adjoint action of the torus fixes `x`, and semisimplicity is tested in a
@@ -200,8 +150,8 @@ theorem mem_lieSubalgebra_of_isSemisimple_differential (T : SplitMaximalTorus k 
   have hJT : J ≤ T.definingIdeal := HopfIdeal.identityComponent_le_of_le hIT
     (torusCommHopfAlgProperty.geometricallyConnected k _
       (splitTorusCommHopfAlgProperty.torus k _ T.splitTorus_quotient))
-  have hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J) := by
-    exact torus_quotient_identityComponent (G := G) (groupLikeSpanned_quotient_map G φ hφ)
+  have hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J) :=
+    torus_quotient_identityComponent (G := G) (groupLikeSpanned_quotient_map_diagonalTorus G φ hφ)
   have hTJ := ((HopfIdeal.isMaximalTorus_iff _ _ _).mp T.isMaximalTorus).2 J hJ hJT
   rw [← HopfIdeal.lieSubalgebra_identityComponent (H := G) I] at hdI
   exact HopfIdeal.lieSubalgebra_antitone hTJ hdI

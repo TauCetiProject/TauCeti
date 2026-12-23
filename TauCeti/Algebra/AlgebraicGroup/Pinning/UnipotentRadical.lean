@@ -11,9 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
-import TauCeti.Algebra.AlgebraicGroup.Torus.Differential
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 
 /-!
@@ -132,20 +133,17 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
         (B := k) := by
   obtain ⟨hw, hαB⟩ := (T.isPositiveRoot_iff B α).mp hα
   -- A tangent vector `τ` of the torus on which the root `α` does not vanish.
-  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_injOn (K := k)
-    (s := {1, Multiplicative.ofAdd α}) (Set.toFinite _)
+  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_ne_zero (R := k) (B := k)
+    ((Derivation.mem_nontrivialAdjointWeights ..).mp hw).1
   obtain ⟨c, hc, hbr⟩ : ∃ c : k, c ≠ 0 ∧ ⁅derivationComp (B := k) T.coordinateMap.hom e,
       Derivation.cotangentLinearEquiv (B := k) x⁆ =
-        c • Derivation.cotangentLinearEquiv (B := k) x := by
-    refine ⟨_, fun h ↦ ((Derivation.mem_nontrivialAdjointWeights ..).mp hw).1
-      (he (Set.mem_insert_of_mem _ rfl) (Set.mem_insert _ _) (h.trans ?_)),
-      Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace _ e hx⟩
-    simp only [← MonoidAlgebra.one_def, Derivation.map_one_eq_zero, map_zero]
+        c • Derivation.cotangentLinearEquiv (B := k) x :=
+    ⟨_, he, Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace _ e hx⟩
   have hτ : derivationComp (B := k) T.coordinateMap.hom e ∈
       T.definingIdeal.lieSubalgebra (B := k) := by
     rw [lieSubalgebra_definingIdeal, LieHom.mem_range]
     exact ⟨e, derivationCompLieHom_apply _ _⟩
-  have hsup := HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup
+  have hsup := HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
     (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus hBT
   -- Write the root vector as `n + t`; then `α(τ) • x = [τ, n]` since the torus is abelian.
   obtain ⟨n, hn, t, ht, hnt⟩ := Submodule.mem_sup.mp (hsup.ge (hαB x hx))
@@ -189,7 +187,7 @@ theorem lieSubalgebra_unipotentRadical
       (G := FiniteTypeCommHopfAlgCat.of k H) B
       (splitTorusCommHopfAlgProperty.groupLikeSpanned k _ T.splitTorus_quotient)).eq_bot]
     exact bot_le
-  · rw [HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup
+  · rw [HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
       (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus hBT,
       T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT, sup_comm]
 
@@ -206,7 +204,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k}
 theorem isMaximalTorus_map_torus (P : Pinning k H r) :
     HopfIdeal.IsMaximalTorus k (CommHopfAlgCat.quotient H P.borel)
       (P.torus.definingIdeal.map (CommHopfAlgCat.mkQuotient H P.borel).hom) :=
-  P.torus.isMaximalTorus.map_mkQuotient P.borel_le_torus
+  HopfIdeal.IsMaximalTorus.map_of_le (H := of k H) P.torus.isMaximalTorus P.borel_le_torus
 
 omit [IsAlgClosed k] in
 private theorem isBorelCandidate_borel (P : Pinning k H r) :

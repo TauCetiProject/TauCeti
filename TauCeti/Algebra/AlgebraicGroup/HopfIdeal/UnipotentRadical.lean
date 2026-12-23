@@ -57,6 +57,14 @@ def unipotentRadical (B : HopfIdeal k G) : HopfIdeal k G :=
     (FiniteTypeCommHopfAlgCat.quotient G B)).comapOfSurjective
       (CommHopfAlgCat.mkQuotient G.obj B).hom (CommHopfAlgCat.mkQuotient_surjective _ _)
 
+/-- The unipotent radical of a closed subgroup `B` is cut out by the inverse image of the defining
+ideal of the unipotent radical of `O(B)`. -/
+theorem unipotentRadical_def (B : HopfIdeal k G) :
+    B.unipotentRadical = (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+      (FiniteTypeCommHopfAlgCat.quotient G B)).comapOfSurjective
+        (CommHopfAlgCat.mkQuotient G.obj B).hom (CommHopfAlgCat.mkQuotient_surjective _ _) :=
+  (rfl)
+
 /-- A function vanishes on `R_u(B)` exactly when its restriction to `B` vanishes on the unipotent
 radical of `B`. -/
 @[simp]
