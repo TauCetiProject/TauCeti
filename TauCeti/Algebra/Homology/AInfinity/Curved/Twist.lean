@@ -48,7 +48,9 @@ copies of `b` into tensor words, the coderivation `Eᵥ` with Taylor map `D ∘ 
 coefficient included, satisfies `D̂ ∘ Insₜ = ∑_{u + v = t} Insᵤ ∘ Eᵥ`, where `D̂` is the bar
 coderivation (`TauCeti.TensorWords.IsGradedCoderivation.comp_insertions`). The deformed bar
 coderivation is `∑ᵥ Eᵥ`, so the deformed Taylor map after the deformed bar coderivation is
-`∑ₜ D ∘ D̂ ∘ Insₜ`, which vanishes because `D̂` squares to zero. In the uncurved case the constant
+`∑ₜ D ∘ D̂ ∘ Insₜ`, which vanishes because `D̂` squares to zero
+(`TauCeti.TensorWords.IsGradedCoderivation.sum_insertions_comp_gradedCoderiv_eq_zero`, shared with
+the uncurved twist). In the uncurved case the constant
 coefficients of the `Eᵥ` add up to the Maurer--Cartan sum, which has to vanish there; here they add
 up to the deformed curvature, which is kept.
 
@@ -212,21 +214,9 @@ theorem gradedCoderiv_twistTaylor_comp_self {b : A} (hb : b ∈ 𝒜.grading.pie
     (hT : 𝒜.IsInsertionBound b T) :
     gradedCoderiv (𝒜.grading.shift 1) (𝒜.twistTaylor b T) 1 ∘ₗ
       gradedCoderiv (𝒜.grading.shift 1) (𝒜.twistTaylor b T) 1 = 0 := by
-  -- The insertion coderivations: their Taylor maps insert `v` copies of `b`.
-  set E : ℕ → TensorWords R A →ₗ[R] TensorWords R A :=
-    fun v ↦ gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor b v) 1 with hEdef
   have hb₀ : (𝒜.grading.shift 1).koszulTwist 1 b = b :=
     (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
       (by rwa [InternalGrading.shift_piece, zero_add]) 1
-  -- The bar coderivation passes through the insertions.
-  have key := 𝒜.isGradedCoderivation_barDifferential.comp_insertions hb₀
-    (fun v ↦ isGradedCoderivation_gradedCoderiv _ (𝒜.insertionTaylor b v) 1) fun v w ↦ by
-      rw [letter_reducedProjection_gradedCoderiv,
-        letter_reducedProjection_barDifferential_eq_taylor, insertionTaylor_apply]
-  -- The deformed bar coderivation is the sum of the insertion coderivations.
-  have hcod : gradedCoderiv (𝒜.grading.shift 1) (𝒜.twistTaylor b T) 1 =
-      ∑ v ∈ Finset.range T, E v := by
-    rw [twistTaylor, gradedCoderiv_sum]
   -- It is the curved bar coderivation of operations of degree `2 - n`, so it is odd, and its
   -- square vanishes once the letter component of the square does.
   have hm := AInfinity.isHomogeneous_curvedDesuspension (isHomogeneous_twistTaylor hb T)
@@ -237,20 +227,12 @@ theorem gradedCoderiv_twistTaylor_comp_self {b : A} (hb : b ∈ 𝒜.grading.pie
         AInfinity.map_koszulTwist_curvedBarDifferential hm, add_neg_cancel,
         LinearMap.zero_apply])).2
     fun w ↦ ?_
-  rw [AInfinity.curvedBarDifferential_curvedDesuspension, letter_reducedProjection_gradedCoderiv,
-    twistTaylor_apply, hcod]
-  set g : ℕ → ℕ → A := fun u v ↦ 𝒜.insertionTaylor b u (E v w) with hg
-  have hgu (u v : ℕ) (hu : T ≤ u) : g u v = 0 := by rw [hg]; simp [hT u hu]
-  have hgv (u v : ℕ) (hv : T ≤ v) : g u v = 0 := by
-    rw [hg]; simp [hEdef, hT v hv, gradedCoderiv_zero_left]
-  -- Reorganise the double sum by the total number of inserted letters.
-  simp only [LinearMap.sum_apply, map_sum]
-  rw [Finset.Nat.sum_range_sum_range_eq_sum_range_sum_antidiagonal (g := g) hgu hgv]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  have hk := LinearMap.congr_fun (key k) w
-  simp only [LinearMap.comp_apply, LinearMap.sum_apply] at hk
-  simp only [hg, hEdef, insertionTaylor_apply, ← map_sum]
-  rw [← hk, taylor_barDifferential]
+  -- The letter component is the deformed Taylor map after the deformed bar coderivation, which
+  -- vanishes because the bar coderivation passes through the insertions of `b`.
+  rw [AInfinity.curvedBarDifferential_curvedDesuspension, letter_reducedProjection_gradedCoderiv]
+  have h := 𝒜.isGradedCoderivation_barDifferential.sum_insertions_comp_gradedCoderiv_eq_zero hb₀
+    𝒜.letter_reducedProjection_barDifferential_eq_taylor (LinearMap.ext 𝒜.taylor_barDifferential) hT
+  exact LinearMap.congr_fun h w
 
 /-! ### The deformed algebra -/
 
@@ -495,23 +477,20 @@ theorem twist_toCurvedAInfinityAlgebra (h : IsCurvedDGAlgebra 𝒜 d w) {b : A} 
       (h.connectionChange (neg_mem hb₁)).toCurvedAInfinityAlgebra := by
   have hN (n : ℕ) (hn : 2 < n) : h.toCurvedAInfinityAlgebra.m n = 0 :=
     h.toCurvedAInfinityAlgebra_m_of_three_le hn
-  refine CurvedAInfinityAlgebra.ext (by simp) (funext fun n ↦ ?_)
-  rcases n with _ | _ | _ | n
-  · ext x
-    rw [m_zero_apply, m_zero_apply, curvature_twist_toCurvedAInfinityAlgebra,
-      curvature_toCurvedAInfinityAlgebra, map_neg, neg_mul_neg, sub_neg_eq_add]
-  · ext x
-    rw [toCurvedAInfinityAlgebra_m_one_apply, ← differential_twist_toCurvedAInfinityAlgebra h hb,
-      differential_apply]
-    congr 1
-    funext i
-    fin_cases i
+  -- The deformation is again the curved `A∞` algebra of a curved differential graded algebra, with
+  -- the deformed differential and curvature.
+  rw [CurvedAInfinityAlgebra.eq_toCurvedAInfinityAlgebra (𝒜 := 𝒜) _ (by simp)
+    (fun x y ↦ by
+      rw [h.toCurvedAInfinityAlgebra.twist_m_of_m_eq_zero hN, toCurvedAInfinityAlgebra_m_two_apply,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero])
+    fun n hn ↦ h.toCurvedAInfinityAlgebra.twist_m_eq_zero_of_m_eq_zero hN _ _ _ _ (by omega)]
+  have key {d' d'' : A →ₗ[R] A} {w' w'' : A} (h' : IsCurvedDGAlgebra 𝒜 d' w')
+      (h'' : IsCurvedDGAlgebra 𝒜 d'' w'') (hd : d' = d'') (hw : w' = w'') :
+      h'.toCurvedAInfinityAlgebra = h''.toCurvedAInfinityAlgebra := by
+    subst hd hw
     rfl
-  · ext x
-    rw [h.toCurvedAInfinityAlgebra.twist_m_of_m_eq_zero hN, toCurvedAInfinityAlgebra_m_two_apply,
-      toCurvedAInfinityAlgebra_m_two_apply]
-  · rw [h.toCurvedAInfinityAlgebra.twist_m_eq_zero_of_m_eq_zero hN _ _ _ _ (by omega),
-      toCurvedAInfinityAlgebra_m_add_three]
+  refine key _ _ (differential_twist_toCurvedAInfinityAlgebra h hb) ?_
+  rw [curvature_twist_toCurvedAInfinityAlgebra, map_neg, neg_mul_neg, sub_neg_eq_add]
 
 end IsCurvedDGAlgebra
 
