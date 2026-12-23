@@ -55,10 +55,8 @@ theorem typeAt_le_four_mul_kahaneConst_mul
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hb : 1 ≤ b) :
     typeAt E ν p (.ofReal s) n ≤
       (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) * typeAt E ν p (.ofReal r) n := by
-  apply typeAt_le_mul_of_lawNorm_le
-  intro x
-  simpa only [lawNorm_def] using
-    momentBound_iff.mp (momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hr hb) n x
+  exact typeAt_le_mul_of_momentBound
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hr hb)
 
 /-- Changing the random moment of a fixed-length complex phase or circular Gaussian cotype
 constant costs the reverse complex Kahane multiplier. -/
@@ -69,10 +67,8 @@ theorem cotypeAt_le_four_mul_kahaneConst_mul
   have hK : (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) ≠ 0 :=
     mul_ne_zero (mul_ne_zero (by norm_num) (kahaneConst_ne_zero b s))
       (kahaneConst_ne_zero r b)
-  apply cotypeAt_le_mul_of_lawNorm_le (by exact_mod_cast hK) ENNReal.coe_ne_top
-  intro x
-  simpa only [lawNorm_def] using
-    momentBound_iff.mp (momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hr hb) n x
+  exact cotypeAt_le_mul_of_momentBound hK
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hr hb)
 
 /-- Uniform complex phase and circular Gaussian type constants admit the same moment
 multiplier as their fixed-length counterparts. -/
@@ -80,9 +76,8 @@ theorem tau_le_four_mul_kahaneConst_mul
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hb : 1 ≤ b) :
     tau E ν p (.ofReal s) ≤
       (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) * tau E ν p (.ofReal r) := by
-  rw [tau_def]
-  exact iSup_le fun n ↦ (typeAt_le_four_mul_kahaneConst_mul hν hr hb).trans
-    (mul_le_mul' le_rfl (typeAt_le_tau n))
+  exact tau_le_mul_of_momentBound
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hr hb)
 
 /-- Uniform complex phase and circular Gaussian cotype constants admit the reverse moment
 multiplier, without changing the sequence exponent. -/
@@ -90,9 +85,11 @@ theorem cot_le_four_mul_kahaneConst_mul
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hb : 1 ≤ b) :
     cot E ν q (.ofReal r) ≤
       (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) * cot E ν q (.ofReal s) := by
-  rw [cot_def]
-  exact iSup_le fun n ↦ (cotypeAt_le_four_mul_kahaneConst_mul hν hr hb).trans
-    (mul_le_mul' le_rfl (cotypeAt_le_cot n))
+  have hK : (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (by norm_num) (kahaneConst_ne_zero b s))
+      (kahaneConst_ne_zero r b)
+  exact cot_le_mul_of_momentBound hK
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hr hb)
 
 /-- Finiteness of complex phase or circular Gaussian type at a fixed sequence exponent
 is independent of the positive finite random moment, including moments below one. -/

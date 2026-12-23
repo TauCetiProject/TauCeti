@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-public import TauCeti.Probability.RandomSums.MomentBound.Basic
 public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 /-!
@@ -28,7 +27,7 @@ optimal constants of `TauCeti.TypeCotype.typeAt` and `TauCeti.TypeCotype.cotypeA
   `‖ξ‖₂ n ^ (1/2 - 1/p) ≤ typeAt E ν p s n` for `1 ≤ p` and moments `s ≥ 2`, and
   `n ^ (1/q - 1/2) ‖ξ‖₂⁻¹ ≤ cotypeAt E ν q s n` for `1 ≤ q` and moments `s ≤ 2`. Hence the
   optimal type constant at moments `s ≥ 2` is infinite for `p > 2` when the law is nonzero, and
-  the optimal cotype constant at moments `s ≤ 2` is infinite for `1 ≤ q < 2`
+  the optimal cotype constant at moments `s ≤ 2` is infinite for `0 < q < 2`
   (`TauCeti.TypeCotype.tau_eq_top_of_two_lt`, `TauCeti.TypeCotype.cot_eq_top_of_lt_two`). The
   case `p = ∞` is included, with `1 / ∞ = 0`.
 
@@ -126,19 +125,23 @@ theorem tau_eq_top_of_two_lt [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z
 
 /-- **Repetition rules out cotype below two.** On a nonzero normed space, for a centered law
 with finite second moment, the optimal cotype constant is infinite for every sequence exponent
-`1 ≤ q < 2` at every moment `s ≤ 2`. -/
+`0 < q < 2` at every moment `s ≤ 2`. -/
 theorem cot_eq_top_of_lt_two [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
-    (hq : 1 ≤ q) (hq₂ : q < 2) (hs : s ≤ 2) : cot E ν q s = ∞ := by
-  have hc : 0 < q.toReal⁻¹ - (2 : ℝ)⁻¹ := by
-    have h1 : 1 ≤ q.toReal := by
-      simpa using (ENNReal.toReal_le_toReal ENNReal.one_ne_top (hq₂.trans_le le_top).ne).2 hq
-    have h2 : q.toReal < 2 := by
-      simpa using (ENNReal.toReal_lt_toReal (hq₂.trans_le le_top).ne ENNReal.ofNat_ne_top).2 hq₂
+    (hq : q ≠ 0) (hq₂ : q < 2) (hs : s ≤ 2) : cot E ν q s = ∞ := by
+  have hr : max q 1 < 2 := max_lt hq₂ (by norm_num)
+  have hc : 0 < (max q 1).toReal⁻¹ - (2 : ℝ)⁻¹ := by
+    have h1 : 1 ≤ (max q 1).toReal := by
+      simpa using (ENNReal.toReal_le_toReal ENNReal.one_ne_top (hr.trans_le le_top).ne).2
+        (le_max_right q 1)
+    have h2 : (max q 1).toReal < 2 := by
+      simpa using (ENNReal.toReal_lt_toReal (hr.trans_le le_top).ne ENNReal.ofNat_ne_top).2 hr
     exact sub_pos.2 (inv_strictAnti₀ (zero_lt_one.trans_le h1) h2)
-  exact ENNReal.eq_top_of_forall_mul_natCast_rpow_le hc
+  apply top_unique (le_trans ?_ (cot_anti_sequence_exponent hq (le_max_left q 1)))
+  exact (ENNReal.eq_top_of_forall_mul_natCast_rpow_le hc
     (ENNReal.inv_ne_zero.2 hν.eLpNorm_ne_top) fun n hn ↦
-    ((mul_comm _ _).trans_le (rpow_mul_inv_eLpNorm_le_cotypeAt hν h0 hq hs hn)).trans
-      (cotypeAt_le_cot n)
+    ((mul_comm _ _).trans_le
+      (rpow_mul_inv_eLpNorm_le_cotypeAt hν h0 (le_max_right q 1) hs hn)).trans
+      (cotypeAt_le_cot n)).ge
 
 /-- A finite multiplier from moment `s` to two rules out type above two on a nonzero normed
 space for every nonzero centered coefficient law with finite second moment. -/
@@ -146,8 +149,7 @@ theorem tau_eq_top_of_two_lt_of_momentBound [Nontrivial E] (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) (hν₀ : eLpNorm id 2 ν ≠ 0) (hp : 2 < p) {K : ℝ≥0}
     (hK : MomentBound ν E 2 s K) : tau E ν p s = ∞ := by
   by_contra ht
-  have h := (tau_le_mul_of_lawNorm_le (p := p) fun n x ↦ by
-    simpa only [lawNorm_def] using momentBound_iff.mp hK n x).trans_lt
+  have h := (tau_le_mul_of_momentBound (p := p) hK).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top (lt_top_iff_ne_top.mpr ht))
   rw [tau_eq_top_of_two_lt hν h0 hν₀ hp le_rfl] at h
   exact lt_irrefl _ h
@@ -158,14 +160,10 @@ theorem cot_eq_top_of_lt_two_of_momentBound [Nontrivial E] (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) (hq : q ≠ 0) (hq₂ : q < 2) {K : ℝ≥0}
     (hK : MomentBound ν E s 2 K) : cot E ν q s = ∞ := by
   by_contra ht
-  have hfinite := (cot_anti_sequence_exponent (E := E) (ν := ν) (s := s)
-    hq (le_max_left q 1)).trans_lt (lt_top_iff_ne_top.mpr ht)
-  have h := (cot_le_mul_of_lawNorm_le (q := max q 1) (C := (K + 1 : ℝ≥0))
-    (by positivity) ENNReal.coe_ne_top fun n x ↦ by
-      simpa only [lawNorm_def] using
-        momentBound_iff.mp (hK.mono (le_add_of_nonneg_right zero_le_one)) n x).trans_lt
-          (ENNReal.mul_lt_top ENNReal.coe_lt_top hfinite)
-  rw [cot_eq_top_of_lt_two hν h0 (le_max_right q 1) (max_lt hq₂ (by norm_num)) le_rfl] at h
+  have h := (cot_le_mul_of_momentBound (q := q) (K := K + 1) (by positivity)
+    (hK.mono (le_add_of_nonneg_right zero_le_one))).trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top (lt_top_iff_ne_top.mpr ht))
+  rw [cot_eq_top_of_lt_two hν h0 hq hq₂ le_rfl] at h
   exact lt_irrefl _ h
 
 end Repeated
