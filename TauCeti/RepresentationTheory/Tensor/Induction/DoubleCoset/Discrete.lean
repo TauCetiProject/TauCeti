@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Mackey.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Restriction
+public import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 public import TauCeti.RepresentationTheory.Tensor.Induction.DoubleCoset.Basic
 public import TauCeti.RepresentationTheory.Tensor.Induction.Smooth
 public import TauCeti.RepresentationTheory.Tensor.Pi.Discrete
