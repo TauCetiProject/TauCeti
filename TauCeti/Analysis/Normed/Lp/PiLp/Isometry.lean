@@ -28,9 +28,7 @@ variable {𝕜 ι : Type*} [Semiring 𝕜] [Fintype ι] {E F : ι → Type*}
 /-- Coordinatewise linear isometries induce a linear isometry on finite `Lᵖ` products. -/
 noncomputable def piLpMap (p : ℝ≥0∞) [Fact (1 ≤ p)] (T : ∀ i, E i →ₗᵢ[𝕜] F i) :
     PiLp p E →ₗᵢ[𝕜] PiLp p F where
-  toLinearMap := (WithLp.linearEquiv p 𝕜 _).symm.toLinearMap |>.comp
-    ((LinearMap.piMap fun i ↦ (T i).toLinearMap).comp
-      (WithLp.linearEquiv p 𝕜 _).toLinearMap)
+  toLinearMap := LinearMap.withLpMap p (LinearMap.piMap fun i ↦ (T i).toLinearMap)
   norm_map' x := PiLp.norm_eq_of_forall_norm_eq fun i ↦ (T i).norm_map (x i)
 
 /-- The coordinatewise isometry acts on each coordinate by the chosen isometry. -/

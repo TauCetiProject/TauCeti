@@ -86,8 +86,8 @@ theorem innerEmbedding_zero_apply (x : PiLp q fun _ : Fin 0 → Fin 2 ↦ E) :
       if j = 0 then outerEmbedding (p := p) (q := q) 𝕜 E n
         (WithLp.toLp p fun w ↦ x (Fin.cons i w)) else 0 := by
   by_cases hj : j = 0 <;>
-    simp [outerEmbedding, hj, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft']
-  congr 1
+    simp [outerEmbedding, hj, LinearIsometryEquiv.piLpCongrLeft_apply, funext_iff,
+      Sigma.curry, Equiv.piCongrLeft'_apply, Fin.consEquiv_apply, Equiv.sigmaEquivProd_apply]
 
 /-- The ℓ^q embedding reads the inner bit and vanishes off the zero outer slot. -/
 @[simp] theorem innerEmbedding_succ_apply (n : ℕ)
@@ -96,8 +96,8 @@ theorem innerEmbedding_zero_apply (x : PiLp q fun _ : Fin 0 → Fin 2 ↦ E) :
       if i = 0 then innerEmbedding (p := p) (q := q) 𝕜 E n
         (WithLp.toLp q fun w ↦ x (Fin.cons j w)) else 0 := by
   by_cases hi : i = 0 <;>
-    simp [innerEmbedding, hi, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft']
-  rfl
+    simp [innerEmbedding, hi, LinearIsometryEquiv.piLpCongrLeft_apply, funext_iff,
+      Sigma.curry, Equiv.piCongrLeft'_apply, Fin.consEquiv_apply, Equiv.sigmaEquivProd_apply]
 
 /-- An ℓ^p sum of at most `2 ^ n` copies of the fibre embeds isometrically in the
 mixed-norm iterate of depth `n`. -/
