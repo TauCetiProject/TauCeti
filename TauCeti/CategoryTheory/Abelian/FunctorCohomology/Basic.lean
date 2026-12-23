@@ -21,6 +21,7 @@ public import TauCeti.CategoryTheory.Yoneda
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 
 /-!
 # Cohomology of functors as Ext groups
@@ -65,6 +66,11 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp`).
   Hence `u` is an equivalence for `F` exactly when `F` maps the morphism classifying `u` to a
   bijection (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
+  If `F(A) = 0`, then `Extⁿ(ℤ[Y], F) = 0` in every degree
+  (`CategoryTheory.Functor.CorepresentableBy.subsingleton_ext_free`). Let `Y` and the members of
+  a family of subfunctors closed under binary intersections be corepresented by objects at which
+  `F` vanishes. Then `Extⁿ(ℤ[Y] / ℤ[⋃ U i], F) = 0` for finitely many members `U i`
+  (`CategoryTheory.Subfunctor.subsingleton_ext_cokernel_free_iSup`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -376,6 +382,36 @@ lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_c
     e.extZeroAddEquiv F ((Ext.mk₀ (Functor.whiskerRight (e.precompEndo g) AddCommGrpCat.free)).comp
       x (zero_add 0)) = F.map g (e.extZeroAddEquiv F x) := by
   rw [e.extZeroAddEquiv_mk₀_whiskerRight_comp e, e.homEquiv_symm_precompEndo_app_homEquiv_id]
+
+/-- If `Y` is corepresented by `A` and `H(A) = 0`, then `Extⁿ(ℤ[Y], H) = 0` for every `n`. -/
+theorem Functor.CorepresentableBy.subsingleton_ext_free {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) {H : C ⥤ AddCommGrpCat.{w}}
+    (hH : Subsingleton (H.obj A)) (n : ℕ) :
+    Subsingleton (Ext.{t} (Y ⋙ AddCommGrpCat.free) H n) := by
+  have := e.isCorepresentable
+  cases n with
+  | zero => exact (e.extZeroAddEquiv H).injective.subsingleton
+  | succ n => exact Ext.subsingleton_of_projective _ _ n
+
+/-- Let `Y` be corepresented by an object at which `H` vanishes, and let `𝒮` be a family of
+subfunctors of `Y`, closed under binary intersections, each corepresented by an object at which
+`H` vanishes. Then `Extⁿ(ℤ[Y] / ℤ[⋃ i, U i], H) = 0` for every finite family `U` in `𝒮` and every
+`n`. -/
+theorem Subfunctor.subsingleton_ext_cokernel_free_iSup {Y : C ⥤ Type w}
+    {H : C ⥤ AddCommGrpCat.{w}} {A : C} (e : Y.CorepresentableBy A)
+    (hA : Subsingleton (H.obj A)) (𝒮 : Set (Subfunctor Y)) (h𝒮 : ∀ U ∈ 𝒮, ∀ V ∈ 𝒮, U ⊓ V ∈ 𝒮)
+    (hrep : ∀ U ∈ 𝒮, ∃ B : C, Nonempty (U.toFunctor.CorepresentableBy B) ∧
+      Subsingleton (H.obj B))
+    {ι : Type*} [Finite ι] (U : ι → Subfunctor Y) (hU : ∀ i, U i ∈ 𝒮) (n : ℕ) :
+    Subsingleton
+      (Ext.{t} (cokernel (Functor.whiskerRight (⨆ i, U i).ι AddCommGrpCat.free)) H n) := by
+  let P : ObjectProperty (C ⥤ AddCommGrpCat.{w}) := fun X ↦ ∀ n, Subsingleton (Ext.{t} X H n)
+  have hsup : P ((⨆ i, U i).toFunctor ⋙ AddCommGrpCat.free) :=
+    ObjectProperty.IsClosedClass.prop_free_iSup h𝒮 (fun V hV ↦ by
+      obtain ⟨B, ⟨eV⟩, hB⟩ := hrep V hV
+      exact eV.subsingleton_ext_free hB) hU
+  exact (ObjectProperty.IsClosedClass.prop_X₂_iff_prop_X₃
+    (Subfunctor.shortExact_free (⨆ i, U i)) hsup).1 (e.subsingleton_ext_free hA) n
 
 end ExtZero
 
