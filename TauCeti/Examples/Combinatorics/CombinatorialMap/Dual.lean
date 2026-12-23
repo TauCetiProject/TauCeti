@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Dual
-import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
+public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 
 /-!
 # Examples of dual maps
@@ -23,36 +23,7 @@ public section
 
 namespace TauCeti.Examples.DualMap
 
-open Equiv TauCeti.CombinatorialMap
-
-/-- The map on two darts with rotation `σ` and the swap as edge involution. -/
-def ofFinTwo (σ : Perm (Fin 2)) : CombinatorialMap (Fin 2) where
-  σ := σ
-  α := swap 0 1
-  α_involutive := by unfold Function.Involutive; decide
-  α_free := by decide
-
-/-- The single edge: two vertices and one face. -/
-def singleEdge : CombinatorialMap (Fin 2) := ofFinTwo 1
-
-/-- The loop: one vertex and two faces. -/
-def loop : CombinatorialMap (Fin 2) := ofFinTwo (swap 0 1)
-
-/-- The map on four darts with rotation `σ` and edge involution `(0 1)(2 3)`. -/
-def ofFinFour (σ : Perm (Fin 4)) : CombinatorialMap (Fin 4) where
-  σ := σ
-  α := swap 0 1 * swap 2 3
-  α_involutive := by unfold Function.Involutive; decide
-  α_free := by decide
-
-/-- The figure eight: two loops side by side at one vertex, with rotation `(0 1 2 3)`. -/
-def figureEight : CombinatorialMap (Fin 4) := ofFinFour (finRotate 4)
-
-/-- The rotation of the figure eight is `(0 1 2 3)`. -/
-theorem figureEight_σ : figureEight.σ = finRotate 4 := (rfl)
-
-/-- The edge involution of the figure eight is `(0 1)(2 3)`. -/
-theorem figureEight_α : figureEight.α = swap 0 1 * swap 2 3 := (rfl)
+open Equiv TauCeti.CombinatorialMap TauCeti.Examples.SmallMaps
 
 /-- The path of two edges whose middle vertex has the darts `0` and `2`. -/
 def path : CombinatorialMap (Fin 4) := ofFinFour (swap 0 2)
@@ -89,13 +60,6 @@ theorem cellCounts_figureEight :
     (figureEight.vertexCount, figureEight.edgeCount, figureEight.faceCount) = (1, 2, 3) := by
   rw [← cycleCounts_toPermutationTriple figureEight (Equiv.refl _), toPermutationTriple_refl,
     ← PermutationTriple.computedCycleCounts_eq]
-  decide +kernel
-
-/-- The figure eight is planar. -/
-theorem isPlanar_figureEight : figureEight.IsPlanar := by
-  rw [isPlanar_iff, ← isConnected_toPermutationTriple_iff _ (Equiv.refl _),
-    ← eulerChar_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
-    ← PermutationTriple.computedEulerChar_eq]
   decide +kernel
 
 -- The path is planar with three vertices, two edges and one face, by duality.

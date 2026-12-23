@@ -8,8 +8,7 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.Graph
 public import TauCeti.Combinatorics.PermutationTriple.Mirror
-import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
-import TauCeti.Logic.Equiv.Surjective
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The mirror image of a combinatorial map
@@ -129,38 +128,39 @@ theorem faceOf_mirror_eq_iff {d d' : D} :
     Equiv.Perm.sameCycle_inv, α_inv]
 
 /-- The vertices of a map are the vertices of its mirror image. -/
-noncomputable def mirrorVertexEquiv : M.Vertex ≃ M.mirror.Vertex :=
-  M.vertexOf_surjective.equivOfEqIffEq M.mirror.vertexOf_surjective
-    fun _ _ ↦ M.vertexOf_mirror_eq_iff.symm
+def mirrorVertexEquiv : M.Vertex ≃ M.mirror.Vertex :=
+  Quotient.congrRight fun _ _ ↦ Equiv.Perm.sameCycle_inv.symm
 
 /-- The edges of a map are the edges of its mirror image. -/
-noncomputable def mirrorEdgeEquiv : M.Edge ≃ M.mirror.Edge :=
-  M.edgeOf_surjective.equivOfEqIffEq M.mirror.edgeOf_surjective
-    fun _ _ ↦ M.edgeOf_mirror_eq_iff.symm
+def mirrorEdgeEquiv : M.Edge ≃ M.mirror.Edge :=
+  Equiv.sameCycleQuotientCongr (Equiv.refl D) (by ext; simp)
 
 /-- The faces of a map correspond to the faces of its mirror image: the face of `d` goes to the
 face of the opposite dart `α d`. -/
-noncomputable def mirrorFaceEquiv : M.Face ≃ M.mirror.Face :=
-  M.faceOf_surjective.equivOfEqIffEq (M.mirror.faceOf_surjective.comp M.α.surjective)
-    fun _ _ ↦ by simp
+def mirrorFaceEquiv : M.Face ≃ M.mirror.Face :=
+  Quotient.congr M.α fun d d' ↦ by
+    -- The relation of the setoid `SameCycle.setoid` is `SameCycle` by definition.
+    change M.facePerm.SameCycle d d' ↔ M.mirror.facePerm.SameCycle (M.α d) (M.α d')
+    simp only [← faceOf_eq_faceOf_iff, faceOf_mirror_eq_iff, α_α]
 
 /-- The vertex of a dart corresponds to the vertex of the dart in the mirror image. -/
 @[simp]
 theorem mirrorVertexEquiv_vertexOf (d : D) :
-    M.mirrorVertexEquiv (M.vertexOf d) = M.mirror.vertexOf d :=
-  Function.Surjective.equivOfEqIffEq_apply _ _ _ d
+    M.mirrorVertexEquiv (M.vertexOf d) = M.mirror.vertexOf d := by
+  rw [vertexOf_def, vertexOf_def, mirrorVertexEquiv]
+  exact Quotient.congr_mk _ _ d
 
 /-- The edge of a dart corresponds to the edge of the dart in the mirror image. -/
 @[simp]
 theorem mirrorEdgeEquiv_edgeOf (d : D) :
-    M.mirrorEdgeEquiv (M.edgeOf d) = M.mirror.edgeOf d :=
-  Function.Surjective.equivOfEqIffEq_apply _ _ _ d
+    M.mirrorEdgeEquiv (M.edgeOf d) = M.mirror.edgeOf d := by
+  rw [edgeOf_def, edgeOf_def, mirrorEdgeEquiv, Equiv.sameCycleQuotientCongr_mk, Equiv.refl_apply]
 
 /-- The face of a dart corresponds to the face of the opposite dart in the mirror image. -/
 @[simp]
 theorem mirrorFaceEquiv_faceOf (d : D) :
-    M.mirrorFaceEquiv (M.faceOf d) = M.mirror.faceOf (M.α d) :=
-  Function.Surjective.equivOfEqIffEq_apply _ (M.mirror.faceOf_surjective.comp M.α.surjective) _ d
+    M.mirrorFaceEquiv (M.faceOf d) = M.mirror.faceOf (M.α d) := by
+  rw [faceOf_def, faceOf_def, mirrorFaceEquiv, Quotient.congr_mk]
 
 /-- The vertex of a dart in the mirror image corresponds to the vertex of the dart. -/
 @[simp]
@@ -209,8 +209,9 @@ theorem faceCount_mirror : M.mirror.faceCount = M.faceCount := by
 /-- The degree of the vertex of a dart is the same in the mirror image. -/
 @[simp]
 theorem vertexDegree_mirror (d : D) : M.mirror.vertexDegree d = M.vertexDegree d := by
-  rw [vertexDegree_def, mirror_σ, Equiv.Perm.coe_inv, Equiv.Perm.minimalPeriod_symm,
-    vertexDegree_def]
+  rw [vertexDegree_def, vertexDegree_def, mirror_σ]
+  exact Equiv.Perm.minimalPeriod_eq_of_forall_sameCycle_iff (Equiv.refl D)
+    fun _ ↦ Equiv.Perm.sameCycle_inv
 
 /-- The face of a dart `d` in the mirror image has the degree of the face of the opposite dart
 `α d` in the map. -/

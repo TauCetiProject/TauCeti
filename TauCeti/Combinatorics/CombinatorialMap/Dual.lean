@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.PermutationTriple.BranchPoints
 public import TauCeti.Combinatorics.PermutationTriple.Mirror
-import TauCeti.Logic.Equiv.Surjective
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The dual of a combinatorial map
@@ -111,35 +111,32 @@ theorem faceOf_dual_eq_iff {d d' : D} :
   rw [faceOf_eq_faceOf_iff, vertexOf_eq_vertexOf_iff, facePerm_dual]
 
 /-- The vertices of a map are the faces of its dual. -/
-noncomputable def dualVertexEquiv : M.Vertex ≃ M.dual.Face :=
-  M.vertexOf_surjective.equivOfEqIffEq M.dual.faceOf_surjective
-    fun _ _ ↦ M.faceOf_dual_eq_iff.symm
+def dualVertexEquiv : M.Vertex ≃ M.dual.Face :=
+  Equiv.sameCycleQuotientCongr (Equiv.refl D) (by ext; simp)
 
 /-- The edges of a map are the edges of its dual. -/
-noncomputable def dualEdgeEquiv : M.Edge ≃ M.dual.Edge :=
-  M.edgeOf_surjective.equivOfEqIffEq M.dual.edgeOf_surjective
-    fun _ _ ↦ M.edgeOf_dual_eq_iff.symm
+def dualEdgeEquiv : M.Edge ≃ M.dual.Edge :=
+  Equiv.sameCycleQuotientCongr (Equiv.refl D) (by ext; simp)
 
 /-- The faces of a map are the vertices of its dual. -/
-noncomputable def dualFaceEquiv : M.Face ≃ M.dual.Vertex :=
-  M.faceOf_surjective.equivOfEqIffEq M.dual.vertexOf_surjective
-    fun _ _ ↦ M.vertexOf_dual_eq_iff.symm
+def dualFaceEquiv : M.Face ≃ M.dual.Vertex :=
+  Equiv.sameCycleQuotientCongr (Equiv.refl D) (by ext; simp)
 
 /-- The vertex of a dart corresponds to the face of the dart in the dual. -/
 @[simp]
 theorem dualVertexEquiv_vertexOf (d : D) :
-    M.dualVertexEquiv (M.vertexOf d) = M.dual.faceOf d :=
-  Function.Surjective.equivOfEqIffEq_apply _ _ _ d
+    M.dualVertexEquiv (M.vertexOf d) = M.dual.faceOf d := by
+  rw [vertexOf_def, faceOf_def, dualVertexEquiv, Equiv.sameCycleQuotientCongr_mk, Equiv.refl_apply]
 
 /-- The edge of a dart corresponds to the edge of the dart in the dual. -/
 @[simp]
-theorem dualEdgeEquiv_edgeOf (d : D) : M.dualEdgeEquiv (M.edgeOf d) = M.dual.edgeOf d :=
-  Function.Surjective.equivOfEqIffEq_apply _ _ _ d
+theorem dualEdgeEquiv_edgeOf (d : D) : M.dualEdgeEquiv (M.edgeOf d) = M.dual.edgeOf d := by
+  rw [edgeOf_def, edgeOf_def, dualEdgeEquiv, Equiv.sameCycleQuotientCongr_mk, Equiv.refl_apply]
 
 /-- The face of a dart corresponds to the vertex of the dart in the dual. -/
 @[simp]
-theorem dualFaceEquiv_faceOf (d : D) : M.dualFaceEquiv (M.faceOf d) = M.dual.vertexOf d :=
-  Function.Surjective.equivOfEqIffEq_apply _ _ _ d
+theorem dualFaceEquiv_faceOf (d : D) : M.dualFaceEquiv (M.faceOf d) = M.dual.vertexOf d := by
+  rw [faceOf_def, vertexOf_def, dualFaceEquiv, Equiv.sameCycleQuotientCongr_mk, Equiv.refl_apply]
 
 /-- The face of a dart in the dual corresponds to the vertex of the dart. -/
 @[simp]

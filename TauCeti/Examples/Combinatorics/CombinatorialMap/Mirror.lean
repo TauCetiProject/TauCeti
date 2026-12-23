@@ -22,7 +22,7 @@ public section
 
 namespace TauCeti.Examples.MirrorMap
 
-open Equiv TauCeti.CombinatorialMap TauCeti.Examples.DualMap
+open Equiv TauCeti.CombinatorialMap TauCeti.Examples.DualMap TauCeti.Examples.SmallMaps
 
 -- The rotation of the mirror image is `(0 3 2 1)`.
 example (d : Fin 4) : figureEight.mirror.σ d = d - 1 := by

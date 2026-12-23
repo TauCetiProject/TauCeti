@@ -160,6 +160,15 @@ def edgeOf (d : D) : M.Edge := Quotient.mk _ d
 /-- The face in which a dart lies. -/
 def faceOf (d : D) : M.Face := Quotient.mk _ d
 
+/-- The vertex of a dart is its class in the quotient by the cycles of the rotation. -/
+theorem vertexOf_def (d : D) : M.vertexOf d = Quotient.mk _ d := (rfl)
+
+/-- The edge of a dart is its class in the quotient by the cycles of the edge involution. -/
+theorem edgeOf_def (d : D) : M.edgeOf d = Quotient.mk _ d := (rfl)
+
+/-- The face of a dart is its class in the quotient by the cycles of the face permutation. -/
+theorem faceOf_def (d : D) : M.faceOf d = Quotient.mk _ d := (rfl)
+
 /-- Two darts start at the same vertex iff they lie in one cycle of the rotation. -/
 theorem vertexOf_eq_vertexOf_iff {d d' : D} :
     M.vertexOf d = M.vertexOf d' ↔ M.σ.SameCycle d d' :=
