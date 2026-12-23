@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module.DirectSum
 import TauCeti.Algebra.DirectSum.Exact
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The factorial completion of a module over a polynomial ring
@@ -43,6 +44,7 @@ nonzero ring `R` (`TauCeti.FactorialCompletionModule.not_exact_map_factorialDiag
   products of cyclotomic polynomials.
 * `TauCeti.FactorialCompletionModule.directSumEquiv R κ`: the completion of `⨁ k, R[q]` as the
   module of null families in the ring completion.
+* `TauCeti.FactorialCompletionModule.selfEquiv R`: the completion of `R[q]` as the ring completion.
 * `TauCeti.factorialDiagonal R`, `TauCeti.factorialDiagonalMkQ R`: the maps of the short exact
   sequence above.
 
@@ -52,6 +54,10 @@ nonzero ring `R` (`TauCeti.FactorialCompletionModule.not_exact_map_factorialDiag
   `TauCeti.FactorialCompletionModule.cycloEquiv_smul`,
   `TauCeti.FactorialCompletionModule.cycloEquiv_map`: the comparison is compatible with projections,
   with the actions of the completed rings and with induced maps.
+* `TauCeti.FactorialCompletionModule.proj_directSumEquiv`,
+  `TauCeti.FactorialCompletionModule.proj_selfEquiv`,
+  `TauCeti.FactorialCompletionModule.proj_selfEquiv_symm`: the coordinates of the descriptions of
+  the completions of `⨁ k, R[q]` and `R[q]`.
 * `TauCeti.CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex`: a family in the ring
   completion is null exactly when, for every `N`, only finitely many members are nonzero modulo
   `P_N`.
@@ -90,7 +96,7 @@ cyclotomic polynomials of positive orders, by the topological isomorphism induce
 `TauCeti.CycloCompletionModule R {n | 0 < n} M`. -/
 noncomputable def cycloEquiv : FactorialCompletionModule R A ≃L[R[X]]
     PolyFamilyLimitModule (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) A :=
-  cofinalEquiv (directed_dvd_factorialPoly R) cycloIndex.directed_dvd
+  cofinalEquiv (directed_dvd_factorialPoly R)
     (fun f ↦ exists_dvd_factorialPoly f.property)
     (fun N ↦ ⟨factorialIndex R N, dvd_factorialIndex_iff.2 dvd_rfl⟩)
 
@@ -102,7 +108,7 @@ theorem proj_cycloEquiv {f : cycloIndex R {n | 0 < n}} {N : ℕ} (hf : (f : R[X]
     (x : FactorialCompletionModule R A) :
     proj f (cycloEquiv R A x) =
       Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hf ⊤) (proj N x) :=
-  proj_cofinalEquiv _ _ _ _ hf x
+  proj_cofinalEquiv _ _ _ hf x
 
 /-- The coordinate at `N` of the inverse comparison reduces the coordinate at any index divisible by
 `P_N`. -/
@@ -111,12 +117,12 @@ theorem proj_cycloEquiv_symm {f : cycloIndex R {n | 0 < n}} {N : ℕ} (hf : fact
     proj N ((cycloEquiv R A).symm y) =
       Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hf ⊤) (proj f y) := by
   rw [cycloEquiv, cofinalEquiv_symm]
-  exact proj_cofinalEquiv _ _ _ _ hf y
+  exact proj_cofinalEquiv _ _ _ hf y
 
 /-- The comparison extends the identity of `A`. -/
 @[simp]
 theorem cycloEquiv_of (a : A) : cycloEquiv R A (of _ A a) = of _ A a :=
-  cofinalEquiv_of _ _ _ _ a
+  cofinalEquiv_of _ _ _ a
 
 /-- The inverse comparison extends the identity of `A`. -/
 @[simp]
@@ -132,6 +138,16 @@ theorem cycloEquiv_smul (a : PolyFamilyLimit (factorialPoly R))
     obtain ⟨N, hN⟩ := exists_dvd_factorialPoly f.property
     rw [proj_cycloEquiv hN, proj_smul, proj_smul, AdjoinRoot.factor_smul hN,
       CycloCompletion.proj_factorialEquiv_symm hN, proj_cycloEquiv hN]
+
+variable (R A) in
+/-- The comparison `cycloEquiv`, as a semilinear equivalence over the identification of the limit
+rings that act on its two sides. -/
+private noncomputable def cycloSemilinearEquiv : FactorialCompletionModule R A
+    ≃ₛₗ[((CycloCompletion.factorialEquiv R).symm :
+      PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n})]
+    PolyFamilyLimitModule (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) A where
+  __ := (cycloEquiv R A).toLinearEquiv.toAddEquiv
+  map_smul' := cycloEquiv_smul
 
 /-- The comparison is natural in the module. -/
 theorem cycloEquiv_map {B : Type*} [AddCommGroup B] [Module R[X] B] (φ : A →ₗ[R[X]] B)
@@ -163,14 +179,14 @@ open PolyFamilyLimitModule
 /-- **The factorial completion of a direct sum of copies of `R[q]`** is the module of null families
 in the full cyclotomic completion `R[q]^{ℕ_{>0}}`: the families `(x k)` such that, for every `N`,
 only finitely many `x k` are nonzero modulo `P_N`
-(`TauCeti.CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex`). It is linear over the
-completed rings that act on the two sides, by
-`TauCeti.FactorialCompletionModule.coe_directSumEquiv_smul`. -/
-noncomputable def directSumEquiv (κ : Type*) :
-    FactorialCompletionModule R (⨁ _ : κ, R[X]) ≃+
-      PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ :=
-  (cycloEquiv R (⨁ _ : κ, R[X])).toLinearEquiv.toAddEquiv.trans
-    (PolyFamilyLimit.directSumSelfEquiv _ κ).toAddEquiv
+(`TauCeti.CycloCompletion.mem_nullFamilies_iff_proj_factorialIndex`). It is semilinear over the
+identification `TauCeti.CycloCompletion.factorialEquiv` of the completed rings that act on the two
+sides. -/
+noncomputable def directSumEquiv (κ : Type*) : FactorialCompletionModule R (⨁ _ : κ, R[X])
+    ≃ₛₗ[((CycloCompletion.factorialEquiv R).symm :
+      PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n})]
+    PolyFamilyLimit.nullFamilies (fun f : cycloIndex R {n | 0 < n} ↦ (f : R[X])) κ :=
+  (cycloSemilinearEquiv R (⨁ _ : κ, R[X])).trans (PolyFamilyLimit.directSumSelfEquiv _ κ)
 
 variable {R} {κ : Type*}
 
@@ -212,33 +228,80 @@ theorem coe_directSumEquiv_of (v : ⨁ _ : κ, R[X]) (k : κ) :
 
 variable (R) in
 /-- The factorial completion of the module `R[q]` is the full cyclotomic completion
-`R[q]^{ℕ_{>0}}`. -/
-private noncomputable def selfEquiv : FactorialCompletionModule R R[X] ≃
+`R[q]^{ℕ_{>0}}`, semilinearly over the identification `TauCeti.CycloCompletion.factorialEquiv` of
+the completed rings that act on the two sides. -/
+noncomputable def selfEquiv : FactorialCompletionModule R R[X]
+    ≃ₛₗ[((CycloCompletion.factorialEquiv R).symm :
+      PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n})]
     CycloCompletion R {n | 0 < n} :=
-  (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.symm.toEquiv.trans
-    (CycloCompletion.factorialEquiv R).symm.toEquiv
+  (cycloSemilinearEquiv R R[X]).trans (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.symm
 
-private theorem selfEquiv_smul (p : R[X]) (x : FactorialCompletionModule R R[X]) :
-    selfEquiv R (p • x) = CycloCompletion.fromPoly R {n | 0 < n} p * selfEquiv R x := by
-  simp only [selfEquiv, Equiv.trans_apply, LinearEquiv.coe_toEquiv, ← fromPoly_smul, map_smul,
-    smul_eq_mul]
-  exact (map_mul (CycloCompletion.factorialEquiv R).symm _ _).trans
-    (congrArg (· * _) (CycloCompletion.factorialEquiv_symm_fromPoly p))
+private theorem selfEquiv_apply (x : FactorialCompletionModule R R[X]) :
+    selfEquiv R x =
+      (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.symm (cycloEquiv R R[X] x) :=
+  (rfl)
+
+/-- An element `a` of the limit ring along the factorial polynomials acts on the completion of
+`R[q]` as multiplication by its image in the full cyclotomic completion. -/
+theorem selfEquiv_smul (a : PolyFamilyLimit (factorialPoly R))
+    (x : FactorialCompletionModule R R[X]) :
+    selfEquiv R (a • x) = (CycloCompletion.factorialEquiv R).symm a * selfEquiv R x := by
+  rw [selfEquiv_apply, selfEquiv_apply, cycloEquiv_smul, map_smul, smul_eq_mul]
+
+/-- If the polynomial `p` represents the coordinate at `N` of `x`, the image of `x` in the full
+cyclotomic completion is the class of `p` modulo `P_N`. -/
+theorem proj_selfEquiv {N : ℕ} {x : FactorialCompletionModule R R[X]} {p : R[X]}
+    (hp : proj N x = Submodule.Quotient.mk p) :
+    PolyFamilyLimit.proj (factorialIndex R N) (selfEquiv R x) =
+      AdjoinRoot.mk (factorialIndex R N : R[X]) p := by
+  rw [selfEquiv_apply, LinearEquiv.proj_polyFamilyLimitModuleEquiv_symm,
+    proj_cycloEquiv (factorialIndex_dvd_iff.2 dvd_rfl), hp, ← Submodule.mkQ_apply,
+    Submodule.factor_mk, Submodule.mkQ_apply, LinearEquiv.symm_apply_eq,
+    LinearEquiv.quotientSMulTopEquiv_mk, LinearEquiv.refl_apply]
+
+/-- If the polynomial `p` represents `a` modulo `P_N`, it represents the coordinate at `N` of the
+element of the completion of `R[q]` that corresponds to `a`. -/
+theorem proj_selfEquiv_symm {N : ℕ} {a : CycloCompletion R {n | 0 < n}} {p : R[X]}
+    (hp : PolyFamilyLimit.proj (factorialIndex R N) a =
+      AdjoinRoot.mk (factorialIndex R N : R[X]) p) :
+    proj N ((selfEquiv R).symm a) = Submodule.Quotient.mk p := by
+  obtain ⟨p', hp'⟩ := Submodule.Quotient.mk_surjective _ (proj N ((selfEquiv R).symm a))
+  have h := proj_selfEquiv hp'.symm
+  rw [LinearEquiv.apply_symm_apply, hp, AdjoinRoot.mk_eq_mk, factorialIndex_dvd_iff] at h
+  obtain ⟨c, hc⟩ := h
+  rw [← hp', eq_comm, Submodule.Quotient.eq]
+  exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨c, by rw [smul_eq_mul, hc]⟩
+
+/-- The comparison sends the image of a polynomial `p` in the completion of the module `R[q]` to its
+image in the full cyclotomic completion. -/
+@[simp]
+theorem selfEquiv_of (p : R[X]) :
+    selfEquiv R (of (factorialPoly R) R[X] p) = CycloCompletion.fromPoly R {n | 0 < n} p := by
+  rw [selfEquiv_apply, cycloEquiv_of, LinearEquiv.polyFamilyLimitModuleEquiv_symm_of,
+    LinearEquiv.refl_symm, LinearEquiv.refl_apply]
+
+/-- The inverse comparison sends the image of a polynomial `p` in the full cyclotomic completion to
+its image in the completion of the module `R[q]`. -/
+@[simp]
+theorem selfEquiv_symm_fromPoly (p : R[X]) :
+    (selfEquiv R).symm (CycloCompletion.fromPoly R {n | 0 < n} p) =
+      of (factorialPoly R) R[X] p := by
+  rw [LinearEquiv.symm_apply_eq, selfEquiv_of]
 
 /-- The factorial polynomials act injectively on the factorial completion of `R[q]`. -/
 theorem isSMulRegular_factorialPoly_self (N : ℕ) :
     IsSMulRegular (FactorialCompletionModule R R[X]) (factorialPoly R N) := by
-  have h := CycloCompletion.isRegular_fromPoly (factorialIndex R N)
-  rw [coe_factorialIndex, map_mul, isRegular_mul_iff] at h
-  exact fun x y hxy ↦ (selfEquiv R).injective <| h.2.left <| by
-    simpa only [selfEquiv_smul] using congrArg (selfEquiv R) hxy
+  refine isSMulRegular_of_isSMulRegular (fun M ↦ ?_) (isRegular_factorialPoly N).left
+  refine (exists_dvd_factorialPoly
+    (mul_mem (factorialIndex R N).property (factorialIndex R M).property)).imp fun _ ↦ ?_
+  exact ((associated_factorialIndex N).mul_mul (associated_factorialIndex M)).dvd_iff_dvd_left.1
 
 variable (R) in
 /-- Over a nonzero ring the factorial completion of `R[q]` is nonzero. -/
 theorem nontrivial_self [Nontrivial R] : Nontrivial (FactorialCompletionModule R R[X]) :=
   have := CycloCompletion.nontrivial_of_pos (R := R) (S := {n | 0 < n}) (n := 1) Nat.one_pos
     Nat.one_pos
-  (selfEquiv R).nontrivial
+  (selfEquiv R).toEquiv.nontrivial
 
 end FactorialCompletionModule
 

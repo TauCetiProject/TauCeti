@@ -16,6 +16,8 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module.Factorial
 * For the polynomial module `𝔽₂[q]` of the `ℤ`-module `𝔽₂`, which has torsion, the comparison with
   Habiro's completion at all positive orders sends a vector to itself and preserves projections.
 * The module `ℤ[q]/(P_r)` is its own completion, although it is not a polynomial module.
+* The identification of the completion of `ℤ[q]` with the full cyclotomic completion sends a
+  polynomial to itself.
 * In the description of the completion of `⨁_{k ≥ 1} ℤ[q]` by null families, the family `(P_k)` is
   admitted, while the constant family `1` and the family `((q - 1) ^ k)` are rejected. The last one
   is null for the `(q - 1)`-adic topology, but modulo `Φ₂ = q + 1` its members are
@@ -56,6 +58,14 @@ example (r : ℕ) :
     obtain ⟨p, rfl⟩ := Submodule.Quotient.mk_surjective _ n
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+
+/-- The completion of the module `ℤ[q]` is the full cyclotomic completion, by an isomorphism that
+sends a polynomial to itself in both directions. -/
+example (p : ℤ[X]) :
+    FactorialCompletionModule.selfEquiv ℤ (of _ _ p) = CycloCompletion.fromPoly ℤ {n | 0 < n} p ∧
+      (FactorialCompletionModule.selfEquiv ℤ).symm (CycloCompletion.fromPoly ℤ {n | 0 < n} p) =
+        of (factorialPoly ℤ) ℤ[X] p := by
+  simp
 
 /-- The family `(P_k)` is null. -/
 example : (fun k : ℕ+ ↦ CycloCompletion.fromPoly ℤ {n | 0 < n} (factorialPoly ℤ k)) ∈

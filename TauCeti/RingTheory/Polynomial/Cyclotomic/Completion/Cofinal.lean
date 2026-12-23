@@ -214,6 +214,21 @@ theorem factorialEquiv_symm_fromPoly (p : R[X]) :
       fromPoly R {n | 0 < n} p :=
   cofinalEquiv_symm_fromPoly _ _ _ p
 
+/-- The two directions of `factorialEquiv` are mutually inverse ring homomorphisms. This and the
+next instance allow equivalences that are semilinear over `(factorialEquiv R).symm`. -/
+instance : RingHomInvPair
+    ((factorialEquiv R).symm : PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n})
+    (factorialEquiv R : CycloCompletion R {n | 0 < n} →+* PolyFamilyLimit (factorialPoly R)) :=
+  ⟨RingHom.ext (factorialEquiv R).apply_symm_apply, RingHom.ext (factorialEquiv R).symm_apply_apply⟩
+
+/-- The two directions of `factorialEquiv` are mutually inverse ring homomorphisms, in the other
+order. -/
+instance : RingHomInvPair
+    (factorialEquiv R : CycloCompletion R {n | 0 < n} →+* PolyFamilyLimit (factorialPoly R))
+    ((factorialEquiv R).symm :
+      PolyFamilyLimit (factorialPoly R) →+* CycloCompletion R {n | 0 < n}) :=
+  .symm _ _
+
 end Factorial
 
 end CycloCompletion

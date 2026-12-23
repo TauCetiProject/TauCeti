@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.DirectSum.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Polynomial-family limits of direct sums, and the failure of exactness
@@ -23,12 +22,13 @@ are families in the limit ring `lim_i R[X]/(g i)` (`TauCeti.PolyFamilyLimit.dire
 
 In contrast to `M ↦ lim_i M[q]/(g i)M[q]` on `R`-modules `M`, which is exact along a chain of monic
 polynomials (`TauCeti.PolyFamilyLimitModule.map_mapLinear_exact`), the functor `N ↦ lim_i N/(g i)N`
-on all `R[X]`-modules is not exact in the middle. Let `p k` be infinitely many polynomials such
-that every `g i` divides all but finitely many of them, and consider the exact pair
+on all `R[X]`-modules need not be exact in the middle. It fails to be so whenever there are
+infinitely many polynomials `p k` such that every `g i` divides all but finitely many of them, and a
+module `N` with nonzero limit on which every `p k` acts injectively. Consider the exact pair
 `⨁ N → ⨁ N → ⨁ N/(p k)N` whose first map multiplies the `k`-th summand by `p k`. For a nonzero `x`
-in the limit of `N`, the family `(p k • x)` is null and dies in the limit of the cokernel. If the
-`p k` act injectively on the limit, its only preimage in the product is the constant family `x`,
-which is not null (`TauCeti.PolyFamilyLimitModule.not_exact_map_lmap_lsmul`).
+in the limit of `N`, the family `(p k • x)` is null and dies in the limit of the cokernel. Its only
+preimage in the product is the constant family `x`, which is not null
+(`TauCeti.PolyFamilyLimitModule.not_exact_map_lmap_lsmul`).
 
 ## Main definitions
 
@@ -42,7 +42,8 @@ which is not null (`TauCeti.PolyFamilyLimitModule.not_exact_map_lmap_lsmul`).
 
 * `TauCeti.PolyFamilyLimitModule.map_component_directSumEquiv_symm`,
   `TauCeti.PolyFamilyLimit.proj_directSumSelfEquiv`: the coordinates of the two descriptions.
-* `TauCeti.PolyFamilyLimitModule.not_exact_map_lmap_lsmul`: the limit does not preserve exactness.
+* `TauCeti.PolyFamilyLimitModule.not_exact_map_lmap_lsmul`: under these conditions on `g`, the limit
+  does not preserve exactness.
 -/
 
 public section

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.LinearAlgebra.Pi.Telescope
+public import TauCeti.Order.Directed
 public import TauCeti.RingTheory.AdjoinRoot.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 -- Proof-only: summability in a complete nonarchimedean group.
@@ -42,8 +43,8 @@ An `R[X]`-linear map `φ : N → N'` induces maps `N/(g i)N → N'/(g i)N'` that
 reductions, hence a map `lim_i N/(g i)N → lim_i N'/(g i)N'`. It is linear over the limit ring,
 sends identities to identities and composites to composites.
 
-Two directed families that are mutually cofinal for divisibility give isomorphic limits, by the
-topological isomorphism induced by the identity of `N`
+A directed family and a family mutually cofinal with it for divisibility give isomorphic limits, by
+the topological isomorphism induced by the identity of `N`
 (`TauCeti.PolyFamilyLimitModule.cofinalEquiv`), as for the limits of rings.
 
 For an `R`-module `M`, Mathlib's polynomial module `M[q] = PolynomialModule R M` and the family of
@@ -83,7 +84,7 @@ divisibility, the kernels of the single projections already form such a basis, a
 * `TauCeti.PolyFamilyLimitModule.reduce`: the map of limits induced by the identity of `N`, from a
   directed family to a family that it dominates.
 * `TauCeti.PolyFamilyLimitModule.cofinalEquiv`: the topological isomorphism between the limits along
-  two directed, mutually cofinal families.
+  a directed family and a family mutually cofinal with it.
 
 ## Main results
 
@@ -496,21 +497,21 @@ theorem reduce_of (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i
 
 /-- The comparison of a directed family with itself is the identity. -/
 @[simp]
-theorem reduce_eq_id (hg : Directed (· ∣ ·) g) (hgg : ∀ i, ∃ i', g i ∣ g i') :
-    reduce hg hgg = (LinearMap.id : PolyFamilyLimitModule g N →ₗ[R[X]] _) :=
+theorem reduce_eq_id (hg : Directed (· ∣ ·) g) :
+    reduce hg (fun i ↦ ⟨i, dvd_rfl⟩) = (LinearMap.id : PolyFamilyLimitModule g N →ₗ[R[X]] _) :=
   LinearMap.ext fun x ↦ ext fun i ↦ by
-    rw [proj_reduce hg hgg (dvd_refl (g i)), factor_proj (dvd_refl (g i)), LinearMap.id_apply]
+    rw [proj_reduce hg _ (dvd_refl (g i)), factor_proj (dvd_refl (g i)), LinearMap.id_apply]
 
 /-- Comparison maps compose. -/
 theorem reduce_reduce (hg : Directed (· ∣ ·) g) (hh : Directed (· ∣ ·) h)
-    (hhg : ∀ j, ∃ i, h j ∣ g i) (hkh : ∀ l, ∃ j, k l ∣ h j) (hkg : ∀ l, ∃ i, k l ∣ g i)
-    (x : PolyFamilyLimitModule g N) :
-    reduce hh hkh (reduce hg hhg x) = reduce hg hkg x :=
+    (hhg : ∀ j, ∃ i, h j ∣ g i) (hkh : ∀ l, ∃ j, k l ∣ h j) (x : PolyFamilyLimitModule g N) :
+    reduce hh hkh (reduce hg hhg x) =
+      reduce hg (fun l ↦ (hkh l).elim fun j hlj ↦ (hhg j).imp fun _ ↦ hlj.trans) x :=
   ext fun l ↦ by
     obtain ⟨j, hlj⟩ := hkh l
     obtain ⟨i, hji⟩ := hhg j
     rw [proj_reduce hh hkh hlj, proj_reduce hg hhg hji, Submodule.factor_comp_apply,
-      proj_reduce hg hkg (hlj.trans hji)]
+      proj_reduce hg _ (hlj.trans hji)]
 
 /-- The comparison map is continuous. -/
 @[fun_prop, continuity]
@@ -521,47 +522,45 @@ theorem continuous_reduce (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j
     simp only [Function.comp_def, proj_reduce hg hhg hi]
     exact (isLocallyConstant_proj i).comp _
 
-/-- **Cofinal change of presentation.** Two directed, mutually cofinal families of polynomials
-give isomorphic limits of quotients of `N`, by the topological isomorphism induced by the identity
-of `N`. It is the module version of `TauCeti.PolyFamilyLimit.cofinalEquiv`. -/
-noncomputable def cofinalEquiv (hg : Directed (· ∣ ·) g) (hh : Directed (· ∣ ·) h)
-    (hhg : ∀ j, ∃ i, h j ∣ g i) (hgh : ∀ i, ∃ j, g i ∣ h j) :
+/-- **Cofinal change of presentation.** A directed family of polynomials and a family mutually
+cofinal with it, which is then directed as well (`Directed.of_forall_exists`), give isomorphic
+limits of quotients of `N`, by the topological isomorphism induced by the identity of `N`. It is the
+module version of `TauCeti.PolyFamilyLimit.cofinalEquiv`. -/
+noncomputable def cofinalEquiv (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i)
+    (hgh : ∀ i, ∃ j, g i ∣ h j) :
     PolyFamilyLimitModule g N ≃L[R[X]] PolyFamilyLimitModule h N where
-  toLinearEquiv := LinearEquiv.ofLinearMap (reduce hg hhg) (reduce hh hgh)
-    (LinearMap.ext fun x ↦ by
-      rw [LinearMap.comp_apply, reduce_reduce hh hg hgh hhg fun j ↦ ⟨j, dvd_refl (h j)⟩,
-        reduce_eq_id])
-    (LinearMap.ext fun x ↦ by
-      rw [LinearMap.comp_apply, reduce_reduce hg hh hhg hgh fun i ↦ ⟨i, dvd_refl (g i)⟩,
-        reduce_eq_id])
+  toLinearEquiv := LinearEquiv.ofLinearMap (reduce hg hhg)
+    (reduce (hg.of_forall_exists hhg hgh) hgh)
+    (LinearMap.ext fun x ↦ by rw [LinearMap.comp_apply, reduce_reduce, reduce_eq_id])
+    (LinearMap.ext fun x ↦ by rw [LinearMap.comp_apply, reduce_reduce, reduce_eq_id])
   continuous_toFun := continuous_reduce hg hhg
-  continuous_invFun := continuous_reduce hh hgh
+  continuous_invFun := continuous_reduce _ hgh
 
-variable (hg : Directed (· ∣ ·) g) (hh : Directed (· ∣ ·) h) (hhg : ∀ j, ∃ i, h j ∣ g i)
-  (hgh : ∀ i, ∃ j, g i ∣ h j)
+variable (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i) (hgh : ∀ i, ∃ j, g i ∣ h j)
 
 /-- A cofinal equivalence is given by the comparison map. -/
 theorem cofinalEquiv_apply (x : PolyFamilyLimitModule g N) :
-    cofinalEquiv hg hh hhg hgh x = reduce hg hhg x :=
+    cofinalEquiv hg hhg hgh x = reduce hg hhg x :=
   (rfl)
 
 /-- The inverse of a cofinal equivalence is the cofinal equivalence in the other direction. -/
 @[simp]
 theorem cofinalEquiv_symm :
-    (cofinalEquiv (N := N) hg hh hhg hgh).symm = cofinalEquiv hh hg hgh hhg :=
+    (cofinalEquiv (N := N) hg hhg hgh).symm =
+      cofinalEquiv (hg.of_forall_exists hhg hgh) hgh hhg :=
   ContinuousLinearEquiv.ext <| funext fun x ↦ by
-    rw [ContinuousLinearEquiv.symm_apply_eq, cofinalEquiv_apply, cofinalEquiv_apply,
-      reduce_reduce hh hg hgh hhg fun j ↦ ⟨j, dvd_refl (h j)⟩, reduce_eq_id, LinearMap.id_apply]
+    rw [ContinuousLinearEquiv.symm_apply_eq, cofinalEquiv_apply, cofinalEquiv_apply, reduce_reduce,
+      reduce_eq_id, LinearMap.id_apply]
 
 /-- The coordinate equation of a cofinal equivalence. -/
 theorem proj_cofinalEquiv {j : κ} {i : ι} (hji : h j ∣ g i) (x : PolyFamilyLimitModule g N) :
-    proj j (cofinalEquiv hg hh hhg hgh x) =
+    proj j (cofinalEquiv hg hhg hgh x) =
       Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hji ⊤) (proj i x) :=
   proj_reduce hg hhg hji x
 
 /-- A cofinal equivalence extends the identity of `N`. -/
 @[simp]
-theorem cofinalEquiv_of (n : N) : cofinalEquiv hg hh hhg hgh (of g N n) = of h N n :=
+theorem cofinalEquiv_of (n : N) : cofinalEquiv hg hhg hgh (of g N n) = of h N n :=
   reduce_of hg hhg n
 
 end Cofinal
@@ -770,10 +769,8 @@ theorem injective_quotSMulTop_map_of (i : ι) :
     Function.Injective (QuotSMulTop.map (M' := PolyFamilyLimitModule g N) (g i) (of g N)) := by
   refine QuotSMulTop.map_injective_iff_comap_smul_top_le.2 fun n hn ↦ ?_
   obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hn
-  rw [← Submodule.ideal_span_singleton_smul, ← Submodule.Quotient.mk_eq_zero, ← proj_of, ← hy,
-    map_smul]
-  exact Module.isTorsionBySet_quotient_ideal_smul N _ (x := proj i y)
-    (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
+  rw [← Submodule.ideal_span_singleton_smul, ← Submodule.Quotient.mk_eq_zero, ← proj_of, ← hy]
+  exact proj_smul_eq_zero dvd_rfl y
 
 /-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
 `g i` acts surjectively on the kernel of the map from `N` to the limit. -/
