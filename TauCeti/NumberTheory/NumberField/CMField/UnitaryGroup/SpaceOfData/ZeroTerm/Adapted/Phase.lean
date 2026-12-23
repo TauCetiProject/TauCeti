@@ -77,9 +77,8 @@ theorem IsMixedLaw.exists_apply_zero_dataWeilRep_schrodingerOp_eq_smul [IsEmpty 
   have h_law := hg₀.apply_dataWeilRep_schrodingerOp W S h₄ h₇ hT hc
     (hΨ.comp_smul (((adelicUnitaryGroup.finitePart E s h)⁻¹ : finiteAdelicUnitaryGroup E n) :
       GL n 𝔸ᶠ[E])) 0 u
-  have h_zero : W.finVec (0 : p → 𝔸ᶠ[E]) = 0 := by simp [finVec_apply]
-  rw [projectPlaces_zero, sub_zero, h_zero, map_zero, W.schrodingerOp_of_isEmpty (s := s₀) hc]
-    at h_law
+  rw [projectPlaces_zero, sub_zero, W.finVec_zero, map_zero,
+    W.schrodingerOp_of_isEmpty (s := s₀) hc] at h_law
   -- the slice of a nonnegative function has a nonnegative value at the point
   set I : ℂ := D.sliceDatum g₀ 1 W S (fun x ↦ Ψ (((adelicUnitaryGroup.finitePart E s h)⁻¹ :
     finiteAdelicUnitaryGroup E n) • x)) 0 0 with hI_def

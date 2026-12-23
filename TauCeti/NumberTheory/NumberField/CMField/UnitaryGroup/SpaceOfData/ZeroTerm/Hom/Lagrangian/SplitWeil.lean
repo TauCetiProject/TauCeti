@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Phase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Vacuum
+import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # Zero terms along Lagrangians under the split Weil representation
@@ -81,7 +82,7 @@ theorem exists_mixedValue_zero_splitWeilRep_schrodingerOp_eq
   let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
     ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
       Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν₀ := ⟨Measure.addHaarMeasure_self⟩
+  have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
   have h_law := ((P.copy rfl gram_standard).homSource T).isMixedLaw_slice W μ hθ
     (isThetaFunctional_evalCLM_zero ν₀)
   obtain ⟨v, hv⟩ := h_law.exists_apply_zero_dataWeilRep_schrodingerOp_eq_smul W h₄ h₇ hc
@@ -109,17 +110,15 @@ theorem mixedValue_splitWeilRep_one_left (h : adelicUnitaryGroup E s')
   let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
     ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
       Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν₀ := ⟨Measure.addHaarMeasure_self⟩
+  have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
   have h_card : Fintype.card n / 2 = Fintype.card p := by
     rw [P.card_eq]
     simp
-  -- the Levi law at `m(1, 1) = 1`, where the scalar is `1`
-  have h_levi := (P.copy rfl gram_standard).homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇
-    (isThetaFunctional_evalCLM_zero ν₀) 1 1 1 1 h X f
-  rw [one_mul, ← h_card, Prod.mk_one_one, map_one] at h_levi
   rw [mixedValue_def, mixedValue_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, splitWeilRep_def]
-  simpa [pairWeilRep_of_isEmpty] using congrArg (evalCLM 0) h_levi
+    ContinuousLinearMap.comp_apply, splitWeilRep_def,
+    (P.copy rfl gram_standard).homSlice_pairWeilRep_one_left T W μ hθ h₄ h₇
+      (isThetaFunctional_evalCLM_zero ν₀), h_card, div_self']
+  simp [pairWeilRep_of_isEmpty]
 
 include hθ in
 /-- The value at `0` in the model of a complete splitting is invariant under `ω(1, h)`, for the
@@ -139,7 +138,7 @@ theorem mixedValue_zero_splitWeilRep_dataVacuum_ne_zero [IsProbabilityMeasure μ
   let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
     ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
       Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν₀ := ⟨Measure.addHaarMeasure_self⟩
+  have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
   have h := ((P.copy rfl gram_standard).homSource T).zeroTerm_dataWeilRep_dataVacuum_ne_zero W μ
     hθ h₄ h₇ (isThetaFunctional_evalCLM_zero ν₀) h_ne (adelicUnitaryGroup.onHom E s s' g)
   rw [mixedValue_def, ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_zero,
@@ -195,10 +194,6 @@ form `θ` and the split Weil representation. -/
 theorem zeroTerm_splitWeilRep_dataVacuum_ne_zero (h_ne : θ ≠ 0)
     (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
     hL.zeroTerm T W θ (W.splitWeilRep s s' h₄ h₇ g (W.dataVacuum (pairSigns s' s))) ≠ 0 := by
-  have : IsProbabilityMeasure (Measure.addHaarMeasure ⊤ : Measure (((n' ×
-      Fin (Module.finrank E L) → InfiniteAdeleRing E) × (n' × Fin (Module.finrank E L) → 𝔸ᶠ[E])) ⧸
-        (FramedHermitianSpace.standard E (n' × Fin (Module.finrank E L))).rationalVectors.range)) :=
-    ⟨Measure.addHaarMeasure_self⟩
   rw [zeroTerm_def]
   exact CompleteSplitting.mixedValue_zero_splitWeilRep_dataVacuum_ne_zero _ T W _ hθ h₄ h₇ h_ne g
 
