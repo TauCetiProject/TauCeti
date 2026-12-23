@@ -41,13 +41,14 @@ no realization of a root datum is chosen.
 
 ## Main results
 
-* `TauCeti.PLPath.exists_lowerWord_straight_iff_of_eq_one`,
-  `TauCeti.PLPath.ncard_setOf_lowerWord_straight_of_eq_one`: the eight paths in type `A₂`.
+* `TauCeti.PLPath.exists_lowerWord_straight_iff_typeATwo`,
+  `TauCeti.PLPath.ncard_setOf_lowerWord_straight_typeATwo`: the eight paths in type `A₂`.
 * `TauCeti.PLPath.lower_typeATwo_edges`, `TauCeti.PLPath.strings_typeATwoBent`: the four lowering
   edges of each colour, and the strings of lengths `1` and `3` through the bent paths.
 * `TauCeti.PLPath.existsUnique_lowerWord_straight_endpoint_eq`: one path ends at `v - x i - x j`.
 * `TauCeti.PLPath.raise_straight_neg_mul_straight`,
-  `TauCeti.PLPath.ncard_component_straight_neg_mul_straight`: the path with heights `0, -1, 1`.
+  `TauCeti.PLPath.ncard_setOf_reflTransGen_straight_neg_mul_straight`: the path with heights
+  `0, -1, 1`.
 
 ## References
 
@@ -141,7 +142,7 @@ end Edges
 indices `i` and `j`, that `F i (x i) = F j (x j) = 2` and `F i (x j) = F j (x i) = -1`, and that
 `F i v = F j v = 1`. Then the lowering operators generate exactly the eight listed paths from the
 straight path along `v`. -/
-theorem exists_lowerWord_straight_iff_of_eq_one (hι : ∀ k, k = i ∨ k = j)
+theorem exists_lowerWord_straight_iff_typeATwo (hι : ∀ k, k = i ∨ k = j)
     (hi : F i (x i) = 2) (hj : F j (x j) = 2) (hij : F i (x j) = -1) (hji : F j (x i) = -1)
     (hvi : F i v = 1) (hvj : F j v = 1) {p : PLPath 𝕜 V} :
     (∃ w, lowerWord F x w (straight 𝕜 v) = some p) ↔
@@ -207,7 +208,7 @@ theorem strings_typeATwoBent (hi : F i (x i) = 2) (hj : F j (x j) = 2) (hij : F 
     norm_num
 
 /-- **The edges for `i`.** Suppose `F i (x i) = 2`, `F i (x j) = -1` and `F i v = 1`. Of the eight
-paths in `exists_lowerWord_straight_iff_of_eq_one`, the lowering operator for `i` applies to four,
+paths in `exists_lowerWord_straight_iff_typeATwo`, the lowering operator for `i` applies to four,
 with the values stated here, and to no other. Exchanging `i` and `j` gives the four edges
 for `j`. -/
 theorem lower_typeATwo_edges (hi : F i (x i) = 2) (hij : F i (x j) = -1) (hvi : F i v = 1) :
@@ -227,7 +228,7 @@ theorem lower_typeATwo_edges (hi : F i (x i) = 2) (hij : F i (x j) = -1) (hvi : 
 /-- Suppose there are only the two indices `i` and `j`, that `F i (x i) = F j (x j) = 2` and
 `F i (x j) = F j (x i) = -1`, and that `F i v = F j v = 1`. Then the lowering operators generate
 eight paths from the straight path along `v`. -/
-theorem ncard_setOf_lowerWord_straight_of_eq_one (hι : ∀ k, k = i ∨ k = j)
+theorem ncard_setOf_lowerWord_straight_typeATwo (hι : ∀ k, k = i ∨ k = j)
     (hi : F i (x i) = 2) (hj : F j (x j) = 2) (hij : F i (x j) = -1) (hji : F j (x i) = -1)
     (hvi : F i v = 1) (hvj : F j v = 1) :
     {p | ∃ w, lowerWord F x w (straight 𝕜 v) = some p}.ncard = 8 := by
@@ -235,7 +236,7 @@ theorem ncard_setOf_lowerWord_straight_of_eq_one (hι : ∀ k, k = i ∨ k = j)
   have hS : {p | ∃ w, lowerWord F x w (straight 𝕜 v) = some p} =
       ((eight (𝕜 := 𝕜) (x i) (x j) v).toFinset : Set (PLPath 𝕜 V)) := by
     ext p
-    rw [Set.mem_ofPred_eq, exists_lowerWord_straight_iff_of_eq_one hι hi hj hij hji hvi hvj]
+    rw [Set.mem_ofPred_eq, exists_lowerWord_straight_iff_typeATwo hι hi hj hij hji hvi hvj]
     simp [eight]
   have hnd : (eight (𝕜 := 𝕜) (x i) (x j) v).Nodup := by
     refine List.Nodup.of_map
@@ -300,7 +301,7 @@ theorem raise_straight_neg_mul_straight {f : Dual 𝕜 V} {a : V} (ha : f a = 2)
 /-- **The component of a path is not determined by its endpoint.** If `f a = 2`, then the path along
 `-a / 2` followed by `a`, which ends at `a / 2`, has four elements in its component for raising and
 lowering along `a`. By `ncard_setOf_lowerIter_straight`, the straight path along `a / 2` has two. -/
-theorem ncard_component_straight_neg_mul_straight {f : Dual 𝕜 V} {a : V} (ha : f a = 2) :
+theorem ncard_setOf_reflTransGen_straight_neg_mul_straight {f : Dual 𝕜 V} {a : V} (ha : f a = 2) :
     {q | Relation.ReflTransGen (fun r s => raise f a r = some s ∨ lower f a r = some s)
       (straight 𝕜 (-(2 : 𝕜)⁻¹ • a) * straight 𝕜 a) q}.ncard = 4 := by
   have hr := raise_straight_neg_mul_straight (𝕜 := 𝕜) ha
