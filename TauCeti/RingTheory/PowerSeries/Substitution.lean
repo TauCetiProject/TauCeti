@@ -359,6 +359,14 @@ section Algebra
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
+omit [Algebra R S] in
+/-- Substitution by a series vanishing at zero commutes with any coefficient map. -/
+theorem map_subst_of_constantCoeff_zero (φ : R →+* S) {a : R⟦X⟧}
+    (ha : constantCoeff a = 0) (f : R⟦X⟧) :
+    map φ (f.subst a) = (map φ f).subst (map φ a) := by
+  -- PowerSeries.map is MvPowerSeries.map with the variable type specialized to Unit.
+  exact map_subst (.of_constantCoeff_zero' ha) (h := φ) f
+
 /-- A variant of `constantCoeff_subst_of_constantCoeff_zero` using `PowerSeries.constantCoeff`
 instead of `MvPowerSeries.constantCoeff`. -/
 theorem constantCoeff_subst_of_constantCoeff_zero' {a : S⟦X⟧} (ha : constantCoeff a = 0)
@@ -578,13 +586,6 @@ theorem algHomOfDvd_jetSubstAlgHom (h : N ≤ M) (a : R⟦X⟧) (ha : constantCo
       (AdjoinRoot.algHomOfDvd R _ _ (pow_dvd_pow Polynomial.X h) x) := by
   obtain ⟨f, rfl⟩ := jet_surjective x
   rw [jetSubstAlgHom_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, jetSubstAlgHom_jet]
-
-omit [Algebra R S] in
-private theorem map_subst_of_constantCoeff_zero (φ : R →+* S) {a : R⟦X⟧}
-    (ha : constantCoeff a = 0) (f : R⟦X⟧) :
-    map φ (f.subst a) = (map φ f).subst (map φ a) := by
-  -- PowerSeries.map is MvPowerSeries.map with the variable type specialized to Unit.
-  exact map_subst (.of_constantCoeff_zero' ha) (h := φ) f
 
 omit [Algebra R S] in
 /-- Changing coefficients carries jet substitution to substitution by the image series. -/
