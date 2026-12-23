@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Cartan.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -27,24 +26,6 @@ namespace TauCeti.Place
 variable {k k' F E : Type*} [Field k] [Field k'] [Field F] [Field E]
   [Algebra k F] [Algebra k' E] {n : ℕ} (P : Place k F) (Q : Place k' E)
 
-/-- The Smith exponents of a diagonal matrix with entries of nondecreasing
-order are the individual orders. -/
-theorem cartanExponents_diagonal {d : Fin n → Fˣ} (hd : Monotone fun i ↦ P.ord (d i)) :
-    (GeneralLinearGroup.diagonal d).cartanExponents P.integers = fun i ↦ P.ord (d i) := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
-  choose u hu using fun i ↦ P.exists_eq_zpow_mul_unit ht (d i).ne_zero
-  have he : GeneralLinearGroup.diagonal d =
-      GeneralLinearGroup.diagonal (fun i ↦ Units.mk0 t ht.ne_zero ^ P.ord (d i)) *
-        GeneralLinearGroup.map (algebraMap P.integers F) (GeneralLinearGroup.diagonal u) := by
-    rw [map_diagGL, ← map_mul]
-    congr 1
-    funext i
-    apply Units.ext
-    simpa only [Pi.mul_apply, Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0,
-      Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.algebraMap_apply] using hu i
-  rw [he, cartanExponents_mul_map_right, cartanExponents_diagGL_zpow hϖ hπ hd]
-
 /-- Extending scalars along an embedding multiplying orders by `e` multiplies each Smith
 exponent by `e`. No algebraicity or finiteness hypothesis on the extension is needed. -/
 theorem cartanExponents_map_of_ord (f : F →+* E) {e : ℕ}
@@ -62,7 +43,7 @@ theorem cartanExponents_map_of_ord (f : F →+* E) {e : ℕ}
       GeneralLinearGroup.map f (GeneralLinearGroup.map (algebraMap P.integers F) x) =
         GeneralLinearGroup.map (algebraMap Q.integers E) (GeneralLinearGroup.map φ x) := by
     ext i j
-    rfl
+    simp [φ, RingHom.codRestrict_apply, RingHom.comp_apply]
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
@@ -71,7 +52,7 @@ theorem cartanExponents_map_of_ord (f : F →+* E) {e : ℕ}
       fun i ↦ (e : ℤ) * g.cartanExponents P.integers i := by
     simp only [hf, Units.val_zpow_eq_zpow_val, Units.val_mk0, P.ord_zpow,
       P.isUniformizer_iff_ord_eq_one.mp ht, mul_one]
-  refine (Q.cartanExponents_diagonal ?_).trans hd
+  refine (Q.cartanExponents_diagGL ?_).trans hd
   simp only [Units.coe_map, MonoidHom.coe_ofClass, hd]
   exact (g.monotone_cartanExponents (R := P.integers)).const_mul (Int.natCast_nonneg e)
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.Cartan
+public import TauCeti.FieldTheory.FunctionField.Place.Cartan.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar

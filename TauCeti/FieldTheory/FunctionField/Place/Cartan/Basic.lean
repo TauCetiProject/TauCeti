@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -50,5 +51,26 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
     (fun i j ↦ (P.integers.valuation_le_one_iff _).mpr (hmem i j)) ?_
   let d : P.integers := ⟨g.val.det, P.mem_integers_iff_ord_nonneg.mpr hord.ge⟩
   exact (P.integers.valuation_eq_one_iff d).mp ((P.isUnit_iff_ord_eq_zero g.det_ne_zero).mpr hord)
+
+open Matrix.GeneralLinearGroup
+
+/-- The Smith exponents of a diagonal matrix with entries of nondecreasing
+order are the individual orders. -/
+theorem cartanExponents_diagGL (P : Place K F) {d : Fin n → Fˣ}
+    (hd : Monotone fun i ↦ P.ord (d i)) :
+    (GeneralLinearGroup.diagonal d).cartanExponents P.integers = fun i ↦ P.ord (d i) := by
+  obtain ⟨t, ht⟩ := P.exists_isUniformizer
+  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
+  choose u hu using fun i ↦ P.exists_eq_zpow_mul_unit ht (d i).ne_zero
+  have he : GeneralLinearGroup.diagonal d =
+      GeneralLinearGroup.diagonal (fun i ↦ Units.mk0 t ht.ne_zero ^ P.ord (d i)) *
+        GeneralLinearGroup.map (algebraMap P.integers F) (GeneralLinearGroup.diagonal u) := by
+    rw [map_diagGL, ← map_mul]
+    congr 1
+    funext i
+    apply Units.ext
+    simpa only [Pi.mul_apply, Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0,
+      Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.algebraMap_apply] using hu i
+  rw [he, cartanExponents_mul_map_right, cartanExponents_diagGL_zpow hϖ hπ hd]
 
 end TauCeti.Place
