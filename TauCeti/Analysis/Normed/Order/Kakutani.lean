@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Normed.Order.StateSpace.Extreme
 import TauCeti.Algebra.Order.Group.DimensionGroup.OrderIdeal
 import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.Normed.Order.PositiveDual
-import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # Kakutani representation of order-unit Banach lattices
@@ -24,6 +23,8 @@ real-valued functions on that space.
 * `TauCeti.IsOrderUnitNorm.map_sup_of_mem_extremePoints_stateSpace`:
   extreme states preserve suprema.
 * `TauCeti.OrderUnit.latticeStateSpace`: the set of states that preserve suprema.
+* `TauCeti.IsOrderUnitNorm.latticeStateSpaceEquiv`: evaluation as a linear isometry onto the
+  continuous functions on the lattice states. It preserves suprema and the unit.
 * `TauCeti.IsOrderUnitNorm.exists_linearIsometryEquiv_continuousMap`: representation for an
   order-unit norm.
 * `TauCeti.exists_linearIsometryEquiv_continuousMap_of_closedBall_eq_Icc`: representation
@@ -159,6 +160,13 @@ theorem isCompact_latticeStateSpace (he : IsOrderUnitNorm e) :
   he.isCompact_stateSpace.of_isClosed_subset isClosed_latticeStateSpace
     (fun _ h ↦ (mem_latticeStateSpace_iff.1 h).1)
 
+omit [IsOrderedAddMonoid E] in
+/-- The lattice states of an order-unit norm form a compact space, as an instance argument for
+`latticeStateSpaceEquiv`. -/
+theorem compactSpace_latticeStateSpace (he : IsOrderUnitNorm e) :
+    CompactSpace (latticeStateSpace e) :=
+  isCompact_iff_compactSpace.1 he.isCompact_latticeStateSpace
+
 /-- Every extreme state is a lattice state. -/
 theorem extremePoints_stateSpace_subset_latticeStateSpace (he : IsOrderUnitNorm e) :
     extremePoints ℝ (stateSpace e) ⊆ latticeStateSpace e :=
@@ -201,44 +209,76 @@ private theorem evaluationSeparates :
     field_simp [sub_ne_zero.2 hx]
     ring
 
-/-- Kakutani representation for a real Banach lattice with an order-unit norm. -/
+private theorem norm_evaluationOnLatticeStates [CompactSpace (latticeStateSpace e)]
+    (he : IsOrderUnitNorm e) (x : E) : ‖evaluationOnLatticeStates e x‖ = ‖x‖ := by
+  let : HasSolidNorm E := he.hasSolidNorm
+  refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg x)).2 fun φ ↦ ?_) ?_
+  · exact (Real.norm_eq_abs _).trans_le (he.abs_apply_le_of_mem_stateSpace φ.property.1 x)
+  · obtain ⟨φ, hφ, hφx⟩ :=
+      he.exists_mem_extremePoints_stateSpace_apply_eq_norm (abs_nonneg x)
+    have hφ' := he.extremePoints_stateSpace_subset_latticeStateSpace hφ
+    have h := (evaluationOnLatticeStates e x).norm_coe_le_norm ⟨φ, hφ'⟩
+    rw [evaluationOnLatticeStates_apply, Real.norm_eq_abs] at h
+    rw [map_abs_of_mem_latticeStateSpace hφ', norm_abs_eq_norm] at hφx
+    exact hφx ▸ h
+
+private theorem surjective_evaluationOnLatticeStates [CompleteSpace E]
+    [CompactSpace (latticeStateSpace e)] (he : IsOrderUnitNorm e) :
+    Function.Surjective (evaluationOnLatticeStates e) := by
+  let S := evaluationOnLatticeStates e
+  have hisom : Isometry S :=
+    AddMonoidHomClass.isometry_of_norm S he.norm_evaluationOnLatticeStates
+  have hdense := ContinuousMap.sublattice_closure_eq_top (range S) ⟨S 0, mem_range_self _⟩
+    (by
+      rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+      exact ⟨a ⊓ b, ContinuousMap.ext fun φ ↦ map_inf_of_mem_latticeStateSpace φ.property a b⟩)
+    (by
+      rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+      exact ⟨a ⊔ b, ContinuousMap.ext fun φ ↦ φ.property.2 a b⟩)
+    (evaluationSeparates (e := e))
+  rw [hisom.isClosedEmbedding.isClosed_range.closure_eq] at hdense
+  exact Set.range_eq_univ.mp hdense
+
+/-- **Kakutani representation.** For a real Banach lattice with an order-unit norm, evaluation is
+a linear isometry onto the continuous functions on the lattice states. The compactness instance
+is supplied by `compactSpace_latticeStateSpace`. -/
+noncomputable def latticeStateSpaceEquiv [CompleteSpace E] [CompactSpace (latticeStateSpace e)]
+    (he : IsOrderUnitNorm e) : E ≃ₗᵢ[ℝ] C(latticeStateSpace e, ℝ) :=
+  LinearIsometryEquiv.ofSurjective
+    ⟨evaluationOnLatticeStates e, he.norm_evaluationOnLatticeStates⟩
+    he.surjective_evaluationOnLatticeStates
+
+section Equiv
+
+variable [CompleteSpace E] [CompactSpace (latticeStateSpace e)] (he : IsOrderUnitNorm e)
+
+@[simp]
+theorem latticeStateSpaceEquiv_apply (x : E) (φ : latticeStateSpace e) :
+    he.latticeStateSpaceEquiv x φ = φ.val x := by
+  simp [latticeStateSpaceEquiv]
+
+/-- The Kakutani representation preserves binary suprema. -/
+theorem latticeStateSpaceEquiv_map_sup (a b : E) :
+    he.latticeStateSpaceEquiv (a ⊔ b) =
+      he.latticeStateSpaceEquiv a ⊔ he.latticeStateSpaceEquiv b :=
+  ContinuousMap.ext fun φ ↦ by simpa using φ.property.2 a b
+
+/-- The Kakutani representation sends the order unit to the constant one function. -/
+theorem latticeStateSpaceEquiv_map_unit : he.latticeStateSpaceEquiv e = 1 :=
+  ContinuousMap.ext fun φ ↦ by
+    simpa using OrderUnit.apply_eq_one_of_mem_stateSpace φ.property.1
+
+end Equiv
+
+/-- Kakutani representation for a real Banach lattice with an order-unit norm, on an unspecified
+compact Hausdorff space. See `latticeStateSpaceEquiv` for the evaluation map realizing it. -/
 theorem exists_linearIsometryEquiv_continuousMap
     [CompleteSpace E] (he : IsOrderUnitNorm e) :
     ∃ (K : Type u) (_ : TopologicalSpace K) (_ : CompactSpace K) (_ : T2Space K)
-      (S : E ≃ₗᵢ[ℝ] C(K, ℝ)), (∀ a b, S (a ⊔ b) = S a ⊔ S b) ∧ S e = 1 := by
-  let : HasSolidNorm E := he.hasSolidNorm
-  let K := latticeStateSpace e
-  have hc : IsCompact K := he.isCompact_latticeStateSpace
-  let : CompactSpace K := isCompact_iff_compactSpace.1 hc
-  let S := evaluationOnLatticeStates e
-  have hsup (a b : E) : S (a ⊔ b) = S a ⊔ S b := ContinuousMap.ext fun φ ↦ φ.property.2 a b
-  have hinf (a b : E) : S (a ⊓ b) = S a ⊓ S b :=
-    ContinuousMap.ext fun φ ↦ map_inf_of_mem_latticeStateSpace φ.property a b
-  have hnorm (x : E) : ‖S x‖ = ‖x‖ := by
-    refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg x)).2 fun φ ↦ ?_) ?_
-    · exact (Real.norm_eq_abs _).trans_le (he.abs_apply_le_of_mem_stateSpace φ.property.1 x)
-    · obtain ⟨φ, hφ, hφx⟩ :=
-        he.exists_mem_extremePoints_stateSpace_apply_eq_norm (abs_nonneg x)
-      let χ : K := ⟨φ, he.extremePoints_stateSpace_subset_latticeStateSpace hφ⟩
-      have h := (S x).norm_coe_le_norm χ
-      rw [evaluationOnLatticeStates_apply] at h
-      rw [Real.norm_eq_abs] at h
-      rw [map_abs_of_mem_latticeStateSpace
-        (he.extremePoints_stateSpace_subset_latticeStateSpace hφ),
-        norm_abs_eq_norm] at hφx
-      exact hφx ▸ h
-  have hisom : Isometry S := AddMonoidHomClass.isometry_of_norm S hnorm
-  have hclosed : IsClosed (range S) := hisom.isClosedEmbedding.isClosed_range
-  have hdense := ContinuousMap.sublattice_closure_eq_top (range S) ⟨S 0, mem_range_self _⟩
-    (by rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩; exact ⟨a ⊓ b, hinf a b⟩)
-    (by rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩; exact ⟨a ⊔ b, hsup a b⟩)
-    (evaluationSeparates (e := e))
-  have hsurj : Function.Surjective S := by
-    rw [hclosed.closure_eq] at hdense
-    exact Set.range_eq_univ.mp hdense
-  let T : E →ₗᵢ[ℝ] C(K, ℝ) := ⟨S, hnorm⟩
-  refine ⟨↑K, inferInstance, inferInstance, inferInstance, LinearIsometryEquiv.ofSurjective T hsurj,
-    hsup, ContinuousMap.ext fun φ ↦ OrderUnit.apply_eq_one_of_mem_stateSpace φ.property.1⟩
+      (S : E ≃ₗᵢ[ℝ] C(K, ℝ)), (∀ a b, S (a ⊔ b) = S a ⊔ S b) ∧ S e = 1 :=
+  have := he.compactSpace_latticeStateSpace
+  ⟨latticeStateSpace e, inferInstance, inferInstance, inferInstance, he.latticeStateSpaceEquiv,
+    he.latticeStateSpaceEquiv_map_sup, he.latticeStateSpaceEquiv_map_unit⟩
 
 end TauCeti.IsOrderUnitNorm
 
