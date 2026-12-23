@@ -33,10 +33,6 @@ For the coordinates other than the first this is the definition of the group str
 homotopies of `TauCeti.squareSweep`, which only move points of the boundary of the square inside the
 boundary, transfer it to the first one.
 
-As a consequence the quotient of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)` is commutative also
-for `n = 0`, although `π₂(Y, B, b)` need not be: reflecting the first coordinate commutes with
-concatenation along the second one and inverts classes, so inversion is a homomorphism.
-
 ## Main definitions and results
 
 * `TauCeti.SingularCube.relClass`: the class of a singular cube, invariant under homotopies through
@@ -46,8 +42,6 @@ concatenation along the second one and inverts classes, so inversion is a homomo
   `TauCeti.SingularCube.relClass_comp_cubeOnSquare_squareSweep`: reflections, transpositions and
   sweeps invert classes.
 * `TauCeti.SingularCube.relClass_eq_mul`: subdividing a cube.
-* `TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup`: the quotient of `π_{n+2}(Y, B, b)`
-  by the action of `π₁(B, b)` is commutative.
 
 ## References
 
@@ -174,10 +168,10 @@ private lemma relClass_comp_reflectMap_succ (c : SingularCube Y (n + 2)) (j : Fi
 private lemma relClass_comp_cubeOnSquare_prodSwap_eq (c : SingularCube Y (n + 2))
     {i j : Fin (n + 2)} (hij : i ≠ j) :
     relClass b (c.comp (cubeOnSquare i j .prodSwap)) = relClass b (c.comp (reflectMap i)) := by
-  rw [← cubeOnSquare_squareReflectFst hij]
+  rw [← cubeOnSquare_prodMap_symm hij]
   by_cases hc : MapsTo c (Cube.boundary (Fin (n + 2))) B
   · exact relClass_congr (homotopicWith_comp_cubeOnSquare hc hij
-      (squareSweep_homotopicWith_prodSwap.symm.trans squareSweep_homotopicWith_squareReflectFst))
+      (squareSweep_homotopicWith_prodSwap.symm.trans squareSweep_homotopicWith_prodMap_symm))
   · rw [relClass_comp_cubeOnSquare_eq_one hc hij Prod.swap_surjective fun x hx ↦
         ⟨x.swap, by
           simp only [mem_squareBoundary_iff, Prod.fst_swap, Prod.snd_swap] at hx ⊢
@@ -194,7 +188,7 @@ which plays a special role in the definition of relative homotopy groups. -/
 theorem relClass_comp_reflectMap (c : SingularCube Y (n + 2)) (i : Fin (n + 2)) :
     relClass b (c.comp (reflectMap i)) = (relClass b c)⁻¹ := by
   refine i.cases ?_ (relClass_comp_reflectMap_succ c)
-  rw [relClass_def, relClass_def, ← freeClass_reflectFst]
+  rw [relClass_def, relClass_def, ← freeClass_comp_prodMap_symm]
   congr 1
   ext w
   simp [reflectMap_apply]
@@ -217,48 +211,6 @@ theorem relClass_comp_cubeOnSquare_squareSweep (c : SingularCube Y (n + 2)) {i j
       (homotopicWith_comp_cubeOnSquare hc hij squareSweep_homotopicWith_prodSwap)
   · rw [relClass_comp_cubeOnSquare_eq_one hc hij surjective_squareSweep surjOn_squareSweep,
       relClass_eq_one_of_not_mapsTo hc, inv_one]
-
-/-! ### Commutativity of the quotient -/
-
-/-- **The quotient of a relative homotopy group by the action of the fundamental group is
-commutative**, also in degree two, where the relative homotopy group itself need not be. -/
-instance _root_.TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup :
-    CommGroup (RelHomotopyGroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ ⧸
-      actionSubgroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) where
-  mul_comm x y := by
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
-    obtain ⟨p, rfl⟩ := mk_surjective x
-    obtain ⟨q, rfl⟩ := mk_surjective y
-    have hB (r : RelGenLoop (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :
-        MapsTo r.val (Cube.prodBoundary (Fin (n + 1))) B := by
-      have := RelGenLoop.mapsTo_prodBoundary r.property
-      rwa [TopPair.range_ofSubset_map] at this
-    have h (s : I) (t : I^Fin (n + 1)) :
-        q.val (s, Function.update t 0 1) = p.val (s, Function.update t 0 0) :=
-      (RelGenLoop.apply_update q s t 0 (.inr rfl)).trans
-        (RelGenLoop.apply_update p s t 0 (.inl rfl)).symm
-    let ρ : C(I × (I^Fin (n + 1)), I × (I^Fin (n + 1))) :=
-      .prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _)
-    have hBρ (r : RelGenLoop (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :
-        MapsTo (r.val.comp ρ) (Cube.prodBoundary (Fin (n + 1))) B := fun w hw ↦ hB r <| by
-      rw [Cube.mem_prodBoundary_iff] at hw ⊢
-      simpa [ρ, or_comm] using hw
-    have h' (s : I) (t : I^Fin (n + 1)) :
-        q.val.comp ρ (s, Function.update t 0 1) = p.val.comp ρ (s, Function.update t 0 0) := by
-      simpa [ρ] using h (σ s) t
-    -- Reflecting the distinguished coordinate commutes with concatenation along another one, so
-    -- inversion is a homomorphism.
-    have key : (cubeTransAt 0 q.val p.val h).comp ρ =
-        cubeTransAt 0 (q.val.comp ρ) (p.val.comp ρ) h' := by
-      ext w
-      simp [ρ, cubeTransAt_apply]
-    have := congrArg (freeClass b) key
-    rw [freeClass_reflectFst, freeClass_cubeTransAt 0 (hB q) (hB p),
-      freeClass_cubeTransAt 0 (hBρ q) (hBρ p),
-      freeClass_reflectFst, freeClass_reflectFst, ← mul_inv_rev, inv_inj,
-      freeClass_coe, freeClass_coe] at this
-    exact this
 
 /-! ### Subdividing a cube -/
 

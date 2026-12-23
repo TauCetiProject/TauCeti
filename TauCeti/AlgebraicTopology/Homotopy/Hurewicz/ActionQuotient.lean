@@ -241,7 +241,8 @@ private theorem relClassHom_endChain_map {b : B}
       range_subset_iff.2 fun y ↦ (c y).property
     rw [NormalizedCubicalChain.map_ofCube, D.endChain_ofCube,
       D.endCube_of_range_subset (hc.trans (subset_enlarge b)), ← NormalizedCubicalChain.map_ofCube]
-    exact NormalizedCubicalChain.relClassHom_map _ (range_subset_iff.2 Subtype.property) _
+    exact NormalizedCubicalChain.relClassHom_map_eq_zero_of_range_subset _
+      (range_subset_iff.2 Subtype.property) _
 
 /-- The deformation of a cube with boundary in `B` is a homotopy through such cubes, so it does not
 change the class of the cube. -/
@@ -363,11 +364,10 @@ theorem bijective_hurewicz_of_simplyConnectedSpace [SimplyConnectedSpace B] (b :
       Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset B, b⟩)) :
     Function.Bijective fun a : RelHomotopyGroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ ↦
       (hurewicz (ModuleCat.of ℤ ℤ) (n + 1) a).hom 1 := by
-  refine ⟨(injective_hurewicz_iff_transport_eq b h).2 fun γ a ↦ ?_,
+  have : SimplyConnectedSpace (TopPair.ofSubset B).snd := ‹SimplyConnectedSpace B›
+  exact ⟨(injective_hurewicz_iff_transport_eq b h).2 (actionSubgroup_eq_bot_iff.1
+      (actionSubgroup_eq_bot (X := ⟨TopPair.ofSubset B, b⟩))),
     surjective_hurewicz b h₀ (isPathConnected_iff_pathConnectedSpace.2 inferInstance) h⟩
-  rw [transport_congr (X := ⟨TopPair.ofSubset B, b⟩)
-      (SimplyConnectedSpace.paths_homotopic γ (Path.refl b)),
-    transport_refl (X := ⟨TopPair.ofSubset B, b⟩), id]
 
 /-- **The relative Hurewicz isomorphism** `πₙ₊₂(Y, B, b) / π₁(B, b) ≃ Hₙ₊₂(Y, B; ℤ)`, for a
 path-connected subset `B` of `Y` such that every point of `Y` is joined by a path to a point of `B`

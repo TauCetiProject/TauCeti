@@ -24,6 +24,10 @@ the group structure: concatenating maps of pairs along a direction of `Iⁿ` mul
 and reversing a map of pairs inverts its class. All other maps have the trivial class by convention,
 and with this convention these rules need no assumption on `B`.
 
+The quotient is commutative, although `π₂(Y, B, b)` need not be: reflecting the distinguished
+coordinate commutes with concatenation along another one and inverts classes, so inversion is a
+homomorphism.
+
 When `B` is simply connected the quotient is `π_{n+1}(Y, B, b)` itself and the class is
 `TauCeti.RelHomotopyGroup.pairClass` (`TauCeti.RelHomotopyGroup.coe_pairClass`).
 
@@ -34,12 +38,14 @@ When `B` is simply connected the quotient is `π_{n+1}(Y, B, b)` itself and the 
   pairs (`TauCeti.RelHomotopyGroup.freeClass_congr`).
 * `TauCeti.RelHomotopyGroup.freeClass_cubeTransAt`, `TauCeti.RelHomotopyGroup.freeClass_cubeSymmAt`:
   compatibility with the group structure.
-* `TauCeti.RelHomotopyGroup.freeClass_reflectFst`: reflecting the distinguished coordinate also
+* `TauCeti.RelHomotopyGroup.freeClass_comp_prodMap_symm`: reflecting the distinguished coordinate also
   inverts the class.
 * `TauCeti.RelHomotopyGroup.freeClass_eq_one_of_range_subset`: maps with values in `B` have the
   trivial class.
 * `TauCeti.RelHomotopyGroup.freeClass_eq_one_of_not_joined`: maps with a value outside the path
   component of `b` in `Y` have the trivial class.
+* `TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup`: the quotient of `π_{n+1}(Y, B, b)`
+  by the action of `π₁(B, b)` is commutative.
 
 ## References
 
@@ -222,48 +228,14 @@ theorem freeClass_cubeSymmAt (j : N) (g : C(I × (I^N), Y)) :
   · rw [freeClass_eq_one_of_homotopicWith_of_not_joined hsymm hyb,
       freeClass_eq_one_of_homotopicWith_of_not_joined hgp hyb, inv_one]
 
-omit [Fintype N] [Nonempty N] in
-/-- Reflecting the distinguished coordinate of a map of pairs has the same effect, up to homotopy
-through maps of pairs, as reversing it along a direction `j` of `I^N`: both are homotopic to
-transposing these two coordinates. -/
-private lemma homotopicWith_reflectFst_cubeSymmAt (j : N) (hg : MapsTo g (Cube.prodBoundary N) B) :
-    (g.comp (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _))).HomotopicWith (cubeSymmAt j g)
-      fun f ↦ MapsTo f (Cube.prodBoundary N) B := by
-  let e := piOptionEquivProdHomeomorph fun _ : Option N ↦ I
-  let c : C(I^(Option N), Y) := g.comp e.toContinuousMap
-  have hc : MapsTo c (Cube.boundary (Option N)) B := fun z hz ↦
-    hg (piOptionEquivProdHomeomorph_mem_prodBoundary_iff.2 hz)
-  have hS := squareSweep_homotopicWith_squareReflectFst.symm.trans
-    squareSweep_homotopicWith_prodSwap
-  have hj : (none : Option N) ≠ some j := (Option.some_ne_none j).symm
-  have hs : cubeOnSquare none (some j) .prodSwap = cubeOnSquare (some j) none .prodSwap := by
-    ext z : 1
-    rw [cubeOnSquare_prodSwap_apply, cubeOnSquare_prodSwap_apply, Equiv.swap_comm]
-  have h₀ := homotopicWith_comp_cubeOnSquare hc hj hS
-  rw [hs] at h₀
-  obtain ⟨F⟩ := h₀.trans (homotopicWith_comp_cubeOnSquare hc hj.symm hS).symm
-  refine ⟨{
-    toFun := fun q ↦ F (q.1, e.symm q.2)
-    continuous_toFun := by fun_prop
-    map_zero_left := fun w ↦ (F.apply_zero _).trans ?_
-    map_one_left := fun w ↦ (F.apply_one _).trans ?_
-    prop' := fun t w hw ↦ F.prop t (piOptionEquivProdHomeomorph_symm_mem_boundary hw) }⟩
-  all_goals
-    simp only [ContinuousMap.comp_apply, cubeSymmAt_apply, c, e]
-    congr 1
-    refine Prod.ext (by simp [cubeOnSquare_apply]) (funext fun i ↦ ?_)
-    rcases eq_or_ne i j with rfl | hij
-    · simp [cubeOnSquare_apply]
-    · simp [cubeOnSquare_apply, hij]
-
 /-- **Reflecting the distinguished coordinate inverts the class** of a map of pairs, as reversing it
 along a direction of `I^N` does (`TauCeti.RelHomotopyGroup.freeClass_cubeSymmAt`). -/
 @[simp]
-theorem freeClass_reflectFst (g : C(I × (I^N), Y)) :
+theorem freeClass_comp_prodMap_symm (g : C(I × (I^N), Y)) :
     freeClass b (g.comp (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _))) =
       (freeClass b g)⁻¹ := by
   by_cases hg : MapsTo g (Cube.prodBoundary N) B
-  · rw [freeClass_congr (homotopicWith_reflectFst_cubeSymmAt (Classical.arbitrary N) hg),
+  · rw [freeClass_congr (homotopicWith_comp_prodMap_symm_cubeSymmAt (Classical.arbitrary N) hg),
       freeClass_cubeSymmAt]
   · rw [freeClass_eq_one_of_not_mapsTo hg, inv_one]
     refine freeClass_eq_one_of_not_mapsTo fun h ↦ hg fun w hw ↦ ?_
@@ -271,5 +243,48 @@ theorem freeClass_reflectFst (g : C(I × (I^N), Y)) :
       rw [Cube.mem_prodBoundary_iff] at hw ⊢
       simpa [or_comm] using hw
     simpa using h hw'
+
+/-! ### Commutativity of the quotient -/
+
+/-- **The quotient of a relative homotopy group by the action of the fundamental group is
+commutative**, also in degree two, where the relative homotopy group itself need not be. -/
+instance commGroupQuotientActionSubgroup :
+    CommGroup (RelHomotopyGroup N ⟨TopPair.ofSubset B, b⟩ ⧸
+      actionSubgroup N ⟨TopPair.ofSubset B, b⟩) where
+  mul_comm x y := by
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
+    obtain ⟨p, rfl⟩ := mk_surjective x
+    obtain ⟨q, rfl⟩ := mk_surjective y
+    let j := Classical.arbitrary N
+    have hB (r : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
+        MapsTo r.val (Cube.prodBoundary N) B := by
+      have := RelGenLoop.mapsTo_prodBoundary r.property
+      rwa [TopPair.range_ofSubset_map] at this
+    have h (s : I) (t : I^N) :
+        q.val (s, Function.update t j 1) = p.val (s, Function.update t j 0) :=
+      (RelGenLoop.apply_update q s t j (.inr rfl)).trans
+        (RelGenLoop.apply_update p s t j (.inl rfl)).symm
+    let ρ : C(I × (I^N), I × (I^N)) :=
+      .prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _)
+    have hBρ (r : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
+        MapsTo (r.val.comp ρ) (Cube.prodBoundary N) B := fun w hw ↦ hB r <| by
+      rw [Cube.mem_prodBoundary_iff] at hw ⊢
+      simpa [ρ, or_comm] using hw
+    have h' (s : I) (t : I^N) :
+        q.val.comp ρ (s, Function.update t j 1) = p.val.comp ρ (s, Function.update t j 0) := by
+      simpa [ρ] using h (σ s) t
+    -- Reflecting the distinguished coordinate commutes with concatenation along another one, so
+    -- inversion is a homomorphism.
+    have key : (cubeTransAt j q.val p.val h).comp ρ =
+        cubeTransAt j (q.val.comp ρ) (p.val.comp ρ) h' := by
+      ext w
+      simp [ρ, cubeTransAt_apply]
+    have := congrArg (freeClass b) key
+    rw [freeClass_comp_prodMap_symm, freeClass_cubeTransAt j (hB q) (hB p),
+      freeClass_cubeTransAt j (hBρ q) (hBρ p),
+      freeClass_comp_prodMap_symm, freeClass_comp_prodMap_symm, ← mul_inv_rev, inv_inj,
+      freeClass_coe, freeClass_coe] at this
+    exact this
 
 end TauCeti.RelHomotopyGroup

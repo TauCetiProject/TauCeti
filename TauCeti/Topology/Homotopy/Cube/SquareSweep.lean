@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Basic
-public import TauCeti.Topology.Homotopy.Cube.Basic
+public import TauCeti.Topology.Homotopy.Cube.Concatenation
 
 /-!
 # Sweeping a square between two paths along its boundary
@@ -37,10 +37,12 @@ relative homotopy classes.
 * `TauCeti.squareSweep`: the sweep of the square, with its values on the four sides. It maps the
   square, and its boundary, onto itself.
 * `TauCeti.squareSweep_homotopicWith_prodSwap`,
-  `TauCeti.squareSweep_homotopicWith_squareReflectFst`: the sweep is homotopic to the transposition
+  `TauCeti.squareSweep_homotopicWith_prodMap_symm`: the sweep is homotopic to the transposition
   and to the reflection through self-maps of `(I², ∂I²)`.
 * `TauCeti.homotopicWith_comp_cubeOnSquare`: such homotopies of the square induce homotopies
   through maps of pairs of maps out of the cube.
+* `TauCeti.homotopicWith_comp_prodMap_symm_cubeSymmAt`: for maps of pairs out of `I × I^N`,
+  reflecting the coordinate in `I` is homotopic to reversing a coordinate of `I^N`.
 -/
 
 public section
@@ -68,6 +70,7 @@ theorem cubeOnSquare_apply (i j : N) (S : C(I × I, I × I)) (z : I^N) :
       Function.update (Function.update z i (S (z i, z j)).1) j (S (z i, z j)).2 :=
   (rfl)
 
+@[simp]
 theorem cubeOnSquare_apply_left (hij : i ≠ j) (S : C(I × I, I × I)) (z : I^N) :
     cubeOnSquare i j S z i = (S (z i, z j)).1 := by
   simp [cubeOnSquare_apply, hij]
@@ -77,6 +80,7 @@ theorem cubeOnSquare_apply_right (S : C(I × I, I × I)) (z : I^N) :
     cubeOnSquare i j S z j = (S (z i, z j)).2 := by
   simp [cubeOnSquare_apply]
 
+@[simp]
 theorem cubeOnSquare_apply_of_ne (hi : k ≠ i) (hj : k ≠ j) (S : C(I × I, I × I)) (z : I^N) :
     cubeOnSquare i j S z k = z k := by
   simp [cubeOnSquare_apply, hi, hj]
@@ -324,18 +328,12 @@ theorem mapsTo_squareSweep : MapsTo squareSweep squareBoundary squareBoundary :=
   obtain ⟨F⟩ := squareSweep_homotopicWith_prodSwap
   simpa using F.prop 0
 
-/-- The reflection `(s, t) ↦ (1 - s, t)` of the square. -/
-def squareReflectFst : C(I × I, I × I) :=
-  ⟨fun x ↦ (σ x.1, x.2), by fun_prop⟩
-
+/-- Applying the reflection `(s, t) ↦ (1 - s, t)` of the square to two coordinates of the cube
+reflects the first of them. -/
 @[simp]
-theorem squareReflectFst_apply (x : I × I) : squareReflectFst x = (σ x.1, x.2) :=
-  (rfl)
-
-/-- Applying the reflection of the square to two coordinates of the cube reflects the first of
-them. -/
-theorem cubeOnSquare_squareReflectFst {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
-    cubeOnSquare i j squareReflectFst = SingularCube.reflectMap i := by
+theorem cubeOnSquare_prodMap_symm {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
+    cubeOnSquare i j (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id I)) =
+      SingularCube.reflectMap i := by
   ext z k
   rcases eq_or_ne k j with rfl | hkj
   · simp [SingularCube.reflectMap_apply, hij.symm]
@@ -345,8 +343,8 @@ theorem cubeOnSquare_squareReflectFst {m : ℕ} {i j : Fin m} (hij : i ≠ j) :
 
 /-- **The sweep is homotopic to the reflection** `(s, t) ↦ (1 - s, t)` through self-maps of the pair
 `(I², ∂I²)`. -/
-theorem squareSweep_homotopicWith_squareReflectFst :
-    squareSweep.HomotopicWith squareReflectFst
+theorem squareSweep_homotopicWith_prodMap_symm :
+    squareSweep.HomotopicWith (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id I))
       fun f ↦ MapsTo f squareBoundary squareBoundary :=
   squareSweep_homotopicWith_of_segments (fun t ↦ (1 + t, t)) (by fun_prop)
     (fun s t ↦ by
@@ -354,5 +352,40 @@ theorem squareSweep_homotopicWith_squareReflectFst :
       simp [boundarySegment, projIcc_of_le_left, projIcc_of_right_le,
         unitInterval.le_one, unitInterval.nonneg, h])
     (.inr (by simp)) (.inr (by norm_num))
+
+/-- Reflecting the coordinate in `I` of a map of pairs out of `I × I^N` has the same effect, up to
+homotopy through maps of pairs, as reversing it along a direction `j` of `I^N`: both are homotopic
+to transposing these two coordinates. -/
+theorem homotopicWith_comp_prodMap_symm_cubeSymmAt {N Y : Type*} [DecidableEq N]
+    [TopologicalSpace Y] {B : Set Y} {g : C(I × (I^N), Y)} (j : N)
+    (hg : MapsTo g (Cube.prodBoundary N) B) :
+    (g.comp (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _))).HomotopicWith (cubeSymmAt j g)
+      fun f ↦ MapsTo f (Cube.prodBoundary N) B := by
+  let e := piOptionEquivProdHomeomorph fun _ : Option N ↦ I
+  let c : C(I^(Option N), Y) := g.comp e.toContinuousMap
+  have hc : MapsTo c (Cube.boundary (Option N)) B := fun z hz ↦
+    hg (piOptionEquivProdHomeomorph_mem_prodBoundary_iff.2 hz)
+  have hS := squareSweep_homotopicWith_prodMap_symm.symm.trans
+    squareSweep_homotopicWith_prodSwap
+  have hj : (none : Option N) ≠ some j := (Option.some_ne_none j).symm
+  have hs : cubeOnSquare none (some j) .prodSwap = cubeOnSquare (some j) none .prodSwap := by
+    ext z : 1
+    rw [cubeOnSquare_prodSwap_apply, cubeOnSquare_prodSwap_apply, Equiv.swap_comm]
+  have h₀ := homotopicWith_comp_cubeOnSquare hc hj hS
+  rw [hs] at h₀
+  obtain ⟨F⟩ := h₀.trans (homotopicWith_comp_cubeOnSquare hc hj.symm hS).symm
+  refine ⟨{
+    toFun := fun q ↦ F (q.1, e.symm q.2)
+    continuous_toFun := by fun_prop
+    map_zero_left := fun w ↦ (F.apply_zero _).trans ?_
+    map_one_left := fun w ↦ (F.apply_one _).trans ?_
+    prop' := fun t w hw ↦ F.prop t (piOptionEquivProdHomeomorph_symm_mem_boundary hw) }⟩
+  all_goals
+    simp only [ContinuousMap.comp_apply, cubeSymmAt_apply, c, e]
+    congr 1
+    refine Prod.ext (by simp [cubeOnSquare_apply]) (funext fun i ↦ ?_)
+    rcases eq_or_ne i j with rfl | hij
+    · simp [cubeOnSquare_apply]
+    · simp [cubeOnSquare_apply, hij]
 
 end TauCeti

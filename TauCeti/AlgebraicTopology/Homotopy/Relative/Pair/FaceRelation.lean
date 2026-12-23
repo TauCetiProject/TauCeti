@@ -54,7 +54,8 @@ coordinate, whose classes then agree.
 * `TauCeti.NormalizedCubicalChain.relClassHom`: the homomorphism from normalized integral cubical
   `(n + 2)`-chains of `Y` to the quotient of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)`.
 * `TauCeti.NormalizedCubicalChain.relClassHom_boundary_ofCube`: **the face relation**.
-* `TauCeti.NormalizedCubicalChain.relClassHom_map`: chains of `B` have trivial class.
+* `TauCeti.NormalizedCubicalChain.relClassHom_map_eq_zero_of_range_subset`: chains of `B` have
+  trivial class.
 
 ## References
 
@@ -109,13 +110,11 @@ variable {m : ℕ} {c : SingularCube Y (m + 1)}
 private def sweepMap (l : Fin m) : C(I^Fin (m + 1), I^Fin (m + 1)) :=
   cubeOnSquare l.castSucc l.succ squareSweep
 
-private lemma castSucc_ne_succ (l : Fin m) : l.castSucc ≠ l.succ := Fin.castSucc_lt_succ.ne
-
 /-- The sweep collapses the faces `z (l + 1) = 0` and `z (l + 1) = 1` to edges. -/
 private lemma EdgesMapTo.comp_sweepMap_mem (hc : EdgesMapTo B c) {l : Fin m} {z : I^Fin (m + 1)}
     (hz : z l.succ = 0 ∨ z l.succ = 1) : c (sweepMap l z) ∈ B := by
-  refine hc (castSucc_ne_succ l) ?_ ?_ <;> rcases hz with hz | hz <;>
-    simp [sweepMap, cubeOnSquare_apply_left (castSucc_ne_succ l), hz]
+  refine hc l.castSucc_lt_succ.ne ?_ ?_ <;> rcases hz with hz | hz <;>
+    simp [sweepMap, cubeOnSquare_apply_left l.castSucc_lt_succ.ne, hz]
 
 private lemma sweepMap_apply_of_ne {l : Fin m} {i : Fin (m + 1)} (h : i ≠ l.castSucc)
     (h' : i ≠ l.succ) (z : I^Fin (m + 1)) : sweepMap l z i = z i :=
@@ -139,7 +138,7 @@ private lemma EdgesMapTo.comp_sweepMap (hc : EdgesMapTo B c) (l : Fin m) :
       rw [mem_squareBoundary_iff]; tauto)
     rw [mem_squareBoundary_iff, ← or_assoc] at h
     rcases h with h | h
-    · exact hc hij hi₂ (by rwa [sweepMap, cubeOnSquare_apply_left (castSucc_ne_succ l)])
+    · exact hc hij hi₂ (by rwa [sweepMap, cubeOnSquare_apply_left l.castSucc_lt_succ.ne])
     · exact hc hil hi₂ (by rwa [sweepMap, cubeOnSquare_apply_right])
   · exact hc hij hi₂ (by rwa [sweepMap_apply_of_ne hj' hjl])
 
@@ -210,8 +209,8 @@ private lemma EdgesMapTo.face_comp_sweepMap_mem (hc : EdgesMapTo B c) {l : Fin m
   have hl : (l.castSucc.insertNth t y : I^Fin (m + 1)) l.succ = y l :=
     Fin.insertNth_castSucc_apply_succ l t y
   rw [face_apply, ContinuousMap.comp_apply]
-  rcases ht with rfl | rfl <;> refine hc (castSucc_ne_succ l) ?_ ?_ <;>
-    simp [sweepMap, cubeOnSquare_apply_left (castSucc_ne_succ l), hl,
+  rcases ht with rfl | rfl <;> refine hc l.castSucc_lt_succ.ne ?_ ?_ <;>
+    simp [sweepMap, cubeOnSquare_apply_left l.castSucc_lt_succ.ne, hl,
       squareSweep_apply_zero_left_of_half hy', squareSweep_apply_one_left_of_half hy']
 
 end Sweep
@@ -243,7 +242,7 @@ private lemma sum_relFaceTerm_comp_sweepMap (hc : EdgesMapTo B c) (l : Fin (n + 
     ∑ j, relFaceTerm b (c.comp (sweepMap l)) j = -∑ j, relFaceTerm b c j := by
   have hf' := edgesMapTo_iff.1 (hc.comp_sweepMap l)
   rw [eq_neg_iff_add_eq_zero, ← Finset.sum_add_distrib,
-    Fintype.sum_eq_add l.castSucc l.succ (castSucc_ne_succ l)]
+    Fintype.sum_eq_add l.castSucc l.succ l.castSucc_lt_succ.ne]
   · rw [relFaceTerm_eq_zero (j := l.succ) fun z hz ↦ hc.comp_sweepMap_mem hz]
     simp only [relFaceTerm]
     rw [relClass_eq_mul (hf' l.castSucc 0 (.inl rfl)) l fun y hy ↦
@@ -259,7 +258,7 @@ private lemma sum_relFaceTerm_comp_sweepMap (hc : EdgesMapTo B c) (l : Fin (n + 
     obtain ⟨i', hi'⟩ := Fin.exists_succAbove_eq hj'.symm
     have hii' : i ≠ i' := by
       rintro rfl
-      exact castSucc_ne_succ l (hi.symm.trans hi')
+      exact l.castSucc_lt_succ.ne (hi.symm.trans hi')
     simp only [relFaceTerm, face_comp_sweepMap_of_ne hi hi',
       relClass_comp_cubeOnSquare_squareSweep _ hii', ofMul_inv]
     module
@@ -338,8 +337,9 @@ theorem relClassHom_boundary_ofCube {c : SingularCube Y (n + 3)}
   simpa only [map_zsmul, map_sub, relClassHom_ofCube, relFaceTerm] using this
 
 /-- Chains pushed forward along a map with values in `B` have trivial class. -/
-theorem relClassHom_map {X : Type*} [TopologicalSpace X] (f : C(X, Y)) (hf : range f ⊆ B)
-    (g : NormalizedCubicalChain X ℤ (n + 2)) : relClassHom b n (map ℤ f (n + 2) g) = 0 := by
+theorem relClassHom_map_eq_zero_of_range_subset {X : Type*} [TopologicalSpace X]
+    (f : C(X, Y)) (hf : range f ⊆ B) (g : NormalizedCubicalChain X ℤ (n + 2)) :
+    relClassHom b n (map ℤ f (n + 2) g) = 0 := by
   induction g using NormalizedCubicalChain.induction_on with
   | zero => simp
   | add g g' h h' => simp [h, h']
