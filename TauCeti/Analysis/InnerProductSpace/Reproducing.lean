@@ -19,7 +19,9 @@ symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squa
 kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of
 `‖h x‖²` over the unit ball of `H` (`RKHS.isGreatest_norm_apply_sq`). For a space of functions
 with values in any Hilbert space, a bound `‖K(x, x)‖ ≤ r²` gives `‖f x‖ ≤ ‖f‖ |r|`
-(`RKHS.norm_apply_le_of_norm_kernel_le`).
+(`RKHS.norm_apply_le_of_norm_kernel_le`), so composing evaluation at `x` with a `G`-Lipschitz map
+moves values by at most `G ‖f - g‖ |r|` (`RKHS.dist_comp_apply_le_of_norm_kernel_le`). For a real
+space, composing evaluation with a convex function is convex (`RKHS.convexOn_comp_apply`).
 
 Its expansion over an orthonormal or Hilbert basis is Mathlib's `RKHS.sum_outerKernel` and
 `RKHS.hasSum_outerKernel_apply`, evaluated at `1`.
@@ -41,7 +43,7 @@ norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
 
 public section
 
-open scoped ComplexConjugate InnerProductSpace
+open scoped ComplexConjugate InnerProductSpace NNReal
 
 namespace RKHS
 
@@ -123,7 +125,30 @@ theorem norm_apply_le_of_norm_kernel_le {x : X} {r : ℝ} (hr : ‖kernel H x x�
   exact (norm_apply_le f x).trans
     (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hr) (norm_nonneg f))
 
+/-- If the kernel is bounded by `r ^ 2` on the diagonal at `x` and `c` is `G`-Lipschitz, the
+values of `c` at `f x` and `g x` are at distance at most `G * (‖f - g‖ * |r|)`. -/
+theorem dist_comp_apply_le_of_norm_kernel_le {M : Type*} [PseudoMetricSpace M] {c : V → M}
+    {G : ℝ≥0} (hc : LipschitzWith G c) {x : X} {r : ℝ} (hr : ‖kernel H x x‖ ≤ r ^ 2) (f g : H) :
+    dist (c (f x)) (c (g x)) ≤ G * (‖f - g‖ * |r|) :=
+  hc.dist_le_mul_of_le <| by
+    simpa only [dist_eq_norm, coe_sub, Pi.sub_apply] using
+      norm_apply_le_of_norm_kernel_le hr (f - g)
+
 end Bound
+
+section Convex
+
+variable {H X V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [RKHS ℝ H X V]
+
+/-- Composing evaluation at `x` with a convex function `c` gives a convex function on the
+space. -/
+theorem convexOn_comp_apply {s : Set V} {c : V → ℝ} (hc : ConvexOn ℝ s c) (x : X) :
+    ConvexOn ℝ ((fun f : H ↦ f x) ⁻¹' s) fun f : H ↦ c (f x) := by
+  have he : ⇑(eval H x).toLinearMap = fun f : H ↦ f x := funext fun f ↦ eval_apply x f
+  simpa only [he, Function.comp_def] using hc.comp_linearMap (eval H x).toLinearMap
+
+end Convex
 
 section MinimalNorm
 

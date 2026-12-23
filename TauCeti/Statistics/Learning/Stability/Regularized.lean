@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Analysis.InnerProductSpace.Reproducing
@@ -53,18 +54,6 @@ namespace TauCeti
 variable {X Y H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [RKHS ℝ H X ℝ] [Fintype ι]
 
-omit [Fintype ι] in
-/-- For a `G`-Lipschitz loss, the losses of two functions at a point differ by at most `G |r|`
-times their distance, where the kernel is bounded by `r²` on the diagonal. -/
-private theorem abs_sub_le_mul_norm_sub {c : ℝ → ℝ} {G : ℝ≥0} (hc : LipschitzWith G c) {r : ℝ}
-    (hr : ∀ x, ‖RKHS.kernel H x x‖ ≤ r ^ 2) (f f' : H) (x : X) :
-    |c (f' x) - c (f x)| ≤ G * (‖f' - f‖ * |r|) := by
-  have hl := hc.dist_le_mul (f' x) (f x)
-  rw [Real.dist_eq, Real.dist_eq] at hl
-  refine hl.trans (mul_le_mul_of_nonneg_left ?_ G.coe_nonneg)
-  simpa only [RKHS.coe_sub, Pi.sub_apply, Real.norm_eq_abs] using
-    RKHS.norm_apply_le_of_norm_kernel_le (hr x) (f' - f)
-
 omit [CompleteSpace H] in
 /-- The empirical part of the objective of a loss convex in the prediction is convex. -/
 private theorem convexOn_sum_div_card {c : Y → ℝ → ℝ} (hconv : ∀ y, ConvexOn ℝ univ (c y))
@@ -72,9 +61,7 @@ private theorem convexOn_sum_div_card {c : Y → ℝ → ℝ} (hconv : ∀ y, Co
     ConvexOn ℝ univ fun h : H ↦ (∑ j, c (S j).2 (h (S j).1)) / Fintype.card ι := by
   have hsum : ConvexOn ℝ univ fun h : H ↦ ∑ j, c (S j).2 (h (S j).1) :=
     convexOn_sum convex_univ fun j _ ↦ by
-      have := (hconv (S j).2).comp_linearMap (RKHS.eval H (S j).1).toLinearMap
-      rw [preimage_univ] at this
-      exact this.congr fun g _ ↦ by simp [RKHS.eval_apply]
+      simpa only [preimage_univ] using RKHS.convexOn_comp_apply (H := H) (hconv (S j).2) (S j).1
   exact (hsum.smul (inv_nonneg.2 (Nat.cast_nonneg (Fintype.card ι)))).congr fun h _ ↦ by
     simp only [smul_eq_mul, div_eq_inv_mul]
 
@@ -110,7 +97,9 @@ theorem norm_sub_le_of_isMinOn_regularized [DecidableEq ι] {c : Y → ℝ → �
   have e1 := e h
   have e2 := e h'
   -- The Lipschitz bound on the replaced terms.
-  have hpt (z : X × Y) := abs_sub_le_mul_norm_sub (hlip z.2) hr h h' z.1
+  have hpt (z : X × Y) : |c z.2 (h' z.1) - c z.2 (h z.1)| ≤ G * (‖h' - h‖ * |r|) := by
+    simpa only [Real.dist_eq] using
+      RKHS.dist_comp_apply_le_of_norm_kernel_le (hlip z.2) (hr z.1) h' h
   have hd : 2 * lam * ‖h' - h‖ ^ 2 ≤ 2 * (G * (‖h' - h‖ * |r|)) / Fintype.card ι := by
     have hsum : 2 * lam * ‖h' - h‖ ^ 2 ≤
         ((c (S i).2 (h' (S i).1) - c (S i).2 (h (S i).1)) -
@@ -120,12 +109,9 @@ theorem norm_sub_le_of_isMinOn_regularized [DecidableEq ι] {c : Y → ℝ → �
       linarith
     refine hsum.trans (div_le_div_of_nonneg_right ?_ hn.le)
     linarith [(abs_le.1 (hpt (S i))).2, (abs_le.1 (hpt w)).1]
-  rcases (norm_nonneg (h' - h)).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    positivity
-  · rw [le_div_iff₀ (mul_pos hn hlam)]
-    rw [le_div_iff₀ hn] at hd
-    nlinarith
+  refine le_div_of_mul_sq_le_mul (mul_pos hn hlam) (by positivity) (norm_nonneg _) ?_
+  rw [le_div_iff₀ hn] at hd
+  linarith
 
 /-- **Uniform stability of regularized kernel methods.** Let the kernel be bounded by `r²` on
 the diagonal and the loss `c y` be convex and `G`-Lipschitz in the prediction, and let `A S`
@@ -142,8 +128,9 @@ theorem uniformStability_rkhs_regularized [DecidableEq ι] (c : Y → ℝ → �
   have hA' :=
     norm_sub_le_of_isMinOn_regularized hconv hlip hlam hr (hA S) (hA (Function.update S i w))
   calc |c z.2 (A (Function.update S i w) z.1) - c z.2 (A S z.1)|
-      ≤ G * (‖A (Function.update S i w) - A S‖ * |r|) :=
-        abs_sub_le_mul_norm_sub (hlip z.2) hr _ _ z.1
+      ≤ G * (‖A (Function.update S i w) - A S‖ * |r|) := by
+        simpa only [Real.dist_eq] using
+          RKHS.dist_comp_apply_le_of_norm_kernel_le (hlip z.2) (hr z.1) _ _
     _ ≤ G * (G * |r| / (Fintype.card ι * lam) * |r|) := by gcongr
     _ = (G : ℝ) ^ 2 * r ^ 2 / (Fintype.card ι * lam) := by
         rw [← sq_abs r]
