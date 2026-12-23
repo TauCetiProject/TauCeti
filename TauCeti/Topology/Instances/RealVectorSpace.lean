@@ -27,8 +27,9 @@ the resulting continuous bilinear map is bounded, so a continuous action of a no
 a real normed space satisfies `‖r • x‖ ≤ C * ‖r‖ * ‖x‖` for some `C`.
 
 For a Hausdorff real topological vector space with separately continuous ring multiplication,
-`map_real_smul` gives scalar compatibility in both slots:
-`NonUnitalNonAssocRing.isScalarTower_real`.
+`NonUnitalNonAssocRing.isScalarTower_real` gives scalar compatibility in the first slot.
+Compatibility in the second slot follows from the automatic `TauCeti.smulCommClass_real`
+instance below.
 Likewise, a scalar type acting on a Hausdorff real topological vector space by continuous additive maps
 acts by real-linear maps, so its action commutes with real scalars
 (`ContinuousConstSMul.smulCommClass_real`), and a ring that is a real topological vector space
