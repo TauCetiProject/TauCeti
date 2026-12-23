@@ -28,6 +28,18 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
+/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
+theorem nonempty_tensor_sheaf_iso_unit (I : X.IdealSheafData)
+    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
+    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
+  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at hL
+  obtain ⟨e⟩ := hL
+  let i : I.sheaf ≅ L.obj.dual :=
+    (eqToIso hI.toInvertibleSheaf_obj).symm ≪≫ e ≪≫ eqToIso L.dual_obj
+  let t : L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules := whiskerLeftIso L.obj i ≪≫ L.evaluationDualIsoSheaf
+  exact ⟨t⟩
+
 /-- When first cohomology of the structure sheaf vanishes, the dimension of sections of
 the divisor bundle is the sum of those of the structure sheaf and the normal bundle. -/
 theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier (I : X.IdealSheafData)
@@ -37,11 +49,7 @@ theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier (I : X.IdealSheafDa
     (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1)) :
     Module.finrank k (Cohomology L.obj 0) = Module.finrank k (Cohomology (𝟙_ X.Modules) 0) +
       Module.finrank k (Cohomology ((Scheme.Modules.pullback I.subschemeι).obj L.obj) 0) := by
-  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at hL
-  obtain ⟨e⟩ := hL
-  let i : I.sheaf ≅ L.obj.dual :=
-    (eqToIso hI.toInvertibleSheaf_obj).symm ≪≫ e ≪≫ eqToIso L.dual_obj
-  let t : L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules := whiskerLeftIso L.obj i ≪≫ L.evaluationDualIsoSheaf
+  obtain ⟨t⟩ := nonempty_tensor_sheaf_iso_unit I L hI hL
   have ht := (subsingleton_cohomology_congr t 1).mpr hvan
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
   have hh := I.eulerCharBelow_sub_tensor_sheaf_of_subsingleton k E 1
@@ -70,14 +78,13 @@ theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos (I : X.IdealSheaf
     (hcover : ∀ x : I.subscheme, ∃ i, x ∈ Set.range (f i))
     (hd : ∀ i, ((InvertibleSheaf.pullback (f i)).obj
       ((InvertibleSheaf.pullback I.subschemeι).obj L)).eulerDegree k ≤ 0) :
-    let N := (InvertibleSheaf.pullback I.subschemeι).obj L
     Module.finrank k (Cohomology L.obj 0) = Module.finrank k (Cohomology (𝟙_ X.Modules) 0) +
-      if LineBundleClass.mk N = 1 then
+      if LineBundleClass.mk ((InvertibleSheaf.pullback I.subschemeι).obj L) = 1 then
         Module.finrank k (Cohomology (𝟙_ I.subscheme.Modules) 0) else 0 := by
-  classical
-  intro N
+  let N := (InvertibleSheaf.pullback I.subschemeι).obj L
   rw [finrank_cohomology_zero_eq_add_of_isEffectiveCartier k I L hI hL hvan]
   congr 1
+  -- The underlying module of the invertible pullback is the module pullback.
   change Module.finrank k (Cohomology N.obj 0) = _
   split
   · next h =>

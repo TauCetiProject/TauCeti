@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.CartierPencil
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Cartier.Pencil
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReducedUnion
 
 /-!
 # Pencils cut out by sums of integral divisors
 
-Suppose a connected sum of distinct integral Cartier divisors has nonpositive normal
-degree on each component and the ambient first structure sheaf cohomology vanishes.
-If the linear system has dimension one, its defining section extends to a generating
-pair. The resulting map to the projective line has the original sum as a scheme-theoretic
-fibre. No algebraic closure hypothesis on the base field is needed.
+Let D be a connected sum of distinct integral effective Cartier divisors that are
+proper curves. Suppose L = 𝒪_X(D) has nonpositive degree on each component and
+H¹(X, 𝒪_X) vanishes. If h⁰(X, 𝒪_X) < h⁰(X, L), a morphism to the projective line
+has D as its scheme-theoretic fibre over a rational point.
 -/
 
 public section
@@ -32,7 +31,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- A pencil of divisors with nonpositive normal degrees realizes the sum as the
 scheme-theoretic fibre over a rational point. -/
-theorem exists_projectiveMap_of_finrank_eq_two_of_prod
+theorem exists_comap_ker_eq_prod_of_finrank_lt
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {ι : Type v} [Fintype ι] (J : ι → X.IdealSheafData)
     (hJ : ∀ i, (J i).IsEffectiveCartier) (hn : Pairwise fun i j ↦ ¬ J i ≤ J j)
@@ -42,11 +41,11 @@ theorem exists_projectiveMap_of_finrank_eq_two_of_prod
     [∀ i, IsIntegral (J i).subscheme]
     [∀ i, IsProper ((J i).subscheme ↘ Spec (.of k))]
     [∀ i, RelativeDimensionLE 1 ((J i).subscheme ↘ Spec (.of k))]
-    (hd : ∀ i, ((InvertibleSheaf.pullback (inclusion (prod_le_factor J i))).obj
+    (hd : ∀ i, ((InvertibleSheaf.pullback
+      (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i)))).obj
       ((InvertibleSheaf.pullback (∏ i, J i).subschemeι).obj L)).eulerDegree k ≤ 0)
     (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1))
-    (hX : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) = 1)
-    (h : Module.finrank k (Cohomology L.obj 0) = 2) :
+    (h : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) < Module.finrank k (Cohomology L.obj 0)) :
     let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) k
     ∃ (g : X ⟶ Proj A) (σ : Spec (.of k) ⟶ Proj A),
       g ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) ∧ σ ≫ Proj.toSpecCoeff A = 𝟙 _ ∧
@@ -56,16 +55,16 @@ theorem exists_projectiveMap_of_finrank_eq_two_of_prod
   have hD : I.IsEffectiveCartier := TauCeti.isEffectiveCartier_prod (fun i _ ↦ hJ i)
   let : IsReduced I.subscheme :=
     isReduced_subscheme_prod J (fun i ↦ (hJ i).locallyPrincipal) hn Finset.univ
-  have : FiniteDimensional k (Cohomology L.obj 0) := Module.finite_of_finrank_eq_succ h
-  let f := fun i ↦ inclusion (prod_le_factor J i)
+  have : FiniteDimensional k (Cohomology L.obj 0) :=
+    Module.finite_of_finrank_pos (Nat.zero_le _ |>.trans_lt h)
+  let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
   have he := finrank_cohomology_zero_of_eulerDegree_pullback_nonpos k I L hD hL hvan
     (Y := fun i ↦ (J i).subscheme) f (fun i ↦ (f i).isClosedEmbedding.isClosed_range)
     (locallyFinite_of_finite _) (exists_mem_range_inclusion_prod J) hd
-  dsimp only at he
   have ht : LineBundleClass.mk ((InvertibleSheaf.pullback I.subschemeι).obj L) = 1 := by
     by_contra ht
-    rw [ite_eq_right ht, h, hX] at he
-    contradiction
+    rw [ite_eq_right ht, add_zero] at he
+    exact h.ne he.symm
   obtain ⟨s, hs, _, hg, σ, hσ, _, heq⟩ :=
     L.exists_projectiveMap_of_mk_pullback_eq_one hD hL hvan ht (X ↘ Spec (.of k))
   exact ⟨_, σ, hg, hσ, heq⟩

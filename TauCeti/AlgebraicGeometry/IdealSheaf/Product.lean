@@ -22,6 +22,22 @@ public section
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
+section
+variable {X : Scheme} {ι : Type*} {I J : X.IdealSheafData}
+
+theorem mul_le_left : I * J ≤ I := fun _ ↦ Ideal.mul_le_left
+
+theorem mul_le_right : I * J ≤ J := fun _ ↦ Ideal.mul_le_right
+
+/-- A finite product lies in every factor indexed by the set. -/
+theorem finset_prod_le_of_mem (J : ι → X.IdealSheafData) {s : Finset ι} {i : ι}
+    (hi : i ∈ s) : ∏ j ∈ s, J j ≤ J i := by
+  obtain ⟨K, hK⟩ := Finset.dvd_prod_of_mem J hi
+  rw [hK]
+  exact mul_le_left
+
+end
+
 /-- The support of a finite product of ideal sheaves is the supremum of their supports. -/
 @[simp]
 theorem support_finset_prod {X : Scheme} {ι : Type*} (s : Finset ι) (I : ι → X.IdealSheafData) :

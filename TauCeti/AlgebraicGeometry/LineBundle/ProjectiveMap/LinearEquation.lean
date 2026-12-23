@@ -47,6 +47,15 @@ theorem comap_zeroIdealSheaf_projectiveMap (p : 𝒜 1) :
   exact (zeroIdealSheaf_hom_app ((pullback g).obj T)
     (L.projectiveMapPullbackTwistingSheafIso s c hc) _).symm
 
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace AlgebraicGeometry.Proj
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+variable {J R : Type u} [CommRing R]
+local notation "𝒜" => MvPolynomial.homogeneousSubmodule J R
 local notation "T" => Proj.twistingSheaf 𝒜 1
 local notation "C" => Proj.polynomialCoordinateSection (R := R) (I := J) ⊤
 
@@ -83,6 +92,7 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
           L.obj.unitHomEquivTop.apply_symm_apply (s i)
         rw [← h1]
         have h := congrArg (𝟙_ (InvertibleSheaf X)).obj.unitHomEquivTop a.hom_inv_id
+        -- The unit here is the underlying module of the trivial invertible sheaf.
         erw [Scheme.Modules.unitHomEquivTop_comp, Scheme.Modules.unitHomEquivTop_apply _ (𝟙 _)] at h
         exact h
     · next hj => exact (congrArg (e.inv.app ⊤) (hz j hj)).trans (map_zero _)
@@ -125,7 +135,8 @@ theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
   have he : b ≫ σ = g := by
     let d := ((Scheme.ΓSpecIso (.of R)).inv ≫ b.appTop).hom
     have hd : b = I.subscheme.toSpecΓ ≫ Spec.map (CommRingCat.ofHom d) := by
-      change b = I.subscheme.toSpecΓ ≫ Spec.map ((Scheme.ΓSpecIso (.of R)).inv ≫ b.appTop)
+      refine Eq.trans ?_ (congrArg (fun z ↦ I.subscheme.toSpecΓ ≫ Spec.map z)
+        (CommRingCat.ofHom_hom ((Scheme.ΓSpecIso (.of R)).inv ≫ b.appTop)).symm)
       simp [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc]
     obtain ⟨_, h₁⟩ := eq_single i g hg d hd
     obtain ⟨_, h₂⟩ := eq_single i (b ≫ σ) hb d
@@ -134,4 +145,4 @@ theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
   exact (b.le_ker_comp σ).trans_eq ((congrArg Scheme.Hom.ker he).trans I.ker_subschemeι)
 
 
-end TauCeti.AlgebraicGeometry.InvertibleSheaf
+end AlgebraicGeometry.Proj

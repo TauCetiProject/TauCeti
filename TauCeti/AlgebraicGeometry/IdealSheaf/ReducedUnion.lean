@@ -43,12 +43,12 @@ theorem mul_le_iff_of_isIntegral (I J K : X.IdealSheafData) [IsIntegral I.subsch
     rwa [le_support_iff_le_vanishingIdeal, le_support_iff_le_vanishingIdeal,
       I.vanishingIdeal_support_of_isReduced] at hor
   · rintro (h | h)
-    · exact le_trans (show J * K ≤ J from fun _ ↦ Ideal.mul_le_left) h
-    · exact le_trans (show J * K ≤ K from fun _ ↦ Ideal.mul_le_right) h
+    · exact le_trans mul_le_left h
+    · exact le_trans mul_le_right h
 
 /-- The residual to a closed subscheme in an integral scheme is the whole integral scheme
 if the closed subscheme does not contain it. -/
-theorem colon_eq_of_isIntegral (I J : X.IdealSheafData) [IsIntegral I.subscheme]
+theorem colon_eq_self_of_not_le (I J : X.IdealSheafData) [IsIntegral I.subscheme]
     (h : ¬ J ≤ I) : I.colon J = I :=
   le_antisymm (((I.mul_le_iff_of_isIntegral _ _).mp (I.colon_mul_le J)).resolve_right h)
     (le_colon I J)
@@ -56,15 +56,9 @@ theorem colon_eq_of_isIntegral (I J : X.IdealSheafData) [IsIntegral I.subscheme]
 section
 variable [Fintype ι] (J : ι → X.IdealSheafData)
 
-/-- The product of ideal sheaves lies in each factor. -/
-theorem prod_le_factor (i : ι) : ∏ j, J j ≤ J i := by
-  obtain ⟨K, hK⟩ := Finset.dvd_prod_of_mem J (Finset.mem_univ i)
-  rw [hK]
-  exact fun U ↦ Ideal.mul_le_left
-
 /-- The factors cover the scheme cut out by their product. -/
 theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
-    ∃ i, x ∈ Set.range (inclusion (prod_le_factor J i)) := by
+    ∃ i, x ∈ Set.range (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))) := by
   let D := ∏ j, J j
   have hx : D.subschemeι x ∈ (D.support : Set X) := by
     rw [← range_subschemeι]
@@ -96,7 +90,7 @@ theorem prod_eq_iInf_of_isIntegral (s : Finset ι) :
     have he : (⨅ j ∈ s, J j).colon (J i) = ⨅ j ∈ s, J j := by
       simp only [iInf_colon]
       refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
-      exact colon_eq_of_isIntegral _ _ (hn (by rintro rfl; contradiction))
+      exact colon_eq_self_of_not_le _ _ (hn (by rintro rfl; contradiction))
     rw [Finset.prod_insert hi, ih, Finset.iInf_insert, inf_comm,
       inf_eq_colon_mul _ _ (hc i), he, mul_comm]
 

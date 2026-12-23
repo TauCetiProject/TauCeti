@@ -63,6 +63,7 @@ theorem mk_eq_one_of_ne_zero_of_eulerDegree_pullback_nonpos
     (L.isClosed_nonvanishingLocus_of_cover f hc hl hcover s fun i ↦ ?_)).ge
   rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
   let M := (pullback (f i)).obj L
+  -- Transport the section along pullback_obj_obj before testing its nonvanishing locus.
   have key : ∀ (P : (Y i).Modules) [SheafOfModules.isInvertible _ P] (_ : M.obj = P)
       (t : Γ(P, ⊤)), P.nonvanishingLocus t = ⊥ ∨ P.nonvanishingLocus t = ⊤ := by
     rintro P _ rfl t

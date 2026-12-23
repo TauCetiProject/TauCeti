@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.LinearEquation
 
@@ -64,11 +65,7 @@ theorem mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top
       ∃ s z : Γ(L.obj, ⊤), L.zeroIdealSheaf s = I ∧
         L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
   obtain ⟨s, hs⟩ := L.exists_zeroIdealSheaf_eq hI hL
-  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at hL
-  obtain ⟨e⟩ := hL
-  let i : I.sheaf ≅ L.obj.dual :=
-    (eqToIso hI.toInvertibleSheaf_obj).symm ≪≫ e ≪≫ eqToIso L.dual_obj
-  let t : L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules := whiskerLeftIso L.obj i ≪≫ L.evaluationDualIsoSheaf
+  obtain ⟨t⟩ := nonempty_tensor_sheaf_iso_unit I L hI hL
   have ht := (subsingleton_cohomology_congr t 1).mpr hvan
   have pair (u : Γ(L.obj, ⊤)) (hu : L.zeroIdealSheaf u = I) :
       LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1 ↔
@@ -96,12 +93,15 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
     ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤))
       (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
       L.zeroIdealSheaf (s ⟨0⟩) = I ∧
-      let g := L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc
-      g ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
-        let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R
-        ∃ σ : Spec (.of R) ⟶ Proj A, σ ≫ Proj.toSpecCoeff A = 𝟙 _ ∧
-          σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf A 1, inferInstance⟩
-            (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ∧ σ.ker.comap g = I := by
+      L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc ≫
+        Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
+      ∃ σ : Spec (.of R) ⟶ Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R),
+        σ ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = 𝟙 _ ∧
+          σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf
+            (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) 1, inferInstance⟩
+            (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ∧
+          σ.ker.comap (L.projectiveMap s
+            ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
   obtain ⟨u, z, hu, hz⟩ :=
     (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
   let s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤) := fun j ↦ if j.down = 0 then u else z
@@ -110,7 +110,7 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
     · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
     · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
   refine ⟨s, hc, hu, L.projectiveMap_appTop_toSpecCoeff s hc f, ?_⟩
-  obtain ⟨σ, hσ, hk⟩ := exists_section_toSpecCoeff_ker_eq_iSup
+  obtain ⟨σ, hσ, hk⟩ := Proj.exists_section_toSpecCoeff_ker_eq_iSup
     (R := R) (ULift.up 1 : ULift.{u} (Fin 2))
   let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R
   have he : σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf A 1, inferInstance⟩
@@ -125,7 +125,8 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
   refine ⟨σ, hσ, he, ?_⟩
   rw [he]
   rw [Proj.polynomialCoordinateSection_def]
-  simpa only [evalProjectiveLinearForm_X, show s ⟨0⟩ = u from rfl, hu] using
+  have hs0 : s ⟨0⟩ = u := ite_eq_left rfl
+  simpa only [evalProjectiveLinearForm_X, hs0, hu] using
     L.comap_zeroIdealSheaf_projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc
       ⟨MvPolynomial.X ⟨0⟩, MvPolynomial.X_mem_homogeneousSubmodule _⟩
 

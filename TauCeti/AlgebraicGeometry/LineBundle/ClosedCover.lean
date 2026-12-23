@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.Topology.LocallyFinite.ClosedCover
 
 /-!
 # Nonvanishing of sections on closed covers
@@ -34,27 +35,29 @@ theorem isClosed_nonvanishingLocus_of_cover
     (hs : ∀ i, f i ⁻¹ᵁ L.obj.nonvanishingLocus s = ⊥ ∨
       f i ⁻¹ᵁ L.obj.nonvanishingLocus s = ⊤) :
     IsClosed (L.obj.nonvanishingLocus s : Set X) := by
-  let U := (L.obj.nonvanishingLocus s : Set X)
-  have he : U = ⋃ i, Set.range (f i) ∩ U := by
-    ext x
-    obtain ⟨i, hi⟩ := hcover x
-    exact ⟨fun hx ↦ Set.mem_iUnion.mpr ⟨i, hi, hx⟩, fun hx ↦
-      (Set.mem_iUnion.mp hx).elim fun _ h ↦ h.2⟩
-  change IsClosed U
-  rw [he]
-  refine (hl.subset fun _ ↦ Set.inter_subset_left).isClosed_iUnion fun i ↦ ?_
+  apply hl.isClosed_of_forall_subset_or_disjoint hc
+  · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr (hcover x)
+  intro i
   rcases hs i with h | h
-  · have hd : Disjoint (Set.range (f i)) U := by
-      rw [Set.disjoint_left]
-      rintro _ ⟨y, rfl⟩ hy
-      exact (show y ∉ (⊥ : (Y i).Opens) by simp) (h.le hy)
-    rw [Set.disjoint_iff_inter_eq_empty.mp hd]
-    exact isClosed_empty
-  · have ht : Set.range (f i) ⊆ U := by
-      rintro _ ⟨y, rfl⟩
-      exact h.ge (Opens.mem_top y)
-    rw [Set.inter_eq_left.mpr ht]
-    exact hc i
+  · right
+    rw [Set.disjoint_left]
+    rintro _ ⟨y, rfl⟩ hy
+    exact (show y ∉ (⊥ : (Y i).Opens) by simp) (h.le hy)
+  · left
+    rintro _ ⟨y, rfl⟩
+    exact h.ge (Opens.mem_top y)
+
+/-- A section generating on the image of a morphism trivializes the pullback. -/
+theorem mk_pullback_eq_one_of_range_subset_nonvanishingLocus (L : InvertibleSheaf X)
+    {Y : Scheme.{u}} (f : Y ⟶ X) (z : Γ(L.obj, ⊤))
+    (hz : Set.range f ⊆ L.obj.nonvanishingLocus z) :
+    LineBundleClass.mk ((pullback f).obj L) = 1 := by
+  apply (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mpr
+  let e := eqToIso (pullback_obj_obj f L)
+  refine ⟨e.symm.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge z), ?_⟩
+  rw [Scheme.Modules.nonvanishingLocus_hom_app e.symm,
+    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top]
+  exact top_unique fun x _ ↦ f.mem_preimage.mpr (hz ⟨x, rfl⟩)
 
 /-- A nonzero section on a reduced preconnected scheme is nowhere vanishing
 if its nonvanishing locus is closed. -/
