@@ -46,7 +46,7 @@ the closed simplices of all sufficiently fine edgewise subdivisions lie in membe
 * `AbstractSimplicialComplex.eventually_forall_exists_range_subset_edgewiseSubdivision`: the closed
   simplices of all fine edgewise subdivisions of a finite complex refine any open cover of its
   realization.
-* `AbstractSimplicialComplex.eventually_forall_range_subset_of_mem_edgewiseSubdivision`: the
+* `AbstractSimplicialComplex.eventually_forall_range_subset_edgewiseSubdivision_of_mem`: the
   closed simplices of all fine edgewise subdivisions which meet a closed set lie in any given open
   neighbourhood of it.
 
@@ -221,7 +221,7 @@ open TauCeti.SetLike in
 Let `K` be a complex with finitely many faces, `A` a closed set in its realization and `B` an open
 neighbourhood of `A`. For all sufficiently large `k`, the image in `|K|` of every closed simplex
 of the `k`-th edgewise subdivision of `K` which meets `A` lies in `B`. -/
-theorem AbstractSimplicialComplex.eventually_forall_range_subset_of_mem_edgewiseSubdivision
+theorem AbstractSimplicialComplex.eventually_forall_range_subset_edgewiseSubdivision_of_mem
     {ι : Type*} [LinearOrder ι] {K : AbstractSimplicialComplex ι} (hK : K.faces.Finite)
     {A B : Set (Realization K)} (hA : IsClosed A) (hB : IsOpen B) (hAB : A ⊆ B) :
     ∀ᶠ k in atTop, ∀ (ρ : Face (K.edgewiseSubdivision k)) (z : StandardSimplex ρ.val),

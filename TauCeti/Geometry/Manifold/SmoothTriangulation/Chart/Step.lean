@@ -287,7 +287,7 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite �
     rintro _ ⟨y, hy, rfl⟩
     exact φ.map_target (hUt hy)
   -- On a fine edgewise subdivision, closed simplices meeting that set lie in the chart source.
-  obtain ⟨k, hk, hk0⟩ := ((eventually_forall_range_subset_of_mem_edgewiseSubdivision
+  obtain ⟨k, hk, hk0⟩ := ((eventually_forall_range_subset_edgewiseSubdivision_of_mem
     (toFinite K.faces) (hD.isClosed.preimage h.continuous)
     ((isOpen_extChartAt_source x₀).preimage h.continuous) (preimage_mono hDs)).and
       (eventually_ne_atTop 0)).exists
