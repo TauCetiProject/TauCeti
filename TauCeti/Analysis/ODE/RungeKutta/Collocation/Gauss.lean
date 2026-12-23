@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.ODE.RungeKutta.Collocation.Basic
+public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
 import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
 
 /-!
@@ -102,23 +103,20 @@ theorem integral_eval_mul_eval_gaussNodePoly_eq_zero {q : ℝ[X]} (hq : q.degree
 
 variable {c : Fin s → ℝ}
 
+/-- The Gauss methods satisfy the simplifying assumption `B(2s)`. -/
+theorem gauss_simplifyingB (hc : Injective c) (hroot : ∀ i, (gaussNodePoly s).IsRoot (c i)) :
+    (collocationTableau c).SimplifyingB (2 * s) := by
+  rw [two_mul]
+  exact (simplifyingB_collocationTableau hc).of_orthogonal (degree_gaussNodePoly s)
+    (fun _ ↦ integral_eval_mul_eval_gaussNodePoly_eq_zero) (by simpa using hroot)
+
 /-- **The Gauss quadrature rule.** For distinct roots `c` of the node polynomial of the Gauss
 methods, the weights of the collocation tableau integrate the polynomials of degree `< 2s`
 exactly over `[0, 1]`. -/
 theorem gauss_sum_collocationTableau_b_mul_eval (hc : Injective c)
     (hroot : ∀ i, (gaussNodePoly s).IsRoot (c i)) {p : ℝ[X]} (hp : p.degree < (2 * s : ℕ)) :
     ∑ j, (collocationTableau c).b j * p.eval (c j) = ∫ t in (0 : ℝ)..1, p.eval t := by
-  rw [two_mul] at hp
-  exact sum_collocationTableau_b_mul_eval_of_orthogonal hc (degree_gaussNodePoly s)
-    (fun _ ↦ integral_eval_mul_eval_gaussNodePoly_eq_zero) hroot hp
-
-/-- The Gauss methods satisfy the simplifying assumption `B(2s)`. -/
-theorem gauss_simplifyingB (hc : Injective c) (hroot : ∀ i, (gaussNodePoly s).IsRoot (c i)) :
-    (collocationTableau c).SimplifyingB (2 * s) := by
-  refine ButcherTableau.simplifyingB_iff.2 fun m hm ↦ ?_
-  have := gauss_sum_collocationTableau_b_mul_eval hc hroot (p := X ^ m)
-    (by simpa using (by exact_mod_cast hm : (m : WithBot ℕ) < (2 * s : ℕ)))
-  simpa [integral_pow] using this
+  simpa using (gauss_simplifyingB hc hroot).sum_b_mul_eval hp
 
 /-- **The Gauss methods satisfy `M = 0`.** The collocation tableau of distinct roots of the node
 polynomial of the Gauss methods has the algebraic-stability matrix `M = 0`. -/

@@ -14,6 +14,7 @@ import Mathlib.Tactic.Ring
 import TauCeti.Analysis.InnerProductSpace.Gram.QuadraticBounds
 import TauCeti.LinearAlgebra.Matrix.Module
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Nonlinear stability of Runge–Kutta steps
@@ -28,6 +29,12 @@ of the same nonnegative step, `ButcherTableau.norm_sub_le_of_isAlgebraicallyStab
 contractivity when the field is dissipative at the stage times.
 `ButcherTableau.isStage_unique` uses a weighted quadratic-form bound on the inverse tableau
 and a one-sided Lipschitz bound to prove uniqueness of the stages.
+
+Under the simplifying assumption `C(m)`, the moments `∑ i j, c_i^k M_ij c_j^l` with `k, l < m`
+of the matrix `M = ButcherTableau.algStabMatrix` are given by the quadrature moments
+(`ButcherTableau.SimplifyingC.sum_algStabMatrix_mul_pow_mul_pow`), and a tableau satisfying
+`B(2s)` and `C(s)` has `M = 0`
+(`ButcherTableau.algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC`).
 
 ## References
 
@@ -84,6 +91,20 @@ theorem SimplifyingC.sum_algStabMatrix_mul_pow_mul_pow {m k l : ℕ} (hC : T.Sim
   simp only [sum_mul, hentry, sum_sub_distrib, sum_add_distrib]
   rw [sum_comm (f := fun i j ↦ F l k j i), hsum k l hl, hsum l k hk, Nat.add_comm l k]
   simp_rw [mul_sum]
+
+/-- **`B(2s)` and `C(s)` give `M = 0`.** A tableau satisfying the simplifying assumptions `B(2s)`
+and `C(s)` has the algebraic-stability matrix `M = BA + AᵀB - bbᵀ = 0`. -/
+theorem algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC (hB : T.SimplifyingB (2 * s))
+    (hC : T.SimplifyingC s) : T.algStabMatrix = 0 := by
+  have hc := (hB.mono (Nat.sub_le _ 1)).injective_c
+  apply T.algStabMatrix.eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero hc hc
+  intro k l
+  have hb := simplifyingB_iff.mp hB
+  rw [hC.sum_algStabMatrix_mul_pow_mul_pow k.isLt l.isLt,
+    hb _ (by omega), hb _ (by omega), hb _ (by omega)]
+  push_cast
+  field_simp
+  ring
 
 end
 
