@@ -240,19 +240,26 @@ theorem cokerMap_def (f : M ⟶ N) :
   rw [kerMap_apply_val, id_hom_f, ModuleCat.id_apply, LinearMap.id_apply]
 
 @[simp] theorem kerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
-    kerMap (f ≫ g) = (kerMap g).comp (kerMap f) :=
-  LinearMap.restrict_comp (f := (restrictScalarsHom f).hom) (g := (restrictScalarsHom g).hom)
-    (p := LinearMap.ker M.frobeniusSubOne) (p₂ := LinearMap.ker N.frobeniusSubOne)
-    (p₃ := LinearMap.ker P.frobeniusSubOne) (fun _ hx ↦ ker_frobeniusSubOne_le_comap f hx)
-    (fun _ hx ↦ ker_frobeniusSubOne_le_comap g hx)
+    kerMap (f ≫ g) = (kerMap g).comp (kerMap f) := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [kerMap_apply_val, comp_hom_f, ModuleCat.comp_apply, LinearMap.comp_apply,
+    kerMap_apply_val, kerMap_apply_val]
 
-@[simp] theorem cokerMap_id (X : FrobeniusModuleCat σ) : cokerMap (𝟙 X) = LinearMap.id :=
-  Submodule.mapQ_id _
+@[simp] theorem cokerMap_id (X : FrobeniusModuleCat σ) : cokerMap (𝟙 X) = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [cokerMap_mk, id_hom_f, ModuleCat.id_apply, LinearMap.id_apply]
 
 @[simp] theorem cokerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
-    cokerMap (f ≫ g) = (cokerMap g).comp (cokerMap f) :=
-  Submodule.mapQ_comp _ _ _ (restrictScalarsHom f).hom (restrictScalarsHom g).hom
-    (range_frobeniusSubOne_le_comap f) (range_frobeniusSubOne_le_comap g)
+    cokerMap (f ≫ g) = (cokerMap g).comp (cokerMap f) := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [cokerMap_mk, comp_hom_f, ModuleCat.comp_apply, LinearMap.comp_apply,
+    cokerMap_mk, cokerMap_mk]
 
 end Maps
 
@@ -318,16 +325,18 @@ morphism `f` on `H⁰` is the restriction of `f` to the fixed vectors. -/
 theorem homologyZeroIso_hom_naturality {N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     HomologicalComplex.homologyMap (cochainComplexMap f) 0 ≫ N.homologyZeroIso.hom =
       M.homologyZeroIso.hom ≫
-        ModuleCat.ofHom (kerMap f) :=
-  Module.End.subOneComplexHomologyIso₀_hom_naturality _ _ _
+        ModuleCat.ofHom (kerMap f) := by
+  rw [kerMap_def]
+  exact Module.End.subOneComplexHomologyIso₀_hom_naturality _ _ _
 
 variable {M} in
 /-- The identification of `H¹` with `M ⧸ (F - 1) M` is natural: the map induced by a morphism
 `f` on `H¹` is the map of quotients induced by `f`. -/
 theorem homologyOneIso_inv_naturality {N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     M.homologyOneIso.inv ≫ HomologicalComplex.homologyMap (cochainComplexMap f) 1 =
-      ModuleCat.ofHom (cokerMap f) ≫ N.homologyOneIso.inv :=
-  Module.End.subOneComplexHomologyIso₁_inv_naturality _ _ _
+      ModuleCat.ofHom (cokerMap f) ≫ N.homologyOneIso.inv := by
+  rw [cokerMap_def]
+  exact Module.End.subOneComplexHomologyIso₁_inv_naturality _ _ _
 
 end Homology
 
