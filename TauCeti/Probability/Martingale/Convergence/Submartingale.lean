@@ -13,6 +13,9 @@ import TauCeti.Probability.Martingale.Convergence
 /-!
 # Convergence of submartingales along decreasing times
 
+This file proves that a submartingale converges along decreasing times, and that the submartingale
+inequality passes to limits in `L¹`.
+
 Let `X` be a real submartingale and `w` a sequence of times which decreases. The expectations
 `μ[X (w n)]` decrease, and if they are bounded below, then `X (w n)` converges almost everywhere and
 in `L¹`. No bound on the absolute values is assumed, and none would suffice forwards in time: a
@@ -28,6 +31,8 @@ first term converges by Lévy's downward theorem, and the tail converges to `0`.
 
 * `MeasureTheory.Submartingale.exists_tendsto_of_antitone`: the convergence, almost everywhere and
   in `L¹`, to a limit measurable for the intersection of the σ-algebras `ℱ (w n)`.
+* `MeasureTheory.Submartingale.setIntegral_le_of_tendsto_eLpNorm`: a limit in `L¹` of values of a
+  submartingale at times before `u` satisfies the submartingale inequality with the value at `u`.
 
 ## References
 
@@ -43,6 +48,20 @@ namespace MeasureTheory.Submartingale
 
 variable {Ω ι : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ι mΩ} {X : ι → Ω → ℝ} {w : ℕ → ι}
+
+/-- **The submartingale inequality passes to limits in `L¹`.** Let `Z` be a limit in `L¹` of values
+`X (v k)` of a submartingale. If eventually `v k ≤ u` and the event `A` is known at time `v k`, then
+the integral of `Z` over `A` is at most that of `X u`. -/
+theorem setIntegral_le_of_tendsto_eLpNorm {E κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [PartialOrder E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    [OrderClosedTopology E] [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : Submartingale X ℱ μ)
+    {l : Filter κ} [l.NeBot] {v : κ → ι} {Z : Ω → E}
+    (hZ : Tendsto (fun k ↦ eLpNorm (X (v k) - Z) 1 μ) l (𝓝 0)) {u : ι} {A : Set Ω}
+    (h : ∀ᶠ k in l, v k ≤ u ∧ MeasurableSet[ℱ (v k)] A) :
+    ∫ ω in A, Z ω ∂μ ≤ ∫ ω in A, X u ω ∂μ := by
+  refine le_of_tendsto
+    (tendsto_setIntegral_of_L1' Z (.of_forall fun k ↦ hX.integrable (v k)) hZ A) ?_
+  filter_upwards [h] with k hk using hX.setIntegral_le hk.1 hk.2
 
 /-- The conditional gain of `X` between the times `w (k + 1) ≤ w k`. -/
 private noncomputable def gain (X : ι → Ω → ℝ) (ℱ : Filtration ι mΩ) (μ : Measure Ω) (w : ℕ → ι)

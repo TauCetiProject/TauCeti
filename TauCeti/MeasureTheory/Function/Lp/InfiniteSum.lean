@@ -50,7 +50,8 @@ convergence.
   with summable `L¹` norms have an almost everywhere absolutely convergent pointwise series.
 * `MeasureTheory.ae_summable_of_summable_integral`: the same for almost everywhere nonnegative real
   functions with summable integrals.
-* `MeasureTheory.exists_integrable_hasSum_of_summable_integral_norm`: such a series has an
+* `MeasureTheory.exists_integrable_hasSum_of_summable_integral_norm`: the series of countably many
+  integrable functions, with values in a complete space and with summable `L¹` norms, has an
   integrable sum, both almost everywhere and in `L¹`.
 * `MeasureTheory.ae_summable_mul_pow`: a power series `∑ k, a k x * t ^ k` with square-integrable
   coefficients whose second moments satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`

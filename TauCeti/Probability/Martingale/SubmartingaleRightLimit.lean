@@ -8,8 +8,8 @@ module
 public import Mathlib.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Convergence.Submartingale
-import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Lower
 import TauCeti.Probability.Process.Filtration.RightCont
 
@@ -65,11 +65,6 @@ namespace MeasureTheory.Submartingale
 variable {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ι mΩ} {X Y : ι → Ω → ℝ} {Z : Ω → ℝ} {t : ι}
 
-private theorem integral_posPart_le_integral_norm (hX : Submartingale X ℱ μ) (u : ι) :
-    ∫ ω, (X⁺) u ω ∂μ ≤ ∫ ω, ‖X u ω‖ ∂μ :=
-  integral_mono (hX.pos.integrable u) (hX.integrable u).norm fun ω ↦
-    sup_le (le_abs_self (X u ω)) (abs_nonneg _)
-
 variable [IsFiniteMeasure μ]
 
 /-- A submartingale minus a random variable known just after `t`, at the times after `t`. -/
@@ -82,46 +77,6 @@ private theorem sub_const_Ioi (hX : Submartingale X ℱ μ)
   · rw [Filtration.comp_apply]
     exact hZm s
   · rw [Filtration.comp_apply, condExp_of_stronglyMeasurable (ℱ.le s) (hZm s) hZi]
-
-/-- The `L¹` norms of a submartingale with nonnegative expectations increase up to a factor `2`. -/
-private theorem integral_norm_le_two_mul (hX : Submartingale X ℱ μ) {s u : ι} (hsu : s ≤ u)
-    (h0 : 0 ≤ ∫ ω, X s ω ∂μ) : ∫ ω, ‖X s ω‖ ∂μ ≤ 2 * ∫ ω, ‖X u ω‖ ∂μ := by
-  have hpos : ∫ ω, (X⁺) s ω ∂μ ≤ ∫ ω, (X⁺) u ω ∂μ := by
-    simpa using hX.pos.setIntegral_le hsu MeasurableSet.univ
-  have hnorm := hX.integral_posPart_le_integral_norm u
-  have hs := integral_abs_eq_two_mul_integral_posPart_sub_integral (hX.integrable s)
-  simp only [Pi.posPart_apply, Real.norm_eq_abs] at hpos hnorm ⊢
-  linarith
-
-/-- Two-sided maximal inequality for a submartingale with nonnegative expectations. -/
-private theorem mul_measure_exists_lt_norm_le (hX : Submartingale X ℱ μ)
-    (h0 : ∀ s, 0 ≤ ∫ ω, X s ω ∂μ) (ε : ℝ≥0) {S : Set ι} (hS : S.Countable) {u : ι}
-    (hu : ∀ s ∈ S, s ≤ u) :
-    ε * μ {ω | ∃ s ∈ S, ε < ‖X s ω‖} ≤ 2 * eLpNorm (X u) 1 μ := by
-  have hsub : {ω | ∃ s ∈ S, ε < ‖X s ω‖} ⊆
-      {ω | ∃ s ∈ S, (ε : ℝ) < X s ω} ∪ {ω | ∃ s ∈ S, X s ω ≤ -ε} := by
-    rintro ω ⟨s, hs, h⟩
-    obtain h | h := lt_abs.1 h
-    exacts [.inl ⟨s, hs, h⟩, .inr ⟨s, hs, (lt_neg.1 h).le⟩]
-  have hnorm := hX.integral_posPart_le_integral_norm u
-  rw [two_mul, (hX.integrable u).eLpNorm_one_eq_ofReal_integral_norm]
-  grw [measure_mono hsub, measure_union_le, mul_add]
-  gcongr
-  · refine (hX.mul_measure_exists_mem_lt_le_setIntegral_posPart_of_countable ε hS hu).trans
-      (ENNReal.ofReal_le_ofReal (le_trans ?_ hnorm))
-    exact setIntegral_le_integral (hX.pos.integrable u) (.of_forall fun ω ↦ posPart_nonneg _)
-  · refine (hX.mul_measure_exists_mem_le_neg_le ε hS hu fun s _ ↦ h0 s).trans
-      (ENNReal.ofReal_le_ofReal ?_)
-    simpa using hnorm
-
-/-- The submartingale inequality passes to a limit in `L¹` of values at earlier times. -/
-private theorem setIntegral_le_of_tendsto (hX : Submartingale X ℱ μ) {κ : Type*} {l : Filter κ}
-    [l.NeBot] {w : κ → ι} (hZ : Tendsto (fun k ↦ eLpNorm (X (w k) - Z) 1 μ) l (𝓝 0)) {u : ι}
-    {A : Set Ω} (h : ∀ᶠ k in l, w k ≤ u ∧ MeasurableSet[ℱ (w k)] A) :
-    ∫ ω in A, Z ω ∂μ ≤ ∫ ω in A, X u ω ∂μ := by
-  refine le_of_tendsto
-    (tendsto_setIntegral_of_L1' Z (.of_forall fun k ↦ hX.integrable (w k)) hZ A) ?_
-  filter_upwards [h] with k hk using hX.setIntegral_le hk.1 hk.2
 
 variable [TopologicalSpace ι]
 
@@ -139,7 +94,7 @@ private theorem setIntegral_le_of_tendsto_nhdsGT_of_lt (hX : Submartingale X ℱ
     [(𝓝[>] t).NeBot] (hZ : Tendsto (fun s ↦ eLpNorm (X s - Z) 1 μ) (𝓝[>] t) (𝓝 0)) {u : ι}
     (htu : t < u) {A : Set Ω} (hA : MeasurableSet[ℱ.rightCont t] A) :
     ∫ ω in A, Z ω ∂μ ≤ ∫ ω in A, X u ω ∂μ := by
-  refine hX.setIntegral_le_of_tendsto (w := id) hZ ?_
+  refine hX.setIntegral_le_of_tendsto_eLpNorm (v := id) hZ ?_
   filter_upwards [Ioo_mem_nhdsGT htu] with s hs
   exact ⟨hs.2.le, ℱ.rightCont_le_of_lt hs.1 _ hA⟩
 
@@ -158,10 +113,10 @@ private theorem tendsto_nhdsGT_of_tendsto_seq (hX : Submartingale X ℱ μ)
   have h0 : 0 ≤ ∫ ω, (X s - Z) ω ∂μ := by
     simp only [Pi.sub_apply]
     rw [integral_sub (hX.integrable s) hZi, sub_nonneg]
-    simpa using hX.setIntegral_le_of_tendsto hZL (A := univ) (u := s)
+    simpa using hX.setIntegral_le_of_tendsto_eLpNorm hZL (A := univ) (u := s)
       ((hwt.eventually_lt_const hs.1).mono fun k hk ↦ ⟨hk.le, .univ⟩)
-  have h := (hX.sub_const_Ioi hZ hZi).integral_norm_le_two_mul (s := ⟨s, hs.1⟩)
-    (u := ⟨w n, hw n⟩) hs.2.le h0
+  have h := (hX.sub_const_Ioi hZ hZi).integral_norm_le_two_mul (i := ⟨s, hs.1⟩)
+    (j := ⟨w n, hw n⟩) hs.2.le h0
   rw [((hX.integrable _).sub hZi).eLpNorm_one_eq_ofReal_integral_norm,
     ((hX.integrable _).sub hZi).eLpNorm_one_eq_ofReal_integral_norm,
     ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
@@ -185,8 +140,9 @@ private theorem ae_tendsto_of_tendsto_nhdsGT (hX : Submartingale X ℱ μ) [(�
   -- The maximal inequality on the times of `T` between `t` and `u`.
   have hle (u : ι) (hu : t < u) : ε * μ {ω | ¬∀ᶠ s in 𝓝[T ∩ Ioi t] t, ‖X s ω - Z ω‖ ≤ ε} ≤
       2 * eLpNorm (X u - Z) 1 μ := by
-    refine le_trans ?_ ((hX.sub_const_Ioi hZ hZi).mul_measure_exists_lt_norm_le h0 ε
-      (S := {s : Ioi t | (s : ι) ∈ T ∧ (s : ι) ≤ u}) ?_ (u := ⟨u, hu⟩) fun s hs ↦ hs.2)
+    refine le_trans ?_ ((hX.sub_const_Ioi hZ hZi).mul_measure_exists_mem_lt_norm_le ε
+      (S := {s : Ioi t | (s : ι) ∈ T ∧ (s : ι) ≤ u}) ?_ (T := ⟨u, hu⟩) (fun s hs ↦ hs.2)
+      fun s _ ↦ h0 s)
     · refine mul_le_mul_right (measure_mono fun ω hω ↦ ?_) _
       by_contra hcon
       refine hω ?_
@@ -285,21 +241,21 @@ theorem exists_submartingale_rightCont (hX : Submartingale X ℱ μ) :
 /-- **A process of right limits of a submartingale is a submartingale.** Let `X` be a real
 submartingale for `ℱ`, and `Y` a process adapted to the right-continuous filtration `ℱ₊`. Suppose
 that, for each time `t`, almost surely `Y t` is the limit of `X s` as `s` decreases to `t` in a
-countable set `T` of times which accumulates at `t` from the right, or `Y t = X t` if `t` is
-isolated on the right. Then `Y` is a submartingale for `ℱ₊`. The exceptional event may depend on
-`t`, and the expectations of `X` need not be right-continuous. -/
+countable set `T t` of times which accumulates at `t` from the right, or `Y t = X t` if `t` is
+isolated on the right. Then `Y` is a submartingale for `ℱ₊`. The set `T t` and the exceptional
+event may depend on `t`, and the expectations of `X` need not be right-continuous. -/
 theorem submartingale_rightCont_of_ae_tendsto (hX : Submartingale X ℱ μ)
-    (hY : StronglyAdapted ℱ.rightCont Y) {T : Set ι} (hT : T.Countable)
-    (hTt : ∀ t, 𝓝[>] t ≠ ⊥ → 𝓝[T ∩ Ioi t] t ≠ ⊥)
-    (hlim : ∀ t, 𝓝[>] t ≠ ⊥ → ∀ᵐ ω ∂μ, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 (Y t ω)))
+    (hY : StronglyAdapted ℱ.rightCont Y) {T : ι → Set ι} (hT : ∀ t, (T t).Countable)
+    (hTt : ∀ t, 𝓝[>] t ≠ ⊥ → 𝓝[T t ∩ Ioi t] t ≠ ⊥)
+    (hlim : ∀ t, 𝓝[>] t ≠ ⊥ → ∀ᵐ ω ∂μ, Tendsto (X · ω) (𝓝[T t ∩ Ioi t] t) (𝓝 (Y t ω)))
     (hbot : ∀ t, 𝓝[>] t = ⊥ → Y t =ᵐ[μ] X t) : Submartingale Y ℱ.rightCont μ := by
   obtain ⟨Y', hY', -, hY'bot, -, hY'T⟩ := hX.exists_submartingale_rightCont
   refine hY'.congr hY fun t ↦ ?_
   by_cases ht : 𝓝[>] t = ⊥
   · rw [hY'bot t ht]
     exact (hbot t ht).symm
-  · have : (𝓝[T ∩ Ioi t] t).NeBot := ⟨hTt t ht⟩
-    filter_upwards [hlim t ht, hY'T T hT t] with ω h₁ h₂ using tendsto_nhds_unique h₂ h₁
+  · have : (𝓝[T t ∩ Ioi t] t).NeBot := ⟨hTt t ht⟩
+    filter_upwards [hlim t ht, hY'T (T t) (hT t) t] with ω h₁ h₂ using tendsto_nhds_unique h₂ h₁
 
 /-- **Right limits and mean right-continuity.** Let `X` be a real submartingale for a
 right-continuous filtration `ℱ`. The right limit `Z` of `X` at `t` in `L¹` is almost surely `X t` if
