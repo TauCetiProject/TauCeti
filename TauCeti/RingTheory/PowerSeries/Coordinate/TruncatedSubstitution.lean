@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.PowerSeries.Coordinate.Jet
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
-import TauCeti.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Substitution automorphisms of truncated polynomial algebras
@@ -58,7 +58,7 @@ noncomputable def jetSubstAlgEquiv (N : ℕ) (φ : FormalCoordinate R) :
         jetSubstAlgHom_X (R := R) (N + 1))
 
 /-- The forward action of a coordinate is substitution by its underlying series. -/
-private theorem jetSubstAlgEquiv_apply (N : ℕ) (φ : FormalCoordinate R)
+theorem jetSubstAlgEquiv_apply (N : ℕ) (φ : FormalCoordinate R)
     (x : AdjoinRoot (Polynomial.X ^ (N + 1) : R[X])) :
     jetSubstAlgEquiv N φ x =
       PowerSeries.jetSubstAlgHom (N + 1) φ.toPowerSeries φ.constantCoeff_toPowerSeries x := by
