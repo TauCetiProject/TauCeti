@@ -16,14 +16,14 @@ Let `G = Spec H` be an affine group scheme over a commutative ring `R`, let
 `π : H →ₐc[R] R[Multiplicative M]` present a homomorphism `T → G` from the split torus with
 character lattice `M`, and let `P` be a root datum on `M` with a base `b`. The dynamic parabolic
 subgroup `P_G(2ρ^∨)` of the cocharacter `2ρ^∨` has as Lie algebra `𝔟` the sum of the `T`-weight
-spaces of the characters pairing nonnegatively with `2ρ^∨`. When the nontrivial adjoint weights of
-`T` are the roots of `P`, this is the Borel subalgebra
-`𝔟 = 𝔤_0 ⊕ ⊕_{α > 0} 𝔤_α`, see
+spaces of the characters pairing nonnegatively with `2ρ^∨`. When every nontrivial adjoint weight of
+`T` is a root of `P`, this is `𝔟 = 𝔤_0 ⊕ ⊕_{α > 0} 𝔤_α`, see
 `BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule`.
 
 Fix a generator `fᵢ` of the weight space `𝔤_{-αᵢ}` for every simple root `αᵢ`. A connection on the
 trivial `G`-torsor over an `R`-algebra `B` with a derivation is `D + A` with `A ∈ 𝔤 ⊗ B`, and with
-the constant `𝔟`-reduction it is an **oper** when
+the constant reduction to `P_G(2ρ^∨)` it is called an **oper** here, relative to `π`, `P` and `b`,
+when
 
 ```text
 A = ∑ᵢ ψᵢ fᵢ + v,   ψᵢ ∈ Bˣ,   v ∈ 𝔟 ⊗ B.
@@ -34,6 +34,20 @@ The condition does not mention the derivation of `B`, so it is stated here for t
 _symbol_ of `A` here. It is uniquely determined by `A`, over an arbitrary coefficient algebra
 `B`, so that `A` is an oper exactly when its symbol consists of units.
 
+## Comparison with opers for a Borel subgroup
+
+Let `G` be split reductive, let `T → G` be the inclusion of a split maximal torus, and let `P` be
+the root datum of `(G, T)`. Then `𝔤_0` is the Lie algebra of `T`, the group `P_G(2ρ^∨)` is the Borel
+subgroup containing `T` whose roots are the positive ones for `b`, and the condition above is the
+usual oper condition for this Borel subgroup.
+
+This file neither assumes nor proves that. Its definitions make sense for every homomorphism `T → G`
+and every based root datum on `M`, and then `P_G(2ρ^∨)` need not be a Borel subgroup, even if the
+nontrivial adjoint weights of `T` are exactly the roots of `P`. For example, let `T` be the diagonal
+torus of the first factor of `SL₂ × SL₂`, with the root datum of `SL₂`. Then `𝔤_0` contains the Lie
+algebra of the second factor, and `P_G(2ρ^∨)` is the product of a Borel subgroup of the first factor
+with the whole second factor.
+
 ## Main declarations
 
 * `Derivation.negSimpleTangent`: the tangent vector `∑ᵢ ψᵢ fᵢ`.
@@ -41,7 +55,8 @@ _symbol_ of `A` here. It is uniquely determined by `A`, over an arbitrary coeffi
 * `Derivation.HasOperSymbol`: the relation `A ∈ ∑ᵢ ψᵢ fᵢ + 𝔟 ⊗ B`.
 * `Derivation.hasOperSymbol_iff_exists_add`: the presentation `A = ∑ᵢ ψᵢ fᵢ + v` with `v ∈ 𝔟 ⊗ B`.
 * `Derivation.HasOperSymbol.unique`: the symbol is determined by the connection.
-* `Derivation.IsOper`: the oper condition on a connection on the trivial torsor.
+* `Derivation.IsOper`: the oper condition on a connection on the trivial torsor, relative to `π`,
+  `P` and `b`.
 * `Derivation.isOper_congr_frame`: the oper condition does not depend on the generators `fᵢ`.
 * `Derivation.HasOperSymbol.mapValue` and `Derivation.IsOper.mapValue`: change of the coefficient
   algebra.
@@ -203,8 +218,11 @@ theorem hasOperSymbol_negSimpleTangent_add_iff {ψ : b.support → B}
         (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B) := by
   rw [hasOperSymbol_iff, add_sub_cancel_left]
 
-/-- **The oper condition on the trivial torsor.** The connection `D + A` with its constant
-`𝔟`-reduction is an oper when `A = ∑ᵢ ψᵢ fᵢ + v` with every `ψᵢ` a unit of `B` and `v ∈ 𝔟 ⊗ B`.
+/-- **The oper condition on the trivial torsor**, relative to `π`, `P` and `b`: the connection
+`D + A` with its constant reduction to `P_G(2ρ^∨)` is an oper when `A = ∑ᵢ ψᵢ fᵢ + v` with every
+`ψᵢ` a unit of `B` and `v ∈ 𝔟 ⊗ B`, where `𝔟` is the Lie algebra of `P_G(2ρ^∨)`. This is the usual
+condition for a Borel subgroup when `π` presents a split maximal torus of a split reductive group
+and `P` is its root datum; for other `π` the group `P_G(2ρ^∨)` need not be a Borel subgroup.
 The choice of the generators `fᵢ` does not matter, see `Derivation.isOper_congr_frame`. -/
 def IsOper (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) : Prop :=
   ∃ ψ : b.support → Bˣ, HasOperSymbol e A fun i ↦ ψ i

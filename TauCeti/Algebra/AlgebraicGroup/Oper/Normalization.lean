@@ -9,10 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Oper.Gauge
 import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
-# Torus normalization of opers for adjoint groups
+# Torus normalization of opers for adjoint root data
 
-An oper `A = ∑ᵢ ψᵢ fᵢ + v` on the trivial torsor, with `v ∈ 𝔟 ⊗ B`, is _normalized_ when all `ψᵢ`
-are `1`, that is when it has the form
+Let `T → G` be a homomorphism from the split torus of a root datum `P` with a base `b`, as in
+`TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. An oper `A = ∑ᵢ ψᵢ fᵢ + v` on the trivial torsor, with
+`v ∈ 𝔟 ⊗ B`, is _normalized_ when all `ψᵢ` are `1`, that is when it has the form
 
 ```text
 A = f + v,   f = ∑ᵢ fᵢ,   v ∈ 𝔟 ⊗ B.
@@ -20,13 +21,18 @@ A = f + v,   f = ∑ᵢ fᵢ,   v ∈ 𝔟 ⊗ B.
 
 In terms of `Derivation.HasOperSymbol` this says that `A` has symbol `1`. A gauge transformation by
 a point `t` of the torus `T` multiplies `ψᵢ` by `αᵢ(t)⁻¹`, so it normalizes `A` exactly when
-`αᵢ(t) = ψᵢ` for every simple root `αᵢ`. When `G` is of adjoint type the roots span the character
-lattice of `T`, so the simple roots form a basis of it and these equations have exactly one
-solution `t`. Consequently:
+`αᵢ(t) = ψᵢ` for every simple root `αᵢ`. Suppose that the root datum `P` is adjoint, that is, its
+roots span the character lattice of `T`. Then the simple roots form a basis of this lattice and
+these equations have exactly one solution `t`. Consequently:
 
 * every oper is gauge equivalent to a normalized one, by a unique point of the torus;
 * a gauge transformation in `T(B) N(B)` relating two normalized opers lies in `N(B)`, so that opers
   modulo `T(B) N(B)` are the same as normalized opers modulo `N(B)`.
+
+The hypothesis is about `P` and not about `G`. It holds when `G` is split reductive of adjoint type,
+`T → G` is the inclusion of a split maximal torus and `P` is the root datum of `(G, T)`. For other
+homomorphisms `T → G` it does not follow from `G` being of adjoint type: the diagonal torus of `SL₂`
+maps to the adjoint group `PGL₂`, but the roots of `SL₂` do not span its character lattice.
 
 In general the normalizing points are the solutions of `αᵢ(t) = ψᵢ`
 (`Derivation.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`), which need not exist and
@@ -86,8 +92,8 @@ theorem HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff {ψ : b.support
     funext i
     rw [Pi.one_apply, ← hψ i, Units.inv_mul]
 
-/-- **Torus normalization of opers for adjoint groups.** If the roots span the character lattice of
-the torus, then for every oper there is exactly one point of the torus whose gauge transformation
+/-- **Torus normalization of opers for adjoint root data.** If the roots span the character lattice
+of the torus, then for every oper there is exactly one point of the torus whose gauge transformation
 brings it to the form `f + v` with `f = ∑ᵢ fᵢ` and `v ∈ 𝔟 ⊗ B`. -/
 theorem IsOper.existsUnique_hasOperSymbol_one (hspan : P.rootSpan ℤ = ⊤) (h : IsOper e A) :
     ∃! t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B),

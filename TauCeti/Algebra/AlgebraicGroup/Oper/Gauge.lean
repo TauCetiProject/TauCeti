@@ -16,8 +16,10 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
 Let `G = Spec H` be an affine group scheme with a homomorphism `T → G` from the split torus of a
 root datum `P` with a base `b`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. The points of `T`
 and of the dynamic unipotent subgroup `N = U_G(2ρ^∨)` generate the group `T(B) N(B)` of gauge
-transformations of opers. In the split reductive situation `T N` is the Borel subgroup containing
-`T` whose roots are positive.
+transformations of opers. When `G` is split reductive, `T → G` is the inclusion of a split maximal
+torus and `P` is the root datum of `(G, T)`, the group `T N` is the Borel subgroup containing `T`
+whose roots are positive. For other homomorphisms `T → G` it need not be a Borel subgroup, and it
+can be smaller than `P_G(2ρ^∨)`. The results here do not use the comparison with a Borel subgroup.
 
 This file computes the effect of such a gauge transformation on the symbol `ψ` of a connection
 `D + A`, that is on the coefficients of the negative simple root vectors `fᵢ`:
@@ -68,7 +70,9 @@ variable {R : Type u} {H : Type v} {ι M N : Type*} [CommRing R] [CommRing H] [H
 variable (π b B) in
 /-- **The gauge group of opers on the trivial torsor**: the subgroup `T(B) N(B)` of `G(B)` generated
 by the image of the points of the torus `T` and by the points of the dynamic unipotent subgroup
-`N = U_G(2ρ^∨)`. -/
+`N = U_G(2ρ^∨)`. It depends on `π`, `P` and `b`. When `π` presents a split maximal torus of a split
+reductive group and `P` is its root datum, `T N` is a Borel subgroup of `G`; for other `π` it need
+not be one. -/
 noncomputable def operGaugeGroup : Subgroup (WithConv (H →ₐ[R] B)) :=
   MonoidHom.range (G := WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B))
       (BialgHom.mapDomain (A := B) π) ⊔
