@@ -54,12 +54,10 @@ places of `L` above a place of `M`.
 * `AlgEquiv.ramificationIdx_smul`, `AlgEquiv.inertiaDeg_smul`: the ramification index and the
   residue degree over a normal intermediate extension are invariant under the automorphisms of the
   top field.
-* `Ideal.map_inertia_restrictNormalHom`: over a possibly infinite Galois extension,
-  restriction to a normal intermediate extension maps the inertia group of a prime onto the
-  inertia group of the contracted prime.
 * `NumberField.image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow`: over a Galois
   extension, if some automorphism acts on residues by `x ↦ x ^ q`, the automorphisms doing so
-  restrict onto those of a normal intermediate field doing so at the contracted prime.
+  restrict onto those doing so at the contracted prime in a normal extension `E` of `K`
+  in a tower `K → E → L`.
 
 ## Restriction along a change of base field
 

@@ -9,12 +9,10 @@ public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Galois
 public import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import Mathlib.RingTheory.Ideal.Over
 import TauCeti.FieldTheory.Galois.FiniteLevel
-import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.RamificationInertia.NumberField
 import TauCeti.RingTheory.Invariant.Profinite.Basic
-import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
 
 /-!
@@ -26,8 +24,7 @@ of the Galois group by the usual ideal stabilizer and residue action. These subg
 in the Krull topology. For a Galois extension, restriction to any normal intermediate extension
 maps both subgroups onto the corresponding subgroups of the contracted prime.
 
-In a tower, restricting scalars identifies the upper inertia group with the intersection of the
-original inertia group and the subgroup fixing the intermediate field. Over a number field,
+Primes lying over the same base prime are conjugate under the Galois group. Over a number field,
 triviality and totality of inertia can be checked in all finite Galois subextensions. In the
 latter case the ramification index equals the field degree. Total ramification descends to
 arbitrary finite intermediate fields by multiplicativity of ramification indices, and
@@ -39,6 +36,7 @@ unramifiedness descends along `Ideal.LiesOver`.
   inertia and decomposition subgroups are closed in the Krull topology.
 * `Ideal.map_inertia_restrictNormalHom`, `Ideal.map_stabilizer_restrictNormalHom`:
   restriction maps inertia and decomposition onto the corresponding subgroups at the contraction.
+* `Ideal.exists_smul_eq_of_under_eq_ringOfIntegers`: primes over the same base prime are conjugate.
 * `Ideal.inertia_eq_bot_iff_forall_isUnramifiedAt`,
   `Ideal.inertia_eq_top_iff_forall_ramificationIdx_eq_finrank`: finite-level characterizations
   of trivial and full inertia.
@@ -210,14 +208,3 @@ theorem isUnramifiedAt_under_of_inertia_eq_bot (Q : Ideal (𝓞 L)) [Q.IsPrime]
     Algebra.IsUnramifiedAt.of_liesOver (𝓞 K) ((Q.under (𝓞 F)).under (𝓞 E)) (Q.under (𝓞 F))
 
 end Ideal
-
-/-- **Relative Frobenius elements exist.** For a Galois extension `L/K` of fields and a
-prime `Q` of `𝓞 L`, if `𝓞 K ⧸ Q ∩ 𝓞 K` is finite, then some `σ ∈ Gal(L/K)` is an
-arithmetic Frobenius at `Q`. -/
-theorem NumberField.exists_isArithFrobAt_of_finite_quotient (K : Type*) [Field K]
-    {L : Type*} [Field L] [Algebra K L] [IsGalois K L] (Q : Ideal (𝓞 L)) [Q.IsPrime]
-    [Finite (𝓞 K ⧸ Q.under (𝓞 K))] :
-    ∃ σ : Gal(L/K), IsArithFrobAt (𝓞 K) σ Q :=
-  have : Algebra.IsInvariant (𝓞 K) (𝓞 L) Gal(L/K) :=
-    TauCeti.NumberField.RingOfIntegers.isInvariant
-  IsArithFrobAt.exists_of_isInvariant_of_profinite (𝓞 K) Gal(L/K) Q
