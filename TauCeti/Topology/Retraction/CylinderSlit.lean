@@ -33,17 +33,23 @@ cut along the proper ray `{0} × [0, ∞)` starting at the boundary point `(0, 0
 
 The boundary loop is `gamma t = (↑(2π t), 0)` in `AddCircle (2π)`; the two banks map to `0` and
 `1` where `gamma` takes the same value `(0, 0)`, so `factorsThrough_q` follows from equality of
-the glued points. This model supplies the exact template for the general global slit gluing on a
-noncompact surface with compact boundary: the local `planeSlitGluing` charts govern interior
-points of the ray, `halfPlaneSlitGluing` governs the boundary endpoint, and the strip coordinates
-`(t, s)` glue them along the ray. What remains for the general case is transporting this strip
-model along a proper embedded ray in a general surface.
+the glued points. This model is the prototype for the general global slit gluing on a noncompact
+surface with compact boundary: the intention is that a general cut surface looks, near the ray,
+like the local models `TauCeti.planeSlitGluing` (interior points of the ray) and
+`TauCeti.halfPlaneSlitGluing` (the boundary endpoint), glued along the ray by the strip
+coordinates `(t, s)`. Neither that local identification nor the transport of this strip model
+along a proper embedded ray in a general surface is carried out here; both remain for the general
+case.
 
 ## Main results
 
+* `TauCeti.slitCircleMap_eq_zero_iff`, `TauCeti.slitCircleMap_injOn_nonzero`: the wrapping map
+  vanishes exactly at the endpoints of `I` and is injective away from them.
 * `TauCeti.cylinderSlitGluing`: global slit gluing of the infinite cylinder along its proper ray.
 * `TauCeti.cylinderSlitBoundaryData`: compatible boundary loop and cut-open coordinate data.
 * `TauCeti.cylinderCutOpenData`: the assembled `CutOpenData` presentation.
+* `TauCeti.cylinderSlit_exists_retraction`: the infinite cylinder retracts onto its boundary
+  circle.
 -/
 
 public section
@@ -105,6 +111,60 @@ theorem slitCircleMap_surjective : Function.Surjective slitCircleMap := by
   change ((2 * Real.pi * (u / (2 * Real.pi)) : ℝ) : AddCircle (2 * Real.pi)) =
     ((u : ℝ) : AddCircle (2 * Real.pi))
   rw [mul_div_cancel₀ _ hp.ne']
+
+/-- The wrapping map `slitCircleMap : I → AddCircle (2π)` vanishes exactly at the two endpoints
+of the interval. -/
+theorem slitCircleMap_eq_zero_iff {t : I} :
+    slitCircleMap t = 0 ↔ (t : ℝ) = 0 ∨ (t : ℝ) = 1 := by
+  constructor
+  · intro h
+    by_cases hlt : (t : ℝ) < 1
+    · left
+      have hp : 0 < 2 * Real.pi := by positivity
+      have : Fact (0 < 2 * Real.pi) := ⟨hp⟩
+      have hmem : 2 * Real.pi * (t : ℝ) ∈ Ico 0 (2 * Real.pi) := by
+        constructor
+        · exact mul_nonneg hp.le t.property.1
+        · simpa using mul_lt_mul_of_pos_left hlt hp
+      have hzero : 2 * Real.pi * (t : ℝ) = 0 := by
+        apply (AddCircle.coe_eq_zero_iff_of_mem_Ico hmem).mp
+        simpa [slitCircleMap] using h
+      exact (mul_eq_zero.mp hzero).resolve_left hp.ne'
+    · right
+      exact le_antisymm t.property.2 (le_of_not_gt hlt)
+  · rintro (h | h)
+    · have ht : t = 0 := Subtype.ext h
+      rw [ht]
+      exact slitCircleMap_zero
+    · have ht : t = 1 := Subtype.ext h
+      rw [ht]
+      exact slitCircleMap_one
+
+/-- The wrapping map is injective off its zero fibre: if two points of `I` have the same nonzero
+image in the circle, they are equal. -/
+theorem slitCircleMap_injOn_nonzero :
+    Set.InjOn slitCircleMap {t : I | slitCircleMap t ≠ 0} := by
+  intro s hs t ht hst
+  have hp : 0 < 2 * Real.pi := by positivity
+  have : Fact (0 < 2 * Real.pi) := ⟨hp⟩
+  have hs1 : (s : ℝ) ≠ 1 := fun h => hs (slitCircleMap_eq_zero_iff.mpr (Or.inr h))
+  have ht1 : (t : ℝ) ≠ 1 := fun h => ht (slitCircleMap_eq_zero_iff.mpr (Or.inr h))
+  have hslt : (s : ℝ) < 1 := lt_of_le_of_ne s.property.2 hs1
+  have htlt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
+  have hmem_s : 2 * Real.pi * (s : ℝ) ∈ Ico 0 (0 + 2 * Real.pi) := by
+    constructor
+    · exact mul_nonneg hp.le s.property.1
+    · simpa using mul_lt_mul_of_pos_left hslt hp
+  have hmem_t : 2 * Real.pi * (t : ℝ) ∈ Ico 0 (0 + 2 * Real.pi) := by
+    constructor
+    · exact mul_nonneg hp.le t.property.1
+    · simpa using mul_lt_mul_of_pos_left htlt hp
+  have hcoeq : ((2 * Real.pi * (s : ℝ) : ℝ) : AddCircle (2 * Real.pi)) =
+      ((2 * Real.pi * (t : ℝ) : ℝ) : AddCircle (2 * Real.pi)) := by
+    simpa [slitCircleMap] using hst
+  have heq : 2 * Real.pi * (s : ℝ) = 2 * Real.pi * (t : ℝ) :=
+    (AddCircle.coe_eq_coe_iff_of_mem_Ico hmem_s hmem_t).mp hcoeq
+  exact Subtype.ext (mul_left_cancel₀ hp.ne' heq)
 
 /-- The wrapping map from the interval to the circle is a closed quotient map, since `I` is
 compact and the circle is Hausdorff. -/
@@ -212,30 +272,9 @@ def cylinderSlitGluing : CutGluing SlitCylinder SlitStrip where
     rcases hy with hy2 | hy1
     · exact Or.inr (Or.inr hy2)
     · have hy1' : slitCircleMap y.1 = 0 := by simpa [cylinderSlitMap] using hy1
-      have hp : 0 < 2 * Real.pi := by positivity
-      have : Fact (0 < 2 * Real.pi) := ⟨hp⟩
-      have ht : ((2 * Real.pi * (y.1 : ℝ) : ℝ) : AddCircle (2 * Real.pi)) = 0 := by
-        simpa [slitCircleMap] using hy1'
-      by_cases hlt : (y.1 : ℝ) < 1
-      · left
-        have hmem : 2 * Real.pi * (y.1 : ℝ) ∈ Ico 0 (2 * Real.pi) := by
-          constructor
-          · exact mul_nonneg hp.le y.1.property.1
-          · have hlt' : 2 * Real.pi * (y.1 : ℝ) < 2 * Real.pi * 1 :=
-              mul_lt_mul_of_pos_left hlt hp
-            simpa using hlt'
-        have hzero : 2 * Real.pi * (y.1 : ℝ) = 0 :=
-          (AddCircle.coe_eq_zero_iff_of_mem_Ico hmem).mp ht
-        apply Subtype.ext
-        change (y.1 : ℝ) = 0
-        exact (mul_eq_zero.mp hzero).resolve_left hp.ne'
-      · right
-        left
-        have hge : 1 ≤ (y.1 : ℝ) := le_of_not_gt hlt
-        have hle : (y.1 : ℝ) ≤ 1 := y.1.property.2
-        apply Subtype.ext
-        change (y.1 : ℝ) = 1
-        linarith [hge, hle]
+      rcases slitCircleMap_eq_zero_iff.mp hy1' with h | h
+      · exact Or.inl (Subtype.ext h)
+      · exact Or.inr (Or.inl (Subtype.ext h))
   injOn_compl_B := by
     have hB_false : ∀ y : SlitStrip, y ∉ cylinderSlitBoundary →
         y.1 ≠ 0 ∧ y.1 ≠ 1 ∧ y.2.val ≠ 0 := by
@@ -337,7 +376,9 @@ ray. -/
 def cylinderCutOpenData : CutOpenData SlitCylinder SlitStrip I :=
   cylinderSlitGluing.toCutOpenData cylinderSlitBoundaryData
 
-/-- The global cut-open cylinder presentation retracts onto its boundary circle. -/
+/-- The infinite cylinder retracts onto its boundary circle, fixing it pointwise. The retraction is
+constructed on the cut-open strip and descends along the gluing map: it is a retraction of the
+cylinder, not of the strip. -/
 theorem cylinderSlit_exists_retraction :
     ∃ r : C(SlitCylinder, cylinderOrigBoundary), ∀ x : cylinderOrigBoundary, r x = x :=
   cylinderSlitGluing.exists_retraction cylinderSlitBoundaryData

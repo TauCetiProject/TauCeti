@@ -10,46 +10,61 @@ public import TauCeti.Topology.Retraction.CylinderSlitRay
 /-!
 # General global slit gluing from a circle-valued angle map
 
-The local slit models `TauCeti.planeSlitGluing` and `TauCeti.halfPlaneSlitGluing` describe the
-cut topology near a point of the slit. This file carries out the global gluing along a proper
-embedded ray in a general space `X` by replacing chart-by-chart gluing with a single global
-continuous **angle map** `θ : X → S¹ = AddCircle (2π)`:
+The local slit models `TauCeti.planeSlitGluing` and `TauCeti.halfPlaneSlitGluing` are the intended
+local shapes of a space cut along a slit. This file carries out the global gluing for a general
+space `X` from a single global continuous **angle map** `θ : X → S¹ = AddCircle (2π)`, in place of
+chart-by-chart gluing along a proper embedded ray:
 
-* the slit locus is the fibre `θ ⁻¹' {0}` (for a proper embedded ray from a boundary point, this
-  fibre is the ray, and the boundary loop passes through the base point `0` only at its start);
+* the slit locus is the fibre `θ ⁻¹' {0}` (when `ray` is a slit ray in the sense of
+  `TauCeti.AngleSlitData.IsSlitRay`, this fibre is the finite part of the ray);
 * the cut space is the closed subspace
   `angleCutSpace X θ = {(x, t) ∈ X × I : θ x = slitCircleMap t}` of `X × I` — the graph of the
   multivalued argument of `θ`, where `slitCircleMap : I → S¹` wraps `[0, 1]` onto the circle;
 * the gluing map `q : AngleCut X θ → X` is projection onto the first factor. Since `I` is compact,
-  `q` is a closed surjective map, hence a quotient map, with two points over the slit locus and one
-  point elsewhere: this is exactly the slit topology (near an interior slit point the space is
-  locally `planeSlitGluing`, near the boundary endpoint it is locally `halfPlaneSlitGluing`).
+  `q` is a closed surjective map, hence a quotient map. Its fibres are determined by the angle
+  alone: the fibres with two distinct points are exactly those over the slit locus, where the two
+  points with interval coordinates `0` and `1` occur
+  (`TauCeti.angleCutMap_doubled_iff`), and the map is injective everywhere else
+  (`TauCeti.angleCutMap_injectiveOn`);
 * the cut boundary is `B = q ⁻¹' (θ ⁻¹' {0} ∪ boundary)`, and the cut-open boundary coordinate
   `theta : B → I` is simply the interval coordinate `t`. When a boundary loop `γ : C(I, boundary)`
   satisfies `θ ∘ γ = slitCircleMap`, the boundary data `AngleSlitData.boundaryData` of
   `TauCeti.BoundaryCoordinateData` is assembled, giving an `IntervalRaySlitModel` and hence, when
   the cut space is normal, a retraction of `X` onto the boundary.
 
-The only geometric input left beyond the boundary loop is the angle map `θ` (equivalently an
-unwrapped angle / cut function); the quotient, fibre, boundary-coordinate and compatibility
-properties are all proved here unconditionally. The infinite cylinder model of
-`TauCeti/CylinderSlit.lean` is the special case `X = S¹ × [0, ∞)`, `θ = projection` to `S¹`,
-`γ = cylinderSlitGamma`; the cylinder cut space is shown to be homeomorphic to the strip
-`SlitStrip = I × [0, ∞)`.
+Only this fibre structure of the cut is established here in general. The local topology of the cut
+space is *not* identified with the local slit models: fibre counts alone do not determine the local
+topology, so the cut space of an arbitrary angle map is not claimed to be locally
+`TauCeti.planeSlitGluing` or `TauCeti.halfPlaneSlitGluing`. That identification is made only where
+it is proved: `TauCeti/AngleSlitLocal.lean` identifies `TauCeti.planeSlitGluing` with the angle
+cut space of the local angle map `TauCeti.planeAngleMap` (with empty original boundary). No such
+statement is made for `TauCeti.halfPlaneSlitGluing`, and for the cylinder the only identification
+is the homeomorphism `TauCeti.cylinderCutStripHomeomorph` below with the strip. For a general
+surface such identifications would need surface-chart and two-sided angle hypotheses, which this
+file does not assume.
+
+Beyond the boundary loop, the only geometric input is the angle map `θ` (equivalently an unwrapped
+angle / cut function); the quotient, fibre, boundary-coordinate and compatibility properties are
+all proved here unconditionally. The infinite cylinder model of `TauCeti/CylinderSlit.lean` is the
+special case `X = S¹ × [0, ∞)`, `θ = projection` to `S¹`, `γ = cylinderSlitGamma`; the cylinder cut
+space is shown to be homeomorphic to the strip `SlitStrip = I × [0, ∞)`.
 
 ## Main results
 
 * `TauCeti.angleCutGluing`: the global `TauCeti.CutGluing` of `X` along the slit locus of `θ`.
+* `TauCeti.angleCutMap_doubled_iff`, `TauCeti.angleCutMap_injectiveOn`: the fibres of the gluing
+  map, doubled exactly over the slit locus and single points elsewhere.
 * `TauCeti.angleCutTheta`: the cut-open boundary coordinate `B → I`.
 * `TauCeti.AngleSlitData`: the angle map together with a compatible boundary loop.
 * `TauCeti.AngleSlitData.boundaryData`: the assembled `TauCeti.BoundaryCoordinateData`.
-* `TauCeti.AngleSlitData.intervalRaySlitModel`: the assembled `TauCeti.IntervalRaySlitModel`.
+* `TauCeti.AngleSlitData.intervalRaySlitModel`: the assembled `TauCeti.IntervalRaySlitModel`,
+  for a slit ray of the datum.
 * `TauCeti.AngleSlitData.exists_retraction`: the retraction `X → boundary` fixing the boundary.
 * `TauCeti.AngleSlitData.ofBoundaryParametrization`: build a datum from an angle map extending a
   `TauCeti.BoundaryParametrization`.
 * `TauCeti.AngleSlitData.IsSlitRay`: the exact compatibility between the angle map and a simple
   proper ray (finite range equal to the zero fibre); such a ray meets the boundary only at its
-  base point.
+  base point, and the cut follows it.
 * `TauCeti.AngleSlitData.ofRetraction`: conversely, a retraction onto a parametrized boundary loop
   produces an angle slit datum, so for a parametrized boundary loop the angle-map bridge and the
   boundary retraction are equivalent.
@@ -64,62 +79,6 @@ open Set Topology
 open scoped OnePoint unitInterval
 
 namespace TauCeti
-
-/-! ### The wrapping map `I → S¹` -/
-
-/-- The wrapping map `slitCircleMap : I → AddCircle (2π)` vanishes exactly at the two endpoints
-of the interval. -/
-theorem slitCircleMap_eq_zero_iff {t : I} :
-    slitCircleMap t = 0 ↔ (t : ℝ) = 0 ∨ (t : ℝ) = 1 := by
-  constructor
-  · intro h
-    by_cases hlt : (t : ℝ) < 1
-    · left
-      have hp : 0 < 2 * Real.pi := by positivity
-      have : Fact (0 < 2 * Real.pi) := ⟨hp⟩
-      have hmem : 2 * Real.pi * (t : ℝ) ∈ Ico 0 (2 * Real.pi) := by
-        constructor
-        · exact mul_nonneg hp.le t.property.1
-        · simpa using mul_lt_mul_of_pos_left hlt hp
-      have hzero : 2 * Real.pi * (t : ℝ) = 0 := by
-        apply (AddCircle.coe_eq_zero_iff_of_mem_Ico hmem).mp
-        simpa [slitCircleMap] using h
-      exact (mul_eq_zero.mp hzero).resolve_left hp.ne'
-    · right
-      exact le_antisymm t.property.2 (le_of_not_gt hlt)
-  · rintro (h | h)
-    · have ht : t = 0 := Subtype.ext h
-      rw [ht]
-      exact slitCircleMap_zero
-    · have ht : t = 1 := Subtype.ext h
-      rw [ht]
-      exact slitCircleMap_one
-
-/-- The wrapping map is injective off its zero fibre: if two points of `I` have the same nonzero
-image in the circle, they are equal. -/
-theorem slitCircleMap_injOn_nonzero :
-    Set.InjOn slitCircleMap {t : I | slitCircleMap t ≠ 0} := by
-  intro s hs t ht hst
-  have hp : 0 < 2 * Real.pi := by positivity
-  have : Fact (0 < 2 * Real.pi) := ⟨hp⟩
-  have hs1 : (s : ℝ) ≠ 1 := fun h => hs (slitCircleMap_eq_zero_iff.mpr (Or.inr h))
-  have ht1 : (t : ℝ) ≠ 1 := fun h => ht (slitCircleMap_eq_zero_iff.mpr (Or.inr h))
-  have hslt : (s : ℝ) < 1 := lt_of_le_of_ne s.property.2 hs1
-  have htlt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
-  have hmem_s : 2 * Real.pi * (s : ℝ) ∈ Ico 0 (0 + 2 * Real.pi) := by
-    constructor
-    · exact mul_nonneg hp.le s.property.1
-    · simpa using mul_lt_mul_of_pos_left hslt hp
-  have hmem_t : 2 * Real.pi * (t : ℝ) ∈ Ico 0 (0 + 2 * Real.pi) := by
-    constructor
-    · exact mul_nonneg hp.le t.property.1
-    · simpa using mul_lt_mul_of_pos_left htlt hp
-  have hcoeq : ((2 * Real.pi * (s : ℝ) : ℝ) : AddCircle (2 * Real.pi)) =
-      ((2 * Real.pi * (t : ℝ) : ℝ) : AddCircle (2 * Real.pi)) := by
-    simpa [slitCircleMap] using hst
-  have heq : 2 * Real.pi * (s : ℝ) = 2 * Real.pi * (t : ℝ) :=
-    (AddCircle.coe_eq_coe_iff_of_mem_Ico hmem_s hmem_t).mp hcoeq
-  exact Subtype.ext (mul_left_cancel₀ hp.ne' heq)
 
 /-! ### The angle cut space -/
 
@@ -187,6 +146,37 @@ theorem angleCutMap_isQuotientMap (X : Type*) [TopologicalSpace X]
     change IsClosedMap (fun y : AngleCut X θ => (y : X × I).1)
     simpa only [Function.comp_def] using hfst.comp hval
   exact hclosed.isQuotientMap (angleCutMap X θ).continuous hsurj
+
+/-- The gluing map of the angle cut space is injective over points of nonzero angle. -/
+theorem angleCutMap_injectiveOn (X : Type*) [TopologicalSpace X]
+    (θ : C(X, AddCircle (2 * Real.pi))) {y₁ y₂ : AngleCut X θ}
+    (hy : angleCutMap X θ y₁ = angleCutMap X θ y₂) (hθ : θ (angleCutMap X θ y₁) ≠ 0) :
+    y₁ = y₂ := by
+  have hy' : (y₁ : X × I).1 = (y₂ : X × I).1 := hy
+  have hθ₁ : θ (y₁ : X × I).1 ≠ 0 := hθ
+  have hθ₂ : θ (y₂ : X × I).1 ≠ 0 := by rw [← hy']; exact hθ
+  have hmem₁ : θ (y₁ : X × I).1 = slitCircleMap (y₁ : X × I).2 := y₁.property
+  have hmem₂ : θ (y₂ : X × I).1 = slitCircleMap (y₂ : X × I).2 := y₂.property
+  have h1 : slitCircleMap (y₁ : X × I).2 ≠ 0 := by rw [← hmem₁]; exact hθ₁
+  have h2 : slitCircleMap (y₂ : X × I).2 ≠ 0 := by rw [← hmem₂]; exact hθ₂
+  have hEq : slitCircleMap (y₁ : X × I).2 = slitCircleMap (y₂ : X × I).2 := by
+    rw [← hmem₁, ← hmem₂, hy']
+  exact Subtype.ext (Prod.ext hy' (slitCircleMap_injOn_nonzero h1 h2 hEq))
+
+/-- **The doubled fibres of the angle cut space are exactly the slit locus.** A point of `X` has
+two distinct preimages under the gluing map iff its angle is zero; then the two preimages are the
+points with interval coordinates `0` and `1`. -/
+theorem angleCutMap_doubled_iff (X : Type*) [TopologicalSpace X]
+    (θ : C(X, AddCircle (2 * Real.pi))) (x : X) :
+    (∃ y₁ y₂ : AngleCut X θ, y₁ ≠ y₂ ∧ angleCutMap X θ y₁ = x ∧ angleCutMap X θ y₂ = x) ↔
+      θ x = 0 := by
+  constructor
+  · rintro ⟨y₁, y₂, hne, hy₁, hy₂⟩
+    by_contra hθ
+    exact hne (angleCutMap_injectiveOn X θ (hy₁.trans hy₂.symm) (by rw [hy₁]; exact hθ))
+  · intro hθ
+    refine ⟨⟨(x, 0), hθ.trans slitCircleMap_zero.symm⟩, ⟨(x, 1), hθ.trans slitCircleMap_one.symm⟩,
+      fun h => zero_ne_one (congrArg Prod.snd (congrArg Subtype.val h)), rfl, rfl⟩
 
 /-- The angle cut space is normal whenever `X × I` is normal. -/
 instance angleCut_normalSpace (X : Type*) [TopologicalSpace X]
@@ -403,7 +393,8 @@ abbrev gluing : CutGluing X (AngleCut X D.angle) :=
 abbrev theta : C(D.gluing.B, I) :=
   angleCutTheta X D.angle D.boundary D.isClosed_boundary
 
-/-- The cut locus of an angle slit datum: the slit fibre `θ ⁻¹' {0}` together with `∂Z`. -/
+/-- The cut locus of an angle slit datum: the slit fibre `θ ⁻¹' {0}` together with the original
+boundary. -/
 abbrev locus : Set X := angleCutLocus X D.angle D.boundary
 
 /-- The base point of the boundary loop on the boundary. -/
@@ -449,6 +440,75 @@ theorem IsSlitRay.mem_boundary_iff {ray : Path (D.basePoint : OnePoint X) ∞}
       exact D.gamma_zero_eq_gamma_one.symm
   · rintro rfl
     exact D.basePoint_mem
+
+/-- The zero fibre of the angle map is the finite part of a slit ray. -/
+theorem IsSlitRay.angle_eq_zero_iff {ray : Path (D.basePoint : OnePoint X) ∞}
+    (h : D.IsSlitRay ray) (x : X) : D.angle x = 0 ↔ x ∈ finiteRay ray := by
+  rw [h.2 x, mem_finiteRay_iff]
+
+/-- A slit ray meets the original boundary only at its base point: a point of `X` hit by the ray
+lies on the boundary exactly when it is hit at parameter zero. -/
+theorem IsSlitRay.ray_mem_boundary_iff {ray : Path (D.basePoint : OnePoint X) ∞}
+    (h : D.IsSlitRay ray) (t : I) (x : X) (hx : (ray t : OnePoint X) = x) :
+    x ∈ D.boundary ↔ t = 0 := by
+  have ht1 : (t : ℝ) < 1 := by
+    by_contra h
+    have ht1' : t = 1 := Subtype.ext (le_antisymm t.property.2 (le_of_not_gt h))
+    rw [ht1'] at hx
+    exact OnePoint.coe_ne_infty x (hx.symm.trans ray.target')
+  rw [IsSlitRay.mem_boundary_iff D h ht1 hx]
+  constructor
+  · intro hxb
+    apply h.1
+    rw [hx, hxb]
+    exact ray.source'.symm
+  · rintro rfl
+    exact OnePoint.coe_injective (hx.symm.trans ray.source')
+
+/-- The cut of an angle slit datum along a slit ray follows the ray: the doubled fibres of the
+gluing map are exactly the points of the finite ray. -/
+theorem IsSlitRay.cut_doubled_iff {ray : Path (D.basePoint : OnePoint X) ∞}
+    (h : D.IsSlitRay ray) (x : X) :
+    (∃ y₁ y₂ : AngleCut X D.angle, y₁ ≠ y₂ ∧ angleCutMap X D.angle y₁ = x ∧
+      angleCutMap X D.angle y₂ = x) ↔ x ∈ finiteRay ray := by
+  rw [angleCutMap_doubled_iff, IsSlitRay.angle_eq_zero_iff D h]
+
+/-- The bank values `0` and `1` of the cut-open boundary coordinate occur exactly over the finite
+part of a slit ray. -/
+theorem IsSlitRay.theta_bank_iff {ray : Path (D.basePoint : OnePoint X) ∞}
+    (h : D.IsSlitRay ray) (b : D.gluing.B) :
+    (D.theta b = 0 ∨ D.theta b = 1) ↔ (D.gluing.q : _ → X) b ∈ finiteRay ray := by
+  have hmem : D.angle ((b : X × I).1) = slitCircleMap (b : X × I).2 :=
+    (b : AngleCut X D.angle).property
+  constructor
+  · intro hbank
+    have hz : D.angle ((b : X × I).1) = 0 := by
+      rw [hmem]
+      rcases hbank with h0 | h1
+      · have h0' : (b : X × I).2 = (0 : I) := h0
+        rw [h0', slitCircleMap_zero]
+      · have h1' : (b : X × I).2 = (1 : I) := h1
+        rw [h1', slitCircleMap_one]
+    exact (IsSlitRay.angle_eq_zero_iff D h _).mp hz
+  · intro hray
+    have hz : D.angle ((b : X × I).1) = 0 := (IsSlitRay.angle_eq_zero_iff D h _).mpr hray
+    rw [hmem] at hz
+    rcases slitCircleMap_eq_zero_iff.mp hz with h0 | h1
+    · exact Or.inl (Subtype.ext h0)
+    · exact Or.inr (Subtype.ext h1)
+
+/-- Both bank values occur over every point of the finite part of a slit ray. -/
+theorem IsSlitRay.theta_bank_mem {ray : Path (D.basePoint : OnePoint X) ∞}
+    (h : D.IsSlitRay ray) : ∀ x ∈ finiteRay ray, ∀ w ∈ ({0, 1} : Set I),
+    ∃ b : D.gluing.B, (D.gluing.q : _ → X) b = x ∧ D.theta b = w := by
+  intro x hx w hw
+  have hz : D.angle x = 0 := (IsSlitRay.angle_eq_zero_iff D h x).mpr hx
+  have hw' : w = 0 ∨ w = 1 := hw
+  rcases hw' with h0 | h1
+  · subst h0
+    exact ⟨⟨⟨(x, 0), hz.trans slitCircleMap_zero.symm⟩, Or.inl hz⟩, rfl, rfl⟩
+  · subst h1
+    exact ⟨⟨⟨(x, 1), hz.trans slitCircleMap_one.symm⟩, Or.inl hz⟩, rfl, rfl⟩
 
 /-- The compatibility on the boundary part of the cut boundary: over the boundary the interval
 coordinate `theta` parametrizes the boundary by `γ`. -/
@@ -511,26 +571,25 @@ lemma boundaryData_theta : D.boundaryData.theta = D.theta := rfl
 def cutOpenData : CutOpenData X (AngleCut X D.angle) I :=
   D.gluing.toCutOpenData D.boundaryData
 
-/-- **The interval ray-slit model of an angle slit datum**, for any simple proper ray starting at
-the base point `γ 0` of the boundary loop. -/
-def intervalRaySlitModel (ray : Path (D.basePoint : OnePoint X) ∞)
-    (hray : Function.Injective ray) : IntervalRaySlitModel X (AngleCut X D.angle) :=
-  D.gluing.toIntervalRaySlitModel D.boundaryData D.basePoint D.basePoint_mem
-    D.gamma_zero_eq_gamma_one ray hray
+/-- **The interval ray-slit model of an angle slit datum along one of its slit rays.** The cut
+follows the ray: the doubled fibres of the angle cut are the finite part of the ray, the bank
+values `0` and `1` occur exactly over it, and the ray meets the boundary only at the base point,
+where the boundary loop starts and ends. -/
+def intervalRaySlitModel {ray : Path (D.basePoint : OnePoint X) ∞} (h : D.IsSlitRay ray) :
+    IntervalRaySlitModel X (AngleCut X D.angle) :=
+  D.gluing.toIntervalRaySlitModel D.boundaryData D.basePoint D.basePoint_mem rfl
+    D.gamma_zero_eq_gamma_one ray h.1 (IsSlitRay.ray_mem_boundary_iff D h)
+    (IsSlitRay.cut_doubled_iff D h) (IsSlitRay.theta_bank_iff D h) (IsSlitRay.theta_bank_mem D h)
 
-/-- The interval ray-slit model of an angle slit datum along one of its slit rays. -/
-def IsSlitRay.intervalRaySlitModel {ray : Path (D.basePoint : OnePoint X) ∞}
-    (h : D.IsSlitRay ray) : IntervalRaySlitModel X (AngleCut X D.angle) :=
-  D.intervalRaySlitModel ray h.1
-
-/-- **Retraction of an angle slit datum onto its boundary**, assuming the angle cut space is
-normal. -/
+/-- **Retraction of the space `X` of an angle slit datum onto its boundary**, assuming the angle cut
+space is normal: a continuous retraction of `X` onto `boundary` fixing the boundary pointwise,
+constructed on the cut space and descended along the gluing map. -/
 theorem exists_retraction [NormalSpace (AngleCut X D.angle)] :
     ∃ r : C(X, D.boundary), ∀ x : D.boundary, r x = x :=
   D.gluing.exists_retraction D.boundaryData
 
-/-- **Retraction of an angle slit datum onto its boundary**, assuming `X × I` is normal (for
-instance when `X` is a subspace of a metrizable space, e.g. a surface). -/
+/-- **Retraction of the space `X` of an angle slit datum onto its boundary**, assuming `X × I` is
+normal (for instance when `X` is a subspace of a metrizable space, e.g. a surface). -/
 theorem exists_retraction_of_normalSpace_prod [NormalSpace (X × I)] :
     ∃ r : C(X, D.boundary), ∀ x : D.boundary, r x = x :=
   D.exists_retraction
@@ -665,11 +724,33 @@ private lemma cylinderSlitAngleRay_injective : Function.Injective cylinderSlitAn
   rw [cylinderSlitAngleRay, Path.cast_coe]
   exact slitRayPath_injective
 
+/-- The rebased cylinder ray is the cylinder ray. -/
+private lemma cylinderSlitAngleRay_coe (t : I) : cylinderSlitAngleRay t = slitRayPath t := by
+  rw [cylinderSlitAngleRay, Path.cast_coe]
+
+/-- The cylinder ray is a slit ray of the cylinder angle slit datum: the zero fibre of the
+projection to `S¹` is the cylinder ray `{0} × [0, ∞)`. -/
+private theorem cylinderSlitData_isSlitRay : cylinderSlitData.IsSlitRay cylinderSlitAngleRay := by
+  refine ⟨cylinderSlitAngleRay_injective, fun z => ?_⟩
+  constructor
+  · intro hz0
+    have hz0' : z.1 = 0 := hz0
+    obtain ⟨t, ht⟩ :=
+      (mem_finiteRay slitRayPath).mp ((mem_finiteRay_slitRayPath_iff).mpr hz0')
+    refine ⟨t, ?_, (cylinderSlitAngleRay_coe t).symm.trans ht⟩
+    by_contra h
+    have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (le_of_not_gt h))
+    rw [ht1] at ht
+    exact OnePoint.coe_ne_infty z (ht.symm.trans slitRayPath.target')
+  · rintro ⟨t, -, ht⟩
+    exact (mem_finiteRay_slitRayPath_iff).mp
+      ((mem_finiteRay slitRayPath).mpr ⟨t, cylinderSlitAngleRay_coe t ▸ ht⟩)
+
 /-- The complete interval ray-slit model of the infinite cylinder, as an instance of the general
 angle slit construction (with `θ` the projection to `S¹` and the cylinder ray). -/
 def cylinderIntervalAngleSlitModel :
     IntervalRaySlitModel SlitCylinder (AngleCut SlitCylinder cylinderAngleMap) :=
-  cylinderSlitData.intervalRaySlitModel cylinderSlitAngleRay cylinderSlitAngleRay_injective
+  cylinderSlitData.intervalRaySlitModel cylinderSlitData_isSlitRay
 
 /-- The retraction of the infinite cylinder onto its boundary, recovered from the general angle
 slit retraction theorem (with `θ` the projection to `S¹`). -/

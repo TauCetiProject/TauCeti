@@ -18,6 +18,8 @@ the complete global `IntervalRaySlitModel SlitCylinder SlitStrip` for the cylind
 ## Main results
 
 * `TauCeti.slitRayPath`: the simple proper ray `Path (basePoint : OnePoint SlitCylinder) ∞`.
+* `TauCeti.mem_finiteRay_slitRayPath_iff`: the finite part of the ray is `{0} × [0, ∞)`, the ray
+  along which the cylinder is cut.
 * `TauCeti.cylinderIntervalRaySlitModel`: the complete global interval ray-slit model of the
   infinite cylinder cut along that ray.
 -/
@@ -204,16 +206,153 @@ theorem slitRayPath_injective : Function.Injective slitRayPath := by
       linarith [h]
     exact Subtype.ext hstR
 
+/-- The finite part of the ray: `slitRayPath t` is a point of the cylinder exactly when `t < 1`,
+and then it is `slitRayRadial t`. -/
+private lemma slitRayPoint_eq_coe_iff {t : I} {x : SlitCylinder} :
+    slitRayPath t = (x : OnePoint SlitCylinder) ↔ (t : ℝ) ≠ 1 ∧ x = slitRayRadial t := by
+  constructor
+  · intro h
+    have ht1 : (t : ℝ) ≠ 1 := by
+      intro ht
+      have h1 : (slitRayPath 1 : OnePoint SlitCylinder) = ∞ := slitRayPath.target'
+      rw [I_eq_one_of_val_eq_one ht, h1] at h
+      exact OnePoint.coe_ne_infty x h.symm
+    change slitRayPoint t = (x : OnePoint SlitCylinder) at h
+    rw [slitRayPoint, dite_eq_right ht1] at h
+    exact ⟨ht1, OnePoint.coe_injective h.symm⟩
+  · rintro ⟨ht, rfl⟩
+    change slitRayPoint t = (slitRayRadial t : OnePoint SlitCylinder)
+    rw [slitRayPoint, dite_eq_right ht]
+
+/-- Every height is reached by the cylinder ray before it escapes to infinity. -/
+private lemma exists_lt_one_slitRayHeight_eq {s : ℝ} (hs : 0 ≤ s) :
+    ∃ t : I, (t : ℝ) < 1 ∧ slitRayHeight t = s := by
+  have hden1 : (1 : ℝ) + s ≠ 0 := by positivity
+  have hden2 : (1 : ℝ) - s / (1 + s) ≠ 0 := by
+    intro h
+    have h' : s / (1 + s) = 1 := by linarith
+    have h'' : s = (1 : ℝ) + s := (div_eq_one_iff_eq hden1).mp h'
+    linarith
+  refine ⟨⟨s / (1 + s), div_nonneg hs (by positivity), (div_le_one (by positivity)).mpr
+    (by linarith)⟩, (div_lt_one (by positivity)).mpr (by linarith), ?_⟩
+  change (s / (1 + s)) / (1 - s / (1 + s)) = s
+  field_simp [hden1, hden2]
+  ring
+
+/-- **The finite part of the cylinder ray is the ray `{0} × [0, ∞)` of the cylinder.** -/
+theorem mem_finiteRay_slitRayPath_iff {z : SlitCylinder} :
+    z ∈ finiteRay slitRayPath ↔ z.1 = 0 := by
+  rw [mem_finiteRay]
+  constructor
+  · rintro ⟨t, ht⟩
+    rw [(slitRayPoint_eq_coe_iff.mp ht).2]
+    rfl
+  · intro hz
+    obtain ⟨t, ht1, ht2⟩ := exists_lt_one_slitRayHeight_eq z.2.property
+    exact ⟨t, slitRayPoint_eq_coe_iff.mpr ⟨ne_of_lt ht1, Prod.ext hz (Subtype.ext ht2.symm)⟩⟩
+
+/-- The cylinder ray meets the original boundary circle only at its base point. -/
+theorem cylinderSlit_ray_mem_boundary (t : I) (x : SlitCylinder)
+    (hx : slitRayPath t = (x : OnePoint SlitCylinder)) :
+    x ∈ cylinderOrigBoundary ↔ t = 0 := by
+  obtain ⟨ht1, hrad⟩ := slitRayPoint_eq_coe_iff.mp hx
+  constructor
+  · intro hxb
+    by_contra ht0
+    have hxb' := hxb
+    rw [hrad] at hxb'
+    have hheight : slitRayHeight t = 0 := by
+      simpa [slitRayRadial, cylinderOrigBoundary] using hxb'
+    have htpos : (0 : ℝ) < t := by
+      rcases lt_or_eq_of_le t.property.1 with h | h
+      · exact h
+      · exact absurd (Subtype.ext h.symm) ht0
+    have hlt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
+    have hpos : 0 < slitRayHeight t := div_pos htpos (sub_pos.mpr hlt)
+    linarith
+  · rintro rfl
+    rw [show x = slitCylinderBasePoint from
+      OnePoint.coe_injective (hx.symm.trans slitRayPath.source')]
+    rfl
+
+/-- **The doubled fibres of the cylinder gluing map are the cylinder ray.** A point of the
+cylinder has two distinct preimages under the gluing map exactly when it lies on the ray. -/
+theorem cylinderSlitMap_doubled_iff (z : SlitCylinder) :
+    (∃ y₁ y₂ : SlitStrip, y₁ ≠ y₂ ∧ cylinderSlitMap y₁ = z ∧ cylinderSlitMap y₂ = z) ↔
+      z ∈ finiteRay slitRayPath := by
+  rw [mem_finiteRay_slitRayPath_iff]
+  constructor
+  · rintro ⟨y₁, y₂, hne, hy₁, hy₂⟩
+    by_contra hz0
+    apply hne
+    have hyy : cylinderSlitMap y₁ = cylinderSlitMap y₂ := hy₁.trans hy₂.symm
+    have hsnd : y₁.2 = y₂.2 := congrArg (fun z : SlitCylinder => z.2) hyy
+    have hfst : slitCircleMap y₁.1 = slitCircleMap y₂.1 :=
+      congrArg (fun z : SlitCylinder => z.1) hyy
+    have hz₁ : slitCircleMap y₁.1 ≠ 0 := by
+      rw [show slitCircleMap y₁.1 = z.1 from congrArg Prod.fst hy₁]
+      exact hz0
+    have hz₂ : slitCircleMap y₂.1 ≠ 0 := by
+      rw [show slitCircleMap y₂.1 = z.1 from congrArg Prod.fst hy₂]
+      exact hz0
+    exact Prod.ext (slitCircleMap_injOn_nonzero hz₁ hz₂ hfst) hsnd
+  · intro hz
+    refine ⟨(0, z.2), (1, z.2), fun h => zero_ne_one (congrArg Prod.fst h),
+      Prod.ext (slitCircleMap_zero.trans hz.symm) rfl,
+      Prod.ext (slitCircleMap_one.trans hz.symm) rfl⟩
+
+/-- The cut-open boundary coordinate of the cylinder is a bank value (`0` or `1`) exactly over the
+cylinder ray. -/
+theorem cylinderSlitTheta_bank_iff (b : cylinderSlitGluing.B) :
+    (cylinderSlitTheta b = 0 ∨ cylinderSlitTheta b = 1) ↔
+      cylinderSlitMap b ∈ finiteRay slitRayPath := by
+  rw [mem_finiteRay_slitRayPath_iff]
+  constructor
+  · rintro (h0 | h1)
+    · change slitCircleMap (b : SlitStrip).1 = 0
+      rw [show ((b : SlitStrip).1 : I) = 0 from h0, slitCircleMap_zero]
+    · change slitCircleMap (b : SlitStrip).1 = 0
+      rw [show ((b : SlitStrip).1 : I) = 1 from h1, slitCircleMap_one]
+  · intro h
+    have h' : slitCircleMap (cylinderSlitTheta b) = 0 := h
+    rcases slitCircleMap_eq_zero_iff.mp h' with h0 | h1
+    · exact Or.inl (Subtype.ext h0)
+    · exact Or.inr (Subtype.ext h1)
+
+/-- Both bank values occur over every point of the cylinder ray. -/
+theorem cylinderSlitTheta_bank_mem : ∀ x ∈ finiteRay slitRayPath, ∀ w ∈ ({0, 1} : Set I),
+    ∃ b : cylinderSlitGluing.B, cylinderSlitMap b = x ∧ cylinderSlitTheta b = w := by
+  intro z hz w hw
+  have hz0 : z.1 = 0 := mem_finiteRay_slitRayPath_iff.mp hz
+  have hb : ∀ w : I, w = 0 ∨ w = 1 → (w, z.2) ∈ cylinderSlitBoundary := by
+    intro w hw
+    rcases hw with rfl | rfl
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl rfl)
+  have hw' : w = 0 ∨ w = 1 := hw
+  rcases hw' with rfl | rfl
+  · exact ⟨⟨(0, z.2), hb 0 (Or.inl rfl)⟩, Prod.ext (slitCircleMap_zero.trans hz0.symm) rfl, rfl⟩
+  · exact ⟨⟨(1, z.2), hb 1 (Or.inr rfl)⟩, Prod.ext (slitCircleMap_one.trans hz0.symm) rfl, rfl⟩
+
+/-- The boundary loop of the cylinder starts at the base point of the cylinder ray. -/
+theorem cylinderSlitGamma_zero : (cylinderSlitGamma 0 : SlitCylinder) = slitCylinderBasePoint := by
+  rw [cylinderSlitGamma_coe, slitCircleMap_zero]
+  rfl
+
 /-- The boundary loop of the cylinder has equal endpoints: both are `(0, 0)`. -/
 theorem cylinderSlitGamma_loop : (cylinderSlitGamma 0 : SlitCylinder) = cylinderSlitGamma 1 := by
   rw [cylinderSlitGamma_coe, cylinderSlitGamma_coe, slitCircleMap_zero, slitCircleMap_one]
 
 /-- **Complete global interval ray-slit model of the infinite cylinder** cut along the proper ray
-`t ↦ (0, t / (1 - t))`. -/
+`t ↦ (0, t / (1 - t))`. The doubled fibres of the gluing map are exactly that ray, with the bank
+coordinates `0` and `1` on its two banks, the ray meets the boundary circle only at its base
+point, and the boundary loop starts and ends there. -/
 @[expose]
 def cylinderIntervalRaySlitModel : IntervalRaySlitModel SlitCylinder SlitStrip :=
   cylinderSlitGluing.toIntervalRaySlitModel cylinderSlitBoundaryData slitCylinderBasePoint
     (by change slitCylinderBasePoint.2.val = 0; rfl)
-    cylinderSlitGamma_loop slitRayPath slitRayPath_injective
+    cylinderSlitGamma_zero cylinderSlitGamma_loop slitRayPath slitRayPath_injective
+    cylinderSlit_ray_mem_boundary cylinderSlitMap_doubled_iff
+    cylinderSlitTheta_bank_iff cylinderSlitTheta_bank_mem
 
 end TauCeti

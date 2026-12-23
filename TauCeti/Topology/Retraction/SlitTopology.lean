@@ -22,9 +22,9 @@ The cut-open retraction interface `TauCeti.CutOpenData` mixes two kinds of data:
 
 This file separates these two layers. `TauCeti.CutGluing` records the slit-topology part,
 `TauCeti.BoundaryCoordinateData` the boundary-coordinate part, and
-`TauCeti.CutGluing.toCutOpenData` reassembles `TauCeti.CutOpenData`, hence
-`TauCeti.IntervalRaySlitModel`/`TauCeti.RaySlitModel` once the base point, simple proper ray and
-loop condition are supplied.
+`TauCeti.CutGluing.toCutOpenData` reassembles `TauCeti.CutOpenData`. The constructors
+`TauCeti.CutGluing.toIntervalRaySlitModel`/`TauCeti.CutGluing.toRaySlitModel` additionally take
+the base point, the simple proper ray, and the proofs that the cut follows that ray.
 
 It also constructs the two **local slit models** needed to glue a global slit topology along a
 proper embedded ray:
@@ -37,8 +37,10 @@ proper embedded ray:
   half-planes.
 
 In both models the quotient map glues the duplicated bank onto the cut locus, the cut boundary
-`B` is closed, no fibre meets both `B` and its complement, and `q` is injective off `B`. The
-global gluing of these local models along a proper embedded ray is the remaining L3 construction.
+`B` is closed, no fibre meets both `B` and its complement, and `q` is injective off `B`. As for
+any `TauCeti.CutOpenData`, `B` contains the original boundary of the model besides the two banks
+of the cut (the empty set for the plane, the `x`-axis for the half-plane). The global gluing of
+these local models along a proper embedded ray is the remaining L3 construction.
 
 ## Main results
 
@@ -46,11 +48,14 @@ global gluing of these local models along a proper embedded ray is the remaining
   presentation.
 * `TauCeti.CutGluing.toCutOpenData`: reassembly into `TauCeti.CutOpenData`.
 * `TauCeti.CutGluing.toIntervalRaySlitModel`, `TauCeti.CutGluing.toRaySlitModel`: the ray-slit
-  models from gluing data, boundary coordinates and a simple proper ray.
+  models from gluing data, boundary coordinates, a simple proper ray and the conditions tying the
+  cut to that ray.
 * `TauCeti.isQuotientMap_sumElim_subtypeVal`: gluing two closed pieces by inclusion is a quotient
   map.
 * `TauCeti.planeSlitGluing` and `TauCeti.halfPlaneSlitGluing`: the local interior and boundary
   slit models.
+* `TauCeti.halfPlaneSlitGluing_image_boundary`: the boundary slit model carries the original
+  boundary of the half-plane.
 -/
 
 public section
@@ -129,28 +134,53 @@ theorem exists_retraction (G : CutGluing X Y) (C : BoundaryCoordinateData G Z)
   (G.toCutOpenData C).exists_retraction
 
 /-- Assemble an `IntervalRaySlitModel` from cut gluing data, boundary coordinate data in `I`, the
-base point, a simple proper ray, and the loop condition on the boundary parametrization. -/
+base point and a simple proper ray, supplied with the conditions that tie the cut to the ray: the
+boundary loop starts at the base point and is closed, the doubled fibres of the gluing map are
+the finite ray, the bank values `0` and `1` of the cut-open boundary coordinate occur exactly over
+the finite ray and both occur over each of its points, and the ray meets the original boundary only
+at parameter zero. -/
 def toIntervalRaySlitModel (G : CutGluing X Y) (C : BoundaryCoordinateData G I) (p : X)
-    (hp : p ∈ C.boundary) (gamma_loop : (C.gamma 0 : X) = C.gamma 1)
-    (ray : Path (p : OnePoint X) ∞) (ray_injective : Function.Injective ray) :
+    (hp : p ∈ C.boundary) (gamma_zero : (C.gamma 0 : X) = p)
+    (gamma_loop : (C.gamma 0 : X) = C.gamma 1)
+    (ray : Path (p : OnePoint X) ∞) (ray_injective : Function.Injective ray)
+    (ray_mem_boundary : ∀ (t : I) (x : X), (ray t : OnePoint X) = x →
+      (x ∈ C.boundary ↔ t = 0))
+    (cut_doubled : ∀ x : X, (∃ y₁ y₂ : Y, y₁ ≠ y₂ ∧ (G.q : Y → X) y₁ = x ∧
+      (G.q : Y → X) y₂ = x) ↔ x ∈ finiteRay ray)
+    (theta_bank : ∀ b : G.B, (C.theta b = 0 ∨ C.theta b = 1) ↔ (G.q : Y → X) b ∈ finiteRay ray)
+    (theta_bank_mem : ∀ x ∈ finiteRay ray, ∀ w ∈ ({0, 1} : Set I),
+      ∃ b : G.B, (G.q : Y → X) b = x ∧ C.theta b = w) :
     IntervalRaySlitModel X Y where
   cut := G.toCutOpenData C
   p := p
   hp := hp
   ray := ray
   ray_injective := ray_injective
+  cut_doubled_iff := cut_doubled
+  ray_mem_boundary_iff := ray_mem_boundary
+  gamma_zero := gamma_zero
   gamma_loop := gamma_loop
+  theta_bank_iff := theta_bank
+  theta_bank_mem := theta_bank_mem
 
 /-- Assemble a `RaySlitModel` with real boundary coordinate from cut gluing data, real boundary
-coordinate data, the base point and a simple proper ray. -/
+coordinate data, the base point, a simple proper ray, and the conditions that tie the cut to the
+ray: the doubled fibres of the gluing map are the finite ray, which meets the original boundary
+only at parameter zero. -/
 def toRaySlitModel (G : CutGluing X Y) (C : BoundaryCoordinateData G ℝ) (p : X)
-    (hp : p ∈ C.boundary) (ray : Path (p : OnePoint X) ∞)
-    (ray_injective : Function.Injective ray) : RaySlitModel X Y where
+    (hp : p ∈ C.boundary) (ray : Path (p : OnePoint X) ∞) (ray_injective : Function.Injective ray)
+    (ray_mem_boundary : ∀ (t : I) (x : X), (ray t : OnePoint X) = x →
+      (x ∈ C.boundary ↔ t = 0))
+    (cut_doubled : ∀ x : X, (∃ y₁ y₂ : Y, y₁ ≠ y₂ ∧ (G.q : Y → X) y₁ = x ∧
+      (G.q : Y → X) y₂ = x) ↔ x ∈ finiteRay ray) :
+    RaySlitModel X Y where
   cut := G.toCutOpenData C
   p := p
   hp := hp
   ray := ray
   ray_injective := ray_injective
+  cut_doubled_iff := cut_doubled
+  ray_mem_boundary_iff := ray_mem_boundary
 
 end CutGluing
 
@@ -323,13 +353,24 @@ private def halfPlaneSlitRayCoord : (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPl
   Sum.elim (fun p : ↥SlitLeftHalfPlane => p.val.val.1)
     (fun p : ↥SlitRightHalfPlane => p.val.val.1)
 
+/-- The `y`-coordinate of the local boundary slit model, used to define the part of its cut
+boundary lying over the original boundary. -/
+private def halfPlaneSlitHeightCoord : (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) → ℝ :=
+  Sum.elim (fun p : ↥SlitLeftHalfPlane => p.val.val.2)
+    (fun p : ↥SlitRightHalfPlane => p.val.val.2)
+
+/-- The cut boundary of the local boundary slit model: the two copies of the `y`-axis (the two
+banks of the cut) together with the two copies of the `x`-axis (the original boundary of the
+half-plane). -/
 private def halfPlaneSlitBoundary : Set (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) :=
-  halfPlaneSlitRayCoord ⁻¹' {0}
+  halfPlaneSlitRayCoord ⁻¹' {0} ∪ halfPlaneSlitHeightCoord ⁻¹' {0}
 
 /-- **Local slit model at the boundary endpoint of the ray.** The closed half-plane
 `{y ≥ 0} ⊂ ℝ²` cut along the positive `y`-axis from the boundary point `0` to infinity is modelled
 by the disjoint union of its closed left and right half-planes; the gluing map is inclusion on
-both copies. The cut boundary `B` consists of the two copies of the positive `y`-axis. -/
+both copies. The cut boundary `B` consists of the two copies of the positive `y`-axis together
+with the two copies of the original boundary, the `x`-axis: as in any `TauCeti.CutOpenData`, the
+cut boundary contains the original boundary. -/
 def halfPlaneSlitGluing :
     CutGluing ↥SlitHalfPlane (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) where
   q := ⟨halfPlaneSlitMap,
@@ -344,43 +385,54 @@ def halfPlaneSlitGluing :
       · exact Or.inr (le_of_lt (not_le.mp hp))
   B := halfPlaneSlitBoundary
   isClosed_B := by
-    have hcont : Continuous halfPlaneSlitRayCoord := by
+    have hcontRay : Continuous halfPlaneSlitRayCoord := by
       refine continuous_sumElim.mpr ⟨?_, ?_⟩
       · exact continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)
       · exact continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)
-    exact isClosed_singleton.preimage hcont
+    have hcontHeight : Continuous halfPlaneSlitHeightCoord := by
+      refine continuous_sumElim.mpr ⟨?_, ?_⟩
+      · exact continuous_snd.comp (continuous_subtypeVal.comp continuous_subtypeVal)
+      · exact continuous_snd.comp (continuous_subtypeVal.comp continuous_subtypeVal)
+    exact (isClosed_singleton.preimage hcontRay).union (isClosed_singleton.preimage hcontHeight)
   preimage_image_B_subset := by
     have hBimage : halfPlaneSlitMap '' halfPlaneSlitBoundary =
-        {z : ↥SlitHalfPlane | z.val.1 = 0} := by
+        {z : ↥SlitHalfPlane | z.val.1 = 0 ∨ z.val.2 = 0} := by
       ext z
       constructor
       · rintro ⟨y, hy, rfl⟩
         cases y with
         | inl p =>
-            simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
+            rcases hy with hy | hy
+            · exact Or.inl hy
+            · exact Or.inr hy
         | inr p =>
-            simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
-      · intro hz
-        have hz0 : z.val.1 = 0 := hz
-        refine ⟨Sum.inl ⟨z, le_of_eq hz0⟩, ?_, rfl⟩
-        simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord, hz0]
+            rcases hy with hy | hy
+            · exact Or.inl hy
+            · exact Or.inr hy
+      · rintro (hz1 | hz2)
+        · exact ⟨Sum.inl ⟨z, le_of_eq hz1⟩, Or.inl hz1, rfl⟩
+        · by_cases hx : z.val.1 ≤ 0
+          · exact ⟨Sum.inl ⟨z, hx⟩, Or.inr hz2, rfl⟩
+          · exact ⟨Sum.inr ⟨z, le_of_lt (not_le.mp hx)⟩, Or.inr hz2, rfl⟩
     intro y hy
     change y ∈ halfPlaneSlitMap ⁻¹' (halfPlaneSlitMap '' halfPlaneSlitBoundary) at hy
     rw [hBimage] at hy
     cases y with
     | inl p =>
-        simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
+        simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord,
+          halfPlaneSlitHeightCoord] using hy
     | inr p =>
-        simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
+        simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord,
+          halfPlaneSlitHeightCoord] using hy
   injOn_compl_B := by
     have hB_inl (p : ↥SlitLeftHalfPlane) :
         (Sum.inl p : ↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) ∈ halfPlaneSlitBoundary ↔
-          p.val.val.1 = 0 := by
-      simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord]
+          p.val.val.1 = 0 ∨ p.val.val.2 = 0 := by
+      simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord, halfPlaneSlitHeightCoord]
     have hB_inr (p : ↥SlitRightHalfPlane) :
         (Sum.inr p : ↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) ∈ halfPlaneSlitBoundary ↔
-          p.val.val.1 = 0 := by
-      simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord]
+          p.val.val.1 = 0 ∨ p.val.val.2 = 0 := by
+      simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord, halfPlaneSlitHeightCoord]
     intro y₁ hy₁ y₂ hy₂ hq
     cases y₁ with
     | inl p₁ =>
@@ -390,8 +442,8 @@ def halfPlaneSlitGluing :
             exact congrArg Sum.inl (Subtype.ext hval)
         | inr p₂ =>
             have hval : p₁.val = p₂.val := hq
-            have hne₁ : p₁.val.val.1 ≠ 0 := fun hzero => hy₁ ((hB_inl p₁).mpr hzero)
-            have hne₂ : p₂.val.val.1 ≠ 0 := fun hzero => hy₂ ((hB_inr p₂).mpr hzero)
+            have hne₁ : p₁.val.val.1 ≠ 0 := fun hzero => hy₁ ((hB_inl p₁).mpr (Or.inl hzero))
+            have hne₂ : p₂.val.val.1 ≠ 0 := fun hzero => hy₂ ((hB_inr p₂).mpr (Or.inl hzero))
             have hlt₁ : p₁.val.val.1 < 0 := lt_of_le_of_ne p₁.property hne₁
             have hgt₂ : 0 < p₂.val.val.1 := lt_of_le_of_ne p₂.property (Ne.symm hne₂)
             have hsame : p₁.val.val.1 = p₂.val.val.1 := congrArg (fun z : ↥SlitHalfPlane =>
@@ -401,8 +453,8 @@ def halfPlaneSlitGluing :
         cases y₂ with
         | inl p₂ =>
             have hval : p₁.val = p₂.val := hq
-            have hne₁ : p₁.val.val.1 ≠ 0 := fun hzero => hy₁ ((hB_inr p₁).mpr hzero)
-            have hne₂ : p₂.val.val.1 ≠ 0 := fun hzero => hy₂ ((hB_inl p₂).mpr hzero)
+            have hne₁ : p₁.val.val.1 ≠ 0 := fun hzero => hy₁ ((hB_inr p₁).mpr (Or.inl hzero))
+            have hne₂ : p₂.val.val.1 ≠ 0 := fun hzero => hy₂ ((hB_inl p₂).mpr (Or.inl hzero))
             have hgt₁ : 0 < p₁.val.val.1 := lt_of_le_of_ne p₁.property (Ne.symm hne₁)
             have hlt₂ : p₂.val.val.1 < 0 := lt_of_le_of_ne p₂.property hne₂
             have hsame : p₁.val.val.1 = p₂.val.val.1 := congrArg (fun z : ↥SlitHalfPlane =>
@@ -411,6 +463,22 @@ def halfPlaneSlitGluing :
         | inr p₂ =>
             have hval : p₁.val = p₂.val := hq
             exact congrArg Sum.inr (Subtype.ext hval)
+
+/-- **The boundary slit model carries the original boundary.** Every point of the boundary line
+`{y = 0}` of the half-plane is hit by the cut boundary: the bottom edges of the two half-planes
+belong to `B`, so the `image_boundary` condition of `TauCeti.BoundaryCoordinateData` can be met. -/
+theorem halfPlaneSlitGluing_image_boundary :
+    (halfPlaneSlitGluing.q : _ → ↥SlitHalfPlane) '' (halfPlaneSlitGluing.B ∩
+      (halfPlaneSlitGluing.q : _ → ↥SlitHalfPlane) ⁻¹' {z : ↥SlitHalfPlane | z.val.2 = 0}) =
+        {z : ↥SlitHalfPlane | z.val.2 = 0} := by
+  ext z
+  constructor
+  · rintro ⟨y, ⟨-, hy2⟩, rfl⟩
+    exact hy2
+  · intro hz
+    by_cases hx : z.val.1 ≤ 0
+    · exact ⟨Sum.inl ⟨z, hx⟩, ⟨Or.inr hz, hz⟩, rfl⟩
+    · exact ⟨Sum.inr ⟨z, le_of_lt (not_le.mp hx)⟩, ⟨Or.inr hz, hz⟩, rfl⟩
 
 end LocalModels
 
