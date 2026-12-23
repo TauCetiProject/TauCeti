@@ -24,7 +24,7 @@ For classes `x ∈ Hⁱ(M)` and `y ∈ Hʲ(N)` with `i + j = n`, this file defin
 𝟙 ≅ 𝟙 ⊗ᴸ 𝟙 ⟶ M⟦i⟧ ⊗ᴸ N⟦j⟧ ≅ (M⟦i⟧ ⊗ᴸ N)⟦j⟧ ≅ (M ⊗ᴸ N)⟦i⟧⟦j⟧ ≅ (M ⊗ᴸ N)⟦n⟧
 ```
 of the inverse unitor, the derived tensor product of `x` and `y`, and the shift isomorphisms
-`TauCeti.derivedTensorShiftRightIso` and `TauCeti.derivedTensorShiftLeftIso`. As for Mathlib's
+`TauCeti.derivedTensorShift₂Iso` and `TauCeti.derivedTensorShift₁Iso`. As for Mathlib's
 `CategoryTheory.ShiftedHom.comp`, these operations on shifted morphisms are in the namespace
 `CategoryTheory.ShiftedHom`, so that `x.derivedCup y h` denotes `x ∪ y`.
 
@@ -87,16 +87,16 @@ the composite `A ⊗ᴸ B ⟶ M⟦i⟧ ⊗ᴸ N⟦j⟧ ≅ (M⟦i⟧ ⊗ᴸ N)�
 def derivedTensorHom (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
     ShiftedHom (((derivedTensor C).obj A).obj B) (((derivedTensor C).obj M).obj N) n :=
   ((derivedTensor C).map x).app B ≫ ((derivedTensor C).obj (M⟦i⟧)).map y ≫
-    ((derivedTensorShiftRightIso C j).hom.app (M⟦i⟧)).app N ≫
-      (((derivedTensorShiftLeftIso C i).hom.app M).app N)⟦j⟧' ≫
+    ((derivedTensorShift₂Iso C j).hom.app (M⟦i⟧)).app N ≫
+      (((derivedTensorShift₁Iso C i).hom.app M).app N)⟦j⟧' ≫
         (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.app _
 
 /-- The formula for the external product. -/
 lemma derivedTensorHom_eq (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
     derivedTensorHom x y h =
       ((derivedTensor C).map x).app B ≫ ((derivedTensor C).obj (M⟦i⟧)).map y ≫
-        ((derivedTensorShiftRightIso C j).hom.app (M⟦i⟧)).app N ≫
-          (((derivedTensorShiftLeftIso C i).hom.app M).app N)⟦j⟧' ≫
+        ((derivedTensorShift₂Iso C j).hom.app (M⟦i⟧)).app N ≫
+          (((derivedTensorShift₁Iso C i).hom.app M).app N)⟦j⟧' ≫
             (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.app _ :=
   (rfl)
 
@@ -105,11 +105,11 @@ appears. -/
 theorem derivedTensorHom_eq_comp (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
     derivedTensorHom x y h =
       ShiftedHom.comp
-        (((derivedTensor C).obj A).map y ≫ ((derivedTensorShiftRightIso C j).hom.app A).app N :
+        (((derivedTensor C).obj A).map y ≫ ((derivedTensorShift₂Iso C j).hom.app A).app N :
           ShiftedHom (((derivedTensor C).obj A).obj B) (((derivedTensor C).obj A).obj N) j)
-        (((derivedTensor C).map x).app N ≫ ((derivedTensorShiftLeftIso C i).hom.app M).app N :
+        (((derivedTensor C).map x).app N ≫ ((derivedTensorShift₁Iso C i).hom.app M).app N :
           ShiftedHom (((derivedTensor C).obj A).obj N) (((derivedTensor C).obj M).obj N) i) h := by
-  have hx := NatTrans.congr_app ((derivedTensorShiftRightIso C j).hom.naturality x) N
+  have hx := NatTrans.congr_app ((derivedTensorShift₂Iso C j).hom.naturality x) N
   dsimp at hx
   simp only [derivedTensorHom, ShiftedHom.comp, Functor.map_comp, Category.assoc]
   rw [← NatTrans.naturality_assoc, reassoc_of% hx]
@@ -184,10 +184,10 @@ theorem derivedTensorHom_comp {M' N' : DerivedCategory C} (x : ShiftedHom A M i)
       derivedTensorHom x y h ≫
         (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)⟦n⟧' := by
   have hf := congr(($(NatTrans.congr_app
-    ((derivedTensorShiftLeftIso C i).hom.naturality f) N))⟦j⟧')
-  have hg := congr(($(((derivedTensorShiftLeftIso C i).hom.app M').naturality g))⟦j⟧')
-  have hf' := NatTrans.congr_app ((derivedTensorShiftRightIso C j).hom.naturality (f⟦i⟧')) N
-  have hg' := ((derivedTensorShiftRightIso C j).hom.app (M'⟦i⟧)).naturality g
+    ((derivedTensorShift₁Iso C i).hom.naturality f) N))⟦j⟧')
+  have hg := congr(($(((derivedTensorShift₁Iso C i).hom.app M').naturality g))⟦j⟧')
+  have hf' := NatTrans.congr_app ((derivedTensorShift₂Iso C j).hom.naturality (f⟦i⟧')) N
+  have hg' := ((derivedTensorShift₂Iso C j).hom.app (M'⟦i⟧)).naturality g
   have hn := (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.naturality
     (((derivedTensor C).map f).app N ≫ ((derivedTensor C).obj M').map g)
   dsimp at hf hg hf' hg' hn
@@ -200,12 +200,12 @@ theorem derivedTensorHom_comp {M' N' : DerivedCategory C} (x : ShiftedHom A M i)
 /-- The external product with the identity of `N`, as a class of degree `0`. -/
 lemma derivedTensorHom_mk₀_id (x : ShiftedHom A M i) (N : DerivedCategory C) :
     derivedTensorHom x (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 N)) (add_zero i) =
-      ((derivedTensor C).map x).app N ≫ ((derivedTensorShiftLeftIso C i).hom.app M).app N := by
+      ((derivedTensor C).map x).app N ≫ ((derivedTensorShift₁Iso C i).hom.app M).app N := by
   have h : (((derivedTensor C).obj A).map (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 N)) ≫
-      ((derivedTensorShiftRightIso C 0).hom.app A).app N :
+      ((derivedTensorShift₂Iso C 0).hom.app A).app N :
         ShiftedHom (((derivedTensor C).obj A).obj N) (((derivedTensor C).obj A).obj N) (0 : ℤ)) =
       ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 _) := by
-    simp only [ShiftedHom.mk₀, derivedTensorShiftRightIso_zero_hom_app_app,
+    simp only [ShiftedHom.mk₀, derivedTensorShift₂Iso_zero_hom_app_app,
       shiftFunctorZero'_eq_shiftFunctorZero, Category.id_comp]
     rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app]
     simp
@@ -234,12 +234,12 @@ lemma derivedCup_eq (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h
 def derivedCupLeft (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
     ShiftedHom N (((derivedTensor C).obj M).obj N) i :=
   (derivedTensorLeftUnitor C).inv.app N ≫ ((derivedTensor C).map x).app N ≫
-    ((derivedTensorShiftLeftIso C i).hom.app M).app N
+    ((derivedTensorShift₁Iso C i).hom.app M).app N
 
 /-- The formula for tensoring with a class. -/
 lemma derivedCupLeft_eq (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
     derivedCupLeft x N = (derivedTensorLeftUnitor C).inv.app N ≫ ((derivedTensor C).map x).app N ≫
-      ((derivedTensorShiftLeftIso C i).hom.app M).app N :=
+      ((derivedTensorShift₁Iso C i).hom.app M).app N :=
   (rfl)
 
 /-- Tensoring with a class `x` is the external product of `x` with the identity of `N`, up to the
@@ -256,10 +256,10 @@ theorem derivedCup_eq_comp_derivedCupLeft (x : ShiftedHom 𝟙ᴰ M i) (y : Shif
     derivedCup x y h = y.comp (derivedCupLeft x N) h := by
   have h₁ := (derivedTensorLeftUnitor C).inv.naturality y
   have h₂ : (derivedTensorLeftUnitor C).inv.app (N⟦j⟧) ≫
-      ((derivedTensorShiftRightIso C j).hom.app 𝟙ᴰ).app N =
+      ((derivedTensorShift₂Iso C j).hom.app 𝟙ᴰ).app N =
         ((derivedTensorLeftUnitor C).inv.app N)⟦j⟧' := by
     rw [← cancel_mono (((derivedTensorLeftUnitor C).hom.app N)⟦j⟧'), Category.assoc,
-      derivedTensorShiftRightIso_hom_app_comp_leftUnitor, ← Functor.map_comp,
+      derivedTensorShift₂Iso_hom_app_comp_leftUnitor, ← Functor.map_comp,
       Iso.inv_hom_id_app, Iso.inv_hom_id_app]
     simp
   dsimp at h₁
@@ -351,7 +351,7 @@ end Linear
 lemma derivedCupLeft_comp (x : ShiftedHom 𝟙ᴰ M i) (f : M ⟶ M') (N : DerivedCategory C) :
     derivedCupLeft (x ≫ f⟦i⟧' : ShiftedHom 𝟙ᴰ M' i) N =
       derivedCupLeft x N ≫ (((derivedTensor C).map f).app N)⟦i⟧' := by
-  have h := NatTrans.congr_app ((derivedTensorShiftLeftIso C i).hom.naturality f) N
+  have h := NatTrans.congr_app ((derivedTensorShift₁Iso C i).hom.naturality f) N
   dsimp at h
   simp only [derivedCupLeft, Functor.map_comp, NatTrans.comp_app, Category.assoc]
   rw [h]
@@ -361,7 +361,7 @@ lemma derivedCupLeft_comp (x : ShiftedHom 𝟙ᴰ M i) (f : M ⟶ M') (N : Deriv
 lemma comp_derivedCupLeft (x : ShiftedHom 𝟙ᴰ M i) (g : N ⟶ N') :
     g ≫ derivedCupLeft x N' = derivedCupLeft x N ≫ (((derivedTensor C).obj M).map g)⟦i⟧' := by
   have h₁ := (derivedTensorLeftUnitor C).inv.naturality g
-  have h₂ := ((derivedTensorShiftLeftIso C i).hom.app M).naturality g
+  have h₂ := ((derivedTensorShift₁Iso C i).hom.app M).naturality g
   dsimp at h₁ h₂
   simp only [derivedCupLeft, Category.assoc]
   rw [reassoc_of% h₁, NatTrans.naturality_assoc, h₂]
@@ -386,7 +386,7 @@ lemma derivedCupLeft_mk₀_id (N : DerivedCategory C) :
   have h' := NatTrans.congr_app ((derivedTensor C).mapIso
     ((shiftFunctorZero (DerivedCategory C) ℤ).app 𝟙ᴰ)).inv_hom_id N
   dsimp at h h'
-  simp only [derivedCupLeft, ShiftedHom.mk₀, derivedTensorShiftLeftIso_zero_hom_app_app,
+  simp only [derivedCupLeft, ShiftedHom.mk₀, derivedTensorShift₁Iso_zero_hom_app_app,
     shiftFunctorZero'_eq_shiftFunctorZero, Category.id_comp, Category.assoc]
   rw [← h, reassoc_of% h', Iso.inv_hom_id_app_assoc]
 
@@ -408,7 +408,7 @@ theorem derivedCup_mk₀_id (x : ShiftedHom 𝟙ᴰ M i) :
   dsimp at h
   rw [derivedCup_eq_comp_derivedCupLeft, ShiftedHom.mk₀_comp, Category.id_comp]
   simp only [derivedCupLeft, Category.assoc]
-  rw [derivedTensorShiftLeftIso_hom_app_comp_rightUnitor, h,
+  rw [derivedTensorShift₁Iso_hom_app_comp_rightUnitor, h,
     ← derivedTensor_unitors_equal, Iso.inv_hom_id_app_assoc]
 
 end CategoryTheory.ShiftedHom

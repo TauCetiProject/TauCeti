@@ -24,8 +24,9 @@ This map is not the functoriality of the cohomology objects of `M`, which are gi
 ## Main declarations
 
 * `CategoryTheory.Functor.mapShiftedHomUnit`: the map `Hⁱ(M) → Hⁱ(F M)`. It is additive, `R`-linear
-  when `F` is (`CategoryTheory.Functor.mapShiftedHomUnit_smul`), and natural in `M`
-  (`CategoryTheory.Functor.mapShiftedHomUnit_comp`).
+  when `F` is (`CategoryTheory.Functor.mapShiftedHomUnit_smul`), natural in `M`
+  (`CategoryTheory.Functor.mapShiftedHomUnit_comp`), and compatible with composition of shifted
+  morphisms (`CategoryTheory.Functor.mapShiftedHomUnit_shiftedHomComp`).
 -/
 
 public section
@@ -42,7 +43,7 @@ namespace CategoryTheory.Functor
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [HasDerivedCategory.{w₁} C]
   {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [HasDerivedCategory.{w₂} D]
   (F : C ⥤ D) [F.Additive] [F.Monoidal] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
-  {M M' : DerivedCategory C} {i : ℤ}
+  {M M' : DerivedCategory C} {i j n : ℤ}
 
 /-- The derived functor of `F`. -/
 local notation "Fᴰ" => F.mapDerivedCategory
@@ -91,5 +92,14 @@ lemma mapShiftedHomUnit_comp (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C))
       F.mapShiftedHomUnit x ≫ (Fᴰ.map f)⟦i⟧' := by
   simp only [mapShiftedHomUnit_eq, ShiftedHom.map, Functor.map_comp, Category.assoc,
     Functor.commShiftIso_hom_naturality]
+
+/-- The map `Hⁱ(M) → Hⁱ(F M)` is compatible with composition with a shifted morphism
+`M ⟶ M'⟦j⟧`. -/
+@[simp]
+lemma mapShiftedHomUnit_shiftedHomComp (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i)
+    (y : ShiftedHom M M' j) (h : j + i = n) :
+    F.mapShiftedHomUnit (x.comp y h) = (F.mapShiftedHomUnit x).comp (y.map Fᴰ) h := by
+  rw [mapShiftedHomUnit_eq, mapShiftedHomUnit_eq, ShiftedHom.map_comp]
+  simp only [ShiftedHom.comp, Category.assoc]
 
 end CategoryTheory.Functor

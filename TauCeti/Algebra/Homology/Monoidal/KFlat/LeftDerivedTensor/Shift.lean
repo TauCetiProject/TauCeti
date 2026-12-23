@@ -30,14 +30,14 @@ the unit laws of cup products.
 
 ## Main declarations
 
-* `TauCeti.derivedTensorShiftLeftIso`, `TauCeti.derivedTensorShiftRightIso`: the isomorphisms on the
+* `TauCeti.derivedTensorShift₁Iso`, `TauCeti.derivedTensorShift₂Iso`: the isomorphisms on the
   derived category, computed on complexes by
-  `TauCeti.derivedTensorShiftLeftIso_hom_app_app_comp_counit` and
-  `TauCeti.derivedTensorShiftRightIso_hom_app_app_comp_counit`.
-* `TauCeti.derivedTensorShiftLeftIso_hom_app_comp_rightUnitor`,
-  `TauCeti.derivedTensorShiftRightIso_hom_app_comp_leftUnitor`: compatibility with the unitors.
-* `TauCeti.derivedTensorShiftLeftIso_zero_hom_app_app`,
-  `TauCeti.derivedTensorShiftRightIso_zero_hom_app_app`: the shift by `0`.
+  `TauCeti.derivedTensorShift₁Iso_hom_app_app_comp_counit` and
+  `TauCeti.derivedTensorShift₂Iso_hom_app_app_comp_counit`.
+* `TauCeti.derivedTensorShift₁Iso_hom_app_comp_rightUnitor`,
+  `TauCeti.derivedTensorShift₂Iso_hom_app_comp_leftUnitor`: compatibility with the unitors.
+* `TauCeti.derivedTensorShift₁Iso_zero_hom_app_app`,
+  `TauCeti.derivedTensorShift₂Iso_zero_hom_app_app`: the shift by `0`.
 
 ## References
 
@@ -90,7 +90,7 @@ private instance isLeftDerivedFunctor₂_shiftCounit (n : ℤ) :
     (Localization.inverts _ _) (derivedTensorCounit C) (shiftFunctor _ n)
 
 /-- The counit `K⟦n⟧ ⊗ᴸ L ⟶ (K ⊗ L)⟦n⟧` on complexes. -/
-private def shiftLeftCounit (n : ℤ) :
+private def shift₁Counit (n : ℤ) :
     (((whiskeringLeft₂ (DerivedCategory C)).obj Q).obj Q).obj
       (shiftFunctor (DerivedCategory C) n ⋙ derivedTensor C) ⟶
         MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
@@ -130,7 +130,7 @@ private def shiftLeftCounit (n : ℤ) :
     simp only [Category.assoc]
 
 /-- The counit `K ⊗ᴸ L⟦n⟧ ⟶ (K ⊗ L)⟦n⟧` on complexes. -/
-private def shiftRightCounit (n : ℤ) :
+private def shift₂Counit (n : ℤ) :
     (((whiskeringLeft₂ (DerivedCategory C)).obj Q).obj Q).obj
       (derivedTensor C ⋙ (whiskeringLeft _ _ _).obj (shiftFunctor (DerivedCategory C) n)) ⟶
         MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
@@ -210,46 +210,46 @@ private lemma shift_hom_ext {n : ℤ}
   simpa only [NatTrans.comp_app, whiskeringLeft₂_obj_obj_map_app_app, shiftCounit_app_app]
     using h K L
 
-private instance isIso_leftDerived₂Lift_shiftLeftCounit (n : ℤ) :
+private instance isIso_leftDerived₂Lift_shift₁Counit (n : ℤ) :
     IsIso (leftDerived₂Lift _ (shiftCounit (C := C) n)
-      (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) _ (shiftLeftCounit n)) :=
+      (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) _ (shift₁Counit n)) :=
   isIso_leftDerived₂Lift n _ _ fun K L _ ↦ by
-    dsimp [shiftLeftCounit]
+    dsimp [shift₁Counit]
     infer_instance
 
-private instance isIso_leftDerived₂Lift_shiftRightCounit (n : ℤ) :
+private instance isIso_leftDerived₂Lift_shift₂Counit (n : ℤ) :
     IsIso (leftDerived₂Lift _ (shiftCounit (C := C) n)
-      (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) _ (shiftRightCounit n)) :=
+      (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) _ (shift₂Counit n)) :=
   isIso_leftDerived₂Lift n _ _ fun K L _ ↦ by
-    dsimp [shiftRightCounit]
+    dsimp [shift₂Counit]
     infer_instance
 
 variable (C) in
 /-- **Shifting the first factor of a derived tensor product.** The isomorphism
 `X⟦n⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦n⟧`, natural in `X` and `Y`. On complexes it is
 `CochainComplex.mapBifunctorShift₁Iso`, which involves no signs. -/
-def derivedTensorShiftLeftIso (n : ℤ) :
+def derivedTensorShift₁Iso (n : ℤ) :
     shiftFunctor (DerivedCategory C) n ⋙ derivedTensor C ≅
       derivedTensor C ⋙ (whiskeringRight _ _ _).obj (shiftFunctor (DerivedCategory C) n) :=
   asIso (leftDerived₂Lift _ (shiftCounit n) (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) _
-    (shiftLeftCounit n))
+    (shift₁Counit n))
 
 variable (C) in
 /-- **Shifting the second factor of a derived tensor product.** The isomorphism
 `X ⊗ᴸ Y⟦n⟧ ≅ (X ⊗ᴸ Y)⟦n⟧`, natural in `X` and `Y`. On complexes it is
 `CochainComplex.mapBifunctorShift₂Iso`, which involves the sign `(-1) ^ (p * n)` in first degree
 `p`. -/
-def derivedTensorShiftRightIso (n : ℤ) :
+def derivedTensorShift₂Iso (n : ℤ) :
     derivedTensor C ⋙ (whiskeringLeft _ _ _).obj (shiftFunctor (DerivedCategory C) n) ≅
       derivedTensor C ⋙ (whiskeringRight _ _ _).obj (shiftFunctor (DerivedCategory C) n) :=
   asIso (leftDerived₂Lift _ (shiftCounit n) (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) _
-    (shiftRightCounit n))
+    (shift₂Counit n))
 
 /-- On complexes, the isomorphism `X⟦n⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦n⟧` is computed by
 `CochainComplex.mapBifunctorShift₁Iso`. -/
 @[reassoc]
-theorem derivedTensorShiftLeftIso_hom_app_app_comp_counit (K L : CochainComplex C ℤ) (n : ℤ) :
-    ((derivedTensorShiftLeftIso C n).hom.app (Q.obj K)).app (Q.obj L) ≫
+theorem derivedTensorShift₁Iso_hom_app_app_comp_counit (K L : CochainComplex C ℤ) (n : ℤ) :
+    ((derivedTensorShift₁Iso C n).hom.app (Q.obj K)).app (Q.obj L) ≫
         (((derivedTensorCounit C).app K).app L)⟦n⟧' =
       ((derivedTensor C).map ((Q.commShiftIso n).inv.app K)).app (Q.obj L) ≫
         ((derivedTensorCounit C).app (K⟦n⟧)).app L ≫
@@ -261,8 +261,8 @@ theorem derivedTensorShiftLeftIso_hom_app_app_comp_counit (K L : CochainComplex 
 /-- On complexes, the isomorphism `X ⊗ᴸ Y⟦n⟧ ≅ (X ⊗ᴸ Y)⟦n⟧` is computed by
 `CochainComplex.mapBifunctorShift₂Iso`. -/
 @[reassoc]
-theorem derivedTensorShiftRightIso_hom_app_app_comp_counit (K L : CochainComplex C ℤ) (n : ℤ) :
-    ((derivedTensorShiftRightIso C n).hom.app (Q.obj K)).app (Q.obj L) ≫
+theorem derivedTensorShift₂Iso_hom_app_app_comp_counit (K L : CochainComplex C ℤ) (n : ℤ) :
+    ((derivedTensorShift₂Iso C n).hom.app (Q.obj K)).app (Q.obj L) ≫
         (((derivedTensorCounit C).app K).app L)⟦n⟧' =
       ((derivedTensor C).obj (Q.obj K)).map ((Q.commShiftIso n).inv.app L) ≫
         ((derivedTensorCounit C).app K).app (L⟦n⟧) ≫
@@ -273,11 +273,11 @@ theorem derivedTensorShiftRightIso_hom_app_app_comp_counit (K L : CochainComplex
 
 /-- For the shift by `0`, the isomorphism `X⟦0⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦0⟧` is the identity of `X ⊗ᴸ Y`, up
 to the identification of the shift by `0` with the identity functor. -/
-theorem derivedTensorShiftLeftIso_zero_hom_app_app (X Y : DerivedCategory C) :
-    ((derivedTensorShiftLeftIso C 0).hom.app X).app Y =
+theorem derivedTensorShift₁Iso_zero_hom_app_app (X Y : DerivedCategory C) :
+    ((derivedTensorShift₁Iso C 0).hom.app X).app Y =
       ((derivedTensor C).map ((shiftFunctorZero (DerivedCategory C) ℤ).hom.app X)).app Y ≫
         (shiftFunctorZero (DerivedCategory C) ℤ).inv.app (((derivedTensor C).obj X).obj Y) := by
-  have h : (derivedTensorShiftLeftIso C 0).hom =
+  have h : (derivedTensorShift₁Iso C 0).hom =
       whiskerRight (shiftFunctorZero (DerivedCategory C) ℤ).hom (derivedTensor C) ≫
         whiskerLeft (derivedTensor C)
           ((whiskeringRight _ _ _).map (shiftFunctorZero (DerivedCategory C) ℤ).inv) := by
@@ -291,7 +291,7 @@ theorem derivedTensorShiftLeftIso_zero_hom_app_app (X Y : DerivedCategory C) :
     dsimp at h₂
     simp only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, whiskeringRight_map_app_app,
       Category.assoc]
-    rw [derivedTensorShiftLeftIso_hom_app_app_comp_counit,
+    rw [derivedTensorShift₁Iso_hom_app_app_comp_counit,
       CochainComplex.mapBifunctorShift₁Iso_curriedTensor_zero_hom, Functor.map_comp_assoc,
       ← reassoc_of% h₁, h₂,
       ← NatTrans.comp_app_assoc, ← Functor.map_comp,
@@ -301,11 +301,11 @@ theorem derivedTensorShiftLeftIso_zero_hom_app_app (X Y : DerivedCategory C) :
 
 /-- For the shift by `0`, the isomorphism `X ⊗ᴸ Y⟦0⟧ ≅ (X ⊗ᴸ Y)⟦0⟧` is the identity of `X ⊗ᴸ Y`, up
 to the identification of the shift by `0` with the identity functor. -/
-theorem derivedTensorShiftRightIso_zero_hom_app_app (X Y : DerivedCategory C) :
-    ((derivedTensorShiftRightIso C 0).hom.app X).app Y =
+theorem derivedTensorShift₂Iso_zero_hom_app_app (X Y : DerivedCategory C) :
+    ((derivedTensorShift₂Iso C 0).hom.app X).app Y =
       ((derivedTensor C).obj X).map ((shiftFunctorZero (DerivedCategory C) ℤ).hom.app Y) ≫
         (shiftFunctorZero (DerivedCategory C) ℤ).inv.app (((derivedTensor C).obj X).obj Y) := by
-  have h : (derivedTensorShiftRightIso C 0).hom =
+  have h : (derivedTensorShift₂Iso C 0).hom =
       whiskerLeft (derivedTensor C)
           ((whiskeringLeft _ _ _).map (shiftFunctorZero (DerivedCategory C) ℤ).hom) ≫
         whiskerLeft (derivedTensor C)
@@ -320,7 +320,7 @@ theorem derivedTensorShiftRightIso_zero_hom_app_app (X Y : DerivedCategory C) :
     dsimp at h₂
     simp only [NatTrans.comp_app, whiskerLeft_app, whiskeringLeft_map_app_app,
       whiskeringRight_map_app_app, Category.assoc]
-    rw [derivedTensorShiftRightIso_hom_app_app_comp_counit,
+    rw [derivedTensorShift₂Iso_hom_app_app_comp_counit,
       CochainComplex.mapBifunctorShift₂Iso_curriedTensor_zero_hom, Functor.map_comp_assoc,
       ← reassoc_of% h₁, h₂,
       ← Functor.map_comp_assoc, Q.commShiftIso_zero_inv_app_comp_map_shiftFunctorZero_hom_app]
@@ -329,34 +329,34 @@ theorem derivedTensorShiftRightIso_zero_hom_app_app (X Y : DerivedCategory C) :
 
 /-- The isomorphism `X⟦n⟧ ⊗ᴸ 𝟙 ≅ (X ⊗ᴸ 𝟙)⟦n⟧` is compatible with the derived right unitor. -/
 @[reassoc]
-theorem derivedTensorShiftLeftIso_hom_app_comp_rightUnitor (X : DerivedCategory C) (n : ℤ) :
-    ((derivedTensorShiftLeftIso C n).hom.app X).app ((singleFunctor C 0).obj (𝟙_ C)) ≫
+theorem derivedTensorShift₁Iso_hom_app_comp_rightUnitor (X : DerivedCategory C) (n : ℤ) :
+    ((derivedTensorShift₁Iso C n).hom.app X).app ((singleFunctor C 0).obj (𝟙_ C)) ≫
         ((derivedTensorRightUnitor C).hom.app X)⟦n⟧' =
       (derivedTensorRightUnitor C).hom.app (X⟦n⟧) :=
   app_comp_shift_map_app_of_Q (derivedTensorRightUnitor C).hom
-    (((flipFunctor _ _ _).map (derivedTensorShiftLeftIso C n).hom).app _)
+    (((flipFunctor _ _ _).map (derivedTensorShift₁Iso C n).hom).app _)
     (fun K ↦ K ⊗ 𝟙_ (CochainComplex C ℤ))
     (fun K ↦ ((derivedTensorCounit C).app K).app (𝟙_ (CochainComplex C ℤ))) (fun K ↦ (ρ_ K).hom)
     (fun K ↦ (CochainComplex.mapBifunctorShift₁Iso K (𝟙_ (CochainComplex C ℤ))
       (MonoidalCategory.curriedTensor C) n).hom)
     (derivedTensorRightUnitor_hom_app_Q C)
-    (fun K ↦ derivedTensorShiftLeftIso_hom_app_app_comp_counit K (𝟙_ (CochainComplex C ℤ)) n)
+    (fun K ↦ derivedTensorShift₁Iso_hom_app_app_comp_counit K (𝟙_ (CochainComplex C ℤ)) n)
     (fun K ↦ CochainComplex.mapBifunctorShift₁Iso_hom_comp_rightUnitor K n) X
 
 /-- The isomorphism `𝟙 ⊗ᴸ Y⟦n⟧ ≅ (𝟙 ⊗ᴸ Y)⟦n⟧` is compatible with the derived left unitor. -/
 @[reassoc]
-theorem derivedTensorShiftRightIso_hom_app_comp_leftUnitor (Y : DerivedCategory C) (n : ℤ) :
-    ((derivedTensorShiftRightIso C n).hom.app ((singleFunctor C 0).obj (𝟙_ C))).app Y ≫
+theorem derivedTensorShift₂Iso_hom_app_comp_leftUnitor (Y : DerivedCategory C) (n : ℤ) :
+    ((derivedTensorShift₂Iso C n).hom.app ((singleFunctor C 0).obj (𝟙_ C))).app Y ≫
         ((derivedTensorLeftUnitor C).hom.app Y)⟦n⟧' =
       (derivedTensorLeftUnitor C).hom.app (Y⟦n⟧) :=
   app_comp_shift_map_app_of_Q (derivedTensorLeftUnitor C).hom
-    ((derivedTensorShiftRightIso C n).hom.app _)
+    ((derivedTensorShift₂Iso C n).hom.app _)
     (fun L ↦ 𝟙_ (CochainComplex C ℤ) ⊗ L)
     (fun L ↦ ((derivedTensorCounit C).app (𝟙_ (CochainComplex C ℤ))).app L) (fun L ↦ (λ_ L).hom)
     (fun L ↦ (CochainComplex.mapBifunctorShift₂Iso (𝟙_ (CochainComplex C ℤ)) L
       (MonoidalCategory.curriedTensor C) n).hom)
     (derivedTensorLeftUnitor_hom_app_Q C)
-    (fun L ↦ derivedTensorShiftRightIso_hom_app_app_comp_counit (𝟙_ (CochainComplex C ℤ)) L n)
+    (fun L ↦ derivedTensorShift₂Iso_hom_app_app_comp_counit (𝟙_ (CochainComplex C ℤ)) L n)
     (fun L ↦ CochainComplex.mapBifunctorShift₂Iso_hom_comp_leftUnitor L n) Y
 
 end TauCeti

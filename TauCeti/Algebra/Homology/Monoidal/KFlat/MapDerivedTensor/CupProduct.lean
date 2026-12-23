@@ -21,7 +21,7 @@ the canonical comparison `F M ⊗ᴸ F N ⟶ F (M ⊗ᴸ N)` sends `F^* x ∪ F^
 comparison need not be an isomorphism.
 
 The proof uses that the comparison commutes with shifts in the first variable
-(`CategoryTheory.Functor.mapDerivedTensorComparison_shiftLeft`).
+(`CategoryTheory.Functor.mapDerivedTensorComparison_shift₁`).
 
 ## Main declarations
 
@@ -75,7 +75,7 @@ lemma derivedCupLeft_mapShiftedHomUnit (x : ShiftedHom ((singleFunctor C 0).obj 
     (N : DerivedCategory C) :
     (F.mapShiftedHomUnit x).derivedCupLeft (Fᴰ.obj N) ≫ (((γ).app M).app N)⟦i⟧' =
       (x.derivedCupLeft N).map Fᴰ := by
-  have h₁ := F.mapDerivedTensorComparison_shiftLeft M N i
+  have h₁ := F.mapDerivedTensorComparison_shift₁ M N i
   have h₂ := NatTrans.congr_app ((γ).naturality x) N
   have h₃ := F.mapDerivedTensorComparison_left_unitality N
   dsimp at h₂
@@ -95,8 +95,7 @@ theorem mapShiftedHomUnit_derivedCup (x : ShiftedHom ((singleFunctor C 0).obj (�
   have hn := (shiftFunctorAdd' (DerivedCategory D) i j n h).inv.naturality (((γ).app M).app N)
   dsimp at hn
   rw [ShiftedHom.derivedCup_eq_comp_derivedCupLeft, ShiftedHom.derivedCup_eq_comp_derivedCupLeft,
-    mapShiftedHomUnit_eq _ (y.comp _ _), ShiftedHom.map_comp, ← F.derivedCupLeft_mapShiftedHomUnit,
-    mapShiftedHomUnit_eq _ y]
+    mapShiftedHomUnit_shiftedHomComp, ← F.derivedCupLeft_mapShiftedHomUnit]
   simp only [ShiftedHom.comp, Category.assoc, Functor.map_comp]
   rw [hn]
 
