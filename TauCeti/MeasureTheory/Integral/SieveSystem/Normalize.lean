@@ -8,13 +8,15 @@ module
 public import TauCeti.MeasureTheory.Integral.SieveSystem
 
 /-!
-# Finite-place floor and density normalization
+# Sieve systems from unnormalized forms
 
-The two descent formulas meet at the last-entry density. The raw mass estimates
-use the same denominator at every floor.
+`TauCeti.SieveSystem.of_floor_descent` builds a sieve system by dividing the
+forms `floor i` for `i ≤ n` and the top form `density` by a common mass.
+The hypotheses express each form as an integral in the entry at position `i`.
+At `i < n` the integrand uses `floor (i + 1)` and at `i = n` it uses `density`.
 
-Adapted from `norm_div_massRatio_le`, `norm_floorForm_zero_div_massRatio_le` and
-`exists_intermediateGroup_sieveSystem` in `New/Spanning/MainTerm/FiniteSieveSystem.lean`
+Adapted from `exists_intermediateGroup_sieveSystem` in
+`New/Spanning/MainTerm/FiniteSieveSystem.lean`
 of leanprover-community/riemann-hypothesis at `bc0e48a9c6`, from lsernau/grh-lean
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -26,43 +28,6 @@ open scoped ENNReal NNReal ComplexOrder
 
 namespace TauCeti.SieveSystem
 
-/-- Convert an extended norm bound with a mass factor to a bound on the normalized form. -/
-theorem norm_div_toReal_le_of_enorm_le_mul {z : ℂ} {m D : ℝ≥0∞}
-    (hD : D ≠ ∞) (h : ‖z‖ₑ ≤ D * m) :
-    ‖z / (m.toReal : ℂ)‖ ≤ D.toReal := by
-  simpa [norm_div] using ENNReal.toReal_mono hD (ENNReal.div_le_of_le_mul h : ‖z‖ₑ / m ≤ D)
-
-/-- A full-group mass estimate and a relative subgroup saving bound the normalized bottom floor. -/
-theorem norm_floor_zero_div_massRatio_le {z : ℂ} {full subgroup level integral : ℝ≥0∞}
-    {unipotent : ℝ≥0} {base saving : ℝ} (hfull : full ≠ 0) (hfull' : full ≠ ∞)
-    (hunipotent : unipotent ≠ 0)
-    (hbase : 0 ≤ base) (hsaving : 0 < saving)
-    (hzero : ‖z‖ₑ * full ≤ integral * subgroup)
-    (hintegral : integral ≤ full * level * ENNReal.ofReal (base / saving)) :
-    ‖z / ((subgroup * level / (unipotent : ℝ≥0∞) ^ 2).toReal : ℂ)‖ ≤
-      base * (unipotent : ℝ) ^ 2 / saving := by
-  have hbound : ‖z‖ₑ ≤ ENNReal.ofReal (base / saving) * (subgroup * level) := by
-    rw [← ENNReal.mul_le_mul_iff_left hfull hfull']
-    calc
-      ‖z‖ₑ * full ≤ integral * subgroup := hzero
-      _ ≤ (full * level * ENNReal.ofReal (base / saving)) * subgroup :=
-        by gcongr
-      _ = ENNReal.ofReal (base / saving) * (subgroup * level) * full := by ac_rfl
-  have hu : (unipotent : ℝ≥0∞) ^ 2 ≠ 0 := by simpa using hunipotent
-  have hm : (unipotent : ℝ≥0∞) ^ 2 ≠ ∞ :=
-    ENNReal.pow_ne_top ENNReal.coe_ne_top
-  have hcancel := ENNReal.div_mul_cancel (b := subgroup * level) hu hm
-  have hnormalized : ‖z‖ₑ ≤ ENNReal.ofReal (base / saving) * (unipotent : ℝ≥0∞) ^ 2 *
-      (subgroup * level / (unipotent : ℝ≥0∞) ^ 2) := by
-    rw [mul_assoc, mul_comm ((unipotent : ℝ≥0∞) ^ 2), hcancel]
-    exact hbound
-  have hreal := norm_div_toReal_le_of_enorm_le_mul
-    (ne_of_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lt_of_le_of_ne le_top hm))) hnormalized
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (div_nonneg hbase hsaving.le),
-    ENNReal.toReal_pow, ENNReal.coe_toReal] at hreal
-  convert hreal using 1
-  ring
-
 section
 
 variable {C U : Type*} [Ring C] [MeasureSpace C] [TopologicalSpace U]
@@ -73,7 +38,11 @@ variable {C U : Type*} [Ring C] [MeasureSpace C] [TopologicalSpace U]
   {ψ : C → ℂ} {mass : ℝ} {energy : ℝ}
   {weight : ℕ → (ℕ → U) → ℝ} {decay : C → ℝ}
 
-/-- Stitch the two raw floor descent formulas and divide by the common finite-place mass. -/
+/-- The forms `floor i / mass` for `i ≤ n`, with top form `density / mass`, form a `SieveSystem`.
+The integrals `twistedFloor i` use the character `ψ` and a common entry at position `i`.
+They integrate `floor (i + 1)` for `i < n` and `density` at `i = n`, and give `floor i` at
+frequency zero. The normalized forms satisfy the frequency, off-diagonal and bottom bounds,
+and `density` is continuous and positive semidefinite on heads with a common last entry. -/
 theorem of_floor_descent
     (hψ : ψ 0 = 1) (hmass : 0 ≤ mass)
     (hfloorInt : ∀ i, i < n → ∀ p q ξ, Integrable fun c ↦
@@ -86,7 +55,7 @@ theorem of_floor_descent
     (hdensityEq : ∀ p q ξ,
       (∫ c, ψ (ξ * c) * density (update p n (u c)) (update q n (u c))) =
         twistedFloor n p q ξ)
-    (hzero : ∀ i p q, twistedFloor i p q 0 = floor i p q)
+    (hzero : ∀ i, i ≤ n → ∀ p q, twistedFloor i p q 0 = floor i p q)
     (htwist : ∀ i, i ≤ n → ∀ p q ξ, IsUnit ξ →
       ‖twistedFloor i p q ξ / (mass : ℂ)‖ ≤ decay ξ * (weight i p * weight i q))
     (hpos : ∀ {ι : Type} [Fintype ι] (a : ι → ℕ → U) (t : U), (∀ k, a k n = t) →
@@ -116,7 +85,7 @@ theorem of_floor_descent
   refine ⟨hψ, fun i hi p q ξ ↦ (hstep i hi p q ξ).1, ?_,
     fun i hi p q ξ hξ ↦ ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi p q
-    simpa only [zero_mul, hψ, one_mul, ite_eq_left hi, hzero] using (hstep i hi p q 0).2
+    simpa only [zero_mul, hψ, one_mul, ite_eq_left hi, hzero i hi] using (hstep i hi p q 0).2
   · rw [(hstep i hi p q ξ).2]
     exact htwist i hi p q ξ hξ
   · intro ι _ a t ha

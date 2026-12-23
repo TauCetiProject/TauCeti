@@ -21,13 +21,21 @@ at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PB
 
 public section
 
-namespace TauCeti
+namespace TauCeti.SecondMoment
 
 /-- At most `b / 1000` factors of `1 + b⁻¹⁰` contribute at most `1 + b⁻⁹` in total. -/
 theorem one_add_inv_pow_ten_pow_le_one_add_inv_pow_nine {b : ℝ} {f : ℕ}
-    (hb : 1000 ≤ b) (hf : (f : ℝ) ≤ b / 1000) :
+    (hf : (f : ℝ) ≤ b / 1000) :
     (1 + b⁻¹ ^ 10) ^ f ≤ 1 + b⁻¹ ^ 9 := by
-  have hb1 : 1 ≤ b := by linarith
+  have hb0 : 0 ≤ b := by linarith [Nat.cast_nonneg (α := ℝ) f]
+  by_cases hb1 : 1 ≤ b
+  swap
+  · have hf0 : f = 0 := by
+      by_contra h
+      have hf1 : (1 : ℝ) ≤ f := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr h
+      linarith
+    rw [hf0, pow_zero]
+    exact le_add_of_nonneg_right (pow_nonneg (inv_nonneg.mpr hb0) _)
   have hpow : b⁻¹ ^ 9 ≤ 1 :=
     pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hb1)
   let u := b⁻¹ ^ 9 / 1000
@@ -44,8 +52,9 @@ theorem one_add_inv_pow_ten_pow_le_one_add_inv_pow_nine {b : ℝ} {f : ℕ}
   dsimp [u]
   linarith [show 0 ≤ b⁻¹ ^ 9 by positivity]
 
-/-- For `0 ≤ u ≤ 1/1000`, the mass factors and additive sieve error are bounded by `1 + u⁴`. -/
-theorem sieveErrorFactor_le {u : ℝ} (hu : 0 ≤ u) (hu' : u ≤ 1 / 1000) :
+/-- For `0 ≤ u ≤ 1/10`, the mass factors and additive sieve error are bounded by `1 + u⁴`. -/
+theorem one_add_pow_six_mul_add_pow_ten_le_one_add_pow_four {u : ℝ} (hu : 0 ≤ u)
+    (hu' : u ≤ 1 / 10) :
     (1 + u ^ 6) * ((1 + u ^ 9) ^ 2 * (1 + u ^ 6) + u ^ 10) ≤ 1 + u ^ 4 := by
   have hu1 : u ≤ 1 := by linarith
   let s := u ^ 4 / 100
@@ -69,4 +78,4 @@ theorem sieveErrorFactor_le {u : ℝ} (hu : 0 ≤ u) (hu' : u ≤ 1 / 1000) :
       dsimp only [s]
       linarith only [h4]
 
-end TauCeti
+end TauCeti.SecondMoment

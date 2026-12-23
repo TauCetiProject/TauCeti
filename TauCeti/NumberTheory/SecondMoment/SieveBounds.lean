@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.SecondMoment.Filling
-public import TauCeti.MeasureTheory.Integral.SieveSystem.Error
+public import TauCeti.NumberTheory.SecondMoment.SieveError
 
 /-!
 # Sieve constants of filling data
 
 The level bound controls the loss in the finite-place floor decay. The rank
 bound absorbs the error exponent of the sieve after allowing for the saving
-at the places where a vector is fixed.
+at the places where a vector is fixed. The product of the archimedean error
+factors is at most `1 + b⁻⁹`.
 
 Adapted from `two_mul_M_pow_sq_pow_le` in `New/Spanning/MainTerm/FiniteSieveSystem.lean`
 and `scaledSiegelConst_mul_error_le` in `New/Spanning/MainTerm/EnergyEstimate.lean`
@@ -66,7 +67,7 @@ theorem two_mul_M_pow_sq_pow_le :
 include S in
 /-- The sieve error exponent and the exponent reserved for `s` fixed places fit
 within the identity-moment budget `11 k f` whenever `s ≤ f`. -/
-theorem sieve_error_exponent_le {s : ℕ} (hs : s ≤ f) :
+theorem mul_pow_nine_mul_add_le_eleven_mul {s : ℕ} (hs : s ≤ f) :
     2404 * n ^ 9 * f + 2 * k * f + 10 + 6 * k * s ≤ 11 * (k * f) := by
   have hn : 0 < n ^ 9 * f := Nat.mul_pos (by positivity) Fintype.card_pos
   have hrank : 2414 * n ^ 9 ≤ k := calc
@@ -82,9 +83,9 @@ theorem sieve_error_exponent_le {s : ℕ} (hs : s ≤ f) :
   have hfix : 6 * k * f = 6 * (k * f) := Nat.mul_assoc _ _ _
   omega
 
-/-- Accumulation of the archimedean sieve error over the infinite places. -/
+/-- The product of `1 + b⁻¹⁰` over the infinite places is at most `1 + b⁻⁹`. -/
 theorem one_add_inv_pow_ten_pow_card_infinitePlace_le :
     (1 + S.b⁻¹ ^ 10) ^ f ≤ 1 + S.b⁻¹ ^ 9 :=
-  one_add_inv_pow_ten_pow_le_one_add_inv_pow_nine S.thousand_le_b S.card_infinitePlace_le_div
+  one_add_inv_pow_ten_pow_le_one_add_inv_pow_nine S.card_infinitePlace_le_div
 
 end TauCeti.SecondMoment.Filling
