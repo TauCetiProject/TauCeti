@@ -36,9 +36,13 @@ basis `1, i, j, k` of the quaternions as an orthonormal basis.
 * `TauCeti.quaternionPiLpRealCoords`: the real coordinates `ℍⁱ ≃L[ℝ] ℝ⁴ⁱ`, listing the
   coordinates `re, imI, imJ, imK` of each quaternionic coordinate in turn.
 * `Quaternion.orthonormalBasisOneIJK`: the basis `1, i, j, k` of `ℍ` as an orthonormal basis.
-* `Quaternion.normSq_inv_norm_smul_star`, `Quaternion.mul_inv_norm_smul_star`: for nonzero `q`,
-  normalizing `star q` by `‖q‖⁻¹` gives a unit quaternion, and right multiplication by it sends any
-  `q` to the nonnegative real quaternion `‖q‖`.
+* `Quaternion.normSq_inv_norm_smul_star`, `Quaternion.norm_inv_norm_smul_star`,
+  `Quaternion.mul_inv_norm_smul_star`: for nonzero `q`, normalizing `star q` by `‖q‖⁻¹` gives a
+  unit quaternion, and right multiplication by it sends any `q` to the nonnegative real quaternion
+  `‖q‖`.
+* `Quaternion.mul_inv_norm_smul_star_mul`, `Quaternion.continuousAt_inv_norm_smul_star`: the unit
+  quaternion `‖q‖⁻¹ • star q` changes by `star c` on the left when `q` is multiplied on the right
+  by a unit quaternion `c`, and depends continuously on nonzero `q`.
 -/
 
 public section
@@ -86,6 +90,30 @@ theorem Quaternion.mul_inv_norm_smul_star (q : ℍ) :
   · have hn : ‖q‖ ≠ 0 := norm_ne_zero_iff.2 hq
     rw [mul_smul_comm, self_mul_star, normSq_eq_norm_mul_self, ← coe_mul_eq_smul, ← coe_mul,
       ← mul_assoc, inv_mul_cancel₀ hn, one_mul]
+
+/-- For any nonzero Hamilton quaternion `q`, `(‖q‖⁻¹ : ℝ) • star q` is a unit quaternion. -/
+theorem Quaternion.norm_inv_norm_smul_star {q : ℍ} (hq : q ≠ 0) :
+    ‖(‖q‖⁻¹ : ℝ) • star q‖ = 1 := by
+  rw [norm_smul, norm_star, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hq)]
+
+/-- Multiplying a Hamilton quaternion `q` on the right by a unit quaternion `c` multiplies
+`(‖q‖⁻¹ : ℝ) • star q` on the left by `c⁻¹ = star c`. -/
+theorem Quaternion.mul_inv_norm_smul_star_mul {c : ℍ} (hc : ‖c‖ = 1) (q : ℍ) :
+    c * ((‖q * c‖⁻¹ : ℝ) • star (q * c)) = (‖q‖⁻¹ : ℝ) • star q := by
+  have hcc : c * star c = 1 := by
+    rw [self_mul_star, normSq_eq_norm_mul_self, hc, mul_one, coe_one]
+  rw [norm_mul, hc, mul_one, star_mul, mul_smul_comm, ← mul_assoc, hcc, one_mul]
+
+/-- For a positive real number `r`, `(‖r‖⁻¹ : ℝ) • star r = 1` in the Hamilton quaternions. -/
+theorem Quaternion.inv_norm_smul_star_coe {r : ℝ} (hr : 0 < r) :
+    (‖(r : ℍ)‖⁻¹ : ℝ) • star (r : ℍ) = 1 := by
+  rw [norm_coe, Real.norm_of_nonneg hr.le, star_coe, ← coe_smul, smul_eq_mul,
+    inv_mul_cancel₀ hr.ne', coe_one]
+
+/-- `q ↦ (‖q‖⁻¹ : ℝ) • star q` is continuous at every nonzero Hamilton quaternion. -/
+theorem Quaternion.continuousAt_inv_norm_smul_star {q : ℍ} (hq : q ≠ 0) :
+    ContinuousAt (fun q : ℍ ↦ (‖q‖⁻¹ : ℝ) • star q) q :=
+  (continuous_norm.continuousAt.inv₀ (norm_ne_zero_iff.2 hq)).smul continuous_star.continuousAt
 
 namespace TauCeti
 

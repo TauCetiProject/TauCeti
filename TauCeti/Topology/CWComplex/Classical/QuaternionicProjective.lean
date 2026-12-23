@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Finite
+public import TauCeti.Analysis.Normed.Lp.PiLp.HemispherePoint
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
-public import TauCeti.Data.Fin.PartialProd
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.QuaternionicProjectiveSpace.Homogeneous
@@ -24,13 +24,13 @@ Write `HPⁱ ⊆ HPⁿ` for the classes of unit vectors whose coordinates beyond
 `4i`-cell is `HPⁱ ∖ HPⁱ⁻¹`, the classes of unit vectors `y` with `yᵢ ≠ 0` and `yⱼ = 0` for `j > i`
 (`TauCeti.QuaternionicProjectiveSpace.openCell`). Its characteristic map
 (`TauCeti.QuaternionicProjectiveSpace.cellMap`) sends a point `v` of the closed unit disk
-`D⁴ⁱ ⊆ ℍⁱ` to the class of `(v, √(1 - ‖v‖²), 0, …, 0)`
-(`TauCeti.QuaternionicProjectiveSpace.hemispherePoint`), a unit vector whose coordinate `i` is
-real and nonnegative. Every class in the open cell has exactly one representative with `yᵢ` real
-and positive, obtained by multiplying on the right by the unit quaternion `‖yᵢ‖⁻¹ yᵢ*`, so the map
-is a bijection from the open disk onto the open cell. On the boundary sphere `S⁴ⁱ⁻¹` it is the
-quotient map `S⁴ⁱ⁻¹ → HPⁱ⁻¹`, which lands in the cells of lower dimension. The domains of the
-characteristic maps of Mathlib's `Topology.CWComplex` are closed balls of the sup norm on
+`D⁴ⁱ ⊆ ℍⁱ` to the class of `(v, √(1 - ‖v‖²), 0, …, 0)` (`TauCeti.hemispherePoint`), a unit
+vector whose coordinate `i` is real and nonnegative. Every class in the open cell has exactly one
+representative with `yᵢ` real and positive, obtained by multiplying on the right by the unit
+quaternion `‖yᵢ‖⁻¹ yᵢ*` (`Quaternion.mul_inv_norm_smul_star`), so the map is a bijection from
+the open disk onto the open cell. On the boundary sphere `S⁴ⁱ⁻¹` it is the quotient map
+`S⁴ⁱ⁻¹ → HPⁱ⁻¹`, which lands in the cells of lower dimension. The domains of the characteristic
+maps of Mathlib's `Topology.CWComplex` are closed balls of the sup norm on
 `Fin (4i) → ℝ`; they are carried onto the Euclidean disks of `ℍⁱ` by the radial homeomorphism
 `ContinuousLinearEquiv.unitBallHomeomorph` of the real coordinates
 `TauCeti.quaternionPiLpRealCoords`, which list the coordinates `re, imI, imJ, imK` of each
@@ -42,7 +42,6 @@ CW complex based at a `0`-cell.
 
 ## Main declarations
 
-* `TauCeti.QuaternionicProjectiveSpace.hemispherePoint`: the unit vector over a point of `D⁴ⁱ`.
 * `TauCeti.QuaternionicProjectiveSpace.openCell`: the open `4i`-cell `HPⁱ ∖ HPⁱ⁻¹`.
 * `TauCeti.QuaternionicProjectiveSpace.cellMap`: the characteristic map of the `4i`-cell, with
   `TauCeti.QuaternionicProjectiveSpace.cellMap_apply` its formula on the closed ball and
@@ -83,101 +82,6 @@ namespace TauCeti
 namespace QuaternionicProjectiveSpace
 
 variable {n : ℕ}
-
-variable (n) in
-/-- The unit vector of `ℍⁿ⁺¹` lying over `v ∈ ℍᵏ`: its first `k` coordinates are those of `v`,
-its coordinate `k` is the real number `√(1 - ‖v‖²)`, and the remaining ones vanish. For `k ≤ n`
-and `‖v‖ ≤ 1` it lies on the unit sphere (`norm_hemispherePoint`). -/
-def hemispherePoint {k : ℕ} (v : PiLp 2 fun _ : Fin k ↦ ℍ) : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ :=
-  WithLp.toLp 2 fun j =>
-    if h : (j : ℕ) < k then v ⟨j, h⟩ else if (j : ℕ) = k then ((√(1 - ‖v‖ ^ 2) : ℝ) : ℍ) else 0
-
-/-- The coordinates of `hemispherePoint n v` before `k` are those of `v`. -/
-theorem hemispherePoint_apply_of_lt {k : ℕ} (v : PiLp 2 fun _ : Fin k ↦ ℍ) {j : Fin (n + 1)}
-    (hj : (j : ℕ) < k) : hemispherePoint n v j = v ⟨j, hj⟩ := by
-  simp [hemispherePoint, hj]
-
-/-- The coordinate `k` of `hemispherePoint n v` is `√(1 - ‖v‖²)`. -/
-theorem hemispherePoint_apply_of_eq {k : ℕ} (v : PiLp 2 fun _ : Fin k ↦ ℍ) {j : Fin (n + 1)}
-    (hj : (j : ℕ) = k) : hemispherePoint n v j = ((√(1 - ‖v‖ ^ 2) : ℝ) : ℍ) := by
-  simp [hemispherePoint, hj]
-
-/-- The coordinates of `hemispherePoint n v` beyond `k` vanish. -/
-theorem hemispherePoint_apply_of_gt {k : ℕ} (v : PiLp 2 fun _ : Fin k ↦ ℍ) {j : Fin (n + 1)}
-    (hj : k < (j : ℕ)) : hemispherePoint n v j = 0 := by
-  simp [hemispherePoint, hj.not_gt, hj.ne']
-
-/-- `hemispherePoint n` is continuous. -/
-theorem continuous_hemispherePoint {k : ℕ} :
-    Continuous (hemispherePoint n : (PiLp 2 fun _ : Fin k ↦ ℍ) → _) :=
-  (PiLp.continuous_toLp _ _).comp <| continuous_pi fun j => by
-    split_ifs
-    · exact PiLp.continuous_apply _ _ _
-    · exact Quaternion.continuous_coe.comp (by fun_prop)
-    · exact continuous_const
-
-/-- For `k ≤ n`, `hemispherePoint n` maps the closed unit disk of `ℍᵏ` into the unit sphere
-of `ℍⁿ⁺¹`. -/
-theorem norm_hemispherePoint {k : ℕ} {v : PiLp 2 fun _ : Fin k ↦ ℍ} (hk : k ≤ n)
-    (hv : ‖v‖ ≤ 1) : ‖hemispherePoint n v‖ = 1 := by
-  have hsq : ‖hemispherePoint n v‖ ^ 2 = 1 := by
-    rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_eq_sum_castLE_add ⟨k, by omega⟩ _
-      fun j hj => by rw [hemispherePoint_apply_of_gt v hj, norm_zero, sq, zero_mul],
-      hemispherePoint_apply_of_eq v rfl, Quaternion.norm_coe, Real.norm_eq_abs, sq_abs,
-      Real.sq_sqrt (by nlinarith [norm_nonneg v] : 0 ≤ 1 - ‖v‖ ^ 2)]
-    have hc (j : Fin k) : hemispherePoint n v (Fin.castLE (by omega) j) = v j := by
-      simp [hemispherePoint]
-    simp only [hc, ← PiLp.norm_sq_eq_of_L2 _ v]
-    ring
-  nlinarith [norm_nonneg (hemispherePoint n v)]
-
-/-- The first `i` coordinates of a vector of `ℍⁿ⁺¹`. -/
-private def truncate (i : Fin (n + 1)) (y : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) :
-    PiLp 2 fun _ : Fin i ↦ ℍ :=
-  WithLp.toLp 2 fun j => y (Fin.castLE i.is_lt.le j)
-
-private theorem continuous_truncate (i : Fin (n + 1)) : Continuous (truncate i) :=
-  (PiLp.continuous_toLp _ _).comp <| continuous_pi fun _ => PiLp.continuous_apply _ _ _
-
-private theorem truncate_hemispherePoint (i : Fin (n + 1)) (v : PiLp 2 fun _ : Fin i ↦ ℍ) :
-    truncate i (hemispherePoint n v) = v := by
-  refine PiLp.ext fun j => ?_
-  simp [truncate, hemispherePoint_apply_of_lt v (j := Fin.castLE i.is_lt.le j) j.is_lt]
-
-/-- For a vector whose coordinates beyond `i` vanish, the squared norm splits into that of its
-first `i` coordinates and the squared norm of coordinate `i`. -/
-private theorem norm_truncate_sq_add_sq {i : Fin (n + 1)} {y : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ}
-    (hy : ∀ j : Fin (n + 1), i < j → y j = 0) : ‖truncate i y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
-    Fin.sum_univ_eq_sum_castLE_add i _ fun j hj => by rw [hy j hj, norm_zero, sq, zero_mul]]
-  simp [truncate]
-
-/-- The unit quaternion `‖a‖⁻¹ a*`, which rotates a nonzero quaternion `a`, multiplied on the
-right, onto the positive real axis (`mul_phase`). -/
-private def phase (a : ℍ) : ℍ :=
-  (‖a‖⁻¹ : ℝ) • star a
-
-private theorem mul_phase (a : ℍ) : a * phase a = (‖a‖ : ℍ) :=
-  Quaternion.mul_inv_norm_smul_star a
-
-private theorem norm_phase {a : ℍ} (ha : a ≠ 0) : ‖phase a‖ = 1 := by
-  rw [phase, norm_smul, norm_star, Real.norm_eq_abs, abs_inv, abs_norm,
-    inv_mul_cancel₀ (norm_ne_zero_iff.2 ha)]
-
-/-- Multiplying `a` on the right by a unit quaternion `c` multiplies its phase on the left by
-`c⁻¹ = c*`. -/
-private theorem mul_phase_mul {c : ℍ} (hc : ‖c‖ = 1) (a : ℍ) : c * phase (a * c) = phase a := by
-  rw [phase, phase, norm_mul, hc, mul_one, star_mul, mul_smul_comm, ← mul_assoc,
-    Quaternion.self_mul_star, Quaternion.normSq_eq_norm_mul_self, hc, mul_one,
-    Quaternion.coe_one, one_mul]
-
-private theorem phase_coe {r : ℝ} (hr : 0 < r) : phase r = 1 := by
-  rw [phase, Quaternion.norm_coe, Real.norm_of_nonneg hr.le, Quaternion.star_coe,
-    ← Quaternion.coe_smul, smul_eq_mul, inv_mul_cancel₀ hr.ne', Quaternion.coe_one]
-
-private theorem continuousAt_phase {a : ℍ} (ha : a ≠ 0) : ContinuousAt phase a :=
-  ((continuous_norm.continuousAt).inv₀ (norm_ne_zero_iff.2 ha)).smul
-    continuous_star.continuousAt
 
 variable (n) in
 /-- The open `4i`-cell of `HPⁿ`: the classes of the unit vectors whose coordinate `i` is nonzero
@@ -234,7 +138,8 @@ nonnegative, read in the sup-norm ball through the radial homeomorphism of the r
 coordinates. -/
 private def cellChart (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m)
     (y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1) : Fin m → ℝ :=
-  (quaternionPiLpRealCoords 2 hm).unitBallHomeomorph (truncate i y.val <• phase (y.val i))
+  (quaternionPiLpRealCoords 2 hm).unitBallHomeomorph
+    (truncateCoords i y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i)))
 
 private theorem cellChart_op_smul (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m)
     (c : sphere (0 : ℍ) 1) (y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1) :
@@ -243,7 +148,9 @@ private theorem cellChart_op_smul (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ
   simp only [cellChart]
   congr 1
   refine PiLp.ext fun j => ?_
-  simp [truncate, mul_assoc, mul_phase_mul hc]
+  simp only [PiLp.smul_apply, truncateCoords_apply, op_smul_eq_mul, Sphere.coe_op_sphere_smul,
+    unop_op]
+  rw [mul_assoc, Quaternion.mul_inv_norm_smul_star_mul hc]
 
 /-- The inverse of the characteristic map of the `4i`-cell on the open cell. -/
 private def cellMapInv (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m) :
@@ -253,7 +160,8 @@ private def cellMapInv (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m) :
 private theorem cellMapInv_mk (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m)
     (y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1) :
     cellMapInv i hm (mk n y) =
-      (quaternionPiLpRealCoords 2 hm).unitBallHomeomorph (truncate i y.val <• phase (y.val i)) :=
+      (quaternionPiLpRealCoords 2 hm).unitBallHomeomorph
+        (truncateCoords i y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i))) :=
   QuaternionicProjectiveSpace.lift_mk n _ (cellChart_op_smul i hm) y
 
 /-- The point of `S⁴ⁿ⁺³` over a point `x` of the closed sup-norm ball of `Fin (4i) → ℝ`: the
@@ -267,34 +175,36 @@ private def cellSpherePoint (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m)
 
 /-- On the open cell, `hemispherePoint` of the truncated rotated representative recovers the
 rotated unit vector. -/
-private theorem hemispherePoint_truncate_op_smul_phase {i : Fin (n + 1)}
+private theorem hemispherePoint_truncateCoords_op_smul {i : Fin (n + 1)}
     {y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1} (hyi : y.val i ≠ 0)
     (hy : ∀ j : Fin (n + 1), i < j → y.val j = 0) :
-    hemispherePoint n (truncate i y.val <• phase (y.val i)) = y.val <• phase (y.val i) := by
-  have hnorm := norm_truncate_sq_add_sq hy
+    hemispherePoint n (truncateCoords i y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i))) =
+      y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i)) := by
+  have hnorm := norm_truncateCoords_sq_add_sq hy
   rw [norm_eq_of_mem_sphere y, one_pow] at hnorm
-  have hw : ‖truncate i y.val <• phase (y.val i)‖ = ‖truncate i y.val‖ := by
-    rw [norm_smul, norm_op, norm_phase hyi, one_mul]
+  have hw : ‖truncateCoords i y.val <• ((‖y.val i‖⁻¹ : ℝ) • star (y.val i))‖ =
+      ‖truncateCoords i y.val‖ := by
+    rw [norm_smul, norm_op, Quaternion.norm_inv_norm_smul_star hyi, one_mul]
   refine PiLp.ext fun j => ?_
   rcases lt_trichotomy (j : ℕ) i with h | h | h
   · rw [hemispherePoint_apply_of_lt _ h]
-    simp [truncate, Fin.castLE]
+    simp
   · have hji : j = i := Fin.ext h
-    have hsq : 1 - ‖truncate i y.val‖ ^ 2 = ‖y.val i‖ ^ 2 := by linarith
-    rw [hemispherePoint_apply_of_eq _ h, hw, hji, PiLp.smul_apply, op_smul_eq_mul,
-      mul_phase, hsq, Real.sqrt_sq (norm_nonneg _)]
+    have hsq : 1 - ‖truncateCoords i y.val‖ ^ 2 = ‖y.val i‖ ^ 2 := by linarith
+    rw [hemispherePoint_apply_of_eq _ h, Quaternion.algebraMap_def, hw, hji, PiLp.smul_apply,
+      op_smul_eq_mul, Quaternion.mul_inv_norm_smul_star, hsq, Real.sqrt_sq (norm_nonneg _)]
   · rw [hemispherePoint_apply_of_gt _ h, PiLp.smul_apply, hy j (Fin.lt_def.2 h), smul_zero]
 
 /-- On the open cell, the inverse of the characteristic map lands in the open unit ball. -/
 private theorem cellMapInv_mk_mem_ball (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m)
     {y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1} (hyi : y.val i ≠ 0)
     (hy : ∀ j : Fin (n + 1), i < j → y.val j = 0) : cellMapInv i hm (mk n y) ∈ ball 0 1 := by
-  have hnorm := norm_truncate_sq_add_sq hy
+  have hnorm := norm_truncateCoords_sq_add_sq hy
   rw [norm_eq_of_mem_sphere y] at hnorm
   simp only [cellMapInv_mk, mem_ball_zero_iff,
     ContinuousLinearEquiv.norm_unitBallHomeomorph_lt_one_iff, norm_smul, norm_op,
-    norm_phase hyi, one_mul]
-  nlinarith [norm_nonneg (truncate i y.val), norm_pos_iff.2 hyi]
+    Quaternion.norm_inv_norm_smul_star hyi, one_mul]
+  nlinarith [norm_nonneg (truncateCoords i y.val), norm_pos_iff.2 hyi]
 
 /-- On the open cell, the unit vector over the inverse of the characteristic map is the
 representative of `[y]` whose coordinate `i` is real and positive. -/
@@ -303,11 +213,12 @@ private theorem cellSpherePoint_cellMapInv_mk {i : Fin (n + 1)} {m : ℕ} {hm : 
     (hy : ∀ j : Fin (n + 1), i < j → y.val j = 0)
     (hx : cellMapInv i hm (mk n y) ∈ closedBall 0 1) :
     cellSpherePoint i hm ⟨_, hx⟩ =
-      y <• (⟨phase (y.val i), mem_sphere_zero_iff_norm.2 (norm_phase hyi)⟩ : sphere (0 : ℍ) 1) :=
+      y <• (⟨(‖y.val i‖⁻¹ : ℝ) • star (y.val i),
+        mem_sphere_zero_iff_norm.2 (Quaternion.norm_inv_norm_smul_star hyi)⟩ : sphere (0 : ℍ) 1) :=
   Subtype.ext <| by
     simp only [cellSpherePoint, cellMapInv_mk, Homeomorph.symm_apply_apply,
       Sphere.coe_op_sphere_smul, unop_op]
-    exact hemispherePoint_truncate_op_smul_phase hyi hy
+    exact hemispherePoint_truncateCoords_op_smul hyi hy
 
 open scoped Classical in
 /-- The characteristic map of the `4i`-cell of `HPⁿ` (Hatcher, §3.2, p. 222), for `m = 4i`. On the
@@ -336,8 +247,11 @@ def cellMap (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m) :
     set v := (quaternionPiLpRealCoords 2 hm).unitBallHomeomorph.symm x
     have hv : ‖v‖ < 1 := by simpa [v] using hx
     have hpos : 0 < √(1 - ‖v‖ ^ 2) := Real.sqrt_pos.2 (by nlinarith [norm_nonneg v])
-    rw [dite_eq_left (ball_subset_closedBall hx), cellMapInv_mk, cellSpherePoint,
-      hemispherePoint_apply_of_eq _ rfl, phase_coe hpos, op_one, one_smul, truncate_hemispherePoint,
+    have hphase : (‖hemispherePoint n v i‖⁻¹ : ℝ) • star (hemispherePoint n v i) = 1 := by
+      rw [hemispherePoint_apply_of_eq _ rfl]
+      exact Quaternion.inv_norm_smul_star_coe hpos
+    rw [dite_eq_left (ball_subset_closedBall hx), cellMapInv_mk, cellSpherePoint]
+    simp only [hphase, op_one, one_smul, truncateCoords_hemispherePoint, v,
       Homeomorph.apply_symm_apply]
   right_inv' p hp := by
     obtain ⟨y, rfl⟩ := mk_surjective n p
@@ -379,7 +293,7 @@ theorem cellMap_symm_mk (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m)
       (WithLp.toLp 2 fun j => y.val (Fin.castLE i.is_lt.le j) *
         ((‖y.val i‖⁻¹ : ℝ) • star (y.val i))) := by
   refine (cellMapInv_mk i hm y).trans (congrArg _ (PiLp.ext fun j => ?_))
-  simp [truncate, phase]
+  simp
 
 /-- The characteristic map of the `4i`-cell maps the open unit ball onto the open `4i`-cell. -/
 theorem image_cellMap_ball (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ) = m) :
@@ -404,10 +318,10 @@ theorem continuousOn_cellMap_symm (i : Fin (n + 1)) {m : ℕ} (hm : 4 * (i : ℕ
     (PiLp.continuous_apply _ _ _).comp continuous_subtypeVal
   refine (continuousAt_lift n (cellChart_op_smul i hm) ?_).continuousWithinAt
   exact (Homeomorph.continuous _).continuousAt.comp
-    ((continuous_op.continuousAt.comp ((continuousAt_phase hyi).comp
+    ((continuous_op.continuousAt.comp ((Quaternion.continuousAt_inv_norm_smul_star hyi).comp
         (f := fun y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1 => y.val i)
         hc.continuousAt)).smul
-      ((continuous_truncate i).comp continuous_subtypeVal).continuousAt)
+      ((continuous_truncateCoords i).comp continuous_subtypeVal).continuousAt)
 
 /-- The characteristic map of the `4i`-cell sends the boundary sphere of the sup-norm ball into
 the open cells `4i'` with `i' < i`. -/
