@@ -85,7 +85,8 @@ variable {Y : Scheme.{u}} (i : Y ⟶ X) [IsClosedImmersion i]
 immersion. Then the conormal map is an isomorphism `C_i ≅ i^* Ω_{X/R}`: the conormal sheaf of `i`
 is the pullback of the relative differentials. -/
 theorem isIso_conormalMap (h : IsIso (i ≫ X ↘ Spec (.of R))) : IsIso (i.conormalMap R) := by
-  have : IsIso (i.ker.subscheme ↘ Spec (.of R)) := i.isIso_ker_subschemeι_comp_of_isIso h
+  have : IsIso (i.ker.subscheme ↘ Spec (.of R)) := by
+    rw [IdealSheafData.over_eq_subschemeι_comp]; exact i.isIso_ker_subschemeι_comp_of_isIso h
   have := i.ker.isIso_conormalMap R
   rw [conormalMap_def]
   -- Every factor but the pulled-back conormal map of the ideal sheaf is an isomorphism; the

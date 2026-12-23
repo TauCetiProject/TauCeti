@@ -83,8 +83,10 @@ def conormalDiagonalIsoPullbackPullbackRelativeDifferentials (R : Type u) [CommR
   -- The identity section is a section: its composite with the structure morphism is the
   -- structure morphism of the terminal object `𝟙_ (Over (Spec R))`, the identity.
   have hη : IsIso (η[X.asOver (Spec (.of R))].left ≫ X ↘ Spec (.of R)) := by
-    rw [← OverClass.asOver_hom, Over.w]
-    exact inferInstanceAs (IsIso (𝟙 (Spec (.of R))))
+    rw [← OverClass.asOver_hom, Over.w, Over.tensorUnit_hom]
+    -- This `𝟙` carries the category instance of the base of `Over`, as for `Flat` above, so
+    -- instance search does not find `IsIso`; `IsIso.id` unifies up to that unfolding.
+    exact IsIso.id _
   have : IsIso (η[X.asOver (Spec (.of R))].left.conormalMap R) :=
     η[X.asOver (Spec (.of R))].left.isIso_conormalMap R hη
   -- `(asIso _ :)` is elaborated, like the instance above, in the category of sheaves of modules
