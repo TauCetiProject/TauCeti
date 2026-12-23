@@ -359,8 +359,8 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
   mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
     hS.out hx hz ⟨hw.1.le, hw.2.le⟩
 
-/-- The only points of an order-connected set that can lie outside its interior are
-its least and greatest points, if they exist. -/
+/-- In a linear order with closed rays, only the least and greatest points of an
+order-connected set can lie outside its interior. -/
 theorem _root_.Set.OrdConnected.finite_diff_interior {α : Type*} [LinearOrder α]
     [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {S : Set α}
     (hS : S.OrdConnected) : (S \ interior S).Finite := by

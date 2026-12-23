@@ -66,15 +66,7 @@ theorem Set.InjOn.hasDerivWithinAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' 
     (hf : InjOn f s) (hc : ContinuousOn f s) (hs : s.OrdConnected) (hy : y ∈ f '' s)
     (hd : HasDerivWithinAt f f' s (invFunOn f s y)) (hne : f' ≠ 0) :
     HasDerivWithinAt (invFunOn f s) f'⁻¹ (f '' s) y := by
-  let : Inhabited s := ⟨⟨_, invFunOn_mem hy⟩⟩
-  have him : (range (s.domRestrict f)).OrdConnected := by
-    rw [Set.range_domRestrict]
-    exact (hs.isPreconnected.image _ hc).ordConnected
-  have he : IsEmbedding (s.domRestrict f) := by
-    rcases hc.domRestrict.strictMono_of_inj hf.injective with hm | ha
-    · exact hm.isEmbedding_of_ordConnected him
-    · exact ha.dual_left.isEmbedding_of_ordConnected him
-  have hcont := he.isInducing.continuousOn_invFunOn
+  have hcont := (hf.isEmbedding_domRestrict hc hs).isInducing.continuousOn_invFunOn
   -- Over ℝ this equivalence and its inverse are the linear maps for f' and its reciprocal.
   let L := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 _ hne)
   exact HasFDerivWithinAt.of_local_left_inverse (f' := L)

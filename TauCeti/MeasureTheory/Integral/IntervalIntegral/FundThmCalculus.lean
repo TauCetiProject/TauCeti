@@ -36,9 +36,10 @@ unchanged by subtracting a constant `m` from `f` when `B m (f a) = B m (f b)`, b
 `∫ B m f' = B m (f b - f a)`. This holds along a loop (`f a = f b`) for every `m`, and along an
 arc with endpoints in a subspace isotropic for `B` for every `m` in that subspace.
 
-The primitive `u ↦ ∫ t in a..u, f t` has derivative `f x` when `f` is continuous on a set
-containing both the segment from `a` to `x` and a neighbourhood of `x`. In particular, if
-`f` is continuous on `[a, b]`, then a constant plus this primitive has derivative `f x` on `(a, b)`.
+For a Banach-valued integrand `f`, the primitive `u ↦ ∫ t in a..u, f t` has derivative
+`f x` when `f` is continuous on a set containing both the segment from `a` to `x` and a
+neighbourhood of `x`. In particular, if `f` is continuous on `[a, b]`, then a constant plus
+this primitive has derivative `f x` on `(a, b)`.
 On any interval `s`, a primitive based in `s` has derivative `f x` within `s` at every `x ∈ s`
 when `f` is continuous on `s`. This includes both endpoints of a closed interval.
 Integrating once more, if `g` is a primitive of `v ↦ v • f v` within `[a, x]` for `f`
@@ -109,8 +110,9 @@ theorem _root_.ContinuousOn.hasDerivAt_primitive {E : Type*} [NormedAddCommGroup
     ((hw.mono interior_subset).stronglyMeasurableAtFilter isOpen_interior t
       (mem_interior_iff_mem_nhds.mpr ht)) (hw.continuousAt ht)
 
-/-- **Differentiating a primitive within an interval.** A continuous integrand on any interval
-is the derivative within that interval of its primitive based at any point of the interval. -/
+/-- **Differentiating a primitive within an interval.** A continuous Banach-valued integrand
+on an interval is the derivative within that interval of its primitive based at any point
+of the interval. -/
 theorem _root_.ContinuousOn.hasDerivWithinAt_integral {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {s : Set ℝ} [hs : s.OrdConnected] {a t : ℝ}
     (hf : ContinuousOn f s) (ha : a ∈ s) (ht : t ∈ s) :
@@ -125,8 +127,9 @@ theorem _root_.ContinuousOn.hasDerivWithinAt_integral {E : Type*} [NormedAddComm
     (hf.mono (hs.uIcc_subset ha ht)).intervalIntegrable
     (hf.stronglyMeasurableAtFilter_nhdsWithin hs.measurableSet t) (hf t ht)
 
-/-- **Repeated integration on an interval.** If `f` is continuous on `[a, x]` and `g` is a
-primitive of `v ↦ v • f v` within `[a, x]`, then
+/-- **Repeated integration on an interval.** If the Banach-valued integrand `f` is continuous
+between `a` and `x` (in either order) and `g` is a primitive of `v ↦ v • f v` within that
+closed interval, then
 `∫_a^x ∫_a^v f(t) dt dv = x • ∫_a^x f - g x + g a`. -/
 theorem integral_integral_eq_smul_integral_sub_add {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f g : ℝ → E} {a x : ℝ} (hf : ContinuousOn f [[a, x]])
@@ -220,7 +223,7 @@ theorem sub_le_integral_of_regularized_deriv_le {T L : ℝ → ℝ} {R D : ℝ �
 
 end intervalIntegral
 
-/-- **FTC-1 on an open interval.** If `f` is continuous on `[a, b]`, then its primitive
+/-- **FTC-1 on an open interval.** If a Banach-valued `f` is continuous on `[a, b]`, its primitive
 `u ↦ ∫ t in a..u, f t` has derivative `f x` at every interior point `x ∈ (a, b)`. -/
 theorem _root_.ContinuousOn.integral_hasDerivAt_of_mem_Ioo {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a b x : ℝ} (hf : ContinuousOn f (Icc a b))
@@ -228,8 +231,8 @@ theorem _root_.ContinuousOn.integral_hasDerivAt_of_mem_Ioo {E : Type*} [NormedAd
   hf.hasDerivAt_primitive (Icc_mem_nhds hx.1 hx.2)
     (uIcc_subset_Icc (left_mem_Icc.mpr (hx.1.trans hx.2).le) (Ioo_subset_Icc_self hx))
 
-/-- If `g` is continuous on `[a, b]` and `f t = f a + ∫ s in a..t, g s` for `t ∈ (a, b)`, then `f`
-has derivative `g x` at every `x ∈ (a, b)`. -/
+/-- If a Banach-valued `g` is continuous on `[a, b]` and `f t = f a + ∫ s in a..t, g s` for
+`t ∈ (a, b)`, then `f` has derivative `g x` at every `x ∈ (a, b)`. -/
 theorem _root_.ContinuousOn.hasDerivAt_of_eq_add_integral {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f g : ℝ → E} {a b x : ℝ} (hg : ContinuousOn g (Icc a b))
     (hx : x ∈ Ioo a b) (heq : ∀ t ∈ Ioo a b, f t = f a + ∫ s in a..t, g s) :

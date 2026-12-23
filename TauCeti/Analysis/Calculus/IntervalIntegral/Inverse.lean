@@ -25,9 +25,10 @@ The inverse extends to a `C¹` function on all of `ℝ` and has derivative the r
 the original function on the integral's range. This supplies the real-calculus construction
 used in arc-length reparametrization.
 
-On an arbitrary interval, the inverse of an injective primitive has within derivative equal
-to the reciprocal of the weight wherever the weight is nonzero. This includes endpoints,
-both orientations, and weights vanishing elsewhere in the interval. For example, the
+For a continuous real weight on an arbitrary interval with an injective primitive, the
+inverse has within derivative equal to the reciprocal of the weight at the preimage
+wherever that weight is nonzero. This includes endpoints, both orientations, and weights
+vanishing elsewhere in the interval. For example, the
 primitive of `t ↦ t²` on `[-1, 1]` is strictly increasing by almost-everywhere positivity
 and its inverse has within derivative one at the image of one.
 
@@ -62,8 +63,9 @@ section Inverse
 
 variable {w : ℝ → ℝ} {s : Set ℝ} {a t : ℝ}
 
-/-- The inverse of an injective primitive has within derivative equal to the reciprocal
-of the weight at the preimage. Only that value of the weight needs to be nonzero. -/
+/-- For a continuous real weight on an interval, the inverse of an injective primitive has
+within derivative equal to the reciprocal of the weight at the preimage. Only that value
+of the weight needs to be nonzero. -/
 theorem ContinuousOn.hasDerivWithinAt_invFunOn_primitive (hw : ContinuousOn w s)
     (hc : s.OrdConnected) (hi : InjOn (fun b ↦ ∫ r in a..b, w r) s) {y : ℝ}
     (hy : y ∈ (fun b ↦ ∫ r in a..b, w r) '' s)
@@ -93,10 +95,10 @@ theorem ContinuousOn.hasDerivAt_invFunOn_primitive {u : Set ℝ} (hw : Continuou
   have hd := hc.hasDerivWithinAt_invFunOn_primitive ordConnected_Ioo hinj (mem_image_of_mem _ hx)
     (by rwa [he])
   rw [he] at hd
-  refine (hd.hasDerivAt him).congr_of_eventuallyEq ?_
-  filter_upwards [him] with _ hy
-  obtain ⟨x, hx, rfl⟩ := hy
-  rw [hi.leftInvOn_invFunOn (hs hx), hinj.leftInvOn_invFunOn hx]
+  have h := hinj.bijOn_image.surjOn
+  exact (hd.hasDerivAt him).congr_of_eventuallyEq
+    ((Set.eqOn_of_leftInvOn_of_rightInvOn (hi.leftInvOn_invFunOn.mono hs)
+      h.rightInvOn_invFunOn h.mapsTo_invFunOn).eventuallyEq_of_mem him)
 
 /-- The inverse primitive of a nowhere vanishing `C^n` weight is `C^(n+1)` on the image
 of the interval, for either sign of the weight and any base point. -/
@@ -184,7 +186,7 @@ theorem exists_contDiff_inverse_intervalIntegral {v : ℝ → ℝ} {a b : ℝ} (
   refine ⟨hψs, by rw [← hφeq _ hψs, hφψ], ?_⟩
   simpa only [w, hcid _ hψs] using hψd s
 
-/-- For a function `v` positive and `C^n` on `[a, b]`, the accumulated integral
+/-- For `a ≤ b` and `v` positive and `C^n` on `[a, b]`, the accumulated integral
 `A(t) = ∫ r in a..t, v r` maps `[a, b]` into `[0, A(b)]`, and it has an inverse `ψ` on
 `[0, A(b)]` which maps into `[a, b]` and is `C^(n + 1)` there. -/
 theorem exists_contDiffOn_inverse_intervalIntegral {n : ℕ∞} {v : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)

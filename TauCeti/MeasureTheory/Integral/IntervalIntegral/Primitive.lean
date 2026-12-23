@@ -29,9 +29,9 @@ import TauCeti.Topology.Order.Interval.Basic
 Facts about the primitive `t ↦ ∫ s in t₀..t, f s` of a vector-valued function `f`, which are
 used to identify weak derivatives on an interval with ordinary primitives.
 
-* `TauCeti.intervalIntegral.exists_continuous_primitive_Icc`: a continuous integrand on a closed
-  interval has a globally continuous primitive with the prescribed derivative there and the
-  expected increments between points of the interval.
+* `TauCeti.intervalIntegral.exists_continuous_primitive_Icc`: a continuous Banach-valued
+  integrand on a closed interval has a globally continuous primitive with the prescribed
+  derivative there and the expected increments between points of the interval.
 * `MeasureTheory.LocallyIntegrableOn.continuousOn_primitive_of_ordConnected`: for an atomless
   measure, local integrability on an interval gives continuity of the primitive there, even
   at included endpoints and for a base point outside the interval. Consequently the image
@@ -66,8 +66,9 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `intervalIntegral.continuousOn_primitive_interval_left`.
 * `ContDiffOn.contDiffOn_primitive`: a `C^n` integrand on an interval has a `C^(n+1)` primitive
   there for any choice of base point.
-* `ContinuousOn.eqOn_zero_or_hasDerivWithinAt_primitive`: for an arbitrary base point, the
-  primitive either vanishes throughout the interval or has the expected within derivative.
+* `ContinuousOn.eqOn_zero_or_hasDerivWithinAt_primitive`: for a continuous weight on an
+  interval and an arbitrary base point, the primitive either vanishes throughout the interval
+  or has the expected within derivative.
 * `Continuous.contDiff_one_primitive`: the primitive of a continuous function is `C¹`.
 * `TauCeti.intervalIntegral.memLp_primitive`: on a bounded interval `(a, b)`, the primitive based
   at a point of `[a, b]` of a function integrable on `(a, b)` lies in every `Lᵖ(a, b)`, for any
@@ -95,10 +96,12 @@ used to identify weak derivatives on an interval with ordinary primitives.
 * `TauCeti.intervalIntegral.affine_primitive_mapsTo_of_convex`: on a positive-length
   interval, two points in a convex set are joined by an affine integral path in that set with
   constant square-integrable velocity.
-* `TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral`: an integral path has its
-  specified velocity as its derivative almost everywhere on the closed interval.
-* `ContinuousOn.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral`: a
-  continuous velocity gives an everywhere within derivative and C¹ regularity of the integral path.
+* `TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral`: on a closed interval
+  an integral path based at the left endpoint has its integrable Banach-valued velocity as
+  its derivative almost everywhere.
+* `ContinuousOn.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral`: a continuous
+  Banach-valued velocity gives a C¹ integral path when the base point lies in the interval.
+  Its derivative within the interval equals the velocity everywhere.
 * `TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le`: integration by parts
   between a `C¹` scalar function `φ : ℝ → 𝕜` (`[RCLike 𝕜]`) and the primitive of an integrable `f`,
   which need not be differentiable anywhere:
@@ -499,8 +502,8 @@ theorem _root_.ContDiff.contDiff_add_one_integral {k : ℕ∞} (hf : ContDiff �
 
 variable [CompleteSpace E]
 
-/-- A continuous integrand on a closed interval has a globally continuous primitive
-whose derivative agrees with the integrand throughout that interval, including its endpoints.
+/-- A continuous Banach-valued integrand on a closed interval has a globally continuous
+primitive with the prescribed derivative throughout that interval, including its endpoints.
 The primitive increments are the oriented integrals between points of the interval. For `b < a`
 the interval is empty and the statement is vacuous. -/
 theorem exists_continuous_primitive_Icc (hf : ContinuousOn f (Icc a b)) :
@@ -641,8 +644,9 @@ theorem affine_primitive_mapsTo_of_convex {a b : ℝ} (hab : a < b) {K : Set F}
   · intro t _
     simp only [_root_.intervalIntegral.integral_const, smul_smul, div_eq_mul_inv]
 
-/-- An integrable velocity is the classical derivative almost everywhere of any function
-agreeing with its integral primitive on a closed interval. -/
+/-- An integrable Banach-valued velocity is the classical derivative almost everywhere of
+any path given by a constant plus its primitive based at the left endpoint of a closed
+interval. -/
 theorem ae_hasDerivAt_of_forall_eq_add_integral (hab : a ≤ b) (u : ℝ → E)
     (hf : IntervalIntegrable f volume a b)
     (hprimitive : ∀ t ∈ Icc a b, u t = u a + ∫ s in a..t, f s) :
@@ -658,8 +662,9 @@ theorem ae_hasDerivAt_of_forall_eq_add_integral (hab : a ≤ b) (u : ℝ → E)
   filter_upwards [Ioo_mem_nhds htI.1 htI.2] with r hr
   exact hprimitive r (Ioo_subset_Icc_self hr)
 
-/-- A path equal to a constant plus a primitive of a continuous velocity is `C¹` and has
-that velocity as its derivative within the interval, including any endpoints. -/
+/-- On an interval, a path given by a constant plus the primitive of a continuous
+Banach-valued velocity based at a point of the interval is `C¹`. Its derivative within
+the interval equals the velocity, including at any endpoints. -/
 theorem _root_.ContinuousOn.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral
     {s : Set ℝ} [hs : s.OrdConnected] {u q : ℝ → E} {c : E} (hq : ContinuousOn q s) (ha : a ∈ s)
     (hprimitive : ∀ t ∈ s, u t = c + ∫ r in a..t, q r) :

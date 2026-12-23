@@ -139,9 +139,9 @@ section Primitive
 
 variable [CompleteSpace F]
 
-/-- **The primitive is weakly differentiable.** If `u'` is locally integrable on `Ioo a b` and
-`t₀ ∈ Ioo a b`, then `u'` is the weak derivative of its primitive `t ↦ ∫ s in t₀..t, u' s` on
-`Ioo a b`. -/
+/-- **The primitive is weakly differentiable.** If the Banach-valued `u'` is locally integrable
+on `Ioo a b` and `t₀ ∈ Ioo a b`, then `u'` is the weak derivative of its primitive
+`t ↦ ∫ s in t₀..t, u' s` on `Ioo a b`. -/
 theorem hasWeakLineDerivOn_intervalIntegral (hu' : LocallyIntegrableOn u' (Ioo a b))
     (ht₀ : t₀ ∈ Ioo a b) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ∫ s in t₀..t, u' s) u' 1 := by

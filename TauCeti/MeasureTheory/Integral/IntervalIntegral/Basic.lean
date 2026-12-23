@@ -855,22 +855,14 @@ theorem strictMonoOn_primitive_of_ae_pos (hw : ∀ᵐ x ∂μ.restrict (interior
     ((hi u hu).symm.trans (hi v hv)) (ae_restrict_of_ae_restrict_of_subset hsub hw)
 
 /-- For a measure vanishing on singletons and positive on nonempty open sets, a weight
-positive in the interior of an interval and interval integrable from the base point to each
-point of the interval has a strictly increasing primitive there. -/
-theorem strictMonoOn_primitive_of_pos (hw : ∀ x ∈ interior S, 0 < w x)
-    (hi : ∀ t ∈ S, IntervalIntegrable w μ a t) :
-    StrictMonoOn (fun t ↦ ∫ x in a..t, w x ∂μ) S :=
-  strictMonoOn_primitive_of_ae_pos
-    ((ae_restrict_mem isOpen_interior.measurableSet).mono hw) hi
-
-/-- For a measure vanishing on singletons and positive on nonempty open sets, a weight
 integrable on `[a, b]` and positive on `(a, b)` has a strictly increasing primitive based at
 `a` on `[a, b]`. No condition is imposed on the endpoint values. -/
 theorem _root_.IntervalIntegrable.strictMonoOn_primitive
     (hfi : IntervalIntegrable w μ a b) (hw : ∀ x ∈ Ioo a b, 0 < w x) :
     StrictMonoOn (fun t ↦ ∫ x in a..t, w x ∂μ) (Icc a b) :=
-  strictMonoOn_primitive_of_pos (by rwa [interior_Icc]) fun _ ht ↦
-    hfi.mono_set (uIcc_subset_uIcc_left (Icc_subset_uIcc ht))
+  strictMonoOn_primitive_of_ae_pos
+    (by rw [interior_Icc]; exact ae_restrict_of_forall_mem measurableSet_Ioo hw)
+    fun _ ht ↦ hfi.mono_set (uIcc_subset_uIcc_left (Icc_subset_uIcc ht))
 
 end StrictMono
 
