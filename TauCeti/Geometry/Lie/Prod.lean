@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Lie.Functor
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Algebra.Lie.Semisimple.Defs
-import Mathlib.Algebra.Lie.CartanCriterion
-import TauCeti.Algebra.Lie.Killing.Prod
+import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Prod.Ideal
 
 /-!
 # The Lie algebra of a product Lie group
@@ -228,17 +228,8 @@ theorem map_lieMap_inr_eq_comap_prodLieEquiv (𝔟 : LieIdeal ℝ (LeftInvariant
 instance isSemisimple_leftInvariantDerivation_prod
     [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
     [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I' G')] :
-    LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation (I.prod I') (G × G')) := by
-  have := I.t2Space_of_lieGroup ∞ (G := G)
-  have := I'.t2Space_of_lieGroup ∞ (G := G')
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I' G') :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have : FiniteDimensional ℝ (LeftInvariantDerivation (I.prod I') (G × G')) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have := (prodLieEquiv (I := I) (I' := I') (G := G) (G' := G')).symm.isKilling
-  infer_instance
+    LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation (I.prod I') (G × G')) :=
+  prodLieEquiv.symm.isSemisimple
 
 /-- The Lie map of the product `(g, g') ↦ φ g * ψ g'` of two smooth homomorphisms with commuting
 images is the sum of their Lie maps on the two components. -/

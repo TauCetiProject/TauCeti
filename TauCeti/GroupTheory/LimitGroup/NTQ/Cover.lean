@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.GroupAlgGeom.SolutionImage
 import TauCeti.GroupTheory.GroupAlgGeom.Irreducible.FreeGroup
 import TauCeti.GroupTheory.GroupAlgGeom.FreeDiscrimination
 import TauCeti.GroupTheory.LimitGroup.CentralizerExtension.FreeProduct
-import TauCeti.GroupTheory.NoncommPiCoprod
+import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 import TauCeti.Topology.NoetherianSpace.Decomposition
 
 /-!

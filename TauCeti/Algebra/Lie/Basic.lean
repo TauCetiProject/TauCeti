@@ -76,8 +76,8 @@ missing from Mathlib.
   linear image.
 * `LieHom.lieIdealComap_injective`: restricting an injective Lie homomorphism to the preimage of
   a Lie ideal stays injective.
-* `LieEquiv.isSimple_iff` and `LieEquiv.isCompl_map_iff`: a Lie equivalence preserves and
-  reflects simplicity and complementary ideals.
+* `LieEquiv.isSimple_iff`, `LieEquiv.isSemisimple_iff` and `LieEquiv.isCompl_map_iff`: a Lie
+  equivalence preserves and reflects simplicity, semisimplicity and complementary ideals.
 
 ### Annihilator, adjoint action, and Engel subalgebras
 * `TauCeti.mem_lieAnnihilator`, `TauCeti.lieAnnihilator_eq_top_iff`,
@@ -537,6 +537,29 @@ theorem LieEquiv.isSimple_iff (e : L ≃ₗ⁅R⁆ L') :
   · rw [← LieAlgebra.isSimple_iff_of_not_isLieAbelian R _ h,
       ← LieAlgebra.isSimple_iff_of_not_isLieAbelian R _ (fun h' ↦ h (ha.mpr h'))]
     exact (LieIdeal.orderIsoMapComap e).isSimpleOrder_iff
+
+/-- Semisimplicity of Lie algebras passes along Lie algebra equivalences. -/
+theorem LieEquiv.isSemisimple [LieAlgebra.IsSemisimple R L] (e : L ≃ₗ⁅R⁆ L') :
+    LieAlgebra.IsSemisimple R L' := by
+  let φ := LieIdeal.orderIsoMapComap e
+  have hatoms : {J : LieIdeal R L' | IsAtom J} = φ '' {I : LieIdeal R L | IsAtom I} := by
+    ext J
+    exact ⟨fun hJ ↦ ⟨φ.symm J, (φ.symm.isAtom_iff J).mpr hJ, φ.apply_symm_apply J⟩,
+      fun ⟨I, hI, h⟩ ↦ h ▸ (φ.isAtom_iff I).mpr hI⟩
+  refine ⟨?_, ?_, fun J hJ h ↦ ?_⟩
+  · rw [hatoms, sSup_image, ← φ.map_sSup, LieAlgebra.IsSemisimple.sSup_atoms_eq_top, φ.map_top]
+  · rw [hatoms]
+    rintro _ ⟨I, hI, rfl⟩
+    rw [← Set.image_singleton, ← Set.image_sdiff φ.injective, sSup_image, ← φ.map_sSup]
+    exact (LieAlgebra.IsSemisimple.sSupIndep_isAtom hI).map_orderIso φ
+  · exact LieAlgebra.IsSemisimple.non_abelian_of_isAtom (φ.symm J)
+      ((φ.symm.isAtom_iff J).mpr hJ)
+      ((e.toLieHom.lieIdealComap_injective J e.injective).isLieAbelian h)
+
+/-- Semisimplicity of Lie algebras is invariant under Lie algebra equivalences. -/
+theorem LieEquiv.isSemisimple_iff (e : L ≃ₗ⁅R⁆ L') :
+    LieAlgebra.IsSemisimple R L ↔ LieAlgebra.IsSemisimple R L' :=
+  ⟨fun _ ↦ e.isSemisimple, fun _ ↦ e.symm.isSemisimple⟩
 
 /-- A Lie algebra isomorphism preserves and reflects complementarity of Lie ideals. -/
 @[simp]
