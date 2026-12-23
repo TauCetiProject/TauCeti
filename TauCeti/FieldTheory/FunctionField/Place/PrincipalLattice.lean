@@ -24,20 +24,16 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
 least that of the generator. -/
 theorem mem_span_singleton_iff_ord_le (a b : Fˣ) :
     (a : F) ∈ Submodule.span P.integers.toSubring {(b : F)} ↔ P.ord b ≤ P.ord a := by
-  rw [← sub_nonneg, ← P.ord_div a.ne_zero b.ne_zero, ← P.mem_integers_iff_ord_nonneg,
-    Submodule.mem_span_singleton]
-  constructor
-  · rintro ⟨r, hr⟩
-    rw [show (a : F) / b = (r : F) from (div_eq_iff b.ne_zero).mpr hr.symm]
-    exact r.property
-  · exact fun h ↦ ⟨⟨_, h⟩, div_mul_cancel₀ _ b.ne_zero⟩
+  rw [integers_def]
+  simpa only [ord_valuation] using
+    Valuation.mem_span_singleton_iff_ord_le P.valuation a b
 
 /-- Two nonzero generators give the same lattice precisely when their orders agree. -/
 theorem span_singleton_eq_iff_ord_eq (a b : Fˣ) :
     Submodule.span P.integers.toSubring {(a : F)} =
       Submodule.span P.integers.toSubring {(b : F)} ↔ P.ord a = P.ord b := by
-  rw [le_antisymm_iff, Submodule.span_le, Submodule.span_le, Set.singleton_subset_iff,
-    Set.singleton_subset_iff, SetLike.mem_coe, SetLike.mem_coe,
-    P.mem_span_singleton_iff_ord_le, P.mem_span_singleton_iff_ord_le, and_comm, ← le_antisymm_iff]
+  rw [integers_def]
+  simpa only [ord_valuation] using
+    Valuation.span_singleton_eq_iff_ord_eq P.valuation a b
 
 end TauCeti.Place

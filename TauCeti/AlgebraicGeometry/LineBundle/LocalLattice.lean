@@ -47,8 +47,7 @@ theorem localLattice_eq_span_trivializationGenerator [Nonempty U] {x : X} (hx : 
   obtain ⟨r, hr, -⟩ := existsUnique_eq_smul_map_trivializationGenerator E.obj e (homOfLE hW) (s ())
   rw [← hs (), stalkToGenericFiber_germ, hr, map_smulₛₗ, sectionsToGenericFiber_restrict]
   refine Submodule.mem_span_singleton.mpr ⟨X.stalkSubringEquiv x (X.presheaf.germ W x hxW r), ?_⟩
-  exact congrArg (· • E.sectionsToGenericFiber U (trivializationGenerator E.obj e))
-    (X.coe_stalkSubringEquiv_germ hxW r)
+  rw [Subring.smul_def, X.coe_stalkSubringEquiv_germ hxW r]
 
 /-- Cross multiplication compares rational functions with generic values of sections. -/
 theorem rationalFunction_smul_sectionsToGenericFiber [Nonempty U] [Nonempty V]
@@ -84,7 +83,7 @@ theorem exists_mul_rationalFunction
     eq_div_iff (isUnit_rationalFunction_trivializationGenerator E.obj e hU e).ne_zero]
   have h := congrArg p (E.rationalFunction_smul_sectionsToGenericFiber e hU s)
   rw [_root_.map_smul, _root_.map_smul, smul_eq_mul, smul_eq_mul] at h
-  rw [mul_comm, ← h, mul_comm]
+  linear_combination -h
 
 /-- A common scalar converts every local generator to the chosen generic coordinate. -/
 theorem exists_map_localLattice_eq_span
@@ -106,9 +105,17 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCu
   [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
   (E : FiniteLocallyFreeSheaf X)
 
+/-- The valuation ring of the place at a DVR point is the image of its stalk. -/
+theorem _root_.AlgebraicGeometry.Scheme.toPlace_integers_toSubring_eq_stalkSubring
+    (X : Scheme.{u}) [IsIntegral X] [X.Over (Spec (.of k))]
+    (y : X) [IsDiscreteValuationRing (X.presheaf.stalk y)] :
+    (X.toPlace (k := k) (y : X)).integers.toSubring = X.stalkSubring y :=
+  SetLike.ext fun z ↦ (X.mem_toPlace_integers_iff_exists_stalk (k := k) (y : X) z).trans
+    (Scheme.mem_stalkSubring_iff (y : X) z).symm
+
 /-- A divisor of orders of generators of the local lattices in one generic coordinate
 has degree opposite to the Euler degree of the line bundle. -/
-theorem eulerDegree_of_localLattice (hE : SheafOfModules.isInvertible X E.obj)
+theorem eulerDegree_eq_neg_degree_of_localLattice (hE : SheafOfModules.isInvertible X E.obj)
     (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField)
     (D : Divisor k X.functionField)
     (hD : ∀ y : CodimensionOnePoint X, ∃ a : X.functionFieldˣ,
@@ -128,18 +135,16 @@ theorem eulerDegree_of_localLattice (hE : SheafOfModules.isInvertible X E.obj)
       (Scheme.IsCurveOver.valuativeCriterion_existence k X)
       (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
     obtain ⟨a, ha, ha'⟩ := hD y
-    obtain ⟨V, hy, u, hu⟩ := (L.isFrameIdele_iff_exists_generator t hw z).mp hz y
+    obtain ⟨V, u, hy⟩ := exists_mem_trivialization L.obj (y : X)
     have : Nonempty V := ⟨⟨_, hy⟩⟩
+    have hu := hz.coeff_divisor u (y := y) hy
     rw [CodimensionOnePoint.equivPlace_apply, ha', WeilDivisor.coeff_add, Divisor.coeff_principal,
       hu,
       ← Place.ord_mul _ c.ne_zero (trivializationGeneratorRationalUnit L.obj t hw u).ne_zero]
     apply (Place.span_singleton_eq_iff_ord_eq _ a
       (c * trivializationGeneratorRationalUnit L.obj t hw u)).mp
-    have hr : (X.toPlace (k := k) (y : X)).integers.toSubring = X.stalkSubring y :=
-      SetLike.ext fun z ↦ (X.mem_toPlace_integers_iff_exists_stalk (k := k) (y : X) z).trans
-        (Scheme.mem_stalkSubring_iff (y : X) z).symm
-    rw [hr]
+    rw [X.toPlace_integers_toSubring_eq_stalkSubring (y : X)]
     exact ha.symm.trans (hc V u y hy)
   rw [he, map_add, Divisor.degree_principal, zero_add]
-  exact hz.eulerDegree
+  exact hz.eulerDegree_eq_neg_degree_divisor
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

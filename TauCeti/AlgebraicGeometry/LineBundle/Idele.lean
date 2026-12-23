@@ -22,7 +22,7 @@ sections in this trivialization. The associated sheaf is therefore `𝒪(-div x)
 idele `x`. For example, a simple pole at a rational point contributes one to the degree.
 
 * `InvertibleSheaf.exists_isFrameIdele` gives a frame idele for every rational trivialization.
-* `InvertibleSheaf.IsFrameIdele.eulerDegree` computes the degree from its local orders.
+* `InvertibleSheaf.IsFrameIdele.eulerDegree_eq_neg_degree_divisor` computes the Euler degree.
 * `InvertibleSheaf.IsFrameIdele.nonempty_iso_iff` tests isomorphism by idele divisor classes.
 -/
 
@@ -54,7 +54,27 @@ def IsFrameIdele (x : IdeleGroup k X.functionField) : Prop :=
     (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
       (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _)
 
-/-- A rational trivialization determines an idele up to local units. -/
+/-- A frame idele records the order of every local generator. -/
+theorem isFrameIdele_iff (x : IdeleGroup k X.functionField) :
+    IsFrameIdele L e hU x ↔
+  ∀ (V : X.Opens) [Nonempty V]
+    (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
+    (y : CodimensionOnePoint X), (y : X) ∈ V →
+    (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
+      (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _) := by
+  rw [IsFrameIdele]
+
+variable {L e hU} in
+/-- Read the divisor coefficient using a specified local trivialization. -/
+theorem IsFrameIdele.coeff_divisor {x : IdeleGroup k X.functionField}
+    (hx : IsFrameIdele L e hU x) {V : X.Opens} [Nonempty V]
+    (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
+    {y : CodimensionOnePoint X} (hy : (y : X) ∈ V) :
+    (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
+      (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _) :=
+  hx V t y hy
+
+/-- Every rational trivialization admits a frame idele. -/
 theorem exists_isFrameIdele : ∃ x : IdeleGroup k X.functionField, IsFrameIdele L e hU x := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
@@ -79,7 +99,7 @@ theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
   · intro hz y
     obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
     have : Nonempty V := ⟨⟨y, hy⟩⟩
-    exact ⟨V, hy, t, hz V t y hy⟩
+    exact ⟨V, hy, t, hz.coeff_divisor t hy⟩
   · intro h V _ t y hy
     obtain ⟨x, hx⟩ := exists_isFrameIdele (k := k) L e hU
     obtain ⟨W, hw, s, hs⟩ := h y
@@ -144,7 +164,7 @@ theorem nonempty_iso_iff (hx : IsFrameIdele L e hU x) {M : InvertibleSheaf X}
     map_neg, neg_inj, IdeleGroup.divisorClassHom_apply, Multiplicative.ofAdd.injective.eq_iff]
 
 /-- The degree is the negative sum of local generator orders weighted by residue degrees. -/
-theorem eulerDegree (hx : IsFrameIdele L e hU x) :
+theorem eulerDegree_eq_neg_degree_divisor (hx : IsFrameIdele L e hU x) :
     L.eulerDegree k = -Divisor.degree (IdeleGroup.divisor x) := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))

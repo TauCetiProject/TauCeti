@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Degree
 
 A determinant idele records the orders of the local basis sections of the top exterior
 power in a rational trivialization. For two bundles the degree difference is the negative
-degree of the ratio of their determinant ideles. If only one local order changes by `m`,
-the bundle degree changes by `-m` times the residue degree of the point.
+degree of the ratio of their determinant ideles. If that ratio has divisor `m • ofPoint P`,
+the difference of the bundle degrees is `-m * P.degree`.
 -/
 
 public noncomputable section
@@ -35,22 +35,40 @@ def IsDeterminantIdele (x : IdeleGroup k X.functionField) : Prop :=
       ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
     InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x
 
+/-- A determinant idele is a frame idele of the determinant in some rational basis. -/
+theorem isDeterminantIdele_iff (x : IdeleGroup k X.functionField) :
+    IsDeterminantIdele E x ↔
+  ∃ (U : X.Opens) (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
+      ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
+    InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x := by
+  rw [IsDeterminantIdele]
+
+/-- A frame idele in a given determinant trivialization yields a determinant idele. -/
+theorem _root_.TauCeti.AlgebraicGeometry.InvertibleSheaf.IsFrameIdele.isDeterminantIdele
+    {E : FixedRank X r} {x : IdeleGroup k X.functionField} {U : X.Opens}
+    {e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
+      ((determinant X r).obj E).obj.over U} {hU : Dense (U : Set X)}
+    (h : InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x) :
+    IsDeterminantIdele E x :=
+  (isDeterminantIdele_iff E x).mpr ⟨U, e, hU, h⟩
+
 /-- Every vector bundle has a determinant idele. -/
 theorem exists_isDeterminantIdele : ∃ x : IdeleGroup k X.functionField, IsDeterminantIdele E x := by
   let L := (determinant X r).obj E
   obtain ⟨U, _, hU, ⟨e⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
   obtain ⟨x, hx⟩ := InvertibleSheaf.exists_isFrameIdele (k := k) L e hU
-  exact ⟨x, U, e, hU, hx⟩
+  exact ⟨x, hx.isDeterminantIdele⟩
 
 namespace IsDeterminantIdele
 
 variable {E} {F : FixedRank X s} {x z : IdeleGroup k X.functionField}
 
-/-- The degree of the bundle is minus the weighted sum of the orders of its local frames. -/
+/-- Bundle degree is minus the weighted sum of local determinant generator orders. -/
 theorem vectorBundleDegree_eq_neg_degree_divisor (hx : IsDeterminantIdele E x) :
     vectorBundleDegree k E = -Divisor.degree (IdeleGroup.divisor x) := by
-  obtain ⟨_, _, _, h⟩ := hx
-  exact (vectorBundleDegree_eq_eulerDegree_determinant_obj k E).trans h.eulerDegree
+  obtain ⟨_, _, _, h⟩ := (isDeterminantIdele_iff E x).mp hx
+  exact (vectorBundleDegree_eq_eulerDegree_determinant_obj k E).trans
+    h.eulerDegree_eq_neg_degree_divisor
 
 /-- The change of degree is the negative degree of the relative determinant divisor. -/
 theorem sub_eq_neg_degree_divisor_div (hx : IsDeterminantIdele E x)
@@ -60,8 +78,8 @@ theorem sub_eq_neg_degree_divisor_div (hx : IsDeterminantIdele E x)
   rw [hx.vectorBundleDegree_eq_neg_degree_divisor, hz.vectorBundleDegree_eq_neg_degree_divisor,
     IdeleGroup.divisor_div, map_sub, neg_sub, neg_sub_neg]
 
-/-- At one point the order change is weighted by the residue degree. This includes both
-upper and lower elementary modifications, with opposite signs. -/
+/-- If the ratio has divisor `m • ofPoint P`, the degree changes by `-m * P.degree`. The cases
+`m = 1` and `m = -1` give opposite changes. -/
 theorem sub_eq_neg_mul_of_single (hx : IsDeterminantIdele E x)
     (hz : IsDeterminantIdele F z) (P : Place k X.functionField) (m : ℤ)
     (h : IdeleGroup.divisor (z / x) = m • WeilDivisor.ofPoint P) :
