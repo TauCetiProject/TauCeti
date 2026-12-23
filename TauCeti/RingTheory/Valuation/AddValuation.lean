@@ -236,6 +236,19 @@ theorem toValuation_le_toValuation_iff {R : Type*} [Ring R] (v : AddValuation R 
     toValuation v x ≤ toValuation v y ↔ v y ≤ v x := by
   rw [toValuation_apply, toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
 
+/-- The multiplicative form `AddValuation.toValuation v` of an additive valuation reverses the
+strict order of its values. -/
+theorem toValuation_lt_toValuation_iff {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R} :
+    toValuation v x < toValuation v y ↔ v y < v x := by
+  rw [toValuation_apply, toValuation_apply, Multiplicative.ofAdd_lt, OrderDual.toDual_lt_toDual]
+
+/-- Two elements have the same multiplicative valuation `AddValuation.toValuation v` exactly when
+they have the same additive valuation. -/
+theorem toValuation_eq_toValuation_iff {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R} :
+    toValuation v x = toValuation v y ↔ v x = v y := by
+  rw [toValuation_apply, toValuation_apply, Multiplicative.ofAdd.injective.eq_iff,
+    OrderDual.toDual_inj]
+
 /-- An element lies in the ring of integers of the multiplicative form `AddValuation.toValuation v`
 of an additive valuation exactly when its additive valuation is nonnegative. -/
 @[simp]

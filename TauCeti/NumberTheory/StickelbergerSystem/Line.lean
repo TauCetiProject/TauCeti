@@ -40,7 +40,7 @@ circle `v(x) = v(c)` with `0 ≤ v(c) ≤ v(p)` small enough against `N`: there
 
 * `TauCeti.eval_sub_one_evalMonoidAlgebra_one_add_X_pow`,
   `TauCeti.eval_zero_evalMonoidAlgebra_one_add_X_pow`: the values of `P_Q` at `ζ - 1` and at `0`.
-* `TauCeti.evalMonoidAlgebra_mem_lifts`: `P_Q` has integral coefficients if `O` is integral.
+* `TauCeti.evalMonoidAlgebra_mem_lifts`: `P_Q` lifts along a ring hom whose range contains `O`.
 * `TauCeti.IsStickelbergerSystem.one_add_X_pow_sub_one_dvd_evalMonoidAlgebra_sub`: the congruence
   of `P_J` with `P_{P₀}` times the cleared Euler product.
 * `TauCeti.IsStickelbergerSystem.exists_addValuation_eval_evalMonoidAlgebra_le`: the bound
@@ -69,12 +69,13 @@ namespace TauCeti
 
 section Line
 
-variable {K O C G : Type*} [Field K] [CommSemiring O] [Algebra O K] [Monoid G]
-  {n : ℕ} (lift : C → G) (χ : G →* Multiplicative (ZMod n))
+variable {K O C G : Type*} [CommSemiring O] [Monoid G] {n : ℕ} (lift : C → G)
+  (χ : G →* Multiplicative (ZMod n))
 
 /-- At `X = ζ - 1` with `ζ ^ n = 1`, evaluating `g ↦ (1 + X) ^ χ(g)` on an element `a` of the
 monoid algebra gives the value of the character `g ↦ ζ ^ χ(g)` on `a`. -/
-theorem eval_sub_one_evalMonoidAlgebra_one_add_X_pow [NeZero n] {ζ : K} (hζ : ζ ^ n = 1)
+theorem eval_sub_one_evalMonoidAlgebra_one_add_X_pow [CommRing K] [Algebra O K] [NeZero n] {ζ : K}
+    (hζ : ζ ^ n = 1)
     (a : MonoidAlgebra O C) :
     (evalMonoidAlgebra lift (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val) a).eval (ζ - 1) =
       evalMonoidAlgebra lift ((AddChar.zmodChar n hζ).toMonoidHom.comp χ) a := by
@@ -87,7 +88,8 @@ theorem eval_sub_one_evalMonoidAlgebra_one_add_X_pow [NeZero n] {ζ : K} (hζ : 
 
 /-- At `X = 0`, evaluating `g ↦ (1 + X) ^ χ(g)` on `a` gives the value of the trivial
 character on `a`. -/
-theorem eval_zero_evalMonoidAlgebra_one_add_X_pow (a : MonoidAlgebra O C) :
+theorem eval_zero_evalMonoidAlgebra_one_add_X_pow [CommSemiring K] [Algebra O K]
+    (a : MonoidAlgebra O C) :
     (evalMonoidAlgebra lift (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val) a).eval 0 =
       evalMonoidAlgebra lift (1 : G →* K) a := by
   have h := map_evalMonoidAlgebra lift ((leval (0 : K)).restrictScalars O)
@@ -101,19 +103,20 @@ end Line
 
 section Lifts
 
-variable {K O C G : Type*} [Field K] [CommSemiring O] [Algebra O K] (R : Subring K)
+variable {R S O C G : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring O] [Algebra O S]
 
-/-- If `O` maps into a subring `R` of `K` and `f` takes values in the polynomials with
-coefficients in `R`, then `evalMonoidAlgebra lift f a` has coefficients in `R`. -/
-theorem evalMonoidAlgebra_mem_lifts (hO : ∀ o : O, algebraMap O K o ∈ R) (lift : C → G)
-    {f : G → K[X]} (hf : ∀ g, f g ∈ lifts R.subtype) (a : MonoidAlgebra O C) :
-    evalMonoidAlgebra lift f a ∈ lifts R.subtype := by
+/-- If `O` maps into the range of `f : R →+* S` and `F` takes values in the polynomials that lift
+along `f`, then `evalMonoidAlgebra lift F a` lifts along `f`. -/
+theorem evalMonoidAlgebra_mem_lifts (f : R →+* S) (hO : ∀ o : O, algebraMap O S o ∈ Set.range f)
+    (lift : C → G) {F : G → S[X]} (hF : ∀ g, F g ∈ lifts f) (a : MonoidAlgebra O C) :
+    evalMonoidAlgebra lift F a ∈ lifts f := by
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb => simpa using add_mem ha hb
   | single c r =>
-    rw [evalMonoidAlgebra_single, Algebra.smul_def, Polynomial.algebraMap_apply]
-    exact mul_mem (C_mem_lifts R.subtype ⟨_, hO r⟩) (hf _)
+    obtain ⟨r', hr'⟩ := hO r
+    rw [evalMonoidAlgebra_single, Algebra.smul_def, Polynomial.algebraMap_apply, ← hr']
+    exact mul_mem (C_mem_lifts f r') (hF _)
 
 end Lifts
 
@@ -225,58 +228,43 @@ theorem exists_addValuation_eval_evalMonoidAlgebra_le
     fun x ↦ (twistChar (φ x.1) : K) * q x.1 ^ (-exponents[x.2] : ℤ)
   set b : ι × Fin exponents.length → K :=
     fun x ↦ (twistChar (φ x.1) : K)⁻¹ * q x.1 ^ (-exponents[x.2] : ℤ)
-  set P := evalMonoidAlgebra (lift J) (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val) (element J)
   set A := evalMonoidAlgebra (lift {P₀}) (fun g ↦ (1 + X : K[X]) ^ (χ g).toAdd.val)
     (element {P₀})
   set B := Stickelberger.clearedEulerProduct s a b
   obtain ⟨H, hH⟩ := h.one_add_X_pow_sub_one_dvd_evalMonoidAlgebra_sub hAux_anti hMod_mono hζ₀ χ
     hP₀ hJ hmod (fun w hw ↦ hφ w (mem_of_mem_erase hw)) hχ
   -- The Euler pairs are units.
-  have hV_one {x : K} (hx : v x = 0) : V x = 1 := by
-    simp [hV, AddValuation.toValuation_apply, hx]
   have hab (x : ι × Fin exponents.length) (hx : x ∈ s) : V (a x) = 1 ∧ V (b x) = 1 := by
-    have hqx : V (q x.1) = 1 := hV_one (hq x.1 (mem_product.1 hx).1)
-    have hϑx : V (twistChar (φ x.1) : K) = 1 := hV_one (hϑ _)
-    simp [a, b, map_zpow₀, hqx, hϑx]
-  have hB_coeff : B.coeff (2 * #s) = ∏ x ∈ s, -a x :=
-    Stickelberger.coeff_two_mul_card_clearedEulerProduct s a b
-  have hB_deg : B.natDegree = 2 * #s := by
-    refine natDegree_eq_of_le_of_coeff_ne_zero
-      (Stickelberger.natDegree_clearedEulerProduct_le s a b) ?_
-    rw [hB_coeff]
-    exact prod_ne_zero_iff.2 fun x hx ↦ neg_ne_zero.2 fun h0 ↦ by simpa [h0] using (hab x hx).1
+    have hqx := hq x.1 (mem_product.1 hx).1
+    simp [a, b, hV, AddValuation.toValuation_apply, hqx, hϑ]
+  have ha : ∏ x ∈ s, a x ≠ 0 :=
+    prod_ne_zero_iff.2 fun x hx h0 ↦ by simpa [h0] using (hab x hx).1
   have hB_lead : v B.leadingCoeff = 0 := by
-    have hV : V B.leadingCoeff = 1 := by
-      rw [leadingCoeff, hB_deg, hB_coeff, map_prod]
-      exact prod_eq_one fun x hx ↦ by rw [Valuation.map_neg, (hab x hx).1]
-    simpa [V, AddValuation.toValuation_apply] using hV
+    refine ((AddValuation.toValuation_eq_toValuation_iff v (y := 1)).1 ?_).trans v.map_one
+    rw [map_one, Stickelberger.leadingCoeff_clearedEulerProduct ha, map_prod]
+    exact prod_eq_one fun x hx ↦ by rw [Valuation.map_neg, (hab x hx).1]
   -- The polynomials have integral coefficients.
-  have hO' (o : O) : algebraMap O K o ∈ V.integer :=
-    (AddValuation.mem_integer_toValuation_iff v).2 (hO o)
+  have hmem {y : K} (hy : V y ≤ 1) : y ∈ Set.range V.integer.subtype :=
+    ⟨⟨y, (Valuation.mem_integer_iff _ _).2 hy⟩, rfl⟩
+  have hO' (o : O) : algebraMap O K o ∈ Set.range V.integer.subtype :=
+    hmem ((AddValuation.mem_integer_toValuation_iff v).2 (hO o))
   have hX (m : ℕ) : (1 + X : K[X]) ^ m ∈ lifts V.integer.subtype :=
     pow_mem (add_mem (one_mem _) (X_mem_lifts _)) m
-  have hB_lifts : B ∈ lifts V.integer.subtype := by
-    have hmem (x : ι × Fin exponents.length) (hx : x ∈ s) : a x ∈ V.integer ∧ b x ∈ V.integer :=
-      ⟨(Valuation.mem_integer_iff _ _).2 (hab x hx).1.le,
-        (Valuation.mem_integer_iff _ _).2 (hab x hx).2.le⟩
-    refine (mem_lifts B).2 ⟨Stickelberger.clearedEulerProduct s
-      (fun x ↦ if hx : x ∈ s then ⟨a x, (hmem x hx).1⟩ else 0)
-      (fun x ↦ if hx : x ∈ s then ⟨b x, (hmem x hx).2⟩ else 0), ?_⟩
-    rw [Stickelberger.map_clearedEulerProduct]
-    simp only [B, Stickelberger.clearedEulerProduct_def]
-    exact prod_congr rfl fun x hx ↦ by simp [hx]
+  have hB_lifts : B ∈ lifts V.integer.subtype := Stickelberger.clearedEulerProduct_mem_lifts _
+    (fun x hx ↦ hmem (hab x hx).1.le) (fun x hx ↦ hmem (hab x hx).2.le)
   -- The constant term of `A` is the value at `Θ_{P₀}` of the trivial character.
   have hA0 : v (A.coeff 0) ≤ β := by
     rw [coeff_zero_eq_eval_zero, eval_zero_evalMonoidAlgebra_one_add_X_pow]
     exact h.addValuation_evalMonoidAlgebra_element_singleton_le v
       (hAux_anti (singleton_subset_iff.2 hP₀) hJ) hMod_one (hφ P₀ hP₀) hO (hϑ g₀) hφM hqM hβ
   have hs : B.natDegree = 2 * exponents.length * #(J.erase P₀) := by
-    rw [hB_deg, card_product, card_univ, Fintype.card_fin]
+    rw [Stickelberger.natDegree_clearedEulerProduct ha, card_product, card_univ, Fintype.card_fin]
     ring
-  obtain ⟨x, hx, hPx⟩ := v.exists_eval_le_of_one_add_X_pow_congruence (NeZero.ne p)
+  obtain ⟨x, hx, hPx⟩ := v.exists_eval_le_of_one_add_X_pow_congruence
     (evalMonoidAlgebra_mem_lifts _ hO' _ (fun _ ↦ hX _) _)
     (evalMonoidAlgebra_mem_lifts _ hO' _ (fun _ ↦ hX _) _) hB_lifts hH hB_lead hc hcp
     (by rw [hs]; exact (add_le_add hA0 le_rfl).trans_lt hsep)
+    (by rw [ENat.card_eq_top_of_infinite]; exact ENat.natCast_lt_top _)
   exact ⟨x, hx, hs ▸ hPx.trans (add_le_add hA0 le_rfl)⟩
 
 end IsStickelbergerSystem
