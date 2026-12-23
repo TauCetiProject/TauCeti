@@ -180,6 +180,7 @@ theorem koszulBracket_smul_left (a : A) (α β : Ω[A⁄R]) :
   abel
 
 /-- The bracket with an exact differential `da` is the Lie derivative along `{a, ·}`. -/
+@[simp]
 theorem koszulBracket_D_left (a : A) (β : Ω[A⁄R]) :
     π.koszulBracket (D R A a) β = (π a).kaehlerLieDeriv (π a).D_apply_algebraMap_eq_zero β := by
   have h := Derivation.kaehlerLieDeriv_congr (π.sharp (D R A a)).D_apply_algebraMap_eq_zero
@@ -187,6 +188,16 @@ theorem koszulBracket_D_left (a : A) (β : Ω[A⁄R]) :
   rw [koszulBracket_def, h, Derivation.kaehlerLieDeriv_D, ← π.pairing_skew, pairing_D_right,
     map_neg]
   abel
+
+-- With low priority, `simp` first uses the rules for `[da, db]` and `[a α, β]`, which keep the order
+-- of the arguments.
+/-- The bracket with an exact differential `db` on the right is minus the Lie derivative along
+`{b, ·}`. -/
+@[simp low]
+theorem koszulBracket_D_right (α : Ω[A⁄R]) (b : A) :
+    π.koszulBracket α (D R A b) =
+      -(π b).kaehlerLieDeriv (π b).D_apply_algebraMap_eq_zero α := by
+  rw [← koszulBracket_skew, koszulBracket_D_left]
 
 /-- The bracket of exact differentials is `[da, db] = d{a, b}`. -/
 @[simp]
@@ -331,7 +342,7 @@ theorem d_lie_ofKaehler (a : A) (β : Ω[A⁄R]) :
 theorem ofKaehler_lie_d (α : Ω[A⁄R]) (b : A) :
     ⁅π.ofKaehler α, π.d b⁆ =
       -π.ofKaehler ((π b).kaehlerLieDeriv (π b).D_apply_algebraMap_eq_zero α) := by
-  rw [← lie_skew, d_lie_ofKaehler]
+  rw [← ofKaehler_D, ofKaehler_lie_ofKaehler, koszulBracket_D_right, map_neg]
 
 /-- The cotangent Lie–Rinehart algebra acts on `A` through the Hamiltonian map. -/
 noncomputable instance : LieRingModule π.Cotangent A where
