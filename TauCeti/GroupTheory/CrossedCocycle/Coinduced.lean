@@ -39,10 +39,12 @@ cocycles is in `TauCeti/GroupTheory/CrossedCocycle/Shapiro.lean`.
   two crossed cocycles lifts to a unique gauge between them.
 * `TauCeti.CrossedCocycle.coinduced_coe_eq_of_smul_eq`: a gauge in the coinduced group is determined
   by its value at `1`.
+* `TauCeti.CrossedCocycle.shapiro_coinducedExtend_eq_smul`: the image of the extension of `c` under
+  the Shapiro map is gauge equivalent to `c`, by the gauge `(c (r 1))⁻¹`.
 * `TauCeti.CrossedCocycle.shapiro_coinducedExtend`: for a normalized choice of representatives, the
   extension restricts to the given crossed cocycle.
 * `TauCeti.CrossedCocycle.coinducedExtend_smul`: the extension is compatible with gauge along
-  `TauCeti.coinducedLift`.
+  `TauCeti.coinducedSection`.
 
 ## References
 
@@ -83,7 +85,7 @@ theorem shapiro_apply (c : CrossedCocycle (coinducedAction α)) (h : H) :
 @[simp]
 theorem shapiro_smul (b : coinducedSubgroup α) (c : CrossedCocycle (coinducedAction α)) :
     (b • c).shapiro = (b : W → A) 1 • c.shapiro :=
-  ext fun h ↦ by simp [coinducedSubgroup_apply_coe]
+  ext fun h ↦ by simp
 
 /-- The value of a crossed cocycle in the coinduced group at `w * w'`, evaluated at a point. -/
 theorem coinduced_apply_mul_coe (c : CrossedCocycle (coinducedAction α)) (w w' x : W) :
@@ -100,7 +102,7 @@ theorem coinduced_coe_apply_eq_inv_mul (c : CrossedCocycle (coinducedAction α))
 theorem coinduced_apply_subgroup_mul_coe_one (c : CrossedCocycle (coinducedAction α)) (h : H)
     (x : W) :
     (c (h * x) : W → A) 1 = c.shapiro h * α h ((c x : W → A) 1) := by
-  simp [coinduced_apply_mul_coe, coinducedSubgroup_apply_coe]
+  simp [coinduced_apply_mul_coe]
 
 /-- A gauge between two crossed cocycles in the coinduced group is determined by its value
 at `1`. -/
@@ -132,23 +134,13 @@ theorem existsUnique_smul_eq_of_smul_shapiro_eq {c c' : CrossedCocycle (coinduce
     ext x
     exact coinduced_coe_eq_of_smul_eq hb x
 
-/-- Two crossed cocycles in the coinduced group are gauge equivalent exactly when their images under
-the Shapiro map are. -/
-theorem exists_smul_shapiro_eq_iff {c c' : CrossedCocycle (coinducedAction α)} :
-    (∃ a : A, a • c.shapiro = c'.shapiro) ↔ ∃ b : coinducedSubgroup α, b • c = c' := by
-  constructor
-  · rintro ⟨a, h⟩
-    obtain ⟨b, ⟨-, hb⟩, -⟩ := existsUnique_smul_eq_of_smul_shapiro_eq h
-    exact ⟨b, hb⟩
-  · rintro ⟨b, rfl⟩
-    exact ⟨(b : W → A) 1, (shapiro_smul b c).symm⟩
-
 /-! ### Extension from the subgroup -/
 
 section Extend
 
-variable (r r' : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
+variable (r r' r'' : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
   (hr' : ∀ (h : H) (x : W), r' (h * x) = h * r' x)
+  (hr'' : ∀ (h : H) (x : W), r'' (h * x) = h * r'' x)
 
 /-- The extension of a crossed cocycle `c` of `H` in `A` to a crossed cocycle of `W` in the
 coinduced group, for a map `r : W → H` with `r (h * x) = h * r x`. Its value at `w` is
@@ -165,20 +157,27 @@ theorem coinducedExtend_apply_coe (c : CrossedCocycle α) (w x : W) :
     (c.coinducedExtend r hr w : W → A) x = (c (r x))⁻¹ * c (r (x * w)) :=
   (rfl)
 
-/-- The extension is compatible with gauge along `TauCeti.coinducedLift`. -/
+/-- The extension is compatible with gauge along `TauCeti.coinducedSection`. -/
 @[simp]
 theorem coinducedExtend_smul (a : A) (c : CrossedCocycle α) :
-    (a • c).coinducedExtend r hr = coinducedLift α r hr a • c.coinducedExtend r hr := by
+    (a • c).coinducedExtend r hr = coinducedSection α r hr a • c.coinducedExtend r hr := by
   ext w x
   simp [mul_assoc]
 
-/-- For a normalized choice of representatives, the extension of `c` restricts to `c`. -/
+/-- The image of the extension of `c` under the Shapiro map differs from `c` by the gauge
+`(c (r 1))⁻¹`. -/
 @[simp]
+theorem shapiro_coinducedExtend_eq_smul (c : CrossedCocycle α) :
+    (c.coinducedExtend r hr).shapiro = (c (r 1))⁻¹ • c := by
+  ext h
+  have hh : r h = h * r 1 := by simpa using hr h 1
+  simp [hh, c.apply_mul, mul_assoc]
+
+-- This is not a `simp` lemma, since `shapiro_coinducedExtend_eq_smul` rewrites the left side.
+/-- For a normalized choice of representatives, the extension of `c` restricts to `c`. -/
 theorem shapiro_coinducedExtend (hr₁ : r 1 = 1) (c : CrossedCocycle α) :
     (c.coinducedExtend r hr).shapiro = c := by
-  ext h
-  have hh : r h = h := by simpa [hr₁] using hr h 1
-  simp [hr₁, hh]
+  simp [hr₁]
 
 /-- The gauge `x ↦ (c (r' x))⁻¹ * c (r x)` from the extension of `c` for `r` to the extension of `c`
 for `r'`. -/
@@ -196,6 +195,36 @@ theorem coinducedExtendGauge_apply_coe (c : CrossedCocycle α) (x : W) :
 theorem coinducedExtendGauge_smul (c : CrossedCocycle α) :
     c.coinducedExtendGauge r r' hr hr' • c.coinducedExtend r hr = c.coinducedExtend r' hr' := by
   ext w x
+  simp [mul_assoc]
+
+/-- The gauge between the extension of `c` for `r` and itself is `1`. -/
+@[simp]
+theorem coinducedExtendGauge_self (c : CrossedCocycle α) :
+    c.coinducedExtendGauge r r hr hr = 1 := by
+  ext x
+  simp
+
+/-- The gauges between the extensions of `c` for three choices of representatives compose. -/
+@[simp]
+theorem coinducedExtendGauge_mul_coinducedExtendGauge (c : CrossedCocycle α) :
+    c.coinducedExtendGauge r' r'' hr' hr'' * c.coinducedExtendGauge r r' hr hr' =
+      c.coinducedExtendGauge r r'' hr hr'' := by
+  ext x
+  simp [mul_assoc]
+
+/-- The inverse of the gauge between two extensions of `c` is the gauge in the other direction. -/
+@[simp]
+theorem coinducedExtendGauge_inv (c : CrossedCocycle α) :
+    (c.coinducedExtendGauge r r' hr hr')⁻¹ = c.coinducedExtendGauge r' r hr' hr := by
+  ext x
+  simp
+
+/-- The gauges between the extensions for two choices of representatives are compatible with gauge
+of the crossed cocycle along `TauCeti.coinducedSection`. -/
+theorem coinducedExtendGauge_smul_mul_coinducedSection (a : A) (c : CrossedCocycle α) :
+    (a • c).coinducedExtendGauge r r' hr hr' * coinducedSection α r hr a =
+      coinducedSection α r' hr' a * c.coinducedExtendGauge r r' hr hr' := by
+  ext x
   simp [mul_assoc]
 
 end Extend
