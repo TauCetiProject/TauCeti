@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction
 public import TauCeti.Analysis.Fourier.Multiplier.TorusRestriction
-public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Lattice
+public import TauCeti.Analysis.Fourier.LittlewoodPaley.Torus.Shell
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Displacement
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
