@@ -47,13 +47,13 @@ theorem mem_invCosetPreimage_singleton_one_iff {K : Subgroup G} {x : G} :
   simp
 
 /-- The preimage of a subset of `G ⧸ K` is stable under left multiplication by `K`. -/
-theorem coe_mul_mem_invCosetPreimage_iff (K : Subgroup G) (k : K) {x : G} {Z : Set (G ⧸ K)} :
+theorem mul_mem_invCosetPreimage_left_iff (K : Subgroup G) (k : K) {x : G} {Z : Set (G ⧸ K)} :
     (k * x : G) ∈ K.invCosetPreimage Z ↔ x ∈ K.invCosetPreimage Z := by
   have h : (((k * x : G)⁻¹ : G) : G ⧸ K) = ((x⁻¹ : G) : G ⧸ K) := by simp
   rw [Set.mem_preimage, Set.mem_preimage, h]
 
 /-- The preimage of a `Q`-stable subset of `G ⧸ K` is stable under right multiplication by `Q`. -/
-theorem mul_mem_invCosetPreimage_iff {K Q : Subgroup G} (Z : SubMulAction Q (G ⧸ K)) {x : G}
+theorem mul_mem_invCosetPreimage_right_iff {K Q : Subgroup G} (Z : SubMulAction Q (G ⧸ K)) {x : G}
     {q : Q} :
     x * q ∈ K.invCosetPreimage (Z : Set (G ⧸ K)) ↔ x ∈ K.invCosetPreimage (Z : Set (G ⧸ K)) := by
   have h : (((x * q)⁻¹ : G) : G ⧸ K) = q⁻¹ • ((x⁻¹ : G) : G ⧸ K) := by

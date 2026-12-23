@@ -177,10 +177,10 @@ theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
     hU.preimage (QuotientGroup.continuous_mk.comp continuous_inv)
   let F : σ.coindV H.subtype := ⟨(H.invCosetPreimage U).indicator f.val, mem_coindV.2 fun h x ↦ by
     by_cases hx : x ∈ H.invCosetPreimage U
-    · have hhx := (H.coe_mul_mem_invCosetPreimage_iff h).2 hx
+    · have hhx := (H.mul_mem_invCosetPreimage_left_iff h).2 hx
       rw [Subgroup.subtype_apply, indicator_of_mem hhx, indicator_of_mem hx]
       exact f.property h x
-    · have hhx := mt (H.coe_mul_mem_invCosetPreimage_iff h).1 hx
+    · have hhx := mt (H.mul_mem_invCosetPreimage_left_iff h).1 hx
       rw [Subgroup.subtype_apply, indicator_of_notMem hhx, indicator_of_notMem hx, map_zero]⟩
   obtain ⟨hfl, hfc⟩ := mem_compactInduction_iff_isLocallyConstant.1 hf
   have hF : IsLocallyConstant F.val :=
