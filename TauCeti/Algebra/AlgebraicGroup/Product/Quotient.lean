@@ -96,33 +96,31 @@ variable {R : Type u} [CommRing R] (H K : _root_.CommHopfAlgCat.{v} R)
 coordinate map is `projectLeft`. -/
 theorem mem_kernelHopfIdeal_includeRight_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeRight H K) ↔ projectLeft x = 0 := by
-  have h : projectLeft x = TensorProduct.rid R H (Coalgebra.counit.lTensor H x) :=
+  -- `lTensor` of the counit is by definition the linear map underlying this algebra map.
+  have h : projectLeft x = TensorProduct.rid R H
+      (Algebra.TensorProduct.map (AlgHom.id R H) (Bialgebra.counitAlgHom R K) x) :=
     LinearMap.congr_fun projectLeft_toLinearMap x
   have hi : ((includeRight H K).hom : K →+* H ⊗[R] K) =
       Algebra.TensorProduct.includeRightRingHom := RingHom.ext fun y ↦ by simp
   rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
     ← Algebra.TensorProduct.lTensor_ker (A := H) (Bialgebra.counitAlgHom R K)
       Bialgebra.counit_surjective,
-    RingHom.mem_ker, h, (TensorProduct.rid R H).map_eq_zero_iff, AlgHom.coe_toRingHom,
-    ← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
-    TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_counitAlgHom,
-    ← LinearMap.lTensor_def]
+    RingHom.mem_ker, h, (TensorProduct.rid R H).map_eq_zero_iff, AlgHom.coe_toRingHom]
 
 /-- The kernel of the projection from a product to its left factor is the right factor, whose
 coordinate map is `projectRight`. -/
 theorem mem_kernelHopfIdeal_includeLeft_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeLeft H K) ↔ projectRight x = 0 := by
-  have h : projectRight x = TensorProduct.lid R K (Coalgebra.counit.rTensor K x) :=
+  -- `rTensor` of the counit is by definition the linear map underlying this algebra map.
+  have h : projectRight x = TensorProduct.lid R K
+      (Algebra.TensorProduct.map (Bialgebra.counitAlgHom R H) (AlgHom.id R K) x) :=
     LinearMap.congr_fun projectRight_toLinearMap x
   have hi : ((includeLeft H K).hom : H →+* H ⊗[R] K) =
       Algebra.TensorProduct.includeLeftRingHom := RingHom.ext fun y ↦ by simp
   rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
     ← Algebra.TensorProduct.rTensor_ker (S := R) (C := K) (Bialgebra.counitAlgHom R H)
       Bialgebra.counit_surjective,
-    RingHom.mem_ker, h, (TensorProduct.lid R K).map_eq_zero_iff, AlgHom.coe_toRingHom,
-    ← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
-    TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_counitAlgHom,
-    ← LinearMap.rTensor_def]
+    RingHom.mem_ker, h, (TensorProduct.lid R K).map_eq_zero_iff, AlgHom.coe_toRingHom]
 
 end Kernel
 
