@@ -19,7 +19,7 @@ trivial central character is a function on `G ⧸ Z`. A function with a nontrivi
 need not be, but if `χ` is unitary, then the following are functions on `G ⧸ Z`:
 
 * the absolute value `‖f‖` of a function `f` with central character `χ`, as
-  `‖f (g * z)‖ = ‖χ z‖ * ‖f g‖ = ‖f g‖`;
+  `‖f (g * z)‖ = ‖χ z * f g‖ = ‖f g‖`;
 * the product `star f * f'`, for `f` and `f'` with the same central character `χ`.
 
 So the norm and the inner product of functions with a unitary central character can be defined as
@@ -42,7 +42,8 @@ that it is central is assumed only for the compatibility with right translation.
 * `TauCeti.HasCentralCharacter.star`: `star f` has central character `star χ`.
 * `TauCeti.HasCentralCharacter.star_mul`: if `χ` is unitary, then `star f * f'` has trivial central
   character.
-* `TauCeti.HasCentralCharacter.norm`: `‖f‖` has central character `‖χ‖`.
+* `TauCeti.HasCentralCharacter.norm`: if the norm of `k` is multiplicative, then `‖f‖` has central
+  character `‖χ‖`.
 * `TauCeti.HasCentralCharacter.norm_of_norm_eq_one`: if `χ` is unitary, then `‖f‖` has trivial
   central character.
 -/
@@ -132,20 +133,24 @@ end CommSemiring
 
 namespace HasCentralCharacter
 
-variable [SeminormedCommRing k] [NormMulClass k] {Z : Subgroup G} {χ : Z →* kˣ} {f : G → k}
+variable [SeminormedCommRing k] {Z : Subgroup G} {χ : Z →* kˣ} {f : G → k}
 
-/-- If `f` has central character `χ`, then `‖f‖` has central character `‖χ‖`. -/
-protected theorem norm [NormOneClass k] (hf : HasCentralCharacter Z χ f) :
+/-- If `f` has central character `χ` and the norm is multiplicative, then `‖f‖` has central
+character `‖χ‖`. -/
+protected theorem norm [NormOneClass k] [NormMulClass k] (hf : HasCentralCharacter Z χ f) :
     HasCentralCharacter Z ((Units.map (normHom : k →*₀ ℝ).toMonoidHom).comp χ) fun g ↦ ‖f g‖ :=
   hf.map (normHom : k →*₀ ℝ).toMonoidHom
 
-/-- If `f` has unitary central character, then `‖f‖` has trivial central character. -/
+/-- If `f` has unitary central character, then `‖f‖` has trivial central character. The norm of `k`
+need not be multiplicative: multiplication by a unit `u` with `‖u‖ = ‖u⁻¹‖ = 1` preserves it. -/
 theorem norm_of_norm_eq_one (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) :
     HasCentralCharacter Z (1 : Z →* ℝˣ) fun g ↦ ‖f g‖ := by
-  have : NormOneClass k := ⟨by simpa using hχ 1⟩
-  convert hf.norm
-  ext z
-  simp [hχ z]
+  refine hasCentralCharacter_one_iff.2 fun z g ↦ ?_
+  have hinv : ‖((χ z)⁻¹ : kˣ).val‖ = 1 := by simpa using hχ z⁻¹
+  rw [hf.apply_mul z g]
+  apply le_antisymm
+  · simpa [hχ z] using norm_mul_le (χ z : k) (f g)
+  · simpa [hinv] using norm_mul_le ((χ z)⁻¹ : kˣ).val (χ z * f g)
 
 /-- **The absolute value of a function with unitary central character** is a function on
 `G ⧸ Z`. -/
