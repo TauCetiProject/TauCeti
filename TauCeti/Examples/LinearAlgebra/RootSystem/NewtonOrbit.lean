@@ -62,8 +62,8 @@ theorem ofTrivialAction_halfHalf_le :
   have hsupp : (diagonalRootBase.{0} 1).support = {diagonalSimpleRootIndex 1 0} := by
     simpa only [rationalRootBase, Base.support_baseChange] using support_rationalRootBase_one.{0}
   rw [NewtonOrbit.dominant_ofCocharacter_eq_self _ _ halfHalf_mem_dominantChamber,
-    NewtonOrbit.dominant_ofCocharacter_eq_self _ _ oneZero_mem_dominantChamber, hsupp, Finset.sum_singleton,
-    oneZero_eq, ← tmul_sub]
+    NewtonOrbit.dominant_ofCocharacter_eq_self _ _ oneZero_mem_dominantChamber, hsupp,
+    Finset.sum_singleton, oneZero_eq, ← tmul_sub]
   refine congrArg _ (funext fun ⟨j⟩ ↦ ?_)
   refine .trans ?_ (diagonalRootDatum_coroot_diagonalSimpleRootIndex_apply 1 0 j).symm
   fin_cases j <;> simp [HodgeInvariants.glTwoCocharacter]

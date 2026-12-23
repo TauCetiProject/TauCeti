@@ -25,16 +25,17 @@ this file concerns the combinatorial set and its order.
 The Newton orbits are preordered by **dominance**, defined without a choice of base as the dominance
 order on Weyl orbits (`RootPairing.weylOrbitLE`): the convex hull of `ν` is contained in that of
 `ν'`. When the root datum is finite and reduced, this is a partial order. In that case every Newton
-orbit has, for each base `b` of `P`, a unique dominant representative, and `ν ≤ ν'` exactly when the
-dominant representative of `ν'` minus that of `ν` is a nonnegative rational combination of the simple
-coroots.
+orbit has, for each base `b` of `P`, a unique dominant representative, and `ν ≤ ν'` exactly when
+the dominant representative of `ν'` minus that of `ν` is a nonnegative rational combination of the
+simple coroots.
 
 The action `μ` need not preserve a base. When it does and the root datum is finite and reduced, as
-for a quasi-split group and a rational Borel subgroup, the Newton orbits are exactly the dominant rational cocharacters fixed by `Γ`. In
-general the Galois action of `G` differs from that of its quasi-split inner form by the Weyl group,
-and the Newton orbits of the two groups are the same: an equivalence of root data under which the
-actions correspond up to the Weyl group induces an order isomorphism between the Newton orbits,
-which depends on the equivalence only up to the Weyl group (`RootPairing.NewtonOrbit.twist`).
+for a quasi-split group and a rational Borel subgroup, the Newton orbits are exactly the dominant
+rational cocharacters fixed by `Γ`. In general the Galois action of `G` differs from that of its
+quasi-split inner form by the Weyl group, and the Newton orbits of the two groups are the same: an
+equivalence of root data under which the actions correspond up to the Weyl group induces an order
+isomorphism between the Newton orbits, which depends on the equivalence only up to the Weyl group
+(`RootPairing.NewtonOrbit.twist`).
 
 Dominance preserves the image of a Newton orbit in `ℚ ⊗ π₁`, where `π₁ = N ⧸ ℤΦ^∨` is the algebraic
 fundamental group. In particular it is not the order of rational numbers on the slopes of `𝔾ₘ`:
@@ -52,8 +53,8 @@ of `P.flip.baseChange ℚ` and `b.flip.baseChange ℚ`. As in
 * `RootPairing.NewtonOrbit μ`: the Weyl orbits of rational cocharacters fixed by `Γ`, preordered by
   dominance; for a finite reduced root datum this is a partial order.
 * `RootPairing.NewtonOrbit.ofCocharacter` and `RootPairing.NewtonOrbit.ofTrivialAction`: the Newton
-  orbit of a rational cocharacter which `Γ` carries into its Weyl orbit, and of an arbitrary one when
-  `Γ` acts trivially.
+  orbit of a rational cocharacter which `Γ` carries into its Weyl orbit, and of an arbitrary one
+  when `Γ` acts trivially.
 * `RootPairing.NewtonOrbit.dominant b ν`: the dominant representative of `ν`, for a finite reduced
   root datum.
 * `RootPairing.NewtonOrbit.equivDominantInvariants`: for a finite reduced root datum and an action
@@ -64,8 +65,9 @@ of `P.flip.baseChange ℚ` and `b.flip.baseChange ℚ`. As in
 
 ## Main results
 
-* `RootPairing.NewtonOrbit.le_iff_exists_nonneg`: for a finite reduced root datum, `ν ≤ ν'` exactly when the difference of the
-  dominant representatives is a nonnegative rational combination of the simple coroots.
+* `RootPairing.NewtonOrbit.le_iff_exists_nonneg`: for a finite reduced root datum, `ν ≤ ν'`
+  exactly when the difference of the dominant representatives is a nonnegative rational combination
+  of the simple coroots.
 * `RootPairing.NewtonOrbit.dominant_mem_invariants`: the dominant representative is fixed by an
   action which preserves the base.
 * `RootPairing.NewtonOrbit.fundamentalGroupClass_eq_of_le` and

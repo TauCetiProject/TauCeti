@@ -28,9 +28,9 @@ nonnegative combination of the simple roots (`RootPairing.weylOrbitLE_iff_rootCo
 particular cone dominance of the dominant representatives does not depend on `b`, and under these
 hypotheses the relation is antisymmetric if `P` has a base.
 
-The definition by convex hulls makes it evident that the relation is transported by every equivalence of root pairings
-(`RootPairing.Equiv.weylOrbitLE_weylOrbitEquiv_iff`), in particular by automorphisms which do not
-preserve a base.
+The definition by convex hulls makes it evident that the relation is transported by every
+equivalence of root pairings (`RootPairing.Equiv.weylOrbitLE_weylOrbitEquiv_iff`), in particular by
+automorphisms which do not preserve a base.
 
 Comparable orbits agree modulo the span of the roots (`RootPairing.mk_rootSpan_eq_of_weylOrbitLE`):
 for a root pairing of a reductive group, they have the same central component. The orbit of a
