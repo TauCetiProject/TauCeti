@@ -251,9 +251,16 @@ variable {q r s}
 /-- **Postcomposition with a map of `∞`-operads** `F` from `q` to `r`, as a simplicial map from the
 maps of `∞`-operads `p ⟶ q` to the maps of `∞`-operads `p ⟶ r`: the case of
 `SSet.InfinityOperad.functorsOver.map` over the commutative `∞`-operad. For `p` the identity of
-`N(Fin_*)` it is the map `CAlg(C) ⟶ CAlg(D)` induced by a lax symmetric monoidal functor. -/
+`N(Fin_*)` it is the induced map `CAlg(C) ⟶ CAlg(D)` of commutative algebra objects; when `q` and
+`r` are symmetric monoidal quasicategories, `F` is a lax symmetric monoidal functor. -/
 def map (F : Hom q r) : (functors p q : SSet) ⟶ functors p r :=
   functorsOver.map ((HomOver.equivHom q r).symm F)
+
+/-- Postcomposition with a map of `∞`-operads is the case of `SSet.InfinityOperad.functorsOver.map`
+over the commutative `∞`-operad, so the results on relative postcomposition apply to it. -/
+lemma map_def (F : Hom q r) :
+    map p F = functorsOver.map (p := p) ((HomOver.equivHom q r).symm F) :=
+  (rfl)
 
 /-- Under the universal property, postcomposition with `F` composes the uncurried universal family
 with the map underlying `F`. -/

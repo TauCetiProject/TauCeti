@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
-import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Edge
 
 /-!
 # Uniqueness of coCartesian lifts, and uniqueness and naturality of coCartesian transports
@@ -52,6 +51,8 @@ lax monoidal functors, and in particular to coCartesian functors.
 * `SSet.Edge.IsCoCartesian.exists_isEquivalence`: **uniqueness of coCartesian lifts**, two
   coCartesian edges with the same source over the same edge are joined by an equivalence of the
   fiber.
+* `SSet.Edge.IsCoCartesian.isEquivalence_of_map_fiber_ι`: an edge of a fiber whose image in `X` is
+  `p`-coCartesian is an equivalence of the fiber, for an arbitrary map `p`.
 * `SSet.CoCartesianTransport.exists_isEquivalence`: **uniqueness of coCartesian transports**, two
   coCartesian transports along an edge are equivalent in the functor quasicategory of the fibers.
 * `SSet.CoCartesianTransport.exists_isEquivalence_piFunctor`: the maps to the product of target
@@ -116,6 +117,19 @@ lemma IsCoCartesian.exists_compStruct_id {f : Edge x y} (hf : f.IsCoCartesian p)
   refine ⟨d, hd.trans ?_⟩
   rw [δ_zero_σ_one_σ_one, ← δ_naturality_apply, f.tgt_eq]
 
+/-- An edge of the fiber of `p` over `t` has an inverse in the fiber as soon as its image in `X` has
+an inverse whose two triangles lie over the degenerate `2`-simplex on `t`. -/
+private lemma isEquivalence_of_invStruct_map_fiber_ι {t : S _⦋0⦌} {y y' : (fiber p t : SSet) _⦋0⦌}
+    {g : Edge y y'} (I : (g.map (fiber p t).ι).InvStruct)
+    (h : p.app _ I.homInvId.simplex = S.σ 0 (S.σ 0 t))
+    (h' : p.app _ I.invHomId.simplex = S.σ 0 (S.σ 0 t)) : g.IsEquivalence := by
+  have hσσ (z : X _⦋2⦌) (hz : p.app _ z = S.σ 0 (S.σ 0 t)) : z ∈ (fiber p t).obj _ :=
+    mem_fiber_of_app_eq_map _ _ z (SimplexCategory.σ 0 ≫ SimplexCategory.σ 0) (by
+      rw [hz, op_comp, Functor.map_comp_apply]
+      -- `S.σ 0` is `S.map (SimplexCategory.σ 0).op` by definition.
+      rfl)
+  exact g.isEquivalence_of_invStruct_map_ι I (hσσ _ h) (hσσ _ h')
+
 /-- **CoCartesian lifts are unique up to equivalence: comparison.** Let `f : x ⟶ y` and
 `f' : x ⟶ y'` be `p`-coCartesian edges with targets `y` and `y'` in the fiber of `p` over a vertex
 `t` of `S`, and let `c` be a `2`-simplex of `X` exhibiting `f'` as a composite of `f` and an edge
@@ -138,16 +152,28 @@ theorem IsCoCartesian.isEquivalence_of_compStruct {t : S _⦋0⦌} {y y' : (fibe
   obtain ⟨d, hd⟩ := hf.exists_compStruct_id c c' hc hc'
   obtain ⟨d', hd'⟩ := hf'.exists_compStruct_id c' c (hc'.trans (congrArg _ h.symm))
     (hc.trans (congrArg _ h.symm))
-  have hσσ (z : X _⦋2⦌) (hz : p.app _ z = S.σ 0 (S.σ 0 t)) : z ∈ (fiber p t).obj _ :=
-    mem_fiber_of_app_eq_map _ _ z (SimplexCategory.σ 0 ≫ SimplexCategory.σ 0) (by
-      rw [hz, op_comp, Functor.map_comp_apply]
-      -- `S.σ 0` is `S.map (SimplexCategory.σ 0).op` by definition.
-      rfl)
-  have hd₀ : d.simplex ∈ (fiber p t).obj _ := hσσ _ (by rw [hd, fiber.app_coe_obj₀])
-  have hd₀' : d'.simplex ∈ (fiber p t).obj _ := hσσ _ (by rw [hd', fiber.app_coe_obj₀])
-  let I : (g.map (fiber p t).ι).InvStruct :=
-    { inv := g', homInvId := d, invHomId := d' }
-  exact g.isEquivalence_of_invStruct_map_ι I hd₀ hd₀'
+  exact isEquivalence_of_invStruct_map_fiber_ι { inv := g', homInvId := d, invHomId := d' }
+    (hd.trans (congrArg (fun v ↦ S.σ 0 (S.σ 0 v)) (fiber.app_coe_obj₀ p y)))
+    (hd'.trans (congrArg (fun v ↦ S.σ 0 (S.σ 0 v)) (fiber.app_coe_obj₀ p y')))
+
+/-- An edge `g : y ⟶ y'` of the fiber of `p` over `t` whose image in `X` is `p`-coCartesian is an
+equivalence of the fiber. The map `p` is arbitrary: filling a horn `Λ[2, 0]` factors the identity of
+`y` through `g`, and filling a horn `Λ[3, 0]` shows that the factor is an inverse of `g`. -/
+theorem IsCoCartesian.isEquivalence_of_map_fiber_ι {t : S _⦋0⦌} {y y' : (fiber p t : SSet) _⦋0⦌}
+    {g : Edge y y'} (hg : (g.map (fiber p t).ι).IsCoCartesian p) : g.IsEquivalence := by
+  have hge : p.app _ (g.map (fiber p t).ι).edge = S.σ 0 t := by
+    rw [← Edge.map_edge, g.map_map_edge_of_comp_eq (fiber.ι_comp p t), Edge.map_edge,
+      const_app_one, Edge.id_edge]
+  have hσ : S.σ 1 (S.σ 0 t) = S.σ 0 (S.σ 0 t) := (σ_comp_σ_apply (i := 0) (j := 0) le_rfl t).symm
+  obtain ⟨g', c, hc⟩ := hg.exists_compStruct (id _)
+    ((σ_naturality_apply p 0 _).trans
+      ((congrArg (S.σ 0) (fiber.app_coe_obj₀ p y)).trans hge.symm))
+  obtain ⟨d, hd⟩ := hg.exists_compStruct_id c (CompStruct.idComp _) hc
+    ((σ_naturality_apply p 0 _).trans
+      ((congrArg (S.σ 0) hge).trans (hσ.symm.trans (congrArg (S.σ 1) hge.symm))))
+  exact isEquivalence_of_invStruct_map_fiber_ι { inv := g', homInvId := c, invHomId := d }
+    (hc.trans ((congrArg (S.σ 1) hge).trans hσ))
+    (hd.trans (congrArg (fun v ↦ S.σ 0 (S.σ 0 v)) (fiber.app_coe_obj₀ p y')))
 
 /-- **CoCartesian lifts are unique up to equivalence** (HTT §2.4.1). Two `p`-coCartesian edges
 `f : x ⟶ y` and `f' : x ⟶ y'` with the same source, lying over the same edge `e` of `S`, are
@@ -194,19 +220,15 @@ private lemma isEquivalence_of_lift {K : SSet.{u}} {f : K ⟶ X}
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ K ◁ stdSimplex.δ j ≫ l) := by
     rw [← stdSimplex.yonedaEquiv_δ_comp, comp_lift_assoc, comp_const, Category.comp_id,
       lift_whiskerLeft_assoc, Category.id_comp]
-  -- The edges of `H` and `H'` at `x`, with their endpoints.
-  have hι (k : K ⟶ (fiber p t : SSet)) : (k ≫ (fiber p t).ι).app _ x = (k.app _ x).val := by
-    rw [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply]
-  let F : Edge (f.app _ x) (g₀.app _ x).val :=
-    (Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x).ofEq rfl (hι g₀)
-  let F' : Edge (f.app _ x) (g₁.app _ x).val :=
-    (Edge.ofSimplicialObjectHomotopy H'.toSimplicialObjectHomotopy x).ofEq rfl (hι g₁)
-  have hF : F.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) :=
-    (Edge.ofEq_edge _ rfl (hι g₀)).trans (by
-      rw [H.ofSimplicialObjectHomotopy_edge_eq, ← yonedaEquiv_lift_const_id, ← yonedaEquiv_comp])
-  have hF' : F'.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H'.h) :=
-    (Edge.ofEq_edge _ rfl (hι g₁)).trans (by
-      rw [H'.ofSimplicialObjectHomotopy_edge_eq, ← yonedaEquiv_lift_const_id, ← yonedaEquiv_comp])
+  -- The edge at `x` of a homotopy ending in the fiber, with its endpoints: it is the evaluation at
+  -- `x` of the edge of `Fun(K, X)` given by the homotopy.
+  let F {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
+      Edge (f.app _ x) (k.app _ x).val :=
+    (((ihomEdgeEquiv _ _).symm U).map (evalAt x X)).ofEq
+      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x _)
+  have hF {k : K ⟶ (fiber p t : SSet)} (U : Homotopy f (k ≫ (fiber p t).ι)) :
+      (F U).edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.h) :=
+    ihomEdgeEquiv_symm_map_evalAt_edge K U x
   have hl₂x : X.δ 2 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
       yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by rw [hface, hl₂]
   have hl₁x : X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) =
@@ -215,12 +237,12 @@ private lemma isEquivalence_of_lift {K : SSet.{u}} {f : K ⟶ X}
   have hσ : p.app _ (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = S.σ 1 e.edge := by
     rw [← yonedaEquiv_comp, Category.assoc, hlp, lift_snd_assoc, Category.id_comp,
       Equiv.apply_symm_apply]
-  have he : p.app _ F.edge = e.edge := by
+  have he : p.app _ (F H).edge = e.edge := by
     rw [hF, ← hl₂x, δ_naturality_apply, hσ]
     exact δ_comp_σ_succ_apply (1 : Fin 2) _
-  -- It exhibits `F'` as a composite of `F` and `g`.
-  exact (hc.of_edge_eq hF.symm).isEquivalence_of_compStruct (hc'.of_edge_eq hF'.symm)
-    (.mk _ (hl₂x.trans hF.symm) ((hface 0).trans hg.symm) (hl₁x.trans hF'.symm))
+  -- It exhibits `F H'` as a composite of `F H` and `g`.
+  exact (hc.of_edge_eq (hF H).symm).isEquivalence_of_compStruct (hc'.of_edge_eq (hF H').symm)
+    (.mk _ (hl₂x.trans (hF H).symm) ((hface 0).trans hg.symm) (hl₁x.trans (hF H').symm))
     (hσ.trans (congrArg (S.σ 1) he.symm))
 
 /-- Two families of coCartesian lifts over the same base edge, parametrized by an arbitrary

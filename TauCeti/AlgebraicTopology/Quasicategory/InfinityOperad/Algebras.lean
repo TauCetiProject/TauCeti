@@ -203,12 +203,8 @@ map of `∞`-operads `F` commutes with restriction along `g`. -/
 @[reassoc]
 lemma map_restrict {Z : SSet.{u}} {r : Z ⟶ nerve FinPointed.{u}} (F : Hom q r) :
     functors.map (𝟙 _) F ≫ restrict r g = restrict q g ≫ functors.map g F := by
-  apply (cancel_mono (functors g r).ι).1
-  apply ihomOver.homEquiv.injective
-  apply Subtype.ext
-  rw [Category.assoc, Category.assoc, functors.homEquiv_comp_map_ι_coe, homEquiv_restrict_ι_coe,
-    ihomOver.homEquiv_comp_coe, homEquiv_restrict_ι_coe, whisker_exchange_assoc,
-    ← ihomOver.homEquiv_comp_coe, functors.homEquiv_map_ι_coe, Category.assoc]
+  rw [functors.map_def, functors.map_def]
+  exact algebras.map_restrict q (Hom.toBase g) (Hom.toBase_hom g) ((HomOver.equivHom q r).symm F)
 
 end commAlgebras
 
