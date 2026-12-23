@@ -118,7 +118,8 @@ private theorem exists_equiv_forall_mk_eq_iff
     obtain ⟨c, rfl⟩ := TwistedConjClasses.mk_surjective _ y
     rw [key, ← hF, ← hF, hxy]
   have hsurj : Surjective F := fun ν ↦ by
-    obtain ⟨b, hb⟩ := ν.property.exists_hasNewtonSlopes_mulVecSemilinear (σ := τ) hπv.ne_zero hσπ
+    obtain ⟨b, hb⟩ := exists_hasNewtonSlopes_mulVecSemilinear (σ := τ) hπv.ne_zero hσπ
+      ν.property.exists_int_card_mul_eq
     exact ⟨.mk _ b, (hF b).trans ((hN' b ν).2 hb)⟩
   have hbij : Bijective F := ⟨hinj, hsurj⟩
   exact ⟨.ofBijective F hbij, fun b ν ↦ by rw [Equiv.ofBijective_apply, hF, hN']⟩

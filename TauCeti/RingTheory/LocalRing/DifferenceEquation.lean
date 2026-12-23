@@ -60,7 +60,7 @@ theorem surjective_of_residue_eq_pow [IsLocalRing O] [CharP (ResidueField O) p]
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : maximalIdeal O = Ideal.span {π})
     (hφπ : φ π = π) : Surjective φ := by
   have : IsAdicComplete (Ideal.span {π}) O := hπ ▸ inferInstance
-  refine surjective_of_forall_exists_sub_eq_smul (a := π) (b := π) φ.toAddMonoidHom
+  refine φ.toAddMonoidHom.surjective_of_forall_exists_sub_eq_smul (a := π) (b := π)
     (by simp [hφπ]) fun y => ?_
   simp only [smul_eq_mul]
   obtain ⟨ξ, hξ⟩ := (bijective_iterateFrobenius (ResidueField O) p f).surjective (residue O y)
@@ -94,7 +94,7 @@ theorem surjective_sum_mul_iterate [IsLocalRing O] [CharP (ResidueField O) p]
     rw [map_mul, ← RingHom.coe_pow, (residue O).map_pow_endomorphism_apply hφ, ← pow_mul,
       iterateFrobenius_def]
   have : IsAdicComplete (Ideal.span {π}) O := hπ ▸ inferInstance
-  simpa only [← hP] using surjective_of_forall_exists_sub_eq_smul (a := π) (b := π) P
+  simpa only [← hP] using P.surjective_of_forall_exists_sub_eq_smul (a := π) (b := π)
     (by simpa only [smul_eq_mul] using hPπ) (by simpa only [smul_eq_mul] using hP')
 
 end TauCeti.IsLocalRing

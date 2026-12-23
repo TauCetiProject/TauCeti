@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
@@ -170,14 +171,8 @@ theorem exists_hasNewtonSlopes [FiniteDimensional L V]
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π)
     {Φ : V →ₛₗ[σ] V} (hΦ : Injective Φ) {n : ℕ} (hn : finrank L V = n) :
     ∃ s : Fin n → ℚ, Φ.HasNewtonSlopes (algebraMap O L π) s := by
-  obtain ⟨S, hS, hspan, hli⟩ := exists_linearIndependent L
-    {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = algebraMap O L π ^ c • x}
-  rw [span_iterate_eq_zpow_smul_eq_top hσ hf hφ hπ hφπ hΦ] at hspan
-  let b := Basis.mk hli (by rw [Subtype.range_coe, hspan])
-  let e := b.reindex (b.indexEquiv (finBasisOfFinrankEq L V hn))
-  have he (i) : ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] (e i) = algebraMap O L π ^ c • e i := by
-    rw [Basis.reindex_apply, Basis.mk_apply]
-    exact hS (Subtype.mem _)
+  obtain ⟨e, he⟩ := (finBasisOfFinrankEq L V hn).exists_forall_mem_of_span_eq_top
+    (span_iterate_eq_zpow_smul_eq_top hσ hf hφ hπ hφπ hΦ)
   choose r c hr he using he
   -- the product of the periods is a common period
   refine ⟨fun i => c i / r i, hasNewtonSlopes_iff.2 ⟨e, ∏ i, r i,

@@ -25,8 +25,8 @@ fixes `π` and lifts the `p ^ f`-power Frobenius of the residue field, with `f �
 the endomorphism of `L` which extends `φ`. This file shows that every *difference polynomial*
 `x ↦ ∑ᵢ aᵢ σⁱ(x)` over `L` with a nonzero coefficient is surjective on `L`.
 
-If the `aᵢ` lie in `O` and one of them is a unit, then the difference polynomial is surjective on `O`
-(`TauCeti.IsLocalRing.surjective_sum_mul_iterate`). In general one divides by a coefficient of
+If the `aᵢ` lie in `O` and one of them is a unit, then the difference polynomial is surjective on
+`O` (`TauCeti.IsLocalRing.surjective_sum_mul_iterate`). In general one divides by a coefficient of
 largest absolute value, and clears the denominator of the right-hand side by a power of `π`, which
 `σ` fixes.
 

@@ -345,8 +345,8 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), stated for an arbitrary additive map
 theorem surjective_of_surjective_constantCoeff_comp {p : ℕ} [Fact p.Prime] {R : Type*}
     [CommRing R] [CharP R p] [PerfectRing R p] (P : _root_.WittVector p R →+ _root_.WittVector p R)
     (h : Function.Surjective (_root_.WittVector.constantCoeff ∘ P)) : Function.Surjective P := by
-  refine surjective_of_forall_exists_sub_eq_smul (a := (p : _root_.WittVector p R))
-    (b := (p : _root_.WittVector p R)) P (fun x ↦ ?_) fun y ↦ ?_
+  refine P.surjective_of_forall_exists_sub_eq_smul (a := (p : _root_.WittVector p R))
+    (b := (p : _root_.WittVector p R)) (fun x ↦ ?_) fun y ↦ ?_
   · rw [smul_eq_mul, smul_eq_mul, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
   · obtain ⟨t, ht⟩ := h (_root_.WittVector.constantCoeff y)
     simp only [smul_eq_mul]

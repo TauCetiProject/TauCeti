@@ -42,8 +42,8 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
 ## Main results
 
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
-* `TauCeti.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which carry
-  multiplication by `a` to multiplication by `b`.
+* `AddMonoidHom.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which
+  carry multiplication by `a` to multiplication by `b`.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
@@ -132,13 +132,15 @@ theorem surjective_of_isPrecomplete_of_lifts_generators {A B R : Type*} [CommRin
   obtain ⟨x, hx⟩ := hle hp
   exact ⟨x, by simpa [q, ψA] using hx⟩
 
+end TauCeti
+
 open Polynomial in
 /-- **Successive approximation.** Let `f : M → N` be an additive map which carries multiplication by
 `a` to multiplication by `b`, where `M` is `a`-adically precomplete and `N` is `b`-adically
 separated. If `f` is surjective modulo `b`, then `f` is surjective. For a linear map this is
 Mathlib's `surjective_of_mkQ_comp_surjective` for a principal ideal. -/
-theorem surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [CommRing R] [CommRing S]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {a : R} {b : S}
+theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [CommRing R]
+    [CommRing S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {a : R} {b : S}
     [IsPrecomplete (Ideal.span {a}) M] [IsHausdorff (Ideal.span {b}) N] (f : M →+ N)
     (hf : ∀ x, f (a • x) = b • f x) (h : ∀ y, ∃ x z, y - f x = b • z) :
     Function.Surjective f := by
@@ -171,8 +173,6 @@ theorem surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [CommRing R] [
   refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨z, ?_⟩
   rw [← algebraMap_smul S, hb]
   exact hz.symm
-
-end TauCeti
 
 namespace IsLocalRing
 

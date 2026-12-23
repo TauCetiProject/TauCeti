@@ -106,6 +106,11 @@ the results about it do. -/
 def companion (p : R[X]) : Matrix (Fin p.natDegree) (Fin p.natDegree) R :=
   Matrix.companion fun i ↦ -p.coeff i
 
+/-- The companion matrix of `p` is the companion matrix whose last column consists of the negatives
+of the coefficients of `p`. -/
+theorem companion_def (p : R[X]) : p.companion = Matrix.companion fun i ↦ -p.coeff i :=
+  (rfl)
+
 /-- The entries of the companion matrix: `1` on the subdiagonal, `-p.coeff i` in the last column,
 `0` elsewhere. The comparisons are between natural numbers, so no index wraps around. -/
 @[simp]

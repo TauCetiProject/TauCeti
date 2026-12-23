@@ -32,6 +32,12 @@ variable {R : Type*} [Ring R] {n : ℕ}
 def companion (p : SkewPolynomial R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
   Matrix.companion fun i ↦ -p.coeff i
 
+/-- The size-`n` companion matrix of `p` is the companion matrix whose last column consists of the
+negatives of the first `n` coefficients of `p`. -/
+theorem companion_def (p : SkewPolynomial R) (n : ℕ) :
+    p.companion n = Matrix.companion fun i ↦ -p.coeff i :=
+  (rfl)
+
 /-- Entries of the skew companion matrix. -/
 theorem companion_apply (p : SkewPolynomial R) (i j : Fin n) :
     p.companion n i j =

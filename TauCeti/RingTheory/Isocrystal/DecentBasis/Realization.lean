@@ -52,8 +52,8 @@ of slopes with block multiplicities is recovered from the Newton slopes.
   value `q` exactly `q.den` times the number of blocks of slope `q`.
 * `TauCeti.exists_bijective_hasNewtonSlopes`: every tuple with `m λ ∈ ℤ` for each slope `λ` of
   multiplicity `m` is the tuple of Newton slopes of a bijective `σ`-semilinear map on `L ^ ι`.
-* `TauCeti.IsNewtonVector.exists_hasNewtonSlopes_mulVecSemilinear`: every Newton vector is the tuple
-  of Newton slopes of an invertible matrix.
+* `TauCeti.exists_hasNewtonSlopes_mulVecSemilinear`: every such tuple, in particular every Newton
+  vector, is a tuple of Newton slopes of `x ↦ b σ(x)` for an invertible matrix `b`.
 * `TauCeti.exists_bijective_hasNewtonSlopes_iff`: for a uniformizer `π` of a discrete valuation
   preserved by `σ`, this condition is also necessary.
 * `TauCeti.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes`: the Newton vectors
@@ -150,17 +150,16 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rwa [hsε] at h
 
-/-- **Every Newton vector is the Newton vector of a matrix.** If the automorphism `σ` fixes `π ≠ 0`,
-then for every Newton vector `ν` there is an invertible matrix `b` such that `ν` is a tuple of
-Newton slopes of `x ↦ b σ(x)`. -/
-theorem IsNewtonVector.exists_hasNewtonSlopes_mulVecSemilinear {σ : L ≃+* L} {π : L}
-    {n : ℕ} {ν : Fin n → ℚ} (hν : IsNewtonVector ν) (hπ : π ≠ 0) (hσπ : σ π = π) :
-    ∃ b : GL (Fin n) L, ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear
-      (σ : L →+* L)).HasNewtonSlopes π ν := by
+/-- **Realization by matrices.** If the automorphism `σ` fixes `π ≠ 0`, then every tuple `s` of
+rationals in which each slope `λ`, occurring with multiplicity `m`, has `m λ ∈ ℤ`, for instance a
+Newton vector, is a tuple of Newton slopes of `x ↦ b σ(x)` for some invertible matrix `b`. -/
+theorem exists_hasNewtonSlopes_mulVecSemilinear [DecidableEq ι] {σ : L ≃+* L} {π : L} (hπ : π ≠ 0)
+    (hσπ : σ π = π) {s : ι → ℚ} (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
+    ∃ b : GL ι L, ((b : Matrix ι ι L).mulVecSemilinear (σ : L →+* L)).HasNewtonSlopes π s := by
   have := RingHomInvPair.of_ringEquiv σ
   have := RingHomInvPair.of_ringEquiv_symm σ
-  obtain ⟨Φ, hΦ, h⟩ := exists_bijective_hasNewtonSlopes hπ hσπ hν.exists_int_card_mul_eq
-  refine ⟨(LinearEquiv.ofBijective Φ hΦ).toMatrixGLₛₗ (Pi.basisFun L (Fin n)), ?_⟩
+  obtain ⟨Φ, hΦ, h⟩ := exists_bijective_hasNewtonSlopes hπ hσπ hs
+  refine ⟨(LinearEquiv.ofBijective Φ hΦ).toMatrixGLₛₗ (Pi.basisFun L ι), ?_⟩
   have hΦ' : ⇑(LinearEquiv.ofBijective Φ hΦ) = Φ := funext (LinearEquiv.ofBijective_apply Φ)
   rw [LinearEquiv.coe_toMatrixGLₛₗ, hΦ']
   exact (Φ.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff _).2 h
