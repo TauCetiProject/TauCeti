@@ -71,15 +71,11 @@ the Witt vectors themselves, which needs `(ellAdicCoeff ℓ).obj A` to be this m
 @[expose] noncomputable def ellAdicCoeff : TestRingCat.{u} ⥤ ModuleCat.{u} ℤ_[ℓ] where
   obj A := ModuleCat.of ℤ_[ℓ] (𝕎 (LocallyConstant (PrimeSpectrum A.obj) (ZMod ℓ)))
   map f := ModuleCat.ofHom
-    (wittMap ℓ ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩).toLinearMap
-  map_id A := by
-    ext x : 2
-    -- pulling back along the identity of the spectrum fixes every coordinate
-    exact WittVector.ext fun n ↦ LocallyConstant.ext fun a ↦ by simp
-  map_comp f g := by
-    ext x : 2
-    -- the map of spectra of a composite is the composite of the maps of spectra
-    exact WittVector.ext fun n ↦ LocallyConstant.ext fun a ↦ by simp
+    (wittComap ℓ ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩).toLinearMap
+  map_id _ := ModuleCat.hom_ext (congrArg AlgHom.toLinearMap (wittComap_id ℓ))
+  map_comp f g := ModuleCat.hom_ext (congrArg AlgHom.toLinearMap (wittComap_comp ℓ
+    ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩
+    ⟨PrimeSpectrum.comap g.hom.hom, PrimeSpectrum.continuous_comap _⟩))
 
 /-- The value of `ellAdicCoeff ℓ` at a test ring `A` is `W(LC_{𝔽_ℓ}(A))`. -/
 theorem ellAdicCoeff_obj (A : TestRingCat.{u}) :
@@ -92,7 +88,7 @@ theorem ellAdicCoeff_obj (A : TestRingCat.{u}) :
 theorem ellAdicCoeff_map_apply {A B : TestRingCat.{u}} (f : A ⟶ B)
     (x : 𝕎 (LocallyConstant (PrimeSpectrum A.obj) (ZMod ℓ))) :
     (ellAdicCoeff ℓ).map f x =
-      wittMap ℓ ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩ x :=
+      wittComap ℓ ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩ x :=
   rfl
 
 /-- The reduction `ℤ_ℓ → LC_{W_k(𝔽_ℓ)}` of coefficients on test rings: truncation of Witt vectors
@@ -100,15 +96,13 @@ to length `k`, pointwise on the spectrum. -/
 noncomputable def ellAdicTruncate (k : ℕ) :
     Functor.moduleCoeff (ellAdicCoeff.{u} ℓ) ⟶
       locallyConstant.{0, u} (TruncatedWittVector ℓ k (ZMod ℓ)) where
-  app A := AddCommGrpCat.ofHom (truncateWitt ℓ (PrimeSpectrum A.obj) k)
+  app A := AddCommGrpCat.ofHom (truncateWitt ℓ (PrimeSpectrum A.obj) k).toAddMonoidHom
   naturality A B f := by
-    ext (x : 𝕎 (LocallyConstant (PrimeSpectrum A.obj) (ZMod ℓ))) : 2
-    refine LocallyConstant.ext fun a ↦ TruncatedWittVector.ext fun i ↦ ?_
-    -- read both sides through `wittMap` and `truncateWitt`, whose coordinate lemmas finish
-    change (truncateWitt ℓ (PrimeSpectrum B.obj) k
-        (wittMap ℓ ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩ x) a).coeff i =
-      (truncateWitt ℓ (PrimeSpectrum A.obj) k x (PrimeSpectrum.comap f.hom.hom a)).coeff i
-    simp
+    ext x : 2
+    -- `x` lies in the carrier of `forget₂ (ModuleCat ℤ_[ℓ]) AddCommGrpCat`, where `simp` does not
+    -- rewrite with `ellAdicCoeff_map_apply` or `AddCommGrpCat.hom_ofHom`; up to unfolding these
+    -- wrappers, the goal is `truncateWitt_wittComap`
+    exact truncateWitt_wittComap ℓ k _ x
 
 /-- The component of `ellAdicTruncate ℓ k` at a test ring `A` is `truncateWitt`. -/
 theorem ellAdicTruncate_app_apply (k : ℕ) (A : TestRingCat.{u})
@@ -131,12 +125,9 @@ noncomputable def ellAdicConstantCoeff :
   app A := AddCommGrpCat.ofHom (WittVector.constantCoeff (p := ℓ)
     (R := LocallyConstant (PrimeSpectrum A.obj) (ZMod ℓ))).toAddMonoidHom
   naturality A B f := by
-    ext (x : 𝕎 (LocallyConstant (PrimeSpectrum A.obj) (ZMod ℓ))) : 2
-    change WittVector.constantCoeff
-      (wittMap ℓ ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩ x) = _
-    rw [WittVector.constantCoeff_apply, coeff_wittMap]
-    -- the zeroth coordinate of a pulled-back Witt vector is the pulled-back zeroth coordinate
-    rfl
+    ext x : 2
+    -- as for `ellAdicTruncate`: up to unfolding the same wrappers, the goal is `coeff_wittComap`
+    exact coeff_wittComap ℓ _ x 0
 
 /-- The component of `ellAdicConstantCoeff ℓ` at a test ring `A` is the zeroth Witt
 coordinate. -/
