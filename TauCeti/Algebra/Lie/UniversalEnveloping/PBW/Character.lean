@@ -16,6 +16,7 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 import TauCeti.Algebra.Lie.Subalgebra.Character
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Modules induced from a character of a Lie subalgebra
@@ -722,11 +723,9 @@ theorem _root_.LieAlgebra.LieCharacter.ι_sub_algebraMap_mul_mem_span_range_ι_s
       (Submodule.disjoint_span_singleton_of_notMem hzB).symm.exists_isCompl
     exact ⟨A, hA, (Submodule.span_singleton_le_iff_mem _ _).1 hzA⟩
   have hz0 : (⟨z, hzA⟩ : A) ≠ 0 := fun h ↦ hzB (by simp [(Submodule.mk_eq_zero _ _).1 h])
-  have hli : LinearIndepOn K id ({⟨z, hzA⟩} : Set A) := LinearIndepOn.singleton (v := id) hz0
-  have hi : ((Basis.extend hli ⟨⟨z, hzA⟩, hli.subset_extend _ rfl⟩ : A) : L) = z := by
-    rw [Basis.extend_apply_self]
-  have key := χ.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff_of_isCompl hA
-    (Basis.extend hli) ⟨⟨z, hzA⟩, hli.subset_extend _ rfl⟩ (a := a) (u := u)
+  obtain ⟨ι, b, i, hi⟩ := Module.Basis.exists_apply_eq_of_ne_zero (K := K) hz0
+  have key := χ.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff_of_isCompl hA b i
+    (a := a) (u := u)
   rwa [hi] at key
 
 end Field
