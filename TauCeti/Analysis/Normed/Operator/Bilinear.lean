@@ -54,7 +54,9 @@ scalar homomorphisms (for instance sesquilinear), the sum `∑ i ∈ s, A (u i) 
 `‖A‖ * ∑ i ∈ s, ‖u i‖ * ‖v i‖` (`ContinuousLinearMap.norm_sum_apply_apply_le`); along a finite
 orthonormal basis taken twice, this is the dimension times `‖A‖`. Every value satisfies the
 Young-type bound `‖B u v‖ ≤ ‖B‖ * ((c⁻¹ * ‖u‖ ^ 2 + c * ‖v‖ ^ 2) / 2)` for `c > 0`
-(`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`), and an `RCLike`-valued sesquilinear (or
+(`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`) and, for `u` in a suitable ball about `0`,
+the bound `‖B u v‖ ≤ ε * ‖v‖` (`ContinuousLinearMap.exists_forall_norm_apply_apply_le`), and an
+`RCLike`-valued sesquilinear (or
 bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
 (`ContinuousLinearMap.abs_re_apply_self_le`). For a real form nonpositive on the kernel of a
 functional, `ContinuousLinearMap.apply_self_le_of_nonpos_on_ker` bounds its diagonal by a
@@ -465,6 +467,16 @@ theorem norm_apply_apply_le_mul_add_sq {σ₂₃ : 𝕜₂ →+* 𝕜₃} [RingH
   have h := two_mul_le_add_mul_sq (a := ‖u‖) (b := ‖v‖) (inv_pos.2 hc)
   rw [inv_inv] at h
   linarith
+
+/-- For a continuous map `B` of two variables, semilinear in each argument with respect to isometric
+scalar homomorphisms, and `ε > 0`, one has `‖B u v‖ ≤ ε * ‖v‖` for all `v`, uniformly for `u` in a
+ball about `0`. -/
+theorem exists_forall_norm_apply_apply_le {σ₂₃ : 𝕜₂ →+* 𝕜₃} [RingHomIsometric σ₂₃]
+    (B : E →SL[σ₁₃] F →SL[σ₂₃] G) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ u, ‖u‖ < δ → ∀ v, ‖B u v‖ ≤ ε * ‖v‖ := by
+  obtain ⟨δ, hδ, h⟩ := exists_pos_mul_lt hε ‖B‖
+  exact ⟨δ, hδ, fun u hu v ↦ (B.le_of_opNorm₂_le_of_le le_rfl hu.le le_rfl).trans
+    (mul_le_mul_of_nonneg_right h.le (norm_nonneg v))⟩
 
 end Semilinear₂
 

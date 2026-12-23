@@ -9,7 +9,9 @@ public import Mathlib.Topology.Sequences
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.OrderIsoNat
+import TauCeti.Data.Fin.Crossing
 import TauCeti.Topology.EMetricSpace.Truncated
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Partitions, jumps and relative compactness of càdlàg paths
@@ -22,8 +24,11 @@ facts that make the Skorokhod space of càdlàg paths workable.
   `[tᵢ, tᵢ₊₁)` lie at distance less than `ε` (Billingsley's Lemma 1 of §12).
 * `IsCadlag.exists_partition_edist_lt`: the same partition lemma for paths valued in a
   pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
-* `IsCadlag.exists_finset_forall_dist_lt`: before any horizon, a path has increments smaller than
-  `ε` over all intervals `(x, y]` which avoid a suitable finite set of times.
+* `IsCadlag.exists_finset_forall_dist_lt`: on `[a, b]`, a path has increments smaller than `ε` over
+  all intervals `(x, y]` which avoid a suitable finite set of times.
+* `IsCadlag.exists_finset_dist_lt`: such a finite set of times of `(a, b]` also contains all the
+  times at which the left value and the value of the path are at distance at least `ε`. Here the
+  left value is the value at the predecessor if there is one, and the left limit otherwise.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
@@ -32,8 +37,9 @@ facts that make the Skorokhod space of càdlàg paths workable.
   that set. Consequently the closure of the image of a compact set consists of values and left
   limits (`IsCadlag.closure_image_subset`) and is compact (`IsCadlag.isCompact_closure_image`).
 
-The jump statements take the time domain to be a conditionally complete linear order with a
-bottom element, such as `ℝ≥0`, and read off the jumps from the iterated oscillation exit times
+The statements on partitions and on `Function.leftLim` take the time domain to be a conditionally
+complete linear order with a bottom element, such as `ℝ≥0`; those on `[a, b]` need no bottom
+element and also apply to `ℝ`. The jumps are read off from the iterated oscillation exit times
 `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
 exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`).
 
@@ -107,25 +113,6 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
   exact (TauCeti.dist_lt_two_mul_of_mem_Ico_oscillationExitAfter (half_pos hε) (hmem hs)
     (hmem hr)).trans_eq (mul_div_cancel₀ ε two_ne_zero)
 
-/-- For `ε > 0` and every horizon `T`, there is a finite set of times such that the increment of a
-càdlàg path over `(x, y]`, with `y ≤ T`, has size less than `ε` as soon as `(x, y]` contains none
-of these times. -/
-theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T : X) :
-    ∃ J : Finset X, ∀ x y, x ≤ y → y ≤ T → (∀ s ∈ J, s ∉ Ioc x y) → dist (f x) (f y) < ε := by
-  obtain ⟨v, p, hp0, hpT, -, hosc⟩ := hf.exists_partition_dist_lt hε T
-  refine ⟨Finset.univ.image p, fun x y hxy hyT hJ ↦ ?_⟩
-  obtain rfl | hlt := hxy.eq_or_lt
-  · simpa using hε
-  -- The last partition point `p m ≤ x` starts the cell containing both `x` and `y`.
-  obtain ⟨m, hm, hmax⟩ := (Finset.univ.filter (p · ≤ x)).exists_max_image id
-    ⟨0, by simp [hp0]⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, id] at hm hmax
-  obtain ⟨i, rfl⟩ | rfl := m.eq_castSucc_or_eq_last
-  · have hx : x < p i.succ := not_le.1 fun h ↦ (hmax _ h).not_gt i.castSucc_lt_succ
-    have hy : y < p i.succ := not_le.1 fun h ↦ hJ _ (by simp) ⟨hx, h⟩
-    exact hosc i x ⟨hm, hx⟩ y ⟨hm.trans hxy, hy⟩
-  · exact absurd (hlt.trans_le (hyT.trans (hpT ▸ hm))) (lt_irrefl x)
-
 end Jumps
 
 section EMetricJumps
@@ -182,6 +169,62 @@ theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
   exact mem_iUnion.2 ⟨k, n, by simp only [hn, WithTop.untopA, WithTop.untopD_coe]⟩
 
 end Jumps
+
+section FiniteExceptions
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X]
+  [OrderTopology X] [PseudoMetricSpace E] {f f' : X → E} {a b : X}
+
+/-- For `ε > 0` and times `a`, `b`, there is a finite set of times such that the increment of a
+càdlàg path over `(x, y]`, with `a ≤ x` and `y ≤ b`, has size less than `ε` as soon as `(x, y]`
+contains none of these times. -/
+theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (a b : X) :
+    ∃ J : Finset X, ∀ x y, a ≤ x → x ≤ y → y ≤ b → (∀ s ∈ J, s ∉ Ioc x y) →
+      dist (f x) (f y) < ε := by
+  by_cases hab : a ≤ b
+  swap
+  · exact ⟨∅, fun x y hax hxy hyb ↦ absurd (hax.trans (hxy.trans hyb)) hab⟩
+  -- Apply the partition lemma to the restriction of the path to `[a, b]`.
+  have : Fact (a ≤ b) := ⟨hab⟩
+  obtain ⟨v, p, hp0, hpT, -, hosc⟩ := (hf.comp_monotone (Subtype.val_monotone (· ∈ Icc a b))
+    continuous_subtypeVal).exists_partition_dist_lt hε ⊤
+  refine ⟨Finset.univ.image fun i ↦ (p i : X), fun x y hax hxy hyb hJ ↦ ?_⟩
+  obtain rfl | hlt := hxy.eq_or_lt
+  · simpa using hε
+  let x' : Icc a b := ⟨x, hax, hxy.trans hyb⟩
+  let y' : Icc a b := ⟨y, hax.trans hxy, hyb⟩
+  have hxy' : x' < y' := hlt
+  obtain ⟨i, hi, hx⟩ := Fin.exists_castSucc_le_and_lt_succ p (c := x') (hp0 ▸ bot_le)
+    (hpT ▸ hxy'.trans_le le_top)
+  have hy : y' < p i.succ := not_le.1 fun h ↦ hJ (p i.succ) (by simp) ⟨hx, h⟩
+  exact hosc i x' ⟨hi, hx⟩ y' ⟨hi.trans hxy'.le, hy⟩
+
+/-- Let `f' s` be the left value of a càdlàg path `f` at each time `s` of `(a, b]`, that is its
+value at the predecessor of `s` if there is one and its left limit otherwise. For `ε > 0`, outside a
+finite set of times of `(a, b]` the jumps `dist (f' s) (f s)` are less than `ε`, and so are the
+increments of `f` over all `(x, y]` in `(a, b]` which contain none of these times. -/
+theorem exists_finset_dist_lt (hf : IsCadlag f)
+    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) {ε : ℝ} (hε : 0 < ε) :
+    ∃ F : Finset (Ioc a b), (∀ s ∉ F, dist (f' s) (f s) < ε) ∧
+      ∀ x y, a ≤ x → x ≤ y → y ≤ b → (∀ s ∈ F, (s : X) ∉ Ioc x y) → dist (f x) (f y) < ε := by
+  obtain ⟨J, hJ⟩ := hf.exists_finset_forall_dist_lt (half_pos hε) a b
+  refine ⟨J.subtype (· ∈ Ioc a b), fun s hs ↦ ?_, fun x y hax hxy hyb hF ↦ ?_⟩
+  · have : Nonempty (Iio (s : X)) := ⟨⟨a, s.property.1⟩⟩
+    refine (le_of_tendsto ((hf' s s.property).dist tendsto_const_nhds) ?_).trans_lt
+      (half_lt_self hε)
+    have hev : ∀ᶠ x : Iio (s : X) in atTop, ∀ p ∈ J, p ∉ Ioc (x : X) s := by
+      refine (Finset.eventually_all J).2 fun p hp ↦ ?_
+      obtain hps | rfl | hps := lt_trichotomy p s
+      · filter_upwards [eventually_ge_atTop (⟨p, hps⟩ : Iio (s : X))] with x hx hpx
+        exact hpx.1.not_ge hx
+      · exact absurd (Finset.mem_subtype.2 hp) hs
+      · exact Eventually.of_forall fun x hpx ↦ hpx.2.not_gt hps
+    filter_upwards [hev, eventually_ge_atTop (⟨a, s.property.1⟩ : Iio (s : X))] with x hx hax
+    exact (hJ x s hax (le_of_lt x.property) s.property.2 hx).le
+  · refine (hJ x y hax hxy hyb fun s hs hsxy ↦ ?_).trans (half_lt_self hε)
+    exact hF ⟨s, hax.trans_lt hsxy.1, hsxy.2.trans hyb⟩ (Finset.mem_subtype.2 hs) hsxy
+
+end FiniteExceptions
 
 section LeftLimitBound
 

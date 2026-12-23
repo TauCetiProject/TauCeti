@@ -15,8 +15,9 @@ Let `g` be a function on a linear order, with values in an extended pseudometric
 value of `g` at `s` is its limit along `atTop` on `Iio s`: the value at the predecessor of `s` if
 there is one, and the limit from the left otherwise. This file bounds the sum of the distances
 between the left value and the value of `g`, over the times of an interval `(a, b]`, by the
-variation of `g` on `[a, b]` (`eVariationOn.tsum_edist_le_of_tendsto`). In particular the jumps of a
-function of bounded variation are absolutely summable.
+variation of `g` on `[a, b]` (`eVariationOn.tsum_edist_le_of_tendsto`). In particular, if a
+function of bounded variation has a left value at every time of `(a, b]`, then its jumps in `(a, b]`
+are absolutely summable.
 -/
 
 public section

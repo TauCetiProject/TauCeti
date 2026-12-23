@@ -33,6 +33,8 @@ target. The file also computes limits from the left of functions stopped at a co
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
+* `Filter.Tendsto.mem_closure_image_of_Ico_subset`: a limit of `f` along `atTop` on `Iio s` is in
+  the closure of the image under `f` of any set containing some `[a, s)` with `a < s`.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
@@ -207,3 +209,15 @@ theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [Topo
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
     rw [min_eq_right hs.1.le]
+
+/-- If `f` converges to `y` along `atTop` on `Iio s`, then `y` is in the closure of the image under
+`f` of any set which contains `[a, s)` for some `a < s`. The limit `y` is the value of `f` at the
+predecessor of `s` if there is one, and the limit from the left otherwise. -/
+theorem Filter.Tendsto.mem_closure_image_of_Ico_subset {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace Y] {f : X → Y} {y : Y} {a s : X} {t : Set X}
+    (h : Tendsto (fun x : Set.Iio s ↦ f x) atTop (𝓝 y)) (has : a < s) (ht : Set.Ico a s ⊆ t) :
+    y ∈ closure (f '' t) := by
+  have : Nonempty (Set.Iio s) := ⟨⟨a, has⟩⟩
+  refine mem_closure_of_tendsto h ?_
+  filter_upwards [eventually_ge_atTop (⟨a, has⟩ : Set.Iio s)] with x hx
+  exact Set.mem_image_of_mem f (ht ⟨hx, x.property⟩)

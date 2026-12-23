@@ -21,12 +21,15 @@ and `d`, then `[c, d]` lies in a single cell. No monotonicity of `s` is needed. 
 family from `a` to `b`, every point of the family lies in `[a, b]`.
 
 Points in `(τ 0, τ n]` likewise lie in one of the cells `(τ j, τ (j + 1)]`, `j < n`,
-even when the sequence `τ` is not monotone.
+even when the sequence `τ` is not monotone. For a sequence monotone up to `n`, two points separated
+by an entry of the sequence lie in different cells.
 
 ## Main results
 
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
+* `MonotoneOn.lt_of_lt_of_mem_Ico_of_le`: if an entry of the sequence lies in `[s, t)`, then the
+  cell containing `s` comes strictly before the cell containing `t`.
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
   its interior lies in a single cell;
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
@@ -66,6 +69,16 @@ theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α]
   rcases lt_or_gt_of_ne hij with hij | hij
   · exact (hit.2.trans (hτ (hij.trans hj) hj.le hij)).not_gt ht.1
   · exact (ht.2.trans (hτ (hij.trans hi) hi.le hij)).not_gt hit.1
+
+/-- If an entry `τ m` of a sequence monotone up to `n` lies in `[s, t)`, then the cell
+`(τ i, τ (i + 1)]` containing `s` comes strictly before the cell `(τ j, τ (j + 1)]` containing `t`.
+Only `τ i < s` and `t ≤ τ (j + 1)` are needed. -/
+theorem _root_.MonotoneOn.lt_of_lt_of_mem_Ico_of_le {α : Type*} [Preorder α] {τ : ℕ → α}
+    {n i j m : ℕ} {s t : α} (hτ : MonotoneOn τ (Iic n)) (hi : i ≤ n) (hm : m ≤ n)
+    (his : τ i < s) (hst : τ m ∈ Ico s t) (hjt : t ≤ τ (j + 1)) : i < j := by
+  have him : i < m := not_le.1 fun h ↦ (hst.1.trans (hτ hm hi h)).not_gt his
+  have hmj : m < j + 1 := not_le.1 fun h ↦ (hjt.trans (hτ (h.trans hm) hm h)).not_gt hst.2
+  omega
 
 /-- If `s 0 ≤ c < d ≤ s (Fin.last N)` and no point of the family `s` lies strictly between `c` and
 `d`, then `[c, d]` lies in a single cell `[s i.castSucc, s i.succ]`. -/
