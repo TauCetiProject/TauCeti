@@ -36,10 +36,11 @@ The main results are:
   every slab of a proper space;
 * `TauCeti.periodizedMovingCone_pos_iff`: its positive set at time `t` is the union of the
   `Λ`-translates of the ball of radius `R - M (t - t₀)` about `x₀ + (t - t₀) w`;
-* `TauCeti.mul_norm_fderiv_comp_inr_le_of_eventually_le`: if `φ` lies above the backward cone
-  `φ(q) - ‖ξ - τ w‖ - M τ` near `q`, then `-dφ(q)` satisfies `M ‖dφ(q)|_E‖ ≤ -dφ(q)(1, w)`, the
-  defining inequality of the covectors tested by a round cone of speed `M` about `w`; this holds
-  at every point, with `dφ(q) = 0` where `φ` is not differentiable;
+* `TauCeti.mul_norm_fderiv_comp_inr_le_of_eventually_le`: if `0 ≤ M` and `φ` lies above the
+  backward cone `φ(q) - ‖ξ - τ w‖ - M τ` near `q`, then `-dφ(q)` satisfies
+  `M ‖dφ(q)|_E‖ ≤ -dφ(q)(1, w)`, the defining inequality of the covectors tested by a round cone
+  of speed `M` about `w`; this holds at every point, with `dφ(q) = 0` where `φ` is not
+  differentiable;
 * `TauCeti.QuasilinearSystem.Dominates.posSemidef_neg_symbol_fderiv_periodizedMovingCone`: if
   the round cone `(M, w)` dominates a quasilinear symmetric hyperbolic system at a state `U`,
   then the symbol `σ(U; dφ)` of the periodised moving cone is negative semidefinite at every
@@ -105,17 +106,21 @@ protected theorem max (hφ : IsLensFunction Λ t₁ t₂ φ) (hψ : IsLensFuncti
     · obtain ⟨ℓ, hℓ, hK'⟩ := hψK' t ht x hx
       exact ⟨ℓ, hℓ, Or.inr hK'⟩
 
-/-- The minimum of two lens functions, whose lens is the intersection of their lenses, is a lens
-function. -/
-protected theorem min (hφ : IsLensFunction Λ t₁ t₂ φ) (hψ : IsLensFunction Λ t₁ t₂ ψ) :
+/-- The minimum of a lens function and a function that is Lipschitz and `Λ`-periodic on the slab
+is a lens function; its lens is the part of the lens of `φ` where `ψ > 0`. In particular the
+minimum of two lens functions, whose lens is the intersection of their lenses, is a lens
+function: apply this to `hψ.exists_lipschitzOnWith` and `hψ.periodic`. -/
+protected theorem min (hφ : IsLensFunction Λ t₁ t₂ φ)
+    (hψL : ∃ C, LipschitzOnWith C ψ (Icc t₁ t₂ ×ˢ univ))
+    (hψp : ∀ ℓ ∈ Λ, ∀ t ∈ Icc t₁ t₂, ∀ x, ψ (t, x + ℓ) = ψ (t, x)) :
     IsLensFunction Λ t₁ t₂ fun q ↦ min (φ q) (ψ q) where
   exists_lipschitzOnWith := by
     obtain ⟨C, hC⟩ := hφ.exists_lipschitzOnWith
-    obtain ⟨C', hC'⟩ := hψ.exists_lipschitzOnWith
+    obtain ⟨C', hC'⟩ := hψL
     refine ⟨max C C', ?_⟩
     rw [lipschitzOnWith_iff_restrict] at hC hC' ⊢
     exact hC.min hC'
-  periodic ℓ hℓ t ht x := by rw [hφ.periodic ℓ hℓ t ht x, hψ.periodic ℓ hℓ t ht x]
+  periodic ℓ hℓ t ht x := by rw [hφ.periodic ℓ hℓ t ht x, hψp ℓ hℓ t ht x]
   exists_isCompact := by
     obtain ⟨K, hK, hφK⟩ := hφ.exists_isCompact
     exact ⟨K, hK, fun t ht x hx ↦ hφK t ht x (lt_min_iff.1 hx).1⟩
