@@ -54,6 +54,8 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   `TauCeti.sum_powerset_eq_add_sum_singleton_add_sum_filter_add`: the four-part splitting.
 * `Finset.prod_powersetCard_one`, `Finset.sum_powersetCard_one`: a product or sum over the
   one-element subsets of `s` is the product or sum over the singletons of elements of `s`.
+* `Finset.prod_powerset_union`, `Finset.sum_powerset_union`: a product or sum over the subsets of a
+  disjoint union as a double product or sum over the subsets of its two parts.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
 * `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
@@ -150,6 +152,35 @@ the singletons `{i}` of the elements `i ∈ s`. -/]
 theorem prod_powersetCard_one (s : Finset α) (f : Finset α → β) :
     ∏ t ∈ s.powersetCard 1, f t = ∏ i ∈ s, f {i} := by
   simp [powersetCard_one]
+
+/-- A product over the subsets of a disjoint union `s ∪ t` is the double product over the subsets
+of `s` and of `t`.
+
+Generalizes `sum_powerset_union_image_add` in `EnumerativeCombinatorics/Poset/Join.lean` of
+`AxiomMath/EnumerativeCombinatorics` (Apache-2.0, author Colin Defant), commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. -/
+@[to_additive /-- A sum over the subsets of a disjoint union `s ∪ t` is the double sum over the
+subsets of `s` and of `t`.
+
+Generalizes `sum_powerset_union_image_add` in `EnumerativeCombinatorics/Poset/Join.lean` of
+`AxiomMath/EnumerativeCombinatorics` (Apache-2.0, author Colin Defant), commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. -/]
+theorem prod_powerset_union [DecidableEq α] {s t : Finset α} (h : Disjoint s t)
+    (f : Finset α → β) :
+    ∏ u ∈ (s ∪ t).powerset, f u = ∏ u ∈ s.powerset, ∏ v ∈ t.powerset, f (u ∪ v) := by
+  rw [← prod_product']
+  refine (prod_bij' (fun x _ => x.1 ∪ x.2) (fun u _ => (u ∩ s, u ∩ t)) ?_ ?_ ?_ ?_ ?_).symm
+  all_goals simp only [mem_product, mem_powerset, Prod.forall, Prod.mk.injEq, and_imp]
+  · exact fun a b ha hb => union_subset_union ha hb
+  · exact fun u _ => ⟨inter_subset_right, inter_subset_right⟩
+  · intro a b ha hb
+    rw [union_inter_distrib_right, union_inter_distrib_right, inter_eq_left.2 ha,
+      inter_eq_left.2 hb, disjoint_iff_inter_eq_empty.1 (h.symm.mono_left hb),
+      disjoint_iff_inter_eq_empty.1 (h.mono_left ha), union_empty, empty_union]
+    exact ⟨rfl, rfl⟩
+  · intro u hu
+    rw [← inter_union_distrib_left, inter_eq_left.2 hu]
+  · simp
 
 /-- A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, is the product over
 the `n + 1`-element subsets of `s` times the product over the sets `insert a t` with `t` an

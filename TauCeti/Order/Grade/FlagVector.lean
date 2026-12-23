@@ -25,6 +25,8 @@ Let `P` be a poset graded by `ℕ`. For a finite set `S : Finset ℕ` of grades,
 
 ## Main results
 
+* `TauCeti.flagF_eq_natCard_subtype`: the flag f-vector at `S` counts the chains of any subposet
+  that contains every element with grade in `S`.
 * `TauCeti.flagH_eq_of_forall_flagF_eq_sum`: if `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`,
   then `flagH P S = γ S`. A count `flagF P T` of objects whose descent set lies in `T` thus
   makes `flagH P S` the count of those whose descent set is exactly `S`.
@@ -60,6 +62,33 @@ theorem flagH_def (S : Finset ℕ) :
 theorem flagF_eq_natCard (S : Finset ℕ) :
     flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
   rw [flagF]
+
+/-- The flag f-vector at `S` counts the chains of any subposet of `P` that contains every element
+with grade in `S`. -/
+theorem flagF_eq_natCard_subtype {p : P → Prop} {S : Finset ℕ} (h : ∀ x : P, grade ℕ x ∈ S → p x) :
+    flagF P S = Nat.card {C : Finset {x // p x} //
+      IsChain (· ≤ ·) (C : Set {x // p x}) ∧
+        C.image (fun x : {x // p x} => grade ℕ (x : P)) = S} := by
+  classical
+  have hp (C : {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S}) :
+      ∀ x ∈ C.val, p x := fun x hx => h x (C.property.2 ▸ mem_image_of_mem _ hx)
+  rw [flagF_eq_natCard]
+  refine Nat.card_congr
+    { toFun C := ⟨C.val.subtype p, ?_, ?_⟩
+      invFun C := ⟨C.val.map (Function.Embedding.subtype p), ?_, ?_⟩
+      left_inv C := Subtype.ext (subtype_map_of_mem (hp C))
+      right_inv C := Subtype.ext (by
+        ext x
+        simpa using fun _ => x.property) }
+  · exact fun x hx y hy hxy => C.property.1 (mem_subtype.1 hx) (mem_subtype.1 hy)
+      fun he => hxy (Subtype.ext he)
+  · refine Eq.trans ?_ C.property.2
+    conv_rhs => rw [← subtype_map_of_mem (hp C), map_eq_image, image_image]
+    rfl
+  · rw [coe_map]
+    exact (IsChain.image_embedding_iff (φ := OrderEmbedding.subtype p)).2 C.property.1
+  · rw [map_eq_image, image_image]
+    exact C.property.2
 
 /-- The empty chain is the unique chain of `P` with empty grade set. -/
 @[simp]
