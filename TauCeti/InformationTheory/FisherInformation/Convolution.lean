@@ -7,11 +7,10 @@ module
 
 public import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 public import Mathlib.Analysis.Convolution
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Density
-import TauCeti.Analysis.Convolution.Derivative
-import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 
@@ -179,28 +178,23 @@ theorem gradient_smoothedDensity_conv_eq_integral (hs : 0 < s) (hu : 0 < u) (θ 
   simp only [sub_sub_cancel] at hB
   have h1 : Integrable fun t ↦
       smoothedDensity ν 1 √u (y - t) • ∇ (smoothedDensity μ 1 √s) t :=
-    ((integrable_gradient_smoothedDensity (μ₀ := μ) (c := 1) (s := √s)).norm.const_mul M).mono'
-      (((measurable_smoothedDensity _ _ _).comp (measurable_const.sub measurable_id)).smul
-        (measurable_gradient _)).aestronglyMeasurable
-      (.of_forall fun t ↦ by
-        rw [norm_smul]
-        exact mul_le_mul_of_nonneg_right (hM _) (norm_nonneg _))
+    (integrable_gradient_smoothedDensity (μ₀ := μ) (c := 1) (s := √s)).bdd_smul M
+      ((measurable_smoothedDensity _ _ _).comp
+        (measurable_const.sub measurable_id)).aestronglyMeasurable (.of_forall fun t ↦ hM _)
   have h2 : Integrable fun t ↦
       smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t) :=
-    ((integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').norm.mul_const C).mono'
-      ((measurable_smoothedDensity _ _ _).smul
-        ((measurable_gradient _).comp (measurable_const.sub measurable_id))).aestronglyMeasurable
-      (.of_forall fun t ↦ by
-        rw [norm_smul]
-        exact mul_le_mul_of_nonneg_left (hgC _) (norm_nonneg _))
+    (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').smul_bdd C
+      ((measurable_gradient _).comp (measurable_const.sub measurable_id)).aestronglyMeasurable
+      (.of_forall fun t ↦ hgC _)
   rw [integral_add, integral_smul, integral_smul, ← hB, ← gradient_smoothedDensity_conv hs hu y,
     ← add_smul, add_sub_cancel, one_smul]
   exacts [h1.smul θ, h2.smul (1 - θ)]
 
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- The pointwise Cauchy–Schwarz step of Stam's inequality: `‖∇r(y)‖² / r(y)` is at most the
 integral of `‖θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)‖² / (p(t) q(y - t))` in `t`. -/
-private theorem ofReal_norm_gradient_sq_div_le [NeZero μ] [NeZero ν] (hs : 0 < s) (hu : 0 < u)
-    (θ : ℝ) (y : EuclideanSpace ℝ ι) :
+private theorem ofReal_norm_gradient_sq_div_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hs : 0 < s) (hu : 0 < u) (θ : ℝ) (y : EuclideanSpace ℝ ι) :
     ENNReal.ofReal (‖∇ (smoothedDensity (μ ∗ ν) 1 √(s + u)) y‖ ^ 2 /
         smoothedDensity (μ ∗ ν) 1 √(s + u) y) ≤
       ∫⁻ t, ENNReal.ofReal
@@ -213,21 +207,13 @@ private theorem ofReal_norm_gradient_sq_div_le [NeZero μ] [NeZero ν] (hs : 0 <
   set q := smoothedDensity ν 1 √u
   set V : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι := fun t ↦
     θ • (q (y - t) • ∇ p t) + (1 - θ) • (p t • ∇ q (y - t))
-  set w : EuclideanSpace ℝ ι → ℝ := fun t ↦ p t * q (y - t) with hw
+  set w : EuclideanSpace ℝ ι → ℝ := fun t ↦ p t * q (y - t)
   have hw0 (t) : 0 < w t := mul_pos (smoothedDensity_pos hs' t) (smoothedDensity_pos hu' _)
   obtain ⟨M, -, hM, -⟩ := exists_norm_smoothedDensity_le ν hu'
   have hwi : Integrable w :=
-    ((integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').norm.mul_const M).mono'
-      ((measurable_smoothedDensity _ _ _).mul ((measurable_smoothedDensity _ _ _).comp
-        (measurable_const.sub measurable_id))).aestronglyMeasurable
-      (.of_forall fun t ↦ by
-        rw [hw, norm_mul]
-        exact mul_le_mul_of_nonneg_left (hM _) (norm_nonneg _))
-  have : NeZero (μ ∗ ν) := ⟨fun h ↦ by
-    have h' := Measure.conv_apply_univ μ ν
-    rw [h, FunLike.coe_zero, Pi.zero_apply] at h'
-    rcases mul_eq_zero.1 h'.symm with h'' | h'' <;>
-      exact NeZero.ne _ (Measure.measure_univ_eq_zero.1 h'')⟩
+    (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').mul_bdd
+      ((measurable_smoothedDensity _ _ _).comp
+        (measurable_const.sub measurable_id)).aestronglyMeasurable (.of_forall fun t ↦ hM _)
   have hr0 : 0 < smoothedDensity (μ ∗ ν) 1 √(s + u) y :=
     smoothedDensity_pos (Real.sqrt_ne_zero'.2 (add_pos hs hu)) y
   have hr : smoothedDensity (μ ∗ ν) 1 √(s + u) y = ∫ t, w t := by
@@ -277,22 +263,24 @@ private theorem lintegral_ofReal_norm_smul_add_smul_sq_div [IsProbabilityMeasure
     simp only [Real.norm_eq_abs, mul_pow, sq_abs]
     field_simp
     ring
-  have h1 := (integrable_smoothedDensity (μ₀ := ν) (c := 1) hu').const_mul (θ ^ 2 * (‖g‖ ^ 2 / a))
-  have h2 := hjq.const_mul ((1 - θ) ^ 2 * a)
-  have h3 := (hgq.const_inner g).const_mul (2 * θ * (1 - θ))
+  have h1 : Integrable fun z ↦ θ ^ 2 * (‖g‖ ^ 2 / a) * q z :=
+    (integrable_smoothedDensity (μ₀ := ν) (c := 1) hu').const_mul _
+  have h2 : Integrable fun z ↦ (1 - θ) ^ 2 * a * (‖∇ q z‖ ^ 2 / q z) := hjq.const_mul _
+  have h3 : Integrable fun z ↦ 2 * θ * (1 - θ) * ⟪g, ∇ q z⟫ := (hgq.const_inner g).const_mul _
+  have h12 : Integrable fun z ↦ θ ^ 2 * (‖g‖ ^ 2 / a) * q z +
+      (1 - θ) ^ 2 * a * (‖∇ q z‖ ^ 2 / q z) := h1.add h2
   have hi : Integrable fun z ↦ θ ^ 2 * (‖g‖ ^ 2 / a) * q z +
-      (1 - θ) ^ 2 * a * (‖∇ q z‖ ^ 2 / q z) + 2 * θ * (1 - θ) * ⟪g, ∇ q z⟫ :=
-    (h1.add h2).add h3
+      (1 - θ) ^ 2 * a * (‖∇ q z‖ ^ 2 / q z) + 2 * θ * (1 - θ) * ⟪g, ∇ q z⟫ := h12.add h3
   simp only [hexp]
   rw [← ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun z ↦ by
       simp only [Pi.zero_apply]
       rw [← hexp]
       exact div_nonneg (sq_nonneg _) (mul_pos ha (hq0 z)).le),
-    integral_add, integral_add, integral_const_mul, integral_const_mul, integral_const_mul,
-    integral_inner hgq, integral_gradient_smoothedDensity, inner_zero_right,
+    integral_add h12 h3, integral_add h1 h2, integral_const_mul, integral_const_mul,
+    integral_const_mul, integral_inner hgq, integral_gradient_smoothedDensity, inner_zero_right,
     integral_smoothedDensity hu', probReal_univ, hjq_int]
-  · ring_nf
-  exacts [h1, h2, h1.add h2, h3]
+  congr 1
+  ring
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- **Stam's weighted Fisher information inequality.** Let `μ`, `ν` be probability measures and

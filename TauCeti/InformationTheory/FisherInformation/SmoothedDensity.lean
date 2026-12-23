@@ -236,8 +236,8 @@ theorem integral_gradient_smoothedDensity [IsFiniteMeasure μ₀] :
   · simp [gradient_smoothedDensity_zero_noise]
   have hg := integrable_gradient_smoothedDensity (μ₀ := μ₀) (c := c) (s := s)
   refine ext_inner_right ℝ fun v ↦ ?_
-  have key (y) : ⟪∇ (smoothedDensity μ₀ c s) y, v⟫ = fderiv ℝ (smoothedDensity μ₀ c s) y v :=
-    toDual_symm_apply
+  have key (y) : ⟪∇ (smoothedDensity μ₀ c s) y, v⟫ = fderiv ℝ (smoothedDensity μ₀ c s) y v := by
+    rw [gradient, toDual_symm_apply]
   have key' (y) : ⟪v, ∇ (smoothedDensity μ₀ c s) y⟫ = fderiv ℝ (smoothedDensity μ₀ c s) y v :=
     (real_inner_comm _ _).trans (key y)
   rw [inner_zero_left, real_inner_comm, ← integral_inner hg]
