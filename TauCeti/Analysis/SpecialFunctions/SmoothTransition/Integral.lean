@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Convex.Deriv
+public import TauCeti.Analysis.SpecialFunctions.ConcaveTruncation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -125,6 +126,27 @@ theorem smoothTransitionIntegral_one : smoothTransitionIntegral 1 = 1 / 2 := by
   rw [smoothTransitionIntegral_def]
   linarith
 
+/-- Express the concave truncation using the primitive of the smooth transition. -/
+theorem concaveTruncation_eq_sub_smoothTransitionIntegral (a b t : ℝ) :
+    concaveTruncation a b t = t - (b - a) * smoothTransitionIntegral ((t - a) / (b - a)) := by
+  have h : Continuous fun x : ℝ ↦ Real.smoothTransition ((x - a) / (b - a)) := by fun_prop
+  rw [concaveTruncation_def, intervalIntegral.integral_sub intervalIntegrable_const
+    (h.intervalIntegrable _ _), intervalIntegral.integral_const, smul_eq_mul, mul_one]
+  by_cases hab : b - a = 0
+  · simp [hab, Real.smoothTransition.zero]
+  rw [intervalIntegral.integral_comp_sub_right
+    (f := fun x ↦ Real.smoothTransition (x / (b - a))) a,
+    intervalIntegral.integral_comp_div Real.smoothTransition hab, sub_self, zero_div,
+    smul_eq_mul, ← smoothTransitionIntegral_def]
+  ring
+
+/-- The constant value of the concave truncation after the transition is the midpoint. -/
+theorem concaveTruncation_right {a b : ℝ} (hab : a < b) :
+    concaveTruncation a b b = (a + b) / 2 := by
+  rw [concaveTruncation_eq_sub_smoothTransitionIntegral, div_self (sub_ne_zero.mpr hab.ne'),
+    smoothTransitionIntegral_one]
+  ring
+
 /-- The primitive is nondecreasing, since `ψ ≥ 0`. -/
 theorem monotone_smoothTransitionIntegral : Monotone smoothTransitionIntegral :=
   monotone_of_deriv_nonneg differentiable_smoothTransitionIntegral fun t ↦ by
@@ -153,7 +175,7 @@ theorem sub_half_le_smoothTransitionIntegral (t : ℝ) : t - 1 / 2 ≤ smoothTra
     linarith
 
 /-- On `[0, 1]`, convexity bounds the primitive by the chord between its endpoint values. -/
-theorem smoothTransitionIntegral_le_half_mul {t : ℝ} (ht : t ∈ Icc 0 1) :
+theorem smoothTransitionIntegral_le_div_two {t : ℝ} (ht : t ∈ Icc 0 1) :
     smoothTransitionIntegral t ≤ t / 2 := by
   have h := convexOn_smoothTransitionIntegral.2 (mem_univ (0 : ℝ)) (mem_univ (1 : ℝ))
     (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)

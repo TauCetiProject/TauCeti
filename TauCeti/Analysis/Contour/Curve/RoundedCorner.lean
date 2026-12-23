@@ -12,7 +12,7 @@ import TauCeti.Analysis.LocallyConvex.Separation
 /-!
 # Smooth rounding of a corner between two rays
 
-`TauCeti.smoothRoundedCorner` uses `TauCeti.smoothTransitionIntegral` as its rounding profile.
+`TauCeti.smoothRoundedCorner` uses `TauCeti.concaveTruncation` as its incoming coefficient.
 For positive half-width it agrees with the oriented rays outside the rounding interval,
 and its velocity interpolates monotonically between their velocities. If the velocities
 are nonzero and do not point in opposite directions, the rounding is regular and injective.
@@ -33,37 +33,35 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A smooth corner model for the incoming ray of velocity `v` and the outgoing ray of
 velocity `w`, with rounding interval `[-δ, δ]` when `0 < δ`. -/
 def smoothRoundedCorner (v w : E) (δ t : ℝ) : E :=
-  t • v + (2 * δ * smoothTransitionIntegral ((t + δ) / (2 * δ))) • (w - v)
+  concaveTruncation (-δ) δ t • v + (t - concaveTruncation (-δ) δ t) • w
 
-/-- The defining equation of the rounded corner, valid at every parameter. -/
+/-- The rounded corner expressed in terms of the primitive of the transition. -/
 theorem smoothRoundedCorner_def (v w : E) (δ t : ℝ) :
     smoothRoundedCorner v w δ t =
-      t • v + (2 * δ * smoothTransitionIntegral ((t + δ) / (2 * δ))) • (w - v) := (rfl)
+      t • v + (2 * δ * smoothTransitionIntegral ((t + δ) / (2 * δ))) • (w - v) := by
+  rw [smoothRoundedCorner, concaveTruncation_eq_sub_smoothTransitionIntegral, sub_neg_eq_add,
+    sub_neg_eq_add, ← two_mul, sub_sub_cancel, sub_smul, smul_sub]
+  abel
 
 /-- The rounding is smooth for every scale, including zero and negative scales. -/
 @[fun_prop]
 theorem contDiff_smoothRoundedCorner (v w : E) (δ : ℝ) {n : ℕ∞} :
     ContDiff ℝ n (smoothRoundedCorner v w δ) := by
   unfold smoothRoundedCorner
-  have h : ContDiff ℝ n (fun t : ℝ ↦ smoothTransitionIntegral ((t + δ) / (2 * δ))) :=
-    contDiff_smoothTransitionIntegral.comp (by fun_prop)
   fun_prop
 
 /-- For positive half-width, the rounding agrees with the incoming ray up to its join point. -/
 theorem smoothRoundedCorner_of_le_left (v w : E) {δ t : ℝ} (hδ : 0 < δ) (ht : t ≤ -δ) :
     smoothRoundedCorner v w δ t = t • v := by
-  rw [smoothRoundedCorner, smoothTransitionIntegral_of_nonpos
-    (div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)), mul_zero, zero_smul, add_zero]
+  rw [smoothRoundedCorner, concaveTruncation_of_le_left (by linarith) ht, sub_self,
+    zero_smul, add_zero]
 
 /-- For positive half-width, the rounding agrees with the outgoing ray from its join point. -/
 theorem smoothRoundedCorner_of_right_le (v w : E) {δ t : ℝ} (hδ : 0 < δ) (ht : δ ≤ t) :
     smoothRoundedCorner v w δ t = t • w := by
-  have hd : 0 < 2 * δ := by positivity
-  have hcoeff : 2 * δ * (((t + δ) / (2 * δ)) - 1 + 1 / 2) = t := by
-    field_simp [hd.ne']
-    ring
-  rw [smoothRoundedCorner, smoothTransitionIntegral_of_one_le ((le_div_iff₀ hd).2 (by linarith)),
-    smoothTransitionIntegral_one, hcoeff, smul_sub, add_sub_cancel]
+  have h : -δ < δ := by linarith
+  rw [smoothRoundedCorner, concaveTruncation_of_right_le h ht, concaveTruncation_right h]
+  simp
 
 /-- Rounding with a scaled parameter is the dilation of the unit-window model. -/
 theorem smoothRoundedCorner_rescale (v w : E) {δ : ℝ} (s : ℝ) :
@@ -72,7 +70,7 @@ theorem smoothRoundedCorner_rescale (v w : E) {δ : ℝ} (s : ℝ) :
   · simp [smoothRoundedCorner_def]
   have harg : (δ * s + δ) / (2 * δ) = (s + 1) / (2 * 1) := by
     field_simp [hδ]
-  simp only [smoothRoundedCorner, harg, smul_add, smul_smul, mul_one]
+  simp only [smoothRoundedCorner_def, harg, smul_add, smul_smul, mul_one]
   rw [← mul_assoc δ 2, mul_comm δ 2]
 
 /-- The velocity of the rounding is the convex interpolation between the two ray velocities. -/
@@ -80,24 +78,10 @@ theorem hasDerivAt_smoothRoundedCorner (v w : E) {δ : ℝ} (t : ℝ) :
     HasDerivAt (smoothRoundedCorner v w δ)
       ((1 - Real.smoothTransition ((t + δ) / (2 * δ))) • v +
         Real.smoothTransition ((t + δ) / (2 * δ)) • w) t := by
-  rcases eq_or_ne δ 0 with rfl | hδ
-  · have hzero : smoothRoundedCorner v w 0 = fun s : ℝ ↦ s • v := by
-      funext s
-      simp [smoothRoundedCorner_def]
-    simpa [hzero, Real.smoothTransition.zero] using (hasDerivAt_id t).smul_const v
-  have hd : 2 * δ ≠ 0 := mul_ne_zero two_ne_zero hδ
-  have harg : HasDerivAt (fun s : ℝ ↦ (s + δ) / (2 * δ)) (1 / (2 * δ)) t :=
-    ((hasDerivAt_id t).add_const δ).div_const _
-  have hG := (hasDerivAt_smoothTransitionIntegral ((t + δ) / (2 * δ))).scomp t harg
-  have hG' := (hG.const_mul (2 * δ)).smul_const (w - v)
-  have heq : 2 * δ * ((1 / (2 * δ)) * Real.smoothTransition ((t + δ) / (2 * δ))) =
-      Real.smoothTransition ((t + δ) / (2 * δ)) := by
-    field_simp [hd]
-  convert ((hasDerivAt_id t).smul_const v).add hG' using 1
-  · funext s
-    simp only [smoothRoundedCorner_def, Pi.add_apply, Function.comp_apply, id_eq]
-  · rw [one_smul, smul_eq_mul, heq, smul_sub, sub_smul, one_smul]
-    abel
+  have h := hasDerivAt_concaveTruncation (-δ) δ t
+  have hd := (h.smul_const v).add (((hasDerivAt_id t).sub h).smul_const w)
+  change HasDerivAt (smoothRoundedCorner v w δ) _ t at hd
+  simpa only [sub_neg_eq_add, ← two_mul, sub_sub_cancel] using hd
 
 /-- The velocity of the rounding at any scale. -/
 @[simp]
@@ -120,21 +104,22 @@ theorem norm_smoothRoundedCorner_le (v w : E) {δ t : ℝ} (hδ : 0 < δ) (ht : 
     dsimp [u]
     field_simp [hd.ne']
   have hk₀ : 0 ≤ k := mul_nonneg hd.le (smoothTransitionIntegral_nonneg _)
+  have hc : concaveTruncation (-δ) δ t = t - k := by
+    rw [concaveTruncation_eq_sub_smoothTransitionIntegral, sub_neg_eq_add, sub_neg_eq_add,
+      ← two_mul]
   have hk₁ : t ≤ k := by
-    have h := mul_le_mul_of_nonneg_left (sub_half_le_smoothTransitionIntegral u) hd.le
-    rw [mul_sub, hu] at h
-    have h : t + δ - 2 * δ * (1 / 2) ≤ k := by simpa only [k] using h
-    linarith only [h]
+    have hδ' : -δ < δ := by linarith
+    have h := monotone_concaveTruncation (-δ) δ ht.2
+    rw [hc, concaveTruncation_right hδ', neg_add_cancel, zero_div] at h
+    linarith
   have hk₂ : 2 * k - t ≤ δ := by
     have h : k ≤ 2 * δ * (u / 2) :=
-      mul_le_mul_of_nonneg_left (smoothTransitionIntegral_le_half_mul ⟨hu₀, hu₁⟩) hd.le
+      mul_le_mul_of_nonneg_left (smoothTransitionIntegral_le_div_two ⟨hu₀, hu₁⟩) hd.le
     rw [← mul_div_assoc, hu] at h
     linarith only [h]
   calc
     ‖smoothRoundedCorner v w δ t‖ = ‖(t - k) • v + k • w‖ := by
-      simp only [smoothRoundedCorner_def, k, u, smul_sub, sub_smul]
-      congr 1
-      abel
+      rw [smoothRoundedCorner, hc, sub_sub_cancel]
     _ ≤ (k - t) * ‖v‖ + k * ‖w‖ := by
       simpa only [norm_smul, Real.norm_eq_abs, abs_of_nonpos (sub_nonpos.mpr hk₁),
         abs_of_nonneg hk₀, neg_sub] using norm_add_le ((t - k) • v) (k • w)
