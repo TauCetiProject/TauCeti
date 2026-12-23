@@ -157,7 +157,7 @@ theorem isSymmetryAt_symmetryIsometry :
   intro _ hm
   refine ⟨?_, ?_, ?_⟩
   · rw [coe_symmetryIsometry]
-    exact h.involutive_symmetry
+    exact h.symmetry_involutive
   · rw [coe_symmetryIsometry]
     exact h.symmetry_mk_one
   · rw [coe_symmetryIsometry]

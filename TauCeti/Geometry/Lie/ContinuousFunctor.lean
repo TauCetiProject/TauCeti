@@ -30,7 +30,7 @@ the smooth Lie functor.
 * `ContinuousMulEquiv.lieEquiv`: an isomorphism `e : G ≃ₜ* G'` of Lie groups is smooth in both
   directions, so its Lie map is an isomorphism `Lie(G) ≃ₗ⁅ℝ⁆ Lie(G')`, with inverse the Lie map of
   `e.symm`; `ContinuousMulEquiv.map_lieExp` gives `e (exp X) = exp (de X)`, and
-  `ContinuousMulEquiv.involutive_lieEquiv` says that the Lie map of an involution is an involution.
+  `ContinuousMulEquiv.lieEquiv_involutive` says that the Lie map of an involution is an involution.
 -/
 
 public section
@@ -225,7 +225,7 @@ theorem lieEquiv_symm (e : G ≃ₜ* G') : (e.lieEquiv I I').symm = e.symm.lieEq
   LieEquiv.ext fun _ ↦ rfl
 
 /-- The Lie algebra isomorphism of an involutive automorphism is an involution. -/
-theorem involutive_lieEquiv {e : G ≃ₜ* G} (he : Function.Involutive e) :
+theorem lieEquiv_involutive {e : G ≃ₜ* G} (he : Function.Involutive e) :
     Function.Involutive (e.lieEquiv I I) := fun X ↦ by
   have h : e.symm = e := ContinuousMulEquiv.ext fun g ↦ e.symm_apply_eq.2 (he g).symm
   have hd : (e.lieEquiv I I).symm = e.lieEquiv I I := by rw [e.lieEquiv_symm, h]

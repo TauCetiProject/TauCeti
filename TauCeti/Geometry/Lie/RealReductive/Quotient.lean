@@ -69,7 +69,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **A Cartan involution and its fixed subgroup form a symmetric pair.** -/
 theorem isSymmetricPair : IsSymmetricPair I D.θ D.fixedSubgroup := by
-  rw [D.fixedSubgroup_eq]
+  rw [D.fixedSubgroup_def]
   exact isSymmetricPair_fixedSubgroup D.involutive
 
 /-! ### The manifold `G ⧸ K` -/

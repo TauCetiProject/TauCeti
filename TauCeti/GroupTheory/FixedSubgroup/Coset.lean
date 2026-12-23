@@ -138,7 +138,7 @@ theorem cosetMap_smul (hJ : J ≤ J.comap σ) (g : H) (q : H ⧸ J) :
 variable {σ} in
 /-- An involutive endomorphism `σ` induces an involution on the left cosets of a subgroup that it
 maps into itself. -/
-theorem involutive_cosetMap (hσ : Involutive σ) (hJ : J ≤ J.comap σ) :
+theorem cosetMap_involutive (hσ : Involutive σ) (hJ : J ≤ J.comap σ) :
     Involutive (σ.cosetMap hJ) := fun q ↦ by
   induction q using QuotientGroup.induction_on with
   | H h => rw [cosetMap_mk, cosetMap_mk, hσ h]

@@ -140,7 +140,7 @@ def fixedSubgroup : Subgroup G :=
 
 /-- The fixed subgroup of a Cartan involution `θ` is the subgroup of points fixed by the
 endomorphism `θ`. -/
-theorem fixedSubgroup_eq : D.fixedSubgroup = TauCeti.fixedSubgroup (D.θ : G →* G) :=
+theorem fixedSubgroup_def : D.fixedSubgroup = TauCeti.fixedSubgroup (D.θ : G →* G) :=
   (rfl)
 
 @[simp]

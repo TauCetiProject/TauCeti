@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Quotient.LieAlgebra
 public import TauCeti.Geometry.Lie.Subgroup.ReductiveComplement
 public import TauCeti.GroupTheory.FixedSubgroup.Coset
 public import Mathlib.Geometry.Manifold.Diffeomorph
-import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Subgroup.Quotient.CosetMap
 import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -130,7 +129,7 @@ theorem isCompl_lieSubalgebraOfSubgroup_cartanP :
     IsCompl (lieSubalgebraOfSubgroup (I := I) K).toSubmodule (σ.lieEquiv I I).cartanP := by
   rw [h.lieSubalgebraOfSubgroup_eq]
   exact LieEquiv.isCompl_fixedSubalgebra_cartanP _ (two_ne_zero (α := ℝ)).isUnit
-    (ContinuousMulEquiv.involutive_lieEquiv h.involutive)
+    (ContinuousMulEquiv.lieEquiv_involutive h.involutive)
 
 /-- For a symmetric pair, `Ad(K)` preserves `𝔭 = ker (dσ + 1)`. -/
 theorem Ad_mem_cartanP {k : G} (hk : k ∈ K) {X : LeftInvariantDerivation I G}
@@ -220,7 +219,7 @@ def symmetry :
     Diffeomorph 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
       (G ⧸ K) (G ⧸ K) ∞ :=
   letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
-  { toEquiv := (MonoidHom.involutive_cosetMap h.involutive h.le_comap).toPerm
+  { toEquiv := (MonoidHom.cosetMap_involutive h.involutive h.le_comap).toPerm
     contMDiff_toFun := Subgroup.contMDiff_cosetMap h.isClosed σ.continuous h.le_comap
     contMDiff_invFun := Subgroup.contMDiff_cosetMap h.isClosed σ.continuous h.le_comap }
 
@@ -247,18 +246,18 @@ theorem symmetry_smul (g : G) (x : G ⧸ K) :
   exact MonoidHom.cosetMap_smul _ _ g x
 
 /-- The symmetry at the base point is an involution. -/
-theorem involutive_symmetry :
+theorem symmetry_involutive :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     Involutive h.symmetry := by
   rw [coe_symmetry]
-  exact MonoidHom.involutive_cosetMap h.involutive h.le_comap
+  exact MonoidHom.cosetMap_involutive h.involutive h.le_comap
 
 /-- Applying the symmetry at the base point twice gives the identity. -/
 @[simp]
 theorem symmetry_symmetry (x : G ⧸ K) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     h.symmetry (h.symmetry x) = x :=
-  h.involutive_symmetry x
+  h.symmetry_involutive x
 
 /-- The symmetry at the base point is its own inverse. -/
 @[simp]
@@ -304,7 +303,7 @@ theorem mfderiv_symmetry_mk_one :
   -- `K`.
   have hX := (Subgroup.mfderiv_quotientMk_one_eq_zero_iff h.isClosed).2
     (h.mem_lieSubalgebraOfSubgroup (σ.lieEquiv I I X + X)
-      (by rw [map_add, ContinuousMulEquiv.involutive_lieEquiv h.involutive, add_comm]))
+      (by rw [map_add, ContinuousMulEquiv.lieEquiv_involutive h.involutive, add_comm]))
   rw [map_add, map_add, ← eq_neg_iff_add_eq_zero, hdσ] at hX
   -- The chain rule for `s ∘ π = π ∘ σ`, evaluated at `X`. The vector `dσ X` is in `T_{σ 1} G`, and
   -- `dπ_1` is applied to it because `T_{σ 1} G` and `T_1 G` are both the model space `E` by
