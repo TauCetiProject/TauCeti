@@ -200,6 +200,11 @@ theorem restrictScalarsHom_apply (f : M ⟶ N) (x : M.carrier) :
     (restrictScalarsHom f).hom x = f.hom.f x := by
   rw [restrictScalarsHom, ModuleCat.hom_ofHom, LinearMap.restrictScalars_apply]
 
+/-- Restricting scalars to the fixed ring leaves the underlying function unchanged. -/
+theorem coe_restrictScalarsHom (f : M ⟶ N) :
+    ⇑(restrictScalarsHom f).hom = ⇑f.hom.f :=
+  funext (restrictScalarsHom_apply f)
+
 /-- The map on fixed vectors induced by a Frobenius module morphism. -/
 noncomputable def kerMap (f : M ⟶ N) :
     LinearMap.ker M.frobeniusSubOne →ₗ[σ.eqLocus (RingHom.id S)] LinearMap.ker N.frobeniusSubOne :=
