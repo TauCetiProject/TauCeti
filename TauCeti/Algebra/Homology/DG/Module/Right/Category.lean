@@ -32,8 +32,8 @@ inverting quasi-isomorphisms.
 
 `forgetToRightModuleCat` retains the right algebra action and forgets the grading and
 differential. `DGRightModuleCat.toCochainComplex` is the underlying cochain complex of a DG module,
-with the homogeneous pieces as terms, and `DGRightModuleCat.toCochainMap` is the chain map of
-underlying complexes induced by a morphism.
+with the homogeneous pieces as terms (`IsDGRightModule.toCochainComplex` for an unbundled one), and
+`DGRightModuleCat.toCochainMap` is the chain map of underlying complexes induced by a morphism.
 
 The bundling constructor `of` and the forgetful functor expose their bodies so that their
 underlying carriers remain definitionally the supplied module types.
@@ -53,6 +53,15 @@ universe uR uA uM
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A}
+
+/-- The **cochain complex of a DG right module** `(ℳ, dM)`: its degree-`k` term is the homogeneous
+piece `ℳ k`, as a module over the ground ring, and its differential is `dM`. -/
+noncomputable abbrev IsDGRightModule.toCochainComplex {h : IsDGAlgebra 𝒜 d} {M : Type uM}
+    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M] {ℳ : ℤ → Submodule R M}
+    [DirectSum.Decomposition ℳ]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+    {dM : M →ₗ[R] M} (hM : IsDGRightModule h ℳ dM) : CochainComplex (ModuleCat.{uM} R) ℤ :=
+  gradedCochainComplex ℳ dM hM.isHomogeneous fun _ x ↦ hM.sq_zero x
 
 /-- A bundled differential graded right module over the DG algebra `h`. -/
 structure DGRightModuleCat (h : IsDGAlgebra 𝒜 d) where
@@ -316,11 +325,11 @@ instance : (forgetToRightModuleCat.{uR, uA, uM} (h := h)).Additive where
 section CochainComplex
 
 /-- The underlying cochain complex of a DG right module: its degree-`p` term is the homogeneous
-piece of degree `p`, and its differential is the module differential. -/
+piece of degree `p`, and its differential is the module differential. It is the bundled form of
+`TauCeti.IsDGRightModule.toCochainComplex`. -/
 noncomputable abbrev toCochainComplex (M : DGRightModuleCat.{uR, uA, uM} h) :
     CochainComplex (ModuleCat.{uM} R) ℤ :=
-  gradedCochainComplex M.grading M.differential M.isDGRightModule.isHomogeneous
-    fun _ x ↦ M.isDGRightModule.sq_zero x
+  M.isDGRightModule.toCochainComplex
 
 /-- The chain map of underlying complexes of a morphism of DG right modules. -/
 noncomputable def toCochainMap (φ : M ⟶ N) : M.toCochainComplex ⟶ N.toCochainComplex where

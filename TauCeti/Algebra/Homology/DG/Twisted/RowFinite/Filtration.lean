@@ -8,10 +8,13 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+public import Mathlib.RingTheory.Flat.Basic
 -- Unfold the coefficient complex privately, to include the filtration stages into it.
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import Mathlib.Algebra.DirectSum.Finsupp
 import TauCeti.Algebra.Homology.Subobject
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
@@ -49,6 +52,12 @@ For generator indices bounded above, the filtration reaches the whole complex
 complex `rowFiniteIndexGradedPieceComplex` of finite-support families of coefficients on the
 generators of index `p + 1`, with the coefficient differential in each coordinate
 (`RowFiniteTwistingCocycle.indexShortComplex_shortExact`).
+
+In each degree a stage is a direct summand of the module `P →₀ M` of all coefficient vectors
+(`TauCeti.exists_comp_subtype_rowFiniteIndexGrading_eq_id`), so its terms are flat when `M` is
+(`RowFiniteTwistingCocycle.flat_indexCochainComplex_X`). The stages are bounded above when the
+indices are bounded below and `ℳ` lives in nonpositive degrees
+(`RowFiniteTwistingCocycle.isStrictlyLE_indexCochainComplex`).
 
 ## References
 
@@ -266,6 +275,32 @@ theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
       rowFiniteIndexFiltration (R := R) ind p := by
   rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
   exact isHomogeneous_supported ℳ ind _ n hf
+
+/-- The part of degree `n` of a stage of the index filtration is a direct summand of the module of
+all coefficient vectors: restrict to the generators of index at most `p`, then take the component
+of degree `n`. -/
+theorem exists_comp_subtype_rowFiniteIndexGrading_eq_id (p n : ℤ) :
+    ∃ r : (P →₀ M) →ₗ[R] rowFiniteIndexGrading ℳ ind p n,
+      r ∘ₗ (rowFiniteIndexGrading ℳ ind p n).subtype = LinearMap.id := by
+  classical
+  refine ⟨((rowFiniteTotalGrading ℳ ind n).subtype ∘ₗ
+      DirectSum.component R ℤ (fun i ↦ rowFiniteTotalGrading ℳ ind i) n ∘ₗ
+        (DirectSum.decomposeLinearEquiv (rowFiniteTotalGrading ℳ ind)).toLinearMap ∘ₗ
+          (Finsupp.supported M R {x | ind x ≤ p}).subtype ∘ₗ
+            Finsupp.restrictDom M R {x | ind x ≤ p}).codRestrict _ fun f ↦
+      Submodule.mem_inf.2 ⟨decompose_mem_rowFiniteIndexFiltration ℳ ind (by
+        rw [rowFiniteIndexFiltration_eq_supported]
+        exact (Finsupp.restrictDom M R {x | ind x ≤ p} f).property) n, SetLike.coe_mem _⟩,
+    LinearMap.ext fun f ↦ Subtype.ext ?_⟩
+  have hf := rowFiniteIndexGrading_le_rowFiniteIndexFiltration p n f.property
+  rw [rowFiniteIndexFiltration_eq_supported] at hf
+  have hr : ((Finsupp.restrictDom M R {x | ind x ≤ p} (f : P →₀ M) : _) : P →₀ M) = f :=
+    congrArg Subtype.val (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := M)
+      (R := R) {x | ind x ≤ p}) ⟨f, hf⟩)
+  refine (congrArg (fun z ↦ (DirectSum.decompose (rowFiniteTotalGrading ℳ ind) z n :
+    P →₀ M)) hr).trans ?_
+  exact DirectSum.decompose_of_mem_same _
+    (rowFiniteIndexGrading_le_rowFiniteTotalGrading p n f.property)
 
 end HomogeneousStage
 
@@ -551,6 +586,27 @@ theorem indexCochainComplexXEquiv_d (p n : ℤ) (f : (m.indexCochainComplex hM h
         (((m.indexCochainComplex hM hm p).d n (n + 1)).hom f) : P →₀ M) =
       m.coefficientDifferential hM (m.indexCochainComplexXEquiv hM hm p n f) :=
   gradedCochainComplexXEquiv_d n f
+
+/-- When the underlying module of the coefficients is flat over the ground ring, so are the terms of
+every stage of the index filtration, which are direct summands of `P →₀ M`. -/
+theorem flat_indexCochainComplex_X [Module.Flat R M] (p n : ℤ) :
+    Module.Flat R ((m.indexCochainComplex hM hm p).X n) := by
+  obtain ⟨r, hr⟩ := exists_comp_subtype_rowFiniteIndexGrading_eq_id (R := R) ℳ ind p n
+  classical
+  have := Module.Flat.of_linearEquiv (finsuppLEquivDirectSum R M P)
+  have := Module.Flat.of_retract _ r hr
+  exact Module.Flat.of_linearEquiv (m.indexCochainComplexXEquiv hM hm p n)
+
+/-- When the coefficients vanish in positive degrees and every generator has index at least `a`, the
+stages of the index filtration vanish in degrees greater than `-a`. -/
+theorem isStrictlyLE_indexCochainComplex (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ}
+    (ha : ∀ x, a ≤ ind x) (p : ℤ) : (m.indexCochainComplex hM hm p).IsStrictlyLE (-a) := by
+  refine (CochainComplex.isStrictlyLE_iff _ _).2 fun n hn ↦ ?_
+  have : Subsingleton ((m.indexCochainComplex hM hm p).X n) :=
+    subsingleton_gradedCochainComplex_X <| (Submodule.eq_bot_iff _).2 fun f hf ↦
+      Finsupp.ext fun x ↦ (Submodule.mem_bot R).1 <|
+        hℳ (n + ind x) (by linarith [ha x]) ▸ (mem_rowFiniteIndexGrading_iff.1 hf).2 x
+  exact ModuleCat.isZero_of_subsingleton _
 
 /-- The inclusion `F_p ⟶ F_q` of filtration stages, for `p ≤ q`. -/
 noncomputable def indexCochainComplexMap {p q : ℤ} (hpq : p ≤ q) :

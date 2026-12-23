@@ -7,17 +7,19 @@ module
 
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
-# Graded pieces of an algebra tensored on the right with an algebra
+# Graded pieces of a module or algebra tensored on the right
 
 For a family of submodules `𝒜 i` of an `R`-module `A` and an `R`-module `H`, Mathlib's
 `DirectSum.decomposeTensor 𝒜 H i` is the image of `𝒜 i ⊗[R] H` in `A ⊗[R] H`; it is a
 decomposition of `A ⊗[R] H` when `𝒜` is one of `A`. When `A` and `H` are `R`-algebras and `𝒜`
 is a graded monoid, these pieces multiply according to the grading of `A`: `A ⊗[R] H` is graded
-with `H` in degree zero.
+with `H` in degree zero. Likewise, a graded action on `A` gives one on `A ⊗[R] H`, through the first
+factor.
 
 This is the right-handed companion of Mathlib's `GradedAlgebra.baseChange`, which grades
 `S ⊗[R] A` by the pieces `(𝒜 i).baseChange S`. The right-handed form is the one met by
@@ -27,11 +29,16 @@ generators of degree one into the degree-one piece preserves every degree.
 ## Main results
 
 * `TauCeti.DirectSum.tmul_mem_decomposeTensor`: a pure tensor with homogeneous left factor is
-  homogeneous of the same degree.
+  homogeneous of the same degree, and `TauCeti.DirectSum.decomposeTensor_le`: a submodule contains
+  the `i`-th piece as soon as it contains these pure tensors.
+* `TauCeti.DirectSum.decomposeTensor.decomposition`: Mathlib's decomposition
+  `DirectSum.tensorDecomposition` of `A ⊗[R] H`, as an instance.
 * `TauCeti.DirectSum.decomposeTensor.gradedOne` and
   `TauCeti.DirectSum.decomposeTensor.gradedMul`: tensoring preserves the unit and multiplication
   grading separately, without requiring a decomposition into a direct sum; the multiplicative
   statement holds for non-unital, non-associative algebras.
+* `TauCeti.DirectSum.decomposeTensor.gradedSMul`: an action on `A` that adds degrees does so on
+  `A ⊗[R] H`.
 * `TauCeti.DirectSum.decomposeTensor.gradedMonoid`: the pieces `decomposeTensor 𝒜 H i` form a graded
   monoid.
 * `TauCeti.DirectSum.mul_mem_range_mapIncl`: when both factors are graded, the images of the
@@ -60,7 +67,39 @@ theorem tmul_mem_decomposeTensor {i : ι} {a : A} (ha : a ∈ 𝒜 i) (h : H) :
   rw [decomposeTensor_apply]
   exact ⟨⟨a, ha⟩ ⊗ₜ[R] h, LinearMap.rTensor_tmul _ _ _ _⟩
 
+/-- A submodule contains the `i`-th piece of `A ⊗[R] H` as soon as it contains the pure tensors
+whose left factor lies in `𝒜 i`. -/
+theorem decomposeTensor_le {i : ι} {C : Submodule R (A ⊗[R] H)}
+    (h : ∀ a ∈ 𝒜 i, ∀ y : H, a ⊗ₜ[R] y ∈ C) : decomposeTensor 𝒜 H i ≤ C := by
+  rw [decomposeTensor_apply]
+  rintro _ ⟨z, rfl⟩
+  induction z using TensorProduct.inductionOn with
+  | tmul x y => exact h x x.property y
+  | add z w hz hw => rw [map_add]; exact add_mem hz hw
+
+/-- If an action on `A` adds degrees, so does the action on the first factor of `A ⊗[R] H`. -/
+instance decomposeTensor.gradedSMul {κ S σ : Type*} [VAdd κ ι] [Semiring S] [Module S A]
+    [SMulCommClass R S A] [SetLike σ S] {𝒮 : κ → σ} [SetLike.GradedSMul 𝒮 𝒜] :
+    SetLike.GradedSMul 𝒮 (decomposeTensor 𝒜 H) where
+  smul_mem {i j a z} ha hz := by
+    have := SMulCommClass.symm R S (A ⊗[R] H)
+    refine decomposeTensor_le (C := (decomposeTensor 𝒜 H (i +ᵥ j)).comap
+      (DistribSMul.toLinearMap R (A ⊗[R] H) a)) (fun x hx y ↦ ?_) hz
+    exact tmul_mem_decomposeTensor (SetLike.GradedSMul.smul_mem ha hx) y
+
 end Module
+
+section Decomposition
+
+variable [AddCommMonoid A] [Module R A] [AddCommGroup H] [Module R H]
+
+/-- A decomposition of `A` induces the decomposition of `A ⊗[R] H` with pieces
+`decomposeTensor 𝒜 H i`. -/
+noncomputable instance decomposeTensor.decomposition [DecidableEq ι] (𝒜 : ι → Submodule R A)
+    [Decomposition 𝒜] : Decomposition (decomposeTensor 𝒜 H) :=
+  tensorDecomposition 𝒜 H
+
+end Decomposition
 
 section One
 
