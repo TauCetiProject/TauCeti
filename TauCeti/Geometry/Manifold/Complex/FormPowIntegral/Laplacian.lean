@@ -28,8 +28,6 @@ is not closed the integral of a Laplacian need not vanish.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.Compatible.isOfType_mapCoeff_ofRealCLM_wedgePow`: the powers `κ^m` of
-  a Hermitian metric have type `(m,m)`.
 * `TauCeti.SmoothTwoForm.Compatible.complexLaplacian_smul_wedgePow_apply`: the pointwise identity.
 * `TauCeti.SmoothTwoForm.Compatible.formPowIntegral_complexLaplacian_eq`: the integral of the
   complex Laplacian.
@@ -59,15 +57,6 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 namespace SmoothTwoForm
 
-/-- The powers of a Hermitian metric have type `(m,m)`. -/
-theorem Compatible.isOfType_mapCoeff_ofRealCLM_wedgePow
-    (hκ : κ.Compatible (ofComplexManifold E X)) (m : ℕ) :
-    (SmoothForm.mapCoeff ofRealCLM (SmoothForm.wedgePow κ m)).IsOfType
-      (ofComplexManifold E X) m m :=
-  (SmoothForm.isOfType_mapCoeff_ofRealCLM_one_one fun x v w ↦
-    (SmoothBundleForm.eval₂_apply κ x _ _).symm.trans ((hκ.invariant.apply x v w).trans
-      (SmoothBundleForm.eval₂_apply κ x v w))).mapCoeff_ofRealCLM_wedgePow m
-
 /-- **The complex Laplacian against the volume form**: on a complex manifold of dimension `m + 1`
 with a Hermitian metric `κ`, `(Δ_κ u) κ^(m+1) = (m + 1) i∂∂bar u ∧ κ^m` at a point where `u` is
 `C²`. -/
@@ -94,7 +83,7 @@ theorem Compatible.formPowIntegral_complexLaplacian_eq
           (finCongr (show 2 * finrank ℂ E = 2 * m + 2 by omega)))
         (fun x ↦ u x • ((ofComplexManifold E X).iDelDelBar (SmoothForm.wedgePow κ m)).val x) := by
   rw [formPowIntegral_eq_integralTopForm_reindex κ _ hm,
-    ← integralTopForm_ddbarForm_wedge _ hu (hκ.isOfType_mapCoeff_ofRealCLM_wedgePow m)
+    ← integralTopForm_ddbarForm_wedge _ hu (hκ.invariant.isOfType_mapCoeff_ofRealCLM_wedgePow m)
       (isClosed_tsupport _).isCompact, integralTopForm_reindex_finCongr (Nat.add_comm (2 * m) 2)]
   have h : (fun x ↦ complexLaplacian E κ u x • (SmoothForm.wedgePow κ (m + 1)).val x) =
       ((m : ℝ) + 1) • LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm 𝓘(ℝ, E) X ℝ q)
