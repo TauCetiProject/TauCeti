@@ -324,7 +324,7 @@ variable {ι R M : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [AddCom
 /-- The conjugate `k' E_{ji} k` of a matrix unit, expanded in matrix units:
 `k' E_{ji} k = ∑ a b, (k i a * k' b j) • E_{ba}`. -/
 theorem mul_single_mul_eq_sum_smul_single (k k' : Matrix ι ι R) (i j : ι) :
-    ∑ a, ∑ b, (k i a * k' b j) • (single b a 1 : Matrix ι ι R) = k' * single j i 1 * k := by
+    k' * single j i 1 * k = ∑ a, ∑ b, (k i a * k' b j) • (single b a 1 : Matrix ι ι R) := by
   ext x y
   simp [Matrix.sum_apply, single_apply, Matrix.mul_single_mul_apply, ite_and, mul_comm]
 
@@ -344,7 +344,7 @@ theorem sum_bilin_conj_single (β : Matrix ι ι R →ₗ[R] Matrix ι ι R →�
         simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul, map_sum,
           map_smul]
     _ = ∑ a, ∑ b, β (single a b 1) (single b a 1) := by
-        simp only [mul_single_mul_eq_sum_smul_single, ← Matrix.mul_assoc, hk, Matrix.one_mul]
+        simp only [← mul_single_mul_eq_sum_smul_single, ← Matrix.mul_assoc, hk, Matrix.one_mul]
         simp [Matrix.mul_assoc, hk]
 
 end ConjSingle

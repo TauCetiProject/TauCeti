@@ -85,12 +85,6 @@ theorem rightLineDeriv_single_eq_of_eventually {f : Matrix ι ι 𝕜 → E} {s 
   rw [ht, diagChar_def]
   simp
 
-omit [DecidableEq ι] in
-/-- The entries of a matrix are analytic functions of the matrix. -/
-private theorem analyticAt_apply_apply [CompleteSpace 𝕜] (a c : ι) (M : Matrix ι ι 𝕜) :
-    AnalyticAt 𝕜 (fun N : Matrix ι ι 𝕜 ↦ N a c) M :=
-  (Matrix.entryLinearMap (R := 𝕜) (α := 𝕜) a c).toContinuousLinearMap.analyticAt _
-
 /-- **The Casimir value of `m_{-w}⁻¹`.** For an injective weight `w` and `Y` invertible with
 `m_{-w}(Y) ≠ 0`, `∑ a b, T_{E_ab} T_{E_ba} m_{-w}⁻¹ (Y) =
 (∑ w_a² + ∑_{w_a < w_b} (w_a - w_b)) m_{-w}(Y)⁻¹`. -/
@@ -104,10 +98,11 @@ theorem rightLineDerivCasimir_inv_principalMinorProd [CompleteSpace 𝕜] {w : �
       ((analyticAt_principalMinorProd (f := id) (fun a c ↦ analyticAt_apply_apply a c Y) hY
           (-w)).continuousAt.eventually_ne hYw)
   have h := rightLineDerivCasimir_eq_smul_of_eventually (-w) (fun a ↦ (w a : 𝕜))
-    (analyticAt_inv_principalMinorProd (f := id) (fun a c ↦ analyticAt_apply_apply a c Y) hY hYw)
+    ((analyticAt_principalMinorProd (f := id) (fun a c ↦ analyticAt_apply_apply a c Y) hY
+      (-w)).fun_inv hYw)
     (hS.mono fun M ⟨hM, hMw⟩ a b hab ↦ by
-      refine rightLineDeriv_single_eq_of_eventually (analyticAt_inv_principalMinorProd (f := id)
-        (fun a c ↦ analyticAt_apply_apply a c M) hM hMw).differentiableAt w ?_
+      refine rightLineDeriv_single_eq_of_eventually ((analyticAt_principalMinorProd (f := id)
+        (fun a c ↦ analyticAt_apply_apply a c M) hM (-w)).fun_inv hMw).differentiableAt w ?_
       have h_det : ∀ᶠ t : 𝕜 in 𝓝 0, (1 + t • single a b (1 : 𝕜)).det ≠ 0 :=
         ContinuousAt.eventually_ne (by fun_prop) (by simp)
       filter_upwards [h_det] with t ht

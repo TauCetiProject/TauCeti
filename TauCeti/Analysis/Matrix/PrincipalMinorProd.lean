@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Analytic.Constructions
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+public import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Analyticity of products of principal minors
@@ -16,10 +18,11 @@ Since a matrix-valued map whose entries are analytic at a point has an analytic 
 (`AnalyticAt.matrix_det`), the product of principal minors `Matrix.principalMinorProd` of such a
 map is analytic at every point where the matrix is invertible
 (`Matrix.analyticAt_principalMinorProd`), the analytic counterpart of
-`Matrix.continuous_principalMinorProd`, and so is its inverse where it does not vanish
-(`Matrix.analyticAt_inv_principalMinorProd`). Likewise, the diagonal character `Matrix.diagChar` is
+`Matrix.continuous_principalMinorProd`. Likewise, the diagonal character `Matrix.diagChar` is
 analytic wherever the diagonal entries of the map are analytic and nonzero
-(`Matrix.analyticAt_diagChar`).
+(`Matrix.analyticAt_diagChar`). For the identity map these apply with
+`Matrix.analyticAt_apply_apply`: the entries of a matrix are analytic functions of it in the
+operator norm.
 
 ## References
 
@@ -53,14 +56,13 @@ theorem analyticAt_principalMinorProd {f : E → Matrix ι ι 𝕜} {x : E}
     · exact hx
     · exact one_ne_zero
 
-/-- The inverse of a product of principal minors is analytic where the product does not vanish:
-if every entry of `f` is analytic at `x`, `f x` is invertible and `(f x).principalMinorProd w ≠ 0`,
-then `y ↦ ((f y).principalMinorProd w)⁻¹` is analytic at `x`. -/
-theorem analyticAt_inv_principalMinorProd {f : E → Matrix ι ι 𝕜} {x : E}
-    (hf : ∀ a c, AnalyticAt 𝕜 (fun y ↦ f y a c) x) (hx : (f x).det ≠ 0) {w : ι → ℤ}
-    (hxw : (f x).principalMinorProd w ≠ 0) :
-    AnalyticAt 𝕜 (fun y ↦ ((f y).principalMinorProd w)⁻¹) x :=
-  (analyticAt_principalMinorProd hf hx w).inv hxw
+omit [DecidableEq ι] in
+open scoped Matrix.Norms.Operator in
+/-- Each entry `N ↦ N a c` of a matrix is an analytic function of the matrix, for the operator
+norm. -/
+theorem analyticAt_apply_apply [CompleteSpace 𝕜] (a c : ι) (M : Matrix ι ι 𝕜) :
+    AnalyticAt 𝕜 (fun N : Matrix ι ι 𝕜 ↦ N a c) M :=
+  (entryLinearMap 𝕜 𝕜 a c).toContinuousLinearMap.analyticAt _
 
 omit [DecidableEq ι] in
 /-- The diagonal character `Matrix.diagChar w` is analytic wherever the diagonal entries of `f`
