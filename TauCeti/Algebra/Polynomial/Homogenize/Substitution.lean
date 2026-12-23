@@ -286,28 +286,54 @@ theorem aeval_homogSubst {A : Type*} [Semiring A] [Algebra R A]
   refine aeval_homogSubst_of_eq_mul hp M ?_
   rw [← mul_assoc, hcomm_nd.eq, mul_assoc, Ring.mul_inverse_cancel _ hx, mul_one]
 
-/-- Evaluating `p.homogSubst n M` at `x` is evaluating the degree-`n` homogenization of `p` at
-`(M₀₀ x + M₀₁, M₁₀ x + M₁₁)`. -/
+/-- Evaluating `p.homogSubst n M` at `x` in a commutative `R`-algebra `A` is evaluating the
+degree-`n` homogenization of `p` at `(M₀₀ x + M₀₁, M₁₀ x + M₁₁)`. -/
+theorem aeval_homogSubst_eq_aeval_homogenize {A : Type*} [CommSemiring A] [Algebra R A]
+    (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) (x : A) :
+    aeval x (p.homogSubst n M) =
+      MvPolynomial.aeval
+        ![algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1),
+          algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)]
+        (p.homogenize n) := by
+  have h : (fun i => aeval x
+      (![C (M 0 0) * X + C (M 0 1), C (M 1 0) * X + C (M 1 1)] i)) =
+      ![algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1),
+        algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)] := by
+    ext i
+    fin_cases i <;> simp
+  rw [homogSubst_eq_aeval, MvPolynomial.comp_aeval_apply, h]
+
+/-- Evaluating `p.homogSubst n M` at `x : R` is evaluating the degree-`n` homogenization of `p`
+at `(M₀₀ x + M₀₁, M₁₀ x + M₁₁)`. -/
 theorem eval_homogSubst_eq_eval_homogenize (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
     (x : R) :
     (p.homogSubst n M).eval x =
       MvPolynomial.eval ![M 0 0 * x + M 0 1, M 1 0 * x + M 1 1] (p.homogenize n) := by
-  have h : (fun i => aeval x
-      (![C (M 0 0) * X + C (M 0 1), C (M 1 0) * X + C (M 1 1)] i)) =
-      ![M 0 0 * x + M 0 1, M 1 0 * x + M 1 1] := by
-    ext i
-    fin_cases i <;> simp
-  rw [homogSubst_eq_aeval, ← coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply, h,
-    MvPolynomial.aeval_eq_eval]
+  simpa [MvPolynomial.aeval_eq_eval] using
+    aeval_homogSubst_eq_aeval_homogenize (A := R) p n M x
 
-/-- At a point `x` where the second linear form `M₁₀ x + M₁₁` vanishes, the substitution
-evaluates to `p.coeff n * (M₀₀ x + M₀₁) ^ n`: only the degree-`n` coefficient survives. -/
-theorem eval_homogSubst_of_mul_add_eq_zero (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
+/-- At a point `x` in an `R`-algebra `A` where the second linear form `M₁₀ x + M₁₁` vanishes,
+evaluating `p.homogSubst n M` at `x` gives `algebraMap R A (p.coeff n) * (M₀₀ x + M₀₁) ^ n`:
+only the degree-`n` coefficient survives. -/
+theorem aeval_homogSubst_of_eq_zero {A : Type*} [Semiring A] [Algebra R A]
+    (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) {x : A}
+    (hx : algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1) = 0) :
+    aeval x (p.homogSubst n M) =
+      algebraMap R A (p.coeff n) * (algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1)) ^ n := by
+  rw [homogSubst_eq_sum, map_sum, Finset.sum_eq_single n]
+  · simp
+  · intro k hk hne
+    have hlt : k < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hne
+    simp [hx, zero_pow (Nat.sub_ne_zero_of_lt hlt)]
+  · simp
+
+/-- At a point `x : R` where the second linear form `M₁₀ x + M₁₁` vanishes, evaluating
+`p.homogSubst n M` at `x` gives `p.coeff n * (M₀₀ x + M₀₁) ^ n`: only the degree-`n`
+coefficient survives. -/
+theorem eval_homogSubst_of_eq_zero (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
     {x : R} (hx : M 1 0 * x + M 1 1 = 0) :
     (p.homogSubst n M).eval x = p.coeff n * (M 0 0 * x + M 0 1) ^ n := by
-  rw [eval_homogSubst_eq_eval_homogenize, ← MvPolynomial.aeval_eq_eval,
-    aeval_homogenize_of_eq_zero p n _ (by simpa using hx)]
-  simp
+  simpa using aeval_homogSubst_of_eq_zero (A := R) p n M hx
 
 section CommRing
 
