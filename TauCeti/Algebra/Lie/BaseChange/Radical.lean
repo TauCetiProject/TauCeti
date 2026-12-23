@@ -221,6 +221,14 @@ open TauCeti.LieAlgebra
 
 variable {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
 
+/-- The scalar-factor action of an automorphism preserves brackets. -/
+private theorem tensorMap_lie (σ : A ≃ₐ[R] A) (x y : A ⊗[R] L) :
+    TensorProduct.map σ.toLinearMap LinearMap.id ⁅x, y⁆ =
+      ⁅TensorProduct.map σ.toLinearMap LinearMap.id x,
+        TensorProduct.map σ.toLinearMap LinearMap.id y⁆ := by
+  simpa only [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap] using
+    ExtendScalars.tensorProduct_map_id_lie σ.toAlgHom x y
+
 /-- The image `(σ ⊗ id) I` of an ideal `I` of `A ⊗[R] L`, described as the preimage of `I` under
 `σ⁻¹ ⊗ id`. -/
 private noncomputable def galoisTranslate (σ : A ≃ₐ[R] A) (I : LieIdeal A (A ⊗[R] L)) :
@@ -229,8 +237,7 @@ private noncomputable def galoisTranslate (σ : A ≃ₐ[R] A) (I : LieIdeal A (
     lie_mem {x y} hy := by
       simp only [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
         Submodule.mem_toAddSubmonoid, Submodule.mem_comap, TauCeti.ScalarAut.semilinearMap_apply,
-        ← TauCeti.ScalarAut.tensorProductMap_eq_smul, ← AlgEquiv.toLinearEquiv_toLinearMap,
-        ← AlgEquiv.toAlgHom_toLinearMap, ExtendScalars.tensorProduct_map_id_lie] at hy ⊢
+        ← TauCeti.ScalarAut.tensorProductMap_eq_smul, tensorMap_lie] at hy ⊢
       exact I.lie_mem hy }
 
 private theorem mem_galoisTranslate {σ : A ≃ₐ[R] A} {I : LieIdeal A (A ⊗[R] L)}
@@ -249,7 +256,7 @@ private theorem isNilpotent_galoisTranslate (σ : A ≃ₐ[R] A) (I : LieIdeal A
       map_add' y z := by ext; simp }
   let f : galoisTranslate σ I →ₗ⁅ℤ⁆ I :=
     { g.toIntLinearMap with
-      map_lie' {y z} := Subtype.ext (ExtendScalars.tensorProduct_map_id_lie σ.symm.toAlgHom (y : A ⊗[R] L) z) }
+      map_lie' {y z} := Subtype.ext (tensorMap_lie σ.symm (y : A ⊗[R] L) z) }
   refine Function.Injective.lieAlgebra_isNilpotent (f := f) fun y z h ↦ Subtype.ext ?_
   have h' : TensorProduct.map σ.symm.toLinearMap LinearMap.id (y : A ⊗[R] L) =
       TensorProduct.map σ.symm.toLinearMap LinearMap.id z := congrArg Subtype.val h

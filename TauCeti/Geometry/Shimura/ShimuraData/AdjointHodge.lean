@@ -116,10 +116,17 @@ theorem hodgeStructure_piece (hh : HasShimuraAdjointHodgeTypes h) (p : ℤ) :
     hh.hodgeStructure.piece p = adjointHodgeComponent h p (-p) :=
   Hodge.HodgeStructureOn.ofDecomposition_piece _ p
 
+/-- The step `F^p` of the Hodge structure on `𝔤` is the sum of the adjoint Hodge components of types
+`(q, -q)` with `p ≤ q`. -/
+@[simp]
+theorem hodgeStructure_F (hh : HasShimuraAdjointHodgeTypes h) (p : ℤ) :
+    hh.hodgeStructure.F p = ⨆ q, ⨆ (_ : p ≤ q), adjointHodgeComponent h q (-q) :=
+  Hodge.HodgeStructureOn.ofDecomposition_F _ p
+
 /-- Under SV1, `F⁰` is the sum of the components of types `(0, 0)` and `(1, -1)`. -/
 theorem hodgeStructure_F_zero (hh : HasShimuraAdjointHodgeTypes h) :
     hh.hodgeStructure.F 0 = adjointHodgeComponent h 0 0 ⊔ adjointHodgeComponent h 1 (-1) := by
-  rw [hodgeStructure, Hodge.HodgeStructureOn.ofDecomposition_F]
+  rw [hodgeStructure_F]
   refine le_antisymm (iSup₂_le fun p hp ↦ ?_)
     (sup_le (le_iSup₂_of_le 0 le_rfl le_rfl) (le_iSup₂_of_le 1 zero_le_one le_rfl))
   by_cases hp1 : 1 < p

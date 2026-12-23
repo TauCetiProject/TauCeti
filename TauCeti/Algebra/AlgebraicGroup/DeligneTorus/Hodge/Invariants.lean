@@ -51,12 +51,7 @@ theorem baseChange_basePointsRepresentation_of_mem_hodgeComponent
     (Comodule.basePointsRepresentation V z).baseChange ℂ v =
       ((realPointsMulEquiv z ^ (-p) * star (realPointsMulEquiv z) ^ (-q) : ℂˣ) : ℂ) • v := by
   rw [← endOfPoint_real_of_mem_hodgeComponent z hv]
-  clear hv
-  induction v using TensorProduct.inductionOn with
-  | add v w hv hw => rw [map_add, map_add, hv, hw]
-  | tmul c x =>
-    rw [LinearMap.baseChange_tmul]
-    rw [← Comodule.endOfPoint_mapValue_algebraOfId_tmul, AlgHom.mapValue_apply, ofConv_toConv]
+  rw [← Comodule.endOfPoint_mapValue_algebraOfId, AlgHom.mapValue_apply, ofConv_toConv]
 
 /-- The characters `z ↦ z ^ (-p) * conj z ^ (-q)` of `S(ℝ) = ℂˣ` are pairwise distinct. -/
 private theorem realCharacter_injective :

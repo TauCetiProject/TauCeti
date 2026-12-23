@@ -145,17 +145,14 @@ theorem basePointsAdjointLieEquiv_symm (g : WithConv (H →ₐ[R] R)) :
     LieEquiv.trans_apply] using h
 
 /-- **The differential of conjugation by a base-valued point `g` is `Ad g`**, on cotangent duals. -/
+@[simp]
 theorem dualCotangentMap_pointConjugationBialgEquiv
     (g : WithConv (H →ₐ[R] R)) :
     dualCotangentMap (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
       (basePointsAdjointLieEquiv g).toLinearMap := by
   let := adjointComodule (R := R) (H := H)
   refine LinearMap.ext fun x ↦ (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective ?_
-  have h : tangentScalarExtensionEquiv
-      (Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv (1 ⊗ₜ[R] x)) =
-      adDerivation R (pointInCounitAlgebra R g) (tangentScalarExtensionEquiv (1 ⊗ₜ[R] x)) := by
-    have := tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R R) g (1 ⊗ₜ[R] x)
-    rwa [← adjointComodule_endOfPoint_eq_adjointActionHom] at this
+  have h := tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of R R) g (1 ⊗ₜ[R] x)
   rw [Comodule.endOfPoint_tmul, one_smul,
     Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation,
     tangentScalarExtensionEquiv_one_tmul_self, tangentScalarExtensionEquiv_one_tmul_self] at h
@@ -164,6 +161,7 @@ theorem dualCotangentMap_pointConjugationBialgEquiv
 
 /-- `Derivation.dualCotangentMap_pointConjugationBialgEquiv` for the categorical isomorphism
 `CommHopfAlgCat.innerConjugationIso`. -/
+@[simp]
 theorem _root_.CommHopfAlgCat.dualCotangentMap_innerConjugationIso (H : _root_.CommHopfAlgCat.{u} R)
     [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)]

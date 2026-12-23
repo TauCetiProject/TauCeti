@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Adjoint Hodge components for the Deligne torus
@@ -225,6 +226,27 @@ theorem baseChange_adjointRealAction_of_mem_adjointHodgeComponent
   rw [adjointRealAction_def]
   exact baseChange_basePointsRepresentation_of_mem_hodgeComponent z
     ((adjointHodgeComponent_def h p q).le hv)
+
+/-- The character of type `(p, q)` takes the value `e^{πi/4}^(q - p)` at `eighthRootPoint`. -/
+private theorem eighthRootPoint_character (p q : ℤ) :
+    ((realPointsMulEquiv eighthRootPoint ^ (-p) *
+      star (realPointsMulEquiv eighthRootPoint) ^ (-q) : ℂˣ) : ℂ) =
+      Complex.exp (Real.pi / 4 * Complex.I) ^ (q - p) := by
+  have hz : Complex.exp (Real.pi / 4 * Complex.I) ∈ Metric.sphere (0 : ℂ) 1 :=
+    mem_sphere_zero_iff_norm.2 (by exact_mod_cast Complex.norm_exp_ofReal_mul_I (Real.pi / 4))
+  rw [← neg_sub_neg, ← Complex.zpow_mul_conj_zpow_of_mem_sphere hz, map_zpow₀, starRingEnd_apply]
+  simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.coe_star,
+    coe_realPointsMulEquiv_eighthRootPoint]
+
+/-- The point `e^{πi/4}` acts on the adjoint Hodge component of type `(p, -p)` by `i^(-p)`. -/
+theorem baseChange_adjointRealAction_eighthRootPoint_of_mem
+    {h : H ⟶ CommHopfAlgCat.of ℝ S} {p : ℤ} {v : ℂ ⊗[ℝ] 𝔤}
+    (hv : v ∈ adjointHodgeComponent h p (-p)) :
+    (adjointRealAction h eighthRootPoint).baseChange ℂ v = Complex.I ^ (-p) • v := by
+  rw [baseChange_adjointRealAction_of_mem_adjointHodgeComponent h _ hv, eighthRootPoint_character,
+    show -p - p = 2 * -p by omega, zpow_mul, zpow_ofNat, ← Complex.exp_natCast_mul]
+  rw [show ((2 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) = Real.pi / 2 * Complex.I by push_cast; ring,
+    Complex.exp_pi_div_two_mul_I]
 
 /-- The Lie subalgebra `𝔨` of `𝔤` fixed by the adjoint action of `S(ℝ)` through `h`. It is the Lie
 algebra centralizing `h`. -/
