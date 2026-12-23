@@ -121,7 +121,8 @@ theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] 
     simp at hq
   set R := max B (|η| * M / (1 - |1 - η * μ|))
   -- Almost surely the oracles are bounded by `|μ| * R + M`, since the iterates are bounded by `R`.
-  refine h.not_ae_tendsto_of_constant_step hη hτ hvar (G := |μ| * R + M) fun n ↦ ?_
+  refine h.not_ae_tendsto_of_not_tendsto_step (mt tendsto_const_nhds_iff.1 hη) hτ hvar
+    (G := |μ| * R + M) fun n ↦ ?_
   filter_upwards [ae_all_iff.2 hM, hB] with ω hMω hBω
   calc ‖g n ω‖ ≤ ‖∇ f (x n ω)‖ + ‖g n ω - ∇ f (x n ω)‖ := norm_le_insert' _ _
     _ ≤ |μ| * R + M := by

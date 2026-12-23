@@ -46,10 +46,11 @@ theorem turns them into statements about almost every path.
 * For a `μ`-strongly convex `K`-smooth `f` with `0 < μ` and `∑ n, η n = ∞`, the iterates converge
   almost surely to the minimizer, in any real Hilbert space: quadratic growth
   `μ / 2 * ‖y - xstar‖ ^ 2 ≤ f y - f xstar` forces the limit of `‖x n ω - xstar‖` to be `0`.
-* Decreasing steps are needed: with a constant step `η ≠ 0`, bounded oracles and conditional
-  variance at least `τ ^ 2` with `τ ≠ 0`, the iterates do not converge almost surely, for any `f`.
-  Along a convergent path the oracles `g n = η⁻¹ • (x n - x (n + 1))` would tend to `0`, and by
-  dominated convergence so would `E[‖g n‖ ^ 2] ≥ τ ^ 2`.
+* Steps tending to `0` are needed: if `η n` does not tend to `0`, the oracles are bounded and their
+  conditional variance is at least `τ ^ 2` with `τ ≠ 0`, then the iterates do not converge almost
+  surely, for any `f`. Along a convergent path the oracles `g n = (η n)⁻¹ • (x n - x (n + 1))`
+  would tend to `0` as `n → ∞` through the indices with `ε ≤ |η n|`, and by dominated convergence
+  so would `E[‖g n‖ ^ 2] ≥ τ ^ 2 * P(Ω)`.
 
 ## Main statements
 
@@ -63,8 +64,8 @@ theorem turns them into statements about almost every path.
   functions.
 * `TauCeti.sgd_convex_ae_tendsto`: almost sure convergence to a minimizer in finite dimension.
 * `TauCeti.sgd_strongConvex_ae_tendsto`: almost sure convergence for strongly convex functions.
-* `TauCeti.IsSGD.not_ae_tendsto_of_constant_step`: no almost sure convergence with a constant
-  step and nondegenerate bounded oracles.
+* `TauCeti.IsSGD.not_ae_tendsto_of_not_tendsto_step`: no almost sure convergence with
+  nondegenerate bounded oracles and steps that do not tend to `0`, such as a constant step.
 
 ## References
 
@@ -254,16 +255,17 @@ theorem ae_tendsto_norm_sub (h : IsSGD ℱ P f η σ x g) (hc : ConvexOn ℝ uni
     ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ ‖x n ω - xstar‖) atTop (𝓝 l) :=
   (h.ae_summable_and_tendsto_of_convex hc hf hmin hx hη hsq).mono fun _ hω ↦ hω.2
 
-/-! ### Constant steps -/
+/-! ### Steps that do not tend to zero -/
 
-/-- **A constant step does not give almost sure convergence.** Let the oracles of stochastic
-gradient descent with a constant step `η ≠ 0` be bounded, `‖g n‖ ≤ G`, and have conditional
-variance at least `τ ^ 2` with `τ ≠ 0`. Then it is not true that the iterates `x n ω` converge for
-almost every `ω`, whatever `f`. The conditional variance need not be constant: it may vary between
-`τ ^ 2` and the upper bound `σ ^ 2` of `IsSGD`. So the condition `∑ n, η n ^ 2 < ∞` of the almost
-sure convergence theorems cannot be dropped in favour of a constant step, however small. -/
-theorem not_ae_tendsto_of_constant_step [NeZero P] {η G τ : ℝ}
-    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hη : η ≠ 0) (hτ : τ ≠ 0)
+/-- **Steps that do not tend to `0` do not give almost sure convergence.** Let the steps `η n` of
+stochastic gradient descent not tend to `0`, for instance a constant step `η ≠ 0`. Let the oracles
+be bounded, `‖g n‖ ≤ G`, and have conditional variance at least `τ ^ 2` with `τ ≠ 0`. Then it is not
+true that the iterates `x n ω` converge for almost every `ω`, whatever `f`. The conditional variance
+need not be constant: it may vary between `τ ^ 2` and the upper bound `σ ^ 2` of `IsSGD`. So the
+condition `∑ n, η n ^ 2 < ∞` of the almost sure convergence theorems cannot be dropped in favour of
+a constant step, however small. -/
+theorem not_ae_tendsto_of_not_tendsto_step [NeZero P] {G τ : ℝ}
+    (h : IsSGD ℱ P f η σ x g) (hη : ¬ Tendsto η atTop (𝓝 0)) (hτ : τ ≠ 0)
     (hvar : ∀ n, (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
     (hG : ∀ n, ∀ᵐ ω ∂P, ‖g n ω‖ ≤ G) :
     ¬ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ x n ω) atTop (𝓝 l) := by
@@ -279,24 +281,31 @@ theorem not_ae_tendsto_of_constant_step [NeZero P] {η G τ : ℝ}
       exact h₂.trans (le_add_of_nonneg_left (sq_nonneg _))
     rw [← integral_condExp (ℱ.le n), ← smul_eq_mul, ← integral_const]
     exact integral_mono_ae (integrable_const _) integrable_condExp hle
-  -- Along a convergent path the oracles `g n = η⁻¹ • (x n - x (n + 1))` tend to `0`.
-  have hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ ‖g n ω‖ ^ 2) atTop (𝓝 0) := by
+  -- Let `L` be the limit `n → ∞` through the indices with `ε ≤ |η n|`, for some `ε > 0`.
+  obtain ⟨ε, hε, hfreq⟩ : ∃ ε > 0, ∃ᶠ n in atTop, ε ≤ |η n| := by
+    simpa [Metric.tendsto_nhds, Filter.Frequently] using hη
+  let L : Filter ℕ := atTop ⊓ 𝓟 {n | ε ≤ |η n|}
+  have : L.NeBot := frequently_mem_iff_neBot.1 hfreq
+  -- Along a convergent path the oracles `g n = (η n)⁻¹ • (x n - x (n + 1))` tend to `0` along `L`.
+  have hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ ‖g n ω‖ ^ 2) L (𝓝 0) := by
     filter_upwards [hconv] with ω ⟨l, hl⟩
-    have hg : Tendsto (fun n ↦ η⁻¹ • (x n ω - x (n + 1) ω)) atTop (𝓝 (η⁻¹ • (l - l))) :=
-      (hl.sub (hl.comp (tendsto_add_atTop_nat 1))).const_smul η⁻¹
-    rw [sub_self, smul_zero] at hg
-    have heq (n : ℕ) : η⁻¹ • (x n ω - x (n + 1) ω) = g n ω := by
-      rw [h.step, sub_sub_cancel, smul_smul, inv_mul_cancel₀ hη, one_smul]
-    simpa only [heq, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] using
-      hg.norm.pow 2
-  -- Dominated convergence gives `E[‖g n‖ ^ 2] → 0`, contradicting the lower bound.
-  have hdom := tendsto_integral_of_dominated_convergence (F := fun n ω ↦ ‖g n ω‖ ^ 2)
+    have hd : Tendsto (fun n ↦ ε⁻¹ * ‖x n ω - x (n + 1) ω‖) L (𝓝 0) := by
+      simpa using ((hl.sub (hl.comp (tendsto_add_atTop_nat 1))).norm.const_mul ε⁻¹).mono_left
+        (inf_le_left : L ≤ atTop)
+    have hg : Tendsto (fun n ↦ ‖g n ω‖) L (𝓝 0) := by
+      refine squeeze_zero' (.of_forall fun n ↦ norm_nonneg _) ?_ hd
+      filter_upwards [mem_inf_of_right (mem_principal_self _)] with n (hn : ε ≤ |η n|)
+      rw [h.step, sub_sub_cancel, norm_smul, Real.norm_eq_abs, le_inv_mul_iff₀ hε]
+      gcongr
+    simpa using hg.pow 2
+  -- Dominated convergence gives `E[‖g n‖ ^ 2] → 0` along `L`, contradicting the lower bound.
+  have hdom := tendsto_integral_filter_of_dominated_convergence (F := fun n ω ↦ ‖g n ω‖ ^ 2)
     (fun _ ↦ G ^ 2)
-    (fun n ↦ (h.memLp_oracle n).aestronglyMeasurable.norm.pow 2) (integrable_const _)
-    (fun n ↦ by
+    (.of_forall fun n ↦ (h.memLp_oracle n).aestronglyMeasurable.norm.pow 2)
+    (.of_forall fun n ↦ by
       filter_upwards [hG n] with ω hω
       rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact pow_le_pow_left₀ (norm_nonneg _) hω 2) hlim
+      exact pow_le_pow_left₀ (norm_nonneg _) hω 2) (integrable_const _) hlim
   rw [integral_zero] at hdom
   have hpos : 0 < P.real univ * τ ^ 2 := mul_pos measureReal_univ_pos (by positivity)
   exact (ge_of_tendsto' hdom hlow).not_gt hpos
