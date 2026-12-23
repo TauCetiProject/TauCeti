@@ -206,15 +206,6 @@ lemma ulift_hom_ext {P : Torsor G}
   obtain ⟨⟨p⟩, rfl⟩ := (P.uliftSectionsEquiv U).surjective x
   exact h U p
 
-/-- A morphism of torsors is determined by its lift. -/
-lemma uliftMap_injective {P Q : Torsor G} :
-    Function.Injective (uliftMap.{w'} : (P ⟶ Q) → (P.ulift.{w'} ⟶ Q.ulift.{w'})) := by
-  intro f g h
-  ext U p
-  have := congrArg (fun k ↦ k.hom.hom.app U (P.uliftSectionsEquiv U (ULift.up p))) h
-  rw [uliftMap_hom_app_uliftSectionsEquiv, uliftMap_hom_app_uliftSectionsEquiv] at this
-  exact ULift.up_injective ((Q.uliftSectionsEquiv U).injective this)
-
 /-- Lifting the isomorphism descended from `e` gives back `e`. -/
 @[simp]
 lemma uliftMap_isoOfUliftIso_hom {P Q : Torsor G} (e : P.ulift.{w'} ≅ Q.ulift.{w'}) :
@@ -239,7 +230,8 @@ def uliftFunctor : Torsor G ⥤ Torsor ((sheafCompose J GrpCat.uliftFunctor.{w',
   map f := uliftMap f
 
 instance : (uliftFunctor.{w'} G).Faithful where
-  map_injective h := uliftMap_injective h
+  map_injective h := hom_ext
+    ((sheafCompose J CategoryTheory.uliftFunctor.{w', w}).map_injective (congrArg Hom.hom h))
 
 instance : (uliftFunctor.{w'} G).Full where
   map_surjective {P Q} (f : P.ulift.{w'} ⟶ Q.ulift.{w'}) :=
