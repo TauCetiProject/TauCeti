@@ -30,6 +30,9 @@ preserves the fibre degree
 zero on every geometric fibre of `f'` exactly when its image has degree zero on every geometric
 fibre of `f` (`relativePicardPresheafBaseChangeIso_hom_app_mem_iff`).
 
+At any field-valued point of a test scheme, `relativePicardFiberDegree_mk_eq_eulerDegree_pullback`
+computes the degree using the iterated pullback of the family and of the line-bundle class.
+
 Base change along a geometric point `Spec Ω ⟶ Spec L` of a point `g : Spec L ⟶ S` with values in a
 field only extends the ground field of the fibre `X_L = Spec L ×_S X`. When `X_L` is
 quasi-compact and quasi-separated, this does not change the Euler-characteristic degree of a line
@@ -167,6 +170,29 @@ theorem relativePicardPresheafBaseChangeIso_hom_app_mem_iff
 end FiberDegree
 
 section FieldPoint
+
+/-- At a field-valued point of a test scheme, the degree is the Euler degree of the line-bundle
+class pulled back to the fibre of the family over the test scheme. -/
+theorem relativePicardFiberDegree_mk_eq_eulerDegree_pullback {W : Scheme.{u}} (g : W ⟶ S)
+    {K : Type u} [Field K] (ξ : Spec (.of K) ⟶ W) (a : LineBundleClass (pullback g f)) :
+    relativePicardFiberDegree f (T := Opposite.op (Over.mk g)) ξ (QuotientGroup.mk a) =
+      letI : (pullback (pullback.fst g f) ξ).Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
+      LineBundleClass.eulerDegree K
+        (LineBundleClass.pullback (pullback.fst (pullback.fst g f) ξ) a) := by
+  let α := (pullbackRightPullbackFstIso g f ξ).symm
+  let β := pullbackSymmetry ξ (pullback.fst g f)
+  let e := α ≪≫ β
+  let _ : (pullback (ξ ≫ g) f).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  let _ : (pullback (pullback.fst g f) ξ).Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
+  have hbase : e.hom ≫ pullback.snd (pullback.fst g f) ξ = pullback.fst (ξ ≫ g) f := by
+    simp [e, α, β]
+  have hfibre : e.hom ≫ pullback.fst (pullback.fst g f) ξ =
+      pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp) := by
+    apply pullback.hom_ext <;> simp [e, α, β]
+  have he := LineBundleClass.eulerDegree_pullback_of_isIso (k := K) e.hom hbase
+    (LineBundleClass.pullback (pullback.fst (pullback.fst g f) ξ) a)
+  rw [LineBundleClass.pullback_comp, hfibre] at he
+  exact (relativePicardFiberDegree_mk f (T := Opposite.op (Over.mk g)) ξ a).trans he
 
 /-- At the identity point of a field spectrum, the fibre degree is the Euler degree of
 the line bundle on the fibre itself. No finiteness assumption on the fibre is needed. -/
