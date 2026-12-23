@@ -156,14 +156,6 @@ lemma overMapPullback_map_left (a : V ⟶ U) {A B : TorsorWithMap X U} (f : A �
     ((overMapPullback a).map f).left = (Torsor.overMapPullback a).map f.left :=
   (rfl)
 
-/-- On sections, the restriction of a morphism `f` along `a` is `f` over the image under
-`Over.map a`. -/
-lemma overMapPullback_map_left_hom_hom_app (a : V ⟶ U) {A B : TorsorWithMap X U} (f : A ⟶ B)
-    (T : (Over V)ᵒᵖ) (p : A.left.sheaf.obj.obj (op ((Over.map a).obj T.unop))) :
-    ((overMapPullback a).map f).left.hom.hom.app T p =
-      f.left.hom.hom.app (op ((Over.map a).obj T.unop)) p :=
-  Torsor.overMapPullback_map_hom_hom_app a f.left T p
-
 variable (X) in
 /-- The restriction along an identity is the identity, through `Torsor.overMapPullbackId`. -/
 def overMapPullbackId (U : C) : overMapPullback (X := X) (𝟙 U) ≅ 𝟭 _ :=
@@ -510,7 +502,7 @@ private lemma overMapPullback_map_trivialHom_left_hom_hom_app (a : V ⟶ U)
     ((overMapPullback a).map (trivialHom g h)).left.hom.hom.app T p =
       p * G.obj.map T.unop.hom.op (G.obj.map a.op g⁻¹) := by
   rw [← Functor.map_comp_apply, ← op_comp, ← Over.map_obj_hom]
-  exact (overMapPullback_map_left_hom_hom_app a (trivialHom g h) T p).trans
+  exact (Torsor.overMapPullback_map_hom_hom_app a (trivialHom g h).left T p).trans
     (trivialHom_left_hom_hom_app g h (op ((Over.map a).obj T.unop)) p)
 
 /-- The restriction of `trivialOverMapPullbackIso` along `b` is the identity on sections. -/
@@ -518,7 +510,7 @@ private lemma overMapPullback_map_trivialOverMapPullbackIso_hom_left_hom_hom_app
     (b : W ⟶ V) (x : X.sheaf.obj.obj (op U)) (y : X.sheaf.obj.obj (op V))
     (h : X.sheaf.obj.map a.op x = y) (T : (Over W)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
     ((overMapPullback b).map (trivialOverMapPullbackIso a x y h).hom).left.hom.hom.app T p = p :=
-  (overMapPullback_map_left_hom_hom_app b (trivialOverMapPullbackIso a x y h).hom T p).trans
+  (Torsor.overMapPullback_map_hom_hom_app b (trivialOverMapPullbackIso a x y h).hom.left T p).trans
     (trivialOverMapPullbackIso_hom_left_hom_hom_app a x y h (op ((Over.map b).obj T.unop)) p)
 
 /-- The isomorphisms `trivialOverMapPullbackIso` are natural: they carry the restriction of
