@@ -44,9 +44,10 @@ precomposes with `· ∘ f` (`TauCeti.CMType.weightJumps_induced`).
 * `TauCeti.CMType.weightJumps_of_mem`, `TauCeti.CMType.weightJumps_of_notMem`, and
   `TauCeti.CMType.mem_weightJumps_of_mem`: unfolding and membership criteria according to whether
   `σ ∈ Φ`.
-* `TauCeti.CMType.weightExponent_of_mem`, `TauCeti.CMType.weightExponent_of_notMem`, and
+* `TauCeti.CMType.weightExponent_of_mem`, `TauCeti.CMType.weightExponent_of_notMem`,
+  `TauCeti.CMType.map_weightExponent`, and
   `TauCeti.CMType.mem_weightJumps_iff_exists_weightExponent_eq`: the values of `weightExponent`,
-  and the jumps as its entries.
+  and the jumps as the multiset of its entries.
 * `TauCeti.CMType.card_weightJumps`: there are `N` jumps at every embedding.
 * `TauCeti.CMType.nodup_weightJumps`: the jumps of a dominant weight at every embedding are
   pairwise distinct.
@@ -132,8 +133,7 @@ theorem mem_weightJumps_of_mem (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight (
 open scoped Classical in
 /-- The **jumps of `κ` at `σ`** as a vector: `j - λ_j` if `σ ∈ Φ`, and `λ_{N-1-j} + j` otherwise,
 with `λ = κ_v` the dominant weight at the place `v` of `σ`. Its entries are the jumps
-`TauCeti.CMType.weightJumps Φ κ σ`
-(`TauCeti.CMType.mem_weightJumps_iff_exists_weightExponent_eq`). -/
+`TauCeti.CMType.weightJumps Φ κ σ`, with multiplicity (`TauCeti.CMType.map_weightExponent`). -/
 noncomputable def weightExponent (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight (InfinitePlace E) N)
     (σ : E →+* ℂ) (j : Fin N) : ℤ :=
   if σ ∈ Φ then (j : ℤ) - (κ (InfinitePlace.mk σ)).val j
@@ -151,18 +151,26 @@ theorem weightExponent_of_notMem (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight
     Φ.weightExponent κ σ j = (κ (InfinitePlace.mk σ)).val j.rev + j :=
   ite_eq_right hσ
 
+/-- The multiset of entries of `weightExponent Φ κ σ` is the multiset of jumps of `κ` at `σ`. -/
+theorem map_weightExponent (Φ : CMType E) {N : ℕ} (κ : EmbeddingWeight (InfinitePlace E) N)
+    (σ : E →+* ℂ) :
+    (Finset.univ : Finset (Fin N)).val.map (Φ.weightExponent κ σ) = Φ.weightJumps κ σ := by
+  by_cases hσ : σ ∈ Φ
+  · rw [Φ.weightJumps_of_mem κ hσ, DominantWeight.hodgeMultiset_eq_map_rev]
+    refine Multiset.map_congr rfl fun j _ ↦ ?_
+    rw [Φ.weightExponent_of_mem κ hσ, DominantWeight.hodgeShift_dual_apply, Fin.rev_rev,
+      DominantWeight.hodgeShift_apply]
+    ring
+  · rw [Φ.weightJumps_of_notMem κ hσ, DominantWeight.hodgeMultiset_eq_map_rev]
+    refine Multiset.map_congr rfl fun j _ ↦ ?_
+    rw [Φ.weightExponent_of_notMem κ hσ, DominantWeight.hodgeShift_apply, Fin.val_rev]
+    omega
+
 /-- The jumps of `κ` at `σ` are the entries of `weightExponent Φ κ σ`. -/
 theorem mem_weightJumps_iff_exists_weightExponent_eq (Φ : CMType E) {N : ℕ}
     (κ : EmbeddingWeight (InfinitePlace E) N) {σ : E →+* ℂ} {z : ℤ} :
     z ∈ Φ.weightJumps κ σ ↔ ∃ j, Φ.weightExponent κ σ j = z := by
-  by_cases hσ : σ ∈ Φ
-  · simp only [Φ.mem_weightJumps_of_mem κ hσ, Φ.weightExponent_of_mem κ hσ]
-  · rw [Φ.weightJumps_of_notMem κ hσ, DominantWeight.mem_hodgeMultiset]
-    refine Fin.revPerm.exists_congr fun i ↦ ?_
-    rw [Φ.weightExponent_of_notMem κ hσ, Fin.revPerm_apply, Fin.rev_rev,
-      DominantWeight.hodgeShift_apply, Fin.val_rev]
-    have := i.isLt
-    omega
+  simp [← Φ.map_weightExponent κ σ]
 
 /-- Passing to the complementary CM type `star Φ` has the same effect as conjugating `σ`. -/
 @[simp]

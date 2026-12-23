@@ -47,7 +47,8 @@ the place of either of its two complex embeddings `σ`. Hence its norm and trace
   an element is totally positive exactly when it is positive at `v₁` and at `v₂`.
 * `TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two`: an imaginary quadratic field has a
   single infinite place. Hence (`NumberField.ComplexEmbedding.eq_or_eq_star_of_finrank_eq_two`)
-  its complex embeddings are any one of them and its conjugate, and
+  its complex embeddings are any one of them and its conjugate, with values as in
+  `NumberField.ComplexEmbedding.apply_eq_ite_of_finrank_eq_two`, and
   (`NumberField.ComplexEmbedding.prod_eq_mul_star_of_finrank_eq_two`) a product over them has
   these two factors.
 * `TauCeti.NumberField.abs_norm_eq_norm_sq_of_finrank_eq_two`,
@@ -56,9 +57,11 @@ the place of either of its two complex embeddings `σ`. Hence its norm and trace
 
 ## Provenance
 
-`NumberField.ComplexEmbedding.eq_or_eq_star_of_finrank_eq_two` and
+`NumberField.ComplexEmbedding.eq_or_eq_star_of_finrank_eq_two`,
+`NumberField.ComplexEmbedding.apply_eq_ite_of_finrank_eq_two` and
 `NumberField.ComplexEmbedding.prod_eq_mul_star_of_finrank_eq_two` are adapted from
-`New.Variety.conjugate_eq_iff_ne` and `New.Variety.pair_star_eq_univ` in
+`New.Variety.conjugate_eq_iff_ne`, `New.Variety.apply_eq_ite_comp_eq` and
+`New.Variety.pair_star_eq_univ` in
 `src/Lib/Shimura/Transfer/WeightOccurs.lean` of the community repository
 `https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), which descends from `https://github.com/lsernau/grh-lean`.
@@ -177,6 +180,14 @@ theorem eq_or_eq_star_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) (σ τ :
   (InfinitePlace.mk_eq_iff.1
     (TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two hK τ (InfinitePlace.mk σ))).imp
       Eq.symm Eq.symm
+
+/-- The value at `x` of a complex embedding `τ` of an imaginary quadratic field is `σ x` if `τ = σ`,
+and the conjugate of `σ x` otherwise. -/
+theorem apply_eq_ite_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) (σ τ : K →+* ℂ)
+    [Decidable (τ = σ)] (x : K) : τ x = if τ = σ then σ x else star (σ x) := by
+  split_ifs with h
+  · rw [h]
+  · rw [(eq_or_eq_star_of_finrank_eq_two hK σ τ).resolve_left h, RingHom.star_apply]
 
 /-- A product over the complex embeddings of an imaginary quadratic field is the product of the
 factors at `σ` and at its conjugate. -/

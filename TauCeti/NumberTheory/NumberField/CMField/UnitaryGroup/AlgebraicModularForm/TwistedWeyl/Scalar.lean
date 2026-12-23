@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 
 /-!
@@ -33,8 +33,8 @@ the twisted Weyl representation of `GL_a(E)`.
 
 ## Provenance
 
-Adapted from `New.Variety.weightRep_entryConj_eq_twistedWeylRep`,
-`New.Variety.apply_eq_ite_comp_eq` and `New.Variety.exists_twistedWeylRep_scalar` in
+Adapted from `New.Variety.weightRep_entryConj_eq_twistedWeylRep` and
+`New.Variety.exists_twistedWeylRep_scalar` in
 `src/Lib/Shimura/Transfer/WeightOccurs.lean` of the community repository
 `https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
 which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. There the
@@ -63,8 +63,8 @@ theorem twistedWeylRep_eq_smul_id_of_twistedWeylMatrix_eq {p : InfinitePlace E �
     (h : Φ.twistedWeylMatrix κ p m z = c • 1) :
     Φ.twistedWeylRep κ p m z = c • LinearMap.id :=
   LinearMap.ext fun x ↦ DualWeylModule.WeylCoord.ext (by
-    rw [coords_twistedWeylRep, h, smul_mulVec, one_mulVec, LinearMap.smul_apply, LinearMap.id_apply,
-      DualWeylModule.WeylCoord.coords_smul])
+    rw [coords_twistedWeylRep_apply, h, smul_mulVec, one_mulVec, LinearMap.smul_apply,
+      LinearMap.id_apply, DualWeylModule.WeylCoord.coords_smul])
 
 /-! ### Unitary matrices -/
 
@@ -98,7 +98,7 @@ theorem twistedWeylRep_map_star (p : InfinitePlace E → Prop) [DecidablePred p]
       ← RingHom.map_det, hwinv, star_eq_conjTranspose, det_conjTranspose, starRingEnd_apply,
       star_star]
   refine LinearMap.ext fun x ↦ DualWeylModule.WeylCoord.ext ?_
-  rw [coords_twistedWeylRep, coords_schurWeightRep_apply]
+  rw [coords_twistedWeylRep_apply, coords_schurWeightRep_apply]
   congr 1
   simp only [twistedWeylMatrix_apply, hdet,
     IsCMField.prod_ringHom_eq_one_of_mul_star_eq_one hd, one_pow, one_smul]
@@ -125,19 +125,6 @@ theorem twistedWeylRep_map_star (p : InfinitePlace E → Prop) [DecidablePred p]
 variable {K₀ : Type*} [Field K₀] [NumberField K₀] [IsTotallyComplex K₀]
   [Algebra.IsQuadraticExtension ℚ K₀]
 
-omit [NumberField E] [DecidableEq (InfinitePlace E)] [IsCMField E] in
-/-- `Φ_v ∘ i` is `s₀` or its conjugate. -/
-private theorem embedding_apply_eq_ite (i : K₀ →+* E) (s₀ : K₀ →+* ℂ) (v : InfinitePlace E)
-    [Decidable ((Φ.embedding v).comp i = s₀)] (x : K₀) :
-    Φ.embedding v (i x) = if (Φ.embedding v).comp i = s₀ then s₀ x else star s₀ x := by
-  by_cases hv : (Φ.embedding v).comp i = s₀
-  · rw [ite_eq_left hv, ← RingHom.comp_apply, hv]
-  · rw [ite_eq_right hv, ← RingHom.comp_apply]
-    rcases ComplexEmbedding.eq_or_eq_star_of_finrank_eq_two
-      (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀) s₀ ((Φ.embedding v).comp i) with h | h
-    · exact absurd h hv
-    · rw [h]
-
 omit [DecidableEq (InfinitePlace E)] in
 /-- Each component of the extended embedding of the scalar `conj(i(x))` is the scalar
 `(conj s₀)(x) ^ ε`, with `ε = 1` where `Φ_v ∘ i = s₀` and `ε = -1` elsewhere. -/
@@ -148,7 +135,9 @@ private theorem extendedEmbedding_scalar_conj (i : K₀ →+* E) (s₀ : K₀ �
         (GeneralLinearGroup.scalar (Fin a) (Units.map ((starRingEnd E).comp i).toMonoidHom x)) v =
       GeneralLinearGroup.scalar (Fin a) (Units.map (star s₀).toMonoidHom x ^
         (if (Φ.embedding v).comp i = s₀ then 1 else -1 : ℤ)) := by
-  have hcomp := Φ.embedding_apply_eq_ite i s₀ v (x : K₀)
+  have hcomp : Φ.embedding v (i x) = if (Φ.embedding v).comp i = s₀ then s₀ x else star (s₀ x) :=
+    ComplexEmbedding.apply_eq_ite_of_finrank_eq_two
+      (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀) s₀ ((Φ.embedding v).comp i) x
   have h1 : Φ.embedding v ((starRingEnd E) (i x)) = star (Φ.embedding v (i x)) :=
     IsCMField.complexEmbedding_complexConj E _ _
   rw [Φ.extendedEmbedding_scalar]
@@ -173,7 +162,9 @@ private theorem prod_det_scalar_inv (i : K₀ →+* E) (s₀ : K₀ →+* ℂ) (
   have hpair (v : InfinitePlace E) :
       Φ.embedding v (star (i x)) * star (Φ.embedding v) (star (i x)) = s₀ x * star s₀ x := by
     rw [RingHom.star_apply, IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj,
-      Complex.star_def, Complex.conj_conj, Φ.embedding_apply_eq_ite i s₀ v, RingHom.star_apply,
+      Complex.star_def, Complex.conj_conj, RingHom.star_apply,
+      ← RingHom.comp_apply (Φ.embedding v) i, ComplexEmbedding.apply_eq_ite_of_finrank_eq_two
+        (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀) s₀ ((Φ.embedding v).comp i),
       Complex.star_def]
     split_ifs
     · rw [mul_comm]
@@ -204,22 +195,24 @@ theorem exists_twistedWeylRep_scalar (i : K₀ →+* E) (s₀ : K₀ →+* ℂ) 
   refine ⟨fun s ↦ if s = s₀ then (μ : ℤ) else μ - B, by simp, fun x ↦ ?_⟩
   set T : ℂˣ := Units.map (star s₀).toMonoidHom x with hTdef
   have hT : star s₀ x = T := rfl
+  have hs₀ne : star s₀ ≠ s₀ := fun h ↦
+    IsTotallyComplex.complexEmbedding_not_isReal s₀ (ComplexEmbedding.isReal_iff.2 h)
   have key : (((s₀ x * T) ^ Nat.card Φ)⁻¹ ^ a) ^ m * (T : ℂ) ^ B =
       s₀ x ^ (-(μ : ℤ)) * (T : ℂ) ^ (-((μ : ℤ) - B)) := by
-    rw [show -((μ : ℤ) - B) = -(μ : ℤ) + B by ring, zpow_add₀ T.ne_zero, _root_.zpow_neg,
-      _root_.zpow_neg, zpow_natCast, zpow_natCast, ← mul_assoc, ← mul_inv, ← mul_pow, hμ, inv_pow,
-      inv_pow, ← pow_mul, ← pow_mul, show Nat.card Φ * (a * m) = m * a * Nat.card Φ by ring]
+    simp only [neg_sub, zpow_sub₀ T.ne_zero, _root_.zpow_neg, zpow_natCast, hμ, inv_pow, mul_pow]
+    ring
   refine twistedWeylRep_eq_smul_id_of_twistedWeylMatrix_eq Φ κ ?_
-  rw [twistedWeylMatrix_apply, Φ.prod_det_scalar_inv i s₀ x,
-    funext (Φ.extendedEmbedding_scalar_conj (a := a) i s₀ x), DualWeylModule.prodSchurRep_scalar,
-    GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, ← smul_one_eq_diagonal, smul_smul,
-    ComplexEmbedding.prod_eq_mul_star_of_finrank_eq_two
-      (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀) s₀]
-  beta_reduce
-  rw [ite_eq_left rfl, ite_eq_right fun h ↦
-      IsTotallyComplex.complexEmbedding_not_isReal s₀ (ComplexEmbedding.isReal_iff.2 h),
-    hT, ← key, hB]
-  simp only [← hTdef, ← _root_.zpow_mul, Finset.prod_zpow_eq_zpow_sum, Units.val_zpow_eq_zpow_val]
+  have hmat : Φ.twistedWeylMatrix κ (fun v ↦ (Φ.embedding v).comp i = s₀) m
+      (GeneralLinearGroup.scalar (Fin a) (Units.map ((starRingEnd E).comp i).toMonoidHom x)) =
+        ((((s₀ x * T) ^ Nat.card Φ)⁻¹ ^ a) ^ m * (T : ℂ) ^ B) • 1 := by
+    rw [twistedWeylMatrix_apply, Φ.prod_det_scalar_inv i s₀ x,
+      funext (Φ.extendedEmbedding_scalar_conj (a := a) i s₀ x), DualWeylModule.prodSchurRep_scalar]
+    simp only [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, ← smul_one_eq_diagonal,
+      smul_smul, ← hTdef, hT, hB, ← _root_.zpow_mul, Finset.prod_zpow_eq_zpow_sum,
+      Units.val_zpow_eq_zpow_val]
+  rw [hmat, key, ComplexEmbedding.prod_eq_mul_star_of_finrank_eq_two
+    (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀) s₀]
+  simp only [ite_eq_left, hs₀ne, ite_false, hT]
 
 end CMType
 

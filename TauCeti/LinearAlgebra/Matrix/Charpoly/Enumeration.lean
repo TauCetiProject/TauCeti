@@ -40,6 +40,9 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
 * `Matrix.isEigenvalueEnumeration_iff_charpoly_eq_prod`: an enumeration gives a complete linear
   factorization of the characteristic polynomial.
 * `Matrix.IsEigenvalueEnumeration.eval_charpoly`: every entry is a characteristic root.
+* `Matrix.exists_injective_charpoly_map_eq_prod_X_sub_C`: if the image of the characteristic
+  polynomial in an algebraically closed field is separable, it is `∏ (X - rᵢ)` for distinct `rᵢ`
+  whose product is the image of the determinant.
 * `Matrix.isEigenvalueEnumeration_diagonal`,
   `Matrix.IsUpperTriangular.isEigenvalueEnumeration_diag`,
   `Matrix.IsLowerTriangular.isEigenvalueEnumeration_diag`: diagonal entries enumerate the
@@ -206,6 +209,19 @@ eigenvalues. -/
 theorem exists_isEigenvalueEnumeration [IsAlgClosed K] (A : Matrix n n K) :
     ∃ α, A.IsEigenvalueEnumeration α :=
   exists_isRootEnumeration_charpoly (E := K) A
+
+/-- If the image under `φ` of the characteristic polynomial of `A` in an algebraically closed field
+is separable, then it is `∏ (X - r t)` for pairwise distinct `r t` whose product is the image of the
+determinant of `A`. -/
+theorem exists_injective_charpoly_map_eq_prod_X_sub_C [CommRing R] [IsAlgClosed K] {φ : R →+* K}
+    {A : Matrix n n R} (hA : (A.charpoly.map φ).Separable) :
+    ∃ r : n → K, Function.Injective r ∧ A.charpoly.map φ = ∏ t, (X - C (r t)) ∧
+      φ A.det = ∏ t, r t := by
+  obtain ⟨r, hr⟩ := exists_isEigenvalueEnumeration (A.map φ)
+  have hprod := isEigenvalueEnumeration_iff_charpoly_eq_prod.1 hr
+  rw [charpoly_map] at hprod
+  refine ⟨r, separable_prod_X_sub_C_iff.1 (hprod ▸ hA), hprod, ?_⟩
+  rw [hr.prod_eq_det, RingHom.map_det, RingHom.mapMatrix_apply]
 
 /-- Over a field, the values of an enumeration of the eigenvalues of `A` form the spectrum
 of `A`. -/

@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Vandermonde
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
 # Alternant quotients in the coefficients of a monic polynomial
@@ -51,6 +53,11 @@ then
   `l : Fin a → ℕ`.
 * `TauCeti.map_monicAlternantQuotient_mul_det_vandermonde`: division-free bialternant formula over
   any commutative `R₀`-algebra `R`.
+* `TauCeti.aeval_coeff_monicAlternantQuotient_mul_det_vandermonde`: the bialternant formula at the
+  coefficients of `∏ i, (X - C (r i))` for nonzero `r i` in a field, with a power of `∏ i, r i`
+  taken out of the exponents.
+* `TauCeti.aeval_coeff_prod_neg_one_pow_mul_X_zero_pow`: `((-1) ^ a * X 0) ^ m` at the coefficients
+  of `∏ i, (X - C (r i))` is `(∏ i, r i) ^ m`.
 * `TauCeti.sum_aeval_lagrangeBasis_mul_map_monicAlternantQuotient`: Lagrange scaling identity in
   `K[X]` for distinct roots `r : Fin a ↪ K` over a field `K`.
 
@@ -60,6 +67,14 @@ Adapted from `New.Variety.genericSchur`, `New.Variety.rootCoeffEval_genericSchur
 `New.Variety.sum_aeval_lagrange_basis_mul_C_pow`, and `New.Variety.sum_lagrange_smul_rootCoeffEval`
 in `src/Lib/General/Combinatorics.lean` of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`aeval_coeff_monicAlternantQuotient_mul_det_vandermonde` is adapted from
+`New.Variety.rootCoeffEval_genericSchur_mul_det_zpow` in
+`src/Lib/Shimura/Transfer/WeightOccurs.lean` of its descendant
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC). There the Schur polynomial is evaluated at the roots
+(`New.Variety.rootCoeffEval`); here `monicAlternantQuotient R₀ l` is evaluated by
+`MvPolynomial.aeval` at the coefficients of the polynomial with these roots.
 
 ## References
 
@@ -117,6 +132,34 @@ theorem map_monicAlternantQuotient_mul_det_vandermonde {a : ℕ} {R₀ R : Type*
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [vandermonde_apply, mul_comm]
   rw [monicAlternantQuotient_def, mul_comm, AlgHom.map_det, ← det_mul, hmul]
+
+/-- **The bialternant formula at the coefficients of a split polynomial.** For nonzero `r i` in a
+field and exponents `l j = m + k j` with `k j` an integer, the value of
+`monicAlternantQuotient R₀ l` at the coefficients of `∏ t, (X - C (r t))`, times
+`(vandermonde r).det`, is `(∏ i, r i) ^ m * det (r i ^ k j)`. -/
+theorem aeval_coeff_monicAlternantQuotient_mul_det_vandermonde {a : ℕ} {R₀ K : Type*}
+    [CommRing R₀] [Field K] [Algebra R₀ K] {r : Fin a → K} (hr : ∀ i, r i ≠ 0) {l : Fin a → ℕ}
+    {m : ℕ} {k : Fin a → ℤ} (hl : ∀ j, (l j : ℤ) = m + k j) :
+    MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+        (monicAlternantQuotient R₀ l) * (vandermonde r).det =
+      (∏ i, r i) ^ m * (Matrix.of fun i j : Fin a ↦ r i ^ k j).det := by
+  have h : MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+      (monicAlternantQuotient R₀ l) * (vandermonde r).det =
+        (Matrix.of fun i j : Fin a ↦ r i ^ l j).det :=
+    map_monicAlternantQuotient_mul_det_vandermonde l r _
+      (map_aeval_coeff_freeMonic (monic_prod_X_sub_C r univ) (by simp))
+  rw [h, ← zpow_natCast, ← det_of_zpow_add hr]
+  simp only [← hl, zpow_natCast]
+
+/-- `((-1) ^ a * X 0) ^ m` takes the value `(∏ t, r t) ^ m` at the coefficients of
+`∏ t, (X - C (r t))`. -/
+theorem aeval_coeff_prod_neg_one_pow_mul_X_zero_pow {a : ℕ} {R : Type*} [CommRing R] [NeZero a]
+    (r : Fin a → R) (m : ℕ) :
+    MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
+      (((-1) ^ a * MvPolynomial.X 0 : MvPolynomial (Fin a) ℤ) ^ m) = (∏ t, r t) ^ m := by
+  rw [map_pow, map_mul, map_pow, map_neg, map_one, MvPolynomial.aeval_X, Fin.val_zero,
+    coeff_zero_eq_eval_zero, eval_prod]
+  simp [Finset.prod_neg, ← mul_assoc, ← mul_pow]
 
 /-! ### Lagrange scaling identity -/
 
