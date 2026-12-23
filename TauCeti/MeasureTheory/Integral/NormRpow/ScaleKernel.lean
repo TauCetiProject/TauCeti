@@ -12,15 +12,15 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 # Scale-`r` Poisson-type kernel bounds
 
 Let `E` be a finite-dimensional real normed space with an additive Haar measure `mu`.  This file
-proves integrability and uniform integral bounds for the scale-`r` Poisson-type kernel
-`y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` for `0 < δ` and `0 ≤ r`.
+proves integrability and integral bounds, uniform in `r` and `x`, for the scale-`r` Poisson-type
+kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)`, `0 < δ`, `0 ≤ r`: the row and column estimates in
+Schur's test for operators whose kernels are dominated by it, as in the `T(1)` theorem.
 
 ## Main declarations
 
 * `TauCeti.integrable_rpow_div_add_norm_sub_rpow`, `TauCeti.integral_rpow_div_add_norm_sub_rpow_le`,
-  and `TauCeti.lintegral_rpow_div_add_norm_sub_rpow_le`: integrability and uniform
-  `μ.real (ball 0 1) * (1 + dim E / δ)` integral and lower-integral bounds for the scale-`r`
-  Poisson-type kernel `y ↦ r ^ δ / (r + ‖x - y‖) ^ (dim E + δ)` for `0 < δ` and `0 ≤ r`.
+  and `TauCeti.lintegral_rpow_div_add_norm_sub_rpow_le`: integrability, and the uniform bound
+  `mu.real (ball 0 1) * (1 + dim E / δ)` for the integral and the lower integral.
 
 ## References
 
@@ -114,7 +114,7 @@ theorem integral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr :
   let g₁ : E → ℝ := (ball x r).indicator fun _ ↦ r ^ (-n)
   let g₂ : E → ℝ := (closedBall x r)ᶜ.indicator fun y ↦ r ^ δ * ‖x - y‖ ^ (-(n + δ))
   obtain ⟨hg₁, hg₂⟩ := integrable_rpow_div_add_norm_sub_rpow_majorants (mu := mu) hδ hr x
-  -- The integral over the ball: `r ^ (-n)` times `μ (ball x r) = r ^ n * μ (ball 0 1)`.
+  -- The integral over the ball: `r ^ (-n)` times `mu (ball x r) = r ^ n * mu (ball 0 1)`.
   have hI₁ : ∫ y, g₁ y ∂mu = mu.real (ball (0 : E) 1) := by
     rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul]
     rw [mu.addHaar_real_ball_of_pos x hr, ← Real.rpow_natCast, Real.rpow_neg hr.le]
