@@ -42,8 +42,9 @@ theorem coe_tateModuleLevelEquiv_apply (A : AbelianVariety K) (ℓ n : ℕ)
     (x : Additive (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) ⟶
       (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X)) :
     (A.tateModuleLevelEquiv ℓ n x : A.geometricPoints).toMul =
-      x.toMul ≫ GroupScheme.torsionι (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n) :=
-  coe_torsionPointsEquiv_apply A _ x
+      x.toMul ≫ GroupScheme.torsionι (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n) := by
+  simp only [tateModuleLevelEquiv, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply,
+    coe_torsionPointsEquiv_apply]
 
 /-- The point of the torsion scheme corresponding to a Tate level element maps to that
 element in the abelian variety. -/

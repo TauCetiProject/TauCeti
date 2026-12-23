@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.GeometricPoints
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
-import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Points
-import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
 /-!
@@ -18,9 +18,9 @@ import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
 Let `A` be an abelian variety over a field `K` and `n` an integer which is nonzero in `K`. The
 scheme-theoretic kernel `A[n]` of multiplication by `n` is finite étale over `K`, so its points
-over the separable closure `K^sep`, which form its geometric fibre, are as many as its rank
-(`TauCeti.FiniteEtaleScheme.natCard_fiber_obj`), which is the degree of `[n]`. Thus
-the group `A(K^sep)[n]` has exactly `deg [n]` elements
+over the separable closure `K^sep` are as many as its rank
+(`TauCeti.GroupScheme.natCard_ker_zpowGroupHom_of_isSepClosed`), which is the degree of `[n]`.
+Thus the group `A(K^sep)[n]` has exactly `deg [n]` elements
 (`AbelianVariety.natCard_torsionBy_geometricPoints`).
 
 Since the degree is multiplicative, `deg [m n] = deg [m] · deg [n]`
@@ -62,22 +62,19 @@ theorem natCard_torsionBy_geometricPoints {n : ℤ} (hn : (n : K) ≠ 0) :
   let G := CommGrp.mk A.toOver
   have := A.isFinite_torsion_hom_of_intCast_ne_zero hn
   have := GroupScheme.etale_torsion_hom_of_intCast_ne_zero G hn
-  -- `A[n]` is a finite étale scheme over `K`, and `K^sep` gives a geometric point `x` of `K`.
-  let Y : FiniteEtaleScheme (Spec (.of K)) :=
-    ⟨(GroupScheme.torsion G n).X, (finiteEtaleSchemeProperty_iff _).mpr ⟨‹_›, ‹_›⟩⟩
+  -- The `n`-torsion of the geometric points is the kernel of the `n`-th power map on the points
+  -- of `A` above `x`, which has as many elements as the rank of the finite étale `A[n]`.
   let x := Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))
-  -- The `n`-torsion of the geometric points of `A` is the set of lifts of `x` to `A[n]`, which is
-  -- the geometric fibre of `A[n]` at `x`.
-  have hpoints : Nat.card (AddSubgroup.torsionBy A.geometricPoints n) =
-      Nat.card ((FiniteEtaleScheme.fiber x).obj Y) :=
-    (Nat.card_congr ((A.torsionPointsEquiv n).toEquiv.symm.trans Additive.toMul)).trans
-      (Nat.card_congr ((FiniteEtaleScheme.fiberCompInclIso x).app Y).toEquiv).symm
+  have hpoints := GroupScheme.natCard_ker_zpowGroupHom_of_isSepClosed G n x
+  rw [ker_zpowGroupHom_eq_torsionBy] at hpoints
   -- `A[n]` is the kernel of `[n]`, so its rank is `deg [n]`.
   have hdeg := deg_eq_finrank_kernel (A.isIsogeny_mulBy_of_ne_zero hn)
   rw [← intCast_asHom_eq_mulBy_hom, ← GroupScheme.torsion_eq_kernel] at hdeg
-  -- The geometric fibre has as many points as the rank, at the only point of `Spec K`.
-  rw [hpoints, FiniteEtaleScheme.natCard_fiber_obj, hdeg]
-  exact congrArg _ (Subsingleton.elim _ _)
+  -- Both ranks are taken at the only point of `Spec K`.
+  rw [hdeg, ← Subsingleton.elim (x default) (IsLocalRing.closedPoint K)]
+  -- The subtype of `S.toSubgroup'` is that of `S = torsionBy A.geometricPoints n` up to unfolding
+  -- `Additive`, so the two cardinalities agree definitionally.
+  exact hpoints
 
 /-- **The torsion of the geometric points is free over `ℤ/n` exactly when the degrees of
 multiplication by the divisors of `n` are the right powers.** For a natural number `n` nonzero
@@ -90,7 +87,7 @@ theorem nonempty_torsionBy_addEquiv_iff_deg_mulBy {n : ℕ} (hn : (n : K) ≠ 0)
   refine forall₂_congr fun d hd ↦ ?_
   have hd : ((d : ℤ) : K) ≠ 0 := by
     rw [Int.cast_natCast]
-    exact fun h ↦ hn (by obtain ⟨c, rfl⟩ := hd; rw [Nat.cast_mul, h, zero_mul])
+    exact ne_zero_of_dvd_ne_zero hn (Nat.cast_dvd_cast hd)
   rw [A.natCard_torsionBy_geometricPoints hd]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

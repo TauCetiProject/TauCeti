@@ -52,4 +52,13 @@ theorem coe_torsionPointsEquiv_apply (A : AbelianVariety K) (n : ℤ)
   -- `torsionPointsMulEquiv`.
   exact GroupScheme.coe_torsionPointsMulEquiv_apply (CommGrp.mk A.toOver) n _ x.toMul
 
+/-- The torsion point corresponding to an `n`-torsion geometric point maps to that point in the
+abelian variety. -/
+@[simp]
+theorem torsionPointsEquiv_symm_apply_torsionι (A : AbelianVariety K) (n : ℤ)
+    (x : AddSubgroup.torsionBy A.geometricPoints n) :
+    ((A.torsionPointsEquiv n).symm x).toMul ≫ GroupScheme.torsionι (CommGrp.mk A.toOver) n =
+      (x : A.geometricPoints).toMul := by
+  rw [← coe_torsionPointsEquiv_apply, AddEquiv.apply_symm_apply]
+
 end TauCeti.AlgebraicGeometry.AbelianVariety
