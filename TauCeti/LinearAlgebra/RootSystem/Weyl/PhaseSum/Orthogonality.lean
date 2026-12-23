@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PhaseSum
+import TauCeti.Algebra.Group.AddChar.Order
 import TauCeti.Algebra.Group.AddChar.Quotient
+import TauCeti.Algebra.Group.AddSubgroup.CharacterAnnihilator
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Orthogonality of the Weyl alternating phase sums
@@ -66,23 +69,18 @@ variable (B : P.InvariantForm) (e : AddChar R A) (Λ : AddSubgroup M)
 
 /-- The **phase radical** of a group `Λ` of weights: the `t ∈ Λ` with `e((t, y)) = 1` for every
 `y ∈ Λ`. -/
-def phaseRadical : AddSubgroup M where
-  carrier := {t | t ∈ Λ ∧ ∀ y ∈ Λ, e (B.form t y) = 1}
-  zero_mem' := ⟨zero_mem Λ, by simp⟩
-  add_mem' ha hb := ⟨add_mem ha.1 hb.1, fun y hy ↦ by
-    rw [map_add, LinearMap.add_apply, AddChar.map_add_eq_mul, ha.2 y hy, hb.2 y hy, one_mul]⟩
-  neg_mem' {a} ha := ⟨neg_mem ha.1, fun y hy ↦ by
-    rw [map_neg, LinearMap.neg_apply, ← map_neg, ha.2 _ (neg_mem hy)]⟩
+def phaseRadical : AddSubgroup M := Λ ⊓ Λ.characterAnnihilator e (LinearMap.flip B.form)
 
 variable {B e Λ}
 
 @[simp]
 theorem mem_phaseRadical {t : M} :
-    t ∈ B.phaseRadical e Λ ↔ t ∈ Λ ∧ ∀ y ∈ Λ, e (B.form t y) = 1 :=
-  Iff.rfl
+    t ∈ B.phaseRadical e Λ ↔ t ∈ Λ ∧ ∀ y ∈ Λ, e (B.form t y) = 1 := by
+  simp only [phaseRadical, AddSubgroup.mem_inf, AddSubgroup.mem_characterAnnihilator,
+    LinearMap.flip_apply]
 
 variable (B e Λ) in
-theorem phaseRadical_le : B.phaseRadical e Λ ≤ Λ := fun _ h ↦ h.1
+theorem phaseRadical_le : B.phaseRadical e Λ ≤ Λ := inf_le_left
 
 /-- The inverse phase has the same radical. -/
 @[simp]
@@ -94,45 +92,50 @@ theorem phaseRadical_inv : B.phaseRadical e⁻¹ Λ = B.phaseRadical e Λ := by
 
 /-- The phase radical of a `W`-stable group of weights is `W`-stable. -/
 theorem smul_mem_phaseRadical (hΛ : ∀ (w : P.weylGroup), ∀ x ∈ Λ, w • x ∈ Λ) (w : P.weylGroup)
-    {t : M} (ht : t ∈ B.phaseRadical e Λ) : w • t ∈ B.phaseRadical e Λ :=
-  ⟨hΛ w t ht.1, fun y hy ↦ by
-    rw [B.apply_weylGroup_smul_left]
-    exact ht.2 _ (hΛ _ y hy)⟩
+    {t : M} (ht : t ∈ B.phaseRadical e Λ) : w • t ∈ B.phaseRadical e Λ := by
+  rw [mem_phaseRadical] at ht ⊢
+  refine ⟨hΛ w t ht.1, fun y hy ↦ ?_⟩
+  rw [B.apply_weylGroup_smul_left]
+  exact ht.2 _ (hΛ _ y hy)
 
 /-- The phase `e((x, y))` does not change when `y ∈ Λ` is moved by the phase radical. -/
 theorem apply_form_eq_of_sub_mem_phaseRadical {x y z : M} (hx : x ∈ Λ)
     (h : y - z ∈ B.phaseRadical e Λ) : e (B.form x y) = e (B.form x z) := by
   have hs : B.form x (y - z) = B.form (y - z) x := by simpa using B.symm.eq x (y - z)
-  rw [← sub_add_cancel y z, map_add, AddChar.map_add_eq_mul, hs, h.2 x hx, one_mul]
+  rw [← sub_add_cancel y z, map_add, AddChar.map_add_eq_mul, hs,
+    (mem_phaseRadical.mp h).2 x hx, one_mul]
+
+variable (B e Λ) in
+/-- The character `y ↦ e((x, y))` of `Λ`. -/
+private def phaseChar (x : M) : AddChar Λ A :=
+  e.compAddMonoidHom ((B.form x).toAddMonoidHom.comp Λ.subtype)
+
+private theorem phaseChar_apply (x : M) (y : Λ) : phaseChar B e Λ x y = e (B.form x y) :=
+  AddChar.compAddMonoidHom_apply ..
+
+/-- For `x ∈ Λ` the character `y ↦ e((x, y))` is trivial on the phase radical. -/
+private theorem phaseChar_eq_one {x : M} (hx : x ∈ Λ) {t : Λ}
+    (ht : t ∈ (B.phaseRadical e Λ).addSubgroupOf Λ) : phaseChar B e Λ x t = 1 := by
+  have h := apply_form_eq_of_sub_mem_phaseRadical (z := 0) hx
+    (by simpa only [sub_zero] using AddSubgroup.mem_addSubgroupOf.mp ht)
+  rw [phaseChar_apply, h, map_zero, AddChar.map_zero_eq_one]
 
 /-- **The index of the phase radical is not zero in the coefficient ring**: if the phase radical `T`
 has finite index in `Λ`, then `|Λ/T|` is not zero in the domain `A`. -/
 theorem natCast_relIndex_phaseRadical_ne_zero [IsDomain A]
     (hfin : (B.phaseRadical e Λ).relIndex Λ ≠ 0) :
     ((B.phaseRadical e Λ).relIndex Λ : A) ≠ 0 := by
-  -- If `A` had characteristic `p` dividing `|Λ/T|`, all phases of an element of order `p` of `Λ/T`
-  -- would be `p`-th roots of unity in characteristic `p`, hence equal to `1`.
-  intro h0
   set T := (B.phaseRadical e Λ).addSubgroupOf Λ
   have : Finite (Λ ⧸ T) := @AddSubgroup.finite_quotient_of_finiteIndex _ _ T ⟨hfin⟩
-  have hdvd := (ringChar.spec A _).mp h0
-  have hp : (ringChar A).Prime := (CharP.char_is_prime_or_zero A (ringChar A)).resolve_right
-    fun h ↦ hfin (Nat.eq_zero_of_zero_dvd (h ▸ hdvd))
-  have : Fact (ringChar A).Prime := ⟨hp⟩
-  obtain ⟨c, hc⟩ := exists_prime_addOrderOf_dvd_card' (G := Λ ⧸ T) (ringChar A) hdvd
+  rw [AddSubgroup.relIndex, AddSubgroup.index]
+  refine AddChar.natCast_card_ne_zero_of_separates (A := Λ ⧸ T) fun c hc ↦ ?_
   obtain ⟨u, rfl⟩ := QuotientAddGroup.mk_surjective c
-  have hu : ringChar A • (u : M) ∈ B.phaseRadical e Λ := by
-    have h := addOrderOf_nsmul_eq_zero (QuotientAddGroup.mk u : Λ ⧸ T)
-    rw [hc, ← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff] at h
-    exact AddSubgroup.mem_addSubgroupOf.mp h
-  have hu' : (u : M) ∈ B.phaseRadical e Λ := ⟨u.property, fun y hy ↦ by
-    have h := hu.2 y hy
-    rw [map_nsmul, LinearMap.smul_apply, AddChar.map_nsmul_eq_pow] at h
-    exact (frobenius_inj A (ringChar A)) (by rw [frobenius_def, frobenius_def, h, one_pow])⟩
-  have h1 : (QuotientAddGroup.mk u : Λ ⧸ T) = 0 :=
-    (QuotientAddGroup.eq_zero_iff u).mpr (AddSubgroup.mem_addSubgroupOf.mpr hu')
-  rw [h1, addOrderOf_zero] at hc
-  exact hp.one_lt.ne hc
+  have hu : (u : M) ∉ B.phaseRadical e Λ := fun h ↦
+    hc ((QuotientAddGroup.eq_zero_iff u).mpr (AddSubgroup.mem_addSubgroupOf.mpr h))
+  obtain ⟨y, hy, hne⟩ : ∃ y ∈ Λ, e (B.form u y) ≠ 1 := by simpa using hu
+  refine ⟨(phaseChar B e Λ y).quotientLift T fun t ht ↦ phaseChar_eq_one hy ht, ?_⟩
+  have hs : B.form y u = B.form u y := by simpa using B.symm.eq y u
+  rwa [AddChar.quotientLift_mk, phaseChar_apply, hs]
 
 end InvariantForm
 
@@ -183,23 +186,18 @@ private theorem sum_quotient (hΛ : ∀ (w : P.weylGroup), ∀ x ∈ Λ, w • x
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   -- the summand at `w` is `ε(w)` times the character `ψ = e((w⁻¹ x - z, -))` of `Λ`
   have hu : w⁻¹ • x - z ∈ Λ := sub_mem (hΛ _ x hx) hz
-  let ψ : AddChar Λ A :=
-    e.compAddMonoidHom ((B.form (w⁻¹ • x - z)).toAddMonoidHom.comp Λ.subtype)
-  have hψ (y : Λ) : ψ y = e (B.form (w⁻¹ • x - z) y) := AddChar.compAddMonoidHom_apply ..
-  have hT : ∀ t ∈ (B.phaseRadical e Λ).addSubgroupOf Λ, ψ t = 1 := fun t ht ↦ by
-    have h := InvariantForm.apply_form_eq_of_sub_mem_phaseRadical (z := 0) hu
-      (by simpa only [sub_zero] using AddSubgroup.mem_addSubgroupOf.mp ht)
-    rw [hψ, h, map_zero, AddChar.map_zero_eq_one]
-  have hψ0 : ψ = 0 ↔ w⁻¹ • x - z ∈ B.phaseRadical e Λ :=
-    ⟨fun h ↦ ⟨hu, fun y hy ↦ by rw [← hψ ⟨y, hy⟩, h, AddChar.zero_apply]⟩,
-      fun h ↦ AddChar.eq_zero_iff.mpr fun y ↦ (hψ y).trans (h.2 y y.property)⟩
+  let ψ : AddChar Λ A := InvariantForm.phaseChar B e Λ (w⁻¹ • x - z)
+  have hψ (y : Λ) : ψ y = e (B.form (w⁻¹ • x - z) y) := InvariantForm.phaseChar_apply ..
+  have hψ0 : ψ = 0 ↔ w⁻¹ • x - z ∈ B.phaseRadical e Λ := by
+    simp only [AddChar.eq_zero_iff, hψ, InvariantForm.mem_phaseRadical, hu, true_and,
+      Subtype.forall]
   have hterm (c : Λ ⧸ (B.phaseRadical e Λ).addSubgroupOf Λ) :
       (weylSign P b w : ℤ) • e (B.form x (w • ((c.out : Λ) : M))) * e⁻¹ (B.form z (c.out : Λ)) =
         (weylSign P b w : ℤ) • ψ c.out := by
     rw [hψ, smul_mul_assoc, AddChar.inv_apply, ← AddChar.map_add_eq_mul, map_sub,
       LinearMap.sub_apply, sub_eq_add_neg, B.apply_weylGroup_smul_left, inv_inv]
   rw [Finset.sum_congr rfl fun c _ ↦ hterm c, ← Finset.smul_sum,
-    AddChar.sum_quotient_out_eq_ite ψ _ hT]
+    AddChar.sum_quotient_out_eq_ite ψ _ fun _ ↦ InvariantForm.phaseChar_eq_one hu]
   simp only [hψ0, AddSubgroup.relIndex, AddSubgroup.index, Nat.card_eq_fintype_card]
 
 /-- **Orthogonality of the Weyl phase sums.** Let `Λ` be a `W`-stable group of weights whose phase
@@ -231,10 +229,10 @@ theorem sum_weylPhaseSum_mul_weylPhaseSum_inv [DecidableEq S]
       InvariantForm.apply_form_eq_of_sub_mem_phaseRadical (hσ c)
         (by rwa [InvariantForm.phaseRadical_inv])
     simp only [G, weylPhaseSum_def, h1, h2]
-  have hout (y : Λ) : ((QuotientAddGroup.mk y : Λ ⧸ T).out : M) - y ∈ B.phaseRadical e Λ := by
-    have h := QuotientAddGroup.eq_iff_sub_mem.mp
-      (QuotientAddGroup.out_eq' (QuotientAddGroup.mk y : Λ ⧸ T))
-    simpa only [AddSubgroup.coe_sub] using AddSubgroup.mem_addSubgroupOf.mp h
+  have hout (y : Λ) : G ((QuotientAddGroup.mk y : Λ ⧸ T).out : Λ) = G y :=
+    QuotientAddGroup.apply_out_mk (f := fun y : Λ ↦ G y) (fun g h hh ↦ hG <| by
+      simpa only [AddSubgroup.coe_add, add_sub_cancel_left] using
+        AddSubgroup.mem_addSubgroupOf.mp hh) y
   let φ (p : P.weylGroup × S) : Λ ⧸ T := QuotientAddGroup.mk ⟨p.1 • σ p.2, hΛ _ _ (hσ _)⟩
   have hφ : Function.Injective φ := fun p p' h ↦ by
     have h1 := AddSubgroup.mem_addSubgroupOf.mp (QuotientAddGroup.eq_iff_sub_mem.mp h)
@@ -242,7 +240,7 @@ theorem sum_weylPhaseSum_mul_weylPhaseSum_inv [DecidableEq S]
     exact Prod.ext h2.1 h2.2
   have hsum : ∑ p : P.weylGroup × S, G (p.1 • σ p.2) = ∑ d : Λ ⧸ T, G (d.out : Λ) := by
     refine Fintype.sum_of_injective φ hφ _ _ (fun d hd ↦ ?_) fun p ↦
-      (hG (hout ⟨p.1 • σ p.2, hΛ _ _ (hσ _)⟩)).symm
+      (hout ⟨p.1 • σ p.2, hΛ _ _ (hσ _)⟩).symm
     rcases hsing _ d.out.property with ⟨w, s, h⟩ | h
     · refine absurd ⟨(w, s), ?_⟩ hd
       rw [← QuotientAddGroup.out_eq' d]
