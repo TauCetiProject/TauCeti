@@ -94,10 +94,15 @@ noncomputable def aug (n : ℕ) : TLAlg R δ n →ₐ[R] R :=
 theorem aug_apply {n : ℕ} (x : TLAlg R δ n) :
     aug R δ n x = x.asHom.coeff (PlanarMatching.nested n) := (rfl)
 
+-- The coercion is written at the index type `PlanarMatching (n + n)`: `simp` reduces
+-- `(TLCat.of n).as` to `n` in the type of the basis, and would not match the unreduced form.
 /-- The augmentation of a basis diagram is `1` for the identity diagram and `0` otherwise. -/
+@[simp]
 theorem aug_diagBasis {n : ℕ} [DecidableEq (PlanarMatching (n + n))]
     (x : PlanarMatching (n + n)) :
-    aug R δ n (End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) x)) =
+    aug R δ n (End.of (DFunLike.coe
+        (F := Module.Basis (PlanarMatching (n + n)) R ((TLCat.of n : TLCat R δ) ⟶ TLCat.of n))
+        (TLCat.diagBasis (TLCat.of n) (TLCat.of n)) x)) =
       if x = PlanarMatching.nested n then 1 else 0 := by
   rw [aug_apply, TLCat.coeff_diagBasis, Finsupp.single_apply]
   exact if_congr eq_comm rfl rfl
@@ -123,6 +128,7 @@ namespace TemperleyLieb
 
 /-- The augmentation of a planar-matching basis element is `1` for the identity diagram and `0`
 otherwise. -/
+@[simp]
 theorem aug_basisPlanarMatching {n : ℕ} [DecidableEq (PlanarMatching (n + n))]
     (x : PlanarMatching (n + n)) :
     aug (basisPlanarMatching R δ n x) = if x = PlanarMatching.nested n then 1 else 0 := by
