@@ -113,14 +113,8 @@ theorem coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit (a : k) {p : k[X
   rw [coe_normResidueOrOne_adicOfIrreducible_polyUnit (irreducible_X_sub_C a)
     (monic_X_sub_C a) hd, natDegree_X_sub_C, resultant_X_sub_C_left _ _ _ le_rfl]
 
-/-- The local norm at zero of a polynomial nonvanishing there equals its constant term. -/
-theorem coe_normResidueOrOne_adicOfIrreducible_X_polyUnit {p : k[X]} (hp : ¬ X ∣ p) :
-    ((adicOfIrreducible irreducible_X).normResidueOrOne
-      (RatFunc.polyUnit p (fun h ↦ hp (h ▸ dvd_zero _))) : k) = p.coeff 0 := by
-  have h : p.eval 0 ≠ 0 := by simpa [X_dvd_iff, coeff_zero_eq_eval_zero] using hp
-  simpa [coeff_zero_eq_eval_zero] using coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit 0 h
-
 /-- The residue norm of `X - a` at a different rational point `b` is the unit `b - a`. -/
+@[simp high] -- Evaluate before the generic `normResidueOrOne_of_ord_eq_zero`.
 theorem normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C {a b : k} (h : a ≠ b) :
     (adicOfIrreducible (irreducible_X_sub_C b)).normResidueOrOne
       (RatFunc.polyUnit (X - C a) (X_sub_C_ne_zero _)) =

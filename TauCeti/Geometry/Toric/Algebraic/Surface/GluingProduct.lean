@@ -16,11 +16,8 @@ a component, take the residue norm of `f` itself at zero and of `f / X ^ d` at i
 Here `X` is the component coordinate and `d` is the sum of the signed multiplicities
 on that component.
 
-We use the permutation product formula imported from
-`TauCeti.FieldTheory.FunctionField.Divisor.LinearFactors`. In the namespace
-`TauCeti.Divisor`, the theorem
-`prod_normResidueOrOne_infty_div_normResidueOrOne_adicOfIrreducible_X_of_principal_eq_sum_X_sub_C`
-multiplies the residue norm ratios along any permutation of the components.
+For a relation among the rays, the product of the infinity values divided by the
+product of the values at zero is independent of the permutation of the components.
 
 ## Main result
 
@@ -47,11 +44,11 @@ variable {N : Type*} [AddCommGroup N] {κ : Type*} [Fintype κ] (v : κ → N)
 
 /-- Let `j` assign each centre to its component. Suppose the divisor of each
 function is the sum of those centres with multiplicities given by the relation,
-minus their total multiplicity times infinity. The product over components of
-the residue norm at infinity of the successor function divided there by the
-corresponding power of the coordinate, over the residue norm at zero of the
-current function, equals the signed period character (cf. the proof of Gross–Hacking–Keel,
-Theorem 5.5). -/
+minus their total multiplicity times infinity. For any permutation `σ` of the components,
+take at each `a` the residue norm at infinity of `f (σ a)` divided there by the
+corresponding power of the coordinate, over the residue norm at zero of `f a`.
+The product of these ratios is independent of `σ` and equals the signed period
+character (cf. the proof of Gross–Hacking–Keel, Theorem 5.5). -/
 theorem prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap (t : κ → kˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)))
     (j : κ → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
