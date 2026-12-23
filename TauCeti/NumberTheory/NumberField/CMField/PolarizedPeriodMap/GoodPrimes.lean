@@ -74,15 +74,14 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   {x : PolarizedPeriodMap D g ℓ V}
 
 omit [NumberField E] [IsCMField E] in
-/-- If an ideal `w` contains `y` with `v (σ y) = 1`, a generator `a` of a power of `w` has
-`v (σ a) = 1`: `Valuation.map_eq_one_of_pow_eq_span` for the pullback of `v` to `𝓞_E`, which is at
-most `1` as algebraic integers lie in every valuation subring. -/
-private theorem valuation_eq_one_of_pow_eq_span (v : Valuation ℂ ℝ≥0) (σ : E →+* ℂ)
-    {w : Ideal (𝓞 E)} {a y : 𝓞 E} {k : ℕ} (hk : w ^ k = Ideal.span {a}) (hy : y ∈ w)
-    (hvy : v (σ (y : E)) = 1) : v (σ (a : E)) = 1 :=
-  (v.comap (σ.comp (algebraMap (𝓞 E) E))).map_eq_one_of_pow_eq_span
+/-- If `a ∣ y ^ k` in `𝓞_E` and `v (σ y) = 1`, then `v (σ a) = 1`: `Valuation.map_eq_one_of_dvd`
+for the pullback of `v` to `𝓞_E`, which is at most `1` as algebraic integers lie in every
+valuation subring. -/
+private theorem valuation_eq_one_of_dvd_pow (v : Valuation ℂ ℝ≥0) (σ : E →+* ℂ)
+    {a y : 𝓞 E} {k : ℕ} (h : a ∣ y ^ k) (hvy : v (σ (y : E)) = 1) : v (σ (a : E)) = 1 :=
+  (v.comap (σ.comp (algebraMap (𝓞 E) E))).map_eq_one_of_dvd
     (fun z ↦ v.mem_valuationSubring_iff _ |>.mp <| v.valuationSubring.mem_of_isIntegral_int
-      ((RingOfIntegers.isIntegral_coe z).map σ.toIntAlgHom)) hk hy hvy
+      ((RingOfIntegers.isIntegral_coe z).map σ.toIntAlgHom)) h (by simp [hvy])
 
 omit [DecidableEq n] in
 /-- **Large generators of powers of the second prime.** Let `w` be a nonzero prime of `𝓞_E`
@@ -113,10 +112,10 @@ private theorem exists_generator {v : Valuation ℂ ℝ≥0} {w : HeightOneSpect
   refine ⟨a, k, ha0, hau, hcop', by simpa using hsdvd hpw, hBa, fun φ ↦ ?_, ?_⟩
   · by_cases hφ : φ = φ₀
     · subst hφ
-      exact valuation_eq_one_of_pow_eq_span v _ hk htw hvt
-    · refine valuation_eq_one_of_pow_eq_span v _ hk hbw ?_
+      exact valuation_eq_one_of_dvd_pow v _ (hdvd htw) hvt
+    · refine valuation_eq_one_of_dvd_pow v _ (hdvd hbw) ?_
       simpa [D.map_beta φ hφ] using hvβ
-  · simpa using valuation_eq_one_of_pow_eq_span v ((starRingEnd ℂ).comp (φ₀ : E →+* ℂ)) hk hbw
+  · simpa using valuation_eq_one_of_dvd_pow v ((starRingEnd ℂ).comp (φ₀ : E →+* ℂ)) (hdvd hbw)
       (by simpa using hvβ)
 
 /-- **Small right inverses of expanding multiplications.** Under the hypotheses of the large
@@ -177,11 +176,8 @@ theorem hasGoodReduction_and_valuation_natCard_dualTorsion_eq_one {v : Valuation
   have hvp : v p < 1 := by
     simpa [hρ] using (Valuation.mem_maximalIdeal_iff (v := v)).mp (Ideal.mem_comap.mp hpP)
   have hvβ : v (conj ((φ₀ : E →+* ℂ) D.beta) - b) = 1 := by
-    have hnot : IsCMField.ringOfIntegersComplexConj E D.beta - b ∉ P := fun h ↦ hP <| by
-      obtain ⟨u, u', huu⟩ := hcop
-      rw [Ideal.eq_top_iff_one, ← huu]
-      exact add_mem (Ideal.mul_mem_left _ _ hbP) (Ideal.mul_mem_left _ _ h)
-    simpa using v_eq_one hnot
+    have : P.IsPrime := Ideal.IsPrime.comap ρ
+    simpa using v_eq_one (Ideal.IsPrime.notMem_of_isCoprime_of_mem hcop hbP)
   obtain ⟨t, htw, htP⟩ : ∃ t ∈ w.asIdeal, t ∉ P :=
     Set.not_subset.mp fun h ↦ hwP (w.isMaximal.eq_of_le hP h)
   have h_tor : ∀ u ∈ x.form.riemannForm.dualSubmodule x.periodLattice,
