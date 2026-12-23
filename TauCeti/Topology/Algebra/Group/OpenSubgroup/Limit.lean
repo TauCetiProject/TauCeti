@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
+import TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit
 
 /-!
 # A group as the limit of its coset spaces by all open subgroups
@@ -19,9 +20,12 @@ assuming that `G` is compact.
 * In a T₀ group in which the open subgroups form a basis of neighbourhoods of `1`, the map is a
   topological embedding.
 * If some open subgroup `K₀` is compact, every compatible family is the image of an element of
-  `G`: the cosets of the open subgroups inside `K₀` form a directed family of closed subsets of
-  one compact coset.
+  `G`.
 * Together, the group is homeomorphic to the subspace of compatible families.
+
+The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so the
+first two statements are the case `X = G` of `TauCeti.MulAction.isEmbedding_pi_mk` and
+`TauCeti.MulAction.exists_forall_mk_eq`, for a group acting on a space `X`.
 
 ## Main results
 
@@ -34,8 +38,8 @@ assuming that `G` is compact.
 
 ## References
 
-The compatibility condition on representatives and the directed intersection of compact cosets
-generalize `TauCeti.existsUnique_forall_mk_eq`, which treats compact groups.
+The compatibility condition on representatives generalizes `TauCeti.existsUnique_forall_mk_eq`,
+which treats compact groups.
 
 * P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343 (2017), Lemma 10.13 and its proof.
 -/
@@ -54,21 +58,12 @@ subgroups are used, not only the normal ones: without compactness, the normal op
 not form a basis of neighbourhoods of `1`. -/
 theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T0Space G] :
     IsEmbedding fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) := by
-  have hcont : Continuous fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) :=
-    continuous_pi fun _ ↦ QuotientGroup.continuous_mk
-  refine IsInducing.isEmbedding (isInducing_iff_nhds.2 fun g ↦ le_antisymm ?_ ?_)
-  · exact Filter.map_le_iff_le_comap.1 (hcont.tendsto g)
-  · refine Filter.le_def.2 fun s hs ↦ ?_
-    have hmul : Continuous fun x : G ↦ g * x := continuous_const.mul continuous_id
-    have hs' : (fun x ↦ g * x) ⁻¹' s ∈ 𝓝 (1 : G) :=
-      hmul.continuousAt.preimage_mem_nhds (by simpa using hs)
-    obtain ⟨K, -, hK⟩ := (NonarchimedeanGroup.nhds_one_hasBasis_openSubgroup G).mem_iff.1 hs'
-    refine Filter.mem_comap.2 ⟨(fun y : ∀ K : OpenSubgroup G, G ⧸ K.toSubgroup ↦ y K) ⁻¹'
-      {(g : G ⧸ K.toSubgroup)}, ?_, fun h hh ↦ ?_⟩
-    · exact IsOpen.mem_nhds ((isOpen_discrete _).preimage (continuous_apply K)) rfl
-    · have hh' : (h : G ⧸ K.toSubgroup) = g := hh
-      have hmem : g⁻¹ * h ∈ K := QuotientGroup.eq.1 hh'.symm
-      simpa using hK hmem
+  -- `G ⧸ K` is by definition the orbit space of the right translation action of `K` on `G`.
+  refine MulAction.isEmbedding_pi_mk (G := Gᵐᵒᵖ) (H := fun K : OpenSubgroup G ↦ K.toSubgroup.op)
+    fun s hs ↦ ?_
+  obtain ⟨K, -, hK⟩ := (NonarchimedeanGroup.nhds_one_hasBasis_openSubgroup G).mem_iff.1
+    (MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hs)
+  exact ⟨K, fun g hg ↦ hK hg⟩
 
 variable [SeparatelyContinuousMul G]
 
@@ -81,32 +76,14 @@ theorem exists_forall_mk_eq_openSubgroup {K₀ : OpenSubgroup G} (hK₀ : IsComp
     (hx : ∀ K K' : OpenSubgroup G, K ≤ K' → ∀ g : G,
       (g : G ⧸ K.toSubgroup) = x K → (g : G ⧸ K'.toSubgroup) = x K') :
     ∃ g : G, ∀ K : OpenSubgroup G, (g : G ⧸ K.toSubgroup) = x K := by
-  have hclosed (K : OpenSubgroup G) :
-      IsClosed ((fun g : G ↦ (g : G ⧸ K.toSubgroup)) ⁻¹' {x K}) :=
-    isClosed_singleton.preimage QuotientGroup.continuous_mk
-  obtain ⟨g₀, hg₀⟩ := QuotientGroup.mk_surjective (x K₀)
-  -- The coset `C` of `K₀` that must contain the common representative.
-  have hCsub : (fun g : G ↦ (g : G ⧸ K₀.toSubgroup)) ⁻¹' {x K₀} ⊆
-      (fun y ↦ g₀ * y) '' (K₀ : Set G) := fun g hg ↦
-    ⟨g₀⁻¹ * g, QuotientGroup.eq.1
-      (hg₀.trans (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hg)).symm), by simp⟩
-  have hCcompact : IsCompact ((fun g : G ↦ (g : G ⧸ K₀.toSubgroup)) ⁻¹' {x K₀}) :=
-    (hK₀.image (continuous_const_mul g₀)).of_isClosed_subset (hclosed K₀) hCsub
-  let t : {K : OpenSubgroup G // K ≤ K₀} → Set G := fun K ↦
-    (fun g : G ↦ (g : G ⧸ K.val.toSubgroup)) ⁻¹' {x K.val} ∩
-      (fun g : G ↦ (g : G ⧸ K₀.toSubgroup)) ⁻¹' {x K₀}
-  have hdir : Directed (· ⊇ ·) t := fun K₁ K₂ ↦
-    ⟨⟨K₁.val ⊓ K₂.val, inf_le_left.trans K₁.property⟩,
-      fun g hg ↦ ⟨hx _ _ inf_le_left g hg.1, hg.2⟩,
-      fun g hg ↦ ⟨hx _ _ inf_le_right g hg.1, hg.2⟩⟩
-  have hne (K : {K : OpenSubgroup G // K ≤ K₀}) : (t K).Nonempty := by
-    obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x K.val)
-    exact ⟨g, hg, hx _ _ K.property g hg⟩
-  have : Nonempty {K : OpenSubgroup G // K ≤ K₀} := ⟨⟨K₀, le_rfl⟩⟩
-  obtain ⟨g, hg⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed t hdir hne
-    (fun K ↦ hCcompact.inter_left (hclosed K.val)) fun K ↦ (hclosed K.val).inter (hclosed K₀)
-  refine ⟨g, fun K ↦ ?_⟩
-  exact hx (K ⊓ K₀) K inf_le_left g (Set.mem_iInter.1 hg ⟨K ⊓ K₀, inf_le_right⟩).1
+  -- `G ⧸ K` is by definition the orbit space of the right translation action of `K` on `G`.
+  refine MulAction.exists_forall_mk_eq (G := Gᵐᵒᵖ) (H := fun K : OpenSubgroup G ↦ K.toSubgroup.op)
+    (fun K K' h ↦ Subgroup.op_le_op_iff.2 h)
+    (fun K ↦ K.isOpen.preimage MulOpposite.continuous_unop)
+    (MulOpposite.opHomeomorph.symm.isCompact_preimage.2 hK₀) x fun K K' h ↦ ?_
+  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x K)
+  rw [← hg]
+  exact hx K K' h g hg
 
 omit [SeparatelyContinuousMul G] in
 /-- **Uniqueness and existence.** In a T₀ group whose open subgroups form a basis of

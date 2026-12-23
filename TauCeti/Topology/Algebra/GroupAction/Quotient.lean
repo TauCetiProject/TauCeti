@@ -114,7 +114,10 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `TauCeti.MulAction.orbitRelQuotientHomeomorphAdditive`: canonical homeomorphisms identifying the
   orbit space of an action of `G` with that of `Multiplicative G` or `Additive G`.
 * `TauCeti.MulAction.orbitRelQuotientSMulHomeomorph`: for an action by homeomorphisms, translation
-  by `g` is a homeomorphism from the orbit space of a subgroup `H` to that of `gHg⁻¹`.
+  by `g` is a homeomorphism from the orbit space of a subgroup `H` to that of `gHg⁻¹`. It is
+  functorial in `g` (`TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_one`,
+  `TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_symm`,
+  `TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_trans`).
 
 The compactness statements have additive versions, for `AddAction.orbitRel.Quotient` and for
 `G ⧸ Γ` with `K + Γ = G`.
@@ -712,6 +715,29 @@ theorem MulAction.coe_orbitRelQuotientSMulHomeomorph_symm (g : G)
     ⇑(MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).symm =
       (MulAction.orbitRelQuotientSMulEquiv g hHK).symm :=
   (rfl)
+
+/-- Translation by `1` is the identity homeomorphism on the orbit space of a subgroup. -/
+@[simp]
+theorem MulAction.orbitRelQuotientSMulHomeomorph_one (hH : ConjAct.toConjAct (1 : G) • H = H) :
+    MulAction.orbitRelQuotientSMulHomeomorph (X := X) 1 hH = Homeomorph.refl _ :=
+  Homeomorph.toEquiv_injective (MulAction.orbitRelQuotientSMulEquiv_one hH)
+
+/-- The inverse of the homeomorphism given by translation by `g` is translation by `g⁻¹`. -/
+theorem MulAction.orbitRelQuotientSMulHomeomorph_symm (g : G)
+    (hHK : ConjAct.toConjAct g • H = K) (hKH : ConjAct.toConjAct g⁻¹ • K = H) :
+    (MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).symm =
+      MulAction.orbitRelQuotientSMulHomeomorph g⁻¹ hKH :=
+  Homeomorph.toEquiv_injective (MulAction.orbitRelQuotientSMulEquiv_symm g hHK hKH)
+
+/-- **Composition law.** Translating by `g` and then by `k` is translating by `k * g`, as
+homeomorphisms between orbit spaces of the subgroups `H`, `gHg⁻¹` and `kgHg⁻¹k⁻¹`. -/
+theorem MulAction.orbitRelQuotientSMulHomeomorph_trans (g k : G) {L : Subgroup G}
+    (hHK : ConjAct.toConjAct g • H = K) (hKL : ConjAct.toConjAct k • K = L)
+    (hHL : ConjAct.toConjAct (k * g) • H = L) :
+    (MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).trans
+        (MulAction.orbitRelQuotientSMulHomeomorph k hKL) =
+      MulAction.orbitRelQuotientSMulHomeomorph (k * g) hHL :=
+  Homeomorph.toEquiv_injective (MulAction.orbitRelQuotientSMulEquiv_trans g k hHK hKL hHL)
 
 end SMulHomeomorph
 

@@ -23,8 +23,8 @@ The two halves of the statement use different hypotheses:
 * a compatible family of orbits comes from a point of `X` because one level is compact and all are
   open. This uses no topology on `X` (`TauCeti.MulAction.exists_forall_mk_eq`);
 * the topology of `X` is induced from the orbit spaces because the levels shrink to `1`, without any
-  compactness (`TauCeti.MulAction.isInducing_mk`). In particular a map to `X` is continuous exactly
-  when its composites with the projections to all `X ⧸ H i` are.
+  compactness (`TauCeti.MulAction.isInducing_pi_mk`). In particular a map to `X` is continuous
+  exactly when its composites with the projections to all `X ⧸ H i` are.
 
 The space `X` need not be Hausdorff. Two points with the same orbit at every level are inseparable,
 so the T0 axiom is what makes the point above a compatible family unique.
@@ -42,13 +42,15 @@ continuous map `S → G`, which need not be locally constant even though each `G
 * `TauCeti.levelTowerCone X hmono`: the cone on it with point `X`.
 * `TauCeti.isLimitLevelTowerCone`: this cone is a limit cone.
 * `TauCeti.levelTowerConjIso X g`: translation by `g`, as an isomorphism from the tower of the
-  levels `H i` to the tower of the levels `g (H i) g⁻¹`.
+  levels `H i` to the tower of the levels `g (H i) g⁻¹`. It is functorial in `g`
+  (`TauCeti.levelTowerConjIso_one`, `TauCeti.levelTowerConjIso_symm`,
+  `TauCeti.levelTowerConjIso_trans`).
 
 ## Main results
 
 * `TauCeti.MulAction.exists_forall_mk_eq`: a compatible family of orbits comes from a point.
 * `TauCeti.MulAction.inseparable_of_forall_mk_eq`: points with the same orbits are inseparable.
-* `TauCeti.MulAction.isInducing_mk`, `TauCeti.MulAction.isEmbedding_mk`,
+* `TauCeti.MulAction.isInducing_pi_mk`, `TauCeti.MulAction.isEmbedding_pi_mk`,
   `TauCeti.MulAction.continuous_iff_forall_continuous_mk`: the topology of `X` in terms of the
   orbit spaces.
 * `TauCeti.MulAction.existsUnique_continuousMap_forall_mk_eq`: a compatible family of continuous
@@ -97,7 +99,7 @@ theorem inseparable_of_forall_mk_eq (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H 
 /-- **The topology of `X` is induced from the orbit spaces.** For a continuous action of `G` on `X`
 and a family of subgroups `H i`, every neighbourhood of `1` containing one of them, the map from `X`
 to the product of the orbit spaces `X ⧸ H i` is inducing. -/
-theorem isInducing_mk (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) [ContinuousSMul G X] :
+theorem isInducing_pi_mk (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) [ContinuousSMul G X] :
     IsInducing fun (x : X) i ↦ (Quotient.mk _ x : MulAction.orbitRel.Quotient (H i) X) := by
   refine isInducing_iff_nhds.2 fun x ↦ le_antisymm ?_ fun U hU ↦ ?_
   · exact (continuous_pi fun i ↦ continuous_quot_mk).continuousAt.tendsto.le_comap
@@ -115,10 +117,10 @@ theorem isInducing_mk (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆
 
 /-- **A T0 space embeds into the product of its orbit spaces**, for a continuous action of `G` and
 a family of subgroups `H i` such that every neighbourhood of `1` contains one of them. -/
-theorem isEmbedding_mk (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) [ContinuousSMul G X]
+theorem isEmbedding_pi_mk (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) [ContinuousSMul G X]
     [T0Space X] :
     IsEmbedding fun (x : X) i ↦ (Quotient.mk _ x : MulAction.orbitRel.Quotient (H i) X) :=
-  ⟨isInducing_mk hbasis, fun _ _ h ↦ (inseparable_of_forall_mk_eq hbasis (congrFun h)).eq⟩
+  ⟨isInducing_pi_mk hbasis, fun _ _ h ↦ (inseparable_of_forall_mk_eq hbasis (congrFun h)).eq⟩
 
 /-- **Continuity is detected on the orbit spaces.** For a continuous action of `G` on `X` and a
 family of subgroups `H i`, every neighbourhood of `1` containing one of them, a map to `X` is
@@ -128,7 +130,7 @@ theorem continuous_iff_forall_continuous_mk
     {S : Type*} [TopologicalSpace S] {f : S → X} :
     Continuous f ↔
       ∀ i, Continuous fun s ↦ (Quotient.mk _ (f s) : MulAction.orbitRel.Quotient (H i) X) :=
-  (isInducing_mk hbasis).continuous_iff.trans continuous_pi_iff
+  (isInducing_pi_mk hbasis).continuous_iff.trans continuous_pi_iff
 
 end Points
 
@@ -145,6 +147,10 @@ theorem exists_forall_mk_eq [SeparatelyContinuousMul G] (hmono : Monotone H)
       Setoid.map_of_le (orbitRel_le_of_subgroup_le (hmono hij)) (φ i) = φ j) :
     ∃ x : X, ∀ i, Quotient.mk _ x = φ i := by
   obtain ⟨x₀, hx₀⟩ := Quotient.exists_rep (φ i₀)
+  have hmap {i j : ι} (hij : i ≤ j) {x : X} (hx : Quotient.mk _ x = φ i) :
+      Quotient.mk _ x = φ j := by
+    rw [← hφ hij, ← hx]
+    exact (Setoid.map_of_le_mk _ x).symm
   -- The elements of `H i₀` which move `x₀` into the orbit prescribed at the level `i`.
   let S (i : Set.Iic i₀) : Set G := {g | Quotient.mk _ (g • x₀) = φ i} ∩ H i₀
   have hclosed (i : ι) : IsClosed {g : G | Quotient.mk _ (g • x₀) = φ i} := by
@@ -156,26 +162,20 @@ theorem exists_forall_mk_eq [SeparatelyContinuousMul G] (hmono : Monotone H)
       ⟨⟨k * g⁻¹, hk⟩, by simp [Subgroup.smul_def, smul_smul]⟩
   have hne (i : Set.Iic i₀) : (S i).Nonempty := by
     obtain ⟨y, hy⟩ := Quotient.exists_rep (φ i)
-    have hy₀ := hφ i.property
-    rw [← hy, ← hx₀] at hy₀
-    obtain ⟨g, hg⟩ := Quotient.exact hy₀
+    obtain ⟨g, hg⟩ := Quotient.exact ((hmap i.property hy).trans hx₀.symm)
     exact ⟨g, (congrArg _ hg).trans hy, g.property⟩
   have hdir : Directed (· ⊇ ·) S := by
     intro i j
     obtain ⟨k, hki, hkj⟩ := exists_le_le (i : ι) j
-    refine ⟨⟨k, hki.trans i.property⟩, fun g hg ↦ ⟨?_, hg.2⟩, fun g hg ↦ ⟨?_, hg.2⟩⟩
-    · exact (congrArg (Setoid.map_of_le (orbitRel_le_of_subgroup_le (hmono hki))) hg.1).trans
-        (hφ hki)
-    · exact (congrArg (Setoid.map_of_le (orbitRel_le_of_subgroup_le (hmono hkj))) hg.1).trans
-        (hφ hkj)
+    exact ⟨⟨k, hki.trans i.property⟩, fun g hg ↦ ⟨hmap hki hg.1, hg.2⟩,
+      fun g hg ↦ ⟨hmap hkj hg.1, hg.2⟩⟩
   have : Nonempty (Set.Iic i₀) := ⟨⟨i₀, le_rfl⟩⟩
   obtain ⟨g, hg⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed S hdir hne
     (fun i ↦ hcomp.inter_left (hclosed i))
     (fun i ↦ (hclosed i).inter ((H i₀).isClosed_of_isOpen (hopen i₀)))
   refine ⟨g • x₀, fun i ↦ ?_⟩
   obtain ⟨k, hki, hk₀⟩ := exists_le_le i i₀
-  exact (congrArg (Setoid.map_of_le (orbitRel_le_of_subgroup_le (hmono hki)))
-    (Set.mem_iInter.1 hg ⟨k, hk₀⟩).1).trans (hφ hki)
+  exact hmap hki (Set.mem_iInter.1 hg ⟨k, hk₀⟩).1
 
 variable [TopologicalSpace X]
 
@@ -248,9 +248,16 @@ theorem levelTower_map (hmono : Monotone H) {i j : ι} (f : i ⟶ j) :
         continuous_map_of_le _⟩ :=
   rfl
 
+/-- As functions, the transition maps of the tower of orbit spaces are the projections
+`Setoid.map_of_le` of orbit spaces. -/
+@[simp]
+theorem coe_levelTower_map (hmono : Monotone H) {i j : ι} (f : i ⟶ j) :
+    ⇑((levelTower X hmono).map f) =
+      Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) (hmono f.le)) :=
+  rfl
+
 /-- The transition maps of the tower of orbit spaces send the `H i`-orbit of a point to its
 `H j`-orbit. -/
-@[simp]
 theorem levelTower_map_mk (hmono : Monotone H) {i j : ι} (f : i ⟶ j) (x : X) :
     (levelTower X hmono).map f (Quotient.mk _ x : MulAction.orbitRel.Quotient (H i) X) =
       (Quotient.mk _ x : MulAction.orbitRel.Quotient (H j) X) :=
@@ -280,6 +287,9 @@ noncomputable def isLimitLevelTowerCone [IsCodirectedOrder ι] [TopologicalSpace
     (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G))
     (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) : IsLimit (levelTowerCone X hmono) :=
   IsLimit.ofExistsUnique fun s ↦ by
+    -- The levels, the transition maps and the projections of the cone are by definition the orbit
+    -- spaces, `Setoid.map_of_le` and `Quotient.mk` (`levelTower_obj`, `coe_levelTower_map`,
+    -- `levelTowerCone_π_app`), so equations of morphisms in `TopCat` are applied at points below.
     let φ (i : ι) : C(s.pt, MulAction.orbitRel.Quotient (H i) X) := (s.π.app i).hom
     obtain ⟨f, hf, huniq⟩ := MulAction.existsUnique_continuousMap_forall_mk_eq hmono hopen hcomp
       hbasis φ fun i j hij p ↦ ConcreteCategory.congr_hom (s.w (homOfLE hij)) p
@@ -299,35 +309,87 @@ noncomputable def isLimitLevelTowerConeCompactOpen [TopologicalSpace G] [Nonarch
     let ⟨K, _, hK⟩ := CompactOpenSubgroup.nhds_one_hasBasis.mem_iff.1 hs
     ⟨K, hK⟩
 
+section Conj
+
+variable [ContinuousConstSMul G X] {K L : ι → Subgroup G}
+
 /-- **Translation by `g` is an isomorphism of towers** from the tower of the orbit spaces `X ⧸ H i`
-to that of the orbit spaces `X ⧸ g (H i) g⁻¹`. At each level it is the homeomorphism
-`MulAction.orbitRelQuotientSMulHomeomorph`. -/
-noncomputable def levelTowerConjIso [ContinuousConstSMul G X] (g : G) (hmono : Monotone H) :
-    levelTower X hmono ≅ levelTower X (H := fun i ↦ ConjAct.toConjAct g • H i)
-      fun _ _ hij ↦ Subgroup.pointwise_smul_le_pointwise_smul_iff.2 (hmono hij) :=
+to that of the orbit spaces `X ⧸ K i`, where `K i = g (H i) g⁻¹`. The equations are taken as a
+hypothesis so that `K` may be any expression for the conjugate levels. At each level the isomorphism
+is the homeomorphism `MulAction.orbitRelQuotientSMulHomeomorph`. -/
+noncomputable def levelTowerConjIso (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
+    (hmono : Monotone H) :
+    levelTower X hmono ≅ levelTower X (H := K) fun i j hij ↦
+      hHK i ▸ hHK j ▸ Subgroup.pointwise_smul_le_pointwise_smul_iff.2 (hmono hij) :=
   NatIso.ofComponents
-    (fun i ↦ TopCat.isoOfHomeo (MulAction.orbitRelQuotientSMulHomeomorph g rfl)) fun f ↦ by
+    (fun i ↦ TopCat.isoOfHomeo (MulAction.orbitRelQuotientSMulHomeomorph g (hHK i))) fun f ↦ by
+      obtain rfl : (fun i ↦ ConjAct.toConjAct g • H i) = K := funext hHK
+      dsimp only [levelTower]
       ext q
-      have h := MulAction.map_of_le_orbitRelQuotientSMulEquiv g (hmono f.le) q
-      simp only [← MulAction.coe_orbitRelQuotientSMulHomeomorph] at h
-      exact h.symm
+      simpa using (MulAction.map_of_le_orbitRelQuotientSMulEquiv g (hmono f.le) q).symm
+
+/-- At each level, `levelTowerConjIso X g` is the homeomorphism given by translation by `g`. -/
+theorem levelTowerConjIso_app (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
+    (hmono : Monotone H) (i : ι) :
+    (levelTowerConjIso X g hHK hmono).app i =
+      TopCat.isoOfHomeo (X := .of (MulAction.orbitRel.Quotient (H i) X))
+        (Y := .of (MulAction.orbitRel.Quotient (K i) X))
+        (MulAction.orbitRelQuotientSMulHomeomorph g (hHK i)) :=
+  NatIso.ofComponents.app _ _ i
 
 /-- At each level, `levelTowerConjIso X g` is translation by `g` on orbits. -/
 @[simp]
-theorem levelTowerConjIso_hom_app_apply [ContinuousConstSMul G X] (g : G) (hmono : Monotone H)
-    (i : ι) (q : MulAction.orbitRel.Quotient (H i) X) :
-    (levelTowerConjIso X g hmono).hom.app i q =
-      MulAction.orbitRelQuotientSMulEquiv g rfl q :=
-  congrFun (MulAction.coe_orbitRelQuotientSMulHomeomorph g rfl) q
+theorem levelTowerConjIso_hom_app_apply (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
+    (hmono : Monotone H) (i : ι) (q : MulAction.orbitRel.Quotient (H i) X) :
+    (levelTowerConjIso X g hHK hmono).hom.app i q =
+      MulAction.orbitRelQuotientSMulEquiv g (hHK i) q := by
+  rw [← Iso.app_hom, levelTowerConjIso_app, TopCat.isoOfHomeo_hom]
+  exact congrFun (MulAction.coe_orbitRelQuotientSMulHomeomorph g (hHK i)) q
 
 /-- At each level, the inverse of `levelTowerConjIso X g` is the inverse of translation by `g` on
 orbits. -/
 @[simp]
-theorem levelTowerConjIso_inv_app_apply [ContinuousConstSMul G X] (g : G) (hmono : Monotone H)
-    (i : ι) (q : MulAction.orbitRel.Quotient (ConjAct.toConjAct g • H i : Subgroup G) X) :
-    (levelTowerConjIso X g hmono).inv.app i q =
-      (MulAction.orbitRelQuotientSMulEquiv g rfl).symm q :=
-  congrFun (MulAction.coe_orbitRelQuotientSMulHomeomorph_symm g rfl) q
+theorem levelTowerConjIso_inv_app_apply (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
+    (hmono : Monotone H) (i : ι) (q : MulAction.orbitRel.Quotient (K i) X) :
+    (levelTowerConjIso X g hHK hmono).inv.app i q =
+      (MulAction.orbitRelQuotientSMulEquiv g (hHK i)).symm q := by
+  rw [← Iso.app_inv, levelTowerConjIso_app, TopCat.isoOfHomeo_inv]
+  exact congrFun (MulAction.coe_orbitRelQuotientSMulHomeomorph_symm g (hHK i)) q
+
+/-- Translation by `1` is the identity of the tower of orbit spaces. -/
+@[simp]
+theorem levelTowerConjIso_one (hH : ∀ i, ConjAct.toConjAct (1 : G) • H i = H i)
+    (hmono : Monotone H) : levelTowerConjIso X 1 hH hmono = Iso.refl _ := by
+  ext i q
+  exact (levelTowerConjIso_hom_app_apply X 1 hH hmono i q).trans
+    (DFunLike.congr_fun (MulAction.orbitRelQuotientSMulEquiv_one (hH i)) q)
+
+/-- The inverse of translation by `g`, as an isomorphism of towers, is translation by `g⁻¹`. -/
+theorem levelTowerConjIso_symm (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
+    (hKH : ∀ i, ConjAct.toConjAct g⁻¹ • K i = H i) (hmono : Monotone H) (hmono' : Monotone K) :
+    (levelTowerConjIso X g hHK hmono).symm = levelTowerConjIso X g⁻¹ hKH hmono' := by
+  ext i q
+  exact (levelTowerConjIso_inv_app_apply X g hHK hmono i q).trans <|
+    (DFunLike.congr_fun (MulAction.orbitRelQuotientSMulEquiv_symm g (hHK i) (hKH i)) q).trans
+      (levelTowerConjIso_hom_app_apply X g⁻¹ hKH hmono' i q).symm
+
+/-- **Composition law.** Translating by `g` and then by `k` is translating by `k * g`, as
+isomorphisms between the towers of the levels `H i`, `g (H i) g⁻¹` and `k g (H i) g⁻¹ k⁻¹`. -/
+theorem levelTowerConjIso_trans (g k : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
+    (hKL : ∀ i, ConjAct.toConjAct k • K i = L i)
+    (hHL : ∀ i, ConjAct.toConjAct (k * g) • H i = L i) (hmono : Monotone H)
+    (hmono' : Monotone K) :
+    levelTowerConjIso X g hHK hmono ≪≫ levelTowerConjIso X k hKL hmono' =
+      levelTowerConjIso X (k * g) hHL hmono := by
+  ext i q
+  rw [Iso.trans_hom, NatTrans.comp_app, TopCat.comp_app]
+  exact (congrArg _ (levelTowerConjIso_hom_app_apply X g hHK hmono i q)).trans <|
+    (levelTowerConjIso_hom_app_apply X k hKL hmono' i _).trans <|
+      (DFunLike.congr_fun
+        (MulAction.orbitRelQuotientSMulEquiv_trans g k (hHK i) (hKL i) (hHL i)) q).trans
+        (levelTowerConjIso_hom_app_apply X (k * g) hHL hmono i q).symm
+
+end Conj
 
 end Tower
 end TauCeti
