@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.SigmaCompact
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Basic facts about Lie groups
@@ -22,8 +21,6 @@ This file records lightweight consequences of the Lie-group regularity hierarchy
 * `LieGroup.secondCountableTopology_of_preconnectedSpace`: a preconnected Lie group modeled on a
   locally compact second-countable space, for instance a finite-dimensional real one, is second
   countable.
-* `Subgroup.isClosed_of_chartedSpace`: a subgroup of a `T0` topological group which is a manifold
-  for its subspace topology, modeled on a locally compact space, is closed.
 * `LieGroup.minSmoothness_of_isRCLikeNormedField`: over a field satisfying
   `IsRCLikeNormedField`, a `Cⁿ` Lie group is a `C^(minSmoothness 𝕜 n)` Lie group; Mathlib's
   tangent Lie algebra `GroupLieAlgebra` assumes regularity `minSmoothness 𝕜 3`.
@@ -59,18 +56,6 @@ theorem LieGroup.secondCountableTopology_of_preconnectedSpace [LocallyCompactSpa
   have := IsTopologicalGroup.sigmaCompactSpace_of_preconnectedSpace (G := G)
   have := I.secondCountableTopology
   ChartedSpace.secondCountable_of_sigmaCompact H G
-
-include I in
-variable (I) in
-/-- A subgroup of a `T0` topological group which is a manifold for its subspace topology, modeled on
-a locally compact space, is closed. This applies to every subgroup which is a finite-dimensional
-real Lie group for its subspace topology. -/
-theorem Subgroup.isClosed_of_chartedSpace [LocallyCompactSpace E] {G' : Type*}
-    [TopologicalSpace G'] [Group G'] [IsTopologicalGroup G'] [T0Space G'] (K : Subgroup G')
-    [ChartedSpace H K] : IsClosed (K : Set G') :=
-  have := I.locallyCompactSpace
-  have := ChartedSpace.locallyCompactSpace H K
-  K.isClosed_of_weaklyLocallyCompactSpace
 
 /-- Over a field satisfying `IsRCLikeNormedField`, `minSmoothness 𝕜 n = n`, so a `Cⁿ` Lie group
 is a `C^(minSmoothness 𝕜 n)` Lie group. Mathlib's tangent Lie algebra `GroupLieAlgebra` assumes

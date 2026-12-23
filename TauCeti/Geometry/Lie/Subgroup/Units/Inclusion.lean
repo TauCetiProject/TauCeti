@@ -55,6 +55,11 @@ algebra of `G` to `R`. -/
 def lieInclusion : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ R :=
   (ContinuousMonoidHom.subgroupSubtype G).unitsLieMap I
 
+/-- `lieInclusion` is `ContinuousMonoidHom.unitsLieMap` of the inclusion of `G` in `Rˣ`. -/
+theorem lieInclusion_eq_unitsLieMap :
+    G.lieInclusion I = (ContinuousMonoidHom.subgroupSubtype G).unitsLieMap I :=
+  (rfl)
+
 variable {I G}
 
 /-- `lieInclusion` is the Lie map of the inclusion of `G` in `Rˣ`, read in `R`. -/
@@ -102,8 +107,8 @@ def linearLieEquiv : LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆ G.linearLieSuba
 
 @[simp]
 theorem coe_linearLieEquiv_apply (X : LeftInvariantDerivation I G) :
-    (G.linearLieEquiv I X : R) = G.lieInclusion I X :=
-  (rfl)
+    (G.linearLieEquiv I X : R) = G.lieInclusion I X := by
+  rw [linearLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply, LieEquiv.ofInjective_apply]
 
 @[simp]
 theorem lieInclusion_linearLieEquiv_symm (x : G.linearLieSubalgebra) :

@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Lie.RealReductive.Polar
-public import TauCeti.Geometry.Lie.Subgroup.Inclusion
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
+public import TauCeti.Geometry.Lie.Subgroup.Units.Inclusion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # Self-adjoint linear groups are real reductive
@@ -60,27 +60,6 @@ namespace Subgroup.IsSelfAdjointLinearGroup
 
 variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
   (hG : G.IsSelfAdjointLinearGroup)
-
-/-- A self-adjoint linear group has a global matrix-cover model: it is isomorphic to its
-conjugate in `GL (Fin N) ℝ` by an enumeration of the coordinates. The body is exposed so that the
-dependent field `N` reduces to `Fintype.card m`, which lets
-`Subgroup.IsSelfAdjointLinearGroup.coe_finiteCartanMatrixModel_π_apply` be stated. -/
-@[expose]
-def finiteCartanMatrixModel : FiniteCartanMatrixModel G :=
-  have hG' := hG.map_reindexGL (Fintype.equivFin m)
-  .ofContinuousMulEquiv
-    ((reindexContinuousMulEquiv ℝ (Fintype.equivFin m)).ofSubgroups G
-      (G.map ((Fintype.equivFin m).reindexGL ℝ : GL m ℝ →* GL (Fin (Fintype.card m)) ℝ))
-      (congrArg G.map (MonoidHom.ext fun g ↦ congrFun (coe_reindexContinuousMulEquiv _) g)))
-    hG'.isClosed hG'.star_mem hG'.finite_connectedComponents
-
-/-- The covering homomorphism of the model of `G` renumbers the coordinates by
-`Fintype.equivFin m`. -/
-theorem coe_finiteCartanMatrixModel_π_apply (g : G) :
-    (hG.finiteCartanMatrixModel.π g).val =
-      (Fintype.equivFin m).reindexGL ℝ g :=
-  (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans
-    (congrFun (coe_reindexContinuousMulEquiv _) _)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
@@ -134,10 +113,10 @@ variable [FiniteDimensional ℝ E]
 theorem lieInclusion_differential_cartanInvolution (X : LeftInvariantDerivation I G) :
     G.lieInclusion I ((hG.cartanInvolution I).differential X) = -(G.lieInclusion I X)ᵀ := by
   refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  rw [exp_smul_lieInclusion, ← map_smul, ← CartanInvolution.θ_lieExp,
-    coe_cartanInvolution_θ_apply, Matrix.coe_units_inv, Units.coe_star, ← exp_smul_lieInclusion,
-    smul_neg, Matrix.exp_neg, ← transpose_smul, Matrix.exp_transpose, star_eq_conjTranspose,
-    conjTranspose_eq_transpose_of_trivial]
+  have h : t • -(G.lieInclusion I X)ᵀ = -(t • G.lieInclusion I X)ᴴ := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_smul, smul_neg]
+  rw [h, Matrix.exp_neg_conjTranspose, exp_smul_lieInclusion, exp_smul_lieInclusion, ← map_smul,
+    ← CartanInvolution.θ_lieExp, coe_cartanInvolution_θ_apply, Matrix.coe_units_inv, Units.coe_star]
 
 /-- `X` is in `𝔭 = ker (dθ + 1)` exactly when its matrix is symmetric. -/
 theorem mem_cartanP_differential_cartanInvolution_iff {X : LeftInvariantDerivation I G} :

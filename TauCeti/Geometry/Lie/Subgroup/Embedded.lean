@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Atlas
 public import TauCeti.Geometry.Lie.Subgroup.Immersion
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Embedded Lie subgroups and the closed-subgroup theorem
@@ -227,14 +228,15 @@ theorem injective_mfderiv_mul_left_subtypeVal [ContMDiffMul I ∞ G]
 
 /-- **An embedded Lie subgroup is closed.** The differential of the inclusion at `1` is injective,
 so the model space of `K` is finite-dimensional and `K` is locally compact in its subspace
-topology; such a subgroup of a `T0` topological group is closed
-(`Subgroup.isClosed_of_chartedSpace`). -/
+topology; a locally compact subgroup of a `T0` topological group is closed
+(`Subgroup.isClosed_of_weaklyLocallyCompactSpace`). -/
 theorem isClosed [FiniteDimensional ℝ E] [IsTopologicalGroup G]
     (d : EmbeddedLieSubgroupData I K E') : IsClosed (K : Set G) := by
   let _ := d.chartedSpace
   have := I.t1Space G
   have := d.finiteDimensional
-  exact K.isClosed_of_chartedSpace 𝓘(ℝ, E')
+  have : LocallyCompactSpace K := ChartedSpace.locallyCompactSpace E' K
+  exact Subgroup.isClosed_of_weaklyLocallyCompactSpace K
 
 end EmbeddedLieSubgroupData
 

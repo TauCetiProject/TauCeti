@@ -31,8 +31,6 @@ independent of the choice of finite-dimensional model for the subgroup.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.coe_lieExp_smul`: the subgroup exponential, coerced to an
   ambient algebra, is its Banach-algebra exponential.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.injective_lieMapSubtypeVal`: this Lie map is injective.
-* `TauCeti.Lie.EmbeddedLieSubgroupData.range_lieMapSubtypeVal_le`: its range lies in
-  `lieSubalgebraOfSubgroup K`.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.range_lieMapSubtypeVal_eq`: its range equals the
   ambient subgroup Lie algebra for every finite-dimensional subgroup model.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype`: equivalently, the
@@ -266,21 +264,6 @@ theorem lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup
     change d.subtypeVal k ∈ K
     simpa only [subtypeVal_apply] using k.property
   · exact ⟨X, rfl⟩
-
-/-- The range of the differential of an embedded subgroup inclusion is contained in the ambient
-Lie subalgebra associated to the subgroup. -/
-theorem range_lieMapSubtypeVal_le (d : EmbeddedLieSubgroupData I K E') :
-    let _ : ChartedSpace E' K := d.chartedSpace
-    let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
-    d.lieMapSubtypeVal.range ≤ lieSubalgebraOfSubgroup (I := I) K := by
-  let _ : ChartedSpace E' K := d.chartedSpace
-  let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
-  dsimp only
-  apply range_lieMap_le_lieSubalgebraOfSubgroup d.subtypeVal
-  rintro _ ⟨k, rfl⟩
-  -- Expose the bundled morphism's underlying function so the inclusion formula applies.
-  change d.subtypeVal k ∈ K
-  simpa only [subtypeVal_apply] using k.property
 
 variable (d : EmbeddedLieSubgroupData I K E')
 

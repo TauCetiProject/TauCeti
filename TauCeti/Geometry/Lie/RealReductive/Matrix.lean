@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Symplectic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 import TauCeti.Geometry.Lie.RealReductive.SelfAdjoint
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Real reductive matrix groups
@@ -24,7 +25,8 @@ cases are written out:
   `TauCeti.Lie.CartanInvolution.generalLinear n`, the Cartan involution is `θ g = (gᵀ)⁻¹`, its
   fixed subgroup `K` is `O(n)`, and `𝔭 = ker (dθ + 1)` consists of the symmetric matrices, so the
   global Cartan decomposition is the polar decomposition.
-* **`Sp(2n, ℝ)`** (`TauCeti.Lie.isRealReductive_GLSymplecticFin`). For the datum
+* **`Sp(2n, ℝ)`**, which is self-adjoint (`Subgroup.isSelfAdjointLinearGroup_GLSymplecticFin`), so
+  it is real reductive by `Subgroup.IsSelfAdjointLinearGroup.isRealReductive`. For the datum
   `TauCeti.Lie.CartanInvolution.symplectic`, the Cartan involution is `θ g = (gᵀ)⁻¹` and its fixed
   subgroup is the realification of `U(n)`. The same group also has the datum
   `TauCeti.Lie.CartanInvolution.symplecticAdjoint` of its adjoint model, a double cover
@@ -64,7 +66,11 @@ theorem isRealReductive_of_star_mem [FiniteDimensional ℝ E] {m : Type*} [Finty
     {H : Subgroup (GL m ℝ)} [ChartedSpace HE H] [LieGroup I ∞ H]
     (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
     IsRealReductive I H :=
-  Subgroup.IsSelfAdjointLinearGroup.isRealReductive I ⟨H.isClosed_of_chartedSpace I, hstar, hfin⟩
+  -- a Lie group is locally compact, so `H` is closed
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace HE H
+  Subgroup.IsSelfAdjointLinearGroup.isRealReductive I
+    ⟨H.isClosed_of_weaklyLocallyCompactSpace, hstar, hfin⟩
 
 namespace CartanInvolution
 
@@ -168,11 +174,5 @@ end CartanInvolution
 theorem isRealReductive_generalLinearGroup (n : ℕ) :
     IsRealReductive 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) :=
   isRealReductive_iff_nonempty_cartanInvolution.2 ⟨.generalLinear n⟩
-
-/-- **`Sp(2n, ℝ)` is real reductive**, for any Lie group structure on it. -/
-theorem isRealReductive_GLSymplecticFin (n : ℕ) [ChartedSpace HE (GLSymplecticFin n ℝ)]
-    [LieGroup I ∞ (GLSymplecticFin n ℝ)] :
-    IsRealReductive I (GLSymplecticFin n ℝ) :=
-  isRealReductive_iff_nonempty_cartanInvolution.2 ⟨.symplectic I n⟩
 
 end TauCeti.Lie

@@ -61,7 +61,7 @@ it is symmetric when `θ` is involutive. For every `x`, the `B_θ`-adjoint of `a
   relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
 * `LieEquiv.isLieAbelian_of_le_cartanP`: a Lie subalgebra of `𝔭` is abelian when `2` is a unit.
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
-* `LieEquiv.apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0` for every
+* `LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0` for every
   `θ`-invariant bilinear form `B`.
 * `LieEquiv.isSymm_twistedForm`, `LieEquiv.isAdjointPair_twistedForm_ad`,
   `LieEquiv.posDef_twistedForm`: symmetry, the adjoint of `ad x` and positive definiteness of the
@@ -212,7 +212,7 @@ theorem isLieAbelian_of_le_cartanP (h2 : IsUnit (2 : R)) {𝔞 : LieSubalgebra R
 
 /-- `𝔨` and `𝔭` are orthogonal for every `θ`-invariant bilinear form, over a base ring without
 additive torsion. -/
-theorem apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionFree R]
+theorem bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionFree R]
     {B : LinearMap.BilinForm R L} (hBθ : ∀ x y, B (θ x) (θ y) = B x y)
     {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) : B x y = 0 := by
   rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hx
@@ -225,7 +225,7 @@ torsion. -/
 theorem killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionFree R]
     {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) :
     killingForm R L x y = 0 :=
-  apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (killingForm_of_equiv_apply θ) hx hy
+  bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (killingForm_of_equiv_apply θ) hx hy
 
 /-! ### The twisted form of a bilinear form -/
 
@@ -295,7 +295,7 @@ theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrde
   have hθk : θ k = k := LieHom.mem_fixedSubalgebra.1 hk
   have hθp : θ p = -p := mem_cartanP.1 hp
   -- `B (k + p, k - p) = B (k, k) - B (p, p)`, since `𝔨` and `𝔭` are orthogonal
-  have hkp : B k p = 0 := apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hBθ hk hp
+  have hkp : B k p = 0 := bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hBθ hk hp
   have hpk : B p k = 0 := by
     have h := hBθ p k
     rw [hθp, hθk, map_neg, LinearMap.neg_apply] at h

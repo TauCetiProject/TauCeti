@@ -20,7 +20,9 @@ and under `dθ`, which is negative definite on `𝔨 = ker (dθ - 1)` and positi
 Such a datum satisfies the axioms (i)–(iv) of a reductive Lie group in Knapp's book: reductivity of
 `𝔤` and the decomposition `K × 𝔭 ≃ G` follow from the global matrix-cover model contained in the
 Cartan involution datum (`TauCeti.Lie.CartanInvolution.isCompl_center_derivedSeries`,
-`TauCeti.Lie.CartanInvolution.cartanHomeomorph`). The converse is not claimed, since the model is
+`TauCeti.Lie.CartanInvolution.cartanHomeomorph`). Axiom (iv) asks for a diffeomorphism, which is
+`TauCeti.Lie.CartanInvolution.cartanDiffeomorph`, for a smooth structure on `K` whose inclusion in
+`G` is a smooth embedding, such as that of the closed-subgroup theorem. The converse is not claimed, since the model is
 additional data which is not part of Knapp's definition. His axiom (v), that every `Ad g` is inner
 on `𝔤 ⊗ ℂ`, is not required.
 
@@ -106,7 +108,7 @@ theorem ext {D D' : ReductiveCartanDatum I G}
 theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantDerivation I G}
     (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) (hY : Y ∈ D.differential.cartanP) :
     D.form X Y = 0 :=
-  LieEquiv.apply_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP D.form_differential hX hY
+  LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP D.form_differential hX hY
 
 /-- `B` is an invariant form of the adjoint representation of `G`. -/
 theorem isInvariantForm_form [T2Space G] :
@@ -128,6 +130,10 @@ theorem lieInvariant_form : D.form.lieInvariant (LeftInvariantDerivation I G) :=
 `TauCeti.Lie.ReductiveCartanDatum.posDef_innerForm`. -/
 def innerForm : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
   D.differential.twistedForm D.form
+
+/-- `B_θ` is the twisted form `LieEquiv.twistedForm` of `B` by `dθ`. -/
+theorem innerForm_eq_twistedForm : D.innerForm = D.differential.twistedForm D.form :=
+  (rfl)
 
 @[simp]
 theorem innerForm_apply (X Y : LeftInvariantDerivation I G) :

@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
+public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -52,6 +54,8 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
 ## Main definitions
 
 * `Subgroup.IsSelfAdjointLinearGroup`.
+* `Subgroup.IsSelfAdjointLinearGroup.finiteCartanMatrixModel`: a self-adjoint linear group as its
+  own global matrix-cover model, after numbering the coordinates.
 
 ## Main results
 
@@ -161,6 +165,27 @@ theorem map_reindexGL {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n) :
         (e.reindexGL ℝ).injective) :=
       (Equiv.continuous_reindexGL.comp continuous_subtypeVal).subtype_mk _
     exact hc.finite_connectedComponents_of_surjective (MulEquiv.surjective _)
+
+-- The body is exposed so that the dependent field `N` reduces to `Fintype.card m`; the statement of
+-- `coe_finiteCartanMatrixModel_π_apply` needs this.
+/-- A self-adjoint linear group has a global matrix-cover model: it is isomorphic to its
+conjugate in `GL (Fin N) ℝ` by an enumeration of the coordinates. -/
+@[expose]
+def finiteCartanMatrixModel : FiniteCartanMatrixModel G :=
+  have hG' := hG.map_reindexGL (Fintype.equivFin m)
+  .ofContinuousMulEquiv
+    ((reindexContinuousMulEquiv ℝ (Fintype.equivFin m)).ofSubgroups G
+      (G.map ((Fintype.equivFin m).reindexGL ℝ : GL m ℝ →* GL (Fin (Fintype.card m)) ℝ))
+      (congrArg G.map (MonoidHom.ext fun g ↦ congrFun (coe_reindexContinuousMulEquiv _) g)))
+    hG'.isClosed hG'.star_mem hG'.finite_connectedComponents
+
+/-- The covering homomorphism of the model of `G` renumbers the coordinates by
+`Fintype.equivFin m`. -/
+theorem coe_finiteCartanMatrixModel_π_apply (g : G) :
+    (hG.finiteCartanMatrixModel.π g).val =
+      (Fintype.equivFin m).reindexGL ℝ g :=
+  (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans
+    (congrFun (coe_reindexContinuousMulEquiv _) _)
 
 /-- `K = G ∩ O(m)` is a maximal compact subgroup of `G`. -/
 theorem maximal_isCompact_unitarySubgroup_subgroupOf :

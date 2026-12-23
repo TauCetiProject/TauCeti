@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Units.LieMap
 public import TauCeti.Geometry.Lie.ContinuousFunctor
 import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # The Lie algebra of a Lie group with a global matrix-cover model
@@ -67,6 +68,11 @@ variable (I) in
 algebra of `G` to `N × N` matrices. -/
 def lieHom : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ Matrix (Fin M.N) (Fin M.N) ℝ :=
   M.toGL.unitsLieMap I
+
+variable (I) in
+/-- `lieHom` is `ContinuousMonoidHom.unitsLieMap` of the homomorphism `G → GL(N, ℝ)`. -/
+theorem lieHom_eq_unitsLieMap : M.lieHom I = M.toGL.unitsLieMap I :=
+  (rfl)
 
 section Exponential
 
@@ -130,13 +136,10 @@ theorem lieHom_lieEquiv (X : LeftInvariantDerivation I G) :
     M.lieHom I (θ.lieEquiv I I X) = -(M.lieHom I X)ᴴ := by
   have := I.t2Space_of_lieGroup (G := G) ∞
   refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  -- the matrix identity `exp (t • -Aᴴ) = (exp (t • A)ᴴ)⁻¹`
-  have hA : NormedSpace.exp (t • -(M.lieHom I X)ᴴ) =
-      (star (NormedSpace.exp (t • M.lieHom I X)))⁻¹ := by
-    rw [star_eq_conjTranspose, ← Matrix.exp_conjTranspose, ← Matrix.exp_neg, conjTranspose_smul,
-      star_trivial, smul_neg]
+  have hA : t • -(M.lieHom I X)ᴴ = -(t • M.lieHom I X)ᴴ := by
+    rw [conjTranspose_smul, star_trivial, smul_neg]
   -- the group-level step: `π (θ g) = (π gᵀ)⁻¹` for `g = exp (t X)`
-  rw [hA, exp_smul_lieHom, exp_smul_lieHom, ← map_smul, ← ContinuousMulEquiv.map_lieExp, hθ,
+  rw [hA, Matrix.exp_neg_conjTranspose, exp_smul_lieHom, exp_smul_lieHom, ← map_smul, ← ContinuousMulEquiv.map_lieExp, hθ,
     Subgroup.coe_restrictStarInv_apply, Matrix.coe_units_inv, Units.coe_star]
 
 /-- **The differential of a lift of `h ↦ (hᵀ)⁻¹` is a reductive Cartan involution** of the Lie
