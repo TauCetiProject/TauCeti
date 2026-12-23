@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.CMField.Different
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # The lattice of imaginary parts of skew-hermitian integers
@@ -104,9 +105,11 @@ theorem mem_skewImLattice_iff_exists_maximalRealSubfield (hφ : ∀ v, InfiniteP
   have hι_star : star ι = -ι := by
     rw [star_eq_ringOfIntegersComplexConj]
     exact ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one (by rw [sq, hι])
+  have hι_conj : complexConj E (ι : E) = -ι := by
+    rw [← coe_ringOfIntegersComplexConj, ← star_eq_ringOfIntegersComplexConj, hι_star]
+    simp only [RingOfIntegers.coe_eq_algebraMap, map_neg]
   have hι_re (v : InfinitePlace E) : (φ v (ι : E)).re = 0 :=
-    ComplexEmbedding.re_apply_eq_zero_of_mul_self_eq_neg_one
-      ((φ v).comp (algebraMap (𝓞 E) E)) hι
+    re_complexEmbedding_eq_zero_of_complexConj_eq_neg hι_conj (φ v)
   -- substitute `s = ι a`: then `star s = -s` says that `a` is fixed by complex conjugation
   have h_skew (a : 𝓞 E) : star (ι * a) = -(ι * a) ↔ star a = a := by
     rw [star_mul', hι_star, neg_mul, neg_inj, mul_right_inj' hι_unit.ne_zero]
@@ -123,7 +126,7 @@ theorem mem_skewImLattice_iff_exists_maximalRealSubfield (hφ : ∀ v, InfiniteP
       fun v ↦ t v * ((φ v (ι : E)).im * (v.embedding ((a₀ : E⁺) : E)).re) := by
     funext v
     rw [h_coe, map_mul, Complex.mul_im, hι_re, zero_mul, zero_add,
-      apply_coe_maximalRealSubfield_eq_embedding (hφ v) (a₀ : E⁺)]
+      TauCeti.NumberField.InfinitePlace.re_apply_eq_re_embedding (hφ v)]
   rw [mem_skewImLattice]
   constructor
   · rintro ⟨s, hs, rfl⟩
@@ -145,7 +148,7 @@ theorem exists_fundamentalDomain_skewImLattice (hφ : ∀ v, InfinitePlace.mk (�
   -- diagonal entries `t v * Im φ_v(ι) = ± t v`
   obtain ⟨f, hf_meas, hf⟩ := exists_measurePreserving_mixedSpace_maximalRealSubfield (E := E)
   have hι_im (v : InfinitePlace E) : |(φ v (ι : E)).im| = 1 :=
-    ComplexEmbedding.abs_im_apply_eq_one_of_mul_self_eq_neg_one
+    RingHom.abs_im_apply_eq_one_of_mul_self_eq_neg_one
       ((φ v).comp (algebraMap (𝓞 E) E)) hι
   have h_det : (diagonal fun v ↦ t v * (φ v (ι : E)).im).toLin'.det ≠ 0 := by
     simp [Finset.prod_eq_zero_iff, ht, ← abs_pos, hι_im]

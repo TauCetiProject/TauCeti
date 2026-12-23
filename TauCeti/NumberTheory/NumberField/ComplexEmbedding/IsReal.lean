@@ -31,24 +31,17 @@ has real part `0` and imaginary part of absolute value `1`.
   number field `K`.
 * `TauCeti.NumberField.linearIndependent_real_of_span_rat_eq_top`: a nonreal embedding sends two
   elements spanning `K` over `ℚ` to two `ℝ`-linearly independent complex numbers.
-* `NumberField.ComplexEmbedding.re_apply_eq_zero_of_mul_self_eq_neg_one` and
-  `NumberField.ComplexEmbedding.abs_im_apply_eq_one_of_mul_self_eq_neg_one`: the real and imaginary
-  parts of the image of a square root of `-1`.
+* `RingHom.abs_im_apply_eq_one_of_mul_self_eq_neg_one`: the image of a square root of `-1` under a
+  ring homomorphism to `ℂ` has imaginary part `± 1`.
 -/
 
 public section
 
 open NumberField NumberField.ComplexEmbedding
 
-namespace NumberField.ComplexEmbedding
+namespace RingHom
 
 variable {R : Type*} [NonAssocRing R]
-
-/-- The image of a square root of `-1` under a ring homomorphism to `ℂ` has real part `0`. -/
-theorem re_apply_eq_zero_of_mul_self_eq_neg_one (ψ : R →+* ℂ) {x : R} (hx : x * x = -1) :
-    (ψ x).re = 0 := by
-  have h := (TauCeti.mul_self_map_of_mul_self_eq_neg_one ψ hx).trans Complex.I_mul_I.symm
-  rcases mul_self_eq_mul_self_iff.1 h with h | h <;> simp [h]
 
 /-- The image of a square root of `-1` under a ring homomorphism to `ℂ` has imaginary part `± 1`. -/
 theorem abs_im_apply_eq_one_of_mul_self_eq_neg_one (ψ : R →+* ℂ) {x : R} (hx : x * x = -1) :
@@ -56,7 +49,7 @@ theorem abs_im_apply_eq_one_of_mul_self_eq_neg_one (ψ : R →+* ℂ) {x : R} (h
   have h := (TauCeti.mul_self_map_of_mul_self_eq_neg_one ψ hx).trans Complex.I_mul_I.symm
   rcases mul_self_eq_mul_self_iff.1 h with h | h <;> simp [h]
 
-end NumberField.ComplexEmbedding
+end RingHom
 
 namespace TauCeti.NumberField
 

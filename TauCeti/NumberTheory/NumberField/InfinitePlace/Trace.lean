@@ -38,6 +38,8 @@ embeddings `τ_w`.
 * `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
   at every complex embedding bounds the field degree times the corresponding root of its absolute
   norm.
+* `TauCeti.NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the
+  real part of `w.embedding`.
 * `TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace`:
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
 * `TauCeti.NumberField.InfinitePlace.sum_re_embedding_mul_re_embedding_eq_trace_div_two`: for a
@@ -77,6 +79,14 @@ theorem sum_re_embeddings_eq_trace (x : K) :
 
 namespace InfinitePlace
 
+omit [NumberField K] in
+/-- A complex embedding `φ` at an infinite place `w` has the same real part as the embedding of
+`w`: `φ` is `w.embedding` or its conjugate. -/
+theorem re_apply_eq_re_embedding {φ : K →+* ℂ} {w : InfinitePlace K} (h : InfinitePlace.mk φ = w)
+    (x : K) : (φ x).re = (w.embedding x).re := by
+  rw [← h]
+  rcases embedding_mk_eq φ with h | h <;> simp [h]
+
 open scoped Classical in
 /-- **The trace as a sum over the infinite places**: `∑_w mult w * Re (w.embedding x)` is the
 trace `Tr_{K/ℚ} x`, where a real place counts once and a complex place twice. -/
@@ -84,12 +94,9 @@ theorem sum_mult_mul_re_embedding_eq_trace (x : K) :
     ∑ w : InfinitePlace K, (mult w : ℝ) * (w.embedding x).re = Algebra.trace ℚ K x := by
   rw [← sum_re_embeddings_eq_trace, ← Finset.sum_fiberwise univ InfinitePlace.mk]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  -- The embeddings above `w` are `w.embedding` and its conjugate, which have the same real part.
-  have hφ (φ) (hφ : φ ∈ ({φ | InfinitePlace.mk φ = w} : Finset _)) :
-      (φ x).re = (w.embedding x).re := by
-    rw [← (mem_filter.mp hφ).2]
-    rcases embedding_mk_eq φ with h | h <;> simp [h]
-  rw [Finset.sum_congr rfl hφ, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
+  -- The embeddings above `w` have the real part of `w.embedding`.
+  rw [Finset.sum_congr rfl fun φ hφ ↦ re_apply_eq_re_embedding (mem_filter.mp hφ).2 x,
+    Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
 
 /-- **The trace form on `K⁺` over the infinite places.** For a totally complex `K` and
 `a, b ∈ K⁺`, `∑_v Re Φ_v(a) Re Φ_v(b) = Tr_{K/ℚ}(ab) / 2`, as every place counts twice in the
