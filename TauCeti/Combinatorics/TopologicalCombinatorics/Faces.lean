@@ -351,16 +351,6 @@ theorem exists_eq_zero_of_kuhnFlip_notMem {c : (Fin (n + 2) → ℤ) × Equiv.Pe
 
 /-! ### Cells containing a face -/
 
-/-- Distinct steps are distinct vectors. -/
-private lemma kuhnStep_injective : Function.Injective (kuhnStep (n := n)) := by
-  intro a b h
-  by_contra hab
-  have h' := congrFun h a.castSucc
-  have h1 : a.castSucc ≠ a.succ := (Fin.castSucc_lt_succ (i := a)).ne
-  have h2 : a.castSucc ≠ b.castSucc := fun h => hab (Fin.castSucc_injective _ h)
-  simp only [kuhnStep_apply, h1, h2, ↓reduceIte] at h'
-  split_ifs at h' <;> omega
-
 /-- Two cells whose vertices agree at two consecutive positions take the same step between
 them. -/
 private lemma apply_eq_of_kuhnVertex_eq {v w : Fin (n + 1) → ℤ} {σ τ : Equiv.Perm (Fin n)}
@@ -540,21 +530,6 @@ private lemma exists_kuhnVertex_kuhnFlip_add_eq (c : (Fin (n + 2) → ℤ) × Eq
     simp only [kuhnFlip, h0, hl, ↓reduceDIte]
     rw [e3, e2, e1]
     abel
-
-/-- Not every vertex of a cell lies on a given facet `xᵢ = 0`: some step changes the
-coordinate `i`. -/
-private lemma exists_kuhnVertex_apply_ne_zero (v : Fin (n + 2) → ℤ) (σ : Equiv.Perm (Fin (n + 1)))
-    (i : Fin (n + 2)) : ∃ s, kuhnVertex v σ s i ≠ 0 := by
-  -- a step `j` with `kuhnStep j i ≠ 0`
-  obtain ⟨j, hj⟩ : ∃ j, kuhnStep j i ≠ 0 := by
-    refine Fin.lastCases ⟨Fin.last n, ?_⟩ (fun j => ⟨j, ?_⟩) i
-    · simp [kuhnStep_apply, (Fin.castSucc_ne_last (Fin.last n)).symm]
-    · simp [kuhnStep_apply, (Fin.castSucc_lt_succ (i := j)).ne]
-  by_contra hall
-  simp only [not_exists, not_not] at hall
-  have := congrFun (kuhnVertex_succ v σ (σ.symm j)) i
-  simp only [Pi.add_apply, hall, Equiv.apply_symm_apply, zero_add] at this
-  exact hj this.symm
 
 /-- If the face of a cell opposite its vertex `t` lies on a facet `xᵢ = 0`, the flipped cell
 leaves the grid. -/

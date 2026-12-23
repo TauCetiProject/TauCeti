@@ -25,7 +25,8 @@ import TauCeti.Data.Fin.Basic
 `Fintype.piFinset` for the coordinate box; by `cons_zero_mem_simplexGrid_iff` its points on the
 facet `x₀ = 0` are those of the grid of one dimension less. `kuhnVertex` adds the steps
 `kuhnStep j`, the differences of consecutive unit vectors `Pi.single i 1`, in the order specified
-by a permutation.
+by a permutation. Distinct steps are distinct vectors (`kuhnStep_injective`), and the steps of
+the facet `x₀ = 0` are those of one dimension less with a zero prepended (`kuhnStep_succ`).
 `sum_kuhnVertex` shows that this operation preserves the coordinate sum. `kuhnVertex_injective`
 distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices, and
 `weighted_sum_sub_val_eq_of_kuhnVertex_eq` compares the positions of a common vertex of two
@@ -35,7 +36,8 @@ staircases by the same weight.
 so far that raise and that lower it. Hence a coordinate does not decrease between two vertices
 when no step in between lowers it (`kuhnVertex_apply_le_of_forall_ne_succ`), and dually
 (`kuhnVertex_apply_le_of_forall_ne_castSucc`). By `eq_kuhnVertex`, the staircase vertices are the
-only sequence starting at the base vector and taking the steps `kuhnStep (σ j)` in turn.
+only sequence starting at the base vector and taking the steps `kuhnStep (σ j)` in turn, and by
+`exists_kuhnVertex_apply_ne_zero` no coordinate vanishes at every vertex of a staircase.
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
@@ -122,6 +124,25 @@ def kuhnStep {n : ℕ} (j : Fin n) : Fin (n + 1) → ℤ := Pi.single j.castSucc
 theorem kuhnStep_apply {n : ℕ} (j : Fin n) (i : Fin (n + 1)) :
     kuhnStep j i = (if i = j.castSucc then 1 else 0) - (if i = j.succ then 1 else 0) := by
   simp [kuhnStep, Pi.single_apply]
+
+/-- The step `j + 1` is the step `j` with a zero coordinate prepended: a step of the facet
+`x₀ = 0`, seen in the simplex. -/
+theorem kuhnStep_succ {n : ℕ} (j : Fin n) :
+    kuhnStep j.succ = (Fin.cons 0 (kuhnStep j) : Fin (n + 2) → ℤ) := by
+  funext i
+  refine Fin.cases ?_ (fun i => ?_) i
+  · simp [kuhnStep_apply, (Fin.succ_ne_zero _).symm]
+  · simp [kuhnStep_apply]
+
+/-- Distinct steps are distinct vectors. -/
+theorem kuhnStep_injective {n : ℕ} : Function.Injective (kuhnStep (n := n)) := by
+  intro a b h
+  by_contra hab
+  have h' := congrFun h a.castSucc
+  have h1 : a.castSucc ≠ a.succ := (Fin.castSucc_lt_succ (i := a)).ne
+  have h2 : a.castSucc ≠ b.castSucc := fun h => hab (Fin.castSucc_injective _ h)
+  simp only [kuhnStep_apply, h1, h2, ↓reduceIte] at h'
+  split_ifs at h' <;> omega
 
 /-- Starting at `v`, take the first `t` steps in the order `σ`. At position `j : Fin n`,
 the step `kuhnStep (σ j)` adds one at `(σ j).castSucc` and subtracts one at `(σ j).succ`.
@@ -218,6 +239,21 @@ theorem eq_kuhnVertex {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin 
   induction t using Fin.induction with
   | zero => simp [h0]
   | succ k ih => rw [hs, ih, kuhnVertex_succ]
+
+/-- Not every vertex of a staircase with at least one step lies on a given facet `xᵢ = 0`: some
+step changes the coordinate `i`. -/
+theorem exists_kuhnVertex_apply_ne_zero {n : ℕ} (v : Fin (n + 2) → ℤ)
+    (σ : Equiv.Perm (Fin (n + 1))) (i : Fin (n + 2)) : ∃ s, kuhnVertex v σ s i ≠ 0 := by
+  -- a step `j` with `kuhnStep j i ≠ 0`
+  obtain ⟨j, hj⟩ : ∃ j, kuhnStep j i ≠ 0 := by
+    refine Fin.lastCases ⟨Fin.last n, ?_⟩ (fun j => ⟨j, ?_⟩) i
+    · simp [kuhnStep_apply, (Fin.castSucc_ne_last (Fin.last n)).symm]
+    · simp [kuhnStep_apply, (Fin.castSucc_lt_succ (i := j)).ne]
+  by_contra hall
+  simp only [not_exists, not_not] at hall
+  have := congrFun (kuhnVertex_succ v σ (σ.symm j)) i
+  simp only [Pi.add_apply, hall, Equiv.apply_symm_apply, zero_add] at this
+  exact hj this.symm
 
 /-- Along a staircase, coordinate `i` can only decrease at a step `σ k` with `(σ k).succ = i`. -/
 theorem kuhnVertex_apply_le_of_forall_ne_succ {n : ℕ} {v : Fin (n + 1) → ℤ}

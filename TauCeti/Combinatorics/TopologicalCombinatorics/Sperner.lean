@@ -147,14 +147,6 @@ private lemma isSpernerLabelling_lowerLabel {lab : (Fin (n + 2) → ℤ) → Fin
     have := isSpernerLabelling_iff.1 hlab _ (cons_zero_mem_simplexGrid_iff.2 hy)
     rwa [← succ_lowerLabel hlab hy, Fin.cons_succ] at this
 
-/-- A step of the facet `x₀ = 0`, seen in the simplex. -/
-private lemma kuhnStep_succ (j : Fin n) :
-    kuhnStep j.succ = (Fin.cons 0 (kuhnStep j) : Fin (n + 2) → ℤ) := by
-  funext i
-  refine Fin.cases ?_ (fun i => ?_) i
-  · simp [kuhnStep_apply, (Fin.succ_ne_zero _).symm]
-  · simp [kuhnStep_apply]
-
 /-- The vertices of `(cons 0 u, finRotatePowEquiv n (Fin.last n, τ))` but the last are those of
 `(u, τ)`, on the facet `x₀ = 0`. -/
 private lemma kuhnVertex_cons_finRotatePowEquiv_castSucc (u : Fin (n + 1) → ℤ)
