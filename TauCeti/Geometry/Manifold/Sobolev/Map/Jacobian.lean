@@ -158,19 +158,7 @@ theorem IsSobolevMap.memLpLocM_orientedJacobianAlong (hf : IsSobolevMap I J p f)
         have h := mem_chartPreimageDomain.1 hz
         rw [extChartAt_source] at h
         exact h) hΩ)).mono_exponent hq
-  -- The `n`-th power of the norm of the chart expression is locally `L^q`.
-  have hpow : MemLpLoc q (chartPreimageDomain I J x₀ y₀ f) fun z ↦
-      ‖chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) f Df z‖ ^ n := by
-    refine memLpLoc_iff.2 fun K hK hKc ↦ ?_
-    by_cases hn : n = 0
-    · have : IsFiniteMeasure ((volume : Measure E).restrict K) :=
-        isFiniteMeasure_restrict.2 hKc.measure_ne_top
-      simpa only [hn, pow_zero] using memLp_const (1 : ℝ)
-    · have h := (memLpLoc_iff.1 hT K hK hKc).norm_rpow_div (q := n) (.inr (by exact_mod_cast hn))
-        (ENNReal.natCast_ne_top n)
-      rwa [ENNReal.mul_div_cancel_right (by exact_mod_cast hn) (ENNReal.natCast_ne_top n),
-        ENNReal.toReal_natCast, funext fun z ↦ Real.rpow_natCast _ n] at h
-  refine ((hpow.const_smul (‖C‖ ^ n)).continuousOn_smul hr).of_le
+  refine ((hT.norm_pow.const_smul (‖C‖ ^ n)).continuousOn_smul hr).of_le
     ((isChartAEMeasurableMap_iff.1 hmeas x₀).aestronglyMeasurable.mono_set
       fun z hz ↦ (mem_chartPreimageDomain.1 hz).1)
     (ae_restrict_of_forall_mem hΩ.measurableSet fun z hz ↦ ?_)
