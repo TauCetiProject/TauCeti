@@ -120,7 +120,6 @@ if `X ^ n - 1` splits over `K`.
   `μ ^ l = 1` forces `g ^ l = 1`, then `μ` is a primitive root of unity of order `orderOf g`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul_X`: for a primitive `n`-th root of unity `ζ` in a domain
   with `0 < n`, `∏ i ∈ range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n` in `R[X]`.
-* `TauCeti.pow_mul_pow_eq_pow_of_pow_eq_one`: `(ζ ^ j * z) ^ n = z ^ n` when `ζ ^ n = 1`.
 * `IsPrimitiveRoot.prod_sub_pow_mul`: for a primitive `n`-th root of unity `ζ` in a domain and
   `0 < n`, `∏ i < n, (u - ζ ^ i * v) = u ^ n - v ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul`: the evaluated form
@@ -403,11 +402,6 @@ theorem _root_.IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow {n : ℕ} {ζ : R}
       = ((-1) ^ n * (-1) ^ n) * ∏ i ∈ Finset.range n, ζ ^ i := by
         rw [← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
     _ = (-1) ^ (n + 1) := by rw [mul_assoc, ← h0, pow_succ]
-
-/-- Multiplying by a power of an `n`-th root of unity does not change the `n`-th power. -/
-theorem pow_mul_pow_eq_pow_of_pow_eq_one {M : Type*} [CommMonoid M] {n : ℕ} {ζ : M}
-    (hζ : ζ ^ n = 1) (j : ℕ) (z : M) : (ζ ^ j * z) ^ n = z ^ n := by
-  rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul]
 
 open Polynomial in
 /-- **Factorization of `u ^ n - v ^ n` over the powers of a primitive root.** For `0 < n` and a

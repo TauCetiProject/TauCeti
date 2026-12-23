@@ -11,6 +11,7 @@ import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!

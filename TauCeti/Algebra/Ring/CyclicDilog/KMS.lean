@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.CyclicHypergeom
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 import TauCeti.RingTheory.Polynomial.Primitive
