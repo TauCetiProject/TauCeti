@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.PresentedGroup
+public import Mathlib.RingTheory.TensorProduct.Quotient
+public import TauCeti.GroupTheory.PresentedGroup
+public import TauCeti.GroupTheory.Presentation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.WordEvaluation
@@ -84,6 +86,13 @@ theorem representationAlgebraEmptyEquiv_mk (x : ⨂[R] _i : I, B) :
       (Ideal.Quotient.mk (representationIdeal R B (∅ : Set (FreeGroup I))) x) = x := by
   simp [representationAlgebraEmptyEquiv]
 
+/-- The inverse is the quotient map for the empty relation set. -/
+@[simp]
+theorem representationAlgebraEmptyEquiv_symm_apply (x : ⨂[R] _i : I, B) :
+    (representationAlgebraEmptyEquiv R B).symm x =
+      Ideal.Quotient.mk (representationIdeal R B (∅ : Set (FreeGroup I))) x :=
+  (representationAlgebraEmptyEquiv R B).injective (by simp)
+
 variable {R B rels}
 
 /-- Evaluated relations vanish precisely when the map from the tensor power kills the relation
@@ -128,7 +137,7 @@ theorem universalRepresentation_mk (w : FreeGroup I) :
     universalRepresentation R B rels (PresentedGroup.mk rels w) =
       AlgHom.mapValue (H := B) (Ideal.Quotient.mkₐ R (representationIdeal R B rels))
         (universalWordPoint R B w) := by
-  change FreeGroup.lift _ w = _
+  rw [universalRepresentation, PresentedGroup.toGroup_mk]
   rw [mapValue_universalWordPoint]
   simp only [universalWordPoint_of, AlgHom.mapValue_apply]
 
@@ -176,9 +185,9 @@ noncomputable def _root_.MonoidHom.representationEval
     refine (representationIdeal_le_ker_iff _).2 (fun w hw ↦ ?_) hx
     rw [mapValue_universalWordPoint]
     simp only [productMap_comp_singleAlgHom, toConv_ofConv]
-    have he := FreeGroup.lift.apply_symm_apply (ρ.comp (PresentedGroup.mk rels))
-    change FreeGroup.lift (fun i ↦ ρ (PresentedGroup.of i)) = _ at he
-    rw [he, MonoidHom.comp_apply, PresentedGroup.one_of_mem hw, map_one])
+    rw [← FreeGroup.lift_unique (f := fun i ↦ ρ (PresentedGroup.of i))
+      (ρ.comp (PresentedGroup.mk rels)) (fun _ ↦ rfl),
+      MonoidHom.comp_apply, PresentedGroup.one_of_mem hw, map_one])
 
 /-- Evaluation composed with the quotient map is evaluation at the tuple of generator images. -/
 @[simp]
@@ -256,38 +265,67 @@ theorem representationAlgHomEquiv_natural {A' : Type*} [CommSemiring A'] [Algebr
   intro γ
   simp only [representationAlgHomEquiv_apply, MonoidHom.comp_apply, AlgHom.mapValue_mapValue]
 
-/-- For a surjection from a free group onto an arbitrary group, the relations in its kernel
-present the group. The corresponding representation algebra represents homomorphisms from
-that group. -/
-noncomputable def _root_.MonoidHom.representationAlgHomEquivOfSurjective {Γ : Type*} [Group Γ]
-    (q : FreeGroup I →* Γ) (hq : Function.Surjective q) :
-    (RepresentationAlgebra R B (q.ker : Set (FreeGroup I)) →ₐ[R] A) ≃
-      (Γ →* WithConv (B →ₐ[R] A)) :=
-  representationAlgHomEquiv.trans
-    ((QuotientGroup.liftEquiv (Subgroup.normalClosure (q.ker : Set (FreeGroup I))) hq
-      (Subgroup.normalClosure_eq_self q.ker)).monoidHomCongrLeftEquiv)
-
-/-- Evaluating the represented homomorphism at a group element given by a word is evaluating
-that word modulo the kernel relations. -/
+/-- The evaluation of the representation associated to a point recovers that point. -/
 @[simp]
-theorem _root_.MonoidHom.representationAlgHomEquivOfSurjective_apply {Γ : Type*} [Group Γ]
-    (q : FreeGroup I →* Γ) (hq : Function.Surjective q)
-    (f : RepresentationAlgebra R B (q.ker : Set (FreeGroup I)) →ₐ[R] A) (w : FreeGroup I) :
-    MonoidHom.representationAlgHomEquivOfSurjective (R := R) (B := B) (A := A) q hq f (q w) =
+theorem representationEval_representationAlgHomEquiv
+    (f : RepresentationAlgebra R B rels →ₐ[R] A) :
+    (representationAlgHomEquiv f).representationEval = f :=
+  representationAlgHomEquiv.symm_apply_apply f
+
+/-- Evaluation commutes with change of the value algebra. -/
+theorem _root_.MonoidHom.representationEval_natural {A' : Type*} [CommSemiring A'] [Algebra R A']
+    (ρ : PresentedGroup rels →* WithConv (B →ₐ[R] A)) (g : A →ₐ[R] A') :
+    g.comp ρ.representationEval = ((AlgHom.mapValue (H := B) g).comp ρ).representationEval := by
+  apply representationAlgHomEquiv.injective
+  simp only [representationAlgHomEquiv_natural,
+    MonoidHom.representationAlgHomEquiv_representationEval]
+
+/-- The coordinate algebra of any finite generating presentation of a group represents
+homomorphisms from that group. -/
+noncomputable def _root_.Group.Presentation.representationAlgHomEquiv {Γ : Type*} [Group Γ]
+    (P : Group.Presentation Γ I) :
+    (RepresentationAlgebra R B P.rel →ₐ[R] A) ≃ (Γ →* WithConv (B →ₐ[R] A)) :=
+  TauCeti.HopfAlgebra.representationAlgHomEquiv.trans P.presentedGroupEquiv.monoidHomCongrLeftEquiv
+
+/-- Evaluating a represented homomorphism at a group element given by a word evaluates the
+universal word point modulo the presentation relations. -/
+@[simp]
+theorem _root_.Group.Presentation.representationAlgHomEquiv_apply {Γ : Type*} [Group Γ]
+    (P : Group.Presentation Γ I) (f : RepresentationAlgebra R B P.rel →ₐ[R] A)
+    (w : FreeGroup I) :
+    P.representationAlgHomEquiv f (P.lift w) =
       AlgHom.mapValue (H := B)
-        (f.comp (Ideal.Quotient.mkₐ R (representationIdeal R B (q.ker : Set (FreeGroup I)))))
+        (f.comp (Ideal.Quotient.mkₐ R (representationIdeal R B P.rel)))
         (universalWordPoint R B w) := by
-  let e : PresentedGroup (q.ker : Set (FreeGroup I)) ≃* Γ :=
-    QuotientGroup.liftEquiv _ hq (Subgroup.normalClosure_eq_self q.ker)
-  have hw : q w = e (PresentedGroup.mk (q.ker : Set (FreeGroup I)) w) :=
-    (QuotientGroup.liftEquiv_mk _ hq (Subgroup.normalClosure_eq_self q.ker) w).symm
-  -- Name the quotient equivalence at the `PresentedGroup` type so that rewriting does not
-  -- have to identify the group instances on the presented group and its underlying quotient.
-  change (representationAlgHomEquiv.trans e.monoidHomCongrLeftEquiv) f (q w) = _
-  rw [hw]
-  trans representationAlgHomEquiv f (PresentedGroup.mk (q.ker : Set (FreeGroup I)) w)
-  · simp
-  · rw [representationAlgHomEquiv_apply, universalRepresentation_mk, AlgHom.mapValue_mapValue]
+  rw [← Group.Presentation.presentedGroupEquiv_mk P w]
+  simp only [Group.Presentation.representationAlgHomEquiv, Equiv.trans_apply,
+    MulEquiv.monoidHomCongrLeftEquiv_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+    TauCeti.HopfAlgebra.representationAlgHomEquiv_apply,
+    universalRepresentation_mk, AlgHom.mapValue_mapValue]
+
+/-- The inverse universal property evaluates tensor classes at the images of the generators. -/
+@[simp]
+theorem _root_.Group.Presentation.representationAlgHomEquiv_symm_mk {Γ : Type*} [Group Γ]
+    (P : Group.Presentation Γ I) (ρ : Γ →* WithConv (B →ₐ[R] A)) (x : ⨂[R] _i : I, B) :
+    P.representationAlgHomEquiv.symm ρ (Ideal.Quotient.mk (representationIdeal R B P.rel) x) =
+      productMap (fun i ↦ (ρ (P.lift (FreeGroup.of i))).ofConv) x := by
+  simp only [Group.Presentation.representationAlgHomEquiv, Equiv.symm_trans_apply,
+    representationAlgHomEquiv_symm_apply, MonoidHom.representationEval_mk,
+    MulEquiv.symm_monoidHomCongrLeftEquiv, MulEquiv.monoidHomCongrLeftEquiv_apply,
+    MulEquiv.symm_symm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    PresentedGroup.of_eq_mk_of, Group.Presentation.presentedGroupEquiv_mk]
+
+/-- The universal property for a group presentation is natural in the value algebra. -/
+theorem _root_.Group.Presentation.representationAlgHomEquiv_natural {Γ : Type*} [Group Γ]
+    (P : Group.Presentation Γ I) {A' : Type*} [CommSemiring A'] [Algebra R A']
+    (f : RepresentationAlgebra R B P.rel →ₐ[R] A) (g : A →ₐ[R] A') :
+    P.representationAlgHomEquiv (g.comp f) =
+      (AlgHom.mapValue (H := B) g).comp (P.representationAlgHomEquiv f) := by
+  ext γ
+  obtain ⟨w, rfl⟩ := P.lift_surjective γ
+  simp only [Group.Presentation.representationAlgHomEquiv_apply, MonoidHom.comp_apply,
+    AlgHom.mapValue_mapValue, AlgHom.comp_assoc]
 
 end Finite
 
@@ -302,6 +340,16 @@ noncomputable def _root_.MonoidHom.representationMap
     (f : PresentedGroup rels →* PresentedGroup rels') :
     RepresentationAlgebra R B rels →ₐ[R] RepresentationAlgebra R B rels' :=
   MonoidHom.representationEval ((universalRepresentation R B rels').comp f)
+
+/-- The induced algebra map evaluates tensor classes using the images of the generators. -/
+@[simp]
+theorem _root_.MonoidHom.representationMap_mk
+    (f : PresentedGroup rels →* PresentedGroup rels') (x : ⨂[R] _i : I, B) :
+    MonoidHom.representationMap (R := R) (B := B) f
+      (Ideal.Quotient.mk (representationIdeal R B rels) x) =
+      productMap (fun i ↦ (universalRepresentation R B rels'
+        (f (PresentedGroup.of i))).ofConv) x :=
+  MonoidHom.representationEval_mk _ x
 
 /-- The induced map sends each universal coordinate value to the corresponding coefficient
 of the image group element. -/
@@ -369,8 +417,7 @@ theorem _root_.MulEquiv.representationAlgebraCongr_apply [Fintype J]
     (e : PresentedGroup rels ≃* PresentedGroup rels') (x : RepresentationAlgebra R B rels) :
     MulEquiv.representationAlgebraCongr (R := R) (B := B) e x =
       MonoidHom.representationMap (R := R) (B := B) e.toMonoidHom x := by
-  change (e.representationAlgebraCongr (R := R) (B := B)).toAlgHom x = _
-  rw [MulEquiv.representationAlgebraCongr_toAlgHom]
+  rw [← AlgEquiv.toAlgHom_apply, MulEquiv.representationAlgebraCongr_toAlgHom]
 
 /-- The inverse is the isomorphism induced by the inverse group isomorphism. -/
 @[simp]
@@ -416,64 +463,75 @@ variable [Fintype I] {C D : Type*} [CommRing C] [CommRing D]
 
 /-- A morphism of coordinate Hopf algebras induces a morphism of representation algebras,
 corresponding on points to postcomposition with the morphism of affine groups. -/
-noncomputable def _root_.BialgHom.representationMapDomain (φ : B →ₐc[R] C) :
+noncomputable def _root_.BialgHom.representationMap (φ : B →ₐc[R] C) :
     RepresentationAlgebra R B rels →ₐ[R] RepresentationAlgebra R C rels :=
   MonoidHom.representationEval ((BialgHom.mapDomain φ).comp (universalRepresentation R C rels))
+
+/-- The induced algebra map applies the coordinate Hopf algebra morphism in each factor. -/
+@[simp↓]
+theorem _root_.BialgHom.representationMap_mk_singleAlgHom (φ : B →ₐc[R] C) (i : I) (b : B) :
+    BialgHom.representationMap φ (Ideal.Quotient.mk (representationIdeal R B rels)
+      (singleAlgHom i b)) =
+        Ideal.Quotient.mk (representationIdeal R C rels) (singleAlgHom i (φ b)) := by
+  rw [BialgHom.representationMap, MonoidHom.representationEval_mk, productMap_singleAlgHom,
+    MonoidHom.comp_apply, universalRepresentation_of, BialgHom.mapDomain_apply,
+    ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk]
+  rfl
 
 /-- The induced coordinate map evaluates the universal representation using the point map. -/
 -- Rewrite before `AlgHom.mapValue_apply` unfolds the map on points.
 @[simp↓]
-theorem _root_.BialgHom.mapValue_representationMapDomain_universalRepresentation
+theorem _root_.BialgHom.mapValue_representationMap_universalRepresentation
     (φ : B →ₐc[R] C) (γ : PresentedGroup rels) :
-    AlgHom.mapValue (BialgHom.representationMapDomain φ)
+    AlgHom.mapValue (BialgHom.representationMap φ)
       (universalRepresentation R B rels γ) =
       BialgHom.mapDomain φ (universalRepresentation R C rels γ) :=
   MonoidHom.mapValue_representationEval_universalRepresentation _ γ
 
 /-- The induced morphism acts on representations by applying the morphism on points. -/
 @[simp]
-theorem _root_.BialgHom.representationAlgHomEquiv_comp_representationMapDomain
+theorem _root_.BialgHom.representationAlgHomEquiv_comp_representationMap
     {A : Type*} [CommSemiring A] [Algebra R A]
     (φ : B →ₐc[R] C) (p : RepresentationAlgebra R C rels →ₐ[R] A) :
-    representationAlgHomEquiv (p.comp (BialgHom.representationMapDomain φ)) =
+    representationAlgHomEquiv (p.comp (BialgHom.representationMap φ)) =
       (BialgHom.mapDomain φ).comp (representationAlgHomEquiv p) := by
   apply MonoidHom.ext
   intro γ
   simp only [representationAlgHomEquiv_apply, MonoidHom.comp_apply,
-    ← AlgHom.mapValue_mapValue, BialgHom.mapValue_representationMapDomain_universalRepresentation,
+    ← AlgHom.mapValue_mapValue, BialgHom.mapValue_representationMap_universalRepresentation,
     BialgHom.mapDomain_mapValue_apply]
 
 @[simp]
-theorem _root_.BialgHom.representationMapDomain_id :
-    BialgHom.representationMapDomain (rels := rels) (BialgHom.id R B) = AlgHom.id R _ := by
+theorem _root_.BialgHom.representationMap_id :
+    BialgHom.representationMap (rels := rels) (BialgHom.id R B) = AlgHom.id R _ := by
   apply representationAlgebra_algHom_ext
   intro i
-  simp only [BialgHom.mapValue_representationMapDomain_universalRepresentation,
+  simp only [BialgHom.mapValue_representationMap_universalRepresentation,
     BialgHom.mapDomain_id,
     AlgHom.mapValue_id, MonoidHom.id_apply]
 
 @[simp]
-theorem _root_.BialgHom.representationMapDomain_comp (φ : B →ₐc[R] C) (ψ : C →ₐc[R] D) :
-    BialgHom.representationMapDomain (rels := rels) (ψ.comp φ) =
-      (BialgHom.representationMapDomain ψ).comp (BialgHom.representationMapDomain φ) := by
+theorem _root_.BialgHom.representationMap_comp (φ : B →ₐc[R] C) (ψ : C →ₐc[R] D) :
+    BialgHom.representationMap (rels := rels) (ψ.comp φ) =
+      (BialgHom.representationMap ψ).comp (BialgHom.representationMap φ) := by
   apply representationAlgebra_algHom_ext
   intro i
   simp only [← AlgHom.mapValue_mapValue,
-    BialgHom.mapValue_representationMapDomain_universalRepresentation,
+    BialgHom.mapValue_representationMap_universalRepresentation,
     ← BialgHom.mapDomain_mapValue_apply, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
 /-- Changing the group of the presentation commutes with changing the target affine group. -/
-theorem _root_.MonoidHom.representationMapDomain_comp_representationMap
+theorem _root_.MonoidHom.bialgHomRepresentationMap_comp_representationMap
     {J : Type*} [DecidableEq J] [Fintype J]
     {rels' : Set (FreeGroup J)} (f : PresentedGroup rels →* PresentedGroup rels')
     (φ : B →ₐc[R] C) :
-    (BialgHom.representationMapDomain φ).comp (MonoidHom.representationMap f) =
-      (MonoidHom.representationMap f).comp (BialgHom.representationMapDomain φ) := by
+    (BialgHom.representationMap φ).comp (MonoidHom.representationMap f) =
+      (MonoidHom.representationMap f).comp (BialgHom.representationMap φ) := by
   apply representationAlgebra_algHom_ext
   intro i
   simp only [← AlgHom.mapValue_mapValue,
     MonoidHom.mapValue_representationMap_universalRepresentation,
-    BialgHom.mapValue_representationMapDomain_universalRepresentation,
+    BialgHom.mapValue_representationMap_universalRepresentation,
     ← BialgHom.mapDomain_mapValue_apply]
 
 end Target
@@ -514,7 +572,7 @@ noncomputable def representationConjugationAction :
 acting point. -/
 -- Rewrite before `representationAlgHomEquiv_apply` expands the represented homomorphism.
 @[simp↓]
-theorem representationAlgHomEquiv_conjugationAction_act
+theorem representationAlgHomEquiv_representationConjugationAction_act
     {A : Type (max u v w)} [CommSemiring A] [Algebra R A]
     (p : RepresentationAlgebra R B rels →ₐ[R] A) (g : WithConv (B →ₐ[R] A))
     (γ : PresentedGroup rels) :
@@ -542,6 +600,9 @@ theorem representationAlgHomEquiv_pointAct
     let := representationConjugationComoduleAlgebra R B rels
     representationAlgHomEquiv (p.pointAct g) γ = g⁻¹ * representationAlgHomEquiv p γ * g := by
   let := representationConjugationComoduleAlgebra R B rels
+  -- The natural action is defined in the universe of the universal point.
+  -- Specialise its formula to arbitrary value algebras using the tensor-product lift.
+  -- Use the same semiring instance for the natural action and the tensor-product lift.
   let : CommSemiring (RepresentationAlgebra R B rels ⊗[R] B) := inferInstance
   let p₀ : RepresentationAlgebra R B rels →ₐ[R] RepresentationAlgebra R B rels ⊗[R] B :=
     Algebra.TensorProduct.includeLeft
@@ -552,19 +613,53 @@ theorem representationAlgHomEquiv_pointAct
       (A := RepresentationAlgebra R B rels ⊗[R] B) (p₀.pointAct g₀) γ =
       g₀⁻¹ * representationAlgHomEquiv (A := RepresentationAlgebra R B rels ⊗[R] B) p₀ γ *
         g₀ := by
-    change representationAlgHomEquiv
-      (let := (representationConjugationAction R B rels).toComoduleAlgebra
-       p₀.pointAct g₀) γ = _
-    rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra]
-    exact representationAlgHomEquiv_conjugationAction_act p₀ g₀ γ
+    exact (congrArg (fun q ↦ representationAlgHomEquiv q γ)
+      (ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra _ p₀ g₀)).trans
+        (representationAlgHomEquiv_representationConjugationAction_act p₀ g₀ γ)
   have hp : f.comp p₀ = p := by simp [f, p₀]
   have hg : AlgHom.mapValue f g₀ = g := by
     apply ofConv_injective
     simp [f, g₀, AlgHom.mapValue_apply]
   have hf := DFunLike.congr_fun (representationAlgHomEquiv_natural (p₀.pointAct g₀) f) γ
-  rw [AlgHom.comp_pointAct, hp, hg, MonoidHom.comp_apply, h, map_mul, map_mul, map_inv, hg,
-    ← MonoidHom.comp_apply, ← representationAlgHomEquiv_natural, hp] at hf
-  exact hf
+  have hρ := DFunLike.congr_fun (representationAlgHomEquiv_natural p₀ f) γ
+  rw [hp, MonoidHom.comp_apply] at hρ
+  rw [AlgHom.comp_pointAct, hp, hg, MonoidHom.comp_apply, h] at hf
+  simpa only [map_mul, map_inv, hg, ← hρ] using hf
+
+/-- Precomposition of representations commutes with the right conjugation action. -/
+theorem _root_.MonoidHom.representationMap_pointAct
+    {J : Type*} [DecidableEq J] [Fintype J] {rels' : Set (FreeGroup J)}
+    {A : Type*} [CommSemiring A] [Algebra R A]
+    (f : PresentedGroup rels →* PresentedGroup rels')
+    (p : RepresentationAlgebra R B rels' →ₐ[R] A) (g : WithConv (B →ₐ[R] A)) :
+    let := representationConjugationComoduleAlgebra R B rels
+    let := representationConjugationComoduleAlgebra R B rels'
+    (p.comp f.representationMap).pointAct g = (p.pointAct g).comp f.representationMap := by
+  intro _ _
+  apply representationAlgHomEquiv.injective
+  apply MonoidHom.ext
+  intro γ
+  simp only [representationAlgHomEquiv_pointAct,
+    MonoidHom.representationAlgHomEquiv_comp_representationMap,
+    MonoidHom.comp_apply]
+
+/-- Postcomposition with a morphism of affine groups intertwines their conjugation actions. -/
+theorem _root_.BialgHom.representationMap_pointAct
+    {C : Type*} [CommRing C] [_root_.HopfAlgebra R C]
+    {A : Type*} [CommSemiring A] [Algebra R A]
+    (φ : B →ₐc[R] C) (p : RepresentationAlgebra R C rels →ₐ[R] A)
+    (g : WithConv (C →ₐ[R] A)) :
+    let := representationConjugationComoduleAlgebra R B rels
+    let := representationConjugationComoduleAlgebra R C rels
+    (p.comp φ.representationMap).pointAct (BialgHom.mapDomain φ g) =
+      (p.pointAct g).comp φ.representationMap := by
+  intro _ _
+  apply representationAlgHomEquiv.injective
+  apply MonoidHom.ext
+  intro γ
+  simp only [representationAlgHomEquiv_pointAct,
+    BialgHom.representationAlgHomEquiv_comp_representationMap,
+    MonoidHom.comp_apply, map_mul, map_inv]
 
 end Conjugation
 
@@ -614,32 +709,93 @@ theorem representationBaseChangePointsEquiv_natural
     representationAlgHomEquiv_natural, MonoidHom.comp_apply,
     AlgHom.mapValue_baseChangePointsMulEquiv]
 
+/-- Extending the relator ideal and transporting it along the tensor-power base-change
+isomorphism gives the relator ideal of the base-changed Hopf algebra. -/
+theorem representationIdeal_baseChange :
+    representationIdeal S (S ⊗[R] B) rels =
+      ((representationIdeal R B rels).map
+        (Algebra.TensorProduct.includeRightRingHom (R := R) (A := S))).map
+        (baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B) : _ →+* _) := by
+  let f : (⨂[R] _i : I, B) →ₐ[R] (⨂[S] _i : I, S ⊗[R] B) :=
+    ((baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B)).toAlgHom.restrictScalars R).comp
+      Algebra.TensorProduct.includeRight
+  have hf : f.toRingHom =
+      (baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B) : _ →+* _).comp
+        (Algebra.TensorProduct.includeRightRingHom (R := R) (A := S)) := rfl
+  rw [Ideal.map_map, ← hf, representationIdeal, representationIdeal]
+  simp only [Ideal.map_iSup]
+  congr 1
+  funext w
+  congr 1
+  funext _
+  refine Eq.trans ?_ (AlgHom.map_identityIdeal f (universalWordPoint R B w)).symm
+  rw [← baseChangePointsMulEquiv_mapValue_universalWordPoint S w]
+  -- Test the two identity ideals by the quotient maps. Scalar extension of points
+  -- preserves and reflects the identity, and commutes with these quotient maps.
+  let g := AlgHom.mapValue f (universalWordPoint R B w)
+  let e := AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := B)
+    (R := ⨂[S] _i : I, S ⊗[R] B)
+  -- Name the points to keep the two quotient-map goals readable.
+  change (e g).identityIdeal = g.identityIdeal
+  apply le_antisymm
+  · rw [← Ideal.Quotient.mkₐ_ker S g.identityIdeal, identityIdeal_le_ker_iff,
+      AlgHom.mapValue_baseChangePointsMulEquiv]
+    rw [← map_one (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := B))]
+    congr 1
+    rw [← identityIdeal_le_ker_iff]
+    exact le_of_eq (Ideal.Quotient.mkₐ_ker S g.identityIdeal).symm
+  · rw [← Ideal.Quotient.mkₐ_ker S (e g).identityIdeal]
+    apply (identityIdeal_le_ker_iff (φ :=
+      (Ideal.Quotient.mkₐ S (e g).identityIdeal).restrictScalars R)).2
+    apply (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := B)).injective
+    rw [map_one, ← AlgHom.mapValue_baseChangePointsMulEquiv, ← identityIdeal_le_ker_iff,
+      Ideal.Quotient.mkₐ_ker]
+
 variable (R B rels) in
 /-- Formation of the representation scheme commutes with every change of base ring. The
-algebra isomorphism is induced by the comparison of the two functors of points. -/
+isomorphism is induced by scalar extension of the tensor power and its relator ideal. -/
 noncomputable def representationAlgebraBaseChangeEquiv :
     S ⊗[R] RepresentationAlgebra R B rels ≃ₐ[S]
-      RepresentationAlgebra S (S ⊗[R] B) rels := by
-  let f := (representationBaseChangePointsEquiv (R := R) (B := B) (rels := rels) S
-    (A := RepresentationAlgebra S (S ⊗[R] B) rels)).symm
-    (AlgHom.id S (RepresentationAlgebra S (S ⊗[R] B) rels))
-  let g := representationBaseChangePointsEquiv (R := R) (B := B) (rels := rels) S
-    (A := S ⊗[R] RepresentationAlgebra R B rels)
-    (AlgHom.id S (S ⊗[R] RepresentationAlgebra R B rels))
-  refine AlgEquiv.ofAlgHom f g ?_ ?_
-  · have h := representationBaseChangePointsEquiv_natural (R := R) (B := B) (rels := rels) S
-      (A := S ⊗[R] RepresentationAlgebra R B rels)
-      (A' := RepresentationAlgebra S (S ⊗[R] B) rels)
-      (AlgHom.id S (S ⊗[R] RepresentationAlgebra R B rels)) f
-    rw [AlgHom.comp_id] at h
-    exact h.symm.trans
-      ((representationBaseChangePointsEquiv (R := R) (B := B) (rels := rels) S).apply_symm_apply _)
-  · apply (representationBaseChangePointsEquiv (R := R) (B := B) (rels := rels) S
-      (A := S ⊗[R] RepresentationAlgebra R B rels)).injective
-    rw [representationBaseChangePointsEquiv_natural (R := R) (B := B) (rels := rels) S
-      (A := RepresentationAlgebra S (S ⊗[R] B) rels)
-      (A' := S ⊗[R] RepresentationAlgebra R B rels) f g]
-    simp [f, g]
+      RepresentationAlgebra S (S ⊗[R] B) rels :=
+  (Algebra.TensorProduct.tensorQuotientEquiv S _ S _).trans
+    (Ideal.quotientEquivAlg _ _ (baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B))
+      (representationIdeal_baseChange S))
+
+/-- The base-change isomorphism sends an arbitrary pure tensor of a quotient class to the
+class of its image under the tensor-power base-change isomorphism. -/
+@[simp]
+theorem representationAlgebraBaseChangeEquiv_tmul_mk (s : S) (x : ⨂[R] _i : I, B) :
+    representationAlgebraBaseChangeEquiv R B rels S
+      (s ⊗ₜ[R] Ideal.Quotient.mk (representationIdeal R B rels) x) =
+      Ideal.Quotient.mk (representationIdeal S (S ⊗[R] B) rels)
+        (baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B) (s ⊗ₜ[R] x)) := by
+  rw [representationAlgebraBaseChangeEquiv, AlgEquiv.trans_apply,
+    Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul, Ideal.quotientEquivAlg_mk]
+
+/-- The inverse base-change isomorphism sends a coefficient of a base-changed generator to
+the scalar extension of the original coefficient. -/
+@[simp↓]
+theorem representationAlgebraBaseChangeEquiv_symm_mk_singleAlgHom (i : I) (s : S) (b : B) :
+    (representationAlgebraBaseChangeEquiv R B rels S).symm
+      (Ideal.Quotient.mk (representationIdeal S (S ⊗[R] B) rels)
+        (singleAlgHom i (s ⊗ₜ[R] b))) =
+      s ⊗ₜ[R] Ideal.Quotient.mk (representationIdeal R B rels) (singleAlgHom i b) := by
+  apply (representationAlgebraBaseChangeEquiv R B rels S).injective
+  rw [AlgEquiv.apply_symm_apply, representationAlgebraBaseChangeEquiv_tmul_mk]
+  congr 1
+  exact ((AlgEquiv.eq_symm_apply (baseChangeAlgEquiv (R := R) S (fun _ : I ↦ B))).mp
+    (baseChangeAlgEquiv_symm_singleAlgHom (R := R) (A := fun _ : I ↦ B) i s b).symm).symm
+
+/-- The base-change isomorphism sends the scalar extension of each generator coefficient to
+its corresponding coefficient in the base-changed representation algebra. -/
+@[simp↓]
+theorem representationAlgebraBaseChangeEquiv_tmul_mk_singleAlgHom (i : I) (s : S) (b : B) :
+    representationAlgebraBaseChangeEquiv R B rels S
+      (s ⊗ₜ[R] Ideal.Quotient.mk (representationIdeal R B rels) (singleAlgHom i b)) =
+      Ideal.Quotient.mk (representationIdeal S (S ⊗[R] B) rels)
+        (singleAlgHom i (s ⊗ₜ[R] b)) :=
+  (AlgEquiv.eq_symm_apply _).mp
+    (representationAlgebraBaseChangeEquiv_symm_mk_singleAlgHom S i s b).symm
 
 /-- The canonical base-change isomorphism induces the comparison of points by precomposition
 with its inverse. -/
@@ -647,42 +803,28 @@ theorem representationBaseChangePointsEquiv_eq_comp
     (p : S ⊗[R] RepresentationAlgebra R B rels →ₐ[S] A) :
     representationBaseChangePointsEquiv S p =
       p.comp (representationAlgebraBaseChangeEquiv R B rels S).symm.toAlgHom := by
-  have h := representationBaseChangePointsEquiv_natural (R := R) (B := B) (rels := rels) S
-    (A := S ⊗[R] RepresentationAlgebra R B rels) (A' := A) (AlgHom.id S _) p
-  rw [AlgHom.comp_id] at h
-  exact h
+  apply representationAlgebra_algHom_ext
+  intro i
+  apply ofConv_injective
+  apply Algebra.TensorProduct.ext'
+  intro s b
+  rw [← representationAlgHomEquiv_apply,
+    representationAlgHomEquiv_representationBaseChangePointsEquiv]
+  simp only [AlgHom.baseChangePointsMulEquiv_apply_tmul, representationAlgHomEquiv_apply,
+    universalRepresentation_of, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+    AlgHom.liftEquiv_symm_apply, AlgEquiv.coe_toAlgHom, Ideal.Quotient.mkₐ_eq_mk,
+    representationAlgebraBaseChangeEquiv_symm_mk_singleAlgHom]
+  rw [TensorProduct.tmul_eq_smul_one_tmul (R := R) s, map_smul]
 
-/-- The inverse base-change isomorphism sends a coefficient of a base-changed generator to
-the scalar extension of the original coefficient. -/
--- Rewrite before `singleAlgHom_apply` unfolds the factor inclusion.
-@[simp↓]
-theorem representationAlgebraBaseChangeEquiv_symm_mk (i : I) (b : B) :
-    (representationAlgebraBaseChangeEquiv R B rels S).symm
-      (Ideal.Quotient.mk (representationIdeal S (S ⊗[R] B) rels)
-        (singleAlgHom i (1 ⊗ₜ[R] b))) =
-      1 ⊗ₜ[R] Ideal.Quotient.mk (representationIdeal R B rels) (singleAlgHom i b) := by
-  have h := representationAlgHomEquiv_representationBaseChangePointsEquiv
-    (R := R) (B := B) (rels := rels) (A := S ⊗[R] RepresentationAlgebra R B rels) S
-    (AlgHom.id S (S ⊗[R] RepresentationAlgebra R B rels)) (PresentedGroup.of i)
-  rw [representationBaseChangePointsEquiv_eq_comp, AlgHom.id_comp] at h
-  have hb := congrArg
-    (fun p : WithConv (S ⊗[R] B →ₐ[S] S ⊗[R] RepresentationAlgebra R B rels) ↦
-      p.ofConv (1 ⊗ₜ[R] b)) h
-  simpa only [representationAlgHomEquiv_apply, universalRepresentation_of, AlgHom.mapValue_apply,
-    ofConv_toConv, AlgHom.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul,
-    AlgHom.liftEquiv_symm_apply, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
-    Ideal.Quotient.mkₐ_eq_mk] using hb
-
-/-- The base-change isomorphism sends the scalar extension of each generator coefficient to
-its corresponding coefficient in the base-changed representation algebra. -/
--- Rewrite before `singleAlgHom_apply` unfolds the factor inclusion.
-@[simp↓]
-theorem representationAlgebraBaseChangeEquiv_tmul_mk (i : I) (b : B) :
-    representationAlgebraBaseChangeEquiv R B rels S
-      (1 ⊗ₜ[R] Ideal.Quotient.mk (representationIdeal R B rels) (singleAlgHom i b)) =
-      Ideal.Quotient.mk (representationIdeal S (S ⊗[R] B) rels)
-        (singleAlgHom i (1 ⊗ₜ[R] b)) :=
-  (AlgEquiv.eq_symm_apply _).mp (representationAlgebraBaseChangeEquiv_symm_mk S i b).symm
+/-- The inverse comparison of points is precomposition with the base-change isomorphism. -/
+@[simp]
+theorem representationBaseChangePointsEquiv_symm_apply
+    (p : RepresentationAlgebra S (S ⊗[R] B) rels →ₐ[S] A) :
+    (representationBaseChangePointsEquiv S).symm p =
+      p.comp (representationAlgebraBaseChangeEquiv R B rels S).toAlgHom := by
+  apply (representationBaseChangePointsEquiv S).injective
+  rw [Equiv.apply_symm_apply, representationBaseChangePointsEquiv_eq_comp, AlgHom.comp_assoc,
+    AlgEquiv.comp_symm, AlgHom.comp_id]
 
 end BaseChange
 

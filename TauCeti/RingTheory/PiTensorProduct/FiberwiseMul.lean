@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Order.DirectedInverseSystem
 public import TauCeti.RingTheory.PiTensorProduct.Map
 import Mathlib.Data.Fintype.Sum
@@ -49,8 +48,6 @@ together gives an algebra map from `⨂_{i : σ} B` to `B` itself. It is the ind
 * `PiTensorProduct.mulAlgHom_tprod`, `PiTensorProduct.mulAlgHom_singleAlgHom`,
   `PiTensorProduct.mulAlgHom_reindex`: the values of `PiTensorProduct.mulAlgHom` on pure tensors
   and on the factor inclusions, and its invariance under reindexing.
-* `PiTensorProduct.iSup_range_singleAlgHom_eq_top`: the factor inclusions generate a finite
-  tensor product of algebras.
 * `PiTensorProduct.tprod_eq_prod_singleAlgHom`: a pure tensor is the product of its factors.
 * `PiTensorProduct.fiberwiseMul_tprod_eq_tprod_prod`: for a constant family, the image of a pure
   tensor is the pure tensor of the products over the fibres.
@@ -69,31 +66,6 @@ public section
 open scoped TensorProduct
 
 namespace PiTensorProduct
-
-section Generation
-
-variable {R : Type*} [CommSemiring R] {I : Type*} {A : I → Type*}
-  [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)]
-
-/-- The factor inclusions generate the tensor product of a finite family of algebras. -/
-theorem iSup_range_singleAlgHom_eq_top [Finite I] [DecidableEq I] :
-    (⨆ i, (singleAlgHom (R := R) (A := A) i).range) = ⊤ := by
-  let := Fintype.ofFinite I
-  apply top_unique
-  intro x hx
-  clear hx
-  induction x using PiTensorProduct.induction_on with
-  | smul_tprod r a =>
-    refine Subalgebra.smul_mem _ ?_ r
-    have h := tprod_noncommProd (R := R) Finset.univ (fun i ↦ Pi.mulSingle i (a i))
-      (fun i _ j _ _ ↦ Pi.mulSingle_apply_commute a i j)
-    rw [Finset.noncommProd_mulSingle] at h
-    rw [h]
-    exact Submonoid.noncommProd_mem _ _ _ _ fun i _ ↦
-      le_iSup (fun j ↦ (singleAlgHom (R := R) (A := A) j).range) i ⟨a i, rfl⟩
-  | add x y hx hy => exact Subalgebra.add_mem _ hx hy
-
-end Generation
 
 variable {R : Type*} [CommSemiring R] {σ τ υ : Type*} {A : τ → Type*}
   [∀ j, CommSemiring (A j)] [∀ j, Algebra R (A j)]

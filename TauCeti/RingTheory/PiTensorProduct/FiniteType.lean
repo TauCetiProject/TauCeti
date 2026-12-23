@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FiniteType
-public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
+public import TauCeti.RingTheory.PiTensorProduct.Basic
 
 /-!
 # Finite type of indexed tensor products
