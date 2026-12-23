@@ -58,9 +58,8 @@ theorem isPerfect_iff {C : Set (ι → α)} {t : ℕ} :
 
 /-- A perfect code of radius `t` covers every word within distance `t`. -/
 theorem IsPerfect.exists_mem_hammingDist_le {C : Set (ι → α)} {t : ℕ} (hC : IsPerfect C t)
-    (y : ι → α) : ∃ c ∈ C, hammingDist y c ≤ t := by
-  obtain ⟨c, hc, -⟩ := hC y
-  exact ⟨c, hc.1, hc.2⟩
+    (y : ι → α) : ∃ c ∈ C, hammingDist y c ≤ t :=
+  (hC y).exists
 
 /-- A perfect code of radius `t` has distinct words at Hamming distance more than `2 * t`. -/
 theorem IsPerfect.two_mul_lt_hammingDist {C : Set (ι → α)} {t : ℕ}
@@ -68,17 +67,13 @@ theorem IsPerfect.two_mul_lt_hammingDist {C : Set (ι → α)} {t : ℕ}
     2 * t < hammingDist x y := by
   by_contra hnot
   obtain ⟨z, hzx, hzy⟩ := exists_hammingDist_le_of_le_two_mul (t := t) (le_of_not_gt hnot)
-  obtain ⟨c, -, huniq⟩ := hC z
-  have hxc : x = c := huniq x ⟨hx, by simpa [hammingDist_comm] using hzx⟩
-  have hyc : y = c := huniq y ⟨hy, by simpa [hammingDist_comm] using hzy⟩
-  exact hxy (hxc.trans hyc.symm)
+  exact hxy <| (hC z).unique ⟨hx, by rwa [hammingDist_comm]⟩ ⟨hy, by rwa [hammingDist_comm]⟩
 
 /-- A perfect code of radius `t` has at most one codeword within distance `t` of any word. -/
 theorem IsPerfect.eq_of_hammingDist_le {C : Set (ι → α)} {t : ℕ}
     (hC : IsPerfect C t) {x y z : ι → α} (hx : x ∈ C) (hy : y ∈ C)
     (hzx : hammingDist z x ≤ t) (hzy : hammingDist z y ≤ t) : x = y :=
-  eq_of_hammingDist_le_of_two_mul_lt (C := C) (t := t)
-    (fun _ hx _ hy hxy => hC.two_mul_lt_hammingDist hx hy hxy) hx hy hzx hzy
+  (hC z).unique ⟨hx, hzx⟩ ⟨hy, hzy⟩
 
 /-- A set `C` of words is a perfect code of radius `t` exactly when every word lies within
 distance `t` of some codeword and distinct codewords are at distance more than `2 * t`. -/

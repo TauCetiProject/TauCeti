@@ -54,8 +54,7 @@ theorem card_mul_hammingBallVolume_le (C : Finset (ι → α)) (t : ℕ)
   calc #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t
       = #(C.biUnion fun x => {y : ι → α | hammingDist x y ≤ t}) :=
         (card_biUnion_hammingBall_of_two_mul_lt C t hC).symm
-    _ ≤ #(univ : Finset (ι → α)) := card_le_card (subset_univ _)
-    _ = Fintype.card α ^ Fintype.card ι := by rw [card_univ, Fintype.card_fun]
+    _ ≤ Fintype.card α ^ Fintype.card ι := (card_le_univ _).trans_eq Fintype.card_fun
 
 /-- **Equality in the sphere-packing bound.** For a code whose distinct words are at distance
 more than `2 t`, the bound `|C| · V_q(n, t) ≤ q^n` is an equality exactly when `C` is a perfect
@@ -68,11 +67,9 @@ theorem card_mul_hammingBallVolume_eq_iff (C : Finset (ι → α)) (t : ℕ)
   classical
   constructor
   · intro heq
-    have hcard := card_biUnion_hammingBall_of_two_mul_lt C t hC
-    have huniv : #(univ : Finset (ι → α)) = Fintype.card α ^ Fintype.card ι := by
-      rw [card_univ, Fintype.card_fun]
     have hcov : C.biUnion (fun x => {y : ι → α | hammingDist x y ≤ t}) = univ :=
-      eq_of_subset_of_card_le (subset_univ _) (by rw [huniv, ← heq, ← hcard])
+      eq_univ_of_card _ <| by
+        rw [Fintype.card_fun, ← heq, card_biUnion_hammingBall_of_two_mul_lt C t hC]
     refine (isPerfect_iff_forall_exists_and_two_mul_lt).mpr ⟨fun y => ?_, hC⟩
     have hy : y ∈ C.biUnion (fun x => {y : ι → α | hammingDist x y ≤ t}) := by
       rw [hcov]; exact mem_univ y
