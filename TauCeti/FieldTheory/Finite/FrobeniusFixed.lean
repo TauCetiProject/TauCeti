@@ -37,6 +37,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
+* `TauCeti.FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq`: if
+  `u ^ (q + 1) = a` with `a` in the base field, then `u + a / u` lies in the base field.
 * `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
   when the order of `a` divides `m * (q - 1)`.
 * `TauCeti.FiniteField.splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
@@ -115,6 +117,10 @@ linear factors `X - c` (`TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`).
 other public theorem is stated in terms of its own `private` finsets, so it cannot be applied from
 outside; it is not reproduced. Nine declarations become one.
 
+`add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq` is adapted from the Dickson criterion of
+B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
+`POLY/FiniteField/PermutationPolynomial.lean`.
+
 `splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
 `splits_iff_forall_aeval_eq_zero_pow_natCard_eq` are adapted from
 `src/Lib/LocalGL/Green/LabelCharacters.lean` in `grh-lean` (`https://github.com/lsernau/grh-lean`,
@@ -165,6 +171,28 @@ theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Finty
     exact not_isUnit_zero hunit
   · rintro ⟨c, rfl⟩
     rw [← map_pow, _root_.FiniteField.pow_card]
+
+/-- If `u ^ (q + 1) = a` in a field extension `L` of a field `K` with `q` elements, then
+`u + a / u` comes from `K`: the `q`-power map sends `u` to `a / u` and so fixes `u + a / u`. For
+infinite `K`, where `Nat.card K = 0`, the hypothesis says `u = a`. -/
+theorem add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq {K L : Type*} [Field K]
+    [Field L] [Algebra K L] {a : K} {u : L} (hua : u ^ (Nat.card K + 1) = algebraMap K L a) :
+    u + algebraMap K L a / u ∈ Set.range (algebraMap K L) := by
+  cases finite_or_infinite K
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, zero_add, pow_one] at hua
+    exact ⟨a + a / a, by rw [map_add, map_div₀, hua]⟩
+  rcases eq_or_ne u 0 with rfl | hu
+  · exact ⟨0, by simp⟩
+  have := Fintype.ofFinite K
+  have hq : u ^ Fintype.card K = algebraMap K L a / u := by
+    rw [eq_div_iff hu, ← pow_succ, ← hua, Nat.card_eq_fintype_card]
+  have hf := _root_.FiniteField.coe_frobeniusAlgHom K L
+  refine (pow_card_eq_self_iff_mem_range_algebraMap _).mp ?_
+  have h1 := congrFun hf (u + algebraMap K L a / u)
+  rw [map_add, map_div₀, AlgHom.commutes, congrFun hf u, hq] at h1
+  have ha0 : algebraMap K L a ≠ 0 := by rw [← hua]; exact pow_ne_zero _ hu
+  rw [← h1, div_div_cancel₀ ha0, add_comm]
 
 section Finite
 

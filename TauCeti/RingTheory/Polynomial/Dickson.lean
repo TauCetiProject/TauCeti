@@ -37,6 +37,8 @@ on homogeneous polynomials of degree `n`.
   the division cleared.
 * `Polynomial.dickson_two_sq_eval_two_mul`: `(dickson 2 (x ^ 2) n).eval (2 * x) = (n + 1) * x ^ n`,
   the repeated-root case `t² = 4 a`, where the quotient formula says nothing.
+* `Polynomial.map_eval_dickson`: a ring homomorphism `f` maps `(dickson k a n).eval b` to
+  `(dickson k (f a) n).eval (f b)`.
 * `Polynomial.dickson_sq_mul_eval_mul`: for every kind `k`,
   `(dickson k (s ^ 2 * a) n).eval (s * t) = s ^ n * (dickson k a n).eval t`.
 * `Polynomial.dickson_two_sq_eval_mul`:
@@ -74,9 +76,11 @@ namespace Polynomial
 variable {R : Type*} [CommRing R]
 
 /-- Evaluation of a Dickson polynomial commutes with ring homomorphisms. -/
-theorem map_eval_dickson {S : Type*} [CommRing S] (f : R →+* S) (k : ℕ) (a b : R) (n : ℕ) :
+@[simp]
+theorem map_eval_dickson {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    (k : ℕ) (a b : R) (n : ℕ) :
     f ((dickson k a n).eval b) = (dickson k (f a) n).eval (f b) := by
-  rw [← eval_map_apply, map_dickson]
+  rw [← RingHom.coe_coe f, ← eval_map_apply, map_dickson]
 
 /-- **The Dickson polynomial of the first kind at `x + y` is the power sum `x ^ n + y ^ n`**, when
 its parameter is `x * y`. This generalizes Mathlib's `dickson_one_one_eval_add_inv` from the
@@ -391,9 +395,10 @@ can evaluate this integer. -/
 theorem dickson_eval_intCast (k : ℕ) (a t : ℤ) (m : ℕ) :
     (dickson k (a : R) m).eval (t : R) =
       (((fun p : ℤ × ℤ ↦ (p.2, t * p.2 - a * p.1))^[m] (3 - (k : ℤ), t)).1 : R) := by
-  have h := eval_intCast_map (Int.castRingHom R) (dickson k a m) t
+  have h := map_eval_dickson (Int.castRingHom R) k a t m
   have h₀ := iterate_eval_dickson k a t m 0
-  norm_num [map_dickson] at h h₀
-  rw [h, h₀]
+  simp only [eq_intCast] at h
+  norm_num at h₀
+  rw [← h, h₀]
 
 end TauCeti

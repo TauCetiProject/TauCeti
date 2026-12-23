@@ -18,8 +18,10 @@ import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.RingTheory.Polynomial.Dickson
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Special classes of permutation polynomials of a finite field
@@ -246,42 +248,6 @@ theorem isPermutationPolynomial_X_pow_add_C_mul_X_iff (hK : ringChar K ≠ 2) (a
 
 section Dickson
 
-omit [Finite K] in
-/-- Over a degree-two extension `L` of a field `K`, every `b ∈ K` has the form `u + a / u` with
-`u ∈ L` nonzero, for a fixed nonzero `a ∈ K`: take `u` a root of `X ^ 2 - b X + a`. -/
-private theorem exists_add_div_eq {L : Type*} [Field L] [Algebra K L] [Finite L]
-    (hL : Module.finrank K L = 2) {a : K} (ha : a ≠ 0) (b : K) :
-    ∃ u : L, u ≠ 0 ∧ u + algebraMap K L a / u = algebraMap K L b := by
-  set g : K[X] := X ^ 2 - C b * X + C a with hg
-  have hgdeg : g.natDegree = 2 := by rw [hg]; compute_degree!
-  have hg0 : g ≠ 0 := fun h ↦ by simp [h] at hgdeg
-  have hgu : ¬IsUnit g := fun h ↦ by
-    rw [natDegree_eq_zero_of_isUnit h] at hgdeg
-    exact absurd hgdeg (by norm_num)
-  obtain ⟨h, hirr, hdvd⟩ := WfDvdMonoid.exists_irreducible_factor hgu hg0
-  have := Fact.mk hirr
-  have hfin : Module.finrank K (AdjoinRoot h) = h.natDegree := by
-    rw [(AdjoinRoot.powerBasis hirr.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
-  have hle : h.natDegree ≤ 2 := hgdeg ▸ natDegree_le_of_dvd hdvd hg0
-  have hpos := hirr.natDegree_pos
-  obtain ⟨φ⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := K) (K := AdjoinRoot h)
-    (L := L) (by rw [hfin, hL]; interval_cases h.natDegree <;> norm_num)
-  set u := φ (AdjoinRoot.root h)
-  have hu : aeval u g = 0 := by
-    obtain ⟨c, hc⟩ := hdvd
-    rw [hc, map_mul, aeval_algHom_apply, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self, map_zero,
-      zero_mul]
-  simp only [hg, map_add, map_sub, map_pow, map_mul, aeval_X, aeval_C] at hu
-  have hu0 : u ≠ 0 := by
-    rintro h0
-    rw [h0] at hu
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_self,
-      zero_add, FaithfulSMul.algebraMap_eq_zero_iff] at hu
-    exact ha hu
-  refine ⟨u, hu0, ?_⟩
-  field_simp
-  linear_combination hu
-
 /-- If `β ^ k = 1`, `β ≠ 1` and `β u ^ 2 ≠ A`, then `u + A / u` and `β u + A / (β u)` are distinct
 points with the same value of `D_k(X, A)`. -/
 private theorem dickson_eval_add_div_mul {F : Type*} [Field F] {A u β : F} {k : ℕ} (hu : u ≠ 0)
@@ -298,43 +264,6 @@ private theorem dickson_eval_add_div_mul {F : Type*} [Field F] {A u β : F} {k :
     rcases mul_eq_zero.mp this with h1 | h1
     · exact hβ1 (sub_eq_zero.mp h1)
     · exact hβA (sub_eq_zero.mp h1)
-
-/-- A primitive `r`-th root of unity, `r ≥ 3`, yields an `r`-th root of unity different from `1`
-and from any prescribed `v`. -/
-private theorem exists_pow_eq_one_ne {F : Type*} [Field F] {r : ℕ} {ζ : F}
-    (hζ : IsPrimitiveRoot ζ r) (hr : 3 ≤ r) (v : F) : ∃ β : F, β ^ r = 1 ∧ β ≠ 1 ∧ β ≠ v := by
-  have h1 : ζ ≠ 1 := hζ.ne_one (by omega)
-  have h2 : ζ ^ 2 ≠ 1 := hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by omega)
-  by_cases hv : ζ = v
-  · refine ⟨ζ ^ 2, by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow], h2, ?_⟩
-    rw [← hv]
-    intro h
-    refine h1 (mul_left_cancel₀ (hζ.ne_zero (by omega)) ?_)
-    rw [mul_one, ← sq, h]
-  · exact ⟨ζ, hζ.pow_eq_one, h1, hv⟩
-
-omit [Finite K] in
-/-- If `u ^ (q + 1) = a` in an extension `L` of `K = 𝔽_q`, then `u + a / u` lies in `K`. -/
-private theorem exists_algebraMap_eq_add_div {L : Type*} [Field L] [Algebra K L]
-    {a : K} {u : L} (hua : u ^ (Nat.card K + 1) = algebraMap K L a) :
-    ∃ b : K, algebraMap K L b = u + algebraMap K L a / u := by
-  cases finite_or_infinite K
-  swap
-  · -- For infinite `K`, `Nat.card K = 0` and the hypothesis says `u = a`.
-    rw [Nat.card_eq_zero_of_infinite, zero_add, pow_one] at hua
-    exact ⟨a + a / a, by rw [map_add, map_div₀, hua]⟩
-  rcases eq_or_ne u 0 with rfl | hu
-  · exact ⟨0, by simp⟩
-  have := Fintype.ofFinite K
-  have hq : u ^ Fintype.card K = algebraMap K L a / u := by
-    rw [eq_div_iff hu, ← pow_succ, ← hua, Nat.card_eq_fintype_card]
-  have hf := FiniteField.coe_frobeniusAlgHom K L
-  have key : (u + algebraMap K L a / u) ^ Fintype.card K = u + algebraMap K L a / u := by
-    have h1 := congrFun hf (u + algebraMap K L a / u)
-    rw [map_add, map_div₀, AlgHom.commutes, congrFun hf u, hq] at h1
-    have ha0 : algebraMap K L a ≠ 0 := by rw [← hua]; exact pow_ne_zero _ hu
-    rw [← h1, div_div_cancel₀ ha0, add_comm]
-  exact (TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap _).mp key
 
 omit [Field K] [Finite K] in
 /-- `q ^ 2 - 1 = (q + 1) (q - 1)` for the cardinality `q` of `K`, by Mathlib's `Nat.sq_sub_sq`. -/
@@ -370,8 +299,8 @@ private theorem injective_dickson_of_coprime {k : ℕ} {a : K}
   have hpow := (TauCeti.pow_left_bijective_of_coprime (G₀ := L) (Nat.ne_of_gt hk)
     (hcL ▸ hc.symm)).injective
   intro b c hbc
-  obtain ⟨u, hu0, hu⟩ := exists_add_div_eq hL ha b
-  obtain ⟨v, hv0, hv⟩ := exists_add_div_eq hL ha c
+  obtain ⟨u, hu0, hu⟩ := TauCeti.FiniteField.exists_add_div_eq hL ha b
+  obtain ⟨v, hv0, hv⟩ := TauCeti.FiniteField.exists_add_div_eq hL ha c
   set A := algebraMap K L a
   have h := congrArg (algebraMap K L) hbc
   dsimp only at h
@@ -407,7 +336,7 @@ private theorem not_injective_dickson_of_dvd_card_add_one {k r : ℕ} (hr3 : 3 �
     exact ha (by simpa [A] using hγA.symm)
   obtain ⟨ζ, hζ⟩ := TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one (F := L)
     (d := r) (by rw [hcL, natCard_sq_sub_one]; exact dvd_mul_of_dvd_left hrq _)
-  obtain ⟨β, hβr, hβ1, hβv⟩ := exists_pow_eq_one_ne hζ hr3 (A / γ ^ 2)
+  obtain ⟨β, hβr, hβ1, hβv⟩ := hζ.exists_pow_eq_one_ne hr3 (A / γ ^ 2)
   have hβ0 : β ≠ 0 := fun h ↦ by
     rw [h, zero_pow (by omega)] at hβr
     exact zero_ne_one hβr
@@ -416,9 +345,10 @@ private theorem not_injective_dickson_of_dvd_card_add_one {k r : ℕ} (hr3 : 3 �
   have hβq : β ^ (Nat.card K + 1) = 1 := by
     obtain ⟨m, hm⟩ := hrq
     rw [hm, pow_mul, hβr, one_pow]
-  obtain ⟨b, hb⟩ := exists_algebraMap_eq_add_div hγA
-  obtain ⟨c, hc⟩ := exists_algebraMap_eq_add_div (u := β * γ)
-    (by rw [mul_pow, hβq, one_mul, hγA])
+  obtain ⟨b, hb⟩ :=
+    TauCeti.FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq hγA
+  obtain ⟨c, hc⟩ := TauCeti.FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq
+    (u := β * γ) (by rw [mul_pow, hβq, one_mul, hγA])
   obtain ⟨h1, h2⟩ := dickson_eval_add_div_mul hγ0 hβ0 hβk hβ1 hβA
   refine h2 (hb ▸ hc ▸ congrArg (algebraMap K L) (hinj ?_))
   apply (algebraMap K L).injective
@@ -431,7 +361,7 @@ private theorem not_injective_dickson_of_dvd_card_sub_one {k r : ℕ} (hr3 : 3 �
     ¬Function.Injective fun c : K ↦ (dickson 1 a k).eval c := by
   intro hinj
   obtain ⟨ζ, hζ⟩ := TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one (F := K) (d := r) hrq
-  obtain ⟨β, hβr, hβ1, hβv⟩ := exists_pow_eq_one_ne hζ hr3 a
+  obtain ⟨β, hβr, hβ1, hβv⟩ := hζ.exists_pow_eq_one_ne hr3 a
   have hβ0 : β ≠ 0 := fun h ↦ by
     rw [h, zero_pow (by omega)] at hβr
     exact zero_ne_one hβr
