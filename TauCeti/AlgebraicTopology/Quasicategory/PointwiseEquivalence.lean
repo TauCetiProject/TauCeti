@@ -39,6 +39,8 @@ initial edge, by the parametrized form of Joyal's theorem
 * `CategoryTheory.NatTrans.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff`: the edge
   of `Fun(N A, X)` induced by a natural transformation `θ` and a map `L : N B ⟶ X` is an
   equivalence exactly when `L` sends every component of `θ` to an equivalence.
+* `SSet.Edge.isEquivalence_of_forall_exists_map_pre`: an edge of `Fun(K, C)` is an equivalence as
+  soon as its restrictions along maps covering the vertices of `K` are.
 * `SSet.HomotopyCategory.nonempty_iso_mk_nerveMap_comp`: functors `F` and `G` joined by a zigzag of
   natural transformations whose components `L` sends to equivalences induce equivalent maps
   `nerveMap F ≫ L` and `nerveMap G ≫ L`.
@@ -78,6 +80,20 @@ theorem isEquivalence_iff_forall_isEquivalence_map_evalAt [Quasicategory C] {K :
         rw [ihomObj₀Equiv_ihomSwapEquiv_app]; exact congrArg ((evalAt x C).app _) hσ₀)).2 (h x)
   exact ⟨ihomSwapEquiv _ _ _ l,
     (comp_ihomSwapEquiv_eq_of_comp_pre Λ[m + 2, 0].ι (g := σ₀) hl).symm⟩
+
+/-- **Equivalences of functors are detected on a cover.** Let `C` be a quasicategory and `K` a
+simplicial set each of whose vertices lies in the image of a map `κ : L ⟶ K` such that `α`
+restricts along `κ` to an equivalence of `Fun(L, C)`. Then the edge `α` of `Fun(K, C)` is an
+equivalence. -/
+theorem isEquivalence_of_forall_exists_map_pre {K C : SSet.{u}} [Quasicategory C]
+    {F G : ((ihom K).obj C) _⦋0⦌} (α : Edge F G)
+    (h : ∀ x : K _⦋0⦌, ∃ (L : SSet.{u}) (κ : L ⟶ K) (y : L _⦋0⦌), κ.app _ y = x ∧
+      (α.map ((pre κ).app C)).IsEquivalence) : α.IsEquivalence := by
+  rw [isEquivalence_iff_forall_isEquivalence_map_evalAt]
+  intro x
+  obtain ⟨L, κ, y, rfl, hκ⟩ := h x
+  refine (isEquivalence_iff_of_edge_eq ?_).1 (hκ.map (evalAt y C))
+  simp only [map_edge, ← NatTrans.comp_app_apply, pre_app_evalAt]
 
 end Edge
 

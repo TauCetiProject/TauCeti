@@ -50,7 +50,8 @@ Kan–Quillen model structure and is not proved here.
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
   vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Evaluation commutes with
-  postcomposition (`SSet.ihom_map_evalAt`). The lemma `SSet.curry_evalAt`
+  postcomposition (`SSet.ihom_map_evalAt`), and precomposition with `i` followed by evaluation at
+  `x` is evaluation at `i x` (`SSet.pre_app_evalAt`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
@@ -119,6 +120,15 @@ lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
 
 variable {K} in
+/-- Precomposition with `i : K ⟶ L` followed by evaluation at a vertex `x` of `K` is evaluation at
+the vertex `i x` of `L`. -/
+@[reassoc (attr := simp)]
+lemma pre_app_evalAt {L : SSet.{u}} (i : K ⟶ L) (x : K _⦋0⦌) (Z : SSet.{u}) :
+    (pre i).app Z ≫ evalAt x Z = evalAt (i.app _ x) Z := by
+  rw [← curry_uncurry ((pre i).app Z), curry_evalAt, uncurry_pre, lift_whiskerRight_assoc,
+    const_comp, ← evalAt_eq]
+
+variable {K} in
 /-- Evaluating the curried form of `f : K ⊗ Y ⟶ Z` at a vertex `x` of `K` sends a simplex `y` of
 `Y` to the image under `f` of the simplex `(x, y)` of `K ⊗ Y`, with `x` degenerated to the
 dimension of `y`. -/
@@ -170,6 +180,18 @@ lemma ihomObj₀Equiv_ihomSwapEquiv_app {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj
     ihomObj₀Equiv Y Z ((ihomSwapEquiv K Y Z g).app _ x) = g ≫ evalAt x Z := by
   rw [ihomObj₀Equiv_app, ihomSwapEquiv_apply, uncurry_curry, lift_braiding_hom_assoc,
     ← curry_evalAt, curry_uncurry]
+
+variable {K} in
+/-- The isomorphism `Fun(Y, Fun(K, Z)) ≅ Fun(K, Fun(Y, Z))` sends the vertex given by a map
+`g : Y ⟶ Fun(K, Z)` to the vertex given by the exchanged map `K ⟶ Fun(Y, Z)`. -/
+lemma ihomCompIhomIso_hom_app_ihomObj₀Equiv_symm {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) :
+    ((ihomCompIhomIso K Y).hom.app Z).app _ ((ihomObj₀Equiv Y ((ihom K).obj Z)).symm g) =
+      (ihomObj₀Equiv K ((ihom Y).obj Z)).symm (ihomSwapEquiv K Y Z g) := by
+  apply yonedaEquiv.symm.injective
+  rw [← yonedaEquiv_symm_comp, yonedaEquiv_symm_ihomObj₀Equiv_symm,
+    yonedaEquiv_symm_ihomObj₀Equiv_symm, ihomCompIhomIso_hom_app, ihomSwapEquiv_apply,
+    ← curry_natural_left, ← curry_natural_left, ← curry_natural_left]
+  congr 2
 
 variable {K} in
 /-- Evaluating the exchanged map `K ⟶ Fun(Y, Z)` at a vertex `y` of `Y` gives the map
