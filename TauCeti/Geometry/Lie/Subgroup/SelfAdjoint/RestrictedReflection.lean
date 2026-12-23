@@ -162,20 +162,20 @@ private theorem mul_transpose_sub_mem (hstar : ∀ g ∈ G, star g ∈ G) {μ : 
     have h := star_mem_linearLieSubalgebra hstar hX'
     rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
   refine h𝔞.mem_of_forall_commute _ (mem_linearLieSubalgebra_iff.1
-    (G.linearLieSubalgebra.lie_mem hX' hXT)) ?_ fun H hH ↦ ?_
-  · rw [IsSymm, transpose_sub, transpose_mul, transpose_mul, transpose_transpose]
-  · -- `ad H` is a derivation, with eigenvalues `μ H` on `X` and `-μ H` on `Xᵀ`.
-    have h1 := sub_eq_iff_eq_add.1 (hXμ ⟨H, hH⟩)
-    have h2 := sub_eq_iff_eq_add.1 (h𝔞.transpose_rootVector hXμ ⟨H, hH⟩)
-    have h3 : H * (X * Xᵀ) = X * Xᵀ * H := by
-      rw [← mul_assoc, h1, add_mul, mul_assoc, h2, mul_add, smul_mul_assoc, mul_neg,
-        mul_smul_comm, ← mul_assoc]
-      abel
-    have h4 : H * (Xᵀ * X) = Xᵀ * X * H := by
-      rw [← mul_assoc, h2, add_mul, mul_assoc, h1, mul_add, neg_mul, smul_mul_assoc,
-        mul_smul_comm, ← mul_assoc]
-      abel
-    exact (commute_iff_eq _ _).2 (by rw [sub_mul, mul_sub, h3, h4])
+    (G.linearLieSubalgebra.lie_mem hX' hXT))
+    ((isSymm_mul_transpose_self X).sub (isSymm_transpose_mul_self X)) fun H hH ↦ ?_
+  -- `ad H` is a derivation, with eigenvalues `μ H` on `X` and `-μ H` on `Xᵀ`.
+  have h1 := sub_eq_iff_eq_add.1 (hXμ ⟨H, hH⟩)
+  have h2 := sub_eq_iff_eq_add.1 (h𝔞.transpose_rootVector hXμ ⟨H, hH⟩)
+  have h3 : H * (X * Xᵀ) = X * Xᵀ * H := by
+    rw [← mul_assoc, h1, add_mul, mul_assoc, h2, mul_add, smul_mul_assoc, mul_neg,
+      mul_smul_comm, ← mul_assoc]
+    abel
+  have h4 : H * (Xᵀ * X) = Xᵀ * X * H := by
+    rw [← mul_assoc, h2, add_mul, mul_assoc, h1, mul_add, neg_mul, smul_mul_assoc,
+      mul_smul_comm, ← mul_assoc]
+    abel
+  exact (commute_iff_eq _ _).2 (by rw [sub_mul, mul_sub, h3, h4])
 
 omit h𝔞 [DecidableEq m] in
 /-- `tr (T * H) = μ H * tr (Xᵀ * X)` for a root vector `X` and `T = X * Xᵀ - Xᵀ * X`. -/
