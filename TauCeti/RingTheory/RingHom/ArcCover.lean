@@ -62,8 +62,6 @@ arc-cover.
 
 * `RingHom.HasArcLift.of_comp`, `RingHom.HasArcLift.comp`, `RingHom.HasArcLift.tensorProduct`:
   restriction, composition and base change of a single lift.
-* `RingHom.isArcCover_iff_forall_hasArcLift`: an arc-cover is a homomorphism along which every test
-  homomorphism lifts.
 * `RingHom.IsArcCover.id`, `RingHom.IsArcCover.comp`, `RingHom.IsArcCover.of_comp`: identities
   are arc-covers, arc-covers compose, and a map through which an arc-cover factors is one.
 * `RingHom.IsArcCover.of_comp_eq_id`, `RingHom.IsArcCover.of_bijective`: a homomorphism with a
@@ -186,14 +184,6 @@ theorem isArcCover_iff (f : A →+* B) :
           (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
           Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ := by
   simp only [IsArcCover, hasArcLift_iff]
-
-/-- A homomorphism `f : A →+* B` is an arc-cover if and only if every homomorphism from `A` to a
-valuation domain of rank at most one lifts along `f` in the sense of `RingHom.HasArcLift`. -/
-theorem isArcCover_iff_forall_hasArcLift (f : A →+* B) :
-    f.IsArcCover ↔
-      ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
-        (φ : A →+* V), f.HasArcLift φ := by
-  simp only [isArcCover_iff, hasArcLift_iff]
 
 namespace IsArcCover
 

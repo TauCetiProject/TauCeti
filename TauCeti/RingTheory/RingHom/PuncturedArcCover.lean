@@ -86,7 +86,7 @@ theorem isPuncturedArcCover_iff (f : A →+* B) (I : Ideal A) :
 /-- An arc-cover is an arc_I-cover for every ideal `I`. -/
 theorem IsArcCover.isPuncturedArcCover {f : A →+* B} (hf : f.IsArcCover) (I : Ideal A) :
     f.IsPuncturedArcCover I :=
-  fun V _ _ _ _ φ _ _ ↦ (isArcCover_iff_forall_hasArcLift f).mp hf V φ
+  fun V _ _ _ _ φ _ _ ↦ hasArcLift_iff.mpr ((isArcCover_iff f).mp hf V φ)
 
 /-- Every homomorphism is an arc_I-cover for `I = 0`, because there are no tests. -/
 @[simp]
@@ -178,7 +178,7 @@ theorem isPuncturedArcCover_iff_isArcCover_prod {A B : Type (max u v)} [CommRing
     [∀ j, IsLocalization.Away (g j) (L j)] :
     f.IsPuncturedArcCover I ↔
       (f.prod ((Ideal.Quotient.mk I).prod (algebraMap A (∀ j, L j)))).IsArcCover := by
-  rw [isArcCover_iff_forall_hasArcLift]
+  simp only [isArcCover_iff, ← hasArcLift_iff]
   refine ⟨fun h V _ _ _ _ φ ↦ ?_, fun h V _ _ _ _ φ h0 h1 ↦ ?_⟩
   · by_cases h0 : I.map φ = ⊥
     · -- If `I V = 0`, then `φ` factors through `A ⧸ I`.
