@@ -39,6 +39,7 @@ split form to `q`, and it is bijective because the split form is nondegenerate
 ## Main results
 
 * `TauCeti.isDiscrNondegenerate_splitEvenForm`: the standard split even form is nondegenerate.
+* `TauCeti.isDiscrNondegenerate_splitForm_two_mul`: so is its coordinate version `q_{2n}`.
 * `TauCeti.isDiscrNondegenerate_splitOddForm`: the standard split odd form is nondegenerate.
 * `QuadraticMap.IsHyperbolicFamily.equivalent_splitEvenForm`: a full hyperbolic family splits a
   quadratic form.
@@ -62,6 +63,12 @@ theorem isDiscrNondegenerate_splitEvenForm : IsDiscrNondegenerate (splitEvenForm
   rw [isDiscrNondegenerate_iff_of_even (splitEvenDualBasis K n) (by simp), polarDiscr_def,
     toMatrix_polarBilin_splitEvenForm]
   simpa using isUnit_neg_one.pow n
+
+/-- The split form `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` on `K^{2n}` is nondegenerate over every
+commutative ring. -/
+theorem isDiscrNondegenerate_splitForm_two_mul :
+    IsDiscrNondegenerate (QuadraticForm.splitForm K (2 * n)) :=
+  (isDiscrNondegenerate_splitEvenForm K n).of_equivalent ⟨(splitFormIsometryEquiv K n).symm⟩
 
 /-- The standard split odd form is nondegenerate over every commutative ring. -/
 theorem isDiscrNondegenerate_splitOddForm : IsDiscrNondegenerate (splitOddForm K n) := by
