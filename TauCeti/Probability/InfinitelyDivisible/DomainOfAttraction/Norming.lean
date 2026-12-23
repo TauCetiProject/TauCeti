@@ -34,8 +34,10 @@ The centering `b` plays no role in the proofs. With `φ` and `ψ` the characteri
   `‖φ(t / a n)‖ ^ n → ‖ψ(t)‖` for every `t`,
 
 and the results are first proved for any real sequence `a` with this property, for `|a n|` in place
-of `a n`. The squares of these moduli are the characteristic functions of the symmetrized sums, so
-the convergence is locally uniform.
+of `a n`. The squares of these moduli are the characteristic functions of the symmetrized sums
+(`MeasureTheory.Measure.charFun_map_smul_sub_prod_iidSumLaw`). These sums therefore converge in
+distribution (`TauCeti.tendstoInDistribution_smul_sub_prod_iidSumLaw_iff`), and the convergence of
+the moduli is locally uniform.
 
 * If `a` had a bounded subsequence, then `‖φ(v)‖ ^ n = ‖φ(v a n / a n)‖ ^ n` would stay away from
   `0` along it for all small `v`, so `‖φ‖ = 1` near `0` and both laws would be point masses.
@@ -83,32 +85,6 @@ variable {μ ν : Measure ℝ} {α : ℝ} {a : ℕ → ℝ}
 
 section Modulus
 
-/-- The square of `t ↦ ‖charFun μ (t / a)‖ ^ n` is a characteristic function: that of the
-difference of two independent copies of the sum of `n` independent draws from `μ`, divided by
-`a`. -/
-private theorem exists_charFun_eq_norm_pow_sq (μ : Measure ℝ) [IsProbabilityMeasure μ] (a : ℝ)
-    (n : ℕ) : ∃ ρ : ProbabilityMeasure ℝ,
-      ∀ t, charFun (ρ : Measure ℝ) t = ((‖charFun μ (t / a)‖ ^ n : ℝ) : ℂ) ^ 2 := by
-  let σ : Measure ℝ := iidSumLaw (μ.map (a⁻¹ * ·)) n
-  refine ⟨((σ.prod σ).map fun p ↦ p.1 - p.2).toProbabilityMeasure, fun t ↦ ?_⟩
-  rw [Measure.coe_toProbabilityMeasure, charFun_map_sub_prod_self, charFun_iidSumLaw,
-    charFun_map_mul, norm_pow, inv_mul_eq_div]
-
-/-- If the moduli `‖charFun μ (t / a n)‖ ^ n` converge to `‖charFun ν t‖`, the laws with their
-squares as characteristic functions converge weakly. -/
-private theorem exists_tendsto_charFun_eq_norm_pow_sq [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν]
-    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
-    ∃ (ρ : ℕ → ProbabilityMeasure ℝ) (ρ₀ : ProbabilityMeasure ℝ),
-      (∀ n t, charFun (ρ n : Measure ℝ) t = ((‖charFun μ (t / a n)‖ ^ n : ℝ) : ℂ) ^ 2) ∧
-      (∀ t, charFun (ρ₀ : Measure ℝ) t = (‖charFun ν t‖ : ℂ) ^ 2) ∧ Tendsto ρ atTop (𝓝 ρ₀) := by
-  choose ρ hρ using fun n ↦ exists_charFun_eq_norm_pow_sq μ (a n) n
-  obtain ⟨ρ₀, hρ₀⟩ := exists_charFun_eq_norm_pow_sq ν 1 1
-  simp only [div_one, pow_one] at hρ₀
-  refine ⟨ρ, ρ₀, hρ, hρ₀, ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_⟩
-  simp_rw [hρ, hρ₀]
-  exact ((continuous_ofReal.tendsto _).comp (h t)).pow 2
-
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t` along constants that are nonzero
 for large `n` and have a bounded subsequence, then the characteristic function of `μ` has modulus
 one near `0`. -/
@@ -116,7 +92,11 @@ private theorem eventually_norm_charFun_eq_one [IsProbabilityMeasure μ] [IsProb
     (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖))
     (ha0 : ∀ᶠ n in atTop, a n ≠ 0) (ha : ¬ Tendsto (fun n ↦ |a n|) atTop atTop) :
     ∀ᶠ v in 𝓝 (0 : ℝ), ‖charFun μ v‖ = 1 := by
-  obtain ⟨ρ, ρ₀, hρ, -, hlim⟩ := exists_tendsto_charFun_eq_norm_pow_sq h
+  -- The symmetrized sums divided by `a n` converge weakly.
+  have hlim := ((tendstoInDistribution_smul_sub_prod_iidSumLaw_iff (μ := μ) (ν := ν)
+    (k := fun n ↦ n) (r := fun n ↦ (a n)⁻¹)).2
+      (by simpa only [smul_eq_mul, inv_mul_eq_div] using h)).tendsto
+  set ρ₀ := ((ν.prod ν).map fun p ↦ p.1 - p.2).toProbabilityMeasure
   -- A subsequence `a (k j)` converges, to `a₀` say.
   obtain ⟨M, hM⟩ : ∃ M, ∃ᶠ n in atTop, a n ∈ Metric.ball 0 M := by
     simpa only [tendsto_atTop, not_forall, not_eventually, not_le, mem_ball_zero_iff,
@@ -138,7 +118,9 @@ private theorem eventually_norm_charFun_eq_one [IsProbabilityMeasure μ] [IsProb
   rw [ofReal_zero, zero_pow two_ne_zero] at hpow
   refine hpow.congr' ?_
   filter_upwards [hk.tendsto_atTop.eventually ha0] with j hj
-  simp [hρ, mul_div_cancel_right₀ v hj]
+  simp only [Function.comp_apply, Measure.coe_toProbabilityMeasure]
+  rw [Measure.charFun_map_smul_sub_prod_iidSumLaw, smul_eq_mul, inv_mul_eq_div,
+    mul_div_cancel_right₀ v hj]
 
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
 `ν` is not a point mass, then `|a n| → ∞`. -/
@@ -155,7 +137,7 @@ theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow [IsProbabilityMeasure μ]
   have ha0 : ∀ᶠ n in atTop, a n ≠ 0 :=
     ((h t₁).eventually_ne ht₁).mono fun n hn h0 ↦ hn (by simp [h0])
   by_contra hcon
-  have hdeg := isDegenerate_of_eventually_norm_charFun_eq_one μ
+  have hdeg := μ.isDegenerate_of_eventually_norm_charFun_eq_one
     (eventually_norm_charFun_eq_one h ha0 hcon)
   exact ht₁ (tendsto_nhds_unique (h t₁) (by simp [hdeg.norm_charFun_eq_one]))
 
@@ -172,6 +154,34 @@ private theorem isProbabilityMeasure_of_tendsto_norm_charFun_pow [IsProbabilityM
   simpa [Function.comp_def, pow_succ] using h.mul_const ‖charFun μ 0‖
 
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
+`ν` is stable with index `α`, then
+`‖charFun μ (c j * t / a (m j))‖ ^ m j → ‖charFun ν (r ^ (1 / α) * t)‖`, with
+`c j = |a (m j)| / |a (n j)|`, for all sequences with `m j → ∞`, `n j → ∞` and
+`m j / n j → r > 0`. -/
+private theorem tendsto_norm_charFun_rescaled_pow [IsProbabilityMeasure μ]
+    (hν : IsStableLawWithIndex α ν)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖))
+    {m n : ℕ → ℕ} {r : ℝ} (hr : 0 < r) (hn : Tendsto n atTop atTop)
+    (hm : Tendsto m atTop atTop) (hmn : Tendsto (fun j ↦ (m j : ℝ) / n j) atTop (𝓝 r)) (t : ℝ) :
+    Tendsto (fun j ↦ ‖charFun μ (|a (m j)| / |a (n j)| * t / a (m j))‖ ^ m j) atTop
+      (𝓝 ‖charFun ν (r ^ α⁻¹ * t)‖) := by
+  have ha := tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν.not_isDegenerate h
+  have hψ : ‖charFun ν t‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (hν.isStableLaw.isInfinitelyDivisible.charFun_ne_zero t)
+  rw [hν.norm_charFun_rpow_mul hr.le]
+  refine (((h t).comp hn).rpow hmn (Or.inl hψ)).congr' ?_
+  filter_upwards [(ha.comp hm).eventually_gt_atTop 0, hn.eventually_gt_atTop 0] with j hmj hj
+  have harg : ‖charFun μ (|a (m j)| / |a (n j)| * t / a (m j))‖ = ‖charFun μ (t / a (n j))‖ := by
+    rw [← Measure.norm_charFun_abs, ← Measure.norm_charFun_abs _ (t / a (n j))]
+    congr 2
+    simp only [Function.comp_apply] at hmj
+    simp only [abs_div, abs_mul, abs_abs]
+    field_simp
+  simp only [Function.comp_apply]
+  rw [harg, ← Real.rpow_natCast_mul (norm_nonneg _), mul_div_cancel₀ _ (by positivity),
+    Real.rpow_natCast]
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
 `ν` is stable with index `α`, then `|a (m j)| / |a (n j)| → r ^ (1 / α)` for all sequences with
 `n j → ∞` and `m j / n j → r > 0`. -/
 private theorem tendsto_abs_div_abs_of_pos [IsProbabilityMeasure μ]
@@ -183,8 +193,19 @@ private theorem tendsto_abs_div_abs_of_pos [IsProbabilityMeasure μ]
   have := hν.isProbabilityMeasure
   have hm : Tendsto m atTop atTop :=
     tendsto_natCast_atTop_iff.1 ((tendsto_natCast_atTop_iff.2 hn).num hr hmn)
-  have ha := tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν.not_isDegenerate h
-  obtain ⟨ρ, ρ₀, hρ, hρ₀, hlim⟩ := exists_tendsto_charFun_eq_norm_pow_sq h
+  -- The laws `ρ n` of the symmetrized sums divided by `a n` converge weakly.
+  let ρ (n : ℕ) : ProbabilityMeasure ℝ := (((iidSumLaw μ n).prod (iidSumLaw μ n)).map
+    fun p ↦ (a n)⁻¹ • (p.1 - p.2)).toProbabilityMeasure
+  let ρ₀ : ProbabilityMeasure ℝ := ((ν.prod ν).map fun p ↦ p.1 - p.2).toProbabilityMeasure
+  have hρ (n : ℕ) (t : ℝ) :
+      charFun (ρ n : Measure ℝ) t = ((‖charFun μ (t / a n)‖ ^ n : ℝ) : ℂ) ^ 2 := by
+    rw [Measure.coe_toProbabilityMeasure, Measure.charFun_map_smul_sub_prod_iidSumLaw, smul_eq_mul,
+      inv_mul_eq_div]
+  have hρ₀ (t : ℝ) : charFun (ρ₀ : Measure ℝ) t = (‖charFun ν t‖ : ℂ) ^ 2 :=
+    ν.charFun_map_sub_prod_self t
+  have hlim : Tendsto ρ atTop (𝓝 ρ₀) :=
+    ((tendstoInDistribution_smul_sub_prod_iidSumLaw_iff (k := fun n ↦ n)
+      (r := fun n ↦ (a n)⁻¹)).2 (by simpa only [smul_eq_mul, inv_mul_eq_div] using h)).tendsto
   have hnd : ¬ IsDegenerate (ρ₀ : Measure ℝ) := fun hd ↦ hν.not_isDegenerate <|
     isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦ by
       have := hd.norm_charFun_eq_one t
@@ -195,22 +216,9 @@ private theorem tendsto_abs_div_abs_of_pos [IsProbabilityMeasure μ]
   have hscaled : Tendsto (fun j ↦ affineMap (ρ (m j)) (|a (m j)| / |a (n j)|) 0) atTop
       (𝓝 (affineMap ρ₀ (r ^ α⁻¹) 0)) := by
     refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
-    simp only [charFun_affineMap, hρ, hρ₀, hν.norm_charFun_rpow_mul hr.le, zero_mul, ofReal_zero,
-      Complex.exp_zero, mul_one]
-    refine ((continuous_ofReal.tendsto _).comp ?_).pow 2
-    have hψ : ‖charFun ν t‖ ≠ 0 :=
-      norm_ne_zero_iff.2 (hν.isStableLaw.isInfinitelyDivisible.charFun_ne_zero t)
-    refine (((h t).comp hn).rpow hmn (Or.inl hψ)).congr' ?_
-    filter_upwards [(ha.comp hm).eventually_gt_atTop 0, hn.eventually_gt_atTop 0] with j hmj hj
-    have harg : ‖charFun μ (|a (m j)| / |a (n j)| * t / a (m j))‖ = ‖charFun μ (t / a (n j))‖ := by
-      rw [← Measure.norm_charFun_abs, ← Measure.norm_charFun_abs _ (t / a (n j))]
-      congr 2
-      simp only [Function.comp_apply] at hmj
-      simp only [abs_div, abs_mul, abs_abs]
-      field_simp
-    simp only [Function.comp_apply]
-    rw [harg, ← Real.rpow_natCast_mul (norm_nonneg _), mul_div_cancel₀ _ (by positivity),
-      Real.rpow_natCast]
+    simp only [charFun_affineMap, hρ, hρ₀, zero_mul, ofReal_zero, Complex.exp_zero, mul_one]
+    exact ((continuous_ofReal.tendsto _).comp
+      (tendsto_norm_charFun_rescaled_pow hν h hr hn hm hmn t)).pow 2
   obtain ⟨a₀, b₀, ha₀, hlim₀, -, heq⟩ := convergence_of_types (fun j ↦ by positivity)
     (hlim.comp hm) hscaled hnd ((isDegenerate_affineMap_iff _ hr'.ne' _).not.2 hnd)
   rwa [(eq_and_eq_of_affineMap_eq hnd hr'.le ha₀.le heq).1]

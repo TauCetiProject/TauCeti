@@ -13,10 +13,10 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 /-!
 # Norming constants: examples
 
-For independent identically distributed summands whose normalized sums `(S n - b n) / a n` converge
-to a stable law with index `α`, `ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_norming`
-writes `a n = n ^ (1 / α) L(n)` for `n ≥ 1`, with `L` slowly varying. The examples are the
-following.
+For independent identically distributed summands whose normalized sums `(S n - b n) / a n`, with
+`a n > 0` for all sufficiently large `n`, converge in distribution to a stable law with index `α`,
+`ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_norming` writes
+`a n = n ^ (1 / α) L(n)` for `n ≥ 1`, with `L` slowly varying. The examples are the following.
 
 * Summands with variance `σ² > 0` have the norming constants `σ √n` for the limit `N(0, 1)`, so
   `α = 2` and `L = σ`.

@@ -32,8 +32,9 @@ independent copies of `(X - b / n) / a` sum to a variable with the law of `X`.
 In terms of the characteristic function `φ` of `μ`, the stability relation for `n`, `a`, `b`
 reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is stable with index
 `2` and a nondegenerate Cauchy law is stable with index `1`. Taking moduli removes the centering:
-`‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖`. This extends from natural to real exponents by continuity, so
-the index alone determines the modulus of `φ` up to a scale, `‖φ(t)‖ = exp (-c |t| ^ α)`.
+`‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖` for `n ≥ 1`. This extends to nonnegative real exponents by
+continuity, so the index alone determines the modulus of `φ` up to a scale:
+`‖φ(t)‖ = exp (-c |t| ^ α)` for some `c > 0`.
 
 ## Main definitions
 
@@ -205,7 +206,8 @@ theorem not_isDegenerate_iidSumLaw [SigmaFinite μ] (hμ : ¬ IsDegenerate μ) {
 
 /-- If `μ` is stable with index `α` and characteristic function `φ`, then
 `‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖` for every `n ≥ 1`. The centering of the stability relation does
-not enter. For real exponents see `TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`. -/
+not enter. For nonnegative real exponents see
+`TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`. -/
 private theorem IsStableLawWithIndex.norm_charFun_pow (h : IsStableLawWithIndex α μ) {n : ℕ}
     (hn : 0 < n) (t : ℝ) : ‖charFun μ t‖ ^ n = ‖charFun μ ((n : ℝ) ^ α⁻¹ * t)‖ := by
   obtain ⟨b, hb⟩ := (isStableLawWithIndex_iff_charFun.1 h).2.2 n hn

@@ -16,9 +16,11 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 # Regularly varying sequences
 
 A real sequence `a` is regularly varying with index `ρ` when its extension `x ↦ a ⌈x⌉₊` to the real
-line is. For the ratios of the sequence itself this means that `a (m i) / a (n i) → r ^ ρ` whenever
-`n i → ∞` and `m i / n i → r`, for every `r > 0`. The norming constants of a domain of attraction
-are sequences of this kind.
+line is. When `a n > 0` for large `n`, this means for the ratios of the sequence itself that
+`a (m i) / a (n i) → r ^ ρ` whenever `n i → ∞` and `m i / n i → r`, for every `r > 0`. Examples are
+the norming constants `a n`, positive for large `n`, with which normalized sums of independent
+identically distributed real random variables converge in distribution to a stable law with index
+`α`: they are regularly varying with index `ρ = 1 / α`.
 
 ## Main results
 

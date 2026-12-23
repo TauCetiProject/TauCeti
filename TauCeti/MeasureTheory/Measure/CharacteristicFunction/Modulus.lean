@@ -75,7 +75,7 @@ theorem norm_charFun_sq_eq_integral_cos_inner {E : Type*} [SeminormedAddCommGrou
     [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
     {μ : Measure E} [IsFiniteMeasure μ] (t : E) :
     ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos ⟪w, t⟫ ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
-  rw [integral_cos_inner_eq_re_charFun, charFun_map_sub_prod_self, ← ofReal_pow, ofReal_re]
+  rw [integral_cos_inner_eq_re_charFun, Measure.charFun_map_sub_prod_self, ← ofReal_pow, ofReal_re]
 
 /-- A translation does not change the modulus of the characteristic function. -/
 @[simp]

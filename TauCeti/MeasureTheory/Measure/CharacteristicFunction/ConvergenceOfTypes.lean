@@ -35,8 +35,8 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
 
 * `TauCeti.isDegenerate_of_norm_charFun_eq_one`: a probability law on `ℝ` whose characteristic
   function has modulus one at two frequencies with irrational ratio is degenerate.
-* `TauCeti.isDegenerate_of_eventually_norm_charFun_eq_one`: a measure on `ℝ` whose characteristic
-  function has modulus one near `0` is degenerate.
+* `MeasureTheory.Measure.isDegenerate_of_eventually_norm_charFun_eq_one`: a measure on `ℝ` whose
+  characteristic function has modulus one near `0` is degenerate.
 * `TauCeti.IsDegenerate.norm_charFun_eq_one`: the characteristic function of a degenerate measure
   has modulus one.
 * `TauCeti.isDegenerate_of_norm_charFun_mul_eq`: if `‖charFun μ (c * t)‖ = ‖charFun μ t‖` for all
@@ -101,8 +101,8 @@ theorem isDegenerate_of_norm_charFun_eq_one (μ : Measure ℝ) [IsProbabilityMea
 
 /-- A measure on `ℝ` whose characteristic function has modulus one near `0` is degenerate. Its total
 mass is then `‖charFun μ 0‖ = 1`. -/
-theorem isDegenerate_of_eventually_norm_charFun_eq_one (μ : Measure ℝ)
-    (h : ∀ᶠ t in 𝓝 0, ‖charFun μ t‖ = 1) : IsDegenerate μ := by
+theorem _root_.MeasureTheory.Measure.isDegenerate_of_eventually_norm_charFun_eq_one
+    (μ : Measure ℝ) (h : ∀ᶠ t in 𝓝 0, ‖charFun μ t‖ = 1) : IsDegenerate μ := by
   have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 h.self_of_nhds
   have hmul : Tendsto (fun t : ℝ ↦ √2 * t) (𝓝 0) (𝓝 0) := by
     simpa using (continuous_const_mul √2).tendsto 0
@@ -116,7 +116,7 @@ theorem isDegenerate_of_eventually_norm_charFun_eq_one (μ : Measure ℝ)
 total mass is then `‖charFun μ 0‖ = 1`. -/
 theorem isDegenerate_of_forall_norm_charFun_eq_one (μ : Measure ℝ)
     (h : ∀ t, ‖charFun μ t‖ = 1) : IsDegenerate μ :=
-  isDegenerate_of_eventually_norm_charFun_eq_one μ (.of_forall h)
+  μ.isDegenerate_of_eventually_norm_charFun_eq_one (.of_forall h)
 
 /-- If the modulus of the characteristic function of a probability law on `ℝ` is invariant under
 the contraction `t ↦ c * t` for some `0 ≤ c < 1`, then the law is degenerate. -/

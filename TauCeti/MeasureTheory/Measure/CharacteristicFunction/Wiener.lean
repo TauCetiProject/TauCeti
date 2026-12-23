@@ -39,8 +39,8 @@ Two ingredients are of independent use.
   (`TauCeti.measureReal_singleton_le_of_eventually_norm_charFun_le`).
 * The squared modulus `charFun σ t * conj (charFun σ t)` is the characteristic function of the
   law of `ξ - η` under `σ ⊗ σ` (`TauCeti.charFun_map_sub_prod`,
-  `TauCeti.charFun_map_sub_prod_self`), whose mass at `0` is the mass `∑' ξ, σ({ξ})²` of the
-  diagonal.
+  `MeasureTheory.Measure.charFun_map_sub_prod_self`), whose mass at `0` is the mass
+  `∑' ξ, σ({ξ})²` of the diagonal.
 
 ## References
 
@@ -142,7 +142,8 @@ theorem measureReal_singleton_le_of_eventually_norm_charFun_le (ρ : Measure ℝ
   rwa [norm_real, Real.norm_of_nonneg measureReal_nonneg] at hle
 
 /-- The characteristic function of the law of `x - y` under `μ ⊗ ν` is
-`charFun μ t * conj (charFun ν t)`. For `ν = μ` see `TauCeti.charFun_map_sub_prod_self`. -/
+`charFun μ t * conj (charFun ν t)`. For `ν = μ` see
+`MeasureTheory.Measure.charFun_map_sub_prod_self`. -/
 theorem charFun_map_sub_prod {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
     (μ ν : Measure E) [SFinite μ] [SFinite ν] (t : E) :
@@ -156,9 +157,9 @@ theorem charFun_map_sub_prod {E : Type*} [SeminormedAddCommGroup E] [InnerProduc
 
 /-- The characteristic function of the law of `x - y` under `μ ⊗ μ` is the squared modulus of the
 characteristic function of `μ`. -/
-theorem charFun_map_sub_prod_self {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
-    (μ : Measure E) (t : E) :
+theorem _root_.MeasureTheory.Measure.charFun_map_sub_prod_self {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [MeasurableSub₂ E] (μ : Measure E) (t : E) :
     charFun ((μ.prod μ).map fun p ↦ p.1 - p.2) t = (‖charFun μ t‖ : ℂ) ^ 2 := by
   by_cases hμ : SFinite μ
   · rw [charFun_map_sub_prod, mul_conj']
