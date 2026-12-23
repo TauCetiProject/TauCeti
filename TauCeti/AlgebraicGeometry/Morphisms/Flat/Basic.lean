@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.RingTheory.Flat.Localization
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.RingTheory.Flat.Tower
 
 /-!
@@ -28,7 +29,8 @@ source to map to the generic point of the target, since the generic point of the
 generizes the image of the generic point of the source, and the generic point of the source has no
 proper generization. This is the dominance of a flat morphism between irreducible schemes, for
 instance of a flat model of a curve over a discrete valuation ring, whose generic point lies in
-the generic fibre.
+the generic fibre. It also follows that the inverse image along a flat morphism of a dense open
+with quasi-compact inclusion is dense.
 
 ## Main results
 
@@ -48,6 +50,8 @@ the generic fibre.
   then `f` is flat.
 * `AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat`: a flat morphism between irreducible
   schemes sends the generic point to the generic point.
+* `AlgebraicGeometry.Scheme.Hom.dense_preimage_of_flat`: the inverse image along a flat morphism of
+  a dense open with quasi-compact inclusion is dense.
 
 ## References
 
@@ -94,6 +98,18 @@ end TauCeti
 namespace AlgebraicGeometry.Scheme.Hom
 
 open CategoryTheory
+
+/-- The inverse image along a flat morphism `g : X' ⟶ X` of a dense open `U` of `X` is dense, if
+the inclusion of `U` is quasi-compact (for instance, if `X` is locally Noetherian). -/
+theorem dense_preimage_of_flat {X X' : Scheme.{u}} (g : X' ⟶ X) [Flat g] {U : X.Opens}
+    [QuasiCompact U.ι] (hU : Dense (U : Set X)) : Dense (g ⁻¹ᵁ U : Set X') := fun x' ↦ by
+  -- `g x'` is a specialization of a point of `U`, which lifts to a generization of `x'`.
+  have := Opens.isDominant_ι hU
+  obtain ⟨x, hx⟩ := U.ι.exists_specializes_of_isDominant (g x')
+  obtain ⟨y', hy', hgy'⟩ := Flat.generalizingMap g hx
+  refine hy'.mem_closed isClosed_closure (subset_closure ?_)
+  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, hgy']
+  exact x.property
 
 /-- Flatness of a restriction is equivalent to flatness of the original stalk maps
 at all points lying above the chosen open subset of the target. -/

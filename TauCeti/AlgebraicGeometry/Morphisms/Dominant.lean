@@ -47,6 +47,8 @@ The generic stalk morphism used below is defined in
   `AlgebraicGeometry.IsDominant.pullback_fst_of_isOpenMap`: base change of a dominant morphism
   along a morphism with open underlying map (for instance an étale morphism) is dominant, without
   reducedness or irreducibility assumptions.
+* `AlgebraicGeometry.Scheme.Hom.exists_specializes_of_isDominant`: every point of the target of a
+  quasi-compact dominant morphism is a specialization of a point of the image.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenMap`: a morphism with open underlying map
   (for instance an open immersion) from a nonempty scheme into a preirreducible scheme is dominant.
 * `AlgebraicGeometry.isDominant_morphismRestrict_iff`: a morphism is dominant exactly when its
@@ -144,6 +146,33 @@ dominant. No flatness or reducedness assumption is needed. -/
 theorem IsDominant.pullback_fst_of_isOpenMap {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [IsDominant g] (hf : IsOpenMap f) : IsDominant (pullback.fst f g) :=
   of_isPullback_of_isOpenMap (IsPullback.of_hasPullback f g).flip hf
+
+open CategoryTheory.Limits in
+/-- Every point of the target of a quasi-compact dominant morphism is a specialization of a point
+of the image. -/
+theorem Scheme.Hom.exists_specializes_of_isDominant {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [QuasiCompact f] [IsDominant f] (y : Y) : ∃ x, f x ⤳ y := by
+  -- Over an affine open neighbourhood `Spec R` of `y`, the source is covered by one affine scheme
+  -- `Spec S`, and the image of `Spec S ⟶ Spec R` contains the minimal primes of `R`.
+  obtain ⟨R, j, _, ⟨p, rfl⟩, -⟩ := Y.exists_affine_mem_range_and_range_subset
+    (U := ⊤) (x := y) trivial
+  have : IsDominant (pullback.snd f j) :=
+    .of_isPullback_of_isOpenMap (.of_hasPullback f j) j.isOpenEmbedding.isOpenMap
+  obtain ⟨S, h, hh⟩ := compactSpace_iff_exists.mp
+    (inferInstance : CompactSpace ↥(pullback f j))
+  have : Surjective h := ⟨hh⟩
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective (h ≫ pullback.snd f j)
+  have hd : DenseRange (Spec.map φ) := hφ ▸ (h ≫ pullback.snd f j).denseRange
+  have := PrimeSpectrum.isPrime p
+  obtain ⟨q, hq, hqp⟩ := Ideal.exists_minimalPrimes_le (J := p.asIdeal) bot_le
+  obtain ⟨(s : Spec S), hs⟩ :=
+    (PrimeSpectrum.denseRange_comap_iff_minimalPrimes φ.hom).mp hd q hq
+  have hsp : Spec.map φ s ⤳ p :=
+    (PrimeSpectrum.le_iff_specializes _ p).mp ((congrArg PrimeSpectrum.asIdeal hs).trans_le hqp)
+  refine ⟨pullback.fst f j (h s), ?_⟩
+  rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply]
+  rw [hφ, Scheme.Hom.comp_apply] at hsp
+  exact hsp.map j.continuous
 
 /-- The target of a dominant morphism from an irreducible scheme is irreducible. -/
 theorem Scheme.Hom.irreducibleSpace_of_isDominant {X Y : Scheme.{u}} [IrreducibleSpace X]

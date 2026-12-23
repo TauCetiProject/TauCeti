@@ -109,6 +109,14 @@ theorem nashModificationSection_toBase :
     nashModificationSection F r U hF hr ≫ grassmannianToBase F r = U.ι :=
   Scheme.Modules.Hom.grassmannianClassifyingHom_toBase _ _
 
+/-- `σ_U` is quasi-compact when the inclusion of `U` is, for instance when `X` is locally
+Noetherian. -/
+instance quasiCompact_nashModificationSection [QuasiCompact U.ι] :
+    QuasiCompact (nashModificationSection F r U hF hr) :=
+  have : QuasiCompact (nashModificationSection F r U hF hr ≫ grassmannianToBase F r) := by
+    rwa [nashModificationSection_toBase]
+  .of_comp _ (grassmannianToBase F r)
+
 /-- **Uniqueness of `σ_U`.** A morphism `T ⟶ G(r, F)` lying over a morphism `j : T ⟶ U` followed
 by the inclusion of `U` factors as `j ≫ σ_U`: over `U`, the Grassmannian of the finite locally free
 sheaf `F|_U` of rank `r` is `U`. -/
@@ -221,6 +229,14 @@ theorem nashModificationRestrictIso_inv_ι :
 instance isIso_morphismRestrict_nashModificationToBase :
     IsIso (nashModificationToBase F r U hF hr ∣_ U) :=
   (nashModificationRestrictIso F r U hF hr).isIso_hom
+
+/-- Over an open `V` contained in `U`, the projection of the Nash modification is an
+isomorphism. -/
+theorem isIso_morphismRestrict_nashModificationToBase_of_le {V : X.Opens} (hVU : V ≤ U) :
+    IsIso (nashModificationToBase F r U hF hr ∣_ V) := by
+  have HV := (isPullback_morphismRestrict (nashModificationToBase F r U hF hr) V).flip
+  rw [← X.homOfLE_ι hVU] at HV
+  exact (HV.of_right' (isPullback_morphismRestrict _ U).flip).isIso_snd_of_isIso
 
 /-- **Trivial case.** If `F` is finite locally free of constant rank `r` on all of `X`, the
 projection of the Nash modification along `U = X` is an isomorphism. -/
