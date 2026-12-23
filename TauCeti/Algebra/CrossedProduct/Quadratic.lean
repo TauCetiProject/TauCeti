@@ -162,7 +162,6 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
 theorem TwoCocycle.exists_cohomologous_quadratic (h : Nat.card (L ≃ₐ[K] L) = 2)
     (z : TwoCocycle K L) : ∃ b : Kˣ, z.Cohomologous (quadratic h b) := by
   have : Finite (L ≃ₐ[K] L) := Nat.finite_of_card_ne_zero (by omega)
-  have := IsGalois.finiteDimensional_of_finite K L
   obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h
   simpa only [quadratic_eq_cyclic h hσ] using exists_cohomologous_cyclic hσ z
 
