@@ -503,13 +503,6 @@ theorem homOrthogonal_simple : HomOrthogonal (simple P) := fun a b hab ↦
     ext c i j
     exact absurd ((eq_of_simple_basis i).symm.trans (eq_of_simple_basis j)) hab⟩
 
-/-- Over a nontrivial ring, distinct simple objects are not isomorphic. -/
-theorem isEmpty_simple_iso [Nontrivial R] {a b : ι} (hab : a ≠ b) :
-    IsEmpty (simple P a ≅ simple P b) := by
-  refine ⟨fun e ↦ ?_⟩
-  have := (homOrthogonal_simple hab).elim e.hom 0
-  simpa [this] using congr_apply e.hom_inv_id a default default
-
 /-- The simple objects of the model form a split simple family: each has endomorphisms the
 scalars, there are no nonzero morphisms between distinct ones, and every object is a finite
 biproduct of them. -/
@@ -520,6 +513,11 @@ theorem isSplitSimpleFamily_simple : IsSplitSimpleFamily R (simple P) where
     let e := (Fintype.equivFin (Σ a, X.basis a)).symm
     exact ⟨_, inferInstance, fun k ↦ (e k).1,
       ⟨X.isoBiproduct ≪≫ (biproduct.whiskerEquiv e fun _ ↦ Iso.refl _).symm⟩⟩
+
+/-- Over a nontrivial ring, distinct simple objects are not isomorphic. -/
+theorem isEmpty_simple_iso [Nontrivial R] {a b : ι} (hab : a ≠ b) :
+    IsEmpty (simple P a ≅ simple P b) :=
+  ⟨fun e ↦ hab (isSplitSimpleFamily_simple.eq_of_iso e)⟩
 
 /-- Over a nontrivial commutative ring, an object of the model whose endomorphisms are the scalars
 is isomorphic to exactly one `simple a`. -/

@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Split simple families and dual bases of morphisms over a commutative semiring
@@ -82,6 +83,7 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
   and `TauCeti.IsSplitSimpleFamily.moduleFinite_hom`: the members have one-dimensional
   endomorphisms and no morphisms between each other, and every Hom module is finite;
+* `TauCeti.IsSplitSimpleFamily.eq_of_iso`: isomorphic members have the same index;
 * `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one_iff` and
   `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso`: an object has endomorphisms of rank one
   if and only if it is isomorphic to exactly one member, and so for scalar endomorphisms;
@@ -315,6 +317,11 @@ the image of `1` under the injective structure map. -/
 theorem id_ne_zero [Nontrivial R] (i : ι) : 𝟙 (S i) ≠ 0 := fun h ↦
   one_ne_zero <| (hS.bijective_algebraMap i).1 <| End.ext <| by simp [h]
 
+/-- Over a nontrivial semiring, isomorphic members of the family have the same index. -/
+theorem eq_of_iso [Nontrivial R] {i j : ι} (e : S i ≅ S j) : i = j := by
+  by_contra hij
+  exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
+
 /-- The summands isomorphic to `S i` in a decomposition of `X`: morphisms `u k : S i ⟶ X` and
 `v k : X ⟶ S i` with `u k ≫ v l = δ k l • 𝟙`, such that `∑ k, v k ≫ u k` acts as the identity on
 morphisms from `S i` and on morphisms to `S i`. -/
@@ -499,23 +506,13 @@ theorem finrank_end_eq_one_iff [StrongRankCondition R] {X : C} :
     rw [← hX, (Linear.homCongr R d d).finrank_eq, finrank_hom_biproduct]
     exact Finset.sum_congr rfl fun k _ ↦ (finrank_homTo_biproduct ..).symm
   -- Each summand contributes at least `1` to the rank, so there is exactly one.
-  have hle : Fintype.card κ ≤ 1 := by
-    rw [← hrank, Fintype.card_eq_sum_ones]
-    refine Finset.sum_le_sum fun k _ ↦ ?_
-    rw [← hS.finrank_hom_self (R := R) (f k)]
-    exact Finset.single_le_sum (f := fun l ↦ finrank R (S (f k) ⟶ S (f l)))
-      (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)
-  have hne : Nonempty κ := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    simp at hrank
-  have : Subsingleton κ := Fintype.card_le_one_iff_subsingleton.1 hle
-  let _ : Unique κ := uniqueOfSubsingleton hne.some
+  obtain ⟨k₀, hk₀⟩ := Fintype.exists_eq_ite_of_sum_eq_one hrank
+  let _ : Unique κ := ⟨⟨k₀⟩, fun k ↦ by
+    by_contra hk
+    have hrow := Finset.sum_eq_zero_iff.1 ((hk₀ k).trans (ite_eq_right hk)) k (Finset.mem_univ k)
+    exact one_ne_zero ((hS.finrank_hom_self (f k)).symm.trans hrow)⟩
   let e : X ≅ S (f default) := d ≪≫ biproductUniqueIso _
-  refine ⟨f default, ⟨e⟩, fun j ⟨e'⟩ ↦ ?_⟩
-  by_contra hj
-  exact hS.id_ne_zero j (by
-    rw [← (e'.symm ≪≫ e).hom_inv_id, hS.homOrthogonal.eq_zero hj (e'.symm ≪≫ e).hom, zero_comp])
+  exact ⟨f default, ⟨e⟩, fun j ⟨e'⟩ ↦ hS.eq_of_iso (e'.symm ≪≫ e)⟩
 
 /-- **Objects with scalar endomorphisms are members of the family.** An object whose endomorphisms
 are the scalars `R` is isomorphic to exactly one member of the split simple family. -/
