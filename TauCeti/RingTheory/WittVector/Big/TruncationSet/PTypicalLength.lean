@@ -144,7 +144,7 @@ theorem pTypicalLength_mono (hT : {j | d * p ^ j ∈ T}.Finite) (h : S ≤ T) :
   exact Set.ncard_le_ncard (fun _ hj ↦ h hj) hT
 
 /-- The `p`-typical lengths of `S / n` are those of `S` at the multiples of `n`. For `n = p`, a
-positive length of `S` at `d` drops by one, by `pTypicalLength_mul_self`. Accordingly the Frobenius
+positive length of `S` at `d` drops by one, by `pTypicalLength_mul_base`. Accordingly the Frobenius
 `F_p : W_S(R) → W_{S/p}(R)` lowers the length of each `p`-typical factor by one, and the
 Verschiebung `V_p` raises it by one. -/
 @[simp]
@@ -168,9 +168,23 @@ theorem pTypicalLength_mul_pow (S : TruncationSet) (p d k : ℕ) :
 
 /-- Multiplying `d` by `p` lowers the `p`-typical length by one, unless it is already `0`. -/
 @[simp]
-theorem pTypicalLength_mul_self (S : TruncationSet) (p d : ℕ) :
+theorem pTypicalLength_mul_base (S : TruncationSet) (p d : ℕ) :
     S.pTypicalLength p (d * p) = S.pTypicalLength p d - 1 := by
   simpa using S.pTypicalLength_mul_pow p d 1
+
+/-- The `p`-typical length at `p ^ k` is `k` less than the length at `1`, or `0` if the length at `1`
+is less than `k`. This is `pTypicalLength_mul_pow` at `d = 1`, stated separately because `simp`
+rewrites `1 * p ^ k` to `p ^ k`. -/
+@[simp]
+theorem pTypicalLength_pow (S : TruncationSet) (p k : ℕ) :
+    S.pTypicalLength p (p ^ k) = S.pTypicalLength p 1 - k := by
+  simpa using S.pTypicalLength_mul_pow p 1 k
+
+/-- The `p`-typical length at `p` is one less than the length at `1`, unless that is already `0`. -/
+@[simp]
+theorem pTypicalLength_self (S : TruncationSet) (p : ℕ) :
+    S.pTypicalLength p p = S.pTypicalLength p 1 - 1 := by
+  simpa using S.pTypicalLength_pow p 1
 
 /-- Let `d` be not divisible by `p`, and suppose that the prime-to-`p` part of `n` divides `d`.
 Then removing the multiples of `n` from `S` cuts the `p`-typical length at `d` down to at most the
