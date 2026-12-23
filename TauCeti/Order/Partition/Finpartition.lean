@@ -683,6 +683,10 @@ theorem part_eq_sdiff_part {a b : α} (hab : P.part a ∪ P.part b = s)
       (P.part_eq_of_mem (P.part_mem.2 (P.part_nonempty.1 ⟨w, hwb⟩)) hwb)
   exact (hdisj.symm.sdiff_eq_of_sup_eq ((union_comm _ _).trans hab)).symm
 
+/-- The parts of a finite partition of `s` are the parts through the points of `s`. -/
+theorem image_part (P : Finpartition s) : P.part '' s = P.parts :=
+  Set.Subset.antisymm (Set.image_subset_iff.2 fun _ ha => P.part_mem.2 ha) P.part_surjOn
+
 /-- A finite partition of a finset is determined by the part containing each point. -/
 theorem part_injective : Function.Injective (part : Finpartition s → α → Finset α) := by
   have key {P Q : Finpartition s} (h : P.part = Q.part) {B : Finset α} (hB : B ∈ P.parts) :
@@ -717,6 +721,16 @@ theorem le_iff_forall_part_subset : P ≤ Q ↔ ∀ a, P.part a ⊆ Q.part a := 
   refine ⟨part_mono, fun h B hB => ?_⟩
   obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts hB
   exact ⟨Q.part a, Q.part_mem.2 (P.le hB ha), P.part_eq_of_mem hB ha ▸ h a⟩
+
+/-- A finite partition of `s` refines another exactly when any two points of `s` in the same part of
+the first lie in the same part of the second. -/
+theorem le_iff_forall_part_eq_part :
+    P ≤ Q ↔ ∀ a ∈ s, ∀ b ∈ s, P.part a = P.part b → Q.part a = Q.part b := by
+  refine ⟨fun h a _ b _ => part_eq_part_of_le h,
+    fun h => le_iff_forall_part_subset.2 fun a b hb => ?_⟩
+  have ha : a ∈ s := P.part_nonempty.1 ⟨b, hb⟩
+  exact Q.mem_part_of_part_eq_part ha
+    (h a ha b (P.part_subset a hb) (P.part_eq_of_mem (P.part_mem.2 ha) hb).symm)
 
 /-- In the common refinement of two finite partitions, the part through a point is the
 intersection of the parts through it. -/
