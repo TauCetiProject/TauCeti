@@ -59,6 +59,7 @@ def valEmbeddingEquiv :
     rw [mem_comap, ← W.valStructure_relMap_valDvd_one_iff,
       ← V.valStructure_relMap_valDvd_one_iff]
     have h : e ∘ ![1, x] = ![1, f x] := by
+      -- Since f was defined with toFun := e, both coercions reduce to the same function.
       change f ∘ ![1, x] = ![1, f x]
       rw [Matrix.comp_vec2, map_one]
     rw [← h, e.map_rel]
