@@ -25,15 +25,15 @@ of `GL (N τ)` gives an irreducible representation of `K`.
 
 Let `ν : ι → ℤ` be the weight that `κ` describes in this numbering, `ν (e τ a) = κ τ a`. The
 product `m_ν` of principal minors is the coefficient of this representation at the unit vector
-`TauCeti.DualWeylModule.WeylCoord.extremeVector` whose coordinates are those of the family of
-highest weight tableaux. By Schur orthogonality its squared norm is the reciprocal of the
+`TauCeti.DualWeylModule.WeylCoord.extremalWeightVector` whose coordinates are those of the family
+of highest weight tableaux. By Schur orthogonality its squared norm is the reciprocal of the
 dimension, and the class function `TauCeti.Fock.kTypeChar ε ν` is the character.
 
 ## Main definitions and results
 
 * `TauCeti.Fock.kTypeRep`: the irreducible unitary representation of `K_ε` with highest weight `κ`.
-* `TauCeti.Fock.inner_extremeVector_kTypeRep`: `m_ν` is its coefficient at the unit vector
-  `extremeVector`.
+* `TauCeti.Fock.inner_extremalWeightVector_kTypeRep`: `m_ν` is its coefficient at the unit vector
+  `extremalWeightVector`.
 * `TauCeti.Fock.kTypeNormSq_eq_inv_prod_weylDimension`: `‖m_ν‖²_K` is the reciprocal of the product
   of the Weyl dimensions of the blocks of `ν`.
 * `TauCeti.Fock.kTypeChar_eq_prodSchurChar`: `kTypeChar ε ν` is the character of the irreducible
@@ -75,13 +75,30 @@ noncomputable def kTypeRep (κ : ∀ τ, DominantWeight (N τ)) :
 variable (κ : ∀ τ, DominantWeight (N τ))
 
 open Classical in
+/-- `kTypeRep e κ k` acts as `WeylCoord.unitaryRep` at the family of blocks of `k`. -/
+private theorem kTypeRep_apply (k : maxCompact ε) (x : WeylCoord N fun τ ↦ (κ τ).detShiftShape) :
+    kTypeRep e κ k x = WeylCoord.unitaryRep N (fun τ ↦ (κ τ).detShiftShape)
+      (fun τ ↦ (κ τ).detShift) (signBlocksHom e k) x := by
+  rw [kTypeRep, ContRepresentation.restrict_apply_apply]
+
+open Classical in
+/-- As a representation, `kTypeRep e κ` is `WeylCoord.unitaryRep` composed with
+`signBlocksHom e`. -/
+private theorem toRepresentation_kTypeRep :
+    (kTypeRep e κ).toRepresentation =
+      (WeylCoord.unitaryRep N (fun τ ↦ (κ τ).detShiftShape)
+        fun τ ↦ (κ τ).detShift).toRepresentation.comp (signBlocksHom e) := by
+  -- both sides send `k` to the operator `x ↦ unitaryRep (signBlocksHom e k) x`
+  exact MonoidHom.ext fun k ↦ LinearMap.ext fun x ↦ kTypeRep_apply e κ k x
+
+open Classical in
 /-- `kTypeRep e κ k` multiplies the coordinates by the matrix of the family of blocks of `k`. -/
 @[simp]
 theorem coords_kTypeRep (k : maxCompact ε) (x : WeylCoord N fun τ ↦ (κ τ).detShiftShape) :
     (kTypeRep e κ k x).coords =
       (prodSchurRep (fun τ ↦ (κ τ).detShiftShape) (fun τ ↦ (κ τ).detShift) fun τ ↦
-        Unitary.toUnits (signBlocksHom e k τ)).val *ᵥ x.coords :=
-  WeylCoord.coords_unitaryRep _ _ _
+        Unitary.toUnits (signBlocksHom e k τ)).val *ᵥ x.coords := by
+  rw [kTypeRep_apply, WeylCoord.coords_unitaryRep]
 
 /-- The representation `kTypeRep e κ` preserves the inner product. -/
 theorem isUnitary_kTypeRep : (kTypeRep e κ).IsUnitary := by
@@ -93,6 +110,7 @@ theorem isUnitary_kTypeRep : (kTypeRep e κ).IsUnitary := by
 theorem continuous_kTypeRep (x : WeylCoord N fun τ ↦ (κ τ).detShiftShape) :
     Continuous fun k ↦ kTypeRep e κ k x := by
   classical
+  simp only [kTypeRep_apply]
   exact (WeylCoord.continuous_unitaryRep _ x).comp (continuous_signBlocksHom e)
 
 /-- The representation `kTypeRep e κ` is irreducible. -/
@@ -100,6 +118,7 @@ theorem isIrreducible_kTypeRep : (kTypeRep e κ).toRepresentation.IsIrreducible 
   classical
   have := WeylCoord.isIrreducible_unitaryRep (N := N)
     (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun τ ↦ (κ τ).detShift
+  rw [toRepresentation_kTypeRep]
   exact ((signBlocksHom e).isIrreducible_comp_surjective_iff (signBlocksHom_surjective e) _).2 this
 
 variable {κ} {ν : ι → ℤ} (hν : ∀ τ a, ν (e τ a) = (κ τ).val a)
@@ -119,37 +138,39 @@ private theorem principalMinorProd_eq_prod_signBlocksHom (k : maxCompact ε) :
   exact funext (hν τ)
 
 /-- **`m_ν` is a coefficient of `kTypeRep e κ`.** If `ν` is given on the block of each sign `τ` by
-the dominant weight `κ τ`, then the coefficient of `kTypeRep e κ` at the unit vector
-`extremeVector _ 1`, whose coordinates are those of the family of highest weight tableaux, is the
-product of principal minors `m_ν`. -/
-theorem inner_extremeVector_kTypeRep (k : maxCompact ε) :
-    ⟪WeylCoord.extremeVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) (fun _ ↦ 1),
-        kTypeRep e κ k
-          (WeylCoord.extremeVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1)⟫_ℂ =
+the dominant weight `κ τ`, then the coefficient of `kTypeRep e κ` at the unit extremal weight
+vector `extremalWeightVector _ 1`, whose coordinates are those of the family of highest weight
+tableaux, is the product of principal minors `m_ν`. -/
+theorem inner_extremalWeightVector_kTypeRep (k : maxCompact ε) :
+    ⟪WeylCoord.extremalWeightVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) (fun _ ↦ 1),
+        kTypeRep e κ k (WeylCoord.extremalWeightVector
+          (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1)⟫_ℂ =
       ((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν := by
   classical
-  rw [principalMinorProd_eq_prod_signBlocksHom e hν]
-  refine (WeylCoord.inner_extremeVector_unitaryRep _ _ _ (signBlocksHom e k)).trans
+  rw [principalMinorProd_eq_prod_signBlocksHom e hν, kTypeRep_apply]
+  refine (WeylCoord.inner_extremalWeightVector_unitaryRep _ _ _ (signBlocksHom e k)).trans
     (prod_congr rfl fun τ _ ↦ ?_)
   congr 1
   ext a
   rw [Equiv.Perm.one_apply, add_comm, DominantWeight.natCast_rowLen_detShiftShape_add_detShift]
 
-/-- **`extremeVector _ 1` has weight `ν`.** If `ν` is given on the block of each sign `τ` by the
-dominant weight `κ τ`, then the diagonal torus acts on the unit vector `extremeVector _ 1` of
-`kTypeRep e κ` by the character `x ↦ ∏ a, x a ^ ν a`. -/
-theorem kTypeRep_diagTorusK_extremeVector (x : ι → Circle) :
+/-- **`extremalWeightVector _ 1` has weight `ν`.** If `ν` is given on the block of each sign `τ` by
+the dominant weight `κ τ`, then the diagonal torus acts on the unit vector
+`extremalWeightVector _ 1` of `kTypeRep e κ` by the character `x ↦ ∏ a, x a ^ ν a`: it is a
+highest weight vector. -/
+theorem kTypeRep_diagTorusK_extremalWeightVector (x : ι → Circle) :
     kTypeRep e κ (diagTorusK ε x)
-        (WeylCoord.extremeVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1) =
+        (WeylCoord.extremalWeightVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1) =
       (∏ a, (x a : ℂ) ^ ν a) •
-        WeylCoord.extremeVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1 := by
+        WeylCoord.extremalWeightVector (fun τ ↦ (κ τ).colLen_zero_detShiftShape_le) fun _ ↦ 1 := by
   classical
   -- the blocks of `diag(x)` are the diagonal matrices of the entries of `x` of each sign
   have hblock (τ : ℤˣ) : (signBlocksHom e (diagTorusK ε x) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) =
       diagonal fun a ↦ (x (e τ a) : ℂ) := by
     ext a b
     simp [diagonal_apply]
-  refine (WeylCoord.unitaryRep_extremeVector_of_diagonal _ _ _ _ hblock).trans ?_
+  rw [kTypeRep_apply]
+  refine (WeylCoord.unitaryRep_extremalWeightVector_of_diagonal _ _ _ _ hblock).trans ?_
   congr 1
   rw [← Fintype.prod_fiberwise (fun i ↦ ε i) fun i ↦ (x i : ℂ) ^ ν i]
   refine prod_congr rfl fun τ _ ↦ ?_
@@ -164,8 +185,8 @@ given on the block of each sign `τ` by the dominant weight `κ τ`, then
 theorem kTypeNormSq_eq_inv_prod_weylDimension :
     kTypeNormSq ε ν = (∏ τ, (weylDimension (κ τ) : ℝ))⁻¹ := by
   rw [kTypeNormSq_eq_inv_finrank (kTypeRep e κ) (continuous_kTypeRep e κ)
-    (isIrreducible_kTypeRep e κ) (φ := innerₛₗ ℂ (WeylCoord.extremeVector _ _))
-    (inner_extremeVector_kTypeRep e hν), WeylCoord.finrank_detShiftShape, Nat.cast_prod]
+    (isIrreducible_kTypeRep e κ) (φ := innerₛₗ ℂ (WeylCoord.extremalWeightVector _ _))
+    (inner_extremalWeightVector_kTypeRep e hν), WeylCoord.finrank_detShiftShape, Nat.cast_prod]
 
 open Classical in
 /-- **`kTypeChar` is the character of highest weight `ν`.** If `ν` is given on the block of each
@@ -175,8 +196,9 @@ theorem kTypeChar_eq_prodSchurChar (k : maxCompact ε) :
     kTypeChar ε ν k = prodSchurChar N (fun τ ↦ (κ τ).detShiftShape) (fun τ ↦ (κ τ).detShift)
       fun τ ↦ Unitary.toUnits (signBlocksHom e k τ) := by
   rw [kTypeChar_eq_trace (kTypeRep e κ) (continuous_kTypeRep e κ) (isIrreducible_kTypeRep e κ)
-    (φ := innerₛₗ ℂ (WeylCoord.extremeVector _ _)) (inner_extremeVector_kTypeRep e hν),
-    ← trace_prodSchurRep_eq_prodSchurChar, ← trace_mulVecLin_eq,
+    (φ := innerₛₗ ℂ (WeylCoord.extremalWeightVector _ _))
+    (inner_extremalWeightVector_kTypeRep e hν), ← trace_prodSchurRep_eq_prodSchurChar,
+    ← trace_mulVecLin_eq,
     ← LinearMap.trace_conj' _ (WeylCoord.toCoords N fun τ ↦ (κ τ).detShiftShape)]
   congr 1
   refine LinearMap.ext fun x ↦ ?_

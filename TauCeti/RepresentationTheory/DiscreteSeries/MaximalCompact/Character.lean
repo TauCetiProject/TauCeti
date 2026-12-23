@@ -27,7 +27,7 @@ finite-dimensional irreducible continuous representation `π` of `K`, then
 
 For a weight `w` that is dominant on both sign blocks, `m_w` is the coefficient of the highest
 weight vector, so `kTypeChar ε w` is the character of highest weight `w`; see
-`TauCeti.Fock.inner_extremeVector_kTypeRep` and `TauCeti.Fock.kTypeChar_eq_prodSchurChar` in
+`TauCeti.Fock.inner_extremalWeightVector_kTypeRep` and `TauCeti.Fock.kTypeChar_eq_prodSchurChar` in
 `MaximalCompact/HighestWeight.lean`.
 
 Both statements are Schur orthogonality. Since `m_w(1) = 1`, the vectors satisfy `φ v = 1`. On `K`

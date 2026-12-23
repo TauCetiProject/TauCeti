@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.TorusCharacter
+public import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
+public import TauCeti.Topology.Circle.AddCircle
 import Mathlib.Analysis.Fourier.AddCircleMulti
-import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
 
 /-!
 # Laurent polynomials on the compact torus
@@ -26,13 +27,16 @@ A Laurent polynomial `P ∈ ℂ[ℤ^ι]` in finitely many variables is a functio
 ## Main definitions and results
 
 * `TauCeti.torusEval`: evaluation of a Laurent polynomial at a point of the compact torus.
+* `TauCeti.torusEval_unitAddTorusEquivPiCircle`: at the point of `(S¹)^ι` given by `t ∈ (ℝ/ℤ)^ι`,
+  `TauCeti.torusEval` is the Fourier series `Module.Basis.torusEval` at `t`.
 * `TauCeti.eq_of_torusEval_eq`: a Laurent polynomial is determined by its values on the torus.
 * `TauCeti.denseRange_torusEval`: Laurent polynomials are uniformly dense in `C((S¹)^ι, ℂ)`.
 * `Equiv.Perm.forall_torusEval_comp_eq_mul_iff`: symmetry of the values is symmetry of the
   coefficients.
 
 Both the first and the second result come from the Fourier series of Laurent polynomials on
-`(ℝ/ℤ)^ι` (`Module.Basis.torusEval`), along the homeomorphism `(ℝ/ℤ)^ι ≃ (S¹)^ι`.
+`(ℝ/ℤ)^ι` (`Module.Basis.torusEval`), along the isomorphism
+`TauCeti.unitAddTorusEquivPiCircle` of `(ℝ/ℤ)^ι` with `(S¹)^ι`.
 
 ## Provenance
 
@@ -80,17 +84,13 @@ theorem torusEval_apply (x : ι → Circle) (P : AddMonoidAlgebra ℂ (ι → �
   simp only [torusEval, Module.Basis.addMonoidAlgebraLift_basisFun_apply, torusCharacter_def,
     Units.coe_prod, Units.val_zpow_eq_zpow_val, Circle.toUnits_apply, Units.val_mk0]
 
-/-- The homeomorphism `(ℝ/ℤ)^ι ≃ (S¹)^ι`, coordinatewise `t ↦ exp (2πit)`. -/
-private noncomputable def unitAddTorusHomeomorph : UnitAddTorus ι ≃ₜ (ι → Circle) :=
-  .piCongrRight fun _ ↦ AddCircle.homeomorphCircle one_ne_zero
-
-/-- At the image of `t ∈ (ℝ/ℤ)^ι`, a Laurent polynomial takes the value at `t` of its Fourier
-series `Module.Basis.torusEval`. -/
-private theorem torusEval_unitAddTorusHomeomorph (P : AddMonoidAlgebra ℂ (ι → ℤ))
+/-- At the point of `(S¹)^ι` given by `t ∈ (ℝ/ℤ)^ι` through `TauCeti.unitAddTorusEquivPiCircle`,
+a Laurent polynomial takes the value at `t` of its Fourier series `Module.Basis.torusEval`. -/
+theorem torusEval_unitAddTorusEquivPiCircle (P : AddMonoidAlgebra ℂ (ι → ℤ))
     (t : UnitAddTorus ι) :
-    torusEval (unitAddTorusHomeomorph t) P = (Pi.basisFun ℤ ι).torusEval P t := by
-  simp [unitAddTorusHomeomorph, AddCircle.homeomorphCircle_apply, torusEval_apply,
-    Module.Basis.torusEval_apply, Finsupp.sum, UnitAddTorus.mFourier, AddCircle.toCircle_zsmul]
+    torusEval (unitAddTorusEquivPiCircle t).toMul P = (Pi.basisFun ℤ ι).torusEval P t := by
+  simp [torusEval_apply, Module.Basis.torusEval_apply, Finsupp.sum, UnitAddTorus.mFourier,
+    AddCircle.toCircle_zsmul]
 
 end TauCeti
 
@@ -119,7 +119,7 @@ theorem eq_of_torusEval_eq {P Q : AddMonoidAlgebra ℂ (ι → ℤ)}
   -- Its values are those of its Fourier series, which determines it.
   Module.Basis.torusEval_injective (Pi.basisFun ℤ ι) (algebraMap ℂ ℂ).injective <|
     ContinuousMap.ext fun t ↦ by
-      rw [← torusEval_unitAddTorusHomeomorph, ← torusEval_unitAddTorusHomeomorph, h]
+      rw [← torusEval_unitAddTorusEquivPiCircle, ← torusEval_unitAddTorusEquivPiCircle, h]
 
 /-- **Weierstrass approximation on the torus**: the Laurent polynomials are uniformly dense in the
 continuous functions on the compact torus. -/
@@ -127,19 +127,23 @@ theorem denseRange_torusEval :
     DenseRange fun P : AddMonoidAlgebra ℂ (ι → ℤ) ↦
       (⟨fun x ↦ torusEval x P, P.continuous_torusEval⟩ : C(ι → Circle, ℂ)) := by
   -- Transport the density of the span of the Fourier monomials along `(ℝ/ℤ)^ι ≃ (S¹)^ι`.
-  let Φ : C(UnitAddTorus ι, ℂ) ≃ₜ C(ι → Circle, ℂ) := unitAddTorusHomeomorph.arrowCongr (.refl ℂ)
+  let e : UnitAddTorus ι ≃ₜ (ι → Circle) :=
+    unitAddTorusEquivPiCircle.toHomeomorph.trans
+      ⟨Additive.toMul, continuous_toMul, continuous_ofMul⟩
+  have he (t : UnitAddTorus ι) : e t = (unitAddTorusEquivPiCircle t).toMul := rfl
+  let Φ : C(UnitAddTorus ι, ℂ) ≃ₜ C(ι → Circle, ℂ) := e.arrowCongr (.refl ℂ)
   refine (Φ.isDenseEmbedding.dense_image.2
     fun _ ↦ UnitAddTorus.span_mFourier_closure_eq_top.ge ⟨⟩).mono ?_
   rintro _ ⟨f, hf, rfl⟩
   obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hf
   refine ⟨⟨c⟩, ContinuousMap.ext fun x ↦ ?_⟩
-  obtain ⟨t, rfl⟩ := unitAddTorusHomeomorph.surjective x
-  have h_apply (g : C(UnitAddTorus ι, ℂ)) : Φ g (unitAddTorusHomeomorph t) = g t := by
+  obtain ⟨t, rfl⟩ := e.surjective x
+  have h_apply (g : C(UnitAddTorus ι, ℂ)) : Φ g (e t) = g t := by
     simp [Φ, Homeomorph.arrowCongr]
   have h_repr (γ : ι → ℤ) : ⇑((Pi.basisFun ℤ ι).repr γ) = γ :=
     funext fun a ↦ by simp
-  rw [h_apply]
-  simp [torusEval_unitAddTorusHomeomorph, Module.Basis.torusEval_apply, Finsupp.sum, h_repr]
+  rw [h_apply, he]
+  simp [torusEval_unitAddTorusEquivPiCircle, Module.Basis.torusEval_apply, Finsupp.sum, h_repr]
 
 end TauCeti
 
