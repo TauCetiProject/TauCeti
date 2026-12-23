@@ -47,6 +47,10 @@ positive parts of the differences sum to the uncapped sum minus the sum of the m
 A square-summable real family is eventually small: `b i * C ≤ 1` for all but finitely many
 `i`, for any fixed real `C`.
 
+A nonnegative sequence obeying the renewal inequality `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, driven by a
+summable `u` and a nonnegative summable `w` with `∑ w < 1`, is summable with
+`∑ v ≤ ∑ u / (1 - ∑ w)`; the proof bounds partial sums, so no termwise estimate is needed.
+
 Countably many continuous real functions on a `σ`-compact space admit positive weights making
 their weighted series summable at every point.
 
@@ -117,6 +121,10 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   sums bounded by a summable sequence is summable, with total at most the sum of the bounds.
 * `TauCeti.summable_and_tsum_le_of_le_mul`: if `0 ≤ f ≤ M g` with `M ≥ 0`, `g` summable and
   `∑ g ≤ b`, then `f` is summable and `∑ f ≤ M b`.
+* `TauCeti.summable_of_le_add_sum_antidiagonal`, `TauCeti.tsum_le_div_of_le_add_sum_antidiagonal`:
+  the renewal inequality. A nonnegative sequence `v` with `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ` for
+  summable `u` and nonnegative summable `w` with `∑ w < 1` is summable, with
+  `∑ v ≤ ∑ u / (1 - ∑ w)`.
 
 ## References
 
@@ -584,6 +592,52 @@ theorem exists_pos_forall_summable_mul {X ι : Type*} [TopologicalSpace X] [Sigm
           mul_le_mul_of_nonneg_left (by linarith [hM i x hx]) (hc i).le
       _ = (1 / 2 : ℝ) ^ e i := div_mul_cancel₀ _ (by linarith [hM0 i])
   exact eventually_cofinite.2 (((Set.finite_Iio _).preimage he.injOn).subset hfin)
+
+section Renewal
+
+/-- The partial sums of a sequence obeying the renewal inequality satisfy
+`(1 - ∑ w) ∑_{n < N} vₙ ≤ ∑_{n < N} uₙ`. -/
+private theorem one_sub_tsum_mul_sum_range_le {u v w : ℕ → ℝ} (hv : ∀ n, 0 ≤ v n)
+    (hw : ∀ n, 0 ≤ w n) (hws : Summable w)
+    (h : ∀ n, v n ≤ u n + ∑ p ∈ antidiagonal n, v p.1 * w p.2) (N : ℕ) :
+    (1 - ∑' n, w n) * ∑ n ∈ range N, v n ≤ ∑ n ∈ range N, u n := by
+  have hconv : ∑ n ∈ range N, ∑ p ∈ antidiagonal n, v p.1 * w p.2 ≤
+      (∑' n, w n) * ∑ n ∈ range N, v n := by
+    rw [sum_congr rfl fun n _ ↦ Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ v i * w j) n]
+    simp only [Nat.succ_eq_add_one]
+    rw [sum_range_diag_flip N (fun i j ↦ v i * w j), mul_sum]
+    refine sum_le_sum fun i _ ↦ ?_
+    rw [← mul_sum, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hws.sum_le_tsum _ fun j _ ↦ hw j) (hv i)
+  have := sum_le_sum fun n (_ : n ∈ range N) ↦ h n
+  rw [sum_add_distrib] at this
+  linarith
+
+/-- **Renewal inequality.** If `v ≥ 0` satisfies `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, where `u` is
+summable and `w ≥ 0` is summable with `∑ w < 1`, then `v` is summable. -/
+theorem summable_of_le_add_sum_antidiagonal {u v w : ℕ → ℝ} (hv : ∀ n, 0 ≤ v n)
+    (hw : ∀ n, 0 ≤ w n) (hus : Summable u) (hws : Summable w) (hlt : ∑' n, w n < 1)
+    (h : ∀ n, v n ≤ u n + ∑ p ∈ antidiagonal n, v p.1 * w p.2) : Summable v := by
+  refine summable_of_sum_range_le hv (c := (∑' n, |u n|) / (1 - ∑' n, w n)) fun N ↦ ?_
+  rw [le_div_iff₀' (sub_pos.2 hlt)]
+  refine (one_sub_tsum_mul_sum_range_le hv hw hws h N).trans ?_
+  exact (sum_le_sum fun n _ ↦ le_abs_self (u n)).trans
+    (hus.abs.sum_le_tsum _ fun n _ ↦ abs_nonneg (u n))
+
+/-- **Renewal inequality.** If `v ≥ 0` satisfies `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, where `u` is
+summable and `w ≥ 0` is summable with `∑ w < 1`, then `∑ v ≤ ∑ u / (1 - ∑ w)`. -/
+theorem tsum_le_div_of_le_add_sum_antidiagonal {u v w : ℕ → ℝ} (hv : ∀ n, 0 ≤ v n)
+    (hw : ∀ n, 0 ≤ w n) (hus : Summable u) (hws : Summable w) (hlt : ∑' n, w n < 1)
+    (h : ∀ n, v n ≤ u n + ∑ p ∈ antidiagonal n, v p.1 * w p.2) :
+    ∑' n, v n ≤ (∑' n, u n) / (1 - ∑' n, w n) := by
+  have hpos : 0 < 1 - ∑' n, w n := sub_pos.2 hlt
+  refine le_of_tendsto_of_tendsto'
+    (summable_of_le_add_sum_antidiagonal hv hw hus hws hlt h).hasSum.tendsto_sum_nat
+    (hus.hasSum.tendsto_sum_nat.div_const _) fun N ↦ ?_
+  rw [le_div_iff₀' hpos]
+  exact one_sub_tsum_mul_sum_range_le hv hw hws h N
+
+end Renewal
 
 section MonotoneSeries
 
