@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.RingTheory.Idempotents.Radical
+import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
 # Cutting general linear groups along idempotents
@@ -49,6 +50,8 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
   is `e • a + (1 - e) • b`, with inverse `e • a⁻¹ + (1 - e) • b⁻¹`.
 * `Matrix.GeneralLinearGroup.map_radicalHom`: entrywise ring homomorphisms preserve the
   unipotent radical attached to an idempotent matrix.
+* `Matrix.GeneralLinearGroup.exists_val_eq_mul_add_smul_one_sub_mul`: if `S X = 1`, the matrix that
+  is `1` on the image of `X` and a unit `u` on the kernel of `S` is invertible.
 
 ## References
 
@@ -186,6 +189,23 @@ theorem val_inv_cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (a b : GL n A)
 end IsIdempotentElem
 
 namespace Matrix.GeneralLinearGroup
+
+/-- **Dilation along the kernel of a retraction.** If `S X = 1`, then for every unit `u` the matrix
+`X S + u (1 - X S)`, which is `1` on the image of `X` and `u` on the kernel of `S`, is invertible.
+It fixes `X` under left multiplication and `S` under right multiplication. -/
+theorem exists_val_eq_mul_add_smul_one_sub_mul {n m A : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] [CommRing A] {X : Matrix n m A} {S : Matrix m n A}
+    (hSX : S * X = 1) (u : Aˣ) :
+    ∃ d : GL n A, d.val = X * S + (u : A) • (1 - X * S) ∧ d.val * X = X ∧ S * d.val = S := by
+  have hXS : IsIdempotentElem (X * S) := by
+    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc S, hSX, Matrix.one_mul]
+  have h_mul (a b : A) (hab : a * b = 1) :
+      (X * S + a • (1 - X * S)) * (X * S + b • (1 - X * S)) = 1 := by
+    simpa [hab] using hXS.smul_add_smul_one_sub_mul_smul_add_smul_one_sub 1 a 1 b
+  refine ⟨⟨_, X * S + (↑u⁻¹ : A) • (1 - X * S), h_mul _ _ u.mul_inv, h_mul _ _ u.inv_mul⟩,
+    rfl, ?_, ?_⟩
+  · simp [Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc, hSX]
+  · simp [Matrix.mul_add, Matrix.mul_sub, ← Matrix.mul_assoc, hSX]
 
 /-- **Cutting commutes with ring homomorphisms.** Applying a ring homomorphism `f` entrywise to
 the cut of `g` along an idempotent `e` gives the cut of the image of `g` along the idempotent

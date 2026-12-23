@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.LinearAlgebra.Matrix.SubringLift
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Algebra.Support.Extend
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.Basic
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Extension by zero from a compact open matrix slice
@@ -25,7 +28,9 @@ supported matrix data after extending by zero from the compact open slice of mat
 compact open coefficient subspace of an `R1Space`, which is closed there.
 
 For finite index types, applying a locally constant map to every entry of a matrix is locally
-constant (`IsLocallyConstant.matrix_map`).
+constant (`IsLocallyConstant.matrix_map`). If a locally constant function `p` of matrices is
+constant off a compact set, its translates `y ↦ p (g y)` form a locally constant family in the
+invertible matrix `g` (`IsLocallyConstant.generalLinearGroup_mul`).
 
 For a subring `O` of a ring `A` with a topology and a map `π : O → R`, a function of matrices over
 `R` lifts to a function of matrices over `A` (`Subring.matrixLift`). If `A` is an `R1Space` and `O`
@@ -57,6 +62,20 @@ theorem IsLocallyConstant.matrix_map {m n R S : Type*} [Finite m] [Finite n] [To
   let : TopologicalSpace S := ⊥
   have : DiscreteTopology S := ⟨rfl⟩
   exact (IsLocallyConstant.iff_continuous _).2 (continuous_id.matrix_map hq.continuous)
+
+/-- If `p` is a locally constant function of `n × m` matrices that is constant off a compact set,
+then its left translates `y ↦ p (g y)` form a locally constant family in `g ∈ GL_n(A)`. -/
+theorem IsLocallyConstant.generalLinearGroup_mul {n m A C : Type*} [Fintype n] [DecidableEq n]
+    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] {p : Matrix n m A → C}
+    (hp : IsLocallyConstant p) {K : Set (Matrix n m A)} (hK : IsCompact K) {a : C}
+    (hpK : ∀ y ∉ K, p y = a) :
+    IsLocallyConstant fun (g : Matrix.GeneralLinearGroup n A) y ↦ p (g.val * y) :=
+  hp.comp_of_leftInverse hK hpK (g := fun g y ↦ (g⁻¹).val * y)
+    (fun g y ↦ by
+      simp only [← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+        Matrix.one_mul])
+    ((Units.continuous_val.comp continuous_fst).matrix_mul continuous_snd)
+    ((Units.continuous_val.comp (continuous_inv.comp continuous_fst)).matrix_mul continuous_snd)
 
 namespace Topology.IsOpenEmbedding
 
