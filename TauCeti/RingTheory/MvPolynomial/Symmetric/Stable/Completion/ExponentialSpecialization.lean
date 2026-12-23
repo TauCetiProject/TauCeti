@@ -87,11 +87,12 @@ theorem exponentialSpecialization_toGradedCompletion (x : SymmetricFunction R) :
   have hp (r : ℕ) : exponentialSpecialization R (toGradedCompletion _
       (of _ (r + 1) (stablePsum R r.succ_ne_zero))) =
         PowerSeries.monomial (r + 1) ((Pi.single 0 1 : ℕ → R) r) := by
-    ext k
-    rw [coeff_exponentialSpecialization_eq_liftPsum, coe_toGradedCompletion_apply,
-      gradedComponentSeries_of_mem _ (of_mem_summand _ _), PowerSeries.coeff_monomial,
-      PowerSeries.coeff_monomial]
-    split_ifs <;> simp
+    rw [exponentialSpecialization, AlgHom.comp_apply, Subalgebra.val_apply,
+      coe_toGradedCompletion_apply, gradedComponentSeries_of_mem _ (of_mem_summand _ _),
+      PowerSeries.mapAlgHom_apply]
+    -- `PowerSeries.map` and `PowerSeries.monomial` are the one-variable cases of the
+    -- multivariate maps, for which Mathlib has `map_monomial`.
+    simp [PowerSeries.map, PowerSeries.monomial, MvPowerSeries.map_monomial]
   refine SymmetricFunction.eq_exponentialSpecialization ?_ fun {n} hn h1 => ?_
   · simpa [PowerSeries.X_eq] using hp 0
   · obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
