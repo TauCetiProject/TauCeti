@@ -32,8 +32,13 @@ before they are specialized.
 
 ## Main results
 
+* `adjoin_one_tmul_image_integralFormGenerators`: the images `1 ⊗ x` of the generators `x` of `U_A`
+  generate `U_R` over `R`.
 * `algebraMap_smul_toSpecialized`: a relation `a x = y` of `U_v` with `a ∈ A` and `x, y ∈ U_A` holds
   in `U_R`.
+* `specializedK_mul_specializedDividedE_mul_specializedK_neg`,
+  `specializedK_mul_specializedDividedF_mul_specializedK_neg`: conjugation by `K_y` multiplies
+  `1 ⊗ Eᵢ^(r)` by `v^(r⟨αᵢ, y⟩)` and `1 ⊗ Fᵢ^(r)` by `v^(-r⟨αᵢ, y⟩)`, for every `R`.
 * `toSpecialized_pow`, `specializedDividedE_one_pow`, `specializedDividedF_one_pow`: the relation
   `xⁿ = [n]! x^(n)` in `U_R`, for every `R`. If `[n]!` is zero in `R`, then `xⁿ = 0`.
 * `toSpecialized_quantumDividedPower`, `quantumDividedPower_specializedDividedE`,
@@ -164,6 +169,47 @@ theorem algebraMap_smul_toSpecialized {a : ℤ[T;T⁻¹]}
   rw [algebraMap_smul, ← map_smul]
   refine congrArg _ (Subtype.ext ?_)
   rw [Subalgebra.coe_smul, ← h, algebraMap_smul]
+
+/-- The images `1 ⊗ x` of the generators `x` of `U_A` generate `U_R` as an `R`-algebra. -/
+theorem adjoin_one_tmul_image_integralFormGenerators :
+    Algebra.adjoin R ((fun x : integralForm D (FractionRing ℤ[T;T⁻¹]) => (1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x) ''
+      ((↑) ⁻¹' integralFormGenerators D (FractionRing ℤ[T;T⁻¹]))) = ⊤ :=
+  Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
+    (adjoin_preimage_integralFormGenerators D (FractionRing ℤ[T;T⁻¹]))
+
+/-! ### Conjugation by the torus -/
+
+/-- If `K_y x K_(-y) = v^n x` in `U_v` for an element `x` of `U_A`, then the same relation holds in
+`U_R`, with the image of `v` in place of `v`. -/
+private theorem specializedK_mul_toSpecialized_mul_specializedK_neg
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))}
+    (hx : x ∈ integralForm D (FractionRing ℤ[T;T⁻¹])) {y : Y} {n : ℤ}
+    (h : k D _ y * x * k D _ (-y) = laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ n • x) :
+    specializedK D R y * toSpecialized D R ⟨x, hx⟩ * specializedK D R (-y) =
+      algebraMap ℤ[T;T⁻¹] R (T n) • toSpecialized D R ⟨x, hx⟩ := by
+  rw [specializedK_def, specializedK_def]
+  simp only [← toSpecialized_apply D R, ← map_mul]
+  refine (algebraMap_smul_toSpecialized D R ?_).symm
+  rw [algebraMap_T_eq_laurentParameter_zpow, Subalgebra.coe_mul, Subalgebra.coe_mul]
+  exact h.symm
+
+/-- `K_y Eᵢ^(r) K_(-y) = v^(r⟨αᵢ, y⟩) Eᵢ^(r)` in `U_R`, for every commutative `A`-algebra `R`. -/
+theorem specializedK_mul_specializedDividedE_mul_specializedK_neg (y : Y) (i : ι) (r : ℕ) :
+    specializedK D R y * specializedDividedE D R i r * specializedK D R (-y) =
+      algebraMap ℤ[T;T⁻¹] R (T (r * D.pairing (D.root i) y)) • specializedDividedE D R i r := by
+  rw [specializedDividedE_def, ← toSpecialized_apply]
+  refine specializedK_mul_toSpecialized_mul_specializedK_neg D R _ ?_
+  rw [k_mul_quantumDividedPower_e, smul_mul_assoc, mul_assoc, k_mul_k_neg, mul_one,
+    ← zpow_natCast, ← zpow_mul, mul_comm (r : ℤ)]
+
+/-- `K_y Fᵢ^(r) K_(-y) = v^(-r⟨αᵢ, y⟩) Fᵢ^(r)` in `U_R`, for every commutative `A`-algebra `R`. -/
+theorem specializedK_mul_specializedDividedF_mul_specializedK_neg (y : Y) (i : ι) (r : ℕ) :
+    specializedK D R y * specializedDividedF D R i r * specializedK D R (-y) =
+      algebraMap ℤ[T;T⁻¹] R (T (-(r * D.pairing (D.root i) y))) • specializedDividedF D R i r := by
+  rw [specializedDividedF_def, ← toSpecialized_apply]
+  refine specializedK_mul_toSpecialized_mul_specializedK_neg D R _ ?_
+  rw [k_mul_quantumDividedPower_f, smul_mul_assoc, mul_assoc, k_mul_k_neg, mul_one,
+    ← zpow_natCast, ← zpow_mul, mul_comm (r : ℤ), neg_mul]
 
 /-! ### Divided powers -/
 
