@@ -20,9 +20,7 @@ monoid: a fraction of a simple root need not be an allowed increment. A coweight
 simple roots is strictly increasing along it
 (`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`). In a nonempty finite family of vectors, some
 member does not become another by adding a positive root (`RootPairing.exists_forall_ne_add_root`).
-Every element of the root lattice is a difference of two members of the positive root monoid
-(`RootPairing.exists_mem_posRootCone_sub_eq_of_mem_rootSpan`), so two weights have a common upper
-bound exactly when their difference lies in the root lattice
+Two weights have a common upper bound exactly when their difference lies in the root lattice
 (`RootPairing.exists_rootLE_and_rootLE_iff`).
 
 The relation is defined on the whole weight module, with no spanning assumption, so central
@@ -116,36 +114,13 @@ theorem rootLE_add {x₁ y₁ x₂ y₂ : M} (h₁ : P.rootLE b x₁ y₁)
   rw [rootLE] at *
   simpa only [add_sub_add_comm] using (posRootCone P b).add_mem h₁ h₂
 
-/-- **Every element of the root lattice is a difference of two members of the positive root
-cone.** -/
-theorem exists_mem_posRootCone_sub_eq_of_mem_rootSpan {v : M} (h : v ∈ P.rootSpan ℤ) :
-    ∃ p ∈ posRootCone P b, ∃ q ∈ posRootCone P b, p - q = v := by
-  rw [rootSpan, ← b.span_int_root_support] at h
-  induction h using Submodule.span_induction with
-  | mem v hv =>
-    refine ⟨v, ?_, 0, zero_mem _, sub_zero v⟩
-    rw [posRootCone_def]
-    exact AddSubmonoid.subset_closure hv
-  | zero => exact ⟨0, zero_mem _, 0, zero_mem _, sub_zero 0⟩
-  | add v w _ _ hv hw =>
-    obtain ⟨p, hp, q, hq, rfl⟩ := hv
-    obtain ⟨p', hp', q', hq', rfl⟩ := hw
-    exact ⟨p + p', add_mem hp hp', q + q', add_mem hq hq', add_sub_add_comm p p' q q'⟩
-  | smul a v _ hv =>
-    obtain ⟨p, hp, q, hq, rfl⟩ := hv
-    -- A negative multiple exchanges the two members of the cone.
-    obtain ⟨n, rfl | rfl⟩ := a.eq_nat_or_neg
-    · exact ⟨n • p, nsmul_mem hp n, n • q, nsmul_mem hq n, by rw [natCast_zsmul, nsmul_sub]⟩
-    · exact ⟨n • q, nsmul_mem hq n, n • p, nsmul_mem hp n, by
-        rw [neg_smul, natCast_zsmul, nsmul_sub, neg_sub]⟩
-
 /-- **Two weights have a common upper bound for integral root dominance exactly when they differ by
 an element of the root lattice.** -/
 theorem exists_rootLE_and_rootLE_iff {x y : M} :
     (∃ z, P.rootLE b x z ∧ P.rootLE b y z) ↔ x - y ∈ P.rootSpan ℤ := by
   have hcone : posRootCone P b ≤ (P.rootSpan ℤ).toAddSubmonoid := by
-    rw [posRootCone_def, AddSubmonoid.closure_le]
-    exact (Set.image_subset_range _ _).trans Submodule.subset_span
+    rw [posRootCone_def, rootSpan, ← b.span_int_root_support]
+    exact Submodule.closure_le_toAddSubmonoid_span
   constructor
   · rintro ⟨z, hx, hy⟩
     rw [rootLE_iff_sub_mem_posRootCone] at hx hy
