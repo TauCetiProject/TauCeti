@@ -403,6 +403,7 @@ theorem map_comp (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
 theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map he φ g' :=
   hom_ext fun n ↦ by simp [tmul_add]
 
+variable (he φ) in
 /-- Induction of a linear equivalence. -/
 noncomputable def mapEquiv (g : N ≃ₗ[A] N') : he.Induction φ N ≃ₗ[B] he.Induction φ N' :=
   LinearEquiv.ofLinearMap (map he φ g.toLinearMap) (map he φ g.symm.toLinearMap)
@@ -411,33 +412,33 @@ noncomputable def mapEquiv (g : N ≃ₗ[A] N') : he.Induction φ N ≃ₗ[B] he
 
 @[simp]
 theorem mapEquiv_toLinearMap (g : N ≃ₗ[A] N') :
-    (mapEquiv g).toLinearMap = map he φ g.toLinearMap := (rfl)
+    (mapEquiv he φ g).toLinearMap = map he φ g.toLinearMap := (rfl)
 
 @[simp]
 theorem coe_mapEquiv (g : N ≃ₗ[A] N') :
-    ⇑(mapEquiv (he := he) (φ := φ) g) = map he φ g.toLinearMap := (rfl)
+    ⇑(mapEquiv he φ g) = map he φ g.toLinearMap := (rfl)
 
 @[simp]
 theorem mapEquiv_refl :
-    mapEquiv (he := he) (φ := φ) (LinearEquiv.refl A N) =
+    mapEquiv he φ (LinearEquiv.refl A N) =
       LinearEquiv.refl B (he.Induction φ N) := by
   apply LinearEquiv.toLinearMap_injective
   exact map_id
 
 @[simp]
 theorem mapEquiv_trans (g : N ≃ₗ[A] N') (g' : N' ≃ₗ[A] N'') :
-    mapEquiv (he := he) (φ := φ) (g.trans g') = (mapEquiv g).trans (mapEquiv g') := by
+    mapEquiv he φ (g.trans g') = (mapEquiv he φ g).trans (mapEquiv he φ g') := by
   apply LinearEquiv.toLinearMap_injective
   exact map_comp g.toLinearMap g'.toLinearMap
 
 @[simp]
 theorem mapEquiv_tmul (g : N ≃ₗ[A] N') (b : B) (n : N) :
-    mapEquiv g (tmul he φ b n) = tmul he φ b (g n) :=
+    mapEquiv he φ g (tmul he φ b n) = tmul he φ b (g n) :=
   map_tmul g.toLinearMap b n
 
 @[simp]
 theorem mapEquiv_symm (g : N ≃ₗ[A] N') :
-    (mapEquiv (he := he) (φ := φ) g).symm = mapEquiv g.symm := by
+    (mapEquiv he φ g).symm = mapEquiv he φ g.symm := by
   rfl
 
 end Map

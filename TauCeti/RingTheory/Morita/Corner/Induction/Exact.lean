@@ -56,7 +56,7 @@ variable {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] {e : B} {he : IsIdemp
 private noncomputable def uliftFunctorCompFunctorIso :
     ModuleCat.uliftFunctor.{u₂, v} A ⋙ functor.{u₁, u₂, max u₂ v} he φ ≅
       functor.{u₁, u₂, v} he φ :=
-  NatIso.ofComponents (fun N ↦ (mapEquiv (ULift.moduleEquiv (R := A) (M := N))).toModuleIso)
+  NatIso.ofComponents (fun N ↦ (mapEquiv he φ (ULift.moduleEquiv (R := A) (M := N))).toModuleIso)
     fun {X _} g ↦ ModuleCat.hom_ext <| by
       simp only [LinearEquiv.toModuleIso_hom, mapEquiv_toLinearMap]
       -- Express the categorical ULift maps as compositions of linear maps.

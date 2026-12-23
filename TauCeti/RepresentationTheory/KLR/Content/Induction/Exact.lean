@@ -167,6 +167,27 @@ theorem val_val_inductionBimoduleShuffleBasis
       ((ω u).map psi).prod * concatIdempotent P n m β ν := by
   rw [inductionBimoduleShuffleBasis, Module.Basis.mk_apply, val_val_shuffleVector]
 
+/-- The shuffle-basis coordinates, included into the all-content tensor product, are the
+coordinates of `shuffleConcatEquiv`. -/
+theorem inductionBimoduleShuffleBasis_repr
+    (z : (isIdempotentElem_contentConcatIdempotent P n m β ν).InductionBimodule
+      (A := (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+        (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)
+      (contentConcat P n m β ν))
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
+    TensorProduct.map (isIdempotentElem_contentIdempotent β).cornerValLinearMap
+      (isIdempotentElem_contentIdempotent ν).cornerValLinearMap
+      ((inductionBimoduleShuffleBasis P β ν ω hω hprod).repr z u).unop =
+        (shuffleConcatEquiv P ω hω hprod).symm z.val.val u := by
+  classical
+  have h := congrArg (fun x ↦ x.val.val)
+    ((inductionBimoduleShuffleBasis P β ν ω hω hprod).sum_repr z)
+  simp only [inductionBimoduleShuffleBasis, Module.Basis.mk_apply,
+    val_val_sum_smul_shuffleVector] at h
+  rw [← shuffleConcatEquiv_apply ω hω hprod] at h
+  exact congrFun ((shuffleConcatEquiv P ω hω hprod).injective
+    (h.trans ((shuffleConcatEquiv P ω hω hprod).apply_symm_apply z.val.val).symm)) u
+
 instance : Module.Free
     ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)ᵐᵒᵖ
