@@ -24,10 +24,10 @@ Consequently a property of ideals which holds for `I` and passes from `J ⊔ (f)
 such step holds for every positive power of `I` (`Ideal.pow_induction_of_sup_span_singleton`).
 This reduces a statement about the quotients `R ⧸ I ^ n` to its lifting along extensions with
 square-zero kernel `(f)`, a module over `R ⧸ I`. When `R` is a Noetherian local ring and `I` its
-maximal ideal, the quotients `R ⧸ I ^ n` are the Artinian quotients of `R`; for instance, in the
-theorem of the cube, this reduces the passage from the fibre over a point to the infinitesimal
-neighbourhoods of that fibre to the lifting of a trivialization of a line bundle along small
-extensions.
+maximal ideal, the quotients `R ⧸ I ^ n` are Artinian, and every Artinian quotient of `R` is a
+quotient of one of them; for instance, in the theorem of the cube, this reduces the passage from
+the fibre over a point to the infinitesimal neighbourhoods of that fibre to the lifting of a
+trivialization of a line bundle along small extensions.
 
 ## References
 
@@ -45,12 +45,12 @@ variable {R : Type*} [CommSemiring R]
 
 /-- **Induction on powers of an ideal along small extensions.** Let `I` be a finitely generated
 ideal of a commutative semiring and `P` a property of ideals that holds for `I` and that passes
-from `J ⊔ (f)` to `J` whenever `J` contains a power of `I`, `f ∈ I` and `x * f ∈ J` for every
-`x ∈ I`. Then `P` holds for every positive power of `I`. -/
+from `J ⊔ (f)` to `J` whenever `J` contains a power of `I` and is contained in `I`, `f ∈ I`,
+`f ∉ J` and `x * f ∈ J` for every `x ∈ I`. Then `P` holds for every positive power of `I`. -/
 theorem pow_induction_of_sup_span_singleton {I : Ideal R} (hI : I.FG)
     {P : Ideal R → Prop} (base : P I)
-    (step : ∀ (n : ℕ) (J : Ideal R) (f : R), I ^ n ≤ J → f ∈ I → (∀ x ∈ I, x * f ∈ J) →
-      P (J ⊔ span {f}) → P J) {n : ℕ} (hn : n ≠ 0) : P (I ^ n) := by
+    (step : ∀ (n : ℕ) (J : Ideal R) (f : R), I ^ n ≤ J → J ≤ I → f ∈ I → f ∉ J →
+      (∀ x ∈ I, x * f ∈ J) → P (J ⊔ span {f}) → P J) {n : ℕ} (hn : n ≠ 0) : P (I ^ n) := by
   induction n with
   | zero => exact absurd rfl hn
   | succ n ih =>
@@ -62,10 +62,15 @@ theorem pow_induction_of_sup_span_singleton {I : Ideal R} (hI : I.FG)
         (motive := fun N _ ↦ N ≤ I ^ n → P (I ^ (n + 1) ⊔ N) → P (I ^ (n + 1)))
         (fun _ h ↦ by rwa [bot_eq_zero, sup_zero] at h) (fun N a _ ih' hle hP ↦ ?_) N hN
       have ha : a ∈ I ^ n := hle (mem_sup_right (Submodule.mem_span_singleton_self a))
-      refine ih' (le_sup_left.trans hle) (step (n + 1) _ a le_sup_left
-        (pow_le_self hpos.ne' ha) (fun x hx ↦ ?_) ?_)
-      · exact mem_sup_left (pow_succ' I n ▸ mul_mem_mul hx ha)
-      · rwa [← sup_assoc] at hP
+      rw [← sup_assoc] at hP
+      refine ih' (le_sup_left.trans hle) ?_
+      -- If `a` already lies in `I ^ (n + 1) ⊔ N`, adjoining it changes nothing.
+      by_cases haN : a ∈ I ^ (n + 1) ⊔ N
+      · rwa [sup_eq_left.mpr ((span_singleton_le_iff_mem _).mpr haN)] at hP
+      refine step (n + 1) _ a le_sup_left
+        (sup_le (pow_le_self n.succ_ne_zero) ((le_sup_left.trans hle).trans (pow_le_self hpos.ne')))
+        (pow_le_self hpos.ne' ha) haN (fun x hx ↦ ?_) hP
+      exact mem_sup_left (pow_succ' I n ▸ mul_mem_mul hx ha)
     refine key _ hI.pow le_rfl ?_
     rw [sup_eq_right.mpr (pow_le_pow_right n.le_succ)]
     exact ih hpos.ne'

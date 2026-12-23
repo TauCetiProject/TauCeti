@@ -63,8 +63,8 @@ In the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`, for `π : X ⟶ S`
   `X ×_S Spec (R ⧸ I ^ n)` for infinitely many `n` is trivial on `X ×_S Spec R`;
 * `pullback_fst_eq_one_of_lift_smallExtension`: a class trivial on `X ×_S Spec (R ⧸ I)` whose
   triviality lifts along small extensions is trivial on `X ×_S Spec R`;
-* `pullback_fromSpecStalk_eq_one_of_pullback_fiberι_eq_one`: the case of the local ring of a point
-  of a locally Noetherian base, from the fibre to the local scheme.
+* `pullback_fst_fromSpecStalk_eq_one_of_lift_smallExtension`: the case of the local ring of a
+  point of a locally Noetherian base, from the fibre to the local scheme.
 
 ## References
 
@@ -197,14 +197,14 @@ theorem pullback_fst_eq_one_of_frequently_infinitesimalNeighborhood_eq_one
 proper and flat, `R` a Noetherian ring with an ideal `I` contained in its Jacobson radical, and
 `t : Spec R ⟶ S`. Let `c` be a line-bundle class on `X` which is trivial on `X ×_S Spec (R ⧸ I)`,
 and such that triviality on `X ×_S Spec (R ⧸ (J ⊔ (f)))` implies triviality on `X ×_S Spec (R ⧸ J)`
-whenever `J` contains a power of `I`, `f ∈ I` and `I` multiplies `f` into `J`. Then `c` is trivial
-on `X ×_S Spec R`. -/
+whenever `J` contains a power of `I` and is contained in `I`, `f ∈ I`, `f ∉ J` and `I` multiplies
+`f` into `J`. Then `c` is trivial on `X ×_S Spec R`. -/
 theorem pullback_fst_eq_one_of_lift_smallExtension (hI : I ≤ Ring.jacobson R)
     (t : Spec (.of R) ⟶ S) (c : LineBundleClass X)
     (base : pullback (Limits.pullback.fst π
       (Spec.map (CommRingCat.ofHom (algebraMap R (R ⧸ I))) ≫ t)) c = 1)
-    (step : ∀ (n : ℕ) (J : Ideal R) (f : R), I ^ n ≤ J → f ∈ I → (∀ x ∈ I, x * f ∈ J) →
-      pullback (Limits.pullback.fst π
+    (step : ∀ (n : ℕ) (J : Ideal R) (f : R), I ^ n ≤ J → J ≤ I → f ∈ I → f ∉ J →
+      (∀ x ∈ I, x * f ∈ J) → pullback (Limits.pullback.fst π
         (Spec.map (CommRingCat.ofHom (algebraMap R (R ⧸ (J ⊔ Ideal.span {f})))) ≫ t)) c = 1 →
       pullback (Limits.pullback.fst π
         (Spec.map (CommRingCat.ofHom (algebraMap R (R ⧸ J))) ≫ t)) c = 1) :
@@ -221,21 +221,27 @@ end Noetherian
 `π : X ⟶ S` be proper and flat over a locally Noetherian scheme, `s` a point of `S` with local ring
 `𝒪 = 𝒪_{S,s}` and maximal ideal `𝔪`, and `c` a line-bundle class on `X` which is trivial on the
 fibre `X_s`. If triviality on `X ×_S Spec (𝒪 ⧸ (J ⊔ (f)))` implies triviality on
-`X ×_S Spec (𝒪 ⧸ J)` whenever `J` contains a power of `𝔪`, `f ∈ 𝔪` and `𝔪 f ⊆ J`, then `c` is
+`X ×_S Spec (𝒪 ⧸ J)` whenever `𝔪 ^ n ≤ J ≤ 𝔪`, `f ∈ 𝔪`, `f ∉ J` and `𝔪 f ⊆ J`, then `c` is
 trivial over the local scheme `X ×_S Spec 𝒪`. -/
-theorem pullback_fromSpecStalk_eq_one_of_pullback_fiberι_eq_one [IsLocallyNoetherian S] (s : S)
+theorem pullback_fst_fromSpecStalk_eq_one_of_lift_smallExtension [IsLocallyNoetherian S] (s : S)
     (c : LineBundleClass X) (hs : pullback (π.fiberι s) c = 1)
     (step : ∀ (n : ℕ) (J : Ideal (S.presheaf.stalk s)) (f : S.presheaf.stalk s),
-      IsLocalRing.maximalIdeal _ ^ n ≤ J → f ∈ IsLocalRing.maximalIdeal _ →
-      (∀ x ∈ IsLocalRing.maximalIdeal _, x * f ∈ J) →
+      IsLocalRing.maximalIdeal _ ^ n ≤ J → J ≤ IsLocalRing.maximalIdeal _ →
+      f ∈ IsLocalRing.maximalIdeal _ → f ∉ J → (∀ x ∈ IsLocalRing.maximalIdeal _, x * f ∈ J) →
       pullback (Limits.pullback.fst π (Spec.map (CommRingCat.ofHom (algebraMap (S.presheaf.stalk s)
         (S.presheaf.stalk s ⧸ (J ⊔ Ideal.span {f})))) ≫ S.fromSpecStalk s)) c = 1 →
       pullback (Limits.pullback.fst π (Spec.map (CommRingCat.ofHom (algebraMap (S.presheaf.stalk s)
         (S.presheaf.stalk s ⧸ J))) ≫ S.fromSpecStalk s)) c = 1) :
-    pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c = 1 :=
-  -- `hs` is the base case: by definition `κ(s)` is `𝒪 ⧸ 𝔪` (`IsLocalRing.ResidueField`), and
-  -- `S.fromSpecResidueField s` is `Spec.map (S.residue s) ≫ S.fromSpecStalk s`.
-  pullback_fst_eq_one_of_lift_smallExtension (R := S.presheaf.stalk s) π
-    (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge (S.fromSpecStalk s) c hs step
+    pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c = 1 := by
+  -- The fibre `X_s` is the base change of `X` along `Spec (𝒪 ⧸ 𝔪) ⟶ S`, as `κ(s)` is by definition
+  -- `𝒪 ⧸ 𝔪` (`IsLocalRing.ResidueField`) with the quotient map as residue map.
+  have e : π.fiberι s = Limits.pullback.fst π (Spec.map (CommRingCat.ofHom (algebraMap
+      (S.presheaf.stalk s) (S.presheaf.stalk s ⧸ IsLocalRing.maximalIdeal _))) ≫
+        S.fromSpecStalk s) := by
+    dsimp only [Scheme.Hom.fiberι, Scheme.fromSpecResidueField, Scheme.residue]
+    -- `IsLocalRing.residue` is the quotient map (`IsLocalRing.ResidueField.algebraMap_eq`).
+    rfl
+  exact pullback_fst_eq_one_of_lift_smallExtension (R := S.presheaf.stalk s) π
+    (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge (S.fromSpecStalk s) c (e ▸ hs) step
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
