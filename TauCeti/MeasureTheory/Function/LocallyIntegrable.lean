@@ -625,7 +625,7 @@ theorem integrableOn_Ioc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) 
   (hf.integrableOn_Icc_of_Ici b).mono_set Ioc_subset_Icc_self
 
 /-- A function cut off to `[a, b]` vanishes almost everywhere on `(b, ∞)`. -/
-theorem _root_.MeasureTheory.ae_indicator_Icc_eq_zero {X F : Type*} [MeasurableSpace X]
+theorem _root_.MeasureTheory.ae_indicator_Icc_eq_zero_of_mem_Ioi {X F : Type*} [MeasurableSpace X]
     [Preorder X] [Zero F] {μ : Measure X} (f : X → F) (a b : X) :
     ∀ᵐ x ∂μ, x ∈ Ioi b → (Icc a b).indicator f x = 0 :=
   .of_forall fun _ hx ↦ indicator_of_notMem (s := Icc a b) (fun h ↦ h.2.not_gt hx) f

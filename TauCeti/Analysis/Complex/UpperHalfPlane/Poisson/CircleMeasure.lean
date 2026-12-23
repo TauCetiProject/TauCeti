@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Complex.Herglotz.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
+import TauCeti.Analysis.Complex.OpenMapping
 import TauCeti.Analysis.Complex.Pick.Nevanlinna
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 
 /-!
@@ -141,10 +141,12 @@ theorem IsPoissonFinite.eq_re_add_I_mul_herglotzTransform_toCircle (hμ : IsPois
     {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
     F z = (F I).re +
       I * (hμ.toCircle β : Measure Circle).herglotzTransform ((z - I) / (z + I)) := by
-  refine UpperHalfPlane.eqOn_of_im_eq_of_re_I_eq hF ((differentiableOn_const _).add
+  refine hF.eqOn_of_im_eq_of_re_eq ((differentiableOn_const _).add
     (((Measure.differentiableOn_herglotzTransform _).comp
       (differentiableOn_sub_I_div_add_I.mono fun w hw ↦ add_I_ne_zero_of_im_nonneg (le_of_lt hw))
-      bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo).const_mul I)) (fun w hw ↦ ?_) ?_ hz
+      bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo).const_mul I))
+    UpperHalfPlane.isOpen_upperHalfPlaneSet (convex_halfSpace_im_gt 0).isPreconnected
+    (fun w hw ↦ ?_) (z₀ := I) (by simp) ?_ hz
   · simp [him w hw, hμ.re_herglotzTransform_toCircle β hw]
   · simp [Measure.herglotzTransform_zero]
 

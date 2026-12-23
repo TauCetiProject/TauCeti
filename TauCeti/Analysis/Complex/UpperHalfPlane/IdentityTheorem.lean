@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Tactic.Linarith
-import Mathlib.Analysis.Complex.OpenMapping
 /-!
 # Identity theorems for vector-valued analytic functions on the upper half plane
 
@@ -18,9 +17,6 @@ open upper half plane are equal if they agree on a set accumulating at some poin
 upper half plane, frequently in 𝓝[≠] τ. Agreement above
 a given real height and eventual equality along `UpperHalfPlane.atImInfty`
 also determines equality on the entire upper half plane.
-
-A holomorphic function on the open upper half plane is determined by its imaginary part and the
-real part of its value at `i` (`TauCeti.UpperHalfPlane.eqOn_of_im_eq_of_re_I_eq`).
 
 The frequent-equality proof adapts Mathlib `UpperHalfPlane.eq_zero_of_frequently`
 to equality of functions with values in an arbitrary complex normed space.
@@ -89,23 +85,5 @@ theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedS
     (hc : f =ᶠ[UpperHalfPlane.atImInfty] g) : f = g := by
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
   exact eq_of_forall_im_gt_eq R hf hg (fun τ hτ ↦ hR τ hτ.le)
-
-/-- Two holomorphic functions on the open upper half plane with the same imaginary part there and
-the same real part at `i` are equal there. -/
-theorem eqOn_of_im_eq_of_re_I_eq {F G : ℂ → ℂ}
-    (hF : DifferentiableOn ℂ F UpperHalfPlane.upperHalfPlaneSet)
-    (hG : DifferentiableOn ℂ G UpperHalfPlane.upperHalfPlaneSet)
-    (him : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, (F z).im = (G z).im)
-    (hre : (F Complex.I).re = (G Complex.I).re) :
-    Set.EqOn F G UpperHalfPlane.upperHalfPlaneSet := by
-  have hU := UpperHalfPlane.isOpen_upperHalfPlaneSet
-  have hI : Complex.I ∈ UpperHalfPlane.upperHalfPlaneSet := by
-    simp [UpperHalfPlane.upperHalfPlaneSet]
-  obtain ⟨c, hc⟩ := ((hF.sub hG).analyticOnNhd hU).eq_const_of_im_eq_const (c₀ := 0)
-    (fun z hz ↦ by simp [him z hz]) hU ((convex_halfSpace_im_gt 0).isConnected ⟨_, hI⟩)
-  have hc0 : c = 0 := by
-    rw [← hc _ hI]
-    exact Complex.ext (by simp [hre]) (by simp [him _ hI])
-  exact fun z hz ↦ sub_eq_zero.1 ((hc z hz).trans hc0)
 
 end TauCeti.UpperHalfPlane

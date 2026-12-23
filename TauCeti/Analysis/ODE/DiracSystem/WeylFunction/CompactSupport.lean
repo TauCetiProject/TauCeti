@@ -94,7 +94,7 @@ theorem diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T)
       -diracHermiteBiehlerDirichlet q T z / diracHermiteBiehler q T z := by
   rw [diracWeylFunction_eq_of_ae_eq_zero
     (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
-    (ae_indicator_Icc_eq_zero q 0 T) hz,
+    (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T) hz,
     diracHermiteBiehler_indicator hT, diracHermiteBiehlerDirichlet_indicator hT]
 
 /-- The Weyl functions of the truncated potentials converge to that of the potential. -/

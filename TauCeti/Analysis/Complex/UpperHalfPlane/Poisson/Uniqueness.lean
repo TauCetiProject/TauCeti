@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.Analysis.Complex.OpenMapping
 
 /-!
 # Uniqueness of the Poisson representation of a positive harmonic function
@@ -19,7 +19,7 @@ This file proves that the pair `(c, ν)` is unique
 For a representation `(c, ν)` the function `F(z) = c z + i S[ν](z)`, with `S[ν]` the Schwarz
 integral, is holomorphic on `ℂ₊` with imaginary part `c Im z + P[ν](z)` and real part `0` at `i`.
 Two such functions with the same imaginary part are equal
-(`TauCeti.UpperHalfPlane.eqOn_of_im_eq_of_re_I_eq`). Since
+(`DifferentiableOn.eqOn_of_im_eq_of_re_eq`). Since
 `i S[ν](z) = (1 / π) ∫ ((x - z)⁻¹ - x / (1 + x ^ 2)) dν(x)`
 (`TauCeti.I_mul_upperHalfPlaneSchwarzIntegral`), uniqueness of the Herglotz
 representation (`TauCeti.eq_and_eq_of_eq_subtractedResolventKernel_add`,
@@ -76,9 +76,10 @@ theorem eq_and_eq_of_mul_im_add_upperHalfPlanePoissonIntegral_eq {c c' : ℝ} {�
     c = c' ∧ ν = ν' := by
   -- The two holomorphic functions have the same imaginary part, and real part `0` at `i`.
   have hF : EqOn (reprFun c ν) (reprFun c' ν') UpperHalfPlane.upperHalfPlaneSet :=
-    UpperHalfPlane.eqOn_of_im_eq_of_re_I_eq (differentiableOn_reprFun c ν)
-      (differentiableOn_reprFun c' ν') (fun z hz ↦ by rw [im_reprFun, im_reprFun, h z hz])
-      (by rw [re_reprFun_I, re_reprFun_I])
+    (differentiableOn_reprFun c ν).eqOn_of_im_eq_of_re_eq (differentiableOn_reprFun c' ν')
+      UpperHalfPlane.isOpen_upperHalfPlaneSet (convex_halfSpace_im_gt 0).isPreconnected
+      (fun z hz ↦ by rw [im_reprFun, im_reprFun, h z hz]) (z₀ := I)
+      (by simp [UpperHalfPlane.upperHalfPlaneSet]) (by rw [re_reprFun_I, re_reprFun_I])
   have hrep := fun z (_ : z ∈ UpperHalfPlane.upperHalfPlaneSet) ↦ reprFun_eq c ν z
   have hrep' := fun z (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) ↦
     (hF hz).trans (reprFun_eq c' ν' z)

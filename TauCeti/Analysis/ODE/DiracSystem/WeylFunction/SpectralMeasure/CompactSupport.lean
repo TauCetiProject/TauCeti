@@ -166,7 +166,7 @@ theorem diracSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0
       volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ := by
   rw [diracSpectralMeasure_eq_withDensity_of_ae_eq_zero
     (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
-    (ae_indicator_Icc_eq_zero q 0 T)]
+    (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T)]
   simp_rw [diracHermiteBiehler_indicator hT]
 
 /-- The Dirichlet spectral measure of the potential cut off to `[0, T]` is
@@ -177,7 +177,7 @@ theorem diracDirichletSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn
         ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ := by
   rw [diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero
     (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
-    (ae_indicator_Icc_eq_zero q 0 T)]
+    (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T)]
   simp_rw [diracHermiteBiehlerDirichlet_indicator hT]
 
 /-- For a truncated potential, `Im m_T = P[μ_T]`: there is no mass at infinity. -/
@@ -187,7 +187,7 @@ theorem im_diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0
       upperHalfPlanePoissonIntegral (diracSpectralMeasure ((Icc 0 T).indicator q)) z := by
   have hq' : LocallyIntegrableOn ((Icc 0 T).indicator q) (Ici 0) :=
     hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
-  have h0 := ae_indicator_Icc_eq_zero (μ := volume) q 0 T
+  have h0 := ae_indicator_Icc_eq_zero_of_mem_Ioi (μ := volume) q 0 T
   rw [diracSpectralMeasure_eq_withDensity_of_ae_eq_zero hq' hT h0,
     im_diracWeylFunction_eq_of_ae_eq_zero hq' hT h0 hz]
 
@@ -198,7 +198,7 @@ theorem im_neg_inv_diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn 
       upperHalfPlanePoissonIntegral (diracDirichletSpectralMeasure ((Icc 0 T).indicator q)) z := by
   have hq' : LocallyIntegrableOn ((Icc 0 T).indicator q) (Ici 0) :=
     hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
-  have h0 := ae_indicator_Icc_eq_zero (μ := volume) q 0 T
+  have h0 := ae_indicator_Icc_eq_zero_of_mem_Ioi (μ := volume) q 0 T
   rw [diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero hq' hT h0,
     im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero hq' hT h0 hz]
 
