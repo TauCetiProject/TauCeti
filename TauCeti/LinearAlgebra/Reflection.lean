@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.Dual.Basis
 # Module reflections
 
 This file computes the determinant of Mathlib's `Module.reflection` on a finite free module, and
-records that a reflection negates the linear form defining it. Consequently a finite free module
-of positive rank has a linear automorphism of determinant `-1`.
+records that a reflection negates the linear form defining it. Consequently a free module of
+positive `Module.finrank` has a linear automorphism of determinant `-1`.
 
 The pre-reflection of an integral character along evaluation at a chosen point can be written
 using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
@@ -142,12 +142,13 @@ theorem apply_preReflection (y : M) : f (preReflection x f y) = -f y := by
   rw [preReflection_apply, map_sub, map_smul, smul_eq_mul, h]
   ring
 
-/-- A finite free module of positive rank has a linear automorphism of determinant `-1`, namely
-a reflection in a basis vector. -/
-theorem exists_det_eq_neg_one [Module.Free R M] [Module.Finite R M]
+/-- A free module of positive `Module.finrank` has a linear automorphism of determinant `-1`, namely
+a reflection in a basis vector. Over a nontrivial ring such a module is finite. -/
+theorem exists_det_eq_neg_one [Module.Free R M]
     (hM : 0 < finrank R M) : ∃ g : M ≃ₗ[R] M, LinearEquiv.det g = -1 := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨LinearEquiv.refl R M, Subsingleton.elim _ _⟩
+  have := Module.finite_of_finrank_pos hM
   let b := Module.Free.chooseBasis R M
   have := Module.nontrivial_of_finrank_pos (R := R) hM
   obtain ⟨i⟩ := b.index_nonempty

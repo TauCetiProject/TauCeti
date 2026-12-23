@@ -40,7 +40,7 @@ The first properties of path scores (van der Vaart, Lemma 25.14, p. 363) follow:
 * the scores do not depend on the reference measure, among σ-finite measures dominating the
   path: the density relative to `ν + ν'` is `q_t · dν/d(ν + ν')`, and multiplication by
   `√(dν/d(ν + ν'))` is an isometry of `L²`
-  (`MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_mul`).
+  (`MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_smul`).
 
 The basic example is the *bounded tilt* `dP_t = (1 + t g) dP` of `P` in an essentially bounded
 direction `g` (van der Vaart, Example 25.16, p. 364): its score relative to `P` is `g`, and its
@@ -70,6 +70,8 @@ measures are probability measures when `P` is one and `∫ g dP = 0`.
 * `MeasureTheory.Measure.hasPathScore_tiltPath`,
   `MeasureTheory.Measure.isProbabilityMeasure_tiltPath`: bounded tilts are paths with score `g`,
   through probability measures for mean-zero `g`.
+* `MeasureTheory.Measure.integral_tiltPath_of_lt`: for small `t`, the integral of `f` against the
+  tilt is `∫ f dP + t ∫ f g dP`.
 
 ## References
 
@@ -193,11 +195,8 @@ score lies in `L²(Q 0)`. No measurability of `g` is assumed: it follows from th
 the remainder norms. -/
 theorem memLp [SigmaFinite ν] [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore ν Q g) :
     MemLp g 2 (Q 0) := by
-  have hG : MemLp (fun x ↦ √((Q 0).rnDeriv ν x).toReal * g x) 2 ν :=
-    h.memLp_mul_sqrt.ae_eq (ae_of_all _ fun _ ↦ mul_comm _ _)
-  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    ((eLpNorm_sqrt_toReal_rnDeriv_mul (h.absolutelyContinuous 0) g).symm.trans_lt
-      ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).1 hG))
+  rw [← memLp_two_sqrt_toReal_rnDeriv_smul_iff (h.absolutelyContinuous 0)]
+  simpa only [smul_eq_mul, mul_comm] using h.memLp_mul_sqrt
 
 /-- **Path scores have mean zero** (van der Vaart, Lemma 25.14, first assertion): along a path of
 probability measures, `∫ g dQ 0 = 0`. -/
@@ -215,8 +214,8 @@ theorem integral_eq_zero [SigmaFinite ν] [∀ t, IsProbabilityMeasure (Q t)]
       ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl 0)).mp hd))
   -- `‖√q_t‖_{L²(ν)} = ‖1‖_{L²(Q t)} = 1` for every `t`
   have hnorm : ∀ t, ‖S t‖ = 1 := fun t ↦ by
-    have := eLpNorm_sqrt_toReal_rnDeriv_mul (h.absolutelyContinuous t) fun _ ↦ (1 : ℝ)
-    simp only [mul_one] at this
+    have := eLpNorm_sqrt_toReal_rnDeriv_smul (h.absolutelyContinuous t) fun _ ↦ (1 : ℝ)
+    simp only [smul_eq_mul, mul_one] at this
     simp [S, Lp.norm_toLp, this, eLpNorm_const' _ two_ne_zero ENNReal.ofNat_ne_top]
   have hzero : ∀ t, ⟪S t + S 0, slope S 0 t⟫_ℝ = 0 := fun t ↦ by
     rw [slope_def_module, inner_smul_right, (real_inner_add_sub_eq_zero_iff _ _).mpr, mul_zero]
@@ -321,16 +320,16 @@ end HasPathScore
 /-- Passing from a reference measure `ν` to a larger `κ ≫ ν` does not change the remainder norms
 of a path dominated by `ν`: the density of `Q t` with respect to `κ` is `q_t · dν/dκ`, so the
 remainder relative to `κ` is `√(dν/dκ)` times the remainder relative to `ν`, of the same norm by
-`MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_mul`. -/
+`MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_smul`. -/
 private theorem eLpNorm_pathRemainder_eq {κ : Measure X} [SigmaFinite ν] [SigmaFinite κ]
     [∀ t, SigmaFinite (Q t)] (hνκ : ν ≪ κ) (hQ : ∀ t, Q t ≪ ν) (t : ℝ) :
     eLpNorm (pathRemainder κ Q g t) 2 κ = eLpNorm (pathRemainder ν Q g t) 2 ν := by
-  rw [← eLpNorm_sqrt_toReal_rnDeriv_mul hνκ]
+  rw [← eLpNorm_sqrt_toReal_rnDeriv_smul hνκ]
   refine eLpNorm_congr_ae ?_
   filter_upwards [rnDeriv_mul_rnDeriv (κ := κ) (hQ t), rnDeriv_mul_rnDeriv (κ := κ) (hQ 0)]
     with x ht h0
   rw [pathRemainder_apply, pathRemainder_apply, ← ht, ← h0]
-  simp only [Pi.mul_apply, ENNReal.toReal_mul,
+  simp only [Pi.mul_apply, smul_eq_mul, ENNReal.toReal_mul,
     Real.sqrt_mul ENNReal.toReal_nonneg (ν.rnDeriv κ x).toReal]
   ring
 
@@ -377,6 +376,26 @@ theorem tiltPath_zero_left (P : Measure X) (C t : ℝ) : tiltPath P 0 C t = P :=
 theorem tiltPath_zero_right (P : Measure X) (g : X → ℝ) (C : ℝ) : tiltPath P g C 0 = P := by
   simp [tiltPath]
 
+/-- The bounded tilt depends on its direction only up to `P`-null sets. -/
+theorem tiltPath_congr_ae (h : g =ᵐ[P] g') (C t : ℝ) : tiltPath P g C t = tiltPath P g' C t := by
+  by_cases ht : |t| * C < 1
+  · rw [tiltPath_of_lt ht, tiltPath_of_lt ht]
+    refine withDensity_congr_ae ?_
+    filter_upwards [h] with x hx
+    rw [hx]
+  · rw [tiltPath_of_le (not_lt.mp ht), tiltPath_of_le (not_lt.mp ht)]
+
+/-- For `|g| ≤ C` almost everywhere and `|t| C ≤ 1`, the tilt density `1 + t g` is almost
+everywhere nonnegative. -/
+theorem ae_nonneg_one_add_mul (hC : ∀ᵐ x ∂P, |g x| ≤ C) (ht : |t| * C ≤ 1) :
+    0 ≤ᵐ[P] fun x ↦ 1 + t * g x := by
+  filter_upwards [hC] with x hx
+  have : |t * g x| ≤ |t| * C := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hx (abs_nonneg t)
+  simp only [Pi.zero_apply]
+  linarith [neg_abs_le (t * g x)]
+
 /-- A bounded tilt of `P` by a mean-zero direction is a probability measure. -/
 theorem isProbabilityMeasure_tiltPath [IsProbabilityMeasure P] (hg : AEStronglyMeasurable g P)
     (hC : ∀ᵐ x ∂P, |g x| ≤ C) (hmean : ∫ x, g x ∂P = 0) (t : ℝ) :
@@ -385,13 +404,7 @@ theorem isProbabilityMeasure_tiltPath [IsProbabilityMeasure P] (hg : AEStronglyM
   · rw [tiltPath_of_lt ht]
     have hgi : Integrable g P := Integrable.of_bound hg C (by simpa using hC)
     have hint : Integrable (fun x ↦ 1 + t * g x) P := (integrable_const 1).add (hgi.const_mul t)
-    have hpos : 0 ≤ᵐ[P] fun x ↦ 1 + t * g x := by
-      filter_upwards [hC] with x hx
-      have : |t * g x| ≤ |t| * C := by
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_left hx (abs_nonneg t)
-      simp only [Pi.zero_apply]
-      linarith [neg_abs_le (t * g x)]
+    have hpos := ae_nonneg_one_add_mul hC ht.le
     constructor
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       ← ofReal_integral_eq_lintegral_ofReal hint hpos, integral_add (integrable_const 1)
@@ -399,6 +412,24 @@ theorem isProbabilityMeasure_tiltPath [IsProbabilityMeasure P] (hg : AEStronglyM
     simp
   · rw [tiltPath_of_le (not_lt.mp ht)]
     infer_instance
+
+/-- **Integrals against a bounded tilt.** For an integrable `f`, a direction `g` with `|g| ≤ C`
+almost everywhere, and `|t| C < 1`, the integral of `f` against the tilt `(1 + t g) P` is
+`∫ f dP + t ∫ f g dP`. -/
+theorem integral_tiltPath_of_lt {f : X → ℝ} (hf : Integrable f P) (hg : AEStronglyMeasurable g P)
+    (hC : ∀ᵐ x ∂P, |g x| ≤ C) (ht : |t| * C < 1) :
+    ∫ x, f x ∂tiltPath P g C t = ∫ x, f x ∂P + t * ∫ x, f x * g x ∂P := by
+  have hfg : Integrable (fun x ↦ f x * g x) P := hf.mul_bdd hg (by simpa using hC)
+  have hd : AEMeasurable (fun x ↦ ENNReal.ofReal (1 + t * g x)) P :=
+    ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_const.add
+      (hg.aemeasurable.const_mul t))
+  rw [tiltPath_of_lt ht, integral_withDensity_eq_integral_toReal_smul₀ hd
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
+    ← integral_const_mul, ← integral_add hf (hfg.const_mul t)]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_nonneg_one_add_mul hC ht.le] with x hx
+  rw [ENNReal.toReal_ofReal hx, smul_eq_mul]
+  ring
 
 /-- For `0 < t` with `t |C| < 1`, the remainder of the bounded tilt is
 `√(1 + t g) - 1 - t g / 2`, of absolute value at most `(t g)² / 2 ≤ t² C² / 2`. -/
