@@ -126,7 +126,7 @@ theorem iIndepSet.cond_measureReal_exists_card_filter_ge_le_binomial {ν : Type*
     (hp : ∀ j ∈ t, ∀ i ∈ (window j).erase a, P.real (E i) ≤ δ) :
     (cond P (E a)).real {ω | ∃ j ∈ t, k ≤ ((window j).filter fun i ↦ ω ∈ E i).card} ≤
       t.card * (binomial n δ).real (Ici (k - 1)) := by
-  rw [cond_real_apply (hM a)]
+  rw [cond_real_apply (hM a).nullMeasurableSet]
   rcases (measureReal_nonneg (μ := P) (s := E a)).eq_or_lt with hzero | hpos
   · rw [← hzero, div_zero]
     positivity
