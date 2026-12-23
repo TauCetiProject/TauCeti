@@ -67,8 +67,8 @@ theorem turns them into statements about almost every path.
   functions.
 * `TauCeti.sgd_convex_ae_tendsto`: almost sure convergence to a minimizer in finite dimension.
 * `TauCeti.sgd_strongConvex_ae_tendsto`: almost sure convergence for strongly convex functions.
-* `TauCeti.IsSGD.not_ae_tendsto_oracle_zero`: with nondegenerate, uniformly square integrable
-  noise, the oracles do not tend to `0` almost surely along any sequence of times.
+* `TauCeti.IsSGD.not_ae_tendsto_oracle_zero`: along a sequence of times at which the noise is
+  nondegenerate and uniformly square integrable, the oracles do not tend to `0` almost surely.
 * `TauCeti.IsSGD.not_ae_tendsto_of_not_tendsto_step`: no almost sure convergence with
   nondegenerate, uniformly square integrable noise and steps that do not tend to `0`, such as a
   constant step.
@@ -295,11 +295,11 @@ theorem measureReal_noise_ge_le (h : IsSGD ℱ P f η σ x g) (n : ℕ) {r : ℝ
   exact (mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
     (h.integrable_noise_sq n) (r ^ 2)).trans hint
 
-/-- Let the noise be uniformly integrable in `L²` and the oracles `g (φ k)` tend to `0` almost
-surely. On sets `A k` where `‖∇ f (x (φ k))‖ ≤ R`, the oracles are dominated by the noise plus `R`,
-so by Vitali's convergence theorem their norms there tend to `0` in `L²`. -/
-private theorem tendsto_eLpNorm_indicator_norm_oracle (h : IsSGD ℱ P f η σ x g)
-    (hξ : UnifIntegrable (fun n ω ↦ g n ω - ∇ f (x n ω)) 2 P) {φ : ℕ → ℕ} {R : ℝ} (hR : 0 ≤ R)
+/-- Let the noise at the times `φ k` be uniformly integrable in `L²` and the oracles `g (φ k)` tend
+to `0` almost surely. On sets `A k` where `‖∇ f (x (φ k))‖ ≤ R`, the oracles are dominated by the
+noise plus `R`, so by Vitali's convergence theorem their norms there tend to `0` in `L²`. -/
+private theorem tendsto_eLpNorm_indicator_norm_oracle (h : IsSGD ℱ P f η σ x g) {φ : ℕ → ℕ}
+    (hξ : UnifIntegrable (fun k ω ↦ g (φ k) ω - ∇ f (x (φ k) ω)) 2 P) {R : ℝ} (hR : 0 ≤ R)
     {A : ℕ → Set Ω} (hA : ∀ k, MeasurableSet (A k))
     (hAR : ∀ k, ∀ᵐ ω ∂P, ω ∈ A k → ‖∇ f (x (φ k) ω)‖ ≤ R)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun k ↦ g (φ k) ω) atTop (𝓝 0)) :
@@ -308,7 +308,7 @@ private theorem tendsto_eLpNorm_indicator_norm_oracle (h : IsSGD ℱ P f η σ x
     (h.memLp_oracle (φ k)).norm.indicator (hA k).nullMeasurableSet
   have hnorm : UnifIntegrable (fun k ω ↦ ‖g (φ k) ω - ∇ f (x (φ k) ω)‖) 2 P := by
     refine unifIntegrable_iff.2 fun ε hε ↦ ?_
-    obtain ⟨δ, hδ, hb⟩ := unifIntegrable_iff.1 (hξ.comp φ) ε hε
+    obtain ⟨δ, hδ, hb⟩ := unifIntegrable_iff.1 hξ ε hε
     exact ⟨δ, hδ, fun i s hs ↦ (eLpNorm_mono ((h.memLp_oracle (φ i)).sub
       (h.memLp_gradient (φ i))).aestronglyMeasurable.norm.restrict
         fun ω ↦ (norm_norm _).le).trans (hb i s hs)⟩
@@ -328,15 +328,18 @@ private theorem tendsto_eLpNorm_indicator_norm_oracle (h : IsSGD ℱ P f η σ x
       refine squeeze_zero_norm (fun k ↦ ?_) (tendsto_zero_iff_norm_tendsto_zero.1 hω)
       simpa using norm_indicator_le_norm_self (fun ω ↦ ‖g (φ k) ω‖) ω)
 
-/-- **Nondegenerate noise keeps the oracles away from `0`.** Let the noise `g n - ∇ f (x n)` of
-stochastic gradient descent be uniformly integrable in `L²`, with conditional variance at least
-`τ ^ 2`, `τ ≠ 0`. Then along no sequence of times `φ k` do the oracles `g (φ k)` tend to `0` almost
-surely, whatever `f` and the steps. On the sets where `‖∇ f (x n)‖ ≤ R`, which are known at time
-`n` and carry at least half of the mass for large `R` and `k`, the oracle has second moment at
-least `τ ^ 2` times their measure, while Vitali's convergence theorem would send it to `0`. -/
-theorem not_ae_tendsto_oracle_zero [NeZero P] {τ : ℝ} (h : IsSGD ℱ P f η σ x g) (hτ : τ ≠ 0)
-    (hvar : ∀ n, (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
-    (hξ : UnifIntegrable (fun n ω ↦ g n ω - ∇ f (x n ω)) 2 P) (φ : ℕ → ℕ) :
+/-- **Nondegenerate noise keeps the oracles away from `0`.** Along a sequence of times `φ k`, let
+the noise `g (φ k) - ∇ f (x (φ k))` of stochastic gradient descent be uniformly integrable in `L²`,
+with conditional variance at least `τ ^ 2`, `τ ≠ 0`. Then the oracles `g (φ k)` do not tend to `0`
+almost surely, whatever `f`, the steps and the noise at other times, which may vanish. On the sets
+where `‖∇ f (x (φ k))‖ ≤ R`, which are known at time `φ k` and carry at least half of the mass for
+large `R` and `k`, the oracle has second moment at least `τ ^ 2` times their measure, while Vitali's
+convergence theorem would send it to `0`. -/
+theorem not_ae_tendsto_oracle_zero [NeZero P] {τ : ℝ} {φ : ℕ → ℕ}
+    (h : IsSGD ℱ P f η σ x g) (hτ : τ ≠ 0)
+    (hvar : ∀ k, (fun _ ↦ τ ^ 2) ≤ᵐ[P]
+      P[fun ω ↦ ‖g (φ k) ω - ∇ f (x (φ k) ω)‖ ^ 2 | ℱ (φ k)])
+    (hξ : UnifIntegrable (fun k ω ↦ g (φ k) ω - ∇ f (x (φ k) ω)) 2 P) :
     ¬ ∀ᵐ ω ∂P, Tendsto (fun k ↦ g (φ k) ω) atTop (𝓝 0) := by
   intro hlim
   obtain ⟨p, hpdef, hp⟩ : ∃ p, P.real univ = p ∧ 0 < p := ⟨_, rfl, measureReal_univ_pos⟩
@@ -383,7 +386,7 @@ theorem not_ae_tendsto_oracle_zero [NeZero P] {τ : ℝ} (h : IsSGD ℱ P f η �
       ).eLpNorm_two_eq_ofReal_sqrt_integral]
     gcongr
     refine (mul_le_mul_of_nonneg_left hk (sq_nonneg τ)).trans
-      ((h.mul_measureReal_le_setIntegral_norm_oracle_sq (hvar (φ k)) (hA k)).trans_eq ?_)
+      ((h.mul_measureReal_le_setIntegral_norm_oracle_sq (hvar k) (hA k)).trans_eq ?_)
     rw [← integral_indicator (ℱ.le _ _ (hA k))]
     congr 1 with ω
     by_cases hω : ω ∈ A k <;> simp [hω]
@@ -408,7 +411,7 @@ theorem not_ae_tendsto_of_not_tendsto_step [NeZero P] {τ : ℝ}
     simpa [Metric.tendsto_nhds, Filter.Frequently] using hη
   obtain ⟨φ, hφ, hφη⟩ := extraction_of_frequently_atTop hfreq
   -- Along a convergent path the oracles `g n = (η n)⁻¹ • (x n - x (n + 1))` tend to `0` along `φ`.
-  refine h.not_ae_tendsto_oracle_zero hτ hvar hξ φ ?_
+  refine h.not_ae_tendsto_oracle_zero hτ (fun k ↦ hvar (φ k)) (hξ.comp φ) ?_
   filter_upwards [hconv] with ω ⟨l, hl⟩
   have hd : Tendsto (fun n ↦ ε⁻¹ * ‖x n ω - x (n + 1) ω‖) atTop (𝓝 0) := by
     simpa using (hl.sub (hl.comp (tendsto_add_atTop_nat 1))).norm.const_mul ε⁻¹
