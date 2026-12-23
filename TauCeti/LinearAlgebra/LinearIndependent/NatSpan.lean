@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Finsupp.Antidiagonal
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.Data.Fintype.Sort
+import Mathlib.Order.Extension.Linear
 import Mathlib.Tactic.Abel
 
 /-!
@@ -22,6 +24,9 @@ The final result proves finiteness of the pairs of weights in two translated neg
 with a prescribed sum. This is the local finiteness needed to convolve cone-supported series.
 No positive-definite form or nonsingular Cartan matrix is needed: for simple roots one uses
 independence in the full weight space, not independence after restriction to the coroot span.
+
+The cone order also extends to a linear order on a finite family of weights, which gives an
+enumeration in which higher weights come first (`exists_equiv_fin_lt_of_sub_mem_natSpan`).
 
 The construction uses `LinearIndependent.repr` and `Finsupp.degree`; bounded-height finiteness
 is transported from `Finsupp.finite_of_degree_le`.
@@ -139,6 +144,42 @@ theorem eq_of_sub_mem_natSpan_of_sub_mem (hv : LinearIndependent ℕ v) {lam μ 
     (h₂ : μ - lam ∈ Submodule.span ℕ (Set.range v)) : lam = μ := by
   apply sub_eq_zero.mp
   exact hv.eq_zero_of_mem_natSpan_of_neg_mem h₁ (by simpa using h₂)
+
+/-- **A finite family of weights can be enumerated from the highest to the lowest**: a weight which
+exceeds another one by a nonzero element of the cone comes before it. Indeed the cone order is a
+partial order, so it extends to a linear order. -/
+theorem exists_equiv_fin_lt_of_sub_mem_natSpan (hv : LinearIndependent ℕ v) {I : Type*} [Fintype I]
+    (ν : I → M) {n : ℕ} (hn : Fintype.card I = n) :
+    ∃ e : Fin n ≃ I, ∀ j l, ν (e l) ≠ ν (e j) →
+      ν (e l) - ν (e j) ∈ Submodule.span ℕ (Set.range v) → l < j := by
+  let r : I → I → Prop := fun a b ↦
+    a = b ∨ ν a ≠ ν b ∧ ν a - ν b ∈ Submodule.span ℕ (Set.range v)
+  have : IsPartialOrder I r :=
+    { refl := fun a ↦ .inl rfl
+      trans := by
+        rintro a b c (rfl | ⟨hab, hab'⟩) (rfl | ⟨hbc, hbc'⟩)
+        · exact .inl rfl
+        · exact .inr ⟨hbc, hbc'⟩
+        · exact .inr ⟨hab, hab'⟩
+        · exact .inr ⟨fun hac ↦ hab (hv.eq_of_sub_mem_natSpan_of_sub_mem hab' (hac ▸ hbc')),
+            by simpa using add_mem hab' hbc'⟩
+      antisymm := by
+        rintro a b (rfl | ⟨hab, hab'⟩) (h | ⟨-, hba'⟩)
+        · rfl
+        · rfl
+        · exact h.symm
+        · exact absurd (hv.eq_of_sub_mem_natSpan_of_sub_mem hab' hba') hab }
+  obtain ⟨s, hs, hrs⟩ := extend_partialOrder r
+  let _ : LinearOrder I :=
+    { le := s
+      le_refl := hs.refl
+      le_trans := hs.trans
+      le_antisymm := hs.antisymm
+      le_total := hs.total
+      toDecidableLE := Classical.decRel _ }
+  let e := monoEquivOfFin I hn
+  exact ⟨e.toEquiv, fun j l hne hmem ↦ lt_of_le_of_ne
+    (e.le_iff_le.mp (hrs _ _ (.inr ⟨hne, hmem⟩))) (by rintro rfl; exact hne rfl)⟩
 
 /-- Only finitely many pairs in two translated negative cones have a prescribed sum.
 This gives finite convolution coefficients for functions supported in such cones. -/
