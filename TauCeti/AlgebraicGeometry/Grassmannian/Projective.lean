@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.Plucker
+public import TauCeti.AlgebraicGeometry.Grassmannian.Plucker.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.RankOne
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 
