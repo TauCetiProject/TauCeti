@@ -30,7 +30,7 @@ In addition, `Finset.card_finsuppAntidiag_le_pow` bounds `#(s.finsuppAntidiag n)
 
 * `Finset.card_finsuppAntidiag_le_pow`: `#(s.finsuppAntidiag n) ≤ (#s) ^ n`.
 * `TauCeti.finite_setOf_sum_le`: the tuples with `∑ a, c a ≤ N` form a finite set.
-* `Filter.tendsto_sum_cofinite_atTop`: the total degree `∑ a, c a` tends to infinity along the
+* `TauCeti.tendsto_sum_cofinite_atTop`: the total degree `∑ a, c a` tends to infinity along the
   cofinite filter on the tuples.
 * `TauCeti.ncard_setOf_sum_le`: there are `(N + card A).choose (card A)` of them.
 -/
@@ -77,7 +77,7 @@ theorem finite_setOf_sum_le (A : Type*) [Fintype A] (N : ℕ) :
 
 /-- The total degree `∑ a, c a` of the tuples `c : A → ℕ` over a finite type `A` tends to infinity
 along the cofinite filter: only finitely many tuples have bounded total degree. -/
-theorem _root_.Filter.tendsto_sum_cofinite_atTop {A : Type*} [Fintype A] :
+theorem tendsto_sum_cofinite_atTop {A : Type*} [Fintype A] :
     Filter.Tendsto (fun c : A → ℕ ↦ ∑ a, c a) Filter.cofinite Filter.atTop :=
   (northcott_iff_tendsto _).mp ⟨finite_setOf_sum_le A⟩
 
