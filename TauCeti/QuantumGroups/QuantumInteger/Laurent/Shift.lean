@@ -93,7 +93,7 @@ private theorem exists_aeval_funLeft_succ_eq_zero (k : ℕ) (u : Rˣ) :
   induction k generalizing u with
   | zero =>
     refine ⟨X - Polynomial.C (u : R), by simp, funext fun n => ?_⟩
-    rw [aeval_funLeft_succ_X_sub_C]
+    rw [aeval_funLeft_succ_X_sub_C_apply]
     simp only [laurentQuantumBinomial_zero_right, Pi.zero_apply, smul_eq_mul]
     ring
   | succ k ih =>
@@ -112,7 +112,7 @@ private theorem exists_aeval_funLeft_succ_eq_zero (k : ℕ) (u : Rˣ) :
         rw [T_pow, ← T_add]
         congr 1
         ring
-      rw [aeval_funLeft_succ_X_sub_C, laurentQuantumBinomial_succ_succ']
+      rw [aeval_funLeft_succ_X_sub_C_apply, laurentQuantumBinomial_succ_succ']
       simp only [ht, map_add, map_mul, map_pow, Pi.smul_apply, smul_eq_mul, Units.val_mul, hw]
       ring
     rw [map_mul, mul_apply_eq_comp, hE, map_smul, h, smul_zero]

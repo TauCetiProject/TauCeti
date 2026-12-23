@@ -13,8 +13,8 @@ public import Mathlib.LinearAlgebra.Pi
 
 The shift of sequences `f : ℕ → M` in an `R`-module `M` is `LinearMap.funLeft R M Nat.succ`, which
 sends `f` to `n ↦ f (n + 1)`. This file evaluates polynomials at the shift, and shows that a
-polynomial whose constant coefficient kills no nonzero element of `M` is injective on the sequences
-that vanish for all large `n`.
+polynomial whose constant coefficient kills no nonzero element of `M` kills no nonzero sequence that
+vanishes for all large `n`.
 
 ## Main results
 
@@ -47,8 +47,8 @@ theorem aeval_funLeft_succ_apply {R M : Type*} [CommSemiring R] [AddCommMonoid M
   simp [aeval_eq_sum_range, funLeft_succ_pow_apply]
 
 /-- The factor `X - a` acts on sequences through the shift by `f ↦ (n ↦ f (n + 1) - a • f n)`. -/
-theorem aeval_funLeft_succ_X_sub_C {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (a : R)
-    (f : ℕ → M) (n : ℕ) :
+theorem aeval_funLeft_succ_X_sub_C_apply {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (a : R) (f : ℕ → M) (n : ℕ) :
     aeval (LinearMap.funLeft R M Nat.succ) (X - C a) f n = f (n + 1) - a • f n := by
   simp [LinearMap.funLeft_apply, Module.algebraMap_end_apply]
 
