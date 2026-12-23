@@ -41,9 +41,12 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
 * `TauCeti.AlgebraicGeometry.Substack.exists_comp_ι_iso_iff`: a morphism factors through a substack
   exactly when its values belong to it.
 * `TauCeti.AlgebraicGeometry.Substack.range`: the range of a morphism fully faithful on fibres.
+* `TauCeti.AlgebraicGeometry.Substack.existsUnique_isFiberwiseEquiv`: a morphism fully faithful on
+  fibres factors uniquely as an equivalence onto a substack followed by the inclusion.
 * `TauCeti.AlgebraicGeometry.Substack.existsUnique_isLocallyClosed_isFiberwiseEquiv`, and its
-  variants for open and closed immersions: an immersion factors uniquely as an equivalence onto a
-  locally closed substack followed by the inclusion.
+  variants for open and closed immersions: the substack is locally closed for an immersion.
+* `TauCeti.AlgebraicGeometry.Substack.ofOpenImmersion`: the open substack of the stack of a scheme
+  given by an open subscheme.
 * `TauCeti.AlgebraicGeometry.Substack.range_eq_range_iff`: two morphisms fully faithful on fibres
   have the same range exactly when they are equivalent over `X`.
 * `TauCeti.AlgebraicGeometry.Substack.comap`: the inverse image of a substack, which is open, closed
@@ -140,6 +143,12 @@ lemma ι_app_toFunctor (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
     (Z.ι.app S).toFunctor = (Z.prop S).ι :=
   (rfl)
 
+/-- The naturality isomorphisms of the inclusion of a substack are identities. -/
+@[simp]
+lemma ι_naturality {S T : LocallyDiscrete Scheme.{u}ᵒᵖ} (g : S ⟶ T) :
+    Z.ι.naturality g = Iso.refl _ :=
+  (rfl)
+
 /-- The inclusion of a substack is fully faithful on fibres. -/
 theorem isFiberwiseFullyFaithful_ι : Z.ι.IsFiberwiseFullyFaithful :=
   (StackInGroupoids.Hom.isFiberwiseFullyFaithful_iff _).2 fun _ ↦ by
@@ -149,7 +158,7 @@ theorem isFiberwiseFullyFaithful_ι : Z.ι.IsFiberwiseFullyFaithful :=
 /-- An object of `X` is isomorphic to one coming from a substack exactly when it belongs to it. -/
 lemma essImage_ι_app_iff {T : Scheme.{u}} (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (Z.ι.app (.mk (op T))).toFunctor.essImage x ↔ Z.prop _ x :=
-  ⟨fun ⟨z, ⟨e⟩⟩ ↦ (Z.prop _).prop_of_iso e z.property, fun h ↦ ⟨⟨x, h⟩, ⟨Iso.refl _⟩⟩⟩
+  iff_of_eq (congrFun ((ObjectProperty.essImage_ι _).trans (ObjectProperty.isoClosure_eq_self _)) x)
 
 /-- A substack is *open* if its inclusion is an open immersion (Stacks, Definition 100.9.9). -/
 def IsOpen : Prop :=
@@ -195,8 +204,8 @@ def lift : Y.toSchPseudofunctor ⟶ Z.toStack.toSchPseudofunctor :=
   Z.toObjectProperty.lift f fun S y ↦ h (T := S.as.unop) y
 
 /-- The factorization of `f` through a substack, followed by the inclusion, is `f`. -/
-def liftCompι : Z.lift f h ≫ Z.ι ≅ f :=
-  Z.toObjectProperty.liftCompι f _
+def liftCompιIso : Z.lift f h ≫ Z.ι ≅ f :=
+  Z.toObjectProperty.liftCompιIso f _
 
 /-- The object of `X` underlying the value at `y` of the factorization of `f` through a substack is
 `f y`. -/
@@ -216,7 +225,7 @@ theorem exists_comp_ι_iso_iff :
   ⟨fun ⟨g, ⟨e⟩⟩ _ y ↦ (Z.prop _).prop_of_iso
       ((Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e _)).app y)
       ((g.app _).toFunctor.obj y).property,
-    fun h ↦ ⟨Z.lift f h, ⟨Z.liftCompι f h⟩⟩⟩
+    fun h ↦ ⟨Z.lift f h, ⟨Z.liftCompιIso f h⟩⟩⟩
 
 end Lift
 
@@ -278,9 +287,16 @@ lemma range_le_iff :
 def toRange : Y.toSchPseudofunctor ⟶ (range f hf).toStack.toSchPseudofunctor :=
   (range f hf).lift f fun _ y ↦ (range_prop_iff f hf _).2 ((f.app _).toFunctor.obj_mem_essImage y)
 
+/-- The object of `X` underlying the value of `toRange f` at `y` is `f y`. -/
+@[simp]
+lemma toRange_app_toFunctor_obj_obj (S : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    (y : Y.toSchPseudofunctor.obj S) :
+    (((toRange f hf).app S).toFunctor.obj y).obj = (f.app S).toFunctor.obj y :=
+  lift_app_toFunctor_obj_obj _ f _ S y
+
 /-- The morphism to the range of `f`, followed by the inclusion, is `f`. -/
-def toRangeCompι : toRange f hf ≫ (range f hf).ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f) :=
-  (range f hf).liftCompι f _
+def toRangeCompιIso : toRange f hf ≫ (range f hf).ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f) :=
+  (range f hf).liftCompιIso f _
 
 variable {f hf}
 
@@ -293,17 +309,14 @@ theorem isFiberwiseEquiv_of_comp_ι_iso (hf : f.IsFiberwiseFullyFaithful)
   refine (StackInGroupoids.Hom.isFiberwiseEquiv_iff _).2 fun T ↦ ?_
   have := ((StackInGroupoids.Hom.isFiberwiseFullyFaithful_iff f).1 hf T).1
   have := ((StackInGroupoids.Hom.isFiberwiseFullyFaithful_iff f).1 hf T).2
+  have := ((StackInGroupoids.Hom.isFiberwiseFullyFaithful_iff _).1 Z.isFiberwiseFullyFaithful_ι T).2
   -- Over `T`, the functor `g ⋙ ι` is isomorphic to `f`.
-  let i : (g.app (.mk (op T))).toFunctor ⋙ (Z.prop (.mk (op T))).ι ≅
+  let i : (g.app (.mk (op T))).toFunctor ⋙ (Z.ι.app (.mk (op T))).toFunctor ≅
       (f.app (.mk (op T))).toFunctor :=
     Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e _)
-  have hfull : ((g.app (.mk (op T))).toFunctor ⋙ (Z.prop (.mk (op T))).ι).Full := .of_iso i.symm
-  have hfaithful : ((g.app (.mk (op T))).toFunctor ⋙ (Z.prop (.mk (op T))).ι).Faithful :=
-    .of_iso i.symm
   exact
-    { full := @Functor.Full.of_comp_faithful _ _ _ _ _ _ (g.app (.mk (op T))).toFunctor _ hfull
-        (ObjectProperty.faithful_ι _)
-      faithful := .of_comp _ (Z.prop (.mk (op T))).ι
+    { full := .of_comp_faithful_iso i
+      faithful := .of_comp_iso i
       essSurj := ⟨fun z ↦ by
         obtain ⟨y, ⟨a⟩⟩ := (range_prop_iff f hf _).1 (le_iff.1 h z.obj z.property)
         exact ⟨y, ⟨(Z.prop (.mk (op T))).isoMk (i.app y ≪≫ a)⟩⟩⟩ }
@@ -311,7 +324,7 @@ theorem isFiberwiseEquiv_of_comp_ι_iso (hf : f.IsFiberwiseFullyFaithful)
 variable (f hf) in
 /-- A morphism which is fully faithful on fibres is an equivalence onto its range. -/
 theorem isFiberwiseEquiv_toRange : StackInGroupoids.Hom.IsFiberwiseEquiv (toRange f hf) :=
-  isFiberwiseEquiv_of_comp_ι_iso hf (toRangeCompι f hf) le_rfl
+  isFiberwiseEquiv_of_comp_ι_iso hf (toRangeCompιIso f hf) le_rfl
 
 /-- **Uniqueness of the range.** If `f` is an equivalence onto a substack `Z` followed by the
 inclusion of `Z`, then `Z` is the range of `f`. -/
@@ -339,16 +352,35 @@ theorem range_eq_range_iff {f' : Y'.Hom X} {hf' : f'.IsFiberwiseFullyFaithful} :
     obtain ⟨g, ⟨i⟩⟩ := (exists_comp_ι_iso_iff (range f' hf') (f := f)).2
       ((range_le_iff f hf).1 h.le)
     have hg := isFiberwiseEquiv_of_comp_ι_iso hf i h.ge
-    have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((toRange f' hf').app S).toFunctor.IsEquivalence :=
-      (StackInGroupoids.Hom.isFiberwiseEquiv_iff _).1 (isFiberwiseEquiv_toRange f' hf') S.as.unop
-    have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (g.app S).toFunctor.IsEquivalence :=
-      (StackInGroupoids.Hom.isFiberwiseEquiv_iff _).1 hg S.as.unop
-    let E := (toRange f' hf').equivalenceOfIsEquivalence
-    exact ⟨g ≫ E.inv, (StackInGroupoids.Hom.isFiberwiseEquiv_iff _).2 fun T ↦ inferInstance,
-      ⟨whiskerLeftIso _ (toRangeCompι f' hf').symm ≪≫ α_ _ _ _ ≪≫
-        whiskerLeftIso g ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _) ≪≫ i⟩⟩
+    obtain ⟨e, he, -, ⟨c⟩⟩ := (isFiberwiseEquiv_toRange f' hf').exists_inv
+    exact ⟨g ≫ e, hg.comp he,
+      ⟨whiskerLeftIso _ (toRangeCompιIso f' hf').symm ≪≫ α_ _ _ _ ≪≫
+        whiskerLeftIso g ((α_ _ _ _).symm ≪≫ whiskerRightIso c _ ≪≫ λ_ _) ≪≫ i⟩⟩
   · refine (eq_range_of_comp_ι_iso (he.comp (isFiberwiseEquiv_toRange f' hf')) ?_).symm
-    exact α_ _ _ _ ≪≫ whiskerLeftIso e (toRangeCompι f' hf') ≪≫ i
+    exact α_ _ _ _ ≪≫ whiskerLeftIso e (toRangeCompιIso f' hf') ≪≫ i
+
+/-- **Factorization of fully faithful morphisms.** A morphism `f : Y ⟶ X` which is fully faithful on
+fibres factors as an equivalence onto a substack followed by its inclusion, for a unique substack
+of `X`. -/
+theorem existsUnique_isFiberwiseEquiv (hf : f.IsFiberwiseFullyFaithful) :
+    ∃! Z : Substack X, ∃ g : Y.toSchPseudofunctor ⟶ Z.toStack.toSchPseudofunctor,
+      StackInGroupoids.Hom.IsFiberwiseEquiv g ∧
+        Nonempty (g ≫ Z.ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f)) :=
+  ⟨range f hf, ⟨toRange f hf, isFiberwiseEquiv_toRange f hf, ⟨toRangeCompιIso f hf⟩⟩,
+    fun _ ⟨_, hg, ⟨e⟩⟩ ↦ eq_range_of_comp_ι_iso hg e⟩
+
+/-- If the range of `f` has a property `P`, the factorization of `f` is also unique among those
+through a substack with `P`. -/
+theorem existsUnique_and_isFiberwiseEquiv (hf : f.IsFiberwiseFullyFaithful)
+    {P : Substack X → Prop} (hP : P (range f hf)) :
+    ∃! Z : Substack X, P Z ∧ ∃ g : Y.toSchPseudofunctor ⟶ Z.toStack.toSchPseudofunctor,
+      StackInGroupoids.Hom.IsFiberwiseEquiv g ∧
+        Nonempty (g ≫ Z.ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f)) :=
+  have h := existsUnique_isFiberwiseEquiv hf
+  have h' : ∃ g, StackInGroupoids.Hom.IsFiberwiseEquiv g ∧
+      Nonempty (g ≫ (range f hf).ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f)) :=
+    ⟨toRange f hf, isFiberwiseEquiv_toRange f hf, ⟨toRangeCompιIso f hf⟩⟩
+  ⟨range f hf, ⟨hP, h'⟩, fun _ hZ ↦ h.unique hZ.2 h'⟩
 
 end Range
 
@@ -364,7 +396,7 @@ theorem representableProperty_range_ι_iff (P : MorphismProperty SchemePresheaf.
     RepresentableProperty P (range f hf).ι ↔ RepresentableProperty P f :=
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((toRange f hf).app S).toFunctor.IsEquivalence :=
     (StackInGroupoids.Hom.isFiberwiseEquiv_iff _).1 (isFiberwiseEquiv_toRange f hf) S.as.unop
-  (representableProperty_iff_of_sourceEquiv (toRange f hf) (toRangeCompι f hf).symm).symm
+  (representableProperty_iff_of_sourceEquiv (toRange f hf) (toRangeCompιIso f hf).symm).symm
 
 /-- The range of `f` is an open substack exactly when `f` is an open immersion. -/
 @[simp]
@@ -397,9 +429,8 @@ theorem existsUnique_isLocallyClosed_isFiberwiseEquiv (hf : f.IsImmersion) :
       ∃ g : Y.toSchPseudofunctor ⟶ Z.toStack.toSchPseudofunctor,
         StackInGroupoids.Hom.IsFiberwiseEquiv g ∧
           Nonempty (g ≫ Z.ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f)) :=
-  ⟨range f hf.isFiberwiseFullyFaithful, ⟨(isLocallyClosed_range_iff f _).2 hf, toRange f _,
-    isFiberwiseEquiv_toRange f _, ⟨toRangeCompι f _⟩⟩,
-    fun _ ⟨_, _, hg, ⟨e⟩⟩ ↦ eq_range_of_comp_ι_iso hg e⟩
+  existsUnique_and_isFiberwiseEquiv hf.isFiberwiseFullyFaithful
+    ((isLocallyClosed_range_iff f _).2 hf)
 
 /-- **Open immersions and open substacks.** An open immersion factors as an equivalence onto an open
 substack followed by its inclusion, for a unique substack. -/
@@ -408,9 +439,8 @@ theorem existsUnique_isOpen_isFiberwiseEquiv (hf : f.IsOpenImmersion) :
       ∃ g : Y.toSchPseudofunctor ⟶ Z.toStack.toSchPseudofunctor,
         StackInGroupoids.Hom.IsFiberwiseEquiv g ∧
           Nonempty (g ≫ Z.ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f)) :=
-  ⟨range f hf.isImmersion.isFiberwiseFullyFaithful, ⟨(isOpen_range_iff f _).2 hf, toRange f _,
-    isFiberwiseEquiv_toRange f _, ⟨toRangeCompι f _⟩⟩,
-    fun _ ⟨_, _, hg, ⟨e⟩⟩ ↦ eq_range_of_comp_ι_iso hg e⟩
+  existsUnique_and_isFiberwiseEquiv hf.isImmersion.isFiberwiseFullyFaithful
+    ((isOpen_range_iff f _).2 hf)
 
 /-- **Closed immersions and closed substacks.** A closed immersion factors as an equivalence onto a
 closed substack followed by its inclusion, for a unique substack. -/
@@ -419,19 +449,60 @@ theorem existsUnique_isClosed_isFiberwiseEquiv (hf : f.IsClosedImmersion) :
       ∃ g : Y.toSchPseudofunctor ⟶ Z.toStack.toSchPseudofunctor,
         StackInGroupoids.Hom.IsFiberwiseEquiv g ∧
           Nonempty (g ≫ Z.ι ≅ (show Y.toSchPseudofunctor ⟶ _ from f)) :=
-  ⟨range f hf.isImmersion.isFiberwiseFullyFaithful, ⟨(isClosed_range_iff f _).2 hf, toRange f _,
-    isFiberwiseEquiv_toRange f _, ⟨toRangeCompι f _⟩⟩,
-    fun _ ⟨_, _, hg, ⟨e⟩⟩ ↦ eq_range_of_comp_ι_iso hg e⟩
+  existsUnique_and_isFiberwiseEquiv hf.isImmersion.isFiberwiseFullyFaithful
+    ((isClosed_range_iff f _).2 hf)
+
+/-- The range of the identity is the largest substack. -/
+@[simp]
+lemma range_id : range (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor)
+    (StackInGroupoids.Hom.isFiberwiseFullyFaithful_id X) = ⊤ :=
+  Substack.ext fun _ x ↦
+    ⟨fun _ ↦ trivial, fun _ ↦ (range_prop_iff _ _ x).2 ⟨x, ⟨Iso.refl _⟩⟩⟩
 
 /-- The largest substack is open. -/
+@[simp]
 lemma isOpen_top : (⊤ : Substack X).IsOpen := by
-  rw [eq_range_of_comp_ι_iso (Z := ⊤) (f := Pseudofunctor.StrongTrans.id X.toSchPseudofunctor)
-    (hf := StackInGroupoids.Hom.isFiberwiseFullyFaithful_id X) (g := (⊤ : Substack X).lift (𝟙 _)
-      fun _ _ ↦ trivial) ?_ (liftCompι _ _ _), isOpen_range_iff]
-  · exact StackInGroupoids.Hom.isOpenImmersion_id X
-  · exact isFiberwiseEquiv_of_comp_ι_iso (StackInGroupoids.Hom.isFiberwiseFullyFaithful_id X)
-      (liftCompι _ _ _) (le_iff.2 fun _ x _ ↦
-        (range_prop_iff _ _ x).2 ⟨x, ⟨Iso.refl _⟩⟩)
+  rw [← range_id, isOpen_range_iff]
+  exact StackInGroupoids.Hom.isOpenImmersion_id X
+
+/-- The largest substack is closed. -/
+@[simp]
+lemma isClosed_top : (⊤ : Substack X).IsClosed := by
+  rw [← range_id, isClosed_range_iff]
+  exact StackInGroupoids.Hom.isClosedImmersion_id X
+
+/-- The largest substack is locally closed. -/
+@[simp]
+lemma isLocallyClosed_top : (⊤ : Substack X).IsLocallyClosed :=
+  isOpen_top.isLocallyClosed
+
+/-- The open substack of the stack of `S` given by an open immersion `j : U ⟶ S`. -/
+def ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S) [_root_.AlgebraicGeometry.IsOpenImmersion j] :
+    Substack (StackInGroupoids.ofScheme S) :=
+  range _ (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map
+    j).isImmersion.isFiberwiseFullyFaithful
+
+/-- A morphism `T ⟶ S` belongs to the open substack given by `j : U ⟶ S` when it factors through
+`j`. -/
+@[simp]
+lemma ofOpenImmersion_prop_iff {U S : Scheme.{u}} (j : U ⟶ S)
+    [_root_.AlgebraicGeometry.IsOpenImmersion j] {T : Scheme.{u}}
+    (M : (StackInGroupoids.ofScheme S).toSchPseudofunctor.obj (.mk (op T))) :
+    (ofOpenImmersion j).prop _ M ↔
+      ∃ t : T ⟶ U, t ≫ j = StackInGroupoids.ofScheme.objEquiv S T M := by
+  rw [ofOpenImmersion, StackInGroupoids.ofScheme.objEquiv_def]
+  exact range_ofSheafMap_prop_iff (Scheme.fppfTopology.yoneda.map j) _ M
+
+/-- The substack given by an open immersion `j` is open. -/
+lemma isOpen_ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S)
+    [_root_.AlgebraicGeometry.IsOpenImmersion j] : (ofOpenImmersion j).IsOpen :=
+  (isOpen_range_iff _ _).2 (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map j)
+
+/-- The stack of `U` is equivalent to the open substack given by an open immersion `j : U ⟶ S`. -/
+theorem exists_isFiberwiseEquiv_ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S)
+    [_root_.AlgebraicGeometry.IsOpenImmersion j] :
+    ∃ g : (StackInGroupoids.ofScheme U).Hom (ofOpenImmersion j).toStack, g.IsFiberwiseEquiv :=
+  ⟨_, isFiberwiseEquiv_toRange _ _⟩
 
 end Immersion
 
@@ -456,6 +527,25 @@ def comap : Substack Y where
 lemma comap_prop_iff {S : LocallyDiscrete Scheme.{u}ᵒᵖ} (y : Y.toSchPseudofunctor.obj S) :
     (Z.comap f).prop S y ↔ Z.prop S ((f.app S).toFunctor.obj y) :=
   Iff.rfl
+
+/-- The inverse image of the largest substack is the largest substack. -/
+@[simp]
+lemma comap_top : (⊤ : Substack X).comap f = ⊤ :=
+  Substack.ext fun _ _ ↦ Iff.rfl
+
+/-- Taking inverse images preserves inclusions. -/
+lemma comap_mono : Monotone (comap f) := fun _ _ h ↦
+  le_iff.2 fun _ _ hy ↦ le_iff.1 h _ hy
+
+/-- The inverse image under the identity is the substack itself. -/
+@[simp]
+lemma comap_id : Z.comap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z :=
+  Substack.ext fun _ _ ↦ Iff.rfl
+
+/-- The inverse image under a composite is the iterated inverse image. -/
+lemma comap_comp (g : Y'.Hom Y) :
+    Z.comap (Pseudofunctor.StrongTrans.vcomp g f) = (Z.comap f).comap g :=
+  Substack.ext fun _ _ ↦ Iff.rfl
 
 /-- The inverse image of `Z` under `f` is the range of the projection `Y ×_X Z ⟶ Y`. -/
 theorem range_twoFiberProduct_fst :

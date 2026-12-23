@@ -182,6 +182,12 @@ def ofScheme.objEquiv (X T : Scheme.{u}) :
     (ofScheme X).toSchPseudofunctor.obj (.mk (op T)) ≃ (T ⟶ X) :=
   ofSheaf.objEquiv _ T
 
+/-- The morphism `T ⟶ X` of an object of the stack represented by `X` is its section of the sheaf
+represented by `X`. The sections over `T` of this sheaf are by definition the morphisms `T ⟶ X`. -/
+lemma ofScheme.objEquiv_def (X T : Scheme.{u}) :
+    ofScheme.objEquiv X T = ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj X) T :=
+  (rfl)
+
 /-- Pulling back an object `T ⟶ X` of the stack represented by `X` along `f` is composition with
 `f`. -/
 @[simp]
