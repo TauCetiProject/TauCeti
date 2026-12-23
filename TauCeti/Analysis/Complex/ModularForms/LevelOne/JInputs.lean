@@ -172,11 +172,15 @@ theorem E₄_ρ : E₄ ρ = 0 :=
 theorem E₆_I : E₆ I = 0 :=
   apply_I_eq_zero_of_not_dvd (Γ := 𝒮ℒ) ⟨S, rfl⟩ E₆ (by decide)
 
-/-- `E₆` does not vanish at `ρ`. -/
-theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 := by
+/-- `E₆` does not vanish at any zero of `E₄` in the upper half-plane. -/
+theorem E₆_ne_zero_of_E₄_eq_zero {z : ℍ} (hz : E₄ z = 0) : E₆ z ≠ 0 := by
   intro h
-  have hΔ := discriminant_eq_E₄_cube_sub_E₆_sq ρ
-  simp [E₄_ρ, h, discriminant_ne_zero] at hΔ
+  have hΔ := discriminant_eq_E₄_cube_sub_E₆_sq z
+  simp [hz, h, discriminant_ne_zero] at hΔ
+
+/-- `E₆` does not vanish at `ρ`. -/
+theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 :=
+  E₆_ne_zero_of_E₄_eq_zero E₄_ρ
 
 /-- `E₄` does not vanish at `i`. -/
 theorem E₄_I_ne_zero : E₄ I ≠ 0 := by
@@ -194,16 +198,22 @@ theorem j_ρ : j ρ = 0 := by
 theorem j_I : j I = 1728 := by
   simp
 
+/-- Every zero of `E₄` in the upper half-plane is simple in the complex coordinate. -/
+theorem analyticOrderAt_E₄_comp_ofComplex_of_eq_zero {z : ℍ} (hz : E₄ z = 0) :
+    analyticOrderAt (E₄ ∘ ofComplex) (z : ℂ) = 1 := by
+  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄) z.im_pos)
+    |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
+      (by simpa only [Function.comp_apply, ofComplex_apply] using hz)
+      fun h ↦ E₆_ne_zero_of_E₄_eq_zero hz ?_
+  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ z
+  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
+  simpa [hz] using hD
+
 /-- `E₄` has a simple zero at `ρ`. -/
 @[simp]
 theorem analyticOrderAt_E₄_comp_ofComplex_ρ :
-    analyticOrderAt (E₄ ∘ ofComplex) (ρ : ℂ) = 1 := by
-  refine (UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo E₄) ρ.im_pos)
-    |>.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
-      (by simp [ofComplex_apply]) fun h ↦ E₆_ρ_ne_zero ?_
-  have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ ρ
-  rw [Derivative.normalizedDerivOfComplex, h, mul_zero] at hD
-  simpa using hD
+    analyticOrderAt (E₄ ∘ ofComplex) (ρ : ℂ) = 1 :=
+  analyticOrderAt_E₄_comp_ofComplex_of_eq_zero E₄_ρ
 
 /-- `E₆` has a simple zero at `i`. -/
 @[simp]

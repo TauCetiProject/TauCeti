@@ -13,9 +13,15 @@ public import Mathlib.Analysis.Meromorphic.Order
 /-!
 # The pole obstruction for the monic first-order equation of `E₄`
 
-The weight-four Eisenstein series vanishes at `ρ`, whereas `E₆` does not. Consequently the
-coefficient forced by a monic first-order equation for `E₄` is meromorphic with a simple pole at
-`ρ`.
+Every zero of the weight-four Eisenstein series is simple, and `E₆` is nonzero there.
+Consequently the coefficient forced by a monic first-order equation for `E₄` is meromorphic
+with a simple pole at every zero of `E₄`, including `ρ`.
+
+## References
+
+* J.-P. Serre, *A Course in Arithmetic*, VII.3, pp. 85 and 88: the ordinary order of
+  every zero of the weight-four Eisenstein series is one. The derivative proof here uses
+  the existing Ramanujan formulas and the canonical elliptic-zero producer in `JInputs`.
 -/
 
 public section
@@ -29,31 +35,39 @@ open scoped Manifold
 
 namespace TauCeti
 
-/-- The coefficient forced by the monic first-order equation of `E₄` has a simple pole at `ρ`. -/
-@[simp] theorem meromorphicOrderAt_E₆_div_three_mul_E₄_ρ :
+/-- The coefficient forced by the monic first-order equation of `E₄` has a simple pole at
+every zero of `E₄`. -/
+theorem meromorphicOrderAt_E₆_div_three_mul_E₄ {z : ℍ} (hz : ModularForm.E₄ z = 0) :
     meromorphicOrderAt
-      (fun z : ℂ ↦ ModularForm.E₆ (ofComplex z) /
-        (3 * ModularForm.E₄ (ofComplex z))) (ρ : ℂ) = -1 := by
-  have h4 : AnalyticAt ℂ (fun z : ℂ ↦ ModularForm.E₄ (ofComplex z)) (ρ : ℂ) :=
-    UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₄) ρ.im_pos
-  have h6 : AnalyticAt ℂ (fun z : ℂ ↦ ModularForm.E₆ (ofComplex z)) (ρ : ℂ) :=
-    UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₆) ρ.im_pos
+      (fun w : ℂ ↦ ModularForm.E₆ (ofComplex w) /
+        (3 * ModularForm.E₄ (ofComplex w))) (z : ℂ) = -1 := by
+  have h4 : AnalyticAt ℂ (fun w : ℂ ↦ ModularForm.E₄ (ofComplex w)) (z : ℂ) :=
+    UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₄) z.im_pos
+  have h6 : AnalyticAt ℂ (fun w : ℂ ↦ ModularForm.E₆ (ofComplex w)) (z : ℂ) :=
+    UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₆) z.im_pos
   have h6ord : meromorphicOrderAt
-      (fun z : ℂ ↦ ModularForm.E₆ (ofComplex z)) (ρ : ℂ) = 0 := by
+      (fun w : ℂ ↦ ModularForm.E₆ (ofComplex w)) (z : ℂ) = 0 := by
     rw [h6.meromorphicOrderAt_eq, h6.analyticOrderAt_eq_zero.mpr]
     · simp
-    · simpa [ofComplex_apply] using ModularForm.E₆_ρ_ne_zero
-  let den : ℂ → ℂ := fun z ↦ 3 * ModularForm.E₄ (ofComplex z)
-  have hden : AnalyticAt ℂ den (ρ : ℂ) := analyticAt_const.mul h4
-  have hdenord : meromorphicOrderAt den (ρ : ℂ) = 1 := by
+    · simpa [ofComplex_apply] using ModularForm.E₆_ne_zero_of_E₄_eq_zero hz
+  let den : ℂ → ℂ := fun w ↦ 3 * ModularForm.E₄ (ofComplex w)
+  have hden : AnalyticAt ℂ den (z : ℂ) := analyticAt_const.mul h4
+  have hdenord : meromorphicOrderAt den (z : ℂ) = 1 := by
     rw [hden.meromorphicOrderAt_eq]
     simp only [den]
     rw [analyticOrderAt_fun_const_mul h4 (3 : ℂ)]
-    have h4ord : analyticOrderAt (fun z : ℂ ↦ ModularForm.E₄ (ofComplex z)) (ρ : ℂ) = 1 :=
-      ModularForm.analyticOrderAt_E₄_comp_ofComplex_ρ
+    have h4ord : analyticOrderAt (fun w : ℂ ↦ ModularForm.E₄ (ofComplex w)) (z : ℂ) = 1 :=
+      ModularForm.analyticOrderAt_E₄_comp_ofComplex_of_eq_zero hz
     simp [h4ord]
   rw [fun_meromorphicOrderAt_div h6.meromorphicAt hden.meromorphicAt, h6ord, hdenord]
   norm_num
+
+/-- The coefficient forced by the monic first-order equation of `E₄` has a simple pole at `ρ`. -/
+@[simp] theorem meromorphicOrderAt_E₆_div_three_mul_E₄_ρ :
+    meromorphicOrderAt
+      (fun w : ℂ ↦ ModularForm.E₆ (ofComplex w) /
+        (3 * ModularForm.E₄ (ofComplex w))) (ρ : ℂ) = -1 :=
+  meromorphicOrderAt_E₆_div_three_mul_E₄ ModularForm.E₄_ρ
 
 /-- A monic equation for `E₄` forces its value to be nonzero, since `E₄` and `E₆`
 cannot vanish simultaneously on the upper half-plane. -/
@@ -67,8 +81,7 @@ private lemma E₄_ne_zero_of_serreDerivative_E₄_add_mul_E₄_eq_zero {b : ℍ
   have h6 : ModularForm.E₆ z = 0 := by
     apply (mul_eq_zero.mp h).resolve_left
     norm_num
-  have hΔ := ModularForm.discriminant_eq_E₄_cube_sub_E₆_sq z
-  simp [hz, h6, ModularForm.discriminant_ne_zero] at hΔ
+  exact ModularForm.E₆_ne_zero_of_E₄_eq_zero hz h6
 
 /-- A monic first-order equation for `E₄` forces its coefficient to be
 `E₆ / (3 E₄)`. -/
