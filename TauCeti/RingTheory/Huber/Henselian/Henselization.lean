@@ -65,7 +65,9 @@ that of schemes.
 * `TauCeti.Huber.PairOfDefinition.Henselization.existsUnique_continuous_ringHom`: the universal
   property. Every continuous map from `A` to a henselian Huber ring extends uniquely to a
   continuous map from `Aʰ`. Uniqueness is
-  `TauCeti.Huber.PairOfDefinition.Henselization.ringHom_ext`.
+  `TauCeti.Huber.PairOfDefinition.Henselization.ringHom_ext`. The lift of `A → Aʰ` is the
+  identity (`TauCeti.Huber.PairOfDefinition.Henselization.lift_self`), and lifts commute with
+  post-composition by continuous maps (`TauCeti.Huber.PairOfDefinition.Henselization.comp_lift`).
 * `TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algEquiv`: hence, up to a unique
   isomorphism of topological `A`-algebras, `Aʰ` does not depend on the pair of definition.
 
@@ -645,28 +647,26 @@ theorem existsUnique_continuous_ringHom (hφ : Continuous φ) :
   ⟨lift P φ hφ, ⟨continuous_lift P hφ, lift_comp_algebraMap P hφ⟩,
     fun _ ⟨hψ, h⟩ ↦ eq_lift P hφ hψ h⟩
 
+/-- `lift` commutes with post-composition by a continuous map of henselian Huber rings. -/
+theorem comp_lift {B' : Type*} [CommRing B'] [TopologicalSpace B'] [IsTopologicalRing B']
+    [IsHuberRing B'] [IsHenselian B'] {g : B →+* B'} (hg : Continuous g) :
+    g.comp (lift P φ hφ) = lift P (g.comp φ) (hg.comp hφ) :=
+  eq_lift P (hg.comp hφ) (hg.comp (continuous_lift P hφ)) (by
+    rw [RingHom.comp_assoc, lift_comp_algebraMap])
+
+/-- The lift of `A → Aʰ` along `P` is the identity. -/
+@[simp]
+theorem lift_self :
+    lift P (algebraMap A P.Henselization) (continuous_algebraMap P) = RingHom.id _ :=
+  (eq_lift P (continuous_algebraMap P) continuous_id (RingHom.id_comp _)).symm
+
 end Lift
 
 /-! ### Independence of the pair of definition -/
 
 section PairOfDefinition
 
-/-- The lift of `A → Aʰ` along `P` is the identity. -/
-private theorem lift_self :
-    lift P (algebraMap A P.Henselization) (continuous_algebraMap P) = RingHom.id _ :=
-  (eq_lift P (continuous_algebraMap P) continuous_id (RingHom.id_comp _)).symm
-
 variable (P' : PairOfDefinition A)
-
-/-- Composing the lifts `Aʰ → A'ʰ → A''ʰ` along three pairs of definition gives the lift
-`Aʰ → A''ʰ`. -/
-private theorem lift_comp_lift (P'' : PairOfDefinition A) :
-    (lift P' (algebraMap A P''.Henselization) (continuous_algebraMap P'')).comp
-        (lift P (algebraMap A P'.Henselization) (continuous_algebraMap P')) =
-      lift P (algebraMap A P''.Henselization) (continuous_algebraMap P'') :=
-  ringHom_ext P ((continuous_lift P' (continuous_algebraMap P'')).comp
-      (continuous_lift P (continuous_algebraMap P')))
-    (continuous_lift P (continuous_algebraMap P'')) (by ext; simp)
 
 /-- **The henselization does not depend on the pair of definition.** The henselizations of `A`
 along two pairs of definition `P` and `P'` are isomorphic `A`-algebras. The isomorphism is the
@@ -677,8 +677,8 @@ noncomputable def algEquiv : P.Henselization ≃ₐ[A] P'.Henselization :=
   AlgEquiv.ofCommutes (RingEquiv.ofRingHom
     (lift P (algebraMap A P'.Henselization) (continuous_algebraMap P'))
     (lift P' (algebraMap A P.Henselization) (continuous_algebraMap P))
-    ((lift_comp_lift P' P P').trans (lift_self P'))
-    ((lift_comp_lift P P' P).trans (lift_self P)))
+    (by simp [comp_lift P' _ (continuous_lift P (continuous_algebraMap P'))])
+    (by simp [comp_lift P _ (continuous_lift P' (continuous_algebraMap P))]))
     (lift_algebraMap P (continuous_algebraMap P'))
 
 /-- The isomorphism between the henselizations along two pairs of definition is `lift`. -/
@@ -692,7 +692,7 @@ theorem coe_algEquiv :
 @[simp]
 theorem algEquiv_self : algEquiv P P = AlgEquiv.refl := by
   ext x
-  simp [coe_algEquiv, lift_self]
+  simp [coe_algEquiv]
 
 /-- The isomorphisms between the henselizations along pairs of definition are compatible with
 composition. -/
@@ -700,7 +700,8 @@ composition. -/
 theorem algEquiv_trans (P'' : PairOfDefinition A) :
     (algEquiv P P').trans (algEquiv P' P'') = algEquiv P P'' := by
   ext x
-  simpa [coe_algEquiv] using RingHom.congr_fun (lift_comp_lift P P' P'') x
+  simpa [coe_algEquiv] using RingHom.congr_fun
+    (comp_lift P (continuous_algebraMap P') (continuous_lift P' (continuous_algebraMap P''))) x
 
 /-- The inverse of the isomorphism from `Aʰ` along `P` to `Aʰ` along `P'` is the isomorphism
 in the other direction. -/
