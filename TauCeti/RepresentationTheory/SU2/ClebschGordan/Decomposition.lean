@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Intertwining
 public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
-public import TauCeti.RepresentationTheory.Continuous.Transport
 
 /-!
 # The unitary Clebsch–Gordan decomposition of SU(2)
@@ -87,13 +86,9 @@ theorem coupledEquiv_apply (d₁ d₂ : ℕ)
       EuclideanSpace ℂ (Fin (d₁ + d₂ - 2 * (k : ℕ) + 1))) 2) :
     coupledEquiv d₁ d₂ x = ∑ p : CoupledIndex d₁ d₂,
       x p.1 p.2 • coupledVector d₁ d₂ (d₁ + d₂ - 2 * (p.1 : ℕ)) p.2 := by
-  calc
-    coupledEquiv d₁ d₂ x = ∑ p : CoupledIndex d₁ d₂,
-        (coupledBasis d₁ d₂).repr (coupledEquiv d₁ d₂ x) p • coupledBasis d₁ d₂ p :=
-      ((coupledBasis d₁ d₂).sum_repr (coupledEquiv d₁ d₂ x)).symm
-    _ = _ := by
-      refine Finset.sum_congr rfl fun ⟨k, i⟩ _ ↦ ?_
-      rw [← coupledEquiv_symm_apply_apply, LinearIsometryEquiv.symm_apply_apply, coupledBasis_apply]
+  rw [coupledEquiv, OrthonormalBasis.equiv_apply]
+  simp only [Equiv.refl_apply, coupledBasis_apply, OrthonormalBasis.repr_apply_apply,
+    spinSumBasis_apply, lp.inner_single_left, EuclideanSpace.inner_single_left, map_one, one_mul]
 
 /-- The Clebsch–Gordan change of basis intertwines the Hilbert sum of the unitary models and the
 tensor product action. -/
