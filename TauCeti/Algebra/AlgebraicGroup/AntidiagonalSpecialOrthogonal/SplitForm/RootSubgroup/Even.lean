@@ -156,6 +156,7 @@ instance isClosedImmersion_splitEvenRootSubgroup :
     (AdditiveGroup.groupScheme_def R) _).mpr (splitEvenRootSubgroupCoordinateMap_surjective α R)
 
 /-- **The root subgroups of `SO(q_{2n})` and of `ker(det)` agree in `O(q_{2n})`.** -/
+@[reassoc (attr := simp)]
 theorem splitEvenRootSubgroup_comp_splitDicksonKernelInclusion :
     splitEvenRootSubgroup α R ≫ QuadraticOrthogonal.splitDicksonKernelInclusion R n =
       splitFormRootSubgroup α R ≫
