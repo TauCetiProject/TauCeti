@@ -397,19 +397,26 @@ theorem neg_diagonalElt_notMem_chamber :
 /-! ### Elements of `K` and `N₊` -/
 
 /-- The unipotent matrix `[[1, 1], [0, 1]]`. -/
-def unipotentElt : SL₂ := ⟨!![1, 1; 0, 1], by simp⟩
+def unipotentElt : SL₂ := SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.T
+
+theorem coe_unipotentElt_zpow (n : ℤ) :
+    ((unipotentElt ^ n : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = !![1, (n : ℝ); 0, 1] := by
+  rw [unipotentElt, ← map_zpow, SpecialLinearGroup.map_apply_coe, ModularGroup.coe_T_zpow]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The rotation `[[0, -1], [1, 0]]`. -/
 def rotationElt : SL₂ := ⟨!![0, -1; 1, 0], by simp⟩
 
 @[simp]
-theorem coe_unipotentElt : (unipotentElt : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 1; 0, 1] := (rfl)
+theorem coe_unipotentElt : (unipotentElt : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 1; 0, 1] := by
+  simpa using coe_unipotentElt_zpow 1
 
 @[simp]
 theorem coe_rotationElt : (rotationElt : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0] := (rfl)
 
 theorem unipotentElt_mem : unipotentElt ∈ (upperIwasawaData I).N :=
-  (mem_upperIwasawaData_N_iff I).2 ⟨1, rfl⟩
+  (mem_upperIwasawaData_N_iff I).2 ⟨1, coe_unipotentElt⟩
 
 theorem rotationElt_mem : rotationElt ∈ (upperIwasawaData I).K := by
   rw [mem_K_iff, mem_orthogonalGroup_iff, coe_rotationElt,
@@ -426,19 +433,6 @@ theorem lowerIwasawaData_N_ne : (lowerIwasawaData I).N ≠ (upperIwasawaData I).
 
 /-- The group of the integral upper unipotent matrices `[[1, n], [0, 1]]`. -/
 def integralUnipotent : Subgroup SL₂ := Subgroup.zpowers unipotentElt
-
-theorem coe_unipotentElt_zpow (n : ℤ) :
-    ((unipotentElt ^ n : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = !![1, (n : ℝ); 0, 1] := by
-  induction n with
-  | zero => simp [one_fin_two]
-  | succ n ih =>
-    rw [_root_.zpow_add_one, SpecialLinearGroup.coe_mul, ih]
-    simp [unipotentElt, add_comm]
-  | pred n ih =>
-    have hinv : ((unipotentElt⁻¹ : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = !![1, -1; 0, 1] := by
-      rw [SpecialLinearGroup.coe_inv, coe_unipotentElt, adjugate_fin_two_of, neg_zero]
-    rw [_root_.zpow_sub_one, SpecialLinearGroup.coe_mul, ih, hinv]
-    simp [sub_eq_neg_add]
 
 theorem mem_integralUnipotent_iff {g : SL₂} :
     g ∈ integralUnipotent ↔

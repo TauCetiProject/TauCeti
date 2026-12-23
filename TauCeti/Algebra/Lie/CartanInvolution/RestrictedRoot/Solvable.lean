@@ -10,6 +10,7 @@ import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.Derivation.Nonsingular
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Solvable.NilpotentAction
+import TauCeti.Algebra.Lie.Subalgebra.Complement
 import Mathlib.Algebra.CharZero.Infinite
 
 /-!
@@ -53,20 +54,12 @@ section Sup
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
-private theorem lie_mem_of_mem_sup {𝔞 : Submodule R L} {𝔫 : LieSubalgebra R L}
-    (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) (h : ∀ x ∈ 𝔞, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫) {x y : L}
-    (hx : x ∈ 𝔞 ⊔ 𝔫.toSubmodule) (hy : y ∈ 𝔞 ⊔ 𝔫.toSubmodule) : ⁅x, y⁆ ∈ 𝔫 := by
-  obtain ⟨a, ha, n, hn, rfl⟩ := Submodule.mem_sup.1 hx
-  obtain ⟨a', ha', n', hn', rfl⟩ := Submodule.mem_sup.1 hy
-  rw [add_lie, lie_add, lie_add, hab a ha a' ha', zero_add, ← lie_skew n a']
-  exact add_mem (h a ha n' hn') (add_mem (neg_mem (h a' ha' n hn)) (𝔫.lie_mem hn hn'))
-
 /-- The sum `𝔞 + 𝔫` of a Lie subalgebra `𝔫` and an abelian subspace `𝔞` normalizing it, as a Lie
 subalgebra. -/
 def supOfLieMem (𝔞 : Submodule R L) (𝔫 : LieSubalgebra R L) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0)
     (h : ∀ x ∈ 𝔞, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫) : LieSubalgebra R L where
   toSubmodule := 𝔞 ⊔ 𝔫.toSubmodule
-  lie_mem' hx hy := Submodule.mem_sup_right (lie_mem_of_mem_sup hab h hx hy)
+  lie_mem' hx hy := Submodule.mem_sup_right (𝔫.lie_mem_of_mem_sup_of_mem_sup 𝔞 hab h hx hy)
 
 variable {𝔞 : Submodule R L} {𝔫 : LieSubalgebra R L} (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0)
   (h : ∀ x ∈ 𝔞, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫)
@@ -81,7 +74,8 @@ theorem mem_supOfLieMem {x : L} : x ∈ supOfLieMem 𝔞 𝔫 hab h ↔ x ∈ �
 /-- `[𝔞 + 𝔫, 𝔞 + 𝔫] ⊆ 𝔫`. -/
 theorem lie_mem_of_mem_supOfLieMem {x y : L} (hx : x ∈ supOfLieMem 𝔞 𝔫 hab h)
     (hy : y ∈ supOfLieMem 𝔞 𝔫 hab h) : ⁅x, y⁆ ∈ 𝔫 :=
-  lie_mem_of_mem_sup hab h ((mem_supOfLieMem hab h).1 hx) ((mem_supOfLieMem hab h).1 hy)
+  𝔫.lie_mem_of_mem_sup_of_mem_sup 𝔞 hab h ((mem_supOfLieMem hab h).1 hx)
+    ((mem_supOfLieMem hab h).1 hy)
 
 /-- The sum of a solvable Lie subalgebra and an abelian subspace normalizing it is solvable. -/
 theorem isSolvable_supOfLieMem_of_isSolvable [IsSolvable 𝔫] :

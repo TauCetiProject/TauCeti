@@ -62,7 +62,8 @@ theorem lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra
 noncomputable def borelSubalgebra : LieSubalgebra K (PresentedLieAlgebra R) where
   __ := (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule
   lie_mem' hx hy := Submodule.mem_sup_right
-    ((positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
+    ((positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R).toSubmodule
+      (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
       (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy) hx hy)
 
 /-- The Borel subalgebra is the vector-space sum of its Cartan and positive parts. -/
@@ -139,7 +140,8 @@ theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra
     {x y : PresentedLieAlgebra R} (hx : x ∈ borelSubalgebra R) (hy : y ∈ borelSubalgebra R) :
     ⁅x, y⁆ ∈ positiveSubalgebra R := by
   rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
-  exact (positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
+  exact (positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R).toSubmodule
+    (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
     (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy) hx hy
 
 /-! ### The Borel character of a weight -/

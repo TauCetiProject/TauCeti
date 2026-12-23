@@ -12,7 +12,6 @@ import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Solvable
 import TauCeti.Analysis.InnerProductSpace.Spectral.Triangularization
 import TauCeti.Analysis.Matrix.Normed
-import TauCeti.Analysis.Normed.Algebra.Basic
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
@@ -67,36 +66,14 @@ theorem iSup_restrictedRootSpace_eq_top (h𝔞 : 𝔞 ≤ θ.differential.cartan
     BoundarylessManifold.isInteriorPoint
   θ.isReductiveCartanInvolution_differential.iSup_restrictedRootSpace_eq_top h𝔞 hab
 
-section Exp
-
-open scoped Matrix.Norms.Operator
-
-attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-/-- An isomorphism of real matrix algebras commutes with the exponential. -/
-private theorem exp_algEquiv_apply {m n : ℕ}
-    (Ψ : Matrix (Fin m) (Fin m) ℝ ≃ₐ[ℝ] Matrix (Fin n) (Fin n) ℝ)
-    (A : Matrix (Fin m) (Fin m) ℝ) : exp (Ψ A) = Ψ (exp A) :=
-  (NormedSpace.map_exp Ψ Ψ.toLinearMap.continuous_of_finiteDimensional A).symm
-
-end Exp
-
-/-- **Triangular matrix model.** Let `θ` be a Cartan involution of `G` with fixed subgroup `K`, let
-`𝔞` be an abelian subspace of `𝔭`, and let `𝔫` be a Lie subalgebra normalized by `𝔞` which meets
-the centralizer of `𝔞` trivially. There are a continuous homomorphism `φ : G → GL n ℝ` with finite
-kernel and an injective Lie algebra homomorphism `f` from the Lie algebra of `G` to `n × n`
-matrices, with `exp (f X) = φ (exp X)`, such that `φ` maps `K` to orthogonal matrices, `f` maps `𝔞`
-to diagonal matrices, and `f` maps `𝔫` to strictly upper triangular matrices. -/
-theorem exists_triangular_model [T2Space G] (h𝔞 : 𝔞 ≤ θ.differential.cartanP)
-    (hab : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔞, ⁅X, Y⁆ = 0) (h𝔫 : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔫, ⁅X, Y⁆ ∈ 𝔫)
-    (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫.toSubmodule) :
-    ∃ (n : ℕ) (φ : G →ₜ* GL (Fin n) ℝ)
-      (f : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ Matrix (Fin n) (Fin n) ℝ),
-      Finite (φ : G →* GL (Fin n) ℝ).ker ∧ Function.Injective f ∧
-      (∀ X, exp (f X) = (φ (lieExp X) : Matrix (Fin n) (Fin n) ℝ)) ∧
-      (∀ k ∈ θ.fixedSubgroup, φ k ∈ unitarySubgroup (GL (Fin n) ℝ)) ∧
-      (∀ X ∈ 𝔞, (f X).IsDiag) ∧
-      (∀ Y ∈ 𝔫, (f Y).StrictBlockTriangular id) := by
+/-- A change of orthonormal basis of the matrix-cover model of `θ` makes `𝔞` diagonal and `𝔫`
+strictly upper triangular. -/
+private theorem exists_starAlgEquiv_isDiag_strictBlockTriangular [T2Space G]
+    (h𝔞 : 𝔞 ≤ θ.differential.cartanP) (hab : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔞, ⁅X, Y⁆ = 0)
+    (h𝔫 : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔫, ⁅X, Y⁆ ∈ 𝔫) (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫.toSubmodule) :
+    ∃ (n : ℕ) (Ψ : Matrix (Fin θ.model.N) (Fin θ.model.N) ℝ ≃⋆ₐ[ℝ] Matrix (Fin n) (Fin n) ℝ),
+      (∀ X ∈ 𝔞, (Ψ (θ.model.lieHom I X)).IsDiag) ∧
+      ∀ Y ∈ 𝔫, (Ψ (θ.model.lieHom I Y)).StrictBlockTriangular id := by
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   -- `𝔫` acts nilpotently in every finite-dimensional representation
@@ -134,11 +111,34 @@ theorem exists_triangular_model [T2Space G] (h𝔞 : 𝔞 ≤ θ.differential.ca
   let n := finrank ℝ V
   let Ψ : Matrix (Fin M.N) (Fin M.N) ℝ ≃⋆ₐ[ℝ] Matrix (Fin n) (Fin n) ℝ :=
     Φ.trans (LinearMap.toMatrixOrthonormal b)
-  have hΨc : Continuous Ψ :=
-    (Ψ.toAlgEquiv.toLinearMap).continuous_of_finiteDimensional
   have hΨ (X) (i j) : Ψ (M.lieHom I X) i j = inner ℝ (b i) (ρ X (b j)) := by
     rw [hρ]
     exact LinearMap.toMatrixOrthonormal_apply_apply b _ i j
+  refine ⟨n, Ψ, fun X hX i j hij ↦ ?_, fun Y hY i j hij ↦ ?_⟩
+  · refine (hΨ X i j).trans ?_
+    rw [hdiag ⟨X, hX⟩ j, inner_smul_right, b.inner_eq_ite, ite_eq_right hij, mul_zero]
+  · exact (hΨ Y i j).trans (hupper _ ⟨Y, hY, rfl⟩ i j hij)
+
+/-- **Triangular matrix model.** Let `θ` be a Cartan involution of `G` with fixed subgroup `K`, let
+`𝔞` be an abelian subspace of `𝔭`, and let `𝔫` be a Lie subalgebra normalized by `𝔞` which meets
+the centralizer of `𝔞` trivially. There are a continuous homomorphism `φ : G → GL n ℝ` with finite
+kernel and an injective Lie algebra homomorphism `f` from the Lie algebra of `G` to `n × n`
+matrices, with `exp (f X) = φ (exp X)`, such that `φ` maps `K` to orthogonal matrices, `f` maps `𝔞`
+to diagonal matrices, and `f` maps `𝔫` to strictly upper triangular matrices. -/
+theorem exists_triangular_model [T2Space G] (h𝔞 : 𝔞 ≤ θ.differential.cartanP)
+    (hab : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔞, ⁅X, Y⁆ = 0) (h𝔫 : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔫, ⁅X, Y⁆ ∈ 𝔫)
+    (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫.toSubmodule) :
+    ∃ (n : ℕ) (φ : G →ₜ* GL (Fin n) ℝ)
+      (f : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ Matrix (Fin n) (Fin n) ℝ),
+      Finite (φ : G →* GL (Fin n) ℝ).ker ∧ Function.Injective f ∧
+      (∀ X, exp (f X) = (φ (lieExp X) : Matrix (Fin n) (Fin n) ℝ)) ∧
+      (∀ k ∈ θ.fixedSubgroup, φ k ∈ unitarySubgroup (GL (Fin n) ℝ)) ∧
+      (∀ X ∈ 𝔞, (f X).IsDiag) ∧
+      (∀ Y ∈ 𝔫, (f Y).StrictBlockTriangular id) := by
+  obtain ⟨n, Ψ, hdiag, hupper⟩ := θ.exists_starAlgEquiv_isDiag_strictBlockTriangular h𝔞 hab h𝔫 h0
+  let M := θ.model
+  have hΨc : Continuous Ψ :=
+    (Ψ.toAlgEquiv.toLinearMap).continuous_of_finiteDimensional
   let ψ : GL (Fin M.N) ℝ →* GL (Fin n) ℝ :=
     Units.map (Ψ : Matrix (Fin M.N) (Fin M.N) ℝ →* Matrix (Fin n) (Fin n) ℝ)
   have hψ : Continuous ψ := Continuous.units_map _ hΨc
@@ -153,21 +153,17 @@ theorem exists_triangular_model [T2Space G] (h𝔞 : 𝔞 ≤ θ.differential.ca
       (M.lieHom I)
   have hf (X) : f X = Ψ (M.lieHom I X) := rfl
   refine ⟨n, φ, f, ?_, Ψ.injective.comp M.lieHom_injective, fun X ↦ ?_, fun k hk ↦ ?_,
-    fun X hX ↦ ?_, fun Y hY ↦ ?_⟩
+    hdiag, hupper⟩
   · refine Set.Finite.subset (s := (M.π.ker : Set G)) M.finite_ker fun g hg ↦ ?_
     have h : Ψ ((M.toGL g : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ) = Ψ 1 :=
       (congrArg Units.val (MonoidHom.mem_ker.1 hg)).trans (map_one Ψ).symm
     rw [M.toGL_apply] at h
     exact MonoidHom.mem_ker.2 (Subtype.ext (Units.ext (Ψ.injective h)))
   · rw [hf, hφ, FiniteCartanMatrixModel.toGL_apply, ← M.exp_lieHom X]
-    exact exp_algEquiv_apply Ψ.toAlgEquiv _
+    open scoped Matrix.Norms.Operator in
+    exact (NormedSpace.map_exp Ψ hΨc _).symm
   · rw [θ.fixedSubgroup_eq_compactSubgroup, M.mem_compactSubgroup_iff, ← M.toGL_apply,
       mem_unitarySubgroup_GL_iff_mem_unitaryGroup] at hk
     exact mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (Unitary.map_mem Ψ hk)
-  · intro i j hij
-    rw [hf, hΨ, hdiag ⟨X, hX⟩ j, inner_smul_right, b.inner_eq_ite, ite_eq_right hij, mul_zero]
-  · intro i j hij
-    rw [hf, hΨ]
-    exact hupper _ ⟨Y, hY, rfl⟩ i j hij
 
 end TauCeti.Lie.CartanInvolution

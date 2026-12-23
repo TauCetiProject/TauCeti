@@ -114,15 +114,10 @@ private theorem exists_log :
   have hsub : (Set.range c).Subsingleton := by
     by_contra h
     exact (isPreconnected_range hc).infinite_of_nontrivial (Set.not_subsingleton_iff.1 h) hfin
-  have hg0 : g 0 = lieExp Y := by simp [g]
-  have hc0 : c 0 = 1 := by
-    change g 0 * (lieExp (u (g 0) : LeftInvariantDerivation I G))⁻¹ = 1
-    rw [hg0, hu hY (hexp Y).symm, mul_inv_cancel]
+  have hc0 : c 0 = 1 := by simp [c, g, hu hY (hexp Y).symm]
   have hc1 : c 1 = 1 := (hsub ⟨1, rfl⟩ ⟨0, rfl⟩).trans hc0
   refine ⟨u (g 1), (u (g 1)).property, ?_⟩
-  have hg1 : g 1 = lieExp X * lieExp Y := by simp [g]
-  rw [← hg1]
-  exact (mul_inv_eq_one.1 hc1).symm
+  exact (mul_inv_eq_one.1 hc1).symm.trans (by simp [g])
 
 /-- **The subgroup `exp 𝔫`** of a Lie subalgebra `𝔫` normalized by an abelian subspace `𝔞` of `𝔭`
 and meeting the centralizer of `𝔞` trivially. -/

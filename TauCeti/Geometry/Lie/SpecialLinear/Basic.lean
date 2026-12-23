@@ -13,6 +13,7 @@ import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The Lie algebra of the native special linear group
@@ -98,30 +99,17 @@ private def closedData : EmbeddedLieSubgroupData 𝓘(ℝ, Matrix n n 𝕜) K V 
 private local instance : ChartedSpace V K := (closedData n 𝕜).chartedSpace
 private local instance : LieGroup 𝓘(ℝ, V) ∞ K := (closedData n 𝕜).lieGroup
 
-private def comparisonMulEquiv : S ≃* K :=
-  MonoidHom.ofInjective toGL_injective
-
-@[fun_prop]
-private theorem continuous_comparison : Continuous (comparisonMulEquiv n 𝕜) := by
-  apply Topology.IsEmbedding.subtypeVal.continuous_iff.mpr
-  exact continuous_toGL.congr fun A ↦ (MonoidHom.ofInjective_apply toGL_injective).symm
-
-@[fun_prop]
-private theorem continuous_comparison_symm : Continuous (comparisonMulEquiv n 𝕜).symm := by
-  apply isEmbedding_toGL.continuous_iff.mpr
-  exact continuous_subtypeVal.congr fun A ↦
-    (MonoidHom.apply_ofInjective_symm toGL_injective A).symm
+private def comparisonEquiv : S ≃ₜ* K :=
+  ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨(toGL : S →* GL n 𝕜), continuous_toGL⟩
+    isEmbedding_toGL
 
 private def comparisonDiffeomorph : S ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, V)⟯ K :=
-  ContinuousMulEquiv.toDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, V)
-    { toMulEquiv := comparisonMulEquiv n 𝕜
-      continuous_toFun := continuous_comparison n 𝕜
-      continuous_invFun := continuous_comparison_symm n 𝕜 }
+  ContinuousMulEquiv.toDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, V) (comparisonEquiv n 𝕜)
 
 private def comparisonSmoothHom :
     ContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, V) ∞ S K :=
   ContinuousMonoidHom.toContMDiffMonoidMorphism 𝓘(ℝ, E) 𝓘(ℝ, V)
-    ⟨(comparisonMulEquiv n 𝕜).toMonoidHom, continuous_comparison n 𝕜⟩
+    ⟨(comparisonEquiv n 𝕜).toMulEquiv.toMonoidHom, (comparisonEquiv n 𝕜).continuous⟩
 
 private def nativeToClosedLieEquiv :
     LeftInvariantDerivation 𝓘(ℝ, E) S ≃ₗ⁅ℝ⁆ LeftInvariantDerivation 𝓘(ℝ, V) K :=
@@ -160,7 +148,7 @@ private theorem comparison_comp_inclusion :
   rw [ContMDiffMonoidMorphism.coe_comp, Function.comp_apply,
     (closedData n 𝕜).subtypeVal_apply, toGLRealSmoothHom_apply]
   rw [comparisonSmoothHom, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
-  exact MonoidHom.ofInjective_apply toGL_injective
+  exact congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ A)
 
 private theorem slCoordinateEquiv_apply
     (X : lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) K) :

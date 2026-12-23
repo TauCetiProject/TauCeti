@@ -531,8 +531,9 @@ It is a subalgebra because `H` is one, because `⁅H, n⁺⁆ ≤ n⁺` — the 
 noncomputable def borelSubalgebra : LieSubalgebra K L where
   __ := (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L)
   lie_mem' hx hy := Submodule.mem_sup_right
-    ((positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H (fun x hx _ hy ↦
-      LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy)
+    ((positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H.toSubmodule
+      (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
+      (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy)
 
 /-- The carrier of the Borel subalgebra is the submodule sum `H + n⁺`; no closure is needed. This
 is the concrete description the construction supplies, `TauCeti.mem_borelSubalgebra` being the
@@ -582,7 +583,8 @@ theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra
     {x y : L} (hx : x ∈ borelSubalgebra H b) (hy : y ∈ borelSubalgebra H b) :
     ⁅x, y⁆ ∈ positiveNilradical H b := by
   rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
-  exact (positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H
+  exact (positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H.toSubmodule
+    (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
     (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy
 
 /-! ### The triangular decomposition -/

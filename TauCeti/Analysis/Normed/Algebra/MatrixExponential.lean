@@ -309,10 +309,11 @@ topology on the matrices. -/
 theorem StrictBlockTriangular.isUpperUnitriangular_normedSpace_exp [Ring R] [Algebra ℚ R]
     [TopologicalSpace (Matrix n n R)] [IsTopologicalRing (Matrix n n R)] [LinearOrder n]
     {M : Matrix n n R} (hM : M.StrictBlockTriangular id) :
-    (NormedSpace.exp M).IsUpperUnitriangular :=
-  (isUpperUnitriangular_def _).2
-    ⟨fun _ _ hij ↦ (hM.normedSpace_exp_apply_of_le hij.le).trans (one_apply_ne hij.ne'),
-      fun i ↦ (hM.normedSpace_exp_apply_of_le le_rfl).trans (one_apply_eq i)⟩
+    (NormedSpace.exp M).IsUpperUnitriangular := by
+  rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp]
+  -- the finite statement uses the decidable equality of the linear order
+  obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  exact IsUpperTriangular.isUpperUnitriangular_exp hM.blockTriangular fun _ ↦ hM le_rfl
 
 /-- The exponential of a strictly block-triangular matrix over a commutative `ℚ`-algebra has
 determinant one, for any ring topology on the matrices. -/

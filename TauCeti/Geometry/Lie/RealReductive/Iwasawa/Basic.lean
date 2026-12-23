@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Solvable
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
+import Mathlib.Analysis.Convex.Cone.Dual
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Model
 import TauCeti.Geometry.Lie.RealReductive.Polar
@@ -228,21 +230,14 @@ theorem add_mem_positiveRestrictedRoots {μ ν : Dual ℝ D.𝔞} (hμ : μ ∈ 
 /-! ### The closed positive chamber -/
 
 /-- The closed positive chamber `{X ∈ 𝔞 | μ X ≥ 0 for every positive restricted root μ}`. -/
-def chamber : PointedCone ℝ (LeftInvariantDerivation I G) where
-  carrier := {X | ∃ hX : X ∈ D.𝔞, ∀ μ ∈ D.positiveRestrictedRoots, 0 ≤ μ ⟨X, hX⟩}
-  add_mem' := by
-    rintro X Y ⟨hX, hX'⟩ ⟨hY, hY'⟩
-    refine ⟨add_mem hX hY, fun μ hμ ↦ ?_⟩
-    exact (add_nonneg (hX' μ hμ) (hY' μ hμ)).trans_eq (map_add μ ⟨X, hX⟩ ⟨Y, hY⟩).symm
-  zero_mem' := ⟨zero_mem _, fun μ _ ↦ (map_zero μ).ge⟩
-  smul_mem' := by
-    rintro c X ⟨hX, hX'⟩
-    refine ⟨D.𝔞.smul_mem (c : ℝ) hX, fun μ hμ ↦ ?_⟩
-    exact (mul_nonneg c.val_nonneg (hX' μ hμ)).trans_eq (map_smul μ (c : ℝ) ⟨X, hX⟩).symm
+def chamber : PointedCone ℝ (LeftInvariantDerivation I G) :=
+  (PointedCone.dual (LinearMap.id : Dual ℝ D.𝔞 →ₗ[ℝ] Dual ℝ D.𝔞) D.positiveRestrictedRoots).map
+    D.𝔞.subtype
 
 theorem mem_chamber {X : LeftInvariantDerivation I G} :
     X ∈ D.chamber ↔ ∃ hX : X ∈ D.𝔞, ∀ μ ∈ D.positiveRestrictedRoots, 0 ≤ μ ⟨X, hX⟩ :=
-  Iff.rfl
+  ⟨fun ⟨Y, hY, hYX⟩ ↦ hYX ▸ ⟨Y.property, fun _ hμ ↦ hY hμ⟩,
+    fun ⟨hX, h⟩ ↦ ⟨⟨X, hX⟩, fun μ hμ ↦ h μ hμ, rfl⟩⟩
 
 @[simp]
 theorem coe_mem_chamber {X : D.𝔞} :
@@ -257,36 +252,15 @@ theorem span_chamber :
     Submodule.span ℝ (D.chamber : Set (LeftInvariantDerivation I G)) = D.𝔞 := by
   have h := ((exists_regular_iff D.isMaximalAbelianInP.le_cartanP
     D.positiveRestrictedRoots_subset).1 D.exists_regular).2
-  have himage : (D.chamber : Set (LeftInvariantDerivation I G)) =
-      D.𝔞.subtype '' {X : D.𝔞 | ∀ μ ∈ D.positiveRestrictedRoots, 0 ≤ μ X} := by
-    ext X
-    exact ⟨fun hX ↦ ⟨⟨X, D.chamber_subset hX⟩, D.coe_mem_chamber.1 hX, rfl⟩,
-      fun ⟨Y, hY, hYX⟩ ↦ hYX ▸ D.coe_mem_chamber.2 hY⟩
-  rw [himage, Submodule.span_image, h, Submodule.map_subtype_top]
+  rw [chamber, PointedCone.coe_map, Submodule.span_image]
+  exact (congrArg _ h).trans D.𝔞.map_subtype_top
 
 /-- The closed positive chamber is closed. -/
 theorem isClosed_chamber : IsClosed (D.chamber : Set (LeftInvariantDerivation I G)) := by
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  have himage : (D.chamber : Set (LeftInvariantDerivation I G)) =
-      Subtype.val '' {X : D.𝔞 | ∀ μ ∈ D.positiveRestrictedRoots, 0 ≤ μ X} := by
-    ext X
-    exact ⟨fun hX ↦ ⟨⟨X, D.chamber_subset hX⟩, D.coe_mem_chamber.1 hX, rfl⟩,
-      fun ⟨Y, hY, hYX⟩ ↦ hYX ▸ D.coe_mem_chamber.2 hY⟩
-  rw [himage]
-  refine D.𝔞.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isClosedMap _ ?_
-  simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun μ ↦ isClosed_iInter fun _ ↦
-    isClosed_le continuous_const μ.continuous_of_finiteDimensional
-
-/-- Restricted roots vanish on the elements of `𝔞` which are central in `𝔤`. -/
-theorem restrictedRoot_apply_eq_zero {μ : Dual ℝ D.𝔞} (hμ : μ ∈ D.𝔞.restrictedRoots) {Z : D.𝔞}
-    (hZ : (Z : LeftInvariantDerivation I G) ∈
-      LieAlgebra.center ℝ (LeftInvariantDerivation I G)) : μ Z = 0 := by
-  obtain ⟨X, hX, hX0⟩ := (Submodule.ne_bot_iff _).1 (Submodule.mem_restrictedRoots.1 hμ).2
-  have h := Submodule.mem_restrictedRootSpace.1 hX Z
-  rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ _ _ _).1 hZ X, neg_zero] at h
-  exact (smul_eq_zero.1 h.symm).resolve_right hX0
+  exact D.𝔞.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isClosedMap _ <|
+    PointedCone.isClosed_dual fun μ ↦ μ.continuous_of_finiteDimensional
 
 /-- **The split centre is in the lineality space of the chamber**: the closed positive chamber is
 stable under translation by the elements of `𝔞` which are central in `𝔤`. -/
@@ -294,8 +268,8 @@ theorem add_mem_chamber_of_mem_center {X Z : LeftInvariantDerivation I G} (hX : 
     (hZ : Z ∈ LieAlgebra.center ℝ (LeftInvariantDerivation I G)) (hZ𝔞 : Z ∈ D.𝔞) :
     X + Z ∈ D.chamber := by
   refine add_mem hX (D.mem_chamber.2 ⟨hZ𝔞, fun μ hμ ↦ ?_⟩)
-  exact (D.restrictedRoot_apply_eq_zero (D.positiveRestrictedRoots_subset hμ)
-    (Z := ⟨Z, hZ𝔞⟩) hZ).ge
+  exact (Submodule.apply_eq_zero_of_mem_restrictedRoots_of_mem_center
+    (D.positiveRestrictedRoots_subset hμ) (H := ⟨Z, hZ𝔞⟩) hZ).ge
 
 end IwasawaData
 

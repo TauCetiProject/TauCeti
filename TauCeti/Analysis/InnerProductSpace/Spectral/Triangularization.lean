@@ -49,6 +49,26 @@ namespace LieSubalgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+/-- **Engel's filtration.** For a Lie algebra `𝔫` of nilpotent operators on `V`, the submodules
+`F 0 = 0` and `F (k + 1) = {v | ∀ x ∈ 𝔫, x v ∈ F k}` increase to `V`. -/
+private theorem exists_filtration_of_forall_isNilpotent (𝔫 : LieSubalgebra 𝕜 (End 𝕜 V))
+    (hnil : ∀ x ∈ 𝔫, IsNilpotent x) :
+    ∃ F : ℕ → Submodule 𝕜 V, F 0 = ⊥ ∧ (∀ {k v}, v ∈ F (k + 1) ↔ ∀ x ∈ 𝔫, x v ∈ F k) ∧
+      Monotone F ∧ ∃ m, F m = ⊤ := by
+  have hbr (x : 𝔫) (v : V) : ⁅x, v⁆ = (x : End 𝕜 V) v := rfl
+  -- the upper central series of the `𝔫`-module `V`
+  let F : ℕ → Submodule 𝕜 V := fun k ↦ ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).toSubmodule
+  have hFs {k : ℕ} {v : V} : v ∈ F (k + 1) ↔ ∀ x ∈ 𝔫, x v ∈ F k := by
+    simp only [F, LieSubmodule.mem_toSubmodule, LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer,
+      hbr, Subtype.forall]
+  have hFmono : Monotone F := monotone_nat_of_le_succ fun k ↦ by
+    intro v hv
+    exact hFs.2 fun x hx ↦ ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).lie_mem (x := ⟨x, hx⟩) hv
+  have : LieModule.IsNilpotent 𝔫 V :=
+    (LieModule.isNilpotent_iff_forall' (R := 𝕜)).2 fun x ↦ hnil x x.property
+  obtain ⟨m, hm⟩ := (LieModule.isNilpotent_iff_exists_ucs_eq_top 𝕜).1 this
+  exact ⟨F, rfl, hFs, hFmono, m, congrArg LieSubmodule.toSubmodule hm⟩
+
 /-- **Orthonormal triangularization.** Let `𝔫` be a Lie algebra of nilpotent operators on `V` and
 `T i` commuting symmetric operators with `[T i, 𝔫] ⊆ 𝔫`. Then `V` has an orthonormal basis of joint
 eigenvectors of the `T i` in which every operator of `𝔫` is strictly upper triangular. -/
@@ -58,21 +78,7 @@ theorem exists_orthonormalBasis_apply_eq_smul_and_inner_apply_eq_zero
     (h𝔫 : ∀ i, ∀ x ∈ 𝔫, ⁅T i, x⁆ ∈ 𝔫) :
     ∃ (b : OrthonormalBasis (Fin (finrank 𝕜 V)) 𝕜 V) (χ : ι → Fin (finrank 𝕜 V) → 𝕜),
       (∀ i j, T i (b j) = χ i j • b j) ∧ ∀ x ∈ 𝔫, ∀ i j, j ≤ i → ⟪b i, x (b j)⟫_𝕜 = 0 := by
-  have hbr (x : 𝔫) (v : V) : ⁅x, v⁆ = (x : End 𝕜 V) v := rfl
-  -- the upper central series of the `𝔫`-module `V`
-  let F : ℕ → Submodule 𝕜 V := fun k ↦ ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).toSubmodule
-  have hF0 : F 0 = ⊥ := rfl
-  have hFs {k : ℕ} {v : V} : v ∈ F (k + 1) ↔ ∀ x ∈ 𝔫, x v ∈ F k := by
-    simp only [F, LieSubmodule.mem_toSubmodule, LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer,
-      hbr, Subtype.forall]
-  have hFmono : Monotone F := monotone_nat_of_le_succ fun k ↦ by
-    intro v hv
-    exact hFs.2 fun x hx ↦ ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).lie_mem (x := ⟨x, hx⟩) hv
-  obtain ⟨m, hm⟩ : ∃ m, F m = ⊤ := by
-    have : LieModule.IsNilpotent 𝔫 V :=
-      (LieModule.isNilpotent_iff_forall' (R := 𝕜)).2 fun x ↦ hnil x x.property
-    obtain ⟨m, hm⟩ := (LieModule.isNilpotent_iff_exists_ucs_eq_top 𝕜).1 this
-    exact ⟨m, congrArg LieSubmodule.toSubmodule hm⟩
+  obtain ⟨F, hF0, hFs, hFmono, m, hm⟩ := 𝔫.exists_filtration_of_forall_isNilpotent hnil
   have hTF (i : ι) (k : ℕ) : ∀ v ∈ F k, T i v ∈ F k := by
     induction k with
     | zero => simp [hF0]

@@ -27,9 +27,10 @@ and no smooth structure.
 public section
 
 open Set NormedSpace
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Matrix.Norms.Operator
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] ContMDiffMul.boundarylessManifold
 
 namespace LieSubalgebra
 
@@ -37,18 +38,16 @@ open TauCeti TauCeti.Lie
 
 variable {n : ℕ} {𝕜 : Type} [RCLike 𝕜]
 
-section Norm
-
-open scoped Matrix.Norms.Operator
-
-attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
-attribute [local instance] Matrix.linftyOpTopologicalSpace
-attribute [local instance] ContMDiffMul.boundarylessManifold
-
-private theorem exists_mem_exp_eq (S : LieSubalgebra ℝ (Matrix (Fin n) (Fin n) 𝕜))
+/-- **The exponential of a Lie algebra of triangular matrices is closed under multiplication.** If
+`S` is a real Lie algebra of upper-triangular matrices with real diagonal, the product of the
+exponentials of two elements of `S` is the exponential of an element of `S`. -/
+theorem exists_mem_exp_eq_exp_mul_exp (S : LieSubalgebra ℝ (Matrix (Fin n) (Fin n) 𝕜))
     (hS : ∀ A ∈ S, A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0)
     {A B : Matrix (Fin n) (Fin n) 𝕜} (hA : A ∈ S) (hB : B ∈ S) :
     ∃ C ∈ S, exp C = exp A * exp B := by
+  let _ := NormedAddCommGroup.toSeminormedAddCommGroup (E := 𝕜)
+  let _ : TopologicalSpace (Matrix (Fin n) (Fin n) 𝕜) :=
+    Matrix.linftyOpTopologicalSpace (Fin n) (Fin n) 𝕜
   let f := posUpperTriangularLieAlgebraMap (𝕜 := 𝕜) (Fin n)
   obtain ⟨X, hX⟩ := (mem_range_posUpperTriangularLieAlgebraMap_iff (Fin n) A).2 (hS A hA)
   obtain ⟨Y, hY⟩ := (mem_range_posUpperTriangularLieAlgebraMap_iff (Fin n) B).2 (hS B hB)
@@ -58,20 +57,8 @@ private theorem exists_mem_exp_eq (S : LieSubalgebra ℝ (Matrix (Fin n) (Fin n)
   have h := mul_mem (hmem (hX.symm ▸ hA : f X ∈ S)) (hmem (hY.symm ▸ hB : f Y ∈ S))
   rw [← SetLike.mem_coe, coe_integralLeafSubgroup_posUpperTriangular] at h
   obtain ⟨Z, hZ, hZe⟩ := h
-  refine ⟨f Z, hZ, ?_⟩
-  rw [← hX, ← hY, ← coe_lieExp_posUpperTriangular, ← coe_lieExp_posUpperTriangular,
-    ← coe_lieExp_posUpperTriangular, hZe]
-  rfl
-
-end Norm
-
-/-- **The exponential of a Lie algebra of triangular matrices is closed under multiplication.** If
-`S` is a real Lie algebra of upper-triangular matrices with real diagonal, the product of the
-exponentials of two elements of `S` is the exponential of an element of `S`. -/
-theorem exists_mem_exp_eq_exp_mul_exp (S : LieSubalgebra ℝ (Matrix (Fin n) (Fin n) 𝕜))
-    (hS : ∀ A ∈ S, A.IsUpperTriangular ∧ ∀ i, RCLike.im (A i i) = 0)
-    {A B : Matrix (Fin n) (Fin n) 𝕜} (hA : A ∈ S) (hB : B ∈ S) :
-    ∃ C ∈ S, exp C = exp A * exp B :=
-  exists_mem_exp_eq S hS hA hB
+  refine ⟨f Z, hZ, (coe_lieExp_posUpperTriangular _ Z).symm.trans ?_⟩
+  rw [hZe, ← hX, ← hY]
+  exact congrArg₂ (· * ·) (coe_lieExp_posUpperTriangular _ X) (coe_lieExp_posUpperTriangular _ Y)
 
 end LieSubalgebra
