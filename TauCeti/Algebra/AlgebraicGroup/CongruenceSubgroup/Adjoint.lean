@@ -26,6 +26,8 @@ such a map as an `R`-valued tangent vector and proves that conjugation by a poin
   `Ad(g)` of the tangent vector of `x`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupMapOfCotangent`: the homomorphism `G'(R)_I → G(R)_I` given
   by a linear map from the cotangent space of `G` to that of `G'`.
+* `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent`: on
+  linear maps of cotangent spaces, this homomorphism is composition with the given map.
 * `TauCeti.HopfAlgebra.congruenceSubgroupMapOfCotangent_mapValue`: this homomorphism is natural in
   `R`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupMapOfCotangent_mapDomain`: for a section of the cotangent
@@ -83,9 +85,9 @@ theorem toConv_congruenceTangentVector (x : congruenceSubgroup k H I) :
     toConv (congruenceTangentVector hI x : H →ₗ[k] CounitAlgebra k H R) =
       toConv (pointInCounitAlgebra R x.val).ofConv.toLinearMap - 1 := by
   refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
-  have hx := pointInCounitAlgebra_apply R x.val h
-  exact (congruenceTangentVector_apply hI x h).trans
-    (congrArg (· - algebraMap k R (counit h)) hx.symm)
+  rw [ofConv_sub, LinearMap.sub_apply, LinearMap.convOne_apply, CounitAlgebra.algebraMap_base,
+    ofConv_toConv, ofConv_toConv, AlgHom.toLinearMap_apply, pointInCounitAlgebra_apply]
+  exact congruenceTangentVector_apply hI x h
 
 /-- The point `g x g⁻¹`, as a linear map with values in the counit coefficients, is the convolution
 product of `g`, `x` and `g⁻¹`. -/
@@ -125,16 +127,23 @@ noncomputable def congruenceSubgroupMapOfCotangent :
     (LinearMap.lcomp k I s).toAddMonoidHom.toMultiplicative.comp
       (congruenceSubgroupEquivCotangentHom k H' hI).toMonoidHom
 
+/-- On the linear maps from the cotangent spaces to `I`, the homomorphism
+`congruenceSubgroupMapOfCotangent` is composition with `s`. -/
+@[simp]
+theorem congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent
+    (x : congruenceSubgroup k H' I) :
+    congruenceSubgroupEquivCotangentHom k H hI (congruenceSubgroupMapOfCotangent hI s x) =
+      .ofAdd ((congruenceSubgroupEquivCotangentHom k H' hI x).toAdd ∘ₗ s) :=
+  (congruenceSubgroupEquivCotangentHom k H hI).apply_symm_apply _
+
 /-- The tangent vector of the image is the composition of the linear map of `x` with `s`. -/
 theorem congruenceTangentVector_congruenceSubgroupMapOfCotangent (x : congruenceSubgroup k H' I) :
     congruenceTangentVector hI (congruenceSubgroupMapOfCotangent hI s x) =
       cotangentLinearEquiv
         (cotangentLinearEquiv.symm (congruenceTangentVector hI x) ∘ₗ s) := by
-  have h : congruenceSubgroupEquivCotangentHom k H hI (congruenceSubgroupMapOfCotangent hI s x) =
-      .ofAdd ((congruenceSubgroupEquivCotangentHom k H' hI x).toAdd ∘ₗ s) :=
-    (congruenceSubgroupEquivCotangentHom k H hI).apply_symm_apply _
-  rw [congruenceTangentVector_def, congruenceTangentVector_def, LinearEquiv.symm_apply_apply, h,
-    toAdd_ofAdd, LinearMap.comp_assoc]
+  rw [congruenceTangentVector_def, congruenceTangentVector_def, LinearEquiv.symm_apply_apply,
+    congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent, toAdd_ofAdd,
+    LinearMap.comp_assoc]
 
 /-- The value of the image at `h`, if `s` sends the class of `h` to the class of `h'`. -/
 theorem congruenceSubgroupMapOfCotangent_apply (x : congruenceSubgroup k H' I) (h : H) (h' : H')

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Centralizer.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Adjoint
 import TauCeti.RingTheory.Smooth.QuotientLift
 
@@ -65,24 +66,6 @@ namespace TauCeti.GeneralLinear
 open BialgHom
 
 variable {k : Type u} [Field k] {n : ℕ} {C : Type w} [CommRing C] [Bialgebra k C]
-
-/-- The linear equations of the centralizer in `GL_n`: a point with matrix `M` centralizes `L`
-exactly when `M` commutes with the matrix of `π`, in matrices over `A ⊗[k] C`. -/
-private theorem centralizerHopfIdeal_le_ker_iff_sum_tmul (π : coordinateHopfAlgebra k n →ₐc[k] C)
-    {A : Type*} [CommRing A] [Algebra k A] (a : WithConv (coordinateHopfAlgebra k n →ₐ[k] A)) :
-    (centralizerHopfIdeal π).toIdeal ≤
-        RingHom.ker (a.ofConv : coordinateHopfAlgebra k n →+* A) ↔
-      ∀ i j,
-        ∑ l, (pointsMulEquiv n a).val i l ⊗ₜ[k] (pointsMulEquiv n (toConv π.toAlgHom)).val l j =
-        ∑ l, (pointsMulEquiv n a).val l j ⊗ₜ[k] (pointsMulEquiv n (toConv π.toAlgHom)).val i l := by
-  have hπ (f : C →ₐ[k] A ⊗[k] C) :
-      mapDomain π (toConv f) = AlgHom.mapValue f (toConv π.toAlgHom) := by
-    rw [mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv]
-  rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective π a (AlgHom.id k _)
-    Function.injective_id, commute_iff_eq, ← (pointsMulEquiv n).injective.eq_iff, map_mul,
-    map_mul, hπ, pointsMulEquiv_mapValue, pointsMulEquiv_mapValue, Units.ext_iff,
-    ← Matrix.ext_iff]
-  simp [Matrix.mul_apply]
 
 /-- **Centralizers in `GL_n` are formally smooth.** Over a field, the scheme-theoretic centralizer
 of each homomorphism from an affine group to `GL_n`, for example of each closed subgroup, is
