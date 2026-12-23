@@ -19,7 +19,6 @@ import TauCeti.RingTheory.Ideal.Quotient.LinearEquiv
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.PruferDomain.Dedekind
 import TauCeti.RingTheory.PruferDomain.Projective
-import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # The index of a top exterior power

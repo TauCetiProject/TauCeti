@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.FreeModule.Filtration
 import Mathlib.RingTheory.Flat.Rank
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Pi
@@ -47,8 +46,6 @@ rank loci uniformly.
 At a maximal ideal `P`, the rank of a finite flat module is the dimension of its reduction modulo
 `P`, the form in which Mathlib's freeness criterion over semilocal rings,
 `Module.free_of_flat_of_finrank_eq`, takes its hypothesis.
-Over a domain this gives a linear dependence modulo `P • M` among elements of a proper submodule
-which contains `P • M`.
 
 ## Main declarations
 
@@ -76,9 +73,6 @@ which contains `P • M`.
 * `Module.finrank_quotient_tensorProduct_eq_rankAtStalk`: the rank of a finite flat module at a
   maximal ideal `P` is the dimension of its reduction modulo `P`.
 * `Module.finrank_quotient_tensorProduct_eq_finrank`: over a domain, that rank is `finrank R M`.
-* `Ideal.exists_sum_smul_mem_smul_top`: in a finite flat module over a domain, at least
-  `finrank R M` elements of a proper submodule which contains `p • M` are linearly dependent
-  modulo `p • M`.
 * `TauCeti.Module.finrank_eq_of_rankAtStalk_eq`: a free module of constant rank `n` over a
   nontrivial ring has `Module.finrank` equal to `n`.
 * `TauCeti.Module.finrank_tensorProduct_eq_of_rankAtStalk_eq`: a finite flat module of constant rank
@@ -391,47 +385,6 @@ theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommR
     rw [rankAtStalk_eq, Ideal.finrank_fiber_eq_finrank]
 
 end Module
-
-namespace Ideal
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-open TensorProduct in
-/-- Let `M` be a finite flat module over a domain, `p` a maximal ideal and `N` a proper submodule
-of `M` which contains `p • M`. Any `n` elements of `N` with `finrank R M ≤ n` are linearly
-dependent modulo `p • M`: some linear combination of them lies in `p • M`, with a coefficient
-outside `p`. -/
-theorem exists_sum_smul_mem_smul_top [IsDomain R] [Module.Finite R M] [Module.Flat R M]
-    (p : Ideal R) [p.IsMaximal] {n : ℕ} (hn : Module.finrank R M ≤ n) (N : Submodule R M)
-    (hpN : p • ⊤ ≤ N) (e : M) (he : e ∉ N)
-    (x : Fin n → M) (hx : ∀ i, x i ∈ N) :
-    ∃ (c : Fin n → R) (j : Fin n), c j ∉ p ∧ ∑ i, c i • x i ∈ p • (⊤ : Submodule R M) := by
-  let := Ideal.Quotient.field p
-  have h0 (m : M) : (1 : R ⧸ p) ⊗ₜ[R] m = 0 ↔ m ∈ p • (⊤ : Submodule R M) := by
-    rw [← (quotTensorEquivQuotSMul M p).map_eq_zero_iff, quotTensorEquivQuotSMul_mk_one_tmul,
-      Submodule.Quotient.mk_eq_zero]
-  have hsum (c : Fin n → R) : ∑ i, Ideal.Quotient.mk p (c i) • (1 : R ⧸ p) ⊗ₜ[R] x i =
-      (1 : R ⧸ p) ⊗ₜ[R] ∑ i, c i • x i := by
-    rw [tmul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← Ideal.Quotient.algebraMap_eq, algebraMap_smul, tmul_smul]
-  have hdep : ¬ LinearIndependent (R ⧸ p) fun i ↦ (1 : R ⧸ p) ⊗ₜ[R] x i := by
-    intro hli
-    have hdim := Module.finrank_quotient_tensorProduct_eq_finrank M p
-    have htop := hli.span_eq_top_of_card_eq_finrank' <| le_antisymm
-      hli.fintype_card_le_finrank (by rw [hdim, Fintype.card_fin]; exact hn)
-    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun (R ⧸ p)).1
-      (htop ▸ Submodule.mem_top : (1 : R ⧸ p) ⊗ₜ[R] e ∈ _)
-    choose r hr using fun i ↦ Ideal.Quotient.mk_surjective (c i)
-    simp_rw [← hr, hsum] at hc
-    rw [eq_comm, ← sub_eq_zero, ← tmul_sub, h0] at hc
-    exact he <| (N.sub_mem_iff_left (_root_.sum_mem fun i _ ↦ N.smul_mem _ (hx i))).1 (hpN hc)
-  obtain ⟨c, hc, j, hj⟩ := Fintype.not_linearIndependent_iff.1 hdep
-  choose r hr using fun i ↦ Ideal.Quotient.mk_surjective (c i)
-  simp_rw [← hr, hsum, h0] at hc
-  exact ⟨r, j, fun h ↦ hj <| by rw [← hr, Ideal.Quotient.eq_zero_iff_mem.2 h], hc⟩
-
-end Ideal
 
 namespace TauCeti.Module
 
