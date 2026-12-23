@@ -16,10 +16,18 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 -- interval integral of `t ^ s`, used only inside the proof of
 -- `TauCeti.lintegral_ofReal_rpow_Ioo`.
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+-- `TauCeti.Analysis.SpecialFunctions.Pow.Real` is imported privately: it supplies
+-- `Real.mul_rpow_of_nonneg_left`, used only inside the proof of
+-- `TauCeti.setLIntegral_comp_mul_left_mul_rpow`.
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 -- `TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables` is imported privately: it supplies
 -- `setLIntegral_comp_preimage_of_map_eq_smul`, used only inside the proof of
 -- `TauCeti.setLIntegral_comp_mul_left_mul_rpow`.
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+-- `TauCeti.MeasureTheory.Integral.Lebesgue.Basic` is imported privately: it supplies
+-- `exists_measurable_le_lintegral_rpow_eq`, used only inside the proof of
+-- `MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul`.
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Lower integrals of a real power, and the layer cake formula in `ℝ≥0∞`
@@ -155,6 +163,18 @@ theorem lintegral_ofReal_rpow_Ioo (hs : -1 < s) {a : ℝ} (ha : 0 ≤ a) :
   rw [← ofReal_integral_eq_lintegral_ofReal hint hnn, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le ha, integral_rpow (Or.inl hs), Real.zero_rpow hs1.ne',
     sub_zero]
+
+/-- The lower integral over `(0, a)` of `ENNReal.ofReal (t ^ b) ^ p`, for real exponents
+`b` and `p`, is `a ^ (b * p + 1) / (b * p + 1)` when `-1 < b * p` and `0 ≤ a`. -/
+theorem lintegral_ofReal_rpow_rpow_Ioo {b p a : ℝ} (h : -1 < b * p) (ha : 0 ≤ a) :
+    ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ b) ^ p =
+      ENNReal.ofReal (a ^ (b * p + 1) / (b * p + 1)) := by
+  calc _ = ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ (b * p)) := by
+        apply setLIntegral_congr_fun measurableSet_Ioo
+        intro t ht
+        dsimp only
+        rw [ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos ht.1 _), ← Real.rpow_mul ht.1.le]
+    _ = _ := lintegral_ofReal_rpow_Ioo h ha
 
 /-- The lower integral of `t ^ s` over a bounded interval `(0, a)` diverges for `s ≤ -1` and
 `0 < a`: the power is not integrable at the origin. Together with
@@ -486,12 +506,11 @@ theorem setLIntegral_Ioi_rpow_mul_ite_le (hs : 0 < s) (a : ℝ≥0∞) {r : ℝ}
   simp only [sub_add_cancel, neg_neg, hsplit]
   exact le_of_eq (by ring)
 
-/-- Substituting `t = c s`, for `c > 0`, in a lower integral against the weight `t ^ q` over a set
-of nonnegative reals: the weight is homogeneous of degree `q`, so the substitution costs the factor
+/-- Substituting `t = c s`, for `c > 0`, in a lower integral against the weight `t ^ q` over any set
+of reals: the weight is homogeneous of degree `q`, so the substitution costs the factor
 `c ^ (-(q + 1))`. Here `T` is the preimage of `S` under `s ↦ c s`. -/
 theorem setLIntegral_comp_mul_left_mul_rpow (g : ℝ → ℝ≥0∞) {c : ℝ} (hc : 0 < c)
-    {S T : Set ℝ} (hT : MeasurableSet T) (hST : ∀ s, s ∈ T ↔ c * s ∈ S) (hT0 : T ⊆ Ici 0)
-    (q : ℝ) :
+    {S T : Set ℝ} (hST : ∀ s, s ∈ T ↔ c * s ∈ S) (q : ℝ) :
     ∫⁻ s in T, g (c * s) * ENNReal.ofReal (s ^ q) =
       ENNReal.ofReal (c ^ (-(q + 1))) * ∫⁻ t in S, g t * ENNReal.ofReal (t ^ q) := by
   set e := (Homeomorph.mulLeft₀ c hc.ne').toMeasurableEquiv
@@ -507,8 +526,8 @@ theorem setLIntegral_comp_mul_left_mul_rpow (g : ℝ → ℝ≥0∞) {c : ℝ} (
     abs_of_pos hc] at h
   have hcongr : ∫⁻ s in T, g (c * s) * ENNReal.ofReal ((c * s) ^ q) =
       ∫⁻ s in T, ENNReal.ofReal (c ^ q) * (g (c * s) * ENNReal.ofReal (s ^ q)) :=
-    setLIntegral_congr_fun hT fun s hs => by
-      rw [Real.mul_rpow hc.le (hT0 hs), ENNReal.ofReal_mul (Real.rpow_nonneg hc.le q)]
+    lintegral_congr fun s => by
+      rw [Real.mul_rpow_of_nonneg_left hc.le, ENNReal.ofReal_mul (Real.rpow_nonneg hc.le q)]
       ring
   rw [hcongr, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at h
   have hinv : ENNReal.ofReal (c ^ (-q)) * ENNReal.ofReal (c ^ q) = 1 := by
@@ -542,11 +561,11 @@ theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
   set w : ℝ → ℝ≥0∞ := fun t => ENNReal.ofReal (t ^ (p - 1))
   set I : ℝ → ℝ≥0∞ := fun N => ∫⁻ t in Ioo 0 N, m t * w t
   have hw : Measurable w := ENNReal.measurable_ofReal.comp (measurable_id.pow_const _)
-  have hscale := setLIntegral_comp_mul_left_mul_rpow m two_pos measurableSet_Ioo
+  have hscale := setLIntegral_comp_mul_left_mul_rpow m two_pos
     (S := Ioo 0 N) (T := Ioo 0 (N / 2)) (fun s => by
       simp only [mem_Ioo]
       constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith)
-    (fun s hs => le_of_lt hs.1) (p - 1)
+    (p - 1)
   rw [sub_add_cancel] at hscale
   have h2p : ENNReal.ofReal (2 ^ p) * ENNReal.ofReal (2 ^ (-p)) = 1 := by
     rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add two_pos]
@@ -744,14 +763,9 @@ theorem _root_.MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_
     (ν : Measure β) {u : β → ℝ≥0∞} {p : ℝ} (hp : 0 < p) :
     ∫⁻ x, u x ^ p ∂ν ≤ ENNReal.ofReal p *
       ∫⁻ t in Ioi (0 : ℝ), ν {x | ENNReal.ofReal t < u x} * ENNReal.ofReal (t ^ (p - 1)) := by
-  obtain ⟨g, hg, hgu, hint⟩ := exists_measurable_le_lintegral_eq ν (fun x ↦ u x ^ p)
-  let v := fun x ↦ g x ^ p⁻¹
-  have hv : Measurable v := hg.pow_const _
-  have hpow (x) : v x ^ p = g x := by simp [v, ← ENNReal.rpow_mul, hp.ne']
-  have hle (x) : v x ≤ u x :=
-    (ENNReal.rpow_le_rpow_iff hp).1 ((hpow x).trans_le (hgu x))
+  obtain ⟨v, hv, hle, hint⟩ := exists_measurable_le_lintegral_rpow_eq (μ := ν) u hp.le
   calc
-    ∫⁻ x, u x ^ p ∂ν = ∫⁻ x, v x ^ p ∂ν := by simpa only [hpow] using hint
+    ∫⁻ x, u x ^ p ∂ν = ∫⁻ x, v x ^ p ∂ν := hint
     _ = _ := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν hv.aemeasurable hp
     _ ≤ _ := by
       gcongr ENNReal.ofReal p * ?_

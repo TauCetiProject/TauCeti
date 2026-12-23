@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.WittVector.Truncated.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -29,7 +30,8 @@ Q_n(R) = W(R) ⧸ (℘ W(R) + ker (W(R) → W_n(R))).
 When `R` has characteristic `p`, Frobenius acts on Witt coordinates by `x ↦ x ^ p`, so it
 preserves the kernel of truncation and induces an operator `℘_n` on `W_n(R)`; then
 `Q_n(R) ≃ W_n(R) ⧸ ℘_n W_n(R)`. On the zeroth coordinate, `℘_n` is the Artin–Schreier
-polynomial `x ↦ x ^ p - x`.
+polynomial `x ↦ x ^ p - x`. In this characteristic a class of length `n + 1` is killed
+by `p` exactly when it vanishes at length `n`.
 
 For a field `F` of characteristic `p`, Artin–Schreier–Witt theory matches the cyclic subgroups of
 `Q_n(F)` with the cyclic extensions of `F` of degree dividing `p ^ n`: the extension attached to
@@ -44,6 +46,7 @@ built.
 * `TauCeti.truncatedArtinSchreierWitt p n R`: the operator `℘_n` on `W_n(R)`, for `R` of
   characteristic `p`.
 * `TauCeti.aswQuotient p R n`: the group `Q_n(R)`.
+* `TauCeti.aswQuotient.mkTruncated`: the class in `Q_n(R)` of any lift of a length-`n` vector.
 * `TauCeti.aswQuotient.truncate`: the projection `Q_n(R) → Q_m(R)` for `m ≤ n`.
 * `TauCeti.aswQuotient.map`: the map `Q_n(R) → Q_n(S)` induced by a ring homomorphism.
 * `TauCeti.aswQuotient.equivTruncated`: the isomorphism `Q_n(R) ≃ W_n(R) ⧸ ℘_n W_n(R)` in
@@ -52,14 +55,27 @@ built.
 
 ## Main results
 
+* `TauCeti.aswQuotient.truncate_mkTruncated` and `TauCeti.aswQuotient.map_mkTruncated`:
+  taking the class of a truncated vector commutes with projection and change of coefficients.
+  In characteristic `p`, `TauCeti.aswQuotient.equivTruncated_mkTruncated` and
+  `TauCeti.aswQuotient.equivTruncated_symm_mkTruncated` compute the correspondence with the
+  cokernel of `℘_n` in both directions.
 * `TauCeti.ker_artinSchreierWitt`: over a domain of characteristic `p`, the kernel of `℘` is the
-  image of the `p`-adic constants `ℤ_p = W(𝔽_p)`.
-* `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a perfect ring of characteristic `p`
-  in which every monic polynomial of positive degree has a root, for instance an algebraically
-  closed field; then every `Q_n` vanishes (`TauCeti.aswQuotient.subsingleton`).
+  image of the `p`-adic constants `ℤ_p = W(𝔽_p)`; elementwise this is
+  `TauCeti.artinSchreierWitt_eq_zero_iff`. At length `n`, the kernel of `℘_n` is the image of
+  the integers, `W_n(𝔽_p) = ℤ/p^n` (`TauCeti.ker_truncatedArtinSchreierWitt`).
+* `TauCeti.artinSchreierWitt_surjective_of_surjective_pow_sub_self`: in characteristic `p`, `℘`
+  is onto as soon as `x ↦ x ^ p - x` is onto the coefficient ring, perfect or not.
+* `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a ring of characteristic `p` in which
+  every monic polynomial of positive degree has a root, for instance an algebraically closed
+  field; then every `Q_n` vanishes (`TauCeti.aswQuotient.subsingleton`).
 * `TauCeti.artinSchreierWitt_verschiebung`: `℘ (V x) = p x - V x`, so multiplication by `p` on
   `Q_n(R)` is induced by the Verschiebung (`TauCeti.aswQuotient.pow_nsmul_mk`) and `Q_n(R)` is
   killed by `p ^ n` (`TauCeti.aswQuotient.pow_nsmul_eq_zero`).
+  In characteristic `p`, `℘` commutes with Verschiebung
+  (`TauCeti.artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt`).
+* `TauCeti.aswQuotient.p_nsmul_mk_eq_zero_iff`: in characteristic `p`, the kernel of
+  multiplication by `p` on `Q_{n+1}(R)` is the kernel of projection to `Q_n(R)`.
 * `TauCeti.aswQuotient.addOrderOf_mk_one`: the class of `1` in `Q_n(𝔽_p)` has order `p ^ n`.
 
 ## References
@@ -111,6 +127,20 @@ theorem artinSchreierWitt_verschiebung (x : 𝕎 p R) :
       x * p - _root_.WittVector.verschiebung x := by
   rw [artinSchreierWitt_apply, _root_.WittVector.frobenius_verschiebung]
 
+open _root_.WittVector in
+/-- In characteristic `p`, the Artin–Schreier–Witt operator commutes with Verschiebung. -/
+theorem artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt [CharP R p] (x : 𝕎 p R) :
+    artinSchreierWitt p R (verschiebung x) = verschiebung (artinSchreierWitt p R x) := by
+  simp only [artinSchreierWitt_apply, map_sub, verschiebung_frobenius_comm x]
+
+/-- In characteristic `p`, the `k`-th coordinate of `℘ (V^k x)` is `x₀ ^ p - x₀`. -/
+theorem coeff_artinSchreierWitt_iterate_verschiebung [CharP R p] (x : 𝕎 p R) (k : ℕ) :
+    (artinSchreierWitt p R (_root_.WittVector.verschiebung^[k] x)).coeff k =
+      x.coeff 0 ^ p - x.coeff 0 := by
+  rw [(Function.Commute.iterate_right
+      artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt k).eq,
+    _root_.WittVector.iterate_verschiebung_coeff_self, coeff_zero_artinSchreierWitt]
+
 /-- Over `𝔽_p`, Frobenius is the identity on `W(𝔽_p) = ℤ_p`, so `℘ = 0`. -/
 @[simp]
 theorem artinSchreierWitt_zmod : artinSchreierWitt p (ZMod p) = 0 := by
@@ -124,14 +154,89 @@ theorem ker_artinSchreierWitt [CharP R p] [IsDomain R] :
   ext x
   simp [artinSchreierWitt_apply, sub_eq_zero, WittVector.frobenius_eq_self_iff]
 
-/-- Over a perfect ring of characteristic `p` in which every monic polynomial of positive degree
-has a root, for instance an algebraically closed field of characteristic `p`, the
-Artin–Schreier–Witt operator is surjective. -/
-theorem artinSchreierWitt_surjective [CharP R p] [PerfectRing R p]
-    [IsAbsolutelyIntegrallyClosed R] :
-    Function.Surjective (artinSchreierWitt p R) := fun a ↦ by
-  obtain ⟨y, hy⟩ := _root_.WittVector.surjective_frobenius_sub_mul (p := p) (k := R) 1 a
-  exact ⟨y, by simpa [artinSchreierWitt_apply] using hy⟩
+/-- Over a domain of characteristic `p`, `℘ x = 0` exactly when `x` is a `p`-adic constant. -/
+theorem artinSchreierWitt_eq_zero_iff [CharP R p] [IsDomain R] {x : 𝕎 p R} :
+    artinSchreierWitt p R x = 0 ↔ ∃ z, WittVector.padicConstants p R z = x := by
+  rw [← AddMonoidHom.mem_ker, ker_artinSchreierWitt, Subring.mem_toAddSubgroup, RingHom.mem_range]
+
+/-- In characteristic `p`, the Artin–Schreier–Witt operator commutes with the Verschiebung:
+`V (℘ x) = ℘ (V x)`. -/
+theorem verschiebung_artinSchreierWitt [CharP R p] (x : 𝕎 p R) :
+    _root_.WittVector.verschiebung (artinSchreierWitt p R x) =
+      artinSchreierWitt p R (_root_.WittVector.verschiebung x) := by
+  rw [artinSchreierWitt_verschiebung, artinSchreierWitt_apply, map_sub,
+    _root_.WittVector.verschiebung_frobenius]
+
+/-- Over a ring of characteristic `p` on which the Artin–Schreier polynomial `x ↦ x ^ p - x` is
+surjective, for instance a separably closed field, the Artin–Schreier–Witt operator is
+surjective. No perfectness is assumed. -/
+theorem artinSchreierWitt_surjective_of_surjective_pow_sub_self [CharP R p]
+    (h : Function.Surjective fun x : R ↦ x ^ p - x) :
+    Function.Surjective (artinSchreierWitt p R) := by
+  -- The zeroth coordinate is solved by a root of `x ^ p - x = a₀`; the remaining coordinates by
+  -- the same procedure after a Verschiebung shift, since `℘` commutes with the Verschiebung.
+  -- `t c` is a root of `x ^ p - x = c`.
+  set t : R → R := Function.surjInv h
+  have ht (c : R) : t c ^ p - t c = c := Function.surjInv_eq h c
+  -- One step of the procedure: remove the zeroth coordinate and shift.
+  set step : 𝕎 p R → 𝕎 p R := fun a ↦
+    (a - artinSchreierWitt p R (_root_.WittVector.teichmuller p (t (a.coeff 0)))).shift 1
+  have hstep (a : 𝕎 p R) : a = artinSchreierWitt p R (_root_.WittVector.teichmuller p
+      (t (a.coeff 0))) + _root_.WittVector.verschiebung (step a) := by
+    set d := a - artinSchreierWitt p R (_root_.WittVector.teichmuller p (t (a.coeff 0)))
+    have hd : _root_.WittVector.verschiebung (d.shift 1) = d := by
+      rw [_root_.WittVector.verschiebung_shift d 0 fun i hi ↦ by
+        rw [Nat.lt_one_iff.mp hi, _root_.WittVector.sub_coeff_zero, coeff_zero_artinSchreierWitt,
+          _root_.WittVector.teichmuller_coeff_zero, ht, sub_self]]
+      ext k
+      rw [_root_.WittVector.shift_coeff, zero_add]
+    rw [hd, add_sub_cancel]
+  -- The solution: its `k`-th coordinate solves the zeroth coordinate after `k` steps.
+  set sol : 𝕎 p R → 𝕎 p R := fun a ↦ _root_.WittVector.mk p fun k ↦ t ((step^[k] a).coeff 0)
+  have hsol (a : 𝕎 p R) : sol a = _root_.WittVector.teichmuller p (t (a.coeff 0)) +
+      _root_.WittVector.verschiebung (sol (step a)) := by
+    have hdisj (k : ℕ) : (_root_.WittVector.teichmuller p (t (a.coeff 0))).coeff k = 0 ∨
+        (_root_.WittVector.verschiebung (sol (step a))).coeff k = 0 := by
+      rcases k with _ | k
+      · exact Or.inr (_root_.WittVector.verschiebung_coeff_zero _)
+      · exact Or.inl (_root_.WittVector.teichmuller_coeff_pos p _ _ k.succ_pos)
+    ext (_ | k) <;> rw [_root_.WittVector.coeff_add_of_disjoint _ _ _ hdisj]
+    · simp [sol]
+    · simp [sol, _root_.WittVector.teichmuller_coeff_pos p _ _ k.succ_pos,
+        _root_.WittVector.verschiebung_coeff_succ, Function.iterate_succ_apply]
+  have key (n : ℕ) : ∀ a, _root_.WittVector.truncate n (artinSchreierWitt p R (sol a)) =
+      _root_.WittVector.truncate n a := by
+    induction n with
+    | zero => exact fun _ ↦ TruncatedWittVector.ext fun i ↦ i.elim0
+    | succ n ih =>
+      intro a
+      conv_rhs => rw [hstep a]
+      rw [hsol a, map_add, ← verschiebung_artinSchreierWitt, map_add, map_add,
+        ← TruncatedWittVector.verschiebung_wittVector_truncate, ih,
+        TruncatedWittVector.verschiebung_wittVector_truncate]
+  refine fun a ↦ ⟨sol a, _root_.WittVector.ext fun k ↦ ?_⟩
+  simpa only [_root_.WittVector.coeff_truncate] using
+    congrArg (TruncatedWittVector.coeff ⟨k, k.lt_succ_self⟩) (key (k + 1) a)
+
+open Polynomial in
+/-- Over a ring of characteristic `p` in which every monic polynomial of positive degree has a
+root, for instance an algebraically closed field of characteristic `p`, the Artin–Schreier–Witt
+operator is surjective. No perfectness is assumed. -/
+theorem artinSchreierWitt_surjective [CharP R p] [IsAbsolutelyIntegrallyClosed R] :
+    Function.Surjective (artinSchreierWitt p R) :=
+  artinSchreierWitt_surjective_of_surjective_pow_sub_self fun c ↦ by
+    -- A root of the monic polynomial `X ^ p - (X + c)` of degree `p`.
+    have hp := (Fact.out : p.Prime).one_lt
+    have : Nontrivial R := CharP.nontrivial_of_char_ne_one hp.ne'
+    have hdeg : (X ^ p - (X + C c) : R[X]).natDegree = p := by
+      rw [natDegree_sub_eq_left_of_natDegree_lt, natDegree_X_pow]
+      rwa [natDegree_X_pow, natDegree_X_add_C]
+    obtain ⟨x, hx⟩ := IsAbsolutelyIntegrallyClosed.exists_root (X ^ p - (X + C c) : R[X])
+      ((monic_X_pow p).sub_of_left (by
+        rw [degree_X_pow, degree_X_add_C]
+        exact_mod_cast hp))
+      (hdeg ▸ zero_lt_one.trans hp)
+    exact ⟨x, by simpa [sub_sub, sub_eq_iff_eq_add'] using hx⟩
 
 end Operator
 
@@ -190,6 +295,35 @@ theorem coeff_truncatedArtinSchreierWitt_zero (hn : 0 < n) (x : TruncatedWittVec
   simp only [truncatedArtinSchreierWitt_wittVector_truncate, _root_.WittVector.coeff_truncate,
     coeff_zero_artinSchreierWitt]
 
+/-- Over a domain of characteristic `p`, the kernel of `℘_n` consists of the images of the
+integers, that is, of `W_n(𝔽_p) = ℤ/p^n`: a truncated Witt vector fixed by the coordinatewise
+`p`-th power map has all its coordinates in `𝔽_p`. -/
+theorem ker_truncatedArtinSchreierWitt [IsDomain R] :
+    (truncatedArtinSchreierWitt p n R).ker =
+      (Int.castAddHom (TruncatedWittVector p n R)).range := by
+  ext x
+  simp only [AddMonoidHom.mem_ker, AddMonoidHom.mem_range, Int.coe_castAddHom,
+    truncatedArtinSchreierWitt_apply, sub_eq_zero]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · let := ZMod.algebra R p
+    -- Every coordinate of `x` is a root of `X ^ p - X`, so comes from `𝔽_p`.
+    have hc (i : Fin n) : x.coeff i ∈ Set.range (algebraMap (ZMod p) R) := by
+      have h := congr_arg (TruncatedWittVector.coeff i) hx
+      rw [TruncatedWittVector.map_coeff, frobenius_def] at h
+      rwa [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap, ZMod.card]
+    choose c hc using hc
+    -- The truncated Witt vector over `𝔽_p` with coordinates `c` is an integer `m`.
+    obtain ⟨a, ha⟩ := (TruncatedWittVector.zmodEquivTrunc p n).surjective
+      (TruncatedWittVector.mk p c)
+    obtain ⟨m, rfl⟩ := ZMod.intCast_surjective a
+    refine ⟨m, ?_⟩
+    have hx' : TruncatedWittVector.map n (algebraMap (ZMod p) R) (TruncatedWittVector.mk p c) =
+        x := TruncatedWittVector.ext fun i ↦ by
+      rw [TruncatedWittVector.map_coeff, TruncatedWittVector.coeff_mk, hc]
+    rw [← hx', ← ha, map_intCast, map_intCast]
+  · rintro ⟨m, rfl⟩
+    rw [map_intCast]
+
 end Truncated
 
 section Quotient
@@ -247,6 +381,29 @@ instance : Subsingleton (aswQuotient p R 0) where
       rw [Submodule.mem_toAddSubgroup, RingHom.mem_ker]
       exact TruncatedWittVector.ext fun i ↦ i.elim0
 
+/-- The class of a truncated Witt vector, independent of its lift to the full Witt ring. -/
+def mkTruncated (n : ℕ) : TruncatedWittVector p n R →+ aswQuotient p R n :=
+  (_root_.WittVector.truncate n).toAddMonoidHom.liftOfRightInverse
+    -- The underlying function of the additive truncation map is truncateFun.
+    TruncatedWittVector.out TruncatedWittVector.truncateFun_out
+    ⟨QuotientAddGroup.mk' _, fun x hx ↦ by
+      rw [AddMonoidHom.mem_ker, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
+      refine AddSubgroup.mem_sup_right ?_
+      rw [Submodule.mem_toAddSubgroup, RingHom.mem_ker]
+      simpa using hx⟩
+
+/-- Evaluate the class using the zero-padded lift. -/
+theorem mkTruncated_apply (n : ℕ) (x : TruncatedWittVector p n R) :
+    mkTruncated n x = QuotientAddGroup.mk x.out :=
+  -- The lift along truncation evaluates the quotient map on its chosen right inverse.
+  (rfl)
+
+/-- Taking a class after Witt truncation gives the class of the original vector. -/
+@[simp↓]
+theorem mkTruncated_truncate (n : ℕ) (x : 𝕎 p R) :
+    mkTruncated n (_root_.WittVector.truncate n x) = QuotientAddGroup.mk x :=
+  AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ _
+
 /-- The projection `Q_n(R) → Q_m(R)` for `m ≤ n`, induced by the identity of `W(R)`. -/
 def truncate {m : ℕ} (h : m ≤ n) : aswQuotient p R n →+ aswQuotient p R m :=
   QuotientAddGroup.map _ _ (AddMonoidHom.id _) <|
@@ -258,6 +415,13 @@ def truncate {m : ℕ} (h : m ≤ n) : aswQuotient p R n →+ aswQuotient p R m 
 theorem truncate_mk {m : ℕ} (h : m ≤ n) (x : 𝕎 p R) :
     truncate h (QuotientAddGroup.mk x : aswQuotient p R n) = QuotientAddGroup.mk x :=
   QuotientAddGroup.map_mk _ _ _ _ x
+
+/-- Projecting the class of a truncated Witt vector takes the class of its projection. -/
+@[simp]
+theorem truncate_mkTruncated {m : ℕ} (h : m ≤ n) (x : TruncatedWittVector p n R) :
+    truncate h (mkTruncated n x) = mkTruncated m (TruncatedWittVector.truncate h x) := by
+  obtain ⟨x, rfl⟩ := _root_.WittVector.truncate_surjective p n R x
+  simp only [mkTruncated_truncate, truncate_mk, TruncatedWittVector.truncate_wittVector_truncate]
 
 /-- The projection `Q_n(R) → Q_m(R)` is surjective. -/
 theorem truncate_surjective {m : ℕ} (h : m ≤ n) :
@@ -288,6 +452,13 @@ theorem map_mk (f : R →+* S) (x : 𝕎 p R) :
       QuotientAddGroup.mk (_root_.WittVector.map f x) :=
   QuotientAddGroup.map_mk _ _ _ _ x
 
+/-- Taking the class of a truncated Witt vector commutes with change of coefficients. -/
+@[simp]
+theorem map_mkTruncated (f : R →+* S) (x : TruncatedWittVector p n R) :
+    map f (mkTruncated n x) = mkTruncated n (TruncatedWittVector.map n f x) := by
+  obtain ⟨x, rfl⟩ := _root_.WittVector.truncate_surjective p n R x
+  simp only [mkTruncated_truncate, map_mk, TruncatedWittVector.map_wittVector_truncate]
+
 @[simp]
 theorem map_id (a : aswQuotient p R n) : map (RingHom.id R) a = a := by
   induction a using QuotientAddGroup.induction_on
@@ -314,6 +485,31 @@ theorem p_nsmul_mk (x : 𝕎 p R) :
   refine AddSubgroup.mem_sup_left ⟨_root_.WittVector.verschiebung x, ?_⟩
   rw [artinSchreierWitt_verschiebung, nsmul_eq_mul]
   ring
+
+open _root_.WittVector in
+/-- In characteristic `p`, multiplication by `p` kills a class of length `n + 1` exactly when
+its truncation to length `n` is zero. -/
+@[simp]
+theorem p_nsmul_mk_eq_zero_iff [CharP R p] (x : 𝕎 p R) :
+    p • (QuotientAddGroup.mk x : aswQuotient p R (n + 1)) = 0 ↔
+      (QuotientAddGroup.mk x : aswQuotient p R n) = 0 := by
+  simp only [p_nsmul_mk, mk_eq_zero_iff]
+  constructor
+  · rintro ⟨y, hy⟩
+    have h₀ := congrArg (fun z : TruncatedWittVector p (n + 1) R ↦ z.coeff 0) hy
+    simp only [coeff_truncate, Fin.val_zero, coeff_zero_artinSchreierWitt,
+      verschiebung_coeff_zero, sub_eq_zero] at h₀
+    -- The Teichmüller digit of y is Frobenius-fixed, so only its tail contributes.
+    have ht : artinSchreierWitt p R (teichmuller p (y.coeff 0)) = 0 := by
+      rw [artinSchreierWitt_apply, frobenius_teichmuller, ← map_pow, h₀, sub_self]
+    rw [eq_teichmuller_add_verschiebung_shift y, map_add, ht, zero_add,
+      artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt] at hy
+    simp only [← TruncatedWittVector.verschiebung_wittVector_truncate] at hy
+    exact ⟨y.shift 1, TruncatedWittVector.verschiebung_injective n hy⟩
+  · rintro ⟨y, hy⟩
+    refine ⟨verschiebung y, ?_⟩
+    simp only [artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt,
+      ← TruncatedWittVector.verschiebung_wittVector_truncate, hy]
 
 /-- Multiplication by `p ^ k` on `Q_n(R)` is induced by the `k`-th iterate of the
 Verschiebung. -/
@@ -342,10 +538,10 @@ theorem subsingleton_of_surjective (h : Function.Surjective (artinSchreierWitt p
     induction b using QuotientAddGroup.induction_on with | H y =>
     exact QuotientAddGroup.eq.2 <| AddSubgroup.mem_sup_left (AddMonoidHom.mem_range.2 (h _))
 
-/-- Over a perfect ring of characteristic `p` in which every monic polynomial of positive degree
-has a root, for instance an algebraically closed field of characteristic `p`, every
+/-- Over a ring of characteristic `p` in which every monic polynomial of positive degree has a
+root, for instance an algebraically closed field of characteristic `p`, every
 Artin–Schreier–Witt group vanishes. -/
-theorem subsingleton [CharP R p] [PerfectRing R p] [IsAbsolutelyIntegrallyClosed R] :
+theorem subsingleton [CharP R p] [IsAbsolutelyIntegrallyClosed R] :
     Subsingleton (aswQuotient p R n) :=
   subsingleton_of_surjective artinSchreierWitt_surjective
 
@@ -378,11 +574,20 @@ theorem equivTruncated_mk (x : 𝕎 p R) :
       QuotientAddGroup.mk (_root_.WittVector.truncate n x) := by
   simp [equivTruncated, TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk]
 
+/-- In characteristic `p`, the class of a truncated Witt vector corresponds to its image
+in the cokernel of the truncated operator. -/
 @[simp]
-theorem equivTruncated_symm_mk (x : 𝕎 p R) :
-    (equivTruncated p R n).symm (QuotientAddGroup.mk (_root_.WittVector.truncate n x)) =
-      QuotientAddGroup.mk x := by
-  rw [AddEquiv.symm_apply_eq, equivTruncated_mk]
+theorem equivTruncated_mkTruncated (x : TruncatedWittVector p n R) :
+    equivTruncated p R n (mkTruncated n x) = QuotientAddGroup.mk x := by
+  obtain ⟨x, rfl⟩ := _root_.WittVector.truncate_surjective p n R x
+  rw [mkTruncated_truncate, equivTruncated_mk]
+
+/-- The inverse equivalence sends the image of a truncated vector in the cokernel of `℘_n`
+to its class in `Q_n(R)`. -/
+@[simp]
+theorem equivTruncated_symm_mkTruncated (x : TruncatedWittVector p n R) :
+    (equivTruncated p R n).symm (QuotientAddGroup.mk x) = mkTruncated n x := by
+  rw [AddEquiv.symm_apply_eq, equivTruncated_mkTruncated]
 
 end Truncated
 

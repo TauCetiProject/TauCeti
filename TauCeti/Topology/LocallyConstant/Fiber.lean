@@ -154,6 +154,12 @@ theorem coe_fiberClopens (f : LocallyConstant X α) (a : α) :
     (f.fiberClopens a : Set X) = f ⁻¹' {a} :=
   (rfl)
 
+/-- A property holds at every point of the fiber of `f` over `a` if and only if it holds at every
+`x` with `f x = a`. -/
+theorem forall_fiberClopens_iff {f : LocallyConstant X α} {a : α} {P : X → Prop} :
+    (∀ x : f.fiberClopens a, P x) ↔ ∀ x, f x = a → P x :=
+  ⟨fun h x hx ↦ h ⟨x, mem_fiberClopens.2 hx⟩, fun h x ↦ h x (mem_fiberClopens.1 x.property)⟩
+
 /-- Away from the value taken off the compact set, the compact-open and clopen fibers
 have the same underlying set. -/
 @[simp]

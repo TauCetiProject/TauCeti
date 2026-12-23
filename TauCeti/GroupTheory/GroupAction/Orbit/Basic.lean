@@ -59,6 +59,7 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
 * `MulAction.mem_orbit_zpowers_iff`: membership in the orbit under `Subgroup.zpowers g`.
+* `MulAction.instFiniteOrbit`: every orbit of a finite acting type is finite.
 -/
 
 public section
@@ -186,5 +187,13 @@ points `n • g +ᵥ x`, `n : ℤ`. -/]
 theorem mem_orbit_zpowers_iff {G α : Type*} [Group G] [MulAction G α] {g : G} {x y : α} :
     y ∈ orbit (Subgroup.zpowers g) x ↔ ∃ n : ℤ, g ^ n • x = y := by
   simp only [mem_orbit_iff, Subgroup.exists_zpowers, Subgroup.smul_def]
+
+/-- Every orbit of a finite acting type is finite. Low priority so `Subtype.finite` is tried first
+when the ambient type `α` is already finite. -/
+@[to_additive /-- Every additive orbit of a finite acting type is finite. Low priority so
+`Subtype.finite` is tried first when the ambient type `α` is already finite. -/]
+instance (priority := low) instFiniteOrbit {M α : Type*} [SMul M α] [Finite M] (a : α) :
+    Finite (orbit M a) :=
+  (Set.finite_range fun m : M ↦ m • a).to_subtype
 
 end MulAction

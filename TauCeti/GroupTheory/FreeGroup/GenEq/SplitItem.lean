@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Fin.Embedding
 public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.GroupTheory.FreeGroup.GenEq.Section
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!

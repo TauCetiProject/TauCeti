@@ -58,8 +58,7 @@ local notation "G" => InternalGrading.ofDecomposition ℳ
 local notation "H" => InternalGrading.ofDecomposition 𝒩
 local notation "GMN" => grading (𝒜 := ℬ) G H
 
-attribute [local instance] tensorGradedRight tensorGradedLeft
-  tensorGradedOuterLeft tensorGradedOuterRight
+attribute [local instance] tensorGradedOuterLeft tensorGradedOuterRight
 
 local notation "DL" => differential (isDGRightModule_tensorProduct hM hN) hP
 local notation "DR" => differential hM (isDGLeftModule_tensorProduct hN hP)
@@ -151,8 +150,7 @@ local notation "I" => InternalGrading.ofDecomposition ℳP
 local notation "GMN" => grading (𝒜 := ℬ) G H
 local notation "GNP" => grading (𝒜 := 𝒞) H I
 attribute [local instance 100] leftModule rightModule leftIsScalarTower rightIsScalarTower
-attribute [local instance] tensorGradedRight tensorGradedLeft
-  tensorGradedOuterLeft tensorGradedOuterRight
+attribute [local instance] tensorGradedOuterLeft tensorGradedOuterRight
 
 local notation "GL" => grading (𝒜 := 𝒞)
   (InternalGrading.ofDecomposition (InternalGrading.piece GMN)) I

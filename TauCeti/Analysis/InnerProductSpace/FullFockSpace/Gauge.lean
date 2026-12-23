@@ -79,7 +79,7 @@ private theorem norm_stepGauge_apply_le (T : H →L[𝕜] H) (n : ℕ)
     ‖stepGauge T n x‖ ≤ ‖T‖ * ‖x‖ := by
   rw [← (CompletedTensorPower.succEquiv 𝕜 H n).norm_map (stepGauge T n x),
     succEquiv_stepGauge, ← (CompletedTensorPower.succEquiv 𝕜 H n).norm_map x]
-  exact (T.rTensorCompletion _).le_of_opNorm_le (norm_rTensorCompletion_le T) _
+  exact norm_rTensorCompletion_apply_le T _
 
 private theorem stepGauge_add (S T : H →L[𝕜] H) (n : ℕ) :
     stepGauge (S + T) n = stepGauge S n + stepGauge T n := by
@@ -246,7 +246,7 @@ theorem gauge_id :
     (ContinuousLinearMap.id 𝕜 H).gauge = 1 - vacuumProj := by
   ext x (_ | n)
   · simp
-  · rw [gauge_apply_succ_eq_stepGauge, sub_apply, one_apply_eq_self, lp.coeFn_sub, Pi.sub_apply,
+  · rw [gauge_apply_succ_eq_stepGauge, sub_apply, one_apply_eq_self, FunLike.coe_sub, Pi.sub_apply,
       vacuumProj_apply_succ, sub_zero]
     exact DFunLike.congr_fun (stepGauge_id (𝕜 := 𝕜) (H := H) n) (x (n + 1))
 

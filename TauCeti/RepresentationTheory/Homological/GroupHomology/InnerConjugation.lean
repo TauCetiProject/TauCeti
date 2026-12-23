@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 import TauCeti.RepresentationTheory.Induction.DimensionShift
 
 /-!

@@ -432,7 +432,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 theorem isCartesianCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
     {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {f'' : a ⟶ e} {g'' : b ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g')
-    [IsCartesianCell α] [IsCartesianCell β]
+    [hα : IsCartesianCell α] [hβ : IsCartesianCell β]
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsCartesianCell (vcomp α β hf hg) := by
   subst hf hg
@@ -483,15 +483,15 @@ instance isCartesianCell_of_isIsoCell {a b c d : D} {m : Loose a b} {n : Loose c
       (CategoryTheory.Prod.mkHom f g)
       (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩))
 
-/-- Postcomposing a cell with an invertible cell preserves and reflects being cartesian. -/
-theorem IsCartesianCell.vcomp_iso_iff {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
-    {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
-    {f'' : a ⟶ e} {g'' : b ⟶ e'} [IsIso f'] [IsIso g']
-    (α : Cell m n f g) (β : Cell n p f' g') [IsIsoCell β]
+/-- Postcomposing a cell with a cartesian cell preserves and reflects being cartesian. -/
+theorem IsCartesianCell.vcomp_iff_of_isCartesianCell {a b c d e e' : D} {m : Loose a b}
+    {n : Loose c d} {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
+    {f'' : a ⟶ e} {g'' : b ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g')
+    [hβ : IsCartesianCell β]
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsCartesianCell (vcomp α β hf hg) ↔ IsCartesianCell α :=
   ⟨fun h => IsCartesianCell.of_vcomp α β hf hg (h := h),
-    fun _ => isCartesianCell_vcomp_of_eq α β hf hg⟩
+    fun hα => isCartesianCell_vcomp_of_eq α β hf hg (hα := hα) (hβ := hβ)⟩
 
 /-- Precomposing a cell with an invertible cell preserves and reflects being cartesian. -/
 theorem IsCartesianCell.iso_vcomp_iff {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
@@ -533,7 +533,7 @@ theorem isIsoCell_iff_isCartesianCell {a b c d : D} {m : Loose a b} {n : Loose c
 theorem isOpcartesianCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
     {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {f'' : a ⟶ e} {g'' : b ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g')
-    [IsOpcartesianCell α] [IsOpcartesianCell β]
+    [hα : IsOpcartesianCell α] [hβ : IsOpcartesianCell β]
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsOpcartesianCell (vcomp α β hf hg) := by
   subst hf hg
@@ -584,15 +584,15 @@ instance isOpcartesianCell_of_isIsoCell {a b c d : D} {m : Loose a b} {n : Loose
       (CategoryTheory.Prod.mkHom f g)
       (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩))
 
-/-- Precomposing a cell with an invertible cell preserves and reflects being opcartesian. -/
-theorem IsOpcartesianCell.iso_vcomp_iff {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
-    {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
-    {f'' : a ⟶ e} {g'' : b ⟶ e'} [IsIso f] [IsIso g]
-    (α : Cell m n f g) [IsIsoCell α] (β : Cell n p f' g')
+/-- Precomposing a cell with an opcartesian cell preserves and reflects being opcartesian. -/
+theorem IsOpcartesianCell.vcomp_iff_of_isOpcartesianCell {a b c d e e' : D} {m : Loose a b}
+    {n : Loose c d} {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
+    {f'' : a ⟶ e} {g'' : b ⟶ e'} (α : Cell m n f g) [hα : IsOpcartesianCell α]
+    (β : Cell n p f' g')
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsOpcartesianCell (vcomp α β hf hg) ↔ IsOpcartesianCell β :=
   ⟨fun h => IsOpcartesianCell.of_vcomp α β hf hg (h := h),
-    fun _ => isOpcartesianCell_vcomp_of_eq α β hf hg⟩
+    fun hβ => isOpcartesianCell_vcomp_of_eq α β hf hg (hα := hα) (hβ := hβ)⟩
 
 /-- Postcomposing a cell with an invertible cell preserves and reflects being opcartesian. -/
 theorem IsOpcartesianCell.vcomp_iso_iff {a b c d e e' : D} {m : Loose a b} {n : Loose c d}

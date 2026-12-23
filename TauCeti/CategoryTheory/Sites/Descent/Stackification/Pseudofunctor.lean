@@ -591,7 +591,9 @@ lemma pullObj_D_hom (q : V ⟶ U) (A : Obj.{w} J F U) ⦃T : C⦄ ⦃i i' : A.ι
     rw [← h, Category.assoc, Category.assoc, pullback.condition]) h h'
 
 /-- The pullback `pullObj q A` is identified with the pullback of `A` along `q`. -/
-def pullbackData (q : V ⟶ U) (A : Obj.{w} J F U) : PullbackData q A (pullObj q A) where
+-- The body is exposed so that local evaluations of transports along `pullbackData`, which mention
+-- its projections `β` and identifications `iso`, can be computed in other files.
+@[expose] def pullbackData (q : V ⟶ U) (A : Obj.{w} J F U) : PullbackData q A (pullObj q A) where
   α i := i
   β i := pullback.fst (A.f i) q
   w _ := pullback.condition
@@ -1063,19 +1065,20 @@ the category of descent data for `F` along `w`-small covering families of `U`, a
 @[expose] def stackification : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v u' v'} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun U ↦ Cat.of (Obj.{w} J F U.unop))
     (fun f ↦ pullFunctor J F f.unop) (fun U ↦ pullFunctorId J F U.unop)
-    (fun f g fg h ↦ pullFunctorComp J F f.unop g.unop fg.unop (by rw [← h]; rfl))
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' x ↦ by
+    (fun f g fg h ↦ pullFunctorComp J F f.unop g.unop fg.unop (Quiver.Hom.op_inj h))
+    (fun f g h fg gh fgh hfg hgh hfgh x ↦ by
       simp only [pullFunctorComp_hom_app]
-      rw [transport_transport _ _ _ _ _ fgh.unop (by rw [← hfgh, ← hfg]; rfl), transport_comp,
+      rw [transport_transport _ _ _ _ _ fgh.unop (Quiver.Hom.op_inj hfgh), transport_comp,
         Category.comp_id (𝟙 x), ← transport_id (pullbackData f.unop x),
-        transport_transport _ _ _ _ _ fgh.unop (by rw [← hfgh', ← hgh]; rfl), transport_comp,
+        transport_transport _ _ _ _ _ fgh.unop
+          (Quiver.Hom.op_inj (Category.comp_eq_of_comp_eq hfg hgh hfgh)), transport_comp,
         Category.comp_id (𝟙 x)]
       exact (transport_trans_trans _ _ _ _ _ _ _ _ _ _ _).symm)
-    (fun f hf x ↦ by
+    (fun f x ↦ by
       simp only [pullFunctorComp_hom_app, pullFunctorId_hom_app, unop_id, Functor.id_obj]
       rw [transport_transport _ _ _ _ _ f.unop (by simp), transport_comp, Category.comp_id (𝟙 x),
         transport_trans_refl, transport_id])
-    (fun f hf x ↦ by
+    (fun f x ↦ by
       simp only [pullFunctorComp_hom_app, pullFunctorId_hom_app, unop_id, Functor.id_obj]
       rw [← transport_id (pullbackData f.unop x), transport_transport _ _ _ _ _ f.unop (by simp),
         transport_comp, Category.comp_id (𝟙 x), transport_refl_trans, transport_id])

@@ -44,6 +44,10 @@ does not depend on that choice, nor on the Weierstrass presentation of `E` over 
   the primes up to `x`, so there are at most `π(x)` of them.
 * `WeierstrassCurve.hasGoodReductionAt_smul` and `WeierstrassCurve.goodReductionPrimes_smul`:
   good reduction depends only on the isomorphism class over `ℚ`.
+* `WeierstrassCurve.HasGoodReductionAt.isElliptic`: a curve with good reduction at some prime is
+  elliptic.
+* `WeierstrassCurve.isMinimal_baseChange_padic_of_not_pow_twelve_dvd`: an integral equation whose
+  discriminant is not divisible by `p ^ 12` is minimal over `ℤ_p`.
 * `WeierstrassCurve.hasGoodReductionAt_baseChange_iff_not_dvd`: for an integral equation whose
   discriminant is not divisible by `p ^ 12` (hence minimal at `p`), good reduction at `p` means
   that `p` does not divide the discriminant.
@@ -78,6 +82,15 @@ theorem hasGoodReductionAt_smul (C : VariableChange ℚ) {p : Nat.Primes} :
     (C • E).HasGoodReductionAt p ↔ E.HasGoodReductionAt p := by
   rw [hasGoodReductionAt_iff, hasGoodReductionAt_iff, ← baseChange_smul_baseChange,
     hasGoodReduction_minimal_smul_iff]
+
+/-- **A curve with good reduction at some prime is elliptic**: a rational Weierstrass curve with
+good reduction at some prime `p` is elliptic. -/
+theorem HasGoodReductionAt.isElliptic {p : Nat.Primes} (h : E.HasGoodReductionAt p) :
+    E.IsElliptic := by
+  have := (E.hasGoodReductionAt_iff.1 h).isElliptic
+  obtain ⟨C, hC⟩ := (E.baseChange ℚ_[p]).exists_smul_eq_minimal ℤ_[p]
+  rw [← hC, isElliptic_smul_iff, isElliptic_iff, baseChange, map_Δ, isUnit_map_iff] at this
+  exact ⟨this⟩
 
 /-- The finite set of **primes `p ≤ x` at which `E` has good reduction**, the range over which
 the Frobenius angles of `E` are averaged in the Sato–Tate theorem. -/
@@ -165,6 +178,14 @@ theorem hasGoodReductionAt_baseChange_of_not_dvd (h : ¬ (p : ℤ) ∣ W.Δ) :
   exact HasGoodReduction.hasGoodReduction_minimal ℤ_[p]
     ((W.hasGoodReduction_baseChange_padic_iff p).2 h)
 
+/-- **An integral equation whose discriminant is not divisible by `p ^ 12` is minimal over
+`ℤ_p`.** -/
+theorem isMinimal_baseChange_padic_of_not_pow_twelve_dvd (h12 : ¬ (p : ℤ) ^ 12 ∣ W.Δ) :
+    IsMinimal ℤ_[p] (W.baseChange ℚ_[p]) := by
+  rw [← W.baseChange_baseChange (A := ℤ_[p]) ℚ_[p]]
+  exact isMinimal_baseChange_of_not_pow_twelve_dvd_Δ ℤ_[p] _ PadicInt.irreducible_p (by
+    rwa [baseChange, map_Δ, algebraMap_int_eq, eq_intCast, PadicInt.pow_p_dvd_int_iff])
+
 /-- **For an integral equation whose discriminant is not divisible by `p ^ 12` (hence minimal at
 `p`), good reduction at `p` means that `p` does not divide the discriminant.** The hypothesis
 `¬ p ^ 12 ∣ Δ` is a sufficient condition for minimality at `p`; without some such condition, an
@@ -174,10 +195,7 @@ theorem hasGoodReductionAt_baseChange_iff_not_dvd (h12 : ¬ (p : ℤ) ^ 12 ∣ W
     (W.baseChange ℚ).HasGoodReductionAt p ↔ ¬ (p : ℤ) ∣ W.Δ := by
   refine ⟨fun h ↦ ?_, W.hasGoodReductionAt_baseChange_of_not_dvd p⟩
   rw [hasGoodReductionAt_iff, baseChange_baseChange] at h
-  have : IsMinimal ℤ_[p] (W.baseChange ℚ_[p]) := by
-    rw [← W.baseChange_baseChange (A := ℤ_[p]) ℚ_[p]]
-    exact isMinimal_baseChange_of_not_pow_twelve_dvd_Δ ℤ_[p] _ PadicInt.irreducible_p (by
-      rwa [baseChange, map_Δ, algebraMap_int_eq, eq_intCast, PadicInt.pow_p_dvd_int_iff])
+  have := W.isMinimal_baseChange_padic_of_not_pow_twelve_dvd p h12
   obtain ⟨C, hC⟩ := (W.baseChange ℚ_[p]).exists_smul_eq_minimal ℤ_[p]
   exact (W.hasGoodReduction_baseChange_padic_iff p).1
     ⟨(valuation_Δ_eq_of_isMinimal_smul ℤ_[p] C hC).symm.trans h.goodReduction⟩

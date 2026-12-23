@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
-public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 
 /-!

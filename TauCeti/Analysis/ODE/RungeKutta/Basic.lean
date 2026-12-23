@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Algebra.Module.Torsion.Field
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Butcher tableaux and the stage equations of Runge–Kutta methods
@@ -44,6 +45,8 @@ is unique, with no hypothesis on `f`.
 
 * `TauCeti.ButcherTableau.existsUnique_isStage_of_isExplicit`: an explicit tableau has exactly
   one stage vector, for every field, point and step.
+* `TauCeti.ButcherTableau.IsExplicit.pow_eq_zero`: the matrix of an explicit tableau with `s`
+  stages satisfies `A ^ s = 0`.
 * `TauCeti.ButcherTableau.isStage_iff_of_isExplicit`: for an explicit tableau the stage equations
   only involve earlier stages.
 * `TauCeti.ButcherTableau.IsExplicit.stages_eq_stageMap_iterate`: for an explicit tableau with
@@ -157,6 +160,12 @@ theorem IsExplicit.sum_eq_sum_Iio (hT : T.IsExplicit) (i : Fin s) (v : Fin s →
     ∑ j, T.A i j • v j = ∑ j ∈ Finset.Iio i, T.A i j • v j := by
   refine (Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_).symm
   rw [hT i j (not_lt.mp (by simpa using hj)), zero_smul]
+
+/-- The matrix `A` of an explicit tableau with `s` stages is nilpotent: `A ^ s = 0`. -/
+theorem IsExplicit.pow_eq_zero (hT : T.IsExplicit) : T.A ^ s = 0 := by
+  simpa [Fintype.card_fin] using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le
+    (b := OrderDual.toDual) fun i j hij ↦
+      isExplicit_iff.mp hT i j (OrderDual.toDual_le_toDual.mp hij)
 
 /-- For an explicit tableau the stage equations are solved stage by stage:
 `k i = f (t + c i * h) (y + h • ∑ j < i, A i j • k j)`. -/

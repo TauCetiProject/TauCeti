@@ -46,13 +46,13 @@ public section
 
 open IsLocalRing
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
 section Map
 
-variable (R : Type u) [CommRing R] (I : Ideal R) (Ω : Type u) [CommRing Ω] [Algebra R Ω]
+variable (R : Type u) [CommRing R] (I : Ideal R) (Ω : Type v) [CommRing Ω] [Algebra R Ω]
   [Algebra (R ⧸ I) Ω] [IsScalarTower R (R ⧸ I) Ω]
 
 /-- The quotient map `R → R ⧸ I` and the identity of `Ω` form a commuting square of pointed
@@ -113,7 +113,7 @@ end Map
 
 section Field
 
-variable (R : Type u) [CommRing R] (I : Ideal R) (Ω : Type u) [Field Ω]
+variable (R : Type u) [CommRing R] (I : Ideal R) (Ω : Type v) [Field Ω]
   [Algebra R Ω] [Algebra (R ⧸ I) Ω] [IsScalarTower R (R ⧸ I) Ω]
 
 /-- The quotient of the colimit over `R` is henselian local. -/

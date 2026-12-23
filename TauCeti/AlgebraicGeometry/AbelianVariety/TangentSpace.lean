@@ -36,7 +36,9 @@ dimension of `A`.
 * `AbelianVariety.finrank_tangentSpace_eq_dim`: `dim_K T₀A = dim A`;
 * `AbelianVariety.tangentSpaceMap` dualizes the local ring `IsLocalRing.cotangentSpaceMap`
   for a homomorphism of abelian varieties, with identity and composition laws
-  `AbelianVariety.tangentSpaceMap_id` and `AbelianVariety.tangentSpaceMap_comp`.
+  `AbelianVariety.tangentSpaceMap_id` and `AbelianVariety.tangentSpaceMap_comp`;
+* `AbelianVariety.tangentSpaceMap_injective`: a homomorphism that is surjective on stalks, such as
+  a closed immersion, has injective differential.
 
 For an *affine* group scheme the same tangent space is described in Hopf-algebra terms elsewhere
 in the library: `TauCeti.Bialgebra.CotangentSpace` in
@@ -278,6 +280,22 @@ lemma tangentSpaceMap_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C
 lemma tangentSpaceMap_comp_apply {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C)
     (v : A.TangentSpace) : tangentSpaceMap (f ≫ g) v = tangentSpaceMap g (tangentSpaceMap f v) := by
   rw [tangentSpaceMap_comp, LinearMap.comp_apply]
+
+/-- A homomorphism that is surjective on stalks, such as a closed immersion, has injective
+differential at the identity. -/
+theorem tangentSpaceMap_injective {A B : AbelianVariety K} (f : A ⟶ B)
+    [SurjectiveOnStalks (Hom.toSchemeHom f)] : Function.Injective (tangentSpaceMap f) := by
+  have hs : Function.Surjective (stalkMapZeroPoint f).hom := by
+    rw [stalkMapZeroPoint_eq_stalkCongr_comp, CommRingCat.hom_comp, RingHom.coe_comp]
+    exact ((Hom.toSchemeHom f).stalkMap_surjective A.zeroPoint).comp
+      (ConcreteCategory.bijective_of_isIso _).2
+  refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ A.tangentSpaceLinearEquiv.injective ?_
+  refine LinearMap.ext fun m ↦ ?_
+  obtain ⟨n, rfl⟩ := IsLocalRing.cotangentSpaceMap_surjective hs m
+  have h := LinearMap.congr_fun (congrArg B.tangentSpaceLinearEquiv hv) n
+  rw [tangentSpaceMap_apply, map_zero, LinearMap.zero_apply,
+    map_eq_zero_iff _ (RingEquiv.injective _), map_eq_zero_iff _ (RingEquiv.injective _)] at h
+  rw [h, map_zero, LinearMap.zero_apply]
 
 end AbelianVariety
 

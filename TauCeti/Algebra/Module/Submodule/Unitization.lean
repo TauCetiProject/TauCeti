@@ -33,6 +33,8 @@ left-absorption hypothesis explicitly rather than as a global typeclass instance
   `IsScalarTower R (Unitization R A) L`.
 * `Submodule.mem_annihilator_unitization_iff`: membership characterization for
   `Module.annihilator (Unitization R A) L`.
+* `Submodule.unitizationIdeal`: the left ideal `0 ⊕ L` of `Unitization R A`, with membership
+  characterization `Submodule.mem_unitizationIdeal`.
 -/
 
 public section
@@ -100,6 +102,21 @@ theorem mem_annihilator_unitization_iff (L : Submodule R A) (hmul : ∀ a : A, �
   let _ := L.unitizationModule hmul
   rw [Module.mem_annihilator]
   refine ⟨fun h x hx => congrArg Subtype.val (h ⟨x, hx⟩), fun h x => Subtype.ext (h x x.property)⟩
+
+/-- The left ideal `0 ⊕ L` of `Unitization R A`, for an `R`-submodule `L : Submodule R A` closed
+under left multiplication by `A`: the elements with scalar part `0` whose `A`-part lies in `L`. -/
+def unitizationIdeal (L : Submodule R A) (hmul : ∀ a : A, ∀ x ∈ L, a * x ∈ L) :
+    Ideal (Unitization R A) where
+  carrier := {z | z.fst = 0 ∧ z.snd ∈ L}
+  add_mem' hz hw := ⟨by simp [hz.1, hw.1], L.add_mem hz.2 hw.2⟩
+  zero_mem' := ⟨Unitization.fst_zero, L.zero_mem⟩
+  smul_mem' c z hz := ⟨by simp [hz.1], by
+    simpa [hz.1] using L.add_mem (L.smul_mem c.fst hz.2) (hmul c.snd _ hz.2)⟩
+
+@[simp]
+theorem mem_unitizationIdeal {L : Submodule R A} {hmul : ∀ a : A, ∀ x ∈ L, a * x ∈ L}
+    {z : Unitization R A} : z ∈ L.unitizationIdeal hmul ↔ z.fst = 0 ∧ z.snd ∈ L :=
+  Iff.rfl
 
 end Semiring
 

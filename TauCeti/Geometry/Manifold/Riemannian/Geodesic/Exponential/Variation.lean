@@ -62,6 +62,16 @@ only the interval values of the section; any endpoint where the section vanishes
   exponential map.
 * `TauCeti.Manifold.contMDiffAt_exponentialVariation_zero`: its joint regularity along the
   central curve.
+* `TauCeti.Manifold.exponentialVariation_apply_eq_of_eq`: an endpoint-periodic field has
+  exponential variation with equal endpoint values; with the regularity and domain hypotheses of
+  the homotopy results, these are closed loops.
+* `TauCeti.Manifold.eventually_forall_smul_mem_expDomain` and
+  `TauCeti.Manifold.eventually_forall_unitInterval_smul_mem_expDomain`: scaled field values stay
+  in the exponential domain for all small parameters, uniformly on an interval (and on a unit
+  interval in the factor).
+* `TauCeti.Manifold.contMDiffOn_exponentialVariation_of_mem_expDomain`: a fixed slice of the
+  exponential variation is `C^n` on `S` when its scaled values stay in the exponential domain on
+  `S`.
 * `TauCeti.Manifold.isGeodesicCurveOnFrom_exponentialVariation`: its transverse curves are the
   geodesics leaving the curve with the velocities given by the field.
 * `TauCeti.Manifold.acceleration_exponentialVariation_zero`: its transverse curves have zero
@@ -412,7 +422,7 @@ theorem exists_contMDiffAt_variationField_pair_eq (W : ∀ t, TangentSpace I (γ
 
 /-- Compactness gives a common variation interval on which all scaled field values lie in
 the domain of the exponential map. -/
-private theorem eventually_forall_smul_mem_expDomain {a b : ℝ}
+theorem eventually_forall_smul_mem_expDomain {a b : ℝ}
     (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b)) :
     ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ Icc a b, s • V t ∈ expDomain I M (γ t) := by
   have hscale : Continuous (fun z : ℝ × TangentBundle I M ↦
@@ -472,5 +482,51 @@ theorem PiecewiseContMDiffSectionAlong.exists_contMDiffOn_variationField_eq
     exact .of_partition τ hτa hτb hτ (fun i ↦
       (hjoint i).comp (contDiff_prodMk_right s).contMDiff.contMDiffOn
         (fun t ht ↦ ⟨hs, ht⟩))
+
+omit [I.Boundaryless] [T2Space M] in
+/-- **Exponential variation at matching endpoints.** If `γ t₁ = γ t₀` and the fields match after
+transport along this equality (`hV : h ▸ V t₁ = V t₀`), then the exponential variation has equal
+values at `t₁` and `t₀`. -/
+theorem exponentialVariation_apply_eq_of_eq {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
+    {t₀ t₁ : ℝ} (h : γ t₁ = γ t₀) (hV : h ▸ V t₁ = V t₀) (s : ℝ) :
+    exponentialVariation I γ V s t₁ = exponentialVariation I γ V s t₀ := by
+  have htot : TotalSpace.mk' E (γ t₀) (V t₀) = TotalSpace.mk' E (γ t₁) (V t₁) := by
+    rw [← hV, eqRec_eq_cast]
+    exact TotalSpace.mk_cast h (V t₁)
+  have hsmul : TotalSpace.mk' E (γ t₀) (s • V t₀) = TotalSpace.mk' E (γ t₁) (s • V t₁) :=
+    congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (s • z.snd)) htot
+  have hexp :=
+    congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) hsmul
+  simpa only [exponentialVariation_apply] using hexp.symm
+
+/-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
+theorem eventually_forall_unitInterval_smul_mem_expDomain {γ : ℝ → M}
+    {V : ∀ t, TangentSpace I (γ t)} {a b : ℝ}
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b)) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc a b,
+      (u * s) • V t ∈ expDomain I M (γ t) := by
+  have hsmall := eventually_forall_smul_mem_expDomain (γ := γ) (V := V) (a := a) (b := b) hV
+  filter_upwards [hsmall] with s hs u hu t ht
+  rw [← smul_smul]
+  exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
+
+/-- **Smoothness of a fixed slice of the exponential variation.** If `s • V t` lies in the
+exponential domain for `t ∈ S`, and the lift of `V` is `C^n` on `S`, then
+`t ↦ exp_{γ t}(s • V t)` is `C^n` on `S`. -/
+theorem contMDiffOn_exponentialVariation_of_mem_expDomain {γ : ℝ → M}
+    {V : ∀ t, TangentSpace I (γ t)} {n : ℕ∞} {S : Set ℝ}
+    (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent n
+      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S)
+    {s : ℝ} (hs : ∀ t ∈ S, s • V t ∈ expDomain I M (γ t)) :
+    ContMDiffOn 𝓘(ℝ) I n (fun t ↦ exponentialVariation I γ V s t) S := by
+  intro t ht
+  have hjoint : ContMDiffWithinAt 𝓘(ℝ, ℝ × ℝ) I n
+      (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2)
+      {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} (s, t) :=
+    contMDiffOn_exponentialVariation (γ := γ) (V := V) (n := n) (S := S) hV
+      (s, t) ⟨ht, hs t ht⟩
+  have hφ : ContMDiffWithinAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) n (fun r : ℝ ↦ (s, r)) S t :=
+    (contDiffWithinAt_const.prodMk contDiffWithinAt_id).contMDiffWithinAt
+  exact hjoint.comp t hφ fun r hr ↦ ⟨hr, hs r hr⟩
 
 end TauCeti.Manifold

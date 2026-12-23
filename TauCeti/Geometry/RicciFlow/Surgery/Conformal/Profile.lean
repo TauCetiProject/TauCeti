@@ -15,6 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 The first two derivatives of the flat exponential profile yield a uniform threshold
 for absorbing errors in the conformal curvature formulas on a nearly cylindrical neck.
+The cutoff conformal exponent agrees with the profile through height two and vanishes
+from height three onwards. For nonnegative amplitude it controls the squared-length scaling.
 
 ## References
 
@@ -310,5 +312,51 @@ theorem exists_neckConformalProfile_absorption_threshold {K q C : ℝ}
     nlinarith only [h, hqf]
   exact ⟨hf, hp, ht.le, herr, hsmall, hamp,
     fun hs1 ↦ neckConformalProfile_strict_absorption hq0 hε hgain (htransition hs1)⟩
+
+/-- The conformal exponent agrees with the neck profile through height two and is cut
+off from height three onwards. -/
+def neckMetricExponent (C q ε s : ℝ) : ℝ :=
+  neckCutoff (-1) (s - 2) * neckConformalProfile C q ε s
+
+/-- Compute the conformal exponent as the product of the cutoff and the neck profile. -/
+theorem neckMetricExponent_def (C q ε s : ℝ) :
+    neckMetricExponent C q ε s = neckCutoff (-1) (s - 2) * neckConformalProfile C q ε s :=
+  (rfl)
+
+/-- The conformal exponent is smooth on the whole height axis. -/
+theorem contDiff_neckMetricExponent (C q ε : ℝ) : ContDiff ℝ ∞ (neckMetricExponent C q ε) :=
+  ((contDiff_neckCutoff (-1)).comp (contDiff_id.sub contDiff_const)).mul
+    (contDiff_neckConformalProfile C q ε)
+
+/-- Through height two, the multiplier of the conformal profile is one. -/
+theorem neckMetricExponent_eq_neckConformalProfile {C q ε s : ℝ} (hs : s ≤ 2) :
+    neckMetricExponent C q ε s = neckConformalProfile C q ε s := by
+  rw [neckMetricExponent_def, neckCutoff_eq_one (by linarith : 0 ≤ -1 * (s - 2)), one_mul]
+
+/-- For `0 < q`, the retained neck has zero conformal exponent. -/
+theorem neckMetricExponent_eq_zero_of_nonpos {C q ε s : ℝ} (hq : 0 < q) (hs : s ≤ 0) :
+    neckMetricExponent C q ε s = 0 := by
+  rw [neckMetricExponent_eq_neckConformalProfile (hs.trans (by norm_num)),
+    neckConformalProfile_eq_zero hq hs]
+
+/-- Past the conformal cutoff the exponent vanishes. -/
+theorem neckMetricExponent_eq_zero_of_three_le {C q ε s : ℝ} (hs : 3 ≤ s) :
+    neckMetricExponent C q ε s = 0 := by
+  rw [neckMetricExponent_def, neckCutoff_eq_zero (by linarith : 1 + -1 * (s - 2) ≤ 0), zero_mul]
+
+/-- For nonnegative amplitude, the cutoff exponent stays between zero and the profile amplitude. -/
+theorem neckMetricExponent_bounds {C q ε : ℝ} (hCε : 0 ≤ C * ε) (s : ℝ) :
+    0 ≤ neckMetricExponent C q ε s ∧ neckMetricExponent C q ε s ≤ C * ε :=
+  ⟨mul_nonneg (neckCutoff_nonneg _ _) (neckConformalProfile_nonneg hCε s),
+    (mul_le_of_le_one_left (neckConformalProfile_nonneg hCε s)
+      (neckCutoff_le_one _ _)).trans (neckConformalProfile_le_amplitude hCε)⟩
+
+/-- For nonnegative amplitude the squared-length scaling lies between its minimum permitted
+by the amplitude and one. -/
+theorem exp_neg_two_mul_neckMetricExponent_bounds {C q ε : ℝ} (hCε : 0 ≤ C * ε) (s : ℝ) :
+    Real.exp (-2 * (C * ε)) ≤ Real.exp (-2 * neckMetricExponent C q ε s) ∧
+      Real.exp (-2 * neckMetricExponent C q ε s) ≤ 1 := by
+  obtain ⟨h₀, h₁⟩ := neckMetricExponent_bounds hCε s
+  exact ⟨Real.exp_le_exp.mpr (by linarith), Real.exp_le_one_iff.mpr (by linarith)⟩
 
 end TauCeti

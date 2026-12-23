@@ -27,6 +27,15 @@ public section
 
 namespace LinearMap
 
+/-- The cardinality of the range of a semilinear map is the additive index of its kernel. -/
+theorem natCard_range_eq_index_ker {R R₂ M M₂ : Type*} [Ring R] [Ring R₂]
+    {τ₁₂ : R →+* R₂} [RingHomSurjective τ₁₂]
+    [AddCommGroup M] [Module R M] [AddCommGroup M₂] [Module R₂ M₂] (f : M →ₛₗ[τ₁₂] M₂) :
+    Nat.card (range f) = (ker f).toAddSubgroup.index := by
+  -- The linear range and its underlying additive subgroup have the same carrier type.
+  change Nat.card (range f).toAddSubgroup = _
+  rw [range_toAddSubgroup, ker_toAddSubgroup, AddSubgroup.index_ker]
+
 variable {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂] {τ₁₂ : R →+* R₂} [RingHomSurjective τ₁₂]
   [AddCommGroup M] [Module R M] [AddCommGroup M₂] [Module R₂ M₂]
 

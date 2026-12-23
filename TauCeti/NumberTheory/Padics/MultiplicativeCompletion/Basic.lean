@@ -403,12 +403,10 @@ theorem padicCompletionPowerClassAut_mk (σ : L ≃ₐ[K] L) (m : ℕ) (x : Lˣ)
 
 private theorem padicCompletionPowerClassAut_symm (σ : L ≃ₐ[K] L) (m : ℕ) :
     (padicCompletionPowerClassAut p L K σ m).symm =
-      padicCompletionPowerClassAut p L K σ.symm m := by
-  ext x
-  induction x using QuotientGroup.induction_on with
-  | H x =>
-    rw [MulEquiv.symm_apply_eq, padicCompletionPowerClassAut_mk, padicCompletionPowerClassAut_mk]
-    exact congrArg _ (Units.ext (by simp))
+      padicCompletionPowerClassAut p L K σ.symm m :=
+  -- unfolds `padicCompletionPowerClassAut` to `congrRangePowMonoidHom`; the inverse of
+  -- `Units.mapEquiv` of `σ` is `Units.mapEquiv` of `σ.symm` by definition
+  QuotientGroup.congrRangePowMonoidHom_symm _ _
 
 /-- An algebra automorphism acts coordinatewise on the completed multiplicative group. -/
 private def padicCompletionUnitsAutMap (σ : L ≃ₐ[K] L) :

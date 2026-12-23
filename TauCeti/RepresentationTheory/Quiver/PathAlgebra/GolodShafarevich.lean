@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Order.BigOperators.WeightedGrowth
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.RelationIdeal
 public import TauCeti.RingTheory.TwoSidedIdeal.Homogeneous
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # Path algebras with one quadratic relation per vertex are large
@@ -182,10 +183,7 @@ private theorem finrank_map_add_finrank_relPathsInto [∀ a b : R, Finite (a ⟶
   have hker : LinearMap.ker q = (TwoSidedIdeal.span (Set.range r)).asIdeal.restrictScalars k := by
     ext x
     simp [q, Ideal.Quotient.eq_zero_iff_mem]
-  have h := LinearMap.finrank_range_add_finrank_ker (q.domRestrict (pathsInto k n j))
-  rw [LinearMap.range_domRestrict, LinearMap.ker_domRestrict, hker, finrank_pathsInto,
-    ← Submodule.finrank_map_subtype_eq, Submodule.map_comap_subtype] at h
-  exact h
+  rw [relPathsInto, ← hker, LinearMap.finrank_map_add_finrank_inf_ker, finrank_pathsInto]
 
 end RelationIdeal
 

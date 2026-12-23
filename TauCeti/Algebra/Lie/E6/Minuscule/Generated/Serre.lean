@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.E6.Minuscule.Generated.RootWeight
 public import TauCeti.Algebra.Lie.Presentation.Serre.IntegralCast
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent.Map
 
 /-!
 # Serre generators in the Lie algebra of the generated E₆ group
@@ -47,8 +48,7 @@ def generatedTangentMatrixLieHom :
     Derivation R (generatedCoordinateHopfAlgebra R)
       (Bialgebra.CounitAlgebra R (generatedCoordinateHopfAlgebra R) R) →ₗ⁅R⁆
         Matrix (Fin 27) (Fin 27) R :=
-  (GeneralLinear.tangentLieEquivMatrix (R := R) (B := R) 27).toLieHom.comp
-    (derivationCompLieHom (B := R) (generatedCoordinateMap R).hom)
+  GeneralLinear.tangentMatrixLieHom (generatedCoordinateMap R).hom
 
 /-- The tangent inclusion evaluates the precomposed derivation on the generic matrix. -/
 theorem generatedTangentMatrixLieHom_apply
@@ -56,14 +56,13 @@ theorem generatedTangentMatrixLieHom_apply
       (Bialgebra.CounitAlgebra R (generatedCoordinateHopfAlgebra R) R)) :
     generatedTangentMatrixLieHom R d = GeneralLinear.tangentMatrix 27
       (derivationComp (B := R) (generatedCoordinateMap R).hom d) := by
-  simp only [generatedTangentMatrixLieHom, LieHom.comp_apply, LieEquiv.coe_toLieHom,
-    GeneralLinear.tangentLieEquivMatrix_apply, derivationCompLieHom_apply]
+  exact GeneralLinear.tangentMatrixLieHom_apply _ d
 
 /-- The tangent inclusion is injective over every commutative ring. -/
 theorem generatedTangentMatrixLieHom_injective :
     Function.Injective (generatedTangentMatrixLieHom R) :=
-  (GeneralLinear.tangentLieEquivMatrix (R := R) (B := R) 27).injective.comp
-    (derivationCompLieHom_injective_of_surjective _ (generatedCoordinateMap_surjective R))
+  GeneralLinear.tangentMatrixLieHom_injective_of_surjective _
+    (generatedCoordinateMap_surjective R)
 
 /-- A normalized root vector maps to its integral raising or lowering matrix. -/
 @[simp]

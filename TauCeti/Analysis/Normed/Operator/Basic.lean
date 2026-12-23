@@ -40,9 +40,13 @@ In particular, it supplies the common continuity step for
 uniform pointwise bound `‖T i x‖ ≤ C * ‖x‖` (`AddMonoidHomClass.tendsto_apply_of_eventually_bound`).
 Consequently a strongly continuous family of such maps `T a` sends a continuous function `f` to
 the continuous function `a ↦ T a (f a)` (`AddMonoidHomClass.continuousOn_apply_of_bound`,
-`AddMonoidHomClass.continuous_apply_of_bound`). Continuous semilinear maps over an isometric scalar
+`AddMonoidHomClass.continuous_apply_of_bound`). The error of a Newton-type step through an
+additive map `D` obeys `‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖` for every `v`
+(`AddMonoidHomClass.norm_apply_add_sub_le`). Continuous semilinear maps over an isometric scalar
 homomorphism whose operator norms tend to zero eventually map any bounded set into any
-neighbourhood of `0` (`Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero`).
+neighbourhood of `0` (`Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero`), and they
+tend to `T₀` in operator norm when `‖T i - T₀‖` is eventually bounded by a function tending to
+zero (`ContinuousLinearMap.tendsto_of_norm_sub_le`).
 
 A left inverse `S` of `T` modulo an error term gives the estimate
 `‖x‖ ≤ ‖S‖ ‖T x‖ + ‖(S ∘ T - 1) x‖`
@@ -235,6 +239,16 @@ theorem continuous_apply_of_bound {α : Type*} [TopologicalSpace α] {T : α →
   continuousOn_univ.1 <| continuousOn_apply_of_bound (fun x => (hT x).continuousOn)
     (fun a _ => hC a) hf.continuousOn
 
+/-- The error of a Newton-type step through an additive map `D`: for every `v`,
+`‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖`. -/
+theorem norm_apply_add_sub_le (D : G) (v : Y) (x s z : X) :
+    ‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖ := by
+  have h : D (x + s - z) = (v + D s) - (v - D (x - z)) := by
+    simp only [map_sub, map_add]
+    abel
+  rw [h]
+  exact norm_sub_le _ _
+
 end AddMonoidHomClass
 
 namespace ContinuousLinearMap
@@ -360,6 +374,18 @@ theorem _root_.Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero
     (hV : V ∈ 𝓝 0) : ∀ᶠ i in l, Set.MapsTo (T i) s V :=
   (tendsto_zero_iff_norm_tendsto_zero.mpr hT).eventually
     (eventually_nhds_zero_mapsTo ((NormedSpace.isVonNBounded_iff 𝕜).2 hs) hV)
+
+/-- **Convergence of operators from bounds on differences.** If `‖T i - T₀‖ ≤ g i` eventually
+along `l` and `g i → 0`, then `T i → T₀` in operator norm.
+
+This is `squeeze_zero'` and `tendsto_iff_norm_sub_tendsto_zero` for the space of operators, and
+gives continuity of a family of operators from a bound on the differences. It is stated with the
+domain and codomain as variables: applied directly to operators between concrete function spaces,
+the generic lemmas must unify the operator-norm topology with the topology of the continuity goal,
+which is slow for spaces such as `Lᵖ` spaces or Sobolev spaces of sections. -/
+theorem tendsto_of_norm_sub_le {T₀ : E →SL[σ] F} {g : ι → ℝ} (hT : ∀ᶠ i in l, ‖T i - T₀‖ ≤ g i)
+    (hg : Tendsto g l (𝓝 0)) : Tendsto T l (𝓝 T₀) :=
+  tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) hT hg)
 
 end SemilinearFamily
 

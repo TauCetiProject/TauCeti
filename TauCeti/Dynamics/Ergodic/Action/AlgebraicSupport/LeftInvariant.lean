@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Basic
+public import TauCeti.MeasureTheory.Group.Action.Overlap
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.LocallyClosed
+public import TauCeti.MeasureTheory.Measure.Support.Projected
+import TauCeti.Topology.Algebra.GroupAction.Covering
+import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
+
+/-!
+# Left invariance of minimal supports
+
+Each element of a connected subgroup `U` that preserves the measure maps
+the minimal algebraic support into itself by left multiplication.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3, pp. 356–358.
+-/
+
+public section
+
+open TauCeti Filter MeasureTheory MulAction Set
+open scoped Topology Pointwise
+
+namespace TauCeti
+
+namespace IsMinimalAlgebraicSupport
+
+variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R]
+  {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [SecondCountableTopology G] [TopologicalSpace X] [T2Space X]
+  [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
+  {ν : Measure X} [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
+  {x : X} [DiscreteTopology (stabilizer G x)] {c : G → ι → R} {M : Set G}
+  (hM : IsMinimalAlgebraicSupport c x ν M) (ha : HasAlgebraicTranslates c) (hc : Continuous c)
+  (U : Subgroup G) [SMulInvariantMeasure U X ν]
+
+include hM ha hc
+
+/-- Small elements of the acting group preserve the minimal support. -/
+private theorem eventually_mapsTo : ∀ᶠ u : U in 𝓝 1, MapsTo (fun y ↦ u.val * y) M M := by
+  let π : G → X := fun g ↦ g • x
+  have hπ : Continuous π := continuous_id.smul continuous_const
+  obtain ⟨a, h⟩ :=
+    essentialLifts_nonempty π ν M (HereditarilyLindelofSpace.isLindelof _) hM.measure_ne_zero
+  obtain ⟨W, hw, hi⟩ := isLocallyInjective_iff_nhds.mp
+    (TauCeti.isLocallyInjective_smul_const (H := G) (y := x)) a
+  have hf : Continuous (fun p : U × G ↦ p.1.val * p.2) := by fun_prop
+  obtain ⟨D, hd, V, hv, hs⟩ := mem_nhds_prod_iff.mp
+    ((hf.tendsto (1, a)) (show W ∈ 𝓝 ((1 : U).val * a) by simpa using hw))
+  have hs' (u : U) (hu : u ∈ D) (y : G) (hy : y ∈ interior V) : u.val * y ∈ W :=
+    hs (show (u, y) ∈ D ×ˢ V from ⟨hu, interior_subset hy⟩)
+  have hvw : interior V ⊆ W := fun y hy ↦ by
+    simpa using hs' 1 (mem_of_mem_nhds hd) y hy
+  let S := π '' (M ∩ interior V)
+  have hS : MeasurableSet S := hπ.measurableSet_image_of_isLocallyClosed
+    ((hM.algebraic.isClosed hc).isLocallyClosed.inter isOpen_interior.isLocallyClosed)
+  have hp : ν S ≠ 0 :=
+    ((mem_essentialLifts_iff π ν M).mp h).2 _ (interior_mem_nhds.mpr hv)
+  filter_upwards [hd, eventually_measure_inter_preimage_ne_zero U hS.nullMeasurableSet hp
+    (measure_ne_top _ _)]
+    with u hu hpos
+  have hr : ν (π '' (M ∩ (fun y ↦ u.val * y * 1) ⁻¹' M)) ≠ 0 := by
+    apply mt (measure_mono_null _)
+    · exact hpos
+    rintro _ ⟨⟨b, ⟨hb, hbV⟩, rfl⟩, ⟨z, ⟨hz, hzV⟩, hz'⟩⟩
+    simp only [π, Subgroup.smul_def] at hz'
+    have he : z = u.val * b := hi (hvw hzV) (hs' u hu b hbV)
+      (by simpa only [mul_smul] using hz')
+    exact ⟨b, ⟨hb, show u.val * b * 1 ∈ M by rw [mul_one, ← he]; exact hz⟩, rfl⟩
+  simpa only [mul_one] using hM.mapsTo_of_measure_ne_zero ha u.val 1 hr
+
+variable {U} in
+/-- Every element of the connected group `U` preserves the minimal support
+by left multiplication. -/
+theorem mul_mem_of_mem_subgroup [ConnectedSpace U] {u : G} (hu : u ∈ U)
+    {a : G} (ha' : a ∈ M) : u * a ∈ M := by
+  let S : Submonoid U :=
+    { carrier := {v | MapsTo (fun b ↦ v.val * b) M M}
+      one_mem' := by
+        intro b hb
+        simpa only [Subgroup.coe_one, one_mul] using hb
+      mul_mem' := by
+        intro v w hv hw b hb
+        simp only [Subgroup.coe_mul, mul_assoc]
+        exact hv (hw hb) }
+  have hS : S = ⊤ := Submonoid.eq_top_of_mem_nhds_one (hM.eventually_mapsTo ha hc U)
+  have hu' : (⟨u, hu⟩ : U) ∈ S := hS.symm ▸ Submonoid.mem_top _
+  exact hu' ha'
+
+end IsMinimalAlgebraicSupport
+
+end TauCeti

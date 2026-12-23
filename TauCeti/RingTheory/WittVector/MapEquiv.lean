@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.WittVector.Basic
 A ring isomorphism `e : R ≃+* S` induces a ring isomorphism `WittVector p R ≃+* WittVector p S`,
 acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades Mathlib's
 `WittVector.map` to ring isomorphisms. Alongside Mathlib's `WittVector.map_id`, it records that
-`WittVector.map` respects composition.
+`WittVector.map` respects composition and commutes with the ghost components.
 
 ## Main definitions
 
@@ -24,6 +24,9 @@ acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades
 ## Main results
 
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
+* `WittVector.map_map_algebraMap`: an `R`-algebra map `S → T` carries the Witt vectors coming
+  from `R` over `S` to the same Witt vectors over `T`.
+* `WittVector.ghostComponent_map`: `W(f)` commutes with the ghost components.
 * `WittVector.toRingHom_mapEquiv`: the underlying ring homomorphism of `mapEquiv e` is `map e`.
 -/
 
@@ -37,6 +40,23 @@ variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
     map (p := p) (g.comp f) = (map g).comp (map f) :=
   RingHom.ext fun _ ↦ ext fun _ ↦ by simp only [map_coeff, RingHom.comp_apply]
+
+/-- An `R`-algebra map `S → T` sends the Witt vectors coming from `R` over `S` to the same Witt
+vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes them. -/
+@[simp]
+theorem map_map_algebraMap {T F : Type*} [CommRing T] [Algebra R S] [Algebra R T]
+    [FunLike F S T] [AlgHomClass F R S T] (σ : F) (a : WittVector p R) :
+    map (σ : S →+* T) (map (algebraMap R S) a) = map (algebraMap R T) a := by
+  ext n
+  simp [AlgHomClass.commutes]
+
+/-- `WittVector.map` commutes with the ghost components: `w_n(W(f) x) = f (w_n(x))`. -/
+@[simp]
+theorem ghostComponent_map (f : R →+* S) (n : ℕ) (x : WittVector p R) :
+    ghostComponent n (map f x) = f (ghostComponent n x) := by
+  simp only [ghostComponent_apply, funext (map_coeff f x)]
+  simpa only [RingHom.toIntAlgHom_apply] using
+    (MvPolynomial.comp_aeval_apply x.coeff f.toIntAlgHom (wittPolynomial p ℤ n)).symm
 
 /-- The ring isomorphism `WittVector p R ≃+* WittVector p S` induced by a ring isomorphism
 `e : R ≃+* S`, acting on Witt coordinates by `e`. -/

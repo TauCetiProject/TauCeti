@@ -114,6 +114,10 @@ lemma periodPair_ω₁ (z : ℍ) : z.periodPair.ω₁ = z := (rfl)
 @[simp]
 lemma periodPair_ω₂ (z : ℍ) : z.periodPair.ω₂ = 1 := (rfl)
 
+/-- The period ratio `1 / τ` of `(τ, 1)` has negative imaginary part. -/
+lemma periodPair_im_div_neg (τ : ℍ) : (τ.periodPair.ω₂ / τ.periodPair.ω₁).im < 0 := by
+  simpa [one_div] using τ.im_inv_neg_coe_pos
+
 /-- The points `m z + n` with `m n : ℤ` lie in the lattice of `z.periodPair`. -/
 lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
@@ -347,6 +351,15 @@ theorem relIndex_lattice_smul_eq_natAbs {L L' : PeriodPair} (c : ℂˣ) {a b e f
     (x := (φ L').symm ⟨_, hle (φ (c • L) ((c • L).latticeBasis 1)).property⟩)
     (by simp only [φ, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]; simpa using hef)
   rw [h₁, h₂, h₃, h₄, mul_comm e b]
+
+/-- Rescaling both lattices by the same `c` does not change their relative index:
+`[c Λ' : c Λ] = [Λ' : Λ]`. -/
+@[simp]
+theorem relIndex_lattice_smul_lattice_smul (L L' : PeriodPair) (c : ℂˣ) :
+    (c • L).lattice.toAddSubgroup.relIndex (c • L').lattice.toAddSubgroup =
+      L.lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup := by
+  rw [lattice_smul, lattice_smul, Submodule.map_toAddSubgroup, Submodule.map_toAddSubgroup]
+  exact AddSubgroup.relIndex_map_map_of_injective _ _ (mul_right_injective₀ c.ne_zero)
 
 /-- **The index is finite.** For `c ≠ 0` with `c Λ ⊆ Λ'`, the index `[Λ' : c Λ]` is finite. -/
 theorem relIndex_lattice_smul_ne_zero {L L' : PeriodPair} (c : ℂˣ)

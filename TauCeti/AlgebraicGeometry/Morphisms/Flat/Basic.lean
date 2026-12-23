@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.RingTheory.Flat.Localization
@@ -169,5 +170,10 @@ theorem Flat.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [
   Flat.of_stalkMap f fun x ↦ by
     obtain ⟨x', rfl⟩ := g.surjective x
     exact g.flat_stalkMap_of_comp f x' (Flat.stalkMap g x') (Flat.stalkMap (g ≫ f) x')
+
+/-- Every power of a flat endomorphism is flat. -/
+instance Flat.pow_asHom {X : Scheme} (f : End X) [Flat f.asHom] (n : ℕ) :
+    Flat (f ^ n).asHom :=
+  MorphismProperty.pow_asHom_mem @Flat f inferInstance n
 
 end AlgebraicGeometry

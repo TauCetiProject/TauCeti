@@ -282,6 +282,17 @@ theorem gradedEulerChar_eq_stateSum (R : Type*) [Semiring R] [StrongRankConditio
     map_intCast LaurentPolynomial.C (m.negOnePow : ℤ)
   rw [hC]
 
+/-- The graded Euler characteristic is the Alexander-graded Euler characteristic
+`TauCeti.Bigraded.euler` of the grid chain module after the substitution `T ↦ T ^ 2`, which doubles
+every exponent. -/
+theorem gradedEulerChar_eq_mapDomainAlgHom (R : Type*) [Semiring R] :
+    G.gradedEulerChar R = AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (2 : ℤ))
+      (Bigraded.euler (G.bigradedPoincareSeries R)) := by
+  have h : (nsmulAddMonoidHom 2 : ℤ →+ ℤ) = AddMonoidHom.mulRight 2 :=
+    AddMonoidHom.ext fun a ↦ by simp [mul_comm]
+  rw [gradedEulerChar, doubleExponents, h, AddMonoidAlgebra.mapDomainRingHom_apply,
+    AddMonoidAlgebra.mapDomainAlgHom_apply]
+
 /-- **The graded Euler characteristic is a normalized grid-determinant expression.** Combining
 `OddComponentGridDiagram.gradedEulerChar_eq_stateSum` with the grid determinant formula, the
 graded Euler characteristic of the bigraded grid chain module is a sign times a monomial times the
@@ -329,8 +340,8 @@ theorem coeff_gradedEulerChar (R : Type*) [Ring R] [StrongRankCondition R] (k : 
     (G.gradedEulerChar R).coeff k =
       ∑ a ∈ G.alexanderSupport, if 2 * a = k then G.alexanderEulerChar R a else 0 := by
   rw [G.gradedEulerChar_eq_sum_alexanderSupport R]
-  simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply',
-    AddMonoidAlgebra.coeff_smul_apply, T_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply,
+    AddMonoidAlgebra.coeff_smul_apply, T_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, eq_comm]
 
 /-- Only even exponents occur in the graded Euler characteristic: the grading variable is a square
 root of the Alexander variable, and the Alexander gradings of an odd-component diagram are
@@ -363,6 +374,17 @@ theorem coeff_gradedEulerChar_two_mul (R : Type*) [Ring R] [StrongRankCondition 
     have hba : b = a := by omega
     subst b
     exact (ha hb).elim
+
+/-- The coefficient of `T^a` in the Alexander-graded Euler characteristic of the grid chain
+module is the Euler characteristic of Alexander degree `a`. -/
+@[simp]
+theorem coeff_euler_bigradedPoincareSeries (R : Type*) [Ring R] [StrongRankCondition R] (a : ℤ) :
+    (Bigraded.euler (G.bigradedPoincareSeries R)).coeff a = G.alexanderEulerChar R a := by
+  rw [← G.coeff_gradedEulerChar_two_mul R a, gradedEulerChar_eq_mapDomainAlgHom,
+    AddMonoidAlgebra.mapDomainAlgHom_apply, AddMonoidAlgebra.coeff_mapDomain, mul_comm,
+    ← AddMonoidHom.mulRight_apply]
+  exact (Finsupp.mapDomain_apply_of_injective (mul_left_injective₀ (two_ne_zero : (2 : ℤ) ≠ 0))
+    _ a).symm
 
 /-- **The Euler characteristics of the Alexander degrees are the coefficients of the normalized
 grid-determinant expression.** The alternating count of grid states of Alexander degree `a`,

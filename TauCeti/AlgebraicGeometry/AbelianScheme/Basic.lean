@@ -13,7 +13,9 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 public import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Abelian schemes
@@ -38,6 +40,8 @@ The file also provides:
   relative dimension zero.
 * the category of abelian schemes over `S`, whose morphisms are morphisms of `Over S` preserving
   the group law (`IsMonHom`), and the base-change functor `AbelianScheme.baseChangeFunctor`.
+* `AbelianScheme.baseChangeCompIsoOfEq`: base change along `g` followed by base change along `f` is
+  base change along `f ≫ g`.
 
 A smooth morphism with geometrically connected fibres is geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`). That instance lives in
@@ -250,10 +254,7 @@ instance locallyOfFinitePresentation_left {A B : AbelianScheme S} (f : A.toOver 
 
 /-- A morphism over `S` between abelian schemes, in particular a homomorphism, is proper. -/
 instance isProper_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) : IsProper f.left := by
-  have : IsProper (f.left ≫ B.toOver.hom) := by
-    rw [Over.w]
-    exact A.isProper
-  exact IsProper.of_comp _ B.toOver.hom
+  exact f.isProper_left
 
 /-! The underlying scheme morphism of `toGrpFunctor.map f` is `(toOverHom f).left`
 (`toGrpFunctor_map_hom_hom`); the following instances transfer its properties, so that the
@@ -408,6 +409,28 @@ lemma toGrpFunctor_map_baseChangeFunctor_map (f : T ⟶ S) {A B : AbelianScheme 
     toGrpFunctor.map ((baseChangeFunctor f).map g) =
       (Over.pullback f).mapGrp.map (toGrpFunctor.map g) :=
   (rfl)
+
+/-- Base change of an abelian scheme along `g : T ⟶ S` followed by base change along
+`f : W ⟶ T` is base change along any `h : W ⟶ S` with `f ≫ g = h`. -/
+noncomputable def baseChangeCompIsoOfEq {W : Scheme.{u}} (A : AbelianScheme S) (f : W ⟶ T)
+    {g : T ⟶ S} {h : W ⟶ S} (w : f ≫ g = h) : (A.baseChange g).baseChange f ≅ A.baseChange h :=
+  InducedCategory.isoMk ((Over.mapGrpPullbackCompOfEq f w).app (Grp.mk A.toOver))
+
+/-- The morphism over `W` underlying `baseChangeCompIsoOfEq` is the comparison
+`Over.pullbackCompIsoOfEq` of pullbacks. -/
+@[simp]
+lemma toOverHom_baseChangeCompIsoOfEq_hom {W : Scheme.{u}} (A : AbelianScheme S) (f : W ⟶ T)
+    {g : T ⟶ S} {h : W ⟶ S} (w : f ≫ g = h) :
+    toOverHom (A.baseChangeCompIsoOfEq f w).hom = (Over.pullbackCompIsoOfEq w).hom.app A.toOver :=
+  Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app f w (Grp.mk A.toOver)
+
+/-- The morphism over `W` underlying the inverse of `baseChangeCompIsoOfEq` is the inverse of the
+comparison `Over.pullbackCompIsoOfEq` of pullbacks. -/
+@[simp]
+lemma toOverHom_baseChangeCompIsoOfEq_inv {W : Scheme.{u}} (A : AbelianScheme S) (f : W ⟶ T)
+    {g : T ⟶ S} {h : W ⟶ S} (w : f ≫ g = h) :
+    toOverHom (A.baseChangeCompIsoOfEq f w).inv = (Over.pullbackCompIsoOfEq w).inv.app A.toOver :=
+  Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app f w (Grp.mk A.toOver)
 
 end
 

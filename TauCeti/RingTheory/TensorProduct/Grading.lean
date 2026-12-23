@@ -320,7 +320,7 @@ theorem basis_repr_mem_of_mem_lTensorGradedPart {X : Type*} {bM : Module.Basis X
     (((Algebra.TensorProduct.basis B bM).coord x).restrictScalars R) _)).2
     (fun s h hsh b hb m hm ↦ ?_) hy)
   simp only [Submodule.mem_comap, LinearMap.restrictScalars_apply, Module.Basis.coord_apply,
-    Algebra.TensorProduct.basis_repr_tmul, Finsupp.smul_apply, Finsupp.mapRange_apply,
+    Algebra.TensorProduct.basis_repr_tmul, smul_apply, Finsupp.mapRange_apply,
     smul_eq_mul]
   by_cases hs : grM x = s
   · subst hs

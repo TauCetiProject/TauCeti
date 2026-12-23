@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.ChainRank
 public import TauCeti.RingTheory.NovikovModule.Laurent.KernelOfMatrix
 
 import TauCeti.RingTheory.NovikovModule.InjectiveGrading
+import TauCeti.RingTheory.NovikovModule.LiftChange
 
 /-!
 # The cyclic and completed PSS comparisons on a positively monotone target
@@ -73,6 +74,11 @@ so that
 (`TauCeti.Floer.homologyNovikovFloerComplexIso`). For `n = 2 N_C` this is the completed PSS
 comparison graded modulo twice the minimal Chern number. Here no specialization `t ↦ 1` is used,
 and no base change of homology from `R` to `Λ_R` is asserted.
+In the basis of the reference caps `⟨i, g i⟩`, the matrix of the differential of the completed
+Floer complex is the transpose of the matrix of the Floer images of the counts conjugated by the
+diagonal matrix of the monomials `e^(g i)` (`TauCeti.Floer.toMatrix_novikovFloerComplex_d`): a
+change of reference caps acts on the completed Floer complex by diagonal monomial changes of
+basis.
 
 Taking `n = 2`, over a field the chain-rank inequality
 (`TauCeti.NovikovModule.sum_finrank_homology_le_card_of_laurentEquiv`) bounds the number of orbits
@@ -108,6 +114,8 @@ are to supply; no moduli space, orientation or count is constructed here.
 * `TauCeti.Floer.isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast`: on trivially
   capped generators it is a Laurent kernel for the degrees modulo any `n` dividing the degrees
   `2 c₁(γ)`.
+* `TauCeti.Floer.toMatrix_novikovFloerComplex_d`: the matrix of the completed Floer differential
+  in the basis of any choice of reference caps.
 * `TauCeti.Floer.sum_finrank_homology_le_card_of_ker_le`: the number of orbits is at least the
   total dimension of the Morse homology.
 
@@ -165,7 +173,7 @@ theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison [Finite ι₀]
     linarith
   -- The degree `2 c₁` is injective, so a row has finitely many generators of the right degree.
   exact ⟨mapKernelOfMatrix_vadd r₁ r₀ _, finite_support_kernel_of_eq_add (δ := -degree ω c)
-    (fun k γ D ↦ by rw [hd₀, AddMonoidHom.neg_apply, neg_add_eq_sub])
+    (fun k γ D ↦ by rw [hd₀, neg_apply, neg_add_eq_sub])
     (neg_injective.comp (degree_injective_iff.2 (chern_injective_iff.2 hker))) hdeg, hdeg⟩
 
 end LaurentKernel
@@ -200,7 +208,7 @@ theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast {ι₁ �
     (fun k γ D ↦ by dsimp only; rw [vadd_eq_add, map_add]; ring)
     fun i k A hA ↦ by dsimp only; rw [map_zero, sub_zero, sub_zero]; exact hX i k A hA
   -- Read the integer degrees modulo `n`, where every degree `2 c₁(γ)` vanishes.
-  simpa only [sub_eq_add_neg, ← AddMonoidHom.neg_apply,
+  simpa only [sub_eq_add_neg, ← neg_apply,
     intCast_add_eq_of_dvd (c := -degree ω c) fun g ↦ (hn g).neg_right] using h.intCast hε
 
 /-- A homotopy identity `X Y - 1 = Z W + W Z` of matrices over the Floer Novikov ring gives the
@@ -466,6 +474,28 @@ theorem novikovFloerComplex_def :
           hD)
         (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD) :=
   (rfl)
+
+/-- **Cap-change compatibility of the completed Floer complex.** Choose a reference cap
+`⟨i, g i⟩` over each orbit `i`. In the bases of these reference caps
+(`TauCeti.NovikovModule.novikovComplexBasis`), the entry of the differential of the completed
+Floer complex from residue `a` to residue `a + 1`, in the column of the orbit `i` and the row of
+the orbit `k`, is the Floer image of the counts `D i k` multiplied by the monomial `e^(g i - g k)`.
+So the matrix of the differential is the transpose of the matrix of the Floer images of the
+counts, conjugated by the diagonal matrix of the monomials `e^(g i)`; for `g = 0` it is that
+transpose itself. -/
+theorem toMatrix_novikovFloerComplex_d (g : ι₁ → PeriodGroup ω c)
+    {a b : ZMod n} (h : a + 1 = b) (k i) :
+    LinearMap.toMatrix (novikovComplexBasis R hF₁ _ _ _ _ _ g a)
+        (novikovComplexBasis R hF₁ _ _ _ _ _ g b)
+        ((novikovFloerComplex q hq hn hker hD hDD hF₁).d a b).hom k i =
+      NovikovSeries.single (g i - g k) 1 * coefficientComparison q hq (D i k) := by
+  -- The completed Floer complex is a Novikov complex (`novikovFloerComplex_def`).
+  refine (toMatrix_novikovComplex_d g h k i).trans ?_
+  ext x
+  simp only [coordinates_coeff, mapKernelOfMatrix_apply, Matrix.map_apply,
+    NovikovSeries.coeff_single_mul, one_mul, vadd_eq_add, vsub_eq_sub, sub_zero]
+  congr 1
+  abel
 
 include hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ in
 /-- **The completed PSS equivalence on a positively monotone target.** On a target with

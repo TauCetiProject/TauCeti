@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Int.Order.Units
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+import Mathlib.Tactic.Abel
 
 /-!
 # Contractions of modules with a differential
@@ -45,6 +46,8 @@ homotopy.
 * `TauCeti.LinearSpecialContraction.refl`: the identity contraction.
 * `TauCeti.LinearSpecialContraction.unitsSMul`: a special contraction rescaled by a sign `u = ±1`,
   a contraction of `(M, u • dM)` onto `(N, u • dN)`.
+* `TauCeti.LinearSpecialContraction.ofHomotopy`: the special contraction onto a retract with
+  coordinates `i₀`, `p₀`, built from a homotopy `h` with `h ∘ h = 0` and `h ∘ dM ∘ h = h`.
 
 ## Main results
 
@@ -351,6 +354,156 @@ def copy : LinearSpecialContraction dM' dN' where
     (c.copy incl' proj' homotopy' hdM hdN hi hp hh).homotopy = homotopy' := (rfl)
 
 end Copy
+
+/-! ### Special contractions from a homotopy and coordinates on the retract -/
+
+section OfHomotopy
+
+variable {dM h : Module.End R M} {i₀ : N →ₗ[R] M} {p₀ : M →ₗ[R] N}
+
+/-- The complement `1 - (dM h + h dM)`, evaluated. -/
+private theorem ofHomotopy_complement_apply (z : M) :
+    (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z = z - dM (h z) - h (dM z) := by
+  simp [sub_sub]
+
+variable (hd : dM ∘ₗ dM = 0) (hh : h ∘ₗ h = 0) (hhdh : h ∘ₗ dM ∘ₗ h = h)
+
+include hd in
+/-- The complement `1 - (dM h + h dM)` commutes with `dM`. -/
+private theorem ofHomotopy_complement_d (z : M) :
+    (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) (dM z) =
+      dM ((LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z) := by
+  have hdd (z : M) : dM (dM z) = 0 := congr($hd z)
+  simp [hdd]
+
+include hh hhdh in
+/-- The complement `1 - (dM h + h dM)` kills the image of `h`. -/
+private theorem ofHomotopy_complement_homotopy (z : M) :
+    (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) (h z) = 0 := by
+  have hhz : h (h z) = 0 := congr($hh z)
+  have hhdhz : h (dM (h z)) = h z := congr($hhdh z)
+  rw [ofHomotopy_complement_apply, hhz, hhdhz, map_zero, sub_zero, sub_self]
+
+include hh hhdh in
+/-- The homotopy kills the image of the complement `1 - (dM h + h dM)`. -/
+private theorem ofHomotopy_homotopy_complement (z : M) :
+    h ((LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z) = 0 := by
+  have hhz : h (h (dM z)) = 0 := congr($hh (dM z))
+  have hhdhz : h (dM (h z)) = h z := congr($hhdh z)
+  rw [ofHomotopy_complement_apply, map_sub, map_sub, hhz, hhdhz, sub_self, sub_zero]
+
+include hd hh hhdh in
+/-- The complement `1 - (dM h + h dM)` is idempotent. -/
+private theorem ofHomotopy_complement_complement (z : M) :
+    (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M)
+      ((LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z) =
+      (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z := by
+  rw [ofHomotopy_complement_apply ((LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z),
+    ofHomotopy_homotopy_complement hh hhdh,
+    ← ofHomotopy_complement_d hd, ofHomotopy_homotopy_complement hh hhdh, map_zero, sub_zero,
+    sub_zero]
+
+include hd in
+/-- With `dM ∘ dM = 0`, the map `dM - dM h dM` is `1 - (dM h + h dM)` after `dM`. -/
+private theorem ofHomotopy_sub_comp_comp_apply (z : M) :
+    (dM - dM ∘ₗ h ∘ₗ dM) z = (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) (dM z) := by
+  have hdd : dM (dM z) = 0 := congr($hd z)
+  rw [ofHomotopy_complement_apply, hdd, map_zero, sub_zero, LinearMap.sub_apply,
+    LinearMap.comp_apply, LinearMap.comp_apply]
+
+include hd hh hhdh in
+/-- If `1 - (dM h + h dM)` kills the part of its image off the retract, then it is unchanged by
+first projecting its image to the retract. -/
+private theorem ofHomotopy_complement_split
+    (hsplit : (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) ∘ₗ (LinearMap.id - i₀ ∘ₗ p₀) ∘ₗ
+      (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) = 0) (z : M) :
+    (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M)
+      (i₀ (p₀ ((LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z))) =
+      (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) z := by
+  have h0 := LinearMap.congr_fun hsplit z
+  simp only [LinearMap.comp_apply, LinearMap.zero_apply] at h0
+  rw [LinearMap.sub_apply LinearMap.id (i₀ ∘ₗ p₀), LinearMap.id_apply, LinearMap.comp_apply,
+    map_sub, ofHomotopy_complement_complement hd hh hhdh, sub_eq_zero] at h0
+  exact h0.symm
+
+/-- **A special contraction from a homotopy and coordinates on the retract.** Let `dM` square to
+zero and let `h` be a homotopy with `h ∘ h = 0` and `h ∘ dM ∘ h = h`, so that
+`ψ = 1 - (dM h + h dM)` is an idempotent commuting with `dM`. Let `i₀ : N → M` and `p₀ : M → N`
+be coordinates for a retract, with `p₀ ∘ i₀ = 1`, `h ∘ i₀ = 0` and `p₀ ∘ h = 0`, such that `ψ`
+kills the part `ψ z - i₀ (p₀ (ψ z))` of its image off the retract. Then `dM` contracts onto the
+compression `p₀ ∘ (dM - dM h dM) ∘ i₀`, with inclusion `ψ ∘ i₀`, projection `p₀ ∘ ψ` and
+homotopy `h`.
+
+This is the common shape of Gaussian elimination, where `i₀` and `p₀` are the inclusion of and the
+restriction to the generators that are not cancelled. -/
+def ofHomotopy (dM h : Module.End R M) (i₀ : N →ₗ[R] M) (p₀ : M →ₗ[R] N) (hd : dM ∘ₗ dM = 0)
+    (hh : h ∘ₗ h = 0) (hhdh : h ∘ₗ dM ∘ₗ h = h) (hp₀i₀ : p₀ ∘ₗ i₀ = LinearMap.id)
+    (hi₀ : h ∘ₗ i₀ = 0) (hp₀ : p₀ ∘ₗ h = 0)
+    (hsplit : (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) ∘ₗ (LinearMap.id - i₀ ∘ₗ p₀) ∘ₗ
+      (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) = 0) :
+    LinearSpecialContraction dM (p₀ ∘ₗ (dM - dM ∘ₗ h ∘ₗ dM) ∘ₗ i₀) :=
+  have hψ := ofHomotopy_complement_split hd hh hhdh hsplit
+  have hdN := ofHomotopy_sub_comp_comp_apply (h := h) hd
+  { incl := (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) ∘ₗ i₀
+    proj := p₀ ∘ₗ (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM))
+    homotopy := h
+    dM_comp_incl := by
+      refine LinearMap.ext fun w ↦ ?_
+      simp only [LinearMap.comp_apply]
+      rw [hdN, hψ, ofHomotopy_complement_d hd]
+    proj_comp_dM := by
+      refine LinearMap.ext fun z ↦ ?_
+      simp only [LinearMap.comp_apply]
+      rw [hdN, ofHomotopy_complement_d hd, ofHomotopy_complement_d hd, hψ]
+    proj_comp_incl := by
+      refine LinearMap.ext fun w ↦ ?_
+      have hiw : h (i₀ w) = 0 := congr($hi₀ w)
+      have hpw : p₀ (h (dM (i₀ w))) = 0 := congr($hp₀ (dM (i₀ w)))
+      have hpi : p₀ (i₀ w) = w := congr($hp₀i₀ w)
+      simp only [LinearMap.comp_apply]
+      rw [ofHomotopy_complement_complement hd hh hhdh, ofHomotopy_complement_apply, hiw, map_zero,
+        sub_zero, map_sub, hpw, hpi, sub_zero, LinearMap.id_apply]
+    dM_comp_homotopy_add_homotopy_comp_dM := by
+      refine LinearMap.ext fun z ↦ ?_
+      rw [LinearMap.sub_apply LinearMap.id, LinearMap.comp_apply, LinearMap.comp_apply,
+        LinearMap.comp_apply, hψ, ofHomotopy_complement_apply, LinearMap.id_apply,
+        LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+      abel
+    homotopy_comp_incl := by
+      refine LinearMap.ext fun w ↦ ?_
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, ofHomotopy_homotopy_complement hh hhdh,
+        LinearMap.zero_apply]
+    proj_comp_homotopy := by
+      refine LinearMap.ext fun z ↦ ?_
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, ofHomotopy_complement_homotopy hh hhdh,
+        map_zero, LinearMap.zero_apply]
+    homotopy_comp_homotopy := hh }
+
+variable (hp₀i₀ : p₀ ∘ₗ i₀ = LinearMap.id) (hi₀ : h ∘ₗ i₀ = 0) (hp₀ : p₀ ∘ₗ h = 0)
+  (hsplit : (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) ∘ₗ (LinearMap.id - i₀ ∘ₗ p₀) ∘ₗ
+    (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) = 0)
+
+/-- The inclusion of `LinearSpecialContraction.ofHomotopy` is `(1 - (dM h + h dM)) ∘ i₀`. -/
+@[simp]
+theorem ofHomotopy_incl :
+    (ofHomotopy dM h i₀ p₀ hd hh hhdh hp₀i₀ hi₀ hp₀ hsplit).incl =
+      (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) ∘ₗ i₀ :=
+  (rfl)
+
+/-- The projection of `LinearSpecialContraction.ofHomotopy` is `p₀ ∘ (1 - (dM h + h dM))`. -/
+@[simp]
+theorem ofHomotopy_proj :
+    (ofHomotopy dM h i₀ p₀ hd hh hhdh hp₀i₀ hi₀ hp₀ hsplit).proj =
+      p₀ ∘ₗ (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM)) :=
+  (rfl)
+
+/-- The homotopy of `LinearSpecialContraction.ofHomotopy` is the given homotopy. -/
+@[simp]
+theorem ofHomotopy_homotopy :
+    (ofHomotopy dM h i₀ p₀ hd hh hhdh hp₀i₀ hi₀ hp₀ hsplit).homotopy = h :=
+  (rfl)
+
+end OfHomotopy
 
 end LinearSpecialContraction
 

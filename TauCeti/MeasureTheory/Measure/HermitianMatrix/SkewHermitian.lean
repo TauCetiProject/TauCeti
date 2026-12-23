@@ -36,6 +36,8 @@ compact-dual normalisation of the Cayley measure (`Matrix.unitaryGroupOf.cayleyM
   `TauCeti.skewHermitianLebesgue p` are Lebesgue integrals over the entries `S_ab` (`a < b`) in
   `ℂ` and the numbers `Im S_aa` in `ℝ`, with
   `S = TauCeti.skewAdjointOfStrictUpper (S_ab) + diag(i Im S_aa)`.
+* `Matrix.map_reindexSkewAdjoint_refl`, `Matrix.map_reindexSkewAdjoint_map_reindexSkewAdjoint`:
+  reindexing measures on skew-Hermitian matrices along the identity, and along a composite.
 -/
 
 public section
@@ -124,16 +126,13 @@ private theorem exists_measurePreserving_upperCoords :
       (fun _ ↦ volume)).comp (h2.prod (MeasurePreserving.id (volume : Measure (Fin p → ℝ))))
     exact (measurePreserving_piCongrLeft (fun _ : Fin p × Fin p ↦ (volume : Measure ℝ))
       (Equiv.prodEquivStrictUpperSum (Fin p)).symm).comp h3
-  -- Mathlib has no evaluation lemma for `MeasurableEquiv.piCongrRight`; this holds by definition
-  have hpi : ∀ (f : L → ℂ) l, (MeasurableEquiv.piCongrRight fun _ : L ↦ e) f l = e (f l) :=
-    fun _ _ ↦ rfl
   simp only [MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
     Equiv.piCongrLeft_apply_eq_cast, Equiv.symm_symm, cast_eq]
   -- the coordinate `(a, b)` is read off the summand of `Equiv.prodEquivStrictUpperSum` it lies in
   rcases lt_trichotomy a b with h | rfl | h
-  · simp [h, MeasurableEquiv.coe_sumPiEquivProdPi_symm, hpi, e, measurableEquivRealProd_apply]
+  · simp [h, MeasurableEquiv.coe_sumPiEquivProdPi_symm, e, measurableEquivRealProd_apply]
   · simp [MeasurableEquiv.coe_sumPiEquivProdPi_symm]
-  · simp [h, h.not_gt, MeasurableEquiv.coe_sumPiEquivProdPi_symm, hpi, e,
+  · simp [h, h.not_gt, MeasurableEquiv.coe_sumPiEquivProdPi_symm, e,
       measurableEquivRealProd_apply]
 
 variable {p} in
@@ -160,3 +159,26 @@ theorem lintegral_skewHermitianLebesgue_eq_lintegral_upper
   · simp [hEq, h, h.not_gt, h.ne', Complex.ext_iff]
 
 end TauCeti
+
+namespace Matrix
+
+variable {n m p : Type*}
+
+/-- A measure on skew-Hermitian matrices is unchanged by reindexing along the identity. -/
+theorem map_reindexSkewAdjoint_refl (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) :
+    μ.map (reindexSkewAdjoint ℝ (Equiv.refl n)) = μ := by
+  rw [reindexSkewAdjoint_refl]
+  exact Measure.map_id
+
+/-- Reindexing a measure on skew-Hermitian matrices along `e` and then along `e'` is reindexing it
+along `e.trans e'`. -/
+@[simp]
+theorem map_reindexSkewAdjoint_map_reindexSkewAdjoint [Finite n] [Finite m] [Finite p]
+    (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) (e : n ≃ m) (e' : m ≃ p) :
+    (μ.map (reindexSkewAdjoint ℝ e)).map (reindexSkewAdjoint ℝ e') =
+      μ.map (reindexSkewAdjoint ℝ (e.trans e')) := by
+  rw [Measure.map_map (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e').measurable
+    (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e).measurable, ← reindexSkewAdjoint_trans]
+  rfl
+
+end Matrix

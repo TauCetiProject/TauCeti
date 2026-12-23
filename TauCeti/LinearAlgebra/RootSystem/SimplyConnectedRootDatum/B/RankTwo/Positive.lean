@@ -50,7 +50,7 @@ of its coordinates. It is tagged `simp↓` so that it fires at `b2Index 0` and `
     (Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 0 + Pi.evalAddMonoidHom (fun _ : Fin 2 ↦ ℤ) 1)
     (c := 1) ?_ (b2Index k)
   · rw [flip_root, coroot_b2Index] at h
-    simpa only [AddMonoidHom.add_apply, Pi.evalAddMonoidHom_apply, smul_eq_mul, mul_one] using
+    simpa only [add_apply, Pi.evalAddMonoidHom_apply, smul_eq_mul, mul_one] using
       h.symm
   · intro j hj
     rw [Base.flip_support, typeBSimplyConnectedBase_two_support, Finset.mem_insert,

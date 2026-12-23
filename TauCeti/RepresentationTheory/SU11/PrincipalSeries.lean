@@ -43,6 +43,8 @@ continuity to all of `L²`.
   `principalSeries τ e` realizes the formula and has continuous orbit maps.
 * `TauCeti.SU11.principalSeries_eq_multiplierRep`: `principalSeries τ e` is the multiplier
   representation `TauCeti.multiplierRep` of the principal-series multiplier.
+* `TauCeti.SU11.principalSeries_toLp`: on continuous functions, `principalSeries τ e` is the
+  multiplier representation on `C(𝕋, ℂ)`.
 * `TauCeti.SU11.isUnitary_principalSeries_iff`: `principalSeries τ e` is unitary exactly when
   `Re τ = -1/2`.
 * `TauCeti.SU11.inner_principalSeries`: the Hermitian adjoint of `T_{(τ, e/2)}(g)` is
@@ -145,16 +147,10 @@ theorem exists_principalSeries (τ : ℂ) (e : Fin 2) :
   have hα := isMultiplierCocycle_principalMultiplier τ e
   have hαc := continuous_principalMultiplier τ e
   have hk (k : C(𝕋, ℂ)) (g : SU11) : U g (ContinuousMap.toLp 2 haarAddCircle ℂ k) =
-      ContinuousMap.toLp 2 haarAddCircle ℂ (continuousMultiplierRepresentation hα hαc g k) := by
-    refine Lp.ext ?_
-    filter_upwards [hU g (ContinuousMap.toLp 2 haarAddCircle ℂ k),
-      ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) haarAddCircle
-        (continuousMultiplierRepresentation hα hαc g k),
-      (isQuasiInvariantWith_haarAddCircle.quasiMeasurePreserving_smul g⁻¹).ae_eq_comp
-        (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) haarAddCircle k)] with θ h₁ h₂ h₃
-    rw [h₁, h₂, continuousMultiplierRepresentation_apply, principalAction_eq_multiplierAction,
-      multiplierAction_apply, multiplierAction_apply]
-    exact congrArg (principalMultiplier τ e g θ * ·) h₃
+      ContinuousMap.toLp 2 haarAddCircle ℂ (continuousMultiplierRepresentation hα hαc g k) :=
+    apply_toLp_eq_toLp_continuousMultiplierRepresentation hα hαc
+      (fun f ↦ by rw [← principalAction_eq_multiplierAction]; exact hU g f)
+      (isQuasiInvariantWith_haarAddCircle.quasiMeasurePreserving_smul g⁻¹).tendsto_ae k
   have horbit (k : C(𝕋, ℂ)) :
       Continuous fun g ↦ U g (ContinuousMap.toLp 2 haarAddCircle ℂ k) := by
     simp only [hk k]
@@ -217,6 +213,17 @@ theorem principalSeries_eq_multiplierRep (τ : ℂ) (e : Fin 2) :
   (multiplierRep_eq fun g f ↦ by
     rw [← principalAction_eq_multiplierAction]
     exact principalSeries_ae_eq τ e g f).symm
+
+/-- On the classes of continuous functions the principal series is the multiplier representation
+on `C(𝕋, ℂ)`. -/
+theorem principalSeries_toLp (τ : ℂ) (e : Fin 2) (g : SU11) (k : C(𝕋, ℂ)) :
+    principalSeries τ e g (ContinuousMap.toLp 2 haarAddCircle ℂ k) =
+      ContinuousMap.toLp 2 haarAddCircle ℂ
+        (continuousMultiplierRepresentation (isMultiplierCocycle_principalMultiplier τ e)
+          (continuous_principalMultiplier τ e) g k) :=
+  apply_toLp_eq_toLp_continuousMultiplierRepresentation _ _
+    (fun f ↦ by rw [← principalAction_eq_multiplierAction]; exact principalSeries_ae_eq τ e g f)
+    (isQuasiInvariantWith_haarAddCircle.quasiMeasurePreserving_smul g⁻¹).tendsto_ae k
 
 /-- **Uniqueness of the realization.** A representation on `L²` that agrees almost everywhere
 with the principal-series formula is `principalSeries τ e`. -/

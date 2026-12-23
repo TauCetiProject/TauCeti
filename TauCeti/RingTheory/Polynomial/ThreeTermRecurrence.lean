@@ -55,16 +55,27 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `det J_{n+2} = b_{n+1} det J_{n+1} - a_n c_{n+1} det J_n` of tridiagonal determinants.
 * `TauCeti.charpoly_jacobiMatrix`: the characteristic polynomial of `J_n` is the recurrence
   polynomial `p_n` with `α_k = b_k` and `β_k = a_{k-1} c_k`.
+* `TauCeti.jacobiMatrix_congr`: `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for
+  `k < n` and on `c_k` for `1 ≤ k < n`.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
+* `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation of a Jacobi matrix over a
+  field by an invertible diagonal matrix.
+* `TauCeti.jacobiMatrix_add`, `TauCeti.jacobiMatrix_sub`, `TauCeti.smul_jacobiMatrix`,
+  `TauCeti.smul_one_eq_jacobiMatrix`: Jacobi matrices are linear in their entries, and `μ • 1` is
+  the Jacobi matrix with diagonal `μ`.
+* `TauCeti.jacobiMatrix_sub_smul_one`: `J_n - μ • 1` is the Jacobi matrix with diagonal
+  `b_k - μ`.
 * `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
 * `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
   `J_{n+1}` with vanishing first coordinate is zero when `a₀, …, a_{n-1}` do not vanish, so an
   eigenvector of `J_{n+1}` is determined by its first coordinate.
-* `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_U` and
+* `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_U`,
+  `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_T` and
   `Polynomial.monicThreeTerm_natCast_eq_map_hermite`: the constant recurrence `α = 0`,
-  `β = 1/4` gives the rescaled Chebyshev polynomials of the second kind `2^{-n} U_n`, and `α = 0`,
-  `β_k = k` gives the probabilists' Hermite polynomials `He_n`.
+  `β = 1/4` gives the rescaled Chebyshev polynomials of the second kind `2^{-n} U_n`; changing
+  `β₁` to `1/2` gives those of the first kind, `2ⁿ p_{n+1} = T_{n+1}`; and `α = 0`, `β_k = k` gives
+  the probabilists' Hermite polynomials `He_n`.
 
 ## References
 
@@ -273,6 +284,30 @@ theorem C_two_pow_mul_monicThreeTerm_eq_chebyshev_U {b : R} (hb : 4 * b = 1) (n 
     simp only [map_pow, Pi.zero_apply, map_zero, sub_zero, C_ofNat]
     linear_combination (-(2 : R[X]) ^ n * monicThreeTerm 0 (fun _ ↦ b) n) * hb'
 
+/-- The recurrence `α = 0`, `β₁ = 1/2` and `β_k = 1/4` for `k ≥ 2` gives the Chebyshev polynomials
+of the first kind, rescaled to be monic: `2ⁿ p_{n+1} = T_{n+1}`. -/
+theorem C_two_pow_mul_monicThreeTerm_eq_chebyshev_T {b : R} (hb : 4 * b = 1) (n : ℕ) :
+    C (2 ^ n : R) * monicThreeTerm 0 (fun k ↦ if k = 1 then 2 * b else b) (n + 1) =
+      Chebyshev.T R (n + 1) := by
+  have hb' : 4 * C b = 1 := by simpa [C_ofNat] using congrArg C hb
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one =>
+    rw [monicThreeTerm_add_two]
+    simp only [pow_one, C_ofNat, Pi.zero_apply, map_zero, sub_zero, zero_add, monicThreeTerm_one,
+      ↓reduceIte, map_mul, monicThreeTerm_zero, mul_one, Nat.cast_one, one_add_one_eq_two,
+      Chebyshev.T_two]
+    linear_combination (-1 : R[X]) * hb'
+  | more n ih₀ ih₁ =>
+    rw [monicThreeTerm_add_two]
+    push_cast at ih₀ ih₁ ⊢
+    rw [show (n : ℤ) + 1 + 1 = n + 2 by ring] at ih₁
+    rw [show (n : ℤ) + 2 + 1 = (n + 1) + 2 by ring, Chebyshev.T_add_two, ← ih₀,
+      show (n : ℤ) + 1 + 1 = n + 2 by ring, ← ih₁]
+    simp only [map_pow, Pi.zero_apply, map_zero, sub_zero, C_ofNat]
+    linear_combination
+      (-(2 : R[X]) ^ n * monicThreeTerm 0 (fun k ↦ if k = 1 then 2 * b else b) (n + 1)) * hb'
+
 /-- The recurrence `α = 0`, `β_k = k` gives the probabilists' Hermite polynomials `He_n`, Mathlib's
 `Polynomial.hermite`, mapped to `R`. -/
 theorem monicThreeTerm_natCast_eq_map_hermite (n : ℕ) :
@@ -358,6 +393,59 @@ theorem jacobiMatrix_apply_eq_zero {n : ℕ} {i j : Fin n} (h : (i : ℕ) + 1 < 
     jacobiMatrix a b c n i j = 0 := by
   rw [jacobiMatrix_apply, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
+variable {a b c} in
+/-- The Jacobi matrix `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for `k < n` and on
+`c_k` for `1 ≤ k < n`. -/
+theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
+    (hb : ∀ k < n, b k = b' k) (hc : ∀ k, 1 ≤ k → k < n → c k = c' k) :
+    jacobiMatrix a b c n = jacobiMatrix a' b' c' n := by
+  ext i j
+  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self, hb j j.isLt]
+  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁,
+      ha i (by omega)]
+  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
+      hc i (by omega) i.isLt]
+  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+/-- The sum of two Jacobi matrices is the Jacobi matrix of the sums of their entries. -/
+@[simp]
+theorem jacobiMatrix_add (a' b' c' : ℕ → R) (n : ℕ) :
+    jacobiMatrix a b c n + jacobiMatrix a' b' c' n = jacobiMatrix (a + a') (b + b') (c + c') n := by
+  ext i j
+  simp only [Matrix.add_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+/-- The difference of two Jacobi matrices is the Jacobi matrix of the differences of their
+entries. -/
+@[simp]
+theorem jacobiMatrix_sub (a' b' c' : ℕ → R) (n : ℕ) :
+    jacobiMatrix a b c n - jacobiMatrix a' b' c' n = jacobiMatrix (a - a') (b - b') (c - c') n := by
+  ext i j
+  simp only [Matrix.sub_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+/-- A scalar multiple of a Jacobi matrix is the Jacobi matrix of the scaled entries. -/
+@[simp]
+theorem smul_jacobiMatrix {M : Type*} [SMulZeroClass M R] (x : M) (n : ℕ) :
+    x • jacobiMatrix a b c n = jacobiMatrix (x • a) (x • b) (x • c) n := by
+  ext i j
+  simp only [Matrix.smul_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+/-- The scalar matrix `μ • 1` is the Jacobi matrix with diagonal `μ` and zero off-diagonal
+entries. -/
+theorem smul_one_eq_jacobiMatrix (n : ℕ) (μ : R) :
+    μ • (1 : Matrix (Fin n) (Fin n) R) = jacobiMatrix 0 (fun _ ↦ μ) 0 n := by
+  ext i j
+  rw [Matrix.smul_apply, Matrix.one_apply, jacobiMatrix_apply]
+  by_cases h : i = j
+  · subst h
+    simp
+  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
+    simp [h, h']
+
 /-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
 @[simp]
 theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
@@ -381,6 +469,28 @@ theorem isSymm_jacobiMatrix_iff {n : ℕ} :
     · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
         h _ (by omega) i.isLt, h₁, Nat.add_sub_cancel]
     · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+/-- Over a field, the conjugate `D⁻¹ J_n D` of the Jacobi matrix `J_n = jacobiMatrix a b c n` by
+`D = diag(d_0, ..., d_{n-1})` with `d_i ≠ 0` is the Jacobi matrix with the diagonal `b`, the
+entries `a_k d_{k+1} / d_k` at `(k, k + 1)` and the entries `c_k d_{k-1} / d_k` at `(k, k - 1)`. -/
+theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal {K : Type*} [Field K] (a b c d : ℕ → K)
+    {n : ℕ} (hd : ∀ i < n, d i ≠ 0) :
+    Matrix.diagonal (fun i : Fin n ↦ (d i)⁻¹) * jacobiMatrix a b c n *
+        Matrix.diagonal (fun i : Fin n ↦ d i) =
+      jacobiMatrix (fun k ↦ a k * d (k + 1) / d k) b (fun k ↦ c k * d (k - 1) / d k) n := by
+  ext i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self,
+      mul_comm _ (b _), inv_mul_cancel_right₀ (hd j j.isLt)]
+  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁, h₁]
+    ring
+  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁, h₁,
+      Nat.add_sub_cancel]
+    ring
+  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁, mul_zero,
+      zero_mul]
 
 /-- The leading principal `n × n` submatrix of `J_{n+1}` is `J_n`. -/
 @[simp]
@@ -463,14 +573,8 @@ variable {R : Type*} [CommRing R] (a b c : ℕ → R)
 theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
     jacobiMatrix a b c n - μ • (1 : Matrix (Fin n) (Fin n) R) =
       jacobiMatrix a (fun k ↦ b k - μ) c n := by
-  ext i j
-  rw [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, jacobiMatrix_apply,
-    jacobiMatrix_apply]
-  by_cases h : i = j
-  · subst h
-    simp
-  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
-    simp [h, h']
+  rw [smul_one_eq_jacobiMatrix, jacobiMatrix_sub, sub_zero, sub_zero]
+  rfl
 
 /-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/

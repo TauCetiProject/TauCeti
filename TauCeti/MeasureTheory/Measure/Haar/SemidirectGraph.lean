@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
-public import TauCeti.Topology.Algebra.Group.SemidirectGraph
+public import TauCeti.Topology.Algebra.Group.Semidirect.Graph
 
 /-!
 # Haar measures on semidirect graph subgroups

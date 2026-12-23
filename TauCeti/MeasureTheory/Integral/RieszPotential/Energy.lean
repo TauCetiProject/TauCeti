@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import TauCeti.MeasureTheory.Measure.RieszCapacity
+
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.MeasureTheory.Measure.Prod
+
+/-!
+# Mutual Riesz energies
+
+For measures `μ` and `ν` on a real normed space `E`, the mutual Riesz energy of order `α` is
+the double integral of `‖x - y‖ ^ (α - n)` against `μ` and `ν`, where
+`n = Module.finrank ℝ E`. This is the bare Riesz kernel when `E` is finite-dimensional. For
+infinite-dimensional `E`, `Module.finrank ℝ E = 0`, so the exponent is `α`.
+Taking `μ = ν` recovers the existing Riesz `s`-energy `TauCeti.energy s μ` with `s = n - α`.
+
+## Main declarations
+
+* `TauCeti.rieszMutualEnergy`: the mutual energy of two measures.
+* `TauCeti.rieszMutualEnergy_comm`: mutual energy is symmetric for s-finite measures on a
+  second-countable space with a Borel-compatible σ-algebra (`OpensMeasurableSpace`).
+* `TauCeti.rieszMutualEnergy_self`: the self-interaction is the corresponding Riesz energy.
+
+## References
+
+* N. S. Landkof, *Foundations of Modern Potential Theory*, Chapter I, §4.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open MeasureTheory Module
+open scoped ENNReal
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+
+/-- The **mutual Riesz energy** of order `α` of measures `μ` and `ν` on `E` is the iterated
+integral of `‖x - y‖ ^ (α - n)` against `ν` and then `μ`, where `n = Module.finrank ℝ E`.
+This is the bare Riesz kernel when `E` is finite-dimensional; for infinite-dimensional `E`,
+`Module.finrank ℝ E = 0`, so the exponent is `α`. The energy takes values in `ℝ≥0∞`, so no
+finiteness hypothesis is needed. -/
+noncomputable def rieszMutualEnergy (α : ℝ) (μ ν : Measure E) : ℝ≥0∞ :=
+  ∫⁻ x, ∫⁻ y, ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ)) ∂ν ∂μ
+
+/-- Unfold `rieszMutualEnergy` into its double integral. -/
+theorem rieszMutualEnergy_def (α : ℝ) (μ ν : Measure E) :
+    rieszMutualEnergy α μ ν =
+      ∫⁻ x, ∫⁻ y, ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ)) ∂ν ∂μ := (rfl)
+
+/-- The zero measure has zero mutual energy with every measure. -/
+@[simp]
+theorem rieszMutualEnergy_zero_left (α : ℝ) (ν : Measure E) :
+    rieszMutualEnergy α 0 ν = 0 := by
+  simp [rieszMutualEnergy]
+
+/-- Every measure has zero mutual energy with the zero measure. -/
+@[simp]
+theorem rieszMutualEnergy_zero_right (α : ℝ) (μ : Measure E) :
+    rieszMutualEnergy α μ 0 = 0 := by
+  simp [rieszMutualEnergy]
+
+/-- Mutual energy is additive in its left measure. -/
+@[simp]
+theorem rieszMutualEnergy_add_left (α : ℝ) (μ₁ μ₂ ν : Measure E) :
+    rieszMutualEnergy α (μ₁ + μ₂) ν =
+      rieszMutualEnergy α μ₁ ν + rieszMutualEnergy α μ₂ ν := by
+  simp [rieszMutualEnergy]
+
+/-- Scaling the left measure by a constant scales the mutual energy by that constant. -/
+@[simp]
+theorem rieszMutualEnergy_smul_left (α : ℝ) (μ ν : Measure E) (c : ℝ≥0∞) :
+    rieszMutualEnergy α (c • μ) ν = c * rieszMutualEnergy α μ ν := by
+  simp [rieszMutualEnergy]
+
+/-- Scaling the right measure by a finite constant scales the mutual energy by that constant. -/
+@[simp]
+theorem rieszMutualEnergy_smul_right (α : ℝ) (μ ν : Measure E) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    rieszMutualEnergy α μ (c • ν) = c * rieszMutualEnergy α μ ν := by
+  simp only [rieszMutualEnergy, lintegral_smul_measure, smul_eq_mul,
+    lintegral_const_mul' _ _ hc]
+
+/-- Mutual energy is monotone in both measures. -/
+@[gcongr]
+theorem rieszMutualEnergy_mono (α : ℝ) {μ₁ μ₂ ν₁ ν₂ : Measure E}
+    (hμ : μ₁ ≤ μ₂) (hν : ν₁ ≤ ν₂) :
+    rieszMutualEnergy α μ₁ ν₁ ≤ rieszMutualEnergy α μ₂ ν₂ :=
+  lintegral_mono' hμ fun _ ↦ lintegral_mono' hν le_rfl
+
+private theorem measurable_rieszMutualEnergy_kernel [OpensMeasurableSpace E]
+    [SecondCountableTopology E] (α : ℝ) :
+    Measurable (Function.uncurry fun x y : E ↦ ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ))) := by
+  have h_edist : Measurable (fun p : E × E ↦ edist p.1 p.2) := measurable_edist
+  convert h_edist.pow_const (α - (finrank ℝ E : ℝ)) using 1
+  ext ⟨x, y⟩
+  simp only [Function.uncurry_apply_pair, eDist_eq_eNorm_sub]
+
+/-- Mutual energy is symmetric for s-finite measures on a second-countable space with a
+Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
+theorem rieszMutualEnergy_comm [OpensMeasurableSpace E] [SecondCountableTopology E]
+    (α : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
+    rieszMutualEnergy α μ ν = rieszMutualEnergy α ν μ := by
+  rw [rieszMutualEnergy_def, rieszMutualEnergy_def]
+  exact (lintegral_lintegral_swap (measurable_rieszMutualEnergy_kernel α).aemeasurable).trans
+    (by simp only [eNorm_sub_rev])
+
+/-- Mutual energy is additive in its right measure, provided `ν₁` is s-finite and `E` is
+second-countable with a Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
+@[simp]
+theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] [SecondCountableTopology E]
+    (α : ℝ) (μ ν₁ ν₂ : Measure E) [SFinite ν₁] :
+    rieszMutualEnergy α μ (ν₁ + ν₂) =
+      rieszMutualEnergy α μ ν₁ + rieszMutualEnergy α μ ν₂ := by
+  simp only [rieszMutualEnergy, lintegral_add_measure]
+  exact lintegral_add_left ((measurable_rieszMutualEnergy_kernel α).lintegral_prod_right') _
+
+/-- The mutual energy of a measure with itself is its Riesz `(n - α)`-energy. -/
+theorem rieszMutualEnergy_self (α : ℝ) (μ : Measure E) :
+    rieszMutualEnergy α μ μ = energy ((finrank ℝ E : ℝ) - α) μ := by
+  rw [rieszMutualEnergy_def, energy_def]
+  simp only [eDist_eq_eNorm_sub, neg_sub]
+
+end TauCeti

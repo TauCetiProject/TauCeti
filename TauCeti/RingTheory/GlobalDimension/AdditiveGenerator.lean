@@ -14,7 +14,9 @@ import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.CategoryTheory.Functor.RingEquivEnd
 import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
+import TauCeti.Logic.Small.Opposite
 import TauCeti.RingTheory.GlobalDimension.MulOpposite
+import TauCeti.RingTheory.Morita.GlobalDimension
 
 /-!
 # Global dimension of the endomorphism ring of an additive generator
@@ -116,7 +118,6 @@ presented right `End M`-module has projective dimension at most two. -/
 theorem hasProjectiveDimensionLE_two [Small.{w} (End M)] (hM : IsAdditiveGenerator M)
     (N : ModuleCat.{w} (End M)ᵐᵒᵖ) [Module.FinitePresentation (End M)ᵐᵒᵖ N] :
     HasProjectiveDimensionLE N 2 := by
-  have : Small.{w} (End M)ᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
   obtain ⟨n, K, e, -⟩ := Module.FinitePresentation.exists_fin (End M)ᵐᵒᵖ N
   let N' := ModuleCat.of.{v} (End M)ᵐᵒᵖ ((Fin n → (End M)ᵐᵒᵖ) ⧸ K)
   have : Module.FinitePresentation (End M)ᵐᵒᵖ N' := Module.FinitePresentation.of_equiv e
@@ -127,7 +128,6 @@ theorem hasProjectiveDimensionLE_two [Small.{w} (End M)] (hM : IsAdditiveGenerat
 Noetherian, then the right global dimension of `End M` is at most two. -/
 theorem globalDimension_mulOpposite_end_le_two [Small.{w} (End M)] (hM : IsAdditiveGenerator M)
     [IsNoetherianRing (End M)ᵐᵒᵖ] : globalDimension.{w} (End M)ᵐᵒᵖ ≤ 2 := by
-  have : Small.{w} (End M)ᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
   refine ((globalDimension_le_tfae.{w} (End M)ᵐᵒᵖ 2).out 1 2).2 fun N hN ↦ ?_
   have := Module.finitePresentation_of_finite (End M)ᵐᵒᵖ N (h := hN)
   exact hM.hasProjectiveDimensionLE_two N

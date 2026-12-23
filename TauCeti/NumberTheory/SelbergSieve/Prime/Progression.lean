@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.Data.Nat.Squarefree
 import TauCeti.NumberTheory.PrimeCounting
+import TauCeti.NumberTheory.PrimeCounting.CoprimePrimeProduct
 import TauCeti.NumberTheory.SelbergSieve.UnitWeight
 
 /-!
@@ -141,9 +142,7 @@ theorem prime_dvd_primeProgression_prodPrimes_iff {p : ℕ} (hp : p.Prime) :
 theorem coprime_of_dvd_primeProgression_prodPrimes {d : ℕ}
     (hd : d ∣ (primeProgression k a x z).prodPrimes) : d.Coprime k := by
   rw [primeProgression_prodPrimes] at hd
-  refine Nat.Coprime.coprime_dvd_left hd (Nat.Coprime.prod_left fun p hp ↦ ?_)
-  obtain ⟨hp, hpk⟩ := mem_filter.1 hp
-  exact ((Nat.mem_primesLE.1 hp).2.coprime_iff_not_dvd).2 hpk
+  exact Nat.coprime_of_dvd_prod_primesLE_filter hd
 
 variable (k a x z) in
 /-- The divisor sum of a progression sieve at `d` is the number of the positive `n ≤ x` with

@@ -51,6 +51,9 @@ are in `TauCeti.RingTheory.Morita.BasicAlgebra`.
   of categories.
 * `IsIdempotentElem.moritaEquivalenceCorner`: for a full idempotent of an `R`-algebra `A`, the
   Morita equivalence between `A` and `eAe` as `R`-algebras.
+* `IsIdempotentElem.cornerFunctorRestrictScalarsIso`: for a ring homomorphism `f` with
+  `f e = e'`, taking corners commutes with restriction of scalars along `f` and along the induced
+  corner map.
 
 ## Main results
 
@@ -466,5 +469,67 @@ theorem isMoritaEquivalent_corner (hfull : TwoSidedIdeal.span {e} = ⊤) :
   ⟨⟨he.moritaEquivalenceCorner R hfull⟩⟩
 
 end Linear
+
+/-! ### Corners and restriction of scalars -/
+
+section RestrictScalars
+
+variable {B : Type*} [Ring B] {e' : B} (he' : IsIdempotentElem e') (f : A →+* B) (h : f e = e')
+
+/-- The component of `IsIdempotentElem.cornerFunctorRestrictScalarsIso` at `M`: both modules have
+the vectors of `M` fixed by `e' = f e` as underlying vectors. -/
+private noncomputable def cornerFunctorRestrictScalarsIsoApp (M : ModuleCat.{v} B) :
+    (he'.cornerFunctor ⋙
+      ModuleCat.restrictScalars (he.cornerMap he' f.toNonUnitalRingHom h)).obj M ≅
+      (ModuleCat.restrictScalars f ⋙ he.cornerFunctor).obj M where
+  hom := ModuleCat.ofHom
+    (X := (he'.cornerFunctor ⋙
+      ModuleCat.restrictScalars (he.cornerMap he' f.toNonUnitalRingHom h)).obj M)
+    (Y := (ModuleCat.restrictScalars f ⋙ he.cornerFunctor).obj M)
+    { toFun x := ⟨x.val, he.mem_smul_top_iff_smul_eq_self.2 <|
+        (congrArg (· • x.val) h).trans (he'.mem_smul_top_iff_smul_eq_self.1 x.property)⟩
+      map_add' _ _ := rfl
+      -- Restricting along the corner map acts through `f` on underlying vectors.
+      map_smul' a x := Subtype.ext
+        (congrArg (· • (x.val : M)) (he.val_cornerMap he' f.toNonUnitalRingHom h a)) }
+  inv := ModuleCat.ofHom
+    (X := (ModuleCat.restrictScalars f ⋙ he.cornerFunctor).obj M)
+    (Y := (he'.cornerFunctor ⋙
+      ModuleCat.restrictScalars (he.cornerMap he' f.toNonUnitalRingHom h)).obj M)
+    { toFun x := ⟨x.val, he'.mem_smul_top_iff_smul_eq_self.2 <|
+        (congrArg (· • x.val) h).symm.trans (he.mem_smul_top_iff_smul_eq_self.1 x.property)⟩
+      map_add' _ _ := rfl
+      map_smul' a x := Subtype.ext
+        (congrArg (· • (x.val : M)) (he.val_cornerMap he' f.toNonUnitalRingHom h a)).symm }
+
+/-- **Taking corners commutes with restriction of scalars.** For a ring homomorphism `f` with
+`f e = e'` and a `B`-module `M`, the piece `e'M`, restricted along the corner map
+`eAe →+* e'Be'`, is the piece `eM` of `M` regarded as an `A`-module. Both have the same underlying
+vectors. -/
+noncomputable def cornerFunctorRestrictScalarsIso :
+    he'.cornerFunctor.{v} ⋙ ModuleCat.restrictScalars (he.cornerMap he' f.toNonUnitalRingHom h) ≅
+      ModuleCat.restrictScalars f ⋙ he.cornerFunctor :=
+  NatIso.ofComponents (cornerFunctorRestrictScalarsIsoApp he he' f h)
+    (fun g ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext <|
+      (he'.coe_cornerFunctor_map_hom_apply g x).trans
+        (he.coe_cornerFunctor_map_hom_apply ((ModuleCat.restrictScalars f).map g)
+          ((cornerFunctorRestrictScalarsIsoApp he he' f h _).hom x)).symm)
+
+/-- The comparison `IsIdempotentElem.cornerFunctorRestrictScalarsIso` keeps underlying vectors.
+Not `@[simp]`: the types in its left-hand side mention composite functors, which `simp` unfolds. -/
+theorem coe_cornerFunctorRestrictScalarsIso_hom_app_apply (M : ModuleCat.{v} B)
+    (x : (he'.cornerFunctor ⋙
+      ModuleCat.restrictScalars (he.cornerMap he' f.toNonUnitalRingHom h)).obj M) :
+    (((he.cornerFunctorRestrictScalarsIso he' f h).hom.app M).hom x).val = x.val :=
+  (rfl)
+
+/-- The inverse comparison of `IsIdempotentElem.cornerFunctorRestrictScalarsIso` keeps underlying
+vectors. Not `@[simp]`, for the same reason. -/
+theorem coe_cornerFunctorRestrictScalarsIso_inv_app_apply (M : ModuleCat.{v} B)
+    (x : (ModuleCat.restrictScalars f ⋙ he.cornerFunctor).obj M) :
+    (((he.cornerFunctorRestrictScalarsIso he' f h).inv.app M).hom x).val = x.val :=
+  (rfl)
+
+end RestrictScalars
 
 end IsIdempotentElem

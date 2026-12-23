@@ -25,6 +25,8 @@ universal property on affine schemes, such as the Grassmannian.
   `X ⟶ Y` (`AlgebraicGeometry.Scheme.homOfAffinePointsOver`).
 * A commutative square of schemes is a pullback square as soon as it is one on affine points
   (`AlgebraicGeometry.Scheme.isPullback_of_forall_spec`).
+* A fan of schemes over any base is a product if it is one on affine points over that base
+  (`CategoryTheory.Limits.Fan.isLimitOfAffinePoints`).
 
 The file also gives ring coordinates for affine points whose image lies in an affine open
 immersion, and uniqueness of those coordinates for any monomorphic chart.
@@ -173,6 +175,49 @@ theorem isIso_of_forall_spec_bijective (f : X ⟶ Y)
     obtain ⟨c, hc⟩ := (h A).surjective a
     exact ⟨c, ⟨hc, hc⟩, fun d hd ↦ (h A).injective (hd.1.trans hc.symm)⟩
   exact hp.isIso_fst_of_isIso
+
+/-- A fan of schemes over `X` is a product if its projections give a bijection on
+points over every `Spec A ⟶ X`. No product is assumed to exist, even for a family
+indexed in a larger universe. -/
+noncomputable def _root_.CategoryTheory.Limits.Fan.isLimitOfAffinePoints
+    {ι : Type*} {D : ι → Over X} (c : Fan D)
+    (h : ∀ (A : CommRingCat.{u}) (x : Spec A ⟶ X),
+      Function.Bijective (fun a : Over.mk x ⟶ c.pt ↦ fun i ↦ a ≫ c.proj i)) :
+    IsLimit c := by
+  -- Affine injectivity suffices for uniqueness on any test scheme.
+  have ext {T : Over X} (a b : T ⟶ c.pt) (hab : ∀ i, a ≫ c.proj i = b ≫ c.proj i) : a = b := by
+    apply Over.OverMorphism.ext
+    apply hom_ext_of_forall_spec
+    intro A t
+    let u : Over.mk (t ≫ T.hom) ⟶ T := Over.homMk t
+    have e : u ≫ a = u ≫ b := (h A _).injective (funext fun i ↦ by simp only [Category.assoc, hab])
+    simpa only [u, Over.comp_left, Over.homMk_left] using congrArg Over.Hom.left e
+  have lift (s : Fan D) : ∃ l : s.pt ⟶ c.pt, ∀ i, l ≫ c.proj i = s.proj i := by
+    -- Lift each affine point of the competing vertex, with the specified projections.
+    choose F hF using fun (A : CommRingCat.{u}) (a : Spec A ⟶ s.pt.left) ↦
+      (h A (a ≫ s.pt.hom)).surjective
+        (fun i ↦ (Over.homMk a : Over.mk (a ≫ s.pt.hom) ⟶ s.pt) ≫ s.proj i)
+    have fac {A} (a : Spec A ⟶ s.pt.left) (i : ι) :
+        (F A a).left ≫ (c.proj i).left = a ≫ (s.proj i).left := by
+      simpa only [Over.comp_left, Over.homMk_left] using
+        congrArg Over.Hom.left (congrFun (hF A a) i)
+    -- Uniqueness gives naturality, so the lifts glue by `homOfAffinePoints`.
+    have natural {A B : CommRingCat.{u}} (φ : Spec B ⟶ Spec A) (a : Spec A ⟶ s.pt.left) :
+        (F B (φ ≫ a)).left = φ ≫ (F A a).left := by
+      let u : Over.mk ((φ ≫ a) ≫ s.pt.hom) ⟶ Over.mk (a ≫ s.pt.hom) :=
+        Over.homMk φ (Category.assoc _ _ _).symm
+      have e : F B (φ ≫ a) = u ≫ F A a := by
+        refine ext _ _ fun i ↦ Over.OverMorphism.ext ?_
+        simp only [u, Over.comp_left, Over.homMk_left, Category.assoc, fac]
+      simpa only [u, Over.comp_left, Over.homMk_left] using congrArg Over.Hom.left e
+    refine ⟨Over.homMk (homOfAffinePoints (fun {A} a ↦ (F A a).left) natural) ?_, ?_⟩
+    · apply hom_ext_of_forall_spec
+      intro A a
+      simpa only [comp_homOfAffinePoints_assoc, Over.mk_hom] using Over.w (F A a)
+    · refine fun i ↦ Over.OverMorphism.ext (hom_ext_of_forall_spec fun A a ↦ ?_)
+      simp only [Over.comp_left, Over.homMk_left, comp_homOfAffinePoints_assoc, fac]
+  choose l hl using lift
+  exact Fan.IsLimit.mk c l hl fun s m hm ↦ ext m _ fun i ↦ (hm i).trans (hl s i).symm
 
 section Over
 

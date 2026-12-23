@@ -17,6 +17,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Compactness.Normed
 
@@ -73,6 +74,10 @@ distinguished boundary is the torus `T(c, R)` of Mathlib's `torusIntegral`.
 * `TauCeti.hasFDerivAt_integral_smul_of_analyticAt`: an integral `q ↦ ∫ a, g a • f (q, φ a) ∂μ`,
   with `g` integrable and `φ` continuous with values in a compact set `K`, whose integrand is
   jointly analytic along `{p} × K` may be differentiated under the integral sign at `p`.
+* `TauCeti.hasDerivAt_integral_smul_of_analyticAt`,
+  `TauCeti.hasDerivAt_intervalIntegral_smul_of_analyticAt`: the same for a complex parameter, with
+  the derivative written as the integral of the derivatives in the parameter, and its case of an
+  integral over a real segment `[x₀, x₁] ⊆ ℂ`.
 * `TauCeti.analyticAt_integral_smul`: for a parameter in a finite-dimensional complex normed
   space, such an integral is analytic in the parameter. Only analyticity near `{p} × K` is needed,
   so the integrand may be singular elsewhere.
@@ -444,6 +449,21 @@ theorem analyticAt_iff_eventually_differentiableAt_of_finiteDimensional :
     fun h => DifferentiableOn.analyticAt_of_finiteDimensional
       (s := {w | DifferentiableAt ℂ f w}) (fun _ hw => hw.differentiableWithinAt) h⟩
 
+/-- A series of complex differentiable functions on an open subset of a finite-dimensional complex
+normed space, dominated there by a summable series of constants, is analytic there. This is the
+coordinate-free form of `TauCeti.analyticOnNhd_tsum_of_summable_norm`. -/
+theorem analyticOnNhd_tsum_of_summable_norm_of_finiteDimensional {κ : Type*} {F : κ → V → E}
+    {u : κ → ℝ} (hu : Summable u) (hF : ∀ k, DifferentiableOn ℂ (F k) s) (hs : IsOpen s)
+    (hFu : ∀ k, ∀ y ∈ s, ‖F k y‖ ≤ u k) :
+    AnalyticOnNhd ℂ (fun y => ∑' k, F k y) s := by
+  -- Transport to `Fin n → ℂ` along a basis, where the coordinate form applies.
+  let e := (Module.finBasis ℂ V).equivFunL
+  have h := analyticOnNhd_tsum_of_summable_norm hu
+    (fun k => (hF k).comp e.symm.differentiableOn (mapsTo_preimage _ _))
+    (hs.preimage e.symm.continuous) fun k y hy => hFu k _ hy
+  intro z hz
+  simpa [Function.comp_def] using (h (e z) (by simpa using hz)).comp (e.analyticAt z)
+
 /-- If `f` is analytic at `z`, then `star ∘ f ∘ star` is analytic at `star z`, for a function on
 a finite-dimensional complex normed space with conjugations. This is the analytic form of
 `DifferentiableAt.star_star`; in one variable it is `AnalyticAt.conj_conj`. -/
@@ -494,45 +514,84 @@ theorem hasFDerivAt_integral_smul_of_analyticAt {p : V} (hK : IsCompact K) (hφ 
     (fun y hy ↦ (hf y hy).fderiv.continuousAt.clm_comp continuousAt_const) hf
   set s := {q : V | ∀ y ∈ K, AnalyticAt ℂ f (q, y) ∧ ‖G (q, y)‖ ≤ C}
   have hs : s ∈ 𝓝 p := hC
-  have hcont : ∀ q ∈ s, Continuous fun a ↦ f (q, φ a) := fun q hq ↦
-    continuous_iff_continuousAt.2 fun a ↦
-      (hq _ (hφK a)).1.continuousAt.comp_of_eq (f := fun a ↦ (q, φ a))
-        (continuous_const.prodMk hφ).continuousAt rfl
-  have hGcont : Continuous fun a ↦ G (p, φ a) := continuous_iff_continuousAt.2 fun a ↦
-    ((hf _ (hφK a)).fderiv.continuousAt.clm_comp continuousAt_const).comp_of_eq
-      (f := fun a ↦ (p, φ a)) (continuous_const.prodMk hφ).continuousAt rfl
   -- The integrands are continuous with values in compact sets, hence strongly measurable.
+  have hK' (q : V) : IsCompact ((q, ·) '' K) := hK.image (continuous_const.prodMk continuous_id)
+  have hφK' (q : V) (a : α) : (q, φ a) ∈ (q, ·) '' K := mem_image_of_mem _ (hφK a)
   have hmeas : ∀ q ∈ s, StronglyMeasurable fun a ↦ f (q, φ a) := fun q hq ↦
-    (hcont q hq).stronglyMeasurable_of_range_subset_isCompact
-      (hK.image_of_continuousOn (f := fun y ↦ f (q, y)) fun y hy ↦
-        ((hq y hy).1.continuousAt.comp (continuous_const.prodMk continuous_id).continuousAt
-          ).continuousWithinAt) fun a ↦ ⟨φ a, hφK a, rfl⟩
+    (continuous_const.prodMk hφ).stronglyMeasurable_comp_of_range_subset_isCompact (hK' q)
+      (hφK' q) fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hq y hy).1.continuousAt.continuousWithinAt
   have hGmeas : StronglyMeasurable fun a ↦ G (p, φ a) :=
-    hGcont.stronglyMeasurable_of_range_subset_isCompact
-      (hK.image_of_continuousOn (f := fun y ↦ G (p, y)) fun y hy ↦
-        ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).comp_of_eq
-          (f := fun y ↦ (p, y)) (continuous_const.prodMk continuous_id).continuousAt rfl
-          |>.continuousWithinAt) fun a ↦ ⟨φ a, hφK a, rfl⟩
-  -- The integrand at `p` is bounded by a multiple of `‖g‖`, hence integrable.
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (f := fun y ↦ f (p, y)) fun y hy ↦
-    ((hf y hy).continuousAt.comp (continuous_const.prodMk continuous_id).continuousAt
-      ).continuousWithinAt
+    (continuous_const.prodMk hφ).stronglyMeasurable_comp_of_range_subset_isCompact (hK' p)
+      (hφK' p) fun _ ⟨y, hy, hxy⟩ ↦
+        hxy ▸ ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).continuousWithinAt
   refine hasFDerivAt_integral_of_dominated_of_fderiv_le (F' := fun q a ↦ g a • G (q, φ a))
     (bound := fun a ↦ ‖g a‖ * C) hs
     (eventually_of_mem hs fun q hq ↦
       hg.aestronglyMeasurable.smul (hmeas q hq).aestronglyMeasurable) ?_
     (hg.aestronglyMeasurable.smul hGmeas.aestronglyMeasurable) ?_ (hg.norm.mul_const C) ?_
-  · refine (hg.norm.mul_const B).mono'
-      (hg.aestronglyMeasurable.smul (hmeas p (mem_of_mem_nhds hs)).aestronglyMeasurable)
-      (ae_of_all _ fun a ↦ ?_)
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_left (hB _ (hφK a)) (norm_nonneg _)
+  · -- The integrand at `p` is a continuous function on a compact set times `g`, so integrable.
+    exact hg.smul_comp_of_range_subset_isCompact (continuous_const.prodMk hφ) (hK' p) (hφK' p)
+      fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ (hf y hy).continuousAt.continuousWithinAt
   · refine ae_of_all _ fun a q hq ↦ ?_
     rw [norm_smul]
     exact mul_le_mul_of_nonneg_left (hq _ (hφK a)).2 (norm_nonneg _)
   · refine ae_of_all _ fun a q hq ↦ ?_
     exact (((hq _ (hφK a)).1.differentiableAt.hasFDerivAt).comp q
       (hasFDerivAt_prodMk_left q (φ a))).const_smul (g a)
+
+/-- **Differentiation under the integral sign in one complex parameter for a jointly analytic
+integrand.** If `f` is jointly analytic at every point of `{p} × K`, with `K` compact, and `φ` is a
+continuous map with values in `K`, then for every integrable weight `g` the integral
+`q ↦ ∫ a, g a • f (q, φ a) ∂μ` has derivative at `p` the integral of the derivatives
+`deriv (fun q ↦ f (q, φ a)) p` of the integrand in the parameter. -/
+theorem hasDerivAt_integral_smul_of_analyticAt {f : ℂ × Y → E} {p : ℂ} (hK : IsCompact K)
+    (hφ : Continuous φ) (hφK : ∀ a, φ a ∈ K) (hf : ∀ y ∈ K, AnalyticAt ℂ f (p, y))
+    (hg : Integrable g μ) :
+    HasDerivAt (fun q ↦ ∫ a, g a • f (q, φ a) ∂μ)
+      (∫ a, g a • deriv (fun q ↦ f (q, φ a)) p ∂μ) p := by
+  -- Discard the trivial case where `E` is not complete, as all integrals vanish.
+  by_cases hE : CompleteSpace E; swap
+  · simp only [integral_of_not_completeSpace hE]
+    exact hasDerivAt_const p 0
+  -- Evaluate the Fréchet derivative at `1`, inside the integral as its integrand is integrable.
+  have hL := hg.smul_comp_of_range_subset_isCompact (h := fun x ↦
+      (fderiv ℂ f x).comp (ContinuousLinearMap.inl ℂ ℂ Y)) (continuous_const.prodMk hφ)
+    (hK.image (continuous_const.prodMk continuous_id)) (fun a ↦ mem_image_of_mem _ (hφK a))
+    (by
+      rintro _ ⟨y, hy, rfl⟩
+      exact ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).continuousWithinAt)
+  refine (hasFDerivAt_integral_smul_of_analyticAt hK hφ hφK hf hg).hasDerivAt.congr_deriv ?_
+  rw [ContinuousLinearMap.integral_apply hL]
+  refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
+  simp only [smul_apply]
+  exact congrArg (g a • ·) ((hf _ (hφK a)).differentiableAt.hasFDerivAt.comp p
+    (hasFDerivAt_prodMk_left p (φ a))).hasDerivAt.deriv.symm
+
+/-- **Differentiation under the integral sign over a segment for a jointly analytic integrand.**
+If `f` is jointly analytic at every point of `{p} × [x₀, x₁]`, the segment taken in `ℝ ⊆ ℂ`, then
+for every weight `g` integrable on the segment the integral `q ↦ ∫ x in x₀..x₁, g x • f (q, x)`
+has derivative at `p` the integral of the derivatives `deriv (fun q ↦ f (q, x)) p` of the
+integrand in the parameter. -/
+theorem hasDerivAt_intervalIntegral_smul_of_analyticAt {f : ℂ × ℂ → E} {p : ℂ} {x₀ x₁ : ℝ}
+    {g : ℝ → ℂ} (hf : ∀ x ∈ uIcc x₀ x₁, AnalyticAt ℂ f (p, x))
+    (hg : IntervalIntegrable g volume x₀ x₁) :
+    HasDerivAt (fun q ↦ ∫ x in x₀..x₁, g x • f (q, x))
+      (∫ x in x₀..x₁, g x • deriv (fun q ↦ f (q, x)) p) p := by
+  -- Integrate over `uIoc x₀ x₁` and clamp the integration variable to the segment, which changes
+  -- nothing on `uIoc x₀ x₁` and makes it a continuous map into a compact set.
+  set c : ℝ → ℂ := fun x ↦ (projIcc (min x₀ x₁) (max x₀ x₁) min_le_max x : ℝ)
+  have hc : ∀ x ∈ uIoc x₀ x₁, c x = x := fun x hx ↦ by
+    simp only [c, projIcc_of_mem _ (uIoc_subset_uIcc hx)]
+  have hK : IsCompact (((↑) : ℝ → ℂ) '' uIcc x₀ x₁) := isCompact_uIcc.image continuous_ofReal
+  have h := hasDerivAt_integral_smul_of_analyticAt (μ := volume.restrict (uIoc x₀ x₁)) (φ := c) hK
+    (continuous_ofReal.comp (continuous_subtypeVal.comp continuous_projIcc))
+    (fun x ↦ mem_image_of_mem _ (projIcc _ _ _ x).property)
+    (fun y ⟨x, hx, hxy⟩ ↦ hxy ▸ hf x hx) ((intervalIntegrable_iff (μ := volume)).1 hg)
+  simp only [intervalIntegral.intervalIntegral_eq_integral_uIoc]
+  refine (h.congr_of_eventuallyEq (.of_forall fun q ↦ ?_)).const_smul
+    (if x₀ ≤ x₁ then (1 : ℝ) else -1) |>.congr_deriv ?_
+  · exact setIntegral_congr_fun measurableSet_uIoc fun x hx ↦ by rw [hc x hx]
+  · rw [setIntegral_congr_fun measurableSet_uIoc fun x hx ↦ by rw [hc x hx]]
 
 /-- **Analytic dependence of an integral on a parameter.** If `f` is jointly analytic at every
 point of `{p} × K`, with `K` compact, and `φ` is a continuous map with values in `K`, then for

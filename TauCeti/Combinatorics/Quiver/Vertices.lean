@@ -155,6 +155,12 @@ theorem exists_eq_comp_and_forall_not_of_mem_vertices (P : V → Prop) {a b : V}
     rcases (mem_vertices_cons p₂ e).1 hu with hu | rfl
     exacts [hlast u hu huv, hd]
 
+/-- Equal images of vertex lists give equal images of the starting vertices. -/
+theorem map_start_eq_of_map_vertices_eq {W X : Type*} [Quiver W] {φ : V → X} {ψ : W → X}
+    {a b : V} {a' b' : W} {p : Path a b} {q : Path a' b'}
+    (h : p.vertices.map φ = q.vertices.map ψ) : φ a = ψ a' := by
+  simpa using congrArg List.head? h
+
 /-- If two paths, possibly in different quivers, have vertex lists with equal images, then
 their endpoints have equal images. -/
 theorem map_end_eq_of_map_vertices_eq {W X : Type*} [Quiver W] {φ : V → X} {ψ : W → X}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.AsymptoticCone.Basic
 public import Mathlib.Topology.UniformSpace.Dini
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Uniform source-distance convergence on bounded cone regions
@@ -15,7 +16,9 @@ Unit-speed rays have jointly continuous evaluation in their pointwise
 topology. Corresponding-side comparison decreases the normalized distance
 at every fixed pair of radial parameters. Dini's theorem on the compact
 product of bounded radial intervals and based rays then gives one real
-scale threshold for all radial parameters and all ray pairs.
+scale threshold for all radial parameters and all ray pairs. At positive scale,
+the projection maps source ray points in each rescaled ball onto the corresponding
+radial cone ball.
 
 Reference: Kleiner--Lott, Theorem 41.2, Case 2, p. 2677, and Appendix G,
 p. 2852 (corrected 2013), the metric blowdown construction.
@@ -75,11 +78,9 @@ theorem tendstoUniformlyOn_dist_asymptoticConeRayProjection [CompactSpace (based
     ((continuous_asymptoticConeRayProjection hcomparison).comp continuous_fst).dist
       ((continuous_asymptoticConeRayProjection hcomparison).comp continuous_snd)
   have hanti (q : (ℝ≥0 × basedMinimizingRays p) × (ℝ≥0 × basedMinimizingRays p)) :
-      Antitone (fun L => F L q) := by
-    intro a b hab
-    exact antitoneOn_rescaled_ray_distance hcomparison q.1.2 q.2.2 q.1.1 q.2.1
-      (zero_lt_one.trans_le (le_max_right a 1)) (zero_lt_one.trans_le (le_max_right b 1))
-      (max_le_max_right 1 hab)
+      Antitone (fun L => F L q) :=
+    ((antitoneOn_rescaled_ray_distance hcomparison q.1.2 q.2.2 q.1.1 q.2.1).mono
+      (Set.Ici_subset_Ioi.2 zero_lt_one)).comp_sup_right
   have hpoint (q : (ℝ≥0 × basedMinimizingRays p) × (ℝ≥0 × basedMinimizingRays p)) :
       Tendsto (fun L => F L q) atTop
         (𝓝 (dist (asymptoticConeRayProjection hcomparison q.1)
@@ -118,5 +119,96 @@ theorem exists_uniform_dist_asymptoticConeRayProjection_bound [CompactSpace (bas
     ⟨⟨⟨zero_le, hr⟩, mem_univ _⟩, ⟨⟨zero_le, hs⟩, mem_univ _⟩⟩
   rw [Real.dist_eq, abs_sub_comm] at h
   exact (le_abs_self _).trans_lt h
+
+/-- Project a source ray point with radius given by its normalized distance to the base point.
+At positive scale the finite-scale distance comparison makes the choice of ray immaterial. -/
+noncomputable def asymptoticConeSourceRayProjection (hcomparison : RayComparison p)
+    (L : ℝ) (x : asymptoticConeSourceRayRange p L) : AsymptoticCone p hcomparison :=
+  asymptoticConeRayProjection hcomparison ((dist p x.val / L).toNNReal,
+    (Set.rangeSplitting (fun a : ℝ≥0 × basedMinimizingRays p ↦ rayExtension a.2 (a.1 * L))
+      ⟨x.val, mem_asymptoticConeSourceRayRange_iff.mp x.property⟩).2)
+
+/-- The projected radius is the nonnegative part of the normalized distance to the base point.
+In particular it vanishes at nonpositive scales. -/
+@[simp]
+theorem asymptoticConeRadius_sourceRayProjection (hcomparison : RayComparison p)
+    (L : ℝ) (x : asymptoticConeSourceRayRange p L) :
+    asymptoticConeRadius hcomparison (asymptoticConeSourceRayProjection hcomparison L x) =
+      (dist p x.val / L).toNNReal := by
+  simp only [asymptoticConeSourceRayProjection, asymptoticConeRadius_rayProjection]
+
+/-- The source projection agrees with the native projection of every ray representative. -/
+@[simp]
+theorem asymptoticConeSourceRayProjection_apply (hcomparison : RayComparison p)
+    {L : ℝ} (hL : 0 < L) (s : ℝ≥0) (γ : basedMinimizingRays p) :
+    asymptoticConeSourceRayProjection hcomparison L
+        ⟨rayExtension γ (s * L), rayExtension_mem_asymptoticConeSourceRayRange γ L s⟩ =
+      asymptoticConeRayProjection hcomparison (s, γ) := by
+  unfold asymptoticConeSourceRayProjection
+  let f (a : ℝ≥0 × basedMinimizingRays p) := rayExtension a.2 (a.1 * L)
+  let x : Set.range f := ⟨rayExtension γ (s * L), ⟨(s, γ), rfl⟩⟩
+  let b := Set.rangeSplitting f x
+  have hb : rayExtension b.2 (b.1 * L) = rayExtension γ (s * L) :=
+    Set.apply_rangeSplitting f x
+  -- Fold the chosen representative to use the same direction in the distance comparison.
+  change asymptoticConeRayProjection hcomparison
+      ((dist p (rayExtension γ (s * L)) / L).toNNReal, b.2) = _
+  rw [← hb, dist_rayExtension_base_mul_div b.2 b.1 hL, Real.toNNReal_coe]
+  apply dist_eq_zero.mp
+  apply le_antisymm _ dist_nonneg
+  have hdist := dist_asymptoticConeRayProjection_le hcomparison b.2 γ b.1 s hL
+  rw [hb, dist_self, zero_div] at hdist
+  exact hdist
+
+/-- At a positive scale the source projection is `1 / L`-Lipschitz. At nonpositive scales
+its domain is empty or a singleton, so the Lipschitz constant is zero. -/
+theorem lipschitzWith_asymptoticConeSourceRayProjection (hcomparison : RayComparison p)
+    (L : ℝ) :
+    LipschitzWith L.toNNReal⁻¹ (asymptoticConeSourceRayProjection hcomparison L) := by
+  apply LipschitzWith.of_dist_le_mul
+  rintro ⟨x, hx⟩ ⟨y, hy⟩
+  obtain ⟨⟨r, γ⟩, rfl⟩ := mem_asymptoticConeSourceRayRange_iff.mp hx
+  obtain ⟨⟨s, η⟩, rfl⟩ := mem_asymptoticConeSourceRayRange_iff.mp hy
+  by_cases hL : 0 < L
+  · rw [asymptoticConeSourceRayProjection_apply hcomparison hL,
+      asymptoticConeSourceRayProjection_apply hcomparison hL,
+      NNReal.coe_inv, Real.coe_toNNReal _ hL.le]
+    simpa only [Subtype.dist_eq, inv_mul_eq_div] using
+      dist_asymptoticConeRayProjection_le hcomparison γ η r s hL
+  · have hbase (t : ℝ≥0) (δ : basedMinimizingRays p) : rayExtension δ (t * L) = p := by
+      rw [rayExtension_def, Real.toNNReal_of_nonpos
+        (mul_nonpos_of_nonneg_of_nonpos t.coe_nonneg (le_of_not_gt hL))]
+      exact (mem_basedMinimizingRays.mp δ.property).1
+    have heq : (⟨rayExtension γ (r * L), hx⟩ : asymptoticConeSourceRayRange p L) =
+        ⟨rayExtension η (s * L), hy⟩ :=
+      Subtype.ext ((hbase r γ).trans (hbase s η).symm)
+    rw [heq, dist_self, dist_self, mul_zero]
+
+/-- Source ray points in a ball project onto the corresponding radial cone ball. -/
+theorem image_asymptoticConeSourceRayProjection_ball (hcomparison : RayComparison p)
+    {L : ℝ} (hL : 0 < L) (r : ℝ) :
+    asymptoticConeSourceRayProjection hcomparison L ''
+        (Subtype.val ⁻¹' Metric.ball p (r * L)) =
+      {z | (asymptoticConeRadius hcomparison z : ℝ) < r} := by
+  have hdist (s : ℝ≥0) (γ : basedMinimizingRays p) :
+      dist (rayExtension γ (s * L)) p = s * L := by
+    rw [dist_comm, dist_rayExtension_base γ (mul_nonneg s.coe_nonneg hL.le)]
+  ext z
+  constructor
+  · rintro ⟨⟨x, hmem⟩, hx, rfl⟩
+    obtain ⟨⟨s, γ⟩, rfl⟩ := mem_asymptoticConeSourceRayRange_iff.mp hmem
+    rw [mem_ofPred_eq, asymptoticConeSourceRayProjection_apply hcomparison hL,
+      asymptoticConeRadius_rayProjection]
+    have hx' : (s : ℝ) * L < r * L := by
+      simpa only [mem_preimage, Metric.mem_ball, hdist] using hx
+    exact lt_of_mul_lt_mul_right hx' hL.le
+  · intro hz
+    obtain ⟨⟨s, γ⟩, rfl⟩ := surjective_asymptoticConeRayProjection hcomparison z
+    refine ⟨⟨rayExtension γ (s * L),
+      rayExtension_mem_asymptoticConeSourceRayRange γ L s⟩, ?_,
+      asymptoticConeSourceRayProjection_apply hcomparison hL s γ⟩
+    rw [mem_preimage, Metric.mem_ball, hdist]
+    rw [mem_ofPred_eq, asymptoticConeRadius_rayProjection] at hz
+    exact mul_lt_mul_of_pos_right hz hL
 
 end TauCeti

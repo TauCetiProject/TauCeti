@@ -22,7 +22,10 @@ multiplicative norm) preserves the norm (`AlgEquiv.abs_apply_of_real`,
 `AlgEquiv.norm_apply_of_complex`), and hence is an isometry (`AlgEquiv.isometry`,
 `AlgEquiv.isometry_of_complex`).
 
-Consequently every normed field `F` over `ℝ` admits a norm-preserving `ℝ`-algebra homomorphism
+Consequently a normed field `E` equipped with a norm-preserving ring homomorphism `ℝ →+* E` is
+isometrically isomorphic to `ℝ` or to `ℂ` (`RingHom.exists_ringEquiv_real_or_complex`).
+
+In particular every normed field `F` over `ℝ` admits a norm-preserving `ℝ`-algebra homomorphism
 `F →ₐ[ℝ] ℂ` (`NormedAlgebra.Real.exists_algHom_complex_norm_eq`). More generally, any normed field
 equipped with a norm-preserving ring homomorphism `ℝ →+* E` admits a norm-preserving ring
 homomorphism `E →+* ℂ` compatible with `ℝ →+* ℂ`
@@ -89,18 +92,34 @@ end NormedAlgebra.Real
 
 namespace RingHom
 
-/-- Any normed field `E` equipped with a norm-preserving ring homomorphism `ι : ℝ →+* E` admits a
-norm-preserving ring homomorphism `φ : E →+* ℂ` extending `Complex.ofRealHom` along `ι`. -/
-theorem exists_comp_eq_ofRealHom_and_norm_eq {E : Type*} [NormedField E] (ι : ℝ →+* E)
+/-- **Isometric real Gelfand–Mazur.** A normed field `E` equipped with a norm-preserving ring
+homomorphism `ι : ℝ →+* E` is isometrically isomorphic to `ℝ` or to `ℂ`, by a ring isomorphism
+carrying `ι` to the identity of `ℝ` or to `Complex.ofRealHom`. -/
+theorem exists_ringEquiv_real_or_complex {E : Type*} [NormedField E] (ι : ℝ →+* E)
     (hι : ∀ r : ℝ, ‖ι r‖ = |r|) :
-    ∃ φ : E →+* ℂ, φ.comp ι = Complex.ofRealHom ∧ ∀ x : E, ‖φ x‖ = ‖x‖ := by
+    (∃ e : E ≃+* ℝ, e.toRingHom.comp ι = RingHom.id ℝ ∧ ∀ x : E, ‖e x‖ = ‖x‖) ∨
+      ∃ e : E ≃+* ℂ, e.toRingHom.comp ι = Complex.ofRealHom ∧ ∀ x : E, ‖e x‖ = ‖x‖ := by
   let hnorm : @NormedAlgebra ℝ E _ _ :=
     { toAlgebra := ι.toAlgebra
       norm_smul_le r x := by
         let := ι.toAlgebra
         rw [Algebra.smul_def, norm_mul, RingHom.algebraMap_toAlgebra, hι, Real.norm_eq_abs] }
-  obtain ⟨⟨φ, hcomm⟩, hφ⟩ := @NormedAlgebra.Real.exists_algHom_complex_norm_eq E _ hnorm
-  refine ⟨φ, RingHom.ext fun r ↦ ?_, hφ⟩
-  simpa [RingHom.algebraMap_toAlgebra] using hcomm r
+  rcases @NormedAlgebra.Real.nonempty_algEquiv_or E _ hnorm with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
+  · refine .inl ⟨e.toRingEquiv, RingHom.ext fun r ↦ ?_, e.norm_map⟩
+    simpa [RingHom.algebraMap_toAlgebra] using e.commutes r
+  · refine .inr ⟨e.toRingEquiv, RingHom.ext fun r ↦ ?_, e.norm_apply_of_complex⟩
+    simpa [RingHom.algebraMap_toAlgebra] using e.commutes r
+
+/-- Any normed field `E` equipped with a norm-preserving ring homomorphism `ι : ℝ →+* E` admits a
+norm-preserving ring homomorphism `φ : E →+* ℂ` extending `Complex.ofRealHom` along `ι`. -/
+theorem exists_comp_eq_ofRealHom_and_norm_eq {E : Type*} [NormedField E] (ι : ℝ →+* E)
+    (hι : ∀ r : ℝ, ‖ι r‖ = |r|) :
+    ∃ φ : E →+* ℂ, φ.comp ι = Complex.ofRealHom ∧ ∀ x : E, ‖φ x‖ = ‖x‖ := by
+  rcases ι.exists_ringEquiv_real_or_complex hι with ⟨e, he, hn⟩ | ⟨e, he, hn⟩
+  · refine ⟨Complex.ofRealHom.comp e.toRingHom, ?_, fun x ↦ ?_⟩
+    · rw [RingHom.comp_assoc, he, RingHom.comp_id]
+    · rw [RingHom.comp_apply, Complex.ofRealHom_eq_coe, Complex.norm_real]
+      exact hn x
+  · exact ⟨e.toRingHom, he, hn⟩
 
 end RingHom

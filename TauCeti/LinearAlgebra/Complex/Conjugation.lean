@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # The real points of a conjugate-linear involution
@@ -413,24 +414,20 @@ conjugation is `ℝ`-linear and multiplicative on `ℂ`.  The underlying `ℝ`-l
 `LinearMap.rTensor W Complex.conjAe.toLinearMap`.  This is the construction converse to
 `TauCeti.realPointsEquiv`: it turns a presentation of a space as a complexification into a
 conjugation on it. -/
-noncomputable def tmulConj : (ℂ ⊗[ℝ] W) →ₛₗ[starRingEnd ℂ] (ℂ ⊗[ℝ] W) where
-  toFun := LinearMap.rTensor W Complex.conjAe.toLinearMap
-  map_add' := map_add _
-  map_smul' c u := by
-    induction u with
-    | tmul c' w => simp [TensorProduct.smul_tmul']
-    | add u₁ u₂ h₁ h₂ => rw [smul_add, map_add, map_add, h₁, h₂, smul_add]
+noncomputable def tmulConj : (ℂ ⊗[ℝ] W) →ₛₗ[starRingEnd ℂ] (ℂ ⊗[ℝ] W) :=
+  (LinearMap.id : W →ₗ[ℝ] W).baseChangeₛₗ (τ := starRingEnd ℂ) fun r ↦ Complex.conj_ofReal r
 
 /-- The conjugation of a complexification conjugates the scalar and leaves the vector alone. -/
 @[simp]
 theorem tmulConj_tmul (c : ℂ) (w : W) :
     tmulConj W (c ⊗ₜ[ℝ] w) = (starRingEnd ℂ) c ⊗ₜ[ℝ] w :=
-  (rfl)
+  LinearMap.baseChangeₛₗ_tmul ..
 
 /-- The underlying function of the conjugation of a complexification is `LinearMap.rTensor` of
 complex conjugation: it acts on the scalar factor alone. -/
-theorem coe_tmulConj : ⇑(tmulConj W) = Complex.conjAe.toLinearMap.rTensor W :=
-  (rfl)
+theorem coe_tmulConj : ⇑(tmulConj W) = Complex.conjAe.toLinearMap.rTensor W := by
+  rw [tmulConj, LinearMap.coe_baseChangeₛₗ Complex.conjAe.toLinearMap fun _ ↦ rfl,
+    LinearMap.rTensor_def]
 
 /-- Conjugating twice is the identity, in the applied form `simp` can use.  The proof is an
 induction on the tensor, run off the characterization `TauCeti.tmulConj_tmul` rather than the
