@@ -183,11 +183,28 @@ theorem totalDegree_eq_zero_iff_eq_algebraMap {f : FreeAlgebra R X} :
 theorem totalDegree_one : (1 : FreeAlgebra R X).totalDegree = 0 := by
   simpa only [map_one] using totalDegree_algebraMap (X := X) (1 : R)
 
+/-- Natural number constants have degree zero. -/
+@[simp]
+theorem totalDegree_natCast (n : ℕ) : (n : FreeAlgebra R X).totalDegree = 0 := by
+  simpa only [map_natCast] using totalDegree_algebraMap (X := X) (n : R)
+
+/-- Numeral constants have degree zero. -/
+@[simp]
+theorem totalDegree_ofNat (n : ℕ) [n.AtLeastTwo] :
+    (ofNat(n) : FreeAlgebra R X).totalDegree = 0 := by
+  simpa only [map_ofNat] using totalDegree_algebraMap (X := X) (ofNat(n) : R)
+
 /-- Negating a polynomial preserves its total degree. -/
 @[simp↓]
 theorem totalDegree_neg {S : Type*} [CommRing S] (f : FreeAlgebra S X) :
     (-f).totalDegree = f.totalDegree := by
   simp [totalDegree_def]
+
+/-- Integer constants have degree zero. -/
+@[simp]
+theorem totalDegree_intCast {S : Type*} [CommRing S] (n : ℤ) :
+    (n : FreeAlgebra S X).totalDegree = 0 := by
+  simpa only [map_intCast] using totalDegree_algebraMap (X := X) (n : S)
 
 variable [Nontrivial R]
 
