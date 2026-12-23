@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.Type
+
+/-!
+# The test nodes in types `B₃`, `C₂` and `D₄`
+
+`TauCeti.ModPAbelianType.nonneg_of_forall_mem_testNodes` decides the coroot order below a coweight
+of mod `p` abelian type at a few test nodes. The examples show that these nodes cannot be replaced
+or omitted. In each of them `x` lists the coefficients of a difference `μ - ν` in the simple
+coroots, where `μ` is of mod `p` abelian type and `ν` is dominant.
+
+* In type `C₂`, take `μ = 2ϖ₂^∨ = (1, 1)` and `ν = (2, 0)`. The difference is `-α₁^∨`, so `ν ≤ μ`
+  fails. The test node `1` detects this, and the node `2` does not.
+* In type `D₄^ℍ`, take `μ = 2ϖ₄^∨ = (1, 1, 1, 1)`. For `ν = 2ϖ₃^∨ = (1, 1, 1, -1)` only the test
+  node `3` detects that `ν ≤ μ` fails, and for `ν = (2, 0, 0, 0)` only the test node `1` does. For
+  `μ = 2ϖ₃^∨` and `ν = 2ϖ₄^∨` only the test node `4` does.
+* In type `B₃`, take `μ = ϖ₁^∨ = (1, 0, 0)` and `ν = 0`. The difference is not an integral
+  combination of simple coroots, although it pairs nonnegatively with every fundamental weight.
+  The test is therefore only valid within a coset of the coroot lattice.
+
+In type `D` the nodes are numbered as in Mathlib's `CartanMatrix.D`, so Bourbaki's nodes `1`, `2`,
+`3`, `4` have the indices `3`, `2`, `1`, `0`.
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti.Examples
+
+open ModPAbelianType
+
+/-- **In type `C₂` the test node is the first one.** The vector `(-1, 0)` satisfies the hypothesis
+of the test outside the node of the family, and it is negative exactly at the test node. -/
+theorem typeC_two_test :
+    (∀ i ∉ (C 2).cocharacterNodes, ((C 2).dynkinType.cartanMatrix *ᵥ ![-1, 0]) i ≤ 0) ∧
+      ∀ i, (![-1, 0] : Fin 2 → ℤ) i < 0 ↔ i ∈ (C 2).testNodes := by
+  have key : ∀ i : Fin 2, ¬(i : ℕ) + 1 = 2 → (CartanMatrix.C 2 *ᵥ ![-1, 0]) i ≤ 0 := by decide
+  have key' : ∀ i : Fin 2, (![-1, 0] : Fin 2 → ℤ) i < 0 ↔ (i : ℕ) = 0 := by decide
+  refine ⟨fun i hi ↦ ?_, fun i ↦ (key' i).trans mem_testNodes_C.symm⟩
+  simp only [dynkinType_C, DynkinType.cartanMatrix_C]
+  exact key i (mem_cocharacterNodes_C.not.mp hi)
+
+/-- **In type `D₄^ℍ` none of the three test nodes can be omitted.** For each test node there is a
+vector that satisfies the hypothesis of the test outside the nodes of the family and is negative at
+that node only. -/
+theorem typeDH_four_test (i : Fin 4) (hi : i ∈ (DH 4).testNodes) :
+    ∃ x : Fin 4 → ℤ,
+      (∀ j ∉ (DH 4).cocharacterNodes, ((DH 4).dynkinType.cartanMatrix *ᵥ x) j ≤ 0) ∧
+        ∀ j, x j < 0 ↔ j = i := by
+  have key : ∀ i : Fin 4, (i : ℕ) < 2 ∨ (i : ℕ) + 1 = 4 →
+      ∃ x ∈ ({![-1, 1, 0, 0], ![1, -1, 0, 0], ![1, 0, 0, -1]} : Finset (Fin 4 → ℤ)),
+        (∀ j : Fin 4, ¬(j : ℕ) < 2 → (CartanMatrix.D 4 *ᵥ x) j ≤ 0) ∧ ∀ j, x j < 0 ↔ j = i := by
+    decide
+  obtain ⟨x, -, hx, hxi⟩ := key i (mem_testNodes_DH.mp hi)
+  refine ⟨x, fun j hj ↦ ?_, hxi⟩
+  simp only [dynkinType_DH, DynkinType.cartanMatrix_D]
+  exact hx j (mem_cocharacterNodes_DH.not.mp hj)
+
+/-- **In type `B₃` the coweight `ϖ₁^∨` is not in the coroot lattice**: no integral combination of
+the simple coroots pairs to `1` with the first simple root and to `0` with the other two. -/
+theorem typeB_three_cartanMatrix_mulVec_ne (x : Fin 3 → ℤ) :
+    (B 3).dynkinType.cartanMatrix *ᵥ x ≠ ![1, 0, 0] := by
+  intro h
+  simp only [dynkinType_B, DynkinType.cartanMatrix_B] at h
+  have row (i : Fin 3) : (CartanMatrix.B 3 *ᵥ x) i = (![1, 0, 0] : Fin 3 → ℤ) i := congrFun h i
+  have h0 := row 0
+  have h1 := row 1
+  have h2 := row 2
+  simp [CartanMatrix.B, mulVec, dotProduct, Fin.sum_univ_three] at h0 h1 h2
+  omega
+
+end TauCeti.Examples
