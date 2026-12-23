@@ -68,6 +68,8 @@ does `h`.
   `IsIdempotentElem.semiconjBy_radicalHom_sub`: if the idempotents `e` and `f` have the same image
   (`e f = f`, `f e = e`), then the unit `1 + e - f` of `TauCeti.idempotentConjUnit` lies in the
   range of `radicalHom` and conjugates `e` to `f`.
+* `IsIdempotentElem.radicalHom_sub_eq_of_semiconjBy`: an element `u` of the range of `radicalHom`
+  is recovered from the conjugate `u e u⁻¹`.
 * `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`: if `2` is invertible, every element
   of the range of `radicalHom` is conjugate to its square.
 
@@ -77,7 +79,8 @@ does `h`.
   `src/Lib/General/LinearAlgebra/IdempotentRadical.lean`,
   <https://github.com/leanprover-community/riemann-hypothesis/tree/dba5aded4bf7>.
 * The centralizer results follow `New.blockDiagonalGroup`, `New.conj_mem_range_radicalHom`,
-  `New.semiconjBy_radicalHom_sub` and `New.isConj_mul_self_of_mem_range_radicalHom` in
+  `New.semiconjBy_radicalHom_sub`, `New.radicalHom_sub_eq` and
+  `New.isConj_mul_self_of_mem_range_radicalHom` in
   `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of the community Riemann hypothesis repository
   (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
   descended from grh-lean, https://github.com/lsernau/grh-lean). Here the unipotent conjugator is
@@ -380,6 +383,24 @@ theorem semiconjBy_radicalHom_sub (he : IsIdempotentElem e) {f : A} (hef : e * f
     (hfe : f * e = e) : SemiconjBy (he.radicalHom (ofAdd (e - f)) : A) e f := by
   rw [SemiconjBy, he.radicalHom_sub_eq_idempotentConjUnit hef hfe, ← Units.mul_inv_eq_iff_eq_mul]
   exact idempotentConjUnit_mul_mul_inv e f hef hfe
+
+/-- An element `u` of the unipotent radical of an idempotent `e` is determined by the conjugate
+`f = u e u⁻¹`: it is `1 + e (e - f) (1 - e)`. -/
+theorem radicalHom_sub_eq_of_semiconjBy (he : IsIdempotentElem e) {f : A} {u : Aˣ}
+    (hu : u ∈ he.radicalHom.range) (h : SemiconjBy (u : A) e f) :
+    he.radicalHom (ofAdd (e - f)) = u := by
+  obtain ⟨y, rfl⟩ := hu
+  -- `f u = u e = e`, so `f = e u⁻¹`, and `u⁻¹ = 1 - e y (1 - e)`.
+  have hf : f = e * (he.radicalHom y⁻¹ : A) := by
+    rw [map_inv, Units.eq_mul_inv_iff_mul_eq, ← h.eq, he.coe_radicalHom_mul_self]
+  ext
+  have h₁ : e * (e * y.toAdd * (1 - e)) = e * y.toAdd * (1 - e) := by
+    rw [← mul_assoc, ← mul_assoc, he.eq]
+  rw [coe_radicalHom, coe_radicalHom, toAdd_ofAdd, hf, coe_radicalHom, toAdd_inv]
+  have h₂ : e - e * (1 + e * -y.toAdd * (1 - e)) = e * y.toAdd * (1 - e) := by
+    rw [mul_neg, neg_mul, mul_add, mul_neg, h₁, mul_one]
+    abel
+  rw [h₂, h₁, mul_assoc (e * y.toAdd), he.one_sub.eq]
 
 /-- If `2` is invertible, every element `m` of the range of `he.radicalHom` is conjugate to `m * m`,
 by the unit `1 + e`. -/

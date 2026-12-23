@@ -29,6 +29,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
+* `MonoidHom.twistedNorm_one`: every twisted norm of `1` is `1`.
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
 * `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
   that is equivariant along `τ`.
@@ -44,9 +45,13 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_mul`: `N_{m * n}` for `τ` is `N_n` for `τ ^ m` after `N_m` for `τ`.
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
 * `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
+* `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
+  `N_n δ`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
 * `MonoidHom.twistedNorm_mul_mul_inv_of_apply_eq_self`: conjugation by an element fixed by `τ`
   commutes with the twisted norm.
+* `MonoidHom.twistedNorm_inv_mul_mul_apply_of_iterate_eq`: if `τ^n` fixes `x`, the norm of
+  `x⁻¹ * δ * τ x` is `x⁻¹ * N_n(δ) * x`.
 * `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
 * `MonoidHom.iterate_conj_comp_apply`: the iterates of the inner twist `v ↦ c * τ v * c⁻¹` are
   `v ↦ twistedNorm τ n c * τ^[n] v * (twistedNorm τ n c)⁻¹`.
@@ -86,6 +91,13 @@ theorem twistedNorm_zero (τ : M →* M) (δ : M) : twistedNorm τ 0 δ = 1 :=
 theorem twistedNorm_succ (τ : M →* M) (p : ℕ) (δ : M) :
     twistedNorm τ (p + 1) δ = δ * τ (twistedNorm τ p δ) :=
   (rfl)
+
+/-- Every twisted norm of `1` is `1`. -/
+@[simp]
+theorem twistedNorm_one (τ : M →* M) (p : ℕ) : twistedNorm τ p 1 = 1 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => rw [twistedNorm_succ, ih, map_one, one_mul]
 
 /-- If a submonoid `H` is stable under the endomorphism `τ`, then every twisted norm
 `twistedNorm τ p δ` of an element `δ ∈ H` lies in `H`. -/
@@ -197,6 +209,12 @@ theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)
   | succ r ih =>
     rw [Nat.mul_succ, add_comm, twistedNorm_add, iterate_twistedNorm, hδ, ih, pow_succ']
 
+/-- If `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to `N_n δ`, for the twisted norm `N_n` of
+length `n`. -/
+theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)^[n] δ = δ) :
+    SemiconjBy δ (τ (τ.twistedNorm n δ)) (τ.twistedNorm n δ) := by
+  rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]
+
 /-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
 theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
     τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ := by
@@ -211,6 +229,13 @@ theorem twistedNorm_mul_mul_inv_of_apply_eq_self {G : Type*} [Group G] (τ : G �
     (hy : τ y = y) (n : ℕ) (δ : G) :
     τ.twistedNorm n (y * δ * y⁻¹) = y * τ.twistedNorm n δ * y⁻¹ := by
   simpa only [hy, Function.iterate_fixed hy] using twistedNorm_mul_mul_inv_apply τ n y δ
+
+/-- If `τ^n` fixes `x`, the twisted norm of the twisted conjugate `x⁻¹ * δ * τ x` is the conjugate
+of the twisted norm of `δ` by `x`. -/
+theorem twistedNorm_inv_mul_mul_apply_of_iterate_eq {G : Type*} [Group G] (τ : G →* G) {n : ℕ}
+    {x : G} (hx : (⇑τ)^[n] x = x) (δ : G) :
+    τ.twistedNorm n (x⁻¹ * δ * τ x) = x⁻¹ * τ.twistedNorm n δ * x := by
+  simpa [hx] using τ.twistedNorm_mul_mul_inv_apply n x⁻¹ δ
 
 /-- The twisted norm of the left Lang defect `x⁻¹ * τ x` telescopes to the defect for `τ^[n]`. -/
 @[simp] theorem twistedNorm_inv_mul_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (x : G) :
