@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Data.DFinsupp.ExtendDomain
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Decomposition
 
 /-!
@@ -16,16 +18,18 @@ Let `V = ⨁ₖ G k` be a monodromy grading of an endomorphism `N`, centred at `
 (`Module.End.IsMonodromyGrading`): `N` lowers the degree by two and `N ^ j` maps `G (c + j)`
 isomorphically onto `G (c - j)`. The *primitive part* in degree `c + r` is
 `P r = G (c + r) ∩ ker N ^ (r + 1)`, the module of the top vectors of the `N`-strings of length
-`r + 1`. Every piece above the centre splits as `G (c + r) = N (G (c + r + 2)) ⊕ P r`, so the
-kernel-image formula for the monodromy filtration gives `a ↦ ⨆_{k ≤ c + a} G k`, and the whole space
-is the direct sum of the images of the primitive parts along their strings,
-`V = ⨁_{a ≤ r} N ^ a (P r)`, where `N ^ a` is injective on `P r`.
+`r + 1`. Every piece above the centre splits as `G (c + r) = N (G (c + r + 2)) ⊕ P r`. If `V` is
+finitely generated, for instance a finite-dimensional vector space, then only finitely many pieces
+are nonzero. Hence the kernel-image formula for the monodromy filtration gives
+`a ↦ ⨆_{k ≤ c + a} G k`, and the whole space is the direct sum of the images of the primitive parts
+along their strings, `V = ⨁_{a ≤ r} N ^ a (P r)`, where `N ^ a` is injective on `P r`.
 
 This is the primitive decomposition of the graded pieces of a monodromy filtration
 (`Module.End.IsMonodromyFiltration.isInternal_map_comap_primitivePart`) for a filtration split by a
-grading, where it takes place in `V` itself. It shows that `N` can be reconstructed from its
-primitive parts: linear equivalences between the primitive parts of two monodromy gradings glue to a
-linear equivalence of the spaces which intertwines the two endomorphisms.
+grading, where it takes place in `V` itself. For finitely generated modules it shows that `N` can be
+reconstructed from its primitive parts: linear equivalences between the primitive parts of two
+monodromy gradings glue to a linear equivalence of the spaces which intertwines the two
+endomorphisms.
 
 ## Main definitions
 
@@ -37,6 +41,8 @@ linear equivalence of the spaces which intertwines the two endomorphisms.
 
 ## Main results
 
+* `Module.End.gradedPrimitivePart_le_comap`: an endomorphism which preserves the pieces and commutes
+  with `N` up to a unit scalar preserves the primitive parts.
 * `Module.End.IsMonodromyGrading.map_sup_gradedPrimitivePart` and
   `Module.End.IsMonodromyGrading.disjoint_map_gradedPrimitivePart`: the splitting
   `G (c + r) = N (G (c + r + 2)) ⊕ P r`.
@@ -72,14 +78,33 @@ def gradedPrimitivePart (N : Module.End R V) (c : ℤ) (G : ℤ → Submodule R 
     Submodule R V :=
   G (c + r) ⊓ LinearMap.ker (N ^ (r + 1))
 
+/-- The primitive part as an intersection of submodules. -/
+theorem gradedPrimitivePart_def (N : Module.End R V) (c : ℤ) (G : ℤ → Submodule R V) (r : ℕ) :
+    N.gradedPrimitivePart c G r = G (c + r) ⊓ LinearMap.ker (N ^ (r + 1)) :=
+  (rfl)
+
 @[simp]
 theorem mem_gradedPrimitivePart {r : ℕ} {x : V} :
     x ∈ N.gradedPrimitivePart c G r ↔ x ∈ G (c + r) ∧ (N ^ (r + 1)) x = 0 := by
-  rw [gradedPrimitivePart, mem_inf, LinearMap.mem_ker]
+  rw [gradedPrimitivePart_def, mem_inf, LinearMap.mem_ker]
 
 /-- The primitive part in degree `c + r` lies in the piece of that degree. -/
 theorem gradedPrimitivePart_le (r : ℕ) : N.gradedPrimitivePart c G r ≤ G (c + r) :=
   fun _ hx ↦ (mem_gradedPrimitivePart.1 hx).1
+
+/-- If an endomorphism `T` preserves the piece of degree `c + r` and commutes with `N` up to a unit
+scalar, then `T` preserves the primitive part in degree `c + r`. For instance, the primitive parts
+of a grading stable under a representation which rescales `N` by a character are stable. -/
+theorem gradedPrimitivePart_le_comap {A : Type*} [CommRing A] [Module A V] {N T : Module.End A V}
+    {G : ℤ → Submodule A V} {u : Aˣ} {r : ℕ} (hT : T * N = (u : A) • (N * T))
+    (hG : G (c + r) ≤ (G (c + r)).comap T) :
+    N.gradedPrimitivePart c G r ≤ (N.gradedPrimitivePart c G r).comap T := by
+  intro x hx
+  rw [mem_gradedPrimitivePart] at hx
+  have h := LinearMap.congr_fun (TauCeti.mul_pow_of_mul_eq_smul_mul hT (r + 1)) x
+  rw [_root_.mul_apply_eq_comp, hx.2, map_zero, LinearMap.smul_apply, _root_.mul_apply_eq_comp,
+    eq_comm, (u.isUnit.pow _).smul_eq_zero] at h
+  exact mem_gradedPrimitivePart.2 ⟨hG hx.1, h⟩
 
 namespace IsMonodromyGrading
 
@@ -112,17 +137,35 @@ theorem map_pow_gradedPrimitivePart_le (h : N.IsMonodromyGrading c G) (r a : ℕ
     (N.gradedPrimitivePart c G r).map (N ^ a) ≤ G (c + r - 2 * a) :=
   (map_mono (gradedPrimitivePart_le r)).trans (map_pow_le_of_map_le h.map_le a _)
 
-/-- A monodromy grading of a Noetherian module vanishes in large degrees. -/
-private theorem exists_eq_bot_of_lt [IsNoetherian R V] (h : N.IsMonodromyGrading c G) :
-    ∃ B : ℤ, ∀ k, B < k → G k = ⊥ := by
-  obtain ⟨B, hB⟩ := (WellFoundedGT.finite_ne_bot_of_iSupIndep
-    h.isInternal.submodule_iSupIndep).bddAbove
-  exact ⟨B, fun k hk ↦ by_contra fun hk' ↦ absurd (hB hk') (by omega)⟩
+/-- Let `F` be a family of submodules indexed by `ℤ`, for instance an increasing filtration. If
+`N ^ a (P r)` lies in `F (r - 2 a)` for all `r` and `a`, then every piece `G k` of a monodromy
+grading of a finitely generated module lies in `F (k - c)`. -/
+private theorem le_of_map_pow_gradedPrimitivePart_le [Module.Finite R V]
+    (h : N.IsMonodromyGrading c G) {F : ℤ → Submodule R V}
+    (hF : ∀ r a : ℕ, (N.gradedPrimitivePart c G r).map (N ^ a) ≤ F (r - 2 * a)) (k : ℤ) :
+    G k ≤ F (k - c) := by
+  -- Above the centre, use `G (c + r) = N (G (c + r + 2)) ⊕ P r` and descending induction.
+  have hup (r : ℕ) : ∀ a : ℕ, (G (c + r)).map (N ^ a) ≤ F (r - 2 * a) := by
+    induction r using Nat.strong_decreasing_induction with
+    | base =>
+      obtain ⟨B, hB⟩ := h.finite_ne_bot.bddAbove
+      refine ⟨(B - c).toNat, fun r hr a ↦ ?_⟩
+      have h0 : G (c + r) = ⊥ := by_contra fun h0 ↦ absurd (hB h0) (by omega)
+      simp [h0]
+    | step r ih =>
+      intro a
+      rw [← h.map_sup_gradedPrimitivePart r, Submodule.map_sup, ← Submodule.map_comp,
+        ← Module.End.mul_eq_comp, ← pow_succ]
+      exact sup_le ((ih (r + 2) (by omega) (a + 1)).trans_eq (by congr 1; push_cast; ring)) (hF r a)
+  rcases le_total c k with hk | hk <;> obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hk)
+  · simpa [show k = c + j by omega, Module.End.one_eq_id] using hup j 0
+  · rw [show k = c - j by omega, ← h.map_pow_eq]
+    exact (hup j j).trans_eq (by congr 1; ring)
 
-/-- **The monodromy filtration of a grading**, in degree `a`. For a monodromy grading `G` of `N`
-centred at `c`, the monodromy filtration of `N`, centred at `0`, is the sum of the pieces of degree
-at most `c + a`. -/
-theorem monodromyFiltration_eq_biSup_le [IsNoetherian R V] (h : N.IsMonodromyGrading c G) (a : ℤ) :
+/-- **The monodromy filtration of a grading**, in degree `a`. For a monodromy grading `G`, centred
+at `c`, of an endomorphism `N` of a finitely generated module, the monodromy filtration of `N`,
+centred at `0`, is the sum of the pieces of degree at most `c + a`. -/
+theorem monodromyFiltration_eq_biSup_le [Module.Finite R V] (h : N.IsMonodromyGrading c G) (a : ℤ) :
     N.monodromyFiltration a = ⨆ k ≤ c + a, G k := by
   have hF := h.isMonodromyFiltration
   refine le_antisymm (N.monodromyFiltration_le_iff.2 ?_) (iSup₂_le fun k hk ↦ ?_)
@@ -131,27 +174,12 @@ theorem monodromyFiltration_eq_biSup_le [IsNoetherian R V] (h : N.IsMonodromyGra
       rwa [SetLike.mem_coe, LinearMap.mem_ker, ← _root_.mul_apply_eq_comp, ← pow_add,
         add_right_comm] at hx
     exact hF.le_comap_pow (by push_cast; omega) (hF.ker_pow_succ_le (i + j) hy)
-  -- Above the centre, use `G (c + r) = N (G (c + r + 2)) ⊕ P r` and descending induction.
-  obtain ⟨B, hB⟩ := h.exists_eq_bot_of_lt
-  have hup (m : ℕ) : ∀ r : ℕ, B < c + r + 2 * m → G (c + r) ≤ N.monodromyFiltration r := by
-    induction m with
-    | zero => exact fun r hr ↦ by simp [hB (c + r) (by omega)]
-    | succ m ih =>
-      intro r hr
-      rw [← h.map_sup_gradedPrimitivePart r]
-      refine sup_le ((Submodule.map_mono (ih (r + 2) (by push_cast at hr ⊢; omega))).trans
-        ((N.map_monodromyFiltration_le _).trans_eq (by push_cast; ring_nf))) fun x hx ↦ ?_
-      simpa using N.ker_pow_le_monodromyFiltration (r + 1) (mem_gradedPrimitivePart.1 hx).2
-  have hup' (r : ℕ) : G (c + r) ≤ N.monodromyFiltration r := hup (B - c).toNat.succ r (by omega)
-  refine le_trans ?_ (N.monodromyFiltration_mono (show k - c ≤ a by omega))
-  rcases le_total c k with hk | hk <;> obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hk)
-  · rw [show k = c + j by omega, add_sub_cancel_left]
-    exact hup' j
-  · rw [show k = c - j by omega, ← h.map_pow_eq]
-    exact (Submodule.map_mono (hup' j)).trans
-      ((N.map_pow_monodromyFiltration_le j j).trans_eq (by congr 1; ring))
+  refine (h.le_of_map_pow_gradedPrimitivePart_le (F := N.monodromyFiltration) (fun r a ↦ ?_)
+    k).trans (N.monodromyFiltration_mono (by omega))
+  refine (Submodule.map_mono fun x hx ↦ ?_).trans (N.map_pow_monodromyFiltration_le a r)
+  simpa using N.ker_pow_le_monodromyFiltration (r + 1) (mem_gradedPrimitivePart.1 hx).2
 
-variable [IsNoetherian R V]
+variable [Module.Finite R V]
 
 /-- The images of the primitive parts along their strings span the space. -/
 private theorem iSup_map_pow_gradedPrimitivePart (h : N.IsMonodromyGrading c G) :
@@ -164,24 +192,8 @@ private theorem iSup_map_pow_gradedPrimitivePart (h : N.IsMonodromyGrading c G) 
     · rintro _ ⟨x, hx, rfl⟩
       rw [pow_map_zero_of_le (by omega) (mem_gradedPrimitivePart.1 hx).2]
       exact zero_mem _
-  -- Descending induction on the degree above the centre.
-  obtain ⟨B, hB⟩ := h.exists_eq_bot_of_lt
-  have hup (m : ℕ) : ∀ r a : ℕ, B < c + r + 2 * m → (G (c + r)).map (N ^ a) ≤ S := by
-    induction m with
-    | zero => exact fun r a hr ↦ by simp [hB (c + r) (by omega)]
-    | succ m ih =>
-      intro r a hr
-      rw [← h.map_sup_gradedPrimitivePart r, Submodule.map_sup, ← Submodule.map_comp,
-        ← Module.End.mul_eq_comp, ← pow_succ]
-      exact sup_le (ih (r + 2) (a + 1) (by push_cast at hr ⊢; omega)) (hP r a)
-  have hup' (r a : ℕ) : (G (c + r)).map (N ^ a) ≤ S := hup (B - c).toNat.succ r a (by omega)
   rw [eq_top_iff, ← h.isInternal.submodule_iSup_eq_top]
-  refine iSup_le fun k ↦ ?_
-  rcases le_total c k with hk | hk <;> obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hk)
-  · rw [show k = c + j by omega]
-    simpa [Module.End.one_eq_id] using hup' j 0
-  · rw [show k = c - j by omega, ← h.map_pow_eq]
-    exact hup' j j
+  exact iSup_le (h.le_of_map_pow_gradedPrimitivePart_le (F := fun _ ↦ S) hP)
 
 /-- The images of the primitive parts along their strings are independent: if a finite sum of
 vectors `N ^ a (y (r, a))` with `y (r, a)` in `P r` and `a ≤ r` is zero, then every `y (r, a)` is
@@ -227,26 +239,23 @@ private theorem bijective_toModule (h : N.IsMonodromyGrading c G) :
   constructor
   · refine (injective_iff_map_eq_zero _).2 fun f hf ↦ DirectSum.ext fun p ↦ ?_
     -- Extend the components of `f` by zero to all pairs of natural numbers.
-    let y (q : ℕ × ℕ) : V := if hq : q.2 ≤ q.1 then f ⟨q, hq⟩ else 0
-    have hy (q : {p : ℕ × ℕ // p.2 ≤ p.1}) : y q = f q := by simp [y, q.property]
+    let y := DFinsupp.extendDomain (β := fun q : ℕ × ℕ ↦ N.gradedPrimitivePart c G q.1) f
     by_cases hp : p ∈ DFinsupp.support f
     · have := h.eq_zero_of_sum_pow_apply_eq_zero
-        ((DFinsupp.support f).map (Function.Embedding.subtype _)) y (by simp +contextual)
-        (fun q hq ↦ ?_) ?_ p (Finset.mem_map_of_mem _ hp)
-      · simpa [hy] using this
-      · obtain ⟨q, -, rfl⟩ := Finset.mem_map.1 hq
-        exact (hy q).symm ▸ (f q).property
-      · rw [Finset.sum_map, ← hf, toModule, DFinsupp.lsum_apply_apply, DFinsupp.sumAddHom_apply,
-          DFinsupp.sum]
-        exact Finset.sum_congr rfl fun q _ ↦ by simp [hy]
+        ((DFinsupp.support f).map (Function.Embedding.subtype _)) (fun q ↦ y q)
+        (by simp +contextual) (fun q _ ↦ (y q).property) ?_ p (Finset.mem_map_of_mem _ hp)
+      · simpa [y] using this
+      · rw [← DirectSum.sum_support_of f, map_sum] at hf
+        simpa [y, ← DirectSum.lof_eq_of R] using hf
     · simpa using hp
   · rw [← LinearMap.range_eq_top, eq_top_iff, ← h.iSup_map_pow_gradedPrimitivePart]
     refine iSup_le fun p ↦ ?_
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨lof R _ _ p ⟨x, hx⟩, by simp⟩
 
-/-- **The primitive decomposition of a monodromy grading**, as a linear equivalence
-`⨁_{a ≤ r} P r ≃ V`: on the summand indexed by the pair `(r, a)` it is `N ^ a`. -/
+/-- **The primitive decomposition of a monodromy grading** of a finitely generated module, as a
+linear equivalence `⨁_{a ≤ r} P r ≃ V`: it is `N ^ a` on the summand indexed by the pair
+`(r, a)`. -/
 noncomputable def primitiveEquiv (h : N.IsMonodromyGrading c G) :
     (⨁ p : {p : ℕ × ℕ // p.2 ≤ p.1}, N.gradedPrimitivePart c G p.val.1) ≃ₗ[R] V :=
   LinearEquiv.ofBijective _ h.bijective_toModule
@@ -258,22 +267,22 @@ theorem primitiveEquiv_lof (h : N.IsMonodromyGrading c G) (p : {p : ℕ × ℕ /
       N.gradedPrimitivePart c G p.val.1) p x) = (N ^ p.val.2) x := by
   simp [primitiveEquiv]
 
-/-- **The primitive decomposition of a monodromy grading** (Deligne, *Weil II*, 1.6.4): the space
-is the internal direct sum of the images `N ^ a (P r)` of the primitive parts, over the pairs
-`a ≤ r`. -/
+/-- **The primitive decomposition of a monodromy grading** (Deligne, *Weil II*, 1.6.4): a finitely
+generated module with a monodromy grading is the internal direct sum of the images `N ^ a (P r)` of
+the primitive parts, over the pairs `a ≤ r`. -/
 theorem isInternal_map_pow_gradedPrimitivePart (h : N.IsMonodromyGrading c G) :
     DirectSum.IsInternal fun p : {p : ℕ × ℕ // p.2 ≤ p.1} ↦
       (N.gradedPrimitivePart c G p.val.1).map (N ^ p.val.2) := by
   have hbij (p : {p : ℕ × ℕ // p.2 ≤ p.1}) : Function.Bijective
       ((N ^ p.val.2).submoduleMap (N.gradedPrimitivePart c G p.val.1)) :=
-    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext <|
-      h.eq_zero_of_pow_apply_eq_zero p.property (gradedPrimitivePart_le _ x.property)
-        (congrArg Subtype.val hx), LinearMap.submoduleMap_surjective _ _⟩
+    ⟨LinearMap.submoduleMap_injective_of_injOn
+      ((h.injOn_pow p.property).mono (gradedPrimitivePart_le _)),
+      LinearMap.submoduleMap_surjective _ _⟩
   exact TauCeti.DirectSum.isInternal_of_lof (fun p ↦ LinearEquiv.ofBijective _ (hbij p))
     h.primitiveEquiv fun p x ↦ by simp
 
-/-- Two linear maps out of the space of a monodromy grading are equal as soon as they agree on the
-vectors `N ^ a x` with `x` primitive. -/
+/-- Two linear maps out of a finitely generated module with a monodromy grading are equal as soon as
+they agree on the vectors `N ^ a x` with `x` primitive. -/
 theorem linearMap_ext {M : Type*} [AddCommGroup M] [Module R M] {f g : V →ₗ[R] M}
     (h : N.IsMonodromyGrading c G)
     (hfg : ∀ r a, ∀ x ∈ N.gradedPrimitivePart c G r, f ((N ^ a) x) = g ((N ^ a) x)) : f = g := by
@@ -286,11 +295,12 @@ theorem linearMap_ext {M : Type*} [AddCommGroup M] [Module R M] {f g : V →ₗ[
 
 section Congr
 
-variable [IsNoetherian R V'] (h : N.IsMonodromyGrading c G) (h' : N'.IsMonodromyGrading c' G')
+variable [Module.Finite R V'] (h : N.IsMonodromyGrading c G) (h' : N'.IsMonodromyGrading c' G')
   (e : ∀ r, N.gradedPrimitivePart c G r ≃ₗ[R] N'.gradedPrimitivePart c' G' r)
 
-/-- Linear equivalences `e r` between the primitive parts of two monodromy gradings glue to a linear
-equivalence of the spaces, which sends `N ^ a x` to `N' ^ a (e r x)` for every `x` in `P r`. -/
+/-- Linear equivalences `e r` between the primitive parts of monodromy gradings of two finitely
+generated modules glue to a linear equivalence of the modules, which sends `N ^ a x` to
+`N' ^ a (e r x)` for every `x` in `P r`. -/
 noncomputable def congr : V ≃ₗ[R] V' :=
   h.primitiveEquiv.symm.trans ((congrLinearEquiv fun p ↦ e p.val.1).trans h'.primitiveEquiv)
 

@@ -16,9 +16,9 @@ Let `K` be a nonarchimedean local field, with local Weil group `W_K`, and let `E
 characteristic zero. This file specializes the uniqueness of the monodromy operator of a pure
 parameter (`TauCeti.WeilDeligneParameter.IsPure.nonempty_iso_iff`) to the parameters `(V, r, N)` of
 `W_K`: a pure parameter is determined up to isomorphism by the representation `r` of `W_K`, and so
-is its weight. Finiteness of the inertia image and the existence of a geometric Frobenius lift,
-which are hypotheses for a general group with a degree, hold for `W_K`. The representation `r` need
-not be semisimple.
+is its weight when the space is nonzero. Finiteness of the inertia image and the existence of a
+geometric Frobenius lift, which are hypotheses for a general group with a degree, hold for `W_K`.
+The representation `r` need not be semisimple.
 
 ## Main results
 
@@ -47,7 +47,8 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
   [AddCommGroup V'] [Module E V'] [FiniteDimensional E V'] {w w' : ℤ}
   {D : LocalWeilDeligneParameter K E V}
 
-/-- **The weight of a pure parameter of a local field is determined by its Weil action.** -/
+/-- **The weight of a pure parameter of a local field on a nonzero space is determined by its Weil
+action.** -/
 theorem eq_of_isPure_of_equiv [Nontrivial V] {D' : LocalWeilDeligneParameter K E V'}
     (h : D.IsPure w) (h' : D'.IsPure w') (e : D.r.Equiv D'.r) : w = w' := by
   obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))

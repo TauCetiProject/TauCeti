@@ -23,10 +23,11 @@ pure parameter, there is an automorphism of `V` commuting with `r` which conjuga
 
 The proof reads purity off the weight decomposition of `r(Φ)`. The parts of `V` of a given weight do
 not depend on the lift `Φ`, so they are stable under `W`, and `N` lowers the weight by two. The
-parameter is pure of weight `w` exactly when `N ^ j` maps the part of weight `w + j` isomorphically
-onto the part of weight `w - j` for all `j ≥ 0`. This grading is defined by `r` alone, and it
-determines `N` up to conjugation by `Representation.exists_equiv_apply_eq_of_isMonodromyGrading`.
-The representation `r` is not assumed to be semisimple.
+parameter is pure of weight `w` exactly when these parts span `V` and `N ^ j` maps the part of
+weight `w + j` isomorphically onto the part of weight `w - j` for all `j ≥ 0`. This grading is
+defined by `r` alone, and it determines `N` up to conjugation by
+`Representation.exists_equiv_apply_eq_of_isMonodromyGrading`. The representation `r` is not assumed
+to be semisimple.
 
 ## Main results
 
@@ -83,7 +84,8 @@ theorem map_N_weightPart_r_le (x : W) (k : ℤ) :
     exact bot_le
 
 /-- **The weight decomposition depends only on the degree.** If the inertia image is finite, two
-elements of the same degree have the same weight parts, because they have a common nonzero power. -/
+elements of the same degree have the same weight parts, because they act on `V` with a common
+nonzero power. -/
 theorem weightPart_r_eq_of_deg_eq (hI : (D.r '' (deg.ker : Set W)).Finite) {x y : W}
     (hxy : deg x = deg y) (k : ℤ) :
     weightPart (q : ℝ) k (D.r x) = weightPart (q : ℝ) k (D.r y) := by
@@ -139,17 +141,9 @@ theorem IsPure.one_lt [Nontrivial V] (h : D.IsPure w) (hΦ : deg Φ = Multiplica
 
 /-! ### Uniqueness of the monodromy operator -/
 
-omit [Algebra ℚ E] [FiniteDimensional E V] [FiniteDimensional E V'] in
-/-- Transporting a parameter back along an isomorphism of Weil actions gives the original Weil
-action. -/
-private theorem transport_toLinearEquiv_symm_r (e : D.r.Equiv D'.r) :
-    (D'.transport e.toLinearEquiv.symm).r = D.r := by
-  ext x v
-  rw [transport_r_apply, LinearEquiv.symm_symm, LinearEquiv.symm_apply_eq]
-  exact (LinearMap.congr_fun (e.isIntertwining' x) v).symm
-
-/-- **The weight of a pure parameter is determined by its Weil action.** Two pure parameters on
-nonzero spaces with isomorphic Weil actions have the same weight. -/
+/-- **The weight of a pure parameter is determined by its Weil action.** If the group has a
+geometric Frobenius lift `Φ`, two pure parameters on nonzero spaces with isomorphic Weil actions
+have the same weight. -/
 theorem IsPure.eq_of_equiv [Nontrivial V] (h : D.IsPure w) (h' : D'.IsPure w')
     (e : D.r.Equiv D'.r) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) : w = w' := by
   -- Transport the second parameter to the space of the first.
@@ -157,10 +151,11 @@ theorem IsPure.eq_of_equiv [Nontrivial V] (h : D.IsPure w) (h' : D'.IsPure w')
   rw [transport_toLinearEquiv_symm_r] at h₁
   exact (h.isMonodromyGrading hΦ).eq_of_isMonodromyGrading h₁
 
-/-- **The monodromy operator of a pure parameter is unique.** Let `D` and `D'` be pure parameters
-on the same space with the same Weil action, whose inertia image is finite. Then an automorphism of
-the Weil action conjugates the monodromy operator of `D` to that of `D'`. The Weil action need not
-be semisimple, and the weights are not assumed to agree. -/
+/-- **The monodromy operator of a pure parameter is unique.** Let `D` and `D'` be pure parameters on
+the same space with the same Weil action, whose inertia image is finite, and suppose that the group
+has a geometric Frobenius lift `Φ`. Then an automorphism of the Weil action conjugates the monodromy
+operator of `D` to that of `D'`. The Weil action need not be semisimple, and the weights are not
+assumed to agree. -/
 theorem IsPure.exists_equiv_apply_N {D' : WeilDeligneParameter E W V deg q} (h : D.IsPure w)
     (h' : D'.IsPure w') (hr : D'.r = D.r) (hI : (D.r '' (deg.ker : Set W)).Finite)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
@@ -170,7 +165,6 @@ theorem IsPure.exists_equiv_apply_N {D' : WeilDeligneParameter E W V deg q} (h :
   have hq : (q : E) ≠ 0 := by
     have := algebraRat.charZero E
     exact_mod_cast (zero_lt_one.trans (h.one_lt hΦ)).ne'
-  obtain rfl : w = w' := h.eq_of_equiv h' (hr ▸ .refl _) hΦ
   have hG := h'.isMonodromyGrading hΦ
   rw [hr] at hG
   -- Both operators are rescaled by the character `x ↦ q ^ deg x`.
@@ -179,13 +173,13 @@ theorem IsPure.exists_equiv_apply_N {D' : WeilDeligneParameter E W V deg q} (h :
     (isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩)
     (fun x ↦ ?_) (fun x ↦ ?_) (fun k y ↦ weightPart_r_le_comap hI Φ y k)
     (h.isMonodromyGrading hΦ) hG
-  · simpa [zpowersHom_apply, Module.End.mul_eq_comp] using D.r_mul_N x
-  · simpa [zpowersHom_apply, Module.End.mul_eq_comp, hr] using D'.r_mul_N x
+  · simpa [zpowersHom_apply] using D.r_mul_N x
+  · simpa [zpowersHom_apply, hr] using D'.r_mul_N x
 
-/-- **A pure Weil–Deligne parameter is determined by its Weil action.** Two pure parameters, with
-finite inertia image, are isomorphic exactly when their Weil actions are isomorphic
-representations. The Weil actions need not be semisimple, and the weights are not assumed to
-agree. -/
+/-- **A pure Weil–Deligne parameter is determined by its Weil action.** If the group has a geometric
+Frobenius lift `Φ`, two pure parameters with finite inertia image are isomorphic exactly when their
+Weil actions are isomorphic representations. The Weil actions need not be semisimple, and the
+weights are not assumed to agree. -/
 theorem IsPure.nonempty_iso_iff (h : D.IsPure w) (h' : D'.IsPure w')
     (hI : (D.r '' (deg.ker : Set W)).Finite) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
     Nonempty (Iso D D') ↔ Nonempty (D.r.Equiv D'.r) := by

@@ -159,8 +159,8 @@ section WeightPart
 private theorem IsGradedPure.le_sup_weightPart (h : IsGradedPure q w F φ) (a : ℤ) :
     F a ≤ F (a - 1) ⊔ weightPart q (w + a) φ := by
   intro x hx
-  have hmap := map_weightPart_of_surjective (q := q) (n := w + a) (F := φ.restrict (h.le_comap a))
-    (G := GradedPiece.map φ h.le_comap a) (Submodule.mkQ _)
+  have hmap := (Submodule.mkQ _).map_weightPart_of_surjective (q := q) (n := w + a)
+    (F := φ.restrict (h.le_comap a)) (G := GradedPiece.map φ h.le_comap a)
     (LinearMap.ext fun y ↦ by simp [LinearMap.restrict_apply]) (Submodule.mkQ_surjective _)
   rw [weightPart_eq_top_iff.2 (h.isPure a)] at hmap
   obtain ⟨y, hy, hyx⟩ := hmap.ge (Submodule.mem_top (x := Submodule.Quotient.mk ⟨x, hx⟩))
