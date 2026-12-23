@@ -12,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -51,7 +51,7 @@ theorem metricTangentialTrace_def [CompleteSpace S] (A B : V →L[ℝ] V) :
 
 /-- The zero endomorphism has zero metric tangential trace. -/
 @[simp]
-theorem metricTangentialTrace_zero [CompleteSpace S] (A : V →L[ℝ] V) :
+theorem metricTangentialTrace_zero_right [CompleteSpace S] (A : V →L[ℝ] V) :
     S.metricTangentialTrace A 0 = 0 := by
   simp only [metricTangentialTrace_def, mul_zero, compression_zero, toLinearMap_zero, map_zero]
 
@@ -69,7 +69,7 @@ theorem metricTangentialTrace_smul [CompleteSpace S] (A B : V →L[ℝ] V) (r : 
 
 /-- For the identity metric, the metric tangential trace is the trace of the compressed operator. -/
 @[simp]
-theorem metricTangentialTrace_one [CompleteSpace S] (B : V →L[ℝ] V) :
+theorem metricTangentialTrace_one_left [CompleteSpace S] (B : V →L[ℝ] V) :
     S.metricTangentialTrace 1 B = LinearMap.trace ℝ S (B.compression S.subtypeL).toLinearMap := by
   rw [metricTangentialTrace_def, one_mul, S.compression_one_subtypeL]
   rw [inverse_one, one_mul]
@@ -83,12 +83,15 @@ theorem abs_metricTangentialTrace_add_sub_trace_compression_le [FiniteDimensiona
       (finrank ℝ S : ℝ) * (4 * ‖A - 1‖ * ‖B‖ + 3 * ‖Γ‖) := by
   let L := A.compression S.subtypeL
   let Bₛ := B.compression S.subtypeL
-  have hL : L.IsInvertible := S.isInvertible_compression_subtype_of_norm_sub_one_le_half hA
-  have hLinv : ‖L.inverse‖ ≤ 2 :=
-    S.norm_inverse_compression_subtype_le_two_of_norm_sub_one_le_half hA
+  have hA₁ : ‖A - 1‖ < 1 := hA.trans_lt (by norm_num)
+  have hL : L.IsInvertible := S.isInvertible_compression_subtypeL_of_norm_sub_one_lt_one hA₁
+  have hLinv : ‖L.inverse‖ ≤ 2 := by
+    refine (S.norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one hA₁).trans ?_
+    rw [← one_div, div_le_iff₀ (sub_pos.mpr hA₁)]
+    linarith
   have hleft : L.inverse * L = 1 := hL.inverse_comp_self
-  have hE : ‖L - 1‖ ≤ ‖A - 1‖ := S.norm_compression_subtype_sub_one_le A
-  have hB : ‖Bₛ‖ ≤ ‖B‖ := S.norm_compression_subtype_le B
+  have hE : ‖L - 1‖ ≤ ‖A - 1‖ := S.norm_compression_subtypeL_sub_one_le A
+  have hB : ‖Bₛ‖ ≤ ‖B‖ := S.norm_compression_subtypeL_le B
   have hA' : ‖A‖ ≤ 1 + ‖A - 1‖ := by
     refine (norm_le_norm_add_norm_sub' A 1).trans (add_le_add ?_ le_rfl)
     simpa only [one_def] using (norm_id_le (𝕜 := ℝ) (E := V))
@@ -106,9 +109,9 @@ theorem abs_metricTangentialTrace_add_sub_trace_compression_le [FiniteDimensiona
           ‖(A * Γ).compression S.subtypeL‖ :=
         (norm_add_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)
       _ ≤ ‖A - 1‖ * ‖B‖ + ‖A - 1‖ * ‖B‖ + (3 / 2) * ‖Γ‖ := by
-        refine add_le_add (add_le_add ((S.norm_compression_subtype_le _).trans (norm_mul_le _ _))
+        refine add_le_add (add_le_add ((S.norm_compression_subtypeL_le _).trans (norm_mul_le _ _))
           ((norm_mul_le _ _).trans (mul_le_mul hE hB (norm_nonneg _) (norm_nonneg _)))) ?_
-        exact (S.norm_compression_subtype_le _).trans ((norm_mul_le _ _).trans
+        exact (S.norm_compression_subtypeL_le _).trans ((norm_mul_le _ _).trans
           (mul_le_mul_of_nonneg_right (hA'.trans (by linarith)) (norm_nonneg _)))
       _ = _ := by ring
   rw [metricTangentialTrace_def, ← traceCLM_apply, ← traceCLM_apply, ← map_sub,
@@ -135,14 +138,10 @@ theorem metricTangentialTrace_eq_trace_inv_gram_mul [CompleteSpace S]
       b.repr_apply_apply, coe_coe, inner_compression_apply, Submodule.subtypeL_apply,
       Matrix.of_apply]
   let : FiniteDimensional ℝ S := b.toBasis.finiteDimensional_of_finite
-  have hinv : M (A.compression S.subtypeL).inverse.toLinearMap =
-      (M (A.compression S.subtypeL).toLinearMap)⁻¹ := by
-    rw [toLinearMap_inverse]
-    exact LinearMap.toMatrix_ringInverse b.toBasis _
-  rw [metricTangentialTrace_def, LinearMap.trace_eq_matrix_trace ℝ b.toBasis,
-    toLinearMap_mul, LinearMap.toMatrix_mul]
-  dsimp only [M] at hinv hcomp
-  rw [hinv, hcomp, hcomp]
+  rw [metricTangentialTrace_def, toLinearMap_mul, toLinearMap_inverse,
+    LinearMap.trace_ringInverse_mul_eq_matrix_trace b.toBasis]
+  dsimp only [M] at hcomp
+  rw [hcomp, hcomp]
   simp only [mul_apply_eq_comp]
 
 /-- In any basis orthonormal for the ambient metric restricted to the plane, the metric
