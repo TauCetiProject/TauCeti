@@ -197,8 +197,8 @@ variable {𝕜 E V Ω : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [Normed
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure Ω}
 
 /-- A finite-dimensional linear family of simple Bochner functions has its values almost
-everywhere in one finite-dimensional subspace of the fibre. The measure and exponent,
-including exponent infinity, are arbitrary. -/
+everywhere in one finite-dimensional subspace of the fibre. The measure is arbitrary and the
+exponent is any `1 ≤ p`, including `p = ∞`. -/
 theorem exists_finiteDimensional_forall_mem_lp (U : V →ₗ[𝕜] Lp.simpleFunc E p μ) :
     ∃ S : Submodule 𝕜 E, FiniteDimensional 𝕜 S ∧
       ∀ x, (U x : Lp E p μ) ∈ S.lp p μ := by
