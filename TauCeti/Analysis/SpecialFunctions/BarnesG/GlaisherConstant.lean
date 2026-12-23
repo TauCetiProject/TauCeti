@@ -57,11 +57,8 @@ private theorem sum_Ico_cpow_eq_order_three {α : ℂ} (hα : α ≠ -1) (hα2 :
         ∫ x in Set.Ioi (n : ℝ), (bernoulliFun 3 (Int.fract x) : ℂ) * (x : ℂ) ^ (α - (3 : ℕ)) := by
   have hα' : α + 1 ≠ 0 := fun h => hα (by linear_combination h)
   have hB3 : bernoulli 3 = 0 := bernoulli_eq_zero_of_odd (by decide) (by norm_num)
-  have h3 (r : ℂ) : Ring.choose r 3 = r * (r - 1) * (r - 2) / 6 := by
-    rw [TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
-    simp [descPochhammer_succ_right, Nat.factorial]
-    ring
-  rw [sum_Ico_cpow_eq_riemannZeta_add hα (k := 3) (by norm_num) (by norm_num; linarith) hn, h3]
+  rw [sum_Ico_cpow_eq_riemannZeta_add hα (k := 3) (by norm_num) (by norm_num; linarith) hn,
+    TauCeti.Ring.choose_three_right]
   simp only [sum_range_succ, range_zero, sum_empty, hB3, TauCeti.Ring.choose_two_right,
     bernoulli_zero, bernoulli_one, bernoulli_two, Ring.choose_zero_right, Ring.choose_one_right]
   push_cast
