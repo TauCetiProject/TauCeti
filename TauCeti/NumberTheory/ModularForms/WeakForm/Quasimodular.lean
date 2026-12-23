@@ -487,7 +487,8 @@ theorem weakQuasiDecompositionValue_mem_quasiModularWeakAlgebra (terms : List (W
       rw [weakQuasiDecompositionValue_cons]
       have hcoeff := weakFormAlgebra_le_quasiModularWeakAlgebra Γ
         (weakForm_mem_weakFormAlgebra Γ term.coefficient.isWeakForm)
-      have hpow := (quasiModularWeakAlgebra Γ).pow_mem (E2_mem_quasiModularWeakAlgebra Γ) term.e2Power
+      have hpow :=
+        (quasiModularWeakAlgebra Γ).pow_mem (E2_mem_quasiModularWeakAlgebra Γ) term.e2Power
       exact (quasiModularWeakAlgebra Γ).add_mem
         ((quasiModularWeakAlgebra Γ).mul_mem hcoeff hpow) ih
 
@@ -622,7 +623,8 @@ theorem isNormalizedDerivativeClosed_iff {A : Subalgebra ℂ (ℍ → ℂ)} :
   Iff.rfl
 
 /-- Applying the derivative to a member of a closed algebra gives another member. -/
-theorem IsNormalizedDerivativeClosed.mem {A : Subalgebra ℂ (ℍ → ℂ)} (hA : IsNormalizedDerivativeClosed A)
+theorem IsNormalizedDerivativeClosed.mem {A : Subalgebra ℂ (ℍ → ℂ)}
+    (hA : IsNormalizedDerivativeClosed A)
     {f : ℍ → ℂ} (hf : f ∈ A) : Derivative.normalizedDerivOfComplex f ∈ A :=
   isNormalizedDerivativeClosed_iff.mp hA f hf
 
