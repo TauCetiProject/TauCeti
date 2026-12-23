@@ -16,6 +16,7 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -167,10 +168,19 @@ projection at the threshold `c` is the rank-one projection `θ θᴴ` for every 
 with eigenvalue at least `c` and `θᴴ θ = 1`. -/
 theorem principalProjection_eq_vecMulVec (hS : S.IsHermitian) {c : ℝ}
     (hc : #{i | c ≤ hS.eigenvalues i} = 1) {γ : ℝ} {θ : κ → 𝕜} (hθ : S *ᵥ θ = (γ : 𝕜) • θ)
-    (hγ : c ≤ γ) (hnorm : star θ ⬝ᵥ θ = 1) : S.principalProjection c = vecMulVec θ (star θ) :=
-  (S.isStarProjection_principalProjection c).isSelfAdjoint.eq_vecMulVec_of_rank_eq_one
-    (by rw [hS.rank_principalProjection, hc])
-    (by simp [hS.principalProjection_mulVec_of_mulVec_eq_smul c hθ, hγ]) hnorm
+    (hγ : c ≤ γ) (hnorm : star θ ⬝ᵥ θ = 1) : S.principalProjection c = vecMulVec θ (star θ) := by
+  have hP := S.isStarProjection_principalProjection c
+  -- `P` is a star projection of trace one, so it is the Hermitian projector of a vector `x`.
+  obtain ⟨x, -, hx⟩ := TauCeti.exists_rankOneHermitianProjector_eq_of_mem_hermitianProjectorLocus
+    (TauCeti.mem_hermitianProjectorLocus.2 ⟨hP, by
+      rw [Matrix.IsIdempotentElem.trace_eq_rank hP.isIdempotentElem, hS.rank_principalProjection,
+        hc, Nat.cast_one]⟩)
+  -- `P` fixes `θ`, so `θ` is a multiple of `x` and has the same Hermitian projector.
+  have hPθ : S.principalProjection c *ᵥ θ = θ := by
+    simp [hS.principalProjection_mulVec_of_mulVec_eq_smul c hθ, hγ]
+  rw [← hx, TauCeti.rankOneHermitianProjector_mulVec] at hPθ
+  rw [← hx, ← (TauCeti.rankOneHermitianProjector_eq_rankOneHermitianProjector_iff
+    (by simp [hnorm])).2 ⟨_, hPθ⟩, TauCeti.rankOneHermitianProjector_def, hnorm, inv_one, one_smul]
 
 end IsHermitian
 
