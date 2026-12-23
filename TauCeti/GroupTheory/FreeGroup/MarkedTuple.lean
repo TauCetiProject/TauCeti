@@ -82,6 +82,17 @@ variable {Γ : Type u} [Group Γ]
 abbrev ofFn {n : ℕ} (γ : Fin n → Γ) : MarkedTuple Γ :=
   ⟨n, FreeGroup.lift γ⟩
 
+/-- The rank of the marked tuple of a family `γ : Fin n → Γ` is `n`. -/
+@[simp]
+theorem ofFn_rank {n : ℕ} (γ : Fin n → Γ) : (ofFn γ).rank = n :=
+  (rfl)
+
+/-- The `i`-th letter of the marked tuple of a family `γ` is marked by `γ i`. Since `ofFn` is
+reducible, `simp` already proves this from `FreeGroup.lift_apply_of`, so it is not a simp lemma. -/
+theorem ofFn_mark_of {n : ℕ} (γ : Fin n → Γ) (i : Fin n) :
+    (ofFn γ).mark (FreeGroup.of i) = γ i :=
+  FreeGroup.lift_apply_of
+
 /-- A morphism of marked tuples: a homomorphism of the free groups that is compatible with the
 homomorphisms to `Γ`. -/
 @[ext]
