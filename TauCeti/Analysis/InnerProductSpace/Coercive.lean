@@ -33,8 +33,6 @@ On a complete subspace `K`, Lax–Milgram gives for every `v` some `x ∈ K` wit
 `ContinuousLinearMap.norm_le_of_coercive_of_sub_mem_orthogonal` for data `v = L w`), depending
 continuously on `v` (`ContinuousLinearMap.tendsto_of_coercive_of_sub_mem_orthogonal`). This is used
 for the weight independence of the compactness property of Hilbert complexes.
-For complex operators the same argument applied to a scalar shift bounds the
-real part of every spectral value below by the coercivity constant.
 For a positive invertible operator, the product of its quadratic form and its inverse
 quadratic form at a vector is at least the fourth power of its norm
 (`ContinuousLinearMap.norm_pow_four_le_re_inner_mul_re_inner_ringInverse`).
@@ -462,10 +460,11 @@ theorem le_re_of_mem_spectrum_of_positive_lyapunov
   have hz' : z ∈ spectrum ℂ (e.conjContinuousAlgEquiv.toAlgEquiv W) := by
     rwa [AlgEquiv.spectrum_eq]
   rw [he] at hz'
-  exact spectrum_subset_le_re_of_le_re_inner _
-    (coercive_conj_of_lyapunov B C W R Rinv
-      (CFC.rpow_nonneg (a := C) (y := (1 / 2 : ℝ))).isSelfAdjoint
-      hRR hRRinv hlyap hδ hB) hz'
+  simpa only [Set.mem_ofPred_eq, RCLike.re_to_complex] using
+    spectrum_subset_le_re_of_le_re_inner _
+      (coercive_conj_of_lyapunov B C W R Rinv
+        (CFC.rpow_nonneg (a := C) (y := (1 / 2 : ℝ))).isSelfAdjoint
+        hRR hRRinv hlyap hδ hB) hz'
 
 section Real
 

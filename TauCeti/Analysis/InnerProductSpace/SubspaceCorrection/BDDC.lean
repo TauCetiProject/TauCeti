@@ -80,6 +80,8 @@ theorem spectrum_bddc_averaging_subset
     fun u ↦ by
       simpa only [RCLike.re_to_real, real_inner_eq_re_inner 𝕜, coe_restrictScalars',
         comp_apply] using (h u).2
-  exact fun _ hz ↦ ⟨hlower hz, hupper hz⟩
+  exact fun _ hz ↦ by
+    simpa only [Set.mem_Icc, Set.mem_ofPred_eq, RCLike.re_to_real] using
+      And.intro (hlower hz) (hupper hz)
 
 end TauCeti
