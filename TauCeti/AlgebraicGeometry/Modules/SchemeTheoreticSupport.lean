@@ -212,9 +212,8 @@ theorem isIso_unit_app_of_ker_ideal_le_annihilator (i : Z ⟶ X) [IsClosedImmers
   -- vanishes since `i.ker(U)` annihilates `Γ(M, U)`.
   have hp : Function.Bijective (i.pullbackSections M U) := by
     refine ⟨?_, i.pullbackSections_surjective_of_isClosedImmersion M U.property⟩
-    rw [← LinearMap.ker_eq_bot, i.ker_pullbackSections_of_isClosedImmersion M U, eq_bot_iff]
-    exact Submodule.smul_le.mpr fun a ha s _ ↦
-      (Submodule.mem_bot _).mpr (Module.mem_annihilator.mp (h U ha) s)
+    rw [← LinearMap.ker_eq_bot, i.ker_pullbackSections_of_isClosedImmersion M U]
+    exact Submodule.le_annihilator_iff.mp ((h U).trans_eq Submodule.annihilator_top.symm)
   -- `Scheme.Hom.pullbackSections` is the unit on sections over `U`.
   rwa [show ⇑(i.pullbackSections M U) = _ from funext (i.pullbackSections_apply M U)] at hp
 
