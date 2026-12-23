@@ -327,20 +327,28 @@ theorem append_singleton_mem_vertices_iff {t : PlaneTree α} {u : List ℕ} {j :
     | zero => simp
     | succ j => simp [Nat.lt_iff_add_one_le]
 
+/-- The degrees of `node a ts` at the vertices whose depth satisfies `p`, in depth-first order: the
+number of children of the root when `p 0` holds, followed, for each child, by its degrees at the
+vertices whose depth plus one satisfies `p`. -/
+theorem map_degreeAt_filter_vertices_node (p : ℕ → Bool) (a : α) (ts : PlaneForest α) :
+    ((node a ts).vertices.filter fun u ↦ p u.length).map (node a ts).degreeAt =
+      (if p 0 then [ts.length] else []) ++
+        ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map t.degreeAt := by
+  have hd (t : PlaneTree α) :
+      t.degreeAt = (fun o ↦ (o.map fun s ↦ s.children.length).getD 0) ∘ t.fringe? :=
+    funext t.degreeAt_def
+  have h := congrArg (List.map fun o : Option (PlaneTree α) ↦
+    (o.map fun s ↦ s.children.length).getD 0) (map_fringe?_filter_verticesFrom p a ts)
+  simp only [List.map_map, List.map_flatMap, ← hd] at h
+  rw [vertices_node, List.filter_cons, List.length_nil, ← h]
+  split <;> simp
+
 /-- The depth-first list of degrees of `node a ts` is the number of children of the root,
 followed by the depth-first lists of degrees of its children. -/
 theorem map_degreeAt_vertices_node (a : α) (ts : PlaneForest α) :
     (node a ts).vertices.map (node a ts).degreeAt =
       ts.length :: ts.flatMap fun t ↦ t.vertices.map t.degreeAt := by
-  have hd (t : PlaneTree α) :
-      t.degreeAt = fun u ↦ ((t.fringe? u).map fun s ↦ s.children.length).getD 0 :=
-    funext t.degreeAt_def
-  have h := congrArg (List.map fun o : Option (PlaneTree α) ↦
-    (o.map fun s ↦ s.children.length).getD 0) (map_fringe?_verticesFrom a ts)
-  simp only [List.map_map, List.map_flatMap, Function.comp_def] at h
-  simp only [vertices_node, List.map_cons, hd, fringe?_nil, Option.map_some, Option.getD_some,
-    children_node]
-  exact congrArg (ts.length :: ·) h
+  simpa using map_degreeAt_filter_vertices_node (fun _ ↦ true) a ts
 
 /-- The degrees determine an unlabelled plane tree: two trees with the same number of children
 at every address are equal. -/

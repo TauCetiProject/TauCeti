@@ -68,9 +68,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
-* `MeasureTheory.Measure.infinitePi_preimage_comp_of_injective`: the probability that finitely many
-  coordinates, read along an injective map, form a family in a countable set, as a sum over this
-  set.
+* `TauCeti.infinitePi_preimage_comp_of_injective`: the probability that finitely many coordinates,
+  read along an injective map, form a family in a countable set, as a sum over this set.
 * `MeasureTheory.Measure.infinitePi_setOf_sum_range_add_eq`: the law of the partial sums of
   independent letters in a countable additive commutative monoid, as a sum over words.
 * `MeasureTheory.Measure.infinitePi_wordCylinder_inter_preimage_shift`: the probability that a
@@ -292,6 +291,19 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
 
+/-- Let `f` be an injective map from a finite type to the index set. For a countable set `S` of
+families, the probability that the coordinates read along `f` form a family in `S` is the total mass
+of `S`, where a family `x` has mass `∏ a, P (f a) {x a}`. -/
+theorem infinitePi_preimage_comp_of_injective {ι κ : Type*} [Fintype κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
+    {f : κ → ι} [∀ a, MeasurableSingletonClass (X (f a))] (hf : Function.Injective f)
+    {S : Set (∀ a, X (f a))} (hS : S.Countable) :
+    Measure.infinitePi P ((fun x a ↦ x (f a)) ⁻¹' S) = ∑' x : S, ∏ a, P (f a) {x.val a} := by
+  rw [(measurePreserving_infinitePi_comp_of_injective P hf).measure_preimage
+    hS.measurableSet.nullMeasurableSet, Measure.infinitePi_eq_pi]
+  simpa only [Set.preimage_id, Measure.pi_singleton] using (tsum_measure_preimage_singleton
+    (μ := Measure.pi fun a ↦ P (f a)) hS (f := id) fun x _ ↦ measurableSet_singleton x).symm
+
 /-- Reversing the first `n` entries of a sequence is measurable. -/
 @[fun_prop]
 theorem measurable_reversePrefix {α : Type*} [MeasurableSpace α] (n : ℕ) :
@@ -482,19 +494,6 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-/-- Let `f` be an injective map from a finite type to the index set. For a countable set `S` of
-families, the probability that the coordinates read along `f` form a family in `S` is the total mass
-of `S`, where a family `x` has mass `∏ a, P (f a) {x a}`. -/
-theorem infinitePi_preimage_comp_of_injective {ι κ : Type*} [Fintype κ] {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
-    {f : κ → ι} [∀ a, MeasurableSingletonClass (X (f a))] (hf : Function.Injective f)
-    {S : Set (∀ a, X (f a))} (hS : S.Countable) :
-    infinitePi P ((fun x a ↦ x (f a)) ⁻¹' S) = ∑' x : S, ∏ a, P (f a) {x.val a} := by
-  rw [(TauCeti.measurePreserving_infinitePi_comp_of_injective P hf).measure_preimage
-    hS.measurableSet.nullMeasurableSet, infinitePi_eq_pi]
-  simpa only [Set.preimage_id, pi_singleton] using (tsum_measure_preimage_singleton
-    (μ := Measure.pi fun a ↦ P (f a)) hS (f := id) fun x _ ↦ measurableSet_singleton x).symm
-
 /-- For independent variables `x 0, x 1, …` of law `ν` on a countable additive commutative monoid,
 the probability that `x 0 + ⋯ + x (m - 1) + r = k` is the total mass of the words `x` of length `m`
 with `(∑ i, x i) + r = k`, where a word `x` has mass `∏ i, ν {x i}`. -/
@@ -506,7 +505,7 @@ theorem infinitePi_setOf_sum_range_add_eq {α : Type*} [AddCommMonoid α] [Measu
   have hset : {x : ℕ → α | ∑ i ∈ Finset.range m, x i + r = k} =
       (fun x (i : Fin m) ↦ x i) ⁻¹' {x | (∑ i, x i) + r = k} := by
     simp only [Finset.sum_range, Set.preimage_ofPred_eq]
-  rw [hset, infinitePi_preimage_comp_of_injective (fun _ : ℕ ↦ ν) Fin.val_injective
+  rw [hset, TauCeti.infinitePi_preimage_comp_of_injective (fun _ : ℕ ↦ ν) Fin.val_injective
     (Set.to_countable _)]
   exact (Equiv.subtypeEquivRight fun _ ↦ Iff.of_eq Set.mem_ofPred_eq).tsum_eq
     fun x : {x : Fin m → α // (∑ i, x i) + r = k} ↦ ∏ i, ν {x.val i}

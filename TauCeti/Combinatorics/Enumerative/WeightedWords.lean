@@ -40,11 +40,13 @@ theorem tsum_list_length_sum_eq_tsum_fin {M : Type*} [AddCommMonoid M] [Topologi
     (∑' x : {x : List ℕ // x.length = n ∧ x.sum + r = k}, F x.val) =
       ∑' x : {x : Fin n → ℕ // (∑ i, x i) + r = k}, F (List.ofFn x.val) := by
   rcases le_or_gt r k with h | h
-  · have hsum (a : ℕ) : (a + r = k) = (a = k - r) := propext (eq_tsub_iff_add_eq_of_le h).symm
-    rw [funext fun x : List ℕ ↦ congrArg (x.length = n ∧ ·) (hsum x.sum),
-      funext fun x : Fin n → ℕ ↦ hsum (∑ i, x i)]
-    simpa only [List.lengthSumEquivFinSum_symm_apply] using
-      ((List.lengthSumEquivFinSum n (k - r)).symm.tsum_eq fun x ↦ F x.val).symm
+  · let e : {x : Fin n → ℕ // (∑ i, x i) + r = k} ≃ {x : List ℕ // x.length = n ∧ x.sum + r = k} :=
+      (Equiv.subtypeEquivRight fun _ ↦ (eq_tsub_iff_add_eq_of_le h).symm).trans <|
+        (List.lengthSumEquivFinSum n (k - r)).symm.trans <|
+          Equiv.subtypeEquivRight fun _ ↦ and_congr_right' (eq_tsub_iff_add_eq_of_le h)
+    have he (x) : (e x).val = List.ofFn x.val := by
+      simp [e]
+    simpa only [he] using (e.tsum_eq fun x ↦ F x.val).symm
   · have : IsEmpty {x : List ℕ // x.length = n ∧ x.sum + r = k} := ⟨fun x ↦ by grind⟩
     have : IsEmpty {x : Fin n → ℕ // (∑ i, x i) + r = k} := ⟨fun x ↦ by grind⟩
     rw [tsum_empty, tsum_empty]

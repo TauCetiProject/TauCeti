@@ -91,13 +91,8 @@ less than `h` of its children. -/
 @[simp] theorem degreesDepthLT_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
     (node a ts).degreesDepthLT (h + 1) =
       ts.length :: ts.flatMap fun t ↦ t.degreesDepthLT h := by
-  have hd (t : PlaneTree α) :
-      t.degreeAt = fun u ↦ ((t.fringe? u).map fun s ↦ s.children.length).getD 0 :=
-    funext t.degreeAt_def
-  have h := congrArg (List.map fun o : Option (PlaneTree α) ↦
-      (o.map fun s ↦ s.children.length).getD 0)
-    (map_fringe?_filter_verticesFrom (fun k ↦ decide (k < h + 1)) a ts)
-  simpa [degreesDepthLT_def, hd, List.map_flatMap, Function.comp_def] using h
+  simpa [degreesDepthLT_def] using
+    map_degreeAt_filter_vertices_node (fun k ↦ decide (k < h + 1)) a ts
 
 /-- The only vertex of a leaf is its root, which has no children. -/
 @[simp] theorem degreesDepthLT_leaf_succ (a : α) (h : ℕ) :

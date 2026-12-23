@@ -68,13 +68,26 @@ theorem mul_simplyGeneratedLaw_one_setOf_length_children_eq {k m : ℕ} (hk : k 
       Finite.of_equiv _ (Sym.equivNatSumOfFintype (Fin m) (m - k))
     rw [← h₁, ← ENat.card_eq_coe_natCard]
     exact ENat.card_congr (Equiv.subtypeEquivRight fun x ↦ by omega)
-  have h := mul_simplyGeneratedLaw_truncate_eq (fun _ ↦ 1)
-    (t := node () (List.replicate k (leaf ()))) (h := 1)
-    (by
-      rw [← LocallyFiniteTree.truncate_one_eq_iff.2 (show (node ()
-        (List.replicate k (leaf ()))).toLocallyFinite.rootDegree = k by simp)]
-      exact LocallyFiniteTree.height_truncate_le 1 _) m
-  simpa [LocallyFiniteTree.truncate_one_eq_iff, partitionFunction_one, hcount] using h
+  -- The tree `t` consists of a root with `k` children, and fixes the root degree at height `1`.
+  let t : PlaneTree Unit := node () (List.replicate k (leaf ()))
+  have hroot : t.toLocallyFinite.rootDegree = k := by simp [t]
+  have htrunc : t.toLocallyFinite.truncate 1 = t := LocallyFiniteTree.truncate_one_eq_iff.2 hroot
+  have hheight : t.height ≤ 1 :=
+    (congrArg height htrunc).symm.trans_le (LocallyFiniteTree.height_truncate_le 1 _)
+  have hset : {s : PlaneTree Unit | s.toLocallyFinite.truncate 1 = t} =
+      {s | s.children.length = k} := by
+    ext s
+    simp [t, LocallyFiniteTree.truncate_one_eq_iff]
+  have hdegrees : t.degreesDepthLT 1 = [k] := by simp [t]
+  have hgen : t.generationSize 1 = k := by simp [t]
+  have hsum : ∑' _ : {x : Fin m → ℕ // (∑ i, x i) + k = m}, (1 : ℝ≥0∞) =
+      ((2 * m - k - 1).choose (m - k) : ℕ) := by
+    rw [ENNReal.tsum_one, hcount, ENat.toENNReal_coe]
+  have h := mul_simplyGeneratedLaw_truncate_eq (fun _ ↦ 1) hheight m
+  rw [hset, hdegrees, hgen, List.length_singleton, partitionFunction_one (by omega),
+    Nat.add_sub_cancel_left] at h
+  simpa only [List.map_singleton, List.prod_singleton, Finset.prod_const_one, one_mul,
+    hsum] using h
 
 /-- The root degree of the uniform plane tree converges in law to the size-biased geometric law
 `k ↦ k 2^(-k-1)` (Janson, (9.4)), which is the law of the root degree of Kesten's tree for
