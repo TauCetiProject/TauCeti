@@ -54,9 +54,6 @@ is the Artin symbol of the norm of `𝔞` in `H / K`. That identity is not prove
 * `FractionalIdeal.relNorm_mk0`: the relative norm extends `Ideal.relNorm`.
 * `Units.relNorm_self` and `Subtype.idealsAwayRelNorm_self`
   evaluate the unrestricted and restricted norms for the identity extension.
-* `FractionalIdeal.relNorm_ringOfIntegers_self` and
-  `Finset.idealsAwayRelNorm_ringOfIntegers_self` simplify the two
-  homomorphisms when a number field extension specializes to the identity.
 * `FractionalIdeal.relNorm_toPrincipalIdeal`: the norm of `x B` is `N_{L/K}(x) A`.
 * `FractionalIdeal.relNorm_unitOfPrime_eq_pow`: the norm of a prime `v` is `(v ∩ A) ^ f(v | v ∩ A)`
   in the separable case.
@@ -372,30 +369,5 @@ theorem exists_idealsAwayRelNorm_eq_pow [Algebra.IsSeparable (FractionRing A) (F
     coe_unitOfPrime _ _, Subtype.ext ?_⟩
   rw [coe_idealsAwayRelNorm, Units.ext (hI.trans (coe_unitOfPrime w L).symm),
     FractionalIdeal.relNorm_unitOfPrime_eq_pow, SubgroupClass.coe_pow]
-
-end TauCeti.NumberFieldArithmetic
-
-open scoped NumberField
-
--- Specializing a number field extension to F / F gives the induced algebra on 𝓞 F.
--- It agrees with Algebra.id by definition, but simp does not unfold it that far.
-
-/-- The norm of invertible fractional ideals for the number field extension `F / F` is the
-identity homomorphism. -/
-@[simp]
-theorem FractionalIdeal.relNorm_ringOfIntegers_self (F : Type*) [Field F] [NumberField F] :
-    letI := NumberField.inst_ringOfIntegersAlgebra F F
-    FractionalIdeal.relNorm (𝓞 F) F (B := 𝓞 F) (L := F) = MonoidHom.id _ :=
-  MonoidHom.ext fun I ↦ I.relNorm_self
-
-namespace TauCeti.NumberFieldArithmetic
-
-/-- The norm for `F / F` is the identity homomorphism on fractional ideals away from `S`. -/
-@[simp]
-theorem _root_.Finset.idealsAwayRelNorm_ringOfIntegers_self {F : Type*} [Field F] [NumberField F]
-    (S : Finset (HeightOneSpectrum (𝓞 F))) :
-    letI := NumberField.inst_ringOfIntegersAlgebra F F
-    idealsAwayRelNorm F (S := S) (T := S) (L := F) (fun _ hw ↦ hw) = MonoidHom.id _ :=
-  MonoidHom.ext fun I ↦ I.idealsAwayRelNorm_self
 
 end TauCeti.NumberFieldArithmetic

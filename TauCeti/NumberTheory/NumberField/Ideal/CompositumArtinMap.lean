@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 public import TauCeti.RingTheory.FractionalIdeal.RelNorm
 import TauCeti.FieldTheory.Galois.Compositum
-import TauCeti.FieldTheory.IntermediateField.Lift
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 
 /-!
@@ -183,14 +182,9 @@ theorem artinHomAway_sup {F Ω : Type*} [Field F] [NumberField F] [Field Ω] [Al
   have := NumberField.of_module_finite F H
   have := NumberField.of_module_finite F K
   have := NumberField.of_module_finite F L
-  -- With the inclusion algebras, the two tower maps are the inclusions whose field ranges
-  -- define `restrict`. The generation criterion takes the factors in the opposite order.
-  have hgen : (IsScalarTower.toAlgHom F K L).fieldRange ⊔
-      (IsScalarTower.toAlgHom F H L).fieldRange = ⊤ :=
-    (sup_comm _ _).trans (restrict_sup_restrict_eq_top H K)
-  have := IsGalois.tower_top_of_fieldRange_sup_fieldRange_eq_top hgen
-  have hinj := restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top hgen
-  refine ⟨hinj.isAbelianGalois_of_restrictRestrictAlgEquivMapHom, hinj,
+  have := isGalois_sup_of_isGalois_left H K
+  have hinj := restrictRestrictAlgEquivMapHom_sup_injective H K
+  refine ⟨isAbelianGalois_sup_of_isAbelianGalois_left H K, hinj,
     isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj hur ?_,
     restrictRestrictAlgEquivMapHom_comp_artinHomAway hinj
       algEquiv_commute_of_isAbelianGalois hur ?_⟩ <;> simp
