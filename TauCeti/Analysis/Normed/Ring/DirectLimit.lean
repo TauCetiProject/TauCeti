@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.Analysis.Normed.Ring.IsBounded
 
 /-!
 # Direct limits of seminormed rings along contractive homomorphisms
@@ -296,10 +297,7 @@ theorem existsUnique_completion_lift [NormedRing B] [CompleteSpace B] (g : ∀ i
     (hg : ∀ i j h a, g j (f i j h a) = g i a) (hgn : ∀ i a, ‖g i a‖ ≤ ‖a‖) :
     ∃! φ : Completion (SeminormedDirectLimit f hf) →+* B,
       (∀ x, ‖φ x‖ ≤ ‖x‖) ∧ ∀ i a, φ (of f hf i a) = g i a := by
-  have hcont {R : Type _} [SeminormedRing R] (φ : R →+* B) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) :
-      Continuous φ :=
-    AddMonoidHomClass.continuous_of_bound φ 1 fun x ↦ by simpa using hφ x
-  have hl := hcont (lift (hf := hf) g hg) (norm_lift_le g hg hgn)
+  have hl := RingHom.continuous_of_norm_le (norm_lift_le (hf := hf) g hg hgn)
   refine ⟨Completion.extensionHom (lift g hg) hl, ⟨fun x ↦ ?_, fun i a ↦ ?_⟩, ?_⟩
   · induction x using Completion.induction_on with
     | hp => exact isClosed_le Completion.continuous_extension.norm continuous_norm
@@ -307,7 +305,8 @@ theorem existsUnique_completion_lift [NormedRing B] [CompleteSpace B] (g : ∀ i
         norm_lift_le g hg hgn z
   · rw [Completion.extensionHom_coe, lift_of]
   · rintro ψ ⟨hψ, hψg⟩
-    refine RingHom.coe_inj (Completion.ext (hcont ψ hψ) Completion.continuous_extension ?_)
+    refine RingHom.coe_inj
+      (Completion.ext (RingHom.continuous_of_norm_le hψ) Completion.continuous_extension ?_)
     intro z
     obtain ⟨i, a, rfl⟩ := exists_of z
     exact (hψg i a).trans ((Completion.extensionHom_coe _ hl _).trans (lift_of g hg i a)).symm

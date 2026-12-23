@@ -86,8 +86,7 @@ theorem UniformSpace.Completion.isBounded_coeRingHom {R : Type*} [SeminormedRing
     (Completion.coeRingHom : R →+* Completion R).IsBounded :=
   ⟨1, one_pos, fun a => by simp⟩
 
-/-- The extension of a bounded ring homomorphism to the completions is bounded, with the same
-constant. -/
+/-- The extension of a bounded ring homomorphism to the completions is bounded. -/
 theorem UniformSpace.Completion.isBounded_mapRingHom {R S : Type*} [SeminormedRing R]
     [SeminormedRing S] {f : R →+* S} (hf : f.IsBounded) (hc : Continuous f) :
     (Completion.mapRingHom f hc).IsBounded := by

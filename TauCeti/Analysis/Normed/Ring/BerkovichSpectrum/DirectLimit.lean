@@ -205,11 +205,12 @@ theorem directLimitHomeomorph_comap_map (y : Spectrum (SeminormedDirectLimit f' 
 /-- `completionDirectLimitHomeomorph` is natural for morphisms of directed systems that do not
 increase the norms. -/
 theorem completionDirectLimitHomeomorph_comap_mapRingHom
-    (hc : Continuous (map (hf := hf) (hf' := hf') φ hφ))
     (y : Spectrum (Completion (SeminormedDirectLimit f' hf'))) (i : ι) :
-    (completionDirectLimitHomeomorph (comap (Completion.mapRingHom (map (hf := hf) φ hφ) hc)
-      (Completion.isBounded_mapRingHom
-        (RingHom.isBounded_of_norm_le (norm_map_le φ hφ hφn)) hc) y)).val i =
+    (completionDirectLimitHomeomorph (comap
+      (Completion.mapRingHom (map (hf := hf) φ hφ)
+        (RingHom.continuous_of_norm_le (norm_map_le φ hφ hφn)))
+      (Completion.isBounded_mapRingHom (RingHom.isBounded_of_norm_le (norm_map_le φ hφ hφn))
+        (RingHom.continuous_of_norm_le (norm_map_le φ hφ hφn))) y)).val i =
       comap (φ i) (RingHom.isBounded_of_norm_le (hφn i))
         ((completionDirectLimitHomeomorph y).val i) :=
   ext fun a ↦ by
