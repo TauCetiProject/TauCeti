@@ -66,10 +66,10 @@ Hessian forms (`ModelWithCorners.hessianForm_congr_of_eventuallyEq`), hence equa
 when the gradient is differentiable at the point, and the Laplacian vanishes off the function's
 topological support without any regularity assumption.
 
-Divergence and the Laplace–Beltrami operator have open-set regularity theorems
-`TauCeti.Manifold.contMDiffOn_divergence` and
-`TauCeti.Manifold.contMDiffOn_laplaceBeltrami`. Their outputs are `C^n` when the manifold has
-regularity at least `n + 2` and the metric has regularity at least `n + 1`.
+On an open set, the divergence of a `C^(n + 1)` vector field and the Laplace–Beltrami
+operator of a `C^(n + 2)` function are `C^n` when the manifold has regularity at least `n + 2`
+and the metric at least `n + 1` (`TauCeti.Manifold.contMDiffOn_divergence` and
+`TauCeti.Manifold.contMDiffOn_laplaceBeltrami`).
 
 The continuity of the Laplacian at a `C²` point is used in Busemann comparison and adapted
 from the [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
