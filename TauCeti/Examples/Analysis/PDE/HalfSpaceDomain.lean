@@ -30,11 +30,8 @@ variable {E : Type*} [NormedAddCommGroup E]
 /-- The set `{t ≥ 0, ‖x‖ < 1 + β t}`, whose lateral boundary moves with the speed `β`, is a
 half-space domain. -/
 theorem isHalfSpaceDomain_norm_lt (β : ℝ) :
-    IsHalfSpaceDomain 0 {q : ℝ × E | 0 ≤ q.1 ∧ ‖q.2‖ < 1 + β * q.1} := by
-  have h : IsOpen {q : ℝ × E | ‖q.2‖ < 1 + β * q.1} := isOpen_lt (by fun_prop) (by fun_prop)
-  convert h.isHalfSpaceDomain_inter 0 using 1
-  ext
-  simp [and_comm]
+    IsHalfSpaceDomain 0 {q : ℝ × E | 0 ≤ q.1 ∧ ‖q.2‖ < 1 + β * q.1} :=
+  isHalfSpaceDomain_setOf_lt (by fun_prop) (by fun_prop) 0
 
 /-- The closed set `{t ≥ 0, ‖x‖ ≤ 1 + t}` is not a half-space domain. -/
 theorem not_isHalfSpaceDomain_norm_le [NormedSpace ℝ E] [Nontrivial E] :

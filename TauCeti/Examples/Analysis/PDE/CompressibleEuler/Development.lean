@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development
-import TauCeti.Examples.Analysis.PDE.HalfSpaceDomain
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -40,12 +39,8 @@ section Constant
 time `t₀` is a half-space domain. -/
 theorem isHalfSpaceDomain_const_cone {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (c₀ : ℝ) (v₀ x₀ : E) (t₀ R : ℝ) : IsHalfSpaceDomain t₀
-      {q : ℝ × E | t₀ ≤ q.1 ∧ ‖q.2 - x₀ - (q.1 - t₀) • v₀‖ < R - c₀ * (q.1 - t₀)} := by
-  have h : IsOpen {q : ℝ × E | ‖q.2 - x₀ - (q.1 - t₀) • v₀‖ < R - c₀ * (q.1 - t₀)} :=
-    isOpen_lt (by fun_prop) (by fun_prop)
-  convert h.isHalfSpaceDomain_inter t₀ using 1
-  ext
-  simp [and_comm]
+      {q : ℝ × E | t₀ ≤ q.1 ∧ ‖q.2 - x₀ - (q.1 - t₀) • v₀‖ < R - c₀ * (q.1 - t₀)} :=
+  isHalfSpaceDomain_setOf_lt (by fun_prop) (by fun_prop) t₀
 
 /-- For a cone field of constant speed `c₀` about the velocity `v₀`, the past causal curves ending
 at `p` stay in the closed cone about the axis `x₀ + (t - t₀) v₀` whose radius at the time `t` is
@@ -65,11 +60,6 @@ theorem norm_sub_sub_smul_le_of_isPastCausalCurve_const {E : Type*} [NormedAddCo
 
 variable {n : ℕ} {e : EquationOfState} {ρ s : ℝ}
 
-/-- The acoustical cone field of a constant state is constant. -/
-theorem acousticalCone_const (e : EquationOfState) (U₀ : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    e.acousticalCone (fun _ ↦ U₀) = fun _ ↦ (e.soundSpeed (U₀.1, U₀.2.2), U₀.2.1) :=
-  funext fun _ ↦ e.acousticalCone_apply _ _
-
 /-- **Constant data on a ball.** For constant data `(ρ₀, v₀, s₀)` of sound speed `c₀` on the ball
 `B(x₀, R)` at the time `t₀`, the constant solution on
 `{t ≥ t₀, |x - x₀ - (t - t₀) v₀| < R - c₀ (t - t₀)}` is a development. -/
@@ -78,7 +68,7 @@ theorem isDevelopment_const_ball (hz : (ρ, s) ∈ e.domain) (v₀ x₀ : Euclid
     e.IsDevelopment t₀ ⊥ (ball x₀ R) (fun _ ↦ (ρ, v₀, s))
       {q | t₀ ≤ q.1 ∧ ‖q.2 - x₀ - (q.1 - t₀) • v₀‖ < R - e.soundSpeed (ρ, s) * (q.1 - t₀)}
       (fun _ ↦ (ρ, v₀, s)) := by
-  have hκ := acousticalCone_const e (ρ, v₀, s)
+  have hκ := e.acousticalCone_const (ρ, v₀, s)
   have hc₀ := e.soundSpeed_pos hz
   simp only at hκ
   generalize e.soundSpeed (ρ, s) = c₀ at hκ hc₀ ⊢
@@ -119,7 +109,7 @@ theorem not_isDevelopment_const_norm_lt [NeZero n] {β : ℝ} (hβ : -e.soundSpe
     ¬ e.IsDevelopment 0 Λ S Ubar {q | 0 ≤ q.1 ∧ ‖q.2‖ < 1 + β * q.1} (fun _ ↦ (ρ, 0, s)) := by
   intro hdev
   have h := hdev.futureDomainOfDependence_eq
-  rw [acousticalCone_const] at h
+  rw [e.acousticalCone_const] at h
   have hc₀ : 0 ≤ e.soundSpeed (ρ, s) :=
     (e.soundSpeed_pos (hdev.isSolution.mem_domain (0, 0) (by simp))).le
   set c₀ := e.soundSpeed (ρ, s)
@@ -164,12 +154,8 @@ section ExpandingFlow
 
 /-- The set `{t ≥ 0, ‖x‖ < 2 √(1 + t) - (1 + t)}` is a half-space domain. -/
 theorem isHalfSpaceDomain_expandingFlow {E : Type*} [NormedAddCommGroup E] :
-    IsHalfSpaceDomain 0 {q : ℝ × E | 0 ≤ q.1 ∧ ‖q.2‖ < 2 * √(1 + q.1) - (1 + q.1)} := by
-  have h : IsOpen {q : ℝ × E | ‖q.2‖ < 2 * √(1 + q.1) - (1 + q.1)} :=
-    isOpen_lt (by fun_prop) (by fun_prop)
-  convert h.isHalfSpaceDomain_inter 0 using 1
-  ext
-  simp [and_comm]
+    IsHalfSpaceDomain 0 {q : ℝ × E | 0 ≤ q.1 ∧ ‖q.2‖ < 2 * √(1 + q.1) - (1 + q.1)} :=
+  isHalfSpaceDomain_setOf_lt (by fun_prop) (by fun_prop) 0
 
 section Field
 

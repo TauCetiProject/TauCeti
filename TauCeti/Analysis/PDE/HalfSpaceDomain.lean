@@ -53,6 +53,15 @@ theorem isHalfSpaceDomain_def :
 theorem _root_.IsOpen.isHalfSpaceDomain_inter (hD : IsOpen D) (t₀ : ℝ) :
     IsHalfSpaceDomain t₀ (D ∩ Ici t₀ ×ˢ univ) := ⟨D, hD, rfl⟩
 
+/-- The part of the half-space `[t₀, ∞) × E` where a strict inequality `f < g` between continuous
+functions holds is a half-space domain. -/
+theorem isHalfSpaceDomain_setOf_lt {α : Type*} [TopologicalSpace α] [LinearOrder α]
+    [OrderClosedTopology α] {f g : ℝ × E → α} (hf : Continuous f) (hg : Continuous g) (t₀ : ℝ) :
+    IsHalfSpaceDomain t₀ {q | t₀ ≤ q.1 ∧ f q < g q} := by
+  convert (isOpen_lt hf hg).isHalfSpaceDomain_inter t₀ using 1
+  ext
+  simp [and_comm]
+
 /-- A half-space domain is contained in the half-space. -/
 theorem IsHalfSpaceDomain.subset (hD : IsHalfSpaceDomain t₀ D) : D ⊆ Ici t₀ ×ˢ univ := by
   obtain ⟨W, -, rfl⟩ := hD

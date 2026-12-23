@@ -29,6 +29,7 @@ namespace Set
 
 /-- The graph of `f` over `s` is contained in the graph of `g` over `t` exactly when `t` contains
 `s` and `g` agrees with `f` on `s`. -/
+@[simp]
 theorem graphOn_subset_graphOn_iff {α β : Type*} {s t : Set α} {f g : α → β} :
     s.graphOn f ⊆ t.graphOn g ↔ s ⊆ t ∧ EqOn g f s := by
   have h (x : α) (hx : x ∈ s) : (x, f x) ∈ s.graphOn f := mem_graphOn.2 ⟨hx, rfl⟩

@@ -75,6 +75,30 @@ structure IsInitialData (e : EquationOfState) (Λ : AddSubgroup (EuclideanSpace 
   /-- The data are periodic. -/
   apply_add : ∀ l ∈ Λ, ∀ x ∈ S, Ubar (x + l) = Ubar x
 
+/-- Being initial data on `S` only depends on the values of the data on `S`. -/
+theorem IsInitialData.congr {e : EquationOfState} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
+    {S : Set (EuclideanSpace ℝ (Fin n))}
+    {Ubar Ubar' : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsInitialData Λ S Ubar) (hU : EqOn Ubar' Ubar S) : e.IsInitialData Λ S Ubar' where
+  isOpen := h.isOpen
+  add_mem := h.add_mem
+  contDiffOn := h.contDiffOn.congr hU
+  mem_domain x hx := by simpa only [hU hx] using h.mem_domain x hx
+  apply_add l hl x hx := by rw [hU (h.add_mem l hl x hx), hU hx, h.apply_add l hl x hx]
+
+/-- **Translates of initial data.** The pullback of initial data on `S` under `x ↦ x + b` is initial
+data on the preimage of `S`. -/
+theorem IsInitialData.comp_add {e : EquationOfState} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
+    {S : Set (EuclideanSpace ℝ (Fin n))}
+    {Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsInitialData Λ S Ubar) (b : EuclideanSpace ℝ (Fin n)) :
+    e.IsInitialData Λ ((· + b) ⁻¹' S) (fun x ↦ Ubar (x + b)) where
+  isOpen := h.isOpen.preimage (by fun_prop)
+  add_mem l hl x hx := by simpa [add_right_comm] using h.add_mem l hl _ hx
+  contDiffOn := h.contDiffOn.comp (by fun_prop) fun _ hx ↦ hx
+  mem_domain _ hx := h.mem_domain _ hx
+  apply_add l hl x hx := by simpa [add_right_comm] using h.apply_add l hl _ hx
+
 /-- `e.IsDevelopment t₀ Λ S Ū D U`: the pair `(D, U)` is a development of the data `Ū` on the set
 `S` at the time `t₀`, for the equation of state `e` and the group `Λ` of periods. The set `D` is a
 `Λ`-invariant, relatively open subset of the half-space `[t₀, ∞) × ℝⁿ` with initial slice
@@ -251,6 +275,16 @@ theorem ext_iff :
 theorem toDevelopment_isDevelopment (d : e.Development t₀ Λ S Ubar) :
     d.isDevelopment.toDevelopment = d :=
   ext rfl eqOn_indicator
+
+/-- Equality of developments in terms of pairs `(D, U)` which need not be normalised. -/
+@[simp]
+theorem toDevelopment_inj {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁) (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
+    h₁.toDevelopment = h₂.toDevelopment ↔ D₁ = D₂ ∧ EqOn U₁ U₂ D₁ := by
+  simp only [ext_iff, IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment]
+  refine and_congr_right fun hD ↦ forall₂_congr fun q hq ↦ ?_
+  rw [indicator_of_mem hq, indicator_of_mem (hD ▸ hq)]
 
 /-- **Developments are partially ordered by extension**: `(D₁, U₁) ≤ (D₂, U₂)` when `D₁ ⊆ D₂` and
 `U₂ = U₁` on `D₁`. -/

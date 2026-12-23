@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Order.Zorn
@@ -279,11 +278,8 @@ theorem isPastCausalCurve_const_add_smul (hJ : J.OrdConnected) (hp : IsGreatest 
     IsPastCausalCurve κ D p J fun t ↦ p.2 + (t - p.1) • w := by
   have hd (t : ℝ) : HasDerivAt (fun t ↦ p.2 + (t - p.1) • w) w t := by
     simpa using (((hasDerivAt_id t).sub_const p.1).smul_const w).const_add p.2
-  have hL : LipschitzWith ‖w‖₊ fun t : ℝ ↦ p.2 + (t - p.1) • w :=
-    LipschitzWith.of_dist_le_mul fun s t ↦ by
-      rw [dist_add_left, dist_eq_norm, ← sub_smul, norm_smul, mul_comm, sub_sub_sub_cancel_right,
-        coe_nnNorm, Real.dist_eq, Real.norm_eq_abs]
-  refine ⟨⟨hJ, hD, hL.locallyLipschitz.locallyLipschitzOn, ?_⟩, hp, by simp⟩
+  have hC : ContDiff ℝ 1 fun t : ℝ ↦ p.2 + (t - p.1) • w := by fun_prop
+  refine ⟨⟨hJ, hD, hC.locallyLipschitz.locallyLipschitzOn, ?_⟩, hp, by simp⟩
   filter_upwards [Measure.ae_ne volume p.1] with t htp htJ
   have hlt : t < p.1 := lt_of_le_of_ne (hp.2 htJ) htp
   have hu : UniqueDiffWithinAt ℝ J t :=
@@ -514,11 +510,8 @@ theorem IsCausalCurve.exists_tendsto (hx : IsCausalCurve κ D J x) {C : Set (ℝ
   have := mem_closure_iff_nhdsWithin_neBot.1 ha
   have huc : UniformContinuousOn (fun t ↦ (t, x t)) J :=
     (LipschitzWith.id.lipschitzOnWith.prodMk (hx.lipschitzOnWith hM)).uniformContinuousOn
-  have hcauchy : Cauchy (map (fun t ↦ (t, x t)) (𝓝[J] a)) := by
-    refine ⟨inferInstance, ?_⟩
-    rw [Filter.prod_map_map_eq]
-    refine Tendsto.mono_left huc (le_inf ((cauchy_nhds.mono nhdsWithin_le_nhds).2) ?_)
-    exact le_principal_iff.2 (prod_mem_prod self_mem_nhdsWithin self_mem_nhdsWithin)
+  have hcauchy : Cauchy (map (fun t ↦ (t, x t)) (𝓝[J] a)) :=
+    (cauchy_nhds.mono nhdsWithin_le_nhds).map_of_le huc inf_le_right
   obtain ⟨⟨a', y⟩, hy, hlim⟩ := hC _ hcauchy <| le_principal_iff.2 <|
     eventually_map.2 (eventually_mem_nhdsWithin.mono hxC)
   have hlim' : Tendsto (fun t ↦ (t, x t)) (𝓝[J] a) (𝓝 (a', y)) := hlim
