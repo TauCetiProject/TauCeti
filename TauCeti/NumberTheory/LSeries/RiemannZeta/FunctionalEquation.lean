@@ -10,8 +10,6 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
-import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv.Bound
-import TauCeti.Topology.Algebra.GroupWithZero
 
 /-!
 # Uncompleted forms of the zeta functional equation
@@ -23,9 +21,7 @@ Off the zeros and poles of both zeta factors, the completed functional equation 
 Unlike the asymmetric tangent formula, this identity applies at integers as well, provided
 neither side meets a zero or pole. The digamma form makes its gamma contribution explicit.
 We also record the reflection identity for the logarithmic derivative of the completion;
-this holds everywhere, including at its totalized pole values. Since `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ`, on
-a vertical strip in the right half-plane the two logarithmic derivatives differ by at most a
-logarithm of the height.
+this holds everywhere, including at its totalized pole values.
 
 Without logarithmic derivatives, the functional equation also reads
 `ζ(s) = ζ(1 - s) Γℝ(1 - s) / Γℝ(s)` for `s ≠ 0` with `Γℝ(1 - s) ≠ 0`, the form used to reflect
@@ -42,8 +38,6 @@ The functional equation also reflects zeros: if `ζ(s) = 0` and `s` is not a tri
   not a trivial zero to a zero.
 * `TauCeti.logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ`: `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ` away
   from the pole and zeros.
-* `TauCeti.exists_norm_logDeriv_completedRiemannZeta_le`: on `a ≤ re s ≤ b` with `0 < a`,
-  `‖Λ'/Λ(s)‖ ≤ ‖ζ'/ζ(s)‖ + C log (|Im s| + 2)`.
 * `TauCeti.logDeriv_riemannZeta_add_one_sub` and
   `TauCeti.logDeriv_riemannZeta_add_one_sub_eq_digamma`: the symmetric functional equation for
   `ζ'/ζ`, with gamma or digamma terms.
@@ -129,32 +123,6 @@ theorem logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ {s : ℂ} (hs�
     logDeriv completedRiemannZeta s = logDeriv riemannZeta s + logDeriv Gammaℝ s := by
   rw [logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ hs₀ hs₁ hζ]
   ring
-
-/-- On a vertical strip `a ≤ re s ≤ b` with `0 < a`, the logarithmic derivative of the completed
-zeta function exceeds that of `ζ` by at most a logarithm of the height. At the pole `1` and at the
-zeros of `ζ` the left side is the junk value `0`. -/
-theorem exists_norm_logDeriv_completedRiemannZeta_le {a b : ℝ} (ha : 0 < a) :
-    ∃ C : ℝ, 0 < C ∧ ∀ s : ℂ, s.re ∈ Set.Icc a b →
-      ‖logDeriv completedRiemannZeta s‖ ≤
-        ‖logDeriv riemannZeta s‖ + C * Real.log (|s.im| + 2) := by
-  obtain ⟨C, hC, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log (b := b) ha
-  refine ⟨C, hC, fun s hs ↦ ?_⟩
-  have h₀ : s ≠ 0 := fun h ↦ by rw [h, zero_re] at hs; linarith [hs.1]
-  have hR : 0 ≤ ‖logDeriv riemannZeta s‖ + C * Real.log (|s.im| + 2) :=
-    add_nonneg (norm_nonneg _) (mul_nonneg hC.le (Real.log_nonneg (by linarith [abs_nonneg s.im])))
-  -- At the pole `1`, `Λ` is not differentiable, so `Λ'/Λ` takes the junk value `0`.
-  rcases eq_or_ne s 1 with rfl | h₁
-  · have hnc : ¬ContinuousAt completedRiemannZeta 1 :=
-      not_continuousAt_of_tendsto_mul_nhdsNE (g := fun s : ℂ ↦ s - 1) (by fun_prop) (sub_self 1)
-        one_ne_zero completedRiemannZeta_residue_one
-    rwa [logDeriv_eq_zero_of_not_differentiableAt _ _ fun h ↦ hnc h.continuousAt, norm_zero]
-  -- At a zero of `ζ` with `0 < re s`, `Λ` vanishes too, so `Λ'/Λ` takes the junk value `0`.
-  rcases eq_or_ne (riemannZeta s) 0 with hζ | hζ
-  · rw [riemannZeta_def_of_ne_zero h₀, div_eq_zero_iff] at hζ
-    rwa [logDeriv_apply, hζ.resolve_right (Gammaℝ_ne_zero_of_re_pos (by linarith [hs.1])),
-      div_zero, norm_zero]
-  rw [logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ h₀ h₁ hζ]
-  exact (norm_add_le _ _).trans (by gcongr; exact hΓ s hs)
 
 /-- **The symmetric logarithmic functional equation.** At every point off the zeros and poles
 of the two zeta factors, including admissible integers, their logarithmic derivatives sum to

@@ -283,8 +283,8 @@ theorem integral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ → ℂ}
     have habs : |ε n| = T' n := by
       rcases hε n with h | (h : ε n = -T' n) <;> simp [h, abs_of_pos (hT'pos n)]
     have hden : (n : ℝ) + 3 ≤ (1 + T' n) ^ 2 := by nlinarith [hT'lo n]
-    refine (norm_mul_le_mul_div_one_add_abs_im_pow hCG (by simpa using hx')
-      (hbound n x hx' (ε n) (hε n))).trans ?_
+    refine (norm_mul_le_of_le (hbound n x hx' (ε n) (hε n))
+      ((le_div_iff₀' (by positivity)).2 (hCG _ (by simpa using hx')))).trans ?_
     rw [show ((x : ℂ) + ε n * I).im = ε n by simp, habs, show (n : ℝ) + 2 + 2 = n + 4 by ring]
     calc C * Real.log ((n : ℝ) + 4) ^ 2 * (CG / (1 + T' n) ^ 2) ≤
           C * Real.log ((n : ℝ) + 4) ^ 2 * (CG / ((n : ℝ) + 3)) := by gcongr

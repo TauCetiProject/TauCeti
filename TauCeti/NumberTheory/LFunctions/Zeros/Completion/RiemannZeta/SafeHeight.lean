@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
+import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv.Bound
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window
+import TauCeti.Topology.Algebra.GroupWithZero
 
 /-!
 # Safe heights for the completed Riemann zeta function
@@ -26,6 +28,8 @@ since `Λ'/Λ - ζ'/ζ = Γℝ'/Γℝ` grows only like `log (|Im s| + 2)` there
 
 ## Main results
 
+* `TauCeti.exists_norm_logDeriv_completedRiemannZeta_le`: on `a ≤ re s ≤ b` with `0 < a`,
+  `‖Λ'/Λ(s)‖ ≤ ‖ζ'/ζ(s)‖ + C log (|Im s| + 2)`.
 * `TauCeti.LFunctions.exists_safe_height_norm_logDeriv_completedRiemannZeta_le`: the safe heights.
 
 ## References
@@ -36,6 +40,36 @@ since `Λ'/Λ - ζ'/ζ = Γℝ'/Γℝ` grows only like `log (|Im s| + 2)` there
 public section
 
 open Complex Set
+
+namespace TauCeti
+
+/-- On a vertical strip `a ≤ re s ≤ b` with `0 < a`, the logarithmic derivative of the completed
+zeta function exceeds that of `ζ` by at most a logarithm of the height. At the pole `1` and at the
+zeros of `ζ` the left side is the junk value `0`. -/
+theorem exists_norm_logDeriv_completedRiemannZeta_le {a b : ℝ} (ha : 0 < a) :
+    ∃ C : ℝ, 0 < C ∧ ∀ s : ℂ, s.re ∈ Set.Icc a b →
+      ‖logDeriv completedRiemannZeta s‖ ≤
+        ‖logDeriv riemannZeta s‖ + C * Real.log (|s.im| + 2) := by
+  obtain ⟨C, hC, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log (b := b) ha
+  refine ⟨C, hC, fun s hs ↦ ?_⟩
+  have h₀ : s ≠ 0 := fun h ↦ by rw [h, zero_re] at hs; linarith [hs.1]
+  have hR : 0 ≤ ‖logDeriv riemannZeta s‖ + C * Real.log (|s.im| + 2) :=
+    add_nonneg (norm_nonneg _) (mul_nonneg hC.le (Real.log_nonneg (by linarith [abs_nonneg s.im])))
+  -- At the pole `1`, `Λ` is not differentiable, so `Λ'/Λ` takes the junk value `0`.
+  rcases eq_or_ne s 1 with rfl | h₁
+  · have hnc : ¬ContinuousAt completedRiemannZeta 1 :=
+      not_continuousAt_of_tendsto_mul_nhdsNE (g := fun s : ℂ ↦ s - 1) (by fun_prop) (sub_self 1)
+        one_ne_zero completedRiemannZeta_residue_one
+    rwa [logDeriv_eq_zero_of_not_differentiableAt _ _ fun h ↦ hnc h.continuousAt, norm_zero]
+  -- At a zero of `ζ` with `0 < re s`, `Λ` vanishes too, so `Λ'/Λ` takes the junk value `0`.
+  rcases eq_or_ne (riemannZeta s) 0 with hζ | hζ
+  · rw [riemannZeta_def_of_ne_zero h₀, div_eq_zero_iff] at hζ
+    rwa [logDeriv_apply, hζ.resolve_right (Gammaℝ_ne_zero_of_re_pos (by linarith [hs.1])),
+      div_zero, norm_zero]
+  rw [logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ h₀ h₁ hζ]
+  exact (norm_add_le _ _).trans (by gcongr; exact hΓ s hs)
+
+end TauCeti
 
 namespace TauCeti.LFunctions
 
