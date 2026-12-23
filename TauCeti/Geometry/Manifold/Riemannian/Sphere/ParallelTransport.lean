@@ -116,11 +116,11 @@ theorem exists_parallel_sphereGreatCircle_of_orthonormal
   refine ⟨fun t ↦ mgradient (𝓡 n) (fun x : sphere (0 : E) 1 ↦ ⟪(r : E), x⟫_ℝ) (γ₁ t),
     curveVelocity (𝓡 n) γ₂,
     fun t ↦ mgradient (𝓡 n) (fun x : sphere (0 : E) 1 ↦ ⟪-(q : E), x⟫_ℝ) (γ₃ t),
-    fun t ↦ ⟨((contMDiff_mgradient_inner_coe_sphere (r : E)).comp
+    fun t ↦ ⟨(((contMDiff_mgradient_inner_coe_sphere (r : E)).of_le le_top).comp
       ((contMDiff_sphereGreatCircle p q hpq).of_le le_top)) t,
       alongCurve_mgradient_inner_coe_sphereGreatCircle_eq_zero p q hpq (r : E) hrp hrq t⟩,
     (isGeodesicCurve_sphereGreatCircle q r hqr).contMDiffAt_curveVelocity_and_alongCurve_eq_zero,
-    fun t ↦ ⟨((contMDiff_mgradient_inner_coe_sphere (-(q : E))).comp
+    fun t ↦ ⟨(((contMDiff_mgradient_inner_coe_sphere (-(q : E))).of_le le_top).comp
       ((contMDiff_sphereGreatCircle r p hrp).of_le le_top)) t,
       alongCurve_mgradient_inner_coe_sphereGreatCircle_eq_zero r p hrp (-(q : E)) hnegqr hnegqp t⟩,
     mvfderiv_coe_mgradient_inner_coe_sphereGreatCircle p q hpq r hrp hrq 0,

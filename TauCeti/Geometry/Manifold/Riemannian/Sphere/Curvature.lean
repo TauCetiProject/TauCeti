@@ -167,8 +167,9 @@ private theorem curvatureOperator_field (a b c : E) (p : sphere (0 : E) 1) :
   rw [← field_mvfderiv_coe p u, ← field_mvfderiv_coe p v, ← field_mvfderiv_coe p w,
     ∇.curvatureTensor_apply p (X := field n (mvfderiv (𝓡 n) ι p u))
       (Y := field n (mvfderiv (𝓡 n) ι p v)) (σ := field n (mvfderiv (𝓡 n) ι p w))
-      (contMDiff_mgradient_inner_coe_sphere _) (contMDiff_mgradient_inner_coe_sphere _)
-      (contMDiff_mgradient_inner_coe_sphere _),
+      ((contMDiff_mgradient_inner_coe_sphere _).of_le le_top)
+      ((contMDiff_mgradient_inner_coe_sphere _).of_le le_top)
+      ((contMDiff_mgradient_inner_coe_sphere _).of_le le_top),
     curvatureOperator_field]
 
 /-- The round sphere has constant sectional curvature `1`. -/
