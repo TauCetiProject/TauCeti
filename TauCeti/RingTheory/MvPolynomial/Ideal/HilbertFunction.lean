@@ -96,8 +96,9 @@ For finitely many pairwise comaximal ideals `J i`, reduction modulo the `J i` em
 remainder elements of multidegree at most `C` show that every family of images is reached from
 `K[X]_{≤T+C}`. So `∑ i, H(J i; T) ≤ H(⨅ i, J i; T + C)` and `H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`, and
 for block weights and `D` with positive entries the Hilbert–Samuel polynomial of `⨅ i, J i` has
-the degree and leading coefficient of `∑ i, f_{J i}`; this is the step from one coset to a finite
-union of cosets in W00, Lemma 5.10.
+the leading coefficient of `∑ i, f_{J i}`; it has its degree for arbitrary ideals and `D`, since
+also `H(J i; T) ≤ H(⨅ i, J i; T)`. This is the step from one coset to a finite union of cosets in
+W00, Lemma 5.10.
 
 ## Main definitions
 
@@ -114,8 +115,9 @@ union of cosets in W00, Lemma 5.10.
   comaximal ideals, the Hilbert function of the intersection is the sum of theirs up to a bounded
   shift of the multidegree.
 * `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_iInf`,
-  `TauCeti.MvPolynomial.leadingCoeff_multiWeightHilbertPolynomial_iInf`: hence its Hilbert–Samuel
-  polynomial has the degree and leading coefficient of the sum of theirs.
+  `TauCeti.MvPolynomial.leadingCoeff_multiWeightHilbertPolynomial_iInf`: hence the Hilbert–Samuel
+  polynomial of the intersection has the degree, and for comaximal ideals the leading
+  coefficient, of the sum of theirs.
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction_sup_span_singleton_add_le`:
   `H(I + (P); D + T) + H(I; T) ≤ H(I; D + T)` for a nonzerodivisor `P` of multidegree `≤ D`.
 * `TauCeti.MvPolynomial.sum_multiWeightHilbertFunction_sup_span_singleton_add_le`: its sum along
@@ -302,14 +304,15 @@ private theorem injective_pi_factorₐ_iInf {ι : Type*} (J : ι → Ideal (MvPo
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
   rfl
 
-/-- **The Hilbert function of an intersection is at most the sum.** Suppose `σ` is finite and every
-variable has a positive weight for some `k`. For finitely many ideals `J i`,
-`H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`: reduction modulo the `J i` embeds the image of the polynomials of
-multidegree at most `T` modulo `⨅ i, J i` into the product of their images modulo the `J i`. -/
-theorem multiWeightHilbertFunction_iInf_le_sum (hw : ∀ i, ∃ k, w k i ≠ 0) {ι : Type*} [Fintype ι]
+omit [Finite σ] in
+/-- **The Hilbert function of an intersection is at most the sum.** For finitely many ideals
+`J i`, `H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`: reduction modulo the `J i` embeds the image of the
+polynomials of multidegree at most `T` modulo `⨅ i, J i` into the product of their images modulo
+the `J i`. When one of these images is infinite-dimensional, so is the image modulo `⨅ i, J i`,
+which maps onto it, and its Hilbert function is `0` by convention. -/
+theorem multiWeightHilbertFunction_iInf_le_sum {ι : Type*} [Fintype ι]
     (J : ι → Ideal (MvPolynomial σ K)) (T : κ → ℕ) :
     multiWeightHilbertFunction w (⨅ i, J i) T ≤ ∑ i, multiWeightHilbertFunction w (J i) T := by
-  have := fun i ↦ finiteDimensional_map_multiWeightFiltration hw (J i) T
   set V := (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (⨅ i, J i)).toLinearMap
   have hV (i : ι) (x : MvPolynomial σ K ⧸ ⨅ i, J i) (hx : x ∈ V) :
       Ideal.Quotient.factorₐ K (iInf_le J i) x ∈
@@ -318,13 +321,23 @@ theorem multiWeightHilbertFunction_iInf_le_sum (hw : ∀ i, ∃ k, w k i ≠ 0) 
     exact ⟨p, hp, rfl⟩
   let ρ : V →ₗ[K] ∀ i, (multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap :=
     LinearMap.pi fun i ↦ (Ideal.Quotient.factorₐ K (iInf_le J i)).toLinearMap.restrict (hV i)
-  have hρ : Function.Injective ρ := fun x y h ↦ Subtype.ext <|
-    injective_pi_factorₐ_iInf J <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
-  have := fun i ↦ Module.Free.of_divisionRing K
-    ((multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap)
-  calc multiWeightHilbertFunction w (⨅ i, J i) T = finrank K V := (rfl)
-    _ ≤ _ := LinearMap.finrank_le_finrank_of_injective hρ
-    _ = ∑ i, multiWeightHilbertFunction w (J i) T := Module.finrank_pi_fintype K
+  by_cases hfin : ∀ i, FiniteDimensional K
+      ((multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap)
+  · have hρ : Function.Injective ρ := fun x y h ↦ Subtype.ext <|
+      injective_pi_factorₐ_iInf J <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
+    have := fun i ↦ Module.Free.of_divisionRing K
+      ((multiWeightFiltration K w T).map (Ideal.Quotient.mkₐ K (J i)).toLinearMap)
+    calc multiWeightHilbertFunction w (⨅ i, J i) T = finrank K V := (rfl)
+      _ ≤ _ := LinearMap.finrank_le_finrank_of_injective hρ
+      _ = ∑ i, multiWeightHilbertFunction w (J i) T := Module.finrank_pi_fintype K
+  · push Not at hfin
+    obtain ⟨i, hi⟩ := hfin
+    have hVi : ¬FiniteDimensional K V := fun _ ↦ hi <|
+      Module.Finite.of_surjective ((LinearMap.proj i).comp ρ) <| by
+        rintro ⟨_, p, hp, rfl⟩
+        exact ⟨⟨_, p, hp, rfl⟩, rfl⟩
+    rw [multiWeightHilbertFunction_def, Module.finrank_of_not_finite hVi]
+    exact Nat.zero_le _
 
 /-- **The Hilbert function of an intersection of comaximal ideals is at least the sum, up to a
 shift.** Suppose `σ` is finite and every variable has a positive weight for some `k`. For finitely
@@ -773,52 +786,76 @@ theorem exists_isWeaklyRegular_multiWeightHilbertPolynomial_sup_span_le [Infinit
       (by positivity)).trans
       (factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le hw₁ hw hpos hPs hPD hr)⟩
 
-/-- For finitely many pairwise comaximal ideals `J i`, the Hilbert–Samuel polynomial `g` of
-`⨅ i, J i` and the sum `f` of those of the `J i` along the ray `t • D` satisfy `g(t) ≤ f(t)` and,
-for some `c`, `f(t) ≤ g(t + c)` at all large `t`, when `D` has positive entries. -/
-private theorem eventually_eval_multiWeightHilbertPolynomial_iInf [Finite κ]
+omit [Finite σ] in
+/-- For finitely many ideals `J i`, the Hilbert–Samuel polynomial of `⨅ i, J i` along the ray
+`t • D` is at most the sum of those of the `J i` at all large `t`. -/
+private theorem eventually_eval_multiWeightHilbertPolynomial_iInf_le_sum (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) {ι : Type*} [Fintype ι]
+    (J : ι → Ideal (MvPolynomial σ K)) (D : κ → ℕ) :
+    ∀ᶠ t : ℕ in atTop, (multiWeightHilbertPolynomial w (⨅ i, J i) D).eval (t : ℚ) ≤
+      (∑ i, multiWeightHilbertPolynomial w (J i) D).eval (t : ℚ) := by
+  filter_upwards [eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (⨅ i, J i) D,
+    Filter.eventually_all.2 fun i ↦ eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (J i) D]
+    with t h₁ h₂
+  rw [Polynomial.eval_finsetSum, ← h₁]
+  simp_rw [← h₂]
+  exact_mod_cast multiWeightHilbertFunction_iInf_le_sum J (t • D)
+
+/-- For finitely many pairwise comaximal ideals `J i` and `D` with positive entries, there is `c`
+such that the sum of the Hilbert–Samuel polynomials of the `J i` along the ray `t • D` is at most
+that of `⨅ i, J i` at `t + c`, for all large `t`. -/
+private theorem exists_eventually_eval_sum_le_multiWeightHilbertPolynomial_iInf [Finite κ]
     (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
     (hpos : ∀ i, ∃ k, w k i ≠ 0) {ι : Type*} [Fintype ι] {J : ι → Ideal (MvPolynomial σ K)}
     (hJ : Pairwise (Function.onFun IsCoprime J)) {D : κ → ℕ} (hD : ∀ k, D k ≠ 0) :
-    (∀ᶠ t : ℕ in atTop, (multiWeightHilbertPolynomial w (⨅ i, J i) D).eval (t : ℚ) ≤
-      (∑ i, multiWeightHilbertPolynomial w (J i) D).eval (t : ℚ)) ∧
     ∃ c : ℕ, ∀ᶠ t : ℕ in atTop, (∑ i, multiWeightHilbertPolynomial w (J i) D).eval (t : ℚ) ≤
       (multiWeightHilbertPolynomial w (⨅ i, J i) D).eval ((t + c : ℕ) : ℚ) := by
   have := Fintype.ofFinite κ
-  have hI := eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (⨅ i, J i) D
-  have hJi := Filter.eventually_all.2 fun i ↦
-    eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (J i) D
   obtain ⟨C, hC⟩ := exists_sum_multiWeightHilbertFunction_le_iInf hpos hJ
   -- `C ≤ c • D` for `c = ∑ k, C k`, since every `D k` is positive.
   have hCD : C ≤ (∑ k, C k) • D := fun k ↦
     (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ k)).trans
       (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero (hD k)))
-  refine ⟨?_, ∑ k, C k, ?_⟩
-  · filter_upwards [hI, hJi] with t h₁ h₂
-    rw [Polynomial.eval_finsetSum, ← h₁]
-    simp_rw [← h₂]
-    exact_mod_cast multiWeightHilbertFunction_iInf_le_sum hpos J (t • D)
-  · filter_upwards [hJi, (tendsto_add_atTop_nat (∑ k, C k)).eventually hI] with t h₁ h₂
-    rw [Polynomial.eval_finsetSum, ← h₂]
-    simp_rw [← h₁]
-    have h := (hC (t • D)).trans (multiWeightHilbertFunction_mono hpos _ (add_le_add_right hCD _))
-    rw [← add_smul] at h
-    exact_mod_cast h
+  refine ⟨∑ k, C k, ?_⟩
+  filter_upwards [Filter.eventually_all.2 fun i ↦
+      eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (J i) D,
+    (tendsto_add_atTop_nat (∑ k, C k)).eventually
+      (eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (⨅ i, J i) D)] with t h₁ h₂
+  rw [Polynomial.eval_finsetSum, ← h₂]
+  simp_rw [← h₁]
+  have h := (hC (t • D)).trans (multiWeightHilbertFunction_mono hpos _ (add_le_add_right hCD _))
+  rw [← add_smul] at h
+  exact_mod_cast h
 
-/-- **Degree of the Hilbert–Samuel polynomial of an intersection of comaximal ideals.** Suppose
-`σ` and `κ` are finite, the weights are block weights in which every variable has a positive
-weight, and `D` has positive entries. For finitely many pairwise comaximal ideals `J i`, the
-Hilbert–Samuel polynomial of `⨅ i, J i` along the ray `t • D` has the degree of the sum of those of
-the `J i`. -/
-theorem natDegree_multiWeightHilbertPolynomial_iInf [Finite κ] (hw₁ : ∀ k i, w k i ≤ 1)
+/-- **Degree of the Hilbert–Samuel polynomial of an intersection.** Suppose `σ` is finite and the
+weights are block weights in which every variable has a positive weight. For finitely many ideals
+`J i`, the Hilbert–Samuel polynomial of `⨅ i, J i` along the ray `t • D` has the degree of the sum
+of those of the `J i`: by antitonicity and subadditivity, `H(J i; T) ≤ H(⨅ i, J i; T)` and
+`H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`. -/
+theorem natDegree_multiWeightHilbertPolynomial_iInf (hw₁ : ∀ k i, w k i ≤ 1)
     (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0) {ι : Type*}
-    [Fintype ι] {J : ι → Ideal (MvPolynomial σ K)} (hJ : Pairwise (Function.onFun IsCoprime J))
-    {D : κ → ℕ} (hD : ∀ k, D k ≠ 0) :
+    [Fintype ι] (J : ι → Ideal (MvPolynomial σ K)) (D : κ → ℕ) :
     (multiWeightHilbertPolynomial w (⨅ i, J i) D).natDegree =
-      (∑ i, multiWeightHilbertPolynomial w (J i) D).natDegree :=
-  have h := eventually_eval_multiWeightHilbertPolynomial_iInf hw₁ hw hpos hJ hD
-  Polynomial.natDegree_eq_of_eventually_eval_le_of_le_eval_add
-    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw _ D) h.1 h.2.choose_spec
+      (∑ i, multiWeightHilbertPolynomial w (J i) D).natDegree := by
+  have hJi := Filter.eventually_all.2 fun i ↦
+    eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (J i) D
+  refine le_antisymm (Polynomial.natDegree_le_of_eventually_eval_le le_rfl
+    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw _ D)
+    (eventually_eval_multiWeightHilbertPolynomial_iInf_le_sum hw₁ hw J D))
+    (Polynomial.natDegree_le_of_eventually_eval_le
+      (Polynomial.natDegree_C_mul_le (Fintype.card ι : ℚ) _) ?_ ?_)
+  · filter_upwards [hJi] with t h
+    rw [Polynomial.eval_finsetSum]
+    simp_rw [← h]
+    positivity
+  · -- `∑ i, H(J i; T) ≤ #ι H(⨅ i, J i; T)`.
+    filter_upwards [hJi, eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (⨅ i, J i) D]
+      with t h₁ h₂
+    rw [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C, ← h₂]
+    simp_rw [← h₁]
+    simpa using Finset.sum_le_card_nsmul Finset.univ
+      (fun i ↦ (multiWeightHilbertFunction w (J i) (t • D) : ℚ)) _ fun i _ ↦ by
+        exact_mod_cast multiWeightHilbertFunction_le_of_le hpos (iInf_le J i) (t • D)
 
 /-- **Leading coefficient of the Hilbert–Samuel polynomial of an intersection of comaximal
 ideals.** Suppose `σ` and `κ` are finite, the weights are block weights in which every variable has
@@ -831,9 +868,9 @@ theorem leadingCoeff_multiWeightHilbertPolynomial_iInf [Finite κ] (hw₁ : ∀ 
     {D : κ → ℕ} (hD : ∀ k, D k ≠ 0) :
     (multiWeightHilbertPolynomial w (⨅ i, J i) D).leadingCoeff =
       (∑ i, multiWeightHilbertPolynomial w (J i) D).leadingCoeff :=
-  have h := eventually_eval_multiWeightHilbertPolynomial_iInf hw₁ hw hpos hJ hD
   Polynomial.leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add
-    (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw _ D) h.1 h.2.choose_spec
+    (eventually_eval_multiWeightHilbertPolynomial_iInf_le_sum hw₁ hw J D)
+    (exists_eventually_eval_sum_le_multiWeightHilbertPolynomial_iInf hw₁ hw hpos hJ hD).choose_spec
 
 end HilbertPolynomial
 

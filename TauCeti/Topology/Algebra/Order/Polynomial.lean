@@ -51,7 +51,7 @@ has the degree and the leading coefficient of `g`.
   either `g = 0` or `deg g < deg f`.
 * `Polynomial.natDegree_eq_of_eventually_eval_le_of_le_eval_add`,
   `Polynomial.leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add`: if
-  `0 ≤ g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+  `g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
   degree and the same leading coefficient.
 -/
 
@@ -208,39 +208,58 @@ theorem eq_zero_or_natDegree_lt_of_eventually_eval_add_le {f g : F[X]} {c : ℕ}
   · exact .inr ((natDegree_le_of_eventually_eval_add_le (r := f.natDegree - 1) (by omega) hg
       hfg).trans_lt (by omega))
 
+/-- If `g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f = g` or
+`deg (f - g) < deg g`: the difference `f - g` is eventually between `0` and the forward difference
+`g(n + c) - g(n)`, of degree less than `g` unless it vanishes. -/
+private theorem eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
+    (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
+    f = g ∨ (f - g).natDegree < g.natDegree := by
+  have hh : ∀ᶠ n : ℕ in atTop, 0 ≤ (f - g).eval (n : F) :=
+    hgf.mono fun _ h ↦ by rwa [eval_sub, sub_nonneg]
+  have hΔ : ∀ᶠ n : ℕ in atTop, (f - g).eval (n : F) ≤ (taylor (c : F) g - g).eval (n : F) :=
+    hfg.mono fun n h ↦ by
+      rwa [eval_sub, eval_sub, taylor_eval, sub_le_sub_iff_right, ← Nat.cast_add]
+  have hd := natDegree_le_of_eventually_eval_le le_rfl hh hΔ
+  rcases eq_or_ne g.natDegree 0 with h0 | h0
+  · -- A constant `g` has zero forward difference, so `f - g` is a constant squeezed to `0`.
+    have hΔ0 : taylor (c : F) g - g = 0 := by rw [eq_C_of_natDegree_eq_zero h0, taylor_C, sub_self]
+    rw [hΔ0, natDegree_zero] at hd
+    obtain ⟨n, h₁, h₂⟩ := (hh.and hΔ).exists
+    have hC := eq_C_of_natDegree_eq_zero (Nat.le_zero.1 hd)
+    rw [hC, eval_C] at h₁ h₂
+    rw [hΔ0, eval_zero] at h₂
+    exact .inl (sub_eq_zero.1 (by rw [hC, le_antisymm h₂ h₁, C_0]))
+  · refine .inr (hd.trans_lt ?_)
+    rcases eq_or_ne (taylor (c : F) g - g) 0 with hΔ0 | hΔ0
+    · rw [hΔ0, natDegree_zero]
+      exact Nat.pos_of_ne_zero h0
+    · have hg : taylor (c : F) g ≠ 0 := fun h ↦ h0 (by rw [← natDegree_taylor g (c : F), h,
+        natDegree_zero])
+      rw [← natDegree_taylor g (c : F)]
+      exact natDegree_lt_natDegree hΔ0 (degree_sub_lt_left (by rw [degree_taylor]) hg
+        (leadingCoeff_taylor _ _))
+
 /-- **Degree of a polynomial squeezed between a polynomial and its shift.** If
-`0 ≤ g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+`g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
 degree. -/
 theorem natDegree_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
-    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
     (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
     (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
     g.natDegree = f.natDegree := by
-  have hf : ∀ᶠ n : ℕ in atTop, 0 ≤ f.eval (n : F) := (hg.and hgf).mono fun _ h ↦ h.1.trans h.2
-  have hfg' : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ (taylor (c : F) g).eval (n : F) :=
-    hfg.mono fun n h ↦ by rwa [taylor_eval, ← Nat.cast_add]
-  refine le_antisymm (natDegree_le_of_eventually_eval_le le_rfl hg hgf) ?_
-  simpa using natDegree_le_of_eventually_eval_le (natDegree_taylor g (c : F)).le hf hfg'
+  rcases eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add hgf hfg with rfl | h
+  · rfl
+  · rw [← sub_add_cancel f g, natDegree_add_eq_right_of_natDegree_lt h]
 
 /-- **Leading coefficient of a polynomial squeezed between a polynomial and its shift.** If
-`0 ≤ g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+`g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
 leading coefficient. -/
 theorem leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
-    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
     (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
     (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
     g.leadingCoeff = f.leadingCoeff := by
-  have hdeg := natDegree_eq_of_eventually_eval_le_of_le_eval_add hg hgf hfg
-  have hf : ∀ᶠ n : ℕ in atTop, 0 ≤ f.eval (n : F) := (hg.and hgf).mono fun _ h ↦ h.1.trans h.2
-  have hfg' : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ (taylor (c : F) g).eval (n : F) :=
-    hfg.mono fun n h ↦ by rwa [taylor_eval, ← Nat.cast_add]
-  refine le_antisymm ?_ ?_
-  · rw [leadingCoeff, leadingCoeff, hdeg]
-    exact coeff_le_of_eventually_eval_le le_rfl hg hgf
-  · calc f.leadingCoeff = f.coeff g.natDegree := by rw [hdeg, coeff_natDegree]
-      _ ≤ (taylor (c : F) g).coeff g.natDegree :=
-        coeff_le_of_eventually_eval_le (f := taylor (c : F) g) (natDegree_taylor g _).le hf hfg'
-      _ = g.leadingCoeff := by
-        rw [← natDegree_taylor g (c : F), coeff_natDegree, leadingCoeff_taylor]
+  rcases eq_or_natDegree_sub_lt_of_eventually_eval_le_of_le_eval_add hgf hfg with rfl | h
+  · rfl
+  · rw [← sub_add_cancel f g, leadingCoeff_add_of_degree_lt (degree_lt_degree h)]
 
 end Polynomial

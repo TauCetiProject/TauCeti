@@ -492,20 +492,17 @@ private theorem sum_multiWeightHilbertPolynomial_waldschmidtCosetIdeal (hD : D 1
 
 omit [Fintype ι] in
 /-- **Degree of the Hilbert–Samuel polynomial of a union of cosets.** For a nonempty finite family
-of distinct cosets of `U × μ_N` and a bidegree `D` with positive entries, the Hilbert–Samuel
-polynomial of the intersection of their ideals along `t • D` has degree `dim U + 1` if `N = 0`
-and `dim U` otherwise: the dimension of the union of the cosets (W00, Lemma 5.10). -/
+of cosets of `U × μ_N` and a bidegree `D` with positive entries, the Hilbert–Samuel polynomial of
+the intersection of their ideals along `t • D` has degree `dim U + 1` if `N = 0` and `dim U`
+otherwise: the dimension of the union of the cosets (W00, Lemma 5.10). -/
 theorem natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal [Finite ι] [Nonempty ι]
-    (hJ : Pairwise fun i j ↦
-      U.waldschmidtCosetIdeal N (u i) (a i) ≠ U.waldschmidtCosetIdeal N (u j) (a j))
     (hD : ∀ k, D k ≠ 0) :
     (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
         (⨅ i, U.waldschmidtCosetIdeal N (u i) (a i)) D).natDegree =
       finrank K U + if N = 0 then 1 else 0 := by
   have := Fintype.ofFinite ι
   rw [MvPolynomial.natDegree_multiWeightHilbertPolynomial_iInf waldschmidtWeight_le_one
-    exists_forall_ne_waldschmidtWeight_eq_zero exists_waldschmidtWeight_ne_zero
-    (fun i j h ↦ Submodule.isCoprime_waldschmidtCosetIdeal_iff.2 (hJ h)) hD,
+    exists_forall_ne_waldschmidtWeight_eq_zero exists_waldschmidtWeight_ne_zero,
     sum_multiWeightHilbertPolynomial_waldschmidtCosetIdeal (hD 1),
     Polynomial.natDegree_C_mul (by positivity)]
   obtain ⟨hA, hA'⟩ := natDegree_leadingCoeff_ascPochhammer_comp (finrank K U)
