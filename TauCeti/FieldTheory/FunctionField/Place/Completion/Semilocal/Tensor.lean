@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Pi
+public import TauCeti.FieldTheory.FunctionField.Place.Completion.ModuleTopology
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Semilocal.Basic
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
@@ -33,6 +35,13 @@ at the nonzero elements of `R`, the extension `F' / F` is the base change of `R'
 semilocal decomposition `F_P ⊗[F] F' ≃ ∏_{P' ∣ P} F'_{P'}`
 (`TauCeti.Place.completionSemilocalEquiv`) splits each factor along the places above `P`.
 
+The isomorphism for a family is semilinear over `K_T`: scaling by `c ∈ K_T` multiplies the
+component at `P' ∣ P` by the image of `c_P` (`TauCeti.piCompletionTensorPiEquiv_smul`). Since
+each `F'_{P'}` carries its module topology over `F_P`
+(`TauCeti.Place.isModuleTopology_completion`), the inverse isomorphism is continuous for any
+topology on `K_T ⊗[R] R_Z` making addition and scalar multiplication by `K_T` continuous, such as
+its module topology over `K_T`, and so is the inverse isomorphism of unit groups.
+
 The units of the boundary algebra over a holomorphy ring are described in
 `TauCeti.FieldTheory.FunctionField.HolomorphyRing.CompletionTensor`.
 
@@ -53,6 +62,9 @@ The units of the boundary algebra over a holomorphy ring are described in
 
 * `TauCeti.piCompletionTensorHom_bijective`: the map `K_T ⊗[R] R' → ∏_{P' ∣ T} F'_{P'}` is
   bijective.
+* `TauCeti.continuous_piCompletionTensorPiEquiv_symm` and
+  `TauCeti.continuous_piCompletionTensorPiUnitsEquiv_symm`: the inverse isomorphisms are
+  continuous.
 
 ## References
 
@@ -254,6 +266,100 @@ theorem piCompletionTensorPiEquiv_tmul (hT : T.Finite) (a : ∀ P : T, P.val.Com
         P'.val.completionEmbedding (b i : F' i) := by
   simp [piCompletionTensorPiEquiv]
 
+/-- `TauCeti.piCompletionTensorPiEquiv` is semilinear over `∏_{P ∈ T} F_P`: scaling by `c`
+multiplies the component at a place `P' ∣ P` by the image of `c_P` in `F'_{i, P'}`. -/
+@[simp]
+theorem piCompletionTensorPiEquiv_smul (hT : T.Finite) (c : ∀ P : T, P.val.Completion)
+    (x : (∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i))) (i : ι)
+    (P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}) :
+    piCompletionTensorPiEquiv k' F' R hT (c • x) i P' =
+      (P'.val.restrict k F).completionExtension P'.val rfl (c ⟨_, P'.prop⟩) *
+        piCompletionTensorPiEquiv k' F' R hT x i P' := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a b => simp [TensorProduct.smul_tmul', mul_assoc]
+  | add x y hx hy => simp [smul_add, hx, hy, mul_add]
+
+/-- The inverse of `TauCeti.piCompletionTensorPiEquiv` is continuous on each factor
+`F'_{i, P'}`: it is semilinear along `c ↦ Pi.single P c`, hence determined by its values on an
+`F_P`-basis of `F'_{i, P'}`, whose coordinates are continuous. -/
+private theorem continuous_piCompletionTensorPiEquiv_symm_single (hT : T.Finite)
+    [TopologicalSpace ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousAdd ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousSMul (∀ P : T, P.val.Completion)
+      ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [∀ i, DecidableEq {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}] (i : ι)
+    (P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}) :
+    Continuous fun y : P'.val.Completion ↦
+      (piCompletionTensorPiEquiv k' F' R hT).symm (Pi.single i (Pi.single P' y)) := by
+  classical
+  set e := piCompletionTensorPiEquiv k' F' R hT
+  set f := fun y : P'.val.Completion ↦ e.symm (Pi.single i (Pi.single P' y))
+  let _ := (P'.val.restrict k F).completionExtensionAlgebra P'.val rfl
+  have := Place.finiteDimensional_completion (P'.val.restrict k F) P'.val rfl
+  have := Place.isModuleTopology_completion (P'.val.restrict k F) P'.val rfl
+  let b := Module.finBasis (P'.val.restrict k F).Completion P'.val.Completion
+  have hsmul (c : (P'.val.restrict k F).Completion) (y : P'.val.Completion) :
+      f (c • y) = (Pi.single (⟨_, P'.prop⟩ : T) c : ∀ P : T, P.val.Completion) • f y := by
+    refine e.injective ?_
+    simp only [f, RingEquiv.apply_symm_apply]
+    funext i₂ P₂
+    rw [piCompletionTensorPiEquiv_smul, RingEquiv.apply_symm_apply]
+    by_cases hi : i₂ = i
+    · subst hi
+      by_cases hP₂ : P₂ = P'
+      · subst hP₂
+        simp [Algebra.smul_def, Place.algebraMap_completionExtensionAlgebra]
+      · simp [Pi.single_eq_of_ne hP₂]
+    · simp [Pi.single_eq_of_ne hi]
+  have hfy (y : P'.val.Completion) : f y = ∑ j, (Pi.single (⟨_, P'.prop⟩ : T) (b.coord j y) :
+      ∀ P : T, P.val.Completion) • f (b j) := by
+    have hδ : (Pi.single i (Pi.single P' y) :
+          ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}, P'.val.Completion) =
+        ∑ j, Pi.single i (Pi.single P' (b.coord j y • b j)) := by
+      conv_lhs => rw [← b.sum_repr y]
+      exact map_sum ((AddMonoidHom.single (fun i ↦
+        ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}, P'.val.Completion) i).comp
+        (AddMonoidHom.single
+          (fun P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T} ↦ P'.val.Completion) P'))
+        _ _
+    simp only [← hsmul, f, hδ]
+    exact map_sum e.symm.toAddEquiv _ _
+  rw [show f = _ from funext hfy]
+  exact continuous_finsetSum _ fun j _ ↦
+    ((continuous_single (A := fun P : T ↦ P.val.Completion) ⟨_, P'.prop⟩).comp
+      (IsModuleTopology.continuous_of_linearMap (b.coord j))).smul continuous_const
+
+/-- The inverse of `TauCeti.piCompletionTensorPiEquiv` is continuous for any topology on the
+boundary algebra `(∏_{P ∈ T} F_P) ⊗[R] ∏ᵢ R'ᵢ` making addition and the scalar multiplication by
+`∏_{P ∈ T} F_P` continuous, such as its module topology over `∏_{P ∈ T} F_P`. -/
+theorem continuous_piCompletionTensorPiEquiv_symm (hT : T.Finite)
+    [TopologicalSpace ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousAdd ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousSMul (∀ P : T, P.val.Completion)
+      ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))] :
+    Continuous (piCompletionTensorPiEquiv k' F' R hT).symm := by
+  classical
+  have (i : ι) : Finite {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T} :=
+    (hT.biUnion fun P _ ↦ Place.finite_setOf_restrict_eq k F (F' := F' i) P).subset
+      (fun P' hP' ↦ Set.mem_biUnion hP' rfl) |>.to_subtype
+  have (i : ι) := Fintype.ofFinite {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}
+  set e := piCompletionTensorPiEquiv k' F' R hT
+  -- Split a family into its components and use continuity on each factor.
+  have he (x : ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}, P'.val.Completion) :
+      e.symm x = ∑ i, ∑ P', e.symm (Pi.single i (Pi.single P' (x i P'))) := by
+    have hx : x = ∑ i, ∑ P', Pi.single i (Pi.single P' (x i P')) := by
+      conv_lhs => rw [← Finset.univ_sum_single x]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      conv_lhs => rw [← Finset.univ_sum_single (x i)]
+      exact map_sum (AddMonoidHom.single _ i) _ _
+    conv_lhs => rw [hx]
+    exact (map_sum e.symm.toAddEquiv _ _).trans
+      (Finset.sum_congr rfl fun i _ ↦ map_sum e.symm.toAddEquiv _ _)
+  rw [show ⇑e.symm = _ from funext he]
+  exact continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun P' _ ↦
+    (continuous_piCompletionTensorPiEquiv_symm_single hT i P').comp
+      ((continuous_apply P').comp (continuous_apply i))
+
 variable (k' F' R) in
 /-- The isomorphism of unit groups
 `((∏_{P ∈ T} F_P) ⊗[R] ∏ᵢ R'ᵢ)ˣ ≃* ∏ᵢ ∏_{P' ∣ T} F'_{i, P'}ˣ` induced by
@@ -273,6 +379,35 @@ theorem coe_piCompletionTensorPiUnitsEquiv_apply (hT : T.Finite)
     (piCompletionTensorPiUnitsEquiv k' F' R hT u i P' : P'.val.Completion) =
       piCompletionTensorPiEquiv k' F' R hT u i P' :=
   (rfl)
+
+/-- The inverse of `TauCeti.piCompletionTensorPiUnitsEquiv` is continuous for any topology on the
+boundary algebra `(∏_{P ∈ T} F_P) ⊗[R] ∏ᵢ R'ᵢ` making addition and the scalar multiplication by
+`∏_{P ∈ T} F_P` continuous, the unit groups carrying their usual topologies. -/
+theorem continuous_piCompletionTensorPiUnitsEquiv_symm (hT : T.Finite)
+    [TopologicalSpace ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousAdd ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousSMul (∀ P : T, P.val.Completion)
+      ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))] :
+    Continuous (piCompletionTensorPiUnitsEquiv k' F' R hT).symm := by
+  have hc := continuous_piCompletionTensorPiEquiv_symm (k' := k') (F' := F') (R := R) hT
+  have hval (u : ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T},
+      P'.val.Completionˣ) : ((piCompletionTensorPiUnitsEquiv k' F' R hT).symm u :
+        (∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i))) =
+      (piCompletionTensorPiEquiv k' F' R hT).symm fun i P' ↦ (u i P' : P'.val.Completion) := by
+    refine (piCompletionTensorPiEquiv k' F' R hT).injective (funext fun i ↦ funext fun P' ↦ ?_)
+    rw [RingEquiv.apply_symm_apply, ← coe_piCompletionTensorPiUnitsEquiv_apply,
+      MulEquiv.apply_symm_apply]
+  have hcoe : Continuous fun (u : ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T},
+      P'.val.Completionˣ) (i : ι) P' ↦ (u i P' : P'.val.Completion) :=
+    continuous_pi fun i ↦ continuous_pi fun P' ↦
+      Units.continuous_val.comp ((continuous_apply P').comp (continuous_apply i))
+  have hcoe' : Continuous fun (u : ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T},
+      P'.val.Completionˣ) (i : ι) P' ↦ (↑(u i P')⁻¹ : P'.val.Completion) :=
+    continuous_pi fun i ↦ continuous_pi fun P' ↦
+      Units.continuous_coe_inv.comp ((continuous_apply P').comp (continuous_apply i))
+  refine Units.continuous_iff.mpr ⟨?_, ?_⟩
+  · simpa only [Function.comp_def, hval] using hc.comp hcoe
+  · simpa only [← map_inv, hval, Pi.inv_apply, Function.comp_def] using hc.comp hcoe'
 
 end Equiv
 
@@ -324,6 +459,19 @@ theorem coe_piCompletionTensorPiUnitsEquivOfIsFunctionField_apply (hF : IsFuncti
     (piCompletionTensorPiUnitsEquivOfIsFunctionField k' F' R hF hT u i P' : P'.val.Completion) =
       piCompletionTensorPiEquivOfIsFunctionField k' F' R hF hT u i P' :=
   (rfl)
+
+/-- The inverse of `TauCeti.piCompletionTensorPiUnitsEquivOfIsFunctionField` is continuous for any
+topology on the boundary algebra `(∏_{P ∈ T} F_P) ⊗[R] ∏ᵢ R'ᵢ` making addition and the scalar
+multiplication by `∏_{P ∈ T} F_P` continuous, such as its module topology over `∏_{P ∈ T} F_P`. -/
+theorem continuous_piCompletionTensorPiUnitsEquivOfIsFunctionField_symm
+    (hF : IsFunctionField k F) (hT : T.Finite)
+    [TopologicalSpace ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousAdd ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))]
+    [ContinuousSMul (∀ P : T, P.val.Completion)
+      ((∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)))] :
+    Continuous (piCompletionTensorPiUnitsEquivOfIsFunctionField k' F' R hF hT).symm :=
+  haveI (i : ι) (P : T) := Place.moduleFinite_integralClosure_of_isFunctionField (F' i) P.val hF
+  continuous_piCompletionTensorPiUnitsEquiv_symm hT
 
 end FunctionField
 

@@ -133,6 +133,16 @@ instance completeSpace_completionIntegers : CompleteSpace P.completionPlace.inte
       Valuation.mem_valuationSubring_iff]
   exact (h.symm ▸ Valued.isClosed_valuationSubring P.Completion).completeSpace_coe
 
+/-- The valuation ring of the completed field is open. -/
+theorem isOpen_completionPlace_integers :
+    IsOpen (P.completionPlace.integers : Set P.Completion) := by
+  have h : (P.completionPlace.integers : Set P.Completion) =
+      ((Valued.v (R := P.Completion)).valuationSubring : Set P.Completion) := by
+    ext x
+    simp only [SetLike.mem_coe, mem_integers_iff, completionPlace_valuation,
+      Valuation.mem_valuationSubring_iff]
+  exact h ▸ Valued.isOpen_valuationSubring P.Completion
+
 /-- Each step of the order filtration of the completed field is closed. -/
 theorem isClosed_completionPlace_filtration (a : ℤ) :
     IsClosed (P.completionPlace.filtration a : Set P.Completion) := by
