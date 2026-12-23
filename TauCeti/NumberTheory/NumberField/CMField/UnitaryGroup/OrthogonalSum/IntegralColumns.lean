@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.AdeleMatrix
@@ -198,3 +199,65 @@ theorem adelicUnitaryGroup.exists_finitePart_sumHom_mul_mem {s : ι → ℤˣ} {
   exact inv_mem hk
 
 end TauCeti
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+section Integral
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ] {ζ₄ ζ₇ : E}
+
+/-- If the columns `H⁻¹ (Y k; 0)` are integral, for `Y` unitary and `k ∈ GL_ι(Ô)`, then some
+block diagonal `diag(u₁, u₂)` moves `H` into `K₀`. -/
+theorem finiteAdelicUnitaryGroup.exists_sumHom_mul_mem_of_integral (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (H : finiteAdelicUnitaryGroup E (ι ⊕ κ))
+    (Y : finiteAdelicUnitaryGroup E ι) {k : GL ι 𝔸ᶠ[E]}
+    (hk : k ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hH : ∀ i j, ((((H : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        fromRows (((Y : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) * (k : Matrix ι ι 𝔸ᶠ[E]))
+          (0 : Matrix κ ι 𝔸ᶠ[E])) i j ∈ integralAdeles (𝓞 E) E) :
+    ∃ u₀ : finiteAdelicUnitaryGroup E ι × finiteAdelicUnitaryGroup E κ,
+      finiteAdelicUnitaryGroup.sumHom E ι κ u₀ * H ∈ integralAdelicUnitaryGroup E (ι ⊕ κ) := by
+  obtain ⟨k', rfl⟩ := hk
+  -- the columns `H⁻¹ (Y; 0)` are those of `H⁻¹ (Y k; 0)` times `k⁻¹`
+  have h_cols : ∀ i j, ((((H : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+      Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        fromRows ((Y : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) (0 : Matrix κ ι 𝔸ᶠ[E])) i j ∈
+          integralAdeles (𝓞 E) E := by
+    intro i j
+    have h_eq : (((H : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        fromRows ((Y : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) (0 : Matrix κ ι 𝔸ᶠ[E]) =
+          ((((H : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+            fromRows (((Y : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *
+              ((FiniteAdeleRing.integralGL E ι k' : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]))
+              (0 : Matrix κ ι 𝔸ᶠ[E])) *
+            ((((FiniteAdeleRing.integralGL E ι k')⁻¹ : GL ι 𝔸ᶠ[E])) : Matrix ι ι 𝔸ᶠ[E]) := by
+      rw [Matrix.mul_assoc, fromRows_mul, Matrix.zero_mul, Matrix.mul_assoc, ← Units.val_mul,
+        mul_inv_cancel, Units.val_one, Matrix.mul_one]
+    rw [h_eq, Matrix.mul_apply]
+    exact Subalgebra.sum_mem _ fun l _ ↦ Subalgebra.mul_mem _ (hH i l)
+      (by rw [FiniteAdeleRing.integralGL_inv_apply]; exact SetLike.coe_mem _)
+  obtain ⟨d, k₀, hk₀, hH_eq⟩ :=
+    (finiteAdelicUnitaryGroup.exists_eq_fromBlocksGL_mul_iff h₄ h₇ H Y).2 h_cols
+  refine ⟨(Y⁻¹, d⁻¹), ?_⟩
+  have h_mul : finiteAdelicUnitaryGroup.sumHom E ι κ (Y⁻¹, d⁻¹) * H = k₀ := by
+    refine Subtype.ext ?_
+    rw [Subgroup.coe_mul, finiteAdelicUnitaryGroup.coe_sumHom, hH_eq, ← mul_assoc,
+      ← map_mul]
+    simp only [InvMemClass.coe_inv, Prod.mk_mul_mk, inv_mul_cancel, mul_eq_right]
+    rw [← Prod.one_eq_mk, map_one]
+  exact h_mul ▸ hk₀
+
+end Integral
+
+end TauCeti
+
+end

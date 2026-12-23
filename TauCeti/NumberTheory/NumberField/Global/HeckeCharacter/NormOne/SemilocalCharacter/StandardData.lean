@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
+public import TauCeti.NumberTheory.ThetaLift.StandardData.Frame
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Tame
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 
@@ -149,3 +150,93 @@ theorem standardRowDatum_emptySum [IsEmpty b]
   rw [standardRowDatum_def, determinantDatum_def, Subring.standardRowSchwartzBruhat_emptySum]
 
 end TauCeti.CMType.HasWeightTamePart
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields
+open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+section NormOneDet
+
+open _root_.NumberField.IsCMField
+open scoped AdeleGaloisAction
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι]
+
+/-- The integral semilocal character at the restriction of an integral unit `ζ` is the semilocal
+character at `ζ_S`. -/
+theorem semilocalIntegerCharacter_eq_of_val_eq {S : Finset (HeightOneSpectrum (𝓞 E))}
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) {ζ : (𝔸ᶠ[E])ˣ}
+    (hζ : ζ ∈ integralUnits (𝓞 E) E) {x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))}
+    (hx : (x : ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) =
+      restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (ζ : 𝔸ᶠ[E])) :
+    semilocalIntegerCharacter S.finite_toSet ν x =
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (ζ : 𝔸ᶠ[E])) := by
+  have hmem := ((readsAt_restrictAt S.finite_toSet).mem_iff _).2
+    (Subalgebra.mul_mem _ (indicatorOne_mem_integralAdeles _)
+      (mem_integralUnits_iff_val_mem_and_inv_mem.1 hζ).2)
+  have hu : IsUnit x := IsUnit.of_mul_eq_one (b := ⟨_, hmem⟩) (Subtype.ext (by
+    simp only [MulMemClass.coe_mul, OneMemClass.coe_one, hx]
+    rw [← map_mul, Units.mul_inv, map_one]))
+  rw [← hu.unit_spec, HeckeCharacter.semilocalIntegerCharacter_apply_units, hu.unit_spec, hx]
+
+end NormOneDet
+
+section Det
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι]
+
+/-- The integral character of `𝒪_S` at `det x₀`, for `x₀ = Xᵀ` read in `𝒪_S` with `det X` an
+integral unit `ζ`, is the semilocal character at `ζ`. -/
+theorem semilocalIntegerCharacter_det_eq {S : Finset (HeightOneSpectrum (𝓞 E))}
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) {X : Matrix ι ι 𝔸ᶠ[E]}
+    {x₀ : Matrix ι ι (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))))}
+    (hx₀ : ∀ i j, (x₀ j i : ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) =
+      restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (X i j)) {ζ : (𝔸ᶠ[E])ˣ}
+    (hζ : ζ ∈ integralUnits (𝓞 E) E) (hζX : (ζ : 𝔸ᶠ[E]) = X.det) :
+    semilocalIntegerCharacter S.finite_toSet ν x₀.det =
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (ζ : 𝔸ᶠ[E])) :=
+  semilocalIntegerCharacter_eq_of_val_eq ν hζ (by
+    rw [hζX, RingHom.map_det (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))),
+      ← det_transpose ((restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))).mapMatrix X)]
+    refine (RingHom.map_det (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).subtype x₀).trans
+      (congrArg det (Matrix.ext fun i j ↦ ?_))
+    exact hx₀ j i)
+
+/-- The inverse extension of the integral character at `det(X*)`, for `X = a M` whose determinant
+is an integral unit `ζ`, is the inverse of the semilocal character at `ζ*`. -/
+theorem invExtend_det_star_eq {S : Finset (HeightOneSpectrum (𝓞 E))}
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) {a : 𝔸ᶠ[E]}
+    {M : Matrix ι ι 𝔸ᶠ[E]} {ζ : (𝔸ᶠ[E])ˣ} (hζ : ζ ∈ integralUnits (𝓞 E) E)
+    (hζX : (ζ : 𝔸ᶠ[E]) = (a • M).det) :
+    (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).invExtend
+        (semilocalIntegerCharacter S.finite_toSet ν)
+        (of fun i j ↦ restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (star (a * M i j))).det =
+      (semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) ((star ζ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])))⁻¹ := by
+  have hstar := star_mem_integralUnits_iff.2 hζ
+  have hv : (of fun i j ↦ restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))
+      (star (a * M i j))).det =
+        restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) ((star ζ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) := by
+    rw [Units.coe_star, hζX, ← starRingEnd_apply, RingHom.map_det (starRingEnd 𝔸ᶠ[E]),
+      RingHom.map_det (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))]
+    rfl
+  have hmem := hv ▸ ((readsAt_restrictAt S.finite_toSet).mem_iff _).2
+    (Subalgebra.mul_mem _ (indicatorOne_mem_integralAdeles _)
+      (mem_integralUnits_iff_val_mem_and_inv_mem.1 hstar).1)
+  rw [Subring.invExtend_of_mem _ _ hmem,
+    semilocalIntegerCharacter_eq_of_val_eq (x := ⟨_, hmem⟩) ν hstar hv]
+
+end Det
+
+end TauCeti
+
+end

@@ -135,3 +135,105 @@ theorem ofNormOneHom_mul_inv_pow_mul_ofNormOneHom_mul_inv_pow_eq_inv_iff
 end Conj
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields
+open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+section RankTwist
+
+open GlobalNumberFields.HeckeCharacter _root_.NumberField.IsCMField
+open scoped AdeleGaloisAction
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {υ : HeckeCharacter E}
+
+/-- The character of the small theta integral at the Levi determinant:
+`(υ_1^b)_b = υ^b`. -/
+theorem ofNormOneHom_pow_mul_inv_pow (hυ : ∀ c, υ (complexConj E • c) = (υ c)⁻¹) (nb : ℕ) :
+    ofNormOneHom (normOneAutomorphicRestriction υ ^ nb) * υ⁻¹ ^ nb = υ ^ nb := by
+  simpa using ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow_add hυ 0 nb
+
+/-- The character of the large theta integral at the Levi determinant: for `n₁` even,
+`(ν⁻¹ υ_1^{b + n₁/2})_{b + n₁} = ν_E⁻¹ υ^b`. -/
+theorem ofNormOneHom_inv_mul_pow_add_mul_inv_pow_add
+    (hυ : ∀ c, υ (complexConj E • c) = (υ c)⁻¹) (ν : normOneAutomorphicCharacters E)
+    {nb n₁ : ℕ} (hn : Even n₁) :
+    ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction υ ^ (nb + n₁ / 2)) * υ⁻¹ ^ (nb + n₁) =
+      (ofNormOneHom ν)⁻¹ * υ ^ nb := by
+  rw [add_comm nb (n₁ / 2), pow_add, ← mul_assoc, add_comm nb n₁,
+    ofNormOneHom_mul_mul_inv_pow_add,
+    ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv hυ ν hn,
+    ofNormOneHom_pow_mul_inv_pow hυ]
+
+end RankTwist
+
+section Weights
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {υ : HeckeCharacter E}
+
+namespace GlobalNumberFields.HeckeCharacter.IsSplitting
+
+/-- The restriction of a splitting character `υ` to `U(1)` has weight `1`: at a norm-one idele
+with trivial finite part it is the weight character of `1`. -/
+theorem coe_normOneAutomorphicRestriction_apply_of_toFiniteIdele_eq_one
+    (hυ : υ.IsSplitting Φ) (x : normOneIdeles (maximalRealSubfield E) E)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    ((normOneAutomorphicRestriction υ).val x : ℂ) = Φ.normOneWeightCharacter 1 x := by
+  rw [normOneAutomorphicRestriction_apply,
+    hυ.apply_of_mem_integralUnits _ (by rw [hx]; exact one_mem _),
+    CMType.coe_normOneWeightCharacter_apply, CMType.coe_idelePhase_apply]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  have h1 : ‖(w.ideleInfiniteCoord x.val : w.Completion)‖ = 1 := by
+    rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
+      (map_zero _), ← InfinitePlace.coe_normOneCircleCoord w x, Circle.norm_coe]
+  rw [h1, Complex.ofReal_one, div_one, Pi.one_apply, zpow_one]
+
+end GlobalNumberFields.HeckeCharacter.IsSplitting
+
+/-- The weight character of `n • e` is the `n`-th power of that of `e`. -/
+theorem CMType.normOneWeightCharacter_zsmul (n : ℤ) (e : InfinitePlace E → ℤ) :
+    Φ.normOneWeightCharacter (n • e) = Φ.normOneWeightCharacter e ^ n := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ k ih => rw [add_smul, one_smul, Φ.normOneWeightCharacter_add, ih, _root_.zpow_add_one]
+  | pred k ih =>
+    rw [sub_smul, one_smul, Φ.normOneWeightCharacter_sub, ih, _root_.zpow_sub_one, div_eq_mul_inv]
+
+/-- The character `ν⁻¹ υ₁^k` has weight `k - e` if `ν` has weight `e` and `υ` is a splitting
+character. -/
+theorem CMType.HasWeightTamePart.coe_inv_mul_pow_apply (hυ : υ.IsSplitting Φ)
+    {e : InfinitePlace E → ℤ} {S : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1) (k : ℕ)
+    (x : normOneIdeles (maximalRealSubfield E) E)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    (((circleNormOneAutomorphicCharacter ν hν)⁻¹ *
+        normOneAutomorphicRestriction υ ^ k).val x : ℂ) =
+      Φ.normOneWeightCharacter (fun w ↦ (k : ℤ) - e w) x := by
+  have hν' : (ν x : ℂ) = Φ.normOneWeightCharacter e x := by
+    rw [h.apply_of_toFiniteIdele_eq_one _ hx]
+  have hυ' : (υ ((x : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) : ℂ) =
+      Φ.normOneWeightCharacter 1 x := by
+    rw [← normOneAutomorphicRestriction_apply]
+    exact hυ.coe_normOneAutomorphicRestriction_apply_of_toFiniteIdele_eq_one x hx
+  have h₂ : (fun w ↦ (k : ℤ) - e w) = (k : ℤ) • (1 : InfinitePlace E → ℤ) - e := by
+    ext w
+    simp
+  rw [h₂, Φ.normOneWeightCharacter_sub, Φ.normOneWeightCharacter_zsmul, zpow_natCast]
+  simp only [Subgroup.coe_mul, InvMemClass.coe_inv, SubmonoidClass.coe_pow, _root_.mul_apply,
+    Units.val_mul]
+  simp [div_eq_mul_inv, hν', hυ']
+  ring
+
+end Weights
+
+end TauCeti
+
+end

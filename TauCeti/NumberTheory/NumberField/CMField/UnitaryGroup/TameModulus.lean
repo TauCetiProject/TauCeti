@@ -213,3 +213,53 @@ theorem normOneAutomorphicRestriction_detNormOne {υ : HeckeCharacter E} (hυ : 
 end TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting
 
 end Semilocal
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields
+open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+section FiniteBaseChange
+
+open GlobalNumberFields.HeckeCharacter
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
+  {e : InfinitePlace E → ℤ} {S : Finset (HeightOneSpectrum (𝓞 E))}
+  {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+  {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+
+/-- **The base change at a finite unit idele.** If `ν` has a weight and tame part `ψ` on `S`, with
+`S` disjoint from its conjugate, then at a unit `ζ` of `Ô` the base change `ν_E` is
+`χ_S(ζ_S) / χ_S(conj ζ_S)`, for the semilocal character `χ_S` of `ν` at `S`. -/
+theorem CMType.HasWeightTamePart.coe_ofNormOneHom_ofFiniteIdele
+    (h : Φ.HasWeightTamePart e ψ ν) (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    {ζ : (𝔸ᶠ[E])ˣ} (hζ : ζ ∈ integralUnits (𝓞 E) E) :
+    (ofNormOneHom (circleNormOneAutomorphicCharacter ν hν)
+        (IdeleGroup.ofFiniteIdele (𝓞 E) E ζ) : ℂ) *
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) ((star ζ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) =
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (ζ : 𝔸ᶠ[E])) := by
+  have hx : IdeleGroup.toFiniteIdele (𝓞 E) E
+      (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E ζ)).val ∈ integralUnits (𝓞 E) E := by
+    rw [coe_ideleDivConj_ofFiniteIdele, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    exact div_mem hζ (star_mem_integralUnits_iff.2 hζ)
+  rw [ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply,
+    h.apply_eq_mul_semilocalCharacter hS _ hx,
+    Φ.normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one e fun w ↦ by
+      rw [coe_ideleDivConj_ofFiniteIdele, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele],
+    Circle.coe_one, one_mul, coe_ideleDivConj_ofFiniteIdele,
+    IdeleGroup.toFiniteIdele_ofFiniteIdele, ← map_mul, ← map_mul, ← Units.val_mul,
+    div_mul_cancel]
+
+end FiniteBaseChange
+
+end TauCeti
+
+end

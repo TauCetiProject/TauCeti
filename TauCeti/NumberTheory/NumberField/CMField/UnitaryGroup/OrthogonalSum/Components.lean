@@ -133,3 +133,66 @@ theorem finitePart_sumHom (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
 end adelicUnitaryGroup
 
 end TauCeti
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+namespace adelicUnitaryGroup
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ] {s : ι → ℤˣ} {s' : κ → ℤˣ}
+
+/-- **Splitting a block diagonal translate.** For real points `δ` and finite points `u` of the two
+blocks, translating `g` by `diag(δ₁ u₁, δ₂ u₂)` is translating its real part by `diag(δ₁, δ₂)` and
+its finite part by `diag(u₁, u₂)`. -/
+theorem sumHom_mul_eq_ofInfinite_mul_ofFinite
+    (δ : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s')
+    (u : finiteAdelicUnitaryGroup E ι × finiteAdelicUnitaryGroup E κ)
+    (g : adelicUnitaryGroup E (Sum.elim s s')) :
+    sumHom E s s' (ofInfinite E s δ.1 * ofFinite E s u.1, ofInfinite E s' δ.2 * ofFinite E s' u.2) *
+        g =
+      ofInfinite E _ (infiniteAdelicUnitaryGroup.sumHom E s s' δ * infinitePart E _ g) *
+        ofFinite E _ (finiteAdelicUnitaryGroup.sumHom E ι κ u * finitePart E _ g) := by
+  refine Subtype.ext (Prod.ext ?_ ?_) <;>
+    simp [coe_sumHom, coe_ofInfinite, coe_ofFinite, coe_infinitePart, coe_finitePart,
+      infiniteAdelicUnitaryGroup.coe_sumHom, finiteAdelicUnitaryGroup.coe_sumHom]
+
+end adelicUnitaryGroup
+
+section FrameSum
+
+namespace FramedHermitianSpace
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ] {s : ι → ℤˣ} {s' : κ → ℤˣ}
+  (V : FramedHermitianSpace E s) (V' : FramedHermitianSpace E s')
+
+/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the infinite
+places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
+theorem frame_sum_fst_inv_mul_fromRows :
+    (((V.sum V').frame.1⁻¹ : GL (ι ⊕ κ) (InfiniteAdeleRing E)) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) (InfiniteAdeleRing E)) *
+        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
+      fromRows (((V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _)) 0 := by
+  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
+
+/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the finite
+places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
+theorem frame_sum_snd_inv_mul_fromRows :
+    (((V.sum V').frame.2⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
+      fromRows (((V.frame.2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι _)) 0 := by
+  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
+
+end FramedHermitianSpace
+
+end FrameSum
+
+end TauCeti
+
+end

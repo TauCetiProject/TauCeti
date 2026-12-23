@@ -250,3 +250,30 @@ theorem realPairWeil_tateVector_eq_self (hs : Function.Bijective s) (m : Infinit
     piPairWeil_tateVector_eq_self s (InfinitePlace E) hs m (fun w ↦ fockUnitaryAt Φ w s y) hy
 
 end TauCeti
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+section RealPair
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+  (Φ : CMType E) {n n' : Type*}
+  [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] (s : n → ℤˣ) (s' : n' → ℤˣ)
+  (γ γ' : InfinitePlace E → ℤ)
+
+/-- The action of the second group alone does not depend on the weight `γ′` of the first group. -/
+theorem realPairWeil_one_mk_eq (δ : InfinitePlace E → ℤ) (y : infiniteAdelicUnitaryGroup E s') :
+    realPairWeil Φ s s' γ γ' (1, y) = realPairWeil Φ s s' γ δ (1, y) := by
+  simp [realPairWeil_apply, Fock.piPairWeil_def, Fock.piPairCharacter_apply,
+    Fock.pairCharacter_apply]
+
+end RealPair
+
+end TauCeti
+
+end

@@ -230,3 +230,38 @@ theorem thetaOnRealData_boxProd_eq_mul_pairTheta {b₁ b₂ : Type*} [Fintype b�
   exact W.thetaOnRealData_boxProd_eq_mul h₄ h₇ hs hθ α γ₁ γ₂ f F x 0 g hh φ v
 
 end TauCeti.WeilData
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields
+open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+namespace WeilData
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+  {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) {n b : Type*} [Fintype n] [DecidableEq n] [Fintype b]
+  [DecidableEq b] {s : n → ℤˣ} {t : b → ℤˣ}
+
+/-- **Twisting the first character.** Multiplying the first character by `χ` multiplies the theta
+functional on real data at `(g, h)` by `χ(det h)`. -/
+theorem thetaOnRealData_mul_left (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
+    (a χ β : normOneAutomorphicCharacters E) (F : W.spaceOfData (pairSigns t s))
+    (x : Matrix b n (InfiniteAdeleRing E) × Matrix b n 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s)
+    (h : adelicUnitaryGroup E t)
+    (φ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
+    W.thetaOnRealData h₄ h₇ θ (a * χ) β F x (g, h) φ =
+      (χ.val (adelicUnitaryGroup.det E t h) : ℂ) * W.thetaOnRealData h₄ h₇ θ a β F x (g, h) φ := by
+  simp only [thetaOnRealData_apply, pairWeilRep_apply, pairCharacter_apply, Subgroup.coe_mul,
+    _root_.mul_apply, Units.val_mul, mul_smul, map_smul, smul_eq_mul]
+  ring
+
+end WeilData
+
+end TauCeti
+
+end
