@@ -95,6 +95,18 @@ theorem tensorSubmodule_le_iff {W : Submodule k V} {P : Submodule A (S ⊗[k] V)
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
   | tmul s w => simpa using h w.property s
 
+@[simp]
+theorem tensorSubmodule_bot : tensorSubmodule A S (⊥ : Submodule k V) = ⊥ :=
+  le_bot_iff.1 (tensorSubmodule_le_iff.2 bot_le)
+
+@[simp]
+theorem tensorSubmodule_top : tensorSubmodule A S (⊤ : Submodule k V) = ⊤ := by
+  rw [eq_top_iff]
+  rintro x -
+  induction x with
+  | add x y hx hy => exact add_mem hx hy
+  | tmul s v => exact tmul_mem_tensorSubmodule trivial s
+
 end Semiring
 
 section Simple
@@ -182,14 +194,8 @@ theorem eq_bot_or_eq_top_of_sum_map_mem {I : Type*}
     P = ⊥ ∨ P = ⊤ := by
   rw [← tensorSubmodule_multiplicitySubspace hEnd P]
   refine (hV P.multiplicitySubspace fun i n v hv =>
-    apply_mem_multiplicitySubspace_of_sum_map_mem (ha i) (hP i) n hv).imp (fun h => ?_) fun h => ?_
-  · rw [h]
-    exact le_bot_iff.1 (tensorSubmodule_le_iff.2 bot_le)
-  · rw [h, eq_top_iff]
-    rintro x -
-    induction x with
-    | add x y hx hy => exact add_mem hx hy
-    | tmul s v => exact tmul_mem_tensorSubmodule trivial s
+    apply_mem_multiplicitySubspace_of_sum_map_mem (ha i) (hP i) n hv).imp
+      (fun h => by rw [h, tensorSubmodule_bot]) fun h => by rw [h, tensorSubmodule_top]
 
 end Simple
 
