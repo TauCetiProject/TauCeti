@@ -172,7 +172,10 @@ private theorem map_scalingMap_coefficientMatrix (b : Basis ι ℂ M)
         ((u.map (HopfAlgebra.antipode ℂ)).map (HopfAlgebra.antipode ℂ)).map h.modularAut := by
       ext i j
       simp only [Matrix.map_apply, scalingMap_apply]
-    rw [h4, ← h2, hS, h3, hθ, Matrix.map_mul]
+    -- `θ (S² u) * F = θ (S² u * F) = θ (F * u)`.
+    rw [h4, ← h2, hS]
+    -- `θ (F * u) = F * θ u = F * (F * u * F)`.
+    rw [h3, hθ, Matrix.map_mul]
     simp only [Matrix.mul_assoc]
   exact ((h.posDef_unitarizingMatrix b).transpose.isUnit.map
     (algebraMap ℂ A).mapMatrix).mul_right_cancel key
@@ -198,12 +201,16 @@ private theorem scalingMap_conjTranspose_mul_coefficientMatrix (b : Basis ι ℂ
       _ = D * D * Uᴴ := by rw [hUU, Matrix.one_mul, Matrix.mul_one]
   have h3 : (Uᴴ.map (algebraMap ℂ A) * u).map h.scalingMap =
       (D * D).map (algebraMap ℂ A) * (Uᴴ.map (algebraMap ℂ A) * u) := by
-    rw [h1, h.map_scalingMap_coefficientMatrix b hu, hF, ← Matrix.mul_assoc, ← Matrix.map_mul, h2,
-      Matrix.map_mul, Matrix.mul_assoc]
+    -- Pull `Uᴴ` out of `θ ∘ S²` and use `θ (S² u) = F * F * u` with `F = U * D * Uᴴ`.
+    rw [h1, h.map_scalingMap_coefficientMatrix b hu, hF]
+    -- Collect the scalar matrices into `Uᴴ * (F * F)`, which is `D * D * Uᴴ` by `h2`.
+    rw [← Matrix.mul_assoc, ← Matrix.map_mul, h2, Matrix.map_mul, Matrix.mul_assoc]
   have h4 := congrFun (congrFun h3 i) j
   rw [Matrix.map_apply] at h4
-  rw [h4, Matrix.diagonal_mul_diagonal, Matrix.diagonal_map (map_zero _), Matrix.diagonal_mul,
-    Algebra.smul_def, pow_two]
+  -- `D * D` is diagonal with entries `d i * d i`.
+  rw [h4, Matrix.diagonal_mul_diagonal, Matrix.diagonal_map (map_zero _)]
+  -- A diagonal matrix multiplies row `i` by its entry `i`.
+  rw [Matrix.diagonal_mul, Algebra.smul_def, pow_two]
 
 /-- The entries of a unitary coefficient matrix of a simple comodule lie in the span of the
 eigenvectors of `θ ∘ S²` with positive eigenvalues. -/
@@ -346,9 +353,12 @@ theorem map_woronowiczCharacter_coefficientMatrix (z : ℂ) (b : Basis ι ℂ M)
   rw [Matrix.map_apply]
   conv_lhs => rw [← Matrix.map_mul_map_mul_of_mul_eq_one (algebraMap ℂ A)
     (Matrix.mem_unitary_iff_conjTranspose.mp hU).2 u]
+  -- Both sides are sums over `k`: on the left of `f_z (U i k • w k j)`.
   rw [Matrix.mul_apply, map_sum, Matrix.mul_assoc, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [Matrix.map_apply, ← Algebra.smul_def, map_smul, hw, Matrix.diagonal_mul, smul_eq_mul]
+  -- The scalar `U i k` comes out of `f_z`, and `hw` evaluates `f_z (w k j)`.
+  rw [Matrix.map_apply, ← Algebra.smul_def, map_smul, hw]
+  rw [Matrix.diagonal_mul, smul_eq_mul]
 
 /-- On a unitary coefficient matrix of a simple comodule, `f_(z + w) = f_z * f_w`. -/
 private theorem map_woronowiczCharacter_add_coefficientMatrix (z w : ℂ) (b : Basis ι ℂ M)
@@ -454,16 +464,20 @@ theorem toConv_woronowiczCharacter_neg (z : ℂ) :
 @[simp]
 theorem woronowiczCharacter_antipode (z : ℂ) (a : A) :
     h.woronowiczCharacter z (HopfAlgebra.antipode ℂ a) = h.woronowiczCharacter (-z) a := by
-  exact (WithConv.algHom_inv_apply (toConv (h.woronowiczCharacter z)) a).symm.trans
-    (congrArg (fun φ ↦ φ.ofConv a) (h.toConv_woronowiczCharacter_neg z).symm)
+  -- The convolution inverse of `f_z` is `f_z ∘ S`, and it is `f_(-z)`.
+  have key := WithConv.algHom_inv_apply (toConv (h.woronowiczCharacter z)) a
+  rw [← h.toConv_woronowiczCharacter_neg] at key
+  simp only [ofConv_toConv] at key
+  exact key.symm
 
 /-- **Woronowicz characters and the involution**: `f_z (a⋆) = conj (f_(-conj z) (a))`. -/
 @[simp]
 theorem woronowiczCharacter_star (z : ℂ) (a : A) :
     h.woronowiczCharacter z (star a) = star (h.woronowiczCharacter (-star z) a) := by
   let g : A →ₗ[ℂ] ℂ := (star (toConv (h.woronowiczCharacter (-star z)).toLinearMap)).ofConv
-  have hg_apply (a : A) : g a = star (h.woronowiczCharacter (-star z) (star a)) :=
-    LinearMap.intrinsicStar_apply _ a
+  -- `g` is the intrinsic star of the linear map of `f_(-conj z)`.
+  have hg_apply (a : A) : g a = star (h.woronowiczCharacter (-star z) (star a)) := by
+    simp only [g, LinearMap.intrinsicStar_apply, ofConv_toConv, AlgHom.toLinearMap_apply]
   have hg : g = (h.woronowiczCharacter z).toLinearMap :=
     h.linearMap_ext fun M _ _ _ _ b hb i j ↦ by
       have hstar : star (coefficientMatrix (C := A) b i j) =
@@ -472,7 +486,10 @@ theorem woronowiczCharacter_star (z : ℂ) (a : A) :
       have hadj := congrFun (congrFun
         (h.conjTranspose_map_woronowiczCharacter_star_coefficientMatrix z b hb) i) j
       rw [Matrix.conjTranspose_apply, Matrix.map_apply, Matrix.map_apply] at hadj
-      rw [hg_apply, hstar, woronowiczCharacter_antipode, neg_neg, hadj, AlgHom.toLinearMap_apply]
+      -- Left side: `g (u i j) = conj (f_(-conj z) (S (u j i))) = conj (f_(conj z) (u j i))`.
+      rw [hg_apply, hstar, woronowiczCharacter_antipode, neg_neg]
+      -- This is entry `(i, j)` of the adjoint identity `hadj`.
+      rw [hadj, AlgHom.toLinearMap_apply]
   simpa [hg_apply] using (congrArg (fun φ ↦ φ (star a)) hg).symm
 
 /-- **The modular automorphism is implemented by the Woronowicz character `f_1`**:
