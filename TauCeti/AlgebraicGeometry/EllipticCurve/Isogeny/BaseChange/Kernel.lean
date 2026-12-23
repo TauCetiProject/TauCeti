@@ -10,6 +10,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Cokernel
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Supersingular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
@@ -80,10 +81,15 @@ theorem ker_pointMapHom_map (φ : Isogeny W₁ W₂) (f : F →+* K) (hφ : Nat.
       ← card_ker_eq_card_ker_pointMapHom, ← card_ker_eq_card_ker_pointMapHom, hφ, ← degree_map φ f]
     exact card_ker_le_degree _
 
+omit [W₂.IsElliptic] in
 /-- If an isogeny has as many points in its kernel as its degree, then the kernel of its base change
 is cyclic exactly when its kernel is. -/
 theorem isAddCyclic_ker_map_iff (φ : Isogeny W₁ W₂) (f : F →+* K)
     (hφ : Nat.card φ.ker = φ.degree) : IsAddCyclic (φ.map f).ker ↔ IsAddCyclic φ.ker := by
+  -- The quotient of `W₁` by the kernel of `φ` factors through `φ`, so `W₂` is elliptic.
+  obtain ⟨χ, -, -⟩ := (existsUnique_comp_eq_iff_ker_le hφ (veluIsogeny W₁ φ.ker)).mpr
+    (ker_veluIsogeny W₁ φ.ker).ge
+  have : W₂.IsElliptic := χ.isElliptic
   rw [isAddCyclic_ker_iff, isAddCyclic_ker_iff, ker_pointMapHom_map φ f hφ]
   exact ((Hom.ofIsogeny φ).pointMapHom.ker.equivMapOfInjective _
     (Point.mapAlongHom_injective f f.injective)).isAddCyclic.symm
