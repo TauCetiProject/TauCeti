@@ -166,7 +166,7 @@ theorem tensorProductCongr_hom_comp_tensorProductIsoTensor_hom {L L' K K' : Inve
     tensorProductCongrRight_hom_hom_comp_tensorProductObjIso_hom,
     tensorProductCongrLeft_hom_hom_comp_tensorProductObjIso_hom_assoc]
   -- The tensor product of morphisms of line bundles is computed on underlying sheaves.
-  exact congrArg _ (tensorHom_def _ _).symm
+  exact congrArg _ (MonoidalCategory.tensorHom_def _ _).symm
 
 /-- `InvertibleSheaf.trivial X` is canonically isomorphic to the monoidal unit
 `𝟙_ (InvertibleSheaf X)`. -/

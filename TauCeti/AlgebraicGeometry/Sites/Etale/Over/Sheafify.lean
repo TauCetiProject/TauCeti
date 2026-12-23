@@ -24,6 +24,8 @@ sheafification exactly when it is locally bijective.
 * `AlgebraicGeometry.Scheme.Etale.hasSheafify_over`: sheafification on `Over U`.
 * `AlgebraicGeometry.Scheme.Etale.wEqualsLocallyBijective_over`: on `Over U`, the morphisms
   inverted by sheafification are the locally bijective ones.
+* `AlgebraicGeometry.Scheme.Etale.isGrothendieckAbelian_over`: abelian sheaves on `Over U`
+  form a Grothendieck abelian category.
 -/
 
 public section
@@ -52,5 +54,10 @@ instance wEqualsLocallyBijective_over :
     ((smallEtaleTopology S).over U).WEqualsLocallyBijective A :=
   .transport _ (smallEtaleTopology U.left) U.iteratedSliceEquiv.inverse
     (Functor.IsDenseSubsite.coverPreserving (smallEtaleTopology U.left) _ _)
+
+/-- Abelian sheaves on the localized small étale site form a Grothendieck abelian category. -/
+instance isGrothendieckAbelian_over :
+    IsGrothendieckAbelian.{u} (Sheaf ((smallEtaleTopology S).over U) AddCommGrpCat.{u}) :=
+  IsGrothendieckAbelian.of_equivalence (U.overSheafEquiv AddCommGrpCat.{u}).symm
 
 end AlgebraicGeometry.Scheme.Etale

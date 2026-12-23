@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Sites.Equivalence
 /-!
 # Functoriality and localization of the small étale site
 
+The inclusion `AlgebraicGeometry.Scheme.Etale.forget X` is representably flat.
 For a morphism of schemes `f : X ⟶ Y`, base change defines `f.smallEtaleBaseChange : Y.Etale ⥤
 X.Etale` (`smallEtaleBaseChangeId`, `smallEtaleBaseChangeComp`). For étale `j : X ⟶ Y`,
 postcomposition `j.smallEtaleMap : X.Etale ⥤ Y.Etale` is left adjoint to `j.smallEtaleBaseChange`
@@ -36,6 +37,10 @@ universe u
 open CategoryTheory Limits MorphismProperty
 
 namespace AlgebraicGeometry.Scheme
+
+/-- The inclusion of small étale objects preserves finite limits, hence is flat. -/
+instance (X : Scheme.{u}) : RepresentablyFlat (Etale.forget X) :=
+  flat_of_preservesFiniteLimits _
 
 namespace Hom
 

@@ -68,6 +68,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   which supplies the nonzero denominators in root averaging.
 * `TauCeti.subsingleton_rootsOfUnity_prime_pow`: in a reduced commutative ring of exponential
   characteristic `p`, the group of `pʲ`-th roots of unity is trivial.
+* `TauCeti.subsingleton_rootsOfUnity_of_prime_eq_zero` treats the `pʲ`-th roots when the prime
+  vanishes in a reduced ring, including the zero ring.
 * `TauCeti.card_rootsOfUnity_two_eq_two_iff`: in a commutative ring without zero divisors, the
   group `μ₂ = {±1}` has two elements iff `2 ≠ 0`.
 * `TauCeti.instHasEnoughRootsOfUnityTwo`: a domain with `2 ≠ 0` has enough square roots of
@@ -562,5 +564,14 @@ theorem subsingleton_rootsOfUnity_prime_pow [IsReduced R] (p j : ℕ) [ExpChar R
       (mem_rootsOfUnity_prime_pow_mul_iff R p j 1).1 (by simp)
     exact Subtype.ext (by simpa [mem_rootsOfUnity] using h)
   exact ⟨fun x y ↦ (key x).trans (key y).symm⟩
+
+/-- A reduced ring in which the prime `p` vanishes has only the trivial `pʲ`-th root of unity. -/
+theorem subsingleton_rootsOfUnity_of_prime_eq_zero [IsReduced R] {p : ℕ} [Fact p.Prime]
+    (j : ℕ) (hp : (p : R) = 0) : Subsingleton (rootsOfUnity (p ^ j) R) := by
+  cases subsingleton_or_nontrivial R with
+  | inl h => infer_instance
+  | inr h =>
+    have : CharP R p := (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).mpr hp
+    exact subsingleton_rootsOfUnity_prime_pow p j
 
 end TauCeti

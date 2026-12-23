@@ -204,7 +204,7 @@ lemma mk_tensorProduct_dual (P : RigidifiedLineBundle s) :
   refine ⟨⟨InvertibleSheaf.tensorDualIsoSheaf P.lineBundle ≪≫ InvertibleSheaf.trivialObjIsoUnit Y,
     ?_⟩⟩
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, asIso_hom, asIso_inv,
-    whiskerRightIso_hom, tensorIso_hom, Category.assoc, tensorHom_def]
+    whiskerRightIso_hom, tensorIso_hom, Category.assoc, MonoidalCategory.tensorHom_def]
   rw [leftUnitor_naturality]
   simp only [Iso.hom_inv_id_assoc, hom_inv_whiskerRight_assoc, IsIso.hom_inv_id_assoc,
     ← Functor.map_comp_assoc]

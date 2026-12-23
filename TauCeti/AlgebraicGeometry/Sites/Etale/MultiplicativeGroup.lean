@@ -97,6 +97,10 @@ noncomputable abbrev muToGmEtale (n : ℕ) : muEtale S n ⟶ GmEtale S :=
 noncomputable abbrev powHomEtale (n : ℕ) : GmEtale S ⟶ GmEtale S :=
   (restrictSmallEtale S).map (powHom S n)
 
+/-- The étale power map is multiplication by the exponent in additive notation. -/
+lemma powHomEtale_eq_nsmul_id (n : ℕ) : powHomEtale S n = n • 𝟙 (GmEtale S) := by
+  simp [powHomEtale, powHom_eq_nsmul_id]
+
 /-- The inclusion `μ_n ⟶ 𝔾_m` on the small étale site regards an `n`-th root of unity as a
 unit. -/
 lemma muToGmEtale_app_apply (n : ℕ) (U : S.Etale) (u : Additive (rootsOfUnity n Γ(U.left, ⊤))) :

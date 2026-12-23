@@ -64,6 +64,8 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   commute with pullback of line bundles.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorPow`: the class of `L^{⊗n}` is the `n`-th
   power of the class of `L` in the Picard group.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_mem_ker_powMonoidHom_iff`: the power of a
+  Picard class is trivial exactly when the corresponding tensor power admits a trivialization.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_tensorPow_obj_iso`: tensor powers of
   isomorphic line bundles are isomorphic, via `TauCeti.tensorPowMapIso`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorPowTrivialIso X n`: the isomorphism
@@ -265,6 +267,18 @@ lemma mk_objTensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (L.objTensorPow n) 
 end LineBundleClass
 
 namespace InvertibleSheaf
+
+open MonoidalCategory in
+/-- A line bundle represents a class in the kernel of the power map exactly when its
+tensor power admits a trivialization. -/
+@[simp↓]
+theorem mk_mem_ker_powMonoidHom_iff {n : ℕ} (M : InvertibleSheaf X) :
+    LineBundleClass.mk M ∈ (powMonoidHom (α := LineBundleClass X) n).ker ↔
+      Nonempty (tensorPow M n ≅ 𝟙_ (InvertibleSheaf X)) := by
+  rw [MonoidHom.mem_ker, powMonoidHom_apply, ← LineBundleClass.mk_tensorPow,
+    ← LineBundleClass.mk_tensorUnit X, LineBundleClass.mk_eq_mk_iff]
+  exact ((SheafOfModules.isInvertible X).fullyFaithfulι.isoEquiv
+    (X := tensorPow M n) (Y := 𝟙_ (InvertibleSheaf X))).symm.nonempty_congr
 
 /-- The underlying sheaves of `L^{⊗n}` and `K^{⊗n}` are isomorphic whenever the underlying sheaves
 of `L` and `K` are. -/

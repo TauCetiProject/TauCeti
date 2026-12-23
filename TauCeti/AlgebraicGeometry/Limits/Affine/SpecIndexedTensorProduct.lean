@@ -13,7 +13,10 @@ import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
-# Finite products of spectra over an affine base
+# Products of affine schemes over an affine base
+
+Any product of affine schemes that exists in the slice over an affine base is affine
+(`AlgebraicGeometry.isAffine_pi_left`).
 
 The spectrum of the indexed tensor product gives the product of a finite family of
 affine schemes over the base. Its projections correspond to the single-factor tensor
@@ -31,6 +34,17 @@ open scoped TensorProduct
 namespace AlgebraicGeometry
 
 universe u v
+
+/-- Any existing product of affine schemes over an affine base is affine. -/
+instance isAffine_pi_left {X : Scheme.{max u v}} [IsAffine X] {ι : Type v}
+    (V : ι → Over X) [HasProduct V] [∀ i, IsAffine (V i).left] :
+    IsAffine (∏ᶜ V).left := by
+  have := hasLimitsOfSizeShrink.{v, v, u, u} (CommAlgCat.{max u v} Γ(X, ⊤))ᵒᵖ
+  -- Postcomposition with the affine presentation preserves the product and its underlying scheme.
+  let F := (Over.mapIso X.isoSpec).functor
+  exact (essImage_algSpec (G := F.obj (∏ᶜ V))).mp
+    ((algSpec Γ(X, ⊤)).essImage.prop_of_isLimit (isLimitOfPreserves F (productIsProduct V))
+      fun i ↦ essImage_algSpec.mpr (inferInstanceAs (IsAffine (V i.as).left)))
 
 variable (R : CommRingCat.{max u v}) {ι : Type v} [DecidableEq ι]
   (A : ι → CommAlgCat.{max u v} R)

@@ -400,8 +400,9 @@ lemma pullbackTensorProductIso_id (L K : InvertibleSheaf X) :
     tensorProductCongrRight_hom_hom_comp_tensorProductObjIso_hom,
     tensorProductCongrLeft_hom_hom_comp_tensorProductObjIso_hom_assoc,
     pullbackTensorProductIso_hom_hom_comp_tensorProductObjIso_hom_assoc]
-  simp only [Iso.app_hom, pullbackId_hom_app_hom, ← tensorHom_def, tensorHom_comp_tensorHom,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Scheme.Modules.pullback_id_δ]
+  simp only [Iso.app_hom, pullbackId_hom_app_hom, ← MonoidalCategory.tensorHom_def,
+    tensorHom_comp_tensorHom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
+    Scheme.Modules.pullback_id_δ]
   have h := (Scheme.Modules.pullbackId X).hom.naturality (tensorProductObjIso L K).hom
   rw [Functor.id_map] at h
   rw [h, Category.assoc]
@@ -432,7 +433,7 @@ lemma pullbackTensorProductIso_comp (f : X ⟶ Y) (g : Y ⟶ Z)
     pullbackTensorProductIso_hom_hom_comp_tensorProductObjIso_hom]
   simp only [pullback_map, pullbackTensorProductIso_hom_hom, Iso.app_hom, pullbackComp_hom_app_hom]
   simp only [Functor.map_comp, Category.assoc, eqToHom_refl, Category.id_comp, Category.comp_id,
-    Iso.inv_hom_id_map_assoc, tensorHom_id, ← tensorHom_def, id_whiskerRight]
+    Iso.inv_hom_id_map_assoc, tensorHom_id, ← MonoidalCategory.tensorHom_def, id_whiskerRight]
   -- Move the composition comparison past the tensor comparisons of `f^*`, `g^*` and `(f ≫ g)^*`.
   have h := (Scheme.Modules.pullbackComp f g).hom.naturality (tensorProductObjIso L K).hom
   simp only [Functor.comp_map] at h

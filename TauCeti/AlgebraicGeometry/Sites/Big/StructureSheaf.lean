@@ -17,6 +17,7 @@ public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.CategoryTheory.Sites.CommRingCat
 public import TauCeti.CategoryTheory.Sites.Continuous
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
 # The structure sheaf of the big fpqc site and the sheaves `𝔾_a`, `𝔾_m`, `μ_n`
@@ -50,6 +51,7 @@ fpqc topology, `μ_n`, regarded as a sheaf for `J`, is still the kernel of the `
   `AlgebraicGeometry.Scheme.muObjSpecEquiv`: the values `R`, `Rˣ` and `μ_n(R)` of `𝔾_a`, `𝔾_m`
   and `μ_n` on an affine `S`-scheme `Spec R`.
 * `AlgebraicGeometry.Scheme.powHom`: the `n`-th power map of `𝔾_m`.
+* `AlgebraicGeometry.Scheme.powHom_eq_nsmul_id` identifies this map with `n` times the identity.
 * `AlgebraicGeometry.Scheme.isLimitMuKernelFork`: `μ_n` is the kernel of `powHom`.
 * `AlgebraicGeometry.Scheme.isLimitMuKernelForkMap`: the same holds for every topology coarser
   than the fpqc topology, such as the étale topology.
@@ -244,6 +246,14 @@ noncomputable def powHom (n : ℕ) : Gm S ⟶ Gm S where
 @[simp]
 lemma powHom_app_apply (n : ℕ) (T : Over S) (u : Additive Γ(T.left, ⊤)ˣ) :
     (powHom S n).hom.app (op T) u = Additive.ofMul (u.toMul ^ n) := (rfl)
+
+/-- Power maps are multiples of the identity on the abelian sheaf of units. -/
+lemma powHom_eq_nsmul_id (n : ℕ) : powHom S n = n • 𝟙 (Gm S) := by
+  ext T x
+  rw [ObjectProperty.nsmul_hom, NatTrans.app_nsmul, AddCommGrpCat.hom_nsmul,
+    AddMonoidHom.smul_apply]
+  -- Sections of the additive units functor use powers for natural multiples.
+  exact powHom_app_apply S n T.unop x
 
 /-- The first power map of `𝔾_m` is the identity. -/
 @[simp]

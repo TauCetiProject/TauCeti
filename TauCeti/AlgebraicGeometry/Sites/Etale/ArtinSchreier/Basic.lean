@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
-public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.Sites.Etale.AdditiveGroup
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
@@ -136,10 +135,6 @@ theorem exists_etale_cover_artinSchreier_root {X : Scheme.{u}} {p : ℕ}
   simp
 
 variable (S : Scheme.{u})
-
-/-- The additive group of the structure sheaf on the small étale site. -/
-noncomputable abbrev GaEtale : Sheaf (smallEtaleTopology S) AddCommGrpCat.{u} :=
-  (restrictSmallEtale S).obj (Ga S)
 
 /-- The difference between Frobenius and the identity on the small étale site. -/
 noncomputable def artinSchreierHom (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
@@ -364,6 +359,7 @@ lemma artinSchreierInclusion_app_toSheafify (p : ℕ) [Fact p.Prime]
   exact DFunLike.congr_fun (congrArg (fun m ↦ (m.app (op U)).hom) h) c
 
 /-- The complex formed by the inclusion of constants and the Artin–Schreier map. -/
+@[expose]
 noncomputable def artinSchreierComplex (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
     ShortComplex (Sheaf (smallEtaleTopology S) AddCommGrpCat.{u}) :=
   ShortComplex.mk (artinSchreierInclusion S p hchar) (artinSchreierHom S p hchar) (by
@@ -386,13 +382,13 @@ theorem artinSchreierComplex_X₃ (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, �
 
 @[simp]
 theorem artinSchreierComplex_f (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
-    HEq (artinSchreierComplex S p hchar).f (artinSchreierInclusion S p hchar) :=
-  (HEq.rfl)
+    (artinSchreierComplex S p hchar).f = artinSchreierInclusion S p hchar :=
+  (rfl)
 
 @[simp]
 theorem artinSchreierComplex_g (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
-    HEq (artinSchreierComplex S p hchar).g (artinSchreierHom S p hchar) :=
-  (HEq.rfl)
+    (artinSchreierComplex S p hchar).g = artinSchreierHom S p hchar :=
+  (rfl)
 
 /-- The Artin–Schreier sequence on the small étale site is short exact. -/
 @[stacks 0A3J]

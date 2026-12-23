@@ -16,6 +16,8 @@ and `f` form an exact pair (`MonoidHom.mulExact_subtype_ker_map`), with additive
 `AddMonoidHom.exact_subtype_ker_map`. Exactness, stated as `range g = ker h'`, transports along a
 surjection `e` with `f = e ∘ g` and `h' = h ∘ e` to `range f = ker h`
 (`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`).
+`Function.Exact.toMultiplicative` transports an exact pair of additive homomorphisms to
+the multiplicative copies of their source, middle and target types.
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
@@ -53,6 +55,13 @@ theorem range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K] 
 end MonoidHom
 
 namespace Function.Exact
+
+/-- An exact pair of additive homomorphisms stays exact in multiplicative notation. -/
+theorem toMultiplicative {M N P : Type*} [AddZeroClass M] [AddZeroClass N] [AddZeroClass P]
+    {f : M →+ N} {g : N →+ P} (h : Exact f g) :
+    MulExact (AddMonoidHom.toMultiplicative f) (AddMonoidHom.toMultiplicative g) :=
+  -- The type tag leaves the underlying functions unchanged and interprets additive zero as one.
+  fun y ↦ h y.toAdd
 
 variable {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* S} {τ : S →+* R}
   [RingHomInvPair σ τ] [RingHomInvPair τ σ] {M₁ M₂ M₃ N₁ N₂ N₃ : Type*}
