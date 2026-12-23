@@ -113,11 +113,6 @@ private theorem eventually_norm_iteratedDeriv_remainder_add_le (hδ : 0 < δ) {H
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A function multiplied by a scalar function vanishing off `[0, c]` is supported in `[0, c]`. -/
-private theorem support_smul_subset_Icc {c : ℝ} {f : ℝ → ℝ} (hf0 : ∀ x ∉ Icc 0 c, f x = 0)
-    (Θ : ℝ → E) : Function.support (fun x ↦ f x • Θ x) ⊆ Icc 0 c :=
-  (Function.support_smul_subset_left f Θ).trans (Function.support_subset_iff'.2 hf0)
-
 /-- The successive functions `F''`, `(1 - b₀ D) F''`, `(1 - b₁ D) (1 - b₀ D) F''`, … obtained from
 `F` by applying the first-order operators `1 - b n D`, where `D` is the derivative. -/
 noncomputable def stage (b : ℕ → ℝ) (F : ℝ → E) : ℕ → ℝ → E
@@ -188,8 +183,9 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
           ∫ x, shortConv δ (remainder δ b) H x • F x) := by
         congr 1
         · simpa using h 0
-        · rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc hδ.le
-              (support_smul_subset_Icc hr0 F),
+        · rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc
+              (f := fun x ↦ remainder δ b x • F x) hδ.le
+              (Function.support_subset_iff'.2 fun x hx ↦ by rw [hr0 x hx, zero_smul]),
             integral_shortConv_smul hδ.le hr hH hH0 hF, ← intervalIntegral.integral_add
             (Continuous.intervalIntegrable (by fun_prop) _ _) ?_]
           · refine intervalIntegral.integral_congr fun t _ ↦ ?_
@@ -240,10 +236,14 @@ private theorem integral_baseKernel_smul [CompleteSpace E] (hδ : 0 < δ) {F : �
   have d0 := hχ.continuous
   have d1 := hχ1.continuous
   have : Continuous (deriv (deriv (cutoff δ))) := hχ1.continuous_deriv le_rfl
-  rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc hδ.le
-      (support_smul_subset_Icc (fun _ ↦ baseKernel_eq_zero_of_notMem_Icc hδ) _),
-    ← intervalIntegral.integral_eq_integral_of_support_subset_Icc hδ.le
-      (support_smul_subset_Icc (fun _ ↦ baseRemainder_eq_zero_of_notMem_Icc hδ) _)]
+  rw [← intervalIntegral.integral_eq_integral_of_support_subset_Icc
+      (f := fun x ↦ baseKernel δ x • deriv (deriv F) x) hδ.le
+      (Function.support_subset_iff'.2 fun x hx ↦ by
+        rw [baseKernel_eq_zero_of_notMem_Icc hδ hx, zero_smul]),
+    ← intervalIntegral.integral_eq_integral_of_support_subset_Icc
+      (f := fun x ↦ baseRemainder δ x • F x) hδ.le
+      (Function.support_subset_iff'.2 fun x hx ↦ by
+        rw [baseRemainder_eq_zero_of_notMem_Icc hδ hx, zero_smul])]
   have hd (t : ℝ) : HasDerivAt (fun t ↦ (t * cutoff δ t) • deriv F t -
       (cutoff δ t + t * deriv (cutoff δ) t) • F t)
       ((t * cutoff δ t) • deriv (deriv F) t - baseRemainder δ t • F t) t := by

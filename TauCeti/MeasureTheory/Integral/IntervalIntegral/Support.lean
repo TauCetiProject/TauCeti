@@ -11,8 +11,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 # Interval integrals of functions supported in an interval
 
 Mathlib's `intervalIntegral.integral_eq_integral_of_support_subset` writes the integral of a
-function supported in the half-open interval `Ioc a b` as an interval integral. For a measure
-without atoms the closed interval may be used instead, which is the form in which supports of
+function supported in the half-open interval `Ioc a b` as an interval integral. If points have
+measure zero the closed interval may be used instead, which is the form in which supports of
 continuous functions are usually given.
 
 ## Main results
@@ -27,10 +27,10 @@ open MeasureTheory Set
 
 namespace TauCeti.intervalIntegral
 
-/-- For a measure without atoms, the interval integral over `a..b` of a function supported in
-`[a, b]` is its integral over the whole line. -/
+/-- For a measure for which points are null, the interval integral over `a..b` of a function
+supported in `[a, b]` is its integral over the whole line. -/
 theorem integral_eq_integral_of_support_subset_Icc {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {μ : Measure ℝ} [NoAtoms μ] {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    [NormedSpace ℝ E] {μ : Measure ℝ} [NullSingletonClass μ] {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
     (h : Function.support f ⊆ Icc a b) : ∫ x in a..b, f x ∂μ = ∫ x, f x ∂μ := by
   rw [_root_.intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero (Function.support_subset_iff'.1 h)
