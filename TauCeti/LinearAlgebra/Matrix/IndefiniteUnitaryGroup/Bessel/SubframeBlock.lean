@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -86,11 +87,7 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
   -- The products of the frame with `γ f x' = f x` are `(0, …, 0, -x_z)`.
   have hZ : frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val *ᵥ x' =
       Pi.single (Fin.last r) (-x (Fin.last r)) := by
-    have h := frameColumns_gram (ϱ := r) (middleGram (κ := κ) (1 : ℂ)) γ.val.val
-    have hs := besselFrame_selfGram (R := ℂ) (ϱ := r) (κ := κ) (N := 1)
-    simp only [Equiv.coe_refl] at h hs
-    rw [← h, ← mulVec_mulVec, ← mulVec_mulVec (M := γ.val.val), ← hγx, mulVec_mulVec, hs,
-      single_mulVec_eq, Pi.smul_single_one, neg_one_mul]
+    simpa using frameGram_mulVec_eq_single_of_mulVec_eq (middleGram (κ := κ) (1 : ℂ)) hxx'
   refine ⟨x, c, ?_, by simpa [c] using hx'z, ?_, ?_⟩
   · exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_star_mul_self.2 (by
       rw [star_mul_self_last_eq_of_mulVec_eq hγx, hx'z, star_one, one_mul]))
