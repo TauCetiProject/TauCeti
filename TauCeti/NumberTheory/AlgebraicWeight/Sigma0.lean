@@ -274,7 +274,7 @@ theorem algWeightNormalizedChar_map {R' : Type*} [CommSemiring R'] (f : R →+* 
     algWeightNormalizedChar hϖ (fun i ↦ f.comp (σ i)) s =
       (f : R →*₀ R').comp (algWeightNormalizedChar hϖ σ s) := by
   rw [algWeightNormalizedChar_eq_normalizedChar, algWeightNormalizedChar_eq_normalizedChar,
-    normalizedChar_map, algWeightUnitsChar_map]
+    comp_normalizedChar, algWeightUnitsChar_map]
   -- both sides are the normalized character of `u ↦ f (∏ i, σ i u ^ s i)`
   rfl
 

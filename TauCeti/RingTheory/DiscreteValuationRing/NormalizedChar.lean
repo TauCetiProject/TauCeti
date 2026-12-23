@@ -38,7 +38,7 @@ characters `ν` for `ϖ` and `ν'` for `v ϖ`, with `v` a unit, satisfy `ν x = 
 * `IsDiscreteValuationRing.eq_normalizedChar_iff`: the normalized character is the unique
   multiplicative extension of `ν₀` with `ν ϖ = 1`.
 * `IsDiscreteValuationRing.isUnit_normalizedChar`: `ν x` is a unit for `x ≠ 0`.
-* `IsDiscreteValuationRing.normalizedChar_map`: normalization commutes with composition with a
+* `IsDiscreteValuationRing.comp_normalizedChar`: normalization commutes with composition with a
   homomorphism `M →*₀ N`.
 * `IsDiscreteValuationRing.map_eq_pow_mul_normalizedChar`: `χ x = χ(ϖ) ^ ord x · ν(x)` for the
   normalized character `ν` of the restriction of `χ` to the units.
@@ -143,7 +143,7 @@ theorem isUnit_normalizedChar {x : O} (hx : x ≠ 0) : IsUnit (normalizedChar h�
 
 /-- Composing a normalized character with a homomorphism `f : M →*₀ N` gives the normalized
 character of the composite of `ν₀` with `f`. -/
-theorem normalizedChar_map {N : Type*} [MonoidWithZero N] (f : M →*₀ N) :
+theorem comp_normalizedChar {N : Type*} [MonoidWithZero N] (f : M →*₀ N) :
     f.comp (normalizedChar hϖ ν₀) = normalizedChar hϖ ((f : M →* N).comp ν₀) :=
   (eq_normalizedChar_iff hϖ _).mpr ⟨by simp, fun u ↦ by simp⟩
 
