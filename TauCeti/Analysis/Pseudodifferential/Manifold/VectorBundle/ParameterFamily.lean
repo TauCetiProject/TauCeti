@@ -106,10 +106,11 @@ two consecutive such orders, and the complex interpolation of operators on the S
 `A_y^{-θ} - A_{y₀}^{-θ}` there by its norms at those two orders.
 
 Families in which the density varies with `y` reduce to this case by a change of density
-(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density`). Families in
-which the Hermitian metric of `E` varies with `y` are not treated. Families conjugated by invertible
-operators of order `0` are
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Conj`.
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density`). Families
+conjugated by invertible operators of order `0` are
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Conj`, and families in
+which the Hermitian metric of `E` varies with `y` reduce to them
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Metric`).
 
 ## References
 
