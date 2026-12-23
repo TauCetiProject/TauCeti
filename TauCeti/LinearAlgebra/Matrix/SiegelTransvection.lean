@@ -113,6 +113,15 @@ theorem siegelTransvection_def (Q : Matrix n n R) (σ : R →+* R) (ε : R) (u w
       1 + vecMulVec (w + c • u) ((σ ∘ u) ᵥ* Q) - ε • vecMulVec u ((σ ∘ w) ᵥ* Q) :=
   (rfl)
 
+/-- The entry `(i, j)` of the Siegel transformation `S(u, w, c)` is
+`δ_{ij} + (w_i + c u_i) (σ(u)ᵀ Q)_j - ε u_i (σ(w)ᵀ Q)_j`. -/
+theorem siegelTransvection_apply (Q : Matrix n n R) (σ : R →+* R) (ε : R) (u w : n → R) (c : R)
+    (i j : n) :
+    Q.siegelTransvection σ ε u w c i j =
+      (1 : Matrix n n R) i j + (w i + c * u i) * ((σ ∘ u) ᵥ* Q) j -
+        ε * (u i * ((σ ∘ w) ᵥ* Q) j) := by
+  simp [siegelTransvection_def, vecMulVec_apply]
+
 /-- For `w = 0`, the Siegel transformation `S(u, 0, c)` is the unitary transvection `τ_{u,c}`. -/
 @[simp]
 theorem siegelTransvection_zero_eq_unitaryTransvection (c : R) :

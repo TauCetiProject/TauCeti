@@ -17,7 +17,7 @@ import Mathlib.Topology.Algebra.MvPolynomial
 
 For `g` outside an algebraic set `S`, almost every exponential translation
 `linearExp ρ (B u) * g` stays outside `S`. The image of `B` must lie in the
-tangent space of a closed subgroup. This allows a transverse return
+tangent space of a subgroup. This allows a transverse return
 argument to choose a small correction outside the exceptional set.
 -/
 
@@ -35,21 +35,21 @@ variable {k : ℕ} {G ι : Type*}
 
 variable [Group G] [TopologicalSpace G]
   [Fintype ι] [DecidableEq ι] {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
-  (hρ : IsClosedEmbedding ρ) {N : Subgroup G}
+  (hρ : IsEmbedding ρ) {N : Subgroup G}
   {B : (Fin k → ℝ) →L[ℝ] Matrix ι ι ℝ}
 
 include hρ in
 /-- Almost every left translation along a linear family of tangent vectors
 keeps a point outside an algebraic set. -/
-theorem ae_linearExp_mul_notMem_of_isAlgebraicSet (hN : IsClosed (N : Set G))
+theorem ae_linearExp_mul_notMem_of_isAlgebraicSet
     (hB : ∀ u, B u ∈ linearTangent ρ N) {S : Set G}
     (hS : IsAlgebraicSet (matrixCoordinates ρ) S) {g : G} (hg : g ∉ S) :
     ∀ᵐ u ∂volume, linearExp ρ (B u) * g ∉ S := by
   let := hρ.isInducing.isTopologicalGroup ρ
   obtain ⟨p, hp, hn⟩ := not_forall.mp (mt (isAlgebraicSet_iff.mp hS g) hg) |>.imp fun _ ↦ not_imp.mp
   let F (u) := matrixCoordinates ρ (linearExp ρ (B u) * g)
-  have hmap (u) := TauCeti.map_linearExp hρ hN (hB u)
-  have hcont := continuous_linearExp hρ hN B.continuous hB
+  have hmap (u) := TauCeti.map_linearExp hρ.injective (hB u)
+  have hcont := continuous_linearExp hρ B.continuous hB
   have hc : Continuous F :=
     (continuous_matrixCoordinates hρ.continuous).comp (hcont.mul_const _)
   have he : eval (F 0) p ≠ 0 := by simpa [F, linearExp_zero hρ.injective] using hn
