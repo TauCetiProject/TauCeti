@@ -79,9 +79,8 @@ theorem IsWeakForm.finitePart_meromorphicFunction_ofQuotient_mk {F : ℍ → ℂ
 /-- The meromorphic function on `X_H` of a weight-zero weak form has no pole on the image of `ℍ`. -/
 theorem IsWeakForm.meromorphicFunction_mem_holomorphicSubalgebra {F : ℍ → ℂ}
     (hF : IsWeakForm H 0 F) :
-    hF.meromorphicFunction ∈ holomorphicSubalgebra (Set.range ofQuotient) := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
-  exact fun τ ↦ by simp
+    hF.meromorphicFunction ∈ holomorphicSubalgebra (Set.range ofQuotient) :=
+  mem_holomorphicSubalgebra_range_ofQuotient_iff.2 fun τ ↦ by simp
 
 /-- The Laurent `q`-expansion at a cusp datum `D` of the meromorphic function on `X_H` of a
 weight-zero weak form `F` is the Laurent expansion at `i∞` of `F` read in the scaling of `D`. -/

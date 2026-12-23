@@ -25,6 +25,8 @@ at `q = 0`.
 
 * `Subgroup.CompactifiedQuotient.meromorphicFunction_ext`: meromorphic functions on the
   compactified quotient are determined by their values on the coarse quotient.
+* `Subgroup.CompactifiedQuotient.mem_holomorphicSubalgebra_range_ofQuotient_iff`: being holomorphic
+  on the coarse quotient means having no pole at the orbit of any point of the upper half-plane.
 * `Subgroup.CompactifiedQuotient.ext_of_evalFiniteOn`: the same for functions without poles on the
   coarse quotient, in terms of their complex values there.
 * `Subgroup.CompactifiedQuotient.periodic_finitePart`: the pullback read in the scaling of `D` has
@@ -52,6 +54,14 @@ theorem meromorphicFunction_ext {F G : MeromorphicFunction Γ.CompactifiedQuotie
     rintro _ ⟨p, rfl⟩
     induction p using Quotient.inductionOn with
     | h z => exact h z
+
+/-- A meromorphic function on the compactified quotient is holomorphic on the coarse quotient
+exactly when it has no pole at the orbit of any point of the upper half-plane. -/
+theorem mem_holomorphicSubalgebra_range_ofQuotient_iff
+    {F : MeromorphicFunction Γ.CompactifiedQuotient} :
+    F ∈ MeromorphicFunction.holomorphicSubalgebra (Set.range ofQuotient) ↔
+      ∀ z : ℍ, F (ofQuotient (Quotient.mk _ z)) ≠ OnePoint.infty := by
+  rw [MeromorphicFunction.mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
 
 /-- Two meromorphic functions on the compactified quotient without poles on the coarse quotient are
 equal when their complex values at the orbit of every point of the upper half-plane are. -/

@@ -33,7 +33,7 @@ to `aP + bQ` is injective on every fibre
 the universal level-three normal form (`ModuliProblem.gammaNaiveThreeRepresentableBy`): its base
 `B × Spec ℤ[1/3, ζ₃][μ, 1/(μ³ - 1)]` is the fine moduli scheme of naive full level three over `B`.
 It is affine over `B`, and affine when `B` is (`EllObj.isAffineHom_prodCurve_structureMap` and
-`EllObj.isAffine_prodCurve_base`). No hypothesis on `B` is needed: a naive `[Γ(3)]`-structure can
+`AlgebraicGeometry.isAffine_prod`). No hypothesis on `B` is needed: a naive `[Γ(3)]`-structure can
 only exist over a base on which `3` is invertible, and the coefficient ring already contains `1/3`.
 Over `B = Spec ℤ[1/3]` this is the affine universal family of naive full level three of Katz and
 Mazur (KM 2.2.11), one of the two rigidifiers through which they prove that a relatively

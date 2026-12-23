@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.XOne.FunctionFie
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Affine.Product
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
@@ -221,22 +222,17 @@ private theorem isFractionRing_complexYOneToMeromorphic (hN : 4 ≤ N) :
         ⟨_, (congrArg Subtype.val (complexYOneToHolomorphic_snd_yOneι hN (.up _))).trans
           (coe_tateCoordinateHom_X_one hN)⟩
 
-/-- The isomorphism `ℂ(Y₁(N)_ℂ) ≃ M(X₁(N))` of rings, with its values on regular functions. -/
-private theorem exists_functionField_ringEquiv (hN : 4 ≤ N) :
-    haveI := isIntegral_complexYOne hN
-    haveI : Nonempty (⊤ : (complexYOne N).Opens) := ⟨⟨genericPoint _, trivial⟩⟩
-    ∃ e : (complexYOne N).functionField ≃+*
-        MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient,
-      ∀ t, e ((complexYOne N).germToFunctionField ⊤ t) = complexYOneToHolomorphic hN t := by
-  have := isIntegral_complexYOne hN
-  have : Nonempty (⊤ : (complexYOne N).Opens) := ⟨⟨genericPoint _, trivial⟩⟩
-  let := (complexYOneToMeromorphic hN).toAlgebra
-  have := isFractionRing_complexYOneToMeromorphic hN
-  have := functionField_isFractionRing_of_isAffineOpen _ _ (isAffineOpen_top (complexYOne N))
-  let e := IsLocalization.algEquiv (nonZeroDivisors Γ(complexYOne N, ⊤))
-    (complexYOne N).functionField
-    (MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient)
-  exact ⟨e.toRingEquiv, e.commutes⟩
+/-- The inclusion of the regular functions on `Y₁(N)_ℂ` in the meromorphic functions on `X₁(N)` is
+`ℂ`-linear. -/
+private theorem isScalarTower_complexYOneToMeromorphic (hN : 4 ≤ N) :
+    letI := (complexYOneToMeromorphic hN).toAlgebra
+    letI := (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N)).toAlgebra
+    IsScalarTower ℂ Γ(complexYOne N, ⊤)
+      (MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient) :=
+  letI := (complexYOneToMeromorphic hN).toAlgebra
+  letI := (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N)).toAlgebra
+  .of_algebraMap_eq fun c ↦
+    (congrArg Subtype.val (complexYOneToHolomorphic_baseRingToGlobalSections hN c)).symm
 
 /-- **The function field of `Y₁(N)_ℂ` is the field of meromorphic functions on `X₁(N)`.** For
 `N ≥ 4`, the isomorphism over `ℂ` from the field of rational functions on the scheme `Y₁(N)_ℂ` to
@@ -248,10 +244,13 @@ noncomputable def complexYOneFunctionFieldEquiv (hN : 4 ≤ N) :
     (complexYOne N).functionField ≃ₐ[ℂ]
       MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient :=
   haveI := isIntegral_complexYOne hN
-  AlgEquiv.ofCommutes (e := (exists_functionField_ringEquiv hN).choose) fun c ↦ by
-    rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
-      Scheme.baseRingToFunctionField_apply, (exists_functionField_ringEquiv hN).choose_spec,
-      complexYOneToHolomorphic_baseRingToGlobalSections, Subalgebra.coe_algebraMap]
+  letI := (complexYOneToMeromorphic hN).toAlgebra
+  letI := (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N)).toAlgebra
+  haveI := isFractionRing_complexYOneToMeromorphic hN
+  haveI := isScalarTower_complexYOneToMeromorphic hN
+  (isAffineOpen_top (complexYOne N)).fromSpec.functionFieldAlgEquivOfIsOpenImmersion
+    (by rw [IsAffineOpen.fromSpec_top, Iso.inv_comp_eq, Scheme.isoSpec_hom]
+        exact (Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections _ ℂ).symm) _
 
 /-- On regular functions, `complexYOneFunctionFieldEquiv` is `complexYOneToHolomorphic`. -/
 @[simp]
@@ -260,8 +259,22 @@ theorem complexYOneFunctionFieldEquiv_germToFunctionField (hN : 4 ≤ N)
     haveI := isIntegral_complexYOne hN
     haveI : Nonempty (⊤ : (complexYOne N).Opens) := ⟨⟨genericPoint _, trivial⟩⟩
     complexYOneFunctionFieldEquiv hN ((complexYOne N).germToFunctionField ⊤ t) =
-      complexYOneToHolomorphic hN t :=
-  (exists_functionField_ringEquiv hN).choose_spec t
+      complexYOneToHolomorphic hN t := by
+  have := isIntegral_complexYOne hN
+  let := (complexYOneToMeromorphic hN).toAlgebra
+  let := (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N)).toAlgebra
+  have := isFractionRing_complexYOneToMeromorphic hN
+  have := isScalarTower_complexYOneToMeromorphic hN
+  let hU := isAffineOpen_top (complexYOne N)
+  have : Nonempty (hU.fromSpec ''ᵁ ⊤) := ⟨⟨hU.fromSpec (Classical.arbitrary _), ⟨_, trivial, rfl⟩⟩⟩
+  have h := congr($(hU.presheaf_map_fromSpec_appIso_hom ⊤) t)
+  rw [Subsingleton.elim (TopologicalSpace.Opens.leTop _) (𝟙 _), op_id,
+    CategoryTheory.Functor.map_id, Category.comp_id] at h
+  -- restrict `t` to the image of the chart, which is all of `Y₁(N)_ℂ`
+  rw [← (complexYOne N).presheaf.germ_res_apply (homOfLE (le_top : hU.fromSpec ''ᵁ ⊤ ≤ ⊤)) _ _ t]
+  refine (Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion_germToFunctionField _ _ _ _).trans ?_
+  refine (congrArg (algebraMap _ _ <| (Scheme.ΓSpecIso _).hom ·) h).trans ?_
+  simp [RingHom.algebraMap_toAlgebra]
 
 /-- **Values of rational functions.** Let `t` be a regular function on an open subset `U` of
 `Y₁(N)_ℂ` and `z ∈ ℍ` with `u₁(z) = (E_z, 1 / N)` in `U`. The meromorphic function on `X₁(N)`

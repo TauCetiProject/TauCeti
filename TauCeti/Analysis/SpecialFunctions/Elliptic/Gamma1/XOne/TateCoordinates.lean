@@ -143,7 +143,7 @@ theorem isUnit_tateNormalForm_tateMeromorphicFunction_Δ (hN : 4 ≤ N) :
 
 /-- For `N ≥ 4`, the homomorphism from `ℤ[A, B][Δ⁻¹]` to the functions on `X₁(N)` without poles on
 the image of `ℍ` that sends `A` and `B` to the Tate coordinates `a` and `b`. -/
-noncomputable def tateCoordinateHom (hN : 4 ≤ N) :
+def tateCoordinateHom (hN : 4 ≤ N) :
     UniversalTate.Ring →+*
       holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))) :=
   UniversalTate.lift (isUnit_tateNormalForm_tateMeromorphicFunction_Δ hN)

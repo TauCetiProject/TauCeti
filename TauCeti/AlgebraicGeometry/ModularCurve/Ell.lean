@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
+public import TauCeti.AlgebraicGeometry.Limits.Affine.Product
 public import Mathlib.CategoryTheory.FiberedCategory.Fibered
 
 /-!
@@ -565,10 +566,6 @@ theorem zero_prodCurveProj :
 instance isAffineHom_prodCurve_structureMap [IsAffine M] :
     IsAffineHom (prodCurve B C).structureMap :=
   MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
-
-/-- The base of `prodCurve B C` is affine when `B` and `M` are. -/
-instance isAffine_prodCurve_base [IsAffine B] [IsAffine M] : IsAffine (prodCurve B C).base :=
-  isAffine_of_isAffineHom (prodCurve B C).structureMap
 
 variable {B C}
 
