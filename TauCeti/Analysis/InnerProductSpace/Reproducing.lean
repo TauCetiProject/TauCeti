@@ -15,9 +15,10 @@ import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 
 Pairing with the kernel vector `RKHS.kerFun H x 1` of a real or complex RKHS evaluates at `x`
 (`RKHS.kerFun_one_inner`). The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate
-symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the
-kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of
-`‖h x‖²` over the unit ball of `H` (`RKHS.isGreatest_norm_apply_sq`).
+symmetric (`RKHS.kernel_one_eq_conj`), hence symmetric for real scalars (`RKHS.kernel_one_comm`),
+and its diagonal value at `x` is the squared norm of the kernel vector `RKHS.kerFun H x 1`
+(`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of `‖h x‖²` over the unit ball of `H`
+(`RKHS.isGreatest_norm_apply_sq`).
 
 Its expansion over an orthonormal or Hilbert basis is Mathlib's `RKHS.sum_outerKernel` and
 `RKHS.hasSum_outerKernel_apply`, evaluated at `1`.
@@ -106,6 +107,17 @@ theorem exists_norm_le_and_coe_eq_iff (m : X → 𝕜) {M : ℝ} (hM : 0 ≤ M) 
 end RKHS
 
 namespace RKHS
+
+section Real
+
+variable {H X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [RKHS ℝ H X ℝ]
+
+/-- **Symmetry of a real scalar reproducing kernel**: `K(x, y) = K(y, x)`. -/
+theorem kernel_one_comm (x y : X) : kernel H x y 1 = kernel H y x 1 := by
+  simpa using kernel_one_eq_conj (H := H) x y
+
+end Real
 
 section MinimalNorm
 
