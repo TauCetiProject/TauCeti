@@ -76,7 +76,7 @@ theorem isTwoRho_linearCombination_simpleTorus_iff {c : ι →₀ ℤ} :
   rw [isTwoRho_iff, ← Finsupp.range_linearCombination, and_iff_right (LinearMap.mem_range_self _ c)]
   refine forall_congr' fun i => ?_
   have hd : (D.symmetrizer i : ℤ) ≠ 0 := by exact_mod_cast (D.symmetrizer_pos i).ne'
-  rw [pairing_root_linearCombination_simpleTorus, mul_comm, mul_left_inj' hd]
+  rw [pairing_root_linearCombination_eq_symmetrizer_mul, mul_comm, mul_left_inj' hd]
 
 variable (D) in
 /-- Some coweight represents `2ρ` if and only if some vector of the root lattice pairs to `2` with
@@ -103,7 +103,7 @@ theorem IsTwoRho.eq_of_det_ne_zero [Fintype ι] [DecidableEq ι] (hdet : D.carta
   have h0 : D.cartan.mulVec c = 0 := funext fun i => by
     refine mul_left_cancel₀ (Int.natCast_ne_zero.2 (D.symmetrizer_pos i).ne') ?_
     rw [← pairing_linearCombination_root_coroot_eq_mulVec,
-      ← pairing_root_linearCombination_simpleTorus, hc]
+      ← pairing_root_linearCombination_eq_symmetrizer_mul, hc]
     simp [hy, hy']
   have hc0 : c = 0 := DFunLike.coe_injective (Matrix.eq_zero_of_mulVec_eq_zero hdet h0)
   rw [← sub_eq_zero, ← hc, hc0, map_zero]

@@ -55,7 +55,7 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
   entry at `i` of the Cartan matrix applied to `c`.
 * `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
   independent.
-* `TauCeti.CartanDatum.pairing_root_linearCombination_simpleTorus`: `y = Σ cⱼdⱼhⱼ` satisfies
+* `TauCeti.CartanDatum.pairing_root_linearCombination_eq_symmetrizer_mul`: `y = Σ cⱼdⱼhⱼ` satisfies
   `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for `x = Σ cⱼαⱼ`.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
@@ -381,7 +381,7 @@ lemma pairing_root_linearCombination (i : ι) (c : ι →₀ ℤ) :
 
 /-- Replacing each `αⱼ` by the toral direction `dⱼhⱼ` in the root lattice vector `x = Σ cⱼαⱼ` gives
 `y = Σ cⱼdⱼhⱼ` with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for all `i`. -/
-lemma pairing_root_linearCombination_simpleTorus (c : ι →₀ ℤ) (i : ι) :
+lemma pairing_root_linearCombination_eq_symmetrizer_mul (c : ι →₀ ℤ) (i : ι) :
     D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
       D.symmetrizer i * D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) := by
   rw [pairing_root_linearCombination, simpleTorus_def, map_nsmul, nsmul_eq_mul]
