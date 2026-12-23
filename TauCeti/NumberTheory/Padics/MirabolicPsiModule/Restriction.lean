@@ -126,9 +126,10 @@ theorem φ_injective : Function.Injective D.φ :=
 theorem ψ_surjective : Function.Surjective D.ψ :=
   Function.LeftInverse.surjective D.ψ_φ_apply
 
-/-- **Colmez's law `ψ u(p b) φ = u(b)`**, the form in which `ψ φ = id` is usually stated. -/
-theorem ψ_comp_ρ_mul_comp_φ (b : ℤ_[p]) :
-    D.ψ ∘ₗ D.ρ ⟨.ofAdd ((p : ℤ_[p]) * b), 1⟩ ∘ₗ D.φ = D.ρ ⟨.ofAdd b, 1⟩ := by
+/-- **Colmez's law `ψ u(p b) φ = u(b)`**, the form in which `ψ φ = id` is usually stated,
+here for any diagonal unit `a`: `ψ ρ(p b, a) φ = ρ(b, a)`. Colmez's law is the case `a = 1`. -/
+theorem ψ_comp_ρ_mul_comp_φ (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
+    D.ψ ∘ₗ D.ρ ⟨.ofAdd ((p : ℤ_[p]) * b), a⟩ ∘ₗ D.φ = D.ρ ⟨.ofAdd b, a⟩ := by
   ext z
   rw [LinearMap.comp_apply, LinearMap.comp_apply, MirabolicPsiModule.ψ_ρ_apply, ψ_φ_apply]
 
@@ -149,9 +150,9 @@ theorem ψ_pow_φ_pow_apply (n : ℕ) (z : M) : (D.ψ ^ n) ((D.φ ^ n) z) = z :=
   rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
   exact Function.LeftInverse.iterate D.ψ_φ_apply n z
 
-/-- `ψⁿ (u(pⁿ c) (φⁿ z)) = u(c) z`. -/
-theorem ψ_pow_ρ_φ_pow_apply_mul (n : ℕ) (c : ℤ_[p]) (z : M) :
-    (D.ψ ^ n) (D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * c), 1⟩ ((D.φ ^ n) z)) = D.ρ ⟨.ofAdd c, 1⟩ z := by
+/-- `ψⁿ (ρ(pⁿ c, a) (φⁿ z)) = ρ(c, a) z`; for `a = 1` this is `ψⁿ (u(pⁿ c) (φⁿ z)) = u(c) z`. -/
+theorem ψ_pow_ρ_φ_pow_apply_mul (n : ℕ) (c : ℤ_[p]) (a : ℤ_[p]ˣ) (z : M) :
+    (D.ψ ^ n) (D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * c), a⟩ ((D.φ ^ n) z)) = D.ρ ⟨.ofAdd c, a⟩ z := by
   rw [MirabolicPsiModule.ψ_pow_ρ_apply, ψ_pow_φ_pow_apply]
 
 /-- `ψⁿ (u(c) (φⁿ z)) = 0` unless `pⁿ` divides `c`. -/
@@ -333,14 +334,21 @@ theorem ρ_resBall_apply (g : AffineGroup ℤ_[p]) (n : ℕ) (c : ℤ_[p]) (z : 
   simp only [mul_zero] at hφ hψ
   rw [resBall_apply, resBall_apply, h₁, ← hφ, ← hψ, h₂]
 
+/-- **`Res_{pℤ_p} + Res_{ℤ_pˣ} = id`**: the partition of the identity into the residue classes
+modulo `p`, with the class of `0` written as `Res_{pℤ_p} = φ ψ`. -/
+theorem φ_comp_ψ_add_sum_Ico_resBall_one :
+    D.φ ∘ₗ D.ψ + ∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p]) = LinearMap.id := by
+  have h := D.sum_resBall 1
+  rwa [pow_one, Finset.sum_range_eq_add_Ico _ (Fact.out : p.Prime).pos, Nat.cast_zero,
+    resBall_one_zero] at h
+
 /-- **The image of `Res_{ℤ_pˣ}` is the kernel of `ψ`**: `Res_{ℤ_pˣ}`, the sum of the
 restrictions to the nonzero residue classes modulo `p`, is orthogonal to `Res_{pℤ_p} = φ ψ`, and
 together with it partitions the identity. -/
 theorem range_sum_Ico_resBall_one :
     LinearMap.range (∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p])) = LinearMap.ker D.ψ := by
-  have hpart (z : M) : D.φ (D.ψ z) + (∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p])) z = z := by
-    simpa [Finset.sum_range_eq_add_Ico _ (Fact.out : p.Prime).pos, resBall_one_zero] using
-      LinearMap.congr_fun (D.sum_resBall 1) z
+  have hpart (z : M) : D.φ (D.ψ z) + (∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p])) z = z :=
+    LinearMap.congr_fun D.φ_comp_ψ_add_sum_Ico_resBall_one z
   refine le_antisymm ?_ fun z hz ↦ ⟨z, by simpa [LinearMap.mem_ker.mp hz] using hpart z⟩
   rintro _ ⟨y, rfl⟩
   refine LinearMap.mem_ker.mpr (D.φ_injective ?_)
@@ -349,7 +357,7 @@ theorem range_sum_Ico_resBall_one :
   have hi0 : PadicInt.toZModPow 1 (0 : ℤ_[p]) ≠ PadicInt.toZModPow 1 (i : ℤ_[p]) := by
     obtain ⟨hi1, hip⟩ := Finset.mem_Ico.mp hi
     rw [map_zero, map_natCast, ne_comm, Ne, ZMod.natCast_eq_zero_iff, pow_one]
-    exact fun h ↦ (Nat.eq_zero_of_dvd_of_lt h hip ▸ hi1 : 1 ≤ 0).not_gt Nat.one_pos
+    exact fun h ↦ by have := Nat.eq_zero_of_dvd_of_lt h hip; omega
   rw [← LinearMap.comp_apply, resBall_comp_resBall]
   simp only [hi0, ↓reduceIte, LinearMap.zero_apply]
 
@@ -361,10 +369,7 @@ variable {M : Type*} [AddCommGroup M] [Module R M] (D : MirabolicPhiPsiModule p 
 classes modulo `p` is `id - φ ψ`. -/
 theorem sum_Ico_resBall_one :
     ∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p]) = LinearMap.id - D.φ ∘ₗ D.ψ := by
-  have h := D.sum_resBall 1
-  rw [pow_one, Finset.sum_range_eq_add_Ico _ (Fact.out : p.Prime).pos, Nat.cast_zero,
-    resBall_one_zero] at h
-  rw [← h, add_sub_cancel_left]
+  rw [← D.φ_comp_ψ_add_sum_Ico_resBall_one, add_sub_cancel_left]
 
 end AddCommGroup
 

@@ -221,7 +221,7 @@ private theorem phiMeasure_restrictResidue_zero_psiMeasure (n : ℕ) (μ : D(ℤ
       rw [PadicInt.toZModPow_eq_zero_iff_dvd, PadicInt.toZModPow_eq_zero_iff_dvd, pow_succ',
         mul_dvd_mul_iff_left (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)]
     rw [pMultiplesIndicator_eq_one (dvd_mul_right _ _), PadicInt.divideByP_mul, one_mul]
-    exact congrArg (· * f ((p : ℤ_[p]) * y)) (if_congr key rfl rfl)
+    simp only [key]
   · have hx' : ¬(p : ℤ_[p]) ^ (n + 1) ∣ x := fun h ↦ hx ((dvd_pow_self _ n.succ_ne_zero).trans h)
     rw [pMultiplesIndicator_eq_zero hx, zero_mul,
       ite_eq_right ((PadicInt.toZModPow_eq_zero_iff_dvd _ _).not.mpr hx'), zero_mul]
