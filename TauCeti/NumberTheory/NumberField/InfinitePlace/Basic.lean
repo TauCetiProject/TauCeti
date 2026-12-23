@@ -111,8 +111,12 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   and the same unramified infinite place are equal.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
   its embedding and the conjugate one.
+* `NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the real
+  part of `w.embedding`.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
   embeddings multiply to `w x ^ w.mult`.
+* `NumberField.InfinitePlace.IsReal.eq_embedding`: a real place is induced by its embedding
+  alone.
 * `NumberField.InfinitePlace.map_ofNat`: an infinite place takes the value `n` at the numeral `n`.
 * `NumberField.InfinitePlace.not_isNonarchimedean`: an infinite place is archimedean.
 * `NumberField.InfinitePlace.under_rat`: an infinite place restricts to the real absolute value
@@ -145,6 +149,13 @@ theorem InfinitePlace.exists_embedding_of_isReal_eq (σ : K →+* ℝ) :
     ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun x ↦ by simp)
   exact ⟨mk _, isReal_iff.mpr (by rwa [embedding_mk_eq_of_isReal hφ]),
     RingHom.ext fun x ↦ Complex.ofReal_injective (by simp [embedding_mk_eq_of_isReal hφ])⟩
+
+/-- A complex embedding `φ` at an infinite place `w` has the same real part as the embedding of
+`w`: `φ` is `w.embedding` or its conjugate. -/
+theorem InfinitePlace.re_apply_eq_re_embedding {φ : K →+* ℂ} {w : InfinitePlace K}
+    (h : InfinitePlace.mk φ = w) (x : K) : (φ x).re = (w.embedding x).re := by
+  rw [← h]
+  rcases embedding_mk_eq φ with h | h <;> simp [h]
 
 /-- A totally real field has no complex infinite places. -/
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
@@ -474,6 +485,19 @@ theorem InfinitePlace.setOf_mk_eq (w : InfinitePlace K) :
   have h := mk_eq_iff (φ := τ) (ψ := w.embedding)
   rw [mk_embedding, ComplexEmbedding.conjugate, star_involutive.eq_iff] at h
   simpa [eq_comm (b := star _)] using h
+
+/-- At a real place `v`, the distinguished embedding `v.embedding` is the only complex embedding
+inducing `v`. -/
+theorem InfinitePlace.IsReal.eq_embedding {v : InfinitePlace K} (hv : v.IsReal)
+    {σ : K →+* ℂ} (h : mk σ = v) : σ = v.embedding := by
+  subst h
+  exact (embedding_mk_eq_of_isReal (isReal_mk_iff.1 hv)).symm
+
+/-- At a real place `v`, at most one complex embedding induces `v`. -/
+theorem InfinitePlace.subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsReal) :
+    Subsingleton {σ : K →+* ℂ // mk σ = v} :=
+  ⟨fun σ τ ↦ Subtype.ext <| (hv.eq_embedding σ.property).trans
+    (hv.eq_embedding τ.property).symm⟩
 
 /-- The product of `‖τ x‖` over the complex embeddings `τ` inducing an infinite place `w` is
 `w x ^ w.mult`. -/
