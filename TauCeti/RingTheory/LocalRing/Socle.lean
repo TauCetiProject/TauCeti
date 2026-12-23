@@ -37,7 +37,6 @@ own Matlis dual.
 
 * `TauCeti.IsLocalRing.isEssential_torsionBySet_maximalIdeal`: in an artinian module over a local
   ring, the socle is essential.
-* `TauCeti.IsLocalRing.maximalIdeal_smul_le_of_covBy`: if `N ⋖ P`, then `m • P ≤ N`.
 * `TauCeti.IsLocalRing.torsionBySet_maximalIdeal_ne_bot`: a nonzero artinian module has a nonzero
   socle.
 * `TauCeti.IsLocalRing.mem_span_singleton_of_mem_torsionBySet`: in a self-injective local ring,
@@ -76,17 +75,6 @@ theorem isEssential_torsionBySet_maximalIdeal [IsArtinian R M] :
     refine (mem_torsionBySet_iff _ _).mpr fun r ↦ ?_
     have hr : r.val ∈ Module.annihilator R A := hann.symm ▸ r.property
     exact congrArg Subtype.val (Module.mem_annihilator.mp hr ⟨a, haA⟩)
-
-/-- Over a local ring with maximal ideal `m`, the quotient of two successive submodules
-`N ⋖ P` is simple, so it is killed by `m`: the submodule `N` contains `m • P`. -/
-theorem maximalIdeal_smul_le_of_covBy {N P : Submodule R M} (h : N ⋖ P) :
-    maximalIdeal R • P ≤ N := by
-  have := (covBy_iff_quot_is_simple h.le).1 h
-  have hann : Module.annihilator R (P ⧸ N.comap P.subtype) = maximalIdeal R :=
-    eq_maximalIdeal IsSimpleModule.annihilator_isMaximal
-  refine smul_le.2 fun r hr x hx ↦ ?_
-  exact (Submodule.Quotient.mk_eq_zero (N.comap P.subtype) (x := r • ⟨x, hx⟩)).1
-    (Module.mem_annihilator.1 (hann ▸ hr) (Submodule.Quotient.mk ⟨x, hx⟩))
 
 /-- A nonzero artinian module over a local ring has a nonzero socle. -/
 theorem torsionBySet_maximalIdeal_ne_bot [IsArtinian R M] [Nontrivial M] :

@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 public import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.Algebra.Module.Lattice.ValuationRing
-import TauCeti.RingTheory.LocalRing.CovBy
+public import TauCeti.RingTheory.LocalRing.CovBy
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
@@ -68,21 +68,16 @@ corresponds to the image of `M` in `κ ⊗[O] L ≅ L ⧸ 𝔪 L`. -/
 noncomputable def neighborSubspaceEquiv (L : fullLattices O K V) :
     (graph O K V).neighborSet (mk L) ≃
       {W : Submodule (ResidueField O) (ResidueField O ⊗[O] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
-  (neighborEquiv L).trans <|
-    (Equiv.subtypeSubtypeEquivSubtype fun h ↦ Set.Ioo_subset_Icc_self h).symm.trans <|
-    (Submodule.iccOrderIsoResidueSubmodule (L : Submodule O V)).toEquiv.subtypeEquiv fun N ↦
-      (Submodule.iccOrderIsoResidueSubmodule_ne_bot_and_ne_top_iff N).symm
+  (neighborEquiv L).trans (Submodule.iooOrderIsoResidueSubmodule (L : Submodule O V)).toEquiv
 
 /-- The subspace of a neighbour `y` corresponds to the representative `neighborEquiv L y` under
 `Submodule.iccOrderIsoResidueSubmodule`. -/
-private theorem coe_neighborSubspaceEquiv_apply (L : fullLattices O K V)
+theorem coe_neighborSubspaceEquiv_apply (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) :
     (neighborSubspaceEquiv L y).val = Submodule.iccOrderIsoResidueSubmodule (L : Submodule O V)
       ⟨neighborEquiv L y, Set.Ioo_subset_Icc_self (neighborEquiv L y).property⟩ := by
-  have h : ((Equiv.subtypeSubtypeEquivSubtype fun h ↦ Set.Ioo_subset_Icc_self h).symm
-      (neighborEquiv L y)).val = ⟨neighborEquiv L y,
-        Set.Ioo_subset_Icc_self (neighborEquiv L y).property⟩ := Subtype.ext (by simp)
-  simp [neighborSubspaceEquiv, h]
+  rw [neighborSubspaceEquiv, Equiv.trans_apply]
+  exact Submodule.coe_iooOrderIsoResidueSubmodule_apply _
 
 /-- **Membership in the subspace of a neighbour.** For `x ∈ L`, the vector `1 ⊗ x` of the
 reduction `κ ⊗[O] L` lies in the subspace attached to a neighbour `y` exactly when `x` lies in
@@ -133,8 +128,7 @@ noncomputable def neighborProjectivizationEquiv (hV : finrank K V = 2) (L : full
 theorem submodule_neighborProjectivizationEquiv (hV : finrank K V = 2) (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) :
     (neighborProjectivizationEquiv hV L y).submodule = (neighborSubspaceEquiv L y).val := by
-  simp [neighborProjectivizationEquiv, coe_neighborSubspaceEquiv_apply,
-    Submodule.submodule_covByCovByEquivProjectivization]
+  simp [neighborProjectivizationEquiv, coe_neighborSubspaceEquiv_apply]
 
 /-- **The tree of `SL₂` is `(q + 1)`-regular.** When `V` is a plane and the residue field of `O`
 has `q` elements, every lattice class has exactly `q + 1` neighbours. -/

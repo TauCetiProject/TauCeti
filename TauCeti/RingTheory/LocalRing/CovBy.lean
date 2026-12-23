@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.SimpleModule.Rank
-import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Order.Interval.Set.OrdConnected
@@ -30,6 +30,8 @@ neighbours of the class of `L` in the tree of lattice classes.
 
 * `Submodule.iccOrderIsoResidueSubmodule`: the submodules between `𝔪 L` and `L` are the subspaces
   of `κ ⊗[R] L`.
+* `Submodule.iooOrderIsoResidueSubmodule`: those strictly between `𝔪 L` and `L` are the proper
+  nonzero subspaces.
 * `Submodule.covByEquivProjectivization`: the submodules of `L` covering `𝔪 L` correspond to the
   lines of `κ ⊗[R] L`.
 * `Submodule.covByCovByEquivProjectivization`: if `κ ⊗[R] L` is a plane, the submodules `N` with
@@ -37,8 +39,7 @@ neighbours of the class of `L` in the tree of lattice classes.
 
 ## Main results
 
-* `Submodule.iccOrderIsoResidueSubmodule_ne_bot_and_ne_top_iff`: the proper nonzero subspaces
-  belong to the submodules strictly between `𝔪 L` and `L`.
+* `Submodule.maximalIdeal_smul_le_of_covBy`: if `N ⋖ L`, then `𝔪 L ≤ N`.
 * `Submodule.maximalIdeal_smul_covBy_iff_finrank_eq_one`: a submodule `N` between `𝔪 L` and `L`
   covers `𝔪 L` exactly when its subspace is a line.
 * `Submodule.maximalIdeal_smul_covBy_and_covBy_iff`: if `κ ⊗[R] L` is a plane, then
@@ -53,6 +54,17 @@ open scoped LinearAlgebra.Projectivization TensorProduct
 namespace Submodule
 
 variable {R V : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup V] [Module R V]
+
+/-- Over a local ring with maximal ideal `𝔪`, the quotient of two successive submodules `N ⋖ L` is
+simple, so it is killed by `𝔪`: the submodule `N` contains `𝔪 L`. -/
+theorem maximalIdeal_smul_le_of_covBy {L N : Submodule R V} (h : N ⋖ L) :
+    maximalIdeal R • L ≤ N := by
+  have := (covBy_iff_quot_is_simple h.le).1 h
+  have hann : Module.annihilator R (L ⧸ N.comap L.subtype) = maximalIdeal R :=
+    eq_maximalIdeal IsSimpleModule.annihilator_isMaximal
+  refine smul_le.2 fun r hr x hx ↦ ?_
+  exact (Submodule.Quotient.mk_eq_zero (N.comap L.subtype) (x := r • ⟨x, hx⟩)).1
+    (Module.mem_annihilator.1 (hann ▸ hr) (Submodule.Quotient.mk ⟨x, hx⟩))
 
 /-- The submodules between `𝔪 L` and `L` are the subspaces of the residue space
 `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/
@@ -94,16 +106,38 @@ theorem iccOrderIsoResidueSubmodule_right (L : Submodule R V)
     (h : L ∈ Set.Icc (maximalIdeal R • L) L) : iccOrderIsoResidueSubmodule L ⟨L, h⟩ = ⊤ :=
   (iccOrderIsoResidueSubmodule L).map_top' (fun N ↦ N.property.2) fun _ ↦ le_top
 
-/-- The subspace corresponding to `N` is proper and nonzero exactly when `N` lies strictly between
-`𝔪 L` and `L`. -/
-theorem iccOrderIsoResidueSubmodule_ne_bot_and_ne_top_iff {L : Submodule R V}
-    (N : Set.Icc (maximalIdeal R • L) L) :
-    iccOrderIsoResidueSubmodule L N ≠ ⊥ ∧ iccOrderIsoResidueSubmodule L N ≠ ⊤ ↔
-      N.val ∈ Set.Ioo (maximalIdeal R • L) L := by
-  have h := N.property.1.trans N.property.2
-  rw [← bot_lt_iff_ne_bot, ← lt_top_iff_ne_top, ← iccOrderIsoResidueSubmodule_left L ⟨le_rfl, h⟩,
-    ← iccOrderIsoResidueSubmodule_right L ⟨h, le_rfl⟩, OrderIso.lt_iff_lt, OrderIso.lt_iff_lt,
-    ← Subtype.coe_lt_coe, ← Subtype.coe_lt_coe, Set.mem_Ioo]
+/-- The submodules strictly between `𝔪 L` and `L` are the proper nonzero subspaces of the residue
+space `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/
+noncomputable def iooOrderIsoResidueSubmodule (L : Submodule R V) :
+    Set.Ioo (maximalIdeal R • L) L ≃o
+      {W : Submodule (ResidueField R) (ResidueField R ⊗[R] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
+  let e := submoduleQuotSMulOrderIso L (maximalIdeal R)
+  (iooOrderIsoQuotientOfMapEq (maximalIdeal R • (⊤ : Submodule R L)) (by simp)).trans
+    { toEquiv := e.toEquiv.subtypeEquiv fun W ↦
+        -- `ResidueField R` is by definition `R ⧸ maximalIdeal R`.
+        ((map_eq_bot_iff e).not.and (map_eq_top_iff e).not).symm
+      map_rel_iff' := e.le_iff_le }
+
+/-- The correspondence for submodules strictly between `𝔪 L` and `L` is the restriction of
+`Submodule.iccOrderIsoResidueSubmodule`. -/
+@[simp]
+theorem coe_iooOrderIsoResidueSubmodule_apply {L : Submodule R V}
+    (N : Set.Ioo (maximalIdeal R • L) L) :
+    (iooOrderIsoResidueSubmodule L N).val =
+      iccOrderIsoResidueSubmodule L ⟨N, Set.Ioo_subset_Icc_self N.property⟩ :=
+  -- By definition, both sides are the images of submodules of `L ⧸ 𝔪 L`, and these agree.
+  congrArg (submoduleQuotSMulOrderIso L (maximalIdeal R))
+    (coe_iooOrderIsoQuotientOfMapEq_apply _ (by simp) N)
+
+/-- The inverse of the correspondence for submodules strictly between `𝔪 L` and `L` is the
+restriction of the inverse of `Submodule.iccOrderIsoResidueSubmodule`. -/
+@[simp]
+theorem coe_iooOrderIsoResidueSubmodule_symm_apply {L : Submodule R V}
+    (W : {W : Submodule (ResidueField R) (ResidueField R ⊗[R] L) // W ≠ ⊥ ∧ W ≠ ⊤}) :
+    ((iooOrderIsoResidueSubmodule L).symm W).val =
+      ((iccOrderIsoResidueSubmodule L).symm W.val).val := by
+  obtain ⟨N, rfl⟩ := (iooOrderIsoResidueSubmodule L).surjective W
+  simp
 
 /-- A submodule `N` between `𝔪 L` and `L` covers `𝔪 L` exactly when the corresponding subspace of
 the residue space is a line. -/
@@ -132,6 +166,7 @@ noncomputable def covByEquivProjectivization (L : Submodule R V) :
 
 /-- The line corresponding to `N` is the subspace corresponding to `N` under
 `Submodule.iccOrderIsoResidueSubmodule`. -/
+@[simp]
 theorem submodule_covByEquivProjectivization {L : Submodule R V}
     (N : {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ≤ L}) :
     (covByEquivProjectivization L N).submodule =
@@ -140,7 +175,6 @@ theorem submodule_covByEquivProjectivization {L : Submodule R V}
 
 /-- For `x ∈ L`, the vector `1 ⊗ x` lies in the line corresponding to `N` exactly when `x` lies
 in `N`. -/
-@[simp]
 theorem one_tmul_mem_submodule_covByEquivProjectivization_iff {L : Submodule R V}
     (N : {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ≤ L}) (x : L) :
     (1 : ResidueField R) ⊗ₜ[R] x ∈ (covByEquivProjectivization L N).submodule ↔
@@ -165,10 +199,10 @@ covers `𝔪 L`. -/
 private theorem maximalIdeal_smul_covBy_of_lt_of_lt
     (hL : finrank (ResidueField R) (ResidueField R ⊗[R] L) = 2)
     (h₁ : maximalIdeal R • L < N) (h₂ : N < L) : maximalIdeal R • L ⋖ N := by
-  let N' : Set.Icc (maximalIdeal R • L) L := ⟨N, h₁.le, h₂.le⟩
-  exact (maximalIdeal_smul_covBy_iff_finrank_eq_one N').2
-    ((Submodule.ne_bot_and_ne_top_iff_finrank_eq_one_of_finrank_eq_two _ hL).1
-      ((iccOrderIsoResidueSubmodule_ne_bot_and_ne_top_iff N').2 ⟨h₁, h₂⟩))
+  have h := (iooOrderIsoResidueSubmodule L ⟨N, h₁, h₂⟩).property
+  rw [coe_iooOrderIsoResidueSubmodule_apply,
+    Submodule.ne_bot_and_ne_top_iff_finrank_eq_one_of_finrank_eq_two _ hL] at h
+  exact (maximalIdeal_smul_covBy_iff_finrank_eq_one _).2 h
 
 /-- If the residue space `κ ⊗[R] L ≅ L ⧸ 𝔪 L` is a plane, then `𝔪 L ⋖ N ⋖ L` holds for every
 submodule `N` strictly between `𝔪 L` and `L`. -/
@@ -202,16 +236,16 @@ noncomputable def covByCovByEquivProjectivization
 
 /-- The line corresponding to `N` is the subspace corresponding to `N` under
 `Submodule.iccOrderIsoResidueSubmodule`. -/
+@[simp]
 theorem submodule_covByCovByEquivProjectivization
     (hL : finrank (ResidueField R) (ResidueField R ⊗[R] L) = 2)
     (N : {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ⋖ L}) :
     (covByCovByEquivProjectivization L hL N).submodule =
       iccOrderIsoResidueSubmodule L ⟨N.val, N.property.1.le, N.property.2.le⟩ := by
-  simp [covByCovByEquivProjectivization, submodule_covByEquivProjectivization]
+  simp [covByCovByEquivProjectivization]
 
 /-- For `x ∈ L`, the vector `1 ⊗ x` lies in the line corresponding to `N` exactly when `x` lies
 in `N`. -/
-@[simp]
 theorem one_tmul_mem_submodule_covByCovByEquivProjectivization_iff
     (hL : finrank (ResidueField R) (ResidueField R ⊗[R] L) = 2)
     (N : {N : Submodule R V // maximalIdeal R • L ⋖ N ∧ N ⋖ L}) (x : L) :

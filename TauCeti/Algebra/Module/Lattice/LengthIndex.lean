@@ -14,7 +14,7 @@ import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Order.Interval.Set.OrdConnected
-import TauCeti.RingTheory.LocalRing.Socle
+import TauCeti.RingTheory.LocalRing.CovBy
 
 /-!
 # The length index of two lattices
@@ -166,7 +166,7 @@ theorem existsUnique_covBy_covBy {R M : Type*} [CommRing R] [IsLocalRing R] [Add
     fun N₁ N₂ h₁ h₂ ↦ (H N₁ h₁).symm.trans (H N₂ h₂)
   rintro N ⟨hBN, hNA⟩
   refine (hBN.eq_or_eq le_sup_left (sup_le hBN.le ?_)).resolve_left fun h₀ ↦ h𝔪 (h₀ ▸ le_sup_right)
-  exact TauCeti.IsLocalRing.maximalIdeal_smul_le_of_covBy hNA
+  exact maximalIdeal_smul_le_of_covBy hNA
 
 /-- The index of `B` in `A` is at most the length of `A ⧸ (A ⊓ B)`. -/
 theorem lengthIndex_le (A B : Submodule R M) :

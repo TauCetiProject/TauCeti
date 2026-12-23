@@ -58,6 +58,16 @@ theorem mk_mem_iooOrderIsoQuotientOfMapEq_iff {p q : Submodule R M} (r : Submodu
   rw [iooOrderIsoQuotientOfMapEq]
   exact mk_mem_iccOrderIsoQuotientOfMapEq_iff r hr _ x
 
+/-- The open-interval correspondence takes the same values as the correspondence for the closed
+interval. -/
+theorem coe_iooOrderIsoQuotientOfMapEq_apply {p q : Submodule R M} (r : Submodule R q)
+    (hr : r.map q.subtype = p) (N : Set.Ioo p q) :
+    (iooOrderIsoQuotientOfMapEq r hr N).val =
+      iccOrderIsoQuotientOfMapEq r hr ⟨N, Set.Ioo_subset_Icc_self N.property⟩ := by
+  ext x
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp
+
 /-- An ambient representative belongs to the submodule corresponding to `W` in the open-interval
 correspondence exactly when its quotient class belongs to `W`. -/
 @[simp]
