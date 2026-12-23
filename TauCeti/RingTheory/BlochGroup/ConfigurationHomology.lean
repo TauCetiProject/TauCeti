@@ -114,7 +114,7 @@ variable (F)
 theorem configurationCrossRatio_comp_d :
     configurationCrossRatio k F ∘ₗ
       ((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 4 3).hom = 0 := by
-  refine coinvariants_X_hom_ext fun s ↦ ?_
+  ext s
   have h := congrArg (TensorProduct.mk ℤ k (preBloch F) 1)
     (preBlochSymbol_crossRatio_fiveTerm s.injective)
   simp only [map_add, map_sub, map_zero, TensorProduct.mk_apply] at h

@@ -833,6 +833,7 @@ theorem coinvariantsDesc_coinvariantsWord {n : ℕ} (f : (Fin (n + 1) ↪ X) →
     Module.Basis.constr_basis]
 
 /-- Linear maps out of `C_n(X)_G` agreeing on the classes of the words are equal. -/
+@[ext high]
 theorem coinvariants_X_hom_ext {n : ℕ} {f g : (coinvariants k G X).X n →ₗ[k] M}
     (h : ∀ w, f (coinvariantsWord k w) = g (coinvariantsWord k w)) : f = g :=
   LinearMap.ext_on_range (span_range_coinvariantsWord k n) h
@@ -867,7 +868,7 @@ theorem coinvariants_d_eq_zero {n : ℕ} (hn : Odd n) [MulAction.IsMultiplyPretr
     (m : ℕ) : (coinvariants k G X).d n m = 0 := by
   by_cases hm : m + 1 = n
   · subst hm
-    refine ModuleCat.hom_ext (coinvariants_X_hom_ext fun w ↦ ?_)
+    ext w
     rw [coinvariants_d_coinvariantsWord_of_isMultiplyPretransitive k w (configurationFace G X 0 w),
       ite_eq_left (by simpa [Nat.odd_add_one] using hn), ModuleCat.hom_zero, LinearMap.zero_apply]
   · exact (coinvariants k G X).shape _ _ hm
