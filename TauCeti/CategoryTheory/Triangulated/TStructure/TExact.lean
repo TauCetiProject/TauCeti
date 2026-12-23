@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
-public import TauCeti.CategoryTheory.Shift.CommShift
+public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 
 /-!
 # t-exact functors: composition, adjunctions and truncations

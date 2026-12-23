@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Triangulated.HomologicalFunctor
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
 
 /-!
 # Zeroth homology of a `t`-structure
@@ -192,6 +192,7 @@ instance isIso_homologyZero_map_truncGEπ_app (X : C) :
     IsIso (t.homologyZero.map ((t.truncGEπ 0).app X)) :=
   t.isIso_homologyZero_map_of_isIso_truncGE_map _
 
+omit [IsTriangulated C] in
 /-- The case of `mono_homologyZero_map_mor₁_of_isGE` where all three vertices are `≥ 0`: then
 `t.homologyZero` agrees with `t.truncLE 0`, and morphisms from an object of the heart to
 `(t.truncLE 0).obj X` are morphisms to `X`. -/

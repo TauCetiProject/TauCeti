@@ -13,8 +13,11 @@ public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 Let `t` be a t-structure on `C`. An object `X ≤ 0` has a canonical morphism `X ⟶ H⁰ X`, which is
 universal among the morphisms from `X` to objects of the heart. Dually, an object `Y ≥ 0` has a
 canonical morphism `H⁰ Y ⟶ Y`, which is universal among the morphisms from objects of the heart
-to `Y`. So `H⁰` is left adjoint to the inclusion of the heart in `t.le 0`, and right adjoint to
-its inclusion in `t.ge 0`.
+to `Y`.
+
+The resulting bijections `homologyZeroHomEquivOfIsLE` and `homologyZeroHomEquivOfIsGE` are the
+hom-set form of two adjunctions: `H⁰` on `t.le 0` is left adjoint to the inclusion of the heart, and
+`H⁰` on `t.ge 0` is right adjoint to it. This file does not construct these as `Adjunction`s.
 
 ## Main definitions
 
@@ -39,21 +42,6 @@ open Limits Pretriangulated
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (t : TStructure C)
 
-instance (X : t.heart.FullSubcategory) : t.IsLE X.obj 0 := ((t.mem_heart_iff _).1 X.property).1
-
-instance (X : t.heart.FullSubcategory) : t.IsGE X.obj 0 := ((t.mem_heart_iff _).1 X.property).2
-
-instance (n : ℤ) (X : (t.le n).FullSubcategory) : t.IsLE X.obj n := ⟨X.property⟩
-
-instance (n : ℤ) (X : (t.ge n).FullSubcategory) : t.IsGE X.obj n := ⟨X.property⟩
-
-/-- If `Y ≥ 0`, then `τ^{≤ 0} Y ≥ 0`. -/
-instance isGE_truncLE_zero_obj (Y : C) [t.IsGE Y 0] : t.IsGE ((t.truncLE 0).obj Y) 0 := by
-  have : t.IsGE (((t.truncGT 0).obj Y)⟦(-1 : ℤ)⟧) 0 :=
-    have := t.isGE_shift ((t.truncGT 0).obj Y) (0 + 1) (-1) 2
-    t.isGE_of_ge _ 0 2
-  exact t.isGE₂ _ (inv_rot_of_distTriang _ (t.triangleLEGT_distinguished 0 Y)) 0 this ‹_›
-
 section IsLE
 
 /-- The canonical morphism `X ⟶ H⁰ X` for `X ≤ 0`: the inverse of `τ^{≤ 0} X ⟶ X`, followed by
@@ -73,11 +61,9 @@ lemma truncLEι_app_toHomologyZero (X : C) [t.IsLE X 0] :
 lemma toHomologyZero_naturality {X Y : C} (f : X ⟶ Y) [t.IsLE X 0] [t.IsLE Y 0] :
     f ≫ t.toHomologyZero Y = t.toHomologyZero X ≫ (t.homologyZero.map f).hom := by
   rw [← cancel_epi ((t.truncLEι 0).app X)]
-  have h := (t.truncLEι 0).naturality f
-  have h' := (t.truncGEπ 0).naturality ((t.truncLE 0).map f)
-  simp only [Functor.id_map] at h h'
-  rw [← reassoc_of% h, truncLEι_app_toHomologyZero, reassoc_of% h']
-  exact Eq.trans (by simp) (t.truncLEι_app_toHomologyZero_assoc X _).symm
+  have h : (t.truncLE 0).map f ≫ (t.truncLEι 0).app Y = (t.truncLEι 0).app X ≫ f :=
+    (t.truncLEι 0).naturality f
+  simp [← reassoc_of% h, -NatTrans.naturality_assoc]
 
 instance isIso_toHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] : IsIso (t.toHomologyZero X) := by
   dsimp only [toHomologyZero]
@@ -131,13 +117,10 @@ lemma fromHomologyZero_naturality {X Y : C} (f : X ⟶ Y) [t.IsGE X 0] [t.IsGE Y
     (t.homologyZero.map f).hom ≫ t.fromHomologyZero Y = t.fromHomologyZero X ≫ f := by
   rw [← cancel_epi (eqToHom (t.homologyZero_obj_obj X).symm),
     ← cancel_epi ((t.truncGEπ 0).app ((t.truncLE 0).obj X))]
-  have h := (t.truncLEι 0).naturality f
-  have h' := (t.truncGEπ 0).naturality ((t.truncLE 0).map f)
-  simp only [Functor.id_map] at h h'
-  simp only [homologyZero_map_hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
-  rw [truncGEπ_app_fromHomologyZero_assoc, Functor.comp_map, ← reassoc_of% h',
-    truncGEπ_app_fromHomologyZero, h]
+  have h : (t.truncLE 0).map f ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj Y) =
+      (t.truncGEπ 0).app ((t.truncLE 0).obj X) ≫ (t.truncGE 0).map ((t.truncLE 0).map f) :=
+    (t.truncGEπ 0).naturality ((t.truncLE 0).map f)
+  simp [← reassoc_of% h, -NatTrans.naturality_assoc]
 
 instance isIso_fromHomologyZero (Y : C) [t.IsLE Y 0] [t.IsGE Y 0] :
     IsIso (t.fromHomologyZero Y) := by
