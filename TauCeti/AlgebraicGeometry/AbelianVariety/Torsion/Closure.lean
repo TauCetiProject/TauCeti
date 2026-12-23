@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
 Let `A` be an abelian variety over an algebraically closed field `K`. The subgroup
 `A.primeToCharTorsion` of rational points killed by some `n` that is nonzero in `K` (in
 characteristic zero, the whole torsion subgroup), and the `ℓ`-primary component of the rational
-points for a prime `ℓ` that is nonzero in `K`, are divisible groups. By
+points for an `ℓ` that is nonzero in `K`, are divisible groups. By
 `AbelianVariety.range_pointSubgroupClosureIdentityComponentι_of_forall_exists_pow_eq` their Zariski
 closures are connected: each is the image of the abelian subvariety
 `A.pointSubgroupClosureIdentityComponent H`. In particular each of these subgroups is dense in
@@ -67,9 +67,9 @@ theorem dense_primeToCharTorsion_iff :
     fun _ hx _ hn ↦ exists_mem_primeToCharTorsion_pow_eq hx hn
 
 /-- **The closure of the `ℓ`-power torsion is connected.** Over an algebraically closed field in
-which the prime `ℓ` is nonzero, the Zariski closure of the `ℓ`-power torsion points is the image of
+which `ℓ` is nonzero, the Zariski closure of the `ℓ`-power torsion points is the image of
 the abelian subvariety cut out by the identity component of that closure. -/
-theorem range_pointSubgroupClosureIdentityComponentι_primaryComponent {ℓ : ℕ} [Fact ℓ.Prime]
+theorem range_pointSubgroupClosureIdentityComponentι_primaryComponent {ℓ : ℕ}
     (hℓK : (ℓ : K) ≠ 0) :
     Set.range (Hom.toSchemeHom (A.pointSubgroupClosureIdentityComponentι
         (CommGroup.primaryComponent _ ℓ))) =
@@ -79,10 +79,10 @@ theorem range_pointSubgroupClosureIdentityComponentι_primaryComponent {ℓ : �
   range_pointSubgroupClosureIdentityComponentι_of_forall_exists_pow_eq
     fun _ hx _ hn ↦ exists_mem_primaryComponent_pow_eq hℓK hx hn
 
-/-- Over an algebraically closed field in which the prime `ℓ` is nonzero, the `ℓ`-power torsion
+/-- Over an algebraically closed field in which `ℓ` is nonzero, the `ℓ`-power torsion
 points are dense exactly when the identity component of their closure has the dimension of
 `A`. -/
-theorem dense_primaryComponent_iff {ℓ : ℕ} [Fact ℓ.Prime] (hℓK : (ℓ : K) ≠ 0) :
+theorem dense_primaryComponent_iff {ℓ : ℕ} (hℓK : (ℓ : K) ≠ 0) :
     Dense (Over.pointValue ''
         (CommGroup.primaryComponent (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) ℓ :
           Set (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver))) ↔

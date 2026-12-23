@@ -7,20 +7,21 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
-import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
 import TauCeti.GroupTheory.Divisible.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Divisibility of the prime-to-characteristic torsion of an abelian variety
 
-Let `A` be an abelian variety over an algebraically closed field `K`. For every `n` that is
-nonzero in `K`, multiplication by `n` is an isogeny, so every rational point of `A` is an `n`-th
-power of a rational point. Hence the subgroup `A.primeToCharTorsion` of rational points killed by
-some `n` that is nonzero in `K`, and the `ℓ`-primary component of the rational points for a prime
-`ℓ` that is nonzero in `K`, are divisible groups. In characteristic zero every positive integer is
-nonzero in `K`, so `A.primeToCharTorsion` is then the whole torsion subgroup.
+Let `A` be an abelian variety over a separably closed field `K`. For every `n` that is
+nonzero in `K`, multiplication by `n` is a surjective étale isogeny, so every rational point of
+`A` is an `n`-th power of a rational point. Hence the subgroup `A.primeToCharTorsion` of rational
+points killed by some `n` that is nonzero in `K`, and the `ℓ`-primary component of the rational
+points for an `ℓ` that is nonzero in `K`, are divisible groups. In characteristic zero every
+positive integer is nonzero in `K`, so `A.primeToCharTorsion` is then the whole torsion subgroup.
 
 ## Main definitions
 
@@ -28,7 +29,7 @@ nonzero in `K`, so `A.primeToCharTorsion` is then the whole torsion subgroup.
 
 ## Main results
 
-* `AbelianVariety.exists_pow_eq_of_natCast_ne_zero`: over an algebraically closed field, every
+* `AbelianVariety.exists_pow_eq_of_natCast_ne_zero`: over a separably closed field, every
   rational point is an `n`-th power of a rational point when `n` is nonzero in `K`.
 * `AbelianVariety.primeToCharTorsion_le_torsion`, `AbelianVariety.primeToCharTorsion_eq_torsion`
   and `AbelianVariety.primaryComponent_le_primeToCharTorsion`: `A.primeToCharTorsion` consists of
@@ -36,7 +37,7 @@ nonzero in `K`, so `A.primeToCharTorsion` is then the whole torsion subgroup.
   component for every `ℓ` that is nonzero in `K`.
 * `AbelianVariety.exists_mem_primeToCharTorsion_pow_eq`: `A.primeToCharTorsion` is divisible.
 * `AbelianVariety.exists_mem_primaryComponent_pow_eq`: the `ℓ`-primary component of the rational
-  points is divisible for every prime `ℓ` that is nonzero in `K`.
+  points is divisible for every `ℓ` that is nonzero in `K`.
 -/
 
 public section
@@ -52,16 +53,19 @@ universe u
 
 variable {K : Type u} [Field K] (A : AbelianVariety K)
 
-/-- Over an algebraically closed field, every rational point of an abelian variety is an `n`-th
+/-- Over a separably closed field, every rational point of an abelian variety is an `n`-th
 power of a rational point when `n` is nonzero in the field. -/
-theorem exists_pow_eq_of_natCast_ne_zero [IsAlgClosed K] {n : ℕ} (hn : (n : K) ≠ 0)
+theorem exists_pow_eq_of_natCast_ne_zero [IsSepClosed K] {n : ℕ} (hn : (n : K) ≠ 0)
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : ∃ y, y ^ n = x := by
-  -- `[n]` is an isogeny, so it is surjective.
-  have h := isIsogeny_mulBy_of_ne_zero A (n := n) (by rwa [Int.cast_natCast])
-  have := h.isFinite
-  have : Surjective (Hom.toOverHom (mulBy A n)).left := h.surjective
-  obtain ⟨y, hy⟩ := (Hom.toOverHom (mulBy A n)).exists_point_comp_eq_of_surjective x
-  exact ⟨y, by rw [← zpow_natCast, ← comp_toOverHom_mulBy, hy]⟩
+  -- `[n]` is a surjective étale isogeny, so geometric points are `n`-divisible.
+  have hn' : ((n : ℤ) : K) ≠ 0 := by rwa [Int.cast_natCast]
+  have := (isIsogeny_mulBy_of_ne_zero A hn').surjective
+  have := etale_mulBy_of_intCast_ne_zero A hn'
+  -- The unit of `Over (Spec K)` is `Spec K` over itself, viewed as a `K`-algebra over `K`.
+  let e : 𝟙_ (Over (Spec (.of K))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K K))) :=
+    Over.isoMk (Iso.refl _) (by simp)
+  obtain ⟨z, hz⟩ := exists_zpow_eq_of_isSepClosed A n (e.inv ≫ x)
+  exact ⟨e.hom ≫ z, by rw [← MonObj.comp_pow, ← zpow_natCast, hz, Iso.hom_inv_id_assoc]⟩
 
 /-- The subgroup of rational points of `A` killed by some natural number `n` that is nonzero in
 `K`, that is, the torsion points of order prime to the characteristic of `K`. In characteristic
@@ -109,9 +113,9 @@ theorem primaryComponent_le_primeToCharTorsion {ℓ : ℕ} (hℓK : (ℓ : K) �
   obtain ⟨k, hk⟩ := CommGroup.mem_primaryComponent.1 hx
   exact mem_primeToCharTorsion_iff.2 ⟨ℓ ^ k, by rw [Nat.cast_pow]; exact pow_ne_zero k hℓK, hk⟩
 
-variable [IsAlgClosed K]
+variable [IsSepClosed K]
 
-/-- Over an algebraically closed field, `A.primeToCharTorsion` is a divisible group. -/
+/-- Over a separably closed field, `A.primeToCharTorsion` is a divisible group. -/
 theorem exists_mem_primeToCharTorsion_pow_eq {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver}
     (hx : x ∈ A.primeToCharTorsion) {m : ℕ} (hm : 0 < m) :
     ∃ y ∈ A.primeToCharTorsion, y ^ m = x := by
@@ -127,14 +131,14 @@ theorem exists_mem_primeToCharTorsion_pow_eq {x : 𝟙_ (Over (Spec (.of K))) �
   · obtain ⟨y, rfl⟩ := exists_pow_eq_of_natCast_ne_zero A hrK x
     exact ⟨y, ⟨r * k, by rw [Nat.cast_mul]; exact mul_ne_zero hrK hk, by rw [pow_mul, hxk]⟩, rfl⟩
 
-/-- Over an algebraically closed field, the `ℓ`-primary component of the rational points is a
-divisible group for every prime `ℓ` that is nonzero in the field. -/
-theorem exists_mem_primaryComponent_pow_eq {ℓ : ℕ} [hℓ : Fact ℓ.Prime] (hℓK : (ℓ : K) ≠ 0)
+/-- Over a separably closed field, the `ℓ`-primary component of the rational points is a
+divisible group for every `ℓ` that is nonzero in the field. -/
+theorem exists_mem_primaryComponent_pow_eq {ℓ : ℕ} (hℓK : (ℓ : K) ≠ 0)
     {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver} (hx : x ∈ CommGroup.primaryComponent _ ℓ)
     {m : ℕ} (hm : 0 < m) : ∃ y ∈ CommGroup.primaryComponent _ ℓ, y ^ m = x := by
   refine TauCeti.CommGroup.exists_mem_primaryComponent_pow_eq_of_surjective_prime_pow ℓ
-    (fun q hq hqℓ y ↦ ?_) hm x hx
-  obtain rfl := (Nat.prime_dvd_prime_iff_eq hq hℓ.out).1 hqℓ
-  exact exists_pow_eq_of_natCast_ne_zero A hℓK y
+    (fun q _ hqℓ y ↦ ?_) hm x hx
+  obtain ⟨c, rfl⟩ := hqℓ
+  exact exists_pow_eq_of_natCast_ne_zero A (fun h ↦ hℓK (by rw [Nat.cast_mul, h, zero_mul])) y
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
