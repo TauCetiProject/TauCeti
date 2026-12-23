@@ -94,6 +94,7 @@ theorem map_algHom_comp_map_algebraMap {R A B : Type u} [CommRing R] [CommRing A
   exact congrArg _ (congrArg _ (RingHom.ext (AlgHomClass.commutes f)))
 
 /-- The structure morphism of `Spec R` as a scheme over itself is the identity. -/
+@[simp]
 theorem algebraMap_self (R : Type u) [CommRing R] : Spec.algebraMap R R = 𝟙 (Spec (.of R)) := by
   rw [Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
 
