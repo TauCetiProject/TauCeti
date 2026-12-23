@@ -64,7 +64,7 @@ theorem propagator_twoStateGenerator_one_one_one_zero_apply_zero_one :
 /-- **The order of the times is needed for stochasticity.** The rates `[[-1, 1], [1, -1]]` are a
 Q-matrix at every time, but their propagator from `1` back to `0` has a negative entry and is
 not stochastic. -/
-theorem propagator_twoStateGenerator_one_one_one_zero_not_mem_rowStochastic :
+theorem propagator_twoStateGenerator_one_one_one_zero_notMem_rowStochastic :
     propagator (fun _ ↦ twoStateGenerator 1 1) 1 0 ∉ rowStochastic ℝ (Fin 2) := fun h ↦ by
   have h₀ := nonneg_of_mem_rowStochastic h (i := 0) (j := 1)
   rw [propagator_twoStateGenerator_one_one_one_zero_apply_zero_one] at h₀
@@ -93,18 +93,17 @@ theorem propagator_leakyRates (s t : ℝ) :
     propagator (fun _ ↦ leakyRates) s t = Real.exp (-(t - s)) • !![1, t - s; 0, 1] := by
   -- `leakyRates = -1 + N` with `N = [[0, 1], [0, 0]]`, `N² = 0` and `N` commuting with `1`.
   set N : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 0, 0]
-  have hsplit : (t - s) • leakyRates = (-(t - s)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-      (t - s) • N := by
+  have hsplit : (t - s) • leakyRates = (t - s) • N +
+      (-(t - s)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [N]
   have hN : ((t - s) • N) ^ 2 = 0 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [N, sq]
-  have h₁ : exp ((-(t - s)) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) = Real.exp (-(t - s)) • 1 :=
-    exp_real_smul_one _
+  have h₁ : exp ((t - s) • N + (-(t - s)) • 1) = Real.exp (-(t - s)) • exp ((t - s) • N) :=
+    exp_add_real_smul_one (A := Matrix (Fin 2) (Fin 2) ℝ) _ _
   have h₂ : exp ((t - s) • N) = 1 + (t - s) • N := exp_eq_one_add_of_sq_eq_zero ℝ hN
-  rw [propagator_const, hsplit, Matrix.exp_add_of_commute _ _
-      ((Commute.one_left _).smul_left _), h₁, h₂, smul_one_mul]
+  rw [propagator_const, hsplit, h₁, h₂]
   congr 1
   ext i j
   fin_cases i <;> fin_cases j <;> simp [N]
@@ -125,7 +124,7 @@ theorem propagator_leakyRates_zero_one_mulVec_one :
 
 /-- **Rows summing to zero are needed for stochasticity.** The rates `leakyRates` are Metzler,
 but their propagator from `0` to `1` is not stochastic: its first row sums to `2 e⁻¹ ≠ 1`. -/
-theorem propagator_leakyRates_zero_one_not_mem_rowStochastic :
+theorem propagator_leakyRates_zero_one_notMem_rowStochastic :
     propagator (fun _ ↦ leakyRates) 0 1 ∉ rowStochastic ℝ (Fin 2) := fun h ↦ by
   have h₀ := congrFun (one_vecMul_of_mem_rowStochastic h) 0
   rw [propagator_leakyRates_zero_one_mulVec_one] at h₀
