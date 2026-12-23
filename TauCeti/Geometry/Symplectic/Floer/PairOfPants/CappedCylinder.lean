@@ -28,10 +28,14 @@ of `φ_0` the end at `∞` is the translate `z ↦ z + log 4 / (2π)` of its own
 along `φ_0` has components `TauCeti.Floer.cappedCylinderComponent H L v` along a tangent vector `v`
 of the cylinder, and:
 
-* it is `H_0(t) dt` for `s ≥ 2` (`TauCeti.Floer.cappedCylinderComponent_of_two_le`) and `H_∞(t) dt`
-  for `s ≤ -3` (`TauCeti.Floer.cappedCylinderComponent_of_le_neg_three`), whatever the neck length
-  `L ≥ 2`; the capping Hamiltonian `H_1` only enters on the preimage of the end at `1`, a disc in
-  the cylinder about the point that `φ_0` sends to the capped puncture `1`;
+* it is `H_0(t) dt` for `s ≥ 2` (`TauCeti.Floer.cappedCylinderComponent_of_two_le`, and for
+  large `s` together with structures `J_0(t)`,
+  `TauCeti.Floer.eventually_atTop_cappedCylinderComponent_eq`) and `H_∞(t) dt` for `s ≤ -3`
+  (`TauCeti.Floer.cappedCylinderComponent_of_le_neg_three`, and for large `-s` together with
+  structures `J_∞(t)`, `TauCeti.Floer.eventually_cappedCylinderComponent_eq`),
+  whatever the neck length `L ≥ 2`; the capping Hamiltonian `H_1` only enters on the preimage of
+  the end at `1`, a disc in the cylinder about the point that `φ_0` sends to the capped puncture
+  `1`;
 * it has period one in `t` (`TauCeti.Floer.periodic_cappedCylinderComponent`);
 * for `L > 4` and period-one `C^n` Hamiltonians it is `C^n` jointly in the cylinder point and the
   target point (`TauCeti.Floer.contMDiff_cappedCylinderComponent`, for a manifold target, and
@@ -146,6 +150,28 @@ theorem cappedCylinderComponent_of_le_neg_three (hHb : Periodic (Hb inf) 1) (hL 
     plumbedPerturbation_single_inf_one_of_re_endCoord_nonpos hL hone,
     pairOfPantsPerturbation_cylindricalEndLift hHb (by rw [endSign_inf, hw]; linarith)]
   simp [w, Complex.equivRealProdCLM_symm_apply]
+
+open Filter in
+/-- For large `-s`, the capped data on the cylinder are the cylindrical data `(J_∞, 0, H_∞)`, for
+any family `J(s, t)`, such as almost complex structures, that is `J_∞(t)` for large `-s`. -/
+theorem eventually_cappedCylinderComponent_eq {α : Type*} {J : ℝ × ℝ → α} {Jm : ℝ → α}
+    (hHb : Periodic (Hb inf) 1) (hL : 2 ≤ L) (hJm : ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t) :
+    ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t ∧ cappedCylinderComponent Hb L 1 (s, t) = 0 ∧
+      cappedCylinderComponent Hb L Complex.I (s, t) = Hb inf t := by
+  filter_upwards [hJm, eventually_le_atBot (-3)] with s hs hs₃ t
+  refine ⟨hs t, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
+    simp [cappedCylinderComponent_of_le_neg_three hHb hL (z := (s, t)) hs₃]
+
+open Filter in
+/-- For large `s`, the capped data on the cylinder are the cylindrical data `(J_0, 0, H_0)`, for
+any family `J(s, t)`, such as almost complex structures, that is `J_0(t)` for large `s`. -/
+theorem eventually_atTop_cappedCylinderComponent_eq {α : Type*} {J : ℝ × ℝ → α} {Jm : ℝ → α}
+    (hHb : Periodic (Hb zero) 1) (hL : 2 ≤ L) (hJm : ∀ᶠ s in atTop, ∀ t, J (s, t) = Jm t) :
+    ∀ᶠ s in atTop, ∀ t, J (s, t) = Jm t ∧ cappedCylinderComponent Hb L 1 (s, t) = 0 ∧
+      cappedCylinderComponent Hb L Complex.I (s, t) = Hb zero t := by
+  filter_upwards [hJm, eventually_ge_atTop 2] with s hs hs₂ t
+  refine ⟨hs t, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
+    simp [cappedCylinderComponent_of_two_le hHb hL (z := (s, t)) hs₂]
 
 /-- **Periodicity.** The capped datum on the cylinder has period one in the angular coordinate
 `t`. -/

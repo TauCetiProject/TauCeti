@@ -52,6 +52,10 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.intCast_hom_hom_hom`: the integer `n` in the endomorphism ring of a
   commutative group object `A` is the `n`-th power of the identity of `A.X` for the group law on
   points, that is, multiplication by `n`.
+* `CategoryTheory.GrpObj.isMonHom_id_zpow`: multiplication by an integer on a commutative group
+  object is a monoid homomorphism.
+* `CategoryTheory.Functor.map_id_zpow`: a monoidal functor takes the `n`-th power of the identity
+  of a group object to the `n`-th power of the identity of its image.
 * `CategoryTheory.Functor.mapCommGrp_map_intCast` and
   `CategoryTheory.Functor.mapCommGrp_map_natCast`: a braided functor takes multiplication by `n` to
   multiplication by `n`. For group schemes, this is the compatibility of multiplication by `n` with
@@ -241,11 +245,39 @@ end Points
 
 end CategoryTheory.CommGrp
 
+namespace CategoryTheory.GrpObj
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
+
+/-- Multiplication by an integer `n` on a commutative group object, the `n`-th power of the
+identity for the group law on points, is a monoid homomorphism. -/
+instance isMonHom_id_zpow (X : C) [GrpObj X] [IsCommMonObj X] (n : ℤ) : IsMonHom (𝟙 X ^ n) := by
+  rw [← CommGrp.intCast_hom_hom_hom (CommGrp.mk X)]
+  infer_instance
+
+end CategoryTheory.GrpObj
+
 namespace CategoryTheory.Functor
 
 open scoped Obj
 
 universe v u v₁ u₁
+
+section Monoidal
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+  {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal]
+
+/-- A monoidal functor takes the `n`-th power of the identity of a group object `X`, for the group
+law on points, to the `n`-th power of the identity of the image of `X`. For a commutative group
+object this is multiplication by `n`. -/
+@[simp]
+theorem map_id_zpow (X : C) [GrpObj X] (n : ℤ) : F.map (𝟙 X ^ n) = 𝟙 (F.obj X) ^ n :=
+  (map_zpow F.homMonoidHom (𝟙 X) n).trans (congrArg (· ^ n) (F.map_id X))
+
+end Monoidal
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
   {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] [BraidedCategory D]
@@ -259,8 +291,7 @@ theorem mapCommGrp_map_intCast (A : CommGrp C) (n : ℤ) :
   refine CommGrp.hom_ext _ _ ?_
   rw [CommGrp.intCast_hom_hom_hom]
   -- The underlying morphism of `F.mapCommGrp.map g` is `F.map` of the underlying morphism of `g`.
-  exact (congrArg F.map (CommGrp.intCast_hom_hom_hom A n)).trans <|
-    (map_zpow F.homMonoidHom (𝟙 A.X) n).trans (congrArg (· ^ n) (F.map_id A.X))
+  exact (congrArg F.map (CommGrp.intCast_hom_hom_hom A n)).trans (F.map_id_zpow A.X n)
 
 /-- A braided functor takes multiplication by a natural number `n` on a commutative group object `A`
 to multiplication by `n` on the image of `A`. -/

@@ -244,7 +244,7 @@ noncomputable def explicitCup01 : H0 G M →+ H1 G N →+ H1 G P :=
     fun m m' => AddMonoidHom.ext fun x => by
       induction x using QuotientAddGroup.induction_on with
       | _ c =>
-        rw [AddMonoidHom.add_apply, explicitCoeff1_mk, explicitCoeff1_mk, explicitCoeff1_mk,
+        rw [add_apply, explicitCoeff1_mk, explicitCoeff1_mk, explicitCoeff1_mk,
           ← QuotientAddGroup.mk_add]
         exact congrArg (fun z : Z1 G P => (z : H1 G P))
           (Subtype.ext (funext fun g => by simp [coe_cocyclesMap1]))
@@ -308,7 +308,7 @@ noncomputable def explicitCup10 : H1 G M →+ H0 G N →+ H1 G P :=
     fun n n' => AddMonoidHom.ext fun x => by
       induction x using QuotientAddGroup.induction_on with
       | _ c =>
-        rw [AddMonoidHom.add_apply, explicitCoeff1_mk, explicitCoeff1_mk, explicitCoeff1_mk,
+        rw [add_apply, explicitCoeff1_mk, explicitCoeff1_mk, explicitCoeff1_mk,
           ← QuotientAddGroup.mk_add]
         exact congrArg (fun z : Z1 G P => (z : H1 G P))
           (Subtype.ext (funext fun g => by simp [coe_cocyclesMap1]))
@@ -370,7 +370,7 @@ noncomputable def explicitCup02 : H0 G M →+ H2 G N →+ H2 G P :=
     fun m m' => AddMonoidHom.ext fun x => by
       induction x using QuotientAddGroup.induction_on with
       | _ c =>
-        rw [AddMonoidHom.add_apply, explicitCoeff2_mk, explicitCoeff2_mk, explicitCoeff2_mk,
+        rw [add_apply, explicitCoeff2_mk, explicitCoeff2_mk, explicitCoeff2_mk,
           ← QuotientAddGroup.mk_add]
         exact congrArg (fun z : Z2 G P => (z : H2 G P))
           (Subtype.ext (funext fun q => by obtain ⟨g, h⟩ := q; simp [coe_cocyclesMap2]))
@@ -433,7 +433,7 @@ noncomputable def explicitCup20 : H2 G M →+ H0 G N →+ H2 G P :=
     fun n n' => AddMonoidHom.ext fun x => by
       induction x using QuotientAddGroup.induction_on with
       | _ c =>
-        rw [AddMonoidHom.add_apply, explicitCoeff2_mk, explicitCoeff2_mk, explicitCoeff2_mk,
+        rw [add_apply, explicitCoeff2_mk, explicitCoeff2_mk, explicitCoeff2_mk,
           ← QuotientAddGroup.mk_add]
         exact congrArg (fun z : Z2 G P => (z : H2 G P))
           (Subtype.ext (funext fun q => by obtain ⟨g, h⟩ := q; simp [coe_cocyclesMap2]))
@@ -486,7 +486,7 @@ theorem cup11_mem_Z2 (G : Type uG) [Semigroup G] [TopologicalSpace G]
   -- beta-reduce the cup cochain; see the implementation notes.
   change μ (a (g * h)) ((g * h) • b j) + μ (a g) (g • b h) =
     g • μ (a h) (h • b j) + μ (a g) (g • b (h * j))
-  simp only [ha1 g h, hb1 h j, hsmul, map_add, AddMonoidHom.add_apply, smul_add, hequiv]
+  simp only [ha1 g h, hb1 h j, hsmul, map_add, add_apply, smul_add, hequiv]
   abel
 
 /-- **The `(1,1)` cup descends through coboundaries in the first variable**: if `a = d⁰ m` then
@@ -507,7 +507,7 @@ theorem cup11_mem_B2_left (G : Type uG) [Mul G] [TopologicalSpace G]
   -- beta-reduce the cup cochain; see the implementation notes.
   change g • μ m (b h) - μ m (b (g * h)) + μ m (b g) = μ (a g) (g • b h)
   rw [← hm g, hb1 g h]
-  simp only [map_add, map_sub, AddMonoidHom.sub_apply, hequiv]
+  simp only [map_add, map_sub, sub_apply, hequiv]
   abel
 
 /-- **The `(1,1)` cup descends through coboundaries in the second variable**: if `b = d⁰ n` then
@@ -533,7 +533,7 @@ theorem cup11_mem_B2_right (G : Type uG) [Mul G] [TopologicalSpace G]
   have hsmul : (g * h) • n = g • (h • n) := by
     rw [← smul_eq_mul, smul_assoc]
   rw [← hn h, ha1 g h, hsmul]
-  simp only [smul_sub, smul_neg, map_add, map_sub, AddMonoidHom.add_apply, hequiv]
+  simp only [smul_sub, smul_neg, map_add, map_sub, add_apply, hequiv]
   abel
 
 variable (G : Type uG) [Monoid G] [TopologicalSpace G] [ContinuousMul G]
@@ -576,7 +576,7 @@ noncomputable def explicitCup11 : H1 G M →+ H1 G N →+ H2 G P :=
       map_add' := fun a a' => AddMonoidHom.ext fun x => by
         induction x using QuotientAddGroup.induction_on with
         | _ b =>
-          rw [AddMonoidHom.add_apply]
+          rw [add_apply]
           exact (congrArg (fun z : Z2 G P => (z : H2 G P))
             (DFunLike.congr_fun (map_add (cocyclesCup11 G M N P μ hμ hequiv) a a') b)).trans
             (QuotientAddGroup.mk_add _ _ _) }

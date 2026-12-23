@@ -10,9 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Column
 public import TauCeti.RingTheory.PolynomialIdentity.Basic
+public import TauCeti.RingTheory.PolynomialIdentity.MultilinearPolynomial
 import Mathlib.LinearAlgebra.ExteriorPower.Basic
 import Mathlib.LinearAlgebra.Matrix.StdBasis
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Fin
 
 /-!
@@ -22,7 +23,9 @@ The *standard polynomial* of degree `k` over a commutative ring `R` is the nonco
 polynomial
 `S_k = ∑_σ sign(σ) x_{σ 0} ⋯ x_{σ (k-1)}`
 in the letters `x_0, …, x_{k-1}`, the sum over all permutations `σ` of `Fin k`
-(`TauCeti.standardPolynomial`). So `S_0 = 1`, `S_1 = x_0` and `S_2 = x_0 x_1 - x_1 x_0`, and the
+(`TauCeti.standardPolynomial`). It is the multilinear polynomial with the signs as coefficients
+(`TauCeti.standardPolynomial_eq_multilinearPolynomial`).
+So `S_0 = 1`, `S_1 = x_0` and `S_2 = x_0 x_1 - x_1 x_0`, and the
 Amitsur–Levitzki theorem says that `S_{2n}` is a polynomial identity of the `n × n` matrices over
 every commutative ring.
 
@@ -77,13 +80,21 @@ variable (R : Type*) [CommRing R]
 /-- The *standard polynomial* `S_k = ∑_σ sign(σ) x_{σ 0} ⋯ x_{σ (k-1)}` in the free algebra on `k`
 letters over `R`, the sum over all permutations `σ` of `Fin k`. -/
 noncomputable def standardPolynomial (k : ℕ) : FreeAlgebra R (Fin k) :=
-  ∑ σ : Perm (Fin k), (Perm.sign σ : ℤ) • (List.ofFn fun i => ι R (σ i)).prod
+  multilinearPolynomial fun σ : Perm (Fin k) => ((Perm.sign σ : ℤ) : R)
+
+/-- The standard polynomial `S_k` is the multilinear polynomial whose coefficient at `σ` is the
+sign of `σ`, read in `R`. -/
+theorem standardPolynomial_eq_multilinearPolynomial (k : ℕ) :
+    standardPolynomial R k =
+      multilinearPolynomial fun σ : Perm (Fin k) => ((Perm.sign σ : ℤ) : R) :=
+  (rfl)
 
 /-- Unfolding `TauCeti.standardPolynomial`. -/
 theorem standardPolynomial_def (k : ℕ) :
     standardPolynomial R k =
-      ∑ σ : Perm (Fin k), (Perm.sign σ : ℤ) • (List.ofFn fun i => ι R (σ i)).prod :=
-  (rfl)
+      ∑ σ : Perm (Fin k), (Perm.sign σ : ℤ) • (List.ofFn fun i => ι R (σ i)).prod := by
+  simp only [standardPolynomial_eq_multilinearPolynomial, multilinearPolynomial_def,
+    Int.cast_smul_eq_zsmul]
 
 variable {R} {A : Type*} [Ring A] [Algebra R A] {k : ℕ}
 
@@ -92,7 +103,8 @@ variable {R} {A : Type*} [Ring A] [Algebra R A] {k : ℕ}
 theorem lift_standardPolynomial (x : Fin k → A) :
     lift R x (standardPolynomial R k) =
       ∑ σ : Perm (Fin k), (Perm.sign σ : ℤ) • (List.ofFn fun i => x (σ i)).prod := by
-  simp [standardPolynomial_def, map_list_prod, List.map_ofFn, Function.comp_def]
+  rw [standardPolynomial_eq_multilinearPolynomial, lift_multilinearPolynomial]
+  simp [Int.cast_smul_eq_zsmul]
 
 /-- The evaluation of the standard polynomial does not depend on the coefficient ring: it is the
 same whether `A` is regarded as an `R`-algebra or as a `ℤ`-algebra. -/

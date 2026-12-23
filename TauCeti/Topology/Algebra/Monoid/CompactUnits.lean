@@ -1,0 +1,51 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.Units.Basic
+public import Mathlib.Topology.Algebra.Monoid.Defs
+public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Algebra.Group.Units.Basic
+
+/-!
+# Open units of a compact R₀ monoid are closed
+
+In a compact topological monoid the units need not form an open set: in the product of countably
+many copies of `ℤ_p` they do not. When they do and the monoid is an R₀ space, as for the integers
+of a finite product of nonarchimedean local fields, they also form a closed set, so that being a
+unit is a locally constant condition. Without the R₀ axiom this fails for `{0, 1}` under
+multiplication, with `{1}` open and `{0}` not.
+
+## Main results
+
+* `IsOpen.isClosed_setOf_isUnit`: in a compact topological monoid that is an R₀ space, the units
+  form a closed set if they form an open set.
+-/
+
+public section
+
+/-- In a compact topological monoid that is an R₀ space, such as a compact topological ring, the
+units form a closed set if they form an open set. -/
+theorem IsOpen.isClosed_setOf_isUnit {M : Type*} [Monoid M] [TopologicalSpace M]
+    [ContinuousMul M] [CompactSpace M] [R0Space M] (hU : IsOpen {u : M | IsUnit u}) :
+    IsClosed {u : M | IsUnit u} := by
+  -- The closure of `{1}` consists of units. So `u` is a unit if and only if `u * v` and `v * u` lie
+  -- in it for some `v`, and projections along compact spaces are closed.
+  have hKU : closure {(1 : M)} ⊆ {u : M | IsUnit u} := by
+    rw [R0Space.closure_singleton]
+    exact fun x hx ↦ Filter.mem_ker.mp hx _ (hU.mem_nhds isUnit_one)
+  have h : {u : M | IsUnit u} = Prod.fst '' {p : M × M |
+      p.1 * p.2 ∈ closure {1} ∧ p.2 * p.1 ∈ closure {1}} := by
+    ext u
+    constructor
+    · rintro ⟨u, rfl⟩
+      exact ⟨(u.val, u⁻¹.val), by simpa using subset_closure (Set.mem_singleton 1), rfl⟩
+    · rintro ⟨p, ⟨huv, hvu⟩, rfl⟩
+      exact TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul (hKU hvu) (hKU huv)
+  rw [h]
+  exact isClosedMap_fst_of_compactSpace _ ((isClosed_closure.preimage continuous_mul).inter
+    (isClosed_closure.preimage (continuous_snd.mul continuous_fst)))

@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
 import Mathlib.CategoryTheory.Limits.Types.Colimits
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # The Kan–Quillen weak factorization systems
@@ -110,9 +111,8 @@ end modelCategoryQuillen
 /-- Anodyne extensions are monomorphisms. -/
 lemma anodyneExtensions_le_monomorphisms :
     anodyneExtensions.{u} ≤ monomorphisms SSet.{u} := by
-  rw [anodyneExtensions_eq_llp_rlp, ← modelCategoryQuillen.llp_rlp_I]
-  apply antitone_llp
-  rw [← rlp_monomorphisms]
-  exact antitone_rlp modelCategoryQuillen.J_le_monomorphisms
+  rw [anodyneExtensions_eq_llp_rlp, ← modelCategoryQuillen.llp_rlp_I, llp_rlp_le_llp_iff,
+    modelCategoryQuillen.llp_rlp_I]
+  exact modelCategoryQuillen.J_le_monomorphisms
 
 end SSet

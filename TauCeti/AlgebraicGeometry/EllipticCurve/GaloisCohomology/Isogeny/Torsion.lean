@@ -77,16 +77,29 @@ theorem pointCoeffMap_dual_pointCoeffMap (P : W₁.PointCoeff) :
   rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_dual_comp_ofIsogeny,
     pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
 
+/-- **`φ ∘ φ̂ = [deg φ]` on the points over `Kˢ`.** -/
+@[simp]
+theorem pointCoeffMap_pointCoeffMap_dual (Q : W₂.PointCoeff) :
+    (ofIsogeny φ).pointCoeffMap ((ofIsogeny φ.dual).pointCoeffMap Q) = φ.degree • Q := by
+  rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_comp_ofIsogeny_dual,
+    pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
+
+/-- **A point of `E₁(Kˢ)` killed by `φ` is killed by `deg φ`**, since `φ̂ ∘ φ = [deg φ]`. -/
+theorem mem_torsionBy_of_pointCoeffMap_eq_zero {P : W₁.PointCoeff}
+    (hP : (ofIsogeny φ).pointCoeffMap P = 0) :
+    P ∈ AddSubgroup.torsionBy W₁.PointCoeff φ.degree := by
+  rw [AddSubgroup.torsionBy.nsmul_iff, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]
+
 /-! ### The coefficient maps -/
 
 /-- **The inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)[deg φ]`**: a point killed by `φ` is killed by
 `deg φ`, since `φ̂ ∘ φ = [deg φ]`. -/
 def kerCoeffToTorsionCoeff :
     (ofIsogeny φ).KerCoeff →+[AbsoluteGaloisGroup K] W₁.TorsionCoeff φ.degree where
-  toFun P := ⟨P, by
-    have hP : (ofIsogeny φ).pointCoeffMap (P : W₁.PointCoeff) = 0 := P.property
-    rw [AddSubgroup.torsionBy.nsmul_iff, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]⟩
-  map_smul' σ P := Subtype.ext <| by rw [coe_smul_torsionCoeff, coe_smul_kerCoeff]; rfl
+  toFun P := ⟨P, φ.mem_torsionBy_of_pointCoeffMap_eq_zero P.property⟩
+  map_smul' σ P := Subtype.ext <| by
+    rw [coe_smul_torsionCoeff, DistribMulActionHom.coe_smul_ker]
+    rfl
   map_zero' := (rfl)
   map_add' _ _ := (rfl)
 
@@ -102,6 +115,18 @@ theorem degree_nsmul_kerCoeff_eq_zero (P : (ofIsogeny φ).KerCoeff) : φ.degree 
   have h := congrArg Subtype.val (AddSubgroup.torsionBy.nsmul (φ.kerCoeffToTorsionCoeff P))
   rw [AddSubgroup.coe_nsmul, coe_kerCoeffToTorsionCoeff, ZeroMemClass.coe_zero] at h
   exact Subtype.ext (by rw [AddSubgroup.coe_nsmul, h, ZeroMemClass.coe_zero])
+
+/-- `H¹(K, E₁[φ])` is killed by `deg φ`, since `E₁(Kˢ)[φ]` is. -/
+theorem degree_nsmul_H1_kerCoeff_eq_zero
+    (x : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) : φ.degree • x = 0 :=
+  nsmul_H1_eq_zero φ.degree_nsmul_kerCoeff_eq_zero x
+
+/-- For every extension `L` of `K`, `H¹(L, E₁[φ])` is killed by `deg φ`: this is
+`TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_eq_zero` for the base change of `φ` to `L`. -/
+theorem degree_nsmul_H1_kerCoeff_baseChange_eq_zero {L : Type*} [Field L] [Algebra K L]
+    (x : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L)).KerCoeff) :
+    φ.degree • x = 0 := by
+  simpa only [degree_baseChange] using (φ.baseChange L).degree_nsmul_H1_kerCoeff_eq_zero x
 
 /-- `H¹(K, E₂[φ̂])` is killed by `deg φ`, since `E₂(Kˢ)[φ̂]` is killed by `deg φ̂ = deg φ`. -/
 theorem degree_nsmul_H1_kerCoeff_dual_eq_zero
@@ -132,7 +157,8 @@ def torsionCoeffToDualKerCoeff :
     rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_dual_pointCoeffMap]
     exact AddSubgroup.torsionBy.nsmul_iff.1 P.property⟩
   map_smul' σ P := Subtype.ext <| by
-    simp only [MonoidHom.id_apply, coe_smul_kerCoeff, coe_smul_torsionCoeff, map_smul]
+    simp only [MonoidHom.id_apply, DistribMulActionHom.coe_smul_ker, coe_smul_torsionCoeff,
+      map_smul]
   map_zero' := Subtype.ext <| by simp only [ZeroMemClass.coe_zero, map_zero]
   map_add' _ _ := Subtype.ext <| by simp only [AddSubgroup.coe_add, _root_.map_add]
 
@@ -149,21 +175,22 @@ theorem explicitCoeff1_torsionCoeffIncl_kerCoeffToTorsionCoeff
     (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
     explicitCoeff1 _ _ (W₁.torsionCoeffIncl φ.degree) continuous_of_discreteTopology
         (explicitCoeff1 _ _ φ.kerCoeffToTorsionCoeff continuous_of_discreteTopology c) =
-      explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl continuous_of_discreteTopology c := by
+      explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
+        continuous_of_discreteTopology c := by
   have h : (W₁.torsionCoeffIncl φ.degree).comp φ.kerCoeffToTorsionCoeff =
-      (ofIsogeny φ).kerCoeffIncl := by
+      (ofIsogeny φ).pointCoeffMap.kerSubtype := by
     ext
-    rw [DistribMulActionHom.comp_apply, torsionCoeffIncl_apply, kerCoeffIncl_apply,
-      coe_kerCoeffToTorsionCoeff]
+    rw [DistribMulActionHom.comp_apply, torsionCoeffIncl_apply,
+      DistribMulActionHom.kerSubtype_apply, coe_kerCoeffToTorsionCoeff]
   rw [← AddMonoidHom.comp_apply, ← explicitCoeff1_comp]
   simp only [h]
 
 /-- **`H¹(G_K, E₁[deg φ]) → H¹(G_K, E₂[φ̂]) → H¹(G_K, E₂)` is the map induced by `φ` on
 `H¹(G_K, E₁)`**, after the map induced by the inclusion `E₁(Kˢ)[deg φ] → E₁(Kˢ)`. -/
 @[simp]
-theorem explicitCoeff1_kerCoeffIncl_torsionCoeffToDualKerCoeff
+theorem explicitCoeff1_kerSubtype_torsionCoeffToDualKerCoeff
     (c : H1 (AbsoluteGaloisGroup K) (W₁.TorsionCoeff φ.degree)) :
-    explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology
+    explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype continuous_of_discreteTopology
         (explicitCoeff1 _ _ φ.torsionCoeffToDualKerCoeff continuous_of_discreteTopology c) =
       (ofIsogeny φ).pointH1Map
         (explicitCoeff1 _ _ (W₁.torsionCoeffIncl φ.degree) continuous_of_discreteTopology c) := by
@@ -258,7 +285,7 @@ theorem explicitCoeff1_kerCoeffToTorsionCoeff_eq_zero_iff
   constructor
   · rintro ⟨d, rfl⟩
     obtain ⟨Q, hQ⟩ := W₂.mem_H0_pointCoeff_iff.1 <| (FixedPoints.mem_addSubgroup _ _ _).2
-      fun σ ↦ (coe_smul_kerCoeff σ _).symm.trans
+      fun σ ↦ (DistribMulActionHom.coe_smul_ker σ _).symm.trans
         (congrArg Subtype.val ((FixedPoints.mem_addSubgroup _ _ _).1 d.property σ))
     refine ⟨Q, W₁.basePointCoeff_injective ?_, (φ.explicitDelta0_torsionShortExact hQ.symm).symm⟩
     rw [← pointCoeffMap_basePointCoeff, hQ, map_zero]
@@ -270,7 +297,7 @@ theorem explicitCoeff1_kerCoeffToTorsionCoeff_eq_zero_iff
         map_zero]
     refine ⟨⟨⟨W₂.basePointCoeff Q, hmem⟩, (FixedPoints.mem_addSubgroup _ _ _).2 fun σ ↦
       Subtype.ext ?_⟩, φ.explicitDelta0_torsionShortExact rfl⟩
-    rw [coe_smul_kerCoeff, smul_basePointCoeff]
+    rw [DistribMulActionHom.coe_smul_ker, smul_basePointCoeff]
 
 end Separable
 

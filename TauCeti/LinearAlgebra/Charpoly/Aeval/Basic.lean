@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.Tower
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
@@ -35,7 +35,10 @@ those of `F`.
 * `LinearMap.map_charpoly_aeval_eq_prod_aroots`: over `S`, the characteristic polynomial of `p(f)`
   is `∏ (X - p(α))` over the characteristic roots `α` of `f` in `S`.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
-* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`.
+* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`;
+  `Matrix.aroots_charpoly_pow` is the same statement for a square matrix.
+* `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits over
+  the base domain and `p` vanishes on each eigenvalue, then `p(f)` raised to the rank is zero.
 
 ## References
 
@@ -123,4 +126,38 @@ theorem aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (g : End R M)
   rw [hzero, LinearMap.zero_apply, eval_map_algebraMap] at hpv
   exact (smul_eq_zero.1 hpv.symm).resolve_right hv.2
 
+/-- If the characteristic polynomial of `f` splits and `p` vanishes on each eigenvalue of `f`,
+then raising `aeval f p` to the rank gives zero. -/
+theorem aeval_pow_finrank_eq_zero_of_splits [IsDomain R]
+    (f : End R M) (p : R[X]) (hf : f.charpoly.Splits)
+    (hp : ∀ μ, f.HasEigenvalue μ → p.IsRoot μ) :
+    (aeval f p) ^ finrank R M = 0 := by
+  have hdvd : f.charpoly ∣ p ^ f.charpoly.roots.card := calc
+    f.charpoly = (f.charpoly.roots.map fun μ ↦ X - C μ).prod :=
+      hf.eq_prod_roots_of_monic f.charpoly_monic
+    _ ∣ (f.charpoly.roots.map fun _ ↦ p).prod := by
+      refine Multiset.prod_dvd_prod_of_dvd _ _ fun μ hμ ↦ dvd_iff_isRoot.mpr ?_
+      exact hp μ ((End.hasEigenvalue_iff_isRoot_charpoly f μ).mpr
+        ((mem_roots f.charpoly_monic.ne_zero).mp hμ))
+    _ = p ^ f.charpoly.roots.card := by
+      rw [Multiset.map_const', Multiset.prod_replicate]
+  rw [← f.charpoly_natDegree, hf.natDegree_eq_card_roots]
+  simpa only [map_pow] using
+    Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (LinearMap.aeval_self_charpoly f)
+
 end LinearMap
+
+namespace Matrix
+
+variable {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [IsDomain S]
+  [Algebra R S]
+
+/-- If the characteristic polynomial of a square matrix `A` splits over a domain `S`, then the
+characteristic roots of `A ^ r` in `S` are the `r`-th powers of those of `A`, counted with
+algebraic multiplicity. -/
+theorem aroots_charpoly_pow (A : Matrix n n R) (hA : (A.charpoly.map (algebraMap R S)).Splits)
+    (r : ℕ) : (A ^ r).charpoly.aroots S = (A.charpoly.aroots S).map (· ^ r) := by
+  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin, mulVecLin_pow]
+  exact LinearMap.aroots_charpoly_pow _ (by rwa [charpoly_mulVecLin]) r
+
+end Matrix

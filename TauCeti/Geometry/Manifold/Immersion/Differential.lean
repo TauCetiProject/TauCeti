@@ -39,6 +39,9 @@ finite-dimensional target model, a smooth map with injective differential everyw
 immersion (`ContMDiff.isImmersion_of_injective_mfderiv`). A parameter-preserving map
 `(p, x) ↦ (p, G (p, x))` is then an immersion at every point where its slice `x ↦ G (p, x)` is
 one in the sense of differentials, as for the space-time track of a moving embedded submanifold.
+Immersions and smooth embeddings of class `C^n`, `1 ≤ n`, between manifolds whose source and final
+target are boundaryless, the latter with finite-dimensional model, compose
+(`Manifold.IsImmersion.comp`, `Manifold.IsSmoothEmbedding.comp`).
 Likewise, postcomposing an immersion with a diffeomorphism onto a manifold
 with a different finite-dimensional model gives an immersion (`Diffeomorph.isImmersion_comp`), for
 example after exchanging the factors of a product.
@@ -337,6 +340,29 @@ theorem Manifold.IsSmoothEmbedding.isImmersion_of_isImmersion_comp [FiniteDimens
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP] [CompleteSpace EP]
   [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IP.Boundaryless] [IsManifold IP n P]
+
+omit [CompleteSpace E'] [J.Boundaryless] in
+/-- **Composites of immersions.** For `C^n` immersions `f : M → N` and `g : N → P`, with `1 ≤ n`,
+`M` and `P` boundaryless and `P` modelled on a finite-dimensional space, the composite `g ∘ f` is a
+`C^n` immersion: at every point the
+differential `dg ∘ df` has a continuous linear left inverse, since `dg` and `df` do. -/
+theorem Manifold.IsImmersion.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsImmersion J IP n g)
+    (hf : IsImmersion I J n f) (hn : 1 ≤ n) : IsImmersion I IP n (g ∘ f) := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  exact TauCeti.isImmersion_iff_forall_isImmersionAt.2 fun x ↦
+    (hg.contMDiff.comp hf.contMDiff).contMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
+      isOpen_univ (mem_univ x) hn <| isDiffImmersionAt_iff.mp <|
+        (hg.isDiffImmersionAt hn0 (f x)).comp (hf.isDiffImmersionAt hn0 x)
+
+omit [CompleteSpace E'] [J.Boundaryless] in
+/-- **Composites of smooth embeddings.** For `C^n` smooth embeddings `f : M → N` and `g : N → P`,
+with `1 ≤ n`, `M` and `P` boundaryless and `P` modelled on a finite-dimensional space, the
+composite `g ∘ f` is a `C^n` smooth embedding. -/
+theorem Manifold.IsSmoothEmbedding.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsSmoothEmbedding J IP n g)
+    (hf : IsSmoothEmbedding I J n f) (hn : 1 ≤ n) : IsSmoothEmbedding I IP n (g ∘ f) :=
+  ⟨hg.isImmersion.comp hf.isImmersion hn, hg.isEmbedding.comp hf.isEmbedding⟩
 
 /-- A `C^n` parameter-preserving map `(p, x) ↦ (p, G (p, x))` between boundaryless manifolds is an
 immersion at every point where its slice at the fixed parameter is an immersion in the sense of

@@ -90,7 +90,7 @@ theorem dualEquiv_pivotalIsoApp_trivialPivotalCategory_hom_apply (M : FiniteHopf
 theorem leftDualIsoRightDual_trivialPivotalCategory (M : FiniteHopfModuleCat k H) :
     letI := cocommRigidCategory k H
     letI := trivialPivotalCategory k H
-    leftDualIsoRightDual M = leftDualIsoDual HopfAlgebra.antipode_bijective_of_isCocomm M := by
+    leftDualIsoRightDual M = leftDualIsoDual HopfAlgebra.antipode_involutive_of_isCocomm M := by
   let := cocommRigidCategory k H
   let := trivialPivotalCategory k H
   ext : 1
@@ -104,7 +104,7 @@ theorem leftDualIsoRightDual_trivialPivotalCategory (M : FiniteHopfModuleCat k H
   -- `dualEquiv_leftDualIsoDual_hom_apply` identify both sides with `φ m`.
   exact (leftDualEvaluation_tmul HopfAlgebra.antipode_bijective_of_isCocomm M m φ).trans
     (congrArg (fun f : Module.Dual k M => (trivialEquiv k H).symm (f m))
-      (dualEquiv_leftDualIsoDual_hom_apply HopfAlgebra.antipode_bijective_of_isCocomm M φ).symm)
+      (dualEquiv_leftDualIsoDual_hom_apply HopfAlgebra.antipode_involutive_of_isCocomm M φ).symm)
 
 /-- For `trivialPivotalCategory`, the right pivotal trace of an endomorphism `f` is its ordinary
 `k`-linear trace. -/

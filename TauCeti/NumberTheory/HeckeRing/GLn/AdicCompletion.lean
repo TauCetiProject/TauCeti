@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -25,6 +26,9 @@ subgroup of `GL_n(K_v)`, so that it gives a Hecke triple.
   field.
 * `IsDedekindDomain.HeightOneSpectrum.isHeckeTriple_integralGL_adicCompletionIntegers`: every
   double coset of `GL_n(𝒪_v)` in `GL_n(K_v)` is a finite union of left cosets.
+* `IsDedekindDomain.HeightOneSpectrum.finite_support_indicator_doubleCoset_integralGL`: the
+  indicator of any double coset of `GL_ι(𝒪_v)` in `GL_ι(K_v)` is supported on finitely many left
+  cosets.
 -/
 
 public section
@@ -50,5 +54,19 @@ instance isHeckeTriple_integralGL_adicCompletionIntegers :
       (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι) :=
   .top_of_isCompact_of_isOpen (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+
+/-- The indicator of any double coset of `GL_ι(𝒪_v)` in `GL_ι(K_v)` is supported on finitely many
+left cosets of `GL_ι(𝒪_v)`. -/
+theorem finite_support_indicator_doubleCoset_integralGL {ι B : Type*} [Fintype ι] [DecidableEq ι]
+    [Zero B] [One B] (g : GL ι (v.adicCompletion K)) :
+    (Function.support fun q : GL ι (v.adicCompletion K) ⧸
+        HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι ↦
+      (DoubleCoset.doubleCoset g
+        (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)
+        (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)).indicator
+        (1 : GL ι (v.adicCompletion K) → B) q.out).Finite :=
+  QuotientGroup.finite_support_indicator_doubleCoset
+    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
 
 end IsDedekindDomain.HeightOneSpectrum

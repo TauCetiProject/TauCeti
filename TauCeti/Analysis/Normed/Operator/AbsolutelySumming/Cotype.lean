@@ -125,7 +125,7 @@ theorem summingENorm_two_le_ofReal_four_mul_rademacherSecondMoment
   · apply ENNReal.ofReal_le_ofReal
     have hI : ‖(RCLike.I : 𝕜)‖ ≤ 1 := RCLike.norm_I_le_one
     have hnonneg : 0 ≤ (C : ℝ) * t * rademacherSecondMoment (U ∘ b) :=
-      mul_nonneg (mul_nonneg C.property ht_neg.le) (rademacherSecondMoment_nonneg _)
+      mul_nonneg (mul_nonneg C.val_nonneg ht_neg.le) (rademacherSecondMoment_nonneg _)
     nlinarith
 
 /-- **Pisier's cotype-`2` summing bound (`RCLike` case, explicit constant).** If `Y` has Rademacher

@@ -49,7 +49,8 @@ Floer strip contributes to its energy when the boundary Lagrangians move.
 
 ## Main declarations
 
-* `TauCeti.pathIntegral φ γ a b`: the integral of the `1`-form `φ` along `γ` from `a` to `b`.
+* `TauCeti.pathIntegral φ γ a b`: the integral of the `1`-form `φ` along `γ` from `a` to `b`;
+  `TauCeti.pathIntegralₗ`: along a `C¹` curve, the same integral as a linear map on smooth forms.
 * `TauCeti.continuousAt_apply_curveVelocity` and
   `TauCeti.IsSmoothForm.continuous_apply_curveVelocity`: the integrand is continuous at every
   parameter where the curve is `C¹` and the form is continuous at the point of the curve, so for
@@ -262,6 +263,17 @@ theorem pathIntegral_sub {φ ψ : RoughForm I M F 1} {γ : ℝ → M} {a b : ℝ
   simp only [pathIntegral_def, Pi.sub_apply, _root_.sub_apply]
   exact intervalIntegral.integral_sub hφ hψ
 
+/-- The line integral of a finite sum of forms is the sum of the line integrals, as soon as each
+form evaluated on the velocity is interval integrable. For continuous forms along a `C¹` curve this
+is `TauCeti.IsSmoothForm.intervalIntegrable_apply_curveVelocity`. -/
+theorem pathIntegral_finsetSum {ι : Type*} {s : Finset ι} {φ : ι → RoughForm I M F 1}
+    {γ : ℝ → M} {a b : ℝ}
+    (hφ : ∀ i ∈ s,
+      IntervalIntegrable (fun t ↦ φ i (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b) :
+    pathIntegral (∑ i ∈ s, φ i) γ a b = ∑ i ∈ s, pathIntegral (φ i) γ a b := by
+  simp only [pathIntegral_def, Finset.sum_apply, _root_.sum_apply]
+  exact intervalIntegral.integral_finsetSum hφ
+
 /-! ### Periodic curves -/
 
 /-- A `1`-form evaluated on the velocity of a `T`-periodic curve is `T`-periodic. -/
@@ -321,6 +333,23 @@ theorem IsSmoothForm.intervalIntegrable_apply_curveVelocity {φ : RoughForm I M 
     (hφ : IsSmoothForm I 0 φ) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
     IntervalIntegrable (fun t ↦ φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b :=
   (hφ.continuous_apply_curveVelocity hγ).intervalIntegrable a b
+
+/-- The line integral along a `C¹` curve `γ` over the oriented interval `a..b`, as a linear map
+on smooth `1`-forms (`TauCeti.pathIntegralₗ_apply`). -/
+def pathIntegralₗ {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
+    SmoothForm I M F 1 →ₗ[ℝ] F where
+  toFun φ := pathIntegral φ.val γ a b
+  map_add' φ ψ := pathIntegral_add
+    ((φ.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity hγ a b)
+    ((ψ.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity hγ a b)
+  map_smul' c φ := pathIntegral_smul c φ.val γ a b
+
+/-- The linear map `TauCeti.pathIntegralₗ hγ a b` is the line integral along `γ` over `a..b`. -/
+@[simp]
+theorem pathIntegralₗ_apply {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ)
+    (φ : SmoothForm I M F 1) :
+    pathIntegralₗ hγ a b φ = pathIntegral φ.val γ a b :=
+  (rfl)
 
 /-- A form continuous at the points of a `C¹` arc is interval integrable along the arc.
 The curve only needs to be `C¹` within the closed interval, including at its endpoints. -/
@@ -457,9 +486,8 @@ theorem exists_contMDiff_loop_pathIntegral_eq_sub {φ : RoughForm I M F 1}
   have hrev : ContMDiff 𝓘(ℝ, ℝ) I ∞ fun t ↦ γ' (1 - t) :=
     hγ'.comp (by fun_prop : ContDiff ℝ ∞ fun t : ℝ ↦ 1 - t).contMDiff
   have h₂ : ∀ t ≤ 0, γ' (1 - t) = y := fun t ht ↦ hγ'₁ _ (by linarith)
-  refine ⟨_, hγ.curveConcat hrev hγ₁ h₂,
-    by rw [curveConcat_of_le (by norm_num), hγ₀ _ (by norm_num)],
-    by rw [curveConcat_of_lt (by norm_num)]; exact hγ'₀ _ (by norm_num), ?_⟩
+  refine ⟨_, hγ.curveConcat_reverse hγ' hγ₁ hγ'₁, by rw [curveConcat_zero, hγ₀ 0 le_rfl],
+    by rw [curveConcat_one, sub_self, hγ'₀ 0 le_rfl], ?_⟩
   rw [pathIntegral_curveConcat hφ (hγ.of_le (by simp)) (hrev.of_le (by simp)) hγ₁ h₂,
     pathIntegral_comp_sub_left hφ (hγ'.of_le (by simp)), sub_self, sub_zero, sub_eq_add_neg]
 

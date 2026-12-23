@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.RingTheory.Ideal.Operations
+import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -84,7 +85,7 @@ inductive Param
   | x
   /-- The second ratio parameter. -/
   | y
-  deriving DecidableEq
+  deriving DecidableEq, Fintype
 
 /-- The three admissible shapes of a residual Kisin module at one embedding: the Iwahori double
 cosets of `diag(v², v)`, of `[[0, v], [v², 0]]` and of `diag(v, v²)`. -/
@@ -170,6 +171,14 @@ theorem isUnit_one_sub_middleCoeff (a : O) (h2 : IsUnit (2 : O)) :
   · rw [one_sub_middleCoeff ha]
     exact h2.neg.mul ha.ringInverse
   · simp [middleCoeff_def, Ring.inverse_non_unit _ ha]
+
+/-- `middleCoeff a` is a unit when `a`, `a - 1`, `a - 2` and `a + 1` are. -/
+theorem isUnit_middleCoeff {a : O} (ha : IsUnit (a * (a - 1) * (a - 2) * (a + 1))) :
+    IsUnit (middleCoeff a) := by
+  obtain ⟨⟨⟨h₀, h₁⟩, h₂⟩, h₃⟩ :
+      ((IsUnit a ∧ IsUnit (a - 1)) ∧ IsUnit (a - 2)) ∧ IsUnit (a + 1) := by
+    simpa only [IsUnit.mul_iff] using ha
+  exact middleCoeff_def a ▸ (h₀.mul h₁).mul (h₂.mul h₃).ringInverse
 
 @[simp] theorem factor21_t21 (a p : O) :
     factor21 .t21 a p = (X .u * X .x : MvPolynomial Param O) := (rfl)

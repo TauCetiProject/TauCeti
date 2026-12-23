@@ -60,18 +60,13 @@ theorem card_primitiveReps (n : ℤ) :
 /-- A positive determinant greater than one has at least two primitive representatives. -/
 theorem one_lt_card_primitiveReps {n : ℕ} (hn : 1 < n) :
     1 < (primitiveReps (n : ℤ)).card := by
-  let A : FixedDetMatrix (Fin 2) ℤ (n : ℤ) := FixedDetMatrix.diagonal 1 n (one_mul _)
-  let B : FixedDetMatrix (Fin 2) ℤ (n : ℤ) := FixedDetMatrix.diagonal n 1 (mul_one _)
   have hpos : 0 < (n : ℤ) := by omega
-  refine Finset.one_lt_card.mpr ⟨A, mem_primitiveReps.mpr ⟨?_, ?_⟩,
-    B, mem_primitiveReps.mpr ⟨?_, ?_⟩, ?_⟩
-  · exact ⟨by simp [A], by simp [A], by simp [A], by simpa [A] using hpos⟩
-  · exact TauCeti.isPrimitive_def.mpr ⟨(entryAddMonoidHom ℤ 0 0).toIntLinearMap, by simp [A]⟩
-  · exact ⟨by simp [B], by simpa [B] using hpos, by simp [B], by simp [B]⟩
-  · exact TauCeti.isPrimitive_def.mpr ⟨(entryAddMonoidHom ℤ 1 1).toIntLinearMap, by simp [B]⟩
-  · intro h
-    have he := congrArg (fun M : FixedDetMatrix (Fin 2) ℤ (n : ℤ) ↦ M.val 0 0) h
-    simp [A, B] at he
-    omega
+  refine Finset.one_lt_card.mpr ⟨_, diagonal_mem_primitiveReps one_pos hpos.ne'
+    isCoprime_one_left (one_mul _), _, diagonal_mem_primitiveReps hpos one_ne_zero
+    isCoprime_one_right (mul_one _), ?_⟩
+  intro h
+  have he := congrArg (fun M : FixedDetMatrix (Fin 2) ℤ (n : ℤ) ↦ M.val 0 0) h
+  simp at he
+  omega
 
 end FixedDetMatrices

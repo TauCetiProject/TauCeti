@@ -134,4 +134,17 @@ theorem integral_abs_inner_uniformSphereMeasure (v : E) :
         rw [hchi, hgauss, sphereAbsMean_def]
         field_simp
 
+/-- The spherical weight `⟪v, u⟫ / sphereAbsMean d` has total variation `‖v‖`.
+In particular, unit vectors give weights of total variation one. This includes dimension zero,
+where both the weight and the norm of `v` vanish. -/
+theorem integral_abs_inner_div_sphereAbsMean (v : E) :
+    (∫ u : sphere (0 : E) 1,
+      |⟪v, (u : E)⟫ / sphereAbsMean (finrank ℝ E)| ∂uniformSphereMeasure E) = ‖v‖ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · obtain rfl := Subsingleton.elim v 0
+    simp
+  have hm := sphereAbsMean_pos (Module.finrank_pos (R := ℝ) (M := E))
+  simp_rw [abs_div, abs_of_pos hm]
+  rw [integral_div, integral_abs_inner_uniformSphereMeasure, mul_div_cancel_left₀ _ hm.ne']
+
 end TauCeti.Probability

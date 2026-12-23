@@ -60,6 +60,8 @@ following the convention of `Polynomial.rootMultiplicity`.
   domain `D` whose polynomials form a decomposition monoid and whose fraction field is perfect (in
   particular, in characteristic zero), the product of any subfamily of the basis, in particular
   each member, has nonzero discriminant.
+* `Finset.IsSquarefreeBasis.exists_subset_forall_exists_dvd`: discarding the basis members that
+  divide no nonzero member of the family leaves a squarefree basis.
 * `Finset.IsSquarefreeBasis.isRoot_map_iff`: after a specialization `φ : D →+* A` into a
   domain under which a member `f` of the family does not vanish, the roots of the specialized
   `f` are exactly the roots of the specialized basis members dividing `f`.
@@ -122,6 +124,29 @@ theorem isRoot_map_iff (hB : F.IsSquarefreeBasis B) {f : D[X]} (hf : f ∈ F) {A
   obtain ⟨b, hb, hbt, he⟩ := ht
   exact ⟨b, hb, ((dvd_pow_self b he).trans
     (dvd_prod_of_mem (fun b ↦ b ^ e b) hb)).mul_left _, hbt⟩
+
+/-- Discarding the members of a squarefree basis that divide no nonzero member of the family
+leaves a squarefree basis of the same family. -/
+theorem exists_subset_forall_exists_dvd (hB : F.IsSquarefreeBasis B) :
+    ∃ B' ⊆ B, F.IsSquarefreeBasis B' ∧ ∀ b ∈ B', ∃ f ∈ F, f ≠ 0 ∧ b ∣ f := by
+  classical
+  refine ⟨B.filter fun b ↦ ∃ f ∈ F, f ≠ 0 ∧ b ∣ f, filter_subset _ _,
+    ⟨fun b hb ↦ hB.isPrimitive b (mem_filter.1 hb).1,
+      fun b hb ↦ hB.natDegree_pos b (mem_filter.1 hb).1,
+      fun b hb ↦ hB.squarefree b (mem_filter.1 hb).1,
+      fun b hb b' hb' ↦ hB.isRelPrime b (mem_filter.1 hb).1 b' (mem_filter.1 hb').1,
+      fun f hf ↦ ?_⟩, fun b hb ↦ (mem_filter.1 hb).2⟩
+  by_cases hf0 : f = 0
+  · exact ⟨0, 0, by simp [hf0]⟩
+  obtain ⟨c, e, hfe⟩ := hB.exists_eq_C_mul_prod f hf
+  refine ⟨c, e, ?_⟩
+  -- A basis member occurring with a positive exponent divides `f`.
+  refine hfe.trans (congrArg _ (prod_filter_of_ne fun b hb hne ↦ ⟨f, hf, hf0, ?_⟩).symm)
+  have he : e b ≠ 0 := by
+    rintro h
+    simp [h] at hne
+  rw [hfe]
+  exact ((dvd_pow_self b he).trans (dvd_prod_of_mem (fun b ↦ b ^ e b) hb)).mul_left _
 
 /-- Every product of powers of the members of a squarefree basis is primitive, so the
 constant in `exists_eq_C_mul_prod` is the content of the member up to a unit. -/
