@@ -12,7 +12,7 @@ import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Comparison
 
 /-!
-# Verma modules are indecomposable and not integrable
+# Indecomposability and non-integrability of Verma modules
 
 Let `M(λ)` be the Verma module of the quantized enveloping algebra `U` of a Cartan datum of any
 symmetrizable type, with highest vector `m_λ`, and let `q ≠ 0`. Since `M(λ)` is free of rank one
@@ -23,8 +23,8 @@ indecomposable, also when `q` is a root of unity.
 If `⟨λ, hᵢ⟩ = n ≥ 0`, then `Fᵢ^(n+1) m_λ` is killed by every `Eⱼ`, so it gives a `U`-linear map
 `M(λ - (n+1) αᵢ) → M(λ)`, which is not surjective. When `θᵢ^(n+1)` has nonzero norm for Lusztig's
 form, for instance for generic `qᵢ`, the map is nonzero. Then its image has no complement, so `M(λ)`
-is not semisimple. For generic `q` the map is injective. In particular the Verma module `M(0)` of
-`U_q(sl₂)` contains a copy of `M(-α)` without a complement.
+is not semisimple. For generic `q` the map is injective. In particular, for generic `q`, the
+Verma module `M(0)` of `U_q(sl₂)` contains a copy of `M(-α)` without a complement.
 
 If all powers of `θᵢ` have nonzero norm for some `i`, for instance for generic `qᵢ`, then no power
 of `Fᵢ` kills `m_λ`, so `M(λ)` is not integrable, whatever `λ` is. In particular it does not lie in
@@ -41,12 +41,14 @@ Kashiwara's category `O_int`.
   indecomposable for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isCompl_range_singularHom_of_norm_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isCompl_range_singularHom`: the image of
-  `singularHom` has no complement.
+  `singularHom` has no complement when `q ≠ 0` and `θᵢ^(n+1)` has nonzero norm, for instance for
+  generic `qᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.singularHom_injective`: `singularHom` is injective
   for generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isIntegrable_of_norm_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isIntegrable`: `M(λ)` is not integrable, so it
-  is not in `O_int` (`not_inOint_of_norm_ne_zero`, `not_inOint`).
+  is not in `O_int` (`not_inOint_of_norm_ne_zero`, `not_inOint`), when `q ≠ 0` and all powers of
+  some `θᵢ` have nonzero norm, for instance for generic `qᵢ`.
 
 ## References
 
@@ -160,7 +162,8 @@ theorem range_singularHom (hn : D.coweight lam i = n) :
   rw [LinearMap.range_eq_map, ← span_vermaVector, Submodule.map_span_singleton,
     singularHom_vermaVector]
 
-/-- On `f`, `singularHom` is right multiplication by `θᵢ^(n+1)`. -/
+/-- For `q ≠ 0`, when Verma modules are identified with `f`, `singularHom` is right multiplication
+by `θᵢ^(n+1)`. -/
 theorem singularHom_negativeHalfEquiv (hq : q ≠ 0) (hn : D.coweight lam i = n) (x : H) :
     singularHom hn (negativeHalfEquiv hq _ x) = negativeHalfEquiv hq lam (x * θ i ^ (n + 1)) := by
   simp [mul_smul]

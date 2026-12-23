@@ -47,8 +47,8 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
 * `TauCeti.eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero`: such a sum vanishes only if every
   `cₙ` does.
 * `TauCeti.isRightRegular_halfSerreGenerator`: right multiplication by `θᵢ` is injective, provided
-  the geometric sums are nonzero. For generic `qᵢ` they are
-  (`TauCeti.geom_sum_cartanBraiding_self_ne_zero`).
+  the geometric sums and the quantum factorials of the Serre lengths are nonzero. For generic `qᵢ`
+  the geometric sums are nonzero (`TauCeti.geom_sum_cartanBraiding_self_ne_zero`).
 
 ## References
 
@@ -339,8 +339,9 @@ theorem halfSerreDecomposition_symm_mul_halfSerreGenerator_pow (i : I)
 
 omit [DecidableEq I] in
 include hfac in
-/-- Right multiplication by `θᵢ` is injective on the Serre half algebra: under the decomposition
-`H = ⊕ₙ Cᵢ θᵢⁿ` it is the shift of the exponents by one. -/
+/-- Right multiplication by `θᵢ` is injective on the Serre half algebra, provided the quantum
+factorials in `hfac` and the geometric sums `1 + t + ⋯ + tⁿ`, `t = χ i i = qᵢ²`, are nonzero: under
+the decomposition `H = ⊕ₙ Cᵢ θᵢⁿ` it is the shift of the exponents by one. -/
 theorem isRightRegular_halfSerreGenerator (i : I)
     (hgeom : ∀ n, ∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m ≠ 0) :
     IsRightRegular (halfSerreGenerator D q i) := by

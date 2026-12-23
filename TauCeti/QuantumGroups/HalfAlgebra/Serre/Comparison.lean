@@ -25,11 +25,11 @@ presentation has a homogeneous vector of least height. The coproduct and counit 
 it to be primitive, so the antipode square fixes it. The Cartan weight bounds on the vector
 make this impossible. The argument works over fields of arbitrary characteristic.
 
-Right multiplication by a simple generator is injective on the Serre presentation, hence on
-Lusztig's half (`TauCeti.isRightRegular_halfGenerator`).
-
 The resulting algebra isomorphism intertwines the braided coproduct of the Serre presentation
 with the braided coproduct of Lusztig's half.
+
+At generic simple-root parameters, right multiplication by a simple generator is injective on the
+Serre presentation, hence on Lusztig's half (`TauCeti.isRightRegular_halfGenerator`).
 
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 and Theorem 33.1.3, for the radical
 construction and the Serre presentation over the rational function field.
