@@ -48,6 +48,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `τ^m` fixes `N_m(δ)`, in particular (`MonoidHom.twistedNorm_mul_eq_pow`) when `τ^m` fixes `δ`.
 * `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
   `N_n δ`.
+* `MonoidHom.twistedNorm_mul_iterate_of_mul_apply_eq`: if `δ' * τ y = y * δ`, then
+  `N_n(δ') * τ^n y = y * N_n(δ)`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
 * `MonoidHom.twistedNorm_mul_mul_inv_of_apply_eq_self`: conjugation by an element fixed by `τ`
   commutes with the twisted norm.
@@ -223,14 +225,20 @@ theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)
     SemiconjBy δ (τ (τ.twistedNorm n δ)) (τ.twistedNorm n δ) := by
   rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]
 
-/-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
-theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
-    τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ := by
+/-- If `y` intertwines `δ` and `δ'` up to the twist by `τ`, that is `δ' * τ y = y * δ`, then `y`
+intertwines their twisted norms of length `n` up to the twist by `τ^n`. -/
+theorem twistedNorm_mul_iterate_of_mul_apply_eq (τ : M →* M) {y δ δ' : M} (h : δ' * τ y = y * δ)
+    (n : ℕ) : τ.twistedNorm n δ' * (⇑τ)^[n] y = y * τ.twistedNorm n δ := by
   induction n with
   | zero => simp
   | succ n ih =>
-    simp only [twistedNorm_succ, ih, Function.iterate_succ_apply', map_mul, map_inv]
-    simp [mul_assoc]
+    rw [twistedNorm_succ, twistedNorm_succ, Function.iterate_succ_apply', mul_assoc, ← map_mul, ih,
+      map_mul, ← mul_assoc, h, mul_assoc]
+
+/-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
+theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
+    τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ :=
+  eq_mul_inv_of_mul_eq (τ.twistedNorm_mul_iterate_of_mul_apply_eq (inv_mul_cancel_right _ _) n)
 
 /-- Conjugation by an element fixed by `τ` commutes with the twisted norm for `τ`. -/
 theorem twistedNorm_mul_mul_inv_of_apply_eq_self {G : Type*} [Group G] (τ : G →* G) {y : G}

@@ -48,16 +48,22 @@ be `1` and `0`: they are both `1/2` for some `g`.
   preserves decency and conjugates the cocharacter by `g`.
 * `TauCeti.IsDecentPoint.mapDomain`: the image of a decent point under a homomorphism of groups is
   decent.
+* `TauCeti.IsDecentPoint.mapValue`: if `b` is decent for `π` with cocharacter `l`, then `σ b` is
+  decent for `σ π` with cocharacter `σ l`.
 * `TauCeti.IsDecentPoint.mul_period`: if `σ ^ r` fixes `π`, the period `r` may be replaced by a
   multiple `r n`, with the cocharacter `l ^ n`.
 * `TauCeti.IsDecentPoint.cocharacter_unique`: over a domain, for `π` of infinite order, the
   cocharacter is determined by `b` and `r`. Hence `l ^ r' = l' ^ r` for two periods `r` and `r'` of
   `b` such that `σ ^ r` and `σ ^ r'` fix `π`
   (`TauCeti.IsDecentPoint.powCocharacter_eq_powCocharacter`).
+* `TauCeti.IsDecentPoint.exists_baseChangeCocharacter_eq`: `l` is defined over the subring of `L`
+  fixed by `σ ^ r`, because `σ ^ r` fixes `l` by definition. In the motivating case this subring is
+  the unramified extension of `E` of degree `r`.
 
 The remaining results use the rigidity of cocharacters
-(`BialgHom.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq`). They assume that `L` is a field with
-a valuation `v` preserved by `σ ^ r` such that `v π ≠ 1`, and the last two also that `σ π = π`.
+(`TauCeti.Cocharacter.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq`). They assume that `L` is a
+field with a valuation `v` preserved by `σ ^ r` such that `v π ≠ 1`, and the last two also that
+`σ π = π`.
 
 * `TauCeti.IsDecentPoint.mapValue_pow_eq_self_of_mul_mapValue_eq` and
   `TauCeti.IsDecentPoint.conjCocharacter_eq_of_mul_mapValue_eq`: if `b' = g b σ(g)⁻¹` and both are
@@ -66,10 +72,8 @@ a valuation `v` preserved by `σ ^ r` such that `v π ≠ 1`, and the last two a
   `σ ^ r` that centralize the cocharacter (`TauCeti.IsDecentPoint.mapValue_pow_eq_self_of_mul_eq`,
   `TauCeti.IsDecentPoint.mem_levi_of_mul_eq`).
 * `TauCeti.IsDecentPoint.conjCocharacter_scalarConjCocharacter`: `b (σ l) b⁻¹ = l`.
-* `TauCeti.IsDecentPoint.mapValue_pow_eq_self`: `σ ^ r` fixes `b`. So `b` and `l` are defined over
-  the subring fixed by `σ ^ r` (`TauCeti.IsDecentPoint.exists_mapValue_eq`,
-  `TauCeti.IsDecentPoint.exists_baseChangeCocharacter_eq`), which in the motivating case is the
-  unramified extension of `E` of degree `r`.
+* `TauCeti.IsDecentPoint.mapValue_pow_eq_self`: `σ ^ r` fixes `b`. So `b` is defined over the
+  subring of `L` fixed by `σ ^ r` (`TauCeti.IsDecentPoint.exists_mapValue_eq`).
 
 ## References
 
@@ -160,20 +164,21 @@ theorem mapDomain {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' →ₐc[E]
       BialgHom.baseChangePointsMulEquiv_mapDomain, h.twistedNorm_eq]
     simp [pointsHom_apply, BialgHom.mapDomain_comp]
 
-/-- If `σ` fixes `π` and `b` is decent with cocharacter `l`, then `σ b` is decent with the same
-period and cocharacter `σ l`. -/
-theorem mapValue (h : IsDecentPoint σ π b r l) (hσ : σ π = π) :
-    IsDecentPoint σ π (AlgHom.mapValue (σ : L →ₐ[E] L) b) r (l.scalarConjCocharacter σ) where
+/-- If `b` is decent for `π` with cocharacter `l`, then `σ b` is decent for `σ π`, with the same
+period and the cocharacter `σ l`. The unit `σ π` is called `π'` here, so that `π' = π` can be taken
+when `σ` fixes `π`. -/
+theorem mapValue (h : IsDecentPoint σ π b r l) {π' : Lˣ} (hπ' : σ π = π') :
+    IsDecentPoint σ π' (AlgHom.mapValue (σ : L →ₐ[E] L) b) r (l.scalarConjCocharacter σ) where
   pos := h.pos
   scalarConjCocharacter_pow_eq := by
     rw [← BialgHom.scalarConjCocharacter_mul, ← pow_succ, pow_succ',
       BialgHom.scalarConjCocharacter_mul, h.scalarConjCocharacter_pow_eq]
   twistedNorm_eq := by
-    have hu : Units.map (σ : L →ₐ[E] L).toMonoidHom π = π := Units.ext (by simpa using hσ)
+    have hu : Units.map (σ : L →ₐ[E] L).toMonoidHom π = π' := Units.ext (by simpa using hπ')
     have hn := MonoidHom.iterate_twistedNorm (AlgHom.mapValue (σ : L →ₐ[E] L)) 1 r b
     rw [Function.iterate_one] at hn
     rw [← hn, ← MulEquiv.eq_symm_apply, (MulEquiv.eq_symm_apply _).2 h.twistedNorm_eq,
-      BialgHom.mapValue_symm_pointsHom σ l (fun _ ↦ by simp), hu]
+      BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom σ l (fun _ ↦ by simp), hu]
 
 /-- A decent point of period `r` with cocharacter `l` is decent of period `r n` with cocharacter
 `l ^ n`, for every positive `n`, if `σ ^ r` fixes `π`. -/
@@ -191,7 +196,7 @@ theorem mul_period (h : IsDecentPoint σ π b r l) (hπ : (σ ^ r) π = π) {n :
         ((AlgHom.mapValue (σ : L →ₐ[E] L)).twistedNorm r b) =
           (AlgHom.mapValue (σ : L →ₐ[E] L)).twistedNorm r b := by
       rw [AlgEquiv.iterate_mapValue, (MulEquiv.eq_symm_apply _).2 h.twistedNorm_eq,
-        BialgHom.mapValue_symm_pointsHom (σ ^ r) l (fun _ ↦ by simp), hu,
+        BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom (σ ^ r) l (fun _ ↦ by simp), hu,
         h.scalarConjCocharacter_pow_eq]
     rw [MonoidHom.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq _ hfix, map_pow,
       h.twistedNorm_eq, BialgHom.pointsHom_powCocharacter, zpow_natCast, map_pow]
@@ -289,7 +294,7 @@ variable {σ : L ≃ₐ[E] L} {π : Lˣ} {r : ℕ}
 
 section Points
 
-variable [Semiring H] [HopfAlgebra E H] {b b' g : WithConv (H →ₐ[E] L)}
+variable [Semiring H] [Bialgebra E H] {b b' g : WithConv (H →ₐ[E] L)}
 variable {l l' : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
 /-- If `b' σ(g) = g b`, then `l'(π) σ^r(g) = g l(π)`. This is the hypothesis of the rigidity
@@ -300,47 +305,37 @@ private theorem pointsHom_mul_mapValue_pow (h : IsDecentPoint σ π b r l)
         (AlgHom.mapValue ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) g) =
       AlgHom.baseChangePointsMulEquiv g * pointsHom L l π := by
   rw [← h.twistedNorm_eq, ← h'.twistedNorm_eq, ← map_mul, ← map_mul,
-    eq_mul_inv_of_mul_eq hb, MonoidHom.twistedNorm_mul_mul_inv_apply,
-    AlgEquiv.iterate_mapValue, inv_mul_cancel_right]
+    ← MonoidHom.twistedNorm_mul_iterate_of_mul_apply_eq _ hb, AlgEquiv.iterate_mapValue]
 
-/-- If `b' σ(g) = g b` for two decent points `b` and `b'` of the same period `r`, then `σ ^ r` fixes
-`g`. -/
+/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. If `b' σ(g) = g b` for two
+decent points `b` and `b'` of the same period `r`, then `σ ^ r` fixes `g`. -/
 theorem mapValue_pow_eq_self_of_mul_mapValue_eq (h : IsDecentPoint σ π b r l)
     (h' : IsDecentPoint σ π b' r l') (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
     (hb : b' * AlgHom.mapValue (σ : L →ₐ[E] L) g = g * b) :
     AlgHom.mapValue ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) g = g :=
-  BialgHom.mapValue_eq_self_of_mul_mapValue_eq hv hπ
+  Cocharacter.mapValue_eq_self_of_mul_mapValue_eq hv hπ
     h.scalarConjCocharacter_pow_eq h'.scalarConjCocharacter_pow_eq
     (h.pointsHom_mul_mapValue_pow h' hb)
 
-/-- A decent point of period `r` is fixed by `σ ^ r`. -/
+/-- Suppose that `σ` fixes `π` and that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`.
+Then `σ ^ r` fixes every decent point of period `r`. -/
 theorem mapValue_pow_eq_self (h : IsDecentPoint σ π b r l) (hσ : σ π = π)
     (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1) :
     AlgHom.mapValue ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) b = b :=
   (h.mapValue hσ).mapValue_pow_eq_self_of_mul_mapValue_eq h hv hπ rfl
 
-/-- The twisted centralizer of a decent point `b` of period `r` consists of points fixed by
-`σ ^ r`: if `g b = b σ(g)`, then `σ ^ r` fixes `g`. -/
+/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. Then the twisted
+centralizer of a decent point `b` of period `r` consists of points fixed by `σ ^ r`: if
+`g b = b σ(g)`, then `σ ^ r` fixes `g`. -/
 theorem mapValue_pow_eq_self_of_mul_eq (h : IsDecentPoint σ π b r l)
     (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
     (hg : g * b = b * AlgHom.mapValue (σ : L →ₐ[E] L) g) :
     AlgHom.mapValue ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) g = g :=
   h.mapValue_pow_eq_self_of_mul_mapValue_eq h hv hπ hg.symm
 
-/-- The twisted centralizer of a decent point centralizes its cocharacter: if `g b = b σ(g)`, then
-`g` lies in the centralizer `levi L l` of `l`. -/
-theorem mem_levi_of_mul_eq (h : IsDecentPoint σ π b r l)
-    (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
-    (hg : g * b = b * AlgHom.mapValue (σ : L →ₐ[E] L) g) :
-    AlgHom.baseChangePointsMulEquiv g ∈ levi L l :=
-  mem_levi_iff.2 <| by
-    rw [conjugate_apply, mul_inv_eq_iff_eq_mul]
-    exact (BialgHom.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hv hπ
-      h.scalarConjCocharacter_pow_eq h.scalarConjCocharacter_pow_eq
-      (h.pointsHom_mul_mapValue_pow h hg.symm)).symm
-
-/-- **Descent of a decent point.** A decent point of period `r` comes from a point over the subring
-`K` of `L` fixed by `σ ^ r`. -/
+/-- **Descent of a decent point.** Suppose that `σ` fixes `π` and that `σ ^ r` preserves a valuation
+`v` of `L` with `v π ≠ 1`. Then a decent point of period `r` comes from a point over the subring `K`
+of `L` fixed by `σ ^ r`. -/
 theorem exists_mapValue_eq {K : Type*} [CommSemiring K] [Algebra E K] [Algebra K L]
     [IsScalarTower E K L] (h : IsDecentPoint σ π b r l) (hσ : σ π = π)
     (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1) (hK : Function.Injective (algebraMap K L))
@@ -350,13 +345,34 @@ theorem exists_mapValue_eq {K : Type*} [CommSemiring K] [Algebra E K] [Algebra K
 
 end Points
 
+section Levi
+
+variable [Semiring H] [HopfAlgebra E H] {b g : WithConv (H →ₐ[E] L)}
+variable {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
+
+/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. Then the twisted
+centralizer of a decent point of period `r` centralizes its cocharacter `l`: if `g b = b σ(g)`, then
+`g` lies in the centralizer `levi L l` of `l`. -/
+theorem mem_levi_of_mul_eq (h : IsDecentPoint σ π b r l)
+    (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
+    (hg : g * b = b * AlgHom.mapValue (σ : L →ₐ[E] L) g) :
+    AlgHom.baseChangePointsMulEquiv g ∈ levi L l :=
+  mem_levi_iff.2 <| by
+    rw [conjugate_apply, mul_inv_eq_iff_eq_mul]
+    exact (constPoint_mul_genericPoint_eq_of_mul_mapValue_eq hv hπ
+      h.scalarConjCocharacter_pow_eq h.scalarConjCocharacter_pow_eq
+      (h.pointsHom_mul_mapValue_pow h hg.symm)).symm
+
+end Levi
+
 section Cocharacters
 
 variable [CommSemiring H] [HopfAlgebra E H] {b b' g : WithConv (H →ₐ[E] L)}
 variable {l l' : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
-/-- If `b' σ(g) = g b` for two decent points `b` and `b'` of the same period, then `g` conjugates
-the cocharacter of `b` to the cocharacter of `b'`. -/
+/-- Suppose that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`. If `b' σ(g) = g b` for two
+decent points `b` and `b'` of the same period `r`, then `g` conjugates the cocharacter of `b` to the
+cocharacter of `b'`. -/
 theorem conjCocharacter_eq_of_mul_mapValue_eq (h : IsDecentPoint σ π b r l)
     (h' : IsDecentPoint σ π b' r l') (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1)
     (hb : b' * AlgHom.mapValue (σ : L →ₐ[E] L) g = g * b) :
@@ -365,7 +381,8 @@ theorem conjCocharacter_eq_of_mul_mapValue_eq (h : IsDecentPoint σ π b r l)
     h.scalarConjCocharacter_pow_eq h'.scalarConjCocharacter_pow_eq
     (h.pointsHom_mul_mapValue_pow h' hb)
 
-/-- A decent point `b` conjugates `σ l` to its cocharacter `l`. -/
+/-- Suppose that `σ` fixes `π` and that `σ ^ r` preserves a valuation `v` of `L` with `v π ≠ 1`.
+Then a decent point `b` of period `r` conjugates `σ l` to its cocharacter `l`. -/
 theorem conjCocharacter_scalarConjCocharacter (h : IsDecentPoint σ π b r l) (hσ : σ π = π)
     (hv : ∀ x, v ((σ ^ r) x) = v x) (hπ : v π ≠ 1) :
     (l.scalarConjCocharacter σ).conjCocharacter (AlgHom.baseChangePointsMulEquiv b) = l :=

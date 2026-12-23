@@ -130,8 +130,8 @@ theorem smul_endOfPoint (σ : K ≃ₐ[k] K) (g : WithConv (H →ₐ[k] K)) (x :
     σ • endOfPoint M g.ofConv x =
       endOfPoint M (AlgHom.mapValue (σ : K →ₐ[k] K) g).ofConv (σ • x) := by
   have h := LinearMap.congr_fun (rTensor_comp_endOfPoint M (σ : K →ₐ[k] K) g.ofConv) x
-  have hσ (y : K ⊗[k] M) : (σ : K →ₐ[k] K).toLinearMap.rTensor M y = σ • y :=
-    ScalarAut.tensorProductMap_eq_smul σ y
+  have hσ (y : K ⊗[k] M) : (σ : K →ₐ[k] K).toLinearMap.rTensor M y = σ • y := by
+    rw [AlgEquiv.toAlgHom_toLinearMap, LinearMap.rTensor_def, ScalarAut.tensorProductMap_eq_smul]
   simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hσ,
     AlgHom.mapValue_apply, ofConv_toConv] using h
 

@@ -109,7 +109,7 @@ theorem exists_baseChangeCocharacter_comp_eq {K : Type*} [CommSemiring K] [Algeb
   have hF (x : K ⊗[R] H) : F (1 ⊗ₜ x) = 1 ⊗ₜ f' x := by
     apply EquivLike.injective (AddMonoidAlgebra.scalarTensorBialgEquiv K S (G := ℤ))
     rw [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul, ← hl]
-    exact BialgEquiv.apply_symm_apply _ _
+    simp only [F, comp_apply, BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply]
   refine ⟨ofBaseChange hK f' F hF, ?_⟩
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simp [f', hf]

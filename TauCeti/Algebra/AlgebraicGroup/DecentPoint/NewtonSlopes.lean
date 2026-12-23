@@ -33,6 +33,9 @@ finite-dimensional, `σ` fixes `π`, and `σ` preserves a valuation `v` of `L` w
 the motivating case, the tuple is unique up to order (`LinearMap.HasNewtonSlopes.card_filter_eq`).
 In that setting `l` is `r` times the Newton point of `b`.
 
+The proofs use no inverses in `G`, so the results are stated for a bialgebra `H`, that is, for the
+points of an affine monoid.
+
 ## References
 
 * R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §4.
@@ -48,7 +51,7 @@ variable {E L H V : Type*}
 
 namespace IsDecentPoint
 
-variable [CommSemiring E] [Field L] [Algebra E L] [Semiring H] [HopfAlgebra E H]
+variable [CommSemiring E] [Field L] [Algebra E L] [Semiring H] [Bialgebra E H]
 variable [AddCommMonoid V] [Module E V] [Comodule E H V]
 variable {σ : L ≃ₐ[E] L} {π : Lˣ} {b : WithConv (H →ₐ[E] L)} {r : ℕ}
 variable {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
@@ -60,10 +63,14 @@ theorem iterate_eq_zpow_smul (h : IsDecentPoint σ π b r l) {n : ℤ} {x : L �
       x ∈ l.cocharacterWeightSpace (L ⊗[E] V) n) (hσ : (σ ^ r) • x = x) :
     (fun y ↦ Comodule.endOfPoint V b.ofConv (σ • y))^[r] x = ((π : L) ^ n) • x := by
   let _ := Comodule.baseChange (R := E) (H := H) (M := V) L
-  rw [Comodule.iterate_endOfPoint_smul, hσ,
-    ← Comodule.basePointsRepresentation_baseChangePointsMulEquiv, h.twistedNorm_eq,
-    l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace π hx,
-    Units.val_zpow_eq_zpow_val]
+  -- The twisted norm of `b` acts on `L ⊗ V` as `l(π)` does.
+  have hl := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := L)
+    ((AlgHom.mapValue (σ : L →ₐ[E] L)).twistedNorm r b).ofConv ((1 : L) ⊗ₜ[L] x)
+  rw [← AlgHom.baseChangePointsMulEquiv_apply_ofConv, h.twistedNorm_eq,
+    l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace π 1 hx, one_mul,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid, TensorProduct.lid_tmul,
+    TensorProduct.lid_tmul, one_smul, Units.val_zpow_eq_zpow_val] at hl
+  rw [Comodule.iterate_endOfPoint_smul, hσ, ← hl]
 
 /-- **A decent basis.** Let `b` be a decent point of period `r` with cocharacter `l`, and let `V` be
 a representation with a basis of `L ⊗ V` indexed by `ι`. Then `L ⊗ V` has a basis indexed by `ι`

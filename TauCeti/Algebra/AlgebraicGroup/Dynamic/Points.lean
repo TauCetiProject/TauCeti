@@ -43,7 +43,9 @@ The antipode gives inverses of points and hence conjugation by the generic point
   by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
-  `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`.
+  `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`. For a bialgebra, its generic
+  point is a left inverse of the generic point of the original cocharacter
+  (`TauCeti.Cocharacter.genericPoint_oppositeCocharacter_mul_genericPoint`).
 * `BialgHom.powCocharacter`: the power `t ↦ λ(tⁿ)` of a cocharacter, with
   `BialgHom.powCocharacter_one`, `BialgHom.powCocharacter_powCocharacter`,
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
@@ -393,6 +395,12 @@ theorem _root_.BialgHom.mapValue_rescale_genericPoint (u : Aˣ) :
     AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply, LaurentPolynomial.rescale_T,
     zpow_one, LaurentPolynomial.C_eq_algebraMap]
 
+/-- The constant point `l(u)` commutes with the generic point `l(T)`. -/
+theorem _root_.BialgHom.constPoint_pointsHom_commute_genericPoint (u : Aˣ) :
+    Commute (constPoint A (pointsHom A l u)) (genericPoint A l) := by
+  rw [genericPoint_eq_pointsHom, constPoint, mapValue_pointsHom]
+  exact pointsHom_commute l _ _
+
 /-- Rescaling the variable does not change a constant point. -/
 theorem mapValue_rescale_constPoint (u : Aˣ) (g : WithConv (H →ₐ[R] A)) :
     AlgHom.mapValue ((LaurentPolynomial.rescale A u).restrictScalars R) (constPoint A g) =
@@ -433,6 +441,13 @@ theorem mapValue_evalZeroPoint (F : WithConv (H →ₐ[R] Polynomial A)) :
 
 end Naturality
 
+/-- The generic point of the opposite cocharacter is a left inverse of the generic point. -/
+@[simp]
+theorem genericPoint_oppositeCocharacter_mul_genericPoint (l : H →ₐc[R] LaurentPolynomial R) :
+    genericPoint A l.oppositeCocharacter * genericPoint A l = 1 := by
+  rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter,
+    ← map_mul, inv_mul_cancel, map_one]
+
 end Bialgebra
 
 section HopfAlgebra
@@ -442,8 +457,8 @@ variable [HopfAlgebra R H]
 /-- The generic value of the opposite cocharacter is the inverse generic value. -/
 @[simp]
 theorem genericPoint_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
-    genericPoint A l.oppositeCocharacter = (genericPoint A l)⁻¹ := by
-  simp only [genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter, map_inv]
+    genericPoint A l.oppositeCocharacter = (genericPoint A l)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (genericPoint_oppositeCocharacter_mul_genericPoint l)
 
 variable (A) in
 /-- **Conjugation by the generic point of a cocharacter**: the group homomorphism
