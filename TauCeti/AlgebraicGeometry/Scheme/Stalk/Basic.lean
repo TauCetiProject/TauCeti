@@ -30,6 +30,8 @@ The germ and stalk-algebra declarations above are adapted from the
 
 The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
 (`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`).
+For a composite `a ≫ b`, the ideal of the fibre through `x` is computed in two steps
+(`map_maximalIdeal_stalkMap_comp`).
 
 A morphism from the spectrum of a local ring factors through `Spec 𝒪_{X,x} ⟶ X` at the image `x` of
 the closed point, also when `x` is only propositionally that image
@@ -132,6 +134,15 @@ lemma stalkMap_comp_congr {A B C D : Scheme.{u}}
     Scheme.Hom.stalkMap_comp f₂ g₂ a, TopCat.Presheaf.stalkCongr_hom]
   -- The remaining stalk congruence uses the specialization induced by the same equality.
   rfl
+
+/-- The ideal `𝔪_{(a ≫ b) x} 𝒪_{U,x}` of the fibre of a composite `a ≫ b` through `x` is the image
+under the stalk map of `a` of the ideal `𝔪_{b (a x)} 𝒪_{V,a x}` of the fibre of `b`. -/
+theorem map_maximalIdeal_stalkMap_comp {U V W : Scheme.{u}} (a : U ⟶ V) (b : V ⟶ W) (x : U) :
+    (IsLocalRing.maximalIdeal (W.presheaf.stalk ((a ≫ b) x))).map ((a ≫ b).stalkMap x).hom =
+      ((IsLocalRing.maximalIdeal (W.presheaf.stalk (b (a x)))).map (b.stalkMap (a x)).hom).map
+        (a.stalkMap x).hom :=
+  (congrArg (fun φ : W.presheaf.stalk (b (a x)) ⟶ _ ↦ Ideal.map φ.hom _)
+    (Scheme.Hom.stalkMap_comp a b x)).trans (Ideal.map_map _ _).symm
 
 /-- The stalk algebra maps at corresponding points of a commutative square commute. -/
 theorem algebraMap_stalkAlgebraOfApplyEq_comp_congr {A B C D : Scheme.{u}}

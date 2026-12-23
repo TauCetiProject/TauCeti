@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
+public import TauCeti.AlgebraicGeometry.AffineSpace.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Chow.FlatPullback
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.AffineSpace.BaseChange
 import TauCeti.AlgebraicGeometry.Chow.AffineSpace
 import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion

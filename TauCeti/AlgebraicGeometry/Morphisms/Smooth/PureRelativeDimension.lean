@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 public import TauCeti.AlgebraicGeometry.Restrict
-public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Fibers.Composition
@@ -51,8 +50,6 @@ dimension `n`.
 
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension`:
   smooth of relative dimension `n` means smooth and of pure relative dimension `n`.
-* `TauCeti.AlgebraicGeometry.pureRelativeDimension_one_affineSpace`: the affine line over `X` has
-  pure relative dimension one, being smooth of that relative dimension.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_forall_fiberToSpecResidueField`: a
   smooth morphism is smooth of relative dimension `n` exactly when all its fibres are, whether or
   not they are irreducible.
@@ -92,12 +89,6 @@ theorem smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension {n : ℕ}
     obtain rfl := PureRelativeDimension.unique (d := k) (e := n) (V.ι ≫ f)
     exact ⟨V, hx, hk⟩
   exact IsZariskiLocalAtSource.of_forall_exists_ι_comp key
-
-/-- The affine line over `X` has pure relative dimension one. -/
-instance pureRelativeDimension_one_affineSpace (σ : Type u) [Unique σ] (X : Scheme.{u}) :
-    PureRelativeDimension 1 (𝔸(σ; X) ↘ X) :=
-  haveI := AffineSpace.smoothOfRelativeDimension_of_card_eq X (by simp : Nat.card σ = 1)
-  inferInstance
 
 /-- A smooth morphism is smooth of relative dimension `n` exactly when all its fibres are smooth of
 relative dimension `n` over the residue fields. -/

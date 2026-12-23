@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 import Mathlib.AlgebraicGeometry.FunctionField
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Multiplicities of the pullback of cycles under base change along preimmersions
