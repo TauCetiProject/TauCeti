@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The orthogonal complement of two Bessel frames
@@ -31,6 +32,15 @@ matrix (`TauCeti.besselFrameMatrix_mulVec_apply_besselFrame`,
 (`src/New/Spanning/Unfolding/BesselLevelStructure.lean`, `src/New/Spanning/Unfolding/Terms.lean`)
 in https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), which descends from lsernau/grh-lean.
+
+For an isometry `k` of the split form `J` of a hermitian `T`, the Gram matrix of the frame pair
+`(f, k f)` has the frame Gram matrix `Z` of `k` and `Zᴴ` off the diagonal
+(`TauCeti.conjTranspose_besselFramePairMatrix_mul_splitGram_mul`). For an isometry of the split
+form of any `T`, the products of the frame pair with its isotropic part `(e, k e)` are columns
+and rows of `Z` (`TauCeti.conjTranspose_besselFramePairMatrix_mul_splitGram_mul_submatrix`).
+These are adapted from `New.Filling.toRows₂_gram_framePair_isotropicFramePair` and
+`New.Filling.toRows₁_gram_framePair_isotropicFramePair`
+(`src/New/Spanning/RemainingTerms/OrthogonalLifts.lean`) in the same repository and commit.
 -/
 
 public section
@@ -264,6 +274,107 @@ theorem star_dotProduct_splitGram_mulVec_of_besselFramePerp {N : K}
   rw [conjTranspose_mul_mul_apply, Matrix.mul_apply] at h
   simpa only [D, col_apply', of_apply, submatrix_apply, id_eq, conjTranspose_apply,
     dotProduct, Pi.star_apply, besselFramePerpToMiddle_apply] using h
+
+/-! ### Products of the frame pair with its isotropic part -/
+
+variable {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K}
+
+/-- The frame matrix selects the frame rows and columns: `Fᴴ X F` is the frame block of `X`. -/
+theorem conjTranspose_besselFrameMatrix_mul_mul_besselFrameMatrix
+    (X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+    (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K)ᴴ * X * besselFrameMatrix =
+      X.submatrix besselFrame besselFrame := by
+  ext a b
+  simp [Matrix.mul_apply, besselFrameMatrix_apply, ite_mul, mul_ite, Finset.sum_ite_eq']
+
+/-- The Gram matrix of the frame pair `(f, k f)` for the split form `J` of a hermitian `T` and an
+isometry `k`: its diagonal blocks are the frame Gram matrix of `1` and its off-diagonal blocks the
+frame Gram matrix `Z` of `k` and `Zᴴ`. -/
+theorem conjTranspose_besselFramePairMatrix_mul_splitGram_mul (hT : T.IsHermitian)
+    {k : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hk : kᴴ * splitGram ϱ T * k = splitGram ϱ T) :
+    (besselFramePairMatrix k)ᴴ * splitGram ϱ T * besselFramePairMatrix k =
+      fromBlocks (frameGram T 1) (frameGram T k) (frameGram T k)ᴴ (frameGram T 1) := by
+  have hJ : (splitGram ϱ T)ᴴ = splitGram ϱ T := (isHermitian_hyperbolicGram hT).eq
+  set F : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K := besselFrameMatrix
+  have h_sel := conjTranspose_besselFrameMatrix_mul_mul_besselFrameMatrix (K := K) (ϱ := ϱ) (κ := κ)
+  have h_one : Fᴴ * splitGram ϱ T * F = frameGram T 1 := by
+    rw [h_sel]
+    ext a b
+    simp [frameGram_apply]
+  have hZ : (splitGram ϱ T * k).submatrix besselFrame besselFrame = frameGram T k := by
+    ext a b
+    rw [submatrix_apply, frameGram_apply]
+  rw [besselFramePairMatrix_def, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul,
+    fromRows_mul_fromCols, h_one]
+  congr 1
+  · rw [← Matrix.mul_assoc, Matrix.mul_assoc _ (splitGram ϱ T) k, h_sel, hZ]
+  · -- `(k F)ᴴ J F = Fᴴ (J k)ᴴ F`, as `J` is hermitian.
+    rw [conjTranspose_mul, Matrix.mul_assoc Fᴴ kᴴ, h_sel, ← hJ, ← conjTranspose_mul,
+      ← conjTranspose_submatrix, hZ]
+  · rw [conjTranspose_mul, ← Matrix.mul_assoc, Matrix.mul_assoc Fᴴ kᴴ, Matrix.mul_assoc Fᴴ,
+      hk]
+    exact h_one
+
+/-- The columns `e_a` of the split form are those of its conjugate transpose, for every `T`. -/
+theorem splitGram_mul_submatrix_besselFrameMatrix_castSucc :
+    splitGram ϱ T * (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K).submatrix id
+        Fin.castSucc =
+      (splitGram ϱ T)ᴴ * (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K).submatrix
+        id Fin.castSucc := by
+  ext i a
+  rcases i with b | m | b <;>
+    simp [Matrix.mul_apply, besselFrameMatrix_apply, Matrix.one_apply, besselFrame_castSucc,
+      eq_comm]
+
+/-- The products of the frame pair `(f, k f)` with its isotropic part `(e, k e)` for the split
+form of `T` and an isometry `k`: the frame `f` pairs with `k e` through the columns `e_a` of the
+frame Gram matrix `Z` of `k`, the image `k f` pairs with `e` through the rows `e_a` of `Z`, and
+the other two blocks vanish. -/
+theorem conjTranspose_besselFramePairMatrix_mul_splitGram_mul_submatrix
+    {k : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hk : kᴴ * splitGram ϱ T * k = splitGram ϱ T) :
+    (besselFramePairMatrix k)ᴴ * splitGram ϱ T *
+        (besselFramePairMatrix k).submatrix id (Sum.map Fin.castSucc Fin.castSucc) =
+      fromBlocks 0 ((frameGram T k).submatrix id Fin.castSucc)
+        ((frameGram T k).submatrix Fin.castSucc id)ᴴ 0 := by
+  set F : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K := besselFrameMatrix
+  have h_sel := conjTranspose_besselFrameMatrix_mul_mul_besselFrameMatrix (K := K) (ϱ := ϱ) (κ := κ)
+  have hZ : (splitGram ϱ T * k).submatrix besselFrame besselFrame = frameGram T k := by
+    ext a b
+    rw [submatrix_apply, frameGram_apply]
+  -- `Fᴴ X F'` is the block of `X` on the frame rows and the columns `e_a`.
+  have h_iso (X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+      Fᴴ * X * F.submatrix id Fin.castSucc =
+        (X.submatrix besselFrame besselFrame).submatrix id Fin.castSucc := by
+    rw [mul_submatrix_id_left, h_sel]
+  have h_one : (splitGram ϱ T).submatrix besselFrame besselFrame = frameGram T 1 := by
+    ext a b
+    rw [submatrix_apply, frameGram_apply, Matrix.mul_one]
+  have h_zero : Fᴴ * splitGram ϱ T * F.submatrix id Fin.castSucc = 0 := by
+    rw [h_iso, h_one]
+    ext a b
+    simp [(Fin.castSucc_lt_last b).ne']
+  have hJF : splitGram ϱ T * F.submatrix id Fin.castSucc =
+      (splitGram ϱ T)ᴴ * F.submatrix id Fin.castSucc :=
+    splitGram_mul_submatrix_besselFrameMatrix_castSucc
+  -- The isotropic part of the frame pair is `(F', k F')`.
+  have h_cols : (fromCols F (k * F)).submatrix id (Sum.map Fin.castSucc Fin.castSucc) =
+      fromCols (F.submatrix id Fin.castSucc) (k * F.submatrix id Fin.castSucc) := by
+    rw [mul_submatrix_id_left]
+    -- Both sides agree entrywise by the definitions of `fromCols` and `Sum.map`.
+    ext i (a | a) <;> rfl
+  rw [besselFramePairMatrix_def, h_cols, conjTranspose_fromCols_eq_fromRows_conjTranspose,
+    fromRows_mul, fromRows_mul_fromCols, h_zero, conjTranspose_mul]
+  congr 1
+  · rw [← Matrix.mul_assoc, Matrix.mul_assoc Fᴴ, h_iso, hZ]
+  · -- `(k F)ᴴ J F' = Fᴴ (J k)ᴴ F'`, as the columns `e_a` of `J` and `Jᴴ` agree.
+    simp only [Matrix.mul_assoc]
+    rw [hJF, ← Matrix.mul_assoc kᴴ, ← conjTranspose_mul, ← Matrix.mul_assoc, h_iso,
+      ← conjTranspose_submatrix, hZ, conjTranspose_submatrix]
+  · rw [show Fᴴ * kᴴ * splitGram ϱ T * (k * F.submatrix id Fin.castSucc) =
+        Fᴴ * (kᴴ * splitGram ϱ T * k) * F.submatrix id Fin.castSucc by
+      simp only [Matrix.mul_assoc], hk, h_zero]
 
 end CommRing
 
