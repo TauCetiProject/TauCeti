@@ -24,7 +24,7 @@ For tangent spaces as spaces of derivations see `Derivation.tensorProductLieEqui
   product of the cotangent spaces.
 * `TauCeti.Bialgebra.finite_cotangentSpace_tensorProduct`: finiteness of the cotangent space passes
   to products.
-* `Derivation.bijective_dualCotangentMap_includeLeft_prod_includeRight`: the differentials of the
+* `Derivation.dualCotangentMap_includeLeft_prod_includeRight_bijective`: the differentials of the
   two projections are jointly bijective.
 -/
 
@@ -91,7 +91,7 @@ end TauCeti.Bialgebra
 open TauCeti
 
 /-- The differentials of the two projections of a product are jointly bijective. -/
-theorem Derivation.bijective_dualCotangentMap_includeLeft_prod_includeRight :
+theorem Derivation.dualCotangentMap_includeLeft_prod_includeRight_bijective :
     Function.Bijective
       ((dualCotangentMap
           (Bialgebra.TensorProduct.includeLeft (R := R) (H₁ := H₁) (H₂ := H₂))).prod

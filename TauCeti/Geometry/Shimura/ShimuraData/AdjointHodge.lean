@@ -142,7 +142,7 @@ theorem hasShimuraAdjointHodgeTypes_tensorProduct_iff
         HasShimuraAdjointHodgeTypes (CommHopfAlgCat.includeRight H K ≫ h) := by
   refine ⟨fun hh ↦ ⟨hh.comp_of_injective _ ?_, hh.comp_of_injective _ ?_⟩, fun hh ↦
     .of_injective_prod (CommHopfAlgCat.includeLeft H K) (CommHopfAlgCat.includeRight H K)
-      Derivation.bijective_dualCotangentMap_includeLeft_prod_includeRight.injective hh.1 hh.2⟩
+      Derivation.dualCotangentMap_includeLeft_prod_includeRight_bijective.injective hh.1 hh.2⟩
   · exact Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectLeft) fun x ↦ by simp
   · exact Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectRight) fun x ↦ by simp
 
