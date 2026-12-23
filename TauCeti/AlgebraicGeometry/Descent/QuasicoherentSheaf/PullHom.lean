@@ -167,11 +167,14 @@ lemma pullHom_pullbackComp {X Y Z Y' : Scheme.{u}} {f : Y ⟶ X} {g : X ⟶ Z} {
       (pullbackComp f' g).hom.app M ≫
         (pullbackCongr (by rw [← hf, ← hh, ← w, Category.assoc] : f' ≫ g = h')).hom.app M := by
   subst w hf hh
-  refine (modulesPseudofunctor_pullHom _ k _ _ rfl rfl).trans ?_
-  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id]
-  refine (pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc k f g M _).trans ?_
-  simp [pullbackCongr]
+  -- This is `Pseudofunctor.pullHom_mapComp'_inv` for `modulesPseudofunctor`. The categories of
+  -- `modulesPseudofunctor` are those of modules only by definition, so `rw` does not find the
+  -- comparisons, and the formula for them is applied with `congrArg` and `Eq.trans`.
+  refine (congrArg (pullHom (F := modulesPseudofunctor) (M₁ := (pullback g).obj M) (M₂ := M)
+    (f₁ := f) (f₂ := f ≫ g) · k (k ≫ f) (k ≫ f ≫ g) rfl rfl)
+      (modulesPseudofunctor_mapComp'_inv_toNatTrans_app g f _ rfl M).symm).trans ?_
+  exact (Pseudofunctor.pullHom_mapComp'_inv (F := modulesPseudofunctor) g M f _ rfl k _ _ rfl
+    rfl).trans (modulesPseudofunctor_mapComp'_inv_toNatTrans_app g _ _ _ M)
 
 /-- The identifications `r^* 𝒪 ≅ 𝒪 ≅ b^* 𝒪` of two pullbacks of the structure sheaf satisfy the
 cocycle condition: restricting along `d₁` and then along `d₂` composes to restricting along `d₀`,

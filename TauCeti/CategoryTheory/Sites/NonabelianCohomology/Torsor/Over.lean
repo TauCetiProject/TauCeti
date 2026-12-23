@@ -520,6 +520,22 @@ lemma Torsor.toTorsorPseudofunctor_app_toFunctor_map (U : LocallyDiscrete Cᵒ�
       𝟙 (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)) :=
   (rfl)
 
+/-- Composing a morphism `a` with the image of a morphism `g` under the section given by `P`, and
+then with a naturality isomorphism of this section, gives `a`: both are identities. -/
+lemma Torsor.comp_toTorsorPseudofunctor_map_comp_naturality {U V : LocallyDiscrete Cᵒᵖ}
+    (f : U ⟶ V) (x : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj U)
+    {y : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj V}
+    (g : y ⟶ (TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.map f).toFunctor.obj x)
+    {Q : Torsor (G.over V.as.unop)}
+    (a : Q ⟶ P.restrict (J.over V.as.unop) (Over.forget V.as.unop)) :
+    a ≫ (P.toTorsorPseudofunctor.app V).toFunctor.map g ≫
+      (P.toTorsorPseudofunctor.naturality f).hom.toNatTrans.app x = a := by
+  rw [P.toTorsorPseudofunctor_app_toFunctor_map,
+    P.toTorsorPseudofunctor_naturality_hom_toNatTrans_app]
+  -- The objects between the two identities are the restriction of `P` only by definition, so `simp`
+  -- does not cancel them.
+  exact (congrArg (a ≫ ·) (Category.id_comp _)).trans (Category.comp_id a)
+
 /-- The inverse naturality isomorphisms of the section given by `P` are identities. -/
 @[simp]
 lemma Torsor.toTorsorPseudofunctor_naturality_inv_toNatTrans_app {U V : LocallyDiscrete Cᵒᵖ}

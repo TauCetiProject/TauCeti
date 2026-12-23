@@ -525,6 +525,17 @@ lemma pullback_μ_hom (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
   rw [← Functor.Monoidal.inv_δ, ObjectProperty.hom_inv]
   simp [pullback_δ_hom]
 
+/-- On underlying modules, the tensor comparison of pullback of line bundles is that of module
+pullback. This is `pullback_μ_hom` without the transports along `pullback_obj_obj`, which are
+identities because the module underlying `f^* L` is by definition the pullback of that of `L`. -/
+lemma pullback_μ_hom_eq (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
+    (μ (pullback f) L K).hom = μ (Scheme.Modules.pullback f) L.obj K.obj := by
+  rw [pullback_μ_hom, Functor.Monoidal.inv_δ]
+  let k := μ (Scheme.Modules.pullback f) L.obj K.obj
+  -- Pullback of line bundles retains the ambient modules, so the transports are identities.
+  change (𝟙 _ ⊗ₘ 𝟙 _) ≫ k ≫ 𝟙 _ = k
+  simp
+
 /-- On underlying sheaves, the inverse unit comparison of pullback of line bundles is the
 structure-sheaf comparison `f^* 𝒪_Y ≅ 𝒪_X`, transported along `pullback_obj_obj`. -/
 @[simp]

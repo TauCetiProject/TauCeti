@@ -208,25 +208,6 @@ private lemma toTorsorPseudofunctorAppCompMapIso_naturality
   exact toLiftingFiberOver_obj_restriction_obj_hom hJ hZ f.as.unop
     ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).inverse.obj R)
 
-omit [∀ T : Over X, HasWeakSheafify ((J.over X).over T) (Type u)]
-  [∀ T : Over X, ((J.over X).over T).WEqualsLocallyBijective (Type u)] in
-/-- The section of the pseudofunctor of torsors given by a torsor `P` has identities as images of
-morphisms and as naturality isomorphisms. -/
-private lemma comp_toTorsorPseudofunctor_map_comp_naturality {G : Sheaf (J.over X) GrpCat.{u}}
-    (P : Torsor G) {T T' : LocallyDiscrete (Over X)ᵒᵖ} (f : T ⟶ T')
-    (x : (TauCeti.Stack.terminal.{u + 1, u + 1} (C := Over X)).obj T)
-    {y : (TauCeti.Stack.terminal.{u + 1, u + 1} (C := Over X)).obj T'}
-    (g : y ⟶ (TauCeti.Stack.terminal.{u + 1, u + 1}.map f).toFunctor.obj x)
-    {Q : Torsor (G.over T'.as.unop)}
-    (a : Q ⟶ P.restrict ((J.over X).over T'.as.unop) (Over.forget T'.as.unop)) :
-    a ≫ (P.toTorsorPseudofunctor.app T').toFunctor.map g ≫
-      (P.toTorsorPseudofunctor.naturality f).hom.toNatTrans.app x = a := by
-  rw [P.toTorsorPseudofunctor_app_toFunctor_map,
-    P.toTorsorPseudofunctor_naturality_hom_toNatTrans_app]
-  -- The objects between the two identities are the restriction of `P` only by definition, so `simp`
-  -- does not cancel them.
-  exact (congrArg (a ≫ ·) (Category.id_comp _)).trans (Category.comp_id a)
-
 /-- The extension along the `n`-th power of the frame torsors of roots is the section of the
 pseudofunctor of `𝔾_m`-torsors given by the frame torsor of `L`: the components are the structure
 isomorphisms of the lifts given by the roots. -/
@@ -243,7 +224,7 @@ def toTorsorPseudofunctorCompMapIso :
         Cat.whiskerRight_app]
       refine Eq.trans ?_ ((toTorsorPseudofunctorAppCompMapIso_naturality hJ hZ L n f R).trans
         (Category.assoc _ _ _).symm)
-      exact comp_toTorsorPseudofunctor_map_comp_naturality (frameTorsor L.obj hJ hZ) f _ _ _)
+      exact (frameTorsor L.obj hJ hZ).comp_toTorsorPseudofunctor_map_comp_naturality f _ _ _)
 
 /-- **The pseudofunctor of `n`-th roots of `L` is the pseudofunctor of lifts of the frame torsor of
 `L` along the `n`-th power of `𝔾_m`.** The strong transformation sends a root `(M, φ)` over `T` to

@@ -77,6 +77,10 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   pullback. `InvertibleSheaf.pullbackId_app_tensorPow` and
   `InvertibleSheaf.pullbackComp_app_tensorPow_trans_mapTensorPowIso` are the same statements as
   equalities of isomorphisms.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorPowPullbackObjIso`: the comparison
+  `(f^*L)^{⊗n} ≅ f^*(L^{⊗n})` on underlying modules, with its recursive description
+  (`InvertibleSheaf.tensorPowPullbackObjIso_zero`,
+  `InvertibleSheaf.tensorPowPullbackObjIso_succ_hom`).
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.mapTensorPowIso_trivial_trans_tensorPowTrivialIso`:
   pullback carries `tensorPowTrivialIso Y n` to `tensorPowTrivialIso X n`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorZPow`: integer tensor powers as line bundles.
@@ -329,6 +333,35 @@ theorem pullbackComp_app_tensorPow_trans_mapTensorPowIso (f : X ⟶ Y) (g : Y �
         (pullback f).mapTensorPowIso ((pullback g).obj L) n ≪≫
           TauCeti.tensorPowMapIso ((pullbackComp f g).app L) n := by
   rw [NatIso.app_tensorPow_trans_mapTensorPowIso, Functor.mapTensorPowIso_comp, Iso.trans_assoc]
+
+/-- The comparison `(f^* L)^{⊗n} ≅ f^* (L^{⊗n})` on underlying modules. The module underlying a
+pulled back line bundle is by definition the pullback of the underlying module. -/
+noncomputable abbrev tensorPowPullbackObjIso (f : X ⟶ Y) (L : InvertibleSheaf Y) (n : ℕ) :
+    (TauCeti.tensorPow ((pullback f).obj L) n).obj ≅
+      (Scheme.Modules.pullback f).obj (TauCeti.tensorPow L n).obj :=
+  (SheafOfModules.isInvertible X).ι.mapIso ((pullback f).mapTensorPowIso L n).symm
+
+/-- In degree `0` the comparison `tensorPowPullbackObjIso` is the canonical isomorphism
+`𝒪_X ≅ f^* 𝒪_Y`. -/
+lemma tensorPowPullbackObjIso_zero (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    tensorPowPullbackObjIso f L 0 = (Scheme.Modules.pullbackObjUnitIso f).symm := by
+  ext1
+  -- The transport in `pullback_ε_hom` is an identity, by definition.
+  refine Eq.trans ?_ ((pullback_ε_hom f).trans (Category.comp_id _))
+  exact congrArg (fun e ↦ (SheafOfModules.isInvertible X).ι.map (Iso.inv e))
+    ((pullback f).mapTensorPowIso_zero L)
+
+open MonoidalCategory Functor.LaxMonoidal in
+/-- In degree `n + 1` the comparison `tensorPowPullbackObjIso` is that of degree `n`, tensored with
+`f^* L` and followed by `f^* L ⊗ f^* (L^{⊗n}) ≅ f^* (L ⊗ L^{⊗n})`. -/
+lemma tensorPowPullbackObjIso_succ_hom (f : X ⟶ Y) (L : InvertibleSheaf Y) (n : ℕ) :
+    (tensorPowPullbackObjIso f L (n + 1)).hom =
+      (𝟙 _ ⊗ₘ (tensorPowPullbackObjIso f L n).hom) ≫
+        μ (Scheme.Modules.pullback f) L.obj (TauCeti.tensorPow L n).obj := by
+  rw [Functor.mapIso_hom, Iso.symm_hom, Functor.mapTensorPowIso_succ_inv, Functor.map_comp,
+    ObjectProperty.ι_map, ObjectProperty.ι_map, pullback_μ_hom_eq, id_tensorHom]
+  -- The tensor product of line bundles is, by definition, that of the underlying modules.
+  rfl
 
 /-- Pullback carries the trivialization `𝒪_Y^{⊗n} ≅ 𝒪_Y` to the trivialization
 `𝒪_X^{⊗n} ≅ 𝒪_X`, after the comparisons `f^*(𝒪_Y^{⊗n}) ≅ (f^*𝒪_Y)^{⊗n}` and `f^*𝒪_Y ≅ 𝒪_X`. -/

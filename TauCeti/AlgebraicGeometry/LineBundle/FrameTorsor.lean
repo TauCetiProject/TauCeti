@@ -72,6 +72,8 @@ and the fpqc topology.
   frame torsors comes from a morphism of the sheaves, glued from the isomorphisms `α(φ) ∘ φ⁻¹`.
 * `AlgebraicGeometry.Scheme.Modules.nonempty_frameTorsor_iso_iff`: two invertible sheaves are
   isomorphic exactly when their frame torsors are.
+* `AlgebraicGeometry.Scheme.Modules.frameTorsorTrivialIso`: the frame torsor of `𝒪_S` is the
+  trivial torsor, by the identity frame `AlgebraicGeometry.Scheme.Modules.unitFrame` of `𝒪_S`.
 * `AlgebraicGeometry.Scheme.Modules.mk_frameTorsor_eq_one_iff`: the frame torsor of `M` is trivial
   exactly when `M` is isomorphic to `𝒪_S`.
 * `AlgebraicGeometry.Scheme.Modules.exists_invertibleSheaf_nonempty_iso_frameTorsor`: every
@@ -216,11 +218,14 @@ lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
         (f₂ := T'.hom) (frameSheafObjEquiv M T' e).hom f.left T.hom T.hom (Over.w f) (Over.w f) :=
   modulesPseudofunctor.isomSubfunctorObjEquiv_map_hom _ _ f e
 
+variable (S hJ) in
+/-- The identity frame of the structure sheaf. -/
+noncomputable abbrev unitFrame (T : Over S) : (frameSheaf (𝟙_ S.Modules) hJ).obj.obj (op T) :=
+  (frameSheafObjEquiv (𝟙_ S.Modules) T).symm (Iso.refl _)
+
 /-- The identity frames of the structure sheaf are compatible with restriction. -/
-lemma frameSheaf_map_frameSheafObjEquiv_symm_refl {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') :
-    (frameSheaf (𝟙_ S.Modules) hJ).obj.map f
-        ((frameSheafObjEquiv (𝟙_ S.Modules) T.unop).symm (Iso.refl _)) =
-      (frameSheafObjEquiv (𝟙_ S.Modules) T'.unop).symm (Iso.refl _) := by
+lemma frameSheaf_map_unitFrame {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') :
+    (frameSheaf (𝟙_ S.Modules) hJ).obj.map f (unitFrame S hJ T.unop) = unitFrame S hJ T'.unop := by
   refine (frameSheafObjEquiv (𝟙_ S.Modules) T'.unop).injective (Iso.ext ?_)
   refine (frameSheafObjEquiv_map_hom (𝟙_ S.Modules) f.unop _).trans ?_
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
@@ -481,8 +486,28 @@ global frame. -/
 lemma mk_frameTorsor_tensorUnit :
     Sheaf.NonabelianH1.mk (frameTorsor (𝟙_ S.Modules) hJ hZ) = 1 := by
   exact (Sheaf.NonabelianH1.mk_eq_one_iff _).2
-    ⟨fun T ↦ (frameSheafObjEquiv (hJ := hJ) _ T.unop).symm (Iso.refl _),
-      fun f ↦ frameSheaf_map_frameSheafObjEquiv_symm_refl f⟩
+    ⟨fun T ↦ unitFrame S hJ T.unop, fun f ↦ frameSheaf_map_unitFrame f⟩
+
+/-- **The frame torsor of `𝒪_S` is trivial**: a section `g` of `𝔾_m` goes to the translate by `g` of
+the identity frame (`frameTorsorTrivialIso_hom_app`). -/
+noncomputable def frameTorsorTrivialIso : Sheaf.Torsor.trivial (GmGrp S J hJ) ≅
+    frameTorsor (InvertibleSheaf.trivial S).obj hJ hZ :=
+  asIso ((Sheaf.Torsor.trivialHomEquiv (frameTorsor (InvertibleSheaf.trivial S).obj hJ hZ)).symm
+    ⟨fun T ↦ frameMapOfIso (M := 𝟙_ S.Modules) (N := (InvertibleSheaf.trivial S).obj)
+      ((SheafOfModules.isInvertible S).ι.mapIso (InvertibleSheaf.trivialIsoTensorUnit S).symm)
+        T.unop (unitFrame S hJ T.unop), fun f ↦
+      (frameSheaf_map_frameMapOfIso _ f.unop _).trans
+        (congrArg (frameMapOfIso _ _) (frameSheaf_map_unitFrame f))⟩)
+
+/-- `frameTorsorTrivialIso` sends `g` to the translate by `g` of the identity frame, through the
+identification of `𝒪_S` with the monoidal unit. -/
+lemma frameTorsorTrivialIso_hom_app (T : Over S) (g : (GmGrp S J hJ).obj.obj (op T)) :
+    (frameTorsorTrivialIso hJ hZ).hom.hom.hom.app (op T) g =
+      HSMul.hSMul (β := (frameSheaf (InvertibleSheaf.trivial S).obj hJ).obj.obj (op T)) g
+        (frameMapOfIso (M := 𝟙_ S.Modules) (N := (InvertibleSheaf.trivial S).obj)
+          ((SheafOfModules.isInvertible S).ι.mapIso (InvertibleSheaf.trivialIsoTensorUnit S).symm)
+            T (unitFrame S hJ T)) :=
+  Sheaf.Torsor.trivialHomEquiv_symm_apply_hom_app _ _ _ _
 
 variable {M} [isInvertible S M]
 

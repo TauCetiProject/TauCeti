@@ -31,14 +31,13 @@ This file proves that these equivalences are compatible with base change:
 * extension of the structure group along the `n`-th power of `𝔾_m` is the `n`-th tensor power
   (`frameTorsorOverCompPowIso`), compatibly with the restriction along `a`.
 
-On sections, all these isomorphisms are the bijections
+On sections, `frameTorsorOverRestrictIso` and `frameTorsorOverIso` are the bijections
 `AlgebraicGeometry.Scheme.Modules.frameBaseChange` between the frames of a pullback `g^* M` over
-`f : Y ⟶ S'` and the frames of `M` over `f ≫ g`.
+`f : Y ⟶ S'` and the frames of `M` over `f ≫ g`, while `frameTorsorOverCompPowIso` sends the image
+of a frame in the extended torsor to its `n`-th tensor power (`toMap_frameTorsorOverPowIso_hom`).
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.gmGrpOverIso`: the restriction of `𝔾_m` to the slice at `T` is `𝔾_m` on
-  the big site of `T.left`, compatibly with power maps (`gmGrpPowHom_comp_gmGrpOverIso_hom`).
 * `AlgebraicGeometry.Scheme.Modules.frameTorsorOver`: the equivalence from invertible sheaves on
   `T.left` to torsors under the restriction of `𝔾_m` to the slice at `T`.
 * `AlgebraicGeometry.Scheme.Modules.frameTorsorOverRestrictIso`,
@@ -133,12 +132,23 @@ lemma frameTorsorOver_map_hom_app (T : Over X) {M N : Core (InvertibleSheaf T.le
     ((frameTorsorOver hJ hZ T).map e).hom.hom.app (op W) (frameTorsorOverObjEquiv hJ hZ T M W p) =
       frameTorsorOverObjEquiv hJ hZ T N W
         (frameMapOfIso (M := M.of.obj) (N := N.of.obj)
-          ((SheafOfModules.isInvertible T.left).ι.mapIso e.iso) (Over.mk W.hom.left) p) :=
-  (congrArg (fun k ↦ k.hom.app (op W) p) (Sheaf.Torsor.restrictMap_hom ((J.over X).over T)
-    T.iteratedSliceForward ((frameTorsorFunctor hJ hZ).map e))).trans
-      (frameTorsorFunctor_map_hom_app hJ hZ e (op (Over.mk W.hom.left)) p)
+          ((SheafOfModules.isInvertible T.left).ι.mapIso e.iso) (Over.mk W.hom.left) p) := by
+  refine (congrArg (fun k ↦ k.hom.app (op W) p)
+    ((Sheaf.Torsor.ofIsoFunctor_map_hom (gmGrpOverIso hJ T) _).trans
+      (Sheaf.Torsor.restrictMap_hom ((J.over X).over T) T.iteratedSliceForward
+        ((frameTorsorFunctor hJ hZ).map e)))).trans ?_
+  -- The sections over `W` of the sheaf restricted along `T.iteratedSliceForward` are, by
+  -- definition, the sections over `T.iteratedSliceForward.obj W = Over.mk W.hom.left`.
+  exact frameTorsorFunctor_map_hom_app hJ hZ e (op (Over.mk W.hom.left)) p
 
 variable (hJ hZ)
+
+/-! ### Comparisons with restriction
+
+The sections of `frameTorsorOver` are frames only by definition (`frameTorsorOverObjEquiv` is an
+identity), and a composite of morphisms of torsors is evaluated on a section by definition. So `rw`
+does not find the left-hand sides of the lemmas that evaluate these maps on sections, and the proofs
+below apply those lemmas with `congrArg` and `Eq.trans`. -/
 
 /-- **Restriction of frame torsors to a smaller slice.** For `a : T' ⟶ T` over `X` and an invertible
 sheaf `M` on `T.left`, the frame torsor of `a^* M` is the restriction along `a` of the frame torsor
@@ -152,9 +162,13 @@ def frameTorsorOverRestrictIso {T T' : Over X} (a : T' ⟶ T) (M : Core (Inverti
             (h := (W.unop.hom ≫ a).left) (Over.comp_left _ _).symm M.of.obj p
           naturality W W' k := by
             ext p
-            exact (frameSheaf_map_frameBaseChange (hJ := hJ) _ M.of.obj
+            refine (congrArg (frameBaseChange (hJ := hJ) _ M.of.obj)
+              (frameTorsorOver_map_frameTorsorOverObjEquiv (hZ := hZ) T' _ k.unop p)).trans ?_
+            refine (frameSheaf_map_frameBaseChange (hJ := hJ) (Over.comp_left _ _).symm M.of.obj
               (T'.iteratedSliceForward.map k.unop)
-              (T.iteratedSliceForward.map ((Over.map a).map k.unop)) rfl p).symm }
+              (T.iteratedSliceForward.map ((Over.map a).map k.unop)) rfl p).symm.trans ?_
+            exact (frameTorsorOver_map_frameTorsorOverObjEquiv (hZ := hZ) T M
+              ((Over.map a).map k.unop) _).symm }
       map_smul W g p := by
         obtain ⟨r, rfl⟩ := (GmGrpObjEquiv (hJ := hJ) W.unop.left).surjective g
         refine (congrArg (frameBaseChange (hJ := hJ) _ M.of.obj)
@@ -188,6 +202,10 @@ def frameTorsorOverIso (T : Over X) (L : InvertibleSheaf X) :
             (h := W.unop.left.hom) (Over.w W.unop.hom) L.obj p
           naturality W W' k := by
             ext p
+            refine (congrArg (frameBaseChange (hJ := hJ) _ L.obj)
+              (frameTorsorOver_map_frameTorsorOverObjEquiv (hZ := hZ) T _ k.unop p)).trans ?_
+            -- The restriction map along `k` of the frame torsor of `L`, restricted to the slice, is
+            -- by definition that of its sheaf of frames along `k.unop.left`.
             exact (frameSheaf_map_frameBaseChange (hJ := hJ) _ L.obj
               (T.iteratedSliceForward.map k.unop) k.unop.left rfl p).symm }
       map_smul W g p := by
@@ -218,11 +236,14 @@ lemma frameTorsorOverRestrictIso_hom_naturality {T T' : Over X} (a : T' ⟶ T)
   ext ⟨W⟩ p
   refine (congrArg ((frameTorsorOverRestrictIso hJ hZ a N).hom.hom.hom.app (op W))
     (frameTorsorOver_map_hom_app T' ((InvertibleSheaf.pullback a.left).core.map e) W p)).trans ?_
+  refine (frameTorsorOverRestrictIso_hom_app hJ hZ a N W _).trans ?_
   refine (frameBaseChange_frameMapOfIso (hJ := hJ) (M := M.of.obj) (N := N.of.obj) _
     ((SheafOfModules.isInvertible T.left).ι.mapIso e.iso) p).trans ?_
+  refine Eq.trans ?_ (congrArg (((Sheaf.Torsor.overMapPullback a).map
+    ((frameTorsorOver hJ hZ T).map e)).hom.hom.app (op W))
+      (frameTorsorOverRestrictIso_hom_app hJ hZ a M W p)).symm
   exact ((Sheaf.Torsor.overMapPullback_map_hom_hom_app a ((frameTorsorOver hJ hZ T).map e) (op W)
-    _).trans
-    (frameTorsorOver_map_hom_app T e ((Over.map a).obj W) _)).symm
+    _).trans (frameTorsorOver_map_hom_app T e ((Over.map a).obj W) _)).symm
 
 /-- For the identity of `T`, `frameTorsorOverRestrictIso` followed by the unit isomorphism of the
 restriction of torsors is induced by `(𝟙 T)^* M ≅ M`. -/
@@ -241,6 +262,9 @@ lemma frameTorsorOverRestrictIso_hom_comp_overMapPullbackId (T : Over X)
   refine (congrArg (fun k ↦ k ((frameTorsorOverRestrictIso hJ hZ (𝟙 T) M).hom.hom.hom.app
     (op W) p)) ((J.over X).overMapPullbackId_hom_app_hom_app (Type u) T
       ((frameTorsorOver hJ hZ T).obj M).sheaf (op W))).trans ?_
+  refine (congrArg (((frameTorsorOver hJ hZ T).obj M).sheaf.obj.map ((Over.mapId T).inv.app W).op)
+    (frameTorsorOverRestrictIso_hom_app hJ hZ (𝟙 T) M W p)).trans ?_
+  refine (frameTorsorOver_map_frameTorsorOverObjEquiv T M ((Over.mapId T).inv.app W) _).trans ?_
   refine (frameSheaf_map_frameBaseChange (hJ := hJ) _ M.of.obj
     (𝟙 (Over.mk W.hom.left)) (T.iteratedSliceForward.map ((Over.mapId T).inv.app W)) rfl p).trans ?_
   rw [op_id, CategoryTheory.Functor.map_id]
@@ -275,18 +299,26 @@ lemma frameTorsorOverRestrictIso_hom_comp_overMapPullbackCompSymm {T T' T'' : Ov
   ext ⟨W⟩ p
   have w : W.hom.left ≫ b.left ≫ a.left = ((W.hom ≫ b) ≫ a).left := by
     simp only [Over.comp_left, Category.assoc]
+  let c : (Over.map a).obj ((Over.map b).obj W) ⟶ (Over.map (b ≫ a)).obj W :=
+    Over.homMk (𝟙 W.left) (by simp)
   refine (Sheaf.Torsor.overMapPullbackCompSymm_hom_app_hom_hom_app a b (b ≫ a) rfl
     ((frameTorsorOver hJ hZ T).obj M) (op W) _).trans ?_
+  refine (congrArg (fun q ↦ ((frameTorsorOver hJ hZ T).obj M).sheaf.obj.map c.op
+    ((frameTorsorOverRestrictIso hJ hZ (b ≫ a) M).hom.hom.hom.app (op W) q))
+      (frameTorsorOver_map_hom_app T'' _ W p)).trans ?_
+  refine (congrArg (((frameTorsorOver hJ hZ T).obj M).sheaf.obj.map c.op)
+    (frameTorsorOverRestrictIso_hom_app hJ hZ (b ≫ a) M W _)).trans ?_
+  refine (frameTorsorOver_map_frameTorsorOverObjEquiv T M c _).trans ?_
   refine (frameSheaf_map_frameBaseChange (hJ := hJ) _ M.of.obj
-    (𝟙 (Over.mk W.hom.left)) (T.iteratedSliceForward.map (Over.homMk (𝟙 W.left) (by simp) :
-        (Over.map a).obj ((Over.map b).obj W) ⟶ (Over.map (b ≫ a)).obj W)) rfl _).trans ?_
+    (𝟙 (Over.mk W.hom.left)) (T.iteratedSliceForward.map c) rfl _).trans ?_
   rw [op_id, CategoryTheory.Functor.map_id]
-  refine (congrArg (frameBaseChange (hJ := hJ) _ M.of.obj)
-    (frameTorsorOver_map_hom_app T'' _ W p)).trans ?_
-  refine Eq.trans ?_ ((frameBaseChange_frameBaseChange (hJ := hJ) (Over.comp_left _ _).symm
-    (Over.comp_left _ _).symm rfl M.of.obj p).symm.trans
-      (Sheaf.Torsor.overMapPullback_map_hom_hom_app b (frameTorsorOverRestrictIso hJ hZ a M).hom
-        (op W) _).symm)
+  refine Eq.trans ?_ ((Sheaf.Torsor.overMapPullback_map_hom_hom_app b
+    (frameTorsorOverRestrictIso hJ hZ a M).hom (op W) _).trans
+      ((congrArg ((frameTorsorOverRestrictIso hJ hZ a M).hom.hom.hom.app (op ((Over.map b).obj W)))
+        (frameTorsorOverRestrictIso_hom_app hJ hZ b _ W p)).trans
+          (frameTorsorOverRestrictIso_hom_app hJ hZ a M ((Over.map b).obj W) _))).symm
+  refine Eq.trans ?_ (frameBaseChange_frameBaseChange (hJ := hJ) (Over.comp_left _ _).symm
+    (Over.comp_left _ _).symm rfl M.of.obj p).symm
   refine congrArg (fun ι ↦ frameBaseChange (hJ := hJ) w M.of.obj
     (frameMapOfIso (hJ := hJ) (M := (pullback b.left).obj ((pullback a.left).obj M.of.obj))
       (N := (pullback (b.left ≫ a.left)).obj M.of.obj) ι (Over.mk W.hom.left) p)) ?_
@@ -308,9 +340,12 @@ lemma frameTorsorOverRestrictIso_hom_comp_overMapPullback_map {T T' : Over X} (a
   ext ⟨W⟩ p
   refine (Sheaf.Torsor.overMapPullback_map_hom_hom_app a (frameTorsorOverIso hJ hZ T L).hom (op W)
     _).trans ?_
+  refine (congrArg ((frameTorsorOverIso hJ hZ T L).hom.hom.hom.app (op ((Over.map a).obj W)))
+    (frameTorsorOverRestrictIso_hom_app hJ hZ a _ W p)).trans ?_
+  refine (frameTorsorOverIso_hom_app hJ hZ T L ((Over.map a).obj W) _).trans ?_
   refine (frameBaseChange_frameBaseChange (hJ := hJ) _ _ (Over.w a) L.obj p).trans ?_
-  refine Eq.trans ?_ (congrArg ((frameTorsorOverIso hJ hZ T' L).hom.hom.hom.app (op W))
-    (frameTorsorOver_map_hom_app T' _ W p)).symm
+  refine Eq.trans ?_ ((congrArg ((frameTorsorOverIso hJ hZ T' L).hom.hom.hom.app (op W))
+    (frameTorsorOver_map_hom_app T' _ W p)).trans (frameTorsorOverIso_hom_app hJ hZ T' L W _)).symm
   refine congrArg (fun ι ↦ frameBaseChange (hJ := hJ) (Over.w W.hom) L.obj
     (frameMapOfIso (hJ := hJ) (M := (pullback a.left).obj ((pullback T.hom).obj L.obj))
       (N := (pullback T'.hom).obj L.obj) ι (Over.mk W.hom.left) p)) ?_
@@ -461,19 +496,30 @@ lemma mapFunctor_map_frameTorsorOverRestrictIso_hom_comp {T T' : Over X}
     ((InvertibleSheaf.pullback a.left).obj M) n ((frameTorsorOver hJ hZ T').map
         (Core.isoMk ((InvertibleSheaf.pullback a.left).mapTensorPowIso M n).symm).hom ≫
       (frameTorsorOverRestrictIso hJ hZ a (Core.mk (tensorPow M n))).hom).hom).symm
-  refine (Sheaf.Torsor.toMap_mapFunctor_map_comp_hom _
-    (frameTorsorOverRestrictIso hJ hZ a (Core.mk M)).hom _).trans ?_
+  refine ((congrArg (_ ≫ ·) (Sheaf.Torsor.comp_hom _ _)).trans
+    (Sheaf.Torsor.toMap_mapFunctor_map_assoc _
+      (frameTorsorOverRestrictIso hJ hZ a (Core.mk M)).hom _)).trans ?_
   refine (congrArg ((frameTorsorOverRestrictIso hJ hZ a (Core.mk M)).hom.hom ≫ ·)
     (toMap_mapRestrictCanonicalIso_hom_comp_frameTorsorOverPowIso hJ hZ a M n)).trans ?_
   ext ⟨W⟩ p
   let q : (frameSheaf M.obj hJ).obj.obj (op (Over.mk (W.hom ≫ a).left)) :=
     frameBaseChange (hJ := hJ) (f := W.hom.left) (Over.comp_left _ _).symm M.obj p
+  refine (congrArg ((((J.over X).overMapPullback (Type u) a).map
+    ((T.iteratedSliceForward.sheafPushforwardContinuous (Type u) ((J.over X).over T)
+      (J.over T.left)).map (frameSheafPow (hJ := hJ) M n))).hom.app (op W))
+        (frameTorsorOverRestrictIso_hom_app hJ hZ a (Core.mk M) W p)).trans ?_
+  -- The sections over `W` of a sheaf restricted along `Over.map a` are, by definition, the sections
+  -- over `(Over.map a).obj W`.
   refine (frameSheafPow_over_app hJ T M n ((Over.map a).obj W) q).trans ?_
   refine (frameBaseChange_framePow (hJ := hJ) (f := W.hom.left) (Over.comp_left _ _).symm M n
     p).symm.trans ?_
-  refine congrArg (frameBaseChange (hJ := hJ) _ (tensorPow M n).obj) ?_
-  exact ((congrArg (((frameTorsorOver hJ hZ T').map _).hom.hom.app (op W))
-    (frameSheafPow_over_app hJ T' _ n W p)).trans (frameTorsorOver_map_hom_app T' _ W _)).symm
+  refine Eq.trans ?_ ((congrArg (fun r ↦ (frameTorsorOverRestrictIso hJ hZ a
+    (Core.mk (tensorPow M n))).hom.hom.hom.app (op W) (((frameTorsorOver hJ hZ T').map
+      (Core.isoMk ((InvertibleSheaf.pullback a.left).mapTensorPowIso M n).symm).hom).hom.hom.app
+        (op W) r)) (frameSheafPow_over_app hJ T' _ n W p)).trans
+          (congrArg ((frameTorsorOverRestrictIso hJ hZ a (Core.mk (tensorPow M n))).hom.hom.hom.app
+            (op W)) (frameTorsorOver_map_hom_app T' _ W _))).symm
+  exact (frameTorsorOverRestrictIso_hom_app hJ hZ a (Core.mk (tensorPow M n)) W _).symm
 
 end Power
 

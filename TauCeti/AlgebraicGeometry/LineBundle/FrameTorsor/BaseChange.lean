@@ -271,38 +271,6 @@ lemma frameBaseChange_frameBaseChange {k : S ⟶ S''} {l : Y ⟶ S''} {m : S' �
 
 /-! ### Tensor powers of frames -/
 
-/-- The comparison `(g^* L)^{⊗m} ≅ g^* (L^{⊗m})` on underlying modules. The underlying module of a
-pulled back line bundle is only by definition the pullback of the underlying module. -/
-private abbrev tensorPowPullbackObjIso (g : S' ⟶ S) (L : InvertibleSheaf S) (m : ℕ) :
-    (tensorPow ((InvertibleSheaf.pullback g).obj L) m).obj ≅
-      (pullback g).obj (tensorPow L m).obj :=
-  (SheafOfModules.isInvertible S').ι.mapIso ((InvertibleSheaf.pullback g).mapTensorPowIso L m).symm
-
-/-- In degree `0` the comparison is the canonical isomorphism `𝒪_{S'} ≅ g^* 𝒪_S`. -/
-private lemma tensorPowPullbackObjIso_zero (g : S' ⟶ S) (L : InvertibleSheaf S) :
-    tensorPowPullbackObjIso g L 0 = (pullbackObjUnitIso g).symm := by
-  ext1
-  refine Eq.trans ?_ ((InvertibleSheaf.pullback_ε_hom g).trans (Category.comp_id _))
-  exact congrArg (fun e ↦ (SheafOfModules.isInvertible S').ι.map (Iso.inv e))
-    ((InvertibleSheaf.pullback g).mapTensorPowIso_zero L)
-
-/-- In degree `m + 1` the comparison is that of degree `m`, tensored with `g^* L` and followed by
-`g^* L ⊗ g^* (L^{⊗m}) ≅ g^* (L ⊗ L^{⊗m})`. -/
-private lemma tensorPowPullbackObjIso_succ_hom (g : S' ⟶ S) (L : InvertibleSheaf S) (m : ℕ) :
-    (tensorPowPullbackObjIso g L (m + 1)).hom =
-      (𝟙 _ ⊗ₘ (tensorPowPullbackObjIso g L m).hom) ≫ μ (pullback g) L.obj (tensorPow L m).obj := by
-  have h : (μ (InvertibleSheaf.pullback g) L (tensorPow L m)).hom =
-      μ (pullback g) L.obj (tensorPow L m).obj := by
-    rw [InvertibleSheaf.pullback_μ_hom, Functor.Monoidal.inv_δ]
-    let k := μ (pullback g) L.obj (tensorPow L m).obj
-    -- Pullback of line bundles retains the ambient modules, so the transports are identities.
-    change (𝟙 _ ⊗ₘ 𝟙 _) ≫ k ≫ 𝟙 _ = k
-    simp
-  rw [Functor.mapIso_hom, Iso.symm_hom, Functor.mapTensorPowIso_succ_inv, Functor.map_comp,
-    ObjectProperty.ι_map, ObjectProperty.ι_map, h, id_tensorHom]
-  -- The tensor product of line bundles is, by definition, that of the underlying modules.
-  rfl
-
 /-- The `(m + 1)`-st tensor power of a frame `p` of `g^* L`, compared with `g^* (L^{⊗(m + 1)})`, is
 the tensor product of `p` with the comparison of its `m`-th tensor power. -/
 private lemma frameSheafObjEquiv_framePow_succ_trans_mapIso (f : Y ⟶ S') (g : S' ⟶ S)
@@ -310,41 +278,40 @@ private lemma frameSheafObjEquiv_framePow_succ_trans_mapIso (f : Y ⟶ S') (g : 
     (p : (frameSheaf ((InvertibleSheaf.pullback g).obj L).obj hJ).obj.obj (op (Over.mk f))) :
     frameSheafObjEquiv _ (Over.mk f)
         (framePow ((InvertibleSheaf.pullback g).obj L) (op (Over.mk f)) p (m + 1)) ≪≫
-          (pullback f).mapIso (tensorPowPullbackObjIso g L (m + 1)) =
+          (pullback f).mapIso (InvertibleSheaf.tensorPowPullbackObjIso g L (m + 1)) =
       asIso (frameTensor f (frameSheafObjEquiv _ (Over.mk f) p).hom
         (frameSheafObjEquiv _ (Over.mk f)
           (framePow ((InvertibleSheaf.pullback g).obj L) (op (Over.mk f)) p m) ≪≫
-            (pullback f).mapIso (tensorPowPullbackObjIso g L m)).hom) ≪≫
+            (pullback f).mapIso (InvertibleSheaf.tensorPowPullbackObjIso g L m)).hom) ≪≫
         (pullback f).mapIso (Functor.Monoidal.μIso (pullback g) L.obj (tensorPow L m).obj) := by
   have ht := frameTensor_comp_pullback_map f (frameSheafObjEquiv _ (Over.mk f) p).hom
     (frameSheafObjEquiv _ (Over.mk f)
       (framePow ((InvertibleSheaf.pullback g).obj L) (op (Over.mk f)) p m)).hom (𝟙 _)
-        (tensorPowPullbackObjIso g L m).hom
+        (InvertibleSheaf.tensorPowPullbackObjIso g L m).hom
   rw [CategoryTheory.Functor.map_id, Category.comp_id] at ht
   refine Iso.ext ((congrArg₂ (fun a b ↦ Iso.hom a ≫ (pullback f).map b)
-    (frameSheafObjEquiv_framePow_succ _ _ _ _) (tensorPowPullbackObjIso_succ_hom g L m)).trans ?_)
+    (frameSheafObjEquiv_framePow_succ _ _ _ _)
+      (InvertibleSheaf.tensorPowPullbackObjIso_succ_hom g L m)).trans ?_)
   exact ((congrArg (_ ≫ ·) (Functor.map_comp _ _ _)).trans
     (Category.assoc _ _ _).symm).trans (congrArg (· ≫ _) ht.symm)
 
 /-- `frameBaseChange` commutes with tensor powers of frames, after the comparison
-`(g^* L)^{⊗n} ≅ g^* (L^{⊗n})`. -/
+`(g^* L)^{⊗n} ≅ g^* (L^{⊗n})` of `InvertibleSheaf.tensorPowPullbackObjIso`. -/
 lemma frameBaseChange_framePow (w : f ≫ g = h) (L : InvertibleSheaf S) (n : ℕ)
     (p : (frameSheaf ((InvertibleSheaf.pullback g).obj L).obj hJ).obj.obj (op (Over.mk f))) :
     frameBaseChange w (tensorPow L n).obj
-        (frameMapOfIso (M := (tensorPow ((InvertibleSheaf.pullback g).obj L) n).obj)
-          (N := ((InvertibleSheaf.pullback g).obj (tensorPow L n)).obj)
-          ((SheafOfModules.isInvertible S').ι.mapIso
-          ((InvertibleSheaf.pullback g).mapTensorPowIso L n).symm) (Over.mk f)
+        (frameMapOfIso (InvertibleSheaf.tensorPowPullbackObjIso g L n) (Over.mk f)
           (framePow ((InvertibleSheaf.pullback g).obj L) (op (Over.mk f)) p n)) =
       framePow L (op (Over.mk h)) (frameBaseChange w L.obj p) n := by
   -- The underlying module of a pulled back line bundle is only by definition the pullback of the
   -- underlying module, so the comparisons are applied by unification.
   have key (m : ℕ) : frameSheafObjEquiv (tensorPow L m).obj (Over.mk h)
-      (frameBaseChange w (tensorPow L m).obj (frameMapOfIso (tensorPowPullbackObjIso g L m)
-        (Over.mk f) (framePow ((InvertibleSheaf.pullback g).obj L) (op (Over.mk f)) p m))) =
+      (frameBaseChange w (tensorPow L m).obj
+        (frameMapOfIso (InvertibleSheaf.tensorPowPullbackObjIso g L m) (Over.mk f)
+          (framePow ((InvertibleSheaf.pullback g).obj L) (op (Over.mk f)) p m))) =
       frameIsoBaseChange w (tensorPow L m).obj (frameSheafObjEquiv _ (Over.mk f)
         (framePow (hJ := hJ) ((InvertibleSheaf.pullback g).obj L) (op (Over.mk f)) p m) ≪≫
-          (pullback f).mapIso (tensorPowPullbackObjIso g L m)) :=
+          (pullback f).mapIso (InvertibleSheaf.tensorPowPullbackObjIso g L m)) :=
     (frameSheafObjEquiv_frameBaseChange w _ _).trans
       (congrArg _ (frameSheafObjEquiv_frameMapOfIso _ _ _))
   induction n with
@@ -355,7 +322,7 @@ lemma frameBaseChange_framePow (w : f ≫ g = h) (L : InvertibleSheaf S) (n : �
           Iso.refl _ :=
       (congrArg _ (framePow_zero _ _ _)).trans (Equiv.apply_symm_apply _ _)
     refine (congrArg₂ (fun a b ↦ frameIsoBaseChange w (𝟙_ S.Modules) (a ≪≫ (pullback f).mapIso b))
-      hq (tensorPowPullbackObjIso_zero g L)).trans ?_
+      hq (InvertibleSheaf.tensorPowPullbackObjIso_zero g L)).trans ?_
     exact (congrArg _ (Iso.refl_trans _)).trans
       ((frameIsoBaseChange_mapIso_pullbackObjUnitIso_symm w).trans
         ((congrArg _ (framePow_zero L _ _)).trans (Equiv.apply_symm_apply _ _)).symm)
