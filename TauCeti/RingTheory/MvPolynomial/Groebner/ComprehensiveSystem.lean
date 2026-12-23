@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Localization
-public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
-public import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber
-public import TauCeti.RingTheory.Spectrum.Prime.BasicCondition
+public import TauCeti.RingTheory.MvPolynomial.Quotient.FiberBasicCondition
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import TauCeti.Order.Disjoint
+import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
 /-!
 # Comprehensive Gröbner systems
@@ -40,14 +40,14 @@ Gröbner basis of the generic fibre spreads out to `(A ⧸ p)[1/s₀]` for some 
 
 ## Main definitions
 
-* `TauCeti.BasicCondition.IsChartNumerators`: the polynomials `G` over `A` are, up to the
-  inequation `s` of the condition, the images of a reduced monic Gröbner basis of the extension
-  of `I` to the coordinate ring of the condition.
-* `TauCeti.GroebnerSystemBranch`: a basic condition together with a finite subset of `I` that
-  specializes to a Gröbner basis of the fibre ideal at every prime of the condition.
-* `TauCeti.GroebnerSystemBranch.restrict`, `TauCeti.GroebnerSystemBranch.inf`,
-  `TauCeti.GroebnerSystemBranch.radical`: restriction to a subcondition, the common refinement
-  of two branches, and the replacement of the equations by their radical.
+* `TauCeti.BasicCondition.IsChartNumerators`: the image of the polynomials `G` over `A` in the
+  coordinate ring of the condition is a reduced monic Gröbner basis of the extension of `I` there,
+  with each element multiplied by the image of the inequation `s`.
+* `MonomialOrder.GroebnerSystemBranch`: a basic condition together with a finite subset of `I`
+  that specializes to a Gröbner basis of the fibre ideal at every prime of the condition.
+* `MonomialOrder.GroebnerSystemBranch.restrict`, `MonomialOrder.GroebnerSystemBranch.inf`,
+  `MonomialOrder.GroebnerSystemBranch.radical`: restriction to a subcondition, the common
+  refinement of two branches, and the replacement of the equations by their radical.
 
 ## Main statements
 
@@ -56,14 +56,14 @@ Gröbner basis of the generic fibre spreads out to `(A ⧸ p)[1/s₀]` for some 
   `TauCeti.BasicCondition.IsChartNumerators.degree_map_residueField`: numerators of a reduced
   basis on the chart specialize to a Gröbner basis at every prime of the condition, with standard
   monomials and leading exponents that do not depend on the prime.
-* `TauCeti.BasicCondition.exists_isChartNumerators`: every prime `p` lies on a condition
-  `V(p) ∩ D(s)` carrying numerators of a reduced basis.
-* `TauCeti.GroebnerSystemBranch.exists_mem_carrier_condition_inf` and
-  `TauCeti.GroebnerSystemBranch.pairwise_disjoint_carrier_condition_inf`: the common refinement
-  of two comprehensive (respectively disjoint) families of branches is comprehensive
+* `MonomialOrder.exists_isChartNumerators`: every prime `p` lies on a condition `V(p) ∩ D(s)`
+  carrying numerators of a reduced basis.
+* `MonomialOrder.GroebnerSystemBranch.exists_mem_carrier_condition_inf` and
+  `MonomialOrder.GroebnerSystemBranch.pairwise_disjoint_carrier_condition_inf`: the common
+  refinement of two comprehensive (respectively disjoint) families of branches is comprehensive
   (respectively disjoint).
-* `TauCeti.GroebnerSystemBranch.exists_disjoint_system`: over a Noetherian ring, in finitely many
-  variables, every polynomial ideal has a comprehensive Gröbner system whose conditions are
+* `MonomialOrder.GroebnerSystemBranch.exists_disjoint_system`: over a Noetherian ring, in finitely
+  many variables, every polynomial ideal has a comprehensive Gröbner system whose conditions are
   pairwise disjoint and have prime equations, each branch consisting of numerators of a reduced
   basis on its chart.
 
@@ -80,11 +80,9 @@ public section
 
 open Function MvPolynomial
 
-namespace TauCeti
-
 variable {σ A : Type*} [CommRing A]
 
-namespace BasicCondition
+namespace TauCeti.BasicCondition
 
 /-- The polynomials `G` over `A` are *numerators of a reduced basis on the chart* of the basic
 condition `c = (a, s)` if there is a reduced monic Gröbner basis `H` of the extension of `I` to
@@ -99,27 +97,12 @@ def IsChartNumerators (c : BasicCondition A) (m : MonomialOrder σ)
 variable {c : BasicCondition A} {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ A)}
   {G : Set (MvPolynomial σ A)} {p : PrimeSpectrum A}
 
-/-- Specializing to a residue field factors through the coordinate ring of the condition. -/
-private theorem map_residueField_eq (hp : p ∈ c.carrier) (f : MvPolynomial σ A) :
-    map (algebraMap A p.asIdeal.ResidueField) f =
-      map (c.toResidueField p hp) (map c.coefficientMap f) := by
-  have hcomp : (c.toResidueField p hp).comp c.coefficientMap = algebraMap A _ :=
-    RingHom.ext (toResidueField_coefficientMap c p hp)
-  rw [map_map, hcomp]
-
-/-- The fibre ideal at a prime of the condition is the extension of the chart ideal along the map
-from the coordinate ring to the residue field. -/
-private theorem fiberIdeal_eq_map_toResidueField (hp : p ∈ c.carrier) :
-    I.fiberIdeal p =
-      (I.map (map c.coefficientMap)).map (map (c.toResidueField p hp)) := by
-  rw [Ideal.map_map, Ideal.fiberIdeal_def]
-  exact congrArg (I.map ·) (RingHom.ext (map_residueField_eq hp))
-
-/-- The image of the inequation in the residue field of a prime of the condition is a unit. -/
-private theorem isUnit_algebraMap_inequation (hp : p ∈ c.carrier) :
-    IsUnit (algebraMap A p.asIdeal.ResidueField c.inequation) := by
-  rw [← toResidueField_coefficientMap c p hp]
-  exact c.isUnit_coefficientMap_inequation.map _
+/-- Unfolds `TauCeti.BasicCondition.IsChartNumerators`. -/
+theorem isChartNumerators_iff :
+    c.IsChartNumerators m I G ↔ ∃ H : Set (MvPolynomial σ c.coordinateRing),
+      m.IsReducedGroebnerBasis H (I.map (map c.coefficientMap)) ∧
+        map c.coefficientMap '' G = (fun h ↦ C (c.coefficientMap c.inequation) * h) '' H :=
+  (Iff.rfl)
 
 /-- If `g` maps to `s * h` on the chart, then it specializes to `s(p) * h(p)` at a prime `p` of
 the condition. -/
@@ -128,7 +111,8 @@ private theorem map_residueField_eq_C_mul (hp : p ∈ c.carrier) {g : MvPolynomi
     (hgh : map c.coefficientMap g = C (c.coefficientMap c.inequation) * h) :
     map (algebraMap A p.asIdeal.ResidueField) g =
       C (algebraMap A p.asIdeal.ResidueField c.inequation) * map (c.toResidueField p hp) h := by
-  rw [map_residueField_eq hp, hgh, map_mul, map_C, toResidueField_coefficientMap]
+  rw [← map_toResidueField_map_coefficientMap hp, hgh, map_mul, map_C,
+    toResidueField_coefficientMap]
 
 /-- **Leading exponents on a branch.** Numerators of a reduced basis on the chart of `c`
 specialize, at every prime of `c`, to polynomials with the same leading exponent as over the
@@ -141,7 +125,7 @@ theorem IsChartNumerators.degree_map_residueField (hG : c.IsChartNumerators m I 
   obtain ⟨h, hh, hgh⟩ : map c.coefficientMap g ∈ _ '' H := hGH ▸ Set.mem_image_of_mem _ hg
   replace hgh : map c.coefficientMap g = C (c.coefficientMap c.inequation) * h := hgh.symm
   rw [map_residueField_eq_C_mul hp hgh, hgh, ← smul_eq_C_mul, ← smul_eq_C_mul,
-    m.degree_smul_of_isRegular (isUnit_algebraMap_inequation hp).isRegular,
+    m.degree_smul_of_isRegular (c.isUnit_algebraMap_inequation p hp).isRegular,
     m.degree_smul_of_isRegular c.isUnit_coefficientMap_inequation.isRegular,
     m.degree_map_of_isUnit_leadingCoeff _ (hH.monic h hh).isUnit_leadingCoeff]
 
@@ -166,9 +150,9 @@ theorem IsChartNumerators.isGroebnerBasis_fiberIdeal (hG : c.IsChartNumerators m
   obtain ⟨H, hH, hGH⟩ := hG
   have hHp := (hH.map (c.toResidueField p hp)).isGroebnerBasis
   rw [← fiberIdeal_eq_map_toResidueField hp] at hHp
-  have hu := isUnit_algebraMap_inequation hp
-  rw [MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree fun g _ hg ↦
-    isUnit_iff_ne_zero.2 (m.leadingCoeff_ne_zero_iff.2 hg)]
+  have hu := c.isUnit_algebraMap_inequation p hp
+  rw [MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree fun _ _ ↦
+    m.isUnit_leadingCoeff.2]
   refine ⟨Set.image_subset_iff.2 fun g hg ↦ ?_, fun f hf hf0 ↦ ?_⟩
   · -- Each `g ∈ G` specializes to a multiple of the specialization of an element of `H`.
     obtain ⟨h, hh, hgh⟩ : map c.coefficientMap g ∈ _ '' H := hGH ▸ Set.mem_image_of_mem _ hg
@@ -182,6 +166,12 @@ theorem IsChartNumerators.isGroebnerBasis_fiberIdeal (hG : c.IsChartNumerators m
   refine ⟨_, Set.mem_image_of_mem _ hg, ?_, ?_⟩ <;> rw [map_residueField_eq_C_mul hp hgh]
   · exact mul_ne_zero (C_ne_zero.2 hu.ne_zero) ((hH.monic h hh).map _).ne_zero
   · rwa [← smul_eq_C_mul, m.degree_smul_of_isRegular hu.isRegular]
+
+end TauCeti.BasicCondition
+
+namespace MonomialOrder
+
+open TauCeti
 
 /-- **Spreading out at a prime.** Let `p` be a prime of `A` and `t ∉ p`. In finitely many
 variables, there are `s ∉ p` divisible by `t` and a finite subset `G` of `I` consisting of
@@ -198,7 +188,7 @@ theorem exists_isChartNumerators [Finite σ] (m : MonomialOrder σ) (I : Ideal (
   obtain ⟨s', rfl⟩ := Ideal.Quotient.mk_surjective s₀
   have hs' : s' ∉ p := fun h ↦ hs₀ (Ideal.Quotient.eq_zero_iff_mem.2 h)
   set c : BasicCondition A := ⟨p, s' * t⟩
-  have hst : s' * t ∉ p := fun h ↦ (Ideal.IsPrime.mem_or_mem inferInstance h).elim hs' ht
+  have hst : s' * t ∉ p := Ideal.IsPrime.mul_notMem inferInstance hs' ht
   have : IsDomain c.coordinateRing :=
     IsLocalization.Away.isDomain (S := c.coordinateRing)
       fun h ↦ hst (Ideal.Quotient.eq_zero_iff_mem.1 h)
@@ -209,7 +199,7 @@ theorem exists_isChartNumerators [Finite σ] (m : MonomialOrder σ) (I : Ideal (
   set ψ := IsLocalization.Away.lift (S := Localization.Away (Ideal.Quotient.mk p s'))
     (Ideal.Quotient.mk p s') hunit
   have hψ : ψ.comp ((algebraMap (A ⧸ p) _).comp (Ideal.Quotient.mk p)) = c.coefficientMap := by
-    rw [← RingHom.comp_assoc, IsLocalization.Away.lift_comp, coefficientMap_def]
+    rw [← RingHom.comp_assoc, IsLocalization.Away.lift_comp, BasicCondition.coefficientMap_def]
   have hmap (f : MvPolynomial σ A) : map c.coefficientMap f =
       map ψ (map (algebraMap (A ⧸ p) _) (map (Ideal.Quotient.mk p) f)) := by
     rw [map_map, map_map, RingHom.comp_assoc, hψ]
@@ -237,10 +227,12 @@ theorem exists_isChartNumerators [Finite σ] (m : MonomialOrder σ) (I : Ideal (
     refine Set.image_congr fun h hh ↦ ?_
     have hs : ψ (algebraMap (A ⧸ p) _ (Ideal.Quotient.mk p s')) = c.coefficientMap s' := by
       rw [← hψ, RingHom.comp_apply, RingHom.comp_apply]
-    rw [map_mul (map c.coefficientMap), map_C, hmap, hnumh h hh, map_mul (map ψ), map_C, hs,
-      ← mul_assoc, ← C_mul, ← map_mul c.coefficientMap, mul_comm t]
-
-end BasicCondition
+    -- The numerator of `h` maps to `s' * h` on the chart.
+    have hnum : map c.coefficientMap (num h) = C (c.coefficientMap s') * map ψ h := by
+      rw [hmap, hnumh h hh, map_mul (map ψ), map_C, hs]
+    change map c.coefficientMap (C t * num h) = C (c.coefficientMap (s' * t)) * map ψ h
+    simp only [map_mul, map_C, hnum]
+    ring
 
 /-- A *branch* of a parametric Gröbner system for the ideal `I` of `A[σ]`: a basic condition
 `V(a) ∩ D(s)` on the parameters together with a finite subset of `I` that specializes to a
@@ -368,11 +360,10 @@ theorem pairwise_disjoint_carrier_condition_inf [DecidableEq (MvPolynomial σ A)
     (hb : Pairwise (Disjoint on fun i ↦ (b i).condition.carrier))
     (hb' : Pairwise (Disjoint on fun j ↦ (b' j).condition.carrier)) :
     Pairwise (Disjoint on fun ij : ι × κ ↦ ((b ij.1).inf (b' ij.2)).condition.carrier) := by
-  intro ij kl hne
-  simp only [Function.onFun, carrier_condition_inf]
-  by_cases h : ij.1 = kl.1
-  · exact (hb' fun h' ↦ hne (Prod.ext h h')).mono Set.inter_subset_right Set.inter_subset_right
-  · exact (hb h).mono Set.inter_subset_left Set.inter_subset_left
+  simp only [carrier_condition_inf]
+  exact hb.disjoint_uncurry (f := fun i j ↦ (b i).condition.carrier ∩ (b' j).condition.carrier)
+    (fun _ ↦ hb'.mono fun _ _ h ↦ h.mono Set.inter_subset_right Set.inter_subset_right)
+    fun _ _ ↦ Set.inter_subset_left
 
 variable [IsNoetherianRing A] [Finite σ]
 
@@ -384,29 +375,14 @@ private theorem exists_branch_minimalPrime (m : MonomialOrder σ) (I : Ideal (Mv
       (_ : (G : Set (MvPolynomial σ A)) ⊆ I),
       (⟨p, s⟩ : BasicCondition A).IsChartNumerators m I G ∧ a ≤ p ∧ s ∉ p ∧
         ∀ q : PrimeSpectrum A, a ≤ q.asIdeal → s ∉ q.asIdeal → p ≤ q.asIdeal := by
-  classical
   obtain ⟨⟨p, hp⟩⟩ := Ideal.nonempty_minimalPrimes ha
   have : p.IsPrime := hp.1.1
-  -- Every other minimal prime `q` over `a` contains an element `x q ∉ p`.
-  have hx (q : Ideal A) (hq : q ∈ a.minimalPrimes) (hqp : q ≠ p) : ∃ x ∈ q, x ∉ p := by
-    by_contra! h
-    exact hqp (le_antisymm h (hp.2 hq.1 h))
-  choose! x hxq hxp using hx
-  set F := (a.finite_minimalPrimes_of_isNoetherianRing A).toFinset.erase p
-  have hF : ∏ q ∈ F, x q ∉ p := by
-    rw [Ideal.IsPrime.prod_mem_iff]
-    rintro ⟨q, hq, hxq'⟩
-    rw [Finset.mem_erase, Set.Finite.mem_toFinset] at hq
-    exact hxp q hq.2 hq.1 hxq'
-  obtain ⟨s, hsp, hfs, G, hGI, hG⟩ := BasicCondition.exists_isChartNumerators m I p hF
-  refine ⟨p, inferInstance, s, G, hGI, hG, hp.1.2, hsp, fun q haq hsq ↦ ?_⟩
-  -- A prime over `a` not containing `s` contains a minimal prime over `a`, which must be `p`.
-  obtain ⟨q', hq', hq'q⟩ := Ideal.exists_minimalPrimes_le haq
-  by_cases hq'p : q' = p
-  · exact hq'p ▸ hq'q
-  refine absurd (Ideal.mem_of_dvd _ hfs ?_) hsq
-  exact Ideal.prod_mem _ (Finset.mem_erase.2 ⟨hq'p, (Set.Finite.mem_toFinset _).2 hq'⟩)
-    (hq'q (hxq q' hq' hq'p))
+  -- An element `f ∉ p` such that every prime over `a` not containing `f` contains `p`.
+  obtain ⟨f, hfp, hf⟩ :=
+    a.exists_notMem_forall_le_of_mem_minimalPrimes (a.finite_minimalPrimes_of_isNoetherianRing A) hp
+  obtain ⟨s, hsp, hfs, G, hGI, hG⟩ := m.exists_isChartNumerators I p hfp
+  exact ⟨p, inferInstance, s, G, hGI, hG, hp.1.2, hsp, fun q haq hsq ↦
+    hf q.asIdeal q.isPrime haq fun h ↦ hsq (Ideal.mem_of_dvd _ hfs h)⟩
 
 /-- Noetherian induction: the closed subset `V(a)` of `Spec A` is covered by finitely many
 pairwise disjoint branches with prime equations, consisting of numerators of reduced bases. -/
@@ -424,9 +400,7 @@ private theorem exists_disjoint_system_zeroLocus (m : MonomialOrder σ)
       fun i ↦ i.elim0⟩
   obtain ⟨p, hp, s, G, hGI, hG, hap, hsp, hcov₀⟩ := exists_branch_minimalPrime m I ha
   -- Cover the rest `V(a) ∩ V(s)` of `V(a)`, which is strictly smaller.
-  have hlt : a < a ⊔ Ideal.span {s} :=
-    lt_of_le_of_ne le_sup_left fun h ↦ hsp (hap (h ▸ Ideal.mem_sup_right
-      (Ideal.mem_span_singleton_self s)))
+  have hlt : a < a ⊔ Ideal.span {s} := Submodule.lt_sup_iff_notMem.2 fun h ↦ hsp (hap h)
   obtain ⟨n, b, hcov, hdisj, hb⟩ := ih _ hlt
   have hmem (q : PrimeSpectrum A) : (∃ i, q ∈ (b i).condition.carrier) ↔
       a ≤ q.asIdeal ∧ s ∈ q.asIdeal := by
@@ -443,13 +417,8 @@ private theorem exists_disjoint_system_zeroLocus (m : MonomialOrder σ)
     have h₀ (j : Fin n) : Disjoint (⟨p, s⟩ : BasicCondition A).carrier (b j).condition.carrier :=
       Set.disjoint_left.2 fun q hq hq' ↦
         (BasicCondition.mem_carrier.1 hq).2 ((hmem q).1 ⟨j, hq'⟩).2
-    intro i j hij
-    induction i using Fin.cases <;> induction j using Fin.cases <;>
-      simp only [Function.onFun, Fin.cons_zero, Fin.cons_succ, ofIsChartNumerators_condition]
-    · exact absurd rfl hij
-    · exact h₀ _
-    · exact (h₀ _).symm
-    · exact hdisj fun h ↦ hij (congrArg Fin.succ h)
+    convert hdisj.disjoint_fin_cons h₀ using 2
+    exact Fin.comp_cons (fun b : GroebnerSystemBranch m I ↦ b.condition.carrier) _ b
   · intro i
     induction i using Fin.cases with
     | zero => exact ⟨hp, hG⟩
@@ -475,4 +444,4 @@ theorem exists_disjoint_system :
 
 end GroebnerSystemBranch
 
-end TauCeti
+end MonomialOrder
