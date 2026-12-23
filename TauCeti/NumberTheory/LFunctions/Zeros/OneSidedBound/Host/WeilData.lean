@@ -266,7 +266,7 @@ theorem frameMatrix_mulVec_realImage_star_smul_mem {n I : Type*} [Fintype n] [De
   have hsum : ∑ τ, (P.hostCMType s).embedding τ
       ((star (algebraMap P.baseField (P.hostField s) δ) • γ) k) *
         conj ((P.hostCMType s).embedding τ (w j)) = conj (δ : ℂ) * ((a : P.baseField) : ℂ) := by
-    rw [show ((a : P.baseField) : ℂ) = _ from ha, hfin, Finset.mul_sum]
+    rw [← IntermediateField.algebraMap_apply (x := (a : P.baseField)), ha, hfin, Finset.mul_sum]
     refine Finset.sum_congr rfl fun τ _ ↦ ?_
     have hτ := RingHom.congr_fun ((P.mem_hostCMType_iff_comp_algebraMap s).mp
       ((P.hostCMType s).embedding_mem τ)) δ
