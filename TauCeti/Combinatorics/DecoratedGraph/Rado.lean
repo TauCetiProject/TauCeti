@@ -1,0 +1,242 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.DecoratedGraph.Basic
+import Mathlib.Data.ZMod.Units
+import TauCeti.Data.ZMod.Cast
+import TauCeti.Data.ZMod.Two
+
+/-!
+# Rado decorated graphs
+
+A decorated graph `Φ` is *Rado* if every finite configuration of decorations around a new vertex
+is realized by some vertex of `Φ`. Such a configuration is an *extension request* over a finite
+set `S` of finite vertices: a level `n ≥ 1`, a unit `α` of `ℤ/ℓ^n`, the labels into the new
+vertex from `v_ℓ(1)`, `v_ℓ(2)` and from each `s ∈ S`, and the labels out of it into each `s ∈ S`,
+subject to the conditions that keep `Φ` a decorated (reciprocity) graph after adding the vertex.
+A graph is
+*weakly Rado* if every request is realized after scaling the outgoing labels of the new vertex by
+a unit, and *Rado up to scaling* if some scaling of it is Rado. At `ℓ = 2` each of the three
+conditions includes the reciprocity law.
+
+These are the decorated analogues of the extension property of the random graph. For countable
+vertex sets, weakly Rado graphs are exactly the graphs that are Rado up to scaling; this file
+proves that graphs Rado up to scaling are weakly Rado. Weakly Rado graphs are what the extension
+classes of the two-step nilpotent pro-`ℓ` groups of Koymans and Pagano give.
+
+## Main definitions
+
+* `TauCeti.DecoratedGraph.Request Φ S`: extension requests over a finite set `S` of vertices.
+* `TauCeti.DecoratedGraph.Request.IsRealizedBy r v γ`: the vertex `v` realizes the request `r`
+  after scaling its outgoing labels by the unit `γ`.
+* `TauCeti.DecoratedGraph.IsRado`, `TauCeti.DecoratedGraph.IsWeaklyRado`,
+  `TauCeti.DecoratedGraph.IsRadoUpToScaling`: the three Rado conditions.
+
+## Main results
+
+* `TauCeti.DecoratedGraph.IsRado.isWeaklyRado`, `TauCeti.DecoratedGraph.IsRado.isRadoUpToScaling`:
+  a Rado graph is weakly Rado and Rado up to scaling.
+* `TauCeti.DecoratedGraph.IsRadoUpToScaling.isWeaklyRado`: a graph that is Rado up to scaling is
+  weakly Rado.
+* `TauCeti.DecoratedGraph.not_isWeaklyRado_of_label_eq_zero`: a graph all of whose labels between
+  distinct finite vertices vanish is not weakly Rado.
+
+## References
+
+* P. Koymans and C. Pagano, *Two-step nilpotent extensions are not anabelian*, Math. Z. **306**
+  (2024), art. 31, Definitions 2.2–2.4 and 3.3–3.5. Definition 3.3 is read with the requested
+  label `λ(v₂(2), v)` in its reciprocity condition, and with vanishing labels into `v₂(1)`, `v₂(2)`
+  at every level.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace DecoratedGraph
+
+variable {ℓ : ℕ} [hℓ : Fact ℓ.Prime] {L : LogNormalization ℓ} {V : Type*} {level : V → ℕ}
+
+/-- An **extension request** over a finite set `S` of finite vertices of `Φ` (Koymans–Pagano,
+Definitions 2.2 and 3.3, with `S ∪ {v_ℓ(1), v_ℓ(2)}` in place of the paper's finite set): the
+decorations of a new vertex `v`, namely its level `n ≥ 1`, its unit `g(v)`, the labels into it from
+`v_ℓ(1)`, `v_ℓ(2)` and from each `s ∈ S`, and the labels out of it into each `s ∈ S`, subject to the
+conditions that make them the decorations of a vertex of a decorated graph, and at `ℓ = 2` of a
+reciprocity graph. The labels out of the new vertex into `v_ℓ(1)`, `v_ℓ(2)` vanish and are not part
+of the request. -/
+structure Request (Φ : DecoratedGraph ℓ L V level) (S : Finset V) where
+  /-- The level `f(v)` of the new vertex. -/
+  n : ℕ
+  one_le : 1 ≤ n
+  /-- The unit `g(v)` of the new vertex. -/
+  gen : (ZMod (ℓ ^ n))ˣ
+  /-- The label `λ(v_ℓ(1), v)`. -/
+  fromOne : ZMod (ℓ ^ n)
+  /-- The label `λ(v_ℓ(2), v)`. -/
+  fromTwo : ZMod (ℓ ^ n)
+  /-- The label `λ(v, s)` out of the new vertex, for `s ∈ S`. -/
+  out : (s : S) → ZMod (ℓ ^ min n (level s))
+  /-- The label `λ(s, v)` into the new vertex, for `s ∈ S`. -/
+  inc : (s : S) → ZMod (ℓ ^ min (level s) n)
+  /-- The label from `v_ℓ(1)` is the prescribed one, except at level `1` when `ℓ = 2`. -/
+  fromOne_eq : padicUnitsDepth ℓ ≤ n → fromOne = logLabel L n gen
+  /-- At `ℓ = 2`, the label from `v₂(2)` is odd exactly at level `1`. -/
+  cast_fromTwo_eq_one_iff : ℓ = 2 → ((fromTwo.cast : ZMod 2) = 1 ↔ n = 1)
+  /-- At `ℓ = 2`, the reciprocity law `λ(v, s) ≡ λ(s, v) + λ(v₂(2), s) λ(v₂(2), v)` modulo `2`. -/
+  reciprocity : ℓ = 2 → ∀ s : S,
+    ((out s).cast : ZMod 2) = (inc s).cast + ((Φ.labelTwo s).cast : ZMod 2) * fromTwo.cast
+
+/-- The vertex `v` **realizes** the request `r` up to the unit `γ`: it lies outside `S`, has the
+requested level, unit and labels from `v_ℓ(1)`, `v_ℓ(2)` and from `S`, and its labels into `S` are
+`γ` times the requested ones. -/
+structure Request.IsRealizedBy {Φ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Request Φ S)
+    (v : V) (γ : (ZMod (ℓ ^ r.n))ˣ) : Prop where
+  /-- The realizing vertex is new. -/
+  notMem : v ∉ S
+  /-- It has the requested level. -/
+  level_eq : level v = r.n
+  /-- It has the requested unit. -/
+  cast_gen_eq : ((Φ.gen v : ZMod (ℓ ^ level v)).cast : ZMod (ℓ ^ r.n)) = r.gen
+  /-- It has the requested label from `v_ℓ(1)`. -/
+  cast_labelOne_eq : ((Φ.labelOne v).cast : ZMod (ℓ ^ r.n)) = r.fromOne
+  /-- It has the requested label from `v_ℓ(2)`. -/
+  cast_labelTwo_eq : ((Φ.labelTwo v).cast : ZMod (ℓ ^ r.n)) = r.fromTwo
+  /-- Its labels into `S` are `γ` times the requested ones. -/
+  cast_label_out_eq : ∀ s : S, ((Φ.label v s).cast : ZMod (ℓ ^ min r.n (level s))) =
+    ((γ : ZMod (ℓ ^ r.n)).cast : ZMod (ℓ ^ min r.n (level s))) * r.out s
+  /-- Its labels from `S` are the requested ones. -/
+  cast_label_inc_eq : ∀ s : S, ((Φ.label s v).cast : ZMod (ℓ ^ min (level s) r.n)) = r.inc s
+
+/-- A decorated graph is **Rado** (Koymans–Pagano, Definitions 2.2 and 3.3) if every extension
+request is realized exactly. At `ℓ = 2` a Rado graph satisfies the reciprocity law. -/
+def IsRado (Φ : DecoratedGraph ℓ L V level) : Prop :=
+  (ℓ = 2 → Φ.IsReciprocity) ∧ ∀ (S : Finset V) (r : Request Φ S), ∃ v, r.IsRealizedBy v 1
+
+/-- A decorated graph is **weakly Rado** (Koymans–Pagano, Definitions 2.4 and 3.5) if every
+extension request is realized up to a unit scaling the labels out of the new vertex; the labels
+into it are realized exactly. At `ℓ = 2` a weakly Rado graph satisfies the reciprocity law. -/
+def IsWeaklyRado (Φ : DecoratedGraph ℓ L V level) : Prop :=
+  (ℓ = 2 → Φ.IsReciprocity) ∧ ∀ (S : Finset V) (r : Request Φ S), ∃ v γ, r.IsRealizedBy v γ
+
+/-- A decorated graph is **Rado up to scaling** (Koymans–Pagano, Definitions 2.3 and 3.4) if some
+scaling of it is Rado. -/
+def IsRadoUpToScaling (Φ : DecoratedGraph ℓ L V level) : Prop :=
+  ∃ γ : (v : V) → (ZMod (ℓ ^ level v))ˣ, (Φ.scale γ).IsRado
+
+/-- A Rado graph is weakly Rado. -/
+theorem IsRado.isWeaklyRado {Φ : DecoratedGraph ℓ L V level} (h : Φ.IsRado) : Φ.IsWeaklyRado :=
+  ⟨h.1, fun S r ↦ (h.2 S r).imp fun _ hv ↦ ⟨1, hv⟩⟩
+
+/-- A Rado graph is Rado up to scaling, by the trivial scaling. -/
+theorem IsRado.isRadoUpToScaling {Φ : DecoratedGraph ℓ L V level} (h : Φ.IsRado) :
+    Φ.IsRadoUpToScaling :=
+  ⟨1, by rwa [scale_one]⟩
+
+/-- The request for `Φ.scale γ` corresponding to a request `r` for `Φ`: the labels into the new
+vertex from `s ∈ S` are multiplied by `γ_s`, as they are in `Φ.scale γ`. -/
+private def Request.scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Request Φ S)
+    (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) : Request (Φ.scale γ) S where
+  n := r.n
+  one_le := r.one_le
+  gen := r.gen
+  fromOne := r.fromOne
+  fromTwo := r.fromTwo
+  out := r.out
+  inc s := ((γ s : ZMod (ℓ ^ level s)).cast : ZMod (ℓ ^ min (level s) r.n)) * r.inc s
+  fromOne_eq := r.fromOne_eq
+  cast_fromTwo_eq_one_iff := r.cast_fromTwo_eq_one_iff
+  reciprocity h2 s := by
+    have hs : ℓ ^ min (level s) r.n ∣ ℓ ^ level s := pow_dvd_pow ℓ (min_le_left _ _)
+    have h : 2 ∣ ℓ ^ min (level s) r.n := by
+      subst h2
+      have := le_min (Φ.level_pos s) r.one_le
+      exact dvd_pow_self 2 (by omega)
+    rw [ZMod.cast_mul h, ZMod.cast_cast_of_dvd h hs,
+      ZMod.cast_units_eq_one_of_two_dvd (h.trans hs), one_mul, scale_labelTwo]
+    exact r.reciprocity h2 s
+
+/-- **A graph that is Rado up to scaling is weakly Rado** (one half of Koymans–Pagano,
+Propositions 2.5 and 3.7). If `Φ.scale γ` realizes a request with its incoming labels multiplied
+by `γ`, the same vertex realizes the original request in `Φ` up to `γ_v⁻¹`. -/
+theorem IsRadoUpToScaling.isWeaklyRado {Φ : DecoratedGraph ℓ L V level}
+    (h : Φ.IsRadoUpToScaling) : Φ.IsWeaklyRado := by
+  obtain ⟨γ, hR⟩ := h
+  refine ⟨fun h2 ↦ (isReciprocity_scale_iff h2 γ).1 (hR.1 h2), fun S r ↦ ?_⟩
+  obtain ⟨v, hv⟩ := hR.2 S (r.scaleInc γ)
+  have hl : level v = r.n := hv.level_eq
+  have hn : ℓ ^ r.n ∣ ℓ ^ level v := by rw [hl]
+  refine ⟨v, ZMod.unitsMap hn (γ v)⁻¹, hv.notMem, hl, ?_, ?_, ?_, fun s ↦ ?_, fun s ↦ ?_⟩
+  · have h : ((((Φ.scale γ).gen v : ZMod (ℓ ^ level v))).cast : ZMod (ℓ ^ r.n)) = r.gen :=
+      hv.cast_gen_eq
+    rwa [scale_gen] at h
+  · have h : (((Φ.scale γ).labelOne v).cast : ZMod (ℓ ^ r.n)) = r.fromOne := hv.cast_labelOne_eq
+    rwa [scale_labelOne] at h
+  · have h : (((Φ.scale γ).labelTwo v).cast : ZMod (ℓ ^ r.n)) = r.fromTwo := hv.cast_labelTwo_eq
+    rwa [scale_labelTwo] at h
+  · -- `γ_v` times the label of `v` into `s` is the requested label.
+    have hmin : ℓ ^ min r.n (level s) ∣ ℓ ^ min (level v) (level s) := by rw [hl]
+    have hn' : ℓ ^ min r.n (level s) ∣ ℓ ^ r.n := pow_dvd_pow ℓ (min_le_left _ _)
+    have h : (((Φ.scale γ).label v s).cast : ZMod (ℓ ^ min r.n (level s))) =
+        (((1 : (ZMod (ℓ ^ r.n))ˣ) : ZMod (ℓ ^ r.n)).cast : ZMod (ℓ ^ min r.n (level s))) *
+          r.out s :=
+      hv.cast_label_out_eq s
+    rw [Units.val_one, ZMod.cast_one hn', one_mul, scale_label, ZMod.cast_mul hmin,
+      ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _))] at h
+    rw [ZMod.unitsMap_val, ZMod.cast_cast_of_dvd hn' hn, ← h, ← mul_assoc,
+      ← ZMod.cast_mul (hn'.trans hn), Units.inv_mul, ZMod.cast_one (hn'.trans hn), one_mul]
+  · -- The label of `s` into `v` is the requested one, after cancelling the unit `γ_s`.
+    have hmin : ℓ ^ min (level s) r.n ∣ ℓ ^ min (level s) (level v) := by rw [hl]
+    have hs : ℓ ^ min (level s) r.n ∣ ℓ ^ level s := pow_dvd_pow ℓ (min_le_left _ _)
+    have h : (((Φ.scale γ).label s v).cast : ZMod (ℓ ^ min (level s) r.n)) =
+        ((γ s : ZMod (ℓ ^ level s)).cast : ZMod (ℓ ^ min (level s) r.n)) * r.inc s :=
+      hv.cast_label_inc_eq s
+    rw [scale_label, ZMod.cast_mul hmin,
+      ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _))] at h
+    exact (ZMod.isUnit_cast_of_dvd hs (γ s)).mul_left_cancel h
+
+/-- A graph all of whose labels between distinct finite vertices vanish is not weakly Rado: the
+request for a vertex of level `1` with label `1` into a vertex `s` cannot be met even up to a
+unit. -/
+theorem not_isWeaklyRado_of_label_eq_zero (Φ : DecoratedGraph ℓ L V level)
+    (h : ∀ v w, v ≠ w → Φ.label v w = 0) : ¬ Φ.IsWeaklyRado := by
+  intro hΦ
+  have h2dvd : ℓ = 2 → ∀ m, 1 ≤ m → 2 ∣ ℓ ^ m := fun h2 m hm ↦ by
+    subst h2
+    exact dvd_pow_self 2 (by omega)
+  -- The request over `S` for a vertex of level `1` with all labels into `S` equal to `1`.
+  let r (S : Finset V) : Request Φ S :=
+    { n := 1
+      one_le := le_rfl
+      gen := 1
+      fromOne := logLabel L 1 1
+      fromTwo := 1
+      out := fun _ ↦ 1
+      inc := fun t ↦ 1 - ((Φ.labelTwo t).cast : ZMod (ℓ ^ min (level t) 1))
+      fromOne_eq := fun _ ↦ rfl
+      cast_fromTwo_eq_one_iff := fun h2 ↦ by simp [ZMod.cast_one (h2dvd h2 1 le_rfl)]
+      reciprocity := fun h2 t ↦ by
+        have hmin : 1 ≤ min (level t) 1 := le_min (Φ.level_pos t) le_rfl
+        have ht := h2dvd h2 _ hmin
+        rw [ZMod.cast_one (h2dvd h2 _ (by rwa [min_comm])), ZMod.cast_sub ht, ZMod.cast_one ht,
+          ZMod.cast_cast_of_dvd ht (pow_dvd_pow ℓ (min_le_left _ _)),
+          ZMod.cast_one (h2dvd h2 1 le_rfl)]
+        ring }
+  -- A weakly Rado graph has a vertex `s`, realizing the request over `∅`.
+  obtain ⟨s, -, -⟩ := hΦ.2 ∅ (r ∅)
+  obtain ⟨v, γ, hv⟩ := hΦ.2 {s} (r {s})
+  have hvs : v ≠ s := fun hvs ↦ hv.notMem (hvs ▸ Finset.mem_singleton_self v)
+  have hout := hv.cast_label_out_eq ⟨s, Finset.mem_singleton_self s⟩
+  simp only [h v s hvs, ZMod.cast_zero, mul_one, r] at hout
+  have hmin : min 1 (level s) ≠ 0 := by
+    have := Φ.level_pos s
+    omega
+  have : Fact (1 < ℓ ^ min 1 (level s)) := ⟨Nat.one_lt_pow hmin hℓ.out.one_lt⟩
+  exact (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) γ).ne_zero hout.symm
+
+end DecoratedGraph
+
+end TauCeti

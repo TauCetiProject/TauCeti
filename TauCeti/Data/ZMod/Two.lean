@@ -41,6 +41,7 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.isUnit_two_iff`: `2` is a unit modulo `n` exactly when `n` is odd.
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
 * `ZMod.not_isUnit_two_mul`: `2c` is not a unit in `ℤ/2^{k+1}`.
+* `ZMod.cast_units_eq_one_of_two_dvd`: a unit modulo an even `n` reduces to `1` modulo two.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
 * `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
   has even value.
@@ -109,6 +110,11 @@ theorem not_isUnit_two_mul {k : ℕ} (c : ZMod (2 ^ (k + 1))) : ¬ IsUnit (2 * c
   have : Nontrivial (ZMod (2 ^ (k + 1))) :=
     ZMod.nontrivial_iff.2 (Nat.one_lt_two_pow k.succ_ne_zero).ne'
   mod_cast not_isUnit_natCast_mul (p := 2) c
+
+/-- A unit modulo an even number `n` is odd: its reduction modulo two is `1`. -/
+theorem cast_units_eq_one_of_two_dvd (h : 2 ∣ n) (u : (ZMod n)ˣ) :
+    ((u : ZMod n).cast : ZMod 2) = 1 :=
+  ne_zero_iff_eq_one.1 ((castHom h (ZMod 2)).isUnit_map u.isUnit).ne_zero
 
 /-- Every element of `ℤ/n` is even or odd, according to the parity of an integer lift. -/
 theorem eq_two_mul_or_eq_two_mul_add_one (x : ZMod n) :
