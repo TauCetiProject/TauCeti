@@ -279,9 +279,7 @@ theorem nonempty_lieModuleEquiv_directSum_glIrreducible_of_forall_exists_eq_smul
       refine hw.ne_zero ?_
       rw [← hP.sum_lieModuleProjection_apply w]
       exact Finset.sum_eq_zero fun i _ => not_not.mp fun hi => h ⟨i, hi⟩
-    have hmem : hP.lieModuleProjection i w ∈ P i := by
-      rw [← hP.lieModuleProjection_range i]
-      exact ⟨w, rfl⟩
+    have hmem : hP.lieModuleProjection i w ∈ P i := hP.lieModuleProjection_apply_mem i w
     let _ := hirr i
     exact ⟨i, hlam ((hy i).weight_eq_of_isIrreducible
       (isGlHighestWeightVector_coe_iff.mp (hw.map _ hi) :

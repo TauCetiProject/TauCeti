@@ -5,54 +5,66 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import Mathlib.Analysis.Calculus.BumpFunction.Normed
+public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
-import TauCeti.Analysis.Sobolev.W1p.BoundedMeanOscillation
-import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Analysis.Calculus.BumpFunction.MeanOscillation
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Ball
 import TauCeti.MeasureTheory.Function.MemLpLoc.Ball
 import TauCeti.MeasureTheory.Integral.Average.InfEDist
-import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Mean oscillation of critical local Sobolev maps on small balls
 
-Let `E` be a nontrivial finite-dimensional real inner product space of dimension `d`, with an
-additive Haar measure `μ`, and let `F` be a finite-dimensional real normed space. A map
-`u : E → F` with a weak derivative `Du` has, on every ball `B` on which `u` and `Du` are `Lᵈ`,
+Let `E` be a real normed space of finite dimension `d`, with an additive Haar measure `μ`, and let
+`F` be a real normed space. A map `u : E → F` with a weak derivative `Du` has, on every ball `B` in
+its domain,
 
 `⨍_B ‖u - u_B‖ ≤ C ‖Du‖_{Lᵈ(B)}`,
 
-with `C` depending only on `E`, `μ` and `F`, not on the radius of `B`
-(`TauCeti.exists_setLAverage_enorm_sub_setAverage_ball_le`). For real-valued maps this is the
-borderline embedding `W^{1,d} ⊆ BMO` (`TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le`);
-the vector-valued bound follows in the coordinates of a basis of `F`.
+with `C` depending only on `E` and `μ`, not on the radius of `B`
+(`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank`).
+
+For `u ∈ W^{1,d}_loc(Ω; F)` the right side tends to `0` with the radius, uniformly for centres in a
+compact subset of `Ω`, so `u` has vanishing mean oscillation on compact sets, although it need not
+be continuous. Only the weak derivative has to be locally `Lᵈ`; no integrability of `u` beyond local
+integrability is used.
+
+The value at the centre of `B` of a mollification `φ ⋆ u`, where the bump `φ` has outer radius that
+of `B` and at most `κ` times its inner radius, is a weighted average of `u` over `B`. The mean over
+`B` of the distance from `u` to it is therefore at most `1 + κ ^ d` times the mean oscillation,
+and it also tends to `0` with the radius.
 
 Suppose now that `u` takes values in a set `K ⊆ F` almost everywhere. An average of `u` with a
 weight `ρ` of integral one, vanishing off a ball `B` and bounded by `c / μ(B)` there, such as a
 mollification of `u` at a point, lies near `K`:
 
-`infEDist (∫ ρ u) K ≤ (1 + c) C ‖Du‖_{Lᵈ(B)}`
+`infEDist (∫ ρ u) K ≤ (1 + c) C ‖Du‖_{Lᵈ(B)}`.
 
-(`TauCeti.exists_infEDist_integral_smul_le`). For `u ∈ W^{1,d}_loc(Ω; F)` the right side tends to
-`0` with the radius, uniformly for centres in a compact subset of `Ω`
-(`TauCeti.MemLpLoc.exists_pos_forall_eLpNorm_restrict_ball_le`). Hence all such averages over
-small enough balls centred in a compact set lie in a prescribed neighbourhood of `K`
-(`TauCeti.MemW1pLoc.exists_pos_forall_infEDist_integral_smul_lt`). This holds although `u` need
-not be continuous at the critical exponent. For a compact submanifold `K`, the mollifications of
-`u` therefore lie in a tubular neighbourhood of `K`, where the nearest-point retraction onto `K`
-is smooth; composing with it gives `K`-valued maps, the candidates for smooth approximations of
-`u` (smoothness of the mollifications and convergence to `u` are not proved here).
+Hence all such averages over small enough balls centred in a compact set lie in a prescribed
+neighbourhood of `K`. For a compact submanifold `K`, the mollifications of `u` therefore lie in a
+tubular neighbourhood of `K`, where the nearest-point retraction onto `K` is smooth, and composing
+with it gives `K`-valued maps. On every open `U` whose closure is compact and contained in `Ω`, `u`
+is the `W^{1,d}(U)`-limit of `K`-valued maps that are smooth on `U`, obtained by this construction
+along a subsequence of scales (`TauCeti.MemW1pLoc.exists_seq_contDiffOn_mapsTo_tendsto`).
 
 ## Main declarations
 
-* `TauCeti.exists_setLAverage_enorm_sub_setAverage_ball_le`: the scale-invariant mean oscillation
-  bound on balls for vector-valued maps.
-* `TauCeti.exists_infEDist_integral_smul_le`: weighted averages over a ball of a map with values
-  in `K` lie within a multiple of `‖Du‖_{Lᵈ(B)}` of `K`.
-* `TauCeti.MemW1pLoc.exists_pos_forall_infEDist_integral_smul_lt`: for `u ∈ W^{1,d}_loc`, weighted
-  averages over small balls centred in a compact set are uniformly close to `K`.
+* `TauCeti.HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_setAverage_ball_le`: the mean
+  oscillation on small balls centred in a compact set is uniformly small.
+* `TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le`: for
+  `1 ≤ p ≤ ∞`, the oscillation about a mollification is at most a multiple of
+  `r ^ (1 - d/p) ‖Du‖_{Lᵖ(B)}`.
+* `TauCeti.HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le`: at
+  `p = d` it is uniformly small for small balls centred in a compact set.
+* `TauCeti.HasWeakFDerivOn.infEDist_integral_smul_le`: weighted averages over a ball of a map
+  with values in `K` lie within a multiple of `‖Du‖_{Lᵈ(B)}` of `K`.
+* `TauCeti.HasWeakFDerivOn.exists_pos_forall_infEDist_integral_smul_lt`: weighted averages over
+  small balls centred in a compact set are uniformly close to `K`.
 
 ## References
 
@@ -66,165 +78,111 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Module Set TopologicalSpace
-open scoped ENNReal NNReal
+open ContinuousLinearMap MeasureTheory Metric Module Set TopologicalSpace
+open scoped Convolution ENNReal NNReal
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [Nontrivial E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {u : E → F} {Du : E → E →L[ℝ] F}
 
-/-- The real-valued case of `TauCeti.exists_setLAverage_enorm_sub_setAverage_ball_le`, with the
-constant of `TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le`. -/
-private theorem setLAverage_enorm_sub_setAverage_ball_le_real {Ω : Opens E} {u : E → ℝ}
-    {D : E → E →L[ℝ] ℝ} {x : E} {r : ℝ} (hB : ball x r ⊆ Ω) (hD : HasWeakFDerivOn μ Ω u D)
-    (hu : MemLp u (finrank ℝ E) (μ.restrict (ball x r)))
-    (hDp : MemLp D (finrank ℝ E) (μ.restrict (ball x r))) :
-    ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤
-      2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
-        eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) := by
-  have : Fact (1 ≤ (finrank ℝ E : ℝ≥0∞)) := ⟨by exact_mod_cast finrank_pos⟩
-  -- Represent `u` on the ball by an element of `W^{1,d}`.
-  obtain ⟨v, hv, hgv⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (Omega := ⟨ball x r, isOpen_ball⟩) hu hDp (hD.mono hB)
-  -- `v` lives over `μ.restrict ⟨ball x r, _⟩`, whose coercion is `μ.restrict (ball x r)` by
-  -- `Opens.coe_mk`; `rw` cannot rewrite it in `hv`, whose type mentions `v`.
-  have hv' : W1p.value v =ᵐ[μ.restrict (ball x r)] u := hv
-  have hgv' : W1p.gradient v =ᵐ[μ.restrict (ball x r)]
-      fun y => (InnerProductSpace.toDual ℝ E).symm (D y) := hgv
-  have h := W1p.setLAverage_enorm_value_sub_setAverage_ball_le rfl subset_rfl v
-  have havg : ⨍ z in ball x r, W1p.value v z ∂μ = ⨍ z in ball x r, u z ∂μ := average_congr hv'
-  have hosc : ⨍⁻ y in ball x r, ‖W1p.value v y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ =
-      ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ :=
-    laverage_congr (hv'.mono fun y hy => by simp only [hy])
-  rw [havg, hosc] at h
-  refine h.trans_eq ?_
-  congr 1
-  exact eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) hDp.aestronglyMeasurable
-    (hgv'.mono fun y hy => by rw [hy, LinearIsometryEquiv.norm_map])
+/-- **Vanishing mean oscillation at the critical exponent.** Let `u` have a weak derivative on `Ω`
+which is locally `Lᵈ`, where `d` is the dimension of the source, and let `S ⊆ Ω` be compact. For
+every `ε > 0`, all small enough balls with centre in `S` lie in `Ω`, and the mean oscillation of `u`
+on them is at most `ε`. -/
+theorem HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_setAverage_ball_le
+    (h : HasWeakFDerivOn μ Ω u Du) (hDu : MemLpLoc (finrank ℝ E) Ω Du μ) {S : Set E}
+    (hS : IsCompact S) (hSΩ : S ⊆ Ω) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ r₀ > 0, ∀ x ∈ S, ∀ r ≤ r₀, ball x r ⊆ Ω ∧
+      ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤ ε := by
+  obtain ⟨δ, hδ, hδΩ⟩ := hS.exists_forall_closedBall_subset_of_isOpen Ω.isOpen hSΩ
+  have hA : 2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
+    ENNReal.mul_ne_top (by simp) (μ.addHaar_ball_rpow_ne_top 0 one_pos _)
+  obtain ⟨r₁, hr₁, hsmall⟩ := hDu.exists_pos_forall_eLpNorm_finrank_restrict_ball_le Ω.isOpen hS hSΩ
+    (ENNReal.div_pos hε.ne' hA)
+  refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx r hr ↦ ?_⟩
+  have hB : ball x r ⊆ Ω := ball_subset_closedBall.trans <|
+    (closedBall_subset_closedBall (hr.trans (min_le_left _ _))).trans
+      (hδΩ x (self_subset_cthickening S hx))
+  refine ⟨hB, (h.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hB).trans ?_⟩
+  exact (mul_le_mul_right (hsmall x hx r (hr.trans (min_le_right _ _))) _).trans
+    ENNReal.mul_div_le
 
-variable [FiniteDimensional ℝ F]
+/-- **Oscillation about the mollification.** Let `φ` be a smooth bump centred at `0` with outer
+radius `ε = φ.rOut ≤ K φ.rIn`, and let `u` have a weak derivative `Du` on an open set containing the
+ball `B = B(x, ε)`. For `1 ≤ p ≤ ∞` the mean over `B` of the distance from `u` to `(φ ⋆ u) x` is at
+most `C ε ^ (1 - n/p) ‖Du‖_{Lᵖ(B)}`, with `C = (1 + K ^ n) 2 ^ (n + 1) μ(B(0, 1)) ^ (-1/p)`, where
+`n` is the dimension of the source and `n/p = 0` for `p = ∞`. -/
+theorem HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le
+    (h : HasWeakFDerivOn μ Ω u Du) {x : E} {p : ℝ≥0∞} (φ : ContDiffBump (0 : E)) {K : ℝ}
+    (hK : φ.rOut ≤ K * φ.rIn)
+    (hB : ball x φ.rOut ⊆ Ω) (hp : 1 ≤ p) :
+    ⨍⁻ y in ball x φ.rOut, ‖u y - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ∂μ ≤
+      ENNReal.ofReal (1 + K ^ finrank ℝ E) * 2 ^ (finrank ℝ E + 1) *
+        μ (ball (0 : E) 1) ^ (-p.toReal⁻¹) *
+          ENNReal.ofReal (φ.rOut ^ (1 - finrank ℝ E / p.toReal)) *
+            eLpNorm Du p (μ.restrict (ball x φ.rOut)) := by
+  refine (φ.setLAverage_enorm_sub_normed_convolution_le hK u x).trans ?_
+  simp only [mul_assoc]
+  gcongr
+  simpa only [mul_assoc] using h.setLAverage_enorm_sub_setAverage_ball_le hB hp
 
-/-- **The mean oscillation of a vector-valued critical Sobolev map on a ball.** There is a constant
-`C`, depending only on `E`, `μ` and `F`, with the following property. Let `u : E → F` have a weak
-derivative `D` on an open set `Ω`, and let `B = B(x, r) ⊆ Ω` be a ball on which `u` and `D` are
-`Lᵈ`, where `d` is the dimension of `E`. Then `⨍_B ‖u - u_B‖ ≤ C ‖D‖_{Lᵈ(B)}`. The constant does
-not depend on the radius: the bound is invariant under dilations. -/
-theorem exists_setLAverage_enorm_sub_setAverage_ball_le :
-    ∃ C : ℝ≥0, ∀ {Ω : Opens E} {u : E → F} {D : E → E →L[ℝ] F} {x : E} {r : ℝ},
-      ball x r ⊆ Ω → HasWeakFDerivOn μ Ω u D →
-      MemLp u (finrank ℝ E) (μ.restrict (ball x r)) →
-      MemLp D (finrank ℝ E) (μ.restrict (ball x r)) →
-      ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤
-        C * eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) := by
-  set n := finrank ℝ E
-  -- The constant of the real-valued bound.
-  set K₀ : ℝ≥0∞ := 2 ^ (n + 1) * μ (ball (0 : E) 1) ^ (-(n : ℝ)⁻¹)
-  have hK₀ : K₀ ≠ ∞ := two_pow_mul_measure_ball_rpow_ne_top
-  -- Coordinates in a basis of `F`, and their action on derivatives.
-  set b := Module.finBasis ℝ F
-  set ℓ : Fin (finrank ℝ F) → F →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
-  set L : Fin (finrank ℝ F) → (E →L[ℝ] F) →L[ℝ] E →L[ℝ] ℝ :=
-    fun i => ContinuousLinearMap.compL ℝ E F ℝ (ℓ i)
-  refine ⟨∑ i, ‖b i‖₊ * K₀.toNNReal * ‖L i‖₊, fun {Ω u D x r} hB hD hu hDp => ?_⟩
-  set B := ball x r
-  have : IsFiniteMeasure (μ.restrict B) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  set ν : Measure E := (μ B)⁻¹ • μ.restrict B
-  have hint : Integrable u (μ.restrict B) := hu.integrable (by exact_mod_cast finrank_pos)
-  have hum : AEStronglyMeasurable u ν := hu.aestronglyMeasurable.smul_measure _
-  have hm : AEStronglyMeasurable (fun y => u y - ⨍ z in B, u z ∂μ) ν :=
-    hum.sub aestronglyMeasurable_const
-  -- Each coordinate satisfies the real-valued bound.
-  have hcoord (i : Fin (finrank ℝ F)) :
-      eLpNorm (fun y => b.coord i (u y - ⨍ z in B, u z ∂μ)) 1 ν ≤
-        K₀ * (‖L i‖ₑ * eLpNorm D n (μ.restrict B)) := by
-    have hg : (fun y => b.coord i (u y - ⨍ z in B, u z ∂μ)) =
-        fun y => ℓ i (u y) - ⨍ z in B, ℓ i (u z) ∂μ := by
-      funext y
-      rw [(ℓ i).average_comp_comm hint, ← map_sub]
-      simp only [ℓ, LinearMap.coe_toContinuousLinearMap']
-    have hgm : AEStronglyMeasurable (fun y => ℓ i (u y) - ⨍ z in B, ℓ i (u z) ∂μ) ν :=
-      ((ℓ i).continuous.comp_aestronglyMeasurable hum).sub aestronglyMeasurable_const
-    rw [hg, eLpNorm_one_eq_lintegral_eNorm hgm, ← setLAverage_eq']
-    refine (setLAverage_enorm_sub_setAverage_ball_le_real hB (hD.clm_comp (ℓ i))
-      ((ℓ i).comp_memLp' hu) ((L i).comp_memLp' hDp)).trans ?_
-    gcongr
-    exact (L i).eLpNorm_comp_le
-  calc ⨍⁻ y in B, ‖u y - ⨍ z in B, u z ∂μ‖ₑ ∂μ
-      = eLpNorm (fun y => u y - ⨍ z in B, u z ∂μ) 1 ν := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hm, setLAverage_eq']
-    _ ≤ ∑ i, ‖b i‖ₑ * eLpNorm (fun y => b.coord i (u y - ⨍ z in B, u z ∂μ)) 1 ν :=
-        b.eLpNorm_le_sum_enorm_mul_eLpNorm_coord hm
-    _ ≤ ∑ i, ‖b i‖ₑ * (K₀ * (‖L i‖ₑ * eLpNorm D n (μ.restrict B))) := by
-        gcongr with i
-        exact hcoord i
-    _ = (∑ i, ‖b i‖₊ * K₀.toNNReal * ‖L i‖₊ : ℝ≥0) * eLpNorm D n (μ.restrict B) := by
-        push_cast
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [eNorm_eq_nnNorm, ENNReal.coe_toNNReal hK₀]
-        ring
+/-- **Vanishing oscillation about the mollifications at the critical exponent.** If the weak
+derivative of `u` on `Ω` is locally `Lⁿ`, where `n` is the dimension of the source, then the mean
+oscillation of `u` about its mollifications tends to `0` with the radius, uniformly for centres in a
+compact subset of `Ω` and for bumps with `φ.rOut ≤ K φ.rIn`. -/
+theorem HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le
+    (h : HasWeakFDerivOn μ Ω u Du) (hDu : MemLpLoc (finrank ℝ E) Ω Du μ) {S : Set E}
+    (hS : IsCompact S) (hSΩ : S ⊆ Ω) (K : ℝ) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ r₀ > 0, ∀ x ∈ S, ∀ φ : ContDiffBump (0 : E), φ.rOut ≤ r₀ → φ.rOut ≤ K * φ.rIn →
+      ⨍⁻ y in ball x φ.rOut, ‖u y - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ∂μ ≤ ε := by
+  obtain ⟨r₀, hr₀, hosc⟩ := h.exists_pos_forall_setLAverage_enorm_sub_setAverage_ball_le hDu hS hSΩ
+    (ENNReal.div_pos hε.ne' (ENNReal.ofReal_ne_top (r := 1 + K ^ finrank ℝ E)))
+  refine ⟨r₀, hr₀, fun x hx φ hφ hK ↦ ?_⟩
+  exact (φ.setLAverage_enorm_sub_normed_convolution_le hK u x).trans
+    ((mul_le_mul_right (hosc x hx _ hφ).2 _).trans ENNReal.mul_div_le)
 
-/-- **Weighted averages of a critical Sobolev map lie near its values.** There is a constant `C`,
-depending only on `E`, `μ` and `F`, with the following property. Let `u : E → F` have a weak
-derivative `D` on an open set `Ω`, let `B = B(x, r) ⊆ Ω` be a ball on which `u` and `D` are `Lᵈ`,
-where `d` is the dimension of `E`, and let `u` take values in a set `K` almost everywhere on `B`.
-If the weight `ρ` has integral `1`, vanishes off `B` and satisfies `|ρ| ≤ c / μ(B)` on `B`, then
-the weighted average `∫ ρ u` lies within `(1 + c) C ‖D‖_{Lᵈ(B)}` of `K`. -/
-theorem exists_infEDist_integral_smul_le :
-    ∃ C : ℝ≥0, ∀ {Ω : Opens E} {u : E → F} {D : E → E →L[ℝ] F} {K : Set F} {x : E} {r : ℝ}
-      {ρ : E → ℝ} {c : ℝ≥0}, ball x r ⊆ Ω → HasWeakFDerivOn μ Ω u D →
-      MemLp u (finrank ℝ E) (μ.restrict (ball x r)) →
-      MemLp D (finrank ℝ E) (μ.restrict (ball x r)) →
-      (∀ᵐ y ∂μ.restrict (ball x r), u y ∈ K) → (∀ y ∉ ball x r, ρ y = 0) →
-      (∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r)) → ∫ y, ρ y ∂μ = 1 →
-      infEDist (∫ y, ρ y • u y ∂μ) K ≤
-        (1 + c) * C * eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) := by
-  obtain ⟨C, hC⟩ := exists_setLAverage_enorm_sub_setAverage_ball_le (μ := μ) (E := E) (F := F)
-  refine ⟨C, fun {Ω u D K x r ρ c} hB hD hu hDp huK hρs hρc hρ1 => ?_⟩
-  refine (infEDist_integral_smul_le measurableSet_ball huK hρs hρc hρ1).trans ?_
+/-- **Weighted averages of a critical Sobolev map lie near its values.** Let `u : E → F` have a weak
+derivative `Du` on an open set containing the ball `B = B(x, r)`, and let `u` take values in a set
+`K` almost everywhere on `B`. If the weight `ρ` has integral `1`, vanishes off `B` and satisfies
+`|ρ| ≤ c / μ(B)` on `B`, then the weighted average `∫ ρ u` lies within `(1 + c) C ‖Du‖_{Lᵈ(B)}` of
+`K`, where `d` is the dimension of `E` and `C = 2 ^ (d + 1) μ(B(0, 1)) ^ (-1/d)`. -/
+theorem HasWeakFDerivOn.infEDist_integral_smul_le (h : HasWeakFDerivOn μ Ω u Du) {K : Set F}
+    {x : E} {r : ℝ} (hB : ball x r ⊆ Ω) (huK : ∀ᵐ y ∂μ.restrict (ball x r), u y ∈ K) {ρ : E → ℝ}
+    {c : ℝ≥0} (hρs : ∀ y ∉ ball x r, ρ y = 0) (hρc : ∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r))
+    (hρ1 : ∫ y, ρ y ∂μ = 1) :
+    infEDist (∫ y, ρ y • u y ∂μ) K ≤
+      (1 + c) * (2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹)) *
+        eLpNorm Du (finrank ℝ E) (μ.restrict (ball x r)) := by
+  refine (TauCeti.infEDist_integral_smul_le measurableSet_ball huK hρs hρc hρ1).trans ?_
   rw [mul_assoc]
   gcongr
-  exact hC hB hD hu hDp
+  exact h.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hB
 
-/-- **Weighted averages over small balls of a `W^{1,d}_loc` map lie near its values.** Let
-`u ∈ W^{1,d}_loc(Ω; F)`, where `d` is the dimension of `E`, take values in a set `K` almost
-everywhere on `Ω`, and let `S ⊆ Ω` be compact. For every `c ≥ 0` and `ε > 0` there is `r₀ > 0`
-such that, for every ball `B = B(x, r)` with centre `x ∈ S` and radius `r ≤ r₀`, every average
-`∫ ρ u` with a weight `ρ` of integral `1` that vanishes off `B` and satisfies `|ρ| ≤ c / μ(B)` on
-`B` lies within `ε` of `K`. -/
-theorem MemW1pLoc.exists_pos_forall_infEDist_integral_smul_lt {Ω : Opens E} {u : E → F}
-    {K : Set F} (hu : MemW1pLoc (finrank ℝ E) Ω u μ) (huK : ∀ᵐ y ∂μ.restrict Ω, u y ∈ K)
-    {S : Set E} (hS : IsCompact S) (hSΩ : S ⊆ Ω) (c : ℝ≥0) {ε : ℝ≥0∞} (hε : 0 < ε) :
+/-- **Weighted averages over small balls of a critical Sobolev map lie near its values.** Let `u`
+have a weak derivative on `Ω` which is locally `Lᵈ`, where `d` is the dimension of `E`, and take
+values in a set `K` almost everywhere on `Ω`. Let `S ⊆ Ω` be compact. For every `c ≥ 0` and
+`ε > 0` there is `r₀ > 0` such that, for every ball `B = B(x, r)` with centre `x ∈ S` and radius
+`r ≤ r₀`, every average `∫ ρ u` with a weight `ρ` of integral `1` that vanishes off `B` and
+satisfies `|ρ| ≤ c / μ(B)` on `B` lies within `ε` of `K`. -/
+theorem HasWeakFDerivOn.exists_pos_forall_infEDist_integral_smul_lt {K : Set F}
+    (h : HasWeakFDerivOn μ Ω u Du) (hDu : MemLpLoc (finrank ℝ E) Ω Du μ)
+    (huK : ∀ᵐ y ∂μ.restrict Ω, u y ∈ K) {S : Set E} (hS : IsCompact S) (hSΩ : S ⊆ Ω) (c : ℝ≥0)
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ r₀ > 0, ∀ x ∈ S, ∀ r ≤ r₀, ∀ ρ : E → ℝ, (∀ y ∉ ball x r, ρ y = 0) →
       (∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r)) → ∫ y, ρ y ∂μ = 1 →
       infEDist (∫ y, ρ y • u y ∂μ) K < ε := by
-  obtain ⟨C, hC⟩ := exists_infEDist_integral_smul_le (μ := μ) (E := E) (F := F)
-  obtain ⟨D, hD, hDp⟩ := hu.exists_hasWeakFDerivOn
-  -- Choose `η > 0` with `(1 + c) C η < ε`.
-  obtain ⟨η, hη, hηε⟩ : ∃ η > 0, (1 + c) * C * η < ε := by
-    obtain ⟨η, hη, h⟩ := ENNReal.exists_pos_mul_lt (a := (1 + c) * C) (b := ε)
-      (ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top) hε.ne'
-    exact ⟨η, hη, by rwa [mul_comm] at h⟩
-  -- `u` and `D` are `Lᵈ` on a neighbourhood `V` of `S` with compact closure in `Ω`, which contains
-  -- the closed balls of radius at most `δ` about the points of `S`.
-  obtain ⟨V, -, δ, hδ, hVc, hVΩ, hδV⟩ := hS.exists_isOpen_closedBall_subset Ω.isOpen hSΩ
-  obtain ⟨r₁, hr₁, hr₁η⟩ := hDp.exists_pos_forall_eLpNorm_restrict_ball_le
-    (by exact_mod_cast finrank_pos) (ENNReal.natCast_ne_top _) Ω.isOpen hS hSΩ hη
-  refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx r hrr₀ ρ hρs hρc hρ1 => ?_⟩
-  have hBV : ball x r ⊆ V :=
-    ball_subset_closedBall.trans (hδV x hx r (hrr₀.trans (min_le_left _ _)))
-  have hBΩ : ball x r ⊆ Ω := hBV.trans (subset_closure.trans hVΩ)
-  have hμ : μ.restrict (ball x r) ≤ μ.restrict V := Measure.restrict_mono hBV le_rfl
+  obtain ⟨η, hη, hηε⟩ := ENNReal.exists_pos_mul_lt (a := 1 + c) (b := ε) (by simp) hε.ne'
+  obtain ⟨r₀, hr₀, hosc⟩ :=
+    h.exists_pos_forall_setLAverage_enorm_sub_setAverage_ball_le hDu hS hSΩ hη
+  refine ⟨r₀, hr₀, fun x hx r hr ρ hρs hρc hρ1 ↦ ?_⟩
+  obtain ⟨hB, hle⟩ := hosc x hx r hr
   calc infEDist (∫ y, ρ y • u y ∂μ) K
-      ≤ (1 + c) * C * eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) :=
-        hC hBΩ hD ((hu.memLpLoc.memLp_restrict_of_isCompact_closure hVc hVΩ).mono_measure hμ)
-          ((hDp.memLp_restrict_of_isCompact_closure hVc hVΩ).mono_measure hμ)
-          (ae_restrict_of_ae_restrict_of_subset hBΩ huK) hρs hρc hρ1
-    _ ≤ (1 + c) * C * η := by
-        gcongr
-        exact hr₁η x hx r (hrr₀.trans (min_le_right _ _))
-    _ < ε := hηε
+      ≤ (1 + c) * ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ :=
+        TauCeti.infEDist_integral_smul_le measurableSet_ball
+          (ae_restrict_of_ae_restrict_of_subset hB huK) hρs hρc hρ1
+    _ ≤ (1 + c) * η := by gcongr
+    _ < ε := by rwa [mul_comm]
 
 end TauCeti

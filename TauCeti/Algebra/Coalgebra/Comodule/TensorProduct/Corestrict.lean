@@ -21,10 +21,13 @@ of monoidal corestriction, without a finite generation hypothesis.
 
 * `TauCeti.Comodule.corestrictCoact_trivial`: corestriction preserves the trivial coaction.
 * `TauCeti.Comodule.tensorCoact_corestrict`: corestriction preserves the diagonal coaction.
+* `BialgHom.corestrict_tensor`: the same statement for the comodule structures.
 
 ## References
 
 * `TauCeti.Comodule.lTensor_comp_tensorCombine` moves the map through multiplication.
+* `TauCeti.Comodule.corestrict_dual` is the formal precedent for `BialgHom.corestrict_tensor`: it is
+  the same equality of comodule structures for duals.
 -/
 
 public section
@@ -72,5 +75,21 @@ theorem tensorCoact_corestrict [Comodule R C M]
   simp only [LinearMap.comp_apply, tensorCoact_tmul, corestrict_coact, corestrictCoact_eq_lTensor,
     hf]
   exact h.symm
+
+/-- **Tensor products commute with corestriction along a bialgebra morphism.** Corestricting the
+tensor product of `M` and `N` along `f` gives the tensor product of their corestrictions. -/
+theorem _root_.BialgHom.corestrict_tensor [Comodule R C M]
+    {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R C N] :
+    (letI : Comodule R C (M ⊗[R] N) := tensor R C M N
+     (Corestrict f.toCoalgHom : Comodule R D (M ⊗[R] N))) =
+      (letI : Comodule R D M := Corestrict f.toCoalgHom
+       letI : Comodule R D N := Corestrict f.toCoalgHom
+       tensor R D M N) := by
+  let : Comodule R C (M ⊗[R] N) := tensor R C M N
+  let : Comodule R D M := Corestrict f.toCoalgHom
+  let : Comodule R D N := Corestrict f.toCoalgHom
+  apply Comodule.ext
+  rw [corestrict_coact, corestrictCoact_eq_lTensor, tensor_coact, tensor_coact,
+    tensorCoact_corestrict]
 
 end TauCeti.Comodule

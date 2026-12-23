@@ -37,10 +37,11 @@ Tate affinoid subspace. Equivalently:
 * the inclusion `X_a ⟶ X` of the analytic locus is an isomorphism
   (`TauCeti.AdicSpace.isIso_analyticLocus_ι_iff`).
 
-Analyticity passes to sources of open immersions, holds unconditionally for the analytic locus
-`X.analyticLocus` of any adic space and for empty adic spaces, and on an affinoid adic space
-`Spa(A, A⁺)` reduces to `spaAnalytic A⁺ = spa A⁺` (`TauCeti.AdicSpace.isAnalytic_spa_iff`), hence
-holds whenever `A` is a Tate ring (`TauCeti.AdicSpace.IsAnalytic.spa`).
+Analyticity passes to the source of any morphism with analytic target, holds unconditionally for the
+analytic locus `X.analyticLocus` of any adic space and for empty adic spaces, and on an affinoid
+adic space `Spa(A, A⁺)` reduces to `spaAnalytic A⁺ = spa A⁺`
+(`TauCeti.AdicSpace.isAnalytic_spa_iff`), hence holds whenever `A` is a Tate ring
+(`TauCeti.AdicSpace.IsAnalytic.spa`).
 
 ## Main definitions
 
@@ -66,10 +67,11 @@ holds whenever `A` is a Tate ring (`TauCeti.AdicSpace.IsAnalytic.spa`).
 * `TauCeti.AdicSpace.isAnalytic_analyticLocus` and `TauCeti.AdicSpace.isIso_analyticLocus_ι_iff`:
   the analytic locus `X_a` is analytic, and `X_a ⟶ X` is an isomorphism if and only if `X` is
   analytic.
-* `TauCeti.AdicSpace.IsAnalytic.of_isOpenImmersion`,
-  `TauCeti.AdicSpace.IsAnalytic.of_jointly_surjective`, `TauCeti.AdicSpace.isAnalytic_spa_iff` and
-  `TauCeti.AdicSpace.IsAnalytic.spa`: open immersions, open-immersion covers, general affinoid
-  spectra and Tate affinoid spectra.
+* `TauCeti.AdicSpace.IsAnalytic.of_hom`: an adic space with a morphism to an analytic adic space
+  is analytic; in particular open subspaces of analytic adic spaces are analytic.
+* `TauCeti.AdicSpace.IsAnalytic.of_jointly_surjective`, `TauCeti.AdicSpace.isAnalytic_spa_iff` and
+  `TauCeti.AdicSpace.IsAnalytic.spa`: open-immersion covers, general affinoid spectra and Tate
+  affinoid spectra.
 
 ## References
 
@@ -329,13 +331,11 @@ theorem IsAnalytic.mem_analyticPoints (hX : X.IsAnalytic) (x : X.obj) :
     x ∈ X.obj.analyticPoints :=
   hX.analyticPoints_eq_univ.symm ▸ Set.mem_univ x
 
-/-- **Open subspaces of analytic adic spaces are analytic**: the source of an open immersion into
-an analytic adic space is analytic. -/
-theorem IsAnalytic.of_isOpenImmersion (f : Y ⟶ X) [IsOpenImmersion f.hom] (hX : X.IsAnalytic) :
-    Y.IsAnalytic :=
-  exists_mem_propOpens_of_iso isTateAffinoid (IsOpenImmersion.isoRestrict f.hom)
-    (exists_mem_propOpens_restrict f.hom.isOpenEmbedding isTateAffinoid
-      hX.isBasis_tateAffinoidOpens)
+/-- **An adic space with a morphism to an analytic adic space is analytic.** In particular, open
+subspaces of analytic adic spaces are analytic. -/
+theorem IsAnalytic.of_hom (g : Y ⟶ X) (hX : X.IsAnalytic) : Y.IsAnalytic :=
+  isAnalytic_iff_analyticPoints_eq_univ.mpr <| Set.eq_univ_of_univ_subset <| by
+    simpa [hX.analyticPoints_eq_univ] using preimage_analyticPoints_subset g.hom
 
 /-- **An adic space covered by open immersions from analytic adic spaces is analytic.** -/
 theorem IsAnalytic.of_jointly_surjective {ι : Type*} {U : ι → AdicSpace.{u}}
@@ -347,14 +347,9 @@ theorem IsAnalytic.of_jointly_surjective {ι : Type*} {U : ι → AdicSpace.{u}}
   exact Set.mem_preimage.mp
     ((preimage_analyticPoints_of_isOpenImmersion (f i).hom).symm ▸ (hU i).mem_analyticPoints y)
 
-/-- Analyticity is carried back along an isomorphism of adic spaces. -/
-theorem IsAnalytic.of_iso (e : Y ≅ X) (hX : X.IsAnalytic) : Y.IsAnalytic :=
-  have : IsIso e.hom.hom := ((ObjectProperty.ι _).mapIso e).isIso_hom
-  hX.of_isOpenImmersion e.hom
-
 /-- Isomorphic adic spaces are analytic together. -/
 theorem isAnalytic_iff_of_iso (e : Y ≅ X) : Y.IsAnalytic ↔ X.IsAnalytic :=
-  ⟨fun hY ↦ hY.of_iso e.symm, fun hX ↦ hX.of_iso e⟩
+  ⟨fun hY ↦ hY.of_hom e.inv, fun hX ↦ hX.of_hom e.hom⟩
 
 /-- **The analytic locus of any adic space is analytic.** -/
 @[simp]

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -72,6 +73,8 @@ compared with its real extension.
   the pullback along `TensorProduct.lid R M : R ⊗[R] M ≃ M`.
 * `LinearMap.BilinForm.baseChange_one_tmul_one_tmul`: scalar extension carries a form along
   `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
+* `LinearMap.BilinForm.iIsOrtho.baseChange`: scalar extension carries an orthogonal family
+  `v i` to the orthogonal family `1 ⊗ₜ v i`.
 * `LinearMap.BilinForm.IsAlt.baseChange`: scalar extension preserves alternating forms, using
   `LinearMap.BilinForm.IsSymm.tmul_isAlt` with the algebra's multiplication form.
 * `LinearMap.BilinForm.liftBaseChange`: lifting a form-preserving map preserves the
@@ -311,6 +314,12 @@ theorem baseChange_self_apply (B : LinearMap.BilinForm R M) (x y : R ⊗[R] M) :
 theorem baseChange_one_tmul_one_tmul (B : LinearMap.BilinForm R M) (x y : M) :
     B.baseChange A ((1 : A) ⊗ₜ x) ((1 : A) ⊗ₜ y) = algebraMap R A (B x y) := by
   rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
+
+/-- Scalar extension carries an orthogonal family `v i` to the orthogonal family `1 ⊗ₜ v i`. -/
+theorem iIsOrtho.baseChange {ι : Type*} {B : LinearMap.BilinForm R M} {v : ι → M}
+    (hv : B.iIsOrtho v) : (B.baseChange A).iIsOrtho fun i ↦ (1 : A) ⊗ₜ[R] v i :=
+  iIsOrtho_def.mpr fun i j hij ↦ by
+    rw [baseChange_one_tmul_one_tmul, iIsOrtho_def.mp hv i j hij, map_zero]
 
 end Arithmetic
 

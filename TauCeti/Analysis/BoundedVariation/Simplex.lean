@@ -78,7 +78,7 @@ private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E
   set b := K.affineBasis hK
   have hne := K.interior_interior_closedInterior_nonempty hrank
   have hred := (K.convex_closedInterior.interior.frontier_inter_ae_eq_reducedBoundary
-    (hrank ▸ hn) hne ⊤).mem_iff
+    hne ⊤).mem_iff
   rw [hrank] at hred
   -- Off the codimension-two faces, the other barycentric coordinates are nonzero.
   have hcoord : ∀ᵐ x ∂μHE[n - 1], ∀ j, j ≠ i → ¬(b.coord i x = 0 ∧ b.coord j x = 0) := by

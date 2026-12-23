@@ -59,6 +59,7 @@ is replaced by `Lᵢ ∘ φᵢ`.
 * `ContinuousMultilinearMap.compContinuousLinearMap_multilinearWedge`: the wedge commutes with
   pullback along a continuous linear map.
 * `ContinuousMultilinearMap.add_multilinearWedge`,
+  `ContinuousMultilinearMap.sum_multilinearWedge`,
   `ContinuousMultilinearMap.smul_multilinearWedge`,
   `ContinuousMultilinearMap.zero_multilinearWedge`,
   `ContinuousMultilinearMap.neg_multilinearWedge`,
@@ -271,6 +272,15 @@ theorem smul_multilinearWedge (c : ℝ) (f : ContinuousMultilinearMap ℝ V W)
 theorem zero_multilinearWedge (φ : ∀ i, E [⋀^Fin (n i)]→L[ℝ] V i) :
     (0 : ContinuousMultilinearMap ℝ V W).multilinearWedge φ = 0 := by
   simpa using smul_multilinearWedge 0 (0 : ContinuousMultilinearMap ℝ V W) φ
+
+/-- The wedge along a finite sum of multilinear maps is the sum of the wedges along them. -/
+@[simp]
+theorem sum_multilinearWedge {ι : Type*} (s : Finset ι) (f : ι → ContinuousMultilinearMap ℝ V W)
+    (φ : ∀ i, E [⋀^Fin (n i)]→L[ℝ] V i) :
+    (∑ i ∈ s, f i).multilinearWedge φ = ∑ i ∈ s, (f i).multilinearWedge φ := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => rw [sum_cons, sum_cons, add_multilinearWedge, ih]
 
 /-- The wedge along `-f` is the negative of the wedge along `f`. -/
 @[simp]

@@ -25,8 +25,14 @@ constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), an
 `k` steps by `(max (1 - η * μ) 0) ^ k` times the initial distance. For `0 < μ ≤ K` and
 `η = 2 / (μ + K)`, the factor per step is `(K - μ) / (K + μ)`.
 
+For a `μ`-strongly convex, `K`-smooth `f` with `0 ≤ η` and `η * K ≤ 1`, a gradient step from `x`
+to `y` satisfies the descent inequality
+`2 * η * (f y - f u) ≤ (1 - η * μ) * ‖x - u‖ ^ 2 - ‖y - u‖ ^ 2` for every `u`
+(`StrongConvexOn.mul_apply_gradientStep_sub_le`). It drives the linear rate of Nesterov's
+constant-momentum scheme.
+
 For `0 ≤ μ` and `K`-smooth `f`, `TauCeti.gradientDescent_strongConvex_rate` bounds the
-squared distance to a minimizer under the same step restriction. Its factor per step is
+squared distance to a minimizer for `0 ≤ η` and `η * (μ + K) ≤ 2`. Its factor per step is
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
 and equals one if any of them vanishes.
 
@@ -81,6 +87,24 @@ theorem _root_.StrongConvexOn.lipschitzWith_gradientStep
   refine hs.lipschitzWith_sub_smul (fun x ↦ ?_) hL hη hηK
   rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
   exact (hf x).hasGradientAt
+
+/-- **The descent inequality for a strongly convex function.** Let `f` be globally `K`-smooth and
+`μ`-strongly convex on a set `s` containing `x` and `u`. For `0 ≤ η` with `η * K ≤ 1`, a gradient
+step from `x` satisfies
+`2 * η * (f (gradientStep f η x) - f u) ≤ (1 - η * μ) * ‖x - u‖ ^ 2 - ‖gradientStep f η x - u‖ ^ 2`,
+even if `gradientStep f η x` lies outside `s`. The modulus `μ` may be any real number; for `μ = 0`
+this is `ConvexOn.mul_apply_gradientStep_sub_le`. -/
+theorem _root_.StrongConvexOn.mul_apply_gradientStep_sub_le {s : Set E}
+    (hs : StrongConvexOn s μ f) (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 1)
+    {x u : E} (hx : x ∈ s) (hu : u ∈ s) :
+    2 * η * (f (gradientStep f η x) - f u) ≤
+      (1 - η * μ) * ‖x - u‖ ^ 2 - ‖gradientStep f η x - u‖ ^ 2 := by
+  have htan := hs.add_add_le_of_hasFDerivWithinAt hx hu
+    (hf.differentiable x).hasFDerivAt.hasFDerivWithinAt
+  rw [← inner_gradient_left, ← neg_sub x u, inner_neg_right, norm_neg] at htan
+  have hsq := norm_add_smul_sub_sq x (∇ f x) u (-η)
+  rw [neg_smul, ← sub_eq_add_neg, ← gradientStep_def] at hsq
+  linear_combination 2 * η * hf.apply_gradientStep_le hη hηK x + 2 * η * htan + hsq
 
 /-- For a differentiable, `μ`-strongly convex function with `K`-Lipschitz gradient, gradient descent
 with `0 ≤ η` and `η * (μ + K) ≤ 2` multiplies the distance to any stationary point `xstar`
