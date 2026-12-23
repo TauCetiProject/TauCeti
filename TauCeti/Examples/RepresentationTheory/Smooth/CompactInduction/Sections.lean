@@ -31,7 +31,7 @@ example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologic
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
       simp).symm
   rw [h]
-  exact ⟨σ.coindSectionsEvalOneEquiv⟩
+  exact ⟨σ.coindSectionsEvalOneEquivOfIsSmooth⟩
 
 /-- The zero representation has only the zero section, over every subset of the coset space. -/
 example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]

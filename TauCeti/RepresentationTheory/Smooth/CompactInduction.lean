@@ -50,6 +50,15 @@ variable {A G V W : Type*} [Semiring A] [Group G]
   [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
   {H : Subgroup G} {σ : Representation A H V} {τ : Representation A H W}
 
+/-- **Covariance in terms of cosets.** Let `s` be a function on the preimage of a subset `Z` of
+`G ⧸ H` under `g ↦ g⁻¹ H`, with `s (h g) = σ(h) s(g)`. If `x` and `y` have the same image in
+`G ⧸ H`, then `s y = σ(y x⁻¹) s(x)`. -/
+theorem apply_eq_of_mk_inv_eq_mk_inv {Z : Set (G ⧸ H)} {s : H.invCosetPreimage Z → V}
+    (hσ : ∀ (h : H) (x y : H.invCosetPreimage Z), (y : G) = h * x → s y = σ h (s x))
+    {x y : H.invCosetPreimage Z} (hxy : (((y : G)⁻¹ : G) : G ⧸ H) = (((x : G)⁻¹ : G) : G ⧸ H)) :
+    s y = σ ⟨y * (x : G)⁻¹, QuotientGroup.mk_inv_eq_mk_inv_iff.1 hxy⟩ (s x) :=
+  hσ _ x y (by simp)
+
 variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- Inverting the argument of a smooth coinduced function gives a locally constant function.
@@ -154,10 +163,13 @@ theorem exists_mem_nhds_one_forall_eq_of_isCompact {Z : Set (G ⧸ H)}
     -- `y` lies in `H x k` with `k ∈ K`, so `s` is `σ(h) s(x)` at every point of `y K`.
     have hh : (y : G) * (x * k)⁻¹ ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hy.symm
     have key (w : H.invCosetPreimage Z) (hw : (y : G)⁻¹ * w ∈ K) : s w = σ ⟨_, hh⟩ (s x) := by
-      have hw' : (w : G) = (⟨_, hh⟩ : H) * (x * (k * ((y : G)⁻¹ * w))) := by simp [mul_assoc]
+      have hwh : (w : G) * (x * (k * ((y : G)⁻¹ * w)))⁻¹ = y * (x * k)⁻¹ := by simp [mul_assoc]
+      have hwx := QuotientGroup.mk_inv_eq_mk_inv_iff.2 (hwh ▸ hh)
       have hwZ : (x : G) * (k * ((y : G)⁻¹ * w)) ∈ H.invCosetPreimage Z :=
-        (H.mul_mem_invCosetPreimage_left_iff ⟨_, hh⟩).1 (hw' ▸ w.property)
-      rw [hσ _ ⟨_, hwZ⟩ w hw', (hNs' ⟨_, hwZ⟩).1 (hK (mul_mem_mul hk hw))]
+        Subgroup.mem_invCosetPreimage.2 (hwx ▸ Subgroup.mem_invCosetPreimage.1 w.property)
+      rw [apply_eq_of_mk_inv_eq_mk_inv hσ (x := ⟨_, hwZ⟩) hwx,
+        (hNs' ⟨_, hwZ⟩).1 (hK (mul_mem_mul hk hw))]
+      simp only [hwh]
     rw [key z hyz, key y (by simpa using hK1)]
   refine ⟨K ∩ (·⁻¹) ⁻¹' K, Filter.inter_mem hK1
     (continuous_inv.continuousAt.preimage_mem_nhds (by simpa using hK1)), fun x y hxy ↦ ?_⟩

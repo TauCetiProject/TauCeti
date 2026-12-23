@@ -20,20 +20,20 @@ identifies the right cosets `H g` with the points of `G ⧸ H`, which are left c
 `Z` of `G ⧸ H`, the *sections over `Z`* are the locally constant functions with this covariance on
 the preimage of `Z` in `G` (`Representation.coindSections`). For locally profinite `G` they model
 the sections over `Z` of the equivariant l-sheaf on `G ⧸ H` attached to `σ`; the sheaf itself is not
-defined here. For smooth `σ`, the sections over the base point are identified with `V`
-(`Representation.coindSectionsEvalOneEquiv`). The support of a section is a subset of `Z`, and the
-sections with compact support form the space `Γ_c(Z, σ)` (`Representation.compactCoindSections`).
+defined here. The sections over the base point are identified with the smooth vectors of `σ`
+(`Representation.coindSectionsEvalOneEquiv`), so with `V` if `σ` is smooth
+(`Representation.coindSectionsEvalOneEquivOfIsSmooth`). The support of a section is a subset of `Z`,
+and the sections with compact support form the space `Γ_c(Z, σ)`
+(`Representation.compactCoindSections`).
 
 A covariant function on `G` with compact support modulo `H` is smooth as soon as it is locally
-constant
-(`Representation.mem_compactInduction_iff_isLocallyConstant`). Now let `G` be locally profinite.
-Then `Γ_c(G ⧸ H, σ)` is the compact induction `c-Ind_H^G σ`
-(`Representation.compactCoindSectionsTopEquiv`). More generally, let `U` and `W` be open subsets of
-`G ⧸ H`. Restriction of functions maps the vectors of `c-Ind_H^G σ` supported in `W` onto
-`Γ_c(W \ U, σ)`, with kernel the vectors supported in `U`. Taking `U = ∅` identifies `Γ_c(W, σ)`
-with a subspace of `c-Ind_H^G σ`, the inclusion being extension by zero. When an open subset `Y` is
-stable under a subgroup `Q` of `G`, with closed complement `Z`, this gives the short exact sequence
-of representations of `Q`
+constant (`Representation.mem_compactInduction_iff_isLocallyConstant`), so `Γ_c(G ⧸ H, σ)` is the
+compact induction `c-Ind_H^G σ` (`Representation.compactCoindSectionsTopEquiv`). Now let `G` be
+locally profinite, and let `U` and `W` be open subsets of `G ⧸ H`. Restriction of functions maps the
+vectors of `c-Ind_H^G σ` supported in `W` onto `Γ_c(W \ U, σ)`, with kernel the vectors supported in
+`U`. Taking `U = ∅` identifies `Γ_c(W, σ)` with a subspace of `c-Ind_H^G σ`, the inclusion being
+extension by zero. When an open subset `Y` is stable under a subgroup `Q` of `G`, with closed
+complement `Z`, this gives the short exact sequence of representations of `Q`
 
 `0 → Γ_c(Y, σ) → c-Ind_H^G σ → Γ_c(Z, σ) → 0`.
 
@@ -147,9 +147,8 @@ theorem mk_inv_mem_sectionSupport_iff (hs : s ∈ σ.coindSections Z)
       s x ≠ 0 := by
   refine ⟨?_, fun hx ↦ mem_image_of_mem _ hx⟩
   rintro ⟨y, hy, hyx⟩ hx
-  have h : (y : G) * (x : G)⁻¹ ∈ H :=
-    QuotientGroup.mk_inv_eq_mk_inv_iff.1 (congrArg Subtype.val hyx)
-  exact hy (by rw [hs.2 ⟨_, h⟩ x y (by simp), hx, map_zero])
+  exact hy (by rw [apply_eq_of_mk_inv_eq_mk_inv hs.2 (x := x) (y := y)
+    (congrArg Subtype.val hyx), hx, map_zero])
 
 variable [IsTopologicalGroup G]
 
@@ -199,39 +198,66 @@ theorem compactCoindSections_le_coindSections (σ : Representation A H V) (Z : S
     σ.compactCoindSections Z ≤ σ.coindSections Z :=
   fun _ hs ↦ hs.1
 
-/-- **The fibre at the base point is the inducing module.** For a smooth representation `σ` of `H`,
-evaluation at `1` identifies the sections over the point `H` of `G ⧸ H` with `V`. For `H = G`, the
-coset space is this point. -/
-def coindSectionsEvalOneEquiv (σ : Representation A H V) [IsSmooth σ] :
-    σ.coindSections {((1 : G) : G ⧸ H)} ≃ₗ[A] V where
-  toFun s := s.val ⟨1, by simp⟩
+/-- **The fibre at the base point is the space of smooth vectors of the inducing representation**:
+evaluation at `1` identifies the sections over the point `H` of `G ⧸ H` with the smooth vectors of
+`σ`. For `H = G`, the coset space is this point. -/
+def coindSectionsEvalOneEquiv (σ : Representation A H V) :
+    σ.coindSections {((1 : G) : G ⧸ H)} ≃ₗ[A] σ.smoothVectors.toSubmodule where
+  toFun s := ⟨s.val ⟨1, by simp⟩,
+    mem_smoothVectors_iff.2 (isOpen_stabilizer_of_mem_coindSections s.property _)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun v := ⟨fun x ↦ σ ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ v,
-    (σ.isLocallyConstant_orbit v).comp_continuous (continuous_subtypeVal.subtype_mk _),
+  invFun v := ⟨fun x ↦ σ ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ v, by
+    simpa only [Function.comp_def, Subrepresentation.coe_toRepresentation_apply] using
+      ((σ.smoothVectors.toRepresentation.isLocallyConstant_orbit v).comp
+        Subtype.val).comp_continuous (continuous_subtypeVal.subtype_mk fun x ↦
+          Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property),
     fun h x y hxy ↦ by
       rw [← mul_apply_eq_comp, ← map_mul]
-      exact congrArg (σ · v) (Subtype.ext hxy)⟩
+      exact congrArg (σ · (v : V)) (Subtype.ext hxy)⟩
   left_inv s := Subtype.ext <| funext fun x ↦
     (s.property.2 ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ ⟨1, by simp⟩ x
       (by simp)).symm
-  right_inv v := by
-    have h : (⟨1, one_mem H⟩ : H) = 1 := rfl
+  right_inv v := Subtype.ext <| by
+    have h : (⟨1, one_mem H⟩ : H) = 1 := (Subgroup.mk_eq_one H).2 rfl
     simp [h]
 
 @[simp]
-theorem coindSectionsEvalOneEquiv_apply (σ : Representation A H V) [IsSmooth σ]
+theorem coindSectionsEvalOneEquiv_apply (σ : Representation A H V)
     (s : σ.coindSections {((1 : G) : G ⧸ H)}) :
-    σ.coindSectionsEvalOneEquiv s = s.val ⟨1, by simp⟩ :=
+    (σ.coindSectionsEvalOneEquiv s : V) = s.val ⟨1, by simp⟩ :=
   (rfl)
 
-/-- The section over the base point attached to `v ∈ V` is `h ↦ σ(h) v`. -/
+/-- The section over the base point attached to a smooth vector `v` is `h ↦ σ(h) v`. -/
 @[simp]
-theorem coindSectionsEvalOneEquiv_symm_apply (σ : Representation A H V) [IsSmooth σ] (v : V)
-    (x : H.invCosetPreimage {((1 : G) : G ⧸ H)}) :
+theorem coindSectionsEvalOneEquiv_symm_apply (σ : Representation A H V)
+    (v : σ.smoothVectors.toSubmodule) (x : H.invCosetPreimage {((1 : G) : G ⧸ H)}) :
     (σ.coindSectionsEvalOneEquiv.symm v).val x =
       σ ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ v :=
   (rfl)
+
+/-- **The fibre at the base point is the inducing module** for a smooth representation `σ` of `H`:
+evaluation at `1` identifies the sections over the point `H` of `G ⧸ H` with `V`. -/
+def coindSectionsEvalOneEquivOfIsSmooth (σ : Representation A H V) [IsSmooth σ] :
+    σ.coindSections {((1 : G) : G ⧸ H)} ≃ₗ[A] V :=
+  σ.coindSectionsEvalOneEquiv.trans
+    (.ofTop _ (eq_top_iff.2 fun v _ ↦ IsSmooth.mem_smoothVectors v))
+
+@[simp]
+theorem coindSectionsEvalOneEquivOfIsSmooth_apply (σ : Representation A H V) [IsSmooth σ]
+    (s : σ.coindSections {((1 : G) : G ⧸ H)}) :
+    σ.coindSectionsEvalOneEquivOfIsSmooth s = s.val ⟨1, by simp⟩ := by
+  rw [coindSectionsEvalOneEquivOfIsSmooth, LinearEquiv.trans_apply, LinearEquiv.ofTop_apply,
+    coindSectionsEvalOneEquiv_apply]
+
+/-- The section over the base point attached to `v ∈ V`, for `σ` smooth, is `h ↦ σ(h) v`. -/
+@[simp]
+theorem coindSectionsEvalOneEquivOfIsSmooth_symm_apply (σ : Representation A H V) [IsSmooth σ]
+    (v : V) (x : H.invCosetPreimage {((1 : G) : G ⧸ H)}) :
+    (σ.coindSectionsEvalOneEquivOfIsSmooth.symm v).val x =
+      σ ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ v := by
+  rw [coindSectionsEvalOneEquivOfIsSmooth, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    coindSectionsEvalOneEquiv_symm_apply, LinearEquiv.coe_ofTop_symm_apply]
 
 end Sections
 
@@ -345,7 +371,8 @@ private theorem exists_mem_nhds_extendsOver {Z W : Set (G ⧸ H)} (hW : IsOpen W
   have hxk : (x : G) * k ∈ H.invCosetPreimage Z :=
     mem_invCosetPreimage.2 <|
       (congrArg (· ∈ Z) hy).mpr (mem_invCosetPreimage.1 y.property)
-  rw [hs.2 ⟨_, hh⟩ ⟨_, hxk⟩ y hyh, (hNs' ⟨_, hxk⟩).1 (hKN k hk)]
+  rw [apply_eq_of_mk_inv_eq_mk_inv hs.2 (x := ⟨_, hxk⟩) hy.symm,
+    (hNs' ⟨_, hxk⟩).1 (hKN k hk)]
   exact (congrArg f.val hyh).trans ((f.property ⟨_, hh⟩ _).trans (congrArg _ (hfK k hk)))
 
 /-- **Extension of compactly supported sections.** Let `G` be locally profinite. A compactly
@@ -648,6 +675,57 @@ instance isSmooth_compactCoindSectionsRep {σ : Representation A H V}
     rw [compactCoindSectionsRep_apply]
     exact hK _ _ (by simpa using hq)
 
+/-- A compactly supported section over the whole of `G ⧸ H`, as a function on `G`, is a vector of
+compact induction. -/
+private theorem exists_mk_mem_compactInduction {σ : Representation A H V} {Z : Set (G ⧸ H)}
+    (hZ : ∀ x : G, x ∈ H.invCosetPreimage Z) {s : H.invCosetPreimage Z → V}
+    (hs : s ∈ σ.compactCoindSections Z) :
+    ∃ hf : (fun x ↦ s ⟨x, hZ x⟩) ∈ σ.coindV H.subtype,
+      (⟨_, hf⟩ : σ.coindV H.subtype) ∈ σ.compactInduction := by
+  obtain ⟨⟨hl, hσ⟩, hc⟩ := hs
+  refine ⟨mem_coindV.2 fun h x ↦ hσ h ⟨x, hZ x⟩ ⟨h * x, hZ _⟩ rfl,
+    mem_compactInduction_iff_isLocallyConstant.2 ⟨hl.comp_continuous (by fun_prop), ?_⟩⟩
+  convert Subtype.isCompact_iff.1 hc using 1
+  rw [coindSupport_def, sectionSupport_def, image_image]
+  ext q
+  exact ⟨fun ⟨x, hx, hq⟩ ↦ ⟨⟨x, hZ x⟩, hx, hq⟩, fun ⟨x, hx, hq⟩ ↦ ⟨x, hx, hq⟩⟩
+
+variable (Q) in
+/-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, for any
+topological group `G`, as a representation of any subgroup `Q` of `G`. -/
+def compactCoindSectionsTopEquiv (σ : Representation A H V) :
+    (σ.compactCoindSectionsRep (⊤ : SubMulAction Q (G ⧸ H))).Equiv
+      (σ.compactInduction.toRepresentation.comp Q.subtype) :=
+  .mk
+    { toFun s :=
+        ⟨⟨fun x ↦ s.val ⟨x, by simp⟩,
+          (exists_mk_mem_compactInduction (by simp) s.property).fst⟩,
+          (exists_mk_mem_compactInduction (by simp) s.property).snd⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      invFun f := ⟨fun x ↦ f.val.val x,
+        restrict_mem_compactCoindSections (W := univ) isOpen_empty (by simp) (by simp)⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+    fun q ↦ LinearMap.ext fun s ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk,
+        compactCoindSectionsRep_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+        compactInduction_apply_apply]
+
+-- Not a `simp` lemma: `SubMulAction.coe_top` rewrites the type of the left-hand side.
+theorem compactCoindSectionsTopEquiv_apply (σ : Representation A H V)
+    (s : σ.compactCoindSections ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H)))
+    (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
+    (compactCoindSectionsTopEquiv Q σ s).val.val x = s.val x :=
+  (rfl)
+
+-- Not a `simp` lemma: `SubMulAction.coe_top` rewrites the type of the left-hand side.
+theorem compactCoindSectionsTopEquiv_symm_apply (σ : Representation A H V)
+    (f : σ.compactInduction.toSubmodule)
+    (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
+    ((compactCoindSectionsTopEquiv Q σ).symm f).val x = f.val.val x := by
+  rw [← compactCoindSectionsTopEquiv_apply, Representation.Equiv.apply_symm_apply]
+
 /-- **Restriction to the closed complement of a `Q`-stable open subset `Y`**, as a map of
 representations of `Q` from `c-Ind_H^G σ` to the compactly supported sections over `Yᶜ`. -/
 def compactInductionRestrictCompl (σ : Representation A H V) (Y : SubMulAction Q (G ⧸ H))
@@ -778,31 +856,6 @@ theorem compactInductionRestrictCompl_surjective :
   obtain ⟨f, hf⟩ := compactInductionRestrict_surjective hY isOpen_univ
     ((SubMulAction.coe_compl Y).trans (compl_eq_univ_sdiff _)) s
   exact ⟨f.val, hf⟩
-
-variable (σ Q) in
-/-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, as a
-representation of any subgroup `Q` of `G`. -/
-def compactCoindSectionsTopEquiv :
-    (σ.compactCoindSectionsRep (⊤ : SubMulAction Q (G ⧸ H))).Equiv
-      (σ.compactInduction.toRepresentation.comp Q.subtype) :=
-  let f := σ.compactCoindSectionsExtendByZero (⊤ : SubMulAction Q (G ⧸ H))
-    (by simp)
-  Representation.Equiv.mk (.ofBijective f.toLinearMap
-    ⟨compactCoindSectionsExtendByZero_injective _, fun _ ↦
-      (mem_range_compactCoindSectionsExtendByZero_iff _).2 (by simp)⟩) f.isIntertwining'
-
--- Not a `simp` lemma: `SubMulAction.coe_top` rewrites the type of the left-hand side.
-theorem compactCoindSectionsTopEquiv_apply
-    (s : σ.compactCoindSections ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H)))
-    (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
-    (compactCoindSectionsTopEquiv Q σ s).val.val x = s.val x :=
-  compactCoindSectionsExtendByZero_apply _ s x
-
--- Not a `simp` lemma: `SubMulAction.coe_top` rewrites the type of the left-hand side.
-theorem compactCoindSectionsTopEquiv_symm_apply (f : σ.compactInduction.toSubmodule)
-    (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
-    ((compactCoindSectionsTopEquiv Q σ).symm f).val x = f.val.val x := by
-  rw [← compactCoindSectionsTopEquiv_apply, Representation.Equiv.apply_symm_apply]
 
 end ExactSequence
 
