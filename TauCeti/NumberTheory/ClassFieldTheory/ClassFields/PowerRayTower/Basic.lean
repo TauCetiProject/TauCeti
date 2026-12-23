@@ -108,6 +108,7 @@ theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
   exact @Finset.empty_union _ (Classical.decEq _) 𝔣.infinitePart
 
 /-- The finite part of `pⁿ 𝔣` is the product of the ideal `(pⁿ)` with the finite part of `𝔣`. -/
+@[simp]
 theorem rayTowerModulus_finitePart (𝔣 : Modulus K) (n : ℕ) :
     (rayTowerModulus p 𝔣 n).finitePart = Ideal.span {(p : 𝓞 K) ^ n} * 𝔣.finitePart := by
   rw [rayTowerModulus_def, Modulus.mul_finitePart, Modulus.spanNat_finitePart, Nat.cast_pow]

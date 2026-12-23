@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
+public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -13,10 +15,10 @@ import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 Let `𝔪 ∣ 𝔫` be moduli of a number field `K`. The ray class exact sequences of `𝔫` and `𝔪`
 (`TauCeti.NumberTheory.NumberField.Global.RayClass.Exact`) compare to give the kernel of the
-transition map `classMap : Cl_𝔫 → Cl_𝔪`: it consists of the classes `residueSignRayClass 𝔫 a` of
-the residue units and sign patterns `a` of `𝔫` that become trivial for `𝔪`, and such a class is
-trivial exactly when `a` is the residue and sign pattern of an integer unit congruent to one modulo
-`𝔪`. In other words
+transition map `classMap : Cl_𝔫 → Cl_𝔪`. By `classMap_eq_one_iff` it consists of the classes
+`residueSignRayClass 𝔫 a` of the residue units and sign patterns `a` of `𝔫` that become trivial for
+`𝔪`, and such a class is trivial exactly when `a` is the residue and sign pattern of an integer unit
+congruent to one modulo `𝔪`. In other words
 
 ```text
 1 → ker (A 𝔫 → A 𝔪) / (image of U_𝔪) → Cl_𝔫 → Cl_𝔪 → 1
@@ -27,47 +29,49 @@ is exact, where `A 𝔫 = (𝓞 K ⧸ 𝔫.finitePart)ˣ × (𝔫.infinitePart �
 the kernel is the image under `residueRayClass 𝔫` of the kernel of
 `finiteUnitsMap : (𝓞 K ⧸ 𝔫.finitePart)ˣ → (𝓞 K ⧸ 𝔪.finitePart)ˣ`.
 
-The second half of the file treats a modulus `𝔫` whose finite part is the product `I · 𝔪₀` of an
-ideal `I` with the finite part `𝔪₀` of `𝔪`, the two being coprime. By the Chinese remainder theorem
-`𝓞 K ⧸ I · 𝔪₀ ≅ 𝓞 K ⧸ I × 𝓞 K ⧸ 𝔪₀`, the kernel of `finiteUnitsMap` is a copy of `(𝓞 K ⧸ I)ˣ`,
-and the sequence becomes
+The second half of the file treats moduli `𝔪 ∣ 𝔫` with the same real places, where the finite part
+of `𝔫` is the product `I · 𝔪₀` of an ideal `I` with the finite part `𝔪₀` of `𝔪`, the two being
+coprime. By the Chinese remainder theorem `𝓞 K ⧸ I · 𝔪₀ ≅ 𝓞 K ⧸ I × 𝓞 K ⧸ 𝔪₀`, the kernel of
+`finiteUnitsMap` is a copy of `(𝓞 K ⧸ I)ˣ`, and the sequence becomes
 
 ```text
 1 → (𝓞 K ⧸ I)ˣ / (image of U_𝔪) → Cl_𝔫 → Cl_𝔪 → 1.
 ```
 
 Its left map `coprimeResidueRayClass` sends the class of `u` to the ray class of the principal
-ideal `(α)`, for any `α` in `𝓞 K` with `α ≡ 1 mod 𝔪₀` and `α ≡ u mod I`, and it is natural in `I`.
-For the moduli `𝔫 = pⁿ 𝔣` and `𝔪 = 𝔣` with `𝔣` prime to `p` this is the unit kernel at level `n` of
-the ray class tower of `𝔣 p^∞`.
+ideal `(α)`, for any `α` in `𝓞 K` with `α ≡ 1 mod 𝔪₀` and `α ≡ u mod I` that is positive at the real
+places of `𝔫`, and it is natural in `I`. For the moduli `𝔫 = pⁿ 𝔣` and `𝔪 = 𝔣` with `𝔣` prime to
+`p` this is the unit kernel at level `n` of the ray class tower of `𝔣 p^∞`.
 
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.coprimeResidueRayClass`: the homomorphism
   `(𝓞 K ⧸ I)ˣ →* RayClassGroup 𝔫` for `𝔫.finitePart = I * 𝔪.finitePart` with coprime factors.
 * `TauCeti.GlobalNumberFields.residueUnitsQuotientEquivKerClassMap`: the induced isomorphism from
-  `(𝓞 K ⧸ I)ˣ` modulo the image of `unitsCongruenceSubgroup 𝔪` onto the kernel of `classMap`.
+  `(𝓞 K ⧸ I)ˣ` modulo the image of `unitsCongruenceSubgroup 𝔪` onto the kernel of `classMap`, when
+  `𝔪 ∣ 𝔫` have the same real places.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.classMap_eq_one_iff`: the kernel of `classMap : Cl_𝔫 → Cl_𝔪`
-  consists of the classes of the residue units and sign patterns of `𝔫` that are trivial for `𝔪`.
-* `TauCeti.GlobalNumberFields.residueSignRayClass_eq_one_iff_of_finiteUnitsMap_eq_one`: such a
-  class is trivial exactly when it comes from an integer unit congruent to one modulo `𝔪`.
+* `TauCeti.GlobalNumberFields.residueSignRayClass_eq_one_iff_of_finiteUnitsMap_eq_one`: the class
+  of a residue unit and sign pattern of `𝔫` that is trivial for `𝔪` is trivial exactly when it comes
+  from an integer unit congruent to one modulo `𝔪`.
 * `TauCeti.GlobalNumberFields.ker_classMap_eq_map_residueRayClass` and
-  `TauCeti.GlobalNumberFields.ker_residueRayClass_inf_ker_finiteUnitsMap`: the same two statements
-  without signs, when every real place of `𝔫` is a real place of `𝔪`.
+  `TauCeti.GlobalNumberFields.ker_residueRayClass_inf_ker_finiteUnitsMap`: the descriptions of the
+  kernel of `classMap` and of its trivial classes without signs, when every real place of `𝔫` is a
+  real place of `𝔪`.
 * `TauCeti.GlobalNumberFields.coprimeResidueRayClass_map_factor` and
   `TauCeti.GlobalNumberFields.exists_finiteUnitsMap_eq_one_and_map_factor_eq`: the left map on the
   reduction modulo `I` of a residue unit `a` of `𝔫` trivial modulo `𝔪₀` is `residueRayClass 𝔫 a`,
   and every unit modulo `I` is such a reduction.
 * `TauCeti.GlobalNumberFields.range_coprimeResidueRayClass` and
   `TauCeti.GlobalNumberFields.ker_coprimeResidueRayClass`: exactness of the sequence of coprime
-  moduli at `Cl_𝔫` and at `(𝓞 K ⧸ I)ˣ`; exactness at `Cl_𝔪` is `classMap_surjective`.
+  moduli at `Cl_𝔫` and at `(𝓞 K ⧸ I)ˣ`, when `𝔪 ∣ 𝔫` have the same real places;
+  exactness at `Cl_𝔪` is `classMap_surjective`.
 * `TauCeti.GlobalNumberFields.idealClass_eq_coprimeResidueRayClass` and
-  `TauCeti.GlobalNumberFields.exists_coe_eq_span_singleton_and_sub_one_mem_and_mk_eq`: the left map
-  on the class of `u` is the ray class of `(α)` for every `α ≡ 1 mod 𝔪₀` with `α ≡ u mod I`, and
-  such `α` exist.
+  `exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq`: the left map on
+  the class of `u` is the ray class of `(α)` for every `α ≡ 1 mod 𝔪₀` with `α ≡ u mod I` that is
+  positive at the real places of `𝔫`, and such `α` exist, even totally positive.
 * `TauCeti.GlobalNumberFields.classMap_coprimeResidueRayClass`: the left maps commute with the
   transition maps as `I` shrinks.
 
@@ -86,42 +90,7 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {𝔪 𝔫 : Modulus K}
 
-/-! ### The kernel of a transition map -/
-
-/-- **The kernel of a transition map between ray class groups.** For `𝔪 ∣ 𝔫`, a ray class of `𝔫`
-is killed by `classMap : Cl_𝔫 → Cl_𝔪` exactly when it is the class `residueSignRayClass 𝔫 a` of a
-residue unit that reduces to one modulo `𝔪.finitePart`, together with a pattern of signs that is
-trivial at the real places of `𝔪`. -/
-theorem classMap_eq_one_iff (h : 𝔪 ∣ 𝔫) (c : RayClassGroup 𝔫) :
-    classMap h c = 1 ↔ ∃ a : (𝓞 K ⧸ 𝔫.finitePart)ˣ × (𝔫.infinitePart → ℤˣ),
-      finiteUnitsMap (Modulus.dvd_iff.mp h).1 a.1 = 1 ∧
-        (∀ w : 𝔫.infinitePart, w.val ∈ 𝔪.infinitePart → a.2 w = 1) ∧
-          residueSignRayClass 𝔫 a = c := by
-  constructor
-  · intro hc
-    -- The ordinary ideal class of `c` is trivial, so `c` is the class of some `b`.
-    have hc' : c ∈ (rayClassToClassGroup 𝔫).ker := by
-      rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd, MonoidHom.mem_ker,
-        ← classMap_classMap (Modulus.one_dvd 𝔪) h, hc, map_one]
-    rw [← range_residueSignRayClass] at hc'
-    obtain ⟨b, rfl⟩ := hc'
-    -- The image of `b` for `𝔪` has trivial class, so it comes from an integer unit `u`.
-    rw [classMap_residueSignRayClass, ← MonoidHom.mem_ker, ker_residueSignRayClass] at hc
-    obtain ⟨u, hu⟩ := hc
-    -- Dividing `b` by the residue and signs of `u` for `𝔫` does not change its class.
-    refine ⟨b * (unitsResidueSignHom 𝔫 u)⁻¹, ?_, fun w hw ↦ ?_, ?_⟩
-    · rw [Prod.fst_mul, Prod.fst_inv, map_mul, map_inv, finiteUnitsMap_unitsResidueSignHom_fst,
-        hu, mul_inv_cancel]
-    · have hw' := congrFun (congrArg Prod.snd hu) ⟨w.val, hw⟩
-      rw [unitsResidueSignHom_snd_apply] at hw'
-      rw [Prod.snd_mul, Prod.snd_inv, Pi.mul_apply, Pi.inv_apply, unitsResidueSignHom_snd_apply,
-        hw', mul_inv_cancel]
-    · rw [map_mul, map_inv, MonoidHom.mem_ker.mp
-        ((ker_residueSignRayClass 𝔫).ge ⟨u, rfl⟩), inv_one, mul_one]
-  · rintro ⟨a, ha₁, ha₂, rfl⟩
-    have hsign : (fun w : 𝔪.infinitePart ↦ a.2 ⟨w.val, (Modulus.dvd_iff.mp h).2 w.property⟩) = 1 :=
-      funext fun w ↦ ha₂ _ w.property
-    rw [classMap_residueSignRayClass, ha₁, hsign, Prod.mk_one_one, map_one]
+/-! ### Exactness on the left of the kernel -/
 
 /-- **Exactness on the left of the kernel of a transition map.** For `𝔪 ∣ 𝔫`, a residue unit of
 `𝔫` reducing to one modulo `𝔪.finitePart`, with signs trivial at the real places of `𝔪`, has
@@ -206,8 +175,8 @@ two being coprime. -/
 private noncomputable def residueUnitsEquivProd (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) :
     (𝓞 K ⧸ 𝔫.finitePart)ˣ ≃* (𝓞 K ⧸ I)ˣ × (𝓞 K ⧸ 𝔪.finitePart)ˣ :=
-  (Units.mapEquiv ((Ideal.quotEquivOfEq hfin).trans
-    (Ideal.quotientMulEquivQuotientProd I 𝔪.finitePart hcop)).toMulEquiv).trans MulEquiv.prodUnits
+  (Units.mapEquiv (Ideal.quotEquivOfEq hfin).toMulEquiv).trans
+    (Ideal.unitsQuotientMulEquivProd hcop)
 
 /-- The two components of the Chinese remainder isomorphism on residue units are the reductions
 modulo `I` and modulo `𝔪.finitePart`. -/
@@ -218,7 +187,7 @@ private theorem residueUnitsEquivProd_apply (hfin : 𝔫.finitePart = I * 𝔪.f
         finiteUnitsMap (Dvd.intro_left I hfin.symm) a) := by
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔫.finitePart)
   refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;>
-    simp [residueUnitsEquivProd, MulEquiv.prodUnits, ← hx, Ideal.quotEquivOfEq_mk]
+    simp [residueUnitsEquivProd, ← hx, Ideal.quotEquivOfEq_mk]
 
 /-- **The Chinese remainder theorem for the kernel of reduction of residue units.** If the finite
 part of `𝔫` is the product of `I` and the finite part of `𝔪`, the two being coprime, every unit
@@ -237,7 +206,7 @@ theorem exists_finiteUnitsMap_eq_one_and_map_factor_eq (hfin : 𝔫.finitePart =
 of `𝔫` be the product of an ideal `I` and the finite part of `𝔪`, the two being coprime. The class
 of a unit `u` modulo `I` is `residueRayClass 𝔫` at the residue unit of `𝔫` that reduces to `u`
 modulo `I` and to one modulo `𝔪.finitePart` (`coprimeResidueRayClass_map_factor`): the ray class of
-`(α)` for any `α ≡ u mod I` with `α ≡ 1 mod 𝔪.finitePart`, when `𝔫` has no real place
+`(α)` for any `α ≡ u mod I` with `α ≡ 1 mod 𝔪.finitePart` that is positive at the real places of `𝔫`
 (`idealClass_eq_coprimeResidueRayClass`). -/
 noncomputable def coprimeResidueRayClass (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) : (𝓞 K ⧸ I)ˣ →* RayClassGroup 𝔫 :=
@@ -354,25 +323,22 @@ theorem classMap_coprimeResidueRayClass {𝔫' : Modulus K} {I' : Ideal (𝓞 K)
 
 /-- **Generators with a prescribed residue exist.** If the finite part of `𝔫` is the product of `I`
 and the finite part of `𝔪`, the two being coprime, every unit `u` modulo `I` is the residue of some
-`α` in `𝓞 K` congruent to one modulo `𝔪.finitePart`, and `(α)` is then a nonzero ideal prime to
-`𝔫`. -/
-theorem exists_coe_eq_span_singleton_and_sub_one_mem_and_mk_eq
+totally positive `α` in `𝓞 K` congruent to one modulo `𝔪.finitePart` and generating a nonzero ideal
+prime to `𝔫`. -/
+theorem exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq
     (hfin : 𝔫.finitePart = I * 𝔪.finitePart) (hcop : IsCoprime I 𝔪.finitePart)
     (u : (𝓞 K ⧸ I)ˣ) :
     ∃ (J : integralIdealsPrimeTo 𝔫) (α : 𝓞 K), (J : Ideal (𝓞 K)) = Ideal.span {α} ∧
-      α - 1 ∈ 𝔪.finitePart ∧ Ideal.Quotient.mk I α = u := by
+      IsTotallyPositive (α : K) ∧ α - 1 ∈ 𝔪.finitePart ∧ Ideal.Quotient.mk I α = u := by
   obtain ⟨a, ha, rfl⟩ := exists_finiteUnitsMap_eq_one_and_map_factor_eq hfin hcop u
-  -- A nonzero representative of `a`.
-  obtain ⟨α, hα, hα0⟩ : ∃ α : 𝓞 K, Ideal.Quotient.mk 𝔫.finitePart α = a ∧ α ≠ 0 := by
-    obtain ⟨α, hα⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔫.finitePart)
-    by_cases hα0 : α = 0
-    · obtain ⟨β, hβ, hβ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot 𝔫.finitePart_ne_bot
-      exact ⟨β, by rw [← hα, hα0, map_zero, Ideal.Quotient.eq_zero_iff_mem.mpr hβ], hβ0⟩
-    · exact ⟨α, hα, hα0⟩
+  -- A nonzero totally positive representative of `a`.
+  obtain ⟨β, hβ⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔫.finitePart)
+  obtain ⟨α, hα0, hαβ, hpos⟩ := exists_isTotallyPositive_sub_mem 𝔫.finitePart_ne_bot β
+  have hα : Ideal.Quotient.mk 𝔫.finitePart α = a := (Ideal.Quotient.eq.mpr hαβ).trans hβ
   have hprime : 𝔫.IsCoprimeTo (Ideal.span {α}) :=
     Modulus.isCoprimeTo_iff_sup_eq_top.mpr ⟨by rwa [Ne, Ideal.span_singleton_eq_bot],
       Ideal.Quotient.isUnit_mk_iff.mp (hα ▸ a.isUnit)⟩
-  refine ⟨⟨_, Modulus.mem_integralIdealsPrimeTo.mpr hprime⟩, α, rfl, ?_, ?_⟩
+  refine ⟨⟨_, Modulus.mem_integralIdealsPrimeTo.mpr hprime⟩, α, rfl, hpos, ?_, ?_⟩
   · have h1 := congrArg Units.val ha
     rw [coe_finiteUnitsMap, ← hα, Ideal.Quotient.factor_mk, Units.val_one,
       ← map_one (Ideal.Quotient.mk 𝔪.finitePart), Ideal.Quotient.eq] at h1
@@ -380,13 +346,15 @@ theorem exists_coe_eq_span_singleton_and_sub_one_mem_and_mk_eq
   · rw [Units.coe_map, ← hα]
     exact (Ideal.Quotient.factor_mk _ α).symm
 
-/-- **The left map is the ray class of a principal ideal.** Let `𝔫` have no real place and finite
-part the product of `I` and the finite part of `𝔪`, the two being coprime. If an integral ideal
-prime to `𝔫` is generated by `α ≡ 1 mod 𝔪.finitePart`, its ray class is `coprimeResidueRayClass` at
-the residue of `α` modulo `I`. In particular that class depends only on the residue. -/
-theorem idealClass_eq_coprimeResidueRayClass (hinf : 𝔫.infinitePart = ∅)
+/-- **The left map is the ray class of a principal ideal.** Let the finite part of `𝔫` be the
+product of `I` and the finite part of `𝔪`, the two being coprime. If an integral ideal prime to `𝔫`
+is generated by `α ≡ 1 mod 𝔪.finitePart`, positive at the real places of `𝔫`, its ray class is
+`coprimeResidueRayClass` at the residue of `α` modulo `I`. In particular that class depends only on
+the residue. -/
+theorem idealClass_eq_coprimeResidueRayClass
     (hfin : 𝔫.finitePart = I * 𝔪.finitePart) (hcop : IsCoprime I 𝔪.finitePart)
     {J : integralIdealsPrimeTo 𝔫} {α : 𝓞 K} (hJ : (J : Ideal (𝓞 K)) = Ideal.span {α})
+    (hpos : ∀ w ∈ 𝔫.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (α : K))
     (hα : α - 1 ∈ 𝔪.finitePart) {u : (𝓞 K ⧸ I)ˣ} (hu : Ideal.Quotient.mk I α = u) :
     idealClass 𝔫 J = coprimeResidueRayClass hfin hcop u := by
   -- The residue of `α` modulo `𝔫.finitePart` is a unit `a`, trivial modulo `𝔪.finitePart`.
@@ -404,7 +372,7 @@ theorem idealClass_eq_coprimeResidueRayClass (hinf : 𝔫.infinitePart = ∅)
     refine Units.ext ?_
     rw [Units.coe_map, IsUnit.unit_spec, ← hu]
     exact Ideal.Quotient.factor_mk _ α
-  rw [idealClass_eq_residueRayClass_of_infinitePart_eq_empty hinf hJ hunit.unit_spec.symm,
+  rw [idealClass_eq_residueRayClass hJ hpos hunit.unit_spec.symm,
     ← coprimeResidueRayClass_map_factor hfin hcop ha, hu']
 
 end TauCeti.GlobalNumberFields

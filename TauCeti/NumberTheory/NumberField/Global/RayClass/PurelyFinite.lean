@@ -117,12 +117,8 @@ theorem idealClass_eq_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K
     (h : 𝔪.infinitePart = ∅) {J : integralIdealsPrimeTo 𝔪} {α : 𝓞 K}
     (hJ : (J : Ideal (𝓞 K)) = Ideal.span {α}) {u : (𝓞 K ⧸ 𝔪.finitePart)ˣ}
     (hu : Ideal.Quotient.mk 𝔪.finitePart α = u) :
-    idealClass 𝔪 J = residueRayClass 𝔪 u := by
-  obtain ⟨x, hxα, hJx⟩ := exists_idealClass_eq_principalRayClass hJ
-  rw [hJx, ← residueSignRayClass_residueSignHom, residueRayClass_apply]
-  refine congrArg _ (Prod.ext (Units.ext ?_) (eq_one_of_infinitePart_eq_empty h _))
-  rw [residueSignHom_fst, coe_residueHom, ← hu]
-  exact residue_eq x (b := 1) (by simp) (by rw [map_one, one_mul, hxα])
+    idealClass 𝔪 J = residueRayClass 𝔪 u :=
+  idealClass_eq_residueRayClass hJ (by simp [h]) hu
 
 /-- When `𝔪.infinitePart = ∅`, the image of `residueRayClass 𝔪` is the kernel of
 `rayClassToClassGroup 𝔪`. -/
