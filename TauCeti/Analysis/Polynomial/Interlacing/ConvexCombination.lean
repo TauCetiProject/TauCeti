@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Polynomial.Interlacing.Basic
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Count
 import TauCeti.Data.Multiset.CountLE
 import TauCeti.RingTheory.Polynomial.HasseWronskian
+import TauCeti.RingTheory.Polynomial.Wronskian
 
 /-!
 # Real-rooted convex combinations are commonly interlaced
@@ -39,9 +41,11 @@ and there is a point `x₀` between the two roots that is a root of none of `f`,
 `N_f(x₀) ≥ j + 2` and `N_g(x₀) ≤ j`. The value `h_t(x₀)` is affine in `t` and nonzero at both
 ends. If it never vanishes on `[0, 1]`, then `N_f(x₀) = N_g(x₀)`. Otherwise it vanishes at a
 single `t₀ ∈ (0, 1)`, and `x₀` is a simple root of `h_{t₀}`: a double root would make `W(x₀)`
-vanish. Choose `c₁ < x₀ < c₂` such that `x₀` is the only root of `h_{t₀}` in `[c₁, c₂]`. For `t`
+vanish (`Polynomial.rootMultiplicity_smul_add_smul_le_one`). Choose `c₁ < x₀ < c₂` such that `x₀`
+is the only root of `h_{t₀}` in `[c₁, c₂]` (`Polynomial.exists_Icc_forall_mem_roots_eq`). For `t`
 near `t₀` neither `c₁` nor `c₂` is a root of `h_t`, so `N_{h_t}(c₁)` and `N_{h_t}(c₂)` are
-constant there, and they differ by the multiplicity `1` of `x₀`. Since
+constant there, and they differ by the multiplicity `1` of `x₀`
+(`Polynomial.countP_lt_roots_eq_add_rootMultiplicity`). Since
 `N_{h_t}(c₂) ≤ N_{h_t}(x₀) ≤ N_{h_t}(c₁)`, the counts `N_{h_t}(x₀)` just before and just after
 `t₀`, which are `N_g(x₀)` and `N_f(x₀)`, differ by at most one. Either way this contradicts
 `N_f(x₀) - N_g(x₀) ≥ 2`.
@@ -78,17 +82,6 @@ private theorem convexComb_ne_zero {a b : ℝ} (hab : 0 < a * b) {t : ℝ} (ht :
   rw [h, zero_mul] at key
   exact lt_irrefl 0 key
 
-/-- A combination `t • f + (1 - t) • g` of two polynomials of degree `n` whose leading coefficients
-do not cancel has degree `n`. -/
-private theorem degree_smul_add_smul (hdeg : f.natDegree = g.natDegree) {t : ℝ}
-    (ht : t * f.leadingCoeff + (1 - t) * g.leadingCoeff ≠ 0) :
-    (t • f + (1 - t) • g).degree = f.natDegree := by
-  refine degree_eq_of_le_of_coeff_ne_zero ((degree_add_le _ _).trans (max_le ?_ ?_)) ?_
-  · exact (degree_smul_le _ _).trans degree_le_natDegree
-  · exact (degree_smul_le _ _).trans (hdeg ▸ degree_le_natDegree)
-  · rwa [coeff_add, AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply,
-      smul_eq_mul, smul_eq_mul, coeff_natDegree, hdeg, coeff_natDegree]
-
 /-- Along a connected set of parameters `t ∈ [0, 1]` at which `c` is a root of no
 `t • f + (1 - t) • g`, the number of roots greater than `c` is constant. -/
 private theorem countP_lt_roots_smul_add_smul_eq (hdeg : f.natDegree = g.natDegree)
@@ -114,42 +107,6 @@ private theorem countP_lt_roots_smul_add_smul_eq (hdeg : f.natDegree = g.natDegr
     ht ht'
   simpa only [mem_Ioi] using key
 
-/-- If `x₀` is the only root of `p` in `[c₁, c₂]`, then `p` has as many roots greater than `c₁` as
-roots greater than `c₂` together with the multiplicity of `x₀`. -/
-private theorem countP_lt_roots_eq_add_rootMultiplicity {p : ℝ[X]} {c₁ x₀ c₂ : ℝ} (h₁ : c₁ < x₀)
-    (h₂ : x₀ < c₂) (hp : ∀ r ∈ p.roots, r ∈ Icc c₁ c₂ → r = x₀) :
-    p.roots.countP (c₁ < ·) = p.roots.countP (c₂ < ·) + p.rootMultiplicity x₀ := by
-  classical
-  -- no root lies in `(c₁, x₀)` or in `(x₀, c₂]`
-  have hlow : p.roots.countP (c₁ < ·) = p.roots.countP (x₀ ≤ ·) :=
-    Multiset.countP_congr rfl fun r hr => propext <| by grind [hp r hr]
-  have hhigh : p.roots.countP (x₀ < ·) = p.roots.countP (c₂ < ·) :=
-    Multiset.countP_congr rfl fun r hr => propext <| by grind [hp r hr]
-  rw [hlow, Multiset.countP_ge_eq_count_add_countP_gt, hhigh, count_roots, add_comm]
-
-/-- The number of roots of `p` greater than `c` does not increase with `c`. -/
-private theorem countP_lt_roots_anti (p : ℝ[X]) {c c' : ℝ} (hc : c ≤ c') :
-    p.roots.countP (c' < ·) ≤ p.roots.countP (c < ·) := by
-  simp only [Multiset.countP_eq_card_filter]
-  exact Multiset.card_le_card (Multiset.monotone_filter_right _ fun _ h => hc.trans_lt h)
-
-/-- A point `x₀` has a closed interval `[c₁, c₂]` around it containing no other root of a nonzero
-polynomial `p`. -/
-private theorem exists_Icc_roots_eq {p : ℝ[X]} (hp : p ≠ 0) (x₀ : ℝ) :
-    ∃ c₁ c₂, c₁ < x₀ ∧ x₀ < c₂ ∧ p.eval c₁ ≠ 0 ∧ p.eval c₂ ≠ 0 ∧
-      ∀ r ∈ p.roots, r ∈ Icc c₁ c₂ → r = x₀ := by
-  classical
-  have hopen : ((p.roots.toFinset.erase x₀ : Finset ℝ) : Set ℝ)ᶜ ∈ 𝓝 x₀ :=
-    (Finset.finite_toSet _).isClosed.isOpen_compl.mem_nhds (by simp)
-  obtain ⟨c₁, c₂, -, hnhds, hsub⟩ := exists_Icc_mem_subset_of_mem_nhds hopen
-  obtain ⟨h₁, h₂⟩ := Icc_mem_nhds_iff.1 hnhds
-  have hroot (r : ℝ) (hr : r ∈ p.roots) (hrI : r ∈ Icc c₁ c₂) : r = x₀ := by
-    by_contra hrx
-    exact hsub hrI (by simp [hrx, hr])
-  exact ⟨c₁, c₂, h₁, h₂,
-    fun h0 => h₁.ne (hroot _ ((mem_roots hp).2 h0) ⟨le_rfl, (h₁.trans h₂).le⟩),
-    fun h0 => h₂.ne' (hroot _ ((mem_roots hp).2 h0) ⟨(h₁.trans h₂).le, le_rfl⟩), hroot⟩
-
 /-- **The count at a crossing.** Suppose `x₀` is a root of `t • f + (1 - t) • g` for `t = t₀` in
 `(0, 1)` and for no other `t ∈ [0, 1]`. Then `f` has at most as many roots greater than `x₀` as
 `g`, plus the multiplicity of `x₀` as a root at `t₀`. -/
@@ -167,7 +124,7 @@ private theorem countP_lt_roots_le_add_rootMultiplicity (hdeg : f.natDegree = g.
   have hH0 : H t₀ ≠ 0 := fun h0 => by
     simpa [H, h0] using degree_smul_add_smul hdeg (convexComb_ne_zero hlc (Ioo_subset_Icc_self ht₀))
   -- an interval `[c₁, c₂]` around `x₀` in which `x₀` is the only root of `H t₀`
-  obtain ⟨c₁, c₂, h₁, h₂, hc₁, hc₂, hroots⟩ := exists_Icc_roots_eq hH0 x₀
+  obtain ⟨c₁, c₂, h₁, h₂, hc₁, hc₂, hroots⟩ := exists_Icc_forall_mem_roots_eq hH0 x₀
   -- an interval `[a, b]` around `t₀` on which neither `c₁` nor `c₂` is a root of `H t`
   have hcont (c : ℝ) : Continuous fun t => (H t).eval c := by
     simp only [H, eval_add, eval_smul, smul_eq_mul]
@@ -189,29 +146,17 @@ private theorem countP_lt_roots_le_add_rootMultiplicity (hdeg : f.natDegree = g.
       (left_mem_Ico.2 ht₀.1) ⟨(hab ⟨le_rfl, ha.le.trans hb.le⟩).1, ha⟩
   -- compare the counts above `x₀` with those above `c₁` and `c₂`, which are constant on `[a, b]`
   calc f.roots.countP (x₀ < ·) ≤ (H b).roots.countP (c₁ < ·) :=
-        hf ▸ countP_lt_roots_anti _ h₁.le
+        hf ▸ Multiset.countP_mono_left fun _ _ h => h₁.trans h
     _ = (H t₀).roots.countP (c₁ < ·) :=
         hcount isPreconnected_Icc hab (fun t ht => (hc t ht).1) (right_mem_Icc.2 (ha.trans hb).le)
           hmem
     _ = (H t₀).roots.countP (c₂ < ·) + (H t₀).rootMultiplicity x₀ :=
-        countP_lt_roots_eq_add_rootMultiplicity h₁ h₂ hroots
+        countP_lt_roots_eq_add_rootMultiplicity h₁ h₂.le hroots
     _ = (H a).roots.countP (c₂ < ·) + (H t₀).rootMultiplicity x₀ := by
         rw [hcount isPreconnected_Icc hab (fun t ht => (hc t ht).2) hmem
           (left_mem_Icc.2 (ha.trans hb).le)]
     _ ≤ g.roots.countP (x₀ < ·) + (H t₀).rootMultiplicity x₀ :=
-        Nat.add_le_add_right (hg ▸ countP_lt_roots_anti _ h₂.le) _
-
-/-- At a point `x₀` that is not a root of the Wronskian `W(f, g)`, the point `x₀` is at most a
-simple root of each `t • f + (1 - t) • g` with `t ≠ 0`. -/
-private theorem rootMultiplicity_smul_add_smul_le_one {x₀ t : ℝ} (ht : t ≠ 0)
-    (hW : (wronskian f g).eval x₀ ≠ 0) (hne : t • f + (1 - t) • g ≠ 0) :
-    (t • f + (1 - t) • g).rootMultiplicity x₀ ≤ 1 := by
-  by_contra! h2
-  obtain ⟨h₀, h₁⟩ := (one_lt_rootMultiplicity_iff_isRoot hne).1 h2
-  simp only [IsRoot, derivative_add, derivative_smul, eval_add, eval_smul, smul_eq_mul] at h₀ h₁
-  refine hW ((mul_eq_zero.1 ?_).resolve_left ht)
-  rw [wronskian, eval_sub, eval_mul, eval_mul]
-  linear_combination (eval x₀ (derivative g)) * h₀ - (eval x₀ g) * h₁
+        Nat.add_le_add_right (hg ▸ Multiset.countP_mono_left fun _ _ h => h₂.trans h) _
 
 /-- **Counts on the two sides.** At a point `x₀` that is a root of none of `f`, `g` and `W(f, g)`,
 the polynomial `f` has at most one more root greater than `x₀` than `g`. -/
@@ -232,11 +177,9 @@ private theorem countP_lt_roots_le_add_one (hdeg : f.natDegree = g.natDegree)
       simp only [eval_add, eval_smul, smul_eq_mul]
       intro h0
       exact mul_ne_zero (sub_ne_zero.2 ht) (sub_ne_zero.2 hfg) (by linear_combination h0 - hφ)
-    have hne : t₀ • f + (1 - t₀) • g ≠ 0 := fun h0 => by
-      simpa [h0] using degree_smul_add_smul hdeg (convexComb_ne_zero hlc ht₀)
     have := countP_lt_roots_le_add_rootMultiplicity hdeg hlc h
       ⟨ht₀.1.lt_of_ne' ht₀0, ht₀.2.lt_of_ne ht₀1⟩ hφ'
-    have := rootMultiplicity_smul_add_smul_le_one ht₀0 hWx hne
+    have := rootMultiplicity_smul_add_smul_le_one hWx t₀ (1 - t₀)
     omega
   · -- `x₀` is a root of no combination, so `f` and `g` have as many roots above it
     push Not at hcross

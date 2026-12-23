@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Data.Multiset.Rel
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
