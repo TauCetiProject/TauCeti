@@ -37,8 +37,9 @@ is that of stage `k` (`DirectedDiagram.outgoingCompletion_of_pureBirthStages`).
   [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), Theorem 2.6.
 * M. Gross, P. Hacking, S. Keel, M. Kontsevich, *Canonical bases for cluster algebras*,
   [arXiv:1411.1394v2](https://arxiv.org/abs/1411.1394v2), Theorem 1.21 and Construction C.1.
-* M. Kontsevich, Y. Soibelman, *Affine structures and non-archimedean analytic spaces*,
-  [arXiv:math/0406564](https://arxiv.org/abs/math/0406564), Proposition 3.3.2.
+* M. Kontsevich, Y. Soibelman, *Wall-crossing structures in Donaldson–Thomas invariants,
+  integrable systems and Mirror Symmetry*,
+  [arXiv:1303.3253v4](https://arxiv.org/abs/1303.3253v4), Proposition 3.3.2.
 -/
 
 public section
@@ -103,16 +104,6 @@ private def stage : ℕ → Corrections d h H
   | 0 => ⟨PEmpty, ofFinite PEmpty.elim⟩
   | k + 1 => ⟨(stage k).1 ⊕ (D.batch k (stage k)).1, (stage k).2.sum (D.batch k (stage k)).2⟩
 
-/-- The earlier corrections keep their walls in the next stage. -/
-private theorem stage_succ_wall_inl (k : ℕ) (j : (D.stage k).1) :
-    (D.stage (k + 1)).2.wall (.inl j) = (D.stage k).2.wall j :=
-  sum_wall_inl _ _ j
-
-/-- The new batch keeps its walls in the next stage. -/
-private theorem stage_succ_wall_inr (k : ℕ) (j : (D.batch k (D.stage k)).1) :
-    (D.stage (k + 1)).2.wall (.inr j) = (D.batch k (D.stage k)).2.wall j :=
-  sum_wall_inr _ _ j
-
 /-- The walls of batch `b`. -/
 private abbrev batchDiagram (b : ℕ) : DirectedDiagram (d := d) h H (D.batch b (D.stage b)).1 :=
   (D.batch b (D.stage b)).2
@@ -139,8 +130,8 @@ private theorem stage_spec
     refine ⟨?_, ?_⟩
     · rintro (j | j)
       · obtain ⟨b, hb, hj⟩ := hpure j
-        exact ⟨b, hb.trans k.le_succ, (D.stage_succ_wall_inl k j).symm ▸ hj⟩
-      · exact ⟨k + 1, le_rfl, (D.stage_succ_wall_inr k j).symm ▸ hB.2.1 j⟩
+        exact ⟨b, hb.trans k.le_succ, (sum_wall_inl _ (D.batchDiagram k) j).symm ▸ hj⟩
+      · exact ⟨k + 1, le_rfl, (sum_wall_inr (D.stage k).2 _ j).symm ▸ hB.2.1 j⟩
     -- The central step gives consistency of `(D.sum S).sum B`; reassociate it.
     · exact (isLevelConsistent_sum_assoc _ _ _ _).mp (hB.2.2 hfull hk hpure)
 
@@ -153,8 +144,8 @@ private def stageIndex : ∀ k, (D.stage k).1 → Σ b, (D.batch b (D.stage b)).
 private theorem stage_wall_eq :
     ∀ k j, (D.stage k).2.wall j = (D.batchDiagram (D.stageIndex k j).1).wall (D.stageIndex k j).2
   | 0, j => j.elim
-  | k + 1, .inl j => (D.stage_succ_wall_inl k j).trans (stage_wall_eq k j)
-  | k + 1, .inr j => D.stage_succ_wall_inr k j
+  | k + 1, .inl j => (sum_wall_inl _ _ j).trans (stage_wall_eq k j)
+  | _ + 1, .inr j => sum_wall_inr _ _ j
 
 /-- The corrections of stage `k` come from the batches before `k`. -/
 private theorem stageIndex_fst_lt : ∀ k j, (D.stageIndex k j).1 < k
