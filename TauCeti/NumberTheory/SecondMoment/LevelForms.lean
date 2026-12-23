@@ -99,10 +99,9 @@ theorem finrank_levelForms :
 
 /-- **The forms of the level are nonzero** when `W` is a nonzero finite-dimensional space. -/
 theorem finrank_levelForms_pos [FiniteDimensional ℂ W] [Nontrivial W] :
-    0 < finrank ℂ (S.levelForms ρ) := by
-  have : Nonempty S.Classes := ⟨DoubleCoset.mk _ _ 1⟩
-  rw [S.finrank_levelForms ρ]
-  exact Nat.mul_pos Nat.card_pos finrank_pos
+    0 < finrank ℂ (S.levelForms ρ) :=
+  (FramedHermitianSpace.standard E κ).finrank_algebraicModularFormsOfLevel_pos ρ
+    S.isUnitaryLevel.isOpen S.free
 
 end SecondMoment.Filling
 
