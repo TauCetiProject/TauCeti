@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
@@ -280,26 +279,13 @@ instance geometricallyIntegral_structureMap : GeometricallyIntegral Q.structureM
     infer_instance
   exact TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_comp_surjective Q.π _
 
-/-- The quotient is a smooth relative curve. Over each point of the base, the base change of the
-finite surjection `Q.π` maps the fibre of the curve onto the fibre of the quotient, so both have
-dimension one. -/
+/-- The quotient is a smooth relative curve: relative dimension one descends along the finite flat
+cover `Q.π`. -/
 instance smoothOfRelativeDimension_structureMap : SmoothOfRelativeDimension 1 Q.structureMap := by
-  refine (smoothOfRelativeDimension_iff_forall_topologicalKrullDim_fiber_eq Q.structureMap).mpr
-    fun s ↦ ?_
-  have : Smooth E.structureMap := SmoothOfRelativeDimension.smooth 1 _
-  have hE : topologicalKrullDim (E.structureMap.fiber s) = (1 : ℕ) :=
-    (smoothOfRelativeDimension_iff_forall_topologicalKrullDim_fiber_eq E.structureMap).mp
-      inferInstance s
-  rw [← hE]
-  let t := S.fromSpecResidueField s
-  -- the map of fibres induced by `Q.π` is the base change of `Q.π` along the fibre of `Q`
-  let m := pullback.map E.structureMap t Q.structureMap t Q.π (𝟙 _) (𝟙 S)
-    (by rw [Category.comp_id, π_structureMap]) (by simp)
-  have h : IsPullback m (pullback.fst _ _) (pullback.fst _ _) Q.π :=
-    IsPullback.pullback_map_fst _ IsPullback.of_id_snd
-  have : IsFinite m := MorphismProperty.of_isPullback h.flip inferInstance
-  have : Surjective m := MorphismProperty.of_isPullback h.flip inferInstance
-  exact (m.topologicalKrullDim_eq_of_isClosedMap_of_surjective m.isClosedMap).symm
+  have : SmoothOfRelativeDimension 1 (Q.π ≫ Q.structureMap) := by
+    rw [π_structureMap]
+    infer_instance
+  exact .of_comp_locallyQuasiFinite_flat_surjective Q.π Q.structureMap
 
 variable {S' : Scheme.{u}} {E' : EllipticCurveGeom S'} {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S}
   (hg : IsPullback g E'.structureMap E.structureMap f) (h₀ : E'.zero ≫ g = f ≫ E.zero)
