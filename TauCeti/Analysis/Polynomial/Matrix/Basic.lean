@@ -107,6 +107,6 @@ theorem IsPolynomialPath.basis_repr [Finite ι] {E : Type*}
   obtain ⟨p, hp, he⟩ := hv.exists_polynomial_linearMap (f.comp e.symm.toLinearMap)
   refine ⟨p, hp, fun t ↦ ?_⟩
   rw [he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  exact congrArg (fun g : W →ₗ[ℝ] ℝ ↦ g (v t)) hf
+  rw [← Module.Basis.coord_apply, ← hf, LinearMap.comp_apply, Submodule.subtype_apply]
 
 end TauCeti.Polynomial

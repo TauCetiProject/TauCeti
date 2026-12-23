@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Polynomial.Matrix.Flow
 public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 
+import Mathlib.Algebra.Group.AddChar
+import TauCeti.Analysis.Polynomial.Tail
+
 /-!
 # Bounded returns of unipotent trajectories
 
@@ -33,6 +36,59 @@ variable {ι : Type*} [Fintype ι]
 
 namespace TauCeti.Polynomial
 
+section MatrixOrbit
+
+variable [DecidableEq ι] {G : Type*} [MulOne G]
+  {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
+  {u : ℝ → G}
+
+variable (hc : Continuous (ρ ∘ u))
+  (hm : ∀ s t, u (s + t) = u s * u t)
+  (hn : ∀ s, IsNilpotent ((ρ (u s) : Matrix ι ι ℝ) - 1))
+
+include hc hm hn
+
+/-- Arbitrarily late bounded returns of a linear orbit imply that the vector
+is fixed by the entire flow. -/
+theorem mulVec_eq_self_of_unipotent_flow_of_frequently_bounded {v : ι → ℝ} {R : ℝ}
+    (hb : ∃ᶠ t in atTop, ‖(ρ (u t) : Matrix ι ι ℝ).mulVec v‖ ≤ R) (s : ℝ) :
+    (ρ (u s) : Matrix ι ι ℝ).mulVec v = v := by
+  have he := (isPolynomialPath_mulVec_of_unipotent_flow hc hm hn v).eq_of_frequently_bounded hb s 0
+  have hm' (s t : ℝ) : ρ (u (s + t)) = ρ (u s) * ρ (u t) := by rw [hm, map_mul]
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit
+    (u := fun t ↦ ρ (u t)) hm' (Group.isUnit _)
+  simpa [h0] using he
+
+/-- A one-parameter unipotent group has closed linear orbits. -/
+theorem isClosed_range_mulVec_of_unipotent_flow (v : ι → ℝ) :
+    IsClosed (range (fun t ↦ (ρ (u t) : Matrix ι ι ℝ).mulVec v)) := by
+  exact (isPolynomialPath_mulVec_of_unipotent_flow hc hm hn v).isClosedMap.isClosed_range
+
+/-- A matrix whose conjugates return to a bounded set at arbitrarily large
+times commutes with the flow. The norm is the maximum of the absolute entries. -/
+theorem commute_of_unipotent_flow_of_frequently_bounded_conj {B : Matrix ι ι ℝ} {R : ℝ}
+    (hb : ∃ᶠ t in atTop,
+      ‖Function.uncurry ((ρ (u t) : Matrix ι ι ℝ) * B * (ρ (u (-t)) : Matrix ι ι ℝ))‖ ≤ R)
+    (s : ℝ) : Commute (ρ (u s) : Matrix ι ι ℝ) B := by
+  have hp := isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn B
+  have he := hp.eq_of_frequently_bounded hb s 0
+  have hm' (s t : ℝ) : ρ (u (s + t)) = ρ (u s) * ρ (u t) := by rw [hm, map_mul]
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit
+    (u := fun t ↦ ρ (u t)) hm' (Group.isUnit _)
+  have hh : (ρ (u s) : Matrix ι ι ℝ) * B * (ρ (u (-s)) : Matrix ι ι ℝ) = B := by
+    ext i j
+    simpa [h0, Function.uncurry] using congrFun he (i, j)
+  have hi : (ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ) = 1 := by
+    have hinv : ρ (u (-s)) = (ρ (u s))⁻¹ :=
+      (⟨fun t ↦ ρ (u t), h0, hm'⟩ : AddChar ℝ (Matrix.GeneralLinearGroup ι ℝ)).map_neg_eq_inv s
+    rw [hinv, Units.inv_mul]
+  calc
+    _ = (ρ (u s) : Matrix ι ι ℝ) * B *
+        ((ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ)) := by rw [hi, mul_one]
+    _ = _ := by rw [← mul_assoc, hh]
+
+end MatrixOrbit
+
 variable [DecidableEq ι] {G : Type*} [Group G]
   {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
   {u : ℝ → G}
@@ -45,49 +101,11 @@ variable (hc : Continuous (ρ ∘ u))
 
 include hc hm hn
 
-/-- Arbitrarily late bounded returns of a linear orbit imply that the vector
-is fixed by the entire flow. -/
-theorem mulVec_eq_self_of_frequently_bounded {v : ι → ℝ} {R : ℝ}
-    (hb : ∃ᶠ t in atTop, ‖(ρ (u t) : Matrix ι ι ℝ).mulVec v‖ ≤ R) (s : ℝ) :
-    (ρ (u s) : Matrix ι ι ℝ).mulVec v = v := by
-  have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow hc hm hn
-  simp only [TauCeti.matrixCoordinates_def] at hp
-  have he :=
-    (hp.mulVec (M := fun t ↦ (ρ (u t)).val) v).eq_of_frequently_bounded hb s 0
-  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
-  simpa [h0] using he
-
-/-- A one-parameter unipotent group has closed linear orbits. -/
-theorem isClosed_range_unipotent_mulVec (v : ι → ℝ) :
-    IsClosed (range (fun t ↦ (ρ (u t) : Matrix ι ι ℝ).mulVec v)) := by
-  have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow hc hm hn
-  simp only [TauCeti.matrixCoordinates_def] at hp
-  exact (hp.mulVec (M := fun t ↦ (ρ (u t)).val) v).isClosedMap.isClosed_range
-
-/-- A matrix whose conjugates return to a bounded set at arbitrarily large
-times commutes with the flow. The norm is the maximum of the absolute entries. -/
-theorem commute_of_frequently_bounded_conj_matrix {B : Matrix ι ι ℝ} {R : ℝ}
-    (hb : ∃ᶠ t in atTop,
-      ‖Function.uncurry ((ρ (u t) : Matrix ι ι ℝ) * B * (ρ (u (-t)) : Matrix ι ι ℝ))‖ ≤ R)
-    (s : ℝ) : Commute (ρ (u s) : Matrix ι ι ℝ) B := by
-  have hp := isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn B
-  have he := hp.eq_of_frequently_bounded hb s 0
-  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
-  have hh : (ρ (u s) : Matrix ι ι ℝ) * B * (ρ (u (-s)) : Matrix ι ι ℝ) = B := by
-    ext i j
-    simpa [h0, Function.uncurry] using congrFun he (i, j)
-  have hi : (ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ) = 1 := by
-    rw [map_neg_eq_inv_of_map_add_eq_mul hm, map_inv, Units.inv_mul]
-  calc
-    _ = (ρ (u s) : Matrix ι ι ℝ) * B *
-        ((ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ)) := by rw [hi, mul_one]
-    _ = _ := by rw [← mul_assoc, hh]
-
 variable (hi : Function.Injective ρ)
 include hi
 
 /-- Nontrivial unipotent flows have no nonzero periods in the ambient group. -/
-theorem injective_of_unipotent (hne : ∃ t, u t ≠ 1) : Function.Injective u := by
+theorem injective_of_unipotent_flow_of_ne_one (hne : ∃ t, u t ≠ 1) : Function.Injective u := by
   obtain ⟨t, ht⟩ := hne
   intro a b he
   by_contra hne
@@ -111,7 +129,8 @@ include hρ
 
 /-- If conjugates of a group element return to a fixed compact set at
 arbitrarily large times then the element centralizes the whole flow. -/
-theorem commute_of_frequently_mem_compact_conj {g : G} {K : Set G} (hK : IsCompact K)
+theorem commute_of_unipotent_flow_of_frequently_mem_compact_conj
+    {g : G} {K : Set G} (hK : IsCompact K)
     (hb : ∃ᶠ t in atTop, u t * g * (u t)⁻¹ ∈ K) (s : ℝ) : Commute (u s) g := by
   obtain ⟨R, hR⟩ := hK.bddAbove_image (continuous_matrixCoordinates hρ).norm.continuousOn
   have hp := isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow hc hm hn g
@@ -136,10 +155,10 @@ include hi
 
 /-- Conjugation by a one-parameter unipotent group has closed orbits
 in the ambient group. -/
-theorem isClosed_range_unipotent_conj [IsTopologicalGroup G] (g : G) :
+theorem isClosed_range_conj_of_unipotent_flow [IsTopologicalGroup G] (g : G) :
     IsClosed (range (fun t ↦ u t * g * (u t)⁻¹)) := by
   apply IsClosedMap.isClosed_range
-  apply IsPolynomialPath.isClosedMap_of_injective
+  apply IsPolynomialPath.isClosedMap_of_comp_of_injective
     (d := 2 * (Fintype.card ι - 1)) _ (by fun_prop) (continuous_matrixCoordinates hρ)
     (matrixCoordinates_injective hi)
   simpa only [Function.comp_def] using
@@ -147,21 +166,21 @@ theorem isClosed_range_unipotent_conj [IsTopologicalGroup G] (g : G) :
 
 /-- A continuous unipotent flow in a faithful continuous representation
 maps closed sets to closed sets. This includes the trivial flow. -/
-theorem isClosedMap_of_unipotent : IsClosedMap u := by
+theorem isClosedMap_of_unipotent_flow : IsClosedMap u := by
   have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow (hρ.comp hc) hm hn
-  exact IsPolynomialPath.isClosedMap_of_injective (F := matrixCoordinates ρ) hp hc
+  exact IsPolynomialPath.isClosedMap_of_comp_of_injective (F := matrixCoordinates ρ) hp hc
     (continuous_matrixCoordinates hρ) (matrixCoordinates_injective hi)
 
 /-- In a group with a faithful continuous representation, a
 nontrivial continuous unipotent one-parameter subgroup is a closed embedding. -/
-theorem isClosedEmbedding_of_unipotent (hne : ∃ t, u t ≠ 1) :
+theorem isClosedEmbedding_of_unipotent_flow_of_ne_one (hne : ∃ t, u t ≠ 1) :
     IsClosedEmbedding u := by
   exact IsClosedEmbedding.of_continuous_injective_isClosedMap hc
-    (injective_of_unipotent (hρ.comp hc) hm hn hi hne)
-    (isClosedMap_of_unipotent hρ hc hm hn hi)
+    (injective_of_unipotent_flow_of_ne_one (hρ.comp hc) hm hn hi hne)
+    (isClosedMap_of_unipotent_flow hρ hc hm hn hi)
 /-- In a group with a faithful continuous representation, every continuous
 unipotent one-parameter subgroup has closed range. -/
-theorem isClosed_range_of_unipotent : IsClosed (range u) :=
-  (isClosedMap_of_unipotent hρ hc hm hn hi).isClosed_range
+theorem isClosed_range_of_unipotent_flow : IsClosed (range u) :=
+  (isClosedMap_of_unipotent_flow hρ hc hm hn hi).isClosed_range
 
 end TauCeti.Polynomial

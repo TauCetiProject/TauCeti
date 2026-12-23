@@ -22,7 +22,7 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 namespace TauCeti
 
 /-- The exponential of the finite logarithm of a unipotent unit is that unit. -/
-theorem _root_.IsNilpotent.expUnit_log {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
+@[simp] theorem _root_.IsNilpotent.expUnit_log {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
     [CompleteSpace R] {g : Rˣ} (hn : IsNilpotent (g.val - 1)) :
     expUnit (IsNilpotent.log g.val) = g := by
   apply Units.ext

@@ -46,12 +46,6 @@ theorem map_zero_eq_one_of_map_add_eq_mul_of_isUnit {A M : Type*} [AddZeroClass 
     {u : A → M} (hm : ∀ s t, u (s + t) = u s * u t) (h : IsUnit (u 0)) : u 0 = 1 :=
   h.mul_left_cancel (by rw [← hm, add_zero, mul_one])
 
-/-- A function into a group that sends sums to products sends negation to inversion. -/
-theorem map_neg_eq_inv_of_map_add_eq_mul {A G : Type*} [AddGroup A] [Group G] {u : A → G}
-    (hm : ∀ s t, u (s + t) = u s * u t) (t : A) : u (-t) = (u t)⁻¹ :=
-  eq_inv_of_mul_eq_one_left (by
-    rw [← hm, neg_add_cancel, map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)])
-
 /-- A multiplicative map applied entrywise to `c • v` gives `f c • (f ∘ v)`. -/
 @[simp]
 theorem map_comp_smul {F M N ι : Type*} [Mul M] [Mul N] [FunLike F M N] [MulHomClass F M N]

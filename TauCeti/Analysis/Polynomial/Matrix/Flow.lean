@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Polynomial.Matrix.Basic
 public import TauCeti.Analysis.Polynomial.UnipotentFlow
 public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 
+import Mathlib.Algebra.Group.AddChar
+
 /-!
 # Matrix coordinates on real unipotent flows
 
@@ -70,6 +72,13 @@ theorem isPolynomialPath_uncurry_conj_of_unipotent_flow (B : Matrix ι ι ℝ) :
   exact (hp.matrix_mul (M := fun t ↦ (ρ (u t)).val) (N := fun _ ↦ B) hB).matrix_mul
     (N := fun t ↦ (ρ (u (-t))).val) hq
 
+/-- A unipotent flow sends each vector along a polynomial path of bounded degree. -/
+theorem isPolynomialPath_mulVec_of_unipotent_flow (v : ι → ℝ) :
+    IsPolynomialPath (Fintype.card ι - 1) (fun t ↦ (ρ (u t)).val.mulVec v) := by
+  have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow hc hm hn
+  simp only [matrixCoordinates_def] at hp
+  exact hp.mulVec (M := fun t ↦ (ρ (u t)).val) v
+
 end Representation
 
 /-- The degree bound on conjugates is uniform in the group element. -/
@@ -79,7 +88,9 @@ theorem isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow [Group G]
     (hn : ∀ s, IsNilpotent ((ρ (u s)).val - 1)) (g : G) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ matrixCoordinates ρ (u t * g * (u t)⁻¹)) := by
-  have hinv (t : ℝ) := (map_neg_eq_inv_of_map_add_eq_mul hm t).symm
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
+  have hinv (t : ℝ) : (u t)⁻¹ = u (-t) :=
+    ((⟨u, h0, hm⟩ : AddChar ℝ G).map_neg_eq_inv t).symm
   simp only [matrixCoordinates_def, hinv, map_mul, Units.val_mul]
   exact isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn (ρ g).val
 

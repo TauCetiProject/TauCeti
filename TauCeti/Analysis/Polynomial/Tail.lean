@@ -152,4 +152,14 @@ theorem trace [Fintype ι] {A : ℝ → Matrix ι ι ℝ}
 
 end IsPolynomialOnTail
 
+/-- Arbitrarily late bounded returns force all values of a polynomial path to agree. -/
+theorem IsPolynomialPath.eq_of_frequently_bounded [Fintype ι] {d : ℕ} {Q : ℝ → ι → ℝ}
+    (hQ : IsPolynomialPath d Q) {R : ℝ} (hb : ∃ᶠ t in atTop, ‖Q t‖ ≤ R)
+    (s t : ℝ) : Q s = Q t := by
+  funext i
+  have hb' : ∃ᶠ x in atTop, |Q x i| ≤ R :=
+    hb.mono fun x hx ↦ by simpa only [Real.norm_eq_abs] using (norm_le_pi_norm (Q x) i).trans hx
+  have he := (hQ.isPolynomialOnTail (min s t) i).eq_of_frequently_bounded hb'
+  exact (he s (min_le_left _ _)).trans (he t (min_le_right _ _)).symm
+
 end TauCeti.Polynomial

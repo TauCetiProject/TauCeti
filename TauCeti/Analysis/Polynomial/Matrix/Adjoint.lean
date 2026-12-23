@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Polynomial.Matrix.Flow
 public import TauCeti.Algebra.Algebra.Unipotent
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
+import Mathlib.Algebra.Group.AddChar
+import TauCeti.Analysis.Polynomial.Tail
+
 /-!
 # Conjugation on invariant subspaces
 
@@ -32,7 +35,7 @@ variable {ι κ σ : Type*}
 
 namespace TauCeti.Polynomial
 
-variable [Fintype ι] [DecidableEq ι] {G : Type*} [Group G]
+variable [Fintype ι] [DecidableEq ι] {G : Type*} [MulOne G]
   {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
   {u : ℝ → G} (hc : Continuous (ρ ∘ u)) (hm : ∀ s t, u (s + t) = u s * u t)
   (hn : ∀ s, IsNilpotent ((ρ (u s) : Matrix ι ι ℝ) - 1))
@@ -40,12 +43,14 @@ variable [Fintype ι] [DecidableEq ι] {G : Type*} [Group G]
 include hc hm hn
 
 /-- The adjoint orbit of any matrix has polynomial entries. -/
-theorem isPolynomialPath_conjLinear (B : Matrix ι ι ℝ) :
+theorem isPolynomialPath_conjLinear_of_unipotent_flow (B : Matrix ι ι ℝ) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ Function.uncurry (Units.conjLinear ℝ (ρ (u t)) B)) := by
-  have hinv := map_neg_eq_inv_of_map_add_eq_mul hm
+  have hm' (s t : ℝ) : ρ (u (s + t)) = ρ (u s) * ρ (u t) := by rw [hm, map_mul]
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit
+    (u := fun t ↦ ρ (u t)) hm' (Group.isUnit _)
   have hi (t : ℝ) : ρ (u (-t)) = (ρ (u t))⁻¹ :=
-    by rw [hinv, map_inv]
+    (⟨fun t ↦ ρ (u t), h0, hm'⟩ : AddChar ℝ (Matrix.GeneralLinearGroup ι ℝ)).map_neg_eq_inv t
   have h := isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn B
   simpa only [hi, Units.conjLinear_apply, Units.inv_eq_val_inv] using h
 
@@ -55,39 +60,48 @@ variable {W : Submodule ℝ (Matrix ι ι ℝ)}
 
 /-- The adjoint orbit of a vector in an invariant subspace is polynomial
 in each basis of that subspace. -/
-theorem isPolynomialPath_conjLinear_restrict (v : W) :
+theorem isPolynomialPath_conjLinear_restrict_of_unipotent_flow (v : W) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
-      (fun t i ↦ b.repr ((Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v) i) :=
-  IsPolynomialPath.basis_repr (v := fun t ↦
+      (fun t i ↦ b.repr ((Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v) i) := by
+  refine IsPolynomialPath.basis_repr (v := fun t ↦
     (Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v)
     ((Matrix.ofLinearEquiv ℝ).symm.trans (LinearEquiv.curry ℝ ℝ ι ι).symm)
-    (isPolynomialPath_conjLinear hc hm hn v.val) b
+    ?_ b
+  have hcoord (M : Matrix ι ι ℝ) :
+      ((Matrix.ofLinearEquiv ℝ).symm.trans (LinearEquiv.curry ℝ ℝ ι ι).symm) M =
+        Function.uncurry M := rfl
+  simpa only [LinearMap.coe_restrict_apply, hcoord] using
+    isPolynomialPath_conjLinear_of_unipotent_flow hc hm hn v.val
 
 /-- The matrices of the restricted adjoint representation satisfy the same
 degree bound as the unrestricted adjoint action. -/
-theorem isPolynomialPath_toMatrix_conjLinear_restrict [Fintype κ] [DecidableEq κ] :
+theorem isPolynomialPath_toMatrix_conjLinear_restrict_of_unipotent_flow
+    [Fintype κ] [DecidableEq κ] :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ Function.uncurry
         (LinearMap.toMatrix b b ((Units.conjLinear ℝ (ρ (u t))).restrict (hW t)))) := by
   refine ⟨fun ⟨i, j⟩ ↦ ?_⟩
   obtain ⟨p, hp, he⟩ :=
-    (isPolynomialPath_conjLinear_restrict hc hm hn hW b (b j)).exists_polynomial i
+    (isPolynomialPath_conjLinear_restrict_of_unipotent_flow hc hm hn hW b (b j)).exists_polynomial i
   exact ⟨p, hp, fun t ↦ (he t).trans (LinearMap.toMatrix_apply b b _ i j).symm⟩
 
 /-- Bounded returns in subspace coordinates force the adjoint orbit
 to be a fixed point. -/
-theorem conjLinear_restrict_eq_self_of_frequently_bounded [Fintype κ] {v : W} {R : ℝ}
+theorem conjLinear_restrict_eq_self_of_unipotent_flow_of_frequently_bounded
+    [Fintype κ] {v : W} {R : ℝ}
     (hb : ∃ᶠ t in atTop,
       ‖fun i ↦ b.repr ((Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v) i‖ ≤ R) (s : ℝ) :
     (Units.conjLinear ℝ (ρ (u s))).restrict (hW s) v = v := by
-  have he := (isPolynomialPath_conjLinear_restrict hc hm hn hW b v).eq_of_frequently_bounded
-    hb s 0
+  have hp := isPolynomialPath_conjLinear_restrict_of_unipotent_flow hc hm hn hW b v
+  have he := hp.eq_of_frequently_bounded hb s 0
   have h : (Units.conjLinear ℝ (ρ (u s))).restrict (hW s) v =
       (Units.conjLinear ℝ (ρ (u 0))).restrict (hW 0) v :=
     b.repr.injective (Finsupp.ext fun i ↦ congrFun he i)
   rw [h]
   apply Subtype.ext
-  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit hm (Group.isUnit _)
-  rw [LinearMap.coe_restrict_apply, h0, map_one, map_one, one_apply_eq_self]
+  have hm' (s t : ℝ) : ρ (u (s + t)) = ρ (u s) * ρ (u t) := by rw [hm, map_mul]
+  have h0 := map_zero_eq_one_of_map_add_eq_mul_of_isUnit
+    (u := fun t ↦ ρ (u t)) hm' (Group.isUnit _)
+  rw [LinearMap.coe_restrict_apply, h0, map_one, one_apply_eq_self]
 
 end TauCeti.Polynomial

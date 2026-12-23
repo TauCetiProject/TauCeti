@@ -190,6 +190,28 @@ theorem firstVariationMass_eq_setLIntegral_add (hV : HasLocallyBoundedFirstVaria
   rw [← firstVariationMeasure_preimage_coe hV hU, firstVariationMeasure_eq_withDensity_add,
     add_apply, withDensity_apply _ (hU.preimage continuous_subtypeVal).measurableSet]
 
+/-- **Bounded mean curvature and no boundary control the first variation on open sets.** Let `V`
+have locally bounded first variation and `U` be open. If `|H_V| ≤ Λ` at `‖V‖`-almost every point of
+`U` and `σ_V(U) = 0`, then `‖δV‖(U) ≤ Λ ‖V‖(U)`. With `U` the balls about a point this is the
+hypothesis of the monotonicity inequality. -/
+theorem firstVariationMass_le_mul_weight (hV : HasLocallyBoundedFirstVariation V)
+    (hU : IsOpen U) {Λ : ℝ≥0}
+    (hH : ∀ᵐ y : W ∂(weight V).comap (↑), (y : E) ∈ U → ‖generalizedMeanCurvature V y‖ ≤ Λ)
+    (hσ : generalizedBoundaryMeasure V ((↑) ⁻¹' U) = 0) :
+    firstVariationMass V U ≤ Λ * weight V U := by
+  have hUm : MeasurableSet ((↑) ⁻¹' U : Set W) := measurable_subtypeVal hU.measurableSet
+  rw [firstVariationMass_eq_setLIntegral_add hV hU, hσ, add_zero]
+  calc ∫⁻ y in (↑) ⁻¹' U, ‖generalizedMeanCurvature V y‖ₑ ∂(weight V).comap (↑)
+      ≤ ∫⁻ _ in ((↑) ⁻¹' U : Set W), (Λ : ℝ≥0∞) ∂(weight V).comap (↑) := by
+        refine setLIntegral_mono_ae' hUm ?_
+        filter_upwards [hH] with y hy hyU
+        exact eNorm_le_coe.2 (by exact_mod_cast hy hyU)
+    _ = Λ * (weight V).comap (↑) ((↑) ⁻¹' U : Set W) := setLIntegral_const _ _
+    _ ≤ Λ * weight V U := by
+        gcongr
+        exact ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ _).trans_le
+          (measure_mono (image_preimage_subset _ _))
+
 /-! ### The Riesz decomposition -/
 
 /-- The integral of `⟪η, f⟫` against `‖δV‖` splits along the Lebesgue decomposition. -/

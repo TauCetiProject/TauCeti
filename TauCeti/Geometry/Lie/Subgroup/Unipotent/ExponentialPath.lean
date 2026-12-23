@@ -58,7 +58,8 @@ theorem exists_unipotent_path_of_algebraic
   have hf : Continuous f := φ.continuous.comp continuous_ofAdd
   have hf₀ : f 0 = 1 := by simp [f]
   have hf₁ : f 1 = g := by simp [f, φ, hX]
-  have heval (t : ℝ) : f t = expUnit (t • X) := expUnitHom_apply X t
+  have heval (t : ℝ) : f t = expUnit (t • X) := by
+    simp only [f, φ, Function.comp_apply, expUnitHom_apply]
   have hm (s t : ℝ) : f (s + t) = f s * f t := by
     rw [heval, heval, heval, expUnit_add_smul]
   have hn' (n : ℕ) : f n = g ^ n := by
@@ -81,9 +82,9 @@ theorem exists_unipotent_path_of_algebraic
     rw [Subgroup.coe_ambientConnectedComponentOfOne]
     exact (isPreconnected_range hf).subset_connectedComponentIn ⟨0, hf₀⟩ hsub
   have hφ (t : Multiplicative ℝ) : IsNilpotent ((φ t).val - 1) := by
-    change IsNilpotent ((f t.toAdd).val - 1)
-    rw [heval]
-    exact hu t.toAdd
+    obtain ⟨s, rfl⟩ := Multiplicative.ofAdd.surjective t
+    rw [show φ (Multiplicative.ofAdd s) = expUnit (s • X) by simp only [φ, expUnitHom_apply]]
+    exact hu s
   refine ⟨φ, hf₁, hφ, ?_⟩
   rintro _ ⟨s, rfl⟩
   exact hcc ⟨s.toAdd, by simp [f]⟩
