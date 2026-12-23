@@ -297,12 +297,8 @@ theorem frequently_norm_gradient_lt (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁
   simp only [not_exists] at h0
   have hp k := ((hrun.posDef hc₂ k).inner_bfgsDirection_neg (h0 k)).le
   -- Sufficient decrease keeps the run in the initial sublevel set, where `∇ f` is Lipschitz.
-  have hanti : Antitone fun k ↦ f (x k) := antitone_nat_of_succ_le fun k ↦ by
-    obtain ⟨hα, hdec, -⟩ := isWolfeStep_iff.mp (hrun.wolfe k)
-    have := mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hc₁.le hα.le) (hp k)
-    rw [hrun.step k]
-    linarith
-  have hmem (k : ℕ) : x k ∈ {y | f y ≤ f (x 0)} := hanti (Nat.zero_le k)
+  have hmem (k : ℕ) : x k ∈ {y | f y ≤ f (x 0)} :=
+    antitone_apply_of_isWolfeStep hc₁.le hp hrun.wolfe hrun.step (Nat.zero_le k)
   -- Hence `‖y‖² ≤ L² ‖s‖² ≤ (L² / m) ⟪s, y⟫`.
   have hMk (k : ℕ) : ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤
       (L ^ 2 / m : ℝ) * ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ :=
