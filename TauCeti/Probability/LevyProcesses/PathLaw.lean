@@ -25,9 +25,6 @@ increments (`ProbabilityTheory.HasIndepIncrements.identDistrib`).
 * `TauCeti.IsLevyProcessInLaw.identDistrib_eval_sub`: the increments `X t - X s` and
   `X' t - X' s` have the same law.
 * `TauCeti.IsLevyProcessInLaw.map_path_eq`: the path laws of `X` and `X'` agree.
-* `TauCeti.IsLevyProcessInLaw.hasLaw_shift`: `t ↦ X (s + t) - X s` has the path law of `X`.
-* `TauCeti.IsLevyProcessInLaw.of_identDistrib`: a process with measurable coordinates
-  and the path law of a Lévy process in law is a Lévy process in law.
 
 ## References
 
@@ -68,28 +65,5 @@ theorem map_path_eq (hX : IsLevyProcessInLaw X P) (hX' : IsLevyProcessInLaw X' P
   (hX.hasIndepIncrements.identDistrib hX'.hasIndepIncrements hX.measurable hX'.measurable
     (by simpa using hX.ae_eval_zero) (by simpa using hX'.ae_eval_zero)
     fun s t _ ↦ hX.identDistrib_eval_sub hX' h1 s t).map_eq
-
-/-- Restarted at a fixed time `s`, a Lévy process in law keeps its path law. -/
-theorem hasLaw_shift (hX : IsLevyProcessInLaw X P) (s : ℝ≥0) :
-    HasLaw (fun ω t ↦ X (s + t) ω - X s ω) (P.map fun ω t ↦ X t ω) P :=
-  ⟨(Measurable.of_eval (hX.shift s).measurable).aemeasurable,
-    (hX.shift s).map_path_eq hX (hX.map_eval_add_sub s 1)⟩
-
-/-- **Being a Lévy process in law is a property of the path law.** A process with measurable
-coordinates that has the path law of a Lévy process in law is a Lévy process in law. -/
-theorem of_identDistrib (hX : IsLevyProcessInLaw X P) (hX' : ∀ t, Measurable (X' t))
-    (h : IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ X' t ω) P P') : IsLevyProcessInLaw X' P' where
-  measurable := hX'
-  ae_eval_zero := h.ae_snd (p := fun x ↦ x 0 = 0)
-    (measurable_pi_apply 0 (measurableSet_singleton 0)) hX.ae_eval_zero
-  hasIndepIncrements := hX.hasIndepIncrements.of_identDistrib h
-  identDistrib_eval_add_sub s t :=
-    ((h.comp (u := fun x : ℝ≥0 → ℝ ↦ x (s + t) - x s) (by fun_prop)).symm.trans
-      (hX.identDistrib_eval_add_sub s t)).trans (h.comp (measurable_pi_apply t))
-  tendstoInMeasure t := by
-    refine tendstoInMeasure_iff_dist.2 fun ε hε ↦
-      (tendstoInMeasure_iff_dist.1 (hX.tendstoInMeasure t) ε hε).congr fun s ↦ ?_
-    exact h.measure_mem_eq (s := {x | ε ≤ dist (x s) (x t)})
-      (measurableSet_le measurable_const (by fun_prop))
 
 end TauCeti.IsLevyProcessInLaw

@@ -79,13 +79,6 @@ def fallbackTime : ℝ≥0 := (⊤ : WithTop ℝ≥0).untopA
 
 lemma untopA_top : (⊤ : WithTop ℝ≥0).untopA = fallbackTime := by rw [fallbackTime]
 
-lemma untopA_coinTime_of_true {ω : Ω} (h : Z ω = true) :
-    (coinTime Z ω).untopA = fallbackTime := by
-  rw [coinTime_eq_top_iff.2 h, untopA_top]
-
-lemma untopA_coinTime_of_false {ω : Ω} (h : Z ω = false) : (coinTime Z ω).untopA = 0 := by
-  simp [coinTime_of_false h]
-
 /-- The event `A` that the coin shows `true` and `N` increases by at least `1` over the unit
 interval after the fixed time. -/
 def lateEvent (N : ℝ≥0 → Ω → ℝ) (Z : Ω → Bool) : Set Ω :=
@@ -106,14 +99,14 @@ lemma mem_restartEvent {ω : Ω} :
   simp [restartEvent]
 
 /-- The restarted process has `Y 1 ≥ 1` in two cases, according to the coin. -/
-lemma restartEvent_eq (N : ℝ≥0 → Ω → ℝ) (Z : Ω → Bool) :
+private lemma restartEvent_eq (N : ℝ≥0 → Ω → ℝ) (Z : Ω → Bool) :
     restartEvent N Z = Z ⁻¹' {false} ∩ {ω | 1 ≤ N (0 + 1) ω - N 0 ω} ∪ lateEvent N Z := by
   ext ω
   cases h : Z ω with
-  | true => simp [mem_restartEvent, mem_lateEvent, untopA_coinTime_of_true h, h]
-  | false => simp [mem_restartEvent, mem_lateEvent, untopA_coinTime_of_false h, h]
+  | true => simp [mem_restartEvent, mem_lateEvent, coinTime_eq_top_iff.2 h, ← untopA_top, h]
+  | false => simp [mem_restartEvent, mem_lateEvent, coinTime_of_false h, h]
 
-lemma lateEvent_inter_restartEvent (N : ℝ≥0 → Ω → ℝ) (Z : Ω → Bool) :
+private lemma lateEvent_inter_restartEvent (N : ℝ≥0 → Ω → ℝ) (Z : Ω → Bool) :
     lateEvent N Z ∩ restartEvent N Z = lateEvent N Z := by
   rw [restartEvent_eq, Set.inter_eq_left]
   exact Set.subset_union_right
@@ -130,8 +123,8 @@ lemma measurableSet_lateEvent (hN : Adapted ℱ N) (hZ : Measurable[ℱ 0] Z) :
 
 /-- The event that the coin shows `b` and `N (s + 1) - N s ≥ 1` has probability
 `P(Z = b) (1 - e⁻¹)`. -/
-lemma measureReal_coin_inter (h : IsFilteredPoissonProcess ℱ 1 N P) (hZ : Measurable[ℱ 0] Z)
-    (b : Bool) (s : ℝ≥0) :
+private lemma measureReal_coin_inter (h : IsFilteredPoissonProcess ℱ 1 N P)
+    (hZ : Measurable[ℱ 0] Z) (b : Bool) (s : ℝ≥0) :
     P.real (Z ⁻¹' {b} ∩ {ω | 1 ≤ N (s + 1) ω - N s ω}) =
       P.real (Z ⁻¹' {b}) * (1 - exp (-1)) := by
   have hs : s ≤ s + 1 := le_self_add
@@ -144,12 +137,14 @@ lemma measureReal_coin_inter (h : IsFilteredPoissonProcess ℱ 1 N P) (hZ : Meas
   rw [measureReal_def, hind, ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def, hp]
 
 /-- `P(A) = q p`, with `q = P(Z = true)` and `p = 1 - e⁻¹`. -/
-lemma measureReal_lateEvent (h : IsFilteredPoissonProcess ℱ 1 N P) (hZ : Measurable[ℱ 0] Z) :
+private lemma measureReal_lateEvent (h : IsFilteredPoissonProcess ℱ 1 N P)
+    (hZ : Measurable[ℱ 0] Z) :
     P.real (lateEvent N Z) = P.real (Z ⁻¹' {true}) * (1 - exp (-1)) := by
   rw [lateEvent, measureReal_coin_inter h hZ]
 
 /-- `P(Y 1 ≥ 1) = p` with `p = 1 - e⁻¹`, as for `N 1`. -/
-lemma measureReal_restartEvent (h : IsFilteredPoissonProcess ℱ 1 N P) (hZ : Measurable[ℱ 0] Z) :
+private lemma measureReal_restartEvent (h : IsFilteredPoissonProcess ℱ 1 N P)
+    (hZ : Measurable[ℱ 0] Z) :
     P.real (restartEvent N Z) = 1 - exp (-1) := by
   have := h.isProbabilityMeasure
   have hZm : MeasurableSet (Z ⁻¹' {true}) := ℱ.le 0 _ (hZ (measurableSet_singleton true))
@@ -202,8 +197,10 @@ theorem not_indep_restart (h : IsFilteredPoissonProcess ℱ 1 N P) (hZ : Measura
     exact mul_ne_zero htrue (sub_pos.2 hp).ne'
   linarith [(mul_eq_left₀ hA).1 hmul.symm, exp_pos (-1)]
 
-/-- The hypotheses of `not_indep_restart` can be met, with right-continuous paths: so the almost
-sure finiteness of `τ` cannot be dropped from `TauCeti.IsLevyProcessInLaw.strongMarkov`. -/
+/-- **Almost sure finiteness cannot be dropped from `TauCeti.IsLevyProcessInLaw.strongMarkov`**:
+there are a Lévy process in law with right-continuous paths, adapted to a filtration whose past is
+independent of later increments, and a stopping time `τ` of that filtration such that the process
+restarted at `τ` is not independent of the σ-algebra of `τ`. -/
 theorem exists_not_indep_restart :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (P : Measure Ω) (ℱ : Filtration ℝ≥0 mΩ)
       (X : ℝ≥0 → Ω → ℝ) (τ : Ω → WithTop ℝ≥0) (hτ : IsStoppingTime ℱ τ),

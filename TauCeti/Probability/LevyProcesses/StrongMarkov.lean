@@ -10,7 +10,6 @@ public import TauCeti.Probability.LevyProcesses.Basic
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Stopping
-import TauCeti.Probability.LevyProcesses.PathLaw
 import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue
