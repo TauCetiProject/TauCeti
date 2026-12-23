@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Topology.Instances.CantorSpace
 -- Non-public: independence of disjoint coordinate blocks and absolute continuity of finite
 -- products are used only inside the proofs.
@@ -31,7 +32,9 @@ For a family of probability measures `μ i` on measurable spaces `X i`, the infi
   infinite-product analogue of Mathlib's `MeasureTheory.Measure.pi_map_piOptionEquivProd`; for
   the index type `ℕ`, reading `x` as `(x 0, fun n => x (n + 1))` pushes `Measure.infinitePi μ` to
   `(μ 0).prod (Measure.infinitePi fun n => μ (n + 1))`
-  (`TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`).
+  (`TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`). When `f` is indexed by pairs `⟨i, j⟩`,
+  the blocks `fun j => x (f ⟨i, j⟩)` are moreover independent of each other
+  (`TauCeti.MeasureTheory.Measure.infinitePi_map_eval_prod_sigma_of_injective`).
 * **Splitting along a predicate** (`TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`):
   `MeasurableEquiv.piEquivPiSubtypeProd X p` carries `Measure.infinitePi μ` to the binary product
   of the two complementary sub-products, extending
@@ -50,6 +53,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_eval_prod_comp_of_injective`: splitting off a
   coordinate `a` from the coordinates read along an injective map that misses `a`.
+* `TauCeti.MeasureTheory.Measure.infinitePi_map_eval_prod_sigma_of_injective`: splitting off a
+  coordinate `a` and a family of disjoint blocks of coordinates that miss `a`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
@@ -63,6 +68,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
+* `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
+  first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
   `s` and taking those of an independent sample off `s` preserves `Measure.infinitePi P`.
 * `TauCeti.measurePreserving_finset_piecewise_infinitePi`: the same for a finite set of indices,
@@ -124,6 +131,27 @@ theorem infinitePi_map_eval_prod_comp_of_injective {ι κ : Type*} {X : ι → T
   rw [hind.map_prod_eq_prod_map_map (measurable_pi_apply _).aemeasurable
       (Measurable.of_eval fun j => measurable_pi_apply (f j)).aemeasurable,
     Measure.infinitePi_map_eval, Measure.map_infinitePi_infinitePi_of_inj hf]
+
+/-- **Splitting an infinite product measure into one coordinate and a family of blocks.** Under the
+product of probability measures, the coordinate at `a` and the blocks of coordinates
+`fun j => x (f ⟨i, j⟩)`, read along an injective `f` that misses `a`, are independent, with laws
+`μ a` and the products over `j` of the `μ (f ⟨i, j⟩)`. -/
+theorem infinitePi_map_eval_prod_sigma_of_injective {ι κ : Type*} {β : κ → Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {a : ι} {f : (Σ i, β i) → ι} (hf : Function.Injective f) (ha : a ∉ Set.range f) :
+    (Measure.infinitePi μ).map (fun x => (x a, fun i j => x (f ⟨i, j⟩)))
+      = (μ a).prod (Measure.infinitePi fun i => Measure.infinitePi fun j => μ (f ⟨i, j⟩)) := by
+  have hcurry : Measurable (MeasurableEquiv.piCurry fun i j => X (f ⟨i, j⟩)) :=
+    MeasurableEquiv.measurable _
+  -- Currying `x ∘ f` gives the blocks `fun j => x (f ⟨i, j⟩)`.
+  have hcomp : Prod.map id (MeasurableEquiv.piCurry fun i j => X (f ⟨i, j⟩)) ∘
+      (fun x : ∀ i, X i => (x a, fun j => x (f j))) = fun x => (x a, fun i j => x (f ⟨i, j⟩)) := by
+    ext x : 1
+    ext <;> simp [MeasurableEquiv.coe_piCurry, Sigma.curry]
+  rw [← Measure.infinitePi_map_piCurry fun i j => μ (f ⟨i, j⟩), ← Measure.map_id (μ := μ a),
+    Measure.map_prod_map _ _ measurable_id hcurry,
+    ← infinitePi_map_eval_prod_comp_of_injective μ hf ha,
+    Measure.map_map (measurable_id.prodMap hcurry) (by fun_prop), hcomp]
 
 /-- **Splitting off the coordinate `none` of an infinite product measure.** Under the product of
 probability measures indexed by `Option ι`, the coordinate at `none` and the family of coordinates
@@ -254,6 +282,28 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
     MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- Reversing the first `n` entries of a sequence is measurable. -/
+@[fun_prop]
+theorem measurable_reversePrefix {α : Type*} [MeasurableSpace α] (n : ℕ) :
+    Measurable (n.reversePrefix : (ℕ → α) → ℕ → α) :=
+  .of_eval fun i ↦ by
+    simp only [Nat.reversePrefix_apply]
+    exact measurable_pi_apply (n.revPrefix i)
+
+/-- Reversing the first `n` entries preserves the product law of a sequence of i.i.d. entries. -/
+theorem measurePreserving_reversePrefix {α : Type*} [MeasurableSpace α] (μ : Measure α) (n : ℕ) :
+    MeasurePreserving n.reversePrefix (Measure.infinitePi fun _ : ℕ ↦ μ)
+      (Measure.infinitePi fun _ : ℕ ↦ μ) := by
+  by_cases hμ : IsProbabilityMeasure μ
+  · have hrev : n.reversePrefix = fun (w : ℕ → α) i ↦ w (n.revPrefix i) :=
+      funext fun w ↦ funext (Nat.reversePrefix_apply n w)
+    rw [hrev]
+    exact measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ μ)
+      (Nat.revPrefix_injective n)
+  · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ μ) (fun h ↦ hμ (h 0))]
+    exact ⟨measurable_reversePrefix n, Measure.map_zero _⟩
 
 /-- **Resampling the coordinates off a set preserves product measures.** For probability measures
 `P i` and a set `s` of indices, if `x` and `y` are independent with law `∏ i, P i`, then the
