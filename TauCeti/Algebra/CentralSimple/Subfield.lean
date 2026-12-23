@@ -435,7 +435,7 @@ variable {K : Type*} [Field K] {L : Type*} [Field L] [Algebra K L] {c₁ c₂ c�
 /-- **A quadratic extension splits a quaternion algebra exactly when it embeds in it.** The
 quaternion algebra is assumed central simple, and it can be a division algebra or a matrix algebra.
 For a symbol `ℍ[K,a,b]` with `a` and `b` units and `2` invertible in `K`, instance search finds
-both assumptions. -/
+both assumptions in a file that also imports `TauCeti.Algebra.Quaternion.CentralSimple`. -/
 theorem QuaternionAlgebra.isSplittingField_iff_nonempty_algHom (h : Module.finrank K L = 2) :
     Algebra.IsSplittingField K ℍ[K,c₁,c₂,c₃] L ↔ Nonempty (L →ₐ[K] ℍ[K,c₁,c₂,c₃]) :=
   Algebra.isSplittingField_iff_nonempty_algHom <| h.trans <| Eq.symm <|
