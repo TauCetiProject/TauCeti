@@ -206,15 +206,13 @@ and `c` an element of `S ⊗[R] S`, with value `c(x, y)` at a pair of points of 
 in `S ⊗[R] (S ⊗[R] S)`, then `c = b ⊗ 1 - 1 ⊗ b` for some `b` in `S`. -/
 theorem exists_tmul_one_sub_one_tmul_eq {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [Module.FaithfullyFlat R S] {c : S ⊗[R] S}
-    (h : lift (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeLeft)
-          (fun _ _ ↦ .all _ _) c +
-        lift (includeRight.comp includeLeft) (includeRight.comp includeRight)
-          (fun _ _ ↦ .all _ _) c =
-      lift (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeRight)
-          (fun _ _ ↦ .all _ _) c) :
+    (h : productMap (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeLeft) c +
+        productMap (includeRight.comp includeLeft) (includeRight.comp includeRight) c =
+      productMap (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeRight) c) :
     ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c := by
-  rw [lift_includeLeft_includeRight_comp, lift_comp_includeLeft_comp_includeRight',
-    lift_includeLeft_includeRight_comp] at h
+  rw [AlgHom.productMap_includeLeft_includeRight_comp,
+    AlgHom.productMap_comp_includeLeft_includeRight,
+    AlgHom.productMap_includeLeft_includeRight_comp] at h
   refine exists_includeLeftSubRight_eq c ?_
   rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h,
     includeRight_apply]

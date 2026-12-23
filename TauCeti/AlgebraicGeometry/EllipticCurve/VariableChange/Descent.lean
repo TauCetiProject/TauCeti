@@ -85,49 +85,46 @@ variable {T T' : Type*} [CommRing T] [Algebra R T] [CommRing T'] [Algebra R T']
 /-- The **value** `C(x, y)` of a change of variables `C` over `S ⊗[R] S` at a pair of points `x`,
 `y` of `S` with values in an `R`-algebra `T`: the image of `C` under `a ⊗ b ↦ x a * y b`. -/
 def evalPair (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) : VariableChange T :=
-  C.map ((lift x y fun _ _ ↦ .all _ _ : S ⊗[R] S →ₐ[R] T) : S ⊗[R] S →+* T)
+  C.map ((productMap x y : S ⊗[R] S →ₐ[R] T) : S ⊗[R] S →+* T)
 
 /-- The defining equation of the value at a pair of points. -/
 theorem evalPair_def (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
-    C.evalPair x y = C.map ((lift x y fun _ _ ↦ .all _ _ : S ⊗[R] S →ₐ[R] T) : S ⊗[R] S →+* T) :=
+    C.evalPair x y = C.map ((productMap x y : S ⊗[R] S →ₐ[R] T) : S ⊗[R] S →+* T) :=
   (rfl)
 
 @[simp]
 theorem coe_evalPair_u (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
-    ((C.evalPair x y).u : T) = lift x y (fun _ _ ↦ .all _ _) (C.u : S ⊗[R] S) :=
+    ((C.evalPair x y).u : T) = productMap x y (C.u : S ⊗[R] S) :=
   (rfl)
 
 @[simp]
 theorem evalPair_r (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
-    (C.evalPair x y).r = lift x y (fun _ _ ↦ .all _ _) C.r :=
+    (C.evalPair x y).r = productMap x y C.r :=
   (rfl)
 
 @[simp]
 theorem evalPair_s (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
-    (C.evalPair x y).s = lift x y (fun _ _ ↦ .all _ _) C.s :=
+    (C.evalPair x y).s = productMap x y C.s :=
   (rfl)
 
 @[simp]
 theorem evalPair_t (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
-    (C.evalPair x y).t = lift x y (fun _ _ ↦ .all _ _) C.t :=
+    (C.evalPair x y).t = productMap x y C.t :=
   (rfl)
 
 /-- The value of `C` at the two coordinate points of `S` in `S ⊗[R] S` is `C`. -/
 @[simp]
 theorem evalPair_includeLeft_includeRight (C : VariableChange (S ⊗[R] S)) :
     C.evalPair (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight = C := by
-  have : lift (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight (fun _ _ ↦ .all _ _) = .id R _ :=
-    lift_includeLeft_includeRight
+  have : productMap (includeLeft : S →ₐ[R] S ⊗[R] S) includeRight = .id R _ := by
+    ext <;> simp
   ext <;> simp [this]
 
 /-- Values at pairs of points are compatible with `R`-algebra homomorphisms. -/
 @[simp]
 theorem map_evalPair (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) (ψ : T →ₐ[R] T') :
     (C.evalPair x y).map (ψ : T →+* T') = C.evalPair (ψ.comp x) (ψ.comp y) := by
-  have : (lift (ψ.comp x) (ψ.comp y) fun _ _ ↦ .all _ _) =
-      ψ.comp (lift x y fun _ _ ↦ .all _ _) := by
-    simpa only [productMap_eq_lift] using (comp_productMap x y ψ).symm
-  rw [evalPair_def, evalPair_def, map_map, this, AlgHom.comp_toRingHom]
+  rw [evalPair_def, evalPair_def, map_map, ← comp_productMap, AlgHom.comp_toRingHom]
 
 /-- The value at a pair of points of the trivial change of variables is trivial. -/
 @[simp]
@@ -196,12 +193,12 @@ variable {C : VariableChange (S ⊗[R] S)}
 /-- The cocycle condition at three points `x`, `y`, `z` of `S` with values in an `R`-algebra. -/
 theorem evalPair_mul_evalPair (hC : C.IsDescentCocycle) {T : Type*} [CommRing T] [Algebra R T]
     (x y z : S →ₐ[R] T) : C.evalPair x y * C.evalPair y z = C.evalPair x z := by
-  let ψ : S ⊗[R] (S ⊗[R] S) →ₐ[R] T := lift x (lift y z fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _
-  have hx : ψ.comp includeLeft = x := lift_comp_includeLeft _ _ _
+  let ψ : S ⊗[R] (S ⊗[R] S) →ₐ[R] T := productMap x (productMap y z)
+  have hx : ψ.comp includeLeft = x := productMap_left _ _
   have hy : ψ.comp (includeRight.comp includeLeft) = y := by
-    rw [← AlgHom.comp_assoc, lift_comp_includeRight', lift_comp_includeLeft]
+    rw [← AlgHom.comp_assoc, productMap_right, productMap_left]
   have hz : ψ.comp (includeRight.comp includeRight) = z := by
-    rw [← AlgHom.comp_assoc, lift_comp_includeRight', lift_comp_includeRight']
+    rw [← AlgHom.comp_assoc, productMap_right, productMap_right]
   have h := congrArg (fun C ↦ VariableChange.map C (ψ : S ⊗[R] (S ⊗[R] S) →+* T))
     (isDescentCocycle_iff.mp hC)
   simpa only [map_mul, map_evalPair, hx, hy, hz] using h
@@ -352,16 +349,16 @@ private theorem exists_smul_map_eq_map {C : VariableChange (S ⊗[R] S)} (hC : C
               D.map (y : S' →+* T) := by
   let x₁ := ((includeLeft : S' →ₐ[R'] S' ⊗[R'] S').restrictScalars R).comp j
   let x₂ := ((includeRight : S' →ₐ[R'] S' ⊗[R'] S').restrictScalars R).comp j
-  let κ : S ⊗[R] S →ₐ[R] S' ⊗[R'] S' := lift x₁ x₂ fun _ _ ↦ .all _ _
+  let κ : S ⊗[R] S →ₐ[R] S' ⊗[R'] S' := productMap x₁ x₂
   have h₁ : (κ : S ⊗[R] S →+* S' ⊗[R'] S').comp
       ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
       ((includeLeft : S' →ₐ[R'] S' ⊗[R'] S') : S' →+* S' ⊗[R'] S').comp (j : S →+* S') := by
-    rw [← AlgHom.comp_toRingHom, lift_comp_includeLeft, AlgHom.comp_toRingHom,
+    rw [← AlgHom.comp_toRingHom, productMap_left, AlgHom.comp_toRingHom,
       AlgHom.coe_restrictScalars]
   have h₂ : (κ : S ⊗[R] S →+* S' ⊗[R'] S').comp
       ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
       ((includeRight : S' →ₐ[R'] S' ⊗[R'] S') : S' →+* S' ⊗[R'] S').comp (j : S →+* S') := by
-    rw [← AlgHom.comp_toRingHom, lift_comp_includeRight', AlgHom.comp_toRingHom,
+    rw [← AlgHom.comp_toRingHom, productMap_right, AlgHom.comp_toRingHom,
       AlgHom.coe_restrictScalars]
   obtain ⟨W₀, D, hD, hDC⟩ := exists_smul_eq_map (hC.baseChange j) (W := W.map (j : S →+* S')) (by
       have h := congrArg (WeierstrassCurve.map · (κ : S ⊗[R] S →+* S' ⊗[R'] S')) hW
@@ -395,8 +392,9 @@ theorem VariableChange.IsDescentCocycle.exists_notMem_and_smul_map_eq_map
   obtain ⟨f, hf, m, n, hmn, hm⟩ := TauCeti.Amitsur.exists_notMem_and_mul_eq_algebraMap C.u.isUnit
     (by
       have h := congrArg (fun C ↦ (C.u : S ⊗[R] (S ⊗[R] S))) (isDescentCocycle_iff.mp hC)
-      simpa only [mul_def, Units.val_mul, coe_evalPair_u, lift_includeLeft_includeRight_comp,
-        lift_comp_includeLeft_comp_includeRight'] using h) hI
+      simpa only [mul_def, Units.val_mul, coe_evalPair_u,
+        AlgHom.productMap_includeLeft_includeRight_comp,
+        AlgHom.productMap_comp_includeLeft_includeRight] using h) hI
   refine ⟨f, hf, fun R' _ _ _ ↦ ?_⟩
   refine exists_smul_map_eq_map hC hW _ (isUnit_of_mul_isUnit_left (y := includeRight n) ?_) hm
   rw [← _root_.map_mul, hmn, AlgHom.commutes, IsScalarTower.algebraMap_apply R R']

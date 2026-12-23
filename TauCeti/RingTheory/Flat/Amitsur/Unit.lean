@@ -46,10 +46,10 @@ private theorem lmul'_eq_one_of_cocycle {u : S ⊗[R] S} (hu : IsUnit u)
       Algebra.TensorProduct.map (.id R S) (includeRight : S →ₐ[R] S ⊗[R] S) u) :
     lmul' R (S := S) u = 1 := by
   -- multiply the three factors of the cocycle condition
-  let μ : S ⊗[R] (S ⊗[R] S) →ₐ[R] S := lift (.id R S) (lmul' R) fun _ _ ↦ .all _ _
+  let μ : S ⊗[R] (S ⊗[R] S) →ₐ[R] S := productMap (.id R S) (lmul' R)
   have h₁ : μ.comp (Algebra.TensorProduct.map (.id R S) includeLeft) = lmul' R := by
     ext <;> simp [μ]
-  have h₂ : μ.comp includeRight = lmul' R := lift_comp_includeRight' _ _ _
+  have h₂ : μ.comp includeRight = lmul' R := productMap_right _ _
   have h₃ : μ.comp (Algebra.TensorProduct.map (.id R S) includeRight) = lmul' R := by
     ext <;> simp [μ]
   have h' := congrArg μ h

@@ -225,9 +225,9 @@ private theorem exists_isDescentCocycle {z : S' ⟶ X.left} (hκz : W.projModelZ
     (includeLeft : B →ₐ[A] B ⊗[A] B) includeRight
   have h {R : Type u} [CommRing R] [Algebra A R] (x y : B →ₐ[A] R) :
       IsTransition D ht hκ x y (C.evalPair x y) := by
-    let ψ : B ⊗[A] B →ₐ[A] R := lift x y fun _ _ ↦ .all _ _
-    have hx : ψ.comp includeLeft = x := lift_comp_includeLeft _ _ _
-    have hy : ψ.comp includeRight = y := lift_comp_includeRight' _ _ _
+    let ψ : B ⊗[A] B →ₐ[A] R := productMap x y
+    have hx : ψ.comp includeLeft = x := productMap_left _ _
+    have hy : ψ.comp includeRight = y := productMap_right _ _
     have := hC.map D ht hκ ψ
     rwa [← C.evalPair_includeLeft_includeRight, VariableChange.map_evalPair, hx, hy] at this
   exact ⟨C, VariableChange.isDescentCocycle_iff.mpr
@@ -523,7 +523,7 @@ private theorem nonempty_atlas
   exact ⟨{
     index := S
     chart s := .ofIsPullback (g' s) (W₀ s) (k s) (hk s) (hkz s)
-    covers s := ⟨s, by simpa [← Set.mem_range] using hs s⟩ }⟩
+    covers s := ⟨s, by rw [PointedWeierstrassChart.ofIsPullback_baseMap]; exact hs s⟩ }⟩
 
 end Main
 
