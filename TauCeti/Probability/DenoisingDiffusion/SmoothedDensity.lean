@@ -18,6 +18,7 @@ import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.MeasureTheory.Measure.Mixture.Basic
@@ -57,6 +58,10 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.conv_multivariateGaussian_eq_withDensity_smoothedDensity`: for `c = 1`,
   the convolution `μ₀ ∗ N(0, s² • 1)` is Lebesgue measure weighted by `p`.
 * `TauCeti.Probability.hasLaw_smoothedDensity`: `Y = c • X + s • Z` has density `p`.
+* `TauCeti.Probability.lintegral_ofReal_smoothedDensity`,
+  `TauCeti.Probability.integrable_smoothedDensity` and
+  `TauCeti.Probability.integral_smoothedDensity`: for a finite `μ₀`, `p` is integrable and its
+  integral is the total mass of `μ₀`.
 * `TauCeti.Probability.smoothedDensity_map_smul` and `TauCeti.Probability.smoothedDensity_mul_mul`:
   scaling `X` changes the signal level, and scaling `Y` rescales `p` as a density.
 * `TauCeti.Probability.smoothedDensity_pos` and `TauCeti.Probability.contDiff_smoothedDensity`:
@@ -154,6 +159,14 @@ theorem smoothedDensity_zero_noise
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [multivariateGaussianPDFReal_smul, inv_zero, zero_pow (by decide : 2 ≠ 0),
     zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
+
+/-- At noise level `0` the totalized smoothed density is constant, so its gradient vanishes. -/
+@[simp]
+theorem gradient_smoothedDensity_zero_noise (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) :
+    ∇ (smoothedDensity μ₀ c 0) = 0 := by
+  rw [funext (smoothedDensity_zero_noise μ₀ c)]
+  funext y
+  simp [gradient]
 
 /-- A data measure of infinite mass whose mass outside some ball is finite has zero totalized
 `smoothedDensity` at every signal level, noise level and point. -/
@@ -313,6 +326,30 @@ theorem smoothedDensity_mul_mul {a : ℝ} (ha : a ≠ 0) (hs : s ≠ 0) (y : Euc
   congr 1
   refine heatKernel_eq_of_norm_eq _ ?_
   simp only [norm_smul, norm_inv, Real.norm_eq_abs, abs_abs]
+
+/-- The smoothed density of a finite measure has lower integral the total mass. -/
+theorem lintegral_ofReal_smoothedDensity [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
+    ∫⁻ y, ENNReal.ofReal (smoothedDensity μ₀ c s y) = μ₀ Set.univ := by
+  have h := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ₀.map (c • ·)) hs
+  simp only [smoothedDensity_map_smul, one_mul] at h
+  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← h,
+    Measure.conv_apply_univ, Measure.map_apply (measurable_const_smul c) MeasurableSet.univ,
+    Set.preimage_univ, measure_univ (μ := multivariateGaussian _ _), mul_one]
+
+/-- The smoothed density of a finite measure is integrable, for every signal level and nonzero
+noise level. -/
+theorem integrable_smoothedDensity [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
+    Integrable (smoothedDensity μ₀ c s) :=
+  ⟨(measurable_smoothedDensity μ₀ c s).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (.of_forall (smoothedDensity_nonneg μ₀ c s))).2
+      (by rw [lintegral_ofReal_smoothedDensity hs]; exact measure_lt_top _ _)⟩
+
+/-- The smoothed density of a finite measure integrates to its total mass. -/
+theorem integral_smoothedDensity [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
+    ∫ y, smoothedDensity μ₀ c s y = μ₀.real Set.univ := by
+  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall (smoothedDensity_nonneg μ₀ c s))
+    (measurable_smoothedDensity μ₀ c s).aestronglyMeasurable, lintegral_ofReal_smoothedDensity hs,
+    measureReal_def]
 
 /-- **The density of a Gaussian observation.** If `X` has a finite law `μ₀` and `Z` is a standard
 Gaussian vector independent of `X`, then for `s ≠ 0` the observation `c • X + s • Z` has the

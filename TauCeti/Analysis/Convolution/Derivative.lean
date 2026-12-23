@@ -25,6 +25,13 @@ turns convergence in `Lᵖ` into convergence in `W^{1,p}`. The constant is finit
 (`HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le`). For a smooth kernel the same
 argument applies to derivatives of every order: each derivative of `f ⋆[L] g` lies in `Lᵖ`
 (`HasCompactSupport.memLp_iteratedFDeriv_convolution_left`).
+
+Without compact support, the derivative can instead fall on a bounded `C¹` factor `g` with bounded
+derivative when the other factor `f` is integrable: `D(f ⋆[L] g) = f ⋆ Dg`
+(`hasFDerivAt_convolution_right_of_integrable_of_bounded`), by the argument of Mathlib's
+`HasCompactSupport.hasFDerivAt_convolution_right` with the integrable factor dominating the
+difference quotients. This applies to Gaussian-smoothed densities, which are bounded with bounded
+gradient but not compactly supported.
 -/
 
 public section
@@ -82,3 +89,29 @@ theorem HasCompactSupport.memLp_iteratedFDeriv_convolution_left {N : ℕ∞} {g 
   -- The derivatives fall on `f`, so this is Young's inequality for the kernel `Dⁿ f`.
   rw [hfc.iteratedFDeriv_convolution_left L hf (hg.locallyIntegrable hp) hn]
   exact hint.memLp_convolution _ hg hp
+
+omit [FiniteDimensional ℝ G] [μ.IsAddHaarMeasure] in
+/-- **The derivative of a convolution falls on a bounded `C¹` factor.** If `f` is integrable and
+`g` is `C¹` with `g` and `Dg` bounded, then `D(f ⋆[L] g) = f ⋆[L'] Dg`, where `L' a B = L a ∘ B`.
+Neither factor needs compact support, and the measure need not be invariant. -/
+theorem hasFDerivAt_convolution_right_of_integrable_of_bounded [SecondCountableTopology G]
+    {g : G → E'} {M C : ℝ} (hf : Integrable f μ) (hg : ContDiff ℝ 1 g) (hgM : ∀ x, ‖g x‖ ≤ M)
+    (hgC : ∀ x, ‖fderiv ℝ g x‖ ≤ C) (x₀ : G) :
+    HasFDerivAt (f ⋆[L, μ] g) ((f ⋆[L.precompR G, μ] fderiv ℝ g) x₀) x₀ := by
+  have hdiff (x t : G) : HasFDerivAt (fun x ↦ g (x - t)) (fderiv ℝ g (x - t)) x :=
+    ((hg.differentiable one_ne_zero) (x - t)).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const t)
+  have hmeas (x : G) : AEStronglyMeasurable (fun t ↦ L (f t) (g (x - t))) μ :=
+    L.aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
+      (hg.continuous.comp (continuous_const.sub continuous_id)).aestronglyMeasurable
+  refine hasFDerivAt_integral_of_dominated_of_fderiv_le (Metric.ball_mem_nhds x₀ one_pos)
+    (.of_forall hmeas)
+    (((hf.norm.const_mul ‖L‖).mul_const M).mono' (hmeas x₀) (.of_forall fun t ↦ ?_))
+    ((L.precompR G).aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
+      ((hg.continuous_fderiv one_ne_zero).comp
+        (continuous_const.sub continuous_id)).aestronglyMeasurable)
+    (.of_forall fun t x _ ↦ ?_) ((hf.norm.const_mul ‖L‖).mul_const C)
+    (.of_forall fun t x _ ↦ (L (f t)).hasFDerivAt.comp x (hdiff x t))
+  · exact (L.le_opNorm₂ _ _).trans (by gcongr; exact hgM _)
+  · refine ((L.precompR G).le_opNorm₂ _ _).trans ?_
+    gcongr
+    exacts [norm_precompR_le G L, hgC _]
