@@ -27,10 +27,10 @@ quantum group pass from its components to their sum.
 
 ## Main results
 
-* `TauCeti.finite_support_sum_mul_antidiagonal`: the Cauchy products form a finitely supported
+* `Function.HasFiniteSupport.sum_mul_antidiagonal`: the Cauchy products form a finitely supported
   family.
-* `TauCeti.finsum_sum_mul_antidiagonal_eq_finsum_mul_finsum`: their sum is the product of the sums
-  of `F` and `G`.
+* `Function.HasFiniteSupport.finsum_mul_finsum_eq_finsum_sum_antidiagonal`: the product of the sums
+  of `F` and `G` is the sum of their Cauchy products.
 * `TauCeti.finsum_ite_le_tsub`: the sum of `F (ν - κ)` over the `ν ≥ κ` is the sum of `F`.
 * `TauCeti.finsum_mul_sum_eq_sum_mul_finsum`: the intertwining relation for the sum.
 -/
@@ -39,25 +39,25 @@ public section
 
 open Finset
 
-namespace TauCeti
-
 variable {A E : Type*}
 
+namespace Function.HasFiniteSupport
+
+variable [AddMonoid A] [HasAntidiagonal A] [NonUnitalNonAssocSemiring E] {F G : A → E}
+
 /-- The Cauchy products of two finitely supported families are finitely supported. -/
-theorem finite_support_sum_mul_antidiagonal [AddMonoid A] [HasAntidiagonal A]
-    [NonUnitalNonAssocSemiring E] {F G : A → E}
-    (hF : (Function.support F).Finite) (hG : (Function.support G).Finite) :
-    (Function.support fun ν => ∑ r ∈ antidiagonal ν, F r.1 * G r.2).Finite := by
+@[fun_prop]
+theorem sum_mul_antidiagonal (hF : F.HasFiniteSupport) (hG : G.HasFiniteSupport) :
+    (fun ν => ∑ r ∈ antidiagonal ν, F r.1 * G r.2).HasFiniteSupport := by
   refine (Set.Finite.image2 (· + ·) hF hG).subset fun ν hν => ?_
   obtain ⟨r, hr, h0⟩ := exists_ne_zero_of_sum_ne_zero hν
   exact ⟨r.1, left_ne_zero_of_mul h0, r.2, right_ne_zero_of_mul h0, mem_antidiagonal.1 hr⟩
 
 /-- The product of the sums of two finitely supported families is the sum of their Cauchy
 products. -/
-theorem finsum_sum_mul_antidiagonal_eq_finsum_mul_finsum [AddMonoid A] [HasAntidiagonal A]
-    [NonUnitalNonAssocSemiring E] {F G : A → E}
-    (hF : (Function.support F).Finite) (hG : (Function.support G).Finite) :
-    ∑ᶠ ν, ∑ r ∈ antidiagonal ν, F r.1 * G r.2 = (∑ᶠ ν, F ν) * ∑ᶠ ν, G ν := by
+theorem finsum_mul_finsum_eq_finsum_sum_antidiagonal (hF : F.HasFiniteSupport)
+    (hG : G.HasFiniteSupport) :
+    (∑ᶠ ν, F ν) * ∑ᶠ ν, G ν = ∑ᶠ ν, ∑ r ∈ antidiagonal ν, F r.1 * G r.2 := by
   classical
   let s := hF.toFinset ×ˢ hG.toFinset
   have h (ν : A) : ∑ r ∈ antidiagonal ν, F r.1 * G r.2 =
@@ -67,6 +67,7 @@ theorem finsum_sum_mul_antidiagonal_eq_finsum_mul_finsum [AddMonoid A] [HasAntid
     refine hr' (mem_filter.2 ⟨mem_product.2 ⟨?_, ?_⟩, mem_antidiagonal.1 hr⟩)
     · exact hF.mem_toFinset.2 (left_ne_zero_of_mul h0)
     · exact hG.mem_toFinset.2 (right_ne_zero_of_mul h0)
+  symm
   rw [finsum_congr h, finsum_eq_sum_of_support_subset _ (s := s.image fun r => r.1 + r.2),
     sum_fiberwise_of_maps_to (g := fun r : A × A => r.1 + r.2)
       fun r hr => mem_image_of_mem _ hr, finsum_eq_sum F hF,
@@ -74,6 +75,10 @@ theorem finsum_sum_mul_antidiagonal_eq_finsum_mul_finsum [AddMonoid A] [HasAntid
   intro ν hν
   obtain ⟨r, hr, -⟩ := exists_ne_zero_of_sum_ne_zero hν
   exact mem_coe.2 (mem_image.2 ⟨r, (mem_filter.1 hr).1, (mem_filter.1 hr).2⟩)
+
+end Function.HasFiniteSupport
+
+namespace TauCeti
 
 section Shift
 
@@ -96,12 +101,12 @@ theorem finsum_mul_sum_eq_sum_mul_finsum {σ : Type*} [NonUnitalNonAssocSemiring
       ∑ j ∈ s, (if κ j ≤ ν then y j * F (ν - κ j) else 0)) :
     (∑ᶠ ν, F ν) * ∑ j ∈ s, x j = (∑ j ∈ s, y j) * ∑ᶠ ν, F ν := by
   -- If the support of `F` is infinite, then both sides are zero.
-  by_cases hF : (Function.support F).Finite
+  by_cases hF : F.HasFiniteSupport
   swap
-  · rw [finsum_of_infinite_support (f := F) hF, zero_mul, mul_zero]
+  · rw [finsum_of_not_hasFiniteSupport hF, zero_mul, mul_zero]
   have hfin (f : A → E) (hf : Function.support f ⊆ Function.support F) (j : σ) :
-      (Function.support fun ν => if κ j ≤ ν then f (ν - κ j) else 0).Finite := by
-    refine (hF.image (· + κ j)).subset fun ν hν => ?_
+      (fun ν => if κ j ≤ ν then f (ν - κ j) else 0).HasFiniteSupport := by
+    refine (Set.Finite.image (· + κ j) hF).subset fun ν hν => ?_
     rw [Function.mem_support, ne_eq, ite_eq_right_iff, not_forall] at hν
     obtain ⟨hj, hν⟩ := hν
     exact ⟨_, hf hν, tsub_add_cancel_of_le hj⟩
