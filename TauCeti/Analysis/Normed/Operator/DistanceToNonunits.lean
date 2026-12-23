@@ -20,7 +20,8 @@ of the operators `Δ` for which `A + Δ` is not invertible have greatest lower b
 (`ContinuousLinearMap.isGLB_norm_of_not_isUnit_add`), a theorem of Gastinel and Kahan. In finite
 dimension this greatest lower bound is a minimum
 (`ContinuousLinearMap.isLeast_norm_of_not_isUnit_add`): some `Δ` of norm exactly `‖A⁻¹‖⁻¹`
-makes `A + Δ` singular.
+makes `A + Δ` singular. Both statements also hold for `A` not invertible, where
+`Ring.inverse A = 0` and the least norm is `0`.
 
 Perturbations `Δ` of norm below `‖A⁻¹‖⁻¹` keep `A + Δ` invertible
 (`NormedRing.inv_norm_inverse_le_norm_of_not_isUnit_add`). In the other direction, for every
@@ -56,9 +57,15 @@ variable {A : E →L[𝕜] E}
 
 /-- A perturbation `Δ` of an invertible operator `A` that makes `A + Δ` non-invertible has norm
 at least `‖A⁻¹‖⁻¹`, and on a nonzero Banach space perturbations of norm arbitrarily close to
-`‖A⁻¹‖⁻¹` do so (Gastinel and Kahan). -/
-theorem isGLB_norm_of_not_isUnit_add [CompleteSpace E] [Nontrivial E] (hA : IsUnit A) :
+`‖A⁻¹‖⁻¹` do so (Gastinel and Kahan). For `A` not invertible, `Ring.inverse A = 0`
+(`Ring.inverse_non_unit`) and the greatest lower bound `0` is the norm of `Δ = 0`. -/
+theorem isGLB_norm_of_not_isUnit_add [CompleteSpace E] [Nontrivial E] :
     IsGLB ((‖·‖) '' {Δ : E →L[𝕜] E | ¬IsUnit (A + Δ)}) ‖Ring.inverse A‖⁻¹ := by
+  by_cases hA : IsUnit A
+  swap
+  · rw [Ring.inverse_non_unit A hA, norm_zero, inv_zero]
+    exact IsLeast.isGLB
+      ⟨⟨0, by simpa using hA, norm_zero⟩, by rintro _ ⟨Δ, -, rfl⟩; exact norm_nonneg Δ⟩
   refine ⟨?_, fun b hlb ↦ le_of_not_gt fun hlt ↦ ?_⟩
   · rintro _ ⟨Δ, hΔ, rfl⟩
     exact NormedRing.inv_norm_inverse_le_norm_of_not_isUnit_add hA hΔ
@@ -78,15 +85,10 @@ theorem isGLB_norm_of_not_isUnit_add [CompleteSpace E] [Nontrivial E] (hA : IsUn
   linarith
 
 /-- In finite dimension, the greatest lower bound `‖A⁻¹‖⁻¹` of the norms of the perturbations
-`Δ` of an invertible operator `A` that make `A + Δ` non-invertible is attained. For `A` not
-invertible, `Ring.inverse A = 0` (`Ring.inverse_non_unit`) and the least norm `0` is attained at
-`Δ = 0`. -/
+`Δ` of an operator `A` that make `A + Δ` non-invertible is attained. For `A` not invertible,
+`Ring.inverse A = 0` (`Ring.inverse_non_unit`) and the least norm `0` is attained at `Δ = 0`. -/
 theorem isLeast_norm_of_not_isUnit_add [FiniteDimensional 𝕜 E] [Nontrivial E] :
     IsLeast ((‖·‖) '' {Δ : E →L[𝕜] E | ¬IsUnit (A + Δ)}) ‖Ring.inverse A‖⁻¹ := by
-  by_cases hA : IsUnit A
-  swap
-  · rw [Ring.inverse_non_unit A hA, norm_zero, inv_zero]
-    exact ⟨⟨0, by simpa using hA, norm_zero⟩, by rintro _ ⟨Δ, -, rfl⟩; exact norm_nonneg Δ⟩
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.proper_rclike 𝕜 (E →L[𝕜] E)
   set S := {Δ : E →L[𝕜] E | ¬IsUnit (A + Δ)}
@@ -99,6 +101,6 @@ theorem isLeast_norm_of_not_isUnit_add [FiniteDimensional 𝕜 E] [Nontrivial E]
     rintro _ ⟨Δ, hΔ, rfl⟩
     have h := Metric.infDist_le_dist_of_mem (x := 0) hΔ
     rwa [hd, dist_zero_left, dist_zero_left] at h
-  rwa [hleast.isGLB.unique (isGLB_norm_of_not_isUnit_add hA)] at hleast
+  rwa [hleast.isGLB.unique isGLB_norm_of_not_isUnit_add] at hleast
 
 end ContinuousLinearMap
