@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Normalize
-public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction
+public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.LinearAlgebra.Prod
