@@ -78,8 +78,9 @@ or sums over `ℕ` to ordinary ones.
   `Finset.range N` tend to `a`. It is adapted from `tendsto_of_tendsto_even_odd` in
   `DLMF/Gamma/RationalSeries.lean` of B. Braams, `lean-DLMF`,
   <https://github.com/bjbraams/lean-DLMF>.
-* `TauCeti.hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul`: if `∑ₘ ((-1)ᵐ - 1) • aₘ = L`, then
-  `∑ₖ a_{2k+1} = -⅟2 • L`, since the factor kills the even terms and doubles the odd ones.
+* `HasSum.odd_of_neg_one_pow_sub_one_smul`: if `∑ₘ ((-1)ᵐ - 1) • aₘ = L`, then
+  `∑ₖ a_{2k+1} = -⅟2 • L`, since the factor kills the even terms and multiplies the odd ones
+  by `-2`.
 * `Summable.hasSum_int_sub_sub_one`: a summable family of differences `g j - g (j - 1)` over `ℤ`
   telescopes to the difference of the limits of `g` at `+∞` and `-∞`;
   `Summable.hasSum_int_add_one_sub` is the same for the forward differences `g (j + 1) - g j`.
@@ -370,7 +371,7 @@ section OddTerms
 
 /-- **The odd terms of a series with the factor `(-1)ᵐ - 1`.** The factor vanishes at even `m`
 and equals `-2` at odd `m`, so if `∑ₘ ((-1)ᵐ - 1) • aₘ = L`, then `∑ₖ a_{2k+1} = -⅟2 • L`. -/
-theorem TauCeti.hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul {R E : Type*} [Ring R]
+theorem HasSum.odd_of_neg_one_pow_sub_one_smul {R E : Type*} [Ring R]
     [Invertible (2 : R)] [AddCommGroup E] [Module R E] [TopologicalSpace E]
     [ContinuousConstSMul R E] {a : ℕ → E} {L : E}
     (h : HasSum (fun m ↦ ((-1 : R) ^ m - 1) • a m) L) :

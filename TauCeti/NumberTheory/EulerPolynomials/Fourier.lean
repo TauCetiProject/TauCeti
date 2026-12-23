@@ -10,11 +10,10 @@ public import Mathlib.NumberTheory.ZetaValues
 public import TauCeti.Combinatorics.Enumerative.Zigzag
 public import TauCeti.NumberTheory.EulerPolynomials.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Leibniz
+import TauCeti.Analysis.Fourier.Antiperiodic
 import TauCeti.NumberTheory.EulerPolynomials.Bernoulli
 import TauCeti.NumberTheory.EulerPolynomials.EulerNumbers
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Fourier series of the Euler polynomials and Dirichlet beta values
@@ -25,9 +24,10 @@ For `n ≥ 1` and `0 ≤ x ≤ 1` the Euler polynomials have the Fourier series
 They follow from the Fourier series of the Bernoulli polynomials on `[0, 1]`
 (`hasSum_one_div_nat_pow_mul_sin`, `hasSum_one_div_nat_pow_mul_cos`) and the expression
 `Eₙ(x) = 2^{n+1}/(n+1) (B_{n+1}((x+1)/2) - B_{n+1}(x/2))`
-(`Polynomial.aeval_euler_eq_bernoulli`): in the difference of the two Bernoulli series the shift
-of the argument by a half period multiplies the `m`-th term by `(-1)ᵐ`, so the even terms cancel
-and the odd terms double (`TauCeti.hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul`).
+(`Polynomial.aeval_euler_eq_bernoulli`): the shift of the argument by a half period multiplies the
+`m`-th term of the Bernoulli series by `(-1)ᵐ`, so the difference of the shifted and the unshifted
+series has no even terms and has the odd terms multiplied by `-2`
+(`Function.Antiperiodic.hasSum_smul_odd`).
 
 At `x = 1/2`, where `sin((2k+1)π/2) = (-1)ᵏ` and `E_{2n}(1/2) = 𝐄_{2n}/2^{2n}`
 (`TauCeti.eulerNumber_eq_two_pow_mul_euler_eval`), the sine series gives the values `β(2n+1)` of
@@ -81,47 +81,24 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- The step shared by the two Fourier series. If `f(θ + mπ) = (-1)ᵐ f(θ)` and, for every
-`y ∈ [0, 1]`, `∑ₘ f(2πmy)/mᵖ = S(y)`, then for `x ∈ [0, 1]` the difference of the series at
-`x/2` and `(x+1)/2` keeps only the odd terms:
-`∑ₖ f((2k+1)πx)/(2k+1)ᵖ = (S(x/2) - S((x+1)/2))/2`. -/
-private theorem hasSum_div_odd_pow_of_hasSum_div_nat_pow {f : ℝ → ℝ}
-    (hf : ∀ (θ : ℝ) (m : ℕ), f (θ + m * π) = (-1) ^ m * f θ) {p : ℕ} {S : ℝ → ℝ}
-    (hS : ∀ y ∈ Set.Icc (0 : ℝ) 1,
-      HasSum (fun m : ℕ ↦ 1 / (m : ℝ) ^ p * f (2 * π * m * y)) (S y))
-    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
-    HasSum (fun k : ℕ ↦ f ((2 * k + 1) * π * x) / (2 * k + 1) ^ p)
-      ((S (x / 2) - S ((x + 1) / 2)) / 2) := by
-  have h1 := hS ((x + 1) / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h2 := hS (x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul (R := ℝ)
-    (a := fun m : ℕ ↦ f (m * π * x) / (m : ℝ) ^ p) (h1.sub h2 |>.congr_fun ?_)
-  · convert h using 1
-    · ext k
-      push_cast
-      ring
-    · simp only [invOf_eq_inv, smul_eq_mul]
-      ring
-  · -- Shifting the argument by half a period multiplies the `m`-th term by `(-1)ᵐ`.
-    intro m
-    have hs : 2 * π * m * ((x + 1) / 2) = m * π * x + m * π := by ring
-    have hs' : 2 * π * m * (x / 2) = m * π * x := by ring
-    simp only [hs, hs', hf, smul_eq_mul]
-    ring
-
 /-- **Fourier series of the Euler polynomials of even index** (DLMF 24.8.4): for `n ≥ 1` and
 `0 ≤ x ≤ 1`, `∑_{k ≥ 0} sin((2k+1)πx)/(2k+1)^{2n+1} = (-1)ⁿ π^{2n+1}/(4 (2n)!) E_{2n}(x)`. -/
 theorem hasSum_sin_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     HasSum (fun k : ℕ ↦ Real.sin ((2 * k + 1) * π * x) / (2 * k + 1) ^ (2 * n + 1))
       ((-1) ^ n * π ^ (2 * n + 1) / (4 * (2 * n)!) * aeval x (euler (2 * n))) := by
-  convert hasSum_div_odd_pow_of_hasSum_div_nat_pow Real.sin_add_nat_mul_pi
-    (fun y hy ↦ hasSum_one_div_nat_pow_mul_sin hn hy) hx using 1
-  rw [aeval_euler_eq_bernoulli, Nat.factorial_succ]
-  simp only [eval_map_algebraMap]
-  push_cast
-  field_simp
-  ring
+  convert Real.sin_antiperiodic.hasSum_smul_odd (a := fun m : ℕ ↦ 1 / (m : ℝ) ^ (2 * n + 1))
+    (hasSum_one_div_nat_pow_mul_sin hn (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+    (hasSum_one_div_nat_pow_mul_sin hn (x := (x + 1) / 2)
+      ⟨by linarith [hx.1], by linarith [hx.2]⟩) using 1
+  · ext k
+    push_cast
+    rw [smul_eq_mul, one_div_mul_eq_div]
+  · rw [aeval_euler_eq_bernoulli, Nat.factorial_succ]
+    simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
+    push_cast
+    field_simp
+    ring
 
 /-- **Fourier series of the Euler polynomials of odd index** (DLMF 24.8.5): for `n ≥ 1` and
 `0 ≤ x ≤ 1`, `∑_{k ≥ 0} cos((2k+1)πx)/(2k+1)^{2n} = (-1)ⁿ π^{2n}/(4 (2n-1)!) E_{2n-1}(x)`. -/
@@ -129,16 +106,21 @@ theorem hasSum_cos_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     HasSum (fun k : ℕ ↦ Real.cos ((2 * k + 1) * π * x) / (2 * k + 1) ^ (2 * n))
       ((-1) ^ n * π ^ (2 * n) / (4 * (2 * n - 1)!) * aeval x (euler (2 * n - 1))) := by
-  convert hasSum_div_odd_pow_of_hasSum_div_nat_pow Real.cos_add_nat_mul_pi
-    (fun y hy ↦ hasSum_one_div_nat_pow_mul_cos hn hy) hx using 1
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
-  have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
-  rw [hm, aeval_euler_eq_bernoulli, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
-    Nat.factorial_succ (2 * m + 1)]
-  simp only [eval_map_algebraMap]
-  push_cast
-  field_simp
-  ring
+  convert Real.cos_antiperiodic.hasSum_smul_odd (a := fun m : ℕ ↦ 1 / (m : ℝ) ^ (2 * n))
+    (hasSum_one_div_nat_pow_mul_cos hn (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+    (hasSum_one_div_nat_pow_mul_cos hn (x := (x + 1) / 2)
+      ⟨by linarith [hx.1], by linarith [hx.2]⟩) using 1
+  · ext k
+    push_cast
+    rw [smul_eq_mul, one_div_mul_eq_div]
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
+    rw [hm, aeval_euler_eq_bernoulli, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
+      Nat.factorial_succ (2 * m + 1)]
+    simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
+    push_cast
+    field_simp
+    ring
 
 /-- **Sums of reciprocal even powers of the odd integers**: for `n ≥ 1`,
 `∑_{k ≥ 0} 1/(2k+1)^{2n} = (-1)ⁿ π^{2n} E_{2n-1}(0)/(4 (2n-1)!)`. -/
@@ -194,12 +176,10 @@ theorem tendsto_tsum_neg_one_pow_div_odd_pow_nhds_one :
     (g := fun k : ℕ ↦ if k = 0 then 1 else 0) (bound := fun k : ℕ ↦ 1 / (2 * k + 1 : ℝ) ^ 3)
     ?_ (fun k ↦ ?_) ?_
   · rwa [hlim] at h
-  · refine ((summable_nat_add_iff 1).2
-      (Real.summable_one_div_nat_pow.2 (by norm_num : 1 < 3))).of_nonneg_of_le
-      (fun k ↦ by positivity) fun k ↦ ?_
-    push_cast
-    gcongr
-    linarith
+  · -- The bound is the absolute value of the beta series at `n = 1`.
+    refine (hasSum_neg_one_pow_div_odd_pow_eq_eulerNumber one_ne_zero).summable.abs.congr
+      fun k ↦ ?_
+    rw [abs_div, abs_neg_one_pow, abs_of_pos (by positivity), mul_one]
   · rcases eq_or_ne k 0 with rfl | hk
     · simp
     · -- For `k ≥ 1`, `(-1)ᵏ/(2k+1)^{2n+1} = (-1)ᵏ (1/(2k+1))^{2n+1} → 0`.
