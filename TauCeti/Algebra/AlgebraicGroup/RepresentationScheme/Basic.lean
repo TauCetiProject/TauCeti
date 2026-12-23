@@ -244,12 +244,23 @@ theorem ofHom_mk (ρ : Γ →* WithConv (A →ₐ[k] R)) (x : ⨂[k] _ : S, A) :
     ofHom s ρ (mk k A s x) = HopfAlgebra.tupleEval (ρ ∘ s) x := (rfl)
 
 omit [Fintype S] in
-/-- Algebra homomorphisms from the representing algebra are equal when they agree on the functions
-on `G^S`. -/
+/-- Algebra homomorphisms from the representing algebra to a `k`-algebra, not necessarily
+commutative, are equal when they agree on the functions on `G^S`. -/
 @[ext]
-theorem algHom_ext {f g : RepresentationAlgebra k A s →ₐ[k] R}
+theorem algHom_ext {B : Type*} [Semiring B] [Algebra k B]
+    {f g : RepresentationAlgebra k A s →ₐ[k] B}
     (h : f.comp (mk k A s) = g.comp (mk k A s)) : f = g :=
   (AlgHom.cancel_right (mk_surjective k A s)).mp h
+
+omit [Fintype S] in
+/-- Algebra homomorphisms from the representing algebra to a `k`-algebra, not necessarily
+commutative, are equal when they agree on the values of the universal homomorphism. -/
+theorem algHom_ext_universalHom [Finite S] {B : Type*} [Semiring B] [Algebra k B]
+    {f g : RepresentationAlgebra k A s →ₐ[k] B}
+    (h : ∀ γ a, f ((universalHom k A hs γ).ofConv a) = g ((universalHom k A hs γ).ofConv a)) :
+    f = g :=
+  algHom_ext <| PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun a ↦ by
+    simpa only [AlgHom.comp_apply, universalHom_apply_generator] using h (s i) a
 
 /-- **The points of the representation scheme.** Algebra homomorphisms from the representing algebra
 to a commutative `k`-algebra `R` are the homomorphisms from `Γ` to the group `G(R)`. -/
@@ -299,16 +310,6 @@ theorem homEquiv_comp (φ : R →ₐ[k] R') (f : RepresentationAlgebra k A s →
 theorem homEquiv_id : homEquiv hs (AlgHom.id k (RepresentationAlgebra k A s)) =
     universalHom k A hs :=
   MonoidHom.ext fun γ ↦ WithConv.ext <| AlgHom.ext fun a ↦ by simp
-
-omit [Fintype S] in
-/-- Algebra homomorphisms from the representing algebra are equal when they agree on the values of
-the universal homomorphism. -/
-theorem algHom_ext_universalHom [Finite S] {f g : RepresentationAlgebra k A s →ₐ[k] R}
-    (h : ∀ γ a, f ((universalHom k A hs γ).ofConv a) = g ((universalHom k A hs γ).ofConv a)) :
-    f = g :=
-  have := Fintype.ofFinite S
-  (homEquiv hs).injective <| MonoidHom.ext fun γ ↦ WithConv.ext <| AlgHom.ext fun a ↦ by
-    simpa using h γ a
 
 end Points
 
