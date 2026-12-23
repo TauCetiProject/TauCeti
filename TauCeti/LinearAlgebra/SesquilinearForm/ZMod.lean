@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.Algebra.Module.ZMod.Annihilator
 
 /-!
@@ -17,7 +17,10 @@ complement of a submodule `S` has `Nat.card` equal to that of `M / S`. Consequen
 `Nat.card S * Nat.card S⊥ = Nat.card M`, without assuming finiteness. When `M` is finite,
 an orthogonal submodule is the entire annihilator precisely when its order has this value.
 For a perfect pairing of finite modules, taking orthogonal complements twice recovers the
-original submodule, with the flipped pairing on the second step.
+original submodule, with the flipped pairing on the second step. For two such pairings and
+adjoint maps, the orthogonal complement of a preimage is the image of the orthogonal
+complement (`Submodule.orthogonalBilin_comap_eq_map_orthogonalBilin_zmod`). The pairing
+induced between `M ⧸ S` and `S⊥` is perfect (`Submodule.isPerfPair_quotientPairing_zmod`).
 
 These cardinality criteria apply to local duality pairings, where orthogonality of
 local conditions and their orders are established separately. No freeness or
@@ -119,5 +122,38 @@ theorem orthogonalBilin_flip_orthogonalBilin_zmod [B.IsPerfPair] :
     (LinearMap.IsPerfPair.bijective_right B.flip) S le_orthogonalBilin_flip_orthogonalBilin).2
   rw [mul_comm, S.natCard_mul_natCard_orthogonalBilin_zmod B hB,
     B.natCard_eq_of_bijective_flip_zmod hB]
+
+/-- Let `π` and `ι` be adjoint for perfect pairings `B` and `C` over `ℤ/n`, where the left
+modules are finite. Then the orthogonal complement of the preimage of `G` under `π` is the
+image under `ι` of the orthogonal complement of `G`. -/
+theorem orthogonalBilin_comap_eq_map_orthogonalBilin_zmod {M' N' : Type*} [AddCommGroup M']
+    [AddCommGroup N'] [Module (ZMod n) M'] [Module (ZMod n) N'] [Finite M']
+    {C : M' →ₗ[ZMod n] N' →ₗ[ZMod n] ZMod n} [B.IsPerfPair] [C.IsPerfPair]
+    {π : M →ₗ[ZMod n] M'} {ι : N' →ₗ[ZMod n] N} (h : ∀ x z, C (π x) z = B x (ι z))
+    (G : Submodule (ZMod n) M') :
+    (G.comap π).orthogonalBilin B = (G.orthogonalBilin C).map ι := by
+  have : Finite N := B.finite_of_bijective_flip_zmod (LinearMap.IsPerfPair.bijective_right B)
+  exact orthogonalBilin_comap_eq_map_orthogonalBilin h G
+    (G.orthogonalBilin_flip_orthogonalBilin_zmod C)
+    (((G.orthogonalBilin C).map ι).orthogonalBilin_flip_orthogonalBilin_zmod B.flip)
+
+/-- A perfect pairing of `ℤ/n`-modules with finite left module induces a perfect pairing
+between `M ⧸ S` and the orthogonal complement of `S`. -/
+instance isPerfPair_quotientPairing_zmod [B.IsPerfPair] : (S.quotientPairing B).IsPerfPair := by
+  have hB := LinearMap.IsPerfPair.bijective_right B
+  have : Finite N := B.finite_of_bijective_flip_zmod hB
+  have hl := S.injective_quotientPairing (S.orthogonalBilin_flip_orthogonalBilin_zmod B).le
+  have hr := S.injective_flip_quotientPairing hB.injective
+  have hcard := S.natCard_orthogonalBilin_zmod B hB
+  have : Finite (S.orthogonalBilin B →ₗ[ZMod n] ZMod n) :=
+    Finite.of_injective _ DFunLike.coe_injective
+  have : Finite (M ⧸ S) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective S)
+  have : Finite (M ⧸ S →ₗ[ZMod n] ZMod n) :=
+    Finite.of_injective _ DFunLike.coe_injective
+  constructor
+  · refine (Nat.bijective_iff_injective_and_card _).2 ⟨hl, ?_⟩
+    rw [(AddEquiv.refl (ZMod n)).natCard_linearMap_zmod, hcard]
+  · refine (Nat.bijective_iff_injective_and_card _).2 ⟨hr, ?_⟩
+    rw [(AddEquiv.refl (ZMod n)).natCard_linearMap_zmod, hcard]
 
 end Submodule

@@ -26,6 +26,11 @@ The orthogonal complement `Submodule.orthogonalBilin B S` has a chirality: it co
 alternating one, exchanging the two arguments of `B` does not change it. The orthogonal complement
 of the range of a linear map `f` consists of the `y` with `B (f a) y = 0` for all `a`.
 
+Two linear maps `π` and `ι` are adjoint for pairings `B` and `C` when `C (π x) z = B x (ι z)`.
+Adjointness relates the orthogonal complements of images and preimages. The definition
+`Submodule.quotientPairing` is the pairing that `B` induces between `M ⧸ S` and the orthogonal
+complement of `S`.
+
 ## Main results
 
 * `LinearMap.IsOrthoᵢ.smul`: rescaling the members of an orthogonal family keeps it orthogonal.
@@ -37,6 +42,15 @@ of the range of a linear map `f` consists of the `y` with `B (f a) y = 0` for al
   the right orthogonal of `S ∩ ᗮX` is `Sᗮ + X`.
 * `Submodule.mem_orthogonalBilin_range`: membership in the orthogonal complement of the range of
   a linear map.
+* `Submodule.orthogonalBilin_map_eq_comap_orthogonalBilin`: for adjoint maps, the orthogonal
+  complement of an image is the preimage of the orthogonal complement.
+* `Submodule.orthogonalBilin_comap_eq_map_orthogonalBilin`: for adjoint maps and two double
+  orthogonal identities, the orthogonal complement of a preimage is the image of the orthogonal
+  complement.
+* `Submodule.quotientPairing`: the induced pairing between `M ⧸ S` and the orthogonal complement
+  of `S`.
+* `Submodule.injective_quotientPairing`, `Submodule.injective_flip_quotientPairing`: criteria for
+  the induced pairing to be injective in each variable.
 * `Submodule.orthogonalBilin_compr₂_of_injective`: composing a pairing with an injective
   linear map preserves orthogonal complements.
 * `Submodule.map_comap_orthogonalBilin_of_isometry` and
@@ -146,6 +160,77 @@ theorem mem_orthogonalBilin_range {f : N →ₗ[R₁] M₁} {y : M₂} :
     forall_apply_eq_imp_iff]
 
 end Range
+
+section Adjoint
+
+variable {R R₁ R₂ M M' N N' P : Type*} [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
+  [AddCommMonoid M] [Module R₁ M] [AddCommMonoid M'] [Module R₁ M'] [AddCommMonoid N]
+  [Module R₂ N] [AddCommMonoid N'] [Module R₂ N'] [AddCommMonoid P] [Module R P]
+  {I₁ : R₁ →+* R} {I₂ : R₂ →+* R} {B : M →ₛₗ[I₁] N →ₛₗ[I₂] P}
+  {C : M' →ₛₗ[I₁] N' →ₛₗ[I₂] P} {π : M →ₗ[R₁] M'} {ι : N' →ₗ[R₂] N}
+
+/-- If `π` and `ι` are adjoint for the pairings `B` and `C`, then the orthogonal complement of
+the image of `F` under `π` is the preimage under `ι` of the orthogonal complement of `F`. -/
+theorem orthogonalBilin_map_eq_comap_orthogonalBilin (h : ∀ x z, C (π x) z = B x (ι z))
+    (F : Submodule R₁ M) :
+    (F.map π).orthogonalBilin C = (F.orthogonalBilin B).comap ι := by
+  ext z
+  simp [h]
+
+/-- If `π` and `ι` are adjoint for the pairings `B` and `C`, then the orthogonal complement of
+the preimage of `G` under `π` is the image under `ι` of the orthogonal complement of `G`,
+provided that `G` and that image are equal to their double orthogonal complements. -/
+theorem orthogonalBilin_comap_eq_map_orthogonalBilin (h : ∀ x z, C (π x) z = B x (ι z))
+    (G : Submodule R₁ M') (hG : (G.orthogonalBilin C).orthogonalBilin C.flip = G)
+    (hι : (((G.orthogonalBilin C).map ι).orthogonalBilin B.flip).orthogonalBilin B =
+      (G.orthogonalBilin C).map ι) :
+    (G.comap π).orthogonalBilin B = (G.orthogonalBilin C).map ι := by
+  rw [← hι, orthogonalBilin_map_eq_comap_orthogonalBilin (B := C.flip) (C := B.flip)
+    fun z x ↦ (h x z).symm, hG]
+
+end Adjoint
+
+section Quotient
+
+variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommGroup P] [Module R P]
+
+/-- The pairing between `M ⧸ S` and the orthogonal complement of `S` that is induced by `B`. -/
+def quotientPairing (S : Submodule R M) (B : M →ₗ[R] N →ₗ[R] P) :
+    M ⧸ S →ₗ[R] S.orthogonalBilin B →ₗ[R] P :=
+  S.liftQ (B.compl₂ (S.orthogonalBilin B).subtype) fun x hx ↦ by
+    rw [LinearMap.mem_ker]
+    ext y
+    exact y.property x hx
+
+/-- The induced pairing takes the class of `x` and an orthogonal `y` to `B x y`. -/
+@[simp]
+theorem quotientPairing_mk_apply (S : Submodule R M) (B : M →ₗ[R] N →ₗ[R] P) (x : M)
+    (y : S.orthogonalBilin B) : S.quotientPairing B (Quotient.mk x) y = B x y := by
+  simp [quotientPairing]
+
+/-- The induced pairing is injective in the quotient variable if the double orthogonal complement
+of `S` is contained in `S`. -/
+theorem injective_quotientPairing (S : Submodule R M) {B : M →ₗ[R] N →ₗ[R] P}
+    (h : (S.orthogonalBilin B).orthogonalBilin B.flip ≤ S) :
+    Function.Injective (S.quotientPairing B) := by
+  rw [injective_iff_map_eq_zero]
+  intro q hq
+  induction q using Submodule.Quotient.induction_on with | H x => ?_
+  rw [Quotient.mk_eq_zero]
+  refine h fun y hy ↦ ?_
+  simpa using LinearMap.congr_fun hq ⟨y, hy⟩
+
+/-- The induced pairing is injective in the orthogonal variable if `B.flip` is injective. -/
+theorem injective_flip_quotientPairing (S : Submodule R M) {B : M →ₗ[R] N →ₗ[R] P}
+    (h : Function.Injective B.flip) : Function.Injective (S.quotientPairing B).flip := by
+  intro y z hyz
+  apply Subtype.ext
+  apply h
+  ext x
+  simpa using LinearMap.congr_fun hyz (Quotient.mk x)
+
+end Quotient
 
 /-- Composing a bilinear map with an injective map of its values does not change orthogonals. -/
 theorem orthogonalBilin_compr₂_of_injective {R M₁ M₂ Q Q' : Type*} [CommSemiring R]
