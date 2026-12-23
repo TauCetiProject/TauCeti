@@ -62,7 +62,8 @@ at most `|x - Re e| ^ s`.
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
   `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
-  `s < -d` and `R > 0` (the statement also allows `s ≤ -d`, `0 ≤ R`, where both sides are `0`).
+  `s < -d` and `R > 0`; the statement assumes only `s ≤ -d` and `0 ≤ R`, and in the extra
+  degenerate cases `R = 0` or `s = -d` both sides are `0`.
 * `TauCeti.integrableOn_norm_sub_rpow_compl_closedBall_iff`,
   `TauCeti.integrableOn_norm_sub_rpow_compl_closedBall`,
   `TauCeti.integral_norm_sub_rpow_compl_closedBall`: the translated counterparts for
