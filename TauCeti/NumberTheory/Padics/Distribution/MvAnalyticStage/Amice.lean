@@ -60,6 +60,16 @@ and the series of products `∑_α e_{h,α} • (∏ᵢ dᵢ(αᵢ)) • e` is t
   `∑_α e_{h,α} • c_α` are `(∏ᵢ ⌊αᵢ / pʰ⌋!) • c_α`.
 * `TauCeti.MvAnalyticStage.norm_amiceMap`: **Amice's theorem**, isometry.
 * `TauCeti.MvAnalyticStage.amiceMap_surjective`: **Amice's theorem**, surjectivity.
+* `TauCeti.MvAnalyticStage.amiceEquiv_symm_amiceMap`,
+  `TauCeti.MvAnalyticStage.amiceMap_amiceEquiv_symm`: `amiceMap` and the inverse of `amiceEquiv`
+  cancel.
+
+## Implementation notes
+
+This file adapts the one-variable formalization to several variables. The construction of Amice's
+vectors `amiceTerm` and Amice's map `amiceMap`, and the evaluation lemmas, follow
+`TauCeti.NumberTheory.Padics.Distribution.Amice.Basis`; the proof of the isometry by a triangular
+matrix follows `TauCeti.NumberTheory.Padics.Distribution.Amice.Isometry`.
 
 ## References
 
@@ -124,7 +134,7 @@ theorem amiceTerm_add (α : ι → ℕ) (e f : E) :
   simp [smul_add]
 
 /-- Amice's vector `e_{h,α} • e` commutes with scalars acting on `E` compatibly with `ℤ_p`. -/
-theorem amiceTerm_smul {S : Type*} [Semiring S] [Module S E] [ContinuousConstSMul S E]
+theorem amiceTerm_smul {S : Type*} [SMulZeroClass S E] [ContinuousConstSMul S E]
     [SMulCommClass ℤ_[p] S E] (α : ι → ℕ) (s : S) (e : E) :
     amiceTerm p h α (s • e) = s • amiceTerm p h α e := by
   ext x
@@ -149,13 +159,12 @@ theorem eval_amiceTerm (α : ι → ℕ) (e : E) :
   ext z
   set w : ι → ℤ_[p] := fun i ↦ ((PadicInt.discHomeomorph p h).symm (z i)).2
   set a : ι → ℤ_[p] := fun i ↦ ((PadicInt.toZModPow h (z i)).val : ℤ_[p])
-  -- In each variable, the disc expansion of Amice's polynomial is a finite power series.
+  -- In each variable, this is the evaluation of the one-variable Amice vector `e_{h,αᵢ} • 1`.
   have hfac (i : ι) : HasSum (fun k ↦ (amicePolynomial p h (α i) (a i)).coeff k * w i ^ k)
       (((α i / p ^ h)! : ℤ_[p]) * Ring.choose (z i) (α i)) := by
-    rw [← PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h (z i),
-      ← sum_range_coeff_amicePolynomial_mul_pow]
-    exact hasSum_sum_of_ne_finset_zero fun k hk ↦ by
-      rw [coeff_amicePolynomial_eq_zero _ (by simpa using hk), zero_mul]
+    simpa [a, w, AnalyticStage.amiceTerm_apply, PadicInt.mahlerTerm_apply, mahler_apply,
+      ZMod.natCast_val, mul_comm] using
+      AnalyticStage.hasSum_eval_apply ℤ_[p] (AnalyticStage.amiceTerm p h (α i) (1 : ℤ_[p])) (z i)
   have hprod := (hasSum_prod_of_nonarchimedean hfac).smul_const e
   refine (hasSum_eval_apply S _ z).unique (hprod.congr_fun fun n ↦ ?_) |>.trans ?_
   · simp only [amiceTerm_apply, smul_smul, ← Finset.prod_mul_distrib]
@@ -165,57 +174,36 @@ theorem eval_amiceTerm (α : ι → ℕ) (e : E) :
     rw [← Nat.cast_prod, Nat.cast_smul_eq_nsmul]
     exact smul_comm _ _ _
 
-omit [IsUltrametricDist E] [CompleteSpace E] in
-/-- Multiplying a null family by the integers `∏ᵢ ⌊αᵢ / pʰ⌋!` gives a null family. -/
-private theorem tendsto_factorial_smul (c : C₀(ι → ℕ, E)) :
-    Tendsto (fun α ↦ (∏ i, (α i / p ^ h)!) • c α) cofinite (𝓝 0) :=
-  squeeze_zero_norm (fun α ↦ by
-    rw [← Nat.cast_smul_eq_nsmul ℤ_[p]]
-    exact PadicInt.norm_smul_le_norm _ _)
-    (tendsto_zero_iff_norm_tendsto_zero.mp c.tendsto_cofinite)
+variable (p h) in
+/-- The matrix of Amice's map: its column `α` is the expansion of `e_{h,α}` on the polydiscs. -/
+private noncomputable def amiceMatrix :
+    Matrix ((ι → ZMod (p ^ h)) × (ι → ℕ)) (ι → ℕ) ℤ_[p] := fun x α ↦
+  ∏ i, (amicePolynomial p h (α i) ((x.1 i).val : ℤ_[p])).coeff (x.2 i)
 
-private theorem summable_amiceTerm (c : C₀(ι → ℕ, E)) :
-    Summable fun α ↦ amiceTerm p h α (c α) :=
-  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
-    squeeze_zero_norm (fun α ↦ norm_amiceTerm_le α (c α))
-      (tendsto_zero_iff_norm_tendsto_zero.mp c.tendsto_cofinite)
+/-- The columns of `amiceMatrix` tend to zero: they are the coefficients of Amice's vectors. -/
+private theorem tendsto_amiceMatrix (α : ι → ℕ) :
+    Tendsto (fun x ↦ amiceMatrix p h x α) cofinite (𝓝 0) := by
+  simpa [amiceMatrix] using tendsto_amiceCoeff (p := p) (h := h) α (1 : ℤ_[p])
 
-omit [CompleteSpace E] in
-private theorem norm_tsum_amiceTerm_le (c : C₀(ι → ℕ, E)) :
-    ‖∑' α, amiceTerm p h α (c α)‖ ≤ ‖c‖ :=
-  IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg c) fun α ↦
-    (norm_amiceTerm_le α (c α)).trans (c.norm_coe_le_norm α)
+/-- The entries of `amiceMatrix` are `p`-adic integers, so they have norm at most `1`. -/
+private theorem norm_amiceMatrix_le (x : (ι → ZMod (p ^ h)) × (ι → ℕ)) (α : ι → ℕ) :
+    ‖amiceMatrix p h x α‖ ≤ 1 :=
+  PadicInt.norm_le_one _
 
 variable (p h) in
 /-- **Amice's map** `C₀(ℕᶥ, E) → LA_h(ℤ_pᶥ, E)`, `(c_α) ↦ ∑_α e_{h,α} • c_α`, sending a null family
 to the expansion on the polydiscs of level `h` of the series of Amice's polynomials
 `e_{h,α}(z) = ∏ᵢ ⌊αᵢ / pʰ⌋! (zᵢ choose αᵢ)` with coefficients `c_α`. -/
 noncomputable def amiceMap : C₀(ι → ℕ, E) →L[S] MvAnalyticStage p ι h E :=
-  let L : C₀(ι → ℕ, E) →ₗ[S] MvAnalyticStage p ι h E :=
-    { toFun c := ∑' α, amiceTerm p h α (c α)
-      map_add' c d := by
-        simp only [FunLike.coe_add, Pi.add_apply, amiceTerm_add]
-        exact (summable_amiceTerm c).tsum_add (summable_amiceTerm d)
-      map_smul' s c := by
-        simp only [FunLike.coe_smul, Pi.smul_apply, amiceTerm_smul, RingHom.id_apply]
-        exact (summable_amiceTerm c).tsum_const_smul s }
-  { L with
-    cont := AddMonoidHomClass.continuous_of_bound L 1 fun c ↦ by
-      rw [one_mul]
-      exact norm_tsum_amiceTerm_le c }
-
-/-- Amice's map is the sum of Amice's vectors `e_{h,α} • c_α`. -/
-theorem hasSum_amiceMap (c : C₀(ι → ℕ, E)) :
-    HasSum (fun α ↦ amiceTerm p h α (c α)) (amiceMap p h S c) :=
-  (summable_amiceTerm c).hasSum
+  (amiceMatrix p h).toZeroAtInftySMulCLM S tendsto_amiceMatrix ⟨1, norm_amiceMatrix_le⟩
 
 /-- The coordinates of Amice's map: on the polydisc of `a`, the coefficient of `wⁿ` in
 `amiceMap c` is the sum over `α` of the products of the `nᵢ`-th coefficients of
 `amicePolynomial p h αᵢ (aᵢ).val`, times `c_α`. -/
 theorem hasSum_amiceMap_apply (c : C₀(ι → ℕ, E)) (x : (ι → ZMod (p ^ h)) × (ι → ℕ)) :
     HasSum (fun α ↦ (∏ i, (amicePolynomial p h (α i) ((x.1 i).val : ℤ_[p])).coeff (x.2 i)) • c α)
-      (amiceMap p h S c x) := by
-  simpa using (hasSum_amiceMap S c).mapL (evalCLM ℤ_[p] x)
+      (amiceMap p h S c x) :=
+  (amiceMatrix p h).hasSum_toZeroAtInftySMulCLM_apply S _ _ c x
 
 /-- The coefficient of `wⁿ` on the polydisc of `a` in `amiceMap c`. -/
 theorem amiceMap_apply (c : C₀(ι → ℕ, E)) (x : (ι → ZMod (p ^ h)) × (ι → ℕ)) :
@@ -228,22 +216,28 @@ theorem amiceMap_apply (c : C₀(ι → ℕ, E)) (x : (ι → ZMod (p ^ h)) × (
 theorem amiceMap_single (α : ι → ℕ) (e : E) :
     amiceMap p h S (single α e) = amiceTerm p h α e := by
   classical
-  refine (hasSum_amiceMap S _).unique ?_
-  convert hasSum_single α (f := fun β ↦ amiceTerm p h β (single α e β))
-    fun β hβ ↦ by simp [single_eq_of_ne hβ]
-  simp
+  ext x
+  rw [amiceTerm_apply]
+  exact (amiceMatrix p h).toZeroAtInftySMulCLM_single_apply S _ _ α e x
+
+/-- Amice's map is the sum of Amice's vectors `e_{h,α} • c_α`. -/
+theorem hasSum_amiceMap (c : C₀(ι → ℕ, E)) :
+    HasSum (fun α ↦ amiceTerm p h α (c α)) (amiceMap p h S c) := by
+  simpa using (hasSum_single c).mapL (amiceMap p h S)
 
 /-- Amice's map does not increase norms. -/
 theorem norm_amiceMap_le (c : C₀(ι → ℕ, E)) : ‖amiceMap p h S c‖ ≤ ‖c‖ :=
-  norm_tsum_amiceTerm_le c
+  ((amiceMatrix p h).norm_toZeroAtInftySMulCLM_apply_le S _ _ zero_le_one
+    norm_amiceMatrix_le c).trans_eq (one_mul _)
 
 /-- Amice's map followed by evaluation is the Mahler series
 `z ↦ ∑_α (∏ᵢ (zᵢ choose αᵢ)) • (∏ᵢ ⌊αᵢ / pʰ⌋!) • c_α`. -/
 theorem eval_amiceMap (c : C₀(ι → ℕ, E)) :
     eval S (amiceMap p h S c) =
       PadicInt.mvMahlerSeries fun α ↦ (∏ i, (α i / p ^ h)!) • c α := by
-  refine (((hasSum_amiceMap S c).mapL (eval S)).congr_fun fun α ↦ ?_).unique
-    (PadicInt.hasSum_mvMahlerSeries (tendsto_factorial_smul c))
+  refine (((hasSum_amiceMap S c).mapL (eval S)).congr_fun fun α ↦ ?_).unique <|
+    PadicInt.hasSum_mvMahlerSeries
+      (PadicInt.tendsto_nsmul_of_tendsto_zero (p := p) c.tendsto_cofinite _)
   simp
 
 /-- The Mahler coefficients of the evaluation of Amice's series `∑_α e_{h,α} • c_α` are
@@ -252,7 +246,8 @@ theorem eval_amiceMap (c : C₀(ι → ℕ, E)) :
 theorem mvMahlerCoeff_eval_amiceMap [DecidableEq ι] (c : C₀(ι → ℕ, E)) (α : ι → ℕ) :
     PadicInt.mvMahlerCoeff (eval S (amiceMap p h S c)) α = (∏ i, (α i / p ^ h)!) • c α := by
   rw [eval_amiceMap]
-  exact PadicInt.mvMahlerCoeff_mvMahlerSeries (tendsto_factorial_smul c) α
+  exact PadicInt.mvMahlerCoeff_mvMahlerSeries
+    (PadicInt.tendsto_nsmul_of_tendsto_zero (p := p) c.tendsto_cofinite _) α
 
 end Term
 
@@ -377,7 +372,8 @@ private theorem exists_amiceMap_eq_single (a : ι → ZMod (p ^ h)) (n : ι → 
 
 variable (p h) in
 /-- **Amice's theorem in several variables: surjectivity.** Every coefficient vector of
-`LA_h(ℤ_pᶥ, E)` is the expansion of a unique series `∑_α e_{h,α} • c_α` with `c_α → 0`. -/
+`LA_h(ℤ_pᶥ, E)` is the expansion of a series `∑_α e_{h,α} • c_α` with `c_α → 0`; the series is
+unique since Amice's map is an isometry (`TauCeti.MvAnalyticStage.isometry_amiceMap`). -/
 theorem amiceMap_surjective : Function.Surjective (amiceMap p h S (ι := ι) (E := E)) := by
   classical
   let R := LinearMap.range (amiceMap p h S (ι := ι) (E := E)).toLinearMap
@@ -399,8 +395,8 @@ noncomputable def amiceEquiv : C₀(ι → ℕ, E) ≃ₗᵢ[S] MvAnalyticStage 
 
 /-- The isometric equivalence `amiceEquiv` is Amice's map. -/
 @[simp]
-theorem amiceEquiv_apply (c : C₀(ι → ℕ, E)) : amiceEquiv p h S c = amiceMap p h S c :=
-  (rfl)
+theorem amiceEquiv_apply (c : C₀(ι → ℕ, E)) : amiceEquiv p h S c = amiceMap p h S c := by
+  simp [amiceEquiv]
 
 /-- The inverse of Amice's isomorphism sends Amice's vector `e_{h,α} • e` to the coordinate vector
 `single α e`. -/
@@ -408,6 +404,18 @@ theorem amiceEquiv_apply (c : C₀(ι → ℕ, E)) : amiceEquiv p h S c = amiceM
 theorem amiceEquiv_symm_amiceTerm (α : ι → ℕ) (e : E) :
     (amiceEquiv p h S).symm (amiceTerm p h α e) = single α e := by
   rw [LinearIsometryEquiv.symm_apply_eq, amiceEquiv_apply, amiceMap_single]
+
+/-- The inverse of Amice's isomorphism undoes Amice's map. -/
+@[simp]
+theorem amiceEquiv_symm_amiceMap (c : C₀(ι → ℕ, E)) :
+    (amiceEquiv p h S).symm (amiceMap p h S c) = c := by
+  rw [← amiceEquiv_apply, LinearIsometryEquiv.symm_apply_apply]
+
+/-- Amice's map undoes the inverse of Amice's isomorphism. -/
+@[simp]
+theorem amiceMap_amiceEquiv_symm (v : MvAnalyticStage p ι h E) :
+    amiceMap p h S ((amiceEquiv p h S).symm v) = v := by
+  rw [← amiceEquiv_apply, LinearIsometryEquiv.apply_symm_apply]
 
 end Isometry
 

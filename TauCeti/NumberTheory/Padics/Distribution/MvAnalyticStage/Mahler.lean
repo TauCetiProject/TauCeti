@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.Amice
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.LocallyAnalytic
+import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
 # Analytic stages of `ℤ_pᶥ` in Mahler coordinates and Lazard's criterion
@@ -22,10 +23,13 @@ Evaluating, the function defined by `c` has the multivariable Mahler coefficient
 
 When `E` is moreover a `ℚ_p`-module the factorials can be inverted: a continuous function
 `f : ℤ_pᶥ → E` with Mahler coefficients `a_α` is analytic on the polydiscs of level `h` exactly when
-`m_h(α)⁻¹ • a_α → 0`, and the vector representing it has norm `sup_α ‖a_α‖ / ‖m_h(α)‖`.
+`m_h(α)⁻¹ • a_α → 0`. This algebraic criterion needs no compatibility of the `ℚ_p`-action with the
+norm. When `‖q • e‖ = ‖q‖ ‖e‖` for `q ∈ ℚ_p` (`NormSMulClass ℚ_[p] E`), the criterion reads
+`‖a_α‖ / ‖m_h(α)‖ → 0`, and the vector representing `f` has norm `sup_α ‖a_α‖ / ‖m_h(α)‖`.
 
-Comparing the weights `‖m_h(α)‖` with the powers `r_h ^ |α|`, `|α| = ∑ᵢ αᵢ`, of Amice's radii
-`r_h = p ^ (-1 / ((p - 1) pʰ))`, which increase to `1`, gives **Lazard's criterion** for `ℤ_pᶥ`:
+When the `ℚ_p`-action is bounded (`IsBoundedSMul ℚ_[p] E`), comparing the weights `‖m_h(α)‖` with
+the powers `r_h ^ |α|`, `|α| = ∑ᵢ αᵢ`, of Amice's radii `r_h = p ^ (-1 / ((p - 1) pʰ))`, which
+increase to `1`, gives **Lazard's criterion** for `ℤ_pᶥ`:
 `f` is locally analytic exactly when its Mahler coefficients decay exponentially in `|α|`, that is,
 when `‖a_α‖ r ^ |α| → 0` for some `r > 1`
 (`TauCeti.MvLocallyAnalytic.mem_range_eval_iff_exists_tendsto`).
@@ -48,6 +52,13 @@ when `‖a_α‖ r ^ |α| → 0` for some `r > 1`
   continuous function on `ℤ_pᶥ` is locally analytic exactly when `‖a_α‖ r ^ |α| → 0` for some
   `r > 1`.
 
+## Implementation notes
+
+This file adapts the one-variable formalization
+`TauCeti.NumberTheory.Padics.Distribution.Amice.Mahler` to several variables: its stage criterion
+`TauCeti.AnalyticStage.mem_range_eval_iff` and its exponential-decay characterisation
+`TauCeti.AnalyticStage.exists_mem_range_eval_iff` are the models of the results here.
+
 ## References
 
 * M. Lazard, *Groupes analytiques p-adiques*, Publ. Math. IHÉS 26 (1965), Ch. III, (1.3.8) and
@@ -66,16 +77,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The total degree `|α| = ∑ᵢ αᵢ` tends to infinity along the cofinite filter of `ℕᶥ`. -/
-private theorem tendsto_sum_cofinite_atTop :
-    Tendsto (fun α : ι → ℕ ↦ ∑ i, α i) cofinite atTop := by
-  refine tendsto_atTop.2 fun N ↦ ?_
-  have hfin : {α : ι → ℕ | ∀ i, α i ≤ N}.Finite :=
-    (Set.Finite.pi fun _ ↦ Set.finite_Iic N).subset fun α hα i _ ↦ hα i
-  filter_upwards [hfin.compl_mem_cofinite] with α hα
-  obtain ⟨i, hi⟩ : ∃ i, N < α i := by simpa using hα
-  exact hi.le.trans (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))
-
 variable [DecidableEq ι] {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E]
   [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E]
   (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
@@ -93,7 +94,7 @@ the function defined by `c ∈ LA_h(ℤ_pᶥ, E)` is `∏ᵢ ⌊αᵢ / pʰ⌋!`
 of `c`. -/
 theorem mvMahlerCoeff_eval (c : MvAnalyticStage p ι h E) (α : ι → ℕ) :
     mvMahlerCoeff (eval S c) α = (∏ i, (α i / p ^ h)!) • (amiceEquiv p h S).symm c α := by
-  conv_lhs => rw [← (amiceEquiv p h S).apply_symm_apply c, amiceEquiv_apply]
+  conv_lhs => rw [← amiceMap_amiceEquiv_symm S c]
   exact mvMahlerCoeff_eval_amiceMap S _ α
 
 /-- At level `h`, the Mahler coefficients of the function defined by `c ∈ LA_h(ℤ_pᶥ, E)` are
@@ -101,16 +102,16 @@ bounded by `p ^ #ι ‖c‖ r_{h+1} ^ |α|`. -/
 theorem norm_mvMahlerCoeff_eval_le (c : MvAnalyticStage p ι h E) (α : ι → ℕ) :
     ‖mvMahlerCoeff (eval S c) α‖ ≤
       p ^ Fintype.card ι * ‖c‖ * amiceRadius p (h + 1) ^ ∑ i, α i := by
+  have hm : ‖((∏ i, (α i / p ^ h)! : ℕ) : ℤ_[p])‖ ≤
+      p ^ Fintype.card ι * amiceRadius p (h + 1) ^ ∑ i, α i := by
+    have := Finset.prod_le_prod₀ (s := Finset.univ) (fun i _ ↦ norm_nonneg _)
+      fun i _ ↦ norm_factorial_le_mul_amiceRadius_succ_pow (p := p) h (α i)
+    simpa [PadicInt.norm_def, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum] using this
   rw [mvMahlerCoeff_eval, ← Nat.cast_smul_eq_nsmul ℤ_[p], mul_right_comm]
-  refine (norm_smul_le _ _).trans (mul_le_mul ?_ ?_ (norm_nonneg _)
+  refine (norm_smul_le _ _).trans (mul_le_mul hm ?_ (norm_nonneg _)
     (by have := (amiceRadius_pos (p := p) (h + 1)).le; positivity))
-  · rw [PadicInt.norm_def, PadicInt.coe_natCast, Nat.cast_prod, norm_prod,
-      ← Finset.prod_pow_eq_pow_sum, ← Finset.card_univ, ← Finset.prod_const,
-      ← Finset.prod_mul_distrib]
-    exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
-      fun i _ ↦ norm_factorial_le_mul_amiceRadius_succ_pow h (α i)
-  · exact (((amiceEquiv p h S).symm c).norm_coe_le_norm α).trans_eq
-      ((amiceEquiv p h S).symm.norm_map c)
+  exact (((amiceEquiv p h S).symm c).norm_coe_le_norm α).trans_eq
+    ((amiceEquiv p h S).symm.norm_map c)
 
 end Diagonal
 
@@ -175,9 +176,10 @@ section Decay
 
 variable [Module ℚ_[p] E] [IsBoundedSMul ℚ_[p] E]
 
-/-- **Amice's characterisation of analytic functions in several variables.** A continuous function
-`f : ℤ_pᶥ → E` is analytic on the polydiscs of some level `h` exactly when its Mahler coefficients
-decay exponentially in the total degree: `‖a_α‖ ≤ C ρ ^ |α|` for some `C` and some `0 ≤ ρ < 1`. -/
+/-- **Amice's characterisation of analytic functions in several variables.** For a bounded
+`ℚ_p`-action on `E`, a continuous function `f : ℤ_pᶥ → E` is analytic on the polydiscs of some
+level `h` exactly when its Mahler coefficients decay exponentially in the total degree:
+`‖a_α‖ ≤ C ρ ^ |α|` for some `C` and some `0 ≤ ρ < 1`. -/
 theorem exists_mem_range_eval_iff {f : C(ι → ℤ_[p], E)} :
     (∃ h, f ∈ Set.range (eval (p := p) (ι := ι) (h := h) S)) ↔
       ∃ C ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ α, ‖mvMahlerCoeff f α‖ ≤ C * ρ ^ ∑ i, α i := by
@@ -209,7 +211,7 @@ namespace MvLocallyAnalytic
 variable [Module ℚ_[p] E] [IsBoundedSMul ℚ_[p] E]
 
 /-- **Lazard's criterion for `ℤ_pᶥ`.** A continuous function `f : ℤ_pᶥ → E` into a complete
-ultrametric `ℚ_p`-module, with multivariable Mahler expansion
+ultrametric `ℚ_p`-module with bounded `ℚ_p`-action, with multivariable Mahler expansion
 `f(z) = ∑_α (∏ᵢ (zᵢ choose αᵢ)) • a_α`, is locally analytic exactly when `‖a_α‖ r ^ |α| → 0` for
 some `r > 1`, where `|α| = ∑ᵢ αᵢ`. -/
 theorem mem_range_eval_iff_exists_tendsto {f : C(ι → ℤ_[p], E)} :
