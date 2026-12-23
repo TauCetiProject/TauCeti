@@ -8,8 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.SignedMurphy.Basis
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Faithful
 
-import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.Combinatorics.Young.StandardTableau.Order
+import TauCeti.Combinatorics.Young.StandardTableau.Separation
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RepresentationTheory.Symmetric.MurphyPairing
 
 /-!
@@ -154,102 +155,21 @@ private theorem rowCount_transpose_le_of_sum_coeff_colWord_ne_zero {μ ν : n.Pa
   simpa only [colWord, Fin.mk.injEq, transpose_toTableau, rowIndex_transpose, Fin.cast_cast]
     using hne
 
-/-- The rows of the transpose of a standard tableau count the labels by column: from the labels
-below `k` to those below `k + 1`, the count of labels in the first `i + 1` rows of the transpose
-grows exactly when the label `k` lies in one of the first `i + 1` columns. -/
-private theorem rowCount_transpose_succ {μ : n.Partition} (c : StandardYoungTableau (ofPartition μ))
-    (k : Fin n) (i : ℕ) :
-    rowCount c.transpose.toTableau ((k : ℕ) + 1) i = rowCount c.transpose.toTableau k i +
-      if colIndex c.toTableau (Fin.cast (card_ofPartition μ).symm k) ≤ i then 1 else 0 := by
-  simpa only [Fin.val_cast, transpose_toTableau, rowIndex_transpose, Fin.cast_cast] using
-    rowCount_succ c.transpose.toTableau
-      (Fin.cast ((YoungDiagram.card_transpose _).trans (card_ofPartition μ)).symm k) i
+/-- The row counts of the transposes of the two tableaux of a basis index. Murphy's pairing is
+triangular for the pointwise order on these counts. -/
+private def transposeRowCounts (x : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
+    StandardYoungTableau (ofPartition μ)) : (ℕ → ℕ → ℕ) × (ℕ → ℕ → ℕ) :=
+  (rowCount x.2.1.transpose.toTableau, rowCount x.2.2.transpose.toTableau)
 
-/-- Two standard tableaux of `n` cells whose transposes have the same row counts on the labels
-`0, …, n - 1` put each label in the same column. -/
-private theorem colIndex_eq_of_rowCount_transpose_eq {μ ν : n.Partition}
-    {c : StandardYoungTableau (ofPartition μ)} {c' : StandardYoungTableau (ofPartition ν)}
-    (h : ∀ m ≤ n, ∀ i < n,
-      rowCount c.transpose.toTableau m i = rowCount c'.transpose.toTableau m i) (k : Fin n) :
-    colIndex c.toTableau (Fin.cast (card_ofPartition μ).symm k) =
-      colIndex c'.toTableau (Fin.cast (card_ofPartition ν).symm k) := by
-  have hlt {ρ : n.Partition} (e : StandardYoungTableau (ofPartition ρ)) :
-      colIndex e.toTableau (Fin.cast (card_ofPartition ρ).symm k) < n :=
-    (colIndex_lt_rowLen _ _).trans_le
-      (((ofPartition ρ).rowLen_le_card _).trans (card_ofPartition ρ).le)
-  have hiff : ∀ i < n, colIndex c.toTableau (Fin.cast (card_ofPartition μ).symm k) ≤ i ↔
-      colIndex c'.toTableau (Fin.cast (card_ofPartition ν).symm k) ≤ i := by
-    intro i hi
-    have h1 := h ((k : ℕ) + 1) k.isLt i hi
-    rw [rowCount_transpose_succ, rowCount_transpose_succ, h k k.isLt.le i hi] at h1
-    split_ifs at h1 with hc hc' hc' <;> constructor <;> intro <;> omega
-  exact le_antisymm ((hiff _ (hlt c')).2 le_rfl) ((hiff _ (hlt c)).1 le_rfl)
-
-/-- The columns of the labels of a standard tableau determine its shape. -/
-private theorem eq_of_colIndex_eq {μ ν : n.Partition}
-    {c : StandardYoungTableau (ofPartition μ)} {c' : StandardYoungTableau (ofPartition ν)}
-    (h : ∀ k : Fin n, colIndex c.toTableau (Fin.cast (card_ofPartition μ).symm k) =
-      colIndex c'.toTableau (Fin.cast (card_ofPartition ν).symm k)) :
-    μ = ν := by
-  -- A column of the shape has as many cells as labels in that column.
-  have hcol {ρ : n.Partition} (e : StandardYoungTableau (ofPartition ρ)) (j : ℕ) :
-      (ofPartition ρ).colLen j =
-        (Finset.univ.filter fun k : Fin n =>
-          colIndex e.toTableau (Fin.cast (card_ofPartition ρ).symm k) = j).card := by
-    rw [← card_filter_colIndex_eq e.toTableau j]
-    exact Finset.card_equiv (finCongr (card_ofPartition ρ)) fun y => by simp
-  refine YoungDiagram.ofPartition_injective (YoungDiagram.transpose_eq_iff.mp
-    (YoungDiagram.rowLen_injective (funext fun j => ?_)))
-  simp only [YoungDiagram.rowLen_transpose, hcol c, hcol c', h]
-
-/-- Two standard tableaux of the same shape putting each label in the same column are equal. -/
-private theorem eq_of_colIndex_cast_eq {μ : n.Partition}
-    {c c' : StandardYoungTableau (ofPartition μ)}
-    (h : ∀ k : Fin n, colIndex c.toTableau (Fin.cast (card_ofPartition μ).symm k) =
-      colIndex c'.toTableau (Fin.cast (card_ofPartition μ).symm k)) :
-    c = c' :=
-  StandardYoungTableau.colIndex_injective _ (funext fun y => by
-    simpa only [Fin.cast_cast, Fin.cast_eq_self] using h (Fin.cast (card_ofPartition μ) y))
-
-/-- The sum, over the labels below `n` and the rows below `n`, of the row counts of the transposes
-of the two tableaux of a basis index. It increases along Murphy's pairing order. -/
-private def rowCountSum (x : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
-    StandardYoungTableau (ofPartition μ)) : ℕ :=
-  ∑ m ∈ Finset.range (n + 1), ∑ i ∈ Finset.range n,
-    (rowCount x.2.1.transpose.toTableau m i + rowCount x.2.2.transpose.toTableau m i)
-
-/-- **Murphy's pairing separates the maximal pairs.** If `y_ce` pairs nonzero with the column
-words of `s` and `t`, then `s′ ⊴ c′` and `t′ ⊴ e′`; if moreover the row counts of `c′` and `e′` are
-not larger in total than those of `s′` and `t′`, then `(c, e) = (s, t)`. -/
-private theorem eq_of_sum_coeff_colWord_ne_zero {μ ν : n.Partition}
-    (s t : StandardYoungTableau (ofPartition μ)) (h : (ofPartition μ).rowLen 0 ≤ d)
-    (c e : StandardYoungTableau (ofPartition ν))
-    (hne : ∑ σ : Equiv.Perm (Fin n) with (∀ k, colWord s h (σ k) = colWord t h k),
-      (signedMurphyElement R ν c e).coeff σ ≠ 0)
-    (hle : rowCountSum ⟨ν, c, e⟩ ≤ rowCountSum ⟨μ, s, t⟩) :
-    (⟨ν, c, e⟩ : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
-      StandardYoungTableau (ofPartition μ)) = ⟨μ, s, t⟩ := by
-  obtain ⟨h1, h2⟩ := rowCount_transpose_le_of_sum_coeff_colWord_ne_zero s t h c e hne
-  have hpt (m : ℕ) : ∑ i ∈ Finset.range n,
-      (rowCount s.transpose.toTableau m i + rowCount t.transpose.toTableau m i) ≤
-        ∑ i ∈ Finset.range n,
-          (rowCount c.transpose.toTableau m i + rowCount e.transpose.toTableau m i) :=
-    Finset.sum_le_sum fun i _ => add_le_add (h1 m i) (h2 m i)
-  -- The total row counts agree, hence so do the row counts themselves.
-  have heq := le_antisymm (Finset.sum_le_sum fun m _ => hpt m) hle
-  rw [Finset.sum_eq_sum_iff_of_le fun m _ => hpt m] at heq
-  have hrc : ∀ m ≤ n, ∀ i < n,
-      rowCount c.transpose.toTableau m i = rowCount s.transpose.toTableau m i ∧
-        rowCount e.transpose.toTableau m i = rowCount t.transpose.toTableau m i := by
-    intro m hm i hi
-    have := (Finset.sum_eq_sum_iff_of_le fun i _ => add_le_add (h1 m i) (h2 m i)).mp
-      (heq m (Finset.mem_range.mpr (Nat.lt_succ_of_le hm))) i (Finset.mem_range.mpr hi)
-    exact ⟨by have := h1 m i; have := h2 m i; omega, by have := h1 m i; have := h2 m i; omega⟩
-  -- Equal row counts of the transposes give equal columns, hence equal tableaux.
-  have hc := colIndex_eq_of_rowCount_transpose_eq fun m hm i hi => (hrc m hm i hi).1
-  have he := colIndex_eq_of_rowCount_transpose_eq fun m hm i hi => (hrc m hm i hi).2
-  obtain rfl := eq_of_colIndex_eq hc
-  rw [eq_of_colIndex_cast_eq hc, eq_of_colIndex_cast_eq he]
+/-- The row counts of the transposes determine a basis index. -/
+private theorem transposeRowCounts_injective :
+    Function.Injective (transposeRowCounts (n := n)) := by
+  rintro ⟨μ, s, t⟩ ⟨ν, c, e⟩ h
+  obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+  have hs := sigma_rowCount_transpose_injective (a₁ := ⟨_, s⟩) (a₂ := ⟨_, c⟩) h₁
+  have ht := sigma_rowCount_transpose_injective (a₁ := ⟨_, t⟩) (a₂ := ⟨_, e⟩) h₂
+  obtain rfl : μ = ν := YoungDiagram.ofPartition_injective (congrArg Sigma.fst hs)
+  rw [eq_of_heq (Sigma.mk.inj hs).2, eq_of_heq (Sigma.mk.inj ht).2]
 
 variable (R d n) in
 /-- **The signed Murphy elements with a short first row act independently.** Over every
@@ -260,31 +180,27 @@ theorem linearIndependent_permTensorActionAlgHom_signedMurphyElement :
         StandardYoungTableau (ofPartition μ) // (ofPartition x.1).rowLen 0 ≤ d} =>
       permTensorActionAlgHom R d n (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2) := by
   classical
-  refine Fintype.linearIndependent_iffₛ.mpr fun f f' hff' i => by_contra fun hi => ?_
-  -- Choose `(s, t)` where the two coefficients differ, maximizing the row counts of the
-  -- transposes.
-  obtain ⟨y, hyS, hmax⟩ := Finset.exists_max_image ({y | f y ≠ f' y} : Finset _)
-    (fun y => rowCountSum y.val) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hyS hmax
-  obtain ⟨⟨μ, s, t⟩, hy⟩ := y
-  -- Read off the coefficient of `v_J` in the image of `v_I`, for the column words `I` of `t` and
-  -- `J` of `s`: only the pair `(s, t)` contributes, with pairing `1`.
-  have h0 := congrArg (fun φ => (tensorPowerBasis R d n).repr (φ (tensorPowerBasis R d n
-    (colWord t hy))) (colWord s hy)) hff'
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, sum_apply, smul_apply,
-    repr_permTensorActionAlgHom_tensorPowerBasis, smul_eq_mul] at h0
-  rw [← sub_eq_zero, ← Finset.sum_sub_distrib] at h0
-  simp only [← sub_mul] at h0
+  -- It suffices that the matrices of these operators in the monomial basis are independent.
+  refine .of_comp (LinearMap.toMatrix (tensorPowerBasis R d n) (tensorPowerBasis R d n)).toLinearMap
+    (Fintype.linearIndependent_iff.mpr fun f hf i => by_contra fun hi => ?_)
+  -- Choose `(s, t)` with nonzero coefficient and maximal row counts of the transposes.
+  obtain ⟨⟨⟨μ, s, t⟩, hy⟩, hyS, hmax⟩ := Finset.exists_maximalFor
+    (fun y => transposeRowCounts y.val) ({y | f y ≠ 0} : Finset _) ⟨i, by simpa using hi⟩
+  -- Read off the matrix entry at the column words of `s` and `t`: only the pair `(s, t)`
+  -- contributes, with pairing `1`.
+  have h0 := congrFun₂ hf (colWord s hy) (colWord t hy)
+  simp only [Matrix.sum_apply, Matrix.smul_apply, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.toMatrix_apply, repr_permTensorActionAlgHom_tensorPowerBasis, smul_eq_mul,
+    Matrix.zero_apply] at h0
   rw [Finset.sum_eq_single_of_mem ⟨⟨μ, s, t⟩, hy⟩ (Finset.mem_univ _) fun z _ hzy => ?_,
     sum_coeff_signedMurphyElement_colWord, mul_one] at h0
-  · exact hyS (sub_eq_zero.mp h0)
-  obtain ⟨⟨ν, c', e'⟩, hz⟩ := z
-  by_cases hfz : f ⟨⟨ν, c', e'⟩, hz⟩ = f' ⟨⟨ν, c', e'⟩, hz⟩
-  · rw [hfz, sub_self, zero_mul]
-  by_cases hπ : ∑ σ : Equiv.Perm (Fin n) with (∀ k, colWord s hy (σ k) = colWord t hy k),
-      (signedMurphyElement R ν c' e').coeff σ = 0
-  · rw [hπ, mul_zero]
-  exact absurd (Subtype.ext (eq_of_sum_coeff_colWord_ne_zero s t hy c' e' hπ (hmax _ hfz))) hzy
+  · exact (Finset.mem_filter.mp hyS).2 h0
+  -- Another contributing pair would have larger row counts, against maximality.
+  by_contra hz
+  have hle : transposeRowCounts ⟨μ, s, t⟩ ≤ transposeRowCounts z.val :=
+    rowCount_transpose_le_of_sum_coeff_colWord_ne_zero s t hy _ _ (right_ne_zero_of_mul hz)
+  exact hzy (Subtype.ext (transposeRowCounts_injective
+    ((hmax (Finset.mem_filter.mpr ⟨Finset.mem_univ _, left_ne_zero_of_mul hz⟩) hle).antisymm hle)))
 
 variable (R d n) in
 /-- **Härterich's lemma.** Over every commutative ring `R`, the kernel of the place action of
@@ -295,39 +211,21 @@ theorem ker_permTensorActionAlgHom_eq_span_signedMurphy :
       Submodule.span R {a | ∃ (μ : n.Partition)
         (s t : StandardYoungTableau (YoungDiagram.ofPartition μ)),
         d < (YoungDiagram.ofPartition μ).rowLen 0 ∧ a = signedMurphyElement R μ s t} := by
-  classical
-  refine le_antisymm (fun a ha => ?_) (span_signedMurphyElement_le_ker_permTensorActionAlgHom R d n)
+  symm
   set B := signedMurphyBasis R n
-  -- Split the expansion of `a` in the signed Murphy basis by the length of the first row.
-  have hsplit := Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun x => d < (ofPartition x.1).rowLen 0) fun x => B.repr a x • B x
-  rw [B.sum_repr a] at hsplit
-  have hlong : ∑ x with d < (ofPartition x.1).rowLen 0, B.repr a x • B x ∈
-      Submodule.span R {a | ∃ (μ : n.Partition)
-        (s t : StandardYoungTableau (YoungDiagram.ofPartition μ)),
-        d < (YoungDiagram.ofPartition μ).rowLen 0 ∧ a = signedMurphyElement R μ s t} :=
-    Submodule.sum_mem _ fun x hx => Submodule.smul_mem _ _ (Submodule.subset_span
-      ⟨x.1, x.2.1, x.2.2, (Finset.mem_filter.mp hx).2, signedMurphyBasis_apply R n x⟩)
-  -- The part with a short first row also lies in the kernel, so it vanishes.
-  have hfilter (x : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
-      StandardYoungTableau (ofPartition μ)) :
-      x ∈ ({x | ¬d < (ofPartition x.1).rowLen 0} : Finset _) ↔
-        (ofPartition x.1).rowLen 0 ≤ d := by
-    simp
-  have hshort : ∑ x with ¬d < (ofPartition x.1).rowLen 0, B.repr a x • B x ∈
-      LinearMap.ker (permTensorActionAlgHom R d n).toLinearMap := by
-    rw [eq_sub_of_add_eq' hsplit]
-    exact sub_mem ha (span_signedMurphyElement_le_ker_permTensorActionAlgHom R d n hlong)
-  rw [Finset.sum_subtype (F := inferInstance) _ hfilter, LinearMap.mem_ker, map_sum] at hshort
-  simp only [map_smul, B, signedMurphyBasis_apply, AlgHom.toLinearMap_apply] at hshort
-  have hg := Fintype.linearIndependent_iffₛ.mp
-    (linearIndependent_permTensorActionAlgHom_signedMurphyElement R d n) _ 0
-    (by simpa only [Pi.zero_apply, zero_smul, Finset.sum_const_zero] using hshort)
-  have hzero : ∑ x with ¬d < (ofPartition x.1).rowLen 0, B.repr a x • B x = 0 := by
-    rw [Finset.sum_subtype (F := inferInstance) _ hfilter]
-    exact Finset.sum_eq_zero fun x _ => by simp only [B, hg x, Pi.zero_apply, zero_smul]
-  rw [← hsplit, hzero, add_zero]
-  exact hlong
+  -- The long and short parts of the signed Murphy basis together span the group algebra.
+  have hcod := Submodule.codisjoint_span_image_of_codisjoint B.span_eq
+    (isCompl_compl (x := {x | d < (ofPartition x.1).rowLen 0})).codisjoint
+  -- The short part meets the kernel trivially, as its operators are linearly independent.
+  have hdisj := Submodule.range_ker_disjoint (f := (permTensorActionAlgHom R d n).toLinearMap)
+    (linearIndependent_permTensorActionAlgHom_signedMurphyElement R d n)
+  refine (le_iff_eq_of_codisjoint_of_disjoint ?_ hdisj).mp
+    (span_signedMurphyElement_le_ker_permTensorActionAlgHom R d n)
+  convert hcod using 2
+  · ext a
+    simp [B, eq_comm]
+  · ext a
+    simp [B]
 
 variable (R d n) in
 /-- The image of the place action of `R[𝔖_n]` on `(R^d)^{⊗n}` is spanned by the operators of
@@ -339,17 +237,13 @@ theorem span_range_permTensorActionAlgHom_signedMurphyElement :
           (ofPartition x.1).rowLen 0 ≤ d} =>
         permTensorActionAlgHom R d n (signedMurphyElement R x.val.1 x.val.2.1 x.val.2.2)) =
       LinearMap.range (permTensorActionAlgHom R d n).toLinearMap := by
-  refine le_antisymm (Submodule.span_le.mpr ?_) ?_
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨_, rfl⟩
-  · rintro _ ⟨a, rfl⟩
-    rw [← (signedMurphyBasis R n).sum_repr a, map_sum]
-    refine Submodule.sum_mem _ fun x _ => ?_
-    rw [map_smul, signedMurphyBasis_apply, AlgHom.toLinearMap_apply]
-    by_cases h : d < (ofPartition x.1).rowLen 0
-    · rw [permTensorActionAlgHom_signedMurphyElement_eq_zero h, smul_zero]
-      exact zero_mem _
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨x, not_lt.mp h⟩, rfl⟩)
+  rw [(signedMurphyBasis R n).range_eq_span_comp,
+    Submodule.span_range_eq_span_range_comp_of_eq_zero
+      (Subtype.val : {x : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ) ×
+        StandardYoungTableau (ofPartition μ) // (ofPartition x.1).rowLen 0 ≤ d} → _) fun x hx => ?_]
+  · simp only [Function.comp_def, signedMurphyBasis_apply, AlgHom.toLinearMap_apply]
+  · rw [Function.comp_apply, signedMurphyBasis_apply, AlgHom.toLinearMap_apply]
+    exact permTensorActionAlgHom_signedMurphyElement_eq_zero (by simpa using hx) _ _
 
 variable (R d n) in
 /-- **The rank of the place image.** Over a nontrivial commutative ring `R`, the image of the

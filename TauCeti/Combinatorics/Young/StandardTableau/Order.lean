@@ -30,9 +30,7 @@ standard tableaux by transformed label contents in
 
 A standard Young tableau is also determined by the row of each of its labels
 (`TauCeti.StandardYoungTableau.rowIndex_injective`): the labels of a row are placed there in
-increasing order, so nothing is left to choose once the rows are known. Transposing, it is
-equally determined by the column of each of its labels
-(`TauCeti.StandardYoungTableau.colIndex_injective`).
+increasing order, so nothing is left to choose once the rows are known.
 
 In the language of the Specht modules, the injectivity says that distinct standard tableaux have
 distinct tabloids, and that is how
@@ -59,8 +57,6 @@ distinct tabloids, and that is how
   increase down each column and along each row is standard.
 * `TauCeti.StandardYoungTableau.rowIndex_injective`: a standard Young tableau is determined by the
   rows of its labels.
-* `TauCeti.StandardYoungTableau.colIndex_injective`: a standard Young tableau is determined by the
-  columns of its labels.
 
 ## References
 
@@ -320,15 +316,5 @@ theorem StandardYoungTableau.rowIndex_injective (μ : YoungDiagram) :
       simpa using congrArg Subtype.val (StrictMono.apply_eq (x := ⟨x, rfl⟩) hmono)
     simpa using hfix
   exact StandardYoungTableau.toTableau_injective (by rw [← hrel, hσ, relabel_one])
-
-/-- **A standard Young tableau is determined by the columns of its labels**: the columns of the
-labels are the rows of the labels in the transpose. -/
-theorem StandardYoungTableau.colIndex_injective (μ : YoungDiagram) :
-    Function.Injective fun T : StandardYoungTableau μ => colIndex T.toTableau := by
-  intro T U h
-  refine (StandardYoungTableau.transposeEquiv μ).injective
-    (StandardYoungTableau.rowIndex_injective μ.transpose (funext fun k => ?_))
-  simpa only [StandardYoungTableau.transposeEquiv_apply, StandardYoungTableau.transpose_toTableau,
-    rowIndex_transpose] using congrFun h _
 
 end TauCeti

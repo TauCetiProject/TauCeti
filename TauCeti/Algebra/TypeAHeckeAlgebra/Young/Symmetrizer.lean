@@ -60,7 +60,7 @@ row-superstandard tableau, and at `q = -1` to the signed sum over its row group.
   compatible with the transport along an equality of strand counts.
 * `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv_youngRowSymmetrizer_shapePartition`: classical
   `q = 1` specialization to `YoungTableau.rowSymmetrizer`.
-* `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv_youngRowSymmetrizer_neg_one_shapePartition`:
+* `YoungDiagram.groupAlgebraEquiv_youngRowSymmetrizer_neg_one_shapePartition`:
   classical `q = -1` specialization to the signed sum `∑ sgn(w) w` over the row group.
 
 ## References
@@ -430,14 +430,14 @@ open scoped Classical in
 /-- **Classical `q = -1` specialization:** `groupAlgebraEquiv` carries `youngRowSymmetrizer` at
 `q = -1` of the shape partition of `D` to the signed sum `∑ sgn(w) w` over the row group of the
 row-superstandard tableau of `D`. -/
-theorem groupAlgebraEquiv_youngRowSymmetrizer_neg_one_shapePartition (D : YoungDiagram)
-    (hq : (-1 : Rˣ) = (-1)⁻¹) :
-    groupAlgebraEquiv (permCoxeterSystem D.card) hq
+theorem _root_.YoungDiagram.groupAlgebraEquiv_youngRowSymmetrizer_neg_one_shapePartition
+    (D : YoungDiagram) :
+    groupAlgebraEquiv (permCoxeterSystem D.card) inv_neg_one.symm
         (youngRowSymmetrizer (R := R) (-1 : Rˣ) (shapePartition D)) =
       subgroupCharSum ((Units.coeHom R).comp (signLinearCharacter R _))
         (YoungTableau.rowSubgroup (StandardYoungTableau.rowSuperstandard D).toTableau) := by
   ext w
-  rw [← (permCoxeterSystem D.card).basisTw_repr_eq_coeff_groupAlgebraEquiv hq,
+  rw [← (permCoxeterSystem D.card).basisTw_repr_eq_coeff_groupAlgebraEquiv inv_neg_one.symm,
     basisTw_repr_youngRowSymmetrizer, subgroupCharSum_coeff]
   simp [Equiv.Perm.neg_one_pow_length_permCoxeterSystem]
 

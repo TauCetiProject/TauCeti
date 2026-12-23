@@ -326,13 +326,11 @@ theorem repr_permTensorActionAlgHom_tensorPowerBasis (a : MonoidAlgebra R (Equiv
     (tensorPowerBasis R n d).repr (permTensorActionAlgHom R n d a (tensorPowerBasis R n d I)) J =
       ∑ σ : Equiv.Perm (Fin d) with (∀ k, J (σ k) = I k), a.coeff σ := by
   classical
-  rw [permTensorActionAlgHom_eq_sum, LinearMap.sum_apply, map_sum, sum_apply, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  have hIJ : (J = fun i => I (σ.symm i)) ↔ ∀ k, J (σ k) = I k :=
+  have hIJ (σ : Equiv.Perm (Fin d)) : (J = fun i => I (σ.symm i)) ↔ ∀ k, J (σ k) = I k :=
     ⟨fun h k => by simp [h], fun h => funext fun i => by simp [← h]⟩
-  rw [LinearMap.smul_apply, permTensorAction_tensorPowerBasis, map_smul, Module.Basis.repr_self,
-    smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-  exact if_congr hIJ rfl rfl
+  simp only [permTensorActionAlgHom_eq_sum, LinearMap.sum_apply, LinearMap.smul_apply,
+    permTensorAction_tensorPowerBasis, map_sum, map_smul, Module.Basis.repr_self]
+  simp [Finset.sum_filter, Finsupp.single_apply, hIJ]
 
 namespace TensorWord
 

@@ -55,15 +55,21 @@ namespace TypeAHeckeAlgebra
 
 /-- At `q = -1`, the identification of the Hecke algebra with the symmetric group algebra carries
 Murphy's element `m_st` of a pair of standard tableaux to Murphy's signed element `y_st`. -/
-theorem groupAlgebraEquiv_murphyFamily_neg_one (hq : (-1 : Rˣ) = (-1)⁻¹) (μ : n.Partition)
+theorem groupAlgebraEquiv_murphyFamily_neg_one (μ : n.Partition)
     (s t : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    groupAlgebraEquiv (permCoxeterSystem n) hq (murphyFamily (R := R) (-1) n ⟨μ, s, t⟩) =
+    groupAlgebraEquiv (permCoxeterSystem n) inv_neg_one.symm
+        (murphyFamily (R := R) (-1) n ⟨μ, s, t⟩) =
       signedMurphyElement R μ s t := by
-  rw [murphyFamily_apply, groupAlgebraEquiv_cast, murphyElement_def, signedMurphyElement_def,
-    map_mul (groupAlgebraEquiv _ hq), map_mul (groupAlgebraEquiv _ hq), groupAlgebraEquiv_Tw,
-    groupAlgebraEquiv_Tw, groupAlgebraEquiv_youngRowSymmetrizer_neg_one_shapePartition,
-    toRowStandard_toTableau, toRowStandard_toTableau, relabelPerm_inv,
-    ← relabelPerm_inv _ t.toTableau, relabelPerm_rowSuperstandard, relabelPerm_rowSuperstandard]
+  -- The row Young conjugator of `u` is the inverse of the permutation `d(u)`.
+  have hconj (u : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+      rowYoungConjugator u.toTableau =
+        (relabelPerm u.toTableau (rowSuperstandard (YoungDiagram.ofPartition μ)).toTableau)⁻¹ := by
+    rw [relabelPerm_inv, relabelPerm_rowSuperstandard]
+  -- Transport the comparison to the labels of the diagram, then compare the three factors there.
+  rw [murphyFamily_apply, groupAlgebraEquiv_cast, signedMurphyElement_def]
+  congr 1
+  simp only [murphyElement_def, map_mul, groupAlgebraEquiv_Tw, toRowStandard_toTableau, hconj,
+    inv_inv, YoungDiagram.groupAlgebraEquiv_youngRowSymmetrizer_neg_one_shapePartition]
 
 end TypeAHeckeAlgebra
 
