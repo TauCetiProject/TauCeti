@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import Mathlib.Topology.LocalAtTarget
-import TauCeti.RepresentationTheory.EquivariantExtension
+import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
@@ -295,27 +295,14 @@ private theorem exists_mem_compactInduction_forall_mul_eq (g : G) {v : V}
   refine ⟨K, fun k hk ↦ (hK hk).1.1, ?_, ?_⟩
   · rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
     exact (hK hk).1.2
-  · -- The function supported on `H g K` with value `σ(h) v` at `h g k`.
-    have hcompat : σ.CosetCompatible H.subtype (fun _ : Unit ↦ g) K fun _ ↦ v :=
-      (σ.cosetCompatible_iff _ _ _ _).2 fun h _ _ hh ↦ hOv h (hK hh).2
-    let f : σ.coindV H.subtype :=
-      ⟨σ.cosetExtension H.subtype (fun _ : Unit ↦ g) K fun _ ↦ v,
-        mem_coindV.2 (σ.cosetExtension_mul_left _ _ _ _ hcompat)⟩
+  · obtain ⟨f, hfK, hfg, hfU⟩ := σ.exists_coindV_le_stabilizer_val_eq (K := (K : Subgroup G)) g
+      fun h hh ↦ hOv h (hK hh).2
     have hfs : f ∈ (σ.coind H.subtype).smoothVectors :=
-      mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, fun k hk ↦ mem_stabilizer.2 <|
-        Subtype.ext <| funext fun x ↦ σ.cosetExtension_mul_right _ _ _ _ x hk⟩
-    have hfU : coindSupport f ⊆
-        (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) := by
-      rw [coindSupport_def]
-      rintro _ ⟨x, hx, rfl⟩
-      obtain ⟨h, -, hh⟩ := not_not.1 (mt (σ.cosetExtension_eq_zero_of_not_exists _ _ _ _) hx)
-      refine ⟨_, ⟨_, QuotientGroup.eq.1 hh, rfl⟩, ?_⟩
-      simp [mul_assoc]
+      mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hfK⟩
     refine ⟨f, mem_compactInduction_iff.2 ⟨hfs, ?_⟩, hfU, fun k hk ↦ ?_⟩
     · exact ((hKc.image (continuous_const_mul g)).image hπ.continuous).of_isClosed_subset
         (isClosed_coindSupport_of_mem_smoothVectors hfs) hfU
-    · exact (σ.cosetExtension_mul_right _ _ _ _ g hk).trans
-        (σ.cosetExtension_apply_map _ _ _ _ hcompat ())
+    · rw [← coe_coind_apply, mem_stabilizer.1 (hfK hk), hfg]
 
 /-- A function `s` on the preimage of `Z` extends over a clopen subset `U` of `W`: there is a vector
 of compact induction supported in `U` which agrees with `s` wherever both `s` and `U` live. -/
