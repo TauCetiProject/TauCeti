@@ -53,8 +53,9 @@ When `(e₀, 1)` is tangent to `G*`, so `ℓ = 0`, the corresponding inequality 
 for ideals `A ≤ J` is the antitonicity `TauCeti.MvPolynomial.multiWeightHilbertFunction_le_of_le`
 of the Hilbert function, under the same positivity hypothesis on the weights.
 
-The computation of the Hilbert function of `J`, the stabilizer argument producing `G*`, and the
-remaining steps of the zero estimate are not treated here.
+The Hilbert function of `J` is computed in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction`; the stabilizer
+argument producing `G*` and the remaining steps of the zero estimate are not treated here.
 
 ## Main definitions
 

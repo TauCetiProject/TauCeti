@@ -28,7 +28,9 @@ does `g`, and `g_r ≤ f_r`. Applied to `g(X + c)` and the forward difference
 bounded by the forward differences `f(n + c) - f(n)` of a polynomial `f` of degree at most `r + 1`:
 `g` has degree at most `r`, and its coefficient of `X ^ r` is at most `c (r + 1)` times the
 coefficient of `X ^ (r + 1)` in `f`. This is how a bound on Hilbert functions by forward
-differences bounds the leading coefficients of Hilbert polynomials.
+differences bounds the leading coefficients of Hilbert polynomials. Applied in both directions, to
+`g ≤ f` and to `f ≤ g(X + c)`, it shows that a polynomial squeezed between `g` and a shift of `g`
+has the degree and the leading coefficient of `g`.
 
 ## Main results
 
@@ -47,6 +49,10 @@ differences bounds the leading coefficients of Hilbert polynomials.
   `g_r ≤ c (r + 1) f_{r+1}`.
 * `Polynomial.eq_zero_or_natDegree_lt_of_eventually_eval_add_le`: under the same bounds on `g`,
   either `g = 0` or `deg g < deg f`.
+* `Polynomial.natDegree_eq_of_eventually_eval_le_of_le_eval_add`,
+  `Polynomial.leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add`: if
+  `0 ≤ g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+  degree and the same leading coefficient.
 -/
 
 public section
@@ -201,5 +207,40 @@ theorem eq_zero_or_natDegree_lt_of_eventually_eval_add_le {f g : F[X]} {c : ℕ}
       le_antisymm hle (coeff_nonneg_of_eventually_eval_natCast_nonneg hg₀ hg), map_zero]
   · exact .inr ((natDegree_le_of_eventually_eval_add_le (r := f.natDegree - 1) (by omega) hg
       hfg).trans_lt (by omega))
+
+/-- **Degree of a polynomial squeezed between a polynomial and its shift.** If
+`0 ≤ g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+degree. -/
+theorem natDegree_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
+    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
+    (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
+    g.natDegree = f.natDegree := by
+  have hf : ∀ᶠ n : ℕ in atTop, 0 ≤ f.eval (n : F) := (hg.and hgf).mono fun _ h ↦ h.1.trans h.2
+  have hfg' : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ (taylor (c : F) g).eval (n : F) :=
+    hfg.mono fun n h ↦ by rwa [taylor_eval, ← Nat.cast_add]
+  refine le_antisymm (natDegree_le_of_eventually_eval_le le_rfl hg hgf) ?_
+  simpa using natDegree_le_of_eventually_eval_le (natDegree_taylor g (c : F)).le hf hfg'
+
+/-- **Leading coefficient of a polynomial squeezed between a polynomial and its shift.** If
+`0 ≤ g(n) ≤ f(n) ≤ g(n + c)` for all large natural numbers `n`, then `f` and `g` have the same
+leading coefficient. -/
+theorem leadingCoeff_eq_of_eventually_eval_le_of_le_eval_add {f g : F[X]} {c : ℕ}
+    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
+    (hgf : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ g.eval ((n + c : ℕ) : F)) :
+    g.leadingCoeff = f.leadingCoeff := by
+  have hdeg := natDegree_eq_of_eventually_eval_le_of_le_eval_add hg hgf hfg
+  have hf : ∀ᶠ n : ℕ in atTop, 0 ≤ f.eval (n : F) := (hg.and hgf).mono fun _ h ↦ h.1.trans h.2
+  have hfg' : ∀ᶠ n : ℕ in atTop, f.eval (n : F) ≤ (taylor (c : F) g).eval (n : F) :=
+    hfg.mono fun n h ↦ by rwa [taylor_eval, ← Nat.cast_add]
+  refine le_antisymm ?_ ?_
+  · rw [leadingCoeff, leadingCoeff, hdeg]
+    exact coeff_le_of_eventually_eval_le le_rfl hg hgf
+  · calc f.leadingCoeff = f.coeff g.natDegree := by rw [hdeg, coeff_natDegree]
+      _ ≤ (taylor (c : F) g).coeff g.natDegree :=
+        coeff_le_of_eventually_eval_le (f := taylor (c : F) g) (natDegree_taylor g _).le hf hfg'
+      _ = g.leadingCoeff := by
+        rw [← natDegree_taylor g (c : F), coeff_natDegree, leadingCoeff_taylor]
 
 end Polynomial
