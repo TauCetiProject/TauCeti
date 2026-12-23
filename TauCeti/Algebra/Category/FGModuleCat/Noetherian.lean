@@ -59,7 +59,10 @@ theorem isNoetherianObject_iff (M : FGModuleCat.{u} R) :
   refine fun N N' ↦ ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
   · have hx' : ((Subobject.ofMkLEMk _ _ h).hom.hom ⟨x, hx⟩ : N'.val).val = x :=
       congr($(Subobject.ofMkLEMk_comp h) ⟨x, hx⟩)
-    exact hx' ▸ Subtype.property _
-  · exact Subobject.mk_le_mk_of_comm (ofHom (Submodule.inclusion h)) rfl
+    rw [← hx']
+    exact SetLike.coe_mem _
+  · -- Both sides are the inclusion of `N` into `M`, by unfolding `ofHom`. The lemma `hom_hom_ofHom`
+    -- does not rewrite here: it is about maps to `of R M`, and the target is `M`.
+    exact Subobject.mk_le_mk_of_comm (ofHom (Submodule.inclusion h)) rfl
 
 end FGModuleCat

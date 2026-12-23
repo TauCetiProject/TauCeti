@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
-public import Mathlib.Order.WellFoundedSet
 
 /-!
 # Classes of subquotients in abelian `K₀`
@@ -73,7 +72,7 @@ theorem of_preimage {Y : C} (P : SubquotientPresentation A Y) (K : Subobject Y) 
 /-- If the values of an additive invariant `f` on the subobjects of `A` form a well-founded set, so
 do its values on the subobjects of a subquotient `Y` of `A`. For the quotient of `A` by an
 epimorphism, use `TauCeti.SubquotientPresentation.ofEpiTop`. -/
-theorem isWF_range_of_subquotientPresentation {G : Type*} [AddZeroClass G] [Preorder G]
+theorem isWF_range_of_subquotientPresentation {G : Type*} [AddZero G] [Preorder G]
     [AddLeftStrictMono G] (f : AbelianK0 C →+ G) {Y : C} (P : SubquotientPresentation A Y)
     (hf : (Set.range fun K : Subobject A ↦ f (of (K : C))).IsWF) :
     (Set.range fun K : Subobject Y ↦ f (of (K : C))).IsWF := by
