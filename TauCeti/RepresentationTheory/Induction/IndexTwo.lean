@@ -267,8 +267,8 @@ private noncomputable def resIndEquivOfIndexTwo (hindex : N.index = 2) {s : G} (
 
 /-- **If conjugation by an element outside a subgroup `N` of index two sends a linear
 character `ψ` of `N` to `φ`, then restricting to `N` the representation induced from `ψ`
-gives `ψ ⊞ φ`**, over every field. The isomorphism evaluates at the coset representatives
-`1` and `s`. Inversion and stability are the special cases `φ = ψ⁻¹` and `φ = ψ`. -/
+gives `ψ ⊞ φ`**, over every field. This asserts only that an isomorphism exists.
+Inversion and stability are the special cases `φ = ψ⁻¹` and `φ = ψ`. -/
 theorem nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two (hindex : N.index = 2)
     {s : G} (hs : s ∉ N) {ψ φ : N →* kˣ}
     (hφ : ∀ x y : N, (y : G) = s * x * s⁻¹ → ψ y = φ x) :

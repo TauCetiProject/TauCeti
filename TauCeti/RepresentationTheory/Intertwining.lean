@@ -54,6 +54,8 @@ taking invariants under it.
   restriction preserves and reflects equivalence of representations.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
+* `Representation.Equiv.ofEq`: equal representations on the same module are equivalent
+  via the identity map.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
 * `Representation.Equiv.prodCongr`: the product of two equivalences of representations.
 * `Representation.Equiv.dual`: the dual of an equivalence of representations.
@@ -505,7 +507,7 @@ variable {A G V : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
 theorem refl_symm : (Equiv.refl ρ).symm = Equiv.refl ρ :=
   (rfl)
 
-/-- Equality of actions transports the reflexive representation equivalence. -/
+/-- Equal representations on the same module are equivalent via the identity map. -/
 noncomputable def ofEq {ρ σ : Representation A G V} (h : ρ = σ) : Equiv ρ σ := by
   cases h
   exact Equiv.refl ρ
@@ -941,16 +943,14 @@ def ofClosureEqTop (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = �
   .mk f fun g => LinearMap.ext
     (((isIntertwiningMap_iff_of_closure_eq_top ρ σ hs f.toLinearMap).2 h).isIntertwining g)
 
-/-- The equivalence constructed from equivariance on generators acts by the given linear
-equivalence. -/
+/-- The representation equivalence `ofClosureEqTop` acts by the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (v : V) :
     ofClosureEqTop f hs h v = f v :=
   (rfl)
 
-/-- The inverse of the equivalence constructed from equivariance on generators acts by the inverse
-of the given linear equivalence. -/
+/-- The inverse of `ofClosureEqTop` acts by the inverse of the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_symm_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (w : W) :
