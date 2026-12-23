@@ -73,6 +73,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
 * `TauCeti.transpose_submatrix_mul_sub_mem_span_of_mem_besselS`: for `s ∈ S` and any matrix `A`,
   `A s f_b - A f_b` is a combination of the `A f_c` with `c < b`.
+* `Matrix.frameMinor_map`: leading principal minors commute with applying a ring homomorphism.
+  In particular, integral frame minors can be computed after reduction to a residue ring.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
@@ -99,6 +101,10 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   with entrywise ring maps.
 
 ## References
+
+The ring-map lemmas are adapted from `New.Filling.leadingMinor_frameGram_map` in
+`src/New/Spanning/MainTerm/EnergyEstimate.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 The definitions of `𝒩_{<l}`, `𝒩_l`, `Q_l` and `σ`, and the plan of the proofs,
 follow the Lean project grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
@@ -580,6 +586,12 @@ def frameMinor (j : Fin (ϱ + 2)) : R :=
 theorem frameMinor_def (j : Fin (ϱ + 2)) :
     frameMinor T γ j = ((frameGram T γ).submatrix (Fin.castLE j.is_le) (Fin.castLE j.is_le)).det :=
   (rfl)
+
+/-- The leading principal minors of the frame Gram matrix commute with applying a ring
+homomorphism. -/
+@[simp] theorem frameMinor_map {R' : Type*} [CommRing R'] (f : R →+* R') (j : Fin (ϱ + 2)) :
+    frameMinor (T.map f) (γ.map f) j = f (frameMinor T γ j) := by
+  rw [frameMinor_def, frameMinor_def, frameGram_map, f.map_det_submatrix]
 
 /-- `δ_j(γ)` is the minor of `J γ` on the first `j` frame vectors. -/
 theorem frameMinor_eq_det_submatrix (j : Fin (ϱ + 2)) :
