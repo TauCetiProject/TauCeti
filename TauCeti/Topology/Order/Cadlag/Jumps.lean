@@ -77,13 +77,9 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
     ∃ (v : ℕ) (p : Fin (v + 1) → X), p 0 = ⊥ ∧ p (Fin.last v) = T ∧ StrictMono p ∧
       ∀ i : Fin v, ∀ s ∈ Ico (p i.castSucc) (p i.succ), ∀ r ∈ Ico (p i.castSucc) (p i.succ),
         dist (f s) (f r) < ε := by
-  classical
   -- The partition consists of the `ε / 2`-oscillation exit times before `T`, followed by `T`.
   set τ := TauCeti.oscillationExit f (ε / 2) with hτ
-  have hex : ∃ n, (T : WithTop X) ≤ τ n :=
-    (hf.eventually_lt_oscillationExit (half_pos hε) T).exists.imp fun _ h ↦ h.le
-  set v := Nat.find hex
-  have hτT : ∀ n < v, τ n < T := fun n hn ↦ not_le.1 (Nat.find_min hex hn)
+  obtain ⟨v, hTv, hτT⟩ := hf.exists_le_oscillationExit_and_forall_lt (half_pos hε) T
   let q : ℕ → X := fun n ↦ min ((τ n).untopD T) T
   have hq (n : ℕ) : (q n : WithTop X) = min (τ n) T := by
     cases h : τ n <;> simp [q, h]
@@ -97,22 +93,19 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
     exact min_eq_left (WithTop.coe_le_coe.2 bot_le)
   · dsimp only
     rw [← WithTop.coe_eq_coe, Fin.val_last, hq]
-    exact min_eq_right (Nat.find_spec hex)
+    exact min_eq_right hTv
   · refine Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_
     rw [← WithTop.coe_lt_coe, Fin.val_succ, Fin.val_castSucc, hq_lt i.isLt, hq, hτ_succ]
     exact lt_min (hf.lt_oscillationExitAfter (half_pos hε) (hτT i i.isLt).ne_top) (hτT i i.isLt)
-  -- On `[p i, p (i + 1)) ⊆ [τ i, τ (i + 1))`, values stay within `ε / 2` of `f (τ i)`.
+  -- Two values on `[p i, p (i + 1)) ⊆ [τ i, τ (i + 1))` are at distance less than `2 (ε / 2)`.
   simp only [Fin.val_succ, Fin.val_castSucc] at hs hr
-  have hupper : ((q (i + 1) : X) : WithTop X) ≤ TauCeti.oscillationExitAfter f (ε / 2) (τ i) := by
-    rw [hq, ← hτ_succ]
-    exact min_le_left _ _
-  have hdist {s : X} (hs : s ∈ Ico (q i) (q (i + 1))) : dist (f s) (f (τ i).untopA) < ε / 2 := by
-    refine TauCeti.dist_lt_of_lt_oscillationExitAfter (half_pos hε) ?_
-      ((WithTop.coe_lt_coe.2 hs.2).trans_le hupper)
-    rw [← hq_lt i.isLt]
-    exact WithTop.coe_le_coe.2 hs.1
-  have := dist_triangle_right (f s) (f r) (f (τ i).untopA)
-  linarith [hdist hs, hdist hr]
+  have hmem {s : X} (hs : s ∈ Ico (q i) (q (i + 1))) :
+      (s : WithTop X) ∈ Ico (τ i) (TauCeti.oscillationExitAfter f (ε / 2) (τ i)) := by
+    rw [← hτ_succ, ← hq_lt i.isLt]
+    exact ⟨WithTop.coe_le_coe.2 hs.1,
+      (WithTop.coe_lt_coe.2 hs.2).trans_le ((hq _).trans_le (min_le_left _ _))⟩
+  exact (TauCeti.dist_lt_two_mul_of_mem_Ico_oscillationExitAfter (half_pos hε) (hmem hs)
+    (hmem hr)).trans_eq (mul_div_cancel₀ ε two_ne_zero)
 
 /-- For `ε > 0` and every horizon `T`, there is a finite set of times such that the increment of a
 càdlàg path over `(x, y]`, with `y ≤ T`, has size less than `ε` as soon as `(x, y]` contains none

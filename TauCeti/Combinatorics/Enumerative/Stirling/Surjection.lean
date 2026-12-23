@@ -10,6 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Algebra.Group.BackwardDiff
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
+import TauCeti.Data.Finite.Equiv
 import TauCeti.Order.Partition.Surjection
 
 /-!
@@ -49,11 +50,7 @@ theorem card_surjective_eq_factorial_mul_stirlingSecond (α β : Type*) [Fintype
   -- otherwise.
   have h (P : Finpartition (univ : Finset α)) : Nat.card (P.parts ≃ β) =
       if #P.parts = Fintype.card β then (Fintype.card β).factorial else 0 := by
-    split_ifs with hP
-    · rw [Nat.card_eq_fintype_card, Fintype.card_equiv (Fintype.equivOfCardEq (by
-        rw [Fintype.card_coe, hP])), Fintype.card_coe, hP]
-    · rw [Nat.card_eq_zero]
-      exact Or.inl ⟨fun e ↦ hP (by rw [← Fintype.card_coe, Fintype.card_congr e])⟩
+    rw [Nat.card_equiv, Nat.card_eq_fintype_card, Fintype.card_coe, Nat.card_eq_fintype_card]
   rw [← Nat.card_congr Finpartition.labelledEquivSurjective, Nat.card_sigma,
     Fintype.sum_congr _ _ h, ← sum_filter, sum_const, smul_eq_mul, mul_comm,
     card_finpartition_filter_card_parts, card_univ]
