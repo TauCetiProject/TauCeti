@@ -20,20 +20,19 @@ at most `errorScale (log b)⁵`) follows from three statements about a target sp
 lattice, a source and translates of the source into the target: Theorem A (short integral source
 vectors span, and their images have small index), Theorem B (few translates fill most of the
 target) and Theorem C (a large independent family of target vectors has a large covolume or a
-large index). Theorem C in turn follows from main's bound
-`finrank_mul_sub_le_covolume_add_two_mul_index` for one twist per pair `ι`.
+large index). Theorem C in turn follows from
+`AdmissibleData.finrank_mul_sub_le_covolume_add_two_mul_index` (`OneSidedBound/LongForms.lean`)
+for one twist per pair `ι`.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.mainInequality_of_theorems`: the main inequality from
-  Theorems A, B and C, through `weightedRemainder_le_of_short_spanning_images`.
-* `TauCeti.OneSidedBound.AdmissibleData.theoremC_of_inputs`: Theorem C from auxiliary vectors,
-  twists and the height of the chain ratio.
+* `TauCeti.OneSidedBound.AdmissibleData.mainInequality_of_span_of_index_of_covolume`: the main
+  inequality from Theorems A, B and C.
 * `TauCeti.OneSidedBound.AdmissibleData.mainInequality_of_chain_inputs`: the main inequality from
   Theorems A and B, the inputs of Theorem C and the factorization of the chain ratio with bounds
   on its factors.
 * `TauCeti.OneSidedBound.AdmissibleData.mainInequality_of_lift_bounds`: the same with the
-  single-lift bounds in the form of the lift budget (`Chain/LiftBudget.lean`).
+  single-lift heights bounded by the scales of `OneSidedBound/Chain/LiftBudget.lean`.
 
 ## Provenance
 
@@ -42,8 +41,8 @@ Adapted from `New.star_inequality` in `src/New/Reduction/MainInequality.lean` an
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0), which
 descends from https://github.com/lsernau/grh-lean. There Theorems A, B and C are proved for
 the concrete target forms; here they are hypotheses about any twisted lattice, translates and
-integral source vectors, in the normalization of main's `MainInequality.lean` and
-`LongForms.lean`. The chain-input forms follow the use of
+integral source vectors, in the normalization of `OneSidedBound/MainInequality.lean` and
+`OneSidedBound/LongForms.lean`. The chain-input forms follow the use of
 `New.Data.heightLe_chainDeterminant_one_div` in `src/New/Determinant/Twist/LongForms.lean` of the
 same repository and commit.
 -/
@@ -71,8 +70,8 @@ source vectors:
 * `hC` (Theorem C): every independent family of at least `(1 - 4/b²) dim V` target vectors of
   covolume at most `c` and index at most `δ` has `dim V (H - 3 errorScale (log b)⁴) ≤ c + 2δ`.
 Here `H` is the main amount and `m R` the weighted total remainder. -/
-theorem mainInequality_of_theorems {T C U V ι : Type*} [One T] [Fintype C] [AddCommGroup U]
-    [Module ℂ U] [AddCommGroup V] [Module ℂ V] {S : T → Type*}
+theorem mainInequality_of_span_of_index_of_covolume {T C U V ι : Type*} [One T] [Fintype C]
+    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] {S : T → Type*}
     [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
     (L : TwistedLattice S C V) (f : ι → U →ₗ[ℂ] V) (integral : Set U)
     (hB : 0 < finrank ℂ V ∧ ∃ t : Finset ι,
@@ -91,7 +90,7 @@ theorem mainInequality_of_theorems {T C U V ι : Type*} [One T] [Fintype C] [Add
       finrank ℂ V * (D.mainAmount - 3 * D.errorScale * log D.b ^ 4) ≤ c + 2 * δ) :
     D.MainInequality := by
   obtain ⟨hd, t, hcount, hspan⟩ := hB
-  have hb : 64 ≤ log (D.b : ℝ) := (le_max_left _ _).trans D.max_le_log_b
+  have hb := D.sixty_four_le_log_b
   have hA : 0 ≤ D.errorScale := by rw [D.errorScale_def]; positivity
   have hH : 0 ≤ D.mainAmount + D.errorScale * log D.b ^ 4 :=
     add_nonneg D.mainAmount_nonneg (mul_nonneg hA (pow_nonneg (by linarith) _))
@@ -107,47 +106,15 @@ theorem mainInequality_of_theorems {T C U V ι : Type*} [One T] [Fintype C] [Add
   rw [hAa]
   rwa [iSup_congr fun s ↦ iSup_congr fun (_ : s ∈ t) ↦ Submodule.map_top (f s)]
 
-/-- **Theorem C from its inputs**, the form `hC` of `mainInequality_of_theorems` of
-`finrank_mul_sub_le_covolume_add_two_mul_index`, with the error scale `errorScale`. The inputs are
-fixed before the family `y`:
-* auxiliary vectors `Aux` spanning the target, whose twisted lifts scaled by `γ ι` are integral
-  at `ι` and its conjugate (`hint`) and whose untwisted lifts are short (`hshort`);
-* one allowed twist `tw ι` for each pair `ι`, with injective lifts, and the height of the
-  denominators `|γ ι|⁻²` at most `b` (`hdenom`);
-* the height of `Z(1) / Z(tw ι)`, the ratio of the squared Gram determinants of the untwisted and
-  twisted lifts, at most `dim V (b + errorScale (log b)⁴ - H)` (`hchain`). -/
-theorem theoremC_of_inputs {T C V : Type*} [One T] [Fintype C] [NormedAddCommGroup V]
-    [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {S : T → Type*}
-    [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
-    (L : TwistedLattice S C V) {Aux : Set V} (hAux : Submodule.span ℂ Aux = ⊤)
-    (tw : PrimePadicIso → T) (htw : ∀ ι, L.allowed (tw ι) ι.primeIndex) (γ : PrimePadicIso → ℂˣ)
-    (href : Function.Injective (L.lift 1)) (hinj : ∀ ι, Function.Injective (L.lift (tw ι)))
-    (hint : ∀ ι z, z ∈ Aux →
-      L.lift (tw ι) ((γ ι : ℂ) • z) ∈ L.integral (tw ι) ι (htw ι) ∧
-      L.lift (tw ι) ((γ ι : ℂ) • z) ∈ L.integral (tw ι) ι.conj (by simpa using htw ι))
-    (hshort : ∀ (σ : ℂ ≃+* ℂ) z, z ∈ Aux →
-      L.normSqAt σ z ≤ exp (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2))
-    (hdenom : HeightLe (fun ι ↦ ((‖(γ ι : ℂ)‖ ^ 2 : ℝ) : ℂ)⁻¹) D.b)
-    (hchain : HeightLe (fun ι ↦ (((L.lift 1).normDet ^ 2 / (L.lift (tw ι)).normDet ^ 2 : ℝ) : ℂ))
-      (finrank ℂ V * (D.b + D.errorScale * log D.b ^ 4 - D.mainAmount)))
-    {n : ℕ} {y : Fin n → V} {c δ : ℝ} (hy : LinearIndependent ℂ y)
-    (hn : (1 - 4 / (D.b : ℝ) ^ 2) * finrank ℂ V ≤ (n : ℝ)) (hc : L.CovolumeLE y c)
-    (hδ : IndexLe L.integralVectors y δ) :
-    finrank ℂ V * (D.mainAmount - 3 * D.errorScale * log D.b ^ 4) ≤ c + 2 * δ := by
-  have h := D.finrank_mul_sub_le_covolume_add_two_mul_index (H := D.mainAmount) hc hδ hy
-    (by simpa using hn) (eq_top_mono (Submodule.span_mono Set.subset_union_right) hAux) tw htw γ
-    href hinj hint hshort hdenom (by rwa [D.errorScale_def] at hchain)
-  simpa only [D.errorScale_def, mul_assoc] using h
-
 /-- **The main inequality from the chain inputs.** Theorems A and B (`hB`, `hAa`, `hAb`) are as
-in `mainInequality_of_theorems`. Theorem C is replaced by its inputs for one twist `tw ι` per pair
-`ι`: auxiliary vectors `Aux` spanning `V` with scalars `γ ι` as in `theoremC_of_inputs`
-(`hint`, `hshort`, `hdenom`); a factorization `hfactor` of the ratio of Gram determinants
-`normDet (L.lift (tw ι)) ^ 2 / normDet (L.lift 1) ^ 2` as `(N^e ∏ R)^d ∏_j Z'_j / Z₀'_j` over the
-`2^e` lifts of the chain, with inverse ratios `R` of height at most `x₁` (`hR`); and single-lift
-ratios `Z₀'_j / Z'_j` of height at most `d (errorScale (log b)⁴ / 2^e - k · directionAmount)`
-(`hsingle`), `d = dim V`. `heightLe_div_of_chain_factorization` gives the height of the chain
-ratio, `theoremC_of_inputs` gives Theorem C, and `mainInequality_of_theorems` concludes. -/
+in `mainInequality_of_span_of_index_of_covolume`. Theorem C is replaced by its inputs for one
+twist `tw ι` per pair `ι`: auxiliary vectors `Aux` spanning `V`, whose twisted lifts scaled by
+`γ ι` are integral at `ι` and its conjugate (`hint`) and whose untwisted lifts are short
+(`hshort`), with the height of `|γ ι|⁻²` at most `b` (`hdenom`); a factorization `hfactor` of
+the ratio of Gram determinants `normDet (L.lift (tw ι)) ^ 2 / normDet (L.lift 1) ^ 2` as
+`(N^e ∏ R)^d ∏_j Z'_j / Z₀'_j` over the `2^e` lifts of the chain, with inverse ratios `R` of
+height at most `x₁` (`hR`); and single-lift ratios `Z₀'_j / Z'_j` of height at most
+`d (errorScale (log b)⁴ / 2^e - k · directionAmount)` (`hsingle`), `d = dim V`. -/
 theorem mainInequality_of_chain_inputs {T C V ι : Type*} [One T] [Fintype C]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {U : Type*}
     [AddCommGroup U] [Module ℂ U] {S : T → Type*}
@@ -190,19 +157,25 @@ theorem mainInequality_of_chain_inputs {T C V ι : Type*} [One T] [Fintype C]
     (Z₀ := (L.lift 1).normDet ^ 2) (Z := fun ι ↦ (L.lift (tw ι)).normDet ^ 2)
     (D.errorScale * log D.b ^ 4) (((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) * D.directionAmount)
     hR hsingle hfactor
-  refine D.mainInequality_of_theorems L f integral hB hAa hAb fun hy hn hc hδ ↦
-    D.theoremC_of_inputs L hAux tw htw γ href hinj hint hshort hdenom ?_ hy hn hc hδ
-  convert hchain using 3
-  rw [D.mainAmount_def]
-  push_cast
-  ring
+  have hchain' : HeightLe
+      (fun ι ↦ (((L.lift 1).normDet ^ 2 / (L.lift (tw ι)).normDet ^ 2 : ℝ) : ℂ))
+      (finrank ℂ V * (D.b + D.errorScale * log D.b ^ 4 - D.mainAmount)) := by
+    convert hchain using 3
+    rw [D.mainAmount_def]
+    push_cast
+    ring
+  -- Theorem C from `finrank_mul_sub_le_covolume_add_two_mul_index`, then Theorems A, B and C.
+  refine D.mainInequality_of_span_of_index_of_covolume L f integral hB hAa hAb
+    fun hy hn hc hδ ↦ ?_
+  simpa only [D.errorScale_def, mul_assoc] using
+    D.finrank_mul_sub_le_covolume_add_two_mul_index (H := D.mainAmount) hc hδ hy
+      (by simpa using hn) (eq_top_mono (Submodule.span_mono Set.subset_union_right) hAux) tw htw γ
+      href hinj hint hshort hdenom (by rwa [D.errorScale_def] at hchain')
 
 /-- **The main inequality from single-lift bounds.** As `mainInequality_of_chain_inputs`, with the
-height of each single-lift ratio `Z₀'_j / Z'_j` bounded by `Bj j + d B'j j` (`hsingle`, the form of
-`TauCeti.PrimePadicIso.HeightLe.normDet_sq_div_of_smul_adjoint_comp_eq`), where
+height of each single-lift ratio `Z₀'_j / Z'_j` bounded by `Bj j + d B'j j` (`hsingle`), where
 `Bj j ≤ d (3 archimedeanHeightUnit + 3^{e'} denominatorBudget)` and
-`B'j j ≤ 10 · 2^e x₁ + k mainPairHeightBound`. These fit the single-lift budget by
-`add_mul_le_singleLiftBudget`. -/
+`B'j j ≤ 10 · 2^e x₁ + k (6 denominatorBudget - directionAmount)`. -/
 theorem mainInequality_of_lift_bounds {T C V ι : Type*} [One T] [Fintype C]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {U : Type*}
     [AddCommGroup U] [Module ℂ U] {S : T → Type*}
@@ -237,7 +210,8 @@ theorem mainInequality_of_lift_bounds {T C V ι : Type*} [One T] [Fintype C]
     (hBj : ∀ j, Bj j ≤
       finrank ℂ V * (3 * D.archimedeanHeightUnit + (3 ^ D.e' : ℕ) * D.denominatorBudget))
     (hB'j : ∀ j, B'j j ≤
-      10 * (2 ^ D.e : ℕ) * D.x₁ + (3 ^ D.e' + 1 - 2 ^ D.e : ℕ) * D.mainPairHeightBound)
+      10 * (2 ^ D.e : ℕ) * D.x₁ +
+        (3 ^ D.e' + 1 - 2 ^ D.e : ℕ) * (6 * D.denominatorBudget - D.directionAmount))
     (hfactor : ∀ ι, (L.lift (tw ι)).normDet ^ 2 / (L.lift 1).normDet ^ 2 =
       ((N ι : ℝ) ^ (e : ℝ) *
         (∏ p ∈ Finset.univ.filter (fun p : Fin (2 ^ D.e) × Fin (2 ^ D.e) ↦ p.1 < p.2),
@@ -245,7 +219,7 @@ theorem mainInequality_of_lift_bounds {T C V ι : Type*} [One T] [Fintype C]
     D.MainInequality :=
   D.mainInequality_of_chain_inputs L f integral hB hAa hAb hAux tw htw γ href hinj hint hshort
     hdenom hN e hR (fun j ↦ (hsingle j).mono
-      (D.add_mul_le_singleLiftBudget (hBj j) (hB'j j)) fun _ ↦ le_rfl) hfactor
+      (D.add_mul_le_mul_errorScale_div_sub (hBj j) (hB'j j)) fun _ ↦ le_rfl) hfactor
 
 end AdmissibleData
 
