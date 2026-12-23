@@ -24,8 +24,8 @@ The height budget is that of `New.Data.heightLe_chainDeterminant_one_div` in
 The determinant comparison uses `LinearMap.normDet_sq_div_eq_pow_mul_prod`.
 
 For lifts `Θ_ϑ : Y → V_ϑ`, gluing maps `G_ϑ : F → V_ϑ` and an injective `Θ° : Y → F` with
-`c_ϑ G_ϑ* Θ_ϑ = Θ°`, the comparison operators `N G_ϑ G_ϑ*` compressed to the ranges of `Θ_ϑ` have
-determinants `Δ(ϑ)` with
+`c_ϑ G_ϑ* Θ_ϑ = Θ°`, the comparison operators `N G_ϑ G_ϑ*`, `N ≠ 0`, compressed to the ranges of
+`Θ_ϑ` have determinants `Δ(ϑ)` with
 `normDet (Θ_1) ^ 2 / normDet (Θ_ϑ) ^ 2 = Δ(ϑ) / Δ(1) · (|c_ϑ|² / |c_1|²)^d`, `d = dim Y`.
 Bounds on the conjugates of `Δ(1)`, on `Δ(ξ_ι)` at the pairs `ι` and on the height of
 the scalar ratios then bound the height of the Gram determinant ratios
@@ -87,9 +87,9 @@ open Module LinearMap in
 of lifts `Θ_ϑ : Y → W_ϑ` compared through gluing maps `G_ϑ : F → W_ϑ` with `c_ϑ G_ϑ* Θ_ϑ = Θ°`
 for an injective `Θ° : Y → F`. Let `Δ(ϑ)` be the determinant of `N G_ϑ G_ϑ*` compressed to the
 range of `Θ_ϑ`, `N ≠ 0`. If every conjugate of `Δ(1)` is at most `e^A`, `|ι(Δ(ξ_ι))| ≤ e^{e_ℓ}`
-for the twists `ξ_ι = θ ι`, `A + ∑_{ℓ ∈ S} e_ℓ ≤ B`, and the ratios `|c_{ξ_ι}|² / |c_1|²` have
-height at most `B'`, then the Gram determinant ratios have height at most `B + d B'`,
-`d = dim Y`. -/
+for the twists `ξ_ι = θ ι` with `ℓ = ℓ(ι)` the prime of `ι`, `A + ∑_{ℓ ∈ S} e_ℓ ≤ B` for every
+finite set `S` of primes, and the ratios `|c_{ξ_ι}|² / |c_1|²` have height at most `B'`, then the
+Gram determinant ratios have height at most `B + d B'`, `d = dim Y`. -/
 theorem HeightLe.normDet_sq_div_of_smul_adjoint_comp_eq {Y F : Type*} [NormedAddCommGroup Y]
     [InnerProductSpace ℂ Y] [FiniteDimensional ℂ Y] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
     [FiniteDimensional ℂ F] {Tw : Type*} [One Tw] {W : Tw → Type*}
