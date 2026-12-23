@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Free.Basic
 public import TauCeti.CategoryTheory.Monoidal.Free.CircleCentral.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.SelfDual
+import TauCeti.CategoryTheory.Monoidal.Coherence
 
 /-!
 # Normal forms in the free monoidal category on a self-duality with central circle
@@ -27,7 +29,6 @@ factors are on the left, and here they are on the right.
 
 ## Main definitions
 
-* `TauCeti.CircleCentralSelfDualityCat.ofWord`: the object given by a bracketed word.
 * `TauCeti.CircleCentralSelfDualityCat.normalizeIso`: its identification with a tensor power.
 * `TauCeti.CircleCentralSelfDualityCat.normalForm`: the normal form of a morphism.
 
@@ -55,97 +56,9 @@ public section
 
 open CategoryTheory MonoidalCategory
 
-namespace CategoryTheory.FreeMonoidalCategory
-
-/-- The number of generators in a word, added to `n`. The recursion is chosen so that both
-bracketings of a triple tensor product give the same number by definition. -/
-@[expose, reducible] def addLength : FreeMonoidalCategory Unit → ℕ → ℕ
-  | .of _, n => n + 1
-  | .unit, n => n
-  | .tensor X Y, n => addLength X (addLength Y n)
-
-theorem le_addLength (X : FreeMonoidalCategory Unit) (n : ℕ) : n ≤ X.addLength n := by
-  induction X generalizing n with
-  | of => exact Nat.le_succ n
-  | unit => exact le_rfl
-  | tensor X Y hX hY => exact (hY n).trans (hX _)
-
-end CategoryTheory.FreeMonoidalCategory
-
 namespace TauCeti
 
-section Coherence
-
-/-! The structure isomorphisms of a monoidal category, after the reassociation used in
-`TauCeti.CircleCentralSelfDualityCat.normalizeIso`. They are stated for arbitrary objects, so that
-`simp` does not rewrite them into the structure isomorphisms of the free category. -/
-
-universe v u
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {x y z N A B D : C}
-
-private theorem coherence_id (a : x ⊗ N ≅ A) : 𝟙 x ▷ N ≫ a.hom = a.hom ≫ 𝟙 A := by simp
-
-private theorem coherence_α_hom (a : z ⊗ N ≅ A) (b : y ⊗ A ≅ B) (c : x ⊗ B ≅ D) :
-    (α_ x y z).hom ▷ N ≫ (α_ x (y ⊗ z) N ≪≫
-      whiskerLeftIso x (α_ y z N ≪≫ whiskerLeftIso y a ≪≫ b) ≪≫ c).hom =
-    (α_ (x ⊗ y) z N ≪≫ whiskerLeftIso (x ⊗ y) a ≪≫
-      α_ x y A ≪≫ whiskerLeftIso x b ≪≫ c).hom ≫ 𝟙 D := by
-  simp
-
-private theorem coherence_α_inv (a : z ⊗ N ≅ A) (b : y ⊗ A ≅ B) (c : x ⊗ B ≅ D) :
-    (α_ x y z).inv ▷ N ≫ (α_ (x ⊗ y) z N ≪≫ whiskerLeftIso (x ⊗ y) a ≪≫
-      α_ x y A ≪≫ whiskerLeftIso x b ≪≫ c).hom =
-    (α_ x (y ⊗ z) N ≪≫
-      whiskerLeftIso x (α_ y z N ≪≫ whiskerLeftIso y a ≪≫ b) ≪≫ c).hom ≫ 𝟙 D := by
-  simp
-
-private theorem coherence_l_hom (a : x ⊗ N ≅ A) : (λ_ x).hom ▷ N ≫ a.hom =
-    (α_ (𝟙_ C) x N ≪≫ whiskerLeftIso (𝟙_ C) a ≪≫ λ_ A).hom ≫ 𝟙 A := by
-  simp
-
-private theorem coherence_l_inv (a : x ⊗ N ≅ A) :
-    (λ_ x).inv ▷ N ≫ (α_ (𝟙_ C) x N ≪≫ whiskerLeftIso (𝟙_ C) a ≪≫ λ_ A).hom = a.hom ≫ 𝟙 A := by
-  simp
-
-private theorem coherence_ρ_hom (a : x ⊗ N ≅ A) : (ρ_ x).hom ▷ N ≫ a.hom =
-    (α_ x (𝟙_ C) N ≪≫ whiskerLeftIso x (λ_ N) ≪≫ a).hom ≫ 𝟙 A := by
-  simp
-
-private theorem coherence_ρ_inv (a : x ⊗ N ≅ A) :
-    (ρ_ x).inv ▷ N ≫ (α_ x (𝟙_ C) N ≪≫ whiskerLeftIso x (λ_ N) ≪≫ a).hom = a.hom ≫ 𝟙 A := by
-  simp
-
-private theorem coherence_cup (V : C) [ExactPairing V V] (n : ℕ) :
-    (λ_ (tensorPow V n)).inv ≫ η_ V V ▷ tensorPow V n ≫ (α_ V V (tensorPow V n) ≪≫
-      whiskerLeftIso V (Iso.refl (V ⊗ tensorPow V n)) ≪≫ Iso.refl (V ⊗ V ⊗ tensorPow V n)).hom =
-    (λ_ (tensorPow V n)).inv ≫ η_ V V ▷ tensorPow V n ≫ (α_ V V (tensorPow V n)).hom := by
-  simp
-
-private theorem coherence_cap (V : C) [ExactPairing V V] (n : ℕ) :
-    (α_ V V (tensorPow V n) ≪≫ whiskerLeftIso V (Iso.refl (V ⊗ tensorPow V n)) ≪≫
-      Iso.refl (V ⊗ V ⊗ tensorPow V n)).inv ≫ ε_ V V ▷ tensorPow V n ≫ (λ_ (tensorPow V n)).hom =
-    (α_ V V (tensorPow V n)).inv ≫ ε_ V V ▷ tensorPow V n ≫ (λ_ (tensorPow V n)).hom := by
-  simp
-
-end Coherence
-
 namespace CircleCentralSelfDualityCat
-
-/-- The object of `CircleCentralSelfDualityCat` given by a bracketed word in the generator. -/
-abbrev ofWord (X : FreeMonoidalCategory Unit) : CircleCentralSelfDualityCat :=
-  quotientFunctor.obj
-    ((TensorSignature.Presented.quotientFunctor FreeSelfDualityCat.Rel).obj ⟨X⟩)
-
-/-- The object of the word with one letter is the generator. -/
-theorem ofWord_of (u : Unit) : ofWord (.of u) = generator := (rfl)
-
-/-- The object of the unit word is the unit. -/
-theorem ofWord_unit : ofWord .unit = 𝟙_ _ := (rfl)
-
-/-- The object of a tensor product of words is the tensor product of the objects. -/
-theorem ofWord_tensor (X Y : FreeMonoidalCategory Unit) :
-    ofWord (.tensor X Y) = ofWord X ⊗ ofWord Y := (rfl)
 
 /-- A word, tensored with a tensor power of the generator, is a tensor power of the generator. -/
 def normalizeIso : (X : FreeMonoidalCategory Unit) → (n : ℕ) →
@@ -165,17 +78,20 @@ theorem normalForm_def {X Y : FreeMonoidalCategory Unit} (f : ofWord X ⟶ ofWor
   (rfl)
 
 /-- The generator, tensored with a tensor power, is by definition the next tensor power. -/
+@[simp]
 theorem normalizeIso_of (u : Unit) (n : ℕ) :
     normalizeIso (.of u) n = Iso.refl (generator ⊗ tensorPow generator n) :=
   (rfl)
 
 /-- The identification of the unit word is the left unitor. -/
-theorem normalizeIso_unit (n : ℕ) : normalizeIso .unit n = λ_ (tensorPow generator n) :=
+@[simp]
+theorem normalizeIso_unit (n : ℕ) : normalizeIso (𝟙_ _) n = λ_ (tensorPow generator n) :=
   (rfl)
 
 /-- The identification of a tensor product of words applies the two identifications in turn. -/
+@[simp]
 theorem normalizeIso_tensor (X Y : FreeMonoidalCategory Unit) (n : ℕ) :
-    normalizeIso (.tensor X Y) n = α_ (ofWord X) (ofWord Y) (tensorPow generator n) ≪≫
+    normalizeIso (X ⊗ Y) n = α_ (ofWord X) (ofWord Y) (tensorPow generator n) ≪≫
       whiskerLeftIso (ofWord X) (normalizeIso Y n) ≪≫ normalizeIso X (Y.addLength n) :=
   (rfl)
 
@@ -218,24 +134,33 @@ theorem normalForm_injective :
 
 /-- Adding a word on the right of a morphism replaces the additional strands of its normal form by
 more additional strands. -/
+@[simp]
 theorem normalForm_whiskerRight (f : ofWord X ⟶ ofWord Y) (n : ℕ) :
-    normalForm (X := .tensor X Z) (Y := .tensor Y Z) (f ▷ ofWord Z) n =
+    normalForm (X := X ⊗ Z) (Y := Y ⊗ Z) (f ▷ ofWord Z) n =
       normalForm f (Z.addLength n) := by
   rw [normalForm_def, normalForm_def, normalizeIso_tensor, normalizeIso_tensor, Iso.inv_comp_eq]
   simp only [Iso.trans_hom, whiskerLeftIso_hom, Category.assoc]
   rw [Iso.hom_inv_id_assoc, whisker_exchange_assoc, associator_naturality_left_assoc]
 
 /-- The normal form of the cup is the cup at the first two factors. -/
+@[simp]
 theorem normalForm_cup (n : ℕ) :
-    normalForm (X := .unit) (Y := .tensor (.of ()) (.of ())) (η_ generator generator) n =
-      tensorPowCup generator n :=
-  (coherence_cup generator n).trans (tensorPowCup_def generator n).symm
+    normalForm (X := 𝟙_ _) (Y := .of () ⊗ .of ()) (η_ generator generator) n =
+      tensorPowCup generator n := by
+  -- The identifications of the letters are identities by definition (`normalizeIso_of`).
+  change (λ_ (tensorPow generator n)).inv ≫ η_ generator generator ▷ tensorPow generator n ≫
+    (α_ generator generator (tensorPow generator n)).hom ≫ generator ◁ 𝟙 _ ≫ 𝟙 _ = _
+  rw [MonoidalCategory.whiskerLeft_id, Category.comp_id, Category.comp_id, tensorPowCup_def]
 
 /-- The normal form of the cap is the cap at the first two factors. -/
+@[simp]
 theorem normalForm_cap (n : ℕ) :
-    normalForm (X := .tensor (.of ()) (.of ())) (Y := .unit) (ε_ generator generator) n =
-      tensorPowCap generator n :=
-  (coherence_cap generator n).trans (tensorPowCap_def generator n).symm
+    normalForm (X := .of () ⊗ .of ()) (Y := 𝟙_ _) (ε_ generator generator) n =
+      tensorPowCap generator n := by
+  -- The identifications of the letters are identities by definition (`normalizeIso_of`).
+  change ((𝟙 _ ≫ generator ◁ 𝟙 _) ≫ (α_ generator generator (tensorPow generator n)).inv) ≫
+    ε_ generator generator ▷ tensorPow generator n ≫ (λ_ (tensorPow generator n)).hom = _
+  rw [MonoidalCategory.whiskerLeft_id, Category.comp_id, Category.id_comp, tensorPowCap_def]
 
 /-- Whiskering by a word on the left, on normal forms. -/
 private def leftBy (Z : FreeMonoidalCategory Unit) {a b : ℕ}
@@ -244,7 +169,7 @@ private def leftBy (Z : FreeMonoidalCategory Unit) {a b : ℕ}
   (normalizeIso Z a).inv ≫ ofWord Z ◁ g ≫ (normalizeIso Z b).hom
 
 private theorem normalForm_whiskerLeft (f : ofWord X ⟶ ofWord Y) (n : ℕ) :
-    normalForm (X := .tensor Z X) (Y := .tensor Z Y) (ofWord Z ◁ f) n =
+    normalForm (X := Z ⊗ X) (Y := Z ⊗ Y) (ofWord Z ◁ f) n =
       leftBy Z (normalForm f n) := by
   rw [normalForm_def, leftBy, normalForm_def, normalizeIso_tensor, normalizeIso_tensor,
     Iso.inv_comp_eq]
@@ -252,7 +177,7 @@ private theorem normalForm_whiskerLeft (f : ofWord X ⟶ ofWord Y) (n : ℕ) :
 
 private theorem leftBy_tensor (W Z : FreeMonoidalCategory Unit) {a b : ℕ}
     (g : tensorPow generator a ⟶ tensorPow generator b) :
-    leftBy (.tensor W Z) g = leftBy W (leftBy Z g) := by
+    leftBy (W ⊗ Z) g = leftBy W (leftBy Z g) := by
   rw [leftBy, leftBy, leftBy, normalizeIso_tensor, normalizeIso_tensor, Iso.inv_comp_eq]
   -- The object of a tensor product of words is the tensor product of the objects by definition
   -- (`ofWord_tensor`).
@@ -267,15 +192,16 @@ private theorem leftBy_of (u : Unit) {a b : ℕ}
   rw [Category.id_comp, Category.comp_id]
 
 private theorem leftBy_unit {a b : ℕ} (g : tensorPow generator a ⟶ tensorPow generator b) :
-    leftBy .unit g = g := by
-  -- `ofWord .unit` is the unit and `normalizeIso .unit _` is the left unitor by definition
+    leftBy (𝟙_ _) g = g := by
+  -- `ofWord (𝟙_ _)` is the unit and `normalizeIso (𝟙_ _) _` is the left unitor by definition
   -- (`ofWord_unit`, `normalizeIso_unit`).
   change (λ_ _).inv ≫ 𝟙_ _ ◁ g ≫ (λ_ _).hom = g
   rw [leftUnitor_naturality, Iso.inv_hom_id_assoc]
 
 /-- Adding a generator on the left of a morphism adds a strand on the left of its normal form. -/
+@[simp]
 theorem normalForm_whiskerLeft_generator (u : Unit) (f : ofWord X ⟶ ofWord Y) (n : ℕ) :
-    normalForm (X := .tensor (.of u) X) (Y := .tensor (.of u) Y) (ofWord (.of u) ◁ f) n =
+    normalForm (X := .of u ⊗ X) (Y := .of u ⊗ Y) (ofWord (.of u) ◁ f) n =
       generator ◁ normalForm f n :=
   (normalForm_whiskerLeft f n).trans (leftBy_of u _)
 
@@ -297,10 +223,9 @@ private theorem leftBy_induction
     rw [leftBy_of]
     exact whiskerLeft g ha hb hg
   | unit =>
-    rw [leftBy_unit]
-    exact hg
+    exact (leftBy_unit g).symm ▸ hg
   | tensor W Z hW hZ =>
-    rw [leftBy_tensor]
+    refine (leftBy_tensor W Z g).symm ▸ ?_
     exact hW _ (ha.trans (Z.le_addLength a)) (hb.trans (Z.le_addLength b)) (hZ g ha hb hg)
 
 /-- The case of a morphism whose normal form is an identity. -/
@@ -348,25 +273,29 @@ theorem normalForm_induction
   -- `CircleCentralSelfDualityCat`. The next line and every case below use this.
   change motive (normalForm (Q.map f) n)
   induction f using TensorSignature.FreeMonoidal.Hom.inductionOn generalizing n with
-  | id X => exact key (𝟙 (ofWord X.as)) hn rfl (coherence_id _)
+  | id X =>
+    exact key (𝟙 (ofWord X.as)) hn rfl (((congrArg (· ≫ _) (id_whiskerRight _ _)).trans
+      (Category.id_comp _)).trans (Category.comp_id _).symm)
   | α_hom X Y Z =>
     exact key (X := .tensor (.tensor X.as Y.as) Z.as) (Y := .tensor X.as (.tensor Y.as Z.as))
-      (α_ (ofWord X.as) (ofWord Y.as) (ofWord Z.as)).hom hn rfl (coherence_α_hom _ _ _)
+      (α_ (ofWord X.as) (ofWord Y.as) (ofWord Z.as)).hom hn rfl
+      ((associator_hom_whiskerRight_comp _ _ _).trans (Category.comp_id _).symm)
   | α_inv X Y Z =>
     exact key (X := .tensor X.as (.tensor Y.as Z.as)) (Y := .tensor (.tensor X.as Y.as) Z.as)
-      (α_ (ofWord X.as) (ofWord Y.as) (ofWord Z.as)).inv hn rfl (coherence_α_inv _ _ _)
+      (α_ (ofWord X.as) (ofWord Y.as) (ofWord Z.as)).inv hn rfl
+      ((associator_inv_whiskerRight_comp _ _ _).trans (Category.comp_id _).symm)
   | l_hom X =>
     exact key (X := .tensor .unit X.as) (Y := X.as) (λ_ (ofWord X.as)).hom hn rfl
-      (coherence_l_hom _)
+      ((leftUnitor_hom_whiskerRight_comp _).trans (Category.comp_id _).symm)
   | l_inv X =>
     exact key (X := X.as) (Y := .tensor .unit X.as) (λ_ (ofWord X.as)).inv hn rfl
-      (coherence_l_inv _)
+      ((leftUnitor_inv_whiskerRight_comp _).trans (Category.comp_id _).symm)
   | ρ_hom X =>
     exact key (X := .tensor X.as .unit) (Y := X.as) (ρ_ (ofWord X.as)).hom hn rfl
-      (coherence_ρ_hom _)
+      ((triangle_assoc _ _ _).symm.trans (Category.comp_id _).symm)
   | ρ_inv X =>
     exact key (X := X.as) (Y := .tensor X.as .unit) (ρ_ (ofWord X.as)).inv hn rfl
-      (coherence_ρ_inv _)
+      ((rightUnitor_inv_whiskerRight_comp _).trans (Category.comp_id _).symm)
   | coupon c =>
     cases c with
     | cup => exact (normalForm_cup n).symm ▸ cup n hn
