@@ -35,10 +35,10 @@ variable {K : Type u} [Field K]
 noncomputable def tateModuleLevelEquiv (A : AbelianVariety K) (ℓ n : ℕ) :
     Additive (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) ⟶
       (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X) ≃+
-        TateModuleLevel ℓ A.geometricPoints n :=
+        TateModuleLevel ℓ (A.Points (SeparableClosure K)) n :=
   ((GroupScheme.torsionPointsMulEquiv (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n) _).trans
     (MulEquiv.subgroupCongr
-      (K := (AddSubgroup.torsionBy A.geometricPoints ((ℓ ^ n : ℕ) : ℤ)).toSubgroup')
+      (K := (AddSubgroup.torsionBy (A.Points (SeparableClosure K)) ((ℓ ^ n : ℕ) : ℤ)).toSubgroup')
       (by rw [ker_zpowGroupHom_eq_torsionBy, Int.natCast_pow]))).toAdditive
 
 /-- The comparison sends each torsion point to its image in the abelian variety. -/
@@ -46,7 +46,7 @@ noncomputable def tateModuleLevelEquiv (A : AbelianVariety K) (ℓ n : ℕ) :
 theorem coe_tateModuleLevelEquiv_apply (A : AbelianVariety K) (ℓ n : ℕ)
     (x : Additive (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) ⟶
       (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X)) :
-    (A.tateModuleLevelEquiv ℓ n x : A.geometricPoints).toMul =
+    (A.tateModuleLevelEquiv ℓ n x : A.Points (SeparableClosure K)).toMul =
       x.toMul ≫ GroupScheme.torsionι (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n) := by
   -- The codomain `Additive (S.toSubgroup')` of `MulEquiv.toAdditive` in the definition is the
   -- subtype of the Tate level `S` only up to definitional unfolding, so the rewrite lemmas for
@@ -58,17 +58,18 @@ theorem coe_tateModuleLevelEquiv_apply (A : AbelianVariety K) (ℓ n : ℕ)
 element in the abelian variety. -/
 @[simp]
 theorem tateModuleLevelEquiv_symm_apply_torsionι (A : AbelianVariety K) (ℓ n : ℕ)
-    (x : TateModuleLevel ℓ A.geometricPoints n) :
+    (x : TateModuleLevel ℓ (A.Points (SeparableClosure K)) n) :
     ((A.tateModuleLevelEquiv ℓ n).symm x).toMul ≫
       GroupScheme.torsionι (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n) =
-        (x : A.geometricPoints).toMul := by
+        (x : A.Points (SeparableClosure K)).toMul := by
   rw [← coe_tateModuleLevelEquiv_apply, AddEquiv.apply_symm_apply]
 
 /-- The transition on Tate levels is the map on points induced by multiplication by `ℓ` on
 the torsion schemes. -/
 theorem tateModuleLevelEquiv_symm_transition (A : AbelianVariety K) (ℓ n : ℕ)
-    (x : TateModuleLevel ℓ A.geometricPoints (n + 1)) :
-    ((A.tateModuleLevelEquiv ℓ n).symm (tateModuleTransition ℓ A.geometricPoints n x)).toMul =
+    (x : TateModuleLevel ℓ (A.Points (SeparableClosure K)) (n + 1)) :
+    ((A.tateModuleLevelEquiv ℓ n).symm
+      (tateModuleTransition ℓ (A.Points (SeparableClosure K)) n x)).toMul =
       ((A.tateModuleLevelEquiv ℓ (n + 1)).symm x).toMul ≫
         eqToHom (congrArg (fun m : ℤ ↦ (GroupScheme.torsion (CommGrp.mk A.toOver) m).X)
           (pow_succ' (ℓ : ℤ) n)) ≫
@@ -81,16 +82,14 @@ theorem tateModuleLevelEquiv_symm_transition (A : AbelianVariety K) (ℓ n : ℕ
 /-- The comparison at each torsion level intertwines the map on geometric points with the
 homomorphism of scheme-theoretic torsion. -/
 theorem tateModuleLevelEquiv_symm_levelMap {A B : AbelianVariety K}
-    (ℓ n : ℕ) (f : A ⟶ B) (x : TateModuleLevel ℓ A.geometricPoints n) :
-    ((B.tateModuleLevelEquiv ℓ n).symm
-      (TateModule.levelMap (IsMonHom.monoidHom (Hom.toOverHom f) _).toAdditive n x)).toMul =
+    (ℓ n : ℕ) (f : A ⟶ B) (x : TateModuleLevel ℓ (A.Points (SeparableClosure K)) n) :
+    ((B.tateModuleLevelEquiv ℓ n).symm (TateModule.levelMap (Points.mapHom _ f) n x)).toMul =
       ((A.tateModuleLevelEquiv ℓ n).symm x).toMul ≫
         GroupScheme.torsionMap f.hom ((ℓ : ℤ) ^ n) := by
   apply GroupScheme.torsion_hom_ext (CommGrp.mk B.toOver)
   rw [Category.assoc, GroupScheme.torsionMap_ι, ← Category.assoc]
   simp only [tateModuleLevelEquiv_symm_apply_torsionι, TateModule.levelMap_apply,
-    MonoidHom.coe_toAdditive, Function.comp_apply, IsMonHom.monoidHom_apply, toMul_ofMul,
-    toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
+    Points.toMul_mapHom, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
 
 /-- Projection of an induced Tate map is the point map of the induced morphism between
 scheme-theoretic torsion levels. -/
@@ -103,7 +102,7 @@ theorem tateModuleLevelEquiv_symm_proj_tateMap {A B : AbelianVariety K}
     (tateModuleLevelEquiv_symm_levelMap ℓ n f (TateModule.proj n x))
   apply Subtype.ext
   apply Additive.toMul.injective
-  rw [TateModule.levelMap_apply]
+  rw [TateModule.levelMap_apply, Points.toMul_mapHom]
   exact coe_proj_tateMap ℓ f x n
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
