@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.GradedAlgebra.Basic
@@ -54,6 +55,10 @@ specializes to `n!` at `v = 1`.
   when `y x = q² x y` and `[n]_q! ≠ 0`.
 * `TauCeti.quantumDividedPower_mul_quantumDividedPower`:
   `x^(a) x^(b) = [a + b choose a]_q x^(a + b)` when `[a + b]_q! ≠ 0`.
+* `Module.End.smul_quantumDividedPower_succ_apply`,
+  `Module.End.quantumDividedPower_apply_eq_zero_of_le` and
+  `LinearEquiv.quantumDividedPower_conjAlgEquiv_apply`: the recurrence for the divided powers of an
+  endomorphism on a vector, the vanishing of the higher ones, and conjugation.
 * `TauCeti.laurentEval_laurentQuantumFactorial` and
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
   when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
@@ -419,6 +424,43 @@ theorem quantumDividedPower_mul_self {q : K} (z : A) {m : ℕ}
     quantumDividedPower q z m * z = quantumInteger q (m + 1) • quantumDividedPower q z (m + 1) := by
   rw [quantumDividedPower_def, smul_mul_assoc, ← pow_succ, pow_succ', ← mul_smul_comm,
     ← quantumDividedPower_def, mul_quantumDividedPower_self z hm]
+
+/-! ### Divided powers of endomorphisms -/
+
+section End
+
+variable {V W : Type*} [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+
+/-- `[n + 1]_q F^(n + 1) x = F (F^(n) x)` for an endomorphism `F` and a vector `x`, when
+`[n + 1]_q! ≠ 0`. -/
+theorem _root_.Module.End.smul_quantumDividedPower_succ_apply (F : Module.End K V) {q : K} {n : ℕ}
+    (hn : quantumFactorial q (n + 1) ≠ 0) (x : V) :
+    quantumInteger q (n + 1) • quantumDividedPower q F (n + 1) x =
+      F (quantumDividedPower q F n x) := by
+  rw [← mul_apply_eq_comp, mul_quantumDividedPower_self F hn, LinearMap.smul_apply]
+
+/-- If a divided power of an endomorphism kills a vector, then so do all higher ones. This holds for
+every parameter `q`, as `F^(n)` is zero when `[n]_q! = 0`. -/
+theorem _root_.Module.End.quantumDividedPower_apply_eq_zero_of_le (F : Module.End K V) {q : K}
+    {n n' : ℕ} (hn : n ≤ n') {x : V} (h : quantumDividedPower q F n x = 0) :
+    quantumDividedPower q F n' x = 0 := by
+  by_cases hn' : quantumFactorial q n' = 0
+  · simp [quantumDividedPower_def, hn']
+  · have hx : (F ^ n) x = 0 := by
+      rw [← quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero_of_le hn hn') F,
+        LinearMap.smul_apply, h, smul_zero]
+    rw [quantumDividedPower_def, LinearMap.smul_apply, ← Nat.sub_add_cancel hn, pow_add,
+      mul_apply_eq_comp, hx, map_zero, smul_zero]
+
+/-- The divided powers of the conjugate of `F` by `e` send `e x` to `e (F^(n) x)`. -/
+@[simp]
+theorem _root_.LinearEquiv.quantumDividedPower_conjAlgEquiv_apply (e : V ≃ₗ[K] W) (q : K)
+    (F : Module.End K V) (n : ℕ) (x : V) :
+    quantumDividedPower q (e.conjAlgEquiv K F) n (e x) = e (quantumDividedPower q F n x) := by
+  rw [← map_quantumDividedPower, LinearEquiv.conjAlgEquiv_apply_apply,
+    LinearEquiv.symm_apply_apply]
+
+end End
 
 /-- **The divided-power `q`-binomial theorem**, in `quantumDividedPower` form: if `y x = q² x y`
 and `[n]_q! ≠ 0`, then `(x + y)^(n) = ∑_k q^(k(n-k)) • (x^(k) * y^(n-k))`. -/

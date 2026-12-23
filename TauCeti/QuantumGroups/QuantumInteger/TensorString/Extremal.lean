@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.LinearAlgebra.LinearIndependent.Recurrence
 
 /-!
 # Extremal vectors in the tensor product of two strings
@@ -14,7 +15,8 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 Let `p a b` be a family of vectors in a vector space over a field `K`, and let `Q` be a nonzero
 element of `K`. An operator `g` acts on the family as the raising generator of quantum `sl₂` on the
 products of the vectors of two strings of lengths `l` and `m` if
-`g (p a b) = [l - a + 1] p (a - 1) b + Q^(l - 2a) [m - b + 1] p a (b - 1)`.
+`g (p a b) = [l - a + 1] p (a - 1) b + Q^(l - 2a) [m - b + 1] p a (b - 1)`,
+where the first term is omitted if `a = 0` and the second if `b = 0`.
 For `k ≤ l` and `k ≤ m` this file studies the extremal vector `∑_(b ≤ k) c_b p (k - b) b`, with
 `c_0 = 1`, and shows that `g` kills it when no power `Qⁿ` with `n ≠ 0` is `1`. If the vectors
 `p (k - 1 - b) b` with `b < k` are linearly independent, then every combination of the
@@ -33,6 +35,8 @@ quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
 
 * `TauCeti.IsTensorStringLowering.apply_extremalVector`: the extremal vector is killed.
 * `TauCeti.IsTensorStringLowering.eq_smul_extremalVector`: it is unique up to scalars.
+* `TauCeti.extremalVector_ne_zero`: it is nonzero if `k ≤ l` and the `p a b` with `a ≤ l`,
+  `b ≤ m` are independent.
 
 ## References
 
@@ -62,14 +66,10 @@ theorem tensorHighestCoeff_def (Q : K) (l m k b : ℕ) :
       (quantumBinomial Q (l - k + b) b / quantumBinomial Q m b) := by
   rw [tensorHighestCoeff]
 
-/-- `[n + 1, k + 1] [k + 1] = [n, k] [n + 1]` for quantum binomial coefficients. -/
-theorem quantumBinomial_succ_succ_mul (Q : K) (n k : ℕ) :
-    quantumBinomial Q (n + 1) (k + 1) * quantumInteger Q ((k : ℤ) + 1) =
-      quantumBinomial Q n k * quantumInteger Q ((n : ℤ) + 1) := by
-  have h := quantumInteger_add Q ((n : ℤ) - k) ((k : ℤ) + 1)
-  rw [show (n : ℤ) - k + (k + 1) = n + 1 by ring] at h
-  rw [quantumBinomial_succ_succ_zpow, h]
-  linear_combination Q ^ (-((k : ℤ) + 1)) * quantumBinomial_succ_right_eq Q n k
+/-- The coefficients are normalized by `c_0 = 1`. -/
+@[simp]
+theorem tensorHighestCoeff_zero (Q : K) (l m k : ℕ) : tensorHighestCoeff Q l m k 0 = 1 := by
+  simp [tensorHighestCoeff]
 
 /-- The recurrence for the coefficients of a vector killed by the raising generator. -/
 theorem tensorHighestCoeff_succ {Q : K} (hQ : IsGenericQuantumParameter Q) {l m k b : ℕ}
@@ -123,20 +123,34 @@ theorem extremalVector_def (Q : K) (l m k : ℕ) (p : ℕ → ℕ → P) :
       ∑ b ∈ range (k + 1), tensorHighestCoeff Q l m k b • p (k - b) b := by
   rw [extremalVector]
 
-/-- If `Σ_(b < k) (d_b α_b + d_(b+1) β_(b+1)) r_b = 0` with the `r_b`
-independent, `d_0 = 0` and all `β_(b+1) ≠ 0`, then every `d_b` with `b ≤ k` is zero. So a vector
-`Σ d_b p (k - b) b` killed by the raising generator is determined by `d_0`. -/
-private theorem coeff_eq_zero_of_sum_smul_eq_zero {K P : Type*} [Field K] [AddCommGroup P]
-    [Module K P] {k : ℕ} {r : ℕ → P} (hr : LinearIndepOn K r (range k : Set ℕ)) {d α β : ℕ → K}
-    (h : ∑ b ∈ range k, (d b * α b + d (b + 1) * β (b + 1)) • r b = 0) (h0 : d 0 = 0)
-    (hβ : ∀ b < k, β (b + 1) ≠ 0) {b : ℕ} (hb : b ≤ k) : d b = 0 := by
-  have hc := linearIndepOn_finset_iff.mp hr _ h
-  induction b with
-  | zero => exact h0
-  | succ b ih =>
-    have := hc b (mem_range.mpr (by omega))
-    rw [ih (by omega), zero_mul, zero_add] at this
-    exact (mul_eq_zero.mp this).resolve_right (hβ b (by omega))
+/-- For `k = 0` the extremal vector is `p 0 0`. -/
+@[simp]
+theorem extremalVector_zero (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) :
+    extremalVector Q l m 0 p = p 0 0 := by
+  simp [extremalVector]
+
+/-- The extremal vector is nonzero if `k ≤ l` and the vectors `p a b` with `a ≤ l` and `b ≤ m` are
+linearly independent. -/
+theorem extremalVector_ne_zero
+    (hli : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)) (hkl : k ≤ l) :
+    extremalVector Q l m k p ≠ 0 := by
+  intro h0
+  have hli' : LinearIndepOn K (fun b => p (k - b) b) (range (min k m + 1) : Set ℕ) :=
+    LinearIndependent.comp hli
+      (fun b : (range (min k m + 1) : Set ℕ) => ⟨(k - (b : ℕ), (b : ℕ)), by
+        have := mem_range.1 (mem_coe.1 b.property)
+        simp only [Set.mem_prod, Set.mem_Iic]
+        omega⟩) fun b c hbc => Subtype.ext (congrArg (fun r => r.val.2) hbc)
+  have hsum : ∑ b ∈ range (min k m + 1), tensorHighestCoeff Q l m k b • p (k - b) b = 0 := by
+    rw [← h0, extremalVector_def]
+    refine sum_subset (range_subset_range.2 (by omega)) fun b hb hb' => ?_
+    rw [mem_range] at hb hb'
+    -- The coefficient has the denominator `[m, b] = 0`, hence is zero by convention.
+    rw [tensorHighestCoeff, quantumBinomial_eq_zero_of_lt Q (by omega : m < b), div_zero, mul_zero,
+      zero_smul]
+  have h1 := linearIndepOn_finset_iff.1 hli' _ hsum 0 (by simp)
+  rw [tensorHighestCoeff_zero] at h1
+  exact one_ne_zero h1
 
 /-- The action of the raising generator on a tensor product of two strings of lengths `l`, `m`. It
 raises the weight and lowers one of the indices `a`, `b`; the name refers to the indices. -/
@@ -187,7 +201,6 @@ theorem IsTensorStringLowering.eq_smul_extremalVector (h : IsTensorStringLowerin
     (hp : LinearIndepOn K (fun b => p (k - b - 1) b) (range k : Set ℕ)) (d : ℕ → K)
     (hd : g (∑ b ∈ range (k + 1), d b • p (k - b) b) = 0) :
     ∑ b ∈ range (k + 1), d b • p (k - b) b = d 0 • extremalVector Q l m k p := by
-  have hc0 : tensorHighestCoeff Q l m k 0 = 1 := by simp [tensorHighestCoeff]
   let d' (b : ℕ) := d b - d 0 * tensorHighestCoeff Q l m k b
   have hsub : ∑ b ∈ range (k + 1), d' b • p (k - b) b =
       ∑ b ∈ range (k + 1), d b • p (k - b) b - d 0 • extremalVector Q l m k p := by
@@ -195,17 +208,9 @@ theorem IsTensorStringLowering.eq_smul_extremalVector (h : IsTensorStringLowerin
   have h0 := h.apply_sum (k := k) d'
   rw [hsub, map_sub, map_smul, hd, h.apply_extremalVector hQ hkl hkm, smul_zero, sub_zero] at h0
   have hz (b : ℕ) (hb : b ≤ k) : d' b = 0 :=
-    coeff_eq_zero_of_sum_smul_eq_zero (α := fun b => quantumInteger Q ((l : ℤ) - (k - b - 1)))
-      (β := fun b => Q ^ ((l : ℤ) - 2 * (k - b)) * quantumInteger Q ((m : ℤ) - b + 1)) hp
-      (by
-        rw [h0]
-        refine sum_congr rfl fun b _ => ?_
-        congr 3
-        push_cast
-        ring_nf)
-      (by simp [d', hc0])
+    hp.eq_zero_of_sum_range_smul_eq_zero h0.symm (by simp [d'])
       (fun b hb => mul_ne_zero (zpow_ne_zero _ hQ.ne_zero)
-        (quantumInteger_ne_zero hQ (by push_cast; omega))) hb
+        (quantumInteger_ne_zero hQ (by omega))) hb
   rw [← sub_eq_zero, ← hsub]
   exact sum_eq_zero fun b hb => by rw [hz b (by simpa [Nat.lt_succ_iff] using hb), zero_smul]
 
