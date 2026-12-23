@@ -728,9 +728,8 @@ theorem finiteDimensional_of_fixedField_eq_bot {H : Subgroup (M ≃ₐ[K] M)} [F
 /-- If a finite subgroup `H` of `M ≃ₐ[K] M` has fixed field `K`, then `M` is Galois over `K`. -/
 theorem isGalois_of_fixedField_eq_bot {H : Subgroup (M ≃ₐ[K] M)} [Finite H]
     (h : fixedField H = ⊥) : IsGalois K M := by
-  have := finiteDimensional_of_fixedField_eq_bot h
-  apply IsGalois.of_fixedField_eq_bot
-  rw [← eq_top_of_fixedField_eq_bot h, h]
+  rw [← isGalois_iff_isGalois_bot, ← h]
+  infer_instance
 
 /-- Translating a point along an action of `M ≃ₐ[K] M` maps the fixed field of its stabilizer by
 the translating automorphism. -/
