@@ -96,8 +96,10 @@ theorem isIntegral_or_isIntegral_of_mul_eq_one [Algebra.IsAlgebraic K D] {x y : 
   let z : L := ⟨x, Algebra.self_mem_adjoin_singleton K x⟩
   have hx : x ≠ 0 := left_ne_zero_of_mul_eq_one h
   have hz : z ≠ 0 := fun h0 ↦ hx (congrArg Subtype.val h0)
-  have hy : ((z⁻¹ : L) : D) = y :=
-    mul_left_cancel₀ hx ((congrArg Subtype.val (mul_inv_cancel₀ hz)).trans h.symm)
+  have hy : ((z⁻¹ : L) : D) = y := by
+    have hinv := congrArg Subtype.val (mul_inv_cancel₀ hz)
+    rw [MulMemClass.coe_mul, OneMemClass.coe_one] at hinv
+    exact mul_left_cancel₀ hx (hinv.trans h.symm)
   exact (ValuationRing.isInteger_or_isInteger (integralClosure R L) z).imp (key z)
     fun h' ↦ hy ▸ key _ h'
 
@@ -182,7 +184,7 @@ theorem mem_integralElements {x : D} : x ∈ integralElements R K D ↔ IsIntegr
 theorem integralElements_eq_integralClosure (L : Type*) [Field L] [Algebra K L] [Algebra R L]
     [IsScalarTower R K L] [FiniteDimensional K L] :
     integralElements R K L = integralClosure R L :=
-  Subalgebra.ext fun _ ↦ Iff.rfl
+  Subalgebra.ext fun _ ↦ by rw [mem_integralElements, mem_integralClosure_iff]
 
 /-- **The largest integral subalgebra.** A subalgebra of `D` lies in `integralElements R K D`
 exactly when it is integral over `R`. -/
