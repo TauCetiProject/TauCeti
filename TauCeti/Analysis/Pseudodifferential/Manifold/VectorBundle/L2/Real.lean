@@ -84,9 +84,10 @@ namespace `CovariantDerivative`, in
   `P_ℂ` is self-adjoint.
 * `Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_complexifiedRealization`: for `m > 0` it
   has compact resolvent.
-* `TauCeti.mem_graph_complexifiedRealization_iff_forall_inner_eq`: for real `u, w ∈ L²(V)`, the pair
-  `(1 ⊗ u, 1 ⊗ w)` lies on the graph of the realization of `P_ℂ` exactly when `u` is a weak solution
-  of `P u = w`.
+* `TauCeti.mem_graph_complexifiedRealization_iff_forall_inner_eq`: for a real operator `Q` with a
+  formal adjoint `P` and `Q_ℂ` elliptic, and for real `u, w ∈ L²(V)`, the pair `(1 ⊗ u, 1 ⊗ w)` lies
+  on the graph of the realization of `Q_ℂ` exactly when `u` is a weak solution of `Q u = w`, tested
+  against `P`.
 * `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`: `T` is the restriction to real
   sections of the realization of `P_ℂ`.
 * `TauCeti.mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization`: the domain of `T` is the
@@ -179,9 +180,8 @@ private theorem inner_toLp_eq_of_mem_graph
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Weak equations complexify.** If `u` is a weak solution of `P u = w`, then `1 ⊗ u` is a weak
-solution of `P_ℂ (1 ⊗ u) = 1 ⊗ w`: `⟪1 ⊗ u, P_ℂ s⟫ = ⟪1 ⊗ w, s⟫` for every smooth section `s` of
-`ℂ ⊗ V`. -/
+/-- **Weak equations complexify.** If `⟪u, P a⟫ = ⟪w, a⟫` for every smooth section `a` of `V`, then
+`⟪1 ⊗ u, P_ℂ s⟫ = ⟪1 ⊗ w, s⟫` for every smooth section `s` of `ℂ ⊗ V`. -/
 private theorem inner_oneTmulLp_toLp_complexifyLinearMap_eq
     {u w : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ}
     (huw : ∀ a, ⟪u, WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric (P a)⟫_ℝ =
@@ -209,17 +209,21 @@ private theorem inner_oneTmulLp_toLp_complexifyLinearMap_eq
   simp only [map_add, complexifyLinearMap_oneTmulLinearMap, ← I_smul_oneTmulLinearMap, map_smul,
     inner_add_right, inner_smul_right, hreal]
 
-/-- **Weak solutions lie on the graph of the realization.** If `u` is a weak solution of `P u = w`,
-then `1 ⊗ u` lies in `H^m(M; ℂ ⊗ V)` and the realization of `P_ℂ` sends it to `1 ⊗ w`. -/
+/-- **Weak solutions lie on the graph of the realization.** Let `P` be a formal
+adjoint of `Q`, with `Q_ℂ` elliptic. If `u` is a weak solution of `Q u = w`, that is
+`⟪u, P a⟫ = ⟪w, a⟫` for every smooth section `a` of `V`, then `1 ⊗ u` lies in `H^m(M; ℂ ⊗ V)` and
+the realization of `Q_ℂ` sends it to `1 ⊗ w`. -/
 private theorem mem_graph_sectionChartSobolevRealization_of_forall_inner_eq
+    {Q : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯}
     (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
-    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+    (hQ : complexifyLinearMap Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQe : IsSectionClassicalElliptic m (complexifyLinearMap Q))
+    (hPQ : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
       (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
       ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
       (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
     {u w : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ}
@@ -237,29 +241,29 @@ private theorem mem_graph_sectionChartSobolevRealization_of_forall_inner_eq
       instContMDiffVectorBundleComplexification
     (g.oneTmulLp μ 2 u, g.oneTmulLp μ 2 w) ∈
       (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-        (complexifyLinearMap P) hm).graph := by
+        (complexifyLinearMap Q) hm).graph := by
   smooth_hermitian_fibres g F V I₀
   -- The real part of the Hermitian metric of `ℂ ⊗ V` is the smooth complexified metric.
   have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
-  -- Formal self-adjointness of `P` is the Hermitian symmetry of `P_ℂ`.
-  have hPPℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP
-  -- `1 ⊗ u` is a weak solution of `P_ℂ (1 ⊗ u) = 1 ⊗ w`, so it lies in `H^m(M; ℂ ⊗ V)`.
+  -- The complexifications `P_ℂ` and `Q_ℂ` are formally adjoint for the Hermitian metrics.
+  have hPQℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPQ
+  -- `1 ⊗ u` is a weak solution of `Q_ℂ (1 ⊗ u) = 1 ⊗ w`, so it lies in `H^m(M; ℂ ⊗ V)`.
   have hweak := inner_oneTmulLp_toLp_complexifyLinearMap_eq g huw
-  obtain ⟨x, hx⟩ := hPe.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he ψ t ρ
-    hρ b hψ hρψ hm hE hP hPPℂ hweak
+  obtain ⟨x, hx⟩ := hQe.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he ψ t ρ
+    hρ b hψ hρψ hm hE hQ hPQℂ hweak
   have hdom := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
-    b hψ hρψ (complexifyLinearMap P) hm).2 ⟨x, hx⟩
+    b hψ hρψ (complexifyLinearMap Q) hm).2 ⟨x, hx⟩
   refine (LinearPMap.mem_graph_iff _).2 ⟨⟨_, hdom⟩, rfl, ext_inner_right ℂ fun v ↦ ?_⟩
   -- Both sides have the same inner products with the classes of smooth sections, which are dense.
   refine (ContMDiffSection.denseRange_toLp (I := I₀) 2 μ ENNReal.ofNat_ne_top).induction_on v
     (isClosed_eq (by fun_prop) (by fun_prop)) fun s ↦ ?_
-  have hsymm := isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
-    b hψ hρψ hm hP hP hPPℂ ⟨_, hdom⟩
+  have hadj := (isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
+    b hψ hρψ hm hP hQ hPQℂ).symm ⟨_, hdom⟩
     ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
       _ hm s⟩
   rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hm hP s]
-    at hsymm
-  exact hsymm.trans (hweak s)
+    at hadj
+  exact hadj.trans (hweak s)
 
 /-- **Symmetry against the domain of `T`.** If `1 ⊗ u` lies in `H^m(M; ℂ ⊗ V)`, then for every `z`
 in the domain of `T`, `⟪u, T z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫`, where `A` is the realization of `P_ℂ`:
@@ -300,7 +304,7 @@ private theorem inner_apply_eq_inner_sectionChartSobolevRealization
   have hPPℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP
   intro hu z
   have hz := mem_graph_sectionChartSobolevRealization_of_forall_inner_eq hμ g he ψ t ρ hρ b hψ hρψ
-    hm hP hPe hPP (inner_toLp_eq_of_mem_graph g hT hTP (T.mem_graph z))
+    hm hP hP hPe hPP (inner_toLp_eq_of_mem_graph g hT hTP (T.mem_graph z))
   have hzd := LinearPMap.mem_domain_of_mem_graph hz
   rw [← g.inner_oneTmulLp, (LinearPMap.image_iff hzd).2 hz]
   exact (isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ
@@ -495,46 +499,57 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_complexified
   exact hPe.hasCompactResolvent_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hE hP hm₀
     (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP)
 
-/-- **The graph of the realization on real sections, by weak equations.** Let `P` be formally
-self-adjoint for `μ` and `g`, with `P_ℂ` an elliptic classical pseudodifferential operator of order
-`m ≥ 0`. For real sections `u, w ∈ L²(V, μ)`, the pair `(1 ⊗ u, 1 ⊗ w)` lies on the graph of the
-realization of `P_ℂ` exactly when `u` is a weak solution of `P u = w`, tested against the smooth
-sections of `V`. So the weak solutions of `P u = w` in `L²` have `1 ⊗ u ∈ H^m(M; ℂ ⊗ V)`
-(`Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealization_iff`). The space `L²(V, μ)`
-may be taken for any continuous metric `G` equal to `g`. -/
+/-- **The graph of the realization on real sections, by weak equations.** Let `P` and `Q` be real
+operators on the sections of `V`, formally adjoint to each other for `μ` and `g`, whose
+complexifications are classical pseudodifferential operators of order `m ≥ 0`, with `Q_ℂ` elliptic.
+For real sections `u, w ∈ L²(V, μ)`, the pair `(1 ⊗ u, 1 ⊗ w)` lies on the graph of the realization
+of `Q_ℂ` exactly when `u` is a weak solution of `Q u = w`: `⟪u, P a⟫ = ⟪w, a⟫` for every smooth
+section `a` of `V`. So the weak solutions of `Q u = w` in `L²` have `1 ⊗ u ∈ H^m(M; ℂ ⊗ V)`
+(`Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealization_iff`). For a formally
+self-adjoint operator take `Q = P`. The space `L²(V, μ)` may be taken for any continuous metric `G`
+equal to `g`. -/
 theorem mem_graph_complexifiedRealization_iff_forall_inner_eq
     {G : ContinuousRiemannianMetric F V} (hG : G = g.toContinuousRiemannianMetric)
+    {Q : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯}
     (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
-    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+    (hQ : complexifyLinearMap Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQe : IsSectionClassicalElliptic m (complexifyLinearMap Q))
+    (hPQ : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
       (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
       ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
       (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
     {u w : LpSection ℝ F (WithFiberMetric G) 2 μ} :
     (g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u),
       g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG w)) ∈
-      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).graph ↔
+      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ Q hm).graph ↔
       ∀ a, ⟪u, WithFiberMetric.toLp μ 2 G (P a)⟫_ℝ = ⟪w, WithFiberMetric.toLp μ 2 G a⟫_ℝ := by
   subst hG
   simp only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq]
   smooth_hermitian_fibres g F V I₀
   refine ⟨fun h a ↦ ?_, fun huw ↦ ?_⟩
-  · -- The realization is symmetric, and `(1 ⊗ a, 1 ⊗ P a)` lies on its graph.
+  · -- The realizations of `Q_ℂ` and `P_ℂ` are formally adjoint, and `(1 ⊗ a, 1 ⊗ P a)` lies on the
+    -- graph of the latter.
+    have hadj := (isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+      hρ b hψ hρψ hm hP hQ
+      (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPQ)).symm
+    rw [← g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm,
+      ← g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ Q hm] at hadj
     have ha := g.toLp_mem_domain_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm
       (oneTmulLinearMap I₀ F ∞ V a)
     rw [← g.oneTmulLp_toLp] at ha
-    have hA := (IsSelfAdjoint.mem_graph_iff_forall_inner_eq
-      (g.isSelfAdjoint_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe hPP)).1 h ⟨_, ha⟩
-    rw [g.complexifiedRealization_oneTmulLp_toLp hμ he ψ t ρ hρ b hψ hρψ hm hP a ha,
+    have hu := LinearPMap.mem_domain_of_mem_graph h
+    have hA := hadj ⟨_, hu⟩ ⟨_, ha⟩
+    rw [← (LinearPMap.image_iff hu).2 h,
+      g.complexifiedRealization_oneTmulLp_toLp hμ he ψ t ρ hρ b hψ hρψ hm hP a ha,
       g.inner_oneTmulLp, g.inner_oneTmulLp] at hA
     exact_mod_cast hA.symm
-  · rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
+  · rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ Q hm]
     exact mem_graph_sectionChartSobolevRealization_of_forall_inner_eq hμ g he ψ t ρ hρ b hψ hρψ hm
-      hP hPe hPP huw
+      hP hQ hQe hPQ huw
 
 /-- **A self-adjoint operator agreeing with a real elliptic operator on smooth sections is its
 realization.** On a compact manifold modelled on `ℝⁿ`, with a finite measure `μ` with a smooth
@@ -571,7 +586,7 @@ theorem mem_graph_iff_mem_graph_complexifiedRealization
   smooth_hermitian_fibres g F V I₀
   rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
   refine ⟨fun h ↦ mem_graph_sectionChartSobolevRealization_of_forall_inner_eq hμ g he ψ t ρ hρ b
-    hψ hρψ hm hP hPe hPP (inner_toLp_eq_of_mem_graph g hT hTP h), fun h ↦
+    hψ hρψ hm hP hP hPe hPP (inner_toLp_eq_of_mem_graph g hT hTP h), fun h ↦
       (IsSelfAdjoint.mem_graph_iff_forall_inner_eq hT).2 fun z ↦ ?_⟩
   -- Test against `z` in the domain of `T`: `⟪u, T z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫ = ⟪w, z⟫`.
   have hz := inner_apply_eq_inner_sectionChartSobolevRealization hμ g he ψ t ρ hρ b hψ hρψ hm hP
@@ -607,8 +622,8 @@ theorem mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization
   smooth_hermitian_fibres g F V I₀
   rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
   refine ⟨fun hu ↦ LinearPMap.mem_domain_of_mem_graph
-    (mem_graph_sectionChartSobolevRealization_of_forall_inner_eq hμ g he ψ t ρ hρ b hψ hρψ hm hP hPe
-      hPP (inner_toLp_eq_of_mem_graph g hT hTP (T.mem_graph ⟨u, hu⟩))), fun hu ↦ ?_⟩
+    (mem_graph_sectionChartSobolevRealization_of_forall_inner_eq hμ g he ψ t ρ hρ b hψ hρψ hm hP hP
+      hPe hPP (inner_toLp_eq_of_mem_graph g hT hTP (T.mem_graph ⟨u, hu⟩))), fun hu ↦ ?_⟩
   -- `u` lies in the domain of `T† = T`: `z ↦ ⟪u, T z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫` is bounded, `A` being
   -- the symmetric realization of `P_ℂ`.
   rw [← LinearPMap.isSelfAdjoint_def.1 hT, LinearPMap.mem_adjoint_domain_iff]
