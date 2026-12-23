@@ -246,9 +246,9 @@ variable {M}
 theorem IsConnected.eulerChar_le_two (hM : M.IsConnected) : M.eulerChar ≤ 2 :=
   ((M.isConnected_toPermutationTriple_iff _).2 hM).eulerChar_le_two
 
-/-- A connected map has at least one face. -/
-theorem IsConnected.faceCount_pos (hM : M.IsConnected) : 0 < M.faceCount := by
-  have := hM.nonempty
+variable (M) in
+/-- A map with at least one dart has at least one face. -/
+theorem faceCount_pos [Nonempty D] : 0 < M.faceCount := by
   rw [faceCount_def]
   exact M.facePerm.orbitCount_pos
 
@@ -256,7 +256,8 @@ theorem IsConnected.faceCount_pos (hM : M.IsConnected) : 0 < M.faceCount := by
 theorem IsConnected.vertexCount_le_edgeCount_add_one (hM : M.IsConnected) :
     M.vertexCount ≤ M.edgeCount + 1 := by
   have hχ := hM.eulerChar_le_two
-  have hF := hM.faceCount_pos
+  have := hM.nonempty
+  have hF := M.faceCount_pos
   rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
   omega
 

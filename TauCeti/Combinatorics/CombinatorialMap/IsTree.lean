@@ -54,7 +54,8 @@ theorem isTree_iff_vertexCount_eq :
   rw [isTree_iff, isPlanar_iff, and_assoc]
   refine and_congr_right fun h ↦ ?_
   have hχ := h.eulerChar_le_two
-  have hF := h.faceCount_pos
+  have := h.nonempty
+  have hF := M.faceCount_pos
   rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ ⊢
   omega
 
