@@ -36,7 +36,8 @@ decomposition of the identity gives `tr (P P†) = ∑ cᵢ ‖P† uᵢ‖² �
 
 * K. Ball, *An Elementary Introduction to Modern Convex Geometry*, Lecture 3, Theorem 3.1.
 * H. Chen and A. Moriwaki, *Arakelov geometry over adelic curves*, arXiv:1903.10798v1,
-  Theorem 1.2.54, for the uniqueness over `ℝ` and `ℂ`.
+  Theorem 1.2.54. This is the dual statement over `ℝ` and `ℂ`: the uniqueness of the circumscribed
+  ellipsoid of least volume. It follows from the theorem of this file for the dual space.
 -/
 
 public section
