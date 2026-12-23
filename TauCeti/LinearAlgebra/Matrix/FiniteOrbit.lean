@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
