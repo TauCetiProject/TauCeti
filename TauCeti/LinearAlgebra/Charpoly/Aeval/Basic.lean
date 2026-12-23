@@ -173,8 +173,9 @@ theorem mem_of_mem_roots_charpoly_of_aeval_eq_zero [IsDomain R]
   have h := LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (S := R) Z.mulVecLin
     (p := (μ.map fun y ↦ X - C y).prod) ?_ (z := x) ?_
   · simpa [eval_multiset_prod, Multiset.prod_eq_zero_iff, sub_eq_zero, eq_comm] using h
-  · rw [show Z.mulVecLin = toLinAlgEquiv' Z from rfl, aeval_algEquiv, AlgHom.comp_apply, h_kill,
-      map_zero]
+  · have hZ : Z.mulVecLin = toLinAlgEquiv' Z :=
+      LinearMap.ext fun v ↦ by rw [toLinAlgEquiv'_apply, mulVecLin_apply]
+    rw [hZ, aeval_algEquiv, AlgHom.comp_apply, h_kill, map_zero]
   · simpa [aroots_def, charpoly_mulVecLin] using hx
 
 end Matrix
