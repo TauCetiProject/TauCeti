@@ -174,15 +174,13 @@ def IsArcCover (f : A →+* B) : Prop :=
   ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
     (φ : A →+* V), f.HasArcLift φ
 
-/-- Unfolding `RingHom.IsArcCover`. -/
+/-- A ring homomorphism is an arc-cover exactly when every homomorphism to a valuation domain of
+rank at most one lifts along it. The data of a lift are in `RingHom.hasArcLift_iff`. -/
 theorem isArcCover_iff (f : A →+* B) :
     f.IsArcCover ↔
       ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V]
-        (φ : A →+* V),
-        ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
-          (_ : Ring.KrullDimLE 1 W) (e : V →+* W) (ψ : B →+* W),
-          Function.Injective e ∧ IsLocalHom e ∧ ψ.comp f = e.comp φ := by
-  simp only [IsArcCover, hasArcLift_iff]
+        (φ : A →+* V), f.HasArcLift φ :=
+  Iff.rfl
 
 namespace IsArcCover
 
