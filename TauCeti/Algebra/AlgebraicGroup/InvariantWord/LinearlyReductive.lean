@@ -1,0 +1,439 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
+public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Average
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cointegral
+import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
+import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.GroupTheory.FreeGroup.Basic
+
+/-!
+# The invariant word algebra of a linearly reductive group
+
+Let `G` be an affine group with coordinate ring `H` over a commutative ring `k`, let an abstract
+group `Q` act on `G`, and let `q : Γ →* Q` be a homomorphism from a finitely generated group. The
+comparison `TauCeti.InvariantWordAlgebra.cocycleComparison` goes from the invariant word algebra of
+`Γ` to the algebra of the natural functions on the crossed cocycles of `Γ` with values in `G` that
+are invariant under gauge transformations. This file proves that the comparison is an isomorphism if
+`H` has a left cointegral with value `1` at the unit. Over a field this is the condition that `G` is
+linearly reductive.
+
+The proof uses the average of natural functions for the cointegral. Choose a surjection
+`μ : F_n → Γ`. The crossed cocycles of `F_n` are represented by a ring `D`, and those of `Γ` by the
+quotient of `D` by the ideal of the relations: the coordinates of the universal cocycle at each
+element of the kernel of `μ` are the coordinates of the unit.
+
+* An invariant function on the crossed cocycles of `Γ` lifts to a natural function on those of
+  `F_n`. The average of the lift is invariant and is also a lift. So the comparison is surjective.
+* An element of the word algebra comes from an invariant function `F` on the crossed cocycles of
+  `F_n`. If its image is zero, then `F` is in the ideal of the relations. For each element `d` of
+  this ideal, the class of the average of `d` is zero, because the two sides of a relation are
+  pullbacks of one function along two homomorphisms `F_{n + 1} → F_n` that agree after `μ`. So the
+  comparison is injective.
+
+## Main results
+
+* `TauCeti.InvariantWordAlgebra.cocycleComparison_bijective_of_isLeftCointegral`: the comparison is
+  bijective if the coordinate ring has a left cointegral with value `1` at the unit.
+* `TauCeti.InvariantWordAlgebra.equivOfIsLinearlyReductive`: for a linearly reductive group over a
+  field, the comparison as an isomorphism of algebras.
+
+## References
+
+* V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. 31 (2018), 719–891.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), Section VIII.3.
+-/
+
+open CategoryTheory TensorProduct
+
+universe u v w a
+
+namespace TauCeti.InvariantWordAlgebra
+
+noncomputable section
+
+section Cointegral
+
+variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
+  {Q : Type v} [Group Q] {Γ : Type w} [Group Γ]
+  (φ : ∀ R, Q →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (b : R ⟶ T) (x : Q)
+    (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
+  (q : Γ →* Q) {n : ℕ}
+
+section Functions
+
+variable {Δ : Type*} [Group Δ] (η : Δ →* Q)
+
+/-- The change of coefficients of crossed cocycles. -/
+private def change {R S : CommAlgCat.{a} k} (b : R ⟶ S) (c : CrossedCocycle ((φ R).comp η)) :
+    CrossedCocycle ((φ S).comp η) :=
+  c.map ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b).hom fun δ g ↦ hφ b (η δ) g
+
+private theorem change_apply {R S : CommAlgCat.{a} k} (b : R ⟶ S)
+    (c : CrossedCocycle ((φ R).comp η)) (δ : Δ) :
+    change φ hφ η b c δ = (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (c δ) :=
+  CrossedCocycle.map_apply _ _ _ _
+
+variable {η}
+
+/-- A function on crossed cocycles is natural if it commutes with changes of coefficients. -/
+private def IsNatural (F : ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η) → R) : Prop :=
+  ∀ {R S : CommAlgCat.{a} k} (b : R ⟶ S) (c : CrossedCocycle ((φ R).comp η)),
+    b.hom (F R c) = F S (change φ hφ η b c)
+
+variable {φ hφ} in
+private theorem isNatural_of_mem {F : ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η) → R}
+    (hF : F ∈ cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η) :
+    IsNatural φ hφ F :=
+  (mem_cocycleInvariants.mp hF).1
+
+variable {l : Module.Dual k H} (hl : IsLeftCointegral l)
+
+/-- The average of a natural function on crossed cocycles, as an invariant function. -/
+private def averageInvariant (F : ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η) → R)
+    (hF : IsNatural φ hφ F) :
+    cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η :=
+  ⟨average (change φ hφ η) l F, mem_cocycleInvariants.mpr <| mem_naturalInvariants.mp <|
+    average_mem_naturalInvariants hl
+      (fun b c x ↦ CrossedCocycle.ext fun δ ↦ by simp)
+      (fun b g x ↦ CrossedCocycle.map_smul _ _ g x) hF⟩
+
+private theorem averageInvariant_eq_self (hl1 : l 1 = 1)
+    (F : cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ η) :
+    averageInvariant φ hφ hl F.val (isNatural_of_mem F.property) = F :=
+  Subtype.ext <| average_eq_self hl1 <| mem_naturalInvariants.mpr <|
+    mem_cocycleInvariants.mp F.property
+
+/-- The average commutes with the pullback along the restriction of crossed cocycles. -/
+private theorem cocycleInvariantsMap_averageInvariant {Δ' : Type*} [Group Δ'] {η' : Δ' →* Q}
+    (f : Δ →* Δ') (h : η'.comp f = η)
+    {F : ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η) → R} (hF : IsNatural φ hφ F)
+    {F' : ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η') → R} (hF' : IsNatural φ hφ F')
+    (hFF' : ∀ R (c : CrossedCocycle ((φ R).comp η')) (c' : CrossedCocycle ((φ R).comp η)),
+      (∀ δ, c' δ = c (f δ)) → F' R c = F R c') :
+    cocycleInvariantsMap (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ f h
+      (averageInvariant φ hφ hl F hF) = averageInvariant φ hφ hl F' hF' := by
+  subst h
+  have e : F' = fun R c ↦ F R (c.comap f) :=
+    funext fun R ↦ funext fun c ↦ hFF' R c _ fun δ ↦ CrossedCocycle.comap_apply c f δ
+  subst e
+  refine Subtype.ext (funext fun R ↦ funext fun c ↦ ?_)
+  rw [cocycleInvariantsMap_apply_eq _ φ hφ f rfl _ c (c.comap f) (CrossedCocycle.comap_apply c f)]
+  exact (average_comp l (fun R (c : CrossedCocycle ((φ R).comp η')) ↦ c.comap f)
+    (fun b c ↦ CrossedCocycle.comap_map c f _ _) (fun R g c ↦ CrossedCocycle.comap_smul c f g)
+    F R c).symm
+
+end Functions
+
+section Coordinates
+
+variable {Δ : Type*} [Group Δ] {η : Δ →* Q} {D : CommAlgCat.{a} k}
+  (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
+    (fun R ↦ (φ R).comp η) fun ⦃_ _⦄ b δ g ↦ hφ b (η δ) g).CorepresentableBy D)
+
+/-- The morphism that classifies a crossed cocycle. -/
+private def classify {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)) : D ⟶ R :=
+  E.homEquiv.symm c
+
+/-- The universal crossed cocycle. -/
+private def universal : CrossedCocycle ((φ D).comp η) :=
+  E.homEquiv (𝟙 D)
+
+private theorem change_universal {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)) :
+    change φ hφ η (classify φ hφ E c) (universal φ hφ E) = c :=
+  (E.homEquiv_eq (E.homEquiv.symm c)).symm.trans (E.homEquiv.apply_symm_apply c)
+
+private theorem classify_comp {R S : CommAlgCat.{a} k} (b : R ⟶ S)
+    (c : CrossedCocycle ((φ R).comp η)) :
+    classify φ hφ E c ≫ b = classify φ hφ E (change φ hφ η b c) :=
+  E.homEquiv_symm_comp c b
+
+/-- The coordinate `h` of the universal crossed cocycle at `δ`. -/
+private def coordinate (δ : Δ) (h : H) : D :=
+  WithConv.ofConv (universal φ hφ E δ) h
+
+/-- The natural function on crossed cocycles that an element of the representing ring gives. -/
+private def toFunction (d : D) (R : CommAlgCat.{a} k) (c : CrossedCocycle ((φ R).comp η)) : R :=
+  (classify φ hφ E c).hom d
+
+private theorem isNatural_toFunction (d : D) : IsNatural φ hφ (toFunction φ hφ E d) := fun b c ↦
+  congrArg (fun g : D ⟶ _ ↦ g.hom d) (classify_comp φ hφ E b c)
+
+private theorem toFunction_apply_universal
+    {F : ∀ R : CommAlgCat.{a} k, CrossedCocycle ((φ R).comp η) → R} (hF : IsNatural φ hφ F) :
+    toFunction φ hφ E (F D (universal φ hφ E)) = F :=
+  funext fun R ↦ funext fun c ↦
+    (hF (classify φ hφ E c) _).trans (congrArg (F R) (change_universal φ hφ E c))
+
+private theorem classify_coordinate {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η))
+    (δ : Δ) (h : H) :
+    (classify φ hφ E c).hom (coordinate φ hφ E δ h) = WithConv.ofConv (c δ) h := by
+  conv_rhs => rw [← change_universal φ hφ E c, change_apply]
+  exact (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).symm
+
+end Coordinates
+
+section Surjection
+
+variable {μ : FreeGroup (Fin n) →* Γ} {D : CommAlgCat.{a} k}
+  (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
+    (fun R ↦ (φ R).comp (q.comp μ)) fun ⦃_ _⦄ b δ g ↦ hφ b (q (μ δ)) g).CorepresentableBy D)
+  {l : Module.Dual k H} (hl : IsLeftCointegral l)
+
+/-- The class in the invariant word algebra of the average of the function of an element of `D`. -/
+private def averageClass :
+    D →ₗ[k] InvariantWordAlgebra (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q where
+  toFun d := ιCocycle _ φ hφ q μ
+    (averageInvariant φ hφ hl (toFunction φ hφ E d) (isNatural_toFunction φ hφ E d))
+  map_add' d d' := by
+    have e : toFunction φ hφ E (d + d') = toFunction φ hφ E d + toFunction φ hφ E d' :=
+      funext fun R ↦ funext fun c ↦ map_add (classify φ hφ E c).hom d d'
+    rw [← map_add]
+    refine congrArg (ιCocycle _ φ hφ q μ) (Subtype.ext ?_)
+    exact (congrArg (average (change φ hφ (q.comp μ)) l) e).trans
+      (map_add (average (change φ hφ (q.comp μ)) l) _ _)
+  map_smul' r d := by
+    have e : toFunction φ hφ E (r • d) = r • toFunction φ hφ E d :=
+      funext fun R ↦ funext fun c ↦ map_smul (classify φ hφ E c).hom r d
+    rw [RingHom.id_apply, ← map_smul]
+    refine congrArg (ιCocycle _ φ hφ q μ) (Subtype.ext ?_)
+    exact (congrArg (average (change φ hφ (q.comp μ)) l) e).trans
+      (map_smul (average (change φ hφ (q.comp μ)) l) r _)
+
+/-- The function on the crossed cocycles of the free group on `n + 1` letters that is the function
+of `d` on the first letters times the coordinate `h` on the last letter. -/
+private def extended (d : D) (h : H) (ν : FreeGroup (Fin (n + 1)) →* Γ) (R : CommAlgCat.{a} k)
+    (c : CrossedCocycle ((φ R).comp (q.comp ν))) : R :=
+  toFunction φ hφ E d R (CrossedCocycle.ofFreeGroup fun i ↦ c (FreeGroup.of i.castSucc)) *
+    WithConv.ofConv (c (FreeGroup.of (Fin.last n))) h
+
+private theorem isNatural_extended (d : D) (h : H) (ν : FreeGroup (Fin (n + 1)) →* Γ) :
+    IsNatural φ hφ (extended φ hφ q E d h ν) := fun b c ↦ by
+  rw [extended, map_mul, isNatural_toFunction φ hφ E d b, extended]
+  refine congrArg₂ (· * ·) (congrArg _ (CrossedCocycle.ext_freeGroup fun i ↦ ?_)) ?_
+  · rw [change_apply, CrossedCocycle.ofFreeGroup_of, CrossedCocycle.ofFreeGroup_of, change_apply]
+  · rw [change_apply]
+    exact (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).symm
+
+/-- The class of the average of `d` times a coordinate at `δ` depends only on `μ δ`. -/
+private theorem averageClass_mul_coordinate (d : D) (h : H) (δ : FreeGroup (Fin n))
+    {ν : FreeGroup (Fin (n + 1)) →* Γ}
+    (hν : μ.comp (FreeGroup.lift (Fin.snoc FreeGroup.of δ)) = ν) :
+    averageClass φ hφ q E hl (d * coordinate φ hφ E δ h) =
+      ιCocycle _ φ hφ q ν (averageInvariant φ hφ hl (extended φ hφ q E d h ν)
+        (isNatural_extended φ hφ q E d h ν)) := by
+  rw [← ιCocycle_cocycleInvariantsMap _ φ hφ q _ hν]
+  refine congrArg (ιCocycle _ φ hφ q μ) (cocycleInvariantsMap_averageInvariant φ hφ hl _ _
+    (isNatural_extended φ hφ q E d h ν) (isNatural_toFunction φ hφ E _)
+    fun R c c' hc ↦ ?_).symm
+  rw [toFunction, map_mul, classify_coordinate, extended, hc, toFunction]
+  refine congrArg₂ (· * ·) (congrArg (fun c ↦ (classify φ hφ E c).hom d) ?_) ?_
+  · exact CrossedCocycle.ext_freeGroup fun i ↦ by simp [hc]
+  · simp
+
+/-- The ideal of the relations of `μ` in the representing ring. -/
+private def relations : Ideal D :=
+  Ideal.span {d | ∃ δ ∈ μ.ker, ∃ h : H,
+    coordinate φ hφ E δ h - algebraMap k D (Coalgebra.counit h) = d}
+
+private theorem averageClass_eq_zero {d : D} (hd : d ∈ relations φ hφ q E) :
+    averageClass φ hφ q E hl d = 0 := by
+  suffices h : ∀ d' : D, averageClass φ hφ q E hl (d' * d) = 0 by simpa using h 1
+  induction hd using Submodule.span_induction with
+  | zero => simp
+  | add x y _ _ hx hy => intro d'; rw [mul_add, map_add, hx, hy, add_zero]
+  | smul r x _ hx => intro d'; rw [smul_eq_mul, ← mul_assoc, hx]
+  | mem x hx =>
+    obtain ⟨δ, hδ, h, rfl⟩ := hx
+    intro d'
+    have h1 : coordinate φ hφ E 1 h = algebraMap k D (Coalgebra.counit h) := by
+      rw [coordinate, CrossedCocycle.apply_one]
+      exact AlgHom.convOne_apply h
+    rw [mul_sub, map_sub, sub_eq_zero, ← h1, averageClass_mul_coordinate φ hφ q E hl d' h δ rfl]
+    refine (averageClass_mul_coordinate φ hφ q E hl d' h 1 ?_).symm
+    refine FreeGroup.ext_hom _ _ fun i ↦ ?_
+    refine Fin.lastCases ?_ (fun i ↦ ?_) i
+    · simp [MonoidHom.mem_ker.mp hδ]
+    · simp
+
+/-- The universal crossed cocycle descends to `Γ` over the quotient by the relations. -/
+private theorem exists_descent (hμ : Function.Surjective μ) :
+    ∃ c : CrossedCocycle ((φ (.of k (D ⧸ relations φ hφ q E))).comp q), ∀ δ,
+      c (μ δ) = change φ hφ (q.comp μ)
+        (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E))) (universal φ hφ E) δ := by
+  have hc : ∀ δ ∈ μ.ker, change φ hφ (q.comp μ)
+      (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k (relations φ hφ q E))) (universal φ hφ E) δ = 1 := by
+    intro δ hδ
+    rw [change_apply]
+    refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
+    have hd : coordinate φ hφ E δ h - algebraMap k D (Coalgebra.counit h) ∈
+        relations φ hφ q E := Ideal.subset_span ⟨δ, hδ, h, rfl⟩
+    refine (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).trans ?_
+    refine Eq.trans ?_ (AlgHom.convOne_apply h).symm
+    exact (Ideal.Quotient.eq.mpr hd).trans
+      (AlgHom.commutes (Ideal.Quotient.mkₐ k (relations φ hφ q E)) _)
+  -- A cocycle that is trivial on the kernel of `μ` descends to the quotient by this kernel, and the
+  -- quotient is isomorphic to `Γ`. The group of values is arbitrary, so Lean does not unfold it.
+  have key {G : Type a} [Group G] {α : Γ →* MulAut G} {c : CrossedCocycle (α.comp μ)}
+      (hc : ∀ δ ∈ μ.ker, c δ = 1) : ∃ d : CrossedCocycle α, ∀ δ, d (μ δ) = c δ := by
+    let e := QuotientGroup.quotientKerEquivOfSurjective μ hμ
+    have he (δ : FreeGroup (Fin n)) : e (δ : FreeGroup (Fin n) ⧸ μ.ker) = μ δ :=
+      QuotientGroup.kerLift_mk μ δ
+    let d := CrossedCocycle.descend (α := α.comp μ) (α' := α.comp e.toMonoidHom)
+      (fun δ ↦ congrArg α (he δ)) c hc
+    refine ⟨⟨fun γ ↦ d (e.symm γ), fun γ γ' ↦ ?_⟩, fun δ ↦ ?_⟩
+    · have h : (α.comp e.toMonoidHom) (e.symm γ) = α γ := congrArg α (e.apply_symm_apply γ)
+      rw [map_mul, d.apply_mul, h]
+    · exact (congrArg d (e.symm_apply_eq.mpr (he δ).symm)).trans (c.descend_apply _ hc δ)
+  exact key hc
+
+include hl E in
+private theorem injective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
+    Function.Injective (cocycleComparison _ φ hφ q) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  obtain ⟨F, rfl⟩ : ∃ F, ιCocycle _ φ hφ q μ F = x := by
+    obtain ⟨m, γ, f, rfl⟩ := exists_ι_eq x
+    choose w hw using fun i ↦ hμ (γ i)
+    have hν : μ.comp (FreeGroup.lift w) = FreeGroup.lift γ :=
+      FreeGroup.ext_hom _ _ fun i ↦ by simp [hw]
+    refine ⟨_, (ιCocycle_cocycleInvariantsMap _ φ hφ q _ hν
+      (toCocycleInvariants _ φ hφ _ f)).trans ?_⟩
+    rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
+  rw [cocycleComparison_ιCocycle] at hx
+  obtain ⟨c, hc⟩ := exists_descent φ hφ q E hμ
+  have hF : IsNatural φ hφ F.val := isNatural_of_mem F.property
+  have h0 : F.val D (universal φ hφ E) ∈ relations φ hφ q E := by
+    refine Ideal.Quotient.eq_zero_iff_mem.mp ((hF (CommAlgCat.ofHom
+      (Ideal.Quotient.mkₐ k (relations φ hφ q E))) (universal φ hφ E)).trans ?_)
+    refine (cocycleInvariantsMap_apply_eq _ φ hφ μ rfl F c _ fun δ ↦ (hc δ).symm).symm.trans ?_
+    rw [hx]
+    -- The zero of the algebra of invariant functions is the zero function.
+    rfl
+  have h1 := averageClass_eq_zero φ hφ q E hl h0
+  refine (congrArg (ιCocycle _ φ hφ q μ) ?_).trans h1
+  refine (averageInvariant_eq_self φ hφ hl hl1 F).symm.trans (Subtype.ext ?_)
+  exact congrArg (average (change φ hφ (q.comp μ)) l)
+    (toFunction_apply_universal φ hφ E hF).symm
+
+include hl E in
+private theorem surjective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
+    Function.Surjective (cocycleComparison _ φ hφ q) := by
+  intro F
+  obtain ⟨c, hc⟩ := exists_descent φ hφ q E hμ
+  obtain ⟨d, hd⟩ := Ideal.Quotient.mk_surjective (F.val _ c)
+  have hF : IsNatural φ hφ F.val := isNatural_of_mem F.property
+  have key (R) (c₁ : CrossedCocycle ((φ R).comp q)) (c₂ : CrossedCocycle ((φ R).comp (q.comp μ)))
+      (h₁₂ : ∀ δ, c₂ δ = c₁ (μ δ)) : F.val R c₁ = toFunction φ hφ E d R c₂ := by
+    have hker : ∀ x ∈ relations φ hφ q E, (classify φ hφ E c₂).hom x = 0 := by
+      suffices relations φ hφ q E ≤ RingHom.ker (classify φ hφ E c₂).hom.toRingHom from
+        fun x hx ↦ RingHom.mem_ker.mp (this hx)
+      refine Ideal.span_le.mpr ?_
+      rintro _ ⟨δ, hδ, h, rfl⟩
+      refine (map_sub (classify φ hφ E c₂).hom _ _).trans ?_
+      rw [classify_coordinate, h₁₂, MonoidHom.mem_ker.mp hδ, CrossedCocycle.apply_one,
+        AlgHom.commutes, sub_eq_zero]
+      exact AlgHom.convOne_apply h
+    let g : CommAlgCat.of k (D ⧸ relations φ hφ q E) ⟶ R :=
+      CommAlgCat.ofHom (Ideal.Quotient.liftₐ _ (classify φ hφ E c₂).hom hker)
+    have hg : change φ hφ q g c = c₁ := CrossedCocycle.ext fun γ ↦ by
+      obtain ⟨δ, rfl⟩ := hμ γ
+      rw [change_apply, hc, ← h₁₂, change_apply]
+      refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
+      refine (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).trans ?_
+      refine (congrArg g.hom (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h)).trans ?_
+      exact classify_coordinate φ hφ E c₂ δ h
+    rw [← hg, ← hF g c, ← hd]
+    -- The homomorphism `g` sends the class of `d` to the value of the classifying morphism at `d`.
+    rfl
+  refine ⟨averageClass φ hφ q E hl d, (cocycleComparison_ιCocycle _ φ hφ q μ _).trans ?_⟩
+  exact (cocycleInvariantsMap_averageInvariant φ hφ hl μ rfl (isNatural_toFunction φ hφ E d)
+    hF key).trans
+    (averageInvariant_eq_self φ hφ hl hl1 F)
+
+end Surjection
+
+end Cointegral
+
+public section
+
+section Bijective
+
+variable {k : Type u} [CommRing k] {H : Type u} [CommRing H] [HopfAlgebra k H]
+  {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] [Group.FG Γ]
+  (φ : ∀ R, Q →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (b : R ⟶ T) (x : Q)
+    (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
+  (q : Γ →* Q)
+
+/-- **The invariant word algebra as an algebra of invariants.** Let the coordinate ring `H` of an
+affine group have a left cointegral with value `1` at the unit, and let `Γ` be a finitely generated
+group. Then the comparison from the invariant word algebra of `Γ` to the algebra of the invariant
+functions on the crossed cocycles of `Γ` is bijective. -/
+theorem cocycleComparison_bijective_of_isLeftCointegral {l : Module.Dual k H}
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) :
+    Function.Bijective
+      (cocycleComparison (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q) := by
+  obtain ⟨I, _, μ, hμ⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.mp ‹Group.FG Γ›
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin I
+  have hμ' : Function.Surjective (μ.comp (FreeGroup.freeGroupCongr e).symm.toMonoidHom) :=
+    hμ.comp (FreeGroup.freeGroupCongr e).symm.surjective
+  have E := crossedCocycleFunctor.corepresentableBySigma
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)) (fun R ↦ (φ R).comp (q.comp (μ.comp
+      (FreeGroup.freeGroupCongr e).symm.toMonoidHom))) (fun ⦃_ _⦄ b δ g ↦ hφ b _ g)
+    (HopfAlgebra.pointsCorepresentableBy H)
+  exact ⟨injective_of_surjective φ hφ q E hl hμ' hl1, surjective_of_surjective φ hφ q E hl hμ' hl1⟩
+
+end Bijective
+
+section Field
+
+variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H]
+  {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] [Group.FG Γ]
+  (φ : ∀ R, Q →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (b : R ⟶ T) (x : Q)
+    (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (φ R x g) =
+      φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
+  (q : Γ →* Q) (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+
+/-- For a linearly reductive group over a field and a finitely generated group `Γ`, the comparison
+from the invariant word algebra of `Γ` to the algebra of the invariant functions on the crossed
+cocycles of `Γ` is an isomorphism. -/
+def equivOfIsLinearlyReductive :
+    InvariantWordAlgebra (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q ≃ₐ[k]
+      cocycleInvariants (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q :=
+  .ofBijective (cocycleComparison _ φ hφ q) <| by
+    obtain ⟨l, hl, hl1⟩ :=
+      Coalgebra.isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mp hH
+    exact cocycleComparison_bijective_of_isLeftCointegral φ hφ q hl hl1
+
+/-- The isomorphism for a linearly reductive group is the comparison. -/
+@[simp]
+theorem equivOfIsLinearlyReductive_apply
+    (x : InvariantWordAlgebra (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ hφ q) :
+    equivOfIsLinearlyReductive φ hφ q hH x = cocycleComparison _ φ hφ q x :=
+  (rfl)
+
+end Field
+
+end
+
+end
+
+end TauCeti.InvariantWordAlgebra
