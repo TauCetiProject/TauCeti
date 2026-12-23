@@ -311,6 +311,20 @@ theorem tensorPowSwapIso_hom_comp_tensorPowAddIso_hom (X : C) (m n : ℕ) :
       (tensorPowAddIso X m n).hom ≫ eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) := by
   simp [tensorPowSwapIso_hom]
 
+/-- Splitting into two blocks and then re-bracketing is splitting into the other two blocks. -/
+@[reassoc (attr := simp)]
+theorem tensorPowAddIso_inv_comp_tensorPowSwapIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddIso X m n).inv ≫ (tensorPowSwapIso X m n).hom =
+      eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) ≫ (tensorPowAddIso X n m).inv := by
+  simp [tensorPowSwapIso_hom]
+
+/-- Re-bracketing in one direction and then in the other is the identity. -/
+@[reassoc (attr := simp)]
+theorem tensorPowSwapIso_hom_comp_tensorPowSwapIso_hom (X : C) (m n : ℕ) :
+    (tensorPowSwapIso X m n).hom ≫ (tensorPowSwapIso X n m).hom =
+      𝟙 (tensorPow X m ⊗ tensorPow X n) := by
+  simp [tensorPowSwapIso_hom]
+
 /-- Re-bracketing in the other direction is the inverse. -/
 @[simp]
 theorem tensorPowSwapIso_inv (X : C) (m n : ℕ) :

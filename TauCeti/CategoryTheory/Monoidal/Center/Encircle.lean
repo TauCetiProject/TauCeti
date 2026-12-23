@@ -63,12 +63,6 @@ namespace CategoryTheory.Center
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [PivotalCategory C]
   (X : Center C)
 
-omit [RigidCategory C] [PivotalCategory C] in
-/-- The inverse of a half-braiding at the unit object is the composite of the unitors. -/
-private theorem β_tensorUnit_inv :
-    (X.2.β (𝟙_ C)).inv = (λ_ X.1).hom ≫ (ρ_ X.1).inv :=
-  Iso.inv_ext (by simp)
-
 /-- The partial trace over `B` of a morphism `g : X.1 ⊗ B ⟶ B ⊗ N`, for `X` in the centre: the
 left partial trace over `B` of the composite `B ⊗ X.1 ⟶ X.1 ⊗ B ⟶ B ⊗ N` of the inverse
 half-braiding of `X` and `g`. By `encircle_eq` this leads a strand `B` around `X`. -/
@@ -91,7 +85,7 @@ theorem encircle_eq {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) :
   let c := @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B)
   -- Move `X` across the coevaluation by naturality of the half-braiding.
   have h : c ▷ X.1 ≫ (X.2.β (Bᘁ ⊗ B)).inv = (λ_ X.1).hom ≫ (ρ_ X.1).inv ≫ X.1 ◁ c := by
-    rw [X.2.naturality_inv, β_tensorUnit_inv, Category.assoc]
+    rw [X.2.naturality_inv, HalfBraiding.β_tensorUnit_inv, Category.assoc]
   have h' : c ▷ X.1 ≫ (α_ _ _ _).hom ≫ Bᘁ ◁ (X.2.β B).inv =
       (λ_ X.1).hom ≫ (ρ_ X.1).inv ≫ X.1 ◁ c ≫ (α_ _ _ _).inv ≫ (X.2.β Bᘁ).hom ▷ B ≫
         (α_ _ _ _).hom :=
@@ -197,13 +191,15 @@ theorem coencircle_comp_whiskerLeft {B B' N : C} (a : B ⟶ B') (g : B' ⊗ X.1 
     _ = _ := by rw [X.2.naturality]; monoidal
 
 /-- Encircling by the unit object changes only unitors. -/
+@[simp]
 theorem encircle_unit {N : C} (g : X.1 ⊗ 𝟙_ C ⟶ 𝟙_ C ⊗ N) :
     encircle X g = (ρ_ X.1).inv ≫ g ≫ (λ_ N).hom := by
-  rw [encircle_def, leftPartialTrace_unit, β_tensorUnit_inv]
+  rw [encircle_def, leftPartialTrace_unit, HalfBraiding.β_tensorUnit_inv]
   simp only [Category.assoc, Iso.inv_hom_id_assoc]
 
 attribute [-instance] hasRightDualUnit in
 /-- Encircling by the unit object in the other direction changes only unitors. -/
+@[simp]
 theorem coencircle_unit {N : C} (g : 𝟙_ C ⊗ X.1 ⟶ N ⊗ 𝟙_ C) :
     coencircle X g = (λ_ X.1).inv ≫ g ≫ (ρ_ N).hom := by
   let e := @ExactPairing.evaluation C _ _ (𝟙_ C)ᘁ (𝟙_ C) (pivotalExactPairing (𝟙_ C))

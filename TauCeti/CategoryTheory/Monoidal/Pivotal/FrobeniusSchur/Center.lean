@@ -52,7 +52,9 @@ constructed here.
   `CategoryTheory.Center.frobeniusSchurRotate_index_add`: additivity in `l`;
 * `CategoryTheory.Center.frobeniusSchurRotate_self_add`: the relation with the twist, and
   `CategoryTheory.Center.frobeniusSchurRotate_mul_eq_self`: the period `m N` when `θ_X^N = id`;
-* `CategoryTheory.Center.frobeniusSchurRotate_bijective`: invertibility for `m ≠ 0`;
+* `CategoryTheory.Center.frobeniusSchurRotate_neg_frobeniusSchurRotate`,
+  `CategoryTheory.Center.frobeniusSchurRotate_frobeniusSchurRotate_neg` and
+  `CategoryTheory.Center.frobeniusSchurRotate_bijective`: invertibility for `m ≠ 0`;
 * `CategoryTheory.Center.frobeniusSchurRotate_f_comp` and
   `CategoryTheory.Center.frobeniusSchurRotate_comp_tensorPowMap`: naturality in `X`, and in `V` for
   `m ≠ 0`; for isomorphisms of `V` the case `m = 0` is included
@@ -294,12 +296,24 @@ theorem frobeniusSchurRotate_index_add (k l : ℤ) (f : X.1 ⟶ tensorPow V m) :
     rw [← frobeniusSchurRotate_one_add, ← frobeniusSchurRotate_one_add,
       show 1 + (-(k : ℤ) - 1 + l) = -k + l by ring, show 1 + (-(k : ℤ) - 1) = -k by ring, ih]
 
+/-- For `m ≠ 0`, `E^{(m,-l)}` is a left inverse of `E^{(m,l)}`. -/
+@[simp]
+theorem frobeniusSchurRotate_neg_frobeniusSchurRotate (l : ℤ) (f : X.1 ⟶ tensorPow V m) :
+    frobeniusSchurRotate X V m (-l) (frobeniusSchurRotate X V m l f) = f := by
+  rw [← frobeniusSchurRotate_index_add, neg_add_cancel, frobeniusSchurRotate_index_zero]
+
+/-- For `m ≠ 0`, `E^{(m,-l)}` is a right inverse of `E^{(m,l)}`. -/
+@[simp]
+theorem frobeniusSchurRotate_frobeniusSchurRotate_neg (l : ℤ) (f : X.1 ⟶ tensorPow V m) :
+    frobeniusSchurRotate X V m l (frobeniusSchurRotate X V m (-l) f) = f := by
+  rw [← frobeniusSchurRotate_index_add, add_neg_cancel, frobeniusSchurRotate_index_zero]
+
 /-- For `m ≠ 0`, the operators `E^{(m,l)}` are invertible. -/
 theorem frobeniusSchurRotate_bijective (l : ℤ) :
-    Function.Bijective (frobeniusSchurRotate X V m l) := by
-  refine Function.bijective_iff_has_inverse.2 ⟨frobeniusSchurRotate X V m (-l), fun f ↦ ?_,
-    fun f ↦ ?_⟩ <;>
-  simp [← frobeniusSchurRotate_index_add]
+    Function.Bijective (frobeniusSchurRotate X V m l) :=
+  Function.bijective_iff_has_inverse.2 ⟨frobeniusSchurRotate X V m (-l),
+    frobeniusSchurRotate_neg_frobeniusSchurRotate X V m l,
+    frobeniusSchurRotate_frobeniusSchurRotate_neg X V m l⟩
 
 /-- `E_{X,V}^{(m,l)}` is natural in `V` for `m ≠ 0`: it commutes with the tensor powers of a
 morphism. The case `m = 0` is excluded because the strand led around `X` is then a closed loop. -/
