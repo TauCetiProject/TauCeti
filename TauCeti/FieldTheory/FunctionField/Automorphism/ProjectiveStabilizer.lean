@@ -13,10 +13,13 @@ public import TauCeti.FieldTheory.IntermediateField.Adjoin.RelationIdeal
 # Automorphisms as projective transformations preserving the image of a curve
 
 Let `F / k` be a function field with exact constants and genus `g`, and let `D` be a divisor of
-degree at least `2g + 1`. The sections of `L(D)` define a map from the curve of `F` to the
-projective space of `L(D)`, birational onto its image, and the homogeneous ideal of the image is
-the ideal of relations `(riemannRochSpace D).relationIdeal` in `Sym L(D)`. This file identifies
-the linear automorphisms of `L(D)` that preserve this ideal: they are exactly the maps
+degree at least `2g + 1`. The sections of `L(D)` define a map from the curve of `F` to
+`Proj (Sym L(D))`, the projective space of lines in the dual `L(D)*`, birational onto its image.
+The homogeneous ideal of the closure of the image is the ideal of relations
+`(riemannRochSpace D).relationIdeal` in `Sym L(D)`. A linear automorphism `g` of `L(D)` acts on
+`Proj (Sym L(D))` through `Sym g`; this is the dual of its action on lines of `L(D)`, and both
+actions have the nonzero scalars as kernel. This file identifies the linear automorphisms of
+`L(D)` that preserve the ideal of relations: they are exactly the maps
 `f ↦ c σ(f)` for a `k`-automorphism `σ` of `F` and some `c ∈ F`
 (`TauCeti.comap_map_relationIdeal_riemannRochSpace_eq_iff`).
 
@@ -25,11 +28,13 @@ automorphisms act on `L(nW)` through the pluricanonical representation `f ↦ c(
 `deg(nW) ≥ 2g + 1`, which holds for `n ≥ 3` in genus at least two, the linear automorphisms of
 `L(nW)` preserving the ideal of relations are precisely the scalar multiples of this
 representation (`TauCeti.comap_map_relationIdeal_pluricanonical_eq_iff`), over every exact
-constant field. So the projective transformations of the projective space of `L(nW)` that
-preserve the image of the curve are the images of the automorphisms of `F`. Over algebraically
-closed constants the projective action is also faithful
-(`TauCeti.pluricanonicalProjectiveHom_injective`), and the two results together identify
-`Aut(F / k)` with the group of projective transformations preserving the pluricanonical model.
+constant field. So the projective transformations of `Proj (Sym L(nW))` that preserve the
+closure of the image of the curve are exactly those induced by automorphisms of `F`. Over
+algebraically closed constants the action of `Aut(F / k)` on lines of `L(nW)` is also faithful
+(`TauCeti.pluricanonicalProjectiveHom_injective`). Since the dual action on `Proj (Sym L(nW))`
+has the same scalar kernel, the two results together identify `Aut(F / k)` with the group of
+projective transformations of `Proj (Sym L(nW))` preserving the closure of the pluricanonical
+model.
 
 ## Main results
 
@@ -65,11 +70,7 @@ theorem comap_map_relationIdeal_riemannRochSpace_eq_iff (hF : IsFunctionField k 
         (SymmetricAlgebra.map k (g : riemannRochSpace D →ₗ[k] riemannRochSpace D)) =
       (riemannRochSpace D).relationIdeal ↔
       ∃ σ : F ≃ₐ[k] F, ∃ c : F, ∀ f : riemannRochSpace D, (g f : F) = c * σ f := by
-  have hne : riemannRochSpace D ≠ ⊥ := by
-    rw [← Divisor.one_le_dim_iff_riemannRochSpace_ne_bot hF]
-    have := Divisor.degree_add_one_sub_genus_le_dim hF D
-    omega
-  obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  obtain ⟨t, ht, ht0⟩ := Divisor.exists_mem_riemannRochSpace_ne_zero hF hex hdeg
   exact Submodule.comap_map_relationIdeal_eq_iff ht ht0
     (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg ht0) g
 
@@ -109,10 +110,8 @@ theorem comap_map_relationIdeal_pluricanonical_eq_iff (n : ℕ)
         (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) ?_
         ((Submodule.fg_iff_finiteDimensional _).mpr (finiteDimensional_riemannRochSpace hF _)) e
         fun f hf ↦ ?_
-      · rw [← Divisor.one_le_dim_iff_riemannRochSpace_ne_bot hF]
-        have := Divisor.degree_add_one_sub_genus_le_dim hF
-          (n • weilDifferentialDivisor hF hex hmem hω)
-        omega
+      · exact (Submodule.ne_bot_iff _).mpr
+          (Divisor.exists_mem_riemannRochSpace_ne_zero hF hex hdeg')
       · obtain ⟨f', hf'⟩ :=
           ((pluricanonicalRepresentation hF hex hmem hω n).apply_bijective σ).surjective ⟨f, hf⟩
         have hff : (pluricanonicalRepresentation hF hex hmem hω n σ f' : F) = f :=

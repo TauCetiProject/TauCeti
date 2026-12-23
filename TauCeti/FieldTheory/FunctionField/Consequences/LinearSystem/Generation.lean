@@ -89,7 +89,7 @@ private theorem adjoin_riemannRochSpace_eq_top_of_nonneg (hF : IsFunctionField k
   nlinarith [mul_le_mul_of_nonneg_right h2' hl]
 
 /-- A divisor of degree at least `2g + 1` has a nonzero section. -/
-private theorem exists_mem_riemannRochSpace_ne_zero (hF : IsFunctionField k F)
+theorem exists_mem_riemannRochSpace_ne_zero (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {D : Divisor k F}
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ degree D) : ∃ h ∈ riemannRochSpace D, h ≠ 0 := by
   have hR := degree_add_one_sub_genus_le_dim hF D

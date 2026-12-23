@@ -42,8 +42,9 @@ degree one preserves every homogeneous submodule.
   map satisfying the Leibniz rule relative to an algebra homomorphism.
 * `TauCeti.SymmetricAlgebra.derivation_mem_homogeneousSubmodule`: a derivation sending generators
   to degree one preserves every homogeneous submodule.
-* `SymmetricAlgebra.exists_mem_homogeneousSubmodule_lift_eq_pow_mul`: homogenization of
-  an element of the symmetric algebra with respect to a generator.
+* `SymmetricAlgebra.exists_mem_homogeneousSubmodule_lift_eq_pow_mul`: a homogeneous companion
+  of an element of the symmetric algebra, whose values in a fixed semifield are those of the
+  element at a generator-normalized point, scaled by a power of the generator's value.
 
 These pieces are the domains of the degreewise PBW comparison maps in
 `TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Homogeneous`.
@@ -252,12 +253,12 @@ open TauCeti.SymmetricAlgebra
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
-/-- **Homogenization at a generator.** For `t : M`, every element `x` of `Sym M` has a
-homogeneous companion `y` of some degree `d` such that, for every linear map `w` from `M` to a
-field with `w t ≠ 0`, the value of `y` at `w` is `w(t)ᵈ` times the value of `x` at `w / w(t)`.
-In coordinates with `t` as one of the variables, `y` is a homogenization of `x` with respect to
-`t`. -/
-theorem exists_mem_homogeneousSubmodule_lift_eq_pow_mul {K : Type*} [Field K] [Algebra R K]
+/-- **Homogenization at a generator, as an evaluation identity.** Fix a semifield `K` that is an
+`R`-algebra and `t : M`. Every element `x` of `Sym M` has a homogeneous companion `y` of some
+degree `d` such that, for every linear map `w : M → K` with `w t ≠ 0`, the value of `y` at `w` is
+`w(t)ᵈ` times the value of `x` at `w / w(t)`. The theorem only asserts this identity of values in
+`K`; it does not claim that `y` is a homogenization of `x` in the polynomial sense. -/
+theorem exists_mem_homogeneousSubmodule_lift_eq_pow_mul {K : Type*} [Semifield K] [Algebra R K]
     (t : M) (x : SymmetricAlgebra R M) :
     ∃ d : ℕ, ∃ y ∈ homogeneousSubmodule R M d, ∀ w : M →ₗ[R] K, w t ≠ 0 →
       SymmetricAlgebra.lift w y = w t ^ d * SymmetricAlgebra.lift ((w t)⁻¹ • w) x := by

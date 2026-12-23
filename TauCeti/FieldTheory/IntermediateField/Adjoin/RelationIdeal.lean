@@ -6,28 +6,39 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+public import Mathlib.LinearAlgebra.SymmetricAlgebra.Grading
+public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import Mathlib.Algebra.Polynomial.Eval.Degree
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 
 /-!
 # The ideal of relations of a linear system in a field
 
-Let `F / k` be a field extension and `V` a `k`-subspace of `F`. A basis `s₀, …, sₙ` of `V`
-defines a rational map from the curve or variety of `F` to the projective space of `V`, and the
-ideal of its image consists of the forms `P` with `P(s₀, …, sₙ) = 0`. Intrinsically this is the
-ideal `V.relationIdeal` of the symmetric algebra `Sym V`: the kernel of the evaluation
-`Sym V → F[X]` sending `s ∈ V` to `s X`. The variable `X` records the degree, so this ideal is
-homogeneous, and a form of degree `n` lies in it exactly when its value in `F` vanishes
-(`Submodule.mem_relationIdeal_iff_of_mem_homogeneousSubmodule`).
+Let `F` be a `k`-algebra and `V` a `k`-submodule of `F`. The ideal of relations
+`V.relationIdeal` of the symmetric algebra `Sym V` is the kernel of the evaluation
+`Sym V → F[X]` sending `s ∈ V` to `s X`: its forms are the polynomial expressions in the elements
+of `V` that vanish in `F`. The variable `X` records the degree, so this ideal is homogeneous
+(`Submodule.isHomogeneous_relationIdeal`), and a form of degree `n` lies in it exactly when its
+value in `F` vanishes (`Submodule.mem_relationIdeal_iff_of_mem_homogeneousSubmodule`).
 
-A linear automorphism `g` of `V` induces a projective transformation of the projective space of `V`.
-That it preserves the image of the rational map is expressed by `Sym g` carrying
-`V.relationIdeal` onto itself. This file shows that, when the ratios `s / t` of the elements of
-`V` by a nonzero `t ∈ V` generate `F`, the linear automorphisms preserving the relations are
-exactly the twisted field automorphisms: there are a `k`-automorphism
-`σ` of `F` and a `c ∈ F` with `g s = c σ(s)` for every `s ∈ V`
+Geometrically, let `F` be the function field of a variety over a field `k` and `V` a nonzero
+finite-dimensional linear system. Then `V` defines a rational map from the variety to
+`Proj (Sym V)`, the projective space of lines in the dual `V*`, sending a point `x` to the line
+of the functional `s ↦ s(x)`. For a basis `s₀, …, sₙ` of `V`, the forms of `V.relationIdeal`
+are the `P` with `P(s₀, …, sₙ) = 0`, and they make up the homogeneous ideal of the closure of the
+image of this rational map; the ideal does not distinguish the image from its closure.
+
+A linear automorphism `g` of `V` induces the graded automorphism `Sym g` of `Sym V`, and hence a
+projective transformation of `Proj (Sym V)`. This is the dual action of `g` on lines of `V*`; it
+has the same kernel, the nonzero scalars, as the action of `g` on lines of `V`. That the
+transformation preserves the closure of the image is expressed by `Sym g` carrying
+`V.relationIdeal` onto itself. This file shows that, when `F` and `k` are fields and the ratios
+`s / t` of the elements of `V` by a nonzero `t ∈ V` generate `F`, the linear automorphisms
+preserving the relations are exactly the twisted field automorphisms: there are a
+`k`-automorphism `σ` of `F` and a `c ∈ F` with `g s = c σ(s)` for every `s ∈ V`
 (`Submodule.comap_map_relationIdeal_eq_iff`). The automorphism `σ` sends `s / t` to
 `g s / g t`; that it is well defined is the content of the theorem, and comes from homogenizing
 polynomial relations among the ratios.
@@ -40,7 +51,8 @@ are in `TauCeti.FieldTheory.FunctionField.Automorphism.ProjectiveStabilizer`.
 
 ## Main declarations
 
-* `Submodule.relationIdeal`: the homogeneous ideal of relations of `V` in `Sym V`.
+* `Submodule.relationIdeal`: the ideal of relations of `V` in `Sym V`.
+* `Submodule.isHomogeneous_relationIdeal`: the ideal of relations is homogeneous.
 * `Submodule.mem_relationIdeal_iff_of_mem_homogeneousSubmodule`: a form of degree `n` is a
   relation exactly when its value vanishes.
 * `Submodule.comap_map_relationIdeal_eq_of_forall_eq_mul`: twisted field automorphisms preserve
@@ -64,12 +76,19 @@ open Polynomial
 
 namespace Submodule
 
-variable {k F : Type*} [Field k] [Field F] [Algebra k F] (V : Submodule k F)
+section CommSemiring
+
+variable {k F : Type*} [CommSemiring k] [CommSemiring F] [Algebra k F] (V : Submodule k F)
 
 /-- The evaluation `Sym V → F[X]` sending `s ∈ V` to `s X`. A form of degree `n` is sent to its
 value times `Xⁿ`. -/
 noncomputable def relationEval : SymmetricAlgebra k V →ₐ[k] F[X] :=
   SymmetricAlgebra.lift ((monomial 1).restrictScalars k ∘ₗ V.subtype)
+
+/-- The evaluation `Sym V → F[X]` is the lift of `s ↦ s X`. -/
+theorem relationEval_def :
+    V.relationEval = SymmetricAlgebra.lift ((monomial 1).restrictScalars k ∘ₗ V.subtype) :=
+  (rfl)
 
 /-- The evaluation `Sym V → F[X]` sends the generator of `s ∈ V` to `s X`. -/
 @[simp]
@@ -88,12 +107,18 @@ theorem relationEval_of_mem_homogeneousSubmodule {n : ℕ} {a : SymmetricAlgebra
   simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', algebraMap_eq]
   exact mul_comm _ _
 
-/-- The **ideal of relations** of a subspace `V` of a field: the homogeneous ideal of `Sym V`
-consisting of the forms in the elements of `V` that vanish in `F`. It is the kernel of the
-evaluation `s ↦ s X` into `F[X]`, so it is the homogeneous ideal of the image of the rational map
-to the projective space of `V`. -/
+/-- The **ideal of relations** of a submodule `V` of `F`: the ideal of `Sym V` consisting of the
+polynomial expressions in the elements of `V` that vanish in `F`, defined as the kernel of the
+evaluation `s ↦ s X` into `F[X]`. It is homogeneous (`isHomogeneous_relationIdeal`). When `F` is
+the function field of a variety and `V` is a nonzero finite-dimensional linear system, it is the
+homogeneous ideal of the closure of the image of the rational map to `Proj (Sym V)`. -/
 noncomputable def relationIdeal : Ideal (SymmetricAlgebra k V) :=
   RingHom.ker (V.relationEval : SymmetricAlgebra k V →+* F[X])
+
+/-- The ideal of relations is the kernel of the evaluation `Sym V → F[X]`. -/
+theorem relationIdeal_def :
+    V.relationIdeal = RingHom.ker (V.relationEval : SymmetricAlgebra k V →+* F[X]) :=
+  (rfl)
 
 /-- An element of `Sym V` is a relation of `V` exactly when its evaluation in `F[X]` vanishes. -/
 theorem mem_relationIdeal_iff {a : SymmetricAlgebra k V} :
@@ -104,8 +129,31 @@ theorem mem_relationIdeal_iff {a : SymmetricAlgebra k V} :
 theorem mem_relationIdeal_iff_of_mem_homogeneousSubmodule {n : ℕ} {a : SymmetricAlgebra k V}
     (ha : a ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k V n) :
     a ∈ V.relationIdeal ↔ SymmetricAlgebra.lift V.subtype a = 0 := by
-  rw [mem_relationIdeal_iff, relationEval_of_mem_homogeneousSubmodule V ha, mul_eq_zero,
-    C_eq_zero, or_iff_left (pow_ne_zero _ X_ne_zero)]
+  rw [mem_relationIdeal_iff, relationEval_of_mem_homogeneousSubmodule V ha,
+    C_mul_X_pow_eq_monomial, monomial_eq_zero_iff]
+
+/-- The ideal of relations is homogeneous: the homogeneous components of a relation are
+relations. -/
+theorem isHomogeneous_relationIdeal :
+    Ideal.IsHomogeneous (TauCeti.SymmetricAlgebra.homogeneousSubmodule k V) V.relationIdeal := by
+  classical
+  intro n a ha
+  rw [mem_relationIdeal_iff_of_mem_homogeneousSubmodule V (SetLike.coe_mem _)]
+  -- the `n`-th coefficient of the evaluation of `a` is the value of its degree `n` component
+  have hsum := congrArg (fun p : F[X] ↦ p.coeff n) ((mem_relationIdeal_iff V).mp ha)
+  rw [← DirectSum.sum_support_decompose (TauCeti.SymmetricAlgebra.homogeneousSubmodule k V) a,
+    map_sum, finsetSum_coeff] at hsum
+  simp only [relationEval_of_mem_homogeneousSubmodule V (SetLike.coe_mem _), coeff_C_mul,
+    coeff_X_pow, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Polynomial.coeff_zero] at hsum
+  split_ifs at hsum with h
+  · exact hsum
+  · rw [DFinsupp.notMem_support_iff.mp h, ZeroMemClass.coe_zero, map_zero]
+
+end CommSemiring
+
+section Field
+
+variable {k F : Type*} [CommSemiring k] [Field F] [Algebra k F] (V : Submodule k F)
 
 /-- **Twisted field automorphisms preserve the relations.** If a linear map `g` of `V` is
 `s ↦ c σ(s)` for a field embedding `σ` and a nonzero `c`, then `Sym g` maps a form into the
@@ -130,9 +178,11 @@ theorem comap_map_relationIdeal_eq_of_forall_eq_mul (g : V →ₗ[k] V) (σ : F 
   simp only [Ideal.mem_comap, AlgHom.coe_toRingHom, mem_relationIdeal_iff]
   rw [← AlgHom.comp_apply, hcomp, AlgHom.comp_apply, map_eq_zero_iff Θ hΘ]
 
-variable {V}
+end Field
 
-variable {t : F}
+section FieldExtension
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] {V : Submodule k F} {t : F}
 
 /-- The evaluations at `s / t` and at `g s / g t` have the same kernel when `Sym g` preserves the
 relations. -/
@@ -183,21 +233,23 @@ private theorem exists_algHom_div_eq (ht : t ∈ V) (ht0 : t ≠ 0)
     refine (injective_iff_map_eq_zero τ).mpr fun b hb ↦ ?_
     obtain ⟨x, rfl⟩ := φ.rangeRestrict_surjective b
     rw [hτ, ← hker] at hb
-    exact Subtype.ext hb
+    exact Subtype.ext (by rwa [AlgHom.coe_codRestrict])
   -- the range of `φ` contains the ratios `s / t`, so its fraction field is `F`
   have hdiv (s : V) : (s : F) / t = φ (SymmetricAlgebra.ι k V s) := by
     simp [φ, div_eq_inv_mul]
-  have hadj : Algebra.adjoin k ((· / t) '' (V : Set F)) ≤ φ.range :=
-    Algebra.adjoin_le (by rintro _ ⟨s, hs, rfl⟩; exact ⟨_, (hdiv ⟨s, hs⟩).symm⟩)
-  have : IsFractionRing φ.range F := IsFractionRing.of_field _ _ fun z ↦ by
-    obtain ⟨a, ha, b, hb, rfl⟩ := IntermediateField.mem_adjoin_iff_div.mp
-      (hgen ▸ IntermediateField.mem_top : z ∈ IntermediateField.adjoin k _)
-    exact ⟨⟨a, hadj ha⟩, ⟨b, hadj hb⟩, rfl⟩
+  have hrange : IntermediateField.adjoin k (φ.range : Set F) = ⊤ :=
+    top_le_iff.mp (hgen.ge.trans (IntermediateField.adjoin.mono k _ _
+      (by rintro _ ⟨s, hs, rfl⟩; exact ⟨_, (hdiv ⟨s, hs⟩).symm⟩)))
+  have : IsFractionRing φ.range F := by
+    have h :=
+      TauCeti.IntermediateField.isFractionRing_algebra_adjoin_of_adjoin_eq_top (A := k) hrange
+    rwa [Algebra.adjoin_eq] at h
   refine ⟨IsFractionRing.liftAlgHom (K := F) hτinj, fun s ↦ ?_⟩
-  rw [hdiv, IsFractionRing.liftAlgHom_apply]
-  refine (IsFractionRing.lift_algebraMap (K := F) hτinj
-    (φ.rangeRestrict (SymmetricAlgebra.ι k V s))).trans ?_
-  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, hτ]
+  have hφ : algebraMap φ.range F (φ.rangeRestrict (SymmetricAlgebra.ι k V s)) =
+      φ (SymmetricAlgebra.ι k V s) := by
+    rw [Subalgebra.algebraMap_apply, AlgHom.coe_codRestrict]
+  rw [hdiv, ← hφ, IsFractionRing.liftAlgHom_apply, IsFractionRing.lift_algebraMap,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, hτ]
   simp [φ', div_eq_inv_mul]
 
 /-- **Linear automorphisms preserving the relations are twisted field automorphisms.** Let `V` be
@@ -252,5 +304,7 @@ theorem comap_map_relationIdeal_eq_iff (ht : t ∈ V) (ht0 : t ≠ 0)
     rw [zero_mul, ZeroMemClass.coe_eq_zero, LinearEquiv.map_eq_zero_iff] at h0
     exact ht0 (congrArg Subtype.val h0)
   exact V.comap_map_relationIdeal_eq_of_forall_eq_mul g σ.toAlgHom hc h
+
+end FieldExtension
 
 end Submodule
