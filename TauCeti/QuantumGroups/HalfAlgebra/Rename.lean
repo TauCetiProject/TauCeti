@@ -10,16 +10,19 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 import TauCeti.Algebra.FreeAlgebra
 
 /-!
-# Half algebras and injections of index types
+# Half algebras and maps of index types
 
-Let `χ` be a symmetric matrix of scalars indexed by `L`, and `f : I → L` an injection. The embedding
-of the free algebra on `I` in the free algebra on `L` is adjoint, for Lusztig's forms of the
-restriction of `χ` and of `χ`, to the projection that kills the generators outside the image of
-`f`. So it preserves the forms and the radicals, and gives an embedding of half algebras.
+Let `χ` be a symmetric matrix of scalars indexed by `L`, and `f : I → L` a map, injective or not.
+The map of free algebras `θᵢ ↦ θ_(f i)` maps the radical of Lusztig's form for the pullback of `χ`
+along `f` into the radical for `χ`. So it induces a map of half algebras.
 
-A map `f` that is not injective still maps the radical for the pullback of `χ` into the radical for
-`χ`, so it also induces a map of half algebras. But that map need not be injective, and need not
-preserve the forms: if `f i = f j` with `i ≠ j`, then `θᵢ - θⱼ` maps to `0`.
+If `f` is injective, then the map of free algebras is an embedding. It is adjoint, for Lusztig's
+forms of the pullback and of `χ`, to the projection that kills the generators outside the image of
+`f`. So it preserves the forms, an element is in the radical exactly when its image is, and the map
+of half algebras is an embedding that preserves the forms.
+
+If `f` is not injective, then the map of half algebras need not be injective, and need not preserve
+the forms: if `f i = f j` with `i ≠ j`, then `θᵢ - θⱼ` maps to `0`.
 
 ## Main definitions
 
@@ -28,7 +31,7 @@ preserve the forms: if `f i = f j` with `i ≠ j`, then `θᵢ - θⱼ` maps to 
 
 ## Main results
 
-* `TauCeti.freePairing_lift_ι_comp`: the projection is adjoint to the embedding.
+* `TauCeti.freePairing_lift_ι_comp`: for an injection, the projection is adjoint to the embedding.
 * `TauCeti.lift_ι_comp_mem_halfRadical`: every map of index types, injective or not, maps the
   radical of the pullback of `χ` into the radical of `χ`.
 * `TauCeti.lift_ι_comp_mem_halfRadical_iff`: for an injection, an element of the free algebra on `I`
