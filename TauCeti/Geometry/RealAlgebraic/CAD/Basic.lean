@@ -217,7 +217,7 @@ theorem isLocallyClosed (h : IsCAD n 𝒞) {E : Set (Fin n → ℝ)} (hE : E ∈
     exact isClosed_univ.isLocallyClosed
   | succ k θ _ hθ ih =>
     obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 hE
-    exact isLocallyClosed_of_mem_stackCells (ih hC) (hθ C hC).continuous hE
+    exact (ih hC).of_mem_stackCells (hθ C hC).continuous hE
 
 /-- Every cell `E` of a cylindrical algebraic decomposition of `ℝ ^ n` is mapped homeomorphically
 onto an open subset of some `ℝ ^ d` by a coordinate projection `x ↦ x ∘ ι`, with `ι : Fin d → Fin n`

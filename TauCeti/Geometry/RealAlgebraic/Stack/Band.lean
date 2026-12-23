@@ -18,24 +18,28 @@ bound, each of which may be absent.
 
 ## Main declarations
 
-* `TauCeti.image_cylinder_sectionSet_domRestrict`: a section is a graph.
-* `TauCeti.image_cylinder_sectorSet_domRestrict_zero`,
-  `TauCeti.image_cylinder_sectorSet_domRestrict_one`,
-  `TauCeti.image_cylinder_sectorSet_domRestrict_pair`: the sectors that are bands with only an upper
+* `Set.image_cylinder_sectionSet_domRestrict`: a section is a graph.
+* `Set.image_cylinder_sectorSet_domRestrict_zero`,
+  `Set.image_cylinder_sectorSet_domRestrict_one`,
+  `Set.image_cylinder_sectorSet_domRestrict_pair`: the sectors that are bands with only an upper
   bound, only a lower bound, and both bounds. The band without bounds is
   `TauCeti.image_cylinder_sectorSet_eq_setOf_tail_mem_of_eq_zero`.
-* `TauCeti.exists_setOf_band_eq_image_cylinder_sectorSet`: every band is a sector of a stack formed
-  by its bounds.
-* `TauCeti.image_tail_graph`, `TauCeti.image_tail_band`: a graph and a band project onto their base.
-* `TauCeti.image_comp_succ_graph`, `TauCeti.image_comp_cons_band`: the images of a graph and of a
-  band under projections to some of the coordinates.
+* `Set.exists_setOf_band_eq_image_cylinder_sectorSet`: every band whose lower bound is smaller than
+  its upper bound is a sector of a stack formed by its bounds.
+* `TauCeti.continuous_of_exists_eq_domRestrict`: the functions of that stack are continuous if the
+  bounds are continuous on the base.
+* `Set.image_tail_graph`, `Set.image_tail_band`: a graph projects onto its base, and so does a band
+  whose lower bound is smaller than its upper bound, over a nonempty dense linear order without
+  endpoints.
+* `Set.image_comp_succ_graph`, `Set.image_comp_cons_band`: the images of a graph and of a band under
+  projections to some of the coordinates.
 -/
 
 public section
 
-open Set
+open TauCeti
 
-namespace TauCeti
+namespace Set
 
 variable {α : Type*} {n k d : ℕ}
 
@@ -61,18 +65,14 @@ theorem image_comp_succ_graph (D : Set (Fin n → α)) (f : (Fin n → α) → �
     (ι : Fin d → Fin n) :
     (fun x : Fin (n + 1) → α ↦ x ∘ Fin.succ ∘ ι) '' {x | Fin.tail x ∈ D ∧ x 0 = f (Fin.tail x)} =
       (fun x ↦ x ∘ ι) '' D := by
-  ext y
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨Fin.tail x, hx.1, by ext; simp [Fin.tail]⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨Fin.cons (f x) x, by simpa, by ext; simp⟩
+  simpa only [image_image, Fin.tail_def, Function.comp_def] using
+    congrArg (image fun x : Fin n → α ↦ x ∘ ι) (image_tail_graph D f)
 
 /-- If `g` is a left inverse on `D` of the projection to the coordinates `ι`, then the projection of
 a band over `D` that also keeps the height is the band over the projection of `D` whose bounds are
 composed with `g`. -/
-theorem image_comp_cons_band [LT α] {D : Set (Fin n → α)} (l u : Option ((Fin n → α) → α))
-    {ι : Fin d → Fin n} {g : (Fin d → α) → Fin n → α} (hg : ∀ x ∈ D, g (x ∘ ι) = x) :
+theorem image_comp_cons_band [LT α] (D : Set (Fin n → α)) (l u : Option ((Fin n → α) → α))
+    {ι : Fin d → Fin n} {g : (Fin d → α) → Fin n → α} (hg : LeftInvOn g (fun x ↦ x ∘ ι) D) :
     (fun x : Fin (n + 1) → α ↦ x ∘ (Fin.cons 0 (Fin.succ ∘ ι) : Fin (d + 1) → Fin (n + 1))) ''
         {x | Fin.tail x ∈ D ∧ (∀ f ∈ l, f (Fin.tail x) < x 0) ∧ ∀ f ∈ u, x 0 < f (Fin.tail x)} =
       {y : Fin (d + 1) → α | Fin.tail y ∈ (fun x ↦ x ∘ ι) '' D ∧
@@ -83,10 +83,10 @@ theorem image_comp_cons_band [LT α] {D : Set (Fin n → α)} (l u : Option ((Fi
   · rintro ⟨x, hx, rfl⟩
     have hx' : x ∘ Fin.succ ∘ ι = Fin.tail x ∘ ι := by ext; simp [Fin.tail]
     simp only [Fin.comp_cons, hx']
-    exact ⟨⟨_, hx.1, by simp⟩, by simpa [hg _ hx.1] using hx.2⟩
+    exact ⟨⟨_, hx.1, by simp⟩, by simpa [hg.eq hx.1] using hx.2⟩
   · rintro ⟨⟨x, hx, hxy⟩, hy⟩
     simp only at hxy
-    refine ⟨Fin.cons (y 0) x, ⟨by simpa, by simpa [← hxy, hg x hx] using hy⟩, ?_⟩
+    refine ⟨Fin.cons (y 0) x, ⟨by simpa, by simpa [← hxy, hg.eq hx] using hy⟩, ?_⟩
     have hx' : (Fin.cons (y 0) x : Fin (n + 1) → α) ∘ Fin.succ ∘ ι = Fin.tail y := by
       rw [← hxy]; ext; simp
     simp only [Fin.comp_cons, Fin.cons_zero, hx', Fin.cons_self_tail]
@@ -119,7 +119,7 @@ theorem image_cylinder_sectorSet_domRestrict_pair (D : Set (Fin n → α))
   rw [mem_image_cylinder]
   simp [Fin.forall_fin_two, and_left_comm]
 
-variable {D : Set (Fin n → α)} {l u : Option ((Fin n → α) → α)}
+variable (D : Set (Fin n → α)) {l u : Option ((Fin n → α) → α)}
 
 /-- A band over `D`, each of whose bounds may be absent, is a sector of a pointwise strictly ordered
 stack over `D` whose functions are the restrictions of the bounds. -/
@@ -151,12 +151,22 @@ theorem exists_setOf_band_eq_image_cylinder_sectorSet
       · simp [Fin.forall_fin_two]
       · simp [image_cylinder_sectorSet_domRestrict_pair]
 
-/-- Over a dense linear order without endpoints, a band over `D` projects onto `D`. -/
+/-- Over a nonempty dense linear order without endpoints, a band over `D` projects onto `D`. -/
 theorem image_tail_band [Nonempty α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α]
     (hlu : ∀ f ∈ l, ∀ g ∈ u, ∀ y ∈ D, f y < g y) :
     Fin.tail '' {x : Fin (n + 1) → α | Fin.tail x ∈ D ∧ (∀ f ∈ l, f (Fin.tail x) < x 0) ∧
       ∀ g ∈ u, x 0 < g (Fin.tail x)} = D := by
-  obtain ⟨k, θ, j, hθ, -, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet hlu
+  obtain ⟨k, θ, j, hθ, -, h⟩ := D.exists_setOf_band_eq_image_cylinder_sectorSet hlu
   rw [h, image_tail_of_mem_stackCells hθ (image_cylinder_sectorSet_mem_stackCells j)]
 
-end TauCeti
+end Set
+
+/-- If the bounds of a band, each of which may be absent, are continuous on `D`, then the
+restriction to `D` of either of them is continuous. This applies to the functions of the stack given
+by `Set.exists_setOf_band_eq_image_cylinder_sectorSet`. -/
+theorem TauCeti.continuous_of_exists_eq_domRestrict {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {D : Set X} {l u : Option (X → Y)} (hl : ∀ f ∈ l, ContinuousOn f D)
+    (hu : ∀ g ∈ u, ContinuousOn g D) {θ : D → Y}
+    (hθ : ∃ f, (f ∈ l ∨ f ∈ u) ∧ θ = D.domRestrict f) : Continuous θ := by
+  obtain ⟨f, hf, rfl⟩ := hθ
+  exact (hf.elim (hl f) (hu f)).domRestrict

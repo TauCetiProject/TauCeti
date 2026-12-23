@@ -26,8 +26,8 @@ a definable property can be propagated along an interval as in real induction.
   `TauCeti.OMinimalStructure.Definable.exists_isLUB`: nonempty bounded definable sets have infima
   and suprema.
 * `TauCeti.OMinimalStructure.Definable.inter_Ioi_subset`: definable induction on an interval.
-* `TauCeti.OMinimalStructure.Definable.subset_or_subset_of_ordConnected`: order-connected sets are
-  definably connected.
+* `TauCeti.OMinimalStructure.Definable.subset_or_subset_of_ordConnected`: if the order is dense, its
+  order-connected subsets are definably connected in the order topology.
 * `TauCeti.OMinimalStructure.Definable.eventually_nhdsWithin_or`,
   `TauCeti.OMinimalStructure.Definable.eventually_nhdsGT_or`,
   `TauCeti.OMinimalStructure.Definable.eventually_nhdsLT_or`: a definable set contains all or none

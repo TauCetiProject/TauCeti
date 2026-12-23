@@ -64,7 +64,7 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
   ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
   over their base, and over a connected base they are connected.
-* `TauCeti.isLocallyClosed_of_mem_stackCells`: over a locally closed base, the ambient cells of a
+* `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
   continuous stack are locally closed.
 * `TauCeti.isPreconnected_setOf_mem_of_mem_stackCells`: lifting a preconnected family of points of
   the base over a stack cell gives a preconnected set.
@@ -796,7 +796,7 @@ theorem eq_stackCells_of_image_cylinder_preimage {𝒞 : Set (Set (Fin (n + 1) �
 end Order
 
 /-- For continuous `θ` over a locally closed base, every cell of the stack is locally closed. -/
-theorem isLocallyClosed_of_mem_stackCells [LinearOrder α] [TopologicalSpace α]
+theorem _root_.IsLocallyClosed.of_mem_stackCells [LinearOrder α] [TopologicalSpace α]
     [OrderClosedTopology α] {C : Set (Fin n → α)} {θ : Fin k → C → α} (hC : IsLocallyClosed C)
     (hc : ∀ i, Continuous (θ i)) {E : Set (Fin (n + 1) → α)} (hE : E ∈ stackCells C θ) :
     IsLocallyClosed E := by

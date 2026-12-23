@@ -22,17 +22,19 @@ Either bound of a band may be absent, so that the band is unbounded on that side
 is coordinate `0`: the point at height `t` over `x` is `Fin.cons t x`.
 
 Cells are the pieces into which definable sets are cut by the cell decomposition theorem, and the
-dimension of a definable set is the largest dimension of a cell that it contains. This file shows
-that a cell is definable, nonempty and locally closed, that it determines its dimension, and that
-it projects onto a cell by an open map.
+dimension of a nonempty definable set is the largest dimension of a cell that it contains. This file
+shows that a cell is definable, nonempty and locally closed, that it determines its dimension, and
+that it projects onto a cell by an open map, under the assumptions on `R` stated below.
 
 Graphs and bands over a set are the sections and sectors of the stacks used for cylindrical
 algebraic decompositions (`TauCeti.sectionSet`, `TauCeti.sectorSet`), whose geometry is available
 over any linear order.
 
-The topology of `R` is arbitrary in the definition. For nonemptiness and for the projection of a
-cell, `R` is a nonempty dense linear order without endpoints, so that every fibre of a band is
-infinite.
+The topology of `R` is arbitrary in the definition. The topological results (cells are locally
+closed, cells of dimension `n` in `Rⁿ` are open, and the projection of a cell onto its image is an
+open map) assume that the topology is order-closed (`OrderClosedTopology R`). For nonemptiness, for
+the uniqueness of the dimension and for the projection of a cell being a cell, `R` is a nonempty
+dense linear order without endpoints, so that every fibre of a band is infinite.
 
 ## Main definitions
 
@@ -42,8 +44,8 @@ infinite.
 ## Main results
 
 * `TauCeti.OMinimalStructure.isCell_succ_iff`: a cell of `Rⁿ⁺¹` is a graph or a band over a cell of
-  `Rⁿ`. Such a graph or band projects onto its base (`TauCeti.image_tail_graph`,
-  `TauCeti.image_tail_band`).
+  `Rⁿ`. Such a graph or band projects onto its base (`Set.image_tail_graph`,
+  `Set.image_tail_band`).
 * `TauCeti.OMinimalStructure.IsCell.definable`, `TauCeti.OMinimalStructure.IsCell.nonempty`,
   `TauCeti.OMinimalStructure.IsCell.isLocallyClosed`: cells are definable, nonempty and locally
   closed.
@@ -183,7 +185,7 @@ theorem ordConnected_setOf_cons_mem {C : Set (Fin (n + 1) → R)} (h : S.IsCell 
     exact ordConnected_setOf_cons_mem_of_mem_stackCells
       (image_cylinder_sectionSet_mem_stackCells 0) x
   | band l u _ _ _ hlu =>
-    obtain ⟨k, θ, j, -, -, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet hlu
+    obtain ⟨k, θ, j, -, -, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet _ hlu
     rw [h]
     exact ordConnected_setOf_cons_mem_of_mem_stackCells
       (image_cylinder_sectorSet_mem_stackCells j) x
@@ -204,7 +206,7 @@ theorem nonempty {C : Set (Fin n → R)} (h : S.IsCell n d C) : C.Nonempty := by
     rw [← image_tail_graph D f] at ih
     exact ih.of_image
   | band l u _ _ _ hlu ih =>
-    rw [← image_tail_band hlu] at ih
+    rw [← image_tail_band _ hlu] at ih
     exact ih.of_image
 
 /-- Forgetting coordinate `0` maps a cell `C` onto a cell. The dimension stays the same when the
@@ -218,10 +220,10 @@ theorem exists_image_tail {C : Set (Fin (n + 1) → R)} (h : S.IsCell (n + 1) d 
     refine ⟨d, by rwa [image_tail_graph], .inl ⟨fun x hx y hy hxy => ?_, rfl⟩⟩
     rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail y, hx.2, hy.2, hxy]
   | @band _ e D l u hD _ _ hlu =>
-    refine ⟨e, by rwa [image_tail_band hlu], .inr ⟨fun hinj => ?_, rfl⟩⟩
+    refine ⟨e, by rwa [image_tail_band _ hlu], .inr ⟨fun hinj => ?_, rfl⟩⟩
     -- The fibre of the band over a point of `D` is infinite.
     obtain ⟨x, hx⟩ := hD.nonempty
-    obtain ⟨k, θ, j, hθ, -, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet hlu
+    obtain ⟨k, θ, j, hθ, -, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet _ hlu
     rw [h] at hinj
     obtain ⟨a, ha, b, hb, hab⟩ :=
       ((infinite_setOf_cons_mem_image_cylinder_sectorSet_iff hθ j x).2 hx).nontrivial
@@ -245,27 +247,18 @@ section Topology
 
 variable [OrderClosedTopology R]
 
-omit [LinearOrder R] [OrderClosedTopology R] in
-/-- Every function of the stack formed by the bounds of a band is continuous. -/
-private theorem continuous_of_exists_eq_domRestrict {D : Set (Fin n → R)}
-    {l u : Option ((Fin n → R) → R)} (hl : ∀ f ∈ l, ContinuousOn f D)
-    (hu : ∀ g ∈ u, ContinuousOn g D) {θ : D → R}
-    (hθ : ∃ f, (f ∈ l ∨ f ∈ u) ∧ θ = D.domRestrict f) : Continuous θ := by
-  obtain ⟨f, hf, rfl⟩ := hθ
-  exact (hf.elim (hl f) (hu f)).domRestrict
-
 /-- A cell is locally closed. -/
 theorem isLocallyClosed {C : Set (Fin n → R)} (h : S.IsCell n d C) : IsLocallyClosed C := by
   induction h with
   | zero => exact isOpen_univ.isLocallyClosed
   | graph f _ _ hf ih =>
     rw [← image_cylinder_sectionSet_domRestrict _ (fun _ : Fin 1 => f) 0]
-    exact isLocallyClosed_of_mem_stackCells ih (fun _ => hf.domRestrict)
+    exact ih.of_mem_stackCells (fun _ => hf.domRestrict)
       (image_cylinder_sectionSet_mem_stackCells 0)
   | band l u _ hl hu hlu ih =>
-    obtain ⟨k, θ, j, -, hθ, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet hlu
+    obtain ⟨k, θ, j, -, hθ, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet _ hlu
     rw [h]
-    exact isLocallyClosed_of_mem_stackCells ih (fun i => continuous_of_exists_eq_domRestrict
+    exact ih.of_mem_stackCells (fun i => continuous_of_exists_eq_domRestrict
       (fun f hf => (hl f hf).2) (fun g hg => (hu g hg).2) (hθ i))
         (image_cylinder_sectorSet_mem_stackCells j)
 
@@ -277,7 +270,7 @@ theorem isOpen {C : Set (Fin n → R)} (h : S.IsCell n n C) : IsOpen C := by
   | zero => exact isOpen_univ
   | graph f hD _ _ _ => exact absurd hD.le (by omega)
   | @band n _ D l u _ hl hu hlu ih =>
-    obtain ⟨k, θ, j, -, hθ, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet hlu
+    obtain ⟨k, θ, j, -, hθ, h⟩ := exists_setOf_band_eq_image_cylinder_sectorSet _ hlu
     have hrange : IsOpen (range (cylinder D)) := by
       rw [range_cylinder]
       exact (ih (by omega)).preimage (f := fun x : Fin (n + 1) → R => Fin.tail x) (by fun_prop)
@@ -313,9 +306,8 @@ theorem map_tail_nhdsWithin {C : Set (Fin (n + 1) → R)} (h : S.IsCell (n + 1) 
   | @band _ _ D l u _ hl hu _ =>
     refine ⟨fun _ => z 0, rfl, continuousWithinAt_const, ?_⟩
     have hsub : Fin.tail '' {x : Fin (n + 1) → R | Fin.tail x ∈ D ∧
-        (∀ f ∈ l, f (Fin.tail x) < x 0) ∧ ∀ g ∈ u, x 0 < g (Fin.tail x)} ⊆ D := by
-      rintro _ ⟨x, hx, rfl⟩
-      exact hx.1
+        (∀ f ∈ l, f (Fin.tail x) < x 0) ∧ ∀ g ∈ u, x 0 < g (Fin.tail x)} ⊆ D :=
+      image_subset_iff.2 fun _ hx => hx.1
     have hl' : ∀ᶠ y in 𝓝[D] (Fin.tail z), ∀ f ∈ l, f y < z 0 := by
       cases l with
       | none => simp
