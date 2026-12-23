@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Algebra
 public import Mathlib.RingTheory.Ideal.IsAugmentation
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
@@ -364,6 +365,54 @@ theorem smul_sub_smul_mem_smul_top {N : Type*} [AddCommGroup N] [Module A N] [Mo
     a • x - χ a • x ∈ RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
   rw [← algebraMap_smul A (χ a) x, ← sub_smul]
   exact Submodule.smul_mem_smul (by simp) Submodule.mem_top
+
+open scoped Polynomial
+
+variable (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker ε.toRingHom = Ideal.span {t})
+
+include h in
+/-- Divisibility by a generator of the augmentation ideal detects vanishing. -/
+theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
+  rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker]
+  rfl
+
+include h in
+/-- A generator of the augmentation ideal maps to zero. -/
+theorem apply_eq_zero_of_ker_eq_span : ε t = 0 :=
+  (ε.dvd_iff_of_ker_eq_span h t).mp dvd_rfl
+
+include h in
+/-- Every element has polynomial approximations in a generator of the kernel to all orders. -/
+theorem exists_pow_dvd_sub_aeval_of_ker_eq_span (x : A) (n : ℕ) :
+    ∃ p : R[X], t ^ n ∣ x - Polynomial.aeval t p := by
+  induction n generalizing x with
+  | zero => exact ⟨0, by simp⟩
+  | succ n ih =>
+    obtain ⟨y, hy⟩ : t ∣ x - algebraMap R A (ε x) := by
+      rw [ε.dvd_iff_of_ker_eq_span h]
+      simp
+    obtain ⟨p, hp⟩ := ih y
+    refine ⟨Polynomial.C (ε x) + Polynomial.X * p, ?_⟩
+    rw [map_add, Polynomial.aeval_C, map_mul, Polynomial.aeval_X, ← sub_sub, hy,
+      ← mul_sub, pow_succ']
+    exact mul_dvd_mul_left t hp
+
+/-- Evaluation at a regular element in the kernel reflects divisibility by powers of `X`. -/
+theorem pow_dvd_aeval_iff (he : ε t = 0) (ht : IsLeftRegular t) (p : R[X]) (n : ℕ) :
+    t ^ n ∣ Polynomial.aeval t p ↔ Polynomial.X ^ n ∣ p := by
+  refine ⟨?_, fun hd ↦ by simpa using map_dvd (Polynomial.aeval t) hd⟩
+  induction n generalizing p with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', pow_succ']
+    intro hd
+    have hz : ε (Polynomial.aeval t p) = 0 := by
+      obtain ⟨y, hy⟩ := dvd_of_mul_right_dvd hd
+      rw [hy, map_mul, he, zero_mul]
+    rw [← Polynomial.aeval_algHom_apply ε, he, Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hz
+    obtain ⟨q, rfl⟩ := Polynomial.X_dvd_iff.mpr hz
+    rw [map_mul, Polynomial.aeval_X] at hd
+    exact mul_dvd_mul_left _ (ih _ (ht.dvd_cancel_left.mp hd))
 
 end CommRing
 
