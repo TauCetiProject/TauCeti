@@ -266,9 +266,8 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
   have : Algebra.FiniteType R Γ(X, W) := RingHom.finiteType_algebraMap.mp
     (by rw [s.algebraMap_sections W]; exact s.finiteType_ΓSpecIso_inv_comp_appLE hW)
   have hρ := (s.fromSpec_toSpec hW).symm
-  -- The tangent bound bounds the cotangent space at the closed point of the arc, so `d` functions
-  -- `z` make some `Γ(X, W)[1/f]`, with `f` nonzero there, a quotient of a standard étale algebra
-  -- over `R[X₁, …, X_d]`.
+  -- The tangent bound bounds the fibre of `Ω` at the closed point, so `d` functions `z` make some
+  -- `Γ(X, W)[1/f]`, `f` nonzero there, a quotient of a standard étale `R[X₁, …, X_d]`-algebra.
   let : Algebra Γ(X, W) k := (ϑ.comp α.hom).toAlgebra
   have t_eq : Spec.map (CommRingCat.ofHom (algebraMap Γ(X, W) k)) ≫ hW.fromSpec =
       Spec.map (CommRingCat.ofHom ϑ) ≫ arc := by
