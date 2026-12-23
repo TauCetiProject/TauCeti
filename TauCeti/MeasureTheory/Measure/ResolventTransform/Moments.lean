@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
-# Recovering moments from the resolvent transform
+# Moment recovery and uniform expansions of the resolvent transform
 
 For a finite measure on the real line, an asymptotic expansion of the resolvent transform
 through even order on the positive imaginary axis identifies the moments up to that order
@@ -21,9 +22,12 @@ its mass, and its transform has the original expansion with the first two coeffi
 
 ## Main statements
 
-* `MeasureTheory.resolventTransform_withDensity_sq` gives the transform of `x² dμ`.
+* `MeasureTheory.resolventTransform_withDensity_pow` gives the transform of `xʳ dμ` for even `r`.
 * `MeasureTheory.representsUpTo_of_tendsto_resolventTransform` recovers the moments
   through order `2 * m` from the corresponding finite expansion.
+* `MeasureTheory.tendstoUniformlyOn_pow_mul_resolventTransform_add_sum` gives the converse
+  expansion through order `n` uniformly over measures sharing moments through even order
+  `2 * m ≥ n + 1`.
 
 ## References
 
@@ -66,18 +70,19 @@ private theorem integrable_sq_of_tendsto_resolventTransform_add_sum
   exact integrable_sq_of_eventually_mul_sub_mul_im_resolventTransform_le
     (ht.eventually_le_const (lt_add_one _))
 
-/-- Multiplication of the measure by `x²` removes the mass and first moment terms
-from the resolvent expansion and shifts the remaining orders down by two. -/
-theorem resolventTransform_withDensity_sq (h₂ : Integrable (fun x : ℝ ↦ x ^ 2) μ)
+/-- Multiplication of the measure by `xʳ` for even `r` removes the first `r` terms
+from the resolvent expansion and shifts the remaining orders down by `r`. -/
+theorem resolventTransform_withDensity_pow {r : ℕ} (he : Even r)
+    (hr : Integrable (fun x : ℝ ↦ x ^ r) μ)
     {z : ℂ} (hz : z.im ≠ 0) :
-    resolventTransform (μ.withDensity fun x ↦ ENNReal.ofReal (x ^ 2)) z =
-      z ^ 2 * (resolventTransform μ z +
-        ∑ k ∈ range 2, ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1)) := by
+    resolventTransform (μ.withDensity fun x ↦ ENNReal.ofReal (x ^ r)) z =
+      z ^ r * (resolventTransform μ z +
+        ∑ k ∈ range r, ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1)) := by
   have hz' : z ≠ 0 := fun h ↦ hz (by simp [h])
-  rw [resolventTransform_add_sum_eq h₂ hz, inv_pow, mul_inv_cancel_left₀ (pow_ne_zero _ hz')]
+  rw [resolventTransform_add_sum_eq hr hz, inv_pow, mul_inv_cancel_left₀ (pow_ne_zero _ hz')]
   rw [resolventTransform_apply,
     TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
-      (ae_of_all _ fun x ↦ sq_nonneg x)]
+      (ae_of_all _ fun x ↦ he.pow_nonneg x)]
   simp [Complex.real_smul]
 
 private theorem tendsto_resolventTransform_withDensity_sq
@@ -94,7 +99,8 @@ private theorem tendsto_resolventTransform_withDensity_sq
   filter_upwards [eventually_ne_atTop 0] with y hy
   have hz : (y * I : ℂ).im ≠ 0 := by simpa using hy
   have hz' : (y : ℂ) * I ≠ 0 := by simpa using hy
-  rw [resolventTransform_withDensity_sq h₂ hz, sum_congr (s₁ := range 2) rfl
+  rw [resolventTransform_withDensity_pow even_two h₂ hz,
+    sum_congr (s₁ := range 2) rfl
     (fun k hk ↦ congrArg (fun t : ℝ ↦ (t : ℂ) * (y * I)⁻¹ ^ (k + 1)) (hm k (mem_range.mp hk)))]
   -- Separate the two known coefficients, then cancel the square in each tail term.
   rw [sum_range_add, ← add_assoc, add_assoc 2 n, pow_add, mul_comm (_ ^ 2)]
@@ -154,5 +160,30 @@ theorem representsUpTo_of_tendsto_resolventTransform {m : ℕ}
       rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop) hp,
         TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop) hp] at hw
       simpa only [Nat.add_comm n 2, pow_add, smul_eq_mul] using hw
+
+/-- **Uniform moment expansion.** On the positive imaginary axis the resolvent remainder
+`y^(n+1) (m_μ(iy) + ∑_{k ≤ n} sₖ (iy)^{-(k+1)})` tends to zero as `y → ∞`, uniformly over
+measures with moments `sₖ` through an even order `2 * m ≥ n + 1`. This includes the full
+solution set of a Hamburger moment problem, even when the solution is not unique. -/
+theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum
+    (n : ℕ) {m : ℕ} (hn : n + 1 ≤ 2 * m) {S : Set (Measure ℝ)}
+    (hS : ∀ μ ∈ S, TauCeti.RepresentsUpTo μ s (2 * m)) :
+    TendstoUniformlyOn (fun (y : ℝ) (μ : Measure ℝ) ↦ (y : ℂ) ^ (n + 1) *
+      (resolventTransform μ (y * I) + ∑ k ∈ range (n + 1), (s k : ℂ) * (y * I)⁻¹ ^ (k + 1)))
+      (fun _ ↦ 0) atTop S := by
+  apply tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le n
+    (C := s 0 + s (2 * m))
+  intro ν hν
+  have h := hS ν hν
+  have hr := h.integrable_pow hn
+  refine ⟨h.isFiniteMeasure, fun k hk ↦ h.integral_pow (by omega), hr, ?_⟩
+  have h₀ := h.integrable_pow (Nat.zero_le _)
+  have h₂ := h.integrable_pow le_rfl
+  rw [← h.integral_pow (Nat.zero_le _), ← h.integral_pow le_rfl, ← integral_add h₀ h₂]
+  refine integral_mono (by simpa only [abs_pow] using hr.abs) (h₀.add h₂) fun x ↦ ?_
+  rw [pow_zero, ← (even_two_mul m).pow_abs]
+  rcases le_total |x| 1 with hx | hx
+  · exact (pow_le_one₀ (abs_nonneg x) hx).trans (le_add_of_nonneg_right (by positivity))
+  · exact (pow_le_pow_right₀ hx hn).trans (le_add_of_nonneg_left zero_le_one)
 
 end MeasureTheory

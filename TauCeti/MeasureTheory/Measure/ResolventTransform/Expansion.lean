@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
@@ -43,8 +42,6 @@ infinity, used when the moment method and the resolvent method are compared for 
   remainder along the imaginary axis.
 * `MeasureTheory.tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le` gives
   a uniform expansion through order `n` given a uniform bound on the next absolute moment.
-* `MeasureTheory.tendstoUniformlyOn_pow_mul_resolventTransform_add_sum` gives this expansion
-  for measures sharing moments through order `2 * (n + 1)`.
 * `MeasureTheory.tendsto_mul_I_mul_resolventTransform`: the total-mass asymptotic.
 * `MeasureTheory.isProbabilityMeasure_of_tendsto_mul_im_resolventTransform`: mass-one
   recovery from the positive imaginary axis, without assuming finite mass.
@@ -335,29 +332,5 @@ theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le
   refine lt_of_le_of_lt ((mul_le_mul_of_nonneg_left hb (pow_nonneg hy₀.le (n + 1))).trans ?_) hy
   field_simp
   exact hbound
-
-/-- **Uniform moment expansion.** On the positive imaginary axis the resolvent remainder
-`y^(n+1) (m_μ(iy) + ∑_{k ≤ n} sₖ (iy)^{-(k+1)})` tends to zero as `y → ∞`, uniformly over
-measures with moments `sₖ` through order `2 * (n + 1)`. This includes the full solution set
-of a Hamburger moment problem, even when the solution is not unique. -/
-theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum
-    (n : ℕ) {S : Set (Measure ℝ)}
-    (hS : ∀ μ ∈ S, TauCeti.RepresentsUpTo μ s (2 * (n + 1))) :
-    TendstoUniformlyOn (fun (y : ℝ) (μ : Measure ℝ) ↦ (y : ℂ) ^ (n + 1) *
-      (resolventTransform μ (y * I) + ∑ k ∈ range (n + 1), (s k : ℂ) * (y * I)⁻¹ ^ (k + 1)))
-      (fun _ ↦ 0) atTop S := by
-  let r := n + 1
-  apply tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le n
-    (C := s 0 + s (2 * r))
-  intro ν hν
-  have h := hS ν hν
-  have hr := h.integrable_pow (k := r) (by omega)
-  refine ⟨h.isFiniteMeasure, fun k hk ↦ h.integral_pow (by omega), hr, ?_⟩
-  have h₀ := h.integrable_pow (Nat.zero_le _)
-  have h₂ := h.integrable_pow le_rfl
-  rw [← h.integral_pow (Nat.zero_le _), ← h.integral_pow le_rfl, ← integral_add h₀ h₂]
-  refine integral_mono (by simpa only [abs_pow] using hr.abs) (h₀.add h₂) fun x ↦ ?_
-  rw [pow_zero, mul_comm 2, pow_mul, ← abs_pow]
-  nlinarith [sq_abs (x ^ r), sq_nonneg (|x ^ r| - 1)]
 
 end MeasureTheory
