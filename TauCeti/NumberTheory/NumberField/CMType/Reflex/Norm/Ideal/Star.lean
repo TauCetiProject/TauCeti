@@ -27,7 +27,8 @@ Multiplication*, Remark 1.24(b)).
 
 * `TauCeti.CMType.idealReflexNorm_mul_idealReflexNorm_star`:
   `N_{k,Φ}(I) · N_{k,ιΦ}(I) = (Nm I)`.
-* `TauCeti.CMType.coe_idealReflexNorm_star`: `N_{k,ιΦ}(I) = ι_E(N_{k,Φ}(I))` for a CM field `E`.
+* `TauCeti.CMType.coe_idealReflexNorm_star_apply`:
+  `N_{k,ιΦ}(I) = ι_E(N_{k,Φ}(I))` for a CM field `E`.
 * `TauCeti.CMType.idealReflexNorm_mul_conjugateFractionalIdeal`:
   `N_{k,Φ}(I) · ι_E(N_{k,Φ}(I)) = (Nm I)` for a CM field `E`.
 
@@ -85,7 +86,7 @@ variable [IsCMField E]
 
 /-- **The reflex norm of the complementary type of a CM field** on fractional ideals is the complex
 conjugate of the reflex norm: `N_{k,ιΦ}(I) = ι_E(N_{k,Φ}(I))`. -/
-theorem coe_idealReflexNorm_star (Φ : CMType E) (hk : Φ.reflexField ≤ k)
+theorem coe_idealReflexNorm_star_apply (Φ : CMType E) (hk : Φ.reflexField ≤ k)
     (I : (FractionalIdeal (𝓞 k)⁰ k)ˣ) :
     ((star Φ).idealReflexNorm (reflexField_star Φ ▸ hk) I : FractionalIdeal (𝓞 E)⁰ E) =
       NumberField.IsCMField.conjugateFractionalIdeal E (Φ.idealReflexNorm hk I) := by
@@ -104,7 +105,7 @@ theorem idealReflexNorm_mul_conjugateFractionalIdeal (Φ : CMType E) (hk : Φ.re
         NumberField.IsCMField.conjugateFractionalIdeal E (Φ.idealReflexNorm hk I) =
       FractionalIdeal.spanSingleton (𝓞 E)⁰
         (algebraMap ℚ E (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 k)⁰ k))) := by
-  rw [← coe_idealReflexNorm_star, idealReflexNorm_mul_idealReflexNorm_star]
+  rw [← coe_idealReflexNorm_star_apply, idealReflexNorm_mul_idealReflexNorm_star]
 
 end CMType
 
