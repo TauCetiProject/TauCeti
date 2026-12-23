@@ -19,9 +19,8 @@ the product measure does not apply; Mathlib's `integral_integral_swap_of_hasComp
 interchange of the two integrals under the same hypotheses. Integrability of both integrals is what
 linearity of an iterated integral needs.
 
-Continuity and compact support of the partial integral itself are
-`TauCeti.continuous_integral_of_hasCompactSupport_uncurry` and
-`TauCeti.hasCompactSupport_integral_of_hasCompactSupport_uncurry`.
+The partial integral itself is continuous by `TauCeti.continuous_integral_of_compact_support` and
+compactly supported by `TauCeti.hasCompactSupport_integral_of_hasCompactSupport_uncurry`.
 
 * `Continuous.integrable_section_of_hasCompactSupport_uncurry`: the sections are integrable.
 * `Continuous.integrable_integral_of_hasCompactSupport_uncurry`: the partial integral is
