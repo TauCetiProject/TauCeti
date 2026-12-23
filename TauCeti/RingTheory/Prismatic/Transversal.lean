@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.FrobeniusIdeal
+public import TauCeti.RingTheory.Prismatic.Frobenius.Ideal
 public import TauCeti.RingTheory.Prismatic.Prism
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Order.Lattice.Nat
