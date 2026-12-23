@@ -393,15 +393,8 @@ theorem baseChange_repr_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMul
     (b : Basis ι R M) (g : G) (x : S ⊗[R] M) (i : ι) :
     (b.baseChange S).repr (g • x) i = g • (b.baseChange S).repr x i := by
   let _ : SMulCommClass G R S := SMulCommClass.symm _ _ _
-  let φ := DistribSMul.toLinearMap R S g
-  have hact : g • x = TensorProduct.map φ LinearMap.id x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [smul_add, map_add, hx, hy]
-    | tmul s m =>
-      simp only [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply,
-        φ, DistribSMul.toLinearMap_apply]
-  rw [hact]
-  exact (b.map_baseChange_repr φ x i).symm
+  rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul]
+  exact (b.map_baseChange_repr (DistribSMul.toLinearMap R S g) x i).symm
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor
 of its unique coordinate with the corresponding basis vector.  This isolates the tensor

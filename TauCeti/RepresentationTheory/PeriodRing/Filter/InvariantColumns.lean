@@ -11,6 +11,10 @@ public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 /-!
 # Invariant period columns after changing the scalar ring
 
+A surjective period comparison over `B` supplies a matrix of invariant columns over a field
+`L` with a compatible action. If `ρ(g)` is the representation matrix over `L`, the columns
+form an invertible matrix `U` with `ρ(g) * g(U) = U` along the filter.
+
 Adapted from `New.Period.IsPotentiallyCrystalline.top_le_span_fixed` in
 `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
@@ -77,7 +81,7 @@ theorem exists_gl_of_periodComparisonFilter_surjective (ρ : Representation R G 
         simp [C, c, Pi.basisFun_apply]
       · simp [C, c, Pi.basisFun_apply, hj]
     rw [← hi]
-    change C (1 ⊗ₜ[F] e i) ∈ (Submodule.span L Z).restrictScalars B
+    refine (Submodule.restrictScalars_mem B (Submodule.span L Z) _).1 ?_
     have hmap : (1 : B) ⊗ₜ[F] e i ∈ Submodule.span B
         (σ.periodInvariantsFilter B F l : Set (B ⊗[F] V)) := h ▸ Submodule.mem_top
     refine (C.map_span_le _ _).2 ?_ (Submodule.mem_map_of_mem hmap)
