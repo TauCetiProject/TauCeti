@@ -49,7 +49,9 @@ faithfulness (`SubMulAction.complFixedPoint.faithfulSMul`): its elements are det
 values away from the fixed point, since they all fix it. In particular, the stabilizer of a point
 `a` in a faithful group action acts faithfully on `SubMulAction.ofStabilizer G a`
 (`SubMulAction.ofStabilizer.faithfulSMul`), and a faithful distributive action of `Rˣ` remains
-faithful on `Units.nonZeroSubMul R M` (`Units.nonZeroSubMul.faithfulSMul`).
+faithful on `Units.nonZeroSubMul R M` (`Units.nonZeroSubMul.faithfulSMul`). Mathlib's
+`SubMulAction.ofStabilizer.snoc` appends `a` to an injective tuple of points other than `a`, and
+this commutes with the action of the stabilizer of `a` (`SubMulAction.ofStabilizer.smul_snoc`).
 
 For a subgroup `H` of `G` and an `H`-invariant subset `S` of `X`, the stabilizer in `H` of a point
 of `S` is the pullback of its stabilizer in `G` (`SubMulAction.stabilizer_eq_subgroupOf`). When
@@ -329,6 +331,25 @@ theorem fixedPoints.smul_eq_self (m : M) (a : fixedPoints M α) : m • a = a :=
   Subtype.ext (a.property m)
 
 end FixedPoints
+
+section OfStabilizer
+
+variable {G X : Type*} [Group G] [MulAction G X] {a : X}
+
+/-- Appending the point `a` commutes with the action of its stabilizer: for `h` fixing `a`,
+`h • ofStabilizer.snoc x = ofStabilizer.snoc (h • x)`. -/
+@[to_additive /-- Appending the point `a` commutes with the action of its stabilizer: for `h`
+fixing `a`, `h +ᵥ ofStabilizer.snoc x = ofStabilizer.snoc (h +ᵥ x)`. -/]
+theorem ofStabilizer.smul_snoc {n : ℕ} (h : MulAction.stabilizer G a)
+    (x : Fin n ↪ ofStabilizer G a) :
+    (h : G) • ofStabilizer.snoc x = ofStabilizer.snoc (h • x) := by
+  ext i
+  rcases Fin.eq_castSucc_or_eq_last i with ⟨i, rfl⟩ | rfl
+  · simp [ofStabilizer.snoc_castSucc, SetLike.val_smul, Subgroup.smul_def]
+  · simp only [smul_apply, ofStabilizer.snoc_last]
+    exact h.prop
+
+end OfStabilizer
 
 end SubMulAction
 
