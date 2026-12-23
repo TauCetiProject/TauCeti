@@ -9,11 +9,13 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.ENNReal.Basic
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 
+import TauCeti.Algebra.BigOperators.Finprod
+
 /-!
 # Wired networks and the resistance to infinity
 
 For an electrical network `N : ElectricalNetwork V` on a possibly infinite vertex type `V`, we
-define local finiteness, the wired network `N.wired S` of a finite set `S`, in which all
+define the wired network `N.wired S` of a finite set `S`, in which all
 vertices outside `S` are merged into one vertex `none`, the wired resistance from `a` to
 `none`, and the resistance to infinity `N.resistanceToInfty a`, its supremum over all finite
 `S`. On a locally finite connected infinite network, `R(a ↔ ∞)` is the increasing limit of the
@@ -22,13 +24,16 @@ finite; this file provides the objects for those results.
 
 ## Main definitions
 
-* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork`: every vertex has finitely many vertices at
-  positive conductance.
 * `TauCeti.ElectricalNetwork.wired`: the wired network on `Option S`.
 * `TauCeti.ElectricalNetwork.wiredResistance`: the effective resistance from `a` to `none`
   in `N.wired S`, and `0` when `a ∉ S`.
 * `TauCeti.ElectricalNetwork.resistanceToInfty`: the supremum in `ℝ≥0∞` of the wired resistances
   over all finite sets.
+
+## Main results
+
+* `TauCeti.ElectricalNetwork.weight_wired_some`: wiring outside a finite set `S` preserves the
+  weight of every vertex `x ∈ S` whose conductance row has finite support.
 
 ## References
 
@@ -42,25 +47,6 @@ open scoped ENNReal
 namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} (N : ElectricalNetwork V)
-
-/-- A network is locally finite when every vertex has finitely many vertices at positive
-conductance. -/
-def IsLocallyFiniteNetwork : Prop :=
-  ∀ x, (Function.support (N.cond x)).Finite
-
-/-- Unfolding lemma for `IsLocallyFiniteNetwork`. -/
-theorem isLocallyFiniteNetwork_def :
-    N.IsLocallyFiniteNetwork ↔ ∀ x, (Function.support (N.cond x)).Finite := Iff.rfl
-
-/-- Every network on a finite vertex type is locally finite. -/
-theorem isLocallyFiniteNetwork_of_finite [Finite V] : N.IsLocallyFiniteNetwork :=
-  fun _ => Set.toFinite _
-
-/-- In a locally finite network, every vertex has finitely many graph neighbors. -/
-theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
-    (x : V) :
-    {y | N.graph.Adj x y}.Finite :=
-  (hlf x).subset fun _ hy => (N.cond_pos_of_adj hy).ne'
 
 /-- The wired network of a finite set `S`: the vertices of `S` keep their conductances, and all
 vertices outside `S` are merged into one vertex `none`, joined to `x ∈ S` with conductance
@@ -104,6 +90,18 @@ theorem wired_cond_none_some (S : Finset V) (y : S) :
 /-- The merged vertex `none` carries no loop. -/
 @[simp]
 theorem wired_cond_none_none (S : Finset V) : (N.wired S).cond none none = 0 := (rfl)
+
+/-- In the wired network `N.wired S`, every vertex `x ∈ S` with finitely many nonzero
+conductances in `N` (automatic on a finite vertex type) keeps its weight from `N`. -/
+@[simp]
+theorem weight_wired_some (S : Finset V) (x : S)
+    (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
+    (N.wired S).weight (some x) = N.weight x.val := by
+  rw [weight_eq_sum, Fintype.sum_option, wired_cond_some_none, weight_def,
+    TauCeti.finsum_eq_sum_add_finsum_compl hfin S,
+    finsum_subtype_eq_finsum_cond (f := N.cond x.val) (fun i => i ∉ S),
+    add_comm (∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x.val y)]
+  simp only [wired_cond_some_some, Set.mem_compl_iff, Finset.mem_coe]
 
 /-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
 when `a ∉ S`. -/
