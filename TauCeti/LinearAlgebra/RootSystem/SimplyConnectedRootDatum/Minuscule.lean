@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Minuscule
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Bounds
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E6.HighestRoot
 -- The finite certificate evaluates the coroot table.
 import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Basic
@@ -37,11 +36,6 @@ public section
 namespace TauCeti.DynkinType
 
 /-! ### The coroot coordinates, type by type -/
-
-private theorem abs_coroot_A_le_one {n : ℕ} (j : Fin (n * (n + 1))) (k : Fin n) :
-    |(typeASimplyConnectedRootDatum n).coroot j k| ≤ 1 :=
-  (typeASimplyConnectedRootDatum n).abs_map_coroot_le (Pi.evalAddMonoidHom (fun _ ↦ ℤ) k)
-    (fun j ↦ by simpa using rootCoefficients_typeA_le_one j ⟨typeASimpleIndex n k, by simp⟩) j
 
 open TypeB in
 private theorem forall_abs_coroot_B_iff {n : ℕ} (k : Fin n) :
@@ -169,7 +163,8 @@ theorem isMinuscule_iff_forall_abs_coroot_le_one {t : DynkinType} (ht : t.Valid)
   cases t with
   | A n =>
     rw [simplyConnectedRootDatum_A]
-    exact iff_of_true (isMinuscule_A k) fun j ↦ abs_coroot_A_le_one j k
+    exact iff_of_true (isMinuscule_A k) fun j ↦
+      abs_coroot_typeASimplyConnectedRootDatum_le_one j k
   | B n =>
     rw [simplyConnectedRootDatum_B]
     exact isMinuscule_B_iff.trans (forall_abs_coroot_B_iff k).symm

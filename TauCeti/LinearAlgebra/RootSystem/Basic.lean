@@ -86,8 +86,7 @@ theorem ne_of_pairing_eq_neg_one [NeZero (3 : R)] {P : RootPairing ι R M N} {i 
 
 section AbsCoroot
 
-variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
-  (P : RootPairing ι R M N) (f : N →+ G) {c : G}
+variable {G : Type*} [AddGroup G] [Lattice G] (P : RootPairing ι R M N) (f : N →+ G) {c : G}
 
 /-- An upper bound for the values of an additive map on all coroots is a bound for their absolute
 values, since the negative of a coroot is a coroot. -/
@@ -95,7 +94,7 @@ theorem abs_map_coroot_le (h : ∀ i, f (P.coroot i) ≤ c) (i : ι) : |f (P.cor
   obtain ⟨j, hj⟩ := P.neg_coroot_mem i
   have h' := h j
   rw [hj, map_neg] at h'
-  exact abs_le.mpr ⟨neg_le.mp h', h i⟩
+  exact abs_le'.mpr ⟨h i, h'⟩
 
 /-- If an additive map takes its largest value on the coroots at `i₀`, then this value decides
 whether a bound for the absolute values on all coroots holds. -/

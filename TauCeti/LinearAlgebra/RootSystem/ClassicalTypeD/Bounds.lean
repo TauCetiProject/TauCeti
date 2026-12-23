@@ -17,8 +17,9 @@ satisfies `|S| ≤ 2`, and `|S - 2 xᵢ| ≤ 2` for every `i`. The coordinates o
 in the Bourbaki numbering, are partial sums of the entries, except at the last two nodes, where
 twice the coordinate is `S - 2 xₙ₋₁` and `S`, with the entries numbered from `0`.
 
-These lemmas are separate from `ClassicalTypeD/Basic.lean` because about a thousand modules depend
-on that file and only a few use the bounds.
+These bounds show that the coefficients of a root at the end nodes of the diagram, which are the
+nodes `1`, `n - 1` and `n`, are `-1`, `0` or `1`. This is used to determine the minuscule
+fundamental weights of type `Dₙ`.
 
 ## Main results
 
