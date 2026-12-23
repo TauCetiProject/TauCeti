@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian
+public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.KatoRellich
