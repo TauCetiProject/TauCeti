@@ -93,10 +93,9 @@ theorem mem_carrier_map_iff (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] 
 
 /-- Transport along an isometric linear equivalence `e` is injective on lattices. -/
 theorem map_injective {e : V ≃ₗ[K] W} (he : ∀ x y, G (e x) (e y) = H x y) :
-    Function.Injective fun L : IntegralHermitianLattice R H ↦ L.map e he := by
-  intro L₁ L₂ h
-  refine IntegralHermitianLattice.ext <| SetLike.ext fun x ↦ ?_
-  simpa using congrArg (fun L ↦ e x ∈ L.carrier) h
+    Function.Injective fun L : IntegralHermitianLattice R H ↦ L.map e he := fun _ _ h ↦
+  IntegralHermitianLattice.ext <| Submodule.map_injective_of_injective
+    (f := (e : V →ₗ[K] W).restrictScalars R) e.injective (congrArg carrier h)
 
 /-- Transport along the identity leaves the lattice unchanged. -/
 @[simp]

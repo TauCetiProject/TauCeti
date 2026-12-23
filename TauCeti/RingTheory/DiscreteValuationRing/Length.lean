@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Determinant
@@ -278,13 +279,9 @@ identifies it with `O ⧸ (a)`. -/
 theorem length_quotient_span_singleton_smul {M : Type*} [AddCommGroup M] [Module O M] {x : M}
     (hx : Function.Injective (LinearMap.toSpanSingleton O M x)) (a : O) :
     Module.length O (↥(O ∙ x) ⧸ (O ∙ (a • x)).comap (O ∙ x).subtype) = addVal O a := by
-  have h₁ : (⊤ : Submodule O O).map (LinearMap.toSpanSingleton O M x) = O ∙ x := by
-    rw [Submodule.map_top, LinearMap.range_toSpanSingleton]
-  have h₂ : Submodule.map (LinearMap.toSpanSingleton O M x) (Ideal.span {a}) = O ∙ (a • x) := by
-    rw [← Ideal.submodule_span_eq, Submodule.map_span, Set.image_singleton,
-      LinearMap.toSpanSingleton_apply]
-  rw [← h₁, ← h₂, TauCeti.length_quotient_comap_subtype_map hx,
-    TauCeti.length_quotient_comap_subtype_top, length_quotient_span_singleton_eq_addVal]
+  have h := TauCeti.length_quotient_comap_subtype_range_map hx (Ideal.span {a})
+  rwa [LinearMap.range_toSpanSingleton, ← Ideal.submodule_span_eq, Submodule.map_span_singleton,
+    LinearMap.toSpanSingleton_apply, length_quotient_span_singleton_eq_addVal] at h
 
 end TauCeti.IsDiscreteValuationRing
 

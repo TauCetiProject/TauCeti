@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Algebra.Star.Subring
 
 /-!
 # Uniformizer coordinates on maximal-ideal graded pieces
@@ -91,13 +92,9 @@ variable {K : Type*} [CommRing K] [StarRing K] {O : Subring K} [IsDomain O]
 `O` to a unit multiple `w ϖ` of itself, since it restricts to a ring automorphism of `O`. -/
 theorem exists_unit_star_coe_eq_of_irreducible (hO : ∀ ⦃a : K⦄, a ∈ O → star a ∈ O) {ϖ : O}
     (hϖ : Irreducible ϖ) : ∃ w : Oˣ, star (ϖ : K) = ((w * ϖ : O) : K) := by
-  let σ : O ≃* O :=
-    { toFun r := ⟨star (r : K), hO r.property⟩
-      invFun r := ⟨star (r : K), hO r.property⟩
-      left_inv r := Subtype.ext (star_star (r : K))
-      right_inv r := Subtype.ext (star_star (r : K))
-      map_mul' x y := Subtype.ext (by simp) }
-  obtain ⟨w, hw⟩ := IsDiscreteValuationRing.associated_of_irreducible O hϖ (hϖ.map σ)
+  let : StarRing O := (O.toStarSubsemiring fun _ ha ↦ hO ha).starRing
+  obtain ⟨w, hw⟩ :=
+    IsDiscreteValuationRing.associated_of_irreducible O hϖ (hϖ.map (starMulAut : O ≃* O))
   refine ⟨w, ?_⟩
   rw [mul_comm]
   exact (congrArg Subtype.val hw).symm
