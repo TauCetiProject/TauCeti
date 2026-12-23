@@ -1,0 +1,159 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
+import TauCeti.Algebra.Module.ProjectiveCover.Detection
+import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
+
+/-!
+# Detecting lower sets by proper costandards
+
+Write C for the proper costandards. When Hom and first extensions from the
+C's in a set to the other C's vanish, we transfer the same vanishing to the
+simple socles. The obstruction lies in degree two on the quotient by the
+socle. That quotient has strictly lower support. At each step the standard
+head sequence gives the degree-two vanishing needed for subsequent steps.
+
+The argument works within a prestandard stratification, without a second
+stratification on the opposite ring.
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
+
+namespace TauCeti.StratifiedAlgebras.IsPrestandardlyStratified
+
+universe t u v w
+
+variable {R : Type u} [Ring R] {I : Type w} [Preorder I]
+  {D : LabelledCovers.{u, v} R I} {E : I → ModuleCat.{v} R}
+  {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
+  [HasExt.{t} (ModuleCat.{v} R)] {s : Set I} {j i : I}
+
+private theorem simple_ext_one (h : IsPrestandardlyStratified D)
+    (hι : ∀ i, IsEssentialMono (ι i)) (hi : i ∉ s)
+    (hΔ : D.supportedOn s (standardQuotient D.P j))
+    (x : Ext.{t} (D.L j) (properCostandard ι i) 1) : x = 0 := by
+  have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_kernel (standardHead D j le_rfl))
+    inferInstance inferInstance
+  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hs _ x
+    (h.ext_standardQuotient_properCostandard_eq_zero hι _) (add_zero 1)
+  have hy0 := D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
+    ((D.supportedOn s).prop_of_mono (kernel.ι (standardHead D j le_rfl)) hΔ) hi
+    (Ext.addEquiv₀ y)
+  have hy' : y = 0 := Ext.addEquiv₀.map_eq_zero_iff.mp hy0
+  rw [hy', Ext.comp_zero] at hy
+  exact hy.symm
+
+variable [∀ k, IsNoetherian R (standardQuotient D.P k)]
+  [∀ k, IsArtinian R (standardQuotient D.P k)]
+
+private theorem simple_ext_two (h : IsPrestandardlyStratified D)
+    (hι : ∀ i, IsEssentialMono (ι i))
+    (hΔ : D.supportedOn s (standardQuotient D.P j))
+    (he : ∀ k ∈ s, k ≤ j → ∀ y : Ext.{t} (D.L k) (properCostandard ι i) 1, y = 0)
+    (x : Ext.{t} (D.L j) (properCostandard ι i) 2) : x = 0 := by
+  let p := standardHead D j le_rfl
+  have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_kernel p)
+    inferInstance inferInstance
+  have inj := (ModuleCat.mono_iff_injective (kernel.ι p)).mp inferInstance
+  have := isNoetherian_of_injective _ inj
+  have := isArtinian_of_injective _ inj
+  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hs _ x
+    (h.ext_standardQuotient_properCostandard_eq_zero hι _) (show 1 + 1 = 2 from rfl)
+  have hm : D.supportedOn (s ∩ Set.Iic j) (kernel p) := by
+    refine (D.supportedOn _).prop_of_mono (kernel.ι p) ?_
+    rw [D.supportedOn_inter]
+    exact ⟨hΔ, supportedOn_standardQuotient D j⟩
+  have hy0 := D.ext_eq_zero_of_supportedOn hm (fun k hk ↦ he k hk.1 hk.2) y
+  rw [hy0, Ext.comp_zero] at hy
+  exact hy.symm
+
+variable [∀ k, IsNoetherian R (properCostandard ι k)]
+  [∀ k, IsArtinian R (properCostandard ι k)]
+
+omit [∀ k, IsNoetherian R (standardQuotient D.P k)]
+  [∀ k, IsArtinian R (standardQuotient D.P k)] in
+private theorem simple_ext_of_lower (hι : ∀ i, IsEssentialMono (ι i))
+    (hh : ∀ i ∉ s, ∀ f : properCostandard ι j ⟶ properCostandard ι i, f = 0)
+    (he : ∀ i ∉ s, ∀ x : Ext.{t} (properCostandard ι j) (properCostandard ι i) 1, x = 0)
+    (ih : ∀ k < j, k ∈ s → ∀ i ∉ s,
+      (∀ x : Ext.{t} (D.L k) (properCostandard ι i) 1, x = 0) ∧
+      ∀ x : Ext.{t} (D.L k) (properCostandard ι i) 2, x = 0)
+    (hi : i ∉ s) (x : Ext.{t} (D.L j) (properCostandard ι i) 1) : x = 0 := by
+  have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
+  let a := properCostandardSocle ι j
+  have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_cokernel a)
+    inferInstance inferInstance
+  have surj := (ModuleCat.epi_iff_surjective (cokernel.π a)).mp inferInstance
+  have := isNoetherian_of_surjective (cokernel.π a).hom (LinearMap.range_eq_top.mpr surj)
+  have := isArtinian_of_surjective _ (cokernel.π a).hom surj
+  have hl : D.supportedOn (Set.Iio j) (cokernel a) :=
+    (D.supportedOn_iff _ _).mpr fun k hk ↦ hom_cokernel_properCostandardSocle_eq_zero (hι k) hk
+  have hm : D.supportedOn s (cokernel a) := by
+    refine D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+      (fun k hk f ↦ (comp_eq_zero_iff_of_epi (cokernel.π a)).mp (hh k hk _)) ?_
+    rintro k hk ⟨f, hf⟩ l hl'
+    exact (ih k (D.mem_of_supportedOn_of_ne_zero hl f hf) hk l hl').1
+  have hb : D.supportedOn (s ∩ Set.Iio j) (cokernel a) := by
+    rw [D.supportedOn_inter]
+    exact ⟨hm, hl⟩
+  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₁ hs _ x (show 1 + 1 = 2 from rfl)
+    (D.ext_eq_zero_of_supportedOn hb (fun k hk ↦ (ih k hk.2 hk.1 i hi).2) _)
+  rw [he i hi y, Ext.comp_zero] at hy
+  exact hy.symm
+
+private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
+    (hι : ∀ i, IsEssentialMono (ι i))
+    (hv : ∀ i ∉ s, ∀ j ∈ s,
+      (∀ f : properCostandard ι j ⟶ properCostandard ι i, f = 0) ∧
+      ∀ x : Ext.{t} (properCostandard ι j) (properCostandard ι i) 1, x = 0)
+    (j : I) (hj : j ∈ s) (i : I) (hi : i ∉ s) :
+    (∀ x : Ext.{t} (D.L j) (properCostandard ι i) 1, x = 0) ∧
+    ∀ x : Ext.{t} (D.L j) (properCostandard ι i) 2, x = 0 := by
+  have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
+  have : Finite I := D.finite
+  induction j using WellFoundedLT.induction generalizing i with
+  | ind j ih =>
+    have he (k : I) (hk : k ∈ s) (hkj : k ≤ j) (l : I) (hl : l ∉ s) :
+        ∀ x : Ext.{t} (D.L k) (properCostandard ι l) 1, x = 0 :=
+      simple_ext_of_lower hι (fun a ha ↦ (hv a ha k hk).1) (fun a ha ↦ (hv a ha k hk).2)
+        (fun b hb ↦ ih b (lt_of_lt_of_le hb hkj)) hl
+    have hΔ : D.supportedOn s (standardQuotient D.P j) := by
+      refine D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+        (fun l hl ↦ hom_standardQuotient_properCostandard_eq_zero hι
+          (fun e : j = l ↦ hl (e ▸ hj))) ?_
+      rintro k hk ⟨f, hf⟩
+      exact he k hk (D.mem_of_supportedOn_of_ne_zero (supportedOn_standardQuotient D j) f hf)
+    exact ⟨he j hj le_rfl i hi, h.simple_ext_two hι hΔ (fun k hk hkj ↦ he k hk hkj i hi)⟩
+
+/-- Proper costandards detect the same lower sets, with the arrows reversed.
+Only the two testing families need to have finite length. -/
+theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratified D)
+    (hι : ∀ i, IsEssentialMono (ι i)) (s : Set I) :
+    (∀ j ∈ s, D.supportedOn s (standardQuotient D.P j) ∧
+      D.supportedOn s (properCostandard ι j)) ↔
+    ∀ i ∉ s, ∀ j ∈ s,
+      (∀ f : properCostandard ι j ⟶ properCostandard ι i, f = 0) ∧
+      ∀ x : Ext.{t} (properCostandard ι j) (properCostandard ι i) 1, x = 0 := by
+  have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
+  constructor
+  · intro hs i hi j hj
+    exact ⟨D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
+      (hs j hj).2 hi, D.ext_eq_zero_of_supportedOn (hs j hj).2
+        (fun k hk ↦ h.simple_ext_one hι hi (hs k hk).1)⟩
+  · intro hv j hj
+    have he (k : I) (hk : k ∈ s) (i : I) (hi : i ∉ s) :=
+      (h.simple_ext_pair hι hv k hk i hi).1
+    exact ⟨D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+      (fun i hi ↦ hom_standardQuotient_properCostandard_eq_zero hι
+        (fun e : j = i ↦ hi (e ▸ hj))) (fun k hk _ ↦ he k hk),
+      D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+        (fun i hi ↦ (hv i hi j hj).1) (fun k hk _ ↦ he k hk)⟩
+
+end TauCeti.StratifiedAlgebras.IsPrestandardlyStratified
