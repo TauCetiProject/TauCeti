@@ -159,8 +159,8 @@ def specialLinearLieEquiv : LeftInvariantDerivation I (SpecialLinearGroup (Fin n
 private theorem coe_specialLinearLieEquiv
     (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
     (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ) =
-      (FiniteCartanMatrixModel.specialLinear n).lieHom I X :=
-  rfl
+      (FiniteCartanMatrixModel.specialLinear n).lieHom I X := by
+  rw [specialLinearLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply, LieEquiv.ofInjective_apply]
 
 variable {n}
 

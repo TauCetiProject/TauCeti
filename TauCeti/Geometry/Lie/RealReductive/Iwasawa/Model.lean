@@ -79,10 +79,13 @@ private theorem exists_starAlgEquiv_isDiag_strictBlockTriangular [T2Space G]
     BoundarylessManifold.isInteriorPoint
   -- `𝔫` acts nilpotently in every finite-dimensional representation
   have hnil {V : Type} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
-      (f : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ End ℝ V) {Y} (hY : Y ∈ 𝔫) : IsNilpotent (f Y) :=
+      (f : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ End ℝ V) {Y} (hY : Y ∈ 𝔫) : IsNilpotent (f Y) := by
     let _ := LieRingModule.compLieHom V f
     have _ := LieModule.compLieHom V f
-    LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
+    have h : LieModule.toEnd ℝ (LeftInvariantDerivation I G) V Y = f Y := LinearMap.ext fun v ↦ by
+      rw [LieModule.toEnd_apply_apply, LieRingModule.compLieHom_apply, Module.End.lie_apply]
+    rw [← h]
+    exact LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
       (θ.iSup_restrictedRootSpace_eq_top h𝔞 hab) h𝔫 h0 hab V hY
   let M := θ.model
   let V := EuclideanSpace ℝ (Fin M.N)

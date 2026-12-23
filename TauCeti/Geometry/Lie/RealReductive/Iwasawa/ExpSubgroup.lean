@@ -94,7 +94,7 @@ private theorem exists_log :
     obtain ⟨C, ⟨Z, hZ, rfl⟩, hC⟩ := (𝔫.map f).exists_mem_exp_eq_exp_mul_exp
       (by
         rintro _ ⟨Z, hZ, rfl⟩
-        exact ⟨(hup Z hZ).blockTriangular, fun _ ↦ rfl⟩)
+        exact ⟨(hup Z hZ).blockTriangular, fun _ ↦ RCLike.im_to_real⟩)
       (⟨t • X, 𝔫.smul_mem t hX, rfl⟩ : f (t • X) ∈ 𝔫.map f) (⟨Y, hY, rfl⟩ : f Y ∈ 𝔫.map f)
     have hgZ : (φ (g t) : Matrix (Fin n) (Fin n) ℝ) = NormedSpace.exp (f Z) := by
       rw [map_mul, Units.val_mul, ← hexp, ← hexp]

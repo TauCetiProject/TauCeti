@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.Algebra.Lie.Subalgebra.Complement
+import TauCeti.Algebra.Lie.Hom
 import TauCeti.Algebra.Lie.Solvable.Basic
 
 /-!
@@ -41,13 +42,12 @@ theorem isSolvable_supOfLieMem_of_isSolvable [IsSolvable 𝔫] :
         (lie_mem_of_mem_supOfLieMem hab h x.property y.property)
     exact fun x hx ↦ (Submodule.Quotient.mk_eq_zero _).1 (this hx)
   let f : derivedSeries R 𝔰 1 →ₗ⁅R⁆ 𝔫 :=
-    { toFun x := ⟨x, hD x x.property⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      map_lie' := rfl }
-  have hf : Function.Injective f := fun x y hxy ↦ by
-    have h : ((f x : 𝔫) : L) = f y := congrArg (fun z : 𝔫 ↦ (z : L)) hxy
-    exact Subtype.ext (Subtype.ext h)
+    𝔰.incl.restrict (S := derivedSeries R 𝔰 1) (T := 𝔫) hD
+  have hfx (x : derivedSeries R 𝔰 1) : (f x : L) = ((x : 𝔰) : L) :=
+    (LieHom.coe_restrict_apply (S := derivedSeries R 𝔰 1) (T := 𝔫) 𝔰.incl hD x).trans
+      (congrFun 𝔰.coe_incl _)
+  have hf : Function.Injective f := fun x y hxy ↦
+    Subtype.ext (Subtype.ext (by rw [← hfx, hxy, hfx]))
   have := hf.lieAlgebra_isSolvable
   obtain ⟨k, hk⟩ := IsSolvable.solvable R (derivedSeries R 𝔰 1)
   rw [LieIdeal.derivedSeries_eq_bot_iff] at hk

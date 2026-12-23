@@ -37,8 +37,11 @@ and every real reductive group has Iwasawa data
 
 ## Main results
 
-* `TauCeti.Lie.IwasawaData.lieSubalgebraOfSubgroup_Nplus`: the Lie algebra of `N₊` is the span of
-  the positive restricted root spaces.
+* `TauCeti.Lie.IwasawaData.toSubmodule_lieSubalgebraOfSubgroup_Nplus`: the Lie algebra of `N₊` is
+  the span of the positive restricted root spaces.
+* `TauCeti.Lie.CartanInvolution.mem_iwasawaData_Nplus`: `N₊ = exp 𝔫₊` for the data constructed from
+  any complement `𝔫`; `TauCeti.Lie.CartanInvolution.positiveIwasawaData_Nplus`: `N₊ = N` for the
+  data with `N = exp 𝔫₊`.
 * `TauCeti.Lie.IwasawaData.isIwasawaTriple_Nplus`: `(K, A, N₊)` is an Iwasawa triple.
 * `TauCeti.Lie.IsRealReductive.nonempty_iwasawaData`: existence of Iwasawa data.
 
@@ -104,6 +107,18 @@ theorem iwasawaData_𝔞 : (θ.iwasawaData h𝔞 hH₀ 𝔫 h𝔫 hc).𝔞 = �
 
 @[simp]
 theorem iwasawaData_K : (θ.iwasawaData h𝔞 hH₀ 𝔫 h𝔫 hc).K = θ.fixedSubgroup := (rfl)
+
+/-- The positive restricted roots of `θ.iwasawaData` are the restricted roots positive at `H₀`. The
+functionals on `𝔞` are read on the equal subspace `(θ.iwasawaData ..).𝔞`. -/
+@[simp]
+theorem comp_ofEq_mem_iwasawaData_positiveRestrictedRoots {μ : Dual ℝ 𝔞} :
+    μ ∘ₗ (LinearEquiv.ofEq _ 𝔞 (θ.iwasawaData_𝔞 h𝔞 hH₀ h𝔫 hc)).toLinearMap ∈
+      (θ.iwasawaData h𝔞 hH₀ 𝔫 h𝔫 hc).positiveRestrictedRoots ↔
+        μ ∈ 𝔞.restrictedRoots ∧ 0 < μ H₀ :=
+  -- By definition of `iwasawaData` its subspace is `𝔞` and its positive roots are the set on the
+  -- right, and composition with `LinearEquiv.ofEq` of a subspace with itself is `μ`. The type of
+  -- the set depends on the subspace, so neither step can be a rewrite.
+  Iff.rfl
 
 /-- The closed positive chamber of `θ.iwasawaData` is cut out in `𝔞` by the restricted roots that
 are positive at `H₀`. -/
@@ -171,6 +186,15 @@ theorem mem_positiveIwasawaData_N {g : G} :
       ∃ Y ∈ 𝔞.positiveRestrictedRootSubalgebra H₀, lieExp Y = g :=
   θ.mem_iwasawaData_N h𝔞 hH₀ _ _
 
+/-- The positive restricted roots of `θ.positiveIwasawaData` are the restricted roots positive at
+`H₀`. The functionals on `𝔞` are read on the equal subspace `(θ.positiveIwasawaData ..).𝔞`. -/
+@[simp]
+theorem comp_ofEq_mem_positiveIwasawaData_positiveRestrictedRoots {μ : Dual ℝ 𝔞} :
+    μ ∘ₗ (LinearEquiv.ofEq _ 𝔞 (θ.positiveIwasawaData_𝔞 h𝔞 hH₀)).toLinearMap ∈
+      (θ.positiveIwasawaData h𝔞 hH₀).positiveRestrictedRoots ↔
+        μ ∈ 𝔞.restrictedRoots ∧ 0 < μ H₀ :=
+  θ.comp_ofEq_mem_iwasawaData_positiveRestrictedRoots h𝔞 hH₀ _ _
+
 /-- The closed positive chamber of `θ.positiveIwasawaData` is cut out in `𝔞` by the restricted roots
 that are positive at `H₀`. -/
 theorem mem_positiveIwasawaData_chamber {X : LeftInvariantDerivation I G} :
@@ -225,6 +249,9 @@ are read on the equal subspace `D.canonical.𝔞`. -/
 theorem comp_ofEq_mem_canonical_positiveRestrictedRoots {μ : Dual ℝ D.𝔞} :
     μ ∘ₗ (LinearEquiv.ofEq D.canonical.𝔞 D.𝔞 D.canonical_𝔞).toLinearMap ∈
       D.canonical.positiveRestrictedRoots ↔ μ ∈ D.positiveRestrictedRoots :=
+  -- By definition of `canonical` its subspace is `D.𝔞` and its positive roots are those of `D`, and
+  -- composition with `LinearEquiv.ofEq` of a subspace with itself is `μ`. The type
+  -- `Dual ℝ D.canonical.𝔞` depends on the subspace, so neither step can be a rewrite.
   Iff.rfl
 
 /-- The canonical companion of `D` has the same closed positive chamber as `D`. -/
@@ -236,26 +263,43 @@ theorem comp_ofEq_mem_canonical_positiveRestrictedRoots {μ : Dual ℝ D.𝔞} :
 
 @[simp] theorem canonical_N : D.canonical.N = D.Nplus := (rfl)
 
-/-- **The Lie algebra of `N₊`** is the sum of the restricted root spaces of the positive restricted
-roots. -/
-theorem lieSubalgebraOfSubgroup_Nplus :
-    (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule =
-      ⨆ μ ∈ D.positiveRestrictedRoots, D.𝔞.restrictedRootSpace μ := by
-  have h : lieSubalgebraOfSubgroup (I := I) D.Nplus =
+/-- If the positive restricted roots of `D` are those positive at `H₀`, the Lie algebra of `N₊` is
+the sum of the restricted root spaces of the restricted roots positive at `H₀`. -/
+theorem lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra {H₀ : D.𝔞}
+    (h : D.positiveRestrictedRoots = {μ ∈ D.𝔞.restrictedRoots | 0 < μ H₀}) :
+    lieSubalgebraOfSubgroup (I := I) D.Nplus = D.𝔞.positiveRestrictedRootSubalgebra H₀ := by
+  have hr : lieSubalgebraOfSubgroup (I := I) D.Nplus =
       D.𝔞.positiveRestrictedRootSubalgebra D.regular :=
     D.cartan.lieSubalgebraOfSubgroup_positiveIwasawaData_N D.isMaximalAbelianInP D.regular_spec.1
-  rw [h, Submodule.toSubmodule_positiveRestrictedRootSubalgebra, D.regular_spec.2]
-  refine le_antisymm (Submodule.positiveRestrictedRootSpace_le_iff.2 fun μ hμ ↦ ?_)
-    (iSup₂_le fun μ hμ ↦ Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace hμ.2)
-  by_cases hbot : D.𝔞.restrictedRootSpace μ = ⊥
-  · exact hbot.le.trans bot_le
-  have h0 : μ ≠ 0 := fun h ↦ by simp [h] at hμ
-  exact le_iSup₂_of_le μ ⟨Submodule.mem_restrictedRoots.2 ⟨h0, hbot⟩, hμ⟩ le_rfl
+  rw [hr, ← LieSubalgebra.toSubmodule_inj, Submodule.toSubmodule_positiveRestrictedRootSubalgebra,
+    Submodule.toSubmodule_positiveRestrictedRootSubalgebra,
+    Submodule.positiveRestrictedRootSpace_eq_biSup_sep,
+    Submodule.positiveRestrictedRootSpace_eq_biSup_sep, ← h, ← D.regular_spec.2]
+
+/-- **The Lie algebra of `N₊`** is the sum of the restricted root spaces of the positive restricted
+roots. -/
+theorem toSubmodule_lieSubalgebraOfSubgroup_Nplus :
+    (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule =
+      ⨆ μ ∈ D.positiveRestrictedRoots, D.𝔞.restrictedRootSpace μ := by
+  rw [D.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra D.regular_spec.2,
+    Submodule.toSubmodule_positiveRestrictedRootSubalgebra,
+    Submodule.positiveRestrictedRootSpace_eq_biSup_sep, ← D.regular_spec.2]
 
 /-- `N₊` is the exponential of its Lie algebra. -/
 theorem mem_Nplus {g : G} :
     g ∈ D.Nplus ↔ ∃ Y ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus, lieExp Y = g :=
   D.canonical.mem_N
+
+/-- Passing to the canonical companion does not change `N₊`. -/
+@[simp]
+theorem canonical_Nplus : D.canonical.Nplus = D.Nplus := by
+  -- `D.canonical` has by definition the subspace and the positive roots of `D`
+  have h := D.canonical.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra
+    (H₀ := D.regular) D.regular_spec.2
+  ext g
+  rw [mem_Nplus, h, mem_Nplus,
+    D.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra D.regular_spec.2]
+  exact Iff.rfl
 
 theorem isClosed_Nplus : IsClosed (D.Nplus : Set G) := D.canonical.isClosed_N
 
@@ -266,6 +310,33 @@ theorem isIwasawaTriple_Nplus : IsIwasawaTriple I D.K D.A D.Nplus :=
   isIwasawaTriple_iff.2 ⟨D.canonical, rfl, D.canonical_A, rfl⟩
 
 end IwasawaData
+
+namespace CartanInvolution
+
+variable (θ : CartanInvolution I G) {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
+  (h𝔞 : θ.differential.IsMaximalAbelianInP 𝔞) {H₀ : 𝔞}
+  (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0)
+
+/-- The subgroup `N₊` of `θ.iwasawaData` is `exp 𝔫₊`, whatever the complement `𝔫`. -/
+theorem mem_iwasawaData_Nplus {𝔫 : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
+    (h𝔫 : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔫, ⁅X, Y⁆ ∈ 𝔫)
+    (hc : IsCompl (θ.differential.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫.toSubmodule)
+    {g : G} : g ∈ (θ.iwasawaData h𝔞 hH₀ 𝔫 h𝔫 hc).Nplus ↔
+      ∃ Y ∈ 𝔞.positiveRestrictedRootSubalgebra H₀, lieExp Y = g := by
+  -- the positive roots of `θ.iwasawaData` are by definition those positive at `H₀`
+  have h := (θ.iwasawaData h𝔞 hH₀ 𝔫 h𝔫 hc)
+    |>.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra (H₀ := H₀) rfl
+  rw [IwasawaData.mem_Nplus, h]
+  exact Iff.rfl
+
+/-- The subgroup `N` of `θ.positiveIwasawaData` is `N₊`. -/
+@[simp]
+theorem positiveIwasawaData_Nplus :
+    (θ.positiveIwasawaData h𝔞 hH₀).Nplus = (θ.positiveIwasawaData h𝔞 hH₀).N :=
+  SetLike.ext fun _ ↦ (θ.mem_iwasawaData_Nplus h𝔞 hH₀ _ _).trans
+    (θ.mem_positiveIwasawaData_N h𝔞 hH₀).symm
+
+end CartanInvolution
 
 /-- **Every real reductive group has Iwasawa data.** -/
 theorem IsRealReductive.nonempty_iwasawaData (h : IsRealReductive I G) :

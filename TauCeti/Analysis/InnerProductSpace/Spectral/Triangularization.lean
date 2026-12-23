@@ -55,7 +55,8 @@ private theorem exists_filtration_of_forall_isNilpotent (𝔫 : LieSubalgebra �
     (hnil : ∀ x ∈ 𝔫, IsNilpotent x) :
     ∃ F : ℕ → Submodule 𝕜 V, F 0 = ⊥ ∧ (∀ {k v}, v ∈ F (k + 1) ↔ ∀ x ∈ 𝔫, x v ∈ F k) ∧
       Monotone F ∧ ∃ m, F m = ⊤ := by
-  have hbr (x : 𝔫) (v : V) : ⁅x, v⁆ = (x : End 𝕜 V) v := rfl
+  have hbr (x : 𝔫) (v : V) : ⁅x, v⁆ = (x : End 𝕜 V) v := by
+    rw [LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply]
   -- the upper central series of the `𝔫`-module `V`
   let F : ℕ → Submodule 𝕜 V := fun k ↦ ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).toSubmodule
   have hFs {k : ℕ} {v : V} : v ∈ F (k + 1) ↔ ∀ x ∈ 𝔫, x v ∈ F k := by
@@ -63,9 +64,13 @@ private theorem exists_filtration_of_forall_isNilpotent (𝔫 : LieSubalgebra �
       hbr, Subtype.forall]
   have hFmono : Monotone F := monotone_nat_of_le_succ fun k ↦ by
     intro v hv
-    exact hFs.2 fun x hx ↦ ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).lie_mem (x := ⟨x, hx⟩) hv
+    refine hFs.2 fun x hx ↦ ?_
+    have h := ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).lie_mem (x := ⟨x, hx⟩) hv
+    rwa [hbr] at h
   have : LieModule.IsNilpotent 𝔫 V :=
-    (LieModule.isNilpotent_iff_forall' (R := 𝕜)).2 fun x ↦ hnil x x.property
+    (LieModule.isNilpotent_iff_forall' (R := 𝕜)).2 fun x ↦ by
+      rw [LieSubalgebra.toEnd_eq, LieModule.toEnd_module_end, LieHom.id_apply]
+      exact hnil x x.property
   obtain ⟨m, hm⟩ := (LieModule.isNilpotent_iff_exists_ucs_eq_top 𝕜).1 this
   exact ⟨F, rfl, hFs, hFmono, m, congrArg LieSubmodule.toSubmodule hm⟩
 

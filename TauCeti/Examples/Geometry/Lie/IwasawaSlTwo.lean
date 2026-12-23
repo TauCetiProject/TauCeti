@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Positive
 public import TauCeti.Geometry.Lie.RealReductive.SpecialLinear
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.Analysis.Matrix.Exponential.Diagonal
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Geometry.Lie.Subgroup.Countable.Basic
 
@@ -158,6 +159,14 @@ theorem isMaximalAbelianInP_diagonalLine :
       elt_inj] at hX
     refine (mem_diagonalLine I).2 ⟨a, (elt_inj I).2 ⟨rfl, ?_, ?_⟩⟩ <;> linarith [hX.2.1, hX.2.2]
 
+/-- A functional on `𝔞` is determined by its value at `diag(1, -1)`. -/
+theorem dual_diagonalLine_ext {μ ν : Dual ℝ (diagonalLine I)}
+    (h : μ (diagonalElt I) = ν (diagonalElt I)) : μ = ν :=
+  LinearMap.ext fun ⟨Y, hY⟩ ↦ by
+    obtain ⟨t, ht⟩ := (mem_diagonalLine I).1 hY
+    have : (⟨Y, hY⟩ : diagonalLine I) = t • diagonalElt I := Subtype.ext (by simp [ht, smul_elt])
+    rw [this, map_smul, map_smul, h]
+
 /-- An element of `𝔤` lies in `𝔤_μ` exactly when `diag(1, -1)` acts on it by `μ(diag(1, -1))`. -/
 private theorem mem_restrictedRootSpace_diagonalLine_iff {μ : Dual ℝ (diagonalLine I)}
     {X : LeftInvariantDerivation I SL₂} :
@@ -185,11 +194,8 @@ theorem mem_restrictedRoots_iff {μ : Dual ℝ (diagonalLine I)} :
     obtain ⟨X, hX, hX0⟩ := (Submodule.ne_bot_iff _).1 h
     obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I X
     obtain ⟨ha, hb, hc⟩ := (elt_mem_restrictedRootSpace_iff I).1 hX
-    have hμ : μ (diagonalElt I) ≠ 0 := fun h ↦ h0 <| LinearMap.ext fun ⟨Y, hY⟩ ↦ by
-      obtain ⟨t, ht⟩ := (mem_diagonalLine I).1 hY
-      have : (⟨Y, hY⟩ : diagonalLine I) = t • diagonalElt I :=
-        Subtype.ext (by simp [ht, smul_elt])
-      rw [this, map_smul, h, smul_zero, LinearMap.zero_apply]
+    have hμ : μ (diagonalElt I) ≠ 0 := fun h ↦ h0 <| dual_diagonalLine_ext I <| by
+      rw [h, LinearMap.zero_apply]
     by_contra! hne
     refine hX0 ?_
     rw [← elt_zero, elt_inj]
@@ -301,6 +307,38 @@ def lowerIwasawaData : IwasawaData I SL₂ :=
     ((θ₂).isCompl_fixedSubalgebra_sup_positiveRestrictedRootSubalgebra
       (isMaximalAbelianInP_diagonalLine I) (apply_neg_diagonalElt_ne_zero I))
 
+@[simp]
+theorem upperIwasawaData_𝔞 : (upperIwasawaData I).𝔞 = diagonalLine I := by
+  rw [upperIwasawaData, CartanInvolution.positiveIwasawaData_𝔞]
+
+@[simp]
+theorem lowerIwasawaData_𝔞 : (lowerIwasawaData I).𝔞 = diagonalLine I := by
+  rw [lowerIwasawaData, CartanInvolution.iwasawaData_𝔞]
+
+/-- A restricted root is positive at `diag(1, -1)` exactly when it is `α`. -/
+private theorem mem_restrictedRoots_and_pos_iff {μ : Dual ℝ (diagonalLine I)} :
+    μ ∈ (diagonalLine I).restrictedRoots ∧ 0 < μ (diagonalElt I) ↔ μ = positiveRoot I := by
+  refine ⟨fun ⟨hμ, hpos⟩ ↦ dual_diagonalLine_ext I ?_, ?_⟩
+  · rw [positiveRoot_diagonalElt]
+    exact ((mem_restrictedRoots_iff I).1 hμ).resolve_right fun h ↦ by linarith [h, hpos]
+  · rintro rfl
+    exact ⟨positiveRoot_mem_restrictedRoots I, by simp⟩
+
+/-- The only positive restricted root of the data with `N = N₊` is `α`. -/
+theorem comp_ofEq_mem_upperIwasawaData_positiveRestrictedRoots {μ : Dual ℝ (diagonalLine I)} :
+    μ ∘ₗ (LinearEquiv.ofEq _ _ (upperIwasawaData_𝔞 I)).toLinearMap ∈
+      (upperIwasawaData I).positiveRestrictedRoots ↔ μ = positiveRoot I :=
+  ((θ₂).comp_ofEq_mem_positiveIwasawaData_positiveRestrictedRoots _ _).trans
+    (mem_restrictedRoots_and_pos_iff I)
+
+/-- The only positive restricted root of the data with `N = N⁻` is `α`, as for the data with
+`N = N₊`. -/
+theorem comp_ofEq_mem_lowerIwasawaData_positiveRestrictedRoots {μ : Dual ℝ (diagonalLine I)} :
+    μ ∘ₗ (LinearEquiv.ofEq _ _ (lowerIwasawaData_𝔞 I)).toLinearMap ∈
+      (lowerIwasawaData I).positiveRestrictedRoots ↔ μ = positiveRoot I :=
+  ((θ₂).comp_ofEq_mem_iwasawaData_positiveRestrictedRoots _ _ _ _).trans
+    (mem_restrictedRoots_and_pos_iff I)
+
 theorem lowerIwasawaData_K : (lowerIwasawaData I).K = (upperIwasawaData I).K := by
   rw [lowerIwasawaData, upperIwasawaData, CartanInvolution.iwasawaData_K,
     CartanInvolution.positiveIwasawaData_K]
@@ -315,7 +353,7 @@ theorem lowerIwasawaData_chamber : (lowerIwasawaData I).chamber = (upperIwasawaD
     ((θ₂).mem_positiveIwasawaData_chamber _ _).symm
 
 /-- `K = SO(2)`. -/
-theorem mem_K_iff {g : SL₂} :
+theorem mem_upperIwasawaData_K_iff {g : SL₂} :
     g ∈ (upperIwasawaData I).K ↔ (g : Matrix (Fin 2) (Fin 2) ℝ) ∈ orthogonalGroup (Fin 2) ℝ := by
   rw [upperIwasawaData, CartanInvolution.positiveIwasawaData_K,
     CartanInvolution.mem_fixedSubgroup_specialLinear]
@@ -347,15 +385,15 @@ private theorem exists_lieExp_eq_iff {S : Set (LeftInvariantDerivation I SL₂)}
     exact ⟨Y x, (hS _).2 ⟨x, rfl⟩, Subtype.ext ((hM x).trans hx.symm)⟩
 
 /-- `A` is the group of the positive diagonal matrices of determinant one. -/
-theorem mem_A_iff {g : SL₂} :
+theorem mem_upperIwasawaData_A_iff {g : SL₂} :
     g ∈ (upperIwasawaData I).A ↔
       ∃ t : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![Real.exp t, 0; 0, Real.exp (-t)] := by
   have h (t : ℝ) : ((lieExp (elt I t 0 0) : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) =
       !![Real.exp t, 0; 0, Real.exp (-t)] := by
-    have hd : !![t, 0; 0, -t] = diagonal ![t, -t] := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp
-    rw [coe_lieExp_elt, hd, Matrix.exp_diagonal]
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Pi.coe_exp, Real.exp_eq_exp_ℝ]
+    have hd : !![t, 0; 0, -t].IsDiag := fun i j hij ↦ by
+      fin_cases i <;> fin_cases j <;> simp_all
+    rw [coe_lieExp_elt, hd.exp_eq_diagonal]
+    ext i j; fin_cases i <;> fin_cases j <;> simp
   exact ((θ₂).mem_positiveIwasawaData_A _ _).trans
     (exists_lieExp_eq_iff I (S := diagonalLine I) (fun _ ↦ mem_diagonalLine I) h)
 
@@ -379,6 +417,17 @@ theorem mem_lowerIwasawaData_N_iff {g : SL₂} :
         rw [coe_lieExp_elt_of_mul_self_add_mul_eq_zero I (by simp), one_fin_two]
         simp
 
+/-- The subgroup `N₊` of the data with `N = N₊`. -/
+@[simp]
+theorem upperIwasawaData_Nplus : (upperIwasawaData I).Nplus = (upperIwasawaData I).N := by
+  rw [upperIwasawaData, CartanInvolution.positiveIwasawaData_Nplus]
+
+/-- The data with `N = N⁻` have the same subgroup `N₊`, the upper unipotent group. -/
+@[simp]
+theorem lowerIwasawaData_Nplus : (lowerIwasawaData I).Nplus = (upperIwasawaData I).N :=
+  SetLike.ext fun _ ↦ ((θ₂).mem_iwasawaData_Nplus _ _ _ _).trans
+    ((θ₂).mem_positiveIwasawaData_N _ _).symm
+
 /-- `(SO(2), A, N₊)` is an Iwasawa triple. -/
 theorem isIwasawaTriple_upper :
     IsIwasawaTriple I (upperIwasawaData I).K (upperIwasawaData I).A (upperIwasawaData I).N :=
@@ -390,7 +439,7 @@ theorem isIwasawaTriple_lower :
   isIwasawaTriple_iff.2 ⟨lowerIwasawaData I, lowerIwasawaData_K I, lowerIwasawaData_A I, rfl⟩
 
 /-- The closed positive chamber is `{t · diag(1, -1) : t ≥ 0}`. -/
-theorem mem_chamber_iff {X : LeftInvariantDerivation I SL₂} :
+theorem mem_upperIwasawaData_chamber_iff {X : LeftInvariantDerivation I SL₂} :
     X ∈ (upperIwasawaData I).chamber ↔ ∃ t : ℝ, 0 ≤ t ∧ X = elt I t 0 0 := by
   have h (t : ℝ) (ht : elt I t 0 0 ∈ diagonalLine I) (μ : Dual ℝ (diagonalLine I)) :
       μ ⟨elt I t 0 0, ht⟩ = t * μ (diagonalElt I) := by
@@ -410,10 +459,10 @@ theorem mem_chamber_iff {X : LeftInvariantDerivation I SL₂} :
 
 /-- `-diag(1, -1)` lies in `𝔞` but not in the chamber, since `α(-diag(1, -1)) = -2 < 0`. So the
 chamber is not all of `𝔞`. -/
-theorem neg_diagonalElt_notMem_chamber :
+theorem neg_diagonalElt_notMem_upperIwasawaData_chamber :
     ((-diagonalElt I : diagonalLine I) : LeftInvariantDerivation I SL₂) ∉
       (upperIwasawaData I).chamber := by
-  rw [mem_chamber_iff, Submodule.coe_neg]
+  rw [mem_upperIwasawaData_chamber_iff, Submodule.coe_neg]
   rintro ⟨t, ht, h⟩
   rw [coe_diagonalElt, neg_elt, elt_inj] at h
   linarith [h.1]
@@ -446,7 +495,7 @@ theorem unipotentElt_mem_upperIwasawaData_N : unipotentElt ∈ (upperIwasawaData
   (mem_upperIwasawaData_N_iff I).2 ⟨1, coe_unipotentElt⟩
 
 theorem rotationElt_mem_upperIwasawaData_K : rotationElt ∈ (upperIwasawaData I).K := by
-  rw [mem_K_iff, mem_orthogonalGroup_iff, coe_rotationElt,
+  rw [mem_upperIwasawaData_K_iff, mem_orthogonalGroup_iff, coe_rotationElt,
     eta_fin_two !![0, -1; 1, 0]ᵀ]
   simp [one_fin_two]
 

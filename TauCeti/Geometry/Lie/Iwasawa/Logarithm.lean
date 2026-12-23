@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Exponential.Triangular.Log
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
+import TauCeti.Analysis.Matrix.Exponential.Diagonal
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Iwasawa.Basic
@@ -70,22 +71,15 @@ def iwasawaUnitriangularLog (g : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜 
 
 section Formula
 
-/-- The exponential of a real diagonal matrix, entrywise. -/
-private theorem exp_eq_diagonal {X : Matrix (Fin n) (Fin n) ℝ} (hX : X.IsDiag) :
-    exp X = diagonal fun i ↦ Real.exp (X i i) := by
-  conv_lhs => rw [← hX.diagonal_diag, Matrix.exp_diagonal]
-  congr 1
-  ext i
-  simp [Real.exp_eq_exp_ℝ]
-
 /-- The logarithm of the diagonal Iwasawa factor is diagonal. -/
 theorem isDiag_iwasawaDiagonalLog (g : GL (Fin n) 𝕜) : (iwasawaDiagonalLog g).IsDiag := by
   obtain ⟨d, hd, hgd⟩ :=
     mem_posDiagonalSubgroup_iff.1 (((iwasawaHomeomorph 𝕜 n).symm g).2.1).property
   have h : diagonal d = exp (diagonal fun i ↦ Real.log (d i)) := by
-    rw [exp_eq_diagonal (isDiag_diagonal _)]
+    rw [(isDiag_diagonal _).exp_eq_diagonal]
     simp [Real.exp_log (hd _)]
-  rw [iwasawaDiagonalLog, hgd, h, triangularLog_exp (blockTriangular_diagonal _) fun _ ↦ rfl]
+  rw [iwasawaDiagonalLog, hgd, h,
+    triangularLog_exp (blockTriangular_diagonal _) fun _ ↦ RCLike.im_to_real]
   exact isDiag_diagonal _
 
 /-- The logarithm of the unitriangular Iwasawa factor is strictly upper triangular. -/
@@ -106,7 +100,8 @@ theorem exists_eq_mul_exp_iwasawaDiagonalLog_mul_exp_iwasawaUnitriangularLog (g 
   obtain ⟨d, hd, hpd⟩ := mem_posDiagonalSubgroup_iff.1 p.2.1.property
   have ha : exp (iwasawaDiagonalLog g) = ((p.2.1 : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
     rw [iwasawaDiagonalLog, ← hp]
-    refine exp_triangularLog (hpd ▸ blockTriangular_diagonal d) (fun _ ↦ rfl) fun i ↦ ?_
+    refine exp_triangularLog (hpd ▸ blockTriangular_diagonal d) (fun _ ↦ RCLike.im_to_real)
+      fun i ↦ ?_
     simpa [hpd] using hd i
   have hu : exp (iwasawaUnitriangularLog g) =
       ((p.2.2 : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜) := by
@@ -130,7 +125,7 @@ private theorem iwasawaHomeomorph_symm_eq (hk : k ∈ unitarySubgroup (GL (Fin n
   let a : GL (Fin n) ℝ := (Matrix.isUnit_exp X).unit
   let u : GL (Fin n) 𝕜 := (Matrix.isUnit_exp Y).unit
   have ha : a ∈ posDiagonalSubgroup (Fin n) ℝ :=
-    mem_posDiagonalSubgroup_iff.2 ⟨_, fun i ↦ Real.exp_pos _, exp_eq_diagonal hX⟩
+    mem_posDiagonalSubgroup_iff.2 ⟨_, fun i ↦ Real.exp_pos _, hX.exp_eq_diagonal⟩
   have hu : u ∈ upperUnitriangularGroup (Fin n) 𝕜 :=
     UpperUnitriangularGroup.mem_iff.2 hY.isUpperUnitriangular_normedSpace_exp
   have h : g = iwasawaHomeomorph 𝕜 n (⟨k, hk⟩, ⟨a, ha⟩, ⟨u, hu⟩) := by
@@ -147,7 +142,7 @@ theorem iwasawaDiagonalLog_eq (hk : k ∈ unitarySubgroup (GL (Fin n) 𝕜))
     (hg : (g : Matrix (Fin n) (Fin n) 𝕜) = k * (exp X).map (algebraMap ℝ 𝕜) * exp Y) :
     iwasawaDiagonalLog g = X := by
   rw [iwasawaDiagonalLog, (iwasawaHomeomorph_symm_eq hk hX hY hg).1]
-  exact triangularLog_exp (fun i j hij ↦ hX hij.ne') fun _ ↦ rfl
+  exact triangularLog_exp (fun i j hij ↦ hX hij.ne') fun _ ↦ RCLike.im_to_real
 
 /-- If `g = k * exp X * exp Y` with `k` unitary, `X` real diagonal and `Y` strictly upper
 triangular, the logarithm of the unitriangular Iwasawa factor of `g` is `Y`. -/

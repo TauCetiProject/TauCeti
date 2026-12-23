@@ -32,12 +32,12 @@ and `S` is surjective, so `L` is nilpotent. The general case follows by base cha
 
 ## Main results
 
-* `LieDerivation.isNilpotent_of_injective_of_iSup_eigenspace_eq_top`: the case of a diagonalizable
-  derivation.
-* `LieDerivation.isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top`: the case of a
+* `LieDerivation.lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top`: the case of a
+  diagonalizable derivation.
+* `LieDerivation.lieRing_isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top`: the case of a
   derivation whose generalized eigenspaces span.
-* `LieDerivation.isNilpotent_of_injective`: Jacobson's theorem, that a finite-dimensional Lie
-  algebra over a field of characteristic zero with an injective derivation is nilpotent.
+* `LieDerivation.lieRing_isNilpotent_of_injective`: Jacobson's theorem, that a finite-dimensional
+  Lie algebra over a field of characteristic zero with an injective derivation is nilpotent.
 
 ## References
 
@@ -59,7 +59,7 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [Fini
 
 /-- **A Lie algebra with an injective diagonalizable derivation is nilpotent**, in finite dimension
 over a field of characteristic zero. -/
-theorem isNilpotent_of_injective_of_iSup_eigenspace_eq_top (D : LieDerivation K L L)
+theorem lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top (D : LieDerivation K L L)
     (hinj : Function.Injective D) (hD : ⨆ c, eigenspace (D : Module.End K L) c = ⊤) :
     LieRing.IsNilpotent L := by
   set T : Module.End K L := (D : L →ₗ[K] L)
@@ -112,7 +112,7 @@ theorem isNilpotent_of_injective_of_iSup_eigenspace_eq_top (D : LieDerivation K 
 
 /-- **A Lie algebra with an injective split derivation is nilpotent**: it suffices that the
 generalized eigenspaces of the derivation span. -/
-theorem isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top (D : LieDerivation K L L)
+theorem lieRing_isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top (D : LieDerivation K L L)
     (hinj : Function.Injective D)
     (hD : ⨆ c, maxGenEigenspace (D : Module.End K L) c = ⊤) : LieRing.IsNilpotent L := by
   obtain ⟨N, S, hN, hS, hNnil, hSss, hNS⟩ :=
@@ -126,7 +126,7 @@ theorem isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top (D : LieDerivat
         (by rwa [hDN, add_sub_cancel_right])
   have hStop : ⨆ c, eigenspace (S : Module.End K L) c = ⊤ :=
     eq_top_iff.2 (hD.ge.trans (iSup_mono hle))
-  refine S.isNilpotent_of_injective_of_iSup_eigenspace_eq_top ?_ hStop
+  refine S.lieRing_isNilpotent_of_injective_of_iSup_eigenspace_eq_top ?_ hStop
   -- `S = D - N` is a unit, as the sum of a unit and a commuting nilpotent
   have hDu : IsUnit (D : Module.End K L) :=
     (LinearMap.isUnit_iff_ker_eq_bot _).2 (LinearMap.ker_eq_bot.2 hinj)
@@ -137,14 +137,14 @@ theorem isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top (D : LieDerivat
 
 /-- **Jacobson's theorem**: a finite-dimensional Lie algebra over a field of characteristic zero
 with an injective derivation is nilpotent. -/
-theorem isNilpotent_of_injective (D : LieDerivation K L L) (hinj : Function.Injective D) :
+theorem lieRing_isNilpotent_of_injective (D : LieDerivation K L L) (hinj : Function.Injective D) :
     LieRing.IsNilpotent L := by
   let A := AlgebraicClosure K
   have hinj' : Function.Injective (D.baseChange A) := by
     have h := Module.Flat.lTensor_preserves_injective_linearMap (M := A) (D : Module.End K L) hinj
     rwa [← LinearMap.baseChange_eq_lTensor (A := A), ← baseChange_toLinearMap] at h
   have hnil : LieRing.IsNilpotent (A ⊗[K] L) :=
-    (D.baseChange A).isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top hinj'
+    (D.baseChange A).lieRing_isNilpotent_of_injective_of_iSup_maxGenEigenspace_eq_top hinj'
       (iSup_maxGenEigenspace_eq_top _)
   refine (LieIdeal.topEquiv (R := K) (L := L)).nilpotent_iff_equiv_nilpotent.1 ?_
   refine (LieIdeal.isNilpotent_baseChange_iff A (⊤ : LieIdeal K L)).1 ?_
