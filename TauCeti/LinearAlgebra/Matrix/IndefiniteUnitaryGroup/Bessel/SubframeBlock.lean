@@ -84,7 +84,8 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
       rw [← star_eq_conjTranspose]
       exact mem_unitaryGroupOf_iff.1 γ.property
     exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.2 (by
-      rw [mul_star_last_eq_of_besselFrame_mulVec_eq one_ne_zero hJ hγx, hx'z, star_one, one_mul]))
+      rw [mul_star_last_eq_of_besselFrame_mulVec_eq isRegular_one.left hJ hγx, hx'z, star_one,
+        one_mul]))
   · rw [hxx', ← hc, mulVec_extend_zero (besselSubframe_injective hi), submatrix_submatrix,
       Function.comp_id]
   · ext l

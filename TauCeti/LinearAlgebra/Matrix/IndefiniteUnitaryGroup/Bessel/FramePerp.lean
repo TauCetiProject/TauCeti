@@ -94,7 +94,7 @@ theorem mulVec_besselFrameMatrix_mulVec_injective {m K : Type*} [NonAssocSemirin
 
 /-- For a matrix `M` acting injectively, the images `M e₀, …, M e_{ϱ-1}, M z` of the frame vectors
 are linearly independent. -/
-theorem linearIndependent_col_mul_besselFrameMatrix {m K : Type*} [CommRing K] [Fintype κ]
+theorem linearIndependent_col_mul_besselFrameMatrix {m K : Type*} [CommSemiring K] [Fintype κ]
     {M : Matrix m (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) :
     LinearIndependent K (M * besselFrameMatrix).col :=
   mulVec_injective_iff.1 <| by

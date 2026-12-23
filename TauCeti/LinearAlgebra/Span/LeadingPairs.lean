@@ -25,7 +25,10 @@ a pair that passes from each index to the next occurs at every later index: this
 
 If pairs with unit leading coefficients occur at every index from `j` on, descending induction
 prescribes the coefficients of a common vector from `j` on
-(`TauCeti.exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt`).
+(`TauCeti.exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt`). This induction is adapted from
+`New.Filling.exists_frameImage_eq_of_pairOccursAt` in `src/New/Spanning/Unfolding/Link.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean.
 
 The dual test and shift are the algebraic steps in `pairOccursInColumnsAt_of_forall_mul_vecMul_eq`
 and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.lean` at `72fead1`.

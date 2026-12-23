@@ -139,12 +139,12 @@ end Pairs
 
 section LastCoefficient
 
-variable {R : Type*} [CommRing R] [StarRing R] [NoZeroDivisors R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-  [DecidableEq κ]
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-/-- Let `γ` be an isometry of the split form of `diag(1, -N)`, `N ≠ 0`. The coefficients at `z`
-and `γ z` of a common vector `f x = γ f y` of the frame `f` and of its image have the same norm. -/
-theorem mul_star_last_eq_of_besselFrame_mulVec_eq {N : R} (hN : N ≠ 0)
+/-- Let `γ` be an isometry of the split form of `diag(1, -N)`, for a left-regular `N`. The
+coefficients at `z` and `γ z` of a common vector `f x = γ f y` of the frame `f` and of its image
+have the same norm. -/
+theorem mul_star_last_eq_of_besselFrame_mulVec_eq {N : R} (hN : IsLeftRegular N)
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
     {x y : Fin (ϱ + 1) → R}
@@ -161,21 +161,23 @@ theorem mul_star_last_eq_of_besselFrame_mulVec_eq {N : R} (hN : N ≠ 0)
   have h' : N * (x (Fin.last ϱ) * star (x (Fin.last ϱ))) =
       N * (y (Fin.last ϱ) * star (y (Fin.last ϱ))) := by
     linear_combination h
-  exact mul_left_cancel₀ hN h'
+  exact hN h'
 
-/-- Let `γ` be an isometry of the split form of `diag(1, -N)`, `N ≠ 0`. A common vector
-`f x = γ f y` of the frame `f` and of its image has no `z` coefficient in `x` exactly when it has
-none in `y`. For `N = 1` this says that the vectors `f x` of the orthogonality condition of
-`TauCeti.IsBesselNegativeFrame` are images of combinations of `e₀, …, e_{ϱ-1}`. -/
-theorem apply_last_eq_zero_iff_of_besselFrame_mulVec_eq {N : R} (hN : N ≠ 0)
+/-- Let `γ` be an isometry of the split form of `diag(1, -N)`, for a left-regular `N`, over a ring
+with a proper star. A common vector `f x = γ f y` of the frame `f` and of its image has no `z`
+coefficient in `x` exactly when it has none in `y`. For `N = 1` this says that the vectors `f x` of
+the orthogonality condition of `TauCeti.IsBesselNegativeFrame` are images of combinations of
+`e₀, …, e_{ϱ-1}`. -/
+theorem apply_last_eq_zero_iff_of_besselFrame_mulVec_eq [IsProperStar R] {N : R}
+    (hN : IsLeftRegular N)
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
     {x y : Fin (ϱ + 1) → R}
     (hxy : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
       γ *ᵥ (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ y) :
     x (Fin.last ϱ) = 0 ↔ y (Fin.last ϱ) = 0 := by
-  have h0 (a : R) : a * star a = 0 ↔ a = 0 := by simp
-  rw [← h0 (x _), mul_star_last_eq_of_besselFrame_mulVec_eq hN hγ hxy, h0]
+  rw [← mul_star_self_eq_zero, mul_star_last_eq_of_besselFrame_mulVec_eq hN hγ hxy,
+    mul_star_self_eq_zero]
 
 end LastCoefficient
 

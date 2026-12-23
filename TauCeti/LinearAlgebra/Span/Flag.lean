@@ -124,7 +124,7 @@ end Basic
 
 section Finrank
 
-variable {R M : Type*} [Ring R] [StrongRankCondition R] [AddCommGroup M] [Module R M] {r : ℕ}
+variable {R M : Type*} [Semiring R] [StrongRankCondition R] [AddCommMonoid M] [Module R M] {r : ℕ}
   {x : Fin r → M}
 
 open Module in

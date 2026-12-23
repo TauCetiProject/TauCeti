@@ -314,7 +314,7 @@ theorem IsBesselTriangularFrame.isBesselNegativeFrame {hi : i ≤ r} {γ y : G}
       rw [Matrix.mul_assoc, unitaryGroupOf.conjTranspose_mul_mul_cancel]
     have hx' : x' (Fin.last r) = 0 := by
       rw [← mulVec_mulVec] at hshare
-      exact (apply_last_eq_zero_iff_of_besselFrame_mulVec_eq one_ne_zero hJ hshare).1 hx
+      exact (apply_last_eq_zero_iff_of_besselFrame_mulVec_eq isRegular_one.left hJ hshare).1 hx
     have hshare' : F *ᵥ x = (γ.val.val * F) *ᵥ x' := by
       simpa only [Equiv.coe_refl] using hshare
     have hZx : Zᴴ *ᵥ x = 0 := by
