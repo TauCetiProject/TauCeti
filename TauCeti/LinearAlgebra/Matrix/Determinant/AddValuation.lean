@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.RingTheory.Valuation.AddValuation
+import Mathlib.Algebra.BigOperators.WithTop
 
 /-!
 # Additive valuations of determinants
@@ -28,3 +29,20 @@ theorem Matrix.le_addValuation_det_of_forall_perm [Fintype ι] [DecidableEq ι]
   intro σ _
   rw [AddValuation.map_mul, AddValuation.map_units_intCast, zero_add, AddValuation.map_prod]
   exact h σ
+
+open Finset
+
+/-- Row and column weights give an additive lower bound on each minor, even for
+repeated rows or columns. -/
+theorem Matrix.le_addValuation_det_submatrix_of_le_entry
+    {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K] {n m : ℕ}
+    (A : Matrix (Fin n) (Fin n) R) (v : AddValuation R (WithTop K))
+    (b s : Fin n → K) (h : ∀ i j, ↑(b i - b j + s i) ≤ v (A i j))
+    (row col : Fin m → Fin n) :
+    ↑((∑ i, b (row i)) - (∑ i, b (col i)) + ∑ i, s (row i)) ≤
+      v (A.submatrix row col).det := by
+  apply Matrix.le_addValuation_det_of_forall_perm
+  intro e
+  refine le_trans ?_ (sum_le_sum (s := univ) (fun j _ ↦ h (row (e j)) (col j)))
+  rw [← WithTop.coe_sum, sum_add_distrib, sum_sub_distrib,
+    Equiv.sum_comp e (fun j ↦ b (row j)), Equiv.sum_comp e (fun j ↦ s (row j))]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.Basic
+public import TauCeti.LinearAlgebra.Basis.AddValuation
 public import TauCeti.LinearAlgebra.Determinant.AddValuation
 import TauCeti.LinearAlgebra.Determinant.Update
 import Mathlib.Tactic.Linarith

@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Order.BigOperators.Fin
 public import TauCeti.LinearAlgebra.Matrix.Determinant.AddValuation
-public import TauCeti.LinearAlgebra.Basis.AddValuation
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import Mathlib.Algebra.BigOperators.WithTop
 
@@ -26,17 +25,6 @@ open Finset Module
 
 variable {R K V : Type*} [CommRing R] [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
   [AddCommGroup V] [Module R V] {n m : ℕ}
-
-private theorem minor_bound (A : Matrix (Fin n) (Fin n) R) (v : AddValuation R (WithTop K))
-    (b s : Fin n → K) (h : ∀ i j, ↑(b i - b j + s i) ≤ v (A i j))
-    (row col : Fin m → Fin n) :
-    ↑((∑ i, b (row i)) - (∑ i, b (col i)) + ∑ i, s (row i)) ≤
-      v (A.submatrix row col).det := by
-  apply Matrix.le_addValuation_det_of_forall_perm
-  intro e
-  refine le_trans ?_ (sum_le_sum (s := univ) (fun j _ ↦ h (row (e j)) (col j)))
-  rw [← WithTop.coe_sum, sum_add_distrib, sum_sub_distrib,
-    Equiv.sum_comp e (fun j ↦ b (row j)), Equiv.sum_comp e (fun j ↦ s (row j))]
 
 private theorem matrix_iterate (B : Basis (Fin n) R V) (σ : R →+* R) (D : V →ₛₗ[σ] V)
     (x : Fin m → V) :
@@ -85,12 +73,10 @@ private theorem iter_bound (B : Basis (Fin n) R V) (v : AddValuation R (WithTop 
     let u := Set.powersetCard.ofFinEmbEquiv.symm T
     have hi := ih (fun j ↦ x j.succ) (fun j ↦ d j.succ) (fun k j ↦ hx k j.succ) u u.injective
     rw [AddValuation.map_mul]
-    -- Mapping entries by σ commutes with selecting these rows.
-    have he := σ.map_det ((B.toMatrix fun j : Fin m ↦ D^[j.val] (x j.succ)).submatrix u id)
     have hu := hi.trans (hv _)
-    rw [he] at hu
-    refine le_trans ?_ (add_le_add (minor_bound (B.toMatrix fun j ↦ D (B j)) v b s hD r u)
-      hu)
+    rw [σ.map_det_submatrix] at hu
+    refine le_trans ?_ (add_le_add (Matrix.le_addValuation_det_submatrix_of_le_entry
+      (B.toMatrix fun j ↦ D (B j)) v b s hD r u) hu)
     rw [← WithTop.coe_add, WithTop.coe_le_coe]
     refine le_trans (add_le_add_left (add_le_add_left (add_le_add_right (hc m r hr') _) _) _) ?_
     exact le_of_eq (by abel)
@@ -106,8 +92,9 @@ theorem Module.Basis.le_addValuation_det_iterate_family
     ↑((∑ i, b i) + (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) + ∑ j, d j) ≤
       v (B.det fun i ↦ D^[i.val] (x i)) := by
   rw [Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort, Basis.det_apply]
-  exact iter_bound B v σ hv D b s hD _ (Fin.prefixSum_sort_le_sum_of_injective s)
-    x d hx id Function.injective_id
+  simpa only [Matrix.submatrix_id_id, id_eq] using
+    iter_bound B v σ hv D b s hD _ (Fin.prefixSum_sort_le_sum_of_injective s)
+      x d hx id Function.injective_id
 
 /-- Lower bound for the valuation of the determinant of the first `n` iterates of `x`,
 starting at the zeroth iterate. No linear independence assumption is needed. -/

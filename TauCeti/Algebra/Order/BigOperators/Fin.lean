@@ -16,11 +16,7 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Order.Interval.Finset.Fin
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
@@ -355,7 +351,7 @@ theorem Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub
   rw [Fin.sum_sum_min_eq, two_nsmul]
   ring
 
-variable {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
+variable {K : Type*} [AddCommMonoid K] [LinearOrder K] [IsOrderedCancelAddMonoid K]
 
 /-- The sum of pairwise minima is the sum of all proper prefix sums of the sorted tuple. -/
 theorem Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort (s : Fin n → K) :
@@ -380,20 +376,10 @@ variable {K : Type*} [AddCommMonoid K] [LinearOrder K] [IsOrderedAddMonoid K]
 private theorem prefix_le_sum {m : ℕ} (a : Fin n → K) (ha : Monotone a)
     (f : Fin m → Fin n) (hf : Function.Injective f) :
     ∑ i : Fin n with i.val < m, a i ≤ ∑ j, a (f j) := by
-  let e := Tuple.sort f
-  have he : StrictMono (f ∘ e) :=
-    (Tuple.monotone_sort f).strictMono_of_injective (hf.comp e.injective)
-  have hl (i : Fin m) : i.val ≤ (f (e i)).val := by
-    have hc : (Iio i).card ≤ (Iio (f (e i))).card :=
-      card_le_card_of_injOn (f ∘ e) (fun _ hx ↦ mem_Iio.mpr (he (mem_Iio.mp hx))) he.injective.injOn
-    simpa using hc
-  have hm : m ≤ n := by simpa using Fintype.card_le_of_injective _ hf
-  rw [← Equiv.sum_comp e (fun j ↦ a (f j))]
-  refine le_trans (b := ∑ i : Fin m, a (i.castLE hm)) (le_of_eq ?_) ?_
-  · symm
-    refine sum_bij (fun i _ ↦ i.castLE hm) (by simp) (by simp) ?_ (by simp)
-    exact fun i hi ↦ ⟨⟨i.val, (mem_filter.mp hi).2⟩, mem_univ _, rfl⟩
-  · exact sum_le_sum fun i _ ↦ ha (show i.castLE hm ≤ f (e i) from hl i)
+  have hd : Antitone (fun i ↦ OrderDual.toDual (a i)) := ha.dual_right
+  have he := hd.sum_le_prefixSum (univ.map ⟨f, hf⟩)
+  rw [card_map, card_univ, Fintype.card_fin, sum_map, TauCeti.prefixSum_def] at he
+  exact he
 
 /-- The first `m` entries of the sorted tuple have the least sum among all selections of
 `m` distinct positions. -/
