@@ -172,8 +172,7 @@ theorem conjSMul_apply (g : G) (x : X) : conjSMul g x = g • x :=
 equivariant along the inner twist `h ↦ g * σ h * g⁻¹` of `σ`. -/
 def innerTwist {σ : G →* G} (φ : X →ₑ[σ] X) (g : G) :
     X →ₑ[(MulAut.conj g).toMonoidHom.comp σ] X :=
-  haveI : CompTriple σ (MulAut.conj g).toMonoidHom ((MulAut.conj g).toMonoidHom.comp σ) :=
-    ⟨(MonoidHom.coe_comp _ _).symm⟩
+  haveI := MonoidHom.CompTriple.comp (φ := σ) (ψ := (MulAut.conj g).toMonoidHom)
   (conjSMul g).comp φ
 
 @[simp]
