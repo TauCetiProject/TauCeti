@@ -66,7 +66,8 @@ Theorem C.1.10).
   operator.
 * `TauCeti.dbarSection_eq_zero_iff`: at a point where a section is real differentiable, `∂bar`
   vanishes exactly when the section is complex differentiable at that point
-  (`TauCeti.dbarSection_eq_zero` is the direction that needs only complex differentiability).
+  (`MDifferentiableAt.dbarSection_eq_zero` is the direction that needs only complex
+  differentiability).
 * `TauCeti.contMDiffCovariantDerivativeOn_dbarSection`: `∂bar` sends `C^(n + 1)` sections to `C^n`
   one-forms.
 
@@ -225,7 +226,7 @@ theorem dbarSection_eq_zero_iff
   simpa [(trivializationAt F V x).continuousLinearMapAt_symmL hx] using hv
 
 /-- `∂bar` of a section vanishes at every point where the section is complex differentiable. -/
-theorem dbarSection_eq_zero
+theorem _root_.MDifferentiableAt.dbarSection_eq_zero
     (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) :
     dbarSection E F σ x = 0 :=
   (dbarSection_eq_zero_iff (by
@@ -307,7 +308,7 @@ theorem dbarSmoothL_def :
   (rfl)
 
 @[simp]
-theorem dbarSmoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : X) :
+theorem _root_.ContMDiffSection.dbarSmoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : X) :
     (dbarSmoothL F V s).val x = dbarSection ℂ F s x := by
   rw [dbarSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
 

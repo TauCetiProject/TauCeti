@@ -24,7 +24,7 @@ section of `V` over the complement of `p`. In the charts at `p` its coordinate i
 `t` divided by the `(n + 1)`-th power of the centred chart coordinate
 (`TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`), so it is meromorphic
 at `p` (`TauCeti.RiemannSurface.meromorphicAt_trivializationAt_iteratedPointTwistDiv`). Thus every
-such bundle has a nonzero meromorphic section, with its only pole at a prescribed point; for line
+such bundle has a nonzero meromorphic section with no poles outside the prescribed point; for line
 bundles this is the step that makes an arbitrary holomorphic line bundle the sheaf of a divisor
 (Forster, §29).
 

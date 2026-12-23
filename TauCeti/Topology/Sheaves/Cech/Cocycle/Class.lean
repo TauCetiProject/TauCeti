@@ -28,7 +28,7 @@ cover (`TauCeti.Topology.CechOne.toHomology`), and through the structure map
   `H¹(X, F)` vanishes exactly when `c` is a coboundary for `U`
   (`TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`): the map
   `H¹(U, F) → H¹(X, F)` is injective for every open cover `U`
-  (`TauCeti.Topology.CechOne.toCechCohomology_app_injective`).
+  (`TopCat.Sheaf.toCechCohomology_app_injective`).
 * Conversely, every element of `H¹(X, P)` is the class of a cocycle for some point-neighbourhood
   cover (`TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`).
 
@@ -47,8 +47,8 @@ have the same class in `H¹(X, P)`
   whose class in the Čech cohomology of `X` vanishes is a coboundary on some refinement.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`: for a sheaf, the class of a
   cocycle in the Čech cohomology of `X` vanishes exactly when it is a coboundary.
-* `TauCeti.Topology.CechOne.toCechCohomology_app_injective`: for a sheaf, `H¹(U, F) → H¹(X, F)` is
-  injective for every open cover `U`.
+* `TopCat.Sheaf.toCechCohomology_app_injective`: for a sheaf, `H¹(U, F) → H¹(X, F)` is injective
+  for every open cover `U`.
 * `TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`: every class in the Čech
   cohomology of `X` is the class of a cocycle on a point-neighbourhood cover.
 * `TauCeti.Topology.CechOne.exists_forall_toCechCohomology_toHomology_eq`: finitely many classes
@@ -125,8 +125,9 @@ theorem toCechCohomology_toHomology_eq_zero_iff (F : TopCat.Sheaf (ModuleCat.{ma
 
 /-- **`H¹(U, F)` embeds in `H¹(X, F)`.** For a sheaf of modules `F` on `X` and any open cover `U` of
 `X`, the map from the degree one Čech cohomology of the cover to that of `X` is injective. -/
-theorem toCechCohomology_app_injective (F : TopCat.Sheaf (ModuleCat.{max u v} R) X)
-    {ι : Type u} {U : ι → Opens X} (hU : IsOpenCover U) :
+theorem _root_.TopCat.Sheaf.toCechCohomology_app_injective
+    (F : TopCat.Sheaf (ModuleCat.{max u v} R) X) {ι : Type u} {U : ι → Opens X}
+    (hU : IsOpenCover U) :
     Function.Injective ((toCechCohomology (ModuleCat.{max u v} R) 1 U hU).app F.obj) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   obtain ⟨c, rfl⟩ := toHomology_surjective F.obj U x

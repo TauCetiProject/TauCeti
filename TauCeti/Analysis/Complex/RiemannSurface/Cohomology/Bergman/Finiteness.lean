@@ -37,7 +37,7 @@ coboundary `δη`. Hence:
   dimensional.
 
 Finiteness of `H¹` for holomorphic vector bundles of every rank, on every cover, is
-`TauCeti.RiemannSurface.finite_homology_one_cechComplex_holomorphicSectionSheaf`; it is proved
+`TopologicalSpace.IsOpenCover.finite_homology_one_cechComplex_holomorphicSectionSheaf`; it is proved
 through the Cauchy–Riemann operator and does not use this file.
 
 ## References

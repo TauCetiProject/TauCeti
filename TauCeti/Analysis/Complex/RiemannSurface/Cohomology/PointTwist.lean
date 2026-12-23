@@ -35,8 +35,8 @@ and `H¹(V(p))` are finite-dimensional
 Iterating along the staircase `V(p), V(2p), V(3p), …` (`TauCeti.iteratedPointTwistCore`) raises
 `h⁰ - h¹` by `dim F` at every step, while `h⁰ - h¹ ≤ h⁰`. Hence `V((n + 1) p)` has a nonzero
 global holomorphic section as soon as `n ≥ h¹(V)` and `F ≠ 0`. This is a nonzero section of `V` that
-is holomorphic away from `p` with a pole of finite order at `p`: for line bundles, the first step of
-Riemann–Roch for arbitrary holomorphic line bundles (Forster, §16).
+is holomorphic away from `p`, with a possible pole of order at most `n + 1` at `p`; for line bundles
+it is the first step of Riemann–Roch for arbitrary holomorphic line bundles (Forster, §16).
 
 When the model fibre is complete and the initial first cohomology is finite-dimensional,
 the maps on first cohomology eventually become bijective. Consequently, if the dual spaces
@@ -300,7 +300,7 @@ theorem le_finrank_iteratedPointTwist (n : ℕ) :
 
 /-- **The staircase reaches a nonzero section.** If `F ≠ 0` and `n ≥ h¹(V)`, then `V((n + 1) p)`
 has a nonzero global holomorphic section, that is a nonzero section of `V` holomorphic away from
-`p` with a pole of order at most `n + 1` at `p`. -/
+`p`, with a possible pole of order at most `n + 1` at `p`. -/
 theorem exists_ne_zero_iteratedPointTwist [Nontrivial F] {n : ℕ}
     (hn : finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) ≤ n) :
     ∃ s : (holomorphicSectionSheaf 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber).obj.obj (op ⊤),
