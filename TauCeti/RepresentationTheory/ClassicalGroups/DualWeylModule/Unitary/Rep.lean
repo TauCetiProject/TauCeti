@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.Coefficient
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeightVector
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
@@ -186,38 +187,39 @@ theorem inner_extremeVector_unitaryRep [∀ τ, DecidableEq (BoundedSSYT (N τ) 
 
 /-- **Torus weights of `extremeVector`.** If every `u τ` is the diagonal matrix of `d τ`, then
 `unitaryRep N μ e u` multiplies `extremeVector hμ p` by
-`∏ τ, ∏ a, d τ a ^ (e τ + (μ τ).rowLen (p τ a))`. The coefficient at the unit vector
-`extremeVector hμ p` is this number, of modulus one, so the equality case of the Cauchy–Schwarz
-inequality applies. -/
+`∏ τ, ∏ a, d τ a ^ (e τ + (μ τ).rowLen (p τ a))`. -/
 theorem unitaryRep_extremeVector_of_diagonal [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) {d : ∀ τ, Fin (N τ) → ℂ}
     (hd : ∀ τ, (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) = diagonal (d τ)) :
     unitaryRep N μ e u (extremeVector hμ p) =
       (∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ))) • extremeVector hμ p := by
-  -- the diagonal entries of a unitary matrix have modulus one
-  have hd1 (τ : Φ) (a : Fin (N τ)) : ‖d τ a‖ = 1 := by
-    have h := congrFun (congrFun (mem_unitaryGroup_iff.1 (u τ).property) a) a
-    rw [hd, star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal,
-      diagonal_apply_eq, one_apply_eq, Pi.star_apply, RCLike.star_def, RCLike.mul_conj] at h
-    rw [← RCLike.ofReal_pow, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
-  have hc : ⟪extremeVector hμ p, unitaryRep N μ e u (extremeVector hμ p)⟫_ℂ =
-      ∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ)) := by
-    rw [inner_extremeVector_unitaryRep]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    rw [hd, principalMinorProd_diagonal fun a ↦ norm_ne_zero_iff.1 (by rw [hd1]; exact one_ne_zero)]
-  have hnorm : ‖unitaryRep N μ e u (extremeVector hμ p)‖ = 1 := by
-    rw [(ContRepresentation.isUnitary_iff_norm_map _).1 (isUnitary_unitaryRep e),
-      norm_extremeVector]
-  have hv : extremeVector hμ p ≠ 0 := norm_ne_zero_iff.1 (by simp)
-  obtain ⟨r, -, hr⟩ := (norm_inner_eq_norm_iff (𝕜 := ℂ) hv
-    (norm_ne_zero_iff.1 (by rw [hnorm]; exact one_ne_zero))).1 (by
-      rw [hc, hnorm, norm_extremeVector, one_mul]
-      simp only [norm_prod, norm_zpow, hd1, _root_.one_zpow, prod_const_one])
-  have hrc : r = ∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ)) := by
-    rw [← hc, hr, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_extremeVector]
-    simp
-  rw [hr, hrc]
+  -- each tensor factor is a torus weight vector
+  have key (τ : Φ) :
+      (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) :
+          Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ) *ᵥ
+        evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) =
+      (∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ))) •
+        evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) := by
+    have hd0 (a : Fin (N τ)) : d τ a ≠ 0 := norm_ne_zero_iff.1 <| by
+      rw [CStarRing.norm_of_mem_unitary (Pi.mem_unitary_iff.1
+        (diagonal_mem_unitary.1 (hd τ ▸ (u τ).property)) a)]
+      exact one_ne_zero
+    have hperm : evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) =
+        schurMatrix (μ τ) ((p τ).permMatrix ℂ) *ᵥ evalVector (μ τ) (hμ τ) 1 := by
+      rw [schurMatrix_mulVec_evalVector, Matrix.mul_one]
+    rw [coe_schurRep_apply, smul_mulVec, Units.val_zpow_eq_zpow_val,
+      Matrix.GeneralLinearGroup.val_det_apply, Unitary.val_toUnits_apply, hd, det_diagonal, hperm,
+      schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec (w := fun a ↦ (μ τ).rowLen a)
+        (fun x ↦ by
+          simpa only [diagonal_apply_eq] using schurMatrix_mulVec_evalVector_one_of_blockTriangular
+            (μ τ) (hμ τ) (blockTriangular_diagonal x)), smul_smul, ← prod_zpow, ← prod_mul_distrib]
+    refine congrArg (· • _) (prod_congr rfl fun a _ ↦ ?_)
+    rw [zpow_add₀ (hd0 a), zpow_natCast]
+  ext : 1
+  rw [coords_unitaryRep, coords_smul, coords_extremeVector, coe_prodSchurRep_eq_kroneckerPi,
+    prodEvalVector_def, kroneckerPi_mulVec_prod]
+  funext j
+  simp only [key, Pi.smul_apply, smul_eq_mul, prod_mul_distrib]
 
 end ExtremeVector
 

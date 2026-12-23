@@ -115,11 +115,11 @@ theorem evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self {R : Type*} [Com
     evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix_eq_prod hμ p
       (1 : Matrix (Fin N) (Fin N) R)
 
-/-- Over a commutative star ring `R`, `star` fixes the evaluation vector of a permutation matrix:
-the entries of the matrix are `0` and `1`, and the evaluation vector commutes with the ring
-homomorphism `starRingEnd R` (`TauCeti.DualWeylModule.evalVector_map`). -/
+/-- Over a commutative star ring `R`, `star` fixes the evaluation vector of a permutation matrix. -/
 theorem star_evalVector_permMatrix {R : Type*} [CommRing R] [StarRing R] (p : Equiv.Perm (Fin N)) :
     star (evalVector μ hμ (p.permMatrix R)) = evalVector μ hμ (p.permMatrix R) := by
+  -- the entries of a permutation matrix are `0` and `1`, and the evaluation vector commutes with
+  -- the ring homomorphism `starRingEnd R` (`TauCeti.DualWeylModule.evalVector_map`)
   have hperm : (p.permMatrix R).map (starRingEnd R) = p.permMatrix R := by
     rw [Equiv.Perm.permMatrix, PEquiv.map_toMatrix]
   funext T

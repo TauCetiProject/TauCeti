@@ -186,8 +186,7 @@ private theorem toSquareBlock_mem_unitaryGroup (k : maxCompact ε) (τ : ℤˣ) 
       ((mem_maxCompact_iff ε).1 k.property).2).symm
   have hblock : star (((k : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε τ) =
       (star (((k : GL ι ℂ) : Matrix ι ι ℂ))).toSquareBlock ε τ := by
-    rw [toSquareBlock_def, toSquareBlock_def, toBlock_def, toBlock_def, star_eq_conjTranspose,
-      star_eq_conjTranspose, conjTranspose_submatrix]
+    ext i j; simp
   rw [Matrix.mem_unitaryGroup_iff', hblock, hstar, ← toSquareBlock_mul_maxCompact, inv_mul_cancel,
     Subgroup.coe_one, Units.val_one, toSquareBlock_one]
 
