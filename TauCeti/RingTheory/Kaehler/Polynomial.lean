@@ -42,7 +42,7 @@ theorem polynomialBasis_apply (R : Type*) [CommRing R] (i : Unit) :
   (polynomialEquiv R).injective (by simp [polynomialBasis])
 
 @[simp]
-theorem polynomialBasis_repr_D {R : Type*} [CommRing R] (f : R[X]) (i : Unit) :
+theorem _root_.Polynomial.polynomialBasis_repr_D {R : Type*} [CommRing R] (f : R[X]) (i : Unit) :
     (polynomialBasis R).repr (D R R[X] f) i = derivative f := by
   simp [polynomialBasis]
 

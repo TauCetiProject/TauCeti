@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.RingHom.Smooth
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.Derivation.Localization
 
@@ -59,12 +59,10 @@ theorem formallySmooth_of_dual_derivations [Algebra.FormallySmooth R T]
   let : Fintype ι := Fintype.ofFinite ι
   apply formallySmooth_of_retraction_mapBaseChange (R := R)
   refine ⟨∑ i, (δ i).liftKaehlerDifferential.smulRight (1 ⊗ₜ[S] D R S (a i)), ?_⟩
-  have hs := congrArg (Submodule.baseChange T) ha
-  rw [Submodule.baseChange_span, Submodule.baseChange_top, ← Set.range_comp] at hs
-  apply LinearMap.ext_on_range hs
+  apply LinearMap.ext_on_range (span_one_tmul_eq_top (A := T) ha)
   intro j
   rw [LinearMap.comp_apply, LinearMap.id_apply, LinearMap.sum_apply]
-  simp [Function.comp_apply, mapBaseChange_tmul, map_D, hδ]
+  simp [mapBaseChange_tmul, map_D, hδ]
 
 /-- A finite tuple in a formally smooth `R`-algebra admitting dual `R`-derivations defines
 a formally smooth map to affine space. -/
