@@ -77,13 +77,13 @@ example (R : Type u) [CommRing R] (U : Clopens (PrimeSpectrum R)) {k : ℕ} (hk 
 /-- The class of `[L] - 1` in `gr¹` corresponds to `L`. -/
 example (R : Type u) [CommRing R] (L : CommRing.Pic R) :
     gammaFiltrationOneQuotientTwoEquivPic R (Submodule.Quotient.mk
-      ⟨SplitK0.of.{u} (of R L) - 1, of_pic_sub_one_mem_gammaFiltration_one L⟩) = .ofMul L := by
+      ⟨SplitK0.of.{u} (of R L) - 1, of_invertible_sub_one_mem_gammaFiltration_one L⟩) = .ofMul L := by
   simp
 
 /-- For a nontrivial line bundle `L`, the class `[L] - 1` is not in `F²`. -/
 example (R : Type u) [CommRing R] {L : CommRing.Pic R} (hL : L ≠ 1) :
-    SplitK0.of.{u} (of R L) - 1 ∉ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 :=
-  mt of_pic_sub_one_mem_gammaFiltration_two_iff.1 hL
+    SplitK0.of.{u} (of R L) - 1 ∉ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 := by
+  rwa [of_invertible_sub_one_mem_gammaFiltration_two_iff, CommRing.Pic.mk_eq_self]
 
 /-- Over a nonzero ring, `1 = [R]` has trivial determinant but is not in `F²`. -/
 example (R : Type u) [CommRing R] [Nontrivial R] :

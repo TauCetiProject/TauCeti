@@ -35,6 +35,8 @@ and use the determinant of `P ⊗ Q`.
 
 ## Main results
 
+* `TauCeti.FiniteProjectiveModules.det_of_invertible`: the determinant of the class of an
+  invertible module is its Picard class.
 * `TauCeti.FiniteProjectiveModules.det_extend`: the determinant commutes with extension of scalars.
 * `TauCeti.FiniteProjectiveModules.det_mul`: the determinant of a product.
 * `TauCeti.FiniteProjectiveModules.det_clopenProjective_mul`: the determinant of a product with the
@@ -85,11 +87,17 @@ theorem det_of (P : (finiteProjectiveModules R).FullSubcategory) :
 /-- The determinant of the class of an invertible module is its Picard class. This takes
 precedence over `det_of`, which would leave the class of a determinant line. -/
 @[simp high]
-theorem det_of_pic (L : Pic R) : det R (SplitK0.of.{u} (of R L)) = .ofMul L := by
+theorem det_of_invertible (L : Type u) [AddCommGroup L] [Module R L] [Module.Invertible R L] :
+    det R (SplitK0.of.{u} (of R L)) = .ofMul (Pic.mk R L) := by
   rw [det_of]
   -- the module underlying `of R L` is `L` by definition
-  exact congrArg Additive.ofMul
-    ((Pic.mk_projectiveDeterminant_of_invertible L).trans Pic.mk_eq_self)
+  exact congrArg Additive.ofMul (Pic.mk_projectiveDeterminant_of_invertible L)
+
+/-- The determinant of the class of the module of a Picard class `L` is `L`. This takes precedence
+over `det_of_invertible`, which would leave `Pic.mk R L`. -/
+@[simp (high + 1)]
+theorem det_of_pic (L : Pic R) : det R (SplitK0.of.{u} (of R L)) = .ofMul L := by
+  rw [det_of_invertible, Pic.mk_eq_self]
 
 @[simp]
 theorem det_one : det R 1 = 0 := by

@@ -156,15 +156,16 @@ private theorem gammaFiltration_two_le :
     simp only [List.map_cons, List.prod_cons]
     exact ⟨Ideal.mul_mem_right _ _ hp, det_mul_of_mem_reducedK0 hp (Ideal.mul_mem_right _ _ hq)⟩
 
-/-- The class `[L] - 1` of a Picard class `L` has rank zero. -/
-theorem of_pic_sub_one_mem_reducedK0 (L : Pic R) :
+/-- The class `[L] - 1` of an invertible module `L` has rank zero. -/
+theorem of_invertible_sub_one_mem_reducedK0 (L : Type u) [AddCommGroup L] [Module R L] [Module.Invertible R L] :
     SplitK0.of.{u} (of R L) - 1 ∈ reducedK0 R := by
   simp
 
-/-- The class `[L] - 1` of a Picard class `L` lies in `F¹`. -/
-theorem of_pic_sub_one_mem_gammaFiltration_one (L : Pic R) :
+/-- The class `[L] - 1` of an invertible module `L` lies in `F¹`. -/
+theorem of_invertible_sub_one_mem_gammaFiltration_one (L : Type u) [AddCommGroup L] [Module R L]
+    [Module.Invertible R L] :
     SplitK0.of.{u} (of R L) - 1 ∈ (exteriorLambda R).gammaFiltration (reducedK0 R) 1 :=
-  PreLambdaStructure.le_gammaFiltration_one (of_pic_sub_one_mem_reducedK0 L)
+  PreLambdaStructure.le_gammaFiltration_one (of_invertible_sub_one_mem_reducedK0 L)
 
 /-- **Reduced classes modulo `F²` are line bundles**: a class `x` of rank zero is congruent to
 `[det x] - 1` modulo `F²`. -/
@@ -202,12 +203,15 @@ theorem mem_gammaFiltration_two_iff
   · have h := sub_of_det_sub_one_mem_gammaFiltration_two (mem_reducedK0_iff.2 h₁)
     rwa [h₂, toMul_zero, splitK0_of_pic_one, sub_self, sub_zero] at h
 
-/-- The class `[L] - 1` lies in `F²` only for the trivial Picard class. -/
-theorem of_pic_sub_one_mem_gammaFiltration_two_iff {L : Pic R} :
-    SplitK0.of.{u} (of R L) - 1 ∈ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 ↔ L = 1 := by
+/-- The class `[L] - 1` of an invertible module `L` lies in `F²` if and only if the Picard class of
+`L` is trivial. -/
+theorem of_invertible_sub_one_mem_gammaFiltration_two_iff {L : Type u} [AddCommGroup L] [Module R L]
+    [Module.Invertible R L] :
+    SplitK0.of.{u} (of R L) - 1 ∈ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 ↔
+      Pic.mk R L = 1 := by
   rw [mem_gammaFiltration_two_iff, ← mem_reducedK0_iff,
-    and_iff_right (of_pic_sub_one_mem_reducedK0 L), map_sub, det_of_pic, det_one, sub_zero,
-    ofMul_eq_zero]
+    and_iff_right (of_invertible_sub_one_mem_reducedK0 L), map_sub, det_of_invertible,
+    det_one, sub_zero, ofMul_eq_zero]
 
 variable (R) in
 /-- **`gr¹ = Pic R`.** The determinant induces an isomorphism from the first γ-graded quotient
@@ -226,14 +230,15 @@ noncomputable def gammaFiltrationOneQuotientTwoEquivPic :
     simp [φ, Submodule.mem_submoduleOf, hx])).trans
       (QuotientAddGroup.quotientKerEquivOfRightInverse φ
         (fun L ↦ ⟨SplitK0.of.{u} (of R L.toMul) - 1,
-          of_pic_sub_one_mem_gammaFiltration_one L.toMul⟩)
+          of_invertible_sub_one_mem_gammaFiltration_one L.toMul⟩)
         fun L ↦ by simp [φ])
 
 /-- The inverse of `gr¹ ≃ Pic R` sends a Picard class `L` to the class of `[L] - 1`. -/
 @[simp]
 theorem gammaFiltrationOneQuotientTwoEquivPic_symm_apply (L : Additive (Pic R)) :
     (gammaFiltrationOneQuotientTwoEquivPic R).symm L = Submodule.Quotient.mk
-      ⟨SplitK0.of.{u} (of R L.toMul) - 1, of_pic_sub_one_mem_gammaFiltration_one L.toMul⟩ :=
+      ⟨SplitK0.of.{u} (of R L.toMul) - 1,
+        of_invertible_sub_one_mem_gammaFiltration_one L.toMul⟩ :=
   -- the inverse is the right inverse `L ↦ [L] - 1` followed by the quotient map, by definition
   (rfl)
 
