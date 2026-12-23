@@ -11,9 +11,8 @@ public import TauCeti.Algebra.Vertex.NormalOrder
 public import Mathlib.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Nat.Choose.Sum
-import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Binomial.Convolution
-import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Binomial.PascalSum
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum
 
@@ -56,6 +55,8 @@ products (`lie_ncoeff_nthProduct`).
 * `VertexOperator.derivative_nthProduct`: `∂(A₍ₙ₎ B) = (∂A)₍ₙ₎ B + A₍ₙ₎ (∂B)`.
 * `VertexOperator.hasseDeriv_nthProduct`: the Leibniz rule for the Hasse derivatives of `A₍ₙ₎ B`.
 * `VertexOperator.nthProduct_idField_left`: `id₍ₙ₎ B` is `B` for `n = -1` and zero otherwise.
+* `VertexOperator.nthProduct_zpowMul_right`, `VertexOperator.nthProduct_zpowMul_add_one_left`:
+  residue products of fields multiplied by powers of the coordinate.
 * `VertexOperator.lie_ncoeff_nthProduct_eq_add`, `VertexOperator.lie_ncoeff_nthProduct`:
   endomorphism derivations and translation covariance of `nthProduct n A B`.
 * `VertexOperator.ncoeff_nthProduct_apply_of_nonneg`,
@@ -304,162 +305,27 @@ theorem nthProduct_derivative_left (n : ℤ) (A B : VertexOperator R V) :
       hasseDeriv_derivative, ← Nat.cast_smul_eq_nsmul R, normalOrder_smul_left,
       Nat.cast_smul_eq_nsmul R, natCast_zsmul]
 
-private theorem sum_antidiagonal_choose_succ_tail (k : ℕ) (A B : VertexOperator R V) (m : ℤ) :
-    ∑ ij ∈ antidiagonal (k + 1), (k + 1).choose ij.1 • (-1 : ℤ) ^ ij.2 • ij.2 •
-        (A[[(ij.1 : ℤ)]] * B[[m - 1 + ij.2]] - B[[m - 1 + ij.2]] * A[[(ij.1 : ℤ)]]) =
-      -((k + 1) • ∑ ij ∈ antidiagonal k, k.choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        (A[[(ij.1 : ℤ)]] * B[[m + ij.2]] - B[[m + ij.2]] * A[[(ij.1 : ℤ)]])) := by
-  rw [← Nat.sum_antidiagonal_swap]
-  have hswap : ∀ ij ∈ antidiagonal (k + 1),
-      (k + 1).choose ij.swap.1 • (-1 : ℤ) ^ ij.swap.2 • ij.swap.2 •
-        (A[[(ij.swap.1 : ℤ)]] * B[[m - 1 + ij.swap.2]] -
-          B[[m - 1 + ij.swap.2]] * A[[(ij.swap.1 : ℤ)]]) =
-      (k + 1).choose ij.1 • ij.1 • ((-1 : ℤ) ^ ij.1 •
-        (A[[(ij.2 : ℤ)]] * B[[m - 1 + ij.1]] - B[[m - 1 + ij.1]] * A[[(ij.2 : ℤ)]])) := by
-    intro ij hij
-    rw [Prod.fst_swap, Prod.snd_swap,
-      Nat.choose_symm_of_eq_add (mem_antidiagonal.mp hij).symm,
-      smul_comm ((-1 : ℤ) ^ ij.1) ij.1]
-  rw [sum_congr rfl hswap,
-    sum_antidiagonal_choose_succ_nsmul_nsmul (fun i j ↦ (-1 : ℤ) ^ i •
-      (A[[(j : ℤ)]] * B[[m - 1 + i]] - B[[m - 1 + i]] * A[[(j : ℤ)]])) k,
-    ← Nat.sum_antidiagonal_swap (n := k)]
-  have hswap₂ : ∀ ij ∈ antidiagonal k,
-      k.choose ij.swap.1 • (-1 : ℤ) ^ (ij.swap.1 + 1) •
-        (A[[(ij.swap.2 : ℤ)]] * B[[m - 1 + ↑(ij.swap.1 + 1)]] -
-          B[[m - 1 + ↑(ij.swap.1 + 1)]] * A[[(ij.swap.2 : ℤ)]]) =
-      -(k.choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        (A[[(ij.1 : ℤ)]] * B[[m + ij.2]] - B[[m + ij.2]] * A[[(ij.1 : ℤ)]])) := by
-    intro ij hij
-    have hidx : m - 1 + ((ij.2 + 1 : ℕ) : ℤ) = m + ij.2 := by push_cast; omega
-    rw [Prod.fst_swap, Prod.snd_swap,
-      Nat.choose_symm_of_eq_add (mem_antidiagonal.mp hij).symm, hidx, pow_succ]
-    module
-  rw [sum_congr rfl hswap₂, sum_neg_distrib, smul_neg]
-
-private theorem ncoeff_nonnegResidueProduct_derivative_right_succ (k : ℕ)
-    (A B : VertexOperator R V) (m : ℤ) :
-    (nonnegResidueProduct (k + 1) A (derivative B))[[m]] =
-      (-m) • (nonnegResidueProduct (k + 1) A B)[[m - 1]] +
-        ((k + 1 : ℕ) : ℤ) • (nonnegResidueProduct k A B)[[m]] := by
-  rw [ncoeff_nonnegResidueProduct (k + 1) A (derivative B) m,
-    ncoeff_nonnegResidueProduct (k + 1) A B (m - 1),
-    ncoeff_nonnegResidueProduct k A B m]
-  have hsplit : ∀ ij ∈ antidiagonal (k + 1),
-      (k + 1).choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        (A[[(ij.1 : ℤ)]] * (derivative B)[[m + ij.2]] -
-          (derivative B)[[m + ij.2]] * A[[(ij.1 : ℤ)]]) =
-      (-m) • ((k + 1).choose ij.1 • (-1 : ℤ) ^ ij.2 •
-        (A[[(ij.1 : ℤ)]] * B[[m - 1 + ij.2]] - B[[m - 1 + ij.2]] * A[[(ij.1 : ℤ)]])) -
-      (k + 1).choose ij.1 • (-1 : ℤ) ^ ij.2 • ij.2 •
-        (A[[(ij.1 : ℤ)]] * B[[m - 1 + ij.2]] - B[[m - 1 + ij.2]] * A[[(ij.1 : ℤ)]]) := by
-    intro ij _
-    have hidx : m + (ij.2 : ℤ) - 1 = m - 1 + ij.2 := by omega
-    rw [ncoeff_derivative, hidx, mul_smul_comm, smul_mul_assoc, ← smul_sub]
-    simp only [← natCast_zsmul]
-    module
-  rw [sum_congr rfl hsplit, sum_sub_distrib, ← smul_sum,
-    sum_antidiagonal_choose_succ_tail, sub_neg_eq_add, natCast_zsmul]
-
-/-- **Leibniz rule for `nthProduct`.** Formal differentiation is a derivation of every integer
-`n`-th product: `∂(A₍ₙ₎ B) = (∂A)₍ₙ₎ B + A₍ₙ₎ (∂B)`. -/
-theorem derivative_nthProduct (n : ℤ) (A B : VertexOperator R V) :
-    derivative (nthProduct n A B) =
-      nthProduct n (derivative A) B + nthProduct n A (derivative B) := by
-  by_cases hn : 0 ≤ n
-  · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
-    cases k with
-    | zero =>
-      rw [Nat.cast_zero, nthProduct_derivative_left, neg_zero, zero_smul, zero_add,
-        nthProduct_zero]
-      refine ext_ncoeff fun m ↦ ?_
-      simp only [ncoeff_derivative, ncoeff_nonnegResidueProduct, Nat.antidiagonal_zero,
-        sum_singleton, Nat.choose_self, one_smul, pow_zero, Nat.cast_zero, add_zero]
-      rw [mul_smul_comm, smul_mul_assoc, ← smul_sub]
-    | succ k =>
-      have hk : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by push_cast; ring
-      rw [nthProduct_derivative_left, hk, nthProduct_natCast, nthProduct_natCast]
-      refine ext_ncoeff fun m ↦ ?_
-      rw [ncoeff_derivative, map_add, Pi.add_apply, map_zsmul, Pi.smul_apply,
-        ncoeff_nonnegResidueProduct_derivative_right_succ]
-      simp only [neg_zsmul]
-      rw [add_comm (-(m • _)) _, neg_add_cancel_left]
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
-    rw [nthProduct_neg_natCast_sub_one, nthProduct_neg_natCast_sub_one,
-      nthProduct_neg_natCast_sub_one, derivative_normalOrder, derivative_hasseDeriv,
-      hasseDeriv_derivative]
-
-/-- Differentiating the second factor of an `n`-th product gives
-`A₍ₙ₎ (∂B) = ∂(A₍ₙ₎ B) + n • A₍ₙ₋₁₎ B`. -/
-theorem nthProduct_derivative_right (n : ℤ) (A B : VertexOperator R V) :
-    nthProduct n A (derivative B) =
-      derivative (nthProduct n A B) + n • nthProduct (n - 1) A B := by
-  rw [derivative_nthProduct, nthProduct_derivative_left, neg_zsmul]
-  abel
-
-open Ring in
-/-- Trinomial revision for generalized binomial coefficients. -/
-private theorem choose_mul_choose_sub_eq (k : ℤ) (i q : ℕ) :
-    choose k i * choose (k - i) q = (i + q).choose i * choose k (i + q) := by
-  simpa using (choose_smul_choose k (Nat.le_add_right i q)).symm
-
-/-- The coefficients of the modes `A₍ₖ₋ₚ₎ B₍ₘ₋ₗ₊ₚ₎` in the Leibniz rule `hasseDeriv_nthProduct`. -/
-private theorem sum_hasseDeriv_nthProduct_left (l K : ℕ) (k m : ℤ) (T : ℕ → V)
-    (hT : ∀ p, K ≤ p → T p = 0) :
-    ∑ ij ∈ antidiagonal l, ∑ q ∈ range K, ((-1 : ℤ) ^ ij.1 * Ring.choose k ij.1 *
-        ((-1) ^ q * Ring.choose (k - ij.1) q * ((-1) ^ ij.2 * Ring.choose (m + q) ij.2))) •
-          T (ij.1 + q) =
-      ∑ p ∈ range K, ((-1 : ℤ) ^ l * Ring.choose m l * ((-1) ^ p * Ring.choose k p)) • T p := by
-  have hshift : ∀ ij ∈ antidiagonal l, ∑ q ∈ range K, ((-1 : ℤ) ^ ij.1 * Ring.choose k ij.1 *
-        ((-1) ^ q * Ring.choose (k - ij.1) q * ((-1) ^ ij.2 * Ring.choose (m + q) ij.2))) •
-          T (ij.1 + q) = ∑ p ∈ range K, ((-1 : ℤ) ^ l * ((-1) ^ p * Ring.choose k p) *
-            ((-1) ^ ij.1 * Ring.choose (p : ℤ) ij.1 * Ring.choose (p + m - ij.1) ij.2)) • T p := by
-    rintro ⟨i, j⟩ hij
-    obtain rfl := mem_antidiagonal.1 hij
-    let g : ℕ → V := fun p ↦ ((-1 : ℤ) ^ (i + j) * ((-1) ^ p * Ring.choose k p) *
-            ((-1) ^ i * Ring.choose (p : ℤ) i * Ring.choose (p + m - i) j)) • T p
-    have h₁ : ∑ p ∈ range (i + K), g p = ∑ p ∈ range K, g p :=
-      (sum_subset (range_mono (Nat.le_add_left K i)) fun p _ hp ↦ by
-        simp [g, hT p (by simpa using hp)]).symm
-    rw [sum_range_add, sum_eq_zero fun p hp ↦ by
-      simp [g, Ring.choose_natCast, Nat.choose_eq_zero_of_lt (mem_range.1 hp)], zero_add] at h₁
-    refine Eq.trans (sum_congr rfl fun q _ ↦ ?_) h₁
-    have hs : (-1 : ℤ) ^ i * (-1) ^ i = 1 := by simp [← mul_pow]
-    have hc := choose_mul_choose_sub_eq k i q
-    simp only [g]
-    rw [Ring.choose_natCast, show ((i + q : ℕ) : ℤ) + m - i = m + q by push_cast; ring]
-    congr 1
-    simp only [pow_add]
-    linear_combination ((-1 : ℤ) ^ i * (-1) ^ q * (-1) ^ j * Ring.choose (m + q) j) * hc -
-      ((-1 : ℤ) ^ i * (-1) ^ q * (-1) ^ j * Ring.choose (m + q) j * (i + q).choose i *
-        Ring.choose k (i + q)) * hs
-  rw [sum_congr rfl hshift, sum_comm]
-  refine sum_congr rfl fun p _ ↦ ?_
-  rw [← sum_smul, ← mul_sum, TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose]
-  congr 1
-  ring
-
-/-- The coefficients of the modes `B₍ₖ₊ₘ₋ₗ₋ᵢ₎ A₍ᵢ₎` in the Leibniz rule `hasseDeriv_nthProduct`. -/
-private theorem sum_hasseDeriv_nthProduct_right (l K : ℕ) (k m : ℤ) (T : ℕ → V) :
-    ∑ ij ∈ antidiagonal l, ∑ q ∈ range K, ((-1 : ℤ) ^ ij.1 * Ring.choose k ij.1 *
-        ((-1) ^ q * Ring.choose (k - ij.1) q * (((k - ij.1).negOnePow : ℤ) *
-          ((-1) ^ ij.2 * Ring.choose (k - ij.1 + m - q) ij.2)))) • T q =
-      ∑ q ∈ range K, ((-1 : ℤ) ^ l * Ring.choose m l *
-        ((-1) ^ q * Ring.choose k q * (k.negOnePow : ℤ))) • T q := by
-  rw [sum_comm]
+/-- Expanding one summand of the right-hand side of `hasseDeriv_nthProduct` on a vector `v`. -/
+private theorem ncoeff_nthProduct_hasseDeriv_apply (l K : ℕ) (k m : ℤ) (A B : VertexOperator R V)
+    (v : V) (hA : ∀ p : ℕ, K ≤ p → (A[[(p : ℤ)]]) v = 0)
+    (hQ : ∀ n : ℤ, (K : ℤ) - (m.natAbs + l) ≤ n → (B[[n]]) v = 0)
+    {ij : ℕ × ℕ} (hij : ij ∈ antidiagonal l) :
+    ((nthProduct (k - ij.1) A (hasseDeriv ij.2 B))[[m]]) v = ∑ q ∈ range K,
+      (((-1 : ℤ) ^ q * Ring.choose (k - ij.1) q * ((-1) ^ ij.2 * Ring.choose (m + q) ij.2)) •
+        (A[[k - (ij.1 + q : ℕ)]]) ((B[[m - l + (ij.1 + q : ℕ)]]) v) -
+      ((-1 : ℤ) ^ q * Ring.choose (k - ij.1) q * (((k - ij.1).negOnePow : ℤ) *
+        ((-1) ^ ij.2 * Ring.choose (k - ij.1 + m - q) ij.2))) •
+        (B[[k + (m - l) - q]]) ((A[[(q : ℤ)]]) v)) := by
+  have hl : (l : ℤ) = ij.1 + ij.2 := by exact_mod_cast (mem_antidiagonal.1 hij).symm
+  rw [ncoeff_nthProduct_apply_eq_sum _ A _ m v (K := K) hA fun p hp ↦ by
+    rw [ncoeff_hasseDeriv, LinearMap.smul_apply, LinearMap.smul_apply, hQ _ (by grind),
+      smul_zero, smul_zero] ]
   refine sum_congr rfl fun q _ ↦ ?_
-  rw [← sum_smul, ← TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose (k - q) m l,
-    mul_sum, sum_mul]
-  refine congrArg (· • T q) (sum_congr rfl ?_)
-  rintro ⟨i, j⟩ hij
-  obtain rfl := mem_antidiagonal.1 hij
-  have hc : Ring.choose k i * Ring.choose (k - i) q = Ring.choose k q * Ring.choose (k - q) i := by
-    rw [choose_mul_choose_sub_eq, choose_mul_choose_sub_eq, add_comm q i, Nat.choose_symm_add]
-  have hs : ((k - i).negOnePow : ℤ) = k.negOnePow * (-1) ^ i := by
-    rw [Int.negOnePow_sub, Units.val_mul, Int.coe_negOnePow_natCast]
-  rw [hs, show k - (i : ℤ) + m - q = k - q + m - i by ring, pow_add]
-  linear_combination ((-1 : ℤ) ^ i * (-1) ^ q * k.negOnePow * (-1) ^ i * (-1) ^ j *
-    Ring.choose (k - q + m - i) j) * hc
+  rw [ncoeff_hasseDeriv, ncoeff_hasseDeriv,
+    show k - ((ij.1 + q : ℕ) : ℤ) = k - ij.1 - q by push_cast; ring,
+    show m - (l : ℤ) + ((ij.1 + q : ℕ) : ℤ) = m + q - ij.2 by rw [hl]; push_cast; ring,
+    show k + (m - (l : ℤ)) - q = k - ij.1 + m - q - ij.2 by rw [hl]; ring]
+  simp only [LinearMap.smul_apply, map_zsmul, Units.smul_def, smul_sub, smul_smul, mul_assoc]
 
 /-- **Leibniz rule for Hasse derivatives of `nthProduct`**, over any commutative ring:
 `∂^{(l)}(A₍ₖ₎ B) = ∑_{i + j = l} (-1)ⁱ (k choose i) A₍ₖ₋ᵢ₎ (∂^{(j)} B)`. -/
@@ -472,35 +338,64 @@ theorem hasseDeriv_nthProduct (l : ℕ) (k : ℤ) (A B : VertexOperator R V) :
   let K := P + Q + m.natAbs + l
   have hB (p : ℕ) (hp : K ≤ p) : (B[[m - l + p]]) v = 0 := hQ _ (by omega)
   have hA (p : ℕ) (hp : K ≤ p) : (A[[(p : ℤ)]]) v = 0 := hP _ (by omega)
-  have hL := sum_hasseDeriv_nthProduct_left l K k m
-    (fun p ↦ (A[[k - p]]) ((B[[m - l + p]]) v)) fun p hp ↦ by simp [hB p hp]
-  have hR := sum_hasseDeriv_nthProduct_right l K k m
-    (fun q ↦ (B[[k + (m - l) - q]]) ((A[[(q : ℤ)]]) v))
-  have hterm : ∀ ij ∈ antidiagonal l,
-      ((nthProduct (k - ij.1) A (hasseDeriv ij.2 B))[[m]]) v = ∑ q ∈ range K,
-        (((-1 : ℤ) ^ q * Ring.choose (k - ij.1) q * ((-1) ^ ij.2 * Ring.choose (m + q) ij.2)) •
-          (A[[k - (ij.1 + q : ℕ)]]) ((B[[m - l + (ij.1 + q : ℕ)]]) v) -
-        ((-1 : ℤ) ^ q * Ring.choose (k - ij.1) q * (((k - ij.1).negOnePow : ℤ) *
-          ((-1) ^ ij.2 * Ring.choose (k - ij.1 + m - q) ij.2))) •
-          (B[[k + (m - l) - q]]) ((A[[(q : ℤ)]]) v)) := by
-    rintro ⟨i, j⟩ hij
-    have hl : (l : ℤ) = i + j := by exact_mod_cast (mem_antidiagonal.1 hij).symm
-    rw [ncoeff_nthProduct_apply_eq_sum _ A _ m v (K := K) hA fun p hp ↦ by
-      rw [ncoeff_hasseDeriv, LinearMap.smul_apply, LinearMap.smul_apply, hQ _ (by grind),
-        smul_zero, smul_zero] ]
+  have hL := congrArg ((-1 : ℤ) ^ l • ·) <|
+    TauCeti.Ring.sum_antidiagonal_sum_range_choose_mul_choose_sub_smul l K k m
+      (fun p ↦ (A[[k - p]]) ((B[[m - l + p]]) v)) fun p hp ↦ by simp [hB p hp]
+  simp only [smul_sum, smul_smul] at hL
+  have hL' : ∑ ij ∈ antidiagonal l, ∑ q ∈ range K,
+      ((-1 : ℤ) ^ ij.1 * Ring.choose k ij.1 * ((-1) ^ q * Ring.choose (k - ij.1) q *
+        ((-1) ^ ij.2 * Ring.choose (m + q) ij.2))) •
+          (A[[k - (ij.1 + q : ℕ)]]) ((B[[m - l + (ij.1 + q : ℕ)]]) v) =
+      ∑ p ∈ range K, ((-1 : ℤ) ^ l * Ring.choose m l * ((-1) ^ p * Ring.choose k p)) •
+        (A[[k - p]]) ((B[[m - l + p]]) v) :=
+    (sum_congr rfl fun ij hij ↦ sum_congr rfl fun q _ ↦
+      congrArg (· • _) (by rw [← mem_antidiagonal.1 hij, pow_add]; ring)).trans
+      (hL.trans (sum_congr rfl fun p _ ↦ congrArg (· • _) (by ring)))
+  have hR' : ∑ ij ∈ antidiagonal l, ∑ q ∈ range K,
+      ((-1 : ℤ) ^ ij.1 * Ring.choose k ij.1 * ((-1) ^ q * Ring.choose (k - ij.1) q *
+        (((k - ij.1).negOnePow : ℤ) * ((-1) ^ ij.2 * Ring.choose (k - ij.1 + m - q) ij.2)))) •
+          (B[[k + (m - l) - q]]) ((A[[(q : ℤ)]]) v) =
+      ∑ q ∈ range K, ((-1 : ℤ) ^ l * Ring.choose m l *
+        ((-1) ^ q * Ring.choose k q * (k.negOnePow : ℤ))) •
+          (B[[k + (m - l) - q]]) ((A[[(q : ℤ)]]) v) := by
+    rw [sum_comm]
     refine sum_congr rfl fun q _ ↦ ?_
-    rw [ncoeff_hasseDeriv, ncoeff_hasseDeriv,
-      show k - ((i + q : ℕ) : ℤ) = k - i - q by push_cast; ring,
-      show m - (l : ℤ) + ((i + q : ℕ) : ℤ) = m + q - j by rw [hl]; push_cast; ring,
-      show k + (m - (l : ℤ)) - q = k - i + m - q - j by rw [hl]; ring]
-    simp only [LinearMap.smul_apply, map_zsmul, Units.smul_def, smul_sub, smul_smul, mul_assoc]
+    rw [← sum_smul]
+    have h := congrArg ((-1 : ℤ) ^ l * (-1 : ℤ) ^ q * (k.negOnePow : ℤ) * ·) <|
+      TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose_sub_mul_choose k m l q
+    rw [mul_sum] at h
+    refine congrArg (· • _) ((sum_congr rfl fun ij hij ↦ ?_).trans (h.trans (by ring)))
+    rw [Int.negOnePow_sub, Units.val_mul, Int.coe_negOnePow_natCast, ← mem_antidiagonal.1 hij,
+      pow_add]
+    ring
   rw [map_sum, Finset.sum_apply, LinearMap.sum_apply]
   simp only [map_zsmul, Pi.smul_apply, LinearMap.smul_apply]
-  rw [sum_congr rfl fun ij hij ↦ by rw [hterm ij hij], ncoeff_hasseDeriv, LinearMap.smul_apply,
-    LinearMap.smul_apply, ncoeff_nthProduct_apply_eq_sum k A B (m - l) v hA hB]
-  simp only [smul_sum, smul_sub, sum_sub_distrib, smul_smul, Units.smul_def]
-  simp only [mul_assoc] at hL hR ⊢
-  rw [hL, hR]
+  rw [sum_congr rfl fun ij hij ↦ by
+      rw [ncoeff_nthProduct_hasseDeriv_apply l K k m A B v hA (fun n hn ↦ hQ n (by omega)) hij],
+    ncoeff_hasseDeriv, LinearMap.smul_apply, LinearMap.smul_apply,
+    ncoeff_nthProduct_apply_eq_sum k A B (m - l) v hA hB]
+  simp only [smul_sum, smul_sub, sum_sub_distrib, smul_smul, Units.smul_def, mul_assoc] at hL' hR' ⊢
+  rw [hL', hR']
+
+/-- **Leibniz rule for `nthProduct`.** Formal differentiation is a derivation of every integer
+`n`-th product: `∂(A₍ₙ₎ B) = (∂A)₍ₙ₎ B + A₍ₙ₎ (∂B)`. -/
+theorem derivative_nthProduct (n : ℤ) (A B : VertexOperator R V) :
+    derivative (nthProduct n A B) =
+      nthProduct n (derivative A) B + nthProduct n A (derivative B) := by
+  have h := hasseDeriv_nthProduct 1 n A B
+  rw [Finset.Nat.sum_antidiagonal_succ', Nat.antidiagonal_zero, sum_singleton] at h
+  simp only [Nat.zero_add, hasseDeriv_one, hasseDeriv_zero, LinearMap.id_apply, Nat.cast_zero,
+    sub_zero, pow_zero, one_smul, Ring.choose_zero_right, Nat.cast_one, pow_one, neg_one_smul,
+    Ring.choose_one_right, ← neg_zsmul, ← nthProduct_derivative_left] at h
+  exact h
+
+/-- Differentiating the second factor of an `n`-th product gives
+`A₍ₙ₎ (∂B) = ∂(A₍ₙ₎ B) + n • A₍ₙ₋₁₎ B`. -/
+theorem nthProduct_derivative_right (n : ℤ) (A B : VertexOperator R V) :
+    nthProduct n A (derivative B) =
+      derivative (nthProduct n A B) + n • nthProduct (n - 1) A B := by
+  rw [derivative_nthProduct, nthProduct_derivative_left, neg_zsmul]
+  abel
 
 /-- **Derivation rule for `nthProduct` under mode commutators.** If an endomorphism `T` acts on
 the modes of `A` and `B` by `⁅T, A[[k]]⁆ = A'[[k]]` and `⁅T, B[[k]]⁆ = B'[[k]]` for fields `A'`
@@ -593,6 +488,7 @@ theorem ncoeff_nthProduct_apply_eq_finsum (A B : VertexOperator R V) (n r : ℤ)
   rw [mul_smul, Units.smul_def]
 
 /-- Products with the identity field on the left: `id₍₋₁₎ B = B` and `id₍ₙ₎ B = 0` otherwise. -/
+@[simp]
 theorem nthProduct_idField_left (n : ℤ) (B : VertexOperator R V) :
     nthProduct n idField B = if n = -1 then B else 0 := by
   split_ifs with h
@@ -611,5 +507,51 @@ theorem nthProduct_idField_left (n : ℤ) (B : VertexOperator R V) :
       · have h₁ : n - i ≠ -1 := by omega
         have h₂ : (i : ℤ) ≠ -1 := by omega
         simp [ncoeff_idField, h₁, h₂]
+
+/-! ### Multiplication by powers of the coordinate -/
+
+/-- Powers of the coordinate pass through the second factor: `A₍ₘ₎ (zᵃ X) = zᵃ (A₍ₘ₎ X)`. -/
+theorem nthProduct_zpowMul_right (a m : ℤ) (A X : VertexOperator R V) :
+    nthProduct m A (zpowMul a X) = zpowMul a (nthProduct m A X) := by
+  refine ext_ncoeff fun r ↦ LinearMap.ext fun v ↦ ?_
+  rw [ncoeff_zpowMul, ncoeff_nthProduct_apply_eq_finsum, ncoeff_nthProduct_apply_eq_finsum]
+  refine finsum_congr fun i ↦ ?_
+  rw [ncoeff_zpowMul, ncoeff_zpowMul, add_right_comm r,
+    show m + r - i + a = m + (r + a) - i by ring]
+
+private theorem nthProduct_zpowMul_one_left (m : ℤ) (A X : VertexOperator R V) :
+    nthProduct m (zpowMul 1 A) X = nthProduct (m + 1) A X + zpowMul 1 (nthProduct m A X) := by
+  refine ext_ncoeff fun r ↦ LinearMap.ext fun v ↦ ?_
+  obtain ⟨P, hP⟩ := A.exists_forall_ncoeff_apply_eq_zero v
+  obtain ⟨Q, hQ⟩ := X.exists_forall_ncoeff_apply_eq_zero v
+  let K := P + Q + r.natAbs
+  let u : ℕ → V := fun i ↦ (A[[m + 1 - i]]) ((X[[r + i]]) v) -
+    (m + 1).negOnePow • (X[[m + 1 + r - i]]) ((A[[(i : ℤ)]]) v)
+  have hu : u K = 0 := by simp [u, hP K (by omega), hQ (r + K) (by omega)]
+  have hpascal := Nat.sum_range_neg_one_pow_mul_ringChoose_smul K m u
+  rw [sum_range_succ, hu, smul_zero, add_zero] at hpascal
+  dsimp only [u] at hpascal
+  rw [map_add, Pi.add_apply, LinearMap.add_apply, ncoeff_zpowMul,
+    ncoeff_nthProduct_apply_eq_sum m _ X r v (K := K)
+      (fun i hi ↦ by rw [ncoeff_zpowMul]; exact hP _ (by omega)) (fun i hi ↦ hQ _ (by omega)),
+    ncoeff_nthProduct_apply_eq_sum (m + 1) A X r v (K := K + 1)
+      (fun i hi ↦ hP _ (by omega)) (fun i hi ↦ hQ _ (by omega)),
+    ncoeff_nthProduct_apply_eq_sum m A X (r + 1) v (K := K)
+      (fun i hi ↦ hP _ (by omega)) (fun i hi ↦ hQ _ (by omega))]
+  simp only [smul_smul]
+  rw [eq_sub_of_add_eq' hpascal.symm, ← sum_sub_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  simp only [ncoeff_zpowMul, Int.negOnePow_succ, Nat.cast_succ,
+    show m - (i : ℤ) + 1 = m + 1 - i by ring, show m + 1 - ((i : ℤ) + 1) = m - i by ring,
+    show r + ((i : ℤ) + 1) = r + 1 + i by ring, show m + 1 + r - ((i : ℤ) + 1) = m + r - i by ring,
+    show m + 1 + r - (i : ℤ) = m + (r + 1) - i by ring, Units.smul_def]
+  module
+
+/-- A further factor `z` on the first field raises the index of the product or multiplies it:
+`(zᵃ⁺¹ A)₍ₘ₎ X = (zᵃ A)₍ₘ₊₁₎ X + z ((zᵃ A)₍ₘ₎ X)`. -/
+theorem nthProduct_zpowMul_add_one_left (a m : ℤ) (A X : VertexOperator R V) :
+    nthProduct m (zpowMul (a + 1) A) X =
+      nthProduct (m + 1) (zpowMul a A) X + zpowMul 1 (nthProduct m (zpowMul a A) X) := by
+  rw [← zpowMul_zpowMul, nthProduct_zpowMul_one_left]
 
 end VertexOperator

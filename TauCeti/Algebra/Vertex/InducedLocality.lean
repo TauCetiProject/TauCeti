@@ -6,10 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Vertex.NthProduct
-import TauCeti.RingTheory.Binomial.PascalSum
-import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Order.Filter.Finite
-import Mathlib.Tactic.Module
 
 /-!
 # Locality of the fields induced by residue products
@@ -17,26 +13,24 @@ import Mathlib.Tactic.Module
 A field `A` on `V` acts on all fields on `V` by the integer residue products `X ↦ A₍ₘ₎ X`. If `A`
 and `B` are mutually local of order `N`, then so are the families of operators `A₍ₘ₎` and `B₍ₙ₎`:
 `∑_{i + j = N} (-1)ʲ (N choose i) (A₍ₘ₊ᵢ₎ (B₍ₙ₊ⱼ₎ X) - B₍ₙ₊ⱼ₎ (A₍ₘ₊ᵢ₎ X)) = 0`
-for every field `X`. Neither `A` nor `B` need be local with `X`, and the base ring is arbitrary.
+for every field `X`. Neither `A` nor `B` need be local with `X`, and the base ring is an arbitrary
+commutative ring.
 
 In terms of generating functions, `A₍ₘ₎ B₍ₙ₎ X - B₍ₙ₎ A₍ₘ₎ X` is the residue in `x` and `y` of
 `(x - z)ᵐ (y - z)ⁿ` times expressions in which `A(x)` and `B(y)` occur only through their
 commutator, and the assertion follows from `(x - z) - (y - z) = x - y`. In modes this becomes two
 steps:
 
-* `A₍ₘ₎ B₍ₙ₎ X - B₍ₙ₎ A₍ₘ₎ X` is a finite double sum of commutators of modes of `A` and `B`,
+* each mode of `A₍ₘ₎ B₍ₙ₎ X - B₍ₙ₎ A₍ₘ₎ X` evaluated on a fixed vector admits a finite double sum
+  of commutators of modes of `A` and `B` (with cutoff depending on the mode index and vector),
   because the terms in which `X` stands between `A` and `B` cancel;
-* the products satisfy `(z A)₍ₘ₎ X = A₍ₘ₊₁₎ X + z (A₍ₘ₎ X)`, which exchanges differences in the
-  indices `m`, `n` for differences in powers of the coordinate multiplying `A` and `B`.
-
-## Main definitions
-
-* `VertexOperator.zpowMul`: multiplication of a field by a power of the coordinate.
+* the products satisfy `(z A)₍ₘ₎ X = A₍ₘ₊₁₎ X + z (A₍ₘ₎ X)`
+  (`VertexOperator.nthProduct_zpowMul_add_one_left`), which exchanges differences in the indices
+  `m`, `n` for differences in powers of the coordinate multiplying `A` and `B`
+  (`TauCeti.FormalDistribution.mulSub_pow_apply_comm`).
 
 ## Main results
 
-* `VertexOperator.nthProduct_zpowMul_right`, `VertexOperator.nthProduct_zpowMul_add_one_left`:
-  residue products of fields multiplied by powers of the coordinate.
 * `VertexOperator.IsLocalOfOrder.sum_nthProduct_nthProduct_sub_eq_zero`: mutually local fields
   induce mutually local families of residue product operators.
 
@@ -44,6 +38,9 @@ steps:
 
 * H. Li, *Local systems of vertex operators, vertex superalgebras and modules*, J. Pure Appl.
   Algebra 109 (1996), 143–195, §3.2.
+* The proof of `VertexOperator.IsLocalOfOrder.sum_nthProduct_nthProduct_sub_eq_zero` is adapted
+  from Kim Morrison's Lean project `fusion-implies-pivotal`, with a shorter treatment of the
+  finite sums.
 -/
 
 public section
@@ -57,78 +54,10 @@ namespace VertexOperator
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-! ### Multiplication by powers of the coordinate -/
-
-/-- The field `zᵃ A(z)`, for `a : ℤ`. -/
-def zpowMul (a : ℤ) (A : VertexOperator R V) : VertexOperator R V :=
-  of_coeff (fun n ↦ A[[-n - 1 + a]]) fun v ↦ by
-    obtain ⟨K, hK⟩ := A.exists_forall_ncoeff_apply_eq_zero v
-    exact Function.bddBelow_support_of_eventually_mode_eq_zero _ (N := K - a) fun n hn ↦
-      hK _ (by omega)
-
-/-- The modes of `zᵃ A(z)` are `A₍ₙ₊ₐ₎`. -/
-@[simp]
-theorem ncoeff_zpowMul (a n : ℤ) (A : VertexOperator R V) : (zpowMul a A)[[n]] = A[[n + a]] := by
-  rw [zpowMul, ncoeff_of_coeff]
-  simp
-
-/-- Multiplication by `z⁰` is the identity. -/
-@[simp]
-theorem zpowMul_zero (A : VertexOperator R V) : zpowMul 0 A = A :=
-  ext_ncoeff fun n ↦ by simp
-
-/-- Multiplication by `zᵃ` and then by `zᵇ` is multiplication by `zᵃ⁺ᵇ`. -/
-theorem zpowMul_zpowMul (a b : ℤ) (A : VertexOperator R V) :
-    zpowMul b (zpowMul a A) = zpowMul (a + b) A :=
-  ext_ncoeff fun n ↦ by simp [add_right_comm, add_assoc]
-
-/-- Powers of the coordinate pass through the second factor: `A₍ₘ₎ (zᵃ X) = zᵃ (A₍ₘ₎ X)`. -/
-theorem nthProduct_zpowMul_right (a m : ℤ) (A X : VertexOperator R V) :
-    nthProduct m A (zpowMul a X) = zpowMul a (nthProduct m A X) := by
-  refine ext_ncoeff fun r ↦ LinearMap.ext fun v ↦ ?_
-  rw [ncoeff_zpowMul, ncoeff_nthProduct_apply_eq_finsum, ncoeff_nthProduct_apply_eq_finsum]
-  refine finsum_congr fun i ↦ ?_
-  rw [ncoeff_zpowMul, ncoeff_zpowMul, add_right_comm r,
-    show m + r - i + a = m + (r + a) - i by ring]
-
-private theorem nthProduct_zpowMul_one_left (m : ℤ) (A X : VertexOperator R V) :
-    nthProduct m (zpowMul 1 A) X = nthProduct (m + 1) A X + zpowMul 1 (nthProduct m A X) := by
-  refine ext_ncoeff fun r ↦ LinearMap.ext fun v ↦ ?_
-  obtain ⟨P, hP⟩ := A.exists_forall_ncoeff_apply_eq_zero v
-  obtain ⟨Q, hQ⟩ := X.exists_forall_ncoeff_apply_eq_zero v
-  let K := P + Q + r.natAbs
-  let u : ℕ → V := fun i ↦ (A[[m + 1 - i]]) ((X[[r + i]]) v) -
-    (m + 1).negOnePow • (X[[m + 1 + r - i]]) ((A[[(i : ℤ)]]) v)
-  have hu : u K = 0 := by simp [u, hP K (by omega), hQ (r + K) (by omega)]
-  have hpascal := Nat.sum_range_neg_one_pow_mul_ringChoose_smul K m u
-  rw [sum_range_succ, hu, smul_zero, add_zero] at hpascal
-  rw [map_add, Pi.add_apply, LinearMap.add_apply, ncoeff_zpowMul,
-    ncoeff_nthProduct_apply_eq_sum m _ X r v (K := K)
-      (fun i hi ↦ by rw [ncoeff_zpowMul]; exact hP _ (by omega)) (fun i hi ↦ hQ _ (by omega)),
-    ncoeff_nthProduct_apply_eq_sum (m + 1) A X r v (K := K + 1)
-      (fun i hi ↦ hP _ (by omega)) (fun i hi ↦ hQ _ (by omega)),
-    ncoeff_nthProduct_apply_eq_sum m A X (r + 1) v (K := K)
-      (fun i hi ↦ hP _ (by omega)) (fun i hi ↦ hQ _ (by omega))]
-  simp only [smul_smul]
-  change _ = ∑ i ∈ range (K + 1), ((-1 : ℤ) ^ i * Ring.choose (m + 1) i) • u i + _
-  rw [eq_sub_of_add_eq' hpascal.symm, ← sum_sub_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun i _ ↦ ?_
-  simp only [u, ncoeff_zpowMul, Int.negOnePow_succ, Nat.cast_succ,
-    show m - (i : ℤ) + 1 = m + 1 - i by ring, show m + 1 - ((i : ℤ) + 1) = m - i by ring,
-    show r + ((i : ℤ) + 1) = r + 1 + i by ring, show m + 1 + r - ((i : ℤ) + 1) = m + r - i by ring,
-    show m + 1 + r - (i : ℤ) = m + (r + 1) - i by ring, Units.smul_def]
-  module
-
-/-- A further factor `z` on the first field raises the index of the product or multiplies it:
-`(zᵃ⁺¹ A)₍ₘ₎ X = (zᵃ A)₍ₘ₊₁₎ X + z ((zᵃ A)₍ₘ₎ X)`. -/
-theorem nthProduct_zpowMul_add_one_left (a m : ℤ) (A X : VertexOperator R V) :
-    nthProduct m (zpowMul (a + 1) A) X =
-      nthProduct (m + 1) (zpowMul a A) X + zpowMul 1 (nthProduct m (zpowMul a A) X) := by
-  rw [← zpowMul_zpowMul, nthProduct_zpowMul_one_left]
-
 /-! ### Commutators of residue product operators -/
 
-/-- The modes of `A₍ₘ₎ (B₍ₙ₎ X)` as finite double sums, with one cutoff for both sums. -/
+/-- Each mode of `A₍ₘ₎ (B₍ₙ₎ X)` evaluated on a fixed vector `v` admits a finite double sum, with
+one cutoff (depending on the mode index `r` and vector `v`) for both sums. -/
 private theorem eventually_ncoeff_nthProduct_nthProduct (A B X : VertexOperator R V) (m n r : ℤ)
     (v : V) : ∀ᶠ K : ℕ in atTop, ((nthProduct m A (nthProduct n B X))[[r]]) v =
       ∑ i ∈ range K, ∑ j ∈ range K,
@@ -170,8 +99,9 @@ private theorem eventually_ncoeff_nthProduct_nthProduct (A B X : VertexOperator 
     show n + (m + r - i) - (j : ℤ) = m + n + r - i - j by ring]
   module
 
-/-- In the commutator of the operators `A₍ₘ₎` and `B₍ₙ₎` on fields, the fields `A` and `B` occur
-only through commutators of their modes. -/
+/-- In the commutator of the operators `A₍ₘ₎` and `B₍ₙ₎` on fields, each mode evaluated on a fixed
+vector admits a finite double sum (with cutoff depending on the mode index and vector) in which
+`A` and `B` occur only through commutators of their modes. -/
 private theorem eventually_ncoeff_nthProduct_nthProduct_sub (A B X : VertexOperator R V)
     (m n r : ℤ) (v : V) : ∀ᶠ K : ℕ in atTop,
       ((nthProduct m A (nthProduct n B X) - nthProduct n B (nthProduct m A X))[[r]]) v =
@@ -224,28 +154,6 @@ private theorem IsLocalOfOrder.sum_nthProduct_zpowMul_sub_eq_zero {A B : VertexO
 
 /-! ### Locality -/
 
-/-- If differences in `(a, b)` agree with differences in `(m, n)`, then so do their powers. -/
-private theorem mulSub_pow_apply_comm {D : Type*} [AddCommGroup D]
-    (c : ℤ → ℤ → FormalDistribution D)
-    (h : ∀ a b m n, c (a + 1) b m n - c a (b + 1) m n = c a b (m + 1) n - c a b m (n + 1))
-    (N : ℕ) (a b m n : ℤ) :
-    (FormalDistribution.mulSub ^ N) (c a b) m n =
-      (FormalDistribution.mulSub ^ N) (fun a b ↦ c a b m n) a b := by
-  induction N generalizing m n with
-  | zero => rfl
-  | succ N ih =>
-    have hc : FormalDistribution.mulSub (fun a b ↦ c a b m n) =
-        (fun a b ↦ c a b (m + 1) n) - fun a b ↦ c a b m (n + 1) := by
-      ext a b
-      simpa using h a b m n
-    calc
-      _ = (FormalDistribution.mulSub ^ N) (c a b) (m + 1) n -
-          (FormalDistribution.mulSub ^ N) (c a b) m (n + 1) := by
-        rw [pow_succ', AddMonoid.End.coe_mul, Function.comp_apply, FormalDistribution.mulSub_apply]
-      _ = (FormalDistribution.mulSub ^ N) (FormalDistribution.mulSub fun a b ↦ c a b m n) a b := by
-        rw [ih, ih, hc, map_sub, Pi.sub_apply, Pi.sub_apply]
-      _ = _ := by rw [pow_succ, AddMonoid.End.coe_mul, Function.comp_apply]
-
 /-- **Locality of induced fields.** If `A` and `B` are mutually local of order `N`, then so are the
 families of operators `X ↦ A₍ₘ₎ X` and `X ↦ B₍ₙ₎ X` on the space of all fields. -/
 theorem IsLocalOfOrder.sum_nthProduct_nthProduct_sub_eq_zero {A B : VertexOperator R V} {N : ℕ}
@@ -256,7 +164,7 @@ theorem IsLocalOfOrder.sum_nthProduct_nthProduct_sub_eq_zero {A B : VertexOperat
   let c : ℤ → ℤ → FormalDistribution (VertexOperator R V) := fun a b m n ↦
     nthProduct m (zpowMul a A) (nthProduct n (zpowMul b B) X) -
       nthProduct n (zpowMul b B) (nthProduct m (zpowMul a A) X)
-  have hc := mulSub_pow_apply_comm c (fun a b m n ↦ by
+  have hc := FormalDistribution.mulSub_pow_apply_comm c (fun a b m n ↦ by
     simp only [c, nthProduct_zpowMul_add_one_left, map_add, nthProduct_zpowMul_right]
     abel) N 0 0 m n
   rw [FormalDistribution.mulSub_pow_apply, FormalDistribution.mulSub_pow_apply] at hc
