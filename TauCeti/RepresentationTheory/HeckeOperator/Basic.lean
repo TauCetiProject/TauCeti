@@ -555,8 +555,7 @@ theorem heckeOperator_apply_mem {p : Submodule A W} {f : G → A}
   rw [heckeOperator_def]
   refine finsum_induction (fun T : Module.End A W ↦ T v ∈ p) p.zero_mem
     (fun _ _ h₁ h₂ ↦ p.add_mem h₁ h₂) fun q ↦ ?_
-  -- the term of `q` is `f q.out • ρ q.out v`
-  change f q.out • ρ q.out v ∈ p
+  simp only [LinearMap.smul_apply]
   by_cases hq : f q.out = 0
   · rw [hq, zero_smul]
     exact p.zero_mem

@@ -33,17 +33,17 @@ The forms of principal level are kept by the split Hecke operators away from the
 `w j`. The split isotypic spaces of coinduced functions that meet them nontrivially are their
 **eigensystems**; distinct eigensystems meet the forms in independent subspaces (`isotypicPart`).
 On a definite space with finite-dimensional coefficients `ρ` over `ℂ` preserving a positive
-definite form, and with the `w j` off the type, the forms of principal level make up a
+definite form, and with finitely many `w j`, the forms of principal level make up a
 finite-dimensional space, spanned by forms spherical off these places, so it is the direct sum of
 the subspaces `isotypicPart` of its finitely many eigensystems.
 
 For a surjective embedding `j : ℂ → F` into an ultrametric field, a function `t` from the
 eigensystems to `F` acts on the forms of each eigensystem `N` by the scalar `j⁻¹ (t N)`. Given an
 `𝒪`-lattice `Λ` of coinduced functions, `𝒪 = {z | ‖j z‖ ≤ 1}`, the **Hecke algebra** consists of the
-`t` whose action keeps the forms in `Λ`. It is closed when there are finitely many eigensystems and
-`Λ` is cut out by the conditions `‖ev φ‖ ≤ 1` for `j`-semilinear functionals `ev`, as for the
-integral forms of a weight on the standard space. Operators at one place commute with the action of
-the functions on the eigensystems.
+`t` whose action keeps the forms in `Λ`. It is closed when `Λ` is cut out by the conditions
+`‖ev φ‖ ≤ 1` for `j`-semilinear functionals `ev`, as for the integral forms of a weight on the
+standard space. Operators at one place commute with the action of the functions on the
+eigensystems.
 
 ## Main definitions
 
@@ -312,39 +312,36 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
   {V : FramedHermitianSpace E (1 : Fin n → ℤˣ)} {W : Type*} [AddCommGroup W] [Module ℂ W]
   {ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W} {c : ℕ}
   (D : BaseLevel V ρ c) {J : Type*} {w : J → HeightOneSpectrum (𝓞 E)}
-  (hS : ∀ j, w j ∉ D.places)
 
 local notation "𝒞" => coind V.finiteRationalEmbedding (V.coefficientRep ρ)
 
-include hS in
 /-- On a definite space with finite-dimensional coefficients, the forms of principal level at
-finitely many places `w j` off the type make up a finite-dimensional space. -/
+finitely many places `w j` make up a finite-dimensional space. -/
 theorem finiteDimensional_formsOfPrincipalLevel [Finite J] [FiniteDimensional ℂ W] :
     FiniteDimensional ℂ (D.formsOfPrincipalLevel w) := by
-  obtain ⟨L, χ, hL, hle⟩ := D.exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel hS
+  obtain ⟨L, χ, hL, hle⟩ :=
+    D.exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel (w := w)
   have := (hL.hasFiniteType_finiteRationalPoints V).finite_doubleCoset
   exact Submodule.finiteDimensional_of_le hle
 
-include hS in
 /-- **The forms of principal level are spanned by Hecke eigenforms.** Let the finite-dimensional
-coefficients preserve a positive definite form `B`, and the finitely many places `w j` lie off the
-type. Then the forms of principal level at the `w j` are spanned by those that are spherical off
+coefficients preserve a positive definite form `B`, and let finitely many places `w j` be given.
+Then the forms of principal level at the `w j` are spanned by those that are spherical off
 the places of the type and the `w j`. -/
 theorem span_isSphericalOff_formsOfPrincipalLevel [Finite J] [FiniteDimensional ℂ W]
     {B : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ}
     (hB : IsInvariantSesqForm (V.coefficientRep ρ) B) (hBpos : ∀ w, w ≠ 0 → 0 < (B w w).re) :
     span ℂ {φ | φ ∈ D.formsOfPrincipalLevel w ∧ ∃ P, (𝒞).IsSphericalOff (D.levelPlaces w) φ P} =
       D.formsOfPrincipalLevel w := by
-  have := D.finiteDimensional_formsOfPrincipalLevel hS
+  have := D.finiteDimensional_formsOfPrincipalLevel (w := w)
   exact V.span_isSphericalOff_eq_of_le_algebraicModularForms hB hBpos
     (fun _ hφ ↦ D.forms_le ((D.mem_formsOfPrincipalLevel_iff w).1 hφ).1)
     (fun g hg φ hφ ↦ D.apply_eq_of_mem_supportedOn_compl_levelPlaces hg hφ)
     fun v hv hvS hvcS j φ hφ ↦ D.splitHeckeOperator_apply_mem_formsOfPrincipalLevel hv hvS hvcS j hφ
 
-include hS in
 /-- **The forms of principal level are the direct sum of their eigensystems**, when the
-finite-dimensional coefficients preserve a positive definite form and the finitely many places
-`w j` lie off the type. -/
+finite-dimensional coefficients preserve a positive definite form and there are finitely many
+places `w j`. -/
 theorem isInternal_isotypicPart [Finite J] [FiniteDimensional ℂ W] {B : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ}
     (hB : IsInvariantSesqForm (V.coefficientRep ρ) B) (hBpos : ∀ w, w ≠ 0 → 0 < (B w w).re) :
     DirectSum.IsInternal (D.isotypicPart w) := by
@@ -352,7 +349,7 @@ theorem isInternal_isotypicPart [Finite J] [FiniteDimensional ℂ W] {B : W →�
   -- every form spherical off the level places lies in an eigensystem
   have hspan : D.formsOfPrincipalLevel w ≤
       (⨆ N, D.isotypicPart w N).map (D.formsOfPrincipalLevel w).subtype := by
-    refine (D.span_isSphericalOff_formsOfPrincipalLevel hS hB hBpos).ge.trans (span_le.2 ?_)
+    refine (D.span_isSphericalOff_formsOfPrincipalLevel hB hBpos).ge.trans (span_le.2 ?_)
     rintro φ ⟨hφM, P, hP⟩
     obtain ⟨t, hφt, -⟩ := exists_splitIsotypicSpace_of_isSphericalOff D.finite_levelPlaces hP
     have hN : (𝒞).splitIsotypicSpace t ∈ D.eigensystems w :=
@@ -368,16 +365,13 @@ theorem isInternal_isotypicPart [Finite J] [FiniteDimensional ℂ W] {B : W →�
     (R := ℂ) (M := D.formsOfPrincipalLevel w) (A := D.isotypicPart w) h1 h2
   exact key
 
-include hS in
-/-- When the coefficients are finite-dimensional and the finitely many places `w j` lie off the
-type, there are finitely many eigensystems. -/
+/-- When the coefficients are finite-dimensional and there are finitely many places `w j`, there
+are finitely many eigensystems. -/
 theorem finite_eigensystems [Finite J] [FiniteDimensional ℂ W] : (D.eigensystems w).Finite := by
-  have := D.finiteDimensional_formsOfPrincipalLevel hS
-  let := iSupIndep.fintypeNeBotOfFiniteDimensional (R := ℂ) (M := D.formsOfPrincipalLevel w)
-    (D.iSupIndep_isotypicPart (w := w))
-  exact Set.finite_coe_iff.1 <| Finite.of_injective
-    (fun N : D.eigensystems w ↦ (⟨N, D.isotypicPart_ne_bot N⟩ : {N // D.isotypicPart w N ≠ ⊥}))
-    fun _ _ h ↦ congrArg Subtype.val h
+  have := D.finiteDimensional_formsOfPrincipalLevel (w := w)
+  have := (IsNoetherian.iff_fg (K := ℂ) (V := D.formsOfPrincipalLevel w)).2 this
+  exact Set.finite_coe_iff.1
+    (WellFoundedGT.finite_of_iSupIndep (D.iSupIndep_isotypicPart (w := w)) D.isotypicPart_ne_bot)
 
 /-! ### The Hecke algebra -/
 
@@ -468,48 +462,40 @@ theorem mem_heckeAlgebra {h : DirectSum.IsInternal (D.isotypicPart w)} {hj : Fun
         (Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).endPreserving ℂ :=
   Iff.rfl
 
-/-- **The Hecke algebra is closed** in the functions on the eigensystems, when there are finitely
-many eigensystems and the lattice is cut out by the conditions `‖ev i φ‖ ≤ 1` for a family of
-`j`-semilinear functionals `ev i`. -/
-theorem isClosed_heckeAlgebra [Finite (D.eigensystems w)]
-    (h : DirectSum.IsInternal (D.isotypicPart w)) (hj : Function.Surjective j)
+/-- **The Hecke algebra is closed** in the functions on the eigensystems, when the lattice is cut
+out by the conditions `‖ev i φ‖ ≤ 1` for a family of `j`-semilinear functionals `ev i`. -/
+theorem isClosed_heckeAlgebra (h : DirectSum.IsInternal (D.isotypicPart w))
+    (hj : Function.Surjective j)
     {Λ : Submodule 𝒪 (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))} {ι : Type*}
     (ev : ι → coindV V.finiteRationalEmbedding (V.coefficientRep ρ) →ₛₗ[j] F)
     (hΛ : ∀ φ, φ ∈ Λ ↔ ∀ i, ‖ev i φ‖ ≤ 1) :
     IsClosed (D.heckeAlgebra w h hj Λ : Set (D.eigensystems w → F)) := by
   classical
-  have := Fintype.ofFinite (D.eigensystems w)
-  -- `P N` is the projection to the eigensystem `N`; the projections add up to the identity
-  let P (N : D.eigensystems w) : Module.End ℂ (D.formsOfPrincipalLevel w) :=
-    h.diagonalAlgHom (Pi.single N 1)
-  have hP (y : D.formsOfPrincipalLevel w) : ∑ N, P N y = y := by
-    have h1 : ∑ N, (Pi.single N 1 : D.eigensystems w → ℂ) = 1 := Finset.univ_sum_single 1
-    rw [← LinearMap.sum_apply, ← map_sum, h1, map_one, one_apply_eq_self]
   -- membership in the Hecke algebra is the preservation of the lattice, viewed over `ℕ`
-  let φ : (D.eigensystems w → F) →ₐ[ℕ] Module.End ℂ (D.formsOfPrincipalLevel w) :=
-    { D.eigenAction w h hj with
-      commutes' := fun r ↦ by
-        rw [eq_natCast, eq_natCast]
-        exact map_natCast (D.eigenAction w h hj) r }
-  have hφ (t) : φ t = D.eigenAction w h hj t := rfl
-  have hset : (D.heckeAlgebra w h hj Λ : Set (D.eigensystems w → F)) = Subalgebra.comap φ
-      (((Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).restrictScalars
-        ℕ).endPreserving ℂ) := by
+  have hset : (D.heckeAlgebra w h hj Λ : Set (D.eigensystems w → F)) =
+      Subalgebra.comap (D.eigenAction w h hj).toNatAlgHom
+        (((Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).restrictScalars
+          ℕ).endPreserving ℂ) := by
     ext t
     simp only [SetLike.mem_coe, mem_heckeAlgebra, Subalgebra.mem_comap, mem_endPreserving,
-      restrictScalars_mem, hφ]
+      restrictScalars_mem, RingHom.toNatAlgHom_apply]
   rw [hset]
-  refine AlgHom.isClosed_comap_endPreserving_of_eval_sum φ
+  refine AlgHom.isClosed_comap_endPreserving_of_eval_sum _
     ((Λ.comap ((D.formsOfPrincipalLevel w).subtype.restrictScalars 𝒪)).restrictScalars ℕ)
     (fun i y ↦ ev i y) (fun _ ↦ Metric.closedBall 0 1) (fun y ↦ by simp [hΛ])
-    (fun _ ↦ Metric.isClosed_closedBall) fun y _ i ↦ ⟨Finset.univ, fun N ↦ ev i (P N y), fun t ↦ ?_⟩
-  -- `t` acts on `P N y` as the scalar `j⁻¹ (t N)`
-  rw [hφ]
-  conv_lhs => rw [← hP y]
-  rw [map_sum, Submodule.coe_sum, map_sum]
+    (fun _ ↦ Metric.isClosed_closedBall) fun y _ i ↦ ?_
+  -- `y` is a finite sum of forms `f N` in the eigensystems `N`, on which `t` acts as `j⁻¹ (t N)`
+  obtain ⟨f, hf, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ y).1
+    (h.submodule_iSup_eq_top.ge Submodule.mem_top)
+  refine ⟨f.support, fun N ↦ ev i (f N), fun t ↦ ?_⟩
+  rw [Finsupp.sum, map_sum, Submodule.coe_sum, map_sum]
   refine Finset.sum_congr rfl fun N _ ↦ ?_
-  rw [D.eigenAction_apply_of_mem h hj t (h.diagonalAlgHom_single_one_mem N y), Submodule.coe_smul,
-    map_smulₛₗ, ← RingEquiv.ofBijective_apply j ⟨j.injective, hj⟩, RingEquiv.apply_symm_apply]
+  -- `toNatAlgHom` applies `eigenAction` (`RingHom.toNatAlgHom_apply` is `rfl`, but `rw` cannot use
+  -- it: the `ℕ`-algebra instances it carries are not reducibly those of the goal)
+  refine (congrArg (fun y : D.formsOfPrincipalLevel w ↦ ev i y)
+    (D.eigenAction_apply_of_mem h hj t (hf N))).trans ?_
+  rw [Submodule.coe_smul, map_smulₛₗ,
+    ← RingEquiv.ofBijective_apply j ⟨j.injective, hj⟩, RingEquiv.apply_symm_apply]
 
 end Hecke
 
@@ -531,10 +517,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
 
 local notation "σ" => fun τ : InfinitePlace E ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))
 
-/-- **The Hecke algebra of the integral forms is closed** when there are finitely many
-eigensystems. -/
-theorem isClosed_heckeAlgebra_integralFormsAt [Finite (D.eigensystems w)]
-    (h : DirectSum.IsInternal (D.isotypicPart w)) (hj : Function.Surjective j)
+/-- **The Hecke algebra of the integral forms is closed.** -/
+theorem isClosed_heckeAlgebra_integralFormsAt (h : DirectSum.IsInternal (D.isotypicPart w))
+    (hj : Function.Surjective j)
     (d : finiteAdelicUnitaryGroup E (Fin n)) :
     IsClosed (D.heckeAlgebra w h hj (Φ.integralFormsAt μ e p j d) :
       Set (D.eigensystems w → F)) := by

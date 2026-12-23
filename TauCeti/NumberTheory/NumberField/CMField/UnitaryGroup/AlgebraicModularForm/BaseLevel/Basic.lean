@@ -59,7 +59,7 @@ every lattice of forms cut out by ultrametric conditions on values, such as the 
   places off `S`, no two conjugate, is surjective on `K_S`.
 * `exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel`, in the namespace
   `TauCeti.FramedHermitianSpace.BaseLevel`: the forms of principal level at finitely many places
-  off `S` are forms of a unitary level.
+  are forms of a unitary level.
 * `TauCeti.FramedHermitianSpace.BaseLevel.residueRep_unique`: the residue action is the only one
   through which `K_S` acts by right translation.
 * `TauCeti.FramedHermitianSpace.BaseLevel.mem_formsOfBaseLevel_iff_forall_residueRep_eq`: the
@@ -250,10 +250,9 @@ theorem mem_formsOfPrincipalLevel_iff {f : coindV V.finiteRationalEmbedding (V.c
     fun h ⟨_, k, hk, hkg⟩ ↦ hkg ▸ h k hk⟩
 
 variable {w} in
-/-- The forms of principal level at finitely many places `w j` off the type are forms of level
-`(L, χ)` for some unitary level `L` and character `χ` of `L`. -/
-theorem exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel [Finite J]
-    (hS : ∀ j, w j ∉ D.places) :
+/-- The forms of principal level at finitely many places `w j` are forms of level `(L, χ)` for
+some unitary level `L` and character `χ` of `L`. -/
+theorem exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel [Finite J] :
     ∃ (L : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : L →* R),
       IsUnitaryLevel L ∧ D.formsOfPrincipalLevel w ≤ V.algebraicModularFormsOfLevel ρ L χ := by
   -- `L` is the intersection of the open subgroup of the base data with the elements of `K₀`
@@ -282,9 +281,16 @@ theorem exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel [Finite J]
         ⟨_, hk₁.1⟩ * ⟨_, (D.mem_awayLevel_iff.1 hk₂).1⟩ :=
       Subtype.ext
         (cut_mul_cut_compl D.preimage_conjPlace_places (k : finiteAdelicUnitaryGroup E ι)).symm
-    rw [hmul, map_mul, residuePi_eq_one_of_mem_supportedOn _ hS hk₁.2, one_mul] at hk
     rw [residueHom_apply]
-    exact hk
+    funext i
+    rw [residuePi_apply, Pi.one_apply]
+    by_cases hi : w i ∈ D.places
+    · exact residueProj_eq_one_of_mem_supportedOn (cut_mem_supportedOn _ _)
+        (Set.notMem_compl_iff.2 hi)
+    · have hki := congrFun hk i
+      rw [hmul, map_mul, Pi.mul_apply, residuePi_apply, residuePi_apply,
+        residueProj_eq_one_of_mem_supportedOn hk₁.2 hi, one_mul] at hki
+      exact hki
   have hfix : 𝒞 (cut E ι D.placesᶜ D.preimage_conjPlace_compl_places k) f = f :=
     hf.2 ⟨_, hk₂⟩ hred
   have h₁ := hχ f hf.1 (Subgroup.inclusion inf_le_left k)
