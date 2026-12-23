@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Robin.Form
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Analysis.ODE.Sturm
 import TauCeti.Analysis.PDE.Neumann.Interval
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
@@ -209,14 +209,14 @@ private theorem isRobinEigensolution_of_eq_integral (hL : 0 ≤ L) {r : ℝ → 
       fun t ↦ r 0 - ∫ s in (0 : ℝ)..t, (-(μ * r 0) + ∫ x in (0 : ℝ)..s, lam * r x) := by
   set g : ℝ → ℝ := fun s ↦ -(μ * r 0) + ∫ x in (0 : ℝ)..s, lam * r x
   have hrl : Continuous fun x ↦ lam * r x := hr.const_mul lam
-  have hg : ContDiff ℝ 1 g := contDiff_const.add (hrl.contDiff_primitive 0)
+  have hg : ContDiff ℝ 1 g := contDiff_const.add (hrl.contDiff_one_primitive 0)
   have hgd (t : ℝ) : deriv g t = lam * r t :=
     ((hrl.integral_hasStrictDerivAt 0 t).hasDerivAt.const_add _).deriv
   have hderiv : deriv (fun t ↦ r 0 - ∫ s in (0 : ℝ)..t, g s) = fun t ↦ -g t :=
     funext fun t ↦ ((hg.continuous.integral_hasStrictDerivAt 0 t).hasDerivAt.const_sub _).deriv
   refine ⟨?_, fun x hx ↦ ?_, ?_, ?_⟩
   · rw [← one_add_one_eq_two]
-    exact contDiff_const.sub (intervalIntegral.contDiff_primitive_of_contDiff (n := 1) hg 0)
+    exact contDiff_const.sub (hg.contDiff_add_one_integral (k := 1) 0)
   · rw [iteratedDeriv_succ, iteratedDeriv_one, hderiv, deriv.fun_neg, hgd, ← h x hx]
   · rw [hderiv, intervalIntegral.integral_same, sub_zero]
     simp only [g, intervalIntegral.integral_same, add_zero, neg_neg]
