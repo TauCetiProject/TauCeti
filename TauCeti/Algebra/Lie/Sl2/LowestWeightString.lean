@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Rat
 public import TauCeti.Algebra.Lie.Sl2.WeightString
 
 /-!

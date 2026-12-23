@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.InnerAutomorphism
-public import TauCeti.LinearAlgebra.End.Exp
 
 /-!
 # Inner automorphisms as exponentials of locally nilpotent operators
