@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
@@ -43,7 +44,8 @@ also described without the discontinuous argument, by the continuous strict ineq
   conjunction `TauCeti.deltaDomain_basic`.
 * `TauCeti.circleMap_mem_deltaDomain`: the circle about `1` through a point `z` of `Δ(φ, R)`
   stays in `Δ(φ, R)` on the side of `z` away from the excluded sector, as far as the real point
-  `1 - ‖z - 1‖`.
+  `1 - ‖z - 1‖`; `TauCeti.ofReal_mem_deltaDomain_of_abs_le`: so do the real points `x` with
+  `|x| ≤ 1 - ‖1 - z‖`.
 * `TauCeti.deltaDomainAt_eq_image`: for `ζ ≠ 0`, the Δ-domain at `ζ` is the image of `Δ(φ, R)`
   under multiplication by `ζ`; `TauCeti.isOpen_deltaDomainAt`,
   `TauCeti.starConvex_deltaDomainAt`, `TauCeti.ball_subset_deltaDomainAt` and
@@ -255,12 +257,9 @@ theorem circleMap_mem_deltaDomain (hz : z ∈ deltaDomain φ R) {θ : ℝ}
     have hcos : Real.cos θ ≤ Real.cos (arg (z - 1)) := by
       rw [← Real.cos_abs θ, ← Real.cos_abs (arg (z - 1))]
       exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) hθπ hθ
-    have hzc : circleMap 1 ‖z - 1‖ (arg (z - 1)) = z := by
-      rw [circleMap, norm_mul_exp_arg_mul_I]
-      ring
     have hle : ‖circleMap 1 ‖z - 1‖ θ‖ ^ 2 ≤ ‖z‖ ^ 2 := by
       have h := hsq (arg (z - 1))
-      rw [hzc] at h
+      rw [circleMap_norm_sub_arg_sub] at h
       rw [hsq, h]
       nlinarith
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hle |>.trans_lt hz.1
@@ -268,6 +267,19 @@ theorem circleMap_mem_deltaDomain (hz : z ∈ deltaDomain φ R) {θ : ℝ}
     exact hw.elim hr.ne' (exp_ne_zero _)
   · rw [hw, abs_arg_ofReal_mul_exp_mul_I hr hθπ]
     exact hz.2.2.trans_le hθ
+
+/-- **Real points below an arc.** The real points `x` with `|x| ≤ 1 - ‖1 - z‖` lie in `Δ(φ, R)`
+with `z`: they are real and less than `1`, and no farther from `0` than `z`. In particular the
+real segment `[0, 1 - ‖1 - z‖]`, which ends where the arc of `TauCeti.circleMap_mem_deltaDomain`
+does, lies in `Δ(φ, R)`. -/
+theorem ofReal_mem_deltaDomain_of_abs_le (hz : z ∈ deltaDomain φ R)
+    (hx : |x| ≤ 1 - ‖1 - z‖) : (x : ℂ) ∈ deltaDomain φ R := by
+  obtain ⟨hzR, hz1, hzφ⟩ := mem_deltaDomain.1 hz
+  have hr : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hz1.symm)
+  have := norm_sub_norm_le (1 : ℂ) z
+  rw [norm_one] at this
+  exact ofReal_mem_deltaDomain (hzφ.trans_le (abs_arg_le_pi _))
+    (by linarith [le_abs_self x]) (by linarith)
 
 /-! ### The Δ-domain at a point -/
 
