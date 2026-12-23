@@ -74,14 +74,13 @@ theorem exists_forall_surjOn_sum_iterate_derivative [CharZero k] {N : ℕ} (b : 
         Filter.atTop_le_cofinite
   refine ⟨ρ, hρ, m₀, fun m hm ↦ ?_⟩
   let T : k⸨X⸩ →ₗ[k] k⸨X⸩ :=
-    { toFun g := ∑ i ∈ Finset.range N, (derivative k)^[i] (b i * g)
-      map_add' f g := by
-        simp only [mul_add, iterate_map_add, Finset.sum_add_distrib]
-      map_smul' c g := by
-        simp only [mul_smul_comm, ← FunLike.coe_pow_eq_iterate, map_smul, Finset.smul_sum,
-          RingHom.id_apply] }
+    ∑ i ∈ Finset.range N, (derivative k ^ i) ∘ₗ LinearMap.mulLeft k (b i)
+  have hT (g : k⸨X⸩) : T g = ∑ i ∈ Finset.range N, (derivative k)^[i] (b i * g) := by
+    simp [T, pow_apply_eq_iterate]
+  simp only [← hT]
   refine surjOn_lattice (R := k) T (fun n f hf ↦ ?_) fun n w ↦ ?_
-  · refine Submodule.sum_mem (lattice k k (m - ρ + n)) (t := Finset.range N) fun i hi ↦ ?_
+  · rw [hT]
+    refine Submodule.sum_mem _ fun i hi ↦ ?_
     have := iterate_derivative_mem_lattice (mul_mem_lattice (hρ i (Finset.mem_range.1 hi)) hf) i
     rwa [show (i : ℤ) - ρ + (m + n) - i = m - ρ + n by ring] at this
   · have h := hm₀ (m + n) (by lia)
@@ -89,8 +88,8 @@ theorem exists_forall_surjOn_sum_iterate_derivative [CharZero k] {N : ℕ} (b : 
       (ascPochhammer k i).eval ((m + n - ρ + 1 : ℤ) : k))⁻¹ * w, ?_⟩
     have hexp (i : ℕ) : m + n - ρ + i - (m + n) = i - ρ := by ring
     rw [show m - ρ + (n : ℤ) = m + n - ρ by ring]
-    simp only [T, LinearMap.coe_mk, AddHom.coe_mk, HahnSeries.coeff_sum,
-      _root_.LaurentSeries.coeff_iterate_derivative_mul_single, hexp]
+    simp only [hT, HahnSeries.coeff_sum, _root_.LaurentSeries.coeff_iterate_derivative_mul_single,
+      hexp]
     rw [← Finset.sum_mul, mul_inv_cancel_left₀ h]
 
 end TauCeti.LaurentSeries
