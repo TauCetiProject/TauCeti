@@ -7,31 +7,34 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
 # Gradients of exponential compositions
 
 For a real function `φ` on a real Hilbert space `E` and a scalar `c : ℝ`, the chain rule
 `∇ (fun y ↦ exp (c * φ y)) x = (c * exp (c * φ x)) • ∇ φ x` holds without any differentiability
-hypothesis on `φ`: both sides vanish when `c = 0` or when `φ` is not differentiable at `x`
-(since `φ = c⁻¹ * log (exp (c * φ))`).
+hypothesis on `φ`. When `c = 0` the weight is the constant `1` and both sides vanish. When
+`c ≠ 0` and `φ` is not differentiable at `x`, both sides vanish as well, since then
+`φ = c⁻¹ * log (exp (c * φ))` shows that the weight is not differentiable at `x` either.
 
 This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a differentiability
-hypothesis), and generalizes `TauCeti.gradient_exp_inner` (the specialization `φ = inner ℝ u`).
+hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`),
+which is proved here from it.
 
 ## Main results
 
 * `TauCeti.gradient_exp_const_mul`: unconditional gradient chain rule for `y ↦ exp (c * φ y)`.
+* `TauCeti.gradient_exp_inner`: the gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)`.
 * `TauCeti.norm_gradient_exp_const_mul_le`: pointwise gradient norm bound
   `‖∇ (fun y ↦ exp (c * φ y)) x‖ ≤ c * exp (c * M) * L` for `0 ≤ c`, `φ x ≤ M`, `‖∇ φ x‖ ≤ L`.
 -/
 
 public section
 
-open scoped Gradient
+open scoped Gradient RealInnerProductSpace
 
 namespace TauCeti
 
@@ -42,7 +45,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 hypothesis on `φ`.
 
 This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a differentiability
-hypothesis), and generalizes `TauCeti.gradient_exp_inner` (the specialization `φ = inner ℝ u`).
+hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`).
 The `[CompleteSpace E]` assumption is required by the definition of `gradient` via Riesz
 representation. -/
 theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
@@ -52,21 +55,18 @@ theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
     simp only [zero_mul, Real.exp_zero, zero_smul]
     exact gradient_const (c := (1 : ℝ)) (x := x)
   · by_cases hφ : DifferentiableAt ℝ φ x
-    · have hfd : HasFDerivAt (fun y ↦ Real.exp (c * φ y))
-          ((c * Real.exp (c * φ x)) • fderiv ℝ φ x) x :=
-        (hφ.hasFDerivAt.const_mul c).exp.congr_fderiv (by rw [smul_smul, mul_comm])
-      have hgr : HasGradientAt (fun y ↦ Real.exp (c * φ y))
-          ((c * Real.exp (c * φ x)) • ∇ φ x) x :=
-        hasGradientAt_iff_hasFDerivAt.2 <| by
-          rw [map_smul, ← (hasGradientAt_iff_hasFDerivAt.1 hφ.hasGradientAt).fderiv]
-          exact hfd
-      exact hgr.gradient
+    · exact ((Real.hasDerivAt_exp_mul c (φ x)).comp_hasGradientAt hφ.hasGradientAt).gradient
     · have hng : ¬ DifferentiableAt ℝ (fun y ↦ Real.exp (c * φ y)) x := fun hg ↦ by
         have hlog := ((Real.differentiableAt_log (Real.exp_pos _).ne').comp x hg).const_mul c⁻¹
         refine hφ (hlog.congr_of_eventuallyEq (.of_forall fun y ↦ ?_))
         simp [Real.log_exp, inv_mul_cancel_left₀ hc]
       rw [gradient_eq_zero_of_not_differentiableAt hng,
         gradient_eq_zero_of_not_differentiableAt hφ, smul_zero]
+
+/-- The gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)` is `α exp (α ⟪u, x⟫) • u`. -/
+@[simp] theorem gradient_exp_inner (α : ℝ) (u x : E) :
+    ∇ (fun y : E ↦ Real.exp (α * ⟪u, y⟫)) x = (α * Real.exp (α * ⟪u, x⟫)) • u := by
+  rw [gradient_exp_const_mul, gradient_inner_const_left]
 
 /-- Pointwise gradient norm bound for an exponential weight `y ↦ exp (c * φ y)` when `0 ≤ c`,
 `φ x ≤ M`, and `‖∇ φ x‖ ≤ L`. -/

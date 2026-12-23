@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Calculus.Gradient.Exp
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
+public import TauCeti.Analysis.InnerProductSpace.ReInner
 
 /-!
 # Auxiliary inequalities and weighted energy estimate for Davies–Gaffney bounds
@@ -50,6 +51,13 @@ theorem daviesGaffneyRate_pos {lam Lam : ℝ} (hlam : 0 < lam) (hLam : 0 < Lam) 
   rw [daviesGaffneyRate_def]
   positivity
 
+/-- Nonnegativity of the Davies–Gaffney decay rate `c = √λ / (4 Λ)` when `0 ≤ Lam`
+(no hypothesis on `lam` is needed, since `Real.sqrt` is nonnegative). -/
+theorem daviesGaffneyRate_nonneg (lam : ℝ) {Lam : ℝ} (hLam : 0 ≤ Lam) :
+    0 ≤ daviesGaffneyRate lam Lam := by
+  rw [daviesGaffneyRate_def]
+  positivity
+
 /-- Cancellation of the boundedness constant `Lam` in `daviesGaffneyRate lam Lam * Lam`:
 when `Lam ≠ 0`, `daviesGaffneyRate lam Lam * Lam = √lam / 4`. -/
 theorem daviesGaffneyRate_mul {lam Lam : ℝ} (hLam : Lam ≠ 0) :
@@ -79,58 +87,41 @@ theorem two_mul_daviesGaffneyRate_div_le {lam Lam t a b : ℝ} (hlam : 0 ≤ lam
         Real.sq_sqrt hlam]
     linarith
 
-/-- Pointwise weighted coercivity lower bound in a complex inner product space `F`:
-if `0 ≤ ψ`, `lam * ‖gu‖ ^ 2 ≤ (⟪w, gu⟫_ℂ).re`, and `‖w‖ ≤ Lam * ‖gu‖`, then
-`lam * ψ * ‖gu‖ ^ 2 - Lam * ‖gu‖ * ‖v‖ ≤ (⟪w, (ψ : ℂ) • gu + v⟫_ℂ).re`.
-In the Davies–Gaffney application, `w = A(x) ∇u(x)`, `gu = ∇u(x)`, `ψ` is the weight, and
-`v = u(x) • ∇ψ(x)` is the cross-term vector. -/
-theorem sub_le_re_inner_smul_add {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-    {lam Lam ψ : ℝ} (hψ : 0 ≤ ψ) {w gu v : F}
-    (hacc : lam * ‖gu‖ ^ 2 ≤ (⟪w, gu⟫_ℂ).re)
-    (hw : ‖w‖ ≤ Lam * ‖gu‖) :
-    lam * ψ * ‖gu‖ ^ 2 - Lam * ‖gu‖ * ‖v‖ ≤ (⟪w, (ψ : ℂ) • gu + v⟫_ℂ).re := by
-  rw [inner_add_right, inner_smul_right, Complex.add_re, Complex.re_ofReal_mul]
-  have hmain := mul_le_mul_of_nonneg_left hacc hψ
-  have hle : ‖⟪w, v⟫_ℂ‖ ≤ Lam * ‖gu‖ * ‖v‖ :=
-    (norm_inner_le_norm w v).trans (mul_le_mul_of_nonneg_right hw (norm_nonneg v))
-  linarith [(abs_le.mp (le_trans (Complex.abs_re_le_norm _) hle)).1]
-
 /-- Pointwise weighted coercivity lower bound against the Davies–Gaffney test vector
-`(ψ : ℂ) • gu + ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)`:
-if `0 ≤ ψ`, `0 ≤ α`, `‖g‖ ≤ 1`, `lam * ‖gu‖ ^ 2 ≤ (⟪w, gu⟫_ℂ).re`, and `‖w‖ ≤ Lam * ‖gu‖`,
-then `lam * ψ * ‖gu‖ ^ 2 - 2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ ≤
+`(ψ : ℂ) • gu + ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)`, for a weight parameter `α` of
+either sign: if `0 ≤ ψ`, `‖g‖ ≤ 1`, `lam * ‖gu‖ ^ 2 ≤ (⟪w, gu⟫_ℂ).re`, and `‖w‖ ≤ Lam * ‖gu‖`,
+then `lam * ψ * ‖gu‖ ^ 2 - 2 * |α| * Lam * ψ * ‖gu‖ * ‖ux‖ ≤
 (⟪w, (ψ : ℂ) • gu + ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re`.
 In the Davies–Gaffney application, `w = A(x) ∇u(x)`, `gu = ∇u(x)`, `ux = u(x)`, `ψ` is the
 exponential weight `exp (2 α φ(x))`, and `g = ∇φ(x)`. -/
 theorem sub_le_re_inner_smul_add_ofRealCLM {ι : Type*} [Fintype ι] {lam Lam ψ α : ℝ}
-    (hψ : 0 ≤ ψ) (hα : 0 ≤ α) {w gu : EuclideanSpace ℂ ι}
+    (hψ : 0 ≤ ψ) {w gu : EuclideanSpace ℂ ι}
     (hacc : lam * ‖gu‖ ^ 2 ≤ (⟪w, gu⟫_ℂ).re)
     (hw : ‖w‖ ≤ Lam * ‖gu‖)
     {g : EuclideanSpace ℝ ι} (hg : ‖g‖ ≤ 1) (ux : ℂ) :
-    lam * ψ * ‖gu‖ ^ 2 - 2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ ≤
+    lam * ψ * ‖gu‖ ^ 2 - 2 * |α| * Lam * ψ * ‖gu‖ * ‖ux‖ ≤
       (⟪w, (ψ : ℂ) • gu + ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re := by
-  have hbase := sub_le_re_inner_smul_add hψ hacc hw
+  have hbase := TauCeti.sub_le_re_inner_smul_add hψ hacc hw
     (v := ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g))
-  by_cases hgu : gu = 0
-  · subst hgu; simpa using hbase
-  have hLam : 0 ≤ Lam := by
-    nlinarith [hw, norm_nonneg w, norm_pos_iff.mpr hgu]
-  have hnorm_vec : ‖ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)‖ ≤ 2 * α * ψ * ‖ux‖ := by
-    rw [norm_smul, EuclideanSpace.norm_ofRealCLM, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg (by positivity)]
-    exact (by gcongr : ‖ux‖ * (2 * α * ψ * ‖g‖) ≤ ‖ux‖ * (2 * α * ψ * 1)).trans_eq (by ring)
-  have hcross : Lam * ‖gu‖ * ‖ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)‖ ≤
-      2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ :=
-    (by gcongr : Lam * ‖gu‖ * _ ≤ Lam * ‖gu‖ * (2 * α * ψ * ‖ux‖)).trans_eq (by ring)
+  have hnorm_vec : ‖ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)‖ ≤ 2 * |α| * ψ * ‖ux‖ := by
+    rw [norm_smul, EuclideanSpace.norm_ofRealCLM, norm_smul, Real.norm_eq_abs, abs_mul, abs_mul,
+      abs_of_nonneg hψ, abs_two]
+    exact (by gcongr : ‖ux‖ * (2 * |α| * ψ * ‖g‖) ≤ ‖ux‖ * (2 * |α| * ψ * 1)).trans_eq (by ring)
+  have hcross := mul_le_mul_of_nonneg_left hnorm_vec ((norm_nonneg w).trans hw)
   linarith
 
 /-- Integrated Davies–Gaffney weighted energy estimate for `ψ(x) = exp (2 * (c / t) * φ(x))`
 with `c = daviesGaffneyRate lam Lam`: if `0 ≤ lam`, `lam * ‖gu x‖ ^ 2 ≤ (⟪w x, gu x⟫_ℂ).re`
-a.e., `‖w x‖ ≤ Lam * ‖gu x‖` a.e., `‖∇ φ x‖ ≤ 1` a.e., and the weighted `L²` norms and
-weighted form integrand are integrable with respect to `μ`, then
+a.e., `‖w x‖ ≤ Lam * ‖gu x‖` a.e., `‖∇ φ x‖ ≤ 1` a.e., and the weighted `L²` norm of `u` and
+the weighted form integrand are integrable with respect to `μ`, then
 `(3 / 4) * ∫ ψ ‖u‖² + (3 * lam / 4) * t² * ∫ ψ ‖gu‖² ≤ ∫ ψ ‖u‖² + t² * ∫ Re ⟪w, ψ • gu + u • ∇ψ⟫`.
-In the §12.1 off-diagonal argument, `w = A ∇u` and `gu = ∇u`, so the right-hand side is
-`Re (⟨u, ψ u⟩ + t² J(u, ψ u))`. -/
+No integrability of the weighted gradient term `ψ ‖gu‖²` is assumed.
+
+This is the energy step of Davies' exponential-conjugation argument for off-diagonal bounds of
+the resolvent of a uniformly elliptic operator `L = -div A ∇`. With `w = A ∇u` and `gu = ∇u`,
+and writing `J(u, v) = ∫ ⟪A ∇u, ∇v⟫` for the sesquilinear form of `L`, the right-hand side equals
+`Re (⟨u, ψ u⟩ + t² J(u, ψ u))`. This identification (not proved here) uses that `ψ u` lies in
+the form domain with weak gradient `ψ ∇u + u ∇ψ`. -/
 theorem daviesGaffney_weighted_energy_le {ι : Type*} [Fintype ι]
     [MeasurableSpace (EuclideanSpace ℝ ι)]
     {μ : MeasureTheory.Measure (EuclideanSpace ℝ ι)}
@@ -142,8 +133,6 @@ theorem daviesGaffney_weighted_energy_le {ι : Type*} [Fintype ι]
     (hφ : ∀ᵐ x ∂μ, ‖∇ φ x‖ ≤ 1)
     (hu_int : MeasureTheory.Integrable
       (fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) * ‖u x‖ ^ 2) μ)
-    (hgu_int : MeasureTheory.Integrable
-      (fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) * ‖gu x‖ ^ 2) μ)
     (hform_int : MeasureTheory.Integrable (fun x ↦ (⟪w x,
       (Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) : ℂ) • gu x +
       u x • EuclideanSpace.ofRealCLM
@@ -158,36 +147,28 @@ theorem daviesGaffney_weighted_energy_le {ι : Type*} [Fintype ι]
             (∇ (fun y ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ y)) x)⟫_ℂ).re ∂μ := by
   set α := daviesGaffneyRate lam Lam / t
   set ψ : EuclideanSpace ℝ ι → ℝ := fun x ↦ Real.exp (2 * α * φ x)
-  have hpt : ∀ᵐ x ∂μ, (3 / 4) * (ψ x * ‖u x‖ ^ 2) + (3 * lam / 4) * t ^ 2 * (ψ x * ‖gu x‖ ^ 2) ≤
-      ψ x * ‖u x‖ ^ 2 + t ^ 2 * (⟪w x,
+  have hpt : ∀ᵐ x ∂μ, (3 * lam / 4) * t ^ 2 * (ψ x * ‖gu x‖ ^ 2) ≤
+      (1 / 4) * (ψ x * ‖u x‖ ^ 2) + t ^ 2 * (⟪w x,
         (ψ x : ℂ) • gu x + u x • EuclideanSpace.ofRealCLM (∇ ψ x)⟫_ℂ).re := by
     filter_upwards [hacc, hw, hφ] with x haccx hwx hφx
     have hψ : 0 ≤ ψ x := Real.exp_nonneg _
     rw [gradient_exp_const_mul φ (2 * α) x]
-    have hcoerc : lam * ψ x * ‖gu x‖ ^ 2 - 2 * |α| * Lam * ψ x * ‖gu x‖ * ‖u x‖ ≤
-        (⟪w x, (ψ x : ℂ) • gu x +
-          u x • EuclideanSpace.ofRealCLM ((2 * α * ψ x) • ∇ φ x)⟫_ℂ).re := by
-      rcases le_total 0 α with hα | hα
-      · rw [abs_of_nonneg hα]; exact sub_le_re_inner_smul_add_ofRealCLM hψ hα haccx hwx hφx (u x)
-      · have hneg : (2 * α * ψ x) • ∇ φ x = (2 * (-α) * ψ x) • (-∇ φ x) := by
-          rw [smul_neg, ← neg_smul]; congr 1; ring
-        rw [abs_of_nonpos hα, hneg]
-        exact sub_le_re_inner_smul_add_ofRealCLM hψ (neg_nonneg.mpr hα) haccx hwx
-          (by simpa using hφx) (u x)
+    have hcoerc := sub_le_re_inner_smul_add_ofRealCLM (α := α) hψ haccx hwx hφx (u x)
     have hamgm : 2 * |α| * Lam * t ^ 2 * ‖gu x‖ * ‖u x‖ ≤
         (lam / 4) * t ^ 2 * ‖gu x‖ ^ 2 + (1 / 4) * ‖u x‖ ^ 2 := by
       by_cases hgu0 : gu x = 0
       · simp only [hgu0, norm_zero, mul_zero, zero_mul]; positivity
-      have hLam : 0 ≤ Lam := by nlinarith [hwx, norm_nonneg (w x), norm_pos_iff.mpr hgu0]
-      have hrate : 0 ≤ daviesGaffneyRate lam Lam := by rw [daviesGaffneyRate_def]; positivity
-      rw [abs_div, abs_of_nonneg hrate, ← sq_abs t]
+      have hLam : 0 ≤ Lam :=
+        nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hwx) (norm_pos_iff.mpr hgu0)
+      rw [abs_div, abs_of_nonneg (daviesGaffneyRate_nonneg lam hLam), ← sq_abs t]
       exact two_mul_daviesGaffneyRate_div_le hlam
     linarith [mul_le_mul_of_nonneg_left hamgm hψ, mul_le_mul_of_nonneg_left hcoerc (sq_nonneg t)]
-  have hint := MeasureTheory.integral_mono_ae
-    ((hu_int.const_mul (3 / 4)).add (hgu_int.const_mul ((3 * lam / 4) * t ^ 2)))
-    (hu_int.add (hform_int.const_mul (t ^ 2))) hpt
-  simpa only [Pi.add_apply, MeasureTheory.integral_add (hu_int.const_mul _) (hgu_int.const_mul _),
-    MeasureTheory.integral_add hu_int (hform_int.const_mul _),
-    MeasureTheory.integral_const_mul] using hint
+  have hint := MeasureTheory.integral_mono_of_nonneg
+    (.of_forall fun x ↦ by positivity) ((hu_int.const_mul (1 / 4)).add (hform_int.const_mul _)) hpt
+  simp only [Pi.add_apply] at hint
+  rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_add (hu_int.const_mul _)
+    (hform_int.const_mul _), MeasureTheory.integral_const_mul,
+    MeasureTheory.integral_const_mul] at hint
+  linarith
 
 end TauCeti.PDE
