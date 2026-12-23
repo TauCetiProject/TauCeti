@@ -1,0 +1,426 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteRestriction
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
+
+/-!
+# Matrix coefficients and sharp data for unitary dual pairs
+
+Let `E` be a CM field with CM type `Φ` and Weil data `W`, containing a primitive fourth and a
+primitive seventh root of unity, let `s`, `s′` be sign vectors on finite index types `n`, `n′`,
+and let `b` be an automorphic character of `U(1)`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicCharacters`).
+
+For data `f, f′ ∈ 𝒮(Hom(S, T))` and `g ∈ G(s)`, the **matrix coefficient** of the pair Weil
+representation `ω_{1,b}` is `c_b(f, f′; g) = ⟨f′, ω_{1,b}(g, 1) f⟩`
+(`TauCeti.WeilData.weilMatrixCoeff`). It is compared with the vacuum coefficient
+`mc_{M,b}(γ) = (b(det γ) · Δ_f(γ)^M)⁻¹` of a finite point `γ ∈ G_f(n)`
+(`TauCeti.WeilData.vacuumCoeff`, in `UnitaryGroup/Vacuum/Coefficient.lean`).
+
+When `f, f′` are fixed by the vacuum projection `P^A` above a set `A` of finite places,
+`γ ∈ G_f(n)` is supported on `A ∪ conj A`, and `g ∈ G(s)` has finite part integral on `A`, the
+compression `P^A ω_{1,b}(γ, 1)` multiplies the image of `P^A` by `mc_{|n′|,b}(γ)`, giving
+`c_b(f, f′; γ g) = mc_{|n′|,b}(γ) · c_b(f, f′; g)`
+(`TauCeti.WeilData.weilMatrixCoeff_ofFinite_mul`).
+
+A datum `f` is **clean** (`TauCeti.WeilData.IsClean`) if all signs of `s` agree, or `f` is named
+by a Schwartz–Bruhat function above a conjugation-free set of places whose support consists of
+matrices with a left inverse at some finite place. A finite datum `f` is **sharp** for a subgroup
+`J ≤ G_f(n)` off a set `S₀` of finite places with mass `c` (`TauCeti.WeilData.IsSharp`) if
+`⟨f, f⟩ ≠ 0`, `f ∈ 𝒮_f`, `P^A f = f` for every `A` disjoint from `S₀`, `c_b(f, f; g)` equals
+`⟨f, f⟩` on `J ∩ K₀` and `0` elsewhere among points integral off `S₀`,
+`⟨f, f⟩ = [K₀ : J ∩ K₀] · c`, and `v ⊗ f` is clean for every Fock vector `v`. Sharp data force
+`K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ} ≤ J` (`IsSharp.inf_supportedOn_le`), unramifiedness of `b ∘ det` off
+`S₀` (`IsSharp.apply_detNormOneIdele_eq_one`), and the full factorization of
+`c_b(v ⊗ f, v ⊗ f; x u g)` into archimedean, unramified vacuum, and level factors
+(`IsSharp.weilMatrixCoeff_realIntegrated_mul`). The vacuum itself is sharp for `K₀` off `∅` when
+all signs of `s` agree and `b ∘ det` is trivial on `K₀` (`isSharp_dataVacuum`).
+
+## Main definitions
+
+* `TauCeti.WeilData.weilMatrixCoeff`: the matrix coefficient `⟨f′, ω_{1,b}(g, 1) f⟩`.
+* `TauCeti.WeilData.IsClean`: cleanness of a datum on `Hom(S, T)`.
+* `TauCeti.WeilData.IsSharp`: sharpness of a finite datum for a subgroup `J` off `S₀` with mass `c`.
+
+## Main results
+
+* `TauCeti.WeilData.projOn_pairWeilRep_mk_ofFinite_one`: `P^A ω_{1,b}(γ, 1) f = mc_{|n′|,b}(γ) • f`.
+* `TauCeti.WeilData.weilMatrixCoeff_ofFinite_mul`:
+  `c_b(f, f′; γ g) = mc_{|n′|,b}(γ) · c_b(f, f′; g)`.
+* `TauCeti.WeilData.isSharp_dataVacuum`: the vacuum is sharp for `K₀` off `∅` when signs agree and
+  `b ∘ det` is trivial on `K₀`.
+* `TauCeti.WeilData.IsSharp.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul`:
+  `c_b(f, f; k) = mc_{|n′|,b}(k) · ⟨f, f⟩` for `k ∈ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`.
+* `TauCeti.WeilData.IsSharp.inf_supportedOn_le`: `K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ} ≤ J`.
+* `TauCeti.WeilData.IsSharp.apply_detNormOneIdele_eq_one`: `b(det k) = 1` for
+  `k ∈ K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`.
+* `TauCeti.WeilData.IsSharp.weilMatrixCoeff_realIntegrated_mul`: factorization of
+  `c_b(v ⊗ f, v ⊗ f; x u g)`.
+
+## Attribution
+
+Adapted from `New.SiegelWeil.weilMatrixCoeff`, `New.SiegelWeil.IsClean`, `New.SiegelWeil.IsSharp`,
+`New.SiegelWeil.weilMatrixCoeff_mul` in `grh/src/Lib/SiegelWeil/RallisInner/Doubling.lean` and
+`New.SiegelWeil.IsSharp.inf_supportedOn_le`, `New.SiegelWeil.IsSharp.isUnramifiedOn`,
+`New.SiegelWeil.IsSharp.weilMatrixCoeff_integrated_mul` in
+`grh/src/Lib/SiegelWeil/RallisInner/SharpData.lean`, of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
+
+## References
+
+* S. Rallis, *Injectivity properties of liftings associated to Weil representations*,
+  Compositio Math. 52 (1984), 139–169.
+* J.-S. Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*,
+  J. Reine Angew. Math. 428 (1992), 177–217.
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix NumberField NumberField.IsCMField
+open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing ComplexConjugate
+
+namespace TauCeti.WeilData
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+
+/-! ### Matrix coefficients and vacuum-projection laws -/
+
+section MatrixCoeff
+
+variable (s : n → ℤˣ) (s' : n' → ℤˣ) (b : normOneAutomorphicCharacters E)
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+
+/-- The **matrix coefficient** `c_b(f, f′; g) = ⟨f′, ω_{1,b}(g, 1) f⟩` of the pair Weil
+representation `ω_{1,b}` on `𝒮(Hom(S, T))`. -/
+def weilMatrixCoeff (f f' : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGroup E s) : ℂ :=
+  ReproducingModel.innerSL f' (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f)
+
+/-- The defining formula of `weilMatrixCoeff`. -/
+theorem weilMatrixCoeff_def (f f' : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGroup E s) :
+    W.weilMatrixCoeff s s' b h₄ h₇ f f' g =
+      ReproducingModel.innerSL f' (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f) :=
+  (rfl)
+
+/-- At the identity `1 ∈ G(s)`, the matrix coefficient is the inner product `⟨f′, f⟩`. -/
+@[simp]
+theorem weilMatrixCoeff_one (f f' : W.spaceOfData (pairSigns s' s)) :
+    W.weilMatrixCoeff s s' b h₄ h₇ f f' 1 = ReproducingModel.innerSL f' f := by
+  rw [weilMatrixCoeff_def, Prod.mk_one_one, map_one, one_apply_eq_self]
+
+/-- If `γ ∈ G_f(n)` is supported on `A ∪ conj A` and `P^A f = f`, then
+`P^A ω_{1,b}((1, γ), 1) f = mc_{|n′|,b}(γ) • f`. -/
+theorem projOn_pairWeilRep_mk_ofFinite_one {A : Set (HeightOneSpectrum (𝓞 E))}
+    {γ : finiteAdelicUnitaryGroup E n}
+    (hγ : γ ∈ finiteAdelicUnitaryGroup.supportedOn E n (A ∪ conjPlace ⁻¹' A))
+    {f : W.spaceOfData (pairSigns s' s)} (hf : W.projOn (pairSigns s' s) A f = f) :
+    W.projOn (pairSigns s' s) A
+        (W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s γ, 1) f) =
+      W.vacuumCoeff (Fintype.card n') b γ • f := by
+  set γHom : finiteAdelicUnitaryGroup E (n' × n) :=
+    adelicUnitaryGroup.finitePart E (pairSigns s' s)
+      (adelicUnitaryGroup.onHom E s s' (adelicUnitaryGroup.ofFinite E s γ, 1)) with hγHom
+  -- `x ↦ x γ⁻¹` is `1 ⊗ (γ⁻¹)ᵀ`, and `(γ⁻¹)ᵀ` is the transpose of `γ⁻¹`.
+  have hcoe : (γHom : GL (n' × n) 𝔸ᶠ[E]) = GeneralLinearGroup.kroneckerHom
+      ((1 : GL n' 𝔸ᶠ[E]),
+        (GeneralLinearGroup.transposeMulEquiv n (γ : GL n 𝔸ᶠ[E])⁻¹).unop) := by
+    rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, inv_inv]
+    simpa only [map_one, OneMemClass.coe_one] using
+      adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom (s := s) (s' := s') γ 1
+  have hsupp : γHom ∈ finiteAdelicUnitaryGroup.supportedOn E (n' × n) (A ∪ conjPlace ⁻¹' A) :=
+    adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
+      (by rwa [adelicUnitaryGroup.finitePart_ofFinite]) (by rw [map_one]; exact one_mem _)
+  have hmult : W.finMultiplier (γHom : GL (n' × n) 𝔸ᶠ[E]) =
+      conj (W.finMultiplier (γ : GL n 𝔸ᶠ[E])) ^ Fintype.card n' := by
+    rw [hcoe, W.finMultiplier_kroneckerHom_one_left, W.finMultiplier_transpose,
+      W.finMultiplier_coe_inv]
+  -- The character `b(det γ)⁻¹` and the multiplier of `x ↦ x γ⁻¹` make up the vacuum coefficient.
+  have hscalar : (pairCharacter s s' 1 b (adelicUnitaryGroup.ofFinite E s γ, 1) : ℂ) *
+      (conj (W.finMultiplier (γHom : GL (n' × n) 𝔸ᶠ[E])))⁻¹ =
+        W.vacuumCoeff (Fintype.card n') b γ := by
+    rw [pairCharacter_apply, adelicUnitaryGroup.det_ofFinite, hmult, map_pow, Complex.conj_conj,
+      vacuumCoeff_def]
+    simp [mul_comm]
+  rw [pairWeilRep_apply, map_smul, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one,
+    ← hγHom, W.projOn_dataWeilRep_ofFinite h₄ h₇ hsupp hf, smul_smul, hscalar]
+
+/-- **Unramified factorization of matrix coefficients.** If `f, f′` are fixed by `P^A`,
+`γ ∈ G_f(n)` is supported on `A ∪ conj A`, and `g ∈ G(s)` has finite part integral on `A`, then
+`c_b(f, f′; γ g) = mc_{|n′|,b}(γ) · c_b(f, f′; g)`. -/
+theorem weilMatrixCoeff_ofFinite_mul {A : Set (HeightOneSpectrum (𝓞 E))}
+    {f f' : W.spaceOfData (pairSigns s' s)}
+    (hf : W.projOn (pairSigns s' s) A f = f) (hf' : W.projOn (pairSigns s' s) A f' = f')
+    {γ : finiteAdelicUnitaryGroup E n}
+    (hγ : γ ∈ finiteAdelicUnitaryGroup.supportedOn E n (A ∪ conjPlace ⁻¹' A))
+    {g : adelicUnitaryGroup E s}
+    (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A) :
+    W.weilMatrixCoeff s s' b h₄ h₇ f f' (adelicUnitaryGroup.ofFinite E s γ * g) =
+      W.vacuumCoeff (Fintype.card n') b γ * W.weilMatrixCoeff s s' b h₄ h₇ f f' g := by
+  have hgf : W.projOn (pairSigns s' s) A (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f) =
+      W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f := by
+    rw [← W.pairWeilRep_projOn 1 b h₄ h₇ hg (by rw [map_one]; exact one_mem _) f, hf]
+  have hprod : (adelicUnitaryGroup.ofFinite E s γ * g, (1 : adelicUnitaryGroup E s')) =
+      (adelicUnitaryGroup.ofFinite E s γ, 1) * (g, 1) := by
+    ext <;> simp
+  calc W.weilMatrixCoeff s s' b h₄ h₇ f f' (adelicUnitaryGroup.ofFinite E s γ * g)
+      = ReproducingModel.innerSL (W.projOn (pairSigns s' s) A f')
+          (W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s γ, 1)
+            (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f)) := by
+        rw [weilMatrixCoeff_def, hf', hprod, map_mul, mul_apply_eq_comp]
+    _ = ReproducingModel.innerSL f'
+          (W.projOn (pairSigns s' s) A
+            (W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s γ, 1)
+              (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f))) :=
+        W.innerSL_projOn f' _
+    _ = W.vacuumCoeff (Fintype.card n') b γ * W.weilMatrixCoeff s s' b h₄ h₇ f f' g := by
+        rw [W.projOn_pairWeilRep_mk_ofFinite_one s s' b h₄ h₇ hγ hgf, map_smul, smul_eq_mul,
+          weilMatrixCoeff_def]
+
+end MatrixCoeff
+
+/-! ### Clean data and sharp data -/
+
+/-- A datum `f ∈ 𝒮(Hom(S, T))` is **clean** if all signs of `s` are equal, or `f` is obtained by
+applying the Schrödinger operator of a Schwartz–Bruhat function `Ψ` above a conjugation-free set
+`A` of finite places such that at some finite place `w`, every matrix in the support of `Ψ` has a
+left inverse at `w`. -/
+def IsClean (s : n → ℤˣ) (s' : n' → ℤˣ) (f : W.spaceOfData (pairSigns s' s)) : Prop :=
+  (∀ i j, s i = s j) ∨
+    ∃ (A : Set (HeightOneSpectrum (𝓞 E)))
+      (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
+      (Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ) (hΨ : IsSchwartzBruhatAbove A Ψ)
+      (f₀ : W.spaceOfData (pairSigns s' s)) (w : HeightOneSpectrum (𝓞 E)),
+      f = W.schrodingerOp (pairSigns s' s) hc
+        ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f₀ ∧
+      ∀ y : n' × n → 𝔸ᶠ[E], Ψ y ≠ 0 →
+        ∃ L : Matrix n n' (w.adicCompletion E),
+          L * (Matrix.of (Function.curry y)).map (proj E w) = 1
+
+/-- Characterization of `IsClean` by its defining disjunction. -/
+theorem isClean_iff {s : n → ℤˣ} {s' : n' → ℤˣ} {f : W.spaceOfData (pairSigns s' s)} :
+    W.IsClean s s' f ↔
+      (∀ i j, s i = s j) ∨
+        ∃ (A : Set (HeightOneSpectrum (𝓞 E)))
+          (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
+          (Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ) (hΨ : IsSchwartzBruhatAbove A Ψ)
+          (f₀ : W.spaceOfData (pairSigns s' s)) (w : HeightOneSpectrum (𝓞 E)),
+          f = W.schrodingerOp (pairSigns s' s) hc
+            ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f₀ ∧
+          ∀ y : n' × n → 𝔸ᶠ[E], Ψ y ≠ 0 →
+            ∃ L : Matrix n n' (w.adicCompletion E),
+              L * (Matrix.of (Function.curry y)).map (proj E w) = 1 :=
+  Iff.rfl
+
+/-- Every datum is clean when all signs of `s` are equal. -/
+theorem isClean_of_forall_eq {s : n → ℤˣ} {s' : n' → ℤˣ} (hs : ∀ i j, s i = s j)
+    (f : W.spaceOfData (pairSigns s' s)) : W.IsClean s s' f :=
+  Or.inl hs
+
+/-- A datum obtained by applying the Schrödinger operator of a Schwartz–Bruhat function above a
+conjugation-free set of places whose support consists of matrices with a left inverse at some
+finite place is clean. -/
+theorem isClean_schrodingerOp {s : n → ℤˣ} {s' : n' → ℤˣ}
+    {A : Set (HeightOneSpectrum (𝓞 E))}
+    (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
+    {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove A Ψ)
+    (f₀ : W.spaceOfData (pairSigns s' s)) (w : HeightOneSpectrum (𝓞 E))
+    (hL : ∀ y : n' × n → 𝔸ᶠ[E], Ψ y ≠ 0 →
+      ∃ L : Matrix n n' (w.adicCompletion E),
+        L * (Matrix.of (Function.curry y)).map (proj E w) = 1) :
+    W.IsClean s s' (W.schrodingerOp (pairSigns s' s) hc
+      ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f₀) :=
+  Or.inr ⟨A, hc, Ψ, hΨ, f₀, w, rfl, hL⟩
+
+section Sharp
+
+variable [DecidableEq (InfinitePlace E)]
+
+open scoped Classical in
+/-- A datum `f ∈ 𝒮(Hom(S, T))` is **sharp** for a subgroup `J ≤ G_f(n)` off a set `S₀` of finite
+places with mass `c : ℝ`, relative to `b`, if `⟨f, f⟩ ≠ 0`, `f ∈ 𝒮_f`, `P^A f = f` for every `A`
+disjoint from `S₀`, `c_b(f, f; g)` is `⟨f, f⟩` on `J ∩ K₀` and `0` elsewhere among points integral
+off `S₀`, `⟨f, f⟩ = [K₀ : J ∩ K₀] · c`, and `v ⊗ f` is clean for every Fock vector `v`. -/
+structure IsSharp (s : n → ℤˣ) (s' : n' → ℤˣ) (b : normOneAutomorphicCharacters E)
+    {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (J : Subgroup (finiteAdelicUnitaryGroup E n)) (S₀ : Set (HeightOneSpectrum (𝓞 E)))
+    (c : ℝ) (f : W.spaceOfData (pairSigns s' s)) : Prop where
+  innerSL_self_ne_zero : ReproducingModel.innerSL f f ≠ 0
+  mem_finitePart : f ∈ W.finitePart (pairSigns s' s)
+  projOn_eq : ∀ A : Set (HeightOneSpectrum (𝓞 E)), Disjoint A S₀ →
+    W.projOn (pairSigns s' s) A f = f
+  weilMatrixCoeff_ofFinite_eq : ∀ g : finiteAdelicUnitaryGroup E n,
+    g ∈ finiteAdelicUnitaryGroup.integralOn E n S₀ᶜ →
+      W.weilMatrixCoeff s s' b h₄ h₇ f f (adelicUnitaryGroup.ofFinite E s g) =
+        if g ∈ J ⊓ integralAdelicUnitaryGroup E n then ReproducingModel.innerSL f f else 0
+  innerSL_self_eq : ReproducingModel.innerSL f f =
+    (((J ⊓ integralAdelicUnitaryGroup E n).relIndex (integralAdelicUnitaryGroup E n) : ℕ) : ℂ) *
+      (c : ℂ)
+  isClean_realIntegrated :
+    ∀ v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)),
+      W.IsClean s s' (W.realIntegrated (pairSigns s' s) v f)
+
+variable {s : n → ℤˣ} {s' : n' → ℤˣ} {b : normOneAutomorphicCharacters E}
+  {ζ₄ ζ₇ : E} {h₄ : IsPrimitiveRoot ζ₄ 4} {h₇ : IsPrimitiveRoot ζ₇ 7}
+  {J : Subgroup (finiteAdelicUnitaryGroup E n)} {S₀ : Set (HeightOneSpectrum (𝓞 E))}
+  {c : ℝ} {f : W.spaceOfData (pairSigns s' s)}
+
+/-- The vacuum is sharp for `K₀` off `∅` with mass `1` whenever all signs of `s` agree and
+`b ∘ det` is trivial on `K₀`. -/
+theorem isSharp_dataVacuum (hs : ∀ i j, s i = s j)
+    (hb : ∀ g ∈ integralAdelicUnitaryGroup E n,
+      (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E g) : ℂ) = 1) :
+    W.IsSharp s s' b h₄ h₇ (integralAdelicUnitaryGroup E n) ∅ 1
+      (W.dataVacuum (pairSigns s' s)) where
+  innerSL_self_ne_zero := by
+    rw [W.innerSL_dataVacuum, W.dataVacuum_eq, ReproducingModel.vacuum_apply_zero]
+    exact one_ne_zero
+  mem_finitePart := W.dataVacuum_mem_finitePart (pairSigns s' s)
+  projOn_eq A _ := W.projOn_dataVacuum
+  weilMatrixCoeff_ofFinite_eq g hg := by
+    have hK : g ∈ integralAdelicUnitaryGroup E n := by
+      simpa [Set.compl_empty, finiteAdelicUnitaryGroup.integralOn_univ] using hg
+    -- `g` is supported on all places, where the vacuum is fixed by `P^A`.
+    have h := W.weilMatrixCoeff_ofFinite_mul s s' b h₄ h₇ (A := Set.univ)
+      W.projOn_dataVacuum W.projOn_dataVacuum (γ := g) (by simp) (g := 1) (by simp)
+    rw [mul_one, weilMatrixCoeff_one,
+      W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup _ _ hK, hb g hK, inv_one,
+      one_mul] at h
+    simpa only [inf_idem, hK, ↓reduceIte] using h
+  innerSL_self_eq := by
+    rw [W.innerSL_dataVacuum, W.dataVacuum_eq, ReproducingModel.vacuum_apply_zero, inf_idem,
+      Subgroup.relIndex_self]
+    simp
+  isClean_realIntegrated v := W.isClean_of_forall_eq hs _
+
+variable {W}
+
+/-- Every real insertion `v ⊗ f` of a sharp datum is fixed by `P^A` for `A` disjoint from `S₀`. -/
+theorem IsSharp.projOn_realIntegrated_eq (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
+    {A : Set (HeightOneSpectrum (𝓞 E))} (hA : Disjoint A S₀) :
+    W.projOn (pairSigns s' s) A (W.realIntegrated (pairSigns s' s) v f) =
+      W.realIntegrated (pairSigns s' s) v f := by
+  rw [W.projOn_realIntegrated, hf.projOn_eq A hA]
+
+/-- If `f` is sharp off `S₀`, then `c_b(f, f; k) = mc_{|n′|,b}(k) · ⟨f, f⟩` for every
+`k ∈ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`. -/
+theorem IsSharp.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul
+    (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f) {k : finiteAdelicUnitaryGroup E n}
+    (hk : k ∈ finiteAdelicUnitaryGroup.supportedOn E n (S₀ᶜ ∪ conjPlace ⁻¹' S₀ᶜ)) :
+    W.weilMatrixCoeff s s' b h₄ h₇ f f (adelicUnitaryGroup.ofFinite E s k) =
+      W.vacuumCoeff (Fintype.card n') b k * ReproducingModel.innerSL f f := by
+  have h := W.weilMatrixCoeff_ofFinite_mul s s' b h₄ h₇
+    (hf.projOn_eq S₀ᶜ disjoint_compl_left) (hf.projOn_eq S₀ᶜ disjoint_compl_left)
+    hk (g := 1) (by simp)
+  simpa using h
+
+/-- If `f` is sharp for `J` off `S₀`, then `K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ} ≤ J`. -/
+theorem IsSharp.inf_supportedOn_le (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f) :
+    integralAdelicUnitaryGroup E n ⊓
+        finiteAdelicUnitaryGroup.supportedOn E n (S₀ᶜ ∪ conjPlace ⁻¹' S₀ᶜ) ≤ J := by
+  intro k ⟨hkK, hkS⟩
+  have hkint : k ∈ finiteAdelicUnitaryGroup.integralOn E n S₀ᶜ :=
+    finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S₀ᶜ hkK
+  have hne : W.weilMatrixCoeff s s' b h₄ h₇ f f (adelicUnitaryGroup.ofFinite E s k) ≠ 0 := by
+    rw [hf.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul hkS]
+    exact mul_ne_zero (W.vacuumCoeff_ne_zero _ _ _) hf.innerSL_self_ne_zero
+  rw [hf.weilMatrixCoeff_ofFinite_eq k hkint] at hne
+  by_contra hkJ
+  have hnot : k ∉ J ⊓ integralAdelicUnitaryGroup E n := fun h ↦ hkJ h.1
+  simp [hnot] at hne
+
+/-- If `f` is sharp for `J` off `S₀`, then `b(det k) = 1` for every
+`k ∈ K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`. -/
+theorem IsSharp.apply_detNormOneIdele_eq_one (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f)
+    {k : finiteAdelicUnitaryGroup E n} (hkK : k ∈ integralAdelicUnitaryGroup E n)
+    (hkS : k ∈ finiteAdelicUnitaryGroup.supportedOn E n (S₀ᶜ ∪ conjPlace ⁻¹' S₀ᶜ)) :
+    (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E k) : ℂ) = 1 := by
+  have hkJ : k ∈ J := hf.inf_supportedOn_le ⟨hkK, hkS⟩
+  have hkint : k ∈ finiteAdelicUnitaryGroup.integralOn E n S₀ᶜ :=
+    finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S₀ᶜ hkK
+  have h1 := hf.weilMatrixCoeff_ofFinite_eq k hkint
+  simp only [Subgroup.mem_inf, hkJ, hkK, and_self, ↓reduceIte] at h1
+  have hvac : W.vacuumCoeff (Fintype.card n') b k = 1 := by
+    have heq : W.vacuumCoeff (Fintype.card n') b k * ReproducingModel.innerSL f f =
+        1 * ReproducingModel.innerSL f f := by
+      rw [one_mul, ← hf.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul hkS, h1]
+    exact mul_right_cancel₀ hf.innerSL_self_ne_zero heq
+  rwa [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup _ _ hkK, inv_eq_one] at hvac
+
+open scoped Classical in
+/-- **Factorization of matrix coefficients for sharp data.** If `f` is sharp for `J` off `S₀` and
+`b` has weight `γ′`, then for every Fock vector `v`, real point `x`, finite point
+`u ∈ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`, and finite point `g` integral off `S₀`,
+`c_b(v ⊗ f, v ⊗ f; x u g) =
+  ⟨v, ω_∞(x, 1) v⟩ · mc_{|n′|,b}(u) · (if g ∈ J ∩ K₀ then ⟨f, f⟩ else 0)`.
+Here `ω_∞` is the real Weil action `TauCeti.realPairWeil` of the pair with weights `0`, `γ′`, the
+weights of the characters `1`, `b` of `ω_{1,b}`. -/
+theorem IsSharp.weilMatrixCoeff_realIntegrated_mul (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f)
+    {γ' : InfinitePlace E → ℤ}
+    (hb : ∀ u : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
+        (b.val u : ℂ) = Φ.normOneWeightCharacter γ' u)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
+    (x : infiniteAdelicUnitaryGroup E s)
+    {u : finiteAdelicUnitaryGroup E n}
+    (hu : u ∈ finiteAdelicUnitaryGroup.supportedOn E n (S₀ᶜ ∪ conjPlace ⁻¹' S₀ᶜ))
+    {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n S₀ᶜ) :
+    W.weilMatrixCoeff s s' b h₄ h₇
+        (W.realIntegrated (pairSigns s' s) v f) (W.realIntegrated (pairSigns s' s) v f)
+        (adelicUnitaryGroup.ofInfinite E s x * adelicUnitaryGroup.ofFinite E s u *
+          adelicUnitaryGroup.ofFinite E s g) =
+      ReproducingModel.innerSL v (realPairWeil Φ s s' 0 γ' (x, 1) v) *
+        W.vacuumCoeff (Fintype.card n') b u *
+        if g ∈ J ⊓ integralAdelicUnitaryGroup E n then ReproducingModel.innerSL f f else 0 := by
+  have h1a : ∀ t : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E t.val = 1 →
+        ((1 : normOneAutomorphicCharacters E).val t : ℂ) = Φ.normOneWeightCharacter 0 t := by
+    intro t _
+    rw [Φ.coe_normOneWeightCharacter_apply]
+    simp
+  -- The point `x u g` acts by `ω_∞(x, 1)` on `v` and by `ω_{1,b}(u g, 1)` on `f`.
+  have hact : W.pairWeilRep s s' 1 b h₄ h₇
+      (adelicUnitaryGroup.ofInfinite E s x * adelicUnitaryGroup.ofFinite E s (u * g), 1)
+        (W.realIntegrated (pairSigns s' s) v f) =
+      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' 0 γ' (x, 1) v)
+        (W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s (u * g), 1) f) := by
+    rw [W.pairWeilRep_realIntegrated (1 : normOneAutomorphicCharacters E) b h₄ h₇ h1a hb]
+    -- Read off the components of `(x · (u g), 1)`.
+    simp only [map_mul (adelicUnitaryGroup.infinitePart E s),
+      map_mul (adelicUnitaryGroup.finitePart E s), adelicUnitaryGroup.infinitePart_ofInfinite,
+      adelicUnitaryGroup.infinitePart_ofFinite, adelicUnitaryGroup.finitePart_ofInfinite,
+      adelicUnitaryGroup.finitePart_ofFinite, map_one, mul_one, one_mul]
+  have hfinmem : W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s (u * g), 1) f ∈
+      W.finitePart (pairSigns s' s) := by
+    rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one]
+    exact Submodule.smul_mem _ _ (W.dataWeilRep_ofFinite_mem_finitePart h₄ h₇ _ hf.mem_finitePart)
+  -- The finite factor splits into the unramified part `u` and the level part `g`.
+  have hfinite : W.weilMatrixCoeff s s' b h₄ h₇ f f (adelicUnitaryGroup.ofFinite E s (u * g)) =
+      W.vacuumCoeff (Fintype.card n') b u *
+        if g ∈ J ⊓ integralAdelicUnitaryGroup E n then ReproducingModel.innerSL f f else 0 := by
+    rw [map_mul, W.weilMatrixCoeff_ofFinite_mul s s' b h₄ h₇
+      (hf.projOn_eq S₀ᶜ disjoint_compl_left) (hf.projOn_eq S₀ᶜ disjoint_compl_left)
+      hu (by simpa using hg), hf.weilMatrixCoeff_ofFinite_eq g hg]
+  rw [weilMatrixCoeff_def, mul_assoc, ← map_mul, hact, W.innerSL_realIntegrated,
+    W.projReal_eq_self_of_mem_finitePart _ hf.mem_finitePart,
+    W.projReal_eq_self_of_mem_finitePart _ hfinmem, ← weilMatrixCoeff_def, hfinite, mul_assoc]
+
+end Sharp
+
+end TauCeti.WeilData
