@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.AddCircle.FloorDiff
 public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic
 import TauCeti.Algebra.AddCircle
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Distribution
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Place
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
@@ -67,8 +68,9 @@ Stickelberger's theorem in the form `Valuation.exists_addEquiv_map_jacobiTypeQuo
 ## References
 
 * L. C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., §6.2 (Stickelberger's theorem)
-  and Chapter 15 (the Euler system of Gauss sums).
-* K. Rubin, *The main conjecture*, appendix to S. Lang, *Cyclotomic Fields I and II* (1990).
+  and Theorem 15.1.
+* K. Rubin, *Kolyvagin's system of Gauss sums*, in Arithmetic Algebraic Geometry (Texel, 1989),
+  Progr. Math. 89 (1991), 309–324.
 * The properties are those of `New.OddPart.IsJacobiFamily`, and the family is that of
   `New.OddPart.exists_isJacobiFamily`, in `src/Lib/Cyclotomic/Stickelberger.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -131,13 +133,8 @@ omit [Fact p.Prime] in
 private theorem exists_coe_apply_eq_of_nsmul_eq_zero {M : ℕ} (hM : M ∣ p - 1)
     {x : AddCircle (1 : ℚ)} (hx : M • x = 0) :
     ∃ χ : MulChar (ZMod p) L, (S (Additive.ofMul χ) : AddCircle (1 : ℚ)) = x ∧ χ ^ M = 1 := by
-  obtain ⟨k, hk⟩ := hM
-  have hx' : x ∈ AddSubgroup.torsionBy (AddCircle (1 : ℚ)) ((p - 1 : ℕ) : ℤ) := by
-    rw [AddSubgroup.torsionBy.nsmul_iff, hk, mul_nsmul, hx, nsmul_zero]
-  refine ⟨(S.symm ⟨x, hx'⟩).toMul, by simp, ?_⟩
-  apply Additive.ofMul.injective
-  rw [ofMul_pow, ofMul_toMul, ofMul_one, ← S.map_eq_zero_iff, map_nsmul, S.apply_symm_apply]
-  exact Subtype.ext hx
+  obtain ⟨a, ha, hMa⟩ := S.exists_coe_apply_eq_of_nsmul_eq_zero hM hx
+  exact ⟨a.toMul, by rwa [ofMul_toMul], by rw [← toMul_nsmul, hMa, toMul_zero]⟩
 
 /-- The Jacobi family is `1` at `0`, the point of the trivial character. This includes `ψ = 1`: then
 the Gauss sum of the trivial character is `p - 1`, which is nonzero in `L` as `L` contains the

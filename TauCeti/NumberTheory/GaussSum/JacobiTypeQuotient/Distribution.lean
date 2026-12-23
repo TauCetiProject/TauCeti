@@ -57,8 +57,9 @@ with values there comes from one with values in `ℚ(ζ_{p (p - 1)})`
 ## References
 
 * L. C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., §6.2 (Stickelberger's theorem)
-  and Chapter 15 (the Euler system of Gauss sums).
-* K. Rubin, *The main conjecture*, appendix to S. Lang, *Cyclotomic Fields I and II* (1990).
+  and Theorem 15.1.
+* K. Rubin, *Kolyvagin's system of Gauss sums*, in Arithmetic Algebraic Geometry (Texel, 1989),
+  Progr. Math. 89 (1991), 309–324.
 * H. Davenport and H. Hasse, *Die Nullstellen der Kongruenzzetafunktionen in gewissen zyklischen
   Fällen*, J. Reine Angew. Math. 172 (1935), the product formula for Gauss sums.
 * The relation is the distribution clause of `New.OddPart.IsJacobiFamily`, established in

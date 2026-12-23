@@ -82,6 +82,8 @@ submodule.
   a module over a commutative semiring, or of an additive commutative group, is everything.
 * `AddSubgroup.torsionBy_zero_ne_bot`: the `0`-torsion of a nontrivial additive group is not
   trivial.
+* `AddEquiv.exists_coe_apply_eq_of_nsmul_eq_zero`: under an isomorphism `S : A ≃+ B[n]` and for
+  `m ∣ n`, every point of `B` killed by `m` is the image of an element of `A` killed by `m`.
 * `AddSubgroup.mem_torsionBy_two_iff`: an element is `2`-torsion exactly when `x + x = 0`.
 * `AddSubgroup.torsionBy_pow_succ_le_zmultiples`: if `A[n] ≤ ⟨n ^ k • y⟩`, then
   `A[n ^ (k + 1)] ≤ ⟨y⟩`.
@@ -332,6 +334,18 @@ theorem torsionByCongr_symm_apply_coe {A B : Type*} [AddCommGroup A] [AddCommGro
     (e : A ≃+ B) (n : ℤ) (x : _root_.AddSubgroup.torsionBy B n) :
     (((torsionByCongr e n).symm x : _root_.AddSubgroup.torsionBy A n) : A) = e.symm x.val :=
   by simp [torsionByCongr]
+
+/-- Let `S` be an isomorphism from `A` to the `n`-torsion of `B`. For `m ∣ n`, every point of `B`
+killed by `m` is the image under `S` of an element of `A` killed by `m`. -/
+theorem exists_coe_apply_eq_of_nsmul_eq_zero {A B : Type*} [AddMonoid A] [AddCommGroup B]
+    {m n : ℕ} (S : A ≃+ _root_.AddSubgroup.torsionBy B (n : ℤ)) (hmn : m ∣ n) {x : B}
+    (hx : m • x = 0) : ∃ a : A, (S a : B) = x ∧ m • a = 0 := by
+  have hx' : x ∈ _root_.AddSubgroup.torsionBy B (n : ℤ) := by
+    obtain ⟨k, rfl⟩ := hmn
+    rw [_root_.AddSubgroup.torsionBy.nsmul_iff, mul_nsmul, hx, nsmul_zero]
+  refine ⟨S.symm ⟨x, hx'⟩, by simp, S.map_eq_zero_iff.mp ?_⟩
+  rw [map_nsmul, S.apply_symm_apply]
+  exact Subtype.ext hx
 
 end AddEquiv
 
