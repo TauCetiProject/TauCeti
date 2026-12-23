@@ -46,19 +46,20 @@ on unbounded complexes.
 * `DQCoh.affineEquivOfIsAffine`: for an affine scheme `X`, which need not be of the form `Spec A`,
   the equivalence `D(Γ(X, ⊤)) ≌ D_QCoh(𝒪_X)`, composed of `DQCoh.affineEquiv` and derived
   restriction along `X ≅ Spec Γ(X, ⊤)`, which keeps `D_QCoh` in both directions
-  (`DQCoh.inverseImage_derivedRestrict_of_isIso`). It is triangulated and `t`-exact. Its functor is
-  induced by `M ↦ M~` followed by restriction (`DQCoh.affineEquivOfIsAffineFunctorIso`), its
-  quasi-inverse is restriction followed by derived global sections
-  (`DQCoh.affineEquivOfIsAffineInverseIso`). On objects these are equalities
-  (`DQCoh.affineEquivOfIsAffine_functor_obj_obj`, `DQCoh.affineEquivOfIsAffine_inverse_obj`); the
-  identifications describe both on morphisms
+  (`DQCoh.inverseImage_derivedRestrict_of_isIso`). It is triangulated, and both directions are
+  `t`-exact (`DQCoh.affineEquivOfIsAffine_functor_tExact`,
+  `DQCoh.affineEquivOfIsAffine_inverse_tExact`). Its functor is induced by `M ↦ M~` followed by
+  restriction (`DQCoh.affineEquivOfIsAffineFunctorIso`), its quasi-inverse is restriction followed
+  by derived global sections (`DQCoh.affineEquivOfIsAffineInverseIso`). On objects these are
+  equalities (`DQCoh.affineEquivOfIsAffine_functor_obj_obj`,
+  `DQCoh.affineEquivOfIsAffine_inverse_obj`); the identifications describe both on morphisms
   (`DQCoh.affineEquivOfIsAffine_functor_map_hom`, `DQCoh.affineEquivOfIsAffine_inverse_map`), and
   their components are those for `DQCoh.affineEquiv`
   (`DQCoh.affineEquivOfIsAffineFunctorIso_hom_app`,
   `DQCoh.affineEquivOfIsAffineInverseIso_hom_app`). Its unit and counit are those of the derived
   adjunction and of the restriction equivalence (`DQCoh.affineEquivOfIsAffine_unitIso_hom_app`,
-  `DQCoh.affineEquivOfIsAffine_counitIso_hom_app_hom`). It sends `Γ(X, ⊤)` in degree `n` to `𝒪_X`
-  in degree `n` (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso`), through the comparison of
+  `DQCoh.affineEquivOfIsAffine_counitIso_hom_app_hom`). It sends `Γ(X, ⊤)` in degree `n` to `𝒪_X` in
+  degree `n` (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso`), through the comparison of
   `Γ(X, ⊤)~` with the structure sheaf (`DQCoh.affineEquivOfIsAffineFunctorObjSingleUnitIso_hom`).
 
 The input is the computation of global sections of K-injective complexes with quasi-coherent
@@ -690,7 +691,7 @@ lemma DQCoh.affineEquivOfIsAffine_counitIso_hom_app_hom (K : (DQCoh X).FullSubca
   exact aux _ ((Functor.mapDerivedCategoryCompIso (tilde.functor Γ(X, ⊤))
     (Scheme.Modules.restrictFunctor X.isoSpec.hom)).app _) _ _
 
-/-- The affine equivalence is `t`-exact for the standard t-structures. -/
+/-- The functor of `DQCoh.affineEquivOfIsAffine` is `t`-exact for the standard `t`-structures. -/
 instance DQCoh.affineEquivOfIsAffine_functor_tExact :
     (DQCoh.affineEquivOfIsAffine X).functor.TExact TStructure.t (DQCoh.tStructure X) where
   rightTExact := .mk _ _ _ fun M _ ↦ by
@@ -705,6 +706,22 @@ instance DQCoh.affineEquivOfIsAffine_functor_tExact :
         TStructure.t TStructure.t M 0
     exact ((DQCoh X).tStructure_isGE_iff _ _ 0).2
       (TStructure.t.isGE_of_iso ((DQCoh.affineEquivOfIsAffineFunctorIso X).app M).symm 0)
+
+/-- The quasi-inverse of `DQCoh.affineEquivOfIsAffine` is `t`-exact for the standard
+`t`-structures: restriction along `Spec Γ(X, ⊤) ≅ X` is exact, and derived global sections are
+`t`-exact on `D_QCoh(𝒪_{Spec Γ(X, ⊤)})`. -/
+instance DQCoh.affineEquivOfIsAffine_inverse_tExact :
+    (DQCoh.affineEquivOfIsAffine X).inverse.TExact (DQCoh.tStructure X) TStructure.t where
+  rightTExact := .mk _ _ _ fun K hK ↦ by
+    have := ((DQCoh X).tStructure_isLE_iff _ K 0).1 hK
+    rw [DQCoh.affineEquivOfIsAffine_inverse_obj]
+    exact (DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff (DQCoh.restrict X.isoSpec.inv K.property)
+      0).2 (X.isoSpec.inv.derivedRestrict.isLE_obj TStructure.t TStructure.t K.obj 0)
+  leftTExact := .mk _ _ _ fun K hK ↦ by
+    have := ((DQCoh X).tStructure_isGE_iff _ K 0).1 hK
+    rw [DQCoh.affineEquivOfIsAffine_inverse_obj]
+    exact (DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff (DQCoh.restrict X.isoSpec.inv K.property)
+      0).2 (X.isoSpec.inv.derivedRestrict.isGE_obj TStructure.t TStructure.t K.obj 0)
 
 /-- `DQCoh.affineEquivOfIsAffine` sends the ring `Γ(X, ⊤)` placed in degree `n` to the structure
 sheaf `𝒪_X` placed in degree `n`. -/
