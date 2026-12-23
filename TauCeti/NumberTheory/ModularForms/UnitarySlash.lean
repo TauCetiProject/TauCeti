@@ -131,8 +131,10 @@ theorem unitarySlash_scalar (k : ℤ) {t : ℝˣ} (ht : 0 < (t : ℝ)) (f : ℍ 
     convert Real.rpow_zero (t : ℝ) using 2
     push_cast
     ring
-  rw [unitarySlash_def, ModularForm.slash_scalar, smul_smul, hdet, ← Complex.ofReal_zpow,
-    ← Complex.ofReal_mul, hpow, Complex.ofReal_one, one_smul]
+  have hpow' := congrArg ((↑) : ℝ → ℂ) hpow
+  push_cast at hpow'
+  rw [unitarySlash_def, ModularForm.slash_scalar, smul_smul, hdet]
+  simp [hpow']
 
 /-- Right translation by the rotation `(cos θ, sin θ; -sin θ, cos θ)` multiplies the value at `i`
 of the unitary slash by `e^{ikθ}`. -/
@@ -157,7 +159,7 @@ theorem unitarySlash_toSL2R_apply_I (k : ℤ) (z : ℍ) (f : ℍ → ℂ) :
     (mapGL_smul _ _).trans (toSL2R_smul_I z)
   have hden : denom (mapGL ℝ z.toSL2R) UpperHalfPlane.I = ((√z.im : ℝ) : ℂ)⁻¹ := by
     simp [denom, mapGL_coe_matrix]
-  rw [unitarySlash_apply_of_det_pos k (by simp), hI, hden, _root_.zpow_neg,
-    _root_.inv_zpow, inv_inv, det_mapGL, Units.val_one, Real.one_rpow, Complex.ofReal_one, one_mul]
+  rw [unitarySlash_apply_of_det_pos k (by simp), hI, hden]
+  simp
 
 end TauCeti

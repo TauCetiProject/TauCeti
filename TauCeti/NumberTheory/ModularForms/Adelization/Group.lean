@@ -165,16 +165,12 @@ theorem exists_ofRat_mul_ofReal_mul_ofFinite_eq
   obtain ⟨q, hq, u, hu, hqu⟩ := AdelicExamples.GL2.exists_glpos_mul_eq hJ hdet
     ((GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) δ)⁻¹ * b)
   refine ⟨δ * q, (GeneralLinearGroup.map (algebraMap ℚ ℝ) (δ * q))⁻¹ * a, ⟨u, hu⟩, ?_, ?_⟩
-  · have hq' : (0 : ℝ) < (q.det.val : ℚ) := by exact_mod_cast (mem_glpos _).mp hq
-    have hdet_eq : ((GeneralLinearGroup.map (algebraMap ℚ ℝ) (δ * q))⁻¹ * a).det.val =
-        ((δ.det.val : ℚ) * (q.det.val : ℚ) : ℝ)⁻¹ * a.det.val := by
-      rw [map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val,
-        GeneralLinearGroup.val_det_map, map_mul, Units.val_mul, eq_ratCast, Rat.cast_mul]
-    have hδ0 : ((δ.det.val : ℚ) : ℝ) ≠ 0 := by exact_mod_cast δ.det.ne_zero
-    rw [hdet_eq]
-    calc (0 : ℝ) < (δ.det.val : ℚ) * a.det.val * (q.det.val : ℚ) *
-          (((δ.det.val : ℚ) * (q.det.val : ℚ) : ℝ) ^ 2)⁻¹ := by positivity
-      _ = ((δ.det.val : ℚ) * (q.det.val : ℚ) : ℝ)⁻¹ * a.det.val := by field_simp
+  · -- `det δ` has the sign of `det a` and `det q > 0`, so `(det δ · det q)⁻¹ · det a > 0`.
+    have hq' : (0 : ℝ) < (q.det.val : ℚ) := by exact_mod_cast (mem_glpos _).mp hq
+    have hδa : 0 < ((δ.det.val : ℚ) : ℝ)⁻¹ * a.det.val := by
+      simpa only [mul_pos_iff, inv_pos, inv_lt_zero] using hδ
+    have hpos := mul_pos (inv_pos.mpr hq') hδa
+    simpa [mul_assoc, GeneralLinearGroup.val_det_map, -GeneralLinearGroup.val_det_apply] using hpos
   · refine glEquiv.injective ?_
     simp [mul_assoc, hqu]
 

@@ -83,19 +83,21 @@ theorem val_lowerRight_of_eq_map {u : level0 ℚ (Ideal.span {(N : ℤ)})} {γ :
 theorem level1_subgroupOf_level0 :
     (level1 ℚ (Ideal.span {(N : ℤ)})).subgroupOf (level0 ℚ (Ideal.span {(N : ℤ)})) =
       (lowerRight N).ker := by
-  have hker (a : integralAdeles ℤ ℚ) :
-      a ∈ completedIdeal ℚ (Ideal.span {(N : ℤ)}) ↔ integralAdelesToZMod N a = 0 := by
-    rw [← ker_integralAdelesToZMod, RingHom.mem_ker]
+  -- `lowerRight N` is `GL2K0.lowerRight` followed by the injective map `Ô ⧸ NÔ → ℤ/N` on units.
+  let q : integralAdeles ℤ ℚ ⧸ completedIdeal ℚ (Ideal.span {(N : ℤ)}) →+* ZMod N :=
+    Ideal.Quotient.lift _ (integralAdelesToZMod N) fun a ha ↦ by
+      rwa [← RingHom.mem_ker, ker_integralAdelesToZMod]
+  have hq : Function.Injective q :=
+    RingHom.lift_injective_of_ker_le_ideal _ _ (ker_integralAdelesToZMod N).le
   ext u
   obtain ⟨g, rfl⟩ := (level0Equiv ℚ _).surjective u
-  -- The condition on the lower-right entry is that `lowerRight N` is `1`.
-  have hentry : (g : GL (Fin 2) (integralAdeles ℤ ℚ)) 1 1 - 1 ∈
-      completedIdeal ℚ (Ideal.span {(N : ℤ)}) ↔ lowerRight N (level0Equiv ℚ _ g) = 1 := by
-    rw [hker, Units.ext_iff, val_lowerRight N (coe_level0Equiv ℚ _ g)]
-    simp [sub_eq_zero]
-  simp only [Subgroup.mem_subgroupOf, coe_level0Equiv, level1_def,
-    Subgroup.mem_map_iff_mem (integralGL_injective ℚ (Fin 2)), GL2K1.mem_iff,
-    GL2K0.mem_iff.mp g.property, true_and, hentry, MonoidHom.mem_ker]
+  have hg : lowerRight N (level0Equiv ℚ _ g) = Units.map (q : _ →* ZMod N)
+      (GL2K0.lowerRight _ g) := by
+    simp [lowerRight, q]
+  rw [Subgroup.mem_subgroupOf, coe_level0Equiv, level1_def,
+    Subgroup.mem_map_iff_mem (integralGL_injective ℚ (Fin 2)), ← Subgroup.mem_subgroupOf,
+    GL2K1.subgroupOf_GL2K0, MonoidHom.mem_ker, MonoidHom.mem_ker, hg]
+  exact (map_eq_one_iff _ (Units.map_injective (f := q.toMonoidHom) hq)).symm
 
 /-- The lower-right character is trivial on `K₁(N)`. -/
 theorem lowerRight_eq_one_of_mem_level1 {u : level0 ℚ (Ideal.span {(N : ℤ)})}

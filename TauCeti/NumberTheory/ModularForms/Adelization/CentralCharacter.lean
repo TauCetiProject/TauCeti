@@ -29,6 +29,7 @@ dictated by the compatibility with the rational centre.
 
 ## Main results
 
+* `TauCeti.AdelicGL2.eq_centralCharacter`: uniqueness of the central character.
 * `TauCeti.AdelicGL2.IsAdelicLift.mul_scalar`: for `J` open with `Ô^× ⊆ det J`, right translation of
   an adelic lift by a scalar idele is multiplication by the central character.
 * `TauCeti.AdelicGL2.IsAdelicLift.hasCentralCharacter`: the same statement, under the same
@@ -56,6 +57,15 @@ def centralCharacter (h : (integralUnits ℤ ℚ).map (GeneralLinearGroup.scalar
   IdeleGroup.ratCharacter ((η.comp (Subgroup.inclusion h)).comp
     ((GeneralLinearGroup.scalar (Fin 2)).subgroupMap (integralUnits ℤ ℚ)))
 
+variable (η) in
+/-- The central character is the extension of `v ↦ η(v · 1)` to `𝔸^×` by
+`NumberField.IdeleGroup.ratCharacter`. -/
+theorem centralCharacter_def
+    (h : (integralUnits ℤ ℚ).map (GeneralLinearGroup.scalar (Fin 2)) ≤ J) :
+    centralCharacter η h = IdeleGroup.ratCharacter ((η.comp (Subgroup.inclusion h)).comp
+      ((GeneralLinearGroup.scalar (Fin 2)).subgroupMap (integralUnits ℤ ℚ))) :=
+  (rfl)
+
 /-- The central character is trivial on `ℚ^×`. -/
 @[simp]
 theorem centralCharacter_unitEmbedding
@@ -78,6 +88,18 @@ theorem centralCharacter_integralUnits
       η ⟨GeneralLinearGroup.scalar (Fin 2) (v : (FiniteAdeleRing ℤ ℚ)ˣ),
         h (Subgroup.mem_map_of_mem _ v.property)⟩ :=
   IdeleGroup.ratCharacter_integralUnits _ v
+
+/-- **Uniqueness of the central character**: `centralCharacter η h` is the only character of `𝔸^×`
+that is trivial on `ℚ^×` and on `ℝ_{>0}` and has the value `η(v · 1)` at `v ∈ Ô^×`. -/
+theorem eq_centralCharacter
+    (h : (integralUnits ℤ ℚ).map (GeneralLinearGroup.scalar (Fin 2)) ≤ J)
+    {ω : (AdeleRing ℤ ℚ)ˣ →* ℂˣ} (hrat : ∀ q : ℚˣ, ω (IdeleGroup.unitEmbedding ℤ ℚ q) = 1)
+    (hreal : ∀ t : ℝˣ, 0 < (t : ℝ) → ω (IdeleGroup.ratEquiv.symm (t, 1)) = 1)
+    (hfin : ∀ v : integralUnits ℤ ℚ, ω (IdeleGroup.ofFiniteIdele ℤ ℚ v) =
+      η ⟨GeneralLinearGroup.scalar (Fin 2) (v : (FiniteAdeleRing ℤ ℚ)ˣ),
+        h (Subgroup.mem_map_of_mem _ v.property)⟩) :
+    ω = centralCharacter η h :=
+  IdeleGroup.eq_ratCharacter hrat hreal hfin
 
 /-- **The sign at the real place**: the central character at `-1 ∈ ℝ^×` is its value `η(-1)` at the
 finite idele `-1`, because `-1 ∈ ℚ^×`. -/
