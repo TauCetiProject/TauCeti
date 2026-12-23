@@ -21,6 +21,8 @@ Let `f : a ⟶ b` be a 1-morphism of a bicategory, and let `t` be a right Kan li
 `f`. Its lift `t.lift : b ⟶ a` is the only candidate for a right adjoint of `f`, and `t.counit` is
 the candidate for the counit. This file gives criteria for `f` to be a left adjoint.
 
+* `RightLift.IsKan.adjunction`, `RightLift.IsAbsKan.adjunction`: if the right Kan lift `t`
+  commutes with `f`, or is absolute, then `f ⊣ t.lift` with counit `t.counit`.
 * `RightLift.IsKan.isLeftAdjoint_tfae`: it suffices that the 2-morphisms `𝟙 a ⟶ f ≫ t.lift` map
   onto the 2-morphisms `𝟙 a ≫ f ⟶ f ≫ 𝟙 b`, or only that the canonical 2-isomorphism is in the
   image.
@@ -38,7 +40,8 @@ along `f` (`Adjunction.isRightKanLift`), that every right Kan lift along a left 
 
 The file develops the right-lift counterparts of the results on left lifts in
 `Mathlib.CategoryTheory.Bicategory.Kan.Adjunction` by Yuma Mizuno:
-`Adjunction.isAbsoluteRightKanLift` corresponds to `Adjunction.isAbsoluteLeftKanLift`, and the
+`Adjunction.isAbsoluteRightKanLift` corresponds to `Adjunction.isAbsoluteLeftKanLift`, the two
+constructions `adjunction` correspond to those for `LeftExtension` and `LeftLift`, and the
 first three conditions of `RightLift.IsKan.isLeftAdjoint_tfae` correspond to `isRightAdjoint_tfae`.
 
 ## References
@@ -97,6 +100,42 @@ namespace RightLift
 
 variable {f : a ⟶ b} {t : RightLift f (𝟙 b)}
 
+/-- The adjunction `f ⊣ t.lift` with counit `t.counit`, given by a 2-morphism `η` that satisfies
+the triangle identity for `f`. -/
+private def IsKan.adjunctionOfUnit (H : t.IsKan) (η : 𝟙 a ⟶ f ≫ t.lift)
+    (h : η ▷ f ≫ (t.whisker f).counit = (λ_ f).hom ≫ (ρ_ f).inv) : f ⊣ t.lift :=
+  .mkOfLeftTriangle η t.counit (by rw [leftZigzag_eq, ← h, whisker_counit])
+    (fun _ _ h ↦ H.hom_ext h)
+
+/-- A right Kan lift `t` of the identity along `f` that commutes with `f`, in the sense that
+`t.whisker f` is a right Kan lift, is a right adjoint of `f`. The counit of this adjunction is
+the counit of the Kan lift. -/
+def IsKan.adjunction (H : t.IsKan) (H' : (t.whisker f).IsKan) : f ⊣ t.lift :=
+  H.adjunctionOfUnit (H'.desc (.mk _ ((λ_ f).hom ≫ (ρ_ f).inv))) (H'.fac _)
+
+/-- The counit of the adjunction `IsKan.adjunction` is the counit of the Kan lift. -/
+@[simp]
+lemma IsKan.adjunction_counit (H : t.IsKan) (H' : (t.whisker f).IsKan) :
+    (H.adjunction H').counit = t.counit :=
+  Adjunction.mkOfLeftTriangle_counit ..
+
+/-- The unit of the adjunction `IsKan.adjunction` is the 2-morphism that the Kan lift `t.whisker f`
+induces from the canonical 2-isomorphism `𝟙 a ≫ f ≅ f ≫ 𝟙 b`. -/
+@[simp]
+lemma IsKan.adjunction_unit (H : t.IsKan) (H' : (t.whisker f).IsKan) :
+    (H.adjunction H').unit = H'.desc (.mk _ ((λ_ f).hom ≫ (ρ_ f).inv)) :=
+  Adjunction.mkOfLeftTriangle_unit ..
+
+/-- An absolute right Kan lift of the identity along `f` is a right adjoint of `f`. The counit of
+this adjunction is the counit of the Kan lift. -/
+def IsAbsKan.adjunction (H : t.IsAbsKan) : f ⊣ t.lift :=
+  H.isKan.adjunction (H f)
+
+/-- The counit of the adjunction `IsAbsKan.adjunction` is the counit of the Kan lift. -/
+@[simp]
+lemma IsAbsKan.adjunction_counit (H : t.IsAbsKan) : H.adjunction.counit = t.counit :=
+  H.isKan.adjunction_counit (H f)
+
 /-- Let `t` be a right Kan lift of the identity along `f`. Then `f` is a left adjoint if and only
 if `t.lift` is its right adjoint with counit `t.counit`, if and only if `t` commutes with `f`.
 It is enough to test this on 2-morphisms out of the identity of `a`, and there it is enough that
@@ -113,9 +152,9 @@ theorem IsKan.isLeftAdjoint_tfae (H : t.IsKan) :
   tfae_have 3 → 4 := fun ⟨H'⟩ ↦ ⟨fun _ _ h ↦ H'.hom_ext h, fun β ↦ ⟨H'.desc (.mk _ β), H'.fac _⟩⟩
   tfae_have 4 → 5 := fun h ↦ h.surjective
   tfae_have 5 → 6 := fun h ↦ h _
+  tfae_have 3 → 2 := fun ⟨H'⟩ ↦ ⟨H.adjunction H', H.adjunction_counit H'⟩
   tfae_have 6 → 2 := fun ⟨η, h⟩ ↦
-    ⟨.mkOfLeftTriangle η t.counit (by rw [leftZigzag_eq, ← h, whisker_counit])
-      (fun _ _ h ↦ H.hom_ext h), Adjunction.mkOfLeftTriangle_counit ..⟩
+    ⟨H.adjunctionOfUnit η h, Adjunction.mkOfLeftTriangle_counit ..⟩
   tfae_have 2 → 1 := fun ⟨adj, _⟩ ↦ .mk adj
   tfae_finish
 
