@@ -148,6 +148,13 @@ lemma fst_app (m : ℕ) (A : C) (t : (functor R m).obj A) :
     (fst R m).app A t = t.val.fst :=
   (rfl)
 
+/-- Forgetting the witnesses in two steps, through the points with `0` witnesses, is the projection
+to `V`. -/
+@[reassoc]
+lemma reindex_elim0_comp_functorZeroIso_hom (m : ℕ) :
+    reindex R (Fin.elim0 : Fin 0 → Fin m) ≫ (functorZeroIso R).hom = fst R m :=
+  (rfl)
+
 /-- For the graph relation `Subfunctor.graph q` of `q : L ⟶ V`, points with one witness are
 naturally isomorphic to `L`. -/
 def functorOneGraphIso {V L : C ⥤ Type w} (q : L ⟶ V) :
