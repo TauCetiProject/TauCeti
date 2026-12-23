@@ -35,25 +35,7 @@ universe u
 
 variable {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFinitePresentation f]
 
-/-- For a specializing map, if non-smooth points over `s` are isolated among their
-generizations in the source, then the morphism is smooth at every point mapping
-to a strict generization of `s`. -/
-theorem mem_smoothLocus_of_strict_specialization (hsp : SpecializingMap f)
-    {s : S} (h : ∀ y : X, f y = s → y ∉ f.smoothLocus →
-      ∀ x : X, x ⤳ y → x ≠ y → x ∈ f.smoothLocus)
-    {x : X} (hx : f x ⤳ s) (hne : f x ≠ s) : x ∈ f.smoothLocus := by
-  exact hsp.mem_of_strict_specializes f.smoothLocus.isOpen h hx hne
-
 variable [IrreducibleSpace S] {s : S}
-
-/-- For a specializing morphism, all points over the generic point are smooth if
-non-smooth points over one non-generic point have no strict non-smooth generizations. -/
-theorem preimage_genericPoint_subset_smoothLocus_of_isolated (hsp : SpecializingMap f)
-    (hs : s ≠ genericPoint S)
-    (h : ∀ y : X, f y = s → y ∉ f.smoothLocus →
-      ∀ x : X, x ⤳ y → x ≠ y → x ∈ f.smoothLocus) :
-    f ⁻¹' {genericPoint S} ⊆ f.smoothLocus := by
-  exact hsp.preimage_genericPoint_subset_of_isolated f.smoothLocus.isOpen hs h
 
 /-- For a specializing morphism, the generic fibre is smooth if non-smooth points
 over one non-generic point have no strict non-smooth generizations. -/
@@ -63,7 +45,8 @@ theorem smooth_fiberToSpecResidueField_genericPoint_of_isolated (hsp : Specializ
       ∀ x : X, x ⤳ y → x ≠ y → x ∈ f.smoothLocus) :
     Smooth (f.fiberToSpecResidueField (genericPoint S)) := by
   exact f.smooth_fiberToSpecResidueField_of_preimage_subset_smoothLocus
-    (f.preimage_genericPoint_subset_smoothLocus_of_isolated hsp hs h)
+    (hsp.preimage_genericPoint_subset_of_isolated
+      f.smoothLocus.isOpen.stableUnderGeneralization hs h)
 
 omit [LocallyOfFinitePresentation f] in
 /-- For a closed map to an irreducible Noetherian curve, the complement of an open
@@ -96,7 +79,8 @@ over a dense open. -/
 theorem exists_dense_smooth_restrict_of_preimage_genericPoint_subset_smoothLocus
     (hcl : IsClosedMap f) (hg : f ⁻¹' {genericPoint S} ⊆ f.smoothLocus) :
     ∃ U : S.Opens, Dense (U : Set S) ∧ Smooth (f ∣_ U) := by
-  obtain ⟨ho, hd⟩ := hcl.isOpen_and_dense_kernImage f.smoothLocus.isOpen hg
+  have ho := isClosedMap_iff_kernImage.mp hcl f.smoothLocus.isOpen
+  have hd := Set.dense_kernImage_of_preimage_genericPoint_subset hg
   exact ⟨⟨_, ho⟩, hd, (f.smooth_restrict_iff_preimage_le_smoothLocus _).mpr
     (Set.preimage_kernImage.l_u_le _)⟩
 

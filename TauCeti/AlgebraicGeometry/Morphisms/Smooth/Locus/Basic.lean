@@ -156,13 +156,8 @@ is contained in the smooth locus. -/
 theorem smooth_restrict_iff_preimage_le_smoothLocus (f : X ⟶ S)
     [LocallyOfFinitePresentation f] (U : S.Opens) :
     Smooth (f ∣_ U) ↔ f ⁻¹ᵁ U ≤ f.smoothLocus := by
-  have : MorphismProperty.RespectsRight @Smooth @IsOpenImmersion :=
-    MorphismProperty.Respects.toRespectsRight
-  have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @Smooth.{u})
-  have : MorphismProperty.HasOfPostcompProperty @Smooth.{u} @IsOpenImmersion :=
-    hasOfPostcompProperty_isOpenImmersion_of_morphismRestrict _
-      (fun g V hg ↦ by infer_instance)
-  rw [← MorphismProperty.postcomp_iff @Smooth (W' := @IsOpenImmersion) (f ∣_ U) U.ι
+  rw [← MorphismProperty.postcomp_iff (show MorphismProperty Scheme from @Smooth)
+    (W' := @IsOpenImmersion) (f ∣_ U) U.ι
     inferInstance, morphismRestrict_ι, smooth_ι_comp_iff_le_smoothLocus]
 
 end AlgebraicGeometry.Scheme.Hom
