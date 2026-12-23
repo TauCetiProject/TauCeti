@@ -324,14 +324,20 @@ end Points
 
 /-- The Hopf ideal cutting out the kernel of the multiplier, the kernel Hopf ideal of its coordinate
 morphism (`multiplierKernelHopfIdeal_def`). -/
--- Exposed so that the kernel is recognized as an instance of `quotientMultiplierKernel`.
-@[expose]
 noncomputable def multiplierKernelHopfIdeal : HopfIdeal R (coordinateHopfAlgebra R n C S) :=
   ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal R n (definingHopfIdeal R n C S)
 
+/-- `multiplierKernelHopfIdeal` is the instance of
+`ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal` for the defining Hopf ideal. -/
+theorem multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal :
+    multiplierKernelHopfIdeal R n C S =
+      ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal R n (definingHopfIdeal R n C S) :=
+  (rfl)
+
 theorem multiplierKernelHopfIdeal_def : multiplierKernelHopfIdeal R n C S =
     CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C S) := by
-  rw [multiplierKernelHopfIdeal, ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal_def,
+  rw [multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal,
+    ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal_def,
     multiplierCoordinateMap_def, coordinateMap_def]
 
 /-- The coordinate Hopf algebra of the equivariant isometry group scheme, the kernel of the

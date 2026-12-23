@@ -241,6 +241,7 @@ private theorem baseChangeAutMap_mem (φ : R →+* S) (p : L.similitudePoints R)
     ((baseChangeAutMap L.lattice φ.toIntAlgHom).prodMap (Units.map (φ : R →* S))) p ∈
       L.similitudePoints S := by
   obtain ⟨hO, hform⟩ := L.mem_similitudePoints_iff.mp p.property
+  simp only [baseChangeToModuleEnd_apply] at hO
   -- The vectors `1 ⊗ x`, on which linear maps out of `S ⊗ L` are determined, come from `R ⊗ L`.
   have h1 (x : L.lattice) :
       (1 : S) ⊗ₜ[ℤ] x = φ.toIntAlgHom.toLinearMap.rTensor L.lattice (1 ⊗ₜ[ℤ] x) := by simp
@@ -252,7 +253,7 @@ private theorem baseChangeAutMap_mem (φ : R →+* S) (p : L.similitudePoints R)
         (baseChangeAutMap L.lattice φ.toIntAlgHom p.val.1).toLinearMap) fun x ↦ ?_)
     rw [h1]
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeAutMap_rTensor,
-      baseChangeToModuleEnd_rTensor, hO]
+      baseChangeToModuleEnd_apply, ← LinearMap.rTensor_baseChange, hO]
   · refine LinearMap.congr_fun₂ (LinearMap.ext_one_tmul₂
       (g₁ := (L.baseChange S).compl₁₂
         (baseChangeAutMap L.lattice φ.toIntAlgHom p.val.1).toLinearMap

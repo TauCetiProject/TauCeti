@@ -181,15 +181,6 @@ theorem baseChangeToModuleEnd_apply (c : E) :
     baseChangeToModuleEnd C k E V c = (DistribSMul.toLinearMap C V c).baseChange k :=
   (rfl)
 
-variable {C k} in
-/-- The action of `E` on `k ⊗_C V` through `V` commutes with change of the algebra `k`. -/
-theorem baseChangeToModuleEnd_rTensor {k' : Type*} [CommRing k'] [Algebra C k'] (φ : k →ₐ[C] k')
-    (c : E) (x : k ⊗[C] V) :
-    baseChangeToModuleEnd C k' E V c (φ.toLinearMap.rTensor V x) =
-      φ.toLinearMap.rTensor V (baseChangeToModuleEnd C k E V c x) := by
-  simp only [baseChangeToModuleEnd_apply, LinearMap.baseChange_eq_lTensor,
-    ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
-
 end BaseChangeToModuleEnd
 
 section BaseChange

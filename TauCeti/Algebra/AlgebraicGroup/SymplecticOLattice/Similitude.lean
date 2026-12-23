@@ -25,22 +25,22 @@ scheme over `ℤ`, the closed subgroup scheme of `GL(L) × 𝔾_m` cut out by co
 the multiplier equation `⟨g x, g y⟩ = r ⟨x, y⟩`. This is the similitude group scheme of an integral
 PEL datum with lattice `L`. It need not be flat or smooth over `ℤ`.
 
-A basis `b` of the lattice identifies `GL(L)` with `GLₙ`, and `L.similitudeCoordinate b` is the
+A basis `b` of the lattice identifies `GL(L)` with `GLₙ`, and `L.coordinate b` is the
 coordinate Hopf algebra of `TauCeti.EquivariantSimilitude` for the Gram matrix of the pairing and
 the matrices of the elements of `O`. The points do not refer to the basis
 (`SymplecticOLattice.coordinatePoints`), and different bases give canonically isomorphic Hopf
-algebras (`SymplecticOLattice.similitudeCoordinateIso`).
+algebras (`SymplecticOLattice.coordinateIso`).
 
 ## Main declarations
 
-* `SymplecticOLattice.similitudeCoordinate`: the coordinate Hopf algebra over `ℤ`.
+* `SymplecticOLattice.coordinate`: the coordinate Hopf algebra over `ℤ`.
 * `SymplecticOLattice.coordinatePoints`: its `R`-points, under convolution, are
   `L.similitudePoints R`, naturally in `R` (`coordinatePoints_mapValue`) and compatibly with the
   multiplier character (`similitudeMultiplier_coordinatePoints`).
 * `SymplecticOLattice.isometryCoordinate` and `SymplecticOLattice.isometryCoordinatePoints`: the
   kernel of the multiplier, representing the `O`-linear isometries, naturally in the ring
   (`isometryCoordinatePoints_mapValue`).
-* `SymplecticOLattice.similitudeCoordinateIso`: independence of the basis.
+* `SymplecticOLattice.coordinateIso`: independence of the basis.
 * `SymplecticOLattice.definingHopfIdeal_eq_symplecticSimilitude`: for `O = ℤ` and a lattice with
   standard Gram matrix, the similitude group scheme is `GSp₂ₘ`, as a closed subgroup scheme of
   `GL₂ₘ × 𝔾_m`. Its isometry group scheme is then `Sp₂ₘ`
@@ -136,12 +136,12 @@ end MatrixPoints
 /-- **The coordinate Hopf algebra of the similitude group scheme** of a symplectic `O`-lattice,
 over `ℤ`, in a basis of the lattice. It is the quotient of `O(GLₙ × 𝔾_m)` by the equations saying
 that `g` commutes with `O` and that `⟨g x, g y⟩ = r ⟨x, y⟩`. -/
-abbrev similitudeCoordinate : _root_.CommHopfAlgCat.{0} ℤ :=
+abbrev coordinate : _root_.CommHopfAlgCat.{0} ℤ :=
   EquivariantSimilitude.coordinateHopfAlgebra ℤ n (L.gramMatrix b) (L.actionMatrices b)
 
 /-- The coordinate morphism `O(𝔾_m) ⟶ O(G)` of the multiplier character. -/
 abbrev similitudeMultiplierCoordinateMap :
-    _root_.CommHopfAlgCat.of ℤ (LaurentPolynomial ℤ) ⟶ L.similitudeCoordinate b :=
+    _root_.CommHopfAlgCat.of ℤ (LaurentPolynomial ℤ) ⟶ L.coordinate b :=
   EquivariantSimilitude.multiplierCoordinateMap ℤ n (L.gramMatrix b) (L.actionMatrices b)
 
 section Points
@@ -151,7 +151,7 @@ variable (R : Type*) [CommRing R]
 /-- **The `R`-points of the similitude group scheme are the `O ⊗ R`-linear similitudes of
 `R ⊗ L`.** -/
 def coordinatePoints :
-    HopfAlgebra.points (R := ℤ) (H := L.similitudeCoordinate b) (CommAlgCat.of ℤ R) ≃*
+    HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R) ≃*
       L.similitudePoints R :=
   (EquivariantSimilitude.pointsMulEquiv ℤ n (L.gramMatrix b) (L.actionMatrices b)).trans
     (L.similitudePointsEquivMatrix b).symm
@@ -161,7 +161,7 @@ variable {R}
 /-- The matrices of the similitude attached to a point are those of the point. -/
 @[simp]
 theorem similitudePointsEquivMatrix_coordinatePoints
-    (f : HopfAlgebra.points (R := ℤ) (H := L.similitudeCoordinate b) (CommAlgCat.of ℤ R)) :
+    (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
     L.similitudePointsEquivMatrix b (L.coordinatePoints b R f) =
       EquivariantSimilitude.pointsMulEquiv ℤ n (L.gramMatrix b) (L.actionMatrices b) (A := R) f :=
   MulEquiv.apply_symm_apply _ _
@@ -169,7 +169,7 @@ theorem similitudePointsEquivMatrix_coordinatePoints
 /-- The multiplier of the similitude attached to a point is the value of the point on the
 multiplier character. -/
 theorem similitudeMultiplier_coordinatePoints
-    (f : HopfAlgebra.points (R := ℤ) (H := L.similitudeCoordinate b) (CommAlgCat.of ℤ R)) :
+    (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
     (L.similitudeMultiplier R (L.coordinatePoints b R f) : R) =
       f.ofConv ((L.similitudeMultiplierCoordinateMap b).hom (LaurentPolynomial.T 1)) := by
   rw [← EquivariantSimilitude.pointsMulEquiv_snd, ← similitudePointsEquivMatrix_coordinatePoints,
@@ -177,8 +177,8 @@ theorem similitudeMultiplier_coordinatePoints
 
 /-- **The identification of points is natural in the ring.** -/
 theorem coordinatePoints_mapValue {S : Type*} [CommRing S] (φ : R →+* S)
-    (f : HopfAlgebra.points (R := ℤ) (H := L.similitudeCoordinate b) (CommAlgCat.of ℤ R)) :
-    L.coordinatePoints b S (AlgHom.mapValue (H := L.similitudeCoordinate b) φ.toIntAlgHom f) =
+    (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
+    L.coordinatePoints b S (AlgHom.mapValue (H := L.coordinate b) φ.toIntAlgHom f) =
       L.similitudeMap φ (L.coordinatePoints b R f) := by
   apply (L.similitudePointsEquivMatrix b).injective
   rw [similitudePointsEquivMatrix_similitudeMap, similitudePointsEquivMatrix_coordinatePoints,
@@ -229,12 +229,12 @@ theorem coe_isometryCoordinatePoints
 points. -/
 theorem coe_coordinatePoints_quotientPointsHom
     (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
-    (L.coordinatePoints b R (CommHopfAlgCat.quotientPointsHom (L.similitudeCoordinate b)
+    (L.coordinatePoints b R (CommHopfAlgCat.quotientPointsHom (L.coordinate b)
         (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
         (CommAlgCat.of ℤ R) f) : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) =
       ((L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice), 1) := by
   have h := L.similitudePointsEquivMatrix_coordinatePoints b
-    (CommHopfAlgCat.quotientPointsHom (L.similitudeCoordinate b)
+    (CommHopfAlgCat.quotientPointsHom (L.coordinate b)
       (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
       (CommAlgCat.of ℤ R) f)
   rw [← EquivariantSimilitude.coe_multiplierKernelPointsMulEquiv] at h
@@ -267,18 +267,18 @@ variable (b' : Module.Basis (Fin n) ℤ L.lattice)
 
 /-- **The coordinate Hopf algebra does not depend on the basis**: the canonical isomorphism between
 those of two bases, inducing the identity on similitudes
-(`coordinatePoints_similitudeCoordinateIso`). -/
-def similitudeCoordinateIso : L.similitudeCoordinate b' ≅ L.similitudeCoordinate b :=
+(`coordinatePoints_coordinateIso`). -/
+def coordinateIso : L.coordinate b' ≅ L.coordinate b :=
   EquivariantSimilitude.coordinateIso ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b)
     (L.transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL b b')
     (L.mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem b b')
 
 /-- Change of basis induces the identity on similitudes. -/
 @[simp]
-theorem coordinatePoints_similitudeCoordinateIso {R : Type} [CommRing R]
-    (f : HopfAlgebra.points (R := ℤ) (H := L.similitudeCoordinate b) (CommAlgCat.of ℤ R)) :
+theorem coordinatePoints_coordinateIso {R : Type} [CommRing R]
+    (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
     L.coordinatePoints b' R ((CommHopfAlgCat.Hom.mapPointsFunctor
-        (L.similitudeCoordinateIso b b').hom).app (CommAlgCat.of ℤ R) f) =
+        (L.coordinateIso b b').hom).app (CommAlgCat.of ℤ R) f) =
       L.coordinatePoints b R f := by
   apply (L.similitudePointsEquivMatrix b').injective
   refine (L.similitudePointsEquivMatrix_coordinatePoints b' _).trans
@@ -332,8 +332,11 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : SymplecticOLattice ℤ
 `Sp₂ₘ`.** -/
 def isometryCoordinateIsoSymplectic :
     L.isometryCoordinate b ≅ Symplectic.coordinateHopfAlgebra ℤ m :=
-  eqToIso (congrArg (ConstantFormSimilitude.quotientMultiplierKernel ℤ (m + m))
-      (L.definingHopfIdeal_eq_symplecticSimilitude b hb)) ≪≫
+  eqToIso (ConstantFormSimilitude.quotient_eq_quotient_of_eq_quotientMultiplierKernelHopfIdeal
+      (L.definingHopfIdeal_eq_symplecticSimilitude b hb)
+      (EquivariantSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..)
+      (ConstantFormSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal
+        ..)) ≪≫
     (ConstantFormSimilitude.multiplierKernelCoordinateIso ℤ (m + m) (JFin m ℤ)).symm
 
 /-- The identification of the isometry group scheme with `Sp₂ₘ` is compatible with the closed
@@ -348,11 +351,11 @@ theorem coordinateMap_isometryCoordinateIsoSymplectic_hom :
         ConstantFormSimilitude.kernelInclusionCoordinateMap ℤ (m + m) (JFin m ℤ) := by
   rw [ConstantFormSimilitude.kernelInclusionCoordinateMap_def,
     ConstantFormSimilitude.coordinateMap_def, EquivariantSimilitude.coordinateMap_def,
-    isometryCoordinateIsoSymplectic]
-  -- `rw [Iso.trans_hom]` fails, since the source is written with `multiplierKernelHopfIdeal`,
-  -- which is only by definition the ideal in the general lemma; `exact` unfolds it.
+    isometryCoordinateIsoSymplectic, Iso.trans_hom, eqToIso.hom, Iso.symm_hom]
   exact ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom_assoc
-    (L.definingHopfIdeal_eq_symplecticSimilitude b hb) _
+    (L.definingHopfIdeal_eq_symplecticSimilitude b hb)
+    (EquivariantSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..)
+    (ConstantFormSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..) _
 
 end Symplectic
 
