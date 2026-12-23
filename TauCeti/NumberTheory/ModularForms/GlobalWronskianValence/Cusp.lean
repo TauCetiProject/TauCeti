@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.GlobalWronskianValence.Character
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Growth
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 
 /-!
 # Cusp growth of the actual modular Wronskian
@@ -192,7 +192,8 @@ private theorem periodic_modularWronskian_pow_twelve_comp_ofComplex {r : ℕ} (k
     (fun γ _ => wronskian_pow_twelve_slash k ρ F hF hρ γ) 1
 
 /-- Passing from the width-one parameter for `W¹²` to the native width-twelve parameter for
-`W` does not change the underlying integer order. -/
+`W` preserves the meromorphic order in `WithTop ℤ`, including `⊤` for an identically
+zero Wronskian. -/
 theorem meromorphicOrderAt_wronskian_cusp_twelve {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
@@ -343,26 +344,45 @@ theorem eventually_nonempty_wronskianClearingData {r : ℕ} (k : ℤ)
   obtain ⟨G, hG⟩ := hm
   exact ⟨⟨G, hG⟩⟩
 
-/-- A clearing form is nonzero when the original analytic component family is linearly
-independent. -/
+/-- A clearing form is nonzero exactly when the common Wronskian power is nonzero. -/
+theorem WronskianClearingData.form_ne_zero_iff {r : ℕ} {k : ℤ} {F : Fin r → ℍ → ℂ}
+    {m : ℕ} (d : WronskianClearingData k F m) :
+    (⇑d.form : ℍ → ℂ) ≠ 0 ↔ (fun z => modularWronskian k F z ^ 12) ≠ 0 := by
+  rw [d.coe_form]
+  constructor
+  · intro hd hW
+    apply hd
+    rw [hW, zero_mul]
+  · intro hW hprod
+    apply hW
+    funext z
+    have hz := congrFun hprod z
+    simp only [Pi.mul_apply, Pi.pow_apply] at hz
+    exact (mul_eq_zero.mp hz).resolve_right
+      (pow_ne_zero m (ModularForm.discriminant_ne_zero z))
+
+/-- A clearing form is nonzero when the analytic component family is linearly independent. -/
 theorem WronskianClearingData.form_ne_zero {r : ℕ} {k : ℤ} {F : Fin r → ℍ → ℂ}
     {m : ℕ} (d : WronskianClearingData k F m)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
-    (hli : LinearIndependent ℂ F) : (⇑d.form : ℍ → ℂ) ≠ 0 := by
-  have hW := wronskian_pow_twelve_ne_zero k F hF hli
-  rw [d.coe_form]
-  intro hprod
-  apply hW
-  funext z
-  have hz := congrFun hprod z
-  simp only [Pi.mul_apply, Pi.pow_apply] at hz
-  exact (mul_eq_zero.mp hz).resolve_right
-    (pow_ne_zero m (ModularForm.discriminant_ne_zero z))
+    (hli : LinearIndependent ℂ F) : (⇑d.form : ℍ → ℂ) ≠ 0 :=
+  d.form_ne_zero_iff.mpr (wronskian_pow_twelve_ne_zero k F hF hli)
 
-/-- At the width-one cusp, clearing by `Δᵐ` adds exactly `m` to the meromorphic order of
-the actual germ `W¹²`.
-The clearing data supplies cusp meromorphy without component-growth or covariance hypotheses.
-Finite-part subtraction uses only nonvanishing of the clearing form. -/
+/-- Clearing data alone make the width-one Wronskian-power cusp germ meromorphic. -/
+theorem WronskianClearingData.meromorphicAt_cuspFunction {r : ℕ} {k : ℤ}
+    {F : Fin r → ℍ → ℂ} {m : ℕ} (d : WronskianClearingData k F m) :
+    MeromorphicAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0 := by
+  have hw : IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (12 * totalWeight r k)
+      (fun z => modularWronskian k F z ^ 12) := by
+    apply isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mpr
+    rw [Subgroup.map_top]
+    exact ⟨m, d.form, d.coe_form⟩
+  simpa only [Subgroup.strictLevel_top, Nat.cast_one, SlashAction.slash_one] using
+    hw.meromorphicAt_cuspFunction_slash 1
+
+/-- At the width-one cusp, clearing by `Δᵐ` adds `m` to the `WithTop ℤ` meromorphic
+order of `W¹²`. This identity includes the zero germ, whose order is `⊤`, and uses no
+component-growth, covariance, or nonvanishing hypothesis. -/
 theorem WronskianClearingData.meromorphicOrderAt_cuspFunction {r : ℕ} {k : ℤ}
     {F : Fin r → ℍ → ℂ} {m : ℕ} (d : WronskianClearingData k F m) :
     meromorphicOrderAt (cuspFunction 1 (⇑d.form : ℍ → ℂ)) 0 =
@@ -371,18 +391,7 @@ theorem WronskianClearingData.meromorphicOrderAt_cuspFunction {r : ℕ} {k : ℤ
     (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
       one_mem_strictPeriods_SL).meromorphicAt
   have hΔpow := UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔ m
-  have hquot : (fun z => modularWronskian k F z ^ 12) =
-      (⇑d.form : ℍ → ℂ) / (ModularForm.discriminant ^ m) := by
-    funext z
-    rw [d.coe_form]
-    simp only [Pi.div_apply, Pi.mul_apply, Pi.pow_apply]
-    exact (mul_div_cancel_right₀ _ (pow_ne_zero m (ModularForm.discriminant_ne_zero z))).symm
-  have hW : MeromorphicAt
-      (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0 := by
-    rw [hquot]
-    exact UpperHalfPlane.meromorphicAt_cuspFunction_div
-      (ModularFormClass.analyticAt_cuspFunction_zero d.form one_pos
-        (by simpa only [Subgroup.map_top] using one_mem_strictPeriods_SL)).meromorphicAt hΔpow
+  have hW := d.meromorphicAt_cuspFunction
   have heq :
       cuspFunction 1 (⇑d.form : ℍ → ℂ) =ᶠ[𝓝[≠] 0]
         cuspFunction 1 (fun z => modularWronskian k F z ^ 12) *
@@ -450,10 +459,32 @@ Finite-part subtraction uses only nonvanishing of the clearing form. -/
 theorem WronskianClearingData.qExpansionOrderAtCusp_sub_exponent_eq {r : ℕ} {k : ℤ}
     {F : Fin r → ℍ → ℂ} {m n : ℕ}
     (d : WronskianClearingData k F m) (e : WronskianClearingData k F n)
-    (hd : (⇑d.form : ℍ → ℂ) ≠ 0) (he : (⇑e.form : ℍ → ℂ) ≠ 0) :
+    (hd : (⇑d.form : ℍ → ℂ) ≠ 0) :
     qExpansionOrderAtCusp 1 (⇑d.form : ℍ → ℂ) - m =
       qExpansionOrderAtCusp 1 (⇑e.form : ℍ → ℂ) - n := by
+  have he := e.form_ne_zero_iff.mpr (d.form_ne_zero_iff.mp hd)
   rw [d.qExpansionOrderAtCusp_sub_exponent hd,
     e.qExpansionOrderAtCusp_sub_exponent he]
+
+/-- Under the explicit totalized-order convention, the empty determinant has zero cusp mass. -/
+@[simp] theorem rankZero_cuspMass (k : ℤ) (F : Fin 0 → ℍ → ℂ) :
+    wronskianCuspMass k F = 0 := by
+  rw [wronskianCuspMass_eq]
+  rw [wronskianCuspOrder_eq]
+  rw [modularWronskian_fin_zero]
+  simp [meromorphicOrderAt_const]
+
+/-- An analytic rank-one family with cusp order zero has zero normalized cusp mass. -/
+theorem rankOne_cuspMass_eq_zero (k : ℤ) (f : ℍ → ℂ)
+    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) (horder : qExpansionOrderAtCusp 1 f = 0) :
+    wronskianCuspMass k (fun _ : Fin 1 => f) = 0 := by
+  have hpow : AnalyticAt ℂ (cuspFunction 1 (f ^ 12)) 0 := by
+    rw [UpperHalfPlane.cuspFunction_pow hf.continuousAt]
+    exact hf.pow 12
+  rw [wronskianCuspMass_eq, wronskianCuspOrder_eq, modularWronskian_fin_one]
+  rw [← Pi.pow_def f 12]
+  rw [← qExpansionOrderAtCusp_eq_meromorphicOrderAt_untop₀ hpow,
+    qExpansionOrderAtCusp_pow 12 hf, horder]
+  norm_num
 
 end TauCeti.GlobalWronskianValence

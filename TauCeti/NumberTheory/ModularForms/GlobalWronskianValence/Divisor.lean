@@ -37,15 +37,7 @@ theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℤ)
         (modularWronskian k (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)) z =
       orderOfVanishingAt (modularWronskian k F) z := by
   rw [modularWronskian_sum_mul hF (A : Matrix (Fin r) (Fin r) ℂ) k]
-  have hdet : Matrix.det (A : Matrix (Fin r) (Fin r) ℂ) ≠ 0 :=
-    Matrix.GeneralLinearGroup.det_ne_zero A
-  simp only [orderOfVanishingAt_def, Function.comp_def]
-  -- Pi.smul_def and smul_eq_mul identify the determinant multiplier with function smul.
-  change (meromorphicOrderAt
-    (Matrix.det (A : Matrix (Fin r) (Fin r) ℂ) • (modularWronskian k F ∘ ofComplex))
-    (z : ℂ)).untop₀ = _
-  rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hdet]
-  rfl
+  exact orderOfVanishingAt_const_mul _ (Matrix.GeneralLinearGroup.det_ne_zero A) _ z
 
 /-- The local order of the actual Wronskian is constant along every `SL₂(ℤ)` orbit. -/
 theorem wronskian_order_smul {r : ℕ} (k : ℤ)
@@ -63,17 +55,12 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
   -- The scalar slash notation uses the explicitly displayed SL-to-GL map.
   change orderOfVanishingAt ((modularWronskian k F) ∣[totalWeight r k] γ) z = _
   rw [modularWronskian_slash_sum_mul hF (hρ γ)]
-  have hc : Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) ≠ 0 :=
-    Matrix.GeneralLinearGroup.det_ne_zero (ρ γ)
-  simp only [orderOfVanishingAt_def, Function.comp_def]
-  -- Pi.smul_def and smul_eq_mul identify the determinant multiplier with function smul.
-  change (meromorphicOrderAt
-    (Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) • (modularWronskian k F ∘ ofComplex))
-    (z : ℂ)).untop₀ = _
-  rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc]
-  rfl
+  rw [← modularWronskian_sum_mul hF (ρ γ : Matrix (Fin r) (Fin r) ℂ) k]
+  exact orderOfVanishingAt_wronskian_linear_change k (ρ γ) F hF z
 
-/-- Vanishing order of the actual Wronskian on the `SL₂(ℤ)` orbit space. -/
+/-- Vanishing order of the actual Wronskian on the `SL₂(ℤ)` orbit space.
+An identically zero Wronskian contributes zero at every orbit by the inherited finite-part
+convention; interpreting zero order as zero-free requires a nonzero Wronskian. -/
 def wronskianOrderOnOrbit {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
@@ -96,7 +83,9 @@ def wronskianOrderOnOrbit {r : ℕ} (k : ℤ)
   unfold wronskianOrderOnOrbit
   rfl
 
-/-- Elliptic-weighted contribution of an actual Wronskian orbit. -/
+/-- Elliptic-weighted contribution of an actual Wronskian orbit.
+An identically zero Wronskian contributes zero everywhere; the zero-free interpretation
+requires a nonzero Wronskian. -/
 def weightedWronskianOrderOnOrbit {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
@@ -167,7 +156,7 @@ theorem wronskianOrderOnOrbit_linear_change {r : ℕ} (k : ℤ)
     (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
     wronskianOrderOnOrbit k ρA
         (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-        (TauCeti.UpperHalfPlane.mdifferentiable_linearCombination
+        (Matrix.mdifferentiable_linearCombination
           (A : Matrix (Fin r) (Fin r) ℂ) F hF)
         hρA q =
       wronskianOrderOnOrbit k ρ F hF hρ q := by
@@ -190,7 +179,7 @@ theorem weightedWronskianOrderOnOrbit_linear_change {r : ℕ} (k : ℤ)
     (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
     weightedWronskianOrderOnOrbit k ρA
         (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-        (TauCeti.UpperHalfPlane.mdifferentiable_linearCombination
+        (Matrix.mdifferentiable_linearCombination
           (A : Matrix (Fin r) (Fin r) ℂ) F hF)
         hρA q =
       weightedWronskianOrderOnOrbit k ρ F hF hρ q := by
@@ -211,7 +200,7 @@ theorem wronskianInteriorMass_linear_change {r : ℕ} (k : ℤ)
           ∑ u, (A : Matrix (Fin r) (Fin r) ℂ) j u * F u τ) :
     wronskianInteriorMass k ρA
         (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
-        (TauCeti.UpperHalfPlane.mdifferentiable_linearCombination
+        (Matrix.mdifferentiable_linearCombination
           (A : Matrix (Fin r) (Fin r) ℂ) F hF)
         hρA =
       wronskianInteriorMass k ρ F hF hρ := by
@@ -251,33 +240,17 @@ theorem WronskianClearingData.orderOfVanishingAt {r : ℕ} {k : ℤ}
     (z : ℍ) :
     orderOfVanishingAt (⇑d.form) z =
       12 * orderOfVanishingAt (modularWronskian k F) z := by
-  by_cases hW : modularWronskian k F = 0
-  · have hform : (⇑d.form : ℍ → ℂ) = 0 := by
-      rw [d.coe_form, hW]
-      ext w
-      simp
-    rw [hform, hW]
-    simp [orderOfVanishingAt_def, meromorphicOrderAt_const, Function.comp_def]
-  have hWmdiff := mdifferentiable_modularWronskian hF k
-  have hW12ne := pow_ne_zero 12 hW
-  have hΔmdiff : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) ModularForm.discriminant :=
-    ModularFormClass.holo CuspForm.discriminant
-  have hΔne : (ModularForm.discriminant : ℍ → ℂ) ≠ 0 := by
-    intro h
-    exact ModularForm.discriminant_ne_zero UpperHalfPlane.I (congrFun h UpperHalfPlane.I)
-  have hΔpowne := pow_ne_zero m hΔne
-  have heq : (modularWronskian k F) ^ 12 = fun z => modularWronskian k F z ^ 12 :=
-    Pi.pow_def _ _
-  rw [d.coe_form, ← heq,
-    orderOfVanishingAt_mul (hWmdiff.pow 12) (hΔmdiff.pow m)
-      hW12ne hΔpowne z,
-    orderOfVanishingAt_pow hWmdiff 12 z,
-    orderOfVanishingAt_pow hΔmdiff m z]
-  have hΔzero : TauCeti.orderOfVanishingAt (ModularForm.discriminant : ℍ → ℂ) z = 0 :=
-    (orderOfVanishingAt_eq_zero_iff hΔmdiff hΔne).mpr
-      (ModularForm.discriminant_ne_zero z)
-  rw [hΔzero]
-  simp
+  have hΔ : AnalyticAt ℂ (ModularForm.discriminant ∘ ofComplex) (z : ℂ) :=
+    TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
+      (ModularFormClass.holo CuspForm.discriminant) z.im_pos
+  rw [d.coe_form, ← Pi.pow_def, mul_comm, orderOfVanishingAt_def]
+  simp only [Function.comp_def, Pi.mul_apply, Pi.pow_apply]
+  change (meromorphicOrderAt ((ModularForm.discriminant ∘ ofComplex) ^ m *
+    (modularWronskian k F ∘ ofComplex) ^ 12) (z : ℂ)).untop₀ = _
+  rw [meromorphicOrderAt_mul_of_ne_zero (hΔ.pow m)
+    (by simpa using pow_ne_zero m (ModularForm.discriminant_ne_zero z))]
+  simpa only [orderOfVanishingAt_def, Function.comp_def, Pi.pow_def, Nat.cast_ofNat] using
+    orderOfVanishingAt_pow (mdifferentiable_modularWronskian hF k) 12 z
 
 /-- Orbit order of a clearing form is twelve times the descended actual Wronskian divisor. -/
 theorem WronskianClearingData.orderOfVanishingOnOrbit {r : ℕ} {k : ℤ}
@@ -579,5 +552,48 @@ theorem wronskian_zeroFree_of_native_cusp_order {r : ℕ} {k : ℤ}
   apply (wronskian_zeroFree_iff_cuspMass_eq hF hli hρ C hgrowth).mpr
   rw [wronskianCuspMass_eq_orderTwelve_div k ρ F hF hρ C hgrowth]
   exact hcusp
+
+/-- A nonzero level-one modular form of cusp order zero supplies covariance
+and interior mass `k/12`. -/
+theorem rankOne_modularForm_weightedInteriorMass {k : ℤ}
+    (f : ModularForm
+      (Matrix.SpecialLinearGroup.mapGL ℝ : SL(2, ℤ) →* GL (Fin 2) ℝ).range k)
+    (hfne : (f : ℍ → ℂ) ≠ 0)
+    (horder : qExpansionOrderAtCusp 1 (f : ℍ → ℂ) = 0) :
+    ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (f : ℍ → ℂ)) i) ∣[k] γ =
+        fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
+          Matrix (Fin 1) (Fin 1) ℂ) i j * f τ,
+      wronskianInteriorMass k 1 (fun _ : Fin 1 => (f : ℍ → ℂ))
+        (fun _ => (f).holo') hρ = (k : ℚ) / 12 := by
+  let F : Fin 1 → ℍ → ℂ := fun _ => f
+  have hF : ∀ i, MDiff (F i) := fun _ => (f).holo'
+  have hli : LinearIndependent ℂ F := by
+    rw [linearIndependent_unique_iff]
+    exact hfne
+  have hρ : ∀ γ i, F i ∣[k] γ =
+      fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
+        Matrix (Fin 1) (Fin 1) ℂ) i j * F j τ := by
+    intro γ i
+    fin_cases i
+    have hs := SlashInvariantForm.slash_action_eqn (f)
+      (Matrix.SpecialLinearGroup.mapGL ℝ γ) (by simp)
+    simpa [ModularForm.SL_slash, Matrix.SpecialLinearGroup.mapGL, F,
+      one_apply, Matrix.GeneralLinearGroup.coe_one] using hs
+  have hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp ((0 : ℝ) * z.im) := by
+    intro i
+    simpa only [IsBoundedAtImInfty, Filter.BoundedAtFilter, F, zero_mul, Real.exp_zero,
+      Pi.one_def] using
+      ModularFormClass.bdd_at_infty (f)
+  have han := ModularFormClass.analyticAt_cuspFunction_zero (f)
+    one_pos one_mem_strictPeriods_SL
+  have hmass : wronskianCuspMass k F = 0 :=
+    rankOne_cuspMass_eq_zero k (f : ℍ → ℂ) han
+      horder
+  refine ⟨hρ, ?_⟩
+  have hval := wronskianInteriorMass_eq (k := k) (ρ := 1)
+    hF hli hρ (fun _ => 0) hgrowth
+  rw [hmass] at hval
+  simpa [totalWeight_def] using hval
 
 end TauCeti.GlobalWronskianValence

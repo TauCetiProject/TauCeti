@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
 public import TauCeti.NumberTheory.Modular.Representation.Determinant
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
@@ -19,7 +19,7 @@ supplied character-order hypothesis is used.
 
 public noncomputable section
 
-open Matrix UpperHalfPlane TauCeti.ModularGroup
+open Matrix UpperHalfPlane MonoidHom
 open scoped BigOperators Manifold MatrixGroups ModularForm
 
 namespace TauCeti.GlobalWronskianValence

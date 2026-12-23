@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 
 public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 public import Mathlib.NumberTheory.ModularForms.NormTrace
@@ -19,7 +18,6 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import Mathlib.NumberTheory.ModularForms.QExpansionInjective
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
@@ -527,18 +525,17 @@ end TauCeti.ModularForm
 namespace TauCeti.ModularForm
 
 /-- The width-one cusp germ of the modular discriminant has a simple zero. -/
-theorem meromorphicOrderAt_cuspFunction_discriminant :
+@[simp] theorem meromorphicOrderAt_cuspFunction_discriminant :
     meromorphicOrderAt (cuspFunction 1 ModularForm.discriminant) 0 = 1 := by
   have hΔ : AnalyticAt ℂ (cuspFunction 1 ModularForm.discriminant) 0 :=
     ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
       one_mem_strictPeriods_SL
   rw [hΔ.meromorphicOrderAt_eq,
     ← qExpansion_order_eq_analyticOrderAt_cuspFunction hΔ,
-    ModularForm.discriminant_qExpansion_order]
-  rfl
+    ModularForm.discriminant_qExpansion_order, ENat.map_one, Nat.cast_one, WithTop.coe_one]
 
 /-- Every integral power of the discriminant has its exponent as cusp order. -/
-theorem meromorphicOrderAt_cuspFunction_discriminant_zpow (n : ℤ) :
+@[simp] theorem meromorphicOrderAt_cuspFunction_discriminant_zpow (n : ℤ) :
     meromorphicOrderAt (UpperHalfPlane.cuspFunction 1
       (fun z : ℍ => ModularForm.discriminant z ^ n)) 0 = n := by
   have hΔ : MeromorphicAt (UpperHalfPlane.cuspFunction 1 ModularForm.discriminant) 0 :=
@@ -546,7 +543,7 @@ theorem meromorphicOrderAt_cuspFunction_discriminant_zpow (n : ℤ) :
       one_mem_strictPeriods_SL).meromorphicAt
   rw [meromorphicOrderAt_congr
     (UpperHalfPlane.cuspFunction_map_eventuallyEq (· ^ n) ModularForm.discriminant)]
-  change meromorphicOrderAt (UpperHalfPlane.cuspFunction 1 ModularForm.discriminant ^ n) 0 = n
+  rw [← Pi.pow_def]
   rw [meromorphicOrderAt_zpow hΔ, meromorphicOrderAt_cuspFunction_discriminant]
   simp
 

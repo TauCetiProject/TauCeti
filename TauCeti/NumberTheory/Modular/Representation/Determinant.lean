@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Modular.Abelianization
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 /-!
 # Determinant characters of modular-group representations
@@ -16,34 +15,36 @@ The native abelianization kills every determinant character after the twelfth po
 
 public noncomputable section
 
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
 open Matrix
 open scoped MatrixGroups
 
-namespace TauCeti.ModularGroup
+namespace MonoidHom
 
 /-- The determinant character induced by an actual finite-dimensional representation. -/
-def determinantCharacter {r : ℕ} (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) : SL(2, ℤ) →* ℂˣ :=
+def determinantCharacter (ρ : SL(2, ℤ) →* GL ι R) : SL(2, ℤ) →* Rˣ :=
   Matrix.GeneralLinearGroup.det.comp ρ
 
 /-- Evaluating the determinant character gives the determinant of the representation matrix. -/
-@[simp] theorem determinantCharacter_apply {r : ℕ} (ρ : SL(2, ℤ) →* GL (Fin r) ℂ)
+@[simp] theorem determinantCharacter_apply (ρ : SL(2, ℤ) →* GL ι R)
     (γ : SL(2, ℤ)) :
-    ((determinantCharacter ρ γ : ℂˣ) : ℂ) =
-      Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) := by
+    ((determinantCharacter ρ γ : Rˣ) : R) =
+      Matrix.det (ρ γ : Matrix ι ι R) := by
   exact Matrix.GeneralLinearGroup.val_det_apply (ρ γ)
 
 /-- Every value of the actual determinant character has order dividing twelve. -/
-theorem determinantCharacter_pow_twelve_eq_one {r : ℕ}
-    (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (γ : SL(2, ℤ)) :
+theorem determinantCharacter_pow_twelve_eq_one
+    (ρ : SL(2, ℤ) →* GL ι R) (γ : SL(2, ℤ)) :
     determinantCharacter ρ γ ^ 12 = 1 :=
-  ModularGroup.apply_pow_twelve_eq_one (determinantCharacter ρ) γ
+  TauCeti.ModularGroup.apply_pow_twelve_eq_one (determinantCharacter ρ) γ
 
 /-- Scalar form of character killing, ready for the twelfth power of the actual Wronskian. -/
-theorem determinant_pow_twelve_eq_one {r : ℕ}
-    (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (γ : SL(2, ℤ)) :
-    Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) ^ 12 = 1 := by
-  have h := congrArg (fun u : ℂˣ => (u : ℂ))
+theorem determinant_pow_twelve_eq_one
+    (ρ : SL(2, ℤ) →* GL ι R) (γ : SL(2, ℤ)) :
+    Matrix.det (ρ γ : Matrix ι ι R) ^ 12 = 1 := by
+  have h := congrArg (fun u : Rˣ => (u : R))
     (determinantCharacter_pow_twelve_eq_one ρ γ)
   simpa using h
 
-end TauCeti.ModularGroup
+end MonoidHom

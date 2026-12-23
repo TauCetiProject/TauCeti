@@ -144,6 +144,15 @@ lemma orderOfVanishingAt_const (c : ℂ) (z : ℍ) :
   rw [orderOfVanishingAt_def, hcomp, meromorphicOrderAt_const]
   split_ifs <;> rfl
 
+/-- Multiplication by a nonzero constant preserves every finite-part local order,
+including the totalized zero order of nonmeromorphic and identically zero germs. -/
+theorem orderOfVanishingAt_const_mul (c : ℂ) (hc : c ≠ 0) (f : ℍ → ℂ) (z : ℍ) :
+    orderOfVanishingAt (fun w => c * f w) z = orderOfVanishingAt f z := by
+  simp only [orderOfVanishingAt_def, Function.comp_def]
+  change (meromorphicOrderAt (c • (f ∘ ofComplex)) (z : ℂ)).untop₀ = _
+  rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc]
+  rfl
+
 /-- The zero function has vanishing order zero everywhere, by the order-zero convention.
 
 This is what lets the finiteness and finite-support statements downstream drop their

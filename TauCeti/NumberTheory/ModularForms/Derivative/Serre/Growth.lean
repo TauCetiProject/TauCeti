@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 public import Mathlib.Analysis.Complex.Liouville
+public import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Exponential growth of Serre iterates
@@ -26,16 +27,16 @@ open scoped BigOperators Manifold MatrixGroups ModularForm
 namespace TauCeti
 
 /-- A unit-circle bound controls the normalized derivative at its center. -/
-theorem norm_normalizedDeriv_le_on_unit_circle {f : ℍ → ℂ}
+theorem norm_normalizedDerivOfComplex_le_of_forall_mem_sphere_norm_le {f : ℍ → ℂ}
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) {z : ℍ} (hz : 1 < z.im) {M : ℝ}
     (hM : ∀ w ∈ Metric.sphere (z : ℂ) 1, ‖(f ∘ UpperHalfPlane.ofComplex) w‖ ≤ M) :
     ‖Derivative.normalizedDerivOfComplex f z‖ ≤
       ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ * M := by
   have him : ∀ w ∈ Metric.closedBall (z : ℂ) 1, 0 < w.im := by
     intro w hw
-    have h := (Complex.abs_im_le_norm (w - (z : ℂ))).trans
-      (mem_closedBall_iff_norm.mp hw)
-    rw [Complex.sub_im, UpperHalfPlane.coe_im, abs_le] at h
+    have h := RCLike.abs_im_sub_le_of_mem_closedBall hw
+    change |w.im - z.im| ≤ 1 at h
+    rw [abs_le] at h
     linarith [h.1]
   have hd : ‖deriv (f ∘ UpperHalfPlane.ofComplex) (z : ℂ)‖ ≤ M := by
     simpa using Complex.norm_deriv_le_of_forall_mem_sphere_norm_le
@@ -52,7 +53,7 @@ theorem norm_normalizedDeriv_le_on_unit_circle {f : ℍ → ℂ}
 /-- A normalized derivative of a holomorphic function of finite exponential growth again has
 finite exponential growth.  The doubled rate is convenient for iteration and avoids any
 boundedness hypothesis. -/
-theorem normalizedDeriv_isBigO_exp {f : ℍ → ℂ}
+theorem normalizedDerivOfComplex_isBigO_exp {f : ℍ → ℂ}
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) {C : ℝ} (hC : 0 ≤ C)
     (hgrowth : f =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp (C * z.im)) :
@@ -70,10 +71,10 @@ theorem normalizedDeriv_isBigO_exp {f : ℍ → ℂ}
   have hz2 : 2 ≤ z.im := (le_max_right _ _).trans hz
   have hcircle (w : ℂ) (hw : w ∈ Metric.sphere (z : ℂ) 1) :
       ‖(f ∘ UpperHalfPlane.ofComplex) w‖ ≤ |c| * Real.exp ((2 * C) * z.im) := by
-    have hwabs := Complex.abs_im_le_norm (w - (z : ℂ))
-    rw [Metric.mem_sphere, dist_eq_norm] at hw
-    rw [hw] at hwabs
-    rw [Complex.sub_im, UpperHalfPlane.coe_im, abs_le] at hwabs
+    have hwabs := RCLike.abs_im_sub_le_of_mem_closedBall
+      (Metric.sphere_subset_closedBall hw)
+    change |w.im - z.im| ≤ 1 at hwabs
+    rw [abs_le] at hwabs
     have hwA : A ≤ w.im := by linarith [hwabs.1]
     have hwpos : 0 < w.im := by linarith [hwabs.1, hz2]
     have hbound := hA ⟨w, hwpos⟩ hwA
@@ -92,7 +93,8 @@ theorem normalizedDeriv_isBigO_exp {f : ℍ → ℂ}
         simpa [mul_assoc, mul_left_comm, mul_comm] using
           (mul_le_mul_of_nonneg_left hwim hC)
   have hzstrict : 1 < z.im := by linarith
-  refine (norm_normalizedDeriv_le_on_unit_circle hf hzstrict hcircle).trans ?_
+  refine
+    (norm_normalizedDerivOfComplex_le_of_forall_mem_sphere_norm_le hf hzstrict hcircle).trans ?_
   simp only [Real.norm_eq_abs, Real.abs_exp]
   ring_nf
   exact le_rfl
@@ -106,7 +108,7 @@ theorem serreDerivative_isBigO_exp (w : ℂ) {f : ℍ → ℂ}
     (hgrowth : f =O[UpperHalfPlane.atImInfty] fun z => Real.exp (C * z.im)) :
     Derivative.serreDerivative w f =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp ((2 * C) * z.im) := by
-  have hD := normalizedDeriv_isBigO_exp hf hC hgrowth
+  have hD := normalizedDerivOfComplex_isBigO_exp hf hC hgrowth
   have hEf : (fun z => (w * 12⁻¹) * EisensteinSeries.E2 z * f z) =O[
       UpperHalfPlane.atImInfty] fun z => Real.exp (C * z.im) := by
     have hw : (fun _ : ℍ => w * 12⁻¹) =O[UpperHalfPlane.atImInfty]

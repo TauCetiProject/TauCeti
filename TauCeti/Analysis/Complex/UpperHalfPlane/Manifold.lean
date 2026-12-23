@@ -331,7 +331,7 @@ instance instContMDiffConstSMulSL2Real {R : Type*} [CommRing R] [Algebra R ℝ] 
 
 /-- Every constant matrix, including a singular matrix, preserves holomorphy of a finite
 family of upper-half-plane functions under linear combination. -/
-theorem mdifferentiable_linearCombination {r s : ℕ}
+theorem _root_.Matrix.mdifferentiable_linearCombination {r s : ℕ}
     (A : Matrix (Fin r) (Fin s) ℂ) (F : Fin s → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) (i : Fin r) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (fun τ ↦ ∑ j, A i j * F j τ) := by
