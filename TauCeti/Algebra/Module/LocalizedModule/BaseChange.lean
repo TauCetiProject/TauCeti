@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
@@ -47,6 +49,9 @@ of the two localized maps are equivalent, and the underlying localized modules a
   `LocalizedModule T P ≃ₗ[R] LocalizedModule (Algebra.algebraMapSubmonoid A T) P` for an
   `A`-module `P`, together with equivalences for injectivity, surjectivity, and bijectivity of
   localized maps.
+* `LocalizedModule.atPrimeUnderEquivOfSurjective`: when `algebraMap R A` is surjective, the
+  canonical `R`-linear equivalence `LocalizedModule.AtPrime (P.under R) M ≃ₗ[R]
+  LocalizedModule.AtPrime P M` for an `A`-module `M`.
 * `LocalizedModule.tensorProductEquivOfEquiv`, `LocalizedModule.tensorProductEquivOfEquiv_apply`:
   an equivalence `T⁻¹M ≃ T⁻¹N` of localized modules
   as the corresponding equivalence `T⁻¹R ⊗[R] M ≃ T⁻¹R ⊗[R] N` of scalar extensions.
@@ -261,6 +266,58 @@ theorem map_algebraMapSubmonoid_bijective_iff (g : P₁ →ₗ[A] P₂) :
     map_algebraMapSubmonoid_surjective_iff]
 
 end RestrictScalars
+
+section AtPrimeOfSurjective
+
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+
+/-- When `algebraMap R A` is surjective, localizing an `A`-module `M` at the contraction
+`P.under R` of a prime ideal `P` of `A` agrees canonically with localizing `M` at `P`. -/
+noncomputable def atPrimeUnderEquivOfSurjective
+    (hsurj : Function.Surjective (algebraMap R A)) (P : Ideal A) [P.IsPrime] :
+    LocalizedModule.AtPrime (P.under R) M ≃ₗ[R] LocalizedModule.AtPrime P M :=
+  have : P.LiesOver (P.under R) := ⟨rfl⟩
+  have hsub : Algebra.algebraMapSubmonoid A (P.under R).primeCompl = P.primeCompl :=
+    Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := P.under R)
+      P hsurj
+  have : IsLocalizedModule (Algebra.algebraMapSubmonoid A (P.under R).primeCompl)
+      (mkLinearMap P.primeCompl M) := hsub.symm ▸ inferInstance
+  have : IsLocalizedModule (P.under R).primeCompl
+      ((mkLinearMap P.primeCompl M).restrictScalars R) :=
+    IsLocalizedModule.restrictScalars (P.under R).primeCompl (mkLinearMap P.primeCompl M)
+  IsLocalizedModule.iso (P.under R).primeCompl ((mkLinearMap P.primeCompl M).restrictScalars R)
+
+@[simp]
+theorem atPrimeUnderEquivOfSurjective_symm_mk
+    (hsurj : Function.Surjective (algebraMap R A)) (P : Ideal A) [P.IsPrime]
+    (x : M) (s : (P.under R).primeCompl) :
+    (atPrimeUnderEquivOfSurjective hsurj P).symm (mk x ⟨algebraMap R A s, s.property⟩) =
+      mk x s := by
+  have : P.LiesOver (P.under R) := ⟨rfl⟩
+  have hsub : Algebra.algebraMapSubmonoid A (P.under R).primeCompl = P.primeCompl :=
+    Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective (A := R) (B := A) (p := P.under R)
+      P hsurj
+  have : IsLocalizedModule (Algebra.algebraMapSubmonoid A (P.under R).primeCompl)
+      (mkLinearMap P.primeCompl M) := hsub.symm ▸ inferInstance
+  have : IsLocalizedModule (P.under R).primeCompl
+      ((mkLinearMap P.primeCompl M).restrictScalars R) :=
+    IsLocalizedModule.restrictScalars (P.under R).primeCompl (mkLinearMap P.primeCompl M)
+  refine IsLocalizedModule.iso_symm_apply' (P.under R).primeCompl
+    ((mkLinearMap P.primeCompl M).restrictScalars R) _ x s ?_
+  rw [Submonoid.smul_def, ← IsScalarTower.algebraMap_smul A (s : R), smul'_mk]
+  exact mk_cancel (⟨algebraMap R A s, s.property⟩ : P.primeCompl) x
+
+@[simp]
+theorem atPrimeUnderEquivOfSurjective_mk
+    (hsurj : Function.Surjective (algebraMap R A)) (P : Ideal A) [P.IsPrime]
+    (x : M) (s : (P.under R).primeCompl) :
+    atPrimeUnderEquivOfSurjective hsurj P (mk x s) =
+      mk x ⟨algebraMap R A s, s.property⟩ := by
+  apply (atPrimeUnderEquivOfSurjective hsurj P).symm.injective
+  simp
+
+end AtPrimeOfSurjective
 
 section TensorProduct
 
