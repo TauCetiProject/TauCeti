@@ -84,7 +84,7 @@ theorem gen_six_mem_normalizer_closure_gen_abcdes :
     simpa [or_assoc] using hi
   have hmem : gen 5 ∈ Subgroup.closure (gen '' {0, 1, 2, 3, 4, 5}) :=
     Subgroup.subset_closure ⟨5, by simp, rfl⟩
-  refine closure_le_normalizer_closure (X := {gen 6}) ?_ ?_
+  refine Subgroup.closure_le_normalizer_closure (X := {gen 6}) ?_ ?_
     (Subgroup.subset_closure rfl)
   · rintro _ rfl _ ⟨i, hi, rfl⟩
     obtain hi' | rfl := hsplit hi

@@ -249,7 +249,7 @@ theorem kostantSubsystemSubgroup_le_normalizer
         kostantSubsystemSubgroup e h ρ M hM hnil S A) :
     kostantSubsystemSubgroup e h ρ M hM hnil T A ≤
       Subgroup.normalizer (kostantSubsystemSubgroup e h ρ M hM hnil S A : Set _) := by
-  refine TauCeti.closure_le_normalizer_closure ?_ ?_
+  refine Subgroup.closure_le_normalizer_closure ?_ ?_
   · rintro - ⟨i, hiT, t, rfl⟩ - ⟨j, hjS, u, rfl⟩
     exact hconj i hiT j hjS t u
   · rintro - ⟨i, hiT, t, rfl⟩ - ⟨j, hjS, u, rfl⟩

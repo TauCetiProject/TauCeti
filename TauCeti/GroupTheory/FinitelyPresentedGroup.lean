@@ -39,9 +39,9 @@ in the generators of the subgroup.
 * `Subgroup.IsFinitelyNormallyGenerated.ker_right_of_ker_comp`: finite normal generation of the
   kernel of `f ∘ π` passes to the kernel of `π` when the source of `π` is finitely generated and
   the kernel of `f` is finitely presented and lies in the range of `π`.
-* `Group.IsFinitelyPresented.of_ker`, `Group.IsFinitelyPresented.of_quotient`: an extension of a
-  finitely presented group by a finitely presented group is finitely presented. Semidirect products
-  and products are special cases.
+* `Group.IsFinitelyPresented.of_ker`, `Group.IsFinitelyPresented.of_subgroup_quotient`: an
+  extension of a finitely presented group by a finitely presented group is finitely presented.
+  Semidirect products and products are special cases.
 
 ## References
 
@@ -152,7 +152,7 @@ end Subgroup.IsFinitelyNormallyGenerated
 namespace Group.IsFinitelyPresented
 
 /-- A finitely presented group is finitely generated. -/
-theorem fg (G : Type*) [Group G] [IsFinitelyPresented G] : Group.FG G := by
+instance fg {G : Type*} [Group G] [IsFinitelyPresented G] : Group.FG G := by
   obtain ⟨n, φ, hφ, -⟩ := IsFinitelyPresented.out (G := G)
   exact Group.fg_of_surjective hφ
 
@@ -175,8 +175,6 @@ theorem isFinitelyNormallyGenerated_ker [IsFinitelyPresented G] [Group.FG Q] {g 
 `f.ker` and `Q` are finitely presented, then `G` is finitely presented. -/
 theorem of_ker {f : G →* Q} (hf : Surjective f) [IsFinitelyPresented f.ker]
     [IsFinitelyPresented Q] : IsFinitelyPresented G := by
-  have := fg Q
-  have := fg f.ker
   have : Group.FG f.range := by
     rw [MonoidHom.range_eq_top.mpr hf]
     infer_instance
@@ -188,7 +186,7 @@ theorem of_ker {f : G →* Q} (hf : Surjective f) [IsFinitelyPresented f.ker]
 
 /-- An extension of a finitely presented group by a finitely presented group is finitely
 presented. -/
-theorem of_quotient (N : Subgroup G) [N.Normal] [IsFinitelyPresented N]
+theorem of_subgroup_quotient (N : Subgroup G) [N.Normal] [IsFinitelyPresented N]
     [IsFinitelyPresented (G ⧸ N)] : IsFinitelyPresented G :=
   have : IsFinitelyPresented (QuotientGroup.mk' N).ker :=
     .equiv (MulEquiv.subgroupCongr (QuotientGroup.ker_mk' N).symm)
