@@ -34,18 +34,24 @@ substitutions `x ↦ x - s α` with `s ∈ K`; over a finite field this does not
 
 * `Polynomial.normLift hP f`: the representative `F ∈ R[x][y]` of `f`, with outer variable `y`.
 * `Polynomial.adjoinRootNorm hP f`: the norm `Res_y(P, F) ∈ R[x]`.
+* `Polynomial.adjoinRootNormHom hP`: the norm as a monoid homomorphism.
 
 ## Main results
 
 * `Polynomial.coeff_coeff_normLift`, `Polynomial.normLift_C`, `Polynomial.degree_normLift_lt`,
   `Polynomial.eval_map_normLift`, `Polynomial.eval_map_normLift_eq_map`: the coefficients of the
   lift, its degree, and its values at `α` and at any other root of `P`.
+* `Polynomial.normLift_eq_of_degree_lt`, `AdjoinRoot.polynomialEquiv_eq_mk_normLift`: the lift is
+  the unique representative of degree less than `deg P`, and it represents `f` in
+  `R[x][y]/(P)`.
 * `Polynomial.adjoinRootNorm_eq_norm`: the norm is an algebra norm over `R[x]`.
 * `Polynomial.adjoinRootNorm_mul`, `Polynomial.adjoinRootNorm_one`,
   `Polynomial.adjoinRootNorm_zero`, `Polynomial.adjoinRootNorm_map`,
-  `Polynomial.adjoinRootNorm_C`: `N(f g) = N(f) N(g)`, `N(1) = 1`, `N(0) = 0` when `deg P ≠ 0`,
-  `N(g) = g ^ deg P` for `g ∈ R[x]`, and on constants `N` is the norm of
-  `AdjoinRoot P` over `R`.
+  `Polynomial.adjoinRootNorm_map_of`, `Polynomial.adjoinRootNorm_C`: `N(f g) = N(f) N(g)`,
+  `N(1) = 1`, `N(0) = 0` when `deg P ≠ 0`, `N(g) = g ^ deg P` for `g ∈ R[x]`, and on constants `N`
+  is the norm of `AdjoinRoot P` over `R`; `Polynomial.adjoinRootNorm_pow`,
+  `Polynomial.adjoinRootNorm_multisetProd` and `Polynomial.adjoinRootNorm_prod` follow from the
+  bundled `Polynomial.adjoinRootNormHom`.
 * `Polynomial.map_adjoinRootNorm_eq_prod`: the norm is the product of the conjugates of `f`.
 * `Polynomial.dvd_map_adjoinRootNorm`, `Polynomial.isUnit_adjoinRootNorm_iff`,
   `Polynomial.adjoinRootNorm_dvd_adjoinRootNorm`: `f` divides its norm, is a unit exactly when its
@@ -151,6 +157,29 @@ theorem eval_map_normLift (hP : P.Monic) (f : (AdjoinRoot P)[X]) :
   convert Polynomial.map_id
   ext <;> simp
 
+/-- The isomorphism `(AdjoinRoot P)[X] ≃+* AdjoinRoot (P.map C)` sends `f` to the class of its
+lift. -/
+theorem _root_.AdjoinRoot.polynomialEquiv_eq_mk_normLift (hP : P.Monic) (f : (AdjoinRoot P)[X]) :
+    AdjoinRoot.polynomialEquiv P f = AdjoinRoot.mk (P.map C) (normLift hP f) := by
+  rw [← RingEquiv.eq_symm_apply, AdjoinRoot.polynomialEquiv_symm_mk, eval_map_normLift]
+
+/-- **Uniqueness of the lift**: a representative `F ∈ R[x][y]` of `f` of degree less than `deg P`
+in `y` is the lift of `f`. -/
+theorem normLift_eq_of_degree_lt (hP : P.Monic) {f : (AdjoinRoot P)[X]} {F : R[X][X]}
+    (hF : F.degree < P.degree)
+    (h : (F.map (mapRingHom (AdjoinRoot.of P))).eval (C (AdjoinRoot.root P)) = f) :
+    normLift hP f = F := by
+  nontriviality R
+  have hdeg : (P.map C).degree = P.degree := degree_map_eq_of_injective C_injective P
+  have hmk : AdjoinRoot.mk (P.map C) (normLift hP f) = AdjoinRoot.mk (P.map C) F := by
+    rw [← AdjoinRoot.polynomialEquiv_eq_mk_normLift, ← h, ← AdjoinRoot.polynomialEquiv_symm_mk,
+      RingEquiv.apply_symm_apply]
+  have hlt : (normLift hP f - F).degree < (P.map C).degree := by
+    rw [hdeg]
+    exact (degree_sub_le _ _).trans_lt (max_lt (degree_normLift_lt hP f) hF)
+  rw [← sub_eq_zero, ← (modByMonic_eq_self_iff (hP.map C)).2 hlt]
+  exact (modByMonic_eq_zero_iff_dvd (hP.map C)).2 (AdjoinRoot.mk_eq_mk.1 hmk)
+
 /-- The norm `N(f) = Res_y(P, F) ∈ R[x]` of `f ∈ (R[y]/(P))[x]`, for `P` monic, where
 `F = normLift hP f` represents `f`. -/
 noncomputable def adjoinRootNorm (hP : P.Monic) (f : (AdjoinRoot P)[X]) : R[X] :=
@@ -165,9 +194,8 @@ theorem adjoinRootNorm_def (hP : P.Monic) (f : (AdjoinRoot P)[X]) :
 corresponds to `f`. -/
 theorem adjoinRootNorm_eq_norm (hP : P.Monic) (f : (AdjoinRoot P)[X]) :
     adjoinRootNorm hP f = Algebra.norm R[X] (AdjoinRoot.polynomialEquiv P f) := by
-  have h : AdjoinRoot.polynomialEquiv P f = AdjoinRoot.mk (P.map C) (normLift hP f) := by
-    rw [← RingEquiv.eq_symm_apply, AdjoinRoot.polynomialEquiv_symm_mk, eval_map_normLift]
-  rw [h, AdjoinRoot.norm_mk_eq_resultant (hP.map C), adjoinRootNorm_def]
+  rw [AdjoinRoot.polynomialEquiv_eq_mk_normLift hP, AdjoinRoot.norm_mk_eq_resultant (hP.map C),
+    adjoinRootNorm_def]
 
 /-- The norm is multiplicative. -/
 @[simp]
@@ -180,6 +208,34 @@ theorem adjoinRootNorm_mul (hP : P.Monic) (f g : (AdjoinRoot P)[X]) :
 theorem adjoinRootNorm_one (hP : P.Monic) : adjoinRootNorm hP 1 = 1 := by
   simp only [adjoinRootNorm_eq_norm, map_one]
 
+/-- The norm as a monoid homomorphism `(AdjoinRoot P)[X] →* R[X]`. -/
+noncomputable def adjoinRootNormHom (hP : P.Monic) : (AdjoinRoot P)[X] →* R[X] where
+  toFun := adjoinRootNorm hP
+  map_one' := adjoinRootNorm_one hP
+  map_mul' := adjoinRootNorm_mul hP
+
+/-- The bundled norm is the norm. -/
+@[simp]
+theorem coe_adjoinRootNormHom (hP : P.Monic) : ⇑(adjoinRootNormHom hP) = adjoinRootNorm hP :=
+  (rfl)
+
+/-- The norm of a power is the power of the norm. -/
+@[simp]
+theorem adjoinRootNorm_pow (hP : P.Monic) (f : (AdjoinRoot P)[X]) (n : ℕ) :
+    adjoinRootNorm hP (f ^ n) = adjoinRootNorm hP f ^ n :=
+  map_pow (adjoinRootNormHom hP) f n
+
+/-- The norm of a multiset product is the product of the norms. -/
+theorem adjoinRootNorm_multisetProd (hP : P.Monic) (s : Multiset (AdjoinRoot P)[X]) :
+    adjoinRootNorm hP s.prod = (s.map (adjoinRootNorm hP)).prod :=
+  map_multiset_prod (adjoinRootNormHom hP) s
+
+/-- The norm of a finite product is the product of the norms. -/
+theorem adjoinRootNorm_prod (hP : P.Monic) {ι : Type*} (s : Finset ι)
+    (f : ι → (AdjoinRoot P)[X]) :
+    adjoinRootNorm hP (∏ i ∈ s, f i) = ∏ i ∈ s, adjoinRootNorm hP (f i) :=
+  map_prod (adjoinRootNormHom hP) f s
+
 /-- The norm of a polynomial with coefficients in `R` is its power of exponent `deg P`. -/
 theorem adjoinRootNorm_map (hP : P.Monic) (g : R[X]) :
     adjoinRootNorm hP (g.map (algebraMap R (AdjoinRoot P))) = g ^ P.natDegree := by
@@ -188,6 +244,13 @@ theorem adjoinRootNorm_map (hP : P.Monic) (g : R[X]) :
     ← AdjoinRoot.algebraMap_eq,
     Algebra.norm_algebraMap_of_basis (AdjoinRoot.powerBasisAux' (hP.map C)), Fintype.card_fin,
     hP.natDegree_map]
+
+/-- The norm of a polynomial with coefficients in `R`, written with `AdjoinRoot.of`, the simp-normal
+form of `algebraMap R (AdjoinRoot P)`. -/
+@[simp]
+theorem adjoinRootNorm_map_of (hP : P.Monic) (g : R[X]) :
+    adjoinRootNorm hP (g.map (AdjoinRoot.of P)) = g ^ P.natDegree :=
+  adjoinRootNorm_map hP g
 
 /-- The norm of `0` is `0` when `P` is not constant. (For `P = 1` the norm of `0` is `1`.) -/
 theorem adjoinRootNorm_zero (hP : P.Monic) (h : P.natDegree ≠ 0) : adjoinRootNorm hP 0 = 0 := by
@@ -236,13 +299,21 @@ theorem map_adjoinRootNorm_eq_prod (hP : P.Monic) (f : (AdjoinRoot P)[X]) {Ω : 
   have hPΩ : (P.map (algebraMap R Ω)).Splits :=
     splits_iff_card_roots.2 (by rw [hP.natDegree_map, ← hsplit, aroots_def])
   have hm : ((P.map (algebraMap R Ω)).map C).Monic := (hP.map _).map C
+  -- move the resultant into `Ω[x]`
+  have hres : (adjoinRootNorm hP f).map (algebraMap R Ω) =
+      resultant ((P.map (algebraMap R Ω)).map C)
+        ((normLift hP f).map (mapRingHom (algebraMap R Ω))) (P.map C).natDegree
+        (normLift hP f).natDegree := by
+    have h := resultant_map_map (P.map C) (normLift hP f) (P.map C).natDegree
+      (normLift hP f).natDegree (mapRingHom (algebraMap R Ω))
+    rw [Polynomial.map_map, mapRingHom_comp_C, ← Polynomial.map_map] at h
+    exact h.symm
   have hdeg : (P.map C).natDegree = ((P.map (algebraMap R Ω)).map C).natDegree := by
     rw [(hP.map _).natDegree_map, hP.natDegree_map, hP.natDegree_map]
-  rw [adjoinRootNorm_def, ← coe_mapRingHom, ← resultant_map_map, Polynomial.map_map,
-    mapRingHom_comp_C, ← Polynomial.map_map, hdeg,
-    resultant_eq_prod_eval _ _ _ natDegree_map_le (hPΩ.map C), hm.leadingCoeff, one_pow, one_mul,
-    hPΩ.roots_map_of_injective C_injective, Multiset.map_map, aroots_def]
-  simp only [Function.comp_def]
+  -- expand the resultant as a product over the roots of `P` in `Ω`
+  rw [hres, hdeg, resultant_eq_prod_eval _ _ _ natDegree_map_le (hPΩ.map C), hm.leadingCoeff,
+    one_pow, one_mul, hPΩ.roots_map_of_injective C_injective]
+  simp [Multiset.map_map, aroots_def]
 
 /-- If a polynomial `f` that is not a unit divides a prime `G ∈ R[x]`, then the norm of `f` is
 associated to a positive power of `G`. -/
@@ -405,12 +476,8 @@ theorem irreducible_gcd_of_dvd_of_squarefree_adjoinRootNorm (hP : P.Monic)
     exact hN.ne_zero (adjoinRootNorm_zero hP (Fact.out : Irreducible P).natDegree_pos.ne')
   refine irreducible_iff.2 ⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩
   · -- `G` divides the norm of some irreducible factor of `f`, and this factor divides the gcd
-    let N : (AdjoinRoot P)[X] →* K[X] :=
-      { toFun := adjoinRootNorm hP
-        map_one' := adjoinRootNorm_one hP
-        map_mul' := adjoinRootNorm_mul hP }
-    have h : G ∣ ((normalizedFactors f).map N).prod := by
-      rw [← map_multiset_prod]
+    have h : G ∣ ((normalizedFactors f).map (adjoinRootNorm hP)).prod := by
+      rw [← adjoinRootNorm_multisetProd]
       exact hGN.trans (adjoinRootNorm_dvd_adjoinRootNorm hP (prod_normalizedFactors hf).symm.dvd)
     obtain ⟨q, hq, hGq⟩ := hG.prime.exists_mem_multiset_map_dvd h
     have hqi := irreducible_of_normalized_factor q hq

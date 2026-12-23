@@ -22,11 +22,13 @@ right-hand side is a finite free `R[x]`-algebra, so it has a norm down to `R[x]`
 
 ## Main results
 
-* `AdjoinRoot.polynomialEquiv_C_root`, `AdjoinRoot.polynomialEquiv_X`,
-  `AdjoinRoot.polynomialEquiv_map_of`: the isomorphism sends the constant `root P` to the root,
-  the variable `X` to the class of `X`, and the image of `g ∈ R[X]` to the class of `g`.
-* `AdjoinRoot.polynomialEquiv_symm_mk`: its inverse evaluates a representative in `R[X][Y]` at
-  `Y = root P`.
+* `AdjoinRoot.polynomialEquiv_C`, `AdjoinRoot.polynomialEquiv_X`,
+  `AdjoinRoot.polynomialEquiv_map_of`: the isomorphism acts on constants by the map induced by `C`,
+  sends the variable `X` to the class of `X`, and the image of `g ∈ R[X]` to the class of `g`.
+* `AdjoinRoot.polynomialEquiv_symm_mk`, `AdjoinRoot.polynomialEquiv_symm_root`,
+  `AdjoinRoot.polynomialEquiv_symm_of`: its inverse evaluates a representative in `R[X][Y]` at
+  `Y = root P`; in particular it sends the root to the constant `root P` and the class of
+  `g ∈ R[X]` to the image of `g`.
 -/
 
 public section
@@ -54,10 +56,6 @@ theorem polynomialEquiv_C (a : AdjoinRoot P) :
     polynomialEquiv P (C a) = AdjoinRoot.map C P (P.map C) dvd_rfl a := by
   simp [polynomialEquiv]
 
-/-- The constant `root P` goes to the root. -/
-theorem polynomialEquiv_C_root : polynomialEquiv P (C (root P)) = root (P.map C) := by
-  simp
-
 /-- The variable goes to the class of the variable of `R[X]`. -/
 @[simp]
 theorem polynomialEquiv_X : polynomialEquiv P X = of (P.map C) X := by
@@ -78,5 +76,16 @@ theorem polynomialEquiv_symm_mk (F : R[X][X]) :
     (polynomialEquiv P).symm (mk (P.map C) F) =
       (F.map (mapRingHom (of P))).eval (C (root P)) := by
   simp [polynomialEquiv, eval_map]
+
+/-- The inverse isomorphism sends the root to the constant `root P`. -/
+@[simp]
+theorem polynomialEquiv_symm_root : (polynomialEquiv P).symm (root _) = C (root P) := by
+  rw [← mk_X, polynomialEquiv_symm_mk, Polynomial.map_X, eval_X]
+
+/-- The inverse isomorphism sends the class of `g ∈ R[X]` to the image of `g`. -/
+@[simp]
+theorem polynomialEquiv_symm_of (g : R[X]) :
+    (polynomialEquiv P).symm (of (P.map C) g) = g.map (of P) := by
+  rw [RingEquiv.symm_apply_eq, polynomialEquiv_map_of]
 
 end AdjoinRoot
