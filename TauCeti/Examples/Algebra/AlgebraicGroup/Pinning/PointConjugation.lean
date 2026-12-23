@@ -93,9 +93,10 @@ example : conjugatePinning (Units.mk0 (2 : ℚ) two_ne_zero) ≠ standardPinning
 example : conjugatePinning (-1 : ℚˣ) = standardPinning ℚ 1 := by
   rw [conjugatePinning_eq_iff, neg_one_sq]
 
+omit [Nontrivial R] [ConnectedSpace (PrimeSpectrum R)] in
 /-- Inner automorphisms of a commutative group, for example of a torus, are trivial. -/
-example (H : CommHopfAlgCat.{u} R) [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R)) :
-    H.innerConjugationIso g = Iso.refl H := by
+theorem innerConjugationIso_eq_refl (H : CommHopfAlgCat.{u} R) [Coalgebra.IsCocomm R H]
+    (g : WithConv (H →ₐ[R] R)) : H.innerConjugationIso g = Iso.refl H := by
   ext1
   apply CommHopfAlgCat.hom_ext
   apply BialgHom.coe_toAlgHom_injective
