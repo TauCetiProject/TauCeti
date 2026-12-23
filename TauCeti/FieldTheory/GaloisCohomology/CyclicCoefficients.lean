@@ -146,37 +146,23 @@ theorem mem_range_explicitCoeff2_zmodCoeffToUnits_iff
     (explicitCoeff2_bijective _ _ (zmodToKummerCoeff_bijective hζ hZ)).surjective y
   exact AddMonoidHom.mem_range.2 ⟨z, hy⟩
 
-/-- The elements of `H²(G_K, (Kˢ)ˣ)` killed by `m` form the `m`-torsion subgroup. -/
-private theorem nsmul_eq_zero_iff_mem_torsionBy (m : ℕ)
-    (x : H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)) :
-    m • x = 0 ↔ x ∈ AddSubgroup.torsionBy (H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)) (m : ℤ) := by
-  rw [← natCast_zsmul]
-  exact Iff.rfl
-
-/-- An injective homomorphism with range `T` is an isomorphism onto `T`. -/
-private def equivOfRange {A B : Type*} [AddCommGroup A] [AddCommGroup B] (f : B →+ A)
-    (hf : Function.Injective f) (T : AddSubgroup A) (h : ∀ x, x ∈ f.range ↔ x ∈ T) : B ≃+ T :=
-  (AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr (AddSubgroup.ext h))
-
-private theorem coe_equivOfRange_apply {A B : Type*} [AddCommGroup A] [AddCommGroup B] (f : B →+ A)
-    (hf : Function.Injective f) (T : AddSubgroup A) (h : ∀ x, x ∈ f.range ↔ x ∈ T) (x : B) :
-    (equivOfRange f hf T h x : A) = f x :=
-  rfl
-
 /-- **`H²(G_K, ℤ/n)` is the `n`-torsion of the cohomological Brauer group** of a field `K` with a
 primitive `n`-th root of unity `ζ`, by the coefficient map `k ↦ ζ ^ k`. -/
 def h2ZModEquivTorsionBy :
     H2 (AbsoluteGaloisGroup K) (ZMod n) ≃+
       AddSubgroup.torsionBy (H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)) (n : ℤ) :=
-  equivOfRange _ (explicitCoeff2_zmodCoeffToUnits_injective hζ hZ) _ fun x ↦
-    (mem_range_explicitCoeff2_zmodCoeffToUnits_iff hζ hZ x).trans
-      (nsmul_eq_zero_iff_mem_torsionBy n x)
+  (AddMonoidHom.ofInjective (explicitCoeff2_zmodCoeffToUnits_injective hζ hZ)).trans <|
+    AddEquiv.addSubgroupCongr <| AddSubgroup.ext fun x ↦
+      (mem_range_explicitCoeff2_zmodCoeffToUnits_iff hζ hZ x).trans
+        (AddSubgroup.torsionBy.nsmul_iff
+          (A := H2 (AbsoluteGaloisGroup K) (UnitsCoeff K))).symm
 
 /-- The isomorphism with the `n`-torsion is the coefficient map of `k ↦ ζ ^ k`. -/
 theorem coe_h2ZModEquivTorsionBy_apply (x : H2 (AbsoluteGaloisGroup K) (ZMod n)) :
     (h2ZModEquivTorsionBy hζ hZ x : H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)) =
-      explicitCoeff2 _ _ (zmodCoeffToUnits hζ hZ) continuous_of_discreteTopology x :=
-  coe_equivOfRange_apply _ _ _ _ x
+      explicitCoeff2 _ _ (zmodCoeffToUnits hζ hZ) continuous_of_discreteTopology x := by
+  rw [h2ZModEquivTorsionBy, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply,
+    AddMonoidHom.ofInjective_apply]
 
 variable {C : Type v} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C]
   [DistribMulAction (AbsoluteGaloisGroup K) C] [ContinuousSMul (AbsoluteGaloisGroup K) C]

@@ -306,13 +306,11 @@ theorem explicitCoeff2_characterCarryCocycle [ContinuousSMul G M]
     (χ : Additive G →+ AddCircle (1 : ℚ)) (hχ : IsOpen (χ.ker : Set (Additive G)))
     (a : H0 G M) :
     explicitCoeff2 G M f hf (characterCarryCocycle χ hχ a : H2 G M) =
-      (characterCarryCocycle χ hχ (explicitCoeff0 G M f a) : H2 G N) :=
-  (explicitCoeff2_mk G M f hf _).trans <| congrArg (fun z : Z2 G N ↦ (z : H2 G N)) <|
-    Subtype.ext <| funext fun ⟨g, h⟩ ↦
-      (cocyclesMap2_apply G M G N (ContinuousMonoidHom.id G) (f : M →+ N) hf
-        (fun g m ↦ f.map_smul g m) _ g h).trans <|
-      ((congrArg f (characterCarryCocycle_apply χ hχ a g h)).trans (map_zsmul f _ _)).trans <| by
-        rw [characterCarryCocycle_apply, coe_explicitCoeff0]
+      (characterCarryCocycle χ hχ (explicitCoeff0 G M f a) : H2 G N) := by
+  rw [explicitCoeff2_eq_explicitMap2, explicitCoeff0_eq_explicitMap0]
+  -- The composite of `χ` with the identity of `G` is `χ` by definition.
+  exact explicitMap2_characterCarryCocycle (ContinuousMonoidHom.id G) (f : M →+ N) hf
+    (fun g m ↦ f.map_smul g m) χ hχ a
 
 /-- **A carry class pulled back to a coefficient where its invariant vanishes is zero**: if the
 compatible pair `(φ, f)` sends the invariant `a` to `0`, it sends the carry class of `χ` and `a` to

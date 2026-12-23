@@ -72,18 +72,17 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 discrete model `C` of `ℚ/ℤ` with trivial action. -/
 def characterCocycle [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
     (hχ : IsOpen (χ.ker : Set (Additive G))) : Z1 G C :=
-  ⟨fun g ↦ e.symm (χ (.ofMul g)), mem_Z1_iff.2
-    ⟨(((χ.isLocallyConstant_of_isOpen_ker hχ).comp_continuous continuous_ofMul).comp
-      e.symm).continuous, fun g h ↦ by
-        simp only [ofMul_mul, map_add, hC]
-        exact add_comm _ _⟩⟩
+  (Z1EquivOfSmulEqSelf hC).symm <| .ofMul
+    { AddMonoidHom.toMultiplicativeRight (e.symm.toAddMonoidHom.comp χ) with
+      continuous_toFun := (((χ.isLocallyConstant_of_isOpen_ker hχ).comp_continuous
+        continuous_ofMul).comp fun x ↦ Multiplicative.ofAdd (e.symm x)).continuous }
 
 /-- The value of the cocycle of `χ` at `g` is `χ(g)`, read in the model of `ℚ/ℤ`. -/
 @[simp]
 theorem characterCocycle_apply [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
     (hχ : IsOpen (χ.ker : Set (Additive G))) (g : G) :
     (characterCocycle e hC χ hχ : G → C) g = e.symm (χ (.ofMul g)) :=
-  (rfl)
+  Z1EquivOfSmulEqSelf_symm_apply hC _ g
 
 variable [ContinuousMul G] [ContinuousSMul G C]
   {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
@@ -107,7 +106,8 @@ theorem DiscreteShortExact.explicitDelta1_characterCocycle (S : DiscreteShortExa
     (e := fun g ↦ q (AddCircle.equivIco 1 0 (χ (.ofMul g))))
     (((χ.isLocallyConstant_of_isOpen_ker hχ).comp_continuous continuous_ofMul).comp
       fun x ↦ q (AddCircle.equivIco 1 0 x)).continuous
-    (fun g ↦ (hq _).trans (congrArg e.symm AddCircle.coe_equivIco))
+    (fun g ↦ (hq _).trans ((congrArg e.symm AddCircle.coe_equivIco).trans
+      (characterCocycle_apply e hC χ hχ g).symm))
     (a := characterCarryCocycle χ hχ a) fun g h ↦ ?_
   simp only [characterCarryCocycle_apply, map_zsmul, ha, hqG]
   rw [← map_zsmul q, ← map_sub q, ← map_add q, zsmul_one, intCast_characterCarry]
@@ -163,12 +163,9 @@ def zmodRatCircleShortExact : DiscreteShortExact G (ZMod n) C C where
   proj_equivariant g x := by rw [hC, hC]
   incl_injective := e.symm.injective.comp (ZMod.toRatAddCircle_injective n)
   proj_surjective c := by
-    obtain ⟨x, hx⟩ := QuotientAddGroup.mk_surjective (e c)
-    have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-    have hxn : (n : ℚ) * (x / n) = x := by field_simp
-    refine ⟨e.symm ((x / n : ℚ) : AddCircle (1 : ℚ)), ?_⟩
-    rw [nsmulAddMonoidHom_apply, ← map_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul, hxn,
-      AddEquiv.symm_apply_eq]
+    obtain ⟨x, hx⟩ := IsDivisibleBy.surjective_smul (AddCircle (1 : ℚ)) ℕ (NeZero.ne n) (e c)
+    refine ⟨e.symm x, ?_⟩
+    rw [nsmulAddMonoidHom_apply, ← map_nsmul, AddEquiv.symm_apply_eq]
     exact hx
   exact c := by
     rw [nsmulAddMonoidHom_apply]
