@@ -60,10 +60,11 @@ variable {X : Type u} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘
   {U : ι → Set X} {c : ι → ℂ} {R : ι → ℝ≥0∞}
 
 /-- **Finitely many cocycles span the square-integrable cocycles** (Forster 14.9). Let
-`closure (W'' i) ⊆ W' i`, `closure (W' i) ⊆ W i`, and `closure (W i)` compact inside the coordinate disc
-`U i`, with the `W' i` covering `X`. Then finitely many square-integrable cocycles `s` on `W'` span
-all of them up to coboundaries on `W''`: every square-integrable cocycle `ξ` on `W'` is `b + δη` on the overlaps
-of `W''`, for some `b` in the span of `s` and some square-integrable zero-cochain `η` on `W''`. -/
+`closure (W'' i) ⊆ W' i`, `closure (W' i) ⊆ W i`, and `closure (W i)` compact inside the coordinate
+disc `U i`, with the `W' i` covering `X`. Then finitely many square-integrable cocycles `s` on `W'`
+span all of them up to coboundaries on `W''`: every square-integrable cocycle `ξ` on `W'` is
+`b + δη` on the overlaps of `W''`, for some `b` in the span of `s` and some square-integrable
+zero-cochain `η` on `W''`. -/
 theorem exists_finset_forall_cocycles₁_eq_add_smul_sub
     (g : ι → ι → X → ℂ)
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X)
