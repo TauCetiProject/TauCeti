@@ -36,31 +36,22 @@ universe u v w
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
   [Algebra.FiniteType k H] [Algebra.FiniteType k K]
 
-/-- A geometric point lies in the scheme-theoretic image of an affine group homomorphism
-exactly when it is the image of a geometric point of the source. -/
-theorem mem_quotientPointsSubgroup_ker_iff_mem_range (f : H ⟶ K)
-    (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L]
-    (g : WithConv (H →ₐ[k] L)) :
-    g ∈ quotientPointsSubgroup H (HopfIdeal.ker f.hom) (CommAlgCat.of k L) ↔
-      g ∈ Set.range (BialgHom.mapDomain (A := L) f.hom) := by
-  constructor
-  · rintro ⟨q, rfl⟩
-    obtain ⟨r, hr⟩ := mapPointsFunctor_app_surjective_of_injective L
-      (imageι f) (imageι_injective f) q
-    refine ⟨r, ?_⟩
-    exact (mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
-      (HopfIdeal.ker f.hom) (imageι f) f (mkImage_comp_imageι f)
-      (CommAlgCat.of k L) r).trans
-        (congrArg (quotientPointsHom H (HopfIdeal.ker f.hom) (CommAlgCat.of k L)) hr)
-  · rintro ⟨q, rfl⟩
-    rw [mem_quotientPointsSubgroup_iff]
-    intro x hx
-    rw [HopfIdeal.mem_ker] at hx
-    rw [BialgHom.mapDomain_apply_apply, hx, map_zero]
+/-- The geometric points of the scheme-theoretic image of an affine group homomorphism
+form the range of its homomorphism on geometric points. -/
+theorem quotientPointsSubgroup_ker_eq_range (f : H ⟶ K)
+    (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L] :
+    quotientPointsSubgroup H (HopfIdeal.ker f.hom) (CommAlgCat.of k L) =
+      (BialgHom.mapDomain (A := L) f.hom).range := by
+  apply SetLike.coe_injective
+  rw [← _root_.CommHopfAlgCat.range_mapDomain_mkQuotient, MonoidHom.coe_range]
+  conv_rhs => rw [← mkImage_comp_imageι f, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.coe_comp]
+  exact ((mapDomain_surjective_of_injective L (imageι f) (imageι_injective f)).range_comp
+    (BialgHom.mapDomain (A := L) (mkImage f).hom)).symm
 
 /-- The geometric points of the closed image of a closed subgroup are its pointwise image
 under the ambient homomorphism. -/
-theorem quotientPointsSubgroup_comap_eq_map (f : H ⟶ K) (I : HopfIdeal k K)
+theorem quotientPointsSubgroup_comap_eq_map_of_isAlgClosed (f : H ⟶ K) (I : HopfIdeal k K)
     (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L] :
     quotientPointsSubgroup H (I.comap f.hom) (CommAlgCat.of k L) =
       (quotientPointsSubgroup K I (CommAlgCat.of k L)).map (BialgHom.mapDomain f.hom) := by
@@ -69,6 +60,6 @@ theorem quotientPointsSubgroup_comap_eq_map (f : H ⟶ K) (I : HopfIdeal k K)
     simp only [_root_.CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp,
       hom_mkQuotient, HopfIdeal.ker_mkBialgHom]
   rw [← hker]
-  exact Subgroup.ext ((f ≫ K.mkQuotient I).mem_quotientPointsSubgroup_ker_iff_mem_range L)
+  exact (f ≫ K.mkQuotient I).quotientPointsSubgroup_ker_eq_range L
 
 end CommHopfAlgCat.Hom
