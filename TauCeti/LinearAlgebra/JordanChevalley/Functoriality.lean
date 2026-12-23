@@ -98,14 +98,9 @@ theorem jordanDecomposition_congrLinearEquiv
       (LinearMap.GeneralLinearGroup.congrLinearEquiv e (semisimplePart g),
         LinearMap.GeneralLinearGroup.congrLinearEquiv e (unipotentPart g)) := by
   let _ := FiniteDimensional.of_surjective e.toLinearMap e.surjective
-  symm
-  apply (eq_jordanDecomposition_iff
-    (LinearMap.GeneralLinearGroup.congrLinearEquiv e g) _ _).2
-  refine ⟨(isSemisimple_congrLinearEquiv_iff e _).2 (isSemisimple_semisimplePart g),
-    (isUnipotent_congrLinearEquiv_iff e _).2 (isUnipotent_unipotentPart g), ?_, ?_⟩
-  · exact (commute_semisimplePart_unipotentPart g).map
-      (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
-  · rw [← map_mul, semisimplePart_mul_unipotentPart]
+  exact jordanDecomposition_map (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
+    (fun h ↦ (isSemisimple_congrLinearEquiv_iff e _).2 h)
+    (fun h ↦ (isUnipotent_congrLinearEquiv_iff e _).2 h) g
 
 /-- The semisimple factor of the multiplicative Jordan decomposition commutes with transport by
 a linear equivalence. -/
@@ -118,8 +113,9 @@ theorem semisimplePart_congrLinearEquiv
       LinearMap.GeneralLinearGroup.congrLinearEquiv e (semisimplePart g) := by
   let _ := FiniteDimensional.of_surjective e.toLinearMap e.surjective
   rw [← LinearMap.GeneralLinearGroup.congrLinearEquiv_apply e g]
-  rw [semisimplePart_def (LinearMap.GeneralLinearGroup.congrLinearEquiv e g)]
-  exact congrArg Prod.fst (jordanDecomposition_congrLinearEquiv e g)
+  exact semisimplePart_map (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
+    (fun h ↦ (isSemisimple_congrLinearEquiv_iff e _).2 h)
+    (fun h ↦ (isUnipotent_congrLinearEquiv_iff e _).2 h) g
 
 /-- The unipotent factor of the multiplicative Jordan decomposition commutes with transport by a
 linear equivalence. -/
@@ -132,8 +128,9 @@ theorem unipotentPart_congrLinearEquiv
       LinearMap.GeneralLinearGroup.congrLinearEquiv e (unipotentPart g) := by
   let _ := FiniteDimensional.of_surjective e.toLinearMap e.surjective
   rw [← LinearMap.GeneralLinearGroup.congrLinearEquiv_apply e g]
-  rw [unipotentPart_def (LinearMap.GeneralLinearGroup.congrLinearEquiv e g)]
-  exact congrArg Prod.snd (jordanDecomposition_congrLinearEquiv e g)
+  exact unipotentPart_map (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
+    (fun h ↦ (isSemisimple_congrLinearEquiv_iff e _).2 h)
+    (fun h ↦ (isUnipotent_congrLinearEquiv_iff e _).2 h) g
 
 section Intertwining
 

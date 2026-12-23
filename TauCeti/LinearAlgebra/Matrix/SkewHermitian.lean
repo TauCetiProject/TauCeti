@@ -26,14 +26,23 @@ Over any commutative ring with involution, if `Xᴴ P` is skew-Hermitian and `X 
 is a skew-Hermitian solution `σ` of `σ P = (δ * star δ) • X`, with entries in every `star`-closed
 subring containing those of the data. The proof takes `σ = star δ • X α - δ • (X α)ᴴ - αᴴ Pᴴ X α`.
 
+Reindexing the rows and columns along an equivalence `e : n ≃ m` of index types is a linear
+equivalence between the skew-Hermitian matrices indexed by `n` and by `m`
+(`Matrix.reindexSkewAdjoint`).
+
 ## Main definitions and results
 
 * `Matrix.skewAdjointCoords`: the real linear equivalence of the skew-Hermitian complex matrices
   with the real matrices.
 * `Matrix.skewAdjointCoords_apply`, `Matrix.coe_skewAdjointCoords_symm_apply`: its entries and
   those of its inverse.
+* `Matrix.reindexSkewAdjoint`: reindexing skew-Hermitian matrices along an equivalence, with
+  `Matrix.reindexSkewAdjoint_refl` and `Matrix.reindexSkewAdjoint_trans`.
 * `Matrix.exists_conjTranspose_eq_neg_and_mul_eq_smul`: the skew-Hermitian solution of
   `σ P = (δ * star δ) • X`.
+* `Matrix.conjTranspose_eq_neg_iff_exists_eq_smul_one`: over a field with involution, a square
+  matrix on one index is skew-hermitian exactly when it is `j⁻¹ β` for a self-adjoint `β`, for a
+  fixed nonzero skew `j`.
 
 ## Provenance
 
@@ -100,6 +109,53 @@ theorem coe_skewAdjointCoords_symm_apply (y : Matrix n n ℝ) (a b : n) :
     (skewAdjointCoords.symm y : Matrix n n ℂ) a b = ((1 + I) * y a b - (1 - I) * y b a) / 2 := by
   simp [skewAdjointCoords]
 
+section Reindex
+
+variable (R : Type*) {α m : Type*} [Semiring R] [StarMul R] [TrivialStar R] [AddCommGroup α]
+  [StarAddMonoid α] [Module R α] [StarModule R α]
+
+/-- **Reindexing skew-Hermitian matrices**: `S ↦ (S_{e⁻¹ i, e⁻¹ j})` along `e : n ≃ m`, as a linear
+equivalence of the skew-adjoint matrices. -/
+def reindexSkewAdjoint (e : n ≃ m) :
+    skewAdjoint.submodule R (Matrix n n α) ≃ₗ[R] skewAdjoint.submodule R (Matrix m m α) where
+  toFun S := ⟨(S : Matrix n n α).submatrix e.symm e.symm, skewAdjoint.mem_iff.2 <| by
+    rw [star_eq_conjTranspose, conjTranspose_submatrix, ← star_eq_conjTranspose,
+      skewAdjoint.mem_iff.1 S.property, submatrix_neg, Pi.neg_apply, Pi.neg_apply]⟩
+  invFun S := ⟨(S : Matrix m m α).submatrix e e, skewAdjoint.mem_iff.2 <| by
+    rw [star_eq_conjTranspose, conjTranspose_submatrix, ← star_eq_conjTranspose,
+      skewAdjoint.mem_iff.1 S.property, submatrix_neg, Pi.neg_apply, Pi.neg_apply]⟩
+  map_add' _ _ := Subtype.ext (by simp [submatrix_add])
+  map_smul' _ _ := Subtype.ext (by simp [submatrix_smul])
+  left_inv S := Subtype.ext (by simp)
+  right_inv S := Subtype.ext (by simp)
+
+/-- The matrix of `Matrix.reindexSkewAdjoint R e S` is that of `S`, reindexed. -/
+@[simp]
+theorem coe_reindexSkewAdjoint_apply (e : n ≃ m) (S : skewAdjoint.submodule R (Matrix n n α)) :
+    (reindexSkewAdjoint R e S : Matrix m m α) = (S : Matrix n n α).submatrix e.symm e.symm :=
+  (rfl)
+
+/-- The inverse of reindexing along `e` is reindexing along `e.symm`. -/
+@[simp]
+theorem symm_reindexSkewAdjoint (e : n ≃ m) :
+    (reindexSkewAdjoint R (α := α) e).symm = reindexSkewAdjoint R e.symm :=
+  (rfl)
+
+/-- Reindexing along the identity equivalence is the identity. -/
+@[simp]
+theorem reindexSkewAdjoint_refl :
+    reindexSkewAdjoint R (α := α) (Equiv.refl n) = LinearEquiv.refl R _ :=
+  (rfl)
+
+/-- Reindexing along `e` and then along `e'` is reindexing along `e.trans e'`. -/
+@[simp]
+theorem reindexSkewAdjoint_trans {p : Type*} (e : n ≃ m) (e' : m ≃ p) :
+    (reindexSkewAdjoint R (α := α) e).trans (reindexSkewAdjoint R e') =
+      reindexSkewAdjoint R (e.trans e') :=
+  (rfl)
+
+end Reindex
+
 section SkewSolution
 
 variable {R ι : Type*} [CommRing R] [StarRing R] [Fintype ι] [Fintype n]
@@ -135,5 +191,29 @@ theorem exists_conjTranspose_eq_neg_and_mul_eq_smul (O : Subring R)
     module
 
 end SkewSolution
+
+section OneIndex
+
+variable {K p : Type*} [Field K] [StarRing K] [Unique p] [DecidableEq p]
+
+/-- On one index, the skew-hermitian matrices are the `j⁻¹ β` with `β` self-adjoint, for a fixed
+nonzero skew `j` (`star j = -j`). -/
+theorem conjTranspose_eq_neg_iff_exists_eq_smul_one {j : K} (hj : star j = -j) (hj₀ : j ≠ 0)
+    {X : Matrix p p K} :
+    Xᴴ = -X ↔ ∃ β : K, star β = β ∧ X = (j⁻¹ * β) • 1 := by
+  -- On one index, `X` is the scalar matrix of its only entry.
+  have hX : X = X default default • (1 : Matrix p p K) := by
+    ext a b
+    simp [Unique.eq_default a, Unique.eq_default b]
+  refine ⟨fun h ↦ ⟨j * X default default, ?_, ?_⟩, ?_⟩
+  · have := congrFun₂ h default default
+    simp only [conjTranspose_apply] at this
+    rw [star_mul, this, Matrix.neg_apply, hj, neg_mul_neg, mul_comm]
+  · rwa [inv_mul_cancel_left₀ hj₀]
+  · rintro ⟨β, hβ, rfl⟩
+    ext a b
+    simp [Unique.eq_default a, Unique.eq_default b, hj, hβ, mul_comm]
+
+end OneIndex
 
 end Matrix
