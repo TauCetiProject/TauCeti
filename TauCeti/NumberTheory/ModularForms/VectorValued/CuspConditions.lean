@@ -46,11 +46,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- Boundedness at infinity of every weight-`k` slash transform. -/
 def IsBoundedAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=
-  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsBoundedAtImInfty (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
+  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsBoundedAtImInfty
+    (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
 
 /-- Vanishing at infinity of every weight-`k` slash transform. -/
 def IsZeroAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=
-  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsZeroAtImInfty (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
+  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsZeroAtImInfty
+    (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
 
 /-- Boundedness at all cusps is boundedness at infinity after each slash. -/
 theorem isBoundedAtAllCusps_iff {k : ℤ} {F : ℍ → E} :
@@ -61,7 +63,8 @@ theorem isBoundedAtAllCusps_iff {k : ℤ} {F : ℍ → E} :
 /-- Vanishing at all cusps is vanishing at infinity after each slash. -/
 theorem isZeroAtAllCusps_iff {k : ℤ} {F : ℍ → E} :
     IsZeroAtAllCusps k F ↔ ∀ γ : SL(2, ℤ),
-      UpperHalfPlane.IsZeroAtImInfty (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) := Iff.rfl
+      UpperHalfPlane.IsZeroAtImInfty
+        (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) := Iff.rfl
 
 /-- Codomain restriction to a submodule preserves and reflects boundedness at infinity. -/
 theorem isBoundedAtImInfty_codRestrict_iff (p : Submodule ℂ E)
