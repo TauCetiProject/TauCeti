@@ -216,7 +216,6 @@ theorem eulerDegree_pos_of_genericRank_eq_zero (h : M.genericRank = 0) (hM : ¬ 
 /-- **The class of a coherent sheaf is nonzero effective exactly when the sheaf is nonzero**, on an
 integral scheme of finite type and dimension at most one over `k`: the rank is positive, or it is
 zero and the degree is positive. -/
-@[simp]
 theorem isNonzeroEffective_curveSheafClass_iff :
     (M.curveSheafClass k).IsNonzeroEffective ↔ ¬ IsZero M := by
   refine ⟨fun h hM ↦ h.ne_zero (curveSheafClass_eq_zero_of_isZero k hM), fun hM ↦ ?_⟩
@@ -226,7 +225,6 @@ theorem isNonzeroEffective_curveSheafClass_iff :
 
 /-- A coherent sheaf on an integral scheme of finite type and dimension at most one over `k` has
 class zero exactly when it is zero. -/
-@[simp]
 theorem curveSheafClass_eq_zero_iff : M.curveSheafClass k = 0 ↔ IsZero M :=
   ⟨fun h ↦ by_contra fun hM ↦ ((isNonzeroEffective_curveSheafClass_iff k hX).2 hM).ne_zero h,
     curveSheafClass_eq_zero_of_isZero k⟩
@@ -274,11 +272,13 @@ theorem FiniteLocallyFreeSheaf.FixedRank.eulerDegree_obj_obj {r : ℕ} (E : Fixe
   rw [Scheme.Modules.eulerDegree_def, vectorBundleDegree_def, E.genericRank_obj_obj]
 
 /-- **The class of a vector bundle** of constant rank `r` is `(r, deg E)`. -/
+@[simp]
 theorem FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_obj_obj {r : ℕ} (E : FixedRank X r) :
     Scheme.Modules.curveSheafClass k E.obj.obj = ⟨r, E.vectorBundleDegree k⟩ :=
   CurveSheafClass.ext E.genericRank_obj_obj (E.eulerDegree_obj_obj k)
 
 /-- **The class of a line bundle** `L` is `(1, deg L)`. -/
+@[simp]
 theorem InvertibleSheaf.curveSheafClass_obj (L : InvertibleSheaf X) :
     Scheme.Modules.curveSheafClass k L.obj = ⟨1, L.eulerDegree k⟩ := by
   have h := ((InvertibleSheaf.toFixedRankOne X).obj L).curveSheafClass_obj_obj k

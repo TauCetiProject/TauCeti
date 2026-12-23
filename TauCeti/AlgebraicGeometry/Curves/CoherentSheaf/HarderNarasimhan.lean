@@ -52,9 +52,9 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
   `CategoryTheory.Abelian.HNFiltration.instSubsingleton`, which applies by the instances below.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.total_hnType`: the total class of the type of
   `F` is the class of `F`.
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.classes_hnType_of_shortExact`: the type of an
-  extension of `F₃` by `F₁` is the concatenation of their types when all the slopes of `F₁` are
-  larger than those of `F₃`.
+* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.classes_hnType_eq_append_of_shortExact`: the
+  type of an extension of `F₃` by `F₁` is the concatenation of their types when all the slopes of
+  `F₁` are larger than those of `F₃`.
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isSemistable_toFinitelyPresented_obj`: line
   bundles are semistable.
 
@@ -125,12 +125,14 @@ variable [X.IsCurveOver k] {F G : FinitelyPresentedSheaf X}
 
 /-- The class of a coherent sheaf on a curve is nonzero effective exactly when the sheaf is
 nonzero. -/
+@[simp]
 theorem isNonzeroEffective_curveSheafClass_iff :
     (curveSheafClass k F).IsNonzeroEffective ↔ ¬ IsZero F := by
   rw [Scheme.Modules.isNonzeroEffective_curveSheafClass_iff k
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, (toModules X).isZero_obj_iff]
 
 /-- The class of a coherent sheaf on a curve is zero exactly when the sheaf is zero. -/
+@[simp]
 theorem curveSheafClass_eq_zero_iff : curveSheafClass k F = 0 ↔ IsZero F := by
   rw [Scheme.Modules.curveSheafClass_eq_zero_iff k
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, (toModules X).isZero_obj_iff]
@@ -205,11 +207,11 @@ theorem phase_stabilityFunction_le_iff (hF : ¬ IsZero F) (hG : ¬ IsZero G) :
       slope k F ≤ slope k G := by
   rw [slope_def, slope_def, CurveSheafClass.slope_le_slope_iff
     ((isNonzeroEffective_curveSheafClass_iff k).2 hF)
-    ((isNonzeroEffective_curveSheafClass_iff k).2 hG), stabilityFunction,
+    ((isNonzeroEffective_curveSheafClass_iff k).2 hG),
+    mul_comm ((curveSheafClass k G).rank : ℤ), stabilityFunction,
     StabilityFunction.phase_ofRankDegree_le_iff _ _ _ _ hF hG]
   simp only [AddMonoidHom.comp_apply, rankHom_of, degreeHom_of, Int.coe_castAddHom]
-  rw [mul_comm]
-  exact_mod_cast Iff.rfl
+  norm_cast
 
 /-- The phases of nonzero coherent sheaves for the stability function `-deg + i rk` are strictly
 ordered as their slopes. -/
@@ -301,22 +303,17 @@ sheaf: ranks and degrees of the quotients add up to the rank and the degree. -/
 @[simp]
 theorem total_hnType (F : FinitelyPresentedSheaf X) :
     (hnType k F).total = curveSheafClass k F := by
-  have h := (hnFiltration k F).of_eq_sum_factor
+  -- an additive function on `K₀` is the sum of its values on the quotients
+  have hsum (f : AbelianK0.{u + 1} (FinitelyPresentedSheaf X) →+ ℤ) :
+      f (AbelianK0.of F) = ∑ i : Fin (hnFiltration k F).n,
+        f (AbelianK0.of ((hnFiltration k F).factor i)) := by
+    rw [(hnFiltration k F).of_eq_sum_factor, map_sum, Finset.sum_range]
   rw [CurveSheafClass.HNType.total_def, classes_hnType_eq_ofFn k (hnFiltration k F)]
-  refine CurveSheafClass.ext ?_ ?_
-  · have h := congrArg (rankHom.{u + 1} k X) h
-    simp only [map_sum, rankHom_of] at h
-    rw [CurveSheafClass.rank_list_sum, List.map_ofFn, List.sum_ofFn]
-    simp only [Function.comp_apply]
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ (curveSheafClass k ((hnFiltration k F).factor i)).rank)]
-    exact_mod_cast h.symm
-  · have h := congrArg (degreeHom.{u + 1} k X) h
-    simp only [map_sum, degreeHom_of] at h
-    rw [CurveSheafClass.degree_list_sum, List.map_ofFn, List.sum_ofFn]
-    simp only [Function.comp_apply]
-    rw [Fin.sum_univ_eq_sum_range
-      (fun i ↦ (curveSheafClass k ((hnFiltration k F).factor i)).degree)]
-    exact h.symm
+  refine CurveSheafClass.ext (Nat.cast_injective (R := ℤ) ?_) ?_
+  · rw [CurveSheafClass.rank_list_sum, List.map_ofFn, List.sum_ofFn]
+    simpa using (hsum (rankHom k X)).symm
+  · rw [CurveSheafClass.degree_list_sum, List.map_ofFn, List.sum_ofFn]
+    simpa using (hsum (degreeHom k X)).symm
 
 /-- The Harder–Narasimhan type of a coherent sheaf on a curve is empty exactly when the sheaf is
 zero. -/
@@ -337,7 +334,7 @@ theorem classes_hnType_eq_singleton_iff :
 `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of coherent sheaves on a curve in which every slope of the
 Harder–Narasimhan type of `F₁` is larger than every slope of that of `F₃`, the type of `F₂` is the
 concatenation of those of `F₁` and `F₃`. -/
-theorem classes_hnType_of_shortExact {S : ShortComplex (FinitelyPresentedSheaf X)}
+theorem classes_hnType_eq_append_of_shortExact {S : ShortComplex (FinitelyPresentedSheaf X)}
     (hS : S.ShortExact) (h : ∀ c ∈ (hnType k S.X₁).classes, ∀ c' ∈ (hnType k S.X₃).classes,
       c'.slope < c.slope) :
     (hnType k S.X₂).classes = (hnType k S.X₁).classes ++ (hnType k S.X₃).classes := by
@@ -360,7 +357,7 @@ theorem hnType_congr (e : F ≅ G) : hnType k F = hnType k G := by
   have hS : (ShortComplex.mk e.hom (0 : G ⟶ 0) comp_zero).ShortExact :=
     .mk' ((ShortComplex.exact_iff_epi _ rfl).2 (inferInstanceAs (Epi e.hom)))
       (inferInstanceAs (Mono e.hom)) ((isZero_zero _).epi _)
-  have h := classes_hnType_of_shortExact k hS (by simp [h0])
+  have h := classes_hnType_eq_append_of_shortExact k hS (by simp [h0])
   exact CurveSheafClass.HNType.classes_injective (by simpa [h0] using h.symm)
 
 /-! ### Torsion sheaves and line bundles -/
@@ -401,8 +398,8 @@ omit [X.IsCurveOver k] [IsLocallyNoetherian X] in
 @[simp]
 theorem curveSheafClass_toFinitelyPresented_obj [IsIntegral X] (L : InvertibleSheaf X) :
     curveSheafClass k ((InvertibleSheaf.toFinitelyPresented X).obj L) = ⟨1, L.eulerDegree k⟩ := by
-  rw [curveSheafClass, toModules_obj]
-  exact L.curveSheafClass_obj k
+  rw [curveSheafClass, InvertibleSheaf.toModules_obj_toFinitelyPresented_obj,
+    L.curveSheafClass_obj k]
 
 /-- **Line bundles are semistable.** -/
 theorem isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
@@ -410,9 +407,13 @@ theorem isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
   refine isSemistable_of_rank_eq_one k (by simp) fun G i _ hG h0 ↦ hG ?_
   -- a coherent subsheaf of rank zero has zero generic stalk
   rw [Scheme.Modules.rank_curveSheafClass, Scheme.Modules.genericRank_eq_zero_iff] at h0
-  have : Mono ((toModules X).map i ≫ eqToHom (toModules_obj _)) := mono_comp _ _
-  exact (toModules X).isZero_of_isZero_obj (L.isZero_of_mono_of_subsingleton_stalk_genericPoint
-    ((toModules X).map i ≫ eqToHom (toModules_obj _)))
+  have hL : SheafOfModules.isInvertible X
+      ((toModules X).obj ((InvertibleSheaf.toFinitelyPresented X).obj L)) := by
+    rw [InvertibleSheaf.toModules_obj_toFinitelyPresented_obj]
+    exact L.property
+  exact (toModules X).isZero_of_isZero_obj
+    (InvertibleSheaf.isZero_of_mono_of_subsingleton_stalk_genericPoint ⟨_, hL⟩
+      ((toModules X).map i))
 
 /-- **The Harder–Narasimhan type of a direct sum of two line bundles** `L ⊕ M` with
 `deg M < deg L` is `(1, deg L), (1, deg M)`. For instance `𝒪(2) ⊕ 𝒪(-1)` on the projective line has
@@ -425,7 +426,7 @@ theorem classes_hnType_biprod_toFinitelyPresented (L M : InvertibleSheaf X)
   have hL := (classes_hnType_eq_singleton_iff k).2 (isSemistable_toFinitelyPresented_obj k L)
   have hM := (classes_hnType_eq_singleton_iff k).2 (isSemistable_toFinitelyPresented_obj k M)
   rw [curveSheafClass_toFinitelyPresented_obj] at hL hM
-  have := classes_hnType_of_shortExact k (ShortComplex.Splitting.ofHasBinaryBiproduct
+  have := classes_hnType_eq_append_of_shortExact k (ShortComplex.Splitting.ofHasBinaryBiproduct
     ((InvertibleSheaf.toFinitelyPresented X).obj L)
     ((InvertibleSheaf.toFinitelyPresented X).obj M)).shortExact (by
       simpa [hL, hM, CurveSheafClass.slope_def] using h)

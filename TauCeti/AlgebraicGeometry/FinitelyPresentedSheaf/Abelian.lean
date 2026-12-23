@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import Mathlib.Data.DFinsupp.WellFounded
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
@@ -44,39 +45,6 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
 
-section Inclusion
-
-variable (X : Scheme.{u})
-
-/-- The inclusion of finitely presented sheaves into the category `X.Modules` of all sheaves of
-modules on the scheme `X`. Its values are the underlying sheaves, as objects of `X.Modules`, to
-which the constructions for sheaves of modules on schemes apply. -/
-def toModules : FinitelyPresentedSheaf X ⥤ X.Modules :=
-  (SheafOfModules.isFinitePresentation X.ringCatSheaf).ι
-
-variable {X}
-
-/-- The value of `toModules` is the underlying sheaf. -/
-lemma toModules_obj (F : FinitelyPresentedSheaf X) : (toModules X).obj F = F.obj :=
-  (rfl)
-
-instance : (toModules X).Full :=
-  inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).ι.Full
-
-instance : (toModules X).Faithful :=
-  inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).ι.Faithful
-
-/-- The underlying sheaf of a finitely presented sheaf is finitely presented. -/
-instance (F : FinitelyPresentedSheaf X) : ((toModules X).obj F).IsFinitePresentation :=
-  F.property
-
-/-- The finitely presented sheaves on `X` form a category in `Type (u + 1)`, so it is essentially
-small one universe up. This is what its Grothendieck groups need. -/
-instance : EssentiallySmall.{u + 1} (FinitelyPresentedSheaf X) :=
-  essentiallySmallSelf.{u + 1, u, u + 1} _
-
-end Inclusion
-
 variable {X : Scheme.{u}} {F : FinitelyPresentedSheaf X}
 
 /-- The sections over an open `U` of a subobject `A` of `F`, as a submodule of
@@ -100,9 +68,6 @@ theorem sectionsSubmodule_mono (U : X.Opens) :
   simp only [sectionsSubmodule]
   rw [← Subobject.ofLE_arrow hAB, Functor.map_comp, Scheme.Modules.Hom.appₗ_comp]
   exact LinearMap.range_comp_le_range _ _
-
-instance : (toModules X).Additive :=
-  inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).ι.Additive
 
 variable [IsLocallyNoetherian X]
 

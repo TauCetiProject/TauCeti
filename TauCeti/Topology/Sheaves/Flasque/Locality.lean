@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.Topology.Sheaves.Flasque
-public import TauCeti.Topology.JacobsonSpace
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Presheaf
 import Mathlib.Order.Zorn
@@ -36,17 +35,11 @@ flasqueness is shown to be equivalent to flasqueness of the restrictions to the 
 open cover; since flasqueness is invariant under isomorphism, a sheaf which is locally isomorphic
 to flasque sheaves is then flasque.
 
-Extending sections by zero gives another criterion. On a Jacobson space, a sheaf of abelian groups
-with only finitely many nonzero stalks is flasque: the support of a section `s` over `U` is closed
-in `U` and finite, hence closed in `X`, so `s` glues with zero to a global section.
-
 ## Main declarations
 
 * `TopCat.Presheaf.IsFlasque.of_iso`: a presheaf isomorphic to a flasque presheaf is flasque;
 * `TopCat.Presheaf.IsSheaf.map_surjective_of_locally_flasque`: the locality statement for
   sheaves of types;
-* `TopCat.Presheaf.IsSheaf.isFlasque_of_finite_support`: an abelian sheaf with finitely many
-  nonzero stalks on a Jacobson space is flasque;
 * `TopCat.Sheaf.map_surjective_of_locally_flasque`: the same statement for sheaves valued in a
   concrete category;
 * `TopCat.Sheaf.isFlasque_of_locally_flasque`: local surjectivity of restrictions implies
@@ -135,40 +128,6 @@ theorem IsSheaf.map_surjective_of_locally_flasque {F : Presheaf (Type w) X} (hF 
     obtain ⟨hqO, -⟩ := hmax q ⟨le_sup_left, hgt⟩
     exact hqO (le_sup_right (a := O) ⟨hx, hxW⟩)
   exact ⟨F.map (homOfLE hVO).op t, Eq.trans (by rw [← Functor.map_comp_apply]; rfl) ht⟩
-
-/-- **Sheaves with finite support are flasque.** On a Jacobson space, a sheaf of abelian groups with
-only finitely many nonzero stalks is flasque: every section extends by zero. -/
-theorem IsSheaf.isFlasque_of_finite_support [JacobsonSpace X] {F : Presheaf AddCommGrpCat.{u} X}
-    (hF : F.IsSheaf) (hfin : {x : X | Nontrivial (F.stalk x)}.Finite) : F.IsFlasque where
-  epi {V U} i := by
-    rw [AddCommGrpCat.epi_iff_surjective]
-    intro s
-    -- the locus in `U` where `s` vanishes is open
-    let O : Set X := {x | ∃ hx : x ∈ U.unop, F.germ U.unop x hx s = 0}
-    have hO : IsOpen O := by
-      refine isOpen_iff_forall_mem_open.2 fun x ⟨hx, h0⟩ ↦ ?_
-      obtain ⟨W, hxW, iWU, _, hW⟩ := F.germ_eq x hx hx s 0 (h0.trans (map_zero _).symm)
-      refine ⟨W, fun y hy ↦ ⟨iWU.le hy, ?_⟩, W.isOpen, hxW⟩
-      rw [← F.germ_res_apply iWU y hy, hW, map_zero, map_zero]
-    -- so the support of `s` is finite and locally closed, hence closed
-    have hZ : IsClosed ((U.unop : Set X) \ O) := by
-      refine IsLocallyClosed.isClosed_of_finite
-        (U.unop.isOpen.isLocallyClosed.inter hO.isClosed_compl.isLocallyClosed)
-        (hfin.subset fun x hx ↦ ?_)
-      exact ⟨F.germ U.unop x hx.1 s, 0, fun h ↦ hx.2 ⟨hx.1, h⟩⟩
-    -- glue `s` with zero on the complement of its support
-    let T : Opens X := ⟨_, hZ.isOpen_compl⟩
-    have hsT : F.map (homOfLE (inf_le_left : U.unop ⊓ T ≤ U.unop)).op s =
-        F.map (homOfLE (inf_le_right : U.unop ⊓ T ≤ T)).op 0 := by
-      refine Presheaf.section_ext ⟨F, hF⟩ _ _ _ fun x hx ↦ ?_
-      obtain ⟨_, h0⟩ : x ∈ O := by_contra fun h ↦ hx.2 ⟨hx.1, h⟩
-      rw [Presheaf.germ_res_apply, h0, map_zero, map_zero]
-    obtain ⟨g, ⟨hg, -⟩, -⟩ := hF.existsUnique_gluing_sup s 0 hsT
-    have hV : V.unop ≤ U.unop ⊔ T := fun x _ ↦
-      (em (x ∈ (U.unop : Set X) \ O)).imp (fun h ↦ h.1) fun h ↦ h
-    refine ⟨F.map (homOfLE hV).op g, ?_⟩
-    rw [← hg, ← Functor.map_comp_apply]
-    rfl
 
 end Presheaf
 

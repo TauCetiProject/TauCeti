@@ -19,7 +19,7 @@ import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
-import TauCeti.Topology.Sheaves.Flasque.Locality
+import TauCeti.Topology.Sheaves.Flasque.FiniteSupport
 
 /-!
 # The Euler characteristic of a sheaf with finite support
