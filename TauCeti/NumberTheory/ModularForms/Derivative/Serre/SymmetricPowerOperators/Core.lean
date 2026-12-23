@@ -191,7 +191,7 @@ theorem symmetricPowerRecursionCoeff_mdifferentiable {n r j : ℕ} {b₁ b₀ : 
 @[expose]
 def IsBoundedModularCoefficient (Γ : Subgroup (GL (Fin 2) ℝ)) (k : ℤ)
     (f : ℍ → ℂ) : Prop := ∃ F : ModularForm Γ k, (F : ℍ → ℂ) = f
-/-- Every universal recursion coefficient has its predicted modular weight and bounded cusp growth. -/
+/-- Every recursion coefficient has its predicted modular weight and bounded cusp growth. -/
 theorem symmetricPowerRecursionCoeff_isBoundedModularCoefficient
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n r j : ℕ) {b₁ b₀ : ℍ → ℂ}
@@ -481,7 +481,7 @@ theorem canonicalSymmetricPowerOperator_mdifferentiable
       symmetricPowerEliminationCoeff_mdifferentiable hb₁ hb₀ ⟨l, hl⟩
   · simp only [canonicalSymmetricPowerOperator, hl, ↓reduceDIte]
     exact mdifferentiable_const
-/-- Every coefficient of the full monic operator has the prescribed weight and bounded cusp growth. -/
+/-- Every coefficient of the monic operator has the prescribed weight and bounded cusp growth. -/
 theorem canonicalSymmetricPowerOperator_isBoundedModularCoefficient
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n : ℕ) {b₁ b₀ : ℍ → ℂ}
