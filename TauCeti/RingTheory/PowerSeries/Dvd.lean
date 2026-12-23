@@ -191,8 +191,7 @@ theorem X_sub_C_dvd_X_pow_iff (a : R) (n : ℕ) :
     rw [map_mul]
     linear_combination he
 
-/-- For a parameter in the Jacobson radical, the criterion reduces to nilpotence
-with the same exponent. -/
+/-- For `a` in the Jacobson radical, `X - C a` divides `X ^ n` exactly when `a ^ n = 0`. -/
 theorem X_sub_C_dvd_X_pow_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson R) (n : ℕ) :
     X - C a ∣ X ^ n ↔ a ^ n = 0 := by
   rw [X_sub_C_dvd_X_pow_iff, pow_succ]

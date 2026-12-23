@@ -43,12 +43,13 @@ theorem isUnit_coe_X_sub_C_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson
 
 /-- For a parameter in the Jacobson radical, the inverse has pole order at most n
 exactly when the nth power of the parameter vanishes. -/
-theorem le_order_inv_X_sub_C_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson R) {y : R⸨X⸩}
+theorem neg_le_order_inv_X_sub_C_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson R) {y : R⸨X⸩}
     (hy : ((X - C a : R⟦X⟧) : R⸨X⸩) * y = 1) (n : ℕ) :
     -(n : ℤ) ≤ y.order ↔ a ^ n = 0 := by
-  rw [le_order_inv_iff_dvd_X_pow hy, X_sub_C_dvd_X_pow_iff_of_mem_jacobson ha]
+  rw [neg_le_order_iff_dvd_X_pow_of_mul_eq_one hy, X_sub_C_dvd_X_pow_iff_of_mem_jacobson ha]
 
-/-- The moving linear factor is not invertible over the complete base. -/
+/-- For a nontrivial ring `R` and the variable `s` of `R⟦s⟧`, the linear factor `X - s`
+is not a unit of `R⟦s⟧⸨X⸩`. No power of `X` clears the pole of `1 / (X - s)`. -/
 theorem not_isUnit_coe_X_sub_C_X [Nontrivial R] :
     ¬ IsUnit ((X - C (X : R⟦X⟧) : _⟦X⟧) : R⟦X⟧⸨X⸩) := by
   rw [isUnit_coe_X_sub_C_iff_of_mem_jacobson (mem_jacobson_iff.mpr (by simp))]
