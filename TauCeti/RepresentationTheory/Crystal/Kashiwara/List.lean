@@ -29,6 +29,8 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 
 * `TauCeti.KashiwaraCrystal.list_e_cons`, `TauCeti.KashiwaraCrystal.list_f_cons`: the root operators
   on `x :: l`.
+* `TauCeti.KashiwaraCrystal.length_of_list_e_eq_some`,
+  `TauCeti.KashiwaraCrystal.length_of_list_f_eq_some`: the root operators preserve the length.
 * `TauCeti.KashiwaraCrystal.list_φ_singleton`, `TauCeti.KashiwaraCrystal.list_ε_singleton`,
   `TauCeti.KashiwaraCrystal.list_e_singleton`: `φᵢ`, `εᵢ` and `eᵢ` on the list `[x]` are given by
   their values on `x` if `0 ≤ φᵢ x`.
@@ -105,6 +107,22 @@ private theorem list_f_eq_vector {n : ℕ} (h : l.length = n) :
   subst h
   rw [list, transport_f, sigma_f, Option.map_map]
   rfl
+
+variable {c i l} in
+/-- The raising operators preserve the length of a list. -/
+theorem length_of_list_e_eq_some {l' : List B} (h : c.list.e i l = some l') :
+    l'.length = l.length := by
+  rw [c.list_e_eq_vector i l rfl, Option.map_eq_some_iff] at h
+  obtain ⟨y, -, rfl⟩ := h
+  exact y.property
+
+variable {c i l} in
+/-- The lowering operators preserve the length of a list. -/
+theorem length_of_list_f_eq_some {l' : List B} (h : c.list.f i l = some l') :
+    l'.length = l.length := by
+  rw [c.list_f_eq_vector i l rfl, Option.map_eq_some_iff] at h
+  obtain ⟨y, -, rfl⟩ := h
+  exact y.property
 
 @[simp] theorem list_wt_nil : c.list.wt [] = 0 := by
   rw [c.list_wt_eq_vector [] List.length_nil, vector_zero, transport_wt, trivial_wt]
