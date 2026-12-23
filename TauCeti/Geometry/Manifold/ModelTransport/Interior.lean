@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.Algebra.Monoid
+public import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -43,7 +44,7 @@ copy; the original manifold retains its atlas.
   `coe_interiorDiffeomorphOfContinuousLinearEquiv`, and
   `coe_interiorDiffeomorphOfContinuousLinearEquiv_symm`: the identity diffeomorphism to the copy
   with charts in another vector space, through a linear isomorphism of models, and its coercion
-  laws; `instBoundarylessManifoldTransContinuousLinearEquiv` keeps such a model boundaryless.
+  laws.
 * `TauCeti.BoundarylessModel.interiorLieGroup` and `interiorLieAddGroup`: transport of
   smooth group operations at every regularity.
 * `TauCeti.BoundarylessModel.toInteriorModelHom`, `fromInteriorModelHom`,
@@ -71,17 +72,6 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
 
 namespace TauCeti.BoundarylessModel
-
-/-- Composing the model with a linear isomorphism keeps a manifold boundaryless. -/
-instance instBoundarylessManifoldTransContinuousLinearEquiv {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] [BoundarylessManifold I M] (e : E ≃L[𝕜] F) :
-    BoundarylessManifold (I.transContinuousLinearEquiv e) M where
-  isInteriorPoint' x := by
-    have h := BoundarylessManifold.isInteriorPoint (I := I) (x := x)
-    rw [ModelWithCorners.IsInteriorPoint, I.coe_extChartAt_transContinuousLinearEquiv e,
-      I.transContinuousLinearEquiv_range e, ← e.coe_toHomeomorph,
-      ← e.toHomeomorph.image_interior]
-    exact ⟨_, h, rfl⟩
 
 variable (I) [IsManifold I 1 M] [BoundarylessManifold I M]
 
