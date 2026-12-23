@@ -30,7 +30,8 @@ isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 
 ## Main results
 
-* `SatisfiesWeightLaws.formalCharacter_congr`: isomorphic type-1 modules have the same character.
+* `SatisfiesWeightLaws.formalCharacter_congr`: isomorphic type-1 modules have the same character,
+  for any gradings of them that satisfy the weight laws.
 * `SatisfiesWeightLaws.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
 * `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a `U_k`-submodule
   and the quotient by it.
@@ -59,7 +60,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] [De
   [IsScalarTower k (IntegralFormBaseChange D k) P] [FiniteDimensional k P]
   {G : InternalGrading k M X} {H : InternalGrading k N X} {L : InternalGrading k P X}
 
-/-- **Isomorphic type-1 modules have the same character**, whatever their gradings. -/
+/-- **Isomorphic type-1 modules have the same character**: any gradings of them that satisfy the
+weight laws give the same formal character. -/
 theorem SatisfiesWeightLaws.formalCharacter_congr (hG : SatisfiesWeightLaws D M G.piece)
     (hH : SatisfiesWeightLaws D N H.piece) (e : M ≃ₗ[IntegralFormBaseChange D k] N) :
     G.formalCharacter = H.formalCharacter :=
