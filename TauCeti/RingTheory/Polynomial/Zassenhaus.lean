@@ -9,8 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Content
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Analysis.Polynomial.SupNorm.Factor
-import Mathlib.RingTheory.Int.Basic
-import TauCeti.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.Div
 import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Polynomial.HenselLift
@@ -26,8 +25,8 @@ file proves that the test finds every divisor of `f`: if `p ∤ lc(f) disc(f)`,
 `2 |lc(f)| 2^(deg f) ‖f‖₂ < p^l`, then every divisor `g` of `f` is, up to sign, the primitive
 part of the balanced residue modulo `p^l` of `lc(f) ∏_{i ∈ S} uᵢ` for a set `S` of indices.
 
-The balanced residue `Polynomial.balancedMod M f` replaces every coefficient of `f` by its
-representative in `[-M/2, M/2)` (`Int.bmod`); it recovers every polynomial with coefficients
+For `M = 0`, `Polynomial.balancedMod M f` is `f`. For `M > 0`, it replaces each coefficient by
+its representative in `[-M/2, M/2)` (`Int.bmod`). It recovers every polynomial with coefficients
 below `M/2` in absolute value from its class modulo `M`. For `f = g q`, uniqueness of Hensel
 lifting gives `lc(f) ∏_{i ∈ S} uᵢ ≡ lc(q) g mod p^l` for the set `S` of the factors of `g`
 modulo `p`, and the Gelfond bound for the factors of an integer polynomial bounds the coefficients
@@ -71,7 +70,7 @@ namespace Polynomial
 
 /-! ### Balanced residues -/
 
-/-- The balanced residue of an integer polynomial modulo `M`: every coefficient is replaced by its
+/-- For `M > 0`, the balanced residue replaces each coefficient of `f` by its
 representative `Int.bmod` in `[-M/2, M/2)`. For `M = 0` it is `f`, and for `M = 1` it is `0`. -/
 noncomputable def balancedMod (M : ℕ) (f : ℤ[X]) : ℤ[X] :=
   ∑ i ∈ f.support, C (Int.bmod (f.coeff i) M) * X ^ i
@@ -166,7 +165,7 @@ theorem exists_finset_map_eq_C_mul_prod {p : ℕ} [Fact p.Prime] {f g : ℤ[X]} 
     simpa only [Polynomial.map_mul, map_C, Polynomial.map_prod] using
       C_natCast_dvd_sub_iff_map_zmod_eq.mp hfac
   obtain ⟨S, -, hS⟩ := exists_subset_eq_C_mul_prod_of_dvd (T := Finset.univ)
-    (fun h ↦ hlc (hπ.mp h)) (fun i _ ↦ (hmon i).map π) (fun i _ ↦ hirr i)
+    (fun h ↦ hlc (hπ.mp h)) (fun i _ ↦ (hmon i).map π) (fun i _ ↦ (hirr i).prime)
     (hF ▸ Polynomial.map_dvd π hgf)
   refine ⟨S, ?_⟩
   rwa [leadingCoeff_map_of_leadingCoeff_ne_zero] at hS
@@ -198,39 +197,32 @@ theorem exists_finset_C_pow_dvd_sub {p : ℕ} (hp : p.Prime) {f g q : ℤ[X]} (h
   obtain ⟨S, hS⟩ := exists_finset_map_eq_C_mul_prod (hfgq ▸ dvd_mul_right g q) hlc hmon hirr
     (hpl.trans hfac)
   have hlcf : f.leadingCoeff = g.leadingCoeff * q.leadingCoeff := by rw [hfgq, leadingCoeff_mul]
-  set c := g.leadingCoeff
-  -- `lc(g)` is a unit modulo `p^l`, so a monic `gs` is congruent to `a g` with `a c ≡ 1`.
-  obtain ⟨a, b, hab⟩ : IsCoprime c ((p : ℤ) ^ l) :=
-    ((Nat.prime_iff_prime_int.mp hp).irreducible.coprime_iff_not_dvd.mpr
-      fun h ↦ hlc (hlcf ▸ dvd_mul_of_dvd_left h _)).pow_left.symm
-  have habC : C a * C c + C b * C ((p : ℤ) ^ l) = 1 := by
-    rw [← C_mul, ← C_mul, ← C_add, hab, C_1]
-  obtain ⟨gs, hgsm, e, he⟩ :=
-    exists_monic_C_dvd_sub_C_mul (g := g) (m := (p : ℤ) ^ l) (by rw [mul_comm _ b]; exact hab)
-  have hsplit : C f.leadingCoeff * ∏ i, u i =
-      C f.leadingCoeff * (∏ i ∈ Sᶜ, u i) * ∏ i ∈ S, u i := by
-    rw [mul_assoc, Finset.prod_compl_mul_prod]
-  -- Modulo `p` the complementary products are coprime, and `gs ≡ a g ≡ ∏_{i ∈ S} uᵢ`.
-  have hF : f.map π = (C f.leadingCoeff * ∏ i ∈ Sᶜ, u i).map π * (∏ i ∈ S, u i).map π := by
-    have h := C_natCast_dvd_sub_iff_map_zmod_eq.mp (hpl.trans hfac)
-    rw [hsplit] at h
-    rw [h, Polynomial.map_mul]
-  have hcopT := (squarefree_mul_iff.mp (hF ▸ hsq)).1.isCoprime
-  have h₂f : C ((p : ℤ) ^ l) ∣ f - C c * q * gs :=
-    ⟨C b * g * q - C c * q * e, by rw [hfgq]; linear_combination (-(C c * q)) * he - g * q * habC⟩
-  have h₂h : C (p : ℤ) ∣ gs - ∏ i ∈ S, u i := by
-    have h1 := C_natCast_dvd_sub_iff_map_zmod_eq.mp (hpl.trans ⟨e, he⟩)
-    have hac := congrArg (fun r ↦ (C (π r) : (ZMod p)[X])) hab
-    simp only [Polynomial.map_mul, map_C, map_add, map_mul,
-      map_pow, map_natCast, ZMod.natCast_self, zero_pow hl.ne', mul_zero, add_zero, map_one]
-      at h1 hac
-    rw [C_natCast_dvd_sub_iff_map_zmod_eq, Polynomial.map_prod]
-    linear_combination h1 + C (π a) * hS + (∏ i ∈ S, (u i).map π) * hac
-  obtain ⟨w, hw⟩ := (hensel_lift_int_unique hcopT (by rwa [← hsplit]) (by simp) (by simp)
-    (monic_prod_of_monic _ _ fun i _ ↦ hmon i) h₂f h₂h hgsm).2
-  refine ⟨S, C c * C q.leadingCoeff * (w + e) - C b * C q.leadingCoeff * g, ?_⟩
-  rw [hlcf, C_mul]
-  linear_combination (C c * C q.leadingCoeff) * (hw + he) + (C q.leadingCoeff * g) * habC
+  let U := ∏ i ∈ S, u i
+  have hm : U.Monic := monic_prod_of_monic _ _ fun i _ ↦ hmon i
+  have hmap : g.map π = C (π g.leadingCoeff) * U.map π := by
+    simpa only [U, Polynomial.map_prod] using hS
+  obtain ⟨w, hw⟩ := exists_C_pow_dvd_sub_mul_of_dvd hp hsq (show g ∣ f from ⟨q, hfgq⟩)
+    (u := U) (l := l) ⟨C f.leadingCoeff * ∏ i ∈ Sᶜ, u i, by
+      rw [mul_left_comm, Finset.prod_mul_prod_compl]
+      exact hfac⟩ ⟨C g.leadingCoeff, by
+      rw [C_natCast_dvd_sub_iff_map_zmod_eq, mul_comm, Polynomial.map_mul, map_C]
+      exact hmap⟩
+  -- Reduction preserves both degrees, so the quotient of g by U is constant.
+  have hc : π g.leadingCoeff ≠ 0 := by
+    rw [eq_intCast, Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact fun h ↦ hlc (hlcf ▸ dvd_mul_of_dvd_left h _)
+  have hd : g.degree = U.degree := by
+    rw [← degree_map_eq_of_leadingCoeff_ne_zero π hc, hmap, degree_C_mul hc, hm.degree_map]
+  have hquot : g /ₘ U = C g.leadingCoeff := by
+    have hdeg : (g /ₘ U).natDegree = 0 := by
+      rw [natDegree_divByMonic _ hm, natDegree_eq_of_degree_eq hd, Nat.sub_self]
+    rw [← leadingCoeff_divByMonic_of_monic hm hd.ge, leadingCoeff, hdeg]
+    exact eq_C_of_natDegree_eq_zero hdeg
+  have hr := C_dvd_modByMonic_of_dvd_sub_mul hm hw
+  rw [modByMonic_eq_sub_mul_div, hquot] at hr
+  refine ⟨S, ?_⟩
+  rw [hlcf, C_mul, mul_comm (C g.leadingCoeff), mul_assoc, ← mul_sub, mul_comm (C g.leadingCoeff)]
+  exact dvd_mul_of_dvd_right (dvd_sub_comm.mp hr) _
 
 /-! ### Zassenhaus recombination -/
 
