@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 
 /-!
@@ -239,12 +240,13 @@ is a base change from `K` exactly when `σ` fixes it. -/
 theorem finiteAdelicUnitaryGroup.mem_range_baseChange_iff_of_zpowers_eq_top
     {σ : L ≃ₐ[K] L} (hσ : Subgroup.zpowers σ = ⊤) {g : finiteAdelicUnitaryGroup L ι} :
     g ∈ (baseChange K L ι).range ↔ galoisAction K ι σ g = g := by
-  refine mem_range_baseChange_iff.trans ⟨fun h ↦ h σ, fun h τ ↦ ?_⟩
   -- The automorphisms fixing `g` form a subgroup.
-  have hle : Subgroup.zpowers σ ≤
-      (MulAction.stabilizer (MulAut (finiteAdelicUnitaryGroup L ι)) g).comap (galoisAction K ι) :=
-    (Subgroup.zpowers_le).2 h
-  exact hle (hσ ▸ Subgroup.mem_top τ)
+  let H : Subgroup (L ≃ₐ[K] L) :=
+    (MulAction.stabilizer (MulAut (finiteAdelicUnitaryGroup L ι)) g).comap (galoisAction K ι)
+  have hH (τ : L ≃ₐ[K] L) : τ ∈ H ↔ galoisAction K ι τ g = g := by
+    rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MulAut.smul_def]
+  refine mem_range_baseChange_iff.trans ⟨fun h ↦ h σ, fun h τ ↦ (hH τ).1 ?_⟩
+  exact Subgroup.zpowers_le.2 ((hH σ).2 h) (hσ ▸ Subgroup.mem_top τ)
 
 end Galois
 

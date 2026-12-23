@@ -10,6 +10,7 @@ import Mathlib.Tactic.Group
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.GaloisCohomology.GeneralLinearHilbert90
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
@@ -89,7 +90,8 @@ private theorem exists_star_mul_map_mul_eq_one {J : Matrix ι ι K} {g : GL ι L
     have h : J.map w.embedding =
         star (((z w)⁻¹ : GL ι ℂ) : Matrix ι ι ℂ) * ((z w)⁻¹ : GL ι ℂ) := by
       have hstar (x : L) : ComplexEmbedding.lift L w.embedding (star x) =
-          star (ComplexEmbedding.lift L w.embedding x) := complexEmbedding_complexConj L _ x
+          star (ComplexEmbedding.lift L w.embedding x) := by
+        rw [star_eq_complexConj, complexEmbedding_complexConj, starRingEnd_apply]
       have h' := congrArg (Matrix.map · (ComplexEmbedding.lift L w.embedding)) hJ
       simpa [z, Matrix.map_map, Function.comp_def, star_eq_conjTranspose,
         conjTranspose_map _ hstar] using h'
@@ -165,25 +167,23 @@ private theorem map_finiteAdeleGaloisAction_mul_inv (τ τ' : L ≃ₐ[K] L)
     MulAut.mul_apply]
 
 omit [IsCMField K] [IsGalois K L] in
-/-- If the coboundary `τ ↦ u * (τ u)⁻¹` of a finite adelic unitary matrix has a unitary value over
-`L` at a generator `σ` of `Gal(L/K)`, then all its values are unitary matrices over `L`. -/
+/-- If the coboundary `τ ↦ u * (τ u)⁻¹` of a finite adelic unitary matrix takes a value over `L` at
+a generator `σ` of `Gal(L/K)`, then all its values are matrices over `L`. -/
 private theorem exists_map_eq_mul_inv {σ : L ≃ₐ[K] L} (hσ : Subgroup.zpowers σ = ⊤) {s : GL ι L}
-    (hs : s ∈ unitarySubgroup (GL ι L)) {u : finiteAdelicUnitaryGroup L ι}
+    {u : finiteAdelicUnitaryGroup L ι}
     (hu : GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L]) s =
       u * (galoisAction K ι σ u : GL ι 𝔸ᶠ[L])⁻¹)
     (τ : L ≃ₐ[K] L) :
-    ∃ t ∈ unitarySubgroup (GL ι L), GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L]) t =
+    ∃ t : GL ι L, GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L]) t =
       u * (galoisAction K ι τ u : GL ι 𝔸ᶠ[L])⁻¹ := by
   obtain ⟨k, rfl⟩ := mem_powers_iff_mem_zpowers.2 (hσ ▸ Subgroup.mem_top τ)
   induction k with
-  | zero => exact ⟨1, one_mem _, by simp⟩
+  | zero => exact ⟨1, by simp⟩
   | succ k ih =>
-    obtain ⟨t, ht, htu⟩ := ih
-    refine ⟨s * GeneralLinearGroup.map (σ : L →+* L) t, mul_mem hs ?_, ?_⟩
-    · exact (GeneralLinearGroup.map_mem_unitarySubgroup_iff (σ : L →+* L).injective
-        (apply_star σ)).2 ht
-    · rw [map_mul, hu, ← map_finiteAdeleGaloisAction_map, htu,
-        map_finiteAdeleGaloisAction_mul_inv, mul_assoc, inv_mul_cancel_left, ← pow_succ']
+    obtain ⟨t, ht⟩ := ih
+    refine ⟨s * GeneralLinearGroup.map (σ : L →+* L) t, ?_⟩
+    rw [map_mul, hu, ← map_finiteAdeleGaloisAction_map, ht,
+      map_finiteAdeleGaloisAction_mul_inv, mul_assoc, inv_mul_cancel_left, ← pow_succ']
 
 /-- Let `c τ` be unitary matrices over `L`, for `τ` in `Gal(L/K)`, with `c τ = u * (τ u)⁻¹` over the
 finite adeles of `L`. Then `c τ = g * (τ g)⁻¹` for an invertible matrix `g` over `L`, and
@@ -263,8 +263,9 @@ theorem exists_mem_unitarySubgroup_forall_map_eq_inv_mul {ζ₄ ζ₇ : K}
   -- `g * l` is unitary, and `Gal(L/K)` fixes `l`.
   have hgl : star (g * GeneralLinearGroup.map (algebraMap K L) l) *
       (g * GeneralLinearGroup.map (algebraMap K L) l) = 1 := by
-    rw [star_mul, ← GeneralLinearGroup.map_star
-      (fun x ↦ (complexConj_algebraMap K L x).symm), mul_assoc, ← mul_assoc (star g), ← hJ,
+    have hstar (x : K) : algebraMap K L (star x) = star (algebraMap K L x) := by
+      rw [star_eq_complexConj, star_eq_complexConj, complexConj_algebraMap]
+    rw [star_mul, ← GeneralLinearGroup.map_star hstar, mul_assoc, ← mul_assoc (star g), ← hJ,
       ← map_mul, ← map_mul, ← mul_assoc, hl, map_one]
   refine ⟨_, mem_unitarySubgroup_iff.2 ⟨hgl, mul_eq_one_comm.1 hgl⟩, fun τ ↦ ?_⟩
   have hfix : GeneralLinearGroup.map (τ : L →+* L) (GeneralLinearGroup.map (algebraMap K L) l) =
@@ -291,14 +292,8 @@ theorem exists_mem_unitarySubgroup_map_eq_inv_mul {ζ₄ ζ₇ : K} (h₄ : IsPr
     rw [coe_galoisAction, coe_galoisAction]
     have hστ : τ.toRingEquiv = σ.toRingEquiv := RingEquiv.ext hτσ
     exact GeneralLinearGroup.ext fun i j ↦ by simp [finiteAdeleGaloisAction_apply, hστ]
-  -- `s` is unitary, since its image over the finite adeles is, so the coboundary of `u` takes
-  -- values in the unitary matrices over `L`.
-  have hs : s ∈ unitarySubgroup (GL ι L) :=
-    (GeneralLinearGroup.map_mem_unitarySubgroup_iff
-      (FiniteAdeleRing.algebraMap_injective L (RingOfIntegers.not_isField L))
-      algebraMap_star_comm).1
-      (hu ▸ mul_mem u.property (inv_mem (galoisAction K ι σ u).property))
-  choose c _ hc using FramedHermitianSpace.exists_map_eq_mul_inv hτ hs (hu' ▸ hu)
+  -- The coboundary of `u` takes values in the matrices over `L`.
+  choose c hc using FramedHermitianSpace.exists_map_eq_mul_inv hτ (hu' ▸ hu)
   obtain ⟨g, hg, h⟩ := exists_mem_unitarySubgroup_forall_map_eq_inv_mul
     (h₄.map_of_injective (algebraMap K F).injective)
     (h₇.map_of_injective (algebraMap K F).injective) hc
