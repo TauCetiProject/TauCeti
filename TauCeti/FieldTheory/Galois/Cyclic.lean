@@ -30,6 +30,10 @@ and a cyclic group has at most one subgroup of each index.
   Galois extension are equal if and only if they have the same degree.
 * `IntermediateField.zpowers_pow_finrank_eq_fixingSubgroup`: the degree of an intermediate field
   gives the power of a generator fixing precisely that field.
+* `IsGalois.orderOf_eq_finrank_of_forall_mem_zpowers`: a generator of the Galois group has order
+  equal to the degree.
+* `AlgEquiv.apply_eq_self_iff_mem_range_algebraMap`: the fixed elements of a generator are exactly
+  the scalars, and `AlgEquiv.exists_units_algebraMap_eq_zpow` gives their powers as units.
 * `AlgEquiv.relativeGenerator`: the corresponding generator over any intermediate field,
   with fixed points given by the image of the intermediate field and order equal to the
   degree of the top step.
@@ -87,6 +91,18 @@ theorem IsGalois.finiteDimensional_of_zpowers_eq_top {F L : Type*} [Field F] [Fi
   have : Finite Gal(L/F) := finite_of_compact_of_discrete
   exact IsGalois.finiteDimensional_of_finite F L
 
+namespace IsGalois
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L] {τ : L ≃ₐ[K] L}
+
+/-- If `τ` generates the Galois group of `L / K`, then the order of `τ` is the degree `[L : K]`. -/
+theorem orderOf_eq_finrank_of_forall_mem_zpowers (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ) :
+    orderOf τ = finrank K L := by
+  have := finiteDimensional_of_zpowers_eq_top τ ((Subgroup.eq_top_iff' _).2 hτ)
+  rw [orderOf_eq_card_of_forall_mem_zpowers hτ, card_aut_eq_finrank]
+
+end IsGalois
+
 namespace AlgEquiv
 
 variable {F L : Type*} [Field F] [Field L] [Algebra F L] [IsGalois F L]
@@ -105,6 +121,20 @@ theorem pow_finrank_apply_eq_self_iff (x : L) :
     ← IntermediateField.mem_fixedField_zpowers_iff, E.zpowers_pow_finrank_eq_fixingSubgroup hσ,
     IsGalois.fixedField_fixingSubgroup]
   simp only [E, AlgHom.mem_fieldRange, RingHom.mem_range, IsScalarTower.coe_toAlgHom']
+
+/-- **Descent in a cyclic Galois extension**: if `σ` generates the Galois group of `L / F`, then the
+elements of `L` fixed by `σ` are exactly those that come from `F`. -/
+theorem apply_eq_self_iff_mem_range_algebraMap (x : L) :
+    σ x = x ↔ x ∈ (algebraMap F L).range := by
+  simpa only [finrank_self, pow_one] using σ.pow_finrank_apply_eq_self_iff F hσ x
+
+/-- If `σ` generates the Galois group of `L / F`, then each integer power of a nonzero element of
+`L` fixed by `σ` is the image of a unit of `F`. -/
+theorem exists_units_algebraMap_eq_zpow {x : L} (hx : σ x = x) (hx0 : x ≠ 0) (n : ℤ) :
+    ∃ b : Fˣ, algebraMap F L (b : F) = x ^ n := by
+  obtain ⟨a, rfl⟩ := (σ.apply_eq_self_iff_mem_range_algebraMap hσ x).1 hx
+  have ha : a ≠ 0 := fun h ↦ hx0 (by rw [h, map_zero])
+  exact ⟨Units.mk0 a ha ^ n, by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0]⟩
 
 /-- The generator of the top step of a cyclic Galois tower induced by a generator
 of the full extension, obtained by raising it to the degree of the bottom step. -/

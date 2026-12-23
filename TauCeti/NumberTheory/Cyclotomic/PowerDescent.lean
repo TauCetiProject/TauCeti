@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 
 import Mathlib.Tactic.LinearCombination
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.PowerDescent
@@ -167,7 +167,7 @@ theorem exists_pow_eq_of_adjoin_eq_top (hζ : IsPrimitiveRoot ζ (p ^ h)) (h2 : 
       have hgy : g y ≠ 0 := (map_ne_zero g).2 hy0
       rw [map_div₀, map_pow, hgω, mul_pow, hk, hη]
       field_simp
-    exact IsGalois.mem_range_algebraMap_of_apply_eq_self hg hfix
+    exact (g.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hg) _).1 hfix
   have hωk : (ω ^ k) ^ p ^ E = 1 := by rw [pow_right_comm, hωE, one_pow]
   exact ⟨z, (algebraMap K L).injective (by simp [hz, div_pow, hωk, hy])⟩
 

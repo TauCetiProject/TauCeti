@@ -10,6 +10,7 @@ public import TauCeti.Algebra.CrossedProduct.BrauerClass
 public import TauCeti.Algebra.CrossedProduct.Cyclic
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.RingTheory.SimpleRing.Congr
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -274,7 +275,7 @@ private theorem exists_units_algebraMap_eq_zpow_neg
     (mem_fixedField_zpowers_iff _ π).2 (by
       rw [AlgEquiv.coe_pow]
       exact Function.iterate_fixed hσπ r)
-  obtain ⟨b, hb⟩ := IsGalois.exists_units_algebraMap_eq_zpow hg
+  obtain ⟨b, hb⟩ := τ.exists_units_algebraMap_eq_zpow ((Subgroup.eq_top_iff' _).2 hg)
     (x := (⟨π, hmem⟩ : fixedField (Subgroup.zpowers (σ ^ r))))
     (Subtype.ext ((hτ _).trans hσπ)) (fun h ↦ hπ (congrArg Subtype.val h)) (-s)
   exact ⟨b, by
@@ -307,14 +308,14 @@ theorem isCentral_end_standardBlock [IsGalois E (fixedField (Subgroup.zpowers (�
 omit [NeZero r] in
 /-- The hypotheses of the previous section hold for the transport along `e` of a generator `φ` of
 `Gal(F/E)` that becomes `σ` on the field fixed by `σ^r`. -/
-private theorem transport_hypotheses {F : Type*} [Field F] [Algebra E F] [FiniteDimensional E F]
-    [IsGalois E F] {φ : F ≃ₐ[E] F} (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ)
-    (hr : Module.finrank E F = r) (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F)
-    (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) :
+private theorem transport_hypotheses {F : Type*} [Field F] [Algebra E F] [IsGalois E F]
+    {φ : F ≃ₐ[E] F} (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (hr : Module.finrank E F = r)
+    (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F) (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) :
     (∀ ρ, ρ ∈ Subgroup.zpowers (e.symm.autCongr φ)) ∧ orderOf (e.symm.autCongr φ) = r ∧
       ∀ x, (e.symm.autCongr φ x : L) = σ x :=
   ⟨Subgroup.mem_zpowers_apply_of_surjective e.symm.autCongr.surjective hφ,
-    (AlgEquiv.orderOf_autCongr_of_forall_mem_zpowers e.symm hφ).trans hr,
+    (e.symm.autCongr.orderOf_eq φ).trans
+      ((IsGalois.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr),
     fun x ↦ by simpa [AlgEquiv.autCongr_apply] using hσ x⟩
 
 omit [NeZero r] in
@@ -323,13 +324,14 @@ finite-dimensional over the base field, when an isomorphism `e` identifies the f
 with a finite Galois extension `F` of the base field of degree `r`, such that a generator `φ` of
 `Gal(F/E)` becomes `σ`. The integers `s` and `r` need not be coprime. -/
 theorem isSimpleRing_isCentral_finiteDimensional_end_standardBlock {F : Type*} [Field F]
-    [Algebra E F] [FiniteDimensional E F] [IsGalois E F] {φ : F ≃ₐ[E] F}
+    [Algebra E F] [IsGalois E F] {φ : F ≃ₐ[E] F}
     (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (hr : Module.finrank E F = r)
     (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F)
     (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) (hσπ : σ π = π) :
     IsSimpleRing (End (standardBlock σ hπ s r)) ∧
       Algebra.IsCentral E (End (standardBlock σ hπ s r)) ∧
       FiniteDimensional E (End (standardBlock σ hπ s r)) := by
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top φ ((Subgroup.eq_top_iff' _).2 hφ)
   have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
   have : FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r))) :=
     e.symm.toLinearEquiv.finiteDimensional
