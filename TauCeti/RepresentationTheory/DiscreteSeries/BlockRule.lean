@@ -295,6 +295,7 @@ theorem HasGap.mono {ι : Type*} [Fintype ι] {gap gap' : ℕ} {s : ι → ℤˣ
 
 /-- `HasGap` does not depend on the numbering of the entries: a parameter has gap `gap` if and only
 if the parameter renumbered along an equivalence has gap `gap`. -/
+@[simp]
 theorem hasGap_comp_equiv_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
     {gap : ℕ} {s : ι → ℤˣ} {l : ι → ℤ} (e : κ ≃ ι) :
     HasGap gap (s ∘ e) (l ∘ e) ↔ HasGap gap s l := by

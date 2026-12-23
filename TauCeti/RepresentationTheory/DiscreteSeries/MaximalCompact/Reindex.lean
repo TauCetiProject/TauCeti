@@ -65,12 +65,9 @@ theorem coe_symm_reindexMaxCompact_apply (ε : ι → ℤˣ) (e : m ≃ ι) (k :
 /-- Renumbering `K_ε` preserves the Haar probability measures. -/
 theorem measurePreserving_reindexMaxCompact (ε : ι → ℤˣ) (e : m ≃ ι) :
     MeasurePreserving (reindexMaxCompact ε e) (haarProb (maxCompact ε))
-      (haarProb (maxCompact (ε ∘ e))) := by
-  have h_meas : Measurable (reindexMaxCompact ε e) := (reindexMaxCompact ε e).continuous.measurable
-  have h_prob : IsProbabilityMeasure ((haarProb (maxCompact ε)).map (reindexMaxCompact ε e)) :=
-    (Measure.isProbabilityMeasure_map_iff h_meas.aemeasurable).2 inferInstance
-  have h_haar := (reindexMaxCompact ε e).isHaarMeasure_map (haarProb (maxCompact ε))
-  exact ⟨h_meas, Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _⟩
+      (haarProb (maxCompact (ε ∘ e))) :=
+  MonoidHom.measurePreserving (f := (reindexMaxCompact ε e).toMulEquiv.toMonoidHom)
+    (reindexMaxCompact ε e).continuous (reindexMaxCompact ε e).surjective (by simp)
 
 /-- Integrals over `K_{ε ∘ e}` are integrals over `K_ε` of the renumbered function. -/
 theorem integral_reindexMaxCompact {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

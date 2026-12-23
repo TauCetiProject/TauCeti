@@ -9,7 +9,6 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.Analysis.Matrix.SkewAdjoint
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Reindex
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Reindex
 
 /-!
@@ -58,26 +57,28 @@ theorem signMatrix_comp_equiv (ε : ι → ℤˣ) (e : m ≃ ι) :
 groups `g ↦ (g_{e i, e j})` from `U(ε)` to `U(ε ∘ e)`. -/
 noncomputable def reindexUnitaryGroup (ε : ι → ℤˣ) (e : m ≃ ι) :
     unitaryGroup ε ≃ₜ* unitaryGroup (ε ∘ e) :=
-  (GeneralLinearGroup.reindexContinuousMulEquiv ℂ e.symm).ofSubgroups _ _ <| by
-    rw [unitaryGroup, unitaryGroup, signMatrix_comp_equiv]
-    trans (unitaryGroup ε).map (e.symm.reindexGL ℂ : GL ι ℂ →* GL m ℂ)
-    · refine congrArg (fun f ↦ Subgroup.map f _) (MonoidHom.ext fun g ↦ ?_)
-      exact congrFun (GeneralLinearGroup.coe_reindexContinuousMulEquiv _) g
-    · rw [Equiv.map_reindexGL_unitaryGroupOf, reindex_apply, Equiv.symm_symm]
+  (unitaryGroupOf.reindexContinuousMulEquiv e.symm (signMatrix ε)).trans <|
+    (ContinuousMulEquiv.refl (GL m ℂ)).ofSubgroups _ _ <| by
+      rw [unitaryGroup, signMatrix_comp_equiv, Equiv.symm_symm]
+      exact Subgroup.map_id _
 
 /-- The matrix of the renumbered element of `U(ε)`. -/
 @[simp]
 theorem coe_reindexUnitaryGroup_apply (ε : ι → ℤˣ) (e : m ≃ ι) (g : unitaryGroup ε) :
     ((reindexUnitaryGroup ε e g : GL m ℂ) : Matrix m m ℂ) =
       ((g : GL ι ℂ) : Matrix ι ι ℂ).submatrix e e := by
-  simp [reindexUnitaryGroup]
+  rw [reindexUnitaryGroup, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.coe_ofSubgroups_apply,
+    ContinuousMulEquiv.refl_apply, unitaryGroupOf.coe_reindexContinuousMulEquiv_apply,
+    Equiv.symm_symm]
 
 /-- The inverse of `TauCeti.Fock.reindexUnitaryGroup ε e` renumbers along `e.symm`. -/
 @[simp]
 theorem coe_symm_reindexUnitaryGroup_apply (ε : ι → ℤˣ) (e : m ≃ ι) (g : unitaryGroup (ε ∘ e)) :
     (((reindexUnitaryGroup ε e).symm g : GL ι ℂ) : Matrix ι ι ℂ) =
       ((g : GL m ℂ) : Matrix m m ℂ).submatrix e.symm e.symm := by
-  simp [reindexUnitaryGroup]
+  have h := coe_reindexUnitaryGroup_apply ε e ((reindexUnitaryGroup ε e).symm g)
+  rw [ContinuousMulEquiv.apply_symm_apply] at h
+  simp [h]
 
 /-- **Renumbering the Cayley measure of `U(ε)`**: the isomorphism `U(ε) ≃ U(ε ∘ e)` carries the
 Cayley measure built from a measure `μ` on the skew-Hermitian matrices to the one built from the

@@ -142,6 +142,7 @@ section Reindex
 variable {m : Type*} [Fintype m]
 
 /-- `λ + ρ` does not depend on the numbering of the entries of `l = 2λ`. -/
+@[simp]
 theorem paramAddRho_comp_equiv (l : n → ℤ) (e : m ≃ n) :
     paramAddRho (l ∘ e) = paramAddRho l ∘ e := by
   ext a
@@ -150,6 +151,7 @@ theorem paramAddRho_comp_equiv (l : n → ℤ) (e : m ≃ n) :
 
 /-- The lowest `K`-type does not depend on the numbering of the entries: renumbering the signature
 and the parameter along the same equivalence renumbers the lowest `K`-type. -/
+@[simp]
 theorem lowestKType_comp_equiv {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (e : m ≃ n) :
     lowestKType (s ∘ e) (l ∘ e) = lowestKType s l ∘ e := by
   ext a

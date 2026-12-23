@@ -19,10 +19,10 @@ The set can be arbitrary because the measure is regular.
 of a null set is null. This also applies when the automorphism changes Haar measure.
 An automorphism of finite order does not change it
 (`MeasureTheory.mulEquivHaarChar_eq_one_of_iterate_eq_id`,
-`MeasureTheory.measurePreserving_mulEquiv_of_iterate_eq_id`). For an arbitrary Haar measure,
-regular or not, it preserves the integrals of continuous compactly supported functions
-(`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`), because two Haar measures integrate
-such functions in the same way up to a scalar
+`MeasureTheory.measurePreserving_mulEquiv_of_iterate_eq_id`, with additive forms).
+For an arbitrary Haar measure, regular or not, it preserves the integrals of continuous compactly
+supported functions (`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`), because two Haar
+measures integrate such functions in the same way up to a scalar
 (`MeasureTheory.Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport`).
 
 ## References
@@ -56,6 +56,9 @@ theorem quasiMeasurePreserving_mulEquiv_of_regular (m : Measure G) [m.IsHaarMeas
 
 /-- The `n`th power of the Haar factor times the measure of the preimage under the
 `n`th iterate equals the measure of the original set. -/
+@[to_additive addEquivAddHaarChar_pow_mul_preimage_iterate /-- The `n`th power of the additive Haar
+factor times the measure of the preimage under the `n`th iterate equals the measure of the original
+set. -/]
 theorem mulEquivHaarChar_pow_mul_preimage_iterate (m : Measure G) [m.IsHaarMeasure]
     [m.Regular] (D : G ≃ₜ* G) (X : Set G) (n : ℕ) :
     (mulEquivHaarChar D : ℝ≥0∞) ^ n * m (D^[n] ⁻¹' X) = m X := by
@@ -75,6 +78,8 @@ theorem measure_image_iterate_mulEquiv (m : Measure G) [m.IsHaarMeasure]
     (mulEquivHaarChar_pow_mul_preimage_iterate m D (D^[n] '' X) n).symm
 
 /-- A continuous group automorphism of finite order has Haar factor `1`. -/
+@[to_additive addEquivAddHaarChar_eq_one_of_iterate_eq_id /-- A continuous additive group
+automorphism of finite order has additive Haar factor `1`. -/]
 theorem mulEquivHaarChar_eq_one_of_iterate_eq_id (D : G ≃ₜ* G) {n : ℕ} (hn : n ≠ 0)
     (hD : D^[n] = id) : mulEquivHaarChar D = 1 := by
   let K : TopologicalSpace.PositiveCompacts G := Classical.arbitrary _
@@ -86,6 +91,8 @@ theorem mulEquivHaarChar_eq_one_of_iterate_eq_id (D : G ≃ₜ* G) {n : ℕ} (hn
   exact (pow_eq_one_iff_of_nonneg zero_le hn).1 (by exact_mod_cast h_one)
 
 /-- A continuous group automorphism of finite order preserves every regular Haar measure. -/
+@[to_additive /-- A continuous additive group
+automorphism of finite order preserves every regular additive Haar measure. -/]
 theorem measurePreserving_mulEquiv_of_iterate_eq_id
     (m : Measure G) [m.IsHaarMeasure] [m.Regular] (D : G ≃ₜ* G) {n : ℕ} (hn : n ≠ 0)
     (hD : D^[n] = id) : MeasurePreserving D m m := by
