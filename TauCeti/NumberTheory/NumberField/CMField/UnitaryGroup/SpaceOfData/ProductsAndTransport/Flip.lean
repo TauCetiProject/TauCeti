@@ -253,7 +253,7 @@ variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc
   (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 /-- The real part of the flip carries the polynomial vector of `P` to that of its signed transpose
-`X_{τ,i,j} ↦ s_i s′_j X_{τ,j,i}` (`TauCeti.Fock.pairFlipPoly`). -/
+`X_{τ,i,j} ↦ s′_i s_j X_{τ,j,i}` (`TauCeti.Fock.pairFlipPoly`). -/
 theorem pairFlip_realMap_polyVector (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
     (W.pairFlip hc s s').realMap (Fock.polyVector _ P) =
       Fock.polyVector _ (Fock.pairFlipPoly s' s (InfinitePlace E) ℂ P) := by
