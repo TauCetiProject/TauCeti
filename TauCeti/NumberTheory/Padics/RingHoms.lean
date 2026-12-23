@@ -45,8 +45,10 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
 * `PadicInt.dist_le_pow_iff_toZModPow_eq`: two `p`-adic integers lie within `p ^ (-n)` exactly
-  when they have the same truncation modulo `p ^ n`; `PadicInt.tendsto_of_forall_toZModPow_eq`:
-  a sequence agreeing with `a` modulo `p ^ k` at step `k` converges to `a`.
+  when they have the same truncation modulo `p ^ n`; `PadicInt.dist_val_cast_val_le`: so the
+  representatives of a residue and of its reduction modulo `p ^ n` lie within `p ^ (-n)`;
+  `PadicInt.tendsto_of_forall_toZModPow_eq`: a sequence agreeing with `a` modulo `p ^ k` at step
+  `k` converges to `a`.
 * `PadicInt.continuous_toZModPow`, `PadicInt.continuous_toZMod`: truncation modulo `p ^ n` and
   reduction modulo `p` are continuous, `ZMod (p ^ n)` and `ZMod p` carrying the discrete
   topology.
@@ -187,6 +189,13 @@ theorem dist_le_pow_iff_toZModPow_eq (n : ℕ) {x y : ℤ_[p]} :
     dist x y ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ toZModPow n x = toZModPow n y := by
   rw [dist_eq_norm, norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub,
     sub_eq_zero]
+
+/-- The representatives in `ℕ` of a residue `b` modulo `p ^ m` and of its reduction modulo `p ^ n`
+lie in the same residue class modulo `p ^ n`, so within distance `p ^ (-n)` of each other. -/
+theorem dist_val_cast_val_le {m : ℕ} (n : ℕ) (b : ZMod (p ^ m)) :
+    dist (b.val : ℤ_[p]) ((ZMod.cast b : ZMod (p ^ n)).val : ℤ_[p]) ≤ (p : ℝ) ^ (-(n : ℤ)) := by
+  rw [dist_le_pow_iff_toZModPow_eq, map_natCast, map_natCast, ZMod.natCast_zmod_val,
+    ← ZMod.cast_eq_val]
 
 /-- A sequence in `ℤ_[p]` agreeing with `a` modulo `p ^ k` at step `k` converges to `a`. -/
 theorem tendsto_of_forall_toZModPow_eq {f : ℕ → ℤ_[p]} {a : ℤ_[p]}
