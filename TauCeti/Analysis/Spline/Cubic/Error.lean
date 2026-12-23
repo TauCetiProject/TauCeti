@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Spline.Cubic.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Order.Ring.MaximumPrinciple
+import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.Analysis.Calculus.Taylor.Lagrange
 import TauCeti.Analysis.Calculus.Taylor.LinearInterpolation
 import TauCeti.Data.Fin.Basic
@@ -121,7 +122,7 @@ private theorem abs_moment_row_le (hx : StrictMono x)
       M * |x i₂ - x i₁| ^ 3 / 8 := by
   obtain ⟨p, hp3, hp⟩ := hs.exists_eq_eval j
   have hne' : x i₁ ≠ x i₂ := hx.injective.ne hne
-  have hc := eval_derivative_eq_of_natDegree_le_three hp3 hne'
+  have hc := eval_derivative_eq_of_natDegree_le_three (by norm_num) hp3 hne'
   rw [← hp _ h₁, ← hp _ h₂, hfs, hfs] at hc
   have hsub := hx.monotone.Icc_castSucc_succ_subset j
   rw [hs.eqOn_derivWithin hx j hp h₁, hs.eqOn_iteratedDerivWithin_two hx j hp h₁,
@@ -245,7 +246,6 @@ theorem IsCubicSpline.iteratedDeriv_three_eq (hx : StrictMono x) (hs : IsCubicSp
         (x i.succ - x i.castSucc) := by
   obtain ⟨p, hp3, hp⟩ := hs.exists_eq_eval i
   have hi := hx i.castSucc_lt_succ
-  obtain ⟨c₀, c₁, c₂, c₃, hc⟩ := exists_eval_eq_of_natDegree_le_three hp3
   have hev : s =ᶠ[𝓝 y] fun z ↦ p.eval z :=
     Filter.eventuallyEq_of_mem (Icc_mem_nhds hy.1 hy.2) hp
   rw [hev.iteratedDeriv_eq, hs.eqOn_iteratedDerivWithin_two hx i hp (right_mem_Icc.2 hi.le),
@@ -253,7 +253,8 @@ theorem IsCubicSpline.iteratedDeriv_three_eq (hx : StrictMono x) (hs : IsCubicSp
   have hd (q : ℝ[X]) : deriv (fun z ↦ q.eval z) = fun z ↦ q.derivative.eval z :=
     funext fun z ↦ q.deriv
   simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd]
-  simp only [(hc _).2.2.2, (hc _).2.2.1]
+  simp only [eval_derivative_derivative_derivative_eq_coeff_of_natDegree_le_three hp3,
+    eval_derivative_derivative_eq_coeff_of_natDegree_le_three hp3]
   field_simp [sub_ne_zero.2 hi.ne']
   ring
 
@@ -272,7 +273,8 @@ private theorem abs_mul_le_of_mul_eq_interp {a b y e ea eb Ra Rb B M : ℝ} (hay
   have hQ : 0 ≤ y - a := sub_nonneg.2 hay
   have hba : 0 ≤ b - a := by linarith
   have hPQ : (b - y) * (y - a) ≤ (b - a) ^ 2 / 4 := by nlinarith [sq_nonneg (b - y - (y - a))]
-  rw [← abs_of_nonneg hba, ← abs_mul, abs_of_nonneg hba, he, abs_le]
+  have habs : |e| * (b - a) = |e * (b - a)| := by rw [abs_mul, abs_of_nonneg hba]
+  rw [habs, he, abs_le]
   obtain ⟨hea₁, hea₂⟩ := abs_le.1 hea
   obtain ⟨heb₁, heb₂⟩ := abs_le.1 heb
   obtain ⟨hRa₁, hRa₂⟩ := abs_le.1 hRa
@@ -304,7 +306,6 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
           (x j.succ - x j.castSucc)| ≤
       (2 * B + M * (x j.succ - x j.castSucc) ^ 2 / 2) / (x j.succ - x j.castSucc) := by
   obtain ⟨p, hp3, hp⟩ := hs.exists_eq_eval j
-  obtain ⟨c₀, c₁, c₂, c₃, hc⟩ := exists_eval_eq_of_natDegree_le_three hp3
   have hlt := hx j.castSucc_lt_succ
   have hδ := sub_pos.2 hlt
   have hsub := hx.monotone.Icc_castSucc_succ_subset j
@@ -316,8 +317,9 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
   have hBa := hB j.castSucc
   have hBb := hB j.succ
   have hS {z : ℝ} (hz : z ∈ Icc (x j.castSucc) (x j.succ)) :
-      iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) z = 2 * c₂ + 6 * c₃ * z :=
-    (hs.eqOn_iteratedDerivWithin_two hx j hp hz).trans (hc z).2.2.1
+      iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) z = 2 * p.coeff 2 + 6 * p.coeff 3 * z :=
+    (hs.eqOn_iteratedDerivWithin_two hx j hp hz).trans
+      (eval_derivative_derivative_eq_coeff_of_natDegree_le_three hp3 z)
   rw [hS ha, abs_sub_comm] at hBa
   rw [hS hb, abs_sub_comm] at hBb
   rw [hS hy, hS ha, hS hb]
@@ -334,8 +336,9 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
   constructor
   · exact le_of_mul_le_mul_right (abs_mul_le_of_mul_eq_interp hy.1 hy.2 hM0 hBa hBb (hR ha) (hR hb)
       (by ring)) hδ
-  · have h₃ : (2 * c₂ + 6 * c₃ * x j.succ - (2 * c₂ + 6 * c₃ * x j.castSucc)) /
-        (x j.succ - x j.castSucc) = 6 * c₃ := by
+  · have h₃ : (2 * p.coeff 2 + 6 * p.coeff 3 * x j.succ -
+        (2 * p.coeff 2 + 6 * p.coeff 3 * x j.castSucc)) / (x j.succ - x j.castSucc) =
+          6 * p.coeff 3 := by
       field_simp
       ring
     rw [h₃, le_div_iff₀ hδ, hmul, abs_le]

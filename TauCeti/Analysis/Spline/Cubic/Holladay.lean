@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Algebra.Polynomial.Cubic.Basic
 
 /-!
 # Holladay's identity and the minimum curvature of cubic splines
@@ -153,7 +154,6 @@ private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]}
           iteratedDerivWithin 2 s (Icc a b) d -
         (derivWithin f (Icc a b) c - derivWithin s (Icc a b) c) *
           iteratedDerivWithin 2 s (Icc a b) c := by
-  obtain ⟨_, _, _, k, hk⟩ := exists_eval_eq_of_natDegree_le_three hp
   set q := p.derivative.derivative
   have hac : a ≤ c := (hsub (left_mem_Icc.2 hcd.le)).1
   have hdb : d ≤ b := (hsub (right_mem_Icc.2 hcd.le)).2
@@ -179,7 +179,8 @@ private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]}
   have hparts := hq.contDiffOn.absolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul hg
   have hlast : ∫ y in c..d, deriv (fun y => q.eval y) y *
       (derivWithin f (Icc a b) - derivWithin s (Icc a b)) y = 0 := by
-    have hk3 (y : ℝ) : q.derivative.eval y = 6 * k := (hk y).2.2.2
+    have hk3 (y : ℝ) : q.derivative.eval y = 6 * p.coeff 3 :=
+      eval_derivative_derivative_derivative_eq_coeff_of_natDegree_le_three hp y
     simp_rw [Polynomial.deriv, hk3]
     rw [intervalIntegral.integral_const_mul, hint, mul_zero]
   rw [hlast, sub_zero] at hparts

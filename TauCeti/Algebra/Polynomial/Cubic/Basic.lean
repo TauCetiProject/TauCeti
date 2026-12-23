@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CubicDiscriminant
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Cubic normal forms and the elementary symmetric functions of the roots of a split cubic
@@ -24,6 +25,13 @@ using Mathlib's expansion `Cubic.prod_X_sub_C_eq`.
 * `Polynomial.eq_cubic_of_natDegree_le_three` and `Polynomial.Monic.eq_X_pow_three_add`: the normal
   form `a * X ^ 3 + b * X ^ 2 + c * X + d` of a polynomial of degree at most three, and
   `X ^ 3 + a * X ^ 2 + b * X + c` of a monic cubic.
+* `Polynomial.eval_eq_coeff_of_natDegree_le_three`,
+  `Polynomial.eval_derivative_eq_coeff_of_natDegree_le_three`,
+  `Polynomial.eval_derivative_derivative_eq_coeff_of_natDegree_le_three` and
+  `Polynomial.eval_derivative_derivative_derivative_eq_coeff_of_natDegree_le_three`: a polynomial
+  of degree at most three and its first three derivatives in terms of its coefficients.
+* `Polynomial.eval_derivative_eq_of_natDegree_le_three`: over a field with `6 ≠ 0`, the slope of
+  such a polynomial at `u` in terms of its values and second derivatives at `u` and at `v ≠ u`.
 * `TauCeti.Polynomial.add_add_eq_and_mul_add_mul_add_mul_eq`: if
   `(X - a)(X - b)(X - c) = (X - a')(X - b')(X - c')`, then `a + b + c = a' + b' + c'` and
   `ab + ac + bc = a'b' + a'c' + b'c'`.
@@ -56,6 +64,64 @@ theorem Monic.eq_X_pow_three_add {g : R[X]} (hmonic : g.Monic) (hdeg : g.natDegr
     g = X ^ 3 + C (g.coeff 2) * X ^ 2 + C (g.coeff 1) * X + C (g.coeff 0) := by
   have h := eq_cubic_of_natDegree_le_three hdeg.le
   rwa [show g.coeff 3 = 1 from hdeg ▸ hmonic.coeff_natDegree, C_1, one_mul] at h
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] {p : R[X]}
+
+/-- A polynomial of degree at most three, evaluated through its coefficients. -/
+theorem eval_eq_coeff_of_natDegree_le_three (hp : p.natDegree ≤ 3) (y : R) :
+    p.eval y = p.coeff 0 + p.coeff 1 * y + p.coeff 2 * y ^ 2 + p.coeff 3 * y ^ 3 := by
+  conv_lhs => rw [eq_cubic_of_natDegree_le_three hp]
+  simp only [eval_add, eval_mul, eval_C, eval_pow, eval_X]
+  ring
+
+/-- The derivative of a polynomial of degree at most three, evaluated through its coefficients. -/
+theorem eval_derivative_eq_coeff_of_natDegree_le_three (hp : p.natDegree ≤ 3) (y : R) :
+    p.derivative.eval y = p.coeff 1 + 2 * p.coeff 2 * y + 3 * p.coeff 3 * y ^ 2 := by
+  conv_lhs => rw [p.as_sum_range_C_mul_X_pow' (n := 4) (by omega)]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, derivative_add, derivative_C_mul_X_pow,
+    eval_add, eval_mul, eval_C, eval_pow, eval_X, zero_add]
+  push_cast
+  ring
+
+/-- The second derivative of a polynomial of degree at most three, evaluated through its
+coefficients. -/
+theorem eval_derivative_derivative_eq_coeff_of_natDegree_le_three (hp : p.natDegree ≤ 3)
+    (y : R) : p.derivative.derivative.eval y = 2 * p.coeff 2 + 6 * p.coeff 3 * y := by
+  conv_lhs => rw [p.as_sum_range_C_mul_X_pow' (n := 4) (by omega)]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, derivative_add, derivative_C_mul_X_pow,
+    eval_add, eval_mul, eval_C, eval_pow, eval_X, zero_add]
+  push_cast
+  ring
+
+/-- The third derivative of a polynomial of degree at most three is the constant
+`6 * p.coeff 3`. -/
+theorem eval_derivative_derivative_derivative_eq_coeff_of_natDegree_le_three
+    (hp : p.natDegree ≤ 3) (y : R) : p.derivative.derivative.derivative.eval y = 6 * p.coeff 3 := by
+  conv_lhs => rw [p.as_sum_range_C_mul_X_pow' (n := 4) (by omega)]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, derivative_add, derivative_C_mul_X_pow,
+    eval_add, eval_mul, eval_C, eval_pow, eval_X, zero_add]
+  push_cast
+  ring
+
+end CommSemiring
+
+/-- The slope at `u` of a polynomial of degree at most three, over a field in which `6 ≠ 0`, in
+terms of its values and its second derivatives at `u` and at another point `v`. -/
+theorem eval_derivative_eq_of_natDegree_le_three {K : Type*} [Field K] (h6 : (6 : K) ≠ 0)
+    {p : K[X]} (hp : p.natDegree ≤ 3) {u v : K} (huv : u ≠ v) :
+    p.derivative.eval u = (p.eval v - p.eval u) / (v - u) -
+      (v - u) / 3 * p.derivative.derivative.eval u -
+      (v - u) / 6 * p.derivative.derivative.eval v := by
+  have h3 : (3 : K) ≠ 0 := fun h ↦ h6 (by rw [show (6 : K) = 2 * 3 by norm_num, h, mul_zero])
+  have hvu : v - u ≠ 0 := sub_ne_zero.2 huv.symm
+  rw [eval_eq_coeff_of_natDegree_le_three hp, eval_eq_coeff_of_natDegree_le_three hp,
+    eval_derivative_eq_coeff_of_natDegree_le_three hp,
+    eval_derivative_derivative_eq_coeff_of_natDegree_le_three hp,
+    eval_derivative_derivative_eq_coeff_of_natDegree_le_three hp]
+  field_simp
+  ring
 
 end Polynomial
 

@@ -39,10 +39,6 @@ that piece.
 
 ## Main statements
 
-* `Polynomial.exists_eval_eq_of_natDegree_le_three`,
-  `Polynomial.eval_derivative_eq_of_natDegree_le_three`: a real polynomial of degree at most three
-  and its derivatives in coefficient form, and its slope at a point in terms of its values and its
-  second derivatives at two points.
 * `TauCeti.IsCubicSpline.eqOn_derivWithin`, `TauCeti.IsCubicSpline.eqOn_iteratedDerivWithin_two`:
   the derivatives of a cubic spline on a piece are those of its polynomial.
 
@@ -56,37 +52,6 @@ public section
 
 open Filter MeasureTheory Polynomial Set
 open scoped Interval Topology
-
-namespace Polynomial
-
-/-- A real polynomial of degree at most three and its first three derivatives, in terms of its
-coefficients. -/
-theorem exists_eval_eq_of_natDegree_le_three {p : ℝ[X]} (hp : p.natDegree ≤ 3) :
-    ∃ c₀ c₁ c₂ c₃ : ℝ, ∀ y : ℝ, p.eval y = c₀ + c₁ * y + c₂ * y ^ 2 + c₃ * y ^ 3 ∧
-      p.derivative.eval y = c₁ + 2 * c₂ * y + 3 * c₃ * y ^ 2 ∧
-      p.derivative.derivative.eval y = 2 * c₂ + 6 * c₃ * y ∧
-      p.derivative.derivative.derivative.eval y = 6 * c₃ := by
-  obtain ⟨c, rfl⟩ : ∃ c : ℕ → ℝ, p = ∑ i ∈ Finset.range 4, C (c i) * X ^ i :=
-    ⟨_, p.as_sum_range_C_mul_X_pow' (by omega)⟩
-  refine ⟨c 0, c 1, c 2, c 3, fun y ↦ ?_⟩
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, derivative_add, derivative_C_mul_X_pow,
-    eval_add, eval_mul, eval_C, eval_pow, eval_X, zero_add]
-  refine ⟨by ring, ?_, ?_, ?_⟩ <;> push_cast <;> ring
-
-/-- The slope of a real polynomial of degree at most three at `u`, in terms of its values and its
-second derivatives at `u` and at another point `v`. -/
-theorem eval_derivative_eq_of_natDegree_le_three {p : ℝ[X]} (hp : p.natDegree ≤ 3) {u v : ℝ}
-    (huv : u ≠ v) :
-    p.derivative.eval u = (p.eval v - p.eval u) / (v - u) -
-      (v - u) / 3 * p.derivative.derivative.eval u -
-      (v - u) / 6 * p.derivative.derivative.eval v := by
-  obtain ⟨c₀, c₁, c₂, c₃, h⟩ := exists_eval_eq_of_natDegree_le_three hp
-  have hvu : v - u ≠ 0 := sub_ne_zero.2 huv.symm
-  rw [(h u).1, (h v).1, (h u).2.1, (h u).2.2.1, (h v).2.2.1]
-  field_simp
-  ring
-
-end Polynomial
 
 namespace TauCeti
 
