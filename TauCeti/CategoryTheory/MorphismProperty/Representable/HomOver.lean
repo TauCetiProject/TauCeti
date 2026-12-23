@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # The presheaf of morphisms out of the fibers of a representable morphism
@@ -85,6 +84,10 @@ noncomputable def eval (g : S ⟶ T) (z : Z.obj (op S)) (h : f.app _ z = B.map g
   X.map (hf.fiberLift g z h).op Q.hom
 
 variable (g : S ⟶ T) (z : Z.obj (op S)) (h : f.app _ z = B.map g.op Q.base)
+
+/-- The value of a point at `(g, z)` is the restriction of its morphism along the map into the
+fiber determined by `g` and `z`. -/
+theorem eval_def : Q.eval g z h = X.map (hf.fiberLift g z h).op Q.hom := (rfl)
 
 /-- The values of a point lie over `W`. -/
 @[simp]

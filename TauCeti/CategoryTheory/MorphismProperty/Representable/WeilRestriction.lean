@@ -301,17 +301,9 @@ theorem weilRestrictionToRelativeHom_transfer (hr : r ≫ z = z' ≫ g) :
       hf.homOverTransfer hf' H (p := 𝟙 Z) (x := z) (p' := 𝟙 Z') (x' := z') (q := g) (r := r)
           (by simp) hr ≫
         hf.weilRestrictionToRelativeHom z := by
-  have H' := (IsPullback.of_hasPullback (hf'.weilRestrictionπ z') f').flip
-  refine hf.homOverUncurry_injective (H'.paste_horiz H) (by simp) (by simp) ?_
-  have e₁ := hf.homOverUncurry_transfer hf' H (p := f) (x := z ≫ f) (p' := f') (x' := z' ≫ f')
-    (q := β) (r := r) H.w.symm (by rw [reassoc_of% hr, H.w, Category.assoc]) H'.w
-    (hf'.weilRestrictionToRelativeHom z') (by simp)
-  have e₂ := hf.homOverUncurry_transfer hf' H (p := 𝟙 Z) (x := z) (p' := 𝟙 Z') (x' := z')
-    (q := g) (r := r) (by simp) hr H'.w (𝟙 _) (Category.id_comp _)
-  have e₃ := hf'.homOverUncurry_weilRestrictionToRelativeHom z' H'.w (𝟙 _) (Category.id_comp _)
-  simp only [Category.id_comp] at e₂ e₃
-  rw [e₁, e₃, ← e₂, homOverUncurry_weilRestrictionToRelativeHom _ _ _ _
-    (hf.homOverTransfer_π hf' H _ hr)]
+  simp only [weilRestrictionToRelativeHom, homOverTransfer_comp]
+  -- The two composite base changes differ only by identities and the commutativity of `H`.
+  convert rfl using 2 <;> simp [H.w]
 
 /-- The identity section of `Mor_B(Z, Z)` commutes with base change. -/
 @[reassoc]
