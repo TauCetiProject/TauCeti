@@ -43,8 +43,9 @@ function `g` whose real iterated derivatives coerce to its complex iterated deri
 `x ↦ F x` has first and second derivatives `F′`, `F′′`
 (`AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal`). For any real function `g`, the iterated
 derivatives within a set of `t ↦ (g t : ℂ)` are the coercions of those of `g`
-(`TauCeti.iteratedDerivWithin_ofReal_comp`). Along a line `y ↦ a + y b` on which `h` is analytic,
-the real iterated derivatives of `y ↦ h (a + y b)` are `b ^ k` times the complex ones
+(`TauCeti.iteratedDerivWithin_ofReal_comp`). Along a line `y ↦ a + y b` on which the complex
+derivatives of `h` below order `k` are differentiable, the real `k`-th derivative of
+`y ↦ h (a + y b)` is `b ^ k` times the complex one
 (`TauCeti.iteratedDeriv_comp_const_add_ofReal_mul`); for `b = i` this restricts `h` to a vertical
 line. Weierstrass's theorem upgrades locally
 uniform convergence of holomorphic maps on `U` to locally uniform convergence of all iterated
@@ -300,21 +301,23 @@ theorem iteratedDerivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (n : ℕ
     rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ, funext ih]
     exact derivWithin_ofReal_comp _ s x
 
-/-- **Restriction to a line.** If `h : ℂ → E` is analytic at every point of the line
-`y ↦ a + y b` (`y` real), the `k`-th derivative of the real function `y ↦ h (a + y b)` is
-`b ^ k` times the complex `k`-th derivative of `h` along the line. -/
-theorem iteratedDeriv_comp_const_add_ofReal_mul {h : ℂ → E} {a b : ℂ}
-    (hh : ∀ y : ℝ, AnalyticAt ℂ h (a + y * b)) (k : ℕ) :
+omit [CompleteSpace E] in
+/-- **Restriction to a line.** If the complex derivatives of `h : ℂ → E` below order `k` are
+differentiable at every point of the line `y ↦ a + y b` (`y` real), the `k`-th derivative of the
+real function `y ↦ h (a + y b)` is `b ^ k` times the complex `k`-th derivative of `h` along the
+line. -/
+theorem iteratedDeriv_comp_const_add_ofReal_mul {h : ℂ → E} {a b : ℂ} {k : ℕ}
+    (hh : ∀ j < k, ∀ y : ℝ, DifferentiableAt ℂ (iteratedDeriv j h) (a + y * b)) :
     iteratedDeriv k (fun y : ℝ ↦ h (a + y * b)) =
       fun y : ℝ ↦ b ^ k • iteratedDeriv k h (a + y * b) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [iteratedDeriv_succ, ih]
+    rw [iteratedDeriv_succ, ih fun j hj ↦ hh j (by omega)]
     funext y
     have hd : HasDerivAt (iteratedDeriv k h) (iteratedDeriv (k + 1) h (a + y * b)) (a + y * b) := by
-      rw [iteratedDeriv_succ, iteratedDeriv_eq_iterate]
-      exact ((hh y).iterated_deriv k).differentiableAt.hasDerivAt
+      rw [iteratedDeriv_succ]
+      exact (hh k k.lt_succ_self y).hasDerivAt
     have hl : HasDerivAt (fun y : ℝ ↦ a + (y : ℂ) * b) b y := by
       simpa using ((hasDerivAt_id y).ofReal_comp.mul_const b).const_add a
     have h2 : HasDerivAt (fun y : ℝ ↦ b ^ k • iteratedDeriv k h (a + y * b))

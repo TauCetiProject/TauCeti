@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.LaplaceTransform.Bromwich
@@ -24,32 +23,36 @@ by improper Bromwich integrals
 `q(t) = lim_{η → ∞} (2πi)⁻¹ ∫_{c-iη}^{c+iη} e^{tz} Q(z) dz`,
 
 and likewise `f` from `F`. Haar's method compares `q` with a known `f` through the difference
-`Q - F` on the line. If `τ ↦ Q(c + iτ) - F(c + iτ)` is integrable on `ℝ`, the Bromwich integral
-of `Q - F` converges absolutely, so that
-`q(t) - f(t) = (2π)⁻¹ e^{ct} ∫ e^{itτ} (Q - F)(c + iτ) dτ`; by the Riemann–Lebesgue lemma,
+`Q - F` on the line. If `τ ↦ Q(c + iτ) - F(c + iτ)` is integrable on `ℝ` and `F` is locally
+integrable on the line, the Bromwich integral of `Q - F` converges absolutely, so that
+`q(t) - f(t) = (2π)⁻¹ e^{ct} ∫ e^{itτ} (Q - F)(c + iτ) dτ`; otherwise `q(t) = f(t) = 0` for all
+sufficiently large `t`. Either way, by the Riemann–Lebesgue lemma,
 `q(t) = f(t) + o(e^{ct})` as `t → +∞` (DLMF 2.4.8). If moreover the derivatives of `Q - F` of
 order at most `m` are integrable on the line, integrating by parts `m` times improves this to
 `q(t) = f(t) + o(t^{-m} e^{ct})` (DLMF 2.4.9).
 
 ## Main results
 
-* `TauCeti.isLittleO_inverseLaplace_sub_exp`: DLMF 2.4.8, `q(t) - f(t) = o(e^{ct})`.
-* `TauCeti.isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv`: if the
-  derivatives of `y ↦ (Q - F)(c + iy)` below order `m` are differentiable and those of order at
-  most `m` are integrable, then `q(t) - f(t) = o(e^{ct} / t^m)`.
-* `TauCeti.isLittleO_inverseLaplace_sub_exp_div_pow`: DLMF 2.4.9, the same conclusion when
-  `Q - F` is analytic on the line and its complex derivatives of order at most `m` are integrable
-  there.
+* `Filter.Tendsto.inverseLaplace_sub_eq_fourier`: for a fixed `t`, if `Q - F` is integrable
+  and `F` locally integrable on the line, then
+  `q(t) - f(t) = (2π)⁻¹ e^{ct} 𝓕 (Q - F)(c + i·) (-t / 2π)`.
+* `Filter.Eventually.isLittleO_inverseLaplace_sub_exp`: DLMF 2.4.8, `q(t) - f(t) = o(e^{ct})`.
+* `Filter.Eventually.isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv`:
+  if the derivatives of `y ↦ (Q - F)(c + iy)` below order `m` are differentiable and those of
+  order at most `m` are integrable, then `q(t) - f(t) = o(e^{ct} / t^m)`.
+* `Filter.Eventually.isLittleO_inverseLaplace_sub_exp_div_pow`: DLMF 2.4.9, the same conclusion
+  when the complex derivatives of `Q - F` below order `m` are differentiable at every point of the
+  line and those of order at most `m` are integrable there.
 
 ## Implementation notes
 
 The Bromwich integrals are written with the path `z = c + iy`, `dz = i dy`, as
 `(2πi)⁻¹ ∫_{-η}^{η} e^{t(c+iy)} Q(c+iy) i dy`, as in `TauCeti.tendsto_inverseLaplace_sub`.
 When `F` is locally integrable on the line, the truncated Bromwich integrals of `Q` and `F`
-differ by that of `Q - F`, which converges by `TauCeti.tendsto_inverseLaplace_of_integrable`.
+differ by that of `Q - F`, which converges by `MeasureTheory.Integrable.tendsto_inverseLaplace`.
 Otherwise neither `F` nor `Q` is locally integrable there, both truncated integrals are eventually
-the junk value `0` of the interval integral, and `q = f = 0`; so no hypothesis on `F` alone is
-needed.
+the junk value `0` of the interval integral, and `q(t) = f(t) = 0` for all sufficiently large `t`;
+so no hypothesis on `F` alone is needed.
 
 ## References
 
@@ -69,7 +72,8 @@ namespace TauCeti
 /-- On the line `Re z = c`, two improper Bromwich integrals `q(t)` and `f(t)` whose transforms
 differ by an integrable function differ by `(2π)⁻¹ e^{ct}` times a value of the Fourier transform
 of that difference, provided the second transform is locally integrable on the line. -/
-private theorem inverseLaplace_sub_eq_fourier {Q F : ℂ → ℂ} {q f : ℝ → ℂ} {c t : ℝ}
+theorem _root_.Filter.Tendsto.inverseLaplace_sub_eq_fourier {Q F : ℂ → ℂ} {q f : ℝ → ℂ}
+    {c t : ℝ}
     (hq : Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * Q (c + y * I) * I) atTop (𝓝 (q t)))
     (hf : Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
@@ -84,7 +88,7 @@ private theorem inverseLaplace_sub_eq_fourier {Q F : ℂ → ℂ} {q f : ℝ →
       rw [Complex.norm_exp]
       simp [mul_comm])
   refine (tendsto_nhds_unique ((hq.sub hf).congr fun η ↦ ?_)
-    (tendsto_inverseLaplace_of_integrable (R := fun z ↦ Q z - F z) hg)).trans ?_
+    (hg.tendsto_inverseLaplace (R := fun z ↦ Q z - F z))).trans ?_
   · have hFi : IntervalIntegrable (fun y : ℝ ↦ cexp (t * (c + y * I)) * F (c + y * I) * I)
         volume (-η) η :=
       ((hF.integrableOn_isCompact isCompact_uIcc).intervalIntegrable.continuousOn_mul
@@ -146,7 +150,7 @@ private theorem isLittleO_inverseLaplace_sub_of_fourier {Q F : ℂ → ℂ} {q f
     refine (h2.mul_isLittleO ((hdec.comp_tendsto hξ).trans_isBigO h1)).congr' ?_
       (.of_forall fun t ↦ (div_eq_mul_inv _ _).symm)
     filter_upwards [hq, hf] with t hqt hft
-    exact (inverseLaplace_sub_eq_fourier hqt hft hF hQF).symm
+    exact (hqt.inverseLaplace_sub_eq_fourier hft hF hQF).symm
   · -- otherwise neither `F` nor `Q` is locally integrable on the line, every truncated Bromwich
     -- integral is eventually the junk value `0`, and so `q(t) = f(t) = 0`
     have hQ : ¬LocallyIntegrable fun y : ℝ ↦ Q (c + y * I) := fun h ↦
@@ -160,6 +164,12 @@ private theorem isLittleO_inverseLaplace_sub_of_fourier {Q F : ℂ → ℂ} {q f
     refine (isLittleO_zero _ _).congr' ?_ .rfl
     filter_upwards [hq, hf] with t hqt hft
     rw [h0 hQ hqt, h0 hF hft, sub_zero]
+
+end TauCeti
+
+namespace Filter.Eventually
+
+open TauCeti
 
 /-- **Haar's method** (DLMF 2.4.8). Let `q(t)` and `f(t)` be the improper Bromwich integrals of
 `Q` and `F` on the line `Re z = c`, for all large `t`. If `τ ↦ Q(c + iτ) - F(c + iτ)` is
@@ -193,26 +203,28 @@ theorem isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv
     (isLittleO_fourier_inv_pow_cocompact hQF hQF')
 
 /-- **Haar's method with derivatives** (DLMF 2.4.9). Let `q(t)` and `f(t)` be the improper
-Bromwich integrals of `Q` and `F` on the line `Re z = c`, for all large `t`. If `Q - F` is
-analytic at every point of the line and its complex derivatives `(Q - F)^{(k)}` of order `k ≤ m`
-are integrable on it, then `q(t) = f(t) + o(t^{-m} e^{ct})` as `t → +∞`. When `Q` and `F` are
-themselves analytic on the line, `(Q - F)^{(k)} = Q^{(k)} - F^{(k)}` there (`iteratedDeriv_sub`).
--/
+Bromwich integrals of `Q` and `F` on the line `Re z = c`, for all large `t`. If the complex
+derivatives `(Q - F)^{(k)}` of order `k < m` are differentiable at every point of the line and
+those of order `k ≤ m` are integrable on it, then `q(t) = f(t) + o(t^{-m} e^{ct})` as
+`t → +∞`. This holds in particular when `Q - F` is analytic on the line; when `Q` and `F` are
+themselves analytic there, `(Q - F)^{(k)} = Q^{(k)} - F^{(k)}` (`iteratedDeriv_sub`). -/
 theorem isLittleO_inverseLaplace_sub_exp_div_pow {Q F : ℂ → ℂ} {q f : ℝ → ℂ} {c : ℝ} {m : ℕ}
     (hq : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * Q (c + y * I) * I) atTop (𝓝 (q t)))
     (hf : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 (f t)))
-    (hQF : ∀ y : ℝ, AnalyticAt ℂ (fun z ↦ Q z - F z) (c + y * I))
+    (hQF : ∀ k < m, ∀ y : ℝ,
+      DifferentiableAt ℂ (iteratedDeriv k fun z ↦ Q z - F z) (c + y * I))
     (hQF' : ∀ k ≤ m, Integrable fun y : ℝ ↦ iteratedDeriv k (fun z ↦ Q z - F z) (c + y * I)) :
     (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) / t ^ m := by
-  have hc : ContDiff ℝ m fun y : ℝ ↦ Q (c + y * I) - F (c + y * I) :=
-    contDiff_iff_contDiffAt.2 fun y ↦ ((hQF y).contDiffAt.restrict_scalars ℝ).comp
-      (f := fun y : ℝ ↦ (c : ℂ) + y * I) y
-        (contDiff_const.add (ofRealCLM.contDiff.mul contDiff_const)).contDiffAt
-  refine isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv hq hf
-    (fun k hk ↦ hc.differentiable_iteratedDeriv k (by exact_mod_cast hk)) fun k hk ↦ ?_
-  rw [iteratedDeriv_comp_const_add_ofReal_mul hQF k]
-  simpa only [smul_eq_mul] using (hQF' k hk).const_mul (I ^ k)
+  have hline : Differentiable ℝ fun y : ℝ ↦ (c : ℂ) + y * I := by fun_prop
+  have hl {k : ℕ} (hk : k ≤ m) := iteratedDeriv_comp_const_add_ofReal_mul (k := k) (a := c)
+    (b := I) fun j hj ↦ hQF j (by omega)
+  refine hq.isLittleO_inverseLaplace_sub_exp_div_pow_of_differentiable_iteratedDeriv hf
+    (fun k hk ↦ ?_) fun k hk ↦ ?_
+  · rw [hl hk.le]
+    exact fun y ↦ (((hQF k hk y).restrictScalars ℝ).comp y (hline y)).const_smul (I ^ k)
+  · rw [hl hk]
+    simpa only [smul_eq_mul] using (hQF' k hk).const_mul (I ^ k)
 
-end TauCeti
+end Filter.Eventually

@@ -496,22 +496,21 @@ theorem isLittleO_fourier_inv_pow_cocompact {g : ℝ → E} {n : ℕ}
     (hg : ∀ k < n, Differentiable ℝ (iteratedDeriv k g))
     (hg' : ∀ k ≤ n, Integrable (iteratedDeriv k g)) :
     𝓕 g =o[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ := by
-  -- integrate by parts `n` times, one derivative at a time
-  have key : ∀ j ≤ n, 𝓕 (iteratedDeriv j g) = fun u : ℝ ↦ (2 * π * Complex.I * u) ^ j • 𝓕 g u := by
-    intro j
-    induction j with
-    | zero => intro _; ext u; simp
-    | succ j ih =>
-      intro hj
-      have hd : Integrable (deriv (iteratedDeriv j g)) := by
-        rw [← iteratedDeriv_succ]
-        exact hg' (j + 1) hj
-      rw [iteratedDeriv_succ, Real.fourier_deriv (hg' j (by omega)) (hg j (by omega)) hd,
-        ih (by omega)]
-      ext u
-      simp only [smul_smul, pow_succ']
+  -- integrate by parts `n` times, via the multilinear identity for `iteratedFDeriv`
+  have key : 𝓕 (iteratedDeriv n g) = fun u : ℝ ↦ (2 * π * Complex.I * u) ^ n • 𝓕 g u := by
+    have hd : ∀ k < n, Differentiable ℝ (iteratedFDeriv ℝ k g) := fun k hk ↦ by
+      rw [iteratedFDeriv_eq_equiv_comp]
+      exact (LinearIsometryEquiv.comp_differentiable_iff _).2 (hg k hk)
+    have hi : ∀ k ≤ n, Integrable (iteratedFDeriv ℝ k g) := fun k hk ↦ by
+      rw [iteratedFDeriv_eq_equiv_comp]
+      exact (LinearIsometryEquiv.integrable_comp_iff _).2 (hg' k hk)
+    ext u : 1
+    change 𝓕 (fun x ↦ iteratedDeriv n g x) u = _
+    simp_rw [iteratedDeriv, ← fourier_continuousMultilinearMap_apply (hi n le_rfl),
+      fourier_iteratedFDeriv_of_differentiable hd hi]
+    simp [← Complex.coe_smul, smul_smul, ← mul_pow, innerSL_apply_apply ℝ]
   have h := Real.zero_at_infty_fourier (iteratedDeriv n g)
-  rw [key n le_rfl] at h
+  rw [key] at h
   have hb : (fun u : ℝ ↦ ((2 * π * Complex.I * u) ^ n)⁻¹) =O[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ :=
     .of_bound ((2 * π) ^ n)⁻¹ (.of_forall fun u ↦ le_of_eq (by
       simp [mul_pow, abs_of_pos pi_pos, mul_comm]))
