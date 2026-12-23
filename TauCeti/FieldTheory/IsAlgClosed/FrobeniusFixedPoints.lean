@@ -25,16 +25,18 @@ and let `σ : k → k` be the `q`-power Frobenius `x ↦ x ^ q`. Let `V` be a fi
 `k`-vector space and `F : V → V` an injective `σ`-semilinear map. This file proves *Lang's lemma*:
 `V` has a basis of `F`-fixed vectors. In matrix form, every invertible `A` over `k` can be
 written as `B σ(B)⁻¹` for an invertible `B`, where `σ` acts entrywise; this is Lang's theorem for
-the general linear group.
+the general linear group. If `F` is not assumed to be injective, it still has a nonzero fixed vector
+as soon as some vector is not killed by any iterate of `F`.
 
 The fixed vectors are not a `k`-subspace, only an `𝔽_q`-subspace, so the result is genuinely
 nonlinear. The proof has two steps.
 
-* A nonzero `F`-fixed vector exists. Choose `v ≠ 0` and let `v, F v, …, Fⁿ v` be linearly
-  independent with `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`. The vector `∑ dⱼ Fʲ v` is fixed exactly when its
-  coordinates `dⱼ` satisfy `d₀ = a₀ σ(dₙ)` and `dⱼ₊₁ = σ(dⱼ) + aⱼ₊₁ σ(dₙ)`. Writing `t = dₙ`, all
-  coordinates are additive polynomials in `t`, and the remaining condition is one polynomial
-  equation `∑ σⁿ⁻ⁱ(aᵢ) t ^ (qⁿ⁻ⁱ⁺¹) = t` in `t`, which has a nonzero root in `k`.
+* A nonzero `F`-fixed vector exists. Choose `v` which is not killed by any iterate of `F`, for
+  instance any `v ≠ 0` if `F` is injective, and let `v, F v, …, Fⁿ v` be linearly independent with
+  `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`. The vector `∑ dⱼ Fʲ v` is fixed exactly when its coordinates `dⱼ` satisfy
+  `d₀ = a₀ σ(dₙ)` and `dⱼ₊₁ = σ(dⱼ) + aⱼ₊₁ σ(dₙ)`. Writing `t = dₙ`, all coordinates are additive
+  polynomials in `t`, and the remaining condition is one polynomial equation
+  `∑ σⁿ⁻ⁱ(aᵢ) t ^ (qⁿ⁻ⁱ⁺¹) = t` in `t`, which has a nonzero root in `k`.
 * The fixed vectors span. Otherwise `F` induces an injective semilinear map on the quotient by
   their span, which has a nonzero fixed vector by the first step. A lift `w` of it satisfies
   `F w = w + ∑ cᵢ vᵢ` with `vᵢ` fixed, and solving the Artin–Schreier equations
@@ -53,6 +55,9 @@ trivial.
   space.
 * `LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius`: the space has a basis of fixed
   vectors.
+* `LinearMap.exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius`: a
+  Frobenius-semilinear map, not necessarily injective, has a nonzero fixed vector if some vector is
+  not killed by any of its iterates.
 * `Matrix.exists_isUnit_mul_map_iterateFrobenius_eq`: Lang's theorem for `GLₙ(k)`, every
   invertible `A` has an invertible `B` with `A σ(B) = B`.
 
@@ -115,17 +120,17 @@ namespace LinearMap
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
 variable {p f : ℕ} [Fact p.Prime] [CharP k p] [IsAlgClosed k]
 
-/-- **A nonzero fixed vector.** Over an algebraically closed field `k` of characteristic `p`, an
-injective `σ`-semilinear map `F` on a nonzero finite-dimensional space, for the Frobenius
-`σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector. -/
-theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
-    [Nontrivial V] (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
+/-- **A nonzero fixed vector, from one vector that is not killed.** Over an algebraically closed
+field `k` of characteristic `p`, a `σ`-semilinear map `F` on a finite-dimensional space, for the
+Frobenius `σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector as soon as some vector is not
+killed by any iterate of `F`. -/
+theorem exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius [FiniteDimensional k V]
+    (hf : f ≠ 0) (F : V →ₛₗ[_root_.iterateFrobenius k p f] V) {v : V} (hv : ∀ n, F^[n] v ≠ 0) :
     ∃ x, x ≠ 0 ∧ IsFixedPt F x := by
   set q := p ^ f
   have hq : 1 < q := Nat.one_lt_pow hf (Fact.out : p.Prime).one_lt
   have hσ (c : k) : _root_.iterateFrobenius k p f c = c ^ q := _root_.iterateFrobenius_def p f c
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨n, hli, hspan⟩ := exists_linearIndependent_iterate_mem_span (K := k) F hv
+  obtain ⟨n, hli, hspan⟩ := exists_linearIndependent_iterate_mem_span (K := k) (v := v) F (hv 0)
   obtain ⟨a', ha'⟩ := (mem_span_range_iff_exists_fun k).1 hspan
   -- the coefficients of the relation `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`, indexed by `ℕ`
   set a : ℕ → k := fun i ↦ if h : i < n + 1 then a' ⟨i, h⟩ else 0
@@ -134,8 +139,8 @@ theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensiona
     simp [a, Fin.is_le]
   have ha : ∃ i ≤ n, a i ≠ 0 := by
     by_contra! h
-    refine hv (hF.iterate (n + 1) ?_)
-    rw [iterate_map_zero, hrel]
+    refine hv (n + 1) ?_
+    rw [hrel]
     exact Finset.sum_eq_zero fun i hi ↦ by
       rw [h i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)), zero_smul]
   obtain ⟨t, ht0, ht⟩ := IsAlgClosed.exists_ne_zero_sum_pow_eq_self hq a n ha
@@ -167,6 +172,16 @@ theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensiona
     simp only [hdsucc, add_smul, mul_smul, smul_add, Finset.smul_sum, Finset.sum_add_distrib,
       iterate_zero, id_eq, smul_comm (t ^ q), Nat.succ_eq_add_one]
     abel
+
+/-- **A nonzero fixed vector.** Over an algebraically closed field `k` of characteristic `p`, an
+injective `σ`-semilinear map `F` on a nonzero finite-dimensional space, for the Frobenius
+`σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector. -/
+theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
+    [Nontrivial V] (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
+    ∃ x, x ≠ 0 ∧ IsFixedPt F x := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius hf F (v := v) fun n h =>
+    hv (hF.iterate n (h.trans (iterate_map_zero F n).symm))
 
 /-- **The fixed vectors span.** Over an algebraically closed field `k` of characteristic `p`, the
 fixed vectors of an injective `σ`-semilinear map on a finite-dimensional space, for the Frobenius

@@ -36,6 +36,9 @@ Kottwitz's set `B(GL_n)`.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.exists_forall_apply_mulVecSemilinear_eq_iff_mk_eq`: for an arbitrary
+  endomorphism `σ`, the maps `x ↦ b σ(x)` and `x ↦ c σ(x)` are isomorphic exactly when `b` and `c`
+  are `σ`-conjugate.
 * `LinearEquiv.forall_apply_eq_iff_toMatrixGL_mul_mul_inv_eq`: the criterion `G A σ(G)⁻¹ = B`.
 * `LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq`: `Φ` and `Ψ` are isomorphic exactly
   when their matrices are `σ`-conjugate.
@@ -146,6 +149,25 @@ end CommRing
 end LinearEquiv
 
 namespace Matrix.GeneralLinearGroup
+
+/-- For an endomorphism `σ`, not necessarily bijective, the maps `x ↦ b σ(x)` and `x ↦ c σ(x)`
+defined by invertible matrices `b` and `c` are isomorphic exactly when `b` and `c` are
+`σ`-conjugate. -/
+theorem exists_forall_apply_mulVecSemilinear_eq_iff_mk_eq {R : Type*} [CommRing R] {σ : R →+* R}
+    {b c : GL ι R} :
+    (∃ g : (ι → R) ≃ₗ[R] (ι → R), ∀ x, g ((b : Matrix ι ι R).mulVecSemilinear σ x) =
+        (c : Matrix ι ι R).mulVecSemilinear σ (g x)) ↔
+      TwistedConjClasses.mk (map σ) b = TwistedConjClasses.mk (map σ) c := by
+  let e := Pi.basisFun R ι
+  rw [eq_comm, TwistedConjClasses.mk_eq_mk_iff,
+    ← (LinearEquiv.toMatrixGLEquiv e e).exists_congr_right]
+  refine exists_congr fun g ↦ ?_
+  rw [LinearEquiv.toMatrixGLEquiv_apply, mul_inv_eq_iff_eq_mul, Units.ext_iff, Units.val_mul,
+    Units.val_mul, val_map_apply, LinearEquiv.coe_toMatrixGL]
+  simpa only [e, toMatrix_basisFun_mulVecSemilinear, LinearEquiv.coe_toLinearMap] using
+    LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq (e := e) (f := e)
+      (Φ := (b : Matrix ι ι R).mulVecSemilinear σ) (Ψ := (c : Matrix ι ι R).mulVecSemilinear σ)
+      g.toLinearMap
 
 variable {R : Type*} [CommSemiring R] (σ : R →+* R) {σ' : R →+* R} [RingHomInvPair σ σ']
   [RingHomInvPair σ' σ]

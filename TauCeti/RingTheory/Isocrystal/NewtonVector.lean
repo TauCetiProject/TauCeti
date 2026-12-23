@@ -19,6 +19,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # Newton vectors of `GL_n` and the admissible set `B(GL_n, μ)`
@@ -71,6 +72,8 @@ For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the
 
 ## Main results
 
+* `TauCeti.isNewtonVector_iff_antitone_and_forall_den_dvd`: a Newton vector is a decreasing tuple in
+  which the denominator of every rational number divides its multiplicity.
 * `TauCeti.IsNewtonVector.exists_int_factorial_mul_eq`: `n! νᵢ` is an integer.
 * `TauCeti.IsNewtonVector.exists_int_eq_of_card_eq_one`: a slope of multiplicity one is an
   integer.
@@ -117,6 +120,26 @@ structure IsNewtonVector (ν : Fin n → ℚ) : Prop where
   antitone : Antitone ν
   /-- A slope `λ` of multiplicity `m` has `m λ ∈ ℤ`. -/
   exists_int_card_mul_eq : ∀ i, ∃ z : ℤ, (#{j | ν j = ν i} : ℚ) * ν i = z
+
+/-- In a finite tuple `s` of rationals, every entry `λ`, occurring with multiplicity `m`, satisfies
+`m λ ∈ ℤ` exactly when the denominator of every rational number divides its multiplicity in `s`. -/
+theorem forall_exists_int_card_mul_eq_iff_forall_den_dvd {ι : Type*} [Fintype ι] {s : ι → ℚ} :
+    (∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) ↔ ∀ q : ℚ, q.den ∣ #{i | s i = q} := by
+  have key (q : ℚ) : q.den ∣ #{i | s i = q} ↔ ∃ z : ℤ, (#{i | s i = q} : ℚ) * q = z := by
+    rw [← Int.natCast_dvd_natCast, Rat.den_dvd_iff_exists_mul_intCast_eq]
+    simp [mul_comm]
+  refine ⟨fun h q ↦ ?_, fun h i ↦ (key _).1 (h _)⟩
+  by_cases hq : ∃ i, s i = q
+  · obtain ⟨i, rfl⟩ := hq
+    exact (key _).2 (h i)
+  · simp [filter_false_of_mem fun i _ hi ↦ hq ⟨i, hi⟩]
+
+/-- A Newton vector is a decreasing tuple of rationals in which the denominator of every rational
+number divides its multiplicity. -/
+theorem isNewtonVector_iff_antitone_and_forall_den_dvd {ν : Fin n → ℚ} :
+    IsNewtonVector ν ↔ Antitone ν ∧ ∀ q : ℚ, q.den ∣ #{i | ν i = q} := by
+  rw [← forall_exists_int_card_mul_eq_iff_forall_den_dvd]
+  exact ⟨fun h ↦ ⟨h.antitone, h.exists_int_card_mul_eq⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- A decreasing integral vector is a Newton vector. -/
 theorem isNewtonVector_intCast {μ : Fin n → ℤ} (hμ : Antitone μ) :

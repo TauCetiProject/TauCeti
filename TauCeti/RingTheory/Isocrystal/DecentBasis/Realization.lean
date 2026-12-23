@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # Every Newton vector is a tuple of Newton slopes
@@ -98,17 +99,6 @@ namespace TauCeti
 
 variable {L : Type*} [Field L] {ι : Type*} [Fintype ι]
 
-/-- The multiplicity condition `m λ ∈ ℤ` on the slopes of `s`, stated for every rational `q`:
-a rational that is not a slope has multiplicity `0`. -/
-private theorem exists_int_card_mul_eq_of_forall {s : ι → ℚ}
-    (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) (q : ℚ) :
-    ∃ z : ℤ, (#{j | s j = q} : ℚ) * q = z := by
-  by_cases h : ∃ i, s i = q
-  · obtain ⟨i, rfl⟩ := h
-    exact hs i
-  · push Not at h
-    exact ⟨0, by simp [filter_false_of_mem fun i _ => h i]⟩
-
 /-- **Every Newton vector is realized.** If `σ` fixes `π ≠ 0`, then every tuple `s` of rationals
 in which each slope `λ`, occurring with multiplicity `m`, has `m λ ∈ ℤ` is the tuple of Newton
 slopes of a bijective `σ`-semilinear map on `L ^ ι`: the direct sum of the standard blocks
@@ -126,7 +116,10 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
     obtain ⟨i, hi⟩ := q.property
     have : Nonempty {i // f i = q} := ⟨⟨i, Subtype.ext hi⟩⟩
     exact Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  choose z hz using exists_int_card_mul_eq_of_forall hs
+  have hs' (q : ℚ) : ∃ z : ℤ, (#{j | s j = q} : ℚ) * q = z := by
+    simpa [mul_comm] using (Rat.den_dvd_iff_exists_mul_intCast_eq q _).1
+      (Int.natCast_dvd_natCast.2 (forall_exists_int_card_mul_eq_iff_forall_den_dvd.1 hs q))
+  choose z hz using hs'
   -- The block of slope `q` is the standard block `D(m q * q, m q)`.
   let Φ (q : Set.range s) := standardBlockFrobenius σ π (z q) (m q)
   have hΦ (q : Set.range s) : (Φ q).HasNewtonSlopes π fun _ : Fin (m q) => (q : ℚ) := by
@@ -144,13 +137,13 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
     (LinearEquiv.piCurry L fun _ _ => L).symm.trans (LinearEquiv.funCongrLeft L L ε)
   refine ⟨g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap,
     g.bijective.comp (hΨ.comp g.symm.bijective), ?_⟩
-  have hs' : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := by
+  have hsε : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := by
     ext i
     simp [ε, f]
   have h := ((LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hσπ (fun _ _ => rfl) hΦ).comp_equiv
     ε).of_linearEquiv (Ψ := g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap) g fun x => by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rwa [hs'] at h
+  rwa [hsε] at h
 
 /-- **Slope counts of a sum of standard blocks.** Let `σ` fix `π ≠ 0` and preserve a valuation `v`
 with `v π ≠ 1`. Let `Ψ` act coordinatewise on `∏ i, L ^ (r i)` by the standard blocks `D(s i, r i)`.

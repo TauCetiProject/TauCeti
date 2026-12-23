@@ -18,6 +18,9 @@ isocrystals over the fraction field `K(p, k)` of the Witt vectors:
   the classes of `1` and `p` differ;
 * every `n`-dimensional isocrystal is given by a matrix `b`, and the matrices giving it are exactly
   the `g b φ(g)⁻¹`;
+* over an algebraically closed field, the `φ`-conjugacy classes correspond to the decreasing tuples
+  of rationals in which every denominator divides the multiplicity, so `(1/2, 1/2)` is the tuple of
+  slopes of an isocrystal of height two and `(1/2, 0)` is not;
 * in rank zero there is exactly one class;
 * for the identity in place of the Frobenius, twisted conjugacy is ordinary conjugacy.
 -/
@@ -85,6 +88,50 @@ example (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing 
   obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ x
   exact ⟨b, fun c ↦ (hx c).trans <| TwistedConjClasses.mk_eq_mk_iff.trans <|
     exists_congr fun _ ↦ eq_comm⟩
+
+section AlgebraicallyClosed
+
+variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [IsAlgClosed k] [CharP k p]
+
+-- The classes correspond to the decreasing tuples in which the denominator of every rational number
+-- divides its multiplicity. The class of `b` corresponds to `s` exactly when some basis `v`
+-- satisfies `Φ ^ r (v i) = p ^ (r * s i) • v i` for some `r > 0`, where `Φ` is the map
+-- `x ↦ b φ(x)`.
+example (n : ℕ) :
+    ∃ e : (Matrix.GeneralLinearGroup.map (n := Fin n) φ(p, k)).TwistedConjClasses ≃
+        {s : Fin n → ℚ // Antitone s ∧ ∀ q : ℚ, q.den ∣ (Finset.univ.filter (s · = q)).card},
+      ∀ (b : GL (Fin n) K(p, k)) s, e (.mk _ b) = s ↔
+        ∃ (v : Basis (Fin n) K(p, k) (MatrixIsocrystal p k b)) (r : ℕ) (a : Fin n → ℤ), 0 < r ∧
+          (∀ i, (a i : ℚ) = r * s.val i) ∧
+            ∀ i, (Φ(p, k))^[r] (v i) = (p : K(p, k)) ^ a i • v i := by
+  refine ⟨(newtonVectorEquiv p k n).trans (Equiv.subtypeEquivRight fun _ ↦
+    TauCeti.isNewtonVector_iff_antitone_and_forall_den_dvd), fun b s ↦ ?_⟩
+  rw [Equiv.trans_apply, ← Equiv.eq_symm_apply, newtonVectorEquiv_mk_eq_iff,
+    LinearMap.hasNewtonSlopes_iff]
+  -- the two sides differ only in `Φ.toLinearMap` and `Φ`, which have the same values by definition
+  rfl
+
+-- The tuple `(1/2, 1/2)` belongs to a class, and the tuple `(1/2, 0)` does not.
+example :
+    (∃ b : GL (Fin 2) K(p, k), (Isocrystal.frobenius p k
+      (V := MatrixIsocrystal p k b)).toLinearMap.HasNewtonSlopes (p : K(p, k)) ![1 / 2, 1 / 2]) ∧
+    ¬∃ b : GL (Fin 2) K(p, k), (Isocrystal.frobenius p k
+      (V := MatrixIsocrystal p k b)).toLinearMap.HasNewtonSlopes (p : K(p, k)) ![1 / 2, 0] := by
+  constructor
+  · have h : TauCeti.IsNewtonVector (![1 / 2, 1 / 2] : Fin 2 → ℚ) := by
+      rw [show (![1 / 2, 1 / 2] : Fin 2 → ℚ) = fun _ ↦ 1 / 2 by ext i; fin_cases i <;> rfl,
+        TauCeti.isNewtonVector_const_iff]
+      exact ⟨1, by norm_num⟩
+    obtain ⟨b, hb⟩ := TwistedConjClasses.mk_surjective _ ((newtonVectorEquiv p k 2).symm ⟨_, h⟩)
+    exact ⟨b, newtonVectorEquiv_mk_eq_iff.1 (hb ▸ Equiv.apply_symm_apply _ _)⟩
+  · rintro ⟨b, hb⟩
+    -- the denominator `2` of the slope `1/2` does not divide its multiplicity `1`
+    have h := hb.den_dvd_card_filter (FractionRing.valuation_frobenius p k)
+      (FractionRing.isUniformizer_natCast p k) (map_natCast _ p) 2⁻¹
+    rw [Finset.card_filter, Fin.sum_univ_two] at h
+    norm_num at h
+
+end AlgebraicallyClosed
 
 -- In rank zero there is exactly one class.
 example {R : Type*} [CommRing R] (σ : R →+* R) :
