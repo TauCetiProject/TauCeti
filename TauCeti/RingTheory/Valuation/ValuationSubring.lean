@@ -49,6 +49,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
+* `ValuationSubring.one_sub_mem_nonunits_iff`: if `x (1 - x)` is a nonunit, exactly one of `x` and
+  `1 - x` is a nonunit.
 * `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
   exactly when it and its inverse lie in the valuation subring.
 * `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
@@ -201,6 +203,16 @@ theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
 theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
     x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
   rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
+
+/-- If `x (1 - x)` is a nonunit of a valuation subring, exactly one of `x` and `1 - x` is a
+nonunit. -/
+theorem one_sub_mem_nonunits_iff (A : ValuationSubring K) {x : K}
+    (h : x * (1 - x) ∈ A.nonunits) : 1 - x ∈ A.nonunits ↔ x ∉ A.nonunits := by
+  rw [mem_nonunits_iff, map_mul] at h
+  rw [mem_nonunits_iff, mem_nonunits_iff]
+  refine ⟨fun h1 h2 ↦ ?_, fun h2 ↦ (le_mul_of_one_le_left zero_le (not_lt.1 h2)).trans_lt h⟩
+  have := (A.valuation.map_add x (1 - x)).trans_lt (max_lt h2 h1)
+  simp at this
 
 /-- A nonzero element has valuation `1` exactly when it and its inverse both lie in the valuation
 subring. -/
