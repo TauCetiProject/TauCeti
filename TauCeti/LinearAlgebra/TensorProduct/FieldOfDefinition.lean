@@ -139,17 +139,6 @@ theorem bot_descendsTo (F : IntermediateField k K) :
     (⊥ : Submodule K (K ⊗[k] V)).DescendsTo F :=
   ⟨∅, empty_subset _, span_empty⟩
 
-/-- The whole space `K ⊗[k] V` descends to every intermediate field, being spanned by the tensors
-`1 ⊗ bᵢ` for a basis `b` of `V`. -/
-@[simp]
-theorem top_descendsTo (F : IntermediateField k K) :
-    (⊤ : Submodule K (K ⊗[k] V)).DescendsTo F := by
-  let := Module.addCommMonoidToAddCommGroup k (M := V)
-  let b := Module.Basis.ofVectorSpace k V
-  refine ⟨range (b.baseChange K), ?_, (b.baseChange K).span_eq⟩
-  rintro _ ⟨i, rfl⟩
-  exact ⟨1 ⊗ₜ b i, by simp⟩
-
 /-- The sum of two subspaces descending to `F` descends to `F`. -/
 theorem DescendsTo.sup {W₁ W₂ : Submodule K (K ⊗[k] V)} (h₁ : W₁.DescendsTo F)
     (h₂ : W₂.DescendsTo F) : (W₁ ⊔ W₂).DescendsTo F := by
@@ -163,9 +152,7 @@ theorem descendsTo_bot_iff : W.DescendsTo ⊥ ↔ ∃ U : Submodule k V, U.baseC
   constructor
   · intro h
     refine ⟨(W.restrictScalars k).comap (TensorProduct.mk k K V 1), le_antisymm ?_ ?_⟩
-    · rw [baseChange_eq_span, span_le]
-      rintro _ ⟨v, hv, rfl⟩
-      exact hv
+    · exact baseChange_le_iff_le_comap.2 le_rfl
     · refine (descendsTo_iff_span_inter_eq.1 h).ge.trans ?_
       rw [baseChange_eq_span]
       refine span_mono ?_
@@ -188,6 +175,13 @@ theorem descendsTo_bot_iff : W.DescendsTo ⊥ ↔ ∃ U : Submodule k V, U.baseC
 theorem descendsTo_baseChange (U : Submodule k V) (F : IntermediateField k K) :
     (U.baseChange K).DescendsTo F :=
   (descendsTo_bot_iff.2 ⟨U, rfl⟩).mono bot_le
+
+/-- The whole space `K ⊗[k] V` descends to every intermediate field, being the base change of
+`V`. -/
+@[simp]
+theorem top_descendsTo (F : IntermediateField k K) :
+    (⊤ : Submodule K (K ⊗[k] V)).DescendsTo F := by
+  simpa only [baseChange_top] using descendsTo_baseChange (⊤ : Submodule k V) F
 
 /-- **Descent through an intersection of intermediate fields.** A `K`-subspace of `K ⊗[k] V`
 descends to the intersection of a family of intermediate fields of `K/k` exactly when it descends
